@@ -222,7 +222,7 @@ DGROUP	group	DATA,BSS
 	extrn	L07533:near
 	extrn	L0753C:near
 	extrn	L076DE:near
-	extrn	L0A7C0:near
+	extrn	PARSE_OPERAND:near
 	extrn	L0F9E5:near
 	extrn	L0FA44:far
 	extrn	FREE_BLOCK:far
@@ -5643,7 +5643,7 @@ L0251E:	push	es	;@0251E
 	loop	@@3	;@0256A
 	push	bx	;@0256C
 	jmp	short @@7	;@0256D
-@@4:	call	L0A7C0	;@0256F
+@@4:	call	PARSE_OPERAND	;@0256F
 	je	@@6	;@02572
 @@5:	call	NEW_OPERAND	;@02574
 @@6:	call	L076DE	;@02577
