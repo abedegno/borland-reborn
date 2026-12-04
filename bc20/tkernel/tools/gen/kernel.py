@@ -29,3 +29,10 @@ def BUILD(files, work):
     exe, log2 = dosbuild.link([objs[os.path.basename(f)[:-4].upper()] for f in files], os.path.join(work, 'out'),
                               '{objs},TL,TL', linker='TC201')
     return libscan.load_image(exe), log + log2
+
+# and the start of each raw run an earlier draft left in the main code segment
+# (../../../tools/rawstarts.py), less those shaped like word tables
+import json as _json
+_rf = os.path.join(SPEC_DIR, 'kernel_raw.json')
+if os.path.exists(_rf):
+    ENTRIES += _json.load(open(_rf))
