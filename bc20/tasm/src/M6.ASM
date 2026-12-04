@@ -12630,46 +12630,48 @@ L0B8C9:	mov	si, 1FE4h	;@0B8C9
 	db	0F9h, 0C3h, 0F8h, 0C3h, 0, 0B0h, 98h, 0EBh, 36h	;@0B8CF
 ; INS_CMPSD: the CMPSD instruction.
 INS_CMPSD:	mov	al, 0A7h	;@0B8D8
-	jmp	short L0B90E	;@0B8DA
+	jmp	short ENC_386_NO_OPERANDS	;@0B8DA
 ; INS_CDQ: the CDQ instruction.
 INS_CDQ:	mov	al, 99h	;@0B8DC
-	jmp	short L0B90E	;@0B8DE
+	jmp	short ENC_386_NO_OPERANDS	;@0B8DE
 ; INS_INSD: the INSD instruction.
 INS_INSD:	mov	al, 6Dh	;@0B8E0
-	jmp	short L0B90E	;@0B8E2
+	jmp	short ENC_386_NO_OPERANDS	;@0B8E2
 ; INS_IRETD: the IRETD instruction.
 INS_IRETD:	mov	al, 0CFh	;@0B8E4
-	jmp	short L0B90E	;@0B8E6
+	jmp	short ENC_386_NO_OPERANDS	;@0B8E6
 ; INS_LODSD: the LODSD instruction.
 INS_LODSD:	mov	al, 0ADh	;@0B8E8
-	jmp	short L0B90E	;@0B8EA
+	jmp	short ENC_386_NO_OPERANDS	;@0B8EA
 ; INS_MOVSD: the MOVSD instruction.
 INS_MOVSD:	mov	al, 0A5h	;@0B8EC
-	jmp	short L0B90E	;@0B8EE
+	jmp	short ENC_386_NO_OPERANDS	;@0B8EE
 ; INS_OUTSD: the OUTSD instruction.
 INS_OUTSD:	mov	al, 6Fh	;@0B8F0
-	jmp	short L0B90E	;@0B8F2
+	jmp	short ENC_386_NO_OPERANDS	;@0B8F2
 ; INS_POPAD: the POPAD instruction.
 INS_POPAD:	mov	al, 61h	;@0B8F4
-	jmp	short L0B90E	;@0B8F6
+	jmp	short ENC_386_NO_OPERANDS	;@0B8F6
 ; INS_POPFD: the POPFD instruction.
 INS_POPFD:	mov	al, 9Dh	;@0B8F8
-	jmp	short L0B90E	;@0B8FA
+	jmp	short ENC_386_NO_OPERANDS	;@0B8FA
 ; INS_PUSHAD: the PUSHAD instruction.
 INS_PUSHAD:	mov	al, 60h	;@0B8FC
-	jmp	short L0B90E	;@0B8FE
+	jmp	short ENC_386_NO_OPERANDS	;@0B8FE
 ; INS_PUSHFD: the PUSHFD instruction.
 INS_PUSHFD:	mov	al, 9Ch	;@0B900
-	jmp	short L0B90E	;@0B902
+	jmp	short ENC_386_NO_OPERANDS	;@0B902
 ; INS_SCASD: the SCASD instruction.
 INS_SCASD:	mov	al, 0AFh	;@0B904
-	jmp	short L0B90E	;@0B906
+	jmp	short ENC_386_NO_OPERANDS	;@0B906
 ; INS_LEAVED: the LEAVED instruction.
 INS_LEAVED:	mov	al, 0C9h	;@0B908
-	jmp	short L0B90E	;@0B90A
+	jmp	short ENC_386_NO_OPERANDS	;@0B90A
 ; INS_STOSD: the STOSD instruction.
 INS_STOSD:	mov	al, 0ABh	;@0B90C
-L0B90E:	mov	byte ptr ds:[56B8h], al	;@0B90E
+; ENC_386_NO_OPERANDS: the encoder of the 386 instructions without operands: CDQ, CMPSD, INSD,
+; IRETD, LEAVED, LODSD, MOVSD, OUTSD, POPAD, POPFD, PUSHAD, PUSHFD, SCASD and STOSD.
+ENC_386_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0B90E
 	call	EMIT_PENDING_PROLOG	;@0B911
 	jne	L0B928	;@0B914
 	test	word ptr ds:[5160h], 8	;@0B916
@@ -12681,13 +12683,15 @@ L0B928:	jmp	TOKENIZE_REST	;@0B928
 L0B92B:	jmp	L0F834	;@0B92B
 ; INS_LSS: the LSS instruction.
 INS_LSS:	mov	al, 0B2h	;@0B92E
-	jmp	short L0B938	;@0B930
+	jmp	short ENC_LOAD_FAR_386	;@0B930
 ; INS_LFS: the LFS instruction.
 INS_LFS:	mov	al, 0B4h	;@0B932
-	jmp	short L0B938	;@0B934
+	jmp	short ENC_LOAD_FAR_386	;@0B934
 ; INS_LGS: the LGS instruction.
 INS_LGS:	mov	al, 0B5h	;@0B936
-L0B938:	mov	byte ptr ds:[56B8h], al	;@0B938
+; ENC_LOAD_FAR_386: the encoder of the loads of a far pointer into FS, GS or SS: LFS, LGS and
+; LSS.
+ENC_LOAD_FAR_386:	mov	byte ptr ds:[56B8h], al	;@0B938
 	call	EMIT_PENDING_PROLOG	;@0B93B
 	jne	L0B928	;@0B93E
 	test	word ptr ds:[5160h], 8	;@0B940
@@ -12698,16 +12702,17 @@ L0B938:	mov	byte ptr ds:[56B8h], al	;@0B938
 	jmp	END_OF_STATEMENT	;@0B952
 ; INS_BT: the BT instruction.
 INS_BT:	mov	al, 20h	;@0B955
-	jmp	short L0B963	;@0B957
+	jmp	short ENC_BIT_TEST	;@0B957
 ; INS_BTC: the BTC instruction.
 INS_BTC:	mov	al, 38h	;@0B959
-	jmp	short L0B963	;@0B95B
+	jmp	short ENC_BIT_TEST	;@0B95B
 ; INS_BTR: the BTR instruction.
 INS_BTR:	mov	al, 30h	;@0B95D
-	jmp	short L0B963	;@0B95F
+	jmp	short ENC_BIT_TEST	;@0B95F
 ; INS_BTS: the BTS instruction.
 INS_BTS:	mov	al, 28h	;@0B961
-L0B963:	mov	byte ptr ds:[56B8h], al	;@0B963
+; ENC_BIT_TEST: the encoder of the bit tests: BT, BTC, BTR and BTS.
+ENC_BIT_TEST:	mov	byte ptr ds:[56B8h], al	;@0B963
 	call	EMIT_PENDING_PROLOG	;@0B966
 	jne	L0B928	;@0B969
 	test	word ptr ds:[5160h], 8	;@0B96B
@@ -12718,10 +12723,11 @@ L0B963:	mov	byte ptr ds:[56B8h], al	;@0B963
 	jmp	END_OF_STATEMENT	;@0B97D
 ; INS_BSF: the BSF instruction.
 INS_BSF:	mov	al, 0BCh	;@0B980
-	jmp	short L0B986	;@0B982
+	jmp	short ENC_BIT_SCAN	;@0B982
 ; INS_BSR: the BSR instruction.
 INS_BSR:	mov	al, 0BDh	;@0B984
-L0B986:	mov	byte ptr ds:[56B8h], al	;@0B986
+; ENC_BIT_SCAN: the encoder of the bit scans: BSF and BSR.
+ENC_BIT_SCAN:	mov	byte ptr ds:[56B8h], al	;@0B986
 	call	EMIT_PENDING_PROLOG	;@0B989
 	jne	L0B928	;@0B98C
 	test	word ptr ds:[5160h], 8	;@0B98E
@@ -12732,10 +12738,11 @@ L0B986:	mov	byte ptr ds:[56B8h], al	;@0B986
 	jmp	END_OF_STATEMENT	;@0B9A0
 ; INS_MOVSX: the MOVSX instruction.
 INS_MOVSX:	mov	al, 0BEh	;@0B9A3
-	jmp	short L0B9A9	;@0B9A5
+	jmp	short ENC_MOVE_EXTEND	;@0B9A5
 ; INS_MOVZX: the MOVZX instruction.
 INS_MOVZX:	mov	al, 0B6h	;@0B9A7
-L0B9A9:	mov	byte ptr ds:[56B8h], al	;@0B9A9
+; ENC_MOVE_EXTEND: the encoder of the moves with sign or zero extension: MOVSX and MOVZX.
+ENC_MOVE_EXTEND:	mov	byte ptr ds:[56B8h], al	;@0B9A9
 	call	EMIT_PENDING_PROLOG	;@0B9AC
 	jne	L0B9E9	;@0B9AF
 	test	word ptr ds:[5160h], 8	;@0B9B1
@@ -12746,10 +12753,11 @@ L0B9A9:	mov	byte ptr ds:[56B8h], al	;@0B9A9
 	jmp	END_OF_STATEMENT	;@0B9C3
 ; INS_SHLD: the SHLD instruction.
 INS_SHLD:	mov	al, 0A4h	;@0B9C6
-	jmp	short L0B9CC	;@0B9C8
+	jmp	short ENC_DOUBLE_SHIFT	;@0B9C8
 ; INS_SHRD: the SHRD instruction.
 INS_SHRD:	mov	al, 0ACh	;@0B9CA
-L0B9CC:	mov	byte ptr ds:[56B8h], al	;@0B9CC
+; ENC_DOUBLE_SHIFT: the encoder of the double-precision shifts: SHLD and SHRD.
+ENC_DOUBLE_SHIFT:	mov	byte ptr ds:[56B8h], al	;@0B9CC
 	call	EMIT_PENDING_PROLOG	;@0B9CF
 	jne	L0B9E9	;@0B9D2
 	test	word ptr ds:[5160h], 8	;@0B9D4
@@ -12762,52 +12770,54 @@ L0B9E9:	jmp	TOKENIZE_REST	;@0B9E9
 L0B9EC:	jmp	L0F834	;@0B9EC
 ; INS_SETA: the SETA and SETNBE instructions.
 INS_SETA:	mov	al, 97h	;@0B9EF
-	jmp	short L0BA2D	;@0B9F1
+	jmp	short ENC_SETCC	;@0B9F1
 ; INS_SETAE: the SETAE, SETNB and SETNC instructions.
 INS_SETAE:	mov	al, 93h	;@0B9F3
-	jmp	short L0BA2D	;@0B9F5
+	jmp	short ENC_SETCC	;@0B9F5
 ; INS_SETB: the SETB, SETC and SETNAE instructions.
 INS_SETB:	mov	al, 92h	;@0B9F7
-	jmp	short L0BA2D	;@0B9F9
+	jmp	short ENC_SETCC	;@0B9F9
 ; INS_SETBE: the SETBE and SETNA instructions.
 INS_SETBE:	mov	al, 96h	;@0B9FB
-	jmp	short L0BA2D	;@0B9FD
+	jmp	short ENC_SETCC	;@0B9FD
 ; INS_SETE: the SETE and SETZ instructions.
 INS_SETE:	mov	al, 94h	;@0B9FF
-	jmp	short L0BA2D	;@0BA01
+	jmp	short ENC_SETCC	;@0BA01
 ; INS_SETG: the SETG and SETNLE instructions.
 INS_SETG:	mov	al, 9Fh	;@0BA03
-	jmp	short L0BA2D	;@0BA05
+	jmp	short ENC_SETCC	;@0BA05
 ; INS_SETGE: the SETGE and SETNL instructions.
 INS_SETGE:	mov	al, 9Dh	;@0BA07
-	jmp	short L0BA2D	;@0BA09
+	jmp	short ENC_SETCC	;@0BA09
 ; INS_SETL: the SETL and SETNGE instructions.
 INS_SETL:	mov	al, 9Ch	;@0BA0B
-	jmp	short L0BA2D	;@0BA0D
+	jmp	short ENC_SETCC	;@0BA0D
 ; INS_SETLE: the SETLE and SETNG instructions.
 INS_SETLE:	mov	al, 9Eh	;@0BA0F
-	jmp	short L0BA2D	;@0BA11
+	jmp	short ENC_SETCC	;@0BA11
 ; INS_SETNE: the SETNE and SETNZ instructions.
 INS_SETNE:	mov	al, 95h	;@0BA13
-	jmp	short L0BA2D	;@0BA15
+	jmp	short ENC_SETCC	;@0BA15
 ; INS_SETNO: the SETNO instruction.
 INS_SETNO:	mov	al, 91h	;@0BA17
-	jmp	short L0BA2D	;@0BA19
+	jmp	short ENC_SETCC	;@0BA19
 ; INS_SETNP: the SETNP and SETPO instructions.
 INS_SETNP:	mov	al, 9Bh	;@0BA1B
-	jmp	short L0BA2D	;@0BA1D
+	jmp	short ENC_SETCC	;@0BA1D
 ; INS_SETNS: the SETNS instruction.
 INS_SETNS:	mov	al, 99h	;@0BA1F
-	jmp	short L0BA2D	;@0BA21
+	jmp	short ENC_SETCC	;@0BA21
 ; INS_SETO: the SETO instruction.
 INS_SETO:	mov	al, 90h	;@0BA23
-	jmp	short L0BA2D	;@0BA25
+	jmp	short ENC_SETCC	;@0BA25
 ; INS_SETP: the SETP and SETPE instructions.
 INS_SETP:	mov	al, 9Ah	;@0BA27
-	jmp	short L0BA2D	;@0BA29
+	jmp	short ENC_SETCC	;@0BA29
 ; INS_SETS: the SETS instruction.
 INS_SETS:	mov	al, 98h	;@0BA2B
-L0BA2D:	mov	byte ptr ds:[56B8h], al	;@0BA2D
+; ENC_SETCC: the encoder of the byte sets on condition: SETA, SETAE, SETB, SETBE, SETE, SETG,
+; SETGE, SETL, SETLE, SETNE, SETNO, SETNP, SETNS, SETO, SETP and SETS.
+ENC_SETCC:	mov	byte ptr ds:[56B8h], al	;@0BA2D
 	call	EMIT_PENDING_PROLOG	;@0BA30
 	jne	L0B9E9	;@0BA33
 	test	word ptr ds:[5160h], 8	;@0BA35
@@ -12818,16 +12828,18 @@ L0BA2D:	mov	byte ptr ds:[56B8h], al	;@0BA2D
 	jmp	END_OF_STATEMENT	;@0BA47
 ; INS_JECXZ: the JECXZ instruction.
 INS_JECXZ:	mov	al, 0E3h	;@0BA4A
-	jmp	short L0BA58	;@0BA4C
+	jmp	short ENC_LOOP_32	;@0BA4C
 ; INS_LOOPD: the LOOPD instruction.
 INS_LOOPD:	mov	al, 0E2h	;@0BA4E
-	jmp	short L0BA58	;@0BA50
+	jmp	short ENC_LOOP_32	;@0BA50
 ; INS_LOOPDE: the LOOPDE and LOOPDZ instructions.
 INS_LOOPDE:	mov	al, 0E1h	;@0BA52
-	jmp	short L0BA58	;@0BA54
+	jmp	short ENC_LOOP_32	;@0BA54
 ; INS_LOOPDNE: the LOOPDNE and LOOPDNZ instructions.
 INS_LOOPDNE:	mov	al, 0E0h	;@0BA56
-L0BA58:	mov	byte ptr ds:[56B8h], al	;@0BA58
+; ENC_LOOP_32: the encoder of the 32-bit-count loops and jumps: JECXZ, LOOPD, LOOPDE and
+; LOOPDNE.
+ENC_LOOP_32:	mov	byte ptr ds:[56B8h], al	;@0BA58
 	call	EMIT_PENDING_PROLOG	;@0BA5B
 	jne	L0B9E9	;@0BA5E
 	test	word ptr ds:[5160h], 8	;@0BA60
@@ -12846,10 +12858,11 @@ INS_BSWAP:	call	EMIT_PENDING_PROLOG	;@0BA75
 	jmp	END_OF_STATEMENT	;@0BA88
 ; INS_XADD: the XADD instruction.
 INS_XADD:	mov	al, 0C0h	;@0BA8B
-	jmp	short L0BA91	;@0BA8D
+	jmp	short ENC_EXCHANGE_ADD	;@0BA8D
 ; INS_CMPXCHG: the CMPXCHG instruction.
 INS_CMPXCHG:	mov	al, 0A6h	;@0BA8F
-L0BA91:	mov	byte ptr ds:[56B8h], al	;@0BA91
+; ENC_EXCHANGE_ADD: the encoder of the 486 exchange instructions: CMPXCHG and XADD.
+ENC_EXCHANGE_ADD:	mov	byte ptr ds:[56B8h], al	;@0BA91
 	call	EMIT_PENDING_PROLOG	;@0BA94
 	jne	L0BAE0	;@0BA97
 	test	word ptr ds:[5160h], 10h	;@0BA99
@@ -12882,10 +12895,11 @@ L0BAE0:	jmp	TOKENIZE_REST	;@0BAE0
 L0BAE3:	jmp	L0F834	;@0BAE3
 ; INS_LAR: the LAR instruction.
 INS_LAR:	mov	al, 2	;@0BAE6
-	jmp	short L0BAEC	;@0BAE8
+	jmp	short ENC_LOAD_ACCESS	;@0BAE8
 ; INS_LSL: the LSL instruction.
 INS_LSL:	mov	al, 3	;@0BAEA
-L0BAEC:	mov	byte ptr ds:[56B8h], al	;@0BAEC
+; ENC_LOAD_ACCESS: the encoder of the access-rights and segment-limit loads: LAR and LSL.
+ENC_LOAD_ACCESS:	mov	byte ptr ds:[56B8h], al	;@0BAEC
 	call	EMIT_PENDING_PROLOG	;@0BAEF
 	jne	L0BAE0	;@0BAF2
 	test	word ptr ds:[5160h], 80h	;@0BAF4
@@ -12896,16 +12910,18 @@ L0BAEC:	mov	byte ptr ds:[56B8h], al	;@0BAEC
 	jmp	END_OF_STATEMENT	;@0BB06
 ; INS_LGDT: the LGDT instruction.
 INS_LGDT:	mov	al, 10h	;@0BB09
-	jmp	short L0BB17	;@0BB0B
+	jmp	short ENC_DESCRIPTOR_TABLE	;@0BB0B
 ; INS_LIDT: the LIDT instruction.
 INS_LIDT:	mov	al, 18h	;@0BB0D
-	jmp	short L0BB17	;@0BB0F
+	jmp	short ENC_DESCRIPTOR_TABLE	;@0BB0F
 ; INS_SGDT: the SGDT instruction.
 INS_SGDT:	mov	al, 0	;@0BB11
-	jmp	short L0BB17	;@0BB13
+	jmp	short ENC_DESCRIPTOR_TABLE	;@0BB13
 ; INS_SIDT: the SIDT instruction.
 INS_SIDT:	mov	al, 8	;@0BB15
-L0BB17:	mov	ah, 1	;@0BB17
+; ENC_DESCRIPTOR_TABLE: the encoder of the descriptor-table register loads and stores: LGDT,
+; LIDT, SGDT and SIDT.
+ENC_DESCRIPTOR_TABLE:	mov	ah, 1	;@0BB17
 	mov	word ptr ds:[56B8h], ax	;@0BB19
 	call	EMIT_PENDING_PROLOG	;@0BB1C
 	jne	L0BAE0	;@0BB1F
@@ -12917,30 +12933,33 @@ L0BB17:	mov	ah, 1	;@0BB17
 	jmp	END_OF_STATEMENT	;@0BB33
 ; INS_LLDT: the LLDT instruction.
 INS_LLDT:	mov	al, 10h	;@0BB36
-	jmp	short L0BB54	;@0BB38
+	jmp	short ENC_SYSTEM_SEGMENT	;@0BB38
 ; INS_LMSW: the LMSW instruction.
 INS_LMSW:	mov	al, 30h	;@0BB3A
-	jmp	short L0BB58	;@0BB3C
+	jmp	short ENC_MACHINE_STATUS	;@0BB3C
 ; INS_LTR: the LTR instruction.
 INS_LTR:	mov	al, 18h	;@0BB3E
-	jmp	short L0BB54	;@0BB40
+	jmp	short ENC_SYSTEM_SEGMENT	;@0BB40
 ; INS_SLDT: the SLDT instruction.
 INS_SLDT:	mov	al, 0	;@0BB42
-	jmp	short L0BB54	;@0BB44
+	jmp	short ENC_SYSTEM_SEGMENT	;@0BB44
 ; INS_SMSW: the SMSW instruction.
 INS_SMSW:	mov	al, 20h	;@0BB46
-	jmp	short L0BB58	;@0BB48
+	jmp	short ENC_MACHINE_STATUS	;@0BB48
 ; INS_STR: the STR instruction.
 INS_STR:	mov	al, 8	;@0BB4A
-	jmp	short L0BB54	;@0BB4C
+	jmp	short ENC_SYSTEM_SEGMENT	;@0BB4C
 ; INS_VERR: the VERR instruction.
 INS_VERR:	mov	al, 20h	;@0BB4E
-	jmp	short L0BB54	;@0BB50
+	jmp	short ENC_SYSTEM_SEGMENT	;@0BB50
 ; INS_VERW: the VERW instruction.
 INS_VERW:	mov	al, 28h	;@0BB52
-L0BB54:	xor	ah, ah	;@0BB54
+; ENC_SYSTEM_SEGMENT: the encoder of the system segment instructions: LLDT, LTR, SLDT, STR,
+; VERR and VERW.
+ENC_SYSTEM_SEGMENT:	xor	ah, ah	;@0BB54
 	jmp	short L0BB5A	;@0BB56
-L0BB58:	mov	ah, 1	;@0BB58
+; ENC_MACHINE_STATUS: the encoder of the machine status word instructions: LMSW and SMSW.
+ENC_MACHINE_STATUS:	mov	ah, 1	;@0BB58
 L0BB5A:	mov	word ptr ds:[56B8h], ax	;@0BB5A
 	call	EMIT_PENDING_PROLOG	;@0BB5D
 	jne	L0BBC1	;@0BB60
@@ -12952,10 +12971,11 @@ L0BB5A:	mov	word ptr ds:[56B8h], ax	;@0BB5A
 	jmp	END_OF_STATEMENT	;@0BB74
 ; INS_INVD: the INVD instruction.
 INS_INVD:	mov	al, 8	;@0BB77
-	jmp	short L0BB7D	;@0BB79
+	jmp	short ENC_CACHE	;@0BB79
 ; INS_WBINVD: the WBINVD instruction.
 INS_WBINVD:	mov	al, 9	;@0BB7B
-L0BB7D:	mov	ah, al	;@0BB7D
+; ENC_CACHE: the encoder of the 486 cache instructions: INVD and WBINVD.
+ENC_CACHE:	mov	ah, al	;@0BB7D
 	mov	al, 0Fh	;@0BB7F
 	mov	word ptr ds:[56B8h], ax	;@0BB81
 	call	EMIT_PENDING_PROLOG	;@0BB84
@@ -13035,13 +13055,15 @@ INS_OUTS:	call	EMIT_PENDING_PROLOG	;@0BC37
 	jmp	END_OF_STATEMENT	;@0BC50
 ; INS_INSB: the INSB instruction.
 INS_INSB:	mov	al, 6Ch	;@0BC53
-	jmp	short L0BC5D	;@0BC55
+	jmp	short ENC_186_NO_OPERANDS	;@0BC55
 ; INS_OUTSB: the OUTSB instruction.
 INS_OUTSB:	mov	al, 6Eh	;@0BC57
-	jmp	short L0BC5D	;@0BC59
+	jmp	short ENC_186_NO_OPERANDS	;@0BC59
 ; INS_LEAVE: the LEAVE instruction.
 INS_LEAVE:	mov	al, 0C9h	;@0BC5B
-L0BC5D:	mov	byte ptr ds:[56B8h], al	;@0BC5D
+; ENC_186_NO_OPERANDS: the encoder of the 186 instructions without operands (byte forms):
+; INSB, LEAVE and OUTSB.
+ENC_186_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0BC5D
 	call	EMIT_PENDING_PROLOG	;@0BC60
 	jne	L0BCC4	;@0BC63
 	test	word ptr ds:[5160h], 2	;@0BC65
@@ -13051,16 +13073,18 @@ L0BC5D:	mov	byte ptr ds:[56B8h], al	;@0BC5D
 	jmp	END_OF_STATEMENT	;@0BC74
 ; INS_PUSHA: the PUSHA instruction.
 INS_PUSHA:	mov	al, 60h	;@0BC77
-	jmp	short L0BC85	;@0BC79
+	jmp	short ENC_186_NO_OPERANDS_W	;@0BC79
 ; INS_POPA: the POPA instruction.
 INS_POPA:	mov	al, 61h	;@0BC7B
-	jmp	short L0BC85	;@0BC7D
+	jmp	short ENC_186_NO_OPERANDS_W	;@0BC7D
 ; INS_INSW: the INSW instruction.
 INS_INSW:	mov	al, 6Dh	;@0BC7F
-	jmp	short L0BC85	;@0BC81
+	jmp	short ENC_186_NO_OPERANDS_W	;@0BC81
 ; INS_OUTSW: the OUTSW instruction.
 INS_OUTSW:	mov	al, 6Fh	;@0BC83
-L0BC85:	mov	byte ptr ds:[56B8h], al	;@0BC85
+; ENC_186_NO_OPERANDS_W: the encoder of the 186 instructions without operands (word forms):
+; INSW, OUTSW, POPA and PUSHA.
+ENC_186_NO_OPERANDS_W:	mov	byte ptr ds:[56B8h], al	;@0BC85
 	call	EMIT_PENDING_PROLOG	;@0BC88
 	jne	L0BCC4	;@0BC8B
 	test	word ptr ds:[5160h], 2	;@0BC8D
@@ -13070,10 +13094,11 @@ L0BC85:	mov	byte ptr ds:[56B8h], al	;@0BC85
 	jmp	END_OF_STATEMENT	;@0BC9C
 ; INS_FBLD: the FBLD instruction.
 INS_FBLD:	mov	al, 20h	;@0BC9F
-	jmp	short L0BCA5	;@0BCA1
+	jmp	short ENC_FPU_BCD	;@0BCA1
 ; INS_FBSTP: the FBSTP instruction.
 INS_FBSTP:	mov	al, 30h	;@0BCA3
-L0BCA5:	mov	byte ptr ds:[56B8h], al	;@0BCA5
+; ENC_FPU_BCD: the encoder of the packed-BCD loads and stores: FBLD and FBSTP.
+ENC_FPU_BCD:	mov	byte ptr ds:[56B8h], al	;@0BCA5
 	call	EMIT_PENDING_PROLOG	;@0BCA8
 	jne	L0BCC4	;@0BCAB
 	test	word ptr ds:[5160h], 100h	;@0BCAD
@@ -13094,10 +13119,11 @@ INS_FWAIT:	call	EMIT_PENDING_PROLOG	;@0BCCA
 	jmp	END_OF_STATEMENT	;@0BCDA
 ; INS_FLD: the FLD instruction.
 INS_FLD:	mov	ax, 28h	;@0BCDD
-	jmp	short L0BCE5	;@0BCE0
+	jmp	short ENC_FPU_LOAD_STORE	;@0BCE0
 ; INS_FSTP: the FSTP instruction.
 INS_FSTP:	mov	ax, 1838h	;@0BCE2
-L0BCE5:	mov	word ptr ds:[56B8h], ax	;@0BCE5
+; ENC_FPU_LOAD_STORE: the encoder of the real loads and stores: FLD and FSTP.
+ENC_FPU_LOAD_STORE:	mov	word ptr ds:[56B8h], ax	;@0BCE5
 	call	EMIT_PENDING_PROLOG	;@0BCE8
 	jne	L0BCC4	;@0BCEB
 	test	word ptr ds:[5160h], 100h	;@0BCED
@@ -13126,10 +13152,11 @@ L0BCE5:	mov	word ptr ds:[56B8h], ax	;@0BCE5
 	jmp	END_OF_STATEMENT	;@0BD2F
 ; INS_FILD: the FILD instruction.
 INS_FILD:	mov	ax, 28h	;@0BD32
-	jmp	short L0BD3A	;@0BD35
+	jmp	short ENC_FPU_INT_LOAD_STORE	;@0BD35
 ; INS_FISTP: the FISTP instruction.
 INS_FISTP:	mov	ax, 1838h	;@0BD37
-L0BD3A:	mov	word ptr ds:[56B8h], ax	;@0BD3A
+; ENC_FPU_INT_LOAD_STORE: the encoder of the integer loads and stores: FILD and FISTP.
+ENC_FPU_INT_LOAD_STORE:	mov	word ptr ds:[56B8h], ax	;@0BD3A
 	call	EMIT_PENDING_PROLOG	;@0BD3D
 	jne	L0BD57	;@0BD40
 	test	word ptr ds:[5160h], 100h	;@0BD42
@@ -13142,16 +13169,18 @@ L0BD57:	jmp	TOKENIZE_REST	;@0BD57
 L0BD5A:	jmp	L0F834	;@0BD5A
 ; INS_FLDENV: the FLDENV instruction.
 INS_FLDENV:	mov	ax, 0D920h	;@0BD5D
-	jmp	short L0BD6F	;@0BD60
+	jmp	short ENC_FPU_ENVIRONMENT	;@0BD60
 ; INS_FRSTOR: the FRSTOR instruction.
 INS_FRSTOR:	mov	ax, 0DD20h	;@0BD62
-	jmp	short L0BD6F	;@0BD65
+	jmp	short ENC_FPU_ENVIRONMENT	;@0BD65
 ; INS_FSAVE: the FSAVE instruction.
 INS_FSAVE:	mov	ax, 0DD30h	;@0BD67
-	jmp	short L0BD6F	;@0BD6A
+	jmp	short ENC_FPU_ENVIRONMENT	;@0BD6A
 ; INS_FSTENV: the FSTENV instruction.
 INS_FSTENV:	mov	ax, 0D930h	;@0BD6C
-L0BD6F:	mov	word ptr ds:[56B8h], ax	;@0BD6F
+; ENC_FPU_ENVIRONMENT: the encoder of the environment and state saves and restores: FLDENV,
+; FRSTOR, FSAVE and FSTENV.
+ENC_FPU_ENVIRONMENT:	mov	word ptr ds:[56B8h], ax	;@0BD6F
 	call	EMIT_PENDING_PROLOG	;@0BD72
 	jne	L0BD57	;@0BD75
 	test	word ptr ds:[5160h], 100h	;@0BD77
@@ -13162,10 +13191,12 @@ L0BD6F:	mov	word ptr ds:[56B8h], ax	;@0BD6F
 	jmp	END_OF_STATEMENT	;@0BD89
 ; INS_FNSAVE: the FNSAVE instruction.
 INS_FNSAVE:	mov	ax, 0DD30h	;@0BD8C
-	jmp	short L0BD94	;@0BD8F
+	jmp	short ENC_FPU_ENVIRONMENT_NW	;@0BD8F
 ; INS_FNSTENV: the FNSTENV instruction.
 INS_FNSTENV:	mov	ax, 0D930h	;@0BD91
-L0BD94:	mov	word ptr ds:[56B8h], ax	;@0BD94
+; ENC_FPU_ENVIRONMENT_NW: the encoder of the no-wait environment and state saves: FNSAVE and
+; FNSTENV.
+ENC_FPU_ENVIRONMENT_NW:	mov	word ptr ds:[56B8h], ax	;@0BD94
 	call	EMIT_PENDING_PROLOG	;@0BD97
 	jne	L0BD57	;@0BD9A
 	test	word ptr ds:[5160h], 100h	;@0BD9C
@@ -13185,10 +13216,11 @@ INS_FSTSW:	call	EMIT_PENDING_PROLOG	;@0BDB1
 	jmp	END_OF_STATEMENT	;@0BDC7
 ; INS_FLDCW: the FLDCW instruction.
 INS_FLDCW:	mov	ax, 0D928h	;@0BDCA
-	jmp	short L0BDD2	;@0BDCD
+	jmp	short ENC_FPU_CONTROL_WORD	;@0BDCD
 ; INS_FSTCW: the FSTCW instruction.
 INS_FSTCW:	mov	ax, 0D938h	;@0BDCF
-L0BDD2:	mov	word ptr ds:[56B8h], ax	;@0BDD2
+; ENC_FPU_CONTROL_WORD: the encoder of the control word loads and stores: FLDCW and FSTCW.
+ENC_FPU_CONTROL_WORD:	mov	word ptr ds:[56B8h], ax	;@0BDD2
 	call	EMIT_PENDING_PROLOG	;@0BDD5
 	jne	L0BE28	;@0BDD8
 	test	word ptr ds:[5160h], 100h	;@0BDDA
@@ -13221,134 +13253,143 @@ L0BE28:	jmp	TOKENIZE_REST	;@0BE28
 L0BE2B:	jmp	L0F834	;@0BE2B
 ; INS_F2XM1: the F2XM1 instruction.
 INS_F2XM1:	mov	ax, 0D9F0h	;@0BE2E
-	jmp	L0BEBA	;@0BE31
+	jmp	ENC_FPU_NO_OPERANDS	;@0BE31
 ; INS_FABS: the FABS instruction.
 INS_FABS:	mov	ax, 0D9E1h	;@0BE34
-	jmp	L0BEBA	;@0BE37
+	jmp	ENC_FPU_NO_OPERANDS	;@0BE37
 ; INS_FCHS: the FCHS instruction.
 INS_FCHS:	mov	ax, 0D9E0h	;@0BE3A
-	jmp	short L0BEBA	;@0BE3D
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE3D
 ; INS_FCLEX: the FCLEX instruction.
 INS_FCLEX:	mov	ax, 0DBE2h	;@0BE3F
-	jmp	short L0BEBA	;@0BE42
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE42
 ; INS_FDECSTP: the FDECSTP instruction.
 INS_FDECSTP:	mov	ax, 0D9F6h	;@0BE44
-	jmp	short L0BEBA	;@0BE47
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE47
 ; INS_FDISI: the FDISI instruction.
 INS_FDISI:	mov	ax, 0DBE1h	;@0BE49
-	jmp	short L0BEBA	;@0BE4C
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE4C
 ; INS_FENI: the FENI instruction.
 INS_FENI:	mov	ax, 0DBE0h	;@0BE4E
-	jmp	short L0BEBA	;@0BE51
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE51
 ; INS_FINCSTP: the FINCSTP instruction.
 INS_FINCSTP:	mov	ax, 0D9F7h	;@0BE53
-	jmp	short L0BEBA	;@0BE56
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE56
 ; INS_FINIT: the FINIT instruction.
 INS_FINIT:	mov	ax, 0DBE3h	;@0BE58
-	jmp	short L0BEBA	;@0BE5B
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE5B
 ; INS_FLD1: the FLD1 instruction.
 INS_FLD1:	mov	ax, 0D9E8h	;@0BE5D
-	jmp	short L0BEBA	;@0BE60
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE60
 ; INS_FLDL2E: the FLDL2E instruction.
 INS_FLDL2E:	mov	ax, 0D9EAh	;@0BE62
-	jmp	short L0BEBA	;@0BE65
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE65
 ; INS_FLDL2T: the FLDL2T instruction.
 INS_FLDL2T:	mov	ax, 0D9E9h	;@0BE67
-	jmp	short L0BEBA	;@0BE6A
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE6A
 ; INS_FLDLG2: the FLDLG2 instruction.
 INS_FLDLG2:	mov	ax, 0D9ECh	;@0BE6C
-	jmp	short L0BEBA	;@0BE6F
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE6F
 ; INS_FLDLN2: the FLDLN2 instruction.
 INS_FLDLN2:	mov	ax, 0D9EDh	;@0BE71
-	jmp	short L0BEBA	;@0BE74
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE74
 ; INS_FLDPI: the FLDPI instruction.
 INS_FLDPI:	mov	ax, 0D9EBh	;@0BE76
-	jmp	short L0BEBA	;@0BE79
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE79
 ; INS_FLDZ: the FLDZ instruction.
 INS_FLDZ:	mov	ax, 0D9EEh	;@0BE7B
-	jmp	short L0BEBA	;@0BE7E
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE7E
 ; INS_FNOP: the FNOP instruction.
 INS_FNOP:	mov	ax, 0D9D0h	;@0BE80
-	jmp	short L0BEBA	;@0BE83
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE83
 ; INS_FPATAN: the FPATAN instruction.
 INS_FPATAN:	mov	ax, 0D9F3h	;@0BE85
-	jmp	short L0BEBA	;@0BE88
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE88
 ; INS_FPREM: the FPREM instruction.
 INS_FPREM:	mov	ax, 0D9F8h	;@0BE8A
-	jmp	short L0BEBA	;@0BE8D
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE8D
 ; INS_FPTAN: the FPTAN instruction.
 INS_FPTAN:	mov	ax, 0D9F2h	;@0BE8F
-	jmp	short L0BEBA	;@0BE92
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE92
 ; INS_FRNDINT: the FRNDINT instruction.
 INS_FRNDINT:	mov	ax, 0D9FCh	;@0BE94
-	jmp	short L0BEBA	;@0BE97
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE97
 ; INS_FSCALE: the FSCALE instruction.
 INS_FSCALE:	mov	ax, 0D9FDh	;@0BE99
-	jmp	short L0BEBA	;@0BE9C
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BE9C
 ; INS_FSQRT: the FSQRT instruction.
 INS_FSQRT:	mov	ax, 0D9FAh	;@0BE9E
-	jmp	short L0BEBA	;@0BEA1
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BEA1
 ; INS_FTST: the FTST instruction.
 INS_FTST:	mov	ax, 0D9E4h	;@0BEA3
-	jmp	short L0BEBA	;@0BEA6
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BEA6
 ; INS_FXAM: the FXAM instruction.
 INS_FXAM:	mov	ax, 0D9E5h	;@0BEA8
-	jmp	short L0BEBA	;@0BEAB
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BEAB
 ; INS_FXTRACT: the FXTRACT instruction.
 INS_FXTRACT:	mov	ax, 0D9F4h	;@0BEAD
-	jmp	short L0BEBA	;@0BEB0
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BEB0
 ; INS_FYL2X: the FYL2X instruction.
 INS_FYL2X:	mov	ax, 0D9F1h	;@0BEB2
-	jmp	short L0BEBA	;@0BEB5
+	jmp	short ENC_FPU_NO_OPERANDS	;@0BEB5
 ; INS_FYL2XP1: the FYL2XP1 instruction.
 INS_FYL2XP1:	mov	ax, 0D9F9h	;@0BEB7
-L0BEBA:	mov	word ptr ds:[56B8h], ax	;@0BEBA
+; ENC_FPU_NO_OPERANDS: the encoder of the coprocessor instructions without operands: F2XM1,
+; FABS, FCHS, FCLEX, FDECSTP, FDISI, FENI, FINCSTP, FINIT, FLD1, FLDL2E, FLDL2T, FLDLG2,
+; FLDLN2, FLDPI, FLDZ, FNOP, FPATAN, FPREM, FPTAN, FRNDINT, FSCALE, FSQRT, FTST, FXAM,
+; FXTRACT, FYL2X and FYL2XP1.
+ENC_FPU_NO_OPERANDS:	mov	word ptr ds:[56B8h], ax	;@0BEBA
 	call	EMIT_PENDING_PROLOG	;@0BEBD
 	jne	L0BF0E	;@0BEC0
 	test	word ptr ds:[5160h], 100h	;@0BEC2
-L0BEC8:	je	L0BF11	;@0BEC8
+; ENC_FSETPM: the encoder of the 287 instruction: FSETPM.
+ENC_FSETPM:	je	L0BF11	;@0BEC8
 	mov	cx, word ptr ds:[56B8h]	;@0BECA
 	call	L07C06	;@0BECE
 	jmp	END_OF_STATEMENT	;@0BED1
 ; INS_FPREM1: the FPREM1 instruction.
 INS_FPREM1:	mov	ax, 0D9F5h	;@0BED4
-	jmp	short L0BEEB	;@0BED7
+	jmp	short ENC_387_NO_OPERANDS	;@0BED7
 ; INS_FCOS: the FCOS instruction.
 INS_FCOS:	mov	ax, 0D9FFh	;@0BED9
-	jmp	short L0BEEB	;@0BEDC
+	jmp	short ENC_387_NO_OPERANDS	;@0BEDC
 ; INS_FSIN: the FSIN instruction.
 INS_FSIN:	mov	ax, 0D9FEh	;@0BEDE
-	jmp	short L0BEEB	;@0BEE1
+	jmp	short ENC_387_NO_OPERANDS	;@0BEE1
 ; INS_FSINCOS: the FSINCOS instruction.
 INS_FSINCOS:	mov	ax, 0D9FBh	;@0BEE3
-	jmp	short L0BEEB	;@0BEE6
+	jmp	short ENC_387_NO_OPERANDS	;@0BEE6
 ; INS_FUCOMPP: the FUCOMPP instruction.
 INS_FUCOMPP:	mov	ax, 0DAE9h	;@0BEE8
-L0BEEB:	mov	word ptr ds:[56B8h], ax	;@0BEEB
+; ENC_387_NO_OPERANDS: the encoder of the 387 instructions without operands: FCOS, FPREM1,
+; FSIN, FSINCOS and FUCOMPP.
+ENC_387_NO_OPERANDS:	mov	word ptr ds:[56B8h], ax	;@0BEEB
 	call	EMIT_PENDING_PROLOG	;@0BEEE
 	jne	L0BF0E	;@0BEF1
 	test	word ptr ds:[5160h], 800h	;@0BEF3
-	jmp	L0BEC8	;@0BEF9
+	jmp	ENC_FSETPM	;@0BEF9
 ; INS_FSETPM: the FSETPM instruction.
 INS_FSETPM:	mov	word ptr ds:[56B8h], 0DBE4h	;@0BEFB
 	call	EMIT_PENDING_PROLOG	;@0BF01
 	jne	L0BF0E	;@0BF04
 	test	word ptr ds:[5160h], 400h	;@0BF06
-	jmp	L0BEC8	;@0BF0C
+	jmp	ENC_FSETPM	;@0BF0C
 L0BF0E:	jmp	TOKENIZE_REST	;@0BF0E
 L0BF11:	jmp	L0F834	;@0BF11
 ; INS_FNCLEX: the FNCLEX instruction.
 INS_FNCLEX:	mov	ax, 0DBE2h	;@0BF14
-	jmp	short L0BF26	;@0BF17
+	jmp	short ENC_FPU_NO_WAIT	;@0BF17
 ; INS_FNDISI: the FNDISI instruction.
 INS_FNDISI:	mov	ax, 0DBE1h	;@0BF19
-	jmp	short L0BF26	;@0BF1C
+	jmp	short ENC_FPU_NO_WAIT	;@0BF1C
 ; INS_FNENI: the FNENI instruction.
 INS_FNENI:	mov	ax, 0DBE0h	;@0BF1E
-	jmp	short L0BF26	;@0BF21
+	jmp	short ENC_FPU_NO_WAIT	;@0BF21
 ; INS_FNINIT: the FNINIT instruction.
 INS_FNINIT:	mov	ax, 0DBE3h	;@0BF23
-L0BF26:	mov	word ptr ds:[56B8h], ax	;@0BF26
+; ENC_FPU_NO_WAIT: the encoder of the no-wait coprocessor instructions: FNCLEX, FNDISI, FNENI
+; and FNINIT.
+ENC_FPU_NO_WAIT:	mov	word ptr ds:[56B8h], ax	;@0BF26
 	call	EMIT_PENDING_PROLOG	;@0BF29
 	jne	L0BF0E	;@0BF2C
 	test	word ptr ds:[5160h], 100h	;@0BF2E
@@ -13358,25 +13399,27 @@ L0BF26:	mov	word ptr ds:[56B8h], ax	;@0BF26
 	jmp	END_OF_STATEMENT	;@0BF3D
 ; INS_FADDP: the FADDP instruction.
 INS_FADDP:	mov	al, 0	;@0BF40
-	jmp	short L0BF5A	;@0BF42
+	jmp	short ENC_FPU_POP	;@0BF42
 ; INS_FDIVP: the FDIVP instruction.
 INS_FDIVP:	mov	al, 38h	;@0BF44
-	jmp	short L0BF5A	;@0BF46
+	jmp	short ENC_FPU_POP	;@0BF46
 ; INS_FDIVRP: the FDIVRP instruction.
 INS_FDIVRP:	mov	al, 30h	;@0BF48
-	jmp	short L0BF5A	;@0BF4A
+	jmp	short ENC_FPU_POP	;@0BF4A
 ; INS_FMULP: the FMULP instruction.
 INS_FMULP:	mov	al, 8	;@0BF4C
-	jmp	short L0BF5A	;@0BF4E
+	jmp	short ENC_FPU_POP	;@0BF4E
 ; INS_FSUBP: the FSUBP instruction.
 INS_FSUBP:	mov	al, 28h	;@0BF50
-	jmp	short L0BF5A	;@0BF52
+	jmp	short ENC_FPU_POP	;@0BF52
 ; INS_FSUBRP: the FSUBRP instruction.
 INS_FSUBRP:	mov	al, 20h	;@0BF54
-	jmp	short L0BF5A	;@0BF56
+	jmp	short ENC_FPU_POP	;@0BF56
 ; INS_FCOMPP: the FCOMPP instruction.
 INS_FCOMPP:	mov	al, 18h	;@0BF58
-L0BF5A:	mov	byte ptr ds:[56B8h], al	;@0BF5A
+; ENC_FPU_POP: the encoder of the coprocessor arithmetic with pop: FADDP, FCOMPP, FDIVP,
+; FDIVRP, FMULP, FSUBP and FSUBRP.
+ENC_FPU_POP:	mov	byte ptr ds:[56B8h], al	;@0BF5A
 	call	EMIT_PENDING_PROLOG	;@0BF5D
 	jne	L0BF0E	;@0BF60
 	test	word ptr ds:[5160h], 100h	;@0BF62
@@ -13406,20 +13449,23 @@ L0BF5A:	mov	byte ptr ds:[56B8h], al	;@0BF5A
 	jmp	END_OF_STATEMENT	;@0BFA1
 ; INS_FUCOM: the FUCOM instruction.
 INS_FUCOM:	mov	ax, 0DD20h	;@0BFA4
-	jmp	short L0BFAC	;@0BFA7
+	jmp	short ENC_FPU_UNORDERED	;@0BFA7
 ; INS_FUCOMP: the FUCOMP instruction.
 INS_FUCOMP:	mov	ax, 0DD28h	;@0BFA9
-L0BFAC:	mov	word ptr ds:[56B8h], ax	;@0BFAC
+; ENC_FPU_UNORDERED: the encoder of the unordered compares: FUCOM and FUCOMP.
+ENC_FPU_UNORDERED:	mov	word ptr ds:[56B8h], ax	;@0BFAC
 	call	EMIT_PENDING_PROLOG	;@0BFAF
 	jne	L0BFF0	;@0BFB2
 	test	word ptr ds:[5160h], 800h	;@0BFB4
 	jmp	short L0BFD2	;@0BFBA
 ; INS_FFREE: the FFREE instruction.
 INS_FFREE:	mov	ax, 0DD00h	;@0BFBC
-	jmp	short L0BFC4	;@0BFBF
+	jmp	short ENC_FPU_STACK_REGISTER	;@0BFBF
 ; INS_FXCH: the FXCH instruction.
 INS_FXCH:	mov	ax, 0D908h	;@0BFC1
-L0BFC4:	mov	word ptr ds:[56B8h], ax	;@0BFC4
+; ENC_FPU_STACK_REGISTER: the encoder of the coprocessor instructions on a stack register:
+; FFREE and FXCH.
+ENC_FPU_STACK_REGISTER:	mov	word ptr ds:[56B8h], ax	;@0BFC4
 	call	EMIT_PENDING_PROLOG	;@0BFC7
 	jne	L0BFF0	;@0BFCA
 	test	word ptr ds:[5160h], 100h	;@0BFCC
@@ -13437,31 +13483,33 @@ L0BFF0:	jmp	TOKENIZE_REST	;@0BFF0
 L0BFF3:	jmp	L0F834	;@0BFF3
 ; INS_FIADD: the FIADD instruction.
 INS_FIADD:	mov	ax, 0DA00h	;@0BFF6
-	jmp	short L0C021	;@0BFF9
+	jmp	short ENC_FPU_INTEGER	;@0BFF9
 ; INS_FICOM: the FICOM instruction.
 INS_FICOM:	mov	ax, 0DA10h	;@0BFFB
-	jmp	short L0C021	;@0BFFE
+	jmp	short ENC_FPU_INTEGER	;@0BFFE
 ; INS_FICOMP: the FICOMP instruction.
 INS_FICOMP:	mov	ax, 0DA18h	;@0C000
-	jmp	short L0C021	;@0C003
+	jmp	short ENC_FPU_INTEGER	;@0C003
 ; INS_FIDIV: the FIDIV instruction.
 INS_FIDIV:	mov	ax, 0DA30h	;@0C005
-	jmp	short L0C021	;@0C008
+	jmp	short ENC_FPU_INTEGER	;@0C008
 ; INS_FIDIVR: the FIDIVR instruction.
 INS_FIDIVR:	mov	ax, 0DA38h	;@0C00A
-	jmp	short L0C021	;@0C00D
+	jmp	short ENC_FPU_INTEGER	;@0C00D
 ; INS_FIMUL: the FIMUL instruction.
 INS_FIMUL:	mov	ax, 0DA08h	;@0C00F
-	jmp	short L0C021	;@0C012
+	jmp	short ENC_FPU_INTEGER	;@0C012
 ; INS_FIST: the FIST instruction.
 INS_FIST:	mov	ax, 0DB10h	;@0C014
-	jmp	short L0C021	;@0C017
+	jmp	short ENC_FPU_INTEGER	;@0C017
 ; INS_FISUB: the FISUB instruction.
 INS_FISUB:	mov	ax, 0DA20h	;@0C019
-	jmp	short L0C021	;@0C01C
+	jmp	short ENC_FPU_INTEGER	;@0C01C
 ; INS_FISUBR: the FISUBR instruction.
 INS_FISUBR:	mov	ax, 0DA28h	;@0C01E
-L0C021:	mov	word ptr ds:[56B8h], ax	;@0C021
+; ENC_FPU_INTEGER: the encoder of the coprocessor integer arithmetic: FIADD, FICOM, FICOMP,
+; FIDIV, FIDIVR, FIMUL, FIST, FISUB and FISUBR.
+ENC_FPU_INTEGER:	mov	word ptr ds:[56B8h], ax	;@0C021
 	call	EMIT_PENDING_PROLOG	;@0C024
 	jne	L0BFF0	;@0C027
 	test	word ptr ds:[5160h], 100h	;@0C029
@@ -13534,12 +13582,13 @@ FPU_STACK_FORM:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	jmp	END_OF_STATEMENT	;@0C0C9
 ; INS_FST: the FST instruction.
 INS_FST:	mov	ax, 0D910h	;@0C0CC
-	jmp	short L0C0D9	;@0C0CF
+	jmp	short ENC_FPU_COMPARE_STORE	;@0C0CF
 ; INS_FCOM: the FCOM instruction.
 INS_FCOM:	mov	ax, 0D810h	;@0C0D1
-	jmp	short L0C0D9	;@0C0D4
+	jmp	short ENC_FPU_COMPARE_STORE	;@0C0D4
 	mov	ax, 0D818h	;@0C0D6
-L0C0D9:	mov	word ptr ds:[56B8h], ax	;@0C0D9
+; ENC_FPU_COMPARE_STORE: the encoder of the coprocessor compare and store: FCOM and FST.
+ENC_FPU_COMPARE_STORE:	mov	word ptr ds:[56B8h], ax	;@0C0D9
 	call	EMIT_PENDING_PROLOG	;@0C0DC
 	jne	L0C124	;@0C0DF
 	test	word ptr ds:[5160h], 100h	;@0C0E1
@@ -13580,28 +13629,30 @@ INS_TEST:	call	EMIT_PENDING_PROLOG	;@0C138
 	jmp	END_OF_STATEMENT	;@0C143
 ; INS_ADD: the ADD instruction.
 INS_ADD:	xor	al, al	;@0C146
-	jmp	short L0C164	;@0C148
+	jmp	short ENC_ARITHMETIC	;@0C148
 ; INS_OR: the OR instruction.
 INS_OR:	mov	al, 8	;@0C14A
-	jmp	short L0C164	;@0C14C
+	jmp	short ENC_ARITHMETIC	;@0C14C
 ; INS_ADC: the ADC instruction.
 INS_ADC:	mov	al, 10h	;@0C14E
-	jmp	short L0C164	;@0C150
+	jmp	short ENC_ARITHMETIC	;@0C150
 ; INS_SBB: the SBB instruction.
 INS_SBB:	mov	al, 18h	;@0C152
-	jmp	short L0C164	;@0C154
+	jmp	short ENC_ARITHMETIC	;@0C154
 ; INS_AND: the AND instruction.
 INS_AND:	mov	al, 20h	;@0C156
-	jmp	short L0C164	;@0C158
+	jmp	short ENC_ARITHMETIC	;@0C158
 ; INS_SUB: the SUB instruction.
 INS_SUB:	mov	al, 28h	;@0C15A
-	jmp	short L0C164	;@0C15C
+	jmp	short ENC_ARITHMETIC	;@0C15C
 ; INS_XOR: the XOR instruction.
 INS_XOR:	mov	al, 30h	;@0C15E
-	jmp	short L0C164	;@0C160
+	jmp	short ENC_ARITHMETIC	;@0C160
 ; INS_CMP: the CMP instruction.
 INS_CMP:	mov	al, 38h	;@0C162
-L0C164:	mov	byte ptr ds:[56B8h], al	;@0C164
+; ENC_ARITHMETIC: the encoder of the two-operand arithmetic and logic: ADC, ADD, AND, CMP, OR,
+; SBB, SUB and XOR.
+ENC_ARITHMETIC:	mov	byte ptr ds:[56B8h], al	;@0C164
 	call	EMIT_PENDING_PROLOG	;@0C167
 	jne	L0C124	;@0C16A
 	call	L0F91B	;@0C16C
@@ -13622,10 +13673,11 @@ INS_ESC:	call	EMIT_PENDING_PROLOG	;@0C187
 	jmp	END_OF_STATEMENT	;@0C192
 ; INS_INC: the INC instruction.
 INS_INC:	xor	al, al	;@0C195
-	jmp	short L0C19B	;@0C197
+	jmp	short ENC_INC_DEC	;@0C197
 ; INS_DEC: the DEC instruction.
 INS_DEC:	mov	al, 8	;@0C199
-L0C19B:	mov	byte ptr ds:[56B8h], al	;@0C19B
+; ENC_INC_DEC: the encoder of the increments and decrements: DEC and INC.
+ENC_INC_DEC:	mov	byte ptr ds:[56B8h], al	;@0C19B
 	call	EMIT_PENDING_PROLOG	;@0C19E
 	jne	L0C1D6	;@0C1A1
 	call	NEED_OPERAND	;@0C1A3
@@ -13651,10 +13703,11 @@ INS_POP:	call	EMIT_PENDING_PROLOG	;@0C1C3
 L0C1D6:	jmp	TOKENIZE_REST	;@0C1D6
 ; INS_AAD: the AAD instruction.
 INS_AAD:	mov	al, 0D5h	;@0C1D9
-	jmp	short L0C1DF	;@0C1DB
+	jmp	short ENC_ASCII_ADJUST	;@0C1DB
 ; INS_AAM: the AAM instruction.
 INS_AAM:	mov	al, 0D4h	;@0C1DD
-L0C1DF:	mov	byte ptr ds:[56B8h], al	;@0C1DF
+; ENC_ASCII_ADJUST: the encoder of the ASCII adjusts with a base: AAD and AAM.
+ENC_ASCII_ADJUST:	mov	byte ptr ds:[56B8h], al	;@0C1DF
 	call	EMIT_PENDING_PROLOG	;@0C1E2
 	jne	L0C1D6	;@0C1E5
 	call	PARSE_OPERAND	;@0C1E7
@@ -13690,10 +13743,11 @@ INS_LEA:	call	EMIT_PENDING_PROLOG	;@0C222
 	jmp	END_OF_STATEMENT	;@0C22D
 ; INS_LDS: the LDS instruction.
 INS_LDS:	mov	al, 0C5h	;@0C230
-	jmp	short L0C236	;@0C232
+	jmp	short ENC_LOAD_FAR	;@0C232
 ; INS_LES: the LES instruction.
 INS_LES:	mov	al, 0C4h	;@0C234
-L0C236:	mov	byte ptr ds:[56B8h], al	;@0C236
+; ENC_LOAD_FAR: the encoder of the loads of a far pointer: LDS and LES.
+ENC_LOAD_FAR:	mov	byte ptr ds:[56B8h], al	;@0C236
 	call	EMIT_PENDING_PROLOG	;@0C239
 	jne	L0C299	;@0C23C
 	call	L0F91B	;@0C23E
@@ -13735,19 +13789,20 @@ INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C24B
 L0C299:	jmp	TOKENIZE_REST	;@0C299
 ; INS_DIV: the DIV instruction.
 INS_DIV:	mov	al, 30h	;@0C29C
-	jmp	short L0C2AE	;@0C29E
+	jmp	short ENC_ONE_OPERAND	;@0C29E
 ; INS_MUL: the MUL instruction.
 INS_MUL:	mov	al, 20h	;@0C2A0
-	jmp	short L0C2AE	;@0C2A2
+	jmp	short ENC_ONE_OPERAND	;@0C2A2
 ; INS_IDIV: the IDIV instruction.
 INS_IDIV:	mov	al, 38h	;@0C2A4
-	jmp	short L0C2AE	;@0C2A6
+	jmp	short ENC_ONE_OPERAND	;@0C2A6
 ; INS_NEG: the NEG instruction.
 INS_NEG:	mov	al, 18h	;@0C2A8
-	jmp	short L0C2AE	;@0C2AA
+	jmp	short ENC_ONE_OPERAND	;@0C2AA
 ; INS_NOT: the NOT instruction.
 INS_NOT:	mov	al, 10h	;@0C2AC
-L0C2AE:	mov	byte ptr ds:[56B8h], al	;@0C2AE
+; ENC_ONE_OPERAND: the encoder of the one-operand arithmetic: DIV, IDIV, MUL, NEG and NOT.
+ENC_ONE_OPERAND:	mov	byte ptr ds:[56B8h], al	;@0C2AE
 	call	EMIT_PENDING_PROLOG	;@0C2B1
 	jne	L0C299	;@0C2B4
 	call	NEED_OPERAND	;@0C2B6
@@ -13756,25 +13811,27 @@ L0C2AE:	mov	byte ptr ds:[56B8h], al	;@0C2AE
 	jmp	END_OF_STATEMENT	;@0C2C0
 ; INS_ROL: the ROL instruction.
 INS_ROL:	mov	al, 0	;@0C2C3
-	jmp	short L0C2DD	;@0C2C5
+	jmp	short ENC_SHIFT_ROTATE	;@0C2C5
 ; INS_ROR: the ROR instruction.
 INS_ROR:	mov	al, 8	;@0C2C7
-	jmp	short L0C2DD	;@0C2C9
+	jmp	short ENC_SHIFT_ROTATE	;@0C2C9
 ; INS_SAL: the SAL and SHL instructions.
 INS_SAL:	mov	al, 20h	;@0C2CB
-	jmp	short L0C2DD	;@0C2CD
+	jmp	short ENC_SHIFT_ROTATE	;@0C2CD
 ; INS_SAR: the SAR instruction.
 INS_SAR:	mov	al, 38h	;@0C2CF
-	jmp	short L0C2DD	;@0C2D1
+	jmp	short ENC_SHIFT_ROTATE	;@0C2D1
 ; INS_SHR: the SHR instruction.
 INS_SHR:	mov	al, 28h	;@0C2D3
-	jmp	short L0C2DD	;@0C2D5
+	jmp	short ENC_SHIFT_ROTATE	;@0C2D5
 ; INS_RCL: the RCL instruction.
 INS_RCL:	mov	al, 10h	;@0C2D7
-	jmp	short L0C2DD	;@0C2D9
+	jmp	short ENC_SHIFT_ROTATE	;@0C2D9
 ; INS_RCR: the RCR instruction.
 INS_RCR:	mov	al, 18h	;@0C2DB
-L0C2DD:	mov	byte ptr ds:[56B8h], al	;@0C2DD
+; ENC_SHIFT_ROTATE: the encoder of the shifts and rotates: RCL, RCR, ROL, ROR, SAL, SAR and
+; SHR.
+ENC_SHIFT_ROTATE:	mov	byte ptr ds:[56B8h], al	;@0C2DD
 	call	EMIT_PENDING_PROLOG	;@0C2E0
 	jne	L0C299	;@0C2E3
 	call	L0F91B	;@0C2E5
@@ -13783,15 +13840,18 @@ L0C2DD:	mov	byte ptr ds:[56B8h], al	;@0C2DD
 	jmp	END_OF_STATEMENT	;@0C2EF
 ; INS_STOS: the STOS instruction.
 INS_STOS:	mov	cl, 0AAh	;@0C2F2
-	jmp	short L0C2F8	;@0C2F4
+	jmp	short ENC_STRING_STORE_SCAN	;@0C2F4
 ; INS_SCAS: the SCAS instruction.
 INS_SCAS:	mov	cl, 0AEh	;@0C2F6
-L0C2F8:	call	DEFAULT_SEG_ES	;@0C2F8
-	call	L0C303	;@0C2FB
+; ENC_STRING_STORE_SCAN: the encoder of the string stores and scans with an operand: SCAS and
+; STOS.
+ENC_STRING_STORE_SCAN:	call	DEFAULT_SEG_ES	;@0C2F8
+	call	ENC_STRING_LOAD	;@0C2FB
 	jmp	DEFAULT_SEG_DS	;@0C2FE
 ; INS_LODS: the LODS instruction.
 INS_LODS:	mov	cl, 0ACh	;@0C301
-L0C303:	mov	byte ptr ds:[56B8h], cl	;@0C303
+; ENC_STRING_LOAD: the encoder of the string loads with an operand: LODS.
+ENC_STRING_LOAD:	mov	byte ptr ds:[56B8h], cl	;@0C303
 	call	EMIT_PENDING_PROLOG	;@0C307
 	jne	L0C299	;@0C30A
 	call	NEED_OPERAND	;@0C30C
@@ -13834,76 +13894,79 @@ INS_CMPS:	call	EMIT_PENDING_PROLOG	;@0C34A
 L0C367:	jmp	TOKENIZE_REST	;@0C367
 ; INS_AAA: the AAA instruction.
 INS_AAA:	mov	al, 37h	;@0C36A
-	jmp	short L0C3CF	;@0C36C
+	jmp	short ENC_NO_OPERANDS	;@0C36C
 ; INS_AAS: the AAS instruction.
 INS_AAS:	mov	al, 3Fh	;@0C36E
-	jmp	short L0C3CF	;@0C370
+	jmp	short ENC_NO_OPERANDS	;@0C370
 ; INS_CLC: the CLC instruction.
 INS_CLC:	mov	al, 0F8h	;@0C372
-	jmp	short L0C3CF	;@0C374
+	jmp	short ENC_NO_OPERANDS	;@0C374
 ; INS_CLD: the CLD instruction.
 INS_CLD:	mov	al, 0FCh	;@0C376
-	jmp	short L0C3CF	;@0C378
+	jmp	short ENC_NO_OPERANDS	;@0C378
 ; INS_CLI: the CLI instruction.
 INS_CLI:	mov	al, 0FAh	;@0C37A
-	jmp	short L0C3CF	;@0C37C
+	jmp	short ENC_NO_OPERANDS	;@0C37C
 ; INS_CMC: the CMC instruction.
 INS_CMC:	mov	al, 0F5h	;@0C37E
-	jmp	short L0C3CF	;@0C380
+	jmp	short ENC_NO_OPERANDS	;@0C380
 ; INS_CMPSB: the CMPSB instruction.
 INS_CMPSB:	mov	al, 0A6h	;@0C382
-	jmp	short L0C3CF	;@0C384
+	jmp	short ENC_NO_OPERANDS	;@0C384
 ; INS_DAA: the DAA instruction.
 INS_DAA:	mov	al, 27h	;@0C386
-	jmp	short L0C3CF	;@0C388
+	jmp	short ENC_NO_OPERANDS	;@0C388
 ; INS_DAS: the DAS instruction.
 INS_DAS:	mov	al, 2Fh	;@0C38A
-	jmp	short L0C3CF	;@0C38C
+	jmp	short ENC_NO_OPERANDS	;@0C38C
 ; INS_HLT: the HLT instruction.
 INS_HLT:	mov	al, 0F4h	;@0C38E
-	jmp	short L0C3CF	;@0C390
+	jmp	short ENC_NO_OPERANDS	;@0C390
 ; INS_INTO: the INTO instruction.
 INS_INTO:	mov	al, 0CEh	;@0C392
-	jmp	short L0C3CF	;@0C394
+	jmp	short ENC_NO_OPERANDS	;@0C394
 ; INS_LAHF: the LAHF instruction.
 INS_LAHF:	mov	al, 9Fh	;@0C396
-	jmp	short L0C3CF	;@0C398
+	jmp	short ENC_NO_OPERANDS	;@0C398
 ; INS_LODSB: the LODSB instruction.
 INS_LODSB:	mov	al, 0ACh	;@0C39A
-	jmp	short L0C3CF	;@0C39C
+	jmp	short ENC_NO_OPERANDS	;@0C39C
 ; INS_MOVSB: the MOVSB instruction.
 INS_MOVSB:	mov	al, 0A4h	;@0C39E
-	jmp	short L0C3CF	;@0C3A0
+	jmp	short ENC_NO_OPERANDS	;@0C3A0
 ; INS_SAHF: the SAHF instruction.
 INS_SAHF:	mov	al, 9Eh	;@0C3A2
-	jmp	short L0C3CF	;@0C3A4
+	jmp	short ENC_NO_OPERANDS	;@0C3A4
 ; INS_SCASB: the SCASB instruction.
 INS_SCASB:	mov	al, 0AEh	;@0C3A6
-	jmp	short L0C3CF	;@0C3A8
+	jmp	short ENC_NO_OPERANDS	;@0C3A8
 ; INS_STC: the STC instruction.
 INS_STC:	mov	al, 0F9h	;@0C3AA
-	jmp	short L0C3CF	;@0C3AC
+	jmp	short ENC_NO_OPERANDS	;@0C3AC
 ; INS_STD: the STD instruction.
 INS_STD:	mov	al, 0FDh	;@0C3AE
-	jmp	short L0C3CF	;@0C3B0
+	jmp	short ENC_NO_OPERANDS	;@0C3B0
 ; INS_STI: the STI instruction.
 INS_STI:	mov	al, 0FBh	;@0C3B2
-	jmp	short L0C3CF	;@0C3B4
+	jmp	short ENC_NO_OPERANDS	;@0C3B4
 ; INS_STOSB: the STOSB instruction.
 INS_STOSB:	mov	al, 0AAh	;@0C3B6
-	jmp	short L0C3CF	;@0C3B8
+	jmp	short ENC_NO_OPERANDS	;@0C3B8
 ; INS_WAIT: the WAIT instruction.
 INS_WAIT:	mov	al, 9Bh	;@0C3BA
-	jmp	short L0C3CF	;@0C3BC
+	jmp	short ENC_NO_OPERANDS	;@0C3BC
 ; INS_XLATB: the XLATB instruction.
 INS_XLATB:	test	word ptr ds:[5160h], 1000h	;@0C3BE
 	je	@@1	;@0C3C4
 	mov	al, 0D7h	;@0C3C6
-	jmp	short L0C3CF	;@0C3C8
+	jmp	short ENC_NO_OPERANDS	;@0C3C8
 @@1:	jmp	INS_XLAT	;@0C3CA
 ; INS_NOP: the NOP instruction.
 INS_NOP:	mov	al, 90h	;@0C3CD
-L0C3CF:	mov	byte ptr ds:[56B8h], al	;@0C3CF
+; ENC_NO_OPERANDS: the encoder of the instructions without operands: AAA, AAS, CLC, CLD, CLI,
+; CMC, CMPSB, DAA, DAS, HLT, INTO, LAHF, LODSB, MOVSB, NOP, SAHF, SCASB, STC, STD, STI, STOSB,
+; WAIT and XLATB.
+ENC_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0C3CF
 	call	EMIT_PENDING_PROLOG	;@0C3D2
 	jne	L0C367	;@0C3D5
 	mov	cl, byte ptr ds:[56B8h]	;@0C3D7
@@ -13911,37 +13974,39 @@ L0C3CF:	mov	byte ptr ds:[56B8h], al	;@0C3CF
 	jmp	END_OF_STATEMENT	;@0C3DE
 ; INS_CBW: the CBW instruction.
 INS_CBW:	mov	al, 98h	;@0C3E1
-	jmp	short L0C40B	;@0C3E3
+	jmp	short ENC_NO_OPERANDS_W	;@0C3E3
 ; INS_CMPSW: the CMPSW instruction.
 INS_CMPSW:	mov	al, 0A7h	;@0C3E5
-	jmp	short L0C40B	;@0C3E7
+	jmp	short ENC_NO_OPERANDS_W	;@0C3E7
 ; INS_CWD: the CWD instruction.
 INS_CWD:	mov	al, 99h	;@0C3E9
-	jmp	short L0C40B	;@0C3EB
+	jmp	short ENC_NO_OPERANDS_W	;@0C3EB
 ; INS_LODSW: the LODSW instruction.
 INS_LODSW:	mov	al, 0ADh	;@0C3ED
-	jmp	short L0C40B	;@0C3EF
+	jmp	short ENC_NO_OPERANDS_W	;@0C3EF
 ; INS_MOVSW: the MOVSW instruction.
 INS_MOVSW:	mov	al, 0A5h	;@0C3F1
-	jmp	short L0C40B	;@0C3F3
+	jmp	short ENC_NO_OPERANDS_W	;@0C3F3
 ; INS_POPF: the POPF instruction.
 INS_POPF:	mov	al, 9Dh	;@0C3F5
-	jmp	short L0C40B	;@0C3F7
+	jmp	short ENC_NO_OPERANDS_W	;@0C3F7
 ; INS_PUSHF: the PUSHF instruction.
 INS_PUSHF:	mov	al, 9Ch	;@0C3F9
-	jmp	short L0C40B	;@0C3FB
+	jmp	short ENC_NO_OPERANDS_W	;@0C3FB
 ; INS_IRET: the IRET instruction.
 INS_IRET:	mov	al, 0CFh	;@0C3FD
-	jmp	short L0C40B	;@0C3FF
+	jmp	short ENC_NO_OPERANDS_W	;@0C3FF
 ; INS_SCASW: the SCASW instruction.
 INS_SCASW:	mov	al, 0AFh	;@0C401
-	jmp	short L0C40B	;@0C403
+	jmp	short ENC_NO_OPERANDS_W	;@0C403
 ; INS_LEAVEW: the LEAVEW instruction.
 INS_LEAVEW:	mov	al, 0C9h	;@0C405
-	jmp	short L0C40B	;@0C407
+	jmp	short ENC_NO_OPERANDS_W	;@0C407
 ; INS_STOSW: the STOSW instruction.
 INS_STOSW:	mov	al, 0ABh	;@0C409
-L0C40B:	mov	byte ptr ds:[56B8h], al	;@0C40B
+; ENC_NO_OPERANDS_W: the encoder of the 16-bit instructions without operands: CBW, CMPSW, CWD,
+; IRET, LEAVEW, LODSW, MOVSW, POPF, PUSHF, SCASW and STOSW.
+ENC_NO_OPERANDS_W:	mov	byte ptr ds:[56B8h], al	;@0C40B
 	call	EMIT_PENDING_PROLOG	;@0C40E
 	jne	@@1	;@0C411
 	mov	cl, byte ptr ds:[56B8h]	;@0C413
@@ -13950,13 +14015,14 @@ L0C40B:	mov	byte ptr ds:[56B8h], al	;@0C40B
 @@1:	jmp	TOKENIZE_REST	;@0C41D
 ; INS_LOCK: the LOCK instruction.
 INS_LOCK:	mov	al, 0F0h	;@0C420
-	jmp	short L0C42A	;@0C422
+	jmp	short ENC_PREFIX	;@0C422
 ; INS_REP: the REP, REPE and REPZ instructions.
 INS_REP:	mov	al, 0F3h	;@0C424
-	jmp	short L0C42A	;@0C426
+	jmp	short ENC_PREFIX	;@0C426
 ; INS_REPNE: the REPNE and REPNZ instructions.
 INS_REPNE:	mov	al, 0F2h	;@0C428
-L0C42A:	mov	byte ptr ds:[56B8h], al	;@0C42A
+; ENC_PREFIX: the encoder of the prefixes: LOCK, REP and REPNE.
+ENC_PREFIX:	mov	byte ptr ds:[56B8h], al	;@0C42A
 	call	EMIT_PENDING_PROLOG	;@0C42D
 	jne	@@1	;@0C430
 	mov	cl, byte ptr ds:[56B8h]	;@0C432
@@ -13966,19 +14032,21 @@ L0C42A:	mov	byte ptr ds:[56B8h], al	;@0C42A
 	db	0B0h, 2Eh, 0EBh, 12h	;@0C442
 ; INS_SEGDS: the SEGDS instruction.
 INS_SEGDS:	mov	al, 3Eh	;@0C446
-	jmp	short L0C458	;@0C448
+	jmp	short ENC_SEGMENT_PREFIX	;@0C448
 ; INS_SEGSS: the SEGSS instruction.
 INS_SEGSS:	mov	al, 36h	;@0C44A
-	jmp	short L0C458	;@0C44C
+	jmp	short ENC_SEGMENT_PREFIX	;@0C44C
 ; INS_SEGES: the SEGES instruction.
 INS_SEGES:	mov	al, 26h	;@0C44E
-	jmp	short L0C458	;@0C450
+	jmp	short ENC_SEGMENT_PREFIX	;@0C450
 ; INS_SEGFS: the SEGFS instruction.
 INS_SEGFS:	mov	al, 64h	;@0C452
-	jmp	short L0C458	;@0C454
+	jmp	short ENC_SEGMENT_PREFIX	;@0C454
 ; INS_SEGGS: the SEGGS instruction.
 INS_SEGGS:	mov	al, 65h	;@0C456
-L0C458:	mov	byte ptr ds:[56B8h], al	;@0C458
+; ENC_SEGMENT_PREFIX: the encoder of the segment-override prefixes: SEGDS, SEGES, SEGFS, SEGGS
+; and SEGSS.
+ENC_SEGMENT_PREFIX:	mov	byte ptr ds:[56B8h], al	;@0C458
 	call	EMIT_PENDING_PROLOG	;@0C45B
 	jne	@@1	;@0C45E
 	mov	cl, byte ptr ds:[56B8h]	;@0C460
@@ -14015,10 +14083,11 @@ L0C4B4:	jmp	TOKENIZE_REST	;@0C4B4
 INS_RETCODE:	test	byte ptr ds:[516Bh], 2	;@0C4B7
 	jne	INS_RETF	;@0C4BC
 	mov	al, 0C2h	;@0C4BE
-	jmp	short L0C4C4	;@0C4C0
+	jmp	short ENC_FAR_RETURN	;@0C4C0
 ; INS_RETF: the RETF instruction.
 INS_RETF:	mov	al, 0CAh	;@0C4C2
-L0C4C4:	mov	byte ptr ds:[56B8h], al	;@0C4C4
+; ENC_FAR_RETURN: the encoder of the far returns: RETCODE and RETF.
+ENC_FAR_RETURN:	mov	byte ptr ds:[56B8h], al	;@0C4C4
 	call	EMIT_PENDING_PROLOG	;@0C4C7
 	jne	L0C4B4	;@0C4CA
 	call	PARSE_OPERAND	;@0C4CC
@@ -14038,52 +14107,54 @@ INS_JMP:	call	EMIT_PENDING_PROLOG	;@0C4E8
 	jmp	END_OF_STATEMENT	;@0C4F3
 ; INS_JA: the JA and JNBE instructions.
 INS_JA:	mov	al, 77h	;@0C4F6
-	jmp	short L0C534	;@0C4F8
+	jmp	short ENC_JCC	;@0C4F8
 ; INS_JBE: the JBE and JNA instructions.
 INS_JBE:	mov	al, 76h	;@0C4FA
-	jmp	short L0C534	;@0C4FC
+	jmp	short ENC_JCC	;@0C4FC
 ; INS_JB: the JB, JNAE and JC instructions.
 INS_JB:	mov	al, 72h	;@0C4FE
-	jmp	short L0C534	;@0C500
+	jmp	short ENC_JCC	;@0C500
 ; INS_JAE: the JAE, JNB and JNC instructions.
 INS_JAE:	mov	al, 73h	;@0C502
-	jmp	short L0C534	;@0C504
+	jmp	short ENC_JCC	;@0C504
 ; INS_JE: the JE and JZ instructions.
 INS_JE:	mov	al, 74h	;@0C506
-	jmp	short L0C534	;@0C508
+	jmp	short ENC_JCC	;@0C508
 ; INS_JNE: the JNE and JNZ instructions.
 INS_JNE:	mov	al, 75h	;@0C50A
-	jmp	short L0C534	;@0C50C
+	jmp	short ENC_JCC	;@0C50C
 ; INS_JG: the JG and JNLE instructions.
 INS_JG:	mov	al, 7Fh	;@0C50E
-	jmp	short L0C534	;@0C510
+	jmp	short ENC_JCC	;@0C510
 ; INS_JLE: the JLE and JNG instructions.
 INS_JLE:	mov	al, 7Eh	;@0C512
-	jmp	short L0C534	;@0C514
+	jmp	short ENC_JCC	;@0C514
 ; INS_JL: the JL and JNGE instructions.
 INS_JL:	mov	al, 7Ch	;@0C516
-	jmp	short L0C534	;@0C518
+	jmp	short ENC_JCC	;@0C518
 ; INS_JGE: the JGE and JNL instructions.
 INS_JGE:	mov	al, 7Dh	;@0C51A
-	jmp	short L0C534	;@0C51C
+	jmp	short ENC_JCC	;@0C51C
 ; INS_JO: the JO instruction.
 INS_JO:	mov	al, 70h	;@0C51E
-	jmp	short L0C534	;@0C520
+	jmp	short ENC_JCC	;@0C520
 ; INS_JNO: the JNO instruction.
 INS_JNO:	mov	al, 71h	;@0C522
-	jmp	short L0C534	;@0C524
+	jmp	short ENC_JCC	;@0C524
 ; INS_JS: the JS instruction.
 INS_JS:	mov	al, 78h	;@0C526
-	jmp	short L0C534	;@0C528
+	jmp	short ENC_JCC	;@0C528
 ; INS_JNS: the JNS instruction.
 INS_JNS:	mov	al, 79h	;@0C52A
-	jmp	short L0C534	;@0C52C
+	jmp	short ENC_JCC	;@0C52C
 ; INS_JNP: the JNP and JPO instructions.
 INS_JNP:	mov	al, 7Bh	;@0C52E
-	jmp	short L0C534	;@0C530
+	jmp	short ENC_JCC	;@0C530
 ; INS_JP: the JP and JPE instructions.
 INS_JP:	mov	al, 7Ah	;@0C532
-L0C534:	mov	byte ptr ds:[56B8h], al	;@0C534
+; ENC_JCC: the encoder of the conditional jumps: JA, JAE, JB, JBE, JE, JG, JGE, JL, JLE, JNE,
+; JNO, JNP, JNS, JO, JP and JS.
+ENC_JCC:	mov	byte ptr ds:[56B8h], al	;@0C534
 	call	EMIT_PENDING_PROLOG	;@0C537
 	jne	L0C568	;@0C53A
 	call	NEED_OPERAND	;@0C53C
@@ -14092,13 +14163,14 @@ L0C534:	mov	byte ptr ds:[56B8h], al	;@0C534
 	jmp	END_OF_STATEMENT	;@0C546
 ; INS_LOOP: the LOOP instruction.
 INS_LOOP:	mov	al, 0E2h	;@0C549
-	jmp	short L0C553	;@0C54B
+	jmp	short ENC_LOOP	;@0C54B
 ; INS_LOOPE: the LOOPE and LOOPZ instructions.
 INS_LOOPE:	mov	al, 0E1h	;@0C54D
-	jmp	short L0C553	;@0C54F
+	jmp	short ENC_LOOP	;@0C54F
 ; INS_LOOPNE: the LOOPNE and LOOPNZ instructions.
 INS_LOOPNE:	mov	al, 0E0h	;@0C551
-L0C553:	mov	byte ptr ds:[56B8h], al	;@0C553
+; ENC_LOOP: the encoder of the loops: LOOP, LOOPE and LOOPNE.
+ENC_LOOP:	mov	byte ptr ds:[56B8h], al	;@0C553
 	call	EMIT_PENDING_PROLOG	;@0C556
 	jne	L0C568	;@0C559
 	call	NEED_OPERAND	;@0C55B
@@ -14108,16 +14180,18 @@ L0C553:	mov	byte ptr ds:[56B8h], al	;@0C553
 L0C568:	jmp	TOKENIZE_REST	;@0C568
 ; INS_JCXZ: the JCXZ instruction.
 INS_JCXZ:	mov	al, 0E3h	;@0C56B
-	jmp	short L0C579	;@0C56D
+	jmp	short ENC_LOOP_16	;@0C56D
 ; INS_LOOPW: the LOOPW instruction.
 INS_LOOPW:	mov	al, 0E2h	;@0C56F
-	jmp	short L0C579	;@0C571
+	jmp	short ENC_LOOP_16	;@0C571
 ; INS_LOOPWE: the LOOPWE and LOOPWZ instructions.
 INS_LOOPWE:	mov	al, 0E1h	;@0C573
-	jmp	short L0C579	;@0C575
+	jmp	short ENC_LOOP_16	;@0C575
 ; INS_LOOPWNE: the LOOPWNE and LOOPWNZ instructions.
 INS_LOOPWNE:	mov	al, 0E0h	;@0C577
-L0C579:	mov	byte ptr ds:[56B8h], al	;@0C579
+; ENC_LOOP_16: the encoder of the 16-bit-count loops and jumps: JCXZ, LOOPW, LOOPWE and
+; LOOPWNE.
+ENC_LOOP_16:	mov	byte ptr ds:[56B8h], al	;@0C579
 	call	EMIT_PENDING_PROLOG	;@0C57C
 	jne	L0C568	;@0C57F
 	call	NEED_OPERAND	;@0C581
