@@ -232,8 +232,8 @@ DGROUP	group	DATA,BSS
 	extrn	L1143C:far
 	extrn	L1148D:far
 	extrn	L11510:far
-	extrn	L11570:far
-	extrn	L115CF:far
+	extrn	QUEUE_TEXT_LINE:far
+	extrn	START_QUEUED_TEXT:far
 	extrn	L115E0:far
 	extrn	L1160D:far
 	extrn	L11631:far
@@ -6107,57 +6107,65 @@ EMIT_PROLOG:	test	byte ptr ds:[38D7h], 1	;@07203
 	mov	cx, 9	;@0721C
 	call	far ptr L11510	;@0721F
 	test	byte ptr ds:[51A3h], 10h	;@07224
-	jne	L07239	;@07229
+	jne	PROLOG_BY_TYPE	;@07229
 L0722B:	mov	bx, 3A0Ah	;@0722B
-	call	far ptr L11570	;@0722E
-	call	far ptr L115CF	;@07233
+	call	far ptr QUEUE_TEXT_LINE	;@0722E
+	call	far ptr START_QUEUED_TEXT	;@07233
 	ret	;@07238
-L07239:	mov	al, byte ptr ds:[51A3h]	;@07239
+; PROLOG_BY_TYPE: the entry code by the procedure's prolog type ([51A3h]: NORMAL, WINDOWS,
+; ODDNEAR, ODDFAR; the table at 1EFAh).
+PROLOG_BY_TYPE:	mov	al, byte ptr ds:[51A3h]	;@07239
 	and	ax, 7	;@0723C
 	shl	ax, 1	;@0723F
 	mov	bx, ax	;@07241
 	jmp	word ptr [bx+1EFAh]	;@07243
-L07247:	test	byte ptr ds:[516Ah], 10h	;@07247
-	je	L0726E	;@0724C
+PROLOG_WINDOWS:	test	byte ptr ds:[516Ah], 10h	;@07247
+	je	PROLOG_NORMAL	;@0724C
 	mov	bx, 1EA2h	;@0724E
-	call	L07454	;@07251
-	jmp	short L0728D	;@07254
-L07256:	test	byte ptr ds:[516Ah], 10h	;@07256
-	jne	L0727F	;@0725B
-	jmp	short L07266	;@0725D
-L0725F:	test	byte ptr ds:[516Ah], 10h	;@0725F
-	je	L0727F	;@07264
-L07266:	mov	bx, 1EB4h	;@07266
-	call	L07454	;@07269
-	jmp	short L0728D	;@0726C
-L0726E:	mov	ax, word ptr ds:[5180h]	;@0726E
+	call	QUEUE_TEXT_LINES	;@07251
+	jmp	short PROLOG_LOCALS	;@07254
+PROLOG_ODDNEAR:	test	byte ptr ds:[516Ah], 10h	;@07256
+	jne	PROLOG_FRAME	;@0725B
+	jmp	short PROLOG_INC_BP	;@0725D
+PROLOG_ODDFAR:	test	byte ptr ds:[516Ah], 10h	;@0725F
+	je	PROLOG_FRAME	;@07264
+PROLOG_INC_BP:	mov	bx, 1EB4h	;@07266
+	call	QUEUE_TEXT_LINES	;@07269
+	jmp	short PROLOG_LOCALS	;@0726C
+; PROLOG_NORMAL, PROLOG_WINDOWS, PROLOG_ODDNEAR, PROLOG_ODDFAR: a procedure's entry code, as
+; source lines queued for assembly: PUSH BP / MOV BP,SP when it has arguments or locals,
+; Windows' PUSH DS / POP AX / XCHG AX,AX / INC BP ... for an exported far procedure, INC BP
+; first for an odd near or far frame; then the locals' space and the USES registers.
+PROLOG_NORMAL:	mov	ax, word ptr ds:[5180h]	;@0726E
 	or	ax, word ptr ds:[5182h]	;@07271
 	or	ax, word ptr ds:[5184h]	;@07275
 	or	ax, word ptr ds:[5186h]	;@07279
-	je	L072BE	;@0727D
-L0727F:	test	word ptr ds:[5160h], 2	;@0727F
-	jne	L072AB	;@07285
+	je	PROLOG_USES	;@0727D
+PROLOG_FRAME:	test	word ptr ds:[5160h], 2	;@0727F
+	jne	PROLOG_ENTERW	;@07285
 	mov	bx, 1E9Ch	;@07287
-	call	L07454	;@0728A
-L0728D:	mov	ax, word ptr ds:[5184h]	;@0728D
+	call	QUEUE_TEXT_LINES	;@0728A
+; PROLOG_LOCALS, PROLOG_ENTERW, PROLOG_USES: SUB SP for the locals (or ENTERW), then a PUSH for
+; each USES register.
+PROLOG_LOCALS:	mov	ax, word ptr ds:[5184h]	;@0728D
 	or	ax, word ptr ds:[5186h]	;@07290
-	je	L072BE	;@07294
+	je	PROLOG_USES	;@07294
 	mov	ax, word ptr ds:[5184h]	;@07296
 	push	ss	;@07299
 	pop	es	;@0729A
 	mov	di, 1DCEh	;@0729B
 	call	PUT_HEX_WORD	;@0729E
 	mov	bx, 1DC6h	;@072A1
-	call	far ptr L11570	;@072A4
-	jmp	short L072BE	;@072A9
-L072AB:	mov	ax, word ptr ds:[5184h]	;@072AB
+	call	far ptr QUEUE_TEXT_LINE	;@072A4
+	jmp	short PROLOG_USES	;@072A9
+PROLOG_ENTERW:	mov	ax, word ptr ds:[5184h]	;@072AB
 	push	ss	;@072AE
 	pop	es	;@072AF
 	mov	di, 1DDCh	;@072B0
 	call	PUT_HEX_WORD	;@072B3
 	mov	bx, 1DD4h	;@072B6
-	call	far ptr L11570	;@072B9
-L072BE:	mov	bx, 5170h	;@072BE
+	call	far ptr QUEUE_TEXT_LINE	;@072B9
+PROLOG_USES:	mov	bx, 5170h	;@072BE
 	mov	cl, byte ptr ds:[519Eh]	;@072C1
 	xor	ch, ch	;@072C5
 	jcxz	@@2	;@072C7
@@ -6173,14 +6181,16 @@ L072BE:	mov	bx, 5170h	;@072BE
 	mov	al, 0Dh	;@072DB
 	stosb	;@072DD
 	mov	bx, 52C2h	;@072DE
-	call	far ptr L11570	;@072E1
+	call	far ptr QUEUE_TEXT_LINE	;@072E1
 	pop	bx	;@072E6
 	pop	cx	;@072E7
 	inc	bx	;@072E8
 	inc	bx	;@072E9
 	loop	@@1	;@072EA
 @@2:	jmp	L0722B	;@072EC
-L072EF:	test	byte ptr ds:[38D7h], 1	;@072EF
+; EMIT_EPILOG: a procedure's exit code before its RET, by the prolog type (the table at
+; 1F02h): the USES registers popped, the frame removed, RET with the arguments' size.
+EMIT_EPILOG:	test	byte ptr ds:[38D7h], 1	;@072EF
 	je	@@1	;@072F4
 	test	word ptr ds:[5198h], 8	;@072F6
 	je	@@1	;@072FC
@@ -6210,7 +6220,7 @@ L072EF:	test	byte ptr ds:[38D7h], 1	;@072EF
 	mov	al, 0Dh	;@07333
 	stosb	;@07335
 	mov	bx, 52C2h	;@07336
-	call	far ptr L11570	;@07339
+	call	far ptr QUEUE_TEXT_LINE	;@07339
 	pop	bx	;@0733E
 	pop	cx	;@0733F
 	loop	@@2	;@07340
@@ -6220,46 +6230,48 @@ L072EF:	test	byte ptr ds:[38D7h], 1	;@072EF
 	mov	bx, ax	;@0734A
 	jmp	word ptr [bx+1F02h]	;@0734C
 	test	byte ptr ds:[516Ah], 10h	;@07350
-	je	L07397	;@07355
+	je	EPILOG_NORMAL	;@07355
 	mov	ax, word ptr ds:[5184h]	;@07357
 	or	ax, word ptr ds:[5186h]	;@0735A
 	je	@@4	;@0735E
 	mov	bx, 1EBCh	;@07360
-	call	L07454	;@07363
+	call	QUEUE_TEXT_LINES	;@07363
 @@4:	mov	bx, 1EC2h	;@07366
-	call	L07454	;@07369
-	jmp	short L073D2	;@0736C
-L0736E:	test	byte ptr ds:[516Ah], 10h	;@0736E
-	jne	L073A8	;@07373
-	jmp	short L0737E	;@07375
-L07377:	test	byte ptr ds:[516Ah], 10h	;@07377
-	je	L073A8	;@0737C
-L0737E:	mov	ax, word ptr ds:[5184h]	;@0737E
+	call	QUEUE_TEXT_LINES	;@07369
+	jmp	short EPILOG_RET	;@0736C
+EPILOG_ODDNEAR:	test	byte ptr ds:[516Ah], 10h	;@0736E
+	jne	EPILOG_FRAME	;@07373
+	jmp	short EPILOG_ODD	;@07375
+EPILOG_ODDFAR:	test	byte ptr ds:[516Ah], 10h	;@07377
+	je	EPILOG_FRAME	;@0737C
+EPILOG_ODD:	mov	ax, word ptr ds:[5184h]	;@0737E
 	or	ax, word ptr ds:[5186h]	;@07381
 	je	@@1	;@07385
 	mov	bx, 1DF1h	;@07387
-	call	far ptr L11570	;@0738A
+	call	far ptr QUEUE_TEXT_LINE	;@0738A
 @@1:	mov	bx, 1EC4h	;@0738F
-	call	L07454	;@07392
-	jmp	short L073D2	;@07395
-L07397:	mov	ax, word ptr ds:[5180h]	;@07397
+	call	QUEUE_TEXT_LINES	;@07392
+	jmp	short EPILOG_RET	;@07395
+; EPILOG_NORMAL, EPILOG_ODDNEAR, EPILOG_ODDFAR: the exit code for each prolog type (POP BP,
+; DEC BP for an odd frame), then EPILOG_RET.
+EPILOG_NORMAL:	mov	ax, word ptr ds:[5180h]	;@07397
 	or	ax, word ptr ds:[5182h]	;@0739A
 	or	ax, word ptr ds:[5184h]	;@0739E
 	or	ax, word ptr ds:[5186h]	;@073A2
-	je	L073D2	;@073A6
-L073A8:	test	byte ptr ds:[5160h], 2	;@073A8
+	je	EPILOG_RET	;@073A6
+EPILOG_FRAME:	test	byte ptr ds:[5160h], 2	;@073A8
 	jne	@@2	;@073AD
 	mov	ax, word ptr ds:[5184h]	;@073AF
 	or	ax, word ptr ds:[5186h]	;@073B2
 	je	@@1	;@073B6
 	mov	bx, 1DF1h	;@073B8
-	call	far ptr L11570	;@073BB
+	call	far ptr QUEUE_TEXT_LINE	;@073BB
 @@1:	mov	bx, 1DFCh	;@073C0
-	call	far ptr L11570	;@073C3
-	jmp	short L073D2	;@073C8
+	call	far ptr QUEUE_TEXT_LINE	;@073C3
+	jmp	short EPILOG_RET	;@073C8
 @@2:	mov	bx, 1E04h	;@073CA
-	call	far ptr L11570	;@073CD
-L073D2:	xor	ax, ax	;@073D2
+	call	far ptr QUEUE_TEXT_LINE	;@073CD
+EPILOG_RET:	xor	ax, ax	;@073D2
 	test	byte ptr ds:[51A3h], 20h	;@073D4
 	je	@@1	;@073D9
 	mov	ax, word ptr ds:[5180h]	;@073DB
@@ -6268,10 +6280,12 @@ L073D2:	xor	ax, ax	;@073D2
 	mov	di, 1E11h	;@073E0
 	call	PUT_HEX_WORD	;@073E3
 	mov	bx, 1E0Ch	;@073E6
-	call	far ptr L11570	;@073E9
-	call	far ptr L115CF	;@073EE
+	call	far ptr QUEUE_TEXT_LINE	;@073E9
+	call	far ptr START_QUEUED_TEXT	;@073EE
 	ret	;@073F3
-L073F4:	push	ss	;@073F4
+; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines (ORG 100h in the tiny model, the label
+; @Startup), and END @Startup at the end of the source.
+EMIT_STARTUP:	push	ss	;@073F4
 	pop	es	;@073F5
 	mov	di, 1D5Eh	;@073F6
 	mov	cx, 7	;@073F9
@@ -6283,33 +6297,34 @@ L073F4:	push	ss	;@073F4
 	mov	bx, 1ECCh	;@07410
 	jne	@@1	;@07413
 	mov	bx, 1ED0h	;@07415
-	call	L07454	;@07418
+	call	QUEUE_TEXT_LINES	;@07418
 	test	byte ptr ds:[516Ah], 40h	;@0741B
 	jne	@@2	;@07420
 	mov	bx, 1ED8h	;@07422
 	test	word ptr ds:[5160h], 2	;@07425
 	je	@@1	;@0742B
 	mov	bx, 1EEEh	;@0742D
-@@1:	call	L07454	;@07430
-@@2:	call	far ptr L115CF	;@07433
+@@1:	call	QUEUE_TEXT_LINES	;@07430
+@@2:	call	far ptr START_QUEUED_TEXT	;@07433
 	ret	;@07438
-L07439:	push	ss	;@07439
+EMIT_STARTUP_END:	push	ss	;@07439
 	pop	es	;@0743A
 	mov	di, 1D65h	;@0743B
 	mov	cx, 3	;@0743E
 	call	far ptr L11510	;@07441
 	mov	bx, 1E21h	;@07446
-	call	far ptr L11570	;@07449
-	call	far ptr L115CF	;@0744E
+	call	far ptr QUEUE_TEXT_LINE	;@07449
+	call	far ptr START_QUEUED_TEXT	;@0744E
 	ret	;@07453
-L07454:	mov	cx, word ptr [bx]	;@07454
+; QUEUE_TEXT_LINES: QUEUE_TEXT_LINE for each line of the zero-ended list of strings at BX.
+QUEUE_TEXT_LINES:	mov	cx, word ptr [bx]	;@07454
 	jcxz	@@1	;@07456
 	add	bx, 2	;@07458
 	push	bx	;@0745B
 	mov	bx, cx	;@0745C
-	call	far ptr L11570	;@0745E
+	call	far ptr QUEUE_TEXT_LINE	;@0745E
 	pop	bx	;@07463
-	jmp	L07454	;@07464
+	jmp	QUEUE_TEXT_LINES	;@07464
 @@1:	ret	;@07466
 L07467:	test	word ptr ds:[5160h], 1000h	;@07467
 	je	@@1	;@0746D
@@ -13976,7 +13991,7 @@ INS_RET:	call	EMIT_PENDING_PROLOG	;@0C470
 	je	@@4	;@0C492
 	test	byte ptr ds:[51A3h], 10h	;@0C494
 	je	@@4	;@0C499
-	call	L072EF	;@0C49B
+	call	EMIT_EPILOG	;@0C49B
 	jmp	END_OF_STATEMENT	;@0C49E
 @@4:	test	byte ptr ds:[516Ah], 10h	;@0C4A1
 	jne	@@5	;@0C4A6
@@ -14459,7 +14474,7 @@ DIR_STARTUPCODE:	call	L0F8D7	;@0C8FF
 	jne	L0C8D7	;@0C902
 	cmp	byte ptr ds:[51A5h], 0	;@0C904
 	jne	@@1	;@0C909
-	call	L073F4	;@0C90B
+	call	EMIT_STARTUP	;@0C90B
 	mov	byte ptr ds:[51A5h], 0FFh	;@0C90E
 	jmp	END_OF_STATEMENT	;@0C913
 @@1:	mov	cx, 86h	;@0C916
@@ -15941,7 +15956,7 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	mov	al, 0Dh	;@0D7DF
 	stosb	;@0D7E1
 	mov	bx, 52C2h	;@0D7E2
-	call	far ptr L11570	;@0D7E5
+	call	far ptr QUEUE_TEXT_LINE	;@0D7E5
 	test	byte ptr ds:[56DDh], 20h	;@0D7EA
 	jne	@@6	;@0D7EF
 	mov	ax, word ptr ds:[56E2h]	;@0D7F1
@@ -15952,8 +15967,8 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	mov	di, 2092h	;@0D7FA
 	call	PUT_HEX_WORD	;@0D7FD
 	mov	bx, 208Ah	;@0D800
-	call	far ptr L11570	;@0D803
-@@6:	call	far ptr L115CF	;@0D808
+	call	far ptr QUEUE_TEXT_LINE	;@0D803
+@@6:	call	far ptr START_QUEUED_TEXT	;@0D808
 	pop	si	;@0D80D
 	db	0E9h, 29h, 20h	; jmp END_OF_STATEMENT	;@0D80E
 L0D811:	mov	bx, 0D845h	;@0D811
@@ -16014,7 +16029,7 @@ L0D845:	push	si	;@0D845
 	stosb	;@0D884
 	push	si	;@0D885
 	mov	bx, 52C2h	;@0D886
-	call	far ptr L11570	;@0D889
+	call	far ptr QUEUE_TEXT_LINE	;@0D889
 	pop	si	;@0D88E
 	xor	al, al	;@0D88F
 	ret	;@0D891
@@ -16792,7 +16807,7 @@ DIR_END:	db	0E8h, 0E6h, 17h	; call L0F8D7	;@0E0EE
 	je	@@1	;@0E0F6
 	cmp	byte ptr ds:[51A5h], 0	;@0E0F8
 	je	@@2	;@0E0FD
-	call	L07439	;@0E0FF
+	call	EMIT_STARTUP_END	;@0E0FF
 	jmp	short @@4	;@0E102
 @@1:	call	L07682	;@0E104
 	jmp	short @@3	;@0E107

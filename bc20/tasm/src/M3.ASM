@@ -167,8 +167,8 @@ DGROUP	group	DATA,BSS
 	public	L1143C
 	public	L1148D
 	public	L11510
-	public	L11570
-	public	L115CF
+	public	QUEUE_TEXT_LINE
+	public	START_QUEUED_TEXT
 	public	L115E0
 	public	L1160D
 	public	L11631
@@ -732,7 +732,9 @@ L11510:	mov	bx, es	;@11510
 	mov	al, byte ptr ds:[51A8h]	;@11568
 	mov	byte ptr es:[17h], al	;@1156B
 	retf	;@1156F
-L11570:	mov	cx, 0FFFFh	;@11570
+; QUEUE_TEXT_LINE: queue the line at BX (ended by a carriage return) as generated source, to be
+; assembled after the current line.
+QUEUE_TEXT_LINE:	mov	cx, 0FFFFh	;@11570
 	mov	di, bx	;@11573
 	mov	al, 0Dh	;@11575
 	push	ds	;@11577
@@ -779,7 +781,8 @@ L11570:	mov	cx, 0FFFFh	;@11570
 	mov	al, 0Ah	;@115CB
 	stosb	;@115CD
 	retf	;@115CE
-L115CF:	mov	ax, word ptr ds:[4EB8h]	;@115CF
+; START_QUEUED_TEXT: begin assembling the queued lines.
+START_QUEUED_TEXT:	mov	ax, word ptr ds:[4EB8h]	;@115CF
 	mov	word ptr ds:[4EB6h], ax	;@115D2
 	mov	es, ax	;@115D5
 	push	es	;@115D7
@@ -4789,13 +4792,13 @@ L01E4F:	test	byte ptr ds:[38D7h], 2	;@01E4F
 	mov	byte ptr ds:[4E16h], 0	;@01E5D
 @@1:	ret	;@01E62
 	db	0E8h, 2, 3, 0E8h, 23h, 3, 0E8h, 0CEh, 3, 0E8h, 0A4h, 3, 9Ah	;@01E63
-	dd	L115CF
+	dd	START_QUEUED_TEXT
 	db	0C3h
 L01E75:	call	L02168	;@01E75
 	mov	word ptr ds:[4E12h], 23E5h	;@01E78
 	mov	word ptr ds:[4E14h], 2417h	;@01E7E
 	call	L0223A	;@01E84
-	call	far ptr L115CF	;@01E87
+	call	far ptr START_QUEUED_TEXT	;@01E87
 	ret	;@01E8C
 L01E8D:	push	bx	;@01E8D
 	push	dx	;@01E8E
@@ -4815,7 +4818,7 @@ L01E8D:	push	bx	;@01E8D
 	sub	bx, 1	;@01EA7
 	sbb	dx, 0	;@01EAA
 	jmp	@@1	;@01EAD
-@@2:	call	far ptr L115CF	;@01EAF
+@@2:	call	far ptr START_QUEUED_TEXT	;@01EAF
 	ret	;@01EB4
 L01EB5:	push	si	;@01EB5
 	push	es	;@01EB6
@@ -4980,7 +4983,7 @@ L01FCE:	call	L02168	;@01FCE
 	ja	@@4	;@01FE6
 	loop	@@2	;@01FE8
 	jmp	short @@7	;@01FEA
-@@3:	call	far ptr L115CF	;@01FEC
+@@3:	call	far ptr START_QUEUED_TEXT	;@01FEC
 	ret	;@01FF1
 @@4:	dec	si	;@01FF2
 	cmp	al, 3Ch	;@01FF3
@@ -5148,7 +5151,7 @@ L020DB:	call	L02168	;@020DB
 	call	L0223A	;@02125
 	call	L02213	;@02128
 	jmp	@@4	;@0212B
-@@7:	call	far ptr L115CF	;@0212D
+@@7:	call	far ptr START_QUEUED_TEXT	;@0212D
 	ret	;@02132
 L02133:	mov	di, 420Ch	;@02133
 	mov	si, word ptr ds:[3E0Ah]	;@02136
@@ -5264,7 +5267,7 @@ L0223A:	mov	es, word ptr ds:[4E10h]	;@0223A
 	push	ss	;@02268
 	pop	ds	;@02269
 	mov	bx, 420Ch	;@0226A
-	call	far ptr L11570	;@0226D
+	call	far ptr QUEUE_TEXT_LINE	;@0226D
 	pop	es	;@02272
 	pop	di	;@02273
 	pop	cx	;@02274
