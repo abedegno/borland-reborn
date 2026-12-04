@@ -1743,7 +1743,7 @@ P1_COMENT:	lodsw	;@01561
 	je	@@1	;@0156E
 	cmp	ah, 0A0h	;@01570
 	jne	@@1	;@01573
-	call	L09A90	;@01575
+	call	COMENT_OMF_EXTENSION	;@01575
 	jmp	@@13	;@01578
 @@1:	mov	dx, 2BCh	;@0157B
 	or	ah, ah	;@0157E
@@ -3152,7 +3152,7 @@ LIBRARY_HEADER:	mov	ax, word ptr ds:[3E0h]	;@02276
 	dec	byte ptr ds:[3D2h]	;@022B0
 @@1:	cmp	byte ptr ds:[254h], 0	;@022B4
 	jne	@@2	;@022B9
-	call	L04466	;@022BB
+	call	FIND_EXTENDED_DICTIONARY	;@022BB
 	jb	@@2	;@022BE
 	ret	;@022C0
 @@2:	jmp	SKIP_RECORD	;@022C1
@@ -5881,7 +5881,7 @@ P2_MODEND:	inc	byte ptr ds:[492h]	;@03C2A
 	mov	es, word ptr ds:[776h]	;@03C4B
 	push	si	;@03C4F
 	mov	si, bx	;@03C50
-	call	L09591	;@03C52
+	call	SEGMENT_KIND	;@03C52
 	pop	si	;@03C55
 	cmp	al, 2	;@03C56
 	jl	@@3	;@03C58
@@ -6431,7 +6431,7 @@ P2_FIXUPP:	jmp	@@16	;@040D5
 @@14:	add	word ptr [di+0C4Eh], cx	;@0417B
 	test	byte ptr ds:[215h], 40h	;@0417F
 	je	@@16	;@04184
-	call	L09B96	;@04186
+	call	OVERLAY_MANAGER_FIXUP	;@04186
 	jmp	short @@16	;@04189
 @@15:	cmp	word ptr ds:[41Eh], 1	;@0418B
 	je	@@11	;@04190
@@ -6695,7 +6695,10 @@ COMPARE_KEYS:	push	ax	;@0441E
 DEFAULT_SEGMENT_NAMES	dw	NAME_TEXT, NAME_DATA	;@04458
 NAME_TEXT	db	'_TEXT'	;@0445C
 NAME_DATA	db	'_DATA'	;@04461
-L04466:	mov	word ptr ds:[259h], dx	;@04466
+; FIND_EXTENDED_DICTIONARY: (from the library header, unless /e) where the library's extended
+; dictionary lies: from the end of its dictionary (DX:CX, the blocks at SI) to the end of the
+; file; carry when there is none worth reading.
+FIND_EXTENDED_DICTIONARY:	mov	word ptr ds:[259h], dx	;@04466
 	mov	word ptr ds:[25Bh], cx	;@0446A
 	lodsw	;@0446E
 	cmp	ax, 80h	;@0446F
@@ -6767,7 +6770,7 @@ L04466:	mov	word ptr ds:[259h], dx	;@04466
 	les	bx, dword ptr ds:[280h]	;@04529
 	cmp	word ptr es:[bx], 2BADh	;@0452D
 	jne	@@7	;@04532
-	call	L04580	;@04534
+	call	READ_EXTENDED_DICTIONARY	;@04534
 	jb	@@7	;@04537
 	mov	di, word ptr ds:[494h]	;@04539
 	mov	byte ptr [di+8], 1	;@0453D
@@ -6807,7 +6810,9 @@ READ_PACKED_NUMBER:	lodsb	;@0455D
 @@2:	mov	ax, bx	;@0457C
 	pop	bx	;@0457E
 	ret	;@0457F
-L04580:	push	ds	;@04580
+; READ_EXTENDED_DICTIONARY: take in the extended dictionary just read (signed 2BADh): the
+; modules' dependency lists, so that TLINK can pull in a module's needs without reading it.
+READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	pop	es	;@04581
 	mov	di, 528h	;@04582
 	mov	cx, 38h	;@04585
@@ -8425,7 +8430,7 @@ POOL_ALLOC:	push	bp	;@054ED
 	add	di, word ptr [bp+4]	;@05501
 	cmp	di, word ptr [si]	;@05504
 	jbe	@@3	;@05506
-	call	L055C4	;@05508
+	call	GROW_DATA_BUFFER	;@05508
 	jmp	@@1	;@0550B
 @@2:	stc	;@0550D
 	jmp	short @@4	;@0550E
@@ -8514,7 +8519,9 @@ DATA_OVERFLOW:	push	ax	;@0555C
 	pop	bx	;@055C1
 	pop	ax	;@055C2
 	ret	;@055C3
-L055C4:	push	ax	;@055C4
+; GROW_DATA_BUFFER: make the buffer at SI larger (twice its size, or 1000h more past 0F80h
+; bytes), through the heap.
+GROW_DATA_BUFFER:	push	ax	;@055C4
 	push	bx	;@055C5
 	push	cx	;@055C6
 	push	dx	;@055C7
@@ -10083,7 +10090,9 @@ COMPARE_BY_FRAME:	push	bx	;@0663B
 	jmp	@@6	;@06840
 @@28:	xor	al, al	;@06843
 	jmp	@@27	;@06845
-L06847:	push	ax	;@06847
+; ASSIGN_STUB_OFFSETS: give the publics of an overlay segment their 5-byte entries in its stub
+; segment (from offset +6), and the stub segment its size.
+ASSIGN_STUB_OFFSETS:	push	ax	;@06847
 	push	cx	;@06848
 	push	si	;@06849
 	mov	ax, word ptr es:[bx+4]	;@0684A
@@ -10115,7 +10124,9 @@ L06847:	push	ax	;@06847
 	pop	cx	;@06897
 	pop	ax	;@06898
 	ret	;@06899
-L0689A:	push	bp	;@0689A
+; MAKE_STUB_SEGMENTS: a stub segment (attributes 60h) for each overlay segment, in the
+; overlaid segments' place.
+MAKE_STUB_SEGMENTS:	push	bp	;@0689A
 	mov	bp, sp	;@0689B
 	lea	sp, [bp-6]	;@0689D
 	push	si	;@068A0
@@ -10133,7 +10144,7 @@ L0689A:	push	bp	;@0689A
 	je	@@2	;@068C0
 	mov	dx, word ptr es:[si]	;@068C2
 	mov	es, word ptr ds:[776h]	;@068C5
-	call	L09591	;@068C9
+	call	SEGMENT_KIND	;@068C9
 	mov	byte ptr [bp-4], al	;@068CC
 	mov	di, si	;@068CF
 	cmp	al, 3	;@068D1
@@ -10167,14 +10178,16 @@ L0689A:	push	bp	;@0689A
 	mov	word ptr es:[di], dx	;@06926
 	cmp	byte ptr [bp-4], 3	;@06929
 	jne	@@5	;@0692D
-@@6:	call	L06847	;@0692F
+@@6:	call	ASSIGN_STUB_OFFSETS	;@0692F
 	jmp	@@5	;@06932
 @@7:	pop	di	;@06934
 	pop	si	;@06935
 	mov	sp, bp	;@06936
 	pop	bp	;@06938
 	ret	;@06939
-L0693A:	push	cx	;@0693A
+; FIND_EARLIER_SEGMENT: BX = an earlier segment entry of the same name and class as SI (or of the
+; same group) that is an overlay segment.
+FIND_EARLIER_SEGMENT:	push	cx	;@0693A
 	push	dx	;@0693B
 	mov	es, word ptr ds:[77Eh]	;@0693C
 	mov	cx, word ptr es:[si]	;@06940
@@ -10265,7 +10278,7 @@ SEGMENT_IN_TWO_GROUPS:	push	bp	;@069D0
 	mov	es, word ptr ds:[776h]	;@06A28
 	mov	ax, word ptr es:[si]	;@06A2C
 	xor	bx, bx	;@06A2F
-	call	L0693A	;@06A31
+	call	FIND_EARLIER_SEGMENT	;@06A31
 	cmp	bx, si	;@06A34
 	jae	@@2	;@06A36
 	mov	es, word ptr ds:[77Eh]	;@06A38
@@ -10281,7 +10294,7 @@ SEGMENT_IN_TWO_GROUPS:	push	bp	;@069D0
 	xchg	word ptr es:[bx+2], ax	;@06A54
 	mov	word ptr es:[si+2], ax	;@06A58
 	jmp	@@2	;@06A5C
-@@5:	call	L0689A	;@06A5E
+@@5:	call	MAKE_STUB_SEGMENTS	;@06A5E
 	pop	di	;@06A61
 	pop	si	;@06A62
 	mov	sp, bp	;@06A63
@@ -10354,7 +10367,7 @@ CHECK_SEGMENT_SIZE:	push	bp	;@06ACA
 	mov	es, word ptr ds:[7BEh]	;@06AF3
 	mov	si, word ptr es:[di]	;@06AF7
 	mov	es, word ptr ds:[776h]	;@06AFA
-	call	L09591	;@06AFE
+	call	SEGMENT_KIND	;@06AFE
 	mov	byte ptr [bp-0Ah], al	;@06B01
 	cmp	al, 0FFh	;@06B04
 	jne	@@4	;@06B06
@@ -10507,7 +10520,7 @@ APPLY_DEF_STACKSIZE:	push	ax	;@06C65
 	mov	cx, 0FFFFh	;@06C79
 	mov	es, word ptr ds:[776h]	;@06C7C
 	jmp	short @@4	;@06C80
-@@1:	call	L09591	;@06C82
+@@1:	call	SEGMENT_KIND	;@06C82
 	cmp	al, 0FFh	;@06C85
 	je	@@2	;@06C87
 	cmp	cx, -1	;@06C89
@@ -10679,7 +10692,7 @@ CHECK_GROUPS:	push	bp	;@06DA9
 	jne	@@5	;@06E20
 	mov	word ptr ds:[0C37h], si	;@06E22
 @@5:	mov	es, word ptr ds:[776h]	;@06E26
-	call	L09591	;@06E2A
+	call	SEGMENT_KIND	;@06E2A
 	mov	byte ptr [bp-16h], al	;@06E2D
 	mov	dl, byte ptr es:[si+9]	;@06E30
 	mov	byte ptr [bp-18h], dl	;@06E34
@@ -11515,7 +11528,9 @@ MAP_ENTRY_POINT:	mov	ax, word ptr ds:[482h]	;@075DB
 	je	@@7	;@076EA
 	call	WARN_NO_STACK	;@076EC
 @@7:	ret	;@076EF
-L076F0:	mov	word ptr ds:[414h], 0	;@076F0
+; PREPARE_OVERLAY_TABLES: before the layout is fixed, make room for what the overlay manager's
+; publics ask for (47Ah): its segment table (414h) and the program's file name (416h).
+PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[414h], 0	;@076F0
 	mov	word ptr ds:[416h], 0	;@076F6
 	mov	bx, word ptr ds:[408h]	;@076FC
 	cmp	bx, -1	;@07700
@@ -12011,7 +12026,9 @@ COMPARE_SEGMENT_SIZES:	push	ax	;@07C50
 	push	si	;@07C83
 	cmp	si, di	;@07C84
 	jmp	@@2	;@07C86
-L07C88:	push	ax	;@07C88
+; COMPARE_VALUES_3: the SORT comparison of "Publics by Value" under /3 (in place of
+; COMPARE_SEGMENT_SIZES): the publics' segment frames (absolute ones as they are), then offsets.
+COMPARE_VALUES_3:	push	ax	;@07C88
 	push	bx	;@07C89
 	push	cx	;@07C8A
 	push	dx	;@07C8B
@@ -12082,7 +12099,9 @@ L07C88:	push	ax	;@07C88
 	push	si	;@07D1D
 	cmp	si, di	;@07D1E
 	jmp	@@6	;@07D20
-L07D22:	push	ax	;@07D22
+; COMPARE_PUBLIC_NAMES: the SORT comparison of the map's "Publics by Name": the two publics'
+; names.
+COMPARE_PUBLIC_NAMES:	push	ax	;@07D22
 	push	bx	;@07D23
 	push	cx	;@07D24
 	push	di	;@07D25
@@ -12252,7 +12271,7 @@ MAP_PUBLICS:	call	BUILD_SEGMENT_LIST	;@07E91
 	mov	di, word ptr ds:[7641h]	;@07E94
 	call PUT_INLINE	;@07E98
 	db	'!  Address         Publics by Name'	;@07E9B
-	mov	bp, offset L07D22	;@07EBD
+	mov	bp, offset COMPARE_PUBLIC_NAMES	;@07EBD
 	call	@@1	;@07EC0
 	mov	di, word ptr ds:[7641h]	;@07EC3
 	call PUT_INLINE	;@07EC7
@@ -12260,7 +12279,7 @@ MAP_PUBLICS:	call	BUILD_SEGMENT_LIST	;@07E91
 	mov	bp, offset COMPARE_SEGMENT_SIZES	;@07EED
 	cmp	byte ptr ds:[125h], 0	;@07EF0
 	je	@@1	;@07EF5
-	mov	bp, offset L07C88	;@07EF7
+	mov	bp, offset COMPARE_VALUES_3	;@07EF7
 	call	@@1	;@07EFA
 	ret	;@07EFD
 @@1:	push	di	;@07EFE
@@ -12320,7 +12339,9 @@ MAP_PUBLICS:	call	BUILD_SEGMENT_LIST	;@07E91
 @@8:	call PUT_NEWLINE	;@07F99
 	mov	word ptr ds:[7641h], di	;@07F9C
 	ret	;@07FA0
-L07FA1:	push	si	;@07FA1
+; PUT_SEGTABLE_ENTRY: put the 8-byte entry at 695h in the segment table, and its address in the
+; relocation table.
+PUT_SEGTABLE_ENTRY:	push	si	;@07FA1
 	push	di	;@07FA2
 	push	ax	;@07FA3
 	push	bx	;@07FA4
@@ -12359,7 +12380,9 @@ L07FA1:	push	si	;@07FA1
 	pop	di	;@07FFD
 	pop	si	;@07FFE
 	ret	;@07FFF
-L08000:	push	si	;@08000
+; SEGTABLE_ENTRY: the segment table entry of the segment DI: its frame, offset, flags (1 code,
+; 2 a code segment big enough for stubs, 4 the stack) and size.
+SEGTABLE_ENTRY:	push	si	;@08000
 	push	di	;@08001
 	mov	ax, word ptr es:[di+8]	;@08002
 	mov	word ptr ds:[695h], ax	;@08006
@@ -12384,11 +12407,12 @@ L08000:	push	si	;@08000
 	or	dx, 2	;@0803D
 @@2:	mov	word ptr ds:[699h], dx	;@08040
 	mov	ax, word ptr es:[di+6]	;@08044
-	call	L07FA1	;@08048
+	call	PUT_SEGTABLE_ENTRY	;@08048
 	pop	di	;@0804B
 	pop	si	;@0804C
 	ret	;@0804D
-L0804E:	mov	bx, word ptr ds:[45Ch]	;@0804E
+; WRITE_PROGRAM_NAME: the output file's name, without its path, for the overlay manager to open.
+WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[45Ch]	;@0804E
 	push	bx	;@08052
 	and	bx, 3	;@08053
 	shl	bx, 1	;@08056
@@ -12445,7 +12469,9 @@ L0804E:	mov	bx, word ptr ds:[45Ch]	;@0804E
 @@3:	ret	;@080D9
 @@4:	add	sp, 2	;@080DA
 	jmp	@@3	;@080DD
-L080DF:	cmp	word ptr ds:[414h], 1	;@080DF
+; WRITE_OVERLAY_TABLES: fill in the overlay manager's segment table (an entry for each
+; resident segment) and the program's file name, as PREPARE_OVERLAY_TABLES asked.
+WRITE_OVERLAY_TABLES:	cmp	word ptr ds:[414h], 1	;@080DF
 	je	@@1	;@080E4
 	cmp	word ptr ds:[416h], 1	;@080E6
 	je	@@4	;@080EB
@@ -12466,15 +12492,16 @@ L080DF:	cmp	word ptr ds:[414h], 1	;@080DF
 	cmp	byte ptr es:[si+1], 3	;@08117
 	jge	@@4	;@0811C
 	mov	di, si	;@0811E
-	call	L08000	;@08120
+	call	SEGTABLE_ENTRY	;@08120
 	add	si, 14h	;@08123
 @@3:	cmp	si, word ptr ds:[79Ch]	;@08126
 	jb	@@2	;@0812A
 @@4:	cmp	word ptr ds:[416h], 1	;@0812C
 	jne	@@5	;@08131
-	call	L0804E	;@08133
+	call	WRITE_PROGRAM_NAME	;@08133
 @@5:	ret	;@08136
-L08137:	mov	dx, word ptr ds:[476h]	;@08137
+; WRITE_OVERLAY_WORD: the word at 47Ch at the address 476h:478h, when there is one.
+WRITE_OVERLAY_WORD:	mov	dx, word ptr ds:[476h]	;@08137
 	cmp	dx, -1	;@0813B
 	je	@@1	;@0813E
 	add	dx, word ptr ds:[3FEh]	;@08140
@@ -12483,7 +12510,9 @@ L08137:	mov	dx, word ptr ds:[476h]	;@08137
 	mov	si, 47Ch	;@0814B
 	call	IMAGE_PUT_BUFFER	;@0814E
 @@1:	ret	;@08151
-L08152:	push	ax	;@08152
+; OVERLAY_STUB_HEADER: the 32-byte header of an overlay's stub segment (674h on): the overlay's
+; place in the file, its size, its relocations, and how many 5-byte stub entries follow.
+OVERLAY_STUB_HEADER:	push	ax	;@08152
 	push	bx	;@08153
 	push	cx	;@08154
 	push	dx	;@08155
@@ -12529,7 +12558,9 @@ L08152:	push	ax	;@08152
 	pop	bx	;@081C0
 	pop	ax	;@081C1
 	ret	;@081C2
-L081C3:	push	ax	;@081C3
+; OVERLAY_STUB_ENTRIES: a 5-byte stub entry (an INT 3Fh and the offset) for each public of the
+; overlay.
+OVERLAY_STUB_ENTRIES:	push	ax	;@081C3
 	push	bx	;@081C4
 	push	cx	;@081C5
 	push	dx	;@081C6
@@ -12635,7 +12666,8 @@ WRITE_FBOV_HEADER:	push	si	;@0825B
 	pop	di	;@082BF
 	pop	si	;@082C0
 	ret	;@082C1
-L082C2:	push	si	;@082C2
+; WRITE_OVERLAY_STUBS: the stub segments of all the overlays, then the FBOV header.
+WRITE_OVERLAY_STUBS:	push	si	;@082C2
 	push	di	;@082C3
 	mov	bx, word ptr ds:[404h]	;@082C4
 	cmp	bx, -1	;@082C8
@@ -12655,8 +12687,8 @@ L082C2:	push	si	;@082C2
 	mov	ax, word ptr es:[bx+8]	;@082EC
 	mov	word ptr ds:[406h], ax	;@082F0
 @@2:	mov	di, word ptr es:[bx+4]	;@082F3
-	call	L08152	;@082F7
-	call	L081C3	;@082FA
+	call	OVERLAY_STUB_HEADER	;@082F7
+	call	OVERLAY_STUB_ENTRIES	;@082FA
 	add	bx, 14h	;@082FD
 	cmp	bx, word ptr ds:[79Ch]	;@08300
 	jae	@@3	;@08304
@@ -12922,7 +12954,7 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	cmp	ax, 0FFFFh	;@085E5
 	je	@@13	;@085E8
 	mov	word ptr ds:[3FCh], ax	;@085EA
-@@13:	call	L076F0	;@085ED
+@@13:	call	PREPARE_OVERLAY_TABLES	;@085ED
 	cmp	byte ptr ds:[17h], 1	;@085F0
 	jne	@@14	;@085F5
 	call NE_VIRDEF_IMPORT	;@085F7
@@ -13008,9 +13040,9 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	call	RESET_PASS	;@08714
 	mov	si, word ptr ds:[13Ch]	;@08717
 	call	PROCESS_FILES	;@0871B
-	call	L080DF	;@0871E
-	call	L08137	;@08721
-	call	L082C2	;@08724
+	call	WRITE_OVERLAY_TABLES	;@0871E
+	call	WRITE_OVERLAY_WORD	;@08721
+	call	WRITE_OVERLAY_STUBS	;@08724
 	cmp	byte ptr ds:[14h], 0	;@08727
 	je	@@25	;@0872C
 	call	WRITE_DEBUG_SEGMENTS	;@0872E
@@ -13029,7 +13061,7 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 @@28:	mov	di, word ptr ds:[7641h]	;@08757
 	call PUT_NEWLINE	;@0875B
 	call FLUSH_OUTPUT	;@0875E
-	call	L088AC	;@08761
+	call	OPEN_IMAGE_PAGES	;@08761
 	sub	ax, ax	;@08764
 	ret	;@08766
 @@29:	push	ds	;@08767
@@ -13137,7 +13169,9 @@ BAD_OBJECT:	push	ds	;@0885D
 	mov	ax, 5	;@08866
 	push	ax	;@08869
 	call FATAL	; "Bad object file %s"	;@0886A
-L0886D:	xchg	bx, si	;@0886D
+; SWAP_IMAGE_PAGE: read or write (AH) the 8 KB page BX of the image in the swap file ([22h]):
+; a COM file's image is kept in pages (their segments at 832h) that the heap may discard.
+SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
 	push	bx	;@0886F
 	push	cx	;@08870
 	push	dx	;@08871
@@ -13167,7 +13201,9 @@ L0886D:	xchg	bx, si	;@0886D
 	pop	bx	;@088A8
 	xchg	bx, si	;@088A9
 	ret	;@088AB
-L088AC:	cmp	word ptr ds:[482h], -1	;@088AC
+; OPEN_IMAGE_PAGES: when the image is paged (482h), allocate and clear its pages, writing each
+; to the swap file.
+OPEN_IMAGE_PAGES:	cmp	word ptr ds:[482h], -1	;@088AC
 	jne	@@1	;@088B1
 	ret	;@088B3
 @@1:	push	ds	;@088B4
@@ -13196,7 +13232,7 @@ L088AC:	cmp	word ptr ds:[482h], -1	;@088AC
 	rep stosw	;@088EA
 	mov	word ptr [bx+832h], es	;@088EC
 	mov	ah, 40h	;@088F0
-	call	L0886D	;@088F2
+	call	SWAP_IMAGE_PAGE	;@088F2
 	jmp	short @@6	;@088F5
 @@4:	push	bx	;@088F7
 	push	ds	;@088F8
@@ -13215,7 +13251,7 @@ L088AC:	cmp	word ptr ds:[482h], -1	;@088AC
 	and	ax, ax	;@08915
 	jne	@@7	;@08917
 	mov	ah, 40h	;@08919
-	call	L0886D	;@0891B
+	call	SWAP_IMAGE_PAGE	;@0891B
 	and	bx, bx	;@0891E
 	jne	@@5	;@08920
 	jmp	short @@6	;@08922
@@ -13234,7 +13270,9 @@ L088AC:	cmp	word ptr ds:[482h], -1	;@088AC
 	call	far ptr FREE_HANDLE_BLOCK	;@0893F
 	ret	;@08944
 @@7:	jmp	OUT_OF_MEMORY	;@08945
-L08948:	push	bp	;@08948
+; IMAGE_PAGE_CALLBACK, IMAGE_PAGE_CALLBACK_PTR: the heap's call back for an image page: request
+; 1 writes it to the swap file before it is discarded, request 2 reads it back.
+IMAGE_PAGE_CALLBACK:	push	bp	;@08948
 	mov	bp, sp	;@08949
 	push	ds	;@0894B
 	push	si	;@0894C
@@ -13250,20 +13288,21 @@ L08948:	push	bp	;@08948
 @@1:	mov	ah, 40h	;@08960
 @@2:	mov	bx, word ptr [bp+8]	;@08962
 	sub	bx, 832h	;@08965
-	call	L0886D	;@08969
+	call	SWAP_IMAGE_PAGE	;@08969
 @@3:	xor	ax, ax	;@0896C
 	pop	di	;@0896E
 	pop	si	;@0896F
 	pop	ds	;@08970
 	pop	bp	;@08971
 	retf	8	;@08972
-L08975	dd	L08948	;@08975
-L08979:	push	bx	;@08979
+IMAGE_PAGE_CALLBACK_PTR	dd	IMAGE_PAGE_CALLBACK	;@08975
+; SET_PAGE_INFO: register the image page BX with the heap (its call back and its mode bits).
+SET_PAGE_INFO:	push	bx	;@08979
 	push	ds	;@0897A
 	add	bx, 832h	;@0897B
 	push	bx	;@0897F
-	push	word ptr cs:L08975+2	;@08980
-	push	word ptr cs:L08975	;@08985
+	push	word ptr cs:IMAGE_PAGE_CALLBACK_PTR+2	;@08980
+	push	word ptr cs:IMAGE_PAGE_CALLBACK_PTR	;@08985
 	call	far ptr SET_NODE_INFO	;@0898A
 	pop	bx	;@0898F
 	push	bx	;@08990
@@ -13292,7 +13331,8 @@ COM_DATA_BELOW_ENTRY:	xor	ax, ax	;@089B3
 	mov	ax, 17h	;@089B6
 	push	ax	;@089B9
 	call FATAL	; "Cannot generate COM file : data below initial CS:IP defined"	;@089BA
-L089BD:	push	ax	;@089BD
+; COM_OFFSET_KEEP: COM_OFFSET, keeping AX, CX and DX (it pops them before returning).
+COM_OFFSET_KEEP:	push	ax	;@089BD
 	push	cx	;@089BE
 	push	dx	;@089BF
 ; COM_OFFSET: the linear address DX:AX as an offset in a COM file: less the entry offset (C33h);
@@ -13328,7 +13368,7 @@ COM_OFFSET:	sub	ax, word ptr ds:[0C33h]	;@089C0
 	pop	di	;@089FD
 	and	ax, ax	;@089FE
 	jne	@@4	;@08A00
-@@3:	call	L08979	;@08A02
+@@3:	call	SET_PAGE_INFO	;@08A02
 	mov	es, word ptr [bx+832h]	;@08A05
 	jmp	@@1	;@08A09
 @@4:	jmp	OUT_OF_MEMORY	;@08A0B
@@ -13418,7 +13458,7 @@ IMAGE_WRITE_FAR:	push	ax	;@08AC5
 	push	dx	;@08AC8
 	mov	word ptr ds:[3456h], ds	;@08AC9
 	mov	word ptr ds:[3454h], bx	;@08ACD
-@@1:	call	L089BD	;@08AD1
+@@1:	call	COM_OFFSET_KEEP	;@08AD1
 	push	ds	;@08AD4
 	lds	bx, dword ptr ds:[3454h]	;@08AD5
 	mov	ds, word ptr [bx]	;@08AD9
@@ -13458,7 +13498,7 @@ IMAGE_WRITE_FAR:	push	ax	;@08AC5
 ; IMAGE_WRITE: CX bytes from DS:SI into the output image (2000h-byte pages).
 IMAGE_WRITE:	push	bx	;@08B1D
 	push	cx	;@08B1E
-@@1:	call	L089BD	;@08B1F
+@@1:	call	COM_OFFSET_KEEP	;@08B1F
 	mov	bx, 2000h	;@08B22
 	sub	bx, di	;@08B25
 	cmp	cx, bx	;@08B27
@@ -14061,7 +14101,8 @@ L09003:	mov	dx, word ptr es:[di+0Ch]	;@09003
 PUT_MODULE_NAME:	mov	si, word ptr ds:[528h]	;@090E6
 	call PUT_PLAIN_NAME	;@090EA
 	ret	;@090ED
-L090EE:	push	si	;@090EE
+; UNUSED_PUT_NAME: PUT_PLAIN_NAME of the name record SI (nothing calls this).
+UNUSED_PUT_NAME:	push	si	;@090EE
 	and	si, 3	;@090EF
 	shl	si, 1	;@090F2
 	shl	si, 1	;@090F4
@@ -14558,7 +14599,10 @@ GET_SWITCH_CHAR:	push	dx	;@0950F
 	mov	al, dl	;@09515
 	pop	dx	;@09517
 	ret	;@09518
-L09519:	push	bx	;@09519
+; CLASS_KIND, SEGMENT_KIND: what a segment is, from its class (SI) and combine type (AL):
+; FFh the stack, 2 the class at 452h, 3 or 4 an overlay class (44Eh, 450h, when overlaying),
+; 0 none, else 1. SEGMENT_KIND takes them from the segment record at ES:SI.
+CLASS_KIND:	push	bx	;@09519
 	push	ds	;@0951A
 	mov	ah, 0	;@0951B
 	cmp	si, word ptr ds:[42Ch]	;@0951D
@@ -14609,10 +14653,10 @@ L09519:	push	bx	;@09519
 	pop	ds	;@0958E
 	pop	bx	;@0958F
 	ret	;@09590
-L09591:	push	si	;@09591
+SEGMENT_KIND:	push	si	;@09591
 	mov	al, byte ptr es:[si+9]	;@09592
 	mov	si, word ptr es:[si+2]	;@09596
-	call	L09519	;@0959A
+	call	CLASS_KIND	;@0959A
 	pop	si	;@0959D
 	mov	es, word ptr ds:[776h]	;@0959E
 	ret	;@095A2
@@ -15294,7 +15338,9 @@ PUT_FAR_STRING:	push	bp	;@09A53
 	pop	bp	;@09A85
 	ret	4	;@09A86
 	db	7 dup (0)	;@09A89
-L09A90:	push	bp	;@09A90
+; COMENT_OMF_EXTENSION: a COMENT of class A0h, Microsoft's OMF extensions: an IMPDEF (1) or
+; EXPDEF (2) of a Windows link.
+COMENT_OMF_EXTENSION:	push	bp	;@09A90
 	mov	bp, sp	;@09A91
 	sub	sp, 8	;@09A93
 	xor	ax, ax	;@09A96
@@ -15338,7 +15384,7 @@ L09A90:	push	bp	;@09A90
 @@5:	xor	ax, ax	;@09AF2
 @@6:	mov	word ptr ds:[6E1h], ax	;@09AF4
 	mov	word ptr ds:[6E3h], 0	;@09AF7
-	call	L0BAFE	;@09AFD
+	call	NEW_IMPORT	;@09AFD
 	mov	word ptr ds:[539h], di	;@09B00
 	jmp	@@11	;@09B04
 @@7:	xor	ax, ax	;@09B07
@@ -15392,7 +15438,9 @@ L09A90:	push	bp	;@09A90
 	pop	bp	;@09B88
 	ret	;@09B89
 	db	60h, 4, 62h, 4, 64h, 4, 66h, 4, 68h, 4, 6Ah, 4	;@09B8A
-L09B96:	push	bx	;@09B96
+; OVERLAY_MANAGER_FIXUP: a fixup whose target (24Ah) is one of the overlay manager's six names
+; (their entries at 460h-46Ah) is recorded as an overlay entry.
+OVERLAY_MANAGER_FIXUP:	push	bx	;@09B96
 	push	cx	;@09B97
 	push	si	;@09B98
 	push	di	;@09B99
@@ -15787,7 +15835,9 @@ READ_STUB:	push	bp	;@09DCF
 @@14:	mov	bx, word ptr [bp-2]	;@09F4E
 	call	CLOSE_FILE	;@09F51
 	ret	;@09F54
-L09F55:	push	ds	;@09F55
+; STUB_HEADER_ROOM: (Windows output) make the stub's MZ header room for the new header's
+; offset: its relocations move to 40h, and AX goes to 3Ch.
+STUB_HEADER_ROOM:	push	ds	;@09F55
 	push	word ptr ds:[7652h]	;@09F56
 	push	word ptr ds:[769Ah]	;@09F5A
 	mov	ds, word ptr ds:[7FEh]	;@09F5E
@@ -15972,7 +16022,7 @@ WARN_NO_START:	mov	ax, word ptr ds:[6B1h]	;@0A137
 	mov	ax, 3Bh	;@0A14A
 	push	ax	;@0A14D
 	call WARNING	; "No program starting address defined"	;@0A14E
-@@1:	call	L09F55	;@0A151
+@@1:	call	STUB_HEADER_ROOM	;@0A151
 	mov	ax, word ptr ds:[3FEh]	;@0A154
 	call	ENTRY_POINT_ADDRESS	;@0A157
 	mov	ax, 2	;@0A15A
@@ -17753,7 +17803,7 @@ ADD_MOVABLE_ENTRY:	push	di	;@0B464
 	call	POOL_ALLOC	;@0B47A
 	jb	@@1	;@0B47D
 	mov	byte ptr es:[di], al	;@0B47F
-	mov	ax, word ptr cs:L0B4C9	;@0B482
+	mov	ax, word ptr cs:INT_3F_BYTES	;@0B482
 	mov	word ptr es:[di+1], ax	;@0B486
 	mov	al, byte ptr [bp-0Ah]	;@0B48A
 	mov	byte ptr es:[di+3], al	;@0B48D
@@ -17781,7 +17831,9 @@ FIRST_BUNDLE:	push	di	;@0B49D
 ; INTERNAL_ERROR_5: internal error 5.
 INTERNAL_ERROR_5:	mov	ax, 5	;@0B4C3
 	call	INTERNAL_ERROR	;@0B4C6
-L0B4C9:	int	3Fh	;@0B4C9
+; INT_3F_BYTES: the two bytes of an INT 3Fh, which ADD_MOVABLE_ENTRY reads to begin a movable
+; entry.
+INT_3F_BYTES:	int	3Fh	;@0B4C9
 ; BUILD_NONRESIDENT_NAMES: the NE non-resident-names table in the pool at 7E2h: the
 ; description (769Ch) first, then the other exports.
 BUILD_NONRESIDENT_NAMES:	push	bx	;@0B4CB
@@ -18489,7 +18541,7 @@ PROCESS_DEF_EXPORTS:	push	bp	;@0BA61
 	mov	word ptr ds:[6E5h], bx	;@0BADA
 	mov	word ptr ds:[6E3h], 0	;@0BADE
 	push	di	;@0BAE4
-	call	L0BAFE	;@0BAE5
+	call	NEW_IMPORT	;@0BAE5
 	pop	di	;@0BAE8
 	mov	es, word ptr ds:[7664h]	;@0BAE9
 	mov	di, word ptr es:[di]	;@0BAED
@@ -18502,7 +18554,9 @@ PROCESS_DEF_EXPORTS:	push	bp	;@0BA61
 	mov	sp, bp	;@0BAFA
 	pop	bp	;@0BAFC
 	ret	;@0BAFD
-L0BAFE:	push	bx	;@0BAFE
+; NEW_IMPORT: the 12-byte import record at 6DDh, added to the pool at 802h, and its symbol
+; marked as imported (20h).
+NEW_IMPORT:	push	bx	;@0BAFE
 	mov	di, 0Ch	;@0BAFF
 	push	di	;@0BB02
 	mov	di, 802h	;@0BB03
