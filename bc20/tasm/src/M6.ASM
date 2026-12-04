@@ -4217,10 +4217,10 @@ L05ABE:	call	L06CA1	;@05ABE
 	jmp	L05A40	;@05ACE
 ; TYPE_UNKNOWN: the type keyword UNKNOWN, after an operand (as in UNKNOWN PTR): its size and kind.
 TYPE_UNKNOWN:	mov	bl, 80h	;@05AD1
-	jmp	short L05B0E	;@05AD3
+	jmp	short NEW_OPERAND_KIND	;@05AD3
 ; TYPE_BYTE: the type keyword BYTE, after an operand (as in BYTE PTR): its size and kind.
 TYPE_BYTE:	mov	bl, 81h	;@05AD5
-	jmp	short L05B0E	;@05AD7
+	jmp	short NEW_OPERAND_KIND	;@05AD7
 ; TYPE_CODEPTR: the type keyword CODEPTR, after an operand (as in CODEPTR PTR): its size and kind.
 TYPE_CODEPTR:	test	byte ptr ds:[516Bh], 2	;@05AD9
 	jne	TYPE_DWORD	;@05ADE
@@ -4230,29 +4230,30 @@ TYPE_DATAPTR:	test	byte ptr ds:[516Bh], 8	;@05AE2
 	jne	TYPE_DWORD	;@05AE7
 ; TYPE_WORD: the type keyword WORD, after an operand (as in WORD PTR): its size and kind.
 TYPE_WORD:	mov	bl, 82h	;@05AE9
-	jmp	short L05B0E	;@05AEB
+	jmp	short NEW_OPERAND_KIND	;@05AEB
 ; TYPE_DWORD: the type keyword DWORD, after an operand (as in DWORD PTR): its size and kind.
 TYPE_DWORD:	mov	bl, 83h	;@05AED
-	jmp	short L05B0E	;@05AEF
+	jmp	short NEW_OPERAND_KIND	;@05AEF
 ; TYPE_QWORD: the type keyword QWORD, after an operand (as in QWORD PTR): its size and kind.
 TYPE_QWORD:	mov	bl, 84h	;@05AF1
-	jmp	short L05B0E	;@05AF3
+	jmp	short NEW_OPERAND_KIND	;@05AF3
 ; TYPE_PWORD: the type keywords PWORD and FWORD, after an operand (as in PWORD PTR): its size and kind.
 TYPE_PWORD:	mov	bl, 85h	;@05AF5
-	jmp	short L05B0E	;@05AF7
+	jmp	short NEW_OPERAND_KIND	;@05AF7
 ; TYPE_TBYTE: the type keyword TBYTE, after an operand (as in TBYTE PTR): its size and kind.
 TYPE_TBYTE:	mov	bl, 86h	;@05AF9
-	jmp	short L05B0E	;@05AFB
+	jmp	short NEW_OPERAND_KIND	;@05AFB
 ; TYPE_SHORT: the type keyword SHORT, after an operand (as in SHORT PTR): its size and kind.
 TYPE_SHORT:	mov	bl, 87h	;@05AFD
-	jmp	short L05B0E	;@05AFF
+	jmp	short NEW_OPERAND_KIND	;@05AFF
 ; TYPE_PROC: the type keyword PROC, after an operand (as in PROC PTR): its size and kind.
 TYPE_PROC:	test	byte ptr ds:[516Bh], 2	;@05B01
 	jne	@@1	;@05B06
 	mov	bl, 88h	;@05B08
-	jmp	short L05B0E	;@05B0A
+	jmp	short NEW_OPERAND_KIND	;@05B0A
 @@1:	mov	bl, 89h	;@05B0C
-L05B0E:	call	NEW_OPERAND	;@05B0E
+; NEW_OPERAND_KIND: a new operand of kind BL.
+NEW_OPERAND_KIND:	call	NEW_OPERAND	;@05B0E
 	mov	byte ptr es:[0], bl	;@05B11
 	xor	al, al	;@05B16
 	ret	;@05B18
@@ -4471,7 +4472,9 @@ L05D37:	xor	cl, cl	;@05D37
 	pop	cx	;@05DC3
 	mov	byte ptr es:[0Ah], cl	;@05DC4
 	jmp	L06C9A	;@05DC9
-L05DCC:	call	L06CD7	;@05DCC
+; EXPR_OR, EXPR_XOR, EXPR_AND, EXPR_NOT: the bitwise operators on the operands at [55D2h] and
+; [55D6h] (NOT: on one).
+EXPR_OR:	call	L06CD7	;@05DCC
 	mov	es, word ptr ds:[55D2h]	;@05DCF
 	mov	ax, word ptr es:[0Ah]	;@05DD3
 	mov	bx, word ptr es:[0Ch]	;@05DD7
@@ -4481,7 +4484,7 @@ L05DCC:	call	L06CD7	;@05DCC
 	or	word ptr es:[0Ch], bx	;@05DEA
 	or	byte ptr es:[24h], dl	;@05DEF
 	jmp	L06CCD	;@05DF4
-L05DF7:	call	L06CD7	;@05DF7
+EXPR_XOR:	call	L06CD7	;@05DF7
 	mov	es, word ptr ds:[55D2h]	;@05DFA
 	mov	ax, word ptr es:[0Ah]	;@05DFE
 	mov	bx, word ptr es:[0Ch]	;@05E02
@@ -4491,7 +4494,7 @@ L05DF7:	call	L06CD7	;@05DF7
 	xor	word ptr es:[0Ch], bx	;@05E15
 	xor	byte ptr es:[24h], dl	;@05E1A
 	jmp	L06CCD	;@05E1F
-L05E22:	call	L06CD7	;@05E22
+EXPR_AND:	call	L06CD7	;@05E22
 	mov	es, word ptr ds:[55D2h]	;@05E25
 	mov	ax, word ptr es:[0Ah]	;@05E29
 	mov	bx, word ptr es:[0Ch]	;@05E2D
@@ -4501,7 +4504,7 @@ L05E22:	call	L06CD7	;@05E22
 	and	word ptr es:[0Ch], bx	;@05E40
 	and	byte ptr es:[24h], dl	;@05E45
 	jmp	L06CCD	;@05E4A
-L05E4D:	call	L06C93	;@05E4D
+EXPR_NOT:	call	L06C93	;@05E4D
 	call	NEED_SCALAR	;@05E50
 	call	CHECK_OPERAND_SIZE	;@05E53
 	call	L0999B	;@05E56
@@ -4509,53 +4512,56 @@ L05E4D:	call	L06C93	;@05E4D
 	not	word ptr es:[0Ch]	;@05E5E
 	not	byte ptr es:[24h]	;@05E63
 	jmp	L06C9A	;@05E68
-L05E6B:	call	EXPR_SUB	;@05E6B
+; EXPR_EQ, EXPR_NE, EXPR_LT, EXPR_LE, EXPR_GT, EXPR_GE: compare the operands at [55D2h] and
+; [55D6h] (their difference, through EXPR_SUB): true is FFFFFFFFh, false 0 (SET_TRUTH).
+EXPR_EQ:	call	EXPR_SUB	;@05E6B
 	call	L06D12	;@05E6E
-	call	L05EE6	;@05E71
+	call	DIFFERENCE_FLAGS	;@05E71
 	mov	ax, 0FFFFh	;@05E74
 	je	@@1	;@05E77
 	xor	ax, ax	;@05E79
-@@1:	jmp	short L05ED7	;@05E7B
-L05E7D:	call	EXPR_SUB	;@05E7D
+@@1:	jmp	short SET_TRUTH	;@05E7B
+EXPR_NE:	call	EXPR_SUB	;@05E7D
 	call	L06D12	;@05E80
-	call	L05EE6	;@05E83
+	call	DIFFERENCE_FLAGS	;@05E83
 	mov	ax, 0FFFFh	;@05E86
 	jne	@@1	;@05E89
 	xor	ax, ax	;@05E8B
-@@1:	jmp	short L05ED7	;@05E8D
-L05E8F:	call	EXPR_SUB	;@05E8F
+@@1:	jmp	short SET_TRUTH	;@05E8D
+EXPR_LT:	call	EXPR_SUB	;@05E8F
 	call	L06D02	;@05E92
-	call	L05EE6	;@05E95
+	call	DIFFERENCE_FLAGS	;@05E95
 	mov	ax, 0FFFFh	;@05E98
 	jb	@@1	;@05E9B
 	xor	ax, ax	;@05E9D
-@@1:	jmp	short L05ED7	;@05E9F
-L05EA1:	call	EXPR_SUB	;@05EA1
+@@1:	jmp	short SET_TRUTH	;@05E9F
+EXPR_LE:	call	EXPR_SUB	;@05EA1
 	call	L06D12	;@05EA4
-	call	L05EE6	;@05EA7
+	call	DIFFERENCE_FLAGS	;@05EA7
 	mov	ax, 0FFFFh	;@05EAA
 	jbe	@@1	;@05EAD
 	xor	ax, ax	;@05EAF
-@@1:	jmp	short L05ED7	;@05EB1
-L05EB3:	call	EXPR_SUB	;@05EB3
+@@1:	jmp	short SET_TRUTH	;@05EB1
+EXPR_GT:	call	EXPR_SUB	;@05EB3
 	call	L06D02	;@05EB6
-	call	L05EE6	;@05EB9
+	call	DIFFERENCE_FLAGS	;@05EB9
 	mov	ax, 0FFFFh	;@05EBC
 	ja	@@1	;@05EBF
 	xor	ax, ax	;@05EC1
-@@1:	jmp	short L05ED7	;@05EC3
-L05EC5:	call	EXPR_SUB	;@05EC5
+@@1:	jmp	short SET_TRUTH	;@05EC3
+EXPR_GE:	call	EXPR_SUB	;@05EC5
 	call	L06D12	;@05EC8
-	call	L05EE6	;@05ECB
+	call	DIFFERENCE_FLAGS	;@05ECB
 	mov	ax, 0FFFFh	;@05ECE
 	jae	@@1	;@05ED1
 	xor	ax, ax	;@05ED3
-@@1:	jmp	short L05ED7	;@05ED5
-L05ED7:	mov	word ptr es:[0Ah], ax	;@05ED7
+@@1:	jmp	short SET_TRUTH	;@05ED5
+SET_TRUTH:	mov	word ptr es:[0Ah], ax	;@05ED7
 	mov	word ptr es:[0Ch], ax	;@05EDB
 	mov	byte ptr es:[24h], al	;@05EDF
 	jmp	L06C9A	;@05EE3
-L05EE6:	mov	ax, word ptr es:[0Ah]	;@05EE6
+; DIFFERENCE_FLAGS: the flags of the difference EXPR_SUB left, for the comparisons.
+DIFFERENCE_FLAGS:	mov	ax, word ptr es:[0Ah]	;@05EE6
 	test	word ptr ds:[5160h], 1008h	;@05EEA
 	jne	@@1	;@05EF0
 	and	ax, ax	;@05EF2
@@ -4949,18 +4955,18 @@ L063FD:	mov	es, word ptr ds:[55D6h]	;@063FD
 	mov	byte ptr es:[24h], al	;@06411
 	call	L0A718	;@06415
 	jmp	L06CCD	;@06418
-L0641B:	call	L06CD7	;@0641B
+EXPR_SHR:	call	L06CD7	;@0641B
 	mov	es, word ptr ds:[55D6h]	;@0641E
 	test	byte ptr es:[24h], 1	;@06422
-	je	L06449	;@06428
+	je	SHIFT_RIGHT	;@06428
 	xor	ax, ax	;@0642A
 	not	word ptr es:[0Ah]	;@0642C
 	not	word ptr es:[0Ch]	;@06431
 	add	word ptr es:[0Ah], 1	;@06436
 	adc	word ptr es:[0Ch], ax	;@0643C
 	adc	byte ptr es:[24h], al	;@06441
-	jmp	L064CC	;@06446
-L06449:	cmp	word ptr es:[0Ch], 0	;@06449
+	jmp	SHIFT_LEFT	;@06446
+SHIFT_RIGHT:	cmp	word ptr es:[0Ch], 0	;@06449
 	jne	@@2	;@0644F
 	mov	cx, word ptr es:[0Ah]	;@06451
 	cmp	cx, 20h	;@06456
@@ -4985,18 +4991,20 @@ L06449:	cmp	word ptr es:[0Ch], 0	;@06449
 	mov	word ptr es:[0Ch], bx	;@06491
 	mov	byte ptr es:[24h], cl	;@06496
 	jmp	L06CCD	;@0649B
-L0649E:	call	L06CD7	;@0649E
+; EXPR_SHL, EXPR_SHR: shift the left operand by the right one (a negative count shifts the
+; other way; SHIFT_LEFT and SHIFT_RIGHT do the work, 0 past 31).
+EXPR_SHL:	call	L06CD7	;@0649E
 	mov	es, word ptr ds:[55D6h]	;@064A1
 	test	byte ptr es:[24h], 1	;@064A5
-	je	L064CC	;@064AB
+	je	SHIFT_LEFT	;@064AB
 	xor	ax, ax	;@064AD
 	not	word ptr es:[0Ah]	;@064AF
 	not	word ptr es:[0Ch]	;@064B4
 	add	word ptr es:[0Ah], 1	;@064B9
 	adc	word ptr es:[0Ch], ax	;@064BF
 	adc	byte ptr es:[24h], al	;@064C4
-	jmp	L06449	;@064C9
-L064CC:	cmp	word ptr es:[0Ch], 0	;@064CC
+	jmp	SHIFT_RIGHT	;@064C9
+SHIFT_LEFT:	cmp	word ptr es:[0Ch], 0	;@064CC
 	jne	@@2	;@064D2
 	mov	cx, word ptr es:[0Ah]	;@064D4
 	cmp	cx, 20h	;@064D9
@@ -11137,7 +11145,7 @@ L0A988:	call	@@8	;@0A988
 	pop	ax	;@0A99F
 	je	@@2	;@0A9A0
 	call	L0AF49	;@0A9A2
-@@2:	call	L05DCC	;@0A9A5
+@@2:	call	EXPR_OR	;@0A9A5
 	jmp	@@1	;@0A9A8
 @@3:	cmp	ax, word ptr ds:[586Eh]	; "XOR"	;@0A9AA
 	jne	@@5	;@0A9AE
@@ -11147,7 +11155,7 @@ L0A988:	call	@@8	;@0A988
 	pop	ax	;@0A9B7
 	je	@@4	;@0A9B8
 	call	L0AF49	;@0A9BA
-@@4:	call	L05DF7	;@0A9BD
+@@4:	call	EXPR_XOR	;@0A9BD
 	jmp	@@1	;@0A9C0
 @@5:	xor	al, al	;@0A9C2
 @@6:	ret	;@0A9C4
@@ -11165,7 +11173,7 @@ L0A988:	call	@@8	;@0A988
 	pop	ax	;@0A9E1
 	je	@@10	;@0A9E2
 	call	L0AF49	;@0A9E4
-@@10:	call	L05E22	;@0A9E7
+@@10:	call	EXPR_AND	;@0A9E7
 	jmp	@@9	;@0A9EA
 @@11:	xor	al, al	;@0A9EC
 @@12:	ret	;@0A9EE
@@ -11177,7 +11185,7 @@ L0A988:	call	@@8	;@0A988
 	call	@@13	;@0A9FD
 	je	@@15	;@0AA00
 	call	L0AF49	;@0AA02
-@@15:	jmp	L05E4D	;@0AA05
+@@15:	jmp	EXPR_NOT	;@0AA05
 @@16:	ret	;@0AA08
 @@17:	call	L0AA93	;@0AA09
 	jne	L0AA25	;@0AA0C
@@ -11204,7 +11212,7 @@ OP_EQ:	push	es	;@0AA34
 	pop	ax	;@0AA38
 	je	@@1	;@0AA39
 	call	L0AF49	;@0AA3B
-@@1:	call	L05E6B	;@0AA3E
+@@1:	call	EXPR_EQ	;@0AA3E
 	jmp	L0AA0E	;@0AA41
 ; OP_NE: the relational operator NE.
 OP_NE:	push	es	;@0AA43
@@ -11212,7 +11220,7 @@ OP_NE:	push	es	;@0AA43
 	pop	ax	;@0AA47
 	je	@@1	;@0AA48
 	call	L0AF49	;@0AA4A
-@@1:	call	L05E7D	;@0AA4D
+@@1:	call	EXPR_NE	;@0AA4D
 	jmp	L0AA0E	;@0AA50
 ; OP_LT: the relational operator LT.
 OP_LT:	push	es	;@0AA52
@@ -11220,7 +11228,7 @@ OP_LT:	push	es	;@0AA52
 	pop	ax	;@0AA56
 	je	@@1	;@0AA57
 	call	L0AF49	;@0AA59
-@@1:	call	L05E8F	;@0AA5C
+@@1:	call	EXPR_LT	;@0AA5C
 	jmp	L0AA0E	;@0AA5F
 ; OP_LE: the relational operator LE.
 OP_LE:	push	es	;@0AA61
@@ -11228,7 +11236,7 @@ OP_LE:	push	es	;@0AA61
 	pop	ax	;@0AA65
 	je	@@1	;@0AA66
 	call	L0AF49	;@0AA68
-@@1:	call	L05EA1	;@0AA6B
+@@1:	call	EXPR_LE	;@0AA6B
 	jmp	L0AA0E	;@0AA6E
 ; OP_GT: the relational operator GT.
 OP_GT:	push	es	;@0AA70
@@ -11236,7 +11244,7 @@ OP_GT:	push	es	;@0AA70
 	pop	ax	;@0AA74
 	je	@@1	;@0AA75
 	call	L0AF49	;@0AA77
-@@1:	call	L05EB3	;@0AA7A
+@@1:	call	EXPR_GT	;@0AA7A
 	jmp	L0AA0E	;@0AA7D
 ; OP_GE: the relational operator GE.
 OP_GE:	push	es	;@0AA7F
@@ -11244,7 +11252,7 @@ OP_GE:	push	es	;@0AA7F
 	pop	ax	;@0AA83
 	je	@@1	;@0AA84
 	call	L0AF49	;@0AA86
-@@1:	call	L05EC5	;@0AA89
+@@1:	call	EXPR_GE	;@0AA89
 	jmp	L0AA0E	;@0AA8C
 L0AA8E:	call	NEXT_TOKEN	;@0AA8E
 	jne	L0AACF	;@0AA91
@@ -11326,7 +11334,7 @@ OP_SHR:	push	es	;@0AB2E
 	pop	ax	;@0AB32
 	je	@@1	;@0AB33
 	call	L0AF49	;@0AB35
-@@1:	call	L0641B	;@0AB38
+@@1:	call	EXPR_SHR	;@0AB38
 	jmp	L0AADA	;@0AB3B
 ; OP_SHL: the operator SHL.
 OP_SHL:	push	es	;@0AB3D
@@ -11334,7 +11342,7 @@ OP_SHL:	push	es	;@0AB3D
 	pop	ax	;@0AB41
 	je	@@1	;@0AB42
 	call	L0AF49	;@0AB44
-@@1:	call	L0649E	;@0AB47
+@@1:	call	EXPR_SHL	;@0AB47
 	jmp	L0AADA	;@0AB4A
 L0AB4C:	test	word ptr ds:[5160h], 1000h	;@0AB4C
 	jne	L0AB62	;@0AB52
