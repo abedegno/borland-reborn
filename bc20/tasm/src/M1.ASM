@@ -42,7 +42,7 @@ DGROUP	group	DATA,BSS
 	extrn	L016B5:near
 	extrn	L01873:near
 	extrn	L018F9:near
-	extrn	L05333:near
+	extrn	RESET_OPERANDS:near
 	extrn	L053C0:near
 	extrn	ASSEMBLE_INIT:near
 	extrn	L0F093:near
@@ -127,7 +127,7 @@ L00076:	call	FATAL_FILE_ERROR	;@00076
 	retf	;@00079
 L0007A:	call	L053C0	;@0007A
 	retf	;@0007D
-L0007E:	call	L05333	;@0007E
+L0007E:	call	RESET_OPERANDS	;@0007E
 	retf	;@00081
 CODE0	ends
 

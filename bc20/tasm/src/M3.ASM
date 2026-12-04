@@ -210,14 +210,14 @@ DGROUP	group	DATA,BSS
 	extrn	NOTE_DEPENDENCY:near
 	extrn	MUL_CHECKED:near
 	extrn	L05363:near
-	extrn	L05542:near
+	extrn	NEW_OPERAND:near
 	extrn	L055AC:near
 	extrn	L05609:near
 	extrn	L05625:near
 	extrn	L0563B:near
 	extrn	L05656:near
 	extrn	L056C3:near
-	extrn	L05702:near
+	extrn	REGISTER_INDEX:near
 	extrn	L0752A:near
 	extrn	L07533:near
 	extrn	L0753C:near
@@ -4029,7 +4029,7 @@ L016C5:	mov	bh, byte ptr es:[7]	;@016C5
 	test	word ptr ds:[5160h], 1000h	;@016DA
 	jne	@@2	;@016E0
 	mov	ax, word ptr es:[0Ch]	;@016E2
-	call	L05702	;@016E6
+	call	REGISTER_INDEX	;@016E6
 	jb	@@2	;@016E9
 	xor	al, al	;@016EB
 	dec	al	;@016ED
@@ -5645,7 +5645,7 @@ L0251E:	push	es	;@0251E
 	jmp	short @@7	;@0256D
 @@4:	call	L0A7C0	;@0256F
 	je	@@6	;@02572
-@@5:	call	L05542	;@02574
+@@5:	call	NEW_OPERAND	;@02574
 @@6:	call	L076DE	;@02577
 	mov	byte ptr ds:[38D8h], 0	;@0257A
 	pop	di	;@0257F
