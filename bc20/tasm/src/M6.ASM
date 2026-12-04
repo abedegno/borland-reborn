@@ -219,13 +219,13 @@ DGROUP	group	DATA,BSS
 	extrn	SET_BIN_WIDTH:far
 	extrn	SET_TEXT_WIDTH:far
 	extrn	SET_TAB_SIZE:far
-	extrn	L11156:far
+	extrn	SYMBOLS_INIT:far
 	extrn	FREE_HASH_TABLE:far
-	extrn	L111AB:far
+	extrn	SET_HASH_SIZE:far
 	extrn	L111FB:far
-	extrn	L11293:far
-	extrn	L1129C:far
-	extrn	L1130A:far
+	extrn	GET_TIME:far
+	extrn	GET_DATE:far
+	extrn	DOS_DELETE:far
 	extrn	L11344:far
 	extrn	L1134D:far
 	extrn	L113A1:far
@@ -18146,7 +18146,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	db	0E8h, 16h, 4	; call L0F435	;@0F01C
 @@1:	call	far ptr L11344	;@0F01F
 	call	far ptr L1143C	;@0F024
-	call	far ptr L11156	;@0F029
+	call	far ptr SYMBOLS_INIT	;@0F029
 	call	L042BC	;@0F02E
 	call	L01B94	;@0F031
 	call	L0334C	;@0F034
@@ -18156,7 +18156,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	L047A2	;@0F046
 	call	L05292	;@0F049
 	mov	ax, word ptr ds:[58A6h]	;@0F04C
-	call	far ptr L111AB	;@0F04F
+	call	far ptr SET_HASH_SIZE	;@0F04F
 	mov	bx, 2568h	;@0F054
 	mov	cx, 212h	;@0F057
 	call	LOAD_KEYWORDS	;@0F05A
@@ -18231,7 +18231,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 @@3:	cmp	byte ptr ds:[58B9h], 0	;@0F11D
 	je	@@4	;@0F122
 	mov	dx, word ptr ds:[58B0h]	;@0F124
-	call	far ptr L1130A	;@0F128
+	call	far ptr DOS_DELETE	;@0F128
 @@4:	mov	sp, word ptr ds:[38BAh]	;@0F12D
 	stc	;@0F131
 	retf	;@0F132
@@ -18469,7 +18469,7 @@ L0F435:	mov	cl, 4	;@0F435
 @@1:	ret	;@0F452
 ; SET_DATE_TIME_EQUATES: the text of ??date, ??time, ??filename and ??version, from DOS's date and
 ; time.
-SET_DATE_TIME_EQUATES:	call	far ptr L1129C	;@0F453
+SET_DATE_TIME_EQUATES:	call	far ptr GET_DATE	;@0F453
 	mov	byte ptr ds:[20BEh], al	;@0F458
 	mov	byte ptr ds:[20C1h], al	;@0F45B
 	mov	al, ch	;@0F45E
@@ -18481,7 +18481,7 @@ SET_DATE_TIME_EQUATES:	call	far ptr L1129C	;@0F453
 	mov	al, dh	;@0F46E
 	call	@@5	;@0F470
 	mov	word ptr ds:[20C2h], ax	;@0F473
-	call	far ptr L11293	;@0F476
+	call	far ptr GET_TIME	;@0F476
 	mov	byte ptr ds:[20D4h], al	;@0F47B
 	mov	byte ptr ds:[20D7h], al	;@0F47E
 	mov	al, ch	;@0F481

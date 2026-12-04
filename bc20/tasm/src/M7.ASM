@@ -10,7 +10,7 @@ DGROUP	group	DATA,BSS
 	public	DATA_START
 	public	L1B810
 	extrn	LIST_INIT:far
-	extrn	L11156:far
+	extrn	SYMBOLS_INIT:far
 
 DATA	segment byte public 'DATA'
 DATA_START	db	0, 0, 0, 24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 4, 12h, 5, 2, 54h, 55h, 52h	;@15F61
@@ -539,7 +539,7 @@ DATA_START	db	0, 0, 0, 24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 4, 12h, 5, 2, 54h, 55h, 52h
 	db	7, 6
 	dw	DGROUP
 	dd	LIST_INIT
-	dd	L11156
+	dd	SYMBOLS_INIT
 	db	68h, 25h
 	dw	DGROUP
 	db	0A2h, 36h

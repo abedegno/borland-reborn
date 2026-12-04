@@ -69,9 +69,9 @@ DGROUP	group	DATA,BSS
 	extrn	FREE_BLOCK:near
 	extrn	LARGEST_FREE_BLOCK:near
 	extrn	HANDLE_ADDRESS:near
-	extrn	L112DA:near
-	extrn	L112E6:near
-	extrn	L112F6:near
+	extrn	DOS_CREATE:near
+	extrn	DOS_CLOSE:near
+	extrn	DOS_WRITE:near
 	extrn	L12931:far
 	extrn	L1294D:far
 	extrn	L12959:far
@@ -253,7 +253,7 @@ L13ADA:	xor	ax, ax	;@13ADA
 	shl	cx, 1	;@13B18
 	mov	word ptr ds:[501Ah], cx	;@13B1A
 	push	cs	;@13B1E
-	call	L112DA	;@13B1F
+	call	DOS_CREATE	;@13B1F
 	jae	@@4	;@13B22
 	jmp	L144BC	;@13B24
 @@4:	mov	word ptr ds:[5040h], bx	;@13B27
@@ -268,7 +268,7 @@ L13B2C:	mov	ax, word ptr ds:[5028h]	;@13B2C
 	and	bx, bx	;@13B3F
 	je	@@1	;@13B41
 	push	cs	;@13B43
-	call	L112E6	;@13B44
+	call	DOS_CLOSE	;@13B44
 	mov	word ptr ds:[5040h], 0	;@13B47
 @@1:	ret	;@13B4D
 L13B4E:	mov	di, word ptr ds:[502Ah]	;@13B4E
@@ -1426,7 +1426,7 @@ L14505:	push	bx	;@14505
 	xor	dx, dx	;@1450C
 	mov	bx, word ptr ds:[5040h]	;@1450E
 	push	cs	;@14512
-	call	L112F6	;@14513
+	call	DOS_WRITE	;@14513
 	pop	dx	;@14516
 	pop	si	;@14517
 	pop	bx	;@14518

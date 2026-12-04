@@ -146,21 +146,21 @@ DGROUP	group	DATA,BSS
 	public	L02F73
 	public	L02FA3
 	public	FREE_HASH_TABLE
-	public	L111AB
+	public	SET_HASH_SIZE
 	public	L111FB
-	public	L1122D
-	public	L11285
-	public	L11293
-	public	L1129C
-	public	L112D0
-	public	L112DA
-	public	L112E6
-	public	L112EC
-	public	L112F6
-	public	L11304
-	public	L1130A
-	public	L11310
-	public	L11321
+	public	DOS_INIT
+	public	DOS_EXIT
+	public	GET_TIME
+	public	GET_DATE
+	public	DOS_OPEN
+	public	DOS_CREATE
+	public	DOS_CLOSE
+	public	DOS_READ
+	public	DOS_WRITE
+	public	DOS_SEEK
+	public	DOS_DELETE
+	public	FIND_FIRST
+	public	FIND_NEXT
 	public	L11344
 	public	L1134D
 	public	L113A1
@@ -273,7 +273,9 @@ FREE_HASH_TABLE:	mov	ax, word ptr ds:[399Eh]	;@1119A
 	call	far ptr FREE_BLOCK	;@111A5
 	smart
 @@1:	retf	;@111AA
-L111AB:	cmp	ax, 3E8h	;@111AB
+; SET_HASH_SIZE: the symbol hash table's size from /kh (AX, kept between 1000 and 32767): the
+; next power of two, its mask at [39A6h].
+SET_HASH_SIZE:	cmp	ax, 3E8h	;@111AB
 	jae	@@1	;@111AE
 	mov	ax, 3E8h	;@111B0
 @@1:	cmp	ax, 7FFFh	;@111B3
@@ -329,7 +331,8 @@ L111FB:	mov	dx, word ptr ds:[39AEh]	;@111FB
 	retf	;@1122A
 @@2:	stc	;@1122B
 	retf	;@1122C
-L1122D:	mov	ax, ds	;@1122D
+; DOS_INIT: DOS 2 or later; note the version and the country's date format.
+DOS_INIT:	mov	ax, ds	;@1122D
 	mov	es, ax	;@1122F
 	mov	ah, 30h	;@11231
 	int	21h	;@11233
@@ -371,19 +374,24 @@ L1122D:	mov	ax, ds	;@1122D
 	mov	byte ptr [di+0Dh], 3Ah	;@1127F
 	clc	;@11283
 @@5:	retf	;@11284
-L11285:	mov	ah, 4Ch	;@11285
+; DOS_EXIT: end the program with the exit code AL.
+DOS_EXIT:	mov	ah, 4Ch	;@11285
 	int	21h	;@11287
-L11289:	mov	ax, word ptr ds:[4E18h]	;@11289
+; GET_DATE_FORMAT: AX = the country's date format ([4E18h]).
+GET_DATE_FORMAT:	mov	ax, word ptr ds:[4E18h]	;@11289
 	retf	;@1128C
-L1128D:	mov	ax, 5700h	;@1128D
+; FILE_GET_TIME: the date and time of the file BX (DOS 5700h).
+FILE_GET_TIME:	mov	ax, 5700h	;@1128D
 	int	21h	;@11290
 	retf	;@11292
-L11293:	mov	ah, 2Ch	;@11293
+; GET_TIME: DOS's time (CH:CL:DH), AL the time separator.
+GET_TIME:	mov	ah, 2Ch	;@11293
 	int	21h	;@11295
 	cld	;@11297
 	mov	al, byte ptr ds:[4E27h]	;@11298
 	retf	;@1129B
-L1129C:	mov	ah, 2Ah	;@1129C
+; GET_DATE: DOS's date as the country writes it (CH, CL, DH, the year less 1900).
+GET_DATE:	mov	ah, 2Ah	;@1129C
 	int	21h	;@1129E
 	cld	;@112A0
 	sub	cx, 76Ch	;@112A1
@@ -406,31 +414,33 @@ L1129C:	mov	ah, 2Ah	;@1129C
 @@2:	xchg	ch, dh	;@112CA
 @@3:	mov	al, byte ptr ds:[4E25h]	;@112CC
 	retf	;@112CF
-L112D0:	mov	ah, 3Dh	;@112D0
+; DOS_OPEN, DOS_CREATE, DOS_CLOSE, DOS_READ, DOS_WRITE, DOS_SEEK, DOS_DELETE: the DOS file
+; calls (handle in BX; DOS_WRITE sets carry for a short write too).
+DOS_OPEN:	mov	ah, 3Dh	;@112D0
 	int	21h	;@112D2
 	cld	;@112D4
 	jb	@@1	;@112D5
 	mov	bx, ax	;@112D7
 @@1:	retf	;@112D9
-L112DA:	xor	cx, cx	;@112DA
+DOS_CREATE:	xor	cx, cx	;@112DA
 	mov	ah, 3Ch	;@112DC
 	int	21h	;@112DE
 	cld	;@112E0
 	jb	@@1	;@112E1
 	mov	bx, ax	;@112E3
 @@1:	retf	;@112E5
-L112E6:	mov	ah, 3Eh	;@112E6
+DOS_CLOSE:	mov	ah, 3Eh	;@112E6
 	int	21h	;@112E8
 	cld	;@112EA
 	retf	;@112EB
-L112EC:	push	ds	;@112EC
+DOS_READ:	push	ds	;@112EC
 	mov	ds, ax	;@112ED
 	mov	ah, 3Fh	;@112EF
 	int	21h	;@112F1
 	cld	;@112F3
 	pop	ds	;@112F4
 	retf	;@112F5
-L112F6:	push	ds	;@112F6
+DOS_WRITE:	push	ds	;@112F6
 	mov	ds, ax	;@112F7
 	mov	ah, 40h	;@112F9
 	int	21h	;@112FB
@@ -439,15 +449,17 @@ L112F6:	push	ds	;@112F6
 	jb	@@1	;@112FF
 	cmp	ax, cx	;@11301
 @@1:	retf	;@11303
-L11304:	mov	ah, 42h	;@11304
+DOS_SEEK:	mov	ah, 42h	;@11304
 	int	21h	;@11306
 	cld	;@11308
 	retf	;@11309
-L1130A:	mov	ah, 41h	;@1130A
+DOS_DELETE:	mov	ah, 41h	;@1130A
 	int	21h	;@1130C
 	cld	;@1130E
 	retf	;@1130F
-L11310:	push	di	;@11310
+; FIND_FIRST, FIND_NEXT: DOS's file search (the DTA at DI), the found name copied over the DTA's
+; start.
+FIND_FIRST:	push	di	;@11310
 	push	dx	;@11311
 	push	ds	;@11312
 	push	ss	;@11313
@@ -458,15 +470,15 @@ L11310:	push	di	;@11310
 	pop	ds	;@1131B
 	pop	dx	;@1131C
 	mov	ah, 4Eh	;@1131D
-	jmp	short L1132C	;@1131F
-L11321:	push	di	;@11321
+	jmp	short FIND_COMMON	;@1131F
+FIND_NEXT:	push	di	;@11321
 	mov	dx, di	;@11322
 	push	ss	;@11324
 	pop	ds	;@11325
 	mov	ah, 1Ah	;@11326
 	int	21h	;@11328
 	mov	ah, 4Fh	;@1132A
-L1132C:	int	21h	;@1132C
+FIND_COMMON:	int	21h	;@1132C
 	cld	;@1132E
 	pop	si	;@1132F
 	mov	di, si	;@11330
@@ -549,7 +561,7 @@ L113A1:	push	bx	;@113A1
 	xor	cx, cx	;@113DC
 	nosmart
 	nosmart
-	call	far ptr L11310	;@113DE
+	call	far ptr FIND_FIRST	;@113DE
 	smart
 	smart
 	pop	cx	;@113E3
@@ -614,7 +626,7 @@ L1143C:	xor	ax, ax	;@1143C
 	mov	word ptr ds:[4EC2h], ax	;@11457
 	mov	word ptr ds:[4EC4h], ax	;@1145A
 	push	cs	;@1145D
-	call	L11289	;@1145E
+	call	GET_DATE_FORMAT	;@1145E
 	sub	ax, 2	;@11461
 	mov	word ptr ds:[4EC8h], ax	;@11464
 	push	cs	;@11467
@@ -668,7 +680,7 @@ L1148D:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	db	0E8h, 32h, 7	; call L11C0E	;@114D9
 	mov	bx, word ptr es:[26h]	;@114DC
 	push	cs	;@114E1
-	call	L1128D	;@114E2
+	call	FILE_GET_TIME	;@114E2
 	jb	@@3	;@114E5
 	mov	bx, cx	;@114E7
 	mov	ax, word ptr es:[0]	;@114E9
@@ -827,7 +839,7 @@ L1164A:	cmp	word ptr ds:[4EC2h], 0	;@1164A
 @@3:	retf	;@11668
 L11669:	mov	es, word ptr ds:[4EB6h]	;@11669
 	mov	ax, word ptr es:[0Eh]	;@1166D
-	db	0E8h, 91h, 1	; call L11805	;@11671
+	db	0E8h, 91h, 1	; call READ_LINE	;@11671
 	jb	L11669	;@11674
 	retf	;@11676
 L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
@@ -835,11 +847,11 @@ L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
 	mov	word ptr ds:[515Eh], ax	;@1167C
 	mov	ax, word ptr es:[0Eh]	;@1167F
 	mov	word ptr ds:[5152h], ax	;@11683
-	db	0E8h, 7Ch, 1	; call L11805	;@11686
+	db	0E8h, 7Ch, 1	; call READ_LINE	;@11686
 	jb	L11677	;@11689
 	retf	;@1168B
 L1168C:	mov	es, word ptr ds:[4EB6h]	;@1168C
-	db	0E8h, 0EBh, 2	; call L1197E	;@11690
+	db	0E8h, 0EBh, 2	; call SOURCE_DEPTH	;@11690
 	retf	;@11693
 L11694:	mov	word ptr es:[16h], ax	;@11694
 	retf	;@11698
@@ -951,10 +963,10 @@ COMPARE_SOURCE_POSITIONS:	cmp	dx, di	;@11788
 	mov	si, dx	;@1179F
 	mov	dx, ax	;@117A1
 	mov	es, si	;@117A3
-	call	L1197E	;@117A5
+	call	SOURCE_DEPTH	;@117A5
 	push	ax	;@117A8
 	mov	es, di	;@117A9
-	call	L1197E	;@117AB
+	call	SOURCE_DEPTH	;@117AB
 	pop	bx	;@117AE
 	push	ax	;@117AF
 	push	bx	;@117B0
@@ -995,7 +1007,9 @@ COMPARE_SOURCE_POSITIONS:	cmp	dx, di	;@11788
 	pop	si	;@11802
 	pop	es	;@11803
 	retf	;@11804
-L11805:	mov	ax, word ptr es:[14h]	;@11805
+; READ_LINE: the next line of the source context ES into DI (CX at most), reading the next block
+; of the file when needed; "Unexpected end of file encountered" at a file's end.
+READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	and	ax, ax	;@11809
 	je	@@5	;@1180B
 	mov	si, word ptr es:[12h]	;@1180D
@@ -1034,7 +1048,7 @@ L11805:	mov	ax, word ptr es:[14h]	;@11805
 	db	0E8h, 0F6h, 3	; call L11C59	;@11860
 	pop	di	;@11863
 	pop	cx	;@11864
-	jae	L11805	;@11865
+	jae	READ_LINE	;@11865
 	jmp	short @@14	;@11867
 @@6:	inc	di	;@11869
 	dec	cx	;@1186A
@@ -1073,7 +1087,7 @@ L11805:	mov	ax, word ptr es:[14h]	;@11805
 @@12:	call	@@4	;@118A9
 	add	cx, 3	;@118AC
 	mov	ax, word ptr es:[0Eh]	;@118AF
-	jmp	L11805	;@118B3
+	jmp	READ_LINE	;@118B3
 @@13:	push	ss	;@118B6
 	pop	ds	;@118B7
 @@14:	push	cx	;@118B8
@@ -1160,7 +1174,8 @@ L1194F:	mov	cx, word ptr ds:[0]	;@1194F
 @@2:	pop	di	;@1197B
 	pop	es	;@1197C
 	ret	;@1197D
-L1197E:	xor	ax, ax	;@1197E
+; SOURCE_DEPTH: AX = how deep the source context ES is nested (its parents through +0Ch).
+SOURCE_DEPTH:	xor	ax, ax	;@1197E
 @@1:	mov	bx, word ptr es:[0Ch]	;@11980
 	and	bx, bx	;@11985
 	je	@@2	;@11987
@@ -1246,7 +1261,9 @@ L11A52:	mov	ax, word ptr es:[10h]	;@11A52
 	mov	word ptr es:[14h], ax	;@11A56
 	mov	word ptr es:[12h], 0	;@11A5A
 	ret	;@11A61
-L11A62:	test	byte ptr es:[3], 80h	;@11A62
+; OPEN_SOURCE_FILE: (re)open the source context ES's file, closing another when too many are
+; open: "Can't locate file".
+OPEN_SOURCE_FILE:	test	byte ptr es:[3], 80h	;@11A62
 	db	75h, 35h	; jne @@2	;@11A68
 	cmp	word ptr ds:[4EC8h], 0	;@11A6A
 	jne	@@1	;@11A6F
@@ -1263,7 +1280,7 @@ L11A62:	test	byte ptr es:[3], 80h	;@11A62
 	mov	dx, di	;@11A82
 	mov	al, 0	;@11A84
 	push	cs	;@11A86
-	call	L112D0	;@11A87
+	call	DOS_OPEN	;@11A87
 	pop	ds	;@11A8A
 	pop	es	;@11A8B
 	jb	@@6	;@11A8C
@@ -1324,7 +1341,7 @@ L11B31:	mov	es, word ptr ds:[4EC2h]	;@11B31
 	and	byte ptr es:[3], 7Fh	;@11B39
 	mov	bx, word ptr es:[26h]	;@11B3F
 	push	cs	;@11B44
-	call	L112E6	;@11B45
+	call	DOS_CLOSE	;@11B45
 L11B48:	mov	dx, word ptr es:[22h]	;@11B48
 	mov	cx, word ptr es:[24h]	;@11B4D
 	jcxz	@@1	;@11B52
@@ -1440,13 +1457,13 @@ L11C82:	push	cx	;@11C82
 L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 	mov	word ptr es:[1Ch], cx	;@11C8E
 	call	L1198F	;@11C93
-	call	L11A62	;@11C96
+	call	OPEN_SOURCE_FILE	;@11C96
 	xor	al, al	;@11C99
 	mov	bx, word ptr es:[26h]	;@11C9B
 	mov	dx, word ptr es:[1Ah]	;@11CA0
 	mov	cx, word ptr es:[1Ch]	;@11CA5
 	push	cs	;@11CAA
-	call	L11304	;@11CAB
+	call	DOS_SEEK	;@11CAB
 	jb	@@2	;@11CAE
 	mov	bx, word ptr es:[26h]	;@11CB0
 	mov	si, word ptr es:[1Ah]	;@11CB5
@@ -1468,7 +1485,7 @@ L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 	and	cx, 0F000h	;@11CDE
 	sub	cx, si	;@11CE2
 @@1:	push	cs	;@11CE4
-	call	L112EC	;@11CE5
+	call	DOS_READ	;@11CE5
 	jae	@@3	;@11CE8
 @@2:	mov	byte ptr ds:[38D6h], 5	;@11CEA
 	mov	sp, word ptr ds:[38BAh]	;@11CEF

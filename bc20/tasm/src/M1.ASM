@@ -51,16 +51,16 @@ DGROUP	group	DATA,BSS
 	extrn	L0F37A:near
 	extrn	L0F399:near
 	extrn	FREE_BLOCK:far
-	extrn	L1122D:far
-	extrn	L11285:far
-	extrn	L112D0:far
-	extrn	L112E6:far
-	extrn	L112EC:far
-	extrn	L112F6:far
-	extrn	L11304:far
-	extrn	L1130A:far
-	extrn	L11310:far
-	extrn	L11321:far
+	extrn	DOS_INIT:far
+	extrn	DOS_EXIT:far
+	extrn	DOS_OPEN:far
+	extrn	DOS_CLOSE:far
+	extrn	DOS_READ:far
+	extrn	DOS_WRITE:far
+	extrn	DOS_SEEK:far
+	extrn	DOS_DELETE:far
+	extrn	FIND_FIRST:far
+	extrn	FIND_NEXT:far
 	extrn	L12051:near
 	extrn	DATA_START:byte
 	extrn	L1B810:byte
@@ -281,7 +281,7 @@ L145F8:	call	L149E0	;@145F8
 L145FB:	mov	byte ptr ds:[1Dh], 2	;@145FB
 L14600:	call	L14A96	;@14600
 	mov	al, byte ptr ds:[1Dh]	;@14603
-	jmp	far ptr L11285	;@14606
+	jmp	far ptr DOS_EXIT	;@14606
 L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@1:	cmp	word ptr es:[di], 1	;@1460F
 	jne	@@3	;@14613
@@ -490,7 +490,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	cmp	byte ptr ds:[36DCh], 1	;@1482F
 	jne	@@21	;@14834
 	mov	dx, 375Dh	;@14836
-	call	far ptr L1130A	;@14839
+	call	far ptr DOS_DELETE	;@14839
 @@21:	popf	;@1483E
 @@22:	pop	si	;@1483F
 	pop	es	;@14840
@@ -714,7 +714,7 @@ L149F0:	push	di	;@149F0
 	call	L14927	;@149F3
 	mov	bx, 1	;@149F6
 	mov	ax, es	;@149F9
-	call	far ptr L112F6	;@149FB
+	call	far ptr DOS_WRITE	;@149FB
 	pop	di	;@14A00
 	ret	;@14A01
 L14A02:	cmp	al, byte ptr ds:[1Dh]	;@14A02
@@ -808,7 +808,7 @@ L14BEF:	mov	dx, bx	;@14BEF
 	mov	ax, ds	;@14BF4
 	mov	cx, di	;@14BF6
 	dec	cx	;@14BF8
-	call	far ptr L112F6	;@14BF9
+	call	far ptr DOS_WRITE	;@14BF9
 	mov	dx, 0F2h	;@14BFE
 	call	L149E0	;@14C01
 	retf	;@14C04
@@ -884,7 +884,7 @@ start:	cld	;@15217
 @@2:	push	ss	;@15281
 	pop	es	;@15282
 	push	es	;@15283
-	call	far ptr L1122D	;@15284
+	call	far ptr DOS_INIT	;@15284
 	pop	es	;@15289
 	jb	@@3	;@1528A
 	call	L159D5	;@1528C
@@ -993,9 +993,9 @@ L1534C:	cmp	byte ptr [si], 0	;@1534C
 	call	L149A8	;@1535C
 	je	@@3	;@1535F
 	mov	dx, si	;@15361
-	call	far ptr L112D0	;@15363
+	call	far ptr DOS_OPEN	;@15363
 	jb	@@2	;@15368
-	call	far ptr L112E6	;@1536A
+	call	far ptr DOS_CLOSE	;@1536A
 	xor	ax, ax	;@1536F
 @@2:	cmp	ax, 5	;@15371
 @@3:	pop	dx	;@15374
@@ -1593,7 +1593,7 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	mov	dx, 3A0Ah	;@158E5
 	mov	di, 36AEh	;@158E8
 	xor	cx, cx	;@158EB
-	call	far ptr L11310	;@158ED
+	call	far ptr FIND_FIRST	;@158ED
 	jb	@@30	;@158F2
 @@29:	push	si	;@158F4
 	mov	si, 370Dh	;@158F5
@@ -1605,7 +1605,7 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	pop	si	;@15906
 	jb	@@30	;@15907
 	mov	di, 36AEh	;@15909
-	call	far ptr L11321	;@1590C
+	call	far ptr FIND_NEXT	;@1590C
 	jae	@@29	;@15911
 @@30:	clc	;@15913
 	ret	;@15914
@@ -1741,7 +1741,7 @@ L15A4E:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
 	je	L15AB9	;@15A54
 	mov	dx, 370Dh	;@15A56
 	xor	al, al	;@15A59
-	call	far ptr L112D0	;@15A5B
+	call	far ptr DOS_OPEN	;@15A5B
 	jb	@@4	;@15A60
 	mov	si, word ptr ds:[36F8h]	;@15A62
 	add	word ptr ds:[36F8h], 6	;@15A66
@@ -1754,7 +1754,7 @@ L15A4E:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
 	mov	al, 1	;@15A77
 	xor	cx, cx	;@15A79
 	xor	dx, dx	;@15A7B
-	call	far ptr L11304	;@15A7D
+	call	far ptr DOS_SEEK	;@15A7D
 	mov	bx, word ptr ds:[36FAh]	;@15A82
 	sub	bx, word ptr ds:[36F2h]	;@15A86
 	sub	ax, bx	;@15A8A
@@ -1787,7 +1787,7 @@ L15ACD:	mov	dx, 460Eh	;@15ACD
 	mov	bx, word ptr ds:[36F6h]	;@15AD4
 	mov	cx, 200h	;@15AD8
 	mov	ax, ds	;@15ADB
-	call	far ptr L112EC	;@15ADD
+	call	far ptr DOS_READ	;@15ADD
 	jb	@@2	;@15AE2
 	add	dx, ax	;@15AE4
 	mov	word ptr ds:[36FAh], dx	;@15AE6
@@ -1796,12 +1796,12 @@ L15ACD:	mov	dx, 460Eh	;@15ACD
 	mov	bx, dx	;@15AEE
 	mov	byte ptr [bx], 0	;@15AF0
 @@1:	ret	;@15AF3
-@@2:	call	far ptr L112E6	;@15AF4
+@@2:	call	far ptr DOS_CLOSE	;@15AF4
 	jmp	L15AB9	;@15AF9
 L15AFB:	mov	bx, word ptr ds:[36F6h]	;@15AFB
 	and	bx, bx	;@15AFF
 	je	@@2	;@15B01
-	call	far ptr L112E6	;@15B03
+	call	far ptr DOS_CLOSE	;@15B03
 	mov	byte ptr ds:[36h], 0	;@15B08
 	mov	si, word ptr ds:[36F8h]	;@15B0D
 	sub	si, 6	;@15B11
@@ -1814,7 +1814,7 @@ L15AFB:	mov	bx, word ptr ds:[36F6h]	;@15AFB
 	je	@@1	;@15B25
 	mov	bx, ax	;@15B27
 	xor	al, al	;@15B29
-	call	far ptr L11304	;@15B2B
+	call	far ptr DOS_SEEK	;@15B2B
 	jmp	L15ACD	;@15B30
 @@1:	mov	word ptr ds:[36F2h], dx	;@15B32
 	mov	word ptr ds:[36F4h], cx	;@15B36

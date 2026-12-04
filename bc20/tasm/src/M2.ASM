@@ -56,7 +56,7 @@ DGROUP	group	DATA,BSS
 	public	L108C1
 	public	SYMTAB_VALUE_LINE
 	public	L10BAA
-	public	L11156
+	public	SYMBOLS_INIT
 	extrn	L0003E:far
 	extrn	L00042:far
 	extrn	L00046:far
@@ -74,11 +74,11 @@ DGROUP	group	DATA,BSS
 	extrn	L0007A:far
 	extrn	L0007E:far
 	extrn	L0F0A1:far
-	extrn	L11293:near
-	extrn	L1129C:near
-	extrn	L112DA:near
-	extrn	L112E6:near
-	extrn	L112F6:near
+	extrn	GET_TIME:near
+	extrn	GET_DATE:near
+	extrn	DOS_CREATE:near
+	extrn	DOS_CLOSE:near
+	extrn	DOS_WRITE:near
 	extrn	L11694:near
 	extrn	L11699:near
 	extrn	L116B9:near
@@ -478,7 +478,7 @@ LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	word ptr ds:[399Bh], 8	;@0FDE3
 	call	L0FE63	;@0FDE9
 	push	cs	;@0FDEC
-	call	L112DA	;@0FDED
+	call	DOS_CREATE	;@0FDED
 	jae	@@1	;@0FDF0
 	jmp	L0FFC6	;@0FDF2
 @@1:	mov	word ptr ds:[396Ch], bx	;@0FDF5
@@ -603,7 +603,7 @@ LIST_CLOSE:	mov	ax, word ptr ds:[3962h]	;@0FF1A
 	jne	@@2	;@0FF35
 	retf	;@0FF37
 @@2:	push	cs	;@0FF38
-	call	L112E6	;@0FF39
+	call	DOS_CLOSE	;@0FF39
 	mov	word ptr ds:[396Ch], 0	;@0FF3C
 	retf	;@0FF42
 ; LIST_TABLES: the tables at the end of the listing: the symbol table, then the error summary.
@@ -658,7 +658,7 @@ L0FFD1:	push	si	;@0FFD1
 	call	L0FE63	;@0FFD3
 	pop	dx	;@0FFD6
 	push	cs	;@0FFD7
-	call	L112DA	;@0FFD8
+	call	DOS_CREATE	;@0FFD8
 	pop	si	;@0FFDB
 	jb	L0FFF4	;@0FFDC
 	mov	word ptr ds:[396Ch], bx	;@0FFDE
@@ -1046,7 +1046,7 @@ EXPAND_TABS:	push	bx	;@10303
 L10347:	push	es	;@10347
 	push	di	;@10348
 	push	cs	;@10349
-	call	L1129C	;@1034A
+	call	GET_DATE	;@1034A
 	pop	di	;@1034D
 	pop	es	;@1034E
 L1034F:	push	cx	;@1034F
@@ -1061,7 +1061,7 @@ L1034F:	push	cx	;@1034F
 L10360:	push	es	;@10360
 	push	di	;@10361
 	push	cs	;@10362
-	call	L11293	;@10363
+	call	GET_TIME	;@10363
 	pop	di	;@10366
 	pop	es	;@10367
 	jmp	L1034F	;@10368
@@ -1441,7 +1441,7 @@ L106D5:	les	di, dword ptr ds:[3960h]	;@106D5
 	mov	bx, word ptr ds:[396Ch]	;@106F1
 	push	cx	;@106F5
 	push	cs	;@106F6
-	call	L112F6	;@106F7
+	call	DOS_WRITE	;@106F7
 	pop	si	;@106FA
 	jb	@@2	;@106FB
 	xor	di, di	;@106FD
@@ -1464,7 +1464,7 @@ L1071D:	mov	cx, word ptr ds:[3960h]	;@1071D
 	xor	dx, dx	;@10724
 	mov	bx, word ptr ds:[396Ch]	;@10726
 	push	cs	;@1072A
-	call	L112F6	;@1072B
+	call	DOS_WRITE	;@1072B
 	jb	@@1	;@1072E
 	mov	es, word ptr ds:[3962h]	;@10730
 	xor	di, di	;@10734
@@ -2485,7 +2485,7 @@ XREF_FLUSH:	push	bx	;@110F7
 	mov	ax, es	;@11100
 	mov	bx, word ptr ds:[396Ch]	;@11102
 	push	cs	;@11106
-	call	L112F6	;@11107
+	call	DOS_WRITE	;@11107
 	pop	dx	;@1110A
 	pop	si	;@1110B
 	pop	bx	;@1110C
@@ -2522,7 +2522,8 @@ XREF_BEGIN_RECORD:	mov	es, word ptr ds:[3962h]	;@11149
 	stosb	;@11151
 	add	di, 2	;@11152
 	ret	;@11155
-L11156:	xor	ax, ax	;@11156
+; SYMBOLS_INIT: clear the symbol tables' state for a pass.
+SYMBOLS_INIT:	xor	ax, ax	;@11156
 	mov	word ptr ds:[39AAh], ax	;@11158
 	mov	word ptr ds:[39AEh], ax	;@1115B
 	mov	word ptr ds:[399Eh], ax	;@1115E
