@@ -68,6 +68,61 @@ if spec.get('TRACE_ONLY'):
                 a += i.size
                 if i.bytes[0] == 0xE8 and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
                     a += 1 + B(a)[0]
+def _trace(todo):
+    while todo:
+        a = todo.pop(); seg = segof(a)
+        while seg and seg[3] == 'code' and seg[1] <= a < seg[2] and a not in traced:
+            if any(x[0] <= a < x[1] for x in CODEDATA): break
+            i = dec(a, seg)
+            if i is None: break
+            traced[a] = i
+            if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
+                todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
+            if i.bytes[0] in (0x9a, 0xea) and a + 3 in RELOCS:
+                o_, s_ = struct.unpack_from('<HH', i.bytes, 1); todo.append(s_ * 16 + o_)
+            if i.mnemonic in ('ret', 'retf', 'jmp', 'ljmp', 'iret'): break
+            a += i.size
+if spec.get('SWITCHES'):
+    # BCC's switch statements: `jmp word ptr cs:[bx+T]` through a table of case addresses in the
+    # code segment (BX = the case number, bounded by a `cmp bx/ax, N` before it), or through the
+    # handler half of a value table that a `loop` searched (`mov cx, N`, `mov bx, offset V`,
+    # then `jmp cs:[bx+2N]`). The tables become data and their targets are traced.
+    _seen = set()
+    while True:
+        new = []
+        for a, i in sorted(traced.items()):
+            if a in _seen or not (i.bytes[:2] == b'\x2e\xff' and i.bytes[2] == 0xA7 and len(i.bytes) == 5): continue
+            _seen.add(a); seg = segof(a); base = seg[5] * 16
+            disp = struct.unpack_from('<H', i.bytes, 3)[0]
+            back = []; b = a
+            for _k in range(14):
+                prev = [x for x in range(b - 6, b) if x in traced and x + traced[x].size == b]
+                if not prev: break
+                b = prev[-1]; back.append(traced[b])
+            n = mbx = mcx = None
+            for j in back:
+                if j.mnemonic == 'mov' and len(j.operands) == 2 and j.operands[1].type == x86.X86_OP_IMM:
+                    r = j.reg_name(j.operands[0].reg) if j.operands[0].type == x86.X86_OP_REG else None
+                    if r == 'cx' and mcx is None: mcx = j.operands[1].imm & 0xFFFF
+                    if r == 'bx' and mbx is None: mbx = j.operands[1].imm & 0xFFFF
+                if j.mnemonic == 'cmp' and n is None and len(j.operands) == 2 and j.operands[1].type == x86.X86_OP_IMM \
+                        and j.operands[0].type == x86.X86_OP_REG and j.reg_name(j.operands[0].reg) in ('bx', 'ax'):
+                    n = (j.operands[1].imm & 0xFFFF) + 1
+            if mcx and mbx is not None and disp == 2 * mcx:
+                lo, cnt, hand = base + mbx, 2 * mcx, base + mbx + disp      # values, then handlers
+            elif n and n < 0x200:
+                lo, cnt, hand = base + disp, n, base + disp
+            else:
+                continue
+            hi = lo + 2 * cnt
+            if not (seg[1] <= lo and hi <= seg[2]): continue
+            if any(lo < x < hi for x in traced): continue
+            CODEDATA.append((lo, hi))
+            for k in range((hi - hand) // 2):
+                tg = base + struct.unpack_from('<H', IMG, hand + 2 * k)[0]
+                if seg[1] <= tg < seg[2] and tg not in traced: new.append(tg)
+        if not new: break
+        _trace(new)
 starts = set(traced)
 # data references through DS (DSDEFAULT): split the data there and name it
 DSREF = {}

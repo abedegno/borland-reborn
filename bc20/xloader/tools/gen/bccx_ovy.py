@@ -49,3 +49,6 @@ ENTRIES += sorted(_oe)
 for _a, (_n, _k) in sorted(_oe.items()):
     if _n.isidentifier() and _n not in _seen and len(_n) <= 32:
         NAMES[_a] = _n; _seen.add(_n)
+
+# follow BCC's switch tables (../../../tools/exegen.py: SWITCHES)
+SWITCHES = True

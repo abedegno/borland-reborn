@@ -90,8 +90,9 @@ The sources are a first draft, thinner than the loaders':
   exactly once (tools/gen/bccx_entries.json). The overlay block is BCC.EXE's, rebound: the same
   size and layout, so its 118 overlays come from bcc's target tables, and it is decoded from
   bcc's 1,562 overlay functions; overlay 095 is the compiler's messages, data. Both carry bcc's
-  names. About 17,600 of its 141,700 lines are still bytes (tables, and code the generator did
-  not reach).
+  names. The generator also follows BCC's switch statements (exegen.py's `SWITCHES`): each
+  table of case addresses becomes data and its cases are traced. About 5,400 raw-byte lines are
+  left (tables, and code nothing traced reaches).
 - Next: decode both against the real-mode sources they were built from.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py, tlinkx_ovy.py and bccx_ovy.py: the others) and compares it with the committed source.
