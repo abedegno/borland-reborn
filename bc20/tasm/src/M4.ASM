@@ -90,9 +90,9 @@ DGROUP	group	DATA,BSS
 	extrn	L13C2F:near
 	extrn	L13C5F:near
 	extrn	L13C77:near
-	extrn	L13C99:near
+	extrn	CLEAR_PENDING_RECORD:near
 	extrn	L13C9F:near
-	extrn	L13D2A:near
+	extrn	FLUSH_PENDING_RECORD:near
 	extrn	L13D39:near
 	extrn	L13D9C:near
 	extrn	L13DC1:near
@@ -1261,7 +1261,7 @@ L12D6A:	xor	ax, ax	;@12D6A
 @@1:	mov	byte ptr ds:[5009h], 0	;@12D84
 	mov	al, 9	;@12D89
 	mov	bx, 3C6Ah	;@12D8B
-	call	L13ABB	;@12D8E
+	call	FOR_EACH_OF_KIND	;@12D8E
 	cmp	byte ptr ds:[5009h], 0	;@12D91
 	jne	@@2	;@12D96
 	mov	si, word ptr ds:[5007h]	;@12D98
@@ -1270,7 +1270,7 @@ L12D6A:	xor	ax, ax	;@12D6A
 	jne	@@3	;@12DA4
 	mov	al, 8	;@12DA6
 	mov	bx, 3695h	;@12DA8
-	call	L13ABB	;@12DAB
+	call	FOR_EACH_OF_KIND	;@12DAB
 @@3:	xor	ax, ax	;@12DAE
 	xor	cl, cl	;@12DB0
 	call	L13C07	;@12DB2
@@ -1278,38 +1278,38 @@ L12D6A:	xor	ax, ax	;@12D6A
 	call	L13BB2	;@12DB8
 	mov	al, 10h	;@12DBB
 	mov	bx, 4221h	;@12DBD
-	call	L13ABB	;@12DC0
+	call	FOR_EACH_OF_KIND	;@12DC0
 	mov	al, 11h	;@12DC3
 	mov	bx, 36B2h	;@12DC5
-	call	L13ABB	;@12DC8
+	call	FOR_EACH_OF_KIND	;@12DC8
 	mov	al, 0	;@12DCB
 	mov	bx, 3C7Ch	;@12DCD
-	call	L13ABB	;@12DD0
+	call	FOR_EACH_OF_KIND	;@12DD0
 	mov	al, 0Ah	;@12DD3
 	mov	bx, 3CB2h	;@12DD5
-	call	L13ABB	;@12DD8
+	call	FOR_EACH_OF_KIND	;@12DD8
 	call	L14188	;@12DDB
 	mov	al, 0Ch	;@12DDE
 	mov	bx, 3D46h	;@12DE0
-	call	L13ABB	;@12DE3
-	call	L13D2A	;@12DE6
+	call	FOR_EACH_OF_KIND	;@12DE3
+	call	FLUSH_PENDING_RECORD	;@12DE6
 	call	L141D2	;@12DE9
 	mov	al, 0	;@12DEC
 	mov	bx, 3D12h	;@12DEE
-	call	L13ABB	;@12DF1
+	call	FOR_EACH_OF_KIND	;@12DF1
 	mov	al, 0Dh	;@12DF4
 	mov	bx, 3CE0h	;@12DF6
-	call	L13ABB	;@12DF9
-	call	L13D2A	;@12DFC
+	call	FOR_EACH_OF_KIND	;@12DF9
+	call	FLUSH_PENDING_RECORD	;@12DFC
 	mov	al, 0Bh	;@12DFF
 	mov	bx, 3D81h	;@12E01
-	call	L13ABB	;@12E04
+	call	FOR_EACH_OF_KIND	;@12E04
 	mov	al, 13h	;@12E07
 	mov	bx, 3DCDh	;@12E09
-	call	L13ABB	;@12E0C
+	call	FOR_EACH_OF_KIND	;@12E0C
 	mov	al, 12h	;@12E0F
 	mov	bx, 3D70h	;@12E11
-	call	L13ABB	;@12E14
+	call	FOR_EACH_OF_KIND	;@12E14
 	cmp	byte ptr ds:[38DCh], 0	;@12E17
 	jne	@@4	;@12E1C
 	call	L13BC0	;@12E1E
@@ -1318,19 +1318,19 @@ L12D6A:	xor	ax, ax	;@12D6A
 	db	0E8h, 44h, 2	; call L1306E	;@12E27
 	mov	al, 15h	;@12E2A
 	mov	bx, 3B3Eh	;@12E2C
-	call	L13ABB	;@12E2F
+	call	FOR_EACH_OF_KIND	;@12E2F
 	mov	al, 16h	;@12E32
 	mov	bx, 3B59h	;@12E34
-	call	L13ABB	;@12E37
+	call	FOR_EACH_OF_KIND	;@12E37
 	mov	al, 14h	;@12E3A
 	mov	bx, 3AFEh	;@12E3C
-	call	L13ABB	;@12E3F
+	call	FOR_EACH_OF_KIND	;@12E3F
 	mov	al, 0	;@12E42
 	mov	bx, 3E4Ah	;@12E44
-	call	L13ABB	;@12E47
+	call	FOR_EACH_OF_KIND	;@12E47
 	mov	al, 0Eh	;@12E4A
 	mov	bx, 3E07h	;@12E4C
-	call	L13ABB	;@12E4F
+	call	FOR_EACH_OF_KIND	;@12E4F
 	call	L13B4E	;@12E52
 	retf	;@12E55
 L12E56:	call	L13B2C	;@12E56
@@ -1537,12 +1537,12 @@ L13062:	mov	ax, word ptr es:[6]	;@13062
 	mov	cl, byte ptr es:[5]	;@13066
 	jmp	L13BDF	;@1306B
 L1306E:	mov	word ptr ds:[4FFAh], 0	;@1306E
-	call	L13C99	;@13074
+	call	CLEAR_PENDING_RECORD	;@13074
 	mov	byte ptr ds:[5009h], 0	;@13077
 	mov	bx, 3720h	;@1307C
 	mov	al, 4	;@1307F
-	call	L13ABB	;@13081
-	call	L13D2A	;@13084
+	call	FOR_EACH_OF_KIND	;@13081
+	call	FLUSH_PENDING_RECORD	;@13084
 	cmp	byte ptr ds:[5009h], 0	;@13087
 	je	@@1	;@1308C
 	ret	;@1308E
@@ -1591,7 +1591,7 @@ L130D0:	mov	byte ptr ds:[5009h], 0FFh	;@130D0
 	mov	word ptr ds:[4FFAh], ax	;@1310F
 	push	es	;@13112
 	push	si	;@13113
-	call	L13D2A	;@13114
+	call	FLUSH_PENDING_RECORD	;@13114
 	mov	es, word ptr ds:[4FFAh]	;@13117
 	push	es	;@1311B
 	mov	ax, word ptr es:[6]	;@1311C
@@ -1602,7 +1602,7 @@ L130D0:	mov	byte ptr ds:[5009h], 0FFh	;@130D0
 	call	L13C2F	;@13134
 	pop	es	;@13137
 	mov	word ptr es:[8], ax	;@13138
-	call	L13C99	;@1313C
+	call	CLEAR_PENDING_RECORD	;@1313C
 	pop	si	;@1313F
 	pop	es	;@13140
 @@4:	mov	ax, word ptr es:[si+2]	;@13141
@@ -1622,7 +1622,7 @@ L130D0:	mov	byte ptr ds:[5009h], 0FFh	;@130D0
 	je	@@6	;@1316D
 	jmp	@@1	;@1316F
 @@6:	ret	;@13172
-L13173:	call	L13C99	;@13173
+L13173:	call	CLEAR_PENDING_RECORD	;@13173
 	mov	byte ptr ds:[5006h], 0	;@13176
 	mov	cx, word ptr ds:[4FE8h]	;@1317B
 @@1:	jcxz	@@3	;@1317F
@@ -1653,11 +1653,11 @@ L131AE:	call	L13347	;@131AE
 	ret	;@131C3
 L131C4:	push	si	;@131C4
 	push	es	;@131C5
-	call	L13D2A	;@131C6
+	call	FLUSH_PENDING_RECORD	;@131C6
 	pop	es	;@131C9
 	pop	si	;@131CA
 	add	si, 1	;@131CB
-	jmp	L13C99	;@131CE
+	jmp	CLEAR_PENDING_RECORD	;@131CE
 L131D1:	push	es	;@131D1
 	push	si	;@131D2
 	xor	cx, cx	;@131D3
@@ -1681,7 +1681,7 @@ L131D1:	push	es	;@131D1
 	pop	si	;@131FF
 	pop	es	;@13200
 	mov	byte ptr ds:[5006h], 0	;@13201
-	jmp	L13C99	;@13206
+	jmp	CLEAR_PENDING_RECORD	;@13206
 @@3:	add	si, 7	;@13209
 	inc	cx	;@1320C
 	jmp	short @@5	;@1320D
@@ -1712,7 +1712,7 @@ L13237:	call	L13333	;@13237
 	pop	si	;@1324A
 	pop	es	;@1324B
 	mov	byte ptr ds:[5006h], 0	;@1324C
-	jmp	L13C99	;@13251
+	jmp	CLEAR_PENDING_RECORD	;@13251
 L13254:	call	L13333	;@13254
 	xor	di, di	;@13257
 	mov	cx, word ptr es:[si+7]	;@13259
@@ -1737,7 +1737,7 @@ L13254:	call	L13333	;@13254
 	pop	es	;@13293
 	add	si, 0Fh	;@13294
 	mov	byte ptr ds:[5006h], 0	;@13297
-	jmp	L13C99	;@1329C
+	jmp	CLEAR_PENDING_RECORD	;@1329C
 L1329F:	call	L13333	;@1329F
 	push	es	;@132A2
 	mov	bx, word ptr es:[si+6]	;@132A3
@@ -1751,7 +1751,7 @@ L1329F:	call	L13333	;@1329F
 	pop	si	;@132BE
 	pop	es	;@132BF
 	mov	byte ptr ds:[5006h], 0	;@132C0
-	jmp	L13C99	;@132C5
+	jmp	CLEAR_PENDING_RECORD	;@132C5
 L132C8:	call	L13333	;@132C8
 	push	es	;@132CB
 	mov	bp, word ptr es:[si+4]	;@132CC
@@ -1763,7 +1763,7 @@ L132C8:	call	L13333	;@132C8
 	pop	si	;@132DF
 	pop	es	;@132E0
 	mov	byte ptr ds:[5006h], 0	;@132E1
-	jmp	L13C99	;@132E6
+	jmp	CLEAR_PENDING_RECORD	;@132E6
 L132E9:	call	L1335E	;@132E9
 	mov	ax, word ptr es:[si+1]	;@132EC
 	mov	word ptr ds:[4FFEh], ax	;@132F0
@@ -1790,9 +1790,9 @@ L13333:	push	si	;@13333
 	push	es	;@13334
 	cmp	byte ptr ds:[5006h], 0	;@13335
 	je	@@1	;@1333A
-	call	L13D2A	;@1333C
+	call	FLUSH_PENDING_RECORD	;@1333C
 	jmp	short @@2	;@1333F
-@@1:	call	L13D2A	;@13341
+@@1:	call	FLUSH_PENDING_RECORD	;@13341
 @@2:	pop	es	;@13344
 	pop	si	;@13345
 	ret	;@13346
@@ -1800,21 +1800,21 @@ L13347:	cmp	byte ptr ds:[5006h], 0	;@13347
 	je	@@1	;@1334C
 	push	si	;@1334E
 	push	es	;@1334F
-	call	L13D2A	;@13350
+	call	FLUSH_PENDING_RECORD	;@13350
 	pop	es	;@13353
 	pop	si	;@13354
 	mov	byte ptr ds:[5006h], 0	;@13355
-	jmp	L13C99	;@1335A
+	jmp	CLEAR_PENDING_RECORD	;@1335A
 @@1:	ret	;@1335D
 L1335E:	cmp	byte ptr ds:[5006h], 0	;@1335E
 	jne	@@1	;@13363
 	push	si	;@13365
 	push	es	;@13366
-	call	L13D2A	;@13367
+	call	FLUSH_PENDING_RECORD	;@13367
 	pop	es	;@1336A
 	pop	si	;@1336B
 	mov	byte ptr ds:[5006h], 0FFh	;@1336C
-	jmp	L13C99	;@13371
+	jmp	CLEAR_PENDING_RECORD	;@13371
 @@1:	ret	;@13374
 L13375:	push	es	;@13375
 	push	si	;@13376
@@ -1883,7 +1883,7 @@ L133A6:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	jmp	short @@13	;@13422
 @@12:	mov	si, 4505h	;@13424
 @@13:	push	si	;@13427
-	call	L13C99	;@13428
+	call	CLEAR_PENDING_RECORD	;@13428
 	mov	ax, es	;@1342B
 @@14:	mov	cx, word ptr ds:[5004h]	;@1342D
 	mov	es, cx	;@13431
@@ -2133,7 +2133,7 @@ L136F6:	push	es	;@136F6
 	jne	@@1	;@1370E
 	ret	;@13710
 @@1:	push	es	;@13711
-	call	L13D2A	;@13712
+	call	FLUSH_PENDING_RECORD	;@13712
 	pop	es	;@13715
 	mov	ax, word ptr es:[0Ah]	;@13716
 	call	L13C5F	;@1371A
@@ -2263,7 +2263,7 @@ L137FA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	ax, ss	;@13888
 	mov	ds, ax	;@1388A
 	call	L143B8	;@1388C
-	call	L13C99	;@1388F
+	call	CLEAR_PENDING_RECORD	;@1388F
 	mov	ax, word ptr ds:[5012h]	;@13892
 @@10:	cmp	ax, word ptr ds:[5014h]	;@13895
 	je	@@13	;@13899
@@ -2285,7 +2285,7 @@ L137FA:	mov	ax, word ptr es:[8]	;@137FA
 	jb	@@12	;@138C5
 	mov	ax, word ptr es:[2]	;@138C7
 	jmp	@@10	;@138CB
-@@13:	call	L13D2A	;@138CD
+@@13:	call	FLUSH_PENDING_RECORD	;@138CD
 	mov	es, word ptr ds:[5014h]	;@138D0
 	jmp	@@2	;@138D4
 @@14:	mov	word ptr ds:[5014h], es	;@138D7
@@ -2307,13 +2307,13 @@ L137FA:	mov	ax, word ptr es:[8]	;@137FA
 	add	word ptr ds:[500Eh], ax	;@13913
 	mov	ax, word ptr es:[12h]	;@13917
 	adc	word ptr ds:[5010h], ax	;@1391B
-	call	L13C99	;@1391F
+	call	CLEAR_PENDING_RECORD	;@1391F
 	call	L143BF	;@13922
 	mov	word ptr ds:[5016h], ax	;@13925
 	mov	word ptr ds:[5018h], bx	;@13928
 	xor	dx, dx	;@1392C
 	call	L13A01	;@1392E
-	call	L13D2A	;@13931
+	call	FLUSH_PENDING_RECORD	;@13931
 	mov	es, word ptr ds:[5014h]	;@13934
 	jmp	@@2	;@13938
 @@16:	ret	;@1393B
@@ -2466,7 +2466,8 @@ L13A8A:	push	ax	;@13A8A
 	mov	ch, al	;@13AB5
 	pop	bx	;@13AB7
 	jmp	L143D4	;@13AB8
-L13ABB:	mov	cx, word ptr ds:[4FE8h]	;@13ABB
+; FOR_EACH_OF_KIND: call BX for each entry of the list at [4FE8h] whose kind (+4) is AL.
+FOR_EACH_OF_KIND:	mov	cx, word ptr ds:[4FE8h]	;@13ABB
 @@1:	jcxz	@@3	;@13ABF
 	mov	es, cx	;@13AC1
 	push	word ptr es:[2]	;@13AC3

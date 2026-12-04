@@ -64,6 +64,7 @@ DGROUP	group	DATA,BSS
 	extrn	L12051:near
 	extrn	DATA_START:byte
 	extrn	L1B810:byte
+	extrn	L0150E:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
@@ -112,7 +113,8 @@ L0005A:	call	L01873	;@0005A
 	retf	;@0005D
 L0005E:	call	L016B5	;@0005E
 	retf	;@00061
-	db	0E8h, 0A9h, 14h, 0CBh	;@00062
+	call	L0150E	;@00062
+	retf	;@00065
 L00066:	call	L0154B	;@00066
 	retf	;@00069
 L0006A:	call	L0157F	;@0006A
@@ -324,13 +326,13 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	push	ss	;@14682
 	pop	es	;@14683
 	mov	di, 370Dh	;@14684
-	call	L14938	;@14687
+	call	COPY_STRING_Z	;@14687
 	mov	di, 375Dh	;@1468A
-	call	L14938	;@1468D
+	call	COPY_STRING_Z	;@1468D
 	mov	di, 37ADh	;@14690
-	call	L14938	;@14693
+	call	COPY_STRING_Z	;@14693
 	mov	di, 37FDh	;@14696
-	call	L14938	;@14699
+	call	COPY_STRING_Z	;@14699
 	push	ds	;@1469C
 	push	si	;@1469D
 	push	ss	;@1469E
@@ -408,7 +410,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	pop	es	;@14750
 	mov	di, 3A0Ah	;@14751
 	mov	dx, di	;@14754
-	call	L14938	;@14756
+	call	COPY_STRING_Z	;@14756
 	push	ss	;@14759
 	pop	ds	;@1475A
 	pop	ax	;@1475B
@@ -592,10 +594,11 @@ L14927:	push	di	;@14927
 	mov	cx, di	;@14934
 	pop	di	;@14936
 	ret	;@14937
-L14938:	lodsb	;@14938
+; COPY_STRING_Z: copy the zero-ended string at SI to DI, with its zero.
+COPY_STRING_Z:	lodsb	;@14938
 	stosb	;@14939
 	or	al, al	;@1493A
-	jne	L14938	;@1493C
+	jne	COPY_STRING_Z	;@1493C
 	ret	;@1493E
 L1493F:	push	ax	;@1493F
 	push	si	;@14940
@@ -1120,9 +1123,23 @@ L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 @@3:	xor	al, al	;@15467
 	inc	al	;@15469
 	ret	;@1546B
-	db	8Bh, 3Eh, 0FEh, 36h, 0E8h, 46h, 7, '< v', 0Ah, '<,t', 6, 0E8h	;@1546C
-	db	0ECh, 6, 0AAh, 0EBh, 0EFh, 3Bh, 3Eh, 0FEh, 36h, 74h, 7, 26h, 0C6h
-	db	5, 0, 32h, 0C0h, 0C3h, 32h, 0C0h, 0FEh, 0C0h, 0C3h
+	mov	di, word ptr ds:[36FEh]	;@1546C
+@@L15470:	call	L15BB9	;@15470
+	cmp	al, 20h	;@15473
+	jbe	@@L15481	;@15475
+	cmp	al, 2Ch	;@15477
+	je	@@L15481	;@15479
+	call	L15B6A	;@1547B
+	stosb	;@1547E
+	jmp	@@L15470	;@1547F
+@@L15481:	cmp	di, word ptr ds:[36FEh]	;@15481
+	je	@@L1548E	;@15485
+	mov	byte ptr es:[di], 0	;@15487
+	xor	al, al	;@1548B
+	ret	;@1548D
+@@L1548E:	xor	al, al	;@1548E
+	inc	al	;@15490
+	ret	;@15492
 L15493:	call	L15BB9	;@15493
 	or	al, al	;@15496
 	je	@@2	;@15498
@@ -1304,7 +1321,7 @@ L1562A:	cmp	byte ptr ds:[370Dh], 0	;@1562A
 	jb	@@2	;@15645
 	cmp	cx, word ptr ds:[36DEh]	;@15647
 	jae	@@2	;@1564B
-	call	L14938	;@1564D
+	call	COPY_STRING_Z	;@1564D
 	pop	es	;@15650
 	mov	word ptr ds:[36E8h], di	;@15651
 	inc	word ptr ds:[1Fh]	;@15655
@@ -1326,11 +1343,11 @@ L1565D:	mov	si, di	;@1565D
 	call	L156F6	;@1567F
 	pop	di	;@15682
 	mov	si, 375Dh	;@15683
-	call	L14938	;@15686
+	call	COPY_STRING_Z	;@15686
 	mov	si, 37ADh	;@15689
-	call	L14938	;@1568C
+	call	COPY_STRING_Z	;@1568C
 	mov	si, 37FDh	;@1568F
-	call	L14938	;@15692
+	call	COPY_STRING_Z	;@15692
 	cmp	byte ptr ds:[37ADh], 0	;@15695
 	je	@@1	;@1569A
 	inc	word ptr ds:[21h]	;@1569C
@@ -1353,15 +1370,32 @@ L156A1:	push	es	;@156A1
 	pop	si	;@156BB
 	cld	;@156BC
 	stosb	;@156BD
-	call	L14938	;@156BE
+	call	COPY_STRING_Z	;@156BE
 	mov	si, word ptr ds:[36E4h]	;@156C1
 	mov	word ptr es:[si+0Ch], di	;@156C5
 	add	word ptr es:[si+0Eh], cx	;@156C9
 	pop	es	;@156CD
 	ret	;@156CE
-	db	6, 56h, 50h, 8Bh, 0FEh, 0E8h, 50h, 0F2h, 41h, 41h, 0C4h, 3Eh, 0E4h	;@156CF
-	db	36h, 26h, 8Bh, 75h, 0Eh, 56h, 0E8h, 11h, 0, '_X^', 0AAh, 0E8h
-	db	4Ch, 0F2h, 8Bh, 36h, 0E4h, 36h, 26h, 89h, 7Ch, 0Eh, 7, 0C3h
+	push	es	;@156CF
+	push	si	;@156D0
+	push	ax	;@156D1
+	mov	di, si	;@156D2
+	call	L14927	;@156D4
+	inc	cx	;@156D7
+	inc	cx	;@156D8
+	les	di, dword ptr ds:[36E4h]	;@156D9
+	mov	si, word ptr es:[di+0Eh]	;@156DD
+	push	si	;@156E1
+	call	L156F6	;@156E2
+	pop	di	;@156E5
+	pop	ax	;@156E6
+	pop	si	;@156E7
+	stosb	;@156E8
+	call	COPY_STRING_Z	;@156E9
+	mov	si, word ptr ds:[36E4h]	;@156EC
+	mov	word ptr es:[si+0Eh], di	;@156F0
+	pop	es	;@156F4
+	ret	;@156F5
 L156F6:	mov	di, word ptr ds:[36E8h]	;@156F6
 	add	word ptr ds:[36E8h], cx	;@156FA
 	mov	ax, di	;@156FE
@@ -1429,7 +1463,7 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 @@6:	push	ss	;@15796
 	pop	es	;@15797
 	mov	di, 370Dh	;@15798
-	call	L14938	;@1579B
+	call	COPY_STRING_Z	;@1579B
 	push	si	;@1579E
 	push	ss	;@1579F
 	pop	ds	;@157A0
@@ -1663,7 +1697,7 @@ L159F9:	push	ds	;@159F9
 	pop	ds	;@159FF
 	mov	di, 370Dh	;@15A00
 	mov	si, 1460h	;@15A03
-	call	L14938	;@15A06
+	call	COPY_STRING_Z	;@15A06
 	pop	di	;@15A09
 	pop	es	;@15A0A
 	pop	ds	;@15A0B
@@ -1681,7 +1715,7 @@ L159F9:	push	ds	;@159F9
 	push	ss	;@15A26
 	pop	es	;@15A27
 	mov	di, 370Dh	;@15A28
-	call	L14938	;@15A2B
+	call	COPY_STRING_Z	;@15A2B
 	push	es	;@15A2E
 	pop	ds	;@15A2F
 	mov	si, 370Dh	;@15A30
@@ -1690,7 +1724,7 @@ L159F9:	push	ds	;@159F9
 	push	cs	;@15A38
 	pop	ds	;@15A39
 	mov	si, 1460h	;@15A3A
-	call	L14938	;@15A3D
+	call	COPY_STRING_Z	;@15A3D
 	pop	di	;@15A40
 	pop	es	;@15A41
 	pop	ds	;@15A42
@@ -1926,16 +1960,55 @@ L15C24:	mov	al, byte ptr ds:[36D9h]	;@15C24
 	db	1, 0B8h, 20h, 0, 0E9h, 88h, 1, 0B0h, 1, 0E9h, 0CDh, 1
 L15CC7:	mov	ax, 240h	;@15CC7
 	jmp	L15E4A	;@15CCA
-	db	0E8h, 5Ch, 0EDh, 0BAh, 5Eh, 7, 0E8h, 12h, 0EDh, 0F9h, 0C3h, 0E9h	;@15CCD
-	db	80h, 1, 0B0h, 0, 0E9h, 0B4h, 1, 0E8h, 87h, 0FEh, 32h, 0E4h, 0A3h
-	db	0Ah, 37h, 0C7h, 6, 0FEh, 36h, 0ADh, 37h, 8Bh, 0D8h, 0A0h, 0Ah
-	db	37h, 0E8h, 0Ch, 0F6h, '<ht', 7, '<st', 12h, 0E9h, 40h, 1, 0E8h
-	db	7, 0F8h, 72h, 1Eh, 0C4h, 3Eh, 0E4h, 36h, 26h, 89h, 45h, 0Ah, 0F8h
-	db	0C3h, 0E8h, 0F8h, 0F7h, 72h, 0Fh, 0BBh, 40h, 0, 0F7h, 0E3h, 0C4h
-	db	3Eh, 0E4h, 36h, 26h, 89h, 45h, 8, 0F8h, 0C3h, 0E9h, 11h, 1, 0E8h
-	db	8Fh, 0FEh, 0E8h, 0D5h, 0F5h, '<au', 0Dh, 0E8h, 36h, 0FEh, 0B8h
-	db	0, 80h, 0E8h, 10h, 1, 8Ch, 0D8h, 8Eh, 0C0h, 0BEh, 61h, 0, 0BFh
-	db	0Ch, 42h, 0E8h, 0C6h, 0F5h, 0F8h, 0C3h
+	call	L14A2C	;@15CCD
+	mov	dx, 75Eh	;@15CD0
+	call	L149E8	;@15CD3
+	stc	;@15CD6
+	ret	;@15CD7
+	jmp	L15E5B	;@15CD8
+	mov	al, 0	;@15CDB
+	jmp	L15E94	;@15CDD
+	call	L15B6A	;@15CE0
+	xor	ah, ah	;@15CE3
+	mov	word ptr ds:[370Ah], ax	;@15CE5
+	mov	word ptr ds:[36FEh], 37ADh	;@15CE8
+	mov	bx, ax	;@15CEE
+	mov	al, byte ptr ds:[370Ah]	;@15CF0
+	call	L15302	;@15CF3
+	cmp	al, 68h	;@15CF6
+	je	@@L15D01	;@15CF8
+	cmp	al, 73h	;@15CFA
+	je	@@L15D10	;@15CFC
+	db	0E9h, 40h, 1	; jmp 0x18b1	;@15CFE
+@@L15D01:	call	L1550B	;@15D01
+	jb	@@L15D24	;@15D04
+	les	di, dword ptr ds:[36E4h]	;@15D06
+	mov	word ptr es:[di+0Ah], ax	;@15D0A
+	clc	;@15D0E
+	ret	;@15D0F
+@@L15D10:	call	L1550B	;@15D10
+	jb	@@L15D24	;@15D13
+	mov	bx, 40h	;@15D15
+	mul	bx	;@15D18
+	les	di, dword ptr ds:[36E4h]	;@15D1A
+	mov	word ptr es:[di+8], ax	;@15D1E
+	clc	;@15D22
+	ret	;@15D23
+@@L15D24:	db	0E9h, 11h, 1	; jmp 0x18a8	;@15D24
+	call	L15BB9	;@15D27
+	call	L15302	;@15D2A
+	cmp	al, 61h	;@15D2D
+	jne	@@L15D3E	;@15D2F
+	call	L15B6A	;@15D31
+	mov	ax, 8000h	;@15D34
+	call	L15E4A	;@15D37
+	mov	ax, ds	;@15D3A
+	mov	es, ax	;@15D3C
+@@L15D3E:	mov	si, 61h	;@15D3E
+	mov	di, 420Ch	;@15D41
+	call	L1530D	;@15D44
+	clc	;@15D47
+	ret	;@15D48
 L15D49:	call	L15BB9	;@15D49
 	call	L15302	;@15D4C
 	cmp	al, 6Ch	;@15D4F
@@ -1982,13 +2055,39 @@ L15D49:	call	L15BB9	;@15D49
 	ret	;@15DB6
 L15DB7:	mov	ax, 80h	;@15DB7
 	jmp	L15E4A	;@15DBA
-	db	0E8h, 0F9h, 0FDh, 0E8h, 3Fh, 0F5h, '<pt', 5, 0B8h, 0, 8, 0EBh	;@15DBD
-	db	7Eh, 0E8h, 9Bh, 0FDh, 0B8h, 0, 1, 0EBh, 76h, 0BBh, 51h, 0, 0BEh
-	db	5Eh, 0, 0B9h, 3, 0, 0E9h, 6Fh, 1, 0B8h, 4, 0, 0EBh, 65h, 0BBh
-	db	0FFh, 0FDh, 0B8h, 40h, 0, 0EBh, 60h, 0BBh, 0EFh, 0FFh, 33h, 0C0h
-	db	0EBh, 59h, 0B8h, 0, 4, 0EBh, 51h, 0F8h, 0C3h, 0E9h, 0FBh, 0, 0B8h
-	db	0, 10h, 0EBh, 47h, 0E8h, 0B3h, 0FDh, 0E8h, 12h, 0F6h, 75h, 5, 0B8h
-	db	0, 20h, 0EBh, 3Ah
+	call	L15BB9	;@15DBD
+	call	L15302	;@15DC0
+	cmp	al, 70h	;@15DC3
+	je	@@L15DCC	;@15DC5
+	mov	ax, 800h	;@15DC7
+	jmp	short L15E4A	;@15DCA
+@@L15DCC:	call	L15B6A	;@15DCC
+	mov	ax, 100h	;@15DCF
+	jmp	short L15E4A	;@15DD2
+	mov	bx, 51h	;@15DD4
+	mov	si, 5Eh	;@15DD7
+	mov	cx, 3	;@15DDA
+	db	0E9h, 6Fh, 1	;@15DDD
+	mov	ax, 4	;@15DE0
+	jmp	short L15E4A	;@15DE3
+	mov	bx, 0FDFFh	;@15DE5
+	mov	ax, 40h	;@15DE8
+	jmp	short L15E4D	;@15DEB
+	mov	bx, 0FFEFh	;@15DED
+	xor	ax, ax	;@15DF0
+	jmp	short L15E4D	;@15DF2
+	mov	ax, 400h	;@15DF4
+	jmp	short L15E4A	;@15DF7
+	clc	;@15DF9
+	ret	;@15DFA
+	jmp	L15EF9	;@15DFB
+	mov	ax, 1000h	;@15DFE
+	jmp	short L15E4A	;@15E01
+	call	L15BB9	;@15E03
+	call	L1541B	;@15E06
+	jne	L15E10	;@15E09
+	mov	ax, 2000h	;@15E0B
+	jmp	short L15E4A	;@15E0E
 L15E10:	call	L15B6A	;@15E10
 	xor	ah, ah	;@15E13
 	mov	word ptr ds:[370Ah], ax	;@15E15
@@ -2006,7 +2105,9 @@ L15E10:	call	L15B6A	;@15E10
 	jmp	short L15E4A	;@15E31
 @@3:	mov	ax, 4000h	;@15E33
 	jmp	short L15E4A	;@15E36
-	db	0BAh, 0, 7, 0BEh, 8, 37h, 0E9h, 0A3h, 0FDh	;@15E38
+	mov	dx, 700h	;@15E38
+	mov	si, 3708h	;@15E3B
+	jmp	L15BE4	;@15E3E
 @@4:	mov	dx, 6C1h	;@15E41
 	mov	si, 3708h	;@15E44
 	jmp	L15BE4	;@15E47
@@ -2016,37 +2117,103 @@ L15E4D:	les	di, dword ptr ds:[36E4h]	;@15E4D
 	or	word ptr es:[di+2], ax	;@15E55
 	clc	;@15E59
 	ret	;@15E5A
-	db	0C7h, 6, 0FEh, 36h, 0ADh, 37h, 0FFh, 36h, 36h, 0, 0E8h, 0E0h, 0F5h	;@15E5B
-	db	32h, 0C0h, 0BEh, 0ADh, 37h, 0E8h, 0CFh, 0EAh, 81h, 0FEh, 0ADh
-	db	37h, 74h, 8, 8Ah, 44h, 0FFh, 0E8h, 2Ch, 0EBh, 74h, 4, 0C7h, 4
-	db	5Ch, 0, 0BEh, 0ADh, '7X<', 0, 75h, 5, 32h, 0C0h, 0E9h, 12h, 0F8h
-	db	32h, 0C0h, 0E9h, 3Bh, 0F8h, 50h, 0C6h, 6, 0ADh, 37h, 0, 0C7h, 6
-	db	0FEh, 36h, 0ADh, 37h, 0E8h, 0A5h, 0F5h, 58h, 0Ah, 0C0h, 74h, 3Ch
-	db	80h, 3Eh, 0ADh, 37h, 0, 74h, 49h, 0E8h, 7, 0FDh, '<=u%', 0E8h
-	db	0B1h, 0FCh, 0BEh, 85h, 0, 0BFh, 0ADh, 37h, 0E8h, 56h, 0F4h, 32h
-	db	0C0h, 8Bh, 0F7h, 0E8h, 76h, 0EAh, 89h, 36h, 0FEh, 36h, 0E8h, 9Ch
-	db	0F5h, 0BEh, 8Ch, 0, 0BFh, 0ADh, 37h, 0E8h, 3Fh, 0F4h, 0EBh, 9
+L15E5B:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
+	push	word ptr ds:[36h]	;@15E61
+	call	L15448	;@15E65
+	xor	al, al	;@15E68
+	mov	si, 37ADh	;@15E6A
+	call	L1493F	;@15E6D
+	cmp	si, 37ADh	;@15E70
+	je	@@L15E7E	;@15E74
+	mov	al, byte ptr [si-1]	;@15E76
+	call	L149A8	;@15E79
+	je	@@L15E82	;@15E7C
+@@L15E7E:	mov	word ptr [si], 5Ch	;@15E7E
+@@L15E82:	mov	si, 37ADh	;@15E82
+	pop	ax	;@15E85
+	cmp	al, 0	;@15E86
+	jne	@@L15E8F	;@15E88
+	xor	al, al	;@15E8A
+	jmp	L156A1	;@15E8C
+@@L15E8F:	xor	al, al	;@15E8F
+	db	0E9h, 3Bh, 0F8h	; jmp 0x113f	;@15E91
+L15E94:	push	ax	;@15E94
+	mov	byte ptr ds:[37ADh], 0	;@15E95
+	mov	word ptr ds:[36FEh], 37ADh	;@15E9A
+	call	L15448	;@15EA0
+	pop	ax	;@15EA3
+	or	al, al	;@15EA4
+	je	L15EE4	;@15EA6
+	cmp	byte ptr ds:[37ADh], 0	;@15EA8
+	je	L15EF8	;@15EAD
+	call	L15BB9	;@15EAF
+	cmp	al, 3Dh	;@15EB2
+	jne	L15EDB	;@15EB4
+	call	L15B6A	;@15EB6
+	mov	si, 85h	;@15EB9
+	mov	di, 37ADh	;@15EBC
+	call	L15318	;@15EBF
+	xor	al, al	;@15EC2
+	mov	si, di	;@15EC4
+	call	L1493F	;@15EC6
+	mov	word ptr ds:[36FEh], si	;@15EC9
+	db	0E8h, 9Ch, 0F5h	; call 0xedc	;@15ECD
+	mov	si, 8Ch	;@15ED0
+	mov	di, 37ADh	;@15ED3
+	call	L15318	;@15ED6
+	jmp	short L15EE4	;@15ED9
 L15EDB:	mov	si, 8Eh	;@15EDB
 	mov	di, 37ADh	;@15EDE
 	call	L15318	;@15EE1
-	mov	si, 37ADh	;@15EE4
+L15EE4:	mov	si, 37ADh	;@15EE4
 	xor	al, al	;@15EE7
 	call	L1493F	;@15EE9
 	mov	word ptr [si], 0Dh	;@15EEC
 	mov	si, 37ADh	;@15EF0
 	mov	al, 1	;@15EF3
 	jmp	L156A1	;@15EF5
-	db	0C3h, 0E8h, 0BDh, 0FCh, 0BEh, 4Fh, 0, '<-t"<+t', 1Bh, 0E8h, 11h	;@15EF8
-	db	0F5h, 74h, 9, 0E8h, 0FCh, 0F5h, 'r5#', 0C0h, 74h, 15h, 83h, 0C6h
-	db	2, 8Bh, 0DEh, 0BEh, 5Bh, 0, 0B9h, 3, 0, 0EBh, 2Dh, 83h, 0C6h, 2
-	db	56h, 0E8h, 41h, 0FCh, 5Eh, 0BFh, 56h, 0, 56h, 0E8h, 88h, 0FCh
-	db	0E8h, 0E7h, 0F4h, 74h, 0Dh, 0E8h, 31h, 0FCh, 5Eh, 81h, 0FFh, 59h
-	db	0, 74h, 6, 0AAh, 0EBh, 0EAh, 5Eh, 0EBh, 10h, 0BAh, 20h, 7, 0BEh
-	db	8, 37h, 0E9h, 95h, 0FCh
+L15EF8:	ret	;@15EF8
+L15EF9:	call	L15BB9	;@15EF9
+	mov	si, 4Fh	;@15EFC
+	cmp	al, 2Dh	;@15EFF
+	je	@@L15F25	;@15F01
+	cmp	al, 2Bh	;@15F03
+	je	@@L15F22	;@15F05
+	call	L1541B	;@15F07
+	je	@@L15F15	;@15F0A
+	call	L1550B	;@15F0C
+	db	72h, 35h	;@15F0F
+	and	ax, ax	;@15F11
+	je	@@L15F2A	;@15F13
+@@L15F15:	add	si, 2	;@15F15
+	mov	bx, si	;@15F18
+	mov	si, 5Bh	;@15F1A
+	mov	cx, 3	;@15F1D
+	db	0EBh, 2Dh	;@15F20
+@@L15F22:	add	si, 2	;@15F22
+@@L15F25:	push	si	;@15F25
+	call	L15B6A	;@15F26
+	pop	si	;@15F29
+@@L15F2A:	mov	di, 56h	;@15F2A
+@@L15F2D:	push	si	;@15F2D
+	call	L15BB9	;@15F2E
+	call	L1541B	;@15F31
+	db	74h, 0Dh	;@15F34
+	call	L15B6A	;@15F36
+	pop	si	;@15F39
+	db	81h, 0FFh, 59h, 0	;@15F3A
+	je	@@L15F46	;@15F3E
+	stosb	;@15F40
+	jmp	@@L15F2D	;@15F41
+	pop	si	;@15F43
+	jmp	short L15F56	;@15F44
+@@L15F46:	mov	dx, 720h	;@15F46
+	mov	si, 3708h	;@15F49
+	jmp	L15BE4	;@15F4C
 L15F4F:	mov	di, 56h	;@15F4F
 	rep movsb	;@15F52
 	mov	si, bx	;@15F54
-	mov	ax, 0Dh	;@15F56
+L15F56:	mov	ax, 0Dh	;@15F56
 	stosw	;@15F59
 	mov	al, 1	;@15F5A
 	call	L156A1	;@15F5C

@@ -26,9 +26,9 @@ DGROUP	group	DATA,BSS
 	public	L13C2F
 	public	L13C5F
 	public	L13C77
-	public	L13C99
+	public	CLEAR_PENDING_RECORD
 	public	L13C9F
-	public	L13D2A
+	public	FLUSH_PENDING_RECORD
 	public	L13D39
 	public	L13D9C
 	public	L13DC1
@@ -430,7 +430,7 @@ L13C77:	mov	dx, ax	;@13C77
 	mov	al, 28h	;@13C93
 @@1:	stosb	;@13C95
 	jmp	OMF_END_RECORD	;@13C96
-L13C99:	mov	byte ptr ds:[5021h], 0	;@13C99
+CLEAR_PENDING_RECORD:	mov	byte ptr ds:[5021h], 0	;@13C99
 	ret	;@13C9E
 L13C9F:	inc	ax	;@13C9F
 	cmp	byte ptr ds:[5021h], 0	;@13CA0
@@ -469,7 +469,7 @@ L13CB3:	mov	cx, word ptr ds:[502Ah]	;@13CB3
 L13CF6:	mov	di, word ptr ds:[5024h]	;@13CF6
 L13CFA:	push	ax	;@13CFA
 	push	di	;@13CFB
-	call	L13D2A	;@13CFC
+	call	FLUSH_PENDING_RECORD	;@13CFC
 	pop	di	;@13CFF
 	pop	ax	;@13D00
 L13D01:	mov	word ptr ds:[5022h], si	;@13D01
@@ -488,7 +488,9 @@ L13D01:	mov	word ptr ds:[5022h], si	;@13D01
 	mov	word ptr ds:[5026h], di	;@13D23
 	pop	ax	;@13D27
 	jmp	L13CB3	;@13D28
-L13D2A:	cmp	byte ptr ds:[5021h], 0	;@13D2A
+; FLUSH_PENDING_RECORD, CLEAR_PENDING_RECORD: the object record being built ([5021h] set,
+; its end at [5026h]) is finished, or forgotten.
+FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[5021h], 0	;@13D2A
 	je	@@1	;@13D2F
 	les	di, dword ptr ds:[5026h]	;@13D31
 	jmp	OMF_END_RECORD	;@13D35
@@ -1321,13 +1323,13 @@ L143D4:	push	di	;@143D4
 	cmp	di, ax	;@1443C
 	ja	@@9	;@1443E
 	ret	;@14440
-@@9:	call	L13D2A	;@14441
-	jmp	L13C99	;@14444
+@@9:	call	FLUSH_PENDING_RECORD	;@14441
+	jmp	CLEAR_PENDING_RECORD	;@14444
 @@10:	push	cx	;@14447
 	push	si	;@14448
 	push	bx	;@14449
 	push	dx	;@1444A
-	call	L13D2A	;@1444B
+	call	FLUSH_PENDING_RECORD	;@1444B
 	pop	dx	;@1444E
 	pop	bx	;@1444F
 	pop	si	;@14450

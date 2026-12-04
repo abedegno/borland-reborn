@@ -38,7 +38,7 @@ DGROUP	group	DATA,BSS
 	public	L1011E
 	public	L10138
 	public	L10152
-	public	L1016C
+	public	PUT_CHAR_3910
 	public	L10177
 	public	L1018B
 	public	L101BF
@@ -638,7 +638,7 @@ L0FF43:	call	L10053	;@0FF43
 	jb	L0FFC6	;@0FFB7
 	retf	;@0FFB9
 @@4:	mov	bx, 392Eh	;@0FFBA
-	call	L10641	;@0FFBD
+	call	BUFFER_POINTER	;@0FFBD
 	call	COPY_STRING	;@0FFC0
 	jmp	L1064A	;@0FFC3
 L0FFC6:	mov	byte ptr ds:[38D6h], 7	;@0FFC6
@@ -677,7 +677,7 @@ L1000F:	cmp	cx, 100h	;@1000F
 	mov	cx, 100h	;@10015
 @@1:	mov	si, di	;@10018
 	push	es	;@1001A
-	call	L10641	;@1001B
+	call	BUFFER_POINTER	;@1001B
 	pop	ds	;@1001E
 	rep movsb	;@1001F
 	push	ss	;@10021
@@ -706,7 +706,7 @@ L10053:	cmp	byte ptr ds:[3997h], 0	;@10053
 L10060:	mov	si, bx	;@10060
 	mov	bx, 391Ah	;@10062
 	mov	cx, word ptr [bx+8]	;@10065
-	call	L10641	;@10068
+	call	BUFFER_POINTER	;@10068
 	call	L10303	;@1006B
 	call	L1064A	;@1006E
 L10071:	mov	ax, word ptr es:[0]	;@10071
@@ -721,7 +721,7 @@ L10071:	mov	ax, word ptr es:[0]	;@10071
 L10086:	mov	word ptr ds:[3976h], ax	;@10086
 	mov	word ptr ds:[3978h], dx	;@10089
 	mov	bx, 3906h	;@1008D
-	call	L10641	;@10090
+	call	BUFFER_POINTER	;@10090
 	cmp	word ptr es:[2], 0	;@10093
 	jne	@@1	;@10099
 	mov	si, 3976h	;@1009B
@@ -730,14 +730,14 @@ L10086:	mov	word ptr ds:[3976h], ax	;@10086
 @@1:	retf	;@100A4
 L100A5:	retf	;@100A5
 L100A6:	mov	bx, 3956h	;@100A6
-	call	L10641	;@100A9
+	call	BUFFER_POINTER	;@100A9
 	push	es	;@100AC
 	call	far ptr L1455E	;@100AD
 	pop	es	;@100B2
 	call	L1064A	;@100B3
 	jmp	L10071	;@100B6
 L100B8:	mov	bx, 38F2h	;@100B8
-	call	L10641	;@100BB
+	call	BUFFER_POINTER	;@100BB
 	or	ax, ax	;@100BE
 	je	@@2	;@100C0
 	mov	cx, ax	;@100C2
@@ -752,10 +752,10 @@ L100D0:	test	word ptr ds:[38C4h], 8000h	;@100D0
 L100D8:	mov	byte ptr ds:[3998h], 1	;@100D8
 L100DD:	retf	;@100DD
 L100DE:	mov	bx, 3910h	;@100DE
-	call	L10641	;@100E1
+	call	BUFFER_POINTER	;@100E1
 	call	L107A0	;@100E4
 	call	@@1	;@100E7
-	call	L10655	;@100EA
+	call	BUFFER_ADVANCE	;@100EA
 	retf	;@100ED
 @@1:	mov	si, 3A8h	;@100EE
 @@2:	cmp	dl, 0	;@100F1
@@ -774,62 +774,63 @@ L100DE:	mov	bx, 3910h	;@100DE
 	stosb	;@1010A
 	ret	;@1010B
 L1010C:	mov	bx, 3910h	;@1010C
-	call	L10641	;@1010F
+	call	BUFFER_POINTER	;@1010F
 	mov	ax, 3F3Fh	;@10112
 	rep stosw	;@10115
 	mov	al, 20h	;@10117
 	stosb	;@10119
-	call	L10655	;@1011A
+	call	BUFFER_ADVANCE	;@1011A
 	retf	;@1011D
 L1011E:	mov	word ptr ds:[3976h], ax	;@1011E
 	mov	bx, 3910h	;@10121
-	call	L10641	;@10124
+	call	BUFFER_POINTER	;@10124
 	mov	si, 3976h	;@10127
 	mov	cx, 1	;@1012A
 	call	L107A0	;@1012D
 	mov	ax, 203Ah	;@10130
 	stosw	;@10133
-	call	L10655	;@10134
+	call	BUFFER_ADVANCE	;@10134
 	retf	;@10137
 L10138:	mov	word ptr ds:[3976h], ax	;@10138
 	mov	bx, 3910h	;@1013B
-	call	L10641	;@1013E
+	call	BUFFER_POINTER	;@1013E
 	mov	si, 3976h	;@10141
 	mov	cx, 1	;@10144
 	call	L107A0	;@10147
 	mov	ax, 207Ch	;@1014A
 	stosw	;@1014D
-	call	L10655	;@1014E
+	call	BUFFER_ADVANCE	;@1014E
 	retf	;@10151
 L10152:	mov	word ptr ds:[3976h], ax	;@10152
 	mov	bx, 3910h	;@10155
-	call	L10641	;@10158
+	call	BUFFER_POINTER	;@10158
 	mov	si, 3976h	;@1015B
 	mov	cx, 1	;@1015E
 	call	L107A0	;@10161
 	mov	ax, 203Eh	;@10164
 	stosw	;@10167
-	call	L10655	;@10168
+	call	BUFFER_ADVANCE	;@10168
 	retf	;@1016B
-L1016C:	mov	bx, 3910h	;@1016C
-	call	L10641	;@1016F
+; PUT_CHAR_3910: AL to the text buffer at 3910h.
+PUT_CHAR_3910:	mov	bx, 3910h	;@1016C
+	call	BUFFER_POINTER	;@1016F
 	stosb	;@10172
-	call	L10655	;@10173
+	call	BUFFER_ADVANCE	;@10173
 	retf	;@10176
 L10177:	push	ds	;@10177
 	mov	si, di	;@10178
 	push	es	;@1017A
 	push	cx	;@1017B
 	mov	bx, 3910h	;@1017C
-	call	L10641	;@1017F
+	call	BUFFER_POINTER	;@1017F
 	pop	cx	;@10182
 	pop	ds	;@10183
 	rep movsb	;@10184
 	pop	ds	;@10186
-	call	L10655	;@10187
+	call	BUFFER_ADVANCE	;@10187
 	retf	;@1018A
 L1018B:	mov	bx, 3910h	;@1018B
-	call	L10641	;@1018E
+	call	BUFFER_POINTER	;@1018E
 	cmp	cl, 0FFh	;@10191
 	jne	@@1	;@10194
 	not	ax	;@10196
@@ -848,25 +849,25 @@ L1018B:	mov	bx, 3910h	;@1018B
 	add	cx, cx	;@101B3
 @@2:	mov	si, 3976h	;@101B5
 	call	L107A0	;@101B8
-	call	L10655	;@101BB
+	call	BUFFER_ADVANCE	;@101BB
 	retf	;@101BE
 L101BF:	mov	word ptr ds:[3976h], ax	;@101BF
 	mov	word ptr ds:[3978h], dx	;@101C2
 	mov	bx, 3910h	;@101C6
-	call	L10641	;@101C9
+	call	BUFFER_POINTER	;@101C9
 	mov	si, 3976h	;@101CC
 	mov	cx, 4	;@101CF
 	call	L10793	;@101D2
 	mov	ax, 282Ah	;@101D5
 	stosw	;@101D8
-	call	L10655	;@101D9
+	call	BUFFER_ADVANCE	;@101D9
 	retf	;@101DC
 L101DD:	mov	bx, 3910h	;@101DD
-	call	L10641	;@101E0
+	call	BUFFER_POINTER	;@101E0
 	dec	di	;@101E3
 	mov	ax, 2029h	;@101E4
 	stosw	;@101E7
-	call	L10655	;@101E8
+	call	BUFFER_ADVANCE	;@101E8
 	retf	;@101EB
 L101EC:	call	L103B4	;@101EC
 	retf	;@101EF
@@ -1097,7 +1098,7 @@ L1040D:	mov	ax, word ptr ds:[397Ch]	;@1040D
 L10424:	mov	ax, word ptr ds:[38FCh]	;@10424
 	mov	word ptr ds:[38FEh], ax	;@10427
 	mov	bx, 38FCh	;@1042A
-	call	L10641	;@1042D
+	call	BUFFER_POINTER	;@1042D
 	inc	word ptr ds:[3974h]	;@10430
 	mov	cx, word ptr ds:[3974h]	;@10434
 	call	L1073E	;@10438
@@ -1317,13 +1318,15 @@ L105E3:	test	word ptr ds:[5198h], 800h	;@105E3
 @@8:	mov	bx, word ptr [si]	;@1063B
 	mov	word ptr [bx+6], ax	;@1063D
 	ret	;@10640
-L10641:	mov	es, word ptr [bx+2]	;@10641
+; BUFFER_POINTER, BUFFER_ADVANCE: ES:DI = the write position of the text buffer BX; after
+; writing, move it on to DI.
+BUFFER_POINTER:	mov	es, word ptr [bx+2]	;@10641
 	mov	di, word ptr es:[4]	;@10644
 	ret	;@10649
 L1064A:	sub	di, word ptr es:[4]	;@1064A
 	mov	word ptr es:[2], di	;@1064F
 	ret	;@10654
-L10655:	sub	di, word ptr es:[4]	;@10655
+BUFFER_ADVANCE:	sub	di, word ptr es:[4]	;@10655
 	add	word ptr es:[2], di	;@1065A
 	add	word ptr es:[4], di	;@1065F
 	ret	;@10664
@@ -1798,7 +1801,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	push	di	;@10AE1
 	push	ax	;@10AE2
 	mov	bx, 3910h	;@10AE3
-	call	L10641	;@10AE6
+	call	BUFFER_POINTER	;@10AE6
 	test	word ptr ds:[398Ah], 2	;@10AE9
 	je	@@10	;@10AEF
 	mov	si, 471h	;@10AF1
@@ -1855,11 +1858,11 @@ L10B6F:	mov	word ptr ds:[3976h], ax	;@10B6F
 	mov	ax, 1	;@10B7E
 	call	L10CEB	;@10B81
 	mov	bx, 3910h	;@10B84
-	call	L10641	;@10B87
+	call	BUFFER_POINTER	;@10B87
 	call	L10CC7	;@10B8A
 	call	L10CB1	;@10B8D
 	call	L10CD9	;@10B90
-	call	L10655	;@10B93
+	call	BUFFER_ADVANCE	;@10B93
 	call	L10EB5	;@10B96
 	retf	;@10B99
 L10B9A:	call	L10C5C	;@10B9A
@@ -1871,7 +1874,7 @@ L10BAA:	mov	word ptr ds:[3976h], cx	;@10BAA
 	mov	ax, 1	;@10BAE
 	call	L10CEB	;@10BB1
 	mov	bx, 3910h	;@10BB4
-	call	L10641	;@10BB7
+	call	BUFFER_POINTER	;@10BB7
 	mov	si, 3976h	;@10BBA
 	mov	cx, 1	;@10BBD
 	call	L107A0	;@10BC0
@@ -1881,7 +1884,7 @@ L10BAA:	mov	word ptr ds:[3976h], cx	;@10BAA
 	mov	cx, 1	;@10BCA
 	mov	si, 3977h	;@10BCD
 	call	L107A0	;@10BD0
-	call	L10655	;@10BD3
+	call	BUFFER_ADVANCE	;@10BD3
 	call	L10EB5	;@10BD6
 	retf	;@10BD9
 L10BDA:	mov	es, cx	;@10BDA
@@ -1905,7 +1908,7 @@ L10BDA:	mov	es, cx	;@10BDA
 	add	si, ax	;@10C0C
 	add	si, ax	;@10C0E
 	mov	bx, 3910h	;@10C10
-	call	L10641	;@10C13
+	call	BUFFER_POINTER	;@10C13
 	cmp	word ptr [si], 0	;@10C16
 	je	@@3	;@10C19
 	call	word ptr [si]	;@10C1B
@@ -1918,7 +1921,7 @@ L10BDA:	mov	es, cx	;@10BDA
 	mov	word ptr ds:[3978h], dx	;@10C30
 	mov	word ptr ds:[3988h], di	;@10C34
 	mov	bx, 3910h	;@10C38
-	call	L10641	;@10C3B
+	call	BUFFER_POINTER	;@10C3B
 	call	L10CC7	;@10C3E
 	call	L10D5B	;@10C41
 	test	byte ptr ds:[3996h], 10h	;@10C44
@@ -1928,13 +1931,13 @@ L10BDA:	mov	es, cx	;@10BDA
 	jmp	short @@6	;@10C51
 @@5:	call	L10CB1	;@10C53
 @@6:	call	L10CD9	;@10C56
-	call	L10655	;@10C59
+	call	BUFFER_ADVANCE	;@10C59
 L10C5C:	mov	es, word ptr ds:[3982h]	;@10C5C
 	call	L10CE9	;@10C60
 L10C63:	test	word ptr ds:[5198h], 800h	;@10C63
 	je	@@4	;@10C69
 	mov	bx, 394Ch	;@10C6B
-	call	L10641	;@10C6E
+	call	BUFFER_POINTER	;@10C6E
 @@1:	mov	ax, word ptr ds:[398Ch]	;@10C71
 	or	ax, ax	;@10C74
 	je	@@3	;@10C76
@@ -1989,7 +1992,7 @@ L10CE9:	xor	ax, ax	;@10CE9
 L10CEB:	push	es	;@10CEB
 	push	ax	;@10CEC
 	mov	bx, 391Ah	;@10CED
-	call	L10641	;@10CF0
+	call	BUFFER_POINTER	;@10CF0
 	pop	cx	;@10CF3
 	mov	al, 20h	;@10CF4
 	rep stosb	;@10CF6
@@ -2072,15 +2075,15 @@ L10D77:	mov	es, word ptr ds:[3982h]	;@10D77
 	mov	word ptr ds:[3978h], dx	;@10D83
 	mov	word ptr ds:[3988h], di	;@10D87
 	mov	bx, 3910h	;@10D8B
-	call	L10641	;@10D8E
+	call	BUFFER_POINTER	;@10D8E
 	mov	si, 5E7h	;@10D91
 	call	COPY_STRING	;@10D94
 	call	L10D5B	;@10D97
 	call	L10CB1	;@10D9A
-	jmp	L10655	;@10D9D
+	jmp	BUFFER_ADVANCE	;@10D9D
 L10DA0:	mov	si, 597h	;@10DA0
 	call	COPY_STRING	;@10DA3
-	call	L10655	;@10DA6
+	call	BUFFER_ADVANCE	;@10DA6
 	mov	es, word ptr ds:[3982h]	;@10DA9
 	call	far ptr L0005E	;@10DAD
 	mov	es, ax	;@10DB2
@@ -2088,15 +2091,15 @@ L10DA0:	mov	si, 597h	;@10DA0
 	mov	si, di	;@10DB9
 	mov	dx, es	;@10DBB
 	mov	bx, 3910h	;@10DBD
-	call	L10641	;@10DC0
+	call	BUFFER_POINTER	;@10DC0
 	push	ds	;@10DC3
 	mov	ds, dx	;@10DC4
 	rep movsb	;@10DC6
 	pop	ds	;@10DC8
-	jmp	L10655	;@10DC9
+	jmp	BUFFER_ADVANCE	;@10DC9
 L10DCC:	mov	si, 58Fh	;@10DCC
 	call	COPY_STRING	;@10DCF
-	call	L10655	;@10DD2
+	call	BUFFER_ADVANCE	;@10DD2
 	mov	es, word ptr ds:[3982h]	;@10DD5
 	call	far ptr L0005A	;@10DD9
 	push	cs	;@10DDE
@@ -2104,24 +2107,24 @@ L10DCC:	mov	si, 58Fh	;@10DCC
 	mov	si, di	;@10DE2
 	mov	dx, es	;@10DE4
 	mov	bx, 3910h	;@10DE6
-	call	L10641	;@10DE9
+	call	BUFFER_POINTER	;@10DE9
 	push	ds	;@10DEC
 	mov	ds, dx	;@10DED
 	rep movsb	;@10DEF
 	pop	ds	;@10DF1
 	mov	al, 20h	;@10DF2
 	stosb	;@10DF4
-	call	L10655	;@10DF5
+	call	BUFFER_ADVANCE	;@10DF5
 	ret	;@10DF8
 L10DF9:	mov	si, 59Fh	;@10DF9
 	call	COPY_STRING	;@10DFC
 	mov	si, 582h	;@10DFF
 	call	COPY_STRING	;@10E02
-	call	L10655	;@10E05
+	call	BUFFER_ADVANCE	;@10E05
 	ret	;@10E08
 L10E09:	mov	si, 5FFh	;@10E09
 	call	COPY_STRING	;@10E0C
-	call	L10655	;@10E0F
+	call	BUFFER_ADVANCE	;@10E0F
 	mov	es, word ptr ds:[3982h]	;@10E12
 	call	far ptr L00052	;@10E16
 	je	@@1	;@10E1B
@@ -2131,14 +2134,14 @@ L10E09:	mov	si, 5FFh	;@10E09
 @@1:	ret	;@10E29
 L10E2A:	mov	si, 5FFh	;@10E2A
 	call	COPY_STRING	;@10E2D
-	call	L10655	;@10E30
+	call	BUFFER_ADVANCE	;@10E30
 	mov	es, word ptr ds:[3982h]	;@10E33
 	call	far ptr L00056	;@10E37
 	mov	es, ax	;@10E3C
 	call	far ptr L0007A	;@10E3E
 	call	far ptr L0007E	;@10E43
 	ret	;@10E48
-L10E49:	call	L10641	;@10E49
+L10E49:	call	BUFFER_POINTER	;@10E49
 	call	COPY_STRING	;@10E4C
 	jmp	L1064A	;@10E4F
 L10E52:	mov	bx, 391Ah	;@10E52
@@ -2243,7 +2246,7 @@ L10F66:	mov	byte ptr ds:[399Ah], 0	;@10F66
 L10F73:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	mov	si, bx	;@10F78
 	mov	bx, 391Ah	;@10F7A
-	call	L10641	;@10F7D
+	call	BUFFER_POINTER	;@10F7D
 	push	es	;@10F80
 	call	far ptr L1455E	;@10F81
 	pop	es	;@10F86
