@@ -5,8 +5,9 @@ original tools and our NE writer, then compare it with Borland's.
 
 1. TASM 2.51 assembles src/STUB.ASM and TLINK 4.0 links it: the DOS stub (it starts
    DPMILOAD.EXE, or TASM.EXE when there is no DPMI host).
-2. TASM 2.51 assembles src/TASMX.ASM and TLINK 4.0 links it as a DOS program: the five
-   segments of the protected-mode assembler, one after another.
+2. TASM 2.51 assembles src/TASMX1.ASM and TASMX2.ASM and TLINK 4.0 links them as a DOS
+   program: the five segments of the protected-mode assembler, one after another (the first
+   segment is cut between the two modules; in one, DOS TASM runs out of memory).
 3. ../tools/mz2ne.py writes the New Executable from the two, with the segments, entry point
    and names of tools/necfg.py. TLINK 4.0 can write NE files itself (/Twe), but not this
    layout: TASMX.EXE's header is what Microsoft's LINK 5.10 writes (the NE header at a
@@ -24,13 +25,14 @@ BIN = os.path.join(TC, 'BC20', 'BIN')
 ORIGINAL = os.path.join(BIN, 'TASMX.EXE')
 
 
-def link(name):
+def link(name, modules):
     out = os.path.join(B, name)
-    r = subprocess.run(['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), out, '-t', '600',
-                        '-f', os.path.join(BIN, 'TASM.EXE'), '-f', os.path.join(BIN, 'TLINK.EXE'),
-                        '-f', os.path.join(R, 'src', name + '.ASM'),
-                        '-c', 'TASM /ml %s.ASM' % name, '-c', 'TLINK %s,%s,%s' % (name, name, name),
-                        '-o', name + '.EXE'], capture_output=True, text=True)
+    cmd = ['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), out, '-t', '600',
+           '-f', os.path.join(BIN, 'TASM.EXE'), '-f', os.path.join(BIN, 'TLINK.EXE')]
+    for m in modules:
+        cmd += ['-f', os.path.join(R, 'src', m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m]
+    cmd += ['-c', 'TLINK %s,%s,%s' % (' '.join(modules), name, name), '-o', name + '.EXE']
+    r = subprocess.run(cmd, capture_output=True, text=True)
     exe = os.path.join(out, name + '.EXE')
     if not os.path.exists(exe):
         log = os.path.join(out, 'RUN.LOG')
@@ -44,8 +46,8 @@ def main():
         sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
-    stub = link('STUB')
-    prog = link('TASMX')
+    stub = link('STUB', ['STUB'])
+    prog = link('TASMX', ['TASMX1', 'TASMX2'])
     out = os.path.join(B, 'TASMX.EXE')
     subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2ne.py'), os.path.join(R, 'tools', 'necfg.py'),
                     prog, stub, out], check=True)

@@ -12,7 +12,7 @@ for byte.
 |---|---|
 | The original | `BIN/TASMX.EXE` of Borland C++ 2.0, 109,234 bytes, SHA-256 `d1cf3399545b567c58e30b18fa5cfa53c513f8c0bc7159e3def7e819b8e8d2cc` |
 | Build | **byte-identical** to the original |
-| Source | the generated first draft: [STUB.ASM](src/STUB.ASM) (the DOS stub, decoded) and [TASMX.ASM](src/TASMX.ASM) (the protected-mode assembler). TASMX.ASM is decoded as far as the generator traced it from the entry point, the far calls, 295 routine starts found by matching [../tasm/](../tasm/)'s routines (tools/gen/xentries.json), and every instruction start of tasm's draft whose bytes occur exactly once in TASMX ([../tools/matchstarts.py](../tools/matchstarts.py)); about 3,600 of its 26,600 lines are still bytes. It has no names and no comments. |
+| Source | the generated first draft: [STUB.ASM](src/STUB.ASM) (the DOS stub, decoded) and [TASMX1.ASM](src/TASMX1.ASM) and [TASMX2.ASM](src/TASMX2.ASM) (the protected-mode assembler, its first segment cut between the two: in one module DOS TASM runs out of memory). They are decoded as far as the generator traced them from the entry point, the far calls, 295 routine starts found by matching [../tasm/](../tasm/)'s routines (tools/gen/xentries.json), every instruction start of tasm's source whose bytes occur exactly once in TASMX ([../tools/matchstarts.py](../tools/matchstarts.py)), and the statement handlers of TASMX's own keyword table; about 2,300 lines are still bytes. The names are tasm's, where its routines match (the 440 directive and instruction handlers, by keyword); there are no comments. |
 
 ## Building
 
@@ -39,4 +39,4 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   - the checksum is the 32-bit sum of the file's doublewords.
   This is a native difference: Borland built the file with another linker, which we don't
   have.
-- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py --check` regenerates src/TASMX.ASM (stub.py: src/STUB.ASM) and compares it with the committed source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.
+- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py --check` regenerates src/TASMX1.ASM and TASMX2.ASM (stub.py: src/STUB.ASM) and compares it with the committed source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.
