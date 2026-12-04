@@ -209,19 +209,20 @@ APPEND_DECIMAL:	mov	ch, 30h	;@12242
 ; BX left at its end (for building a message line).
 APPEND_ES_STRING:	mov	al, byte ptr es:[si]	;@12275
 	and	al, al	;@12278
-	je	L1228E	;@1227A
+	je	APPEND_STRING_BX_RET	;@1227A
 	mov	byte ptr [bx], al	;@1227C
 	inc	bx	;@1227E
 	inc	si	;@1227F
 	jmp	APPEND_ES_STRING	;@12280
 APPEND_STRING_BX:	mov	al, byte ptr [si]	;@12282
 	and	al, al	;@12284
-	je	L1228E	;@12286
+	je	APPEND_STRING_BX_RET	;@12286
 	mov	byte ptr [bx], al	;@12288
 	inc	bx	;@1228A
 	inc	si	;@1228B
 	jmp	APPEND_STRING_BX	;@1228C
-L1228E:	ret	;@1228E
+; APPEND_STRING_BX_RET: return: a jump island placed after APPEND_STRING_BX.
+APPEND_STRING_BX_RET:	ret	;@1228E
 ; APPEND_TRIMMED: the CX characters at ES:DI to [BX] on, without leading blanks, controls as
 ; blanks.
 APPEND_TRIMMED:	jcxz	@@4	;@1228F
@@ -579,11 +580,11 @@ OBJ_DATA_ROOM:	mov	ax, word ptr ds:[4FF6h]	;@12580
 	mov	word ptr es:[6], 8	;@125BD
 	jmp	OBJ_DATA_ROOM	;@125C4
 L125C6:	mov	cx, word ptr ds:[4FF8h]	;@125C6
-	jcxz	L12608	;@125CA
+	jcxz	OBJ_DATA_ROOM_RET	;@125CA
 	mov	word ptr ds:[4FF8h], 0	;@125CC
 	jmp	short L125E0	;@125D2
 L125D4:	mov	cx, word ptr ds:[4FF6h]	;@125D4
-	jcxz	L12608	;@125D8
+	jcxz	OBJ_DATA_ROOM_RET	;@125D8
 	mov	word ptr ds:[4FF6h], 0	;@125DA
 L125E0:	mov	es, cx	;@125E0
 	mov	cx, word ptr ds:[4FEAh]	;@125E2
@@ -596,9 +597,10 @@ L125E0:	mov	es, cx	;@125E0
 	mov	ds, cx	;@125FB
 	mov	word ptr ds:[2], dx	;@125FD
 	pop	ds	;@12601
-	jmp	short L12608	;@12602
+	jmp	short OBJ_DATA_ROOM_RET	;@12602
 @@1:	mov	word ptr ds:[4FE8h], dx	;@12604
-L12608:	ret	;@12608
+; OBJ_DATA_ROOM_RET: return: a jump island placed after OBJ_DATA_ROOM.
+OBJ_DATA_ROOM_RET:	ret	;@12608
 ; NEW_OBJ_DOSSEG, NEW_OBJ_INCLUDELIB, NEW_OBJ_DEPENDENCY, NEW_OBJ_MODULE, NEW_OBJ_GROUP,
 ; NEW_OBJ_SEGMENT, NEW_OBJ_EXTERN: object items of kinds 10h, 11h, 8, 9, 0Ah, 0 and 0Ch.
 NEW_OBJ_DOSSEG:	db	0E8h, 8Dh, 8	; call NEW_OBJ_ITEM	;@12609
@@ -1504,7 +1506,7 @@ L12FC2:	mov	di, 1Eh	;@12FC2
 L12FCB:	xor	ax, ax	;@12FCB
 	xchg	word ptr es:[di], ax	;@12FCD
 	or	ax, ax	;@12FD0
-	db	74h, 52h	; je L13026	;@12FD2
+	db	74h, 52h	; je OBJ_ALLOC_RET	;@12FD2
 	push	cx	;@12FD4
 	mov	cx, es	;@12FD5
 	mov	ds, cx	;@12FD7
@@ -1539,7 +1541,8 @@ L12FFB:	mov	ax, word ptr es:[6]	;@12FFB
 	db	0E8h, 82h, 0CAh	; call FREE_BLOCK	;@13021
 @@1:	db	5Ah	; pop dx	;@13024
 	pop	cx	;@13025
-L13026:	ret	;@13026
+; OBJ_ALLOC_RET: return: a jump island placed after OBJ_ALLOC.
+OBJ_ALLOC_RET:	ret	;@13026
 L13027:	mov	cx, word ptr ds:[4FE8h]	;@13027
 @@1:	jcxz	@@3	;@1302B
 	mov	es, cx	;@1302D

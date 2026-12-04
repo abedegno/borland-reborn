@@ -2264,7 +2264,7 @@ L15E94:	push	ax	;@15E94
 	or	al, al	;@15EA4
 	je	L15EE4	;@15EA6
 	cmp	byte ptr ds:[37ADh], 0	;@15EA8
-	je	L15EF8	;@15EAD
+	je	OPT_Z_RET	;@15EAD
 	call	L15BB9	;@15EAF
 	cmp	al, 3Dh	;@15EB2
 	jne	L15EDB	;@15EB4
@@ -2291,7 +2291,8 @@ L15EE4:	mov	si, 37ADh	;@15EE4
 	mov	si, 37ADh	;@15EF0
 	mov	al, 1	;@15EF3
 	jmp	L156A1	;@15EF5
-L15EF8:	ret	;@15EF8
+; OPT_Z_RET: return: a jump island placed after OPT_Z.
+OPT_Z_RET:	ret	;@15EF8
 L15EF9:	call	L15BB9	;@15EF9
 	mov	si, 4Fh	;@15EFC
 	cmp	al, 2Dh	;@15EFF

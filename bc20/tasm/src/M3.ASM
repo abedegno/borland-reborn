@@ -2236,15 +2236,16 @@ L002CE:	mov	es, ax	;@002CE
 ; XREF_WRITE_FAILED: a write to the cross-reference file failed: "Error writing cross-reference
 ; file".
 XREF_WRITE_FAILED:	test	word ptr ds:[38C4h], 800h	;@002EE
-	je	L0030F	;@002F4
+	je	XREF_WRITE_FAILED_RET	;@002F4
 	mov	si, 2FCh	;@002F6
 	jmp	FATAL_FILE_ERROR	;@002F9
 L002FC:	mov	es, ax	;@002FC
 	test	byte ptr es:[7], 90h	;@002FE
-	jne	L0030F	;@00304
+	jne	XREF_WRITE_FAILED_RET	;@00304
 	test	word ptr es:[8], 2000h	;@00306
 	jne	L00310	;@0030D
-L0030F:	ret	;@0030F
+; XREF_WRITE_FAILED_RET: return: a jump island placed after XREF_WRITE_FAILED.
+XREF_WRITE_FAILED_RET:	ret	;@0030F
 L00310:	mov	dx, ax	;@00310
 	mov	ax, word ptr es:[0Ch]	;@00312
 	jmp	L0753C	;@00316
@@ -3605,7 +3606,7 @@ DEFINE_HERE:	mov	word ptr es:[1Ch], ax	;@011AE
 	cmp	dx, word ptr es:[12h]	;@011D6
 	jne	@@1	;@011DB
 	cmp	cx, word ptr es:[0Eh]	;@011DD
-	je	L01243	;@011E2
+	je	DEFINE_HERE_RET	;@011E2
 @@1:	mov	cx, 1017h	;@011E4
 	test	byte ptr ds:[38D7h], 8	;@011E7
 	je	@@2	;@011EC
@@ -3624,16 +3625,17 @@ L011FB:	mov	word ptr es:[0Eh], cx	;@011FB
 	mov	bl, byte ptr es:[7]	;@01221
 	and	bl, 0Fh	;@01226
 	cmp	bl, 7	;@01229
-	jb	L01243	;@0122C
+	jb	DEFINE_HERE_RET	;@0122C
 	cmp	bl, 0Ah	;@0122E
-	jae	L01243	;@01231
+	jae	DEFINE_HERE_RET	;@01231
 	push	es	;@01233
 	call	L05363	;@01234
 	pop	es	;@01237
 	jne	L01244	;@01238
 L0123A:	mov	word ptr es:[14h], ax	;@0123A
 	mov	word ptr es:[16h], bx	;@0123E
-L01243:	ret	;@01243
+; DEFINE_HERE_RET: return: a jump island placed after DEFINE_HERE.
+DEFINE_HERE_RET:	ret	;@01243
 L01244:	test	byte ptr es:[7], 10h	;@01244
 	jne	@@1	;@0124A
 	push	bx	;@0124C
@@ -6245,9 +6247,9 @@ LEX_CMP:	lodsb	;@02A1E
 	cmp	al, 50h	;@02A1F
 	je	@@1	;@02A21
 	test	word ptr ds:[38C4h], 2	;@02A23
-	jne	L02AA5	;@02A29
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A29
 	cmp	al, 70h	;@02A2B
-	jne	L02AA5	;@02A2D
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A2D
 @@1:	mov	dx, word ptr ds:[566Ch]	; "CMP"	;@02A2F
 	jmp	LEX_REGISTER	;@02A33
 LEX_LETTER_C:	test	word ptr ds:[38C4h], 2	;@02A36
@@ -6267,7 +6269,7 @@ LEX_LETTER_C:	test	word ptr ds:[38C4h], 2	;@02A36
 	cmp	al, 41h	;@02A55
 	je	@@1	;@02A57
 	test	word ptr ds:[38C4h], 2	;@02A59
-	jne	L02AA5	;@02A5F
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A5F
 	cmp	al, 78h	;@02A61
 	je	LEX_CX	;@02A63
 	cmp	al, 6Ch	;@02A65
@@ -6279,25 +6281,26 @@ LEX_LETTER_C:	test	word ptr ds:[38C4h], 2	;@02A36
 	cmp	al, 73h	;@02A71
 	je	LEX_CS	;@02A73
 	cmp	al, 61h	;@02A75
-	jne	L02AA5	;@02A77
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A77
 @@1:	lodsb	;@02A79
 	cmp	al, 4Ch	;@02A7A
 	je	@@2	;@02A7C
 	test	word ptr ds:[38C4h], 2	;@02A7E
-	jne	L02AA5	;@02A84
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A84
 	cmp	al, 6Ch	;@02A86
-	jne	L02AA5	;@02A88
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A88
 @@2:	lodsb	;@02A8A
 	cmp	al, 4Ch	;@02A8B
 	je	@@3	;@02A8D
 	test	word ptr ds:[38C4h], 2	;@02A8F
-	jne	L02AA5	;@02A95
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A95
 	cmp	al, 6Ch	;@02A97
-	jne	L02AA5	;@02A99
+	jne	LEX_LETTER_C_TO_LEX_NOT_FAST	;@02A99
 @@3:	mov	dx, word ptr ds:[5672h]	; "CALL"	;@02A9B
 	jmp	LEX_REGISTER	;@02A9F
 @@4:	jmp	LEX_NAME	;@02AA2
-L02AA5:	jmp	LEX_NOT_FAST	;@02AA5
+; LEX_LETTER_C_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_LETTER_C.
+LEX_LETTER_C_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02AA5
 LEX_CS:	mov	dx, word ptr ds:[5638h]	; "CS"	;@02AA8
 	jmp	LEX_REGISTER	;@02AAC
 LEX_CX:	mov	dx, word ptr ds:[5628h]	; "CX"	;@02AAF
@@ -6306,9 +6309,10 @@ LEX_CL:	mov	dx, word ptr ds:[55ECh]	; "CL"	;@02AB6
 	jmp	LEX_REGISTER	;@02ABA
 LEX_CH:	mov	dx, word ptr ds:[55F4h]	; "CH"	;@02ABD
 	jmp	LEX_REGISTER	;@02AC1
-L02AC4:	jmp	LEX_NAME	;@02AC4
+; LEX_CH_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_CH.
+LEX_CH_TO_LEX_NAME:	jmp	LEX_NAME	;@02AC4
 LEX_LETTER_D:	test	word ptr ds:[38C4h], 2	;@02AC7
-	jne	L02AC4	;@02ACD
+	jne	LEX_CH_TO_LEX_NAME	;@02ACD
 	mov	cx, si	;@02ACF
 	lodsb	;@02AD1
 	cmp	al, 58h	;@02AD2
@@ -6368,11 +6372,11 @@ L02B52:	jmp	LEX_NOT_FAST	;@02B52
 	cmp	al, 50h	;@02B5A
 	je	@@L02B6E	;@02B5C
 	test	word ptr ds:[38C4h], 2	;@02B5E
-	jne	L02B97	;@02B64
+	jne	LEX_DI_TO_LEX_NOT_FAST	;@02B64
 	cmp	al, 78h	;@02B66
 	je	@@L02B75	;@02B68
 	cmp	al, 70h	;@02B6A
-	jne	L02B97	;@02B6C
+	jne	LEX_DI_TO_LEX_NOT_FAST	;@02B6C
 @@L02B6E:	mov	dx, word ptr ds:[5604h]	; "EBP"	;@02B6E
 	jmp	LEX_REGISTER	;@02B72
 @@L02B75:	mov	dx, word ptr ds:[5600h]	; "EBX"	;@02B75
@@ -6381,67 +6385,73 @@ L02B52:	jmp	LEX_NOT_FAST	;@02B52
 	cmp	al, 58h	;@02B7D
 	je	@@L02B8D	;@02B7F
 	test	word ptr ds:[38C4h], 2	;@02B81
-	jne	L02B97	;@02B87
+	jne	LEX_DI_TO_LEX_NOT_FAST	;@02B87
 	cmp	al, 78h	;@02B89
-	jne	L02B97	;@02B8B
+	jne	LEX_DI_TO_LEX_NOT_FAST	;@02B8B
 @@L02B8D:	mov	dx, word ptr ds:[55FCh]	; "ECX"	;@02B8D
 	jmp	LEX_REGISTER	;@02B91
-L02B94:	jmp	LEX_NAME	;@02B94
-L02B97:	jmp	LEX_NOT_FAST	;@02B97
+; LEX_DI_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_DI.
+LEX_DI_TO_LEX_NAME:	jmp	LEX_NAME	;@02B94
+; LEX_DI_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_DI.
+LEX_DI_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02B97
 LEX_LETTER_E:	test	word ptr ds:[38C4h], 2	;@02B9A
-	jne	L02B94	;@02BA0
+	jne	LEX_DI_TO_LEX_NAME	;@02BA0
 	mov	cx, si	;@02BA2
 	lodsb	;@02BA4
 	cmp	al, 53h	;@02BA5
 	je	@@1	;@02BA7
 	test	word ptr ds:[38C4h], 2	;@02BA9
-	jne	L02B97	;@02BAF
+	jne	LEX_DI_TO_LEX_NOT_FAST	;@02BAF
 	cmp	al, 73h	;@02BB1
-	jne	L02B97	;@02BB3
+	jne	LEX_DI_TO_LEX_NOT_FAST	;@02BB3
 @@1:	mov	dx, word ptr ds:[5636h]	; "ES"	;@02BB5
 	jmp	LEX_REGISTER	;@02BB9
-L02BBC:	jmp	LEX_NOT_FAST	;@02BBC
-L02BBF:	jmp	LEX_NAME	;@02BBF
+; LEX_LETTER_E_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_LETTER_E.
+LEX_LETTER_E_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02BBC
+; LEX_LETTER_E_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_LETTER_E.
+LEX_LETTER_E_TO_LEX_NAME:	jmp	LEX_NAME	;@02BBF
 LEX_LETTER_J:	test	word ptr ds:[38C4h], 2	;@02BC2
-	jne	L02BBF	;@02BC8
+	jne	LEX_LETTER_E_TO_LEX_NAME	;@02BC8
 	mov	cx, si	;@02BCA
 	lodsb	;@02BCC
 	cmp	al, 4Dh	;@02BCD
 	je	@@1	;@02BCF
 	test	word ptr ds:[38C4h], 2	;@02BD1
-	jne	L02BBC	;@02BD7
+	jne	LEX_LETTER_E_TO_LEX_NOT_FAST	;@02BD7
 	cmp	al, 6Dh	;@02BD9
-	jne	L02BBC	;@02BDB
+	jne	LEX_LETTER_E_TO_LEX_NOT_FAST	;@02BDB
 @@1:	lodsb	;@02BDD
 	cmp	al, 50h	;@02BDE
 	je	@@2	;@02BE0
 	test	word ptr ds:[38C4h], 2	;@02BE2
-	jne	L02BBC	;@02BE8
+	jne	LEX_LETTER_E_TO_LEX_NOT_FAST	;@02BE8
 	cmp	al, 70h	;@02BEA
-	jne	L02BBC	;@02BEC
+	jne	LEX_LETTER_E_TO_LEX_NOT_FAST	;@02BEC
 @@2:	mov	dx, word ptr ds:[5670h]	; "JMP"	;@02BEE
 	jmp	LEX_REGISTER	;@02BF2
 LEX_LETTER_M:	test	word ptr ds:[38C4h], 2	;@02BF5
-	jne	L02C2B	;@02BFB
+	jne	LEX_LETTER_M_TO_LEX_NAME	;@02BFB
 	mov	cx, si	;@02BFD
 	lodsb	;@02BFF
 	cmp	al, 4Fh	;@02C00
 	je	@@1	;@02C02
 	test	word ptr ds:[38C4h], 2	;@02C04
-	jne	L02C28	;@02C0A
+	jne	LEX_LETTER_M_TO_LEX_NOT_FAST	;@02C0A
 	cmp	al, 6Fh	;@02C0C
-	jne	L02C28	;@02C0E
+	jne	LEX_LETTER_M_TO_LEX_NOT_FAST	;@02C0E
 @@1:	lodsb	;@02C10
 	cmp	al, 56h	;@02C11
 	je	@@2	;@02C13
 	test	word ptr ds:[38C4h], 2	;@02C15
-	jne	L02C28	;@02C1B
+	jne	LEX_LETTER_M_TO_LEX_NOT_FAST	;@02C1B
 	cmp	al, 76h	;@02C1D
-	jne	L02C28	;@02C1F
+	jne	LEX_LETTER_M_TO_LEX_NOT_FAST	;@02C1F
 @@2:	mov	dx, word ptr ds:[566Eh]	; "MOV"	;@02C21
 	jmp	LEX_REGISTER	;@02C25
-L02C28:	jmp	LEX_NOT_FAST	;@02C28
-L02C2B:	jmp	LEX_NAME	;@02C2B
+; LEX_LETTER_M_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_LETTER_M.
+LEX_LETTER_M_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02C28
+; LEX_LETTER_M_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_LETTER_M.
+LEX_LETTER_M_TO_LEX_NAME:	jmp	LEX_NAME	;@02C2B
 LEX_LETTER_P:	test	word ptr ds:[38C4h], 2	;@02C2E
 	jne	@@4	;@02C34
 	mov	cx, si	;@02C36
@@ -6455,7 +6465,7 @@ LEX_LETTER_P:	test	word ptr ds:[38C4h], 2	;@02C2E
 	cmp	al, 75h	;@02C49
 	je	@@5	;@02C4B
 	cmp	al, 6Fh	;@02C4D
-	jne	L02C28	;@02C4F
+	jne	LEX_LETTER_M_TO_LEX_NOT_FAST	;@02C4F
 @@1:	lodsb	;@02C51
 	cmp	al, 50h	;@02C52
 	je	@@2	;@02C54
@@ -6564,7 +6574,8 @@ LEX_NAME:	push	es	;@02D0C
 	test	al, dh	;@02D3D
 	jne	@@1	;@02D3F
 	jmp	short L02D6E	;@02D41
-L02D43:	jmp	REHASH_NAME	;@02D43
+; LEX_NAME_TO_REHASH_NAME: go on at REHASH_NAME: a jump island placed after LEX_NAME.
+LEX_NAME_TO_REHASH_NAME:	jmp	REHASH_NAME	;@02D43
 L02D46:	mov	dl, al	;@02D46
 	lodsb	;@02D48
 	and	dl, 20h	;@02D49
@@ -6589,7 +6600,7 @@ L02D46:	mov	dl, al	;@02D46
 	jne	L02D46	;@02D6C
 L02D6E:	mov	word ptr ds:[3E0Ah], si	;@02D6E
 	cmp	di, word ptr ds:[39B6h]	;@02D72
-	jae	L02D43	;@02D76
+	jae	LEX_NAME_TO_REHASH_NAME	;@02D76
 L02D78:	mov	byte ptr [di], 0Dh	;@02D78
 	mov	si, 3E0Ch	;@02D7B
 	mov	dx, word ptr ds:[5160h]	;@02D7E
