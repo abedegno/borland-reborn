@@ -227,11 +227,11 @@ DGROUP	group	DATA,BSS
 	extrn	GET_DATE:far
 	extrn	DOS_DELETE:far
 	extrn	L11344:far
-	extrn	L1134D:far
-	extrn	L113A1:far
-	extrn	L1143C:far
-	extrn	L1148D:far
-	extrn	L11510:far
+	extrn	ADD_INCLUDE_PATH:far
+	extrn	FIND_INCLUDE:far
+	extrn	SOURCE_INIT:far
+	extrn	OPEN_MAIN_SOURCE:far
+	extrn	PUSH_SOURCE:far
 	extrn	QUEUE_TEXT_LINE:far
 	extrn	START_QUEUED_TEXT:far
 	extrn	L115E0:far
@@ -6114,7 +6114,7 @@ EMIT_PROLOG:	test	byte ptr ds:[38D7h], 1	;@07203
 	pop	es	;@07218
 	mov	di, 1D4Eh	;@07219
 	mov	cx, 9	;@0721C
-	call	far ptr L11510	;@0721F
+	call	far ptr PUSH_SOURCE	;@0721F
 	test	byte ptr ds:[51A3h], 10h	;@07224
 	jne	PROLOG_BY_TYPE	;@07229
 L0722B:	mov	bx, 3A0Ah	;@0722B
@@ -6208,7 +6208,7 @@ EMIT_EPILOG:	test	byte ptr ds:[38D7h], 1	;@072EF
 	pop	es	;@07304
 	mov	di, 1D57h	;@07305
 	mov	cx, 7	;@07308
-	call	far ptr L11510	;@0730B
+	call	far ptr PUSH_SOURCE	;@0730B
 	mov	bx, 5170h	;@07310
 	mov	cl, byte ptr ds:[519Eh]	;@07313
 	xor	ch, ch	;@07317
@@ -6298,7 +6298,7 @@ EMIT_STARTUP:	push	ss	;@073F4
 	pop	es	;@073F5
 	mov	di, 1D5Eh	;@073F6
 	mov	cx, 7	;@073F9
-	call	far ptr L11510	;@073FC
+	call	far ptr PUSH_SOURCE	;@073FC
 	test	byte ptr ds:[516Bh], 4	;@07401
 	mov	bx, 1ECAh	;@07406
 	jne	@@1	;@07409
@@ -6320,7 +6320,7 @@ EMIT_STARTUP_END:	push	ss	;@07439
 	pop	es	;@0743A
 	mov	di, 1D65h	;@0743B
 	mov	cx, 3	;@0743E
-	call	far ptr L11510	;@07441
+	call	far ptr PUSH_SOURCE	;@07441
 	mov	bx, 1E21h	;@07446
 	call	far ptr QUEUE_TEXT_LINE	;@07449
 	call	far ptr START_QUEUED_TEXT	;@0744E
@@ -15966,8 +15966,8 @@ DIR_INCLUDE:	call	DIRECTIVE_START	;@0D622
 	call	PARSE_FILE_NAME	;@0D627
 	jne	ERROR_NEED_FILE_NAME	;@0D62A
 	push	si	;@0D62C
-	call	far ptr L113A1	;@0D62D
-	call	far ptr L1148D	;@0D632
+	call	far ptr FIND_INCLUDE	;@0D62D
+	call	far ptr OPEN_MAIN_SOURCE	;@0D632
 	pop	si	;@0D637
 	jmp	END_OF_STATEMENT	;@0D638
 L0D63B:	call	PARSE_FILE_NAME	;@0D63B
@@ -16128,7 +16128,7 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	pop	es	;@0D7A6
 	mov	di, 2074h	;@0D7A7
 	mov	cx, 8	;@0D7AA
-	call	far ptr L11510	;@0D7AD
+	call	far ptr PUSH_SOURCE	;@0D7AD
 	pop	si	;@0D7B2
 	mov	word ptr ds:[56E2h], 0	;@0D7B3
 	mov	bx, 0D811h	;@0D7B9
@@ -18455,7 +18455,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	mov	si, 20A0h	;@0F019
 	db	0E8h, 16h, 4	; call L0F435	;@0F01C
 @@1:	call	far ptr L11344	;@0F01F
-	call	far ptr L1143C	;@0F024
+	call	far ptr SOURCE_INIT	;@0F024
 	call	far ptr SYMBOLS_INIT	;@0F029
 	call	L042BC	;@0F02E
 	call	TOKENS_RESET	;@0F031
@@ -18569,7 +18569,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	word ptr ds:[5198h], ax	;@0F167
 	db	0E8h, 0E6h, 2	; call SET_DATE_TIME_EQUATES	;@0F16A
 	mov	bx, word ptr ds:[58AEh]	;@0F16D
-	call	far ptr L1148D	;@0F171
+	call	far ptr OPEN_MAIN_SOURCE	;@0F171
 	mov	word ptr ds:[58A8h], ax	;@0F176
 	xor	ax, ax	;@0F179
 	mov	byte ptr ds:[38DDh], al	;@0F17B
@@ -18714,7 +18714,7 @@ L0F366:	xor	si, si	;@0F366
 L0F36C:	cmp	byte ptr ds:[51A0h], 0	;@0F36C
 	ret	;@0F371
 L0F372:	mov	bx, dx	;@0F372
-	call	far ptr L1134D	;@0F374
+	call	far ptr ADD_INCLUDE_PATH	;@0F374
 	ret	;@0F379
 ; ASSEMBLE_LINE: tokenize and assemble one line; a forward reference left unresolved is
 ; "Illegal forward reference".

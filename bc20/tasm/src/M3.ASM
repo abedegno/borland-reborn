@@ -162,11 +162,11 @@ DGROUP	group	DATA,BSS
 	public	FIND_FIRST
 	public	FIND_NEXT
 	public	L11344
-	public	L1134D
-	public	L113A1
-	public	L1143C
-	public	L1148D
-	public	L11510
+	public	ADD_INCLUDE_PATH
+	public	FIND_INCLUDE
+	public	SOURCE_INIT
+	public	OPEN_MAIN_SOURCE
+	public	PUSH_SOURCE
 	public	QUEUE_TEXT_LINE
 	public	START_QUEUED_TEXT
 	public	L115E0
@@ -497,7 +497,8 @@ L11344:	xor	ax, ax	;@11344
 	mov	word ptr ds:[4E3Ah], ax	;@11346
 	mov	word ptr ds:[4E3Ch], ax	;@11349
 	retf	;@1134C
-L1134D:	mov	ax, 1	;@1134D
+; ADD_INCLUDE_PATH: /i: add the directory at BX to the include path list.
+ADD_INCLUDE_PATH:	mov	ax, 1	;@1134D
 	mov	cx, ax	;@11350
 	nosmart
 	call	far ptr ALLOC_BLOCK	;@11352
@@ -531,7 +532,9 @@ L1134D:	mov	ax, 1	;@1134D
 	retf	;@1139B
 @@2:	mov	word ptr ds:[4E3Ah], dx	;@1139C
 	retf	;@113A0
-L113A1:	push	bx	;@113A1
+; FIND_INCLUDE: open the include file named at BX (CX long): as given, then in each include
+; directory.
+FIND_INCLUDE:	push	bx	;@113A1
 	push	cx	;@113A2
 	push	ss	;@113A3
 	pop	es	;@113A4
@@ -613,7 +616,8 @@ L113A1:	push	bx	;@113A1
 	and	al, al	;@11437
 	jne	@@12	;@11439
 	ret	;@1143B
-L1143C:	xor	ax, ax	;@1143C
+; SOURCE_INIT: no source file open, before a pass.
+SOURCE_INIT:	xor	ax, ax	;@1143C
 	mov	word ptr ds:[38C2h], ax	;@1143E
 	mov	word ptr ds:[4EB6h], ax	;@11441
 	mov	word ptr ds:[4EBAh], ax	;@11444
@@ -645,7 +649,7 @@ L1143C:	xor	ax, ax	;@1143C
 	sub	ax, 6	;@11486
 	mov	word ptr ds:[4ECAh], ax	;@11489
 	retf	;@1148C
-L1148D:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
+OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	jb	@@1	;@11490
 	mov	word ptr ds:[4EB6h], cx	;@11492
 	mov	word ptr ds:[4EBCh], cx	;@11496
@@ -697,7 +701,9 @@ L1148D:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	stc	;@1150A
 	mov	sp, word ptr ds:[38BAh]	;@1150B
 	retf	;@1150F
-L11510:	mov	bx, es	;@11510
+; PUSH_SOURCE, OPEN_MAIN_SOURCE: begin reading a source file (an INCLUDE, or the main file),
+; the current one kept to return to.
+PUSH_SOURCE:	mov	bx, es	;@11510
 	mov	si, cx	;@11512
 	db	0E8h, 0BDh, 8	; call L11DD4	;@11514
 	jb	@@1	;@11517
@@ -5224,7 +5230,7 @@ MACRO_CALL_START:	mov	word ptr ds:[4E12h], 2397h	;@02168
 	mov	cl, byte ptr es:[6]	;@0217A
 	xor	ch, ch	;@0217F
 	les	di, dword ptr es:[0]	;@02181
-	call	far ptr L11510	;@02186
+	call	far ptr PUSH_SOURCE	;@02186
 	ret	;@0218B
 L0218C:	mov	es, word ptr ds:[4E10h]	;@0218C
 	mov	cx, word ptr es:[0Ah]	;@02190

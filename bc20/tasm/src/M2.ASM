@@ -503,7 +503,7 @@ LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	call	L10347	;@0FE3B
 	mov	al, 20h	;@0FE3E
 	stosb	;@0FE40
-	call	L10360	;@0FE41
+	call	PUT_TIME	;@0FE41
 	sub	di, 6	;@0FE44
 	mov	word ptr es:[2], di	;@0FE47
 	mov	es, word ptr ds:[3930h]	;@0FE4C
@@ -707,7 +707,7 @@ LIST_PAGE_BREAK:	cmp	byte ptr ds:[3997h], 1	;@10036
 	call	LIST_FORM_FEED	;@1003D
 @@1:	retf	;@10040
 LIST_FORM_FEED:	mov	cx, 2	;@10041
-	call	L106D5	;@10044
+	call	LIST_ROOM_FLUSH	;@10044
 	mov	al, 0Ch	;@10047
 	stosb	;@10049
 	call	L106C5	;@1004A
@@ -716,7 +716,7 @@ LIST_FORM_FEED:	mov	cx, 2	;@10041
 LIST_TOP_OF_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10053
 	jne	@@1	;@10058
 	call	LIST_FORM_FEED	;@1005A
-@@1:	jmp	L1071D	;@1005D
+@@1:	jmp	LIST_FLUSH	;@1005D
 ; LIST_TEXT: the source text BX into the text field.
 LIST_TEXT:	mov	si, bx	;@10060
 	mov	bx, 391Ah	;@10062
@@ -895,24 +895,24 @@ LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
 	stosw	;@101E7
 	call	BUFFER_ADVANCE	;@101E8
 	retf	;@101EB
-L101EC:	call	L103B4	;@101EC
+L101EC:	call	LIST_SOURCE_LINE	;@101EC
 	retf	;@101EF
 L101F0:	test	word ptr ds:[5198h], 400h	;@101F0
 	je	@@1	;@101F6
 	mov	bx, ax	;@101F8
-	call	L107C7	;@101FA
+	call	NEW_XREF_ENTRY	;@101FA
 	mov	byte ptr es:[6], 1	;@101FD
-	call	L10811	;@10203
+	call	XREF_ADD	;@10203
 @@1:	retf	;@10206
 L10207:	test	word ptr ds:[5198h], 400h	;@10207
 	je	@@1	;@1020D
-	call	L107C7	;@1020F
-	call	L10811	;@10212
+	call	NEW_XREF_ENTRY	;@1020F
+	call	XREF_ADD	;@10212
 @@1:	retf	;@10215
 L10216:	mov	bx, ax	;@10216
-	call	L107C7	;@10218
+	call	NEW_XREF_ENTRY	;@10218
 	mov	byte ptr es:[6], 2	;@1021B
-	call	L10811	;@10221
+	call	XREF_ADD	;@10221
 	retf	;@10224
 SET_DEPTH_WIDTH:	mov	bx, 38F2h	;@10225
 ; SET_FIELD_WIDTH, SET_DEPTH_WIDTH, SET_LINUM_WIDTH, SET_PCNT_WIDTH: the width CL of a listing
@@ -947,18 +947,18 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10251
 	inc	word ptr ds:[396Eh]	;@10264
 	mov	cx, word ptr ds:[392Ah]	;@10268
 	add	cx, 14h	;@1026C
-	call	L106CA	;@1026F
+	call	LIST_ROOM	;@1026F
 	mov	bx, 3924h	;@10272
 	call	@@2	;@10275
 	mov	si, 450h	;@10278
 	call	COPY_STRING	;@1027B
 	call	PUT_PAGE_NUMBER	;@1027E
-	call	L10683	;@10281
+	call	LIST_WRITE_LINE	;@10281
 	mov	cx, word ptr ds:[3934h]	;@10284
-	call	L106CA	;@10288
+	call	LIST_ROOM	;@10288
 	mov	bx, 392Eh	;@1028B
 	call	@@3	;@1028E
-	call	L10683	;@10291
+	call	LIST_WRITE_LINE	;@10291
 	push	ss	;@10294
 	pop	es	;@10295
 	mov	di, 51ABh	;@10296
@@ -966,18 +966,18 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10251
 	push	cs	;@1029D
 	call	SET_TITLE	;@1029E
 	mov	cx, word ptr ds:[393Eh]	;@102A1
-	call	L106CA	;@102A5
+	call	LIST_ROOM	;@102A5
 	mov	bx, 3938h	;@102A8
 	call	@@3	;@102AB
-	call	L10683	;@102AE
+	call	LIST_WRITE_LINE	;@102AE
 	mov	cx, word ptr ds:[3948h]	;@102B1
-	call	L106CA	;@102B5
+	call	LIST_ROOM	;@102B5
 	mov	bx, 3942h	;@102B8
 	call	@@3	;@102BB
-	call	L10683	;@102BE
+	call	LIST_WRITE_LINE	;@102BE
 	xor	cx, cx	;@102C1
-	call	L106CA	;@102C3
-	call	L10683	;@102C6
+	call	LIST_ROOM	;@102C3
+	call	LIST_WRITE_LINE	;@102C6
 	add	word ptr ds:[3972h], 5	;@102C9
 	pop	si	;@102CE
 @@1:	ret	;@102CF
@@ -1051,7 +1051,9 @@ L10347:	push	es	;@10347
 	call	GET_DATE	;@1034A
 	pop	di	;@1034D
 	pop	es	;@1034E
-L1034F:	push	cx	;@1034F
+; PUT_THREE_NUMBERS, PUT_TIME: three two-digit numbers (CH, CL, DH) with separators AL between;
+; PUT_TIME puts DOS's time so.
+PUT_THREE_NUMBERS:	push	cx	;@1034F
 	mov	cl, ch	;@10350
 	call	PUT_DECIMAL_99	;@10352
 	stosb	;@10355
@@ -1060,13 +1062,13 @@ L1034F:	push	cx	;@1034F
 	stosb	;@1035A
 	mov	cl, dh	;@1035B
 	jmp	PUT_DECIMAL_99	;@1035D
-L10360:	push	es	;@10360
+PUT_TIME:	push	es	;@10360
 	push	di	;@10361
 	push	cs	;@10362
 	call	GET_TIME	;@10363
 	pop	di	;@10366
 	pop	es	;@10367
-	jmp	L1034F	;@10368
+	jmp	PUT_THREE_NUMBERS	;@10368
 ; PUT_PAGE_NUMBER: "section-page" ([3970h], [396Eh]; the section only when not 0).
 PUT_PAGE_NUMBER:	mov	cx, word ptr ds:[3970h]	;@1036A
 	jcxz	@@1	;@1036E
@@ -1097,7 +1099,9 @@ LIST_LINE_OUT:	cmp	byte ptr ds:[3998h], 0	;@1037D
 	mov	byte ptr ds:[3999h], 0	;@103AC
 	jmp	LIST_LINE_OUT	;@103B1
 @@2:	ret	;@103B3
-L103B4:	mov	ax, word ptr ds:[391Ah]	;@103B4
+; LIST_SOURCE_LINE: write the current line's listing line (fields, code bytes, text), with
+; continuation lines for code bytes that do not fit.
+LIST_SOURCE_LINE:	mov	ax, word ptr ds:[391Ah]	;@103B4
 	mov	word ptr ds:[391Ch], ax	;@103B7
 	mov	ax, word ptr ds:[3956h]	;@103BA
 	mov	word ptr ds:[3958h], ax	;@103BD
@@ -1125,15 +1129,17 @@ L103B4:	mov	ax, word ptr ds:[391Ah]	;@103B4
 	mov	bx, 391Ah	;@10406
 	call	BUFFER_CLEAR	;@10409
 	ret	;@1040C
-L1040D:	mov	ax, word ptr ds:[397Ch]	;@1040D
+; LIST_HEADING_LINE, LIST_FIELDS_LINE: a listing page's heading line, and a source line's
+; fields (depth, line number).
+LIST_HEADING_LINE:	mov	ax, word ptr ds:[397Ch]	;@1040D
 	mov	word ptr ds:[395Ch], ax	;@10410
 	mov	cx, ax	;@10413
 	add	cx, 3	;@10415
-	call	L106CA	;@10418
+	call	LIST_ROOM	;@10418
 	mov	bx, 3956h	;@1041B
-	call	L1047B	;@1041E
-	jmp	L10683	;@10421
-L10424:	mov	ax, word ptr ds:[38FCh]	;@10424
+	call	PUT_FIELD	;@1041E
+	jmp	LIST_WRITE_LINE	;@10421
+LIST_FIELDS_LINE:	mov	ax, word ptr ds:[38FCh]	;@10424
 	mov	word ptr ds:[38FEh], ax	;@10427
 	mov	bx, 38FCh	;@1042A
 	call	BUFFER_POINTER	;@1042D
@@ -1142,7 +1148,7 @@ L10424:	mov	ax, word ptr ds:[38FCh]	;@10424
 	call	PUT_DECIMAL	;@10438
 	call	BUFFER_SET_LENGTH	;@1043B
 	call	FIELDS_WIDTH_TEXT	;@1043E
-	call	L106CA	;@10441
+	call	LIST_ROOM	;@10441
 	mov	bx, 38F2h	;@10444
 	call	L10510	;@10447
 	mov	bx, 38FCh	;@1044A
@@ -1150,12 +1156,14 @@ L10424:	mov	ax, word ptr ds:[38FCh]	;@10424
 	mov	bx, 3906h	;@10450
 	call	L10510	;@10453
 	mov	bx, 3910h	;@10456
-	call	L10468	;@10459
+	call	PUT_FIELD_PADDED	;@10459
 	mov	bx, 391Ah	;@1045C
-	call	L1047B	;@1045F
+	call	PUT_FIELD	;@1045F
 	call	TRIM_BLANKS	;@10462
-	jmp	L10683	;@10465
-L10468:	call	L1047B	;@10468
+	jmp	LIST_WRITE_LINE	;@10465
+; PUT_FIELD_PADDED, PUT_FIELD: a text buffer's contents into the listing line at its field,
+; padded with blanks to the field's width.
+PUT_FIELD_PADDED:	call	PUT_FIELD	;@10468
 	cmp	word ptr [bx+6], 0	;@1046B
 	je	@@1	;@1046F
 	mov	cx, dx	;@10471
@@ -1163,7 +1171,7 @@ L10468:	call	L1047B	;@10468
 	mov	al, 20h	;@10476
 	rep stosb	;@10478
 @@1:	ret	;@1047A
-L1047B:	mov	ax, word ptr [bx+2]	;@1047B
+PUT_FIELD:	mov	ax, word ptr [bx+2]	;@1047B
 	mov	dx, word ptr [bx+6]	;@1047E
 	and	ax, ax	;@10481
 	je	@@2	;@10483
@@ -1384,7 +1392,9 @@ BUFFER_CLEAR:	mov	ax, word ptr [bx]	;@10665
 	and	ax, ax	;@1067E
 	jne	@@1	;@10680
 	ret	;@10682
-L10683:	push	si	;@10683
+; LIST_WRITE_LINE: end the listing line built at [3966h] (trailing blanks off, tabs for blanks
+; when they line up) and keep it in the output buffer.
+LIST_WRITE_LINE:	push	si	;@10683
 	mov	si, word ptr ds:[3966h]	;@10684
 	push	es	;@10688
 	pop	ds	;@10689
@@ -1425,18 +1435,20 @@ L10683:	push	si	;@10683
 	stosw	;@106C4
 L106C5:	mov	word ptr ds:[3960h], di	;@106C5
 	ret	;@106C9
-L106CA:	add	cx, 2	;@106CA
-	call	L106D5	;@106CD
+; LIST_ROOM, LIST_ROOM_FLUSH, LIST_FLUSH: make room for CX bytes in the listing's output buffer,
+; writing it to the file when full.
+LIST_ROOM:	add	cx, 2	;@106CA
+	call	LIST_ROOM_FLUSH	;@106CD
 	mov	word ptr ds:[3966h], di	;@106D0
 	ret	;@106D4
-L106D5:	les	di, dword ptr ds:[3960h]	;@106D5
+LIST_ROOM_FLUSH:	les	di, dword ptr ds:[3960h]	;@106D5
 	add	cx, di	;@106D9
 	cmp	cx, word ptr ds:[3964h]	;@106DB
 	ja	@@1	;@106DF
 	ret	;@106E1
 @@1:	mov	ax, word ptr ds:[3960h]	;@106E2
 	and	ax, 0F000h	;@106E5
-	je	L1071D	;@106E8
+	je	LIST_FLUSH	;@106E8
 	mov	cx, ax	;@106EA
 	mov	ax, word ptr ds:[3962h]	;@106EC
 	xor	dx, dx	;@106EF
@@ -1461,7 +1473,7 @@ L106D5:	les	di, dword ptr ds:[3960h]	;@106D5
 	mov	word ptr ds:[3960h], di	;@10715
 	ret	;@10719
 @@2:	jmp	L0FFC6	;@1071A
-L1071D:	mov	cx, word ptr ds:[3960h]	;@1071D
+LIST_FLUSH:	mov	cx, word ptr ds:[3960h]	;@1071D
 	mov	ax, word ptr ds:[3962h]	;@10721
 	xor	dx, dx	;@10724
 	mov	bx, word ptr ds:[396Ch]	;@10726
@@ -1551,7 +1563,9 @@ L107A4:	lodsb	;@107A4
 @@2:	add	al, 37h	;@107C3
 	stosb	;@107C5
 	ret	;@107C6
-L107C7:	cmp	word ptr ds:[38EAh], 0	;@107C7
+; NEW_XREF_ENTRY, XREF_ADD: a cross-reference entry (from a pool of 100h paragraphs) linked to its
+; symbol's list, in line order.
+NEW_XREF_ENTRY:	cmp	word ptr ds:[38EAh], 0	;@107C7
 	jne	@@1	;@107CC
 	mov	ax, 1	;@107CE
 	mov	cx, 100h	;@107D1
@@ -1577,7 +1591,7 @@ L107C7:	cmp	word ptr ds:[38EAh], 0	;@107C7
 	mov	ax, word ptr ds:[5152h]	;@10809
 	mov	word ptr es:[0Ch], ax	;@1080C
 	ret	;@10810
-L10811:	mov	bx, es	;@10811
+XREF_ADD:	mov	bx, es	;@10811
 	mov	cx, word ptr ds:[3994h]	;@10813
 	jcxz	@@9	;@10817
 @@1:	mov	dx, word ptr es:[8]	;@10819
@@ -1663,7 +1677,7 @@ L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	je	@@2	;@108D8
 	cmp	al, 7	;@108DA
 	je	@@2	;@108DC
-@@1:	call	L107C7	;@108DE
+@@1:	call	NEW_XREF_ENTRY	;@108DE
 	mov	byte ptr es:[6], 4	;@108E1
 	call	@@3	;@108E7
 @@2:	retf	;@108EA
@@ -2258,15 +2272,15 @@ SYMTAB_LINE_OUT:	mov	ax, word ptr ds:[3910h]	;@10EB5
 	call	BUFFER_CLEAR	;@10ED9
 	ret	;@10EDC
 L10EDD:	call	FIELDS_WIDTH_ALL	;@10EDD
-	call	L106CA	;@10EE0
+	call	LIST_ROOM	;@10EE0
 	mov	bx, 391Ah	;@10EE3
-	call	L10468	;@10EE6
+	call	PUT_FIELD_PADDED	;@10EE6
 	mov	bx, 3910h	;@10EE9
-	call	L10468	;@10EEC
+	call	PUT_FIELD_PADDED	;@10EEC
 	mov	bx, 394Ch	;@10EEF
-	call	L1047B	;@10EF2
+	call	PUT_FIELD	;@10EF2
 	call	TRIM_BLANKS	;@10EF5
-	jmp	L10683	;@10EF8
+	jmp	LIST_WRITE_LINE	;@10EF8
 ; SYMTAB_START: a page break unless six more lines fit, then the page heading.
 SYMTAB_START:	mov	es, word ptr ds:[3962h]	;@10EFB
 	cmp	byte ptr ds:[3997h], 1	;@10EFF
@@ -2278,23 +2292,23 @@ SYMTAB_START:	mov	es, word ptr ds:[3962h]	;@10EFB
 	call	LIST_FORM_FEED	;@10F12
 @@1:	call	LIST_NEW_PAGE	;@10F15
 	xor	cx, cx	;@10F18
-	call	L106CA	;@10F1A
-	call	L10683	;@10F1D
+	call	LIST_ROOM	;@10F1A
+	call	LIST_WRITE_LINE	;@10F1D
 	call	FIELDS_WIDTH_TEXT	;@10F20
-	call	L106CA	;@10F23
+	call	LIST_ROOM	;@10F23
 	mov	bx, 391Ah	;@10F26
-	call	L10468	;@10F29
+	call	PUT_FIELD_PADDED	;@10F29
 	mov	bx, 3910h	;@10F2C
-	call	L10468	;@10F2F
+	call	PUT_FIELD_PADDED	;@10F2F
 	test	word ptr ds:[5198h], 800h	;@10F32
 	je	@@2	;@10F38
 	mov	bx, 394Ch	;@10F3A
-	call	L10468	;@10F3D
+	call	PUT_FIELD_PADDED	;@10F3D
 @@2:	call	TRIM_BLANKS	;@10F40
-	call	L10683	;@10F43
+	call	LIST_WRITE_LINE	;@10F43
 	xor	cx, cx	;@10F46
-	call	L106CA	;@10F48
-	call	L10683	;@10F4B
+	call	LIST_ROOM	;@10F48
+	call	LIST_WRITE_LINE	;@10F4B
 	add	word ptr ds:[3972h], 3	;@10F4E
 	mov	bx, 394Ch	;@10F53
 	call	BUFFER_CLEAR	;@10F56
@@ -2321,10 +2335,10 @@ L10F73:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	mov	bx, 391Ah	;@10F90
 	jmp	BUFFER_CLEAR	;@10F93
 L10F96:	mov	cx, word ptr ds:[397Ch]	;@10F96
-	call	L106CA	;@10F9A
+	call	LIST_ROOM	;@10F9A
 	mov	bx, 391Ah	;@10F9D
-	call	L1047B	;@10FA0
-	jmp	L10683	;@10FA3
+	call	PUT_FIELD	;@10FA0
+	jmp	LIST_WRITE_LINE	;@10FA3
 ; XREF_FILE_RECORD: the cross-reference file's first record (type 0), the name at SI.
 XREF_FILE_RECORD:	mov	ax, ds	;@10FA6
 	mov	es, ax	;@10FA8
