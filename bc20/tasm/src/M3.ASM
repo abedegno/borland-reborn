@@ -57,7 +57,7 @@ DGROUP	group	DATA,BSS
 	public	L007A1
 	public	L007F7
 	public	L0080F
-	public	L0081F
+	public	IS_RECORD
 	public	L00853
 	public	L00877
 	public	L008AD
@@ -2814,7 +2814,8 @@ L0080F:	mov	bp, ds	;@0080F
 	mov	ax, ds	;@0081A
 	mov	ds, bp	;@0081C
 	ret	;@0081E
-L0081F:	mov	bp, ds	;@0081F
+; IS_RECORD: zero flag when the symbol AX is a record (kind 0Dh).
+IS_RECORD:	mov	bp, ds	;@0081F
 	mov	ds, ax	;@00821
 	mov	al, byte ptr ds:[7]	;@00823
 	and	al, 3Fh	;@00826

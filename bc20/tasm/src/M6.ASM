@@ -86,7 +86,7 @@ DGROUP	group	DATA,BSS
 	extrn	L007A1:near
 	extrn	L007F7:near
 	extrn	L0080F:near
-	extrn	L0081F:near
+	extrn	IS_RECORD:near
 	extrn	L00853:near
 	extrn	L00877:near
 	extrn	L008AD:near
@@ -5469,7 +5469,9 @@ L06A59:	mov	ax, cx	;@06A59
 	call	ERROR_REPORT_IF	;@06A7B
 	xor	al, al	;@06A7E
 	ret	;@06A80
-L06A81:	mov	ax, cx	;@06A81
+; TERM_UNDEFINED: a symbol not yet defined (kind 0) as a term: a forward reference, unless it is
+; a type name it can be taken as.
+TERM_UNDEFINED:	mov	ax, cx	;@06A81
 	test	byte ptr ds:[516Bh], 1	;@06A83
 	je	@@1	;@06A88
 	cmp	ax, word ptr ds:[585Ch]	; "PROC"	;@06A8A
@@ -5620,7 +5622,9 @@ L06C34:	call	XREF_NOTE_USE	;@06C34
 	mov	word ptr es:[1Ah], bx	;@06C48
 	xor	al, al	;@06C4D
 	ret	;@06C4F
-L06C50:	call	XREF_NOTE_USE	;@06C50
+; TERM_RECORD, TERM_RECORD_FIELD: a record (kind 0Dh) as a term is its mask; a record field
+; (kind 0Ah) is its shift count.
+TERM_RECORD:	call	XREF_NOTE_USE	;@06C50
 	mov	ax, bx	;@06C53
 	push	es	;@06C55
 	push	bx	;@06C56
@@ -5634,7 +5638,7 @@ L06C50:	call	XREF_NOTE_USE	;@06C50
 	mov	word ptr es:[0Ch], dx	;@06C67
 	xor	al, al	;@06C6C
 	ret	;@06C6E
-L06C6F:	call	XREF_NOTE_USE	;@06C6F
+TERM_RECORD_FIELD:	call	XREF_NOTE_USE	;@06C6F
 	push	es	;@06C72
 	mov	es, bx	;@06C73
 L06C75:	call	L00AEF	;@06C75
@@ -11173,7 +11177,7 @@ EXPR_TYPE_PREFIX:	push	ss	;@0A8BD
 	call	L00853	;@0A8F9
 	jne	@@6	;@0A8FC
 	add	si, 2	;@0A8FE
-	call	L0081F	;@0A901
+	call	IS_RECORD	;@0A901
 	je	@@4	;@0A904
 	jmp	L05B19	;@0A906
 @@4:	jmp	L05B30	;@0A909
