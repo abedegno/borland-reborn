@@ -220,7 +220,7 @@ DGROUP	group	DATA,BSS
 	extrn	SET_TEXT_WIDTH:far
 	extrn	SET_TAB_SIZE:far
 	extrn	L11156:far
-	extrn	L1119A:far
+	extrn	FREE_HASH_TABLE:far
 	extrn	L111AB:far
 	extrn	L111FB:far
 	extrn	L11293:far
@@ -18180,7 +18180,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	db	0E9h, 0A3h, 3	; jmp L0F435	;@0F08F
 @@2:	ret	;@0F092
 L0F093:	call	L047BC	;@0F093
-	call	far ptr L1119A	;@0F096
+	call	far ptr FREE_HASH_TABLE	;@0F096
 	call	far ptr L1164A	;@0F09B
 	ret	;@0F0A0
 L0F0A1:	push	ax	;@0F0A1

@@ -145,7 +145,7 @@ DGROUP	group	DATA,BSS
 	public	NEXT_TOKEN
 	public	L02F73
 	public	L02FA3
-	public	L1119A
+	public	FREE_HASH_TABLE
 	public	L111AB
 	public	L111FB
 	public	L1122D
@@ -235,7 +235,7 @@ DGROUP	group	DATA,BSS
 	extrn	LIST_TEXT:far
 	extrn	L100A6:near
 	extrn	L108C1:far
-	extrn	L10B6F:far
+	extrn	SYMTAB_VALUE_LINE:far
 	extrn	L10BAA:far
 	extrn	L121FD:near
 	extrn	L12222:near
@@ -264,7 +264,8 @@ DGROUP	group	DATA,BSS
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-L1119A:	mov	ax, word ptr ds:[399Eh]	;@1119A
+; FREE_HASH_TABLE: free the symbol hash table ([399Eh], [39A0h] paragraphs).
+FREE_HASH_TABLE:	mov	ax, word ptr ds:[399Eh]	;@1119A
 	and	ax, ax	;@1119D
 	je	@@1	;@1119F
 	mov	dx, word ptr ds:[39A0h]	;@111A1
@@ -1956,7 +1957,7 @@ C0F9B	ends
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 	db	9Ah	;@00082
-	dd	L10B6F
+	dd	SYMTAB_VALUE_LINE
 	db	0C3h, 9Ah
 	dd	L10BAA
 	db	0C3h, 9Ah

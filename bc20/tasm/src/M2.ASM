@@ -54,7 +54,7 @@ DGROUP	group	DATA,BSS
 	public	SET_TEXT_WIDTH
 	public	SET_TAB_SIZE
 	public	L108C1
-	public	L10B6F
+	public	SYMTAB_VALUE_LINE
 	public	L10BAA
 	public	L11156
 	extrn	L0003E:far
@@ -623,7 +623,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	jne	@@1	;@0FF6F
 	and	word ptr ds:[5198h], 0FCFFh	;@0FF71
 @@1:	and	word ptr ds:[5198h], -41h	;@0FF77
-	call	L1093E	;@0FF7C
+	call	LIST_SYMBOLS	;@0FF7C
 	call	LIST_TOP_OF_PAGE	;@0FF7F
 	mov	si, 38Ch	;@0FF82
 	call	L0FEC8	;@0FF85
@@ -665,7 +665,7 @@ L0FFD1:	push	si	;@0FFD1
 	xor	ax, ax	;@0FFE2
 	mov	word ptr ds:[3960h], ax	;@0FFE4
 	mov	word ptr ds:[396Ah], ax	;@0FFE7
-	call	L10FA6	;@0FFEA
+	call	XREF_FILE_RECORD	;@0FFEA
 	push	cs	;@0FFED
 	call	LIST_CLOSE	;@0FFEE
 	jb	L0FFF4	;@0FFF1
@@ -1702,9 +1702,10 @@ L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	ret	;@10938
 @@9:	mov	word ptr ds:[3994h], bx	;@10939
 	ret	;@1093D
-L1093E:	call	L108B8	;@1093E
+; LIST_SYMBOLS: the symbol table's "Symbol Name" part: every symbol, sorted, a line each.
+LIST_SYMBOLS:	call	L108B8	;@1093E
 	call	HEADING_SYMBOLS	;@10941
-	call	L10EFB	;@10944
+	call	SYMTAB_START	;@10944
 	call	@@11	;@10947
 	jcxz	@@2	;@1094A
 	mov	word ptr ds:[3992h], cx	;@1094C
@@ -1752,7 +1753,7 @@ L1093E:	call	L108B8	;@1093E
 	mov	byte ptr ds:[399Ah], 0	;@109CE
 	mov	bx, word ptr ds:[38F0h]	;@109D3
 	call	word ptr [bx+2]	;@109D7
-	call	L10EFB	;@109DA
+	call	SYMTAB_START	;@109DA
 @@9:	mov	bx, word ptr ds:[38F0h]	;@109DD
 	call	word ptr [bx+4]	;@109E1
 	jmp	@@5	;@109E4
@@ -1832,7 +1833,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	es, word ptr ds:[3982h]	;@10AB6
 	mov	ax, 2	;@10ABA
 	push	es	;@10ABD
-	call	L10CEB	;@10ABE
+	call	SYMTAB_NAME	;@10ABE
 	pop	es	;@10AC1
 	call	@@9	;@10AC2
 	call	L10C63	;@10AC5
@@ -1852,7 +1853,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	je	@@10	;@10AEF
 	mov	si, 471h	;@10AF1
 	call	COPY_STRING	;@10AF4
-	call	L10CB1	;@10AF7
+	call	SYMTAB_HEX_VALUE	;@10AF7
 	mov	si, 48Bh	;@10AFA
 	call	COPY_STRING	;@10AFD
 	pop	cx	;@10B00
@@ -1865,7 +1866,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	je	@@11	;@10B12
 	mov	si, 46Ch	;@10B14
 @@11:	call	COPY_STRING	;@10B17
-	call	L10CB1	;@10B1A
+	call	SYMTAB_HEX_VALUE	;@10B1A
 	mov	cl, 4	;@10B1D
 	mov	si, word ptr ds:[398Ah]	;@10B1F
 	and	si, 0E0h	;@10B23
@@ -1890,26 +1891,27 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 @@12:	pop	si	;@10B51
 	mov	word ptr ds:[3976h], ax	;@10B52
 	mov	word ptr ds:[3978h], cx	;@10B55
-	call	L10CB1	;@10B59
+	call	SYMTAB_HEX_VALUE	;@10B59
 @@13:	jmp	BUFFER_SET_LENGTH	;@10B5C
 L10B5F:	call	L10C5C	;@10B5F
 	mov	es, word ptr ds:[3982h]	;@10B62
 	mov	si, 82h	;@10B66
 	call	far ptr L0006E	;@10B69
 	ret	;@10B6E
-L10B6F:	mov	word ptr ds:[3976h], ax	;@10B6F
+; SYMTAB_VALUE_LINE: a symbol-table line with a value (DX:AX), a type (BL), and a size (CX).
+SYMTAB_VALUE_LINE:	mov	word ptr ds:[3976h], ax	;@10B6F
 	mov	word ptr ds:[3978h], dx	;@10B72
 	mov	byte ptr ds:[3996h], bl	;@10B76
 	mov	word ptr ds:[3986h], cx	;@10B7A
 	mov	ax, 1	;@10B7E
-	call	L10CEB	;@10B81
+	call	SYMTAB_NAME	;@10B81
 	mov	bx, 3910h	;@10B84
 	call	BUFFER_POINTER	;@10B87
-	call	L10CC7	;@10B8A
-	call	L10CB1	;@10B8D
+	call	SYMTAB_TYPE_NAME	;@10B8A
+	call	SYMTAB_HEX_VALUE	;@10B8D
 	call	L10CD9	;@10B90
 	call	BUFFER_ADVANCE	;@10B93
-	call	L10EB5	;@10B96
+	call	SYMTAB_LINE_OUT	;@10B96
 	retf	;@10B99
 L10B9A:	call	L10C5C	;@10B9A
 	mov	es, word ptr ds:[3982h]	;@10B9D
@@ -1918,7 +1920,7 @@ L10B9A:	call	L10C5C	;@10B9A
 	ret	;@10BA9
 L10BAA:	mov	word ptr ds:[3976h], cx	;@10BAA
 	mov	ax, 1	;@10BAE
-	call	L10CEB	;@10BB1
+	call	SYMTAB_NAME	;@10BB1
 	mov	bx, 3910h	;@10BB4
 	call	BUFFER_POINTER	;@10BB7
 	mov	si, 3976h	;@10BBA
@@ -1931,7 +1933,7 @@ L10BAA:	mov	word ptr ds:[3976h], cx	;@10BAA
 	mov	si, 3977h	;@10BCD
 	call	PUT_HEX	;@10BD0
 	call	BUFFER_ADVANCE	;@10BD3
-	call	L10EB5	;@10BD6
+	call	SYMTAB_LINE_OUT	;@10BD6
 	retf	;@10BD9
 L10BDA:	mov	es, cx	;@10BDA
 	mov	ax, word ptr ds:[5198h]	;@10BDC
@@ -1968,14 +1970,14 @@ L10BDA:	mov	es, cx	;@10BDA
 	mov	word ptr ds:[3988h], di	;@10C34
 	mov	bx, 3910h	;@10C38
 	call	BUFFER_POINTER	;@10C3B
-	call	L10CC7	;@10C3E
-	call	L10D5B	;@10C41
+	call	SYMTAB_TYPE_NAME	;@10C3E
+	call	SYMTAB_SEGMENT	;@10C41
 	test	byte ptr ds:[3996h], 10h	;@10C44
 	je	@@5	;@10C49
 	mov	si, 582h	;@10C4B
 	call	COPY_STRING	;@10C4E
 	jmp	short @@6	;@10C51
-@@5:	call	L10CB1	;@10C53
+@@5:	call	SYMTAB_HEX_VALUE	;@10C53
 @@6:	call	L10CD9	;@10C56
 	call	BUFFER_ADVANCE	;@10C59
 L10C5C:	mov	es, word ptr ds:[3982h]	;@10C5C
@@ -2010,8 +2012,9 @@ L10C63:	test	word ptr ds:[5198h], 800h	;@10C63
 	stosw	;@10CA8
 	jmp	@@1	;@10CA9
 @@3:	call	BUFFER_SET_LENGTH	;@10CAB
-@@4:	jmp	L10EB5	;@10CAE
-L10CB1:	mov	si, 3976h	;@10CB1
+@@4:	jmp	SYMTAB_LINE_OUT	;@10CAE
+; SYMTAB_HEX_VALUE: the value at 3976h in hex (four or eight digits) and a blank.
+SYMTAB_HEX_VALUE:	mov	si, 3976h	;@10CB1
 	mov	cx, 2	;@10CB4
 	cmp	word ptr ds:[3978h], 0	;@10CB7
 	je	@@1	;@10CBC
@@ -2020,7 +2023,8 @@ L10CB1:	mov	si, 3976h	;@10CB1
 	mov	al, 20h	;@10CC3
 	stosb	;@10CC5
 	ret	;@10CC6
-L10CC7:	mov	al, byte ptr ds:[3996h]	;@10CC7
+; SYMTAB_TYPE_NAME: the name of a symbol's type ([3996h]), from the table at 43Ah.
+SYMTAB_TYPE_NAME:	mov	al, byte ptr ds:[3996h]	;@10CC7
 	and	ax, 0Fh	;@10CCA
 	mov	si, 43Ah	;@10CCD
 	add	si, ax	;@10CD0
@@ -2035,7 +2039,8 @@ L10CD9:	mov	al, byte ptr ds:[3996h]	;@10CD9
 @@1:	mov	cx, word ptr ds:[3986h]	;@10CE3
 	jmp	short L10D45	;@10CE7
 L10CE9:	xor	ax, ax	;@10CE9
-L10CEB:	push	es	;@10CEB
+; SYMTAB_NAME: the symbol's name at the start of the line, padded to AX columns.
+SYMTAB_NAME:	push	es	;@10CEB
 	push	ax	;@10CEC
 	mov	bx, 391Ah	;@10CED
 	call	BUFFER_POINTER	;@10CF0
@@ -2103,7 +2108,8 @@ L10D45:	push	bx	;@10D45
 	pop	ds	;@10D58
 	pop	bx	;@10D59
 	ret	;@10D5A
-L10D5B:	mov	ax, word ptr ds:[3982h]	;@10D5B
+; SYMTAB_SEGMENT: a symbol's segment and ":", or "----:" when it has none.
+SYMTAB_SEGMENT:	mov	ax, word ptr ds:[3982h]	;@10D5B
 	mov	cx, word ptr ds:[3988h]	;@10D5E
 	jcxz	@@2	;@10D62
 	cmp	ax, cx	;@10D64
@@ -2115,7 +2121,11 @@ L10D5B:	mov	ax, word ptr ds:[3982h]	;@10D5B
 @@2:	mov	si, 57Dh	;@10D6F
 	call	COPY_STRING	;@10D72
 	jmp	@@1	;@10D75
-L10D77:	mov	es, word ptr ds:[3982h]	;@10D77
+; SYMTAB_NEAR, SYMTAB_ALIAS, SYMTAB_TEXT, SYMTAB_EXTERN, SYMTAB_NUMBER, SYMTAB_NUMBER_2: the
+; type and value columns of a symbol-table line, by the symbol's kind: "Near" and its address,
+; "Alias" and its target, "Text" and the text macro's text, "Abs ---- Extern", "Number" and
+; its value.
+SYMTAB_NEAR:	mov	es, word ptr ds:[3982h]	;@10D77
 	call	far ptr L0004E	;@10D7B
 	mov	word ptr ds:[3976h], ax	;@10D80
 	mov	word ptr ds:[3978h], dx	;@10D83
@@ -2124,10 +2134,10 @@ L10D77:	mov	es, word ptr ds:[3982h]	;@10D77
 	call	BUFFER_POINTER	;@10D8E
 	mov	si, 5E7h	;@10D91
 	call	COPY_STRING	;@10D94
-	call	L10D5B	;@10D97
-	call	L10CB1	;@10D9A
+	call	SYMTAB_SEGMENT	;@10D97
+	call	SYMTAB_HEX_VALUE	;@10D9A
 	jmp	BUFFER_ADVANCE	;@10D9D
-L10DA0:	mov	si, 597h	;@10DA0
+SYMTAB_ALIAS:	mov	si, 597h	;@10DA0
 	call	COPY_STRING	;@10DA3
 	call	BUFFER_ADVANCE	;@10DA6
 	mov	es, word ptr ds:[3982h]	;@10DA9
@@ -2143,7 +2153,7 @@ L10DA0:	mov	si, 597h	;@10DA0
 	rep movsb	;@10DC6
 	pop	ds	;@10DC8
 	jmp	BUFFER_ADVANCE	;@10DC9
-L10DCC:	mov	si, 58Fh	;@10DCC
+SYMTAB_TEXT:	mov	si, 58Fh	;@10DCC
 	call	COPY_STRING	;@10DCF
 	call	BUFFER_ADVANCE	;@10DD2
 	mov	es, word ptr ds:[3982h]	;@10DD5
@@ -2162,13 +2172,13 @@ L10DCC:	mov	si, 58Fh	;@10DCC
 	stosb	;@10DF4
 	call	BUFFER_ADVANCE	;@10DF5
 	ret	;@10DF8
-L10DF9:	mov	si, 59Fh	;@10DF9
+SYMTAB_EXTERN:	mov	si, 59Fh	;@10DF9
 	call	COPY_STRING	;@10DFC
 	mov	si, 582h	;@10DFF
 	call	COPY_STRING	;@10E02
 	call	BUFFER_ADVANCE	;@10E05
 	ret	;@10E08
-L10E09:	mov	si, 5FFh	;@10E09
+SYMTAB_NUMBER:	mov	si, 5FFh	;@10E09
 	call	COPY_STRING	;@10E0C
 	call	BUFFER_ADVANCE	;@10E0F
 	mov	es, word ptr ds:[3982h]	;@10E12
@@ -2178,7 +2188,7 @@ L10E09:	mov	si, 5FFh	;@10E09
 	call	far ptr L0007A	;@10E1F
 	call	far ptr L0007E	;@10E24
 @@1:	ret	;@10E29
-L10E2A:	mov	si, 5FFh	;@10E2A
+SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
 	call	COPY_STRING	;@10E2D
 	call	BUFFER_ADVANCE	;@10E30
 	mov	es, word ptr ds:[3982h]	;@10E33
@@ -2230,7 +2240,8 @@ HEADING_SEGMENTS:	mov	bx, 391Ah	;@10EA1
 	mov	si, 530h	;@10EAD
 	call	PUT_HEADING	;@10EB0
 	jmp	HEADING_CREF	;@10EB3
-L10EB5:	mov	ax, word ptr ds:[3910h]	;@10EB5
+; SYMTAB_LINE_OUT: write the symbol-table line built in the text and code buffers.
+SYMTAB_LINE_OUT:	mov	ax, word ptr ds:[3910h]	;@10EB5
 	mov	word ptr ds:[3912h], ax	;@10EB8
 	mov	es, ax	;@10EBB
 	mov	ax, 6	;@10EBD
@@ -2254,7 +2265,8 @@ L10EDD:	call	FIELDS_WIDTH_ALL	;@10EDD
 	call	L1047B	;@10EF2
 	call	TRIM_BLANKS	;@10EF5
 	jmp	L10683	;@10EF8
-L10EFB:	mov	es, word ptr ds:[3962h]	;@10EFB
+; SYMTAB_START: a page break unless six more lines fit, then the page heading.
+SYMTAB_START:	mov	es, word ptr ds:[3962h]	;@10EFB
 	cmp	byte ptr ds:[3997h], 1	;@10EFF
 	je	@@1	;@10F04
 	mov	ax, word ptr ds:[3972h]	;@10F06
@@ -2311,7 +2323,8 @@ L10F96:	mov	cx, word ptr ds:[397Ch]	;@10F96
 	mov	bx, 391Ah	;@10F9D
 	call	L1047B	;@10FA0
 	jmp	L10683	;@10FA3
-L10FA6:	mov	ax, ds	;@10FA6
+; XREF_FILE_RECORD: the cross-reference file's first record (type 0), the name at SI.
+XREF_FILE_RECORD:	mov	ax, ds	;@10FA6
 	mov	es, ax	;@10FA8
 	mov	di, si	;@10FAA
 	mov	cx, 0FFFFh	;@10FAC
@@ -2320,11 +2333,11 @@ L10FA6:	mov	ax, ds	;@10FA6
 	neg	cx	;@10FB3
 	sub	cx, 2	;@10FB5
 	mov	al, 0	;@10FB8
-	call	L11149	;@10FBA
+	call	XREF_BEGIN_RECORD	;@10FBA
 	mov	al, cl	;@10FBD
 	stosb	;@10FBF
 	rep movsb	;@10FC0
-	call	L110D7	;@10FC2
+	call	XREF_END_RECORD	;@10FC2
 	mov	word ptr ds:[3980h], 1	;@10FC5
 	mov	si, 1633h	;@10FCB
 	mov	ax, cs	;@10FCE
@@ -2332,9 +2345,9 @@ L10FA6:	mov	ax, ds	;@10FA6
 	call	L11763	;@10FD1
 	call	L10FF8	;@10FD4
 	mov	al, 1	;@10FD7
-	call	L11149	;@10FD9
-	call	L110D7	;@10FDC
-	call	L11119	;@10FDF
+	call	XREF_BEGIN_RECORD	;@10FD9
+	call	XREF_END_RECORD	;@10FDC
+	call	XREF_FLUSH_LAST	;@10FDF
 	ret	;@10FE2
 L10FE3:	mov	ax, word ptr ds:[3980h]	;@10FE3
 	push	cs	;@10FE6
@@ -2342,7 +2355,7 @@ L10FE3:	mov	ax, word ptr ds:[3980h]	;@10FE3
 	mov	dx, es	;@10FEA
 	push	cs	;@10FEC
 	call	L116B9	;@10FED
-	call	L1112B	;@10FF0
+	call	XREF_NAME_RECORD	;@10FF0
 	inc	word ptr ds:[3980h]	;@10FF3
 	retf	;@10FF7
 L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
@@ -2361,7 +2374,7 @@ L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
 	ret	;@11018
 @@4:	push	word ptr es:[8]	;@11019
 	mov	al, 3	;@1101E
-	call	L11149	;@11020
+	call	XREF_BEGIN_RECORD	;@11020
 	pop	ax	;@11023
 	push	ax	;@11024
 	push	es	;@11025
@@ -2442,12 +2455,15 @@ L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
 	sub	ax, word ptr ds:[396Ah]	;@110C0
 	cmp	ax, 3FAh	;@110C4
 	jb	@@10	;@110C7
-	call	L110D7	;@110C9
+	call	XREF_END_RECORD	;@110C9
 	mov	es, word ptr ds:[398Ch]	;@110CC
 	jmp	@@4	;@110D0
-@@14:	call	L110D7	;@110D3
+@@14:	call	XREF_END_RECORD	;@110D3
 	ret	;@110D6
-L110D7:	push	bx	;@110D7
+; XREF_END_RECORD, XREF_FLUSH, XREF_FLUSH_LAST, XREF_BEGIN_RECORD: the cross-reference file's
+; records: one is closed with its length and started (type AL) in the buffer at [3962h]; the
+; buffer is written to the file when nearly full and at the end.
+XREF_END_RECORD:	push	bx	;@110D7
 	mov	bx, word ptr ds:[396Ah]	;@110D8
 	mov	ax, di	;@110DC
 	sub	ax, 3	;@110DE
@@ -2457,10 +2473,10 @@ L110D7:	push	bx	;@110D7
 	mov	ax, word ptr ds:[3964h]	;@110E8
 	sub	ax, 404h	;@110EB
 	cmp	di, ax	;@110EE
-	ja	L110F7	;@110F0
+	ja	XREF_FLUSH	;@110F0
 	mov	word ptr ds:[396Ah], di	;@110F2
 	ret	;@110F6
-L110F7:	push	bx	;@110F7
+XREF_FLUSH:	push	bx	;@110F7
 	push	si	;@110F8
 	push	dx	;@110F9
 	xor	dx, dx	;@110FA
@@ -2477,14 +2493,15 @@ L110F7:	push	bx	;@110F7
 	jmp	L0FFF4	;@1110F
 @@1:	mov	word ptr ds:[396Ah], 0	;@11112
 	ret	;@11118
-L11119:	mov	di, word ptr ds:[396Ah]	;@11119
+XREF_FLUSH_LAST:	mov	di, word ptr ds:[396Ah]	;@11119
 	mov	ax, di	;@1111D
 	and	ax, ax	;@1111F
 	je	@@1	;@11121
 	mov	es, word ptr ds:[3962h]	;@11123
-	call	L110F7	;@11127
+	call	XREF_FLUSH	;@11127
 @@1:	ret	;@1112A
-L1112B:	mov	si, di	;@1112B
+; XREF_NAME_RECORD: a cross-reference record of type 2 with the zero-ended name at DI.
+XREF_NAME_RECORD:	mov	si, di	;@1112B
 	mov	cx, 0FFFFh	;@1112D
 	xor	al, al	;@11130
 	repne scasb	;@11132
@@ -2493,14 +2510,14 @@ L1112B:	mov	si, di	;@1112B
 	mov	al, 2	;@11139
 	push	ds	;@1113B
 	push	es	;@1113C
-	call	L11149	;@1113D
+	call	XREF_BEGIN_RECORD	;@1113D
 	pop	ds	;@11140
 	mov	al, cl	;@11141
 	stosb	;@11143
 	rep movsb	;@11144
 	pop	ds	;@11146
-	jmp	L110D7	;@11147
-L11149:	mov	es, word ptr ds:[3962h]	;@11149
+	jmp	XREF_END_RECORD	;@11147
+XREF_BEGIN_RECORD:	mov	es, word ptr ds:[3962h]	;@11149
 	mov	di, word ptr ds:[396Ah]	;@1114D
 	stosb	;@11151
 	add	di, 2	;@11152
