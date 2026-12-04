@@ -7294,7 +7294,9 @@ DEBUG_OVERFLOW:	xor	ax, ax	;@04A3E
 	mov	ax, 1Fh	;@04A41
 	push	ax	;@04A44
 	call FATAL	; "Debugging information overflow; try fewer modules with debug info"	;@04A45
-L04A48:	push	bp	;@04A48
+; SUM_DEBUG_COUNTS: number the modules with debug information, and add each one's counts to
+; the debug header's totals (4D8h on).
+SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	mov	bp, sp	;@04A49
 	sub	sp, 0Ah	;@04A4B
 	mov	si, 732h	;@04A4E
@@ -10490,7 +10492,9 @@ CHECK_SEGMENT_SIZE:	push	bp	;@06ACA
 	pop	bx	;@06C61
 	pop	ax	;@06C62
 	jmp	@@18	;@06C63
-L06C65:	push	ax	;@06C65
+; APPLY_DEF_STACKSIZE: give the program's stack segment the .DEF file's STACKSIZE (the first
+; segment of stack kind gets it, any other none).
+APPLY_DEF_STACKSIZE:	push	ax	;@06C65
 	push	bx	;@06C66
 	push	cx	;@06C67
 	push	si	;@06C68
@@ -12887,7 +12891,7 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	mov	word ptr ds:[0C47h], ax	;@08589
 	cmp	byte ptr ds:[17h], 1	;@0858C
 	jne	@@10	;@08591
-	call L09D1D	;@08593
+	call BUILD_MODULE_REFS	;@08593
 	and	ax, ax	;@08596
 	je	@@9	;@08598
 	inc	ax	;@0859A
@@ -12903,7 +12907,7 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	call	CHECK_SEGMENT_SIZE	;@085B9
 	cmp	byte ptr ds:[17h], 1	;@085BC
 	jne	@@12	;@085C1
-	call	L06C65	;@085C3
+	call	APPLY_DEF_STACKSIZE	;@085C3
 @@12:	mov	word ptr ds:[6B9h], 0	;@085C6
 	call	CHECK_GROUPS	;@085CC
 	mov	bx, word ptr ds:[424h]	;@085CF
@@ -12970,12 +12974,12 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	call	TRIM_ALL_TABLES	;@08698
 	cmp	byte ptr ds:[17h], 0	;@0869B
 	je	@@22	;@086A0
-	call L0B698	;@086A2
-	call L0B795	;@086A5
+	call APPLY_DEF_ATTRIBUTES	;@086A2
+	call ASSIGN_ORDINALS	;@086A5
 	call NE_CHECK_DATA	;@086A8
 @@22:	cmp	byte ptr ds:[14h], 0	;@086AB
 	je	@@23	;@086B0
-	call	L04A48	;@086B2
+	call	SUM_DEBUG_COUNTS	;@086B2
 	call	RESET_SEGMENT_MARKS	;@086B5
 @@23:	mov	word ptr ds:[3EAh], 0	;@086B8
 	xor	dx, dx	;@086BE
@@ -15373,7 +15377,7 @@ L09A90:	push	bp	;@09A90
 	mov	bx, word ptr es:[bx]	;@09B58
 	cmp	bx, -1	;@09B5B
 	je	@@11	;@09B5E
-	call	L0BB94	;@09B60
+	call	NEW_EXPORT	;@09B60
 	mov	word ptr es:[di+4], bx	;@09B63
 	mov	bx, word ptr [bp-4]	;@09B67
 	mov	word ptr es:[di+2], bx	;@09B6A
@@ -15453,7 +15457,7 @@ NE_BAD_ENTRY:	push	si	;@09BDC
 	cmp	dh, 8	;@09C3B
 	jne	@@4	;@09C3E
 	xor	cx, cx	;@09C40
-@@4:	call	L0B963	;@09C42
+@@4:	call	FIND_ENTRY	;@09C42
 	cmp	ax, 0FFFFh	;@09C45
 	je	@@11	;@09C48
 	add	sp, 2	;@09C4A
@@ -15546,7 +15550,9 @@ FIND_OR_ADD_NAME_COUNT:	push	es	;@09CC5
 @@5:	pop	si	;@09D1A
 	pop	es	;@09D1B
 	ret	;@09D1C
-L09D1D:	push	bx	;@09D1D
+; BUILD_MODULE_REFS: (Windows output) the module-reference table (7C2h) and imported names
+; (7CAh): each imported module's name once; AX = how many.
+BUILD_MODULE_REFS:	push	bx	;@09D1D
 	push	cx	;@09D1E
 	push	dx	;@09D1F
 	push	si	;@09D20
@@ -15883,7 +15889,7 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 @@9:	mov	ax, word ptr ds:[7C4h]	;@0A06E
 	shr	ax, 1	;@0A071
 	mov	word ptr ds:[6BBh], ax	;@0A073
-	call	L0B4CB	;@0A076
+	call	BUILD_NONRESIDENT_NAMES	;@0A076
 	mov	word ptr ds:[6BDh], cx	;@0A079
 	mov	ax, 40h	;@0A07D
 	mov	word ptr ds:[6BFh], ax	;@0A080
@@ -15915,7 +15921,7 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 	mov	word ptr ds:[6C1h], ax	;@0A0C7
 	mov	word ptr ds:[6C3h], ax	;@0A0CA
 	push	ax	;@0A0CD
-	call	L0B103	;@0A0CE
+	call	BUILD_RESIDENT_NAMES	;@0A0CE
 	pop	ax	;@0A0D1
 	add	ax, cx	;@0A0D2
 	mov	word ptr ds:[6C5h], ax	;@0A0D4
@@ -15924,7 +15930,7 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 	add	ax, word ptr ds:[3F8h]	;@0A0DE
 	mov	word ptr ds:[6A1h], ax	;@0A0E2
 	push	ax	;@0A0E5
-	call	L0B172	;@0A0E6
+	call	BUILD_ENTRY_TABLE	;@0A0E6
 	mov	word ptr ds:[6A3h], ax	;@0A0E9
 	pop	ax	;@0A0EC
 	add	ax, word ptr ds:[6A3h]	;@0A0ED
@@ -15934,7 +15940,7 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 	mov	word ptr ds:[6C9h], ax	;@0A0F7
 	mov	word ptr ds:[6CBh], 0	;@0A0FA
 	mov	word ptr ds:[6D1h], 0	;@0A100
-	call	L0BB8D	;@0A106
+	call	GET_PROGRAM_KIND	;@0A106
 	mov	byte ptr ds:[6D3h], al	;@0A109
 	mov	ax, word ptr ds:[6C9h]	;@0A10C
 	add	ax, word ptr ds:[6BDh]	;@0A10F
@@ -16175,7 +16181,9 @@ WRITE_NE_IMPORTED_NAMES:	xor	bx, bx	;@0A309
 	add	bx, 6	;@0A356
 	jmp	@@1	;@0A359
 @@2:	ret	;@0A35B
-L0A35C:	push	bx	;@0A35C
+; WRITE_NE_SEGMENT_DATA: each segment's bytes, from its place in the image (its frame plus
+; 3FEh, in paragraphs) to its place in the file.
+WRITE_NE_SEGMENT_DATA:	push	bx	;@0A35C
 	push	cx	;@0A35D
 	push	dx	;@0A35E
 	push	si	;@0A35F
@@ -16218,12 +16226,12 @@ L0A35C:	push	bx	;@0A35C
 ; WRITE_NE_TABLES: the tables of a new executable, in file order.
 WRITE_NE_TABLES:	call	WARN_NO_START	;@0A3B5
 	call	WRITE_NE_SEGMENT_TABLE	;@0A3B8
-	call	L0B5D0	;@0A3BB
+	call	WRITE_NE_RESIDENT_NAMES	;@0A3BB
 	call	WRITE_NE_MODULE_REFS	;@0A3BE
 	call	WRITE_NE_IMPORTED_NAMES	;@0A3C1
-	call	L0B608	;@0A3C4
-	call	L0B5EE	;@0A3C7
-	call	L0A35C	;@0A3CA
+	call	WRITE_NE_ENTRY_TABLE	;@0A3C4
+	call	WRITE_NE_NONRESIDENT_NAMES	;@0A3C7
+	call	WRITE_NE_SEGMENT_DATA	;@0A3CA
 	ret	;@0A3CD
 ; NE_VIRDEF_IMPORT: imports referred to from virtual segments are not supported.
 NE_VIRDEF_IMPORT:	push	si	;@0A3CE
@@ -16365,8 +16373,9 @@ DEF_INIT:	push	bx	;@0A566
 	pop	cx	;@0A58F
 	pop	bx	;@0A590
 	ret	;@0A591
-; DEFAULT_MODULE_NAME: the module name a .DEF file did not give: the output file's name.
-DEFAULT_MODULE_NAME:	push	bx	;@0A592
+; OUTPUT_FILE_NAME: the output file's name, as a .DEF name entry: the description when a .DEF
+; file gives none.
+OUTPUT_FILE_NAME:	push	bx	;@0A592
 	push	si	;@0A593
 	push	di	;@0A594
 	push	ds	;@0A595
@@ -16411,16 +16420,16 @@ DEFAULT_MODULE_NAME:	push	bx	;@0A592
 	pop	si	;@0A5ED
 	pop	bx	;@0A5EE
 	ret	;@0A5EF
-; DEFAULT_DESCRIPTION: the description when the .DEF file gives none: made from the module
-; name (76A8h, or DEFAULT_MODULE_NAME) in the buffer at 3E7Bh.
-DEFAULT_DESCRIPTION:	push	bx	;@0A5F0
+; DEFAULT_MODULE_NAME: the module name when the .DEF file gives none: the file name (76A8h, or
+; OUTPUT_FILE_NAME) without its extension, in the buffer at 3E7Bh.
+DEFAULT_MODULE_NAME:	push	bx	;@0A5F0
 	push	cx	;@0A5F1
 	push	si	;@0A5F2
 	push	di	;@0A5F3
 	mov	si, word ptr ds:[76A8h]	;@0A5F4
 	or	si, si	;@0A5F8
 	jne	@@1	;@0A5FA
-	call	DEFAULT_MODULE_NAME	;@0A5FC
+	call	OUTPUT_FILE_NAME	;@0A5FC
 	mov	si, ax	;@0A5FF
 @@1:	push	ds	;@0A601
 	push	ds	;@0A602
@@ -16449,15 +16458,15 @@ DEFAULT_DESCRIPTION:	push	bx	;@0A5F0
 	pop	cx	;@0A62C
 	pop	bx	;@0A62D
 	ret	;@0A62E
-; DEF_FILL_DEFAULTS: after the .DEF file, fill in what it left out: the module name (769Ch),
-; the description (768Ch), and the program's kind.
+; DEF_FILL_DEFAULTS: after the .DEF file, fill in what it left out: the description (769Ch),
+; the module name (768Ch), and the program's kind.
 DEF_FILL_DEFAULTS:	cmp	word ptr ds:[769Ch], 0	;@0A62F
 	jne	@@1	;@0A634
-	call	DEFAULT_MODULE_NAME	;@0A636
+	call	OUTPUT_FILE_NAME	;@0A636
 	mov	word ptr ds:[769Ch], ax	;@0A639
 @@1:	cmp	word ptr ds:[768Ch], 0	;@0A63C
 	jne	@@2	;@0A641
-	call	DEFAULT_DESCRIPTION	;@0A643
+	call	DEFAULT_MODULE_NAME	;@0A643
 	mov	word ptr ds:[768Ch], ax	;@0A646
 @@2:	cmp	byte ptr ds:[17h], 0	;@0A649
 	je	@@4	;@0A64E
@@ -17145,12 +17154,13 @@ DEF_SEGMENTS:	call	DEF_TOKEN	;@0AE84
 	pop	di	;@0AEB2
 	mov	si, word ptr ds:[76ABh]	;@0AEB3
 	and	si, si	;@0AEB7
-	jne	L0AEC4	;@0AEB9
+	jne	DEF_SEGMENT_LINK	;@0AEB9
 	mov	word ptr ds:[769Eh], di	;@0AEBB
-	jmp	short L0AEC7	;@0AEBF
+	jmp	short DEF_SEGMENT_FIRST	;@0AEBF
 GOTO_DEF_SYNTAX_ERROR3:	jmp	DEF_SYNTAX_ERROR	;@0AEC1
-L0AEC4:	mov	word ptr es:[si], di	;@0AEC4
-L0AEC7:	mov	word ptr ds:[76ABh], di	;@0AEC7
+; DEF_SEGMENT_LINK: link the new SEGMENTS entry DI in the list, and read its class and attributes.
+DEF_SEGMENT_LINK:	mov	word ptr es:[si], di	;@0AEC4
+DEF_SEGMENT_FIRST:	mov	word ptr ds:[76ABh], di	;@0AEC7
 	mov	word ptr es:[di+2], bx	;@0AECB
 	call	DEF_TOKEN	;@0AECF
 	cmp	al, 6	;@0AED2
@@ -17254,7 +17264,7 @@ DEF_EXPORTS:	call	DEF_TOKEN	;@0AF34
 	jne	@@8	;@0AFC6
 	mov	ax, word ptr ds:[7672h]	;@0AFC8
 	mov	word ptr ds:[7674h], ax	;@0AFCB
-@@8:	call	L0BBC8	;@0AFCE
+@@8:	call	FIND_DUPLICATE_EXPORT	;@0AFCE
 	or	ax, ax	;@0AFD1
 	jne	@@13	;@0AFD3
 	inc	word ptr [bp-2]	;@0AFD5
@@ -17282,7 +17292,7 @@ DEF_EXPORTS:	call	DEF_TOKEN	;@0AF34
 	pop	cx	;@0B009
 @@12:	pop	ax	;@0B00A
 	jmp	@@1	;@0B00B
-@@13:	call	L0B0DA	;@0B00E
+@@13:	call	DEF_WARNING	;@0B00E
 	jmp	@@12	;@0B011
 @@14:	jmp	DEF_SYNTAX_ERROR	;@0B013
 GOTO_DEF_DISPATCH3:	jmp	DEF_DISPATCH	;@0B016
@@ -17339,7 +17349,7 @@ DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
 	jne	@@5	;@0B089
 	mov	ax, word ptr ds:[7680h]	;@0B08B
 	mov	word ptr ds:[767Ch], ax	;@0B08E
-@@5:	call	L0BBFA	;@0B091
+@@5:	call	FIND_DUPLICATE_IMPORT	;@0B091
 	or	ax, ax	;@0B094
 	jne	@@12	;@0B096
 	mov	di, 0Ah	;@0B098
@@ -17365,9 +17375,10 @@ DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
 	jmp	DEF_IMPORTS	;@0B0CC
 @@11:	mov	ax, 0Fh	;@0B0CF
 	jmp	DEF_ERROR_EXIT	;@0B0D2
-@@12:	call	L0B0DA	;@0B0D5
+@@12:	call	DEF_WARNING	;@0B0D5
 	jmp	@@10	;@0B0D8
-L0B0DA:	push	bx	;@0B0DA
+; DEF_WARNING: warning AX about the .DEF file (its name at 13Eh).
+DEF_WARNING:	push	bx	;@0B0DA
 	push	si	;@0B0DB
 	push	word ptr ds:[76B3h]	;@0B0DC
 	mov	si, word ptr ds:[13Eh]	;@0B0E0
@@ -17386,7 +17397,9 @@ L0B0DA:	push	bx	;@0B0DA
 	pop	si	;@0B100
 	pop	bx	;@0B101
 	ret	;@0B102
-L0B103:	push	es	;@0B103
+; BUILD_RESIDENT_NAMES: the NE resident-names table in the pool at 7DAh: the module name
+; (768Ch) first, then the exports that keep their names resident; CX = its size.
+BUILD_RESIDENT_NAMES:	push	es	;@0B103
 	push	si	;@0B104
 	push	di	;@0B105
 	mov	di, 7DAh	;@0B106
@@ -17397,7 +17410,7 @@ L0B103:	push	es	;@0B103
 	push	dx	;@0B113
 	xor	dx, dx	;@0B114
 	xor	bx, bx	;@0B116
-	call	L0B53C	;@0B118
+	call	ADD_RESIDENT_NAME	;@0B118
 	pop	dx	;@0B11B
 	pop	bx	;@0B11C
 	mov	bx, word ptr ds:[76A0h]	;@0B11D
@@ -17419,7 +17432,7 @@ L0B103:	push	es	;@0B103
 	push	dx	;@0B149
 	xor	dx, dx	;@0B14A
 	mov	bx, ax	;@0B14C
-	call	L0B53C	;@0B14E
+	call	ADD_RESIDENT_NAME	;@0B14E
 	pop	dx	;@0B151
 	pop	bx	;@0B152
 @@4:	or	bx, bx	;@0B153
@@ -17436,7 +17449,9 @@ L0B103:	push	es	;@0B103
 	pop	si	;@0B16F
 	pop	es	;@0B170
 	ret	;@0B171
-L0B172:	push	bp	;@0B172
+; BUILD_ENTRY_TABLE: the NE entry table in the pool at 7D2h: the exports by ordinal, in
+; bundles of entries of one segment ([bp-14h] the current bundle's kind, [bp-2] its head).
+BUILD_ENTRY_TABLE:	push	bp	;@0B172
 	mov	bp, sp	;@0B173
 	sub	sp, 14h	;@0B175
 	push	di	;@0B178
@@ -17471,7 +17486,7 @@ L0B172:	push	bp	;@0B172
 @@6:	or	si, si	;@0B1C7
 	jne	@@3	;@0B1C9
 	push	bp	;@0B1CB
-	mov	bp, offset L0B8D9	;@0B1CC
+	mov	bp, offset ORDINAL_BELOW	;@0B1CC
 	mov	cx, word ptr ds:[7F4h]	;@0B1CF
 	mov	es, word ptr ds:[7F6h]	;@0B1D3
 	call	SORT	;@0B1D7
@@ -17503,7 +17518,7 @@ L0B172:	push	bp	;@0B172
 	sub	cx, word ptr [bp-10h]	;@0B230
 	jb	@@8	;@0B233
 	je	@@12	;@0B235
-	call	L0B49D	;@0B237
+	call	FIRST_BUNDLE	;@0B237
 @@12:	test	dl, 80h	;@0B23A
 	je	@@15	;@0B23D
 	cmp	bx, -1	;@0B23F
@@ -17533,16 +17548,16 @@ L0B172:	push	bp	;@0B172
 	test	byte ptr es:[di+13h], 1	;@0B286
 	je	@@13	;@0B28B
 	inc	byte ptr [bp-12h]	;@0B28D
-@@13:	call	L0B3D8	;@0B290
+@@13:	call	SAME_BUNDLE	;@0B290
 	jae	@@14	;@0B293
-	call	L0B404	;@0B295
+	call	NEW_BUNDLE	;@0B295
 @@14:	mov	ax, word ptr [bp-0Eh]	;@0B298
 	cmp	byte ptr [bp-12h], 0	;@0B29B
 	je	@@16	;@0B29F
-	call	L0B464	;@0B2A1
+	call	ADD_MOVABLE_ENTRY	;@0B2A1
 	jmp	short @@17	;@0B2A4
 @@15:	jmp	INTERNAL_ERROR_5	;@0B2A6
-@@16:	call	L0B43E	;@0B2A9
+@@16:	call	ADD_FIXED_ENTRY	;@0B2A9
 @@17:	inc	word ptr [bp-10h]	;@0B2AC
 @@18:	mov	di, word ptr [bp-4]	;@0B2AF
 	add	di, 2	;@0B2B2
@@ -17602,11 +17617,11 @@ L0B172:	push	bp	;@0B172
 	test	byte ptr es:[si+13h], 1	;@0B342
 	je	@@25	;@0B347
 	mov	byte ptr [bp-12h], 1	;@0B349
-	call	L0B3D8	;@0B34D
+	call	SAME_BUNDLE	;@0B34D
 	jae	@@24	;@0B350
-	call	L0B404	;@0B352
+	call	NEW_BUNDLE	;@0B352
 @@24:	xor	ax, ax	;@0B355
-	call	L0B464	;@0B357
+	call	ADD_MOVABLE_ENTRY	;@0B357
 @@25:	add	di, word ptr ds:[48Eh]	;@0B35A
 	pop	bx	;@0B35E
 @@26:	cmp	di, word ptr [bx+2]	;@0B35F
@@ -17630,11 +17645,11 @@ L0B172:	push	bp	;@0B172
 	mov	word ptr [bp-0Ah], ax	;@0B38A
 	mov	word ptr [bp-8], 0	;@0B38D
 	mov	byte ptr [bp-12h], 1	;@0B392
-	call	L0B3D8	;@0B396
+	call	SAME_BUNDLE	;@0B396
 	jae	@@30	;@0B399
-	call	L0B404	;@0B39B
+	call	NEW_BUNDLE	;@0B39B
 @@30:	xor	al, al	;@0B39E
-	call	L0B464	;@0B3A0
+	call	ADD_MOVABLE_ENTRY	;@0B3A0
 @@31:	add	di, 14h	;@0B3A3
 @@32:	cmp	di, word ptr ds:[79Ch]	;@0B3A6
 	jb	@@29	;@0B3AA
@@ -17655,12 +17670,15 @@ L0B172:	push	bp	;@0B172
 	mov	sp, bp	;@0B3C9
 	pop	bp	;@0B3CB
 	ret	;@0B3CC
-L0B3CD:	xor	al, al	;@0B3CD
+; MOVABLE_FLAG: AL = 1 when SI has the movable bit (80h).
+MOVABLE_FLAG:	xor	al, al	;@0B3CD
 	and	si, 80h	;@0B3CF
 	je	@@1	;@0B3D3
 	inc	al	;@0B3D5
 @@1:	ret	;@0B3D7
-L0B3D8:	push	di	;@0B3D8
+; SAME_BUNDLE: carry clear when the next entry ([bp-12h], segment [bp-0Ah]) fits the current
+; bundle.
+SAME_BUNDLE:	push	di	;@0B3D8
 	mov	al, byte ptr [bp-14h]	;@0B3D9
 	cmp	al, 0FFh	;@0B3DC
 	je	@@1	;@0B3DE
@@ -17680,7 +17698,8 @@ L0B3D8:	push	di	;@0B3D8
 @@2:	clc	;@0B401
 @@3:	pop	di	;@0B402
 	ret	;@0B403
-L0B404:	push	di	;@0B404
+; NEW_BUNDLE: start an entry bundle (count 0, then the segment or FFh for movable).
+NEW_BUNDLE:	push	di	;@0B404
 	push	ax	;@0B405
 	mov	al, byte ptr [bp-14h]	;@0B406
 	cmp	al, 0FFh	;@0B409
@@ -17705,7 +17724,8 @@ L0B404:	push	di	;@0B404
 	pop	ax	;@0B43B
 	pop	di	;@0B43C
 	ret	;@0B43D
-L0B43E:	push	di	;@0B43E
+; ADD_FIXED_ENTRY: a 3-byte entry of a fixed segment, in the current bundle.
+ADD_FIXED_ENTRY:	push	di	;@0B43E
 	mov	es, word ptr ds:[7D6h]	;@0B43F
 	mov	di, word ptr [bp-2]	;@0B443
 	inc	byte ptr es:[di]	;@0B446
@@ -17720,7 +17740,9 @@ L0B43E:	push	di	;@0B43E
 	mov	word ptr es:[di+1], ax	;@0B45E
 	pop	di	;@0B462
 	ret	;@0B463
-L0B464:	push	di	;@0B464
+; ADD_MOVABLE_ENTRY: a 6-byte entry of a movable segment, in the current bundle (counted in
+; 6CDh).
+ADD_MOVABLE_ENTRY:	push	di	;@0B464
 	inc	word ptr ds:[6CDh]	;@0B465
 	mov	es, word ptr ds:[7D6h]	;@0B469
 	mov	di, word ptr [bp-2]	;@0B46D
@@ -17740,7 +17762,8 @@ L0B464:	push	di	;@0B464
 	pop	di	;@0B498
 	ret	;@0B499
 @@1:	call	TABLE_OVERFLOW	;@0B49A
-L0B49D:	push	di	;@0B49D
+; FIRST_BUNDLE: an empty bundle that skips unused ordinals.
+FIRST_BUNDLE:	push	di	;@0B49D
 	mov	byte ptr [bp-14h], 0FFh	;@0B49E
 	mov	di, 2	;@0B4A2
 	push	di	;@0B4A5
@@ -17759,7 +17782,9 @@ L0B49D:	push	di	;@0B49D
 INTERNAL_ERROR_5:	mov	ax, 5	;@0B4C3
 	call	INTERNAL_ERROR	;@0B4C6
 L0B4C9:	int	3Fh	;@0B4C9
-L0B4CB:	push	bx	;@0B4CB
+; BUILD_NONRESIDENT_NAMES: the NE non-resident-names table in the pool at 7E2h: the
+; description (769Ch) first, then the other exports.
+BUILD_NONRESIDENT_NAMES:	push	bx	;@0B4CB
 	push	si	;@0B4CC
 	push	di	;@0B4CD
 	push	es	;@0B4CE
@@ -17771,7 +17796,7 @@ L0B4CB:	push	bx	;@0B4CB
 	push	dx	;@0B4DC
 	xor	dx, dx	;@0B4DD
 	xor	bx, bx	;@0B4DF
-	call	L0B563	;@0B4E1
+	call	ADD_NONRESIDENT_NAME	;@0B4E1
 	pop	dx	;@0B4E4
 	pop	bx	;@0B4E5
 	mov	bx, word ptr ds:[76A0h]	;@0B4E6
@@ -17793,7 +17818,7 @@ L0B4CB:	push	bx	;@0B4CB
 	push	dx	;@0B512
 	xor	dx, dx	;@0B513
 	mov	bx, ax	;@0B515
-	call	L0B563	;@0B517
+	call	ADD_NONRESIDENT_NAME	;@0B517
 	pop	dx	;@0B51A
 	pop	bx	;@0B51B
 @@3:	or	bx, bx	;@0B51C
@@ -17811,11 +17836,13 @@ L0B4CB:	push	bx	;@0B4CB
 	pop	si	;@0B539
 	pop	bx	;@0B53A
 	ret	;@0B53B
-L0B53C:	push	cx	;@0B53C
+; ADD_RESIDENT_NAME, ADD_NONRESIDENT_NAME: a name (SI), its ordinal (CX) after it, at the end
+; of the resident (7DAh) or non-resident (7E2h) names table.
+ADD_RESIDENT_NAME:	push	cx	;@0B53C
 	push	si	;@0B53D
 	push	di	;@0B53E
 	push	cx	;@0B53F
-	call	L0B58A	;@0B540
+	call	COPY_EXPORT_NAME	;@0B540
 	push	cx	;@0B543
 	add	cx, 2	;@0B544
 	mov	di, cx	;@0B547
@@ -17833,11 +17860,11 @@ L0B53C:	push	cx	;@0B53C
 	pop	si	;@0B560
 	pop	cx	;@0B561
 	ret	;@0B562
-L0B563:	push	si	;@0B563
+ADD_NONRESIDENT_NAME:	push	si	;@0B563
 	push	di	;@0B564
 	push	cx	;@0B565
 	push	cx	;@0B566
-	call	L0B58A	;@0B567
+	call	COPY_EXPORT_NAME	;@0B567
 	push	cx	;@0B56A
 	add	cx, 2	;@0B56B
 	mov	di, cx	;@0B56E
@@ -17855,7 +17882,9 @@ L0B563:	push	si	;@0B563
 	pop	di	;@0B587
 	pop	si	;@0B588
 	ret	;@0B589
-L0B58A:	test	bl, 80h	;@0B58A
+; COPY_EXPORT_NAME: copy the counted name at SI to the buffer at 560h (upper case when DX is
+; not zero); CX = its length with the count byte.
+COPY_EXPORT_NAME:	test	bl, 80h	;@0B58A
 	jne	@@5	;@0B58D
 	mov	es, word ptr ds:[766Ch]	;@0B58F
 @@1:	xor	cx, cx	;@0B593
@@ -17895,7 +17924,9 @@ L0B58A:	test	bl, 80h	;@0B58A
 	inc	si	;@0B5CC
 	inc	si	;@0B5CD
 	jmp	@@1	;@0B5CE
-L0B5D0:	push	si	;@0B5D0
+; WRITE_NE_RESIDENT_NAMES, WRITE_NE_NONRESIDENT_NAMES, WRITE_NE_ENTRY_TABLE: write each table
+; at its offset (6C3h, 6C9h from the file's start, 6A1h).
+WRITE_NE_RESIDENT_NAMES:	push	si	;@0B5D0
 	push	bx	;@0B5D1
 	push	cx	;@0B5D2
 	push	dx	;@0B5D3
@@ -17911,7 +17942,7 @@ L0B5D0:	push	si	;@0B5D0
 	pop	bx	;@0B5EB
 	pop	si	;@0B5EC
 	ret	;@0B5ED
-L0B5EE:	push	si	;@0B5EE
+WRITE_NE_NONRESIDENT_NAMES:	push	si	;@0B5EE
 	push	bx	;@0B5EF
 	push	cx	;@0B5F0
 	push	dx	;@0B5F1
@@ -17926,7 +17957,7 @@ L0B5EE:	push	si	;@0B5EE
 	pop	bx	;@0B605
 	pop	si	;@0B606
 	ret	;@0B607
-L0B608:	push	si	;@0B608
+WRITE_NE_ENTRY_TABLE:	push	si	;@0B608
 	push	bx	;@0B609
 	push	cx	;@0B60A
 	push	dx	;@0B60B
@@ -17962,7 +17993,8 @@ FIND_SEGMENT_BY_NAMES:	xor	si, si	;@0B62E
 	jmp	short @@5	;@0B64B
 @@4:	clc	;@0B64D
 @@5:	ret	;@0B64E
-L0B64F:	test cx, ax	;@0B64F
+; SET_FLAG_IF: when the attribute AX is given (CX), set (DX has it) or clear the flag SI in BX.
+SET_FLAG_IF:	test cx, ax	;@0B64F
 	je	@@2	;@0B651
 	test dx, ax	;@0B653
 	jne	@@1	;@0B655
@@ -17971,30 +18003,33 @@ L0B64F:	test cx, ax	;@0B64F
 	jmp	short @@2	;@0B65B
 @@1:	or	bx, si	;@0B65D
 @@2:	ret	;@0B65F
-L0B660:	push	bx	;@0B660
+; ATTRIBUTES_TO_FLAGS: the segment attributes in AL as NE segment flags.
+ATTRIBUTES_TO_FLAGS:	push	bx	;@0B660
 	push	si	;@0B661
 	xor	bx, bx	;@0B662
 	mov	bl, al	;@0B664
 	mov	ax, 80h	;@0B666
 	mov	si, 1	;@0B669
-	call	L0B64F	;@0B66C
+	call	SET_FLAG_IF	;@0B66C
 	mov	ax, 2	;@0B66F
 	mov	si, 2	;@0B672
-	call	L0B64F	;@0B675
+	call	SET_FLAG_IF	;@0B675
 	mov	ax, 1	;@0B678
 	mov	si, 4	;@0B67B
-	call	L0B64F	;@0B67E
+	call	SET_FLAG_IF	;@0B67E
 	mov	ax, 100h	;@0B681
 	mov	si, 10h	;@0B684
-	call	L0B64F	;@0B687
+	call	SET_FLAG_IF	;@0B687
 	mov	ax, 100h	;@0B68A
 	mov	si, 1	;@0B68D
-	call	L0B64F	;@0B690
+	call	SET_FLAG_IF	;@0B690
 	mov	al, bl	;@0B693
 	pop	si	;@0B695
 	pop	bx	;@0B696
 	ret	;@0B697
-L0B698:	push	di	;@0B698
+; APPLY_DEF_ATTRIBUTES: give every segment the default attributes of the .DEF file's CODE
+; (768Eh) or DATA (7692h) statement, as NE segment flags (the byte at +13h).
+APPLY_DEF_ATTRIBUTES:	push	di	;@0B698
 	push	si	;@0B699
 	push	bx	;@0B69A
 	push	cx	;@0B69B
@@ -18068,7 +18103,7 @@ L0B698:	push	di	;@0B698
 	je	@@13	;@0B76F
 	mov	es, word ptr ds:[79Eh]	;@0B771
 	mov	al, byte ptr es:[si+13h]	;@0B775
-	call	L0B660	;@0B779
+	call	ATTRIBUTES_TO_FLAGS	;@0B779
 	mov	byte ptr es:[si+13h], al	;@0B77C
 @@13:	mov	es, word ptr ds:[7664h]	;@0B780
 	mov	di, word ptr es:[di]	;@0B784
@@ -18082,7 +18117,9 @@ L0B698:	push	di	;@0B698
 	pop	si	;@0B792
 	pop	di	;@0B793
 	ret	;@0B794
-L0B795:	push	bp	;@0B795
+; ASSIGN_ORDINALS: number the exports the .DEF file gave no ordinal (76A6h of the 76A4h
+; exports have none): all in order when none has one, else in the free ordinals.
+ASSIGN_ORDINALS:	push	bp	;@0B795
 	mov	bp, sp	;@0B796
 	lea	sp, [bp-2]	;@0B798
 	push	ax	;@0B79B
@@ -18156,9 +18193,9 @@ L0B795:	push	bp	;@0B795
 	mov	es, word ptr ds:[7F6h]	;@0B848
 	mov	di, word ptr [bp-2]	;@0B84C
 	mov	cx, word ptr ds:[7F4h]	;@0B84F
-	call	L0B91E	;@0B853
+	call	TEST_ORDINAL_BIT	;@0B853
 	jne	@@18	;@0B856
-	call	L0B90D	;@0B858
+	call	SET_ORDINAL_BIT	;@0B858
 @@12:	mov	es, word ptr ds:[7664h]	;@0B85B
 @@13:	mov	si, word ptr es:[si]	;@0B85F
 @@14:	or	si, si	;@0B862
@@ -18172,10 +18209,10 @@ L0B795:	push	bp	;@0B795
 	mov	es, word ptr ds:[7F6h]	;@0B87A
 	mov	di, word ptr [bp-2]	;@0B87E
 	mov	cx, word ptr ds:[7F4h]	;@0B881
-	call	L0B92F	;@0B885
+	call	FIND_FREE_ORDINAL	;@0B885
 	cmp	ax, 0FFFFh	;@0B888
 	je	@@19	;@0B88B
-	call	L0B90D	;@0B88D
+	call	SET_ORDINAL_BIT	;@0B88D
 	inc	ax	;@0B890
 	mov	es, word ptr ds:[7664h]	;@0B891
 	mov	word ptr es:[si+6], ax	;@0B895
@@ -18213,7 +18250,8 @@ DUPLICATE_ORDINAL:	push	bp	;@0B8B6
 	mov	sp, bp	;@0B8D3
 	pop	bp	;@0B8D5
 	ret	2	;@0B8D6
-L0B8D9:	push	bx	;@0B8D9
+; ORDINAL_BELOW: carry when export SI's ordinal is not above export DI's.
+ORDINAL_BELOW:	push	bx	;@0B8D9
 	push	ax	;@0B8DA
 	mov	es, word ptr ds:[7664h]	;@0B8DB
 	mov	bx, word ptr es:[si+6]	;@0B8DF
@@ -18228,7 +18266,9 @@ L0B8D9:	push	bx	;@0B8D9
 	pop	ax	;@0B8F3
 	pop	bx	;@0B8F4
 	ret	;@0B8F5
-L0B8F6:	push	dx	;@0B8F6
+; BIT_ADDRESS, SET_ORDINAL_BIT, TEST_ORDINAL_BIT, FIND_FREE_ORDINAL: the bitmap of used ordinals
+; (at ES:DI, a bit per ordinal AX).
+BIT_ADDRESS:	push	dx	;@0B8F6
 	mov	cx, ax	;@0B8F7
 	shr	ax, 1	;@0B8F9
 	shr	ax, 1	;@0B8FB
@@ -18241,10 +18281,10 @@ L0B8F6:	push	dx	;@0B8F6
 	add	di, dx	;@0B909
 	pop	dx	;@0B90B
 	ret	;@0B90C
-L0B90D:	push	ax	;@0B90D
+SET_ORDINAL_BIT:	push	ax	;@0B90D
 	push	cx	;@0B90E
 	push	di	;@0B90F
-	call	L0B8F6	;@0B910
+	call	BIT_ADDRESS	;@0B910
 	mov	al, 80h	;@0B913
 	shr	al, cl	;@0B915
 	or	byte ptr es:[di], al	;@0B917
@@ -18252,10 +18292,10 @@ L0B90D:	push	ax	;@0B90D
 	pop	cx	;@0B91B
 	pop	ax	;@0B91C
 	ret	;@0B91D
-L0B91E:	push	ax	;@0B91E
+TEST_ORDINAL_BIT:	push	ax	;@0B91E
 	push	cx	;@0B91F
 	push	di	;@0B920
-	call	L0B8F6	;@0B921
+	call	BIT_ADDRESS	;@0B921
 	mov	al, 80h	;@0B924
 	shr	al, cl	;@0B926
 	test	byte ptr es:[di], al	;@0B928
@@ -18263,7 +18303,7 @@ L0B91E:	push	ax	;@0B91E
 	pop	cx	;@0B92C
 	pop	ax	;@0B92D
 	ret	;@0B92E
-L0B92F:	push	es	;@0B92F
+FIND_FREE_ORDINAL:	push	es	;@0B92F
 	push	di	;@0B930
 	push	bx	;@0B931
 	push	cx	;@0B932
@@ -18294,7 +18334,8 @@ L0B92F:	push	es	;@0B92F
 	pop	di	;@0B960
 	pop	es	;@0B961
 	ret	;@0B962
-L0B963:	push	bp	;@0B963
+; FIND_ENTRY: the entry-table ordinal of the address CX in the segment ES:BX, or FFFFh.
+FIND_ENTRY:	push	bp	;@0B963
 	mov	bp, sp	;@0B964
 	lea	sp, [bp-0Ah]	;@0B966
 	push	bx	;@0B969
@@ -18516,10 +18557,13 @@ L0BAFE:	push	bx	;@0BAFE
 	ret	;@0BB87
 @@4:	add	sp, 2	;@0BB88
 	jmp	@@3	;@0BB8B
-L0BB8D:	mov	al, byte ptr ds:[76AAh]	;@0BB8D
+; GET_PROGRAM_KIND: AL = the kind of program the .DEF file makes (76AAh).
+GET_PROGRAM_KIND:	mov	al, byte ptr ds:[76AAh]	;@0BB8D
 	ret	;@0BB90
 	db	3Bh, 0F7h, 0C3h	;@0BB91
-L0BB94:	push	ax	;@0BB94
+; NEW_EXPORT: a cleared 10-byte export record in the pool at 7660h, added to the end of the
+; export list (76A0h, its tail 76ADh).
+NEW_EXPORT:	push	ax	;@0BB94
 	push	cx	;@0BB95
 	push	si	;@0BB96
 	mov	di, 0Ah	;@0BB97
@@ -18544,7 +18588,9 @@ L0BB94:	push	ax	;@0BB94
 	pop	cx	;@0BBC5
 	pop	ax	;@0BBC6
 	ret	;@0BBC7
-L0BBC8:	push	bx	;@0BBC8
+; FIND_DUPLICATE_EXPORT, FIND_DUPLICATE_IMPORT: look the new export's names (7672h, 7674h)
+; or import's name (767Ch) up in their lists; AX = the error (3Eh, 3Fh, 40h) when found, else 0.
+FIND_DUPLICATE_EXPORT:	push	bx	;@0BBC8
 	push	si	;@0BBC9
 	mov	si, word ptr ds:[76A0h]	;@0BBCA
 	mov	es, word ptr ds:[7664h]	;@0BBCE
@@ -18564,7 +18610,7 @@ L0BBC8:	push	bx	;@0BBC8
 @@3:	pop	si	;@0BBF7
 	pop	bx	;@0BBF8
 	ret	;@0BBF9
-L0BBFA:	push	bx	;@0BBFA
+FIND_DUPLICATE_IMPORT:	push	bx	;@0BBFA
 	push	si	;@0BBFB
 	mov	si, word ptr ds:[76A2h]	;@0BBFC
 	mov	es, word ptr ds:[7664h]	;@0BC00
