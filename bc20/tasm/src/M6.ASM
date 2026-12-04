@@ -3885,7 +3885,7 @@ L05702:	sub	ax, word ptr ds:[55DCh]	;@05702
 	cmp	word ptr es:[6], 0	;@05732
 	jne	@@L0573B	;@05738
 	ret	;@0573A
-@@L0573B:	jmp	L06EE3	;@0573B
+@@L0573B:	jmp	NOTE_UNDEFINED	;@0573B
 	db	0FFh	;@0573E
 	db	0FFh	;@0573F
 	db	0FEh	;@05740
@@ -4247,7 +4247,7 @@ L05B5E:	mov	word ptr ds:[55D4h], ax	;@05B5E
 @@2:	mov	es, word ptr ds:[55D2h]	;@05BA0
 	mov	ax, word ptr es:[2]	;@05BA4
 	mov	word ptr es:[6], ax	;@05BA8
-	call	L06EE3	;@05BAC
+	call	NOTE_UNDEFINED	;@05BAC
 	jmp	L06C9A	;@05BAF
 L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	je	@@1	;@05BB7
@@ -4331,7 +4331,7 @@ L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	push	ds	;@05CC1
 	push	ss	;@05CC2
 	pop	ds	;@05CC3
-	call	L06EE3	;@05CC4
+	call	NOTE_UNDEFINED	;@05CC4
 	pop	ds	;@05CC7
 @@10:	mov	ax, word ptr ds:[0Ah]	;@05CC8
 	add	word ptr es:[0Ah], ax	;@05CCB
@@ -4447,7 +4447,7 @@ L05E22:	call	L06CD7	;@05E22
 	jmp	L06CCD	;@05E4A
 L05E4D:	call	L06C93	;@05E4D
 	call	NEED_SCALAR	;@05E50
-	call	L090E2	;@05E53
+	call	CHECK_OPERAND_SIZE	;@05E53
 	call	L0999B	;@05E56
 	not	word ptr es:[0Ah]	;@05E59
 	not	word ptr es:[0Ch]	;@05E5E
@@ -4544,7 +4544,7 @@ EXPR_ADD:	call	L06CA1	;@05F2B
 	test	byte ptr es:[0], 80h	;@05F5B
 	jne	@@3	;@05F61
 @@2:	call	NEED_SCALAR	;@05F63
-	call	L090E2	;@05F66
+	call	CHECK_OPERAND_SIZE	;@05F66
 	call	ERROR_IF_MEMORY	;@05F69
 	mov	es, word ptr ds:[55D2h]	;@05F6C
 	mov	al, byte ptr es:[0]	;@05F70
@@ -4609,7 +4609,7 @@ EXPR_SUB:	call	L06CA1	;@06031
 	test	byte ptr es:[0], 80h	;@06038
 	jne	@@3	;@0603E
 	call	NEED_SCALAR	;@06040
-	call	L090E2	;@06043
+	call	CHECK_OPERAND_SIZE	;@06043
 	call	ERROR_IF_MEMORY	;@06046
 	call	L07052	;@06049
 	call	L07014	;@0604C
@@ -4619,7 +4619,7 @@ EXPR_SUB:	call	L06CA1	;@06031
 	test	byte ptr es:[0], 80h	;@0605B
 	jne	@@6	;@06061
 @@1:	call	NEED_SCALAR	;@06063
-	call	L090E2	;@06066
+	call	CHECK_OPERAND_SIZE	;@06066
 	call	ERROR_IF_MEMORY	;@06069
 	test	word ptr ds:[5160h], 1000h	;@0606C
 	je	@@2	;@06072
@@ -4631,7 +4631,7 @@ EXPR_SUB:	call	L06CA1	;@06031
 	test	byte ptr es:[0], 80h	;@06083
 	jne	@@5	;@06089
 	call	NEED_SCALAR	;@0608B
-	call	L090E2	;@0608E
+	call	CHECK_OPERAND_SIZE	;@0608E
 	test	word ptr ds:[5160h], 1000h	;@06091
 	je	@@4	;@06097
 	call	L099C5	;@06099
@@ -5132,7 +5132,7 @@ L06769:	push	bx	;@06769
 @@1:	xor	al, al	;@0677A
 	ret	;@0677C
 @@2:	mov	word ptr es:[6], bx	;@0677D
-	call	L06EE3	;@06782
+	call	NOTE_UNDEFINED	;@06782
 	jmp	@@1	;@06785
 L06787:	mov	bx, ax	;@06787
 	call	L05542	;@06789
@@ -5149,7 +5149,7 @@ L06787:	mov	bx, ax	;@06787
 	xor	al, al	;@067A3
 	ret	;@067A5
 @@2:	mov	word ptr es:[6], bx	;@067A6
-	call	L06EE3	;@067AB
+	call	NOTE_UNDEFINED	;@067AB
 	mov	ax, 1	;@067AE
 	xor	dx, dx	;@067B1
 	jmp	@@1	;@067B3
@@ -5169,7 +5169,7 @@ EVAL_MASK:	mov	bx, ax	;@067B5
 	xor	al, al	;@067D1
 	ret	;@067D3
 @@2:	mov	word ptr es:[6], bx	;@067D4
-	call	L06EE3	;@067D9
+	call	NOTE_UNDEFINED	;@067D9
 	xor	ax, ax	;@067DC
 	mov	dx, ax	;@067DE
 	jmp	@@1	;@067E0
@@ -5188,7 +5188,7 @@ EVAL_WIDTH:	mov	bx, ax	;@067E2
 	xor	al, al	;@067FE
 	ret	;@06800
 @@2:	mov	word ptr es:[6], bx	;@06801
-	call	L06EE3	;@06806
+	call	NOTE_UNDEFINED	;@06806
 	xor	ax, ax	;@06809
 	mov	dx, ax	;@0680B
 	jmp	@@1	;@0680D
@@ -5481,14 +5481,14 @@ L06A81:	mov	ax, cx	;@06A81
 @@13:	mov	bx, word ptr ds:[5754h]	; "@@"	;@06B68
 	mov	dx, bx	;@06B6C
 	jmp	L068EF	;@06B6E
-L06B71:	call	L06EE3	;@06B71
+L06B71:	call	NOTE_UNDEFINED	;@06B71
 	call	L06E14	;@06B74
 	and	byte ptr es:[5], 0DFh	;@06B77
 	xor	ax, ax	;@06B7D
 	mov	word ptr es:[22h], ax	;@06B7F
 	mov	word ptr es:[20h], ax	;@06B83
 	ret	;@06B87
-L06B88:	call	L06EE3	;@06B88
+L06B88:	call	NOTE_UNDEFINED	;@06B88
 	xor	al, al	;@06B8B
 	ret	;@06B8D
 L06B8E:	call	L035F0	;@06B8E
@@ -5525,7 +5525,7 @@ L06BE2:	call	L035F0	;@06BE2
 	ret	;@06C03
 L06C04:	call	L035F0	;@06C04
 	mov	word ptr es:[6], bx	;@06C07
-	call	L06EE3	;@06C0C
+	call	NOTE_UNDEFINED	;@06C0C
 	xor	al, al	;@06C0F
 	ret	;@06C11
 L06C12:	call	L035F0	;@06C12
@@ -5538,7 +5538,7 @@ L06C1C:	call	L035F0	;@06C1C
 L06C24:	mov	es, ax	;@06C24
 	cmp	word ptr es:[6], 0	;@06C26
 	je	@@1	;@06C2C
-	call	L06EE3	;@06C2E
+	call	NOTE_UNDEFINED	;@06C2E
 @@1:	xor	al, al	;@06C31
 	ret	;@06C33
 L06C34:	call	L035F0	;@06C34
@@ -5601,31 +5601,31 @@ L06CD7:	call	L06CA1	;@06CD7
 	call	L07052	;@06CDA
 	mov	es, word ptr ds:[55D2h]	;@06CDD
 	call	NEED_SCALAR	;@06CE1
-	call	L090E2	;@06CE4
+	call	CHECK_OPERAND_SIZE	;@06CE4
 	call	L0999B	;@06CE7
 	mov	al, byte ptr es:[5]	;@06CEA
 	and	al, 3	;@06CEE
 	mov	es, word ptr ds:[55D6h]	;@06CF0
 	or	byte ptr es:[5], al	;@06CF4
 	call	NEED_SCALAR	;@06CF9
-	call	L090E2	;@06CFC
+	call	CHECK_OPERAND_SIZE	;@06CFC
 	jmp	L0999B	;@06CFF
 L06D02:	call	L06C93	;@06D02
 	mov	es, word ptr ds:[55D2h]	;@06D05
 	call	NEED_SCALAR	;@06D09
-	call	L090E2	;@06D0C
+	call	CHECK_OPERAND_SIZE	;@06D0C
 	jmp	L0999B	;@06D0F
 L06D12:	call	L06C93	;@06D12
 	mov	es, word ptr ds:[55D2h]	;@06D15
 	call	NEED_SCALAR	;@06D19
-	call	L090E2	;@06D1C
+	call	CHECK_OPERAND_SIZE	;@06D1C
 	test	byte ptr es:[4], 40h	;@06D1F
 	jne	@@1	;@06D25
 	jmp	L0999B	;@06D27
 @@1:	ret	;@06D2A
 L06D2B:	call	L06C93	;@06D2B
 	call	NEED_SCALAR	;@06D2E
-	call	L090E2	;@06D31
+	call	CHECK_OPERAND_SIZE	;@06D31
 	call	L099C5	;@06D34
 	mov	byte ptr es:[0], 1	;@06D37
 	test	byte ptr es:[4], 4	;@06D3D
@@ -5775,7 +5775,9 @@ L06EA3:	mov	al, byte ptr es:[4]	;@06EA3
 	mov	word ptr es:[10h], 1	;@06ED7
 @@4:	mov	byte ptr es:[4], al	;@06EDE
 	ret	;@06EE2
-L06EE3:	test	byte ptr ds:[38D7h], 0Bh	;@06EE3
+; NOTE_UNDEFINED, NOTE_UNDEFINED_2: an undefined symbol: in the first pass a forward reference
+; (marked, [38D8h] bit 0), in the last "Undefined symbol".
+NOTE_UNDEFINED:	test	byte ptr ds:[38D7h], 0Bh	;@06EE3
 	jne	@@3	;@06EE8
 	cmp	byte ptr ds:[38DAh], 0	;@06EEA
 	jne	@@2	;@06EEF
@@ -6452,7 +6454,7 @@ L07667:	call	L0777D	;@07667
 @@1:	xor	al, al	;@0767F
 	ret	;@07681
 L07682:	call	L0777D	;@07682
-	call	L0906C	;@07685
+	call	NEED_POINTER	;@07685
 	call	L098B3	;@07688
 	cmp	word ptr es:[6], 0	;@0768B
 	jne	L076AB	;@07691
@@ -7317,7 +7319,7 @@ L07FC6:	call	L08F90	;@07FC6
 	shr	al, cl	;@08029
 	or	al, 0B8h	;@0802B
 	call	EMIT_BYTE	;@0802D
-	call	L0A1AE	;@08030
+	call	CHECK_INDEXING	;@08030
 	jmp	FLUSH_EMITTED	;@08033
 L08036:	call	L08F7A	;@08036
 	call	ERROR_NOT_SCALAR	;@08039
@@ -7351,7 +7353,9 @@ L0806F:	call	L08F7A	;@0806F
 	mov	ch, 0F6h	;@08088
 	call	L08F11	;@0808A
 	jmp	FLUSH_EMITTED	;@0808D
-L08090:	call	L08F90	;@08090
+; ROTATE_OPERANDS: the operands of a shift or rotate: the count must be 1, CL, or (186 and
+; later) a byte.
+ROTATE_OPERANDS:	call	L08F90	;@08090
 	mov	byte ptr ds:[55D8h], 0FFh	;@08093
 	mov	es, word ptr ds:[55D2h]	;@08098
 	call	WARN_NEEDS_BRACKETS	;@0809C
@@ -7641,7 +7645,7 @@ L082FB:	call	L08F90	;@082FB
 	call	L09372	;@083F3
 	mov	es, word ptr ds:[55D6h]	;@083F6
 	call	L09F76	;@083FA
-	call	L09FA7	;@083FD
+	call	CHECK_CS_OVERRIDE	;@083FD
 	xor	cl, 2	;@08400
 	or	cl, 0A0h	;@08403
 	cmp	byte ptr es:[0], 1	;@08406
@@ -7649,7 +7653,7 @@ L082FB:	call	L08F90	;@082FB
 	or	cl, 1	;@0840E
 @@9:	mov	al, cl	;@08411
 	call	EMIT_BYTE	;@08413
-	call	L0A1AE	;@08416
+	call	CHECK_INDEXING	;@08416
 	jmp	FLUSH_EMITTED	;@08419
 @@10:	cmp	byte ptr es:[0], 3	;@0841C
 	je	@@16	;@08422
@@ -8466,7 +8470,7 @@ L08D4F:	mov	al, byte ptr es:[0]	;@08D4F
 @@4:	call	L09F95	;@08D89
 	mov	ch, 0FFh	;@08D8C
 	jmp	L08F1C	;@08D8E
-L08D91:	call	L08E14	;@08D91
+L08D91:	call	CHECK_NEAR_TARGET	;@08D91
 	call	L09CD9	;@08D94
 	call	L09EA7	;@08D97
 	inc	al	;@08D9A
@@ -8498,7 +8502,7 @@ L08DD0:	call	L09E84	;@08DD0
 	mov	al, cl	;@08DE9
 	call	EMIT_BYTE	;@08DEB
 	jmp	L0A1E2	;@08DEE
-L08DF1:	call	L08E14	;@08DF1
+L08DF1:	call	CHECK_NEAR_TARGET	;@08DF1
 	call	L09CD9	;@08DF4
 	sub	word ptr es:[0Ah], 2	;@08DF7
 	sbb	word ptr es:[0Ch], 0	;@08DFD
@@ -8507,7 +8511,9 @@ L08DF1:	call	L08E14	;@08DF1
 	mov	al, cl	;@08E0C
 	call	EMIT_BYTE	;@08E0E
 	jmp	L0A1A2	;@08E11
-L08E14:	mov	ax, word ptr ds:[5162h]	;@08E14
+; CHECK_NEAR_TARGET: a near jump or call must stay in the segment CS is assumed to: else "Near
+; jump or call to different CS".
+CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[5162h]	;@08E14
 	test	word ptr ds:[5160h], 1000h	;@08E17
 	jne	@@1	;@08E1D
 	push	es	;@08E1F
@@ -8550,7 +8556,7 @@ L08E14:	mov	ax, word ptr ds:[5162h]	;@08E14
 	call	ERROR_REPORT	;@08E73
 	pop	cx	;@08E76
 	ret	;@08E77
-L08E78:	call	L09FA7	;@08E78
+L08E78:	call	CHECK_CS_OVERRIDE	;@08E78
 L08E7B:	cmp	byte ptr es:[0], 1	;@08E7B
 	je	@@1	;@08E81
 	or	cl, 1	;@08E83
@@ -8611,7 +8617,7 @@ L08E96:	test	word ptr ds:[5160h], 40h	;@08E96
 L08F11:	cmp	byte ptr es:[0], 1	;@08F11
 	je	L08F1C	;@08F17
 	or	ch, 1	;@08F19
-L08F1C:	call	L09FA7	;@08F1C
+L08F1C:	call	CHECK_CS_OVERRIDE	;@08F1C
 L08F1F:	mov	al, ch	;@08F1F
 	call	EMIT_BYTE	;@08F21
 	jmp	L0A26C	;@08F24
@@ -8633,7 +8639,7 @@ L08F27:	test	word ptr ds:[5160h], 40h	;@08F27
 L08F55:	cmp	byte ptr es:[0], 1	;@08F55
 	je	L08F60	;@08F5B
 	or	ch, 1	;@08F5D
-L08F60:	call	L09FA7	;@08F60
+L08F60:	call	CHECK_CS_OVERRIDE	;@08F60
 	mov	al, 0Fh	;@08F63
 	call	EMIT_BYTE	;@08F65
 	mov	al, ch	;@08F68
@@ -8738,7 +8744,8 @@ L09048:	mov	al, byte ptr es:[0]	;@09048
 	je	@@1	;@09068
 	stc	;@0906A
 	ret	;@0906B
-L0906C:	mov	al, byte ptr es:[0]	;@0906C
+; NEED_POINTER: the operand ES must be a memory reference: else "Expecting pointer type".
+NEED_POINTER:	mov	al, byte ptr es:[0]	;@0906C
 	test	al, 80h	;@09070
 	je	@@1	;@09072
 	ret	;@09074
@@ -8769,7 +8776,7 @@ WARN_NEEDS_BRACKETS:	test	byte ptr es:[0], 80h	;@0909B
 	je	@@2	;@090B6
 	mov	ax, 8040h	;@090B8
 	jmp	ERROR_REPORT_AX	;@090BB
-L090BE:	call	L0906C	;@090BE
+L090BE:	call	NEED_POINTER	;@090BE
 	mov	al, byte ptr es:[0]	;@090C1
 	cmp	al, 80h	;@090C5
 	je	@@1	;@090C7
@@ -8783,14 +8790,17 @@ L090BE:	call	L0906C	;@090BE
 @@2:	mov	byte ptr es:[0], 80h	;@090D6
 	mov	ax, 16h	;@090DC
 	jmp	ERROR_REPORT_AX	;@090DF
-L090E2:	cmp	byte ptr es:[0], 4	;@090E2
+; CHECK_OPERAND_SIZE: an operand size beyond a word ("Argument to operation or instruction has
+; illegal size").
+CHECK_OPERAND_SIZE:	cmp	byte ptr es:[0], 4	;@090E2
 	jae	@@1	;@090E8
 	ret	;@090EA
 @@1:	mov	byte ptr es:[0], 0	;@090EB
 	mov	ax, 16h	;@090F1
 	jmp	ERROR_REPORT_AX	;@090F4
 L090F7:	mov	al, 1	;@090F7
-L090F9:	cmp	byte ptr es:[0], 0	;@090F9
+; MATCH_OPERAND_SIZE: give the operand ES the size AL, unless it already has another.
+MATCH_OPERAND_SIZE:	cmp	byte ptr es:[0], 0	;@090F9
 	je	@@1	;@090FF
 	cmp	byte ptr es:[0], al	;@09101
 @@1:	mov	byte ptr es:[0], al	;@09106
@@ -8808,7 +8818,7 @@ L090F9:	cmp	byte ptr es:[0], 0	;@090F9
 	mov	ax, 8020h	;@09127
 	jmp	ERROR_REPORT_AX	;@0912A
 L0912D:	mov	al, 2	;@0912D
-	jmp	L090F9	;@0912F
+	jmp	MATCH_OPERAND_SIZE	;@0912F
 L09131:	call	L09C48	;@09131
 	jb	@@2	;@09134
 	mov	al, byte ptr es:[0]	;@09136
@@ -8850,7 +8860,7 @@ L09173:	call	L09C48	;@09173
 @@3:	mov	ax, 16h	;@09193
 	jmp	L09167	;@09196
 L09198:	mov	al, 6	;@09198
-	jmp	L090F9	;@0919A
+	jmp	MATCH_OPERAND_SIZE	;@0919A
 L0919D:	call	L09C48	;@0919D
 	jb	@@1	;@091A0
 	mov	al, byte ptr es:[0]	;@091A2
@@ -9664,7 +9674,7 @@ L09AD2:	call	L098B3	;@09AD2
 	and	al, 7	;@09AD9
 	je	@@1	;@09ADB
 	mov	byte ptr es:[1], 0Dh	;@09ADD
-	call	L09BF8	;@09AE3
+	call	CHECK_CS_ASSUME	;@09AE3
 	call	L0A5E6	;@09AE6
 	test	byte ptr es:[1], 8	;@09AE9
 	jne	@@4	;@09AEF
@@ -9704,7 +9714,7 @@ L09B53:	call	L098B3	;@09B53
 	je	@@1	;@09B5C
 	and	byte ptr es:[1], 0F8h	;@09B5E
 	or	byte ptr es:[1], 9	;@09B64
-	call	L09BF8	;@09B6A
+	call	CHECK_CS_ASSUME	;@09B6A
 	call	L0A5E6	;@09B6D
 	test	byte ptr es:[1], 8	;@09B70
 	jne	@@4	;@09B76
@@ -9735,7 +9745,7 @@ L09BBD:	call	L098B3	;@09BBD
 	je	@@1	;@09BC6
 	and	byte ptr es:[1], 0F8h	;@09BC8
 	or	byte ptr es:[1], 9	;@09BCE
-	call	L09BF8	;@09BD4
+	call	CHECK_CS_ASSUME	;@09BD4
 	call	L0A5E6	;@09BD7
 	test	byte ptr es:[1], 8	;@09BDA
 	je	@@1	;@09BE0
@@ -9744,7 +9754,8 @@ L09BBD:	call	L098B3	;@09BBD
 	adc	word ptr es:[0Ch], 0	;@09BEB
 	adc	byte ptr es:[24h], 0	;@09BF1
 @@1:	ret	;@09BF7
-L09BF8:	push	cx	;@09BF8
+; CHECK_CS_ASSUME: a code label needs CS assumed to its segment: else "CS not correctly assumed".
+CHECK_CS_ASSUME:	push	cx	;@09BF8
 	push	es	;@09BF9
 	mov	es, word ptr ds:[5638h]	; "CS"	;@09BFA
 	call	L018F9	;@09BFE
@@ -9754,7 +9765,7 @@ L09BF8:	push	cx	;@09BF8
 	je	@@1	;@09C0A
 	pop	es	;@09C0C
 	mov	word ptr es:[6], bx	;@09C0D
-	call	L06EE3	;@09C12
+	call	NOTE_UNDEFINED	;@09C12
 	pop	cx	;@09C15
 	jmp	short @@3	;@09C16
 @@1:	test	byte ptr es:[4], 4	;@09C18
@@ -10094,7 +10105,8 @@ L09F95:	mov	ax, word ptr ds:[5162h]	;@09F95
 	ret	;@09FA1
 @@1:	mov	al, 66h	;@09FA2
 	jmp	L040E7	;@09FA4
-L09FA7:	call	L09FEA	;@09FA7
+; CHECK_CS_OVERRIDE: a CS override on a write is reported in protected mode (/p).
+CHECK_CS_OVERRIDE:	call	L09FEA	;@09FA7
 	jne	@@2	;@09FAA
 	test	byte ptr es:[4], 80h	;@09FAC
 	je	@@1	;@09FB2
@@ -10304,7 +10316,8 @@ L0A1A2:	mov	dh, 2	;@0A1A2
 	call	L0A582	;@0A1A4
 	mov	al, byte ptr es:[0Ah]	;@0A1A7
 	jmp	EMIT_BYTE	;@0A1AB
-L0A1AE:	call	L09EE1	;@0A1AE
+; CHECK_INDEXING: an address mode the processor cannot index with is "Illegal indexing mode".
+CHECK_INDEXING:	call	L09EE1	;@0A1AE
 	jb	L0A1D1	;@0A1B1
 	mov	al, byte ptr es:[24h]	;@0A1B3
 	cbw	;@0A1B7
@@ -13345,23 +13358,24 @@ L0C031:	db	0E8h, 0D8h, 38h	; call NEED_OPERAND	;@0C031
 	db	0E9h, 0FCh, 37h	; jmp END_OF_STATEMENT	;@0C03B
 ; INS_FADD: the FADD instruction.
 INS_FADD:	mov	ax, 0	;@0C03E
-	jmp	short L0C05C	;@0C041
+	jmp	short FPU_STACK_FORM	;@0C041
 ; INS_FMUL: the FMUL instruction.
 INS_FMUL:	mov	ax, 808h	;@0C043
-	jmp	short L0C05C	;@0C046
+	jmp	short FPU_STACK_FORM	;@0C046
 ; INS_FDIV: the FDIV instruction.
 INS_FDIV:	mov	ax, 3038h	;@0C048
-	jmp	short L0C05C	;@0C04B
+	jmp	short FPU_STACK_FORM	;@0C04B
 ; INS_FDIVR: the FDIVR instruction.
 INS_FDIVR:	mov	ax, 3830h	;@0C04D
-	jmp	short L0C05C	;@0C050
+	jmp	short FPU_STACK_FORM	;@0C050
 ; INS_FSUB: the FSUB instruction.
 INS_FSUB:	mov	ax, 2028h	;@0C052
-	jmp	short L0C05C	;@0C055
+	jmp	short FPU_STACK_FORM	;@0C055
 ; INS_FSUBR: the FSUBR instruction.
 INS_FSUBR:	mov	ax, 2820h	;@0C057
-	jmp	short L0C05C	;@0C05A
-L0C05C:	mov	word ptr ds:[56B8h], ax	;@0C05C
+	jmp	short FPU_STACK_FORM	;@0C05A
+; FPU_STACK_FORM: a coprocessor instruction's operand, ST or ST(i): else "Need stack argument".
+FPU_STACK_FORM:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	call	EMIT_PENDING_PROLOG	;@0C05F
 	jne	L0BFF0	;@0C062
 	test	word ptr ds:[5160h], 100h	;@0C064
@@ -13651,7 +13665,7 @@ L0C2DD:	mov	byte ptr ds:[56B8h], al	;@0C2DD
 	jne	L0C299	;@0C2E3
 	call	L0F91B	;@0C2E5
 	mov	cl, byte ptr ds:[56B8h]	;@0C2E8
-	call	L08090	;@0C2EC
+	call	ROTATE_OPERANDS	;@0C2EC
 	jmp	END_OF_STATEMENT	;@0C2EF
 ; INS_STOS: the STOS instruction.
 INS_STOS:	mov	cl, 0AAh	;@0C2F2
@@ -14854,7 +14868,7 @@ L0CE6E:	mov	word ptr ds:[56BAh], ax	;@0CE6E
 	mov	word ptr ds:[56EAh], di	;@0CEAB
 	mov	byte ptr ds:[56ECh], 0	;@0CEAF
 @@3:	inc	byte ptr ds:[51AAh]	;@0CEB4
-	jmp	L0E92E	;@0CEB8
+	jmp	WARN_ASSUME_32BIT	;@0CEB8
 L0CEBB:	push	ax	;@0CEBB
 	mov	dx, word ptr ds:[575Eh]	; "@FileName"	;@0CEBC
 	call	L00692	;@0CEC0
@@ -14879,7 +14893,9 @@ L0CEE7:	mov	dx, ax	;@0CEE7
 	call	L071B7	;@0CEF4
 	pop	dx	;@0CEF7
 	jmp	short L0CF29	;@0CEF8
-L0CEFA:	mov	dx, ax	;@0CEFA
+; SELECT_COPROCESSOR: P8087/P287/P387 and the like: the coprocessor must suit the processor
+; (else "Auxiliary processor incompatible with main processor").
+SELECT_COPROCESSOR:	mov	dx, ax	;@0CEFA
 	push	bx	;@0CEFC
 	call	L0F8D7	;@0CEFD
 	pop	bx	;@0CF00
@@ -14947,11 +14963,11 @@ DIR_P8087:	mov	ax, 100h	;@0CF8B
 ; DIR_P287: the P287 and .287 directives.
 DIR_P287:	mov	ax, 500h	;@0CF90
 	mov	bx, 4	;@0CF93
-	jmp	L0CEFA	;@0CF96
+	jmp	SELECT_COPROCESSOR	;@0CF96
 ; DIR_P387: the P387 and .387 directives.
 DIR_P387:	mov	ax, 0D00h	;@0CF99
 	mov	bx, 8	;@0CF9C
-	jmp	L0CEFA	;@0CF9F
+	jmp	SELECT_COPROCESSOR	;@0CF9F
 ; DIR_WARN: the WARN directive.
 DIR_WARN:	call	L0F8D7	;@0CFA2
 	jne	L0CF58	;@0CFA5
@@ -16229,7 +16245,9 @@ DIR_GLOBAL:	db	0E8h, 0A2h, 1Ch	; call L0F8D7	;@0DC32
 	call	PARSE_LIST	;@0DC3D
 	db	0E9h, 0F7h, 1Bh	; jmp END_OF_STATEMENT	;@0DC40
 @@1:	jmp	TOKENIZE_REST	;@0DC43
-L0DC46:	call	L0EDD5	;@0DC46
+; GLOBAL_ITEM: one name of a GLOBAL (or PUBLIC) list: made public, its type checked against an
+; earlier declaration.
+GLOBAL_ITEM:	call	L0EDD5	;@0DC46
 	jne	@@2	;@0DC49
 	mov	ax, word ptr ds:[56C6h]	;@0DC4B
 	call	L004C7	;@0DC4E
@@ -16331,7 +16349,9 @@ DIR_ASSUME:	db	0E8h, 88h, 1Bh	; call L0F8D7	;@0DD4C
 	call	PARSE_LIST	;@0DD54
 	db	0E9h, 0E0h, 1Ah	; jmp END_OF_STATEMENT	;@0DD57
 @@1:	jmp	TOKENIZE_REST	;@0DD5A
-L0DD5D:	call	NEXT_TOKEN	;@0DD5D
+; ASSUME_ITEM: one item of an ASSUME: a segment register, a colon, and a segment, group or
+; NOTHING.
+ASSUME_ITEM:	call	NEXT_TOKEN	;@0DD5D
 	jne	@@7	;@0DD60
 	cmp	ax, word ptr ds:[5842h]	; "NOTHING"	;@0DD62
 	je	@@1	;@0DD66
@@ -16783,13 +16803,14 @@ L0E1DE:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 @@1:	call	NEXT_TOKEN	;@0E20F
 	jne	L0E251	;@0E212
 	cmp	ax, word ptr ds:[583Eh]	; "USES"	;@0E214
-	je	L0E228	;@0E218
+	je	USES_LIST	;@0E218
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E21A
 	jne	L0E24E	;@0E21E
 	jmp	short L0E24B	;@0E220
 L0E222:	mov	cx, 49h	;@0E222
 	jmp	ERROR_REPORT	;@0E225
-L0E228:	call	L0EFB1	;@0E228
+; USES_LIST: the registers of a USES list (which need a language to take effect).
+USES_LIST:	call	L0EFB1	;@0E228
 	add	si, 2	;@0E22B
 	test	byte ptr ds:[51A3h], 10h	;@0E22E
 	jne	@@1	;@0E233
@@ -16879,13 +16900,13 @@ L0E2F7:	call	NEXT_TOKEN	;@0E2F7
 	call	L0148E	;@0E30F
 	pop	dx	;@0E312
 	pop	es	;@0E313
-	je	L0E31E	;@0E314
+	je	NOTE_UNDEFINED_2	;@0E314
 	xor	al, al	;@0E316
 @@1:	ret	;@0E318
 L0E319:	xor	al, al	;@0E319
 	dec	al	;@0E31B
 	ret	;@0E31D
-L0E31E:	test	byte ptr ds:[38D7h], 0Bh	;@0E31E
+NOTE_UNDEFINED_2:	test	byte ptr ds:[38D7h], 0Bh	;@0E31E
 	jne	@@1	;@0E323
 	or	byte ptr ds:[38D8h], 1	;@0E325
 	xor	al, al	;@0E32A
@@ -17368,7 +17389,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	call	ERROR_REPORT	;@0E82A
 	add	si, 2	;@0E82D
 	jmp	@@3	;@0E830
-@@10:	call	L0E92E	;@0E832
+@@10:	call	WARN_ASSUME_32BIT	;@0E832
 	jmp	L0EBCB	;@0E835
 ; SEGATTR_BYTE: the SEGMENT attribute BYTE.
 SEGATTR_BYTE:	mov	al, 20h	;@0E838
@@ -17466,7 +17487,9 @@ L0E90D:	test	byte ptr ds:[56EDh], 0E0h	;@0E90D
 	or	ax, 4	;@0E926
 	or	word ptr ds:[56EAh], ax	;@0E929
 	ret	;@0E92D
-L0E92E:	test	word ptr ds:[5160h], 8	;@0E92E
+; WARN_ASSUME_32BIT: "Assuming segment is 32-bit" (a segment opened under .386 without USE16
+; or USE32, when that warning is on).
+WARN_ASSUME_32BIT:	test	word ptr ds:[5160h], 8	;@0E92E
 	je	@@1	;@0E934
 	test	word ptr ds:[5160h], 1000h	;@0E936
 	jne	@@1	;@0E93C
