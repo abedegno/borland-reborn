@@ -8,48 +8,48 @@ BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
 	public	L0FA44
-	public	L0FAA6
-	public	L0FAFB
+	public	FREE_BLOCK
+	public	LARGEST_FREE_BLOCK
 	public	ALLOC_BLOCK
 	public	L0FB8D
 	public	L0FC4F
-	public	L0FCE0
-	public	L0FCFE
+	public	HANDLE_ADDRESS
+	public	ADDRESS_HANDLE
 	public	L0FD9E
 	public	L0FDA5
-	public	L0FDBE
-	public	L0FF1A
+	public	LIST_INIT
+	public	LIST_CLOSE
 	public	LIST_TABLES
 	public	L0FFD1
-	public	L0FFFF
-	public	L10007
-	public	L10027
-	public	L1002C
-	public	L10036
-	public	L10060
-	public	L10086
+	public	SET_PAGE_WIDTH
+	public	SET_PAGE_LENGTH
+	public	SET_SUBTITLE
+	public	LIST_NEXT_SECTION
+	public	LIST_PAGE_BREAK
+	public	LIST_TEXT
+	public	LIST_LOCATION
 	public	L100A5
 	public	L100A6
-	public	L100B8
+	public	LIST_DEPTH
 	public	L100D0
 	public	L100D8
 	public	L100DE
-	public	L1010C
-	public	L1011E
-	public	L10138
-	public	L10152
+	public	LIST_UNKNOWN_BYTES
+	public	LIST_SEGMENT_PART
+	public	LIST_WORD_BAR
+	public	LIST_WORD_GT
 	public	PUT_CHAR_3910
-	public	L10177
-	public	L1018B
+	public	LIST_CODE_TEXT
+	public	LIST_NUMBER
 	public	L101BF
-	public	L101DD
+	public	LIST_CLOSE_PAREN
 	public	L101EC
 	public	L101F0
 	public	L10207
 	public	L10216
-	public	L10225
-	public	L1022E
-	public	L10233
+	public	SET_DEPTH_WIDTH
+	public	SET_LINUM_WIDTH
+	public	SET_PCNT_WIDTH
 	public	L10238
 	public	L1023D
 	public	L10242
@@ -132,7 +132,9 @@ L0FA44:	push	bx	;@0FA44
 	pop	cx	;@0FAA3
 	pop	bx	;@0FAA4
 	retf	;@0FAA5
-L0FAA6:	push	ax	;@0FAA6
+; FREE_BLOCK: give the DX paragraphs at segment AX back to the free list at 38E0h, joined with
+; their neighbours.
+FREE_BLOCK:	push	ax	;@0FAA6
 	push	bx	;@0FAA7
 	push	cx	;@0FAA8
 	push	dx	;@0FAA9
@@ -173,7 +175,8 @@ L0FAA6:	push	ax	;@0FAA6
 	pop	bx	;@0FAF8
 	pop	ax	;@0FAF9
 	retf	;@0FAFA
-L0FAFB:	xor	ax, ax	;@0FAFB
+; LARGEST_FREE_BLOCK: AX = the size of the largest free block.
+LARGEST_FREE_BLOCK:	xor	ax, ax	;@0FAFB
 	mov	cx, word ptr ds:[38E0h]	;@0FAFD
 @@1:	jcxz	@@3	;@0FB01
 	mov	es, cx	;@0FB03
@@ -376,7 +379,9 @@ L0FC4F:	add	dx, 3	;@0FC4F
 	pop	cx	;@0FCDD
 	pop	bx	;@0FCDE
 	retf	;@0FCDF
-L0FCE0:	mov	di, ax	;@0FCE0
+; HANDLE_ADDRESS, ADDRESS_HANDLE: a small block's handle AX as an address ES:DI, through the
+; chain of handle tables at [38E4h]; and back.
+HANDLE_ADDRESS:	mov	di, ax	;@0FCE0
 	mov	es, word ptr ds:[38E4h]	;@0FCE2
 @@1:	sub	di, word ptr es:[4]	;@0FCE6
 	jb	@@2	;@0FCEB
@@ -386,7 +391,7 @@ L0FCE0:	mov	di, ax	;@0FCE0
 	shl	di, 1	;@0FCF9
 	shl	di, 1	;@0FCFB
 	retf	;@0FCFD
-L0FCFE:	mov	ax, di	;@0FCFE
+ADDRESS_HANDLE:	mov	ax, di	;@0FCFE
 	shr	ax, 1	;@0FD00
 	shr	ax, 1	;@0FD02
 	add	ax, word ptr es:[0]	;@0FD04
@@ -396,7 +401,7 @@ L0FD0A:	add	ax, 5	;@0FD0A
 	shr	ax, 1	;@0FD0F
 	mov	dx, ax	;@0FD11
 @@1:	push	cs	;@0FD13
-	call	L0FAFB	;@0FD14
+	call	LARGEST_FREE_BLOCK	;@0FD14
 	cmp	ax, dx	;@0FD17
 	jae	@@2	;@0FD19
 	push	dx	;@0FD1B
@@ -440,7 +445,7 @@ L0FD6D:	mov	cx, word ptr ds:[38E6h]	;@0FD6D
 	mov	bx, es	;@0FD92
 	add	ax, bx	;@0FD94
 	push	cs	;@0FD96
-	call	L0FAA6	;@0FD97
+	call	FREE_BLOCK	;@0FD97
 	clc	;@0FD9A
 	ret	;@0FD9B
 @@1:	stc	;@0FD9C
@@ -453,12 +458,13 @@ L0FDA5:	mov	dx, word ptr ds:[38EAh]	;@0FDA5
 	mov	word ptr ds:[38EAh], 0	;@0FDAD
 	mov	ax, word ptr ds:[38E8h]	;@0FDB3
 	push	cs	;@0FDB6
-	call	L0FAA6	;@0FDB7
+	call	FREE_BLOCK	;@0FDB7
 	clc	;@0FDBA
 	retf	;@0FDBB
 @@1:	stc	;@0FDBC
 	retf	;@0FDBD
-L0FDBE:	mov	word ptr ds:[38EEh], di	;@0FDBE
+; LIST_INIT: start the listing: its state cleared, the page 62 lines by 132 columns.
+LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	word ptr ds:[38ECh], bx	;@0FDC2
 	xor	ax, ax	;@0FDC6
 	mov	cx, 3Bh	;@0FDC8
@@ -508,7 +514,7 @@ L0FDBE:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	word ptr es:[2], di	;@0FE5D
 	retf	;@0FE62
 L0FE63:	push	cs	;@0FE63
-	call	L0FAFB	;@0FE64
+	call	LARGEST_FREE_BLOCK	;@0FE64
 	cmp	ax, 800h	;@0FE67
 	jae	@@1	;@0FE6A
 	cmp	ax, 40h	;@0FE6C
@@ -564,7 +570,7 @@ L0FEC8:	mov	bx, word ptr [si]	;@0FEC8
 	mov	cl, 4	;@0FEE2
 	shr	dx, cl	;@0FEE4
 	push	cs	;@0FEE6
-	call	L0FAA6	;@0FEE7
+	call	FREE_BLOCK	;@0FEE7
 	pop	cx	;@0FEEA
 	jmp	@@1	;@0FEEB
 @@2:	add	si, 6	;@0FEED
@@ -584,12 +590,13 @@ L0FEF3:	mov	ax, word ptr [bx+8]	;@0FEF3
 	mov	cx, 6	;@0FF11
 	mov	word ptr es:[4], cx	;@0FF14
 	ret	;@0FF19
-L0FF1A:	mov	ax, word ptr ds:[3962h]	;@0FF1A
+; LIST_CLOSE: free the listing's buffer and close its file.
+LIST_CLOSE:	mov	ax, word ptr ds:[3962h]	;@0FF1A
 	and	ax, ax	;@0FF1D
 	je	@@1	;@0FF1F
 	mov	dx, word ptr ds:[3968h]	;@0FF21
 	push	cs	;@0FF25
-	call	L0FAA6	;@0FF26
+	call	FREE_BLOCK	;@0FF26
 	mov	word ptr ds:[3962h], 0	;@0FF29
 @@1:	mov	bx, word ptr ds:[396Ch]	;@0FF2F
 	and	bx, bx	;@0FF33
@@ -600,7 +607,7 @@ L0FF1A:	mov	ax, word ptr ds:[3962h]	;@0FF1A
 	mov	word ptr ds:[396Ch], 0	;@0FF3C
 	retf	;@0FF42
 ; LIST_TABLES: the tables at the end of the listing: the symbol table, then the error summary.
-LIST_TABLES:	call	L10053	;@0FF43
+LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	mov	si, 366h	;@0FF46
 	call	L0FEC8	;@0FF49
 	mov	bx, 3942h	;@0FF4C
@@ -617,7 +624,7 @@ LIST_TABLES:	call	L10053	;@0FF43
 	and	word ptr ds:[5198h], 0FCFFh	;@0FF71
 @@1:	and	word ptr ds:[5198h], -41h	;@0FF77
 	call	L1093E	;@0FF7C
-	call	L10053	;@0FF7F
+	call	LIST_TOP_OF_PAGE	;@0FF7F
 	mov	si, 38Ch	;@0FF82
 	call	L0FEC8	;@0FF85
 @@2:	mov	ax, word ptr ds:[397Ch]	;@0FF88
@@ -629,13 +636,13 @@ LIST_TABLES:	call	L10053	;@0FF43
 	call	L10F66	;@0FF9A
 	cmp	byte ptr ds:[399Ah], 0	;@0FF9D
 	je	@@3	;@0FFA2
-	call	L10053	;@0FFA4
+	call	LIST_TOP_OF_PAGE	;@0FFA4
 @@3:	mov	si, 3A0h	;@0FFA7
 	call	L0FEC8	;@0FFAA
 	mov	si, 34Ch	;@0FFAD
 	call	L0FEC8	;@0FFB0
 	push	cs	;@0FFB3
-	call	L0FF1A	;@0FFB4
+	call	LIST_CLOSE	;@0FFB4
 	jb	L0FFC6	;@0FFB7
 	retf	;@0FFB9
 @@4:	mov	bx, 392Eh	;@0FFBA
@@ -660,20 +667,21 @@ L0FFD1:	push	si	;@0FFD1
 	mov	word ptr ds:[396Ah], ax	;@0FFE7
 	call	L10FA6	;@0FFEA
 	push	cs	;@0FFED
-	call	L0FF1A	;@0FFEE
+	call	LIST_CLOSE	;@0FFEE
 	jb	L0FFF4	;@0FFF1
 	retf	;@0FFF3
 L0FFF4:	mov	byte ptr ds:[38D6h], 0Dh	;@0FFF4
 	stc	;@0FFF9
 	mov	sp, word ptr ds:[38BAh]	;@0FFFA
 	retf	;@0FFFE
-L0FFFF:	mov	byte ptr ds:[397Ch], cl	;@0FFFF
+SET_PAGE_WIDTH:	mov	byte ptr ds:[397Ch], cl	;@0FFFF
 	call	L105C1	;@10003
 	retf	;@10006
-L10007:	mov	byte ptr ds:[397Ah], cl	;@10007
+; SET_PAGE_LENGTH, SET_PAGE_WIDTH: %PAGESIZE's rows ([397Ah]) and columns ([397Ch]).
+SET_PAGE_LENGTH:	mov	byte ptr ds:[397Ah], cl	;@10007
 	retf	;@1000B
-L1000C:	mov	bx, 3938h	;@1000C
-L1000F:	cmp	cx, 100h	;@1000F
+SET_TITLE:	mov	bx, 3938h	;@1000C
+SET_LIST_TEXT:	cmp	cx, 100h	;@1000F
 	jb	@@1	;@10013
 	mov	cx, 100h	;@10015
 @@1:	mov	si, di	;@10018
@@ -685,26 +693,32 @@ L1000F:	cmp	cx, 100h	;@1000F
 	pop	ds	;@10022
 	call	L1064A	;@10023
 	retf	;@10026
-L10027:	mov	bx, 3942h	;@10027
-	jmp	L1000F	;@1002A
-L1002C:	inc	word ptr ds:[3970h]	;@1002C
+; SET_SUBTITLE, SET_TITLE, SET_LIST_TEXT: the listing's subtitle (3942h) or title (3938h): the
+; CX characters at ES:DI (256 at most) into that text buffer.
+SET_SUBTITLE:	mov	bx, 3942h	;@10027
+	jmp	SET_LIST_TEXT	;@1002A
+; LIST_NEXT_SECTION: PAGE +: the next section ([3970h]), from page 0.
+LIST_NEXT_SECTION:	inc	word ptr ds:[3970h]	;@1002C
 	mov	word ptr ds:[396Eh], 0	;@10030
-L10036:	cmp	byte ptr ds:[3997h], 1	;@10036
+; LIST_PAGE_BREAK, LIST_FORM_FEED, LIST_TOP_OF_PAGE: a form feed, unless the listing is at the top
+; of a page already ([3997h]).
+LIST_PAGE_BREAK:	cmp	byte ptr ds:[3997h], 1	;@10036
 	je	@@1	;@1003B
-	call	L10041	;@1003D
+	call	LIST_FORM_FEED	;@1003D
 @@1:	retf	;@10040
-L10041:	mov	cx, 2	;@10041
+LIST_FORM_FEED:	mov	cx, 2	;@10041
 	call	L106D5	;@10044
 	mov	al, 0Ch	;@10047
 	stosb	;@10049
 	call	L106C5	;@1004A
 	mov	byte ptr ds:[3997h], 1	;@1004D
 	ret	;@10052
-L10053:	cmp	byte ptr ds:[3997h], 0	;@10053
+LIST_TOP_OF_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10053
 	jne	@@1	;@10058
-	call	L10041	;@1005A
+	call	LIST_FORM_FEED	;@1005A
 @@1:	jmp	L1071D	;@1005D
-L10060:	mov	si, bx	;@10060
+; LIST_TEXT: the source text BX into the text field.
+LIST_TEXT:	mov	si, bx	;@10060
 	mov	bx, 391Ah	;@10062
 	mov	cx, word ptr [bx+8]	;@10065
 	call	BUFFER_POINTER	;@10068
@@ -719,7 +733,8 @@ L10071:	mov	ax, word ptr es:[0]	;@10071
 	mov	word ptr es:[0], ax	;@1007E
 @@1:	mov	word ptr [bx+2], ax	;@10082
 	retf	;@10085
-L10086:	mov	word ptr ds:[3976h], ax	;@10086
+; LIST_LOCATION: the location DX:AX into the location counter's field.
+LIST_LOCATION:	mov	word ptr ds:[3976h], ax	;@10086
 	mov	word ptr ds:[3978h], dx	;@10089
 	mov	bx, 3906h	;@1008D
 	call	BUFFER_POINTER	;@10090
@@ -737,7 +752,8 @@ L100A6:	mov	bx, 3956h	;@100A6
 	pop	es	;@100B2
 	call	L1064A	;@100B3
 	jmp	L10071	;@100B6
-L100B8:	mov	bx, 38F2h	;@100B8
+; LIST_DEPTH: the nesting depth AX into its field (a blank for 0).
+LIST_DEPTH:	mov	bx, 38F2h	;@100B8
 	call	BUFFER_POINTER	;@100BB
 	or	ax, ax	;@100BE
 	je	@@2	;@100C0
@@ -774,7 +790,8 @@ L100DE:	mov	bx, 3910h	;@100DE
 	mov	al, 20h	;@10108
 	stosb	;@1010A
 	ret	;@1010B
-L1010C:	mov	bx, 3910h	;@1010C
+; LIST_UNKNOWN_BYTES: CX "??" pairs in the code field (bytes not known in this pass).
+LIST_UNKNOWN_BYTES:	mov	bx, 3910h	;@1010C
 	call	BUFFER_POINTER	;@1010F
 	mov	ax, 3F3Fh	;@10112
 	rep stosw	;@10115
@@ -782,7 +799,10 @@ L1010C:	mov	bx, 3910h	;@1010C
 	stosb	;@10119
 	call	BUFFER_ADVANCE	;@1011A
 	retf	;@1011D
-L1011E:	mov	word ptr ds:[3976h], ax	;@1011E
+; LIST_SEGMENT_PART, LIST_WORD_BAR, LIST_WORD_GT: a word in the code field followed by ":", "
+; "
+; or ">" (the marks of a listing's segment, relocatable and other values).
+LIST_SEGMENT_PART:	mov	word ptr ds:[3976h], ax	;@1011E
 	mov	bx, 3910h	;@10121
 	call	BUFFER_POINTER	;@10124
 	mov	si, 3976h	;@10127
@@ -792,7 +812,7 @@ L1011E:	mov	word ptr ds:[3976h], ax	;@1011E
 	stosw	;@10133
 	call	BUFFER_ADVANCE	;@10134
 	retf	;@10137
-L10138:	mov	word ptr ds:[3976h], ax	;@10138
+LIST_WORD_BAR:	mov	word ptr ds:[3976h], ax	;@10138
 	mov	bx, 3910h	;@1013B
 	call	BUFFER_POINTER	;@1013E
 	mov	si, 3976h	;@10141
@@ -802,7 +822,7 @@ L10138:	mov	word ptr ds:[3976h], ax	;@10138
 	stosw	;@1014D
 	call	BUFFER_ADVANCE	;@1014E
 	retf	;@10151
-L10152:	mov	word ptr ds:[3976h], ax	;@10152
+LIST_WORD_GT:	mov	word ptr ds:[3976h], ax	;@10152
 	mov	bx, 3910h	;@10155
 	call	BUFFER_POINTER	;@10158
 	mov	si, 3976h	;@1015B
@@ -818,7 +838,8 @@ PUT_CHAR_3910:	mov	bx, 3910h	;@1016C
 	stosb	;@10172
 	call	BUFFER_ADVANCE	;@10173
 	retf	;@10176
-L10177:	push	ds	;@10177
+; LIST_CODE_TEXT: the CX characters at ES:DI into the code field.
+LIST_CODE_TEXT:	push	ds	;@10177
 	mov	si, di	;@10178
 	push	es	;@1017A
 	push	cx	;@1017B
@@ -830,7 +851,8 @@ L10177:	push	ds	;@10177
 	pop	ds	;@10186
 	call	BUFFER_ADVANCE	;@10187
 	retf	;@1018A
-L1018B:	mov	bx, 3910h	;@1018B
+; LIST_NUMBER: the number DX:AX (negative when CL is FFh) into the code field.
+LIST_NUMBER:	mov	bx, 3910h	;@1018B
 	call	BUFFER_POINTER	;@1018E
 	cmp	cl, 0FFh	;@10191
 	jne	@@1	;@10194
@@ -863,7 +885,8 @@ L101BF:	mov	word ptr ds:[3976h], ax	;@101BF
 	stosw	;@101D8
 	call	BUFFER_ADVANCE	;@101D9
 	retf	;@101DC
-L101DD:	mov	bx, 3910h	;@101DD
+; LIST_CLOSE_PAREN: end the code field's group with ")".
+LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
 	call	BUFFER_POINTER	;@101E0
 	dec	di	;@101E3
 	mov	ax, 2029h	;@101E4
@@ -889,18 +912,22 @@ L10216:	mov	bx, ax	;@10216
 	mov	byte ptr es:[6], 2	;@1021B
 	call	L10811	;@10221
 	retf	;@10224
-L10225:	mov	bx, 38F2h	;@10225
-L10228:	xor	ch, ch	;@10228
+SET_DEPTH_WIDTH:	mov	bx, 38F2h	;@10225
+; SET_FIELD_WIDTH, SET_DEPTH_WIDTH, SET_LINUM_WIDTH, SET_PCNT_WIDTH: the width CL of a listing
+; line's field: the nesting depth (38F2h, %DEPTH), the line number (38FCh, %LINUM), the
+; location counter (3906h, %PCNT). The code bytes are at 3910h (%BIN), the source text at 391Ah
+; (%TEXT).
+SET_FIELD_WIDTH:	xor	ch, ch	;@10228
 	mov	word ptr [bx+6], cx	;@1022A
 	retf	;@1022D
-L1022E:	mov	bx, 38FCh	;@1022E
-	jmp	L10228	;@10231
-L10233:	mov	bx, 3906h	;@10233
-	jmp	L10228	;@10236
+SET_LINUM_WIDTH:	mov	bx, 38FCh	;@1022E
+	jmp	SET_FIELD_WIDTH	;@10231
+SET_PCNT_WIDTH:	mov	bx, 3906h	;@10233
+	jmp	SET_FIELD_WIDTH	;@10236
 L10238:	mov	bx, 3910h	;@10238
-	jmp	L10228	;@1023B
+	jmp	SET_FIELD_WIDTH	;@1023B
 L1023D:	mov	bx, 391Ah	;@1023D
-	jmp	L10228	;@10240
+	jmp	SET_FIELD_WIDTH	;@10240
 L10242:	jcxz	@@1	;@10242
 	cmp	cx, 10h	;@10244
 	jb	@@2	;@10247
@@ -933,7 +960,7 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10251
 	mov	di, 51ABh	;@10296
 	mov	cx, word ptr ds:[519Ch]	;@10299
 	push	cs	;@1029D
-	call	L1000C	;@1029E
+	call	SET_TITLE	;@1029E
 	mov	cx, word ptr ds:[393Eh]	;@102A1
 	call	L106CA	;@102A5
 	mov	bx, 3938h	;@102A8
@@ -1052,7 +1079,7 @@ L1037D:	cmp	byte ptr ds:[3998h], 0	;@1037D
 	cmp	ax, word ptr ds:[397Ah]	;@10392
 	jb	@@1	;@10396
 	push	si	;@10398
-	call	L10041	;@10399
+	call	LIST_FORM_FEED	;@10399
 	pop	si	;@1039C
 @@1:	test	word ptr ds:[5198h], 40h	;@1039D
 	jne	@@2	;@103A3
@@ -1577,7 +1604,7 @@ L10811:	mov	bx, es	;@10811
 	mov	ax, bx	;@10881
 	mov	dx, 1	;@10883
 	push	cs	;@10886
-	call	L0FAA6	;@10887
+	call	FREE_BLOCK	;@10887
 	ret	;@1088A
 @@9:	mov	word ptr ds:[3994h], bx	;@1088B
 	ret	;@1088F
@@ -1654,7 +1681,7 @@ L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	mov	ax, bx	;@1092F
 	mov	dx, 1	;@10931
 	push	cs	;@10934
-	call	L0FAA6	;@10935
+	call	FREE_BLOCK	;@10935
 	ret	;@10938
 @@9:	mov	word ptr ds:[3994h], bx	;@10939
 	ret	;@1093D
@@ -2105,7 +2132,7 @@ L10DCC:	mov	si, 58Fh	;@10DCC
 	mov	es, word ptr ds:[3982h]	;@10DD5
 	call	far ptr L0005A	;@10DD9
 	push	cs	;@10DDE
-	call	L0FCE0	;@10DDF
+	call	HANDLE_ADDRESS	;@10DDF
 	mov	si, di	;@10DE2
 	mov	dx, es	;@10DE4
 	mov	bx, 3910h	;@10DE6
@@ -2217,7 +2244,7 @@ L10EFB:	mov	es, word ptr ds:[3962h]	;@10EFB
 	add	ax, 6	;@10F09
 	cmp	ax, word ptr ds:[397Ah]	;@10F0C
 	jbe	@@1	;@10F10
-	call	L10041	;@10F12
+	call	LIST_FORM_FEED	;@10F12
 @@1:	call	LIST_NEW_PAGE	;@10F15
 	xor	cx, cx	;@10F18
 	call	L106CA	;@10F1A

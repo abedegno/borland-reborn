@@ -70,9 +70,9 @@ DGROUP	group	DATA,BSS
 	public	L12D6A
 	public	L12E56
 	extrn	L04A95:near
-	extrn	L0FAA6:near
+	extrn	FREE_BLOCK:near
 	extrn	ALLOC_BLOCK:near
-	extrn	L0FCE0:near
+	extrn	HANDLE_ADDRESS:near
 	extrn	L11699:near
 	extrn	ERROR_REPORT_FAR:far
 	extrn	L120E3:near
@@ -1179,7 +1179,7 @@ L12C9B:	mov	cx, word ptr ds:[4FE8h]	;@12C9B
 	db	74h, 0Ah	; je @@3	;@12CB7
 	mov	word ptr ds:[4FF4h], 0	;@12CB9
 	push	cs	;@12CBF
-	db	0E8h, 0E3h, 0CDh	; call L0FAA6	;@12CC0
+	db	0E8h, 0E3h, 0CDh	; call FREE_BLOCK	;@12CC0
 @@3:	db	0CBh	; retf	;@12CC3
 L12CC4:	mov	es, ax	;@12CC4
 	db	0E8h, 18h, 2	; call L12EE1	;@12CC6
@@ -1245,7 +1245,7 @@ L12D51:	mov	dx, word ptr ds:[4FF4h]	;@12D51
 	mov	word ptr ds:[4FF4h], 0	;@12D59
 	mov	ax, word ptr ds:[4FF2h]	;@12D5F
 	push	cs	;@12D62
-	db	0E8h, 40h, 0CDh	; call L0FAA6	;@12D63
+	db	0E8h, 40h, 0CDh	; call FREE_BLOCK	;@12D63
 	db	0F8h	; clc	;@12D66
 	retf	;@12D67
 @@1:	stc	;@12D68
@@ -1411,13 +1411,13 @@ L12F12:	mov	al, byte ptr es:[4]	;@12F12
 @@1:	mov	ax, es	;@12F1E
 	mov	dx, 2	;@12F20
 	push	cs	;@12F23
-	db	0E8h, 7Fh, 0CBh	; call L0FAA6	;@12F24
+	db	0E8h, 7Fh, 0CBh	; call FREE_BLOCK	;@12F24
 	db	0C3h	; ret	;@12F27
 @@2:	mov	ax, es	;@12F28
 	mov	dl, byte ptr es:[5]	;@12F2A
 	xor	dh, dh	;@12F2F
 	push	cs	;@12F31
-	db	0E8h, 71h, 0CBh	; call L0FAA6	;@12F32
+	db	0E8h, 71h, 0CBh	; call FREE_BLOCK	;@12F32
 	db	0C3h	; ret	;@12F35
 @@3:	mov	cx, word ptr es:[0Ch]	;@12F36
 @@4:	jcxz	@@1	;@12F3B
@@ -1436,7 +1436,7 @@ L12F4C:	cmp	word ptr ds:[4FF4h], dx	;@12F4C
 	db	74h, 0Dh	; je @@1	;@12F59
 	mov	ax, word ptr ds:[4FF2h]	;@12F5B
 	push	cs	;@12F5E
-	db	0E8h, 44h, 0CBh	; call L0FAA6	;@12F5F
+	db	0E8h, 44h, 0CBh	; call FREE_BLOCK	;@12F5F
 	db	0C7h, 6, 0F4h, 4Fh, 0, 0	; mov word ptr ds:[4FF4h], 0	;@12F62
 @@1:	pop	dx	;@12F68
 	mov	ax, dx	;@12F69
@@ -1509,7 +1509,7 @@ L12FFB:	mov	ax, word ptr es:[6]	;@12FFB
 	db	74h, 6	; je @@1	;@1301C
 	add	ax, cx	;@1301E
 	push	cs	;@13020
-	db	0E8h, 82h, 0CAh	; call L0FAA6	;@13021
+	db	0E8h, 82h, 0CAh	; call FREE_BLOCK	;@13021
 @@1:	db	5Ah	; pop dx	;@13024
 	pop	cx	;@13025
 L13026:	ret	;@13026
@@ -2038,7 +2038,7 @@ L1351A:	mov	cx, word ptr ds:[4FE8h]	;@1351A
 	mov	cl, byte ptr es:[5]	;@135E1
 	mov	ch, 0	;@135E6
 	push	cs	;@135E8
-	db	0E8h, 0F4h, 0C6h	; call L0FCE0	;@135E9
+	db	0E8h, 0F4h, 0C6h	; call HANDLE_ADDRESS	;@135E9
 	db	0C3h	; ret	;@135EC
 @@19:	mov	dx, word ptr es:[0]	;@135ED
 	mov	cx, word ptr es:[2]	;@135F2

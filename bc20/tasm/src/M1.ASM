@@ -50,7 +50,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0F372:near
 	extrn	L0F37A:near
 	extrn	L0F399:near
-	extrn	L0FAA6:far
+	extrn	FREE_BLOCK:far
 	extrn	L1122D:far
 	extrn	L11285:far
 	extrn	L112D0:far
@@ -323,7 +323,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	jmp	@@22	;@14671
 @@6:	mov	ax, word ptr ds:[36EEh]	;@14674
 	mov	dx, word ptr ds:[36F0h]	;@14677
-	call	far ptr L0FAA6	;@1467B
+	call	far ptr FREE_BLOCK	;@1467B
 	pop	si	;@14680
 	pop	ds	;@14681
 	push	ss	;@14682

@@ -225,14 +225,14 @@ DGROUP	group	DATA,BSS
 	extrn	L0A7C0:near
 	extrn	L0F9E5:near
 	extrn	L0FA44:far
-	extrn	L0FAA6:far
-	extrn	L0FAFB:near
+	extrn	FREE_BLOCK:far
+	extrn	LARGEST_FREE_BLOCK:near
 	extrn	ALLOC_BLOCK:far
 	extrn	L0FB8D:far
 	extrn	L0FC4F:far
-	extrn	L0FCE0:far
-	extrn	L0FCFE:far
-	extrn	L10060:far
+	extrn	HANDLE_ADDRESS:far
+	extrn	ADDRESS_HANDLE:far
+	extrn	LIST_TEXT:far
 	extrn	L100A6:near
 	extrn	L108C1:far
 	extrn	L10B6F:far
@@ -269,7 +269,7 @@ L1119A:	mov	ax, word ptr ds:[399Eh]	;@1119A
 	je	@@1	;@1119F
 	mov	dx, word ptr ds:[39A0h]	;@111A1
 	nosmart
-	call	far ptr L0FAA6	;@111A5
+	call	far ptr FREE_BLOCK	;@111A5
 	smart
 @@1:	retf	;@111AA
 L111AB:	cmp	ax, 3E8h	;@111AB
@@ -312,7 +312,7 @@ L111FB:	mov	dx, word ptr ds:[39AEh]	;@111FB
 	mov	word ptr ds:[39AEh], 0	;@11203
 	mov	ax, word ptr ds:[39ACh]	;@11209
 	nosmart
-	call	far ptr L0FAA6	;@1120C
+	call	far ptr FREE_BLOCK	;@1120C
 	smart
 	clc	;@11211
 	retf	;@11212
@@ -322,7 +322,7 @@ L111FB:	mov	dx, word ptr ds:[39AEh]	;@111FB
 	mov	word ptr ds:[39AAh], 0	;@1121B
 	mov	ax, word ptr ds:[39A8h]	;@11221
 	nosmart
-	call	far ptr L0FAA6	;@11224
+	call	far ptr FREE_BLOCK	;@11224
 	smart
 	clc	;@11229
 	retf	;@1122A
@@ -558,7 +558,7 @@ L113A1:	push	bx	;@113A1
 	mov	ax, word ptr es:[4]	;@113EA
 	push	es	;@113EE
 	nosmart
-	call	far ptr L0FCE0	;@113EF
+	call	far ptr HANDLE_ADDRESS	;@113EF
 	smart
 	mov	bx, 4E3Eh	;@113F4
 @@6:	mov	al, byte ptr es:[di]	;@113F7
@@ -808,7 +808,7 @@ L11631:	mov	dx, word ptr ds:[4ED4h]	;@11631
 	mov	word ptr ds:[4ED4h], 0	;@11639
 	mov	ax, word ptr ds:[4ED2h]	;@1163F
 	push	cs	;@11642
-	db	0E8h, 60h, 0E4h	; call L0FAA6	;@11643
+	db	0E8h, 60h, 0E4h	; call FREE_BLOCK	;@11643
 	db	0F8h	; clc	;@11646
 	retf	;@11647
 @@1:	stc	;@11648
@@ -861,7 +861,7 @@ L116B9:	mov	cx, dx	;@116B9
 	xor	ch, ch	;@116C8
 	mov	dl, byte ptr es:[3]	;@116CA
 	and	dl, 1	;@116CF
-	db	0E9h, 0Bh, 0E6h	; jmp L0FCE0	;@116D2
+	db	0E9h, 0Bh, 0E6h	; jmp HANDLE_ADDRESS	;@116D2
 @@1:	db	16h	; push ss	;@116D5
 	pop	es	;@116D6
 	mov	di, 0A46h	;@116D7
@@ -1192,7 +1192,7 @@ L119B8:	mov	ax, word ptr ds:[4ECCh]	;@119B8
 	db	74h, 0Fh	; je @@1	;@119D5
 	add	ax, word ptr ds:[4ECCh]	;@119D7
 	push	cs	;@119DB
-	db	0E8h, 0C7h, 0E0h	; call L0FAA6	;@119DC
+	db	0E8h, 0C7h, 0E0h	; call FREE_BLOCK	;@119DC
 	db	0D3h, 0E2h	; shl dx, cl	;@119DF
 	sub	word ptr es:[2], dx	;@119E1
 @@1:	call	L119A0	;@119E6
@@ -1205,7 +1205,7 @@ L119F1:	add	ax, 15h	;@119F1
 	shr	ax, cl	;@119F6
 	push	ax	;@119F8
 	push	cs	;@119F9
-	call	L0FAFB	;@119FA
+	call	LARGEST_FREE_BLOCK	;@119FA
 	pop	cx	;@119FD
 	cmp	ax, cx	;@119FE
 	jb	@@1	;@11A00
@@ -1236,7 +1236,7 @@ L11A29:	xor	ax, ax	;@11A29
 	mov	cl, 4	;@11A45
 	shr	dx, cl	;@11A47
 	push	cs	;@11A49
-	db	0E8h, 59h, 0E0h	; call L0FAA6	;@11A4A
+	db	0E8h, 59h, 0E0h	; call FREE_BLOCK	;@11A4A
 	db	58h	; pop ax	;@11A4D
 	jmp	@@1	;@11A4E
 @@2:	pop	es	;@11A50
@@ -1255,7 +1255,7 @@ L11A62:	test	byte ptr es:[3], 80h	;@11A62
 @@1:	push	es	;@11A76
 	mov	ax, word ptr es:[0]	;@11A77
 	push	cs	;@11A7B
-	db	0E8h, 61h, 0E2h	; call L0FCE0	;@11A7C
+	db	0E8h, 61h, 0E2h	; call HANDLE_ADDRESS	;@11A7C
 	db	1Eh	; push ds	;@11A7F
 	push	es	;@11A80
 	pop	ds	;@11A81
@@ -1539,7 +1539,7 @@ L11D9B:	cmp	word ptr ds:[4ED4h], bp	;@11D9B
 	mov	word ptr ds:[4ED4h], 0	;@11DAA
 	mov	ax, word ptr ds:[4ED2h]	;@11DB0
 	push	cs	;@11DB3
-	db	0E8h, 0EFh, 0DCh	; call L0FAA6	;@11DB4
+	db	0E8h, 0EFh, 0DCh	; call FREE_BLOCK	;@11DB4
 @@1:	db	5Ah	; pop dx	;@11DB7
 	mov	ax, bp	;@11DB8
 	mov	cx, 200h	;@11DBA
@@ -1622,7 +1622,7 @@ L11E1C:	mov	ax, word ptr ds:[4EDAh]	;@11E1C
 @@6:	pop	ax	;@11E90
 	mov	dx, 1	;@11E91
 	push	cs	;@11E94
-	db	0E8h, 0Eh, 0DCh	; call L0FAA6	;@11E95
+	db	0E8h, 0Eh, 0DCh	; call FREE_BLOCK	;@11E95
 	db	0FFh, 0Eh, 0BEh, 38h	; dec word ptr ds:[38BEh]	;@11E98
 @@7:	pop	ax	;@11E9C
 	jmp	@@1	;@11E9D
@@ -1724,7 +1724,7 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 @@13:	mov	ax, es	;@11FAB
 	mov	dx, 1	;@11FAD
 	push	cs	;@11FB0
-	db	0E8h, 0F2h, 0DAh	; call L0FAA6	;@11FB1
+	db	0E8h, 0F2h, 0DAh	; call FREE_BLOCK	;@11FB1
 @@14:	db	8Bh, 0Eh, 0DEh, 4Eh	; mov cx, word ptr ds:[4EDEh]	;@11FB4
 	mov	es, bx	;@11FB8
 	mov	dx, es	;@11FBA
@@ -1828,7 +1828,7 @@ L12051:	mov	word ptr ds:[4EE2h], si	;@12051
 	mov	ax, es	;@120BF
 	mov	dx, 1	;@120C1
 	push	cs	;@120C4
-	db	0E8h, 0DEh, 0D9h	; call L0FAA6	;@120C5
+	db	0E8h, 0DEh, 0D9h	; call FREE_BLOCK	;@120C5
 	db	7	; pop es	;@120C8
 @@5:	test	word ptr es:[4], 4000h	;@120C9
 	je	@@6	;@120D0
@@ -2408,7 +2408,7 @@ L004AE:	mov	cl, byte ptr es:[9]	;@004AE
 	and	cx, 1	;@004B5
 	add	cl, byte ptr es:[6]	;@004B8
 	mov	ax, word ptr es:[4]	;@004BD
-	call	far ptr L0FCE0	;@004C1
+	call	far ptr HANDLE_ADDRESS	;@004C1
 	ret	;@004C6
 L004C7:	mov	es, ax	;@004C7
 	mov	al, byte ptr es:[7]	;@004C9
@@ -2617,7 +2617,7 @@ L00692:	mov	es, dx	;@00692
 	cmp	word ptr es:[0Ah], 0	;@006AC
 	je	@@1	;@006B2
 	mov	ax, word ptr es:[8]	;@006B4
-	call	far ptr L0FCE0	;@006B8
+	call	far ptr HANDLE_ADDRESS	;@006B8
 	mov	dx, word ptr es:[di]	;@006BD
 	jmp	@@1	;@006C0
 L006C2:	mov	bp, ds	;@006C2
@@ -2903,7 +2903,7 @@ L00905:	call	L01B6D	;@00905
 	ret	;@00927
 L00928:	mov	ax, es	;@00928
 	mov	dx, 1	;@0092A
-	call	far ptr L0FAA6	;@0092D
+	call	far ptr FREE_BLOCK	;@0092D
 	ret	;@00932
 L00933:	mov	bx, 1A55h	;@00933
 	test	byte ptr es:[7], 3Fh	;@00936
@@ -3122,7 +3122,7 @@ L00B56:	mov	bl, 21h	;@00B56
 	push	es	;@00BAA
 	push	dx	;@00BAB
 	call	SYMBOL_NAME	;@00BAC
-	call	far ptr L0FCFE	;@00BAF
+	call	far ptr ADDRESS_HANDLE	;@00BAF
 	xor	di, di	;@00BB4
 	pop	bp	;@00BB6
 	push	bp	;@00BB7
@@ -3144,7 +3144,7 @@ L00B56:	mov	bl, 21h	;@00B56
 	mov	es, word ptr es:[2]	;@00BDB
 	push	si	;@00BE0
 	call	SYMBOL_NAME	;@00BE1
-	call	far ptr L0FCFE	;@00BE4
+	call	far ptr ADDRESS_HANDLE	;@00BE4
 	mov	bp, word ptr ds:[618h]	;@00BE9
 	call	far ptr L1232B	;@00BED
 	pop	si	;@00BF2
@@ -3675,7 +3675,7 @@ L0132A:	test	byte ptr es:[7], 3Fh	;@0132A
 	push	si	;@0133F
 	push	es	;@01340
 	les	di, dword ptr es:[0]	;@01341
-	call	far ptr L0FCFE	;@01346
+	call	far ptr ADDRESS_HANDLE	;@01346
 	call	far ptr L1263F	;@0134B
 	pop	es	;@01350
 	pop	si	;@01351
@@ -3738,7 +3738,7 @@ L01374:	test	bl, 2	;@01374
 	mov	word ptr es:[14h], ax	;@01401
 	push	es	;@01405
 	les	di, dword ptr es:[0]	;@01406
-	call	far ptr L0FCFE	;@0140B
+	call	far ptr ADDRESS_HANDLE	;@0140B
 	pop	es	;@01410
 	mov	dl, byte ptr es:[18h]	;@01411
 	mov	bx, word ptr es:[16h]	;@01416
@@ -3758,7 +3758,7 @@ L01374:	test	bl, 2	;@01374
 	mov	es, cx	;@01437
 	push	es	;@01439
 	les	di, dword ptr es:[0]	;@0143A
-	call	far ptr L0FCFE	;@0143F
+	call	far ptr ADDRESS_HANDLE	;@0143F
 	pop	es	;@01444
 	mov	si, ax	;@01445
 	pop	ax	;@01447
@@ -4037,7 +4037,7 @@ L016F6:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	jcxz	@@2	;@01739
 	mov	ax, word ptr es:[0Ch]	;@0173B
 	push	di	;@0173F
-	call	far ptr L0FCE0	;@01740
+	call	far ptr HANDLE_ADDRESS	;@01740
 	mov	si, word ptr ds:[3E0Ah]	;@01745
 	repe cmpsb	;@01749
 	pop	di	;@0174B
@@ -4109,7 +4109,7 @@ L017DC:	push	ax	;@017DC
 	jne	@@2	;@0180D
 	mov	ax, word ptr es:[8]	;@0180F
 	push	di	;@01813
-	call	far ptr L0FCE0	;@01814
+	call	far ptr HANDLE_ADDRESS	;@01814
 	cmp	dx, word ptr es:[di]	;@01819
 	pop	di	;@0181C
 	je	@@6	;@0181D
@@ -4135,7 +4135,7 @@ L017DC:	push	ax	;@017DC
 	mov	cl, byte ptr es:[6]	;@01857
 	xor	ch, ch	;@0185C
 	les	di, dword ptr es:[0]	;@0185E
-	call	far ptr L0FCFE	;@01863
+	call	far ptr ADDRESS_HANDLE	;@01863
 	pop	es	;@01868
 	mov	word ptr es:[0Ch], ax	;@01869
 	mov	word ptr es:[0Eh], cx	;@0186D
@@ -4277,7 +4277,7 @@ L019C3:	test	byte ptr es:[6], 1	;@019C3
 	mov	ax, cx	;@019D5
 	mov	cx, word ptr es:[0]	;@019D7
 	mov	dx, 1	;@019DC
-	call	far ptr L0FAA6	;@019DF
+	call	far ptr FREE_BLOCK	;@019DF
 	jmp	@@1	;@019E4
 @@2:	pop	es	;@019E6
 	push	es	;@019E7
@@ -4296,7 +4296,7 @@ L019C3:	test	byte ptr es:[6], 1	;@019C3
 	mov	cx, word ptr es:[0]	;@01A0E
 	mov	ax, es	;@01A13
 	mov	dx, 1	;@01A15
-	call	far ptr L0FAA6	;@01A18
+	call	far ptr FREE_BLOCK	;@01A18
 	jmp	@@3	;@01A1D
 @@5:	pop	es	;@01A1F
 @@6:	xor	ax, ax	;@01A20
@@ -4625,7 +4625,7 @@ L01C52:	push	si	;@01C52
 	je	@@13	;@01D0C
 	mov	ax, word ptr es:[0Ch]	;@01D0E
 	mov	cx, word ptr es:[0Eh]	;@01D12
-	call	far ptr L0FCE0	;@01D17
+	call	far ptr HANDLE_ADDRESS	;@01D17
 	push	ds	;@01D1C
 	push	si	;@01D1D
 	push	es	;@01D1E
@@ -4710,7 +4710,7 @@ L01D9B:	test	byte ptr ds:[38D7h], 3	;@01D9B
 	dec	si	;@01DCD
 	push	es	;@01DCE
 	les	di, dword ptr es:[0]	;@01DCF
-	call	far ptr L0FCFE	;@01DD4
+	call	far ptr ADDRESS_HANDLE	;@01DD4
 	pop	es	;@01DD9
 	cmp	ax, word ptr es:[4]	;@01DDA
 	jne	@@10	;@01DDF
@@ -5228,7 +5228,7 @@ L0223A:	mov	es, word ptr ds:[4E10h]	;@0223A
 	push	di	;@02252
 	push	es	;@02253
 	mov	ax, word ptr es:[di]	;@02254
-	call	far ptr L0FCE0	;@02257
+	call	far ptr HANDLE_ADDRESS	;@02257
 	push	es	;@0225C
 	pop	ds	;@0225D
 	mov	si, di	;@0225E
@@ -5454,10 +5454,10 @@ L02400:	cmp	al, 1	;@02400
 @@1:	mov	cx, dx	;@02405
 	ret	;@02407
 	db	26h, 0A1h, 4, 0, 26h, 8Bh, 0Eh, 6, 0, 9Ah	;@02408
-	dd	L0FCE0
+	dd	HANDLE_ADDRESS
 	db	0C3h, 53h, 0E8h, 0D1h, 0F6h, 5Bh, 8Eh, 0C0h, 26h, 0F6h, 6, 6, 0, 1, 74h, 0Fh
 	db	26h, 0A1h, 0Ch, 0, 26h, 8Bh, 0Eh, 0Eh, 0, 9Ah
-	dd	L0FCE0
+	dd	HANDLE_ADDRESS
 	db	0C3h, 33h, 0C9h, 0C3h
 L02438:	push	ax	;@02438
 	mov	al, ah	;@02439
@@ -5600,7 +5600,7 @@ L0251E:	push	es	;@0251E
 	mov	es, ax	;@0253C
 	mov	ax, word ptr es:[0Ch]	;@0253E
 	mov	cx, word ptr es:[0Eh]	;@02542
-	call	far ptr L0FCE0	;@02547
+	call	far ptr HANDLE_ADDRESS	;@02547
 	jcxz	@@7	;@0254C
 	test	word ptr ds:[5160h], 4000h	;@0254E
 	je	@@2	;@02554
@@ -5767,7 +5767,7 @@ L02697:	mov	di, si	;@02697
 	test	byte ptr ds:[38D7h], 1	;@026AA
 	jne	@@1	;@026AF
 	ret	;@026B1
-@@1:	call	far ptr L10060	;@026B2
+@@1:	call	far ptr LIST_TEXT	;@026B2
 	ret	;@026B7
 ; NEXT_TOKEN: the next token of the line (SI indexes the tokens at 460Eh, up to [4E0Eh]); zero
 ; flag at the end of the line; for a symbol, its value.
@@ -6622,7 +6622,7 @@ L02E94:	test	byte ptr ds:[38D7h], 2	;@02E94
 	mov	es, ax	;@02E9E
 	mov	ax, word ptr es:[8]	;@02EA0
 	mov	cx, word ptr es:[0Ah]	;@02EA4
-	call	far ptr L0FCE0	;@02EA9
+	call	far ptr HANDLE_ADDRESS	;@02EA9
 	add	si, 460Eh	;@02EAE
 	push	es	;@02EB2
 	push	di	;@02EB3
@@ -6681,7 +6681,7 @@ L02E94:	test	byte ptr ds:[38D7h], 2	;@02E94
 	mov	es, ax	;@02F28
 	mov	ax, word ptr es:[0Ch]	;@02F2A
 	mov	dx, word ptr es:[0Eh]	;@02F2E
-	call	far ptr L0FCE0	;@02F33
+	call	far ptr HANDLE_ADDRESS	;@02F33
 	push	es	;@02F38
 	push	di	;@02F39
 	mov	di, word ptr ds:[3E0Ah]	;@02F3A
@@ -6739,7 +6739,7 @@ L02F73:	and	ax, ax	;@02F73
 	pop	cx	;@02FA1
 	ret	;@02FA2
 L02FA3:	push	dx	;@02FA3
-	call	far ptr L0FCE0	;@02FA4
+	call	far ptr HANDLE_ADDRESS	;@02FA4
 	pop	dx	;@02FA9
 	push	es	;@02FAA
 	pop	ds	;@02FAB

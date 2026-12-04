@@ -9,7 +9,7 @@ BSS	ends
 DGROUP	group	DATA,BSS
 	public	DATA_START
 	public	L1B810
-	extrn	L0FDBE:far
+	extrn	LIST_INIT:far
 	extrn	L11156:far
 
 DATA	segment byte public 'DATA'
@@ -538,7 +538,7 @@ DATA_START	db	0, 0, 0, 24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 4, 12h, 5, 2, 54h, 55h, 52h
 	dw	DGROUP
 	db	7, 6
 	dw	DGROUP
-	dd	L0FDBE
+	dd	LIST_INIT
 	dd	L11156
 	db	68h, 25h
 	dw	DGROUP

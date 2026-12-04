@@ -66,9 +66,9 @@ DGROUP	group	DATA,BSS
 	extrn	L0F0A1:far
 	extrn	L0F3C5:near
 	extrn	L0FA44:near
-	extrn	L0FAA6:near
-	extrn	L0FAFB:near
-	extrn	L0FCE0:near
+	extrn	FREE_BLOCK:near
+	extrn	LARGEST_FREE_BLOCK:near
+	extrn	HANDLE_ADDRESS:near
 	extrn	L112DA:near
 	extrn	L112E6:near
 	extrn	L112F6:near
@@ -232,7 +232,7 @@ L13ADA:	xor	ax, ax	;@13ADA
 	mov	word ptr ds:[502Ch], bx	;@13AE6
 	push	dx	;@13AEA
 @@1:	push	cs	;@13AEB
-	call	L0FAFB	;@13AEC
+	call	LARGEST_FREE_BLOCK	;@13AEC
 	cmp	ax, 400h	;@13AEF
 	jae	@@2	;@13AF2
 	call	far ptr L0F0A1	;@13AF4
@@ -263,7 +263,7 @@ L13B2C:	mov	ax, word ptr ds:[5028h]	;@13B2C
 	mov	cl, 4	;@13B33
 	shr	dx, cl	;@13B35
 	push	cs	;@13B37
-	call	L0FAA6	;@13B38
+	call	FREE_BLOCK	;@13B38
 	mov	bx, word ptr ds:[5040h]	;@13B3B
 	and	bx, bx	;@13B3F
 	je	@@1	;@13B41
@@ -348,7 +348,7 @@ L13BDF:	mov	dx, ax	;@13BDF
 	push	es	;@13BF0
 	push	di	;@13BF1
 	push	cs	;@13BF2
-	call	L0FCE0	;@13BF3
+	call	HANDLE_ADDRESS	;@13BF3
 	mov	si, di	;@13BF6
 	mov	ax, es	;@13BF8
 	mov	ds, ax	;@13BFA
@@ -529,7 +529,7 @@ L13D6B:	xor	ch, ch	;@13D6B
 @@1:	push	es	;@13D7C
 	push	di	;@13D7D
 	push	cs	;@13D7E
-	call	L0FCE0	;@13D7F
+	call	HANDLE_ADDRESS	;@13D7F
 	mov	si, di	;@13D82
 	mov	ax, es	;@13D84
 	mov	ds, ax	;@13D86
@@ -1451,7 +1451,7 @@ L14532:	push	si	;@14532
 	jb	@@1	;@1453A
 	mov	cl, 3Fh	;@1453C
 @@1:	push	cs	;@1453E
-	call	L0FCE0	;@1453F
+	call	HANDLE_ADDRESS	;@1453F
 	push	es	;@14542
 	pop	ds	;@14543
 	pop	es	;@14544
