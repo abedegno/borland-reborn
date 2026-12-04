@@ -126,21 +126,21 @@ DGROUP	group	DATA,BSS
 	public	MAKE_NUMBERED_NAME
 	public	L01BE5
 	public	L01C23
-	public	L01C52
+	public	TEXT_ARGUMENT
 	public	L01D39
 	public	L01D70
 	public	L01D75
-	public	L01D7A
+	public	NEXT_TOKEN_RAW
 	public	L01D9B
-	public	L01E4F
-	public	L01E75
-	public	L01E8D
-	public	L01EB5
-	public	L01F5A
-	public	L01FCE
-	public	L020DB
-	public	L02622
-	public	L02640
+	public	RESTART_LINE
+	public	EXPAND_MACRO
+	public	EXPAND_REPT
+	public	PARSE_IRP
+	public	PARSE_IRPC
+	public	EXPAND_IRP
+	public	EXPAND_IRPC
+	public	SET_SOURCE_LINE
+	public	READ_SOURCE_LINE
 	public	TOKENIZE_REST
 	public	NEXT_TOKEN
 	public	L02F73
@@ -190,7 +190,7 @@ DGROUP	group	DATA,BSS
 	public	FORMAT_ERROR
 	public	L00843
 	public	L00641
-	public	L01D8D
+	public	NEXT_TOKEN_4
 	public	DEFINE_EQU
 	public	CHECK_ALIAS_NAME
 	public	DEFINE_NUMERIC_EQUATE
@@ -4594,7 +4594,8 @@ L01C23:	push	si	;@01C23
 	mov	bx, dx	;@01C4D
 	sub	cx, bx	;@01C4F
 	ret	;@01C51
-L01C52:	push	si	;@01C52
+; TEXT_ARGUMENT: a text argument: <text> or the rest of the line (BX its start, CX its length).
+TEXT_ARGUMENT:	push	si	;@01C52
 @@1:	mov	bx, 742h	;@01C53
 	mov	si, word ptr ds:[3E0Ah]	;@01C56
 @@2:	lodsb	;@01C5A
@@ -4619,7 +4620,7 @@ L01C52:	push	si	;@01C52
 	mov	word ptr ds:[3E0Ah], si	;@01C7B
 	jmp	short @@6	;@01C7F
 @@4:	push	es	;@01C81
-	call	L02697	;@01C82
+	call	CONTINUE_LINE	;@01C82
 	pop	es	;@01C85
 	jmp	@@1	;@01C86
 @@5:	mov	cx, si	;@01C88
@@ -4632,7 +4633,7 @@ L01C52:	push	si	;@01C52
 	ret	;@01C96
 @@7:	pop	si	;@01C97
 	push	word ptr ds:[3E0Ah]	;@01C98
-	call	L01D7A	;@01C9C
+	call	NEXT_TOKEN_RAW	;@01C9C
 	pop	cx	;@01C9F
 	push	es	;@01CA0
 	jne	@@8	;@01CA1
@@ -4736,12 +4737,14 @@ L01D39:	push	si	;@01D39
 L01D70:	mov	cx, word ptr ds:[3E0Ah]	;@01D70
 	ret	;@01D74
 L01D75:	or	byte ptr ds:[39B8h], 8	;@01D75
-L01D7A:	or	byte ptr ds:[39B8h], 2	;@01D7A
+; NEXT_TOKEN_RAW, NEXT_TOKEN_4: NEXT_TOKEN with the lexer's flags [39B8h] set for the one token
+; (3: no text macro expansion; 4: another mode).
+NEXT_TOKEN_RAW:	or	byte ptr ds:[39B8h], 2	;@01D7A
 	or	byte ptr ds:[39B8h], 1	;@01D7F
 	call	NEXT_TOKEN	;@01D84
 	mov	byte ptr ds:[39B8h], 0	;@01D87
 	ret	;@01D8C
-L01D8D:	mov	byte ptr ds:[39B8h], 4	;@01D8D
+NEXT_TOKEN_4:	mov	byte ptr ds:[39B8h], 4	;@01D8D
 	call	NEXT_TOKEN	;@01D92
 	mov	byte ptr ds:[39B8h], 0	;@01D95
 	ret	;@01D9A
@@ -4815,7 +4818,8 @@ L01D9B:	test	byte ptr ds:[38D7h], 3	;@01D9B
 @@10:	pop	si	;@01E4C
 	pop	ax	;@01E4D
 	ret	;@01E4E
-L01E4F:	test	byte ptr ds:[38D7h], 2	;@01E4F
+; RESTART_LINE: tokenize again from the text at AX (token SI), after a substitution.
+RESTART_LINE:	test	byte ptr ds:[38D7h], 2	;@01E4F
 	jne	@@1	;@01E54
 	mov	word ptr ds:[3E0Ah], ax	;@01E56
 	mov	word ptr ds:[4E0Eh], si	;@01E59
@@ -4824,15 +4828,17 @@ L01E4F:	test	byte ptr ds:[38D7h], 2	;@01E4F
 	db	0E8h, 2, 3, 0E8h, 23h, 3, 0E8h, 0CEh, 3, 0E8h, 0A4h, 3, 9Ah	;@01E63
 	dd	START_QUEUED_TEXT
 	db	0C3h
-L01E75:	call	L02168	;@01E75
+; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
+EXPAND_MACRO:	call	MACRO_CALL_START	;@01E75
 	mov	word ptr ds:[4E12h], 23E5h	;@01E78
 	mov	word ptr ds:[4E14h], 2417h	;@01E7E
-	call	L0223A	;@01E84
+	call	SUBSTITUTE_LINE	;@01E84
 	call	far ptr START_QUEUED_TEXT	;@01E87
 	ret	;@01E8C
-L01E8D:	push	bx	;@01E8D
+; EXPAND_REPT: REPT's body queued again and again, the count in DX:BX.
+EXPAND_REPT:	push	bx	;@01E8D
 	push	dx	;@01E8E
-	call	L02168	;@01E8F
+	call	MACRO_CALL_START	;@01E8F
 	pop	dx	;@01E92
 	pop	bx	;@01E93
 @@1:	mov	ax, bx	;@01E94
@@ -4841,7 +4847,7 @@ L01E8D:	push	bx	;@01E8D
 	push	bx	;@01E9A
 	push	dx	;@01E9B
 	call	L0218C	;@01E9C
-	call	L0223A	;@01E9F
+	call	SUBSTITUTE_LINE	;@01E9F
 	call	L02213	;@01EA2
 	pop	dx	;@01EA5
 	pop	bx	;@01EA6
@@ -4850,7 +4856,9 @@ L01E8D:	push	bx	;@01E8D
 	jmp	@@1	;@01EAD
 @@2:	call	far ptr START_QUEUED_TEXT	;@01EAF
 	ret	;@01EB4
-L01EB5:	push	si	;@01EB5
+; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's dummy argument and list, then
+; the body queued once per item (per character for IRPC).
+PARSE_IRP:	push	si	;@01EB5
 	push	es	;@01EB6
 	push	ss	;@01EB7
 	pop	es	;@01EB8
@@ -4938,7 +4946,7 @@ L01EB5:	push	si	;@01EB5
 	pop	es	;@01F57
 	pop	si	;@01F58
 	ret	;@01F59
-L01F5A:	push	si	;@01F5A
+PARSE_IRPC:	push	si	;@01F5A
 	push	es	;@01F5B
 	push	ss	;@01F5C
 	pop	es	;@01F5D
@@ -5000,7 +5008,7 @@ L01F5A:	push	si	;@01F5A
 	pop	es	;@01FCB
 	pop	si	;@01FCC
 	ret	;@01FCD
-L01FCE:	call	L02168	;@01FCE
+EXPAND_IRP:	call	MACRO_CALL_START	;@01FCE
 	push	ss	;@01FD1
 	pop	es	;@01FD2
 	mov	si, 420Ch	;@01FD3
@@ -5022,7 +5030,7 @@ L01FCE:	call	L02168	;@01FCE
 	je	@@6	;@01FF9
 	mov	al, 3Ch	;@01FFB
 	stosb	;@01FFD
-	call	L0208E	;@01FFE
+	call	COPY_ARGUMENT_TEXT	;@01FFE
 	mov	al, 3Eh	;@02001
 	stosb	;@02003
 @@5:	jcxz	@@7	;@02004
@@ -5044,7 +5052,7 @@ L01FCE:	call	L02168	;@01FCE
 	jne	@@3	;@02022
 	dec	si	;@02024
 	call	L0218C	;@02025
-	call	L0223A	;@02028
+	call	SUBSTITUTE_LINE	;@02028
 	call	L02213	;@0202B
 	jmp	@@8	;@0202E
 @@10:	jcxz	@@11	;@02030
@@ -5103,7 +5111,8 @@ L02074:	stosb	;@02074
 	cmp	byte ptr [si], al	;@02088
 	jne	L0203A	;@0208A
 	jmp	@@1	;@0208C
-L0208E:	jcxz	@@4	;@0208E
+; COPY_ARGUMENT_TEXT: copy an argument's text up to its comma, keeping quoted strings whole.
+COPY_ARGUMENT_TEXT:	jcxz	@@4	;@0208E
 @@1:	cmp	byte ptr [si], 2Ch	;@02090
 	je	@@4	;@02093
 	lodsb	;@02095
@@ -5129,9 +5138,9 @@ L0208E:	jcxz	@@4	;@0208E
 	jcxz	@@4	;@020B6
 	mov	dl, 1	;@020B8
 	call	L0203A	;@020BA
-	jae	L0208E	;@020BD
+	jae	COPY_ARGUMENT_TEXT	;@020BD
 	dec	di	;@020BF
-	jmp	L0208E	;@020C0
+	jmp	COPY_ARGUMENT_TEXT	;@020C0
 @@7:	stosb	;@020C2
 	dec	cx	;@020C3
 	je	@@4	;@020C4
@@ -5146,9 +5155,9 @@ L0208E:	jcxz	@@4	;@0208E
 	dec	cx	;@020D2
 	je	@@4	;@020D3
 	cmp	byte ptr [si], al	;@020D5
-	jne	L0208E	;@020D7
+	jne	COPY_ARGUMENT_TEXT	;@020D7
 	jmp	@@8	;@020D9
-L020DB:	call	L02168	;@020DB
+EXPAND_IRPC:	call	MACRO_CALL_START	;@020DB
 	mov	si, 420Ch	;@020DE
 	mov	di, 3A0Ah	;@020E1
 	mov	cx, word ptr ds:[460Ch]	;@020E4
@@ -5178,7 +5187,7 @@ L020DB:	call	L02168	;@020DB
 @@6:	test	al, 1	;@0211E
 	jne	@@7	;@02120
 	call	L0218C	;@02122
-	call	L0223A	;@02125
+	call	SUBSTITUTE_LINE	;@02125
 	call	L02213	;@02128
 	jmp	@@4	;@0212B
 @@7:	call	far ptr START_QUEUED_TEXT	;@0212D
@@ -5191,7 +5200,7 @@ L02133:	mov	di, 420Ch	;@02133
 	test	al, 2	;@0213F
 	jne	@@1	;@02141
 	dec	si	;@02143
-	call	L0245C	;@02144
+	call	MACRO_ARGUMENT	;@02144
 	mov	bx, 742h	;@02147
 @@2:	lodsb	;@0214A
 	xlat	;@0214B
@@ -5207,7 +5216,8 @@ L02133:	mov	di, 420Ch	;@02133
 	sub	di, 420Ch	;@0215F
 	mov	word ptr ds:[460Ch], di	;@02163
 	ret	;@02167
-L02168:	mov	word ptr ds:[4E12h], 2397h	;@02168
+; MACRO_CALL_START: begin a macro, REPT or IRP expansion of the block AX.
+MACRO_CALL_START:	mov	word ptr ds:[4E12h], 2397h	;@02168
 	mov	word ptr ds:[4E14h], 2408h	;@0216E
 	mov	word ptr ds:[4E10h], es	;@02174
 	mov	es, ax	;@02178
@@ -5239,7 +5249,7 @@ L0218C:	mov	es, word ptr ds:[4E10h]	;@0218C
 	mov	word ptr [di], ax	;@021CE
 	add	di, 2	;@021D0
 	mov	ax, word ptr ds:[5192h]	;@021D3
-	call	L02438	;@021D6
+	call	PUT_HEX_WORD_3	;@021D6
 	inc	word ptr ds:[5192h]	;@021D9
 	mov	cx, di	;@021DD
 	mov	si, 420Ch	;@021DF
@@ -5275,7 +5285,9 @@ L02213:	mov	es, word ptr ds:[4E10h]	;@02213
 	call	far ptr L0FC4F	;@02232
 	jmp	@@1	;@02237
 @@2:	ret	;@02239
-L0223A:	mov	es, word ptr ds:[4E10h]	;@0223A
+; SUBSTITUTE_LINE: a body line with its dummy arguments replaced (& joins, %expr gives the value,
+; ! quotes a character).
+SUBSTITUTE_LINE:	mov	es, word ptr ds:[4E10h]	;@0223A
 	mov	cx, word ptr es:[8]	;@0223E
 @@1:	jcxz	@@3	;@02243
 	mov	es, cx	;@02245
@@ -5517,7 +5529,8 @@ L02400:	cmp	al, 1	;@02400
 	db	26h, 0A1h, 0Ch, 0, 26h, 8Bh, 0Eh, 0Eh, 0, 9Ah
 	dd	HANDLE_ADDRESS
 	db	0C3h, 33h, 0C9h, 0C3h
-L02438:	push	ax	;@02438
+; PUT_HEX_WORD_3: AX in four hex digits (another copy).
+PUT_HEX_WORD_3:	push	ax	;@02438
 	mov	al, ah	;@02439
 	call	@@1	;@0243B
 	pop	ax	;@0243E
@@ -5537,7 +5550,8 @@ L02438:	push	ax	;@02438
 	mov	byte ptr [di], al	;@02458
 	inc	di	;@0245A
 	ret	;@0245B
-L0245C:	call	@@7	;@0245C
+; MACRO_ARGUMENT: one actual argument of a macro call (<...> nesting, quotes, %expr).
+MACRO_ARGUMENT:	call	@@7	;@0245C
 	mov	al, byte ptr [si]	;@0245F
 	cmp	al, 3Ch	;@02461
 	jne	@@1	;@02463
@@ -5545,9 +5559,9 @@ L0245C:	call	@@7	;@0245C
 	call	@@2	;@02466
 	mov	al, byte ptr [si]	;@02469
 	cmp	al, 3Eh	;@0246B
-	jne	L0245C	;@0246D
+	jne	MACRO_ARGUMENT	;@0246D
 	inc	si	;@0246F
-	jmp	L0245C	;@02470
+	jmp	MACRO_ARGUMENT	;@02470
 @@1:	ret	;@02472
 @@2:	mov	al, byte ptr [si]	;@02473
 	cmp	al, 3Ch	;@02475
@@ -5644,7 +5658,7 @@ L0245C:	call	@@7	;@0245C
 L0251E:	push	es	;@0251E
 	push	bx	;@0251F
 	push	di	;@02520
-	call	L01D7A	;@02521
+	call	NEXT_TOKEN_RAW	;@02521
 	jne	@@5	;@02524
 	and	dh, dh	;@02526
 	je	@@4	;@02528
@@ -5757,7 +5771,8 @@ L0251E:	push	es	;@0251E
 	mov	byte ptr [di], dh	;@0261E
 	inc	di	;@02620
 	ret	;@02621
-L02622:	mov	si, 3A0Ah	;@02622
+; SET_SOURCE_LINE: copy the line at ES:DI (to its carriage return) into the line buffer.
+SET_SOURCE_LINE:	mov	si, 3A0Ah	;@02622
 @@1:	mov	al, byte ptr es:[di]	;@02625
 	mov	byte ptr [si], al	;@02628
 	inc	si	;@0262A
@@ -5770,7 +5785,8 @@ L02622:	mov	si, 3A0Ah	;@02622
 	mov	word ptr ds:[4E0Eh], ax	;@02639
 	mov	byte ptr ds:[4E16h], al	;@0263C
 	ret	;@0263F
-L02640:	mov	di, 3A0Ah	;@02640
+; READ_SOURCE_LINE: the next source line into the line buffer at 3A0Ah, and start tokenizing it.
+READ_SOURCE_LINE:	mov	di, 3A0Ah	;@02640
 	mov	cx, 400h	;@02643
 	call	far ptr L11677	;@02646
 	mov	si, 3A0Ah	;@0264B
@@ -5797,7 +5813,7 @@ TOKENIZE_REST:	cmp	byte ptr ds:[4E16h], 0	;@0265C
 	jne	@@3	;@02678
 	dec	si	;@0267A
 	push	si	;@0267B
-	call	L02697	;@0267C
+	call	CONTINUE_LINE	;@0267C
 	pop	si	;@0267F
 	jmp	@@2	;@02680
 @@4:	mov	ah, byte ptr [si-1]	;@02682
@@ -5812,7 +5828,8 @@ TOKENIZE_REST:	cmp	byte ptr ds:[4E16h], 0	;@0265C
 	jne	@@3	;@02692
 	inc	si	;@02694
 	jmp	@@5	;@02695
-L02697:	mov	di, si	;@02697
+; CONTINUE_LINE: a "\" at a line's end (in MASM mode): the next line is read onto this one.
+CONTINUE_LINE:	mov	di, si	;@02697
 	push	ss	;@02699
 	pop	es	;@0269A
 	mov	al, 20h	;@0269B
@@ -5896,7 +5913,7 @@ LEX_BACKSLASH:	test	byte ptr ds:[39B8h], 8	;@0273C
 	push	si	;@02744
 	push	di	;@02745
 	push	es	;@02746
-	call	L02697	;@02747
+	call	CONTINUE_LINE	;@02747
 	pop	es	;@0274A
 	pop	di	;@0274B
 	pop	si	;@0274C
