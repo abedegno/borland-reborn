@@ -40,3 +40,7 @@ if os.path.exists(_map):
             ENTRIES.append(_h[0])
             if _n not in _seen and _h[0] not in NAMES and _n.isidentifier():
                 NAMES[_h[0]] = _n; _seen.add(_n)
+
+# and the start of each raw run an earlier draft left in the code (../../../tools/rawstarts.py),
+# less those that tlink's source shows as data and those that look like switch tables
+ENTRIES += json.load(open(os.path.join(SPEC_DIR, 'tlinkx_raw.json')))
