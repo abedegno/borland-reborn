@@ -221,7 +221,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0752A:near
 	extrn	L07533:near
 	extrn	L0753C:near
-	extrn	L076DE:near
+	extrn	OPERAND_VALUE:near
 	extrn	PARSE_OPERAND:near
 	extrn	L0F9E5:near
 	extrn	L0FA44:far
@@ -5649,7 +5649,7 @@ L0251E:	push	es	;@0251E
 @@4:	call	PARSE_OPERAND	;@0256F
 	je	@@6	;@02572
 @@5:	call	NEW_OPERAND	;@02574
-@@6:	call	L076DE	;@02577
+@@6:	call	OPERAND_VALUE	;@02577
 	mov	byte ptr ds:[38D8h], 0	;@0257A
 	pop	di	;@0257F
 	call	@@10	;@02580

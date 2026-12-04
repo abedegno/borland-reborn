@@ -27,7 +27,7 @@ DGROUP	group	DATA,BSS
 	public	L0752A
 	public	L07533
 	public	L0753C
-	public	L076DE
+	public	OPERAND_VALUE
 	public	PARSE_OPERAND
 	public	ASSEMBLE_INIT
 	public	L0F093
@@ -1692,7 +1692,9 @@ L04202:	mov	ax, dx	;@04202
 L04204:	mov	bx, di	;@04204
 	sub	bx, ax	;@04206
 	jmp	short LIST_CODE_BYTES	;@04208
-L0420A:	mov	cx, ax	;@0420A
+; RESERVE_BYTES: AX bytes of no value ("?") at the location counter: listed, and the location
+; moved on.
+RESERVE_BYTES:	mov	cx, ax	;@0420A
 	mov	bx, word ptr ds:[5154h]	;@0420C
 	mov	dx, word ptr ds:[5156h]	;@04210
 	mov	ax, word ptr ds:[5188h]	;@04214
@@ -6416,7 +6418,7 @@ L0753C:	call	L07545	;@0753C
 L07545:	push	dx	;@07545
 	call	TERM_SYMBOL	;@07546
 	pop	cx	;@07549
-	call	L0777D	;@0754A
+	call	EVAL_OPERAND	;@0754A
 	test	byte ptr es:[0], 80h	;@0754D
 	je	@@2	;@07553
 	call	L098B3	;@07555
@@ -6491,7 +6493,7 @@ L075EC:	push	ax	;@075EC
 	pop	ax	;@075F4
 	mov	word ptr es:[0Ah], ax	;@075F5
 	mov	word ptr es:[0Ch], dx	;@075F9
-L075FE:	call	L0777D	;@075FE
+L075FE:	call	EVAL_OPERAND	;@075FE
 	mov	ax, es	;@07601
 	push	ax	;@07603
 	call	@@2	;@07604
@@ -6530,7 +6532,7 @@ L075FE:	call	L0777D	;@075FE
 	mov	byte ptr es:[25h], al	;@0765E
 	mov	word ptr es:[1Ch], ax	;@07662
 	ret	;@07666
-L07667:	call	L0777D	;@07667
+L07667:	call	EVAL_OPERAND	;@07667
 	mov	es, cx	;@0766A
 	call	L0188A	;@0766C
 	jne	@@1	;@0766F
@@ -6542,7 +6544,7 @@ L07667:	call	L0777D	;@07667
 	call	L018A8	;@0767C
 @@1:	xor	al, al	;@0767F
 	ret	;@07681
-L07682:	call	L0777D	;@07682
+L07682:	call	EVAL_OPERAND	;@07682
 	call	NEED_POINTER	;@07685
 	call	L098B3	;@07688
 	cmp	word ptr es:[6], 0	;@0768B
@@ -6556,7 +6558,7 @@ L07682:	call	L0777D	;@07682
 L076AB:	xor	cl, cl	;@076AB
 	jmp	L0383B	;@076AD
 L076B0:	call	L0663D	;@076B0
-	call	L0777D	;@076B3
+	call	EVAL_OPERAND	;@076B3
 	call	WARN_NEEDS_BRACKETS	;@076B6
 	call	L099C5	;@076B9
 	cmp	word ptr es:[6], 0	;@076BC
@@ -6569,7 +6571,9 @@ L076B0:	call	L0663D	;@076B0
 	mov	cx, 53h	;@076D6
 	call	ERROR_REPORT	;@076D9
 	jmp	short CHECK_TRUNCATION	;@076DC
-L076DE:	call	L0777D	;@076DE
+; OPERAND_VALUE: the plain number of the operand ES, as 16 bits (AX); a forward reference is
+; "Illegal forward reference".
+OPERAND_VALUE:	call	EVAL_OPERAND	;@076DE
 	call	NEED_SCALAR	;@076E1
 	call	L0999B	;@076E4
 	cmp	word ptr es:[6], 0	;@076E7
@@ -6597,7 +6601,8 @@ CHECK_TRUNCATION:	mov	ax, word ptr es:[0Ah]	;@076FF
 	ret	;@07723
 @@2:	xor	bl, bl	;@07724
 	ret	;@07726
-L07727:	call	L076DE	;@07727
+; OPERAND_COUNT: OPERAND_VALUE, which must be a positive count (1 for anything else).
+OPERAND_COUNT:	call	OPERAND_VALUE	;@07727
 	cmp	byte ptr es:[24h], 0	;@0772A
 	jne	@@1	;@07730
 	mov	bx, ax	;@07732
@@ -6609,7 +6614,7 @@ L07727:	call	L076DE	;@07727
 	mov	ax, 1	;@0773F
 	xor	cx, cx	;@07742
 	ret	;@07744
-L07745:	call	L0777D	;@07745
+L07745:	call	EVAL_OPERAND	;@07745
 	cmp	word ptr es:[6], 0	;@07748
 	jne	L07765	;@0774E
 	mov	di, word ptr es:[2]	;@07750
@@ -6628,7 +6633,8 @@ L07765:	test	byte ptr ds:[38D7h], 0Bh	;@07765
 @@1:	xor	bl, bl	;@07778
 	xor	di, di	;@0777A
 	ret	;@0777C
-L0777D:	mov	word ptr ds:[55D2h], es	;@0777D
+; EVAL_OPERAND: the operand ES, kept at [55D2h], made final (its value and kind).
+EVAL_OPERAND:	mov	word ptr ds:[55D2h], es	;@0777D
 	push	cx	;@07781
 	call	L0A736	;@07782
 	pop	cx	;@07785
@@ -6861,53 +6867,57 @@ L079FA:	mov	bl, byte ptr es:[0]	;@079FA
 	sub	bl, 60h	;@079FF
 	mov	di, word ptr es:[2]	;@07A02
 	ret	;@07A07
-L07A08:	mov	ax, 1	;@07A08
+; RESERVE_1, RESERVE_2, RESERVE_4, RESERVE_6, RESERVE_8, RESERVE_10: a "?" value of DB, DW, DD,
+; DF/DP, DQ or DT.
+RESERVE_1:	mov	ax, 1	;@07A08
 	xor	cx, cx	;@07A0B
 	push	ax	;@07A0D
-	call	L0420A	;@07A0E
+	call	RESERVE_BYTES	;@07A0E
 	pop	ax	;@07A11
 	mov	cx, 0	;@07A12
 	ret	;@07A15
-L07A16:	mov	ax, 2	;@07A16
+RESERVE_2:	mov	ax, 2	;@07A16
 	xor	cx, cx	;@07A19
 	push	ax	;@07A1B
-	call	L0420A	;@07A1C
+	call	RESERVE_BYTES	;@07A1C
 	pop	ax	;@07A1F
 	mov	cx, 0	;@07A20
 	ret	;@07A23
-L07A24:	mov	ax, 4	;@07A24
+RESERVE_4:	mov	ax, 4	;@07A24
 	xor	cx, cx	;@07A27
 	push	ax	;@07A29
-	call	L0420A	;@07A2A
+	call	RESERVE_BYTES	;@07A2A
 	pop	ax	;@07A2D
 	mov	cx, 0	;@07A2E
 	ret	;@07A31
-L07A32:	mov	ax, 6	;@07A32
+RESERVE_6:	mov	ax, 6	;@07A32
 	xor	cx, cx	;@07A35
 	push	ax	;@07A37
-	call	L0420A	;@07A38
+	call	RESERVE_BYTES	;@07A38
 	pop	ax	;@07A3B
 	mov	cx, 0	;@07A3C
 	ret	;@07A3F
-L07A40:	mov	ax, 8	;@07A40
+RESERVE_8:	mov	ax, 8	;@07A40
 	xor	cx, cx	;@07A43
 	push	ax	;@07A45
-	call	L0420A	;@07A46
+	call	RESERVE_BYTES	;@07A46
 	pop	ax	;@07A49
 	mov	cx, 0	;@07A4A
 	ret	;@07A4D
-L07A4E:	mov	ax, 0Ah	;@07A4E
+RESERVE_10:	mov	ax, 0Ah	;@07A4E
 	xor	cx, cx	;@07A51
 	push	ax	;@07A53
-	call	L0420A	;@07A54
+	call	RESERVE_BYTES	;@07A54
 	pop	ax	;@07A57
 	mov	cx, 0	;@07A58
 	ret	;@07A5B
-L07A5C:	call	CLEAR_EMITTED	;@07A5C
+; EMIT_OPCODE: an instruction of one byte, CL: emitted on a line of its own.
+EMIT_OPCODE:	call	CLEAR_EMITTED	;@07A5C
 	mov	al, cl	;@07A5F
 	call	EMIT_BYTE	;@07A61
 	jmp	FLUSH_EMITTED_ANY	;@07A64
-L07A67:	call	CLEAR_EMITTED	;@07A67
+; EMIT_FWAIT: FWAIT (9Bh), with the emulator's fixup (FIWRQQ) under /e.
+EMIT_FWAIT:	call	CLEAR_EMITTED	;@07A67
 	test	word ptr ds:[5160h], 40h	;@07A6A
 	jne	@@1	;@07A70
 	mov	al, 9Bh	;@07A72
@@ -11992,7 +12002,7 @@ L0B226:	mov	word ptr ds:[569Ah], 1	;@0B226
 	cmp	sp, word ptr ds:[38D4h]	;@0B233
 	jb	@@L0B259	;@0B237
 	add	si, 2	;@0B239
-	call	L07727	;@0B23C
+	call	OPERAND_COUNT	;@0B23C
 	mov	word ptr ds:[569Ah], ax	;@0B23F
 	mov	word ptr ds:[569Ch], cx	;@0B242
 	call	L03BDD	;@0B246
@@ -12095,7 +12105,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	push	cx	;@0B359
 	call	L03BDD	;@0B35A
 	mov	ax, 1	;@0B35D
-	call	L0420A	;@0B360
+	call	RESERVE_BYTES	;@0B360
 	call	L03C72	;@0B363
 	pop	cx	;@0B366
 	pop	ax	;@0B367
@@ -12217,7 +12227,7 @@ L0B49D:	push	ax	;@0B49D
 	je	L0B4DD	;@0B4B8
 	call	PARSE_OPERAND_2	;@0B4BA
 	jne	L0B4D6	;@0B4BD
-	call	L076DE	;@0B4BF
+	call	OPERAND_VALUE	;@0B4BF
 	mov	dx, cx	;@0B4C2
 	pop	cx	;@0B4C4
 	pop	cx	;@0B4C5
@@ -12247,7 +12257,7 @@ L0B4E4:	add	ax, word ptr ds:[569Ah]	;@0B4E4
 @@1:	mov	cx, dx	;@0B4FB
 	call	L03BDD	;@0B4FD
 	mov	ax, 1	;@0B500
-	call	L0420A	;@0B503
+	call	RESERVE_BYTES	;@0B503
 	jmp	L03C72	;@0B506
 L0B509:	mov	ax, word ptr ds:[5696h]	;@0B509
 	mov	cx, word ptr ds:[5698h]	;@0B50C
@@ -12261,7 +12271,7 @@ L0B509:	mov	ax, word ptr ds:[5696h]	;@0B509
 @@1:	push	es	;@0B521
 	call	L03BDD	;@0B522
 	mov	ax, 1	;@0B525
-	call	L0420A	;@0B528
+	call	RESERVE_BYTES	;@0B528
 	call	L03C72	;@0B52B
 	pop	es	;@0B52E
 	xor	al, al	;@0B52F
@@ -12511,7 +12521,7 @@ L0B79E:	push	es	;@0B79E
 	clc	;@0B7AC
 	ret	;@0B7AD
 L0B7AE:	mov	ax, cx	;@0B7AE
-	call	L0420A	;@0B7B0
+	call	RESERVE_BYTES	;@0B7B0
 	clc	;@0B7B3
 	ret	;@0B7B4
 L0B7B5:	add	bx, word ptr ds:[569Ah]	;@0B7B5
@@ -13080,7 +13090,7 @@ INS_FWAIT:	call	EMIT_PENDING_PROLOG	;@0BCCA
 	jne	L0BCC4	;@0BCCD
 	test	word ptr ds:[5160h], 100h	;@0BCCF
 	je	L0BCC7	;@0BCD5
-	call	L07A67	;@0BCD7
+	call	EMIT_FWAIT	;@0BCD7
 	jmp	END_OF_STATEMENT	;@0BCDA
 ; INS_FLD: the FLD instruction.
 INS_FLD:	mov	ax, 28h	;@0BCDD
@@ -14153,7 +14163,7 @@ DIR_PCT_PAGESIZE:	call	L0F8A8	;@0C5DF
 	jne	L0C5DC	;@0C5E2
 L0C5E4:	call	PARSE_OPERAND	;@0C5E4
 	jne	@@1	;@0C5E7
-	call	L076DE	;@0C5E9
+	call	OPERAND_VALUE	;@0C5E9
 	push	si	;@0C5EC
 	mov	cx, ax	;@0C5ED
 	call	far ptr SET_PAGE_LENGTH	;@0C5EF
@@ -14165,7 +14175,7 @@ L0C5E4:	call	PARSE_OPERAND	;@0C5E4
 	add	si, 2	;@0C600
 	call	PARSE_OPERAND	;@0C603
 	jne	@@2	;@0C606
-	call	L076DE	;@0C608
+	call	OPERAND_VALUE	;@0C608
 	push	si	;@0C60B
 	mov	cx, ax	;@0C60C
 	call	far ptr SET_PAGE_WIDTH	;@0C60E
@@ -14236,7 +14246,7 @@ L0C693:	mov	di, bx	;@0C693
 DIR_PCT_DEPTH:	call	L0F8A8	;@0C69F
 	jne	L0C6FB	;@0C6A2
 	call	NEED_OPERAND	;@0C6A4
-	call	L076DE	;@0C6A7
+	call	OPERAND_VALUE	;@0C6A7
 	push	si	;@0C6AA
 	mov	cx, ax	;@0C6AB
 	call	far ptr SET_DEPTH_WIDTH	;@0C6AD
@@ -14246,7 +14256,7 @@ DIR_PCT_DEPTH:	call	L0F8A8	;@0C69F
 DIR_PCT_LINUM:	call	L0F8A8	;@0C6B6
 	jne	L0C6FB	;@0C6B9
 	call	NEED_OPERAND	;@0C6BB
-	call	L076DE	;@0C6BE
+	call	OPERAND_VALUE	;@0C6BE
 	push	si	;@0C6C1
 	mov	cx, ax	;@0C6C2
 	call	far ptr SET_LINUM_WIDTH	;@0C6C4
@@ -14256,7 +14266,7 @@ DIR_PCT_LINUM:	call	L0F8A8	;@0C6B6
 DIR_PCT_PCNT:	call	L0F8A8	;@0C6CD
 	jne	L0C6FB	;@0C6D0
 	call	NEED_OPERAND	;@0C6D2
-	call	L076DE	;@0C6D5
+	call	OPERAND_VALUE	;@0C6D5
 	push	si	;@0C6D8
 	mov	cx, ax	;@0C6D9
 	call	far ptr SET_PCNT_WIDTH	;@0C6DB
@@ -14266,7 +14276,7 @@ DIR_PCT_PCNT:	call	L0F8A8	;@0C6CD
 DIR_PCT_BIN:	call	L0F8A8	;@0C6E4
 	jne	L0C6FB	;@0C6E7
 	call	NEED_OPERAND	;@0C6E9
-	call	L076DE	;@0C6EC
+	call	OPERAND_VALUE	;@0C6EC
 	push	si	;@0C6EF
 	mov	cx, ax	;@0C6F0
 	call	far ptr SET_BIN_WIDTH	;@0C6F2
@@ -14277,7 +14287,7 @@ L0C6FB:	jmp	TOKENIZE_REST	;@0C6FB
 DIR_PCT_TEXT:	call	L0F8A8	;@0C6FE
 	jne	L0C6FB	;@0C701
 	call	NEED_OPERAND	;@0C703
-	call	L076DE	;@0C706
+	call	OPERAND_VALUE	;@0C706
 	push	si	;@0C709
 	mov	cx, ax	;@0C70A
 	call	far ptr SET_TEXT_WIDTH	;@0C70C
@@ -14287,7 +14297,7 @@ DIR_PCT_TEXT:	call	L0F8A8	;@0C6FE
 DIR_PCT_TABSIZE:	call	L0F8A8	;@0C715
 	jne	L0C6FB	;@0C718
 	call	NEED_OPERAND	;@0C71A
-	call	L076DE	;@0C71D
+	call	OPERAND_VALUE	;@0C71D
 	push	si	;@0C720
 	mov	cx, ax	;@0C721
 	call	far ptr SET_TAB_SIZE	;@0C723
@@ -14836,7 +14846,7 @@ L0CD0B:	test	byte ptr ds:[516Ah], 80h	;@0CD0B
 	call	PARSE_OPERAND	;@0CD40
 	je	@@2	;@0CD43
 	call	NEW_OPERAND	;@0CD45
-@@2:	call	L076DE	;@0CD48
+@@2:	call	OPERAND_VALUE	;@0CD48
 	mov	dx, cx	;@0CD4B
 	or	cx, ax	;@0CD4D
 	jne	@@3	;@0CD4F
@@ -15267,7 +15277,7 @@ DIR_ALIGN:	db	0E8h, 57h, 27h	; call L0F8D7	;@0D17D
 	jne	L0D1E6	;@0D180
 	call	PARSE_OPERAND	;@0D182
 	jne	@@1	;@0D185
-	call	L076DE	;@0D187
+	call	OPERAND_VALUE	;@0D187
 	jcxz	L0D19A	;@0D18A
 @@1:	test	word ptr ds:[5160h], 8	;@0D18C
 	mov	ax, 4	;@0D192
@@ -15327,7 +15337,7 @@ L0D1FF:	jne	@@1	;@0D1FF
 	or	byte ptr ds:[38D8h], 1	;@0D21C
 @@3:	push	cx	;@0D221
 	xor	cl, cl	;@0D222
-	call	L07A5C	;@0D224
+	call	EMIT_OPCODE	;@0D224
 	pop	cx	;@0D227
 	jmp	@@2	;@0D228
 @@4:	inc	ax	;@0D22A
@@ -15360,7 +15370,7 @@ DIR_EVENDATA:	call	L0F8D7	;@0D251
 	test	byte ptr ds:[5154h], 1	;@0D263
 	je	@@1	;@0D268
 	mov	ax, 1	;@0D26A
-	call	L0420A	;@0D26D
+	call	RESERVE_BYTES	;@0D26D
 @@1:	jmp	END_OF_STATEMENT	;@0D270
 @@2:	jmp	L0D1D8	;@0D273
 ; DIR_EXITM: the EXITM directive.
@@ -15607,7 +15617,7 @@ NOTE_PASS_DEPENDENT_2:	cmp	word ptr ds:[38C6h], 0	;@0D4A2
 	jmp	ERROR_REPORT	;@0D4BA
 L0D4BD:	call	PARSE_OPERAND	;@0D4BD
 	jne	@@1	;@0D4C0
-	call	L076DE	;@0D4C2
+	call	OPERAND_VALUE	;@0D4C2
 	or	ax, cx	;@0D4C5
 	ret	;@0D4C7
 @@1:	xor	ax, ax	;@0D4C8
@@ -15855,7 +15865,7 @@ QDEBUG_C:	call	NEXT_TOKEN	;@0D6CE
 ; QDEBUG_L: the ?DEBUG option L.
 QDEBUG_L:	call	PARSE_OPERAND	;@0D6F1
 	jne	L0D6CB	;@0D6F4
-	call	L076DE	;@0D6F6
+	call	OPERAND_VALUE	;@0D6F6
 	dec	ax	;@0D6F9
 	jmp	L03BA4	;@0D6FA
 ; QDEBUG_S: the ?DEBUG option S.
@@ -15882,11 +15892,11 @@ QDEBUG_F:	call	NEXT_TOKEN	;@0D71F
 	add	si, 2	;@0D72E
 	call	PARSE_OPERAND	;@0D731
 	jne	@@2	;@0D734
-	call	L076DE	;@0D736
+	call	OPERAND_VALUE	;@0D736
 	push	ax	;@0D739
 	call	PARSE_OPERAND	;@0D73A
 	jne	@@1	;@0D73D
-	call	L076DE	;@0D73F
+	call	OPERAND_VALUE	;@0D73F
 	mov	ch, al	;@0D742
 	pop	bx	;@0D744
 	pop	ax	;@0D745
@@ -16556,7 +16566,7 @@ DIR_REPT:	call	L0F8D7	;@0DE28
 	mov	cx, 2	;@0DE3A
 	call	ERROR_REPORT	;@0DE3D
 @@1:	call	NEW_OPERAND	;@0DE40
-@@2:	call	L076DE	;@0DE43
+@@2:	call	OPERAND_VALUE	;@0DE43
 	mov	word ptr ds:[56F0h], ax	;@0DE46
 	mov	word ptr ds:[56F2h], cx	;@0DE49
 	call	END_OF_STATEMENT	;@0DE4D
@@ -17810,13 +17820,13 @@ L0EB7A:	call	PARSE_OPERAND	;@0EB7A
 	mov	cx, 2	;@0EB7F
 	call	ERROR_REPORT	;@0EB82
 	call	NEW_OPERAND	;@0EB85
-@@1:	jmp	L076DE	;@0EB88
+@@1:	jmp	OPERAND_VALUE	;@0EB88
 L0EB8B:	call	PARSE_OPERAND	;@0EB8B
 	je	@@1	;@0EB8E
 	mov	cx, 2	;@0EB90
 	call	ERROR_REPORT	;@0EB93
 	call	NEW_OPERAND	;@0EB96
-@@1:	jmp	L07727	;@0EB99
+@@1:	jmp	OPERAND_COUNT	;@0EB99
 L0EB9C:	call	NEXT_TOKEN	;@0EB9C
 	jne	@@1	;@0EB9F
 	add	si, 2	;@0EBA1
@@ -18095,7 +18105,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	mov	cx, 2	;@0EE65
 	call	ERROR_REPORT	;@0EE68
 	call	NEW_OPERAND	;@0EE6B
-@@1:	call	L076DE	;@0EE6E
+@@1:	call	OPERAND_VALUE	;@0EE6E
 	mov	byte ptr ds:[56DAh], 0FFh	;@0EE71
 	mov	word ptr ds:[56D6h], ax	;@0EE76
 	mov	word ptr ds:[56D8h], cx	;@0EE79
@@ -18131,7 +18141,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	mov	cx, 2	;@0EECE
 	call	ERROR_REPORT	;@0EED1
 	call	NEW_OPERAND	;@0EED4
-@@8:	call	L076DE	;@0EED7
+@@8:	call	OPERAND_VALUE	;@0EED7
 	mov	word ptr ds:[56D2h], ax	;@0EEDA
 	mov	word ptr ds:[56D4h], cx	;@0EEDD
 	mov	byte ptr ds:[56DAh], 0FFh	;@0EEE1
