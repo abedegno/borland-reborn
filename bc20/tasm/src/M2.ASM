@@ -1599,7 +1599,7 @@ L10890:	mov	es, ax	;@10890
 L108B8:	mov	si, 8Eh	;@108B8
 	call	far ptr L00076	;@108BB
 	ret	;@108C0
-L108C1:	cmp	ax, word ptr ds:[5862h]	;@108C1
+L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	je	@@2	;@108C5
 	mov	bx, ax	;@108C7
 	call	far ptr L00046	;@108C9

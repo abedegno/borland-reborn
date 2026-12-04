@@ -141,8 +141,8 @@ DGROUP	group	DATA,BSS
 	public	L020DB
 	public	L02622
 	public	L02640
-	public	L0265C
-	public	L026B8
+	public	TOKENIZE_REST
+	public	NEXT_TOKEN
 	public	L02F73
 	public	L02FA3
 	public	L1119A
@@ -3972,7 +3972,7 @@ L016F6:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	mov	word ptr es:[0Ch], ax	;@017A7
 @@8:	xor	si, si	;@017AB
 	mov	byte ptr ds:[39B8h], 0Ah	;@017AD
-@@9:	call	L026B8	;@017B2
+@@9:	call	NEXT_TOKEN	;@017B2
 	jne	@@10	;@017B5
 	add	si, 2	;@017B7
 	jmp	@@9	;@017BA
@@ -4577,11 +4577,11 @@ L01D70:	mov	cx, word ptr ds:[3E0Ah]	;@01D70
 L01D75:	or	byte ptr ds:[39B8h], 8	;@01D75
 L01D7A:	or	byte ptr ds:[39B8h], 2	;@01D7A
 	or	byte ptr ds:[39B8h], 1	;@01D7F
-	call	L026B8	;@01D84
+	call	NEXT_TOKEN	;@01D84
 	mov	byte ptr ds:[39B8h], 0	;@01D87
 	ret	;@01D8C
 L01D8D:	mov	byte ptr ds:[39B8h], 4	;@01D8D
-	call	L026B8	;@01D92
+	call	NEXT_TOKEN	;@01D92
 	mov	byte ptr ds:[39B8h], 0	;@01D95
 	ret	;@01D9A
 L01D9B:	test	byte ptr ds:[38D7h], 3	;@01D9B
@@ -5513,7 +5513,7 @@ L0251E:	push	es	;@0251E
 	pop	di	;@0257F
 	call	@@10	;@02580
 	push	di	;@02583
-@@7:	call	L026B8	;@02584
+@@7:	call	NEXT_TOKEN	;@02584
 	pop	di	;@02587
 	pop	bx	;@02588
 	pop	es	;@02589
@@ -5609,7 +5609,8 @@ L02640:	mov	di, 3A0Ah	;@02640
 	mov	byte ptr ds:[4E16h], al	;@02657
 	ret	;@0265A
 	db	90h	;@0265B
-L0265C:	cmp	byte ptr ds:[4E16h], 0	;@0265C
+; TOKENIZE_REST: tokenize the rest of the line (from [3E0Ah]), unless it is done ([4E16h]).
+TOKENIZE_REST:	cmp	byte ptr ds:[4E16h], 0	;@0265C
 	je	@@1	;@02661
 	ret	;@02663
 @@1:	push	si	;@02664
@@ -5655,7 +5656,9 @@ L02697:	mov	di, si	;@02697
 	ret	;@026B1
 @@1:	call	far ptr L10060	;@026B2
 	ret	;@026B7
-L026B8:	cmp	si, word ptr ds:[4E0Eh]	;@026B8
+; NEXT_TOKEN: the next token of the line (SI indexes the tokens at 460Eh, up to [4E0Eh]); zero
+; flag at the end of the line; for a symbol, its value.
+NEXT_TOKEN:	cmp	si, word ptr ds:[4E0Eh]	;@026B8
 	jae	@@6	;@026BC
 	mov	dx, word ptr [si+460Eh]	;@026BE
 	and	dh, dh	;@026C2
@@ -5839,7 +5842,7 @@ LEX_NUMBER:	push	es	;@027EF
 	and	byte ptr ds:[39B8h], 0FBh	;@02832
 	mov	si, word ptr ds:[4E0Eh]	;@02837
 	pop	es	;@0283B
-	jmp	L026B8	;@0283C
+	jmp	NEXT_TOKEN	;@0283C
 ; LEX_FRACTION: the digits after a number's ".", then its exponent.
 LEX_FRACTION:	inc	si	;@0283F
 	call	LEX_DIGITS	;@02840
@@ -6003,20 +6006,20 @@ LEX_LETTER_A:	test	word ptr ds:[38C4h], 2	;@02969
 	jne	@@7	;@029A7
 	cmp	al, 64h	;@029A9
 	jne	@@7	;@029AB
-@@2:	mov	dx, word ptr ds:[5668h]	;@029AD
+@@2:	mov	dx, word ptr ds:[5668h]	; "ADD"	;@029AD
 	jmp	LEX_REGISTER	;@029B1
-@@3:	mov	dx, word ptr ds:[5626h]	;@029B4
+@@3:	mov	dx, word ptr ds:[5626h]	; "AX"	;@029B4
 	jmp	LEX_REGISTER	;@029B8
-@@4:	mov	dx, word ptr ds:[55EAh]	;@029BB
+@@4:	mov	dx, word ptr ds:[55EAh]	; "AL"	;@029BB
 	jmp	LEX_REGISTER	;@029BF
-@@5:	mov	dx, word ptr ds:[55F2h]	;@029C2
+@@5:	mov	dx, word ptr ds:[55F2h]	; "AH"	;@029C2
 	jmp	LEX_REGISTER	;@029C6
 @@6:	jmp	LEX_NAME	;@029C9
 @@7:	jmp	LEX_NOT_FAST	;@029CC
 	db	0F7h, 6, 0C4h, 38h, 2, 0, 75h, 0F2h, 8Bh, 0CEh, 0ACh, '<Xt9<Pt.<Lt#<Ht'	;@029CF
 	db	18h, 0F7h, 6, 0C4h, 38h, 2, 0, 75h, 0DAh, '<xt!<pt', 16h, '<lt'
 	db	0Bh, '<hu', 0CAh
-LEX_BH:	mov	dx, word ptr ds:[55F8h]	;@02A02
+LEX_BH:	mov	dx, word ptr ds:[55F8h]	; "BH"	;@02A02
 	jmp	LEX_REGISTER	;@02A06
 	db	8Bh, 16h, 0F0h, 55h, 0E9h, 0E5h, 2, 8Bh, 16h, 30h, 56h, 0E9h, 0DEh	;@02A09
 	db	2, 8Bh, 16h, 2Ch, 56h, 0E9h, 0D7h, 2
@@ -6027,7 +6030,7 @@ LEX_CMP:	lodsb	;@02A1E
 	jne	L02AA5	;@02A29
 	cmp	al, 70h	;@02A2B
 	jne	L02AA5	;@02A2D
-@@1:	mov	dx, word ptr ds:[566Ch]	;@02A2F
+@@1:	mov	dx, word ptr ds:[566Ch]	; "CMP"	;@02A2F
 	jmp	LEX_REGISTER	;@02A33
 LEX_LETTER_C:	test	word ptr ds:[38C4h], 2	;@02A36
 	jne	@@4	;@02A3C
@@ -6073,17 +6076,17 @@ LEX_LETTER_C:	test	word ptr ds:[38C4h], 2	;@02A36
 	jne	L02AA5	;@02A95
 	cmp	al, 6Ch	;@02A97
 	jne	L02AA5	;@02A99
-@@3:	mov	dx, word ptr ds:[5672h]	;@02A9B
+@@3:	mov	dx, word ptr ds:[5672h]	; "CALL"	;@02A9B
 	jmp	LEX_REGISTER	;@02A9F
 @@4:	jmp	LEX_NAME	;@02AA2
 L02AA5:	jmp	LEX_NOT_FAST	;@02AA5
-LEX_CS:	mov	dx, word ptr ds:[5638h]	;@02AA8
+LEX_CS:	mov	dx, word ptr ds:[5638h]	; "CS"	;@02AA8
 	jmp	LEX_REGISTER	;@02AAC
-LEX_CX:	mov	dx, word ptr ds:[5628h]	;@02AAF
+LEX_CX:	mov	dx, word ptr ds:[5628h]	; "CX"	;@02AAF
 	jmp	LEX_REGISTER	;@02AB3
-LEX_CL:	mov	dx, word ptr ds:[55ECh]	;@02AB6
+LEX_CL:	mov	dx, word ptr ds:[55ECh]	; "CL"	;@02AB6
 	jmp	LEX_REGISTER	;@02ABA
-LEX_CH:	mov	dx, word ptr ds:[55F4h]	;@02ABD
+LEX_CH:	mov	dx, word ptr ds:[55F4h]	; "CH"	;@02ABD
 	jmp	LEX_REGISTER	;@02AC1
 L02AC4:	jmp	LEX_NAME	;@02AC4
 LEX_LETTER_D:	test	word ptr ds:[38C4h], 2	;@02AC7
@@ -6124,21 +6127,21 @@ LEX_LETTER_D:	test	word ptr ds:[38C4h], 2	;@02AC7
 	je	@@2	;@02B14
 	cmp	al, 64h	;@02B16
 	jne	L02B52	;@02B18
-@@1:	mov	dx, word ptr ds:[5810h]	;@02B1A
+@@1:	mov	dx, word ptr ds:[5810h]	; "DD"	;@02B1A
 	jmp	LEX_REGISTER	;@02B1E
-@@2:	mov	dx, word ptr ds:[580Ch]	;@02B21
+@@2:	mov	dx, word ptr ds:[580Ch]	; "DB"	;@02B21
 	jmp	LEX_REGISTER	;@02B25
-@@3:	mov	dx, word ptr ds:[580Eh]	;@02B28
+@@3:	mov	dx, word ptr ds:[580Eh]	; "DW"	;@02B28
 	jmp	LEX_REGISTER	;@02B2C
-LEX_DS:	mov	dx, word ptr ds:[563Ch]	;@02B2F
+LEX_DS:	mov	dx, word ptr ds:[563Ch]	; "DS"	;@02B2F
 	jmp	LEX_REGISTER	;@02B33
-LEX_DX:	mov	dx, word ptr ds:[562Ah]	;@02B36
+LEX_DX:	mov	dx, word ptr ds:[562Ah]	; "DX"	;@02B36
 	jmp	LEX_REGISTER	;@02B3A
-LEX_DL:	mov	dx, word ptr ds:[55EEh]	;@02B3D
+LEX_DL:	mov	dx, word ptr ds:[55EEh]	; "DL"	;@02B3D
 	jmp	LEX_REGISTER	;@02B41
-LEX_DH:	mov	dx, word ptr ds:[55F6h]	;@02B44
+LEX_DH:	mov	dx, word ptr ds:[55F6h]	; "DH"	;@02B44
 	jmp	LEX_REGISTER	;@02B48
-LEX_DI:	mov	dx, word ptr ds:[5634h]	;@02B4B
+LEX_DI:	mov	dx, word ptr ds:[5634h]	; "DI"	;@02B4B
 	jmp	LEX_REGISTER	;@02B4F
 L02B52:	jmp	LEX_NOT_FAST	;@02B52
 	db	0ACh, '<Xt', 1Bh, '<Pt', 10h, 0F7h, 6, 0C4h, 38h, 2, 0, 'u1<xt'	;@02B55
@@ -6157,7 +6160,7 @@ LEX_LETTER_E:	test	word ptr ds:[38C4h], 2	;@02B9A
 	jne	L02B97	;@02BAF
 	cmp	al, 73h	;@02BB1
 	jne	L02B97	;@02BB3
-@@1:	mov	dx, word ptr ds:[5636h]	;@02BB5
+@@1:	mov	dx, word ptr ds:[5636h]	; "ES"	;@02BB5
 	jmp	LEX_REGISTER	;@02BB9
 L02BBC:	jmp	LEX_NOT_FAST	;@02BBC
 L02BBF:	jmp	LEX_NAME	;@02BBF
@@ -6178,7 +6181,7 @@ LEX_LETTER_J:	test	word ptr ds:[38C4h], 2	;@02BC2
 	jne	L02BBC	;@02BE8
 	cmp	al, 70h	;@02BEA
 	jne	L02BBC	;@02BEC
-@@2:	mov	dx, word ptr ds:[5670h]	;@02BEE
+@@2:	mov	dx, word ptr ds:[5670h]	; "JMP"	;@02BEE
 	jmp	LEX_REGISTER	;@02BF2
 LEX_LETTER_M:	test	word ptr ds:[38C4h], 2	;@02BF5
 	jne	L02C2B	;@02BFB
@@ -6197,7 +6200,7 @@ LEX_LETTER_M:	test	word ptr ds:[38C4h], 2	;@02BF5
 	jne	L02C28	;@02C1B
 	cmp	al, 76h	;@02C1D
 	jne	L02C28	;@02C1F
-@@2:	mov	dx, word ptr ds:[566Eh]	;@02C21
+@@2:	mov	dx, word ptr ds:[566Eh]	; "MOV"	;@02C21
 	jmp	LEX_REGISTER	;@02C25
 L02C28:	jmp	LEX_NOT_FAST	;@02C28
 L02C2B:	jmp	LEX_NAME	;@02C2B
@@ -6222,7 +6225,7 @@ LEX_LETTER_P:	test	word ptr ds:[38C4h], 2	;@02C2E
 	jne	@@3	;@02C5C
 	cmp	al, 70h	;@02C5E
 	jne	@@3	;@02C60
-@@2:	mov	dx, word ptr ds:[5676h]	;@02C62
+@@2:	mov	dx, word ptr ds:[5676h]	; "POP"	;@02C62
 	jmp	LEX_REGISTER	;@02C66
 @@3:	jmp	LEX_NOT_FAST	;@02C69
 @@4:	jmp	LEX_NAME	;@02C6C
@@ -6240,7 +6243,7 @@ LEX_LETTER_P:	test	word ptr ds:[38C4h], 2	;@02C2E
 	jne	@@3	;@02C8B
 	cmp	al, 68h	;@02C8D
 	jne	@@3	;@02C8F
-@@7:	mov	dx, word ptr ds:[5674h]	;@02C91
+@@7:	mov	dx, word ptr ds:[5674h]	; "PUSH"	;@02C91
 	jmp	short LEX_REGISTER	;@02C95
 LEX_LETTER_S:	test	word ptr ds:[38C4h], 2	;@02C97
 	jne	@@5	;@02C9D
@@ -6271,15 +6274,15 @@ LEX_LETTER_S:	test	word ptr ds:[38C4h], 2	;@02C97
 	jne	@@6	;@02CD5
 	cmp	al, 62h	;@02CD7
 	jne	@@6	;@02CD9
-@@2:	mov	dx, word ptr ds:[566Ah]	;@02CDB
+@@2:	mov	dx, word ptr ds:[566Ah]	; "SUB"	;@02CDB
 	jmp	short LEX_REGISTER	;@02CDF
-@@3:	mov	dx, word ptr ds:[5632h]	;@02CE1
+@@3:	mov	dx, word ptr ds:[5632h]	; "SI"	;@02CE1
 	jmp	short LEX_REGISTER	;@02CE5
-@@4:	mov	dx, word ptr ds:[562Eh]	;@02CE7
+@@4:	mov	dx, word ptr ds:[562Eh]	; "SP"	;@02CE7
 	jmp	short LEX_REGISTER	;@02CEB
 @@5:	jmp	short LEX_NAME	;@02CED
 @@6:	jmp	short LEX_NOT_FAST	;@02CEF
-@@7:	mov	dx, word ptr ds:[563Ah]	;@02CF1
+@@7:	mov	dx, word ptr ds:[563Ah]	; "SS"	;@02CF1
 ; LEX_REGISTER: a fast-path name (its symbol in DX) is taken when no name character follows;
 ; else LEX_NOT_FAST starts it again as a name.
 LEX_REGISTER:	mov	bx, 742h	;@02CF5
@@ -6446,7 +6449,7 @@ L02E6D:	mov	bx, es	;@02E6D
 	call	L02E94	;@02E73
 	pop	si	;@02E76
 	pop	es	;@02E77
-	jmp	L026B8	;@02E78
+	jmp	NEXT_TOKEN	;@02E78
 L02E7B:	mov	bx, es	;@02E7B
 	call	L035F0	;@02E7D
 	call	L01AEC	;@02E80
