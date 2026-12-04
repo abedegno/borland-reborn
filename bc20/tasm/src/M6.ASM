@@ -345,7 +345,7 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[5196h]	;@03424
 	je	@@4	;@03457
 	mov	cx, 9035h	;@03459
 	call	ERROR_REPORT	;@0345C
-@@4:	call	L0400B	;@0345F
+@@4:	call	CLOSE_SEGMENT	;@0345F
 	jmp	@@3	;@03462
 @@5:	dec	byte ptr ds:[51AAh]	;@03464
 	jmp	@@4	;@03468
@@ -1495,7 +1495,8 @@ L03FB7:	mov	bx, ax	;@03FB7
 	jne	L04008	;@04005
 	ret	;@04007
 L04008:	jmp	LIST_LINE_LOCATION	;@04008
-L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
+; CLOSE_SEGMENT: end the current segment: its location saved, the enclosing one restored.
+CLOSE_SEGMENT:	mov	cx, word ptr ds:[5162h]	;@0400B
 	jcxz	@@3	;@0400F
 	mov	es, word ptr ds:[5162h]	;@04011
 	mov	ax, word ptr ds:[5154h]	;@04015
@@ -14331,9 +14332,9 @@ DIR_TITLE:	call	L0F892	;@0C617
 DIR_PCT_TITLE:	call	L0F892	;@0C628
 	jne	L0C5DC	;@0C62B
 	call	NEXT_TOKEN	;@0C62D
-	jne	L0C65C	;@0C630
+	jne	ERROR_MODULE_NAME	;@0C630
 	call	L0067F	;@0C632
-	jne	L0C65C	;@0C635
+	jne	ERROR_MODULE_NAME	;@0C635
 	add	si, 2	;@0C637
 	mov	es, ax	;@0C63A
 	call	SYMBOL_NAME	;@0C63C
@@ -14351,7 +14352,8 @@ L0C644:	push	si	;@0C644
 	rep movsb	;@0C656
 	pop	si	;@0C658
 	jmp	END_OF_STATEMENT	;@0C659
-L0C65C:	mov	cx, 7Ch	;@0C65C
+; ERROR_MODULE_NAME: "Missing module name".
+ERROR_MODULE_NAME:	mov	cx, 7Ch	;@0C65C
 	call	ERROR_REPORT	;@0C65F
 	jmp	END_OF_STATEMENT	;@0C662
 L0C665:	ret	;@0C665
@@ -14367,9 +14369,9 @@ DIR_SUBTTL:	db	0E8h, 3Fh, 32h	; call L0F8A8	;@0C666
 DIR_PCT_SUBTTL:	call	L0F8A8	;@0C677
 	jne	L0C6FB	;@0C67A
 	call	NEXT_TOKEN	;@0C67C
-	jne	L0C65C	;@0C67F
+	jne	ERROR_MODULE_NAME	;@0C67F
 	call	L0067F	;@0C681
-	jne	L0C65C	;@0C684
+	jne	ERROR_MODULE_NAME	;@0C684
 	add	si, 2	;@0C686
 	mov	es, ax	;@0C689
 	call	SYMBOL_NAME	;@0C68B
@@ -14701,7 +14703,7 @@ MODEL_TCHUGE:	mov	byte ptr ds:[516Bh], 8Bh	;@0C9F8
 	mov	byte ptr ds:[56C2h], 31h	;@0C9FD
 	mov	byte ptr ds:[56C3h], 32h	;@0CA02
 	mov	byte ptr ds:[56C5h], 37h	;@0CA07
-L0CA0C:	call	L0CB61	;@0CA0C
+L0CA0C:	call	MODEL_SYMBOLS	;@0CA0C
 	test	byte ptr ds:[516Bh], 80h	;@0CA0F
 	jne	@@1	;@0CA14
 	mov	es, word ptr ds:[5784h]	; "DGROUP"	;@0CA16
@@ -14715,9 +14717,9 @@ L0CA0C:	call	L0CB61	;@0CA0C
 @@1:	mov	es, word ptr ds:[5768h]	; "@code"	;@0CA2F
 	mov	ax, word ptr ds:[5784h]	; "DGROUP"	;@0CA33
 	db	0E8h, 0F0h, 2Ah	; call L0F529	;@0CA36
-	call	L0CC89	;@0CA39
-	call	L0CDCE	;@0CA3C
-	call	L0CC7A	;@0CA3F
+	call	OPEN_CODESEG	;@0CA39
+	call	OPEN_DATASEG	;@0CA3C
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CA3F
 	call	L0EBCB	;@0CA42
 @@2:	call	NEXT_TOKEN	;@0CA45
 	jne	L0CAB6	;@0CA48
@@ -14802,10 +14804,10 @@ MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	mov	byte ptr ds:[56C2h], 30h	;@0CB27
 	mov	byte ptr ds:[56C3h], 31h	;@0CB2C
 	mov	byte ptr ds:[56C5h], 30h	;@0CB31
-	call	L0CB61	;@0CB36
-	call	L0CC89	;@0CB39
-	call	L0CDCE	;@0CB3C
-	call	L0CC7A	;@0CB3F
+	call	MODEL_SYMBOLS	;@0CB36
+	call	OPEN_CODESEG	;@0CB39
+	call	OPEN_DATASEG	;@0CB3C
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CB3F
 	call	L0EBCB	;@0CB42
 	mov	es, word ptr ds:[576Ah]	; "@data"	;@0CB45
 	mov	ax, word ptr ds:[5772h]	; "DATA"	;@0CB49
@@ -14816,7 +14818,8 @@ MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	mov	cx, word ptr ds:[563Ch]	; "DS"	;@0CB57
 	call	L07667	;@0CB5B
 	jmp	END_OF_STATEMENT	;@0CB5E
-L0CB61:	mov	bx, 56C2h	;@0CB61
+; MODEL_SYMBOLS: after MODEL: @CodeSize, @DataSize, @Model and the other model symbols.
+MODEL_SYMBOLS:	mov	bx, 56C2h	;@0CB61
 	mov	cx, 1	;@0CB64
 	call	ADD_SYMBOL_KIND_0B	;@0CB67
 	mov	es, word ptr ds:[575Ah]	; "@CodeSize"	;@0CB6A
@@ -14838,7 +14841,7 @@ DIR_CODESEG:	call	L0F8D7	;@0CB91
 	jne	L0CC01	;@0CB9B
 	test	byte ptr ds:[516Bh], 1	;@0CB9D
 	je	L0CBFB	;@0CBA2
-	call	L0CC89	;@0CBA4
+	call	OPEN_CODESEG	;@0CBA4
 	call	L0EBCB	;@0CBA7
 	jmp	END_OF_STATEMENT	;@0CBAA
 ; DIR_STACK: the STACK and .STACK directives.
@@ -14850,11 +14853,11 @@ DIR_STACK:	call	L0F8D7	;@0CBAD
 	je	L0CBFB	;@0CBBE
 	test	word ptr ds:[5160h], 1000h	;@0CBC0
 	je	@@1	;@0CBC6
-	call	L0CC7A	;@0CBC8
-@@1:	call	L0CD0B	;@0CBCB
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CBC8
+@@1:	call	OPEN_STACKSEG	;@0CBCB
 	test	word ptr ds:[5160h], 1000h	;@0CBCE
 	jne	@@2	;@0CBD4
-	call	L0CC7A	;@0CBD6
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CBD6
 @@2:	call	L0EBCB	;@0CBD9
 	jmp	END_OF_STATEMENT	;@0CBDC
 ; DIR_FARDATA: the FARDATA and .FARDATA directives.
@@ -14864,7 +14867,7 @@ DIR_FARDATA:	call	L0F8D7	;@0CBDF
 	jne	L0CC01	;@0CBE9
 	test	byte ptr ds:[516Bh], 1	;@0CBEB
 	je	L0CBFB	;@0CBF0
-	call	L0CD69	;@0CBF2
+	call	OPEN_FARDATA	;@0CBF2
 	call	L0EBCB	;@0CBF5
 	jmp	END_OF_STATEMENT	;@0CBF8
 L0CBFB:	mov	cx, 70h	;@0CBFB
@@ -14879,7 +14882,7 @@ DIR_UFARDATA:	call	L0F8D7	;@0CC0A
 	jne	L0CC01	;@0CC14
 	test	byte ptr ds:[516Bh], 1	;@0CC16
 	je	L0CBFB	;@0CC1B
-	call	L0CD7E	;@0CC1D
+	call	OPEN_UFARDATA	;@0CC1D
 	call	L0EBCB	;@0CC20
 	jmp	END_OF_STATEMENT	;@0CC23
 ; DIR_DATASEG: the DATASEG and .DATA directives.
@@ -14889,7 +14892,7 @@ DIR_DATASEG:	call	L0F8D7	;@0CC26
 	jne	L0CC01	;@0CC30
 	test	byte ptr ds:[516Bh], 1	;@0CC32
 	je	L0CBFB	;@0CC37
-	call	L0CDCE	;@0CC39
+	call	OPEN_DATASEG	;@0CC39
 	call	L0EBCB	;@0CC3C
 	jmp	END_OF_STATEMENT	;@0CC3F
 ; DIR_UDATASEG: the UDATASEG and .DATA? directives.
@@ -14899,7 +14902,7 @@ DIR_UDATASEG:	call	L0F8D7	;@0CC42
 	jne	L0CC01	;@0CC4C
 	test	byte ptr ds:[516Bh], 1	;@0CC4E
 	je	L0CBFB	;@0CC53
-	call	L0CDF4	;@0CC55
+	call	OPEN_UDATASEG	;@0CC55
 	call	L0EBCB	;@0CC58
 	jmp	END_OF_STATEMENT	;@0CC5B
 ; DIR_CONST: the CONST and .CONST directives.
@@ -14909,15 +14912,19 @@ DIR_CONST:	call	L0F8D7	;@0CC5E
 	jne	L0CC01	;@0CC68
 	test	byte ptr ds:[516Bh], 1	;@0CC6A
 	je	L0CBFB	;@0CC6F
-	call	L0CE0E	;@0CC71
+	call	OPEN_CONST	;@0CC71
 	call	L0EBCB	;@0CC74
 	jmp	END_OF_STATEMENT	;@0CC77
-L0CC7A:	cmp	byte ptr ds:[51AAh], 0	;@0CC7A
+; CLOSE_SIMPLIFIED_SEGMENT: end the segment a simplified directive opened ([51AAh]).
+CLOSE_SIMPLIFIED_SEGMENT:	cmp	byte ptr ds:[51AAh], 0	;@0CC7A
 	je	@@1	;@0CC7F
 	dec	byte ptr ds:[51AAh]	;@0CC81
-	jmp	L0400B	;@0CC85
+	jmp	CLOSE_SEGMENT	;@0CC85
 @@1:	ret	;@0CC88
-L0CC89:	call	L0CC7A	;@0CC89
+; OPEN_CODESEG, OPEN_DATASEG, OPEN_CONST, OPEN_UDATASEG, OPEN_FARDATA, OPEN_UFARDATA,
+; OPEN_STACKSEG: the simplified segment directives: close the simplified segment open, then open
+; _TEXT (or name_TEXT), _DATA, CONST, _BSS, FAR_DATA, FAR_BSS or STACK in the model's group.
+OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CC89
 	test	byte ptr ds:[516Ah], 80h	;@0CC8C
 	jne	@@5	;@0CC91
 	call	NEXT_TOKEN	;@0CC93
@@ -14935,7 +14942,7 @@ L0CC89:	call	L0CC7A	;@0CC89
 @@2:	test	byte ptr ds:[516Bh], 2	;@0CCB4
 	je	@@1	;@0CCB9
 	mov	ax, word ptr ds:[577Eh]	; "_TEXT"	;@0CCBB
-	call	L0CEBB	;@0CCBE
+	call	CODE_SEGMENT_NAME	;@0CCBE
 @@3:	mov	cx, word ptr ds:[5770h]	; "CODE"	;@0CCC1
 	mov	bl, 48h	;@0CCC5
 	test	byte ptr ds:[5160h], 8	;@0CCC7
@@ -14955,7 +14962,7 @@ L0CC89:	call	L0CC7A	;@0CC89
 	push	dx	;@0CCED
 	mov	ax, dx	;@0CCEE
 	mov	di, 2	;@0CCF0
-	call	L0CE6E	;@0CCF3
+	call	OPEN_SIMPLIFIED_SEGMENT	;@0CCF3
 	mov	es, word ptr ds:[5768h]	; "@code"	;@0CCF6
 	pop	ax	;@0CCFA
 	push	ax	;@0CCFB
@@ -14965,7 +14972,7 @@ L0CC89:	call	L0CC7A	;@0CC89
 	call	TERM_SYMBOL	;@0CD01
 	mov	cx, word ptr ds:[5638h]	; "CS"	;@0CD04
 	jmp	L07667	;@0CD08
-L0CD0B:	test	byte ptr ds:[516Ah], 80h	;@0CD0B
+OPEN_STACKSEG:	test	byte ptr ds:[516Ah], 80h	;@0CD0B
 	jne	@@5	;@0CD10
 	push	word ptr ds:[5166h]	;@0CD12
 	and	word ptr ds:[5166h], 0DFFFh	;@0CD16
@@ -14996,16 +15003,16 @@ L0CD0B:	test	byte ptr ds:[516Ah], 80h	;@0CD0B
 	adc	word ptr ds:[5156h], dx	;@0CD62
 @@4:	ret	;@0CD66
 @@5:	jmp	short WARN_TPASCAL_IGNORED	;@0CD67
-L0CD69:	test	byte ptr ds:[516Ah], 80h	;@0CD69
+OPEN_FARDATA:	test	byte ptr ds:[516Ah], 80h	;@0CD69
 	jne	WARN_TPASCAL_IGNORED	;@0CD6E
-	call	L0CC7A	;@0CD70
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CD70
 	mov	ax, word ptr ds:[577Ah]	; "FAR_DATA"	;@0CD73
 	mov	cx, ax	;@0CD76
 	mov	di, word ptr ds:[576Ch]	; "@fardata"	;@0CD78
 	jmp	short L0CD91	;@0CD7C
-L0CD7E:	test	byte ptr ds:[516Ah], 80h	;@0CD7E
+OPEN_UFARDATA:	test	byte ptr ds:[516Ah], 80h	;@0CD7E
 	jne	WARN_TPASCAL_IGNORED	;@0CD83
-	call	L0CC7A	;@0CD85
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CD85
 	mov	ax, word ptr ds:[577Ch]	; "FAR_BSS"	;@0CD88
 	mov	cx, ax	;@0CD8B
 	mov	di, word ptr ds:[576Eh]	; "@fardata?"	;@0CD8D
@@ -15036,14 +15043,14 @@ L0CD91:	mov	bl, 60h	;@0CD91
 	pop	bx	;@0CDB7
 	pop	ax	;@0CDB8
 	mov	di, 3	;@0CDB9
-	jmp	L0CE6E	;@0CDBC
+	jmp	OPEN_SIMPLIFIED_SEGMENT	;@0CDBC
 ; WARN_TPASCAL_IGNORED: "Directive ignored in Turbo Pascal model", in that model.
 WARN_TPASCAL_IGNORED:	test	word ptr ds:[5166h], 4000h	;@0CDBF
 	je	@@1	;@0CDC5
 	mov	cx, 807Fh	;@0CDC7
 	call	ERROR_REPORT	;@0CDCA
 @@1:	ret	;@0CDCD
-L0CDCE:	call	L0CC7A	;@0CDCE
+OPEN_DATASEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CDCE
 	test	byte ptr ds:[516Ah], 80h	;@0CDD1
 	jne	@@1	;@0CDD6
 	test	byte ptr ds:[516Bh], 80h	;@0CDD8
@@ -15055,18 +15062,18 @@ L0CDCE:	call	L0CC7A	;@0CDCE
 	mov	ax, word ptr ds:[5772h]	; "DATA"	;@0CDEA
 	xor	cx, cx	;@0CDED
 	mov	di, 3	;@0CDEF
-	jmp	short L0CE6E	;@0CDF2
-L0CDF4:	test	byte ptr ds:[516Ah], 80h	;@0CDF4
+	jmp	short OPEN_SIMPLIFIED_SEGMENT	;@0CDF2
+OPEN_UDATASEG:	test	byte ptr ds:[516Ah], 80h	;@0CDF4
 	jne	WARN_TPASCAL_IGNORED	;@0CDF9
-	call	L0CC7A	;@0CDFB
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CDFB
 	test	byte ptr ds:[516Bh], 80h	;@0CDFE
 	jne	L0CE38	;@0CE03
 	mov	ax, word ptr ds:[5782h]	; "_BSS"	;@0CE05
 	mov	cx, word ptr ds:[5776h]	; "BSS"	;@0CE08
 	jmp	short L0CE4B	;@0CE0C
-L0CE0E:	test	byte ptr ds:[516Ah], 80h	;@0CE0E
+OPEN_CONST:	test	byte ptr ds:[516Ah], 80h	;@0CE0E
 	jne	WARN_TPASCAL_IGNORED	;@0CE13
-	call	L0CC7A	;@0CE15
+	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CE15
 	test	byte ptr ds:[516Bh], 80h	;@0CE18
 	jne	L0CE38	;@0CE1D
 	push	word ptr ds:[5166h]	;@0CE1F
@@ -15077,7 +15084,7 @@ L0CE0E:	test	byte ptr ds:[516Ah], 80h	;@0CE0E
 	pop	word ptr ds:[5166h]	;@0CE33
 	ret	;@0CE37
 L0CE38:	mov	ax, word ptr ds:[5780h]	; "_DATA"	;@0CE38
-	call	L0CEBB	;@0CE3B
+	call	CODE_SEGMENT_NAME	;@0CE3B
 	mov	ax, dx	;@0CE3E
 	mov	cx, word ptr ds:[5772h]	; "DATA"	;@0CE40
 	mov	di, word ptr ds:[576Ah]	; "@data"	;@0CE44
@@ -15099,7 +15106,9 @@ L0CE5E:	mov	es, ax	;@0CE5E
 	pop	cx	;@0CE6B
 	pop	bx	;@0CE6C
 	pop	ax	;@0CE6D
-L0CE6E:	mov	word ptr ds:[56BAh], ax	;@0CE6E
+; OPEN_SIMPLIFIED_SEGMENT: open the segment AX of class CX, its @-symbol DI, with the model's
+; attributes, adding it to DGROUP when the model puts it there.
+OPEN_SIMPLIFIED_SEGMENT:	mov	word ptr ds:[56BAh], ax	;@0CE6E
 	mov	word ptr ds:[56E8h], cx	;@0CE71
 	call	L0075E	;@0CE75
 	jne	@@1	;@0CE78
@@ -15121,7 +15130,8 @@ L0CE6E:	mov	word ptr ds:[56BAh], ax	;@0CE6E
 	mov	byte ptr ds:[56ECh], 0	;@0CEAF
 @@3:	inc	byte ptr ds:[51AAh]	;@0CEB4
 	jmp	WARN_ASSUME_32BIT	;@0CEB8
-L0CEBB:	push	ax	;@0CEBB
+; CODE_SEGMENT_NAME: name_TEXT from @FileName, for the models with far code.
+CODE_SEGMENT_NAME:	push	ax	;@0CEBB
 	mov	dx, word ptr ds:[575Eh]	; "@FileName"	;@0CEBC
 	call	L00692	;@0CEC0
 	mov	ax, dx	;@0CEC3
@@ -17785,7 +17795,7 @@ CHECK_ENDS_MATCH:	cmp	word ptr ds:[5194h], 0	;@0E998
 	mov	cx, 902Eh	;@0E9A5
 	mov	di, dx	;@0E9A8
 	call	ERROR_REPORT	;@0E9AA
-L0E9AD:	call	L0400B	;@0E9AD
+L0E9AD:	call	CLOSE_SEGMENT	;@0E9AD
 	call	L0EBCB	;@0E9B0
 	db	0E9h, 84h, 0Eh	; jmp END_OF_STATEMENT	;@0E9B3
 CHECK_ENDS_STRUCTURE:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
