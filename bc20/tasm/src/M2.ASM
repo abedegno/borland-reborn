@@ -31,8 +31,8 @@ DGROUP	group	DATA,BSS
 	public	L100A5
 	public	L100A6
 	public	LIST_DEPTH
-	public	L100D0
-	public	L100D8
+	public	UNLIST_LINE
+	public	UNLIST_LINE_ALWAYS
 	public	L100DE
 	public	LIST_UNKNOWN_BYTES
 	public	LIST_SEGMENT_PART
@@ -764,9 +764,11 @@ LIST_DEPTH:	mov	bx, 38F2h	;@100B8
 @@2:	mov	al, 20h	;@100CB
 	stosb	;@100CD
 	jmp	@@1	;@100CE
-L100D0:	test	word ptr ds:[38C4h], 8000h	;@100D0
+; UNLIST_LINE, UNLIST_LINE_ALWAYS: keep the current line out of the listing ([3998h]), unless
+; /la asked for everything.
+UNLIST_LINE:	test	word ptr ds:[38C4h], 8000h	;@100D0
 	jne	L100DD	;@100D6
-L100D8:	mov	byte ptr ds:[3998h], 1	;@100D8
+UNLIST_LINE_ALWAYS:	mov	byte ptr ds:[3998h], 1	;@100D8
 L100DD:	retf	;@100DD
 L100DE:	mov	bx, 3910h	;@100DE
 	call	BUFFER_POINTER	;@100E1
