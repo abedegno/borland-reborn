@@ -8262,7 +8262,7 @@ L08900:	call	START_TWO_OPERANDS	;@08900
 @@2:	test	word ptr ds:[5160h], 8	;@08961
 	je	@@3	;@08967
 	call	WARN_NEEDS_BRACKETS	;@08969
-	call	MATCH_EXTEND_SIZES	;@0896C
+	call	MATCH_WORD_SIZES_2	;@0896C
 	mov	es, word ptr ds:[55D2h]	;@0896F
 	call	EMIT_OPERAND_SIZE	;@08973
 	call	REGISTER_FIELD_SHIFTED	;@08976
@@ -8332,7 +8332,7 @@ ENC_BOUND:	call	START_TWO_OPERANDS	;@08A20
 	jne	@@1	;@08A37
 	call	MATCH_WIDER_RIGHT	;@08A39
 	jmp	short @@2	;@08A3C
-@@1:	call	MATCH_EXTEND_SIZES	;@08A3E
+@@1:	call	MATCH_WORD_SIZES_2	;@08A3E
 @@2:	mov	es, word ptr ds:[55D6h]	;@08A41
 	call	L097FF	;@08A45
 	mov	es, word ptr ds:[55D2h]	;@08A48
@@ -8363,7 +8363,7 @@ L08A91:	call	START_TWO_OPERANDS	;@08A91
 	call	WARN_NEEDS_BRACKETS	;@08A98
 	mov	es, word ptr ds:[55D6h]	;@08A9B
 	call	WARN_NEEDS_BRACKETS	;@08A9F
-	call	MATCH_EXTEND_SIZES	;@08AA2
+	call	MATCH_WORD_SIZES_2	;@08AA2
 	mov	es, word ptr ds:[55D6h]	;@08AA5
 	call	L097FF	;@08AA9
 	mov	es, word ptr ds:[55D2h]	;@08AAC
@@ -8394,7 +8394,7 @@ L08AC5:	call	START_TWO_OPERANDS	;@08AC5
 	mov	es, word ptr ds:[55D6h]	;@08AFD
 	call	EMIT_IMM8	;@08B01
 	jmp	FLUSH_EMITTED	;@08B04
-@@2:	call	MATCH_EXTEND_SIZES	;@08B07
+@@2:	call	MATCH_WORD_SIZES_2	;@08B07
 	mov	es, word ptr ds:[55D6h]	;@08B0A
 	call	CHECK_ADDRESSING	;@08B0E
 	mov	ch, cl	;@08B11
@@ -8411,7 +8411,7 @@ L08B26:	call	START_TWO_OPERANDS	;@08B26
 	mov	es, word ptr ds:[55D2h]	;@08B33
 	call	ERROR_NOT_SCALAR	;@08B37
 	call	CHECK_ADDRESSING	;@08B3A
-	call	MATCH_EXTEND_SIZES	;@08B3D
+	call	MATCH_WORD_SIZES_2	;@08B3D
 	mov	es, word ptr ds:[55D2h]	;@08B40
 	mov	ch, cl	;@08B44
 	call	REGISTER_FIELD_SHIFTED	;@08B46
@@ -8454,7 +8454,7 @@ L08BA1:	push	es	;@08BA1
 	mov	es, word ptr ds:[55D6h]	;@08BB7
 	call	ERROR_NOT_SCALAR	;@08BBB
 	call	CHECK_ADDRESSING	;@08BBE
-	call	MATCH_EXTEND_SIZES	;@08BC1
+	call	MATCH_WORD_SIZES_2	;@08BC1
 	mov	ch, cl	;@08BC4
 	mov	es, word ptr ds:[55D6h]	;@08BC6
 	call	REGISTER_FIELD_SHIFTED	;@08BCA
@@ -9133,7 +9133,7 @@ NEED_QWORD_OR_PWORD:	call	OPERAND_TYPE_SIZE	;@09262
 @@3:	mov	ax, 16h	;@09288
 @@4:	mov	byte ptr es:[0], 5	;@0928B
 	jmp	ERROR_REPORT_AX	;@09291
-L09294:	call	IMMEDIATE_SIZE	;@09294
+L09294:	call	CONSTANT_SIZE	;@09294
 	jb	@@2	;@09297
 	mov	al, byte ptr es:[0]	;@09299
 	cmp	al, 4	;@0929D
@@ -9200,7 +9200,7 @@ MATCH_SIZES_2:	mov	es, word ptr ds:[55D2h]	;@09325
 	je	@@3	;@09340
 	ret	;@09342
 @@2:	mov	es, word ptr ds:[55D6h]	;@09343
-	call	IMMEDIATE_SIZE	;@09347
+	call	CONSTANT_SIZE	;@09347
 	jb	@@5	;@0934A
 	mov	al, byte ptr es:[0]	;@0934C
 	cmp	al, 4	;@09350
@@ -9274,7 +9274,7 @@ MATCH_WORD_SIZES:	mov	es, word ptr ds:[55D2h]	;@093E3
 	je	@@3	;@09402
 	ret	;@09404
 @@2:	mov	es, word ptr ds:[55D6h]	;@09405
-	call	IMMEDIATE_SIZE	;@09409
+	call	CONSTANT_SIZE	;@09409
 	jb	@@5	;@0940C
 	mov	al, byte ptr es:[0]	;@0940E
 	cmp	al, 2	;@09412
@@ -9360,9 +9360,9 @@ ERROR_WIDER_DEFAULT:	push	ax	;@094E0
 	mov	byte ptr es:[0], al	;@094F2
 	pop	ax	;@094F6
 	jmp	ERROR_REPORT_AX	;@094F7
-; MATCH_EXTEND_SIZES: the operands of MOVSX/MOVZX-like instructions: a word or doubleword left,
-; a smaller right.
-MATCH_EXTEND_SIZES:	mov	es, word ptr ds:[55D2h]	;@094FA
+; MATCH_WORD_SIZES_2: the two operands must share one size, a word or (under .386) a doubleword;
+; one without a size takes the other's.
+MATCH_WORD_SIZES_2:	mov	es, word ptr ds:[55D2h]	;@094FA
 	call	OPERAND_TYPE_SIZE	;@094FE
 	jb	@@2	;@09501
 	mov	al, byte ptr es:[0]	;@09503
@@ -9994,8 +9994,9 @@ OPERAND_TYPE_SIZE:	cmp	byte ptr es:[0], 0	;@09C48
 	jne	@@2	;@09C78
 @@1:	stc	;@09C7A
 @@2:	ret	;@09C7B
-; IMMEDIATE_SIZE: an immediate operand's size from its value (a byte when it fits a signed byte).
-IMMEDIATE_SIZE:	call	OPERAND_TYPE_SIZE	;@09C7C
+; CONSTANT_SIZE: an untyped constant's size from its value: a doubleword when it needs 32 bits,
+; a word when it needs 16 (or a byte for some relocatable values); carry when it has none.
+CONSTANT_SIZE:	call	OPERAND_TYPE_SIZE	;@09C7C
 	jae	@@2	;@09C7F
 	test	word ptr ds:[5160h], 1000h	;@09C81
 	jne	@@3	;@09C87
