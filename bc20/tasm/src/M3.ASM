@@ -108,18 +108,18 @@ DGROUP	group	DATA,BSS
 	public	L0155F
 	public	SEGMENT_SAVE_LOCATION
 	public	SEGMENT_LOCATION
-	public	L01589
-	public	L015A1
+	public	CHECK_EXTERN_NAME
+	public	DEFINE_EXTERN_SYMBOL
 	public	L01647
 	public	L016B5
-	public	L016C5
+	public	CHECK_TEXT_NAME
 	public	TOKENIZE_TEXT
-	public	L017DC
+	public	DEFINE_TEXT_SYMBOL
 	public	L01873
 	public	L0188A
 	public	L018A8
 	public	L018F9
-	public	L01911
+	public	CHECK_EQUATE_NAME_2
 	public	L0192E
 	public	L0199D
 	public	TOKENS_RESET
@@ -192,9 +192,9 @@ DGROUP	group	DATA,BSS
 	public	L00641
 	public	L01D8D
 	public	DEFINE_EQU
-	public	L0164D
-	public	L015EF
-	public	L015D2
+	public	CHECK_ALIAS_NAME
+	public	DEFINE_NUMERIC_EQUATE
+	public	CHECK_EQUATE_NAME
 	public	L00803
 	public	L00702
 	extrn	ERROR_REPORT:near
@@ -3917,7 +3917,11 @@ SEGMENT_SAVE_LOCATION:	mov	word ptr es:[12h], ax	;@01575
 SEGMENT_LOCATION:	mov	ax, word ptr es:[12h]	;@0157F
 	mov	dx, word ptr es:[14h]	;@01583
 	ret	;@01588
-L01589:	mov	bh, byte ptr es:[7]	;@01589
+; CHECK_EXTERN_NAME, CHECK_EQUATE_NAME, CHECK_EQUATE_NAME_2, CHECK_ALIAS_NAME, CHECK_TEXT_NAME:
+; a name being declared must be new (not a reserved word) or already of the kind: external (9),
+; numeric equate (8 EQU, 0Ch =), alias (0Eh), text macro (1). The symbol kinds are those of
+; the symbol table's listing (the writers' table at 418h).
+CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[7]	;@01589
 	and	bh, 3Fh	;@0158E
 	je	@@1	;@01591
 	cmp	bh, 9	;@01593
@@ -3926,7 +3930,9 @@ L01589:	mov	bh, byte ptr es:[7]	;@01589
 @@1:	mov	bh, 1	;@01599
 	jmp	CHECK_RESERVED_WORD	;@0159B
 @@2:	jmp	ERROR_SYMBOL_KIND	;@0159E
-L015A1:	test	byte ptr es:[7], 3Fh	;@015A1
+; DEFINE_EXTERN_SYMBOL, DEFINE_NUMERIC_EQUATE, DEFINE_TEXT_SYMBOL: make the symbol ES an external,
+; a numeric equate (EQU again is an error in Ideal mode), or a text macro.
+DEFINE_EXTERN_SYMBOL:	test	byte ptr es:[7], 3Fh	;@015A1
 	jne	@@1	;@015A7
 	or	byte ptr es:[7], 9	;@015A9
 	mov	cl, byte ptr es:[9]	;@015AF
@@ -3942,7 +3948,7 @@ L015A1:	test	byte ptr es:[7], 3Fh	;@015A1
 	pop	si	;@015CC
 	mov	word ptr es:[0Eh], ax	;@015CD
 @@1:	ret	;@015D1
-L015D2:	mov	bh, byte ptr es:[7]	;@015D2
+CHECK_EQUATE_NAME:	mov	bh, byte ptr es:[7]	;@015D2
 	and	bh, 3Fh	;@015D7
 	je	@@L015E7	;@015DA
 	cmp	bh, 0Ch	;@015DC
@@ -3953,7 +3959,7 @@ L015D2:	mov	bh, byte ptr es:[7]	;@015D2
 @@L015E7:	mov	bh, 1	;@015E7
 	jmp	CHECK_RESERVED_WORD	;@015E9
 @@L015EC:	jmp	ERROR_SYMBOL_KIND	;@015EC
-L015EF:	mov	bl, byte ptr es:[7]	;@015EF
+DEFINE_NUMERIC_EQUATE:	mov	bl, byte ptr es:[7]	;@015EF
 	and	bl, 3Fh	;@015F4
 	je	L0163B	;@015F7
 	cmp	bl, 8	;@015F9
@@ -3991,7 +3997,7 @@ L0163B:	or	byte ptr es:[7], 0Ch	;@0163B
 	jmp	L05656	;@01644
 L01647:	mov	di, 0Eh	;@01647
 	jmp	L056C3	;@0164A
-L0164D:	mov	bh, byte ptr es:[7]	;@0164D
+CHECK_ALIAS_NAME:	mov	bh, byte ptr es:[7]	;@0164D
 	and	bh, 3Fh	;@01652
 	je	@@L0165D	;@01655
 	cmp	bh, 0Eh	;@01657
@@ -4033,7 +4039,7 @@ L016B5:	call	SYMBOL_DATA	;@016B5
 	test	byte ptr es:[6], 1	;@016BA
 	mov	ax, word ptr es:[8]	;@016C0
 	ret	;@016C4
-L016C5:	mov	bh, byte ptr es:[7]	;@016C5
+CHECK_TEXT_NAME:	mov	bh, byte ptr es:[7]	;@016C5
 	and	bh, 3Fh	;@016CA
 	je	@@1	;@016CD
 	cmp	bh, 1	;@016CF
@@ -4133,7 +4139,7 @@ TOKENIZE_TEXT:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	pop	es	;@017D6
 	mov	word ptr es:[8], ax	;@017D7
 	ret	;@017DB
-L017DC:	push	ax	;@017DC
+DEFINE_TEXT_SYMBOL:	push	ax	;@017DC
 	mov	bx, 1A55h	;@017DD
 	test	byte ptr es:[7], 3Fh	;@017E0
 	jne	@@1	;@017E6
@@ -4238,7 +4244,7 @@ L018F9:	call	SYMBOL_DATA	;@018F9
 	xor	bl, bl	;@0190C
 	dec	bl	;@0190E
 @@1:	ret	;@01910
-L01911:	mov	bh, byte ptr es:[7]	;@01911
+CHECK_EQUATE_NAME_2:	mov	bh, byte ptr es:[7]	;@01911
 	and	bh, 3Fh	;@01916
 	je	@@2	;@01919
 	cmp	bh, 8	;@0191B

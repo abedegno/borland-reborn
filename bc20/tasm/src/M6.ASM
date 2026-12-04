@@ -135,16 +135,16 @@ DGROUP	group	DATA,BSS
 	extrn	L0155F:near
 	extrn	SEGMENT_SAVE_LOCATION:near
 	extrn	SEGMENT_LOCATION:near
-	extrn	L01589:near
-	extrn	L015A1:near
+	extrn	CHECK_EXTERN_NAME:near
+	extrn	DEFINE_EXTERN_SYMBOL:near
 	extrn	L01647:near
-	extrn	L016C5:near
+	extrn	CHECK_TEXT_NAME:near
 	extrn	TOKENIZE_TEXT:near
-	extrn	L017DC:near
+	extrn	DEFINE_TEXT_SYMBOL:near
 	extrn	L0188A:near
 	extrn	L018A8:near
 	extrn	L018F9:near
-	extrn	L01911:near
+	extrn	CHECK_EQUATE_NAME_2:near
 	extrn	L0192E:near
 	extrn	L0199D:near
 	extrn	TOKENS_RESET:near
@@ -291,9 +291,9 @@ DGROUP	group	DATA,BSS
 	extrn	L03212:near
 	extrn	L01D8D:near
 	extrn	DEFINE_EQU:near
-	extrn	L0164D:near
-	extrn	L015EF:near
-	extrn	L015D2:near
+	extrn	CHECK_ALIAS_NAME:near
+	extrn	DEFINE_NUMERIC_EQUATE:near
+	extrn	CHECK_EQUATE_NAME:near
 	extrn	L00803:near
 	extrn	L00702:near
 
@@ -6482,7 +6482,7 @@ L07590:	push	ax	;@07590
 @@1:	mov	ax, es	;@075DB
 	push	ax	;@075DD
 	mov	es, cx	;@075DE
-	call	L01911	;@075E0
+	call	CHECK_EQUATE_NAME_2	;@075E0
 	pop	ax	;@075E3
 	jne	@@2	;@075E4
 	call	L0192E	;@075E6
@@ -6502,7 +6502,7 @@ L075FE:	call	EVAL_OPERAND	;@075FE
 	push	ax	;@07603
 	call	@@2	;@07604
 	mov	es, cx	;@07607
-	call	L01911	;@07609
+	call	CHECK_EQUATE_NAME_2	;@07609
 	pop	ax	;@0760C
 	jne	@@1	;@0760D
 	call	XREF_DEF_IF_LISTING	;@0760F
@@ -6516,11 +6516,11 @@ L075FE:	call	EVAL_OPERAND	;@075FE
 	push	ax	;@07625
 	call	@@2	;@07626
 	mov	es, cx	;@07629
-	call	L015D2	;@0762B
+	call	CHECK_EQUATE_NAME	;@0762B
 	pop	ax	;@0762E
 	jne	@@L07637	;@0762F
 	call	XREF_DEF_IF_LISTING	;@07631
-	call	L015EF	;@07634
+	call	DEFINE_NUMERIC_EQUATE	;@07634
 @@L07637:	mov	es, word ptr ds:[55D2h]	;@07637
 	call	L0362D	;@0763B
 	xor	al, al	;@0763E
@@ -16450,10 +16450,10 @@ L0DB65:	cmp	word ptr ds:[56CAh], 0	;@0DB65
 	mov	di, word ptr ds:[56CCh]	;@0DB74
 	test	bl, 20h	;@0DB78
 	jne	@@2	;@0DB7B
-	call	L01589	;@0DB7D
+	call	CHECK_EXTERN_NAME	;@0DB7D
 	jne	@@1	;@0DB80
 	call	XREF_DEF_IF_LISTING	;@0DB82
-	call	L015A1	;@0DB85
+	call	DEFINE_EXTERN_SYMBOL	;@0DB85
 @@1:	xor	al, al	;@0DB88
 	ret	;@0DB8A
 @@2:	mov	ax, di	;@0DB8B
@@ -17271,7 +17271,7 @@ NAMED_EQU:	call	L0F8D7	;@0E410
 @@L0E44E:	add	si, 2	;@0E44E
 	pop	dx	;@0E451
 	mov	es, dx	;@0E452
-	call	L0164D	;@0E454
+	call	CHECK_ALIAS_NAME	;@0E454
 	jne	@@L0E45F	;@0E457
 	call	XREF_DEF_IF_LISTING	;@0E459
 	jmp	DEFINE_EQU	;@0E45C
@@ -17282,7 +17282,7 @@ NAMED_EQU:	call	L0F8D7	;@0E410
 	db	0E9h, 0B6h, 91h	; jmp 0x761f	;@0E466
 @@L0E469:	pop	dx	;@0E469
 	mov	es, dx	;@0E46A
-	call	L016C5	;@0E46C
+	call	CHECK_TEXT_NAME	;@0E46C
 	jne	@@L0E45F	;@0E46F
 	call	XREF_DEF_IF_LISTING	;@0E471
 	test	byte ptr ds:[38D7h], 2	;@0E474
@@ -17365,7 +17365,7 @@ L0E53A:	mov	cx, 7Ah	;@0E53A
 	call	ERROR_REPORT	;@0E53D
 	mov	word ptr ds:[5708h], 0	;@0E540
 L0E546:	mov	es, word ptr ds:[56BAh]	;@0E546
-	call	L016C5	;@0E54A
+	call	CHECK_TEXT_NAME	;@0E54A
 	jne	L0E539	;@0E54D
 	call	XREF_DEF_IF_LISTING	;@0E54F
 	test	byte ptr ds:[38D7h], 2	;@0E552
@@ -17414,7 +17414,7 @@ NAMED_SUBSTR:	call	L0F8D7	;@0E567
 	call	ERROR_REPORT	;@0E5D3
 	mov	word ptr ds:[5708h], 0	;@0E5D6
 @@4:	mov	es, word ptr ds:[56BAh]	;@0E5DC
-	call	L016C5	;@0E5E0
+	call	CHECK_TEXT_NAME	;@0E5E0
 	jne	L0E601	;@0E5E3
 	call	XREF_DEF_IF_LISTING	;@0E5E5
 	test	byte ptr ds:[38D7h], 2	;@0E5E8
@@ -18805,11 +18805,11 @@ L0F50C:	mov	ax, word ptr ds:[5160h]	;@0F50C
 	call	ADD_SYMBOL_KIND_0B	;@0F522
 	mov	es, word ptr ds:[5760h]	; "@Cpu"	;@0F525
 L0F529:	push	ax	;@0F529
-	call	L016C5	;@0F52A
+	call	CHECK_TEXT_NAME	;@0F52A
 	pop	ax	;@0F52D
 	jne	@@1	;@0F52E
 	call	XREF_DEF_IF_LISTING	;@0F530
-	jmp	L017DC	;@0F533
+	jmp	DEFINE_TEXT_SYMBOL	;@0F533
 @@1:	ret	;@0F536
 L0F537:	push	ax	;@0F537
 	mov	al, ah	;@0F538
