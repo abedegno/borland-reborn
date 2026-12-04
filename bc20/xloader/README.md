@@ -80,11 +80,13 @@ The sources are a first draft, thinner than the loaders':
   [../tlink/](../tlink/)'s core (tools/gen/ovy_entries.json); 150 of them carry their
   bc20/tlink names. Its main segment is the TLINK core rebuilt for protected mode, close to
   [../tlink/](../tlink/)'s source but not the same bytes.
-- **BCCX.OVY:** in 17 modules, because one file is too big for TASM. Its code is the C
-  compiler. 1,150 of [../bcc/](../bcc/)'s functions match it exactly once, and the
-  draft is decoded from them and named after them (tools/gen/bccx_entries.json). The
-  overlay block, and code the generator did not reach, are still bytes: about 32,000 of
-  its 51,000 lines.
+- **BCCX.OVY:** in 36 modules, because one file is too big for TASM. Its code is the C
+  compiler. The image is decoded from the 1,150 of [../bcc/](../bcc/)'s functions that match it
+  exactly once (tools/gen/bccx_entries.json). The overlay block is BCC.EXE's, rebound: the same
+  size and layout, so its 118 overlays come from bcc's target tables, and it is decoded from
+  bcc's 1,562 overlay functions; overlay 095 is the compiler's messages, data. Both carry bcc's
+  names. About 17,600 of its 141,700 lines are still bytes (tables, and code the generator did
+  not reach).
 - Next: decode both against the real-mode sources they were built from.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py, tlinkx_ovy.py and bccx_ovy.py: the others) and compares it with the committed source.

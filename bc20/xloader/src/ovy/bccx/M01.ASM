@@ -2,7 +2,7 @@
 	locals
 	public	L0A12D
 	extrn	L0AB74:far
-	extrn	L181A0:byte
+	extrn	L181B0:byte
 
 Y0A120	segment para public 'CODE'
 	assume	cs:Y0A120
@@ -300,13 +300,13 @@ Y0A4B0	segment para public 'CODE'
 L0A4B8:	mov	ax, word ptr [bp-0Ah]	;@0A4B8
 	inc	ax	;@0A4BB
 	add	word ptr [bp-0Ch], ax	;@0A4BC
-	db	0EBh, 94h	; jmp short L181A0+8885	;@0A4BF
+	db	0EBh, 94h	; jmp short L181B0+8869	;@0A4BF
 L0A4C1:	cmp	al, 2Eh	;@0A4C1
 	jne	@@1	;@0A4C3
 	cmp	word ptr [bp-0Ah], 0	;@0A4C5
 	jne	@@1	;@0A4C9
 	dec	word ptr [bp-0Ah]	;@0A4CB
-	db	0EBh, 85h	; jmp short L181A0+8885	;@0A4CE
+	db	0EBh, 85h	; jmp short L181B0+8869	;@0A4CE
 @@1:	mov	word ptr [bp-8], di	;@0A4D0
 	mov	word ptr [bp-6], dx	;@0A4D3
 	mov	word ptr [bp-4], cx	;@0A4D6

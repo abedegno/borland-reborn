@@ -1,7 +1,7 @@
 	.286p
 	locals
 	public	L0B040
-	extrn	L181A0:byte
+	extrn	L181B0:byte
 
 Y0AE30	segment para public 'CODE'
 	assume	cs:Y0AE30
@@ -62,7 +62,7 @@ Y0AEC0	segment para public 'CODE'
 L0B040:	les	bx, dword ptr [bp+0Ah]	;@0B040
 	cmp	byte ptr es:[bx], 0	;@0B043
 	je	@@1	;@0B047
-	db	0E9h, 0B1h, 0FDh	; jmp L181A0+11357	;@0B049
+	db	0E9h, 0B1h, 0FDh	; jmp L181B0+11341	;@0B049
 @@1:	pop	si	;@0B04C
 	mov	sp, bp	;@0B04D
 	pop	bp	;@0B04F

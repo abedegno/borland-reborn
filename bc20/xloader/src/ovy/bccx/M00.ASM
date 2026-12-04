@@ -11,7 +11,7 @@
 	extrn	L15CBE:far
 	extrn	L179A7:far
 	extrn	L179E9:far
-	extrn	L181A0:byte
+	extrn	L181B0:byte
 
 Y00000	segment para public 'CODE'
 	assume	cs:Y00000
@@ -8914,7 +8914,7 @@ Y09A10	segment para public 'CODE'
 	db	4Ch, 4, 36h, 8Bh, 54h, 6, 0E9h, 0F2h, 0	;@09A10
 L09A19:	sub	ax, bx	;@09A19
 	cmp	ax, 40h	;@09A1B
-	db	7Fh, 0E7h	; jg L181A0+6247	;@09A1E
+	db	7Fh, 0E7h	; jg L181B0+6231	;@09A1E
 	mov	byte ptr [bp-1Ah], al	;@09A20
 	mov	ax, word ptr ss:[di]	;@09A23
 	mov	bx, word ptr ss:[di+2]	;@09A26
@@ -9041,7 +9041,7 @@ RTL_LDOUBLE_ADD:	push	bp	;@09B41
 	push	word ptr [bp+8]	;@09B4D
 	push	word ptr [bp+6]	;@09B50
 	push	cs	;@09B53
-	db	0E8h, 22h, 0FEh	; call L181A0+6105	;@09B54
+	db	0E8h, 22h, 0FEh	; call L181B0+6089	;@09B54
 	pop	bp	;@09B57
 	retf	8	;@09B58
 RTL_LDOUBLE_SUB:	push	bp	;@09B5B
@@ -9053,7 +9053,7 @@ RTL_LDOUBLE_SUB:	push	bp	;@09B5B
 	push	word ptr [bp+8]	;@09B67
 	push	word ptr [bp+6]	;@09B6A
 	push	cs	;@09B6D
-	db	0E8h, 8, 0FEh	; call L181A0+6105	;@09B6E
+	db	0E8h, 8, 0FEh	; call L181B0+6089	;@09B6E
 	pop	bp	;@09B71
 	retf	8	;@09B72
 RTL_LDOUBLE_MUL:	push	bp	;@09B75
@@ -9100,7 +9100,7 @@ RTL_LDOUBLE_MUL:	push	bp	;@09B75
 	push	ss	;@09BDB
 	lea	ax, [bp-18h]	;@09BDC
 	push	ax	;@09BDF
-	db	0E8h, 53h, 0FDh	; call L181A0+6038	;@09BE0
+	db	0E8h, 53h, 0FDh	; call L181B0+6022	;@09BE0
 	or	ax, ax	;@09BE3
 	je	@@7	;@09BE5
 @@6:	jmp	short @@12	;@09BE7
@@ -9116,7 +9116,7 @@ RTL_LDOUBLE_MUL:	push	bp	;@09B75
 	push	ss	;@09C0B
 	lea	ax, [bp-0Ch]	;@09C0C
 	push	ax	;@09C0F
-	db	0E8h, 23h, 0FDh	; call L181A0+6038	;@09C10
+	db	0E8h, 23h, 0FDh	; call L181B0+6022	;@09C10
 	or	ax, ax	;@09C13
 	je	@@11	;@09C15
 @@10:	jmp	short @@12	;@09C17

@@ -2,7 +2,7 @@
 	locals
 	public	L0AB74
 	extrn	L0B040:far
-	extrn	L181A0:byte
+	extrn	L181B0:byte
 
 Y0AB10	segment para public 'CODE'
 	assume	cs:Y0AB10
@@ -22,7 +22,7 @@ Y0AB70	segment para public 'CODE'
 L0AB74:	les	bx, dword ptr [bp-8]	;@0AB74
 	cmp	byte ptr es:[bx], 0	;@0AB77
 	je	@@1	;@0AB7B
-	db	0E9h, 8Dh, 0FFh	; jmp L181A0+10605	;@0AB7D
+	db	0E9h, 8Dh, 0FFh	; jmp L181B0+10589	;@0AB7D
 @@1:	xor	dx, dx	;@0AB80
 	mov	ax, dx	;@0AB82
 	pop	si	;@0AB84
@@ -175,7 +175,7 @@ Y0ACF0	segment para public 'CODE'
 	db	26h, 0FFh, 46h, 0Ah, 0FFh, 46h, 6	;@0ACF0
 L0ACF7:	les	bx, dword ptr [bp+0Ah]	;@0ACF7
 	cmp	byte ptr es:[bx], 0	;@0ACFA
-	db	75h, 0C1h	; jne L181A0+11041	;@0ACFE
+	db	75h, 0C1h	; jne L181B0+11025	;@0ACFE
 	les	bx, dword ptr [bp+6]	;@0AD00
 	cmp	byte ptr es:[bx], 0	;@0AD03
 	jle	@@1	;@0AD07

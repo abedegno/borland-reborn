@@ -1,7 +1,7 @@
 	.286p
 	locals
 	extrn	L0CEC5:far
-	extrn	L181A0:byte
+	extrn	L1CAA2:far
 
 Y0CA10	segment para public 'CODE'
 	assume	cs:Y0CA10
@@ -129,7 +129,7 @@ NEXT_LITERAL_CHAR:	int	3Fh	;@0CAEA
 	add	byte ptr [bx+si], al	;@0CAEE
 	int	3Fh	;@0CAF0
 	add	byte ptr [bx+si], al	;@0CAF2
-	db	70h, 0ADh	; jo L181A0+18691	;@0CAF4
+	db	70h, 0ADh	; jo L1CAA2+1	;@0CAF4
 	add	al, byte ptr [bx+si]	;@0CAF6
 	db	0C7h, 10h, 9Ah, 0, 0Bh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0CAF8
 	db	0, 0, 0, 0, 0, 0
