@@ -195,7 +195,7 @@ DGROUP	group	DATA,BSS
 	extrn	LIST_PAGE_BREAK:far
 	extrn	LIST_TEXT:far
 	extrn	LIST_LOCATION:far
-	extrn	L100A5:far
+	extrn	LIST_LOCATION_RETF:far
 	extrn	LIST_DEPTH:far
 	extrn	UNLIST_LINE:far
 	extrn	UNLIST_LINE_ALWAYS:far
@@ -2663,20 +2663,20 @@ L04B6F:	mov	al, byte ptr es:[di]	;@04B6F
 	jne	@@1	;@04B74
 	inc	bl	;@04B76
 @@1:	cmp	cl, bl	;@04B78
-	jne	L04BBD	;@04B7A
+	jne	PARSE_HEX_LONG_TO_L05034	;@04B7A
 PARSE_HEX_LONG:	mov	bx, 53C2h	;@04B7C
 	call	CLEAR_MULTIWORD	;@04B7F
 @@1:	mov	al, byte ptr es:[di]	;@04B82
 	sub	al, 30h	;@04B85
-	jb	L04BBD	;@04B87
+	jb	PARSE_HEX_LONG_TO_L05034	;@04B87
 	cmp	al, 0Ah	;@04B89
 	jb	@@2	;@04B8B
 	add	al, 30h	;@04B8D
 	sub	al, 41h	;@04B8F
-	jb	L04BBD	;@04B91
+	jb	PARSE_HEX_LONG_TO_L05034	;@04B91
 	add	al, 0Ah	;@04B93
 	cmp	al, 10h	;@04B95
-	jae	L04BBD	;@04B97
+	jae	PARSE_HEX_LONG_TO_L05034	;@04B97
 @@2:	mov	bx, 53C2h	;@04B99
 	call	SHL_MULTIWORD	;@04B9C
 	jb	@@3	;@04B9F
@@ -2691,14 +2691,15 @@ PARSE_HEX_LONG:	mov	bx, 53C2h	;@04B7C
 	loop	@@1	;@04BB5
 	jmp	NEGATE_MULTIWORD	;@04BB7
 @@3:	jmp	L0502C	;@04BBA
-L04BBD:	jmp	L05034	;@04BBD
+; PARSE_HEX_LONG_TO_L05034: go on at L05034: a jump island placed after PARSE_HEX_LONG.
+PARSE_HEX_LONG_TO_L05034:	jmp	L05034	;@04BBD
 PARSE_DECIMAL_LONG:	mov	bx, 53C2h	;@04BC0
 	call	CLEAR_MULTIWORD	;@04BC3
 @@1:	mov	al, byte ptr es:[di]	;@04BC6
 	sub	al, 30h	;@04BC9
-	jb	L04C0A	;@04BCB
+	jb	PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L05034	;@04BCB
 	cmp	al, 0Ah	;@04BCD
-	jae	L04C0A	;@04BCF
+	jae	PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L05034	;@04BCF
 	push	ax	;@04BD1
 	mov	bx, 53C2h	;@04BD2
 	mov	ax, 55C6h	;@04BD5
@@ -2717,14 +2718,16 @@ PARSE_DECIMAL_LONG:	mov	bx, 53C2h	;@04BC0
 	pop	ax	;@04BF7
 	mov	bx, 53C2h	;@04BF8
 	call	ADD_BYTE_MULTIWORD	;@04BFB
-	jb	L04C07	;@04BFE
+	jb	PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L0502C	;@04BFE
 	inc	di	;@04C00
 	loop	@@1	;@04C01
 ; PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD: go on at NEGATE_MULTIWORD: a jump island placed after PARSE_DECIMAL_LONG.
 PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD:	jmp	NEGATE_MULTIWORD	;@04C03
 L04C06:	pop	ax	;@04C06
-L04C07:	jmp	L0502C	;@04C07
-L04C0A:	jmp	L05034	;@04C0A
+; PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L0502C: go on at L0502C: a jump island placed after PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD.
+PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L0502C:	jmp	L0502C	;@04C07
+; PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L05034: go on at L05034: a jump island placed after PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD.
+PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD_TO_L05034:	jmp	L05034	;@04C0A
 L04C0D:	mov	bx, 53C2h	;@04C0D
 	call	CLEAR_MULTIWORD	;@04C10
 @@1:	mov	al, byte ptr es:[di]	;@04C13
@@ -2975,20 +2978,20 @@ L04E48:	mov	bl, 8	;@04E48
 	jne	@@1	;@04E4F
 	inc	bl	;@04E51
 @@1:	cmp	cl, bl	;@04E53
-L04E55:	jne	L04E95	;@04E55
+L04E55:	jne	PARSE_HEX_TO_L05031	;@04E55
 PARSE_HEX:	xor	dx, dx	;@04E57
 	xor	bx, bx	;@04E59
 @@1:	mov	al, byte ptr es:[di]	;@04E5B
 	sub	al, 30h	;@04E5E
-	jb	L04E95	;@04E60
+	jb	PARSE_HEX_TO_L05031	;@04E60
 	cmp	al, 0Ah	;@04E62
 	jb	@@2	;@04E64
 	add	al, 30h	;@04E66
 	sub	al, 41h	;@04E68
-	jb	L04E95	;@04E6A
+	jb	PARSE_HEX_TO_L05031	;@04E6A
 	add	al, 0Ah	;@04E6C
 	cmp	al, 10h	;@04E6E
-	jae	L04E95	;@04E70
+	jae	PARSE_HEX_TO_L05031	;@04E70
 @@2:	shl	bx, 1	;@04E72
 	rcl	dx, 1	;@04E74
 	jb	@@3	;@04E76
@@ -3006,7 +3009,8 @@ PARSE_HEX:	xor	dx, dx	;@04E57
 	loop	@@1	;@04E8D
 	jmp	SET_NUMBER	;@04E8F
 @@3:	jmp	L05029	;@04E92
-L04E95:	jmp	L05031	;@04E95
+; PARSE_HEX_TO_L05031: go on at L05031: a jump island placed after PARSE_HEX.
+PARSE_HEX_TO_L05031:	jmp	L05031	;@04E95
 PARSE_DECIMAL:	xor	bx, bx	;@04E98
 	xor	dx, dx	;@04E9A
 @@1:	mov	al, byte ptr es:[di]	;@04E9C
@@ -16403,13 +16407,14 @@ DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call DIRECTIVE_START	;@0D8B6
 L0D959:	call	L0ECF6	;@0D959
 	jne	DIR_LOCAL_RET	;@0D95C
 	cmp	word ptr ds:[56CAh], 0	;@0D95E
-	jne	L0D970	;@0D963
+	jne	DIR_LOCAL_RET_TO_L0ECE4	;@0D963
 	sub	word ptr ds:[56E2h], bx	;@0D965
 	sbb	word ptr ds:[56E4h], cx	;@0D969
 L0D96D:	xor	al, al	;@0D96D
 ; DIR_LOCAL_RET: return: a jump island placed after DIR_LOCAL.
 DIR_LOCAL_RET:	ret	;@0D96F
-L0D970:	jmp	L0ECE4	;@0D970
+; DIR_LOCAL_RET_TO_L0ECE4: go on at L0ECE4: a jump island placed after DIR_LOCAL_RET.
+DIR_LOCAL_RET_TO_L0ECE4:	jmp	L0ECE4	;@0D970
 L0D973:	call	L0ECF6	;@0D973
 	jne	DIR_LOCAL_RET	;@0D976
 	cmp	word ptr ds:[56CAh], 0	;@0D978
@@ -16418,7 +16423,7 @@ L0D973:	call	L0ECF6	;@0D973
 L0D982:	call	L0ECF6	;@0D982
 	jne	DIR_LOCAL_RET	;@0D985
 	cmp	word ptr ds:[56CAh], 0	;@0D987
-	jne	L0D970	;@0D98C
+	jne	DIR_LOCAL_RET_TO_L0ECE4	;@0D98C
 	jmp	L0DABB	;@0D98E
 L0D991:	xor	ax, ax	;@0D991
 	mov	dx, ax	;@0D993
@@ -16517,7 +16522,7 @@ ERROR_ARG_SIZE:	mov	cx, 5Ah	;@0DA8F
 L0DA98:	call	L0ECF6	;@0DA98
 	jne	ERROR_ARG_SIZE_RET	;@0DA9B
 	cmp	word ptr ds:[56CAh], 0	;@0DA9D
-	jne	L0DAE7	;@0DAA2
+	jne	ERROR_ARG_SIZE_RET_TO_L0ECE4	;@0DAA2
 	add	word ptr ds:[56E2h], bx	;@0DAA4
 	adc	word ptr ds:[56E4h], cx	;@0DAA8
 	xor	al, al	;@0DAAC
@@ -16534,7 +16539,7 @@ L0DABB:	sub	word ptr ds:[56E2h], bx	;@0DABB
 L0DAC9:	call	L0ECF6	;@0DAC9
 	jne	ERROR_ARG_SIZE_RET	;@0DACC
 	cmp	word ptr ds:[56CAh], 0	;@0DACE
-	jne	L0DAE7	;@0DAD3
+	jne	ERROR_ARG_SIZE_RET_TO_L0ECE4	;@0DAD3
 L0DAD5:	push	bx	;@0DAD5
 	push	cx	;@0DAD6
 	call	L0ED2E	;@0DAD7
@@ -16545,7 +16550,8 @@ L0DAD5:	push	bx	;@0DAD5
 L0DAE4:	xor	al, al	;@0DAE4
 ; ERROR_ARG_SIZE_RET: return: a jump island placed after ERROR_ARG_SIZE.
 ERROR_ARG_SIZE_RET:	ret	;@0DAE6
-L0DAE7:	jmp	L0ECE4	;@0DAE7
+; ERROR_ARG_SIZE_RET_TO_L0ECE4: go on at L0ECE4: a jump island placed after ERROR_ARG_SIZE_RET.
+ERROR_ARG_SIZE_RET_TO_L0ECE4:	jmp	L0ECE4	;@0DAE7
 ; DIR_USES: the USES directive.
 DIR_USES:	call	DIRECTIVE_START	;@0DAEA
 	jne	@@3	;@0DAED
@@ -16933,14 +16939,14 @@ DIR_IRPC:	call	DIRECTIVE_START	;@0DED0
 	jmp	@@1	;@0DF25
 @@4:	jmp	L0E083	;@0DF27
 L0DF2A:	call	DIRECTIVE_START	;@0DF2A
-	jne	L0DF99	;@0DF2D
+	jne	ERROR_MACRO_ID_TO_L0E083	;@0DF2D
 	call	L00692	;@0DF2F
 	sub	si, 2	;@0DF32
 	mov	ax, dx	;@0DF35
 	jmp	short DEFINE_MACRO	;@0DF37
 ; DIR_MACRO: the MACRO directive.
 DIR_MACRO:	call	DIRECTIVE_START	;@0DF39
-	jne	L0DF99	;@0DF3C
+	jne	ERROR_MACRO_ID_TO_L0E083	;@0DF3C
 	call	NEXT_TOKEN_RAW	;@0DF3E
 	jne	ERROR_MACRO_ID	;@0DF41
 	call	NOT_A_NAME	;@0DF43
@@ -16953,7 +16959,7 @@ DIR_MACRO:	call	DIRECTIVE_START	;@0DF39
 ; its body stored.
 DEFINE_MACRO:	mov	es, ax	;@0DF56
 	call	CHECK_MACRO_NAME	;@0DF58
-	jne	L0DF99	;@0DF5B
+	jne	ERROR_MACRO_ID_TO_L0E083	;@0DF5B
 	call	XREF_DEF_IF_LISTING	;@0DF5D
 	call	DEFINE_MACRO_SYMBOL_2	;@0DF60
 	mov	word ptr ds:[56BCh], es	;@0DF63
@@ -16976,7 +16982,8 @@ DEFINE_MACRO:	mov	es, ax	;@0DF56
 ; ERROR_MACRO_ID: "Missing macro ID".
 ERROR_MACRO_ID:	mov	cx, 45h	;@0DF93
 	call	ERROR_REPORT	;@0DF96
-L0DF99:	jmp	L0E083	;@0DF99
+; ERROR_MACRO_ID_TO_L0E083: go on at L0E083: a jump island placed after ERROR_MACRO_ID.
+ERROR_MACRO_ID_TO_L0E083:	jmp	L0E083	;@0DF99
 L0DF9C:	mov	word ptr ds:[56EEh], 1	;@0DF9C
 L0DFA2:	db	0E8h, 0B2h, 15h	; call NEXT_LINE	;@0DFA2
 	mov	word ptr ds:[56F4h], si	;@0DFA5
@@ -17211,7 +17218,7 @@ PROC_BODY:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 	cmp	ax, word ptr ds:[583Eh]	; "USES"	;@0E214
 	je	USES_LIST	;@0E218
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E21A
-	jne	L0E24E	;@0E21E
+	jne	USES_LIST_TO_L0D9A6	;@0E21E
 	jmp	short L0E24B	;@0E220
 ; PROC_BODY_ERROR: report the error 49h: a jump island placed after PROC_BODY.
 PROC_BODY_ERROR:	mov	cx, 49h	;@0E222
@@ -17230,7 +17237,8 @@ USES_LIST:	call	L0EFB1	;@0E228
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E245
 	jne	USES_LIST_DONE	;@0E249
 L0E24B:	add	si, 2	;@0E24B
-L0E24E:	jmp	L0D9A6	;@0E24E
+; USES_LIST_TO_L0D9A6: go on at L0D9A6: a jump island placed after USES_LIST.
+USES_LIST_TO_L0D9A6:	jmp	L0D9A6	;@0E24E
 L0E251:	test	byte ptr ds:[51A3h], 7	;@0E251
 	je	USES_LIST_DONE	;@0E256
 	call	L0EFB1	;@0E258
@@ -19037,7 +19045,7 @@ NEXT_LINE:	test	byte ptr ds:[38D7h], 10h	;@0F557
 	push	ax	;@0F58C
 	call	far ptr L116B9	;@0F58D
 	pop	ax	;@0F592
-	call	far ptr L100A5	;@0F593
+	call	far ptr LIST_LOCATION_RETF	;@0F593
 	mov	dx, word ptr ds:[515Eh]	;@0F598
 	call	far ptr L116B9	;@0F59C
 	pop	bx	;@0F5A1

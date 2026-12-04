@@ -28,7 +28,7 @@ DGROUP	group	DATA,BSS
 	public	LIST_PAGE_BREAK
 	public	LIST_TEXT
 	public	LIST_LOCATION
-	public	L100A5
+	public	LIST_LOCATION_RETF
 	public	L100A6
 	public	LIST_DEPTH
 	public	UNLIST_LINE
@@ -744,7 +744,8 @@ LIST_LOCATION:	mov	word ptr ds:[3976h], ax	;@10086
 	call	PUT_HEX	;@1009E
 	call	BUFFER_SET_LENGTH	;@100A1
 @@1:	retf	;@100A4
-L100A5:	retf	;@100A5
+; LIST_LOCATION_RETF: return (far): a jump island placed after LIST_LOCATION.
+LIST_LOCATION_RETF:	retf	;@100A5
 L100A6:	mov	bx, 3956h	;@100A6
 	call	BUFFER_POINTER	;@100A9
 	push	es	;@100AC
@@ -767,9 +768,10 @@ LIST_DEPTH:	mov	bx, 38F2h	;@100B8
 ; UNLIST_LINE, UNLIST_LINE_ALWAYS: keep the current line out of the listing ([3998h]), unless
 ; /la asked for everything.
 UNLIST_LINE:	test	word ptr ds:[38C4h], 8000h	;@100D0
-	jne	L100DD	;@100D6
+	jne	UNLIST_LINE_ALWAYS_RETF	;@100D6
 UNLIST_LINE_ALWAYS:	mov	byte ptr ds:[3998h], 1	;@100D8
-L100DD:	retf	;@100DD
+; UNLIST_LINE_ALWAYS_RETF: return (far): a jump island placed after UNLIST_LINE_ALWAYS.
+UNLIST_LINE_ALWAYS_RETF:	retf	;@100DD
 L100DE:	mov	bx, 3910h	;@100DE
 	call	BUFFER_POINTER	;@100E1
 	call	PUT_HEX	;@100E4
@@ -1806,7 +1808,8 @@ LIST_SYMBOLS:	call	L108B8	;@1093E
 	mov	word ptr ds:[3994h], ax	;@10A3A
 	mov	word ptr ds:[398Eh], ax	;@10A3D
 	jmp	@@14	;@10A40
-L10A42:	jmp	L10C5C	;@10A42
+; LIST_SYMBOLS_TO_L10C5C: go on at L10C5C: a jump island placed after LIST_SYMBOLS.
+LIST_SYMBOLS_TO_L10C5C:	jmp	L10C5C	;@10A42
 L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	and	al, 1Fh	;@10A48
 	cmp	al, 6	;@10A4A

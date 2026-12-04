@@ -5109,7 +5109,8 @@ L0205D:	stosb	;@0205D
 	lodsb	;@02061
 	jmp	L02058	;@02062
 L02064:	inc	dl	;@02064
-L02066:	jmp	L02058	;@02066
+; EXPAND_IRP_TO_L02058: go on at L02058: a jump island placed after EXPAND_IRP.
+EXPAND_IRP_TO_L02058:	jmp	L02058	;@02066
 L02068:	and	dl, dl	;@02068
 	je	L02058	;@0206A
 	dec	dl	;@0206C

@@ -1059,7 +1059,8 @@ L12B1F:	push	di	;@12B1F
 	pop	ax	;@12B68
 	stosw	;@12B69
 L12B6A:	pop	es	;@12B6A
-L12B6B:	retf	;@12B6B
+; NEW_OBJ_EXTERN_RETF: return (far): a jump island placed after NEW_OBJ_EXTERN.
+NEW_OBJ_EXTERN_RETF:	retf	;@12B6B
 L12B6C:	mov	ax, word ptr es:[1Ah]	;@12B6C
 	and	ax, ax	;@12B70
 	jne	L12B7A	;@12B72
@@ -1074,7 +1075,7 @@ L12B7A:	push	es	;@12B7A
 L12B8D:	mov	ax, word ptr es:[2]	;@12B8D
 	pop	es	;@12B91
 L12B92:	and	ax, ax	;@12B92
-	je	L12B6B	;@12B94
+	je	NEW_OBJ_EXTERN_RETF	;@12B94
 	mov	word ptr es:[1Ah], ax	;@12B96
 	jmp	L12B7A	;@12B9A
 L12B9C:	sub	bx, word ptr es:[8]	;@12B9C

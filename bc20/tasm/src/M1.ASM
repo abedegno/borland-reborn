@@ -160,7 +160,8 @@ L0F9CA:	mov	word ptr ds:[38E0h], ax	;@0F9CA
 	mov	word ptr ds:[38E4h], ax	;@0F9DD
 	mov	word ptr ds:[38E6h], ax	;@0F9E0
 	retf	;@0F9E3
-L0F9E4:	retf	;@0F9E4
+; FAR_RESET_OPERANDS_RETF: return (far): a jump island placed after FAR_RESET_OPERANDS.
+FAR_RESET_OPERANDS_RETF:	retf	;@0F9E4
 L0F9E5:	xor	ax, ax	;@0F9E5
 	mov	cx, word ptr ds:[38E2h]	;@0F9E7
 @@1:	jcxz	@@4	;@0F9EB
@@ -492,7 +493,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@20:	pushf	;@1481F
 	call	far ptr FAR_ASSEMBLE_DONE	;@14820
 	mov	byte ptr ds:[36DBh], 0	;@14825
-	call	far ptr L0F9E4	;@1482A
+	call	far ptr FAR_RESET_OPERANDS_RETF	;@1482A
 	cmp	byte ptr ds:[36DCh], 1	;@1482F
 	jne	@@21	;@14834
 	mov	dx, 375Dh	;@14836
