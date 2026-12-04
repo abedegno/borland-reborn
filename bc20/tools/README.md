@@ -18,6 +18,8 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
 - [dosbuild.py](dosbuild.py): TASM and TLINK in headless DOS, and a TASM listing parser.
 - [libscan.py](libscan.py): finds the library modules an executable was linked with, and
   their public names by address.
+- [matchstarts.py](matchstarts.py): carries a decoded draft's instruction starts, with its names,
+  over to another build of the same program (TASM.EXE to TASMX, TLINK.EXE to TLINKX.OVY).
 
 From a project directory, for example:
 

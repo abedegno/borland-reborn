@@ -36,3 +36,9 @@ def BUILD(files, work):
     objs, log = dosbuild.assemble(files, os.path.join(work, 'obj'))
     exe, log2 = dosbuild.link([objs[os.path.basename(f)[:-4].upper()] for f in files], os.path.join(work, 'out'), '{objs},TL,TL')
     return libscan.load_image(exe), log + log2
+
+# and every instruction start of tasm's draft whose bytes occur exactly once here
+import glob, matchstarts
+ENTRIES += sorted(matchstarts.starts(sorted(glob.glob(os.path.join(R, '..', 'tasm', 'src', 'M[1-6].ASM'))),
+                                     os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN', 'TASM.EXE'),
+                                     libscan.load_image(EXE)[:0x16710]))
