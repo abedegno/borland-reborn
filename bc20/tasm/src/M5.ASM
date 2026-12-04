@@ -11,7 +11,7 @@ DGROUP	group	DATA,BSS
 	public	L03244
 	public	L03262
 	public	L03280
-	public	L0329E
+	public	FOR_EACH_MEMBER
 	public	EMIT_INIT
 	public	L13ADA
 	public	L13B2C
@@ -124,7 +124,9 @@ L03280:	mov	es, ax	;@03280
 	pop	es	;@03297
 	mov	word ptr es:[1Ah], bx	;@03298
 	ret	;@0329D
-L0329E:	push	es	;@0329E
+; FOR_EACH_MEMBER: call the routine SI for each member of the structure, union or record ES (its
+; list at +0Ch, nested ones walked too).
+FOR_EACH_MEMBER:	push	es	;@0329E
 	mov	ax, word ptr es:[0Ch]	;@0329F
 	jmp	short @@2	;@032A3
 @@1:	mov	ax, word ptr es:[2]	;@032A5

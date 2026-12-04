@@ -1954,7 +1954,7 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	call	APPEND_STRING_BX	;@12199
 	push	es	;@1219C
 	mov	es, word ptr es:[0Ah]	;@1219D
-	call	far ptr L03204	;@121A2
+	call	far ptr FAR_SYMBOL_NAME_2	;@121A2
 	db	0E8h, 0E5h, 0	; call APPEND_TRIMMED	;@121A7
 	db	7	; pop es	;@121AA
 	jmp	short @@6	;@121AB
@@ -7096,7 +7096,8 @@ L031FC:	call	CHECK_OPEN_BLOCKS	;@031FC
 	retf	;@031FF
 L03200:	call	NOTE_DEPENDENCY	;@03200
 	retf	;@03203
-L03204:	call	SYMBOL_NAME	;@03204
+; FAR_SYMBOL_NAME_2: another far entry to SYMBOL_NAME.
+FAR_SYMBOL_NAME_2:	call	SYMBOL_NAME	;@03204
 	retf	;@03207
 CODE0	ends
 	end

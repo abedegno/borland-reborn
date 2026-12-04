@@ -172,7 +172,7 @@ DGROUP	group	DATA,BSS
 	extrn	L02FA3:near
 	extrn	ERROR_REPORT:near
 	extrn	L0321E:near
-	extrn	L0329E:near
+	extrn	FOR_EACH_MEMBER:near
 	extrn	EMIT_INIT:near
 	extrn	L0F9B0:byte
 	extrn	L0F9E5:far
@@ -1425,7 +1425,9 @@ NOTE_MODULE:	test	byte ptr ds:[38D7h], 1	;@03F2D
 	call	far ptr NEW_OBJ_MODULE	;@03F3A
 	pop	si	;@03F3F
 @@1:	ret	;@03F40
-L03F41:	mov	cx, word ptr ds:[5188h]	;@03F41
+; SET_LOCATION: ORG: move the location counter to DX:AX ("Location counter overflow" past 64K in
+; a 16-bit segment).
+SET_LOCATION:	mov	cx, word ptr ds:[5188h]	;@03F41
 	jcxz	@@4	;@03F45
 	test	byte ptr ds:[38D7h], 1	;@03F47
 	jne	@@1	;@03F4C
@@ -1470,7 +1472,8 @@ L03F41:	mov	cx, word ptr ds:[5188h]	;@03F41
 	ret	;@03FB0
 @@5:	mov	cx, 30h	;@03FB1
 	jmp	ERROR_REPORT	;@03FB4
-L03FB7:	mov	bx, ax	;@03FB7
+; SWITCH_SEGMENT: make AX the current segment: the old one's location kept, the new one's taken.
+SWITCH_SEGMENT:	mov	bx, ax	;@03FB7
 	mov	cx, word ptr ds:[5162h]	;@03FB9
 	jcxz	@@1	;@03FBD
 	mov	es, cx	;@03FBF
@@ -12276,7 +12279,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	call	SEGMENT_INDEX	;@0B460
 	mov	si, 1F9Eh	;@0B463
 	mov	es, ax	;@0B466
-	call	L0329E	;@0B468
+	call	FOR_EACH_MEMBER	;@0B468
 	mov	word ptr ds:[5696h], ax	;@0B46B
 	mov	word ptr ds:[5698h], dx	;@0B46E
 	call	L0B4E4	;@0B472
@@ -12400,11 +12403,11 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 @@2:	call	L0B509	;@0B59A
 	jne	@@3	;@0B59D
 	mov	si, 1F9Eh	;@0B59F
-	call	L0329E	;@0B5A2
+	call	FOR_EACH_MEMBER	;@0B5A2
 	call	L0B4E4	;@0B5A5
 	jmp	short @@4	;@0B5A8
 @@3:	mov	si, 1FDAh	;@0B5AA
-	call	L0329E	;@0B5AD
+	call	FOR_EACH_MEMBER	;@0B5AD
 @@4:	mov	si, word ptr ds:[569Eh]	;@0B5B0
 	call	NEXT_TOKEN	;@0B5B4
 	jne	@@6	;@0B5B7
@@ -12421,17 +12424,17 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 	jmp	short @@12	;@0B5D4
 @@9:	push	es	;@0B5D6
 	mov	si, 1FE4h	;@0B5D7
-	call	L0329E	;@0B5DA
+	call	FOR_EACH_MEMBER	;@0B5DA
 	pop	es	;@0B5DD
 	jae	@@11	;@0B5DE
 	call	L0B509	;@0B5E0
 	jne	@@10	;@0B5E3
 	mov	si, 1FC6h	;@0B5E5
-	call	L0329E	;@0B5E8
+	call	FOR_EACH_MEMBER	;@0B5E8
 	call	L0B4E4	;@0B5EB
 	jmp	short @@11	;@0B5EE
 @@10:	mov	si, 1FDAh	;@0B5F0
-	call	L0329E	;@0B5F3
+	call	FOR_EACH_MEMBER	;@0B5F3
 @@11:	mov	si, word ptr ds:[569Eh]	;@0B5F6
 @@12:	call	NEXT_TOKEN	;@0B5FA
 	jne	@@13	;@0B5FD
@@ -12461,7 +12464,7 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	mov	word ptr ds:[56A0h], 0	;@0B646
 	mov	word ptr ds:[56A2h], 0	;@0B64C
 	mov	si, 1FA8h	;@0B652
-	call	L0329E	;@0B655
+	call	FOR_EACH_MEMBER	;@0B655
 	cmp	word ptr ds:[56A2h], 0	;@0B658
 	je	@@1	;@0B65D
 	mov	cx, 50h	;@0B65F
@@ -12470,19 +12473,19 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	pop	word ptr ds:[56A0h]	;@0B669
 	jmp	short @@5	;@0B66D
 @@2:	mov	si, 1FD0h	;@0B66F
-	call	L0329E	;@0B672
+	call	FOR_EACH_MEMBER	;@0B672
 	jmp	short @@5	;@0B675
 @@3:	add	si, 2	;@0B677
 	jmp	short @@6	;@0B67A
 @@4:	push	es	;@0B67C
 	mov	si, 1FE4h	;@0B67D
-	call	L0329E	;@0B680
+	call	FOR_EACH_MEMBER	;@0B680
 	pop	es	;@0B683
 	jae	@@5	;@0B684
 	call	L0B509	;@0B686
 	jne	@@8	;@0B689
 	mov	si, 1FBCh	;@0B68B
-	call	L0329E	;@0B68E
+	call	FOR_EACH_MEMBER	;@0B68E
 @@5:	mov	si, word ptr ds:[569Eh]	;@0B691
 @@6:	call	NEXT_TOKEN	;@0B695
 	jne	@@7	;@0B698
@@ -12500,7 +12503,7 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	mov	word ptr ds:[56A4h], ax	;@0B6B5
 	mov	word ptr ds:[56A6h], ax	;@0B6B8
 	mov	si, 1FB2h	;@0B6BB
-	call	L0329E	;@0B6BE
+	call	FOR_EACH_MEMBER	;@0B6BE
 	pop	di	;@0B6C1
 	pop	si	;@0B6C2
 	mov	bx, word ptr ds:[56A4h]	;@0B6C3
@@ -12527,7 +12530,7 @@ L0B6E6:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
 	mov	word ptr ds:[56A4h], ax	;@0B6F9
 	mov	word ptr ds:[56A6h], ax	;@0B6FC
 	mov	si, 1FB2h	;@0B6FF
-	call	L0329E	;@0B702
+	call	FOR_EACH_MEMBER	;@0B702
 	call	NEED_EXPRESSION	;@0B705
 	cmp	word ptr ds:[56A6h], 0	;@0B708
 	jne	@@1	;@0B70D
@@ -12597,7 +12600,7 @@ L0B79E:	push	es	;@0B79E
 	call	L03BDD	;@0B79F
 	pop	es	;@0B7A2
 	mov	si, 1FBCh	;@0B7A3
-	call	L0329E	;@0B7A6
+	call	FOR_EACH_MEMBER	;@0B7A6
 	call	L03C72	;@0B7A9
 	clc	;@0B7AC
 	ret	;@0B7AD
@@ -12616,13 +12619,13 @@ L0B7C2:	add	bx, word ptr ds:[569Ah]	;@0B7C2
 	mov	word ptr ds:[5698h], dx	;@0B7CE
 	push	es	;@0B7D2
 	mov	si, 1FE4h	;@0B7D3
-	call	L0329E	;@0B7D6
+	call	FOR_EACH_MEMBER	;@0B7D6
 	pop	es	;@0B7D9
 	jae	L0B812	;@0B7DA
 	call	L0B509	;@0B7DC
 	jne	L0B812	;@0B7DF
 	mov	si, 1FBCh	;@0B7E1
-	call	L0329E	;@0B7E4
+	call	FOR_EACH_MEMBER	;@0B7E4
 	call	L0B4E4	;@0B7E7
 	clc	;@0B7EA
 	ret	;@0B7EB
@@ -12632,13 +12635,13 @@ L0B7EC:	add	bx, word ptr ds:[569Ah]	;@0B7EC
 	mov	word ptr ds:[5698h], dx	;@0B7F8
 	push	es	;@0B7FC
 	mov	si, 1FE4h	;@0B7FD
-	call	L0329E	;@0B800
+	call	FOR_EACH_MEMBER	;@0B800
 	pop	es	;@0B803
 	jae	L0B812	;@0B804
 	call	L0B509	;@0B806
 	jne	L0B812	;@0B809
 	mov	si, 1FBCh	;@0B80B
-	call	L0329E	;@0B80E
+	call	FOR_EACH_MEMBER	;@0B80E
 	clc	;@0B811
 L0B812:	ret	;@0B812
 L0B813:	mov	si, word ptr ds:[569Eh]	;@0B813
@@ -12662,7 +12665,7 @@ L0B821:	mov	si, word ptr ds:[569Eh]	;@0B821
 @@1:	mov	cx, 4Dh	;@0B847
 	call	ERROR_REPORT	;@0B84A
 @@2:	mov	si, 1FD0h	;@0B84D
-	call	L0329E	;@0B850
+	call	FOR_EACH_MEMBER	;@0B850
 	mov	si, word ptr ds:[569Eh]	;@0B853
 	call	NEXT_TOKEN	;@0B857
 	jne	@@4	;@0B85A
@@ -12694,7 +12697,7 @@ L0B88B:	mov	si, word ptr ds:[569Eh]	;@0B88B
 	cmp	ax, word ptr ds:[5742h]	; "?"	;@0B8A0
 	je	@@1	;@0B8A4
 	mov	si, 1FD0h	;@0B8A6
-	call	L0329E	;@0B8A9
+	call	FOR_EACH_MEMBER	;@0B8A9
 	mov	si, word ptr ds:[569Eh]	;@0B8AC
 	jmp	short @@2	;@0B8B0
 @@1:	add	si, 2	;@0B8B2
@@ -12707,7 +12710,7 @@ L0B88B:	mov	si, word ptr ds:[569Eh]	;@0B88B
 	clc	;@0B8C7
 @@4:	ret	;@0B8C8
 L0B8C9:	mov	si, 1FE4h	;@0B8C9
-	jmp	L0329E	;@0B8CC
+	jmp	FOR_EACH_MEMBER	;@0B8CC
 	db	0F9h, 0C3h, 0F8h, 0C3h, 0, 0B0h, 98h, 0EBh, 36h	;@0B8CF
 ; INS_CMPSD: the CMPSD instruction.
 INS_CMPSD:	mov	al, 0A7h	;@0B8D8
@@ -15588,7 +15591,7 @@ DIR_ORG:	call	DIRECTIVE_START	;@0D2C6
 	jne	@@2	;@0D2DB
 	call	L076B0	;@0D2DD
 	mov	dx, cx	;@0D2E0
-	call	L03F41	;@0D2E2
+	call	SET_LOCATION	;@0D2E2
 	jmp	END_OF_STATEMENT	;@0D2E5
 @@2:	mov	cx, 2	;@0D2E8
 	jmp	ERROR_REPORT	;@0D2EB
@@ -17817,7 +17820,7 @@ WARN_ASSUME_32BIT:	test	word ptr ds:[5160h], 8	;@0E92E
 	mov	di, word ptr ds:[56EAh]	;@0E96A
 	call	L01374	;@0E96E
 	mov	ax, word ptr ds:[56BAh]	;@0E971
-	jmp	L03FB7	;@0E974
+	jmp	SWITCH_SEGMENT	;@0E974
 @@2:	ret	;@0E977
 ; DIR_ENDS: the ENDS directive.
 DIR_ENDS:	db	0E8h, 5Ch, 0Fh	; call DIRECTIVE_START	;@0E978
