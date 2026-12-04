@@ -85,7 +85,7 @@ start:	mov	ax, seg L09D20	;@09FA9
 	call	far ptr L048E0	;@0A00A
 	add	sp, 4	;@0A00F
 @@5:	jmp	@@23	;@0A012
-	db	0EBh, 1Dh, 90h	;@0A015
+	jmp	@@7	;@0A015
 @@6:	sub	sp, 4	;@0A018
 	push	bp	;@0A01B
 	mov	bp, sp	;@0A01C

@@ -78,3 +78,12 @@ def BUILD(files, work):
     exe, log2 = dosbuild.link([objs[os.path.basename(f)[:-4].upper()] for f in files], os.path.join(work, 'out'),
                               '{objs},TL,TL', linker='TC201')
     return libscan.load_image(exe), log + log2
+
+# follow the compiler's switch tables (../../../tools/exegen.py: SWITCHES); and trace the raw
+# runs an earlier draft left that begin with a C prologue (push bp; mov bp, sp): functions only
+# pointers reach (from ../../../tools/rawstarts.py)
+SWITCHES = True
+import json as _json
+_rf = os.path.join(SPEC_DIR, 'driver_raw.json')
+if os.path.exists(_rf):
+    ENTRIES += _json.load(open(_rf))
