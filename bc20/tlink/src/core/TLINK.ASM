@@ -3079,7 +3079,7 @@ P1_LEDATA:	sub	bx, bx	;@021CA
 	mov	word ptr ds:[168h], bx	;@021EA
 	mov	byte ptr ds:[3F1h], 0	;@021EE
 	jmp	SKIP_RECORD	;@021F3
-@@2:	call	L093A1	;@021F6
+@@2:	call	FIND_EXTERNAL_LINK	;@021F6
 	jb	@@4	;@021F9
 	mov	word ptr ds:[168h], 0FFFFh	;@021FB
 @@3:	mov	word ptr ds:[162h], bx	;@02201
@@ -5952,7 +5952,7 @@ MODEND_START:	cmp	byte ptr ds:[3D2h], 1	;@03CE3
 	cmp	word ptr es:[di+0Ah], 2	;@03CFF
 	jae	@@1	;@03D04
 	mov	di, word ptr ds:[228h]	;@03D06
-	jmp L09003	;@03D0A
+	jmp SEEK_NEXT_LINKED_MODULE	;@03D0A
 @@1:	mov	si, word ptr ds:[3E0h]	;@03D0D
 	inc	si	;@03D11
 	push	ds	;@03D12
@@ -7817,7 +7817,7 @@ NUMBER_DEBUG_SYMBOLS:	xor	bx, bx	;@04F5A
 	je	@@2	;@04F79
 	push	di	;@04F7B
 	mov	di, si	;@04F7C
-	call L09418	;@04F7E
+	call SYMBOL_IS_LINKED	;@04F7E
 	pop	di	;@04F81
 	jae	@@2	;@04F82
 	push	bx	;@04F84
@@ -7871,7 +7871,9 @@ ASSIGN_SYMBOL_NUMBER:	mov	ax, word ptr ds:[3B0h]	;@04F93
 	mov	word ptr es:[bx-4], ax	;@04FFA
 	inc	word ptr ds:[4E8h]	;@04FFE
 	ret	;@05002
-L05003:	push	si	;@05003
+; WRITE_DEBUG_NAME: (a symbol walk's call back) the name of the symbol SI to the debug
+; information's names (at 329h; its offset to 391h), then WRITE_DEBUG_SYMBOL.
+WRITE_DEBUG_NAME:	push	si	;@05003
 	push	ds	;@05004
 	mov	si, word ptr es:[si+0Ch]	;@05005
 	push	ds	;@05009
@@ -8378,7 +8380,7 @@ WRITE_DEBUG_SEGMENTS:	mov	ax, 10h	;@05457
 	mov	word ptr ds:[309h], ax	;@05484
 	mov	ax, word ptr ds:[307h]	;@05487
 	mov	word ptr ds:[30Bh], ax	;@0548A
-	mov	bp, offset L05003	;@0548D
+	mov	bp, offset WRITE_DEBUG_NAME	;@0548D
 	call	NUMBER_DEBUG_SYMBOLS	;@05490
 	mov	word ptr ds:[391h], 0	;@05493
 	mov	ax, word ptr ds:[329h]	;@05499
@@ -8732,7 +8734,7 @@ READ_MODULE:	mov	byte ptr ds:[3D6h], 0	;@05942
 	jmp short NEXT_RECORD	;@05993
 @@2:	cmp	word ptr es:[di+0Ah], 2	;@05995
 	jae NEXT_RECORD	;@0599A
-	jmp L09003	;@0599C
+	jmp SEEK_NEXT_LINKED_MODULE	;@0599C
 ; REFILL_NEXT, REFILL_DISPATCH: refill the record buffer (REFILL_INPUT), then go on to the next
 ; record, or dispatch the current one.
 REFILL_NEXT:	call REFILL_INPUT	;@0599F
@@ -8979,7 +8981,9 @@ FIND_SEGTABLE_NAMES:	mov	word ptr ds:[47Ah], 0	;@05C70
 	and	byte ptr es:[bx+0Eh], 0EFh	;@05D9D
 	mov	word ptr es:[bx+2], dx	;@05DA2
 	ret	;@05DA6
-L05DA7:	push	bp	;@05DA7
+; FIND_MODULE_SEGMENT: carry clear and SI at the segment entry (11h bytes, at 7AEh) whose name
+; is [bp+6], among those after the symbol [bp+4]; carry set when there is none.
+FIND_MODULE_SEGMENT:	push	bp	;@05DA7
 	mov	bp, sp	;@05DA8
 	push	bx	;@05DAA
 	push	cx	;@05DAB
@@ -9152,7 +9156,7 @@ CHECK_CONFLICT:	push	bp	;@05E38
 	add	word ptr es:[bx+0Eh], cx	;@05F65
 	push	di	;@05F69
 	push	bx	;@05F6A
-	call	L05DA7	;@05F6B
+	call	FIND_MODULE_SEGMENT	;@05F6B
 	jae	@@10	;@05F6E
 	jmp	@@16	;@05F70
 @@10:	mov	di, bx	;@05F73
@@ -9554,7 +9558,8 @@ COMMON_TOO_BIG:	push	bp	;@0610A
 	mov	word ptr [bp-0Ah], di	;@06337
 @@16:	pop	cx	;@0633A
 	ret	;@0633B
-L0633C:	push	ax	;@0633C
+; CHECK_COMMON_SIZES: each communal symbol of a linked module gets COMMON_TOO_BIG's check.
+CHECK_COMMON_SIZES:	push	ax	;@0633C
 	push	bx	;@0633D
 	push	cx	;@0633E
 	push	dx	;@0633F
@@ -9837,7 +9842,7 @@ PROCESS_MODULES:	xor	ax, ax	;@0653D
 	pop	di	;@065DD
 	mov	word ptr ds:[3DAh], dx	;@065DE
 	mov	word ptr ds:[4A0h], ax	;@065E2
-	call	L0633C	;@065E5
+	call	CHECK_COMMON_SIZES	;@065E5
 	ret	;@065E8
 ; CHECK_OVR_PREPARE: (a phase of LINK) look up `__OvrPrepare` and check how it is defined.
 CHECK_OVR_PREPARE:	mov	si, 584Eh	;@065E9
@@ -11640,7 +11645,9 @@ CHECK_OVERLAY_MANAGER:	mov	si, 582Ah	;@077D3
 	mov	word ptr ds:[476h], ax	;@07834
 	clc	;@07837
 	ret	;@07838
-L07839:	push	cx	;@07839
+; SEGMENT_EXTENT: the size of the segment SI for the map, DL:AX: its public and stack parts
+; added, its common parts as large as the largest.
+SEGMENT_EXTENT:	push	cx	;@07839
 	push	di	;@0783A
 	mov	di, si	;@0783B
 	sub	ax, ax	;@0783D
@@ -11732,7 +11739,7 @@ MAP_SEGMENT_LINE:	push	bp	;@078B4
 	call PUT_CHAR	;@0793D
 	cmp	word ptr [bp+4], 1	;@07940
 	je	@@6	;@07944
-	call	L07839	;@07946
+	call	SEGMENT_EXTENT	;@07946
 	mov	word ptr [bp-0Eh], ax	;@07949
 	mov	word ptr [bp-10h], dx	;@0794C
 	cmp	byte ptr ds:[17h], 1	;@0794F
@@ -14014,7 +14021,10 @@ HEAP_CALLBACK:	push	bp	;@08FDD
 	pop	ds	;@08FFE
 	pop	bp	;@08FFF
 	retf	8	;@09000
-L09003:	mov	dx, word ptr es:[di+0Ch]	;@09003
+; SEEK_NEXT_LINKED_MODULE: (pass 2, in a library) skip to the next module that was linked (its
+; use count, +0Ah, 2 or more): from the record buffer if its page (+0Ch) is there, else seek
+; to it and refill.
+SEEK_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+0Ch]	;@09003
 	push	si	;@09007
 	mov	si, 732h	;@09008
 	push	si	;@0900B
@@ -14439,7 +14449,9 @@ IS_COM_OUTPUT:	mov	di, word ptr ds:[138h]	;@0937E
 	jne	@@1	;@09399
 	cmp	byte ptr es:[di-2], 6Dh	;@0939B
 @@1:	ret	;@093A0
-L093A1:	push	ax	;@093A1
+; FIND_EXTERNAL_LINK: for the external of index BX (from 4001h), the entry of [186h] in its
+; symbol's list (+0Ah, at 7A6h); carry when there is none.
+FIND_EXTERNAL_LINK:	push	ax	;@093A1
 	sub	bx, 4001h	;@093A2
 	shl	bx, 1	;@093A6
 	add	bx, word ptr ds:[52Ch]	;@093A8
@@ -14486,7 +14498,9 @@ FRAME_OF_SEGMENT:	push	si	;@093E8
 @@1:	mov	ax, word ptr es:[si+8]	;@09412
 @@2:	pop	si	;@09416
 	ret	;@09417
-L09418:	push	di	;@09418
+; SYMBOL_IS_LINKED: carry when the symbol DI is defined in a linked module, or (Windows) is an
+; import that was used.
+SYMBOL_IS_LINKED:	push	di	;@09418
 	cmp	byte ptr ds:[17h], 0	;@09419
 	je	@@1	;@0941E
 	test	byte ptr es:[di+0Eh], 20h	;@09420
