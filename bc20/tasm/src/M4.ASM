@@ -69,7 +69,7 @@ DGROUP	group	DATA,BSS
 	public	OBJ_FREE_POOL
 	public	WRITE_OBJECT_MODULE
 	public	L12E56
-	extrn	L04A95:near
+	extrn	MUL_32_RESULT:near
 	extrn	FREE_BLOCK:near
 	extrn	ALLOC_BLOCK:near
 	extrn	HANDLE_ADDRESS:near
@@ -133,7 +133,7 @@ CODE0	segment byte public 'CODE'
 ; that are always reported) at the current line, through ERROR_REPORT_FAR.
 ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@03208
 	ret	;@0320D
-L0320E:	call	L04A95	;@0320E
+L0320E:	call	MUL_32_RESULT	;@0320E
 	retf	;@03211
 L03212:	mov	es, ax	;@03212
 	mov	ax, word ptr es:[10h]	;@03214

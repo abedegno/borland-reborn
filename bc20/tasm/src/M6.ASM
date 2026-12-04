@@ -11,8 +11,8 @@ DGROUP	group	DATA,BSS
 	public	L035C9
 	public	XREF_NOTE_USE
 	public	NOTE_DEPENDENCY
-	public	L04A81
-	public	L04A95
+	public	MUL_CHECKED
+	public	MUL_32_RESULT
 	public	L05333
 	public	L05363
 	public	L053C0
@@ -529,7 +529,7 @@ L03606:	test	byte ptr ds:[38D7h], 1	;@03606
 	mov	si, ax	;@03617
 	mov	di, dx	;@03619
 	xchg	bx, bp	;@0361B
-	call	L04A95	;@0361D
+	call	MUL_32_RESULT	;@0361D
 	mov	ax, bx	;@03620
 	mov	dx, cx	;@03622
 	mov	bx, bp	;@03624
@@ -1187,7 +1187,7 @@ L03C72:	push	si	;@03C72
 	mov	cx, word ptr es:[0Ah]	;@03CA9
 	mov	si, word ptr ds:[5154h]	;@03CAE
 	mov	di, word ptr ds:[5156h]	;@03CB2
-	call	L04A95	;@03CB6
+	call	MUL_32_RESULT	;@03CB6
 	jb	@@3	;@03CB9
 	and	cx, cx	;@03CBB
 	jne	@@4	;@03CBD
@@ -2221,7 +2221,7 @@ L047CC:	mov	byte ptr ds:[55D1h], ah	;@047CC
 	jb	@@1	;@047D8
 	cmp	al, 3Ah	;@047DA
 	jb	@@2	;@047DC
-@@1:	call	L04E16	;@047DE
+@@1:	call	QUOTED_VALUE_LONG	;@047DE
 	jmp	short @@10	;@047E1
 @@2:	add	di, cx	;@047E3
 	mov	al, byte ptr es:[di-1]	;@047E5
@@ -2229,21 +2229,21 @@ L047CC:	mov	byte ptr ds:[55D1h], ah	;@047CC
 	dec	cx	;@047EB
 	cmp	al, 42h	;@047EC
 	jne	@@3	;@047EE
-	call	L04C78	;@047F0
+	call	PARSE_BINARY_LONG	;@047F0
 	jmp	short @@10	;@047F3
 @@3:	cmp	al, 51h	;@047F5
 	je	@@4	;@047F7
 	cmp	al, 4Fh	;@047F9
 	jne	@@5	;@047FB
-@@4:	call	L04C45	;@047FD
+@@4:	call	PARSE_OCTAL_LONG	;@047FD
 	jmp	short @@10	;@04800
 @@5:	cmp	al, 44h	;@04802
 	jne	@@6	;@04804
-	call	L04BC0	;@04806
+	call	PARSE_DECIMAL_LONG	;@04806
 	jmp	short @@10	;@04809
 @@6:	cmp	al, 48h	;@0480B
 	jne	@@7	;@0480D
-	call	L04B7C	;@0480F
+	call	PARSE_HEX_LONG	;@0480F
 	jmp	short @@10	;@04812
 @@7:	cmp	al, 52h	;@04814
 	jne	@@8	;@04816
@@ -2253,7 +2253,7 @@ L047CC:	mov	byte ptr ds:[55D1h], ah	;@047CC
 @@8:	inc	cx	;@0481F
 	call	L05020	;@04820
 	jne	@@9	;@04823
-	call	L04D09	;@04825
+	call	PARSE_REAL	;@04825
 	jmp	short @@10	;@04828
 @@9:	call	L04C0D	;@0482A
 @@10:	mov	bx, 53C2h	;@0482D
@@ -2265,7 +2265,7 @@ L04831:	mov	byte ptr ds:[55D1h], ah	;@04831
 	jb	@@1	;@0483D
 	cmp	al, 3Ah	;@0483F
 	jb	@@2	;@04841
-@@1:	call	L04E16	;@04843
+@@1:	call	QUOTED_VALUE_LONG	;@04843
 	jmp	short @@10	;@04846
 @@2:	add	di, cx	;@04848
 	mov	al, byte ptr es:[di-1]	;@0484A
@@ -2273,21 +2273,21 @@ L04831:	mov	byte ptr ds:[55D1h], ah	;@04831
 	dec	cx	;@04850
 	cmp	al, 42h	;@04851
 	jne	@@3	;@04853
-	call	L04C78	;@04855
+	call	PARSE_BINARY_LONG	;@04855
 	jmp	short @@10	;@04858
 @@3:	cmp	al, 51h	;@0485A
 	je	@@4	;@0485C
 	cmp	al, 4Fh	;@0485E
 	jne	@@5	;@04860
-@@4:	call	L04C45	;@04862
+@@4:	call	PARSE_OCTAL_LONG	;@04862
 	jmp	short @@10	;@04865
 @@5:	cmp	al, 44h	;@04867
 	jne	@@7	;@04869
-@@6:	call	L04BC0	;@0486B
+@@6:	call	PARSE_DECIMAL_LONG	;@0486B
 	jmp	short @@10	;@0486E
 @@7:	cmp	al, 48h	;@04870
 	jne	@@8	;@04872
-	call	L04B7C	;@04874
+	call	PARSE_HEX_LONG	;@04874
 	jmp	short @@10	;@04877
 @@8:	cmp	al, 52h	;@04879
 	jne	@@9	;@0487B
@@ -2297,7 +2297,7 @@ L04831:	mov	byte ptr ds:[55D1h], ah	;@04831
 @@9:	inc	cx	;@04884
 	call	L05020	;@04885
 	jne	@@6	;@04888
-	call	L04CA1	;@0488A
+	call	REAL_TO_DOUBLE	;@0488A
 @@10:	mov	bx, 53C2h	;@0488D
 	ret	;@04890
 L04891:	mov	byte ptr ds:[55D1h], ah	;@04891
@@ -2307,7 +2307,7 @@ L04891:	mov	byte ptr ds:[55D1h], ah	;@04891
 	jb	@@1	;@0489D
 	cmp	al, 3Ah	;@0489F
 	jb	@@2	;@048A1
-@@1:	call	L04E16	;@048A3
+@@1:	call	QUOTED_VALUE_LONG	;@048A3
 	jmp	short @@9	;@048A6
 @@2:	add	di, cx	;@048A8
 	mov	al, byte ptr es:[di-1]	;@048AA
@@ -2315,21 +2315,21 @@ L04891:	mov	byte ptr ds:[55D1h], ah	;@04891
 	dec	cx	;@048B0
 	cmp	al, 42h	;@048B1
 	jne	@@3	;@048B3
-	call	L04C78	;@048B5
+	call	PARSE_BINARY_LONG	;@048B5
 	jmp	short @@9	;@048B8
 @@3:	cmp	al, 51h	;@048BA
 	je	@@4	;@048BC
 	cmp	al, 4Fh	;@048BE
 	jne	@@5	;@048C0
-@@4:	call	L04C45	;@048C2
+@@4:	call	PARSE_OCTAL_LONG	;@048C2
 	jmp	short @@9	;@048C5
 @@5:	cmp	al, 44h	;@048C7
 	jne	@@7	;@048C9
-@@6:	call	L04BC0	;@048CB
+@@6:	call	PARSE_DECIMAL_LONG	;@048CB
 	jmp	short @@9	;@048CE
 @@7:	cmp	al, 48h	;@048D0
 	jne	@@8	;@048D2
-	call	L04B7C	;@048D4
+	call	PARSE_HEX_LONG	;@048D4
 	jmp	short @@9	;@048D7
 @@8:	inc	cx	;@048D9
 	jmp	@@6	;@048DA
@@ -2349,21 +2349,21 @@ L048E0:	mov	byte ptr ds:[55D1h], ah	;@048E0
 	dec	cx	;@048FC
 	cmp	al, 42h	;@048FD
 	jne	@@3	;@048FF
-	call	L04F55	;@04901
+	call	PARSE_BINARY	;@04901
 	jmp	short @@10	;@04904
 @@3:	cmp	al, 51h	;@04906
 	je	@@4	;@04908
 	cmp	al, 4Fh	;@0490A
 	jne	@@5	;@0490C
-@@4:	call	L04F26	;@0490E
+@@4:	call	PARSE_OCTAL	;@0490E
 	jmp	short @@10	;@04911
 @@5:	cmp	al, 44h	;@04913
 	jne	@@7	;@04915
-@@6:	call	L04E98	;@04917
+@@6:	call	PARSE_DECIMAL	;@04917
 	jmp	short @@10	;@0491A
 @@7:	cmp	al, 48h	;@0491C
 	jne	@@8	;@0491E
-	call	L04E57	;@04920
+	call	PARSE_HEX	;@04920
 	jmp	short @@10	;@04923
 @@8:	cmp	al, 52h	;@04925
 	jne	@@9	;@04927
@@ -2372,7 +2372,7 @@ L048E0:	mov	byte ptr ds:[55D1h], ah	;@048E0
 @@9:	inc	cx	;@0492E
 	call	L05020	;@0492F
 	jne	@@6	;@04932
-	call	L04EDF	;@04934
+	call	REAL_TO_FLOAT	;@04934
 @@10:	mov	bx, 53C2h	;@04937
 	ret	;@0493A
 L0493B:	mov	byte ptr ds:[55D1h], ah	;@0493B
@@ -2383,7 +2383,7 @@ L0493B:	mov	byte ptr ds:[55D1h], ah	;@0493B
 	jb	@@2	;@04948
 @@1:	call	QUOTED_VALUE	;@0494A
 	jmp	short @@3	;@0494D
-@@2:	call	L04B1C	;@0494F
+@@2:	call	PARSE_RADIX_SUFFIX	;@0494F
 @@3:	mov	bx, 53C2h	;@04952
 	ret	;@04955
 L04956:	mov	byte ptr ds:[55D1h], ah	;@04956
@@ -2396,7 +2396,7 @@ L04956:	mov	byte ptr ds:[55D1h], ah	;@04956
 	cmp	cx, 1	;@04968
 	je	@@3	;@0496B
 	jmp	short @@5	;@0496D
-@@2:	call	L04B1C	;@0496F
+@@2:	call	PARSE_RADIX_SUFFIX	;@0496F
 	mov	cx, 1	;@04972
 @@3:	mov	al, byte ptr ds:[53C6h]	;@04975
 	cbw	;@04978
@@ -2431,7 +2431,7 @@ APPEND_STRING:	mov	ax, bx	;@0498E
 	mov	bx, 54C2h	;@049B2
 	sub	cx, bx	;@049B5
 	ret	;@049B7
-L049B8:	and	bh, bh	;@049B8
+SIGNED_DIV:	and	bh, bh	;@049B8
 	je	@@1	;@049BA
 	not	ax	;@049BC
 	not	dx	;@049BE
@@ -2462,7 +2462,7 @@ L049B8:	and	bh, bh	;@049B8
 	mov	byte ptr ds:[53C6h], dl	;@049F9
 	mov	bx, 53C2h	;@049FD
 	ret	;@04A00
-L04A01:	and	bh, bh	;@04A01
+SIGNED_MOD:	and	bh, bh	;@04A01
 	je	@@1	;@04A03
 	not	ax	;@04A05
 	not	dx	;@04A07
@@ -2494,7 +2494,9 @@ L04A01:	and	bh, bh	;@04A01
 	mov	byte ptr ds:[53C6h], dl	;@04A44
 	mov	bx, 53C2h	;@04A48
 	ret	;@04A4B
-L04A4C:	and	bh, bh	;@04A4C
+; SIGNED_MUL, SIGNED_DIV, SIGNED_MOD: DX:AX by DI:CX, the signs (BH, BL) taken off first and put
+; back after; a 32-bit product's overflow is reported.
+SIGNED_MUL:	and	bh, bh	;@04A4C
 	je	@@1	;@04A4E
 	not	ax	;@04A50
 	not	dx	;@04A52
@@ -2506,29 +2508,30 @@ L04A4C:	and	bh, bh	;@04A4C
 	not	di	;@04A60
 	add	cx, 1	;@04A62
 	adc	di, 0	;@04A65
-	jmp	short L04A81	;@04A68
+	jmp	short MUL_CHECKED	;@04A68
 @@1:	and	bl, bl	;@04A6A
-	je	L04A81	;@04A6C
+	je	MUL_CHECKED	;@04A6C
 	not	cx	;@04A6E
 	not	di	;@04A70
 	add	cx, 1	;@04A72
 	adc	di, 0	;@04A75
-@@2:	call	L04A81	;@04A78
+@@2:	call	MUL_CHECKED	;@04A78
 	push	bx	;@04A7B
 	call	L050FF	;@04A7C
 	pop	bx	;@04A7F
 	ret	;@04A80
-L04A81:	push	si	;@04A81
+; MUL_CHECKED: CX:BX times SI into 53C2h, "Arithmetic overflow" past 32 bits.
+MUL_CHECKED:	push	si	;@04A81
 	mov	si, cx	;@04A82
 	mov	bx, ax	;@04A84
 	mov	cx, dx	;@04A86
-	call	L04AE4	;@04A88
+	call	MUL_32	;@04A88
 	jae	@@1	;@04A8B
 	call	L05029	;@04A8D
 @@1:	mov	bx, 53C2h	;@04A90
 	pop	si	;@04A93
 	ret	;@04A94
-L04A95:	call	L04AE4	;@04A95
+MUL_32_RESULT:	call	MUL_32	;@04A95
 	jb	@@1	;@04A98
 	mov	bx, word ptr ds:[53C2h]	;@04A9A
 	mov	cx, word ptr ds:[53C4h]	;@04A9E
@@ -2537,7 +2540,8 @@ L04A95:	call	L04AE4	;@04A95
 	xor	cx, cx	;@04AA5
 	stc	;@04AA7
 	ret	;@04AA8
-L04AA9:	push	ax	;@04AA9
+; PUT_HEX_WORD: AX in four hex digits at ES:DI.
+PUT_HEX_WORD:	push	ax	;@04AA9
 	mov	al, ah	;@04AAA
 	call	@@1	;@04AAC
 	pop	ax	;@04AAF
@@ -2555,7 +2559,8 @@ L04AA9:	push	ax	;@04AA9
 @@3:	add	al, 37h	;@04AC5
 	stosb	;@04AC7
 	ret	;@04AC8
-L04AC9:	push	es	;@04AC9
+; COPY_SYMBOL_NAME: copy the name of the symbol AX to ES:DI.
+COPY_SYMBOL_NAME:	push	es	;@04AC9
 	push	di	;@04ACA
 	mov	es, ax	;@04ACB
 	call	SYMBOL_NAME	;@04ACD
@@ -2568,13 +2573,15 @@ L04AC9:	push	es	;@04AC9
 	push	ss	;@04AD8
 	pop	ds	;@04AD9
 	ret	;@04ADA
-L04ADB:	lodsb	;@04ADB
+; COPY_STRING_2: copy the zero-ended string at SI to DI, without the zero.
+COPY_STRING_2:	lodsb	;@04ADB
 	and	al, al	;@04ADC
 	je	@@1	;@04ADE
 	stosb	;@04AE0
-	jmp	L04ADB	;@04AE1
+	jmp	COPY_STRING_2	;@04AE1
 @@1:	ret	;@04AE3
-L04AE4:	mov	ax, bx	;@04AE4
+; MUL_32, MUL_32_RESULT: CX:BX times DI:SI into 53C2h (carry when it does not fit 32 bits).
+MUL_32:	mov	ax, bx	;@04AE4
 	mul	si	;@04AE6
 	mov	word ptr ds:[53C2h], ax	;@04AE8
 	mov	word ptr ds:[53C4h], dx	;@04AEB
@@ -2598,27 +2605,29 @@ L04AE4:	mov	ax, bx	;@04AE4
 	and	dx, dx	;@04B17
 	jne	@@1	;@04B19
 	ret	;@04B1B
-L04B1C:	add	di, cx	;@04B1C
+; PARSE_RADIX_SUFFIX: a number by its last character: B binary, Q or O octal, D decimal, H hex;
+; otherwise the current radix.
+PARSE_RADIX_SUFFIX:	add	di, cx	;@04B1C
 	mov	al, byte ptr es:[di-1]	;@04B1E
 	sub	di, cx	;@04B22
 	dec	cx	;@04B24
 	cmp	al, 42h	;@04B25
 	jne	@@2	;@04B27
-@@1:	call	L04F55	;@04B29
+@@1:	call	PARSE_BINARY	;@04B29
 	jmp	short @@10	;@04B2C
 @@2:	cmp	al, 51h	;@04B2E
 	je	@@3	;@04B30
 	cmp	al, 4Fh	;@04B32
 	jne	@@4	;@04B34
-@@3:	call	L04F26	;@04B36
+@@3:	call	PARSE_OCTAL	;@04B36
 	jmp	short @@10	;@04B39
 @@4:	cmp	al, 44h	;@04B3B
 	jne	@@6	;@04B3D
-@@5:	call	L04E98	;@04B3F
+@@5:	call	PARSE_DECIMAL	;@04B3F
 	jmp	short @@10	;@04B42
 @@6:	cmp	al, 48h	;@04B44
 	jne	@@8	;@04B46
-@@7:	call	L04E57	;@04B48
+@@7:	call	PARSE_HEX	;@04B48
 	jmp	short @@10	;@04B4B
 @@8:	cmp	al, 52h	;@04B4D
 	jne	@@9	;@04B4F
@@ -2643,7 +2652,7 @@ L04B6F:	mov	al, byte ptr es:[di]	;@04B6F
 	inc	bl	;@04B76
 @@1:	cmp	cl, bl	;@04B78
 	jne	L04BBD	;@04B7A
-L04B7C:	mov	bx, 53C2h	;@04B7C
+PARSE_HEX_LONG:	mov	bx, 53C2h	;@04B7C
 	call	L05085	;@04B7F
 @@1:	mov	al, byte ptr es:[di]	;@04B82
 	sub	al, 30h	;@04B85
@@ -2671,7 +2680,7 @@ L04B7C:	mov	bx, 53C2h	;@04B7C
 	jmp	L05067	;@04BB7
 @@3:	jmp	L0502C	;@04BBA
 L04BBD:	jmp	L05034	;@04BBD
-L04BC0:	mov	bx, 53C2h	;@04BC0
+PARSE_DECIMAL_LONG:	mov	bx, 53C2h	;@04BC0
 	call	L05085	;@04BC3
 @@1:	mov	al, byte ptr es:[di]	;@04BC6
 	sub	al, 30h	;@04BC9
@@ -2725,7 +2734,7 @@ L04C0D:	mov	bx, 53C2h	;@04C0D
 	jmp	L05054	;@04C3C
 @@2:	jmp	L0502C	;@04C3F
 @@3:	jmp	L05034	;@04C42
-L04C45:	mov	bx, 53C2h	;@04C45
+PARSE_OCTAL_LONG:	mov	bx, 53C2h	;@04C45
 	call	L05085	;@04C48
 @@1:	mov	al, byte ptr es:[di]	;@04C4B
 	sub	al, 30h	;@04C4E
@@ -2745,7 +2754,9 @@ L04C45:	mov	bx, 53C2h	;@04C45
 	jmp	L05067	;@04C6F
 @@2:	jmp	L0502C	;@04C72
 @@3:	jmp	L05034	;@04C75
-L04C78:	mov	bx, 53C2h	;@04C78
+; PARSE_BINARY_LONG, PARSE_OCTAL_LONG, PARSE_DECIMAL_LONG, PARSE_HEX_LONG: the same into the
+; DX-word number at 53C2h, for DQ and DT values.
+PARSE_BINARY_LONG:	mov	bx, 53C2h	;@04C78
 	call	L05085	;@04C7B
 @@1:	mov	al, byte ptr es:[di]	;@04C7E
 	sub	al, 30h	;@04C81
@@ -2761,7 +2772,8 @@ L04C78:	mov	bx, 53C2h	;@04C78
 	jmp	L05067	;@04C98
 @@2:	jmp	L0502C	;@04C9B
 @@3:	jmp	L05034	;@04C9E
-L04CA1:	call	L04D09	;@04CA1
+; REAL_TO_DOUBLE, REAL_TO_FLOAT: PARSE_REAL, then rounded to 8 or to 4 bytes.
+REAL_TO_DOUBLE:	call	PARSE_REAL	;@04CA1
 	push	si	;@04CA4
 	mov	si, bx	;@04CA5
 	mov	cx, 4	;@04CA7
@@ -2801,7 +2813,8 @@ L04CA1:	call	L04D09	;@04CA1
 	and	al, 80h	;@04D03
 	or	byte ptr [bx+7], al	;@04D05
 	ret	;@04D08
-L04D09:	mov	dx, 4	;@04D09
+; PARSE_REAL: a real number (digits, ".", "E" and exponent) into the 80-bit form at 53C2h.
+PARSE_REAL:	mov	dx, 4	;@04D09
 	mov	bx, 53C2h	;@04D0C
 	call	L05085	;@04D0F
 	mov	word ptr ds:[53CAh], 403Eh	;@04D12
@@ -2918,7 +2931,8 @@ L04E0A:	mov	dx, 5	;@04E0A
 	jmp	L0502C	;@04E0D
 L04E10:	mov	dx, 5	;@04E10
 	jmp	L05034	;@04E13
-L04E16:	mov	bx, 53C2h	;@04E16
+; QUOTED_VALUE_LONG: a quoted string's characters as a DX-word number at 53C2h.
+QUOTED_VALUE_LONG:	mov	bx, 53C2h	;@04E16
 	call	L05085	;@04E19
 	mov	ah, byte ptr es:[di]	;@04E1C
 	inc	di	;@04E1F
@@ -2949,7 +2963,7 @@ L04E48:	mov	bl, 8	;@04E48
 	inc	bl	;@04E51
 @@1:	cmp	cl, bl	;@04E53
 L04E55:	jne	L04E95	;@04E55
-L04E57:	xor	dx, dx	;@04E57
+PARSE_HEX:	xor	dx, dx	;@04E57
 	xor	bx, bx	;@04E59
 @@1:	mov	al, byte ptr es:[di]	;@04E5B
 	sub	al, 30h	;@04E5E
@@ -2980,7 +2994,7 @@ L04E57:	xor	dx, dx	;@04E57
 	jmp	L050EB	;@04E8F
 @@3:	jmp	L05029	;@04E92
 L04E95:	jmp	L05031	;@04E95
-L04E98:	xor	bx, bx	;@04E98
+PARSE_DECIMAL:	xor	bx, bx	;@04E98
 	xor	dx, dx	;@04E9A
 @@1:	mov	al, byte ptr es:[di]	;@04E9C
 	sub	al, 30h	;@04E9F
@@ -3010,7 +3024,7 @@ L04E98:	xor	bx, bx	;@04E98
 	jmp	L050EB	;@04ED6
 @@2:	jmp	L05029	;@04ED9
 @@3:	jmp	L05031	;@04EDC
-L04EDF:	call	L04D09	;@04EDF
+REAL_TO_FLOAT:	call	PARSE_REAL	;@04EDF
 	push	si	;@04EE2
 	mov	si, bx	;@04EE3
 	add	si, 4	;@04EE5
@@ -3038,7 +3052,7 @@ L04EDF:	call	L04D09	;@04EDF
 	and	al, 80h	;@04F20
 	or	byte ptr [bx+3], al	;@04F22
 	ret	;@04F25
-L04F26:	xor	bx, bx	;@04F26
+PARSE_OCTAL:	xor	bx, bx	;@04F26
 	xor	dx, dx	;@04F28
 @@1:	mov	al, byte ptr es:[di]	;@04F2A
 	sub	al, 30h	;@04F2D
@@ -3060,7 +3074,9 @@ L04F26:	xor	bx, bx	;@04F26
 	jmp	L050EB	;@04F4C
 @@2:	jmp	L05029	;@04F4F
 @@3:	jmp	L05031	;@04F52
-L04F55:	xor	bx, bx	;@04F55
+; PARSE_BINARY, PARSE_OCTAL, PARSE_DECIMAL, PARSE_HEX: the CX digits at ES:DI as a 32-bit number
+; in DX:BX ([53C2h]); too many digits overflow.
+PARSE_BINARY:	xor	bx, bx	;@04F55
 	xor	dx, dx	;@04F57
 @@1:	mov	al, byte ptr es:[di]	;@04F59
 	sub	al, 30h	;@04F5C
@@ -4796,7 +4812,9 @@ EXPR_SUB:	call	L06CA1	;@06031
 	adc	byte ptr es:[24h], cl	;@06271
 	mov	word ptr es:[16h], 0	;@06276
 	jmp	L0A718	;@0627D
-L06280:	call	L06CA1	;@06280
+; EXPR_MUL, EXPR_DIV, EXPR_MOD: the product, quotient or remainder of the operands at [55D2h]
+; and [55D6h] (plain numbers only).
+EXPR_MUL:	call	L06CA1	;@06280
 	call	L07052	;@06283
 	mov	es, word ptr ds:[55D2h]	;@06286
 	call	NEED_SCALAR	;@0628A
@@ -4848,7 +4866,7 @@ L06280:	call	L06CA1	;@06280
 	pop	ds	;@0632C
 	test	byte ptr es:[5], 80h	;@0632D
 	jne	@@8	;@06333
-	call	L04A4C	;@06335
+	call	SIGNED_MUL	;@06335
 	mov	al, byte ptr [bx+4]	;@06338
 	cbw	;@0633B
 	cmp	ax, word ptr [bx+2]	;@0633C
@@ -4876,9 +4894,9 @@ L06280:	call	L06CA1	;@06280
 	mov	bl, byte ptr es:[24h]	;@06385
 	push	ss	;@0638A
 	pop	ds	;@0638B
-	call	L04A4C	;@0638C
+	call	SIGNED_MUL	;@0638C
 	jmp	short L063FD	;@0638F
-L06391:	call	L06CD7	;@06391
+EXPR_DIV:	call	L06CD7	;@06391
 	mov	es, word ptr ds:[55D6h]	;@06394
 	call	L0A6CF	;@06398
 	mov	es, word ptr ds:[55D2h]	;@0639B
@@ -4890,9 +4908,9 @@ L06391:	call	L06CD7	;@06391
 	mov	cx, word ptr es:[0Ah]	;@063B4
 	mov	di, word ptr es:[0Ch]	;@063B9
 	mov	bl, byte ptr es:[24h]	;@063BE
-	call	L049B8	;@063C3
+	call	SIGNED_DIV	;@063C3
 	jmp	short L063FD	;@063C6
-L063C8:	call	L06CD7	;@063C8
+EXPR_MOD:	call	L06CD7	;@063C8
 	mov	es, word ptr ds:[55D6h]	;@063CB
 	call	L0A6CF	;@063CF
 	mov	es, word ptr ds:[55D2h]	;@063D2
@@ -4904,7 +4922,7 @@ L063C8:	call	L06CD7	;@063C8
 	mov	cx, word ptr es:[0Ah]	;@063EB
 	mov	di, word ptr es:[0Ch]	;@063F0
 	mov	bl, byte ptr es:[24h]	;@063F5
-	call	L04A01	;@063FA
+	call	SIGNED_MOD	;@063FA
 L063FD:	mov	es, word ptr ds:[55D6h]	;@063FD
 	mov	ax, word ptr [bx]	;@06401
 	mov	word ptr es:[0Ah], ax	;@06403
@@ -6095,7 +6113,7 @@ L0728D:	mov	ax, word ptr ds:[5184h]	;@0728D
 	push	ss	;@07299
 	pop	es	;@0729A
 	mov	di, 1DCEh	;@0729B
-	call	L04AA9	;@0729E
+	call	PUT_HEX_WORD	;@0729E
 	mov	bx, 1DC6h	;@072A1
 	call	far ptr L11570	;@072A4
 	jmp	short L072BE	;@072A9
@@ -6103,7 +6121,7 @@ L072AB:	mov	ax, word ptr ds:[5184h]	;@072AB
 	push	ss	;@072AE
 	pop	es	;@072AF
 	mov	di, 1DDCh	;@072B0
-	call	L04AA9	;@072B3
+	call	PUT_HEX_WORD	;@072B3
 	mov	bx, 1DD4h	;@072B6
 	call	far ptr L11570	;@072B9
 L072BE:	mov	bx, 5170h	;@072BE
@@ -6115,10 +6133,10 @@ L072BE:	mov	bx, 5170h	;@072BE
 	pop	es	;@072CB
 	mov	di, 52C2h	;@072CC
 	mov	si, 1DE4h	;@072CF
-	call	L04ADB	;@072D2
+	call	COPY_STRING_2	;@072D2
 	mov	ax, word ptr [bx]	;@072D5
 	push	bx	;@072D7
-	call	L04AC9	;@072D8
+	call	COPY_SYMBOL_NAME	;@072D8
 	mov	al, 0Dh	;@072DB
 	stosb	;@072DD
 	mov	bx, 52C2h	;@072DE
@@ -6152,10 +6170,10 @@ L072EF:	test	byte ptr ds:[38D7h], 1	;@072EF
 	pop	es	;@07323
 	mov	di, 52C2h	;@07324
 	mov	si, 1DEBh	;@07327
-	call	L04ADB	;@0732A
+	call	COPY_STRING_2	;@0732A
 	mov	ax, word ptr [bx]	;@0732D
 	push	bx	;@0732F
-	call	L04AC9	;@07330
+	call	COPY_SYMBOL_NAME	;@07330
 	mov	al, 0Dh	;@07333
 	stosb	;@07335
 	mov	bx, 52C2h	;@07336
@@ -6215,7 +6233,7 @@ L073D2:	xor	ax, ax	;@073D2
 @@1:	push	ss	;@073DE
 	pop	es	;@073DF
 	mov	di, 1E11h	;@073E0
-	call	L04AA9	;@073E3
+	call	PUT_HEX_WORD	;@073E3
 	mov	bx, 1E0Ch	;@073E6
 	call	far ptr L11570	;@073E9
 	call	far ptr L115CF	;@073EE
@@ -11266,7 +11284,7 @@ OP_MUL:	push	es	;@0AB00
 	pop	ax	;@0AB04
 	je	@@1	;@0AB05
 	call	L0AF49	;@0AB07
-@@1:	call	L06280	;@0AB0A
+@@1:	call	EXPR_MUL	;@0AB0A
 	jmp	L0AADA	;@0AB0D
 ; OP_DIV: the operator /.
 OP_DIV:	push	es	;@0AB0F
@@ -11274,7 +11292,7 @@ OP_DIV:	push	es	;@0AB0F
 	pop	ax	;@0AB13
 	je	@@1	;@0AB14
 	call	L0AF49	;@0AB16
-@@1:	call	L06391	;@0AB19
+@@1:	call	EXPR_DIV	;@0AB19
 	jmp	L0AADA	;@0AB1C
 L0AB1E:	ret	;@0AB1E
 ; OP_MOD: the operator MOD.
@@ -11283,7 +11301,7 @@ OP_MOD:	push	es	;@0AB1F
 	pop	ax	;@0AB23
 	je	@@1	;@0AB24
 	call	L0AF49	;@0AB26
-@@1:	call	L063C8	;@0AB29
+@@1:	call	EXPR_MOD	;@0AB29
 	jmp	L0AADA	;@0AB2C
 ; OP_SHR: the operator SHR.
 OP_SHR:	push	es	;@0AB2E
@@ -12333,7 +12351,7 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	pop	si	;@0B6C2
 	mov	bx, word ptr ds:[56A4h]	;@0B6C3
 	mov	cx, word ptr ds:[56A6h]	;@0B6C7
-	call	L04A95	;@0B6CB
+	call	MUL_32_RESULT	;@0B6CB
 	pop	dx	;@0B6CE
 	pop	ax	;@0B6CF
 	add	ax, bx	;@0B6D0
@@ -15868,7 +15886,7 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	push	si	;@0D7CA
 	mov	di, 52C2h	;@0D7CB
 	mov	si, 207Ch	;@0D7CE
-	call	L04ADB	;@0D7D1
+	call	COPY_STRING_2	;@0D7D1
 	mov	si, word ptr ds:[56C6h]	;@0D7D4
 	mov	bx, word ptr ds:[56C8h]	;@0D7D8
 	call	L0D892	;@0D7DC
@@ -15884,7 +15902,7 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	push	ss	;@0D7F8
 	pop	es	;@0D7F9
 	mov	di, 2092h	;@0D7FA
-	call	L04AA9	;@0D7FD
+	call	PUT_HEX_WORD	;@0D7FD
 	mov	bx, 208Ah	;@0D800
 	call	far ptr L11570	;@0D803
 @@6:	call	far ptr L115CF	;@0D808
@@ -15916,7 +15934,7 @@ L0D845:	push	si	;@0D845
 	pop	es	;@0D847
 	mov	di, 52C2h	;@0D848
 	mov	si, 2083h	;@0D84B
-	call	L04ADB	;@0D84E
+	call	COPY_STRING_2	;@0D84E
 	pop	si	;@0D851
 	push	es	;@0D852
 	push	di	;@0D853
@@ -15964,7 +15982,7 @@ L0D892:	push	es	;@0D892
 	je	@@1	;@0D89F
 	push	bx	;@0D8A1
 	push	si	;@0D8A2
-	call	L04AC9	;@0D8A3
+	call	COPY_SYMBOL_NAME	;@0D8A3
 	pop	si	;@0D8A6
 	pop	bx	;@0D8A7
 	mov	al, 20h	;@0D8A8
@@ -17894,7 +17912,7 @@ L0ECF6:	call	L0EDBA	;@0ECF6
 	mov	di, word ptr ds:[56D4h]	;@0ED20
 	push	si	;@0ED24
 	mov	si, ax	;@0ED25
-	call	L04A95	;@0ED27
+	call	MUL_32_RESULT	;@0ED27
 	pop	si	;@0ED2A
 	xor	al, al	;@0ED2B
 @@2:	ret	;@0ED2D
@@ -17970,7 +17988,7 @@ L0EDDA:	call	L0EE3B	;@0EDDA
 	mov	di, word ptr ds:[56D8h]	;@0EDE3
 	mov	ax, word ptr ds:[56D2h]	;@0EDE7
 	mov	dx, word ptr ds:[56D4h]	;@0EDEA
-	call	L04A81	;@0EDEE
+	call	MUL_CHECKED	;@0EDEE
 	mov	ax, word ptr [bx]	;@0EDF1
 	mov	word ptr ds:[56D2h], ax	;@0EDF3
 	mov	ax, word ptr [bx+2]	;@0EDF6

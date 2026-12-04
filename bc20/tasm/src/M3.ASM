@@ -208,7 +208,7 @@ DGROUP	group	DATA,BSS
 	extrn	L035C9:near
 	extrn	XREF_NOTE_USE:near
 	extrn	NOTE_DEPENDENCY:near
-	extrn	L04A81:near
+	extrn	MUL_CHECKED:near
 	extrn	L05363:near
 	extrn	L05542:near
 	extrn	L055AC:near
@@ -2063,7 +2063,7 @@ L000E5:	test	word ptr ds:[5160h], 1000h	;@000E5
 	pop	di	;@00150
 	pop	cx	;@00151
 	mov	bx, ax	;@00152
-	call	L04A81	;@00154
+	call	MUL_CHECKED	;@00154
 	mov	ax, word ptr [bx]	;@00157
 	mov	dx, word ptr [bx+2]	;@00159
 	xor	bl, bl	;@0015C

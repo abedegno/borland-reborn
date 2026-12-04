@@ -62,7 +62,7 @@ DGROUP	group	DATA,BSS
 	public	L143BF
 	public	L143D4
 	public	L14475
-	extrn	L04A95:near
+	extrn	MUL_32_RESULT:near
 	extrn	L0F0A1:far
 	extrn	L0F3C5:near
 	extrn	L0FA44:near
@@ -181,7 +181,7 @@ L0329E:	push	es	;@0329E
 	call	word ptr [si+8]	;@03342
 	jmp	@@3	;@03345
 	db	0	;@03347
-L03348:	call	L04A95	;@03348
+L03348:	call	MUL_32_RESULT	;@03348
 	retf	;@0334B
 ; EMIT_INIT: clear the code emission state for a pass.
 EMIT_INIT:	xor	ax, ax	;@0334C
