@@ -41,8 +41,8 @@ DGROUP	group	DATA,BSS
 	extrn	L00094:near
 	extrn	L000B4:near
 	extrn	L000E5:near
-	extrn	L001B8:near
-	extrn	L00225:near
+	extrn	SYMBOL_MASK:near
+	extrn	SYMBOL_WIDTH:near
 	extrn	L00263:near
 	extrn	L0026A:near
 	extrn	L00271:near
@@ -119,7 +119,7 @@ DGROUP	group	DATA,BSS
 	extrn	L00FC6:near
 	extrn	L0109C:near
 	extrn	L01151:near
-	extrn	L011AE:near
+	extrn	DEFINE_HERE:near
 	extrn	L0125C:near
 	extrn	L01282:near
 	extrn	L0130D:near
@@ -290,7 +290,7 @@ DGROUP	group	DATA,BSS
 	extrn	L00641:near
 	extrn	L03212:near
 	extrn	L01D8D:near
-	extrn	L01665:near
+	extrn	DEFINE_EQU:near
 	extrn	L0164D:near
 	extrn	L015EF:near
 	extrn	L015D2:near
@@ -2318,7 +2318,7 @@ L048E0:	mov	byte ptr ds:[55D1h], ah	;@048E0
 	jb	@@1	;@048E9
 	cmp	al, 3Ah	;@048EB
 	jb	@@2	;@048ED
-@@1:	call	L04F78	;@048EF
+@@1:	call	QUOTED_VALUE	;@048EF
 	jmp	short @@10	;@048F2
 @@2:	add	di, cx	;@048F4
 	mov	al, byte ptr es:[di-1]	;@048F6
@@ -2358,7 +2358,7 @@ L0493B:	mov	byte ptr ds:[55D1h], ah	;@0493B
 	jb	@@1	;@04944
 	cmp	al, 3Ah	;@04946
 	jb	@@2	;@04948
-@@1:	call	L04F78	;@0494A
+@@1:	call	QUOTED_VALUE	;@0494A
 	jmp	short @@3	;@0494D
 @@2:	call	L04B1C	;@0494F
 @@3:	mov	bx, 53C2h	;@04952
@@ -2369,7 +2369,7 @@ L04956:	mov	byte ptr ds:[55D1h], ah	;@04956
 	jb	@@1	;@0495F
 	cmp	al, 3Ah	;@04961
 	jb	@@2	;@04963
-@@1:	call	L04FD1	;@04965
+@@1:	call	QUOTED_VALUE_2	;@04965
 	cmp	cx, 1	;@04968
 	je	@@3	;@0496B
 	jmp	short @@5	;@0496D
@@ -2386,7 +2386,9 @@ L04956:	mov	byte ptr ds:[55D1h], ah	;@04956
 	pop	cx	;@04989
 @@5:	mov	bx, 53C2h	;@0498A
 	ret	;@0498D
-L0498E:	mov	ax, bx	;@0498E
+; APPEND_STRING: add the CX characters at ES:DI to the string being built at 54C2h (BX long so
+; far); past 256 it is "String too long".
+APPEND_STRING:	mov	ax, bx	;@0498E
 	add	bx, 54C2h	;@04990
 	add	ax, cx	;@04994
 	cmp	ax, 100h	;@04996
@@ -3051,7 +3053,9 @@ L04F55:	xor	bx, bx	;@04F55
 	jmp	L050EB	;@04F6F
 @@2:	jmp	L05029	;@04F72
 @@3:	jmp	L05031	;@04F75
-L04F78:	xor	dx, dx	;@04F78
+; QUOTED_VALUE, QUOTED_VALUE_2: the value of the quoted string at ES:DI (CX long), as a number
+; of up to four characters (53C2h); without its closing quote it is "Missing end quote".
+QUOTED_VALUE:	xor	dx, dx	;@04F78
 	mov	word ptr ds:[53C2h], dx	;@04F7A
 	mov	word ptr ds:[53C4h], dx	;@04F7E
 	mov	byte ptr ds:[53C6h], dl	;@04F82
@@ -3085,7 +3089,7 @@ L04F78:	xor	dx, dx	;@04F78
 	cmp	byte ptr ds:[53C5h], 0	;@04FC8
 	je	@@3	;@04FCD
 	jmp	short L05029	;@04FCF
-L04FD1:	xor	dx, dx	;@04FD1
+QUOTED_VALUE_2:	xor	dx, dx	;@04FD1
 	mov	word ptr ds:[53C2h], dx	;@04FD3
 	mov	word ptr ds:[53C4h], dx	;@04FD7
 	mov	byte ptr ds:[53C6h], dl	;@04FDB
@@ -4449,42 +4453,42 @@ L05E4D:	call	L06C93	;@05E4D
 	not	word ptr es:[0Ch]	;@05E5E
 	not	byte ptr es:[24h]	;@05E63
 	jmp	L06C9A	;@05E68
-L05E6B:	call	L06031	;@05E6B
+L05E6B:	call	EXPR_SUB	;@05E6B
 	call	L06D12	;@05E6E
 	call	L05EE6	;@05E71
 	mov	ax, 0FFFFh	;@05E74
 	je	@@1	;@05E77
 	xor	ax, ax	;@05E79
 @@1:	jmp	short L05ED7	;@05E7B
-L05E7D:	call	L06031	;@05E7D
+L05E7D:	call	EXPR_SUB	;@05E7D
 	call	L06D12	;@05E80
 	call	L05EE6	;@05E83
 	mov	ax, 0FFFFh	;@05E86
 	jne	@@1	;@05E89
 	xor	ax, ax	;@05E8B
 @@1:	jmp	short L05ED7	;@05E8D
-L05E8F:	call	L06031	;@05E8F
+L05E8F:	call	EXPR_SUB	;@05E8F
 	call	L06D02	;@05E92
 	call	L05EE6	;@05E95
 	mov	ax, 0FFFFh	;@05E98
 	jb	@@1	;@05E9B
 	xor	ax, ax	;@05E9D
 @@1:	jmp	short L05ED7	;@05E9F
-L05EA1:	call	L06031	;@05EA1
+L05EA1:	call	EXPR_SUB	;@05EA1
 	call	L06D12	;@05EA4
 	call	L05EE6	;@05EA7
 	mov	ax, 0FFFFh	;@05EAA
 	jbe	@@1	;@05EAD
 	xor	ax, ax	;@05EAF
 @@1:	jmp	short L05ED7	;@05EB1
-L05EB3:	call	L06031	;@05EB3
+L05EB3:	call	EXPR_SUB	;@05EB3
 	call	L06D02	;@05EB6
 	call	L05EE6	;@05EB9
 	mov	ax, 0FFFFh	;@05EBC
 	ja	@@1	;@05EBF
 	xor	ax, ax	;@05EC1
 @@1:	jmp	short L05ED7	;@05EC3
-L05EC5:	call	L06031	;@05EC5
+L05EC5:	call	EXPR_SUB	;@05EC5
 	call	L06D12	;@05EC8
 	call	L05EE6	;@05ECB
 	mov	ax, 0FFFFh	;@05ECE
@@ -4521,7 +4525,9 @@ L05F04:	mov	al, byte ptr es:[4]	;@05F04
 	dec	al	;@05F27
 @@2:	clc	;@05F29
 	ret	;@05F2A
-L05F2B:	call	L06CA1	;@05F2B
+; EXPR_ADD: the sum of the operands at [55D2h] and [55D6h]: two relocatable quantities cannot
+; be added.
+EXPR_ADD:	call	L06CA1	;@05F2B
 	mov	es, word ptr ds:[55D2h]	;@05F2E
 	test	byte ptr es:[0], 80h	;@05F32
 	jne	@@1	;@05F38
@@ -4596,7 +4602,9 @@ L05F2B:	call	L06CA1	;@05F2B
 	mov	ds, ax	;@06029
 	call	L0A718	;@0602B
 	jmp	L06CD0	;@0602E
-L06031:	call	L06CA1	;@06031
+; EXPR_SUB: the difference of the operands at [55D2h] and [55D6h]: relocatable quantities must
+; be in the same segment.
+EXPR_SUB:	call	L06CA1	;@06031
 	mov	es, word ptr ds:[55D2h]	;@06034
 	test	byte ptr es:[0], 80h	;@06038
 	jne	@@3	;@0603E
@@ -5145,13 +5153,14 @@ L06787:	mov	bx, ax	;@06787
 	mov	ax, 1	;@067AE
 	xor	dx, dx	;@067B1
 	jmp	@@1	;@067B3
-L067B5:	mov	bx, ax	;@067B5
+; EVAL_MASK, EVAL_WIDTH: the value of MASK or WIDTH of the record or field symbol that follows.
+EVAL_MASK:	mov	bx, ax	;@067B5
 	call	L05542	;@067B7
 	call	L035F0	;@067BA
 	push	es	;@067BD
 	mov	es, bx	;@067BE
 	push	bx	;@067C0
-	call	L001B8	;@067C1
+	call	SYMBOL_MASK	;@067C1
 	pop	bx	;@067C4
 	pop	es	;@067C5
 	je	@@2	;@067C6
@@ -5164,13 +5173,13 @@ L067B5:	mov	bx, ax	;@067B5
 	xor	ax, ax	;@067DC
 	mov	dx, ax	;@067DE
 	jmp	@@1	;@067E0
-L067E2:	mov	bx, ax	;@067E2
+EVAL_WIDTH:	mov	bx, ax	;@067E2
 	call	L05542	;@067E4
 	call	L035F0	;@067E7
 	push	es	;@067EA
 	mov	es, bx	;@067EB
 	push	bx	;@067ED
-	call	L00225	;@067EE
+	call	SYMBOL_WIDTH	;@067EE
 	pop	bx	;@067F1
 	pop	es	;@067F2
 	je	@@2	;@067F3
@@ -5547,7 +5556,7 @@ L06C50:	call	L035F0	;@06C50
 	pop	bx	;@06C5A
 	je	@@1	;@06C5B
 	mov	es, bx	;@06C5D
-	call	L001B8	;@06C5F
+	call	SYMBOL_MASK	;@06C5F
 @@1:	pop	es	;@06C62
 	mov	word ptr es:[0Ah], ax	;@06C63
 	mov	word ptr es:[0Ch], dx	;@06C67
@@ -11180,7 +11189,7 @@ L0AA93:	call	L0AAD5	;@0AA93
 	pop	ax	;@0AAAA
 	je	@@2	;@0AAAB
 	call	L0AF49	;@0AAAD
-@@2:	call	L05F2B	;@0AAB0
+@@2:	call	EXPR_ADD	;@0AAB0
 	jmp	@@1	;@0AAB3
 @@3:	cmp	ax, word ptr ds:[5882h]	; "-"	;@0AAB5
 	jne	@@5	;@0AAB9
@@ -11190,7 +11199,7 @@ L0AA93:	call	L0AAD5	;@0AA93
 	pop	ax	;@0AAC2
 	je	@@4	;@0AAC3
 	call	L0AF49	;@0AAC5
-@@4:	call	L06031	;@0AAC8
+@@4:	call	EXPR_SUB	;@0AAC8
 	jmp	@@1	;@0AACB
 @@5:	xor	al, al	;@0AACD
 L0AACF:	ret	;@0AACF
@@ -11354,14 +11363,14 @@ L0AC47:	call	NEXT_TOKEN	;@0AC47
 	call	L0066E	;@0AC4E
 	je	L0AC3B	;@0AC51
 	add	si, 2	;@0AC53
-	jmp	L067B5	;@0AC56
+	jmp	EVAL_MASK	;@0AC56
 L0AC59:	call	NEXT_TOKEN	;@0AC59
 	jne	L0AC3B	;@0AC5C
 	mov	ax, dx	;@0AC5E
 	call	L0066E	;@0AC60
 	je	L0AC3B	;@0AC63
 	add	si, 2	;@0AC65
-	jmp	L067E2	;@0AC68
+	jmp	EVAL_WIDTH	;@0AC68
 L0AC6B:	call	L0A8B8	;@0AC6B
 	je	@@1	;@0AC6E
 	mov	cx, 7	;@0AC70
@@ -11567,7 +11576,7 @@ L0AE47:	call	@@8	;@0AE47
 	je	@@4	;@0AE6B
 	mov	es, ax	;@0AE6D
 	jmp	@@2	;@0AE6F
-@@4:	call	L05F2B	;@0AE71
+@@4:	call	EXPR_ADD	;@0AE71
 	jmp	@@1	;@0AE74
 @@5:	add	si, 2	;@0AE76
 	push	es	;@0AE79
@@ -11575,7 +11584,7 @@ L0AE47:	call	@@8	;@0AE47
 	pop	ax	;@0AE7D
 	je	@@6	;@0AE7E
 	call	L0AF49	;@0AE80
-@@6:	call	L05F2B	;@0AE83
+@@6:	call	EXPR_ADD	;@0AE83
 	jmp	L058BC	;@0AE86
 @@7:	ret	;@0AE89
 @@8:	push	ss	;@0AE8A
@@ -11615,7 +11624,7 @@ OP_WIDTH:	call	NEXT_TOKEN	;@0AF13
 	call	L0066E	;@0AF1A
 	je	L0AF07	;@0AF1D
 	add	si, 2	;@0AF1F
-	jmp	L067E2	;@0AF22
+	jmp	EVAL_WIDTH	;@0AF22
 ; OP_SIZE: the operator SIZE.
 OP_SIZE:	call	NEXT_TOKEN	;@0AF25
 	jne	L0AF07	;@0AF28
@@ -11631,7 +11640,7 @@ OP_MASK:	call	NEXT_TOKEN	;@0AF37
 	call	L0066E	;@0AF3E
 	je	L0AF07	;@0AF41
 	add	si, 2	;@0AF43
-	jmp	L067B5	;@0AF46
+	jmp	EVAL_MASK	;@0AF46
 L0AF49:	mov	cx, 2	;@0AF49
 	call	L0AF69	;@0AF4C
 	push	ax	;@0AF4F
@@ -11754,7 +11763,7 @@ L0B0A4:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	mov	bl, byte ptr ds:[56B6h]	;@0B0D3
 	call	L0109C	;@0B0D7
 	jne	@@2	;@0B0DA
-	call	L011AE	;@0B0DC
+	call	DEFINE_HERE	;@0B0DC
 	push	word ptr ds:[5154h]	;@0B0DF
 	push	word ptr ds:[5156h]	;@0B0E3
 	call	@@8	;@0B0E7
@@ -14855,12 +14864,12 @@ L0CEBB:	push	ax	;@0CEBB
 	call	far ptr L0FCFE	;@0CECA
 	call	far ptr L0FCE0	;@0CECF
 	xor	bx, bx	;@0CED4
-	call	L0498E	;@0CED6
+	call	APPEND_STRING	;@0CED6
 	mov	bx, cx	;@0CED9
 	pop	ax	;@0CEDB
 	mov	es, ax	;@0CEDC
 	call	SYMBOL_NAME	;@0CEDE
-	call	L0498E	;@0CEE1
+	call	APPEND_STRING	;@0CEE1
 	jmp	FIND_OR_ADD_SYMBOL	;@0CEE4
 L0CEE7:	mov	dx, ax	;@0CEE7
 	call	L0F8D7	;@0CEE9
@@ -16750,7 +16759,7 @@ L0E1AC:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	mov	ax, di	;@0E1C3
 	call	L0109C	;@0E1C5
 	jne	L0E1DE	;@0E1C8
-	call	L011AE	;@0E1CA
+	call	DEFINE_HERE	;@0E1CA
 	test	byte ptr ds:[38D7h], 1	;@0E1CD
 	je	L0E1DE	;@0E1D2
 	mov	ax, word ptr ds:[5154h]	;@0E1D4
@@ -16957,7 +16966,7 @@ NAMED_COLON:	call	L0F8D7	;@0E358
 	xor	ax, ax	;@0E3F1
 	call	L0109C	;@0E3F3
 	jne	@@L0E40C	;@0E3F6
-	call	L011AE	;@0E3F8
+	call	DEFINE_HERE	;@0E3F8
 	mov	bl, 28h	;@0E3FB
 	xor	ax, ax	;@0E3FD
 	call	L004D3	;@0E3FF
@@ -16995,7 +17004,7 @@ NAMED_EQU:	call	L0F8D7	;@0E410
 	call	L0164D	;@0E454
 	jne	@@L0E45F	;@0E457
 	call	L035AC	;@0E459
-	jmp	L01665	;@0E45C
+	jmp	DEFINE_EQU	;@0E45C
 @@L0E45F:	ret	;@0E45F
 @@L0E460:	db	0E8h, 13h, 0C3h	; call 0xa776	;@0E460
 	jne	@@L0E469	;@0E463
@@ -17072,7 +17081,7 @@ NAMED_CATSTR:	call	L0F8D7	;@0E4FB
 	push	ss	;@0E518
 	pop	es	;@0E519
 	mov	bx, word ptr ds:[5708h]	;@0E51A
-	call	L0498E	;@0E51E
+	call	APPEND_STRING	;@0E51E
 	mov	word ptr ds:[5706h], bx	;@0E521
 	mov	word ptr ds:[5708h], cx	;@0E525
 	call	NEXT_TOKEN	;@0E529
@@ -17168,7 +17177,7 @@ NAMED_INSTR:	db	0E8h, 0D2h, 12h	; call L0F8D7	;@0E602
 	mov	es, ax	;@0E638
 	mov	di, bx	;@0E63A
 	xor	bx, bx	;@0E63C
-	call	L0498E	;@0E63E
+	call	APPEND_STRING	;@0E63E
 	mov	word ptr ds:[5704h], bx	;@0E641
 	cmp	word ptr ds:[5706h], cx	;@0E645
 	jb	@@3	;@0E649
@@ -17252,7 +17261,7 @@ L0E6D8:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	jne	@@2	;@0E706
 	push	ax	;@0E708
 	push	bx	;@0E709
-	call	L011AE	;@0E70A
+	call	DEFINE_HERE	;@0E70A
 	pop	bx	;@0E70D
 	pop	ax	;@0E70E
 	call	L004D3	;@0E70F

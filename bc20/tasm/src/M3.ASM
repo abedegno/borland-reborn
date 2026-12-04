@@ -10,8 +10,8 @@ DGROUP	group	DATA,BSS
 	public	L00094
 	public	L000B4
 	public	L000E5
-	public	L001B8
-	public	L00225
+	public	SYMBOL_MASK
+	public	SYMBOL_WIDTH
 	public	L00263
 	public	L0026A
 	public	L00271
@@ -92,7 +92,7 @@ DGROUP	group	DATA,BSS
 	public	L00FC6
 	public	L0109C
 	public	L01151
-	public	L011AE
+	public	DEFINE_HERE
 	public	L0125C
 	public	L01282
 	public	L0130D
@@ -191,7 +191,7 @@ DGROUP	group	DATA,BSS
 	public	L00843
 	public	L00641
 	public	L01D8D
-	public	L01665
+	public	DEFINE_EQU
 	public	L0164D
 	public	L015EF
 	public	L015D2
@@ -2080,7 +2080,9 @@ L000E5:	test	word ptr ds:[5160h], 1000h	;@000E5
 	mov	ax, 0	;@001B2
 	mov	dx, ax	;@001B5
 	ret	;@001B7
-L001B8:	mov	bl, byte ptr es:[7]	;@001B8
+; SYMBOL_MASK, SYMBOL_WIDTH: DX:AX = the mask or width of the symbol ES: a record (kind 0Dh) or
+; a record field (0Ah); anything else is "Symbol has no width or mask", and 0.
+SYMBOL_MASK:	mov	bl, byte ptr es:[7]	;@001B8
 	and	bl, 3Fh	;@001BD
 	je	@@7	;@001C0
 	cmp	bl, 0Dh	;@001C2
@@ -2124,7 +2126,7 @@ L001B8:	mov	bl, byte ptr es:[7]	;@001B8
 @@6:	xor	bl, bl	;@00220
 	dec	bl	;@00222
 @@7:	ret	;@00224
-L00225:	mov	bl, byte ptr es:[7]	;@00225
+SYMBOL_WIDTH:	mov	bl, byte ptr es:[7]	;@00225
 	and	bl, 3Fh	;@0022A
 	je	@@4	;@0022D
 	cmp	bl, 0Dh	;@0022F
@@ -3536,7 +3538,9 @@ L01151:	mov	di, word ptr ds:[5162h]	;@01151
 @@4:	mov	cx, 9017h	;@011A6
 	mov	di, es	;@011A9
 	jmp	ERROR_REPORT	;@011AB
-L011AE:	mov	word ptr es:[1Ch], ax	;@011AE
+; DEFINE_HERE: give the symbol ES the current location (segment [5162h], offset [5154h]); in
+; a later pass a different value is "Symbol redefined or moved between passes".
+DEFINE_HERE:	mov	word ptr es:[1Ch], ax	;@011AE
 	or	bl, 20h	;@011B2
 	mov	ax, word ptr ds:[5154h]	;@011B5
 	mov	dx, word ptr ds:[5156h]	;@011B8
@@ -3912,7 +3916,7 @@ L015EF:	mov	bl, byte ptr es:[7]	;@015EF
 	cmp	bl, 8	;@015F9
 	jne	@@L0161A	;@015FC
 	test	word ptr ds:[5160h], 1000h	;@015FE
-	jne	L01633	;@01604
+	jne	ERROR_ALREADY_DEFINED	;@01604
 	push	ax	;@01606
 	call	L01AEC	;@01607
 	pop	bx	;@0160A
@@ -3922,7 +3926,7 @@ L015EF:	mov	bl, byte ptr es:[7]	;@015EF
 	mov	ax, bx	;@01611
 	call	L055AC	;@01613
 	pop	es	;@01616
-	jne	L01633	;@01617
+	jne	ERROR_ALREADY_DEFINED	;@01617
 	ret	;@01619
 @@L0161A:	test	byte ptr ds:[38D7h], 0Ch	;@0161A
 	jne	@@L0162D	;@0161F
@@ -3932,10 +3936,11 @@ L015EF:	mov	bl, byte ptr es:[7]	;@015EF
 	call	L055AC	;@01626
 	pop	ax	;@01629
 	pop	es	;@0162A
-	jne	L01633	;@0162B
+	jne	ERROR_ALREADY_DEFINED	;@0162B
 @@L0162D:	mov	di, 0Eh	;@0162D
 	jmp	L05609	;@01630
-L01633:	mov	di, es	;@01633
+; ERROR_ALREADY_DEFINED: "Symbol already defined elsewhere" (the symbol ES).
+ERROR_ALREADY_DEFINED:	mov	di, es	;@01633
 	mov	cx, 1017h	;@01635
 	jmp	ERROR_REPORT	;@01638
 L0163B:	or	byte ptr es:[7], 0Ch	;@0163B
@@ -3952,7 +3957,9 @@ L0164D:	mov	bh, byte ptr es:[7]	;@0164D
 @@L0165D:	mov	bh, 5	;@0165D
 	jmp	CHECK_RESERVED_WORD	;@0165F
 @@L01662:	jmp	ERROR_SYMBOL_KIND	;@01662
-L01665:	mov	di, es	;@01665
+; DEFINE_EQU: make the symbol ES an EQU of AX ("Recursive definition not allowed for EQU" when
+; it is itself), or check it against an earlier definition.
+DEFINE_EQU:	mov	di, es	;@01665
 	cmp	ax, di	;@01667
 	jne	@@L01671	;@01669
 	mov	cx, 1034h	;@0166B
