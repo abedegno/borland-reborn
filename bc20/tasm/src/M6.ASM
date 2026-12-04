@@ -996,7 +996,8 @@ L03B34:	test	byte ptr ds:[38D7h], 3	;@03B34
 	call	far ptr L124F8	;@03B3C
 	pop	si	;@03B41
 @@1:	ret	;@03B42
-L03B43:	test	byte ptr ds:[38D7h], 3	;@03B43
+; QDEBUG_B: the ?DEBUG option B.
+QDEBUG_B:	test	byte ptr ds:[38D7h], 3	;@03B43
 	jne	@@1	;@03B48
 	push	si	;@03B4A
 	mov	ax, word ptr ds:[5188h]	;@03B4B
@@ -1005,7 +1006,8 @@ L03B43:	test	byte ptr ds:[38D7h], 3	;@03B43
 	call	far ptr L124D3	;@03B56
 	pop	si	;@03B5B
 @@1:	ret	;@03B5C
-L03B5D:	test	byte ptr ds:[38D7h], 3	;@03B5D
+; QDEBUG_E: the ?DEBUG option E.
+QDEBUG_E:	test	byte ptr ds:[38D7h], 3	;@03B5D
 	jne	@@1	;@03B62
 	push	si	;@03B64
 	mov	bx, word ptr ds:[5154h]	;@03B65
@@ -4094,28 +4096,39 @@ L05ABE:	call	L06CA1	;@05ABE
 	mov	es, word ptr ds:[55D2h]	;@05AC7
 	call	L06DBE	;@05ACB
 	jmp	L05A40	;@05ACE
-L05AD1:	mov	bl, 80h	;@05AD1
+; TYPE_UNKNOWN: the type keyword UNKNOWN, after an operand (as in UNKNOWN PTR): its size and kind.
+TYPE_UNKNOWN:	mov	bl, 80h	;@05AD1
 	jmp	short L05B0E	;@05AD3
-L05AD5:	mov	bl, 81h	;@05AD5
+; TYPE_BYTE: the type keyword BYTE, after an operand (as in BYTE PTR): its size and kind.
+TYPE_BYTE:	mov	bl, 81h	;@05AD5
 	jmp	short L05B0E	;@05AD7
-L05AD9:	test	byte ptr ds:[516Bh], 2	;@05AD9
-	jne	L05AED	;@05ADE
-	jmp	short L05AE9	;@05AE0
-L05AE2:	test	byte ptr ds:[516Bh], 8	;@05AE2
-	jne	L05AED	;@05AE7
-L05AE9:	mov	bl, 82h	;@05AE9
+; TYPE_CODEPTR: the type keyword CODEPTR, after an operand (as in CODEPTR PTR): its size and kind.
+TYPE_CODEPTR:	test	byte ptr ds:[516Bh], 2	;@05AD9
+	jne	TYPE_DWORD	;@05ADE
+	jmp	short TYPE_WORD	;@05AE0
+; TYPE_DATAPTR: the type keyword DATAPTR, after an operand (as in DATAPTR PTR): its size and kind.
+TYPE_DATAPTR:	test	byte ptr ds:[516Bh], 8	;@05AE2
+	jne	TYPE_DWORD	;@05AE7
+; TYPE_WORD: the type keyword WORD, after an operand (as in WORD PTR): its size and kind.
+TYPE_WORD:	mov	bl, 82h	;@05AE9
 	jmp	short L05B0E	;@05AEB
-L05AED:	mov	bl, 83h	;@05AED
+; TYPE_DWORD: the type keyword DWORD, after an operand (as in DWORD PTR): its size and kind.
+TYPE_DWORD:	mov	bl, 83h	;@05AED
 	jmp	short L05B0E	;@05AEF
-L05AF1:	mov	bl, 84h	;@05AF1
+; TYPE_QWORD: the type keyword QWORD, after an operand (as in QWORD PTR): its size and kind.
+TYPE_QWORD:	mov	bl, 84h	;@05AF1
 	jmp	short L05B0E	;@05AF3
-L05AF5:	mov	bl, 85h	;@05AF5
+; TYPE_PWORD: the type keywords PWORD and FWORD, after an operand (as in PWORD PTR): its size and kind.
+TYPE_PWORD:	mov	bl, 85h	;@05AF5
 	jmp	short L05B0E	;@05AF7
-L05AF9:	mov	bl, 86h	;@05AF9
+; TYPE_TBYTE: the type keyword TBYTE, after an operand (as in TBYTE PTR): its size and kind.
+TYPE_TBYTE:	mov	bl, 86h	;@05AF9
 	jmp	short L05B0E	;@05AFB
-L05AFD:	mov	bl, 87h	;@05AFD
+; TYPE_SHORT: the type keyword SHORT, after an operand (as in SHORT PTR): its size and kind.
+TYPE_SHORT:	mov	bl, 87h	;@05AFD
 	jmp	short L05B0E	;@05AFF
-L05B01:	test	byte ptr ds:[516Bh], 2	;@05B01
+; TYPE_PROC: the type keyword PROC, after an operand (as in PROC PTR): its size and kind.
+TYPE_PROC:	test	byte ptr ds:[516Bh], 2	;@05B01
 	jne	@@1	;@05B06
 	mov	bl, 88h	;@05B08
 	jmp	short L05B0E	;@05B0A
@@ -10992,42 +11005,48 @@ L0AA26:	add	si, 2	;@0AA26
 	sub	bx, cx	;@0AA2C
 	shl	bx, 1	;@0AA2E
 	jmp	word ptr [bx+1F3Eh]	;@0AA30
-L0AA34:	push	es	;@0AA34
+; OP_EQ: the relational operator EQ.
+OP_EQ:	push	es	;@0AA34
 	call	L0AA8E	;@0AA35
 	pop	ax	;@0AA38
 	je	@@1	;@0AA39
 	call	L0AF49	;@0AA3B
 @@1:	call	L05E6B	;@0AA3E
 	jmp	L0AA0E	;@0AA41
-L0AA43:	push	es	;@0AA43
+; OP_NE: the relational operator NE.
+OP_NE:	push	es	;@0AA43
 	call	L0AA8E	;@0AA44
 	pop	ax	;@0AA47
 	je	@@1	;@0AA48
 	call	L0AF49	;@0AA4A
 @@1:	call	L05E7D	;@0AA4D
 	jmp	L0AA0E	;@0AA50
-L0AA52:	push	es	;@0AA52
+; OP_LT: the relational operator LT.
+OP_LT:	push	es	;@0AA52
 	call	L0AA8E	;@0AA53
 	pop	ax	;@0AA56
 	je	@@1	;@0AA57
 	call	L0AF49	;@0AA59
 @@1:	call	L05E8F	;@0AA5C
 	jmp	L0AA0E	;@0AA5F
-L0AA61:	push	es	;@0AA61
+; OP_LE: the relational operator LE.
+OP_LE:	push	es	;@0AA61
 	call	L0AA8E	;@0AA62
 	pop	ax	;@0AA65
 	je	@@1	;@0AA66
 	call	L0AF49	;@0AA68
 @@1:	call	L05EA1	;@0AA6B
 	jmp	L0AA0E	;@0AA6E
-L0AA70:	push	es	;@0AA70
+; OP_GT: the relational operator GT.
+OP_GT:	push	es	;@0AA70
 	call	L0AA8E	;@0AA71
 	pop	ax	;@0AA74
 	je	@@1	;@0AA75
 	call	L0AF49	;@0AA77
 @@1:	call	L05EB3	;@0AA7A
 	jmp	L0AA0E	;@0AA7D
-L0AA7F:	push	es	;@0AA7F
+; OP_GE: the relational operator GE.
+OP_GE:	push	es	;@0AA7F
 	call	L0AA8E	;@0AA80
 	pop	ax	;@0AA83
 	je	@@1	;@0AA84
@@ -11083,14 +11102,16 @@ L0AAF2:	add	si, 2	;@0AAF2
 	sub	bx, cx	;@0AAF8
 	shl	bx, 1	;@0AAFA
 	jmp	word ptr [bx+1F34h]	;@0AAFC
-L0AB00:	push	es	;@0AB00
+; OP_MUL: the operator *.
+OP_MUL:	push	es	;@0AB00
 	call	L0AB4C	;@0AB01
 	pop	ax	;@0AB04
 	je	@@1	;@0AB05
 	call	L0AF49	;@0AB07
 @@1:	call	L06280	;@0AB0A
 	jmp	L0AADA	;@0AB0D
-L0AB0F:	push	es	;@0AB0F
+; OP_DIV: the operator /.
+OP_DIV:	push	es	;@0AB0F
 	call	L0AB4C	;@0AB10
 	pop	ax	;@0AB13
 	je	@@1	;@0AB14
@@ -11098,21 +11119,24 @@ L0AB0F:	push	es	;@0AB0F
 @@1:	call	L06391	;@0AB19
 	jmp	L0AADA	;@0AB1C
 L0AB1E:	ret	;@0AB1E
-L0AB1F:	push	es	;@0AB1F
+; OP_MOD: the operator MOD.
+OP_MOD:	push	es	;@0AB1F
 	call	L0AB4C	;@0AB20
 	pop	ax	;@0AB23
 	je	@@1	;@0AB24
 	call	L0AF49	;@0AB26
 @@1:	call	L063C8	;@0AB29
 	jmp	L0AADA	;@0AB2C
-L0AB2E:	push	es	;@0AB2E
+; OP_SHR: the operator SHR.
+OP_SHR:	push	es	;@0AB2E
 	call	L0AB4C	;@0AB2F
 	pop	ax	;@0AB32
 	je	@@1	;@0AB33
 	call	L0AF49	;@0AB35
 @@1:	call	L0641B	;@0AB38
 	jmp	L0AADA	;@0AB3B
-L0AB3D:	push	es	;@0AB3D
+; OP_SHL: the operator SHL.
+OP_SHL:	push	es	;@0AB3D
 	call	L0AB4C	;@0AB3E
 	pop	ax	;@0AB41
 	je	@@1	;@0AB42
@@ -11436,7 +11460,8 @@ L0AE47:	call	@@8	;@0AE47
 	db	3Bh, 26h, 0D4h, 38h, 72h, 0F4h, 0E8h, 0F0h, 0FDh, 74h, 3, 0E8h
 	db	6Ah, 0, 0E8h, 0D6h, 77h, 75h, 0Bh, 3Bh, 6, '6Xu', 5, 83h, 0C6h
 	db	2, 0EBh, 3, 0E8h, 74h, 0, 32h, 0C0h, 0C3h
-L0AEF5:	call	NEXT_TOKEN	;@0AEF5
+; OP_LENGTH: the operator LENGTH.
+OP_LENGTH:	call	NEXT_TOKEN	;@0AEF5
 	jne	L0AF07	;@0AEF8
 	mov	ax, dx	;@0AEFA
 	call	L0066E	;@0AEFC
@@ -11447,21 +11472,24 @@ L0AF07:	sub	si, 2	;@0AF07
 	call	NEXT_TOKEN	;@0AF0A
 	add	si, 2	;@0AF0D
 	jmp	L068C8	;@0AF10
-L0AF13:	call	NEXT_TOKEN	;@0AF13
+; OP_WIDTH: the operator WIDTH.
+OP_WIDTH:	call	NEXT_TOKEN	;@0AF13
 	jne	L0AF07	;@0AF16
 	mov	ax, dx	;@0AF18
 	call	L0066E	;@0AF1A
 	je	L0AF07	;@0AF1D
 	add	si, 2	;@0AF1F
 	jmp	L067E2	;@0AF22
-L0AF25:	call	NEXT_TOKEN	;@0AF25
+; OP_SIZE: the operator SIZE.
+OP_SIZE:	call	NEXT_TOKEN	;@0AF25
 	jne	L0AF07	;@0AF28
 	mov	ax, dx	;@0AF2A
 	call	L0066E	;@0AF2C
 	je	L0AF07	;@0AF2F
 	add	si, 2	;@0AF31
 	jmp	L0675E	;@0AF34
-L0AF37:	call	NEXT_TOKEN	;@0AF37
+; OP_MASK: the operator MASK.
+OP_MASK:	call	NEXT_TOKEN	;@0AF37
 	jne	L0AF07	;@0AF3A
 	mov	ax, dx	;@0AF3C
 	call	L0066E	;@0AF3E
@@ -14035,7 +14063,8 @@ DIR_MODEL:	call	L0F8D7	;@0C91F
 @@1:	mov	byte ptr ds:[516Bh], 0	;@0C931
 	mov	byte ptr ds:[51A4h], 0	;@0C936
 	and	byte ptr ds:[516Ah], 3Fh	;@0C93B
-L0C940:	call	NEXT_TOKEN	;@0C940
+; MODEL_ARGUMENTS: the MODEL directive's words: the model and stack options (the table at 2056h), then the language.
+MODEL_ARGUMENTS:	call	NEXT_TOKEN	;@0C940
 	jne	@@1	;@0C943
 	add	si, 2	;@0C945
 	push	ss	;@0C948
@@ -14050,41 +14079,50 @@ L0C940:	call	NEXT_TOKEN	;@0C940
 	jmp	word ptr [bx+2056h]	;@0C95B
 @@1:	mov	cx, 5Bh	;@0C95F
 	jmp	ERROR_REPORT	;@0C962
-L0C965:	or	byte ptr ds:[516Ah], 40h	;@0C965
-	jmp	L0C940	;@0C96A
-L0C96C:	and	byte ptr ds:[516Ah], 0BFh	;@0C96C
-	jmp	L0C940	;@0C971
-L0C973:	mov	byte ptr ds:[516Bh], 5	;@0C973
+; MODEL_FARSTACK: the model or option FARSTACK of the MODEL directive.
+MODEL_FARSTACK:	or	byte ptr ds:[516Ah], 40h	;@0C965
+	jmp	MODEL_ARGUMENTS	;@0C96A
+; MODEL_NEARSTACK: the model or option NEARSTACK of the MODEL directive.
+MODEL_NEARSTACK:	and	byte ptr ds:[516Ah], 0BFh	;@0C96C
+	jmp	MODEL_ARGUMENTS	;@0C971
+; MODEL_TINY: the model or option TINY of the MODEL directive.
+MODEL_TINY:	mov	byte ptr ds:[516Bh], 5	;@0C973
 	mov	byte ptr ds:[56C2h], 30h	;@0C978
 	mov	byte ptr ds:[56C3h], 30h	;@0C97D
 	mov	byte ptr ds:[56C5h], 31h	;@0C982
 	jmp	L0CA0C	;@0C987
-L0C98A:	mov	byte ptr ds:[516Bh], 1	;@0C98A
+; MODEL_SMALL: the model or option SMALL of the MODEL directive.
+MODEL_SMALL:	mov	byte ptr ds:[516Bh], 1	;@0C98A
 	mov	byte ptr ds:[56C2h], 30h	;@0C98F
 	mov	byte ptr ds:[56C3h], 30h	;@0C994
 	mov	byte ptr ds:[56C5h], 32h	;@0C999
 	jmp	short L0CA0C	;@0C99E
-L0C9A0:	mov	byte ptr ds:[516Bh], 3	;@0C9A0
+; MODEL_MEDIUM: the model or option MEDIUM of the MODEL directive.
+MODEL_MEDIUM:	mov	byte ptr ds:[516Bh], 3	;@0C9A0
 	mov	byte ptr ds:[56C2h], 31h	;@0C9A5
 	mov	byte ptr ds:[56C3h], 30h	;@0C9AA
 	mov	byte ptr ds:[56C5h], 34h	;@0C9AF
 	jmp	short L0CA0C	;@0C9B4
-L0C9B6:	mov	byte ptr ds:[516Bh], 9	;@0C9B6
+; MODEL_COMPACT: the model or option COMPACT of the MODEL directive.
+MODEL_COMPACT:	mov	byte ptr ds:[516Bh], 9	;@0C9B6
 	mov	byte ptr ds:[56C2h], 30h	;@0C9BB
 	mov	byte ptr ds:[56C3h], 31h	;@0C9C0
 	mov	byte ptr ds:[56C5h], 33h	;@0C9C5
 	jmp	short L0CA0C	;@0C9CA
-L0C9CC:	mov	byte ptr ds:[516Bh], 0Bh	;@0C9CC
+; MODEL_LARGE: the model or option LARGE of the MODEL directive.
+MODEL_LARGE:	mov	byte ptr ds:[516Bh], 0Bh	;@0C9CC
 	mov	byte ptr ds:[56C2h], 31h	;@0C9D1
 	mov	byte ptr ds:[56C3h], 31h	;@0C9D6
 	mov	byte ptr ds:[56C5h], 35h	;@0C9DB
 	jmp	short L0CA0C	;@0C9E0
-L0C9E2:	mov	byte ptr ds:[516Bh], 0Bh	;@0C9E2
+; MODEL_HUGE: the model or option HUGE of the MODEL directive.
+MODEL_HUGE:	mov	byte ptr ds:[516Bh], 0Bh	;@0C9E2
 	mov	byte ptr ds:[56C2h], 31h	;@0C9E7
 	mov	byte ptr ds:[56C3h], 32h	;@0C9EC
 	mov	byte ptr ds:[56C5h], 36h	;@0C9F1
 	jmp	short L0CA0C	;@0C9F6
-L0C9F8:	mov	byte ptr ds:[516Bh], 8Bh	;@0C9F8
+; MODEL_TCHUGE: the model or option TCHUGE of the MODEL directive.
+MODEL_TCHUGE:	mov	byte ptr ds:[516Bh], 8Bh	;@0C9F8
 	mov	byte ptr ds:[56C2h], 31h	;@0C9FD
 	mov	byte ptr ds:[56C3h], 32h	;@0CA02
 	mov	byte ptr ds:[56C5h], 37h	;@0CA07
@@ -14143,7 +14181,8 @@ L0CA0C:	call	L0CB61	;@0CA0C
 	jmp	ERROR_REPORT	;@0CAA1
 @@4:	mov	cx, 5Bh	;@0CAA4
 	jmp	ERROR_REPORT	;@0CAA7
-L0CAAA:	and	byte ptr ds:[516Ah], 0BFh	;@0CAAA
+; STACKOPT_NEARSTACK: the stack option NEARSTACK.
+STACKOPT_NEARSTACK:	and	byte ptr ds:[516Ah], 0BFh	;@0CAAA
 	jmp	short L0CAB6	;@0CAAF
 	db	80h, 0Eh, 'jQ@'	;@0CAB1
 L0CAB6:	test	byte ptr ds:[516Bh], 80h	;@0CAB6
@@ -14180,7 +14219,8 @@ L0CAB6:	test	byte ptr ds:[516Bh], 80h	;@0CAB6
 	mov	cx, word ptr ds:[563Ah]	; "SS"	;@0CB09
 	call	L07667	;@0CB0D
 	db	0E9h, 27h, 2Dh	; jmp END_OF_STATEMENT	;@0CB10
-L0CB13:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
+; MODEL_TPASCAL: the model or option TPASCAL of the MODEL directive.
+MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	or	byte ptr ds:[516Ah], 80h	;@0CB18
 	mov	byte ptr ds:[51A3h], 30h	;@0CB1D
 	mov	byte ptr ds:[51A4h], 0	;@0CB22
@@ -15368,7 +15408,8 @@ DIR_QDEBUG:	call	L0F8D7	;@0D69F
 	shl	bx, 1	;@0D6C5
 	jmp	word ptr [bx+204Ah]	;@0D6C7
 L0D6CB:	jmp	TOKENIZE_REST	;@0D6CB
-L0D6CE:	call	NEXT_TOKEN	;@0D6CE
+; QDEBUG_C: the ?DEBUG option C.
+QDEBUG_C:	call	NEXT_TOKEN	;@0D6CE
 	jne	L0D6CB	;@0D6D1
 	add	si, 2	;@0D6D3
 	mov	es, ax	;@0D6D6
@@ -15380,12 +15421,14 @@ L0D6CE:	call	NEXT_TOKEN	;@0D6CE
 	cmp	ax, word ptr ds:[5880h]	; "+"	;@0D6E8
 	je	L0D6CB	;@0D6EC
 @@1:	jmp	L03B34	;@0D6EE
-L0D6F1:	call	L0A7C0	;@0D6F1
+; QDEBUG_L: the ?DEBUG option L.
+QDEBUG_L:	call	L0A7C0	;@0D6F1
 	jne	L0D6CB	;@0D6F4
 	call	L076DE	;@0D6F6
 	dec	ax	;@0D6F9
 	jmp	L03BA4	;@0D6FA
-L0D6FD:	call	NEXT_TOKEN	;@0D6FD
+; QDEBUG_S: the ?DEBUG option S.
+QDEBUG_S:	call	NEXT_TOKEN	;@0D6FD
 	jne	L0D6CB	;@0D700
 	add	si, 2	;@0D702
 	mov	es, ax	;@0D705
@@ -15397,7 +15440,8 @@ L0D6FD:	call	NEXT_TOKEN	;@0D6FD
 	call	L004A1	;@0D714
 	mov	byte ptr ds:[38DCh], 0FFh	;@0D717
 	jmp	L03F2D	;@0D71C
-L0D71F:	call	NEXT_TOKEN	;@0D71F
+; QDEBUG_F: the ?DEBUG option F.
+QDEBUG_F:	call	NEXT_TOKEN	;@0D71F
 	jne	L0D6CB	;@0D722
 	mov	ax, dx	;@0D724
 	push	dx	;@0D726
@@ -16344,7 +16388,7 @@ DIR_PROC:	call	L0F8D7	;@0E117
 	jne	@@2	;@0E122
 	call	L0A8B8	;@0E124
 	je	@@1	;@0E127
-	call	L05B01	;@0E129
+	call	TYPE_PROC	;@0E129
 @@1:	jmp	short L0E1AC	;@0E12C
 @@2:	mov	cx, 4Ah	;@0E12E
 	call	ERROR_REPORT	;@0E131
@@ -16369,7 +16413,7 @@ L0E13A:	call	L0F8D7	;@0E13A
 	jne	@@2	;@0E161
 	xchg	byte ptr ds:[56DDh], al	;@0E163
 	jmp	short @@2	;@0E167
-@@1:	call	L05B01	;@0E169
+@@1:	call	TYPE_PROC	;@0E169
 @@2:	pop	dx	;@0E16C
 	push	es	;@0E16D
 	test	byte ptr ds:[56DDh], 10h	;@0E16E
@@ -16818,18 +16862,19 @@ DIR_SEGMENT:	call	L0F8D7	;@0E72E
 	jmp	END_OF_STATEMENT	;@0E748
 L0E74B:	jmp	TOKENIZE_REST	;@0E74B
 L0E74E:	test	word ptr ds:[5166h], 4000h	;@0E74E
-	je	L0E76F	;@0E754
+	je	SEGMENT_ATTRIBUTES	;@0E754
 	mov	cx, 807Fh	;@0E756
 	push	dx	;@0E759
 	call	ERROR_REPORT	;@0E75A
 	pop	dx	;@0E75D
-	jmp	short L0E76F	;@0E75E
+	jmp	short SEGMENT_ATTRIBUTES	;@0E75E
 L0E760:	call	L0F8D7	;@0E760
 	jne	L0E74B	;@0E763
 	call	L00692	;@0E765
 L0E768:	test	byte ptr ds:[516Ah], 80h	;@0E768
 	jne	L0E74E	;@0E76D
-L0E76F:	cmp	word ptr ds:[5194h], 0	;@0E76F
+; SEGMENT_ATTRIBUTES: a SEGMENT statement's attributes, each through the table at 2024h.
+SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	je	@@1	;@0E774
 	mov	cx, 49h	;@0E776
 	jmp	ERROR_REPORT	;@0E779
@@ -16899,38 +16944,50 @@ L0E76F:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	jmp	@@3	;@0E830
 @@10:	call	L0E92E	;@0E832
 	jmp	L0EBCB	;@0E835
-L0E838:	mov	al, 20h	;@0E838
+; SEGATTR_BYTE: the SEGMENT attribute BYTE.
+SEGATTR_BYTE:	mov	al, 20h	;@0E838
 	jmp	short L0E84E	;@0E83A
-L0E83C:	mov	al, 40h	;@0E83C
+; SEGATTR_WORD: the SEGMENT attribute WORD.
+SEGATTR_WORD:	mov	al, 40h	;@0E83C
 	jmp	short L0E84E	;@0E83E
-L0E840:	mov	al, 0A0h	;@0E840
+; SEGATTR_DWORD: the SEGMENT attribute DWORD.
+SEGATTR_DWORD:	mov	al, 0A0h	;@0E840
 	jmp	short L0E84E	;@0E842
-L0E844:	mov	al, 60h	;@0E844
+; SEGATTR_PARA: the SEGMENT attribute PARA.
+SEGATTR_PARA:	mov	al, 60h	;@0E844
 	jmp	short L0E84E	;@0E846
-L0E848:	mov	al, 80h	;@0E848
+; SEGATTR_PAGE: the SEGMENT attribute PAGE.
+SEGATTR_PAGE:	mov	al, 80h	;@0E848
 	jmp	short L0E84E	;@0E84A
-L0E84C:	mov	al, 0C0h	;@0E84C
+; SEGATTR_MEMPAGE: the SEGMENT attribute MEMPAGE.
+SEGATTR_MEMPAGE:	mov	al, 0C0h	;@0E84C
 L0E84E:	test	byte ptr ds:[56EDh], 0E0h	;@0E84E
 	jne	@@1	;@0E853
 	mov	word ptr ds:[56EAh], 0	;@0E855
 @@1:	and	byte ptr ds:[56EDh], 1Fh	;@0E85B
 	or	byte ptr ds:[56EDh], al	;@0E860
 	ret	;@0E864
-L0E865:	and	byte ptr ds:[56EDh], 0E3h	;@0E865
+; SEGATTR_PRIVATE: the SEGMENT attribute PRIVATE.
+SEGATTR_PRIVATE:	and	byte ptr ds:[56EDh], 0E3h	;@0E865
 	ret	;@0E86A
-L0E86B:	and	byte ptr ds:[56EDh], 0E3h	;@0E86B
+; SEGATTR_MEMORY: the SEGMENT attribute MEMORY.
+SEGATTR_MEMORY:	and	byte ptr ds:[56EDh], 0E3h	;@0E86B
 	or	byte ptr ds:[56EDh], 4	;@0E870
 	ret	;@0E875
-L0E876:	and	byte ptr ds:[56EDh], 0E3h	;@0E876
+; SEGATTR_PUBLIC: the SEGMENT attribute PUBLIC.
+SEGATTR_PUBLIC:	and	byte ptr ds:[56EDh], 0E3h	;@0E876
 	or	byte ptr ds:[56EDh], 8	;@0E87B
 	ret	;@0E880
-L0E881:	and	byte ptr ds:[56EDh], 0E3h	;@0E881
+; SEGATTR_STACK: the SEGMENT attribute STACK.
+SEGATTR_STACK:	and	byte ptr ds:[56EDh], 0E3h	;@0E881
 	or	byte ptr ds:[56EDh], 14h	;@0E886
 	ret	;@0E88B
-L0E88C:	and	byte ptr ds:[56EDh], 0E3h	;@0E88C
+; SEGATTR_COMMON: the SEGMENT attribute COMMON.
+SEGATTR_COMMON:	and	byte ptr ds:[56EDh], 0E3h	;@0E88C
 	or	byte ptr ds:[56EDh], 18h	;@0E891
 	ret	;@0E896
-L0E897:	and	byte ptr ds:[56EDh], 3	;@0E897
+; SEGATTR_AT: the SEGMENT attribute AT.
+SEGATTR_AT:	and	byte ptr ds:[56EDh], 3	;@0E897
 	call	L0EB7A	;@0E89C
 	and	cx, cx	;@0E89F
 	jne	@@2	;@0E8A1
@@ -16942,10 +16999,12 @@ L0E897:	and	byte ptr ds:[56EDh], 3	;@0E897
 @@2:	mov	cx, 87h	;@0E8B0
 	call	ERROR_REPORT	;@0E8B3
 	jmp	@@1	;@0E8B6
-L0E8B8:	mov	byte ptr ds:[56ECh], 0FFh	;@0E8B8
+; SEGATTR_USE16: the SEGMENT attribute USE16.
+SEGATTR_USE16:	mov	byte ptr ds:[56ECh], 0FFh	;@0E8B8
 	and	byte ptr ds:[56EDh], 0FEh	;@0E8BD
 	ret	;@0E8C2
-L0E8C3:	test	word ptr ds:[5160h], 8	;@0E8C3
+; SEGATTR_USE32: the SEGMENT attribute USE32.
+SEGATTR_USE32:	test	word ptr ds:[5160h], 8	;@0E8C3
 	je	@@2	;@0E8C9
 	mov	byte ptr ds:[56ECh], 0FFh	;@0E8CB
 	or	byte ptr ds:[56EDh], 1	;@0E8D0
@@ -16957,15 +17016,19 @@ L0E8C3:	test	word ptr ds:[5160h], 8	;@0E8C3
 	ret	;@0E8EC
 @@2:	mov	cx, 7Eh	;@0E8ED
 	jmp	ERROR_REPORT	;@0E8F0
-L0E8F3:	mov	ax, word ptr ds:[5162h]	;@0E8F3
+; SEGATTR_VIRTUAL: the SEGMENT attribute VIRTUAL.
+SEGATTR_VIRTUAL:	mov	ax, word ptr ds:[5162h]	;@0E8F3
 	mov	word ptr ds:[56EAh], ax	;@0E8F6
 	or	byte ptr ds:[56EDh], 2	;@0E8F9
 	ret	;@0E8FE
-L0E8FF:	mov	al, 0	;@0E8FF
+; SEGATTR_READONLY: the SEGMENT attribute READONLY.
+SEGATTR_READONLY:	mov	al, 0	;@0E8FF
 	jmp	short L0E90D	;@0E901
-L0E903:	mov	al, 1	;@0E903
+; SEGATTR_EXECONLY: the SEGMENT attribute EXECONLY.
+SEGATTR_EXECONLY:	mov	al, 1	;@0E903
 	jmp	short L0E90D	;@0E905
-L0E907:	mov	al, 2	;@0E907
+; SEGATTR_EXECREAD: the SEGMENT attribute EXECREAD.
+SEGATTR_EXECREAD:	mov	al, 2	;@0E907
 	jmp	short L0E90D	;@0E909
 	db	0B0h, 3	;@0E90B
 L0E90D:	test	byte ptr ds:[56EDh], 0E0h	;@0E90D
