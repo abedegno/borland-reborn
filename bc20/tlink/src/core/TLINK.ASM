@@ -152,7 +152,7 @@ CTRL_BREAK_HANDLER:	push	ax	;@00155
 	mov	bx, word ptr ds:[22h]	;@00165
 	call	CLOSE_FILE	;@00169
 	mov	word ptr ds:[22h], 0FFFFh	;@0016C
-	call	L09353	;@00172
+	call	DELETE_OUTPUT	;@00172
 	call	SHUTDOWN	;@00175
 @@1:	pop	ds	;@00178
 	pop	dx	;@00179
@@ -972,7 +972,7 @@ READ_CONFIG:	push	bp	;@00997
 	int	21h	;@009D8
 	cmp	al, 3	;@009DA
 	jb	@@4	;@009DC
-	call L09686	;@009DE
+	call FIND_PROGRAM_PATH	;@009DE
 	jb	@@4	;@009E1
 	push	ss	;@009E3
 	lea	cx, [bp-8Ah]	;@009E4
@@ -2016,7 +2016,7 @@ ALLOC_SYMBOL:	push	ax	;@017D8
 @@2:	call	POOL_ALLOC_CHAIN	;@01806
 	pop	bx	;@01809
 	jae	@@1	;@0180A
-	jmp L09219	;@0180C
+	jmp GOTO_TABLE_OVERFLOW	;@0180C
 ; ADD_EXTERN: give the name at ES:BX a symbol if it has none (flags DL), and append the
 ; symbol to the module's list of externals (782h/784h).
 ADD_EXTERN:	mov	ax, word ptr es:[bx]	;@0180F
@@ -4213,7 +4213,7 @@ P2_COMENT_E5:	push	bp	;@02AAB
 	mov	si, word ptr ds:[3E0h]	;@02BDC
 	jmp	@@9	;@02BE0
 ; SEGMENT_INDEX_BASE: for segment index BX of the module, its base: AX = the segment's
-; frame and BX = 1 for a plain segment; for an absolute or common one, the result of L093E8
+; frame and BX = 1 for a plain segment; for an absolute or common one, the result of FRAME_OF_SEGMENT
 ; with BX = 0.
 SEGMENT_INDEX_BASE:	dec	bx	;@02BE2
 	xchg	ax, bx	;@02BE3
@@ -4229,7 +4229,7 @@ SEGMENT_INDEX_BASE:	dec	bx	;@02BE2
 	mov	si, word ptr es:[si]	;@02BFF
 	test	al, 0E0h	;@02C02
 	je	@@2	;@02C04
-	call	L093E8	;@02C06
+	call	FRAME_OF_SEGMENT	;@02C06
 	xor	bx, bx	;@02C09
 @@1:	ret	;@02C0B
 @@2:	mov	ax, si	;@02C0C
@@ -6135,7 +6135,7 @@ P2_LINNUM:	cmp	byte ptr ds:[3478h], 0	;@03E14
 	push	si	;@03EBB
 	call	PUT_INLINE	;@03EBC
 	db	11h, 'Line numbers for '	;@03EBF
-	call	L09A0A	;@03ED1
+	call	PUT_STRING_54BB	;@03ED1
 	mov	al, 28h	;@03ED4
 	call	PUT_CHAR	;@03ED6
 	call	PUT_MODULE_NAME	;@03ED9
@@ -6157,7 +6157,7 @@ P2_LINNUM:	cmp	byte ptr ds:[3478h], 0	;@03E14
 	lodsw	;@03F0A
 	push	cx	;@03F0B
 	mov	cx, 5	;@03F0C
-	call	L092F5	;@03F0F
+	call	PUT_DECIMAL_PADDED	;@03F0F
 	pop	cx	;@03F12
 	mov	al, 20h	;@03F13
 	call	PUT_CHAR	;@03F15
@@ -8031,7 +8031,7 @@ RESET_SEGMENT_MARKS:	push	si	;@050D8
 	push	word ptr es:[si+4]	;@05177
 	mov	es, word ptr ds:[77Eh]	;@0517B
 	mov	si, word ptr es:[si]	;@0517F
-	call L093E8	;@05182
+	call FRAME_OF_SEGMENT	;@05182
 	pop	si	;@05185
 	push	si	;@05186
 	and	si, 3	;@05187
@@ -11722,7 +11722,7 @@ MAP_SEGMENT_LINE:	push	bp	;@078B4
 	mov	cl, 4	;@07959
 	mov	ax, word ptr [bp-0Ah]	;@0795B
 	mov	dx, word ptr [bp-0Ch]	;@0795E
-	call	L0931E	;@07961
+	call	PUT_LINEAR_ADDRESS	;@07961
 	mov	ax, word ptr [bp-0Eh]	;@07964
 	mov	dx, word ptr [bp-10h]	;@07967
 	cmp	dx, word ptr [bp-0Ch]	;@0796A
@@ -11731,13 +11731,13 @@ MAP_SEGMENT_LINE:	push	bp	;@078B4
 	jbe	@@5	;@07972
 @@4:	sub	ax, 1	;@07974
 	sbb	dx, 0	;@07977
-@@5:	call	L0931E	;@0797A
+@@5:	call	PUT_LINEAR_ADDRESS	;@0797A
 	mov	ax, word ptr [bp-0Eh]	;@0797D
 	mov	dx, word ptr [bp-10h]	;@07980
 	sub	ax, word ptr [bp-0Ah]	;@07983
 	sbb	dx, word ptr [bp-0Ch]	;@07986
 	sub	bx, bx	;@07989
-	call	L0931E	;@0798B
+	call	PUT_LINEAR_ADDRESS	;@0798B
 	jmp	short @@8	;@0798E
 @@6:	jmp	short @@9	;@07990
 @@7:	mov	al, 20h	;@07992
@@ -12339,7 +12339,7 @@ L07FA1:	push	si	;@07FA1
 	add	dx, word ptr ds:[3FEh]	;@07FCF
 	mov	ax, 8	;@07FD3
 	mov	si, 695h	;@07FD6
-	call	L08A4F	;@07FD9
+	call	IMAGE_PUT_BUFFER	;@07FD9
 	inc	word ptr ds:[4A0h]	;@07FDC
 	mov	ax, word ptr ds:[3F2h]	;@07FE0
 	mov	dx, word ptr ds:[3F4h]	;@07FE3
@@ -12418,7 +12418,7 @@ L0804E:	mov	bx, word ptr ds:[45Ch]	;@0804E
 	mov	ax, 0Ch	;@0809C
 	pop	bx	;@0809F
 	pop	ds	;@080A0
-	call	L08A45	;@080A1
+	call	IMAGE_PUT	;@080A1
 	test	word ptr ds:[47Ah], 8	;@080A4
 	je	@@4	;@080AA
 	mov	ah, 2Ah	;@080AC
@@ -12437,7 +12437,7 @@ L0804E:	mov	bx, word ptr ds:[45Ch]	;@0804E
 	pop	dx	;@080CF
 	mov	ax, 4	;@080D0
 	mov	si, 40Ch	;@080D3
-	call	L08A4F	;@080D6
+	call	IMAGE_PUT_BUFFER	;@080D6
 @@3:	ret	;@080D9
 @@4:	add	sp, 2	;@080DA
 	jmp	@@3	;@080DD
@@ -12477,7 +12477,7 @@ L08137:	mov	dx, word ptr ds:[476h]	;@08137
 	mov	cx, word ptr ds:[478h]	;@08144
 	mov	ax, 2	;@08148
 	mov	si, 47Ch	;@0814B
-	call	L08A4F	;@0814E
+	call	IMAGE_PUT_BUFFER	;@0814E
 @@1:	ret	;@08151
 L08152:	push	ax	;@08152
 	push	bx	;@08153
@@ -12517,7 +12517,7 @@ L08152:	push	ax	;@08152
 	sub	cx, cx	;@081B1
 	mov	ax, 20h	;@081B3
 	mov	si, 670h	;@081B6
-	call	L08A4F	;@081B9
+	call	IMAGE_PUT_BUFFER	;@081B9
 	pop	si	;@081BC
 	pop	di	;@081BD
 	pop	dx	;@081BE
@@ -12556,7 +12556,7 @@ L081C3:	push	ax	;@081C3
 	mov	cx, word ptr es:[si+8]	;@08210
 	mov	ax, 5	;@08214
 	mov	si, 690h	;@08217
-	call	L08A4F	;@0821A
+	call	IMAGE_PUT_BUFFER	;@0821A
 	pop	si	;@0821D
 	jmp	@@1	;@0821E
 @@2:	pop	si	;@08220
@@ -12627,7 +12627,7 @@ WRITE_FBOV_HEADER:	push	si	;@0825B
 	mov	dx, word ptr ds:[418h]	;@082B1
 	add	dx, word ptr ds:[3FEh]	;@082B5
 	mov	si, 662h	;@082B9
-	call	L08A4F	;@082BC
+	call	IMAGE_PUT_BUFFER	;@082BC
 	pop	di	;@082BF
 	pop	si	;@082C0
 	ret	;@082C1
@@ -12785,7 +12785,7 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	mov	cx, 40h	;@0844C
 	shr	cx, 1	;@0844F
 	rep stosw	;@08451
-	call	L08CE9	;@08453
+	call	CHECK_DEBUG_REQUEST	;@08453
 	mov	word ptr ds:[38Fh], 0	;@08456
 	mov	ax, 10h	;@0845C
 	cmp	byte ptr ds:[14h], ah	;@0845F
@@ -13351,12 +13351,15 @@ COM_OFFSET:	sub	ax, word ptr ds:[0C33h]	;@089C0
 	rep stosw	;@08A40
 	pop	di	;@08A42
 	jmp	@@3	;@08A43
-L08A45:	mov	word ptr ds:[3456h], di	;@08A45
+; IMAGE_PUT, IMAGE_PUT_BUFFER: copy AX bytes to the output image at the address DX:CX, from
+; DI:BX (IMAGE_PUT) or from the buffer at 47Eh (IMAGE_PUT_BUFFER), through the image's 8 KB
+; pages.
+IMAGE_PUT:	mov	word ptr ds:[3456h], di	;@08A45
 	mov	word ptr ds:[3454h], bx	;@08A49
-	jmp	short L08A59	;@08A4D
-L08A4F:	mov	word ptr ds:[3456h], ds	;@08A4F
+	jmp	short IMAGE_PUT_COMMON	;@08A4D
+IMAGE_PUT_BUFFER:	mov	word ptr ds:[3456h], ds	;@08A4F
 	mov	word ptr ds:[3454h], 47Eh	;@08A53
-L08A59:	push	ax	;@08A59
+IMAGE_PUT_COMMON:	push	ax	;@08A59
 	push	bx	;@08A5A
 	push	cx	;@08A5B
 @@1:	call	ADDRESS_TO_COM_OFFSET	;@08A5C
@@ -13485,7 +13488,8 @@ IMAGE_WRITE:	push	bx	;@08B1D
 	jb	@@2	;@08B5E
 	mov	word ptr ds:[484h], di	;@08B60
 	jmp	@@2	;@08B64
-L08B66:	push	di	;@08B66
+; HASH_NAME_547A: hash the name in the buffer at 547Ah; AX = its entry, or FFFFh when empty.
+HASH_NAME_547A:	push	di	;@08B66
 	push	si	;@08B67
 	push	bx	;@08B68
 	push	cx	;@08B69
@@ -13508,7 +13512,9 @@ L08B66:	push	di	;@08B66
 	pop	si	;@08B97
 	pop	di	;@08B98
 	ret	;@08B99
-L08B9A:	push	di	;@08B9A
+; COPY_NAME_547A: copy the zero-ended name at SI to the counted buffer at 547Ah (64 bytes at
+; most).
+COPY_NAME_547A:	push	di	;@08B9A
 	push	bx	;@08B9B
 	mov	di, 547Bh	;@08B9C
 	mov	cx, 40h	;@08B9F
@@ -13532,7 +13538,8 @@ RESET_PASS:	push	ds	;@08BBA
 	mov	word ptr ds:[82Ch], 0	;@08BC6
 	pop	ds	;@08BCC
 	ret	;@08BCD
-L08BCE:	push	ds	;@08BCE
+; ADD_UNIQUE_WORD: add AX to the word table at 82Eh unless it is there.
+ADD_UNIQUE_WORD:	push	ds	;@08BCE
 	mov	ds, word ptr cs:DATA_SEGMENT	;@08BCF
 	xor	di, di	;@08BD4
 	mov	es, word ptr ds:[82Eh]	;@08BD6
@@ -13550,15 +13557,17 @@ L08BCE:	push	ds	;@08BCE
 @@3:	mov	word ptr es:[di], ax	;@08BF4
 @@4:	pop	ds	;@08BF7
 	ret	;@08BF8
-L08BF9:	push	si	;@08BF9
+; NOTE_NAME: the zero-ended name at SI+2: copied, hashed and kept in the word table at 82Eh
+; (FFFEh for an empty name).
+NOTE_NAME:	push	si	;@08BF9
 	inc	si	;@08BFA
 	inc	si	;@08BFB
 	mov	ax, 0FFFEh	;@08BFC
 	cmp	byte ptr [si], 0	;@08BFF
 	je	@@1	;@08C02
-	call	L08B9A	;@08C04
-	call	L08B66	;@08C07
-@@1:	call	L08BCE	;@08C0A
+	call	COPY_NAME_547A	;@08C04
+	call	HASH_NAME_547A	;@08C07
+@@1:	call	ADD_UNIQUE_WORD	;@08C0A
 	pop	si	;@08C0D
 	ret	;@08C0E
 ; NE_IGNORE_OVERLAYS: overlays mean nothing in a Windows or OS/2 executable.
@@ -13611,7 +13620,7 @@ NE_IGNORE_OVERLAYS:	push	bx	;@08C0F
 	mov	es, word ptr cs:DATA_SEGMENT	;@08C8A
 	lds	bx, dword ptr es:[132h]	;@08C8F
 	mov	ds, word ptr [bx]	;@08C94
-@@5:	call	L08BF9	;@08C96
+@@5:	call	NOTE_NAME	;@08C96
 	jmp	short @@10	;@08C99
 @@6:	call	RESET_PASS	;@08C9B
 	jmp	short @@10	;@08C9E
@@ -13632,7 +13641,9 @@ NE_IGNORE_OVERLAYS:	push	bx	;@08C0F
 	pop	ds	;@08CBD
 	pop	bx	;@08CBE
 	ret	;@08CBF
-L08CC0:	push	bx	;@08CC0
+; FIND_DEBUG_ENTRY: walk the list at SI for an entry marked FFh, kind 3; finding one sets 14h
+; (debug information wanted).
+FIND_DEBUG_ENTRY:	push	bx	;@08CC0
 	push	es	;@08CC1
 	les	bx, dword ptr ds:[132h]	;@08CC2
 	mov	es, word ptr es:[bx]	;@08CC6
@@ -13649,12 +13660,13 @@ L08CC0:	push	bx	;@08CC0
 @@3:	pop	es	;@08CE6
 	pop	bx	;@08CE7
 	ret	;@08CE8
-L08CE9:	push	si	;@08CE9
+; CHECK_DEBUG_REQUEST: FIND_DEBUG_ENTRY in the lists at 136h and 13Ch.
+CHECK_DEBUG_REQUEST:	push	si	;@08CE9
 	mov	si, word ptr ds:[136h]	;@08CEA
-	call	L08CC0	;@08CEE
+	call	FIND_DEBUG_ENTRY	;@08CEE
 	jb	@@1	;@08CF1
 	mov	si, word ptr ds:[13Ch]	;@08CF3
-	call	L08CC0	;@08CF7
+	call	FIND_DEBUG_ENTRY	;@08CF7
 	jae	@@2	;@08CFA
 @@1:	mov	byte ptr ds:[14h], 1	;@08CFC
 @@2:	pop	si	;@08D01
@@ -13889,7 +13901,9 @@ PROCESS_FILES:	push	bp	;@08D03
 @@23:	mov	sp, bp	;@08F5D
 	pop	bp	;@08F5F
 	ret	;@08F60
-L08F61	dd	L08FDD	;@08F61
+; HEAP_CALLBACK_PTR, HEAP_CALLBACK: the far routine the heap calls back (retf 8): for request 1,
+; it clears 0Ah and the block's flag byte; it returns 1.
+HEAP_CALLBACK_PTR	dd	HEAP_CALLBACK	;@08F61
 @@24:	push	si	;@08F65
 	push	di	;@08F66
 	push	ax	;@08F67
@@ -13927,8 +13941,8 @@ L08F61	dd	L08FDD	;@08F61
 	push	ds	;@08FB0
 	lea	ax, [si+0Ch]	;@08FB1
 	push	ax	;@08FB4
-	push	word ptr cs:L08F61+2	;@08FB5
-	push	word ptr cs:L08F61	;@08FBA
+	push	word ptr cs:HEAP_CALLBACK_PTR+2	;@08FB5
+	push	word ptr cs:HEAP_CALLBACK_PTR	;@08FBA
 	call	far ptr SET_NODE_INFO	;@08FBF
 	push	ds	;@08FC4
 	mov	si, word ptr ds:[494h]	;@08FC5
@@ -13942,7 +13956,7 @@ L08F61	dd	L08FDD	;@08F61
 	pop	di	;@08FDA
 	pop	si	;@08FDB
 	ret	;@08FDC
-L08FDD:	push	bp	;@08FDD
+HEAP_CALLBACK:	push	bp	;@08FDD
 	mov	bp, sp	;@08FDE
 	push	ds	;@08FE0
 	mov	ds, word ptr cs:DATA_SEGMENT	;@08FE1
@@ -14202,7 +14216,8 @@ HASH_NAME:	push	bp	;@0910F
 @@15:	call	POOL_ALLOC_CHAIN	;@09213
 	pop	bx	;@09216
 	jae	@@12	;@09217
-L09219:	call	TABLE_OVERFLOW	;@09219
+; GOTO_TABLE_OVERFLOW: TABLE_OVERFLOW, for a jump from further away.
+GOTO_TABLE_OVERFLOW:	call	TABLE_OVERFLOW	;@09219
 ; FIND_NAME: look a name up in the hash table; carry set when it is not there.
 FIND_NAME:	call	HASH_NAME	;@0921C
 	cmp	word ptr es:[bx], -1	;@0921F
@@ -14299,7 +14314,8 @@ SORT:	cmp	cx, 2	;@09252
 	or	dx, dx	;@092F0
 	jne	@@6	;@092F2
 	ret	;@092F4
-L092F5:	cmp	ax, 0Ah	;@092F5
+; PUT_DECIMAL_PADDED: AX in decimal, padded to CX columns (recursive, a digit per call).
+PUT_DECIMAL_PADDED:	cmp	ax, 0Ah	;@092F5
 	jb	@@1	;@092F8
 	push	dx	;@092FA
 	push	bx	;@092FB
@@ -14308,7 +14324,7 @@ L092F5:	cmp	ax, 0Ah	;@092F5
 	div	bx	;@09301
 	pop	bx	;@09303
 	dec	cx	;@09304
-	call	L092F5	;@09305
+	call	PUT_DECIMAL_PADDED	;@09305
 	mov	ax, dx	;@09308
 	pop	dx	;@0930A
 	jmp	short @@3	;@0930B
@@ -14321,7 +14337,8 @@ L092F5:	cmp	ax, 0Ah	;@092F5
 @@3:	add	al, 30h	;@09318
 	call	PUT_CHAR	;@0931A
 	ret	;@0931D
-L0931E:	mov	dh, 0Fh	;@0931E
+; PUT_LINEAR_ADDRESS: the frame BX and offset AX as one five-digit hex address, then "H ".
+PUT_LINEAR_ADDRESS:	mov	dh, 0Fh	;@0931E
 	and	dl, dh	;@09320
 	and	dh, al	;@09322
 	xor	al, dh	;@09324
@@ -14346,7 +14363,9 @@ PUT_NAME_PADDED:	push	cx	;@0933D
 @@2:	call PUT_CHAR	;@0934E
 	pop	cx	;@09351
 	ret	;@09352
-L09353:	push	ds	;@09353
+; DELETE_OUTPUT: after errors, delete the output file TLINK began (its name at 138h), if it
+; made one.
+DELETE_OUTPUT:	push	ds	;@09353
 	mov	ds, word ptr cs:DATA_SEGMENT	;@09354
 	cmp	byte ptr ds:[152h], 0	;@09359
 	pop	ds	;@0935E
@@ -14405,7 +14424,9 @@ L093A1:	push	ax	;@093A1
 	add	sp, 2	;@093E3
 @@4:	pop	ax	;@093E6
 	ret	;@093E7
-L093E8:	push	si	;@093E8
+; FRAME_OF_SEGMENT: AX = the frame of the segment record at ES:SI: its own, or (for a
+; segment in a group or overlay, unless 17h is set) its frame record's.
+FRAME_OF_SEGMENT:	push	si	;@093E8
 	mov	es, word ptr ds:[79Eh]	;@093E9
 	mov	ax, word ptr es:[si+6]	;@093ED
 	cmp	byte ptr ds:[17h], 0	;@093F1
@@ -14710,7 +14731,9 @@ FIND_ENV_STRING:	push	bp	;@09655
 	mov	sp, bp	;@09680
 	pop	bp	;@09682
 	ret	0Ah	;@09683
-L09686:	push	es	;@09686
+; FIND_PROGRAM_PATH: (DOS 3 and later) the path TLINK was run from, after the environment's
+; strings, so that TLINK.CFG can be looked for in its directory.
+FIND_PROGRAM_PATH:	push	es	;@09686
 	push	cx	;@09687
 	push	di	;@09688
 	db	0BFh	;@09689
@@ -14998,7 +15021,9 @@ PUT_NAME_STRING:	push	ax	;@098A5
 	push	cx	;@098A6
 	mov	cx, 3Fh	;@098A7
 	jmp	PUT_PSTRING_MASKED	;@098AA
-L098AC:	push	ds	;@098AC
+; PUT_ASCIIZ: copy the zero-ended string at SI to the output buffer, flushing it when full
+; (7540h).
+PUT_ASCIIZ:	push	ds	;@098AC
 	push	es	;@098AD
 	mov	es, word ptr cs:DATA_SEGMENT	;@098AE
 	cld	;@098B3
@@ -15192,16 +15217,19 @@ PUT_DECIMAL:	push	ax	;@099C7
 	pop	bx	;@099F9
 	pop	ax	;@099FA
 	ret	;@099FB
-L099FC:	call	PUT_DECIMAL	;@099FC
+; PUT_DECIMAL_FLUSH: PUT_DECIMAL, flushing the output buffer when full (nothing calls this
+; entry).
+PUT_DECIMAL_FLUSH:	call	PUT_DECIMAL	;@099FC
 	cmp	di, 7540h	;@099FF
 	jae	@@1	;@09A03
 	ret	;@09A05
 @@1:	call	FLUSH_OUTPUT	;@09A06
 	ret	;@09A09
-L09A0A:	push	ds	;@09A0A
+; PUT_STRING_54BB: PUT_ASCIIZ of the string at 54BBh.
+PUT_STRING_54BB:	push	ds	;@09A0A
 	push	bx	;@09A0B
 	mov	si, 54BBh	;@09A0C
-	call	L098AC	;@09A0F
+	call	PUT_ASCIIZ	;@09A0F
 	pop	bx	;@09A12
 	pop	ds	;@09A13
 	ret	;@09A14
@@ -16074,7 +16102,9 @@ NE_ALIGNMENT:	push	bp	;@0A176
 	mov	ax, 12h	;@0A2B3
 	push	ax	;@0A2B6
 	call FATAL	; "Segment too large for segment table"	;@0A2B7
-L0A2BA:	mov	ax, word ptr ds:[7652h]	;@0A2BA
+; WRITE_NE_SEGMENT_TABLE: (Windows output) the NE segment table, 8 bytes a segment, at the
+; header's segment-table offset (6BFh, from the header's place 7652h).
+WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[7652h]	;@0A2BA
 	add	ax, word ptr ds:[6BFh]	;@0A2BD
 	xor	bx, bx	;@0A2C1
 @@1:	cmp	bx, word ptr ds:[79Ch]	;@0A2C3
@@ -16093,7 +16123,9 @@ L0A2BA:	mov	ax, word ptr ds:[7652h]	;@0A2BA
 @@2:	add	bx, 14h	;@0A2E7
 	jmp	@@1	;@0A2EA
 @@3:	ret	;@0A2EC
-L0A2ED:	mov	cx, word ptr ds:[7C4h]	;@0A2ED
+; WRITE_NE_MODULE_REFS: the NE module-reference table (7C4h bytes from the pool at 7C6h), at
+; its offset (6C5h).
+WRITE_NE_MODULE_REFS:	mov	cx, word ptr ds:[7C4h]	;@0A2ED
 	jcxz	@@1	;@0A2F1
 	push	ds	;@0A2F3
 	push	si	;@0A2F4
@@ -16106,7 +16138,9 @@ L0A2ED:	mov	cx, word ptr ds:[7C4h]	;@0A2ED
 	pop	si	;@0A306
 	pop	ds	;@0A307
 @@1:	ret	;@0A308
-L0A309:	xor	bx, bx	;@0A309
+; WRITE_NE_IMPORTED_NAMES: the NE imported-names table (the names in the table at 7CEh), at
+; its offset (6C7h), after its first byte.
+WRITE_NE_IMPORTED_NAMES:	xor	bx, bx	;@0A309
 	mov	cx, word ptr ds:[7652h]	;@0A30B
 	add	cx, word ptr ds:[6C7h]	;@0A30F
 	inc	cx	;@0A313
@@ -16183,10 +16217,10 @@ L0A35C:	push	bx	;@0A35C
 	ret	;@0A3B4
 ; WRITE_NE_TABLES: the tables of a new executable, in file order.
 WRITE_NE_TABLES:	call	WARN_NO_START	;@0A3B5
-	call	L0A2BA	;@0A3B8
+	call	WRITE_NE_SEGMENT_TABLE	;@0A3B8
 	call	L0B5D0	;@0A3BB
-	call	L0A2ED	;@0A3BE
-	call	L0A309	;@0A3C1
+	call	WRITE_NE_MODULE_REFS	;@0A3BE
+	call	WRITE_NE_IMPORTED_NAMES	;@0A3C1
 	call	L0B608	;@0A3C4
 	call	L0B5EE	;@0A3C7
 	call	L0A35C	;@0A3CA
@@ -16377,7 +16411,9 @@ DEFAULT_MODULE_NAME:	push	bx	;@0A592
 	pop	si	;@0A5ED
 	pop	bx	;@0A5EE
 	ret	;@0A5EF
-L0A5F0:	push	bx	;@0A5F0
+; DEFAULT_DESCRIPTION: the description when the .DEF file gives none: made from the module
+; name (76A8h, or DEFAULT_MODULE_NAME) in the buffer at 3E7Bh.
+DEFAULT_DESCRIPTION:	push	bx	;@0A5F0
 	push	cx	;@0A5F1
 	push	si	;@0A5F2
 	push	di	;@0A5F3
@@ -16413,13 +16449,15 @@ L0A5F0:	push	bx	;@0A5F0
 	pop	cx	;@0A62C
 	pop	bx	;@0A62D
 	ret	;@0A62E
-L0A62F:	cmp	word ptr ds:[769Ch], 0	;@0A62F
+; DEF_FILL_DEFAULTS: after the .DEF file, fill in what it left out: the module name (769Ch),
+; the description (768Ch), and the program's kind.
+DEF_FILL_DEFAULTS:	cmp	word ptr ds:[769Ch], 0	;@0A62F
 	jne	@@1	;@0A634
 	call	DEFAULT_MODULE_NAME	;@0A636
 	mov	word ptr ds:[769Ch], ax	;@0A639
 @@1:	cmp	word ptr ds:[768Ch], 0	;@0A63C
 	jne	@@2	;@0A641
-	call	L0A5F0	;@0A643
+	call	DEFAULT_DESCRIPTION	;@0A643
 	mov	word ptr ds:[768Ch], ax	;@0A646
 @@2:	cmp	byte ptr ds:[17h], 0	;@0A649
 	je	@@4	;@0A64E
@@ -16454,7 +16492,7 @@ DEF_TOKEN:	push	es	;@0A699
 	je	@@1	;@0A6A2
 	cmp	al, 2	;@0A6A4
 	jne	@@2	;@0A6A6
-	call	L0AC53	;@0A6A8
+	call	FIND_DEF_KEYWORD	;@0A6A8
 	jae	@@2	;@0A6AB
 @@1:	push	ax	;@0A6AD
 	call	L0ACF1	;@0A6AE
@@ -16462,7 +16500,8 @@ DEF_TOKEN:	push	es	;@0A699
 @@2:	pop	di	;@0A6B2
 	pop	es	;@0A6B3
 	ret	;@0A6B4
-L0A6B5:	push	ax	;@0A6B5
+; COPY_COUNTED_3EFA: copy the counted string at SI to the buffer at 3EFAh.
+COPY_COUNTED_3EFA:	push	ax	;@0A6B5
 	push	cx	;@0A6B6
 	push	di	;@0A6B7
 	push	es	;@0A6B8
@@ -16530,9 +16569,11 @@ L0A706:	push	ds	;@0A706
 ; DEF_SYNTAX_ERROR: message 13 ("Syntax error") for the .DEF file, then back to the
 ; section loop with its saved stack.
 DEF_SYNTAX_ERROR:	mov	ax, 0Dh	;@0A72B
-L0A72E:	mov	cx, word ptr ds:[76B3h]	;@0A72E
+; DEF_ERROR_EXIT, DEF_RETURN: leave the .DEF reader with the error in AX (from the section
+; loop's saved stack), or with none.
+DEF_ERROR_EXIT:	mov	cx, word ptr ds:[76B3h]	;@0A72E
 	mov	sp, word ptr ds:[76B1h]	;@0A732
-	jmp	short L0A790	;@0A736
+	jmp	short DEF_RETURN	;@0A736
 DEF_END_OF_FILE:	mov	bx, 768Ah	;@0A738
 	cmp	byte ptr [bx], 0	;@0A73B
 	je	@@1	;@0A73E
@@ -16563,7 +16604,7 @@ DEF_END_OF_FILE:	mov	bx, 768Ah	;@0A738
 	mov	al, 1	;@0A789
 @@6:	mov	byte ptr ds:[76AAh], al	;@0A78B
 	xor	ax, ax	;@0A78E
-L0A790:	pop	di	;@0A790
+DEF_RETURN:	pop	di	;@0A790
 	pop	si	;@0A791
 	pop	ds	;@0A792
 	mov	sp, bp	;@0A793
@@ -16587,7 +16628,7 @@ DEF_READ:	mov	dx, 367Ah	;@0A797
 	mov	word ptr ds:[7688h], ax	;@0A7BE
 	ret	;@0A7C1
 @@2:	mov	ax, 0Eh	;@0A7C2
-	jmp	L0A72E	;@0A7C5
+	jmp	DEF_ERROR_EXIT	;@0A7C5
 
 ; the lexer's handler for each character class (below)
 DEF_CLASS_HANDLERS	dw	DEF_CLASS_BAD, DEF_CLASS_SPACE, DEF_CLASS_EOF, DEF_CLASS_NEWLINE, DEF_CLASS_NUMBER, DEF_CLASS_WORD, DEF_CLASS_PUNCT, DEF_CLASS_QUOTED, DEF_CLASS_COMMENT	;@0A7C8
@@ -16699,13 +16740,13 @@ DEF_CLASS_NUMBER:	xor	bx, bx	;@0A8D3
 	call	DEF_READ	;@0A934
 @@8:	lodsb	;@0A937
 	call	HEX_VALUE	;@0A938
-	jb	L0A964	;@0A93B
+	jb	GOTO_DEF_SYNTAX_ERROR	;@0A93B
 	xor	bx, bx	;@0A93D
 @@9:	xchg	ax, bx	;@0A93F
 	mul	word ptr cs:DEFAULT_STUB+161	;@0A940
-	jb	L0A964	;@0A945
+	jb	GOTO_DEF_SYNTAX_ERROR	;@0A945
 	add	bx, ax	;@0A947
-	jb	L0A964	;@0A949
+	jb	GOTO_DEF_SYNTAX_ERROR	;@0A949
 	push	bx	;@0A94B
 	cmp	si, word ptr ds:[7688h]	;@0A94C
 	jb	@@10	;@0A950
@@ -16718,10 +16759,11 @@ DEF_CLASS_NUMBER:	xor	bx, bx	;@0A8D3
 	mov	al, 4	;@0A95D
 	mov	word ptr ds:[7686h], si	;@0A95F
 	ret	;@0A963
-L0A964:	jmp	DEF_SYNTAX_ERROR	;@0A964
+; GOTO_DEF_SYNTAX_ERROR: DEF_SYNTAX_ERROR, for a jump from further away.
+GOTO_DEF_SYNTAX_ERROR:	jmp	DEF_SYNTAX_ERROR	;@0A964
 DEF_CLASS_WORD:	mov	di, 3E7Bh	;@0A967
 @@1:	cmp	di, 3EFAh	;@0A96A
-	jae	L0A964	;@0A96E
+	jae	GOTO_DEF_SYNTAX_ERROR	;@0A96E
 	stosb	;@0A970
 	cmp	si, word ptr ds:[7688h]	;@0A971
 	jb	@@2	;@0A975
@@ -16804,7 +16846,9 @@ DEF_CLASS_QUOTED:	mov	di, 3E7Bh	;@0A9A5
 	db	8, 'READONLY', 9, 'READWRITE', 8, 'REALMODE', 0Ch, 'RESIDENTNAME'
 	db	8, 'SEGMENTS', 6, 'SHARED', 6, 'SINGLE', 9, 'STACKSIZE', 4, 'STUB'
 	db	7, 'WINDOWS'
-L0AC53:	push	ax	;@0AC53
+; FIND_DEF_KEYWORD: look the counted word at BX up in the .DEF keyword table (25h entries of
+; 8 bytes at 0A9F7h).
+FIND_DEF_KEYWORD:	push	ax	;@0AC53
 	mov	dx, bx	;@0AC54
 	mov	al, byte ptr [bx]	;@0AC56
 	xor	ah, ah	;@0AC58
@@ -16824,7 +16868,7 @@ L0AC53:	push	ax	;@0AC53
 	stc	;@0AC74
 	ret	;@0AC75
 @@3:	mov	si, dx	;@0AC76
-	call	L0A6B5	;@0AC78
+	call	COPY_COUNTED_3EFA	;@0AC78
 	inc	si	;@0AC7B
 	pop	di	;@0AC7C
 	push	cx	;@0AC7D
@@ -17002,7 +17046,7 @@ L0ADFF:	mov	byte ptr ds:[768Bh], 1	;@0ADFF
 L0AE06:	mov	byte ptr ds:[768Bh], 0	;@0AE06
 	jmp	L0ADB7	;@0AE0B
 L0AE0D:	mov	ax, 10h	;@0AE0D
-	jmp	L0A72E	;@0AE10
+	jmp	DEF_ERROR_EXIT	;@0AE10
 L0AE13:	mov	cl, 1	;@0AE13
 	mov	di, 768Eh	;@0AE15
 	mov	si, 7690h	;@0AE18
@@ -17293,7 +17337,7 @@ L0B019:	call	DEF_TOKEN	;@0B019
 @@10:	call	DEF_TOKEN	;@0B0C9
 	jmp	L0B019	;@0B0CC
 @@11:	mov	ax, 0Fh	;@0B0CF
-	jmp	L0A72E	;@0B0D2
+	jmp	DEF_ERROR_EXIT	;@0B0D2
 @@12:	call	L0B0DA	;@0B0D5
 	jmp	@@10	;@0B0D8
 L0B0DA:	push	bx	;@0B0DA
@@ -18561,7 +18605,7 @@ DEF_DEFAULTS:	push	ds	;@0BC1F
 	pop	ax	;@0BCB5
 	and	ax, ax	;@0BCB6
 	jne	@@7	;@0BCB8
-@@5:	call	L0A62F	;@0BCBA
+@@5:	call	DEF_FILL_DEFAULTS	;@0BCBA
 	push	ds	;@0BCBD
 	pop	es	;@0BCBE
 	mov	di, 347Ah	;@0BCBF
