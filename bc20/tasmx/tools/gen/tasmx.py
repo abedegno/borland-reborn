@@ -93,3 +93,7 @@ for _ta, _xa in zip(_kwtable(_timg, 0x15F60), _kwtable(_img, 0x16710)):
         NAMES[_xa] = _nm; _used.add(_nm)
 
 _LABADDR = {v: k for k, v in NAMES.items()}
+
+# and the start of each raw run the drafts above left in the code (../../tools/rawstarts.py):
+# code reached only through tables
+ENTRIES += __import__("json").load(open(os.path.join(SPEC_DIR, "rawentries.json")))
