@@ -63,8 +63,8 @@ DGROUP	group	DATA,BSS
 	public	L143D4
 	public	L14475
 	extrn	MUL_32_RESULT:near
-	extrn	L0F0A1:far
-	extrn	L0F3C5:near
+	extrn	RECLAIM_MEMORY:far
+	extrn	SELECT_DISPATCHER:near
 	extrn	L0FA44:near
 	extrn	FREE_BLOCK:near
 	extrn	LARGEST_FREE_BLOCK:near
@@ -196,7 +196,7 @@ EMIT_INIT:	xor	ax, ax	;@0334C
 	xor	al, al	;@03364
 	rep stosb	;@03366
 	mov	word ptr ds:[5160h], 6020h	;@03368
-	call	L0F3C5	;@0336E
+	call	SELECT_DISPATCHER	;@0336E
 	mov	word ptr ds:[5198h], 8Dh	;@03371
 	mov	word ptr ds:[5166h], 0FFF3h	;@03377
 	mov	word ptr ds:[5164h], 4040h	;@0337D
@@ -236,7 +236,7 @@ L13ADA:	xor	ax, ax	;@13ADA
 	call	LARGEST_FREE_BLOCK	;@13AEC
 	cmp	ax, 400h	;@13AEF
 	jae	@@2	;@13AF2
-	call	far ptr L0F0A1	;@13AF4
+	call	far ptr RECLAIM_MEMORY	;@13AF4
 	jae	@@1	;@13AF9
 	cmp	ax, 41h	;@13AFB
 	jae	@@3	;@13AFE

@@ -73,7 +73,7 @@ DGROUP	group	DATA,BSS
 	extrn	FAR_FATAL_FILE_ERROR:far
 	extrn	L0007A:far
 	extrn	FAR_RESET_OPERANDS:far
-	extrn	L0F0A1:far
+	extrn	RECLAIM_MEMORY:far
 	extrn	GET_TIME:near
 	extrn	GET_DATE:near
 	extrn	DOS_CREATE:near
@@ -105,7 +105,7 @@ L0FA44:	push	bx	;@0FA44
 	jmp	@@2	;@0FA60
 @@3:	pop	ds	;@0FA62
 	push	ds	;@0FA63
-	call	far ptr L0F0A1	;@0FA64
+	call	far ptr RECLAIM_MEMORY	;@0FA64
 	jae	@@1	;@0FA69
 	push	ax	;@0FA6B
 	call	L0FD6D	;@0FA6C
@@ -206,7 +206,7 @@ ALLOC_BLOCK:	push	bx	;@0FB18
 	jmp	@@2	;@0FB36
 @@3:	pop	ds	;@0FB38
 	push	ds	;@0FB39
-	call	far ptr L0F0A1	;@0FB3A
+	call	far ptr RECLAIM_MEMORY	;@0FB3A
 	jae	@@1	;@0FB3F
 	push	ax	;@0FB41
 	push	si	;@0FB42
@@ -405,7 +405,7 @@ L0FD0A:	add	ax, 5	;@0FD0A
 	cmp	ax, dx	;@0FD17
 	jae	@@2	;@0FD19
 	push	dx	;@0FD1B
-	call	far ptr L0F0A1	;@0FD1C
+	call	far ptr RECLAIM_MEMORY	;@0FD1C
 	pop	dx	;@0FD21
 	jae	@@1	;@0FD22
 @@2:	cmp	ax, 1000h	;@0FD24

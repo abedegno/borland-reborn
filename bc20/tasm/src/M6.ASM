@@ -30,13 +30,13 @@ DGROUP	group	DATA,BSS
 	public	OPERAND_VALUE
 	public	PARSE_OPERAND
 	public	ASSEMBLE_INIT
-	public	L0F093
-	public	L0F0A1
-	public	L0F0D7
+	public	ASSEMBLE_DONE
+	public	RECLAIM_MEMORY
+	public	ASSEMBLE
 	public	L0F372
-	public	L0F37A
-	public	L0F399
-	public	L0F3C5
+	public	ASSEMBLE_LINE
+	public	FREE_ALL_POOLS
+	public	SELECT_DISPATCHER
 	extrn	L00000:near
 	extrn	L00094:near
 	extrn	L000B4:near
@@ -2021,7 +2021,7 @@ L04559:	mov	bx, si	;@04559
 	push	ds	;@045A7
 	push	ss	;@045A8
 	pop	ds	;@045A9
-	db	0E8h, 18h, 0AEh	; call L0F3C5	;@045AA
+	db	0E8h, 18h, 0AEh	; call SELECT_DISPATCHER	;@045AA
 	mov	ax, word ptr ds:[5162h]	;@045AD
 	and	ax, ax	;@045B0
 	je	@@2	;@045B2
@@ -2100,7 +2100,7 @@ L04676:	push	word ptr ds:[519Ch]	;@04676
 	pop	word ptr ds:[519Ch]	;@04680
 	mov	ax, word ptr ds:[38CAh]	;@04684
 	mov	word ptr ds:[5160h], ax	;@04687
-	db	0E8h, 38h, 0ADh	; call L0F3C5	;@0468A
+	db	0E8h, 38h, 0ADh	; call SELECT_DISPATCHER	;@0468A
 	mov	ax, word ptr ds:[38CCh]	;@0468D
 	mov	word ptr ds:[5166h], ax	;@04690
 	mov	ax, word ptr ds:[38CEh]	;@04693
@@ -12745,7 +12745,7 @@ ENC_386_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0B90E
 	call	L08C18	;@0B922
 	jmp	END_OF_STATEMENT	;@0B925
 L0B928:	jmp	TOKENIZE_REST	;@0B928
-L0B92B:	jmp	L0F834	;@0B92B
+L0B92B:	jmp	ERROR_PROCESSOR	;@0B92B
 ; INS_LSS: the LSS instruction.
 INS_LSS:	mov	al, 0B2h	;@0B92E
 	jmp	short ENC_LOAD_FAR_386	;@0B930
@@ -12832,7 +12832,7 @@ ENC_DOUBLE_SHIFT:	mov	byte ptr ds:[56B8h], al	;@0B9CC
 	call	L08BA1	;@0B9E3
 	jmp	END_OF_STATEMENT	;@0B9E6
 L0B9E9:	jmp	TOKENIZE_REST	;@0B9E9
-L0B9EC:	jmp	L0F834	;@0B9EC
+L0B9EC:	jmp	ERROR_PROCESSOR	;@0B9EC
 ; INS_SETA: the SETA and SETNBE instructions.
 INS_SETA:	mov	al, 97h	;@0B9EF
 	jmp	short ENC_SETCC	;@0B9F1
@@ -12957,7 +12957,7 @@ INS_CLTS:	call	EMIT_PENDING_PROLOG	;@0BACA
 	call	EMIT_OPCODES_CL_CH	;@0BADA
 	jmp	END_OF_STATEMENT	;@0BADD
 L0BAE0:	jmp	TOKENIZE_REST	;@0BAE0
-L0BAE3:	jmp	L0F834	;@0BAE3
+L0BAE3:	jmp	ERROR_PROCESSOR	;@0BAE3
 ; INS_LAR: the LAR instruction.
 INS_LAR:	mov	al, 2	;@0BAE6
 	jmp	short ENC_LOAD_ACCESS	;@0BAE8
@@ -13064,7 +13064,7 @@ INS_INVLPG:	call	EMIT_PENDING_PROLOG	;@0BBA3
 	call	ENC_INVLPG	;@0BBBB
 	jmp	END_OF_STATEMENT	;@0BBBE
 L0BBC1:	jmp	TOKENIZE_REST	;@0BBC1
-L0BBC4:	jmp	L0F834	;@0BBC4
+L0BBC4:	jmp	ERROR_PROCESSOR	;@0BBC4
 ; INS_BOUND: the BOUND instruction.
 INS_BOUND:	call	EMIT_PENDING_PROLOG	;@0BBC7
 	jne	L0BBC1	;@0BBCA
@@ -13175,7 +13175,7 @@ ENC_FPU_BCD:	mov	byte ptr ds:[56B8h], al	;@0BCA5
 	call	L07A8D	;@0BCBE
 	jmp	END_OF_STATEMENT	;@0BCC1
 L0BCC4:	jmp	TOKENIZE_REST	;@0BCC4
-L0BCC7:	jmp	L0F834	;@0BCC7
+L0BCC7:	jmp	ERROR_PROCESSOR	;@0BCC7
 ; INS_FWAIT: the FWAIT instruction.
 INS_FWAIT:	call	EMIT_PENDING_PROLOG	;@0BCCA
 	jne	L0BCC4	;@0BCCD
@@ -13232,7 +13232,7 @@ ENC_FPU_INT_LOAD_STORE:	mov	word ptr ds:[56B8h], ax	;@0BD3A
 	call	L07BCE	;@0BD51
 	jmp	END_OF_STATEMENT	;@0BD54
 L0BD57:	jmp	TOKENIZE_REST	;@0BD57
-L0BD5A:	jmp	L0F834	;@0BD5A
+L0BD5A:	jmp	ERROR_PROCESSOR	;@0BD5A
 ; INS_FLDENV: the FLDENV instruction.
 INS_FLDENV:	mov	ax, 0D920h	;@0BD5D
 	jmp	short ENC_FPU_ENVIRONMENT	;@0BD60
@@ -13316,7 +13316,7 @@ INS_FNSTCW:	mov	ax, 0D938h	;@0BE08
 	call	L07B81	;@0BE22
 	jmp	END_OF_STATEMENT	;@0BE25
 L0BE28:	jmp	TOKENIZE_REST	;@0BE28
-L0BE2B:	jmp	L0F834	;@0BE2B
+L0BE2B:	jmp	ERROR_PROCESSOR	;@0BE2B
 ; INS_F2XM1: the F2XM1 instruction.
 INS_F2XM1:	mov	ax, 0D9F0h	;@0BE2E
 	jmp	ENC_FPU_NO_OPERANDS	;@0BE31
@@ -13441,7 +13441,7 @@ INS_FSETPM:	mov	word ptr ds:[56B8h], 0DBE4h	;@0BEFB
 	test	word ptr ds:[5160h], 400h	;@0BF06
 	jmp	ENC_FSETPM	;@0BF0C
 L0BF0E:	jmp	TOKENIZE_REST	;@0BF0E
-L0BF11:	jmp	L0F834	;@0BF11
+L0BF11:	jmp	ERROR_PROCESSOR	;@0BF11
 ; INS_FNCLEX: the FNCLEX instruction.
 INS_FNCLEX:	mov	ax, 0DBE2h	;@0BF14
 	jmp	short ENC_FPU_NO_WAIT	;@0BF17
@@ -13547,7 +13547,7 @@ ENC_FPU_UNORDERED_BODY:	je	L0BFF3	;@0BFD2
 	call	L07C48	;@0BFEA
 	jmp	END_OF_STATEMENT	;@0BFED
 L0BFF0:	jmp	TOKENIZE_REST	;@0BFF0
-L0BFF3:	jmp	L0F834	;@0BFF3
+L0BFF3:	jmp	ERROR_PROCESSOR	;@0BFF3
 ; INS_FIADD: the FIADD instruction.
 INS_FIADD:	mov	ax, 0DA00h	;@0BFF6
 	jmp	short ENC_FPU_INTEGER	;@0BFF9
@@ -13681,7 +13681,7 @@ ENC_FPU_COMPARE_STORE:	mov	word ptr ds:[56B8h], ax	;@0C0D9
 	call	L07C06	;@0C11E
 	jmp	END_OF_STATEMENT	;@0C121
 L0C124:	jmp	TOKENIZE_REST	;@0C124
-L0C127:	jmp	L0F834	;@0C127
+L0C127:	jmp	ERROR_PROCESSOR	;@0C127
 ; INS_XCHG: the XCHG instruction.
 INS_XCHG:	call	EMIT_PENDING_PROLOG	;@0C12A
 	jne	L0C124	;@0C12D
@@ -15249,13 +15249,13 @@ DIR_NOWARN:	call	L0F8D7	;@0CFB1
 DIR_MASM51:	call	L0F8D7	;@0CFC2
 	jne	L0CF58	;@0CFC5
 	and	word ptr ds:[5160h], 0BFFFh	;@0CFC7
-	call	L0F3C5	;@0CFCD
+	call	SELECT_DISPATCHER	;@0CFCD
 	jmp	END_OF_STATEMENT	;@0CFD0
 ; DIR_NOMASM51: the NOMASM51 directive.
 DIR_NOMASM51:	call	L0F8D7	;@0CFD3
 	jne	L0CF58	;@0CFD6
 	or	word ptr ds:[5160h], 4000h	;@0CFD8
-	call	L0F3C5	;@0CFDE
+	call	SELECT_DISPATCHER	;@0CFDE
 	jmp	END_OF_STATEMENT	;@0CFE1
 ; DIR_MULTERRS: the MULTERRS directive.
 DIR_MULTERRS:	call	L0F8D7	;@0CFE4
@@ -15281,7 +15281,7 @@ DIR_NOEMUL:	call	L0F8D7	;@0D00D
 DIR_IDEAL:	call	L0F8D7	;@0D01A
 	jne	L0D056	;@0D01D
 	or	word ptr ds:[5160h], 0B000h	;@0D01F
-	call	L0F3C5	;@0D025
+	call	SELECT_DISPATCHER	;@0D025
 	jmp	END_OF_STATEMENT	;@0D028
 	db	0E9h, 2Eh, 56h	;@0D02B
 ; DIR_MASM: the MASM directive.
@@ -15289,13 +15289,13 @@ DIR_MASM:	call	L0F8D7	;@0D02E
 	jne	L0D056	;@0D031
 	and	word ptr ds:[5160h], 6FFFh	;@0D033
 	or	word ptr ds:[5160h], 2000h	;@0D039
-	call	L0F3C5	;@0D03F
+	call	SELECT_DISPATCHER	;@0D03F
 	jmp	END_OF_STATEMENT	;@0D042
 ; DIR_QUIRKS: the QUIRKS directive.
 DIR_QUIRKS:	call	L0F8D7	;@0D045
 	jne	L0D056	;@0D048
 	and	word ptr ds:[5160h], 4FFFh	;@0D04A
-	call	L0F3C5	;@0D050
+	call	SELECT_DISPATCHER	;@0D050
 	jmp	END_OF_STATEMENT	;@0D053
 L0D056:	jmp	TOKENIZE_REST	;@0D056
 ; DIR_JUMPS: the JUMPS directive.
@@ -15381,7 +15381,7 @@ L0D11D:	jmp	TOKENIZE_REST	;@0D11D
 DIR_RADIX:	call	L0F8D7	;@0D120
 	jne	L0D11D	;@0D123
 	and	byte ptr ds:[516Ah], 0F0h	;@0D125
-	call	L0EB7A	;@0D12A
+	call	PARSE_VALUE	;@0D12A
 	and	cx, cx	;@0D12D
 	jne	@@2	;@0D12F
 	cmp	ax, 11h	;@0D131
@@ -17427,7 +17427,7 @@ NAMED_SUBSTR:	call	L0F8D7	;@0E567
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E58F
 	jne	@@4	;@0E593
 	add	si, 2	;@0E595
-	call	L0EB8B	;@0E598
+	call	PARSE_COUNT	;@0E598
 	and	cx, cx	;@0E59B
 	jne	@@1	;@0E59D
 	dec	ax	;@0E59F
@@ -17441,7 +17441,7 @@ NAMED_SUBSTR:	call	L0F8D7	;@0E567
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E5B5
 	jne	@@4	;@0E5B9
 	add	si, 2	;@0E5BB
-	call	L0EB7A	;@0E5BE
+	call	PARSE_VALUE	;@0E5BE
 	and	cx, cx	;@0E5C1
 	jne	@@4	;@0E5C3
 	cmp	ax, word ptr ds:[5708h]	;@0E5C5
@@ -17470,7 +17470,7 @@ NAMED_INSTR:	db	0E8h, 0D2h, 12h	; call L0F8D7	;@0E602
 	mov	word ptr ds:[5706h], 0	;@0E60E
 	call	L01C52	;@0E614
 	je	@@2	;@0E617
-	call	L0EB8B	;@0E619
+	call	PARSE_COUNT	;@0E619
 	dec	ax	;@0E61C
 	mov	word ptr ds:[5706h], ax	;@0E61D
 	call	NEXT_TOKEN	;@0E620
@@ -17724,7 +17724,7 @@ SEGATTR_COMMON:	and	byte ptr ds:[56EDh], 0E3h	;@0E88C
 	ret	;@0E896
 ; SEGATTR_AT: the SEGMENT attribute AT.
 SEGATTR_AT:	and	byte ptr ds:[56EDh], 3	;@0E897
-	call	L0EB7A	;@0E89C
+	call	PARSE_VALUE	;@0E89C
 	and	cx, cx	;@0E89F
 	jne	@@2	;@0E8A1
 	test	byte ptr ds:[56EDh], 2	;@0E8A3
@@ -17892,7 +17892,7 @@ L0EA32:	call	NEXT_TOKEN	;@0EA32
 @@2:	ret	;@0EA5E
 @@3:	mov	cx, 0Bh	;@0EA5F
 	call	ERROR_REPORT	;@0EA62
-@@4:	call	L0EB7A	;@0EA65
+@@4:	call	PARSE_VALUE	;@0EA65
 	and	cx, cx	;@0EA68
 	jne	@@5	;@0EA6A
 	mov	cx, word ptr ds:[56F8h]	;@0EA6C
@@ -17915,7 +17915,7 @@ L0EA32:	call	NEXT_TOKEN	;@0EA32
 	cmp	ax, word ptr ds:[580Ah]	; "="	;@0EA9F
 	jne	@@7	;@0EAA3
 	add	si, 2	;@0EAA5
-	call	L0EB7A	;@0EAA8
+	call	PARSE_VALUE	;@0EAA8
 	mov	word ptr ds:[5700h], ax	;@0EAAB
 	mov	word ptr ds:[5702h], cx	;@0EAAE
 @@7:	mov	es, word ptr ds:[56FAh]	;@0EAB2
@@ -17990,13 +17990,15 @@ ERROR_NEEDS_NAME:	cmp	word ptr ds:[5194h], 0	;@0EB60
 L0EB70:	mov	bl, byte ptr ds:[56E6h]	;@0EB70
 	call	L038F9	;@0EB74
 	db	0E9h, 0C0h, 0Ch	; jmp END_OF_STATEMENT	;@0EB77
-L0EB7A:	call	PARSE_OPERAND	;@0EB7A
+; PARSE_VALUE, PARSE_COUNT: an operand that must be a number (or a positive count): "Need
+; expression" when missing.
+PARSE_VALUE:	call	PARSE_OPERAND	;@0EB7A
 	je	@@1	;@0EB7D
 	mov	cx, 2	;@0EB7F
 	call	ERROR_REPORT	;@0EB82
 	call	NEW_OPERAND	;@0EB85
 @@1:	jmp	OPERAND_VALUE	;@0EB88
-L0EB8B:	call	PARSE_OPERAND	;@0EB8B
+PARSE_COUNT:	call	PARSE_OPERAND	;@0EB8B
 	je	@@1	;@0EB8E
 	mov	cx, 2	;@0EB90
 	call	ERROR_REPORT	;@0EB93
@@ -18468,11 +18470,14 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	mov	si, 20A8h	;@0F08C
 	db	0E9h, 0A3h, 3	; jmp L0F435	;@0F08F
 @@2:	ret	;@0F092
-L0F093:	call	UNHOOK_DIVIDE	;@0F093
+; ASSEMBLE_DONE: after assembling: the divide hook given back, the tables freed.
+ASSEMBLE_DONE:	call	UNHOOK_DIVIDE	;@0F093
 	call	far ptr FREE_HASH_TABLE	;@0F096
 	call	far ptr L1164A	;@0F09B
 	ret	;@0F0A0
-L0F0A1:	push	ax	;@0F0A1
+; RECLAIM_MEMORY, FREE_ALL_POOLS: when the heap runs out, give back the pools' unused space (one
+; at a time, or all).
+RECLAIM_MEMORY:	push	ax	;@0F0A1
 	push	cx	;@0F0A2
 	push	si	;@0F0A3
 	push	di	;@0F0A4
@@ -18496,7 +18501,9 @@ L0F0A1:	push	ax	;@0F0A1
 	pop	cx	;@0F0D4
 	pop	ax	;@0F0D5
 	retf	;@0F0D6
-L0F0D7:	xor	al, al	;@0F0D7
+; ASSEMBLE: the assembly itself: the passes over the source (more when /m asks and the module
+; is pass dependent), with the listing, the object file and the totals.
+ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	byte ptr ds:[58B8h], al	;@0F0D9
 	mov	byte ptr ds:[58B7h], al	;@0F0DC
 	mov	byte ptr ds:[58B9h], al	;@0F0DF
@@ -18536,7 +18543,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	call	EMIT_INIT	;@0F152
 	mov	ax, word ptr ds:[38CAh]	;@0F155
 	mov	word ptr ds:[5160h], ax	;@0F158
-	db	0E8h, 67h, 2	; call L0F3C5	;@0F15B
+	db	0E8h, 67h, 2	; call SELECT_DISPATCHER	;@0F15B
 	mov	ax, word ptr ds:[38CCh]	;@0F15E
 	mov	word ptr ds:[5166h], ax	;@0F161
 	mov	ax, word ptr ds:[38CEh]	;@0F164
@@ -18690,8 +18697,10 @@ L0F36C:	cmp	byte ptr ds:[51A0h], 0	;@0F36C
 L0F372:	mov	bx, dx	;@0F372
 	call	far ptr L1134D	;@0F374
 	ret	;@0F379
-L0F37A:	call	L02622	;@0F37A
-	call	L0F5E8	;@0F37D
+; ASSEMBLE_LINE: tokenize and assemble one line; a forward reference left unresolved is
+; "Illegal forward reference".
+ASSEMBLE_LINE:	call	L02622	;@0F37A
+	call	ASSEMBLE_STATEMENT	;@0F37D
 	test	byte ptr ds:[38D8h], 1	;@0F380
 	je	@@1	;@0F385
 	mov	cx, 2Dh	;@0F387
@@ -18702,8 +18711,8 @@ L0F37A:	call	L02622	;@0F37A
 	db	9Ah
 	dd	L116B9
 	db	0C3h
-L0F399:	call	far ptr L1160D	;@0F399
-	jae	L0F399	;@0F39E
+FREE_ALL_POOLS:	call	far ptr L1160D	;@0F399
+	jae	FREE_ALL_POOLS	;@0F39E
 @@1:	call	far ptr L11631	;@0F3A0
 	jae	@@1	;@0F3A5
 @@2:	call	far ptr L111FB	;@0F3A7
@@ -18716,7 +18725,9 @@ L0F399:	call	far ptr L1160D	;@0F399
 	jae	@@5	;@0F3BD
 	call	far ptr L0F9E5	;@0F3BF
 	ret	;@0F3C4
-L0F3C5:	mov	ax, word ptr ds:[5160h]	;@0F3C5
+; SELECT_DISPATCHER: the statement dispatcher for the mode ([5734h]: STATEMENT_MASM at 0F633h or
+; STATEMENT_IDEAL at 0F77Fh, and their QUIRKS forms).
+SELECT_DISPATCHER:	mov	ax, word ptr ds:[5160h]	;@0F3C5
 	test	ax, 1000h	;@0F3C8
 	jne	@@4	;@0F3CB
 	mov	word ptr ds:[5734h], 0F633h	;@0F3CD
@@ -18814,19 +18825,19 @@ SET_DATE_TIME_EQUATES:	call	far ptr GET_DATE	;@0F453
 	push	ds	;@0F4DF
 	pop	es	;@0F4E0
 	mov	di, 20B0h	;@0F4E1
-	call	L0F37A	;@0F4E4
+	call	ASSEMBLE_LINE	;@0F4E4
 	push	ds	;@0F4E7
 	pop	es	;@0F4E8
 	mov	di, 20C6h	;@0F4E9
-	call	L0F37A	;@0F4EC
+	call	ASSEMBLE_LINE	;@0F4EC
 	push	ds	;@0F4EF
 	pop	es	;@0F4F0
 	mov	di, 20DCh	;@0F4F1
-	call	L0F37A	;@0F4F4
+	call	ASSEMBLE_LINE	;@0F4F4
 	push	ds	;@0F4F7
 	pop	es	;@0F4F8
 	mov	di, 20F6h	;@0F4F9
-	jmp	L0F37A	;@0F4FC
+	jmp	ASSEMBLE_LINE	;@0F4FC
 @@5:	mov	ah, 2Fh	;@0F4FF
 @@6:	inc	ah	;@0F501
 	sub	al, 0Ah	;@0F503
@@ -18839,7 +18850,7 @@ L0F50C:	mov	ax, word ptr ds:[5160h]	;@0F50C
 	and	ax, 0D9Eh	;@0F511
 	or	al, 1	;@0F514
 	mov	bx, 210Eh	;@0F516
-	call	L0F537	;@0F519
+	call	PUT_HEX_WORD_2	;@0F519
 	mov	bx, 210Eh	;@0F51C
 	mov	cx, 5	;@0F51F
 	call	ADD_SYMBOL_KIND_0B	;@0F522
@@ -18851,7 +18862,8 @@ L0F529:	push	ax	;@0F529
 	call	XREF_DEF_IF_LISTING	;@0F530
 	jmp	DEFINE_TEXT_SYMBOL	;@0F533
 @@1:	ret	;@0F536
-L0F537:	push	ax	;@0F537
+; PUT_HEX_WORD_2: AX in four hex digits at ES:DI (another copy).
+PUT_HEX_WORD_2:	push	ax	;@0F537
 	mov	al, ah	;@0F538
 	call	@@1	;@0F53A
 	pop	ax	;@0F53D
@@ -18911,7 +18923,8 @@ L0F557:	test	byte ptr ds:[38D7h], 10h	;@0F557
 	call	far ptr L100D0	;@0F5DF
 @@5:	ret	;@0F5E4
 	call	@@3	;@0F5E5
-L0F5E8:	xor	ax, ax	;@0F5E8
+; ASSEMBLE_STATEMENT: assemble the tokenized line through the dispatcher.
+ASSEMBLE_STATEMENT:	xor	ax, ax	;@0F5E8
 	mov	byte ptr ds:[38D8h], al	;@0F5EA
 	mov	si, ax	;@0F5ED
 	jmp	word ptr ds:[5734h]	;@0F5EF
@@ -19145,7 +19158,8 @@ L0F5FF:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@L0F82B:	mov	cx, 8	;@0F82B
 	call	ERROR_REPORT	;@0F82E
 	jmp	TOKENIZE_REST	;@0F831
-L0F834:	mov	cx, 68h	;@0F834
+; ERROR_PROCESSOR: "Illegal instruction for currently selected processor(s)".
+ERROR_PROCESSOR:	mov	cx, 68h	;@0F834
 	jmp	ERROR_REPORT	;@0F837
 ; END_OF_STATEMENT: anything left on the line is "Extra characters on line".
 END_OF_STATEMENT:	call	NEXT_TOKEN	;@0F83A

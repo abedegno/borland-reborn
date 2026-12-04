@@ -45,11 +45,11 @@ DGROUP	group	DATA,BSS
 	extrn	RESET_OPERANDS:near
 	extrn	L053C0:near
 	extrn	ASSEMBLE_INIT:near
-	extrn	L0F093:near
-	extrn	L0F0D7:near
+	extrn	ASSEMBLE_DONE:near
+	extrn	ASSEMBLE:near
 	extrn	L0F372:near
-	extrn	L0F37A:near
-	extrn	L0F399:near
+	extrn	ASSEMBLE_LINE:near
+	extrn	FREE_ALL_POOLS:near
 	extrn	FREE_BLOCK:far
 	extrn	DOS_INIT:far
 	extrn	DOS_EXIT:far
@@ -79,7 +79,7 @@ FAR_ASSEMBLE_INIT:	mov	word ptr ds:[38BAh], sp	;@00011
 	clc	;@00018
 	retf	;@00019
 L0001A:	mov	word ptr ds:[38BAh], sp	;@0001A
-	call	L0F0D7	;@0001E
+	call	ASSEMBLE	;@0001E
 	clc	;@00021
 	retf	;@00022
 L00023:	mov	word ptr ds:[38BAh], sp	;@00023
@@ -87,12 +87,12 @@ L00023:	mov	word ptr ds:[38BAh], sp	;@00023
 	clc	;@0002A
 	retf	;@0002B
 L0002C:	mov	word ptr ds:[38BAh], sp	;@0002C
-	call	L0F37A	;@00030
+	call	ASSEMBLE_LINE	;@00030
 	clc	;@00033
 	retf	;@00034
-L00035:	call	L0F093	;@00035
+L00035:	call	ASSEMBLE_DONE	;@00035
 	retf	;@00038
-L00039:	call	L0F399	;@00039
+L00039:	call	FREE_ALL_POOLS	;@00039
 	retf	;@0003C
 	db	0	;@0003D
 ; FAR_SYMBOL_NAME, FAR_ASSEMBLE_INIT, FAR_FATAL_FILE_ERROR, FAR_RESET_OPERANDS: far entries (call
