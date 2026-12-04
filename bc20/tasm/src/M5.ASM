@@ -12,7 +12,7 @@ DGROUP	group	DATA,BSS
 	public	L03262
 	public	L03280
 	public	L0329E
-	public	L0334C
+	public	EMIT_INIT
 	public	L13ADA
 	public	L13B2C
 	public	L13B4E
@@ -183,7 +183,8 @@ L0329E:	push	es	;@0329E
 	db	0	;@03347
 L03348:	call	L04A95	;@03348
 	retf	;@0334B
-L0334C:	xor	ax, ax	;@0334C
+; EMIT_INIT: clear the code emission state for a pass.
+EMIT_INIT:	xor	ax, ax	;@0334C
 	mov	word ptr ds:[5046h], ax	;@0334E
 	mov	word ptr ds:[5048h], ax	;@03351
 	mov	word ptr ds:[504Ah], ax	;@03354

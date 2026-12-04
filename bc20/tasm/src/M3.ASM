@@ -206,7 +206,7 @@ DGROUP	group	DATA,BSS
 	extrn	L03280:near
 	extrn	CHECK_OPEN_BLOCKS:near
 	extrn	L035C9:near
-	extrn	L035F0:near
+	extrn	XREF_NOTE_USE:near
 	extrn	L03BCE:near
 	extrn	L04A81:near
 	extrn	L05363:near
@@ -6625,14 +6625,14 @@ L02E64:	test	byte ptr ds:[39B8h], 2	;@02E64
 	jne	L02DF3	;@02E69
 	jmp	short L02E7B	;@02E6B
 L02E6D:	mov	bx, es	;@02E6D
-	call	L035F0	;@02E6F
+	call	XREF_NOTE_USE	;@02E6F
 	push	si	;@02E72
 	call	L02E94	;@02E73
 	pop	si	;@02E76
 	pop	es	;@02E77
 	jmp	NEXT_TOKEN	;@02E78
 L02E7B:	mov	bx, es	;@02E7B
-	call	L035F0	;@02E7D
+	call	XREF_NOTE_USE	;@02E7D
 	call	L01AEC	;@02E80
 	mov	es, ax	;@02E83
 	mov	dx, word ptr es:[8]	;@02E85
