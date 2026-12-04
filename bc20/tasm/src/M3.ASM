@@ -81,9 +81,9 @@ DGROUP	group	DATA,BSS
 	public	SET_RECORD_WIDTH
 	public	L00BF4
 	public	L00C46
-	public	CHECK_SEGMENT_NAME
-	public	SEGMENT_OBJ_ITEM
-	public	SEGMENT_INDEX
+	public	CHECK_STRUC_NAME
+	public	STRUC_TYPE_ITEM
+	public	STRUC_TYPE_INDEX
 	public	L00CE9
 	public	L00D3D
 	public	L00DBC
@@ -2008,7 +2008,7 @@ L00094:	and	bl, 0Fh	;@00094
 @@1:	push	es	;@000A7
 	push	si	;@000A8
 	mov	es, cx	;@000A9
-	call	SEGMENT_INDEX	;@000AB
+	call	STRUC_TYPE_INDEX	;@000AB
 	call	L03212	;@000AE
 	pop	si	;@000B1
 	pop	es	;@000B2
@@ -2465,7 +2465,7 @@ L004D3:	test	word ptr ds:[38C4h], 4000h	;@004D3
 L004F2:	push	es	;@004F2
 	push	si	;@004F3
 	mov	es, ax	;@004F4
-	call	SEGMENT_INDEX	;@004F6
+	call	STRUC_TYPE_INDEX	;@004F6
 	call	L0321E	;@004F9
 	pop	si	;@004FC
 	pop	es	;@004FD
@@ -2515,7 +2515,7 @@ L00558:	push	si	;@00558
 	ret	;@00569
 L0056A:	push	si	;@0056A
 	mov	es, ax	;@0056B
-	call	SEGMENT_INDEX	;@0056D
+	call	STRUC_TYPE_INDEX	;@0056D
 	call	L03226	;@00570
 	pop	si	;@00573
 	ret	;@00574
@@ -2545,7 +2545,7 @@ L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
 	ret	;@005AD
 @@4:	push	si	;@005AE
 	mov	es, ax	;@005AF
-	call	SEGMENT_INDEX	;@005B1
+	call	STRUC_TYPE_INDEX	;@005B1
 	call	L03244	;@005B4
 	pop	si	;@005B7
 	ret	;@005B8
@@ -2575,7 +2575,7 @@ L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
 	ret	;@005F1
 @@4:	push	si	;@005F2
 	mov	es, ax	;@005F3
-	call	SEGMENT_INDEX	;@005F5
+	call	STRUC_TYPE_INDEX	;@005F5
 	call	L03262	;@005F8
 	pop	si	;@005FB
 	ret	;@005FC
@@ -2605,7 +2605,7 @@ L00608:	xor	di, di	;@00608
 	ret	;@00635
 @@3:	push	si	;@00636
 	mov	es, ax	;@00637
-	call	SEGMENT_INDEX	;@00639
+	call	STRUC_TYPE_INDEX	;@00639
 	call	L03280	;@0063C
 	pop	si	;@0063F
 	ret	;@00640
@@ -2919,9 +2919,9 @@ L008C4:	xor	bh, bh	;@008C4
 	mov	ax, word ptr es:[1Ch]	;@008E2
 	or	byte ptr es:[10h], 80h	;@008E6
 	ret	;@008EC
-; CHECK_MACRO_NAME, CHECK_FIELD_NAME, CHECK_RECORD_NAME, CHECK_SEGMENT_NAME: a name being
-; declared must be new (and not a reserved word) or already of that kind: macro (2), record field
-; (0Ah), record (0Dh), segment (3); else ERROR_SYMBOL_KIND.
+; CHECK_MACRO_NAME, CHECK_FIELD_NAME, CHECK_RECORD_NAME, CHECK_STRUC_NAME: a name being declared
+; must be new (and not a reserved word) or already of that kind: macro (2), record field (0Ah),
+; record (0Dh), structure (3); else ERROR_SYMBOL_KIND. (Segments are kind 5, groups 6.)
 CHECK_MACRO_NAME:	mov	bh, byte ptr es:[7]	;@008ED
 	and	bh, 3Fh	;@008F2
 	je	@@1	;@008F5
@@ -2946,8 +2946,8 @@ FREE_PARAGRAPH:	mov	ax, es	;@00928
 	mov	dx, 1	;@0092A
 	call	far ptr FREE_BLOCK	;@0092D
 	ret	;@00932
-; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_SEGMENT_SYMBOL: make the symbol ES a macro,
-; a record or a segment (new ones get their data block), and mark it defined (the _2 entries).
+; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_STRUC_SYMBOL: make the symbol ES a macro,
+; a record or a structure (new ones get their data block), and mark it defined (the _2 entries).
 DEFINE_MACRO_SYMBOL:	mov	bx, 1A55h	;@00933
 	test	byte ptr es:[7], 3Fh	;@00936
 	jne	@@1	;@0093C
@@ -3244,7 +3244,7 @@ L00C46:	call	SYMBOL_DATA	;@00C46
 	mov	bl, byte ptr es:[0Ch]	;@00C57
 	mov	bp, word ptr es:[0Eh]	;@00C5C
 @@1:	ret	;@00C61
-CHECK_SEGMENT_NAME:	mov	bh, byte ptr es:[7]	;@00C62
+CHECK_STRUC_NAME:	mov	bh, byte ptr es:[7]	;@00C62
 	and	bh, 3Fh	;@00C67
 	je	@@1	;@00C6A
 	cmp	bh, 3	;@00C6C
@@ -3253,7 +3253,7 @@ CHECK_SEGMENT_NAME:	mov	bh, byte ptr es:[7]	;@00C62
 @@1:	mov	bh, 9	;@00C72
 	jmp	CHECK_RESERVED_WORD	;@00C74
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00C77
-DEFINE_SEGMENT_SYMBOL:	mov	bx, 1A55h	;@00C7A
+DEFINE_STRUC_SYMBOL:	mov	bx, 1A55h	;@00C7A
 	test	byte ptr es:[7], 3Fh	;@00C7D
 	jne	@@1	;@00C83
 	or	byte ptr es:[7], 3	;@00C85
@@ -3266,8 +3266,9 @@ DEFINE_SEGMENT_SYMBOL:	mov	bx, 1A55h	;@00C7A
 	mov	word ptr es:[0Ah], ax	;@00C9C
 	mov	word ptr es:[8], ax	;@00CA0
 @@2:	ret	;@00CA4
-; SEGMENT_OBJ_ITEM: the segment's object item, made in the last pass when it has none.
-SEGMENT_OBJ_ITEM:	call	DEFINE_SEGMENT_SYMBOL	;@00CA5
+; STRUC_TYPE_ITEM: STRUC: the structure defined, and its debug type item made in the last pass when
+; it has none.
+STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 	test	byte ptr es:[6], 1	;@00CA8
 	je	L00CC5	;@00CAE
 	mov	ax, word ptr es:[8]	;@00CB0
@@ -3286,8 +3287,9 @@ L00CC5:	push	es	;@00CC5
 	mov	word ptr es:[8], ax	;@00CCE
 	or	byte ptr es:[6], 1	;@00CD2
 	ret	;@00CD8
-; SEGMENT_INDEX: the segment symbol ES's object-module index (AX), zero flag clear when it has one.
-SEGMENT_INDEX:	call	SYMBOL_DATA	;@00CD9
+; STRUC_TYPE_INDEX: the structure symbol ES's type index for the debug information (AX), zero flag
+; clear when it has one.
+STRUC_TYPE_INDEX:	call	SYMBOL_DATA	;@00CD9
 	mov	es, ax	;@00CDC
 	test	byte ptr es:[6], 1	;@00CDE
 	mov	ax, word ptr es:[8]	;@00CE4

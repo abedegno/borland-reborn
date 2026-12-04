@@ -110,9 +110,9 @@ DGROUP	group	DATA,BSS
 	extrn	SET_RECORD_WIDTH:near
 	extrn	L00BF4:near
 	extrn	L00C46:near
-	extrn	CHECK_SEGMENT_NAME:near
-	extrn	SEGMENT_OBJ_ITEM:near
-	extrn	SEGMENT_INDEX:near
+	extrn	CHECK_STRUC_NAME:near
+	extrn	STRUC_TYPE_ITEM:near
+	extrn	STRUC_TYPE_INDEX:near
 	extrn	L00CE9:near
 	extrn	L00D3D:near
 	extrn	L00DBC:near
@@ -919,7 +919,7 @@ L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	push	es	;@039E4
 	push	si	;@039E5
 	mov	es, word ptr ds:[5194h]	;@039E6
-	call	SEGMENT_INDEX	;@039EA
+	call	STRUC_TYPE_INDEX	;@039EA
 	call	L0321E	;@039ED
 	push	bx	;@039F0
 	mov	es, word ptr ds:[5194h]	;@039F1
@@ -12230,7 +12230,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	shl	bx, 1	;@0B346
 	jmp	word ptr [bx+1F72h]	;@0B348
 	mov	es, word ptr ds:[5694h]	;@0B34C
-	call	SEGMENT_INDEX	;@0B350
+	call	STRUC_TYPE_INDEX	;@0B350
 	call	L03212	;@0B353
 	mov	cx, dx	;@0B356
 	push	ax	;@0B358
@@ -12324,7 +12324,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	mov	ax, word ptr ds:[5156h]	;@0B457
 	mov	word ptr ds:[569Ch], ax	;@0B45A
 	call	CLEAR_EMITTED	;@0B45D
-	call	SEGMENT_INDEX	;@0B460
+	call	STRUC_TYPE_INDEX	;@0B460
 	mov	si, 1F9Eh	;@0B463
 	mov	es, ax	;@0B466
 	call	FOR_EACH_MEMBER	;@0B468
@@ -18100,12 +18100,12 @@ L0EB24:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	jmp	short L0EB70	;@0EB31
 @@1:	push	dx	;@0EB33
 	mov	es, dx	;@0EB34
-	call	CHECK_SEGMENT_NAME	;@0EB36
+	call	CHECK_STRUC_NAME	;@0EB36
 	pop	ax	;@0EB39
 	jne	DIR_STRUC_SKIP	;@0EB3A
 	mov	word ptr ds:[5194h], ax	;@0EB3C
 	call	XREF_DEF_IF_LISTING	;@0EB3F
-	call	SEGMENT_OBJ_ITEM	;@0EB42
+	call	STRUC_TYPE_ITEM	;@0EB42
 	mov	bl, byte ptr ds:[56E6h]	;@0EB45
 	call	L0390D	;@0EB49
 	xor	ax, ax	;@0EB4C
