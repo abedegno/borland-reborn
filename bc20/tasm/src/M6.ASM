@@ -216,9 +216,9 @@ DGROUP	group	DATA,BSS
 	extrn	SET_DEPTH_WIDTH:far
 	extrn	SET_LINUM_WIDTH:far
 	extrn	SET_PCNT_WIDTH:far
-	extrn	L10238:far
-	extrn	L1023D:far
-	extrn	L10242:far
+	extrn	SET_BIN_WIDTH:far
+	extrn	SET_TEXT_WIDTH:far
+	extrn	SET_TAB_SIZE:far
 	extrn	L11156:far
 	extrn	L1119A:far
 	extrn	L111AB:far
@@ -14165,7 +14165,7 @@ DIR_PCT_BIN:	call	L0F8A8	;@0C6E4
 	call	L076DE	;@0C6EC
 	push	si	;@0C6EF
 	mov	cx, ax	;@0C6F0
-	call	far ptr L10238	;@0C6F2
+	call	far ptr SET_BIN_WIDTH	;@0C6F2
 	pop	si	;@0C6F7
 	jmp	END_OF_STATEMENT	;@0C6F8
 L0C6FB:	jmp	TOKENIZE_REST	;@0C6FB
@@ -14176,7 +14176,7 @@ DIR_PCT_TEXT:	call	L0F8A8	;@0C6FE
 	call	L076DE	;@0C706
 	push	si	;@0C709
 	mov	cx, ax	;@0C70A
-	call	far ptr L1023D	;@0C70C
+	call	far ptr SET_TEXT_WIDTH	;@0C70C
 	pop	si	;@0C711
 	jmp	END_OF_STATEMENT	;@0C712
 ; DIR_PCT_TABSIZE: the %TABSIZE directive.
@@ -14186,7 +14186,7 @@ DIR_PCT_TABSIZE:	call	L0F8A8	;@0C715
 	call	L076DE	;@0C71D
 	push	si	;@0C720
 	mov	cx, ax	;@0C721
-	call	far ptr L10242	;@0C723
+	call	far ptr SET_TAB_SIZE	;@0C723
 	pop	si	;@0C728
 	jmp	END_OF_STATEMENT	;@0C729
 ; DIR_PCT_TRUNC: the %TRUNC directive.

@@ -50,9 +50,9 @@ DGROUP	group	DATA,BSS
 	public	SET_DEPTH_WIDTH
 	public	SET_LINUM_WIDTH
 	public	SET_PCNT_WIDTH
-	public	L10238
-	public	L1023D
-	public	L10242
+	public	SET_BIN_WIDTH
+	public	SET_TEXT_WIDTH
+	public	SET_TAB_SIZE
 	public	L108C1
 	public	L10B6F
 	public	L10BAA
@@ -611,7 +611,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	mov	si, 366h	;@0FF46
 	call	L0FEC8	;@0FF49
 	mov	bx, 3942h	;@0FF4C
-	call	L10665	;@0FF4F
+	call	BUFFER_CLEAR	;@0FF4F
 	test	word ptr ds:[5198h], 80h	;@0FF52
 	je	@@2	;@0FF58
 	mov	si, 38Ch	;@0FF5A
@@ -648,7 +648,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 @@4:	mov	bx, 392Eh	;@0FFBA
 	call	BUFFER_POINTER	;@0FFBD
 	call	COPY_STRING	;@0FFC0
-	jmp	L1064A	;@0FFC3
+	jmp	BUFFER_SET_LENGTH	;@0FFC3
 L0FFC6:	mov	byte ptr ds:[38D6h], 7	;@0FFC6
 	stc	;@0FFCB
 	mov	sp, word ptr ds:[38BAh]	;@0FFCC
@@ -675,7 +675,7 @@ L0FFF4:	mov	byte ptr ds:[38D6h], 0Dh	;@0FFF4
 	mov	sp, word ptr ds:[38BAh]	;@0FFFA
 	retf	;@0FFFE
 SET_PAGE_WIDTH:	mov	byte ptr ds:[397Ch], cl	;@0FFFF
-	call	L105C1	;@10003
+	call	LIST_LAYOUT	;@10003
 	retf	;@10006
 ; SET_PAGE_LENGTH, SET_PAGE_WIDTH: %PAGESIZE's rows ([397Ah]) and columns ([397Ch]).
 SET_PAGE_LENGTH:	mov	byte ptr ds:[397Ah], cl	;@10007
@@ -691,7 +691,7 @@ SET_LIST_TEXT:	cmp	cx, 100h	;@1000F
 	rep movsb	;@1001F
 	push	ss	;@10021
 	pop	ds	;@10022
-	call	L1064A	;@10023
+	call	BUFFER_SET_LENGTH	;@10023
 	retf	;@10026
 ; SET_SUBTITLE, SET_TITLE, SET_LIST_TEXT: the listing's subtitle (3942h) or title (3938h): the
 ; CX characters at ES:DI (256 at most) into that text buffer.
@@ -722,8 +722,8 @@ LIST_TEXT:	mov	si, bx	;@10060
 	mov	bx, 391Ah	;@10062
 	mov	cx, word ptr [bx+8]	;@10065
 	call	BUFFER_POINTER	;@10068
-	call	L10303	;@1006B
-	call	L1064A	;@1006E
+	call	EXPAND_TABS	;@1006B
+	call	BUFFER_SET_LENGTH	;@1006E
 L10071:	mov	ax, word ptr es:[0]	;@10071
 	and	ax, ax	;@10075
 	jne	@@1	;@10077
@@ -741,8 +741,8 @@ LIST_LOCATION:	mov	word ptr ds:[3976h], ax	;@10086
 	cmp	word ptr es:[2], 0	;@10093
 	jne	@@1	;@10099
 	mov	si, 3976h	;@1009B
-	call	L107A0	;@1009E
-	call	L1064A	;@100A1
+	call	PUT_HEX	;@1009E
+	call	BUFFER_SET_LENGTH	;@100A1
 @@1:	retf	;@100A4
 L100A5:	retf	;@100A5
 L100A6:	mov	bx, 3956h	;@100A6
@@ -750,7 +750,7 @@ L100A6:	mov	bx, 3956h	;@100A6
 	push	es	;@100AC
 	call	far ptr L1455E	;@100AD
 	pop	es	;@100B2
-	call	L1064A	;@100B3
+	call	BUFFER_SET_LENGTH	;@100B3
 	jmp	L10071	;@100B6
 ; LIST_DEPTH: the nesting depth AX into its field (a blank for 0).
 LIST_DEPTH:	mov	bx, 38F2h	;@100B8
@@ -758,8 +758,8 @@ LIST_DEPTH:	mov	bx, 38F2h	;@100B8
 	or	ax, ax	;@100BE
 	je	@@2	;@100C0
 	mov	cx, ax	;@100C2
-	call	L1073E	;@100C4
-@@1:	call	L1064A	;@100C7
+	call	PUT_DECIMAL	;@100C4
+@@1:	call	BUFFER_SET_LENGTH	;@100C7
 	retf	;@100CA
 @@2:	mov	al, 20h	;@100CB
 	stosb	;@100CD
@@ -770,7 +770,7 @@ L100D8:	mov	byte ptr ds:[3998h], 1	;@100D8
 L100DD:	retf	;@100DD
 L100DE:	mov	bx, 3910h	;@100DE
 	call	BUFFER_POINTER	;@100E1
-	call	L107A0	;@100E4
+	call	PUT_HEX	;@100E4
 	call	@@1	;@100E7
 	call	BUFFER_ADVANCE	;@100EA
 	retf	;@100ED
@@ -807,7 +807,7 @@ LIST_SEGMENT_PART:	mov	word ptr ds:[3976h], ax	;@1011E
 	call	BUFFER_POINTER	;@10124
 	mov	si, 3976h	;@10127
 	mov	cx, 1	;@1012A
-	call	L107A0	;@1012D
+	call	PUT_HEX	;@1012D
 	mov	ax, 203Ah	;@10130
 	stosw	;@10133
 	call	BUFFER_ADVANCE	;@10134
@@ -817,7 +817,7 @@ LIST_WORD_BAR:	mov	word ptr ds:[3976h], ax	;@10138
 	call	BUFFER_POINTER	;@1013E
 	mov	si, 3976h	;@10141
 	mov	cx, 1	;@10144
-	call	L107A0	;@10147
+	call	PUT_HEX	;@10147
 	mov	ax, 207Ch	;@1014A
 	stosw	;@1014D
 	call	BUFFER_ADVANCE	;@1014E
@@ -827,7 +827,7 @@ LIST_WORD_GT:	mov	word ptr ds:[3976h], ax	;@10152
 	call	BUFFER_POINTER	;@10158
 	mov	si, 3976h	;@1015B
 	mov	cx, 1	;@1015E
-	call	L107A0	;@10161
+	call	PUT_HEX	;@10161
 	mov	ax, 203Eh	;@10164
 	stosw	;@10167
 	call	BUFFER_ADVANCE	;@10168
@@ -871,7 +871,7 @@ LIST_NUMBER:	mov	bx, 3910h	;@1018B
 	mov	word ptr ds:[3978h], dx	;@101AF
 	add	cx, cx	;@101B3
 @@2:	mov	si, 3976h	;@101B5
-	call	L107A0	;@101B8
+	call	PUT_HEX	;@101B8
 	call	BUFFER_ADVANCE	;@101BB
 	retf	;@101BE
 L101BF:	mov	word ptr ds:[3976h], ax	;@101BF
@@ -880,7 +880,7 @@ L101BF:	mov	word ptr ds:[3976h], ax	;@101BF
 	call	BUFFER_POINTER	;@101C9
 	mov	si, 3976h	;@101CC
 	mov	cx, 4	;@101CF
-	call	L10793	;@101D2
+	call	PUT_HEX_NZ	;@101D2
 	mov	ax, 282Ah	;@101D5
 	stosw	;@101D8
 	call	BUFFER_ADVANCE	;@101D9
@@ -924,11 +924,13 @@ SET_LINUM_WIDTH:	mov	bx, 38FCh	;@1022E
 	jmp	SET_FIELD_WIDTH	;@10231
 SET_PCNT_WIDTH:	mov	bx, 3906h	;@10233
 	jmp	SET_FIELD_WIDTH	;@10236
-L10238:	mov	bx, 3910h	;@10238
+; SET_BIN_WIDTH, SET_TEXT_WIDTH: %BIN's and %TEXT's field widths.
+SET_BIN_WIDTH:	mov	bx, 3910h	;@10238
 	jmp	SET_FIELD_WIDTH	;@1023B
-L1023D:	mov	bx, 391Ah	;@1023D
+SET_TEXT_WIDTH:	mov	bx, 391Ah	;@1023D
 	jmp	SET_FIELD_WIDTH	;@10240
-L10242:	jcxz	@@1	;@10242
+; SET_TAB_SIZE: %TABSIZE: the tab width CX ([399Bh]; 8 for 0 or above 15).
+SET_TAB_SIZE:	jcxz	@@1	;@10242
 	cmp	cx, 10h	;@10244
 	jb	@@2	;@10247
 @@1:	mov	cx, 8	;@10249
@@ -948,7 +950,7 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10251
 	call	@@2	;@10275
 	mov	si, 450h	;@10278
 	call	COPY_STRING	;@1027B
-	call	L1036A	;@1027E
+	call	PUT_PAGE_NUMBER	;@1027E
 	call	L10683	;@10281
 	mov	cx, word ptr ds:[3934h]	;@10284
 	call	L106CA	;@10288
@@ -1003,7 +1005,9 @@ COPY_STRING:	lodsb	;@102FA
 	stosb	;@102FF
 	jmp	COPY_STRING	;@10300
 @@1:	ret	;@10302
-L10303:	push	bx	;@10303
+; EXPAND_TABS: copy a source line (SI) to DI with its tabs expanded to the tab size, without its
+; line feeds and end-of-file marks.
+EXPAND_TABS:	push	bx	;@10303
 	mov	dx, di	;@10304
 	mov	bx, cx	;@10306
 @@1:	lodsb	;@10308
@@ -1047,13 +1051,13 @@ L10347:	push	es	;@10347
 	pop	es	;@1034E
 L1034F:	push	cx	;@1034F
 	mov	cl, ch	;@10350
-	call	L10777	;@10352
+	call	PUT_DECIMAL_99	;@10352
 	stosb	;@10355
 	pop	cx	;@10356
-	call	L10777	;@10357
+	call	PUT_DECIMAL_99	;@10357
 	stosb	;@1035A
 	mov	cl, dh	;@1035B
-	jmp	L10777	;@1035D
+	jmp	PUT_DECIMAL_99	;@1035D
 L10360:	push	es	;@10360
 	push	di	;@10361
 	push	cs	;@10362
@@ -1061,14 +1065,17 @@ L10360:	push	es	;@10360
 	pop	di	;@10366
 	pop	es	;@10367
 	jmp	L1034F	;@10368
-L1036A:	mov	cx, word ptr ds:[3970h]	;@1036A
+; PUT_PAGE_NUMBER: "section-page" ([3970h], [396Eh]; the section only when not 0).
+PUT_PAGE_NUMBER:	mov	cx, word ptr ds:[3970h]	;@1036A
 	jcxz	@@1	;@1036E
-	call	L1073E	;@10370
+	call	PUT_DECIMAL	;@10370
 	mov	al, 2Dh	;@10373
 	stosb	;@10375
 @@1:	mov	cx, word ptr ds:[396Eh]	;@10376
-	jmp	L1073E	;@1037A
-L1037D:	cmp	byte ptr ds:[3998h], 0	;@1037D
+	jmp	PUT_DECIMAL	;@1037A
+; LIST_LINE_OUT: write a listing line made by the routine SI, with the page heading first when a
+; page starts, and a form feed when the page is full ([3972h] lines of [397Ah]).
+LIST_LINE_OUT:	cmp	byte ptr ds:[3998h], 0	;@1037D
 	jne	@@2	;@10382
 	call	LIST_NEW_PAGE	;@10384
 	push	si	;@10387
@@ -1086,7 +1093,7 @@ L1037D:	cmp	byte ptr ds:[3998h], 0	;@1037D
 	cmp	byte ptr ds:[3999h], 0	;@103A5
 	je	@@2	;@103AA
 	mov	byte ptr ds:[3999h], 0	;@103AC
-	jmp	L1037D	;@103B1
+	jmp	LIST_LINE_OUT	;@103B1
 @@2:	ret	;@103B3
 L103B4:	mov	ax, word ptr ds:[391Ah]	;@103B4
 	mov	word ptr ds:[391Ch], ax	;@103B7
@@ -1096,25 +1103,25 @@ L103B4:	mov	ax, word ptr ds:[391Ah]	;@103B4
 	mov	ax, 6	;@103C4
 	mov	word ptr es:[4], ax	;@103C7
 	mov	si, 0A74h	;@103CB
-	call	L1037D	;@103CE
+	call	LIST_LINE_OUT	;@103CE
 	mov	es, word ptr ds:[3956h]	;@103D1
 	cmp	word ptr es:[2], 0	;@103D5
 	je	@@1	;@103DB
 	mov	si, 0A5Dh	;@103DD
-	call	L1037D	;@103E0
+	call	LIST_LINE_OUT	;@103E0
 	mov	bx, 3956h	;@103E3
-	call	L10665	;@103E6
+	call	BUFFER_CLEAR	;@103E6
 @@1:	mov	byte ptr ds:[3998h], 0	;@103E9
 	mov	bx, 38F2h	;@103EE
-	call	L10665	;@103F1
+	call	BUFFER_CLEAR	;@103F1
 	mov	bx, 38FCh	;@103F4
-	call	L10665	;@103F7
+	call	BUFFER_CLEAR	;@103F7
 	mov	bx, 3906h	;@103FA
-	call	L10665	;@103FD
+	call	BUFFER_CLEAR	;@103FD
 	mov	bx, 3910h	;@10400
-	call	L10665	;@10403
+	call	BUFFER_CLEAR	;@10403
 	mov	bx, 391Ah	;@10406
-	call	L10665	;@10409
+	call	BUFFER_CLEAR	;@10409
 	ret	;@1040C
 L1040D:	mov	ax, word ptr ds:[397Ch]	;@1040D
 	mov	word ptr ds:[395Ch], ax	;@10410
@@ -1130,9 +1137,9 @@ L10424:	mov	ax, word ptr ds:[38FCh]	;@10424
 	call	BUFFER_POINTER	;@1042D
 	inc	word ptr ds:[3974h]	;@10430
 	mov	cx, word ptr ds:[3974h]	;@10434
-	call	L1073E	;@10438
-	call	L1064A	;@1043B
-	call	L10591	;@1043E
+	call	PUT_DECIMAL	;@10438
+	call	BUFFER_SET_LENGTH	;@1043B
+	call	FIELDS_WIDTH_TEXT	;@1043E
 	call	L106CA	;@10441
 	mov	bx, 38F2h	;@10444
 	call	L10510	;@10447
@@ -1144,7 +1151,7 @@ L10424:	mov	ax, word ptr ds:[38FCh]	;@10424
 	call	L10468	;@10459
 	mov	bx, 391Ah	;@1045C
 	call	L1047B	;@1045F
-	call	L1057B	;@10462
+	call	TRIM_BLANKS	;@10462
 	jmp	L10683	;@10465
 L10468:	call	L1047B	;@10468
 	cmp	word ptr [bx+6], 0	;@1046B
@@ -1269,7 +1276,8 @@ L10560:	mov	ax, word ptr ds:[0]	;@10560
 	mov	byte ptr ss:[3999h], 1	;@10570
 @@1:	mov	word ptr ss:[bx+2], ax	;@10576
 	ret	;@1057A
-L1057B:	mov	cx, di	;@1057B
+; TRIM_BLANKS: back DI over the trailing blanks of the text before it.
+TRIM_BLANKS:	mov	cx, di	;@1057B
 	jcxz	@@1	;@1057D
 	dec	di	;@1057F
 	std	;@10580
@@ -1279,14 +1287,16 @@ L1057B:	mov	cx, di	;@1057B
 	inc	di	;@10586
 	inc	di	;@10587
 @@1:	ret	;@10588
-L10589:	call	L10591	;@10589
+FIELDS_WIDTH_ALL:	call	FIELDS_WIDTH_TEXT	;@10589
 	add	cx, word ptr ds:[3952h]	;@1058C
 	ret	;@10590
-L10591:	call	L1059C	;@10591
+FIELDS_WIDTH_TEXT:	call	FIELDS_WIDTH	;@10591
 	add	cx, word ptr ds:[3920h]	;@10594
 	add	cx, 3	;@10598
 	ret	;@1059B
-L1059C:	mov	cx, word ptr ds:[38F8h]	;@1059C
+; FIELDS_WIDTH, FIELDS_WIDTH_TEXT, FIELDS_WIDTH_ALL: CX = the width of a listing line's fields
+; before the code bytes, then with them and the text, then all.
+FIELDS_WIDTH:	mov	cx, word ptr ds:[38F8h]	;@1059C
 	add	cx, word ptr ds:[3902h]	;@105A0
 	add	cx, word ptr ds:[390Ch]	;@105A4
 	add	cx, word ptr ds:[3916h]	;@105A8
@@ -1296,7 +1306,8 @@ L1059C:	mov	cx, word ptr ds:[38F8h]	;@1059C
 	add	cx, word ptr ds:[3914h]	;@105B8
 	add	cx, word ptr ds:[391Eh]	;@105BC
 	ret	;@105C0
-L105C1:	call	L1059C	;@105C1
+; LIST_LAYOUT: work out the text field's width from the page width (79 below 60 columns).
+LIST_LAYOUT:	call	FIELDS_WIDTH	;@105C1
 	mov	ax, word ptr ds:[397Ch]	;@105C4
 	cmp	ax, 3Ch	;@105C7
 	jae	@@1	;@105CA
@@ -1352,14 +1363,16 @@ L105E3:	test	word ptr ds:[5198h], 800h	;@105E3
 BUFFER_POINTER:	mov	es, word ptr [bx+2]	;@10641
 	mov	di, word ptr es:[4]	;@10644
 	ret	;@10649
-L1064A:	sub	di, word ptr es:[4]	;@1064A
+; BUFFER_SET_LENGTH: the text buffer ES now ends at DI.
+BUFFER_SET_LENGTH:	sub	di, word ptr es:[4]	;@1064A
 	mov	word ptr es:[2], di	;@1064F
 	ret	;@10654
 BUFFER_ADVANCE:	sub	di, word ptr es:[4]	;@10655
 	add	word ptr es:[2], di	;@1065A
 	add	word ptr es:[4], di	;@1065F
 	ret	;@10664
-L10665:	mov	ax, word ptr [bx]	;@10665
+; BUFFER_CLEAR: empty the chain of text buffers BX.
+BUFFER_CLEAR:	mov	ax, word ptr [bx]	;@10665
 	mov	word ptr [bx+2], ax	;@10667
 @@1:	mov	es, ax	;@1066A
 	mov	word ptr es:[2], 0	;@1066C
@@ -1458,24 +1471,26 @@ L1071D:	mov	cx, word ptr ds:[3960h]	;@1071D
 	mov	word ptr ds:[3960h], di	;@10736
 	ret	;@1073A
 @@1:	jmp	L0FFC6	;@1073B
-L1073E:	push	ax	;@1073E
+; PUT_DECIMAL, PUT_DIGIT, PUT_DECIMAL_99: CX in decimal at ES:DI, without leading zeros (or the
+; two digits of a number to 99).
+PUT_DECIMAL:	push	ax	;@1073E
 	push	si	;@1073F
 	mov	ah, 30h	;@10740
 	mov	si, 2710h	;@10742
-	call	L10765	;@10745
+	call	PUT_DIGIT	;@10745
 	mov	si, 3E8h	;@10748
-	call	L10765	;@1074B
+	call	PUT_DIGIT	;@1074B
 	mov	si, 64h	;@1074E
-	call	L10765	;@10751
+	call	PUT_DIGIT	;@10751
 	mov	si, 0Ah	;@10754
-	call	L10765	;@10757
+	call	PUT_DIGIT	;@10757
 	mov	si, 1	;@1075A
 	mov	ah, 0FFh	;@1075D
-	call	L10765	;@1075F
+	call	PUT_DIGIT	;@1075F
 	pop	si	;@10762
 	pop	ax	;@10763
 	ret	;@10764
-L10765:	mov	al, 2Fh	;@10765
+PUT_DIGIT:	mov	al, 2Fh	;@10765
 @@1:	inc	al	;@10767
 	sub	cx, si	;@10769
 	jae	@@1	;@1076B
@@ -1485,7 +1500,7 @@ L10765:	mov	al, 2Fh	;@10765
 	mov	ah, 0FFh	;@10773
 	stosb	;@10775
 @@2:	ret	;@10776
-L10777:	push	ax	;@10777
+PUT_DECIMAL_99:	push	ax	;@10777
 	push	si	;@10778
 	mov	ah, 30h	;@10779
 	cmp	cl, 63h	;@1077B
@@ -1493,13 +1508,13 @@ L10777:	push	ax	;@10777
 	mov	ch, 0	;@10780
 	mov	ah, 0FFh	;@10782
 	mov	si, 0Ah	;@10784
-	call	L10765	;@10787
+	call	PUT_DIGIT	;@10787
 	mov	si, 1	;@1078A
-	call	L10765	;@1078D
+	call	PUT_DIGIT	;@1078D
 @@1:	pop	si	;@10790
 	pop	ax	;@10791
 	ret	;@10792
-L10793:	add	si, cx	;@10793
+PUT_HEX_NZ:	add	si, cx	;@10793
 	dec	si	;@10795
 	std	;@10796
 @@1:	lodsb	;@10797
@@ -1508,7 +1523,9 @@ L10793:	add	si, cx	;@10793
 	inc	cx	;@1079C
 	inc	si	;@1079D
 	jmp	short L107A4	;@1079E
-L107A0:	add	si, cx	;@107A0
+; PUT_HEX, PUT_HEX_NZ: the CX bytes at SI in hex, most significant first (PUT_HEX_NZ: without
+; leading zero bytes).
+PUT_HEX:	add	si, cx	;@107A0
 	dec	si	;@107A2
 L107A3:	std	;@107A3
 L107A4:	lodsb	;@107A4
@@ -1874,7 +1891,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	word ptr ds:[3976h], ax	;@10B52
 	mov	word ptr ds:[3978h], cx	;@10B55
 	call	L10CB1	;@10B59
-@@13:	jmp	L1064A	;@10B5C
+@@13:	jmp	BUFFER_SET_LENGTH	;@10B5C
 L10B5F:	call	L10C5C	;@10B5F
 	mov	es, word ptr ds:[3982h]	;@10B62
 	mov	si, 82h	;@10B66
@@ -1906,13 +1923,13 @@ L10BAA:	mov	word ptr ds:[3976h], cx	;@10BAA
 	call	BUFFER_POINTER	;@10BB7
 	mov	si, 3976h	;@10BBA
 	mov	cx, 1	;@10BBD
-	call	L107A0	;@10BC0
+	call	PUT_HEX	;@10BC0
 	mov	al, 20h	;@10BC3
 	mov	cx, 4	;@10BC5
 	rep stosb	;@10BC8
 	mov	cx, 1	;@10BCA
 	mov	si, 3977h	;@10BCD
-	call	L107A0	;@10BD0
+	call	PUT_HEX	;@10BD0
 	call	BUFFER_ADVANCE	;@10BD3
 	call	L10EB5	;@10BD6
 	retf	;@10BD9
@@ -1988,18 +2005,18 @@ L10C63:	test	word ptr ds:[5198h], 800h	;@10C63
 	mov	al, 23h	;@10C9E
 	stosb	;@10CA0
 @@2:	inc	cx	;@10CA1
-	call	L1073E	;@10CA2
+	call	PUT_DECIMAL	;@10CA2
 	mov	ax, 2020h	;@10CA5
 	stosw	;@10CA8
 	jmp	@@1	;@10CA9
-@@3:	call	L1064A	;@10CAB
+@@3:	call	BUFFER_SET_LENGTH	;@10CAB
 @@4:	jmp	L10EB5	;@10CAE
 L10CB1:	mov	si, 3976h	;@10CB1
 	mov	cx, 2	;@10CB4
 	cmp	word ptr ds:[3978h], 0	;@10CB7
 	je	@@1	;@10CBC
 	add	cx, cx	;@10CBE
-@@1:	call	L107A0	;@10CC0
+@@1:	call	PUT_HEX	;@10CC0
 	mov	al, 20h	;@10CC3
 	stosb	;@10CC5
 	ret	;@10CC6
@@ -2070,7 +2087,7 @@ L10CEB:	push	es	;@10CEB
 	push	ss	;@10D3C
 	pop	ds	;@10D3D
 @@2:	mov	es, word ptr ds:[391Ch]	;@10D3E
-	jmp	L1064A	;@10D42
+	jmp	BUFFER_SET_LENGTH	;@10D42
 L10D45:	push	bx	;@10D45
 	push	es	;@10D46
 	push	di	;@10D47
@@ -2173,7 +2190,7 @@ L10E2A:	mov	si, 5FFh	;@10E2A
 ; PUT_HEADING: the heading text SI into the listing text buffer BX.
 PUT_HEADING:	call	BUFFER_POINTER	;@10E49
 	call	COPY_STRING	;@10E4C
-	jmp	L1064A	;@10E4F
+	jmp	BUFFER_SET_LENGTH	;@10E4F
 ; HEADING_SYMBOLS, HEADING_CREF, HEADING_MACROS, HEADING_STRUCTURES, HEADING_RECORDS,
 ; HEADING_SEGMENTS: the column headings of each table of the listing's symbol table ("Symbol
 ; Name", "Macro Name", "Structure Name", "Record Name", "Groups & Segments"), each with the
@@ -2219,15 +2236,15 @@ L10EB5:	mov	ax, word ptr ds:[3910h]	;@10EB5
 	mov	ax, 6	;@10EBD
 	mov	word ptr es:[4], ax	;@10EC0
 	mov	si, 152Dh	;@10EC4
-	call	L1037D	;@10EC7
+	call	LIST_LINE_OUT	;@10EC7
 	mov	bx, 391Ah	;@10ECA
-	call	L10665	;@10ECD
+	call	BUFFER_CLEAR	;@10ECD
 	mov	bx, 3910h	;@10ED0
-	call	L10665	;@10ED3
+	call	BUFFER_CLEAR	;@10ED3
 	mov	bx, 394Ch	;@10ED6
-	call	L10665	;@10ED9
+	call	BUFFER_CLEAR	;@10ED9
 	ret	;@10EDC
-L10EDD:	call	L10589	;@10EDD
+L10EDD:	call	FIELDS_WIDTH_ALL	;@10EDD
 	call	L106CA	;@10EE0
 	mov	bx, 391Ah	;@10EE3
 	call	L10468	;@10EE6
@@ -2235,7 +2252,7 @@ L10EDD:	call	L10589	;@10EDD
 	call	L10468	;@10EEC
 	mov	bx, 394Ch	;@10EEF
 	call	L1047B	;@10EF2
-	call	L1057B	;@10EF5
+	call	TRIM_BLANKS	;@10EF5
 	jmp	L10683	;@10EF8
 L10EFB:	mov	es, word ptr ds:[3962h]	;@10EFB
 	cmp	byte ptr ds:[3997h], 1	;@10EFF
@@ -2249,7 +2266,7 @@ L10EFB:	mov	es, word ptr ds:[3962h]	;@10EFB
 	xor	cx, cx	;@10F18
 	call	L106CA	;@10F1A
 	call	L10683	;@10F1D
-	call	L10591	;@10F20
+	call	FIELDS_WIDTH_TEXT	;@10F20
 	call	L106CA	;@10F23
 	mov	bx, 391Ah	;@10F26
 	call	L10468	;@10F29
@@ -2259,18 +2276,18 @@ L10EFB:	mov	es, word ptr ds:[3962h]	;@10EFB
 	je	@@2	;@10F38
 	mov	bx, 394Ch	;@10F3A
 	call	L10468	;@10F3D
-@@2:	call	L1057B	;@10F40
+@@2:	call	TRIM_BLANKS	;@10F40
 	call	L10683	;@10F43
 	xor	cx, cx	;@10F46
 	call	L106CA	;@10F48
 	call	L10683	;@10F4B
 	add	word ptr ds:[3972h], 3	;@10F4E
 	mov	bx, 394Ch	;@10F53
-	call	L10665	;@10F56
+	call	BUFFER_CLEAR	;@10F56
 	mov	bx, 3910h	;@10F59
-	call	L10665	;@10F5C
+	call	BUFFER_CLEAR	;@10F5C
 	mov	bx, 391Ah	;@10F5F
-	call	L10665	;@10F62
+	call	BUFFER_CLEAR	;@10F62
 	ret	;@10F65
 L10F66:	mov	byte ptr ds:[399Ah], 0	;@10F66
 	mov	si, 15C3h	;@10F6B
@@ -2284,11 +2301,11 @@ L10F73:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	push	es	;@10F80
 	call	far ptr L1455E	;@10F81
 	pop	es	;@10F86
-	call	L1064A	;@10F87
+	call	BUFFER_SET_LENGTH	;@10F87
 	mov	si, 15E6h	;@10F8A
-	call	L1037D	;@10F8D
+	call	LIST_LINE_OUT	;@10F8D
 	mov	bx, 391Ah	;@10F90
-	jmp	L10665	;@10F93
+	jmp	BUFFER_CLEAR	;@10F93
 L10F96:	mov	cx, word ptr ds:[397Ch]	;@10F96
 	call	L106CA	;@10F9A
 	mov	bx, 391Ah	;@10F9D
