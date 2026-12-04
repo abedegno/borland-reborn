@@ -33,8 +33,8 @@ def messages():
     return [expand(b) for b in raw]
 
 
-# the error reporter and the routines that pass CX on to it
-REPORTERS = r'(?:ERROR_REPORT\w*|L03208|L11E9F|L0716B|L0A692)'
+# the error reporter and the routines that pass CX (or AX) on to it
+REPORTERS = r'(?:ERROR_REPORT\w*)'
 
 
 def main():
@@ -58,7 +58,7 @@ def main():
         for j, l in enumerate(body):
             if re.search(r'(call|jmp)\s+(far ptr )?' + REPORTERS, l):
                 for p in body[max(0, j - 3):j][::-1]:
-                    c = re.match(r'\s+mov\s+cx, ([0-9A-F]+)h?\s', p)
+                    c = re.match(r'\s+mov\s+(?:cx|ax), ([0-9A-F]+)h?\s', p)   # ERROR_REPORT_AX takes AX
                     if c:
                         e = (int(c.group(1), 16) & 0x7FF) + 8   # the reporter reads [n*2+0A72h]
                         errs.append(msgs[e] if e < len(msgs) else '#%X' % e)

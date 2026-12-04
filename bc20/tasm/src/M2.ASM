@@ -490,7 +490,7 @@ L0FDBE:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	es, word ptr ds:[3926h]	;@0FE26
 	mov	di, 6	;@0FE2A
 	mov	si, word ptr ds:[38ECh]	;@0FE2D
-	call	L102FA	;@0FE31
+	call	COPY_STRING	;@0FE31
 	mov	al, 20h	;@0FE34
 	mov	cx, 8	;@0FE36
 	rep stosb	;@0FE39
@@ -503,7 +503,7 @@ L0FDBE:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	es, word ptr ds:[3930h]	;@0FE4C
 	mov	di, 6	;@0FE50
 	mov	si, word ptr ds:[38EEh]	;@0FE53
-	call	L102FA	;@0FE57
+	call	COPY_STRING	;@0FE57
 	sub	di, 6	;@0FE5A
 	mov	word ptr es:[2], di	;@0FE5D
 	retf	;@0FE62
@@ -639,7 +639,7 @@ L0FF43:	call	L10053	;@0FF43
 	retf	;@0FFB9
 @@4:	mov	bx, 392Eh	;@0FFBA
 	call	L10641	;@0FFBD
-	call	L102FA	;@0FFC0
+	call	COPY_STRING	;@0FFC0
 	jmp	L1064A	;@0FFC3
 L0FFC6:	mov	byte ptr ds:[38D6h], 7	;@0FFC6
 	stc	;@0FFCB
@@ -917,7 +917,7 @@ L10251:	cmp	byte ptr ds:[3997h], 0	;@10251
 	mov	bx, 3924h	;@10272
 	call	@@2	;@10275
 	mov	si, 450h	;@10278
-	call	L102FA	;@1027B
+	call	COPY_STRING	;@1027B
 	call	L1036A	;@1027E
 	call	L10683	;@10281
 	mov	cx, word ptr ds:[3934h]	;@10284
@@ -966,11 +966,12 @@ L10251:	cmp	byte ptr ds:[3997h], 0	;@10251
 	rep movsb	;@102F6
 @@5:	pop	ds	;@102F8
 	ret	;@102F9
-L102FA:	lodsb	;@102FA
+; COPY_STRING: copy the zero-ended string at SI to DI, without the zero.
+COPY_STRING:	lodsb	;@102FA
 	or	al, al	;@102FB
 	je	@@1	;@102FD
 	stosb	;@102FF
-	jmp	L102FA	;@10300
+	jmp	COPY_STRING	;@10300
 @@1:	ret	;@10302
 L10303:	push	bx	;@10303
 	mov	dx, di	;@10304
@@ -1801,10 +1802,10 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	test	word ptr ds:[398Ah], 2	;@10AE9
 	je	@@10	;@10AEF
 	mov	si, 471h	;@10AF1
-	call	L102FA	;@10AF4
+	call	COPY_STRING	;@10AF4
 	call	L10CB1	;@10AF7
 	mov	si, 48Bh	;@10AFA
-	call	L102FA	;@10AFD
+	call	COPY_STRING	;@10AFD
 	pop	cx	;@10B00
 	pop	ax	;@10B01
 	jcxz	@@13	;@10B02
@@ -1814,7 +1815,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	si, 467h	;@10B0F
 	je	@@11	;@10B12
 	mov	si, 46Ch	;@10B14
-@@11:	call	L102FA	;@10B17
+@@11:	call	COPY_STRING	;@10B17
 	call	L10CB1	;@10B1A
 	mov	cl, 4	;@10B1D
 	mov	si, word ptr ds:[398Ah]	;@10B1F
@@ -1823,7 +1824,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	shr	si, cl	;@10B28
 	add	si, 3FEh	;@10B2A
 	mov	si, word ptr [si]	;@10B2E
-	call	L102FA	;@10B30
+	call	COPY_STRING	;@10B30
 	pop	cx	;@10B33
 	pop	ax	;@10B34
 	jcxz	@@12	;@10B35
@@ -1832,7 +1833,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	shr	si, 1	;@10B3E
 	add	si, 40Ah	;@10B40
 	mov	si, word ptr [si]	;@10B44
-	call	L102FA	;@10B46
+	call	COPY_STRING	;@10B46
 	pop	cx	;@10B49
 	jcxz	@@13	;@10B4A
 	call	L10D45	;@10B4C
@@ -1923,7 +1924,7 @@ L10BDA:	mov	es, cx	;@10BDA
 	test	byte ptr ds:[3996h], 10h	;@10C44
 	je	@@5	;@10C49
 	mov	si, 582h	;@10C4B
-	call	L102FA	;@10C4E
+	call	COPY_STRING	;@10C4E
 	jmp	short @@6	;@10C51
 @@5:	call	L10CB1	;@10C53
 @@6:	call	L10CD9	;@10C56
@@ -1976,7 +1977,7 @@ L10CC7:	mov	al, byte ptr ds:[3996h]	;@10CC7
 	add	si, ax	;@10CD0
 	add	si, ax	;@10CD2
 	mov	si, word ptr [si]	;@10CD4
-	jmp	L102FA	;@10CD6
+	jmp	COPY_STRING	;@10CD6
 L10CD9:	mov	al, byte ptr ds:[3996h]	;@10CD9
 	and	al, 0Fh	;@10CDC
 	cmp	al, 0Ah	;@10CDE
@@ -2063,7 +2064,7 @@ L10D5B:	mov	ax, word ptr ds:[3982h]	;@10D5B
 	stosb	;@10D6D
 	ret	;@10D6E
 @@2:	mov	si, 57Dh	;@10D6F
-	call	L102FA	;@10D72
+	call	COPY_STRING	;@10D72
 	jmp	@@1	;@10D75
 L10D77:	mov	es, word ptr ds:[3982h]	;@10D77
 	call	far ptr L0004E	;@10D7B
@@ -2073,12 +2074,12 @@ L10D77:	mov	es, word ptr ds:[3982h]	;@10D77
 	mov	bx, 3910h	;@10D8B
 	call	L10641	;@10D8E
 	mov	si, 5E7h	;@10D91
-	call	L102FA	;@10D94
+	call	COPY_STRING	;@10D94
 	call	L10D5B	;@10D97
 	call	L10CB1	;@10D9A
 	jmp	L10655	;@10D9D
 L10DA0:	mov	si, 597h	;@10DA0
-	call	L102FA	;@10DA3
+	call	COPY_STRING	;@10DA3
 	call	L10655	;@10DA6
 	mov	es, word ptr ds:[3982h]	;@10DA9
 	call	far ptr L0005E	;@10DAD
@@ -2094,7 +2095,7 @@ L10DA0:	mov	si, 597h	;@10DA0
 	pop	ds	;@10DC8
 	jmp	L10655	;@10DC9
 L10DCC:	mov	si, 58Fh	;@10DCC
-	call	L102FA	;@10DCF
+	call	COPY_STRING	;@10DCF
 	call	L10655	;@10DD2
 	mov	es, word ptr ds:[3982h]	;@10DD5
 	call	far ptr L0005A	;@10DD9
@@ -2113,13 +2114,13 @@ L10DCC:	mov	si, 58Fh	;@10DCC
 	call	L10655	;@10DF5
 	ret	;@10DF8
 L10DF9:	mov	si, 59Fh	;@10DF9
-	call	L102FA	;@10DFC
+	call	COPY_STRING	;@10DFC
 	mov	si, 582h	;@10DFF
-	call	L102FA	;@10E02
+	call	COPY_STRING	;@10E02
 	call	L10655	;@10E05
 	ret	;@10E08
 L10E09:	mov	si, 5FFh	;@10E09
-	call	L102FA	;@10E0C
+	call	COPY_STRING	;@10E0C
 	call	L10655	;@10E0F
 	mov	es, word ptr ds:[3982h]	;@10E12
 	call	far ptr L00052	;@10E16
@@ -2129,7 +2130,7 @@ L10E09:	mov	si, 5FFh	;@10E09
 	call	far ptr L0007E	;@10E24
 @@1:	ret	;@10E29
 L10E2A:	mov	si, 5FFh	;@10E2A
-	call	L102FA	;@10E2D
+	call	COPY_STRING	;@10E2D
 	call	L10655	;@10E30
 	mov	es, word ptr ds:[3982h]	;@10E33
 	call	far ptr L00056	;@10E37
@@ -2138,7 +2139,7 @@ L10E2A:	mov	si, 5FFh	;@10E2A
 	call	far ptr L0007E	;@10E43
 	ret	;@10E48
 L10E49:	call	L10641	;@10E49
-	call	L102FA	;@10E4C
+	call	COPY_STRING	;@10E4C
 	jmp	L1064A	;@10E4F
 L10E52:	mov	bx, 391Ah	;@10E52
 	mov	si, 4C6h	;@10E55

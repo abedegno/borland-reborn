@@ -26,10 +26,10 @@ DGROUP	group	DATA,BSS
 	public	L0007E
 	public	L0F9B0
 	public	L0F9E5
-	public	L14551
+	public	OMF_BEGIN_RECORD
 	public	L1455E
 	extrn	L003A8:near
-	extrn	L004A1:near
+	extrn	SYMBOL_NAME:near
 	extrn	L004AE:near
 	extrn	L004C7:near
 	extrn	L00E05:near
@@ -94,7 +94,7 @@ L00035:	call	L0F093	;@00035
 L00039:	call	L0F399	;@00039
 	retf	;@0003C
 	db	0	;@0003D
-L0003E:	call	L004A1	;@0003E
+L0003E:	call	SYMBOL_NAME	;@0003E
 	retf	;@00041
 L00042:	call	L004AE	;@00042
 	retf	;@00045
@@ -191,7 +191,9 @@ C0F9B	ends
 C1455	segment byte public 'CODE'
 	assume	cs:C1455
 	db	0C3h	;@14550
-L14551:	mov	es, word ptr ds:[5028h]	;@14551
+; OMF_BEGIN_RECORD: start an object record of type AL in the record buffer ([5028h]:[502Ah]),
+; leaving room for its length.
+OMF_BEGIN_RECORD:	mov	es, word ptr ds:[5028h]	;@14551
 	mov	di, word ptr ds:[502Ah]	;@14555
 	stosb	;@14559
 	add	di, 2	;@1455A

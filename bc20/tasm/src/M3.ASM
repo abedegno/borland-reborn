@@ -29,7 +29,7 @@ DGROUP	group	DATA,BSS
 	public	LOAD_KEYWORDS
 	public	FIND_KEYWORDS
 	public	L00494
-	public	L004A1
+	public	SYMBOL_NAME
 	public	L004AE
 	public	L004C7
 	public	L004D3
@@ -195,7 +195,7 @@ DGROUP	group	DATA,BSS
 	extrn	L03244:near
 	extrn	L03262:near
 	extrn	L03280:near
-	extrn	L03424:near
+	extrn	CHECK_OPEN_BLOCKS:near
 	extrn	L035C9:near
 	extrn	L035F0:near
 	extrn	L03BCE:near
@@ -2256,7 +2256,7 @@ L00356:	mov	es, ax	;@00356
 	jne	@@3	;@00394
 	call	L0563B	;@00396
 	pop	es	;@00399
-	call	L031CE	;@0039A
+	call	NOTE_PASS_DEPENDENT	;@0039A
 	jmp	short @@4	;@0039D
 @@3:	pop	es	;@0039F
 @@4:	mov	word ptr es:[0Eh], 0	;@003A0
@@ -2381,7 +2381,8 @@ FIND_KEYWORDS:	and	al, 40h	;@00462
 L00494:	and	word ptr es:[8], 0E000h	;@00494
 	or	word ptr es:[8], bx	;@0049B
 	ret	;@004A0
-L004A1:	mov	cl, byte ptr es:[6]	;@004A1
+; SYMBOL_NAME: the name of the symbol ES: ES:DI its characters, CX its length.
+SYMBOL_NAME:	mov	cl, byte ptr es:[6]	;@004A1
 	les	di, dword ptr es:[0]	;@004A6
 	xor	ch, ch	;@004AB
 	ret	;@004AD
@@ -2853,8 +2854,8 @@ L008ED:	mov	bh, byte ptr es:[7]	;@008ED
 	jne	@@2	;@008FA
 	ret	;@008FC
 @@1:	mov	bh, 9	;@008FD
-	jmp	L0319E	;@008FF
-@@2:	jmp	L03185	;@00902
+	jmp	CHECK_RESERVED_WORD	;@008FF
+@@2:	jmp	ERROR_SYMBOL_KIND	;@00902
 L00905:	call	L01B6D	;@00905
 	mov	es, ax	;@00908
 	mov	ax, word ptr ds:[515Eh]	;@0090A
@@ -2959,8 +2960,8 @@ L00A11:	mov	bh, byte ptr es:[7]	;@00A11
 	jne	@@2	;@00A1E
 	ret	;@00A20
 @@1:	mov	bh, 1	;@00A21
-	jmp	L0319E	;@00A23
-@@2:	jmp	L03185	;@00A26
+	jmp	CHECK_RESERVED_WORD	;@00A23
+@@2:	jmp	ERROR_SYMBOL_KIND	;@00A26
 L00A29:	or	bl, 20h	;@00A29
 	mov	ax, word ptr ds:[5154h]	;@00A2C
 	mov	dx, word ptr ds:[5156h]	;@00A2F
@@ -2998,8 +2999,8 @@ L00A95:	mov	bh, byte ptr es:[7]	;@00A95
 	jne	@@2	;@00AA2
 	ret	;@00AA4
 @@1:	mov	bh, 1	;@00AA5
-	jmp	L0319E	;@00AA7
-@@2:	jmp	L03185	;@00AAA
+	jmp	CHECK_RESERVED_WORD	;@00AA7
+@@2:	jmp	ERROR_SYMBOL_KIND	;@00AAA
 L00AAD:	test	byte ptr es:[7], 3Fh	;@00AAD
 	je	@@2	;@00AB3
 	test	byte ptr ds:[38D7h], 0Ch	;@00AB5
@@ -3035,8 +3036,8 @@ L00B09:	mov	bh, byte ptr es:[7]	;@00B09
 	jne	@@2	;@00B16
 	ret	;@00B18
 @@1:	mov	bh, 1	;@00B19
-	jmp	L0319E	;@00B1B
-@@2:	jmp	L03185	;@00B1E
+	jmp	CHECK_RESERVED_WORD	;@00B1B
+@@2:	jmp	ERROR_SYMBOL_KIND	;@00B1E
 L00B21:	mov	bx, 1A55h	;@00B21
 	test	byte ptr es:[7], 3Fh	;@00B24
 	jne	@@1	;@00B2A
@@ -3085,7 +3086,7 @@ L00B56:	mov	bl, 21h	;@00B56
 	mov	si, bx	;@00BA8
 	push	es	;@00BAA
 	push	dx	;@00BAB
-	call	L004A1	;@00BAC
+	call	SYMBOL_NAME	;@00BAC
 	call	far ptr L0FCFE	;@00BAF
 	xor	di, di	;@00BB4
 	pop	bp	;@00BB6
@@ -3107,7 +3108,7 @@ L00B56:	mov	bl, 21h	;@00B56
 	je	@@3	;@00BD9
 	mov	es, word ptr es:[2]	;@00BDB
 	push	si	;@00BE0
-	call	L004A1	;@00BE1
+	call	SYMBOL_NAME	;@00BE1
 	call	far ptr L0FCFE	;@00BE4
 	mov	bp, word ptr ds:[618h]	;@00BE9
 	call	far ptr L1232B	;@00BED
@@ -3168,8 +3169,8 @@ L00C62:	mov	bh, byte ptr es:[7]	;@00C62
 	jne	@@2	;@00C6F
 	ret	;@00C71
 @@1:	mov	bh, 9	;@00C72
-	jmp	L0319E	;@00C74
-@@2:	jmp	L03185	;@00C77
+	jmp	CHECK_RESERVED_WORD	;@00C74
+@@2:	jmp	ERROR_SYMBOL_KIND	;@00C77
 L00C7A:	mov	bx, 1A55h	;@00C7A
 	test	byte ptr es:[7], 3Fh	;@00C7D
 	jne	@@1	;@00C83
@@ -3458,8 +3459,8 @@ L0109C:	mov	bh, byte ptr es:[7]	;@0109C
 @@1:	xor	bh, bh	;@010BC
 	ret	;@010BE
 @@2:	mov	bh, 1	;@010BF
-	jmp	L0319E	;@010C1
-@@3:	jmp	L03185	;@010C4
+	jmp	CHECK_RESERVED_WORD	;@010C1
+@@3:	jmp	ERROR_SYMBOL_KIND	;@010C4
 	db	26h, 89h, 0Eh, 18h, 0, 26h, 89h, 3Eh, 1Ah, 0, 26h, 0A3h, 1Ch, 0, 80h, 0CBh	;@010C7
 	db	20h, 26h, 0F6h, 6, 7, 0, 3Fh, 75h, 5Eh, 26h, 8, 1Eh, 7, 0, 53h, 52h
 	db	56h, 26h, 0A1h, 1Ch, 0, 0E8h, 0E4h, 0F3h, 5Fh, 58h, 59h, 6, 8Bh, 0F0h, 26h, 8Ah
@@ -3627,8 +3628,8 @@ L01312:	mov	bh, byte ptr es:[7]	;@01312
 	jne	@@2	;@0131F
 	ret	;@01321
 @@1:	mov	bh, 1	;@01322
-	jmp	L0319E	;@01324
-@@2:	jmp	L03185	;@01327
+	jmp	CHECK_RESERVED_WORD	;@01324
+@@2:	jmp	ERROR_SYMBOL_KIND	;@01327
 L0132A:	test	byte ptr es:[7], 3Fh	;@0132A
 	jne	@@1	;@01330
 	or	byte ptr es:[7], 6	;@01332
@@ -3652,8 +3653,8 @@ L01357:	mov	bh, byte ptr es:[7]	;@01357
 	jne	@@3	;@01369
 @@1:	ret	;@0136B
 @@2:	mov	bh, 1	;@0136C
-	jmp	L0319E	;@0136E
-@@3:	jmp	L03185	;@01371
+	jmp	CHECK_RESERVED_WORD	;@0136E
+@@3:	jmp	ERROR_SYMBOL_KIND	;@01371
 L01374:	test	bl, 2	;@01374
 	je	@@1	;@01377
 	and	di, di	;@01379
@@ -3766,7 +3767,7 @@ L0148E:	mov	bh, byte ptr es:[7]	;@0148E
 	ret	;@014BC
 @@3:	mov	bh, 1	;@014BD
 	push	ax	;@014BF
-	call	L0319E	;@014C0
+	call	CHECK_RESERVED_WORD	;@014C0
 	pop	ax	;@014C3
 	jne	@@4	;@014C4
 	or	byte ptr es:[7], 10h	;@014C6
@@ -3846,8 +3847,8 @@ L01589:	mov	bh, byte ptr es:[7]	;@01589
 	jne	@@2	;@01596
 	ret	;@01598
 @@1:	mov	bh, 1	;@01599
-	jmp	L0319E	;@0159B
-@@2:	jmp	L03185	;@0159E
+	jmp	CHECK_RESERVED_WORD	;@0159B
+@@2:	jmp	ERROR_SYMBOL_KIND	;@0159E
 L015A1:	test	byte ptr es:[7], 3Fh	;@015A1
 	jne	@@1	;@015A7
 	or	byte ptr es:[7], 9	;@015A9
@@ -3897,7 +3898,7 @@ L016C5:	mov	bh, byte ptr es:[7]	;@016C5
 	jne	@@3	;@016D2
 	ret	;@016D4
 @@1:	mov	bh, 3	;@016D5
-	call	L0319E	;@016D7
+	call	CHECK_RESERVED_WORD	;@016D7
 	test	word ptr ds:[5160h], 1000h	;@016DA
 	jne	@@2	;@016E0
 	mov	ax, word ptr es:[0Ch]	;@016E2
@@ -3908,7 +3909,7 @@ L016C5:	mov	bh, byte ptr es:[7]	;@016C5
 	ret	;@016EF
 @@2:	xor	al, al	;@016F0
 	ret	;@016F2
-@@3:	jmp	L03185	;@016F3
+@@3:	jmp	ERROR_SYMBOL_KIND	;@016F3
 L016F6:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	add	bx, cx	;@016FA
 	mov	byte ptr [bx], 0Dh	;@016FC
@@ -4052,8 +4053,8 @@ L0188A:	and	byte ptr es:[7], 0BFh	;@0188A
 	jne	@@2	;@0189D
 	ret	;@0189F
 @@1:	mov	bh, 1	;@018A0
-	jmp	L0319E	;@018A2
-@@2:	jmp	L03185	;@018A5
+	jmp	CHECK_RESERVED_WORD	;@018A2
+@@2:	jmp	ERROR_SYMBOL_KIND	;@018A5
 L018A8:	push	ax	;@018A8
 	mov	bx, 1A55h	;@018A9
 	test	byte ptr es:[7], 3Fh	;@018AC
@@ -4102,8 +4103,8 @@ L01911:	mov	bh, byte ptr es:[7]	;@01911
 	jne	@@3	;@01923
 @@1:	ret	;@01925
 @@2:	mov	bh, 1	;@01926
-	jmp	L0319E	;@01928
-@@3:	jmp	L03185	;@0192B
+	jmp	CHECK_RESERVED_WORD	;@01928
+@@3:	jmp	ERROR_SYMBOL_KIND	;@0192B
 L0192E:	push	ax	;@0192E
 	mov	al, byte ptr es:[7]	;@0192F
 	mov	bx, 1A55h	;@01933
@@ -6788,7 +6789,9 @@ NEW_SYMBOL:	mov	word ptr es:[bp], ax	;@03073
 	mov	dx, ax	;@0317E
 	mov	word ptr es:[0Ch], ax	;@03180
 	ret	;@03184
-L03185:	mov	di, es	;@03185
+; ERROR_SYMBOL_KIND: the symbol ES cannot be used so: "Symbol already different kind" (for a
+; number, "Labels can't start with numeric characters"); DI = FFFFh.
+ERROR_SYMBOL_KIND:	mov	di, es	;@03185
 	mov	al, byte ptr es:[7]	;@03187
 	and	al, 3Fh	;@0318B
 	cmp	al, 0Bh	;@0318D
@@ -6799,7 +6802,9 @@ L03185:	mov	di, es	;@03185
 	xor	di, di	;@0319A
 	dec	di	;@0319C
 	ret	;@0319D
-L0319E:	test	byte ptr es:[10h], bh	;@0319E
+; CHECK_RESERVED_WORD: warn "Reserved word used as symbol" when ES is a keyword (and the warning
+; is on).
+CHECK_RESERVED_WORD:	test	byte ptr es:[10h], bh	;@0319E
 	jne	@@4	;@031A3
 @@1:	test	byte ptr es:[7], 40h	;@031A5
 	jne	@@3	;@031AB
@@ -6819,9 +6824,11 @@ L0319E:	test	byte ptr es:[10h], bh	;@0319E
 	pop	cx	;@031C6
 	pop	di	;@031C7
 	ret	;@031C8
-@@4:	call	L031CE	;@031C9
+@@4:	call	NOTE_PASS_DEPENDENT	;@031C9
 	jmp	@@1	;@031CC
-L031CE:	cmp	word ptr ds:[38C6h], 0	;@031CE
+; NOTE_PASS_DEPENDENT, NOTE_PASS_DEPENDENT_2: a construction whose result can change between
+; passes: in a multipass assembly mark another pass as needed ([38DEh]), else warn.
+NOTE_PASS_DEPENDENT:	cmp	word ptr ds:[38C6h], 0	;@031CE
 	je	@@1	;@031D3
 	test	byte ptr ds:[38D7h], 8	;@031D5
 	jne	@@2	;@031DA
@@ -6841,11 +6848,11 @@ L031CE:	cmp	word ptr ds:[38C6h], 0	;@031CE
 	pop	cx	;@031F9
 	pop	di	;@031FA
 @@2:	ret	;@031FB
-L031FC:	call	L03424	;@031FC
+L031FC:	call	CHECK_OPEN_BLOCKS	;@031FC
 	retf	;@031FF
 L03200:	call	L03BCE	;@03200
 	retf	;@03203
-L03204:	call	L004A1	;@03204
+L03204:	call	SYMBOL_NAME	;@03204
 	retf	;@03207
 CODE0	ends
 	end

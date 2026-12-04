@@ -7,7 +7,7 @@ DATA	ends
 BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
-	public	L03424
+	public	CHECK_OPEN_BLOCKS
 	public	L035C9
 	public	L035F0
 	public	L03BCE
@@ -59,7 +59,7 @@ DGROUP	group	DATA,BSS
 	extrn	LOAD_KEYWORDS:near
 	extrn	FIND_KEYWORDS:near
 	extrn	L00494:near
-	extrn	L004A1:near
+	extrn	SYMBOL_NAME:near
 	extrn	L004C7:near
 	extrn	L004D3:near
 	extrn	L004FF:near
@@ -314,7 +314,9 @@ L033D6:	mov	ax, word ptr ds:[5046h]	;@033D6
 	pop	ax	;@03420
 	jmp	@@2	;@03421
 @@3:	ret	;@03423
-L03424:	mov	di, word ptr ds:[5196h]	;@03424
+; CHECK_OPEN_BLOCKS: at the end of the source, report what is still open: a conditional, a
+; procedure, a segment, a structure definition.
+CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[5196h]	;@03424
 	and	di, di	;@03428
 	je	@@2	;@0342A
 	test	word ptr ds:[5166h], 200h	;@0342C
@@ -322,7 +324,7 @@ L03424:	mov	di, word ptr ds:[5196h]	;@03424
 	mov	cx, 9036h	;@03434
 	call	ERROR_REPORT	;@03437
 @@1:	call	L03DEC	;@0343A
-	jmp	L03424	;@0343D
+	jmp	CHECK_OPEN_BLOCKS	;@0343D
 @@2:	call	L03E95	;@0343F
 @@3:	mov	di, word ptr ds:[5162h]	;@03442
 	and	di, di	;@03446
@@ -360,7 +362,7 @@ L03493:	test	byte ptr ds:[38D7h], 3	;@03493
 	mov	si, ax	;@034A4
 	jcxz	@@3	;@034A6
 	mov	es, cx	;@034A8
-	call	L004A1	;@034AA
+	call	SYMBOL_NAME	;@034AA
 	call	far ptr L0FCFE	;@034AD
 @@3:	mov	di, dx	;@034B2
 	mov	bp, bx	;@034B4
@@ -398,7 +400,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	push	bx	;@03525
 	mov	bx, ax	;@03526
 	mov	dx, cx	;@03528
-	call	L004A1	;@0352A
+	call	SYMBOL_NAME	;@0352A
 	call	far ptr L0FCFE	;@0352D
 	pop	bp	;@03532
 	pop	di	;@03533
@@ -412,7 +414,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	push	bx	;@03542
 	mov	bx, ax	;@03543
 	mov	dx, cx	;@03545
-	call	L004A1	;@03547
+	call	SYMBOL_NAME	;@03547
 	call	far ptr L0FCFE	;@0354A
 	pop	bp	;@0354F
 	pop	di	;@03550
@@ -437,14 +439,14 @@ L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
 	mov	ax, es	;@03581
 	call	L007F7	;@03583
 	je	@@5	;@03586
-	call	L004A1	;@03588
+	call	SYMBOL_NAME	;@03588
 	call	far ptr L0FCFE	;@0358B
 	pop	di	;@03590
 	mov	bp, bx	;@03591
 	call	far ptr L124A7	;@03593
 	pop	si	;@03598
 	ret	;@03599
-@@5:	call	L004A1	;@0359A
+@@5:	call	SYMBOL_NAME	;@0359A
 	call	far ptr L0FCFE	;@0359D
 	pop	di	;@035A2
 	mov	bp, bx	;@035A3
@@ -471,12 +473,12 @@ L035B9:	push	si	;@035B9
 L035C9:	mov	ax, es	;@035C9
 	call	L007F7	;@035CB
 	je	@@1	;@035CE
-	call	L004A1	;@035D0
+	call	SYMBOL_NAME	;@035D0
 	call	far ptr L0FCFE	;@035D3
 	mov	bp, bx	;@035D8
 	call	far ptr L124C0	;@035DA
 	ret	;@035DF
-@@1:	call	L004A1	;@035E0
+@@1:	call	SYMBOL_NAME	;@035E0
 	call	far ptr L0FCFE	;@035E3
 	mov	bp, bx	;@035E8
 	call	far ptr L12744	;@035EA
@@ -580,10 +582,12 @@ L036B0:	mov	cx, word ptr ds:[504Eh]	;@036B0
 	test	byte ptr ds:[38D7h], 1	;@036C9
 	jne	L0371E	;@036CE
 	jmp	short L03708	;@036D0
-L036D2:	mov	cx, word ptr ds:[504Eh]	;@036D2
+; FLUSH_EMITTED: give the current line's code bytes ([504Eh]) to the current segment ([5188h]);
+; in a structure definition that is an error, and with no segment open another.
+FLUSH_EMITTED:	mov	cx, word ptr ds:[504Eh]	;@036D2
 	jcxz	L03727	;@036D6
 	cmp	word ptr ds:[5194h], 0	;@036D8
-	jne	L03728	;@036DD
+	jne	ERROR_IN_STRUCTURE	;@036DD
 	mov	ax, word ptr ds:[5188h]	;@036DF
 	and	ax, ax	;@036E2
 	je	L03733	;@036E4
@@ -609,7 +613,8 @@ L0371E:	mov	ax, word ptr ds:[504Eh]	;@0371E
 	add	word ptr ds:[5154h], ax	;@03721
 	jb	L03739	;@03725
 L03727:	ret	;@03727
-L03728:	and	byte ptr ds:[38D8h], 0FEh	;@03728
+; ERROR_IN_STRUCTURE: "Directive not allowed inside structure definition".
+ERROR_IN_STRUCTURE:	and	byte ptr ds:[38D8h], 0FEh	;@03728
 	mov	cx, 49h	;@0372D
 	jmp	ERROR_REPORT	;@03730
 L03733:	mov	cx, 30h	;@03733
@@ -618,7 +623,7 @@ L03739:	inc	word ptr ds:[5156h]	;@03739
 	je	@@1	;@0373D
 	call	L04297	;@0373F
 	jne	L03727	;@03742
-@@1:	jmp	L042AD	;@03744
+@@1:	jmp	WARN_LOCATION_OVERFLOW	;@03744
 L03747:	test	byte ptr ds:[38D7h], 3	;@03747
 	jne	L03708	;@0374C
 	xor	cx, cx	;@0374E
@@ -883,7 +888,7 @@ L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	push	bx	;@039F0
 	mov	es, word ptr ds:[5194h]	;@039F1
 	push	es	;@039F5
-	call	L004A1	;@039F6
+	call	SYMBOL_NAME	;@039F6
 	call	far ptr L0FCFE	;@039F9
 	mov	bp, bx	;@039FE
 	mov	si, word ptr ds:[518Eh]	;@03A00
@@ -1022,7 +1027,7 @@ L03B74:	test	byte ptr ds:[38D7h], 3	;@03B74
 	push	dx	;@03B7D
 	push	cx	;@03B7E
 	push	di	;@03B7F
-	call	L004A1	;@03B80
+	call	SYMBOL_NAME	;@03B80
 	mov	bp, bx	;@03B83
 	call	far ptr L0FCFE	;@03B85
 	pop	di	;@03B8A
@@ -1158,7 +1163,7 @@ L03C72:	push	si	;@03C72
 	jne	@@5	;@03CD1
 @@3:	push	bx	;@03CD3
 	push	cx	;@03CD4
-	call	L042AD	;@03CD5
+	call	WARN_LOCATION_OVERFLOW	;@03CD5
 	pop	cx	;@03CD8
 	pop	bx	;@03CD9
 	jmp	short @@5	;@03CDA
@@ -1547,7 +1552,9 @@ L040E7:	mov	bx, word ptr ds:[504Eh]	;@040E7
 	pop	si	;@0410D
 	pop	es	;@0410E
 	ret	;@0410F
-L04110:	mov	bx, word ptr ds:[504Eh]	;@04110
+; EMIT_BYTE: add AL to the current line's code bytes (5050h on, [504Eh] of them), listing it
+; when the listing wants code.
+EMIT_BYTE:	mov	bx, word ptr ds:[504Eh]	;@04110
 	mov	byte ptr [bx+5050h], al	;@04114
 	inc	word ptr ds:[504Eh]	;@04118
 	test	byte ptr ds:[38D7h], 10h	;@0411C
@@ -1668,7 +1675,7 @@ L0420A:	mov	cx, ax	;@0420A
 	je	@@6	;@04253
 	call	L04297	;@04255
 	jne	@@4	;@04258
-@@6:	jmp	short L042AD	;@0425A
+@@6:	jmp	short WARN_LOCATION_OVERFLOW	;@0425A
 L0425C:	call	L04297	;@0425C
 	mov	cx, 2	;@0425F
 	je	@@1	;@04262
@@ -1702,7 +1709,8 @@ L04297:	cmp	word ptr ds:[5194h], 0	;@04297
 @@1:	xor	al, al	;@042A8
 	dec	al	;@042AA
 @@2:	ret	;@042AC
-L042AD:	test	word ptr ds:[5166h], 800h	;@042AD
+; WARN_LOCATION_OVERFLOW: "Location counter overflow", when that warning is on.
+WARN_LOCATION_OVERFLOW:	test	word ptr ds:[5166h], 800h	;@042AD
 	je	@@1	;@042B3
 	mov	cx, 805Eh	;@042B5
 	jmp	ERROR_REPORT	;@042B8
@@ -1803,7 +1811,7 @@ L0434B:	mov	word ptr ds:[52B2h], si	;@0434B
 	mov	word ptr ds:[52B8h], es	;@043D9
 @@6:	call	word ptr ds:[52B4h]	;@043DD
 	je	@@1	;@043E1
-@@7:	jmp	L03424	;@043E3
+@@7:	jmp	CHECK_OPEN_BLOCKS	;@043E3
 @@8:	mov	cx, word ptr es:[6]	;@043E6
 	mov	di, word ptr es:[12h]	;@043EB
 	mov	word ptr ds:[52BCh], di	;@043F0
@@ -1922,7 +1930,7 @@ L044CB:	mov	word ptr ds:[52B2h], si	;@044CB
 @@4:	call	word ptr ds:[52B2h]	;@0454C
 	call	word ptr ds:[52B4h]	;@04550
 	je	@@1	;@04554
-@@5:	jmp	L03424	;@04556
+@@5:	jmp	CHECK_OPEN_BLOCKS	;@04556
 L04559:	mov	bx, si	;@04559
 	test	byte ptr es:[5], 80h	;@0455B
 	je	@@1	;@04561
@@ -1987,7 +1995,7 @@ L045DC:	mov	ax, word ptr ds:[52BEh]	;@045DC
 	call	@@8	;@04603
 	jmp	short @@3	;@04606
 @@1:	push	ax	;@04608
-	db	0E8h, 59h, 0B2h	; call L0F865	;@04609
+	db	0E8h, 59h, 0B2h	; call EMIT_PENDING_PROLOG	;@04609
 	pop	ax	;@0460C
 	jne	@@5	;@0460D
 @@2:	test	word ptr ds:[5166h], 8	;@0460F
@@ -1998,9 +2006,9 @@ L045DC:	mov	ax, word ptr ds:[52BEh]	;@045DC
 	push	es	;@0461F
 	call	L03698	;@04620
 @@4:	mov	al, 90h	;@04623
-	call	L04110	;@04625
+	call	EMIT_BYTE	;@04625
 	loop	@@4	;@04628
-	call	L036D2	;@0462A
+	call	FLUSH_EMITTED	;@0462A
 	pop	es	;@0462D
 @@5:	push	es	;@0462E
 	call	word ptr ds:[52B4h]	;@0462F
@@ -2387,7 +2395,7 @@ L049B8:	and	bh, bh	;@049B8
 	call	L050FF	;@049E8
 	pop	bx	;@049EB
 	ret	;@049EC
-@@3:	call	L0525D	;@049ED
+@@3:	call	DIVIDE_CHECKED	;@049ED
 	mov	word ptr ds:[53C2h], ax	;@049F0
 	xor	dx, dx	;@049F3
 	mov	word ptr ds:[53C4h], dx	;@049F5
@@ -2418,7 +2426,7 @@ L04A01:	and	bh, bh	;@04A01
 	call	L050FF	;@04A31
 	pop	bx	;@04A34
 	ret	;@04A35
-@@3:	call	L0525D	;@04A36
+@@3:	call	DIVIDE_CHECKED	;@04A36
 	mov	ax, dx	;@04A39
 	mov	word ptr ds:[53C2h], ax	;@04A3B
 	xor	dx, dx	;@04A3E
@@ -2490,7 +2498,7 @@ L04AA9:	push	ax	;@04AA9
 L04AC9:	push	es	;@04AC9
 	push	di	;@04ACA
 	mov	es, ax	;@04ACB
-	call	L004A1	;@04ACD
+	call	SYMBOL_NAME	;@04ACD
 	push	es	;@04AD0
 	pop	ds	;@04AD1
 	mov	si, di	;@04AD2
@@ -2589,13 +2597,13 @@ L04B7C:	mov	bx, 53C2h	;@04B7C
 	cmp	al, 10h	;@04B95
 	jae	L04BBD	;@04B97
 @@2:	mov	bx, 53C2h	;@04B99
-	call	L050B7	;@04B9C
+	call	SHL_MULTIWORD	;@04B9C
 	jb	@@3	;@04B9F
-	call	L050B7	;@04BA1
+	call	SHL_MULTIWORD	;@04BA1
 	jb	@@3	;@04BA4
-	call	L050B7	;@04BA6
+	call	SHL_MULTIWORD	;@04BA6
 	jb	@@3	;@04BA9
-	call	L050B7	;@04BAB
+	call	SHL_MULTIWORD	;@04BAB
 	jb	@@3	;@04BAE
 	add	byte ptr ds:[53C2h], al	;@04BB0
 	inc	di	;@04BB4
@@ -2614,16 +2622,16 @@ L04BC0:	mov	bx, 53C2h	;@04BC0
 	mov	bx, 53C2h	;@04BD2
 	mov	ax, 55C6h	;@04BD5
 	call	L050A2	;@04BD8
-	call	L050B7	;@04BDB
+	call	SHL_MULTIWORD	;@04BDB
 	jb	L04C06	;@04BDE
-	call	L050B7	;@04BE0
+	call	SHL_MULTIWORD	;@04BE0
 	jb	L04C06	;@04BE3
 	mov	ax, bx	;@04BE5
 	mov	bx, 55C6h	;@04BE7
 	call	L050C5	;@04BEA
 	jb	L04C06	;@04BED
 	mov	bx, 53C2h	;@04BEF
-	call	L050B7	;@04BF2
+	call	SHL_MULTIWORD	;@04BF2
 	jb	L04C06	;@04BF5
 	pop	ax	;@04BF7
 	mov	bx, 53C2h	;@04BF8
@@ -2643,13 +2651,13 @@ L04C0D:	mov	bx, 53C2h	;@04C0D
 	cmp	al, 0Ah	;@04C1A
 	jae	@@3	;@04C1C
 	mov	bx, 53C2h	;@04C1E
-	call	L050B7	;@04C21
+	call	SHL_MULTIWORD	;@04C21
 	jb	@@2	;@04C24
-	call	L050B7	;@04C26
+	call	SHL_MULTIWORD	;@04C26
 	jb	@@2	;@04C29
-	call	L050B7	;@04C2B
+	call	SHL_MULTIWORD	;@04C2B
 	jb	@@2	;@04C2E
-	call	L050B7	;@04C30
+	call	SHL_MULTIWORD	;@04C30
 	jb	@@2	;@04C33
 	add	byte ptr ds:[53C2h], al	;@04C35
 	inc	di	;@04C39
@@ -2665,11 +2673,11 @@ L04C45:	mov	bx, 53C2h	;@04C45
 	cmp	al, 8	;@04C52
 	jae	@@3	;@04C54
 	mov	bx, 53C2h	;@04C56
-	call	L050B7	;@04C59
+	call	SHL_MULTIWORD	;@04C59
 	jb	@@2	;@04C5C
-	call	L050B7	;@04C5E
+	call	SHL_MULTIWORD	;@04C5E
 	jb	@@2	;@04C61
-	call	L050B7	;@04C63
+	call	SHL_MULTIWORD	;@04C63
 	jb	@@2	;@04C66
 	add	byte ptr ds:[53C2h], al	;@04C68
 	inc	di	;@04C6C
@@ -2685,7 +2693,7 @@ L04C78:	mov	bx, 53C2h	;@04C78
 	cmp	al, 2	;@04C85
 	jae	@@3	;@04C87
 	mov	bx, 53C2h	;@04C89
-	call	L050B7	;@04C8C
+	call	SHL_MULTIWORD	;@04C8C
 	jb	@@2	;@04C8F
 	add	byte ptr ds:[53C2h], al	;@04C91
 	inc	di	;@04C95
@@ -2761,16 +2769,16 @@ L04D09:	mov	dx, 4	;@04D09
 	mov	dx, 4	;@04D45
 	call	L050A2	;@04D48
 	mov	bx, 55C6h	;@04D4B
-	call	L050B7	;@04D4E
+	call	SHL_MULTIWORD	;@04D4E
 	jb	@@5	;@04D51
-	call	L050B7	;@04D53
+	call	SHL_MULTIWORD	;@04D53
 	jb	@@5	;@04D56
 	mov	ax, bx	;@04D58
 	mov	bx, 53C2h	;@04D5A
 	call	L050C5	;@04D5D
 	jb	@@5	;@04D60
 	mov	bx, 55C6h	;@04D62
-	call	L050B7	;@04D65
+	call	SHL_MULTIWORD	;@04D65
 	jb	@@5	;@04D68
 	pop	ax	;@04D6A
 	push	ax	;@04D6B
@@ -3153,7 +3161,8 @@ L050A2:	push	es	;@050A2
 	pop	si	;@050B4
 	pop	es	;@050B5
 	ret	;@050B6
-L050B7:	push	cx	;@050B7
+; SHL_MULTIWORD: shift the DX-word number at BX left by one bit (through carry).
+SHL_MULTIWORD:	push	cx	;@050B7
 	push	bx	;@050B8
 	mov	cx, dx	;@050B9
 	clc	;@050BB
@@ -3241,7 +3250,7 @@ L05162:	mov	dx, 4	;@05162
 	mov	cx, 40h	;@05165
 @@1:	test	byte ptr [bx+7], 80h	;@05168
 	jne	@@2	;@0516C
-	call	L050B7	;@0516E
+	call	SHL_MULTIWORD	;@0516E
 	dec	word ptr [bx+8]	;@05171
 	loop	@@1	;@05174
 	mov	word ptr [bx+8], 0	;@05176
@@ -3275,7 +3284,7 @@ L05185:	push	bx	;@05185
 	mov	bx, si	;@051AF
 	add	bx, 6	;@051B1
 	mov	dx, 5	;@051B4
-	call	L050B7	;@051B7
+	call	SHL_MULTIWORD	;@051B7
 	pop	ax	;@051BA
 	dec	ax	;@051BB
 	push	ax	;@051BC
@@ -3359,7 +3368,9 @@ L0520C:	mov	dx, cx	;@0520C
 	add	di, 2	;@05257
 	loop	@@2	;@0525A
 	ret	;@0525C
-L0525D:	and	di, di	;@0525D
+; DIVIDE_CHECKED: DX:AX divided by DI:CX (one word of divisor when DI is 0), "Divide by 0"
+; giving 0.
+DIVIDE_CHECKED:	and	di, di	;@0525D
 	jne	@@1	;@0525F
 	xor	di, cx	;@05261
 	mov	byte ptr ds:[55D0h], 0	;@05263
@@ -3512,7 +3523,7 @@ L053C0:	test	byte ptr es:[5], 10h	;@053C0
 	je	@@1	;@053C6
 	push	es	;@053C8
 	mov	es, word ptr ds:[5894h]	; "OFFSET"	;@053C9
-	call	L004A1	;@053CD
+	call	SYMBOL_NAME	;@053CD
 	call	far ptr L10177	;@053D0
 	mov	al, 20h	;@053D5
 	call	far ptr L1016C	;@053D7
@@ -3564,14 +3575,14 @@ L0540C:	call	L054FC	;@0540C
 @@2:	ret	;@05461
 @@3:	push	es	;@05462
 	mov	es, word ptr es:[8]	;@05463
-	call	L004A1	;@05468
+	call	SYMBOL_NAME	;@05468
 	call	far ptr L10177	;@0546B
 	pop	es	;@05470
 	ret	;@05471
 L05472:	mov	ax, word ptr es:[18h]	;@05472
 	push	es	;@05476
 	mov	es, ax	;@05477
-	call	L004A1	;@05479
+	call	SYMBOL_NAME	;@05479
 	call	far ptr L10177	;@0547C
 	pop	es	;@05481
 	mov	ax, word ptr es:[0Ah]	;@05482
@@ -3590,7 +3601,7 @@ L05472:	mov	ax, word ptr es:[18h]	;@05472
 @@1:	ret	;@054AB
 L054AC:	push	es	;@054AC
 	mov	es, word ptr es:[0Eh]	;@054AD
-	call	L004A1	;@054B2
+	call	SYMBOL_NAME	;@054B2
 	call	far ptr L10177	;@054B5
 	pop	es	;@054BA
 	test	byte ptr es:[4], 20h	;@054BB
@@ -3613,7 +3624,7 @@ L054AC:	push	es	;@054AC
 	pop	es	;@054EB
 	push	es	;@054EC
 	mov	es, word ptr es:[12h]	;@054ED
-	call	L004A1	;@054F2
+	call	SYMBOL_NAME	;@054F2
 	call	far ptr L10177	;@054F5
 	pop	es	;@054FA
 @@2:	ret	;@054FB
@@ -3623,7 +3634,7 @@ L054FC:	mov	ax, word ptr es:[14h]	;@054FC
 	mov	ax, word ptr es:[18h]	;@05504
 @@1:	push	es	;@05508
 	mov	es, ax	;@05509
-	call	L004A1	;@0550B
+	call	SYMBOL_NAME	;@0550B
 	call	far ptr L10177	;@0550E
 	pop	es	;@05513
 	cmp	word ptr es:[16h], 0	;@05514
@@ -4199,7 +4210,7 @@ L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	call	L0663D	;@05BD2
 	and	byte ptr es:[5], 0EFh	;@05BD5
 @@2:	mov	es, word ptr ds:[55D2h]	;@05BDB
-	call	L06DDC	;@05BDF
+	call	NEED_SCALAR	;@05BDF
 	call	L06EA3	;@05BE2
 	mov	es, word ptr ds:[55D6h]	;@05BE5
 	test	byte ptr es:[0], 80h	;@05BE9
@@ -4383,7 +4394,7 @@ L05E22:	call	L06CD7	;@05E22
 	and	byte ptr es:[24h], dl	;@05E45
 	jmp	L06CCD	;@05E4A
 L05E4D:	call	L06C93	;@05E4D
-	call	L06DDC	;@05E50
+	call	NEED_SCALAR	;@05E50
 	call	L090E2	;@05E53
 	call	L0999B	;@05E56
 	not	word ptr es:[0Ah]	;@05E59
@@ -4466,21 +4477,21 @@ L05F2B:	call	L06CA1	;@05F2B
 	mov	es, word ptr ds:[55D2h]	;@05F2E
 	test	byte ptr es:[0], 80h	;@05F32
 	jne	@@1	;@05F38
-	call	L06DDC	;@05F3A
-	call	L06E8E	;@05F3D
+	call	NEED_SCALAR	;@05F3A
+	call	ERROR_IF_MEMORY	;@05F3D
 	mov	es, word ptr ds:[55D6h]	;@05F40
 	test	byte ptr es:[0], 80h	;@05F44
 	jne	@@4	;@05F4A
-	call	L06DDC	;@05F4C
-	call	L06E8E	;@05F4F
+	call	NEED_SCALAR	;@05F4C
+	call	ERROR_IF_MEMORY	;@05F4F
 	call	L09636	;@05F52
 	jmp	short @@5	;@05F55
 @@1:	mov	es, word ptr ds:[55D6h]	;@05F57
 	test	byte ptr es:[0], 80h	;@05F5B
 	jne	@@3	;@05F61
-@@2:	call	L06DDC	;@05F63
+@@2:	call	NEED_SCALAR	;@05F63
 	call	L090E2	;@05F66
-	call	L06E8E	;@05F69
+	call	ERROR_IF_MEMORY	;@05F69
 	mov	es, word ptr ds:[55D2h]	;@05F6C
 	mov	al, byte ptr es:[0]	;@05F70
 	mov	dx, word ptr es:[2]	;@05F74
@@ -4493,7 +4504,7 @@ L05F2B:	call	L06CA1	;@05F2B
 @@3:	test	word ptr ds:[5160h], 1000h	;@05F8E
 	jne	@@2	;@05F94
 	jmp	short @@5	;@05F96
-@@4:	call	L06E8E	;@05F98
+@@4:	call	ERROR_IF_MEMORY	;@05F98
 @@5:	call	L07052	;@05F9B
 	call	L07014	;@05F9E
 @@6:	call	L06F22	;@05FA1
@@ -4541,9 +4552,9 @@ L06031:	call	L06CA1	;@06031
 	mov	es, word ptr ds:[55D2h]	;@06034
 	test	byte ptr es:[0], 80h	;@06038
 	jne	@@3	;@0603E
-	call	L06DDC	;@06040
+	call	NEED_SCALAR	;@06040
 	call	L090E2	;@06043
-	call	L06E8E	;@06046
+	call	ERROR_IF_MEMORY	;@06046
 	call	L07052	;@06049
 	call	L07014	;@0604C
 	mov	es, word ptr ds:[55D6h]	;@0604F
@@ -4551,19 +4562,19 @@ L06031:	call	L06CA1	;@06031
 	jne	@@1	;@06059
 	test	byte ptr es:[0], 80h	;@0605B
 	jne	@@6	;@06061
-@@1:	call	L06DDC	;@06063
+@@1:	call	NEED_SCALAR	;@06063
 	call	L090E2	;@06066
-	call	L06E8E	;@06069
+	call	ERROR_IF_MEMORY	;@06069
 	test	word ptr ds:[5160h], 1000h	;@0606C
 	je	@@2	;@06072
 	call	L099C5	;@06074
 	call	L09636	;@06077
 @@2:	jmp	short @@7	;@0607A
-@@3:	call	L06E8E	;@0607C
+@@3:	call	ERROR_IF_MEMORY	;@0607C
 	mov	es, word ptr ds:[55D6h]	;@0607F
 	test	byte ptr es:[0], 80h	;@06083
 	jne	@@5	;@06089
-	call	L06DDC	;@0608B
+	call	NEED_SCALAR	;@0608B
 	call	L090E2	;@0608E
 	test	word ptr ds:[5160h], 1000h	;@06091
 	je	@@4	;@06097
@@ -4709,9 +4720,9 @@ L06031:	call	L06CA1	;@06031
 L06280:	call	L06CA1	;@06280
 	call	L07052	;@06283
 	mov	es, word ptr ds:[55D2h]	;@06286
-	call	L06DDC	;@0628A
+	call	NEED_SCALAR	;@0628A
 	mov	es, word ptr ds:[55D6h]	;@0628D
-	call	L06DDC	;@06291
+	call	NEED_SCALAR	;@06291
 	call	L09636	;@06294
 	mov	es, word ptr ds:[55D2h]	;@06297
 	test	byte ptr es:[4], 40h	;@0629B
@@ -4904,7 +4915,7 @@ L064CC:	cmp	word ptr es:[0Ch], 0	;@064CC
 	mov	byte ptr es:[24h], cl	;@06533
 	jmp	L06CCD	;@06538
 L0653B:	mov	word ptr ds:[55D2h], es	;@0653B
-	call	L06DDC	;@0653F
+	call	NEED_SCALAR	;@0653F
 	test	word ptr ds:[5160h], 1000h	;@06542
 	je	@@1	;@06548
 	call	L0999B	;@0654A
@@ -5124,7 +5135,7 @@ L067E2:	mov	bx, ax	;@067E2
 	xor	ax, ax	;@06809
 	mov	dx, ax	;@0680B
 	jmp	@@1	;@0680D
-L0680F:	call	L06DDC	;@0680F
+L0680F:	call	NEED_SCALAR	;@0680F
 	call	L0999B	;@06812
 	mov	ax, word ptr es:[0Ah]	;@06815
 	call	L0A5C4	;@06819
@@ -5532,31 +5543,31 @@ L06CD0:	mov	es, word ptr ds:[55D6h]	;@06CD0
 L06CD7:	call	L06CA1	;@06CD7
 	call	L07052	;@06CDA
 	mov	es, word ptr ds:[55D2h]	;@06CDD
-	call	L06DDC	;@06CE1
+	call	NEED_SCALAR	;@06CE1
 	call	L090E2	;@06CE4
 	call	L0999B	;@06CE7
 	mov	al, byte ptr es:[5]	;@06CEA
 	and	al, 3	;@06CEE
 	mov	es, word ptr ds:[55D6h]	;@06CF0
 	or	byte ptr es:[5], al	;@06CF4
-	call	L06DDC	;@06CF9
+	call	NEED_SCALAR	;@06CF9
 	call	L090E2	;@06CFC
 	jmp	L0999B	;@06CFF
 L06D02:	call	L06C93	;@06D02
 	mov	es, word ptr ds:[55D2h]	;@06D05
-	call	L06DDC	;@06D09
+	call	NEED_SCALAR	;@06D09
 	call	L090E2	;@06D0C
 	jmp	L0999B	;@06D0F
 L06D12:	call	L06C93	;@06D12
 	mov	es, word ptr ds:[55D2h]	;@06D15
-	call	L06DDC	;@06D19
+	call	NEED_SCALAR	;@06D19
 	call	L090E2	;@06D1C
 	test	byte ptr es:[4], 40h	;@06D1F
 	jne	@@1	;@06D25
 	jmp	L0999B	;@06D27
 @@1:	ret	;@06D2A
 L06D2B:	call	L06C93	;@06D2B
-	call	L06DDC	;@06D2E
+	call	NEED_SCALAR	;@06D2E
 	call	L090E2	;@06D31
 	call	L099C5	;@06D34
 	mov	byte ptr es:[0], 1	;@06D37
@@ -5618,7 +5629,9 @@ L06DBE:	mov	al, byte ptr es:[0]	;@06DBE
 @@3:	mov	byte ptr es:[0], 80h	;@06DD0
 	mov	cx, 16h	;@06DD6
 	jmp	ERROR_REPORT_IF	;@06DD9
-L06DDC:	test	byte ptr es:[5], 10h	;@06DDC
+; NEED_SCALAR: the operand ES must be a plain number: else "Expecting scalar type", and it
+; becomes 0.
+NEED_SCALAR:	test	byte ptr es:[5], 10h	;@06DDC
 	jne	@@1	;@06DE2
 	test	byte ptr es:[0], 80h	;@06DE4
 	jne	@@2	;@06DEA
@@ -5675,7 +5688,8 @@ L06E53:	mov	al, byte ptr es:[4]	;@06E53
 	jmp	ERROR_REPORT_CLEAR	;@06E86
 @@4:	mov	byte ptr es:[4], al	;@06E89
 	ret	;@06E8D
-L06E8E:	test	byte ptr es:[4], 80h	;@06E8E
+; ERROR_IF_MEMORY: "Illegal memory reference" when the operand ES is one.
+ERROR_IF_MEMORY:	test	byte ptr es:[4], 80h	;@06E8E
 	jne	@@1	;@06E94
 	ret	;@06E96
 @@1:	and	byte ptr es:[4], 7Fh	;@06E97
@@ -5897,10 +5911,10 @@ L07176:	test	byte ptr es:[0], 80h	;@07176
 	jne	@@1	;@0717C
 	test	byte ptr es:[4], 0C0h	;@0717E
 	je	@@2	;@07184
-@@1:	call	L0909B	;@07186
+@@1:	call	WARN_NEEDS_BRACKETS	;@07186
 	call	L092C7	;@07189
 	jmp	short @@3	;@0718C
-@@2:	call	L09087	;@0718E
+@@2:	call	ERROR_NOT_SCALAR	;@0718E
 	call	L09294	;@07191
 @@3:	mov	bl, byte ptr es:[0]	;@07194
 	and	bl, 7Fh	;@07199
@@ -5948,7 +5962,8 @@ L071EB:	push	cx	;@071EB
 @@1:	pop	ax	;@07200
 	pop	cx	;@07201
 	ret	;@07202
-L07203:	test	byte ptr ds:[38D7h], 1	;@07203
+; EMIT_PROLOG: a procedure's entry code, by its language ([51A3h], the table at 1EFAh).
+EMIT_PROLOG:	test	byte ptr ds:[38D7h], 1	;@07203
 	je	@@1	;@07208
 	test	word ptr ds:[5198h], 8	;@0720A
 	je	@@1	;@07210
@@ -6180,9 +6195,9 @@ L07467:	test	word ptr ds:[5160h], 1000h	;@07467
 @@2:	or	byte ptr ds:[38D8h], 1	;@0748F
 	ret	;@07494
 @@3:	test	al, 20h	;@07495
-	je	L074F1	;@07497
+	je	ERROR_CANT_PUBLIC	;@07497
 	test	al, 10h	;@07499
-	jne	L074F1	;@0749B
+	jne	ERROR_CANT_PUBLIC	;@0749B
 	test	word ptr ds:[5160h], 1000h	;@0749D
 	je	@@4	;@074A3
 	test	byte ptr ds:[38D7h], 1	;@074A5
@@ -6213,19 +6228,20 @@ L074BB:	test	word ptr ds:[5160h], 1000h	;@074BB
 L074E9:	mov	cx, 102Bh	;@074E9
 	mov	di, bx	;@074EC
 	jmp	ERROR_REPORT	;@074EE
-L074F1:	mov	di, bx	;@074F1
+; ERROR_CANT_PUBLIC: "Can't make variable public" (the symbol BX).
+ERROR_CANT_PUBLIC:	mov	di, bx	;@074F1
 	mov	cx, 1013h	;@074F3
 	jmp	ERROR_REPORT	;@074F6
 L074F9:	test	al, 20h	;@074F9
 	je	@@1	;@074FB
 	test	al, 10h	;@074FD
-	jne	L074F1	;@074FF
+	jne	ERROR_CANT_PUBLIC	;@074FF
 	jmp	short @@2	;@07501
 @@1:	and	al, 1Fh	;@07503
 	cmp	al, 1	;@07505
-	je	L074F1	;@07507
+	je	ERROR_CANT_PUBLIC	;@07507
 	cmp	al, 9	;@07509
-	je	L074F1	;@0750B
+	je	ERROR_CANT_PUBLIC	;@0750B
 @@2:	test	word ptr ds:[5160h], 1000h	;@0750D
 	je	@@3	;@07513
 	test	byte ptr ds:[38D7h], 1	;@07515
@@ -6268,7 +6284,7 @@ L07545:	push	dx	;@07545
 	mov	cx, ax	;@07570
 	mov	es, word ptr ds:[55D2h]	;@07572
 	jmp	short @@4	;@07576
-@@2:	call	L06DDC	;@07578
+@@2:	call	NEED_SCALAR	;@07578
 	call	L0999B	;@0757B
 @@3:	push	cx	;@0757E
 	xor	cx, cx	;@0757F
@@ -6382,28 +6398,31 @@ L076AB:	xor	cl, cl	;@076AB
 	jmp	L0383B	;@076AD
 L076B0:	call	L0663D	;@076B0
 	call	L0777D	;@076B3
-	call	L0909B	;@076B6
+	call	WARN_NEEDS_BRACKETS	;@076B6
 	call	L099C5	;@076B9
 	cmp	word ptr es:[6], 0	;@076BC
-	jne	L076EF	;@076C2
+	jne	ERROR_FORWARD_REF	;@076C2
 	test	byte ptr es:[4], 4	;@076C4
-	je	L076FF	;@076CA
+	je	CHECK_TRUNCATION	;@076CA
 	mov	ax, word ptr ds:[5162h]	;@076CC
 	cmp	word ptr es:[1Ah], ax	;@076CF
-	je	L076FF	;@076D4
+	je	CHECK_TRUNCATION	;@076D4
 	mov	cx, 53h	;@076D6
 	call	ERROR_REPORT	;@076D9
-	jmp	short L076FF	;@076DC
+	jmp	short CHECK_TRUNCATION	;@076DC
 L076DE:	call	L0777D	;@076DE
-	call	L06DDC	;@076E1
+	call	NEED_SCALAR	;@076E1
 	call	L0999B	;@076E4
 	cmp	word ptr es:[6], 0	;@076E7
-	je	L076FF	;@076ED
-L076EF:	and	byte ptr ds:[38D8h], 0FEh	;@076EF
+	je	CHECK_TRUNCATION	;@076ED
+; ERROR_FORWARD_REF: "Illegal forward reference".
+ERROR_FORWARD_REF:	and	byte ptr ds:[38D8h], 0FEh	;@076EF
 	mov	di, word ptr es:[6]	;@076F4
 	mov	cx, 102Dh	;@076F9
 	call	ERROR_REPORT	;@076FC
-L076FF:	mov	ax, word ptr es:[0Ah]	;@076FF
+; CHECK_TRUNCATION: the operand's value as 16 bits (AX), warning "32-bit value truncated to 16
+; bits" when its upper word is not just the sign.
+CHECK_TRUNCATION:	mov	ax, word ptr es:[0Ah]	;@076FF
 	mov	cx, word ptr es:[0Ch]	;@07703
 	test	word ptr ds:[5160h], 1008h	;@07708
 	jne	@@2	;@0770E
@@ -6474,14 +6493,14 @@ L07787:	test	byte ptr es:[4], 44h	;@07787
 	jmp	ERROR_REPORT_CLEAR	;@077BB
 @@3:	ret	;@077BE
 L077BF:	call	L08F70	;@077BF
-	call	L06DDC	;@077C2
+	call	NEED_SCALAR	;@077C2
 	test	byte ptr es:[4], 1	;@077C5
 	je	@@4	;@077CB
 	call	L0999B	;@077CD
 	mov	ah, byte ptr es:[4]	;@077D0
 	and	ah, 2	;@077D5
 	mov	es, word ptr es:[8]	;@077D8
-	call	L004A1	;@077DD
+	call	SYMBOL_NAME	;@077DD
 	call	L04956	;@077E0
 	push	cx	;@077E3
 	jcxz	@@3	;@077E4
@@ -6489,7 +6508,7 @@ L077BF:	call	L08F70	;@077BF
 @@1:	mov	al, byte ptr [bx]	;@077E7
 	inc	bx	;@077E9
 	push	bx	;@077EA
-	call	L04110	;@077EB
+	call	EMIT_BYTE	;@077EB
 	pop	bx	;@077EE
 	cmp	word ptr ds:[5194h], 0	;@077EF
 	je	@@2	;@077F4
@@ -6515,7 +6534,7 @@ L077BF:	call	L08F70	;@077BF
 L0781A:	call	L08F7A	;@0781A
 	test	byte ptr es:[0], 80h	;@0781D
 	jne	@@2	;@07823
-	call	L06DDC	;@07825
+	call	NEED_SCALAR	;@07825
 	call	L099FF	;@07828
 	call	L0A1C5	;@0782B
 	push	es	;@0782E
@@ -6541,14 +6560,14 @@ L07859:	call	L08F70	;@07859
 	jne	@@1	;@07862
 	test	byte ptr es:[0], 80h	;@07864
 	jne	@@5	;@0786A
-@@1:	call	L06DDC	;@0786C
+@@1:	call	NEED_SCALAR	;@0786C
 	test	byte ptr es:[4], 1	;@0786F
 	je	@@2	;@07875
 	call	L0999B	;@07877
 	mov	ah, byte ptr es:[4]	;@0787A
 	and	ah, 2	;@0787F
 	mov	es, word ptr es:[8]	;@07882
-	call	L004A1	;@07887
+	call	SYMBOL_NAME	;@07887
 	call	L048E0	;@0788A
 	mov	es, word ptr ds:[55D2h]	;@0788D
 	call	L0A254	;@07891
@@ -6592,14 +6611,14 @@ L07859:	call	L08F70	;@07859
 	mov	bh, 2	;@078EE
 	jmp	L079FA	;@078F0
 L078F3:	call	L08F70	;@078F3
-	call	L06DDC	;@078F6
+	call	NEED_SCALAR	;@078F6
 	test	byte ptr es:[4], 1	;@078F9
 	je	@@1	;@078FF
 	call	L0999B	;@07901
 	mov	ah, byte ptr es:[4]	;@07904
 	and	ah, 2	;@07909
 	mov	es, word ptr es:[8]	;@0790C
-	call	L004A1	;@07911
+	call	SYMBOL_NAME	;@07911
 	call	L04831	;@07914
 	mov	es, word ptr ds:[55D2h]	;@07917
 	call	L0A260	;@0791B
@@ -6618,14 +6637,14 @@ L07936:	call	L08F70	;@07936
 	jne	@@1	;@0793F
 	test	byte ptr es:[0], 80h	;@07941
 	jne	@@4	;@07947
-@@1:	call	L06DDC	;@07949
+@@1:	call	NEED_SCALAR	;@07949
 	test	byte ptr es:[4], 1	;@0794C
 	je	@@2	;@07952
 	call	L0999B	;@07954
 	mov	ah, byte ptr es:[4]	;@07957
 	and	ah, 2	;@0795C
 	mov	es, word ptr es:[8]	;@0795F
-	call	L004A1	;@07964
+	call	SYMBOL_NAME	;@07964
 	call	L04891	;@07967
 	mov	es, word ptr ds:[55D2h]	;@0796A
 	call	L0A25A	;@0796E
@@ -6654,14 +6673,14 @@ L07936:	call	L08F70	;@07936
 	mov	bh, 4	;@079A5
 	jmp	short L079FA	;@079A7
 L079A9:	call	L08F70	;@079A9
-	call	L06DDC	;@079AC
+	call	NEED_SCALAR	;@079AC
 	test	byte ptr es:[4], 1	;@079AF
 	je	@@1	;@079B5
 	call	L0999B	;@079B7
 	mov	ah, byte ptr es:[4]	;@079BA
 	and	ah, 2	;@079BF
 	mov	es, word ptr es:[8]	;@079C2
-	call	L004A1	;@079C7
+	call	SYMBOL_NAME	;@079C7
 	call	L047CC	;@079CA
 	mov	es, word ptr ds:[55D2h]	;@079CD
 	call	L0A266	;@079D1
@@ -6727,43 +6746,43 @@ L07A4E:	mov	ax, 0Ah	;@07A4E
 	ret	;@07A5B
 L07A5C:	call	L03698	;@07A5C
 	mov	al, cl	;@07A5F
-	call	L04110	;@07A61
+	call	EMIT_BYTE	;@07A61
 	jmp	L036B0	;@07A64
 L07A67:	call	L03698	;@07A67
 	test	word ptr ds:[5160h], 40h	;@07A6A
 	jne	@@1	;@07A70
 	mov	al, 9Bh	;@07A72
-	call	L04110	;@07A74
-	jmp	L036D2	;@07A77
+	call	EMIT_BYTE	;@07A74
+	jmp	FLUSH_EMITTED	;@07A77
 @@1:	mov	di, 564Eh	;@07A7A
 	call	L0A559	;@07A7D
 	mov	al, 90h	;@07A80
-	call	L04110	;@07A82
+	call	EMIT_BYTE	;@07A82
 	mov	al, 9Bh	;@07A85
-	call	L04110	;@07A87
-	jmp	L036D2	;@07A8A
+	call	EMIT_BYTE	;@07A87
+	jmp	FLUSH_EMITTED	;@07A8A
 L07A8D:	call	L08F7A	;@07A8D
-	call	L0909B	;@07A90
+	call	WARN_NEEDS_BRACKETS	;@07A90
 	call	L09198	;@07A93
-	call	L097EA	;@07A96
+	call	ERROR_IMMEDIATE	;@07A96
 	call	L08E96	;@07A99
-	jmp	L036D2	;@07A9C
+	jmp	FLUSH_EMITTED	;@07A9C
 L07A9F:	call	L08F7A	;@07A9F
-	call	L0909B	;@07AA2
-	call	L097EA	;@07AA5
+	call	WARN_NEEDS_BRACKETS	;@07AA2
+	call	ERROR_IMMEDIATE	;@07AA5
 	test	cl, 10h	;@07AA8
 	je	@@1	;@07AAB
 	call	L07CDB	;@07AAD
 @@1:	call	L08E96	;@07AB0
-	jmp	L036D2	;@07AB3
+	jmp	FLUSH_EMITTED	;@07AB3
 L07AB6:	call	L08F7A	;@07AB6
-	call	L0909B	;@07AB9
-	call	L097EA	;@07ABC
+	call	WARN_NEEDS_BRACKETS	;@07AB9
+	call	ERROR_IMMEDIATE	;@07ABC
 	call	L07CCC	;@07ABF
 	call	L08F1C	;@07AC2
-	jmp	L036D2	;@07AC5
+	jmp	FLUSH_EMITTED	;@07AC5
 L07AC8:	call	L08F7A	;@07AC8
-	call	L0909B	;@07ACB
+	call	WARN_NEEDS_BRACKETS	;@07ACB
 	call	L0912D	;@07ACE
 	call	L07CCC	;@07AD1
 	test	word ptr ds:[5160h], 400h	;@07AD4
@@ -6777,15 +6796,15 @@ L07AC8:	call	L08F7A	;@07AC8
 	jne	@@1	;@07AEE
 	call	L09809	;@07AF0
 	mov	al, 0DFh	;@07AF3
-	call	L04110	;@07AF5
+	call	EMIT_BYTE	;@07AF5
 	mov	al, 0E0h	;@07AF8
-	call	L04110	;@07AFA
-	jmp	L036D2	;@07AFD
-@@1:	call	L097EA	;@07B00
+	call	EMIT_BYTE	;@07AFA
+	jmp	FLUSH_EMITTED	;@07AFD
+@@1:	call	ERROR_IMMEDIATE	;@07B00
 	call	L08F1C	;@07B03
-	jmp	L036D2	;@07B06
+	jmp	FLUSH_EMITTED	;@07B06
 L07B09:	call	L08F7A	;@07B09
-	call	L0909B	;@07B0C
+	call	WARN_NEEDS_BRACKETS	;@07B0C
 	call	L0912D	;@07B0F
 	test	word ptr ds:[5160h], 400h	;@07B12
 	je	@@4	;@07B18
@@ -6802,73 +6821,73 @@ L07B09:	call	L08F7A	;@07B09
 	mov	di, 5650h	;@07B39
 	call	L0A559	;@07B3C
 @@1:	mov	al, 9Bh	;@07B3F
-	call	L04110	;@07B41
+	call	EMIT_BYTE	;@07B41
 	mov	al, 0DFh	;@07B44
-	call	L04110	;@07B46
+	call	EMIT_BYTE	;@07B46
 	mov	al, 0E0h	;@07B49
-	call	L04110	;@07B4B
-	jmp	L036D2	;@07B4E
+	call	EMIT_BYTE	;@07B4B
+	jmp	FLUSH_EMITTED	;@07B4E
 @@2:	test	word ptr ds:[5160h], 40h	;@07B51
 	jne	@@4	;@07B57
 @@3:	mov	al, 9Bh	;@07B59
-	call	L04110	;@07B5B
-@@4:	call	L097EA	;@07B5E
+	call	EMIT_BYTE	;@07B5B
+@@4:	call	ERROR_IMMEDIATE	;@07B5E
 	call	L08E96	;@07B61
-	jmp	L036D2	;@07B64
+	jmp	FLUSH_EMITTED	;@07B64
 L07B67:	call	L08F7A	;@07B67
-	call	L0909B	;@07B6A
+	call	WARN_NEEDS_BRACKETS	;@07B6A
 	call	L0912D	;@07B6D
-	call	L097EA	;@07B70
+	call	ERROR_IMMEDIATE	;@07B70
 	test	cl, 10h	;@07B73
 	je	@@1	;@07B76
 	call	L07CDB	;@07B78
 @@1:	call	L08E96	;@07B7B
-	jmp	L036D2	;@07B7E
+	jmp	FLUSH_EMITTED	;@07B7E
 L07B81:	call	L08F7A	;@07B81
-	call	L0909B	;@07B84
+	call	WARN_NEEDS_BRACKETS	;@07B84
 	call	L0912D	;@07B87
-	call	L097EA	;@07B8A
+	call	ERROR_IMMEDIATE	;@07B8A
 	call	L07CCC	;@07B8D
 	call	L08F1C	;@07B90
-	jmp	L036D2	;@07B93
+	jmp	FLUSH_EMITTED	;@07B93
 L07B96:	call	L08F7A	;@07B96
-	call	L0909B	;@07B99
+	call	WARN_NEEDS_BRACKETS	;@07B99
 	call	L0919D	;@07B9C
-	call	L097EA	;@07B9F
+	call	ERROR_IMMEDIATE	;@07B9F
 	call	L08E8B	;@07BA2
-	jmp	L036D2	;@07BA5
+	jmp	FLUSH_EMITTED	;@07BA5
 L07BA8:	call	L08F7A	;@07BA8
-	call	L0909B	;@07BAB
+	call	WARN_NEEDS_BRACKETS	;@07BAB
 	call	L091C4	;@07BAE
-	call	L097EA	;@07BB1
+	call	ERROR_IMMEDIATE	;@07BB1
 	cmp	byte ptr es:[0], 6	;@07BB4
 	jne	@@1	;@07BBA
 	mov	ch, 0DBh	;@07BBC
 	call	L08E96	;@07BBE
-	jmp	L036D2	;@07BC1
+	jmp	FLUSH_EMITTED	;@07BC1
 @@1:	mov	cl, ch	;@07BC4
 	mov	ch, 0D9h	;@07BC6
 	call	L08E8B	;@07BC8
-	jmp	L036D2	;@07BCB
+	jmp	FLUSH_EMITTED	;@07BCB
 L07BCE:	call	L08F7A	;@07BCE
-	call	L0909B	;@07BD1
+	call	WARN_NEEDS_BRACKETS	;@07BD1
 	call	L091E4	;@07BD4
-	call	L097EA	;@07BD7
+	call	ERROR_IMMEDIATE	;@07BD7
 	cmp	byte ptr es:[0], 4	;@07BDA
 	jne	@@1	;@07BE0
 	mov	ch, 0DBh	;@07BE2
 	call	L08E8B	;@07BE4
-	jmp	L036D2	;@07BE7
+	jmp	FLUSH_EMITTED	;@07BE7
 @@1:	mov	cl, ch	;@07BEA
 	mov	ch, 0DBh	;@07BEC
 	call	L08E8B	;@07BEE
-	jmp	L036D2	;@07BF1
+	jmp	FLUSH_EMITTED	;@07BF1
 L07BF4:	call	L08F7A	;@07BF4
-	call	L0909B	;@07BF7
+	call	WARN_NEEDS_BRACKETS	;@07BF7
 	call	L09204	;@07BFA
-	call	L097EA	;@07BFD
+	call	ERROR_IMMEDIATE	;@07BFD
 	call	L08E8B	;@07C00
-	jmp	L036D2	;@07C03
+	jmp	FLUSH_EMITTED	;@07C03
 L07C06:	call	L03698	;@07C06
 	test	word ptr ds:[5160h], 40h	;@07C09
 	je	@@1	;@07C0F
@@ -6880,40 +6899,40 @@ L07C06:	call	L03698	;@07C06
 	test	word ptr ds:[5160h], 400h	;@07C1E
 	jne	@@3	;@07C24
 @@2:	mov	al, 9Bh	;@07C26
-	call	L04110	;@07C28
+	call	EMIT_BYTE	;@07C28
 @@3:	mov	al, ch	;@07C2B
-	call	L04110	;@07C2D
+	call	EMIT_BYTE	;@07C2D
 	mov	al, cl	;@07C30
-	call	L04110	;@07C32
-	jmp	L036D2	;@07C35
+	call	EMIT_BYTE	;@07C32
+	jmp	FLUSH_EMITTED	;@07C35
 L07C38:	call	L03698	;@07C38
 	mov	al, ch	;@07C3B
-	call	L04110	;@07C3D
+	call	EMIT_BYTE	;@07C3D
 	mov	al, cl	;@07C40
-	call	L04110	;@07C42
-	jmp	L036D2	;@07C45
+	call	EMIT_BYTE	;@07C42
+	jmp	FLUSH_EMITTED	;@07C45
 L07C48:	call	L08F7A	;@07C48
-	call	L09087	;@07C4B
+	call	ERROR_NOT_SCALAR	;@07C4B
 	call	L09A96	;@07C4E
 	call	L08F27	;@07C51
-	jmp	L036D2	;@07C54
+	jmp	FLUSH_EMITTED	;@07C54
 L07C57:	call	L08F90	;@07C57
-	call	L09087	;@07C5A
+	call	ERROR_NOT_SCALAR	;@07C5A
 	call	L09A96	;@07C5D
 	mov	dh, cl	;@07C60
 	push	dx	;@07C62
 	cmp	byte ptr es:[0Ah], 0	;@07C63
 	je	L07C83	;@07C69
 	mov	ax, 22h	;@07C6B
-	call	L08FDB	;@07C6E
+	call	ERROR_REPORT_AX	;@07C6E
 	mov	byte ptr es:[0Ah], 0	;@07C71
 	jmp	short L07C83	;@07C77
 L07C79:	push	dx	;@07C79
 	call	L08F90	;@07C7A
-	call	L09087	;@07C7D
+	call	ERROR_NOT_SCALAR	;@07C7D
 	call	L09A96	;@07C80
 L07C83:	mov	es, word ptr ds:[55D2h]	;@07C83
-	call	L09087	;@07C87
+	call	ERROR_NOT_SCALAR	;@07C87
 	call	L09A96	;@07C8A
 	pop	dx	;@07C8D
 	cmp	byte ptr es:[0Ah], 0	;@07C8E
@@ -6930,21 +6949,21 @@ L07C83:	mov	es, word ptr ds:[55D2h]	;@07C83
 @@1:	mov	cl, dh	;@07CB7
 	mov	es, word ptr ds:[55D6h]	;@07CB9
 	call	L08F27	;@07CBD
-	jmp	L036D2	;@07CC0
+	jmp	FLUSH_EMITTED	;@07CC0
 @@2:	mov	ax, 22h	;@07CC3
-	call	L08FDB	;@07CC6
-	jmp	L036D2	;@07CC9
+	call	ERROR_REPORT_AX	;@07CC6
+	jmp	FLUSH_EMITTED	;@07CC9
 L07CCC:	test	word ptr ds:[5160h], 40h	;@07CCC
 	jne	@@1	;@07CD2
 	ret	;@07CD4
 @@1:	mov	ax, 55h	;@07CD5
-	jmp	L08FDB	;@07CD8
+	jmp	ERROR_REPORT_AX	;@07CD8
 L07CDB:	test	word ptr ds:[5160h], 400h	;@07CDB
 	je	@@1	;@07CE1
 	test	word ptr ds:[5160h], 40h	;@07CE3
 	jne	@@1	;@07CE9
 	mov	al, 9Bh	;@07CEB
-	jmp	L04110	;@07CED
+	jmp	EMIT_BYTE	;@07CED
 @@1:	ret	;@07CF0
 L07CF1:	call	L08F7A	;@07CF1
 	call	L090BE	;@07CF4
@@ -6966,33 +6985,33 @@ L07D0D:	test	word ptr ds:[5160h], 1	;@07D0D
 	call	L09D68	;@07D21
 	jae	@@1	;@07D24
 	mov	al, cl	;@07D26
-	call	L04110	;@07D28
+	call	EMIT_BYTE	;@07D28
 	mov	al, 2	;@07D2B
-	call	L04110	;@07D2D
+	call	EMIT_BYTE	;@07D2D
 	mov	al, 0EBh	;@07D30
-	call	L04110	;@07D32
+	call	EMIT_BYTE	;@07D32
 	call	L09EA7	;@07D35
 	add	al, 3	;@07D38
-	call	L04110	;@07D3A
+	call	EMIT_BYTE	;@07D3A
 	mov	cl, 0EAh	;@07D3D
 	call	L08DD0	;@07D3F
-	jmp	L036D2	;@07D42
+	jmp	FLUSH_EMITTED	;@07D42
 @@1:	call	L09DDB	;@07D45
 	jae	@@2	;@07D48
 	mov	al, cl	;@07D4A
-	call	L04110	;@07D4C
+	call	EMIT_BYTE	;@07D4C
 	mov	al, 2	;@07D4F
-	call	L04110	;@07D51
+	call	EMIT_BYTE	;@07D51
 	mov	al, 0EBh	;@07D54
-	call	L04110	;@07D56
+	call	EMIT_BYTE	;@07D56
 	call	L09EA7	;@07D59
 	inc	al	;@07D5C
-	call	L04110	;@07D5E
+	call	EMIT_BYTE	;@07D5E
 	mov	cl, 0E9h	;@07D61
 	call	L08D91	;@07D63
-	jmp	L036D2	;@07D66
+	jmp	FLUSH_EMITTED	;@07D66
 @@2:	call	L08DF1	;@07D69
-	jmp	L036D2	;@07D6C
+	jmp	FLUSH_EMITTED	;@07D6C
 L07D6F:	call	L08F7A	;@07D6F
 	call	L090BE	;@07D72
 	test	word ptr ds:[5160h], 9	;@07D75
@@ -7006,44 +7025,44 @@ L07D6F:	call	L08F7A	;@07D6F
 	jae	@@2	;@07D8C
 	mov	al, cl	;@07D8E
 	xor	al, 1	;@07D90
-	call	L04110	;@07D92
+	call	EMIT_BYTE	;@07D92
 	call	L09EA7	;@07D95
 	add	al, 3	;@07D98
-	call	L04110	;@07D9A
+	call	EMIT_BYTE	;@07D9A
 	mov	cl, 0EAh	;@07D9D
 	call	L08DD0	;@07D9F
-	jmp	L036D2	;@07DA2
+	jmp	FLUSH_EMITTED	;@07DA2
 @@1:	call	L08DF1	;@07DA5
-	jmp	L036D2	;@07DA8
+	jmp	FLUSH_EMITTED	;@07DA8
 @@2:	call	L09DDB	;@07DAB
 	jae	@@1	;@07DAE
 	test	word ptr ds:[5160h], 8	;@07DB0
 	jne	@@3	;@07DB6
 	mov	al, cl	;@07DB8
 	xor	al, 1	;@07DBA
-	call	L04110	;@07DBC
+	call	EMIT_BYTE	;@07DBC
 	call	L09EA7	;@07DBF
 	inc	al	;@07DC2
-	call	L04110	;@07DC4
+	call	EMIT_BYTE	;@07DC4
 	mov	cl, 0E9h	;@07DC7
 	call	L08D91	;@07DC9
-	jmp	L036D2	;@07DCC
+	jmp	FLUSH_EMITTED	;@07DCC
 @@3:	mov	al, 0Fh	;@07DCF
-	call	L04110	;@07DD1
+	call	EMIT_BYTE	;@07DD1
 L07DD4:	xor	cl, 0F0h	;@07DD4
 	call	L08D91	;@07DD7
-	jmp	L036D2	;@07DDA
+	jmp	FLUSH_EMITTED	;@07DDA
 L07DDD:	call	L08F7A	;@07DDD
 	test	byte ptr es:[4], 80h	;@07DE0
 	jne	@@1	;@07DE6
 	call	L09020	;@07DE8
 	jae	@@2	;@07DEB
-@@1:	call	L0909B	;@07DED
+@@1:	call	WARN_NEEDS_BRACKETS	;@07DED
 	call	L09227	;@07DF0
 	call	L097FF	;@07DF3
 	mov	cl, 20h	;@07DF6
 	call	L08D4F	;@07DF8
-	jmp	L036D2	;@07DFB
+	jmp	FLUSH_EMITTED	;@07DFB
 @@2:	mov	al, byte ptr es:[0]	;@07DFE
 	cmp	al, 87h	;@07E02
 	je	@@5	;@07E04
@@ -7057,41 +7076,41 @@ L07DDD:	call	L08F7A	;@07DDD
 	jae	@@4	;@07E1A
 	mov	cl, 0EAh	;@07E1C
 	call	L08DD0	;@07E1E
-	jmp	L036D2	;@07E21
+	jmp	FLUSH_EMITTED	;@07E21
 @@4:	call	L09DDB	;@07E24
 	jae	@@5	;@07E27
 	mov	cl, 0E9h	;@07E29
 	call	L08D91	;@07E2B
-	jmp	L036D2	;@07E2E
+	jmp	FLUSH_EMITTED	;@07E2E
 @@5:	mov	cl, 0EBh	;@07E31
 	call	L08DF1	;@07E33
-	jmp	L036D2	;@07E36
+	jmp	FLUSH_EMITTED	;@07E36
 L07E39:	call	L08F7A	;@07E39
 	test	byte ptr es:[4], 80h	;@07E3C
 	jne	@@1	;@07E42
 	call	L09048	;@07E44
 	jae	@@2	;@07E47
-@@1:	call	L0909B	;@07E49
+@@1:	call	WARN_NEEDS_BRACKETS	;@07E49
 	call	L09227	;@07E4C
 	call	L097FF	;@07E4F
 	mov	cl, 10h	;@07E52
 	call	L08D4F	;@07E54
-	jmp	L036D2	;@07E57
+	jmp	FLUSH_EMITTED	;@07E57
 @@2:	cmp	byte ptr es:[0], 89h	;@07E5A
 	jne	@@4	;@07E60
 	call	L09D68	;@07E62
 	jae	@@3	;@07E65
 	mov	cl, 9Ah	;@07E67
 	call	L08DD0	;@07E69
-	jmp	L036D2	;@07E6C
+	jmp	FLUSH_EMITTED	;@07E6C
 @@3:	mov	al, 0Eh	;@07E6F
-	call	L04110	;@07E71
+	call	EMIT_BYTE	;@07E71
 @@4:	mov	cl, 0E8h	;@07E74
 	call	L08D91	;@07E76
-	jmp	L036D2	;@07E79
+	jmp	FLUSH_EMITTED	;@07E79
 L07E7C:	call	L08F90	;@07E7C
 	mov	es, word ptr ds:[55D2h]	;@07E7F
-	call	L09087	;@07E83
+	call	ERROR_NOT_SCALAR	;@07E83
 	call	L09173	;@07E86
 	call	L09809	;@07E89
 	test	byte ptr es:[4], 40h	;@07E8C
@@ -7101,7 +7120,7 @@ L07E7C:	call	L08F90	;@07E7C
 	and	al, al	;@07E9B
 	jne	@@2	;@07E9D
 	mov	es, word ptr ds:[55D6h]	;@07E9F
-	call	L09087	;@07EA3
+	call	ERROR_NOT_SCALAR	;@07EA3
 	mov	al, byte ptr es:[4]	;@07EA6
 	and	al, 0C0h	;@07EAA
 	xor	al, 40h	;@07EAC
@@ -7114,52 +7133,52 @@ L07E7C:	call	L08F90	;@07E7C
 	mov	es, word ptr ds:[55D2h]	;@07EC0
 	call	L09F76	;@07EC4
 	call	L08E7B	;@07EC7
-	jmp	L036D2	;@07ECA
+	jmp	FLUSH_EMITTED	;@07ECA
 @@1:	call	L09A17	;@07ECD
 	mov	es, word ptr ds:[55D2h]	;@07ED0
 	call	L09F76	;@07ED4
 	call	L08E7B	;@07ED7
 	mov	es, word ptr ds:[55D6h]	;@07EDA
 	call	L0A1A2	;@07EDE
-	jmp	L036D2	;@07EE1
+	jmp	FLUSH_EMITTED	;@07EE1
 @@2:	mov	ax, 64h	;@07EE4
 	jmp	short @@4	;@07EE7
 @@3:	mov	ax, 65h	;@07EE9
-@@4:	call	L08FDB	;@07EEC
-	jmp	L036D2	;@07EEF
+@@4:	call	ERROR_REPORT_AX	;@07EEC
+	jmp	FLUSH_EMITTED	;@07EEF
 L07EF2:	call	L03698	;@07EF2
 	call	L09F83	;@07EF5
 	mov	al, cl	;@07EF8
-	call	L04110	;@07EFA
-	jmp	L036D2	;@07EFD
+	call	EMIT_BYTE	;@07EFA
+	jmp	FLUSH_EMITTED	;@07EFD
 L07F00:	call	L03698	;@07F00
 	mov	al, cl	;@07F03
-	call	L04110	;@07F05
-	jmp	L036D2	;@07F08
+	call	EMIT_BYTE	;@07F05
+	jmp	FLUSH_EMITTED	;@07F08
 L07F0B:	call	L03698	;@07F0B
 	mov	al, cl	;@07F0E
 	call	L040BE	;@07F10
-	jmp	L036D2	;@07F13
+	jmp	FLUSH_EMITTED	;@07F13
 L07F16:	call	L03698	;@07F16
 	mov	al, cl	;@07F19
 	call	L04095	;@07F1B
-	jmp	L036D2	;@07F1E
+	jmp	FLUSH_EMITTED	;@07F1E
 L07F21:	call	L03698	;@07F21
 	mov	al, cl	;@07F24
-	call	L04110	;@07F26
+	call	EMIT_BYTE	;@07F26
 	mov	al, ch	;@07F29
-	call	L04110	;@07F2B
-	jmp	L036D2	;@07F2E
+	call	EMIT_BYTE	;@07F2B
+	jmp	FLUSH_EMITTED	;@07F2E
 L07F31:	call	L08F90	;@07F31
 	mov	es, word ptr ds:[55D2h]	;@07F34
-	call	L0909B	;@07F38
+	call	WARN_NEEDS_BRACKETS	;@07F38
 	mov	es, word ptr ds:[55D6h]	;@07F3B
-	call	L0909B	;@07F3F
+	call	WARN_NEEDS_BRACKETS	;@07F3F
 	call	L09372	;@07F42
 	mov	es, word ptr ds:[55D2h]	;@07F45
-	call	L097EA	;@07F49
+	call	ERROR_IMMEDIATE	;@07F49
 	mov	es, word ptr ds:[55D6h]	;@07F4C
-	call	L097EA	;@07F50
+	call	ERROR_IMMEDIATE	;@07F50
 	call	L09F76	;@07F53
 	mov	es, word ptr ds:[55D2h]	;@07F56
 	call	L05534	;@07F5A
@@ -7167,26 +7186,26 @@ L07F31:	call	L08F90	;@07F31
 	call	L0553B	;@07F60
 	mov	es, word ptr ds:[55D6h]	;@07F63
 	call	L08E78	;@07F67
-	jmp	L036D2	;@07F6A
+	jmp	FLUSH_EMITTED	;@07F6A
 L07F6D:	call	L08F7A	;@07F6D
-	call	L0909B	;@07F70
+	call	WARN_NEEDS_BRACKETS	;@07F70
 	call	L09173	;@07F73
-	call	L097EA	;@07F76
+	call	ERROR_IMMEDIATE	;@07F76
 	call	L09F76	;@07F79
 	call	L08E78	;@07F7C
-	jmp	L036D2	;@07F7F
+	jmp	FLUSH_EMITTED	;@07F7F
 L07F82:	call	L08F7A	;@07F82
-	call	L0909B	;@07F85
+	call	WARN_NEEDS_BRACKETS	;@07F85
 	call	L090F7	;@07F88
-	call	L097EA	;@07F8B
+	call	ERROR_IMMEDIATE	;@07F8B
 	mov	cl, 0D7h	;@07F8E
 	call	L08E78	;@07F90
-	jmp	L036D2	;@07F93
+	jmp	FLUSH_EMITTED	;@07F93
 L07F96:	call	L08F90	;@07F96
 	mov	es, word ptr ds:[55D6h]	;@07F99
-	call	L0909B	;@07F9D
+	call	WARN_NEEDS_BRACKETS	;@07F9D
 	mov	es, word ptr ds:[55D2h]	;@07FA0
-	call	L09087	;@07FA4
+	call	ERROR_NOT_SCALAR	;@07FA4
 	call	L0957D	;@07FA7
 	mov	es, word ptr ds:[55D2h]	;@07FAA
 	call	L09809	;@07FAE
@@ -7194,20 +7213,20 @@ L07F96:	call	L08F90	;@07F96
 	call	L08D30	;@07FB3
 	call	L09F76	;@07FB6
 	mov	es, word ptr ds:[55D6h]	;@07FB9
-	call	L097EA	;@07FBD
+	call	ERROR_IMMEDIATE	;@07FBD
 	call	L08F1C	;@07FC0
-	jmp	L036D2	;@07FC3
+	jmp	FLUSH_EMITTED	;@07FC3
 L07FC6:	call	L08F90	;@07FC6
 	mov	es, word ptr ds:[55D6h]	;@07FC9
-	call	L0909B	;@07FCD
+	call	WARN_NEEDS_BRACKETS	;@07FCD
 	mov	es, word ptr ds:[55D2h]	;@07FD0
-	call	L09087	;@07FD4
+	call	ERROR_NOT_SCALAR	;@07FD4
 	call	L09131	;@07FD7
 	call	L09809	;@07FDA
 	call	L08D30	;@07FDD
 	call	L09F76	;@07FE0
 	mov	es, word ptr ds:[55D6h]	;@07FE3
-	call	L097EA	;@07FE7
+	call	ERROR_IMMEDIATE	;@07FE7
 	call	L0A021	;@07FEA
 	test	word ptr ds:[5160h], 20h	;@07FED
 	je	@@3	;@07FF3
@@ -7224,55 +7243,55 @@ L07FC6:	call	L08F90	;@07FC6
 @@3:	call	L09F4C	;@0801A
 	mov	ch, 8Dh	;@0801D
 	call	L08F1F	;@0801F
-	jmp	L036D2	;@08022
+	jmp	FLUSH_EMITTED	;@08022
 @@4:	mov	al, cl	;@08025
 	mov	cl, 3	;@08027
 	shr	al, cl	;@08029
 	or	al, 0B8h	;@0802B
-	call	L04110	;@0802D
+	call	EMIT_BYTE	;@0802D
 	call	L0A1AE	;@08030
-	jmp	L036D2	;@08033
+	jmp	FLUSH_EMITTED	;@08033
 L08036:	call	L08F7A	;@08036
-	call	L09087	;@08039
+	call	ERROR_NOT_SCALAR	;@08039
 	call	L099FF	;@0803C
 	xor	ax, ax	;@0803F
 	call	L09D01	;@08041
 	jae	@@1	;@08044
 	mov	al, cl	;@08046
-	call	L04110	;@08048
+	call	EMIT_BYTE	;@08048
 	call	L0A1C5	;@0804B
-	jmp	L036D2	;@0804E
+	jmp	FLUSH_EMITTED	;@0804E
 @@1:	mov	al, cl	;@08051
 	or	al, 1	;@08053
-	call	L04110	;@08055
-	jmp	L036D2	;@08058
+	call	EMIT_BYTE	;@08055
+	jmp	FLUSH_EMITTED	;@08058
 L0805B:	call	L08F7A	;@0805B
-	call	L09087	;@0805E
+	call	ERROR_NOT_SCALAR	;@0805E
 	call	L09A17	;@08061
 	mov	al, cl	;@08064
-	call	L04110	;@08066
+	call	EMIT_BYTE	;@08066
 	call	L0A1A2	;@08069
-	jmp	L036D2	;@0806C
+	jmp	FLUSH_EMITTED	;@0806C
 L0806F:	call	L08F7A	;@0806F
 	test	cl, 20h	;@08072
 	jne	@@1	;@08075
 	mov	byte ptr ds:[55D8h], 0FFh	;@08077
-@@1:	call	L0909B	;@0807C
+@@1:	call	WARN_NEEDS_BRACKETS	;@0807C
 	call	L09173	;@0807F
 	call	L097FF	;@08082
 	call	L09F76	;@08085
 	mov	ch, 0F6h	;@08088
 	call	L08F11	;@0808A
-	jmp	L036D2	;@0808D
+	jmp	FLUSH_EMITTED	;@0808D
 L08090:	call	L08F90	;@08090
 	mov	byte ptr ds:[55D8h], 0FFh	;@08093
 	mov	es, word ptr ds:[55D2h]	;@08098
-	call	L0909B	;@0809C
+	call	WARN_NEEDS_BRACKETS	;@0809C
 	call	L09173	;@0809F
 	call	L097FF	;@080A2
 	call	L09F76	;@080A5
 	mov	es, word ptr ds:[55D6h]	;@080A8
-	call	L09087	;@080AC
+	call	ERROR_NOT_SCALAR	;@080AC
 	mov	al, byte ptr es:[4]	;@080AF
 	and	al, 0C0h	;@080B3
 	xor	al, 40h	;@080B5
@@ -7284,7 +7303,7 @@ L08090:	call	L08F90	;@08090
 	mov	es, word ptr ds:[55D2h]	;@080C6
 	mov	ch, 0D2h	;@080CA
 	call	L08F11	;@080CC
-	jmp	L036D2	;@080CF
+	jmp	FLUSH_EMITTED	;@080CF
 @@1:	call	L09A17	;@080D2
 	mov	ax, 1	;@080D5
 	call	L09D01	;@080D8
@@ -7296,37 +7315,37 @@ L08090:	call	L08F90	;@08090
 	call	L08F11	;@080EB
 	mov	es, word ptr ds:[55D6h]	;@080EE
 	call	L0A1A2	;@080F2
-	jmp	L036D2	;@080F5
+	jmp	FLUSH_EMITTED	;@080F5
 @@2:	mov	es, word ptr ds:[55D2h]	;@080F8
 	mov	ch, 0D0h	;@080FC
 	call	L08F11	;@080FE
-	jmp	L036D2	;@08101
+	jmp	FLUSH_EMITTED	;@08101
 @@3:	cmp	word ptr es:[6], 0	;@08104
 	jne	@@2	;@0810A
 	mov	ax, 66h	;@0810C
 	jmp	short @@5	;@0810F
 @@4:	mov	ax, 67h	;@08111
-@@5:	call	L08FDB	;@08114
-	jmp	L036D2	;@08117
+@@5:	call	ERROR_REPORT_AX	;@08114
+	jmp	FLUSH_EMITTED	;@08117
 L0811A:	call	L08F7A	;@0811A
-	call	L09087	;@0811D
+	call	ERROR_NOT_SCALAR	;@0811D
 	call	L09A17	;@08120
 	mov	ax, 3	;@08123
 	call	L09D01	;@08126
 	jb	@@1	;@08129
 	mov	al, 0CCh	;@0812B
-	call	L04110	;@0812D
-	jmp	L036D2	;@08130
+	call	EMIT_BYTE	;@0812D
+	jmp	FLUSH_EMITTED	;@08130
 @@1:	mov	al, 0CDh	;@08133
-	call	L04110	;@08135
+	call	EMIT_BYTE	;@08135
 	call	L0A1A2	;@08138
-	jmp	L036D2	;@0813B
+	jmp	FLUSH_EMITTED	;@0813B
 L0813E:	call	L08F90	;@0813E
 	mov	es, word ptr ds:[55D2h]	;@08141
-	call	L09087	;@08145
+	call	ERROR_NOT_SCALAR	;@08145
 	call	L09A5A	;@08148
 	mov	es, word ptr ds:[55D6h]	;@0814B
-	call	L0909B	;@0814F
+	call	WARN_NEEDS_BRACKETS	;@0814F
 	call	L097FF	;@08152
 	mov	es, word ptr ds:[55D2h]	;@08155
 	mov	al, byte ptr es:[0Ah]	;@08159
@@ -7342,10 +7361,10 @@ L0813E:	call	L08F90	;@0813E
 	mov	cl, al	;@08170
 	mov	es, word ptr ds:[55D6h]	;@08172
 	call	L08F1C	;@08176
-	jmp	L036D2	;@08179
+	jmp	FLUSH_EMITTED	;@08179
 L0817C:	call	L08F7A	;@0817C
 	mov	byte ptr ds:[55D8h], 0FFh	;@0817F
-	call	L0909B	;@08184
+	call	WARN_NEEDS_BRACKETS	;@08184
 	call	L09173	;@08187
 	call	L097FF	;@0818A
 	call	L09F76	;@0818D
@@ -7358,16 +7377,16 @@ L0817C:	call	L08F7A	;@0817C
 	call	L08D13	;@081A2
 	or	al, 40h	;@081A5
 	or	al, cl	;@081A7
-	call	L04110	;@081A9
-	jmp	L036D2	;@081AC
+	call	EMIT_BYTE	;@081A9
+	jmp	FLUSH_EMITTED	;@081AC
 @@1:	mov	ch, 0FEh	;@081AF
 	call	L08F11	;@081B1
-	jmp	L036D2	;@081B4
+	jmp	FLUSH_EMITTED	;@081B4
 L081B7:	call	L08F90	;@081B7
 	mov	es, word ptr ds:[55D2h]	;@081BA
-	call	L0909B	;@081BE
+	call	WARN_NEEDS_BRACKETS	;@081BE
 	mov	es, word ptr ds:[55D6h]	;@081C1
-	call	L0909B	;@081C5
+	call	WARN_NEEDS_BRACKETS	;@081C5
 	call	L09372	;@081C8
 	mov	es, word ptr ds:[55D2h]	;@081CB
 	mov	al, byte ptr es:[4]	;@081CF
@@ -7407,22 +7426,22 @@ L081B7:	call	L08F90	;@081B7
 	mov	es, word ptr ds:[55D6h]	;@08236
 	call	L08D13	;@0823A
 	or	al, 90h	;@0823D
-	call	L04110	;@0823F
-	jmp	L036D2	;@08242
+	call	EMIT_BYTE	;@0823F
+	jmp	FLUSH_EMITTED	;@08242
 @@3:	mov	byte ptr ds:[55D8h], 0FFh	;@08245
 	mov	es, word ptr ds:[55D2h]	;@0824A
 	call	L08D30	;@0824E
 	mov	ch, 86h	;@08251
 	mov	es, word ptr ds:[55D6h]	;@08253
 	call	L08F11	;@08257
-	jmp	L036D2	;@0825A
+	jmp	FLUSH_EMITTED	;@0825A
 L0825D:	call	L08F90	;@0825D
 	mov	es, word ptr ds:[55D2h]	;@08260
-	call	L0909B	;@08264
+	call	WARN_NEEDS_BRACKETS	;@08264
 	call	L09E3A	;@08267
 	jb	@@1	;@0826A
 	mov	es, word ptr ds:[55D6h]	;@0826C
-	call	L09087	;@08270
+	call	ERROR_NOT_SCALAR	;@08270
 	call	L09325	;@08273
 	mov	es, word ptr ds:[55D6h]	;@08276
 	call	L099B9	;@0827A
@@ -7440,9 +7459,9 @@ L0825D:	call	L08F90	;@0825D
 	mov	es, word ptr ds:[55D6h]	;@0829C
 	mov	cl, 0A8h	;@082A0
 	call	L08D3C	;@082A2
-	jmp	L036D2	;@082A5
+	jmp	FLUSH_EMITTED	;@082A5
 @@1:	mov	es, word ptr ds:[55D6h]	;@082A8
-	call	L0909B	;@082AC
+	call	WARN_NEEDS_BRACKETS	;@082AC
 	call	L09372	;@082AF
 	mov	es, word ptr ds:[55D2h]	;@082B2
 	mov	al, byte ptr es:[4]	;@082B6
@@ -7460,22 +7479,22 @@ L0825D:	call	L08F90	;@0825D
 	call	L097FF	;@082DB
 	mov	ch, 84h	;@082DE
 	call	L08F11	;@082E0
-	jmp	L036D2	;@082E3
+	jmp	FLUSH_EMITTED	;@082E3
 @@3:	xor	cl, cl	;@082E6
 	mov	ch, 0F6h	;@082E8
 	mov	es, word ptr ds:[55D2h]	;@082EA
 	call	L08F11	;@082EE
 	mov	es, word ptr ds:[55D6h]	;@082F1
 	call	L0A196	;@082F5
-	jmp	L036D2	;@082F8
+	jmp	FLUSH_EMITTED	;@082F8
 L082FB:	call	L08F90	;@082FB
 	mov	es, word ptr ds:[55D2h]	;@082FE
-	call	L0909B	;@08302
+	call	WARN_NEEDS_BRACKETS	;@08302
 	call	L09E3A	;@08305
 	mov	es, word ptr ds:[55D6h]	;@08308
 	jae	@@1	;@0830C
 	jmp	short @@4	;@0830E
-@@1:	call	L09087	;@08310
+@@1:	call	ERROR_NOT_SCALAR	;@08310
 	call	L09325	;@08313
 	mov	es, word ptr ds:[55D6h]	;@08316
 	call	L099B9	;@0831A
@@ -7494,9 +7513,9 @@ L082FB:	call	L08F90	;@082FB
 	je	@@2	;@08342
 	or	cl, 8	;@08344
 @@2:	mov	al, cl	;@08347
-	call	L04110	;@08349
+	call	EMIT_BYTE	;@08349
 	call	L0A196	;@0834C
-	jmp	L036D2	;@0834F
+	jmp	FLUSH_EMITTED	;@0834F
 @@3:	mov	byte ptr ds:[55D8h], 0FFh	;@08352
 	xor	cl, cl	;@08357
 	mov	ch, 0C6h	;@08359
@@ -7504,8 +7523,8 @@ L082FB:	call	L08F90	;@082FB
 	call	L08F11	;@0835F
 	mov	es, word ptr ds:[55D6h]	;@08362
 	call	L0A196	;@08366
-	jmp	L036D2	;@08369
-@@4:	call	L0909B	;@0836C
+	jmp	FLUSH_EMITTED	;@08369
+@@4:	call	WARN_NEEDS_BRACKETS	;@0836C
 	mov	es, word ptr ds:[55D2h]	;@0836F
 	xor	cl, cl	;@08373
 	mov	al, byte ptr es:[4]	;@08375
@@ -7545,7 +7564,7 @@ L082FB:	call	L08F90	;@082FB
 	call	L09F76	;@083D8
 	mov	es, word ptr ds:[55D6h]	;@083DB
 	call	L08F11	;@083DF
-	jmp	L036D2	;@083E2
+	jmp	FLUSH_EMITTED	;@083E2
 @@8:	mov	es, word ptr ds:[55D6h]	;@083E5
 	mov	al, byte ptr es:[4]	;@083E9
 	and	al, 0C0h	;@083ED
@@ -7561,9 +7580,9 @@ L082FB:	call	L08F90	;@082FB
 	je	@@9	;@0840C
 	or	cl, 1	;@0840E
 @@9:	mov	al, cl	;@08411
-	call	L04110	;@08413
+	call	EMIT_BYTE	;@08413
 	call	L0A1AE	;@08416
-	jmp	L036D2	;@08419
+	jmp	FLUSH_EMITTED	;@08419
 @@10:	cmp	byte ptr es:[0], 3	;@0841C
 	je	@@16	;@08422
 	cmp	al, 1	;@08424
@@ -7591,12 +7610,12 @@ L082FB:	call	L08F90	;@082FB
 	je	@@14	;@08462
 	call	L0912D	;@08464
 @@14:	call	L08F1C	;@08467
-	jmp	L036D2	;@0846A
+	jmp	FLUSH_EMITTED	;@0846A
 @@15:	cmp	byte ptr ds:[55D8h], 0	;@0846D
 	jne	@@11	;@08472
 	mov	cx, 22h	;@08474
 	call	ERROR_REPORT	;@08477
-	jmp	L036D2	;@0847A
+	jmp	FLUSH_EMITTED	;@0847A
 @@16:	test	word ptr ds:[5160h], 8	;@0847D
 	je	@@17	;@08483
 	test	word ptr ds:[5160h], 80h	;@08485
@@ -7612,17 +7631,17 @@ L082FB:	call	L08F90	;@082FB
 	xor	cl, cl	;@0849F
 	or	cx, word ptr [bx+1CCCh]	;@084A1
 	call	L08F60	;@084A5
-	jmp	L036D2	;@084A8
+	jmp	FLUSH_EMITTED	;@084A8
 @@17:	mov	ax, 68h	;@084AB
-	call	L08FDB	;@084AE
-	jmp	L036D2	;@084B1
+	call	ERROR_REPORT_AX	;@084AE
+	jmp	FLUSH_EMITTED	;@084B1
 L084B4:	call	L08F90	;@084B4
 	mov	es, word ptr ds:[55D2h]	;@084B7
-	call	L0909B	;@084BB
+	call	WARN_NEEDS_BRACKETS	;@084BB
 	call	L09E3A	;@084BE
 	mov	es, word ptr ds:[55D6h]	;@084C1
 	jae	@@2	;@084C5
-	call	L0909B	;@084C7
+	call	WARN_NEEDS_BRACKETS	;@084C7
 	call	L09372	;@084CA
 	mov	es, word ptr ds:[55D2h]	;@084CD
 	mov	al, byte ptr es:[4]	;@084D1
@@ -7646,8 +7665,8 @@ L084B4:	call	L08F90	;@084B4
 	mov	es, word ptr ds:[55D6h]	;@08505
 	call	L09F76	;@08509
 	call	L08F11	;@0850C
-	jmp	L036D2	;@0850F
-@@2:	call	L09087	;@08512
+	jmp	FLUSH_EMITTED	;@0850F
+@@2:	call	ERROR_NOT_SCALAR	;@08512
 	call	L09325	;@08515
 	mov	es, word ptr ds:[55D6h]	;@08518
 	call	L099B9	;@0851C
@@ -7671,7 +7690,7 @@ L084B4:	call	L08F90	;@084B4
 @@3:	mov	es, word ptr ds:[55D6h]	;@08551
 	or	cl, 4	;@08555
 	call	L08D3C	;@08558
-	jmp	L036D2	;@0855B
+	jmp	FLUSH_EMITTED	;@0855B
 @@4:	mov	al, cl	;@0855E
 	xor	al, 38h	;@08560
 	mov	byte ptr ds:[55D8h], al	;@08562
@@ -7696,12 +7715,12 @@ L084B4:	call	L08F90	;@084B4
 	call	L08F1C	;@0859B
 	mov	es, word ptr ds:[55D6h]	;@0859E
 	call	L0A196	;@085A2
-	jmp	L036D2	;@085A5
+	jmp	FLUSH_EMITTED	;@085A5
 @@7:	mov	es, word ptr ds:[55D2h]	;@085A8
 	call	L08F1C	;@085AC
 	mov	es, word ptr ds:[55D6h]	;@085AF
 	call	L0A1A2	;@085B3
-	jmp	L036D2	;@085B6
+	jmp	FLUSH_EMITTED	;@085B6
 L085B9:	call	L08F7A	;@085B9
 	test	byte ptr es:[0], 80h	;@085BC
 	jne	@@1	;@085C2
@@ -7711,7 +7730,7 @@ L085B9:	call	L08F7A	;@085B9
 	and	al, 0C0h	;@085D0
 	xor	al, 40h	;@085D2
 	jne	@@4	;@085D4
-	call	L0909B	;@085D6
+	call	WARN_NEEDS_BRACKETS	;@085D6
 	call	L09131	;@085D9
 	call	L09809	;@085DC
 	mov	ax, word ptr es:[0Eh]	;@085DF
@@ -7723,8 +7742,8 @@ L085B9:	call	L08F7A	;@085B9
 	mov	al, cl	;@085EF
 	add	al, 8	;@085F1
 	or	al, 50h	;@085F3
-	call	L04110	;@085F5
-	jmp	L036D2	;@085F8
+	call	EMIT_BYTE	;@085F5
+	jmp	FLUSH_EMITTED	;@085F8
 @@2:	mov	cl, al	;@085FB
 	call	L0912D	;@085FD
 	mov	al, cl	;@08600
@@ -7734,15 +7753,15 @@ L085B9:	call	L08F7A	;@085B9
 	cmp	al, 20h	;@08608
 	jae	@@3	;@0860A
 	or	al, 6	;@0860C
-	call	L04110	;@0860E
-	jmp	L036D2	;@08611
+	call	EMIT_BYTE	;@0860E
+	jmp	FLUSH_EMITTED	;@08611
 @@3:	mov	cl, al	;@08614
 	mov	al, 0Fh	;@08616
-	call	L04110	;@08618
+	call	EMIT_BYTE	;@08618
 	mov	al, cl	;@0861B
 	or	al, 80h	;@0861D
-	call	L04110	;@0861F
-	jmp	L036D2	;@08622
+	call	EMIT_BYTE	;@0861F
+	jmp	FLUSH_EMITTED	;@08622
 @@4:	jmp	@@9	;@08625
 @@5:	mov	es, word ptr ds:[55D2h]	;@08628
 	test	byte ptr es:[5], 80h	;@0862C
@@ -7750,8 +7769,8 @@ L085B9:	call	L08F7A	;@085B9
 	test	word ptr ds:[5166h], 8000h	;@08634
 	je	@@6	;@0863A
 	mov	ax, 8080h	;@0863C
-	call	L08FDB	;@0863F
-@@6:	call	L09087	;@08642
+	call	ERROR_REPORT_AX	;@0863F
+@@6:	call	ERROR_NOT_SCALAR	;@08642
 	call	L09294	;@08645
 	test	word ptr ds:[5160h], 2	;@08648
 	je	@@8	;@0864E
@@ -7762,35 +7781,35 @@ L085B9:	call	L08F7A	;@085B9
 	jb	@@7	;@0865B
 	or	cl, 2	;@0865D
 	mov	al, cl	;@08660
-	call	L04110	;@08662
+	call	EMIT_BYTE	;@08662
 	call	L0A1A2	;@08665
-	jmp	L036D2	;@08668
+	jmp	FLUSH_EMITTED	;@08668
 @@7:	mov	al, cl	;@0866B
-	call	L04110	;@0866D
+	call	EMIT_BYTE	;@0866D
 	call	L0A196	;@08670
-	jmp	L036D2	;@08673
+	jmp	FLUSH_EMITTED	;@08673
 @@8:	test	word ptr ds:[5160h], 20h	;@08676
 	je	@@12	;@0867C
 	call	L099FF	;@0867E
 	mov	al, 50h	;@08681
-	call	L04110	;@08683
+	call	EMIT_BYTE	;@08683
 	mov	al, 55h	;@08686
-	call	L04110	;@08688
+	call	EMIT_BYTE	;@08688
 	mov	al, 8Bh	;@0868B
-	call	L04110	;@0868D
+	call	EMIT_BYTE	;@0868D
 	mov	al, 0ECh	;@08690
-	call	L04110	;@08692
+	call	EMIT_BYTE	;@08692
 	mov	al, 0C7h	;@08695
-	call	L04110	;@08697
+	call	EMIT_BYTE	;@08697
 	mov	al, 46h	;@0869A
-	call	L04110	;@0869C
+	call	EMIT_BYTE	;@0869C
 	mov	al, 2	;@0869F
-	call	L04110	;@086A1
+	call	EMIT_BYTE	;@086A1
 	call	L0A1C5	;@086A4
 	mov	al, 5Dh	;@086A7
-	call	L04110	;@086A9
-	jmp	L036D2	;@086AC
-@@9:	call	L0909B	;@086AF
+	call	EMIT_BYTE	;@086A9
+	jmp	FLUSH_EMITTED	;@086AC
+@@9:	call	WARN_NEEDS_BRACKETS	;@086AF
 	call	L092C7	;@086B2
 	mov	al, byte ptr es:[0]	;@086B5
 	test	word ptr ds:[5160h], 8	;@086B9
@@ -7808,10 +7827,10 @@ L085B9:	call	L08F7A	;@085B9
 @@11:	call	L09F76	;@086DF
 	mov	cx, 0FF30h	;@086E2
 	call	L08F1C	;@086E5
-	jmp	L036D2	;@086E8
+	jmp	FLUSH_EMITTED	;@086E8
 @@12:	mov	cx, 8Ch	;@086EB
 	call	ERROR_REPORT	;@086EE
-	jmp	L036D2	;@086F1
+	jmp	FLUSH_EMITTED	;@086F1
 @@13:	test	word ptr ds:[5160h], 20h	;@086F4
 	je	@@12	;@086FA
 	push	si	;@086FC
@@ -7834,16 +7853,16 @@ L085B9:	call	L08F7A	;@085B9
 	call	L09F76	;@08729
 	mov	cx, 0FF30h	;@0872C
 	call	L08F1C	;@0872F
-	call	L036D2	;@08732
+	call	FLUSH_EMITTED	;@08732
 	call	L03698	;@08735
 	pop	es	;@08738
 	call	L09F76	;@08739
 	mov	cx, 0FF30h	;@0873C
 	call	L08F1C	;@0873F
 	pop	si	;@08742
-	jmp	L036D2	;@08743
+	jmp	FLUSH_EMITTED	;@08743
 L08746:	call	L08F7A	;@08746
-	call	L0909B	;@08749
+	call	WARN_NEEDS_BRACKETS	;@08749
 	call	L092C7	;@0874C
 	mov	al, byte ptr es:[4]	;@0874F
 	and	al, 0C0h	;@08753
@@ -7859,8 +7878,8 @@ L08746:	call	L08F7A	;@08746
 	call	L09F76	;@0876B
 	mov	al, cl	;@0876E
 	or	al, 58h	;@08770
-	call	L04110	;@08772
-	jmp	L036D2	;@08775
+	call	EMIT_BYTE	;@08772
+	jmp	FLUSH_EMITTED	;@08775
 @@1:	mov	cl, al	;@08778
 	call	L0912D	;@0877A
 	mov	al, cl	;@0877D
@@ -7872,23 +7891,23 @@ L08746:	call	L08F7A	;@08746
 	cmp	al, 20h	;@08789
 	jae	@@3	;@0878B
 	or	al, 7	;@0878D
-	call	L04110	;@0878F
-	jmp	L036D2	;@08792
+	call	EMIT_BYTE	;@0878F
+	jmp	FLUSH_EMITTED	;@08792
 @@2:	mov	cx, 22h	;@08795
 	call	ERROR_REPORT	;@08798
-	jmp	L036D2	;@0879B
+	jmp	FLUSH_EMITTED	;@0879B
 @@3:	test	word ptr ds:[5160h], 8	;@0879E
 	je	@@4	;@087A4
 	mov	cl, al	;@087A6
 	mov	al, 0Fh	;@087A8
-	call	L04110	;@087AA
+	call	EMIT_BYTE	;@087AA
 	mov	al, cl	;@087AD
 	or	al, 81h	;@087AF
-	call	L04110	;@087B1
-	jmp	L036D2	;@087B4
+	call	EMIT_BYTE	;@087B1
+	jmp	FLUSH_EMITTED	;@087B4
 @@4:	mov	cx, 68h	;@087B7
 	call	ERROR_REPORT	;@087BA
-	jmp	L036D2	;@087BD
+	jmp	FLUSH_EMITTED	;@087BD
 @@5:	mov	byte ptr ds:[55D8h], 0FFh	;@087C0
 	call	L097FF	;@087C5
 	mov	al, byte ptr es:[0]	;@087C8
@@ -7907,10 +7926,10 @@ L08746:	call	L08F7A	;@08746
 @@7:	call	L09F76	;@087F2
 	mov	cx, 8F00h	;@087F5
 	call	L08F1C	;@087F8
-	jmp	L036D2	;@087FB
+	jmp	FLUSH_EMITTED	;@087FB
 @@8:	mov	cx, 8Ch	;@087FE
 	call	ERROR_REPORT	;@08801
-	jmp	L036D2	;@08804
+	jmp	FLUSH_EMITTED	;@08804
 @@9:	test	word ptr ds:[5160h], 20h	;@08807
 	je	@@8	;@0880D
 	push	si	;@0880F
@@ -7936,27 +7955,27 @@ L08746:	call	L08F7A	;@08746
 	call	L09F76	;@08840
 	mov	cx, 8F00h	;@08843
 	call	L08F1C	;@08846
-	call	L036D2	;@08849
+	call	FLUSH_EMITTED	;@08849
 	call	L03698	;@0884C
 	pop	es	;@0884F
 	call	L09F76	;@08850
 	mov	cx, 8F00h	;@08853
 	call	L08F1C	;@08856
 	pop	si	;@08859
-	jmp	L036D2	;@0885A
+	jmp	FLUSH_EMITTED	;@0885A
 L0885D:	call	L08F90	;@0885D
 L08860:	mov	es, word ptr ds:[55D6h]	;@08860
-	call	L09087	;@08864
+	call	ERROR_NOT_SCALAR	;@08864
 	call	L09A17	;@08867
 	mov	es, word ptr ds:[55D2h]	;@0886A
-	call	L09087	;@0886E
+	call	ERROR_NOT_SCALAR	;@0886E
 	call	L099FF	;@08871
 	mov	al, 0C8h	;@08874
-	call	L04110	;@08876
+	call	EMIT_BYTE	;@08876
 	call	L0A1C5	;@08879
 	mov	es, word ptr ds:[55D6h]	;@0887C
 	call	L0A1A2	;@08880
-	jmp	L036D2	;@08883
+	jmp	FLUSH_EMITTED	;@08883
 L08886:	call	L08F90	;@08886
 	call	L09F83	;@08889
 	jmp	L08860	;@0888C
@@ -7966,13 +7985,13 @@ L0888E:	call	L08F90	;@0888E
 L08896:	call	L08FB0	;@08896
 	mov	byte ptr ds:[55D8h], 0FFh	;@08899
 	mov	es, word ptr ds:[55D2h]	;@0889E
-	call	L0909B	;@088A2
+	call	WARN_NEEDS_BRACKETS	;@088A2
 	call	L09809	;@088A5
 	mov	es, word ptr ds:[55D4h]	;@088A8
-	call	L0909B	;@088AC
+	call	WARN_NEEDS_BRACKETS	;@088AC
 	call	L097FF	;@088AF
 	mov	es, word ptr ds:[55D6h]	;@088B2
-	call	L09087	;@088B6
+	call	ERROR_NOT_SCALAR	;@088B6
 	call	L09712	;@088B9
 	mov	es, word ptr ds:[55D6h]	;@088BC
 	call	L099B9	;@088C0
@@ -7987,22 +8006,22 @@ L08896:	call	L08FB0	;@08896
 	call	L08F1C	;@088DB
 	mov	es, word ptr ds:[55D6h]	;@088DE
 	call	L0A1A2	;@088E2
-	jmp	L036D2	;@088E5
+	jmp	FLUSH_EMITTED	;@088E5
 @@1:	mov	es, word ptr ds:[55D2h]	;@088E8
 	call	L08D30	;@088EC
 	mov	es, word ptr ds:[55D4h]	;@088EF
 	call	L08F1C	;@088F3
 	mov	es, word ptr ds:[55D6h]	;@088F6
 	call	L0A196	;@088FA
-	jmp	L036D2	;@088FD
+	jmp	FLUSH_EMITTED	;@088FD
 L08900:	call	L08F90	;@08900
 	mov	byte ptr ds:[55D8h], 0FFh	;@08903
 	mov	es, word ptr ds:[55D2h]	;@08908
-	call	L0909B	;@0890C
+	call	WARN_NEEDS_BRACKETS	;@0890C
 	call	L09E3A	;@0890F
 	mov	es, word ptr ds:[55D6h]	;@08912
 	jb	@@2	;@08916
-	call	L09087	;@08918
+	call	ERROR_NOT_SCALAR	;@08918
 	call	L093E3	;@0891B
 	mov	es, word ptr ds:[55D2h]	;@0891E
 	call	L09809	;@08922
@@ -8018,16 +8037,16 @@ L08900:	call	L08F90	;@08900
 	call	L08F1C	;@08940
 	mov	es, word ptr ds:[55D6h]	;@08943
 	call	L0A1A2	;@08947
-	jmp	L036D2	;@0894A
+	jmp	FLUSH_EMITTED	;@0894A
 @@1:	mov	es, word ptr ds:[55D2h]	;@0894D
 	call	L08D30	;@08951
 	call	L08F1C	;@08954
 	mov	es, word ptr ds:[55D6h]	;@08957
 	call	L0A196	;@0895B
-	jmp	L036D2	;@0895E
+	jmp	FLUSH_EMITTED	;@0895E
 @@2:	test	word ptr ds:[5160h], 8	;@08961
 	je	@@3	;@08967
-	call	L0909B	;@08969
+	call	WARN_NEEDS_BRACKETS	;@08969
 	call	L094FA	;@0896C
 	mov	es, word ptr ds:[55D2h]	;@0896F
 	call	L09F76	;@08973
@@ -8035,17 +8054,17 @@ L08900:	call	L08F90	;@08900
 	mov	ch, 0AFh	;@08979
 	mov	es, word ptr ds:[55D6h]	;@0897B
 	call	L08F60	;@0897F
-	jmp	L036D2	;@08982
+	jmp	FLUSH_EMITTED	;@08982
 @@3:	mov	cx, 68h	;@08985
 	call	ERROR_REPORT	;@08988
-	jmp	L036D2	;@0898B
+	jmp	FLUSH_EMITTED	;@0898B
 L0898E:	call	L08F90	;@0898E
 	mov	es, word ptr ds:[55D6h]	;@08991
-	call	L09087	;@08995
+	call	ERROR_NOT_SCALAR	;@08995
 	mov	es, word ptr ds:[55D2h]	;@08998
-	call	L0909B	;@0899C
+	call	WARN_NEEDS_BRACKETS	;@0899C
 	call	L09173	;@0899F
-	call	L097EA	;@089A2
+	call	ERROR_IMMEDIATE	;@089A2
 	call	L09F76	;@089A5
 	mov	es, word ptr ds:[55D6h]	;@089A8
 	call	L09809	;@089AC
@@ -8056,14 +8075,14 @@ L0898E:	call	L08F90	;@0898E
 	jne	@@1	;@089BF
 	mov	es, word ptr ds:[55D2h]	;@089C1
 	call	L08E78	;@089C5
-	jmp	L036D2	;@089C8
+	jmp	FLUSH_EMITTED	;@089C8
 @@1:	mov	ax, 65h	;@089CB
-	call	L08FDB	;@089CE
-	jmp	L036D2	;@089D1
+	call	ERROR_REPORT_AX	;@089CE
+	jmp	FLUSH_EMITTED	;@089D1
 L089D4:	call	L08F7A	;@089D4
-	call	L0909B	;@089D7
+	call	WARN_NEEDS_BRACKETS	;@089D7
 	call	L09262	;@089DA
-	call	L097EA	;@089DD
+	call	ERROR_IMMEDIATE	;@089DD
 	test	word ptr ds:[5160h], 8	;@089E0
 	je	@@1	;@089E6
 	mov	al, byte ptr es:[5]	;@089E8
@@ -8080,18 +8099,18 @@ L089D4:	call	L08F7A	;@089D4
 	jmp	short @@3	;@08A03
 @@2:	call	L09F95	;@08A05
 @@3:	call	L08F60	;@08A08
-	jmp	L036D2	;@08A0B
+	jmp	FLUSH_EMITTED	;@08A0B
 L08A0E:	call	L08F7A	;@08A0E
-	call	L0909B	;@08A11
+	call	WARN_NEEDS_BRACKETS	;@08A11
 	call	L0912D	;@08A14
 	call	L097FF	;@08A17
 	call	L08F60	;@08A1A
-	jmp	L036D2	;@08A1D
+	jmp	FLUSH_EMITTED	;@08A1D
 L08A20:	call	L08F90	;@08A20
 	mov	es, word ptr ds:[55D2h]	;@08A23
-	call	L0909B	;@08A27
+	call	WARN_NEEDS_BRACKETS	;@08A27
 	mov	es, word ptr ds:[55D6h]	;@08A2A
-	call	L0909B	;@08A2E
+	call	WARN_NEEDS_BRACKETS	;@08A2E
 	test	word ptr ds:[5160h], 1000h	;@08A31
 	jne	@@1	;@08A37
 	call	L09455	;@08A39
@@ -8106,13 +8125,13 @@ L08A20:	call	L08F90	;@08A20
 	call	L09F76	;@08A54
 	mov	es, word ptr ds:[55D6h]	;@08A57
 	call	L08F1C	;@08A5B
-	jmp	L036D2	;@08A5E
+	jmp	FLUSH_EMITTED	;@08A5E
 L08A61:	call	L08F90	;@08A61
 	mov	es, word ptr ds:[55D2h]	;@08A64
-	call	L0909B	;@08A68
+	call	WARN_NEEDS_BRACKETS	;@08A68
 	call	L0912D	;@08A6B
 	mov	es, word ptr ds:[55D6h]	;@08A6E
-	call	L0909B	;@08A72
+	call	WARN_NEEDS_BRACKETS	;@08A72
 	call	L0912D	;@08A75
 	call	L097FF	;@08A78
 	mov	es, word ptr ds:[55D2h]	;@08A7B
@@ -8121,12 +8140,12 @@ L08A61:	call	L08F90	;@08A61
 	call	L08D30	;@08A84
 	mov	es, word ptr ds:[55D6h]	;@08A87
 	call	L08F1C	;@08A8B
-	jmp	L036D2	;@08A8E
+	jmp	FLUSH_EMITTED	;@08A8E
 L08A91:	call	L08F90	;@08A91
 	mov	es, word ptr ds:[55D2h]	;@08A94
-	call	L0909B	;@08A98
+	call	WARN_NEEDS_BRACKETS	;@08A98
 	mov	es, word ptr ds:[55D6h]	;@08A9B
-	call	L0909B	;@08A9F
+	call	WARN_NEEDS_BRACKETS	;@08A9F
 	call	L094FA	;@08AA2
 	mov	es, word ptr ds:[55D6h]	;@08AA5
 	call	L097FF	;@08AA9
@@ -8137,16 +8156,16 @@ L08A91:	call	L08F90	;@08A91
 	call	L09F76	;@08AB8
 	mov	es, word ptr ds:[55D6h]	;@08ABB
 	call	L08F60	;@08ABF
-	jmp	L036D2	;@08AC2
+	jmp	FLUSH_EMITTED	;@08AC2
 L08AC5:	call	L08F90	;@08AC5
 	test	cl, 18h	;@08AC8
 	je	@@1	;@08ACB
 	mov	byte ptr ds:[55D8h], 0FFh	;@08ACD
 @@1:	mov	es, word ptr ds:[55D2h]	;@08AD2
-	call	L0909B	;@08AD6
+	call	WARN_NEEDS_BRACKETS	;@08AD6
 	call	L097FF	;@08AD9
 	mov	es, word ptr ds:[55D6h]	;@08ADC
-	call	L09087	;@08AE0
+	call	ERROR_NOT_SCALAR	;@08AE0
 	test	byte ptr es:[4], 40h	;@08AE3
 	jne	@@2	;@08AE9
 	call	L09A17	;@08AEB
@@ -8157,7 +8176,7 @@ L08AC5:	call	L08F90	;@08AC5
 	call	L08F60	;@08AFA
 	mov	es, word ptr ds:[55D6h]	;@08AFD
 	call	L0A1A2	;@08B01
-	jmp	L036D2	;@08B04
+	jmp	FLUSH_EMITTED	;@08B04
 @@2:	call	L094FA	;@08B07
 	mov	es, word ptr ds:[55D6h]	;@08B0A
 	call	L09809	;@08B0E
@@ -8167,13 +8186,13 @@ L08AC5:	call	L08F90	;@08AC5
 	call	L09F76	;@08B19
 	mov	es, word ptr ds:[55D2h]	;@08B1C
 	call	L08F60	;@08B20
-	jmp	L036D2	;@08B23
+	jmp	FLUSH_EMITTED	;@08B23
 L08B26:	call	L08F90	;@08B26
 	mov	es, word ptr ds:[55D6h]	;@08B29
-	call	L0909B	;@08B2D
+	call	WARN_NEEDS_BRACKETS	;@08B2D
 	call	L097FF	;@08B30
 	mov	es, word ptr ds:[55D2h]	;@08B33
-	call	L09087	;@08B37
+	call	ERROR_NOT_SCALAR	;@08B37
 	call	L09809	;@08B3A
 	call	L094FA	;@08B3D
 	mov	es, word ptr ds:[55D2h]	;@08B40
@@ -8182,13 +8201,13 @@ L08B26:	call	L08F90	;@08B26
 	call	L09F76	;@08B49
 	mov	es, word ptr ds:[55D6h]	;@08B4C
 	call	L08F60	;@08B50
-	jmp	L036D2	;@08B53
+	jmp	FLUSH_EMITTED	;@08B53
 L08B56:	call	L08F90	;@08B56
 	mov	es, word ptr ds:[55D6h]	;@08B59
-	call	L0909B	;@08B5D
+	call	WARN_NEEDS_BRACKETS	;@08B5D
 	call	L097FF	;@08B60
 	mov	es, word ptr ds:[55D2h]	;@08B63
-	call	L09087	;@08B67
+	call	ERROR_NOT_SCALAR	;@08B67
 	call	L09809	;@08B6A
 	call	L0968E	;@08B6D
 	mov	es, word ptr ds:[55D2h]	;@08B70
@@ -8197,26 +8216,26 @@ L08B56:	call	L08F90	;@08B56
 	call	L09F76	;@08B79
 	mov	es, word ptr ds:[55D6h]	;@08B7C
 	call	L08F55	;@08B80
-	jmp	L036D2	;@08B83
+	jmp	FLUSH_EMITTED	;@08B83
 L08B86:	call	L08F7A	;@08B86
 	mov	byte ptr ds:[55D8h], 0FFh	;@08B89
-	call	L0909B	;@08B8E
+	call	WARN_NEEDS_BRACKETS	;@08B8E
 	call	L090F7	;@08B91
 	call	L097FF	;@08B94
 	mov	ch, cl	;@08B97
 	xor	cl, cl	;@08B99
 	call	L08F60	;@08B9B
-	jmp	L036D2	;@08B9E
+	jmp	FLUSH_EMITTED	;@08B9E
 L08BA1:	push	es	;@08BA1
 	mov	es, ax	;@08BA2
 	pop	ax	;@08BA4
 	call	L08FB0	;@08BA5
 	mov	byte ptr ds:[55D8h], 0FFh	;@08BA8
 	mov	es, word ptr ds:[55D2h]	;@08BAD
-	call	L0909B	;@08BB1
+	call	WARN_NEEDS_BRACKETS	;@08BB1
 	call	L097FF	;@08BB4
 	mov	es, word ptr ds:[55D6h]	;@08BB7
-	call	L09087	;@08BBB
+	call	ERROR_NOT_SCALAR	;@08BBB
 	call	L09809	;@08BBE
 	call	L094FA	;@08BC1
 	mov	ch, cl	;@08BC4
@@ -8224,7 +8243,7 @@ L08BA1:	push	es	;@08BA1
 	call	L08D30	;@08BCA
 	call	L09F76	;@08BCD
 	mov	es, word ptr ds:[55D4h]	;@08BD0
-	call	L09087	;@08BD4
+	call	ERROR_NOT_SCALAR	;@08BD4
 	mov	al, byte ptr es:[4]	;@08BD7
 	and	al, 0C0h	;@08BDB
 	xor	al, 40h	;@08BDD
@@ -8236,26 +8255,26 @@ L08BA1:	push	es	;@08BA1
 	or	ch, 1	;@08BEE
 	mov	es, word ptr ds:[55D2h]	;@08BF1
 	call	L08F60	;@08BF5
-	jmp	L036D2	;@08BF8
+	jmp	FLUSH_EMITTED	;@08BF8
 @@1:	call	L09A17	;@08BFB
 	mov	es, word ptr ds:[55D2h]	;@08BFE
 	call	L08F60	;@08C02
 	mov	es, word ptr ds:[55D4h]	;@08C05
 	call	L0A1A2	;@08C09
-	jmp	L036D2	;@08C0C
+	jmp	FLUSH_EMITTED	;@08C0C
 @@2:	mov	ax, 67h	;@08C0F
-	call	L08FDB	;@08C12
-	jmp	L036D2	;@08C15
+	call	ERROR_REPORT_AX	;@08C12
+	jmp	FLUSH_EMITTED	;@08C15
 L08C18:	call	L03698	;@08C18
 	call	L09F95	;@08C1B
 	mov	al, cl	;@08C1E
-	call	L04110	;@08C20
-	jmp	L036D2	;@08C23
+	call	EMIT_BYTE	;@08C20
+	jmp	FLUSH_EMITTED	;@08C23
 L08C26:	call	L08F90	;@08C26
 	mov	es, word ptr ds:[55D6h]	;@08C29
-	call	L0909B	;@08C2D
+	call	WARN_NEEDS_BRACKETS	;@08C2D
 	mov	es, word ptr ds:[55D2h]	;@08C30
-	call	L09087	;@08C34
+	call	ERROR_NOT_SCALAR	;@08C34
 	call	L0957D	;@08C37
 	mov	es, word ptr ds:[55D2h]	;@08C3A
 	call	L09809	;@08C3E
@@ -8263,11 +8282,11 @@ L08C26:	call	L08F90	;@08C26
 	call	L08D30	;@08C43
 	call	L09F76	;@08C46
 	mov	es, word ptr ds:[55D6h]	;@08C49
-	call	L097EA	;@08C4D
+	call	ERROR_IMMEDIATE	;@08C4D
 	call	L08F60	;@08C50
-	jmp	L036D2	;@08C53
+	jmp	FLUSH_EMITTED	;@08C53
 L08C56:	call	L08F7A	;@08C56
-	call	L0909B	;@08C59
+	call	WARN_NEEDS_BRACKETS	;@08C59
 	call	L09131	;@08C5C
 	call	L09809	;@08C5F
 	call	L09F76	;@08C62
@@ -8275,15 +8294,15 @@ L08C56:	call	L08F7A	;@08C56
 	mov	cl, al	;@08C68
 	or	cl, 0C8h	;@08C6A
 	mov	al, 0Fh	;@08C6D
-	call	L04110	;@08C6F
+	call	EMIT_BYTE	;@08C6F
 	mov	al, cl	;@08C72
-	call	L04110	;@08C74
-	jmp	L036D2	;@08C77
+	call	EMIT_BYTE	;@08C74
+	jmp	FLUSH_EMITTED	;@08C77
 L08C7A:	call	L08F90	;@08C7A
 	mov	es, word ptr ds:[55D2h]	;@08C7D
-	call	L0909B	;@08C81
+	call	WARN_NEEDS_BRACKETS	;@08C81
 	mov	es, word ptr ds:[55D6h]	;@08C84
-	call	L0909B	;@08C88
+	call	WARN_NEEDS_BRACKETS	;@08C88
 	call	L09372	;@08C8B
 	mov	es, word ptr ds:[55D2h]	;@08C8E
 	call	L097FF	;@08C92
@@ -8296,14 +8315,14 @@ L08C7A:	call	L08F90	;@08C7A
 	call	L08D30	;@08CAA
 	mov	es, word ptr ds:[55D2h]	;@08CAD
 	call	L08F55	;@08CB1
-	jmp	L036D2	;@08CB4
+	jmp	FLUSH_EMITTED	;@08CB4
 L08CB7:	call	L08F7A	;@08CB7
-	call	L0909B	;@08CBA
-	call	L097EA	;@08CBD
+	call	WARN_NEEDS_BRACKETS	;@08CBA
+	call	ERROR_IMMEDIATE	;@08CBD
 	mov	ch, 1	;@08CC0
 	mov	cl, 38h	;@08CC2
 	call	L08F60	;@08CC4
-	jmp	L036D2	;@08CC7
+	jmp	FLUSH_EMITTED	;@08CC7
 L08CCA:	sub	ax, word ptr ds:[55DCh]	;@08CCA
 	shr	ax, 1	;@08CCE
 	cmp	ax, 8	;@08CD0
@@ -8339,7 +8358,7 @@ L08D13:	test	byte ptr es:[4], 40h	;@08D13
 	jae	@@2	;@08D24
 @@1:	ret	;@08D26
 @@2:	mov	ax, 3Eh	;@08D27
-	call	L08FDB	;@08D2A
+	call	ERROR_REPORT_AX	;@08D2A
 	xor	al, al	;@08D2D
 	ret	;@08D2F
 L08D30:	call	L08D13	;@08D30
@@ -8352,7 +8371,7 @@ L08D3C:	cmp	byte ptr es:[0], 1	;@08D3C
 	je	@@1	;@08D42
 	or	cl, 1	;@08D44
 @@1:	mov	al, cl	;@08D47
-	call	L04110	;@08D49
+	call	EMIT_BYTE	;@08D49
 	jmp	L0A196	;@08D4C
 L08D4F:	mov	al, byte ptr es:[0]	;@08D4F
 	cmp	al, 2	;@08D53
@@ -8392,24 +8411,24 @@ L08D91:	call	L08E14	;@08D91
 	call	L09BBD	;@08DB4
 	call	L09F95	;@08DB7
 	mov	al, cl	;@08DBA
-	call	L04110	;@08DBC
+	call	EMIT_BYTE	;@08DBC
 	jmp	L0A1D1	;@08DBF
 @@1:	call	L09B53	;@08DC2
 	call	L09F83	;@08DC5
 	mov	al, cl	;@08DC8
-	call	L04110	;@08DCA
+	call	EMIT_BYTE	;@08DCA
 	jmp	L0A1C5	;@08DCD
 L08DD0:	call	L09E84	;@08DD0
 	jae	@@1	;@08DD3
 	call	L098B3	;@08DD5
 	call	L09F95	;@08DD8
 	mov	al, cl	;@08DDB
-	call	L04110	;@08DDD
+	call	EMIT_BYTE	;@08DDD
 	jmp	L0A225	;@08DE0
 @@1:	call	L098F6	;@08DE3
 	call	L09F83	;@08DE6
 	mov	al, cl	;@08DE9
-	call	L04110	;@08DEB
+	call	EMIT_BYTE	;@08DEB
 	jmp	L0A1E2	;@08DEE
 L08DF1:	call	L08E14	;@08DF1
 	call	L09CD9	;@08DF4
@@ -8418,7 +8437,7 @@ L08DF1:	call	L08E14	;@08DF1
 	sbb	byte ptr es:[24h], 0	;@08E03
 	call	L09AD2	;@08E09
 	mov	al, cl	;@08E0C
-	call	L04110	;@08E0E
+	call	EMIT_BYTE	;@08E0E
 	jmp	L0A1A2	;@08E11
 L08E14:	mov	ax, word ptr ds:[5162h]	;@08E14
 	test	word ptr ds:[5160h], 1000h	;@08E17
@@ -8468,7 +8487,7 @@ L08E7B:	cmp	byte ptr es:[0], 1	;@08E7B
 	je	@@1	;@08E81
 	or	cl, 1	;@08E83
 @@1:	mov	al, cl	;@08E86
-	jmp	L04110	;@08E88
+	jmp	EMIT_BYTE	;@08E88
 L08E8B:	cmp	byte ptr es:[0], 3	;@08E8B
 	je	L08E96	;@08E91
 	or	ch, 4	;@08E93
@@ -8491,7 +8510,7 @@ L08E96:	test	word ptr ds:[5160h], 40h	;@08E96
 	pop	bx	;@08EC1
 @@1:	push	bx	;@08EC2
 	mov	al, 9Bh	;@08EC3
-	call	L04110	;@08EC5
+	call	EMIT_BYTE	;@08EC5
 	pop	bx	;@08EC8
 	mov	di, word ptr [bx+1CFAh]	;@08EC9
 	and	di, di	;@08ECD
@@ -8506,27 +8525,27 @@ L08E96:	test	word ptr ds:[5160h], 40h	;@08E96
 	call	L04095	;@08EDE
 	call	L09F4C	;@08EE1
 	mov	al, ch	;@08EE4
-	call	L04110	;@08EE6
+	call	EMIT_BYTE	;@08EE6
 	jmp	L0A26C	;@08EE9
 @@3:	mov	di, 5650h	;@08EEC
 	call	L0A559	;@08EEF
 	mov	al, 9Bh	;@08EF2
-	call	L04110	;@08EF4
+	call	EMIT_BYTE	;@08EF4
 	call	L09F4C	;@08EF7
 	mov	al, ch	;@08EFA
-	call	L04110	;@08EFC
+	call	EMIT_BYTE	;@08EFC
 	jmp	L0A26C	;@08EFF
 @@4:	test	word ptr ds:[5160h], 400h	;@08F02
 	jne	L08F1C	;@08F08
 @@5:	mov	al, 9Bh	;@08F0A
-	call	L04110	;@08F0C
+	call	EMIT_BYTE	;@08F0C
 	jmp	short L08F1C	;@08F0F
 L08F11:	cmp	byte ptr es:[0], 1	;@08F11
 	je	L08F1C	;@08F17
 	or	ch, 1	;@08F19
 L08F1C:	call	L09FA7	;@08F1C
 L08F1F:	mov	al, ch	;@08F1F
-	call	L04110	;@08F21
+	call	EMIT_BYTE	;@08F21
 	jmp	L0A26C	;@08F24
 L08F27:	test	word ptr ds:[5160h], 40h	;@08F27
 	je	@@1	;@08F2D
@@ -8536,21 +8555,21 @@ L08F27:	test	word ptr ds:[5160h], 40h	;@08F27
 @@1:	test	word ptr ds:[5160h], 400h	;@08F37
 	jne	@@3	;@08F3D
 @@2:	mov	al, 9Bh	;@08F3F
-	call	L04110	;@08F41
+	call	EMIT_BYTE	;@08F41
 @@3:	mov	al, ch	;@08F44
-	call	L04110	;@08F46
+	call	EMIT_BYTE	;@08F46
 	mov	al, cl	;@08F49
 	or	al, 0C0h	;@08F4B
 	or	al, byte ptr es:[0Ah]	;@08F4D
-	jmp	L04110	;@08F52
+	jmp	EMIT_BYTE	;@08F52
 L08F55:	cmp	byte ptr es:[0], 1	;@08F55
 	je	L08F60	;@08F5B
 	or	ch, 1	;@08F5D
 L08F60:	call	L09FA7	;@08F60
 	mov	al, 0Fh	;@08F63
-	call	L04110	;@08F65
+	call	EMIT_BYTE	;@08F65
 	mov	al, ch	;@08F68
-	call	L04110	;@08F6A
+	call	EMIT_BYTE	;@08F6A
 	jmp	L0A26C	;@08F6D
 L08F70:	mov	word ptr ds:[55D2h], es	;@08F70
 	push	es	;@08F74
@@ -8590,7 +8609,8 @@ L08FB0:	mov	byte ptr ds:[55D8h], 0	;@08FB0
 	call	L0A736	;@08FD6
 	pop	cx	;@08FD9
 	ret	;@08FDA
-L08FDB:	push	cx	;@08FDB
+; ERROR_REPORT_AX: ERROR_REPORT of the error AX, keeping CX.
+ERROR_REPORT_AX:	push	cx	;@08FDB
 	mov	cx, ax	;@08FDC
 	call	ERROR_REPORT	;@08FDE
 	pop	cx	;@08FE1
@@ -8658,16 +8678,19 @@ L0906C:	mov	al, byte ptr es:[0]	;@0906C
 	call	L06D7E	;@0907B
 	call	L06E14	;@0907E
 	mov	ax, 42h	;@09081
-	jmp	L08FDB	;@09084
-L09087:	test	byte ptr es:[0], 80h	;@09087
+	jmp	ERROR_REPORT_AX	;@09084
+; ERROR_NOT_SCALAR: "Expecting scalar type" when the operand ES is a memory reference.
+ERROR_NOT_SCALAR:	test	byte ptr es:[0], 80h	;@09087
 	jne	@@1	;@0908D
 	ret	;@0908F
 @@1:	push	cx	;@09090
 	call	L0663D	;@09091
 	pop	cx	;@09094
 	mov	ax, 15h	;@09095
-	jmp	L08FDB	;@09098
-L0909B:	test	byte ptr es:[0], 80h	;@0909B
+	jmp	ERROR_REPORT_AX	;@09098
+; WARN_NEEDS_BRACKETS: a memory operand written without brackets: in Ideal mode with the
+; warning on, "Pointer expression needs brackets".
+WARN_NEEDS_BRACKETS:	test	byte ptr es:[0], 80h	;@0909B
 	jne	@@1	;@090A1
 	ret	;@090A3
 @@1:	call	L0585A	;@090A4
@@ -8677,7 +8700,7 @@ L0909B:	test	byte ptr es:[0], 80h	;@0909B
 @@3:	test	word ptr ds:[5166h], 1	;@090B0
 	je	@@2	;@090B6
 	mov	ax, 8040h	;@090B8
-	jmp	L08FDB	;@090BB
+	jmp	ERROR_REPORT_AX	;@090BB
 L090BE:	call	L0906C	;@090BE
 	mov	al, byte ptr es:[0]	;@090C1
 	cmp	al, 80h	;@090C5
@@ -8691,13 +8714,13 @@ L090BE:	call	L0906C	;@090BE
 @@1:	ret	;@090D5
 @@2:	mov	byte ptr es:[0], 80h	;@090D6
 	mov	ax, 16h	;@090DC
-	jmp	L08FDB	;@090DF
+	jmp	ERROR_REPORT_AX	;@090DF
 L090E2:	cmp	byte ptr es:[0], 4	;@090E2
 	jae	@@1	;@090E8
 	ret	;@090EA
 @@1:	mov	byte ptr es:[0], 0	;@090EB
 	mov	ax, 16h	;@090F1
-	jmp	L08FDB	;@090F4
+	jmp	ERROR_REPORT_AX	;@090F4
 L090F7:	mov	al, 1	;@090F7
 L090F9:	cmp	byte ptr es:[0], 0	;@090F9
 	je	@@1	;@090FF
@@ -8706,7 +8729,7 @@ L090F9:	cmp	byte ptr es:[0], 0	;@090F9
 	jne	@@2	;@0910A
 	ret	;@0910C
 @@2:	mov	ax, 16h	;@0910D
-	jmp	L08FDB	;@09110
+	jmp	ERROR_REPORT_AX	;@09110
 	db	0E8h, 32h, 0Bh, 72h, 9, 26h, 0A0h, 0, 0, 3Ch, 3, 73h, 0CBh, 0C3h	;@09113
 	db	26h, 0C6h, 6, 0, 0, 2, 0B8h, 20h, 80h, 0E9h, 0AEh, 0FEh
 L0912D:	mov	al, 2	;@0912D
@@ -8735,7 +8758,7 @@ L09167:	push	ax	;@09167
 	call	L09F3A	;@09168
 	mov	byte ptr es:[0], al	;@0916B
 	pop	ax	;@0916F
-	jmp	L08FDB	;@09170
+	jmp	ERROR_REPORT_AX	;@09170
 L09173:	call	L09C48	;@09173
 	jb	@@2	;@09176
 	mov	al, byte ptr es:[0]	;@09178
@@ -8767,7 +8790,7 @@ L0919D:	call	L09C48	;@0919D
 	jmp	short L091BB	;@091B6
 @@2:	mov	ax, 16h	;@091B8
 L091BB:	mov	byte ptr es:[0], 4	;@091BB
-	jmp	L08FDB	;@091C1
+	jmp	ERROR_REPORT_AX	;@091C1
 L091C4:	call	L09C48	;@091C4
 	jb	@@1	;@091C7
 	mov	al, byte ptr es:[0]	;@091C9
@@ -8808,7 +8831,7 @@ L09204:	call	L09C48	;@09204
 	jmp	short @@3	;@09219
 @@2:	mov	ax, 16h	;@0921B
 @@3:	mov	byte ptr es:[0], 3	;@0921E
-	jmp	L08FDB	;@09224
+	jmp	ERROR_REPORT_AX	;@09224
 L09227:	call	L09C48	;@09227
 	jb	@@2	;@0922A
 	mov	al, byte ptr es:[0]	;@0922C
@@ -8847,7 +8870,7 @@ L09262:	call	L09C48	;@09262
 	jmp	short @@4	;@09286
 @@3:	mov	ax, 16h	;@09288
 @@4:	mov	byte ptr es:[0], 5	;@0928B
-	jmp	L08FDB	;@09291
+	jmp	ERROR_REPORT_AX	;@09291
 L09294:	call	L09C7C	;@09294
 	jb	@@2	;@09297
 	mov	al, byte ptr es:[0]	;@09299
@@ -8968,7 +8991,7 @@ L093CB:	push	ax	;@093CB
 	mov	es, word ptr ds:[55D6h]	;@093D7
 	mov	byte ptr es:[0], al	;@093DB
 	pop	ax	;@093DF
-	jmp	L08FDB	;@093E0
+	jmp	ERROR_REPORT_AX	;@093E0
 L093E3:	mov	es, word ptr ds:[55D2h]	;@093E3
 	call	L09C48	;@093E7
 	jb	@@2	;@093EA
@@ -9065,7 +9088,7 @@ L094E0:	push	ax	;@094E0
 	mov	es, word ptr ds:[55D6h]	;@094EE
 	mov	byte ptr es:[0], al	;@094F2
 	pop	ax	;@094F6
-	jmp	L08FDB	;@094F7
+	jmp	ERROR_REPORT_AX	;@094F7
 L094FA:	mov	es, word ptr ds:[55D2h]	;@094FA
 	call	L09C48	;@094FE
 	jb	@@2	;@09501
@@ -9179,7 +9202,7 @@ L0957D:	mov	es, word ptr ds:[55D2h]	;@0957D
 @@11:	mov	es, word ptr ds:[55D6h]	;@0962A
 	mov	byte ptr es:[0], al	;@0962E
 	pop	ax	;@09632
-	jmp	L08FDB	;@09633
+	jmp	ERROR_REPORT_AX	;@09633
 L09636:	mov	es, word ptr ds:[55D2h]	;@09636
 	mov	al, byte ptr es:[0]	;@0963A
 	cmp	al, 0	;@0963E
@@ -9206,7 +9229,7 @@ L09677:	mov	es, word ptr ds:[55D2h]	;@09677
 	mov	byte ptr es:[0], 0	;@0967B
 	mov	es, word ptr ds:[55D6h]	;@09681
 	mov	byte ptr es:[0], 0	;@09685
-	jmp	L08FDB	;@0968B
+	jmp	ERROR_REPORT_AX	;@0968B
 L0968E:	mov	es, word ptr ds:[55D2h]	;@0968E
 	call	L09C48	;@09692
 	jb	@@2	;@09695
@@ -9253,7 +9276,7 @@ L0968E:	mov	es, word ptr ds:[55D2h]	;@0968E
 	mov	es, word ptr ds:[55D6h]	;@09702
 @@7:	mov	byte ptr es:[0], 1	;@09706
 	mov	ax, 8020h	;@0970C
-	jmp	L08FDB	;@0970F
+	jmp	ERROR_REPORT_AX	;@0970F
 L09712:	mov	es, word ptr ds:[55D2h]	;@09712
 	call	L09C48	;@09716
 	jb	@@6	;@09719
@@ -9326,17 +9349,18 @@ L09712:	mov	es, word ptr ds:[55D2h]	;@09712
 	mov	es, word ptr ds:[55D6h]	;@097DE
 	mov	byte ptr es:[0], al	;@097E2
 	pop	ax	;@097E6
-	jmp	L08FDB	;@097E7
-L097EA:	test	byte ptr es:[4], 80h	;@097EA
+	jmp	ERROR_REPORT_AX	;@097E7
+; ERROR_IMMEDIATE: "Illegal immediate", unless the operand ES is marked as one.
+ERROR_IMMEDIATE:	test	byte ptr es:[4], 80h	;@097EA
 	je	@@1	;@097F0
 	ret	;@097F2
 @@1:	or	byte ptr es:[4], 80h	;@097F3
 	mov	ax, 18h	;@097F9
-	jmp	L08FDB	;@097FC
+	jmp	ERROR_REPORT_AX	;@097FC
 L097FF:	mov	al, byte ptr es:[4]	;@097FF
 	and	al, 0C0h	;@09803
 	xor	al, 40h	;@09805
-	jne	L097EA	;@09807
+	jne	ERROR_IMMEDIATE	;@09807
 L09809:	mov	al, byte ptr es:[4]	;@09809
 	xor	al, 40h	;@0980D
 	jne	@@1	;@0980F
@@ -9347,22 +9371,22 @@ L09809:	mov	al, byte ptr es:[4]	;@09809
 @@1:	test	byte ptr es:[4], 80h	;@0981D
 	je	@@2	;@09823
 	mov	ax, 1Eh	;@09825
-	call	L08FDB	;@09828
+	call	ERROR_REPORT_AX	;@09828
 	and	byte ptr es:[4], 7Fh	;@0982B
 @@2:	test	byte ptr es:[4], 20h	;@09831
 	je	@@3	;@09837
 	mov	ax, 1Dh	;@09839
-	call	L08FDB	;@0983C
+	call	ERROR_REPORT_AX	;@0983C
 	mov	word ptr es:[10h], 1	;@0983F
 	and	byte ptr es:[4], 0DFh	;@09846
 @@3:	test	byte ptr es:[4], 40h	;@0984C
 	jne	@@4	;@09852
 	mov	ax, 3Dh	;@09854
-	call	L08FDB	;@09857
+	call	ERROR_REPORT_AX	;@09857
 @@4:	test	byte ptr es:[4], 10h	;@0985A
 	je	@@5	;@09860
 	mov	ax, 1Ch	;@09862
-	call	L08FDB	;@09865
+	call	ERROR_REPORT_AX	;@09865
 	mov	word ptr es:[12h], 0	;@09868
 	and	byte ptr es:[4], 0EFh	;@0986F
 @@5:	test	byte ptr es:[4], 5	;@09875
@@ -9371,7 +9395,7 @@ L09809:	mov	al, byte ptr es:[4]	;@09809
 	or	ax, word ptr es:[0Ch]	;@09881
 	je	@@7	;@09886
 @@6:	mov	ax, 23h	;@09888
-	call	L08FDB	;@0988B
+	call	ERROR_REPORT_AX	;@0988B
 	and	byte ptr es:[4], 0F8h	;@0988E
 	xor	ax, ax	;@09894
 	mov	word ptr es:[8], ax	;@09896
@@ -9389,11 +9413,11 @@ L098BC:	test	byte ptr es:[4], 80h	;@098BC
 	je	@@1	;@098C2
 	and	byte ptr es:[4], 7Fh	;@098C4
 	mov	ax, 1Eh	;@098CA
-	call	L08FDB	;@098CD
+	call	ERROR_REPORT_AX	;@098CD
 @@1:	test	byte ptr es:[4], 40h	;@098D0
 	je	@@2	;@098D6
 	mov	ax, 19h	;@098D8
-	call	L08FDB	;@098DB
+	call	ERROR_REPORT_AX	;@098DB
 	and	byte ptr es:[4], 8Fh	;@098DE
 	xor	ax, ax	;@098E4
 	mov	word ptr es:[0Eh], ax	;@098E6
@@ -9463,7 +9487,7 @@ L0999B:	test	byte ptr es:[4], 0F8h	;@0999B
 @@2:	call	L098BC	;@099AC
 	jmp	@@1	;@099AF
 @@3:	mov	ax, 6Eh	;@099B1
-	call	L08FDB	;@099B4
+	call	ERROR_REPORT_AX	;@099B4
 	jmp	short L099E5	;@099B7
 L099B9:	mov	al, byte ptr es:[0]	;@099B9
 	cmp	al, 2	;@099BD
@@ -9596,7 +9620,7 @@ L09AD2:	call	L098B3	;@09AD2
 	jne	@@5	;@09B4A
 	ret	;@09B4C
 @@5:	mov	ax, 33h	;@09B4D
-	jmp	L08FDB	;@09B50
+	jmp	ERROR_REPORT_AX	;@09B50
 L09B53:	call	L098B3	;@09B53
 	mov	al, byte ptr es:[1]	;@09B56
 	and	al, 7	;@09B5A
@@ -9627,7 +9651,7 @@ L09B53:	call	L098B3	;@09B53
 	jne	@@5	;@09BB4
 	ret	;@09BB6
 @@5:	mov	ax, 33h	;@09BB7
-	jmp	L08FDB	;@09BBA
+	jmp	ERROR_REPORT_AX	;@09BBA
 L09BBD:	call	L098B3	;@09BBD
 	mov	al, byte ptr es:[1]	;@09BC0
 	and	al, 7	;@09BC4
@@ -9866,7 +9890,7 @@ L09E3A:	mov	es, word ptr ds:[55D6h]	;@09E3A
 	test	word ptr ds:[5166h], 8000h	;@09E74
 	je	@@2	;@09E7A
 	mov	ax, 8080h	;@09E7C
-	call	L08FDB	;@09E7F
+	call	ERROR_REPORT_AX	;@09E7F
 	clc	;@09E82
 	ret	;@09E83
 L09E84:	test	word ptr ds:[5160h], 8	;@09E84
@@ -10035,11 +10059,11 @@ L09FEA:	test	byte ptr es:[4], 80h	;@09FEA
 	je	@@2	;@0A00C
 	ret	;@0A00E
 @@2:	mov	ax, 3Ch	;@0A00F
-	call	L08FDB	;@0A012
+	call	ERROR_REPORT_AX	;@0A012
 	xor	ax, ax	;@0A015
 	ret	;@0A017
 @@3:	mov	ax, 31h	;@0A018
-	call	L08FDB	;@0A01B
+	call	ERROR_REPORT_AX	;@0A01B
 @@4:	xor	ax, ax	;@0A01E
 	ret	;@0A020
 L0A021:	push	cx	;@0A021
@@ -10202,7 +10226,7 @@ L0A196:	mov	al, byte ptr es:[0]	;@0A196
 L0A1A2:	mov	dh, 2	;@0A1A2
 	call	L0A582	;@0A1A4
 	mov	al, byte ptr es:[0Ah]	;@0A1A7
-	jmp	L04110	;@0A1AB
+	jmp	EMIT_BYTE	;@0A1AB
 L0A1AE:	call	L09EE1	;@0A1AE
 	jb	L0A1D1	;@0A1B1
 	mov	al, byte ptr es:[24h]	;@0A1B3
@@ -10210,7 +10234,7 @@ L0A1AE:	call	L09EE1	;@0A1AE
 	cmp	ax, word ptr es:[0Ch]	;@0A1B8
 	je	L0A1C5	;@0A1BD
 	mov	ax, 21h	;@0A1BF
-	jmp	L08FDB	;@0A1C2
+	jmp	ERROR_REPORT_AX	;@0A1C2
 L0A1C5:	mov	dh, 2	;@0A1C5
 	call	L0A582	;@0A1C7
 	mov	ax, word ptr es:[0Ah]	;@0A1CA
@@ -10270,13 +10294,13 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	jae	@@1	;@0A285
 	or	al, cl	;@0A287
 	or	al, 0C0h	;@0A289
-	jmp	L04110	;@0A28B
+	jmp	EMIT_BYTE	;@0A28B
 @@1:	mov	ax, 3Eh	;@0A28E
-	jmp	L08FDB	;@0A291
+	jmp	ERROR_REPORT_AX	;@0A291
 @@2:	mov	ax, 3Dh	;@0A294
-	jmp	L08FDB	;@0A297
+	jmp	ERROR_REPORT_AX	;@0A297
 @@3:	mov	ax, 21h	;@0A29A
-	jmp	L08FDB	;@0A29D
+	jmp	ERROR_REPORT_AX	;@0A29D
 @@4:	call	L09EE1	;@0A2A0
 	jae	@@5	;@0A2A3
 	jmp	@@13	;@0A2A5
@@ -10289,14 +10313,14 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	jne	@@7	;@0A2BA
 	mov	al, 6	;@0A2BC
 	or	al, cl	;@0A2BE
-	call	L04110	;@0A2C0
+	call	EMIT_BYTE	;@0A2C0
 	mov	dh, 2	;@0A2C3
 	call	L0A582	;@0A2C5
 	mov	ax, word ptr es:[0Ah]	;@0A2C8
 	jmp	L0412E	;@0A2CC
 @@6:	mov	al, cl	;@0A2CF
 	or	al, 80h	;@0A2D1
-	call	L04110	;@0A2D3
+	call	EMIT_BYTE	;@0A2D3
 	mov	dh, 2	;@0A2D6
 	call	L0A582	;@0A2D8
 	mov	ax, word ptr es:[0Ah]	;@0A2DB
@@ -10352,18 +10376,18 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	je	@@11	;@0A363
 @@10:	mov	al, cl	;@0A365
 	or	al, 40h	;@0A367
-	call	L04110	;@0A369
+	call	EMIT_BYTE	;@0A369
 	mov	al, byte ptr es:[0Ah]	;@0A36C
-	jmp	L04110	;@0A370
+	jmp	EMIT_BYTE	;@0A370
 @@11:	mov	al, cl	;@0A373
-	jmp	L04110	;@0A375
+	jmp	EMIT_BYTE	;@0A375
 @@12:	jmp	@@3	;@0A378
 @@13:	mov	al, byte ptr es:[4]	;@0A37B
 	test	al, 40h	;@0A37F
 	jne	@@15	;@0A381
 	mov	al, 5	;@0A383
 	or	al, cl	;@0A385
-	call	L04110	;@0A387
+	call	EMIT_BYTE	;@0A387
 @@14:	mov	dh, 4	;@0A38A
 	call	L0A582	;@0A38C
 	mov	ax, word ptr es:[0Ah]	;@0A38F
@@ -10393,19 +10417,19 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	jne	@@18	;@0A3D2
 	or	cl, 40h	;@0A3D4
 @@18:	mov	al, cl	;@0A3D7
-	call	L04110	;@0A3D9
+	call	EMIT_BYTE	;@0A3D9
 	and	al, 7	;@0A3DC
 	cmp	al, 4	;@0A3DE
 	jne	@@19	;@0A3E0
 	mov	al, 24h	;@0A3E2
-	call	L04110	;@0A3E4
+	call	EMIT_BYTE	;@0A3E4
 @@19:	test	cl, 40h	;@0A3E7
 	jne	@@20	;@0A3EA
 	test	cl, 80h	;@0A3EC
 	jne	@@14	;@0A3EF
 	ret	;@0A3F1
 @@20:	mov	al, byte ptr es:[0Ah]	;@0A3F2
-	jmp	L04110	;@0A3F6
+	jmp	EMIT_BYTE	;@0A3F6
 @@21:	or	cl, 4	;@0A3F9
 	mov	bx, word ptr es:[10h]	;@0A3FC
 	xor	ch, ch	;@0A401
@@ -10437,9 +10461,9 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	or	al, 5	;@0A43E
 	or	ch, al	;@0A440
 	mov	al, cl	;@0A442
-	call	L04110	;@0A444
+	call	EMIT_BYTE	;@0A444
 	mov	al, ch	;@0A447
-	call	L04110	;@0A449
+	call	EMIT_BYTE	;@0A449
 	jmp	@@14	;@0A44C
 @@23:	jmp	@@3	;@0A44F
 @@24:	call	L09D38	;@0A452
@@ -10483,9 +10507,9 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	jne	@@28	;@0A4B6
 	add	cl, 40h	;@0A4B8
 @@28:	mov	al, cl	;@0A4BB
-	call	L04110	;@0A4BD
+	call	EMIT_BYTE	;@0A4BD
 	mov	al, ch	;@0A4C0
-	call	L04110	;@0A4C2
+	call	EMIT_BYTE	;@0A4C2
 	jmp	@@19	;@0A4C5
 L0A4C8:	mov	ds, ax	;@0A4C8
 	mov	ax, word ptr es:[16h]	;@0A4CA
@@ -10553,7 +10577,7 @@ L0A559:	mov	ax, word ptr [di+2Ah]	;@0A559
 	push	si	;@0A562
 	push	di	;@0A563
 	mov	es, word ptr [di]	;@0A564
-	call	L004A1	;@0A566
+	call	SYMBOL_NAME	;@0A566
 	call	far ptr L0FCFE	;@0A569
 	xor	bp, bp	;@0A56E
 	call	far ptr L12694	;@0A570
@@ -10689,7 +10713,8 @@ L0A6CF:	mov	al, byte ptr es:[0Dh]	;@0A6CF
 	xor	ah, byte ptr es:[24h]	;@0A6D4
 	jne	L0A704	;@0A6D9
 	ret	;@0A6DB
-L0A6DC:	mov	al, byte ptr es:[24h]	;@0A6DC
+; CHECK_OVERFLOW: a value's overflow byte: "Arithmetic overflow" when that warning is on.
+CHECK_OVERFLOW:	mov	al, byte ptr es:[24h]	;@0A6DC
 	cbw	;@0A6E0
 	mov	byte ptr es:[24h], ah	;@0A6E1
 	test	word ptr ds:[5160h], 1008h	;@0A6E6
@@ -10712,12 +10737,12 @@ L0A718:	mov	al, byte ptr es:[24h]	;@0A718
 	and	al, al	;@0A71C
 	je	@@1	;@0A71E
 	cmp	al, 0FFh	;@0A720
-	jne	L0A6DC	;@0A722
+	jne	CHECK_OVERFLOW	;@0A722
 @@1:	test	word ptr ds:[5160h], 1008h	;@0A724
 	jne	@@2	;@0A72A
 	cbw	;@0A72C
 	cmp	ax, word ptr es:[0Ch]	;@0A72D
-	jne	L0A6DC	;@0A732
+	jne	CHECK_OVERFLOW	;@0A732
 @@2:	ret	;@0A734
 	db	90h	;@0A735
 L0A736:	test	byte ptr es:[4], 1	;@0A736
@@ -10726,7 +10751,7 @@ L0A736:	test	byte ptr es:[4], 1	;@0A736
 	and	ah, 2	;@0A743
 	push	es	;@0A746
 	mov	es, word ptr es:[8]	;@0A747
-	call	L004A1	;@0A74C
+	call	SYMBOL_NAME	;@0A74C
 	call	L0493B	;@0A74F
 	pop	es	;@0A752
 	mov	ax, word ptr [bx]	;@0A753
@@ -11867,7 +11892,8 @@ L0B509:	mov	ax, word ptr ds:[5696h]	;@0B509
 	xor	al, al	;@0B538
 	dec	al	;@0B53A
 	ret	;@0B53C
-L0B53D:	push	ax	;@0B53D
+; NEED_EXPRESSION: an expression must follow: else "Need expression".
+NEED_EXPRESSION:	push	ax	;@0B53D
 	push	cx	;@0B53E
 	mov	si, word ptr ds:[569Eh]	;@0B53F
 	call	L0A7B0	;@0B543
@@ -12012,7 +12038,7 @@ L0B6E6:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
 	mov	word ptr ds:[56A6h], ax	;@0B6FC
 	mov	si, 1FB2h	;@0B6FF
 	call	L0329E	;@0B702
-	call	L0B53D	;@0B705
+	call	NEED_EXPRESSION	;@0B705
 	cmp	word ptr ds:[56A6h], 0	;@0B708
 	jne	@@1	;@0B70D
 	cmp	word ptr ds:[56A4h], 1	;@0B70F
@@ -12045,10 +12071,10 @@ L0B747:	mov	ax, word ptr ds:[56A2h]	;@0B747
 	jne	@@1	;@0B74C
 	cmp	word ptr ds:[56A0h], 0	;@0B74E
 	jne	L0B779	;@0B753
-	call	L0B53D	;@0B755
+	call	NEED_EXPRESSION	;@0B755
 	inc	word ptr ds:[56A0h]	;@0B758
 	cmp	cx, 0Bh	;@0B75C
-	jae	L0B771	;@0B75F
+	jae	ERROR_STRUCT_OVERRIDE	;@0B75F
 	mov	bx, cx	;@0B761
 	shl	bx, 1	;@0B763
 	push	cx	;@0B765
@@ -12057,7 +12083,8 @@ L0B747:	mov	ax, word ptr ds:[56A2h]	;@0B747
 @@1:	sub	ax, cx	;@0B76B
 	mov	word ptr ds:[56A2h], ax	;@0B76D
 	ret	;@0B770
-L0B771:	push	cx	;@0B771
+; ERROR_STRUCT_OVERRIDE: "Illegal override in structure".
+ERROR_STRUCT_OVERRIDE:	push	cx	;@0B771
 	mov	cx, 50h	;@0B772
 	call	ERROR_REPORT	;@0B775
 	pop	cx	;@0B778
@@ -12234,7 +12261,7 @@ INS_LEAVED:	mov	al, 0C9h	;@0B908
 ; INS_STOSD: the STOSD instruction.
 INS_STOSD:	mov	al, 0ABh	;@0B90C
 L0B90E:	mov	byte ptr ds:[56B8h], al	;@0B90E
-	call	L0F865	;@0B911
+	call	EMIT_PENDING_PROLOG	;@0B911
 	jne	L0B928	;@0B914
 	test	word ptr ds:[5160h], 8	;@0B916
 	je	L0B92B	;@0B91C
@@ -12252,7 +12279,7 @@ INS_LFS:	mov	al, 0B4h	;@0B932
 ; INS_LGS: the LGS instruction.
 INS_LGS:	mov	al, 0B5h	;@0B936
 L0B938:	mov	byte ptr ds:[56B8h], al	;@0B938
-	call	L0F865	;@0B93B
+	call	EMIT_PENDING_PROLOG	;@0B93B
 	jne	L0B928	;@0B93E
 	test	word ptr ds:[5160h], 8	;@0B940
 	je	L0B92B	;@0B946
@@ -12272,7 +12299,7 @@ INS_BTR:	mov	al, 30h	;@0B95D
 ; INS_BTS: the BTS instruction.
 INS_BTS:	mov	al, 28h	;@0B961
 L0B963:	mov	byte ptr ds:[56B8h], al	;@0B963
-	call	L0F865	;@0B966
+	call	EMIT_PENDING_PROLOG	;@0B966
 	jne	L0B928	;@0B969
 	test	word ptr ds:[5160h], 8	;@0B96B
 	je	L0B92B	;@0B971
@@ -12286,7 +12313,7 @@ INS_BSF:	mov	al, 0BCh	;@0B980
 ; INS_BSR: the BSR instruction.
 INS_BSR:	mov	al, 0BDh	;@0B984
 L0B986:	mov	byte ptr ds:[56B8h], al	;@0B986
-	call	L0F865	;@0B989
+	call	EMIT_PENDING_PROLOG	;@0B989
 	jne	L0B928	;@0B98C
 	test	word ptr ds:[5160h], 8	;@0B98E
 	je	L0B92B	;@0B994
@@ -12300,7 +12327,7 @@ INS_MOVSX:	mov	al, 0BEh	;@0B9A3
 ; INS_MOVZX: the MOVZX instruction.
 INS_MOVZX:	mov	al, 0B6h	;@0B9A7
 L0B9A9:	mov	byte ptr ds:[56B8h], al	;@0B9A9
-	call	L0F865	;@0B9AC
+	call	EMIT_PENDING_PROLOG	;@0B9AC
 	jne	L0B9E9	;@0B9AF
 	test	word ptr ds:[5160h], 8	;@0B9B1
 	je	L0B9EC	;@0B9B7
@@ -12314,7 +12341,7 @@ INS_SHLD:	mov	al, 0A4h	;@0B9C6
 ; INS_SHRD: the SHRD instruction.
 INS_SHRD:	mov	al, 0ACh	;@0B9CA
 L0B9CC:	mov	byte ptr ds:[56B8h], al	;@0B9CC
-	call	L0F865	;@0B9CF
+	call	EMIT_PENDING_PROLOG	;@0B9CF
 	jne	L0B9E9	;@0B9D2
 	test	word ptr ds:[5160h], 8	;@0B9D4
 	je	L0B9EC	;@0B9DA
@@ -12372,11 +12399,11 @@ INS_SETP:	mov	al, 9Ah	;@0BA27
 ; INS_SETS: the SETS instruction.
 INS_SETS:	mov	al, 98h	;@0BA2B
 L0BA2D:	mov	byte ptr ds:[56B8h], al	;@0BA2D
-	call	L0F865	;@0BA30
+	call	EMIT_PENDING_PROLOG	;@0BA30
 	jne	L0B9E9	;@0BA33
 	test	word ptr ds:[5160h], 8	;@0BA35
 	je	L0B9EC	;@0BA3B
-	call	L0F90C	;@0BA3D
+	call	NEED_OPERAND	;@0BA3D
 	mov	cl, byte ptr ds:[56B8h]	;@0BA40
 	call	L08B86	;@0BA44
 	jmp	END_OF_STATEMENT	;@0BA47
@@ -12392,20 +12419,20 @@ INS_LOOPDE:	mov	al, 0E1h	;@0BA52
 ; INS_LOOPDNE: the LOOPDNE and LOOPDNZ instructions.
 INS_LOOPDNE:	mov	al, 0E0h	;@0BA56
 L0BA58:	mov	byte ptr ds:[56B8h], al	;@0BA58
-	call	L0F865	;@0BA5B
+	call	EMIT_PENDING_PROLOG	;@0BA5B
 	jne	L0B9E9	;@0BA5E
 	test	word ptr ds:[5160h], 8	;@0BA60
 	je	L0B9EC	;@0BA66
-	call	L0F90C	;@0BA68
+	call	NEED_OPERAND	;@0BA68
 	mov	cl, byte ptr ds:[56B8h]	;@0BA6B
 	call	L07D04	;@0BA6F
 	jmp	END_OF_STATEMENT	;@0BA72
 ; INS_BSWAP: the BSWAP instruction.
-INS_BSWAP:	call	L0F865	;@0BA75
+INS_BSWAP:	call	EMIT_PENDING_PROLOG	;@0BA75
 	jne	L0BAE0	;@0BA78
 	test	word ptr ds:[5160h], 10h	;@0BA7A
 	je	L0BAE3	;@0BA80
-	call	L0F90C	;@0BA82
+	call	NEED_OPERAND	;@0BA82
 	call	L08C56	;@0BA85
 	jmp	END_OF_STATEMENT	;@0BA88
 ; INS_XADD: the XADD instruction.
@@ -12414,7 +12441,7 @@ INS_XADD:	mov	al, 0C0h	;@0BA8B
 ; INS_CMPXCHG: the CMPXCHG instruction.
 INS_CMPXCHG:	mov	al, 0A6h	;@0BA8F
 L0BA91:	mov	byte ptr ds:[56B8h], al	;@0BA91
-	call	L0F865	;@0BA94
+	call	EMIT_PENDING_PROLOG	;@0BA94
 	jne	L0BAE0	;@0BA97
 	test	word ptr ds:[5160h], 10h	;@0BA99
 	je	L0BAE3	;@0BA9F
@@ -12423,7 +12450,7 @@ L0BA91:	mov	byte ptr ds:[56B8h], al	;@0BA91
 	call	L08C7A	;@0BAA8
 	jmp	END_OF_STATEMENT	;@0BAAB
 ; INS_ARPL: the ARPL instruction.
-INS_ARPL:	call	L0F865	;@0BAAE
+INS_ARPL:	call	EMIT_PENDING_PROLOG	;@0BAAE
 	jne	L0BAE0	;@0BAB1
 	test	word ptr ds:[5160h], 80h	;@0BAB3
 	je	L0BAE3	;@0BAB9
@@ -12435,7 +12462,7 @@ INS_ARPL:	call	L0F865	;@0BAAE
 	call	L08A61	;@0BAC4
 	jmp	END_OF_STATEMENT	;@0BAC7
 ; INS_CLTS: the CLTS instruction.
-INS_CLTS:	call	L0F865	;@0BACA
+INS_CLTS:	call	EMIT_PENDING_PROLOG	;@0BACA
 	jne	L0BAE0	;@0BACD
 	test	word ptr ds:[5160h], 80h	;@0BACF
 	je	L0BAE3	;@0BAD5
@@ -12450,7 +12477,7 @@ INS_LAR:	mov	al, 2	;@0BAE6
 ; INS_LSL: the LSL instruction.
 INS_LSL:	mov	al, 3	;@0BAEA
 L0BAEC:	mov	byte ptr ds:[56B8h], al	;@0BAEC
-	call	L0F865	;@0BAEF
+	call	EMIT_PENDING_PROLOG	;@0BAEF
 	jne	L0BAE0	;@0BAF2
 	test	word ptr ds:[5160h], 80h	;@0BAF4
 	je	L0BAE3	;@0BAFA
@@ -12471,11 +12498,11 @@ INS_SGDT:	mov	al, 0	;@0BB11
 INS_SIDT:	mov	al, 8	;@0BB15
 L0BB17:	mov	ah, 1	;@0BB17
 	mov	word ptr ds:[56B8h], ax	;@0BB19
-	call	L0F865	;@0BB1C
+	call	EMIT_PENDING_PROLOG	;@0BB1C
 	jne	L0BAE0	;@0BB1F
 	test	word ptr ds:[5160h], 80h	;@0BB21
 	je	L0BAE3	;@0BB27
-	call	L0F90C	;@0BB29
+	call	NEED_OPERAND	;@0BB29
 	mov	cx, word ptr ds:[56B8h]	;@0BB2C
 	call	L089D4	;@0BB30
 	jmp	END_OF_STATEMENT	;@0BB33
@@ -12506,11 +12533,11 @@ L0BB54:	xor	ah, ah	;@0BB54
 	jmp	short L0BB5A	;@0BB56
 L0BB58:	mov	ah, 1	;@0BB58
 L0BB5A:	mov	word ptr ds:[56B8h], ax	;@0BB5A
-	call	L0F865	;@0BB5D
+	call	EMIT_PENDING_PROLOG	;@0BB5D
 	jne	L0BBC1	;@0BB60
 	test	word ptr ds:[5160h], 80h	;@0BB62
 	je	L0BBC4	;@0BB68
-	call	L0F90C	;@0BB6A
+	call	NEED_OPERAND	;@0BB6A
 	mov	cx, word ptr ds:[56B8h]	;@0BB6D
 	call	L08A0E	;@0BB71
 	jmp	END_OF_STATEMENT	;@0BB74
@@ -12522,7 +12549,7 @@ INS_WBINVD:	mov	al, 9	;@0BB7B
 L0BB7D:	mov	ah, al	;@0BB7D
 	mov	al, 0Fh	;@0BB7F
 	mov	word ptr ds:[56B8h], ax	;@0BB81
-	call	L0F865	;@0BB84
+	call	EMIT_PENDING_PROLOG	;@0BB84
 	jne	L0BBC1	;@0BB87
 	test	word ptr ds:[5160h], 10h	;@0BB89
 	je	L0BBC4	;@0BB8F
@@ -12532,19 +12559,19 @@ L0BB7D:	mov	ah, al	;@0BB7D
 	call	L07F21	;@0BB9D
 	jmp	END_OF_STATEMENT	;@0BBA0
 ; INS_INVLPG: the INVLPG instruction.
-INS_INVLPG:	call	L0F865	;@0BBA3
+INS_INVLPG:	call	EMIT_PENDING_PROLOG	;@0BBA3
 	jne	L0BBC1	;@0BBA6
 	test	word ptr ds:[5160h], 10h	;@0BBA8
 	je	L0BBC4	;@0BBAE
 	test	word ptr ds:[5160h], 80h	;@0BBB0
 	je	L0BBC4	;@0BBB6
-	call	L0F90C	;@0BBB8
+	call	NEED_OPERAND	;@0BBB8
 	call	L08CB7	;@0BBBB
 	jmp	END_OF_STATEMENT	;@0BBBE
 L0BBC1:	jmp	TOKENIZE_REST	;@0BBC1
 L0BBC4:	jmp	L0F834	;@0BBC4
 ; INS_BOUND: the BOUND instruction.
-INS_BOUND:	call	L0F865	;@0BBC7
+INS_BOUND:	call	EMIT_PENDING_PROLOG	;@0BBC7
 	jne	L0BBC1	;@0BBCA
 	test	word ptr ds:[5160h], 2	;@0BBCC
 	je	L0BBC4	;@0BBD2
@@ -12553,7 +12580,7 @@ INS_BOUND:	call	L0F865	;@0BBC7
 	call	L08A20	;@0BBD9
 	jmp	END_OF_STATEMENT	;@0BBDC
 ; INS_ENTER: the ENTER instruction.
-INS_ENTER:	call	L0F865	;@0BBDF
+INS_ENTER:	call	EMIT_PENDING_PROLOG	;@0BBDF
 	jne	L0BBC1	;@0BBE2
 	test	word ptr ds:[5160h], 2	;@0BBE4
 	je	L0BBC4	;@0BBEA
@@ -12561,13 +12588,13 @@ INS_ENTER:	call	L0F865	;@0BBDF
 	call	L0885D	;@0BBEF
 	jmp	END_OF_STATEMENT	;@0BBF2
 ; INS_ENTERW: the ENTERW instruction.
-INS_ENTERW:	call	L0F865	;@0BBF5
+INS_ENTERW:	call	EMIT_PENDING_PROLOG	;@0BBF5
 	jne	L0BBC1	;@0BBF8
 	call	L0F91B	;@0BBFA
 	call	L08886	;@0BBFD
 	jmp	END_OF_STATEMENT	;@0BC00
 ; INS_ENTERD: the ENTERD instruction.
-INS_ENTERD:	call	L0F865	;@0BC03
+INS_ENTERD:	call	EMIT_PENDING_PROLOG	;@0BC03
 	jne	L0BBC1	;@0BC06
 	test	word ptr ds:[5160h], 8	;@0BC08
 	je	L0BBC4	;@0BC0E
@@ -12575,7 +12602,7 @@ INS_ENTERD:	call	L0F865	;@0BC03
 	call	L0888E	;@0BC13
 	jmp	END_OF_STATEMENT	;@0BC16
 ; INS_INS: the INS instruction.
-INS_INS:	call	L0F865	;@0BC19
+INS_INS:	call	EMIT_PENDING_PROLOG	;@0BC19
 	jne	L0BBC1	;@0BC1C
 	test	word ptr ds:[5160h], 2	;@0BC1E
 	je	L0BBC4	;@0BC24
@@ -12586,7 +12613,7 @@ INS_INS:	call	L0F865	;@0BC19
 	call	L0553B	;@0BC31
 	jmp	END_OF_STATEMENT	;@0BC34
 ; INS_OUTS: the OUTS instruction.
-INS_OUTS:	call	L0F865	;@0BC37
+INS_OUTS:	call	EMIT_PENDING_PROLOG	;@0BC37
 	jne	L0BBC1	;@0BC3A
 	test	word ptr ds:[5160h], 2	;@0BC3C
 	je	L0BBC4	;@0BC42
@@ -12606,7 +12633,7 @@ INS_OUTSB:	mov	al, 6Eh	;@0BC57
 ; INS_LEAVE: the LEAVE instruction.
 INS_LEAVE:	mov	al, 0C9h	;@0BC5B
 L0BC5D:	mov	byte ptr ds:[56B8h], al	;@0BC5D
-	call	L0F865	;@0BC60
+	call	EMIT_PENDING_PROLOG	;@0BC60
 	jne	L0BCC4	;@0BC63
 	test	word ptr ds:[5160h], 2	;@0BC65
 	je	L0BCC7	;@0BC6B
@@ -12625,7 +12652,7 @@ INS_INSW:	mov	al, 6Dh	;@0BC7F
 ; INS_OUTSW: the OUTSW instruction.
 INS_OUTSW:	mov	al, 6Fh	;@0BC83
 L0BC85:	mov	byte ptr ds:[56B8h], al	;@0BC85
-	call	L0F865	;@0BC88
+	call	EMIT_PENDING_PROLOG	;@0BC88
 	jne	L0BCC4	;@0BC8B
 	test	word ptr ds:[5160h], 2	;@0BC8D
 	je	L0BCC7	;@0BC93
@@ -12638,11 +12665,11 @@ INS_FBLD:	mov	al, 20h	;@0BC9F
 ; INS_FBSTP: the FBSTP instruction.
 INS_FBSTP:	mov	al, 30h	;@0BCA3
 L0BCA5:	mov	byte ptr ds:[56B8h], al	;@0BCA5
-	call	L0F865	;@0BCA8
+	call	EMIT_PENDING_PROLOG	;@0BCA8
 	jne	L0BCC4	;@0BCAB
 	test	word ptr ds:[5160h], 100h	;@0BCAD
 	je	L0BCC7	;@0BCB3
-	call	L0F90C	;@0BCB5
+	call	NEED_OPERAND	;@0BCB5
 	mov	cl, byte ptr ds:[56B8h]	;@0BCB8
 	mov	ch, 0DFh	;@0BCBC
 	call	L07A8D	;@0BCBE
@@ -12650,7 +12677,7 @@ L0BCA5:	mov	byte ptr ds:[56B8h], al	;@0BCA5
 L0BCC4:	jmp	TOKENIZE_REST	;@0BCC4
 L0BCC7:	jmp	L0F834	;@0BCC7
 ; INS_FWAIT: the FWAIT instruction.
-INS_FWAIT:	call	L0F865	;@0BCCA
+INS_FWAIT:	call	EMIT_PENDING_PROLOG	;@0BCCA
 	jne	L0BCC4	;@0BCCD
 	test	word ptr ds:[5160h], 100h	;@0BCCF
 	je	L0BCC7	;@0BCD5
@@ -12662,7 +12689,7 @@ INS_FLD:	mov	ax, 28h	;@0BCDD
 ; INS_FSTP: the FSTP instruction.
 INS_FSTP:	mov	ax, 1838h	;@0BCE2
 L0BCE5:	mov	word ptr ds:[56B8h], ax	;@0BCE5
-	call	L0F865	;@0BCE8
+	call	EMIT_PENDING_PROLOG	;@0BCE8
 	jne	L0BCC4	;@0BCEB
 	test	word ptr ds:[5160h], 100h	;@0BCED
 	je	L0BCC7	;@0BCF3
@@ -12694,11 +12721,11 @@ INS_FILD:	mov	ax, 28h	;@0BD32
 ; INS_FISTP: the FISTP instruction.
 INS_FISTP:	mov	ax, 1838h	;@0BD37
 L0BD3A:	mov	word ptr ds:[56B8h], ax	;@0BD3A
-	call	L0F865	;@0BD3D
+	call	EMIT_PENDING_PROLOG	;@0BD3D
 	jne	L0BD57	;@0BD40
 	test	word ptr ds:[5160h], 100h	;@0BD42
 	je	L0BD5A	;@0BD48
-	call	L0F90C	;@0BD4A
+	call	NEED_OPERAND	;@0BD4A
 	mov	cx, word ptr ds:[56B8h]	;@0BD4D
 	call	L07BCE	;@0BD51
 	jmp	END_OF_STATEMENT	;@0BD54
@@ -12716,11 +12743,11 @@ INS_FSAVE:	mov	ax, 0DD30h	;@0BD67
 ; INS_FSTENV: the FSTENV instruction.
 INS_FSTENV:	mov	ax, 0D930h	;@0BD6C
 L0BD6F:	mov	word ptr ds:[56B8h], ax	;@0BD6F
-	call	L0F865	;@0BD72
+	call	EMIT_PENDING_PROLOG	;@0BD72
 	jne	L0BD57	;@0BD75
 	test	word ptr ds:[5160h], 100h	;@0BD77
 	je	L0BD5A	;@0BD7D
-	call	L0F90C	;@0BD7F
+	call	NEED_OPERAND	;@0BD7F
 	mov	cx, word ptr ds:[56B8h]	;@0BD82
 	call	L07A9F	;@0BD86
 	jmp	END_OF_STATEMENT	;@0BD89
@@ -12730,20 +12757,20 @@ INS_FNSAVE:	mov	ax, 0DD30h	;@0BD8C
 ; INS_FNSTENV: the FNSTENV instruction.
 INS_FNSTENV:	mov	ax, 0D930h	;@0BD91
 L0BD94:	mov	word ptr ds:[56B8h], ax	;@0BD94
-	call	L0F865	;@0BD97
+	call	EMIT_PENDING_PROLOG	;@0BD97
 	jne	L0BD57	;@0BD9A
 	test	word ptr ds:[5160h], 100h	;@0BD9C
 	je	L0BD5A	;@0BDA2
-	call	L0F90C	;@0BDA4
+	call	NEED_OPERAND	;@0BDA4
 	mov	cx, word ptr ds:[56B8h]	;@0BDA7
 	call	L07AB6	;@0BDAB
 	jmp	END_OF_STATEMENT	;@0BDAE
 ; INS_FSTSW: the FSTSW instruction.
-INS_FSTSW:	call	L0F865	;@0BDB1
+INS_FSTSW:	call	EMIT_PENDING_PROLOG	;@0BDB1
 	jne	L0BD57	;@0BDB4
 	test	word ptr ds:[5160h], 100h	;@0BDB6
 	je	L0BD5A	;@0BDBC
-	call	L0F90C	;@0BDBE
+	call	NEED_OPERAND	;@0BDBE
 	mov	cx, 0DD38h	;@0BDC1
 	call	L07B09	;@0BDC4
 	jmp	END_OF_STATEMENT	;@0BDC7
@@ -12753,31 +12780,31 @@ INS_FLDCW:	mov	ax, 0D928h	;@0BDCA
 ; INS_FSTCW: the FSTCW instruction.
 INS_FSTCW:	mov	ax, 0D938h	;@0BDCF
 L0BDD2:	mov	word ptr ds:[56B8h], ax	;@0BDD2
-	call	L0F865	;@0BDD5
+	call	EMIT_PENDING_PROLOG	;@0BDD5
 	jne	L0BE28	;@0BDD8
 	test	word ptr ds:[5160h], 100h	;@0BDDA
 	je	L0BE2B	;@0BDE0
-	call	L0F90C	;@0BDE2
+	call	NEED_OPERAND	;@0BDE2
 	mov	cx, word ptr ds:[56B8h]	;@0BDE5
 	call	L07B67	;@0BDE9
 	jmp	END_OF_STATEMENT	;@0BDEC
 ; INS_FNSTSW: the FNSTSW instruction.
-INS_FNSTSW:	call	L0F865	;@0BDEF
+INS_FNSTSW:	call	EMIT_PENDING_PROLOG	;@0BDEF
 	jne	L0BE28	;@0BDF2
 	test	word ptr ds:[5160h], 100h	;@0BDF4
 	je	L0BE2B	;@0BDFA
-	call	L0F90C	;@0BDFC
+	call	NEED_OPERAND	;@0BDFC
 	mov	cx, 0DD38h	;@0BDFF
 	call	L07AC8	;@0BE02
 	jmp	END_OF_STATEMENT	;@0BE05
 ; INS_FNSTCW: the FNSTCW instruction.
 INS_FNSTCW:	mov	ax, 0D938h	;@0BE08
 	mov	word ptr ds:[56B8h], ax	;@0BE0B
-	call	L0F865	;@0BE0E
+	call	EMIT_PENDING_PROLOG	;@0BE0E
 	jne	L0BE28	;@0BE11
 	test	word ptr ds:[5160h], 100h	;@0BE13
 	je	L0BE2B	;@0BE19
-	call	L0F90C	;@0BE1B
+	call	NEED_OPERAND	;@0BE1B
 	mov	cx, word ptr ds:[56B8h]	;@0BE1E
 	call	L07B81	;@0BE22
 	jmp	END_OF_STATEMENT	;@0BE25
@@ -12867,7 +12894,7 @@ INS_FYL2X:	mov	ax, 0D9F1h	;@0BEB2
 ; INS_FYL2XP1: the FYL2XP1 instruction.
 INS_FYL2XP1:	mov	ax, 0D9F9h	;@0BEB7
 L0BEBA:	mov	word ptr ds:[56B8h], ax	;@0BEBA
-	call	L0F865	;@0BEBD
+	call	EMIT_PENDING_PROLOG	;@0BEBD
 	jne	L0BF0E	;@0BEC0
 	test	word ptr ds:[5160h], 100h	;@0BEC2
 L0BEC8:	je	L0BF11	;@0BEC8
@@ -12889,13 +12916,13 @@ INS_FSINCOS:	mov	ax, 0D9FBh	;@0BEE3
 ; INS_FUCOMPP: the FUCOMPP instruction.
 INS_FUCOMPP:	mov	ax, 0DAE9h	;@0BEE8
 L0BEEB:	mov	word ptr ds:[56B8h], ax	;@0BEEB
-	call	L0F865	;@0BEEE
+	call	EMIT_PENDING_PROLOG	;@0BEEE
 	jne	L0BF0E	;@0BEF1
 	test	word ptr ds:[5160h], 800h	;@0BEF3
 	jmp	L0BEC8	;@0BEF9
 ; INS_FSETPM: the FSETPM instruction.
 INS_FSETPM:	mov	word ptr ds:[56B8h], 0DBE4h	;@0BEFB
-	call	L0F865	;@0BF01
+	call	EMIT_PENDING_PROLOG	;@0BF01
 	jne	L0BF0E	;@0BF04
 	test	word ptr ds:[5160h], 400h	;@0BF06
 	jmp	L0BEC8	;@0BF0C
@@ -12913,7 +12940,7 @@ INS_FNENI:	mov	ax, 0DBE0h	;@0BF1E
 ; INS_FNINIT: the FNINIT instruction.
 INS_FNINIT:	mov	ax, 0DBE3h	;@0BF23
 L0BF26:	mov	word ptr ds:[56B8h], ax	;@0BF26
-	call	L0F865	;@0BF29
+	call	EMIT_PENDING_PROLOG	;@0BF29
 	jne	L0BF0E	;@0BF2C
 	test	word ptr ds:[5160h], 100h	;@0BF2E
 	je	L0BF11	;@0BF34
@@ -12941,7 +12968,7 @@ INS_FSUBRP:	mov	al, 20h	;@0BF54
 ; INS_FCOMPP: the FCOMPP instruction.
 INS_FCOMPP:	mov	al, 18h	;@0BF58
 L0BF5A:	mov	byte ptr ds:[56B8h], al	;@0BF5A
-	call	L0F865	;@0BF5D
+	call	EMIT_PENDING_PROLOG	;@0BF5D
 	jne	L0BF0E	;@0BF60
 	test	word ptr ds:[5160h], 100h	;@0BF62
 	je	L0BF11	;@0BF68
@@ -12974,7 +13001,7 @@ INS_FUCOM:	mov	ax, 0DD20h	;@0BFA4
 ; INS_FUCOMP: the FUCOMP instruction.
 INS_FUCOMP:	mov	ax, 0DD28h	;@0BFA9
 L0BFAC:	mov	word ptr ds:[56B8h], ax	;@0BFAC
-	call	L0F865	;@0BFAF
+	call	EMIT_PENDING_PROLOG	;@0BFAF
 	jne	L0BFF0	;@0BFB2
 	test	word ptr ds:[5160h], 800h	;@0BFB4
 	jmp	short L0BFD2	;@0BFBA
@@ -12984,7 +13011,7 @@ INS_FFREE:	mov	ax, 0DD00h	;@0BFBC
 ; INS_FXCH: the FXCH instruction.
 INS_FXCH:	mov	ax, 0D908h	;@0BFC1
 L0BFC4:	mov	word ptr ds:[56B8h], ax	;@0BFC4
-	call	L0F865	;@0BFC7
+	call	EMIT_PENDING_PROLOG	;@0BFC7
 	jne	L0BFF0	;@0BFCA
 	test	word ptr ds:[5160h], 100h	;@0BFCC
 L0BFD2:	je	L0BFF3	;@0BFD2
@@ -13026,11 +13053,11 @@ INS_FISUB:	mov	ax, 0DA20h	;@0C019
 ; INS_FISUBR: the FISUBR instruction.
 INS_FISUBR:	mov	ax, 0DA28h	;@0C01E
 L0C021:	mov	word ptr ds:[56B8h], ax	;@0C021
-	call	L0F865	;@0C024
+	call	EMIT_PENDING_PROLOG	;@0C024
 	jne	L0BFF0	;@0C027
 	test	word ptr ds:[5160h], 100h	;@0C029
 	je	L0BFF3	;@0C02F
-L0C031:	db	0E8h, 0D8h, 38h	; call L0F90C	;@0C031
+L0C031:	db	0E8h, 0D8h, 38h	; call NEED_OPERAND	;@0C031
 	mov	cx, word ptr ds:[56B8h]	;@0C034
 	call	L07BF4	;@0C038
 	db	0E9h, 0FCh, 37h	; jmp END_OF_STATEMENT	;@0C03B
@@ -13053,7 +13080,7 @@ INS_FSUB:	mov	ax, 2028h	;@0C052
 INS_FSUBR:	mov	ax, 2820h	;@0C057
 	jmp	short L0C05C	;@0C05A
 L0C05C:	mov	word ptr ds:[56B8h], ax	;@0C05C
-	call	L0F865	;@0C05F
+	call	EMIT_PENDING_PROLOG	;@0C05F
 	jne	L0BFF0	;@0C062
 	test	word ptr ds:[5160h], 100h	;@0C064
 	je	L0BFF3	;@0C06A
@@ -13103,7 +13130,7 @@ INS_FCOM:	mov	ax, 0D810h	;@0C0D1
 	jmp	short L0C0D9	;@0C0D4
 	db	0B8h, 18h, 0D8h	;@0C0D6
 L0C0D9:	mov	word ptr ds:[56B8h], ax	;@0C0D9
-	call	L0F865	;@0C0DC
+	call	EMIT_PENDING_PROLOG	;@0C0DC
 	jne	L0C124	;@0C0DF
 	test	word ptr ds:[5160h], 100h	;@0C0E1
 	je	L0C127	;@0C0E7
@@ -13130,13 +13157,13 @@ L0C0D9:	mov	word ptr ds:[56B8h], ax	;@0C0D9
 L0C124:	jmp	TOKENIZE_REST	;@0C124
 L0C127:	jmp	L0F834	;@0C127
 ; INS_XCHG: the XCHG instruction.
-INS_XCHG:	call	L0F865	;@0C12A
+INS_XCHG:	call	EMIT_PENDING_PROLOG	;@0C12A
 	jne	L0C124	;@0C12D
 	call	L0F91B	;@0C12F
 	call	L081B7	;@0C132
 	jmp	END_OF_STATEMENT	;@0C135
 ; INS_TEST: the TEST instruction.
-INS_TEST:	call	L0F865	;@0C138
+INS_TEST:	call	EMIT_PENDING_PROLOG	;@0C138
 	jne	L0C124	;@0C13B
 	call	L0F91B	;@0C13D
 	call	L0825D	;@0C140
@@ -13165,20 +13192,20 @@ INS_XOR:	mov	al, 30h	;@0C15E
 ; INS_CMP: the CMP instruction.
 INS_CMP:	mov	al, 38h	;@0C162
 L0C164:	mov	byte ptr ds:[56B8h], al	;@0C164
-	call	L0F865	;@0C167
+	call	EMIT_PENDING_PROLOG	;@0C167
 	jne	L0C124	;@0C16A
 	call	L0F91B	;@0C16C
 	mov	cl, byte ptr ds:[56B8h]	;@0C16F
 	call	L084B4	;@0C173
 	jmp	END_OF_STATEMENT	;@0C176
 ; INS_INT: the INT instruction.
-INS_INT:	call	L0F865	;@0C179
+INS_INT:	call	EMIT_PENDING_PROLOG	;@0C179
 	jne	L0C124	;@0C17C
-	call	L0F90C	;@0C17E
+	call	NEED_OPERAND	;@0C17E
 	call	L0811A	;@0C181
 	jmp	END_OF_STATEMENT	;@0C184
 ; INS_ESC: the ESC instruction.
-INS_ESC:	call	L0F865	;@0C187
+INS_ESC:	call	EMIT_PENDING_PROLOG	;@0C187
 	jne	L0C1D6	;@0C18A
 	call	L0F91B	;@0C18C
 	call	L0813E	;@0C18F
@@ -13189,24 +13216,24 @@ INS_INC:	xor	al, al	;@0C195
 ; INS_DEC: the DEC instruction.
 INS_DEC:	mov	al, 8	;@0C199
 L0C19B:	mov	byte ptr ds:[56B8h], al	;@0C19B
-	call	L0F865	;@0C19E
+	call	EMIT_PENDING_PROLOG	;@0C19E
 	jne	L0C1D6	;@0C1A1
-	call	L0F90C	;@0C1A3
+	call	NEED_OPERAND	;@0C1A3
 	mov	cl, byte ptr ds:[56B8h]	;@0C1A6
 	call	L0817C	;@0C1AA
 	jmp	END_OF_STATEMENT	;@0C1AD
 ; INS_PUSH: the PUSH instruction.
-INS_PUSH:	call	L0F865	;@0C1B0
+INS_PUSH:	call	EMIT_PENDING_PROLOG	;@0C1B0
 	jne	L0C1D6	;@0C1B3
-	call	L0F90C	;@0C1B5
+	call	NEED_OPERAND	;@0C1B5
 @@1:	call	L085B9	;@0C1B8
 	call	L0A7C0	;@0C1BB
 	je	@@1	;@0C1BE
 	jmp	END_OF_STATEMENT	;@0C1C0
 ; INS_POP: the POP instruction.
-INS_POP:	call	L0F865	;@0C1C3
+INS_POP:	call	EMIT_PENDING_PROLOG	;@0C1C3
 	jne	L0C1D6	;@0C1C6
-	call	L0F90C	;@0C1C8
+	call	NEED_OPERAND	;@0C1C8
 @@1:	call	L08746	;@0C1CB
 	call	L0A7C0	;@0C1CE
 	je	@@1	;@0C1D1
@@ -13218,7 +13245,7 @@ INS_AAD:	mov	al, 0D5h	;@0C1D9
 ; INS_AAM: the AAM instruction.
 INS_AAM:	mov	al, 0D4h	;@0C1DD
 L0C1DF:	mov	byte ptr ds:[56B8h], al	;@0C1DF
-	call	L0F865	;@0C1E2
+	call	EMIT_PENDING_PROLOG	;@0C1E2
 	jne	L0C1D6	;@0C1E5
 	call	L0A7C0	;@0C1E7
 	mov	cl, byte ptr ds:[56B8h]	;@0C1EA
@@ -13229,14 +13256,14 @@ L0C1DF:	mov	byte ptr ds:[56B8h], al	;@0C1DF
 	call	L07F21	;@0C1F8
 	jmp	END_OF_STATEMENT	;@0C1FB
 ; INS_IN: the IN instruction.
-INS_IN:	call	L0F865	;@0C1FE
+INS_IN:	call	EMIT_PENDING_PROLOG	;@0C1FE
 	jne	L0C1D6	;@0C201
 	call	L0F91B	;@0C203
 	mov	cl, 0E4h	;@0C206
 	call	L07E7C	;@0C208
 	jmp	END_OF_STATEMENT	;@0C20B
 ; INS_OUT: the OUT instruction.
-INS_OUT:	call	L0F865	;@0C20E
+INS_OUT:	call	EMIT_PENDING_PROLOG	;@0C20E
 	jne	L0C1D6	;@0C211
 	call	L0F91B	;@0C213
 	push	es	;@0C216
@@ -13246,7 +13273,7 @@ INS_OUT:	call	L0F865	;@0C20E
 	call	L07E7C	;@0C21C
 	jmp	END_OF_STATEMENT	;@0C21F
 ; INS_LEA: the LEA instruction.
-INS_LEA:	call	L0F865	;@0C222
+INS_LEA:	call	EMIT_PENDING_PROLOG	;@0C222
 	jne	L0C299	;@0C225
 	call	L0F91B	;@0C227
 	call	L07FC6	;@0C22A
@@ -13257,16 +13284,16 @@ INS_LDS:	mov	al, 0C5h	;@0C230
 ; INS_LES: the LES instruction.
 INS_LES:	mov	al, 0C4h	;@0C234
 L0C236:	mov	byte ptr ds:[56B8h], al	;@0C236
-	call	L0F865	;@0C239
+	call	EMIT_PENDING_PROLOG	;@0C239
 	jne	L0C299	;@0C23C
 	call	L0F91B	;@0C23E
 	mov	cl, byte ptr ds:[56B8h]	;@0C241
 	call	L07F96	;@0C245
 	jmp	END_OF_STATEMENT	;@0C248
 ; INS_IMUL: the IMUL instruction.
-INS_IMUL:	call	L0F865	;@0C24B
+INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C24B
 	jne	L0C299	;@0C24E
-	call	L0F90C	;@0C250
+	call	NEED_OPERAND	;@0C250
 	test	word ptr ds:[5160h], 2	;@0C253
 	je	@@2	;@0C259
 	call	NEXT_TOKEN	;@0C25B
@@ -13275,7 +13302,7 @@ INS_IMUL:	call	L0F865	;@0C24B
 	jne	@@2	;@0C264
 	add	si, 2	;@0C266
 	push	es	;@0C269
-	call	L0F90C	;@0C26A
+	call	NEED_OPERAND	;@0C26A
 	call	NEXT_TOKEN	;@0C26D
 	pop	dx	;@0C270
 	jne	@@1	;@0C271
@@ -13284,7 +13311,7 @@ INS_IMUL:	call	L0F865	;@0C24B
 	add	si, 2	;@0C279
 	push	dx	;@0C27C
 	push	es	;@0C27D
-	call	L0F90C	;@0C27E
+	call	NEED_OPERAND	;@0C27E
 	pop	ax	;@0C281
 	pop	dx	;@0C282
 	call	L08896	;@0C283
@@ -13311,9 +13338,9 @@ INS_NEG:	mov	al, 18h	;@0C2A8
 ; INS_NOT: the NOT instruction.
 INS_NOT:	mov	al, 10h	;@0C2AC
 L0C2AE:	mov	byte ptr ds:[56B8h], al	;@0C2AE
-	call	L0F865	;@0C2B1
+	call	EMIT_PENDING_PROLOG	;@0C2B1
 	jne	L0C299	;@0C2B4
-	call	L0F90C	;@0C2B6
+	call	NEED_OPERAND	;@0C2B6
 	mov	cl, byte ptr ds:[56B8h]	;@0C2B9
 	call	L0806F	;@0C2BD
 	jmp	END_OF_STATEMENT	;@0C2C0
@@ -13338,7 +13365,7 @@ INS_RCL:	mov	al, 10h	;@0C2D7
 ; INS_RCR: the RCR instruction.
 INS_RCR:	mov	al, 18h	;@0C2DB
 L0C2DD:	mov	byte ptr ds:[56B8h], al	;@0C2DD
-	call	L0F865	;@0C2E0
+	call	EMIT_PENDING_PROLOG	;@0C2E0
 	jne	L0C299	;@0C2E3
 	call	L0F91B	;@0C2E5
 	mov	cl, byte ptr ds:[56B8h]	;@0C2E8
@@ -13355,14 +13382,14 @@ L0C2F8:	call	L05534	;@0C2F8
 ; INS_LODS: the LODS instruction.
 INS_LODS:	mov	cl, 0ACh	;@0C301
 L0C303:	mov	byte ptr ds:[56B8h], cl	;@0C303
-	call	L0F865	;@0C307
+	call	EMIT_PENDING_PROLOG	;@0C307
 	jne	L0C299	;@0C30A
-	call	L0F90C	;@0C30C
+	call	NEED_OPERAND	;@0C30C
 	mov	cl, byte ptr ds:[56B8h]	;@0C30F
 	call	L07F6D	;@0C313
 	jmp	END_OF_STATEMENT	;@0C316
 ; INS_XLAT: the XLAT instruction.
-INS_XLAT:	call	L0F865	;@0C319
+INS_XLAT:	call	EMIT_PENDING_PROLOG	;@0C319
 	jne	L0C367	;@0C31C
 	call	L0A7C0	;@0C31E
 	je	@@1	;@0C321
@@ -13372,7 +13399,7 @@ INS_XLAT:	call	L0F865	;@0C319
 @@1:	call	L07F82	;@0C32B
 	jmp	END_OF_STATEMENT	;@0C32E
 ; INS_MOVS: the MOVS instruction.
-INS_MOVS:	call	L0F865	;@0C331
+INS_MOVS:	call	EMIT_PENDING_PROLOG	;@0C331
 	jne	L0C367	;@0C334
 	call	L05534	;@0C336
 	call	L0A7C0	;@0C339
@@ -13382,7 +13409,7 @@ INS_MOVS:	call	L0F865	;@0C331
 	call	L07F31	;@0C344
 	jmp	END_OF_STATEMENT	;@0C347
 ; INS_CMPS: the CMPS instruction.
-INS_CMPS:	call	L0F865	;@0C34A
+INS_CMPS:	call	EMIT_PENDING_PROLOG	;@0C34A
 	jne	L0C367	;@0C34D
 	call	L0A7C0	;@0C34F
 	call	L05534	;@0C352
@@ -13467,7 +13494,7 @@ INS_XLATB:	test	word ptr ds:[5160h], 1000h	;@0C3BE
 ; INS_NOP: the NOP instruction.
 INS_NOP:	mov	al, 90h	;@0C3CD
 L0C3CF:	mov	byte ptr ds:[56B8h], al	;@0C3CF
-	call	L0F865	;@0C3D2
+	call	EMIT_PENDING_PROLOG	;@0C3D2
 	jne	L0C367	;@0C3D5
 	mov	cl, byte ptr ds:[56B8h]	;@0C3D7
 	call	L07F00	;@0C3DB
@@ -13505,7 +13532,7 @@ INS_LEAVEW:	mov	al, 0C9h	;@0C405
 ; INS_STOSW: the STOSW instruction.
 INS_STOSW:	mov	al, 0ABh	;@0C409
 L0C40B:	mov	byte ptr ds:[56B8h], al	;@0C40B
-	call	L0F865	;@0C40E
+	call	EMIT_PENDING_PROLOG	;@0C40E
 	jne	@@1	;@0C411
 	mov	cl, byte ptr ds:[56B8h]	;@0C413
 	call	L07EF2	;@0C417
@@ -13520,7 +13547,7 @@ INS_REP:	mov	al, 0F3h	;@0C424
 ; INS_REPNE: the REPNE and REPNZ instructions.
 INS_REPNE:	mov	al, 0F2h	;@0C428
 L0C42A:	mov	byte ptr ds:[56B8h], al	;@0C42A
-	call	L0F865	;@0C42D
+	call	EMIT_PENDING_PROLOG	;@0C42D
 	jne	@@1	;@0C430
 	mov	cl, byte ptr ds:[56B8h]	;@0C432
 	call	L07F0B	;@0C436
@@ -13542,14 +13569,14 @@ INS_SEGFS:	mov	al, 64h	;@0C452
 ; INS_SEGGS: the SEGGS instruction.
 INS_SEGGS:	mov	al, 65h	;@0C456
 L0C458:	mov	byte ptr ds:[56B8h], al	;@0C458
-	call	L0F865	;@0C45B
+	call	EMIT_PENDING_PROLOG	;@0C45B
 	jne	@@1	;@0C45E
 	mov	cl, byte ptr ds:[56B8h]	;@0C460
 	call	L07F16	;@0C464
 	mov	byte ptr ds:[51A9h], 0FFh	;@0C467
 @@1:	jmp	word ptr ds:[5734h]	;@0C46C
 ; INS_RET: the RET instruction.
-INS_RET:	call	L0F865	;@0C470
+INS_RET:	call	EMIT_PENDING_PROLOG	;@0C470
 	jne	L0C4B4	;@0C473
 	call	L0A7C0	;@0C475
 	jne	@@3	;@0C478
@@ -13582,7 +13609,7 @@ INS_RETCODE:	test	byte ptr ds:[516Bh], 2	;@0C4B7
 ; INS_RETF: the RETF instruction.
 INS_RETF:	mov	al, 0CAh	;@0C4C2
 L0C4C4:	mov	byte ptr ds:[56B8h], al	;@0C4C4
-	call	L0F865	;@0C4C7
+	call	EMIT_PENDING_PROLOG	;@0C4C7
 	jne	L0C4B4	;@0C4CA
 	call	L0A7C0	;@0C4CC
 	jne	@@1	;@0C4CF
@@ -13594,9 +13621,9 @@ L0C4C4:	mov	byte ptr ds:[56B8h], al	;@0C4C4
 	call	L07F00	;@0C4E2
 	jmp	END_OF_STATEMENT	;@0C4E5
 ; INS_JMP: the JMP instruction.
-INS_JMP:	call	L0F865	;@0C4E8
+INS_JMP:	call	EMIT_PENDING_PROLOG	;@0C4E8
 	jne	L0C4B4	;@0C4EB
-	call	L0F90C	;@0C4ED
+	call	NEED_OPERAND	;@0C4ED
 	call	L07DDD	;@0C4F0
 	jmp	END_OF_STATEMENT	;@0C4F3
 ; INS_JA: the JA and JNBE instructions.
@@ -13647,9 +13674,9 @@ INS_JNP:	mov	al, 7Bh	;@0C52E
 ; INS_JP: the JP and JPE instructions.
 INS_JP:	mov	al, 7Ah	;@0C532
 L0C534:	mov	byte ptr ds:[56B8h], al	;@0C534
-	call	L0F865	;@0C537
+	call	EMIT_PENDING_PROLOG	;@0C537
 	jne	L0C568	;@0C53A
-	call	L0F90C	;@0C53C
+	call	NEED_OPERAND	;@0C53C
 	mov	cl, byte ptr ds:[56B8h]	;@0C53F
 	call	L07D6F	;@0C543
 	jmp	END_OF_STATEMENT	;@0C546
@@ -13662,9 +13689,9 @@ INS_LOOPE:	mov	al, 0E1h	;@0C54D
 ; INS_LOOPNE: the LOOPNE and LOOPNZ instructions.
 INS_LOOPNE:	mov	al, 0E0h	;@0C551
 L0C553:	mov	byte ptr ds:[56B8h], al	;@0C553
-	call	L0F865	;@0C556
+	call	EMIT_PENDING_PROLOG	;@0C556
 	jne	L0C568	;@0C559
-	call	L0F90C	;@0C55B
+	call	NEED_OPERAND	;@0C55B
 	mov	cl, byte ptr ds:[56B8h]	;@0C55E
 	call	L07CF1	;@0C562
 	jmp	END_OF_STATEMENT	;@0C565
@@ -13681,14 +13708,14 @@ INS_LOOPWE:	mov	al, 0E1h	;@0C573
 ; INS_LOOPWNE: the LOOPWNE and LOOPWNZ instructions.
 INS_LOOPWNE:	mov	al, 0E0h	;@0C577
 L0C579:	mov	byte ptr ds:[56B8h], al	;@0C579
-	call	L0F865	;@0C57C
+	call	EMIT_PENDING_PROLOG	;@0C57C
 	jne	L0C568	;@0C57F
-	call	L0F90C	;@0C581
+	call	NEED_OPERAND	;@0C581
 	mov	cl, byte ptr ds:[56B8h]	;@0C584
 	call	L07CF9	;@0C588
 	jmp	END_OF_STATEMENT	;@0C58B
 ; INS_MOV: the MOV instruction.
-INS_MOV:	call	L0F865	;@0C58E
+INS_MOV:	call	EMIT_PENDING_PROLOG	;@0C58E
 	jne	L0C568	;@0C591
 	call	L0F91B	;@0C593
 	call	L082FB	;@0C596
@@ -13761,7 +13788,7 @@ DIR_PCT_TITLE:	call	L0F892	;@0C628
 	jne	L0C65C	;@0C635
 	add	si, 2	;@0C637
 	mov	es, ax	;@0C63A
-	call	L004A1	;@0C63C
+	call	SYMBOL_NAME	;@0C63C
 	xor	ah, ah	;@0C63F
 	call	L04956	;@0C641
 L0C644:	push	si	;@0C644
@@ -13797,7 +13824,7 @@ DIR_PCT_SUBTTL:	call	L0F8A8	;@0C677
 	jne	L0C65C	;@0C684
 	add	si, 2	;@0C686
 	mov	es, ax	;@0C689
-	call	L004A1	;@0C68B
+	call	SYMBOL_NAME	;@0C68B
 	xor	ah, ah	;@0C68E
 	call	L04956	;@0C690
 L0C693:	mov	di, bx	;@0C693
@@ -13808,7 +13835,7 @@ L0C693:	mov	di, bx	;@0C693
 ; DIR_PCT_DEPTH: the %DEPTH directive.
 DIR_PCT_DEPTH:	call	L0F8A8	;@0C69F
 	jne	L0C6FB	;@0C6A2
-	call	L0F90C	;@0C6A4
+	call	NEED_OPERAND	;@0C6A4
 	call	L076DE	;@0C6A7
 	push	si	;@0C6AA
 	mov	cx, ax	;@0C6AB
@@ -13818,7 +13845,7 @@ DIR_PCT_DEPTH:	call	L0F8A8	;@0C69F
 ; DIR_PCT_LINUM: the %LINUM directive.
 DIR_PCT_LINUM:	call	L0F8A8	;@0C6B6
 	jne	L0C6FB	;@0C6B9
-	call	L0F90C	;@0C6BB
+	call	NEED_OPERAND	;@0C6BB
 	call	L076DE	;@0C6BE
 	push	si	;@0C6C1
 	mov	cx, ax	;@0C6C2
@@ -13828,7 +13855,7 @@ DIR_PCT_LINUM:	call	L0F8A8	;@0C6B6
 ; DIR_PCT_PCNT: the %PCNT directive.
 DIR_PCT_PCNT:	call	L0F8A8	;@0C6CD
 	jne	L0C6FB	;@0C6D0
-	call	L0F90C	;@0C6D2
+	call	NEED_OPERAND	;@0C6D2
 	call	L076DE	;@0C6D5
 	push	si	;@0C6D8
 	mov	cx, ax	;@0C6D9
@@ -13838,7 +13865,7 @@ DIR_PCT_PCNT:	call	L0F8A8	;@0C6CD
 ; DIR_PCT_BIN: the %BIN directive.
 DIR_PCT_BIN:	call	L0F8A8	;@0C6E4
 	jne	L0C6FB	;@0C6E7
-	call	L0F90C	;@0C6E9
+	call	NEED_OPERAND	;@0C6E9
 	call	L076DE	;@0C6EC
 	push	si	;@0C6EF
 	mov	cx, ax	;@0C6F0
@@ -13849,7 +13876,7 @@ L0C6FB:	jmp	TOKENIZE_REST	;@0C6FB
 ; DIR_PCT_TEXT: the %TEXT directive.
 DIR_PCT_TEXT:	call	L0F8A8	;@0C6FE
 	jne	L0C6FB	;@0C701
-	call	L0F90C	;@0C703
+	call	NEED_OPERAND	;@0C703
 	call	L076DE	;@0C706
 	push	si	;@0C709
 	mov	cx, ax	;@0C70A
@@ -13859,7 +13886,7 @@ DIR_PCT_TEXT:	call	L0F8A8	;@0C6FE
 ; DIR_PCT_TABSIZE: the %TABSIZE directive.
 DIR_PCT_TABSIZE:	call	L0F8A8	;@0C715
 	jne	L0C6FB	;@0C718
-	call	L0F90C	;@0C71A
+	call	NEED_OPERAND	;@0C71A
 	call	L076DE	;@0C71D
 	push	si	;@0C720
 	mov	cx, ax	;@0C721
@@ -14420,16 +14447,16 @@ L0CD0B:	test	byte ptr ds:[516Ah], 80h	;@0CD0B
 	add	word ptr ds:[5154h], ax	;@0CD5E
 	adc	word ptr ds:[5156h], dx	;@0CD62
 @@4:	ret	;@0CD66
-@@5:	jmp	short L0CDBF	;@0CD67
+@@5:	jmp	short WARN_TPASCAL_IGNORED	;@0CD67
 L0CD69:	test	byte ptr ds:[516Ah], 80h	;@0CD69
-	jne	L0CDBF	;@0CD6E
+	jne	WARN_TPASCAL_IGNORED	;@0CD6E
 	call	L0CC7A	;@0CD70
 	mov	ax, word ptr ds:[577Ah]	; "FAR_DATA"	;@0CD73
 	mov	cx, ax	;@0CD76
 	mov	di, word ptr ds:[576Ch]	; "@fardata"	;@0CD78
 	jmp	short L0CD91	;@0CD7C
 L0CD7E:	test	byte ptr ds:[516Ah], 80h	;@0CD7E
-	jne	L0CDBF	;@0CD83
+	jne	WARN_TPASCAL_IGNORED	;@0CD83
 	call	L0CC7A	;@0CD85
 	mov	ax, word ptr ds:[577Ch]	; "FAR_BSS"	;@0CD88
 	mov	cx, ax	;@0CD8B
@@ -14462,7 +14489,8 @@ L0CD91:	mov	bl, 60h	;@0CD91
 	pop	ax	;@0CDB8
 	mov	di, 3	;@0CDB9
 	jmp	L0CE6E	;@0CDBC
-L0CDBF:	test	word ptr ds:[5166h], 4000h	;@0CDBF
+; WARN_TPASCAL_IGNORED: "Directive ignored in Turbo Pascal model", in that model.
+WARN_TPASCAL_IGNORED:	test	word ptr ds:[5166h], 4000h	;@0CDBF
 	je	@@1	;@0CDC5
 	mov	cx, 807Fh	;@0CDC7
 	call	ERROR_REPORT	;@0CDCA
@@ -14481,7 +14509,7 @@ L0CDCE:	call	L0CC7A	;@0CDCE
 	mov	di, 3	;@0CDEF
 	jmp	short L0CE6E	;@0CDF2
 L0CDF4:	test	byte ptr ds:[516Ah], 80h	;@0CDF4
-	jne	L0CDBF	;@0CDF9
+	jne	WARN_TPASCAL_IGNORED	;@0CDF9
 	call	L0CC7A	;@0CDFB
 	test	byte ptr ds:[516Bh], 80h	;@0CDFE
 	jne	L0CE38	;@0CE03
@@ -14489,7 +14517,7 @@ L0CDF4:	test	byte ptr ds:[516Ah], 80h	;@0CDF4
 	mov	cx, word ptr ds:[5776h]	; "BSS"	;@0CE08
 	jmp	short L0CE4B	;@0CE0C
 L0CE0E:	test	byte ptr ds:[516Ah], 80h	;@0CE0E
-	jne	L0CDBF	;@0CE13
+	jne	WARN_TPASCAL_IGNORED	;@0CE13
 	call	L0CC7A	;@0CE15
 	test	byte ptr ds:[516Bh], 80h	;@0CE18
 	jne	L0CE38	;@0CE1D
@@ -14550,7 +14578,7 @@ L0CEBB:	push	ax	;@0CEBB
 	call	L00692	;@0CEC0
 	mov	ax, dx	;@0CEC3
 	mov	es, ax	;@0CEC5
-	call	L004A1	;@0CEC7
+	call	SYMBOL_NAME	;@0CEC7
 	call	far ptr L0FCFE	;@0CECA
 	call	far ptr L0FCE0	;@0CECF
 	xor	bx, bx	;@0CED4
@@ -14558,7 +14586,7 @@ L0CEBB:	push	ax	;@0CEBB
 	mov	bx, cx	;@0CED9
 	pop	ax	;@0CEDB
 	mov	es, ax	;@0CEDC
-	call	L004A1	;@0CEDE
+	call	SYMBOL_NAME	;@0CEDE
 	call	L0498E	;@0CEE1
 	jmp	FIND_OR_ADD_SYMBOL	;@0CEE4
 L0CEE7:	mov	dx, ax	;@0CEE7
@@ -14739,7 +14767,7 @@ DIR_LOCALS:	call	L0F8D7	;@0D08D
 	je	@@1	;@0D0A2
 	add	si, 2	;@0D0A4
 	mov	es, ax	;@0D0A7
-	call	L004A1	;@0D0A9
+	call	SYMBOL_NAME	;@0D0A9
 	cmp	cl, 2	;@0D0AC
 	jne	@@1	;@0D0AF
 	mov	ax, word ptr es:[di]	;@0D0B1
@@ -14769,7 +14797,7 @@ DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call L0F8D7	;@0D0DF
 	jne	L0D114	;@0D0EC
 	add	si, 2	;@0D0EE
 	mov	es, ax	;@0D0F1
-	call	L004A1	;@0D0F3
+	call	SYMBOL_NAME	;@0D0F3
 	xor	ah, ah	;@0D0F6
 	call	L04956	;@0D0F8
 L0D0FB:	test	byte ptr ds:[38D7h], 3	;@0D0FB
@@ -14957,7 +14985,7 @@ DIR_NAME:	call	L0F8D7	;@0D293
 	test	word ptr ds:[5160h], 1000h	;@0D2A7
 	je	@@1	;@0D2AD
 	mov	es, ax	;@0D2AF
-	call	L004A1	;@0D2B1
+	call	SYMBOL_NAME	;@0D2B1
 	call	L03F2D	;@0D2B4
 @@1:	jmp	END_OF_STATEMENT	;@0D2B7
 @@2:	mov	cx, 74h	;@0D2BA
@@ -15092,14 +15120,14 @@ DIR_IF1:	call	L0F8C3	;@0D3EA
 	jne	L0D431	;@0D3ED
 	test	byte ptr ds:[38D7h], 8	;@0D3EF
 	jne	L0D416	;@0D3F4
-	call	L0D4A2	;@0D3F6
+	call	NOTE_PASS_DEPENDENT_2	;@0D3F6
 	jmp	short L0D436	;@0D3F9
 ; DIR_IF2: the IF2 directive.
 DIR_IF2:	call	L0F8C3	;@0D3FB
 	jne	L0D431	;@0D3FE
 	test	byte ptr ds:[38D7h], 8	;@0D400
 	jne	L0D436	;@0D405
-	call	L0D4A2	;@0D407
+	call	NOTE_PASS_DEPENDENT_2	;@0D407
 	jmp	short L0D416	;@0D40A
 ; DIR_IFDEF: the IFDEF directive.
 DIR_IFDEF:	call	L0F8C3	;@0D40C
@@ -15166,7 +15194,7 @@ DIR_IFNB:	call	L0F8C3	;@0D495
 	call	L0D55C	;@0D49A
 	jne	L0D436	;@0D49D
 	jmp	L0D416	;@0D49F
-L0D4A2:	cmp	word ptr ds:[38C6h], 0	;@0D4A2
+NOTE_PASS_DEPENDENT_2:	cmp	word ptr ds:[38C6h], 0	;@0D4A2
 	je	@@2	;@0D4A7
 	mov	byte ptr ds:[38DEh], 0FFh	;@0D4A9
 @@1:	ret	;@0D4AE
@@ -15374,7 +15402,7 @@ L0D65A:	test	word ptr ds:[5160h], 1000h	;@0D65A
 	jne	@@2	;@0D673
 	add	si, 2	;@0D675
 	mov	es, ax	;@0D678
-	call	L004A1	;@0D67A
+	call	SYMBOL_NAME	;@0D67A
 	xor	ah, ah	;@0D67D
 	call	L04956	;@0D67F
 	xor	al, al	;@0D682
@@ -15413,7 +15441,7 @@ QDEBUG_C:	call	NEXT_TOKEN	;@0D6CE
 	jne	L0D6CB	;@0D6D1
 	add	si, 2	;@0D6D3
 	mov	es, ax	;@0D6D6
-	call	L004A1	;@0D6D8
+	call	SYMBOL_NAME	;@0D6D8
 	call	far ptr L0FCFE	;@0D6DB
 	call	L03B25	;@0D6E0
 	call	NEXT_TOKEN	;@0D6E3
@@ -15432,12 +15460,12 @@ QDEBUG_S:	call	NEXT_TOKEN	;@0D6FD
 	jne	L0D6CB	;@0D700
 	add	si, 2	;@0D702
 	mov	es, ax	;@0D705
-	call	L004A1	;@0D707
+	call	SYMBOL_NAME	;@0D707
 	xor	ah, ah	;@0D70A
 	call	L04956	;@0D70C
 	call	L003D0	;@0D70F
 	mov	es, dx	;@0D712
-	call	L004A1	;@0D714
+	call	SYMBOL_NAME	;@0D714
 	mov	byte ptr ds:[38DCh], 0FFh	;@0D717
 	jmp	L03F2D	;@0D71C
 ; QDEBUG_F: the ?DEBUG option F.
@@ -15473,7 +15501,7 @@ QDEBUG_F:	call	NEXT_TOKEN	;@0D71F
 @@2:	pop	dx	;@0D757
 	ret	;@0D758
 ; INS_CALL: the CALL instruction.
-INS_CALL:	db	0E8h, 9, 21h	; call L0F865	;@0D759
+INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	jne	@@3	;@0D75C
 	mov	word ptr ds:[56C6h], si	;@0D75E
 	call	L0A7C0	;@0D762
@@ -16504,13 +16532,14 @@ DIR_ENDP:	call	L0F8D7	;@0E25E
 	call	NEXT_TOKEN	;@0E26A
 	jne	L0E291	;@0E26D
 	add	si, 2	;@0E26F
-	jmp	short L0E283	;@0E272
+	jmp	short CHECK_ENDP_MATCH	;@0E272
 L0E274:	call	L0F8D7	;@0E274
 	jne	L0E29D	;@0E277
 	call	L00692	;@0E279
 	cmp	word ptr ds:[5194h], 0	;@0E27C
 	jne	L0E297	;@0E281
-L0E283:	cmp	dx, word ptr ds:[5196h]	;@0E283
+; CHECK_ENDP_MATCH: ENDP's name must be the open procedure's: else "Unmatched ENDP".
+CHECK_ENDP_MATCH:	cmp	dx, word ptr ds:[5196h]	;@0E283
 	je	L0E291	;@0E287
 	mov	cx, 1039h	;@0E289
 	mov	di, dx	;@0E28C
@@ -16905,7 +16934,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	jne	@@8	;@0E7CE
 	add	si, 2	;@0E7D0
 	mov	es, ax	;@0E7D3
-	call	L004A1	;@0E7D5
+	call	SYMBOL_NAME	;@0E7D5
 	xor	ah, ah	;@0E7D8
 	call	L04956	;@0E7DA
 	test	word ptr ds:[5160h], 1000h	;@0E7DD
@@ -17068,15 +17097,17 @@ DIR_ENDS:	db	0E8h, 5Ch, 0Fh	; call L0F8D7	;@0E978
 	call	NEXT_TOKEN	;@0E97D
 	jne	@@1	;@0E980
 	add	si, 2	;@0E982
-	jmp	short L0E998	;@0E985
+	jmp	short CHECK_ENDS_MATCH	;@0E985
 @@1:	cmp	word ptr ds:[5194h], 0	;@0E987
 	je	L0E9AD	;@0E98C
 	jmp	short L0E9C4	;@0E98E
 L0E990:	call	L0F8D7	;@0E990
 	jne	L0E9CA	;@0E993
 	call	L00692	;@0E995
-L0E998:	cmp	word ptr ds:[5194h], 0	;@0E998
-	jne	L0E9B6	;@0E99D
+; CHECK_ENDS_MATCH, CHECK_ENDS_STRUCTURE: ENDS's name must be the open segment's (or
+; structure's): else "Unmatched ENDS".
+CHECK_ENDS_MATCH:	cmp	word ptr ds:[5194h], 0	;@0E998
+	jne	CHECK_ENDS_STRUCTURE	;@0E99D
 	cmp	dx, word ptr ds:[5162h]	;@0E99F
 	je	L0E9AD	;@0E9A3
 	mov	cx, 902Eh	;@0E9A5
@@ -17085,7 +17116,7 @@ L0E998:	cmp	word ptr ds:[5194h], 0	;@0E998
 L0E9AD:	call	L0400B	;@0E9AD
 	call	L0EBCB	;@0E9B0
 	db	0E9h, 84h, 0Eh	; jmp END_OF_STATEMENT	;@0E9B3
-L0E9B6:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
+CHECK_ENDS_STRUCTURE:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
 	je	L0E9C4	;@0E9BA
 	mov	cx, 902Eh	;@0E9BC
 	mov	di, dx	;@0E9BF
@@ -17209,9 +17240,9 @@ DIR_STRUC:	xor	al, al	;@0EAF8
 	call	L0F8D7	;@0EB01
 	jne	L0EB5D	;@0EB04
 	call	NEXT_TOKEN	;@0EB06
-	jne	L0EB60	;@0EB09
+	jne	ERROR_NEEDS_NAME	;@0EB09
 	call	L0066E	;@0EB0B
-	je	L0EB60	;@0EB0E
+	je	ERROR_NEEDS_NAME	;@0EB0E
 	add	si, 2	;@0EB10
 	test	word ptr ds:[5160h], 1000h	;@0EB13
 	jne	L0EB24	;@0EB19
@@ -17240,7 +17271,8 @@ L0EB24:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	mov	word ptr ds:[518Ch], ax	;@0EB57
 	db	0E9h, 0DDh, 0Ch	; jmp END_OF_STATEMENT	;@0EB5A
 L0EB5D:	jmp	TOKENIZE_REST	;@0EB5D
-L0EB60:	cmp	word ptr ds:[5194h], 0	;@0EB60
+; ERROR_NEEDS_NAME: "Declaration needs name", outside a structure definition.
+ERROR_NEEDS_NAME:	cmp	word ptr ds:[5194h], 0	;@0EB60
 	jne	L0EB70	;@0EB65
 	mov	cx, 4Ah	;@0EB67
 	call	ERROR_REPORT	;@0EB6A
@@ -17806,7 +17838,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	db	75h, 79h	; jne @@9	;@0F1AA
 @@7:	cmp	byte ptr ds:[51A0h], 0	;@0F1AC
 	je	@@6	;@0F1B1
-	call	L03424	;@0F1B3
+	call	CHECK_OPEN_BLOCKS	;@0F1B3
 @@8:	or	byte ptr ds:[38D7h], 2	;@0F1B6
 	db	0E8h, 93h, 11h	; call L00351	;@0F1BB
 	db	9Ah, 0C8h, 2Dh	;@0F1BE
@@ -18229,7 +18261,9 @@ L0F856:	test	word ptr ds:[5160h], 1000h	;@0F856
 	mov	ax, word ptr ds:[5732h]	;@0F85E
 	jmp	L01E4F	;@0F861
 @@1:	ret	;@0F864
-L0F865:	call	L0F8D7	;@0F865
+; EMIT_PENDING_PROLOG: before the first instruction of a procedure that needs one ([51A3h] bit
+; 7), emit its entry code (EMIT_PROLOG); zero flag when assembly goes on.
+EMIT_PENDING_PROLOG:	call	L0F8D7	;@0F865
 	jne	@@1	;@0F868
 	test	byte ptr ds:[51A3h], 80h	;@0F86A
 	jne	@@2	;@0F86F
@@ -18241,7 +18275,7 @@ L0F865:	call	L0F8D7	;@0F865
 	push	cx	;@0F87F
 	push	dx	;@0F880
 	call	TOKENIZE_REST	;@0F881
-	call	L07203	;@0F884
+	call	EMIT_PROLOG	;@0F884
 	pop	dx	;@0F887
 	pop	cx	;@0F888
 	pop	bx	;@0F889
@@ -18286,7 +18320,8 @@ L0F8EB:	cmp	byte ptr ds:[51A7h], 0	;@0F8EB
 @@2:	xor	al, al	;@0F907
 	dec	al	;@0F909
 @@3:	ret	;@0F90B
-L0F90C:	call	L0A7C0	;@0F90C
+; NEED_OPERAND: an instruction with no operand left is "Too few operands to instruction".
+NEED_OPERAND:	call	L0A7C0	;@0F90C
 	jne	@@1	;@0F90F
 	ret	;@0F911
 @@1:	call	L05542	;@0F912
