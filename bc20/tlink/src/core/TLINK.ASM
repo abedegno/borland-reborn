@@ -55,7 +55,9 @@ _DATA	ends
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-L00000	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 0, 2Eh, 5, 3, 54h, 4Ch, 49h, 4Eh, 4Bh, 0	;@00000
+; CORE_START: the first byte of the core: '$*$*$*' and the bytes after it. Only its segment is
+; used (STARTUP keeps it in 134h).
+CORE_START	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 0, 2Eh, 5, 3, 54h, 4Ch, 49h, 4Eh, 4Bh, 0	;@00000
 DATA_SEGMENT	dw	seg B117E_START	; TLINK's tables (TLBSS), loaded into DS
 ; SET_DEFAULTS: the option flags' defaults (exit code 0, EMS and extended memory on, ...).
 SET_DEFAULTS:	mov	byte ptr ds:[10h], 0	;@00012
@@ -500,7 +502,7 @@ PARSE_OPTION:	push	bx	;@00433
 	jmp	@@27	;@00458
 @@2:	sub	bh, bh	;@0045B
 	mov	bl, al	;@0045D
-	mov	ah, byte ptr cs:L0090D[bx]	;@0045F
+	mov	ah, byte ptr cs:OPTION_CHAR_CLASS[bx]	;@0045F
 	cmp	ah, 0	;@00464
 	jne	@@3	;@00467
 	jmp	@@81	;@00469
@@ -545,7 +547,7 @@ PARSE_OPTION:	push	bx	;@00433
 @@12:	mov	al, ah	;@004D6
 	sub	bh, bh	;@004D8
 	mov	bl, al	;@004DA
-	mov	ah, byte ptr cs:L0090D[bx]	;@004DC
+	mov	ah, byte ptr cs:OPTION_CHAR_CLASS[bx]	;@004DC
 	cmp	byte ptr ds:[11Bh], 1	;@004E1
 	jne	@@13	;@004E6
 	mov	ah, 1	;@004E8
@@ -633,7 +635,7 @@ PARSE_OPTION:	push	bx	;@00433
 @@37:	call	GET_CHAR	;@005CD
 	xor	bh, bh	;@005D0
 	mov	bl, al	;@005D2
-	cmp	byte ptr cs:L0090D[bx], 2	;@005D4
+	cmp	byte ptr cs:OPTION_CHAR_CLASS[bx], 2	;@005D4
 	je	@@37	;@005DA
 	mov	byte ptr ds:[11Ah], al	;@005DC
 	pop	cx	;@005DF
@@ -884,7 +886,7 @@ PARSE_OPTION:	push	bx	;@00433
 	pop	es	;@00888
 	xor	bx, bx	;@00889
 	mov	bl, al	;@0088B
-	cmp	byte ptr cs:L0090D[bx], 1	;@0088D
+	cmp	byte ptr cs:OPTION_CHAR_CLASS[bx], 1	;@0088D
 	je	@@100	;@00893
 	stosb	;@00895
 	loop	@@99	;@00896
@@ -931,7 +933,9 @@ PARSE_OPTION:	push	bx	;@00433
 	call ERROR	; "Invalid size specified for segment alignment"	;@00904
 	jmp	@@1	;@00907
 @@107:	jmp	SHOW_SYNTAX	;@0090A
-L0090D	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0	;@0090D
+; OPTION_CHAR_CLASS: a class for each character of the command line and TLINK.CFG (0: ends a
+; word, 1, 2: part of one, 3), then the configuration file's name, 'tlink.cfg'.
+OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0	;@0090D
 	db	0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0, 2, 2, 2, 2, 2, 2, 2
 	db	0, 1, 3, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0, 0, 0
 	db	0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
@@ -1115,7 +1119,7 @@ GET_OPTIONS:	mov	di, 11Eh	;@00B15
 	mov	word ptr ds:[142h], 2000h	;@00B26
 	mov	word ptr ds:[144h], 200h	;@00B2C
 	mov	word ptr ds:[132h], 10h	;@00B32
-	mov	word ptr ds:[134h], seg L00000	;@00B38
+	mov	word ptr ds:[134h], seg CORE_START	;@00B38
 	call GET_SWITCH_CHAR	;@00B3E
 	mov	byte ptr ds:[15Ah], al	;@00B41
 	xor	ax, ax	;@00B44
@@ -1929,7 +1933,7 @@ P1_MODEND:	inc	byte ptr ds:[492h]	;@0169D
 	add	di, cx	;@01747
 	cmp	di, word ptr [bx]	;@01749
 	jbe	@@8	;@0174B
-	call	L05519	;@0174D
+	call	POOL_ALLOC_CHAIN	;@0174D
 	pop	bx	;@01750
 	jae	@@9	;@01751
 	call	TABLE_OVERFLOW	;@01753
@@ -2009,7 +2013,7 @@ ALLOC_SYMBOL:	push	ax	;@017D8
 	pop	cx	;@01803
 	pop	ax	;@01804
 	ret	;@01805
-@@2:	call	L05519	;@01806
+@@2:	call	POOL_ALLOC_CHAIN	;@01806
 	pop	bx	;@01809
 	jae	@@1	;@0180A
 	jmp L09219	;@0180C
@@ -2324,7 +2328,7 @@ MARK_EXTERN_USED:	push	si	;@01ADD
 	shr	bx, 1	;@01AEA
 	shr	bx, 1	;@01AEC
 	shr	bx, 1	;@01AEE
-	mov	al, byte ptr cs:L01B08[si]	;@01AF0
+	mov	al, byte ptr cs:BIT_MASKS[si]	;@01AF0
 	test	byte ptr [bx+18Ah], al	;@01AF5
 	jne	@@1	;@01AF9
 	inc	word ptr ds:[54Eh]	;@01AFB
@@ -2332,7 +2336,8 @@ MARK_EXTERN_USED:	push	si	;@01ADD
 @@1:	pop	si	;@01B03
 	ret	;@01B04
 @@2:	call	BAD_OBJECT	;@01B05
-L01B08	db	1, 2, 4, 8, 10h, 20h, 40h, 80h	;@01B08
+; BIT_MASKS: the eight single-bit masks, 1 to 80h.
+BIT_MASKS	db	1, 2, 4, 8, 10h, 20h, 40h, 80h	;@01B08
 ; P1_LINNUM: pass 1, LINNUM (94h).
 P1_LINNUM:	cmp	byte ptr [si], 80h	;@01B10
 	sbb	si, -2	;@01B13
@@ -2947,7 +2952,7 @@ READ_FIXDAT:	push	bp	;@01F9E
 	add	di, 4	;@020C1
 	cmp	di, word ptr [bx]	;@020C4
 	jbe	@@16	;@020C6
-	call	L05519	;@020C8
+	call	POOL_ALLOC_CHAIN	;@020C8
 	pop	bx	;@020CB
 	jae	@@17	;@020CC
 	call	TABLE_OVERFLOW	;@020CE
@@ -6906,7 +6911,7 @@ L04580:	push	ds	;@04580
 	add	di, 18h	;@04646
 	cmp	di, word ptr [bx]	;@04649
 	jbe	@@9	;@0464B
-	call	L05519	;@0464D
+	call	POOL_ALLOC_CHAIN	;@0464D
 	pop	bx	;@04650
 	jae	@@10	;@04651
 	call	TABLE_OVERFLOW	;@04653
@@ -8427,7 +8432,10 @@ POOL_ALLOC:	push	bp	;@054ED
 @@4:	pop	si	;@05514
 	pop	bp	;@05515
 	ret	2	;@05516
-L05519:	push	si	;@05519
+; POOL_ALLOC_CHAIN: allocate DI bytes for the table whose pool record is BX: from its pool, or from
+; the next of its pool records (8 bytes apart, up to 18h further) when one is full; carry when
+; all are full.
+POOL_ALLOC_CHAIN:	push	si	;@05519
 	mov	si, bx	;@0551A
 	mov	bx, word ptr [si+2]	;@0551C
 	sub	di, bx	;@0551F
@@ -8892,7 +8900,7 @@ FIND_SEGTABLE_NAMES:	mov	word ptr ds:[47Ah], 0	;@05C70
 	add	di, 18h	;@05CE4
 	cmp	di, word ptr [bx]	;@05CE7
 	jbe	@@6	;@05CE9
-	call	L05519	;@05CEB
+	call	POOL_ALLOC_CHAIN	;@05CEB
 	pop	bx	;@05CEE
 	jae	@@7	;@05CEF
 	call	TABLE_OVERFLOW	;@05CF1
@@ -12849,7 +12857,7 @@ LINK:	mov	word ptr ds:[47Eh], ds	;@08408
 	add	di, 18h	;@08548
 	cmp	di, word ptr [bx]	;@0854B
 	jbe	@@6	;@0854D
-	call	L05519	;@0854F
+	call	POOL_ALLOC_CHAIN	;@0854F
 	pop	bx	;@08552
 	jae	@@7	;@08553
 	call	TABLE_OVERFLOW	;@08555
@@ -14191,7 +14199,7 @@ HASH_NAME:	push	bp	;@0910F
 	mov	bp, di	;@0920E
 	pop	ds	;@09210
 	jmp	@@7	;@09211
-@@15:	call	L05519	;@09213
+@@15:	call	POOL_ALLOC_CHAIN	;@09213
 	pop	bx	;@09216
 	jae	@@12	;@09217
 L09219:	call	TABLE_OVERFLOW	;@09219
