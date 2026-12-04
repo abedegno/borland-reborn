@@ -7136,8 +7136,8 @@ L07CDB:	test	word ptr ds:[5160h], 400h	;@07CDB
 	mov	al, 9Bh	;@07CEB
 	jmp	EMIT_BYTE	;@07CED
 @@1:	ret	;@07CF0
-; ENC_LOOPNE: the encoder of LOOPNE.
-ENC_LOOPNE:	call	L08F7A	;@07CF1
+; ENC_LOOP_BODY: the body of ENC_LOOP.
+ENC_LOOP_BODY:	call	L08F7A	;@07CF1
 	call	L090BE	;@07CF4
 	jmp	short L07D0D	;@07CF7
 L07CF9:	call	L08F7A	;@07CF9
@@ -7320,29 +7320,29 @@ ENC_IN_OUT:	call	L08F90	;@07E7C
 @@3:	mov	ax, 65h	;@07EE9
 @@4:	call	ERROR_REPORT_AX	;@07EEC
 	jmp	FLUSH_EMITTED	;@07EEF
-; ENC_STOSW: the encoder of STOSW.
-ENC_STOSW:	call	CLEAR_EMITTED	;@07EF2
+; ENC_NO_OPERANDS_W_BODY: the body of the 16-bit no-operand encoders.
+ENC_NO_OPERANDS_W_BODY:	call	CLEAR_EMITTED	;@07EF2
 	call	L09F83	;@07EF5
 	mov	al, cl	;@07EF8
 	call	EMIT_BYTE	;@07EFA
 	jmp	FLUSH_EMITTED	;@07EFD
-; ENC_XLAT: the encoder of XLAT.
-ENC_XLAT:	call	CLEAR_EMITTED	;@07F00
+; EMIT_OPCODE_CL: emit the one-byte opcode CL on a line of its own (many encoders end here).
+EMIT_OPCODE_CL:	call	CLEAR_EMITTED	;@07F00
 	mov	al, cl	;@07F03
 	call	EMIT_BYTE	;@07F05
 	jmp	FLUSH_EMITTED	;@07F08
-; ENC_REPNE: the encoder of REPNE.
-ENC_REPNE:	call	CLEAR_EMITTED	;@07F0B
+; ENC_PREFIX_BODY: the body of ENC_PREFIX.
+ENC_PREFIX_BODY:	call	CLEAR_EMITTED	;@07F0B
 	mov	al, cl	;@07F0E
 	call	EMIT_BYTE_3	;@07F10
 	jmp	FLUSH_EMITTED	;@07F13
-; ENC_SEGGS: the encoder of SEGGS.
-ENC_SEGGS:	call	CLEAR_EMITTED	;@07F16
+; ENC_SEGMENT_PREFIX_BODY: the body of ENC_SEGMENT_PREFIX.
+ENC_SEGMENT_PREFIX_BODY:	call	CLEAR_EMITTED	;@07F16
 	mov	al, cl	;@07F19
 	call	EMIT_BYTE_2	;@07F1B
 	jmp	FLUSH_EMITTED	;@07F1E
-; ENC_CLTS: the encoder of CLTS.
-ENC_CLTS:	call	CLEAR_EMITTED	;@07F21
+; EMIT_OPCODES_CL_CH: emit the two opcode bytes CL, CH on a line of their own.
+EMIT_OPCODES_CL_CH:	call	CLEAR_EMITTED	;@07F21
 	mov	al, cl	;@07F24
 	call	EMIT_BYTE	;@07F26
 	mov	al, ch	;@07F29
@@ -7367,8 +7367,8 @@ ENC_MOVS:	call	L08F90	;@07F31
 	mov	es, word ptr ds:[55D6h]	;@07F63
 	call	L08E78	;@07F67
 	jmp	FLUSH_EMITTED	;@07F6A
-; ENC_LODS: the encoder of LODS.
-ENC_LODS:	call	L08F7A	;@07F6D
+; ENC_STRING_LOAD_BODY: the body of ENC_STRING_LOAD.
+ENC_STRING_LOAD_BODY:	call	L08F7A	;@07F6D
 	call	WARN_NEEDS_BRACKETS	;@07F70
 	call	L09173	;@07F73
 	call	ERROR_IMMEDIATE	;@07F76
@@ -7382,8 +7382,8 @@ L07F82:	call	L08F7A	;@07F82
 	mov	cl, 0D7h	;@07F8E
 	call	L08E78	;@07F90
 	jmp	FLUSH_EMITTED	;@07F93
-; ENC_LES: the encoder of LES.
-ENC_LES:	call	L08F90	;@07F96
+; ENC_LOAD_FAR_BODY: the body of ENC_LOAD_FAR.
+ENC_LOAD_FAR_BODY:	call	L08F90	;@07F96
 	mov	es, word ptr ds:[55D6h]	;@07F99
 	call	WARN_NEEDS_BRACKETS	;@07F9D
 	mov	es, word ptr ds:[55D2h]	;@07FA0
@@ -7455,8 +7455,8 @@ L0805B:	call	L08F7A	;@0805B
 	call	EMIT_BYTE	;@08066
 	call	L0A1A2	;@08069
 	jmp	FLUSH_EMITTED	;@0806C
-; ENC_NOT: the encoder of NOT.
-ENC_NOT:	call	L08F7A	;@0806F
+; ENC_ONE_OPERAND_BODY: the body of ENC_ONE_OPERAND.
+ENC_ONE_OPERAND_BODY:	call	L08F7A	;@0806F
 	test	cl, 20h	;@08072
 	jne	@@1	;@08075
 	mov	byte ptr ds:[55D8h], 0FFh	;@08077
@@ -7550,8 +7550,8 @@ ENC_ESC:	call	L08F90	;@0813E
 	mov	es, word ptr ds:[55D6h]	;@08172
 	call	L08F1C	;@08176
 	jmp	FLUSH_EMITTED	;@08179
-; ENC_DEC: the encoder of DEC.
-ENC_DEC:	call	L08F7A	;@0817C
+; ENC_INC_DEC_BODY: the body of ENC_INC_DEC.
+ENC_INC_DEC_BODY:	call	L08F7A	;@0817C
 	mov	byte ptr ds:[55D8h], 0FFh	;@0817F
 	call	WARN_NEEDS_BRACKETS	;@08184
 	call	L09173	;@08187
@@ -12726,7 +12726,7 @@ ENC_LOAD_FAR_386:	mov	byte ptr ds:[56B8h], al	;@0B938
 	jne	L0B928	;@0B93E
 	test	word ptr ds:[5160h], 8	;@0B940
 	je	L0B92B	;@0B946
-	call	ENC_BTS_BSR	;@0B948
+	call	ENC_REG_RM	;@0B948
 	mov	cl, byte ptr ds:[56B8h]	;@0B94B
 	call	L08C26	;@0B94F
 	jmp	END_OF_STATEMENT	;@0B952
@@ -12747,7 +12747,7 @@ ENC_BIT_TEST:	mov	byte ptr ds:[56B8h], al	;@0B963
 	jne	L0B928	;@0B969
 	test	word ptr ds:[5160h], 8	;@0B96B
 	je	L0B92B	;@0B971
-	call	ENC_BTS_BSR	;@0B973
+	call	ENC_REG_RM	;@0B973
 	mov	cl, byte ptr ds:[56B8h]	;@0B976
 	call	L08AC5	;@0B97A
 	jmp	END_OF_STATEMENT	;@0B97D
@@ -12762,7 +12762,7 @@ ENC_BIT_SCAN:	mov	byte ptr ds:[56B8h], al	;@0B986
 	jne	L0B928	;@0B98C
 	test	word ptr ds:[5160h], 8	;@0B98E
 	je	L0B92B	;@0B994
-	call	ENC_BTS_BSR	;@0B996
+	call	ENC_REG_RM	;@0B996
 	mov	cl, byte ptr ds:[56B8h]	;@0B999
 	call	L08B26	;@0B99D
 	jmp	END_OF_STATEMENT	;@0B9A0
@@ -12777,7 +12777,7 @@ ENC_MOVE_EXTEND:	mov	byte ptr ds:[56B8h], al	;@0B9A9
 	jne	L0B9E9	;@0B9AF
 	test	word ptr ds:[5160h], 8	;@0B9B1
 	je	L0B9EC	;@0B9B7
-	call	ENC_BTS_BSR	;@0B9B9
+	call	ENC_REG_RM	;@0B9B9
 	mov	cl, byte ptr ds:[56B8h]	;@0B9BC
 	call	L08B56	;@0B9C0
 	jmp	END_OF_STATEMENT	;@0B9C3
@@ -12792,7 +12792,7 @@ ENC_DOUBLE_SHIFT:	mov	byte ptr ds:[56B8h], al	;@0B9CC
 	jne	L0B9E9	;@0B9D2
 	test	word ptr ds:[5160h], 8	;@0B9D4
 	je	L0B9EC	;@0B9DA
-	call	ENC_SHRD	;@0B9DC
+	call	ENC_DOUBLE_SHIFT_BODY	;@0B9DC
 	mov	cl, byte ptr ds:[56B8h]	;@0B9DF
 	call	L08BA1	;@0B9E3
 	jmp	END_OF_STATEMENT	;@0B9E6
@@ -12897,7 +12897,7 @@ ENC_EXCHANGE_ADD:	mov	byte ptr ds:[56B8h], al	;@0BA91
 	jne	L0BAE0	;@0BA97
 	test	word ptr ds:[5160h], 10h	;@0BA99
 	je	L0BAE3	;@0BA9F
-	call	ENC_BTS_BSR	;@0BAA1
+	call	ENC_REG_RM	;@0BAA1
 	mov	cl, byte ptr ds:[56B8h]	;@0BAA4
 	call	L08C7A	;@0BAA8
 	jmp	END_OF_STATEMENT	;@0BAAB
@@ -12906,7 +12906,7 @@ INS_ARPL:	call	EMIT_PENDING_PROLOG	;@0BAAE
 	jne	L0BAE0	;@0BAB1
 	test	word ptr ds:[5160h], 80h	;@0BAB3
 	je	L0BAE3	;@0BAB9
-	call	ENC_BTS_BSR	;@0BABB
+	call	ENC_REG_RM	;@0BABB
 	push	es	;@0BABE
 	mov	es, ax	;@0BABF
 	pop	ax	;@0BAC1
@@ -12919,7 +12919,7 @@ INS_CLTS:	call	EMIT_PENDING_PROLOG	;@0BACA
 	test	word ptr ds:[5160h], 80h	;@0BACF
 	je	L0BAE3	;@0BAD5
 	mov	cx, 60Fh	;@0BAD7
-	call	ENC_CLTS	;@0BADA
+	call	EMIT_OPCODES_CL_CH	;@0BADA
 	jmp	END_OF_STATEMENT	;@0BADD
 L0BAE0:	jmp	TOKENIZE_REST	;@0BAE0
 L0BAE3:	jmp	L0F834	;@0BAE3
@@ -12934,7 +12934,7 @@ ENC_LOAD_ACCESS:	mov	byte ptr ds:[56B8h], al	;@0BAEC
 	jne	L0BAE0	;@0BAF2
 	test	word ptr ds:[5160h], 80h	;@0BAF4
 	je	L0BAE3	;@0BAFA
-	call	ENC_BTS_BSR	;@0BAFC
+	call	ENC_REG_RM	;@0BAFC
 	mov	cl, byte ptr ds:[56B8h]	;@0BAFF
 	call	L08A91	;@0BB03
 	jmp	END_OF_STATEMENT	;@0BB06
@@ -12987,11 +12987,11 @@ INS_VERW:	mov	al, 28h	;@0BB52
 ; ENC_SYSTEM_SEGMENT: the encoder of the system segment instructions: LLDT, LTR, SLDT, STR,
 ; VERR and VERW.
 ENC_SYSTEM_SEGMENT:	xor	ah, ah	;@0BB54
-	jmp	short ENC_VERW	;@0BB56
+	jmp	short ENC_SYSTEM_SEGMENT_BODY	;@0BB56
 ; ENC_MACHINE_STATUS: the encoder of the machine status word instructions: LMSW and SMSW.
 ENC_MACHINE_STATUS:	mov	ah, 1	;@0BB58
-; ENC_VERW: the encoder of VERW.
-ENC_VERW:	mov	word ptr ds:[56B8h], ax	;@0BB5A
+; ENC_SYSTEM_SEGMENT_BODY: the body of ENC_SYSTEM_SEGMENT.
+ENC_SYSTEM_SEGMENT_BODY:	mov	word ptr ds:[56B8h], ax	;@0BB5A
 	call	EMIT_PENDING_PROLOG	;@0BB5D
 	jne	L0BBC1	;@0BB60
 	test	word ptr ds:[5160h], 80h	;@0BB62
@@ -13016,7 +13016,7 @@ ENC_CACHE:	mov	ah, al	;@0BB7D
 	test	word ptr ds:[5160h], 80h	;@0BB91
 	je	L0BBC4	;@0BB97
 	mov	cx, word ptr ds:[56B8h]	;@0BB99
-	call	ENC_CLTS	;@0BB9D
+	call	EMIT_OPCODES_CL_CH	;@0BB9D
 	jmp	END_OF_STATEMENT	;@0BBA0
 ; INS_INVLPG: the INVLPG instruction.
 INS_INVLPG:	call	EMIT_PENDING_PROLOG	;@0BBA3
@@ -13035,7 +13035,7 @@ INS_BOUND:	call	EMIT_PENDING_PROLOG	;@0BBC7
 	jne	L0BBC1	;@0BBCA
 	test	word ptr ds:[5160h], 2	;@0BBCC
 	je	L0BBC4	;@0BBD2
-	call	ENC_BTS_BSR	;@0BBD4
+	call	ENC_REG_RM	;@0BBD4
 	mov	cl, 62h	;@0BBD7
 	call	ENC_BOUND	;@0BBD9
 	jmp	END_OF_STATEMENT	;@0BBDC
@@ -13044,13 +13044,13 @@ INS_ENTER:	call	EMIT_PENDING_PROLOG	;@0BBDF
 	jne	L0BBC1	;@0BBE2
 	test	word ptr ds:[5160h], 2	;@0BBE4
 	je	L0BBC4	;@0BBEA
-	call	ENC_BTS_BSR	;@0BBEC
+	call	ENC_REG_RM	;@0BBEC
 	call	ENC_ENTER	;@0BBEF
 	jmp	END_OF_STATEMENT	;@0BBF2
 ; INS_ENTERW: the ENTERW instruction.
 INS_ENTERW:	call	EMIT_PENDING_PROLOG	;@0BBF5
 	jne	L0BBC1	;@0BBF8
-	call	ENC_BTS_BSR	;@0BBFA
+	call	ENC_REG_RM	;@0BBFA
 	call	ENC_ENTERW	;@0BBFD
 	jmp	END_OF_STATEMENT	;@0BC00
 ; INS_ENTERD: the ENTERD instruction.
@@ -13058,7 +13058,7 @@ INS_ENTERD:	call	EMIT_PENDING_PROLOG	;@0BC03
 	jne	L0BBC1	;@0BC06
 	test	word ptr ds:[5160h], 8	;@0BC08
 	je	L0BBC4	;@0BC0E
-	call	ENC_BTS_BSR	;@0BC10
+	call	ENC_REG_RM	;@0BC10
 	call	ENC_ENTERD	;@0BC13
 	jmp	END_OF_STATEMENT	;@0BC16
 ; INS_INS: the INS instruction.
@@ -13067,7 +13067,7 @@ INS_INS:	call	EMIT_PENDING_PROLOG	;@0BC19
 	test	word ptr ds:[5160h], 2	;@0BC1E
 	je	L0BBC4	;@0BC24
 	call	DEFAULT_SEG_ES	;@0BC26
-	call	ENC_BTS_BSR	;@0BC29
+	call	ENC_REG_RM	;@0BC29
 	mov	cl, 6Ch	;@0BC2C
 	call	ENC_INS	;@0BC2E
 	call	DEFAULT_SEG_DS	;@0BC31
@@ -13077,7 +13077,7 @@ INS_OUTS:	call	EMIT_PENDING_PROLOG	;@0BC37
 	jne	L0BBC1	;@0BC3A
 	test	word ptr ds:[5160h], 2	;@0BC3C
 	je	L0BBC4	;@0BC42
-	call	ENC_BTS_BSR	;@0BC44
+	call	ENC_REG_RM	;@0BC44
 	push	es	;@0BC47
 	mov	es, ax	;@0BC48
 	pop	ax	;@0BC4A
@@ -13100,7 +13100,7 @@ ENC_186_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0BC5D
 	test	word ptr ds:[5160h], 2	;@0BC65
 	je	L0BCC7	;@0BC6B
 	mov	cl, byte ptr ds:[56B8h]	;@0BC6D
-	call	ENC_XLAT	;@0BC71
+	call	EMIT_OPCODE_CL	;@0BC71
 	jmp	END_OF_STATEMENT	;@0BC74
 ; INS_PUSHA: the PUSHA instruction.
 INS_PUSHA:	mov	al, 60h	;@0BC77
@@ -13121,7 +13121,7 @@ ENC_186_NO_OPERANDS_W:	mov	byte ptr ds:[56B8h], al	;@0BC85
 	test	word ptr ds:[5160h], 2	;@0BC8D
 	je	L0BCC7	;@0BC93
 	mov	cl, byte ptr ds:[56B8h]	;@0BC95
-	call	ENC_STOSW	;@0BC99
+	call	ENC_NO_OPERANDS_W_BODY	;@0BC99
 	jmp	END_OF_STATEMENT	;@0BC9C
 ; INS_FBLD: the FBLD instruction.
 INS_FBLD:	mov	al, 20h	;@0BC9F
@@ -13488,7 +13488,7 @@ ENC_FPU_UNORDERED:	mov	word ptr ds:[56B8h], ax	;@0BFAC
 	call	EMIT_PENDING_PROLOG	;@0BFAF
 	jne	L0BFF0	;@0BFB2
 	test	word ptr ds:[5160h], 800h	;@0BFB4
-	jmp	short ENC_FUCOMP	;@0BFBA
+	jmp	short ENC_FPU_UNORDERED_BODY	;@0BFBA
 ; INS_FFREE: the FFREE instruction.
 INS_FFREE:	mov	ax, 0DD00h	;@0BFBC
 	jmp	short ENC_FPU_STACK_REGISTER	;@0BFBF
@@ -13500,8 +13500,8 @@ ENC_FPU_STACK_REGISTER:	mov	word ptr ds:[56B8h], ax	;@0BFC4
 	call	EMIT_PENDING_PROLOG	;@0BFC7
 	jne	L0BFF0	;@0BFCA
 	test	word ptr ds:[5160h], 100h	;@0BFCC
-; ENC_FUCOMP: the encoder of FUCOMP.
-ENC_FUCOMP:	je	L0BFF3	;@0BFD2
+; ENC_FPU_UNORDERED_BODY: the body of ENC_FPU_UNORDERED.
+ENC_FPU_UNORDERED_BODY:	je	L0BFF3	;@0BFD2
 	call	PARSE_ST	;@0BFD4
 	je	@@1	;@0BFD7
 	mov	cx, word ptr ds:[56B8h]	;@0BFD9
@@ -13650,13 +13650,13 @@ L0C127:	jmp	L0F834	;@0C127
 ; INS_XCHG: the XCHG instruction.
 INS_XCHG:	call	EMIT_PENDING_PROLOG	;@0C12A
 	jne	L0C124	;@0C12D
-	call	ENC_BTS_BSR	;@0C12F
+	call	ENC_REG_RM	;@0C12F
 	call	ENC_XCHG	;@0C132
 	jmp	END_OF_STATEMENT	;@0C135
 ; INS_TEST: the TEST instruction.
 INS_TEST:	call	EMIT_PENDING_PROLOG	;@0C138
 	jne	L0C124	;@0C13B
-	call	ENC_BTS_BSR	;@0C13D
+	call	ENC_REG_RM	;@0C13D
 	call	ENC_TEST	;@0C140
 	jmp	END_OF_STATEMENT	;@0C143
 ; INS_ADD: the ADD instruction.
@@ -13687,7 +13687,7 @@ INS_CMP:	mov	al, 38h	;@0C162
 ENC_ARITHMETIC:	mov	byte ptr ds:[56B8h], al	;@0C164
 	call	EMIT_PENDING_PROLOG	;@0C167
 	jne	L0C124	;@0C16A
-	call	ENC_BTS_BSR	;@0C16C
+	call	ENC_REG_RM	;@0C16C
 	mov	cl, byte ptr ds:[56B8h]	;@0C16F
 	call	L084B4	;@0C173
 	jmp	END_OF_STATEMENT	;@0C176
@@ -13700,7 +13700,7 @@ INS_INT:	call	EMIT_PENDING_PROLOG	;@0C179
 ; INS_ESC: the ESC instruction.
 INS_ESC:	call	EMIT_PENDING_PROLOG	;@0C187
 	jne	L0C1D6	;@0C18A
-	call	ENC_BTS_BSR	;@0C18C
+	call	ENC_REG_RM	;@0C18C
 	call	ENC_ESC	;@0C18F
 	jmp	END_OF_STATEMENT	;@0C192
 ; INS_INC: the INC instruction.
@@ -13714,7 +13714,7 @@ ENC_INC_DEC:	mov	byte ptr ds:[56B8h], al	;@0C19B
 	jne	L0C1D6	;@0C1A1
 	call	NEED_OPERAND	;@0C1A3
 	mov	cl, byte ptr ds:[56B8h]	;@0C1A6
-	call	ENC_DEC	;@0C1AA
+	call	ENC_INC_DEC_BODY	;@0C1AA
 	jmp	END_OF_STATEMENT	;@0C1AD
 ; INS_PUSH: the PUSH instruction.
 INS_PUSH:	call	EMIT_PENDING_PROLOG	;@0C1B0
@@ -13748,19 +13748,19 @@ ENC_ASCII_ADJUST:	mov	byte ptr ds:[56B8h], al	;@0C1DF
 	call	L0805B	;@0C1F0
 	jmp	END_OF_STATEMENT	;@0C1F3
 @@1:	mov	ch, 0Ah	;@0C1F6
-	call	ENC_CLTS	;@0C1F8
+	call	EMIT_OPCODES_CL_CH	;@0C1F8
 	jmp	END_OF_STATEMENT	;@0C1FB
 ; INS_IN: the IN instruction.
 INS_IN:	call	EMIT_PENDING_PROLOG	;@0C1FE
 	jne	L0C1D6	;@0C201
-	call	ENC_BTS_BSR	;@0C203
+	call	ENC_REG_RM	;@0C203
 	mov	cl, 0E4h	;@0C206
 	call	ENC_IN_OUT	;@0C208
 	jmp	END_OF_STATEMENT	;@0C20B
 ; INS_OUT: the OUT instruction.
 INS_OUT:	call	EMIT_PENDING_PROLOG	;@0C20E
 	jne	L0C1D6	;@0C211
-	call	ENC_BTS_BSR	;@0C213
+	call	ENC_REG_RM	;@0C213
 	push	es	;@0C216
 	mov	es, ax	;@0C217
 	pop	ax	;@0C219
@@ -13770,7 +13770,7 @@ INS_OUT:	call	EMIT_PENDING_PROLOG	;@0C20E
 ; INS_LEA: the LEA instruction.
 INS_LEA:	call	EMIT_PENDING_PROLOG	;@0C222
 	jne	L0C299	;@0C225
-	call	ENC_BTS_BSR	;@0C227
+	call	ENC_REG_RM	;@0C227
 	call	ENC_LEA	;@0C22A
 	jmp	END_OF_STATEMENT	;@0C22D
 ; INS_LDS: the LDS instruction.
@@ -13782,9 +13782,9 @@ INS_LES:	mov	al, 0C4h	;@0C234
 ENC_LOAD_FAR:	mov	byte ptr ds:[56B8h], al	;@0C236
 	call	EMIT_PENDING_PROLOG	;@0C239
 	jne	L0C299	;@0C23C
-	call	ENC_BTS_BSR	;@0C23E
+	call	ENC_REG_RM	;@0C23E
 	mov	cl, byte ptr ds:[56B8h]	;@0C241
-	call	ENC_LES	;@0C245
+	call	ENC_LOAD_FAR_BODY	;@0C245
 	jmp	END_OF_STATEMENT	;@0C248
 ; INS_IMUL: the IMUL instruction.
 INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C24B
@@ -13816,7 +13816,7 @@ INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C24B
 	call	L08900	;@0C28B
 	jmp	END_OF_STATEMENT	;@0C28E
 @@2:	mov	cl, 28h	;@0C291
-	call	ENC_NOT	;@0C293
+	call	ENC_ONE_OPERAND_BODY	;@0C293
 	jmp	END_OF_STATEMENT	;@0C296
 L0C299:	jmp	TOKENIZE_REST	;@0C299
 ; INS_DIV: the DIV instruction.
@@ -13839,7 +13839,7 @@ ENC_ONE_OPERAND:	mov	byte ptr ds:[56B8h], al	;@0C2AE
 	jne	L0C299	;@0C2B4
 	call	NEED_OPERAND	;@0C2B6
 	mov	cl, byte ptr ds:[56B8h]	;@0C2B9
-	call	ENC_NOT	;@0C2BD
+	call	ENC_ONE_OPERAND_BODY	;@0C2BD
 	jmp	END_OF_STATEMENT	;@0C2C0
 ; INS_ROL: the ROL instruction.
 INS_ROL:	mov	al, 0	;@0C2C3
@@ -13866,7 +13866,7 @@ INS_RCR:	mov	al, 18h	;@0C2DB
 ENC_SHIFT_ROTATE:	mov	byte ptr ds:[56B8h], al	;@0C2DD
 	call	EMIT_PENDING_PROLOG	;@0C2E0
 	jne	L0C299	;@0C2E3
-	call	ENC_BTS_BSR	;@0C2E5
+	call	ENC_REG_RM	;@0C2E5
 	mov	cl, byte ptr ds:[56B8h]	;@0C2E8
 	call	ROTATE_OPERANDS	;@0C2EC
 	jmp	END_OF_STATEMENT	;@0C2EF
@@ -13888,7 +13888,7 @@ ENC_STRING_LOAD:	mov	byte ptr ds:[56B8h], cl	;@0C303
 	jne	L0C299	;@0C30A
 	call	NEED_OPERAND	;@0C30C
 	mov	cl, byte ptr ds:[56B8h]	;@0C30F
-	call	ENC_LODS	;@0C313
+	call	ENC_STRING_LOAD_BODY	;@0C313
 	jmp	END_OF_STATEMENT	;@0C316
 ; INS_XLAT: the XLAT instruction.
 INS_XLAT:	call	EMIT_PENDING_PROLOG	;@0C319
@@ -13896,7 +13896,7 @@ INS_XLAT:	call	EMIT_PENDING_PROLOG	;@0C319
 	call	PARSE_OPERAND	;@0C31E
 	je	@@1	;@0C321
 	mov	cl, 0D7h	;@0C323
-	call	ENC_XLAT	;@0C325
+	call	EMIT_OPCODE_CL	;@0C325
 	jmp	END_OF_STATEMENT	;@0C328
 @@1:	call	L07F82	;@0C32B
 	jmp	END_OF_STATEMENT	;@0C32E
@@ -14002,7 +14002,7 @@ ENC_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0C3CF
 	call	EMIT_PENDING_PROLOG	;@0C3D2
 	jne	L0C367	;@0C3D5
 	mov	cl, byte ptr ds:[56B8h]	;@0C3D7
-	call	ENC_XLAT	;@0C3DB
+	call	EMIT_OPCODE_CL	;@0C3DB
 	jmp	END_OF_STATEMENT	;@0C3DE
 ; INS_CBW: the CBW instruction.
 INS_CBW:	mov	al, 98h	;@0C3E1
@@ -14042,7 +14042,7 @@ ENC_NO_OPERANDS_W:	mov	byte ptr ds:[56B8h], al	;@0C40B
 	call	EMIT_PENDING_PROLOG	;@0C40E
 	jne	@@1	;@0C411
 	mov	cl, byte ptr ds:[56B8h]	;@0C413
-	call	ENC_STOSW	;@0C417
+	call	ENC_NO_OPERANDS_W_BODY	;@0C417
 	jmp	END_OF_STATEMENT	;@0C41A
 @@1:	jmp	TOKENIZE_REST	;@0C41D
 ; INS_LOCK: the LOCK instruction.
@@ -14058,7 +14058,7 @@ ENC_PREFIX:	mov	byte ptr ds:[56B8h], al	;@0C42A
 	call	EMIT_PENDING_PROLOG	;@0C42D
 	jne	@@1	;@0C430
 	mov	cl, byte ptr ds:[56B8h]	;@0C432
-	call	ENC_REPNE	;@0C436
+	call	ENC_PREFIX_BODY	;@0C436
 	mov	byte ptr ds:[51A9h], 0FFh	;@0C439
 @@1:	jmp	word ptr ds:[5734h]	;@0C43E
 	db	0B0h, 2Eh, 0EBh, 12h	;@0C442
@@ -14082,7 +14082,7 @@ ENC_SEGMENT_PREFIX:	mov	byte ptr ds:[56B8h], al	;@0C458
 	call	EMIT_PENDING_PROLOG	;@0C45B
 	jne	@@1	;@0C45E
 	mov	cl, byte ptr ds:[56B8h]	;@0C460
-	call	ENC_SEGGS	;@0C464
+	call	ENC_SEGMENT_PREFIX_BODY	;@0C464
 	mov	byte ptr ds:[51A9h], 0FFh	;@0C467
 @@1:	jmp	word ptr ds:[5734h]	;@0C46C
 ; INS_RET: the RET instruction.
@@ -14108,7 +14108,7 @@ INS_RET:	call	EMIT_PENDING_PROLOG	;@0C470
 	mov	cl, 0C3h	;@0C4A8
 	jmp	short @@6	;@0C4AA
 @@5:	mov	cl, 0CBh	;@0C4AC
-@@6:	call	ENC_XLAT	;@0C4AE
+@@6:	call	EMIT_OPCODE_CL	;@0C4AE
 	jmp	END_OF_STATEMENT	;@0C4B1
 L0C4B4:	jmp	TOKENIZE_REST	;@0C4B4
 ; INS_RETCODE: the RETCODE instruction.
@@ -14129,7 +14129,7 @@ ENC_FAR_RETURN:	mov	byte ptr ds:[56B8h], al	;@0C4C4
 	jmp	END_OF_STATEMENT	;@0C4D8
 @@1:	mov	cl, byte ptr ds:[56B8h]	;@0C4DB
 	or	cl, 1	;@0C4DF
-	call	ENC_XLAT	;@0C4E2
+	call	EMIT_OPCODE_CL	;@0C4E2
 	jmp	END_OF_STATEMENT	;@0C4E5
 ; INS_JMP: the JMP instruction.
 INS_JMP:	call	EMIT_PENDING_PROLOG	;@0C4E8
@@ -14207,7 +14207,7 @@ ENC_LOOP:	mov	byte ptr ds:[56B8h], al	;@0C553
 	jne	L0C568	;@0C559
 	call	NEED_OPERAND	;@0C55B
 	mov	cl, byte ptr ds:[56B8h]	;@0C55E
-	call	ENC_LOOPNE	;@0C562
+	call	ENC_LOOP_BODY	;@0C562
 	jmp	END_OF_STATEMENT	;@0C565
 L0C568:	jmp	TOKENIZE_REST	;@0C568
 ; INS_JCXZ: the JCXZ instruction.
@@ -14233,7 +14233,7 @@ ENC_LOOP_16:	mov	byte ptr ds:[56B8h], al	;@0C579
 ; INS_MOV: the MOV instruction.
 INS_MOV:	call	EMIT_PENDING_PROLOG	;@0C58E
 	jne	L0C568	;@0C591
-	call	ENC_BTS_BSR	;@0C593
+	call	ENC_REG_RM	;@0C593
 	call	ENC_MOV	;@0C596
 	jmp	END_OF_STATEMENT	;@0C599
 ; DIR_PCT_NEWPAGE: the %NEWPAGE directive.
@@ -15451,14 +15451,14 @@ L0D1FF:	jne	@@1	;@0D1FF
 	je	@@5	;@0D22D
 	push	cx	;@0D22F
 	mov	cl, 87h	;@0D230
-	call	ENC_XLAT	;@0D232
+	call	EMIT_OPCODE_CL	;@0D232
 	mov	cl, 0DBh	;@0D235
-	call	ENC_XLAT	;@0D237
+	call	EMIT_OPCODE_CL	;@0D237
 	pop	cx	;@0D23A
 	jmp	@@2	;@0D23B
 @@5:	push	cx	;@0D23D
 	mov	cl, 90h	;@0D23E
-	call	ENC_XLAT	;@0D240
+	call	EMIT_OPCODE_CL	;@0D240
 	pop	cx	;@0D243
 	jmp	@@2	;@0D244
 ; DIR_EVEN: the EVEN directive.
@@ -19160,8 +19160,8 @@ NEED_OPERAND:	call	PARSE_OPERAND	;@0F90C
 @@1:	call	NEW_OPERAND	;@0F912
 	mov	cx, 0Dh	;@0F915
 	jmp	ERROR_REPORT	;@0F918
-; ENC_BTS_BSR: the encoder of BTS, BSR, MOVZX, CMPXCHG, ARPL, LSL, BOUND, ENTER, ENTERW, ENTERD, INS, OUTS, XCHG, TEST, CMP, ESC, IN, OUT, LEA, LES, RCR, MOV.
-ENC_BTS_BSR:	call	PARSE_OPERAND	;@0F91B
+; ENC_REG_RM: the common encoder of a register and a register-or-memory operand (many encoders end here).
+ENC_REG_RM:	call	PARSE_OPERAND	;@0F91B
 ; ENC_MOVS_CMPS: the encoder of MOVS, CMPS.
 ENC_MOVS_CMPS:	jne	@@1	;@0F91E
 	call	NEXT_TOKEN	;@0F920
@@ -19189,8 +19189,8 @@ ENC_MOVS_CMPS:	jne	@@1	;@0F91E
 	or	cx, 8000h	;@0F954
 @@4:	call	ERROR_REPORT	;@0F958
 	ret	;@0F95B
-; ENC_SHRD: the encoder of SHRD.
-ENC_SHRD:	call	PARSE_OPERAND	;@0F95C
+; ENC_DOUBLE_SHIFT_BODY: the body of ENC_DOUBLE_SHIFT.
+ENC_DOUBLE_SHIFT_BODY:	call	PARSE_OPERAND	;@0F95C
 	jne	@@1	;@0F95F
 	call	NEXT_TOKEN	;@0F961
 	jne	@@2	;@0F964
