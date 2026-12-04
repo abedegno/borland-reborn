@@ -133,7 +133,8 @@ CODE0	segment byte public 'CODE'
 ; that are always reported) at the current line, through ERROR_REPORT_FAR.
 ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@03208
 	ret	;@0320D
-L0320E:	call	MUL_32_RESULT	;@0320E
+; FAR_MUL_32_RESULT: a far entry (call and RETF) to MUL_32_RESULT.
+FAR_MUL_32_RESULT:	call	MUL_32_RESULT	;@0320E
 	retf	;@03211
 L03212:	mov	es, ax	;@03212
 	mov	ax, word ptr es:[10h]	;@03214
@@ -2459,7 +2460,7 @@ L13A01:	add	dx, word ptr ds:[5016h]	;@13A01
 	mov	di, word ptr es:[12h]	;@13A4B
 	mov	bx, word ptr es:[14h]	;@13A50
 	mov	cx, word ptr es:[16h]	;@13A55
-	call	far ptr L0320E	;@13A5A
+	call	far ptr FAR_MUL_32_RESULT	;@13A5A
 	add	bx, word ptr es:[6]	;@13A5F
 	adc	cx, word ptr es:[8]	;@13A64
 	pop	dx	;@13A69

@@ -43,7 +43,7 @@ DGROUP	group	DATA,BSS
 	public	LIST_NUMBER
 	public	L101BF
 	public	LIST_CLOSE_PAREN
-	public	L101EC
+	public	FAR_LIST_SOURCE_LINE
 	public	L101F0
 	public	L10207
 	public	L10216
@@ -67,7 +67,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0005A:far
 	extrn	L0005E:far
 	extrn	L00066:far
-	extrn	L0006A:far
+	extrn	FAR_SEGMENT_LOCATION:far
 	extrn	L0006E:far
 	extrn	L00072:far
 	extrn	FAR_FATAL_FILE_ERROR:far
@@ -895,7 +895,8 @@ LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
 	stosw	;@101E7
 	call	BUFFER_ADVANCE	;@101E8
 	retf	;@101EB
-L101EC:	call	LIST_SOURCE_LINE	;@101EC
+; FAR_LIST_SOURCE_LINE: a far entry (call and RETF) to LIST_SOURCE_LINE.
+FAR_LIST_SOURCE_LINE:	call	LIST_SOURCE_LINE	;@101EC
 	retf	;@101EF
 L101F0:	test	word ptr ds:[5198h], 400h	;@101F0
 	je	@@1	;@101F6
@@ -1856,7 +1857,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 @@7:	pop	es	;@10AC8
 	jmp	@@5	;@10AC9
 @@8:	ret	;@10ACB
-@@9:	call	far ptr L0006A	;@10ACC
+@@9:	call	far ptr FAR_SEGMENT_LOCATION	;@10ACC
 	mov	word ptr ds:[3976h], ax	;@10AD1
 	mov	word ptr ds:[3978h], dx	;@10AD4
 	call	far ptr L00066	;@10AD8

@@ -183,7 +183,8 @@ FOR_EACH_MEMBER:	push	es	;@0329E
 	call	word ptr [si+8]	;@03342
 	jmp	@@3	;@03345
 	db	0	;@03347
-L03348:	call	MUL_32_RESULT	;@03348
+; FAR_MUL_32_RESULT_2: a far entry (call and RETF) to MUL_32_RESULT.
+FAR_MUL_32_RESULT_2:	call	MUL_32_RESULT	;@03348
 	retf	;@0334B
 ; EMIT_INIT: clear the code emission state for a pass.
 EMIT_INIT:	xor	ax, ax	;@0334C
@@ -1122,7 +1123,7 @@ WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
 	mov	si, word ptr ds:[501Ch]	;@1425A
 	mov	di, word ptr ds:[501Eh]	;@1425E
 	mov	cx, dx	;@14262
-	call	far ptr L03348	;@14264
+	call	far ptr FAR_MUL_32_RESULT_2	;@14264
 	pop	di	;@14269
 	mov	dx, cx	;@1426A
 	mov	ax, bx	;@1426C

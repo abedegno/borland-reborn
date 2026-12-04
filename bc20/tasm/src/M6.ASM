@@ -128,7 +128,7 @@ DGROUP	group	DATA,BSS
 	extrn	CHECK_SEGMENT_NAME:near
 	extrn	DEFINE_SEGMENT:near
 	extrn	ADD_TO_GROUP:near
-	extrn	L014F8:near
+	extrn	SEGMENT_FRAME_SYMBOL:near
 	extrn	L0150E:near
 	extrn	L0152F:near
 	extrn	L0154B:near
@@ -209,7 +209,7 @@ DGROUP	group	DATA,BSS
 	extrn	LIST_NUMBER:far
 	extrn	L101BF:far
 	extrn	LIST_CLOSE_PAREN:far
-	extrn	L101EC:far
+	extrn	FAR_LIST_SOURCE_LINE:far
 	extrn	L101F0:far
 	extrn	L10207:far
 	extrn	L10216:far
@@ -3612,7 +3612,7 @@ L05363:	mov	es, word ptr ds:[5638h]	; "CS"	;@05363
 	je	@@2	;@0539E
 	push	es	;@053A0
 	mov	es, ax	;@053A1
-	call	L014F8	;@053A3
+	call	SEGMENT_FRAME_SYMBOL	;@053A3
 	pop	es	;@053A6
 	cmp	ax, word ptr es:[1Ah]	;@053A7
 	jmp	short @@2	;@053AC
@@ -8691,11 +8691,11 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[5162h]	;@08E14
 	push	es	;@08E4E
 	mov	es, ax	;@08E4F
 	call	L0150E	;@08E51
-	call	L014F8	;@08E54
+	call	SEGMENT_FRAME_SYMBOL	;@08E54
 	xchg	ax, dx	;@08E57
 	mov	es, ax	;@08E58
 	call	L0150E	;@08E5A
-	call	L014F8	;@08E5D
+	call	SEGMENT_FRAME_SYMBOL	;@08E5D
 	pop	es	;@08E60
 	cmp	ax, dx	;@08E61
 	je	@@2	;@08E63
@@ -10112,11 +10112,11 @@ L09D68:	test	word ptr ds:[5160h], 20h	;@09D68
 	push	es	;@09DC3
 	mov	es, ax	;@09DC4
 	call	L0150E	;@09DC6
-	call	L014F8	;@09DC9
+	call	SEGMENT_FRAME_SYMBOL	;@09DC9
 	xchg	ax, dx	;@09DCC
 	mov	es, ax	;@09DCD
 	call	L0150E	;@09DCF
-	call	L014F8	;@09DD2
+	call	SEGMENT_FRAME_SYMBOL	;@09DD2
 	pop	es	;@09DD5
 	cmp	ax, dx	;@09DD6
 	jne	@@1	;@09DD8
@@ -10836,7 +10836,7 @@ L0A4C8:	mov	ds, ax	;@0A4C8
 	je	@@4	;@0A506
 	push	es	;@0A508
 	mov	es, ax	;@0A509
-	call	L014F8	;@0A50B
+	call	SEGMENT_FRAME_SYMBOL	;@0A50B
 	pop	es	;@0A50E
 	cmp	ax, word ptr ds:[1Ah]	;@0A50F
 	je	@@2	;@0A513
@@ -10847,7 +10847,7 @@ L0A4C8:	mov	ds, ax	;@0A4C8
 	mov	ax, word ptr ds:[1Ah]	;@0A526
 	push	es	;@0A529
 	mov	es, ax	;@0A52A
-	call	L014F8	;@0A52C
+	call	SEGMENT_FRAME_SYMBOL	;@0A52C
 	pop	es	;@0A52F
 	cmp	ax, word ptr es:[18h]	;@0A530
 	jne	@@4	;@0A535
@@ -10950,7 +10950,7 @@ L0A60F:	je	L0A62F	;@0A60F
 	je	L0A62F	;@0A61A
 	push	es	;@0A61C
 	mov	es, ax	;@0A61D
-	call	L014F8	;@0A61F
+	call	SEGMENT_FRAME_SYMBOL	;@0A61F
 	pop	es	;@0A622
 	cmp	ax, bx	;@0A623
 	je	L0A62F	;@0A625
@@ -19074,7 +19074,7 @@ ASSEMBLE_STATEMENT:	xor	ax, ax	;@0F5E8
 FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	cmp	byte ptr ds:[519Fh], 0	;@0F604
 	je	@@2	;@0F609
-@@1:	call	far ptr L101EC	;@0F60B
+@@1:	call	far ptr FAR_LIST_SOURCE_LINE	;@0F60B
 	cmp	byte ptr ds:[51A0h], 0	;@0F610
 	ret	;@0F615
 @@2:	test	word ptr ds:[5198h], 20h	;@0F616

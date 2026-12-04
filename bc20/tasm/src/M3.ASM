@@ -101,7 +101,7 @@ DGROUP	group	DATA,BSS
 	public	CHECK_SEGMENT_NAME
 	public	DEFINE_SEGMENT
 	public	ADD_TO_GROUP
-	public	L014F8
+	public	SEGMENT_FRAME_SYMBOL
 	public	L0150E
 	public	L0152F
 	public	L0154B
@@ -691,7 +691,7 @@ OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	mov	cl, byte ptr es:[2]	;@114ED
 	dec	cl	;@114F2
 	push	es	;@114F4
-	call	far ptr L03200	;@114F5
+	call	far ptr FAR_NOTE_DEPENDENCY	;@114F5
 	pop	es	;@114FA
 	mov	word ptr es:[16h], ax	;@114FB
 @@2:	db	0E8h, 0D6h, 6	; call L11BD8	;@114FF
@@ -1132,7 +1132,7 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	pop	cx	;@11915
 	stc	;@11916
 	ret	;@11917
-@@18:	call	far ptr L031FC	;@11918
+@@18:	call	far ptr FAR_CHECK_OPEN_BLOCKS	;@11918
 	mov	cx, 4026h	;@1191D
 	db	0E9h, 7Ch, 5	; jmp ERROR_REPORT_FAR	;@11920
 @@19:	mov	al, 0Ah	;@11923
@@ -3890,7 +3890,9 @@ ADD_TO_GROUP:	mov	bh, byte ptr es:[7]	;@0148E
 	xor	al, al	;@014F3
 	dec	al	;@014F5
 @@6:	ret	;@014F7
-L014F8:	mov	al, byte ptr es:[7]	;@014F8
+; SEGMENT_FRAME_SYMBOL: AX = the symbol a segment ES is addressed through: its group when it is in one,
+; else itself.
+SEGMENT_FRAME_SYMBOL:	mov	al, byte ptr es:[7]	;@014F8
 	and	al, 3Fh	;@014FC
 	cmp	al, 5	;@014FE
 	jne	@@1	;@01500
@@ -7116,9 +7118,11 @@ NOTE_PASS_DEPENDENT:	cmp	word ptr ds:[38C6h], 0	;@031CE
 	pop	cx	;@031F9
 	pop	di	;@031FA
 @@2:	ret	;@031FB
-L031FC:	call	CHECK_OPEN_BLOCKS	;@031FC
+; FAR_CHECK_OPEN_BLOCKS: a far entry (call and RETF) to CHECK_OPEN_BLOCKS.
+FAR_CHECK_OPEN_BLOCKS:	call	CHECK_OPEN_BLOCKS	;@031FC
 	retf	;@031FF
-L03200:	call	NOTE_DEPENDENCY	;@03200
+; FAR_NOTE_DEPENDENCY: a far entry (call and RETF) to NOTE_DEPENDENCY.
+FAR_NOTE_DEPENDENCY:	call	NOTE_DEPENDENCY	;@03200
 	retf	;@03203
 ; FAR_SYMBOL_NAME_2: another far entry to SYMBOL_NAME.
 FAR_SYMBOL_NAME_2:	call	SYMBOL_NAME	;@03204

@@ -18,7 +18,7 @@ DGROUP	group	DATA,BSS
 	public	L0005A
 	public	L0005E
 	public	L00066
-	public	L0006A
+	public	FAR_SEGMENT_LOCATION
 	public	L0006E
 	public	L00072
 	public	FAR_FATAL_FILE_ERROR
@@ -90,9 +90,11 @@ L0002C:	mov	word ptr ds:[38BAh], sp	;@0002C
 	call	ASSEMBLE_LINE	;@00030
 	clc	;@00033
 	retf	;@00034
-L00035:	call	ASSEMBLE_DONE	;@00035
+; FAR_ASSEMBLE_DONE: a far entry (call and RETF) to ASSEMBLE_DONE.
+FAR_ASSEMBLE_DONE:	call	ASSEMBLE_DONE	;@00035
 	retf	;@00038
-L00039:	call	FREE_ALL_POOLS	;@00039
+; FAR_FREE_ALL_POOLS: a far entry (call and RETF) to FREE_ALL_POOLS.
+FAR_FREE_ALL_POOLS:	call	FREE_ALL_POOLS	;@00039
 	retf	;@0003C
 	db	0	;@0003D
 ; FAR_SYMBOL_NAME, FAR_ASSEMBLE_INIT, FAR_FATAL_FILE_ERROR, FAR_RESET_OPERANDS: far entries (call
@@ -119,7 +121,8 @@ L0005E:	call	L016B5	;@0005E
 	retf	;@00065
 L00066:	call	L0154B	;@00066
 	retf	;@00069
-L0006A:	call	SEGMENT_LOCATION	;@0006A
+; FAR_SEGMENT_LOCATION: a far entry (call and RETF) to SEGMENT_LOCATION.
+FAR_SEGMENT_LOCATION:	call	SEGMENT_LOCATION	;@0006A
 	retf	;@0006D
 L0006E:	call	L00E05	;@0006E
 	retf	;@00071
@@ -487,7 +490,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	add	word ptr ds:[9Ch], ax	;@1481A
 	clc	;@1481E
 @@20:	pushf	;@1481F
-	call	far ptr L00035	;@14820
+	call	far ptr FAR_ASSEMBLE_DONE	;@14820
 	mov	byte ptr ds:[36DBh], 0	;@14825
 	call	far ptr L0F9E4	;@1482A
 	cmp	byte ptr ds:[36DCh], 1	;@1482F
@@ -518,7 +521,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	call	@@27	;@1487E
 	mov	dx, 192h	;@14881
 	call	PRINT	;@14884
-	call	far ptr L00039	;@14887
+	call	far ptr FAR_FREE_ALL_POOLS	;@14887
 	cmp	ax, 0FFFh	;@1488C
 	ja	@@24	;@1488F
 	mov	cl, 4	;@14891
@@ -813,7 +816,7 @@ L14A96:	push	ds	;@14A96
 	db	50h, 1Eh, 0B8h
 	dw	seg DATA_START
 	db	8Eh, 0D8h, 80h, 3Eh, 0DBh, 36h, 1, 75h, 5, 9Ah
-	dd	L00035
+	dd	FAR_ASSEMBLE_DONE
 	db	0C6h, 6, 1Dh, 0, 3, 0E9h, 11h, 0FAh
 L14BEF:	mov	dx, bx	;@14BEF
 	mov	bx, 1	;@14BF1
