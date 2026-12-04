@@ -98,9 +98,9 @@ DGROUP	group	DATA,BSS
 	public	L0130D
 	public	CHECK_GROUP_NAME
 	public	DEFINE_GROUP_SYMBOL
-	public	L01357
-	public	L01374
-	public	L0148E
+	public	CHECK_SEGMENT_NAME
+	public	DEFINE_SEGMENT
+	public	ADD_TO_GROUP
 	public	L014F8
 	public	L0150E
 	public	L0152F
@@ -3740,7 +3740,9 @@ DEFINE_GROUP_SYMBOL:	test	byte ptr es:[7], 3Fh	;@0132A
 	pop	si	;@01351
 	mov	word ptr es:[0Eh], ax	;@01352
 @@1:	ret	;@01356
-L01357:	mov	bh, byte ptr es:[7]	;@01357
+; CHECK_SEGMENT_NAME: a SEGMENT's name must be new or a segment (kind 5, or 10h for one only
+; named so far); else ERROR_SYMBOL_KIND.
+CHECK_SEGMENT_NAME:	mov	bh, byte ptr es:[7]	;@01357
 	and	bh, 3Fh	;@0135C
 	je	@@2	;@0135F
 	cmp	bh, 10h	;@01361
@@ -3751,7 +3753,9 @@ L01357:	mov	bh, byte ptr es:[7]	;@01357
 @@2:	mov	bh, 1	;@0136C
 	jmp	CHECK_RESERVED_WORD	;@0136E
 @@3:	jmp	ERROR_SYMBOL_KIND	;@01371
-L01374:	test	bl, 2	;@01374
+; DEFINE_SEGMENT: make or reopen the segment ES with the attributes read (alignment, combine,
+; class, size), checking them against an earlier definition.
+DEFINE_SEGMENT:	test	bl, 2	;@01374
 	je	@@1	;@01377
 	and	di, di	;@01379
 	je	@@1	;@0137B
@@ -3845,7 +3849,9 @@ L01374:	test	bl, 2	;@01374
 	and	byte ptr es:[7], 0C0h	;@01481
 	or	byte ptr es:[7], 5	;@01487
 	ret	;@0148D
-L0148E:	mov	bh, byte ptr es:[7]	;@0148E
+; ADD_TO_GROUP: add the segment ES to the group AX: "Symbol is not a segment or already part of
+; group" when it cannot be.
+ADD_TO_GROUP:	mov	bh, byte ptr es:[7]	;@0148E
 	and	bh, 3Fh	;@01493
 	je	@@3	;@01496
 	cmp	bh, 10h	;@01498

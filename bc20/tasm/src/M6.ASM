@@ -125,9 +125,9 @@ DGROUP	group	DATA,BSS
 	extrn	L0130D:near
 	extrn	CHECK_GROUP_NAME:near
 	extrn	DEFINE_GROUP_SYMBOL:near
-	extrn	L01357:near
-	extrn	L01374:near
-	extrn	L0148E:near
+	extrn	CHECK_SEGMENT_NAME:near
+	extrn	DEFINE_SEGMENT:near
+	extrn	ADD_TO_GROUP:near
 	extrn	L014F8:near
 	extrn	L0150E:near
 	extrn	L0152F:near
@@ -15207,7 +15207,7 @@ L0CE5E:	mov	es, ax	;@0CE5E
 	push	cx	;@0CE62
 	push	di	;@0CE63
 	mov	ax, word ptr ds:[5784h]	; "DGROUP"	;@0CE64
-	call	L0148E	;@0CE67
+	call	ADD_TO_GROUP	;@0CE67
 	pop	di	;@0CE6A
 	pop	cx	;@0CE6B
 	pop	bx	;@0CE6C
@@ -17309,7 +17309,7 @@ GROUP_MEMBER:	call	NEXT_TOKEN	;@0E2F7
 	push	dx	;@0E30A
 	mov	ax, es	;@0E30B
 	mov	es, dx	;@0E30D
-	call	L0148E	;@0E30F
+	call	ADD_TO_GROUP	;@0E30F
 	pop	dx	;@0E312
 	pop	es	;@0E313
 	je	NOTE_UNDEFINED_2	;@0E314
@@ -17922,14 +17922,14 @@ WARN_ASSUME_32BIT:	test	word ptr ds:[5160h], 8	;@0E92E
 	mov	cx, 8073h	;@0E94D
 	call	ERROR_REPORT	;@0E950
 @@1:	mov	es, word ptr ds:[56BAh]	;@0E953
-	call	L01357	;@0E957
+	call	CHECK_SEGMENT_NAME	;@0E957
 	jne	@@2	;@0E95A
 	mov	ax, word ptr ds:[56E8h]	;@0E95C
 	call	XREF_DEF_IF_LISTING	;@0E95F
 	mov	bl, byte ptr ds:[56EDh]	;@0E962
 	mov	bh, byte ptr ds:[56ECh]	;@0E966
 	mov	di, word ptr ds:[56EAh]	;@0E96A
-	call	L01374	;@0E96E
+	call	DEFINE_SEGMENT	;@0E96E
 	mov	ax, word ptr ds:[56BAh]	;@0E971
 	jmp	SWITCH_SEGMENT	;@0E974
 @@2:	ret	;@0E977
