@@ -10,26 +10,26 @@ DGROUP	group	DATA,BSS
 	public	ERROR_REPORT
 	public	L03212
 	public	L0321E
-	public	L121FD
-	public	L12222
-	public	L12275
-	public	L12282
-	public	L1228F
-	public	L122AC
-	public	L122D6
+	public	APPEND_SOURCE_PLACE
+	public	APPEND_HEX_WORD
+	public	APPEND_ES_STRING
+	public	APPEND_STRING_BX
+	public	APPEND_TRIMMED
+	public	COUNT_ERROR
+	public	PRINT_ERROR
 	public	OBJ_INIT
 	public	L1232B
 	public	L1233F
 	public	L12358
 	public	L12371
 	public	L1238A
-	public	L12474
-	public	L12488
-	public	L124A7
-	public	L124C0
-	public	L124D3
-	public	L124E8
-	public	L124F8
+	public	OBJ_DATA_FIXUP
+	public	OBJ_DATA_FIXUP_6
+	public	OBJ_DATA_FIXUP_7
+	public	OBJ_DATA_FIXUP_8
+	public	OBJ_DATA_FIXUP_4
+	public	OBJ_DATA_FIXUP_5
+	public	OBJ_DATA_ITER
 	public	L12502
 	public	NEW_OBJ_DOSSEG
 	public	NEW_OBJ_INCLUDELIB
@@ -146,9 +146,10 @@ CODE0	ends
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-L121FD:	mov	cx, ax	;@121FD
+; APPEND_SOURCE_PLACE: a file's name and "(line)" (or ":" for the command line) for a message.
+APPEND_SOURCE_PLACE:	mov	cx, ax	;@121FD
 	mov	si, di	;@121FF
-	call	L12275	;@12201
+	call	APPEND_ES_STRING	;@12201
 	mov	ax, es	;@12204
 	mov	si, ds	;@12206
 	cmp	ax, si	;@12208
@@ -158,14 +159,15 @@ L121FD:	mov	cx, ax	;@121FD
 	inc	bx	;@12211
 	mov	ax, cx	;@12212
 	inc	ax	;@12214
-	call	L12242	;@12215
+	call	APPEND_DECIMAL	;@12215
 	mov	al, 29h	;@12218
 @@1:	mov	byte ptr [bx], al	;@1221A
 	inc	bx	;@1221C
 	mov	byte ptr [bx], 20h	;@1221D
 	inc	bx	;@12220
 	ret	;@12221
-L12222:	xchg	al, ah	;@12222
+; APPEND_HEX_WORD, APPEND_DECIMAL: AX in hex, or in decimal, at [BX] on.
+APPEND_HEX_WORD:	xchg	al, ah	;@12222
 	call	@@1	;@12224
 	mov	al, ah	;@12227
 @@1:	mov	ch, al	;@12229
@@ -181,7 +183,7 @@ L12222:	xchg	al, ah	;@12222
 @@3:	mov	byte ptr [bx], al	;@1223E
 	inc	bx	;@12240
 	ret	;@12241
-L12242:	mov	ch, 30h	;@12242
+APPEND_DECIMAL:	mov	ch, 30h	;@12242
 	mov	si, 2710h	;@12244
 	call	@@1	;@12247
 	mov	si, 3E8h	;@1224A
@@ -203,22 +205,26 @@ L12242:	mov	ch, 30h	;@12242
 	mov	byte ptr [bx], cl	;@12271
 	inc	bx	;@12273
 @@3:	ret	;@12274
-L12275:	mov	al, byte ptr es:[si]	;@12275
+; APPEND_ES_STRING, APPEND_STRING_BX: copy the zero-ended string at ES:SI (or DS:SI) to [BX] on,
+; BX left at its end (for building a message line).
+APPEND_ES_STRING:	mov	al, byte ptr es:[si]	;@12275
 	and	al, al	;@12278
 	je	L1228E	;@1227A
 	mov	byte ptr [bx], al	;@1227C
 	inc	bx	;@1227E
 	inc	si	;@1227F
-	jmp	L12275	;@12280
-L12282:	mov	al, byte ptr [si]	;@12282
+	jmp	APPEND_ES_STRING	;@12280
+APPEND_STRING_BX:	mov	al, byte ptr [si]	;@12282
 	and	al, al	;@12284
 	je	L1228E	;@12286
 	mov	byte ptr [bx], al	;@12288
 	inc	bx	;@1228A
 	inc	si	;@1228B
-	jmp	L12282	;@1228C
+	jmp	APPEND_STRING_BX	;@1228C
 L1228E:	ret	;@1228E
-L1228F:	jcxz	@@4	;@1228F
+; APPEND_TRIMMED: the CX characters at ES:DI to [BX] on, without leading blanks, controls as
+; blanks.
+APPEND_TRIMMED:	jcxz	@@4	;@1228F
 @@1:	mov	al, byte ptr es:[di]	;@12291
 	cmp	al, 21h	;@12294
 	jae	@@3	;@12296
@@ -234,7 +240,8 @@ L1228F:	jcxz	@@4	;@1228F
 	inc	di	;@122A8
 	loop	@@2	;@122A9
 @@4:	ret	;@122AB
-L122AC:	inc	word ptr ds:[38C0h]	;@122AC
+; COUNT_ERROR: count an error or a warning, and stop at the most allowed.
+COUNT_ERROR:	inc	word ptr ds:[38C0h]	;@122AC
 	mov	ax, word ptr ds:[38D0h]	;@122B0
 	cmp	ax, word ptr ds:[38C0h]	;@122B3
 	jae	@@1	;@122B7
@@ -247,7 +254,9 @@ L122AC:	inc	word ptr ds:[38C0h]	;@122AC
 	jae	@@2	;@122D0
 	mov	word ptr ds:[38BEh], ax	;@122D2
 @@2:	ret	;@122D5
-L122D6:	test	word ptr ds:[38C4h], 2000h	;@122D6
+; PRINT_ERROR: one recorded error: its source line under /z, then the message line, through
+; the routine at [4EE2h].
+PRINT_ERROR:	test	word ptr ds:[38C4h], 2000h	;@122D6
 	je	@@1	;@122DC
 	call	ERROR_SOURCE_LINE	;@122DE
 	mov	bx, 4EE8h	;@122E1
@@ -394,10 +403,13 @@ L1238A:	cmp	word ptr ds:[4FF8h], 0	;@1238A
 	mov	word ptr es:[6], 8	;@1246B
 	pop	es	;@12472
 	ret	;@12473
-L12474:	push	ax	;@12474
+; OBJ_DATA_FIXUP, OBJ_DATA_FIXUP_6, OBJ_DATA_FIXUP_7, OBJ_DATA_FIXUP_8, OBJ_DATA_FIXUP_4,
+; OBJ_DATA_FIXUP_5, OBJ_DATA_ITER: entries of a segment's data stream: fixups of each kind (the
+; entry's first byte), and an iterated block.
+OBJ_DATA_FIXUP:	push	ax	;@12474
 	push	cx	;@12475
 	mov	cx, 4	;@12476
-	call	L12580	;@12479
+	call	OBJ_DATA_ROOM	;@12479
 	pop	cx	;@1247C
 	pop	bx	;@1247D
 	mov	al, 0	;@1247E
@@ -407,11 +419,11 @@ L12474:	push	ax	;@12474
 	mov	al, cl	;@12484
 	stosb	;@12486
 	retf	;@12487
-L12488:	push	di	;@12488
+OBJ_DATA_FIXUP_6:	push	di	;@12488
 	push	cx	;@12489
 	push	ax	;@1248A
 	mov	cx, 0Fh	;@1248B
-	call	L12580	;@1248E
+	call	OBJ_DATA_ROOM	;@1248E
 	mov	al, 6	;@12491
 	stosb	;@12493
 	pop	ax	;@12494
@@ -429,11 +441,11 @@ L12488:	push	di	;@12488
 	pop	ax	;@124A4
 	stosw	;@124A5
 	retf	;@124A6
-L124A7:	push	di	;@124A7
+OBJ_DATA_FIXUP_7:	push	di	;@124A7
 	push	cx	;@124A8
 	push	ax	;@124A9
 	mov	cx, 0Ah	;@124AA
-	call	L12580	;@124AD
+	call	OBJ_DATA_ROOM	;@124AD
 	mov	al, 7	;@124B0
 	stosb	;@124B2
 	pop	ax	;@124B3
@@ -447,10 +459,10 @@ L124A7:	push	di	;@124A7
 	pop	ax	;@124BD
 	stosw	;@124BE
 	retf	;@124BF
-L124C0:	push	cx	;@124C0
+OBJ_DATA_FIXUP_8:	push	cx	;@124C0
 	push	ax	;@124C1
 	mov	cx, 6	;@124C2
-	call	L12580	;@124C5
+	call	OBJ_DATA_ROOM	;@124C5
 	mov	al, 8	;@124C8
 	stosb	;@124CA
 	pop	ax	;@124CB
@@ -460,9 +472,9 @@ L124C0:	push	cx	;@124C0
 	mov	ax, bp	;@124CF
 	stosw	;@124D1
 	retf	;@124D2
-L124D3:	push	ax	;@124D3
+OBJ_DATA_FIXUP_4:	push	ax	;@124D3
 	mov	cx, 7	;@124D4
-	call	L12580	;@124D7
+	call	OBJ_DATA_ROOM	;@124D7
 	pop	cx	;@124DA
 	mov	al, 4	;@124DB
 	stosb	;@124DD
@@ -473,8 +485,8 @@ L124D3:	push	ax	;@124D3
 	mov	ax, dx	;@124E4
 	stosw	;@124E6
 	retf	;@124E7
-L124E8:	mov	cx, 5	;@124E8
-	call	L12580	;@124EB
+OBJ_DATA_FIXUP_5:	mov	cx, 5	;@124E8
+	call	OBJ_DATA_ROOM	;@124EB
 	mov	al, 5	;@124EE
 	stosb	;@124F0
 	mov	ax, bx	;@124F1
@@ -482,8 +494,8 @@ L124E8:	mov	cx, 5	;@124E8
 	mov	ax, dx	;@124F4
 	stosw	;@124F6
 	retf	;@124F7
-L124F8:	mov	cx, 1	;@124F8
-	call	L12580	;@124FB
+OBJ_DATA_ITER:	mov	cx, 1	;@124F8
+	call	OBJ_DATA_ROOM	;@124FB
 	mov	al, 1	;@124FE
 	stosb	;@12500
 	retf	;@12501
@@ -506,7 +518,7 @@ L12502:	cmp	cx, word ptr ds:[4FFCh]	;@12502
 	mov	ah, bl	;@12535
 	mov	bx, ax	;@12537
 	mov	cx, 3	;@12539
-	call	L12580	;@1253C
+	call	OBJ_DATA_ROOM	;@1253C
 	mov	al, 3	;@1253F
 	stosb	;@12541
 	mov	al, bl	;@12542
@@ -522,7 +534,7 @@ L12502:	cmp	cx, word ptr ds:[4FFCh]	;@12502
 	mov	word ptr ds:[4FFCh], cx	;@1255D
 	mov	word ptr ds:[4FFEh], bp	;@12561
 	mov	cx, 0Bh	;@12565
-	call	L12580	;@12568
+	call	OBJ_DATA_ROOM	;@12568
 	mov	al, 2	;@1256B
 	stosb	;@1256D
 	mov	ax, bp	;@1256E
@@ -536,7 +548,9 @@ L12502:	cmp	cx, word ptr ds:[4FFCh]	;@12502
 	mov	ax, dx	;@1257C
 	stosw	;@1257E
 	retf	;@1257F
-L12580:	mov	ax, word ptr ds:[4FF6h]	;@12580
+; OBJ_DATA_ROOM: room for CX bytes in the current segment-data block ([4FF6h]; a new one past
+; 400h): ES:DI where they go.
+OBJ_DATA_ROOM:	mov	ax, word ptr ds:[4FF6h]	;@12580
 	and	ax, ax	;@12583
 	je	@@2	;@12585
 	mov	es, ax	;@12587
@@ -563,7 +577,7 @@ L12580:	mov	ax, word ptr ds:[4FF6h]	;@12580
 	mov	byte ptr es:[4], 5	;@125B1
 	mov	byte ptr es:[5], 40h	;@125B7
 	mov	word ptr es:[6], 8	;@125BD
-	jmp	L12580	;@125C4
+	jmp	OBJ_DATA_ROOM	;@125C4
 L125C6:	mov	cx, word ptr ds:[4FF8h]	;@125C6
 	jcxz	L12608	;@125CA
 	mov	word ptr ds:[4FF8h], 0	;@125CC

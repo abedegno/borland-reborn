@@ -237,13 +237,13 @@ DGROUP	group	DATA,BSS
 	extrn	L108C1:far
 	extrn	SYMTAB_VALUE_LINE:far
 	extrn	L10BAA:far
-	extrn	L121FD:near
-	extrn	L12222:near
-	extrn	L12275:near
-	extrn	L12282:near
-	extrn	L1228F:far
-	extrn	L122AC:near
-	extrn	L122D6:near
+	extrn	APPEND_SOURCE_PLACE:near
+	extrn	APPEND_HEX_WORD:near
+	extrn	APPEND_ES_STRING:near
+	extrn	APPEND_STRING_BX:near
+	extrn	APPEND_TRIMMED:far
+	extrn	COUNT_ERROR:near
+	extrn	PRINT_ERROR:near
 	extrn	L1232B:far
 	extrn	L12358:far
 	extrn	NEW_OBJ_GROUP:far
@@ -837,7 +837,7 @@ L11631:	mov	dx, word ptr ds:[4ED4h]	;@11631
 	retf	;@11649
 L1164A:	cmp	word ptr ds:[4EC2h], 0	;@1164A
 	je	@@1	;@1164F
-	db	0E8h, 0DDh, 4	; call L11B31	;@11651
+	db	0E8h, 0DDh, 4	; call CLOSE_LRU_FILE	;@11651
 	jmp	L1164A	;@11654
 @@1:	mov	cx, word ptr ds:[4EBAh]	;@11656
 @@2:	jcxz	@@3	;@1165A
@@ -1277,7 +1277,7 @@ OPEN_SOURCE_FILE:	test	byte ptr es:[3], 80h	;@11A62
 	cmp	word ptr ds:[4EC8h], 0	;@11A6A
 	jne	@@1	;@11A6F
 	push	es	;@11A71
-	db	0E8h, 0BCh, 0	; call L11B31	;@11A72
+	db	0E8h, 0BCh, 0	; call CLOSE_LRU_FILE	;@11A72
 	pop	es	;@11A75
 @@1:	push	es	;@11A76
 	mov	ax, word ptr es:[0]	;@11A77
@@ -1345,7 +1345,8 @@ L11B04:	mov	dx, word ptr es:[1Eh]	;@11B04
 	jmp	short @@4	;@11B2A
 @@3:	mov	word ptr ds:[4EBEh], cx	;@11B2C
 @@4:	ret	;@11B30
-L11B31:	mov	es, word ptr ds:[4EC2h]	;@11B31
+; CLOSE_LRU_FILE: close the least recently used source file (it is reopened when needed).
+CLOSE_LRU_FILE:	mov	es, word ptr ds:[4EC2h]	;@11B31
 	inc	word ptr ds:[4EC8h]	;@11B35
 	and	byte ptr es:[3], 7Fh	;@11B39
 	mov	bx, word ptr es:[26h]	;@11B3F
@@ -1703,7 +1704,7 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	pop	ds	;@11F21
 	jmp	short @@5	;@11F22
 @@4:	mov	word ptr ds:[4EDAh], dx	;@11F24
-@@5:	db	0E8h, 81h, 3	; call L122AC	;@11F28
+@@5:	db	0E8h, 81h, 3	; call COUNT_ERROR	;@11F28
 	db	0E9h, 0C2h, 0	; jmp @@19	;@11F2B
 @@6:	mov	bx, es	;@11F2E
 @@7:	mov	ax, word ptr ds:[4EDEh]	;@11F30
@@ -1775,7 +1776,7 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 @@17:	mov	word ptr ds:[4EDAh], dx	;@11FE0
 @@18:	mov	word ptr es:[2], ax	;@11FE4
 	mov	word ptr es:[0], cx	;@11FE8
-	db	0E8h, 0BCh, 2	; call L122AC	;@11FED
+	db	0E8h, 0BCh, 2	; call COUNT_ERROR	;@11FED
 @@19:	mov	ax, word ptr ds:[4EDAh]	;@11FF0
 	mov	word ptr ds:[4EE0h], ax	;@11FF3
 	test	word ptr es:[4], 4000h	;@11FF6
@@ -1833,7 +1834,7 @@ REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 	dec	word ptr ds:[4EE6h]	;@12080
 @@2:	dec	word ptr ds:[4EE4h]	;@12084
 	push	es	;@12088
-	db	0E8h, 4Ah, 2	; call L122D6	;@12089
+	db	0E8h, 4Ah, 2	; call PRINT_ERROR	;@12089
 	pop	es	;@1208C
 	mov	cx, word ptr es:[0]	;@1208D
 	jmp	@@1	;@12092
@@ -1854,7 +1855,7 @@ REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 	push	ss	;@120B8
 	pop	ds	;@120B9
 	push	es	;@120BA
-	db	0E8h, 18h, 2	; call L122D6	;@120BB
+	db	0E8h, 18h, 2	; call PRINT_ERROR	;@120BB
 	pop	es	;@120BE
 	mov	ax, es	;@120BF
 	mov	dx, 1	;@120C1
@@ -1864,7 +1865,7 @@ REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 @@5:	test	word ptr es:[4], 4000h	;@120C9
 	je	@@6	;@120D0
 	push	es	;@120D2
-	call	L122D6	;@120D3
+	call	PRINT_ERROR	;@120D3
 	pop	es	;@120D6
 @@6:	mov	ax, word ptr es:[0]	;@120D7
 	and	ax, ax	;@120DB
@@ -1915,7 +1916,7 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	mov	si, 1A59h	;@1213A
 	je	@@1	;@1213D
 	mov	si, 1A56h	;@1213F
-@@1:	call	L12282	;@12142
+@@1:	call	APPEND_STRING_BX	;@12142
 	push	es	;@12145
 	mov	ax, word ptr es:[8]	;@12146
 	mov	dx, word ptr es:[6]	;@1214A
@@ -1925,7 +1926,7 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	push	cs	;@12154
 	call	L116B9	;@12155
 	pop	ax	;@12158
-	call	L121FD	;@12159
+	call	APPEND_SOURCE_PLACE	;@12159
 	pop	es	;@1215C
 	push	es	;@1215D
 	mov	ax, word ptr es:[8]	;@1215E
@@ -1936,7 +1937,7 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	pop	ax	;@1216C
 	and	dl, dl	;@1216D
 	je	@@2	;@1216F
-	call	L121FD	;@12171
+	call	APPEND_SOURCE_PLACE	;@12171
 @@2:	pop	es	;@12174
 	mov	ax, word ptr es:[4]	;@12175
 	and	ax, 7FFh	;@12179
@@ -1950,37 +1951,37 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	test	word ptr es:[4], 1000h	;@1218D
 	db	74h, 17h	; je @@3	;@12194
 	mov	si, 1A5Fh	;@12196
-	call	L12282	;@12199
+	call	APPEND_STRING_BX	;@12199
 	push	es	;@1219C
 	mov	es, word ptr es:[0Ah]	;@1219D
 	call	far ptr L03204	;@121A2
-	db	0E8h, 0E5h, 0	; call L1228F	;@121A7
+	db	0E8h, 0E5h, 0	; call APPEND_TRIMMED	;@121A7
 	db	7	; pop es	;@121AA
 	jmp	short @@6	;@121AB
 @@3:	test	word ptr es:[4], 2000h	;@121AD
 	je	@@4	;@121B4
 	mov	si, 1A5Fh	;@121B6
-	call	L12282	;@121B9
+	call	APPEND_STRING_BX	;@121B9
 	push	es	;@121BC
 	mov	dx, word ptr es:[0Ah]	;@121BD
 	push	cs	;@121C2
 	call	L116B9	;@121C3
 	mov	si, di	;@121C6
-	call	L12275	;@121C8
+	call	APPEND_ES_STRING	;@121C8
 	pop	es	;@121CB
 	jmp	short @@6	;@121CC
 @@4:	test	word ptr es:[4], 800h	;@121CE
 	je	@@6	;@121D5
 	mov	si, 1A62h	;@121D7
-	call	L12282	;@121DA
+	call	APPEND_STRING_BX	;@121DA
 	mov	cx, word ptr es:[0Ch]	;@121DD
 	jcxz	@@5	;@121E2
 	mov	ax, cx	;@121E4
-	call	L12222	;@121E6
+	call	APPEND_HEX_WORD	;@121E6
 @@5:	mov	ax, word ptr es:[0Ah]	;@121E9
-	call	L12222	;@121ED
+	call	APPEND_HEX_WORD	;@121ED
 	mov	si, 1A67h	;@121F0
-	call	L12282	;@121F3
+	call	APPEND_STRING_BX	;@121F3
 @@6:	mov	byte ptr [bx], 0	;@121F6
 	inc	bx	;@121F9
 	mov	di, bx	;@121FA

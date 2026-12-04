@@ -252,13 +252,13 @@ DGROUP	group	DATA,BSS
 	extrn	L12358:far
 	extrn	L12371:far
 	extrn	L1238A:far
-	extrn	L12474:far
-	extrn	L12488:far
-	extrn	L124A7:far
-	extrn	L124C0:far
-	extrn	L124D3:far
-	extrn	L124E8:far
-	extrn	L124F8:far
+	extrn	OBJ_DATA_FIXUP:far
+	extrn	OBJ_DATA_FIXUP_6:far
+	extrn	OBJ_DATA_FIXUP_7:far
+	extrn	OBJ_DATA_FIXUP_8:far
+	extrn	OBJ_DATA_FIXUP_4:far
+	extrn	OBJ_DATA_FIXUP_5:far
+	extrn	OBJ_DATA_ITER:far
 	extrn	L12502:far
 	extrn	NEW_OBJ_DOSSEG:far
 	extrn	NEW_OBJ_INCLUDELIB:far
@@ -426,7 +426,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	call	far ptr ADDRESS_HANDLE	;@0352D
 	pop	bp	;@03532
 	pop	di	;@03533
-	call	far ptr L12488	;@03534
+	call	far ptr OBJ_DATA_FIXUP_6	;@03534
 	pop	si	;@03539
 	ret	;@0353A
 @@5:	push	es	;@0353B
@@ -465,7 +465,7 @@ L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
 	call	far ptr ADDRESS_HANDLE	;@0358B
 	pop	di	;@03590
 	mov	bp, bx	;@03591
-	call	far ptr L124A7	;@03593
+	call	far ptr OBJ_DATA_FIXUP_7	;@03593
 	pop	si	;@03598
 	ret	;@03599
 @@5:	call	SYMBOL_NAME	;@0359A
@@ -498,7 +498,7 @@ L035C9:	mov	ax, es	;@035C9
 	call	SYMBOL_NAME	;@035D0
 	call	far ptr ADDRESS_HANDLE	;@035D3
 	mov	bp, bx	;@035D8
-	call	far ptr L124C0	;@035DA
+	call	far ptr OBJ_DATA_FIXUP_8	;@035DA
 	ret	;@035DF
 @@1:	call	SYMBOL_NAME	;@035E0
 	call	far ptr ADDRESS_HANDLE	;@035E3
@@ -1027,13 +1027,13 @@ NOTE_INCLUDELIB:	test	byte ptr ds:[38D7h], 3	;@03B09
 L03B25:	test	byte ptr ds:[38D7h], 3	;@03B25
 	jne	@@1	;@03B2A
 	push	si	;@03B2C
-	call	far ptr L12474	;@03B2D
+	call	far ptr OBJ_DATA_FIXUP	;@03B2D
 	pop	si	;@03B32
 @@1:	ret	;@03B33
 L03B34:	test	byte ptr ds:[38D7h], 3	;@03B34
 	jne	@@1	;@03B39
 	push	si	;@03B3B
-	call	far ptr L124F8	;@03B3C
+	call	far ptr OBJ_DATA_ITER	;@03B3C
 	pop	si	;@03B41
 @@1:	ret	;@03B42
 ; QDEBUG_B: the ?DEBUG option B.
@@ -1043,7 +1043,7 @@ QDEBUG_B:	test	byte ptr ds:[38D7h], 3	;@03B43
 	mov	ax, word ptr ds:[5188h]	;@03B4B
 	mov	bx, word ptr ds:[5154h]	;@03B4E
 	mov	dx, word ptr ds:[5156h]	;@03B52
-	call	far ptr L124D3	;@03B56
+	call	far ptr OBJ_DATA_FIXUP_4	;@03B56
 	pop	si	;@03B5B
 @@1:	ret	;@03B5C
 ; QDEBUG_E: the ?DEBUG option E.
@@ -1052,7 +1052,7 @@ QDEBUG_E:	test	byte ptr ds:[38D7h], 3	;@03B5D
 	push	si	;@03B64
 	mov	bx, word ptr ds:[5154h]	;@03B65
 	mov	dx, word ptr ds:[5156h]	;@03B69
-	call	far ptr L124E8	;@03B6D
+	call	far ptr OBJ_DATA_FIXUP_5	;@03B6D
 	pop	si	;@03B72
 @@1:	ret	;@03B73
 L03B74:	test	byte ptr ds:[38D7h], 3	;@03B74
@@ -1078,7 +1078,7 @@ L03B74:	test	byte ptr ds:[38D7h], 3	;@03B74
 	pop	ax	;@03B9A
 	pop	di	;@03B9B
 	pop	si	;@03B9C
-	call	far ptr L12488	;@03B9D
+	call	far ptr OBJ_DATA_FIXUP_6	;@03B9D
 	pop	si	;@03BA2
 @@1:	ret	;@03BA3
 L03BA4:	test	byte ptr ds:[38D7h], 3	;@03BA4
@@ -1294,7 +1294,7 @@ L03DAB:	mov	word ptr ds:[5196h], ax	;@03DAB
 	mov	ax, word ptr ds:[5188h]	;@03DD9
 	mov	bx, word ptr ds:[5154h]	;@03DDC
 	mov	dx, word ptr ds:[5156h]	;@03DE0
-	call	far ptr L124D3	;@03DE4
+	call	far ptr OBJ_DATA_FIXUP_4	;@03DE4
 	pop	es	;@03DE9
 	pop	si	;@03DEA
 	ret	;@03DEB
@@ -1385,7 +1385,7 @@ L03E95:	cmp	word ptr ds:[515Ch], 0	;@03E95
 	jmp	short @@2	;@03EC8
 @@1:	mov	bx, word ptr ds:[5154h]	;@03ECA
 	mov	dx, word ptr ds:[5156h]	;@03ECE
-@@2:	call	far ptr L124E8	;@03ED2
+@@2:	call	far ptr OBJ_DATA_FIXUP_5	;@03ED2
 	pop	es	;@03ED7
 	pop	si	;@03ED8
 @@3:	mov	word ptr ds:[515Ch], 0	;@03ED9
