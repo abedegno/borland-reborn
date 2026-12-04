@@ -15176,15 +15176,17 @@ L0CF13:	mov	dx, ax	;@0CF13
 	jne	L0CF58	;@0CF18
 L0CF1A:	mov	ax, word ptr ds:[5160h]	;@0CF1A
 	and	ax, 0F2FFh	;@0CF1D
-	jmp	short L0CF2F	;@0CF20
+	jmp	short SET_PROCESSOR	;@0CF20
 L0CF22:	mov	dx, ax	;@0CF22
 	db	0E8h, 0B0h, 29h	; call L0F8D7	;@0CF24
 	jne	L0CF58	;@0CF27
 L0CF29:	mov	ax, word ptr ds:[5160h]	;@0CF29
 	and	ax, 0F261h	;@0CF2C
-L0CF2F:	or	ax, dx	;@0CF2F
+; SET_PROCESSOR: the processor directives' common end: the processor flags ([5160h]) set, @Cpu
+; updated, the default segment size chosen.
+SET_PROCESSOR:	or	ax, dx	;@0CF2F
 	mov	word ptr ds:[5160h], ax	;@0CF31
-	db	0E8h, 0D5h, 25h	; call L0F50C	;@0CF34
+	db	0E8h, 0D5h, 25h	; call SET_CPU_EQUATE	;@0CF34
 	test	word ptr ds:[5160h], 8	;@0CF37
 	mov	bx, 56C4h	;@0CF3D
 	mov	byte ptr [bx], 32h	;@0CF40
@@ -15354,9 +15356,9 @@ DIR_PCT_OUT:	call	L0F8D7	;@0D0D1
 DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call L0F8D7	;@0D0DF
 	jne	L0D11D	;@0D0E2
 	call	NEXT_TOKEN	;@0D0E4
-	jne	L0D114	;@0D0E7
+	jne	ERROR_NEED_QUOTED_2	;@0D0E7
 	call	L0067F	;@0D0E9
-	jne	L0D114	;@0D0EC
+	jne	ERROR_NEED_QUOTED_2	;@0D0EC
 	add	si, 2	;@0D0EE
 	mov	es, ax	;@0D0F1
 	call	SYMBOL_NAME	;@0D0F3
@@ -15373,7 +15375,8 @@ L0D0FB:	test	byte ptr ds:[38D7h], 3	;@0D0FB
 	call	L00000	;@0D10D
 	pop	si	;@0D110
 	db	0E9h, 26h, 27h	; jmp END_OF_STATEMENT	;@0D111
-L0D114:	mov	cx, 7Ch	;@0D114
+; ERROR_NEED_QUOTED_2: "Need quoted string" (another copy).
+ERROR_NEED_QUOTED_2:	mov	cx, 7Ch	;@0D114
 	call	ERROR_REPORT	;@0D117
 	db	0E9h, 1Dh, 27h	; jmp END_OF_STATEMENT	;@0D11A
 L0D11D:	jmp	TOKENIZE_REST	;@0D11D
@@ -18815,7 +18818,7 @@ SET_DATE_TIME_EQUATES:	call	far ptr GET_DATE	;@0F453
 	mov	es, word ptr ds:[575Eh]	; "@FileName"	;@0F4C1
 	mov	ax, dx	;@0F4C5
 	call	L0F529	;@0F4C7
-@@4:	call	L0F50C	;@0F4CA
+@@4:	call	SET_CPU_EQUATE	;@0F4CA
 	mov	al, byte ptr ds:[58AAh]	;@0F4CD
 	call	@@5	;@0F4D0
 	mov	word ptr ds:[210Bh], ax	;@0F4D3
@@ -18845,7 +18848,8 @@ SET_DATE_TIME_EQUATES:	call	far ptr GET_DATE	;@0F453
 	add	al, 3Ah	;@0F507
 	xchg	al, ah	;@0F509
 	ret	;@0F50B
-L0F50C:	mov	ax, word ptr ds:[5160h]	;@0F50C
+; SET_CPU_EQUATE: @Cpu's value from the processor flags, as text.
+SET_CPU_EQUATE:	mov	ax, word ptr ds:[5160h]	;@0F50C
 	mov	cx, ax	;@0F50F
 	and	ax, 0D9Eh	;@0F511
 	or	al, 1	;@0F514
