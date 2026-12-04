@@ -243,10 +243,10 @@ DGROUP	group	DATA,BSS
 	extrn	L116B9:far
 	extrn	L11751:far
 	extrn	COMPARE_SOURCE_POSITIONS:far
-	extrn	L11E07:far
+	extrn	ERRORS_INIT:far
 	extrn	L11E1C:far
-	extrn	L1200E:far
-	extrn	L12018:far
+	extrn	ERRORS_REWIND:far
+	extrn	REPORT_ERRORS_HERE:far
 	extrn	L12310:far
 	extrn	L1233F:far
 	extrn	L12358:far
@@ -18152,7 +18152,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	L0334C	;@0F034
 	call	far ptr L12310	;@0F037
 	call	far ptr L0FD9E	;@0F03C
-	call	far ptr L11E07	;@0F041
+	call	far ptr ERRORS_INIT	;@0F041
 	call	L047A2	;@0F046
 	call	L05292	;@0F049
 	mov	ax, word ptr ds:[58A6h]	;@0F04C
@@ -18280,7 +18280,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	db	0E8h, 93h, 11h	; call L00351	;@0F1BB
 	db	9Ah, 0C8h, 2Dh	;@0F1BE
 	dw	seg L0F9B0
-	call	far ptr L1200E	;@0F1C3
+	call	far ptr ERRORS_REWIND	;@0F1C3
 	mov	byte ptr ds:[38D8h], 0	;@0F1C8
 	cmp	byte ptr ds:[38DEh], 0	;@0F1CD
 	db	75h, 69h	; jne @@11	;@0F1D2
@@ -18631,7 +18631,7 @@ L0F5E8:	xor	ax, ax	;@0F5E8
 	mov	byte ptr ds:[38D8h], al	;@0F5F6
 	mov	si, ax	;@0F5F9
 	jmp	word ptr ds:[5734h]	;@0F5FB
-L0F5FF:	call	far ptr L12018	;@0F5FF
+L0F5FF:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	cmp	byte ptr ds:[519Fh], 0	;@0F604
 	je	@@2	;@0F609
 @@1:	call	far ptr L101EC	;@0F60B

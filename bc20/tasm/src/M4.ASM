@@ -75,8 +75,8 @@ DGROUP	group	DATA,BSS
 	extrn	HANDLE_ADDRESS:near
 	extrn	L11699:near
 	extrn	ERROR_REPORT_FAR:far
-	extrn	L120E3:near
-	extrn	L12124:near
+	extrn	ERROR_SOURCE_LINE:near
+	extrn	FORMAT_ERROR:near
 	extrn	L13ADA:near
 	extrn	L13B2C:near
 	extrn	L13B4E:near
@@ -249,14 +249,14 @@ L122AC:	inc	word ptr ds:[38C0h]	;@122AC
 @@2:	ret	;@122D5
 L122D6:	test	word ptr ds:[38C4h], 2000h	;@122D6
 	je	@@1	;@122DC
-	call	L120E3	;@122DE
+	call	ERROR_SOURCE_LINE	;@122DE
 	mov	bx, 4EE8h	;@122E1
 	mov	cx, 0FFFFh	;@122E4
 	sub	di, bx	;@122E7
 	push	es	;@122E9
 	call	word ptr ds:[4EE2h]	;@122EA
 	pop	es	;@122EE
-@@1:	call	L12124	;@122EF
+@@1:	call	FORMAT_ERROR	;@122EF
 	push	di	;@122F2
 	push	word ptr es:[4]	;@122F3
 	mov	ax, word ptr es:[8]	;@122F8

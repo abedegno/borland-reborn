@@ -180,14 +180,14 @@ DGROUP	group	DATA,BSS
 	public	L11751
 	public	L11763
 	public	COMPARE_SOURCE_POSITIONS
-	public	L11E07
+	public	ERRORS_INIT
 	public	L11E1C
 	public	ERROR_REPORT_FAR
-	public	L1200E
-	public	L12018
-	public	L12051
-	public	L120E3
-	public	L12124
+	public	ERRORS_REWIND
+	public	REPORT_ERRORS_HERE
+	public	REPORT_ERRORS
+	public	ERROR_SOURCE_LINE
+	public	FORMAT_ERROR
 	public	L00843
 	public	L00641
 	public	L01D8D
@@ -1587,7 +1587,8 @@ L11DD4:	test	byte ptr ds:[38D7h], 0Fh	;@11DD4
 	ret	;@11E04
 @@2:	stc	;@11E05
 	ret	;@11E06
-L11E07:	xor	ax, ax	;@11E07
+; ERRORS_INIT: no errors recorded ([4EDAh] on).
+ERRORS_INIT:	xor	ax, ax	;@11E07
 	mov	word ptr ds:[4EDAh], ax	;@11E09
 	mov	word ptr ds:[4EDCh], ax	;@11E0C
 	mov	word ptr ds:[4EDEh], ax	;@11E0F
@@ -1598,7 +1599,7 @@ L11E07:	xor	ax, ax	;@11E07
 L11E1C:	mov	ax, word ptr ds:[4EDAh]	;@11E1C
 @@1:	and	ax, ax	;@11E1F
 	jne	@@2	;@11E21
-	db	0E9h, 0E8h, 1	; jmp L1200E	;@11E23
+	db	0E9h, 0E8h, 1	; jmp ERRORS_REWIND	;@11E23
 @@2:	mov	es, ax	;@11E26
 	push	word ptr es:[0]	;@11E28
 	mov	cx, word ptr es:[4]	;@11E2D
@@ -1778,11 +1779,13 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	pop	ax	;@1200B
 	pop	es	;@1200C
 	retf	;@1200D
-L1200E:	mov	ax, word ptr ds:[4EDAh]	;@1200E
+; ERRORS_REWIND: start reporting from the first recorded error again.
+ERRORS_REWIND:	mov	ax, word ptr ds:[4EDAh]	;@1200E
 	mov	word ptr ds:[4EDEh], ax	;@12011
 	mov	word ptr ds:[4EE0h], ax	;@12014
 	retf	;@12017
-L12018:	mov	cx, word ptr ds:[4EE0h]	;@12018
+; REPORT_ERRORS_HERE: report the recorded errors that belong before the current line.
+REPORT_ERRORS_HERE:	mov	cx, word ptr ds:[4EE0h]	;@12018
 @@1:	jcxz	@@3	;@1201C
 	mov	es, cx	;@1201E
 	mov	ax, word ptr ds:[5152h]	;@12020
@@ -1794,7 +1797,7 @@ L12018:	mov	cx, word ptr ds:[4EE0h]	;@12018
 	jb	@@3	;@12035
 	jne	@@2	;@12037
 	push	es	;@12039
-	db	0E8h, 0E7h, 0	; call L12124	;@1203A
+	db	0E8h, 0E7h, 0	; call FORMAT_ERROR	;@1203A
 	mov	si, 4EE8h	;@1203D
 	push	cs	;@12040
 	call	L100A6	;@12041
@@ -1803,7 +1806,8 @@ L12018:	mov	cx, word ptr ds:[4EE0h]	;@12018
 	mov	word ptr ds:[4EE0h], cx	;@1204A
 	jmp	@@1	;@1204E
 @@3:	retf	;@12050
-L12051:	mov	word ptr ds:[4EE2h], si	;@12051
+; REPORT_ERRORS: report every recorded error, each through the routine SI ([4EE2h]).
+REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 	mov	ax, word ptr ds:[38D0h]	;@12055
 	mov	word ptr ds:[4EE4h], ax	;@12058
 	mov	ax, word ptr ds:[38D2h]	;@1205B
@@ -1858,7 +1862,8 @@ L12051:	mov	word ptr ds:[4EE2h], si	;@12051
 	je	@@3	;@120DD
 	mov	es, ax	;@120DF
 	jmp	@@5	;@120E1
-L120E3:	push	es	;@120E3
+; ERROR_SOURCE_LINE: (/z) the source line an error belongs to, read again from its file.
+ERROR_SOURCE_LINE:	push	es	;@120E3
 	mov	dx, word ptr es:[6]	;@120E4
 	mov	ax, word ptr es:[8]	;@120E9
 	push	cs	;@120ED
@@ -1891,7 +1896,9 @@ L120E3:	push	es	;@120E3
 	stosb	;@12121
 	pop	es	;@12122
 	ret	;@12123
-L12124:	mov	bx, 4EE8h	;@12124
+; FORMAT_ERROR: an error message line at 4EE8h: its kind's prefix (by 4000h and 8000h), the
+; file and line, and the message.
+FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	test	word ptr es:[4], 4000h	;@12127
 	mov	si, 1A5Ch	;@1212E
 	jne	@@1	;@12131

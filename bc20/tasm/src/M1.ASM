@@ -61,7 +61,7 @@ DGROUP	group	DATA,BSS
 	extrn	DOS_DELETE:far
 	extrn	FIND_FIRST:far
 	extrn	FIND_NEXT:far
-	extrn	L12051:near
+	extrn	REPORT_ERRORS:near
 	extrn	DATA_START:byte
 	extrn	L1B810:byte
 	extrn	L0150E:near
@@ -140,7 +140,7 @@ L0F9B0:	db	0E8h, 91h, 0FFh	; call L1B810+16692	;@0F9B0
 L0F9B6:	mov	si, 13h	;@0F9B6
 	mov	word ptr ds:[38BAh], sp	;@0F9B9
 	push	cs	;@0F9BD
-	call	L12051	;@0F9BE
+	call	REPORT_ERRORS	;@0F9BE
 	clc	;@0F9C1
 	retf	;@0F9C2
 	db	9Ah	;@0F9C3

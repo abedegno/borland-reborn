@@ -83,7 +83,7 @@ DGROUP	group	DATA,BSS
 	extrn	L11699:near
 	extrn	L116B9:near
 	extrn	L11763:near
-	extrn	L12051:near
+	extrn	REPORT_ERRORS:near
 	extrn	L1455E:far
 
 C0F9B	segment byte public 'CODE'
@@ -2304,7 +2304,7 @@ SYMTAB_START:	mov	es, word ptr ds:[3962h]	;@10EFB
 L10F66:	mov	byte ptr ds:[399Ah], 0	;@10F66
 	mov	si, 15C3h	;@10F6B
 	push	cs	;@10F6E
-	call	L12051	;@10F6F
+	call	REPORT_ERRORS	;@10F6F
 	ret	;@10F72
 L10F73:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	mov	si, bx	;@10F78
