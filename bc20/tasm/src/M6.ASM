@@ -96,9 +96,9 @@ DGROUP	group	DATA,BSS
 	extrn	FREE_PARAGRAPH:near
 	extrn	DEFINE_MACRO_SYMBOL:near
 	extrn	DEFINE_MACRO_SYMBOL_2:near
-	extrn	L00958:near
-	extrn	L0095C:near
-	extrn	L0099B:near
+	extrn	ADD_MACRO_ARG:near
+	extrn	ADD_MACRO_LOCAL:near
+	extrn	MACRO_STORE_LINE:near
 	extrn	L00A11:near
 	extrn	L00A29:near
 	extrn	L00A81:near
@@ -16338,7 +16338,7 @@ L0D9A6:	db	0E8h, 8, 16h	; call L0EFB1	;@0D9A6
 @@4:	call	NEXT_TOKEN	;@0D9F1
 	jne	@@5	;@0D9F4
 	cmp	ax, word ptr ds:[5752h]	; "RETURNS"	;@0D9F6
-	je	L0DA78	;@0D9FA
+	je	PARSE_RETURNS	;@0D9FA
 @@5:	test	byte ptr ds:[51A3h], 20h	;@0D9FC
 	je	L0DA26	;@0DA01
 	push	si	;@0DA03
@@ -16366,13 +16366,13 @@ L0DA2C:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 @@1:	call	NEXT_TOKEN	;@0DA48
 	jne	L0DA8C	;@0DA4B
 	cmp	ax, word ptr ds:[580Ah]	; "="	;@0DA4D
-	jne	L0DA78	;@0DA51
+	jne	PARSE_RETURNS	;@0DA51
 	add	si, 2	;@0DA53
 	call	NEXT_TOKEN	;@0DA56
-	jne	L0DA8F	;@0DA59
+	jne	ERROR_ARG_SIZE	;@0DA59
 	mov	ax, dx	;@0DA5B
 	call	L0066E	;@0DA5D
-	je	L0DA8F	;@0DA60
+	je	ERROR_ARG_SIZE	;@0DA60
 	add	si, 2	;@0DA62
 	mov	cx, ax	;@0DA65
 	mov	ax, word ptr ds:[56E2h]	;@0DA67
@@ -16380,7 +16380,8 @@ L0DA2C:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 	sub	ax, word ptr ds:[56E0h]	;@0DA6E
 	sbb	dx, 0	;@0DA72
 	call	L075EC	;@0DA75
-L0DA78:	call	NEXT_TOKEN	;@0DA78
+; PARSE_RETURNS: ARG's RETURNS part: the arguments that stay on the stack.
+PARSE_RETURNS:	call	NEXT_TOKEN	;@0DA78
 	jne	L0DA8C	;@0DA7B
 	cmp	ax, word ptr ds:[5752h]	; "RETURNS"	;@0DA7D
 	jne	L0DA8C	;@0DA81
@@ -16388,7 +16389,8 @@ L0DA78:	call	NEXT_TOKEN	;@0DA78
 	mov	bx, 0DAC9h	;@0DA86
 	call	PARSE_LIST	;@0DA89
 L0DA8C:	db	0E9h, 0ABh, 1Dh	; jmp END_OF_STATEMENT	;@0DA8C
-L0DA8F:	mov	cx, 5Ah	;@0DA8F
+; ERROR_ARG_SIZE: "Missing argument size variable".
+ERROR_ARG_SIZE:	mov	cx, 5Ah	;@0DA8F
 	call	ERROR_REPORT	;@0DA92
 	db	0E9h, 0A2h, 1Dh	; jmp END_OF_STATEMENT	;@0DA95
 L0DA98:	call	L0ECF6	;@0DA98
@@ -16437,7 +16439,8 @@ DIR_USES:	call	L0F8D7	;@0DAEA
 	call	PARSE_LIST	;@0DB0E
 	jmp	END_OF_STATEMENT	;@0DB11
 @@3:	jmp	TOKENIZE_REST	;@0DB14
-L0DB17:	call	NEXT_TOKEN	;@0DB17
+; USES_REGISTER: one register of a USES list (eight at most).
+USES_REGISTER:	call	NEXT_TOKEN	;@0DB17
 	jne	@@3	;@0DB1A
 	call	L0066E	;@0DB1C
 	je	@@2	;@0DB1F
@@ -16710,7 +16713,7 @@ DIR_PCT:	db	0E8h, 49h, 1Ah	; call L0F856	;@0DE0A
 	call	L01D75	;@0DE14
 	pop	si	;@0DE17
 	push	es	;@0DE18
-	call	L0099B	;@0DE19
+	call	MACRO_STORE_LINE	;@0DE19
 	pop	es	;@0DE1C
 	mov	ax, word ptr ds:[5744h]	; "MACRO"	;@0DE1D
 	push	es	;@0DE20
@@ -16753,7 +16756,7 @@ DIR_IRP:	call	L0F8D7	;@0DE76
 	call	L0066E	;@0DE89
 	je	@@3	;@0DE8C
 	mov	es, word ptr ds:[56BCh]	;@0DE8E
-	call	L00958	;@0DE92
+	call	ADD_MACRO_ARG	;@0DE92
 	add	si, 2	;@0DE95
 	call	NEXT_TOKEN	;@0DE98
 	jne	@@2	;@0DE9B
@@ -16785,7 +16788,7 @@ DIR_IRPC:	call	L0F8D7	;@0DED0
 	call	L0066E	;@0DEE3
 	je	@@3	;@0DEE6
 	mov	es, word ptr ds:[56BCh]	;@0DEE8
-	call	L00958	;@0DEEC
+	call	ADD_MACRO_ARG	;@0DEEC
 	add	si, 2	;@0DEEF
 	call	NEXT_TOKEN	;@0DEF2
 	jne	@@2	;@0DEF5
@@ -16811,19 +16814,21 @@ L0DF2A:	call	L0F8D7	;@0DF2A
 	call	L00692	;@0DF2F
 	sub	si, 2	;@0DF32
 	mov	ax, dx	;@0DF35
-	jmp	short L0DF56	;@0DF37
+	jmp	short DEFINE_MACRO	;@0DF37
 ; DIR_MACRO: the MACRO directive.
 DIR_MACRO:	call	L0F8D7	;@0DF39
 	jne	L0DF99	;@0DF3C
 	call	L01D7A	;@0DF3E
-	jne	L0DF93	;@0DF41
+	jne	ERROR_MACRO_ID	;@0DF41
 	call	L0066E	;@0DF43
-	je	L0DF93	;@0DF46
+	je	ERROR_MACRO_ID	;@0DF46
 	test	word ptr ds:[5160h], 1000h	;@0DF48
-	jne	L0DF56	;@0DF4E
+	jne	DEFINE_MACRO	;@0DF4E
 	mov	cx, 6Fh	;@0DF50
 	jmp	ERROR_REPORT	;@0DF53
-L0DF56:	mov	es, ax	;@0DF56
+; DEFINE_MACRO: MACRO with its name (AX): the symbol made a macro, then its dummy arguments and
+; its body stored.
+DEFINE_MACRO:	mov	es, ax	;@0DF56
 	call	CHECK_MACRO_NAME	;@0DF58
 	jne	L0DF99	;@0DF5B
 	call	XREF_DEF_IF_LISTING	;@0DF5D
@@ -16837,7 +16842,7 @@ L0DF56:	mov	es, ax	;@0DF56
 	je	@@2	;@0DF74
 	add	si, 2	;@0DF76
 	mov	es, word ptr ds:[56BCh]	;@0DF79
-	call	L00958	;@0DF7D
+	call	ADD_MACRO_ARG	;@0DF7D
 	call	L01D7A	;@0DF80
 	jne	L0DF9C	;@0DF83
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0DF85
@@ -16845,7 +16850,8 @@ L0DF56:	mov	es, ax	;@0DF56
 @@2:	mov	cx, 43h	;@0DF8B
 	call	ERROR_REPORT	;@0DF8E
 	jmp	short L0DF9C	;@0DF91
-L0DF93:	mov	cx, 45h	;@0DF93
+; ERROR_MACRO_ID: "Missing macro ID".
+ERROR_MACRO_ID:	mov	cx, 45h	;@0DF93
 	call	ERROR_REPORT	;@0DF96
 L0DF99:	jmp	L0E083	;@0DF99
 L0DF9C:	mov	word ptr ds:[56EEh], 1	;@0DF9C
@@ -16867,7 +16873,7 @@ L0DFC5:	call	L0066E	;@0DFC5
 	je	@@1	;@0DFC8
 	add	si, 2	;@0DFCA
 	mov	es, word ptr ds:[56BCh]	;@0DFCD
-	call	L0095C	;@0DFD1
+	call	ADD_MACRO_LOCAL	;@0DFD1
 	call	L01D7A	;@0DFD4
 	jne	L0DFA2	;@0DFD7
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0DFD9
@@ -16878,7 +16884,7 @@ L0DFC5:	call	L0066E	;@0DFC5
 L0DFE7:	ret	;@0DFE7
 L0DFE8:	mov	es, word ptr ds:[56BCh]	;@0DFE8
 	mov	si, word ptr ds:[56F4h]	;@0DFEC
-	call	L0099B	;@0DFF0
+	call	MACRO_STORE_LINE	;@0DFF0
 	db	0E8h, 61h, 15h	; call L0F557	;@0DFF3
 	mov	word ptr ds:[56F4h], si	;@0DFF6
 	xor	si, si	;@0DFFA
@@ -16926,7 +16932,7 @@ L0E006:	mov	word ptr ds:[56F6h], cx	;@0E006
 	push	bx	;@0E06A
 	mov	byte ptr [bx], 0Dh	;@0E06B
 	mov	es, word ptr ds:[56BCh]	;@0E06E
-	call	L0099B	;@0E072
+	call	MACRO_STORE_LINE	;@0E072
 	pop	bx	;@0E075
 	pop	ax	;@0E076
 	mov	byte ptr [bx], al	;@0E077
@@ -17091,7 +17097,7 @@ USES_LIST:	call	L0EFB1	;@0E228
 	jne	@@1	;@0E233
 	mov	cx, 8085h	;@0E235
 	call	ERROR_REPORT	;@0E238
-@@1:	call	L0DB17	;@0E23B
+@@1:	call	USES_REGISTER	;@0E23B
 	je	@@1	;@0E23E
 	call	NEXT_TOKEN	;@0E240
 	jne	L0E25B	;@0E243

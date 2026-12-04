@@ -67,9 +67,9 @@ DGROUP	group	DATA,BSS
 	public	FREE_PARAGRAPH
 	public	DEFINE_MACRO_SYMBOL
 	public	DEFINE_MACRO_SYMBOL_2
-	public	L00958
-	public	L0095C
-	public	L0099B
+	public	ADD_MACRO_ARG
+	public	ADD_MACRO_LOCAL
+	public	MACRO_STORE_LINE
 	public	L00A11
 	public	L00A29
 	public	L00A81
@@ -2951,10 +2951,12 @@ DEFINE_MACRO_SYMBOL:	mov	bx, 1A55h	;@00933
 DEFINE_MACRO_SYMBOL_2:	call	DEFINE_MACRO_SYMBOL	;@0094E
 	or	byte ptr es:[6], 1	;@00951
 	ret	;@00957
-L00958:	xor	bl, bl	;@00958
-	jmp	short L0095E	;@0095A
-L0095C:	mov	bl, 1	;@0095C
-L0095E:	mov	dx, ax	;@0095E
+; ADD_MACRO_ARG, ADD_MACRO_LOCAL, ADD_MACRO_NAME: add a dummy argument (or a LOCAL name) to the
+; macro ES's list: "Duplicate dummy argument" when it is there.
+ADD_MACRO_ARG:	xor	bl, bl	;@00958
+	jmp	short ADD_MACRO_NAME	;@0095A
+ADD_MACRO_LOCAL:	mov	bl, 1	;@0095C
+ADD_MACRO_NAME:	mov	dx, ax	;@0095E
 	mov	di, 0Ah	;@00960
 @@1:	mov	cx, word ptr es:[di]	;@00963
 	jcxz	@@2	;@00966
@@ -2975,7 +2977,8 @@ L0095E:	mov	dx, ax	;@0095E
 @@3:	mov	di, dx	;@00993
 	mov	cx, 1046h	;@00995
 	jmp	ERROR_REPORT	;@00998
-L0099B:	mov	bx, si	;@0099B
+; MACRO_STORE_LINE: keep a line of a macro's body (to its carriage return; ";;" comments left out).
+MACRO_STORE_LINE:	mov	bx, si	;@0099B
 	xor	cx, cx	;@0099D
 @@1:	inc	cx	;@0099F
 	lodsb	;@009A0
