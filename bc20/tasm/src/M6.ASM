@@ -280,10 +280,10 @@ DGROUP	group	DATA,BSS
 	extrn	L12A16:far
 	extrn	L12AB6:far
 	extrn	L12BD6:far
-	extrn	L12C9B:far
+	extrn	OBJ_FREE_ALL:far
 	extrn	L12CCA:far
-	extrn	L12D51:far
-	extrn	L12D6A:far
+	extrn	OBJ_FREE_POOL:far
+	extrn	WRITE_OBJECT_MODULE:far
 	extrn	L12E56:far
 	extrn	DATA_START:byte
 	extrn	L00843:near
@@ -18198,7 +18198,7 @@ L0F0A1:	push	ax	;@0F0A1
 	jae	@@1	;@0F0BE
 	call	L05319	;@0F0C0
 	jae	@@1	;@0F0C3
-	call	far ptr L12D51	;@0F0C5
+	call	far ptr OBJ_FREE_POOL	;@0F0C5
 	jae	@@1	;@0F0CA
 	call	far ptr L0FDA5	;@0F0CC
 @@1:	pop	bp	;@0F0D1
@@ -18359,13 +18359,13 @@ L0F0D7:	xor	al, al	;@0F0D7
 	mov	si, word ptr ds:[58AEh]	;@0F2DB
 	mov	bx, word ptr ds:[572Ah]	;@0F2DF
 	mov	byte ptr ds:[58B8h], 0FFh	;@0F2E3
-	call	far ptr L12D6A	;@0F2E8
+	call	far ptr WRITE_OBJECT_MODULE	;@0F2E8
 	mov	byte ptr ds:[58B8h], 0	;@0F2ED
 	mov	byte ptr ds:[58B9h], 0FFh	;@0F2F2
 @@17:	mov	si, word ptr ds:[58B2h]	;@0F2F7
 	cmp	byte ptr [si], 0	;@0F2FB
 	db	74h, 42h	; je @@18	;@0F2FE
-	call	far ptr L12C9B	;@0F300
+	call	far ptr OBJ_FREE_ALL	;@0F300
 	mov	byte ptr ds:[38D7h], 11h	;@0F305
 	mov	di, word ptr ds:[58AEh]	;@0F30A
 	mov	dx, word ptr ds:[58B2h]	;@0F30E
@@ -18423,7 +18423,7 @@ L0F399:	call	far ptr L1160D	;@0F399
 	jae	@@3	;@0F3B1
 @@4:	call	L05319	;@0F3B3
 	jae	@@4	;@0F3B6
-@@5:	call	far ptr L12D51	;@0F3B8
+@@5:	call	far ptr OBJ_FREE_POOL	;@0F3B8
 	jae	@@5	;@0F3BD
 	call	far ptr L0F9E5	;@0F3BF
 	ret	;@0F3C4
