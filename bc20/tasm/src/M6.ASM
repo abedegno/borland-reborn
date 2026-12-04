@@ -15426,12 +15426,14 @@ DIR_ALIGN:	db	0E8h, 57h, 27h	; call L0F8D7	;@0D17D
 	call	PARSE_OPERAND	;@0D182
 	jne	@@1	;@0D185
 	call	OPERAND_VALUE	;@0D187
-	jcxz	L0D19A	;@0D18A
+	jcxz	ALIGN_TO	;@0D18A
 @@1:	test	word ptr ds:[5160h], 8	;@0D18C
 	mov	ax, 4	;@0D192
-	jne	L0D19A	;@0D195
+	jne	ALIGN_TO	;@0D195
 	mov	ax, 2	;@0D197
-L0D19A:	cmp	word ptr ds:[5194h], 0	;@0D19A
+; ALIGN_TO: ALIGN and EVEN: pad the location counter to a multiple of AX (NOPs in code, zeros in
+; data); in a segment aligned less strictly, "Segment alignment not strict enough".
+ALIGN_TO:	cmp	word ptr ds:[5194h], 0	;@0D19A
 	jne	L0D1DD	;@0D19F
 	mov	cx, word ptr ds:[5162h]	;@0D1A1
 	jcxz	L0D1D8	;@0D1A5
@@ -15440,17 +15442,18 @@ L0D19A:	cmp	word ptr ds:[5194h], 0	;@0D19A
 	dec	cx	;@0D1AB
 	xor	bx, bx	;@0D1AC
 @@1:	shr	ax, 1	;@0D1AE
-	jb	L0D1C8	;@0D1B0
+	jb	ALIGN_BY_SEGMENT	;@0D1B0
 	inc	bl	;@0D1B2
 	cmp	bl, 10h	;@0D1B4
 	jne	@@1	;@0D1B7
-L0D1B9:	test	word ptr ds:[5166h], 2	;@0D1B9
+WARN_ALIGNMENT:	test	word ptr ds:[5166h], 2	;@0D1B9
 	jne	@@1	;@0D1BF
 	ret	;@0D1C1
 @@1:	mov	cx, 8059h	;@0D1C2
 	jmp	ERROR_REPORT	;@0D1C5
-L0D1C8:	and	ax, ax	;@0D1C8
-	jne	L0D1B9	;@0D1CA
+; ALIGN_BY_SEGMENT: the alignment check by the segment's own alignment (the table at 1FF0h).
+ALIGN_BY_SEGMENT:	and	ax, ax	;@0D1C8
+	jne	WARN_ALIGNMENT	;@0D1CA
 	push	cx	;@0D1CC
 	cmp	bl, 5	;@0D1CD
 	jae	L0D1FC	;@0D1D0
@@ -15472,7 +15475,7 @@ L0D1F2:	call	L006F5	;@0D1F2
 	jmp	short L0D1FF	;@0D1FA
 L0D1FC:	call	L00713	;@0D1FC
 L0D1FF:	jne	@@1	;@0D1FF
-	call	L0D1B9	;@0D201
+	call	WARN_ALIGNMENT	;@0D201
 @@1:	pop	cx	;@0D204
 @@2:	mov	ax, word ptr ds:[5154h]	;@0D205
 	test	ax, cx	;@0D208
@@ -15507,7 +15510,7 @@ L0D1FF:	jne	@@1	;@0D1FF
 DIR_EVEN:	call	L0F8D7	;@0D246
 	jne	L0D1E6	;@0D249
 	mov	ax, 2	;@0D24B
-	jmp	L0D19A	;@0D24E
+	jmp	ALIGN_TO	;@0D24E
 ; DIR_EVENDATA: the EVENDATA directive.
 DIR_EVENDATA:	call	L0F8D7	;@0D251
 	jne	L0D1E6	;@0D254
@@ -15571,32 +15574,33 @@ DIR_ORG:	call	L0F8D7	;@0D2C6
 ; DIR_ERR: the .ERR and ERR directives.
 DIR_ERR:	call	L0F8D7	;@0D2EE
 	jne	L0D2C3	;@0D2F1
-L0D2F3:	mov	cx, 3Bh	;@0D2F3
+; USER_ERROR: "User generated error" (the ERR and .ERR directives).
+USER_ERROR:	mov	cx, 3Bh	;@0D2F3
 	call	ERROR_REPORT	;@0D2F6
 	db	0E9h, 3Eh, 25h	; jmp END_OF_STATEMENT	;@0D2F9
 ; DIR_ERRIF: the .ERRNZ and ERRIF directives.
 DIR_ERRIF:	call	L0F8D7	;@0D2FC
 	jne	L0D35F	;@0D2FF
-	call	L0D4BD	;@0D301
-	jne	L0D2F3	;@0D304
+	call	IF_VALUE	;@0D301
+	jne	USER_ERROR	;@0D304
 	jmp	END_OF_STATEMENT	;@0D306
 ; DIR_ERRIFE: the .ERRE and ERRIFE directives.
 DIR_ERRIFE:	call	L0F8D7	;@0D309
 	jne	L0D35F	;@0D30C
-	call	L0D4BD	;@0D30E
-	je	L0D2F3	;@0D311
+	call	IF_VALUE	;@0D30E
+	je	USER_ERROR	;@0D311
 	jmp	END_OF_STATEMENT	;@0D313
 ; DIR_ERRIF1: the .ERR1 and ERRIF1 directives.
 DIR_ERRIF1:	call	L0F8D7	;@0D316
 	jne	L0D35F	;@0D319
 	test	byte ptr ds:[38D7h], 8	;@0D31B
-	je	L0D2F3	;@0D320
+	je	USER_ERROR	;@0D320
 	jmp	END_OF_STATEMENT	;@0D322
 ; DIR_ERRIF2: the .ERR2 and ERRIF2 directives.
 DIR_ERRIF2:	call	L0F8D7	;@0D325
 	jne	L0D35F	;@0D328
 	test	byte ptr ds:[38D7h], 8	;@0D32A
-	jne	L0D2F3	;@0D32F
+	jne	USER_ERROR	;@0D32F
 	cmp	word ptr ds:[38C6h], 0	;@0D331
 	je	@@1	;@0D336
 	mov	byte ptr ds:[38DEh], 0FFh	;@0D338
@@ -15611,7 +15615,7 @@ DIR_ERRIFDEF:	call	L0F8D7	;@0D350
 	jne	L0D35F	;@0D353
 	call	L0D4CB	;@0D355
 	je	@@1	;@0D358
-	jmp	L0D2F3	;@0D35A
+	jmp	USER_ERROR	;@0D35A
 @@1:	jmp	END_OF_STATEMENT	;@0D35C
 L0D35F:	jmp	TOKENIZE_REST	;@0D35F
 ; DIR_ERRIFNDEF: the .ERRNDEF and ERRIFNDEF directives.
@@ -15619,83 +15623,85 @@ DIR_ERRIFNDEF:	call	L0F8D7	;@0D362
 	jne	L0D35F	;@0D365
 	call	L0D4CB	;@0D367
 	jne	@@1	;@0D36A
-	jmp	L0D2F3	;@0D36C
+	jmp	USER_ERROR	;@0D36C
 @@1:	jmp	END_OF_STATEMENT	;@0D36E
 ; DIR_ERRIFDIF: the .ERRDIF and ERRIFDIF directives.
 DIR_ERRIFDIF:	call	L0F8D7	;@0D371
 	jne	L0D391	;@0D374
-	call	L0D4F3	;@0D376
+	call	COMPARE_TEXT_ARGS	;@0D376
 	je	@@1	;@0D379
-	jmp	L0D2F3	;@0D37B
+	jmp	USER_ERROR	;@0D37B
 @@1:	jmp	END_OF_STATEMENT	;@0D37E
 ; DIR_ERRIFIDN: the .ERRIDN and ERRIFIDN directives.
 DIR_ERRIFIDN:	call	L0F8D7	;@0D381
 	jne	L0D391	;@0D384
-	call	L0D4F3	;@0D386
+	call	COMPARE_TEXT_ARGS	;@0D386
 	jne	@@1	;@0D389
-	jmp	L0D2F3	;@0D38B
+	jmp	USER_ERROR	;@0D38B
 @@1:	jmp	END_OF_STATEMENT	;@0D38E
 L0D391:	ret	;@0D391
 ; DIR_ERRIFDIFI: the .ERRDIFI and ERRIFDIFI directives.
 DIR_ERRIFDIFI:	db	0E8h, 42h, 25h	; call L0F8D7	;@0D392
 	jne	L0D391	;@0D395
-	call	L0D4FB	;@0D397
+	call	COMPARE_TEXT_ARGS_I	;@0D397
 	je	@@1	;@0D39A
-	jmp	L0D2F3	;@0D39C
+	jmp	USER_ERROR	;@0D39C
 @@1:	db	0E9h, 98h, 24h	; jmp END_OF_STATEMENT	;@0D39F
 ; DIR_ERRIFIDNI: the .ERRIDNI and ERRIFIDNI directives.
 DIR_ERRIFIDNI:	call	L0F8D7	;@0D3A2
 	jne	L0D391	;@0D3A5
-	call	L0D4FB	;@0D3A7
+	call	COMPARE_TEXT_ARGS_I	;@0D3A7
 	jne	@@1	;@0D3AA
-	jmp	L0D2F3	;@0D3AC
+	jmp	USER_ERROR	;@0D3AC
 @@1:	jmp	END_OF_STATEMENT	;@0D3AF
 ; DIR_ERRIFB: the .ERRB and ERRIFB directives.
 DIR_ERRIFB:	call	L0F8D7	;@0D3B2
 	jne	L0D391	;@0D3B5
-	call	L0D55C	;@0D3B7
+	call	TEXT_ARG_BLANK	;@0D3B7
 	jne	L0D391	;@0D3BA
 	mov	cx, 3Bh	;@0D3BC
 	jmp	ERROR_REPORT	;@0D3BF
 ; DIR_ERRIFNB: the .ERRNB and ERRIFNB directives.
 DIR_ERRIFNB:	call	L0F8D7	;@0D3C2
 	jne	L0D391	;@0D3C5
-	call	L0D55C	;@0D3C7
+	call	TEXT_ARG_BLANK	;@0D3C7
 	je	L0D391	;@0D3CA
 	mov	cx, 3Bh	;@0D3CC
 	jmp	ERROR_REPORT	;@0D3CF
 ; DIR_IF: the IF directive.
 DIR_IF:	call	L0F8C3	;@0D3D2
-	jne	L0D431	;@0D3D5
-	call	L0D4BD	;@0D3D7
-	jne	L0D436	;@0D3DA
-	jmp	short L0D416	;@0D3DC
+	jne	IF_SKIPPED	;@0D3D5
+	call	IF_VALUE	;@0D3D7
+	jne	IF_TRUE	;@0D3DA
+	jmp	short IF_FALSE	;@0D3DC
 ; DIR_IFE: the IFE directive.
 DIR_IFE:	call	L0F8C3	;@0D3DE
-	jne	L0D431	;@0D3E1
-	call	L0D4BD	;@0D3E3
-	je	L0D436	;@0D3E6
-	jmp	short L0D416	;@0D3E8
+	jne	IF_SKIPPED	;@0D3E1
+	call	IF_VALUE	;@0D3E3
+	je	IF_TRUE	;@0D3E6
+	jmp	short IF_FALSE	;@0D3E8
 ; DIR_IF1: the IF1 directive.
 DIR_IF1:	call	L0F8C3	;@0D3EA
-	jne	L0D431	;@0D3ED
+	jne	IF_SKIPPED	;@0D3ED
 	test	byte ptr ds:[38D7h], 8	;@0D3EF
-	jne	L0D416	;@0D3F4
+	jne	IF_FALSE	;@0D3F4
 	call	NOTE_PASS_DEPENDENT_2	;@0D3F6
-	jmp	short L0D436	;@0D3F9
+	jmp	short IF_TRUE	;@0D3F9
 ; DIR_IF2: the IF2 directive.
 DIR_IF2:	call	L0F8C3	;@0D3FB
-	jne	L0D431	;@0D3FE
+	jne	IF_SKIPPED	;@0D3FE
 	test	byte ptr ds:[38D7h], 8	;@0D400
-	jne	L0D436	;@0D405
+	jne	IF_TRUE	;@0D405
 	call	NOTE_PASS_DEPENDENT_2	;@0D407
-	jmp	short L0D416	;@0D40A
+	jmp	short IF_FALSE	;@0D40A
 ; DIR_IFDEF: the IFDEF directive.
 DIR_IFDEF:	call	L0F8C3	;@0D40C
-	jne	L0D431	;@0D40F
+	jne	IF_SKIPPED	;@0D40F
 	call	L0D4CB	;@0D411
-	jne	L0D436	;@0D414
-L0D416:	mov	al, byte ptr ds:[51A6h]	;@0D416
+	jne	IF_TRUE	;@0D414
+; IF_FALSE, IF_SKIPPED, IF_TRUE: a conditional begins ([51A6h] the depth): false (assembly off
+; from this level, [51A7h]), inside a false block already, or true.
+IF_FALSE:	mov	al, byte ptr ds:[51A6h]	;@0D416
 	inc	al	;@0D419
 	mov	byte ptr ds:[51A6h], al	;@0D41B
 	mov	byte ptr ds:[51A7h], al	;@0D41E
@@ -15703,9 +15709,9 @@ L0D416:	mov	al, byte ptr ds:[51A6h]	;@0D416
 	test	word ptr ds:[5160h], 2000h	;@0D426
 	je	L0D44C	;@0D42C
 	db	0E9h, 9, 24h	; jmp END_OF_STATEMENT	;@0D42E
-L0D431:	inc	byte ptr ds:[51A6h]	;@0D431
+IF_SKIPPED:	inc	byte ptr ds:[51A6h]	;@0D431
 	ret	;@0D435
-L0D436:	mov	al, byte ptr ds:[51A6h]	;@0D436
+IF_TRUE:	mov	al, byte ptr ds:[51A6h]	;@0D436
 	inc	al	;@0D439
 	mov	byte ptr ds:[51A6h], al	;@0D43B
 	mov	byte ptr ds:[51A8h], al	;@0D43E
@@ -15715,46 +15721,46 @@ L0D436:	mov	al, byte ptr ds:[51A6h]	;@0D436
 L0D44C:	ret	;@0D44C
 ; DIR_IFNDEF: the IFNDEF directive.
 DIR_IFNDEF:	db	0E8h, 73h, 24h	; call L0F8C3	;@0D44D
-	jne	L0D431	;@0D450
+	jne	IF_SKIPPED	;@0D450
 	call	L0D4CB	;@0D452
-	je	L0D436	;@0D455
-	jmp	L0D416	;@0D457
+	je	IF_TRUE	;@0D455
+	jmp	IF_FALSE	;@0D457
 ; DIR_IFDIF: the IFDIF directive.
 DIR_IFDIF:	call	L0F8C3	;@0D459
-	jne	L0D431	;@0D45C
-	call	L0D4F3	;@0D45E
-	jne	L0D436	;@0D461
-	jmp	L0D416	;@0D463
+	jne	IF_SKIPPED	;@0D45C
+	call	COMPARE_TEXT_ARGS	;@0D45E
+	jne	IF_TRUE	;@0D461
+	jmp	IF_FALSE	;@0D463
 ; DIR_IFIDN: the IFIDN directive.
 DIR_IFIDN:	call	L0F8C3	;@0D465
-	jne	L0D431	;@0D468
-	call	L0D4F3	;@0D46A
-	je	L0D436	;@0D46D
-	jmp	L0D416	;@0D46F
+	jne	IF_SKIPPED	;@0D468
+	call	COMPARE_TEXT_ARGS	;@0D46A
+	je	IF_TRUE	;@0D46D
+	jmp	IF_FALSE	;@0D46F
 ; DIR_IFDIFI: the IFDIFI directive.
 DIR_IFDIFI:	call	L0F8C3	;@0D471
-	jne	L0D431	;@0D474
-	call	L0D4FB	;@0D476
-	jne	L0D436	;@0D479
-	jmp	L0D416	;@0D47B
+	jne	IF_SKIPPED	;@0D474
+	call	COMPARE_TEXT_ARGS_I	;@0D476
+	jne	IF_TRUE	;@0D479
+	jmp	IF_FALSE	;@0D47B
 ; DIR_IFIDNI: the IFIDNI directive.
 DIR_IFIDNI:	call	L0F8C3	;@0D47D
-	jne	L0D431	;@0D480
-	call	L0D4FB	;@0D482
-	je	L0D436	;@0D485
-	jmp	L0D416	;@0D487
+	jne	IF_SKIPPED	;@0D480
+	call	COMPARE_TEXT_ARGS_I	;@0D482
+	je	IF_TRUE	;@0D485
+	jmp	IF_FALSE	;@0D487
 ; DIR_IFB: the IFB directive.
 DIR_IFB:	call	L0F8C3	;@0D489
-	jne	L0D431	;@0D48C
-	call	L0D55C	;@0D48E
-	je	L0D436	;@0D491
-	jmp	L0D416	;@0D493
+	jne	IF_SKIPPED	;@0D48C
+	call	TEXT_ARG_BLANK	;@0D48E
+	je	IF_TRUE	;@0D491
+	jmp	IF_FALSE	;@0D493
 ; DIR_IFNB: the IFNB directive.
 DIR_IFNB:	call	L0F8C3	;@0D495
-	jne	L0D431	;@0D498
-	call	L0D55C	;@0D49A
-	jne	L0D436	;@0D49D
-	jmp	L0D416	;@0D49F
+	jne	IF_SKIPPED	;@0D498
+	call	TEXT_ARG_BLANK	;@0D49A
+	jne	IF_TRUE	;@0D49D
+	jmp	IF_FALSE	;@0D49F
 NOTE_PASS_DEPENDENT_2:	cmp	word ptr ds:[38C6h], 0	;@0D4A2
 	je	@@2	;@0D4A7
 	mov	byte ptr ds:[38DEh], 0FFh	;@0D4A9
@@ -15763,7 +15769,8 @@ NOTE_PASS_DEPENDENT_2:	cmp	word ptr ds:[38C6h], 0	;@0D4A2
 	je	@@1	;@0D4B5
 	mov	cx, 805Ch	;@0D4B7
 	jmp	ERROR_REPORT	;@0D4BA
-L0D4BD:	call	PARSE_OPERAND	;@0D4BD
+; IF_VALUE: the expression of an IF: zero flag when it is 0.
+IF_VALUE:	call	PARSE_OPERAND	;@0D4BD
 	jne	@@1	;@0D4C0
 	call	OPERAND_VALUE	;@0D4C2
 	or	ax, cx	;@0D4C5
@@ -15787,11 +15794,11 @@ L0D4CB:	call	L01D7A	;@0D4CB
 	call	ERROR_REPORT	;@0D4ED
 	xor	al, al	;@0D4F0
 	ret	;@0D4F2
-L0D4F3:	call	L0D525	;@0D4F3
+COMPARE_TEXT_ARGS:	call	TWO_TEXT_ARGS	;@0D4F3
 	jne	L0D4FA	;@0D4F6
 	repe cmpsb	;@0D4F8
 L0D4FA:	ret	;@0D4FA
-L0D4FB:	call	L0D525	;@0D4FB
+COMPARE_TEXT_ARGS_I:	call	TWO_TEXT_ARGS	;@0D4FB
 	jne	L0D4FA	;@0D4FE
 	jcxz	L0D4FA	;@0D500
 @@1:	lodsb	;@0D502
@@ -15811,7 +15818,9 @@ L0D4FB:	call	L0D525	;@0D4FB
 	jne	L0D4FA	;@0D520
 	loop	@@1	;@0D522
 	ret	;@0D524
-L0D525:	db	0E8h, 2Eh, 23h	; call L0F856	;@0D525
+; TWO_TEXT_ARGS, COMPARE_TEXT_ARGS, COMPARE_TEXT_ARGS_I: IFIDN and IFDIF's two <text> arguments,
+; compared exactly or ignoring case.
+TWO_TEXT_ARGS:	db	0E8h, 2Eh, 23h	; call L0F856	;@0D525
 	call	L01C52	;@0D528
 	jne	@@1	;@0D52B
 	push	bx	;@0D52D
@@ -15840,7 +15849,8 @@ L0D525:	db	0E8h, 2Eh, 23h	; call L0F856	;@0D525
 	push	ss	;@0D559
 	pop	es	;@0D55A
 @@3:	ret	;@0D55B
-L0D55C:	call	L0F856	;@0D55C
+; TEXT_ARG_BLANK: IFB's argument: zero flag when blank; no <text> is "Need argument or <".
+TEXT_ARG_BLANK:	call	L0F856	;@0D55C
 	call	L01C52	;@0D55F
 	jne	@@1	;@0D562
 	and	cx, cx	;@0D564
@@ -15851,45 +15861,46 @@ L0D55C:	call	L0F856	;@0D55C
 	ret	;@0D56F
 ; DIR_ELSEIF: the ELSEIF directive.
 DIR_ELSEIF:	mov	bx, 0D3D2h	;@0D570
-	jmp	short L0D5AA	;@0D573
+	jmp	short ELSE_CHECK	;@0D573
 ; DIR_ELSEIFE: the ELSEIFE directive.
 DIR_ELSEIFE:	mov	bx, 0D3DEh	;@0D575
-	jmp	short L0D5AA	;@0D578
+	jmp	short ELSE_CHECK	;@0D578
 ; DIR_ELSEIF1: the ELSEIF1 directive.
 DIR_ELSEIF1:	mov	bx, 0D3EAh	;@0D57A
-	jmp	short L0D5AA	;@0D57D
+	jmp	short ELSE_CHECK	;@0D57D
 ; DIR_ELSEIF2: the ELSEIF2 directive.
 DIR_ELSEIF2:	mov	bx, 0D3FBh	;@0D57F
-	jmp	short L0D5AA	;@0D582
+	jmp	short ELSE_CHECK	;@0D582
 ; DIR_ELSEIFDEF: the ELSEIFDEF directive.
 DIR_ELSEIFDEF:	mov	bx, 0D40Ch	;@0D584
-	jmp	short L0D5AA	;@0D587
+	jmp	short ELSE_CHECK	;@0D587
 ; DIR_ELSEIFNDEF: the ELSEIFNDEF directive.
 DIR_ELSEIFNDEF:	mov	bx, 0D44Dh	;@0D589
-	jmp	short L0D5AA	;@0D58C
+	jmp	short ELSE_CHECK	;@0D58C
 ; DIR_ELSEIFDIF: the ELSEIFDIF directive.
 DIR_ELSEIFDIF:	mov	bx, 0D459h	;@0D58E
-	jmp	short L0D5AA	;@0D591
+	jmp	short ELSE_CHECK	;@0D591
 ; DIR_ELSEIFIDN: the ELSEIFIDN directive.
 DIR_ELSEIFIDN:	mov	bx, 0D465h	;@0D593
-	jmp	short L0D5AA	;@0D596
+	jmp	short ELSE_CHECK	;@0D596
 ; DIR_ELSEIFDIFI: the ELSEIFDIFI directive.
 DIR_ELSEIFDIFI:	mov	bx, 0D471h	;@0D598
-	jmp	short L0D5AA	;@0D59B
+	jmp	short ELSE_CHECK	;@0D59B
 ; DIR_ELSEIFIDNI: the ELSEIFIDNI directive.
 DIR_ELSEIFIDNI:	mov	bx, 0D47Dh	;@0D59D
-	jmp	short L0D5AA	;@0D5A0
+	jmp	short ELSE_CHECK	;@0D5A0
 ; DIR_ELSEIFB: the ELSEIFB directive.
 DIR_ELSEIFB:	mov	bx, 0D489h	;@0D5A2
-	jmp	short L0D5AA	;@0D5A5
+	jmp	short ELSE_CHECK	;@0D5A5
 ; DIR_ELSEIFNB: the ELSEIFNB directive.
 DIR_ELSEIFNB:	mov	bx, 0D495h	;@0D5A7
-L0D5AA:	push	bx	;@0D5AA
+; ELSE_CHECK: ELSE, ELSEIF and ENDIF need an open conditional ("ELSE or ENDIF without IF").
+ELSE_CHECK:	push	bx	;@0D5AA
 	db	0E8h, 15h, 23h	; call L0F8C3	;@0D5AB
 	pop	bx	;@0D5AE
 	mov	al, byte ptr ds:[51A6h]	;@0D5AF
 	and	al, al	;@0D5B2
-	je	L0D5F3	;@0D5B4
+	je	ERROR_NO_IF	;@0D5B4
 	cmp	al, byte ptr ds:[51A8h]	;@0D5B6
 	je	L0D5EF	;@0D5BA
 	cmp	al, byte ptr ds:[51A7h]	;@0D5BC
@@ -15901,7 +15912,7 @@ L0D5AA:	push	bx	;@0D5AA
 DIR_ELSE:	call	L0F8C3	;@0D5CD
 	mov	al, byte ptr ds:[51A6h]	;@0D5D0
 	and	al, al	;@0D5D3
-	je	L0D5F3	;@0D5D5
+	je	ERROR_NO_IF	;@0D5D5
 	cmp	al, byte ptr ds:[51A8h]	;@0D5D7
 	je	L0D5EF	;@0D5DB
 	cmp	al, byte ptr ds:[51A7h]	;@0D5DD
@@ -15912,13 +15923,13 @@ DIR_ELSE:	call	L0F8C3	;@0D5CD
 	jmp	END_OF_STATEMENT	;@0D5EC
 L0D5EF:	mov	byte ptr ds:[51A7h], al	;@0D5EF
 L0D5F2:	ret	;@0D5F2
-L0D5F3:	mov	cx, 37h	;@0D5F3
+ERROR_NO_IF:	mov	cx, 37h	;@0D5F3
 	jmp	ERROR_REPORT	;@0D5F6
 ; DIR_ENDIF: the ENDIF directive.
 DIR_ENDIF:	call	L0F8C3	;@0D5F9
 	mov	al, byte ptr ds:[51A6h]	;@0D5FC
 	and	al, al	;@0D5FF
-	je	L0D5F3	;@0D601
+	je	ERROR_NO_IF	;@0D601
 	dec	byte ptr ds:[51A6h]	;@0D603
 	cmp	al, byte ptr ds:[51A7h]	;@0D607
 	jne	@@1	;@0D60B
@@ -15931,27 +15942,29 @@ DIR_ENDIF:	call	L0F8C3	;@0D5F9
 ; DIR_INCLUDE: the INCLUDE directive.
 DIR_INCLUDE:	call	L0F8D7	;@0D622
 	jne	L0D63B	;@0D625
-	call	L0D65A	;@0D627
-	jne	L0D643	;@0D62A
+	call	PARSE_FILE_NAME	;@0D627
+	jne	ERROR_NEED_FILE_NAME	;@0D62A
 	push	si	;@0D62C
 	call	far ptr L113A1	;@0D62D
 	call	far ptr L1148D	;@0D632
 	pop	si	;@0D637
 	jmp	END_OF_STATEMENT	;@0D638
-L0D63B:	call	L0D65A	;@0D63B
+L0D63B:	call	PARSE_FILE_NAME	;@0D63B
 	jne	L0D649	;@0D63E
 	jmp	TOKENIZE_REST	;@0D640
-L0D643:	mov	cx, 11h	;@0D643
+ERROR_NEED_FILE_NAME:	mov	cx, 11h	;@0D643
 	call	ERROR_REPORT	;@0D646
 L0D649:	ret	;@0D649
 ; DIR_INCLUDELIB: the INCLUDELIB directive.
 DIR_INCLUDELIB:	db	0E8h, 8Ah, 22h	; call L0F8D7	;@0D64A
 	jne	L0D63B	;@0D64D
-	call	L0D65A	;@0D64F
-	jne	L0D643	;@0D652
+	call	PARSE_FILE_NAME	;@0D64F
+	jne	ERROR_NEED_FILE_NAME	;@0D652
 	call	NOTE_INCLUDELIB	;@0D654
 	db	0E9h, 0E0h, 21h	; jmp END_OF_STATEMENT	;@0D657
-L0D65A:	test	word ptr ds:[5160h], 1000h	;@0D65A
+; PARSE_FILE_NAME, ERROR_NEED_FILE_NAME: INCLUDE's file name: "Need file name after INCLUDE" when
+; there is none.
+PARSE_FILE_NAME:	test	word ptr ds:[5160h], 1000h	;@0D65A
 	jne	@@1	;@0D660
 	db	0E8h, 0F1h, 21h	; call L0F856	;@0D662
 	call	L01D39	;@0D665
