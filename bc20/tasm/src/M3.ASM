@@ -62,28 +62,28 @@ DGROUP	group	DATA,BSS
 	public	L00877
 	public	L008AD
 	public	L008C4
-	public	L008ED
+	public	CHECK_MACRO_NAME
 	public	L00905
-	public	L00928
-	public	L00933
-	public	L0094E
+	public	FREE_PARAGRAPH
+	public	DEFINE_MACRO_SYMBOL
+	public	DEFINE_MACRO_SYMBOL_2
 	public	L00958
 	public	L0095C
 	public	L0099B
 	public	L00A11
 	public	L00A29
 	public	L00A81
-	public	L00A95
+	public	CHECK_FIELD_NAME
 	public	L00AAD
 	public	L00AEF
-	public	L00B09
-	public	L00B4C
-	public	L00B56
+	public	CHECK_RECORD_NAME
+	public	DEFINE_RECORD_SYMBOL_2
+	public	SET_RECORD_WIDTH
 	public	L00BF4
 	public	L00C46
-	public	L00C62
-	public	L00CA5
-	public	L00CD9
+	public	CHECK_SEGMENT_NAME
+	public	SEGMENT_OBJ_ITEM
+	public	SEGMENT_INDEX
 	public	L00CE9
 	public	L00D3D
 	public	L00DBC
@@ -2001,7 +2001,7 @@ L00094:	and	bl, 0Fh	;@00094
 @@1:	push	es	;@000A7
 	push	si	;@000A8
 	mov	es, cx	;@000A9
-	call	L00CD9	;@000AB
+	call	SEGMENT_INDEX	;@000AB
 	call	L03212	;@000AE
 	pop	si	;@000B1
 	pop	es	;@000B2
@@ -2457,7 +2457,7 @@ L004D3:	test	word ptr ds:[38C4h], 4000h	;@004D3
 L004F2:	push	es	;@004F2
 	push	si	;@004F3
 	mov	es, ax	;@004F4
-	call	L00CD9	;@004F6
+	call	SEGMENT_INDEX	;@004F6
 	call	L0321E	;@004F9
 	pop	si	;@004FC
 	pop	es	;@004FD
@@ -2507,7 +2507,7 @@ L00558:	push	si	;@00558
 	ret	;@00569
 L0056A:	push	si	;@0056A
 	mov	es, ax	;@0056B
-	call	L00CD9	;@0056D
+	call	SEGMENT_INDEX	;@0056D
 	call	L03226	;@00570
 	pop	si	;@00573
 	ret	;@00574
@@ -2537,7 +2537,7 @@ L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
 	ret	;@005AD
 @@4:	push	si	;@005AE
 	mov	es, ax	;@005AF
-	call	L00CD9	;@005B1
+	call	SEGMENT_INDEX	;@005B1
 	call	L03244	;@005B4
 	pop	si	;@005B7
 	ret	;@005B8
@@ -2567,7 +2567,7 @@ L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
 	ret	;@005F1
 @@4:	push	si	;@005F2
 	mov	es, ax	;@005F3
-	call	L00CD9	;@005F5
+	call	SEGMENT_INDEX	;@005F5
 	call	L03262	;@005F8
 	pop	si	;@005FB
 	ret	;@005FC
@@ -2597,7 +2597,7 @@ L00608:	xor	di, di	;@00608
 	ret	;@00635
 @@3:	push	si	;@00636
 	mov	es, ax	;@00637
-	call	L00CD9	;@00639
+	call	SEGMENT_INDEX	;@00639
 	call	L03280	;@0063C
 	pop	si	;@0063F
 	ret	;@00640
@@ -2911,7 +2911,10 @@ L008C4:	xor	bh, bh	;@008C4
 	mov	ax, word ptr es:[1Ch]	;@008E2
 	or	byte ptr es:[10h], 80h	;@008E6
 	ret	;@008EC
-L008ED:	mov	bh, byte ptr es:[7]	;@008ED
+; CHECK_MACRO_NAME, CHECK_FIELD_NAME, CHECK_RECORD_NAME, CHECK_SEGMENT_NAME: a name being
+; declared must be new (and not a reserved word) or already of that kind: macro (2), record field
+; (0Ah), record (0Dh), segment (3); else ERROR_SYMBOL_KIND.
+CHECK_MACRO_NAME:	mov	bh, byte ptr es:[7]	;@008ED
 	and	bh, 3Fh	;@008F2
 	je	@@1	;@008F5
 	cmp	bh, 2	;@008F7
@@ -2930,11 +2933,14 @@ L00905:	call	L01B6D	;@00905
 	call	L019C3	;@0091E
 	or	byte ptr es:[6], 1	;@00921
 	ret	;@00927
-L00928:	mov	ax, es	;@00928
+; FREE_PARAGRAPH: free the one-paragraph block ES.
+FREE_PARAGRAPH:	mov	ax, es	;@00928
 	mov	dx, 1	;@0092A
 	call	far ptr FREE_BLOCK	;@0092D
 	ret	;@00932
-L00933:	mov	bx, 1A55h	;@00933
+; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_SEGMENT_SYMBOL: make the symbol ES a macro,
+; a record or a segment (new ones get their data block), and mark it defined (the _2 entries).
+DEFINE_MACRO_SYMBOL:	mov	bx, 1A55h	;@00933
 	test	byte ptr es:[7], 3Fh	;@00936
 	jne	@@1	;@0093C
 	or	byte ptr es:[7], 2	;@0093E
@@ -2942,7 +2948,7 @@ L00933:	mov	bx, 1A55h	;@00933
 @@1:	call	bx	;@00947
 	mov	es, ax	;@00949
 	jmp	L019C3	;@0094B
-L0094E:	call	L00933	;@0094E
+DEFINE_MACRO_SYMBOL_2:	call	DEFINE_MACRO_SYMBOL	;@0094E
 	or	byte ptr es:[6], 1	;@00951
 	ret	;@00957
 L00958:	xor	bl, bl	;@00958
@@ -3056,7 +3062,7 @@ L00A81:	mov	ax, word ptr es:[10h]	;@00A81
 	mov	bl, byte ptr es:[0Eh]	;@00A8A
 	mov	cx, word ptr es:[1Ch]	;@00A8F
 	ret	;@00A94
-L00A95:	mov	bh, byte ptr es:[7]	;@00A95
+CHECK_FIELD_NAME:	mov	bh, byte ptr es:[7]	;@00A95
 	and	bh, 3Fh	;@00A9A
 	je	@@1	;@00A9D
 	cmp	bh, 0Ah	;@00A9F
@@ -3093,7 +3099,7 @@ L00AEF:	push	es	;@00AEF
 	xor	ah, ah	;@00B04
 	xor	dx, dx	;@00B06
 	ret	;@00B08
-L00B09:	mov	bh, byte ptr es:[7]	;@00B09
+CHECK_RECORD_NAME:	mov	bh, byte ptr es:[7]	;@00B09
 	and	bh, 3Fh	;@00B0E
 	je	@@1	;@00B11
 	cmp	bh, 0Dh	;@00B13
@@ -3102,7 +3108,7 @@ L00B09:	mov	bh, byte ptr es:[7]	;@00B09
 @@1:	mov	bh, 1	;@00B19
 	jmp	CHECK_RESERVED_WORD	;@00B1B
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00B1E
-L00B21:	mov	bx, 1A55h	;@00B21
+DEFINE_RECORD_SYMBOL:	mov	bx, 1A55h	;@00B21
 	test	byte ptr es:[7], 3Fh	;@00B24
 	jne	@@1	;@00B2A
 	or	byte ptr es:[7], 0Dh	;@00B2C
@@ -3115,10 +3121,11 @@ L00B21:	mov	bx, 1A55h	;@00B21
 	mov	word ptr es:[0Ah], ax	;@00B43
 	mov	word ptr es:[8], ax	;@00B47
 @@2:	ret	;@00B4B
-L00B4C:	call	L00B21	;@00B4C
+DEFINE_RECORD_SYMBOL_2:	call	DEFINE_RECORD_SYMBOL	;@00B4C
 	or	byte ptr es:[6], 1	;@00B4F
 	ret	;@00B55
-L00B56:	mov	bl, 21h	;@00B56
+; SET_RECORD_WIDTH: a record's width AX bits: its type byte, word or doubleword (21h, 22h, 23h).
+SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	cmp	ax, 8	;@00B58
 	jbe	@@1	;@00B5B
 	mov	bl, 22h	;@00B5D
@@ -3226,7 +3233,7 @@ L00C46:	call	L01AEC	;@00C46
 	mov	bl, byte ptr es:[0Ch]	;@00C57
 	mov	bp, word ptr es:[0Eh]	;@00C5C
 @@1:	ret	;@00C61
-L00C62:	mov	bh, byte ptr es:[7]	;@00C62
+CHECK_SEGMENT_NAME:	mov	bh, byte ptr es:[7]	;@00C62
 	and	bh, 3Fh	;@00C67
 	je	@@1	;@00C6A
 	cmp	bh, 3	;@00C6C
@@ -3235,7 +3242,7 @@ L00C62:	mov	bh, byte ptr es:[7]	;@00C62
 @@1:	mov	bh, 9	;@00C72
 	jmp	CHECK_RESERVED_WORD	;@00C74
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00C77
-L00C7A:	mov	bx, 1A55h	;@00C7A
+DEFINE_SEGMENT_SYMBOL:	mov	bx, 1A55h	;@00C7A
 	test	byte ptr es:[7], 3Fh	;@00C7D
 	jne	@@1	;@00C83
 	or	byte ptr es:[7], 3	;@00C85
@@ -3248,7 +3255,8 @@ L00C7A:	mov	bx, 1A55h	;@00C7A
 	mov	word ptr es:[0Ah], ax	;@00C9C
 	mov	word ptr es:[8], ax	;@00CA0
 @@2:	ret	;@00CA4
-L00CA5:	call	L00C7A	;@00CA5
+; SEGMENT_OBJ_ITEM: the segment's object item, made in the last pass when it has none.
+SEGMENT_OBJ_ITEM:	call	DEFINE_SEGMENT_SYMBOL	;@00CA5
 	test	byte ptr es:[6], 1	;@00CA8
 	je	L00CC5	;@00CAE
 	mov	ax, word ptr es:[8]	;@00CB0
@@ -3267,7 +3275,8 @@ L00CC5:	push	es	;@00CC5
 	mov	word ptr es:[8], ax	;@00CCE
 	or	byte ptr es:[6], 1	;@00CD2
 	ret	;@00CD8
-L00CD9:	call	L01AEC	;@00CD9
+; SEGMENT_INDEX: the segment symbol ES's object-module index (AX), zero flag clear when it has one.
+SEGMENT_INDEX:	call	L01AEC	;@00CD9
 	mov	es, ax	;@00CDC
 	test	byte ptr es:[6], 1	;@00CDE
 	mov	ax, word ptr es:[8]	;@00CE4

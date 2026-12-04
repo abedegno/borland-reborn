@@ -91,28 +91,28 @@ DGROUP	group	DATA,BSS
 	extrn	L00877:near
 	extrn	L008AD:near
 	extrn	L008C4:near
-	extrn	L008ED:near
+	extrn	CHECK_MACRO_NAME:near
 	extrn	L00905:near
-	extrn	L00928:near
-	extrn	L00933:near
-	extrn	L0094E:near
+	extrn	FREE_PARAGRAPH:near
+	extrn	DEFINE_MACRO_SYMBOL:near
+	extrn	DEFINE_MACRO_SYMBOL_2:near
 	extrn	L00958:near
 	extrn	L0095C:near
 	extrn	L0099B:near
 	extrn	L00A11:near
 	extrn	L00A29:near
 	extrn	L00A81:near
-	extrn	L00A95:near
+	extrn	CHECK_FIELD_NAME:near
 	extrn	L00AAD:near
 	extrn	L00AEF:near
-	extrn	L00B09:near
-	extrn	L00B4C:near
-	extrn	L00B56:near
+	extrn	CHECK_RECORD_NAME:near
+	extrn	DEFINE_RECORD_SYMBOL_2:near
+	extrn	SET_RECORD_WIDTH:near
 	extrn	L00BF4:near
 	extrn	L00C46:near
-	extrn	L00C62:near
-	extrn	L00CA5:near
-	extrn	L00CD9:near
+	extrn	CHECK_SEGMENT_NAME:near
+	extrn	SEGMENT_OBJ_ITEM:near
+	extrn	SEGMENT_INDEX:near
 	extrn	L00CE9:near
 	extrn	L00D3D:near
 	extrn	L00DBC:near
@@ -916,7 +916,7 @@ L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	push	es	;@039E4
 	push	si	;@039E5
 	mov	es, word ptr ds:[5194h]	;@039E6
-	call	L00CD9	;@039EA
+	call	SEGMENT_INDEX	;@039EA
 	call	L0321E	;@039ED
 	push	bx	;@039F0
 	mov	es, word ptr ds:[5194h]	;@039F1
@@ -12157,7 +12157,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	shl	bx, 1	;@0B346
 	jmp	word ptr [bx+1F72h]	;@0B348
 	mov	es, word ptr ds:[5694h]	;@0B34C
-	call	L00CD9	;@0B350
+	call	SEGMENT_INDEX	;@0B350
 	call	L03212	;@0B353
 	mov	cx, dx	;@0B356
 	push	ax	;@0B358
@@ -12251,7 +12251,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	mov	ax, word ptr ds:[5156h]	;@0B457
 	mov	word ptr ds:[569Ch], ax	;@0B45A
 	call	CLEAR_EMITTED	;@0B45D
-	call	L00CD9	;@0B460
+	call	SEGMENT_INDEX	;@0B460
 	mov	si, 1F9Eh	;@0B463
 	mov	es, ax	;@0B466
 	call	L0329E	;@0B468
@@ -16668,9 +16668,9 @@ DIR_PURGE:	db	0E8h, 16h, 1Bh	; call L0F8D7	;@0DDBE
 	call	L00877	;@0DDF4
 	pop	es	;@0DDF7
 	jne	@@6	;@0DDF8
-	call	L008ED	;@0DDFA
+	call	CHECK_MACRO_NAME	;@0DDFA
 	jne	@@6	;@0DDFD
-	call	L00933	;@0DDFF
+	call	DEFINE_MACRO_SYMBOL	;@0DDFF
 @@6:	xor	al, al	;@0DE02
 	ret	;@0DE04
 @@7:	xor	al, al	;@0DE05
@@ -16690,7 +16690,7 @@ DIR_PCT:	db	0E8h, 49h, 1Ah	; call L0F856	;@0DE0A
 	push	es	;@0DE20
 	call	L01E75	;@0DE21
 	pop	es	;@0DE24
-	jmp	L00928	;@0DE25
+	jmp	FREE_PARAGRAPH	;@0DE25
 ; DIR_REPT: the REPT directive.
 DIR_REPT:	call	L0F8D7	;@0DE28
 	jne	@@3	;@0DE2B
@@ -16714,7 +16714,7 @@ DIR_REPT:	call	L0F8D7	;@0DE28
 	mov	es, word ptr ds:[56BCh]	;@0DE65
 	call	L01E8D	;@0DE69
 	mov	es, word ptr ds:[56BCh]	;@0DE6C
-	jmp	L00928	;@0DE70
+	jmp	FREE_PARAGRAPH	;@0DE70
 @@3:	jmp	L0E083	;@0DE73
 ; DIR_IRP: the IRP directive.
 DIR_IRP:	call	L0F8D7	;@0DE76
@@ -16740,7 +16740,7 @@ DIR_IRP:	call	L0F8D7	;@0DE76
 	mov	ax, word ptr ds:[5748h]	; "IRP"	;@0DEB0
 	call	L01FCE	;@0DEB3
 @@1:	mov	es, word ptr ds:[56BCh]	;@0DEB6
-	jmp	L00928	;@0DEBA
+	jmp	FREE_PARAGRAPH	;@0DEBA
 @@2:	mov	cx, 48h	;@0DEBD
 	call	ERROR_REPORT	;@0DEC0
 	jmp	@@1	;@0DEC3
@@ -16772,7 +16772,7 @@ DIR_IRPC:	call	L0F8D7	;@0DED0
 	mov	ax, word ptr ds:[574Ah]	; "IRPC"	;@0DF0A
 	call	L020DB	;@0DF0D
 @@1:	mov	es, word ptr ds:[56BCh]	;@0DF10
-	jmp	L00928	;@0DF14
+	jmp	FREE_PARAGRAPH	;@0DF14
 @@2:	mov	cx, 48h	;@0DF17
 	call	ERROR_REPORT	;@0DF1A
 	jmp	@@1	;@0DF1D
@@ -16798,10 +16798,10 @@ DIR_MACRO:	call	L0F8D7	;@0DF39
 	mov	cx, 6Fh	;@0DF50
 	jmp	ERROR_REPORT	;@0DF53
 L0DF56:	mov	es, ax	;@0DF56
-	call	L008ED	;@0DF58
+	call	CHECK_MACRO_NAME	;@0DF58
 	jne	L0DF99	;@0DF5B
 	call	XREF_DEF_IF_LISTING	;@0DF5D
-	call	L0094E	;@0DF60
+	call	DEFINE_MACRO_SYMBOL_2	;@0DF60
 	mov	word ptr ds:[56BCh], es	;@0DF63
 @@1:	add	si, 2	;@0DF67
 	call	L01D7A	;@0DF6A
@@ -17813,10 +17813,10 @@ DIR_RECORD:	call	L0F8D7	;@0E9CD
 @@2:	call	L00692	;@0E9FA
 	push	dx	;@0E9FD
 	mov	es, dx	;@0E9FE
-	call	L00B09	;@0EA00
+	call	CHECK_RECORD_NAME	;@0EA00
 	jne	@@3	;@0EA03
 	call	XREF_DEF_IF_LISTING	;@0EA05
-	call	L00B4C	;@0EA08
+	call	DEFINE_RECORD_SYMBOL_2	;@0EA08
 	mov	word ptr ds:[56BCh], es	;@0EA0B
 	mov	word ptr ds:[56F8h], 0	;@0EA0F
 	push	es	;@0EA15
@@ -17825,7 +17825,7 @@ DIR_RECORD:	call	L0F8D7	;@0E9CD
 	pop	es	;@0EA1C
 	mov	ax, word ptr ds:[56F8h]	;@0EA1D
 	pop	dx	;@0EA20
-	call	L00B56	;@0EA21
+	call	SET_RECORD_WIDTH	;@0EA21
 	jmp	END_OF_STATEMENT	;@0EA24
 @@3:	pop	dx	;@0EA27
 	ret	;@0EA28
@@ -17879,7 +17879,7 @@ L0EA32:	call	NEXT_TOKEN	;@0EA32
 	mov	word ptr ds:[5700h], ax	;@0EAAB
 	mov	word ptr ds:[5702h], cx	;@0EAAE
 @@7:	mov	es, word ptr ds:[56FAh]	;@0EAB2
-	call	L00A95	;@0EAB6
+	call	CHECK_FIELD_NAME	;@0EAB6
 	jne	@@8	;@0EAB9
 	call	XREF_DEF_IF_LISTING	;@0EABB
 	mov	dl, byte ptr ds:[56FCh]	;@0EABE
@@ -17926,12 +17926,12 @@ L0EB24:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	jmp	short L0EB70	;@0EB31
 @@1:	push	dx	;@0EB33
 	mov	es, dx	;@0EB34
-	call	L00C62	;@0EB36
+	call	CHECK_SEGMENT_NAME	;@0EB36
 	pop	ax	;@0EB39
 	jne	L0EB5D	;@0EB3A
 	mov	word ptr ds:[5194h], ax	;@0EB3C
 	call	XREF_DEF_IF_LISTING	;@0EB3F
-	call	L00CA5	;@0EB42
+	call	SEGMENT_OBJ_ITEM	;@0EB42
 	mov	bl, byte ptr ds:[56E6h]	;@0EB45
 	call	L0390D	;@0EB49
 	xor	ax, ax	;@0EB4C
