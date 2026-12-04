@@ -37,7 +37,7 @@ DGROUP	group	DATA,BSS
 	extrn	L00FC6:near
 	extrn	L01282:near
 	extrn	L0154B:near
-	extrn	L0157F:near
+	extrn	SEGMENT_LOCATION:near
 	extrn	L01647:near
 	extrn	L016B5:near
 	extrn	L01873:near
@@ -119,7 +119,7 @@ L0005E:	call	L016B5	;@0005E
 	retf	;@00065
 L00066:	call	L0154B	;@00066
 	retf	;@00069
-L0006A:	call	L0157F	;@0006A
+L0006A:	call	SEGMENT_LOCATION	;@0006A
 	retf	;@0006D
 L0006E:	call	L00E05	;@0006E
 	retf	;@00071

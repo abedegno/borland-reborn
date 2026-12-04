@@ -106,14 +106,14 @@ DGROUP	group	DATA,BSS
 	public	L0152F
 	public	L0154B
 	public	L0155F
-	public	L01575
-	public	L0157F
+	public	SEGMENT_SAVE_LOCATION
+	public	SEGMENT_LOCATION
 	public	L01589
 	public	L015A1
 	public	L01647
 	public	L016B5
 	public	L016C5
-	public	L016F6
+	public	TOKENIZE_TEXT
 	public	L017DC
 	public	L01873
 	public	L0188A
@@ -122,8 +122,8 @@ DGROUP	group	DATA,BSS
 	public	L01911
 	public	L0192E
 	public	L0199D
-	public	L01B94
-	public	L01B9D
+	public	TOKENS_RESET
+	public	MAKE_NUMBERED_NAME
 	public	L01BE5
 	public	L01C23
 	public	L01C52
@@ -2124,7 +2124,7 @@ SYMBOL_MASK:	mov	bl, byte ptr es:[7]	;@001B8
 	mov	dx, ax	;@001D6
 	jmp	short @@6	;@001D8
 @@1:	push	es	;@001DA
-	call	L01AEC	;@001DB
+	call	SYMBOL_DATA	;@001DB
 	mov	es, ax	;@001DE
 	mov	cx, word ptr es:[8]	;@001E0
 	pop	es	;@001E5
@@ -2168,7 +2168,7 @@ SYMBOL_WIDTH:	mov	bl, byte ptr es:[7]	;@00225
 	mov	dx, ax	;@00243
 	jmp	short @@3	;@00245
 @@1:	push	es	;@00247
-	call	L01AEC	;@00248
+	call	SYMBOL_DATA	;@00248
 	mov	es, ax	;@0024B
 	mov	ax, word ptr es:[8]	;@0024D
 	pop	es	;@00251
@@ -2639,7 +2639,7 @@ L00692:	mov	es, dx	;@00692
 	mov	ax, word ptr es:[0Ch]	;@006A0
 	ret	;@006A4
 @@2:	push	dx	;@006A5
-	call	L01AEC	;@006A6
+	call	SYMBOL_DATA	;@006A6
 	pop	dx	;@006A9
 	mov	es, ax	;@006AA
 	cmp	word ptr es:[0Ah], 0	;@006AC
@@ -2780,7 +2780,7 @@ L007A1:	push	ax	;@007A1
 	push	dx	;@007D5
 	push	si	;@007D6
 	push	di	;@007D7
-	call	L01AEC	;@007D8
+	call	SYMBOL_DATA	;@007D8
 	pop	di	;@007DB
 	pop	si	;@007DC
 	pop	dx	;@007DD
@@ -2875,7 +2875,7 @@ L00877:	mov	bp, ds	;@00877
 	push	dx	;@0088E
 	push	si	;@0088F
 	push	di	;@00890
-	call	L01AEC	;@00891
+	call	SYMBOL_DATA	;@00891
 	pop	di	;@00894
 	pop	si	;@00895
 	pop	dx	;@00896
@@ -2923,7 +2923,7 @@ CHECK_MACRO_NAME:	mov	bh, byte ptr es:[7]	;@008ED
 @@1:	mov	bh, 9	;@008FD
 	jmp	CHECK_RESERVED_WORD	;@008FF
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00902
-L00905:	call	L01B6D	;@00905
+L00905:	call	ALLOC_SYMBOL_DATA	;@00905
 	mov	es, ax	;@00908
 	mov	ax, word ptr ds:[515Eh]	;@0090A
 	mov	word ptr es:[0], ax	;@0090D
@@ -2963,7 +2963,7 @@ L0095E:	mov	dx, ax	;@0095E
 	je	@@3	;@0096F
 	mov	di, 0	;@00971
 	jmp	@@1	;@00974
-@@2:	call	L01B6D	;@00976
+@@2:	call	ALLOC_SYMBOL_DATA	;@00976
 	mov	word ptr es:[di], ax	;@00979
 	mov	es, ax	;@0097C
 	xor	ax, ax	;@0097E
@@ -3007,7 +3007,7 @@ L0099B:	mov	bx, si	;@0099B
 	jne	@@6	;@009DA
 	mov	di, 0	;@009DC
 	jmp	@@4	;@009DF
-@@5:	call	L01B6D	;@009E1
+@@5:	call	ALLOC_SYMBOL_DATA	;@009E1
 	mov	word ptr es:[di], ax	;@009E4
 	mov	es, ax	;@009E7
 	xor	ax, ax	;@009E9
@@ -3185,7 +3185,7 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	call	far ptr L1232B	;@00BED
 	pop	si	;@00BF2
 	ret	;@00BF3
-L00BF4:	call	L01AEC	;@00BF4
+L00BF4:	call	SYMBOL_DATA	;@00BF4
 	mov	es, ax	;@00BF7
 	xor	ax, ax	;@00BF9
 	xor	dx, dx	;@00BFB
@@ -3225,7 +3225,7 @@ L00BF4:	call	L01AEC	;@00BF4
 	pop	cx	;@00C42
 	jmp	@@1	;@00C43
 @@4:	ret	;@00C45
-L00C46:	call	L01AEC	;@00C46
+L00C46:	call	SYMBOL_DATA	;@00C46
 	mov	es, ax	;@00C49
 	test	byte ptr es:[6], 1	;@00C4B
 	je	@@1	;@00C51
@@ -3276,7 +3276,7 @@ L00CC5:	push	es	;@00CC5
 	or	byte ptr es:[6], 1	;@00CD2
 	ret	;@00CD8
 ; SEGMENT_INDEX: the segment symbol ES's object-module index (AX), zero flag clear when it has one.
-SEGMENT_INDEX:	call	L01AEC	;@00CD9
+SEGMENT_INDEX:	call	SYMBOL_DATA	;@00CD9
 	mov	es, ax	;@00CDC
 	test	byte ptr es:[6], 1	;@00CDE
 	mov	ax, word ptr es:[8]	;@00CE4
@@ -3292,7 +3292,7 @@ L00CE9:	push	cx	;@00CE9
 	je	@@3	;@00CFC
 	mov	di, 0	;@00CFE
 	jmp	@@1	;@00D01
-@@2:	call	L01B6D	;@00D03
+@@2:	call	ALLOC_SYMBOL_DATA	;@00D03
 	mov	word ptr es:[di], ax	;@00D06
 	mov	es, ax	;@00D09
 	xor	ax, ax	;@00D0B
@@ -3315,7 +3315,7 @@ L00D3D:	or	bl, 20h	;@00D3D
 	push	ax	;@00D40
 	push	bx	;@00D41
 	push	dx	;@00D42
-	call	L01AEC	;@00D43
+	call	SYMBOL_DATA	;@00D43
 	mov	es, ax	;@00D46
 	pop	dx	;@00D48
 	pop	bx	;@00D49
@@ -3330,7 +3330,7 @@ L00D3D:	or	bl, 20h	;@00D3D
 	je	L00D90	;@00D5D
 	mov	di, 0	;@00D5F
 	jmp	@@1	;@00D62
-L00D64:	call	L01B6D	;@00D64
+L00D64:	call	ALLOC_SYMBOL_DATA	;@00D64
 	mov	word ptr es:[di], ax	;@00D67
 	mov	es, ax	;@00D6A
 	xor	ax, ax	;@00D6C
@@ -3359,7 +3359,7 @@ L00D90:	mov	di, dx	;@00D90
 @@1:	mov	cx, 1017h	;@00DB6
 	jmp	ERROR_REPORT	;@00DB9
 L00DBC:	push	ax	;@00DBC
-	call	L01AEC	;@00DBD
+	call	SYMBOL_DATA	;@00DBD
 	pop	di	;@00DC0
 	mov	es, ax	;@00DC1
 	test	byte ptr es:[6], 1	;@00DC3
@@ -3383,7 +3383,7 @@ L00DBC:	push	ax	;@00DBC
 	xor	dx, dx	;@00E00
 	and	bl, bl	;@00E02
 @@3:	ret	;@00E04
-L00E05:	call	L01AEC	;@00E05
+L00E05:	call	SYMBOL_DATA	;@00E05
 	mov	es, ax	;@00E08
 	mov	cx, word ptr es:[0Ah]	;@00E0A
 @@1:	jcxz	@@2	;@00E0F
@@ -3400,7 +3400,7 @@ L00E05:	call	L01AEC	;@00E05
 	pop	cx	;@00E34
 	jmp	@@1	;@00E35
 @@2:	ret	;@00E37
-L00E38:	call	L01AEC	;@00E38
+L00E38:	call	SYMBOL_DATA	;@00E38
 	mov	es, ax	;@00E3B
 	mov	bl, byte ptr es:[8]	;@00E3D
 	mov	cx, word ptr es:[0Ah]	;@00E42
@@ -3909,10 +3909,12 @@ L0155F:	mov	ax, word ptr es:[0Eh]	;@0155F
 	ret	;@01571
 @@1:	mov	cx, ax	;@01572
 	ret	;@01574
-L01575:	mov	word ptr es:[12h], ax	;@01575
+; SEGMENT_SAVE_LOCATION, SEGMENT_LOCATION: a segment symbol's location counter (DX:AX), saved
+; while another segment is open, and fetched again.
+SEGMENT_SAVE_LOCATION:	mov	word ptr es:[12h], ax	;@01575
 	mov	word ptr es:[14h], dx	;@01579
 	ret	;@0157E
-L0157F:	mov	ax, word ptr es:[12h]	;@0157F
+SEGMENT_LOCATION:	mov	ax, word ptr es:[12h]	;@0157F
 	mov	dx, word ptr es:[14h]	;@01583
 	ret	;@01588
 L01589:	mov	bh, byte ptr es:[7]	;@01589
@@ -3959,7 +3961,7 @@ L015EF:	mov	bl, byte ptr es:[7]	;@015EF
 	test	word ptr ds:[5160h], 1000h	;@015FE
 	jne	ERROR_ALREADY_DEFINED	;@01604
 	push	ax	;@01606
-	call	L01AEC	;@01607
+	call	SYMBOL_DATA	;@01607
 	pop	bx	;@0160A
 	push	es	;@0160B
 	mov	es, ax	;@0160C
@@ -4026,7 +4028,7 @@ DEFINE_EQU:	mov	di, es	;@01665
 @@L016A9:	or	byte ptr es:[6], 1	;@016A9
 @@L016AF:	mov	word ptr es:[8], bx	;@016AF
 @@L016B4:	ret	;@016B4
-L016B5:	call	L01AEC	;@016B5
+L016B5:	call	SYMBOL_DATA	;@016B5
 	mov	es, ax	;@016B8
 	test	byte ptr es:[6], 1	;@016BA
 	mov	ax, word ptr es:[8]	;@016C0
@@ -4050,7 +4052,9 @@ L016C5:	mov	bh, byte ptr es:[7]	;@016C5
 @@2:	xor	al, al	;@016F0
 	ret	;@016F2
 @@3:	jmp	ERROR_SYMBOL_KIND	;@016F3
-L016F6:	mov	word ptr ds:[3E0Ah], bx	;@016F6
+; TOKENIZE_TEXT: make the CX characters at BX the current line (ended with a carriage return),
+; and tokenize it.
+TOKENIZE_TEXT:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	add	bx, cx	;@016FA
 	mov	byte ptr [bx], 0Dh	;@016FC
 	xor	ax, ax	;@016FF
@@ -4178,7 +4182,7 @@ L017DC:	push	ax	;@017DC
 	mov	word ptr es:[0Ch], ax	;@01869
 	mov	word ptr es:[0Eh], cx	;@0186D
 @@6:	ret	;@01872
-L01873:	call	L01AEC	;@01873
+L01873:	call	SYMBOL_DATA	;@01873
 	mov	es, ax	;@01876
 	test	byte ptr es:[6], 1	;@01878
 	je	@@1	;@0187E
@@ -4225,7 +4229,7 @@ L018A8:	push	ax	;@018A8
 @@3:	or	byte ptr es:[6], 1	;@018ED
 	mov	di, 8	;@018F3
 	jmp	L05656	;@018F6
-L018F9:	call	L01AEC	;@018F9
+L018F9:	call	SYMBOL_DATA	;@018F9
 	mov	es, ax	;@018FC
 	test	byte ptr es:[6], 1	;@018FE
 	je	@@1	;@01904
@@ -4362,7 +4366,7 @@ L01A55:	test	byte ptr ds:[38D7h], 0Fh	;@01A55
 	jne	L01A6E	;@01A5A
 	mov	bx, word ptr es:[0Eh]	;@01A5C
 L01A61:	push	es	;@01A61
-L01A62:	call	L01B6D	;@01A62
+L01A62:	call	ALLOC_SYMBOL_DATA	;@01A62
 	mov	es, bx	;@01A65
 L01A67:	mov	word ptr es:[4], ax	;@01A67
 	pop	es	;@01A6B
@@ -4406,7 +4410,7 @@ L01A6E:	mov	ax, word ptr ds:[5152h]	;@01A6E
 	call	far ptr COMPARE_SOURCE_POSITIONS	;@01AC8
 	je	@@3	;@01ACD
 	jae	@@1	;@01ACF
-	call	L01B6D	;@01AD1
+	call	ALLOC_SYMBOL_DATA	;@01AD1
 	push	si	;@01AD4
 	xor	si, si	;@01AD5
 	push	es	;@01AD7
@@ -4422,7 +4426,9 @@ L01A6E:	mov	ax, word ptr ds:[5152h]	;@01A6E
 	push	ax	;@01AE6
 	call	L01A2F	;@01AE7
 	jmp	@@2	;@01AEA
-L01AEC:	test	byte ptr ds:[38D7h], 0Fh	;@01AEC
+; SYMBOL_DATA: AX = the symbol ES's data block for this pass (+0Eh; in later passes the block
+; its definition made, followed through the chain).
+SYMBOL_DATA:	test	byte ptr ds:[38D7h], 0Fh	;@01AEC
 	jne	@@3	;@01AF1
 	mov	ax, word ptr es:[0Eh]	;@01AF3
 	ret	;@01AF7
@@ -4471,7 +4477,8 @@ L01AEC:	test	byte ptr ds:[38D7h], 0Fh	;@01AEC
 @@8:	mov	ax, es	;@01B69
 	pop	es	;@01B6B
 	ret	;@01B6C
-L01B6D:	cmp	word ptr ds:[39AEh], 0	;@01B6D
+; ALLOC_SYMBOL_DATA: AX = a one-paragraph block for a symbol's data, from a pool of 40h paragraphs.
+ALLOC_SYMBOL_DATA:	cmp	word ptr ds:[39AEh], 0	;@01B6D
 	jne	@@1	;@01B72
 	mov	ax, 1	;@01B74
 	mov	cx, 40h	;@01B77
@@ -4482,11 +4489,13 @@ L01B6D:	cmp	word ptr ds:[39AEh], 0	;@01B6D
 	add	word ptr ds:[39ACh], 1	;@01B89
 	sub	word ptr ds:[39AEh], 1	;@01B8E
 	ret	;@01B93
-L01B94:	xor	ax, ax	;@01B94
+; TOKENS_RESET: no tokens, the line not yet tokenized.
+TOKENS_RESET:	xor	ax, ax	;@01B94
 	mov	byte ptr ds:[4E16h], al	;@01B96
 	mov	word ptr ds:[4E0Eh], ax	;@01B99
 	ret	;@01B9C
-L01B9D:	mov	di, 3E0Ch	;@01B9D
+; MAKE_NUMBERED_NAME: the name "@" and the number AX in decimal, at 3E0Ch (for generated labels).
+MAKE_NUMBERED_NAME:	mov	di, 3E0Ch	;@01B9D
 	push	ss	;@01BA0
 	pop	es	;@01BA1
 	mov	cx, ax	;@01BA2
@@ -4656,7 +4665,7 @@ L01C52:	push	si	;@01C52
 @@12:	cmp	al, 1	;@01CF8
 	jne	@@8	;@01CFA
 	add	si, 2	;@01CFC
-	call	L01AEC	;@01CFF
+	call	SYMBOL_DATA	;@01CFF
 	mov	es, ax	;@01D02
 	xor	cx, cx	;@01D04
 	test	byte ptr es:[6], 1	;@01D06
@@ -5634,7 +5643,7 @@ L0251E:	push	es	;@0251E
 	cmp	al, 1	;@02532
 	jne	@@4	;@02534
 	add	si, 2	;@02536
-	call	L01AEC	;@02539
+	call	SYMBOL_DATA	;@02539
 	mov	es, ax	;@0253C
 	mov	ax, word ptr es:[0Ch]	;@0253E
 	mov	cx, word ptr es:[0Eh]	;@02542
@@ -6646,7 +6655,7 @@ L02E6D:	mov	bx, es	;@02E6D
 	jmp	NEXT_TOKEN	;@02E78
 L02E7B:	mov	bx, es	;@02E7B
 	call	XREF_NOTE_USE	;@02E7D
-	call	L01AEC	;@02E80
+	call	SYMBOL_DATA	;@02E80
 	mov	es, ax	;@02E83
 	mov	dx, word ptr es:[8]	;@02E85
 	mov	es, dx	;@02E8A
@@ -6656,7 +6665,7 @@ L02E7B:	mov	bx, es	;@02E7B
 	ret	;@02E93
 L02E94:	test	byte ptr ds:[38D7h], 2	;@02E94
 	je	@@4	;@02E99
-@@1:	call	L01AEC	;@02E9B
+@@1:	call	SYMBOL_DATA	;@02E9B
 	mov	es, ax	;@02E9E
 	mov	ax, word ptr es:[8]	;@02EA0
 	mov	cx, word ptr es:[0Ah]	;@02EA4
@@ -6712,7 +6721,7 @@ L02E94:	test	byte ptr ds:[38D7h], 2	;@02E94
 	mov	word ptr ds:[4E0Eh], si	;@02F13
 	mov	byte ptr ds:[4E16h], 0	;@02F17
 	push	es	;@02F1C
-	call	L01AEC	;@02F1D
+	call	SYMBOL_DATA	;@02F1D
 	pop	es	;@02F20
 	mov	cl, byte ptr es:[6]	;@02F21
 	xor	ch, ch	;@02F26

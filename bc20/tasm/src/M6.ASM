@@ -133,13 +133,13 @@ DGROUP	group	DATA,BSS
 	extrn	L0152F:near
 	extrn	L0154B:near
 	extrn	L0155F:near
-	extrn	L01575:near
-	extrn	L0157F:near
+	extrn	SEGMENT_SAVE_LOCATION:near
+	extrn	SEGMENT_LOCATION:near
 	extrn	L01589:near
 	extrn	L015A1:near
 	extrn	L01647:near
 	extrn	L016C5:near
-	extrn	L016F6:near
+	extrn	TOKENIZE_TEXT:near
 	extrn	L017DC:near
 	extrn	L0188A:near
 	extrn	L018A8:near
@@ -147,8 +147,8 @@ DGROUP	group	DATA,BSS
 	extrn	L01911:near
 	extrn	L0192E:near
 	extrn	L0199D:near
-	extrn	L01B94:near
-	extrn	L01B9D:near
+	extrn	TOKENS_RESET:near
+	extrn	MAKE_NUMBERED_NAME:near
 	extrn	L01BE5:near
 	extrn	L01C23:near
 	extrn	L01C52:near
@@ -1377,7 +1377,7 @@ L03E95:	cmp	word ptr ds:[515Ch], 0	;@03E95
 	call	L0155F	;@03EBD
 	pop	es	;@03EC0
 	push	ax	;@03EC1
-	call	L0157F	;@03EC2
+	call	SEGMENT_LOCATION	;@03EC2
 	mov	bx, ax	;@03EC5
 	pop	ax	;@03EC7
 	jmp	short @@2	;@03EC8
@@ -1474,7 +1474,7 @@ L03FB7:	mov	bx, ax	;@03FB7
 	mov	es, cx	;@03FBF
 	mov	ax, word ptr ds:[5154h]	;@03FC1
 	mov	dx, word ptr ds:[5156h]	;@03FC4
-	call	L01575	;@03FC8
+	call	SEGMENT_SAVE_LOCATION	;@03FC8
 	mov	ax, 1	;@03FCB
 	mov	cx, ax	;@03FCE
 	call	far ptr ALLOC_BLOCK	;@03FD0
@@ -1486,7 +1486,7 @@ L03FB7:	mov	bx, ax	;@03FB7
 	mov	word ptr es:[2], ax	;@03FE6
 @@1:	mov	word ptr ds:[5162h], bx	;@03FEA
 	mov	es, bx	;@03FEE
-	call	L0157F	;@03FF0
+	call	SEGMENT_LOCATION	;@03FF0
 	mov	word ptr ds:[5154h], ax	;@03FF3
 	mov	word ptr ds:[5156h], dx	;@03FF6
 	call	L0155F	;@03FFA
@@ -1500,7 +1500,7 @@ L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	mov	es, word ptr ds:[5162h]	;@04011
 	mov	ax, word ptr ds:[5154h]	;@04015
 	mov	dx, word ptr ds:[5156h]	;@04018
-	call	L01575	;@0401C
+	call	SEGMENT_SAVE_LOCATION	;@0401C
 	test	byte ptr ds:[38D7h], 10h	;@0401F
 	je	@@1	;@04024
 	call	LIST_LINE_LOCATION	;@04026
@@ -1527,7 +1527,7 @@ L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	mov	dx, 1	;@04063
 	call	far ptr FREE_BLOCK	;@04066
 	mov	es, word ptr ds:[5162h]	;@0406B
-	call	L0157F	;@0406F
+	call	SEGMENT_LOCATION	;@0406F
 	mov	word ptr ds:[5154h], ax	;@04072
 	mov	word ptr ds:[5156h], dx	;@04075
 	call	L0155F	;@04079
@@ -5547,7 +5547,7 @@ TERM_UNDEFINED:	mov	ax, cx	;@06A81
 	dec	ax	;@06B5B
 @@12:	push	si	;@06B5C
 	push	es	;@06B5D
-	call	L01B9D	;@06B5E
+	call	MAKE_NUMBERED_NAME	;@06B5E
 	pop	es	;@06B61
 	pop	si	;@06B62
 	mov	bx, ax	;@06B63
@@ -17219,7 +17219,7 @@ NAMED_COLON:	call	L0F8D7	;@0E358
 	jne	@@L0E3D7	;@0E3C9
 	mov	ax, word ptr ds:[519Ah]	;@0E3CB
 	push	si	;@0E3CE
-	call	L01B9D	;@0E3CF
+	call	MAKE_NUMBERED_NAME	;@0E3CF
 	pop	si	;@0E3D2
 	inc	word ptr ds:[519Ah]	;@0E3D3
 @@L0E3D7:	jmp	@@L0E372	;@0E3D7
@@ -17305,7 +17305,7 @@ NAMED_EQU:	call	L0F8D7	;@0E410
 	call	L01E4F	;@0E4A2
 @@L0E4A5:	call	L01BE5	;@0E4A5
 @@L0E4A8:	call	LIST_EQUATE_2	;@0E4A8
-	jmp	L016F6	;@0E4AB
+	jmp	TOKENIZE_TEXT	;@0E4AB
 NAMED_EQUALS:	call	L0F8D7	;@0E4AE
 	jne	@@2	;@0E4B1
 	push	dx	;@0E4B3
@@ -17373,7 +17373,7 @@ L0E546:	mov	es, word ptr ds:[56BAh]	;@0E546
 	mov	bx, word ptr ds:[5706h]	;@0E559
 	mov	cx, word ptr ds:[5708h]	;@0E55D
 	call	LIST_EQUATE_2	;@0E561
-	jmp	L016F6	;@0E564
+	jmp	TOKENIZE_TEXT	;@0E564
 NAMED_SUBSTR:	call	L0F8D7	;@0E567
 	jne	L0E539	;@0E56A
 	mov	word ptr ds:[56BAh], dx	;@0E56C
@@ -17423,7 +17423,7 @@ NAMED_SUBSTR:	call	L0F8D7	;@0E567
 	add	bx, word ptr ds:[5706h]	;@0E5F3
 	mov	cx, word ptr ds:[5708h]	;@0E5F7
 	call	LIST_EQUATE_2	;@0E5FB
-	jmp	L016F6	;@0E5FE
+	jmp	TOKENIZE_TEXT	;@0E5FE
 L0E601:	ret	;@0E601
 NAMED_INSTR:	db	0E8h, 0D2h, 12h	; call L0F8D7	;@0E602
 	jne	L0E601	;@0E605
@@ -18397,7 +18397,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	far ptr L1143C	;@0F024
 	call	far ptr SYMBOLS_INIT	;@0F029
 	call	L042BC	;@0F02E
-	call	L01B94	;@0F031
+	call	TOKENS_RESET	;@0F031
 	call	EMIT_INIT	;@0F034
 	call	far ptr OBJ_INIT	;@0F037
 	call	far ptr L0FD9E	;@0F03C
