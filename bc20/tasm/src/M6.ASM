@@ -5101,7 +5101,8 @@ L065DF:	call	L06D2B	;@065DF
 	mov	word ptr es:[0Ch], ax	;@0660B
 	mov	byte ptr es:[24h], al	;@0660F
 	jmp	LEFT_OPERAND_OK	;@06613
-L06616:	call	L06D56	;@06616
+; EVAL_OFFSET, EVAL_SEG, EVAL_SIZE, EVAL_LENGTH: the values of OFFSET, SEG, SIZE and LENGTH.
+EVAL_OFFSET:	call	L06D56	;@06616
 	call	L06691	;@06619
 	jmp	LEFT_OPERAND_OK	;@0661C
 L0661F:	or	byte ptr es:[5], 10h	;@0661F
@@ -5160,13 +5161,13 @@ L06691:	and	byte ptr es:[5], 0DFh	;@06691
 	mov	word ptr es:[16h], ax	;@066DA
 	ret	;@066DE
 L066DF:	test	byte ptr es:[4], 4	;@066DF
-	je	L066F2	;@066E5
+	je	EVAL_SEG	;@066E5
 	mov	al, byte ptr es:[1]	;@066E7
 	and	al, 7	;@066EB
 	cmp	al, 4	;@066ED
-	jne	L066F2	;@066EF
+	jne	EVAL_SEG	;@066EF
 	ret	;@066F1
-L066F2:	call	L06D56	;@066F2
+EVAL_SEG:	call	L06D56	;@066F2
 	test	byte ptr es:[4], 4	;@066F5
 	je	@@1	;@066FB
 	and	byte ptr es:[1], 0F8h	;@066FD
@@ -5191,7 +5192,7 @@ L066F2:	call	L06D56	;@066F2
 	mov	byte ptr es:[25h], al	;@06753
 	mov	word ptr es:[1Ch], ax	;@06757
 	jmp	LEFT_OPERAND_OK	;@0675B
-L0675E:	mov	bx, ax	;@0675E
+EVAL_SIZE:	mov	bx, ax	;@0675E
 	call	NEW_OPERAND	;@06760
 	call	XREF_NOTE_USE	;@06763
 	push	es	;@06766
@@ -5208,7 +5209,7 @@ L06769:	push	bx	;@06769
 @@2:	mov	word ptr es:[6], bx	;@0677D
 	call	NOTE_UNDEFINED	;@06782
 	jmp	@@1	;@06785
-L06787:	mov	bx, ax	;@06787
+EVAL_LENGTH:	mov	bx, ax	;@06787
 	call	NEW_OPERAND	;@06789
 	call	XREF_NOTE_USE	;@0678C
 	push	es	;@0678F
@@ -11539,47 +11540,49 @@ EXPR_TERM_OP:	add	si, 2	;@0ABF3
 	sub	bx, cx	;@0ABF9
 	shl	bx, 1	;@0ABFB
 	jmp	word ptr [bx+1F22h]	;@0ABFD
-L0AC01:	call	PARSE_EXPR_IDEAL	;@0AC01
+; TERM_OFFSET, TERM_SEG, TERM_THIS, TERM_LENGTH, TERM_SIZE, TERM_MASK, TERM_WIDTH: a term's
+; operator (the table at 1F22h, by the keywords at 5894h): its operand parsed, then its value.
+TERM_OFFSET:	call	PARSE_EXPR_IDEAL	;@0AC01
 	je	@@1	;@0AC04
 	call	L0AF55	;@0AC06
-@@1:	jmp	L06616	;@0AC09
-L0AC0C:	call	PARSE_EXPR_IDEAL	;@0AC0C
+@@1:	jmp	EVAL_OFFSET	;@0AC09
+TERM_SEG:	call	PARSE_EXPR_IDEAL	;@0AC0C
 	je	@@1	;@0AC0F
 	call	L0AF55	;@0AC11
-@@1:	jmp	L066F2	;@0AC14
-L0AC17:	call	NEXT_TOKEN	;@0AC17
+@@1:	jmp	EVAL_SEG	;@0AC14
+TERM_SIZE:	call	NEXT_TOKEN	;@0AC17
 	jne	L0AC3B	;@0AC1A
 	mov	ax, dx	;@0AC1C
 	call	L0066E	;@0AC1E
 	je	L0AC3B	;@0AC21
 	add	si, 2	;@0AC23
-	jmp	L0675E	;@0AC26
-L0AC29:	call	NEXT_TOKEN	;@0AC29
+	jmp	EVAL_SIZE	;@0AC26
+TERM_LENGTH:	call	NEXT_TOKEN	;@0AC29
 	jne	L0AC3B	;@0AC2C
 	mov	ax, dx	;@0AC2E
 	call	L0066E	;@0AC30
 	je	L0AC3B	;@0AC33
 	add	si, 2	;@0AC35
-	jmp	L06787	;@0AC38
+	jmp	EVAL_LENGTH	;@0AC38
 L0AC3B:	sub	si, 2	;@0AC3B
 	call	NEXT_TOKEN	;@0AC3E
 	add	si, 2	;@0AC41
 	jmp	TERM_SYMBOL	;@0AC44
-L0AC47:	call	NEXT_TOKEN	;@0AC47
+TERM_MASK:	call	NEXT_TOKEN	;@0AC47
 	jne	L0AC3B	;@0AC4A
 	mov	ax, dx	;@0AC4C
 	call	L0066E	;@0AC4E
 	je	L0AC3B	;@0AC51
 	add	si, 2	;@0AC53
 	jmp	EVAL_MASK	;@0AC56
-L0AC59:	call	NEXT_TOKEN	;@0AC59
+TERM_WIDTH:	call	NEXT_TOKEN	;@0AC59
 	jne	L0AC3B	;@0AC5C
 	mov	ax, dx	;@0AC5E
 	call	L0066E	;@0AC60
 	je	L0AC3B	;@0AC63
 	add	si, 2	;@0AC65
 	jmp	EVAL_WIDTH	;@0AC68
-L0AC6B:	call	L0A8B8	;@0AC6B
+TERM_THIS:	call	L0A8B8	;@0AC6B
 	je	@@1	;@0AC6E
 	mov	cx, 7	;@0AC70
 	call	L0AF69	;@0AC73
@@ -11820,7 +11823,7 @@ OP_LENGTH:	call	NEXT_TOKEN	;@0AEF5
 	call	L0066E	;@0AEFC
 	je	L0AF07	;@0AEFF
 	add	si, 2	;@0AF01
-	jmp	L06787	;@0AF04
+	jmp	EVAL_LENGTH	;@0AF04
 L0AF07:	sub	si, 2	;@0AF07
 	call	NEXT_TOKEN	;@0AF0A
 	add	si, 2	;@0AF0D
@@ -11840,7 +11843,7 @@ OP_SIZE:	call	NEXT_TOKEN	;@0AF25
 	call	L0066E	;@0AF2C
 	je	L0AF07	;@0AF2F
 	add	si, 2	;@0AF31
-	jmp	L0675E	;@0AF34
+	jmp	EVAL_SIZE	;@0AF34
 ; OP_MASK: the operator MASK.
 OP_MASK:	call	NEXT_TOKEN	;@0AF37
 	jne	L0AF07	;@0AF3A
