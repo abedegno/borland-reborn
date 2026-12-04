@@ -6065,7 +6065,7 @@ L07176:	test	byte ptr es:[0], 80h	;@07176
 	test	byte ptr es:[4], 0C0h	;@0717E
 	je	@@2	;@07184
 @@1:	call	WARN_NEEDS_BRACKETS	;@07186
-	call	L092C7	;@07189
+	call	NEED_POINTER_SIZE	;@07189
 	jmp	short @@3	;@0718C
 @@2:	call	ERROR_NOT_SCALAR	;@0718E
 	call	L09294	;@07191
@@ -6950,7 +6950,7 @@ EMIT_FWAIT:	call	CLEAR_EMITTED	;@07A67
 	jmp	FLUSH_EMITTED	;@07A8A
 L07A8D:	call	START_ONE_OPERAND	;@07A8D
 	call	WARN_NEEDS_BRACKETS	;@07A90
-	call	SIZE_6	;@07A93
+	call	SIZE_TBYTE	;@07A93
 	call	ERROR_IMMEDIATE	;@07A96
 	call	EMIT_FPU_OPCODE	;@07A99
 	jmp	FLUSH_EMITTED	;@07A9C
@@ -7041,13 +7041,13 @@ L07B81:	call	START_ONE_OPERAND	;@07B81
 	jmp	FLUSH_EMITTED	;@07B93
 L07B96:	call	START_ONE_OPERAND	;@07B96
 	call	WARN_NEEDS_BRACKETS	;@07B99
-	call	L0919D	;@07B9C
+	call	NEED_REAL_SIZE	;@07B9C
 	call	ERROR_IMMEDIATE	;@07B9F
 	call	EMIT_FPU_SIZED	;@07BA2
 	jmp	FLUSH_EMITTED	;@07BA5
 L07BA8:	call	START_ONE_OPERAND	;@07BA8
 	call	WARN_NEEDS_BRACKETS	;@07BAB
-	call	L091C4	;@07BAE
+	call	NEED_REAL_OR_TBYTE	;@07BAE
 	call	ERROR_IMMEDIATE	;@07BB1
 	cmp	byte ptr es:[0], 6	;@07BB4
 	jne	@@1	;@07BBA
@@ -7060,7 +7060,7 @@ L07BA8:	call	START_ONE_OPERAND	;@07BA8
 	jmp	FLUSH_EMITTED	;@07BCB
 L07BCE:	call	START_ONE_OPERAND	;@07BCE
 	call	WARN_NEEDS_BRACKETS	;@07BD1
-	call	L091E4	;@07BD4
+	call	NEED_INTEGER_SIZE	;@07BD4
 	call	ERROR_IMMEDIATE	;@07BD7
 	cmp	byte ptr es:[0], 4	;@07BDA
 	jne	@@1	;@07BE0
@@ -7073,7 +7073,7 @@ L07BCE:	call	START_ONE_OPERAND	;@07BCE
 	jmp	FLUSH_EMITTED	;@07BF1
 L07BF4:	call	START_ONE_OPERAND	;@07BF4
 	call	WARN_NEEDS_BRACKETS	;@07BF7
-	call	L09204	;@07BFA
+	call	NEED_WORD_OR_DWORD	;@07BFA
 	call	ERROR_IMMEDIATE	;@07BFD
 	call	EMIT_FPU_SIZED	;@07C00
 	jmp	FLUSH_EMITTED	;@07C03
@@ -7249,7 +7249,7 @@ ENC_JMP:	call	START_ONE_OPERAND	;@07DDD
 	call	L09020	;@07DE8
 	jae	@@2	;@07DEB
 @@1:	call	WARN_NEEDS_BRACKETS	;@07DED
-	call	L09227	;@07DF0
+	call	NEED_JUMP_SIZE	;@07DF0
 	call	L097FF	;@07DF3
 	mov	cl, 20h	;@07DF6
 	call	L08D4F	;@07DF8
@@ -7282,7 +7282,7 @@ L07E39:	call	START_ONE_OPERAND	;@07E39
 	call	L09048	;@07E44
 	jae	@@2	;@07E47
 @@1:	call	WARN_NEEDS_BRACKETS	;@07E49
-	call	L09227	;@07E4C
+	call	NEED_JUMP_SIZE	;@07E4C
 	call	L097FF	;@07E4F
 	mov	cl, 10h	;@07E52
 	call	L08D4F	;@07E54
@@ -7303,7 +7303,7 @@ L07E39:	call	START_ONE_OPERAND	;@07E39
 ENC_IN_OUT:	call	START_TWO_OPERANDS	;@07E7C
 	mov	es, word ptr ds:[55D2h]	;@07E7F
 	call	ERROR_NOT_SCALAR	;@07E83
-	call	L09173	;@07E86
+	call	NEED_REGISTER_SIZE	;@07E86
 	call	CHECK_ADDRESSING	;@07E89
 	test	byte ptr es:[4], 40h	;@07E8C
 	je	@@4	;@07E92
@@ -7388,7 +7388,7 @@ ENC_MOVS:	call	START_TWO_OPERANDS	;@07F31
 ; ENC_STRING_LOAD_BODY: the body of ENC_STRING_LOAD.
 ENC_STRING_LOAD_BODY:	call	START_ONE_OPERAND	;@07F6D
 	call	WARN_NEEDS_BRACKETS	;@07F70
-	call	L09173	;@07F73
+	call	NEED_REGISTER_SIZE	;@07F73
 	call	ERROR_IMMEDIATE	;@07F76
 	call	EMIT_OPERAND_SIZE	;@07F79
 	call	L08E78	;@07F7C
@@ -7422,7 +7422,7 @@ ENC_LEA:	call	START_TWO_OPERANDS	;@07FC6
 	call	WARN_NEEDS_BRACKETS	;@07FCD
 	mov	es, word ptr ds:[55D2h]	;@07FD0
 	call	ERROR_NOT_SCALAR	;@07FD4
-	call	L09131	;@07FD7
+	call	NEED_WORD_SIZE	;@07FD7
 	call	CHECK_ADDRESSING	;@07FDA
 	call	REGISTER_FIELD_SHIFTED	;@07FDD
 	call	EMIT_OPERAND_SIZE	;@07FE0
@@ -7479,7 +7479,7 @@ ENC_ONE_OPERAND_BODY:	call	START_ONE_OPERAND	;@0806F
 	jne	@@1	;@08075
 	mov	byte ptr ds:[55D8h], 0FFh	;@08077
 @@1:	call	WARN_NEEDS_BRACKETS	;@0807C
-	call	L09173	;@0807F
+	call	NEED_REGISTER_SIZE	;@0807F
 	call	L097FF	;@08082
 	call	EMIT_OPERAND_SIZE	;@08085
 	mov	ch, 0F6h	;@08088
@@ -7491,7 +7491,7 @@ ROTATE_OPERANDS:	call	START_TWO_OPERANDS	;@08090
 	mov	byte ptr ds:[55D8h], 0FFh	;@08093
 	mov	es, word ptr ds:[55D2h]	;@08098
 	call	WARN_NEEDS_BRACKETS	;@0809C
-	call	L09173	;@0809F
+	call	NEED_REGISTER_SIZE	;@0809F
 	call	L097FF	;@080A2
 	call	EMIT_OPERAND_SIZE	;@080A5
 	mov	es, word ptr ds:[55D6h]	;@080A8
@@ -7572,7 +7572,7 @@ ENC_ESC:	call	START_TWO_OPERANDS	;@0813E
 ENC_INC_DEC_BODY:	call	START_ONE_OPERAND	;@0817C
 	mov	byte ptr ds:[55D8h], 0FFh	;@0817F
 	call	WARN_NEEDS_BRACKETS	;@08184
-	call	L09173	;@08187
+	call	NEED_REGISTER_SIZE	;@08187
 	call	L097FF	;@0818A
 	call	EMIT_OPERAND_SIZE	;@0818D
 	cmp	byte ptr es:[0], 1	;@08190
@@ -7811,9 +7811,9 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@082FB
 	jne	@@13	;@08446
 	cmp	byte ptr ds:[55D8h], 0	;@08448
 	jne	@@12	;@0844D
-	call	L09301	;@0844F
+	call	NEED_WORD_386	;@0844F
 	jmp	short @@14	;@08452
-@@12:	call	L09131	;@08454
+@@12:	call	NEED_WORD_SIZE	;@08454
 	call	EMIT_OPERAND_SIZE	;@08457
 	jmp	short @@14	;@0845A
 @@13:	test	word ptr ds:[5160h], 2000h	;@0845C
@@ -7942,7 +7942,7 @@ ENC_PUSH:	call	START_ONE_OPERAND	;@085B9
 	xor	al, 40h	;@085D2
 	jne	@@4	;@085D4
 	call	WARN_NEEDS_BRACKETS	;@085D6
-	call	L09131	;@085D9
+	call	NEED_WORD_SIZE	;@085D9
 	call	CHECK_ADDRESSING	;@085DC
 	mov	ax, word ptr es:[0Eh]	;@085DF
 	call	REGISTER_NUMBER	;@085E3
@@ -8021,7 +8021,7 @@ ENC_PUSH:	call	START_ONE_OPERAND	;@085B9
 	call	EMIT_BYTE	;@086A9
 	jmp	FLUSH_EMITTED	;@086AC
 @@9:	call	WARN_NEEDS_BRACKETS	;@086AF
-	call	L092C7	;@086B2
+	call	NEED_POINTER_SIZE	;@086B2
 	mov	al, byte ptr es:[0]	;@086B5
 	test	word ptr ds:[5160h], 8	;@086B9
 	jne	@@10	;@086BF
@@ -8075,7 +8075,7 @@ ENC_PUSH:	call	START_ONE_OPERAND	;@085B9
 ; ENC_POP: the encoder of POP.
 ENC_POP:	call	START_ONE_OPERAND	;@08746
 	call	WARN_NEEDS_BRACKETS	;@08749
-	call	L092C7	;@0874C
+	call	NEED_POINTER_SIZE	;@0874C
 	mov	al, byte ptr es:[4]	;@0874F
 	and	al, 0C0h	;@08753
 	xor	al, 40h	;@08755
@@ -8279,7 +8279,7 @@ ENC_INS:	call	START_TWO_OPERANDS	;@0898E
 	call	ERROR_NOT_SCALAR	;@08995
 	mov	es, word ptr ds:[55D2h]	;@08998
 	call	WARN_NEEDS_BRACKETS	;@0899C
-	call	L09173	;@0899F
+	call	NEED_REGISTER_SIZE	;@0899F
 	call	ERROR_IMMEDIATE	;@089A2
 	call	EMIT_OPERAND_SIZE	;@089A5
 	mov	es, word ptr ds:[55D6h]	;@089A8
@@ -8297,7 +8297,7 @@ ENC_INS:	call	START_TWO_OPERANDS	;@0898E
 	jmp	FLUSH_EMITTED	;@089D1
 L089D4:	call	START_ONE_OPERAND	;@089D4
 	call	WARN_NEEDS_BRACKETS	;@089D7
-	call	L09262	;@089DA
+	call	NEED_QWORD_OR_PWORD	;@089DA
 	call	ERROR_IMMEDIATE	;@089DD
 	test	word ptr ds:[5160h], 8	;@089E0
 	je	@@1	;@089E6
@@ -8388,7 +8388,7 @@ L08AC5:	call	START_TWO_OPERANDS	;@08AC5
 	call	L09A17	;@08AEB
 	mov	ch, 0BAh	;@08AEE
 	mov	es, word ptr ds:[55D2h]	;@08AF0
-	call	L09131	;@08AF4
+	call	NEED_WORD_SIZE	;@08AF4
 	call	EMIT_OPERAND_SIZE	;@08AF7
 	call	EMIT_0F_OPCODE	;@08AFA
 	mov	es, word ptr ds:[55D6h]	;@08AFD
@@ -8505,7 +8505,7 @@ L08C26:	call	START_TWO_OPERANDS	;@08C26
 ; ENC_BSWAP: the encoder of BSWAP.
 ENC_BSWAP:	call	START_ONE_OPERAND	;@08C56
 	call	WARN_NEEDS_BRACKETS	;@08C59
-	call	L09131	;@08C5C
+	call	NEED_WORD_SIZE	;@08C5C
 	call	CHECK_ADDRESSING	;@08C5F
 	call	EMIT_OPERAND_SIZE	;@08C62
 	call	REGISTER_FIELD	;@08C65
@@ -8964,8 +8964,8 @@ CHECK_OPERAND_SIZE:	cmp	byte ptr es:[0], 4	;@090E2
 @@1:	mov	byte ptr es:[0], 0	;@090EB
 	mov	ax, 16h	;@090F1
 	jmp	ERROR_REPORT_AX	;@090F4
-; SIZE_BYTE, SIZE_WORD, SIZE_6: MATCH_OPERAND_SIZE with a byte, a word, or six bytes (the size codes
-; at +0: 1 byte, 2 word, 3 doubleword, 4 six bytes, 5 quadword, 6 ten bytes).
+; SIZE_BYTE, SIZE_WORD, SIZE_TBYTE: MATCH_OPERAND_SIZE with a byte, a word, or ten bytes (the size
+; codes at +0, as DEFINE_DATA's: 1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten bytes).
 SIZE_BYTE:	mov	al, 1	;@090F7
 ; MATCH_OPERAND_SIZE: give the operand ES the size AL, unless it already has another.
 MATCH_OPERAND_SIZE:	cmp	byte ptr es:[0], 0	;@090F9
@@ -8987,7 +8987,15 @@ MATCH_OPERAND_SIZE:	cmp	byte ptr es:[0], 0	;@090F9
 	jmp	ERROR_REPORT_AX	;@0912A
 SIZE_WORD:	mov	al, 2	;@0912D
 	jmp	MATCH_OPERAND_SIZE	;@0912F
-L09131:	call	OPERAND_TYPE_SIZE	;@09131
+; NEED_WORD_SIZE, NEED_REGISTER_SIZE, NEED_REAL_SIZE, NEED_REAL_OR_TBYTE, NEED_INTEGER_SIZE,
+; NEED_WORD_OR_DWORD, NEED_JUMP_SIZE, NEED_QWORD_OR_PWORD, NEED_POINTER_SIZE, NEED_WORD_386: the
+; operand ES must have a size the instruction takes (codes 1 byte ... 6 ten bytes; a doubleword or
+; six bytes only under .386): a word (or doubleword); a byte, word or doubleword; a doubleword or
+; quadword (a real); those or ten bytes; a word, doubleword or quadword (an integer); a word or
+; doubleword; a word, doubleword, quadword or six bytes (an indirect jump); a quadword or six
+; bytes; a doubleword or six bytes (a far pointer); a word or a 386 doubleword. A missing size
+; is given or reported.
+NEED_WORD_SIZE:	call	OPERAND_TYPE_SIZE	;@09131
 	jb	@@2	;@09134
 	mov	al, byte ptr es:[0]	;@09136
 	cmp	al, 2	;@0913A
@@ -9013,7 +9021,7 @@ ERROR_DEFAULT_SIZE:	push	ax	;@09167
 	mov	byte ptr es:[0], al	;@0916B
 	pop	ax	;@0916F
 	jmp	ERROR_REPORT_AX	;@09170
-L09173:	call	OPERAND_TYPE_SIZE	;@09173
+NEED_REGISTER_SIZE:	call	OPERAND_TYPE_SIZE	;@09173
 	jb	@@2	;@09176
 	mov	al, byte ptr es:[0]	;@09178
 	cmp	al, 4	;@0917C
@@ -9028,9 +9036,9 @@ L09173:	call	OPERAND_TYPE_SIZE	;@09173
 	jmp	ERROR_DEFAULT_SIZE	;@09191
 @@3:	mov	ax, 16h	;@09193
 	jmp	ERROR_DEFAULT_SIZE	;@09196
-SIZE_6:	mov	al, 6	;@09198
+SIZE_TBYTE:	mov	al, 6	;@09198
 	jmp	MATCH_OPERAND_SIZE	;@0919A
-L0919D:	call	OPERAND_TYPE_SIZE	;@0919D
+NEED_REAL_SIZE:	call	OPERAND_TYPE_SIZE	;@0919D
 	jb	@@1	;@091A0
 	mov	al, byte ptr es:[0]	;@091A2
 	cmp	al, 3	;@091A6
@@ -9045,7 +9053,7 @@ L0919D:	call	OPERAND_TYPE_SIZE	;@0919D
 @@2:	mov	ax, 16h	;@091B8
 L091BB:	mov	byte ptr es:[0], 4	;@091BB
 	jmp	ERROR_REPORT_AX	;@091C1
-L091C4:	call	OPERAND_TYPE_SIZE	;@091C4
+NEED_REAL_OR_TBYTE:	call	OPERAND_TYPE_SIZE	;@091C4
 	jb	@@1	;@091C7
 	mov	al, byte ptr es:[0]	;@091C9
 	cmp	al, 3	;@091CD
@@ -9059,7 +9067,7 @@ L091C4:	call	OPERAND_TYPE_SIZE	;@091C4
 	jmp	L091BB	;@091DD
 @@2:	mov	ax, 16h	;@091DF
 	jmp	L091BB	;@091E2
-L091E4:	call	OPERAND_TYPE_SIZE	;@091E4
+NEED_INTEGER_SIZE:	call	OPERAND_TYPE_SIZE	;@091E4
 	jb	@@1	;@091E7
 	mov	al, byte ptr es:[0]	;@091E9
 	cmp	al, 2	;@091ED
@@ -9073,7 +9081,7 @@ L091E4:	call	OPERAND_TYPE_SIZE	;@091E4
 	jmp	L091BB	;@091FD
 @@2:	mov	ax, 16h	;@091FF
 	jmp	L091BB	;@09202
-L09204:	call	OPERAND_TYPE_SIZE	;@09204
+NEED_WORD_OR_DWORD:	call	OPERAND_TYPE_SIZE	;@09204
 	jb	@@1	;@09207
 	mov	al, byte ptr es:[0]	;@09209
 	cmp	al, 2	;@0920D
@@ -9086,7 +9094,7 @@ L09204:	call	OPERAND_TYPE_SIZE	;@09204
 @@2:	mov	ax, 16h	;@0921B
 @@3:	mov	byte ptr es:[0], 3	;@0921E
 	jmp	ERROR_REPORT_AX	;@09224
-L09227:	call	OPERAND_TYPE_SIZE	;@09227
+NEED_JUMP_SIZE:	call	OPERAND_TYPE_SIZE	;@09227
 	jb	@@2	;@0922A
 	mov	al, byte ptr es:[0]	;@0922C
 	cmp	al, 2	;@09230
@@ -9108,7 +9116,7 @@ L09227:	call	OPERAND_TYPE_SIZE	;@09227
 	jmp	ERROR_DEFAULT_SIZE	;@09259
 @@4:	mov	ax, 16h	;@0925C
 	jmp	ERROR_DEFAULT_SIZE	;@0925F
-L09262:	call	OPERAND_TYPE_SIZE	;@09262
+NEED_QWORD_OR_PWORD:	call	OPERAND_TYPE_SIZE	;@09262
 	jb	@@1	;@09265
 	mov	al, byte ptr es:[0]	;@09267
 	cmp	al, 4	;@0926B
@@ -9143,7 +9151,7 @@ L09294:	call	L09C7C	;@09294
 @@3:	ret	;@092C0
 @@4:	mov	ax, 16h	;@092C1
 	jmp	ERROR_DEFAULT_SIZE	;@092C4
-L092C7:	call	OPERAND_TYPE_SIZE	;@092C7
+NEED_POINTER_SIZE:	call	OPERAND_TYPE_SIZE	;@092C7
 	jb	@@2	;@092CA
 	mov	al, byte ptr es:[0]	;@092CC
 	cmp	al, 2	;@092D0
@@ -9164,7 +9172,7 @@ L092C7:	call	OPERAND_TYPE_SIZE	;@092C7
 	ret	;@092FA
 @@4:	mov	ax, 16h	;@092FB
 	jmp	ERROR_DEFAULT_SIZE	;@092FE
-L09301:	call	OPERAND_TYPE_SIZE	;@09301
+NEED_WORD_386:	call	OPERAND_TYPE_SIZE	;@09301
 	jb	@@1	;@09304
 	mov	al, byte ptr es:[0]	;@09306
 	cmp	al, 2	;@0930A
