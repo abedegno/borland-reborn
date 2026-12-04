@@ -96,8 +96,8 @@ DGROUP	group	DATA,BSS
 	public	L0125C
 	public	L01282
 	public	L0130D
-	public	L01312
-	public	L0132A
+	public	CHECK_GROUP_NAME
+	public	DEFINE_GROUP_SYMBOL
 	public	L01357
 	public	L01374
 	public	L0148E
@@ -3699,7 +3699,9 @@ L01282:	test	byte ptr es:[7], 10h	;@01282
 	jmp	@@6	;@0130B
 L0130D:	mov	ax, word ptr es:[0Eh]	;@0130D
 	ret	;@01311
-L01312:	mov	bh, byte ptr es:[7]	;@01312
+; CHECK_GROUP_NAME, DEFINE_GROUP_SYMBOL: a GROUP's name must be new or a group (kind 6); make it
+; one.
+CHECK_GROUP_NAME:	mov	bh, byte ptr es:[7]	;@01312
 	and	bh, 3Fh	;@01317
 	je	@@1	;@0131A
 	cmp	bh, 6	;@0131C
@@ -3708,7 +3710,7 @@ L01312:	mov	bh, byte ptr es:[7]	;@01312
 @@1:	mov	bh, 1	;@01322
 	jmp	CHECK_RESERVED_WORD	;@01324
 @@2:	jmp	ERROR_SYMBOL_KIND	;@01327
-L0132A:	test	byte ptr es:[7], 3Fh	;@0132A
+DEFINE_GROUP_SYMBOL:	test	byte ptr es:[7], 3Fh	;@0132A
 	jne	@@1	;@01330
 	or	byte ptr es:[7], 6	;@01332
 	mov	cl, byte ptr es:[6]	;@01338

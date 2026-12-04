@@ -123,8 +123,8 @@ DGROUP	group	DATA,BSS
 	extrn	L0125C:near
 	extrn	L01282:near
 	extrn	L0130D:near
-	extrn	L01312:near
-	extrn	L0132A:near
+	extrn	CHECK_GROUP_NAME:near
+	extrn	DEFINE_GROUP_SYMBOL:near
 	extrn	L01357:near
 	extrn	L01374:near
 	extrn	L0148E:near
@@ -333,7 +333,7 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[5196h]	;@03424
 	je	@@1	;@03432
 	mov	cx, 9036h	;@03434
 	call	ERROR_REPORT	;@03437
-@@1:	call	L03DEC	;@0343A
+@@1:	call	CLOSE_PROCEDURE	;@0343A
 	jmp	CHECK_OPEN_BLOCKS	;@0343D
 @@2:	call	L03E95	;@0343F
 @@3:	mov	di, word ptr ds:[5162h]	;@03442
@@ -1221,7 +1221,9 @@ L03C72:	push	si	;@03C72
 	mov	word ptr ds:[5188h], ax	;@03D09
 @@7:	pop	si	;@03D0C
 	ret	;@03D0D
-L03D0E:	mov	bx, ax	;@03D0E
+; OPEN_PROCEDURE, CLOSE_PROCEDURE: a procedure begins (the enclosing one kept) or ends (its
+; exit code, locals and scope closed).
+OPEN_PROCEDURE:	mov	bx, ax	;@03D0E
 	mov	ax, word ptr ds:[515Eh]	;@03D10
 	mov	word ptr ds:[516Ch], ax	;@03D13
 	mov	ax, word ptr ds:[5152h]	;@03D16
@@ -1296,7 +1298,7 @@ L03DAB:	mov	word ptr ds:[5196h], ax	;@03DAB
 	pop	es	;@03DE9
 	pop	si	;@03DEA
 	ret	;@03DEB
-L03DEC:	call	L03E95	;@03DEC
+CLOSE_PROCEDURE:	call	L03E95	;@03DEC
 	push	si	;@03DEF
 	call	L03EE0	;@03DF0
 	pop	si	;@03DF3
@@ -14707,10 +14709,10 @@ L0CA0C:	call	MODEL_SYMBOLS	;@0CA0C
 	test	byte ptr ds:[516Bh], 80h	;@0CA0F
 	jne	@@1	;@0CA14
 	mov	es, word ptr ds:[5784h]	; "DGROUP"	;@0CA16
-	call	L01312	;@0CA1A
+	call	CHECK_GROUP_NAME	;@0CA1A
 	jne	@@2	;@0CA1D
 	call	XREF_DEF_IF_LISTING	;@0CA1F
-	call	L0132A	;@0CA22
+	call	DEFINE_GROUP_SYMBOL	;@0CA22
 	mov	es, word ptr ds:[576Ah]	; "@data"	;@0CA25
 	mov	ax, word ptr ds:[5784h]	; "DGROUP"	;@0CA29
 	db	0E8h, 0FAh, 2Ah	; call L0F529	;@0CA2C
@@ -17048,26 +17050,27 @@ L0E13A:	call	L0F8D7	;@0E13A
 @@4:	jmp	TOKENIZE_REST	;@0E1A1
 L0E1A4:	mov	cx, 42h	;@0E1A4
 	call	ERROR_REPORT	;@0E1A7
-	jmp	short L0E1DE	;@0E1AA
+	jmp	short PROC_BODY	;@0E1AA
 L0E1AC:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	jne	L0E222	;@0E1B1
 	call	L07745	;@0E1B3
 	and	ax, ax	;@0E1B6
-	jne	L0E1DE	;@0E1B8
+	jne	PROC_BODY	;@0E1B8
 	test	bl, 20h	;@0E1BA
 	je	L0E1A4	;@0E1BD
 	mov	es, word ptr ds:[56C6h]	;@0E1BF
 	mov	ax, di	;@0E1C3
 	call	L0109C	;@0E1C5
-	jne	L0E1DE	;@0E1C8
+	jne	PROC_BODY	;@0E1C8
 	call	DEFINE_HERE	;@0E1CA
 	test	byte ptr ds:[38D7h], 1	;@0E1CD
-	je	L0E1DE	;@0E1D2
+	je	PROC_BODY	;@0E1D2
 	mov	ax, word ptr ds:[5154h]	;@0E1D4
 	mov	dx, word ptr ds:[5156h]	;@0E1D7
 	call	L034E8	;@0E1DB
-L0E1DE:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
-	call	L03D0E	;@0E1E1
+; PROC_BODY: a PROC's attributes taken: the procedure opened, its language and prolog type set.
+PROC_BODY:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
+	call	OPEN_PROCEDURE	;@0E1E1
 	and	byte ptr ds:[51A3h], 0C8h	;@0E1E4
 	mov	al, byte ptr ds:[56DEh]	;@0E1E9
 	or	byte ptr ds:[51A3h], al	;@0E1EC
@@ -17129,7 +17132,7 @@ CHECK_ENDP_MATCH:	cmp	dx, word ptr ds:[5196h]	;@0E283
 	mov	cx, 1039h	;@0E289
 	mov	di, dx	;@0E28C
 	call	ERROR_REPORT	;@0E28E
-L0E291:	call	L03DEC	;@0E291
+L0E291:	call	CLOSE_PROCEDURE	;@0E291
 	jmp	END_OF_STATEMENT	;@0E294
 L0E297:	mov	cx, 49h	;@0E297
 	jmp	ERROR_REPORT	;@0E29A
@@ -17142,20 +17145,21 @@ DIR_GROUP:	call	L0F8D7	;@0E2A0
 	call	L0066E	;@0E2AA
 	je	@@1	;@0E2AD
 	add	si, 2	;@0E2AF
-	jmp	short L0E2C5	;@0E2B2
+	jmp	short GROUP_STATEMENT	;@0E2B2
 @@1:	mov	cx, 4Ah	;@0E2B4
 	call	ERROR_REPORT	;@0E2B7
 	jmp	END_OF_STATEMENT	;@0E2BA
 L0E2BD:	call	L0F8D7	;@0E2BD
 	jne	L0E2F4	;@0E2C0
 	call	L00692	;@0E2C2
-L0E2C5:	test	byte ptr ds:[516Ah], 80h	;@0E2C5
+; GROUP_STATEMENT, GROUP_MEMBER: name GROUP seg, ...: the group, and each segment added to it.
+GROUP_STATEMENT:	test	byte ptr ds:[516Ah], 80h	;@0E2C5
 	jne	@@2	;@0E2CA
 @@1:	mov	es, dx	;@0E2CC
-	call	L01312	;@0E2CE
+	call	CHECK_GROUP_NAME	;@0E2CE
 	jne	L0E2F4	;@0E2D1
 	call	XREF_DEF_IF_LISTING	;@0E2D3
-	call	L0132A	;@0E2D6
+	call	DEFINE_GROUP_SYMBOL	;@0E2D6
 	mov	bx, 0E2F7h	;@0E2D9
 	call	PARSE_LIST	;@0E2DC
 	jmp	END_OF_STATEMENT	;@0E2DF
@@ -17167,7 +17171,7 @@ L0E2C5:	test	byte ptr ds:[516Ah], 80h	;@0E2C5
 	pop	dx	;@0E2F1
 	jmp	@@1	;@0E2F2
 L0E2F4:	jmp	TOKENIZE_REST	;@0E2F4
-L0E2F7:	call	NEXT_TOKEN	;@0E2F7
+GROUP_MEMBER:	call	NEXT_TOKEN	;@0E2F7
 	jne	@@1	;@0E2FA
 	call	L0066E	;@0E2FC
 	je	L0E319	;@0E2FF
@@ -17361,13 +17365,14 @@ NAMED_SIZESTR:	call	L0F8D7	;@0E4D0
 	call	L00692	;@0E4D5
 	mov	word ptr ds:[56BAh], dx	;@0E4D8
 	call	L01C52	;@0E4DC
-	jne	L0E4EF	;@0E4DF
+	jne	ERROR_TEXT_MACRO	;@0E4DF
 	mov	ax, cx	;@0E4E1
 	xor	dx, dx	;@0E4E3
 	mov	cx, word ptr ds:[56BAh]	;@0E4E5
 	call	L075EC	;@0E4E9
 	jmp	END_OF_STATEMENT	;@0E4EC
-L0E4EF:	mov	cx, 7Ah	;@0E4EF
+; ERROR_TEXT_MACRO: "Missing text macro".
+ERROR_TEXT_MACRO:	mov	cx, 7Ah	;@0E4EF
 	jmp	ERROR_REPORT	;@0E4F2
 L0E4F5:	call	L01C52	;@0E4F5
 	jmp	TOKENIZE_REST	;@0E4F8
@@ -17375,7 +17380,7 @@ NAMED_CATSTR:	call	L0F8D7	;@0E4FB
 	jne	L0E539	;@0E4FE
 	mov	word ptr ds:[56BAh], dx	;@0E500
 	test	byte ptr ds:[38D7h], 2	;@0E504
-	jne	L0E546	;@0E509
+	jne	DEFINE_TEXT_MACRO	;@0E509
 	mov	word ptr ds:[5708h], 0	;@0E50B
 @@1:	call	L01C52	;@0E511
 	jne	L0E53A	;@0E514
@@ -17387,16 +17392,17 @@ NAMED_CATSTR:	call	L0F8D7	;@0E4FB
 	mov	word ptr ds:[5706h], bx	;@0E521
 	mov	word ptr ds:[5708h], cx	;@0E525
 	call	NEXT_TOKEN	;@0E529
-	jne	L0E546	;@0E52C
+	jne	DEFINE_TEXT_MACRO	;@0E52C
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E52E
-	jne	L0E546	;@0E532
+	jne	DEFINE_TEXT_MACRO	;@0E532
 	add	si, 2	;@0E534
 	jmp	@@1	;@0E537
 L0E539:	ret	;@0E539
 L0E53A:	mov	cx, 7Ah	;@0E53A
 	call	ERROR_REPORT	;@0E53D
 	mov	word ptr ds:[5708h], 0	;@0E540
-L0E546:	mov	es, word ptr ds:[56BAh]	;@0E546
+; DEFINE_TEXT_MACRO: make the name a text macro of the text built (EQU <text>, CATSTR, SUBSTR).
+DEFINE_TEXT_MACRO:	mov	es, word ptr ds:[56BAh]	;@0E546
 	call	CHECK_TEXT_NAME	;@0E54A
 	jne	L0E539	;@0E54D
 	call	XREF_DEF_IF_LISTING	;@0E54F
@@ -17474,7 +17480,7 @@ NAMED_INSTR:	db	0E8h, 0D2h, 12h	; call L0F8D7	;@0E602
 	add	si, 2	;@0E62B
 	call	L01C52	;@0E62E
 	je	@@2	;@0E631
-@@1:	jmp	L0E4EF	;@0E633
+@@1:	jmp	ERROR_TEXT_MACRO	;@0E633
 @@2:	mov	ax, ss	;@0E636
 	mov	es, ax	;@0E638
 	mov	di, bx	;@0E63A
@@ -17531,7 +17537,7 @@ DIR_LABEL:	call	L0F8D7	;@0E6B0
 	call	L0066E	;@0E6BA
 	je	@@1	;@0E6BD
 	add	si, 2	;@0E6BF
-	jmp	short L0E6D8	;@0E6C2
+	jmp	short LABEL_STATEMENT	;@0E6C2
 @@1:	mov	cx, 4Ah	;@0E6C4
 	call	ERROR_REPORT	;@0E6C7
 	jmp	END_OF_STATEMENT	;@0E6CA
@@ -17539,7 +17545,8 @@ L0E6CD:	jmp	TOKENIZE_REST	;@0E6CD
 L0E6D0:	call	L0F8D7	;@0E6D0
 	jne	L0E6CD	;@0E6D3
 	call	L00692	;@0E6D5
-L0E6D8:	cmp	word ptr ds:[5194h], 0	;@0E6D8
+; LABEL_STATEMENT: name LABEL type: "Missing or illegal type specifier" without a type.
+LABEL_STATEMENT:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	jne	@@4	;@0E6DD
 	push	dx	;@0E6DF
 	call	L0A89D	;@0E6E0
@@ -17584,7 +17591,7 @@ DIR_SEGMENT:	call	L0F8D7	;@0E72E
 	call	L0066E	;@0E738
 	je	@@1	;@0E73B
 	add	si, 2	;@0E73D
-	jmp	short L0E768	;@0E740
+	jmp	short SEGMENT_STATEMENT	;@0E740
 @@1:	mov	cx, 4Ah	;@0E742
 	call	ERROR_REPORT	;@0E745
 	jmp	END_OF_STATEMENT	;@0E748
@@ -17599,7 +17606,8 @@ L0E74E:	test	word ptr ds:[5166h], 4000h	;@0E74E
 L0E760:	call	L0F8D7	;@0E760
 	jne	L0E74B	;@0E763
 	call	L00692	;@0E765
-L0E768:	test	byte ptr ds:[516Ah], 80h	;@0E768
+; SEGMENT_STATEMENT, ENDS_STATEMENT: name SEGMENT attributes, and name ENDS.
+SEGMENT_STATEMENT:	test	byte ptr ds:[516Ah], 80h	;@0E768
 	jne	L0E74E	;@0E76D
 ; SEGMENT_ATTRIBUTES: a SEGMENT statement's attributes, each through the table at 2024h.
 SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
@@ -17802,7 +17810,7 @@ DIR_ENDS:	db	0E8h, 5Ch, 0Fh	; call L0F8D7	;@0E978
 @@1:	cmp	word ptr ds:[5194h], 0	;@0E987
 	je	L0E9AD	;@0E98C
 	jmp	short L0E9C4	;@0E98E
-L0E990:	call	L0F8D7	;@0E990
+ENDS_STATEMENT:	call	L0F8D7	;@0E990
 	jne	L0E9CA	;@0E993
 	call	L00692	;@0E995
 ; CHECK_ENDS_MATCH, CHECK_ENDS_STRUCTURE: ENDS's name must be the open segment's (or
