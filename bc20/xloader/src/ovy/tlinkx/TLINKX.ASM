@@ -18622,7 +18622,7 @@ REPORT:	pop	dx	;@0BBB0
 @@4:	call	PUT_INLINE	;@0BC47
 	or	sp, word ptr [bx+si]	;@0BC4A
 	imul	bp, word ptr [bp+20h], 6F6Dh	;@0BC4C
-	db	64h, 75h, 6Ch	; jne @@8	;@0BC51
+	db	64h, 75h, 6Ch	; jne SETJMP	;@0BC51
 	db	65h, 20h, 0E8h	; and al, ch	;@0BC54
 	cbw	;@0BC57
 @@5:	ror	word ptr [bx+di+413Eh], 1	;@0BC58
@@ -18651,10 +18651,24 @@ REPORT:	pop	dx	;@0BBB0
 	push	dx	;@0BC87
 	ret	;@0BC88
 	db	0, 0, 0, 0, 0, 0, 0, 0B8h, 2Fh, 0, 0CBh, 0, 0, 0, 0, 0, 0, 0, 0	;@0BC89
-	db	0, 0, 0, 0, 0B8h, 5, 4Ch, 0CDh, 21h, 56h, 96h, 92h, 85h, 0C0h
-	db	74h, 2, 0F7h, 0E3h, 0E3h, 5, 91h, 0F7h, 0E6h, 3, 0C1h, 96h, 0F7h
-	db	0E3h, 3, 0D6h, 5Eh, 0CBh, 0CBh, 0CDh, 40h, 0CBh
-@@8:	push	bp	;@0BCC0
+	db	0, 0, 0, 0, 0B8h, 5, 4Ch, 0CDh, 21h
+	push	si	;@0BCA5
+	xchg	ax, si	;@0BCA6
+	xchg	ax, dx	;@0BCA7
+	test	ax, ax	;@0BCA8
+	je	@@8	;@0BCAA
+	mul	bx	;@0BCAC
+@@8:	jcxz	@@9	;@0BCAE
+	xchg	ax, cx	;@0BCB0
+	mul	si	;@0BCB1
+	add	ax, cx	;@0BCB3
+@@9:	xchg	ax, si	;@0BCB5
+	mul	bx	;@0BCB6
+	add	dx, si	;@0BCB8
+	pop	si	;@0BCBA
+	retf	;@0BCBB
+	db	0CBh, 0CDh, 40h, 0CBh	;@0BCBC
+SETJMP:	push	bp	;@0BCC0
 	mov	bp, sp	;@0BCC1
 	push	si	;@0BCC3
 	push	di	;@0BCC4
@@ -18689,19 +18703,45 @@ REPORT:	pop	dx	;@0BBB0
 	pop	si	;@0BCF4
 	pop	bp	;@0BCF5
 	retf	4	;@0BCF6
-	db	55h, 8Bh, 0ECh, 56h, 57h, 8Bh, 5Eh, 6, 83h, 0FBh, 1, 83h, 0D3h	;@0BCF9
-	db	0, 0C5h, 76h, 8, 0FCh, 0ADh, 8Eh, 14h, 8Bh, 0E0h, 0ADh, 0ADh, 50h
-	db	0ADh, 50h, 0ADh, 50h, 0ADh, 8Bh, 0E8h, 0ADh, 8Bh, 0F8h, 0ADh, 8Eh
-	db	0C0h, 0ADh, 8Eh, 1Ch, 8Bh, 0F0h, 8Bh, 0C3h, 0CFh, '_^]', 0CAh
-	db	6, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 8Ch, 5Eh, 0FEh, 0C7h, 46h
-	db	0FCh, 4, 0, 0EBh, 4, 83h, 46h, 0FCh, 4, 0C4h, 5Eh, 0FCh, 26h, 83h
-	db	3Fh, 0, 74h, 16h, 1Eh, 0C4h, 5Eh, 0FCh, 26h, 0FFh, 37h, 0FFh, 76h
-	db	6, 0FFh, 76h, 4, 9Ah, 8, 0, 6Fh, 0, 0Bh, 0C0h, 75h, 0DDh, 0C4h
-	db	5Eh, 0FCh, 26h, 83h, 3Fh, 0, 75h, 0Eh, 1Eh, 0B8h, 0D8h, 3, 50h
-	db	0B8h, 1, 0, 50h, 9Ah, 39h, 0, 3Fh, 0, 0C4h, 5Eh, 0FCh, 26h, 8Bh
-	db	47h, 2, 0EBh, 0, 8Bh, 0E5h, 5Dh, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 83h
-	db	0ECh, 4, 56h, 0C4h, 5Eh, 8, 26h, 8Bh, 47h, 2, 26h, 8Bh, 17h, 89h
-	db	46h, 0FEh, 89h, 56h, 0FCh, 33h, 0F6h
+LONGJMP:	push	bp	;@0BCF9
+	mov	bp, sp	;@0BCFA
+	push	si	;@0BCFC
+	push	di	;@0BCFD
+	mov	bx, word ptr [bp+6]	;@0BCFE
+	cmp	bx, 1	;@0BD01
+	adc	bx, 0	;@0BD04
+	lds	si, dword ptr [bp+8]	;@0BD07
+	cld	;@0BD0A
+	lodsw	;@0BD0B
+	mov	ss, word ptr [si]	;@0BD0C
+	mov	sp, ax	;@0BD0E
+	lodsw	;@0BD10
+	lodsw	;@0BD11
+	push	ax	;@0BD12
+	lodsw	;@0BD13
+	push	ax	;@0BD14
+	lodsw	;@0BD15
+	push	ax	;@0BD16
+	lodsw	;@0BD17
+	mov	bp, ax	;@0BD18
+	lodsw	;@0BD1A
+	mov	di, ax	;@0BD1B
+	lodsw	;@0BD1D
+	mov	es, ax	;@0BD1E
+	lodsw	;@0BD20
+	mov	ds, word ptr [si]	;@0BD21
+	mov	si, ax	;@0BD23
+	mov	ax, bx	;@0BD25
+	iret	;@0BD27
+	db	'_^]', 0CAh, 6, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 8Ch, 5Eh, 0FEh	;@0BD28
+	db	0C7h, 46h, 0FCh, 4, 0, 0EBh, 4, 83h, 46h, 0FCh, 4, 0C4h, 5Eh, 0FCh
+	db	26h, 83h, 3Fh, 0, 74h, 16h, 1Eh, 0C4h, 5Eh, 0FCh, 26h, 0FFh, 37h
+	db	0FFh, 76h, 6, 0FFh, 76h, 4, 9Ah, 8, 0, 6Fh, 0, 0Bh, 0C0h, 75h
+	db	0DDh, 0C4h, 5Eh, 0FCh, 26h, 83h, 3Fh, 0, 75h, 0Eh, 1Eh, 0B8h, 0D8h
+	db	3, 50h, 0B8h, 1, 0, 50h, 9Ah, 39h, 0, 3Fh, 0, 0C4h, 5Eh, 0FCh
+	db	26h, 8Bh, 47h, 2, 0EBh, 0, 8Bh, 0E5h, 5Dh, 0C2h, 4, 0, 55h, 8Bh
+	db	0ECh, 83h, 0ECh, 4, 56h, 0C4h, 5Eh, 8, 26h, 8Bh, 47h, 2, 26h, 8Bh
+	db	17h, 89h, 46h, 0FEh, 89h, 56h, 0FCh, 33h, 0F6h
 Y00100	ends
 
 Y0BDA0	segment para public 'CODE'
@@ -18725,289 +18765,1185 @@ Y0BDC0	ends
 
 Y0BE20	segment para public 'CODE'
 	assume	cs:Y0BE20
-	db	8, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 'tVW', 0C4h, 5Eh, 10h, 26h, 8Bh	;@0BE20
-	db	47h, 2, 26h, 8Bh, 17h, 89h, 46h, 0FAh, 89h, 56h, 0F8h, 0C4h, 5Eh
-	db	0Ch, 26h, 8Bh, 47h, 2, 26h, 8Bh, 17h, 89h, 46h, 0F6h, 89h, 56h
-	db	0F4h, 0C7h, 46h, 0F0h, 0, 0, 0C7h, 46h, 0EEh, 0, 0, 0C4h, 5Eh
-	db	0F8h, 26h, 8Ah, 7, 98h, 2Dh, 75h, 0, 8Bh, 0D8h, 83h, 0FBh, 5, 77h
-	db	57h, 0D1h, 0E3h, 2Eh, 0FFh, 0A7h, 25h, 7, 0C4h, 5Eh, 0F8h, 26h
-	db	80h, 7Fh, 1, 70h, 75h, 0Ah, 8Ch, 5Eh, 0F0h, 0C7h, 46h, 0EEh, 0C5h
-	db	1, 0EBh, 1Ch, 0C4h, 5Eh, 0F8h, 26h, 80h, 7Fh, 1, 72h, 75h, 0Ah
-	db	8Ch, 5Eh, 0F0h, 0C7h, 46h, 0EEh, 0CCh, 1, 0EBh, 8, 8Ch, 5Eh, 0FEh
-	db	0C7h, 46h, 0FCh, 0D3h, 1, 0EBh, 20h, 8Ch, 5Eh, 0FEh, 0C7h, 46h
-	db	0FCh, 0DDh, 1, 0EBh, 16h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 0DEh
-	db	1, 0EBh, 0Ch, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 0E5h, 1, 0EBh, 2
-	db	0EBh, 58h, 0FFh, 46h, 0F8h, 8Bh, 46h, 0EEh, 0Bh, 46h, 0F0h, 75h
-	db	4Ah, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 9Ah, 9, 0, 7Fh, 0, 89h
-	db	46h, 0F2h, 0C4h, 5Eh, 8, 26h, 8Bh, 7, 3Bh, 46h, 0F2h, 72h, 22h
-	db	0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh
-	db	9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 0F2h, 1, 46h, 0F4h, 0C4h, 5Eh
-	db	8, 8Bh, 46h, 0F2h, 26h, 29h, 7, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h
-	db	7, 0, 0, 0C4h, 5Eh, 0F4h, 26h, 0C6h, 7, 0, 0E9h, 3Eh, 0FFh, 0C4h
-	db	5Eh, 0F8h, 26h, 8Ah, 7, 98h, 2Dh, 63h, 0, 8Bh, 0D8h, 83h, 0FBh
-	db	13h, 77h, 61h, 0D1h, 0E3h, 2Eh, 0FFh, 0A7h, 0FDh, 6, 8Ch, 5Eh
-	db	0FEh, 0C7h, 46h, 0FCh, 0EFh, 1, 0EBh, 52h, 8Ch, 5Eh, 0FEh, 0C7h
-	db	46h, 0FCh, 0F4h, 1, 0EBh, 48h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh
-	db	0F9h, 1, 0EBh, 3Eh, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 0FFh, 1, 0EBh
-	db	34h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 3, 2, 0EBh, 2Ah, 8Ch, 5Eh
-	db	0FEh, 0C7h, 46h, 0FCh, 8, 2, 0EBh, 20h, 8Ch, 5Eh, 0FEh, 0C7h, 46h
-	db	0FCh, 0Eh, 2, 0EBh, 16h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 15h
-	db	2, 0EBh, 0Ch, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 21h, 2, 0EBh, 2
-	db	0EBh, 49h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 9Ah, 9, 0, 7Fh, 0
-	db	89h, 46h, 0F2h, 0C4h, 5Eh, 8, 26h, 8Bh, 7, 3Bh, 46h, 0F2h, 72h
-	db	22h, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 0FEh, 0FFh, 76h
-	db	0FCh, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 0F2h, 1, 46h, 0F4h, 0C4h
-	db	5Eh, 8, 8Bh, 46h, 0F2h, 26h, 29h, 7, 0EBh, 8, 0C4h, 5Eh, 8, 26h
-	db	0C7h, 7, 0, 0, 0FFh, 46h, 0F8h, 0E9h, 19h, 4, 0C4h, 5Eh, 0F8h
-	db	26h, 8Ah, 7, 98h, 8Bh, 0D8h, 0F6h, 87h, 73h, 2, 2, 74h, 4Ch, 16h
-	db	8Dh, 46h, 0F8h, 50h, 16h, 8Dh, 46h, 0F2h, 50h, 0E8h, 97h, 0FDh
+	db	8, 0	;@0BE20
+L0BE22:	push	bp	;@0BE22
+	mov	bp, sp	;@0BE23
+	sub	sp, 74h	;@0BE25
+	push	si	;@0BE28
+	push	di	;@0BE29
+	les	bx, dword ptr [bp+10h]	;@0BE2A
+	mov	ax, word ptr es:[bx+2]	;@0BE2D
+	mov	dx, word ptr es:[bx]	;@0BE31
+	mov	word ptr [bp-6], ax	;@0BE34
+	mov	word ptr [bp-8], dx	;@0BE37
+	les	bx, dword ptr [bp+0Ch]	;@0BE3A
+	mov	ax, word ptr es:[bx+2]	;@0BE3D
+	mov	dx, word ptr es:[bx]	;@0BE41
+	mov	word ptr [bp-0Ah], ax	;@0BE44
+	mov	word ptr [bp-0Ch], dx	;@0BE47
+	mov	word ptr [bp-10h], 0	;@0BE4A
+	mov	word ptr [bp-12h], 0	;@0BE4F
+	les	bx, dword ptr [bp-8]	;@0BE54
+	mov	al, byte ptr es:[bx]	;@0BE57
+	cbw	;@0BE5A
+	sub	ax, 75h	;@0BE5B
+	mov	bx, ax	;@0BE5E
+	cmp	bx, 5	;@0BE60
+	ja	@@1	;@0BE63
+	shl	bx, 1	;@0BE65
+	jmp	word ptr cs:[bx+725h]	;@0BE67
+	db	0C4h, 5Eh, 0F8h, 26h, 80h, 7Fh, 1, 70h, 75h, 0Ah, 8Ch, 5Eh, 0F0h	;@0BE6C
+	db	0C7h, 46h, 0EEh, 0C5h, 1, 0EBh, 1Ch, 0C4h, 5Eh, 0F8h, 26h, 80h
+	db	7Fh, 1, 72h, 75h, 0Ah, 8Ch, 5Eh, 0F0h, 0C7h, 46h, 0EEh, 0CCh, 1
+	db	0EBh, 8, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 0D3h, 1, 0EBh, 20h, 8Ch
+	db	5Eh, 0FEh, 0C7h, 46h, 0FCh, 0DDh, 1, 0EBh, 16h, 8Ch, 5Eh, 0FEh
+	db	0C7h, 46h, 0FCh, 0DEh, 1, 0EBh, 0Ch, 8Ch, 5Eh, 0FEh, 0C7h, 46h
+	db	0FCh, 0E5h, 1, 0EBh, 2
+@@1:	jmp	short @@2	;@0BEBC
+	db	0FFh, 46h, 0F8h, 8Bh, 46h, 0EEh, 0Bh, 46h, 0F0h, 75h, 4Ah, 0FFh	;@0BEBE
+	db	76h, 0FEh, 0FFh, 76h, 0FCh, 9Ah, 9, 0, 7Fh, 0, 89h, 46h, 0F2h
 	db	0C4h, 5Eh, 8, 26h, 8Bh, 7, 3Bh, 46h, 0F2h, 72h, 22h, 0FFh, 76h
-	db	0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h, 9Ah, 0Ah
+	db	0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 9Ah, 0Ah
 	db	0, 0AFh, 0, 8Bh, 46h, 0F2h, 1, 46h, 0F4h, 0C4h, 5Eh, 8, 8Bh, 46h
-	db	0F2h, 26h, 29h, 7, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h, 7, 0, 0, 8Bh
-	db	46h, 0F2h, 40h, 1, 46h, 0F8h, 0E9h, 0BDh, 3, 0C4h, 5Eh, 0F8h, 26h
-	db	80h, '?pt', 1Eh, 0C4h, 5Eh, 0F8h, 26h, 80h, '?rt', 15h, 0C4h, 5Eh
-	db	0F8h, 26h, 80h, '?mt', 0Ch, 0C4h, 5Eh, 0F8h, 26h, 80h, '?nt', 3
-	db	0E9h, 78h, 1, 0C7h, 46h, 0ECh, 0, 0, 8Bh, 46h, 0EEh, 0Bh, 46h
-	db	0F0h, 75h, 40h, 0C4h, 5Eh, 0F8h, 26h, 80h, '?rt', 9, 0C4h, 5Eh
-	db	0F8h, 26h, 80h, '?mu', 5, 0B8h, 1, 0, 0EBh, 2, 33h, 0C0h, 89h
-	db	46h, 0ECh, 0C4h, 5Eh, 0F8h, 26h, 80h, '?pt', 9, 0C4h, 5Eh, 0F8h
-	db	26h, 80h, '?ru', 0Ah, 8Ch, 5Eh, 0F0h, 0C7h, 46h, 0EEh, 25h, 2
-	db	0EBh, 8, 8Ch, 5Eh, 0F0h, 0C7h, 46h, 0EEh, 2Bh, 2, 0FFh, 46h, 0F8h
-	db	8Bh, 46h, 0FAh, 8Bh, 56h, 0F8h, 89h, 46h, 0E8h, 89h, 56h, 0E6h
-	db	0B0h, 0, 88h, 46h, 0EAh, 88h, 46h, 0EBh, 0C4h, 5Eh, 0E6h, 26h
-	db	80h, '?xu', 6, 0C6h, 46h, 0EBh, 1, 0EBh, 11h, 0C4h, 5Eh, 0E6h
-	db	26h, 80h, '?wu', 6, 0C6h, 46h, 0EAh, 1, 0EBh, 2, 0EBh, 5, 0FFh
-	db	46h, 0E6h, 0EBh, 0DBh, 33h, 0FFh, 0C4h, 5Eh, 0E6h, 26h, 80h, '?qu'
-	db	10h, 47h, 0FFh, 46h, 0EEh, 8Bh, 46h, 0E8h, 8Bh, 56h, 0E6h, 89h
-	db	46h, 0FAh, 89h, 56h, 0F8h, 16h, 8Dh, 46h, 0F8h, 50h, 16h, 8Dh
-	db	46h, 0F4h, 50h, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h, 0F0h
-	db	0FFh, 76h, 0EEh, 0E8h, 0Fh, 0FDh, 0Bh, 0FFh, 74h, 56h, 80h, 7Eh
-	db	0EBh, 0, 74h, 24h, 0C4h, 5Eh, 8, 26h, 83h, 3Fh, 6, 76h, 1Bh, 0FFh
-	db	76h, 0F6h, 0FFh, 76h, 0F4h, 1Eh, 0B8h, 30h, 2, 50h, 9Ah, 0Ah, 0
-	db	0AFh, 0, 83h, 46h, 0F4h, 6, 0C4h, 5Eh, 8, 26h, 83h, 2Fh, 6, 80h
-	db	7Eh, 0EAh, 0, 74h, 24h, 0C4h, 5Eh, 8, 26h, 83h, 3Fh, 9, 76h, 1Bh
-	db	0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 1Eh, 0B8h, 37h, 2, 50h, 9Ah
-	db	0Ah, 0, 0AFh, 0, 83h, 46h, 0F4h, 9, 0C4h, 5Eh, 8, 26h, 83h, 2Fh
-	db	9, 0EBh, 5Eh, 0C4h, 5Eh, 0F4h, 26h, 8Ah, 47h, 0FFh, 98h, 8Bh, 0D8h
-	db	8Ah, 87h, 73h, 2, 98h, 0A9h, 0Eh, 0, 75h, 3, 0FFh, 46h, 0EEh, 0FFh
-	db	76h, 0F0h, 0FFh, 76h, 0EEh, 9Ah, 9, 0, 7Fh, 0, 8Bh, 0F0h, 0C4h
-	db	5Eh, 8, '&97v2', 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 0F0h
-	db	0FFh, 76h, 0EEh, 9Ah, 0Ah, 0, 0AFh, 0, 1, 76h, 0F4h, 83h, 7Eh
-	db	0ECh, 0, 74h, 4, 0B0h, 26h, 0EBh, 2, 0B0h, 2Ah, 0C4h, 5Eh, 0F4h
-	db	26h, 88h, 7, 0FFh, 46h, 0F4h, 8Bh, 0C6h, 40h, 0C4h, 5Eh, 8, 26h
-	db	29h, 7, 0E9h, 1Eh, 2, 0C4h, 5Eh, 0F8h, 26h, 80h, '?at', 3, 0E9h
-	db	0CDh, 0, 33h, 0F6h, 0C6h, 42h, 8Ch, 5Bh, 46h, 0FFh, 46h, 0F8h
-	db	0C4h, 5Eh, 0F8h, 26h, 80h, '?0u', 3, 0FFh, 46h, 0F8h, 0EBh, 0Dh
-	db	0C4h, 5Eh, 0F8h, 26h, 8Ah, 7, 88h, 42h, 8Ch, 0FFh, 46h, 0F8h, 46h
-	db	0C4h, 5Eh, 0F8h, 26h, 80h, 3Fh, 0, 74h, 9, 0C4h, 5Eh, 0F8h, 26h
-	db	80h, '?$u', 0E1h, 0C4h, 5Eh, 0F8h, 26h, 80h, 3Fh, 0, 74h, 3, 0FFh
-	db	46h, 0F8h, 0C6h, 42h, 8Ch, 5Dh, 46h, 0C4h, 5Eh, 0F8h, 26h, 80h
-	db	'?at', 0B1h, 0C6h, 42h, 8Ch, 0, 16h, 8Dh, 46h, 0F8h, 50h, 16h
-	db	8Dh, 46h, 0F4h, 50h, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 33h, 0C0h, 33h
-	db	0D2h, 50h, 52h, 0E8h, 0DAh, 0FBh, 0C4h, 5Eh, 8, 8Bh, 0C6h, '@@&9'
-	db	7, 72h, 1Bh, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 16h, 8Dh, 46h, 8Ch
-	db	50h, 9Ah, 0Ah, 0, 0AFh, 0, 1, 76h, 0F4h, 0C4h, 5Eh, 8, '&)7', 0EBh
-	db	35h, 0C4h, 5Eh, 8, 26h, 83h, 3Fh, 2, 72h, 24h, 0C4h, 5Eh, 0F4h
-	db	26h, 0C6h, 7, 5Bh, 0FFh, 46h, 0F4h, 0C4h, 5Eh, 0F4h, 26h, 0C6h
-	db	7, 5Dh, 0FFh, 46h, 0F4h, 0C4h, 5Eh, 0F4h, 26h, 0C6h, 7, 0, 0C4h
-	db	5Eh, 8, 26h, 83h, 2Fh, 2, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h, 7
-	db	0, 0, 0E9h, 45h, 1, 0C4h, 5Eh, 0F8h, 26h, 80h, '?qt', 3, 0E9h
-	db	22h, 1, 8Bh, 46h, 0F6h, 8Bh, 56h, 0F4h, 89h, 46h, 0ECh, 89h, 56h
-	db	0EAh, 0FFh, 46h, 0F8h, 0C4h, 5Eh, 8, 26h, 83h, 3Fh, 3, 72h, 69h
-	db	0C4h, 5Eh, 0F4h, 26h, 0C6h, 7, 28h, 0FFh, 46h, 0F4h, 8Bh, 46h
-	db	4, 0Bh, 46h, 6, 74h, 33h, 0FFh, 76h, 6, 0FFh, 76h, 4, 9Ah, 9, 0
-	db	7Fh, 0, 8Bh, 0F0h, 0C4h, 5Eh, 8, 8Bh, 0C6h, '@@&9', 7, 72h, 1Ah
-	db	0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 6, 0FFh, 76h, 4, 9Ah
-	db	0Ah, 0, 0AFh, 0, 1, 76h, 0F4h, 0C4h, 5Eh, 8, '&)7', 0C4h, 5Eh
-	db	0F4h, 26h, 0C6h, 7, 2Ah, 0FFh, 46h, 0F4h, 0C4h, 5Eh, 0F4h, 26h
-	db	0C6h, 7, 29h, 0FFh, 46h, 0F4h, 0C4h, 5Eh, 8, 26h, 83h, 2Fh, 3
-	db	0C4h, 5Eh, 0F4h, 26h, 0C6h, 7, 0, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h
-	db	7, 0, 0, 16h, 8Dh, 46h, 0F8h, 50h, 16h, 8Dh, 46h, 0F4h, 50h, 0FFh
-	db	76h, 0Ah, 0FFh, 76h, 8, 0E8h, 2, 1, 0C4h, 5Eh, 0F8h, 26h, 80h
-	db	'?$u{', 0FFh, 46h, 0F8h, 8Bh, 46h, 0F6h, 8Bh, 56h, 0F4h, 89h, 46h
-	db	0E8h, 89h, 56h, 0E6h, 16h, 8Dh, 46h, 0F8h, 50h, 16h, 8Dh, 46h
-	db	0F4h, 50h, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 33h, 0C0h, 33h, 0D2h
-	db	50h, 52h, 0E8h, 0A2h, 0FAh, 0FFh, 76h, 0E8h, 0FFh, 76h, 0E6h, 9Ah
-	db	9, 0, 7Fh, 0, 8Bh, 0F0h, 83h, 0FEh, '@sA', 16h, 8Dh, 46h, 0A6h
-	db	50h, 0FFh, 76h, 0E8h, 0FFh, 76h, 0E6h, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh
-	db	46h, 0EAh, 3, 0C6h, 0FFh, 76h, 0ECh, 50h, 0FFh, 76h, 0ECh, 0FFh
-	db	76h, 0EAh, 8Bh, 46h, 0E6h, 33h, 0D2h, 2Bh, 46h, 0EAh, 83h, 0DAh
-	db	0, 50h, 9Ah, 9, 0, 0BFh, 0, 0FFh, 76h, 0ECh, 0FFh, 76h, 0EAh, 16h
-	db	8Dh, 46h, 0A6h, 50h, 56h, 9Ah, 9, 0, 0BFh, 0, 0EBh, 17h, 0C4h
-	db	5Eh, 0F8h, 26h, 80h, 3Fh, 0, 74h, 0Eh, 1Eh, 0B8h, 0D8h, 3, 50h
-	db	0B8h, 1, 0, 50h, 9Ah, 39h, 0, 3Fh, 0, 0C4h, 5Eh, 0F4h, 26h, 0C6h
-	db	7, 0, 0C4h, 5Eh, 10h, 8Bh, 46h, 0FAh, 8Bh, 56h, 0F8h, 26h, 89h
-	db	47h, 2, 26h, 89h, 17h, 0C4h, 5Eh, 0Ch, 8Bh, 46h, 0F6h, 8Bh, 56h
-	db	0F4h, 26h, 89h, 47h, 2, 26h, 89h, 17h, 0EBh, 0, 5Fh, 5Eh, 8Bh
-	db	0E5h, 5Dh, 0C2h, 10h, 0, 18h, 2, 4Ah, 2, 5Eh, 2, 40h, 2, 54h, 2
-	db	68h, 2, 2Ch, 2, 68h, 2, 68h, 2, 36h, 2, 68h, 2, 68h, 2, 68h, 2
-	db	68h, 2, 68h, 2, 68h, 2, 22h, 2, 68h, 2, 68h, 2, 0Eh, 2, 4Ch, 1
-	db	9Ch, 1, 92h, 1, 88h, 1, 9Ch, 1, 7Eh, 1, 55h, 8Bh, 0ECh, 83h, 0ECh
-	db	'^VW', 0C4h, 5Eh, 0Ch, 26h, 8Bh, 47h, 2, 26h, 8Bh, 17h, 89h, 46h
-	db	0FEh, 89h, 56h, 0FCh, 0C4h, 5Eh, 8, 26h, 8Bh, 47h, 2, 26h, 8Bh
-	db	17h, 89h, 46h, 0FAh, 89h, 56h, 0F8h, 0C4h, 5Eh, 4, 26h, 8Bh, 7
-	db	89h, 46h, 0F6h, 33h, 0F6h, 0A1h, 0D4h, 3, 89h, 46h, 0F2h, 0A1h
-	db	0D6h, 3, 89h, 46h, 0F0h, 83h, 7Eh, 0F6h, 0, 76h, 14h, 0C4h, 5Eh
-	db	0F8h, 26h, 0C6h, 7, 28h, 0FFh, 46h, 0F8h, 0FFh, 4Eh, 0F6h, 0C4h
-	db	5Eh, 0F8h, 26h, 0C6h, 7, 0, 0C4h, 5Eh, 0FCh, 26h, 80h, '?vu', 6
-	db	0FFh, 46h, 0FCh, 0E9h, 77h, 1, 46h, 8Bh, 0DEh, 0D1h, 0E3h, 8Dh
-	db	46h, 0A2h, 3, 0D8h, 36h, 0C7h, 7, 0, 0, 0C4h, 5Eh, 0FCh, 26h, 80h
-	db	'?tt', 3, 0E9h, 0C2h, 0, 0FFh, 46h, 0FCh, 0C4h, 5Eh, 0FCh, 26h
-	db	8Ah, 7, 98h, 8Bh, 0D8h, 0F6h, 87h, 73h, 2, 2, 74h, 0Eh, 0C4h, 5Eh
-	db	0FCh, 26h, 8Ah, 7, 98h, 5, 0D0h, 0FFh, 8Bh, 0F8h, 0EBh, 2Ch, 0C4h
-	db	5Eh, 0FCh, 26h, 8Ah, 7, 98h, 8Bh, 0D8h, 0F6h, 87h, 73h, 2, 8, 74h
-	db	0Eh, 0C4h, 5Eh, 0FCh, 26h, 8Ah, 7, 98h, 5, 0A9h, 0FFh, 8Bh, 0F8h
-	db	0EBh, 0Eh, 1Eh, 0B8h, 0D8h, 3, 50h, 0B8h, 1, 0, 50h, 9Ah, 39h
-	db	0, 3Fh, 0, 0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 74h, 3, 0FFh, 46h
-	db	0FCh, 8Bh, 0DFh, 0D1h, 0E3h, 8Dh, 46h, 0A2h, 3, 0D8h, 36h, 83h
-	db	3Fh, 0, 74h, 4Ah, 16h, 8Bh, 0DFh, 0D1h, 0E3h, 8Dh, 46h, 0A2h, 3
-	db	0D8h, 36h, 0FFh, 37h, 9Ah, 9, 0, 7Fh, 0, 89h, 46h, 0F4h, 8Bh, 46h
-	db	0F6h, 3Bh, 46h, 0F4h, 72h, 26h, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h
-	db	16h, 8Bh, 0DFh, 0D1h, 0E3h, 8Dh, 46h, 0A2h, 3, 0D8h, 36h, 0FFh
-	db	37h, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 0F4h, 1, 46h, 0F8h, 8Bh, 46h
-	db	0F4h, 29h, 46h, 0F6h, 0EBh, 5, 0C7h, 46h, 0F6h, 0, 0, 0EBh, 0Eh
-	db	1Eh, 0B8h, 0D8h, 3, 50h, 0B8h, 1, 0, 50h, 9Ah, 39h, 0, 3Fh, 0
-	db	0EBh, 68h, 8Bh, 46h, 0FAh, 8Bh, 56h, 0F8h, 89h, 46h, 0EEh, 89h
-	db	56h, 0ECh, 16h, 8Dh, 46h, 0FCh, 50h, 16h, 8Dh, 46h, 0F8h, 50h
-	db	16h, 8Dh, 46h, 0F6h, 50h, 33h, 0C0h, 33h, 0D2h, 50h, 52h, 0E8h
-	db	68h, 0F8h, 0FFh, 76h, 0EEh, 0FFh, 76h, 0ECh, 9Ah, 9, 0, 7Fh, 0
-	db	40h, 89h, 46h, 0EAh, 0A1h, 0D4h, 3, 3Bh, 46h, 0EAh, 72h, 2Dh, 8Bh
-	db	0DEh, 0D1h, 0E3h, 8Dh, 46h, 0A2h, 3, 0D8h, 0A1h, 0D6h, 3, 36h
-	db	89h, 7, 16h, 0FFh, 36h, 0D6h, 3, 0FFh, 76h, 0EEh, 0FFh, 76h, 0ECh
-	db	9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 0EAh, 1, 6, 0D6h, 3, 8Bh, 46h
-	db	0EAh, 29h, 6, 0D4h, 3, 0C4h, 5Eh, 0FCh, 26h, 8Ah, 7, 98h, 8Bh
-	db	0D8h, 8Ah, 87h, 73h, 2, 98h, 0A9h, 0Eh, 0, 75h, 2, 0EBh, 1Dh, 83h
-	db	7Eh, 0F6h, 0, 76h, 14h, 0C4h, 5Eh, 0F8h, 26h, 0C6h, 7, 2Ch, 0FFh
-	db	46h, 0F8h, 0C4h, 5Eh, 0F8h, 26h, 0C6h, 7, 0, 0FFh, 4Eh, 0F6h, 0E9h
-	db	89h, 0FEh, 83h, 7Eh, 0F6h, 0, 76h, 0Dh, 0C4h, 5Eh, 0F8h, 26h, 0C6h
-	db	7, 29h, 0FFh, 46h, 0F8h, 0FFh, 4Eh, 0F6h, 0C4h, 5Eh, 0F8h, 26h
-	db	0C6h, 7, 0, 8Bh, 46h, 0F2h, 0A3h, 0D4h, 3, 8Bh, 46h, 0F0h, 0A3h
-	db	0D6h, 3, 0C4h, 5Eh, 0Ch, 8Bh, 46h, 0FEh, 8Bh, 56h, 0FCh, 26h, 89h
-	db	47h, 2, 26h, 89h, 17h, 0C4h, 5Eh, 8, 8Bh, 46h, 0FAh, 8Bh, 56h
-	db	0F8h, 26h, 89h, 47h, 2, 26h, 89h, 17h, 0C4h, 5Eh, 4, 8Bh, 46h
-	db	0F6h, 26h, 89h, 7, 5Fh, 5Eh, 8Bh, 0E5h, 5Dh, 0C2h, 0Ch, 0, 55h
-	db	8Bh, 0ECh, 81h, 0ECh, 0D6h, 0, 56h, 57h, 8Bh, 7Eh, 10h, 8Bh, 46h
-	db	16h, 0Bh, 46h, 18h, 75h, 5, 33h, 0C0h, 0E9h, 74h, 4, 0C4h, 5Eh
-	db	16h, 26h, 80h, '?@t', 16h, 0FFh, 76h, 14h, 0FFh, 76h, 12h, 0FFh
-	db	76h, 18h, 0FFh, 76h, 16h, 9Ah, 0Ah, 0, 0AFh, 0, 33h, 0C0h, 0E9h
-	db	55h, 4, 16h, 8Dh, 86h, 2Ah, 0FFh, 50h, 0FFh, 76h, 18h, 0FFh, 76h
-	db	16h, 0B8h, 3Eh, 0, 50h, 9Ah, 35h, 0, 0AFh, 0, 0C6h, 86h, 68h, 0FFh
-	db	0, 8Dh, 86h, 2Bh, 0FFh, 8Ch, 56h, 0FEh, 89h, 46h, 0FCh, 0EBh, 17h
-	db	0C4h, 5Eh, 0FCh, 26h, 80h, '?a|', 0Bh, 0C4h, 5Eh, 0FCh, 26h, 80h
-	db	3Fh, 7Ah, 7Fh, 2, 0EBh, 37h, 0FFh, 46h, 0FCh, 0C4h, 5Eh, 0FCh
-	db	26h, 80h, 3Fh, 0, 75h, 0E0h, 8Dh, 86h, 2Bh, 0FFh, 8Ch, 56h, 0FEh
-	db	89h, 46h, 0FCh, 0EBh, 16h, 0C4h, 5Eh, 0FCh, 26h, 8Ah, 7, 98h, 50h
-	db	9Ah, 4, 0, 8Fh, 0, 0C4h, 5Eh, 0FCh, 26h, 88h, 7, 0FFh, 46h, 0FCh
-	db	0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 75h, 0E1h, 8Dh, 86h, 2Bh, 0FFh
-	db	8Ch, 56h, 0FEh, 89h, 46h, 0FCh, 0C4h, 5Eh, 0FCh, 26h, 80h, '?$u'
-	db	18h, 0C4h, 5Eh, 0FCh, 26h, 80h, 7Fh, 1, 62h, 74h, 0Ah, 0C4h, 5Eh
-	db	0FCh, 26h, 80h, 7Fh, 1, 6Fh, 75h, 4, 83h, 46h, 0FCh, 3, 0EBh, 3
-	db	0FFh, 46h, 0FCh, 0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 74h, 12h, 0C4h
-	db	5Eh, 0FCh, 26h, 80h, '?@t', 9, 0C4h, 5Eh, 0FCh, 26h, 80h, '?$u'
-	db	0E2h, 0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 75h, 37h, 8Bh, 46h, 12h
-	db	0Bh, 46h, 14h, 74h, 11h, 0FFh, 76h, 14h, 0FFh, 76h, 12h, 0FFh
-	db	76h, 18h, 0FFh, 76h, 16h, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 8, 0Bh
-	db	46h, 0Ah, 74h, 11h, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h, 18h
-	db	0FFh, 76h, 16h, 9Ah, 0Ah, 0, 0AFh, 0, 33h, 0C0h, 0E9h, 59h, 3
-	db	0C4h, 5Eh, 0FCh, 26h, 80h, '?@t', 3, 0E9h, 80h, 0, 0C4h, 5Eh, 0FCh
-	db	26h, 0C6h, 7, 0, 0FFh, 46h, 0FCh, 8Dh, 86h, 2Bh, 0FFh, 8Ch, 56h
-	db	0F2h, 89h, 46h, 0F0h, 0EBh, 3, 0FFh, 46h, 0FCh, 0C4h, 5Eh, 0FCh
-	db	26h, 8Ah, 7, 98h, 8Bh, 0D8h, 8Ah, 87h, 73h, 2, 98h, 0A9h, 2, 0
-	db	75h, 0EAh, 8Bh, 46h, 0FEh, 8Bh, 56h, 0FCh, 89h, 46h, 0F6h, 89h
-	db	56h, 0F4h, 0C4h, 5Eh, 0FCh, 26h, 80h, '?$u', 18h, 0C4h, 5Eh, 0FCh
-	db	26h, 80h, 7Fh, 1, 62h, 74h, 0Ah, 0C4h, 5Eh, 0FCh, 26h, 80h, 7Fh
-	db	1, 6Fh, 75h, 4, 83h, 46h, 0FCh, 3, 0EBh, 3, 0FFh, 46h, 0FCh, 0C4h
-	db	5Eh, 0FCh, 26h, 80h, 3Fh, 0, 74h, 9, 0C4h, 5Eh, 0FCh, 26h, 80h
-	db	'?$u', 0EBh, 0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 75h, 5, 0BEh, 6
-	db	0, 0EBh, 76h, 0EBh, 14h, 0C7h, 46h, 0F2h, 0, 0, 0C7h, 46h, 0F0h
-	db	0, 0, 8Dh, 86h, 2Bh, 0FFh, 8Ch, 56h, 0F6h, 89h, 46h, 0F4h, 0C4h
-	db	5Eh, 0FCh, 26h, 0C6h, 7, 0, 0FFh, 46h, 0FCh, 0C4h, 5Eh, 0F4h, 26h
-	db	80h, '?$uJ', 83h, 46h, 0F4h, 2, 0C4h, 5Eh, 0F4h, 26h, 80h, 7Fh
-	db	0FFh, 'bu7', 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 1Eh, 0B8h, 41h
-	db	2, 50h, 9Ah, 8, 0, 6Fh, 0, 0Bh, 0C0h, 75h, 5, 0BEh, 2, 0, 0EBh
-	db	1Ch, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 1Eh, 0B8h, 45h, 2, 50h
-	db	9Ah, 8, 0, 6Fh, 0, 0Bh, 0C0h, 75h, 5, 0BEh, 3, 0, 0EBh, 3, 0BEh
-	db	4, 0, 0EBh, 3, 0BEh, 5, 0, 0EBh, 3, 0BEh, 1, 0, 8Bh, 46h, 0Ch
-	db	0Bh, 46h, 0Eh, 74h, 11h, 0FFh, 76h, 0Eh, 0FFh, 76h, 0Ch, 0FFh
-	db	76h, 0F2h, 0FFh, 76h, 0F0h, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 8
-	db	0Bh, 46h, 0Ah, 74h, 2Dh, 8Bh, 46h, 12h, 0Bh, 46h, 14h, 75h, 14h
-	db	8Bh, 46h, 0Ah, 8Bh, 56h, 8, 89h, 46h, 0FAh, 89h, 56h, 0F8h, 0C7h
-	db	46h, 6, 0, 0, 0E9h, 0B7h, 0, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh
-	db	76h, 0F6h, 0FFh, 76h, 0F4h, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h, 12h
-	db	0Bh, 46h, 14h, 75h, 5, 8Bh, 0C6h, 0E9h, 0FEh, 1, 8Bh, 46h, 14h
-	db	8Bh, 56h, 12h, 89h, 46h, 0FAh, 89h, 56h, 0F8h, 8Bh, 0C7h, 48h
-	db	89h, 46h, 0ECh, 1Eh, 0B8h, 0D8h, 3, 50h, 9Ah, 0, 0, 3Fh, 0, 0Bh
-	db	0C0h, 74h, 23h, 8Bh, 0C7h, 2Dh, 4, 0, 0C4h, 5Eh, 12h, 3, 0D8h
-	db	26h, 0C6h, 7, 0, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h, 1Eh, 0B8h, 49h
-	db	2, 50h, 9Ah, 0Eh, 0, 0CFh, 0, 8Bh, 0C6h, 0E9h, 0BBh, 1, 8Dh, 86h
-	db	6Ah, 0FFh, 0A3h, 0D6h, 3, 0C7h, 6, 0D4h, 3, 80h, 0, 8Bh, 46h, 0F0h
-	db	0Bh, 46h, 0F2h, 74h, 41h, 0FFh, 76h, 0F2h, 0FFh, 76h, 0F0h, 9Ah
-	db	9, 0, 7Fh, 0, 89h, 46h, 0EEh, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h
-	db	0FFh, 76h, 0F2h, 0FFh, 76h, 0F0h, 9Ah, 0Ah, 0, 0AFh, 0, 8Bh, 46h
-	db	0EEh, 1, 46h, 0F8h, 0C4h, 5Eh, 0F8h, 26h, 0C6h, 7, 3Ah, 0FFh, 46h
-	db	0F8h, 0C4h, 5Eh, 0F8h, 26h, 0C6h, 7, 3Ah, 0FFh, 46h, 0F8h, 8Bh
-	db	46h, 0EEh, '@@)F', 0ECh, 8Bh, 0DEh, 4Bh, 83h, 0FBh, 5, 76h, 3
-	db	0E9h, 98h, 0, 0D1h, 0E3h, 2Eh, 0FFh, 0A7h, 0FCh, 0Dh, 0C4h, 5Eh
-	db	0F8h, 26h, 0C6h, 7, 7Eh, 0FFh, 46h, 0F8h, 0FFh, 76h, 0FAh, 0FFh
-	db	76h, 0F8h, 0FFh, 76h, 0F2h, 0FFh, 76h, 0F0h, 9Ah, 0Ah, 0, 0AFh
-	db	0, 0EBh, 74h, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h, 1Eh, 0B8h, 4Dh
-	db	2, 50h, 9Ah, 0Ah, 0, 0AFh, 0, 83h, 46h, 0F8h, 9, 0FFh, 76h, 0FAh
-	db	0FFh, 76h, 0F8h, 1Eh, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 0E8h, 2Ch
-	db	0F3h, 50h, 9Ah, 0Ah, 0, 0AFh, 0, 0EBh, 48h, 0FFh, 76h, 0FAh, 0FFh
-	db	76h, 0F8h, 1Eh, 0B8h, 57h, 2, 50h, 9Ah, 0Ah, 0, 0AFh, 0, 83h, 46h
-	db	0F8h, 9, 83h, 6Eh, 0ECh, 9, 16h, 8Dh, 46h, 0F4h, 50h, 16h, 8Dh
-	db	46h, 0F8h, 50h, 16h, 8Dh, 46h, 0ECh, 50h, 33h, 0C0h, 33h, 0D2h
-	db	50h, 52h, 0E8h, 0E8h, 0F3h, 0BEh, 5, 0, 0EBh, 13h, 0FFh, 76h, 0FAh
-	db	0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 9Ah, 0Ah, 0
-	db	0AFh, 0, 0EBh, 0, 83h, 7Eh, 6, 0, 75h, 5, 8Bh, 0C6h, 0E9h, 0B7h
-	db	0, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h, 9Ah, 9, 0, 7Fh, 0, 1, 46h
-	db	0F8h, 8Bh, 46h, 12h, 3, 0C7h, 33h, 0D2h, 2Bh, 46h, 0F8h, 83h, 0DAh
-	db	0, 48h, 89h, 46h, 0ECh, 83h, 7Eh, 0ECh, 0, 73h, 5, 0C7h, 46h, 0ECh
-	db	0, 0, 0B0h, 0, 88h, 46h, 0EAh, 88h, 46h, 0EBh, 0C4h, 5Eh, 0FCh
-	db	26h, 80h, '?xu', 6, 0C6h, 46h, 0EBh, 1, 0EBh, 11h, 0C4h, 5Eh, 0FCh
-	db	26h, 80h, '?wu', 6, 0C6h, 46h, 0EAh, 1, 0EBh, 2, 0EBh, 5, 0FFh
-	db	46h, 0FCh, 0EBh, 0DBh, 0C4h, 5Eh, 0FCh, 26h, 80h, '?qu', 15h, 0FFh
-	db	46h, 0FCh, 16h, 8Dh, 46h, 0FCh, 50h, 16h, 8Dh, 46h, 0F8h, 50h
-	db	16h, 8Dh, 46h, 0ECh, 50h, 0E8h, 7Fh, 0F9h, 80h, 7Eh, 0EBh, 0, 74h
-	db	19h, 83h, 7Eh, 0ECh, 6, 73h, 3, 0E9h, 55h, 0FEh, 0FFh, 76h, 0FAh
-	db	0FFh, 76h, 0F8h, 1Eh, 0B8h, 61h, 2, 50h, 9Ah, 0Eh, 0, 0CFh, 0
-	db	80h, 7Eh, 0EAh, 0, 74h, 19h, 83h, 7Eh, 0ECh, 9, 73h, 3, 0E9h, 36h
-	db	0FEh, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h, 1Eh, 0B8h, 68h, 2, 50h
-	db	9Ah, 0Eh, 0, 0CFh, 0, 8Bh, 0C6h, 0EBh, 0, 5Fh, 5Eh, 8Bh, 0E5h
-	db	5Dh, 0CAh, 14h, 0, 1Fh, 0Dh, 0ABh, 0Ch, 0A1h, 0Ch, 0BEh, 0Ch, 0EAh
-	db	0Ch, 1Fh, 0Dh, 55h, 8Bh, 0ECh, 56h, 57h, 0FCh, 1Eh, 0C4h, 7Eh
-	db	6, 0C5h, 76h, 0Ah, 0ACh, 0AEh, 75h, 4, 0Ah, 0C0h, 75h, 0F8h, '&*E'
-	db	0FFh, 98h, 1Fh, '_^]', 0CAh, 8, 0, 55h, 8Bh, 0ECh, 56h, 57h, 0C4h
-	db	7Eh, 6, 0B0h, 0, 0B9h, 0FFh, 0FFh, 0FCh, 0F2h, 0AEh, 8Bh, 0C1h
-	db	0F7h, 0D0h, 'H_^]', 0CAh, 4, 0, 55h, 8Bh, 0ECh, 8Ah, 46h, 6, 0B4h
-	db	0, 8Bh, 0D8h, 0F6h, 87h, 73h, 2, 4, 74h, 0Ah, 8Ah, 46h, 6, 0B4h
-	db	0, 5, 20h, 0, 0EBh, 5, 8Ah, 46h, 6, 0B4h, 0, 5Dh, 0CAh, 2, 0, 55h
-	db	8Bh, 0ECh, 8Ah, 46h, 6, 0B4h, 0, 8Bh, 0D8h, 0F6h, 87h, 73h, 2
-	db	8, 74h, 0Ah, 8Ah, 46h, 6, 0B4h, 0, 5, 0E0h, 0FFh, 0EBh, 5, 8Ah
-	db	46h, 6, 0B4h, 0, 5Dh, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 56h, 57h, 0C4h
-	db	7Eh, 0Ah, 8Bh, 4Eh, 6, 8Ah, 46h, 8, 8Ah, 0E0h, 0FCh, 0F7h, 0C7h
-	db	1, 0, 74h, 4, 0E3h, 9, 0AAh, 49h, 0D1h, 0E9h, 0F3h, 0ABh, 73h
-	db	1, 0AAh, 8Bh, 56h, 0Ch, 8Bh, 46h, 0Ah, '_^]', 0CAh, 8, 0, 55h
-	db	8Bh, 0ECh, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh
-	db	76h, 6, 0FFh, 76h, 8, 0FFh, 76h, 6, 9Ah, 9, 0, 7Fh, 0, 40h, 50h
-	db	9Ah, 9, 0, 0BFh, 0, 8Bh, 56h, 0Ch, 8Bh, 46h, 0Ah, 5Dh, 0CAh, 8
-	db	0, 55h, 8Bh, 0ECh, 56h, 57h, 8Bh, 7Eh, 6, 0FFh, 76h, 0Ah, 0FFh
-	db	76h, 8, 9Ah, 9, 0, 7Fh, 0, 8Bh, 0F0h, 3Bh, 0F7h, 76h, 2, 8Bh, 0F7h
+	db	0F2h, 26h, 29h, 7, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h, 7, 0, 0, 0C4h
+	db	5Eh, 0F4h, 26h, 0C6h, 7, 0, 0E9h, 3Eh, 0FFh
+@@2:	les	bx, dword ptr [bp-8]	;@0BF16
+	mov	al, byte ptr es:[bx]	;@0BF19
+	cbw	;@0BF1C
+	sub	ax, 63h	;@0BF1D
+	mov	bx, ax	;@0BF20
+	cmp	bx, 13h	;@0BF22
+	ja	@@3	;@0BF25
+	shl	bx, 1	;@0BF27
+	jmp	word ptr cs:[bx+6FDh]	;@0BF29
+	db	8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 0EFh, 1, 0EBh, 52h, 8Ch, 5Eh	;@0BF2E
+	db	0FEh, 0C7h, 46h, 0FCh, 0F4h, 1, 0EBh, 48h, 8Ch, 5Eh, 0FEh, 0C7h
+	db	46h, 0FCh, 0F9h, 1, 0EBh, 3Eh, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh
+	db	0FFh, 1, 0EBh, 34h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 3, 2, 0EBh
+	db	2Ah, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 8, 2, 0EBh, 20h, 8Ch, 5Eh
+	db	0FEh, 0C7h, 46h, 0FCh, 0Eh, 2, 0EBh, 16h, 8Ch, 5Eh, 0FEh, 0C7h
+	db	46h, 0FCh, 15h, 2, 0EBh, 0Ch, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh
+	db	21h, 2, 0EBh, 2
+@@3:	jmp	short @@4	;@0BF88
+	db	0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 9Ah, 9, 0, 7Fh, 0, 89h, 46h	;@0BF8A
+	db	0F2h, 0C4h, 5Eh, 8, 26h, 8Bh, 7, 3Bh, 46h, 0F2h, 72h, 22h, 0FFh
+	db	76h, 0F6h, 0FFh, 76h, 0F4h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 9Ah
+	db	0Ah, 0, 0AFh, 0, 8Bh, 46h, 0F2h, 1, 46h, 0F4h, 0C4h, 5Eh, 8, 8Bh
+	db	46h, 0F2h, 26h, 29h, 7, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h, 7, 0
+	db	0, 0FFh, 46h, 0F8h, 0E9h, 19h, 4
+@@4:	les	bx, dword ptr [bp-8]	;@0BFD3
+	mov	al, byte ptr es:[bx]	;@0BFD6
+	cbw	;@0BFD9
+	mov	bx, ax	;@0BFDA
+	test	byte ptr [bx+273h], 2	;@0BFDC
+	je	@@7	;@0BFE1
+	push	ss	;@0BFE3
+	lea	ax, [bp-8]	;@0BFE4
+	push	ax	;@0BFE7
+	push	ss	;@0BFE8
+	lea	ax, [bp-0Eh]	;@0BFE9
+	push	ax	;@0BFEC
+	db	0E8h, 97h, 0FDh	; call L1BD87	;@0BFED
+	les	bx, dword ptr [bp+8]	;@0BFF0
+	mov	ax, word ptr es:[bx]	;@0BFF3
+	cmp	ax, word ptr [bp-0Eh]	;@0BFF6
+	jb	@@5	;@0BFF9
+	push	word ptr [bp-0Ah]	;@0BFFB
+	push	word ptr [bp-0Ch]	;@0BFFE
+	push	word ptr [bp-6]	;@0C001
+	push	word ptr [bp-8]	;@0C004
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C007
+	mov	ax, word ptr [bp-0Eh]	;@0C00C
+	add	word ptr [bp-0Ch], ax	;@0C00F
+	les	bx, dword ptr [bp+8]	;@0C012
+	mov	ax, word ptr [bp-0Eh]	;@0C015
+	sub	word ptr es:[bx], ax	;@0C018
+	jmp	short @@6	;@0C01B
+@@5:	les	bx, dword ptr [bp+8]	;@0C01D
+	mov	word ptr es:[bx], 0	;@0C020
+@@6:	mov	ax, word ptr [bp-0Eh]	;@0C025
+	inc	ax	;@0C028
+	add	word ptr [bp-8], ax	;@0C029
+	jmp	@@46	;@0C02C
+@@7:	les	bx, dword ptr [bp-8]	;@0C02F
+	cmp	byte ptr es:[bx], 70h	;@0C032
+	je	@@8	;@0C036
+	les	bx, dword ptr [bp-8]	;@0C038
+	cmp	byte ptr es:[bx], 72h	;@0C03B
+	je	@@8	;@0C03F
+	les	bx, dword ptr [bp-8]	;@0C041
+	cmp	byte ptr es:[bx], 6Dh	;@0C044
+	je	@@8	;@0C048
+	les	bx, dword ptr [bp-8]	;@0C04A
+	cmp	byte ptr es:[bx], 6Eh	;@0C04D
+	je	@@8	;@0C051
+	jmp	@@28	;@0C053
+@@8:	mov	word ptr [bp-14h], 0	;@0C056
+	mov	ax, word ptr [bp-12h]	;@0C05B
+	or	ax, word ptr [bp-10h]	;@0C05E
+	jne	@@14	;@0C061
+	les	bx, dword ptr [bp-8]	;@0C063
+	cmp	byte ptr es:[bx], 72h	;@0C066
+	je	@@9	;@0C06A
+	les	bx, dword ptr [bp-8]	;@0C06C
+	cmp	byte ptr es:[bx], 6Dh	;@0C06F
+	jne	@@10	;@0C073
+@@9:	mov	ax, 1	;@0C075
+	jmp	short @@11	;@0C078
+@@10:	xor	ax, ax	;@0C07A
+@@11:	mov	word ptr [bp-14h], ax	;@0C07C
+	les	bx, dword ptr [bp-8]	;@0C07F
+	cmp	byte ptr es:[bx], 70h	;@0C082
+	je	@@12	;@0C086
+	les	bx, dword ptr [bp-8]	;@0C088
+	cmp	byte ptr es:[bx], 72h	;@0C08B
+	jne	@@13	;@0C08F
+@@12:	mov	word ptr [bp-10h], ds	;@0C091
+	mov	word ptr [bp-12h], 225h	;@0C094
+	jmp	short @@14	;@0C099
+@@13:	mov	word ptr [bp-10h], ds	;@0C09B
+	mov	word ptr [bp-12h], 22Bh	;@0C09E
+@@14:	inc	word ptr [bp-8]	;@0C0A3
+	mov	ax, word ptr [bp-6]	;@0C0A6
+	mov	dx, word ptr [bp-8]	;@0C0A9
+	mov	word ptr [bp-18h], ax	;@0C0AC
+	mov	word ptr [bp-1Ah], dx	;@0C0AF
+	mov	al, 0	;@0C0B2
+	mov	byte ptr [bp-16h], al	;@0C0B4
+	mov	byte ptr [bp-15h], al	;@0C0B7
+@@15:	les	bx, dword ptr [bp-1Ah]	;@0C0BA
+	cmp	byte ptr es:[bx], 78h	;@0C0BD
+	jne	@@16	;@0C0C1
+	mov	byte ptr [bp-15h], 1	;@0C0C3
+	jmp	short @@18	;@0C0C7
+@@16:	les	bx, dword ptr [bp-1Ah]	;@0C0C9
+	cmp	byte ptr es:[bx], 77h	;@0C0CC
+	jne	@@17	;@0C0D0
+	mov	byte ptr [bp-16h], 1	;@0C0D2
+	jmp	short @@18	;@0C0D6
+@@17:	jmp	short @@19	;@0C0D8
+@@18:	inc	word ptr [bp-1Ah]	;@0C0DA
+	jmp	@@15	;@0C0DD
+@@19:	xor	di, di	;@0C0DF
+	les	bx, dword ptr [bp-1Ah]	;@0C0E1
+	cmp	byte ptr es:[bx], 71h	;@0C0E4
+	jne	@@20	;@0C0E8
+	inc	di	;@0C0EA
+	inc	word ptr [bp-12h]	;@0C0EB
+	mov	ax, word ptr [bp-18h]	;@0C0EE
+	mov	dx, word ptr [bp-1Ah]	;@0C0F1
+	mov	word ptr [bp-6], ax	;@0C0F4
+	mov	word ptr [bp-8], dx	;@0C0F7
+@@20:	push	ss	;@0C0FA
+	lea	ax, [bp-8]	;@0C0FB
+	push	ax	;@0C0FE
+	push	ss	;@0C0FF
+	lea	ax, [bp-0Ch]	;@0C100
+	push	ax	;@0C103
+	push	word ptr [bp+0Ah]	;@0C104
+	push	word ptr [bp+8]	;@0C107
+	push	word ptr [bp-10h]	;@0C10A
+	push	word ptr [bp-12h]	;@0C10D
+	call	L0BE22	;@0C110
+	or	di, di	;@0C113
+	je	@@23	;@0C115
+	cmp	byte ptr [bp-15h], 0	;@0C117
+	je	@@21	;@0C11B
+	les	bx, dword ptr [bp+8]	;@0C11D
+	cmp	word ptr es:[bx], 6	;@0C120
+	jbe	@@21	;@0C124
+	push	word ptr [bp-0Ah]	;@0C126
+	push	word ptr [bp-0Ch]	;@0C129
+	push	ds	;@0C12C
+	mov	ax, 230h	;@0C12D
+	push	ax	;@0C130
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C131
+	add	word ptr [bp-0Ch], 6	;@0C136
+	les	bx, dword ptr [bp+8]	;@0C13A
+	sub	word ptr es:[bx], 6	;@0C13D
+@@21:	cmp	byte ptr [bp-16h], 0	;@0C141
+	je	@@22	;@0C145
+	les	bx, dword ptr [bp+8]	;@0C147
+	cmp	word ptr es:[bx], 9	;@0C14A
+	jbe	@@22	;@0C14E
+	push	word ptr [bp-0Ah]	;@0C150
+	push	word ptr [bp-0Ch]	;@0C153
+	push	ds	;@0C156
+	mov	ax, 237h	;@0C157
+	push	ax	;@0C15A
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C15B
+	add	word ptr [bp-0Ch], 9	;@0C160
+	les	bx, dword ptr [bp+8]	;@0C164
+	sub	word ptr es:[bx], 9	;@0C167
+@@22:	jmp	short @@27	;@0C16B
+@@23:	les	bx, dword ptr [bp-0Ch]	;@0C16D
+	mov	al, byte ptr es:[bx-1]	;@0C170
+	cbw	;@0C174
+	mov	bx, ax	;@0C175
+	mov	al, byte ptr [bx+273h]	;@0C177
+	cbw	;@0C17B
+	test	ax, 0Eh	;@0C17C
+	jne	@@24	;@0C17F
+	inc	word ptr [bp-12h]	;@0C181
+@@24:	push	word ptr [bp-10h]	;@0C184
+	push	word ptr [bp-12h]	;@0C187
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0C18A
+	mov	si, ax	;@0C18F
+	les	bx, dword ptr [bp+8]	;@0C191
+	cmp	word ptr es:[bx], si	;@0C194
+	jbe	@@27	;@0C197
+	push	word ptr [bp-0Ah]	;@0C199
+	push	word ptr [bp-0Ch]	;@0C19C
+	push	word ptr [bp-10h]	;@0C19F
+	push	word ptr [bp-12h]	;@0C1A2
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C1A5
+	add	word ptr [bp-0Ch], si	;@0C1AA
+	cmp	word ptr [bp-14h], 0	;@0C1AD
+	je	@@25	;@0C1B1
+	mov	al, 26h	;@0C1B3
+	jmp	short @@26	;@0C1B5
+@@25:	mov	al, 2Ah	;@0C1B7
+@@26:	les	bx, dword ptr [bp-0Ch]	;@0C1B9
+	mov	byte ptr es:[bx], al	;@0C1BC
+	inc	word ptr [bp-0Ch]	;@0C1BF
+	mov	ax, si	;@0C1C2
+	inc	ax	;@0C1C4
+	les	bx, dword ptr [bp+8]	;@0C1C5
+	sub	word ptr es:[bx], ax	;@0C1C8
+@@27:	jmp	@@46	;@0C1CB
+@@28:	les	bx, dword ptr [bp-8]	;@0C1CE
+	cmp	byte ptr es:[bx], 61h	;@0C1D1
+	je	@@29	;@0C1D5
+	jmp	@@39	;@0C1D7
+@@29:	xor	si, si	;@0C1DA
+@@30:	mov	byte ptr [bp+si-74h], 5Bh	;@0C1DC
+	inc	si	;@0C1E0
+	inc	word ptr [bp-8]	;@0C1E1
+	les	bx, dword ptr [bp-8]	;@0C1E4
+	cmp	byte ptr es:[bx], 30h	;@0C1E7
+	jne	@@31	;@0C1EB
+	inc	word ptr [bp-8]	;@0C1ED
+@@31:	jmp	short @@33	;@0C1F0
+@@32:	les	bx, dword ptr [bp-8]	;@0C1F2
+	mov	al, byte ptr es:[bx]	;@0C1F5
+	mov	byte ptr [bp+si-74h], al	;@0C1F8
+	inc	word ptr [bp-8]	;@0C1FB
+	inc	si	;@0C1FE
+@@33:	les	bx, dword ptr [bp-8]	;@0C1FF
+	cmp	byte ptr es:[bx], 0	;@0C202
+	je	@@34	;@0C206
+	les	bx, dword ptr [bp-8]	;@0C208
+	cmp	byte ptr es:[bx], 24h	;@0C20B
+	jne	@@32	;@0C20F
+@@34:	les	bx, dword ptr [bp-8]	;@0C211
+	cmp	byte ptr es:[bx], 0	;@0C214
+	je	@@35	;@0C218
+	inc	word ptr [bp-8]	;@0C21A
+@@35:	mov	byte ptr [bp+si-74h], 5Dh	;@0C21D
+	inc	si	;@0C221
+	les	bx, dword ptr [bp-8]	;@0C222
+	cmp	byte ptr es:[bx], 61h	;@0C225
+	je	@@30	;@0C229
+	mov	byte ptr [bp+si-74h], 0	;@0C22B
+	push	ss	;@0C22F
+	lea	ax, [bp-8]	;@0C230
+	push	ax	;@0C233
+	push	ss	;@0C234
+	lea	ax, [bp-0Ch]	;@0C235
+	push	ax	;@0C238
+	push	word ptr [bp+0Ah]	;@0C239
+	push	word ptr [bp+8]	;@0C23C
+	xor	ax, ax	;@0C23F
+	xor	dx, dx	;@0C241
+	push	ax	;@0C243
+	push	dx	;@0C244
+	call	L0BE22	;@0C245
+	les	bx, dword ptr [bp+8]	;@0C248
+	mov	ax, si	;@0C24B
+	inc	ax	;@0C24D
+	inc	ax	;@0C24E
+	cmp	word ptr es:[bx], ax	;@0C24F
+	jb	@@36	;@0C252
+	push	word ptr [bp-0Ah]	;@0C254
+	push	word ptr [bp-0Ch]	;@0C257
+	push	ss	;@0C25A
+	lea	ax, [bp-74h]	;@0C25B
+	push	ax	;@0C25E
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C25F
+	add	word ptr [bp-0Ch], si	;@0C264
+	les	bx, dword ptr [bp+8]	;@0C267
+	sub	word ptr es:[bx], si	;@0C26A
+	jmp	short @@38	;@0C26D
+@@36:	les	bx, dword ptr [bp+8]	;@0C26F
+	cmp	word ptr es:[bx], 2	;@0C272
+	jb	@@37	;@0C276
+	les	bx, dword ptr [bp-0Ch]	;@0C278
+	mov	byte ptr es:[bx], 5Bh	;@0C27B
+	inc	word ptr [bp-0Ch]	;@0C27F
+	les	bx, dword ptr [bp-0Ch]	;@0C282
+	mov	byte ptr es:[bx], 5Dh	;@0C285
+	inc	word ptr [bp-0Ch]	;@0C289
+	les	bx, dword ptr [bp-0Ch]	;@0C28C
+	mov	byte ptr es:[bx], 0	;@0C28F
+	les	bx, dword ptr [bp+8]	;@0C293
+	sub	word ptr es:[bx], 2	;@0C296
+	jmp	short @@38	;@0C29A
+@@37:	les	bx, dword ptr [bp+8]	;@0C29C
+	mov	word ptr es:[bx], 0	;@0C29F
+@@38:	jmp	@@46	;@0C2A4
+@@39:	les	bx, dword ptr [bp-8]	;@0C2A7
+	cmp	byte ptr es:[bx], 71h	;@0C2AA
+	je	@@40	;@0C2AE
+	jmp	@@45	;@0C2B0
+@@40:	mov	ax, word ptr [bp-0Ah]	;@0C2B3
+	mov	dx, word ptr [bp-0Ch]	;@0C2B6
+	mov	word ptr [bp-14h], ax	;@0C2B9
+	mov	word ptr [bp-16h], dx	;@0C2BC
+	inc	word ptr [bp-8]	;@0C2BF
+	les	bx, dword ptr [bp+8]	;@0C2C2
+	cmp	word ptr es:[bx], 3	;@0C2C5
+	jb	@@42	;@0C2C9
+	les	bx, dword ptr [bp-0Ch]	;@0C2CB
+	mov	byte ptr es:[bx], 28h	;@0C2CE
+	inc	word ptr [bp-0Ch]	;@0C2D2
+	mov	ax, word ptr [bp+4]	;@0C2D5
+	or	ax, word ptr [bp+6]	;@0C2D8
+	je	@@41	;@0C2DB
+	push	word ptr [bp+6]	;@0C2DD
+	push	word ptr [bp+4]	;@0C2E0
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0C2E3
+	mov	si, ax	;@0C2E8
+	les	bx, dword ptr [bp+8]	;@0C2EA
+	mov	ax, si	;@0C2ED
+	inc	ax	;@0C2EF
+	inc	ax	;@0C2F0
+	cmp	word ptr es:[bx], ax	;@0C2F1
+	jb	@@41	;@0C2F4
+	push	word ptr [bp-0Ah]	;@0C2F6
+	push	word ptr [bp-0Ch]	;@0C2F9
+	push	word ptr [bp+6]	;@0C2FC
+	push	word ptr [bp+4]	;@0C2FF
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C302
+	add	word ptr [bp-0Ch], si	;@0C307
+	les	bx, dword ptr [bp+8]	;@0C30A
+	sub	word ptr es:[bx], si	;@0C30D
+@@41:	les	bx, dword ptr [bp-0Ch]	;@0C310
+	mov	byte ptr es:[bx], 2Ah	;@0C313
+	inc	word ptr [bp-0Ch]	;@0C317
+	les	bx, dword ptr [bp-0Ch]	;@0C31A
+	mov	byte ptr es:[bx], 29h	;@0C31D
+	inc	word ptr [bp-0Ch]	;@0C321
+	les	bx, dword ptr [bp+8]	;@0C324
+	sub	word ptr es:[bx], 3	;@0C327
+	les	bx, dword ptr [bp-0Ch]	;@0C32B
+	mov	byte ptr es:[bx], 0	;@0C32E
+	jmp	short @@43	;@0C332
+@@42:	les	bx, dword ptr [bp+8]	;@0C334
+	mov	word ptr es:[bx], 0	;@0C337
+@@43:	push	ss	;@0C33C
+	lea	ax, [bp-8]	;@0C33D
+	push	ax	;@0C340
+	push	ss	;@0C341
+	lea	ax, [bp-0Ch]	;@0C342
+	push	ax	;@0C345
+	push	word ptr [bp+0Ah]	;@0C346
+	push	word ptr [bp+8]	;@0C349
+	call	L0C451	;@0C34C
+	les	bx, dword ptr [bp-8]	;@0C34F
+	cmp	byte ptr es:[bx], 24h	;@0C352
+	jne	@@44	;@0C356
+	inc	word ptr [bp-8]	;@0C358
+	mov	ax, word ptr [bp-0Ah]	;@0C35B
+	mov	dx, word ptr [bp-0Ch]	;@0C35E
+	mov	word ptr [bp-18h], ax	;@0C361
+	mov	word ptr [bp-1Ah], dx	;@0C364
+	push	ss	;@0C367
+	lea	ax, [bp-8]	;@0C368
+	push	ax	;@0C36B
+	push	ss	;@0C36C
+	lea	ax, [bp-0Ch]	;@0C36D
+	push	ax	;@0C370
+	push	word ptr [bp+0Ah]	;@0C371
+	push	word ptr [bp+8]	;@0C374
+	xor	ax, ax	;@0C377
+	xor	dx, dx	;@0C379
+	push	ax	;@0C37B
+	push	dx	;@0C37C
+	call	L0BE22	;@0C37D
+	push	word ptr [bp-18h]	;@0C380
+	push	word ptr [bp-1Ah]	;@0C383
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0C386
+	mov	si, ax	;@0C38B
+	cmp	si, 40h	;@0C38D
+	jae	@@44	;@0C390
+	push	ss	;@0C392
+	lea	ax, [bp-5Ah]	;@0C393
+	push	ax	;@0C396
+	push	word ptr [bp-18h]	;@0C397
+	push	word ptr [bp-1Ah]	;@0C39A
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C39D
+	mov	ax, word ptr [bp-16h]	;@0C3A2
+	add	ax, si	;@0C3A5
+	push	word ptr [bp-14h]	;@0C3A7
+	push	ax	;@0C3AA
+	push	word ptr [bp-14h]	;@0C3AB
+	push	word ptr [bp-16h]	;@0C3AE
+	mov	ax, word ptr [bp-1Ah]	;@0C3B1
+	xor	dx, dx	;@0C3B4
+	sub	ax, word ptr [bp-16h]	;@0C3B6
+	sbb	dx, 0	;@0C3B9
+	push	ax	;@0C3BC
+	db	9Ah, 9, 0, 0BFh, 0	; lcall 0xbf, 9	;@0C3BD
+	push	word ptr [bp-14h]	;@0C3C2
+	push	word ptr [bp-16h]	;@0C3C5
+	push	ss	;@0C3C8
+	lea	ax, [bp-5Ah]	;@0C3C9
+	push	ax	;@0C3CC
+	push	si	;@0C3CD
+	db	9Ah, 9, 0, 0BFh, 0	; lcall 0xbf, 9	;@0C3CE
+@@44:	jmp	short @@46	;@0C3D3
+@@45:	les	bx, dword ptr [bp-8]	;@0C3D5
+	cmp	byte ptr es:[bx], 0	;@0C3D8
+	je	@@46	;@0C3DC
+	push	ds	;@0C3DE
+	mov	ax, 3D8h	;@0C3DF
+	push	ax	;@0C3E2
+	mov	ax, 1	;@0C3E3
+	push	ax	;@0C3E6
+	db	9Ah, 39h, 0, 3Fh, 0	; lcall 0x3f, 0x39	;@0C3E7
+@@46:	les	bx, dword ptr [bp-0Ch]	;@0C3EC
+	mov	byte ptr es:[bx], 0	;@0C3EF
+	les	bx, dword ptr [bp+10h]	;@0C3F3
+	mov	ax, word ptr [bp-6]	;@0C3F6
+	mov	dx, word ptr [bp-8]	;@0C3F9
+	mov	word ptr es:[bx+2], ax	;@0C3FC
+	mov	word ptr es:[bx], dx	;@0C400
+	les	bx, dword ptr [bp+0Ch]	;@0C403
+	mov	ax, word ptr [bp-0Ah]	;@0C406
+	mov	dx, word ptr [bp-0Ch]	;@0C409
+	mov	word ptr es:[bx+2], ax	;@0C40C
+	mov	word ptr es:[bx], dx	;@0C410
+	jmp	short @@47	;@0C413
+@@47:	pop	di	;@0C415
+	pop	si	;@0C416
+	mov	sp, bp	;@0C417
+	pop	bp	;@0C419
+	ret	10h	;@0C41A
+	db	18h, 2, 4Ah, 2, 5Eh, 2, 40h, 2, 54h, 2, 68h, 2, 2Ch, 2, 68h, 2	;@0C41D
+	db	68h, 2, 36h, 2, 68h, 2, 68h, 2, 68h, 2, 68h, 2, 68h, 2, 68h, 2
+	db	22h, 2, 68h, 2, 68h, 2, 0Eh, 2, 4Ch, 1, 9Ch, 1, 92h, 1, 88h, 1
+	db	9Ch, 1, 7Eh, 1
+L0C451:	push	bp	;@0C451
+	mov	bp, sp	;@0C452
+	sub	sp, 5Eh	;@0C454
+	push	si	;@0C457
+	push	di	;@0C458
+	les	bx, dword ptr [bp+0Ch]	;@0C459
+	mov	ax, word ptr es:[bx+2]	;@0C45C
+	mov	dx, word ptr es:[bx]	;@0C460
+	mov	word ptr [bp-2], ax	;@0C463
+	mov	word ptr [bp-4], dx	;@0C466
+	les	bx, dword ptr [bp+8]	;@0C469
+	mov	ax, word ptr es:[bx+2]	;@0C46C
+	mov	dx, word ptr es:[bx]	;@0C470
+	mov	word ptr [bp-6], ax	;@0C473
+	mov	word ptr [bp-8], dx	;@0C476
+	les	bx, dword ptr [bp+4]	;@0C479
+	mov	ax, word ptr es:[bx]	;@0C47C
+	mov	word ptr [bp-0Ah], ax	;@0C47F
+	xor	si, si	;@0C482
+	mov	ax, word ptr ds:[3D4h]	;@0C484
+	mov	word ptr [bp-0Eh], ax	;@0C487
+	mov	ax, word ptr ds:[3D6h]	;@0C48A
+	mov	word ptr [bp-10h], ax	;@0C48D
+	cmp	word ptr [bp-0Ah], 0	;@0C490
+	jbe	@@1	;@0C494
+	les	bx, dword ptr [bp-8]	;@0C496
+	mov	byte ptr es:[bx], 28h	;@0C499
+	inc	word ptr [bp-8]	;@0C49D
+	dec	word ptr [bp-0Ah]	;@0C4A0
+	les	bx, dword ptr [bp-8]	;@0C4A3
+	mov	byte ptr es:[bx], 0	;@0C4A6
+@@1:	les	bx, dword ptr [bp-4]	;@0C4AA
+	cmp	byte ptr es:[bx], 76h	;@0C4AD
+	jne	@@2	;@0C4B1
+	inc	word ptr [bp-4]	;@0C4B3
+	jmp	@@16	;@0C4B6
+@@2:	inc	si	;@0C4B9
+	mov	bx, si	;@0C4BA
+	shl	bx, 1	;@0C4BC
+	lea	ax, [bp-5Eh]	;@0C4BE
+	add	bx, ax	;@0C4C1
+	mov	word ptr ss:[bx], 0	;@0C4C3
+	les	bx, dword ptr [bp-4]	;@0C4C8
+	cmp	byte ptr es:[bx], 74h	;@0C4CB
+	je	@@3	;@0C4CF
+	jmp	@@12	;@0C4D1
+@@3:	inc	word ptr [bp-4]	;@0C4D4
+	les	bx, dword ptr [bp-4]	;@0C4D7
+	mov	al, byte ptr es:[bx]	;@0C4DA
+	cbw	;@0C4DD
+	mov	bx, ax	;@0C4DE
+	test	byte ptr [bx+273h], 2	;@0C4E0
+	je	@@4	;@0C4E5
+	les	bx, dword ptr [bp-4]	;@0C4E7
+	mov	al, byte ptr es:[bx]	;@0C4EA
+	cbw	;@0C4ED
+	add	ax, 0FFD0h	;@0C4EE
+	mov	di, ax	;@0C4F1
+	jmp	short @@6	;@0C4F3
+@@4:	les	bx, dword ptr [bp-4]	;@0C4F5
+	mov	al, byte ptr es:[bx]	;@0C4F8
+	cbw	;@0C4FB
+	mov	bx, ax	;@0C4FC
+	test	byte ptr [bx+273h], 8	;@0C4FE
+	je	@@5	;@0C503
+	les	bx, dword ptr [bp-4]	;@0C505
+	mov	al, byte ptr es:[bx]	;@0C508
+	cbw	;@0C50B
+	add	ax, 0FFA9h	;@0C50C
+	mov	di, ax	;@0C50F
+	jmp	short @@6	;@0C511
+@@5:	push	ds	;@0C513
+	mov	ax, 3D8h	;@0C514
+	push	ax	;@0C517
+	mov	ax, 1	;@0C518
+	push	ax	;@0C51B
+	db	9Ah, 39h, 0, 3Fh, 0	; lcall 0x3f, 0x39	;@0C51C
+@@6:	les	bx, dword ptr [bp-4]	;@0C521
+	cmp	byte ptr es:[bx], 0	;@0C524
+	je	@@7	;@0C528
+	inc	word ptr [bp-4]	;@0C52A
+@@7:	mov	bx, di	;@0C52D
+	shl	bx, 1	;@0C52F
+	lea	ax, [bp-5Eh]	;@0C531
+	add	bx, ax	;@0C534
+	cmp	word ptr ss:[bx], 0	;@0C536
+	je	@@10	;@0C53A
+	push	ss	;@0C53C
+	mov	bx, di	;@0C53D
+	shl	bx, 1	;@0C53F
+	lea	ax, [bp-5Eh]	;@0C541
+	add	bx, ax	;@0C544
+	push	word ptr ss:[bx]	;@0C546
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0C549
+	mov	word ptr [bp-0Ch], ax	;@0C54E
+	mov	ax, word ptr [bp-0Ah]	;@0C551
+	cmp	ax, word ptr [bp-0Ch]	;@0C554
+	jb	@@8	;@0C557
+	push	word ptr [bp-6]	;@0C559
+	push	word ptr [bp-8]	;@0C55C
+	push	ss	;@0C55F
+	mov	bx, di	;@0C560
+	shl	bx, 1	;@0C562
+	lea	ax, [bp-5Eh]	;@0C564
+	add	bx, ax	;@0C567
+	push	word ptr ss:[bx]	;@0C569
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C56C
+	mov	ax, word ptr [bp-0Ch]	;@0C571
+	add	word ptr [bp-8], ax	;@0C574
+	mov	ax, word ptr [bp-0Ch]	;@0C577
+	sub	word ptr [bp-0Ah], ax	;@0C57A
+	jmp	short @@9	;@0C57D
+@@8:	mov	word ptr [bp-0Ah], 0	;@0C57F
+@@9:	jmp	short @@11	;@0C584
+@@10:	push	ds	;@0C586
+	mov	ax, 3D8h	;@0C587
+	push	ax	;@0C58A
+	mov	ax, 1	;@0C58B
+	push	ax	;@0C58E
+	db	9Ah, 39h, 0, 3Fh, 0	; lcall 0x3f, 0x39	;@0C58F
+@@11:	jmp	short @@13	;@0C594
+@@12:	mov	ax, word ptr [bp-6]	;@0C596
+	mov	dx, word ptr [bp-8]	;@0C599
+	mov	word ptr [bp-12h], ax	;@0C59C
+	mov	word ptr [bp-14h], dx	;@0C59F
+	push	ss	;@0C5A2
+	lea	ax, [bp-4]	;@0C5A3
+	push	ax	;@0C5A6
+	push	ss	;@0C5A7
+	lea	ax, [bp-8]	;@0C5A8
+	push	ax	;@0C5AB
+	push	ss	;@0C5AC
+	lea	ax, [bp-0Ah]	;@0C5AD
+	push	ax	;@0C5B0
+	xor	ax, ax	;@0C5B1
+	xor	dx, dx	;@0C5B3
+	push	ax	;@0C5B5
+	push	dx	;@0C5B6
+	call	L0BE22	;@0C5B7
+	push	word ptr [bp-12h]	;@0C5BA
+	push	word ptr [bp-14h]	;@0C5BD
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0C5C0
+	inc	ax	;@0C5C5
+	mov	word ptr [bp-16h], ax	;@0C5C6
+	mov	ax, word ptr ds:[3D4h]	;@0C5C9
+	cmp	ax, word ptr [bp-16h]	;@0C5CC
+	jb	@@13	;@0C5CF
+	mov	bx, si	;@0C5D1
+	shl	bx, 1	;@0C5D3
+	lea	ax, [bp-5Eh]	;@0C5D5
+	add	bx, ax	;@0C5D8
+	mov	ax, word ptr ds:[3D6h]	;@0C5DA
+	mov	word ptr ss:[bx], ax	;@0C5DD
+	push	ss	;@0C5E0
+	push	word ptr ds:[3D6h]	;@0C5E1
+	push	word ptr [bp-12h]	;@0C5E5
+	push	word ptr [bp-14h]	;@0C5E8
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C5EB
+	mov	ax, word ptr [bp-16h]	;@0C5F0
+	add	word ptr ds:[3D6h], ax	;@0C5F3
+	mov	ax, word ptr [bp-16h]	;@0C5F7
+	sub	word ptr ds:[3D4h], ax	;@0C5FA
+@@13:	les	bx, dword ptr [bp-4]	;@0C5FE
+	mov	al, byte ptr es:[bx]	;@0C601
+	cbw	;@0C604
+	mov	bx, ax	;@0C605
+	mov	al, byte ptr [bx+273h]	;@0C607
+	cbw	;@0C60B
+	test	ax, 0Eh	;@0C60C
+	jne	@@14	;@0C60F
+	jmp	short @@16	;@0C611
+@@14:	cmp	word ptr [bp-0Ah], 0	;@0C613
+	jbe	@@15	;@0C617
+	les	bx, dword ptr [bp-8]	;@0C619
+	mov	byte ptr es:[bx], 2Ch	;@0C61C
+	inc	word ptr [bp-8]	;@0C620
+	les	bx, dword ptr [bp-8]	;@0C623
+	mov	byte ptr es:[bx], 0	;@0C626
+	dec	word ptr [bp-0Ah]	;@0C62A
+@@15:	jmp	@@2	;@0C62D
+@@16:	cmp	word ptr [bp-0Ah], 0	;@0C630
+	jbe	@@17	;@0C634
+	les	bx, dword ptr [bp-8]	;@0C636
+	mov	byte ptr es:[bx], 29h	;@0C639
+	inc	word ptr [bp-8]	;@0C63D
+	dec	word ptr [bp-0Ah]	;@0C640
+@@17:	les	bx, dword ptr [bp-8]	;@0C643
+	mov	byte ptr es:[bx], 0	;@0C646
+	mov	ax, word ptr [bp-0Eh]	;@0C64A
+	mov	word ptr ds:[3D4h], ax	;@0C64D
+	mov	ax, word ptr [bp-10h]	;@0C650
+	mov	word ptr ds:[3D6h], ax	;@0C653
+	les	bx, dword ptr [bp+0Ch]	;@0C656
+	mov	ax, word ptr [bp-2]	;@0C659
+	mov	dx, word ptr [bp-4]	;@0C65C
+	mov	word ptr es:[bx+2], ax	;@0C65F
+	mov	word ptr es:[bx], dx	;@0C663
+	les	bx, dword ptr [bp+8]	;@0C666
+	mov	ax, word ptr [bp-6]	;@0C669
+	mov	dx, word ptr [bp-8]	;@0C66C
+	mov	word ptr es:[bx+2], ax	;@0C66F
+	mov	word ptr es:[bx], dx	;@0C673
+	les	bx, dword ptr [bp+4]	;@0C676
+	mov	ax, word ptr [bp-0Ah]	;@0C679
+	mov	word ptr es:[bx], ax	;@0C67C
+	pop	di	;@0C67F
+	pop	si	;@0C680
+	mov	sp, bp	;@0C681
+	pop	bp	;@0C683
+	ret	0Ch	;@0C684
+UNMANGLE:	push	bp	;@0C687
+	mov	bp, sp	;@0C688
+	sub	sp, 0D6h	;@0C68A
+	push	si	;@0C68E
+	push	di	;@0C68F
+	mov	di, word ptr [bp+10h]	;@0C690
+	mov	ax, word ptr [bp+16h]	;@0C693
+	or	ax, word ptr [bp+18h]	;@0C696
+	jne	@@1	;@0C699
+	xor	ax, ax	;@0C69B
+	jmp	@@56	;@0C69D
+@@1:	les	bx, dword ptr [bp+16h]	;@0C6A0
+	cmp	byte ptr es:[bx], 40h	;@0C6A3
+	je	@@2	;@0C6A7
+	push	word ptr [bp+14h]	;@0C6A9
+	push	word ptr [bp+12h]	;@0C6AC
+	push	word ptr [bp+18h]	;@0C6AF
+	push	word ptr [bp+16h]	;@0C6B2
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C6B5
+	xor	ax, ax	;@0C6BA
+	jmp	@@56	;@0C6BC
+@@2:	push	ss	;@0C6BF
+	lea	ax, [bp-0D6h]	;@0C6C0
+	push	ax	;@0C6C4
+	push	word ptr [bp+18h]	;@0C6C5
+	push	word ptr [bp+16h]	;@0C6C8
+	mov	ax, 3Eh	;@0C6CB
+	push	ax	;@0C6CE
+	db	9Ah, 35h, 0, 0AFh, 0	; lcall 0xaf, 0x35	;@0C6CF
+	mov	byte ptr [bp-98h], 0	;@0C6D4
+	lea	ax, [bp-0D5h]	;@0C6D9
+	mov	word ptr [bp-2], ss	;@0C6DD
+	mov	word ptr [bp-4], ax	;@0C6E0
+	jmp	short @@5	;@0C6E3
+@@3:	les	bx, dword ptr [bp-4]	;@0C6E5
+	cmp	byte ptr es:[bx], 61h	;@0C6E8
+	jl	@@4	;@0C6EC
+	les	bx, dword ptr [bp-4]	;@0C6EE
+	cmp	byte ptr es:[bx], 7Ah	;@0C6F1
+	jg	@@4	;@0C6F5
+	jmp	short @@8	;@0C6F7
+@@4:	inc	word ptr [bp-4]	;@0C6F9
+@@5:	les	bx, dword ptr [bp-4]	;@0C6FC
+	cmp	byte ptr es:[bx], 0	;@0C6FF
+	jne	@@3	;@0C703
+	lea	ax, [bp-0D5h]	;@0C705
+	mov	word ptr [bp-2], ss	;@0C709
+	mov	word ptr [bp-4], ax	;@0C70C
+	jmp	short @@7	;@0C70F
+@@6:	les	bx, dword ptr [bp-4]	;@0C711
+	mov	al, byte ptr es:[bx]	;@0C714
+	cbw	;@0C717
+	push	ax	;@0C718
+	db	9Ah, 4, 0, 8Fh, 0	; lcall 0x8f, 4	;@0C719
+	les	bx, dword ptr [bp-4]	;@0C71E
+	mov	byte ptr es:[bx], al	;@0C721
+	inc	word ptr [bp-4]	;@0C724
+@@7:	les	bx, dword ptr [bp-4]	;@0C727
+	cmp	byte ptr es:[bx], 0	;@0C72A
+	jne	@@6	;@0C72E
+@@8:	lea	ax, [bp-0D5h]	;@0C730
+	mov	word ptr [bp-2], ss	;@0C734
+	mov	word ptr [bp-4], ax	;@0C737
+	les	bx, dword ptr [bp-4]	;@0C73A
+	cmp	byte ptr es:[bx], 24h	;@0C73D
+	jne	@@10	;@0C741
+	les	bx, dword ptr [bp-4]	;@0C743
+	cmp	byte ptr es:[bx+1], 62h	;@0C746
+	je	@@9	;@0C74B
+	les	bx, dword ptr [bp-4]	;@0C74D
+	cmp	byte ptr es:[bx+1], 6Fh	;@0C750
+	jne	@@10	;@0C755
+@@9:	add	word ptr [bp-4], 3	;@0C757
+@@10:	jmp	short @@12	;@0C75B
+@@11:	inc	word ptr [bp-4]	;@0C75D
+@@12:	les	bx, dword ptr [bp-4]	;@0C760
+	cmp	byte ptr es:[bx], 0	;@0C763
+	je	@@13	;@0C767
+	les	bx, dword ptr [bp-4]	;@0C769
+	cmp	byte ptr es:[bx], 40h	;@0C76C
+	je	@@13	;@0C770
+	les	bx, dword ptr [bp-4]	;@0C772
+	cmp	byte ptr es:[bx], 24h	;@0C775
+	jne	@@11	;@0C779
+@@13:	les	bx, dword ptr [bp-4]	;@0C77B
+	cmp	byte ptr es:[bx], 0	;@0C77E
+	jne	@@16	;@0C782
+	mov	ax, word ptr [bp+12h]	;@0C784
+	or	ax, word ptr [bp+14h]	;@0C787
+	je	@@14	;@0C78A
+	push	word ptr [bp+14h]	;@0C78C
+	push	word ptr [bp+12h]	;@0C78F
+	push	word ptr [bp+18h]	;@0C792
+	push	word ptr [bp+16h]	;@0C795
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C798
+@@14:	mov	ax, word ptr [bp+8]	;@0C79D
+	or	ax, word ptr [bp+0Ah]	;@0C7A0
+	je	@@15	;@0C7A3
+	push	word ptr [bp+0Ah]	;@0C7A5
+	push	word ptr [bp+8]	;@0C7A8
+	push	word ptr [bp+18h]	;@0C7AB
+	push	word ptr [bp+16h]	;@0C7AE
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C7B1
+@@15:	xor	ax, ax	;@0C7B6
+	jmp	@@56	;@0C7B8
+@@16:	les	bx, dword ptr [bp-4]	;@0C7BB
+	cmp	byte ptr es:[bx], 40h	;@0C7BE
+	je	@@17	;@0C7C2
+	jmp	@@26	;@0C7C4
+@@17:	les	bx, dword ptr [bp-4]	;@0C7C7
+	mov	byte ptr es:[bx], 0	;@0C7CA
+	inc	word ptr [bp-4]	;@0C7CE
+	lea	ax, [bp-0D5h]	;@0C7D1
+	mov	word ptr [bp-0Eh], ss	;@0C7D5
+	mov	word ptr [bp-10h], ax	;@0C7D8
+	jmp	short @@19	;@0C7DB
+@@18:	inc	word ptr [bp-4]	;@0C7DD
+@@19:	les	bx, dword ptr [bp-4]	;@0C7E0
+	mov	al, byte ptr es:[bx]	;@0C7E3
+	cbw	;@0C7E6
+	mov	bx, ax	;@0C7E7
+	mov	al, byte ptr [bx+273h]	;@0C7E9
+	cbw	;@0C7ED
+	test	ax, 2	;@0C7EE
+	jne	@@18	;@0C7F1
+	mov	ax, word ptr [bp-2]	;@0C7F3
+	mov	dx, word ptr [bp-4]	;@0C7F6
+	mov	word ptr [bp-0Ah], ax	;@0C7F9
+	mov	word ptr [bp-0Ch], dx	;@0C7FC
+	les	bx, dword ptr [bp-4]	;@0C7FF
+	cmp	byte ptr es:[bx], 24h	;@0C802
+	jne	@@21	;@0C806
+	les	bx, dword ptr [bp-4]	;@0C808
+	cmp	byte ptr es:[bx+1], 62h	;@0C80B
+	je	@@20	;@0C810
+	les	bx, dword ptr [bp-4]	;@0C812
+	cmp	byte ptr es:[bx+1], 6Fh	;@0C815
+	jne	@@21	;@0C81A
+@@20:	add	word ptr [bp-4], 3	;@0C81C
+@@21:	jmp	short @@23	;@0C820
+@@22:	inc	word ptr [bp-4]	;@0C822
+@@23:	les	bx, dword ptr [bp-4]	;@0C825
+	cmp	byte ptr es:[bx], 0	;@0C828
+	je	@@24	;@0C82C
+	les	bx, dword ptr [bp-4]	;@0C82E
+	cmp	byte ptr es:[bx], 24h	;@0C831
+	jne	@@22	;@0C835
+@@24:	les	bx, dword ptr [bp-4]	;@0C837
+	cmp	byte ptr es:[bx], 0	;@0C83A
+	jne	@@25	;@0C83E
+	mov	si, 6	;@0C840
+	jmp	short @@34	;@0C843
+@@25:	jmp	short @@27	;@0C845
+@@26:	mov	word ptr [bp-0Eh], 0	;@0C847
+	mov	word ptr [bp-10h], 0	;@0C84C
+	lea	ax, [bp-0D5h]	;@0C851
+	mov	word ptr [bp-0Ah], ss	;@0C855
+	mov	word ptr [bp-0Ch], ax	;@0C858
+@@27:	les	bx, dword ptr [bp-4]	;@0C85B
+	mov	byte ptr es:[bx], 0	;@0C85E
+	inc	word ptr [bp-4]	;@0C862
+	les	bx, dword ptr [bp-0Ch]	;@0C865
+	cmp	byte ptr es:[bx], 24h	;@0C868
+	jne	@@33	;@0C86C
+	add	word ptr [bp-0Ch], 2	;@0C86E
+	les	bx, dword ptr [bp-0Ch]	;@0C872
+	cmp	byte ptr es:[bx-1], 62h	;@0C875
+	jne	@@31	;@0C87A
+	push	word ptr [bp-0Ah]	;@0C87C
+	push	word ptr [bp-0Ch]	;@0C87F
+	push	ds	;@0C882
+	mov	ax, 241h	;@0C883
+	push	ax	;@0C886
+	db	9Ah, 8, 0, 6Fh, 0	; lcall 0x6f, 8	;@0C887
+	or	ax, ax	;@0C88C
+	jne	@@28	;@0C88E
+	mov	si, 2	;@0C890
+	jmp	short @@30	;@0C893
+@@28:	push	word ptr [bp-0Ah]	;@0C895
+	push	word ptr [bp-0Ch]	;@0C898
+	push	ds	;@0C89B
+	mov	ax, 245h	;@0C89C
+	push	ax	;@0C89F
+	db	9Ah, 8, 0, 6Fh, 0	; lcall 0x6f, 8	;@0C8A0
+	or	ax, ax	;@0C8A5
+	jne	@@29	;@0C8A7
+	mov	si, 3	;@0C8A9
+	jmp	short @@30	;@0C8AC
+@@29:	mov	si, 4	;@0C8AE
+@@30:	jmp	short @@32	;@0C8B1
+@@31:	mov	si, 5	;@0C8B3
+@@32:	jmp	short @@34	;@0C8B6
+@@33:	mov	si, 1	;@0C8B8
+@@34:	mov	ax, word ptr [bp+0Ch]	;@0C8BB
+	or	ax, word ptr [bp+0Eh]	;@0C8BE
+	je	@@35	;@0C8C1
+	push	word ptr [bp+0Eh]	;@0C8C3
+	push	word ptr [bp+0Ch]	;@0C8C6
+	push	word ptr [bp-0Eh]	;@0C8C9
+	push	word ptr [bp-10h]	;@0C8CC
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C8CF
+@@35:	mov	ax, word ptr [bp+8]	;@0C8D4
+	or	ax, word ptr [bp+0Ah]	;@0C8D7
+	je	@@37	;@0C8DA
+	mov	ax, word ptr [bp+12h]	;@0C8DC
+	or	ax, word ptr [bp+14h]	;@0C8DF
+	jne	@@36	;@0C8E2
+	mov	ax, word ptr [bp+0Ah]	;@0C8E4
+	mov	dx, word ptr [bp+8]	;@0C8E7
+	mov	word ptr [bp-6], ax	;@0C8EA
+	mov	word ptr [bp-8], dx	;@0C8ED
+	mov	word ptr [bp+6], 0	;@0C8F0
+	jmp	@@41	;@0C8F5
+@@36:	push	word ptr [bp+0Ah]	;@0C8F8
+	push	word ptr [bp+8]	;@0C8FB
+	push	word ptr [bp-0Ah]	;@0C8FE
+	push	word ptr [bp-0Ch]	;@0C901
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C904
+@@37:	mov	ax, word ptr [bp+12h]	;@0C909
+	or	ax, word ptr [bp+14h]	;@0C90C
+	jne	@@38	;@0C90F
+	mov	ax, si	;@0C911
+	jmp	@@56	;@0C913
+@@38:	mov	ax, word ptr [bp+14h]	;@0C916
+	mov	dx, word ptr [bp+12h]	;@0C919
+	mov	word ptr [bp-6], ax	;@0C91C
+	mov	word ptr [bp-8], dx	;@0C91F
+	mov	ax, di	;@0C922
+	dec	ax	;@0C924
+	mov	word ptr [bp-14h], ax	;@0C925
+	push	ds	;@0C928
+	mov	ax, 3D8h	;@0C929
+	push	ax	;@0C92C
+	db	9Ah, 0, 0, 3Fh, 0	; lcall 0x3f, 0	;@0C92D
+	or	ax, ax	;@0C932
+	je	@@40	;@0C934
+@@39:	mov	ax, di	;@0C936
+	sub	ax, 4	;@0C938
+	les	bx, dword ptr [bp+12h]	;@0C93B
+	add	bx, ax	;@0C93E
+	mov	byte ptr es:[bx], 0	;@0C940
+	push	word ptr [bp-6]	;@0C944
+	push	word ptr [bp-8]	;@0C947
+	push	ds	;@0C94A
+	mov	ax, 249h	;@0C94B
+	push	ax	;@0C94E
+	db	9Ah, 0Eh, 0, 0CFh, 0	; lcall 0xcf, 0xe	;@0C94F
+	mov	ax, si	;@0C954
+	jmp	@@56	;@0C956
+@@40:	lea	ax, [bp-96h]	;@0C959
+	mov	word ptr ds:[3D6h], ax	;@0C95D
+	mov	word ptr ds:[3D4h], 80h	;@0C960
+	mov	ax, word ptr [bp-10h]	;@0C966
+	or	ax, word ptr [bp-0Eh]	;@0C969
+	je	@@41	;@0C96C
+	push	word ptr [bp-0Eh]	;@0C96E
+	push	word ptr [bp-10h]	;@0C971
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0C974
+	mov	word ptr [bp-12h], ax	;@0C979
+	push	word ptr [bp-6]	;@0C97C
+	push	word ptr [bp-8]	;@0C97F
+	push	word ptr [bp-0Eh]	;@0C982
+	push	word ptr [bp-10h]	;@0C985
+	db	9Ah, 0Ah, 0, 0AFh, 0	; lcall 0xaf, 0xa	;@0C988
+	mov	ax, word ptr [bp-12h]	;@0C98D
+	add	word ptr [bp-8], ax	;@0C990
+	les	bx, dword ptr [bp-8]	;@0C993
+	mov	byte ptr es:[bx], 3Ah	;@0C996
+	inc	word ptr [bp-8]	;@0C99A
+	les	bx, dword ptr [bp-8]	;@0C99D
+	mov	byte ptr es:[bx], 3Ah	;@0C9A0
+	inc	word ptr [bp-8]	;@0C9A4
+	mov	ax, word ptr [bp-12h]	;@0C9A7
+	inc	ax	;@0C9AA
+	inc	ax	;@0C9AB
+	sub	word ptr [bp-14h], ax	;@0C9AC
+@@41:	mov	bx, si	;@0C9AF
+	dec	bx	;@0C9B1
+	cmp	bx, 5	;@0C9B2
+	jbe	@@42	;@0C9B5
+	jmp	@@43	;@0C9B7
+@@42:	shl	bx, 1	;@0C9BA
+	jmp	word ptr cs:[bx+0DFCh]	;@0C9BC
+	db	0C4h, 5Eh, 0F8h, 26h, 0C6h, 7, 7Eh, 0FFh, 46h, 0F8h, 0FFh, 76h	;@0C9C1
+	db	0FAh, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F2h, 0FFh, 76h, 0F0h, 9Ah, 0Ah
+	db	0, 0AFh, 0, 0EBh, 74h, 0FFh, 76h, 0FAh, 0FFh, 76h, 0F8h, 1Eh, 0B8h
+	db	4Dh, 2, 50h, 9Ah, 0Ah, 0, 0AFh, 0, 83h, 46h, 0F8h, 9, 0FFh, 76h
+	db	0FAh, 0FFh, 76h, 0F8h, 1Eh, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 0E8h
+	db	2Ch, 0F3h, 50h, 9Ah, 0Ah, 0, 0AFh, 0, 0EBh, 48h, 0FFh, 76h, 0FAh
+	db	0FFh, 76h, 0F8h, 1Eh, 0B8h, 57h, 2, 50h, 9Ah, 0Ah, 0, 0AFh, 0
+	db	83h, 46h, 0F8h, 9, 83h, 6Eh, 0ECh, 9, 16h, 8Dh, 46h, 0F4h, 50h
+	db	16h, 8Dh, 46h, 0F8h, 50h, 16h, 8Dh, 46h, 0ECh, 50h, 33h, 0C0h
+	db	33h, 0D2h, 50h, 52h, 0E8h, 0E8h, 0F3h, 0BEh, 5, 0, 0EBh, 13h, 0FFh
+	db	76h, 0FAh, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F4h, 9Ah
+	db	0Ah, 0, 0AFh, 0, 0EBh, 0
+@@43:	cmp	word ptr [bp+6], 0	;@0CA52
+	jne	@@44	;@0CA56
+	mov	ax, si	;@0CA58
+	jmp	@@56	;@0CA5A
+@@44:	push	word ptr [bp-6]	;@0CA5D
+	push	word ptr [bp-8]	;@0CA60
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0CA63
+	add	word ptr [bp-8], ax	;@0CA68
+	mov	ax, word ptr [bp+12h]	;@0CA6B
+	add	ax, di	;@0CA6E
+	xor	dx, dx	;@0CA70
+	sub	ax, word ptr [bp-8]	;@0CA72
+	sbb	dx, 0	;@0CA75
+	dec	ax	;@0CA78
+	mov	word ptr [bp-14h], ax	;@0CA79
+	cmp	word ptr [bp-14h], 0	;@0CA7C
+	jae	@@45	;@0CA80
+	mov	word ptr [bp-14h], 0	;@0CA82
+@@45:	mov	al, 0	;@0CA87
+	mov	byte ptr [bp-16h], al	;@0CA89
+	mov	byte ptr [bp-15h], al	;@0CA8C
+@@46:	les	bx, dword ptr [bp-4]	;@0CA8F
+	cmp	byte ptr es:[bx], 78h	;@0CA92
+	jne	@@47	;@0CA96
+	mov	byte ptr [bp-15h], 1	;@0CA98
+	jmp	short @@49	;@0CA9C
+@@47:	les	bx, dword ptr [bp-4]	;@0CA9E
+	cmp	byte ptr es:[bx], 77h	;@0CAA1
+	jne	@@48	;@0CAA5
+	mov	byte ptr [bp-16h], 1	;@0CAA7
+	jmp	short @@49	;@0CAAB
+@@48:	jmp	short @@50	;@0CAAD
+@@49:	inc	word ptr [bp-4]	;@0CAAF
+	jmp	@@46	;@0CAB2
+@@50:	les	bx, dword ptr [bp-4]	;@0CAB4
+	cmp	byte ptr es:[bx], 71h	;@0CAB7
+	jne	@@51	;@0CABB
+	inc	word ptr [bp-4]	;@0CABD
+	push	ss	;@0CAC0
+	lea	ax, [bp-4]	;@0CAC1
+	push	ax	;@0CAC4
+	push	ss	;@0CAC5
+	lea	ax, [bp-8]	;@0CAC6
+	push	ax	;@0CAC9
+	push	ss	;@0CACA
+	lea	ax, [bp-14h]	;@0CACB
+	push	ax	;@0CACE
+	call	L0C451	;@0CACF
+@@51:	cmp	byte ptr [bp-15h], 0	;@0CAD2
+	je	@@53	;@0CAD6
+	cmp	word ptr [bp-14h], 6	;@0CAD8
+	jae	@@52	;@0CADC
+	jmp	@@39	;@0CADE
+@@52:	push	word ptr [bp-6]	;@0CAE1
+	push	word ptr [bp-8]	;@0CAE4
+	push	ds	;@0CAE7
+	mov	ax, 261h	;@0CAE8
+	push	ax	;@0CAEB
+	db	9Ah, 0Eh, 0, 0CFh, 0	; lcall 0xcf, 0xe	;@0CAEC
+@@53:	cmp	byte ptr [bp-16h], 0	;@0CAF1
+	je	@@55	;@0CAF5
+	cmp	word ptr [bp-14h], 9	;@0CAF7
+	jae	@@54	;@0CAFB
+	jmp	@@39	;@0CAFD
+@@54:	push	word ptr [bp-6]	;@0CB00
+	push	word ptr [bp-8]	;@0CB03
+	push	ds	;@0CB06
+	mov	ax, 268h	;@0CB07
+	push	ax	;@0CB0A
+	db	9Ah, 0Eh, 0, 0CFh, 0	; lcall 0xcf, 0xe	;@0CB0B
+@@55:	mov	ax, si	;@0CB10
+	jmp	short @@56	;@0CB12
+@@56:	pop	di	;@0CB14
+	pop	si	;@0CB15
+	mov	sp, bp	;@0CB16
+	pop	bp	;@0CB18
+	retf	14h	;@0CB19
+	db	1Fh, 0Dh, 0ABh, 0Ch, 0A1h, 0Ch, 0BEh, 0Ch, 0EAh, 0Ch, 1Fh, 0Dh	;@0CB1C
+COMPARE_NAME:	push	bp	;@0CB28
+	mov	bp, sp	;@0CB29
+	push	si	;@0CB2B
+	push	di	;@0CB2C
+	cld	;@0CB2D
+	push	ds	;@0CB2E
+	les	di, dword ptr [bp+6]	;@0CB2F
+	lds	si, dword ptr [bp+0Ah]	;@0CB32
+@@1:	lodsb	;@0CB35
+	scasb	;@0CB36
+	jne	@@2	;@0CB37
+	or	al, al	;@0CB39
+	jne	@@1	;@0CB3B
+@@2:	sub	al, byte ptr es:[di-1]	;@0CB3D
+	cbw	;@0CB41
+	pop	ds	;@0CB42
+	pop	di	;@0CB43
+	pop	si	;@0CB44
+	pop	bp	;@0CB45
+	retf	8	;@0CB46
+STRING_LENGTH:	push	bp	;@0CB49
+	mov	bp, sp	;@0CB4A
+	push	si	;@0CB4C
+	push	di	;@0CB4D
+	les	di, dword ptr [bp+6]	;@0CB4E
+	mov	al, 0	;@0CB51
+	mov	cx, 0FFFFh	;@0CB53
+	cld	;@0CB56
+	repne scasb	;@0CB57
+	mov	ax, cx	;@0CB59
+	not	ax	;@0CB5B
+	dec	ax	;@0CB5D
+	pop	di	;@0CB5E
+	pop	si	;@0CB5F
+	pop	bp	;@0CB60
+	retf	4	;@0CB61
+	db	55h, 8Bh, 0ECh, 8Ah, 46h, 6, 0B4h, 0, 8Bh, 0D8h, 0F6h, 87h, 73h	;@0CB64
+	db	2, 4, 74h, 0Ah, 8Ah, 46h, 6, 0B4h, 0, 5, 20h, 0, 0EBh, 5, 8Ah
+	db	46h, 6, 0B4h, 0, 5Dh, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 8Ah, 46h, 6
+	db	0B4h, 0, 8Bh, 0D8h, 0F6h, 87h, 73h, 2, 8, 74h, 0Ah, 8Ah, 46h, 6
+	db	0B4h, 0, 5, 0E0h, 0FFh, 0EBh, 5, 8Ah, 46h, 6, 0B4h, 0, 5Dh, 0CAh
+	db	2, 0
+RTL_MEMSET:	push	bp	;@0CBAC
+	mov	bp, sp	;@0CBAD
+	push	si	;@0CBAF
+	push	di	;@0CBB0
+	les	di, dword ptr [bp+0Ah]	;@0CBB1
+	mov	cx, word ptr [bp+6]	;@0CBB4
+	mov	al, byte ptr [bp+8]	;@0CBB7
+	mov	ah, al	;@0CBBA
+	cld	;@0CBBC
+	test	di, 1	;@0CBBD
+	je	@@1	;@0CBC1
+	jcxz	@@2	;@0CBC3
+	stosb	;@0CBC5
+	dec	cx	;@0CBC6
+@@1:	shr	cx, 1	;@0CBC7
+	rep stosw	;@0CBC9
+	jae	@@2	;@0CBCB
+	stosb	;@0CBCD
+@@2:	mov	dx, word ptr [bp+0Ch]	;@0CBCE
+	mov	ax, word ptr [bp+0Ah]	;@0CBD1
+	pop	di	;@0CBD4
+	pop	si	;@0CBD5
+	pop	bp	;@0CBD6
+	retf	8	;@0CBD7
+STRING_COPY:	push	bp	;@0CBDA
+	mov	bp, sp	;@0CBDB
+	push	word ptr [bp+0Ch]	;@0CBDD
+	push	word ptr [bp+0Ah]	;@0CBE0
+	push	word ptr [bp+8]	;@0CBE3
+	push	word ptr [bp+6]	;@0CBE6
+	push	word ptr [bp+8]	;@0CBE9
+	push	word ptr [bp+6]	;@0CBEC
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0CBEF
+	inc	ax	;@0CBF4
+	push	ax	;@0CBF5
+	db	9Ah, 9, 0, 0BFh, 0	; lcall 0xbf, 9	;@0CBF6
+	mov	dx, word ptr [bp+0Ch]	;@0CBFB
+	mov	ax, word ptr [bp+0Ah]	;@0CBFE
+	pop	bp	;@0CC01
+	retf	8	;@0CC02
+RTL_STRNCPY:	push	bp	;@0CC05
+	mov	bp, sp	;@0CC06
+	push	si	;@0CC08
+	push	di	;@0CC09
+	mov	di, word ptr [bp+6]	;@0CC0A
+	push	word ptr [bp+0Ah]	;@0CC0D
+	push	word ptr [bp+8]	;@0CC10
+	db	9Ah, 9, 0, 7Fh, 0	; lcall 0x7f, 9	;@0CC13
+	mov	si, ax	;@0CC18
+	cmp	si, di	;@0CC1A
+	db	76h, 2	; jbe L0CC20	;@0CC1C
+	mov	si, di	;@0CC1E
 Y0BE20	ends
 
 Y0CC20	segment para public 'CODE'
 	assume	cs:Y0CC20
-	db	0FFh, 76h, 0Eh, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 56h	;@0CC20
-	db	9Ah, 9, 0, 0BFh, 0, 3Bh, 0F7h, 73h, 17h, 8Bh, 56h, 0Eh, 8Bh, 46h
-	db	0Ch, 3, 0C6h, 52h, 50h
+L0CC20:	push	word ptr [bp+0Eh]	;@0CC20
+	push	word ptr [bp+0Ch]	;@0CC23
+	push	word ptr [bp+0Ah]	;@0CC26
+	push	word ptr [bp+8]	;@0CC29
+	push	si	;@0CC2C
+	db	9Ah, 9, 0, 0BFh, 0	; lcall 0xbf, 9	;@0CC2D
+	cmp	si, di	;@0CC32
+	db	73h, 17h	; jae L0CC4D	;@0CC34
+	mov	dx, word ptr [bp+0Eh]	;@0CC36
+	mov	ax, word ptr [bp+0Ch]	;@0CC39
+	add	ax, si	;@0CC3C
+	push	dx	;@0CC3E
+	push	ax	;@0CC3F
 Y0CC20	ends
 
 Y0CC40	segment para public 'CODE'
 	assume	cs:Y0CC40
 	db	33h, 0C0h, 50h, 8Bh, 0C7h, 2Bh, 0C6h, 50h, 9Ah, 0Ch, 0, 9Fh, 0	;@0CC40
-	db	8Bh, 56h, 0Eh, 8Bh, 46h, 0Ch, '_^]', 0CAh, 0Ah, 0, 55h, 8Bh, 0ECh
-	db	56h, 57h, 1Eh, 8Bh
+L0CC4D:	mov	dx, word ptr [bp+0Eh]	;@0CC4D
+	mov	ax, word ptr [bp+0Ch]	;@0CC50
+	pop	di	;@0CC53
+	pop	si	;@0CC54
+	pop	bp	;@0CC55
+	retf	0Ah	;@0CC56
+RTL_MEMMOVE:	push	bp	;@0CC59
+	mov	bp, sp	;@0CC5A
+	push	si	;@0CC5C
+	push	di	;@0CC5D
+	push	ds	;@0CC5E
+	db	8Bh	; mov dx, word ptr [bp+0Ah]	;@0CC5F
 Y0CC40	ends
 
 Y0CC60	segment para public 'CODE'
@@ -19036,9 +19972,17 @@ Y0CCD0	segment para public 'CODE'
 	db	6, 76h, 3, 8Bh, 76h, 6, 8Bh, 56h, 0Eh, 8Bh, 46h, 0Ch, 3, 0C7h
 	db	52h, 50h, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 56h, 9Ah, 9, 0, 0BFh, 0
 	db	8Bh, 0C7h, 3, 0C6h, 0C4h, 5Eh, 0Ch, 3, 0D8h, 26h, 0C6h, 7, 0, 8Bh
-	db	56h, 0Eh, 8Bh, 46h, 0Ch, '_^]', 0CAh, 0Ah, 0, 55h, 8Bh, 0ECh, 0E8h
-	db	0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 57h, 0C7h
-	db	46h, 0F8h
+	db	56h, 0Eh, 8Bh, 46h, 0Ch, '_^]', 0CAh, 0Ah, 0
+RH_SELF_CALL_AFTER_SWAP_BANK:	push	bp	;@0CD3E
+	mov	bp, sp	;@0CD3F
+	call	RH_SELF_CALL_AFTER_SWAP_BANK	;@0CD41
+	pop	bp	;@0CD44
+	ret	;@0CD45
+RH_GROW_DESCRIPTORS:	push	bp	;@0CD46
+	mov	bp, sp	;@0CD47
+	sub	sp, 8	;@0CD49
+	push	di	;@0CD4C
+	db	0C7h, 46h, 0F8h	; mov word ptr [bp-8], 0	;@0CD4D
 Y0CCD0	ends
 
 Y0CD50	segment para public 'CODE'
@@ -19076,84 +20020,276 @@ Y0CE30	segment para public 'CODE'
 	db	83h, 7Eh, 0FCh, 4, 74h, 8, 6Ah, 0FFh, 6Ah, 0FFh, 0FFh, 16h, 2Ah
 	db	0, 0FFh, 46h, 0FCh, 83h, 7Eh, 0FCh, 5, 7Ch, 0D7h, 0FEh, 46h, 0FFh
 	db	0EBh, 5, 1Fh, 33h, 0C0h, 0EBh, 0Ah, 80h, 7Eh, 0FFh, 5, 72h, 98h
-	db	1Fh, 0B8h, 1, 10h, 0C9h, 0C3h, 55h, 8Bh, 0ECh, 4Ch, 4Ch, 1Eh, 2Eh
-	db	8Eh, 1Eh, 5Fh, 29h, 8Eh, 1Eh, 96h, 3, 0A1h, 3Ah, 0, 89h, 46h, 0FEh
-	db	8Bh, 5Eh, 0FEh, 8Bh, 47h, 14h, 0A3h, 3Ah, 0, 0C7h, 47h, 14h, 0
-	db	0, 0FFh, 0Eh, 3Ch, 0, 1Fh, 8Bh, 46h, 0FEh, 2Bh, 6, 24h, 0, 0C9h
-	db	0C3h, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 8Bh, 47h, 8, 8Bh, 5Fh, 0Ah
-	db	89h, 47h, 8, 8Bh, 5Eh, 4, 8Bh, 47h, 0Ah, 8Bh, 5Fh, 8, 89h, 47h
-	db	0Ah, 1Eh, 0A1h, 24h, 0, 1, 46h, 4, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh
-	db	1Eh, 96h, 3, 8Bh, 5Eh, 4, 33h, 0C0h, 89h, 47h, 12h, 89h, 47h, 8
-	db	0A1h, 3Ah, 0, 89h, 47h, 14h, 8Bh, 46h, 4, 0A3h, 3Ah, 0, 0FFh, 6
-	db	3Ch, 0, 1Fh, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 6, 57h
-	db	0FFh, 36h, 36h, 0, 0E8h, 0BAh, 9, 89h, 46h, 0FEh, 83h, 7Eh, 0FEh
-	db	0, 75h, 3, 0EBh, 7Bh, 90h, 0FFh, 76h, 0FEh, 0E8h, 0ACh, 1Eh, 89h
-	db	46h, 0FCh, 8Bh, 5Eh, 0FEh, 81h, 4Fh, 0Eh, 0, 80h, 0C6h, 47h, 10h
-	db	0, 0C7h, 46h, 0FAh, 0, 0, 0C4h, 5Eh, 0FAh, 8Bh, 46h, 0FCh, 26h
-	db	89h, 47h, 2, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 42h, 42h, 8Bh, 5Eh
-	db	0FEh, 89h, 47h, 14h, 89h, 57h, 12h, 0FFh, 76h, 0FEh, 6Ah, 0, 0E8h
-	db	99h, 1Bh, 0C4h, 5Eh, 0FAh, 26h, 0C7h, 47h, 4, 0, 0, 0A1h, 34h
-	db	0, 26h, 89h, 7, 8Bh, 46h, 0FCh, 0A3h, 34h, 0, 26h, 0C7h, 47h, 6
-	db	0Ah, 0, 57h, 0C4h, 7Eh, 0FAh, 8Bh, 16h, 36h, 0, 83h, 0C7h, 8, 0FCh
-	db	33h, 0C0h, 0ABh, 8Dh, 45h, 4, 0ABh, 3Bh, 0FAh, 72h, 0F5h, 26h
-	db	0C7h, 45h, 0FEh, 0, 0, 5Fh, 8Ch, 0C0h, 0EBh, 2, 33h, 0C0h, 5Fh
-	db	0C9h, 0C3h, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 56h, 0C7h, 46h, 0FCh
-	db	0, 0, 0A1h, 34h, 0, 0EBh, 10h, 0C4h, 5Eh, 0FCh, 26h, 83h, 7Fh
-	db	6, 0, 75h, 1Fh, 0C4h, 5Eh, 0FCh, 26h, 8Bh, 7, 89h, 46h, 0FEh, 83h
-	db	7Eh, 0FEh, 0, 75h, 0E7h, 0E8h, 3Ah, 0FFh, 89h, 46h, 0FEh, 0Bh
-	db	0C0h, 75h, 6, 33h, 0D2h, 33h, 0C0h, 0EBh, 2Eh, 0C4h, 5Eh, 0FCh
-	db	26h, 0FFh, 47h, 4, 8Bh, 46h, 0FEh, 89h, 46h, 0FAh, 26h, 8Bh, 47h
-	db	6, 89h, 46h, 0F8h, 6, 0C4h, 76h, 0F8h, 26h, 8Bh, 4, 7, 26h, 89h
-	db	47h, 6, 0C4h, 5Eh, 0F8h, 26h, 0C7h, 7, 0, 0, 8Bh, 56h, 0FAh, 8Bh
-	db	46h, 0F8h, 5Eh, 0C9h, 0C3h, 55h, 8Bh, 0ECh, 83h, 0ECh, 0Ah, 1Eh
-	db	2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh, 1Eh, 96h, 3, 8Bh, 46h, 6, 89h, 46h
-	db	0FEh, 0C7h, 46h, 0FCh, 0, 0, 0C4h, 5Eh, 0FCh, 26h, 8Bh, 47h, 4
-	db	48h, 26h, 89h, 47h, 4, 0Bh, 0C0h, 75h, 63h, 8Bh, 46h, 0FEh, 3Bh
-	db	6, 34h, 0, 75h, 8, 26h, 8Bh, 7, 0A3h, 34h, 0, 0EBh, 2Dh, 0A1h
-	db	34h, 0, 89h, 46h, 0F8h, 0C7h, 46h, 0F6h, 0, 0, 0EBh, 9, 0C4h, 5Eh
-	db	0F6h, 26h, 8Bh, 7, 89h, 46h, 0F8h, 0C4h, 5Eh, 0F6h, 26h, 8Bh, 7
-	db	3Bh, 46h, 0FEh, 75h, 0ECh, 0C4h, 5Eh, 0FCh, 26h, 8Bh, 7, 0C4h
-	db	5Eh, 0F6h, 26h, 89h, 7, 1Eh, 8Eh, 1Eh, 0Ch, 0, 0FFh, 76h, 0FEh
-	db	16h, 8Dh, 46h, 0FAh, 50h, 0E8h, 61h, 1Bh, 1Fh, 8Bh, 5Eh, 0FAh
-	db	0C4h, 5Fh, 12h, 26h, 0FFh, 37h, 0E8h, 0AEh, 1Dh, 0FFh, 76h, 0FAh
-	db	0E8h, 39h, 3, 0EBh, 17h, 0C4h, 5Eh, 0FCh, 26h, 8Bh, 47h, 6, 0C4h
-	db	5Eh, 4, 26h, 89h, 7, 0C4h, 5Eh, 0FCh, 8Bh, 46h, 4, 26h, 89h, 47h
-	db	6, 1Fh, 0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 4Ch, 4Ch, 8Bh, 5Eh, 4
-	db	8Bh, 47h, 0Ah, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 5Fh, 0Ah, 8Bh
-	db	46h, 4, 89h, 47h, 8, 8Bh, 5Eh, 4, 8Bh, 5Fh, 8, 8Bh, 46h, 0FEh
-	db	89h, 47h, 0Ah, 8Bh, 5Eh, 4, 8Bh, 47h, 8, 8Bh, 5Eh, 0FEh, 89h, 47h
-	db	8, 8Bh, 47h, 0Ah, 8Bh, 5Eh, 4, 89h, 47h, 0Ah, 8Bh, 5Eh, 0FEh, 8Bh
-	db	46h, 4, 89h, 47h, 0Ah, 8Bh, 5Eh, 4, 8Bh, 46h, 0FEh, 89h, 47h, 8
-	db	8Bh, 47h, 2, 8Bh, 17h, 8Bh, 5Eh, 0FEh, 89h, 47h, 2, 89h, 17h, 8Bh
-	db	47h, 6, 8Bh, 57h, 4, 8Bh, 5Eh, 4, 1, 17h, 11h, 47h, 2, 0C9h, 0C2h
-	db	2, 0, 55h, 8Bh, 0ECh, 56h, 57h, 1Eh, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Bh
-	db	5Eh, 8, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 83h, 7Eh, 4, 0, 75h, 6, 0E8h
-	db	4Dh, 0FDh, 89h, 46h, 4, 8Ch, 0D8h, 8Eh, 0C0h, 2Eh, 8Eh, 1Eh, 5Fh
-	db	29h, 8Bh, 5Eh, 0Ah, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh, 76h, 6
-	db	8Bh, 7Eh, 4, 83h, 0C6h, 0Eh, 83h, 0C7h, 0Eh, 0B9h, 5, 0, 0FCh
-	db	0F3h, 0A5h, 1Fh, 8Bh, 46h, 4, '_^]', 0C2h, 8, 0, 55h, 8Bh, 0ECh
-	db	4Ch, 4Ch, 0A1h, 14h, 0, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 47h
-	db	14h, 8Bh, 5Eh, 4, 89h, 47h, 14h, 8Bh, 46h, 0FEh, 89h, 47h, 12h
-	db	8Bh, 5Eh, 0FEh, 8Bh, 46h, 4, 89h, 47h, 14h, 8Bh, 5Eh, 4, 8Bh, 5Fh
-	db	14h, 89h, 47h, 12h, 8Bh, 5Eh, 4, 0C7h, 47h, 0Eh, 4, 0, 0FFh, 6
-	db	1Ah, 0, 8Bh, 47h, 6, 8Bh, 57h, 4, 1, 16h, 1Ch, 0, 11h, 6, 1Eh
-	db	0, 0C9h, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 8Bh, 47h, 12h
-	db	8Bh, 5Fh, 14h, 89h, 47h, 12h, 8Bh, 5Eh, 4, 8Bh, 47h, 14h, 8Bh
-	db	5Fh, 12h, 89h, 47h, 14h, 0FFh, 0Eh, 1Ah, 0, 8Bh, 5Eh, 4, 8Bh, 47h
-	db	6, 8Bh, 57h, 4, 29h, 16h, 1Ch, 0, 19h, 6, 1Eh, 0, 5Dh, 0C2h, 2
-	db	0, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 6, 8Bh, 47h, 0Ah, 8Bh, 5Eh, 4, 89h
-	db	47h, 0Ah, 8Bh, 46h, 6, 89h, 47h, 8, 8Bh, 5Fh, 0Ah, 8Bh, 46h, 4
-	db	89h, 47h, 8, 8Bh, 5Eh, 6, 89h, 47h, 0Ah, 5Dh, 0C2h, 4, 0, 55h
-	db	8Bh, 0ECh, 8Bh, 5Eh, 4, 8Bh, 47h, 0Ah, 0A3h, 0Eh, 0, 8Bh, 1Eh
-	db	0Eh, 0, 8Bh, 47h, 2, 8Bh, 17h, 8Bh, 1Eh, 16h, 0, 3Bh, 47h, 2, 72h
-	db	1Eh, 75h, 4, 3Bh, 17h, 72h, 18h, 8Bh, 1Eh, 0Eh, 0, 8Bh, 47h, 2
-	db	8Bh, 17h, 8Bh, 1Eh, 18h, 0, 3Bh, 47h, 2, 72h, 0Ch, 75h, 4, 3Bh
-	db	17h, 72h, 6, 0A1h, 16h, 0, 0A3h, 0Eh, 0, 5Dh, 0C2h, 2, 0, 55h
-	db	8Bh, 0ECh, 83h, 0ECh, 6, 8Bh, 5Eh, 0Ah, 8Bh, 47h, 6, 8Bh, 57h
-	db	4, 2Bh, 56h, 6, 1Bh, 46h, 8, 89h, 46h, 0FEh, 89h, 56h, 0FCh, 8Bh
-	db	46h, 0Ah, 89h, 46h, 0FAh, 8Ah, 46h, 4, 0B4h, 0, 0Bh, 0C0h, 75h
-	db	6, 0FFh, 76h, 0Ah, 0E8h, 2Eh, 0FFh, 83h, 7Eh, 0FEh, 0, 'rgw', 6
-	db	83h, 7Eh, 0FCh, 0, 76h, 5Fh, 0E8h, 0ECh, 0FBh, 89h, 46h, 0FAh
+	db	1Fh, 0B8h, 1, 10h, 0C9h, 0C3h
+L0CE93:	push	bp	;@0CE93
+	mov	bp, sp	;@0CE94
+	dec	sp	;@0CE96
+	dec	sp	;@0CE97
+	push	ds	;@0CE98
+	mov	ds, word ptr cs:L0F750+63	;@0CE99
+	mov	ds, word ptr ds:[396h]	;@0CE9E
+	mov	ax, word ptr ds:[3Ah]	;@0CEA2
+	mov	word ptr [bp-2], ax	;@0CEA5
+	mov	bx, word ptr [bp-2]	;@0CEA8
+	mov	ax, word ptr [bx+14h]	;@0CEAB
+	mov	word ptr ds:[3Ah], ax	;@0CEAE
+	mov	word ptr [bx+14h], 0	;@0CEB1
+	dec	word ptr ds:[3Ch]	;@0CEB6
+	pop	ds	;@0CEBA
+	mov	ax, word ptr [bp-2]	;@0CEBB
+	sub	ax, word ptr ds:[24h]	;@0CEBE
+	leave	;@0CEC2
+	ret	;@0CEC3
+L0CEC4:	push	bp	;@0CEC4
+	mov	bp, sp	;@0CEC5
+	mov	bx, word ptr [bp+4]	;@0CEC7
+	mov	ax, word ptr [bx+8]	;@0CECA
+	mov	bx, word ptr [bx+0Ah]	;@0CECD
+	mov	word ptr [bx+8], ax	;@0CED0
+	mov	bx, word ptr [bp+4]	;@0CED3
+	mov	ax, word ptr [bx+0Ah]	;@0CED6
+	mov	bx, word ptr [bx+8]	;@0CED9
+	mov	word ptr [bx+0Ah], ax	;@0CEDC
+	push	ds	;@0CEDF
+	mov	ax, word ptr ds:[24h]	;@0CEE0
+	add	word ptr [bp+4], ax	;@0CEE3
+	mov	ds, word ptr cs:L0F750+63	;@0CEE6
+	mov	ds, word ptr ds:[396h]	;@0CEEB
+	mov	bx, word ptr [bp+4]	;@0CEEF
+	xor	ax, ax	;@0CEF2
+	mov	word ptr [bx+12h], ax	;@0CEF4
+	mov	word ptr [bx+8], ax	;@0CEF7
+	mov	ax, word ptr ds:[3Ah]	;@0CEFA
+	mov	word ptr [bx+14h], ax	;@0CEFD
+	mov	ax, word ptr [bp+4]	;@0CF00
+	mov	word ptr ds:[3Ah], ax	;@0CF03
+	inc	word ptr ds:[3Ch]	;@0CF06
+	pop	ds	;@0CF0A
+	pop	bp	;@0CF0B
+	ret	2	;@0CF0C
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 6, 57h, 0FFh, 36h, 36h, 0, 0E8h, 0BAh	;@0CF0F
+	db	9, 89h, 46h, 0FEh, 83h, 7Eh, 0FEh, 0, 75h, 3, 0EBh, 7Bh, 90h, 0FFh
+	db	76h, 0FEh, 0E8h, 0ACh, 1Eh, 89h, 46h, 0FCh, 8Bh, 5Eh, 0FEh, 81h
+	db	4Fh, 0Eh, 0, 80h, 0C6h, 47h, 10h, 0, 0C7h, 46h, 0FAh, 0, 0, 0C4h
+	db	5Eh, 0FAh, 8Bh, 46h, 0FCh, 26h, 89h, 47h, 2, 8Bh, 46h, 0FCh, 8Bh
+	db	56h, 0FAh, 42h, 42h, 8Bh, 5Eh, 0FEh, 89h, 47h, 14h, 89h, 57h, 12h
+	db	0FFh, 76h, 0FEh, 6Ah, 0, 0E8h, 99h, 1Bh, 0C4h, 5Eh, 0FAh, 26h
+	db	0C7h, 47h, 4, 0, 0, 0A1h, 34h, 0, 26h, 89h, 7, 8Bh, 46h, 0FCh
+	db	0A3h, 34h, 0, 26h, 0C7h, 47h, 6, 0Ah, 0, 57h, 0C4h, 7Eh, 0FAh
+	db	8Bh, 16h, 36h, 0, 83h, 0C7h, 8, 0FCh, 33h, 0C0h, 0ABh, 8Dh, 45h
+	db	4, 0ABh, 3Bh, 0FAh, 72h, 0F5h, 26h, 0C7h, 45h, 0FEh, 0, 0, 5Fh
+	db	8Ch, 0C0h, 0EBh, 2, 33h, 0C0h, 5Fh, 0C9h, 0C3h, 55h, 8Bh, 0ECh
+	db	83h, 0ECh, 8, 56h, 0C7h, 46h, 0FCh, 0, 0, 0A1h, 34h, 0, 0EBh, 10h
+	db	0C4h, 5Eh, 0FCh, 26h, 83h, 7Fh, 6, 0, 75h, 1Fh, 0C4h, 5Eh, 0FCh
+	db	26h, 8Bh, 7, 89h, 46h, 0FEh, 83h, 7Eh, 0FEh, 0, 75h, 0E7h, 0E8h
+	db	3Ah, 0FFh, 89h, 46h, 0FEh, 0Bh, 0C0h, 75h, 6, 33h, 0D2h, 33h, 0C0h
+	db	0EBh, 2Eh, 0C4h, 5Eh, 0FCh, 26h, 0FFh, 47h, 4, 8Bh, 46h, 0FEh
+	db	89h, 46h, 0FAh, 26h, 8Bh, 47h, 6, 89h, 46h, 0F8h, 6, 0C4h, 76h
+	db	0F8h, 26h, 8Bh, 4, 7, 26h, 89h, 47h, 6, 0C4h, 5Eh, 0F8h, 26h, 0C7h
+	db	7, 0, 0, 8Bh, 56h, 0FAh, 8Bh, 46h, 0F8h, 5Eh, 0C9h, 0C3h
+L0D013:	push	bp	;@0D013
+	mov	bp, sp	;@0D014
+	sub	sp, 0Ah	;@0D016
+	push	ds	;@0D019
+	mov	ds, word ptr cs:L0F750+63	;@0D01A
+	mov	ds, word ptr ds:[396h]	;@0D01F
+	mov	ax, word ptr [bp+6]	;@0D023
+	mov	word ptr [bp-2], ax	;@0D026
+	mov	word ptr [bp-4], 0	;@0D029
+	les	bx, dword ptr [bp-4]	;@0D02E
+	mov	ax, word ptr es:[bx+4]	;@0D031
+	dec	ax	;@0D035
+	mov	word ptr es:[bx+4], ax	;@0D036
+	or	ax, ax	;@0D03A
+	jne	@@5	;@0D03C
+	mov	ax, word ptr [bp-2]	;@0D03E
+	cmp	ax, word ptr ds:[34h]	;@0D041
+	jne	@@1	;@0D045
+	mov	ax, word ptr es:[bx]	;@0D047
+	mov	word ptr ds:[34h], ax	;@0D04A
+	jmp	short @@4	;@0D04D
+@@1:	mov	ax, word ptr ds:[34h]	;@0D04F
+	mov	word ptr [bp-8], ax	;@0D052
+	mov	word ptr [bp-0Ah], 0	;@0D055
+	jmp	short @@3	;@0D05A
+@@2:	les	bx, dword ptr [bp-0Ah]	;@0D05C
+	mov	ax, word ptr es:[bx]	;@0D05F
+	mov	word ptr [bp-8], ax	;@0D062
+@@3:	les	bx, dword ptr [bp-0Ah]	;@0D065
+	mov	ax, word ptr es:[bx]	;@0D068
+	cmp	ax, word ptr [bp-2]	;@0D06B
+	jne	@@2	;@0D06E
+	les	bx, dword ptr [bp-4]	;@0D070
+	mov	ax, word ptr es:[bx]	;@0D073
+	les	bx, dword ptr [bp-0Ah]	;@0D076
+	mov	word ptr es:[bx], ax	;@0D079
+@@4:	push	ds	;@0D07C
+	mov	ds, word ptr ds:[0Ch]	;@0D07D
+	push	word ptr [bp-2]	;@0D081
+	push	ss	;@0D084
+	lea	ax, [bp-6]	;@0D085
+	push	ax	;@0D088
+	call	L0EBED	;@0D089
+	pop	ds	;@0D08C
+	mov	bx, word ptr [bp-6]	;@0D08D
+	les	bx, dword ptr [bx+12h]	;@0D090
+	push	word ptr es:[bx]	;@0D093
+	call	L0EE47	;@0D096
+	push	word ptr [bp-6]	;@0D099
+	call	L0D3D8	;@0D09C
+	jmp	short @@6	;@0D09F
+@@5:	les	bx, dword ptr [bp-4]	;@0D0A1
+	mov	ax, word ptr es:[bx+6]	;@0D0A4
+	les	bx, dword ptr [bp+4]	;@0D0A8
+	mov	word ptr es:[bx], ax	;@0D0AB
+	les	bx, dword ptr [bp-4]	;@0D0AE
+	mov	ax, word ptr [bp+4]	;@0D0B1
+	mov	word ptr es:[bx+6], ax	;@0D0B4
+@@6:	pop	ds	;@0D0B8
+	leave	;@0D0B9
+	ret	4	;@0D0BA
+L0D0BD:	push	bp	;@0D0BD
+	mov	bp, sp	;@0D0BE
+	dec	sp	;@0D0C0
+	dec	sp	;@0D0C1
+	mov	bx, word ptr [bp+4]	;@0D0C2
+	mov	ax, word ptr [bx+0Ah]	;@0D0C5
+	mov	word ptr [bp-2], ax	;@0D0C8
+	mov	bx, word ptr [bp-2]	;@0D0CB
+	mov	bx, word ptr [bx+0Ah]	;@0D0CE
+	mov	ax, word ptr [bp+4]	;@0D0D1
+	mov	word ptr [bx+8], ax	;@0D0D4
+	mov	bx, word ptr [bp+4]	;@0D0D7
+	mov	bx, word ptr [bx+8]	;@0D0DA
+	mov	ax, word ptr [bp-2]	;@0D0DD
+	mov	word ptr [bx+0Ah], ax	;@0D0E0
+	mov	bx, word ptr [bp+4]	;@0D0E3
+	mov	ax, word ptr [bx+8]	;@0D0E6
+	mov	bx, word ptr [bp-2]	;@0D0E9
+	mov	word ptr [bx+8], ax	;@0D0EC
+	mov	ax, word ptr [bx+0Ah]	;@0D0EF
+	mov	bx, word ptr [bp+4]	;@0D0F2
+	mov	word ptr [bx+0Ah], ax	;@0D0F5
+	mov	bx, word ptr [bp-2]	;@0D0F8
+	mov	ax, word ptr [bp+4]	;@0D0FB
+	mov	word ptr [bx+0Ah], ax	;@0D0FE
+	mov	bx, word ptr [bp+4]	;@0D101
+	mov	ax, word ptr [bp-2]	;@0D104
+	mov	word ptr [bx+8], ax	;@0D107
+	mov	ax, word ptr [bx+2]	;@0D10A
+	mov	dx, word ptr [bx]	;@0D10D
+	mov	bx, word ptr [bp-2]	;@0D10F
+	mov	word ptr [bx+2], ax	;@0D112
+	mov	word ptr [bx], dx	;@0D115
+	mov	ax, word ptr [bx+6]	;@0D117
+	mov	dx, word ptr [bx+4]	;@0D11A
+	mov	bx, word ptr [bp+4]	;@0D11D
+	add	word ptr [bx], dx	;@0D120
+	adc	word ptr [bx+2], ax	;@0D122
+	leave	;@0D125
+	ret	2	;@0D126
+L0D129:	push	bp	;@0D129
+	mov	bp, sp	;@0D12A
+	push	si	;@0D12C
+	push	di	;@0D12D
+	push	ds	;@0D12E
+	mov	ds, word ptr cs:L0F750+63	;@0D12F
+	mov	bx, word ptr [bp+8]	;@0D134
+	shl	bx, 1	;@0D137
+	mov	ds, word ptr [bx+396h]	;@0D139
+	cmp	word ptr [bp+4], 0	;@0D13D
+	jne	@@1	;@0D141
+	call	L0CE93	;@0D143
+	mov	word ptr [bp+4], ax	;@0D146
+@@1:	mov	ax, ds	;@0D149
+	mov	es, ax	;@0D14B
+	mov	ds, word ptr cs:L0F750+63	;@0D14D
+	mov	bx, word ptr [bp+0Ah]	;@0D152
+	shl	bx, 1	;@0D155
+	mov	ds, word ptr [bx+396h]	;@0D157
+	mov	si, word ptr [bp+6]	;@0D15B
+	mov	di, word ptr [bp+4]	;@0D15E
+	add	si, 0Eh	;@0D161
+	add	di, 0Eh	;@0D164
+	mov	cx, 5	;@0D167
+	cld	;@0D16A
+	rep movsw	;@0D16B
+	pop	ds	;@0D16D
+	mov	ax, word ptr [bp+4]	;@0D16E
+	pop	di	;@0D171
+	pop	si	;@0D172
+	pop	bp	;@0D173
+	ret	8	;@0D174
+L0D177:	push	bp	;@0D177
+	mov	bp, sp	;@0D178
+	dec	sp	;@0D17A
+	dec	sp	;@0D17B
+	mov	ax, word ptr ds:[14h]	;@0D17C
+	mov	word ptr [bp-2], ax	;@0D17F
+	mov	bx, word ptr [bp-2]	;@0D182
+	mov	ax, word ptr [bx+14h]	;@0D185
+	mov	bx, word ptr [bp+4]	;@0D188
+	mov	word ptr [bx+14h], ax	;@0D18B
+	mov	ax, word ptr [bp-2]	;@0D18E
+	mov	word ptr [bx+12h], ax	;@0D191
+	mov	bx, word ptr [bp-2]	;@0D194
+	mov	ax, word ptr [bp+4]	;@0D197
+	mov	word ptr [bx+14h], ax	;@0D19A
+	mov	bx, word ptr [bp+4]	;@0D19D
+	mov	bx, word ptr [bx+14h]	;@0D1A0
+	mov	word ptr [bx+12h], ax	;@0D1A3
+	mov	bx, word ptr [bp+4]	;@0D1A6
+	mov	word ptr [bx+0Eh], 4	;@0D1A9
+	inc	word ptr ds:[1Ah]	;@0D1AE
+	mov	ax, word ptr [bx+6]	;@0D1B2
+	mov	dx, word ptr [bx+4]	;@0D1B5
+	add	word ptr ds:[1Ch], dx	;@0D1B8
+	adc	word ptr ds:[1Eh], ax	;@0D1BC
+	leave	;@0D1C0
+	ret	2	;@0D1C1
+L0D1C4:	push	bp	;@0D1C4
+	mov	bp, sp	;@0D1C5
+	mov	bx, word ptr [bp+4]	;@0D1C7
+	mov	ax, word ptr [bx+12h]	;@0D1CA
+	mov	bx, word ptr [bx+14h]	;@0D1CD
+	mov	word ptr [bx+12h], ax	;@0D1D0
+	mov	bx, word ptr [bp+4]	;@0D1D3
+	mov	ax, word ptr [bx+14h]	;@0D1D6
+	mov	bx, word ptr [bx+12h]	;@0D1D9
+	mov	word ptr [bx+14h], ax	;@0D1DC
+	dec	word ptr ds:[1Ah]	;@0D1DF
+	mov	bx, word ptr [bp+4]	;@0D1E3
+	mov	ax, word ptr [bx+6]	;@0D1E6
+	mov	dx, word ptr [bx+4]	;@0D1E9
+	sub	word ptr ds:[1Ch], dx	;@0D1EC
+	sbb	word ptr ds:[1Eh], ax	;@0D1F0
+	pop	bp	;@0D1F4
+	ret	2	;@0D1F5
+L0D1F8:	push	bp	;@0D1F8
+	mov	bp, sp	;@0D1F9
+	mov	bx, word ptr [bp+6]	;@0D1FB
+	mov	ax, word ptr [bx+0Ah]	;@0D1FE
+	mov	bx, word ptr [bp+4]	;@0D201
+	mov	word ptr [bx+0Ah], ax	;@0D204
+	mov	ax, word ptr [bp+6]	;@0D207
+	mov	word ptr [bx+8], ax	;@0D20A
+	mov	bx, word ptr [bx+0Ah]	;@0D20D
+	mov	ax, word ptr [bp+4]	;@0D210
+	mov	word ptr [bx+8], ax	;@0D213
+	mov	bx, word ptr [bp+6]	;@0D216
+	mov	word ptr [bx+0Ah], ax	;@0D219
+	pop	bp	;@0D21C
+	ret	4	;@0D21D
+	db	55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 8Bh, 47h, 0Ah, 0A3h, 0Eh, 0, 8Bh	;@0D220
+	db	1Eh, 0Eh, 0, 8Bh, 47h, 2, 8Bh, 17h, 8Bh, 1Eh, 16h, 0, 3Bh, 47h
+	db	2, 72h, 1Eh, 75h, 4, 3Bh, 17h, 72h, 18h, 8Bh, 1Eh, 0Eh, 0, 8Bh
+	db	47h, 2, 8Bh, 17h, 8Bh, 1Eh, 18h, 0, 3Bh, 47h, 2, 72h, 0Ch, 75h
+	db	4, 3Bh, 17h, 72h, 6, 0A1h, 16h, 0, 0A3h, 0Eh, 0, 5Dh, 0C2h, 2
+	db	0, 55h, 8Bh, 0ECh, 83h, 0ECh, 6, 8Bh, 5Eh, 0Ah, 8Bh, 47h, 6, 8Bh
+	db	57h, 4, 2Bh, 56h, 6, 1Bh, 46h, 8, 89h, 46h, 0FEh, 89h, 56h, 0FCh
+	db	8Bh, 46h, 0Ah, 89h, 46h, 0FAh, 8Ah, 46h, 4, 0B4h, 0, 0Bh, 0C0h
+	db	75h, 6, 0FFh, 76h, 0Ah, 0E8h, 2Eh, 0FFh, 83h, 7Eh, 0FEh, 0, 'rgw'
+	db	6, 83h, 7Eh, 0FCh, 0, 76h, 5Fh, 0E8h, 0ECh, 0FBh, 89h, 46h, 0FAh
 	db	8Bh, 5Eh, 0FAh, 8Bh, 46h, 0FEh, 8Bh, 56h, 0FCh, 89h, 47h, 6, 89h
 	db	57h, 4, 8Bh, 5Eh, 0Ah, 8Bh, 46h, 8, 8Bh, 56h, 6, 89h, 47h, 6, 89h
 	db	57h, 4, 8Bh, 47h, 2, 8Bh, 17h, 3, 56h, 6, 13h, 46h, 8, 8Bh, 5Eh
@@ -19164,161 +20300,398 @@ Y0CE30	segment para public 'CODE'
 	db	0C0h, 75h, 0Ah, 8Bh, 1Eh, 14h, 0, 8Bh, 47h, 14h, 0A3h, 20h, 0
 	db	8Bh, 5Eh, 0Ah, 0C7h, 47h, 0Eh, 0, 0, 8Eh, 6, 0Ch, 0, 26h, 0A0h
 	db	8Eh, 3, 8Bh, 5Eh, 0Ah, 88h, 47h, 10h, 0A0h, 8, 0, 88h, 47h, 17h
-	db	0C6h, 47h, 16h, 0, 8Bh, 46h, 0FAh, 0C9h, 0C2h, 8, 0, 55h, 8Bh
-	db	0ECh, 4Ch, 4Ch, 8Bh, 5Eh, 4, 8Bh, 5Fh, 8, 0F7h, 47h, 0Eh, 4, 0
-	db	74h, 0Bh, 8Bh, 5Eh, 4, 8Bh, 47h, 8, 89h, 46h, 4, 0EBh, 67h, 0EBh
-	db	65h, 0FFh, 76h, 0FEh, 0E8h, 62h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 47h
-	db	0Ah, 8Bh, 5Eh, 4, 89h, 47h, 0Ah, 8Bh, 5Eh, 0FEh, 8Bh, 5Fh, 0Ah
-	db	8Bh, 46h, 4, 89h, 47h, 8, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh, 57h
-	db	4, 8Bh, 5Eh, 4, 1, 57h, 4, 11h, 47h, 6, 8Bh, 5Eh, 0FEh, 8Bh, 47h
-	db	6, 8Bh, 57h, 4, 1, 16h, 1Ch, 0, 11h, 6, 1Eh, 0, 8Bh, 46h, 0FEh
-	db	3Bh, 6, 0Eh, 0, 75h, 6, 8Bh, 46h, 4, 0A3h, 0Eh, 0, 8Bh, 46h, 0FEh
-	db	3Bh, 6, 20h, 0, 75h, 6, 8Bh, 46h, 4, 0A3h, 20h, 0, 0FFh, 76h, 0FEh
-	db	0E8h, 3, 0FBh, 8Bh, 5Eh, 4, 8Bh, 47h, 0Ah, 89h, 46h, 0FEh, 8Bh
-	db	5Eh, 0FEh, 0F7h, 47h, 0Eh, 4, 0, 75h, 88h, 0C9h, 0C2h, 2, 0, 55h
-	db	8Bh, 0ECh, 0FFh, 76h, 4, 0E8h, 96h, 0FDh, 0FFh, 76h, 4, 0E8h, 56h
-	db	0FFh, 33h, 0C0h, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 6
-	db	8Bh, 5Eh, 4, 8Bh, 47h, 0Eh, 25h, 3, 0, 40h, 40h, 89h, 46h, 0FCh
-	db	0C7h, 46h, 0FEh, 3, 0, 0EBh, 5Ah, 8Bh, 5Eh, 4, 0FFh, 77h, 0Ch
-	db	6Ah, 0, 0FFh, 76h, 0FEh, 0E8h, 43h, 16h, 83h, 0C4h, 6, 89h, 46h
-	db	0FAh, 0Bh, 0C0h, 74h, 3Fh, 8Bh, 5Eh, 4, 80h, 7Fh, 16h, 0, 74h
-	db	1Eh, 0FFh, 76h, 4, 6Ah, 4, 0FFh, 77h, 14h, 0FFh, 77h, 12h, 8Bh
-	db	47h, 0Eh, 25h, 0, 4, 50h, 0E8h, 0A7h, 25h, 2Eh, 8Eh, 1Eh, 5Fh
-	db	29h, 8Eh, 1Eh, 96h, 3, 8Bh, 5Eh, 4, 0FFh, 77h, 2, 0FFh, 37h, 0FFh
-	db	76h, 0FAh, 6Ah, 2, 0FFh, 76h, 0FEh, 0E8h, 0FFh, 15h, 83h, 0C4h
-	db	0Ah, 0EBh, 0Bh, 0FFh, 4Eh, 0FEh, 8Bh, 46h, 0FEh, 3Bh, 46h, 0FCh
-	db	7Dh, 9Eh, 8Bh, 46h, 0FEh, 3Bh, 46h, 0FCh, '|Kj', 0, 0FFh, 76h
-	db	0FEh, 0FFh, 76h, 4, 0FFh, 76h, 0FAh, 0E8h, 0A9h, 0FCh, 0FFh, 76h
-	db	4, 0E8h, 0F1h, 0FCh, 0FFh, 76h, 4, 0E8h, 0B1h, 0FEh, 2Eh, 8Eh
-	db	1Eh, 5Fh, 29h, 8Bh, 5Eh, 0FEh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh
-	db	5Eh, 0FAh, 0A0h, 8, 0, 88h, 47h, 17h, 81h, 4Fh, 0Eh, 80h, 0, 0FFh
-	db	76h, 0FAh, 6Ah, 2, 0E8h, 4Fh, 16h, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh
-	db	1Eh, 96h, 3, 33h, 0C0h, 0EBh, 3, 0B8h, 0, 10h, 0C9h, 0C2h, 2, 0
-	db	55h, 8Bh, 0ECh, 83h, 0ECh, 4, 0C7h, 46h, 0FCh, 0, 0, 8Bh, 5Eh
-	db	4, 80h, 7Fh, 16h, 0, 74h, 13h, 0FFh, 76h, 4, 6Ah, 1, 0FFh, 77h
-	db	14h, 0FFh, 77h, 12h, 6Ah, 0, 0E8h, 0FDh, 24h, 89h, 46h, 0FCh, 2Eh
-	db	8Eh, 1Eh, 5Fh, 29h, 8Eh, 1Eh, 96h, 3, 83h, 7Eh, 0FCh, 0, 75h, 5Fh
-	db	8Bh, 5Eh, 4, 0FFh, 77h, 0Ch, 6Ah, 0, 6Ah, 4, 0E8h, 52h, 15h, 83h
-	db	0C4h, 6, 89h, 46h, 0FEh, 0Bh, 0C0h, 'tCj', 0, 6Ah, 4, 0FFh, 76h
-	db	4, 0FFh, 76h, 0FEh, 0E8h, 0Bh, 0FCh, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh
-	db	1Eh, 9Eh, 3, 8Bh, 5Eh, 0FEh, 81h, 4Fh, 0Eh, 0, 1, 0A0h, 8, 0, 88h
-	db	47h, 17h, 0FFh, 76h, 0FEh, 6Ah, 2, 0E8h, 0C2h, 15h, 2Eh, 8Eh, 1Eh
-	db	5Fh, 29h, 8Eh, 1Eh, 96h, 3, 0FFh, 76h, 4, 0E8h, 2Bh, 0FCh, 0FFh
-	db	76h, 4, 0E8h, 0EBh, 0FDh, 0EBh, 37h, 0B8h, 0, 10h, 0EBh, 34h, 8Bh
-	db	5Eh, 4, 0C4h, 5Fh, 12h, 26h, 0FFh, 37h, 0E8h, 0E2h, 18h, 8Bh, 5Eh
-	db	4, 0F7h, 47h, 0Eh, 0, 40h, 74h, 0Bh, 0FFh, 77h, 14h, 0FFh, 77h
-	db	12h, 0E8h, 9Bh, 0FAh, 0EBh, 0Bh, 8Bh, 5Eh, 4, 0C4h, 5Fh, 12h, 26h
-	db	0C7h, 7, 0, 0, 0FFh, 76h, 4, 0E8h, 4Dh, 0FEh, 33h, 0C0h, 0C9h
-	db	0C2h, 2, 0, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 0F7h, 47h, 0Eh, 20h, 0
-	db	74h, 0Eh, 0FFh, 76h, 4, 0E8h, 49h, 0FEh, 0Bh, 0C0h, 75h, 4, 33h
-	db	0C0h, 0EBh, 1Bh, 8Bh, 5Eh, 4, 0F7h, 47h, 0Eh, 40h, 0, 74h, 0Eh
-	db	0FFh, 76h, 4, 0E8h, 8, 0FFh, 0Bh, 0C0h, 75h, 4, 33h, 0C0h, 0EBh
-	db	3, 0B8h, 2, 10h, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4
-	db	0C6h, 46h, 0FDh, 1, 8Bh, 46h, 8, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh
-	db	0F7h, 47h, 0Eh, 1Ch, 80h, 75h, 44h, 0FFh, 76h, 0FEh, 0E8h, 0A6h
-	db	0FFh, 0Bh, 0C0h, 75h, 17h, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch, 0, 3Bh
-	db	46h, 0Ch, 72h, 0Bh, 75h, 5, 3Bh, 56h, 0Ah, 72h, 4, 33h, 0C0h, 0EBh
-	db	46h, 8Bh, 5Eh, 0FEh, 83h, 7Fh, 8, 0, 75h, 1Ah, 0EBh, 9, 8Bh, 5Eh
-	db	0FEh, 8Bh, 47h, 0Ah, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 83h, 7Fh
-	db	8, 0, 74h, 0EEh, 8Bh, 47h, 8, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh
-	db	47h, 0Ah, 89h, 46h, 0FEh, 3Bh, 46h, 4, 75h, 0A4h, 80h, 7Eh, 0FDh
-	db	0, 74h, 0Ch, 8Bh, 46h, 6, 89h, 46h, 0FEh, 0C6h, 46h, 0FDh, 0, 0EBh
-	db	92h, 0B8h, 0, 10h, 0C9h, 0C2h, 0Ah, 0, 55h, 8Bh, 0ECh, 83h, 0ECh
-	db	0Ch, 8Bh, 46h, 4, 89h, 46h, 0FEh, 0C7h, 46h, 0FCh, 0, 0, 0C7h
-	db	46h, 0FAh, 0, 0, 0EBh, 1Fh, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 8, 89h, 46h
-	db	0FEh, 8Bh, 5Eh, 0FEh, 0F7h, 47h, 0Eh, 4, 0, 74h, 0Ch, 8Bh, 47h
-	db	6, 8Bh, 57h, 4, 1, 56h, 0FAh, 11h, 46h, 0FCh, 8Bh, 46h, 0FEh, 3Bh
-	db	46h, 6, 74h, 12h, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 3Bh, 46h, 0Ah
-	db	72h, 0CEh, 75h, 5, 3Bh, 56h, 8, 72h, 0C7h, 8Bh, 46h, 0FAh, 0Bh
-	db	46h, 0FCh, 75h, 3, 0E9h, 0C9h, 0, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 2
-	db	8Bh, 17h, 89h, 46h, 0F8h, 89h, 56h, 0F6h, 8Bh, 46h, 0FEh, 89h
-	db	46h, 0F4h, 8Bh, 1Eh, 16h, 0, 8Bh, 47h, 8, 0A3h, 16h, 0, 0EBh, 55h
-	db	8Bh, 5Eh, 0FEh, 0F7h, 47h, 0Eh, 4, 0, 74h, 17h, 8Bh, 47h, 0Ah
-	db	89h, 46h, 0F4h, 0FFh, 76h, 0FEh, 0E8h, 0E2h, 0FAh, 0FFh, 76h, 0FEh
-	db	0E8h, 0DCh, 0F7h, 8Bh, 46h, 0F4h, 0EBh, 31h, 8Bh, 5Eh, 0FEh, 8Bh
-	db	47h, 2, 8Bh, 17h, 3Bh, 46h, 0F8h, 75h, 5, 3Bh, 56h, 0F6h, 74h
-	db	0Dh, 0FFh, 76h, 0FEh, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh, 16h
-	db	30h, 0, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh, 57h, 4, 1, 56h, 0F6h
-	db	11h, 46h, 0F8h, 8Bh, 47h, 0Ah, 89h, 46h, 0FEh, 8Bh, 46h, 0FEh
-	db	3Bh, 46h, 4, 75h, 0A3h, 8Bh, 5Eh, 0FEh, 0FFh, 77h, 8, 0E8h, 61h
-	db	0F7h, 50h, 0E8h, 0C2h, 0FAh, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 8, 89h
-	db	46h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 89h
-	db	47h, 6, 89h, 57h, 4, 8Bh, 46h, 0F8h, 8Bh, 56h, 0F6h, 89h, 47h
-	db	2, 89h, 17h, 0FFh, 76h, 0FEh, 0E8h, 18h, 0FAh, 8Bh, 46h, 0FEh
-	db	0A3h, 0Eh, 0, 8Bh, 46h, 0FEh, 0A3h, 20h, 0, 8Bh, 1Eh, 16h, 0, 8Bh
-	db	47h, 0Ah, 0A3h, 16h, 0, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 3Bh, 46h
-	db	0Ah, 77h, 0Bh, 72h, 5, 3Bh, 56h, 8, 73h, 4, 33h, 0C0h, 0EBh, 3
-	db	8Bh, 46h, 0FEh, 0C9h, 0C2h, 8, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 0Ch
-	db	8Bh, 46h, 6, 89h, 46h, 0FEh, 0C7h, 46h, 0FCh, 0, 0, 0C7h, 46h
-	db	0FAh, 0, 0, 0EBh, 1Fh, 8Bh, 5Eh, 0FEh, 0F7h, 47h, 0Eh, 4, 0, 74h
-	db	0Ch, 8Bh, 47h, 6, 8Bh, 57h, 4, 1, 56h, 0FAh, 11h, 46h, 0FCh, 8Bh
-	db	5Eh, 0FEh, 8Bh, 47h, 0Ah, 89h, 46h, 0FEh, 8Bh, 46h, 0FEh, 3Bh
-	db	46h, 4, 74h, 12h, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 3Bh, 46h, 0Ah
-	db	72h, 0CEh, 75h, 5, 3Bh, 56h, 8, 72h, 0C7h, 8Bh, 46h, 0FAh, 0Bh
-	db	46h, 0FCh, 75h, 3, 0E9h, 0CCh, 0, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 2
-	db	8Bh, 17h, 89h, 46h, 0F8h, 89h, 56h, 0F6h, 8Bh, 46h, 0FEh, 89h
-	db	46h, 0F4h, 8Bh, 1Eh, 16h, 0, 8Bh, 47h, 8, 0A3h, 16h, 0, 0EBh, 52h
-	db	8Bh, 5Eh, 0FEh, 8Bh, 47h, 8, 89h, 46h, 0F4h, 8Bh, 5Eh, 0F4h, 0F7h
-	db	47h, 0Eh, 4, 0, 74h, 0Eh, 0FFh, 76h, 0F4h, 0E8h, 9Dh, 0F9h, 0FFh
-	db	76h, 0F4h, 0E8h, 97h, 0F6h, 0EBh, 31h, 8Bh, 5Eh, 0F4h, 8Bh, 47h
-	db	6, 8Bh, 57h, 4, 29h, 56h, 0F6h, 19h, 46h, 0F8h, 8Bh, 47h, 2, 8Bh
-	db	17h, 3Bh, 46h, 0F8h, 75h, 5, 3Bh, 56h, 0F6h, 74h, 0Dh, 0FFh, 76h
-	db	0F4h, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh, 16h, 32h, 0, 8Bh
-	db	46h, 0F4h, 89h, 46h, 0FEh, 8Bh, 46h, 0F4h, 3Bh, 46h, 6, 75h, 0A6h
-	db	8Bh, 5Eh, 0FEh, 0FFh, 77h, 8, 0E8h, 22h, 0F6h, 50h, 0E8h, 83h
-	db	0F9h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 8, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh
-	db	8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 89h, 47h, 6, 89h, 57h, 4, 8Bh
-	db	46h, 0F8h, 8Bh, 56h, 0F6h, 2Bh, 56h, 0FAh, 1Bh, 46h, 0FCh, 89h
-	db	47h, 2, 89h, 17h, 0FFh, 76h, 0FEh, 0E8h, 0D3h, 0F8h, 8Bh, 46h
-	db	0FEh, 0A3h, 0Eh, 0, 8Bh, 46h, 0FEh, 0A3h, 20h, 0, 8Bh, 1Eh, 16h
-	db	0, 8Bh, 47h, 0Ah, 0A3h, 16h, 0, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh
-	db	3Bh, 46h, 0Ah, 77h, 0Bh, 72h, 5, 3Bh, 56h, 8, 73h, 4, 33h, 0C0h
-	db	0EBh, 3, 8Bh, 46h, 0FEh, 0C9h, 0C2h, 8, 0, 55h, 8Bh, 0ECh, 83h
-	db	0ECh, 6, 0C7h, 46h, 0FEh, 0, 0, 0FFh, 76h, 4, 0E8h, 0D9h, 13h
-	db	89h, 56h, 0FCh, 89h, 46h, 0FAh, 0F6h, 6, 9, 0, 4, 74h, 31h, 0A1h
-	db	1Eh, 0, 8Bh, 16h, 1Ch, 0, 3Bh, 46h, 0FCh, 'w=r', 5, 3Bh, 56h, 0FAh
-	db	73h, 36h, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 0FFh, 36h, 0Eh, 0
-	db	0FFh, 36h, 16h, 0, 0FFh, 36h, 18h, 0, 0E8h, 0AEh, 0FCh, 0Bh, 0C0h
-	db	74h, 1Dh, 33h, 0C0h, 0E9h, 0D7h, 0, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch
-	db	0, 3Bh, 46h, 0FCh, 77h, 0Ch, 72h, 5, 3Bh, 56h, 0FAh, 73h, 5, 33h
-	db	0C0h, 0E9h, 0BFh, 0, 0A1h, 20h, 0, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh
-	db	8Bh, 47h, 6, 8Bh, 57h, 4, 3Bh, 46h, 0FCh, 72h, 18h, 75h, 5, 3Bh
-	db	56h, 0FAh, 72h, 11h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 0FFh, 76h
-	db	0FAh, 6Ah, 0, 0E8h, 0FFh, 0F8h, 0E9h, 81h, 0, 8Bh, 1Eh, 14h, 0
-	db	0EBh, 47h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh, 57h, 4, 3Bh, 46h
-	db	0FCh, 72h, 17h, 75h, 5, 3Bh, 56h, 0FAh, 72h, 10h, 0FFh, 76h, 0FEh
-	db	0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 6Ah, 0, 0E8h, 0D3h, 0F8h, 0EBh
-	db	56h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh, 57h, 4, 8Bh, 1Eh, 20h, 0
-	db	3Bh, 47h, 6, 72h, 0Dh, 77h, 5, 3Bh, 57h, 4, 76h, 6, 8Bh, 46h, 0FEh
-	db	0A3h, 20h, 0, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 14h, 89h, 46h, 0FEh, 8Bh
-	db	46h, 0FEh, 3Bh, 6, 14h, 0, 75h, 0AAh, 0FFh, 76h, 0FCh, 0FFh, 76h
-	db	0FAh, 0FFh, 16h, 2Ah, 0, 89h, 46h, 0FEh, 0Bh, 0C0h, 74h, 10h, 0FFh
-	db	76h, 0FEh, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 6Ah, 0, 0E8h, 81h
-	db	0F8h, 0EBh, 4, 33h, 0C0h, 0EBh, 12h, 8Bh, 5Eh, 0FEh, 8Bh, 46h
-	db	4, 89h, 47h, 0Ch, 0FFh, 76h, 0FEh, 0E8h, 26h, 0F8h, 8Bh, 46h, 0FEh
-	db	0C9h, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 0Ah, 0FFh, 76h, 4
-	db	0E8h, 0B4h, 12h, 89h, 56h, 0FEh, 89h, 46h, 0FCh, 8Bh, 5Eh, 6, 8Bh
-	db	47h, 6, 8Bh, 57h, 4, 2Bh, 56h, 0FCh, 1Bh, 46h, 0FEh, 89h, 46h
-	db	0FAh, 89h, 56h, 0F8h, 0E8h, 68h, 0F4h, 89h, 46h, 0F6h, 8Bh, 5Eh
-	db	0F6h, 8Bh, 46h, 0FAh, 8Bh, 56h, 0F8h, 89h, 47h, 6, 89h, 57h, 4
-	db	8Bh, 5Eh, 6, 8Bh, 46h, 0FEh, 8Bh, 56h, 0FCh, 89h, 47h, 6, 89h
-	db	57h, 4, 8Bh, 47h, 2, 8Bh, 17h, 3, 56h, 0FCh, 13h, 46h, 0FEh, 8Bh
-	db	5Eh, 0F6h, 89h, 47h, 2, 89h, 17h, 0FFh, 76h, 6, 0FFh, 76h, 0F6h
-	db	0E8h, 90h, 0F7h, 8Bh, 5Eh, 0F6h, 0C7h, 47h, 0Eh, 4, 0, 8Bh, 47h
-	db	0Ah, 3Bh, 6, 16h, 0, 75h, 6, 8Bh, 46h, 0F6h, 0A3h, 16h, 0, 0FFh
-	db	76h, 0F6h, 0E8h, 0F2h, 0F6h, 0FFh, 76h, 0F6h, 0E8h, 0B2h, 0F8h
-	db	8Bh, 5Eh, 6, 8Bh, 46h, 4, 89h, 47h, 0Ch, 0FFh, 76h, 6, 0E8h, 67h
-	db	12h, 0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 8Ah, 46h, 4, 88h, 46h, 4
-	db	0FFh, 76h, 8, 8Bh, 5Eh, 6, 0FFh, 77h, 2, 0FFh, 37h, 0FFh, 16h
-	db	30h, 0, 0FFh, 76h, 6, 0E8h, 1, 0F6h, 0FFh, 76h, 6, 0E8h, 7Bh, 0F8h
-	db	0A1h, 16h, 0, 3Bh, 46h, 6, 75h, 6, 8Bh, 46h, 8, 0A3h, 16h, 0, 5Dh
-	db	0C2h, 6, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 14h, 0FFh, 76h, 4, 0E8h
-	db	0E1h, 11h, 89h, 56h, 0FEh, 89h, 46h, 0FCh, 8Bh, 5Eh, 6, 8Bh, 46h
-	db	0FEh, 8Bh, 56h, 0FCh, 2Bh, 57h, 4, 1Bh, 47h, 6, 89h, 46h, 0FAh
-	db	89h, 56h, 0F8h, 0C6h, 46h, 0F5h, 0, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch
-	db	0, 3Bh, 46h, 0FAh, 'wKr', 5, 3Bh, 56h, 0F8h, 73h, 44h, 8Bh, 5Eh
-	db	6, 8Bh, 47h, 0Ah, 89h, 46h, 0F6h, 3Bh, 6, 18h, 0, 74h, 17h, 0FFh
-	db	76h, 0FAh, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F6h, 0FFh
+	db	0C6h, 47h, 16h, 0, 8Bh, 46h, 0FAh, 0C9h, 0C2h, 8, 0
+L0D33D:	push	bp	;@0D33D
+	mov	bp, sp	;@0D33E
+	dec	sp	;@0D340
+	dec	sp	;@0D341
+	mov	bx, word ptr [bp+4]	;@0D342
+	mov	bx, word ptr [bx+8]	;@0D345
+	test	word ptr [bx+0Eh], 4	;@0D348
+	je	@@1	;@0D34D
+	mov	bx, word ptr [bp+4]	;@0D34F
+	mov	ax, word ptr [bx+8]	;@0D352
+	mov	word ptr [bp+4], ax	;@0D355
+	jmp	short @@5	;@0D358
+@@1:	jmp	short @@5	;@0D35A
+@@2:	push	word ptr [bp-2]	;@0D35C
+	call	L0D1C4	;@0D35F
+	mov	bx, word ptr [bp-2]	;@0D362
+	mov	ax, word ptr [bx+0Ah]	;@0D365
+	mov	bx, word ptr [bp+4]	;@0D368
+	mov	word ptr [bx+0Ah], ax	;@0D36B
+	mov	bx, word ptr [bp-2]	;@0D36E
+	mov	bx, word ptr [bx+0Ah]	;@0D371
+	mov	ax, word ptr [bp+4]	;@0D374
+	mov	word ptr [bx+8], ax	;@0D377
+	mov	bx, word ptr [bp-2]	;@0D37A
+	mov	ax, word ptr [bx+6]	;@0D37D
+	mov	dx, word ptr [bx+4]	;@0D380
+	mov	bx, word ptr [bp+4]	;@0D383
+	add	word ptr [bx+4], dx	;@0D386
+	adc	word ptr [bx+6], ax	;@0D389
+	mov	bx, word ptr [bp-2]	;@0D38C
+	mov	ax, word ptr [bx+6]	;@0D38F
+	mov	dx, word ptr [bx+4]	;@0D392
+	add	word ptr ds:[1Ch], dx	;@0D395
+	adc	word ptr ds:[1Eh], ax	;@0D399
+	mov	ax, word ptr [bp-2]	;@0D39D
+	cmp	ax, word ptr ds:[0Eh]	;@0D3A0
+	jne	@@3	;@0D3A4
+	mov	ax, word ptr [bp+4]	;@0D3A6
+	mov	word ptr ds:[0Eh], ax	;@0D3A9
+@@3:	mov	ax, word ptr [bp-2]	;@0D3AC
+	cmp	ax, word ptr ds:[20h]	;@0D3AF
+	jne	@@4	;@0D3B3
+	mov	ax, word ptr [bp+4]	;@0D3B5
+	mov	word ptr ds:[20h], ax	;@0D3B8
+@@4:	push	word ptr [bp-2]	;@0D3BB
+	call	L0CEC4	;@0D3BE
+@@5:	mov	bx, word ptr [bp+4]	;@0D3C1
+	mov	ax, word ptr [bx+0Ah]	;@0D3C4
+	mov	word ptr [bp-2], ax	;@0D3C7
+	mov	bx, word ptr [bp-2]	;@0D3CA
+	test	word ptr [bx+0Eh], 4	;@0D3CD
+	jne	@@2	;@0D3D2
+	leave	;@0D3D4
+	ret	2	;@0D3D5
+L0D3D8:	push	bp	;@0D3D8
+	mov	bp, sp	;@0D3D9
+	push	word ptr [bp+4]	;@0D3DB
+	call	L0D177	;@0D3DE
+	push	word ptr [bp+4]	;@0D3E1
+	call	L0D33D	;@0D3E4
+	xor	ax, ax	;@0D3E7
+	pop	bp	;@0D3E9
+	ret	2	;@0D3EA
+L0D3ED:	push	bp	;@0D3ED
+	mov	bp, sp	;@0D3EE
+	sub	sp, 6	;@0D3F0
+	mov	bx, word ptr [bp+4]	;@0D3F3
+	mov	ax, word ptr [bx+0Eh]	;@0D3F6
+	and	ax, 3	;@0D3F9
+	inc	ax	;@0D3FC
+	inc	ax	;@0D3FD
+	mov	word ptr [bp-4], ax	;@0D3FE
+	mov	word ptr [bp-2], 3	;@0D401
+	jmp	short @@4	;@0D406
+@@1:	mov	bx, word ptr [bp+4]	;@0D408
+	push	word ptr [bx+0Ch]	;@0D40B
+	push	0	;@0D40E
+	push	word ptr [bp-2]	;@0D410
+	call	_RH_HEAP_DISPATCH	;@0D413
+	add	sp, 6	;@0D416
+	mov	word ptr [bp-6], ax	;@0D419
+	or	ax, ax	;@0D41C
+	je	@@3	;@0D41E
+	mov	bx, word ptr [bp+4]	;@0D420
+	cmp	byte ptr [bx+16h], 0	;@0D423
+	je	@@2	;@0D427
+	push	word ptr [bp+4]	;@0D429
+	push	4	;@0D42C
+	push	word ptr [bx+14h]	;@0D42E
+	push	word ptr [bx+12h]	;@0D431
+	mov	ax, word ptr [bx+0Eh]	;@0D434
+	and	ax, 400h	;@0D437
+	push	ax	;@0D43A
+	db	0E8h, 0A7h, 25h	; call L0F9E5	;@0D43B
+	mov	ds, word ptr cs:L0F750+63	;@0D43E
+	mov	ds, word ptr ds:[396h]	;@0D443
+@@2:	mov	bx, word ptr [bp+4]	;@0D447
+	push	word ptr [bx+2]	;@0D44A
+	push	word ptr [bx]	;@0D44D
+	push	word ptr [bp-6]	;@0D44F
+	push	2	;@0D452
+	push	word ptr [bp-2]	;@0D454
+	call	_RH_HEAP_DISPATCH	;@0D457
+	add	sp, 0Ah	;@0D45A
+	jmp	short @@5	;@0D45D
+@@3:	dec	word ptr [bp-2]	;@0D45F
+@@4:	mov	ax, word ptr [bp-2]	;@0D462
+	cmp	ax, word ptr [bp-4]	;@0D465
+	jge	@@1	;@0D468
+@@5:	mov	ax, word ptr [bp-2]	;@0D46A
+	cmp	ax, word ptr [bp-4]	;@0D46D
+	jl	@@6	;@0D470
+	push	0	;@0D472
+	push	word ptr [bp-2]	;@0D474
+	push	word ptr [bp+4]	;@0D477
+	push	word ptr [bp-6]	;@0D47A
+	call	L0D129	;@0D47D
+	push	word ptr [bp+4]	;@0D480
+	call	L0D177	;@0D483
+	push	word ptr [bp+4]	;@0D486
+	call	L0D33D	;@0D489
+	mov	ds, word ptr cs:L0F750+63	;@0D48C
+	mov	bx, word ptr [bp-2]	;@0D491
+	shl	bx, 1	;@0D494
+	mov	ds, word ptr [bx+396h]	;@0D496
+	mov	bx, word ptr [bp-6]	;@0D49A
+	mov	al, byte ptr ds:[8]	;@0D49D
+	mov	byte ptr [bx+17h], al	;@0D4A0
+	or	word ptr [bx+0Eh], 80h	;@0D4A3
+	push	word ptr [bp-6]	;@0D4A8
+	push	2	;@0D4AB
+	call	L0EAFF	;@0D4AD
+	mov	ds, word ptr cs:L0F750+63	;@0D4B0
+	mov	ds, word ptr ds:[396h]	;@0D4B5
+	xor	ax, ax	;@0D4B9
+	jmp	short @@7	;@0D4BB
+@@6:	mov	ax, 1000h	;@0D4BD
+@@7:	leave	;@0D4C0
+	ret	2	;@0D4C1
+RH_TRY_FLAG40:	push	bp	;@0D4C4
+	mov	bp, sp	;@0D4C5
+	sub	sp, 4	;@0D4C7
+	mov	word ptr [bp-4], 0	;@0D4CA
+	mov	bx, word ptr [bp+4]	;@0D4CF
+	cmp	byte ptr [bx+16h], 0	;@0D4D2
+	je	@@1	;@0D4D6
+	push	word ptr [bp+4]	;@0D4D8
+	push	1	;@0D4DB
+	push	word ptr [bx+14h]	;@0D4DD
+	push	word ptr [bx+12h]	;@0D4E0
+	push	0	;@0D4E3
+	db	0E8h, 0FDh, 24h	; call L0F9E5	;@0D4E5
+	mov	word ptr [bp-4], ax	;@0D4E8
+@@1:	mov	ds, word ptr cs:L0F750+63	;@0D4EB
+	mov	ds, word ptr ds:[396h]	;@0D4F0
+	cmp	word ptr [bp-4], 0	;@0D4F4
+	jne	@@3	;@0D4F8
+	mov	bx, word ptr [bp+4]	;@0D4FA
+	push	word ptr [bx+0Ch]	;@0D4FD
+	push	0	;@0D500
+	push	4	;@0D502
+	call	_RH_HEAP_DISPATCH	;@0D504
+	add	sp, 6	;@0D507
+	mov	word ptr [bp-2], ax	;@0D50A
+	or	ax, ax	;@0D50D
+	je	@@2	;@0D50F
+	push	0	;@0D511
+	push	4	;@0D513
+	push	word ptr [bp+4]	;@0D515
+	push	word ptr [bp-2]	;@0D518
+	call	L0D129	;@0D51B
+	mov	ds, word ptr cs:L0F750+63	;@0D51E
+	mov	ds, word ptr ds:[39Eh]	;@0D523
+	mov	bx, word ptr [bp-2]	;@0D527
+	or	word ptr [bx+0Eh], 100h	;@0D52A
+	mov	al, byte ptr ds:[8]	;@0D52F
+	mov	byte ptr [bx+17h], al	;@0D532
+	push	word ptr [bp-2]	;@0D535
+	push	2	;@0D538
+	call	L0EAFF	;@0D53A
+	mov	ds, word ptr cs:L0F750+63	;@0D53D
+	mov	ds, word ptr ds:[396h]	;@0D542
+	push	word ptr [bp+4]	;@0D546
+	call	L0D177	;@0D549
+	push	word ptr [bp+4]	;@0D54C
+	call	L0D33D	;@0D54F
+	jmp	short @@6	;@0D552
+@@2:	mov	ax, 1000h	;@0D554
+	jmp	short @@7	;@0D557
+@@3:	mov	bx, word ptr [bp+4]	;@0D559
+	les	bx, dword ptr [bx+12h]	;@0D55C
+	push	word ptr es:[bx]	;@0D55F
+	call	L0EE47	;@0D562
+	mov	bx, word ptr [bp+4]	;@0D565
+	test	word ptr [bx+0Eh], 4000h	;@0D568
+	je	@@4	;@0D56D
+	push	word ptr [bx+14h]	;@0D56F
+	push	word ptr [bx+12h]	;@0D572
+	call	L0D013	;@0D575
+	jmp	short @@5	;@0D578
+@@4:	mov	bx, word ptr [bp+4]	;@0D57A
+	les	bx, dword ptr [bx+12h]	;@0D57D
+	mov	word ptr es:[bx], 0	;@0D580
+@@5:	push	word ptr [bp+4]	;@0D585
+	call	L0D3D8	;@0D588
+@@6:	xor	ax, ax	;@0D58B
+@@7:	leave	;@0D58D
+	ret	2	;@0D58E
+L0D591:	push	bp	;@0D591
+	mov	bp, sp	;@0D592
+	mov	bx, word ptr [bp+4]	;@0D594
+	test	word ptr [bx+0Eh], 20h	;@0D597
+	je	@@1	;@0D59C
+	push	word ptr [bp+4]	;@0D59E
+	call	L0D3ED	;@0D5A1
+	or	ax, ax	;@0D5A4
+	jne	@@1	;@0D5A6
+	xor	ax, ax	;@0D5A8
+	jmp	short @@3	;@0D5AA
+@@1:	mov	bx, word ptr [bp+4]	;@0D5AC
+	test	word ptr [bx+0Eh], 40h	;@0D5AF
+	je	@@2	;@0D5B4
+	push	word ptr [bp+4]	;@0D5B6
+	call	RH_TRY_FLAG40	;@0D5B9
+	or	ax, ax	;@0D5BC
+	jne	@@2	;@0D5BE
+	xor	ax, ax	;@0D5C0
+	jmp	short @@3	;@0D5C2
+@@2:	mov	ax, 1002h	;@0D5C4
+@@3:	pop	bp	;@0D5C7
+	ret	2	;@0D5C8
+RECLAIM_FOR_SPACE:	push	bp	;@0D5CB
+	mov	bp, sp	;@0D5CC
+	sub	sp, 4	;@0D5CE
+	mov	byte ptr [bp-3], 1	;@0D5D1
+	mov	ax, word ptr [bp+8]	;@0D5D5
+	mov	word ptr [bp-2], ax	;@0D5D8
+@@1:	mov	bx, word ptr [bp-2]	;@0D5DB
+	test	word ptr [bx+0Eh], 801Ch	;@0D5DE
+	jne	@@6	;@0D5E3
+	push	word ptr [bp-2]	;@0D5E5
+	call	L0D591	;@0D5E8
+	or	ax, ax	;@0D5EB
+	jne	@@3	;@0D5ED
+	mov	ax, word ptr ds:[1Eh]	;@0D5EF
+	mov	dx, word ptr ds:[1Ch]	;@0D5F2
+	cmp	ax, word ptr [bp+0Ch]	;@0D5F6
+	jb	@@3	;@0D5F9
+	jne	@@2	;@0D5FB
+	cmp	dx, word ptr [bp+0Ah]	;@0D5FD
+	jb	@@3	;@0D600
+@@2:	xor	ax, ax	;@0D602
+	jmp	short @@8	;@0D604
+@@3:	mov	bx, word ptr [bp-2]	;@0D606
+	cmp	word ptr [bx+8], 0	;@0D609
+	jne	@@6	;@0D60D
+	jmp	short @@5	;@0D60F
+@@4:	mov	bx, word ptr [bp-2]	;@0D611
+	mov	ax, word ptr [bx+0Ah]	;@0D614
+	mov	word ptr [bp-2], ax	;@0D617
+@@5:	mov	bx, word ptr [bp-2]	;@0D61A
+	cmp	word ptr [bx+8], 0	;@0D61D
+	je	@@4	;@0D621
+	mov	ax, word ptr [bx+8]	;@0D623
+	mov	word ptr [bp-2], ax	;@0D626
+@@6:	mov	bx, word ptr [bp-2]	;@0D629
+	mov	ax, word ptr [bx+0Ah]	;@0D62C
+	mov	word ptr [bp-2], ax	;@0D62F
+	cmp	ax, word ptr [bp+4]	;@0D632
+	jne	@@1	;@0D635
+	cmp	byte ptr [bp-3], 0	;@0D637
+	je	@@7	;@0D63B
+	mov	ax, word ptr [bp+6]	;@0D63D
+	mov	word ptr [bp-2], ax	;@0D640
+	mov	byte ptr [bp-3], 0	;@0D643
+	jmp	@@1	;@0D647
+@@7:	mov	ax, 1000h	;@0D649
+@@8:	leave	;@0D64C
+	ret	0Ah	;@0D64D
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 0Ch, 8Bh, 46h, 4, 89h, 46h, 0FEh, 0C7h	;@0D650
+	db	46h, 0FCh, 0, 0, 0C7h, 46h, 0FAh, 0, 0, 0EBh, 1Fh, 8Bh, 5Eh, 0FEh
+	db	8Bh, 47h, 8, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 0F7h, 47h, 0Eh, 4
+	db	0, 74h, 0Ch, 8Bh, 47h, 6, 8Bh, 57h, 4, 1, 56h, 0FAh, 11h, 46h
+	db	0FCh, 8Bh, 46h, 0FEh, 3Bh, 46h, 6, 74h, 12h, 8Bh, 46h, 0FCh, 8Bh
+	db	56h, 0FAh, 3Bh, 46h, 0Ah, 72h, 0CEh, 75h, 5, 3Bh, 56h, 8, 72h
+	db	0C7h, 8Bh, 46h, 0FAh, 0Bh, 46h, 0FCh, 75h, 3, 0E9h, 0C9h, 0, 8Bh
+	db	5Eh, 0FEh, 8Bh, 47h, 2, 8Bh, 17h, 89h, 46h, 0F8h, 89h, 56h, 0F6h
+	db	8Bh, 46h, 0FEh, 89h, 46h, 0F4h, 8Bh, 1Eh, 16h, 0, 8Bh, 47h, 8
+	db	0A3h, 16h, 0, 0EBh, 55h, 8Bh, 5Eh, 0FEh, 0F7h, 47h, 0Eh, 4, 0
+	db	74h, 17h, 8Bh, 47h, 0Ah, 89h, 46h, 0F4h, 0FFh, 76h, 0FEh, 0E8h
+	db	0E2h, 0FAh, 0FFh, 76h, 0FEh, 0E8h, 0DCh, 0F7h, 8Bh, 46h, 0F4h
+	db	0EBh, 31h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 2, 8Bh, 17h, 3Bh, 46h, 0F8h
+	db	75h, 5, 3Bh, 56h, 0F6h, 74h, 0Dh, 0FFh, 76h, 0FEh, 0FFh, 76h, 0F8h
+	db	0FFh, 76h, 0F6h, 0FFh, 16h, 30h, 0, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6
+	db	8Bh, 57h, 4, 1, 56h, 0F6h, 11h, 46h, 0F8h, 8Bh, 47h, 0Ah, 89h
+	db	46h, 0FEh, 8Bh, 46h, 0FEh, 3Bh, 46h, 4, 75h, 0A3h, 8Bh, 5Eh, 0FEh
+	db	0FFh, 77h, 8, 0E8h, 61h, 0F7h, 50h, 0E8h, 0C2h, 0FAh, 8Bh, 5Eh
+	db	0FEh, 8Bh, 47h, 8, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0FCh
+	db	8Bh, 56h, 0FAh, 89h, 47h, 6, 89h, 57h, 4, 8Bh, 46h, 0F8h, 8Bh
+	db	56h, 0F6h, 89h, 47h, 2, 89h, 17h, 0FFh, 76h, 0FEh, 0E8h, 18h, 0FAh
+	db	8Bh, 46h, 0FEh, 0A3h, 0Eh, 0, 8Bh, 46h, 0FEh, 0A3h, 20h, 0, 8Bh
+	db	1Eh, 16h, 0, 8Bh, 47h, 0Ah, 0A3h, 16h, 0, 8Bh, 46h, 0FCh, 8Bh
+	db	56h, 0FAh, 3Bh, 46h, 0Ah, 77h, 0Bh, 72h, 5, 3Bh, 56h, 8, 73h, 4
+	db	33h, 0C0h, 0EBh, 3, 8Bh, 46h, 0FEh, 0C9h, 0C2h, 8, 0, 55h, 8Bh
+	db	0ECh, 83h, 0ECh, 0Ch, 8Bh, 46h, 6, 89h, 46h, 0FEh, 0C7h, 46h, 0FCh
+	db	0, 0, 0C7h, 46h, 0FAh, 0, 0, 0EBh, 1Fh, 8Bh, 5Eh, 0FEh, 0F7h, 47h
+	db	0Eh, 4, 0, 74h, 0Ch, 8Bh, 47h, 6, 8Bh, 57h, 4, 1, 56h, 0FAh, 11h
+	db	46h, 0FCh, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 0Ah, 89h, 46h, 0FEh, 8Bh
+	db	46h, 0FEh, 3Bh, 46h, 4, 74h, 12h, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh
+	db	3Bh, 46h, 0Ah, 72h, 0CEh, 75h, 5, 3Bh, 56h, 8, 72h, 0C7h, 8Bh
+	db	46h, 0FAh, 0Bh, 46h, 0FCh, 75h, 3, 0E9h, 0CCh, 0, 8Bh, 5Eh, 0FEh
+	db	8Bh, 47h, 2, 8Bh, 17h, 89h, 46h, 0F8h, 89h, 56h, 0F6h, 8Bh, 46h
+	db	0FEh, 89h, 46h, 0F4h, 8Bh, 1Eh, 16h, 0, 8Bh, 47h, 8, 0A3h, 16h
+	db	0, 0EBh, 52h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 8, 89h, 46h, 0F4h, 8Bh
+	db	5Eh, 0F4h, 0F7h, 47h, 0Eh, 4, 0, 74h, 0Eh, 0FFh, 76h, 0F4h, 0E8h
+	db	9Dh, 0F9h, 0FFh, 76h, 0F4h, 0E8h, 97h, 0F6h, 0EBh, 31h, 8Bh, 5Eh
+	db	0F4h, 8Bh, 47h, 6, 8Bh, 57h, 4, 29h, 56h, 0F6h, 19h, 46h, 0F8h
+	db	8Bh, 47h, 2, 8Bh, 17h, 3Bh, 46h, 0F8h, 75h, 5, 3Bh, 56h, 0F6h
+	db	74h, 0Dh, 0FFh, 76h, 0F4h, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh
+	db	16h, 32h, 0, 8Bh, 46h, 0F4h, 89h, 46h, 0FEh, 8Bh, 46h, 0F4h, 3Bh
+	db	46h, 6, 75h, 0A6h, 8Bh, 5Eh, 0FEh, 0FFh, 77h, 8, 0E8h, 22h, 0F6h
+	db	50h, 0E8h, 83h, 0F9h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 8, 89h, 46h, 0FEh
+	db	8Bh, 5Eh, 0FEh, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 89h, 47h, 6, 89h
+	db	57h, 4, 8Bh, 46h, 0F8h, 8Bh, 56h, 0F6h, 2Bh, 56h, 0FAh, 1Bh, 46h
+	db	0FCh, 89h, 47h, 2, 89h, 17h, 0FFh, 76h, 0FEh, 0E8h, 0D3h, 0F8h
+	db	8Bh, 46h, 0FEh, 0A3h, 0Eh, 0, 8Bh, 46h, 0FEh, 0A3h, 20h, 0, 8Bh
+	db	1Eh, 16h, 0, 8Bh, 47h, 0Ah, 0A3h, 16h, 0, 8Bh, 46h, 0FCh, 8Bh
+	db	56h, 0FAh, 3Bh, 46h, 0Ah, 77h, 0Bh, 72h, 5, 3Bh, 56h, 8, 73h, 4
+	db	33h, 0C0h, 0EBh, 3, 8Bh, 46h, 0FEh, 0C9h, 0C2h, 8, 0, 55h, 8Bh
+	db	0ECh, 83h, 0ECh, 6, 0C7h, 46h, 0FEh, 0, 0, 0FFh, 76h, 4, 0E8h
+	db	0D9h, 13h, 89h, 56h, 0FCh, 89h, 46h, 0FAh, 0F6h, 6, 9, 0, 4, 74h
+	db	31h, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch, 0, 3Bh, 46h, 0FCh, 'w=r', 5
+	db	3Bh, 56h, 0FAh, 73h, 36h, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 0FFh
+	db	36h, 0Eh, 0, 0FFh, 36h, 16h, 0, 0FFh, 36h, 18h, 0, 0E8h, 0AEh
+	db	0FCh, 0Bh, 0C0h, 74h, 1Dh, 33h, 0C0h, 0E9h, 0D7h, 0, 0A1h, 1Eh
+	db	0, 8Bh, 16h, 1Ch, 0, 3Bh, 46h, 0FCh, 77h, 0Ch, 72h, 5, 3Bh, 56h
+	db	0FAh, 73h, 5, 33h, 0C0h, 0E9h, 0BFh, 0, 0A1h, 20h, 0, 89h, 46h
+	db	0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh, 57h, 4, 3Bh, 46h, 0FCh
+	db	72h, 18h, 75h, 5, 3Bh, 56h, 0FAh, 72h, 11h, 0FFh, 76h, 0FEh, 0FFh
+	db	76h, 0FCh, 0FFh, 76h, 0FAh, 6Ah, 0, 0E8h, 0FFh, 0F8h, 0E9h, 81h
+	db	0, 8Bh, 1Eh, 14h, 0, 0EBh, 47h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh
+	db	57h, 4, 3Bh, 46h, 0FCh, 72h, 17h, 75h, 5, 3Bh, 56h, 0FAh, 72h
+	db	10h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 6Ah, 0
+	db	0E8h, 0D3h, 0F8h, 0EBh, 56h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh
+	db	57h, 4, 8Bh, 1Eh, 20h, 0, 3Bh, 47h, 6, 72h, 0Dh, 77h, 5, 3Bh, 57h
+	db	4, 76h, 6, 8Bh, 46h, 0FEh, 0A3h, 20h, 0, 8Bh, 5Eh, 0FEh, 8Bh, 47h
+	db	14h, 89h, 46h, 0FEh, 8Bh, 46h, 0FEh, 3Bh, 6, 14h, 0, 75h, 0AAh
+	db	0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 0FFh, 16h, 2Ah, 0, 89h, 46h
+	db	0FEh, 0Bh, 0C0h, 74h, 10h, 0FFh, 76h, 0FEh, 0FFh, 76h, 0FCh, 0FFh
+	db	76h, 0FAh, 6Ah, 0, 0E8h, 81h, 0F8h, 0EBh, 4, 33h, 0C0h, 0EBh, 12h
+	db	8Bh, 5Eh, 0FEh, 8Bh, 46h, 4, 89h, 47h, 0Ch, 0FFh, 76h, 0FEh, 0E8h
+	db	26h, 0F8h, 8Bh, 46h, 0FEh, 0C9h, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 83h
+	db	0ECh, 0Ah, 0FFh, 76h, 4, 0E8h, 0B4h, 12h, 89h, 56h, 0FEh, 89h
+	db	46h, 0FCh, 8Bh, 5Eh, 6, 8Bh, 47h, 6, 8Bh, 57h, 4, 2Bh, 56h, 0FCh
+	db	1Bh, 46h, 0FEh, 89h, 46h, 0FAh, 89h, 56h, 0F8h, 0E8h, 68h, 0F4h
+	db	89h, 46h, 0F6h, 8Bh, 5Eh, 0F6h, 8Bh, 46h, 0FAh, 8Bh, 56h, 0F8h
+	db	89h, 47h, 6, 89h, 57h, 4, 8Bh, 5Eh, 6, 8Bh, 46h, 0FEh, 8Bh, 56h
+	db	0FCh, 89h, 47h, 6, 89h, 57h, 4, 8Bh, 47h, 2, 8Bh, 17h, 3, 56h
+	db	0FCh, 13h, 46h, 0FEh, 8Bh, 5Eh, 0F6h, 89h, 47h, 2, 89h, 17h, 0FFh
+	db	76h, 6, 0FFh, 76h, 0F6h, 0E8h, 90h, 0F7h, 8Bh, 5Eh, 0F6h, 0C7h
+	db	47h, 0Eh, 4, 0, 8Bh, 47h, 0Ah, 3Bh, 6, 16h, 0, 75h, 6, 8Bh, 46h
+	db	0F6h, 0A3h, 16h, 0, 0FFh, 76h, 0F6h, 0E8h, 0F2h, 0F6h, 0FFh, 76h
+	db	0F6h, 0E8h, 0B2h, 0F8h, 8Bh, 5Eh, 6, 8Bh, 46h, 4, 89h, 47h, 0Ch
+	db	0FFh, 76h, 6, 0E8h, 67h, 12h, 0C9h, 0C2h, 4, 0
+SWAP_WITH_FREE_NODE:	push	bp	;@0DA9E
+	mov	bp, sp	;@0DA9F
+	mov	al, byte ptr [bp+4]	;@0DAA1
+	mov	byte ptr [bp+4], al	;@0DAA4
+	push	word ptr [bp+8]	;@0DAA7
+	mov	bx, word ptr [bp+6]	;@0DAAA
+	push	word ptr [bx+2]	;@0DAAD
+	push	word ptr [bx]	;@0DAB0
+	call	word ptr ds:[30h]	;@0DAB2
+	push	word ptr [bp+6]	;@0DAB6
+	call	L0D0BD	;@0DAB9
+	push	word ptr [bp+6]	;@0DABC
+	call	L0D33D	;@0DABF
+	mov	ax, word ptr ds:[16h]	;@0DAC2
+	cmp	ax, word ptr [bp+6]	;@0DAC5
+	jne	@@1	;@0DAC8
+	mov	ax, word ptr [bp+8]	;@0DACA
+	mov	word ptr ds:[16h], ax	;@0DACD
+@@1:	pop	bp	;@0DAD0
+	ret	6	;@0DAD1
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 14h, 0FFh, 76h, 4, 0E8h, 0E1h, 11h	;@0DAD4
+	db	89h, 56h, 0FEh, 89h, 46h, 0FCh, 8Bh, 5Eh, 6, 8Bh, 46h, 0FEh, 8Bh
+	db	56h, 0FCh, 2Bh, 57h, 4, 1Bh, 47h, 6, 89h, 46h, 0FAh, 89h, 56h
+	db	0F8h, 0C6h, 46h, 0F5h, 0, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch, 0, 3Bh
+	db	46h, 0FAh, 'wKr', 5, 3Bh, 56h, 0F8h, 73h, 44h, 8Bh, 5Eh, 6, 8Bh
+	db	47h, 0Ah, 89h, 46h, 0F6h, 3Bh, 6, 18h, 0, 74h, 17h, 0FFh, 76h
+	db	0FAh, 0FFh, 76h, 0F8h, 0FFh, 76h, 0F6h, 0FFh, 76h, 0F6h, 0FFh
 	db	36h, 18h, 0, 0E8h, 97h, 0FAh, 0Bh, 0C0h, 74h, 1Eh, 0FFh, 76h, 0FAh
 	db	0FFh, 76h, 0F8h, 0FFh, 36h, 0Eh, 0, 0FFh, 36h, 16h, 0, 0FFh, 36h
 	db	18h, 0, 0E8h, 7Eh, 0FAh, 0Bh, 0C0h, 74h, 5, 33h, 0C0h, 0E9h, 7
@@ -19379,18 +20752,59 @@ Y0CE30	segment para public 'CODE'
 	db	0FEh, 8Bh, 56h, 0FCh, 89h, 47h, 6, 89h, 57h, 4, 8Bh, 1Eh, 16h
 	db	0, 8Bh, 47h, 0Ah, 0A3h, 16h, 0, 8Bh, 5Eh, 6, 8Bh, 46h, 4, 89h
 	db	47h, 0Ch, 0FFh, 76h, 6, 0E8h, 0CCh, 0F3h, 0FFh, 76h, 6, 0E8h, 0A7h
-	db	0Eh, 8Bh, 46h, 6, 0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 4Ch, 4Ch, 0E8h
-	db	2Ah, 0F0h, 89h, 46h, 0FEh, 8Bh, 1Eh, 12h, 0, 8Bh, 47h, 2, 8Bh
-	db	17h, 8Bh, 5Eh, 0FEh, 89h, 47h, 2, 89h, 17h, 8Bh, 46h, 6, 8Bh, 56h
-	db	4, 89h, 47h, 6, 89h, 57h, 4, 8Bh, 1Eh, 12h, 0, 0FFh, 77h, 8, 0FFh
-	db	76h, 0FEh, 0E8h, 62h, 0F3h, 8Bh, 46h, 6, 8Bh, 56h, 4, 1, 16h, 4
-	db	0, 11h, 6, 6, 0, 8Bh, 1Eh, 12h, 0, 1, 17h, 11h, 47h, 2, 0A1h, 18h
-	db	0, 3Bh, 6, 12h, 0, 75h, 35h, 0FFh, 76h, 0FEh, 0E8h, 0BBh, 0F2h
-	db	0FFh, 76h, 0FEh, 0E8h, 7Bh, 0F4h, 8Bh, 1Eh, 12h, 0, 8Bh, 47h, 8
-	db	89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 6, 8Bh, 57h, 4, 8Bh
-	db	1Eh, 20h, 0, 3Bh, 47h, 6, 72h, 0Dh, 77h, 5, 3Bh, 57h, 4, 76h, 6
-	db	8Bh, 46h, 0FEh, 0A3h, 20h, 0, 8Bh, 46h, 0FEh, 0C9h, 0C2h, 4, 0
-	db	55h, 8Bh, 0ECh, 4Ch, 4Ch, 83h, 7Eh, 6, 0, 74h, 1Eh, 8Bh, 46h, 6
+	db	0Eh, 8Bh, 46h, 6, 0C9h, 0C2h, 4, 0
+L0DE61:	push	bp	;@0DE61
+	mov	bp, sp	;@0DE62
+	dec	sp	;@0DE64
+	dec	sp	;@0DE65
+	call	L0CE93	;@0DE66
+	mov	word ptr [bp-2], ax	;@0DE69
+	mov	bx, word ptr ds:[12h]	;@0DE6C
+	mov	ax, word ptr [bx+2]	;@0DE70
+	mov	dx, word ptr [bx]	;@0DE73
+	mov	bx, word ptr [bp-2]	;@0DE75
+	mov	word ptr [bx+2], ax	;@0DE78
+	mov	word ptr [bx], dx	;@0DE7B
+	mov	ax, word ptr [bp+6]	;@0DE7D
+	mov	dx, word ptr [bp+4]	;@0DE80
+	mov	word ptr [bx+6], ax	;@0DE83
+	mov	word ptr [bx+4], dx	;@0DE86
+	mov	bx, word ptr ds:[12h]	;@0DE89
+	push	word ptr [bx+8]	;@0DE8D
+	push	word ptr [bp-2]	;@0DE90
+	call	L0D1F8	;@0DE93
+	mov	ax, word ptr [bp+6]	;@0DE96
+	mov	dx, word ptr [bp+4]	;@0DE99
+	add	word ptr ds:[4], dx	;@0DE9C
+	adc	word ptr ds:[6], ax	;@0DEA0
+	mov	bx, word ptr ds:[12h]	;@0DEA4
+	add	word ptr [bx], dx	;@0DEA8
+	adc	word ptr [bx+2], ax	;@0DEAA
+	mov	ax, word ptr ds:[18h]	;@0DEAD
+	cmp	ax, word ptr ds:[12h]	;@0DEB0
+	jne	@@2	;@0DEB4
+	push	word ptr [bp-2]	;@0DEB6
+	call	L0D177	;@0DEB9
+	push	word ptr [bp-2]	;@0DEBC
+	call	L0D33D	;@0DEBF
+	mov	bx, word ptr ds:[12h]	;@0DEC2
+	mov	ax, word ptr [bx+8]	;@0DEC6
+	mov	word ptr [bp-2], ax	;@0DEC9
+	mov	bx, word ptr [bp-2]	;@0DECC
+	mov	ax, word ptr [bx+6]	;@0DECF
+	mov	dx, word ptr [bx+4]	;@0DED2
+	mov	bx, word ptr ds:[20h]	;@0DED5
+	cmp	ax, word ptr [bx+6]	;@0DED9
+	jb	@@2	;@0DEDC
+	ja	@@1	;@0DEDE
+	cmp	dx, word ptr [bx+4]	;@0DEE0
+	jbe	@@2	;@0DEE3
+@@1:	mov	ax, word ptr [bp-2]	;@0DEE5
+	mov	word ptr ds:[20h], ax	;@0DEE8
+@@2:	mov	ax, word ptr [bp-2]	;@0DEEB
+	leave	;@0DEEE
+	ret	4	;@0DEEF
+	db	55h, 8Bh, 0ECh, 4Ch, 4Ch, 83h, 7Eh, 6, 0, 74h, 1Eh, 8Bh, 46h, 6	;@0DEF2
 	db	0C1h, 0E0h, 3, 8Bh, 16h, 96h, 3, 3, 0D0h, 8Bh, 5Eh, 6, 0D1h, 0E3h
 	db	89h, 97h, 96h, 3, 8Bh, 5Eh, 6, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 0B8h
 	db	5, 0, 2Bh, 46h, 6, 0C1h, 0E0h, 6, 0A3h, 22h, 0, 8Bh, 46h, 6, 0C1h
@@ -19445,29 +20859,58 @@ Y0CE30	segment para public 'CODE'
 	db	16h, 4, 0, 0A1h, 0, 0, 8Bh, 16h, 2, 0, 3, 6, 4, 0, 13h, 16h, 6
 	db	0, 5, 0Fh, 0, 83h, 0D2h, 0, 0D1h, 0EAh, 0D1h, 0D8h, 0D1h, 0EAh
 	db	0D1h, 0D8h, 0D1h, 0EAh, 0D1h, 0D8h, 0D1h, 0EAh, 0D1h, 0D8h, 1Fh
-	db	0C9h, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h
-	db	1, 8Eh, 0D8h, 8Bh, 46h, 6, 0C7h, 46h, 0FEh, 0, 0, 89h, 46h, 0FCh
-	db	0Bh, 46h, 0FEh, 75h, 0Dh, 0A1h, 94h, 3, 8Bh, 16h, 92h, 3, 89h
-	db	46h, 0FEh, 89h, 56h, 0FCh, 8Eh, 1Eh, 96h, 3, 8Bh, 1Eh, 12h, 0
-	db	8Bh, 47h, 2, 8Bh, 17h, 3Bh, 46h, 0FEh, 77h, 1Bh, 72h, 5, 3Bh, 56h
-	db	0FCh, 73h, 14h, 8Bh, 1Eh, 12h, 0, 8Bh, 46h, 0FEh, 8Bh, 56h, 0FCh
-	db	2Bh, 17h, 1Bh, 47h, 2, 50h, 52h, 0E8h, 1Eh, 0FCh, 1Fh, 0C9h, 0CAh
-	db	2, 0, 55h, 8Bh, 0ECh, 4Ch, 4Ch, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h
-	db	0E8h, 0B2h, 0EBh, 0Bh, 0C0h, 75h, 32h, 0C7h, 6, 90h, 3, 0, 0, 8Eh
-	db	1Eh, 96h, 3, 0FFh, 76h, 6, 0E8h, 6Dh, 0F6h, 89h, 46h, 0FEh, 0Bh
-	db	0C0h, 74h, 1Bh, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0Ah, 8Bh, 56h, 8, 89h
-	db	47h, 14h, 89h, 57h, 12h, 0FFh, 76h, 0FEh, 6Ah, 1, 0E8h, 77h, 8
-	db	33h, 0C0h, 0EBh, 12h, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C7h, 6, 90h, 3
-	db	0, 10h, 0FFh, 1Eh, 0EEh, 5, 0B8h, 0, 10h, 1Fh, 0C9h, 0CAh, 6, 0
-	db	55h, 8Bh, 0ECh, 83h, 0ECh, 6, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0E8h
-	db	56h, 0EBh, 0Bh, 0C0h, 75h, 5Eh, 0C7h, 6, 90h, 3, 0, 0, 8Eh, 1Eh
-	db	96h, 3, 0E8h, 0E5h, 0ECh, 89h, 56h, 0FCh, 89h, 46h, 0FAh, 0Bh
-	db	46h, 0FCh, 74h, 46h, 0FFh, 76h, 6, 0E8h, 3, 0F6h, 89h, 46h, 0FEh
-	db	0Bh, 0C0h, 74h, 27h, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0FCh, 8Bh, 56h
-	db	0FAh, 89h, 47h, 14h, 89h, 57h, 12h, 0FFh, 76h, 0FEh, 6Ah, 1, 0E8h
-	db	0Dh, 8, 8Bh, 5Eh, 0FEh, 81h, 4Fh, 0Eh, 0, 40h, 8Bh, 56h, 0FCh
-	db	8Bh, 46h, 0FAh, 0EBh, 25h, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh, 1Eh, 96h
-	db	3, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 0E8h, 0FFh, 0ECh, 0B8h, 0A7h
+	db	0C9h, 0CAh, 2, 0
+SHRINK_HEAP_TO:	push	bp	;@0E1ED
+	mov	bp, sp	;@0E1EE
+	sub	sp, 4	;@0E1F0
+	push	ds	;@0E1F3
+	mov	ax, 1A7h	;@0E1F4
+	mov	ds, ax	;@0E1F7
+	mov	ax, word ptr [bp+6]	;@0E1F9
+	mov	word ptr [bp-2], 0	;@0E1FC
+	mov	word ptr [bp-4], ax	;@0E201
+	or	ax, word ptr [bp-2]	;@0E204
+	jne	@@1	;@0E207
+	mov	ax, word ptr ds:[394h]	;@0E209
+	mov	dx, word ptr ds:[392h]	;@0E20C
+	mov	word ptr [bp-2], ax	;@0E210
+	mov	word ptr [bp-4], dx	;@0E213
+@@1:	mov	ds, word ptr ds:[396h]	;@0E216
+	mov	bx, word ptr ds:[12h]	;@0E21A
+	mov	ax, word ptr [bx+2]	;@0E21E
+	mov	dx, word ptr [bx]	;@0E221
+	cmp	ax, word ptr [bp-2]	;@0E223
+	ja	@@3	;@0E226
+	jb	@@2	;@0E228
+	cmp	dx, word ptr [bp-4]	;@0E22A
+	jae	@@3	;@0E22D
+@@2:	mov	bx, word ptr ds:[12h]	;@0E22F
+	mov	ax, word ptr [bp-2]	;@0E233
+	mov	dx, word ptr [bp-4]	;@0E236
+	sub	dx, word ptr [bx]	;@0E239
+	sbb	ax, word ptr [bx+2]	;@0E23B
+	push	ax	;@0E23E
+	push	dx	;@0E23F
+	call	L0DE61	;@0E240
+@@3:	pop	ds	;@0E243
+	leave	;@0E244
+	retf	2	;@0E245
+	db	55h, 8Bh, 0ECh, 4Ch, 4Ch, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0E8h	;@0E248
+	db	0B2h, 0EBh, 0Bh, 0C0h, 75h, 32h, 0C7h, 6, 90h, 3, 0, 0, 8Eh, 1Eh
+	db	96h, 3, 0FFh, 76h, 6, 0E8h, 6Dh, 0F6h, 89h, 46h, 0FEh, 0Bh, 0C0h
+	db	74h, 1Bh, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0Ah, 8Bh, 56h, 8, 89h, 47h
+	db	14h, 89h, 57h, 12h, 0FFh, 76h, 0FEh, 6Ah, 1, 0E8h, 77h, 8, 33h
+	db	0C0h, 0EBh, 12h, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C7h, 6, 90h, 3, 0
+	db	10h, 0FFh, 1Eh, 0EEh, 5, 0B8h, 0, 10h, 1Fh, 0C9h, 0CAh, 6, 0, 55h
+	db	8Bh, 0ECh, 83h, 0ECh, 6, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0E8h, 56h
+	db	0EBh, 0Bh, 0C0h, 75h, 5Eh, 0C7h, 6, 90h, 3, 0, 0, 8Eh, 1Eh, 96h
+	db	3, 0E8h, 0E5h, 0ECh, 89h, 56h, 0FCh, 89h, 46h, 0FAh, 0Bh, 46h
+	db	0FCh, 74h, 46h, 0FFh, 76h, 6, 0E8h, 3, 0F6h, 89h, 46h, 0FEh, 0Bh
+	db	0C0h, 74h, 27h, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh
+	db	89h, 47h, 14h, 89h, 57h, 12h, 0FFh, 76h, 0FEh, 6Ah, 1, 0E8h, 0Dh
+	db	8, 8Bh, 5Eh, 0FEh, 81h, 4Fh, 0Eh, 0, 40h, 8Bh, 56h, 0FCh, 8Bh
+	db	46h, 0FAh, 0EBh, 25h, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh, 1Eh, 96h, 3
+	db	0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 0E8h, 0FFh, 0ECh, 0B8h, 0A7h
 	db	1, 8Eh, 0D8h, 0C7h, 6, 90h, 3, 0, 10h, 0FFh, 1Eh, 0EEh, 5, 33h
 	db	0D2h, 33h, 0C0h, 1Fh, 0C9h, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh
 	db	4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h, 5Eh, 6, 26h, 0FFh, 37h
@@ -19478,344 +20921,742 @@ Y0CE30	segment para public 'CODE'
 	db	9Fh, 0ECh, 0EBh, 8, 0C4h, 5Eh, 6, 26h, 0C7h, 7, 0, 0, 0FFh, 76h
 	db	0FEh, 0FFh, 16h, 28h, 0, 33h, 0C0h, 0EBh, 0Dh, 0C7h, 6, 90h, 3
 	db	2, 10h, 0FFh, 1Eh, 0EEh, 5, 0B8h, 2, 10h, 1Fh, 0C9h, 0CAh, 4, 0
-	db	55h, 8Bh, 0ECh, 83h, 0ECh, 6, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 80h
-	db	7Eh, 6, 0, 75h, 5, 0A0h, 8Eh, 3, 0EBh, 3, 8Ah, 46h, 6, 88h, 46h
-	db	0FFh, 0C7h, 46h, 0FCh, 0, 0, 0E9h, 97h, 0, 8Bh, 5Eh, 0FCh, 0D1h
-	db	0E3h, 8Bh, 8Fh, 96h, 3, 0E3h, 2, 0EBh, 3, 0E9h, 84h, 0, 8Eh, 0D9h
-	db	8Bh, 1Eh, 10h, 0, 0EBh, 68h, 8Bh, 5Eh, 0FAh, 0F7h, 47h, 0Eh, 4
-	db	0, 75h, 5Bh, 8Ah, 47h, 10h, 3Ah, 46h, 0FFh, 75h, 53h, 0C4h, 5Fh
-	db	12h, 26h, 0FFh, 37h, 0E8h, 54h, 0Ah, 8Bh, 5Eh, 0FAh, 0F7h, 47h
-	db	0Eh, 0, 40h, 74h, 0Bh, 0FFh, 77h, 14h, 0FFh, 77h, 12h, 0E8h, 0Dh
-	db	0ECh, 0EBh, 0Bh, 8Bh, 5Eh, 0FAh, 0C4h, 5Fh, 12h, 26h, 0C7h, 7
-	db	0, 0, 0FFh, 76h, 0FAh, 0FFh, 16h, 28h, 0, 8Bh, 5Eh, 0FAh, 83h
-	db	7Fh, 8, 0, 75h, 1Ah, 0EBh, 9, 8Bh, 5Eh, 0FAh, 8Bh, 47h, 0Ah, 89h
-	db	46h, 0FAh, 8Bh, 5Eh, 0FAh, 83h, 7Fh, 8, 0, 74h, 0EEh, 8Bh, 47h
-	db	8, 89h, 46h, 0FAh, 8Bh, 5Eh, 0FAh, 8Bh, 47h, 0Ah, 89h, 46h, 0FAh
-	db	8Bh, 46h, 0FAh, 3Bh, 6, 12h, 0, 75h, 89h, 0B8h, 0A7h, 1, 8Eh, 0D8h
-	db	0FFh, 46h, 0FCh, 83h, 7Eh, 0FCh, 5, 7Dh, 3, 0E9h, 60h, 0FFh, 1Fh
-	db	0C9h, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h
-	db	1, 8Eh, 0D8h, 0C4h, 5Eh, 0Ah, 26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh
-	db	50h, 0E8h, 6Eh, 7, 89h, 46h, 0FCh, 83h, 7Eh, 0FCh, 5, 7Dh, 26h
-	db	0C7h, 6, 90h, 3, 0, 0, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h
-	db	3, 0FFh, 76h, 8, 0FFh, 76h, 6, 0E8h, 60h, 15h, 8Bh, 5Eh, 0FEh
-	db	88h, 47h, 16h, 0Ah, 0C0h, 74h, 4, 33h, 0C0h, 0EBh, 9, 0C7h, 6
-	db	90h, 3, 2, 10h, 0B8h, 2, 10h, 1Fh, 0C9h, 0CAh, 8, 0, 55h, 8Bh
-	db	0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h, 5Eh, 6
-	db	26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 17h, 7, 89h, 46h
-	db	0FCh, 83h, 7Eh, 0FCh, 0, 75h, 22h, 0E8h, 26h, 0E9h, 0Bh, 0C0h
-	db	75h, 1Bh, 0C7h, 6, 90h, 3, 0, 0, 1Eh, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h
-	db	8Eh, 9Fh, 96h, 3, 0FFh, 76h, 0FEh, 0E8h, 0C8h, 0EFh, 1Fh, 33h
-	db	0C0h, 0EBh, 9, 0C7h, 6, 90h, 3, 0, 10h, 0B8h, 0, 10h, 1Fh, 0C9h
-	db	0CAh, 4, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 6, 1Eh, 0B8h, 0A7h, 1, 8Eh
-	db	0D8h, 0C4h, 5Eh, 6, 26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h
-	db	0C4h, 6, 89h, 46h, 0FCh, 0C7h, 46h, 0FAh, 0, 10h, 83h, 7Eh, 0FCh
-	db	0, 75h, 2Bh, 0E8h, 0CEh, 0E8h, 0Bh, 0C0h, 75h, 24h, 1Eh, 8Bh, 5Eh
-	db	0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh, 5Eh, 0FEh, 83h, 7Fh, 0Ch
-	db	0, 74h, 0Bh, 0FFh, 76h, 0FEh, 0E8h, 96h, 0EEh, 89h, 46h, 0FAh
-	db	0EBh, 5, 0C7h, 46h, 0FAh, 0, 0, 1Fh, 8Bh, 46h, 0FAh, 0A3h, 90h
-	db	3, 8Bh, 46h, 0FAh, 1Fh, 0C9h, 0CAh, 4, 0, 55h, 8Bh, 0ECh, 83h
-	db	0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h, 5Eh, 6, 26h, 0FFh
-	db	37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 63h, 6, 89h, 46h, 0FCh, 8Bh
-	db	5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh, 5Eh, 0FEh, 8Bh, 47h
-	db	0Eh, 1Fh, 0C9h, 0CAh, 4, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 6, 0B8h
-	db	0A7h, 1, 8Eh, 0D8h, 8Eh, 1Eh, 96h, 3, 0FFh, 76h, 8, 0E8h, 21h
-	db	0F3h, 89h, 46h, 0FEh, 83h, 7Eh, 0FEh, 0, 75h, 3, 0E9h, 8Fh, 0
-	db	8Bh, 5Eh, 0FEh, 8Bh, 46h, 0Ch, 8Bh, 56h, 0Ah, 89h, 47h, 14h, 89h
-	db	57h, 12h, 8Bh, 46h, 0Eh, 25h, 0, 6, 9, 47h, 0Eh, 83h, 7Eh, 4, 0
-	db	74h, 69h, 8Bh, 47h, 2, 8Bh, 17h, 89h, 46h, 0FCh, 89h, 56h, 0FAh
-	db	1Eh, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Bh, 5Eh, 6, 0D1h, 0E3h, 8Eh, 9Fh
-	db	96h, 3, 8Bh, 5Eh, 4, 8Bh, 47h, 0Ch, 3Bh, 46h, 8, 76h, 6, 8Bh, 46h
-	db	8, 89h, 47h, 0Ch, 0FFh, 76h, 6, 6Ah, 0, 0FFh, 76h, 4, 0FFh, 76h
-	db	0FEh, 0E8h, 10h, 0EBh, 0FFh, 76h, 4, 0FFh, 76h, 0FCh, 0FFh, 76h
-	db	0FAh, 0FFh, 16h, 2Eh, 0, 0FFh, 76h, 4, 0FFh, 16h, 28h, 0, 1Fh
-	db	8Bh, 5Eh, 0FEh, 81h, 67h, 0Eh, 0FFh, 0DFh, 0C6h, 47h, 17h, 0, 81h
-	db	67h, 0Eh, 7Fh, 0FEh, 0FFh, 76h, 0FEh, 6Ah, 4, 0E8h, 0B8h, 4, 0EBh
-	db	8, 0FFh, 76h, 0FEh, 6Ah, 1, 0E8h, 0AEh, 4, 8Bh, 46h, 0FEh, 0C9h
-	db	0C2h, 0Ch, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 0Ch, 1Eh, 0B8h, 0A7h
-	db	1, 8Eh, 0D8h, 0C7h, 46h, 0F8h, 0, 0, 0C7h, 6, 90h, 3, 0, 0, 0E8h
-	db	96h, 0E7h, 89h, 46h, 0F8h, 0Bh, 0C0h, 74h, 1Bh, 0F7h, 46h, 0Eh
-	db	18h, 78h, 74h, 14h, 81h, 7Eh, 0F8h, 5, 10h, 74h, 3, 0E9h, 0E8h
-	db	1, 0F7h, 46h, 0Eh, 0, 48h, 74h, 3, 0E9h, 0DEh, 1, 0C7h, 46h, 0F8h
-	db	0, 0, 83h, 66h, 0Eh, 0E7h, 0F7h, 46h, 0Eh, 0, 48h, 74h, 16h, 0C7h
-	db	46h, 0FAh, 0, 0, 8Eh, 1Eh, 96h, 3, 0C7h, 46h, 0FEh, 0, 0, 8Bh
-	db	46h, 0Ch, 21h, 46h, 0Eh, 0EBh, 43h, 0C4h, 5Eh, 8, 26h, 0FFh, 37h
-	db	16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 25h, 5, 89h, 46h, 0FAh, 83h, 7Eh
-	db	0FAh, 5, 7Ch, 8, 0C7h, 46h, 0F8h, 2, 10h, 0E9h, 99h, 1, 8Bh, 5Eh
-	db	0FAh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 0Eh
-	db	8Bh, 56h, 0Ch, 0F7h, 0D2h, 23h, 0C2h, 25h, 0FFh, 87h, 8Bh, 56h
-	db	0Eh, 23h, 56h, 0Ch, 0Bh, 0D0h, 89h, 56h, 0Eh, 0F7h, 46h, 0Eh, 4
-	db	0, 74h, 30h, 0C4h, 5Eh, 8, 26h, 0FFh, 37h, 0E8h, 3Ah, 7, 8Bh, 5Eh
-	db	0FEh, 0F7h, 47h, 0Eh, 0, 40h, 74h, 0Bh, 0FFh, 76h, 0Ah, 0FFh, 76h
-	db	8, 0E8h, 0F3h, 0E8h, 0EBh, 8, 0C4h, 5Eh, 8, 26h, 0C7h, 7, 0, 0
-	db	0FFh, 76h, 0FEh, 0FFh, 16h, 28h, 0, 0E9h, 3Eh, 1, 0F7h, 46h, 0Eh
-	db	0, 'Ht"', 0FFh, 76h, 0Eh, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h
-	db	6, 6Ah, 0, 6Ah, 0, 0E8h, 53h, 0FEh, 89h, 46h, 0FEh, 0Bh, 0C0h
-	db	75h, 8, 0C7h, 46h, 0F8h, 0, 10h, 0E9h, 15h, 1, 0A0h, 9, 0, 0B4h
-	db	0, 0A9h, 4, 0, 75h, 74h, 0F7h, 46h, 0Eh, 0, 10h, 74h, 0Dh, 8Bh
-	db	46h, 6, 89h, 46h, 0F6h, 81h, 66h, 0Eh, 0FFh, 0EFh, 0EBh, 9, 8Bh
-	db	5Eh, 0FEh, 8Bh, 47h, 0Ch, 89h, 46h, 0F6h, 0FFh, 76h, 0Eh, 0FFh
-	db	76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h, 0F6h, 0FFh, 76h, 0FAh, 0FFh
-	db	76h, 0FEh, 0E8h, 8, 0FEh, 89h, 46h, 0FEh, 0Bh, 0C0h, 75h, 8, 0C7h
-	db	46h, 0F8h, 0, 10h, 0E9h, 0CAh, 0, 8Bh, 5Eh, 0FEh, 80h, 7Fh, 16h
-	db	0, 74h, 2Ah, 83h, 7Eh, 0FAh, 4, 75h, 7, 0FFh, 76h, 0FEh, 6Ah, 2
-	db	0EBh, 5, 0FFh, 76h, 0FEh, 6Ah, 5, 0FFh, 76h, 0Ah, 0FFh, 76h, 8
-	db	0C4h, 5Eh, 8, 26h, 0FFh, 37h, 0E8h, 13h, 12h, 2Eh, 8Eh, 1Eh, 5Fh
-	db	29h, 8Eh, 1Eh, 96h, 3, 0F7h, 46h, 0Eh, 0, 10h, 74h, 7Eh, 0FFh
-	db	76h, 6, 0E8h, 0D9h, 4, 8Bh, 5Eh, 0FEh, 2Bh, 47h, 4, 1Bh, 57h, 6
-	db	89h, 56h, 0F6h, 89h, 46h, 0F4h, 83h, 7Eh, 0F6h, 0, 7Fh, 13h, 7Ch
-	db	6, 83h, 7Eh, 0F4h, 0, 73h, 0Bh, 0FFh, 76h, 0FEh, 0FFh, 76h, 6
-	db	0E8h, 0F3h, 0F1h, 0EBh, 50h, 83h, 7Eh, 0F6h, 0, 7Ch, 3Bh, 7Fh
-	db	6, 83h, 7Eh, 0F4h, 0, 76h, 33h, 8Bh, 5Eh, 0FEh, 81h, 4Fh, 0Eh
-	db	0, 80h, 0FFh, 76h, 0FEh, 0FFh, 76h, 6, 0E8h, 0A5h, 0F2h, 89h, 46h
-	db	0FCh, 0Bh, 0C0h, 74h, 6, 8Bh, 46h, 0FCh, 89h, 46h, 0FEh, 8Bh, 5Eh
-	db	0FEh, 81h, 67h, 0Eh, 0FFh, 7Fh, 83h, 7Eh, 0FCh, 0, 75h, 16h, 0C7h
-	db	46h, 0F8h, 0, 10h, 0EBh, 21h, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 6, 89h
-	db	47h, 0Ch, 0FFh, 76h, 0FEh, 0E8h, 0A1h, 4, 8Bh, 5Eh, 0FEh, 8Bh
-	db	47h, 0Eh, 31h, 46h, 0Eh, 8Bh, 46h, 0Eh, 25h, 7Bh, 2, 31h, 47h
-	db	0Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Bh, 46h, 0F8h, 0A3h, 90h, 3, 83h
-	db	7Eh, 0F8h, 0, 74h, 4, 0FFh, 1Eh, 0EEh, 5, 8Bh, 46h, 0F8h, 1Fh
-	db	0C9h, 0CAh, 0Ah, 0, 55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h
-	db	55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Ah, 46h, 6, 0A2h
-	db	8Eh, 3, 1Fh, 5Dh, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h
-	db	1, 8Eh, 0D8h, 0A0h, 8Eh, 3, 1Fh, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 56h
-	db	1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0FCh, 8Dh, 16h, 0C6h, 3, 8Dh, 36h
-	db	0A6h, 3, 0ADh, 3Dh, 0FFh, 0FFh, 74h, 9, 0B9h, 10h, 0, 0D1h, 0C8h
-	db	73h, 0Ah, 0E2h, 0FAh, 3Bh, 0F2h, 72h, 0EDh, 0B0h, 0, 0EBh, 1Ah
-	db	0Dh, 0, 80h, 8Bh, 0D9h, 49h, 0D3h, 0C8h, 89h, 44h, 0FEh, 81h, 0EEh
-	db	0A8h, 3, 0B1h, 3, 0D3h, 0E6h, 8Bh, 0C6h, 5, 10h, 0, 2Bh, 0C3h
-	db	1Fh, 5Eh, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h
-	db	8Ah, 46h, 6, 50h, 9Ah, 6Bh, 16h, 0DFh, 0, 8Ah, 5Eh, 6, 32h, 0FFh
-	db	8Bh, 0CBh, 80h, 0E1h, 7, 0B0h, 0FEh, 0D2h, 0C0h, 0B1h, 3, 0D3h
-	db	0EBh, 20h, 87h, 0A6h, 3, 1Fh, 5Dh, 0CAh, 2, 0, 55h, 8Bh, 0ECh
-	db	83h, 0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h, 5Eh, 6, 26h
-	db	0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 0A4h, 2, 89h, 46h, 0FCh
-	db	8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh, 5Eh, 0FEh, 8Bh
-	db	47h, 0Ch, 1Fh, 0C9h, 0CAh, 4, 0, 55h, 8Bh, 0ECh, 4Ch, 4Ch, 1Eh
-	db	0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h, 5Eh, 6, 26h, 0FFh, 37h, 16h, 8Dh
-	db	46h, 0FEh, 50h, 0E8h, 74h, 2, 3Dh, 4, 0, 75h, 5, 0B8h, 1, 0, 0EBh
-	db	2, 33h, 0C0h, 1Fh, 0C9h, 0CAh, 4, 0, 55h, 8Bh, 0ECh, 0E8h, 0FAh
-	db	0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h
-	db	0C6h, 6, 8Eh, 3, 0, 8Bh, 46h, 0Ch, 8Bh, 56h, 0Ah, 0A3h, 0F0h, 5
-	db	89h, 16h, 0EEh, 5, 0C6h, 6, 0D2h, 3, 1, 90h, 'TX;', 0C4h, 75h
-	db	32h, 0FEh, 6, 0D2h, 3, 1Eh, 0B8h, 6, 35h, 0CDh, 21h, 6, 53h, 0Eh
-	db	1Fh, 0BAh, 0AFh, 1Ch, 0B8h, 6, 25h, 0CDh, 21h, 9Ch, 66h, 8Bh, 0C3h
-	db	2Eh, 8Eh, 1Eh, 5Fh, 29h, 0FEh, 6, 0D2h, 3, 83h, 0ECh, 6, 83h, 0C4h
-	db	6, 9Dh, 5Ah, 1Fh, 0B8h, 6, 25h, 0CDh, 21h, 1Fh, 0C7h, 6, 90h, 3
-	db	2, 10h, 0FFh, 76h, 12h, 0FFh, 76h, 10h, 68h, 9Dh, 0Ah, 0FFh, 76h
-	db	0Eh, 0E8h, 61h, 6, 0Bh, 0C0h, 74h, 5, 0B8h, 2, 10h, 0EBh, 0Fh
-	db	0E8h, 0A6h, 8, 0C7h, 46h, 8, 0, 0, 0C7h, 46h, 6, 0, 0, 33h, 0C0h
-	db	1Fh, 5Dh, 0CAh, 0Eh, 0, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh
-	db	0D8h, 83h, 3Eh, 9Ch, 3, 0, 74h, 3, 0E8h, 21h, 0Ch, 1Fh, 5Dh, 0CBh
-	db	55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0A1h, 90h, 3, 1Fh
-	db	5Dh, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Eh
-	db	1Eh, 96h, 3, 8Bh, 16h, 1Eh, 0, 0A1h, 1Ch, 0, 1Fh, 5Dh, 0CBh, 55h
-	db	8Bh, 0ECh, 83h, 0ECh, 4, 0C7h, 46h, 0FEh, 0, 0, 0C7h, 46h, 0FCh
-	db	0FFh, 0, 8Ch, 0D8h, 3Dh, 0A7h, 1, 74h, 0Dh, 0A0h, 8, 0, 0B4h, 0
-	db	89h, 46h, 0FCh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Bh, 5Eh, 4, 0D1h, 0E3h
-	db	83h, 0BFh, 96h, 3, 0, 74h, 53h, 8Bh, 5Eh, 4, 0D1h, 0E3h, 8Eh, 9Fh
-	db	96h, 3, 8Bh, 5Eh, 6, 83h, 0FBh, 3, 77h, 3Dh, 0D1h, 0E3h, 2Eh, 0FFh
-	db	0A7h, 0C7h, 1Dh, 0FFh, 76h, 8, 0FFh, 16h, 26h, 0, 89h, 46h, 0FEh
-	db	0EBh, 2Fh, 0FFh, 76h, 8, 0FFh, 16h, 28h, 0, 89h, 46h, 0FEh, 0EBh
-	db	23h, 0FFh, 76h, 8, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 16h, 2Ch
-	db	0, 0EBh, 0Fh, 0FFh, 76h, 8, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh
-	db	16h, 2Eh, 0, 0EBh, 0, 0C7h, 46h, 0FEh, 0, 0, 0B8h, 0A7h, 1, 8Eh
-	db	0D8h, 81h, 7Eh, 0FCh, 0FFh, 0, 74h, 9, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h
-	db	8Eh, 9Fh, 96h, 3, 8Bh, 46h, 0FEh, 0C9h, 0C3h, 0, 71h, 1Dh, 7Dh
-	db	1Dh, 89h, 1Dh, 98h, 1Dh, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 56h, 0F6h
-	db	46h, 4, 1, 74h, 0Bh, 0FFh, 76h, 6, 0E8h, 0C9h, 2, 89h, 46h, 0FEh
-	db	0EBh, 1Fh, 8Bh, 5Eh, 6, 0C4h, 5Fh, 12h, 26h, 8Bh, 7, 89h, 46h
-	db	0FEh, 89h, 46h, 0FCh, 81h, 7Eh, 0FEh, 0, 10h, 73h, 0Ch, 8Bh, 46h
-	db	0FEh, 0C1h, 0E0h, 3, 5, 7, 10h, 89h, 46h, 0FCh, 0F6h, 46h, 4, 2
-	db	74h, 30h, 8Eh, 6, 0Ch, 0, 26h, 8Eh, 6, 0CCh, 3, 8Bh, 5Eh, 0FCh
-	db	83h, 0E3h, 0F8h, 26h, 80h, 67h, 5, 7Fh, 8Bh, 5Eh, 6, 0F7h, 47h
-	db	0Eh, 0, 4, 74h, 3, 0EBh, 5Ch, 90h, 8Bh, 46h, 0FCh, 2Dh, 7, 10h
-	db	0C1h, 0E8h, 3, 89h, 46h, 0FEh, 0EBh, 4Dh, 90h, 0F6h, 46h, 4, 4
-	db	75h, 3, 0EBh, 44h, 90h, 8Bh, 46h, 0FCh, 89h, 46h, 0FEh, 8Eh, 6
-	db	0Ch, 0, 26h, 8Eh, 6, 0CCh, 3, 8Bh, 5Eh, 0FCh, 83h, 0E3h, 0F8h
-	db	26h, 80h, 4Fh, 5, 80h, 56h, 8Bh, 76h, 6, 8Bh, 4, 8Bh, 54h, 2, 26h
-	db	89h, 47h, 2, 26h, 88h, 57h, 4, 8Bh, 4Ch, 0Ch, 0B0h, 0F7h, 0E3h
-	db	9, 83h, 0C1h, 1, 0F5h, 83h, 0D9h, 1, 0B0h, 0FFh, '& G', 5, 26h
-	db	89h, 0Fh, 5Eh, 8Bh, 5Eh, 6, 0C4h, 5Fh, 12h, 8Bh, 46h, 0FEh, 26h
-	db	89h, 7, 8Eh, 6, 0Ch, 0, 26h, 8Eh, 6, 0D0h, 3, 8Bh, 5Eh, 0FCh, 83h
-	db	0E3h, 0F8h, 0A0h, 8, 0, 32h, 0E4h, 0Dh, 0, 80h, 26h, 89h, 7, 8Bh
-	db	46h, 6, 26h, 89h, 47h, 6, 5Eh, 0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh
-	db	81h, 7Eh, 8, 0, 10h, 73h, 0Ch, 8Bh, 46h, 8, 0C1h, 0E0h, 3, 5, 7
-	db	10h, 89h, 46h, 8, 8Eh, 6, 0D0h, 3, 8Bh, 5Eh, 8, 83h, 0E3h, 0F8h
-	db	26h, 8Bh, 4Fh, 6, 26h, 8Bh, 7, 25h, 7, 0, 0C4h, 5Eh, 4, 26h, 89h
-	db	0Fh, 5Dh, 0C2h, 6, 0, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh
-	db	0D8h, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h, 6, 0E8h, 0B7h, 0FFh
-	db	1Fh, 5Dh, 0CAh, 6, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 1Eh, 0B8h
-	db	0A7h, 1, 8Eh, 0D8h, 0FFh, 76h, 6, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h
-	db	9Bh, 0FFh, 89h, 46h, 0FCh, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh
-	db	96h, 3, 8Bh, 5Eh, 0FEh, 8Bh, 57h, 14h, 8Bh, 47h, 12h, 1Fh, 0C9h
-	db	0CAh, 2, 0, 55h, 8Bh, 0ECh, 4Ch, 4Ch, 8Bh, 1Eh, 14h, 0, 8Bh, 47h
-	db	14h, 89h, 46h, 0FEh, 3Bh, 6, 14h, 0, 75h, 4, 33h, 0C0h, 0EBh, 38h
-	db	8Bh, 5Eh, 0FEh, 8Bh, 47h, 14h, 3Bh, 6, 14h, 0, 75h, 1Bh, 8Bh, 47h
-	db	6, 8Bh, 57h, 4, 3Bh, 46h, 6, 72h, 0Ch, 75h, 5, 3Bh, 56h, 4, 72h
-	db	5, 8Bh, 46h, 0FEh, 0EBh, 15h, 33h, 0C0h, 0EBh, 11h, 0FFh, 76h
-	db	6, 0FFh, 76h, 4, 0FFh, 36h, 16h, 0, 0FFh, 36h, 18h, 0, 0E8h, 93h
-	db	0E9h, 0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 8Bh, 46h, 4, 33h, 0D2h
-	db	5, 0FFh, 0FFh, 0F5h, 15h, 1, 0, 8Bh, 1Eh, 0Ah, 0, 3, 0C3h, 83h
-	db	0D2h, 0, 0F7h, 0D3h, 23h, 0C3h, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh
-	db	8Bh, 0Eh, 98h, 3, 0E3h, 8, 8Eh, 0C1h, 26h, 80h, 36h, 9, 0, 8, 5Dh
-	db	0C3h, 55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh
-	db	5Dh, 0C3h, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 8Bh, 4Fh, 0Ch, 0C4h, 5Fh
-	db	12h, 26h, 8Bh, 1Fh, 0B2h, 0F7h, 0E3h, 9, 0B2h, 0FFh, 83h, 0C1h
-	db	1, 0F5h, 83h, 0D9h, 1, 81h, 0FBh, 0, 10h, 73h, 7, 0C1h, 0E3h, 3
-	db	81h, 0C3h, 7, 10h, 83h, 0E3h, 0F8h, 1Eh, 8Eh, 1Eh, 0Ch, 0, 8Eh
-	db	6, 0CCh, 3, '& W', 5, 26h, 89h, 0Fh, 1Fh, 5Dh, 0C2h, 2, 0, 55h
-	db	8Bh, 0ECh, 2Eh, 8Eh, 6, '_)&', 8Eh, 6, 0CCh, 3, 83h, 0E3h, 0F8h
-	db	26h, 80h, 77h, 5, 8, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 1Eh, 0B9h, 0A7h
-	db	1, 8Eh, 0D9h, 8Eh, 6, 0CCh, 3, 8Bh, 0CBh, 83h, 0E3h, 0F8h, 26h
-	db	89h, 47h, 2, 26h, 88h, 57h, 4, 8Bh, 0D9h, 1Fh, 5Dh, 0C3h, 55h
-	db	8Bh, 0ECh, 1Eh, 0B9h, 0A7h, 1, 8Eh, 0D9h, 8Eh, 6, 0CCh, 3, 8Bh
-	db	0CBh, 83h, 0E3h, 0F8h, 33h, 0D2h, 26h, 8Bh, 47h, 2, 26h, 8Ah, 57h
-	db	4, 8Bh, 0D9h, 1Fh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 0BBh, 0A7h, 1, 8Eh
-	db	0C3h, 26h, 8Bh, 1Eh, 0C6h, 3, 53h, 26h, 8Eh, 6, 0CCh, 3, 83h, 0E3h
-	db	0F8h, 26h, 89h, 47h, 2, 26h, 88h, 57h, 4, 58h, 5Dh, 0C3h, 55h
-	db	8Bh, 0ECh, 0BBh, 0A7h, 1, 8Eh, 0C3h, 26h, 8Bh, 1Eh, 0C8h, 3, 53h
-	db	26h, 8Eh, 6, 0CCh, 3, 83h, 0E3h, 0F8h, 26h, 89h, 47h, 2, 26h, 88h
-	db	57h, 4, 58h, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 56h, 1Eh, 8Eh, 1Eh, 0Ch
-	db	0, 8Bh, 1Eh, 0E6h, 5, 0Bh, 0DBh, 75h, 3, 0CCh, 0CDh, 0, 0FFh, 0Eh
-	db	0EAh, 5, 8Eh, 6, 0CCh, 3, 26h, 8Bh, 47h, 2, 0A3h, 0E6h, 5, 1Fh
-	db	56h, 8Bh, 76h, 4, 8Bh, 4, 8Bh, 54h, 2, 26h, 0C7h, 47h, 6, 0, 0
-	db	26h, 89h, 47h, 2, 26h, 88h, 57h, 4, 8Bh, 4Ch, 0Ch, 0B0h, 0F7h
-	db	0E3h, 9, 83h, 0C1h, 1, 0F5h, 83h, 0D9h, 1, 0B0h, 0FFh, 26h, 88h
-	db	47h, 5, 26h, 89h, 0Fh, 0B0h, 0F2h, 0F7h, 44h, 0Eh, 0, 2, 74h, 2
-	db	0B0h, 0FAh, '& G', 5, 5Eh, 8Bh, 0C3h, 0Dh, 7, 0, 5Eh, 5Dh, 0C2h
-	db	2, 0, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 81h, 0FBh, 0, 10h, 73h, 7, 0C1h
-	db	0E3h, 3, 81h, 0C3h, 7, 10h, 1Eh, 8Eh, 1Eh, 0Ch, 0, 0FFh, 6, 0EAh
-	db	5, 8Eh, 6, 0CCh, 3, 83h, 0E3h, 0F8h, 0A1h, 0E6h, 5, 26h, 89h, 47h
-	db	2, 89h, 1Eh, 0E6h, 5, 1Fh, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 56h
-	db	57h, 1Eh, 8Bh, 7Eh, 8, 8Bh, 4Dh, 0Ch, 0C4h, 75h, 12h, 26h, 0FFh
-	db	34h, 0F7h, 45h, 0Eh, 0, 8, 74h, 0Ch, 8Bh, 5, 8Bh, 55h, 2, 0E8h
-	db	1Fh, 0FFh, 8Eh, 0D8h, 0EBh, 3, 26h, 8Eh, 1Ch, 0E3h, 29h, 8Bh, 46h
-	db	4, 8Bh, 56h, 6, 0E8h, 0ECh, 0FEh, 8Eh, 0C0h, 33h, 0F6h, 33h, 0FFh
-	db	0FCh, 83h, 0C1h, 1, 49h, 83h, 0D1h, 0, 0D1h, 0D9h, 0EBh, 9, 9Ch
-	db	0D1h, 0E9h, 0F3h, 66h, 0A5h, 0D1h, 0D1h, 9Dh, 0F3h, 0A5h, 73h
-	db	1, 0A4h, 5Bh, 81h, 0FBh, 0, 10h, 73h, 7, 0C1h, 0E3h, 3, 81h, 0C3h
-	db	7, 10h, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 75h, 0FEh, 1Fh, 8Bh, 7Eh
-	db	8, 89h, 5, 89h, 55h, 2, 80h, 3Eh, 8, 0, 1, 74h, 1Eh, 8Bh, 5Eh
-	db	8, 3Bh, 1Eh, 38h, 0, 75h, 15h, 0B9h, 4, 0, 8Ch, 0DBh, 83h, 0C3h
-	db	8, 5, 40h, 0, 80h, 0D2h, 0, 51h, 0E8h, 4Ah, 0FEh, 59h, 0E2h, 0F0h
-	db	'_^]', 0C2h, 6, 0, 55h, 8Bh, 0ECh, 56h, 57h, 1Eh, 8Bh, 7Eh, 8
-	db	8Bh, 4Dh, 0Ch, 0C4h, 75h, 12h, 26h, 0FFh, 34h, 0F7h, 45h, 0Eh
-	db	0, 8, 74h, 0Ch, 8Bh, 5, 8Bh, 55h, 2, 0E8h, 81h, 0FEh, 8Eh, 0D8h
-	db	0EBh, 3, 26h, 8Eh, 1Ch, 0E3h, 35h, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h
-	db	4Eh, 0FEh, 8Eh, 0C0h, 83h, 0C1h, 1, 49h, 83h, 0D1h, 0, 8Bh, 0F1h
-	db	4Eh, 8Bh, 0FEh, 0FDh, 0D1h, 0D9h, 73h, 1, 0A4h, 4Eh, 0EBh, 10h
-	db	0D1h, 0E9h, 73h, 3, 8Bh, 0FEh, 0A5h, 4Eh, 4Eh, 8Bh, 0FEh, 0F3h
-	db	66h, 0A5h, 0EBh, 4, 8Bh, 0FEh, 0F3h, 0A5h, 0FCh, 5Bh, 81h, 0FBh
-	db	0, 10h, 73h, 7, 0C1h, 0E3h, 3, 81h, 0C3h, 7, 10h, 8Bh, 46h, 4
-	db	8Bh, 56h, 6, 0E8h, 0CBh, 0FDh, 1Fh, 8Bh, 7Eh, 8, 89h, 5, 89h, 55h
-	db	2, 80h, 3Eh, 8, 0, 1, 74h, 1Eh, 8Bh, 5Eh, 8, 3Bh, 1Eh, 38h, 0
-	db	75h, 15h, 0B9h, 4, 0, 8Ch, 0DBh, 83h, 0C3h, 8, 5, 40h, 0, 80h
-	db	0D2h, 0, 51h, 0E8h, 0A0h, 0FDh, 59h, 0E2h, 0F0h, '_^]', 0C2h, 6
-	db	0, 55h, 8Bh, 0ECh, 56h, 57h, 1Eh, 8Bh, 7Eh, 8, 8Bh, 4Dh, 0Ch, 0E3h
-	db	42h, 0C4h, 75h, 12h, 0F7h, 45h, 0Eh, 0, 8, 74h, 0Ch, 8Bh, 5, 8Bh
-	db	55h, 2, 0E8h, 0D8h, 0FDh, 8Eh, 0D8h, 0EBh, 3, 26h, 8Eh, 1Ch, 8Bh
-	db	46h, 4, 8Bh, 56h, 6, 0E8h, 0A7h, 0FDh, 8Eh, 0C0h, 33h, 0F6h, 33h
-	db	0FFh, 0FCh, 83h, 0C1h, 1, 49h, 83h, 0D1h, 0, 0D1h, 0D9h, 0EBh
-	db	9, 9Ch, 0D1h, 0E9h, 0F3h, 66h, 0A5h, 0D1h, 0D1h, 9Dh, 0F3h, 0A5h
-	db	73h, 1, 0A4h, 1Fh, '_^]', 0C2h, 6, 0, 55h, 8Bh, 0ECh, 56h, 57h
-	db	1Eh, 8Bh, 7Eh, 8, 8Bh, 4Dh, 0Ch, 0E3h, 33h, 8Bh, 5, 8Bh, 55h, 2
-	db	0E8h, 6Ah, 0FDh, 50h, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 81h, 0FDh
-	db	8Eh, 0D8h, 7, 33h, 0F6h, 33h, 0FFh, 0FCh, 83h, 0C1h, 1, 49h, 83h
+FREE_TAG_NODES:	push	bp	;@0E39B
+	mov	bp, sp	;@0E39C
+	sub	sp, 6	;@0E39E
+	push	ds	;@0E3A1
+	mov	ax, 1A7h	;@0E3A2
+	mov	ds, ax	;@0E3A5
+	cmp	byte ptr [bp+6], 0	;@0E3A7
+	jne	@@1	;@0E3AB
+	mov	al, byte ptr ds:[38Eh]	;@0E3AD
+	jmp	short @@2	;@0E3B0
+@@1:	mov	al, byte ptr [bp+6]	;@0E3B2
+@@2:	mov	byte ptr [bp-1], al	;@0E3B5
+	mov	word ptr [bp-4], 0	;@0E3B8
+	jmp	@@14	;@0E3BD
+@@3:	mov	bx, word ptr [bp-4]	;@0E3C0
+	shl	bx, 1	;@0E3C3
+	mov	cx, word ptr [bx+396h]	;@0E3C5
+	jcxz	@@4	;@0E3C9
+	jmp	short @@5	;@0E3CB
+@@4:	jmp	@@13	;@0E3CD
+@@5:	mov	ds, cx	;@0E3D0
+	mov	bx, word ptr ds:[10h]	;@0E3D2
+	jmp	short @@12	;@0E3D6
+@@6:	mov	bx, word ptr [bp-6]	;@0E3D8
+	test	word ptr [bx+0Eh], 4	;@0E3DB
+	jne	@@11	;@0E3E0
+	mov	al, byte ptr [bx+10h]	;@0E3E2
+	cmp	al, byte ptr [bp-1]	;@0E3E5
+	jne	@@11	;@0E3E8
+	les	bx, dword ptr [bx+12h]	;@0E3EA
+	push	word ptr es:[bx]	;@0E3ED
+	call	L0EE47	;@0E3F0
+	mov	bx, word ptr [bp-6]	;@0E3F3
+	test	word ptr [bx+0Eh], 4000h	;@0E3F6
+	je	@@7	;@0E3FB
+	push	word ptr [bx+14h]	;@0E3FD
+	push	word ptr [bx+12h]	;@0E400
+	call	L0D013	;@0E403
+	jmp	short @@8	;@0E406
+@@7:	mov	bx, word ptr [bp-6]	;@0E408
+	les	bx, dword ptr [bx+12h]	;@0E40B
+	mov	word ptr es:[bx], 0	;@0E40E
+@@8:	push	word ptr [bp-6]	;@0E413
+	call	word ptr ds:[28h]	;@0E416
+	mov	bx, word ptr [bp-6]	;@0E41A
+	cmp	word ptr [bx+8], 0	;@0E41D
+	jne	@@11	;@0E421
+	jmp	short @@10	;@0E423
+@@9:	mov	bx, word ptr [bp-6]	;@0E425
+	mov	ax, word ptr [bx+0Ah]	;@0E428
+	mov	word ptr [bp-6], ax	;@0E42B
+@@10:	mov	bx, word ptr [bp-6]	;@0E42E
+	cmp	word ptr [bx+8], 0	;@0E431
+	je	@@9	;@0E435
+	mov	ax, word ptr [bx+8]	;@0E437
+	mov	word ptr [bp-6], ax	;@0E43A
+@@11:	mov	bx, word ptr [bp-6]	;@0E43D
+@@12:	mov	ax, word ptr [bx+0Ah]	;@0E440
+	mov	word ptr [bp-6], ax	;@0E443
+	mov	ax, word ptr [bp-6]	;@0E446
+	cmp	ax, word ptr ds:[12h]	;@0E449
+	jne	@@6	;@0E44D
+	mov	ax, 1A7h	;@0E44F
+	mov	ds, ax	;@0E452
+@@13:	inc	word ptr [bp-4]	;@0E454
+@@14:	cmp	word ptr [bp-4], 5	;@0E457
+	jge	@@15	;@0E45B
+	jmp	@@3	;@0E45D
+@@15:	pop	ds	;@0E460
+	leave	;@0E461
+	retf	2	;@0E462
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h	;@0E465
+	db	5Eh, 0Ah, 26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 6Eh
+	db	7, 89h, 46h, 0FCh, 83h, 7Eh, 0FCh, 5, 7Dh, 26h, 0C7h, 6, 90h, 3
+	db	0, 0, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 0FFh, 76h
+	db	8, 0FFh, 76h, 6, 0E8h, 60h, 15h, 8Bh, 5Eh, 0FEh, 88h, 47h, 16h
+	db	0Ah, 0C0h, 74h, 4, 33h, 0C0h, 0EBh, 9, 0C7h, 6, 90h, 3, 2, 10h
+	db	0B8h, 2, 10h, 1Fh, 0C9h, 0CAh, 8, 0, 55h, 8Bh, 0ECh, 83h, 0ECh
+	db	4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h, 5Eh, 6, 26h, 0FFh, 37h
+	db	16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 17h, 7, 89h, 46h, 0FCh, 83h, 7Eh
+	db	0FCh, 0, 75h, 22h, 0E8h, 26h, 0E9h, 0Bh, 0C0h, 75h, 1Bh, 0C7h
+	db	6, 90h, 3, 0, 0, 1Eh, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h
+	db	3, 0FFh, 76h, 0FEh, 0E8h, 0C8h, 0EFh, 1Fh, 33h, 0C0h, 0EBh, 9
+	db	0C7h, 6, 90h, 3, 0, 10h, 0B8h, 0, 10h, 1Fh, 0C9h, 0CAh, 4, 0
+RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
+	mov	bp, sp	;@0E510
+	sub	sp, 6	;@0E512
+	push	ds	;@0E515
+	mov	ax, 1A7h	;@0E516
+	mov	ds, ax	;@0E519
+	les	bx, dword ptr [bp+6]	;@0E51B
+	push	word ptr es:[bx]	;@0E51E
+	push	ss	;@0E521
+	lea	ax, [bp-2]	;@0E522
+	push	ax	;@0E525
+	call	L0EBED	;@0E526
+	mov	word ptr [bp-4], ax	;@0E529
+	mov	word ptr [bp-6], 1000h	;@0E52C
+	cmp	word ptr [bp-4], 0	;@0E531
+	jne	@@3	;@0E535
+	db	0E8h, 0CEh, 0E8h	; call L1CE07+1	;@0E537
+	or	ax, ax	;@0E53A
+	jne	@@3	;@0E53C
+	push	ds	;@0E53E
+	mov	bx, word ptr [bp-4]	;@0E53F
+	shl	bx, 1	;@0E542
+	mov	ds, word ptr [bx+396h]	;@0E544
+	mov	bx, word ptr [bp-2]	;@0E548
+	cmp	word ptr [bx+0Ch], 0	;@0E54B
+	je	@@1	;@0E54F
+	push	word ptr [bp-2]	;@0E551
+	call	L0D3ED	;@0E554
+	mov	word ptr [bp-6], ax	;@0E557
+	jmp	short @@2	;@0E55A
+@@1:	mov	word ptr [bp-6], 0	;@0E55C
+@@2:	pop	ds	;@0E561
+@@3:	mov	ax, word ptr [bp-6]	;@0E562
+	mov	word ptr ds:[390h], ax	;@0E565
+	mov	ax, word ptr [bp-6]	;@0E568
+	pop	ds	;@0E56B
+	leave	;@0E56C
+	retf	4	;@0E56D
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h	;@0E570
+	db	5Eh, 6, 26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 63h, 6
+	db	89h, 46h, 0FCh, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh
+	db	5Eh, 0FEh, 8Bh, 47h, 0Eh, 1Fh, 0C9h, 0CAh, 4, 0, 55h, 8Bh, 0ECh
+	db	83h, 0ECh, 6, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Eh, 1Eh, 96h, 3, 0FFh
+	db	76h, 8, 0E8h, 21h, 0F3h, 89h, 46h, 0FEh, 83h, 7Eh, 0FEh, 0, 75h
+	db	3, 0E9h, 8Fh, 0, 8Bh, 5Eh, 0FEh, 8Bh, 46h, 0Ch, 8Bh, 56h, 0Ah
+	db	89h, 47h, 14h, 89h, 57h, 12h, 8Bh, 46h, 0Eh, 25h, 0, 6, 9, 47h
+	db	0Eh, 83h, 7Eh, 4, 0, 74h, 69h, 8Bh, 47h, 2, 8Bh, 17h, 89h, 46h
+	db	0FCh, 89h, 56h, 0FAh, 1Eh, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Bh, 5Eh, 6
+	db	0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh, 5Eh, 4, 8Bh, 47h, 0Ch, 3Bh
+	db	46h, 8, 76h, 6, 8Bh, 46h, 8, 89h, 47h, 0Ch, 0FFh, 76h, 6, 6Ah
+	db	0, 0FFh, 76h, 4, 0FFh, 76h, 0FEh, 0E8h, 10h, 0EBh, 0FFh, 76h, 4
+	db	0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh, 0FFh, 16h, 2Eh, 0, 0FFh, 76h
+	db	4, 0FFh, 16h, 28h, 0, 1Fh, 8Bh, 5Eh, 0FEh, 81h, 67h, 0Eh, 0FFh
+	db	0DFh, 0C6h, 47h, 17h, 0, 81h, 67h, 0Eh, 7Fh, 0FEh, 0FFh, 76h, 0FEh
+	db	6Ah, 4, 0E8h, 0B8h, 4, 0EBh, 8, 0FFh, 76h, 0FEh, 6Ah, 1, 0E8h
+	db	0AEh, 4, 8Bh, 46h, 0FEh, 0C9h, 0C2h, 0Ch, 0, 55h, 8Bh, 0ECh, 83h
+	db	0ECh, 0Ch, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C7h, 46h, 0F8h, 0, 0
+	db	0C7h, 6, 90h, 3, 0, 0, 0E8h, 96h, 0E7h, 89h, 46h, 0F8h, 0Bh, 0C0h
+	db	74h, 1Bh, 0F7h, 46h, 0Eh, 18h, 78h, 74h, 14h, 81h, 7Eh, 0F8h, 5
+	db	10h, 74h, 3, 0E9h, 0E8h, 1, 0F7h, 46h, 0Eh, 0, 48h, 74h, 3, 0E9h
+	db	0DEh, 1, 0C7h, 46h, 0F8h, 0, 0, 83h, 66h, 0Eh, 0E7h, 0F7h, 46h
+	db	0Eh, 0, 48h, 74h, 16h, 0C7h, 46h, 0FAh, 0, 0, 8Eh, 1Eh, 96h, 3
+	db	0C7h, 46h, 0FEh, 0, 0, 8Bh, 46h, 0Ch, 21h, 46h, 0Eh, 0EBh, 43h
+	db	0C4h, 5Eh, 8, 26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 25h
+	db	5, 89h, 46h, 0FAh, 83h, 7Eh, 0FAh, 5, 7Ch, 8, 0C7h, 46h, 0F8h
+	db	2, 10h, 0E9h, 99h, 1, 8Bh, 5Eh, 0FAh, 0D1h, 0E3h, 8Eh, 9Fh, 96h
+	db	3, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 0Eh, 8Bh, 56h, 0Ch, 0F7h, 0D2h, 23h
+	db	0C2h, 25h, 0FFh, 87h, 8Bh, 56h, 0Eh, 23h, 56h, 0Ch, 0Bh, 0D0h
+	db	89h, 56h, 0Eh, 0F7h, 46h, 0Eh, 4, 0, 74h, 30h, 0C4h, 5Eh, 8, 26h
+	db	0FFh, 37h, 0E8h, 3Ah, 7, 8Bh, 5Eh, 0FEh, 0F7h, 47h, 0Eh, 0, 40h
+	db	74h, 0Bh, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0E8h, 0F3h, 0E8h, 0EBh
+	db	8, 0C4h, 5Eh, 8, 26h, 0C7h, 7, 0, 0, 0FFh, 76h, 0FEh, 0FFh, 16h
+	db	28h, 0, 0E9h, 3Eh, 1, 0F7h, 46h, 0Eh, 0, 'Ht"', 0FFh, 76h, 0Eh
+	db	0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h, 6, 6Ah, 0, 6Ah, 0, 0E8h
+	db	53h, 0FEh, 89h, 46h, 0FEh, 0Bh, 0C0h, 75h, 8, 0C7h, 46h, 0F8h
+	db	0, 10h, 0E9h, 15h, 1, 0A0h, 9, 0, 0B4h, 0, 0A9h, 4, 0, 75h, 74h
+	db	0F7h, 46h, 0Eh, 0, 10h, 74h, 0Dh, 8Bh, 46h, 6, 89h, 46h, 0F6h
+	db	81h, 66h, 0Eh, 0FFh, 0EFh, 0EBh, 9, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 0Ch
+	db	89h, 46h, 0F6h, 0FFh, 76h, 0Eh, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh
+	db	76h, 0F6h, 0FFh, 76h, 0FAh, 0FFh, 76h, 0FEh, 0E8h, 8, 0FEh, 89h
+	db	46h, 0FEh, 0Bh, 0C0h, 75h, 8, 0C7h, 46h, 0F8h, 0, 10h, 0E9h, 0CAh
+	db	0, 8Bh, 5Eh, 0FEh, 80h, 7Fh, 16h, 0, 74h, 2Ah, 83h, 7Eh, 0FAh
+	db	4, 75h, 7, 0FFh, 76h, 0FEh, 6Ah, 2, 0EBh, 5, 0FFh, 76h, 0FEh, 6Ah
+	db	5, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0C4h, 5Eh, 8, 26h, 0FFh, 37h
+	db	0E8h, 13h, 12h, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 8Eh, 1Eh, 96h, 3, 0F7h
+	db	46h, 0Eh, 0, 10h, 74h, 7Eh, 0FFh, 76h, 6, 0E8h, 0D9h, 4, 8Bh, 5Eh
+	db	0FEh, 2Bh, 47h, 4, 1Bh, 57h, 6, 89h, 56h, 0F6h, 89h, 46h, 0F4h
+	db	83h, 7Eh, 0F6h, 0, 7Fh, 13h, 7Ch, 6, 83h, 7Eh, 0F4h, 0, 73h, 0Bh
+	db	0FFh, 76h, 0FEh, 0FFh, 76h, 6, 0E8h, 0F3h, 0F1h, 0EBh, 50h, 83h
+	db	7Eh, 0F6h, 0, 7Ch, 3Bh, 7Fh, 6, 83h, 7Eh, 0F4h, 0, 76h, 33h, 8Bh
+	db	5Eh, 0FEh, 81h, 4Fh, 0Eh, 0, 80h, 0FFh, 76h, 0FEh, 0FFh, 76h, 6
+	db	0E8h, 0A5h, 0F2h, 89h, 46h, 0FCh, 0Bh, 0C0h, 74h, 6, 8Bh, 46h
+	db	0FCh, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 81h, 67h, 0Eh, 0FFh, 7Fh
+	db	83h, 7Eh, 0FCh, 0, 75h, 16h, 0C7h, 46h, 0F8h, 0, 10h, 0EBh, 21h
+	db	8Bh, 5Eh, 0FEh, 8Bh, 46h, 6, 89h, 47h, 0Ch, 0FFh, 76h, 0FEh, 0E8h
+	db	0A1h, 4, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 0Eh, 31h, 46h, 0Eh, 8Bh, 46h
+	db	0Eh, 25h, 7Bh, 2, 31h, 47h, 0Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Bh
+	db	46h, 0F8h, 0A3h, 90h, 3, 83h, 7Eh, 0F8h, 0, 74h, 4, 0FFh, 1Eh
+	db	0EEh, 5, 8Bh, 46h, 0F8h, 1Fh, 0C9h, 0CAh, 0Ah, 0, 55h, 8Bh, 0ECh
+	db	0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1
+	db	8Eh, 0D8h, 8Ah, 46h, 6, 0A2h, 8Eh, 3, 1Fh, 5Dh, 0CAh, 2, 0, 55h
+	db	8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0A0h, 8Eh, 3, 1Fh, 5Dh
+	db	0CBh, 55h, 8Bh, 0ECh, 56h, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0FCh
+	db	8Dh, 16h, 0C6h, 3, 8Dh, 36h, 0A6h, 3, 0ADh, 3Dh, 0FFh, 0FFh, 74h
+	db	9, 0B9h, 10h, 0, 0D1h, 0C8h, 73h, 0Ah, 0E2h, 0FAh, 3Bh, 0F2h, 72h
+	db	0EDh, 0B0h, 0, 0EBh, 1Ah, 0Dh, 0, 80h, 8Bh, 0D9h, 49h, 0D3h, 0C8h
+	db	89h, 44h, 0FEh, 81h, 0EEh, 0A8h, 3, 0B1h, 3, 0D3h, 0E6h, 8Bh, 0C6h
+	db	5, 10h, 0, 2Bh, 0C3h, 1Fh, 5Eh, 5Dh, 0CBh
+FREE_OWNER_TAG:	push	bp	;@0E902
+	mov	bp, sp	;@0E903
+	push	ds	;@0E905
+	mov	ax, 1A7h	;@0E906
+	mov	ds, ax	;@0E909
+	mov	al, byte ptr [bp+6]	;@0E90B
+	push	ax	;@0E90E
+	db	9Ah, 6Bh, 16h, 0DFh, 0	; lcall 0xdf, 0x166b	;@0E90F
+	mov	bl, byte ptr [bp+6]	;@0E914
+	xor	bh, bh	;@0E917
+	mov	cx, bx	;@0E919
+	and	cl, 7	;@0E91B
+	mov	al, 0FEh	;@0E91E
+	rol	al, cl	;@0E920
+	mov	cl, 3	;@0E922
+	shr	bx, cl	;@0E924
+	and	byte ptr [bx+3A6h], al	;@0E926
+	pop	ds	;@0E92A
+	pop	bp	;@0E92B
+	retf	2	;@0E92C
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0C4h	;@0E92F
+	db	5Eh, 6, 26h, 0FFh, 37h, 16h, 8Dh, 46h, 0FEh, 50h, 0E8h, 0A4h, 2
+	db	89h, 46h, 0FCh, 8Bh, 5Eh, 0FCh, 0D1h, 0E3h, 8Eh, 9Fh, 96h, 3, 8Bh
+	db	5Eh, 0FEh, 8Bh, 47h, 0Ch, 1Fh, 0C9h, 0CAh, 4, 0
+HANDLE_IN_BANK_5:	push	bp	;@0E960
+	mov	bp, sp	;@0E961
+	dec	sp	;@0E963
+	dec	sp	;@0E964
+	push	ds	;@0E965
+	mov	ax, 1A7h	;@0E966
+	mov	ds, ax	;@0E969
+	les	bx, dword ptr [bp+6]	;@0E96B
+	push	word ptr es:[bx]	;@0E96E
+	push	ss	;@0E971
+	lea	ax, [bp-2]	;@0E972
+	push	ax	;@0E975
+	call	L0EBED	;@0E976
+	cmp	ax, 4	;@0E979
+	jne	@@1	;@0E97C
+	mov	ax, 1	;@0E97E
+	jmp	short @@2	;@0E981
+@@1:	xor	ax, ax	;@0E983
+@@2:	pop	ds	;@0E985
+	leave	;@0E986
+	retf	4	;@0E987
+	db	55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 1Eh	;@0E98A
+	db	0B8h, 0A7h, 1, 8Eh, 0D8h, 0C6h, 6, 8Eh, 3, 0, 8Bh, 46h, 0Ch, 8Bh
+	db	56h, 0Ah, 0A3h, 0F0h, 5, 89h, 16h, 0EEh, 5, 0C6h, 6, 0D2h, 3, 1
+	db	90h, 'TX;', 0C4h, 75h, 32h, 0FEh, 6, 0D2h, 3, 1Eh, 0B8h, 6, 35h
+	db	0CDh, 21h, 6, 53h, 0Eh, 1Fh, 0BAh, 0AFh, 1Ch, 0B8h, 6, 25h, 0CDh
+	db	21h, 9Ch, 66h, 8Bh, 0C3h, 2Eh, 8Eh, 1Eh, 5Fh, 29h, 0FEh, 6, 0D2h
+	db	3, 83h, 0ECh, 6, 83h, 0C4h, 6, 9Dh, 5Ah, 1Fh, 0B8h, 6, 25h, 0CDh
+	db	21h, 1Fh, 0C7h, 6, 90h, 3, 2, 10h, 0FFh, 76h, 12h, 0FFh, 76h, 10h
+	db	68h, 9Dh, 0Ah, 0FFh, 76h, 0Eh, 0E8h, 61h, 6, 0Bh, 0C0h, 74h, 5
+	db	0B8h, 2, 10h, 0EBh, 0Fh, 0E8h, 0A6h, 8, 0C7h, 46h, 8, 0, 0, 0C7h
+	db	46h, 6, 0, 0, 33h, 0C0h, 1Fh, 5Dh, 0CAh, 0Eh, 0, 55h, 8Bh, 0ECh
+	db	1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 83h, 3Eh, 9Ch, 3, 0, 74h, 3, 0E8h
+	db	21h, 0Ch, 1Fh, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh
+	db	0D8h, 0A1h, 90h, 3, 1Fh, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 0B8h
+	db	0A7h, 1, 8Eh, 0D8h, 8Eh, 1Eh, 96h, 3, 8Bh, 16h, 1Eh, 0, 0A1h, 1Ch
+	db	0, 1Fh, 5Dh, 0CBh
+_RH_HEAP_DISPATCH:	push	bp	;@0EA59
+	mov	bp, sp	;@0EA5A
+	sub	sp, 4	;@0EA5C
+	mov	word ptr [bp-2], 0	;@0EA5F
+	mov	word ptr [bp-4], 0FFh	;@0EA64
+	mov	ax, ds	;@0EA69
+	cmp	ax, 1A7h	;@0EA6B
+	je	@@1	;@0EA6E
+	mov	al, byte ptr ds:[8]	;@0EA70
+	mov	ah, 0	;@0EA73
+	mov	word ptr [bp-4], ax	;@0EA75
+	mov	ax, 1A7h	;@0EA78
+	mov	ds, ax	;@0EA7B
+@@1:	mov	bx, word ptr [bp+4]	;@0EA7D
+	shl	bx, 1	;@0EA80
+	cmp	word ptr [bx+396h], 0	;@0EA82
+	je	@@3	;@0EA87
+	mov	bx, word ptr [bp+4]	;@0EA89
+	shl	bx, 1	;@0EA8C
+	mov	ds, word ptr [bx+396h]	;@0EA8E
+	mov	bx, word ptr [bp+6]	;@0EA92
+	cmp	bx, 3	;@0EA95
+	ja	@@2	;@0EA98
+	shl	bx, 1	;@0EA9A
+	jmp	word ptr cs:[bx+1DC7h]	;@0EA9C
+	db	0FFh, 76h, 8, 0FFh, 16h, 26h, 0, 89h, 46h, 0FEh, 0EBh, 2Fh, 0FFh	;@0EAA1
+	db	76h, 8, 0FFh, 16h, 28h, 0, 89h, 46h, 0FEh, 0EBh, 23h, 0FFh, 76h
+	db	8, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 16h, 2Ch, 0, 0EBh, 0Fh
+	db	0FFh, 76h, 8, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 16h, 2Eh, 0
+	db	0EBh, 0
+@@2:	mov	word ptr [bp-2], 0	;@0EAD7
+@@3:	mov	ax, 1A7h	;@0EADC
+	mov	ds, ax	;@0EADF
+	cmp	word ptr [bp-4], 0FFh	;@0EAE1
+	je	@@4	;@0EAE6
+	mov	bx, word ptr [bp-4]	;@0EAE8
+	shl	bx, 1	;@0EAEB
+	mov	ds, word ptr [bx+396h]	;@0EAED
+@@4:	mov	ax, word ptr [bp-2]	;@0EAF1
+	leave	;@0EAF4
+	ret	;@0EAF5
+	db	0, 71h, 1Dh, 7Dh, 1Dh, 89h, 1Dh, 98h, 1Dh	;@0EAF6
+L0EAFF:	push	bp	;@0EAFF
+	mov	bp, sp	;@0EB00
+	sub	sp, 4	;@0EB02
+	push	si	;@0EB05
+	test	byte ptr [bp+4], 1	;@0EB06
+	je	@@1	;@0EB0A
+	push	word ptr [bp+6]	;@0EB0C
+	call	L0EDDB	;@0EB0F
+	mov	word ptr [bp-2], ax	;@0EB12
+	jmp	short @@2	;@0EB15
+@@1:	mov	bx, word ptr [bp+6]	;@0EB17
+	les	bx, dword ptr [bx+12h]	;@0EB1A
+	mov	ax, word ptr es:[bx]	;@0EB1D
+	mov	word ptr [bp-2], ax	;@0EB20
+	mov	word ptr [bp-4], ax	;@0EB23
+	cmp	word ptr [bp-2], 1000h	;@0EB26
+	jae	@@3	;@0EB2B
+	mov	ax, word ptr [bp-2]	;@0EB2D
+	shl	ax, 3	;@0EB30
+	add	ax, 1007h	;@0EB33
+@@2:	mov	word ptr [bp-4], ax	;@0EB36
+@@3:	test	byte ptr [bp+4], 2	;@0EB39
+	je	@@5	;@0EB3D
+	mov	es, word ptr ds:[0Ch]	;@0EB3F
+	mov	es, word ptr es:[3CCh]	;@0EB43
+	mov	bx, word ptr [bp-4]	;@0EB48
+	and	bx, -8	;@0EB4B
+	and	byte ptr es:[bx+5], 7Fh	;@0EB4E
+	mov	bx, word ptr [bp+6]	;@0EB53
+	test	word ptr [bx+0Eh], 400h	;@0EB56
+	je	@@4	;@0EB5B
+	jmp	@@8	;@0EB5D
+@@4:	mov	ax, word ptr [bp-4]	;@0EB60
+	sub	ax, 1007h	;@0EB63
+	shr	ax, 3	;@0EB66
+	mov	word ptr [bp-2], ax	;@0EB69
+	jmp	@@8	;@0EB6C
+@@5:	test	byte ptr [bp+4], 4	;@0EB6F
+	jne	@@6	;@0EB73
+	jmp	@@8	;@0EB75
+@@6:	mov	ax, word ptr [bp-4]	;@0EB78
+	mov	word ptr [bp-2], ax	;@0EB7B
+	mov	es, word ptr ds:[0Ch]	;@0EB7E
+	mov	es, word ptr es:[3CCh]	;@0EB82
+	mov	bx, word ptr [bp-4]	;@0EB87
+	and	bx, -8	;@0EB8A
+	or	byte ptr es:[bx+5], 80h	;@0EB8D
+	push	si	;@0EB92
+	mov	si, word ptr [bp+6]	;@0EB93
+	mov	ax, word ptr [si]	;@0EB96
+	mov	dx, word ptr [si+2]	;@0EB98
+	mov	word ptr es:[bx+2], ax	;@0EB9B
+	mov	byte ptr es:[bx+4], dl	;@0EB9F
+	mov	cx, word ptr [si+0Ch]	;@0EBA3
+	mov	al, 0F7h	;@0EBA6
+	jcxz	@@7	;@0EBA8
+	add	cx, 1	;@0EBAA
+	cmc	;@0EBAD
+	sbb	cx, 1	;@0EBAE
+	mov	al, 0FFh	;@0EBB1
+@@7:	and	byte ptr es:[bx+5], al	;@0EBB3
+	mov	word ptr es:[bx], cx	;@0EBB7
+	pop	si	;@0EBBA
+@@8:	mov	bx, word ptr [bp+6]	;@0EBBB
+	les	bx, dword ptr [bx+12h]	;@0EBBE
+	mov	ax, word ptr [bp-2]	;@0EBC1
+	mov	word ptr es:[bx], ax	;@0EBC4
+	mov	es, word ptr ds:[0Ch]	;@0EBC7
+	mov	es, word ptr es:[3D0h]	;@0EBCB
+	mov	bx, word ptr [bp-4]	;@0EBD0
+	and	bx, -8	;@0EBD3
+	mov	al, byte ptr ds:[8]	;@0EBD6
+	xor	ah, ah	;@0EBD9
+	or	ax, 8000h	;@0EBDB
+	mov	word ptr es:[bx], ax	;@0EBDE
+	mov	ax, word ptr [bp+6]	;@0EBE1
+	mov	word ptr es:[bx+6], ax	;@0EBE4
+	pop	si	;@0EBE8
+	leave	;@0EBE9
+	ret	4	;@0EBEA
+L0EBED:	push	bp	;@0EBED
+	mov	bp, sp	;@0EBEE
+	cmp	word ptr [bp+8], 1000h	;@0EBF0
+	jae	@@1	;@0EBF5
+	mov	ax, word ptr [bp+8]	;@0EBF7
+	shl	ax, 3	;@0EBFA
+	add	ax, 1007h	;@0EBFD
+	mov	word ptr [bp+8], ax	;@0EC00
+@@1:	mov	es, word ptr ds:[3D0h]	;@0EC03
+	mov	bx, word ptr [bp+8]	;@0EC07
+	and	bx, -8	;@0EC0A
+	mov	cx, word ptr es:[bx+6]	;@0EC0D
+	mov	ax, word ptr es:[bx]	;@0EC11
+	and	ax, 7	;@0EC14
+	les	bx, dword ptr [bp+4]	;@0EC17
+	mov	word ptr es:[bx], cx	;@0EC1A
+	pop	bp	;@0EC1D
+	ret	6	;@0EC1E
+RESOLVE_HANDLE_FAR:	push	bp	;@0EC21
+	mov	bp, sp	;@0EC22
+	push	ds	;@0EC24
+	mov	ax, 1A7h	;@0EC25
+	mov	ds, ax	;@0EC28
+	push	word ptr [bp+0Ah]	;@0EC2A
+	push	word ptr [bp+8]	;@0EC2D
+	push	word ptr [bp+6]	;@0EC30
+	call	L0EBED	;@0EC33
+	pop	ds	;@0EC36
+	pop	bp	;@0EC37
+	retf	6	;@0EC38
+HANDLE_ITEM_POINTER:	push	bp	;@0EC3B
+	mov	bp, sp	;@0EC3C
+	sub	sp, 4	;@0EC3E
+	push	ds	;@0EC41
+	mov	ax, 1A7h	;@0EC42
+	mov	ds, ax	;@0EC45
+	push	word ptr [bp+6]	;@0EC47
+	push	ss	;@0EC4A
+	lea	ax, [bp-2]	;@0EC4B
+	push	ax	;@0EC4E
+	call	L0EBED	;@0EC4F
+	mov	word ptr [bp-4], ax	;@0EC52
+	mov	bx, word ptr [bp-4]	;@0EC55
+	shl	bx, 1	;@0EC58
+	mov	ds, word ptr [bx+396h]	;@0EC5A
+	mov	bx, word ptr [bp-2]	;@0EC5E
+	mov	dx, word ptr [bx+14h]	;@0EC61
+	mov	ax, word ptr [bx+12h]	;@0EC64
+	pop	ds	;@0EC67
+	leave	;@0EC68
+	retf	2	;@0EC69
+	db	55h, 8Bh, 0ECh, 4Ch, 4Ch, 8Bh, 1Eh, 14h, 0, 8Bh, 47h, 14h, 89h	;@0EC6C
+	db	46h, 0FEh, 3Bh, 6, 14h, 0, 75h, 4, 33h, 0C0h, 0EBh, 38h, 8Bh, 5Eh
+	db	0FEh, 8Bh, 47h, 14h, 3Bh, 6, 14h, 0, 75h, 1Bh, 8Bh, 47h, 6, 8Bh
+	db	57h, 4, 3Bh, 46h, 6, 72h, 0Ch, 75h, 5, 3Bh, 56h, 4, 72h, 5, 8Bh
+	db	46h, 0FEh, 0EBh, 15h, 33h, 0C0h, 0EBh, 11h, 0FFh, 76h, 6, 0FFh
+	db	76h, 4, 0FFh, 36h, 16h, 0, 0FFh, 36h, 18h, 0, 0E8h, 93h, 0E9h
+	db	0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 8Bh, 46h, 4, 33h, 0D2h, 5, 0FFh
+	db	0FFh, 0F5h, 15h, 1, 0, 8Bh, 1Eh, 0Ah, 0, 3, 0C3h, 83h, 0D2h, 0
+	db	0F7h, 0D3h, 23h, 0C3h, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh, 8Bh, 0Eh
+	db	98h, 3, 0E3h, 8, 8Eh, 0C1h, 26h, 80h, 36h, 9, 0, 8, 5Dh, 0C3h
+	db	55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 5Dh
+	db	0C3h, 55h, 8Bh, 0ECh, 8Bh, 5Eh, 4, 8Bh, 4Fh, 0Ch, 0C4h, 5Fh, 12h
+	db	26h, 8Bh, 1Fh, 0B2h, 0F7h, 0E3h, 9, 0B2h, 0FFh, 83h, 0C1h, 1, 0F5h
+	db	83h, 0D9h, 1, 81h, 0FBh, 0, 10h, 73h, 7, 0C1h, 0E3h, 3, 81h, 0C3h
+	db	7, 10h, 83h, 0E3h, 0F8h, 1Eh, 8Eh, 1Eh, 0Ch, 0, 8Eh, 6, 0CCh, 3
+	db	'& W', 5, 26h, 89h, 0Fh, 1Fh, 5Dh, 0C2h, 2, 0, 55h, 8Bh, 0ECh
+	db	2Eh, 8Eh, 6, '_)&', 8Eh, 6, 0CCh, 3, 83h, 0E3h, 0F8h, 26h, 80h
+	db	77h, 5, 8, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 1Eh, 0B9h, 0A7h, 1, 8Eh
+	db	0D9h, 8Eh, 6, 0CCh, 3, 8Bh, 0CBh, 83h, 0E3h, 0F8h, 26h, 89h, 47h
+	db	2, 26h, 88h, 57h, 4, 8Bh, 0D9h, 1Fh, 5Dh, 0C3h, 55h, 8Bh, 0ECh
+	db	1Eh, 0B9h, 0A7h, 1, 8Eh, 0D9h, 8Eh, 6, 0CCh, 3, 8Bh, 0CBh, 83h
+	db	0E3h, 0F8h, 33h, 0D2h, 26h, 8Bh, 47h, 2, 26h, 8Ah, 57h, 4, 8Bh
+	db	0D9h, 1Fh, 5Dh, 0C3h
+L0ED99:	push	bp	;@0ED99
+	mov	bp, sp	;@0ED9A
+	mov	bx, 1A7h	;@0ED9C
+	mov	es, bx	;@0ED9F
+	mov	bx, word ptr es:[3C6h]	;@0EDA1
+	push	bx	;@0EDA6
+	mov	es, word ptr es:[3CCh]	;@0EDA7
+	and	bx, -8	;@0EDAC
+	mov	word ptr es:[bx+2], ax	;@0EDAF
+	mov	byte ptr es:[bx+4], dl	;@0EDB3
+	pop	ax	;@0EDB7
+	pop	bp	;@0EDB8
+	ret	;@0EDB9
+	db	55h, 8Bh, 0ECh, 0BBh, 0A7h, 1, 8Eh, 0C3h, 26h, 8Bh, 1Eh, 0C8h	;@0EDBA
+	db	3, 53h, 26h, 8Eh, 6, 0CCh, 3, 83h, 0E3h, 0F8h, 26h, 89h, 47h, 2
+	db	26h, 88h, 57h, 4, 58h, 5Dh, 0C3h
+L0EDDB:	push	bp	;@0EDDB
+	mov	bp, sp	;@0EDDC
+	push	si	;@0EDDE
+	push	ds	;@0EDDF
+	mov	ds, word ptr ds:[0Ch]	;@0EDE0
+	mov	bx, word ptr ds:[5E6h]	;@0EDE4
+	or	bx, bx	;@0EDE8
+	jne	@@1	;@0EDEA
+	int	3	;@0EDEC
+	int	0	;@0EDED
+@@1:	dec	word ptr ds:[5EAh]	;@0EDEF
+	mov	es, word ptr ds:[3CCh]	;@0EDF3
+	mov	ax, word ptr es:[bx+2]	;@0EDF7
+	mov	word ptr ds:[5E6h], ax	;@0EDFB
+	pop	ds	;@0EDFE
+	push	si	;@0EDFF
+	mov	si, word ptr [bp+4]	;@0EE00
+	mov	ax, word ptr [si]	;@0EE03
+	mov	dx, word ptr [si+2]	;@0EE05
+	mov	word ptr es:[bx+6], 0	;@0EE08
+	mov	word ptr es:[bx+2], ax	;@0EE0E
+	mov	byte ptr es:[bx+4], dl	;@0EE12
+	mov	cx, word ptr [si+0Ch]	;@0EE16
+	mov	al, 0F7h	;@0EE19
+	jcxz	@@2	;@0EE1B
+	add	cx, 1	;@0EE1D
+	cmc	;@0EE20
+	sbb	cx, 1	;@0EE21
+	mov	al, 0FFh	;@0EE24
+@@2:	mov	byte ptr es:[bx+5], al	;@0EE26
+	mov	word ptr es:[bx], cx	;@0EE2A
+	mov	al, 0F2h	;@0EE2D
+	test	word ptr [si+0Eh], 200h	;@0EE2F
+	je	@@3	;@0EE34
+	mov	al, 0FAh	;@0EE36
+@@3:	and	byte ptr es:[bx+5], al	;@0EE38
+	pop	si	;@0EE3C
+	mov	ax, bx	;@0EE3D
+	or	ax, 7	;@0EE3F
+	pop	si	;@0EE42
+	pop	bp	;@0EE43
+	ret	2	;@0EE44
+L0EE47:	push	bp	;@0EE47
+	mov	bp, sp	;@0EE48
+	mov	bx, word ptr [bp+4]	;@0EE4A
+	cmp	bx, 1000h	;@0EE4D
+	jae	@@1	;@0EE51
+	shl	bx, 3	;@0EE53
+	add	bx, 1007h	;@0EE56
+@@1:	push	ds	;@0EE5A
+	mov	ds, word ptr ds:[0Ch]	;@0EE5B
+	inc	word ptr ds:[5EAh]	;@0EE5F
+	mov	es, word ptr ds:[3CCh]	;@0EE63
+	and	bx, -8	;@0EE67
+	mov	ax, word ptr ds:[5E6h]	;@0EE6A
+	mov	word ptr es:[bx+2], ax	;@0EE6D
+	mov	word ptr ds:[5E6h], bx	;@0EE71
+	pop	ds	;@0EE75
+	pop	bp	;@0EE76
+	ret	2	;@0EE77
+	db	55h, 8Bh, 0ECh, 56h, 57h, 1Eh, 8Bh, 7Eh, 8, 8Bh, 4Dh, 0Ch, 0C4h	;@0EE7A
+	db	75h, 12h, 26h, 0FFh, 34h, 0F7h, 45h, 0Eh, 0, 8, 74h, 0Ch, 8Bh
+	db	5, 8Bh, 55h, 2, 0E8h, 1Fh, 0FFh, 8Eh, 0D8h, 0EBh, 3, 26h, 8Eh
+	db	1Ch, 0E3h, 29h, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 0ECh, 0FEh, 8Eh
+	db	0C0h, 33h, 0F6h, 33h, 0FFh, 0FCh, 83h, 0C1h, 1, 49h, 83h, 0D1h
+	db	0, 0D1h, 0D9h, 0EBh, 9, 9Ch, 0D1h, 0E9h, 0F3h, 66h, 0A5h, 0D1h
+	db	0D1h, 9Dh, 0F3h, 0A5h, 73h, 1, 0A4h, 5Bh, 81h, 0FBh, 0, 10h, 73h
+	db	7, 0C1h, 0E3h, 3, 81h, 0C3h, 7, 10h, 8Bh, 46h, 4, 8Bh, 56h, 6
+	db	0E8h, 75h, 0FEh, 1Fh, 8Bh, 7Eh, 8, 89h, 5, 89h, 55h, 2, 80h, 3Eh
+	db	8, 0, 1, 74h, 1Eh, 8Bh, 5Eh, 8, 3Bh, 1Eh, 38h, 0, 75h, 15h, 0B9h
+	db	4, 0, 8Ch, 0DBh, 83h, 0C3h, 8, 5, 40h, 0, 80h, 0D2h, 0, 51h, 0E8h
+	db	4Ah, 0FEh, 59h, 0E2h, 0F0h, '_^]', 0C2h, 6, 0, 55h, 8Bh, 0ECh
+	db	56h, 57h, 1Eh, 8Bh, 7Eh, 8, 8Bh, 4Dh, 0Ch, 0C4h, 75h, 12h, 26h
+	db	0FFh, 34h, 0F7h, 45h, 0Eh, 0, 8, 74h, 0Ch, 8Bh, 5, 8Bh, 55h, 2
+	db	0E8h, 81h, 0FEh, 8Eh, 0D8h, 0EBh, 3, 26h, 8Eh, 1Ch, 0E3h, 35h
+	db	8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 4Eh, 0FEh, 8Eh, 0C0h, 83h, 0C1h
+	db	1, 49h, 83h, 0D1h, 0, 8Bh, 0F1h, 4Eh, 8Bh, 0FEh, 0FDh, 0D1h, 0D9h
+	db	73h, 1, 0A4h, 4Eh, 0EBh, 10h, 0D1h, 0E9h, 73h, 3, 8Bh, 0FEh, 0A5h
+	db	4Eh, 4Eh, 8Bh, 0FEh, 0F3h, 66h, 0A5h, 0EBh, 4, 8Bh, 0FEh, 0F3h
+	db	0A5h, 0FCh, 5Bh, 81h, 0FBh, 0, 10h, 73h, 7, 0C1h, 0E3h, 3, 81h
+	db	0C3h, 7, 10h, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 0CBh, 0FDh, 1Fh
+	db	8Bh, 7Eh, 8, 89h, 5, 89h, 55h, 2, 80h, 3Eh, 8, 0, 1, 74h, 1Eh
+	db	8Bh, 5Eh, 8, 3Bh, 1Eh, 38h, 0, 75h, 15h, 0B9h, 4, 0, 8Ch, 0DBh
+	db	83h, 0C3h, 8, 5, 40h, 0, 80h, 0D2h, 0, 51h, 0E8h, 0A0h, 0FDh, 59h
+	db	0E2h, 0F0h, '_^]', 0C2h, 6, 0, 55h, 8Bh, 0ECh, 56h, 57h, 1Eh, 8Bh
+	db	7Eh, 8, 8Bh, 4Dh, 0Ch, 0E3h, 42h, 0C4h, 75h, 12h, 0F7h, 45h, 0Eh
+	db	0, 8, 74h, 0Ch, 8Bh, 5, 8Bh, 55h, 2, 0E8h, 0D8h, 0FDh, 8Eh, 0D8h
+	db	0EBh, 3, 26h, 8Eh, 1Ch, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 0A7h, 0FDh
+	db	8Eh, 0C0h, 33h, 0F6h, 33h, 0FFh, 0FCh, 83h, 0C1h, 1, 49h, 83h
 	db	0D1h, 0, 0D1h, 0D9h, 0EBh, 9, 9Ch, 0D1h, 0E9h, 0F3h, 66h, 0A5h
 	db	0D1h, 0D1h, 9Dh, 0F3h, 0A5h, 73h, 1, 0A4h, 1Fh, '_^]', 0C2h, 6
-	db	0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 56h, 57h, 8Bh, 46h, 6, 0BAh, 18h
-	db	0, 0F7h, 0EAh, 5, 40h, 1, 89h, 46h, 0FCh, 8Bh, 5Eh, 0Ah, 0B4h
-	db	0EDh, 0CDh, 21h, 0Bh, 0C9h, 75h, 6, 0B8h, 0, 10h, 0E9h, 0, 2, 8Ch
-	db	0CBh, 0B4h, 0EDh, 0CDh, 21h, 1Eh, 8Ch, 0C8h, 8Eh, 0D8h, 33h, 0F6h
-	db	8Bh, 0DEh, 0B8h, 1, 0E8h, 0CDh, 21h, 1Fh, 73h, 6, 0B8h, 2, 10h
-	db	0E9h, 0E3h, 1, 8Bh, 0D8h, 0B8h, 2, 0E9h, 0CDh, 21h, 8Eh, 0C3h
-	db	26h, 89h, 1Eh, 0B3h, 2Ch, 80h, 3Eh, 0D2h, 3, 3, 75h, 18h, 0B8h
-	db	90h, 90h, 2Eh, 8Eh, 6, 0B3h, 2Ch, 26h, 0A3h, 8Dh, 21h, 26h, 0A3h
-	db	'0"&', 0A3h, 0D2h, 22h, 26h, 0A3h, 1Ah, 23h, 1Eh, 1Eh, 1Eh, 0B8h
-	db	3, 0E5h, 0CDh, 21h, 1Fh, 0A3h, 0CCh, 3, 89h, 1Eh, 0D0h, 3, 0C1h
-	db	0E1h, 3, 81h, 0C1h, 80h, 0, 81h, 0F9h, 0, 10h, 73h, 3, 0B9h, 0
-	db	10h, 89h, 0Eh, 0ECh, 5, 8Bh, 0F9h, 83h, 0CFh, 7, 89h, 3Eh, 0C6h
-	db	3, 83h, 0C7h, 8, 89h, 3Eh, 0C8h, 3, 83h, 0C1h, 60h, 89h, 0Eh, 0E6h
-	db	5, 0C1h, 0E2h, 3, 89h, 16h, 0E8h, 5, 8Eh, 0D8h, 8Bh, 0F9h, 8Dh
-	db	45h, 8, 89h, 45h, 2, 8Bh, 0F8h, 3Bh, 0FAh, 72h, 0F4h, 0C7h, 45h
-	db	0FAh, 0, 0, 8Eh, 0DBh, 8Bh, 0F9h, 83h, 0EFh, 60h, 0C7h, 5, 0, 80h
-	db	83h, 0C7h, 8, 3Bh, 0FAh, 72h, 0F5h, 1Fh, 2Bh, 0D1h, 0C1h, 0EAh
-	db	3, 89h, 16h, 0EAh, 5, 0A1h, 0C6h, 3, 25h, 0F8h, 0FFh, 0A3h, 0CAh
-	db	3, 0C4h, 1Eh, 0CAh, 3, 26h, 0C7h, 7, 0FFh, 0FFh, 26h, 0C6h, 47h
-	db	5, 0F2h, 26h, 0C7h, 47h, 6, 0, 0, 0A1h, 0C8h, 3, 25h, 0F8h, 0FFh
-	db	0A3h, 0CAh, 3, 0C4h, 1Eh, 0CAh, 3, 26h, 0C7h, 7, 0FFh, 0FFh, 26h
-	db	0C6h, 47h, 5, 0F2h, 26h, 0C7h, 47h, 6, 0, 0, 0C7h, 6, 0CAh, 3
-	db	0, 0, 8Bh, 5Eh, 0Ah, 0B4h, 0EDh, 0CDh, '!VSQRj', 0, 6Ah, 3, 8Bh
-	db	0D6h, 8Bh, 0C3h, 8Bh, 1Eh, 0C6h, 3, 83h, 0C3h, 30h, 0B9h, 5, 0
-	db	89h, 1Eh, 96h, 3, 8Eh, 6, 0CCh, 3, 83h, 0E3h, 0F8h, 26h, 0C7h
-	db	47h, 6, 0, 0, 26h, 89h, 47h, 2, 26h, 88h, 57h, 4, 26h, 0C7h, 7
-	db	0FFh, 0FFh, 26h, 0C6h, 47h, 5, 0F2h, 83h, 0C3h, 8, 5, 40h, 0, 80h
-	db	0D2h, 0, 0E2h, 0DDh, 8Eh, 6, 96h, 3, 33h, 0FFh, 8Bh, 0C7h, 8Bh
-	db	4Eh, 0FCh, 0D1h, 0E9h, 0FCh, 0F3h, 0ABh, 8Eh, 1Eh, 96h, 3, 0B8h
-	db	40h, 1, 89h, 46h, 0FEh, 0A3h, 3Ah, 0, 0EBh, 10h, 8Bh, 46h, 0FEh
-	db	5, 18h, 0, 8Bh, 5Eh, 0FEh, 89h, 47h, 14h, 83h, 46h, 0FEh, 18h
-	db	8Bh, 46h, 0FEh, 3Bh, 46h, 0FCh, 72h, 0E8h, 83h, 6Eh, 0FEh, 18h
-	db	8Bh, 5Eh, 0FEh, 0C7h, 47h, 14h, 0, 0, 8Bh, 46h, 6, 0A3h, 3Ch, 0
-	db	0E8h, 0D6h, 0ECh, 0A0h, 9, 0, 0Ch, 6, 0A2h, 9, 0, 0FFh, 76h, 0FCh
-	db	0E8h, 0ADh, 0E6h, 89h, 46h, 0FEh, 0A3h, 38h, 0, 8Bh, 5Eh, 0FEh
-	db	0C7h, 47h, 12h, 96h, 3, 0C7h, 47h, 14h, 0A7h, 1, 8Bh, 5Eh, 0FEh
-	db	81h, 4Fh, 0Eh, 0, 80h, 0FFh, 76h, 0FEh, 6Ah, 0, 0E8h, 0B2h, 0F8h
-	db	0C7h, 6, 2Ch, 0, 0E9h, 22h, 0C7h, 6, 2Eh, 0, 92h, 22h, 0C7h, 6
-	db	30h, 0, 4Ah, 21h, 0C7h, 6, 32h, 0, 0E8h, 21h, 0C7h, 6, 2Ah, 0
-	db	3Ch, 1Fh, 83h, 7Eh, 4, 20h, 73h, 5, 0B8h, 20h, 0, 0EBh, 6, 8Bh
-	db	46h, 4, 25h, 0FCh, 0FFh, 0A3h, 36h, 0, 0E8h, 8Dh, 0DCh, 0A3h, 34h
-	db	0, 1Fh, 33h, 0C0h, 5Fh, 5Eh, 0C9h, 0C2h, 8, 0, 55h, 8Bh, 0ECh
-	db	1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 1Fh, 5Dh, 0CAh, 6, 0, 55h, 8Bh
-	db	0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 5Dh, 0C2h, 6
-	db	0, 55h, 8Bh, 0ECh, 5Dh, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 1Eh, 6Ah, 0
-	db	6Ah, 0, 6Ah, 0, 6Ah, 0, 6Ah, 4, 6Ah, 0, 0E8h, 2Dh, 0ECh, 0C7h
-	db	6, 26h, 0, 22h, 13h, 0C7h, 6, 28h, 0, 4Fh, 13h, 0C7h, 6, 2Ch, 0
-	db	74h, 25h, 0C7h, 6, 2Eh, 0, 74h, 25h, 0C7h, 6, 30h, 0, 74h, 25h
-	db	0C7h, 6, 2Ah, 0, 7Bh, 25h, 1Fh, 33h, 0C0h, 5Dh, 0C3h, 55h, 8Bh
-	db	0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 'LLVW', 0C6h
-	db	46h, 0FFh, 0, 50h, 58h, 8Bh, 46h, 4, 8Bh, 56h, 6, 0E8h, 8Dh, 0FAh
-	db	89h, 46h, 4, 8Bh, 7Eh, 8, 8Bh, 16h, 36h, 0, 0B4h, 47h, 0E8h, 0C9h
-	db	4, 0D0h, 0E4h, 72h, 71h, 8Bh, 5, 8Bh, 55h, 2, 0BBh, 0, 40h, 0F7h
-	db	0F3h, 8Bh, 0D8h, 8Bh, 0F2h, 0D1h, 0EEh, 8Bh, 55h, 0Ch, 83h, 0C2h
-	db	1, 0D1h, 0DAh, 33h, 0FFh, 0B9h, 0, 20h, 2Bh, 0CEh, 3Bh, 0CAh, 72h
-	db	2, 8Bh, 0CAh, 2Bh, 0D1h, 52h, 8Bh, 16h, 36h, 0, 0B8h, 0, 44h, 0E8h
-	db	93h, 4, 5Ah, 0D0h, 0E4h, 72h, 2Dh, 0D1h, 0E6h, 1Eh, 53h, 8Bh, 46h
-	db	4, 8Bh, 1Eh, 38h, 0, 80h, 7Eh, 0FFh, 0, 74h, 3, 93h, 87h, 0F7h
-	db	8Eh, 0C0h, 8Eh, 0DBh, 5Bh, 0FCh, 0F3h, 0A5h, 1Fh, 43h, 80h, 7Eh
-	db	0FFh, 0, 74h, 2, 87h, 0F7h, 33h, 0F6h, 0Bh, 0D2h, 75h, 0B7h, 0F8h
-	db	9Ch, 8Bh, 16h, 36h, 0, 0B4h, 48h, 0E8h, 57h, 4, 9Dh, 73h, 0, 5Fh
-	db	5Eh, 0C9h, 0C2h, 6, 0, 55h, 8Bh, 0ECh, 'LLVW', 0C6h, 46h, 0FFh
-	db	1, 0BEh, 2, 0, 0BFh, 2, 0, 0E8h, 58h, 0FFh, 5Fh, 5Eh, 0C9h, 0C2h
-	db	6, 0, 55h, 8Bh, 0ECh, 'LLVW', 8Bh, 5Eh, 8, 8Bh, 47h, 0Ch, 89h
-	db	46h, 0FEh, 8Bh, 46h, 4, 8Bh, 56h, 6, 0BBh, 0, 40h, 0F7h, 0F3h
-	db	50h, 0D1h, 0EAh, 52h, 8Bh, 76h, 8, 8Bh, 4, 8Bh, 54h, 2, 0BBh, 0
-	db	40h, 0F7h, 0F3h, 8Bh, 0D8h, 52h, 8Bh, 0FAh, 0D1h, 0EFh, 8Bh, 56h
-	db	0FEh, 83h, 0C2h, 1, 0D1h, 0DAh, 0B8h, 1, 44h, 33h, 0F6h, 50h, 52h
-	db	8Bh, 16h, 36h, 0, 0E8h, 0EBh, 3, 5Ah, 0D0h, 0E4h, 72h, 7Bh, 0B9h
-	db	0, 20h, 2Bh, 0CFh, 3Bh, 0CAh, 72h, 2, 8Bh, 0CAh, 3, 0F1h, 43h
-	db	33h, 0FFh, 2Bh, 0D1h, 58h, 74h, 6, 0FEh, 0C0h, 3Ch, 4, 72h, 0D7h
-	db	0D1h, 0E2h, 89h, 56h, 0FEh, 8Bh, 0D6h, 0D1h, 0E6h, 8Bh, 0C6h, 8Bh
-	db	76h, 8, 1, 4, 83h, 54h, 2, 0, '^_[', 0B9h, 0, 20h, 2Bh, 0CFh, 3Bh
-	db	0CAh, 72h, 2, 8Bh, 0CAh, 2Bh, 0D1h, 52h, 8Bh, 16h, 36h, 0, 0B8h
-	db	0, 44h, 0E8h, 9Ch, 3, 5Ah, 0D0h, 0E4h, 72h, 2Ch, 0D1h, 0E7h, 1Eh
-	db	0A1h, 38h, 0, 8Eh, 0C0h, 3, 6, 3Ah, 0, 8Eh, 0D8h, 0FCh, 0F3h, 0A5h
-	db	1Fh, 81h, 0FFh, 0, 40h, 75h, 3, 43h, 33h, 0FFh, 0Bh, 0D2h, 75h
-	db	0C4h, 83h, 7Eh, 0FEh, 0, 74h, 0Ah, 53h, 0D1h, 0EFh, 57h, 0E9h
-	db	56h, 0FFh, 83h, 0C4h, 8, 8Bh, 5Eh, 8, 8Bh, 46h, 6, 8Bh, 56h, 4
-	db	89h, 47h, 2, 89h, 17h, 5Fh, 5Eh, 0C9h, 0C2h, 6, 0, 55h, 8Bh, 0ECh
-	db	4Ch, 4Ch, 8Bh, 1Eh, 14h, 0, 8Bh, 47h, 14h, 89h, 46h, 0FEh, 3Bh
-	db	6, 14h, 0, 75h, 4, 33h, 0C0h, 0EBh, 59h, 8Bh, 5Eh, 0FEh, 8Bh, 47h
-	db	14h, 3Bh, 6, 14h, 0, 75h, 18h, 8Bh, 47h, 6, 8Bh, 57h, 4, 3Bh, 46h
-	db	6, 72h, 9, 75h, 5, 3Bh, 56h, 4, 72h, 2, 0EBh, 36h, 33h, 0C0h, 0EBh
-	db	35h, 8Eh, 6, 0Ch, 0, 8Bh, 16h, 36h, 0, 0B4h, 47h, 0E8h, 0Ah, 3
-	db	0D0h, 0E4h, 72h, 21h, 0FFh, 76h, 6, 0FFh, 76h, 4, 0FFh, 36h, 16h
-	db	0, 0FFh, 36h, 18h, 0, 0E8h, 61h, 0E1h, 89h, 46h, 0FEh, 8Bh, 16h
-	db	36h, 0, 0B4h, 48h, 0E8h, 0E9h, 2, 0D0h, 0E4h, 73h, 0, 8Bh, 46h
-	db	0FEh, 0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 1Eh, 0B8h
-	db	0A7h, 1, 8Eh, 0D8h, 83h, 7Eh, 0Ah, 0, 75h, 71h, 9Ah, 6Ah, 29h
-	db	0DFh, 0, 0Bh, 0C0h, 75h, 7, 33h, 0D2h, 33h, 0C0h, 0E9h, 24h, 1
-	db	0B8h, 37h, 1, 8Eh, 0C0h, 26h, 0A1h, 26h, 0, 3Bh, 46h, 8, 77h, 7
-	db	33h, 0D2h, 33h, 0C0h, 0E9h, 0Fh, 1, 83h, 7Eh, 6, 0, 74h, 11h, 0B8h
+	db	0, 55h, 8Bh, 0ECh, 56h, 57h, 1Eh, 8Bh, 7Eh, 8, 8Bh, 4Dh, 0Ch, 0E3h
+	db	33h, 8Bh, 5, 8Bh, 55h, 2, 0E8h, 6Ah, 0FDh, 50h, 8Bh, 46h, 4, 8Bh
+	db	56h, 6, 0E8h, 81h, 0FDh, 8Eh, 0D8h, 7, 33h, 0F6h, 33h, 0FFh, 0FCh
+	db	83h, 0C1h, 1, 49h, 83h, 0D1h, 0, 0D1h, 0D9h, 0EBh, 9, 9Ch, 0D1h
+	db	0E9h, 0F3h, 66h, 0A5h, 0D1h, 0D1h, 9Dh, 0F3h, 0A5h, 73h, 1, 0A4h
+	db	1Fh, '_^]', 0C2h, 6, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 4, 56h, 57h
+	db	8Bh, 46h, 6, 0BAh, 18h, 0, 0F7h, 0EAh, 5, 40h, 1, 89h, 46h, 0FCh
+	db	8Bh, 5Eh, 0Ah, 0B4h, 0EDh, 0CDh, 21h, 0Bh, 0C9h, 75h, 6, 0B8h
+	db	0, 10h, 0E9h, 0, 2, 8Ch, 0CBh, 0B4h, 0EDh, 0CDh, 21h, 1Eh, 8Ch
+	db	0C8h, 8Eh, 0D8h, 33h, 0F6h, 8Bh, 0DEh, 0B8h, 1, 0E8h, 0CDh, 21h
+	db	1Fh, 73h, 6, 0B8h, 2, 10h, 0E9h, 0E3h, 1, 8Bh, 0D8h, 0B8h, 2, 0E9h
+	db	0CDh, 21h, 8Eh, 0C3h, 26h, 89h, 1Eh, 0B3h, 2Ch, 80h, 3Eh, 0D2h
+	db	3, 3, 75h, 18h, 0B8h, 90h, 90h, 2Eh, 8Eh, 6, 0B3h, 2Ch, 26h, 0A3h
+	db	8Dh, 21h, 26h, 0A3h, '0"&', 0A3h, 0D2h, 22h, 26h, 0A3h, 1Ah, 23h
+	db	1Eh, 1Eh, 1Eh, 0B8h, 3, 0E5h, 0CDh, 21h, 1Fh, 0A3h, 0CCh, 3, 89h
+	db	1Eh, 0D0h, 3, 0C1h, 0E1h, 3, 81h, 0C1h, 80h, 0, 81h, 0F9h, 0, 10h
+	db	73h, 3, 0B9h, 0, 10h, 89h, 0Eh, 0ECh, 5, 8Bh, 0F9h, 83h, 0CFh
+	db	7, 89h, 3Eh, 0C6h, 3, 83h, 0C7h, 8, 89h, 3Eh, 0C8h, 3, 83h, 0C1h
+	db	60h, 89h, 0Eh, 0E6h, 5, 0C1h, 0E2h, 3, 89h, 16h, 0E8h, 5, 8Eh
+	db	0D8h, 8Bh, 0F9h, 8Dh, 45h, 8, 89h, 45h, 2, 8Bh, 0F8h, 3Bh, 0FAh
+	db	72h, 0F4h, 0C7h, 45h, 0FAh, 0, 0, 8Eh, 0DBh, 8Bh, 0F9h, 83h, 0EFh
+	db	60h, 0C7h, 5, 0, 80h, 83h, 0C7h, 8, 3Bh, 0FAh, 72h, 0F5h, 1Fh
+	db	2Bh, 0D1h, 0C1h, 0EAh, 3, 89h, 16h, 0EAh, 5, 0A1h, 0C6h, 3, 25h
+	db	0F8h, 0FFh, 0A3h, 0CAh, 3, 0C4h, 1Eh, 0CAh, 3, 26h, 0C7h, 7, 0FFh
+	db	0FFh, 26h, 0C6h, 47h, 5, 0F2h, 26h, 0C7h, 47h, 6, 0, 0, 0A1h, 0C8h
+	db	3, 25h, 0F8h, 0FFh, 0A3h, 0CAh, 3, 0C4h, 1Eh, 0CAh, 3, 26h, 0C7h
+	db	7, 0FFh, 0FFh, 26h, 0C6h, 47h, 5, 0F2h, 26h, 0C7h, 47h, 6, 0, 0
+	db	0C7h, 6, 0CAh, 3, 0, 0, 8Bh, 5Eh, 0Ah, 0B4h, 0EDh, 0CDh, '!VSQRj'
+	db	0, 6Ah, 3, 8Bh, 0D6h, 8Bh, 0C3h, 8Bh, 1Eh, 0C6h, 3, 83h, 0C3h
+	db	30h, 0B9h, 5, 0, 89h, 1Eh, 96h, 3, 8Eh, 6, 0CCh, 3, 83h, 0E3h
+	db	0F8h, 26h, 0C7h, 47h, 6, 0, 0, 26h, 89h, 47h, 2, 26h, 88h, 57h
+	db	4, 26h, 0C7h, 7, 0FFh, 0FFh, 26h, 0C6h, 47h, 5, 0F2h, 83h, 0C3h
+	db	8, 5, 40h, 0, 80h, 0D2h, 0, 0E2h, 0DDh, 8Eh, 6, 96h, 3, 33h, 0FFh
+	db	8Bh, 0C7h, 8Bh, 4Eh, 0FCh, 0D1h, 0E9h, 0FCh, 0F3h, 0ABh, 8Eh, 1Eh
+	db	96h, 3, 0B8h, 40h, 1, 89h, 46h, 0FEh, 0A3h, 3Ah, 0, 0EBh, 10h
+	db	8Bh, 46h, 0FEh, 5, 18h, 0, 8Bh, 5Eh, 0FEh, 89h, 47h, 14h, 83h
+	db	46h, 0FEh, 18h, 8Bh, 46h, 0FEh, 3Bh, 46h, 0FCh, 72h, 0E8h, 83h
+	db	6Eh, 0FEh, 18h, 8Bh, 5Eh, 0FEh, 0C7h, 47h, 14h, 0, 0, 8Bh, 46h
+	db	6, 0A3h, 3Ch, 0, 0E8h, 0D6h, 0ECh, 0A0h, 9, 0, 0Ch, 6, 0A2h, 9
+	db	0, 0FFh, 76h, 0FCh, 0E8h, 0ADh, 0E6h, 89h, 46h, 0FEh, 0A3h, 38h
+	db	0, 8Bh, 5Eh, 0FEh, 0C7h, 47h, 12h, 96h, 3, 0C7h, 47h, 14h, 0A7h
+	db	1, 8Bh, 5Eh, 0FEh, 81h, 4Fh, 0Eh, 0, 80h, 0FFh, 76h, 0FEh, 6Ah
+	db	0, 0E8h, 0B2h, 0F8h, 0C7h, 6, 2Ch, 0, 0E9h, 22h, 0C7h, 6, 2Eh
+	db	0, 92h, 22h, 0C7h, 6, 30h, 0, 4Ah, 21h, 0C7h, 6, 32h, 0, 0E8h
+	db	21h, 0C7h, 6, 2Ah, 0, 3Ch, 1Fh, 83h, 7Eh, 4, 20h, 73h, 5, 0B8h
+	db	20h, 0, 0EBh, 6, 8Bh, 46h, 4, 25h, 0FCh, 0FFh, 0A3h, 36h, 0, 0E8h
+	db	8Dh, 0DCh, 0A3h, 34h, 0, 1Fh, 33h, 0C0h, 5Fh, 5Eh, 0C9h, 0C2h
+	db	8, 0, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 1Fh, 5Dh
+	db	0CAh, 6, 0, 55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh
+	db	0ECh, 5Dh, 0C2h, 6, 0, 55h, 8Bh, 0ECh, 5Dh, 0C2h, 4, 0, 55h, 8Bh
+	db	0ECh, 1Eh, 6Ah, 0, 6Ah, 0, 6Ah, 0, 6Ah, 0, 6Ah, 4, 6Ah, 0, 0E8h
+	db	2Dh, 0ECh, 0C7h, 6, 26h, 0, 22h, 13h, 0C7h, 6, 28h, 0, 4Fh, 13h
+	db	0C7h, 6, 2Ch, 0, 74h, 25h, 0C7h, 6, 2Eh, 0, 74h, 25h, 0C7h, 6
+	db	30h, 0, 74h, 25h, 0C7h, 6, 2Ah, 0, 7Bh, 25h, 1Fh, 33h, 0C0h, 5Dh
+	db	0C3h
+CALL_SELF_FOREVER_RG2BEND:	push	bp	;@0F2EE
+	mov	bp, sp	;@0F2EF
+	call	CALL_SELF_FOREVER_RG2BEND	;@0F2F1
+	pop	bp	;@0F2F4
+	ret	;@0F2F5
+EMS_READ_NODE:	push	bp	;@0F2F6
+	mov	bp, sp	;@0F2F7
+	dec	sp	;@0F2F9
+	dec	sp	;@0F2FA
+	push	si	;@0F2FB
+	push	di	;@0F2FC
+	mov	byte ptr [bp-1], 0	;@0F2FD
+	push	ax	;@0F301
+L0F302:	pop	ax	;@0F302
+	mov	ax, word ptr [bp+4]	;@0F303
+	mov	dx, word ptr [bp+6]	;@0F306
+	call	L0ED99	;@0F309
+	mov	word ptr [bp+4], ax	;@0F30C
+	mov	di, word ptr [bp+8]	;@0F30F
+	mov	dx, word ptr ds:[36h]	;@0F312
+	mov	ah, 47h	;@0F316
+	call	L0F7E4	;@0F318
+	shl	ah, 1	;@0F31B
+	jb	@@6	;@0F31D
+	mov	ax, word ptr [di]	;@0F31F
+	mov	dx, word ptr [di+2]	;@0F321
+	mov	bx, 4000h	;@0F324
+	div	bx	;@0F327
+	mov	bx, ax	;@0F329
+	mov	si, dx	;@0F32B
+	shr	si, 1	;@0F32D
+	mov	dx, word ptr [di+0Ch]	;@0F32F
+	add	dx, 1	;@0F332
+	rcr	dx, 1	;@0F335
+	xor	di, di	;@0F337
+@@1:	mov	cx, 2000h	;@0F339
+	sub	cx, si	;@0F33C
+	cmp	cx, dx	;@0F33E
+	jb	@@2	;@0F340
+	mov	cx, dx	;@0F342
+@@2:	sub	dx, cx	;@0F344
+	push	dx	;@0F346
+	mov	dx, word ptr ds:[36h]	;@0F347
+	mov	ax, 4400h	;@0F34B
+	call	L0F7E4	;@0F34E
+	pop	dx	;@0F351
+	shl	ah, 1	;@0F352
+	jb	@@5	;@0F354
+	shl	si, 1	;@0F356
+	push	ds	;@0F358
+	push	bx	;@0F359
+	mov	ax, word ptr [bp+4]	;@0F35A
+	mov	bx, word ptr ds:[38h]	;@0F35D
+	cmp	byte ptr [bp-1], 0	;@0F361
+	je	@@3	;@0F365
+	xchg	ax, bx	;@0F367
+	xchg	si, di	;@0F368
+@@3:	mov	es, ax	;@0F36A
+	mov	ds, bx	;@0F36C
+	pop	bx	;@0F36E
+	cld	;@0F36F
+	rep movsw	;@0F370
+	pop	ds	;@0F372
+	inc	bx	;@0F373
+	cmp	byte ptr [bp-1], 0	;@0F374
+	je	@@4	;@0F378
+	xchg	si, di	;@0F37A
+@@4:	xor	si, si	;@0F37C
+	or	dx, dx	;@0F37E
+	jne	@@1	;@0F380
+	clc	;@0F382
+@@5:	pushf	;@0F383
+	mov	dx, word ptr ds:[36h]	;@0F384
+	mov	ah, 48h	;@0F388
+	call	L0F7E4	;@0F38A
+	popf	;@0F38D
+	jae	@@6	;@0F38E
+@@6:	pop	di	;@0F390
+	pop	si	;@0F391
+	leave	;@0F392
+	ret	6	;@0F393
+EMS_WRITE_NODE:	push	bp	;@0F396
+	mov	bp, sp	;@0F397
+	dec	sp	;@0F399
+	dec	sp	;@0F39A
+	push	si	;@0F39B
+	push	di	;@0F39C
+	mov	byte ptr [bp-1], 1	;@0F39D
+	mov	si, 2	;@0F3A1
+	mov	di, 2	;@0F3A4
+	call	L0F302	;@0F3A7
+	pop	di	;@0F3AA
+	pop	si	;@0F3AB
+	leave	;@0F3AC
+	ret	6	;@0F3AD
+	db	55h, 8Bh, 0ECh, 'LLVW', 8Bh, 5Eh, 8, 8Bh, 47h, 0Ch, 89h, 46h, 0FEh	;@0F3B0
+	db	8Bh, 46h, 4, 8Bh, 56h, 6, 0BBh, 0, 40h, 0F7h, 0F3h, 50h, 0D1h
+	db	0EAh, 52h, 8Bh, 76h, 8, 8Bh, 4, 8Bh, 54h, 2, 0BBh, 0, 40h, 0F7h
+	db	0F3h, 8Bh, 0D8h, 52h, 8Bh, 0FAh, 0D1h, 0EFh, 8Bh, 56h, 0FEh, 83h
+	db	0C2h, 1, 0D1h, 0DAh, 0B8h, 1, 44h, 33h, 0F6h, 50h, 52h, 8Bh, 16h
+	db	36h, 0, 0E8h, 0EBh, 3, 5Ah, 0D0h, 0E4h, 72h, 7Bh, 0B9h, 0, 20h
+	db	2Bh, 0CFh, 3Bh, 0CAh, 72h, 2, 8Bh, 0CAh, 3, 0F1h, 43h, 33h, 0FFh
+	db	2Bh, 0D1h, 58h, 74h, 6, 0FEh, 0C0h, 3Ch, 4, 72h, 0D7h, 0D1h, 0E2h
+	db	89h, 56h, 0FEh, 8Bh, 0D6h, 0D1h, 0E6h, 8Bh, 0C6h, 8Bh, 76h, 8
+	db	1, 4, 83h, 54h, 2, 0, '^_[', 0B9h, 0, 20h, 2Bh, 0CFh, 3Bh, 0CAh
+	db	72h, 2, 8Bh, 0CAh, 2Bh, 0D1h, 52h, 8Bh, 16h, 36h, 0, 0B8h, 0, 44h
+	db	0E8h, 9Ch, 3, 5Ah, 0D0h, 0E4h, 72h, 2Ch, 0D1h, 0E7h, 1Eh, 0A1h
+	db	38h, 0, 8Eh, 0C0h, 3, 6, 3Ah, 0, 8Eh, 0D8h, 0FCh, 0F3h, 0A5h, 1Fh
+	db	81h, 0FFh, 0, 40h, 75h, 3, 43h, 33h, 0FFh, 0Bh, 0D2h, 75h, 0C4h
+	db	83h, 7Eh, 0FEh, 0, 74h, 0Ah, 53h, 0D1h, 0EFh, 57h, 0E9h, 56h, 0FFh
+	db	83h, 0C4h, 8, 8Bh, 5Eh, 8, 8Bh, 46h, 6, 8Bh, 56h, 4, 89h, 47h
+	db	2, 89h, 17h, 5Fh, 5Eh, 0C9h, 0C2h, 6, 0, 55h, 8Bh, 0ECh, 4Ch, 4Ch
+	db	8Bh, 1Eh, 14h, 0, 8Bh, 47h, 14h, 89h, 46h, 0FEh, 3Bh, 6, 14h, 0
+	db	75h, 4, 33h, 0C0h, 0EBh, 59h, 8Bh, 5Eh, 0FEh, 8Bh, 47h, 14h, 3Bh
+	db	6, 14h, 0, 75h, 18h, 8Bh, 47h, 6, 8Bh, 57h, 4, 3Bh, 46h, 6, 72h
+	db	9, 75h, 5, 3Bh, 56h, 4, 72h, 2, 0EBh, 36h, 33h, 0C0h, 0EBh, 35h
+	db	8Eh, 6, 0Ch, 0, 8Bh, 16h, 36h, 0, 0B4h, 47h, 0E8h, 0Ah, 3, 0D0h
+	db	0E4h, 72h, 21h, 0FFh, 76h, 6, 0FFh, 76h, 4, 0FFh, 36h, 16h, 0
+	db	0FFh, 36h, 18h, 0, 0E8h, 61h, 0E1h, 89h, 46h, 0FEh, 8Bh, 16h, 36h
+	db	0, 0B4h, 48h, 0E8h, 0E9h, 2, 0D0h, 0E4h, 73h, 0, 8Bh, 46h, 0FEh
+	db	0C9h, 0C2h, 4, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 1Eh, 0B8h, 0A7h
+	db	1, 8Eh, 0D8h, 83h, 7Eh, 0Ah, 0, 75h, 71h, 9Ah, 6Ah, 29h, 0DFh
+	db	0, 0Bh, 0C0h, 75h, 7, 33h, 0D2h, 33h, 0C0h, 0E9h, 24h, 1, 0B8h
+	db	37h, 1, 8Eh, 0C0h, 26h, 0A1h, 26h, 0, 3Bh, 46h, 8, 77h, 7, 33h
+	db	0D2h, 33h, 0C0h, 0E9h, 0Fh, 1, 83h, 7Eh, 6, 0, 74h, 11h, 0B8h
 	db	37h, 1, 8Eh, 0C0h, 26h, 0A1h, 26h, 0, 2Bh, 46h, 8, 3Bh, 46h, 6
 	db	73h, 0Fh, 0B8h, 37h, 1, 8Eh, 0C0h, 26h, 0A1h, 26h, 0, 2Bh, 46h
 	db	8, 89h, 46h, 6, 83h, 7Eh, 6, 4, 73h, 7, 33h, 0D2h, 33h, 0C0h, 0E9h
@@ -19840,605 +21681,1300 @@ Y0CE30	segment para public 'CODE'
 	db	0FFh, 5Dh, 0C3h, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h
 	db	8Bh, 46h, 0Ch, 8Bh, 56h, 0Ah, 89h, 46h, 0Ch, 89h, 56h, 0Ah, 8Bh
 	db	46h, 8, 8Bh, 56h, 6, 89h, 46h, 8, 89h, 56h, 6, 33h, 0D2h, 33h
-	db	0C0h, 1Fh, 5Dh, 0CAh, 8, 0, 37h, 1, 0A7h, 1, 'EMMXXXX0', 0, 55h
-	db	8Bh, 0ECh, 81h, 0ECh, 2, 1, 1Eh, 2Eh, 8Eh, 1Eh, '])VW', 0F6h, 6
-	db	28h, 0, 1, 74h, 10h, 0F6h, 6, 28h, 0, 2, 75h, 3, 0EBh, 72h, 90h
-	db	0A1h, 26h, 0, 0E9h, 89h, 0, 1Eh, 0Eh, 1Fh, 0BAh, 61h, 29h, 0B8h
-	db	0, 3Dh, 0CDh, 21h, 1Fh, 8Bh, 0D8h, 72h, 22h, 0B8h, 0, 44h, 0CDh
-	db	21h, 72h, 17h, 0F7h, 0C2h, 80h, 0, 74h, 11h, 0B8h, 7, 44h, 0CDh
-	db	21h, 72h, 0Ah, 50h, 0B4h, 3Eh, 0CDh, '!X<', 0FFh, 74h, 7, 0B4h
-	db	3Eh, 0CDh, 21h, 0EBh, 4Eh, 90h, 0B8h, 67h, 35h, 0CDh, 21h, 8Ch
-	db	0C0h, 0Bh, 0C3h, 74h, 0F2h, 0B4h, 40h, 0E8h, 0DFh, 0, 0Ah, 0E4h
-	db	75h, 0E9h, 0C6h, 6, 28h, 0, 1, 0B4h, 46h, 0E8h, 0D1h, 0, 0Ah, 0E4h
-	db	75h, 0DBh, '<2r', 0D7h, 0A2h, 29h, 0, 0B4h, 41h, 0E8h, 0C1h, 0
-	db	0Ah, 0E4h, 75h, 0CBh, 89h, 1Eh, 20h, 0, 0B4h, 42h, 0E8h, 0B4h
-	db	0, 0Ah, 0E4h, 75h, 0Eh, 89h, 1Eh, 26h, 0, 0C7h, 6, 22h, 0, 0FFh
-	db	0FFh, 8Bh, 0C3h, 0EBh, 7, 33h, 0C0h, 0C6h, 6, 28h, 0, 0, 5Fh, 5Eh
-	db	1Fh, 8Bh, 0E5h, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh
-	db	5Dh, 29h, 0F6h, 6, 28h, 0, 1, 75h, 3, 0EBh, 4Eh, 90h, 0F6h, 6
-	db	28h, 0, 2, 74h, 5, 33h, 0C0h, 0EBh, 45h, 90h, 80h, 0Eh, 28h, 0
-	db	2, 8Bh, 46h, 8, 0A3h, 24h, 0, 8Bh, 5Eh, 6, 89h, 1Eh, 26h, 0, 8Bh
-	db	56h, 0Ah, 0Bh, 0D2h, 75h, 0Eh, 0B4h, 43h, 0E8h, 57h, 0, 0Ah, 0E4h
-	db	75h, 1Fh, 80h, 0Eh, 28h, 0, 4, 89h, 16h, 22h, 0, 0B4h, 47h, 0E8h
-	db	45h, 0, 0Ah, 0E4h, 75h, 0Dh, 8Bh, 16h, 22h, 0, 0B4h, 48h, 0E8h
-	db	38h, 0, 8Ah, 0C4h, 0EBh, 3, 0B8h, 0FFh, 0FFh, 1Fh, 5Dh, 0CAh, 6
-	db	0, 55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 5Dh, 29h, 0F6h, 6, 28h
-	db	0, 4, 74h, 19h, 8Bh, 16h, 22h, 0, 83h, 0FAh, 0FFh, 74h, 10h, 0B4h
-	db	45h, 0E8h, 0Eh, 0, 0C7h, 6, 22h, 0, 0FFh, 0FFh, 0C6h, 6, 28h, 0
-	db	0, 1Fh, 5Dh, 0CBh, 6, 1Eh, 57h, 56h, 9Ch, 'RQSP', 8Bh, 0D4h, 16h
-	db	1Fh, 0BBh, 8, 0, 0B8h, 67h, 0E3h, 0CDh, '!X[YZ', 9Dh, 5Eh, 5Fh
-	db	1Fh, 7, 0C3h, 33h, 0C0h, 8Bh, 0D2h, 0CBh, 55h, 8Bh, 0ECh, 1Eh
-	db	2Eh, 8Eh, 1Eh, '])VW', 0F6h, 6, 32h, 0, 1, 75h, 3, 0E9h, 0B9h
-	db	0, 0F6h, 6, 32h, 0, 2, 74h, 5, 33h, 0C0h, 0E9h, 0B0h, 0, 80h, 0Eh
-	db	32h, 0, 2, 8Bh, 46h, 0Ah, 8Bh, 56h, 0Ch, 8Bh, 76h, 6, 8Bh, 7Eh
-	db	8, 8Bh, 1Eh, 33h, 0, 0Bh, 1Eh, 35h, 0, 74h, 43h, 8Bh, 0C6h, 8Bh
-	db	0D7h, 5, 0FFh, 3, 83h, 0D2h, 0, 0BBh, 0, 4, 0F7h, 0F3h, 92h, 0B4h
-	db	9, 0FFh, 1Eh, 33h, 0, 0Bh, 0C0h, 74h, 26h, 89h, 16h, 37h, 0, 0B4h
-	db	0Ch, 0FFh, 1Eh, 33h, 0, 0Bh, 0C0h, 74h, 18h, 89h, 1Eh, 2Ah, 0
-	db	89h, 16h, 2Ch, 0, 89h, 1Eh, 39h, 0, 89h, 16h, 3Bh, 0, 8Bh, 0C3h
-	db	3, 0C6h, 13h, 0D7h, 0EBh, 47h, 0EBh, 50h, 90h, 0A3h, 2Ah, 0, 89h
-	db	16h, 2Ch, 0, 33h, 0DBh, 8Eh, 0C3h, 1Eh, 0BBh, 77h, 1, 8Eh, 0DBh
-	db	26h, 8Bh, 1Eh, 64h, 0, 89h, 1Eh, 2Fh, 0, 26h, 8Bh, 1Eh, 66h, 0
-	db	89h, 1Eh, 31h, 0, 26h, 0C7h, 6, 64h, 0, 3Fh, 0, 26h, 0C7h, 6, 66h
-	db	0, 77h, 1, 0A3h, 3Ah, 0, 88h, 16h, 3Ch, 0, 3, 0C6h, 13h, 0D7h
-	db	0A3h, 2Ch, 0, 88h, 16h, 2Eh, 0, 1Fh, 0A3h, 2Eh, 0, 89h, 16h, 30h
-	db	0, 33h, 0C0h, 0EBh, 3, 0B8h, 0FFh, 0FFh, 5Fh, 5Eh, 1Fh, 5Dh, 0CAh
-	db	8, 0, 55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 5Dh, 29h, 80h, 3Eh, 32h
-	db	0, 0, 74h, 41h, 83h, 3Eh, 37h, 0, 0, 74h, 16h, 0B4h, 0Dh, 8Bh
-	db	16h, 37h, 0, 0FFh, 1Eh, 33h, 0, 0B4h, 0Ah, 8Bh, 16h, 37h, 0, 0FFh
-	db	1Eh, 33h, 0, 0EBh, 24h, 33h, 0C0h, 8Eh, 0C0h, 26h, 0A1h, 66h, 0
-	db	3Dh, 77h, 1, 75h, 17h, 1Eh, 8Eh, 0D8h, 0A1h, 2Fh, 0, 26h, 0A3h
-	db	64h, 0, 0A1h, 31h, 0, 26h, 0A3h, 66h, 0, 1Fh, 0C6h, 6, 32h, 0
-	db	0, 1Fh, 5Dh, 0CBh, 1Eh, 6, 83h, 0C6h, 1, 83h, 0D7h, 0, 83h, 0E6h
-	db	0FEh, 0FCh, 2Eh, 8Eh, 1Eh, 5Dh, 29h, 83h, 3Eh, 37h, 0, 0, 74h
-	db	6Ah, 89h, 36h, 3Dh, 0, 89h, 3Eh, 3Fh, 0, 80h, 0FAh, 10h, 72h, 13h
-	db	8Bh, 36h, 37h, 0, 89h, 36h, 41h, 0, 2Bh, 6, 39h, 0, 1Bh, 16h, 3Bh
-	db	0, 0EBh, 0Ah, 90h, 0C7h, 6, 41h, 0, 0, 0, 0C1h, 0CAh, 4, 0A3h
-	db	43h, 0, 89h, 16h, 45h, 0, 80h, 0F9h, 10h, 72h, 13h, 8Bh, 36h, 37h
-	db	0, 89h, 36h, 47h, 0, 2Bh, 1Eh, 39h, 0, 1Bh, 0Eh, 3Bh, 0, 0EBh
-	db	0Ah, 90h, 0C7h, 6, 47h, 0, 0, 0, 0C1h, 0C9h, 4, 89h, 1Eh, 49h
-	db	0, 89h, 0Eh, 4Bh, 0, 0B4h, 0Bh, 8Dh, 36h, 3Dh, 0, 0FFh, 1Eh, 33h
-	db	0, 0Bh, 0C0h, 75h, 29h, 0F9h, 0EBh, 21h, 0D1h, 0EFh, 0D1h, 0DEh
-	db	0A3h, 4Fh, 0, 88h, 16h, 51h, 0, 89h, 1Eh, 57h, 0, 88h, 0Eh, 59h
-	db	0, 8Bh, 0CEh, 8Dh, 36h, 3Dh, 0, 1Eh, 7, 0B4h, 87h, 0CDh, 15h, 73h
-	db	5, 1Bh, 0C0h, 0F9h, 0EBh, 2, 33h, 0C0h, 7, 1Fh, 0C3h, 0, 0, 0
-	db	0, 58h, 8Bh, 0DCh, 36h, 87h, 47h, 8, 8Bh, 0D8h, 8Ah, 5Fh, 16h
-	db	32h, 0FFh, 0D1h, 0E3h, 0D1h, 0E3h, 2Eh, 8Eh, 6, 0B1h, 2Ch, 26h
-	db	0FFh, 1Fh, 0C3h, 55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, ']).', 8Bh
-	db	0Eh, 0B1h, 2Ch, 0E3h, 7Ah, 8Eh, 0C1h, 8Bh, 46h, 4, 8Bh, 56h, 6
-	db	8Bh, 0Eh, 12h, 0, 0D1h, 0E9h, 0D1h, 0E9h, 33h, 0DBh, '&9W', 2
-	db	75h, 5, 26h, 39h, 7, 74h, 52h, 83h, 0C3h, 4, 0E2h, 0F0h, 8Bh, 1Eh
-	db	12h, 0, 3Bh, 1Eh, 10h, 0, 72h, 28h, 81h, 0FBh, 0, 1, 72h, 5, 33h
-	db	0DBh, 0EBh, 3Dh, 90h, 0B8h, 0, 10h, 'PP.', 0FFh, 36h, 0B3h, 2Ch
-	db	0B8h, 0B1h, 2Ch, 50h, 83h, 0C3h, 10h, 53h, 9Ah, 28h, 19h, 0DFh
-	db	0, 33h, 0DBh, 0Bh, 0C0h, 75h, 1Fh, 2Eh, 8Eh, 6, 0B1h, 2Ch, 8Bh
-	db	1Eh, 12h, 0, 8Bh, 46h, 4, 26h, 89h, 7, 8Bh, 46h, 6, 26h, 89h, 47h
-	db	2, 83h, 6, 12h, 0, 4, 0D1h, 0EBh, 0D1h, 0EBh, 8Bh, 0C3h, 1Fh, 5Dh
-	db	0C2h, 4, 0, 2Eh, 8Eh, 6, '_)&', 0A0h, 8Eh, 3, 50h, 26h, 0C6h, 6
-	db	8Eh, 3, 0, 2Eh, 0FFh, 36h, 0B3h, 2Ch, 0B8h, 0B1h, 2Ch, 50h, 0B8h
-	db	10h, 0, 50h, 9Ah, 18h, 15h, 0DFh, 0, 2Eh, 8Eh, 6, '_)[&', 88h
-	db	1Eh, 8Eh, 3, 33h, 0DBh, 0Bh, 0C0h, 75h, 0C6h, 0C7h, 6, 10h, 0
-	db	10h, 0, 0C7h, 6, 12h, 0, 4, 0, 0EBh, 99h, 8Bh, 0DCh, 36h, 87h
-	db	57h, 8, 36h, 87h, 47h, 6, 5Bh, 7, 'YRPQ', 6, 53h, 0EAh, 28h, 19h
-	db	0DFh, 0, 8Bh, 0DCh, 36h, 87h, 57h, 6, 36h, 87h, 47h, 4, 5Bh, 7
-	db	'RP3', 0C9h, 51h, 6, 53h, 0EAh, 28h, 19h, 0DFh, 0, 0BAh, 0, 10h
-	db	8Bh, 0C2h, 0EBh, 0CAh, 0BAh, 20h, 0, 8Bh, 0C2h, 0EBh, 0DAh, 33h
-	db	0D2h, 0B8h, 20h, 0, 0EBh, 0D3h, 0BAh, 0, 20h, 8Bh, 0C2h, 0EBh
-	db	0CCh, 0BAh, 8, 0, 8Bh, 0C2h, 0EBh, 0C5h, 0BAh, 10h, 0, 8Bh, 0C2h
-	db	0EBh, 0BEh, 33h, 0D2h, 0B8h, 18h, 0, 0EBh, 0B7h, 0BAh, 8, 8, 8Bh
-	db	0C2h, 0EBh, 99h, 0BAh, 10h, 8, 8Bh, 0C2h, 0EBh, 92h, 0BAh, 8, 20h
-	db	8Bh, 0C2h, 0EBh, 0A2h, 0BAh, 40h, 0, 8Bh, 0C2h, 0EBh, 9Bh, 0BAh
-	db	60h, 0, 8Bh, 0C2h, 0EBh, 94h, 33h, 0D2h, 0B8h, 40h, 0, 0EBh, 8Dh
-	db	0CBh, 0EAh, 0FCh, 15h, 0DFh, 0, 55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh
-	db	5Dh, 0C3h, 55h, 8Bh, 0ECh, 0E8h, 0FAh, 0FFh, 5Dh, 0C3h, 55h, 8Bh
-	db	0ECh, 83h, 0ECh, 4, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 83h, 7Eh, 8
-	db	0FFh, 75h, 1Fh, 83h, 7Eh, 6, 0FFh, 75h, 19h, 0B9h, 0FFh, 0FFh
-	db	8Bh, 0D1h, 0B8h, 0, 0E8h, 0CDh, 21h, 0B8h, 0, 0E8h, 0CDh, 21h
-	db	0C7h, 46h, 0FCh, 0, 0, 89h, 46h, 0FEh, 0EBh, 1Fh, 8Bh, 4Eh, 8
-	db	8Bh, 56h, 6, 0B8h, 0, 0E8h, 0CDh, 21h, 0C7h, 46h, 0FCh, 0, 0, 89h
-	db	46h, 0FEh, 83h, 7Eh, 0FCh, 0, 73h, 6, 33h, 0D2h, 33h, 0C0h, 0EBh
-	db	6, 8Bh, 56h, 0FEh, 8Bh, 46h, 0FCh, 1Fh, 0C9h, 0CAh, 4, 0, 55h
-	db	8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Eh, 46h, 8, 0B8h, 0
-	db	49h, 0CDh, 21h, 3Dh, 0Ah, 0, 73h, 5, 0A1h, 90h, 3, 0EBh, 2, 33h
-	db	0C0h, 1Fh, 5Dh, 0CAh, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'Internal undefined error'
-	db	0, 'Unable to open file ', 27h, 25h, 73h, 27h, 0, 'Write failed, disk full?'
-	db	0, 'Out of memory', 0, 'DOS error, ax = %d', 0, 'Bad object file %s'
-	db	0, 'Invalid segment definition', 0, 'Illegal group definition: %s'
-	db	0, 'Table limit exceeded', 0, 'Group %s exceeds 64K', 0, 'Segment %s exceeds 64K'
-	db	0, 'Invalid '
+	db	0C0h, 1Fh, 5Dh, 0CAh, 8, 0
+__OVRGROUP:	aaa	;@0F68D
+	add	word ptr [bx+4501h], sp	;@0F68E
+	dec	bp	;@0F692
+	dec	bp	;@0F693
+	pop	ax	;@0F694
+	pop	ax	;@0F695
+	pop	ax	;@0F696
+	pop	ax	;@0F697
+	xor	byte ptr [bx+si], al	;@0F698
+	push	bp	;@0F69A
+	mov	bp, sp	;@0F69B
+	sub	sp, 102h	;@0F69D
+	push	ds	;@0F6A1
+	mov	ds, word ptr cs:L0F750+61	;@0F6A2
+	push	si	;@0F6A7
+	push	di	;@0F6A8
+	test	byte ptr ds:[28h], 1	;@0F6A9
+	je	@@2	;@0F6AE
+	test	byte ptr ds:[28h], 2	;@0F6B0
+	jne	@@1	;@0F6B5
+	jmp	@@6	;@0F6B7
+@@1:	mov	ax, word ptr ds:[26h]	;@0F6BA
+	jmp	@@8	;@0F6BD
+@@2:	push	ds	;@0F6C0
+	push	cs	;@0F6C1
+	pop	ds	;@0F6C2
+	mov	dx, 2961h	;@0F6C3
+	mov	ax, 3D00h	;@0F6C6
+	int	21h	;@0F6C9
+	pop	ds	;@0F6CB
+	mov	bx, ax	;@0F6CC
+	jb	@@4	;@0F6CE
+	mov	ax, 4400h	;@0F6D0
+	int	21h	;@0F6D3
+	jb	@@3	;@0F6D5
+	test	dx, 80h	;@0F6D7
+	je	@@3	;@0F6DB
+	mov	ax, 4407h	;@0F6DD
+	int	21h	;@0F6E0
+	jb	@@3	;@0F6E2
+	push	ax	;@0F6E4
+	mov	ah, 3Eh	;@0F6E5
+	int	21h	;@0F6E7
+	pop	ax	;@0F6E9
+	cmp	al, 0FFh	;@0F6EA
+	je	@@5	;@0F6EC
+@@3:	mov	ah, 3Eh	;@0F6EE
+	int	21h	;@0F6F0
+@@4:	jmp	@@7	;@0F6F2
+@@5:	mov	ax, 3567h	;@0F6F5
+	int	21h	;@0F6F8
+	mov	ax, es	;@0F6FA
+	or	ax, bx	;@0F6FC
+	je	@@4	;@0F6FE
+	mov	ah, 40h	;@0F700
+	call	L0F7E4	;@0F702
+	or	ah, ah	;@0F705
+	jne	@@4	;@0F707
+	mov	byte ptr ds:[28h], 1	;@0F709
+	mov	ah, 46h	;@0F70E
+	call	L0F7E4	;@0F710
+	or	ah, ah	;@0F713
+	jne	@@4	;@0F715
+	cmp	al, 32h	;@0F717
+	jb	@@4	;@0F719
+	mov	byte ptr ds:[29h], al	;@0F71B
+	mov	ah, 41h	;@0F71E
+	call	L0F7E4	;@0F720
+	or	ah, ah	;@0F723
+	jne	@@4	;@0F725
+	mov	word ptr ds:[20h], bx	;@0F727
+@@6:	mov	ah, 42h	;@0F72B
+	call	L0F7E4	;@0F72D
+	or	ah, ah	;@0F730
+	jne	@@7	;@0F732
+	mov	word ptr ds:[26h], bx	;@0F734
+	mov	word ptr ds:[22h], 0FFFFh	;@0F738
+	mov	ax, bx	;@0F73E
+	jmp	short @@8	;@0F740
+@@7:	xor	ax, ax	;@0F742
+	mov	byte ptr ds:[28h], 0	;@0F744
+@@8:	pop	di	;@0F749
+	pop	si	;@0F74A
+	pop	ds	;@0F74B
+	mov	sp, bp	;@0F74C
+	pop	bp	;@0F74E
+	retf	;@0F74F
+L0F750	db	55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 5Dh, 29h, 0F6h, 6, 28h, 0	;@0F750
+	db	1, 75h, 3, 0EBh, 4Eh, 90h, 0F6h, 6, 28h, 0, 2, 74h, 5, 33h, 0C0h
+	db	0EBh, 45h, 90h, 80h, 0Eh, 28h, 0, 2, 8Bh, 46h, 8, 0A3h, 24h, 0
+	db	8Bh, 5Eh, 6, 89h, 1Eh, 26h, 0, 8Bh, 56h, 0Ah, 0Bh, 0D2h, 75h, 0Eh
+	db	0B4h, 43h, 0E8h, 57h, 0, 0Ah, 0E4h, 75h, 1Fh, 80h, 0Eh, 28h, 0
+	db	4, 89h, 16h, 22h, 0, 0B4h, 47h, 0E8h, 45h, 0, 0Ah, 0E4h, 75h, 0Dh
+	db	8Bh, 16h, 22h, 0, 0B4h, 48h, 0E8h, 38h, 0, 8Ah, 0C4h, 0EBh, 3
+	db	0B8h, 0FFh, 0FFh, 1Fh, 5Dh, 0CAh, 6, 0, 55h, 8Bh, 0ECh, 1Eh, 2Eh
+	db	8Eh, 1Eh, 5Dh, 29h, 0F6h, 6, 28h, 0, 4, 74h, 19h, 8Bh, 16h, 22h
+	db	0, 83h, 0FAh, 0FFh, 74h, 10h, 0B4h, 45h, 0E8h, 0Eh, 0, 0C7h, 6
+	db	22h, 0, 0FFh, 0FFh, 0C6h, 6, 28h, 0, 0, 1Fh, 5Dh, 0CBh
+L0F7E4:	push	es	;@0F7E4
+	push	ds	;@0F7E5
+	push	di	;@0F7E6
+	push	si	;@0F7E7
+	pushf	;@0F7E8
+	push	dx	;@0F7E9
+	push	cx	;@0F7EA
+	push	bx	;@0F7EB
+	push	ax	;@0F7EC
+	mov	dx, sp	;@0F7ED
+	push	ss	;@0F7EF
+	pop	ds	;@0F7F0
+	mov	bx, 8	;@0F7F1
+	mov	ax, 0E367h	;@0F7F4
+	int	21h	;@0F7F7
+	pop	ax	;@0F7F9
+	pop	bx	;@0F7FA
+	pop	cx	;@0F7FB
+	pop	dx	;@0F7FC
+	popf	;@0F7FD
+	pop	si	;@0F7FE
+	pop	di	;@0F7FF
+	pop	ds	;@0F800
+	pop	es	;@0F801
+	ret	;@0F802
+	db	33h, 0C0h, 8Bh, 0D2h, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh	;@0F803
+	db	'])VW', 0F6h, 6, 32h, 0, 1, 75h, 3, 0E9h, 0B9h, 0, 0F6h, 6, 32h
+	db	0, 2, 74h, 5, 33h, 0C0h, 0E9h, 0B0h, 0, 80h, 0Eh, 32h, 0, 2, 8Bh
+	db	46h, 0Ah, 8Bh, 56h, 0Ch, 8Bh, 76h, 6, 8Bh, 7Eh, 8, 8Bh, 1Eh, 33h
+	db	0, 0Bh, 1Eh, 35h, 0, 74h, 43h, 8Bh, 0C6h, 8Bh, 0D7h, 5, 0FFh, 3
+	db	83h, 0D2h, 0, 0BBh, 0, 4, 0F7h, 0F3h, 92h, 0B4h, 9, 0FFh, 1Eh
+	db	33h, 0, 0Bh, 0C0h, 74h, 26h, 89h, 16h, 37h, 0, 0B4h, 0Ch, 0FFh
+	db	1Eh, 33h, 0, 0Bh, 0C0h, 74h, 18h, 89h, 1Eh, 2Ah, 0, 89h, 16h, 2Ch
+	db	0, 89h, 1Eh, 39h, 0, 89h, 16h, 3Bh, 0, 8Bh, 0C3h, 3, 0C6h, 13h
+	db	0D7h, 0EBh, 47h, 0EBh, 50h, 90h, 0A3h, 2Ah, 0, 89h, 16h, 2Ch, 0
+	db	33h, 0DBh, 8Eh, 0C3h, 1Eh, 0BBh, 77h, 1, 8Eh, 0DBh, 26h, 8Bh, 1Eh
+	db	64h, 0, 89h, 1Eh, 2Fh, 0, 26h, 8Bh, 1Eh, 66h, 0, 89h, 1Eh, 31h
+	db	0, 26h, 0C7h, 6, 64h, 0, 3Fh, 0, 26h, 0C7h, 6, 66h, 0, 77h, 1
+	db	0A3h, 3Ah, 0, 88h, 16h, 3Ch, 0, 3, 0C6h, 13h, 0D7h, 0A3h, 2Ch
+	db	0, 88h, 16h, 2Eh, 0, 1Fh, 0A3h, 2Eh, 0, 89h, 16h, 30h, 0, 33h
+	db	0C0h, 0EBh, 3, 0B8h, 0FFh, 0FFh, 5Fh, 5Eh, 1Fh, 5Dh, 0CAh, 8, 0
+	db	55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 5Dh, 29h, 80h, 3Eh, 32h, 0
+	db	0, 74h, 41h, 83h, 3Eh, 37h, 0, 0, 74h, 16h, 0B4h, 0Dh, 8Bh, 16h
+	db	37h, 0, 0FFh, 1Eh, 33h, 0, 0B4h, 0Ah, 8Bh, 16h, 37h, 0, 0FFh, 1Eh
+	db	33h, 0, 0EBh, 24h, 33h, 0C0h, 8Eh, 0C0h, 26h, 0A1h, 66h, 0, 3Dh
+	db	77h, 1, 75h, 17h, 1Eh, 8Eh, 0D8h, 0A1h, 2Fh, 0, 26h, 0A3h, 64h
+	db	0, 0A1h, 31h, 0, 26h, 0A3h, 66h, 0, 1Fh, 0C6h, 6, 32h, 0, 0, 1Fh
+	db	5Dh, 0CBh
+MOVE_EXTENDED_MEMORY:	push	ds	;@0F934
+	push	es	;@0F935
+	add	si, 1	;@0F936
+	adc	di, 0	;@0F939
+	and	si, -2	;@0F93C
+	cld	;@0F93F
+	mov	ds, word ptr cs:L0F750+61	;@0F940
+	cmp	word ptr ds:[37h], 0	;@0F945
+	db	74h, 6Ah	; je @@5	;@0F94A
+	mov	word ptr ds:[3Dh], si	;@0F94C
+	mov	word ptr ds:[3Fh], di	;@0F950
+	cmp	dl, 10h	;@0F954
+	jb	@@1	;@0F957
+	mov	si, word ptr ds:[37h]	;@0F959
+	mov	word ptr ds:[41h], si	;@0F95D
+	sub	ax, word ptr ds:[39h]	;@0F961
+	sbb	dx, word ptr ds:[3Bh]	;@0F965
+	jmp	@@2	;@0F969
+@@1:	mov	word ptr ds:[41h], 0	;@0F96C
+	ror	dx, 4	;@0F972
+@@2:	mov	word ptr ds:[43h], ax	;@0F975
+	mov	word ptr ds:[45h], dx	;@0F978
+	cmp	cl, 10h	;@0F97C
+	jb	@@3	;@0F97F
+	mov	si, word ptr ds:[37h]	;@0F981
+	mov	word ptr ds:[47h], si	;@0F985
+	sub	bx, word ptr ds:[39h]	;@0F989
+	sbb	cx, word ptr ds:[3Bh]	;@0F98D
+	jmp	@@4	;@0F991
+@@3:	mov	word ptr ds:[47h], 0	;@0F994
+	ror	cx, 4	;@0F99A
+@@4:	mov	word ptr ds:[49h], bx	;@0F99D
+	mov	word ptr ds:[4Bh], cx	;@0F9A1
+	mov	ah, 0Bh	;@0F9A5
+	db	8Dh, 36h, 3Dh, 0	; lea si, ds:[3Dh]	;@0F9A7
+	db	0FFh, 1Eh, 33h, 0	; call dword ptr ds:[33h]	;@0F9AB
+	or	ax, ax	;@0F9AF
+	db	75h, 29h	; jne @@7	;@0F9B1
+	stc	;@0F9B3
+	db	0EBh, 21h	; jmp short @@6	;@0F9B4
+@@5:	shr	di, 1	;@0F9B6
+	rcr	si, 1	;@0F9B8
+	mov	word ptr ds:[4Fh], ax	;@0F9BA
+	mov	byte ptr ds:[51h], dl	;@0F9BD
+	mov	word ptr ds:[57h], bx	;@0F9C1
+	mov	byte ptr ds:[59h], cl	;@0F9C5
+	mov	cx, si	;@0F9C9
+	db	8Dh, 36h, 3Dh, 0	; lea si, ds:[3Dh]	;@0F9CB
+	db	1Eh	; push ds	;@0F9CF
+	pop	es	;@0F9D0
+	mov	ah, 87h	;@0F9D1
+	int	15h	;@0F9D3
+	jae	@@7	;@0F9D5
+@@6:	sbb	ax, ax	;@0F9D7
+	stc	;@0F9D9
+	jmp	short @@8	;@0F9DA
+@@7:	xor	ax, ax	;@0F9DC
+@@8:	pop	es	;@0F9DE
+	pop	ds	;@0F9DF
+	ret	;@0F9E0
+CALLBACK_TABLE_SEG:	add	byte ptr [bx+si], al	;@0F9E1
+	add	byte ptr [bx+si], al	;@0F9E3
+L0F9E5:	pop	ax	;@0F9E5
+	mov	bx, sp	;@0F9E6
+	xchg	word ptr ss:[bx+8], ax	;@0F9E8
+	mov	bx, ax	;@0F9EC
+	mov	bl, byte ptr [bx+16h]	;@0F9EE
+	xor	bh, bh	;@0F9F1
+	shl	bx, 1	;@0F9F3
+	shl	bx, 1	;@0F9F5
+	mov	es, word ptr cs:L0FADD+4	;@0F9F7
+	call	dword ptr es:[bx]	;@0F9FC
+	ret	;@0F9FF
+	db	55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, ']).', 8Bh, 0Eh, 0B1h, 2Ch	;@0FA00
+	db	0E3h, 7Ah, 8Eh, 0C1h, 8Bh, 46h, 4, 8Bh, 56h, 6, 8Bh, 0Eh, 12h
+	db	0, 0D1h, 0E9h, 0D1h, 0E9h, 33h, 0DBh, '&9W', 2, 75h, 5, 26h, 39h
+	db	7, 74h, 52h, 83h, 0C3h, 4, 0E2h, 0F0h, 8Bh, 1Eh, 12h, 0, 3Bh, 1Eh
+	db	10h, 0, 72h, 28h, 81h, 0FBh, 0, 1, 72h, 5, 33h, 0DBh, 0EBh, 3Dh
+	db	90h, 0B8h, 0, 10h, 'PP.', 0FFh, 36h, 0B3h, 2Ch, 0B8h, 0B1h, 2Ch
+	db	50h, 83h, 0C3h, 10h, 53h, 9Ah, 28h, 19h, 0DFh, 0, 33h, 0DBh, 0Bh
+	db	0C0h, 75h, 1Fh, 2Eh, 8Eh, 6, 0B1h, 2Ch, 8Bh, 1Eh, 12h, 0, 8Bh
+	db	46h, 4, 26h, 89h, 7, 8Bh, 46h, 6, 26h, 89h, 47h, 2, 83h, 6, 12h
+	db	0, 4, 0D1h, 0EBh, 0D1h, 0EBh, 8Bh, 0C3h, 1Fh, 5Dh, 0C2h, 4, 0
+	db	2Eh, 8Eh, 6, '_)&', 0A0h, 8Eh, 3, 50h, 26h, 0C6h, 6, 8Eh, 3, 0
+	db	2Eh, 0FFh, 36h, 0B3h, 2Ch, 0B8h, 0B1h, 2Ch, 50h, 0B8h, 10h, 0
+	db	50h, 9Ah, 18h, 15h, 0DFh, 0, 2Eh, 8Eh, 6, '_)[&', 88h, 1Eh, 8Eh
+	db	3, 33h, 0DBh, 0Bh, 0C0h, 75h, 0C6h, 0C7h, 6, 10h, 0, 10h, 0, 0C7h
+	db	6, 12h, 0, 4, 0, 0EBh, 99h
+L0FACB:	mov	bx, sp	;@0FACB
+	xchg	word ptr ss:[bx+8], dx	;@0FACD
+	xchg	word ptr ss:[bx+6], ax	;@0FAD1
+	pop	bx	;@0FAD5
+	pop	es	;@0FAD6
+	pop	cx	;@0FAD7
+	push	dx	;@0FAD8
+	push	ax	;@0FAD9
+	push	cx	;@0FADA
+	push	es	;@0FADB
+	push	bx	;@0FADC
+L0FADD:	db	0EAh, 28h, 19h, 0DFh, 0	; ljmp 0xdf:0x1928	;@0FADD
+L0FAE2:	mov	bx, sp	;@0FAE2
+	xchg	word ptr ss:[bx+6], dx	;@0FAE4
+	xchg	word ptr ss:[bx+4], ax	;@0FAE8
+	pop	bx	;@0FAEC
+	pop	es	;@0FAED
+	push	dx	;@0FAEE
+	push	ax	;@0FAEF
+	xor	cx, cx	;@0FAF0
+	push	cx	;@0FAF2
+	push	es	;@0FAF3
+	push	bx	;@0FAF4
+	db	0EAh, 28h, 19h, 0DFh, 0	; ljmp 0xdf:0x1928	;@0FAF5
+RESIZE_POOL_BLOCK:	mov	dx, 1000h	;@0FAFA
+	mov	ax, dx	;@0FAFD
+	jmp	L0FACB	;@0FAFF
+	db	0BAh, 20h, 0, 8Bh, 0C2h, 0EBh, 0DAh, 33h, 0D2h, 0B8h, 20h, 0, 0EBh	;@0FB01
+	db	0D3h
+HEAP_MODE_SET_BIT13:	mov	dx, 2000h	;@0FB0F
+	mov	ax, dx	;@0FB12
+	jmp	L0FAE2	;@0FB14
+FIX_HEAP_NODE_LOW:	mov	dx, 8	;@0FB16
+	mov	ax, dx	;@0FB19
+	jmp	L0FAE2	;@0FB1B
+	db	0BAh, 10h, 0, 8Bh, 0C2h, 0EBh, 0BEh, 33h, 0D2h, 0B8h, 18h, 0, 0EBh	;@0FB1D
+	db	0B7h, 0BAh, 8, 8, 8Bh, 0C2h, 0EBh, 99h, 0BAh, 10h, 8, 8Bh, 0C2h
+	db	0EBh, 92h, 0BAh, 8, 20h, 8Bh, 0C2h, 0EBh, 0A2h, 0BAh, 40h, 0, 8Bh
+	db	0C2h, 0EBh, 9Bh
+HEAP_MODE_SET_BITS56:	mov	dx, 60h	;@0FB47
+	mov	ax, dx	;@0FB4A
+	jmp	L0FAE2	;@0FB4C
+	db	33h, 0D2h, 0B8h, 40h, 0, 0EBh, 8Dh, 0CBh, 0EAh, 0FCh, 15h, 0DFh	;@0FB4E
+	db	0
+RH_SELF_CALL_AFTER_OVR_CODE:	push	bp	;@0FB5B
+	mov	bp, sp	;@0FB5C
+	call	RH_SELF_CALL_AFTER_OVR_CODE	;@0FB5E
+	pop	bp	;@0FB61
+	ret	;@0FB62
+RH_SELF_CALL_BEFORE_DOS_IO:	push	bp	;@0FB63
+	mov	bp, sp	;@0FB64
+	call	RH_SELF_CALL_BEFORE_DOS_IO	;@0FB66
+	pop	bp	;@0FB69
+	ret	;@0FB6A
+DOS_ALLOC_FAR:	push	bp	;@0FB6B
+	mov	bp, sp	;@0FB6C
+	sub	sp, 4	;@0FB6E
+	push	ds	;@0FB71
+	mov	ax, 1A7h	;@0FB72
+	mov	ds, ax	;@0FB75
+	cmp	word ptr [bp+8], -1	;@0FB77
+	jne	@@1	;@0FB7B
+	cmp	word ptr [bp+6], -1	;@0FB7D
+	jne	@@1	;@0FB81
+	mov	cx, 0FFFFh	;@0FB83
+	mov	dx, cx	;@0FB86
+	mov	ax, 0E800h	;@0FB88
+	int	21h	;@0FB8B
+	mov	ax, 0E800h	;@0FB8D
+	int	21h	;@0FB90
+	mov	word ptr [bp-4], 0	;@0FB92
+	mov	word ptr [bp-2], ax	;@0FB97
+	jmp	short @@2	;@0FB9A
+@@1:	mov	cx, word ptr [bp+8]	;@0FB9C
+	mov	dx, word ptr [bp+6]	;@0FB9F
+	mov	ax, 0E800h	;@0FBA2
+	int	21h	;@0FBA5
+	mov	word ptr [bp-4], 0	;@0FBA7
+	mov	word ptr [bp-2], ax	;@0FBAC
+	cmp	word ptr [bp-4], 0	;@0FBAF
+	jae	@@2	;@0FBB3
+	xor	dx, dx	;@0FBB5
+	xor	ax, ax	;@0FBB7
+	jmp	short @@3	;@0FBB9
+@@2:	mov	dx, word ptr [bp-2]	;@0FBBB
+	mov	ax, word ptr [bp-4]	;@0FBBE
+@@3:	pop	ds	;@0FBC1
+	leave	;@0FBC2
+	retf	4	;@0FBC3
+DOS_FREE_FAR:	push	bp	;@0FBC6
+	mov	bp, sp	;@0FBC7
+	push	ds	;@0FBC9
+	mov	ax, 1A7h	;@0FBCA
+	mov	ds, ax	;@0FBCD
+	mov	es, word ptr [bp+8]	;@0FBCF
+	mov	ax, 4900h	;@0FBD2
+	int	21h	;@0FBD5
+	cmp	ax, 0Ah	;@0FBD7
+	jae	@@1	;@0FBDA
+	mov	ax, word ptr ds:[390h]	;@0FBDC
+	jmp	short @@2	;@0FBDF
+@@1:	xor	ax, ax	;@0FBE1
+@@2:	pop	ds	;@0FBE3
+	pop	bp	;@0FBE4
+	retf	4	;@0FBE5
+	db	8 dup (0)	;@0FBE8
+D1019_START:	dec	cx	;@0FBF0
+	outsb	;@0FBF1
+	db	74h, 65h	; je @@2+1	;@0FBF2
+	db	72h, 6Eh	; jb @@4	;@0FBF4
+	popa	;@0FBF6
+	insb	;@0FBF7
+	and	byte ptr [di+6Eh], dh	;@0FBF8
+	db	64h, 65h, 66h, 69h, 6Eh, 65h, 64h, 20h, 65h, 72h	; imul ebp, dword ptr [bp+65h], 72652064h	;@0FBFB
+	db	72h, 6Fh	; jb @@5+2	;@0FC05
+	jb	@@1	;@0FC07
+@@1:	push	bp	;@0FC09
+	outsb	;@0FC0A
+	popa	;@0FC0B
+	bound	bp, dword ptr [si+65h]	;@0FC0C
+	and	byte ptr [si+6Fh], dh	;@0FC0F
+	and	byte ptr [bx+70h], ch	;@0FC12
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FC15
+	and	byte ptr [bp+69h], ah	;@0FC17
+	insb	;@0FC1A
+	db	65h, 20h, 27h	; and byte ptr [bx], ah	;@0FC1B
+	db	25h, 73h, 27h	; and ax, 2773h	;@0FC1E
+	add	byte ptr [bx+72h], dl	;@0FC21
+	imul	si, word ptr [si+65h], 6620h	;@0FC24
+	popa	;@0FC29
+	imul	bp, word ptr [si+65h], 2C64h	;@0FC2A
+	and	byte ptr [si+69h], ah	;@0FC2F
+	db	73h, 6Bh	; jae @@7+5	;@0FC32
+	and	byte ptr [bp+75h], ah	;@0FC34
+	insb	;@0FC37
+	insb	;@0FC38
+	aas	;@0FC39
+	add	byte ptr [bx+75h], cl	;@0FC3A
+	db	74h, 20h	; je @@3+1	;@0FC3D
+	outsw	;@0FC3F
+	db	66h, 20h, 6Dh, 65h	; and byte ptr [di+65h], ch	;@0FC40
+	db	6Dh	; insw	;@0FC44
+	outsw	;@0FC45
+	db	72h, 79h	; jb @@9	;@0FC46
+	add	byte ptr [si+4Fh], al	;@0FC48
+	push	bx	;@0FC4B
+	and	byte ptr [di+72h], ah	;@0FC4C
+	db	72h, 6Fh	; jb @@8+1	;@0FC4F
+	db	72h, 2Ch	; jb @@6	;@0FC51
+	and	byte ptr [bx+di+78h], ah	;@0FC53
+	and	byte ptr [di], bh	;@0FC56
+@@2:	and	byte ptr [di], ah	;@0FC58
+	db	64h, 0, 42h, 61h	; add byte ptr [bp+si+61h], al	;@0FC5A
+@@3:	db	64h, 20h, 6Fh, 62h	; and byte ptr [bx+62h], ch	;@0FC5E
+	push	65h	;@0FC62
+@@4:	arpl	word ptr [si+20h], si	;@0FC64
+	db	66h, 69h, 6Ch, 65h, 20h, 25h, 73h, 0	; imul ebp, dword ptr [si+65h], 732520h	;@0FC67
+	dec	cx	;@0FC6F
+	outsb	;@0FC70
+	db	76h, 61h	; jbe @@10+1	;@0FC71
+	insb	;@0FC73
+@@5:	imul	sp, word ptr [si+20h], 6573h	;@0FC74
+	db	67h, 6Dh	; insw	;@0FC79
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FC7B
+	db	74h, 20h	; je @@7+5	;@0FC7D
+@@6:	db	64h, 65h, 66h, 69h, 6Eh, 69h, 74h, 69h, 6Fh, 6Eh	; imul ebp, dword ptr [bp+69h], 6E6F6974h	;@0FC7F
+	add	byte ptr [bx+di+6Ch], cl	;@0FC89
+	insb	;@0FC8C
+	db	65h, 67h, 61h	; popa	;@0FC8D
+	db	6Ch	; insb	;@0FC90
+	and	byte ptr [bx+72h], ah	;@0FC91
+	outsw	;@0FC94
+	db	75h, 70h	; jne L0FD07	;@0FC95
+	and	byte ptr [si+65h], ah	;@0FC97
+@@7:	db	66h, 69h, 6Eh, 69h, 74h, 69h, 6Fh, 6Eh	; imul ebp, dword ptr [bp+69h], 6E6F6974h	;@0FC9A
+	cmp	ah, byte ptr [bx+si]	;@0FCA2
+	and	ax, 73h	;@0FCA4
+	push	sp	;@0FCA7
+	popa	;@0FCA8
+	bound	bp, dword ptr [si+65h]	;@0FCA9
+	and	byte ptr [si+69h], ch	;@0FCAC
+	insw	;@0FCAF
+	imul	si, word ptr [si+20h], 7865h	;@0FCB0
+	arpl	word ptr [di+65h], sp	;@0FCB5
+	db	64h, 65h, 64h, 0, 47h, 72h	; add byte ptr [bx+72h], al	;@0FCB8
+	db	6Fh	; outsw	;@0FCBE
+@@8:	db	75h, 70h	; jne L0FD30+1	;@0FCBF
+@@9:	and	byte ptr [di], ah	;@0FCC1
+	db	73h, 20h	; jae @@11+1	;@0FCC3
+	db	65h, 78h, 63h	; js L0FD2B	;@0FCC5
+	db	65h, 65h, 64h, 73h, 20h	; jae @@12	;@0FCC8
+	db	36h, 34h, 4Bh	; xor al, 4Bh	;@0FCCD
+	add	byte ptr [bp+di+65h], dl	;@0FCD0
+@@10:	db	67h, 6Dh	; insw	;@0FCD3
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FCD5
+	db	74h, 20h	; je L0FCF9	;@0FCD7
+	and	ax, 2073h	;@0FCD9
+	db	65h, 78h, 63h	; js L0FD42	;@0FCDC
+	db	65h, 65h, 64h, 73h, 20h	; jae L0FD03+1	;@0FCDF
+@@11:	db	36h, 34h, 4Bh	; xor al, 4Bh	;@0FCE4
+	db	0, 49h, 6Eh	; add byte ptr [bx+di+6Eh], cl	;@0FCE7
+	db	76h, 61h	; jbe L0FD4D	;@0FCEA
+	insb	;@0FCEC
+@@12:	db	69h, 64h, 20h	; imul sp, word ptr [si+20h], 6E69h	;@0FCED
 Y0CE30	ends
 
 Y0FCF0	segment para public 'CODE'
 	assume	cs:Y0FCF0
-	db	'initial stack offset', 0, 'Bad version number in parameter block'	;@0FCF0
-	db	0, '%s (%d) : Syntax error', 0, '%s (%d) : File read error', 0
-	db	'%s (%d) : Missing internal name', 0, '%s (%d) : Incompatible attribute'
-	db	0, 'Segment alignment factor too small', 0, 'Segment too large for segment table'
-	db	0, 'Cannot generate COM file : stack segment present', 0, 'Cannot generate COM file : program exceeds 64K'
-	db	0, 'Cannot generate COM file : invalid initial entry p', 'oint address'
-	db	0, 'Cannot generate COM file : segment-relocatable ite', 'ms present'
-	db	0, 'Cannot generate COM file : data below initial CS:I', 'P defined'
-	db	0, 'Relocation offset overflow', 0, 'Not enough memory', 0, 'Unknown option'
-	db	0, 'Bad character in parameters', 0, 'Relocation table overflow'
-	db	0, '32-bit record encountered', 0, 'Internal linker error %d'
-	db	0, 'Debugging information overflow; try fewer modules ', 'with debug info'
-	db	0, 'Limit of 254 segments for new executable file exce', 'eded'
-	db	0, 'Stub program exceeds 64K', 0, 'Relocation item exceeds 1Me'
+	db	'initial s'	;@0FCF0
+L0FCF9:	db	74h, 61h	; je L0FD5C	;@0FCF9
+	arpl	word ptr [bp+di+20h], bp	;@0FCFB
+	outsw	;@0FCFE
+	db	66h, 66h, 73h, 65h	; jae L0FD67+1	;@0FCFF
+L0FD03:	db	74h, 0	; je @@1	;@0FD03
+@@1:	inc	dx	;@0FD05
+	popa	;@0FD06
+L0FD07:	db	64h, 20h, 76h, 65h	; and byte ptr [bp+65h], dh	;@0FD07
+	db	72h, 73h	; jb L0FD7F+1	;@0FD0B
+	imul	bp, word ptr [bx+6Eh], 6E20h	;@0FD0D
+	db	75h, 6Dh	; jne L0FD81	;@0FD12
+	bound	sp, dword ptr [di+72h]	;@0FD14
+	and	byte ptr [bx+di+6Eh], ch	;@0FD17
+	and	byte ptr [bx+si+61h], dh	;@0FD1A
+	db	72h, 61h	; jb L0FD7F+1	;@0FD1D
+	insw	;@0FD1F
+	db	65h, 74h, 65h	; je L0FD88	;@0FD20
+	db	72h, 20h	; jb L0FD45	;@0FD23
+	bound	bp, dword ptr [si+6Fh]	;@0FD25
+	db	63h, 6Bh, 0	; arpl word ptr [bp+di], bp	;@0FD28
+L0FD2B:	db	25h, 73h, 20h	; and ax, 2073h	;@0FD2B
+	sub	byte ptr [di], ah	;@0FD2E
+L0FD30:	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@0FD30
+	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@0FD33
+	push	bx	;@0FD35
+	db	79h, 6Eh	; jns L0FDA6	;@0FD36
+	db	74h, 61h	; je L0FD97+4	;@0FD38
+	db	78h, 20h	; js L0FD5C	;@0FD3A
+	db	65h, 72h, 72h	; jb L0FDB1	;@0FD3C
+	db	6Fh	; outsw	;@0FD3F
+	jb	L0FD42	;@0FD40
+L0FD42:	and	ax, 2073h	;@0FD42
+L0FD45:	sub	byte ptr [di], ah	;@0FD45
+	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@0FD47
+	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@0FD4A
+	inc	si	;@0FD4C
+L0FD4D:	imul	bp, word ptr [si+65h], 7220h	;@0FD4D
+	db	65h, 61h	; popa	;@0FD52
+	db	64h, 20h, 65h, 72h	; and byte ptr [di+72h], ah	;@0FD54
+	db	72h, 6Fh	; jb L0FDC8+1	;@0FD58
+	jb	L0FD5C	;@0FD5A
+L0FD5C:	and	ax, 2073h	;@0FD5C
+	sub	byte ptr [di], ah	;@0FD5F
+	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@0FD61
+	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@0FD64
+	dec	bp	;@0FD66
+L0FD67:	imul	si, word ptr [bp+di+73h], 6E69h	;@0FD67
+	db	67h, 20h, 69h, 6Eh	; and byte ptr [ecx+6Eh], ch	;@0FD6C
+	db	74h, 65h	; je L0FDD6+1	;@0FD70
+	db	72h, 6Eh	; jb L0FDE0+2	;@0FD72
+	popa	;@0FD74
+	insb	;@0FD75
+	and	byte ptr [bp+61h], ch	;@0FD76
+	insw	;@0FD79
+	db	65h, 0, 25h	; add byte ptr [di], ah	;@0FD7A
+	db	73h, 20h	; jae L0FD9F	;@0FD7D
+L0FD7F:	sub	byte ptr [di], ah	;@0FD7F
+L0FD81:	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@0FD81
+	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@0FD84
+	dec	cx	;@0FD86
+	outsb	;@0FD87
+L0FD88:	arpl	word ptr [bx+6Dh], bp	;@0FD88
+	db	70h, 61h	; jo L0FDEE	;@0FD8B
+	db	74h, 69h	; je L0FDF7+1	;@0FD8D
+	bound	bp, dword ptr [si+65h]	;@0FD8F
+	and	byte ptr [bx+di+74h], ah	;@0FD92
+	db	74h, 72h	; je L0FE09	;@0FD95
+L0FD97:	imul	sp, word ptr [bp+si+75h], 6574h	;@0FD97
+	add	byte ptr [bp+di+65h], dl	;@0FD9C
+L0FD9F:	db	67h, 6Dh	; insw	;@0FD9F
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FDA1
+	db	74h, 20h	; je L0FDC4+1	;@0FDA3
+	popa	;@0FDA5
+L0FDA6:	insb	;@0FDA6
+	imul	sp, word ptr [bx+6Eh], 656Dh	;@0FDA7
+	outsb	;@0FDAC
+	db	74h, 20h	; je L0FDCE+1	;@0FDAD
+	db	66h, 61h	; popal	;@0FDAF
+L0FDB1:	arpl	word ptr [si+6Fh], si	;@0FDB1
+	db	72h, 20h	; jb L0FDD6	;@0FDB4
+	db	74h, 6Fh	; je L0FE27	;@0FDB6
+	outsw	;@0FDB8
+	and	byte ptr [bp+di+6Dh], dh	;@0FDB9
+	popa	;@0FDBC
+	insb	;@0FDBD
+	insb	;@0FDBE
+	add	byte ptr [bp+di+65h], dl	;@0FDBF
+	db	67h, 6Dh	; insw	;@0FDC2
+L0FDC4:	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FDC4
+	db	74h, 20h	; je L0FDE8	;@0FDC6
+L0FDC8:	db	74h, 6Fh	; je L0FE37+2	;@0FDC8
+	outsw	;@0FDCA
+	and	byte ptr [si+61h], ch	;@0FDCB
+L0FDCE:	db	72h, 67h	; jb L0FE37	;@0FDCE
+	db	65h, 20h, 66h, 6Fh	; and byte ptr [bp+6Fh], ah	;@0FDD0
+	db	72h, 20h	; jb L0FDF6	;@0FDD4
+L0FDD6:	db	73h, 65h	; jae L0FE3D	;@0FDD6
+	db	67h, 6Dh	; insw	;@0FDD8
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FDDA
+	db	74h, 20h	; je L0FDFE	;@0FDDC
+	db	74h, 61h	; je L0FE40+1	;@0FDDE
+L0FDE0:	bound	bp, dword ptr [si+65h]	;@0FDE0
+	add	byte ptr [bp+di+61h], al	;@0FDE3
+	outsb	;@0FDE6
+	outsb	;@0FDE7
+L0FDE8:	outsw	;@0FDE8
+	db	74h, 20h	; je L0FE0B	;@0FDE9
+	db	67h, 65h, 6Eh	; outsb	;@0FDEB
+L0FDEE:	db	65h, 72h, 61h	; jb L0FE51+1	;@0FDEE
+	db	74h, 65h	; je L0FE57+1	;@0FDF1
+	and	byte ptr [bp+di+4Fh], al	;@0FDF3
+L0FDF6:	dec	bp	;@0FDF6
+L0FDF7:	and	byte ptr [bp+69h], ah	;@0FDF7
+	insb	;@0FDFA
+	db	65h, 20h, 3Ah	; and byte ptr [bp+si], bh	;@0FDFB
+L0FDFE:	db	20h, 73h, 74h	; and byte ptr [bp+di+74h], dh	;@0FDFE
+	popa	;@0FE01
+	arpl	word ptr [bp+di+20h], bp	;@0FE02
+	db	73h, 65h	; jae L0FE69+3	;@0FE05
+	db	67h, 6Dh	; insw	;@0FE07
+L0FE09:	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FE09
+L0FE0B:	db	74h, 20h	; je L0FE2C+1	;@0FE0B
+	db	70h, 72h	; jo L0FE80+1	;@0FE0D
+	db	65h, 73h, 65h	; jae L0FE77	;@0FE0F
+	db	6Eh	; outsb	;@0FE12
+	je	@@1	;@0FE13
+@@1:	inc	bx	;@0FE15
+	popa	;@0FE16
+	outsb	;@0FE17
+	outsb	;@0FE18
+	outsw	;@0FE19
+	db	74h, 20h	; je L0FE3A+2	;@0FE1A
+	db	67h, 65h, 6Eh	; outsb	;@0FE1C
+	db	65h, 72h, 61h	; jb L0FE82+1	;@0FE1F
+	db	74h, 65h	; je L0FE88+1	;@0FE22
+	and	byte ptr [bp+di+4Fh], al	;@0FE24
+L0FE27:	dec	bp	;@0FE27
+	and	byte ptr [bp+69h], ah	;@0FE28
+	insb	;@0FE2B
+L0FE2C:	db	65h, 20h, 3Ah	; and byte ptr [bp+si], bh	;@0FE2C
+	db	20h, 70h, 72h	; and byte ptr [bx+si+72h], dh	;@0FE2F
+	outsw	;@0FE32
+	db	67h, 72h, 61h	; jb L0FE96+1	;@0FE33
+	db	6Dh	; insw	;@0FE36
+L0FE37:	and	byte ptr [di+78h], ah	;@0FE37
+L0FE3A:	arpl	word ptr [di+65h], sp	;@0FE3A
+L0FE3D:	db	64h, 73h, 20h	; jae L0FE5E+2	;@0FE3D
+L0FE40:	db	36h, 34h, 4Bh	; xor al, 4Bh	;@0FE40
+	add	byte ptr [bp+di+61h], al	;@0FE43
+	outsb	;@0FE46
+	outsb	;@0FE47
+	outsw	;@0FE48
+	db	74h, 20h	; je L0FE69+2	;@0FE49
+	db	67h, 65h, 6Eh	; outsb	;@0FE4B
+	db	65h, 72h, 61h	; jb L0FEB1+1	;@0FE4E
+L0FE51:	db	74h, 65h	; je L0FEB8	;@0FE51
+	and	byte ptr [bp+di+4Fh], al	;@0FE53
+	dec	bp	;@0FE56
+L0FE57:	and	byte ptr [bp+69h], ah	;@0FE57
+	insb	;@0FE5A
+	db	65h, 20h, 3Ah	; and byte ptr [bp+si], bh	;@0FE5B
+L0FE5E:	db	20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@0FE5E
+	db	76h, 61h	; jbe L0FEC4	;@0FE61
+	insb	;@0FE63
+	imul	sp, word ptr [si+20h], 6E69h	;@0FE64
+L0FE69:	imul	si, word ptr [si+69h], 6C61h	;@0FE69
+	and	byte ptr [di+6Eh], ah	;@0FE6E
+	db	74h, 72h	; je L0FEE4+1	;@0FE71
+	db	79h, 20h	; jns L0FE95	;@0FE73
+	db	70h, 6Fh	; jo L0FEE6	;@0FE75
+L0FE77:	imul	bp, word ptr [bp+74h], 6120h	;@0FE77
+	db	64h, 64h, 72h, 65h	; jb L0FEE4+1	;@0FE7C
+L0FE80:	db	73h, 73h	; jae L0FEF3+2	;@0FE80
+L0FE82:	add	byte ptr [bp+di+61h], al	;@0FE82
+	outsb	;@0FE85
+	outsb	;@0FE86
+	outsw	;@0FE87
+L0FE88:	db	74h, 20h	; je L0FEAA	;@0FE88
+	db	67h, 65h, 6Eh	; outsb	;@0FE8A
+	db	65h, 72h, 61h	; jb L0FEF0+1	;@0FE8D
+	db	74h, 65h	; je L0FEF6+1	;@0FE90
+	and	byte ptr [bp+di+4Fh], al	;@0FE92
+L0FE95:	dec	bp	;@0FE95
+L0FE96:	and	byte ptr [bp+69h], ah	;@0FE96
+	insb	;@0FE99
+	db	65h, 20h, 3Ah	; and byte ptr [bp+si], bh	;@0FE9A
+	db	20h, 73h, 65h	; and byte ptr [bp+di+65h], dh	;@0FE9D
+	db	67h, 6Dh	; insw	;@0FEA0
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FEA2
+	db	74h, 2Dh	; je L0FED3	;@0FEA4
+	db	72h, 65h	; jb L0FF0C+1	;@0FEA6
+	insb	;@0FEA8
+	outsw	;@0FEA9
+L0FEAA:	arpl	word ptr [bx+di+74h], sp	;@0FEAA
+	popa	;@0FEAD
+	bound	bp, dword ptr [si+65h]	;@0FEAE
+L0FEB1:	and	byte ptr [bx+di+74h], ch	;@0FEB1
+	db	65h, 6Dh	; insw	;@0FEB4
+	db	73h, 20h	; jae L0FED7+1	;@0FEB6
+L0FEB8:	db	70h, 72h	; jo L0FF2B+1	;@0FEB8
+	db	65h, 73h, 65h	; jae L0FF20+2	;@0FEBA
+	db	6Eh	; outsb	;@0FEBD
+	je	@@1	;@0FEBE
+@@1:	inc	bx	;@0FEC0
+	popa	;@0FEC1
+	outsb	;@0FEC2
+	outsb	;@0FEC3
+L0FEC4:	outsw	;@0FEC4
+	db	74h, 20h	; je L0FEE6+1	;@0FEC5
+	db	67h, 65h, 6Eh	; outsb	;@0FEC7
+	db	65h, 72h, 61h	; jb L0FF2B+3	;@0FECA
+	db	74h, 65h	; je L0FF33+1	;@0FECD
+	and	byte ptr [bp+di+4Fh], al	;@0FECF
+	dec	bp	;@0FED2
+L0FED3:	and	byte ptr [bp+69h], ah	;@0FED3
+	insb	;@0FED6
+L0FED7:	db	65h, 20h, 3Ah	; and byte ptr [bp+si], bh	;@0FED7
+	db	20h, 64h, 61h	; and byte ptr [si+61h], ah	;@0FEDA
+	db	74h, 61h	; je L0FF3F+1	;@0FEDD
+	and	byte ptr [bp+si+65h], ah	;@0FEDF
+	insb	;@0FEE2
+	outsw	;@0FEE3
+L0FEE4:	ja	L0FF03+3	;@0FEE4
+L0FEE6:	imul	bp, word ptr [bp+69h], 6974h	;@0FEE6
+	popa	;@0FEEB
+	insb	;@0FEEC
+	and	byte ptr [bp+di+53h], al	;@0FEED
+L0FEF0:	cmp	cl, byte ptr [bx+di+50h]	;@0FEF0
+L0FEF3:	and	byte ptr [si+65h], ah	;@0FEF3
+L0FEF6:	db	66h, 69h, 6Eh, 65h, 64h, 0, 52h, 65h	; imul ebp, dword ptr [bp+65h], 65520064h	;@0FEF6
+	insb	;@0FEFE
+	outsw	;@0FEFF
+	arpl	word ptr [bx+di+74h], sp	;@0FF00
+L0FF03:	imul	bp, word ptr [bx+6Eh], 6F20h	;@0FF03
+	db	66h, 66h, 73h, 65h	; jae L0FF70+1	;@0FF08
+L0FF0C:	db	74h, 20h	; je L0FF2B+3	;@0FF0C
+	outsw	;@0FF0E
+	db	76h, 65h	; jbe L0FF75+1	;@0FF0F
+	db	72h, 66h	; jb L0FF77+2	;@0FF11
+	insb	;@0FF13
+	outsw	;@0FF14
+	ja	@@1	;@0FF15
+@@1:	dec	si	;@0FF17
+	outsw	;@0FF18
+	db	74h, 20h	; je L0FF3A+1	;@0FF19
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FF1B
+	outsw	;@0FF1D
+	db	75h, 67h	; jne L0FF86+1	;@0FF1E
+L0FF20:	push	6D20h	;@0FF20
+	db	65h, 6Dh	; insw	;@0FF23
+	db	6Fh	; outsw	;@0FF25
+	db	72h, 79h	; jb L0FFA1	;@0FF26
+	add	byte ptr [di+6Eh], dl	;@0FF28
+L0FF2B:	imul	bp, word ptr [bp+6Fh], 77h	;@0FF2B
+	outsb	;@0FF2F
+	and	byte ptr [bx+70h], ch	;@0FF30
+L0FF33:	db	74h, 69h	; je L0FF9E	;@0FF33
+	outsw	;@0FF35
+	outsb	;@0FF36
+	add	byte ptr [bp+si+61h], al	;@0FF37
+L0FF3A:	db	64h, 20h, 63h, 68h	; and byte ptr [bp+di+68h], ah	;@0FF3A
+	db	61h	; popa	;@0FF3E
+L0FF3F:	db	72h, 61h	; jb L0FFA2	;@0FF3F
+	arpl	word ptr [si+65h], si	;@0FF41
+	db	72h, 20h	; jb @@1+2	;@0FF44
+	imul	bp, word ptr [bp+20h], 6170h	;@0FF46
+	db	72h, 61h	; jb L0FFAD+1	;@0FF4B
+	insw	;@0FF4D
+	db	65h, 74h, 65h	; je L0FFB6	;@0FF4E
+	db	72h, 73h	; jb L0FFC5+1	;@0FF51
+	add	byte ptr [bp+si+65h], dl	;@0FF53
+	insb	;@0FF56
+	outsw	;@0FF57
+	arpl	word ptr [bx+di+74h], sp	;@0FF58
+	imul	bp, word ptr [bx+6Eh], 7420h	;@0FF5B
+	popa	;@0FF60
+	bound	bp, dword ptr [si+65h]	;@0FF61
+@@1:	and	byte ptr [bx+76h], ch	;@0FF64
+	db	65h, 72h, 66h	; jb L0FFD0	;@0FF67
+	db	6Ch	; insb	;@0FF6A
+	outsw	;@0FF6B
+	ja	@@2	;@0FF6C
+@@2:	xor	si, word ptr [bp+si]	;@0FF6E
+L0FF70:	sub	ax, 6962h	;@0FF70
+	db	74h, 20h	; je L0FF94+1	;@0FF73
+L0FF75:	db	72h, 65h	; jb L0FFDA+2	;@0FF75
+L0FF77:	arpl	word ptr [bx+72h], bp	;@0FF77
+	db	64h, 20h, 65h, 6Eh	; and byte ptr [di+6Eh], ah	;@0FF7A
+	db	63h, 6Fh, 75h	; arpl word ptr [bx+75h], bp	;@0FF7E
+	outsb	;@0FF81
+	db	74h, 65h	; je L0FFE6+3	;@0FF82
+	db	72h, 65h	; jb L0FFEB	;@0FF84
+L0FF86:	db	64h, 0, 49h, 6Eh	; add byte ptr [bx+di+6Eh], cl	;@0FF86
+	db	74h, 65h	; je L0FFF0+1	;@0FF8A
+	db	72h, 6Eh	; jb L0FFFB+1	;@0FF8C
+	popa	;@0FF8E
+	insb	;@0FF8F
+	and	byte ptr [si+69h], ch	;@0FF90
+	outsb	;@0FF93
+L0FF94:	imul	sp, word ptr [di+72h], 20h	;@0FF94
+	db	65h, 72h, 72h	; jb L1000B+2	;@0FF98
+	db	6Fh	; outsw	;@0FF9B
+	db	72h, 20h	; jb L0FFBE	;@0FF9C
+L0FF9E:	and	ax, 64h	;@0FF9E
+L0FFA1:	inc	sp	;@0FFA1
+L0FFA2:	db	65h, 62h, 75h, 67h	; bound si, dword ptr [di+67h]	;@0FFA2
+	db	67h, 69h, 6Eh, 67h, 20h, 69h	; imul bp, word ptr [esi+67h], 6920h	;@0FFA6
+	outsb	;@0FFAC
+L0FFAD:	db	66h, 6Fh	; outsd	;@0FFAD
+	db	72h, 6Dh	; jb L1001E	;@0FFAF
+	popa	;@0FFB1
+	db	74h, 69h	; je L1001C+1	;@0FFB2
+	outsw	;@0FFB4
+	outsb	;@0FFB5
+L0FFB6:	and	byte ptr [bx+76h], ch	;@0FFB6
+	db	65h, 72h, 66h	; jb L10022	;@0FFB9
+	db	6Ch	; insb	;@0FFBC
+	outsw	;@0FFBD
+L0FFBE:	db	77h, 3Bh	; ja L0FFFB	;@0FFBE
+	and	byte ptr [si+72h], dh	;@0FFC0
+	db	79h, 20h	; jns L0FFE5	;@0FFC3
+L0FFC5:	db	66h, 65h, 77h, 65h	; ja L1002C+2	;@0FFC5
+	db	72h, 20h	; jb L0FFEB	;@0FFC9
+	insw	;@0FFCB
+	outsw	;@0FFCC
+	db	64h, 75h, 6Ch	; jne L1003A+2	;@0FFCD
+L0FFD0:	db	65h, 73h, 20h	; jae L0FFF2+1	;@0FFD0
+	db	77h, 69h	; ja L1003A+4	;@0FFD3
+	db	74h, 68h	; je L1003F	;@0FFD5
+	and	byte ptr [si+65h], ah	;@0FFD7
+L0FFDA:	bound	si, dword ptr [di+67h]	;@0FFDA
+	and	byte ptr [bx+di+6Eh], ch	;@0FFDD
+	db	66h, 6Fh	; outsd	;@0FFE0
+	add	byte ptr [si+69h], cl	;@0FFE2
+L0FFE5:	insw	;@0FFE5
+L0FFE6:	imul	si, word ptr [si+20h], 666Fh	;@0FFE6
+L0FFEB:	and	byte ptr [bp+si], dh	;@0FFEB
+	xor	ax, 2034h	;@0FFED
+L0FFF0:	db	73h, 65h	; jae L10057	;@0FFF0
+L0FFF2:	db	67h, 6Dh	; insw	;@0FFF2
+	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@0FFF4
+	db	74h, 73h	; je L1006A+1	;@0FFF6
+	and	byte ptr [bp+6Fh], ah	;@0FFF8
+L0FFFB:	db	72h, 20h	; jb L1001C+1	;@0FFFB
+	outsb	;@0FFFD
+	db	65h, 77h, 20h	; ja L10021	;@0FFFE
+	db	65h, 78h, 65h	; js L10069	;@10001
+	arpl	word ptr [di+74h], si	;@10004
+	popa	;@10007
+	bound	bp, dword ptr [si+65h]	;@10008
+L1000B:	and	byte ptr [bp+69h], ah	;@1000B
+	insb	;@1000E
+	db	65h, 20h, 65h, 78h	; and byte ptr [di+78h], ah	;@1000F
+	db	63h, 65h, 65h	; arpl word ptr [di+65h], sp	;@10013
+	db	64h, 65h, 64h, 0, 53h, 74h	; add byte ptr [bp+di+74h], dl	;@10016
+L1001C:	db	75h, 62h	; jne L1007F+1	;@1001C
+L1001E:	and	byte ptr [bx+si+72h], dh	;@1001E
+L10021:	outsw	;@10021
+L10022:	db	67h, 72h, 61h	; jb L10086	;@10022
+	db	6Dh	; insw	;@10025
+	and	byte ptr [di+78h], ah	;@10026
+	arpl	word ptr [di+65h], sp	;@10029
+L1002C:	db	64h, 73h, 20h	; jae L1004E+1	;@1002C
+	db	36h, 34h, 4Bh	; xor al, 4Bh	;@1002F
+	add	byte ptr [bp+si+65h], dl	;@10032
+	insb	;@10035
+	outsw	;@10036
+	arpl	word ptr [bx+di+74h], sp	;@10037
+L1003A:	imul	bp, word ptr [bx+6Eh], 6920h	;@1003A
+L1003F:	db	74h, 65h	; je L100A5+1	;@1003F
+	insw	;@10041
+	and	byte ptr [di+78h], ah	;@10042
+	arpl	word ptr [di+65h], sp	;@10045
+	db	64h, 73h, 20h	; jae L1006A+1	;@10048
+	db	31h, 4Dh, 65h	; xor word ptr [di+65h], cx	;@1004B
 L1004E:	db	67h, 20h, 44h, 4Fh, 53h	; and byte ptr [edi+ecx+53h], al	;@1004E
 	and	byte ptr [si+69h], ch	;@10053
 	insw	;@10056
-	db	69h, 74h, 0, 46h, 69h	; imul si, word ptr [si], 6946h	;@10057
-	db	78h, 75h	; js @@11	;@1005C
-	db	70h, 20h	; jo @@2+1	;@1005E
+L10057:	db	69h, 74h, 0, 46h, 69h	; imul si, word ptr [si], 6946h	;@10057
+	db	78h, 75h	; js L100D3	;@1005C
+	db	70h, 20h	; jo L1007F+1	;@1005E
 	outsw	;@10060
-	db	76h, 65h	; jbe @@9	;@10061
-	db	72h, 66h	; jb @@10+1	;@10063
+	db	76h, 65h	; jbe L100C8	;@10061
+	db	72h, 66h	; jb L100CA+1	;@10063
 	insb	;@10065
 	outsw	;@10066
-	db	77h, 20h	; ja @@3+3	;@10067
-	popa	;@10069
-	db	74h, 20h	; je @@4+1	;@1006A
+	db	77h, 20h	; ja L10086+3	;@10067
+L10069:	popa	;@10069
+L1006A:	db	74h, 20h	; je L1008B+1	;@1006A
 	and	ax, 2C73h	;@1006C
 	and	byte ptr [si+61h], dh	;@1006F
-	db	72h, 67h	; jb @@12+4	;@10072
-	db	65h, 74h, 20h	; je @@5+7	;@10074
+	db	72h, 67h	; jb L100D7+4	;@10072
+	db	65h, 74h, 20h	; je L10090+7	;@10074
 	db	3Dh, 20h, 25h	; cmp ax, 2520h	;@10077
 	jae	@@1	;@1007A
 @@1:	and	ax, 2073h	;@1007C
-@@2:	imul	si, word ptr [bp+di+20h], 7564h	;@1007F
-	db	70h, 6Ch	; jo @@13	;@10084
-@@3:	imul	sp, word ptr [bp+di+61h], 6574h	;@10086
-@@4:	db	64h, 0, 25h	; add byte ptr [di], ah	;@1008B
-	db	73h, 20h	; jae @@6+4	;@1008E
-@@5:	db	64h, 65h, 66h, 69h, 6Eh, 65h, 64h, 20h, 69h, 6Eh	; imul ebp, dword ptr [bp+65h], 6E692064h	;@10090
+L1007F:	imul	si, word ptr [bp+di+20h], 7564h	;@1007F
+	db	70h, 6Ch	; jo L100F2	;@10084
+L10086:	imul	sp, word ptr [bp+di+61h], 6574h	;@10086
+L1008B:	db	64h, 0, 25h	; add byte ptr [di], ah	;@1008B
+	db	73h, 20h	; jae L100AC+4	;@1008E
+L10090:	db	64h, 65h, 66h, 69h, 6Eh, 65h, 64h, 20h, 69h, 6Eh	; imul ebp, dword ptr [bp+65h], 6E692064h	;@10090
 	and	byte ptr [di+6Fh], ch	;@1009A
-	db	64h, 75h, 6Ch	; jne @@18	;@1009D
+	db	64h, 75h, 6Ch	; jne L1010C	;@1009D
 	db	65h, 20h, 25h	; and byte ptr [di], ah	;@100A0
-	db	73h, 20h	; jae @@7	;@100A3
-	imul	si, word ptr [bp+di+20h], 7564h	;@100A5
-	db	70h, 6Ch	; jo @@19+1	;@100AA
-@@6:	imul	sp, word ptr [bp+di+61h], 6574h	;@100AC
+	db	73h, 20h	; jae L100C5	;@100A3
+L100A5:	imul	si, word ptr [bp+di+20h], 7564h	;@100A5
+	db	70h, 6Ch	; jo L10117+1	;@100AA
+L100AC:	imul	sp, word ptr [bp+di+61h], 6574h	;@100AC
 	db	64h, 0, 55h, 6Eh	; add byte ptr [di+6Eh], dl	;@100B1
 	db	64h, 65h, 66h, 69h, 6Eh, 65h, 64h, 20h, 73h, 79h	; imul ebp, dword ptr [bp+65h], 79732064h	;@100B5
 	db	6Dh	; insw	;@100BF
 	bound	bp, dword ptr [bx+6Ch]	;@100C0
 	and	byte ptr [di], ah	;@100C3
-@@7:	jae	@@8	;@100C5
-@@8:	push	ax	;@100C7
-@@9:	db	72h, 6Fh	; jb @@26	;@100C8
-@@10:	db	67h, 72h, 61h	; jb @@24+3	;@100CA
+L100C5:	jae	@@1	;@100C5
+@@1:	push	ax	;@100C7
+L100C8:	db	72h, 6Fh	; jb L10139	;@100C8
+L100CA:	db	67h, 72h, 61h	; jb L1012B+3	;@100CA
 	db	6Dh	; insw	;@100CD
 	and	byte ptr [di+6Eh], ah	;@100CE
-	db	74h, 72h	; je @@27	;@100D1
-@@11:	db	79h, 20h	; jns @@14	;@100D3
-	db	70h, 6Fh	; jo @@27+1	;@100D5
-@@12:	imul	bp, word ptr [bp+74h], 6D20h	;@100D7
+	db	74h, 72h	; je L10145	;@100D1
+L100D3:	db	79h, 20h	; jns L100F5	;@100D3
+	db	70h, 6Fh	; jo L10145+1	;@100D5
+L100D7:	imul	bp, word ptr [bp+74h], 6D20h	;@100D7
 	popa	;@100DC
-	db	79h, 20h	; jns @@16	;@100DD
+	db	79h, 20h	; jns L100FF	;@100DD
 	outsb	;@100DF
 	outsw	;@100E0
-	db	74h, 20h	; je @@17+2	;@100E1
-	db	72h, 65h	; jb @@28+2	;@100E3
-	db	73h, 69h	; jae @@29	;@100E5
+	db	74h, 20h	; je L10101+2	;@100E1
+	db	72h, 65h	; jb L10148+2	;@100E3
+	db	73h, 69h	; jae L10150	;@100E5
 	db	64h, 65h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@100E7
 	db	20h, 61h, 6Eh	; and byte ptr [bx+di+6Eh], ah	;@100EC
 	and	byte ptr [bx+76h], ch	;@100EF
-@@13:	db	65h, 72h, 6Ch	; jb @@30+1	;@100F2
-@@14:	db	61h	; popa	;@100F5
-	jns	@@15	;@100F6
-@@15:	push	sp	;@100F8
+L100F2:	db	65h, 72h, 6Ch	; jb L10160+1	;@100F2
+L100F5:	db	61h	; popa	;@100F5
+	jns	@@1	;@100F6
+@@1:	push	sp	;@100F8
 	outsw	;@100F9
 	outsw	;@100FA
 	and	byte ptr [di+61h], ch	;@100FB
 	outsb	;@100FE
-@@16:	db	79h, 20h	; jns @@21+1	;@100FF
-@@17:	db	65h, 72h, 72h	; jb @@33	;@10101
+L100FF:	db	79h, 20h	; jns L10120+1	;@100FF
+L10101:	db	65h, 72h, 72h	; jb L10176	;@10101
 	db	6Fh	; outsw	;@10104
-	db	72h, 20h	; jb @@22	;@10105
+	db	72h, 20h	; jb L10127	;@10105
 	outsw	;@10107
-	db	72h, 20h	; jb @@23+1	;@10108
-	db	77h, 61h	; ja @@32+1	;@1010A
-@@18:	db	72h, 6Eh	; jb @@34+2	;@1010C
+	db	72h, 20h	; jb L10129+1	;@10108
+	db	77h, 61h	; ja L1016C+1	;@1010A
+L1010C:	db	72h, 6Eh	; jb L1017A+2	;@1010C
 	imul	bp, word ptr [bp+67h], 6D20h	;@1010E
-	db	65h, 73h, 73h	; jae @@36+1	;@10113
+	db	65h, 73h, 73h	; jae L10188+1	;@10113
 	db	61h	; popa	;@10116
-@@19:	db	67h, 65h, 73h, 0	; jae @@20	;@10117
-@@20:	db	49h	; dec cx	;@1011B
+L10117:	db	67h, 65h, 73h, 0	; jae @@1	;@10117
+@@1:	db	49h	; dec cx	;@1011B
 	outsb	;@1011C
-	db	76h, 61h	; jbe @@35	;@1011D
+	db	76h, 61h	; jbe L10180	;@1011D
 	insb	;@1011F
-@@21:	imul	sp, word ptr [si+20h], 6E65h	;@10120
-	db	74h, 72h	; je @@39+3	;@10125
-@@22:	db	79h, 20h	; jns @@28+1	;@10127
-@@23:	db	70h, 6Fh	; jo @@39+4	;@10129
-@@24:	imul	bp, word ptr [bp+74h], 6F20h	;@1012B
-	db	66h, 66h, 73h, 65h	; jae @@39+3	;@10130
-	db	74h, 0	; je @@25	;@10134
-@@25:	inc	bx	;@10136
+L10120:	imul	sp, word ptr [si+20h], 6E65h	;@10120
+	db	74h, 72h	; je L10196+3	;@10125
+L10127:	db	79h, 20h	; jns L10148+1	;@10127
+L10129:	db	70h, 6Fh	; jo L10196+4	;@10129
+L1012B:	imul	bp, word ptr [bp+74h], 6F20h	;@1012B
+	db	66h, 66h, 73h, 65h	; jae L10196+3	;@10130
+	db	74h, 0	; je @@1	;@10134
+@@1:	inc	bx	;@10136
 	outsw	;@10137
 	insw	;@10138
-@@26:	insw	;@10139
+L10139:	insw	;@10139
 	outsw	;@1013A
 	outsb	;@1013B
 	and	byte ptr [bp+di+65h], dh	;@1013C
 	db	67h, 6Dh	; insw	;@1013F
 	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@10141
-	db	74h, 20h	; je @@31+1	;@10143
-@@27:	db	65h, 78h, 63h	; js @@40	;@10145
-@@28:	db	65h, 65h, 64h, 73h, 20h	; jae @@32+1	;@10148
+	db	74h, 20h	; je L10164+1	;@10143
+L10145:	db	65h, 78h, 63h	; js L101AB	;@10145
+L10148:	db	65h, 65h, 64h, 73h, 20h	; jae L1016C+1	;@10148
 	db	36h, 34h, 4Bh	; xor al, 4Bh	;@1014D
-@@29:	db	0, 49h, 6Eh	; add byte ptr [bx+di+6Eh], cl	;@10150
-	db	76h, 61h	; jbe @@41+4	;@10153
+L10150:	db	0, 49h, 6Eh	; add byte ptr [bx+di+6Eh], cl	;@10150
+	db	76h, 61h	; jbe L101B2+4	;@10153
 	insb	;@10155
 	imul	sp, word ptr [si+20h], 6973h	;@10156
-	db	7Ah, 65h	; jp @@43	;@1015B
+	db	7Ah, 65h	; jp L101C2	;@1015B
 	and	byte ptr [bp+di+70h], dh	;@1015D
-@@30:	db	65h, 63h, 69h, 66h	; arpl word ptr [bx+di+66h], bp	;@10160
-@@31:	db	69h, 65h, 64h, 20h, 66h	; imul sp, word ptr [di+64h], 6620h	;@10164
+L10160:	db	65h, 63h, 69h, 66h	; arpl word ptr [bx+di+66h], bp	;@10160
+L10164:	db	69h, 65h, 64h, 20h, 66h	; imul sp, word ptr [di+64h], 6620h	;@10164
 	outsw	;@10169
-	db	72h, 20h	; jb @@37+2	;@1016A
-@@32:	db	73h, 65h	; jae @@45+1	;@1016C
+	db	72h, 20h	; jb L1018A+2	;@1016A
+L1016C:	db	73h, 65h	; jae L101D2+1	;@1016C
 	db	67h, 6Dh	; insw	;@1016E
 	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@10170
-	db	74h, 20h	; je @@38+1	;@10172
-	db	70h, 61h	; jo @@46	;@10174
-@@33:	arpl	word ptr [bp+di+69h], bp	;@10176
+	db	74h, 20h	; je L10193+1	;@10172
+	db	70h, 61h	; jo L101D7	;@10174
+L10176:	arpl	word ptr [bp+di+69h], bp	;@10176
 	outsb	;@10179
-@@34:	db	67h, 0, 41h, 75h	; add byte ptr [ecx+75h], al	;@1017A
-	db	74h, 6Fh	; je @@50	;@1017E
-@@35:	insw	;@10180
+L1017A:	db	67h, 0, 41h, 75h	; add byte ptr [ecx+75h], al	;@1017A
+	db	74h, 6Fh	; je L101EF	;@1017E
+L10180:	insw	;@10180
 	popa	;@10181
-	db	74h, 69h	; je @@49	;@10182
+	db	74h, 69h	; je L101ED	;@10182
 	arpl	word ptr [bx+si], sp	;@10184
 	db	64h, 61h	; popa	;@10186
-@@36:	db	74h, 61h	; je @@48	;@10188
-@@37:	and	byte ptr [bp+di+65h], dh	;@1018A
+L10188:	db	74h, 61h	; je L101EB	;@10188
+L1018A:	and	byte ptr [bp+di+65h], dh	;@1018A
 	db	67h, 6Dh	; insw	;@1018D
 	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@1018F
-	db	74h, 20h	; je @@41+1	;@10191
-@@38:	db	65h, 78h, 63h	; js @@51+1	;@10193
-@@39:	db	65h, 65h, 64h, 73h, 20h	; jae @@42+1	;@10196
+	db	74h, 20h	; je L101B2+1	;@10191
+L10193:	db	65h, 78h, 63h	; js L101F8+1	;@10193
+L10196:	db	65h, 65h, 64h, 73h, 20h	; jae L101BA+1	;@10196
 	db	36h, 34h, 4Bh	; xor al, 4Bh	;@1019B
 	db	0, 49h, 6Eh	; add byte ptr [bx+di+6Eh], cl	;@1019E
-	db	76h, 61h	; jbe @@52	;@101A1
+	db	76h, 61h	; jbe L10204	;@101A1
 	insb	;@101A3
 	imul	sp, word ptr [si+20h], 6973h	;@101A4
-	db	7Ah, 65h	; jp @@54	;@101A9
-@@40:	and	byte ptr [bp+di+70h], dh	;@101AB
+	db	7Ah, 65h	; jp L10210	;@101A9
+L101AB:	and	byte ptr [bp+di+70h], dh	;@101AB
 	db	65h, 63h, 69h, 66h	; arpl word ptr [bx+di+66h], bp	;@101AE
-@@41:	db	69h, 65h, 64h, 20h, 66h	; imul sp, word ptr [di+64h], 6620h	;@101B2
+L101B2:	db	69h, 65h, 64h, 20h, 66h	; imul sp, word ptr [di+64h], 6620h	;@101B2
 	outsw	;@101B7
-	db	72h, 20h	; jb @@46+3	;@101B8
-@@42:	db	73h, 65h	; jae @@55+7	;@101BA
+	db	72h, 20h	; jb L101D7+3	;@101B8
+L101BA:	db	73h, 65h	; jae L1021A+7	;@101BA
 	db	67h, 6Dh	; insw	;@101BC
 	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@101BE
-	db	74h, 20h	; je @@47	;@101C0
-@@43:	popa	;@101C2
+	db	74h, 20h	; je L101E2	;@101C0
+L101C2:	popa	;@101C2
 	insb	;@101C3
 	imul	sp, word ptr [bx+6Eh], 656Dh	;@101C4
 	outsb	;@101C9
-	je	@@44	;@101CA
-@@44:	dec	cx	;@101CC
+	je	@@1	;@101CA
+@@1:	dec	cx	;@101CC
 	insw	;@101CD
-	db	70h, 6Fh	; jo @@58	;@101CE
-	db	72h, 74h	; jb @@59	;@101D0
-@@45:	db	65h, 64h, 20h, 72h, 65h	; and byte ptr [bp+si+65h], dh	;@101D2
-@@46:	db	66h, 65h, 72h, 65h	; jb @@58+1	;@101D7
+	db	70h, 6Fh	; jo L1023F	;@101CE
+	db	72h, 74h	; jb L10246	;@101D0
+L101D2:	db	65h, 64h, 20h, 72h, 65h	; and byte ptr [bp+si+65h], dh	;@101D2
+L101D7:	db	66h, 65h, 72h, 65h	; jb L1023F+1	;@101D7
 	outsb	;@101DB
 	arpl	word ptr [di+73h], sp	;@101DC
 	and	byte ptr [bp+72h], ah	;@101DF
-@@47:	outsw	;@101E2
+L101E2:	outsw	;@101E2
 	insw	;@101E3
 	and	byte ptr [bp+49h], dl	;@101E4
 	push	dx	;@101E7
 	inc	sp	;@101E8
 	inc	bp	;@101E9
 	inc	si	;@101EA
-@@48:	db	73h, 20h	; jae @@53+4	;@101EB
-@@49:	outsb	;@101ED
+L101EB:	db	73h, 20h	; jae L10209+4	;@101EB
+L101ED:	outsb	;@101ED
 	outsw	;@101EE
-@@50:	db	74h, 20h	; je @@54+1	;@101EF
-	db	73h, 75h	; jae @@63+1	;@101F1
-	db	70h, 70h	; jo @@62+1	;@101F3
+L101EF:	db	74h, 20h	; je L10210+1	;@101EF
+	db	73h, 75h	; jae L10267+1	;@101F1
+	db	70h, 70h	; jo L10264+1	;@101F3
 	outsw	;@101F5
-	db	72h, 74h	; jb @@64	;@101F6
-@@51:	db	65h, 64h, 0, 55h, 73h	; add byte ptr [di+73h], dl	;@101F8
-	db	65h, 72h, 20h	; jb @@55+6	;@101FD
+	db	72h, 74h	; jb L1026C	;@101F6
+L101F8:	db	65h, 64h, 0, 55h, 73h	; add byte ptr [di+73h], dl	;@101F8
+	db	65h, 72h, 20h	; jb L1021A+6	;@101FD
 	inc	dx	;@10200
-	db	72h, 65h	; jb @@63+1	;@10201
+	db	72h, 65h	; jb L10267+1	;@10201
 	popa	;@10203
-@@52:	imul	ax, word ptr [bx+si], 25h	;@10204
-	db	73h, 20h	; jae @@56+2	;@10207
-@@53:	imul	si, word ptr [bp+di+20h], 7564h	;@10209
-	db	70h, 6Ch	; jo @@65+2	;@1020E
-@@54:	imul	sp, word ptr [bp+di+61h], 6574h	;@10210
+L10204:	imul	ax, word ptr [bx+si], 25h	;@10204
+	db	73h, 20h	; jae L10227+2	;@10207
+L10209:	imul	si, word ptr [bp+di+20h], 7564h	;@10209
+	db	70h, 6Ch	; jo L1027A+2	;@1020E
+L10210:	imul	sp, word ptr [bp+di+61h], 6574h	;@10210
 	db	64h, 0, 25h	; add byte ptr [di], ah	;@10215
-	db	73h, 20h	; jae @@57+4	;@10218
-@@55:	db	64h, 65h, 66h, 69h, 6Eh, 65h, 64h, 20h, 69h, 6Eh	; imul ebp, dword ptr [bp+65h], 6E692064h	;@1021A
+	db	73h, 20h	; jae L10236+4	;@10218
+L1021A:	db	64h, 65h, 66h, 69h, 6Eh, 65h, 64h, 20h, 69h, 6Eh	; imul ebp, dword ptr [bp+65h], 6E692064h	;@1021A
 	and	byte ptr [di+6Fh], ch	;@10224
-@@56:	db	64h, 75h, 6Ch	; jne @@67+1	;@10227
+L10227:	db	64h, 75h, 6Ch	; jne L10295+1	;@10227
 	db	65h, 20h, 25h	; and byte ptr [di], ah	;@1022A
-	db	73h, 20h	; jae @@60+1	;@1022D
+	db	73h, 20h	; jae L1024E+1	;@1022D
 	imul	si, word ptr [bp+di+20h], 7564h	;@1022F
-	db	70h, 6Ch	; jo @@69	;@10234
-@@57:	imul	sp, word ptr [bp+di+61h], 6574h	;@10236
+	db	70h, 6Ch	; jo L102A2	;@10234
+L10236:	imul	sp, word ptr [bp+di+61h], 6574h	;@10236
 	db	64h, 0, 4Eh, 6Fh	; add byte ptr [bp+6Fh], cl	;@1023B
-@@58:	db	20h, 73h, 74h	; and byte ptr [bp+di+74h], dh	;@1023F
+L1023F:	db	20h, 73h, 74h	; and byte ptr [bp+di+74h], dh	;@1023F
 	popa	;@10242
 	db	63h, 6Bh, 0	; arpl word ptr [bp+di], bp	;@10243
-@@59:	db	25h, 73h, 20h	; and ax, 2073h	;@10246
+L10246:	db	25h, 73h, 20h	; and ax, 2073h	;@10246
 	arpl	word ptr [bx+6Eh], bp	;@10249
 	db	66h, 6Ch	; insb	;@1024C
-@@60:	db	69h, 63h, 74h, 73h, 20h	; imul sp, word ptr [bp+di+74h], 2073h	;@1024E
-	db	77h, 69h	; ja @@73	;@10253
-	db	74h, 68h	; je @@73+1	;@10255
+L1024E:	db	69h, 63h, 74h, 73h, 20h	; imul sp, word ptr [bp+di+74h], 2073h	;@1024E
+	db	77h, 69h	; ja L102BE	;@10253
+	db	74h, 68h	; je L102BE+1	;@10255
 	and	byte ptr [di+6Fh], ch	;@10257
-	db	64h, 75h, 6Ch	; jne @@75	;@1025A
+	db	64h, 75h, 6Ch	; jne L102C9	;@1025A
 	db	65h, 20h, 25h	; and byte ptr [di], ah	;@1025D
-	jae	@@61	;@10260
-@@61:	dec	si	;@10262
+	jae	@@1	;@10260
+@@1:	dec	si	;@10262
 	outsw	;@10263
-@@62:	and	byte ptr [bp+di+74h], dh	;@10264
-@@63:	db	75h, 62h	; jne @@75+2	;@10267
+L10264:	and	byte ptr [bp+di+74h], dh	;@10264
+L10267:	db	75h, 62h	; jne L102C9+2	;@10267
 	and	byte ptr [bp+6Fh], ah	;@10269
-@@64:	db	72h, 20h	; jb @@66+1	;@1026C
+L1026C:	db	72h, 20h	; jb L1028D+1	;@1026C
 	db	66h, 69h, 78h, 75h, 70h, 20h, 61h, 74h	; imul edi, dword ptr [bx+si+75h], 74612070h	;@1026E
 	and	byte ptr [di], ah	;@10276
-	db	73h, 3Ah	; jae @@71	;@10278
-@@65:	and	ax, 73h	;@1027A
+	db	73h, 3Ah	; jae L102B4	;@10278
+L1027A:	and	ax, 73h	;@1027A
 	push	bx	;@1027D
 	db	65h, 67h, 6Dh	; insw	;@1027E
 	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@10281
-	je	@@70+1	;@10283
+	je	L102A4+1	;@10283
 	and	ax, 2073h	;@10285
 	imul	si, word ptr [bp+di+20h], 6E69h	;@10288
-@@66:	and	byte ptr [si+77h], dh	;@1028D
+L1028D:	and	byte ptr [si+77h], dh	;@1028D
 	outsw	;@10290
 	and	byte ptr [bx+72h], ah	;@10291
 	outsw	;@10294
-@@67:	db	75h, 70h	; jne @@80	;@10295
-	db	73h, 3Ah	; jae @@76+2	;@10297
+L10295:	db	75h, 70h	; jne L10307	;@10295
+	db	73h, 3Ah	; jae L102D1+2	;@10297
 	and	byte ptr [di], ah	;@10299
-	jae	@@68	;@1029B
-@@68:	inc	di	;@1029D
-	db	72h, 6Fh	; jb @@82	;@1029E
-	db	75h, 70h	; jne @@83+1	;@102A0
-@@69:	and	byte ptr [di], ah	;@102A2
-@@70:	jae	@@74+2	;@102A4
+	jae	@@1	;@1029B
+@@1:	inc	di	;@1029D
+	db	72h, 6Fh	; jb L1030F	;@1029E
+	db	75h, 70h	; jne L10311+1	;@102A0
+L102A2:	and	byte ptr [di], ah	;@102A2
+L102A4:	jae	L102C4+2	;@102A4
 	outsw	;@102A6
-	db	76h, 65h	; jbe @@81+4	;@102A7
-	db	72h, 6Ch	; jb @@84+1	;@102A9
+	db	76h, 65h	; jbe L1030A+4	;@102A7
+	db	72h, 6Ch	; jb L10316+1	;@102A9
 	popa	;@102AB
-	db	70h, 73h	; jo @@86	;@102AC
+	db	70h, 73h	; jo L10321	;@102AC
 	and	byte ptr [bx+72h], ah	;@102AE
 	outsw	;@102B1
-	db	75h, 70h	; jne @@86+3	;@102B2
-@@71:	and	byte ptr [di], ah	;@102B4
-	jae	@@72	;@102B6
-@@72:	dec	di	;@102B8
-	db	76h, 65h	; jbe @@85+1	;@102B9
-	db	72h, 6Ch	; jb @@87+1	;@102BB
+	db	75h, 70h	; jne L10321+3	;@102B2
+L102B4:	and	byte ptr [di], ah	;@102B4
+	jae	@@1	;@102B6
+@@1:	dec	di	;@102B8
+	db	76h, 65h	; jbe L1031F+1	;@102B9
+	db	72h, 6Ch	; jb L10328+1	;@102BB
 	popa	;@102BD
-@@73:	db	79h, 73h	; jns @@89	;@102BE
+L102BE:	db	79h, 73h	; jns L10333	;@102BE
 	and	byte ptr [bx+65h], ah	;@102C0
 	outsb	;@102C3
-@@74:	db	65h, 72h, 61h	; jb @@87	;@102C4
-	db	74h, 65h	; je @@88	;@102C7
-@@75:	db	64h, 20h, 61h, 6Eh	; and byte ptr [bx+di+6Eh], ah	;@102C9
+L102C4:	db	65h, 72h, 61h	; jb L10328	;@102C4
+	db	74h, 65h	; je L1032E	;@102C7
+L102C9:	db	64h, 20h, 61h, 6Eh	; and byte ptr [bx+di+6Eh], ah	;@102C9
 	db	64h, 20h, 6Eh, 6Fh	; and byte ptr [bp+6Fh], ch	;@102CD
-@@76:	and	byte ptr [bx+76h], ch	;@102D1
-	db	65h, 72h, 6Ch	; jb @@91+3	;@102D4
+L102D1:	and	byte ptr [bx+76h], ch	;@102D1
+	db	65h, 72h, 6Ch	; jb L10340+3	;@102D4
 	db	61h	; popa	;@102D7
-	db	79h, 20h	; jns @@77	;@102D8
+	db	79h, 20h	; jns @@1	;@102D8
 	insw	;@102DA
 	popa	;@102DB
 	outsb	;@102DC
 	popa	;@102DD
-	db	67h, 65h, 72h, 20h	; jb @@78+1	;@102DE
+	db	67h, 65h, 72h, 20h	; jb @@2+1	;@102DE
 	db	69h, 6Eh, 63h, 6Ch, 75h	; imul bp, word ptr [bp+63h], 756Ch	;@102E2
 	db	64h, 65h, 64h, 0, 4Eh, 6Fh	; add byte ptr [bp+6Fh], cl	;@102E7
 	db	20h, 61h, 75h	; and byte ptr [bx+di+75h], ah	;@102ED
-	db	74h, 6Fh	; je @@96+1	;@102F0
+	db	74h, 6Fh	; je L10360+1	;@102F0
 	insw	;@102F2
 	popa	;@102F3
-	db	74h, 69h	; je @@95+1	;@102F4
+	db	74h, 69h	; je L1035E+1	;@102F4
 	arpl	word ptr [bx+si], sp	;@102F6
 	db	64h, 61h	; popa	;@102F8
-@@77:	db	74h, 61h	; je @@94+2	;@102FA
+@@1:	db	74h, 61h	; je L1035B+2	;@102FA
 	and	byte ptr [bp+di+65h], dh	;@102FC
 	db	67h, 6Dh	; insw	;@102FF
-@@78:	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@10301
-	je	@@79	;@10303
-@@79:	dec	cx	;@10305
+@@2:	db	65h, 6Eh	; outs dx, byte ptr gs:[si]	;@10301
+	je	@@3	;@10303
+@@3:	dec	cx	;@10305
 	outsb	;@10306
-@@80:	db	76h, 61h	; jbe @@97	;@10307
+L10307:	db	76h, 61h	; jbe L1036A	;@10307
 	insb	;@10309
-@@81:	imul	sp, word ptr [si+20h], 6E65h	;@1030A
-@@82:	db	74h, 72h	; je @@98	;@1030F
-@@83:	jns	@@89	;@10311
+L1030A:	imul	sp, word ptr [si+20h], 6E65h	;@1030A
+L1030F:	db	74h, 72h	; je L10383	;@1030F
+L10311:	jns	L10333	;@10311
 	popa	;@10313
-	je	@@90+1	;@10314
-@@84:	and	ax, 3A78h	;@10316
+	je	L10335+1	;@10314
+L10316:	and	ax, 3A78h	;@10316
 	and	ax, 3B78h	;@10319
 	and	byte ptr [bx+di+70h], ah	;@1031C
-@@85:	db	70h, 6Ch	; jo @@99+5	;@1031F
-@@86:	imul	sp, word ptr [bp+di+61h], 6974h	;@10321
+L1031F:	db	70h, 6Ch	; jo L10388+5	;@1031F
+L10321:	imul	sp, word ptr [bp+di+61h], 6974h	;@10321
 	outsw	;@10326
 	outsb	;@10327
-@@87:	and	byte ptr [di+61h], ch	;@10328
-	db	79h, 20h	; jns @@92	;@1032B
+L10328:	and	byte ptr [di+61h], ch	;@10328
+	db	79h, 20h	; jns L1034D	;@1032B
 	outsb	;@1032D
-@@88:	outsw	;@1032E
-	db	74h, 20h	; je @@93+1	;@1032F
-	db	77h, 6Fh	; ja @@101+1	;@10331
-@@89:	db	72h, 6Bh	; jb @@100+3	;@10333
-@@90:	and	byte ptr [bx+di+6Eh], ch	;@10335
+L1032E:	outsw	;@1032E
+	db	74h, 20h	; je L10350+1	;@1032F
+	db	77h, 6Fh	; ja L103A1+1	;@10331
+L10333:	db	72h, 6Bh	; jb L1039D+3	;@10333
+L10335:	and	byte ptr [bx+di+6Eh], ch	;@10335
 	and	byte ptr [bp+si+65h], dh	;@10338
 	popa	;@1033B
 	insb	;@1033C
 	and	byte ptr [di+6Fh], ch	;@1033D
-@@91:	db	64h, 65h, 0, 41h, 74h	; add byte ptr [bx+di+74h], al	;@10340
-	db	74h, 65h	; je @@102	;@10345
+L10340:	db	64h, 65h, 0, 41h, 74h	; add byte ptr [bx+di+74h], al	;@10340
+	db	74h, 65h	; je L103AC	;@10345
 	insw	;@10347
-	db	70h, 74h	; jo @@104+2	;@10348
+	db	70h, 74h	; jo L103BC+2	;@10348
 	and	byte ptr [si+6Fh], dh	;@1034A
-@@92:	and	byte ptr [di+78h], ah	;@1034D
-@@93:	db	70h, 6Fh	; jo @@105	;@10350
-	db	72h, 74h	; jb @@106+4	;@10352
+L1034D:	and	byte ptr [di+78h], ah	;@1034D
+L10350:	db	70h, 6Fh	; jo L103C1	;@10350
+	db	72h, 74h	; jb L103C4+4	;@10352
 	and	byte ptr [bp+6Fh], ch	;@10354
 	outsb	;@10357
 	sub	ax, 7570h	;@10358
-@@94:	bound	bp, dword ptr [si+69h]	;@1035B
-@@95:	arpl	word ptr [bx+si], sp	;@1035E
-@@96:	db	73h, 79h	; jae @@108+1	;@10360
+L1035B:	bound	bp, dword ptr [si+69h]	;@1035B
+L1035E:	arpl	word ptr [bx+si], sp	;@1035E
+L10360:	db	73h, 79h	; jae L103DA+1	;@10360
 	insw	;@10362
 	bound	bp, dword ptr [bx+6Ch]	;@10363
 	and	byte ptr [di], ah	;@10366
-	jae	@@97	;@10368
-@@97:	dec	si	;@1036A
+	jae	L1036A	;@10368
+L1036A:	dec	si	;@1036A
 	outsw	;@1036B
 	and	byte ptr [bx+si+72h], dh	;@1036C
 	outsw	;@1036F
-	db	67h, 72h, 61h	; jb @@107	;@10370
+	db	67h, 72h, 61h	; jb L103D4	;@10370
 	db	6Dh	; insw	;@10373
 	and	byte ptr [bp+di+74h], dh	;@10374
 	popa	;@10377
-	db	72h, 74h	; jb @@110+1	;@10378
+	db	72h, 74h	; jb L103ED+1	;@10378
 	imul	bp, word ptr [bp+67h], 6120h	;@1037A
-	db	64h, 64h, 72h, 65h	; jb @@109	;@1037F
-@@98:	db	73h, 73h	; jae @@111+2	;@10383
+	db	64h, 64h, 72h, 65h	; jb L103E8	;@1037F
+L10383:	db	73h, 73h	; jae L103F6+2	;@10383
 	and	byte ptr [si+65h], ah	;@10385
-@@99:	db	66h, 69h, 6Eh, 65h, 64h, 0, 4Fh, 76h	; imul ebp, dword ptr [bp+65h], 764F0064h	;@10388
-	db	65h, 72h, 6Ch	; jb @@112+1	;@10390
+L10388:	db	66h, 69h, 6Eh, 65h, 64h, 0, 4Fh, 76h	; imul ebp, dword ptr [bp+65h], 764F0064h	;@10388
+	db	65h, 72h, 6Ch	; jb L103FE+1	;@10390
 	db	61h	; popa	;@10393
-	db	79h, 73h	; jns @@114+2	;@10394
+	db	79h, 73h	; jns L10407+2	;@10394
 	and	byte ptr [bx+di+67h], ch	;@10396
 	outsb	;@10399
 	outsw	;@1039A
-	db	72h, 65h	; jb @@113+1	;@1039B
-@@100:	db	64h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@1039D
-@@101:	db	20h, 6Eh, 65h	; and byte ptr [bp+65h], ch	;@103A1
-	db	77h, 20h	; ja @@106+2	;@103A4
-	db	65h, 78h, 65h	; js @@115+2	;@103A6
+	db	72h, 65h	; jb L10401+1	;@1039B
+L1039D:	db	64h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@1039D
+L103A1:	db	20h, 6Eh, 65h	; and byte ptr [bp+65h], ch	;@103A1
+	db	77h, 20h	; ja L103C4+2	;@103A4
+	db	65h, 78h, 65h	; js L1040C+2	;@103A6
 	db	63h, 75h, 74h	; arpl word ptr [di+74h], si	;@103A9
-@@102:	popa	;@103AC
+L103AC:	popa	;@103AC
 	bound	bp, dword ptr [si+65h]	;@103AD
 	and	byte ptr [bx+di+6Dh], ch	;@103B0
 	popa	;@103B3
-	db	67h, 65h, 73h, 0	; jae @@103	;@103B4
-@@103:	db	44h	; inc sp	;@103B8
-	db	75h, 70h	; jne @@116	;@103B9
+	db	67h, 65h, 73h, 0	; jae @@1	;@103B4
+@@1:	db	44h	; inc sp	;@103B8
+	db	75h, 70h	; jne L1042B	;@103B9
 	insb	;@103BB
-@@104:	imul	sp, word ptr [bp+di+61h], 6574h	;@103BC
-@@105:	and	byte ptr [bx+72h], ch	;@103C1
-@@106:	db	64h, 69h, 6Eh, 61h, 6Ch, 20h	; imul bp, word ptr [bp+61h], 206Ch	;@103C4
+L103BC:	imul	sp, word ptr [bp+di+61h], 6574h	;@103BC
+L103C1:	and	byte ptr [bx+72h], ch	;@103C1
+L103C4:	db	64h, 69h, 6Eh, 61h, 6Ch, 20h	; imul bp, word ptr [bp+61h], 206Ch	;@103C4
 	db	28h, 25h	; sub byte ptr [di], ah	;@103CA
 	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@103CC
 	db	69h, 6Eh, 20h, 65h, 78h	; imul bp, word ptr [bp+20h], 7865h	;@103CF
-@@107:	db	70h, 6Fh	; jo @@118+3	;@103D4
-	db	72h, 74h	; jb @@119	;@103D6
-	jae	@@108	;@103D8
-@@108:	and	ax, 2073h	;@103DA
+L103D4:	db	70h, 6Fh	; jo L10442+3	;@103D4
+	db	72h, 74h	; jb L1044C	;@103D6
+	jae	L103DA	;@103D8
+L103DA:	and	ax, 2073h	;@103DA
 	sub	byte ptr [di], ah	;@103DD
 	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@103DF
 	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@103E2
 	inc	sp	;@103E4
-	db	75h, 70h	; jne @@120+3	;@103E5
+	db	75h, 70h	; jne L10454+3	;@103E5
 	insb	;@103E7
-@@109:	imul	sp, word ptr [bp+di+61h], 6574h	;@103E8
-@@110:	and	byte ptr [di+78h], ah	;@103ED
-	db	74h, 65h	; je @@120+3	;@103F0
-	db	72h, 6Eh	; jb @@122	;@103F2
+L103E8:	imul	sp, word ptr [bp+di+61h], 6574h	;@103E8
+L103ED:	and	byte ptr [di+78h], ah	;@103ED
+	db	74h, 65h	; je L10454+3	;@103F0
+	db	72h, 6Eh	; jb L10462	;@103F2
 	popa	;@103F4
 	insb	;@103F5
-@@111:	and	byte ptr [bp+61h], ch	;@103F6
+L103F6:	and	byte ptr [bp+61h], ch	;@103F6
 	insw	;@103F9
 	db	65h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@103FA
-@@112:	db	20h, 65h, 78h	; and byte ptr [di+78h], ah	;@103FE
-@@113:	db	70h, 6Fh	; jo @@123+4	;@10401
-	db	72h, 74h	; jb @@124+1	;@10403
-	jae	@@114	;@10405
-@@114:	and	ax, 2073h	;@10407
+L103FE:	db	20h, 65h, 78h	; and byte ptr [di+78h], ah	;@103FE
+L10401:	db	70h, 6Fh	; jo L1046E+4	;@10401
+	db	72h, 74h	; jb L10478+1	;@10403
+	jae	L10407	;@10405
+L10407:	and	ax, 2073h	;@10407
 	sub	byte ptr [di], ah	;@1040A
-@@115:	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@1040C
+L1040C:	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@1040C
 	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@1040F
 	inc	sp	;@10411
-	db	75h, 70h	; jne @@125+2	;@10412
+	db	75h, 70h	; jne L10482+2	;@10412
 	insb	;@10414
 	imul	sp, word ptr [bp+di+61h], 6574h	;@10415
 	and	byte ptr [bx+di+6Eh], ch	;@1041A
-	db	74h, 65h	; je @@125+2	;@1041D
-	db	72h, 6Eh	; jb @@127+1	;@1041F
+	db	74h, 65h	; je L10482+2	;@1041D
+	db	72h, 6Eh	; jb L1048E+1	;@1041F
 	popa	;@10421
 	insb	;@10422
 	and	byte ptr [bp+61h], ch	;@10423
 	insw	;@10426
 	db	65h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@10427
-@@116:	db	20h, 65h, 78h	; and byte ptr [di+78h], ah	;@1042B
-	db	70h, 6Fh	; jo @@128+2	;@1042E
-	db	72h, 74h	; jb @@129+1	;@10430
-	jae	@@117	;@10432
-@@117:	and	ax, 2073h	;@10434
+L1042B:	db	20h, 65h, 78h	; and byte ptr [di+78h], ah	;@1042B
+	db	70h, 6Fh	; jo L1049D+2	;@1042E
+	db	72h, 74h	; jb L104A5+1	;@10430
+	jae	@@1	;@10432
+@@1:	and	ax, 2073h	;@10434
 	sub	byte ptr [di], ah	;@10437
 	db	64h, 29h, 20h	; sub word ptr [bx+si], sp	;@10439
 	db	3Ah, 20h	; cmp ah, byte ptr [bx+si]	;@1043C
 	inc	sp	;@1043E
-	db	75h, 70h	; jne @@130+1	;@1043F
+	db	75h, 70h	; jne L104B0+1	;@1043F
 	insb	;@10441
-@@118:	imul	sp, word ptr [bp+di+61h], 6574h	;@10442
+L10442:	imul	sp, word ptr [bp+di+61h], 6574h	;@10442
 	and	byte ptr [bx+di+6Eh], ch	;@10447
-	db	74h, 65h	; je @@130+1	;@1044A
-@@119:	db	72h, 6Eh	; jb @@131	;@1044C
+	db	74h, 65h	; je L104B0+1	;@1044A
+L1044C:	db	72h, 6Eh	; jb L104BC	;@1044C
 	popa	;@1044E
 	insb	;@1044F
 	and	byte ptr [bp+61h], ch	;@10450
 	insw	;@10453
-@@120:	db	65h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@10454
+L10454:	db	65h, 20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@10454
 	db	20h, 69h, 6Dh	; and byte ptr [bx+di+6Dh], ch	;@10458
-	db	70h, 6Fh	; jo @@132+1	;@1045B
-	db	72h, 74h	; jb @@133+1	;@1045D
-	jae	@@121	;@1045F
-@@121:	inc	sp	;@10461
-@@122:	db	65h, 62h, 75h, 67h	; bound si, dword ptr [di+67h]	;@10462
+	db	70h, 6Fh	; jo L104CB+1	;@1045B
+	db	72h, 74h	; jb L104D2+1	;@1045D
+	jae	@@1	;@1045F
+@@1:	inc	sp	;@10461
+L10462:	db	65h, 62h, 75h, 67h	; bound si, dword ptr [di+67h]	;@10462
 	db	20h, 69h, 6Eh	; and byte ptr [bx+di+6Eh], ch	;@10466
 	db	66h, 6Fh	; outsd	;@10469
 	and	byte ptr [bp+di+77h], dh	;@1046B
-@@123:	imul	si, word ptr [si+63h], 2068h	;@1046E
+L1046E:	imul	si, word ptr [si+63h], 2068h	;@1046E
 	imul	sp, word ptr [bx+6Eh], 726Fh	;@10473
-@@124:	db	65h, 64h, 20h, 66h, 6Fh	; and byte ptr [bp+6Fh], ah	;@10478
-	db	72h, 20h	; jb @@128+2	;@1047D
+L10478:	db	65h, 64h, 20h, 66h, 6Fh	; and byte ptr [bp+6Fh], ah	;@10478
+	db	72h, 20h	; jb L1049D+2	;@1047D
 	inc	bx	;@1047F
 	dec	di	;@10480
 	dec	bp	;@10481
-@@125:	and	byte ptr [bp+69h], ah	;@10482
+L10482:	and	byte ptr [bp+69h], ah	;@10482
 	insb	;@10485
-	db	65h, 73h, 0	; jae @@126	;@10486
-@@126:	db	4Eh	; dec si	;@10489
+	db	65h, 73h, 0	; jae @@1	;@10486
+@@1:	db	4Eh	; dec si	;@10489
 	outsw	;@1048A
 	and	byte ptr [di+6Fh], ch	;@1048B
-@@127:	db	64h, 75h, 6Ch	; jne @@134+3	;@1048E
+L1048E:	db	64h, 75h, 6Ch	; jne L104FA+3	;@1048E
 	db	65h, 20h, 64h, 65h	; and byte ptr [si+65h], ah	;@10491
 	db	66h, 69h, 6Eh, 69h, 74h, 69h, 6Fh, 6Eh	; imul ebp, dword ptr [bp+69h], 6E6F6974h	;@10495
-@@128:	and	byte ptr [bp+69h], ah	;@1049D
+L1049D:	and	byte ptr [bp+69h], ah	;@1049D
 	insb	;@104A0
 	db	65h, 20h, 73h, 70h	; and byte ptr [bp+di+70h], dh	;@104A1
-@@129:	db	65h, 63h, 69h, 66h	; arpl word ptr [bx+di+66h], bp	;@104A5
+L104A5:	db	65h, 63h, 69h, 66h	; arpl word ptr [bx+di+66h], bp	;@104A5
 	imul	sp, word ptr [di+64h], 203Ah	;@104A9
-	db	75h, 73h	; jne @@135	;@104AE
-@@130:	imul	bp, word ptr [bp+67h], 6420h	;@104B0
+	db	75h, 73h	; jne L10523	;@104AE
+L104B0:	imul	bp, word ptr [bp+67h], 6420h	;@104B0
 	db	65h, 66h, 61h	; popal	;@104B5
-	db	75h, 6Ch	; jne @@136+1	;@104B8
-	db	74h, 73h	; je @@138	;@104BA
-@@131:	add	byte ptr [bx+si], al	;@104BC
+	db	75h, 6Ch	; jne L10525+1	;@104B8
+	db	74h, 73h	; je L1052F	;@104BA
+L104BC:	add	byte ptr [bx+si], al	;@104BC
 	add	byte ptr [bx+di], bl	;@104BE
 	add	byte ptr [bp+si], dh	;@104C0
 	db	0, 4Bh, 0	; add byte ptr [bp+di], cl	;@104C2
 	db	59h	; pop cx	;@104C5
 	db	0, 6Ch, 0	; add byte ptr [si], ch	;@104C6
-	db	7Fh, 0	; jg @@132	;@104C9
-@@132:	db	9Ah, 0, 0B7h, 0, 0CCh	; lcall 0xcc00, 0xb700	;@104CB
+	db	7Fh, 0	; jg L104CB	;@104C9
+L104CB:	db	9Ah, 0, 0B7h, 0, 0CCh	; lcall 0xcc00, 0xb700	;@104CB
 	db	0, 0E1h	; add cl, ah	;@104D0
-@@133:	db	0, 0F8h	; add al, bh	;@104D2
+L104D2:	db	0, 0F8h	; add al, bh	;@104D2
 	add	byte ptr [di], dl	;@104D4
 	add	word ptr [bp+di], di	;@104D6
 	add	word ptr [bp+si+1], dx	;@104D8
@@ -20456,7 +22992,7 @@ L1004E:	db	67h, 20h, 44h, 4Fh, 53h	; and byte ptr [edi+ecx+53h], al	;@1004E
 	add	cx, word ptr [bx+si+3]	;@104F2
 	db	64h, 3, 7Eh, 3	; add di, word ptr [bp+3]	;@104F5
 	db	98h	; cbw	;@104F9
-@@134:	add	si, word ptr [bx+di-0CFDh]	;@104FA
+L104FA:	add	si, word ptr [bx+di-0CFDh]	;@104FA
 	add	bp, word ptr [bp+si]	;@104FE
 	add	al, 43h	;@10500
 	add	al, 6Ah	;@10502
@@ -20476,25 +23012,25 @@ L1004E:	db	67h, 20h, 44h, 4Fh, 53h	; and byte ptr [edi+ecx+53h], al	;@1004E
 	push	es	;@10520
 	dec	bp	;@10521
 	push	es	;@10522
-@@135:	push	si	;@10523
+L10523:	push	si	;@10523
 	push	es	;@10524
-@@136:	db	72h, 6	; jb @@137+2	;@10525
+L10525:	db	72h, 6	; jb @@1+2	;@10525
 	db	8Dh, 6, 0ADh, 6	; lea ax, ds:[6ADh]	;@10527
-@@137:	db	0C8h, 6, 0FBh, 6	; enter 0FB06h, 6	;@1052B
-@@138:	adc	ax, 5307h	;@1052F
+@@1:	db	0C8h, 6, 0FBh, 6	; enter 0FB06h, 6	;@1052B
+L1052F:	adc	ax, 5307h	;@1052F
 	pop	es	;@10532
-	jp	@@139	;@10533
+	jp	@@1	;@10533
 	sahf	;@10535
 	pop	es	;@10536
 	enter	0EA07h, 7	;@10537
 	pop	ss	;@1053B
-@@139:	or	byte ptr [si+8], al	;@1053C
-	jno	@@140+1	;@1053F
+@@1:	or	byte ptr [si+8], al	;@1053C
+	jno	@@2+1	;@1053F
 	cwd	;@10541
 	or	byte ptr [bx+si], al	;@10542
 	add	byte ptr [bx+si], al	;@10544
 	add	byte ptr [bx+si], al	;@10546
-@@140:	add	byte ptr [bx+si], al	;@10548
+@@2:	add	byte ptr [bx+si], al	;@10548
 	add	byte ptr [bx+si], al	;@1054A
 	add	byte ptr [bx+si], al	;@1054C
 	add	byte ptr [bx+si], al	;@1054E
@@ -20630,96 +23166,47 @@ Y0FCF0	ends
 
 Y10650	segment para public 'CODE'
 	assume	cs:Y10650
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@10650
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 'VDISK', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0
-	db	0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0
+	db	700h dup (0)	;@10650
+BCC_SEG_46:	push	si	;@10D50
+	inc	sp	;@10D51
+	dec	cx	;@10D52
+	push	bx	;@10D53
+	dec	bx	;@10D54
+	add	byte ptr [bx+si], al	;@10D55
+	add	byte ptr [bx+si], al	;@10D57
+	add	byte ptr [bx+si], al	;@10D59
+	add	byte ptr [bx+si], al	;@10D5B
+	add	byte ptr [bx+si], al	;@10D5D
+	add	byte ptr [bx+si], al	;@10D5F
+	add	byte ptr [bx+si], al	;@10D61
+	add	byte ptr [bx+si], al	;@10D63
+	add	byte ptr [bx+si], al	;@10D65
+	add	byte ptr [bx+si], al	;@10D67
+	add	byte ptr [bx+si], al	;@10D69
+	add	byte ptr [bx+si], al	;@10D6B
+	add	byte ptr [bx+si], al	;@10D6D
+	add	byte ptr [bx+si], al	;@10D6F
+	db	0, 0FFh	; add bh, bh	;@10D71
+	inc	word ptr [bx+si]	;@10D73
+	add	byte ptr [bx+si], al	;@10D75
+	add	byte ptr [bx+si], al	;@10D77
+	add	byte ptr [bx+si], al	;@10D79
+	add	byte ptr [bx+si], al	;@10D7B
+	add	byte ptr [bx+si], al	;@10D7D
+	add	byte ptr [bx+si], al	;@10D7F
+	add	byte ptr [bx+si], al	;@10D81
+	add	byte ptr [bx+si], al	;@10D83
+	add	byte ptr [bx+si], al	;@10D85
+	add	byte ptr [bx+si], al	;@10D87
+	add	byte ptr [bx+si], al	;@10D89
+	add	byte ptr [bx+si], al	;@10D8B
+	add	byte ptr [bx+si], al	;@10D8D
+	add	byte ptr [bx+si], al	;@10D8F
+	db	0, 93h, 0, 0	; add byte ptr [bp+di], dl	;@10D91
+	db	0, 0	; add byte ptr [bx+si], al	;@10D95
+	add	byte ptr [bx+si], al	;@10D97
+	db	0, 93h, 0, 0	; add byte ptr [bp+di], dl	;@10D99
+	db	0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0	;@10D9D
 	db	0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -20782,68 +23269,585 @@ Y11030	segment para public 'CODE'
 	db	54h, 0, 50h, 4, 80h, 0D5h, 0, 60h, 4, 0, 0DCh, 0, 62h, 4, 0, 0E3h
 	db	0, 64h, 4, 0, 0EAh, 0, 66h, 4, 0, 0F1h, 0, 68h, 4, 0, 0F8h, 0
 	db	6Ah, 4, 0, 0FFh, 0, 6Ch, 4, 0, 6, 1, 6Eh, 4, 0, 0Dh, 1, 70h, 4
-	db	0, 1Ah, 1, 72h, 4, 0, 14h, 1, 74h, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0A8h, 0, 0ACh, 0, 0AEh, 0, 0B2h, 0, 0B4h, 0, 0B8h, 0, 0BAh
-	db	0, 0BEh, 0, 0C0h, 0, 0C5h, 0, 0C8h, 0, 0CCh, 0, 0CFh, 0, 0D4h
-	db	0, 0D7h, 0, 0DBh, 0, 0DDh, 0, 0E1h, 0, 0E4h, 0, 0E9h, 0, 0F0h
-	db	0, 0F4h, 0, 0F6h, 0, 0FAh, 0, 0FDh, 0, 1, 1, 4, 1, 8, 1, 0Ah, 1
-	db	0Eh, 1, 11h, 1, 15h, 1, 17h, 1, 1Bh, 1, 1Eh, 1, 22h, 1, 25h, 1
-	db	29h, 1, 2Bh, 1, 2Fh, 1, 31h, 1, 35h, 1, 37h, 1, 3Bh, 1, 3Eh, 1
-	db	42h, 1, 46h, 1, 4Ah, 1, 4Ch, 1, 4Fh, 1, 51h, 1, 56h, 1, 59h, 1
-	db	5Eh, 1, 61h, 1, 66h, 1, 6Ah, 1, 6Fh, 1, 72h, 1, 77h, 1, 7Ah, 1
-	db	7Fh, 1, 82h, 1, 86h, 1, 89h, 1, 8Eh, 1, 91h, 1, 96h, 1, 9Ah, 1
-	db	9Eh, 1, 0A1h, 1, 0A6h, 1, 0A9h, 1, 0ADh, 1, 0AFh, 1, 0B4h, 1, 0B7h
-	db	1, 0BBh, 1, 0BDh, 1, 0C2h, 1, 0, 0, 0, 0, 'add', 0, 2Bh, 0, 'adr'
-	db	0, 26h, 0, 'and', 0, 26h, 0, 'asg', 0, 3Dh, 0, 'land', 0, 26h
-	db	26h, 0, 'lor', 0, 7Ch, 7Ch, 0, 'call', 0, 28h, 29h, 0, 'cmp', 0
-	db	7Eh, 0, 'dec', 0, 2Dh, 2Dh, 0, 'dele', 0, 'delete', 0, 'div', 0
-	db	2Fh, 0, 'eql', 0, 3Dh, 3Dh, 0, 'geq'
+	db	0, 1Ah, 1, 72h, 4, 0, 14h, 1, 74h, 4, 0, 0, 0, 0, 0, 0, 0
+ACTIVE_HEAP:	add	byte ptr [bx+si], al	;@110E0
+	add	byte ptr [bx+si], al	;@110E2
+	test	al, 0	;@110E4
+	lodsb	;@110E6
+	add	byte ptr [bp-4E00h], ch	;@110E7
+	add	byte ptr [si-4800h], dh	;@110EB
+	add	byte ptr [bp+si-4200h], bh	;@110EF
+	db	0, 0C0h	; add al, al	;@110F3
+	db	0, 0C5h	; add ch, al	;@110F5
+	db	0, 0C8h	; add al, cl	;@110F7
+	db	0, 0CCh	; add ah, cl	;@110F9
+	db	0, 0CFh	; add bh, cl	;@110FB
+	db	0, 0D4h	; add ah, dl	;@110FD
+	db	0, 0D7h	; add bh, dl	;@110FF
+	db	0, 0DBh	; add bl, bl	;@11101
+	db	0, 0DDh	; add ch, bl	;@11103
+	db	0, 0E1h	; add cl, ah	;@11105
+	db	0, 0E4h	; add ah, ah	;@11107
+	db	0, 0E9h	; add cl, ch	;@11109
+	db	0, 0F0h	; add al, dh	;@1110B
+	db	0, 0F4h	; add ah, dh	;@1110D
+	db	0, 0F6h	; add dh, dh	;@1110F
+	db	0, 0FAh	; add dl, bh	;@11111
+	db	0, 0FDh	; add ch, bh	;@11113
+	add	byte ptr [bx+di], al	;@11115
+	add	word ptr [si], ax	;@11117
+	add	word ptr [bx+si], cx	;@11119
+	add	word ptr [bp+si], cx	;@1111B
+	add	word ptr ds:[1101h], cx	;@1111D
+	add	word ptr [di], dx	;@11121
+	add	word ptr [bx], dx	;@11123
+	add	word ptr [bp+di], bx	;@11125
+	add	word ptr ds:[2201h], bx	;@11127
+	add	word ptr [di], sp	;@1112B
+	add	word ptr [bx+di], bp	;@1112D
+	add	word ptr [bp+di], bp	;@1112F
+	add	word ptr [bx], bp	;@11131
+	add	word ptr [bx+di], si	;@11133
+	add	word ptr [di], si	;@11135
+	add	word ptr [bx], si	;@11137
+	add	word ptr [bp+di], di	;@11139
+	add	word ptr ds:[4201h], di	;@1113B
+	add	word ptr [bp+1], ax	;@1113F
+	dec	dx	;@11142
+	add	word ptr [si+1], cx	;@11143
+	dec	di	;@11146
+	add	word ptr [bx+di+1], dx	;@11147
+	push	si	;@1114A
+	add	word ptr [bx+di+1], bx	;@1114B
+	pop	si	;@1114E
+	add	word ptr [bx+di+1], sp	;@1114F
+	db	66h, 1, 6Ah, 1	; add dword ptr [bp+si+1], ebp	;@11152
+	outsw	;@11156
+	add	word ptr [bp+si+1], si	;@11157
+	ja	@@1+1	;@1115A
+@@1:	jp	@@2+1	;@1115C
+@@2:	jg	@@3+1	;@1115E
+@@3:	db	82h, 1, 86h	; add byte ptr [bx+di], 86h	;@11160
+	add	word ptr [bx+di-71FFh], cx	;@11163
+	add	word ptr [bx+di-69FFh], dx	;@11167
+	add	word ptr [bp+si-61FFh], bx	;@1116B
+	add	word ptr [bx+di-59FFh], sp	;@1116F
+	add	word ptr [bx+di-52FFh], bp	;@11173
+	add	word ptr [bx-4BFFh], bp	;@11177
+	add	word ptr [bx-44FFh], si	;@1117B
+	add	word ptr [di-3DFFh], di	;@1117F
+	add	word ptr [bx+si], ax	;@11183
+	add	byte ptr [bx+si], al	;@11185
+	add	byte ptr [bx+di+64h], ah	;@11187
+	db	64h, 0, 2Bh	; add byte ptr [bp+di], ch	;@1118A
+	db	0, 61h, 64h	; add byte ptr [bx+di+64h], ah	;@1118D
+	jb	@@4	;@11190
+@@4:	add	byte ptr es:[bx+di+6Eh], ah	;@11192
+	db	64h, 0, 26h, 0, 61h	; add byte ptr ds:[6100h], ah	;@11196
+	db	73h, 67h	; jae L11203+1	;@1119B
+	add	byte ptr [di], bh	;@1119D
+	add	byte ptr [si+61h], ch	;@1119F
+	outsb	;@111A2
+	db	64h, 0, 26h, 26h, 0	; add byte ptr ds:[26h], ah	;@111A3
+	db	6Ch	; insb	;@111A8
+	outsw	;@111A9
+	jb	@@5	;@111AA
+@@5:	db	7Ch, 7Ch	; jl L1122A	;@111AC
+	add	byte ptr [bp+di+61h], ah	;@111AE
+	insb	;@111B1
+	insb	;@111B2
+	add	byte ptr [bx+si], ch	;@111B3
+	sub	word ptr [bx+si], ax	;@111B5
+	arpl	word ptr [di+70h], bp	;@111B7
+	add	byte ptr [bp], bh	;@111BA
+	db	64h, 65h, 63h, 0	; arpl word ptr [bx+si], ax	;@111BD
+	db	2Dh, 2Dh, 0	; sub ax, 2Dh	;@111C1
+	db	64h, 65h, 6Ch	; insb	;@111C4
+	db	65h, 0, 64h, 65h	; add byte ptr [si+65h], ah	;@111C7
+	insb	;@111CB
+	db	65h, 74h, 65h	; je L11234	;@111CC
+	add	byte ptr [si+69h], ah	;@111CF
+	jbe	@@6	;@111D2
+@@6:	das	;@111D4
+	add	byte ptr [di+71h], ah	;@111D5
+	insb	;@111D8
+	add	byte ptr [di], bh	;@111D9
+	cmp	ax, 6700h	;@111DB
+	db	65h, 71h	; jno L111E1	;@111DE
 Y11030	ends
 
 Y111E0	segment para public 'CODE'
 	assume	cs:Y111E0
-	db	0, 3Eh, 3Dh, 0, 'gtr', 0, 3Eh, 0, 'inc', 0, 2Bh, 2Bh, 0, 'ind'	;@111E0
-	db	0, 2Ah, 0, 'leq', 0, 3Ch, 3Dh, 0, 'lsh', 0, 3Ch, 3Ch, 0, 'lss'
-	db	0, 3Ch, 0, 'mod', 0, 25h, 0, 'mul', 0, 2Ah, 0, 'neq', 0, 21h, 3Dh
-	db	0, 'new', 0, 'new', 0, 'not', 0, 21h, 0, 6Fh, 72h, 0, 7Ch, 0, 'rand'
-	db	0, 26h, 3Dh, 0, 'rdiv', 0, 2Fh, 3Dh, 0, 'rlsh', 0, '<<=', 0, 'rmin'
-	db	0, 2Dh, 3Dh, 0, 'rmod', 0, 25h, 3Dh, 0, 'rmul', 0, 2Ah, 3Dh, 0
-	db	'ror', 0, 7Ch, 3Dh, 0, 'rplu', 0, 2Bh, 3Dh, 0, 'rrsh', 0, '>>='
-	db	0, 'rsh', 0, 3Eh, 3Eh, 0, 'rxor', 0, 5Eh, 3Dh, 0, 'sub', 0, 2Dh
-	db	0, 'subs', 0, 5Bh, 5Dh, 0, 'xor', 0, 5Eh, 0, 'arow', 0, 2Dh, 3Eh
-	db	0, ' huge ', 0, ' _seg ', 0, 'unsigned ', 0, 0, 'const ', 0, 'volatile '
-	db	0, 'void', 0, 'char', 0, 'short', 0, 'int', 0, 'long', 0, 'float'
-	db	0, 'double', 0, 'long double', 0, '...', 0, ' near', 0, ' far'
-	db	0, ' const', 0, ' volatile', 0, 'ctr', 0, 'dtr', 0, '...', 0, 'operator '
-	db	0, 'operator ', 0, ' const', 0, ' volatile', 0, 0, '         !!                     '
-	db	1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2
-	db	2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 14h, 14h, 14h, 14h, 14h, 14h
-	db	4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0
-	db	0, 0, 0, 0, 0, 18h, 18h, 18h, 18h, 18h, 18h, 8, 8, 8, 8, 8, 8
-	db	8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 0, 0, 0, 0, 20h, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, '$*$*$*', 0, 1, 0, 6, 'YOM', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0	;@111E0
+L111E1:	db	3Eh, 3Dh, 0, 67h	; cmp ax, 6700h	;@111E1
+	db	74h, 72h	; je L11258+1	;@111E5
+	add	byte ptr ds:[6900h], bh	;@111E7
+	outsb	;@111EB
+	arpl	word ptr [bx+si], ax	;@111EC
+	sub	bp, word ptr [bp+di]	;@111EE
+	add	byte ptr [bx+di+6Eh], ch	;@111F0
+	db	64h, 0, 2Ah	; add byte ptr [bp+si], ch	;@111F3
+	db	0, 6Ch, 65h	; add byte ptr [si+65h], ch	;@111F6
+	jno	@@1	;@111F9
+@@1:	cmp	al, 3Dh	;@111FB
+	add	byte ptr [si+73h], ch	;@111FD
+	push	3C00h	;@11200
+L11203:	cmp	al, 0	;@11203
+	insb	;@11205
+	db	73h, 73h	; jae L11279+2	;@11206
+	add	byte ptr [si], bh	;@11208
+	add	byte ptr [di+6Fh], ch	;@1120A
+	db	64h, 0, 25h	; add byte ptr [di], ah	;@1120D
+	db	0, 6Dh, 75h	; add byte ptr [di+75h], ch	;@11210
+	insb	;@11213
+	add	byte ptr [bp+si], ch	;@11214
+	add	byte ptr [bp+65h], ch	;@11216
+	jno	@@1	;@11219
+@@1:	and	word ptr [di], di	;@1121B
+	add	byte ptr [bp+65h], ch	;@1121D
+	ja	@@2	;@11220
+@@2:	outsb	;@11222
+	db	65h, 77h, 0	; ja @@3	;@11223
+@@3:	db	6Eh	; outsb	;@11226
+	outsw	;@11227
+	je	L1122A	;@11228
+L1122A:	and	word ptr [bx+si], ax	;@1122A
+	outsw	;@1122C
+	jb	@@1	;@1122D
+@@1:	jl	@@2	;@1122F
+@@2:	db	72h, 61h	; jb L11294	;@11231
+	outsb	;@11233
+L11234:	db	64h, 0, 26h, 3Dh, 0	; add byte ptr ds:[3Dh], ah	;@11234
+	db	72h, 64h	; jb L1129F	;@11239
+	imul	si, word ptr [bp], 3D2Fh	;@1123B
+	add	byte ptr [bp+si+6Ch], dh	;@11240
+	db	73h, 68h	; jae L112AC+1	;@11243
+	add	byte ptr [si], bh	;@11245
+	cmp	al, 3Dh	;@11247
+	add	byte ptr [bp+si+6Dh], dh	;@11249
+	imul	bp, word ptr [bp], 3D2Dh	;@1124C
+	add	byte ptr [bp+si+6Dh], dh	;@11251
+	outsw	;@11254
+	db	64h, 0, 25h	; add byte ptr [di], ah	;@11255
+L11258:	db	3Dh, 0, 72h	; cmp ax, 7200h	;@11258
+	insw	;@1125B
+	db	75h, 6Ch	; jne L112C9+1	;@1125C
+	add	byte ptr [bp+si], ch	;@1125E
+	cmp	ax, 7200h	;@11260
+	outsw	;@11263
+	jb	@@1	;@11264
+@@1:	db	7Ch, 3Dh	; jl L112A5	;@11266
+	add	byte ptr [bp+si+70h], dh	;@11268
+	insb	;@1126B
+	jne	@@2	;@1126C
+@@2:	sub	di, word ptr [di]	;@1126E
+	add	byte ptr [bp+si+72h], dh	;@11270
+	db	73h, 68h	; jae L112DC+1	;@11273
+	add	byte ptr ds:[3D3Eh], bh	;@11275
+L11279:	add	byte ptr [bp+si+73h], dh	;@11279
+	push	3E00h	;@1127C
+	add	byte ptr ds:[bp+si+78h], dh	;@1127F
+	outsw	;@11283
+	jb	@@1	;@11284
+@@1:	pop	si	;@11286
+	cmp	ax, 7300h	;@11287
+	db	75h, 62h	; jne L112EE	;@1128A
+	add	byte ptr [di], ch	;@1128C
+	add	byte ptr [bp+di+75h], dh	;@1128E
+	db	62h, 73h, 0	; bound si, dword ptr [bp+di]	;@11291
+L11294:	db	5Bh	; pop bx	;@11294
+	pop	bp	;@11295
+	add	byte ptr [bx+si+6Fh], bh	;@11296
+	jb	@@1	;@11299
+@@1:	pop	si	;@1129B
+	add	byte ptr [bx+di+72h], ah	;@1129C
+L1129F:	outsw	;@1129F
+	ja	@@1	;@112A0
+@@1:	sub	ax, 3Eh	;@112A2
+L112A5:	and	byte ptr [bx+si+75h], ch	;@112A5
+	db	67h, 65h, 20h, 0	; and byte ptr [eax], al	;@112A8
+L112AC:	and	byte ptr [bx+73h], bl	;@112AC
+	db	65h, 67h, 20h, 0	; and byte ptr [eax], al	;@112AF
+	db	75h, 6Eh	; jne L11323	;@112B3
+	db	73h, 69h	; jae L1131F+1	;@112B5
+	db	67h, 6Eh	; outsb	;@112B7
+	db	65h, 64h, 20h, 0	; and byte ptr [bx+si], al	;@112B9
+	add	byte ptr [bp+di+6Fh], ah	;@112BD
+	outsb	;@112C0
+	db	73h, 74h	; jae L11336+1	;@112C1
+	and	byte ptr [bx+si], al	;@112C3
+	db	76h, 6Fh	; jbe L11336	;@112C5
+	insb	;@112C7
+	popa	;@112C8
+L112C9:	db	74h, 69h	; je L11334	;@112C9
+	insb	;@112CB
+	db	65h, 20h, 0	; and byte ptr [bx+si], al	;@112CC
+	db	76h, 6Fh	; jbe L11340	;@112CF
+	db	69h, 64h, 0, 63h, 68h	; imul sp, word ptr [si], 6863h	;@112D1
+	db	61h	; popa	;@112D6
+	jb	@@1	;@112D7
+@@1:	db	73h, 68h	; jae L11342+1	;@112D9
+	outsw	;@112DB
+L112DC:	db	72h, 74h	; jb L11350+2	;@112DC
+	add	byte ptr [bx+di+6Eh], ch	;@112DE
+	je	@@1	;@112E1
+@@1:	insb	;@112E3
+	outsw	;@112E4
+	outsb	;@112E5
+	db	67h, 0, 66h, 6Ch	; add byte ptr [esi+6Ch], ah	;@112E6
+	outsw	;@112EA
+	popa	;@112EB
+	je	L112EE	;@112EC
+L112EE:	db	64h, 6Fh	; outs dx, word ptr fs:[si]	;@112EE
+	db	75h, 62h	; jne L11353+1	;@112F0
+	insb	;@112F2
+	db	65h, 0, 6Ch, 6Fh	; add byte ptr [si+6Fh], ch	;@112F3
+	db	6Eh	; outsb	;@112F7
+	db	67h, 20h, 64h, 6Fh, 75h	; and byte ptr [edi+ebp+75h], ah	;@112F8
+	bound	bp, dword ptr [si+65h]	;@112FD
+	add	byte ptr ds:[2E2Eh], ch	;@11300
+	add	byte ptr [bx+si], ah	;@11304
+	outsb	;@11306
+	db	65h, 61h	; popa	;@11307
+	db	72h, 0	; jb @@1	;@11309
+@@1:	and	byte ptr [bp+61h], ah	;@1130B
+	jb	@@2	;@1130E
+@@2:	and	byte ptr [bp+di+6Fh], ah	;@11310
+	outsb	;@11313
+	db	73h, 74h	; jae L11389+1	;@11314
+	add	byte ptr [bx+si], ah	;@11316
+	db	76h, 6Fh	; jbe L11389	;@11318
+	insb	;@1131A
+	popa	;@1131B
+	db	74h, 69h	; je L11387	;@1131C
+	insb	;@1131E
+L1131F:	db	65h, 0, 63h, 74h	; add byte ptr [bp+di+74h], ah	;@1131F
+L11323:	db	72h, 0	; jb @@1	;@11323
+@@1:	db	64h, 74h, 72h	; je L11399+1	;@11325
+	db	0, 2Eh, 2Eh, 2Eh	; add byte ptr ds:[2E2Eh], ch	;@11328
+	add	byte ptr [bx+70h], ch	;@1132C
+	db	65h, 72h, 61h	; jb L11393	;@1132F
+	db	74h, 6Fh	; je L113A3	;@11332
+L11334:	db	72h, 20h	; jb L11355+1	;@11334
+L11336:	add	byte ptr [bx+70h], ch	;@11336
+	db	65h, 72h, 61h	; jb L1139D	;@11339
+	db	74h, 6Fh	; je L113AD	;@1133C
+	db	72h, 20h	; jb L1135F+1	;@1133E
+L11340:	add	byte ptr [bx+si], ah	;@11340
+L11342:	arpl	word ptr [bx+6Eh], bp	;@11342
+	db	73h, 74h	; jae L113BB	;@11345
+	add	byte ptr [bx+si], ah	;@11347
+	db	76h, 6Fh	; jbe L113B9+1	;@11349
+	insb	;@1134B
+	popa	;@1134C
+	db	74h, 69h	; je L113B7+1	;@1134D
+	insb	;@1134F
+L11350:	db	65h, 0, 0	; add byte ptr [bx+si], al	;@11350
+L11353:	db	20h, 20h	; and byte ptr [bx+si], ah	;@11353
+L11355:	and	byte ptr [bx+si], ah	;@11355
+	and	byte ptr [bx+si], ah	;@11357
+	and	byte ptr [bx+si], ah	;@11359
+	and	byte ptr [bx+di], ah	;@1135B
+	and	word ptr [bx+si], sp	;@1135D
+L1135F:	and	byte ptr [bx+si], ah	;@1135F
+	and	byte ptr [bx+si], ah	;@11361
+	and	byte ptr [bx+si], ah	;@11363
+	and	byte ptr [bx+si], ah	;@11365
+	and	byte ptr [bx+si], ah	;@11367
+	and	byte ptr [bx+si], ah	;@11369
+	and	byte ptr [bx+si], ah	;@1136B
+	and	byte ptr [bx+si], ah	;@1136D
+	and	byte ptr [bx+si], ah	;@1136F
+	and	byte ptr [bx+si], ah	;@11371
+	add	word ptr [bx+si], ax	;@11373
+	add	byte ptr [bx+si], al	;@11375
+	add	byte ptr [bx+si], al	;@11377
+	add	byte ptr [bx+si], al	;@11379
+	add	byte ptr [bx+si], al	;@1137B
+	add	byte ptr [bx+si], al	;@1137D
+	add	byte ptr [bx+si], al	;@1137F
+	add	byte ptr [bx+si], al	;@11381
+	add	al, byte ptr [bp+si]	;@11383
+	add	al, byte ptr [bp+si]	;@11385
+L11387:	add	al, byte ptr [bp+si]	;@11387
+L11389:	add	al, byte ptr [bp+si]	;@11389
+	add	al, byte ptr [bp+si]	;@1138B
+	add	byte ptr [bx+si], al	;@1138D
+	add	byte ptr [bx+si], al	;@1138F
+	add	byte ptr [bx+si], al	;@11391
+L11393:	add	byte ptr [si], dl	;@11393
+	adc	al, 14h	;@11395
+	adc	al, 14h	;@11397
+L11399:	adc	al, 4	;@11399
+	add	al, 4	;@1139B
+L1139D:	add	al, 4	;@1139D
+	add	al, 4	;@1139F
+	add	al, 4	;@113A1
+L113A3:	add	al, 4	;@113A3
+	add	al, 4	;@113A5
+	add	al, 4	;@113A7
+	add	al, 4	;@113A9
+	add	al, 4	;@113AB
+L113AD:	add	al, 0	;@113AD
+	add	byte ptr [bx+si], al	;@113AF
+	add	byte ptr [bx+si], al	;@113B1
+	add	byte ptr [bx+si], bl	;@113B3
+	sbb	byte ptr [bx+si], bl	;@113B5
+L113B7:	sbb	byte ptr [bx+si], bl	;@113B7
+L113B9:	sbb	byte ptr [bx+si], cl	;@113B9
+L113BB:	or	byte ptr [bx+si], cl	;@113BB
+	or	byte ptr [bx+si], cl	;@113BD
+	or	byte ptr [bx+si], cl	;@113BF
+	or	byte ptr [bx+si], cl	;@113C1
+	or	byte ptr [bx+si], cl	;@113C3
+	or	byte ptr [bx+si], cl	;@113C5
+	or	byte ptr [bx+si], cl	;@113C7
+	or	byte ptr [bx+si], cl	;@113C9
+	or	byte ptr [bx+si], cl	;@113CB
+	or	byte ptr [bx+si], al	;@113CD
+	add	byte ptr [bx+si], al	;@113CF
+	add	byte ptr [bx+si], ah	;@113D1
+	add	byte ptr [bx+si], al	;@113D3
+	add	byte ptr [bx+si], al	;@113D5
+	add	byte ptr [bx+si], al	;@113D7
+	add	byte ptr [bx+si], al	;@113D9
+	add	byte ptr [bx+si], al	;@113DB
+	add	byte ptr [bx+si], al	;@113DD
+	add	byte ptr [bx+si], al	;@113DF
+	add	byte ptr [bx+si], al	;@113E1
+	add	byte ptr [bx+si], al	;@113E3
+	add	byte ptr [bx+si], al	;@113E5
+	add	byte ptr [bx+si], al	;@113E7
+	add	byte ptr [bx+si], al	;@113E9
+	add	byte ptr [bx+si], al	;@113EB
+	add	byte ptr [bx+si], al	;@113ED
+	add	byte ptr [bx+si], al	;@113EF
+	add	byte ptr [bx+si], al	;@113F1
+	add	byte ptr [bx+si], al	;@113F3
+	add	byte ptr [bx+si], al	;@113F5
+	add	byte ptr [bx+si], al	;@113F7
+	add	byte ptr [bx+si], al	;@113F9
+	add	byte ptr [bx+si], al	;@113FB
+	add	byte ptr [bx+si], al	;@113FD
+	add	byte ptr [bx+si], al	;@113FF
+	add	byte ptr [bx+si], al	;@11401
+	add	byte ptr [bx+si], al	;@11403
+	add	byte ptr [bx+si], al	;@11405
+	add	byte ptr [bx+si], al	;@11407
+	add	byte ptr [bx+si], al	;@11409
+	add	byte ptr [bx+si], al	;@1140B
+	add	byte ptr [bx+si], al	;@1140D
+	add	byte ptr [bx+si], al	;@1140F
+	add	byte ptr [bx+si], al	;@11411
+	add	byte ptr [bx+si], al	;@11413
+	add	byte ptr [bx+si], al	;@11415
+	add	byte ptr [bx+si], al	;@11417
+	add	byte ptr [bx+si], al	;@11419
+	add	byte ptr [bx+si], al	;@1141B
+	add	byte ptr [bx+si], al	;@1141D
+	add	byte ptr [bx+si], al	;@1141F
+	add	byte ptr [bx+si], al	;@11421
+	add	byte ptr [bx+si], al	;@11423
+	add	byte ptr [bx+si], al	;@11425
+	add	byte ptr [bx+si], al	;@11427
+	add	byte ptr [bx+si], al	;@11429
+	add	byte ptr [bx+si], al	;@1142B
+	add	byte ptr [bx+si], al	;@1142D
+	add	byte ptr [bx+si], al	;@1142F
+	add	byte ptr [bx+si], al	;@11431
+	add	byte ptr [bx+si], al	;@11433
+	add	byte ptr [bx+si], al	;@11435
+	add	byte ptr [bx+si], al	;@11437
+	add	byte ptr [bx+si], al	;@11439
+	add	byte ptr [bx+si], al	;@1143B
+	add	byte ptr [bx+si], al	;@1143D
+	add	byte ptr [bx+si], al	;@1143F
+	add	byte ptr [bx+si], al	;@11441
+	add	byte ptr [bx+si], al	;@11443
+	add	byte ptr [bx+si], al	;@11445
+	add	byte ptr [bx+si], al	;@11447
+	add	byte ptr [bx+si], al	;@11449
+	add	byte ptr [bx+si], al	;@1144B
+	add	byte ptr [bx+si], al	;@1144D
+	add	byte ptr [bx+si], al	;@1144F
+	add	byte ptr [bx+si], al	;@11451
+	add	byte ptr [si], ah	;@11453
+	sub	ah, byte ptr [si]	;@11455
+	sub	ah, byte ptr [si]	;@11457
+	sub	al, byte ptr [bx+si]	;@11459
+	add	word ptr [bx+si], ax	;@1145B
+	push	es	;@1145D
+	pop	cx	;@1145E
+	dec	di	;@1145F
+	dec	bp	;@11460
+	add	byte ptr [bx+si], al	;@11461
+	add	byte ptr [bx+si], al	;@11463
+	add	byte ptr [bx+si], al	;@11465
+	add	byte ptr [bx+si], al	;@11467
+	add	byte ptr [bx+si], al	;@11469
+	add	byte ptr [bx+si], al	;@1146B
+	add	byte ptr [bx+si], al	;@1146D
+	add	byte ptr [bx+si], al	;@1146F
+	add	byte ptr [bx+si], al	;@11471
+	add	byte ptr [bx+si], al	;@11473
+	add	byte ptr [bx+si], al	;@11475
+	add	byte ptr [bx+si], al	;@11477
+	add	byte ptr [bx+si], al	;@11479
+	add	byte ptr [bx+si], al	;@1147B
+	add	byte ptr [bx+si], al	;@1147D
+	add	byte ptr [bx+si], al	;@1147F
+	add	byte ptr [bx+si], al	;@11481
+	add	byte ptr [bx+si], al	;@11483
+	add	byte ptr [bx+di], al	;@11485
+	add	byte ptr [bx+si], al	;@11487
+	add	byte ptr [bx+si], al	;@11489
+	add	byte ptr [bx+si], al	;@1148B
+	add	byte ptr [bx+si], al	;@1148D
+	add	byte ptr [bx+si], al	;@1148F
+	add	byte ptr [bx+si], al	;@11491
+	add	byte ptr [bx+si], al	;@11493
+	add	byte ptr [bx+si], al	;@11495
+	add	byte ptr [bx+si], al	;@11497
+	add	byte ptr [bx+si], al	;@11499
+	add	byte ptr [bx+si], al	;@1149B
+	add	byte ptr [bx+si], al	;@1149D
+	add	byte ptr [bx+si], al	;@1149F
+	add	byte ptr [bx+si], al	;@114A1
+	add	byte ptr [bx+si], al	;@114A3
+	add	byte ptr [bx+si], al	;@114A5
+	add	byte ptr [bx+si], al	;@114A7
+	add	byte ptr [bx+si], al	;@114A9
+	add	byte ptr [bx+si], al	;@114AB
+	add	byte ptr [bx+si], al	;@114AD
+	add	byte ptr [bx+si], al	;@114AF
+	add	byte ptr [bx+si], al	;@114B1
+	add	byte ptr [bx+si], al	;@114B3
+	add	byte ptr [bx+si], al	;@114B5
+	add	byte ptr [bx+si], al	;@114B7
+	add	byte ptr [bx+si], al	;@114B9
+	add	byte ptr [bx+si], al	;@114BB
+	add	byte ptr [bx+si], al	;@114BD
+	add	byte ptr [bx+si], al	;@114BF
+	add	byte ptr [bx+si], al	;@114C1
+	add	byte ptr [bx+si], al	;@114C3
+	add	byte ptr [bx+si], al	;@114C5
+	add	byte ptr [bx+si], al	;@114C7
+	add	byte ptr [bx+si], al	;@114C9
+	add	byte ptr [bx+si], al	;@114CB
+	add	byte ptr [bx+si], al	;@114CD
+	add	byte ptr [bx+si], al	;@114CF
+	add	byte ptr [bx+si], al	;@114D1
+	add	byte ptr [bx+si], al	;@114D3
+	add	byte ptr [bx+si], al	;@114D5
+	add	byte ptr [bx+si], al	;@114D7
+	add	byte ptr [bx+si], al	;@114D9
+	add	byte ptr [bx+si], al	;@114DB
+	add	byte ptr [bx+si], al	;@114DD
+	add	byte ptr [bx+si], al	;@114DF
+	add	byte ptr [bx+si], al	;@114E1
+	add	byte ptr [bx+si], al	;@114E3
+	add	byte ptr [bx+si], al	;@114E5
+	add	byte ptr [bx+si], al	;@114E7
+	add	byte ptr [bx+si], al	;@114E9
+	add	byte ptr [bx+si], al	;@114EB
+	add	byte ptr [bx+si], al	;@114ED
+	add	byte ptr [bx+si], al	;@114EF
+	add	byte ptr [bx+si], al	;@114F1
+	add	byte ptr [bx+si], al	;@114F3
+	add	byte ptr [bx+si], al	;@114F5
+	add	byte ptr [bx+si], al	;@114F7
+	add	byte ptr [bx+si], al	;@114F9
+	add	byte ptr [bx+si], al	;@114FB
+	add	byte ptr [bx+si], al	;@114FD
+	add	byte ptr [bx+si], al	;@114FF
+	add	byte ptr [bx+si], al	;@11501
+	add	byte ptr [bx+si], al	;@11503
+	add	byte ptr [bx+si], al	;@11505
+	add	byte ptr [bx+si], al	;@11507
+	add	byte ptr [bx+si], al	;@11509
+	add	byte ptr [bx+si], al	;@1150B
+	add	byte ptr [bx+si], al	;@1150D
+	add	byte ptr [bx+si], al	;@1150F
+	add	byte ptr [bx+si], al	;@11511
+	add	byte ptr [bx+si], al	;@11513
+	add	byte ptr [bx+si], al	;@11515
+	add	byte ptr [bx+si], al	;@11517
+	add	byte ptr [bx+si], al	;@11519
+	add	byte ptr [bx+si], al	;@1151B
+	add	byte ptr [bx+si], al	;@1151D
+	add	byte ptr [bx+si], al	;@1151F
+	add	byte ptr [bx+si], al	;@11521
+	add	byte ptr [bx+si], al	;@11523
+	add	byte ptr [bx+si], al	;@11525
+	add	byte ptr [bx+si], al	;@11527
+	add	byte ptr [bx+si], al	;@11529
+	add	byte ptr [bx+si], al	;@1152B
+	add	byte ptr [bx+si], al	;@1152D
+	add	byte ptr [bx+si], al	;@1152F
+	add	byte ptr [bx+si], al	;@11531
+	add	byte ptr [bx+si], al	;@11533
+	add	byte ptr [bx+si], al	;@11535
+	add	byte ptr [bx+si], al	;@11537
+	add	byte ptr [bx+si], al	;@11539
+	add	byte ptr [bx+si], al	;@1153B
+	add	byte ptr [bx+si], al	;@1153D
+	add	byte ptr [bx+si], al	;@1153F
+	add	byte ptr [bx+si], al	;@11541
+	add	byte ptr [bx+si], al	;@11543
+	add	byte ptr [bx+si], al	;@11545
+	add	byte ptr [bx+si], al	;@11547
+	add	byte ptr [bx+si], al	;@11549
+	add	byte ptr [bx+si], al	;@1154B
+	add	byte ptr [bx+si], al	;@1154D
+	add	byte ptr [bx+si], al	;@1154F
+	add	byte ptr [bx+si], al	;@11551
+	add	byte ptr [bx+si], al	;@11553
+	add	byte ptr [bx+si], al	;@11555
+	add	byte ptr [bx+si], al	;@11557
+	add	byte ptr [bx+si], al	;@11559
+	add	byte ptr [bx+si], al	;@1155B
+	add	byte ptr [bx+si], al	;@1155D
+	add	byte ptr [bx+si], al	;@1155F
+	add	byte ptr [bx+si], al	;@11561
+	add	byte ptr [bx+si], al	;@11563
+	add	byte ptr [bx+si], al	;@11565
+	add	byte ptr [bx+si], al	;@11567
+	add	byte ptr [bx+si], al	;@11569
+	add	byte ptr [bx+si], al	;@1156B
+	add	byte ptr [bx+si], al	;@1156D
+	add	byte ptr [bx+si], al	;@1156F
+	add	byte ptr [bx+si], al	;@11571
+	add	byte ptr [bx+si], al	;@11573
+	add	byte ptr [bx+si], al	;@11575
+	add	byte ptr [bx+si], al	;@11577
+	add	byte ptr [bx+si], al	;@11579
+	add	byte ptr [bx+si], al	;@1157B
+	add	byte ptr [bx+si], al	;@1157D
+	add	byte ptr [bx+si], al	;@1157F
+	add	byte ptr [bx+si], al	;@11581
+	add	byte ptr [bx+si], al	;@11583
+	add	byte ptr [bx+si], al	;@11585
+	add	byte ptr [bx+si], al	;@11587
+	add	byte ptr [bx+si], al	;@11589
+	add	byte ptr [bx+si], al	;@1158B
+	add	byte ptr [bx+si], al	;@1158D
+	add	byte ptr [bx+si], al	;@1158F
+	add	byte ptr [bx+si], al	;@11591
+	add	byte ptr [bx+si], al	;@11593
+	add	byte ptr [bx+si], al	;@11595
+	add	byte ptr [bx+si], al	;@11597
+	add	byte ptr [bx+si], al	;@11599
+	add	byte ptr [bx+si], al	;@1159B
+	add	byte ptr [bx+si], al	;@1159D
+	add	byte ptr [bx+si], al	;@1159F
+	add	byte ptr [bx+si], al	;@115A1
+	add	byte ptr [bx+si], al	;@115A3
+	add	byte ptr [bx+si], al	;@115A5
+	add	byte ptr [bx+si], al	;@115A7
+	add	byte ptr [bx+si], al	;@115A9
+	add	byte ptr [bx+si], al	;@115AB
+	add	byte ptr [bx+si], al	;@115AD
+	db	0	; add byte ptr [bx+si], al	;@115AF
 Y111E0	ends
 
 Y115B0	segment para public 'CODE'
@@ -20853,7 +23857,11068 @@ Y115B0	ends
 
 Y11810	segment para public 'CODE'
 	assume	cs:Y11810
-	db	0FBE0h dup (0)	;@11810
+	db	0A577h dup (0)	;@11810
+L1BD87:	add	byte ptr [bx+si], al	;@1BD87
+	add	byte ptr [bx+si], al	;@1BD89
+	add	byte ptr [bx+si], al	;@1BD8B
+	add	byte ptr [bx+si], al	;@1BD8D
+	add	byte ptr [bx+si], al	;@1BD8F
+	add	byte ptr [bx+si], al	;@1BD91
+	add	byte ptr [bx+si], al	;@1BD93
+	add	byte ptr [bx+si], al	;@1BD95
+	add	byte ptr [bx+si], al	;@1BD97
+	add	byte ptr [bx+si], al	;@1BD99
+	add	byte ptr [bx+si], al	;@1BD9B
+	add	byte ptr [bx+si], al	;@1BD9D
+	add	byte ptr [bx+si], al	;@1BD9F
+	add	byte ptr [bx+si], al	;@1BDA1
+	add	byte ptr [bx+si], al	;@1BDA3
+	add	byte ptr [bx+si], al	;@1BDA5
+	add	byte ptr [bx+si], al	;@1BDA7
+	add	byte ptr [bx+si], al	;@1BDA9
+	add	byte ptr [bx+si], al	;@1BDAB
+	add	byte ptr [bx+si], al	;@1BDAD
+	add	byte ptr [bx+si], al	;@1BDAF
+	add	byte ptr [bx+si], al	;@1BDB1
+	add	byte ptr [bx+si], al	;@1BDB3
+	add	byte ptr [bx+si], al	;@1BDB5
+	add	byte ptr [bx+si], al	;@1BDB7
+	add	byte ptr [bx+si], al	;@1BDB9
+	add	byte ptr [bx+si], al	;@1BDBB
+	add	byte ptr [bx+si], al	;@1BDBD
+	add	byte ptr [bx+si], al	;@1BDBF
+	add	byte ptr [bx+si], al	;@1BDC1
+	add	byte ptr [bx+si], al	;@1BDC3
+	add	byte ptr [bx+si], al	;@1BDC5
+	add	byte ptr [bx+si], al	;@1BDC7
+	add	byte ptr [bx+si], al	;@1BDC9
+	add	byte ptr [bx+si], al	;@1BDCB
+	add	byte ptr [bx+si], al	;@1BDCD
+	add	byte ptr [bx+si], al	;@1BDCF
+	add	byte ptr [bx+si], al	;@1BDD1
+	add	byte ptr [bx+si], al	;@1BDD3
+	add	byte ptr [bx+si], al	;@1BDD5
+	add	byte ptr [bx+si], al	;@1BDD7
+	add	byte ptr [bx+si], al	;@1BDD9
+	add	byte ptr [bx+si], al	;@1BDDB
+	add	byte ptr [bx+si], al	;@1BDDD
+	add	byte ptr [bx+si], al	;@1BDDF
+	add	byte ptr [bx+si], al	;@1BDE1
+	add	byte ptr [bx+si], al	;@1BDE3
+	add	byte ptr [bx+si], al	;@1BDE5
+	add	byte ptr [bx+si], al	;@1BDE7
+	add	byte ptr [bx+si], al	;@1BDE9
+	add	byte ptr [bx+si], al	;@1BDEB
+	add	byte ptr [bx+si], al	;@1BDED
+	add	byte ptr [bx+si], al	;@1BDEF
+	add	byte ptr [bx+si], al	;@1BDF1
+	add	byte ptr [bx+si], al	;@1BDF3
+	add	byte ptr [bx+si], al	;@1BDF5
+	add	byte ptr [bx+si], al	;@1BDF7
+	add	byte ptr [bx+si], al	;@1BDF9
+	add	byte ptr [bx+si], al	;@1BDFB
+	add	byte ptr [bx+si], al	;@1BDFD
+	add	byte ptr [bx+si], al	;@1BDFF
+	add	byte ptr [bx+si], al	;@1BE01
+	add	byte ptr [bx+si], al	;@1BE03
+	add	byte ptr [bx+si], al	;@1BE05
+	add	byte ptr [bx+si], al	;@1BE07
+	add	byte ptr [bx+si], al	;@1BE09
+	add	byte ptr [bx+si], al	;@1BE0B
+	add	byte ptr [bx+si], al	;@1BE0D
+	add	byte ptr [bx+si], al	;@1BE0F
+	add	byte ptr [bx+si], al	;@1BE11
+	add	byte ptr [bx+si], al	;@1BE13
+	add	byte ptr [bx+si], al	;@1BE15
+	add	byte ptr [bx+si], al	;@1BE17
+	add	byte ptr [bx+si], al	;@1BE19
+	add	byte ptr [bx+si], al	;@1BE1B
+	add	byte ptr [bx+si], al	;@1BE1D
+	add	byte ptr [bx+si], al	;@1BE1F
+	add	byte ptr [bx+si], al	;@1BE21
+	add	byte ptr [bx+si], al	;@1BE23
+	add	byte ptr [bx+si], al	;@1BE25
+	add	byte ptr [bx+si], al	;@1BE27
+	add	byte ptr [bx+si], al	;@1BE29
+	add	byte ptr [bx+si], al	;@1BE2B
+	add	byte ptr [bx+si], al	;@1BE2D
+	add	byte ptr [bx+si], al	;@1BE2F
+	add	byte ptr [bx+si], al	;@1BE31
+	add	byte ptr [bx+si], al	;@1BE33
+	add	byte ptr [bx+si], al	;@1BE35
+	add	byte ptr [bx+si], al	;@1BE37
+	add	byte ptr [bx+si], al	;@1BE39
+	add	byte ptr [bx+si], al	;@1BE3B
+	add	byte ptr [bx+si], al	;@1BE3D
+	add	byte ptr [bx+si], al	;@1BE3F
+	add	byte ptr [bx+si], al	;@1BE41
+	add	byte ptr [bx+si], al	;@1BE43
+	add	byte ptr [bx+si], al	;@1BE45
+	add	byte ptr [bx+si], al	;@1BE47
+	add	byte ptr [bx+si], al	;@1BE49
+	add	byte ptr [bx+si], al	;@1BE4B
+	add	byte ptr [bx+si], al	;@1BE4D
+	add	byte ptr [bx+si], al	;@1BE4F
+	add	byte ptr [bx+si], al	;@1BE51
+	add	byte ptr [bx+si], al	;@1BE53
+	add	byte ptr [bx+si], al	;@1BE55
+	add	byte ptr [bx+si], al	;@1BE57
+	add	byte ptr [bx+si], al	;@1BE59
+	add	byte ptr [bx+si], al	;@1BE5B
+	add	byte ptr [bx+si], al	;@1BE5D
+	add	byte ptr [bx+si], al	;@1BE5F
+	add	byte ptr [bx+si], al	;@1BE61
+	add	byte ptr [bx+si], al	;@1BE63
+	add	byte ptr [bx+si], al	;@1BE65
+	add	byte ptr [bx+si], al	;@1BE67
+	add	byte ptr [bx+si], al	;@1BE69
+	add	byte ptr [bx+si], al	;@1BE6B
+	add	byte ptr [bx+si], al	;@1BE6D
+	add	byte ptr [bx+si], al	;@1BE6F
+	add	byte ptr [bx+si], al	;@1BE71
+	add	byte ptr [bx+si], al	;@1BE73
+	add	byte ptr [bx+si], al	;@1BE75
+	add	byte ptr [bx+si], al	;@1BE77
+	add	byte ptr [bx+si], al	;@1BE79
+	add	byte ptr [bx+si], al	;@1BE7B
+	add	byte ptr [bx+si], al	;@1BE7D
+	add	byte ptr [bx+si], al	;@1BE7F
+	add	byte ptr [bx+si], al	;@1BE81
+	add	byte ptr [bx+si], al	;@1BE83
+	add	byte ptr [bx+si], al	;@1BE85
+	add	byte ptr [bx+si], al	;@1BE87
+	add	byte ptr [bx+si], al	;@1BE89
+	add	byte ptr [bx+si], al	;@1BE8B
+	add	byte ptr [bx+si], al	;@1BE8D
+	add	byte ptr [bx+si], al	;@1BE8F
+	add	byte ptr [bx+si], al	;@1BE91
+	add	byte ptr [bx+si], al	;@1BE93
+	add	byte ptr [bx+si], al	;@1BE95
+	add	byte ptr [bx+si], al	;@1BE97
+	add	byte ptr [bx+si], al	;@1BE99
+	add	byte ptr [bx+si], al	;@1BE9B
+	add	byte ptr [bx+si], al	;@1BE9D
+	add	byte ptr [bx+si], al	;@1BE9F
+	add	byte ptr [bx+si], al	;@1BEA1
+	add	byte ptr [bx+si], al	;@1BEA3
+	add	byte ptr [bx+si], al	;@1BEA5
+	add	byte ptr [bx+si], al	;@1BEA7
+	add	byte ptr [bx+si], al	;@1BEA9
+	add	byte ptr [bx+si], al	;@1BEAB
+	add	byte ptr [bx+si], al	;@1BEAD
+	add	byte ptr [bx+si], al	;@1BEAF
+	add	byte ptr [bx+si], al	;@1BEB1
+	add	byte ptr [bx+si], al	;@1BEB3
+	add	byte ptr [bx+si], al	;@1BEB5
+	add	byte ptr [bx+si], al	;@1BEB7
+	add	byte ptr [bx+si], al	;@1BEB9
+	add	byte ptr [bx+si], al	;@1BEBB
+	add	byte ptr [bx+si], al	;@1BEBD
+	add	byte ptr [bx+si], al	;@1BEBF
+	add	byte ptr [bx+si], al	;@1BEC1
+	add	byte ptr [bx+si], al	;@1BEC3
+	add	byte ptr [bx+si], al	;@1BEC5
+	add	byte ptr [bx+si], al	;@1BEC7
+	add	byte ptr [bx+si], al	;@1BEC9
+	add	byte ptr [bx+si], al	;@1BECB
+	add	byte ptr [bx+si], al	;@1BECD
+	add	byte ptr [bx+si], al	;@1BECF
+	add	byte ptr [bx+si], al	;@1BED1
+	add	byte ptr [bx+si], al	;@1BED3
+	add	byte ptr [bx+si], al	;@1BED5
+	add	byte ptr [bx+si], al	;@1BED7
+	add	byte ptr [bx+si], al	;@1BED9
+	add	byte ptr [bx+si], al	;@1BEDB
+	add	byte ptr [bx+si], al	;@1BEDD
+	add	byte ptr [bx+si], al	;@1BEDF
+	add	byte ptr [bx+si], al	;@1BEE1
+	add	byte ptr [bx+si], al	;@1BEE3
+	add	byte ptr [bx+si], al	;@1BEE5
+	add	byte ptr [bx+si], al	;@1BEE7
+	add	byte ptr [bx+si], al	;@1BEE9
+	add	byte ptr [bx+si], al	;@1BEEB
+	add	byte ptr [bx+si], al	;@1BEED
+	add	byte ptr [bx+si], al	;@1BEEF
+	add	byte ptr [bx+si], al	;@1BEF1
+	add	byte ptr [bx+si], al	;@1BEF3
+	add	byte ptr [bx+si], al	;@1BEF5
+	add	byte ptr [bx+si], al	;@1BEF7
+	add	byte ptr [bx+si], al	;@1BEF9
+	add	byte ptr [bx+si], al	;@1BEFB
+	add	byte ptr [bx+si], al	;@1BEFD
+	add	byte ptr [bx+si], al	;@1BEFF
+	add	byte ptr [bx+si], al	;@1BF01
+	add	byte ptr [bx+si], al	;@1BF03
+	add	byte ptr [bx+si], al	;@1BF05
+	add	byte ptr [bx+si], al	;@1BF07
+	add	byte ptr [bx+si], al	;@1BF09
+	add	byte ptr [bx+si], al	;@1BF0B
+	add	byte ptr [bx+si], al	;@1BF0D
+	add	byte ptr [bx+si], al	;@1BF0F
+	add	byte ptr [bx+si], al	;@1BF11
+	add	byte ptr [bx+si], al	;@1BF13
+	add	byte ptr [bx+si], al	;@1BF15
+	add	byte ptr [bx+si], al	;@1BF17
+	add	byte ptr [bx+si], al	;@1BF19
+	add	byte ptr [bx+si], al	;@1BF1B
+	add	byte ptr [bx+si], al	;@1BF1D
+	add	byte ptr [bx+si], al	;@1BF1F
+	add	byte ptr [bx+si], al	;@1BF21
+	add	byte ptr [bx+si], al	;@1BF23
+	add	byte ptr [bx+si], al	;@1BF25
+	add	byte ptr [bx+si], al	;@1BF27
+	add	byte ptr [bx+si], al	;@1BF29
+	add	byte ptr [bx+si], al	;@1BF2B
+	add	byte ptr [bx+si], al	;@1BF2D
+	add	byte ptr [bx+si], al	;@1BF2F
+	add	byte ptr [bx+si], al	;@1BF31
+	add	byte ptr [bx+si], al	;@1BF33
+	add	byte ptr [bx+si], al	;@1BF35
+	add	byte ptr [bx+si], al	;@1BF37
+	add	byte ptr [bx+si], al	;@1BF39
+	add	byte ptr [bx+si], al	;@1BF3B
+	add	byte ptr [bx+si], al	;@1BF3D
+	add	byte ptr [bx+si], al	;@1BF3F
+	add	byte ptr [bx+si], al	;@1BF41
+	add	byte ptr [bx+si], al	;@1BF43
+	add	byte ptr [bx+si], al	;@1BF45
+	add	byte ptr [bx+si], al	;@1BF47
+	add	byte ptr [bx+si], al	;@1BF49
+	add	byte ptr [bx+si], al	;@1BF4B
+	add	byte ptr [bx+si], al	;@1BF4D
+	add	byte ptr [bx+si], al	;@1BF4F
+	add	byte ptr [bx+si], al	;@1BF51
+	add	byte ptr [bx+si], al	;@1BF53
+	add	byte ptr [bx+si], al	;@1BF55
+	add	byte ptr [bx+si], al	;@1BF57
+	add	byte ptr [bx+si], al	;@1BF59
+	add	byte ptr [bx+si], al	;@1BF5B
+	add	byte ptr [bx+si], al	;@1BF5D
+	add	byte ptr [bx+si], al	;@1BF5F
+	add	byte ptr [bx+si], al	;@1BF61
+	add	byte ptr [bx+si], al	;@1BF63
+	add	byte ptr [bx+si], al	;@1BF65
+	add	byte ptr [bx+si], al	;@1BF67
+	add	byte ptr [bx+si], al	;@1BF69
+	add	byte ptr [bx+si], al	;@1BF6B
+	add	byte ptr [bx+si], al	;@1BF6D
+	add	byte ptr [bx+si], al	;@1BF6F
+	add	byte ptr [bx+si], al	;@1BF71
+	add	byte ptr [bx+si], al	;@1BF73
+	add	byte ptr [bx+si], al	;@1BF75
+	add	byte ptr [bx+si], al	;@1BF77
+	add	byte ptr [bx+si], al	;@1BF79
+	add	byte ptr [bx+si], al	;@1BF7B
+	add	byte ptr [bx+si], al	;@1BF7D
+	add	byte ptr [bx+si], al	;@1BF7F
+	add	byte ptr [bx+si], al	;@1BF81
+	add	byte ptr [bx+si], al	;@1BF83
+	add	byte ptr [bx+si], al	;@1BF85
+	add	byte ptr [bx+si], al	;@1BF87
+	add	byte ptr [bx+si], al	;@1BF89
+	add	byte ptr [bx+si], al	;@1BF8B
+	add	byte ptr [bx+si], al	;@1BF8D
+	add	byte ptr [bx+si], al	;@1BF8F
+	add	byte ptr [bx+si], al	;@1BF91
+	add	byte ptr [bx+si], al	;@1BF93
+	add	byte ptr [bx+si], al	;@1BF95
+	add	byte ptr [bx+si], al	;@1BF97
+	add	byte ptr [bx+si], al	;@1BF99
+	add	byte ptr [bx+si], al	;@1BF9B
+	add	byte ptr [bx+si], al	;@1BF9D
+	add	byte ptr [bx+si], al	;@1BF9F
+	add	byte ptr [bx+si], al	;@1BFA1
+	add	byte ptr [bx+si], al	;@1BFA3
+	add	byte ptr [bx+si], al	;@1BFA5
+	add	byte ptr [bx+si], al	;@1BFA7
+	add	byte ptr [bx+si], al	;@1BFA9
+	add	byte ptr [bx+si], al	;@1BFAB
+	add	byte ptr [bx+si], al	;@1BFAD
+	add	byte ptr [bx+si], al	;@1BFAF
+	add	byte ptr [bx+si], al	;@1BFB1
+	add	byte ptr [bx+si], al	;@1BFB3
+	add	byte ptr [bx+si], al	;@1BFB5
+	add	byte ptr [bx+si], al	;@1BFB7
+	add	byte ptr [bx+si], al	;@1BFB9
+	add	byte ptr [bx+si], al	;@1BFBB
+	add	byte ptr [bx+si], al	;@1BFBD
+	add	byte ptr [bx+si], al	;@1BFBF
+	add	byte ptr [bx+si], al	;@1BFC1
+	add	byte ptr [bx+si], al	;@1BFC3
+	add	byte ptr [bx+si], al	;@1BFC5
+	add	byte ptr [bx+si], al	;@1BFC7
+	add	byte ptr [bx+si], al	;@1BFC9
+	add	byte ptr [bx+si], al	;@1BFCB
+	add	byte ptr [bx+si], al	;@1BFCD
+	add	byte ptr [bx+si], al	;@1BFCF
+	add	byte ptr [bx+si], al	;@1BFD1
+	add	byte ptr [bx+si], al	;@1BFD3
+	add	byte ptr [bx+si], al	;@1BFD5
+	add	byte ptr [bx+si], al	;@1BFD7
+	add	byte ptr [bx+si], al	;@1BFD9
+	add	byte ptr [bx+si], al	;@1BFDB
+	add	byte ptr [bx+si], al	;@1BFDD
+	add	byte ptr [bx+si], al	;@1BFDF
+	add	byte ptr [bx+si], al	;@1BFE1
+	add	byte ptr [bx+si], al	;@1BFE3
+	add	byte ptr [bx+si], al	;@1BFE5
+	add	byte ptr [bx+si], al	;@1BFE7
+	add	byte ptr [bx+si], al	;@1BFE9
+	add	byte ptr [bx+si], al	;@1BFEB
+	add	byte ptr [bx+si], al	;@1BFED
+	add	byte ptr [bx+si], al	;@1BFEF
+	add	byte ptr [bx+si], al	;@1BFF1
+	add	byte ptr [bx+si], al	;@1BFF3
+	add	byte ptr [bx+si], al	;@1BFF5
+	add	byte ptr [bx+si], al	;@1BFF7
+	add	byte ptr [bx+si], al	;@1BFF9
+	add	byte ptr [bx+si], al	;@1BFFB
+	add	byte ptr [bx+si], al	;@1BFFD
+	add	byte ptr [bx+si], al	;@1BFFF
+	add	byte ptr [bx+si], al	;@1C001
+	add	byte ptr [bx+si], al	;@1C003
+	add	byte ptr [bx+si], al	;@1C005
+	add	byte ptr [bx+si], al	;@1C007
+	add	byte ptr [bx+si], al	;@1C009
+	add	byte ptr [bx+si], al	;@1C00B
+	add	byte ptr [bx+si], al	;@1C00D
+	add	byte ptr [bx+si], al	;@1C00F
+	add	byte ptr [bx+si], al	;@1C011
+	add	byte ptr [bx+si], al	;@1C013
+	add	byte ptr [bx+si], al	;@1C015
+	add	byte ptr [bx+si], al	;@1C017
+	add	byte ptr [bx+si], al	;@1C019
+	add	byte ptr [bx+si], al	;@1C01B
+	add	byte ptr [bx+si], al	;@1C01D
+	add	byte ptr [bx+si], al	;@1C01F
+	add	byte ptr [bx+si], al	;@1C021
+	add	byte ptr [bx+si], al	;@1C023
+	add	byte ptr [bx+si], al	;@1C025
+	add	byte ptr [bx+si], al	;@1C027
+	add	byte ptr [bx+si], al	;@1C029
+	add	byte ptr [bx+si], al	;@1C02B
+	add	byte ptr [bx+si], al	;@1C02D
+	add	byte ptr [bx+si], al	;@1C02F
+	add	byte ptr [bx+si], al	;@1C031
+	add	byte ptr [bx+si], al	;@1C033
+	add	byte ptr [bx+si], al	;@1C035
+	add	byte ptr [bx+si], al	;@1C037
+	add	byte ptr [bx+si], al	;@1C039
+	add	byte ptr [bx+si], al	;@1C03B
+	add	byte ptr [bx+si], al	;@1C03D
+	add	byte ptr [bx+si], al	;@1C03F
+	add	byte ptr [bx+si], al	;@1C041
+	add	byte ptr [bx+si], al	;@1C043
+	add	byte ptr [bx+si], al	;@1C045
+	add	byte ptr [bx+si], al	;@1C047
+	add	byte ptr [bx+si], al	;@1C049
+	add	byte ptr [bx+si], al	;@1C04B
+	add	byte ptr [bx+si], al	;@1C04D
+	add	byte ptr [bx+si], al	;@1C04F
+	add	byte ptr [bx+si], al	;@1C051
+	add	byte ptr [bx+si], al	;@1C053
+	add	byte ptr [bx+si], al	;@1C055
+	add	byte ptr [bx+si], al	;@1C057
+	add	byte ptr [bx+si], al	;@1C059
+	add	byte ptr [bx+si], al	;@1C05B
+	add	byte ptr [bx+si], al	;@1C05D
+	add	byte ptr [bx+si], al	;@1C05F
+	add	byte ptr [bx+si], al	;@1C061
+	add	byte ptr [bx+si], al	;@1C063
+	add	byte ptr [bx+si], al	;@1C065
+	add	byte ptr [bx+si], al	;@1C067
+	add	byte ptr [bx+si], al	;@1C069
+	add	byte ptr [bx+si], al	;@1C06B
+	add	byte ptr [bx+si], al	;@1C06D
+	add	byte ptr [bx+si], al	;@1C06F
+	add	byte ptr [bx+si], al	;@1C071
+	add	byte ptr [bx+si], al	;@1C073
+	add	byte ptr [bx+si], al	;@1C075
+	add	byte ptr [bx+si], al	;@1C077
+	add	byte ptr [bx+si], al	;@1C079
+	add	byte ptr [bx+si], al	;@1C07B
+	add	byte ptr [bx+si], al	;@1C07D
+	add	byte ptr [bx+si], al	;@1C07F
+	add	byte ptr [bx+si], al	;@1C081
+	add	byte ptr [bx+si], al	;@1C083
+	add	byte ptr [bx+si], al	;@1C085
+	add	byte ptr [bx+si], al	;@1C087
+	add	byte ptr [bx+si], al	;@1C089
+	add	byte ptr [bx+si], al	;@1C08B
+	add	byte ptr [bx+si], al	;@1C08D
+	add	byte ptr [bx+si], al	;@1C08F
+	add	byte ptr [bx+si], al	;@1C091
+	add	byte ptr [bx+si], al	;@1C093
+	add	byte ptr [bx+si], al	;@1C095
+	add	byte ptr [bx+si], al	;@1C097
+	add	byte ptr [bx+si], al	;@1C099
+	add	byte ptr [bx+si], al	;@1C09B
+	add	byte ptr [bx+si], al	;@1C09D
+	add	byte ptr [bx+si], al	;@1C09F
+	add	byte ptr [bx+si], al	;@1C0A1
+	add	byte ptr [bx+si], al	;@1C0A3
+	add	byte ptr [bx+si], al	;@1C0A5
+	add	byte ptr [bx+si], al	;@1C0A7
+	add	byte ptr [bx+si], al	;@1C0A9
+	add	byte ptr [bx+si], al	;@1C0AB
+	add	byte ptr [bx+si], al	;@1C0AD
+	add	byte ptr [bx+si], al	;@1C0AF
+	add	byte ptr [bx+si], al	;@1C0B1
+	add	byte ptr [bx+si], al	;@1C0B3
+	add	byte ptr [bx+si], al	;@1C0B5
+	add	byte ptr [bx+si], al	;@1C0B7
+	add	byte ptr [bx+si], al	;@1C0B9
+	add	byte ptr [bx+si], al	;@1C0BB
+	add	byte ptr [bx+si], al	;@1C0BD
+	add	byte ptr [bx+si], al	;@1C0BF
+	add	byte ptr [bx+si], al	;@1C0C1
+	add	byte ptr [bx+si], al	;@1C0C3
+	add	byte ptr [bx+si], al	;@1C0C5
+	add	byte ptr [bx+si], al	;@1C0C7
+	add	byte ptr [bx+si], al	;@1C0C9
+	add	byte ptr [bx+si], al	;@1C0CB
+	add	byte ptr [bx+si], al	;@1C0CD
+	add	byte ptr [bx+si], al	;@1C0CF
+	add	byte ptr [bx+si], al	;@1C0D1
+	add	byte ptr [bx+si], al	;@1C0D3
+	add	byte ptr [bx+si], al	;@1C0D5
+	add	byte ptr [bx+si], al	;@1C0D7
+	add	byte ptr [bx+si], al	;@1C0D9
+	add	byte ptr [bx+si], al	;@1C0DB
+	add	byte ptr [bx+si], al	;@1C0DD
+	add	byte ptr [bx+si], al	;@1C0DF
+	add	byte ptr [bx+si], al	;@1C0E1
+	add	byte ptr [bx+si], al	;@1C0E3
+	add	byte ptr [bx+si], al	;@1C0E5
+	add	byte ptr [bx+si], al	;@1C0E7
+	add	byte ptr [bx+si], al	;@1C0E9
+	add	byte ptr [bx+si], al	;@1C0EB
+	add	byte ptr [bx+si], al	;@1C0ED
+	add	byte ptr [bx+si], al	;@1C0EF
+	add	byte ptr [bx+si], al	;@1C0F1
+	add	byte ptr [bx+si], al	;@1C0F3
+	add	byte ptr [bx+si], al	;@1C0F5
+	add	byte ptr [bx+si], al	;@1C0F7
+	add	byte ptr [bx+si], al	;@1C0F9
+	add	byte ptr [bx+si], al	;@1C0FB
+	add	byte ptr [bx+si], al	;@1C0FD
+	add	byte ptr [bx+si], al	;@1C0FF
+	add	byte ptr [bx+si], al	;@1C101
+	add	byte ptr [bx+si], al	;@1C103
+	add	byte ptr [bx+si], al	;@1C105
+	add	byte ptr [bx+si], al	;@1C107
+	add	byte ptr [bx+si], al	;@1C109
+	add	byte ptr [bx+si], al	;@1C10B
+	add	byte ptr [bx+si], al	;@1C10D
+	add	byte ptr [bx+si], al	;@1C10F
+	add	byte ptr [bx+si], al	;@1C111
+	add	byte ptr [bx+si], al	;@1C113
+	add	byte ptr [bx+si], al	;@1C115
+	add	byte ptr [bx+si], al	;@1C117
+	add	byte ptr [bx+si], al	;@1C119
+	add	byte ptr [bx+si], al	;@1C11B
+	add	byte ptr [bx+si], al	;@1C11D
+	add	byte ptr [bx+si], al	;@1C11F
+	add	byte ptr [bx+si], al	;@1C121
+	add	byte ptr [bx+si], al	;@1C123
+	add	byte ptr [bx+si], al	;@1C125
+	add	byte ptr [bx+si], al	;@1C127
+	add	byte ptr [bx+si], al	;@1C129
+	add	byte ptr [bx+si], al	;@1C12B
+	add	byte ptr [bx+si], al	;@1C12D
+	add	byte ptr [bx+si], al	;@1C12F
+	add	byte ptr [bx+si], al	;@1C131
+	add	byte ptr [bx+si], al	;@1C133
+	add	byte ptr [bx+si], al	;@1C135
+	add	byte ptr [bx+si], al	;@1C137
+	add	byte ptr [bx+si], al	;@1C139
+	add	byte ptr [bx+si], al	;@1C13B
+	add	byte ptr [bx+si], al	;@1C13D
+	add	byte ptr [bx+si], al	;@1C13F
+	add	byte ptr [bx+si], al	;@1C141
+	add	byte ptr [bx+si], al	;@1C143
+	add	byte ptr [bx+si], al	;@1C145
+	add	byte ptr [bx+si], al	;@1C147
+	add	byte ptr [bx+si], al	;@1C149
+	add	byte ptr [bx+si], al	;@1C14B
+	add	byte ptr [bx+si], al	;@1C14D
+	add	byte ptr [bx+si], al	;@1C14F
+	add	byte ptr [bx+si], al	;@1C151
+	add	byte ptr [bx+si], al	;@1C153
+	add	byte ptr [bx+si], al	;@1C155
+	add	byte ptr [bx+si], al	;@1C157
+	add	byte ptr [bx+si], al	;@1C159
+	add	byte ptr [bx+si], al	;@1C15B
+	add	byte ptr [bx+si], al	;@1C15D
+	add	byte ptr [bx+si], al	;@1C15F
+	add	byte ptr [bx+si], al	;@1C161
+	add	byte ptr [bx+si], al	;@1C163
+	add	byte ptr [bx+si], al	;@1C165
+	add	byte ptr [bx+si], al	;@1C167
+	add	byte ptr [bx+si], al	;@1C169
+	add	byte ptr [bx+si], al	;@1C16B
+	add	byte ptr [bx+si], al	;@1C16D
+	add	byte ptr [bx+si], al	;@1C16F
+	add	byte ptr [bx+si], al	;@1C171
+	add	byte ptr [bx+si], al	;@1C173
+	add	byte ptr [bx+si], al	;@1C175
+	add	byte ptr [bx+si], al	;@1C177
+	add	byte ptr [bx+si], al	;@1C179
+	add	byte ptr [bx+si], al	;@1C17B
+	add	byte ptr [bx+si], al	;@1C17D
+	add	byte ptr [bx+si], al	;@1C17F
+	add	byte ptr [bx+si], al	;@1C181
+	add	byte ptr [bx+si], al	;@1C183
+	add	byte ptr [bx+si], al	;@1C185
+	add	byte ptr [bx+si], al	;@1C187
+	add	byte ptr [bx+si], al	;@1C189
+	add	byte ptr [bx+si], al	;@1C18B
+	add	byte ptr [bx+si], al	;@1C18D
+	add	byte ptr [bx+si], al	;@1C18F
+	add	byte ptr [bx+si], al	;@1C191
+	add	byte ptr [bx+si], al	;@1C193
+	add	byte ptr [bx+si], al	;@1C195
+	add	byte ptr [bx+si], al	;@1C197
+	add	byte ptr [bx+si], al	;@1C199
+	add	byte ptr [bx+si], al	;@1C19B
+	add	byte ptr [bx+si], al	;@1C19D
+	add	byte ptr [bx+si], al	;@1C19F
+	add	byte ptr [bx+si], al	;@1C1A1
+	add	byte ptr [bx+si], al	;@1C1A3
+	add	byte ptr [bx+si], al	;@1C1A5
+	add	byte ptr [bx+si], al	;@1C1A7
+	add	byte ptr [bx+si], al	;@1C1A9
+	add	byte ptr [bx+si], al	;@1C1AB
+	add	byte ptr [bx+si], al	;@1C1AD
+	add	byte ptr [bx+si], al	;@1C1AF
+	add	byte ptr [bx+si], al	;@1C1B1
+	add	byte ptr [bx+si], al	;@1C1B3
+	add	byte ptr [bx+si], al	;@1C1B5
+	add	byte ptr [bx+si], al	;@1C1B7
+	add	byte ptr [bx+si], al	;@1C1B9
+	add	byte ptr [bx+si], al	;@1C1BB
+	add	byte ptr [bx+si], al	;@1C1BD
+	add	byte ptr [bx+si], al	;@1C1BF
+	add	byte ptr [bx+si], al	;@1C1C1
+	add	byte ptr [bx+si], al	;@1C1C3
+	add	byte ptr [bx+si], al	;@1C1C5
+	add	byte ptr [bx+si], al	;@1C1C7
+	add	byte ptr [bx+si], al	;@1C1C9
+	add	byte ptr [bx+si], al	;@1C1CB
+	add	byte ptr [bx+si], al	;@1C1CD
+	add	byte ptr [bx+si], al	;@1C1CF
+	add	byte ptr [bx+si], al	;@1C1D1
+	add	byte ptr [bx+si], al	;@1C1D3
+	add	byte ptr [bx+si], al	;@1C1D5
+	add	byte ptr [bx+si], al	;@1C1D7
+	add	byte ptr [bx+si], al	;@1C1D9
+	add	byte ptr [bx+si], al	;@1C1DB
+	add	byte ptr [bx+si], al	;@1C1DD
+	add	byte ptr [bx+si], al	;@1C1DF
+	add	byte ptr [bx+si], al	;@1C1E1
+	add	byte ptr [bx+si], al	;@1C1E3
+	add	byte ptr [bx+si], al	;@1C1E5
+	add	byte ptr [bx+si], al	;@1C1E7
+	add	byte ptr [bx+si], al	;@1C1E9
+	add	byte ptr [bx+si], al	;@1C1EB
+	add	byte ptr [bx+si], al	;@1C1ED
+	add	byte ptr [bx+si], al	;@1C1EF
+	add	byte ptr [bx+si], al	;@1C1F1
+	add	byte ptr [bx+si], al	;@1C1F3
+	add	byte ptr [bx+si], al	;@1C1F5
+	add	byte ptr [bx+si], al	;@1C1F7
+	add	byte ptr [bx+si], al	;@1C1F9
+	add	byte ptr [bx+si], al	;@1C1FB
+	add	byte ptr [bx+si], al	;@1C1FD
+	add	byte ptr [bx+si], al	;@1C1FF
+	add	byte ptr [bx+si], al	;@1C201
+	add	byte ptr [bx+si], al	;@1C203
+	add	byte ptr [bx+si], al	;@1C205
+	add	byte ptr [bx+si], al	;@1C207
+	add	byte ptr [bx+si], al	;@1C209
+	add	byte ptr [bx+si], al	;@1C20B
+	add	byte ptr [bx+si], al	;@1C20D
+	add	byte ptr [bx+si], al	;@1C20F
+	add	byte ptr [bx+si], al	;@1C211
+	add	byte ptr [bx+si], al	;@1C213
+	add	byte ptr [bx+si], al	;@1C215
+	add	byte ptr [bx+si], al	;@1C217
+	add	byte ptr [bx+si], al	;@1C219
+	add	byte ptr [bx+si], al	;@1C21B
+	add	byte ptr [bx+si], al	;@1C21D
+	add	byte ptr [bx+si], al	;@1C21F
+	add	byte ptr [bx+si], al	;@1C221
+	add	byte ptr [bx+si], al	;@1C223
+	add	byte ptr [bx+si], al	;@1C225
+	add	byte ptr [bx+si], al	;@1C227
+	add	byte ptr [bx+si], al	;@1C229
+	add	byte ptr [bx+si], al	;@1C22B
+	add	byte ptr [bx+si], al	;@1C22D
+	add	byte ptr [bx+si], al	;@1C22F
+	add	byte ptr [bx+si], al	;@1C231
+	add	byte ptr [bx+si], al	;@1C233
+	add	byte ptr [bx+si], al	;@1C235
+	add	byte ptr [bx+si], al	;@1C237
+	add	byte ptr [bx+si], al	;@1C239
+	add	byte ptr [bx+si], al	;@1C23B
+	add	byte ptr [bx+si], al	;@1C23D
+	add	byte ptr [bx+si], al	;@1C23F
+	add	byte ptr [bx+si], al	;@1C241
+	add	byte ptr [bx+si], al	;@1C243
+	add	byte ptr [bx+si], al	;@1C245
+	add	byte ptr [bx+si], al	;@1C247
+	add	byte ptr [bx+si], al	;@1C249
+	add	byte ptr [bx+si], al	;@1C24B
+	add	byte ptr [bx+si], al	;@1C24D
+	add	byte ptr [bx+si], al	;@1C24F
+	add	byte ptr [bx+si], al	;@1C251
+	add	byte ptr [bx+si], al	;@1C253
+	add	byte ptr [bx+si], al	;@1C255
+	add	byte ptr [bx+si], al	;@1C257
+	add	byte ptr [bx+si], al	;@1C259
+	add	byte ptr [bx+si], al	;@1C25B
+	add	byte ptr [bx+si], al	;@1C25D
+	add	byte ptr [bx+si], al	;@1C25F
+	add	byte ptr [bx+si], al	;@1C261
+	add	byte ptr [bx+si], al	;@1C263
+	add	byte ptr [bx+si], al	;@1C265
+	add	byte ptr [bx+si], al	;@1C267
+	add	byte ptr [bx+si], al	;@1C269
+	add	byte ptr [bx+si], al	;@1C26B
+	add	byte ptr [bx+si], al	;@1C26D
+	add	byte ptr [bx+si], al	;@1C26F
+	add	byte ptr [bx+si], al	;@1C271
+	add	byte ptr [bx+si], al	;@1C273
+	add	byte ptr [bx+si], al	;@1C275
+	add	byte ptr [bx+si], al	;@1C277
+	add	byte ptr [bx+si], al	;@1C279
+	add	byte ptr [bx+si], al	;@1C27B
+	add	byte ptr [bx+si], al	;@1C27D
+	add	byte ptr [bx+si], al	;@1C27F
+	add	byte ptr [bx+si], al	;@1C281
+	add	byte ptr [bx+si], al	;@1C283
+	add	byte ptr [bx+si], al	;@1C285
+	add	byte ptr [bx+si], al	;@1C287
+	add	byte ptr [bx+si], al	;@1C289
+	add	byte ptr [bx+si], al	;@1C28B
+	add	byte ptr [bx+si], al	;@1C28D
+	add	byte ptr [bx+si], al	;@1C28F
+	add	byte ptr [bx+si], al	;@1C291
+	add	byte ptr [bx+si], al	;@1C293
+	add	byte ptr [bx+si], al	;@1C295
+	add	byte ptr [bx+si], al	;@1C297
+	add	byte ptr [bx+si], al	;@1C299
+	add	byte ptr [bx+si], al	;@1C29B
+	add	byte ptr [bx+si], al	;@1C29D
+	add	byte ptr [bx+si], al	;@1C29F
+	add	byte ptr [bx+si], al	;@1C2A1
+	add	byte ptr [bx+si], al	;@1C2A3
+	add	byte ptr [bx+si], al	;@1C2A5
+	add	byte ptr [bx+si], al	;@1C2A7
+	add	byte ptr [bx+si], al	;@1C2A9
+	add	byte ptr [bx+si], al	;@1C2AB
+	add	byte ptr [bx+si], al	;@1C2AD
+	add	byte ptr [bx+si], al	;@1C2AF
+	add	byte ptr [bx+si], al	;@1C2B1
+	add	byte ptr [bx+si], al	;@1C2B3
+	add	byte ptr [bx+si], al	;@1C2B5
+	add	byte ptr [bx+si], al	;@1C2B7
+	add	byte ptr [bx+si], al	;@1C2B9
+	add	byte ptr [bx+si], al	;@1C2BB
+	add	byte ptr [bx+si], al	;@1C2BD
+	add	byte ptr [bx+si], al	;@1C2BF
+	add	byte ptr [bx+si], al	;@1C2C1
+	add	byte ptr [bx+si], al	;@1C2C3
+	add	byte ptr [bx+si], al	;@1C2C5
+	add	byte ptr [bx+si], al	;@1C2C7
+	add	byte ptr [bx+si], al	;@1C2C9
+	add	byte ptr [bx+si], al	;@1C2CB
+	add	byte ptr [bx+si], al	;@1C2CD
+	add	byte ptr [bx+si], al	;@1C2CF
+	add	byte ptr [bx+si], al	;@1C2D1
+	add	byte ptr [bx+si], al	;@1C2D3
+	add	byte ptr [bx+si], al	;@1C2D5
+	add	byte ptr [bx+si], al	;@1C2D7
+	add	byte ptr [bx+si], al	;@1C2D9
+	add	byte ptr [bx+si], al	;@1C2DB
+	add	byte ptr [bx+si], al	;@1C2DD
+	add	byte ptr [bx+si], al	;@1C2DF
+	add	byte ptr [bx+si], al	;@1C2E1
+	add	byte ptr [bx+si], al	;@1C2E3
+	add	byte ptr [bx+si], al	;@1C2E5
+	add	byte ptr [bx+si], al	;@1C2E7
+	add	byte ptr [bx+si], al	;@1C2E9
+	add	byte ptr [bx+si], al	;@1C2EB
+	add	byte ptr [bx+si], al	;@1C2ED
+	add	byte ptr [bx+si], al	;@1C2EF
+	add	byte ptr [bx+si], al	;@1C2F1
+	add	byte ptr [bx+si], al	;@1C2F3
+	add	byte ptr [bx+si], al	;@1C2F5
+	add	byte ptr [bx+si], al	;@1C2F7
+	add	byte ptr [bx+si], al	;@1C2F9
+	add	byte ptr [bx+si], al	;@1C2FB
+	add	byte ptr [bx+si], al	;@1C2FD
+	add	byte ptr [bx+si], al	;@1C2FF
+	add	byte ptr [bx+si], al	;@1C301
+	add	byte ptr [bx+si], al	;@1C303
+	add	byte ptr [bx+si], al	;@1C305
+	add	byte ptr [bx+si], al	;@1C307
+	add	byte ptr [bx+si], al	;@1C309
+	add	byte ptr [bx+si], al	;@1C30B
+	add	byte ptr [bx+si], al	;@1C30D
+	add	byte ptr [bx+si], al	;@1C30F
+	add	byte ptr [bx+si], al	;@1C311
+	add	byte ptr [bx+si], al	;@1C313
+	add	byte ptr [bx+si], al	;@1C315
+	add	byte ptr [bx+si], al	;@1C317
+	add	byte ptr [bx+si], al	;@1C319
+	add	byte ptr [bx+si], al	;@1C31B
+	add	byte ptr [bx+si], al	;@1C31D
+	add	byte ptr [bx+si], al	;@1C31F
+	add	byte ptr [bx+si], al	;@1C321
+	add	byte ptr [bx+si], al	;@1C323
+	add	byte ptr [bx+si], al	;@1C325
+	add	byte ptr [bx+si], al	;@1C327
+	add	byte ptr [bx+si], al	;@1C329
+	add	byte ptr [bx+si], al	;@1C32B
+	add	byte ptr [bx+si], al	;@1C32D
+	add	byte ptr [bx+si], al	;@1C32F
+	add	byte ptr [bx+si], al	;@1C331
+	add	byte ptr [bx+si], al	;@1C333
+	add	byte ptr [bx+si], al	;@1C335
+	add	byte ptr [bx+si], al	;@1C337
+	add	byte ptr [bx+si], al	;@1C339
+	add	byte ptr [bx+si], al	;@1C33B
+	add	byte ptr [bx+si], al	;@1C33D
+	add	byte ptr [bx+si], al	;@1C33F
+	add	byte ptr [bx+si], al	;@1C341
+	add	byte ptr [bx+si], al	;@1C343
+	add	byte ptr [bx+si], al	;@1C345
+	add	byte ptr [bx+si], al	;@1C347
+	add	byte ptr [bx+si], al	;@1C349
+	add	byte ptr [bx+si], al	;@1C34B
+	add	byte ptr [bx+si], al	;@1C34D
+	add	byte ptr [bx+si], al	;@1C34F
+	add	byte ptr [bx+si], al	;@1C351
+	add	byte ptr [bx+si], al	;@1C353
+	add	byte ptr [bx+si], al	;@1C355
+	add	byte ptr [bx+si], al	;@1C357
+	add	byte ptr [bx+si], al	;@1C359
+	add	byte ptr [bx+si], al	;@1C35B
+	add	byte ptr [bx+si], al	;@1C35D
+	add	byte ptr [bx+si], al	;@1C35F
+	add	byte ptr [bx+si], al	;@1C361
+	add	byte ptr [bx+si], al	;@1C363
+	add	byte ptr [bx+si], al	;@1C365
+	add	byte ptr [bx+si], al	;@1C367
+	add	byte ptr [bx+si], al	;@1C369
+	add	byte ptr [bx+si], al	;@1C36B
+	add	byte ptr [bx+si], al	;@1C36D
+	add	byte ptr [bx+si], al	;@1C36F
+	add	byte ptr [bx+si], al	;@1C371
+	add	byte ptr [bx+si], al	;@1C373
+	add	byte ptr [bx+si], al	;@1C375
+	add	byte ptr [bx+si], al	;@1C377
+	add	byte ptr [bx+si], al	;@1C379
+	add	byte ptr [bx+si], al	;@1C37B
+	add	byte ptr [bx+si], al	;@1C37D
+	add	byte ptr [bx+si], al	;@1C37F
+	add	byte ptr [bx+si], al	;@1C381
+	add	byte ptr [bx+si], al	;@1C383
+	add	byte ptr [bx+si], al	;@1C385
+	add	byte ptr [bx+si], al	;@1C387
+	add	byte ptr [bx+si], al	;@1C389
+	add	byte ptr [bx+si], al	;@1C38B
+	add	byte ptr [bx+si], al	;@1C38D
+	add	byte ptr [bx+si], al	;@1C38F
+	add	byte ptr [bx+si], al	;@1C391
+	add	byte ptr [bx+si], al	;@1C393
+	add	byte ptr [bx+si], al	;@1C395
+	add	byte ptr [bx+si], al	;@1C397
+	add	byte ptr [bx+si], al	;@1C399
+	add	byte ptr [bx+si], al	;@1C39B
+	add	byte ptr [bx+si], al	;@1C39D
+	add	byte ptr [bx+si], al	;@1C39F
+	add	byte ptr [bx+si], al	;@1C3A1
+	add	byte ptr [bx+si], al	;@1C3A3
+	add	byte ptr [bx+si], al	;@1C3A5
+	add	byte ptr [bx+si], al	;@1C3A7
+	add	byte ptr [bx+si], al	;@1C3A9
+	add	byte ptr [bx+si], al	;@1C3AB
+	add	byte ptr [bx+si], al	;@1C3AD
+	add	byte ptr [bx+si], al	;@1C3AF
+	add	byte ptr [bx+si], al	;@1C3B1
+	add	byte ptr [bx+si], al	;@1C3B3
+	add	byte ptr [bx+si], al	;@1C3B5
+	add	byte ptr [bx+si], al	;@1C3B7
+	add	byte ptr [bx+si], al	;@1C3B9
+	add	byte ptr [bx+si], al	;@1C3BB
+	add	byte ptr [bx+si], al	;@1C3BD
+	add	byte ptr [bx+si], al	;@1C3BF
+	add	byte ptr [bx+si], al	;@1C3C1
+	add	byte ptr [bx+si], al	;@1C3C3
+	add	byte ptr [bx+si], al	;@1C3C5
+	add	byte ptr [bx+si], al	;@1C3C7
+	add	byte ptr [bx+si], al	;@1C3C9
+	add	byte ptr [bx+si], al	;@1C3CB
+	add	byte ptr [bx+si], al	;@1C3CD
+	add	byte ptr [bx+si], al	;@1C3CF
+	add	byte ptr [bx+si], al	;@1C3D1
+	add	byte ptr [bx+si], al	;@1C3D3
+	add	byte ptr [bx+si], al	;@1C3D5
+	add	byte ptr [bx+si], al	;@1C3D7
+	add	byte ptr [bx+si], al	;@1C3D9
+	add	byte ptr [bx+si], al	;@1C3DB
+	add	byte ptr [bx+si], al	;@1C3DD
+	add	byte ptr [bx+si], al	;@1C3DF
+	add	byte ptr [bx+si], al	;@1C3E1
+	add	byte ptr [bx+si], al	;@1C3E3
+	add	byte ptr [bx+si], al	;@1C3E5
+	add	byte ptr [bx+si], al	;@1C3E7
+	add	byte ptr [bx+si], al	;@1C3E9
+	add	byte ptr [bx+si], al	;@1C3EB
+	add	byte ptr [bx+si], al	;@1C3ED
+	add	byte ptr [bx+si], al	;@1C3EF
+	add	byte ptr [bx+si], al	;@1C3F1
+	add	byte ptr [bx+si], al	;@1C3F3
+	add	byte ptr [bx+si], al	;@1C3F5
+	add	byte ptr [bx+si], al	;@1C3F7
+	add	byte ptr [bx+si], al	;@1C3F9
+	add	byte ptr [bx+si], al	;@1C3FB
+	add	byte ptr [bx+si], al	;@1C3FD
+	add	byte ptr [bx+si], al	;@1C3FF
+	add	byte ptr [bx+si], al	;@1C401
+	add	byte ptr [bx+si], al	;@1C403
+	add	byte ptr [bx+si], al	;@1C405
+	add	byte ptr [bx+si], al	;@1C407
+	add	byte ptr [bx+si], al	;@1C409
+	add	byte ptr [bx+si], al	;@1C40B
+	add	byte ptr [bx+si], al	;@1C40D
+	add	byte ptr [bx+si], al	;@1C40F
+	add	byte ptr [bx+si], al	;@1C411
+	add	byte ptr [bx+si], al	;@1C413
+	add	byte ptr [bx+si], al	;@1C415
+	add	byte ptr [bx+si], al	;@1C417
+	add	byte ptr [bx+si], al	;@1C419
+	add	byte ptr [bx+si], al	;@1C41B
+	add	byte ptr [bx+si], al	;@1C41D
+	add	byte ptr [bx+si], al	;@1C41F
+	add	byte ptr [bx+si], al	;@1C421
+	add	byte ptr [bx+si], al	;@1C423
+	add	byte ptr [bx+si], al	;@1C425
+	add	byte ptr [bx+si], al	;@1C427
+	add	byte ptr [bx+si], al	;@1C429
+	add	byte ptr [bx+si], al	;@1C42B
+	add	byte ptr [bx+si], al	;@1C42D
+	add	byte ptr [bx+si], al	;@1C42F
+	add	byte ptr [bx+si], al	;@1C431
+	add	byte ptr [bx+si], al	;@1C433
+	add	byte ptr [bx+si], al	;@1C435
+	add	byte ptr [bx+si], al	;@1C437
+	add	byte ptr [bx+si], al	;@1C439
+	add	byte ptr [bx+si], al	;@1C43B
+	add	byte ptr [bx+si], al	;@1C43D
+	add	byte ptr [bx+si], al	;@1C43F
+	add	byte ptr [bx+si], al	;@1C441
+	add	byte ptr [bx+si], al	;@1C443
+	add	byte ptr [bx+si], al	;@1C445
+	add	byte ptr [bx+si], al	;@1C447
+	add	byte ptr [bx+si], al	;@1C449
+	add	byte ptr [bx+si], al	;@1C44B
+	add	byte ptr [bx+si], al	;@1C44D
+	add	byte ptr [bx+si], al	;@1C44F
+	add	byte ptr [bx+si], al	;@1C451
+	add	byte ptr [bx+si], al	;@1C453
+	add	byte ptr [bx+si], al	;@1C455
+	add	byte ptr [bx+si], al	;@1C457
+	add	byte ptr [bx+si], al	;@1C459
+	add	byte ptr [bx+si], al	;@1C45B
+	add	byte ptr [bx+si], al	;@1C45D
+	add	byte ptr [bx+si], al	;@1C45F
+	add	byte ptr [bx+si], al	;@1C461
+	add	byte ptr [bx+si], al	;@1C463
+	add	byte ptr [bx+si], al	;@1C465
+	add	byte ptr [bx+si], al	;@1C467
+	add	byte ptr [bx+si], al	;@1C469
+	add	byte ptr [bx+si], al	;@1C46B
+	add	byte ptr [bx+si], al	;@1C46D
+	add	byte ptr [bx+si], al	;@1C46F
+	add	byte ptr [bx+si], al	;@1C471
+	add	byte ptr [bx+si], al	;@1C473
+	add	byte ptr [bx+si], al	;@1C475
+	add	byte ptr [bx+si], al	;@1C477
+	add	byte ptr [bx+si], al	;@1C479
+	add	byte ptr [bx+si], al	;@1C47B
+	add	byte ptr [bx+si], al	;@1C47D
+	add	byte ptr [bx+si], al	;@1C47F
+	add	byte ptr [bx+si], al	;@1C481
+	add	byte ptr [bx+si], al	;@1C483
+	add	byte ptr [bx+si], al	;@1C485
+	add	byte ptr [bx+si], al	;@1C487
+	add	byte ptr [bx+si], al	;@1C489
+	add	byte ptr [bx+si], al	;@1C48B
+	add	byte ptr [bx+si], al	;@1C48D
+	add	byte ptr [bx+si], al	;@1C48F
+	add	byte ptr [bx+si], al	;@1C491
+	add	byte ptr [bx+si], al	;@1C493
+	add	byte ptr [bx+si], al	;@1C495
+	add	byte ptr [bx+si], al	;@1C497
+	add	byte ptr [bx+si], al	;@1C499
+	add	byte ptr [bx+si], al	;@1C49B
+	add	byte ptr [bx+si], al	;@1C49D
+	add	byte ptr [bx+si], al	;@1C49F
+	add	byte ptr [bx+si], al	;@1C4A1
+	add	byte ptr [bx+si], al	;@1C4A3
+	add	byte ptr [bx+si], al	;@1C4A5
+	add	byte ptr [bx+si], al	;@1C4A7
+	add	byte ptr [bx+si], al	;@1C4A9
+	add	byte ptr [bx+si], al	;@1C4AB
+	add	byte ptr [bx+si], al	;@1C4AD
+	add	byte ptr [bx+si], al	;@1C4AF
+	add	byte ptr [bx+si], al	;@1C4B1
+	add	byte ptr [bx+si], al	;@1C4B3
+	add	byte ptr [bx+si], al	;@1C4B5
+	add	byte ptr [bx+si], al	;@1C4B7
+	add	byte ptr [bx+si], al	;@1C4B9
+	add	byte ptr [bx+si], al	;@1C4BB
+	add	byte ptr [bx+si], al	;@1C4BD
+	add	byte ptr [bx+si], al	;@1C4BF
+	add	byte ptr [bx+si], al	;@1C4C1
+	add	byte ptr [bx+si], al	;@1C4C3
+	add	byte ptr [bx+si], al	;@1C4C5
+	add	byte ptr [bx+si], al	;@1C4C7
+	add	byte ptr [bx+si], al	;@1C4C9
+	add	byte ptr [bx+si], al	;@1C4CB
+	add	byte ptr [bx+si], al	;@1C4CD
+	add	byte ptr [bx+si], al	;@1C4CF
+	add	byte ptr [bx+si], al	;@1C4D1
+	add	byte ptr [bx+si], al	;@1C4D3
+	add	byte ptr [bx+si], al	;@1C4D5
+	add	byte ptr [bx+si], al	;@1C4D7
+	add	byte ptr [bx+si], al	;@1C4D9
+	add	byte ptr [bx+si], al	;@1C4DB
+	add	byte ptr [bx+si], al	;@1C4DD
+	add	byte ptr [bx+si], al	;@1C4DF
+	add	byte ptr [bx+si], al	;@1C4E1
+	add	byte ptr [bx+si], al	;@1C4E3
+	add	byte ptr [bx+si], al	;@1C4E5
+	add	byte ptr [bx+si], al	;@1C4E7
+	add	byte ptr [bx+si], al	;@1C4E9
+	add	byte ptr [bx+si], al	;@1C4EB
+	add	byte ptr [bx+si], al	;@1C4ED
+	add	byte ptr [bx+si], al	;@1C4EF
+	add	byte ptr [bx+si], al	;@1C4F1
+	add	byte ptr [bx+si], al	;@1C4F3
+	add	byte ptr [bx+si], al	;@1C4F5
+	add	byte ptr [bx+si], al	;@1C4F7
+	add	byte ptr [bx+si], al	;@1C4F9
+	add	byte ptr [bx+si], al	;@1C4FB
+	add	byte ptr [bx+si], al	;@1C4FD
+	add	byte ptr [bx+si], al	;@1C4FF
+	add	byte ptr [bx+si], al	;@1C501
+	add	byte ptr [bx+si], al	;@1C503
+	add	byte ptr [bx+si], al	;@1C505
+	add	byte ptr [bx+si], al	;@1C507
+	add	byte ptr [bx+si], al	;@1C509
+	add	byte ptr [bx+si], al	;@1C50B
+	add	byte ptr [bx+si], al	;@1C50D
+	add	byte ptr [bx+si], al	;@1C50F
+	add	byte ptr [bx+si], al	;@1C511
+	add	byte ptr [bx+si], al	;@1C513
+	add	byte ptr [bx+si], al	;@1C515
+	add	byte ptr [bx+si], al	;@1C517
+	add	byte ptr [bx+si], al	;@1C519
+	add	byte ptr [bx+si], al	;@1C51B
+	add	byte ptr [bx+si], al	;@1C51D
+	add	byte ptr [bx+si], al	;@1C51F
+	add	byte ptr [bx+si], al	;@1C521
+	add	byte ptr [bx+si], al	;@1C523
+	add	byte ptr [bx+si], al	;@1C525
+	add	byte ptr [bx+si], al	;@1C527
+	add	byte ptr [bx+si], al	;@1C529
+	add	byte ptr [bx+si], al	;@1C52B
+	add	byte ptr [bx+si], al	;@1C52D
+	add	byte ptr [bx+si], al	;@1C52F
+	add	byte ptr [bx+si], al	;@1C531
+	add	byte ptr [bx+si], al	;@1C533
+	add	byte ptr [bx+si], al	;@1C535
+	add	byte ptr [bx+si], al	;@1C537
+	add	byte ptr [bx+si], al	;@1C539
+	add	byte ptr [bx+si], al	;@1C53B
+	add	byte ptr [bx+si], al	;@1C53D
+	add	byte ptr [bx+si], al	;@1C53F
+	add	byte ptr [bx+si], al	;@1C541
+	add	byte ptr [bx+si], al	;@1C543
+	add	byte ptr [bx+si], al	;@1C545
+	add	byte ptr [bx+si], al	;@1C547
+	add	byte ptr [bx+si], al	;@1C549
+	add	byte ptr [bx+si], al	;@1C54B
+	add	byte ptr [bx+si], al	;@1C54D
+	add	byte ptr [bx+si], al	;@1C54F
+	add	byte ptr [bx+si], al	;@1C551
+	add	byte ptr [bx+si], al	;@1C553
+	add	byte ptr [bx+si], al	;@1C555
+	add	byte ptr [bx+si], al	;@1C557
+	add	byte ptr [bx+si], al	;@1C559
+	add	byte ptr [bx+si], al	;@1C55B
+	add	byte ptr [bx+si], al	;@1C55D
+	add	byte ptr [bx+si], al	;@1C55F
+	add	byte ptr [bx+si], al	;@1C561
+	add	byte ptr [bx+si], al	;@1C563
+	add	byte ptr [bx+si], al	;@1C565
+	add	byte ptr [bx+si], al	;@1C567
+	add	byte ptr [bx+si], al	;@1C569
+	add	byte ptr [bx+si], al	;@1C56B
+	add	byte ptr [bx+si], al	;@1C56D
+	add	byte ptr [bx+si], al	;@1C56F
+	add	byte ptr [bx+si], al	;@1C571
+	add	byte ptr [bx+si], al	;@1C573
+	add	byte ptr [bx+si], al	;@1C575
+	add	byte ptr [bx+si], al	;@1C577
+	add	byte ptr [bx+si], al	;@1C579
+	add	byte ptr [bx+si], al	;@1C57B
+	add	byte ptr [bx+si], al	;@1C57D
+	add	byte ptr [bx+si], al	;@1C57F
+	add	byte ptr [bx+si], al	;@1C581
+	add	byte ptr [bx+si], al	;@1C583
+	add	byte ptr [bx+si], al	;@1C585
+	add	byte ptr [bx+si], al	;@1C587
+	add	byte ptr [bx+si], al	;@1C589
+	add	byte ptr [bx+si], al	;@1C58B
+	add	byte ptr [bx+si], al	;@1C58D
+	add	byte ptr [bx+si], al	;@1C58F
+	add	byte ptr [bx+si], al	;@1C591
+	add	byte ptr [bx+si], al	;@1C593
+	add	byte ptr [bx+si], al	;@1C595
+	add	byte ptr [bx+si], al	;@1C597
+	add	byte ptr [bx+si], al	;@1C599
+	add	byte ptr [bx+si], al	;@1C59B
+	add	byte ptr [bx+si], al	;@1C59D
+	add	byte ptr [bx+si], al	;@1C59F
+	add	byte ptr [bx+si], al	;@1C5A1
+	add	byte ptr [bx+si], al	;@1C5A3
+	add	byte ptr [bx+si], al	;@1C5A5
+	add	byte ptr [bx+si], al	;@1C5A7
+	add	byte ptr [bx+si], al	;@1C5A9
+	add	byte ptr [bx+si], al	;@1C5AB
+	add	byte ptr [bx+si], al	;@1C5AD
+	add	byte ptr [bx+si], al	;@1C5AF
+	add	byte ptr [bx+si], al	;@1C5B1
+	add	byte ptr [bx+si], al	;@1C5B3
+	add	byte ptr [bx+si], al	;@1C5B5
+	add	byte ptr [bx+si], al	;@1C5B7
+	add	byte ptr [bx+si], al	;@1C5B9
+	add	byte ptr [bx+si], al	;@1C5BB
+	add	byte ptr [bx+si], al	;@1C5BD
+	add	byte ptr [bx+si], al	;@1C5BF
+	add	byte ptr [bx+si], al	;@1C5C1
+	add	byte ptr [bx+si], al	;@1C5C3
+	add	byte ptr [bx+si], al	;@1C5C5
+	add	byte ptr [bx+si], al	;@1C5C7
+	add	byte ptr [bx+si], al	;@1C5C9
+	add	byte ptr [bx+si], al	;@1C5CB
+	add	byte ptr [bx+si], al	;@1C5CD
+	add	byte ptr [bx+si], al	;@1C5CF
+	add	byte ptr [bx+si], al	;@1C5D1
+	add	byte ptr [bx+si], al	;@1C5D3
+	add	byte ptr [bx+si], al	;@1C5D5
+	add	byte ptr [bx+si], al	;@1C5D7
+	add	byte ptr [bx+si], al	;@1C5D9
+	add	byte ptr [bx+si], al	;@1C5DB
+	add	byte ptr [bx+si], al	;@1C5DD
+	add	byte ptr [bx+si], al	;@1C5DF
+	add	byte ptr [bx+si], al	;@1C5E1
+	add	byte ptr [bx+si], al	;@1C5E3
+	add	byte ptr [bx+si], al	;@1C5E5
+	add	byte ptr [bx+si], al	;@1C5E7
+	add	byte ptr [bx+si], al	;@1C5E9
+	add	byte ptr [bx+si], al	;@1C5EB
+	add	byte ptr [bx+si], al	;@1C5ED
+	add	byte ptr [bx+si], al	;@1C5EF
+	add	byte ptr [bx+si], al	;@1C5F1
+	add	byte ptr [bx+si], al	;@1C5F3
+	add	byte ptr [bx+si], al	;@1C5F5
+	add	byte ptr [bx+si], al	;@1C5F7
+	add	byte ptr [bx+si], al	;@1C5F9
+	add	byte ptr [bx+si], al	;@1C5FB
+	add	byte ptr [bx+si], al	;@1C5FD
+	add	byte ptr [bx+si], al	;@1C5FF
+	add	byte ptr [bx+si], al	;@1C601
+	add	byte ptr [bx+si], al	;@1C603
+	add	byte ptr [bx+si], al	;@1C605
+	add	byte ptr [bx+si], al	;@1C607
+	add	byte ptr [bx+si], al	;@1C609
+	add	byte ptr [bx+si], al	;@1C60B
+	add	byte ptr [bx+si], al	;@1C60D
+	add	byte ptr [bx+si], al	;@1C60F
+	add	byte ptr [bx+si], al	;@1C611
+	add	byte ptr [bx+si], al	;@1C613
+	add	byte ptr [bx+si], al	;@1C615
+	add	byte ptr [bx+si], al	;@1C617
+	add	byte ptr [bx+si], al	;@1C619
+	add	byte ptr [bx+si], al	;@1C61B
+	add	byte ptr [bx+si], al	;@1C61D
+	add	byte ptr [bx+si], al	;@1C61F
+	add	byte ptr [bx+si], al	;@1C621
+	add	byte ptr [bx+si], al	;@1C623
+	add	byte ptr [bx+si], al	;@1C625
+	add	byte ptr [bx+si], al	;@1C627
+	add	byte ptr [bx+si], al	;@1C629
+	add	byte ptr [bx+si], al	;@1C62B
+	add	byte ptr [bx+si], al	;@1C62D
+	add	byte ptr [bx+si], al	;@1C62F
+	add	byte ptr [bx+si], al	;@1C631
+	add	byte ptr [bx+si], al	;@1C633
+	add	byte ptr [bx+si], al	;@1C635
+	add	byte ptr [bx+si], al	;@1C637
+	add	byte ptr [bx+si], al	;@1C639
+	add	byte ptr [bx+si], al	;@1C63B
+	add	byte ptr [bx+si], al	;@1C63D
+	add	byte ptr [bx+si], al	;@1C63F
+	add	byte ptr [bx+si], al	;@1C641
+	add	byte ptr [bx+si], al	;@1C643
+	add	byte ptr [bx+si], al	;@1C645
+	add	byte ptr [bx+si], al	;@1C647
+	add	byte ptr [bx+si], al	;@1C649
+	add	byte ptr [bx+si], al	;@1C64B
+	add	byte ptr [bx+si], al	;@1C64D
+	add	byte ptr [bx+si], al	;@1C64F
+	add	byte ptr [bx+si], al	;@1C651
+	add	byte ptr [bx+si], al	;@1C653
+	add	byte ptr [bx+si], al	;@1C655
+	add	byte ptr [bx+si], al	;@1C657
+	add	byte ptr [bx+si], al	;@1C659
+	add	byte ptr [bx+si], al	;@1C65B
+	add	byte ptr [bx+si], al	;@1C65D
+	add	byte ptr [bx+si], al	;@1C65F
+	add	byte ptr [bx+si], al	;@1C661
+	add	byte ptr [bx+si], al	;@1C663
+	add	byte ptr [bx+si], al	;@1C665
+	add	byte ptr [bx+si], al	;@1C667
+	add	byte ptr [bx+si], al	;@1C669
+	add	byte ptr [bx+si], al	;@1C66B
+	add	byte ptr [bx+si], al	;@1C66D
+	add	byte ptr [bx+si], al	;@1C66F
+	add	byte ptr [bx+si], al	;@1C671
+	add	byte ptr [bx+si], al	;@1C673
+	add	byte ptr [bx+si], al	;@1C675
+	add	byte ptr [bx+si], al	;@1C677
+	add	byte ptr [bx+si], al	;@1C679
+	add	byte ptr [bx+si], al	;@1C67B
+	add	byte ptr [bx+si], al	;@1C67D
+	add	byte ptr [bx+si], al	;@1C67F
+	add	byte ptr [bx+si], al	;@1C681
+	add	byte ptr [bx+si], al	;@1C683
+	add	byte ptr [bx+si], al	;@1C685
+	add	byte ptr [bx+si], al	;@1C687
+	add	byte ptr [bx+si], al	;@1C689
+	add	byte ptr [bx+si], al	;@1C68B
+	add	byte ptr [bx+si], al	;@1C68D
+	add	byte ptr [bx+si], al	;@1C68F
+	add	byte ptr [bx+si], al	;@1C691
+	add	byte ptr [bx+si], al	;@1C693
+	add	byte ptr [bx+si], al	;@1C695
+	add	byte ptr [bx+si], al	;@1C697
+	add	byte ptr [bx+si], al	;@1C699
+	add	byte ptr [bx+si], al	;@1C69B
+	add	byte ptr [bx+si], al	;@1C69D
+	add	byte ptr [bx+si], al	;@1C69F
+	add	byte ptr [bx+si], al	;@1C6A1
+	add	byte ptr [bx+si], al	;@1C6A3
+	add	byte ptr [bx+si], al	;@1C6A5
+	add	byte ptr [bx+si], al	;@1C6A7
+	add	byte ptr [bx+si], al	;@1C6A9
+	add	byte ptr [bx+si], al	;@1C6AB
+	add	byte ptr [bx+si], al	;@1C6AD
+	add	byte ptr [bx+si], al	;@1C6AF
+	add	byte ptr [bx+si], al	;@1C6B1
+	add	byte ptr [bx+si], al	;@1C6B3
+	add	byte ptr [bx+si], al	;@1C6B5
+	add	byte ptr [bx+si], al	;@1C6B7
+	add	byte ptr [bx+si], al	;@1C6B9
+	add	byte ptr [bx+si], al	;@1C6BB
+	add	byte ptr [bx+si], al	;@1C6BD
+	add	byte ptr [bx+si], al	;@1C6BF
+	add	byte ptr [bx+si], al	;@1C6C1
+	add	byte ptr [bx+si], al	;@1C6C3
+	add	byte ptr [bx+si], al	;@1C6C5
+	add	byte ptr [bx+si], al	;@1C6C7
+	add	byte ptr [bx+si], al	;@1C6C9
+	add	byte ptr [bx+si], al	;@1C6CB
+	add	byte ptr [bx+si], al	;@1C6CD
+	add	byte ptr [bx+si], al	;@1C6CF
+	add	byte ptr [bx+si], al	;@1C6D1
+	add	byte ptr [bx+si], al	;@1C6D3
+	add	byte ptr [bx+si], al	;@1C6D5
+	add	byte ptr [bx+si], al	;@1C6D7
+	add	byte ptr [bx+si], al	;@1C6D9
+	add	byte ptr [bx+si], al	;@1C6DB
+	add	byte ptr [bx+si], al	;@1C6DD
+	add	byte ptr [bx+si], al	;@1C6DF
+	add	byte ptr [bx+si], al	;@1C6E1
+	add	byte ptr [bx+si], al	;@1C6E3
+	add	byte ptr [bx+si], al	;@1C6E5
+	add	byte ptr [bx+si], al	;@1C6E7
+	add	byte ptr [bx+si], al	;@1C6E9
+	add	byte ptr [bx+si], al	;@1C6EB
+	add	byte ptr [bx+si], al	;@1C6ED
+	add	byte ptr [bx+si], al	;@1C6EF
+	add	byte ptr [bx+si], al	;@1C6F1
+	add	byte ptr [bx+si], al	;@1C6F3
+	add	byte ptr [bx+si], al	;@1C6F5
+	add	byte ptr [bx+si], al	;@1C6F7
+	add	byte ptr [bx+si], al	;@1C6F9
+	add	byte ptr [bx+si], al	;@1C6FB
+	add	byte ptr [bx+si], al	;@1C6FD
+	add	byte ptr [bx+si], al	;@1C6FF
+	add	byte ptr [bx+si], al	;@1C701
+	add	byte ptr [bx+si], al	;@1C703
+	add	byte ptr [bx+si], al	;@1C705
+	add	byte ptr [bx+si], al	;@1C707
+	add	byte ptr [bx+si], al	;@1C709
+	add	byte ptr [bx+si], al	;@1C70B
+	add	byte ptr [bx+si], al	;@1C70D
+	add	byte ptr [bx+si], al	;@1C70F
+	add	byte ptr [bx+si], al	;@1C711
+	add	byte ptr [bx+si], al	;@1C713
+	add	byte ptr [bx+si], al	;@1C715
+	add	byte ptr [bx+si], al	;@1C717
+	add	byte ptr [bx+si], al	;@1C719
+	add	byte ptr [bx+si], al	;@1C71B
+	add	byte ptr [bx+si], al	;@1C71D
+	add	byte ptr [bx+si], al	;@1C71F
+	add	byte ptr [bx+si], al	;@1C721
+	add	byte ptr [bx+si], al	;@1C723
+	add	byte ptr [bx+si], al	;@1C725
+	add	byte ptr [bx+si], al	;@1C727
+	add	byte ptr [bx+si], al	;@1C729
+	add	byte ptr [bx+si], al	;@1C72B
+	add	byte ptr [bx+si], al	;@1C72D
+	add	byte ptr [bx+si], al	;@1C72F
+	add	byte ptr [bx+si], al	;@1C731
+	add	byte ptr [bx+si], al	;@1C733
+	add	byte ptr [bx+si], al	;@1C735
+	add	byte ptr [bx+si], al	;@1C737
+	add	byte ptr [bx+si], al	;@1C739
+	add	byte ptr [bx+si], al	;@1C73B
+	add	byte ptr [bx+si], al	;@1C73D
+	add	byte ptr [bx+si], al	;@1C73F
+	add	byte ptr [bx+si], al	;@1C741
+	add	byte ptr [bx+si], al	;@1C743
+	add	byte ptr [bx+si], al	;@1C745
+	add	byte ptr [bx+si], al	;@1C747
+	add	byte ptr [bx+si], al	;@1C749
+	add	byte ptr [bx+si], al	;@1C74B
+	add	byte ptr [bx+si], al	;@1C74D
+	add	byte ptr [bx+si], al	;@1C74F
+	add	byte ptr [bx+si], al	;@1C751
+	add	byte ptr [bx+si], al	;@1C753
+	add	byte ptr [bx+si], al	;@1C755
+	add	byte ptr [bx+si], al	;@1C757
+	add	byte ptr [bx+si], al	;@1C759
+	add	byte ptr [bx+si], al	;@1C75B
+	add	byte ptr [bx+si], al	;@1C75D
+	add	byte ptr [bx+si], al	;@1C75F
+	add	byte ptr [bx+si], al	;@1C761
+	add	byte ptr [bx+si], al	;@1C763
+	add	byte ptr [bx+si], al	;@1C765
+	add	byte ptr [bx+si], al	;@1C767
+	add	byte ptr [bx+si], al	;@1C769
+	add	byte ptr [bx+si], al	;@1C76B
+	add	byte ptr [bx+si], al	;@1C76D
+	add	byte ptr [bx+si], al	;@1C76F
+	add	byte ptr [bx+si], al	;@1C771
+	add	byte ptr [bx+si], al	;@1C773
+	add	byte ptr [bx+si], al	;@1C775
+	add	byte ptr [bx+si], al	;@1C777
+	add	byte ptr [bx+si], al	;@1C779
+	add	byte ptr [bx+si], al	;@1C77B
+	add	byte ptr [bx+si], al	;@1C77D
+	add	byte ptr [bx+si], al	;@1C77F
+	add	byte ptr [bx+si], al	;@1C781
+	add	byte ptr [bx+si], al	;@1C783
+	add	byte ptr [bx+si], al	;@1C785
+	add	byte ptr [bx+si], al	;@1C787
+	add	byte ptr [bx+si], al	;@1C789
+	add	byte ptr [bx+si], al	;@1C78B
+	add	byte ptr [bx+si], al	;@1C78D
+	add	byte ptr [bx+si], al	;@1C78F
+	add	byte ptr [bx+si], al	;@1C791
+	add	byte ptr [bx+si], al	;@1C793
+	add	byte ptr [bx+si], al	;@1C795
+	add	byte ptr [bx+si], al	;@1C797
+	add	byte ptr [bx+si], al	;@1C799
+	add	byte ptr [bx+si], al	;@1C79B
+	add	byte ptr [bx+si], al	;@1C79D
+	add	byte ptr [bx+si], al	;@1C79F
+	add	byte ptr [bx+si], al	;@1C7A1
+	add	byte ptr [bx+si], al	;@1C7A3
+	add	byte ptr [bx+si], al	;@1C7A5
+	add	byte ptr [bx+si], al	;@1C7A7
+	add	byte ptr [bx+si], al	;@1C7A9
+	add	byte ptr [bx+si], al	;@1C7AB
+	add	byte ptr [bx+si], al	;@1C7AD
+	add	byte ptr [bx+si], al	;@1C7AF
+	add	byte ptr [bx+si], al	;@1C7B1
+	add	byte ptr [bx+si], al	;@1C7B3
+	add	byte ptr [bx+si], al	;@1C7B5
+	add	byte ptr [bx+si], al	;@1C7B7
+	add	byte ptr [bx+si], al	;@1C7B9
+	add	byte ptr [bx+si], al	;@1C7BB
+	add	byte ptr [bx+si], al	;@1C7BD
+	add	byte ptr [bx+si], al	;@1C7BF
+	add	byte ptr [bx+si], al	;@1C7C1
+	add	byte ptr [bx+si], al	;@1C7C3
+	add	byte ptr [bx+si], al	;@1C7C5
+	add	byte ptr [bx+si], al	;@1C7C7
+	add	byte ptr [bx+si], al	;@1C7C9
+	add	byte ptr [bx+si], al	;@1C7CB
+	add	byte ptr [bx+si], al	;@1C7CD
+	add	byte ptr [bx+si], al	;@1C7CF
+	add	byte ptr [bx+si], al	;@1C7D1
+	add	byte ptr [bx+si], al	;@1C7D3
+	add	byte ptr [bx+si], al	;@1C7D5
+	add	byte ptr [bx+si], al	;@1C7D7
+	add	byte ptr [bx+si], al	;@1C7D9
+	add	byte ptr [bx+si], al	;@1C7DB
+	add	byte ptr [bx+si], al	;@1C7DD
+	add	byte ptr [bx+si], al	;@1C7DF
+	add	byte ptr [bx+si], al	;@1C7E1
+	add	byte ptr [bx+si], al	;@1C7E3
+	add	byte ptr [bx+si], al	;@1C7E5
+	add	byte ptr [bx+si], al	;@1C7E7
+	add	byte ptr [bx+si], al	;@1C7E9
+	add	byte ptr [bx+si], al	;@1C7EB
+	add	byte ptr [bx+si], al	;@1C7ED
+	add	byte ptr [bx+si], al	;@1C7EF
+	add	byte ptr [bx+si], al	;@1C7F1
+	add	byte ptr [bx+si], al	;@1C7F3
+	add	byte ptr [bx+si], al	;@1C7F5
+	add	byte ptr [bx+si], al	;@1C7F7
+	add	byte ptr [bx+si], al	;@1C7F9
+	add	byte ptr [bx+si], al	;@1C7FB
+	add	byte ptr [bx+si], al	;@1C7FD
+	add	byte ptr [bx+si], al	;@1C7FF
+	add	byte ptr [bx+si], al	;@1C801
+	add	byte ptr [bx+si], al	;@1C803
+	add	byte ptr [bx+si], al	;@1C805
+	add	byte ptr [bx+si], al	;@1C807
+	add	byte ptr [bx+si], al	;@1C809
+	add	byte ptr [bx+si], al	;@1C80B
+	add	byte ptr [bx+si], al	;@1C80D
+	add	byte ptr [bx+si], al	;@1C80F
+	add	byte ptr [bx+si], al	;@1C811
+	add	byte ptr [bx+si], al	;@1C813
+	add	byte ptr [bx+si], al	;@1C815
+	add	byte ptr [bx+si], al	;@1C817
+	add	byte ptr [bx+si], al	;@1C819
+	add	byte ptr [bx+si], al	;@1C81B
+	add	byte ptr [bx+si], al	;@1C81D
+	add	byte ptr [bx+si], al	;@1C81F
+	add	byte ptr [bx+si], al	;@1C821
+	add	byte ptr [bx+si], al	;@1C823
+	add	byte ptr [bx+si], al	;@1C825
+	add	byte ptr [bx+si], al	;@1C827
+	add	byte ptr [bx+si], al	;@1C829
+	add	byte ptr [bx+si], al	;@1C82B
+	add	byte ptr [bx+si], al	;@1C82D
+	add	byte ptr [bx+si], al	;@1C82F
+	add	byte ptr [bx+si], al	;@1C831
+	add	byte ptr [bx+si], al	;@1C833
+	add	byte ptr [bx+si], al	;@1C835
+	add	byte ptr [bx+si], al	;@1C837
+	add	byte ptr [bx+si], al	;@1C839
+	add	byte ptr [bx+si], al	;@1C83B
+	add	byte ptr [bx+si], al	;@1C83D
+	add	byte ptr [bx+si], al	;@1C83F
+	add	byte ptr [bx+si], al	;@1C841
+	add	byte ptr [bx+si], al	;@1C843
+	add	byte ptr [bx+si], al	;@1C845
+	add	byte ptr [bx+si], al	;@1C847
+	add	byte ptr [bx+si], al	;@1C849
+	add	byte ptr [bx+si], al	;@1C84B
+	add	byte ptr [bx+si], al	;@1C84D
+	add	byte ptr [bx+si], al	;@1C84F
+	add	byte ptr [bx+si], al	;@1C851
+	add	byte ptr [bx+si], al	;@1C853
+	add	byte ptr [bx+si], al	;@1C855
+	add	byte ptr [bx+si], al	;@1C857
+	add	byte ptr [bx+si], al	;@1C859
+	add	byte ptr [bx+si], al	;@1C85B
+	add	byte ptr [bx+si], al	;@1C85D
+	add	byte ptr [bx+si], al	;@1C85F
+	add	byte ptr [bx+si], al	;@1C861
+	add	byte ptr [bx+si], al	;@1C863
+	add	byte ptr [bx+si], al	;@1C865
+	add	byte ptr [bx+si], al	;@1C867
+	add	byte ptr [bx+si], al	;@1C869
+	add	byte ptr [bx+si], al	;@1C86B
+	add	byte ptr [bx+si], al	;@1C86D
+	add	byte ptr [bx+si], al	;@1C86F
+	add	byte ptr [bx+si], al	;@1C871
+	add	byte ptr [bx+si], al	;@1C873
+	add	byte ptr [bx+si], al	;@1C875
+	add	byte ptr [bx+si], al	;@1C877
+	add	byte ptr [bx+si], al	;@1C879
+	add	byte ptr [bx+si], al	;@1C87B
+	add	byte ptr [bx+si], al	;@1C87D
+	add	byte ptr [bx+si], al	;@1C87F
+	add	byte ptr [bx+si], al	;@1C881
+	add	byte ptr [bx+si], al	;@1C883
+	add	byte ptr [bx+si], al	;@1C885
+	add	byte ptr [bx+si], al	;@1C887
+	add	byte ptr [bx+si], al	;@1C889
+	add	byte ptr [bx+si], al	;@1C88B
+	add	byte ptr [bx+si], al	;@1C88D
+	add	byte ptr [bx+si], al	;@1C88F
+	add	byte ptr [bx+si], al	;@1C891
+	add	byte ptr [bx+si], al	;@1C893
+	add	byte ptr [bx+si], al	;@1C895
+	add	byte ptr [bx+si], al	;@1C897
+	add	byte ptr [bx+si], al	;@1C899
+	add	byte ptr [bx+si], al	;@1C89B
+	add	byte ptr [bx+si], al	;@1C89D
+	add	byte ptr [bx+si], al	;@1C89F
+	add	byte ptr [bx+si], al	;@1C8A1
+	add	byte ptr [bx+si], al	;@1C8A3
+	add	byte ptr [bx+si], al	;@1C8A5
+	add	byte ptr [bx+si], al	;@1C8A7
+	add	byte ptr [bx+si], al	;@1C8A9
+	add	byte ptr [bx+si], al	;@1C8AB
+	add	byte ptr [bx+si], al	;@1C8AD
+	add	byte ptr [bx+si], al	;@1C8AF
+	add	byte ptr [bx+si], al	;@1C8B1
+	add	byte ptr [bx+si], al	;@1C8B3
+	add	byte ptr [bx+si], al	;@1C8B5
+	add	byte ptr [bx+si], al	;@1C8B7
+	add	byte ptr [bx+si], al	;@1C8B9
+	add	byte ptr [bx+si], al	;@1C8BB
+	add	byte ptr [bx+si], al	;@1C8BD
+	add	byte ptr [bx+si], al	;@1C8BF
+	add	byte ptr [bx+si], al	;@1C8C1
+	add	byte ptr [bx+si], al	;@1C8C3
+	add	byte ptr [bx+si], al	;@1C8C5
+	add	byte ptr [bx+si], al	;@1C8C7
+	add	byte ptr [bx+si], al	;@1C8C9
+	add	byte ptr [bx+si], al	;@1C8CB
+	add	byte ptr [bx+si], al	;@1C8CD
+	add	byte ptr [bx+si], al	;@1C8CF
+	add	byte ptr [bx+si], al	;@1C8D1
+	add	byte ptr [bx+si], al	;@1C8D3
+	add	byte ptr [bx+si], al	;@1C8D5
+	add	byte ptr [bx+si], al	;@1C8D7
+	add	byte ptr [bx+si], al	;@1C8D9
+	add	byte ptr [bx+si], al	;@1C8DB
+	add	byte ptr [bx+si], al	;@1C8DD
+	add	byte ptr [bx+si], al	;@1C8DF
+	add	byte ptr [bx+si], al	;@1C8E1
+	add	byte ptr [bx+si], al	;@1C8E3
+	add	byte ptr [bx+si], al	;@1C8E5
+	add	byte ptr [bx+si], al	;@1C8E7
+	add	byte ptr [bx+si], al	;@1C8E9
+	add	byte ptr [bx+si], al	;@1C8EB
+	add	byte ptr [bx+si], al	;@1C8ED
+	add	byte ptr [bx+si], al	;@1C8EF
+	add	byte ptr [bx+si], al	;@1C8F1
+	add	byte ptr [bx+si], al	;@1C8F3
+	add	byte ptr [bx+si], al	;@1C8F5
+	add	byte ptr [bx+si], al	;@1C8F7
+	add	byte ptr [bx+si], al	;@1C8F9
+	add	byte ptr [bx+si], al	;@1C8FB
+	add	byte ptr [bx+si], al	;@1C8FD
+	add	byte ptr [bx+si], al	;@1C8FF
+	add	byte ptr [bx+si], al	;@1C901
+	add	byte ptr [bx+si], al	;@1C903
+	add	byte ptr [bx+si], al	;@1C905
+	add	byte ptr [bx+si], al	;@1C907
+	add	byte ptr [bx+si], al	;@1C909
+	add	byte ptr [bx+si], al	;@1C90B
+	add	byte ptr [bx+si], al	;@1C90D
+	add	byte ptr [bx+si], al	;@1C90F
+	add	byte ptr [bx+si], al	;@1C911
+	add	byte ptr [bx+si], al	;@1C913
+	add	byte ptr [bx+si], al	;@1C915
+	add	byte ptr [bx+si], al	;@1C917
+	add	byte ptr [bx+si], al	;@1C919
+	add	byte ptr [bx+si], al	;@1C91B
+	add	byte ptr [bx+si], al	;@1C91D
+	add	byte ptr [bx+si], al	;@1C91F
+	add	byte ptr [bx+si], al	;@1C921
+	add	byte ptr [bx+si], al	;@1C923
+	add	byte ptr [bx+si], al	;@1C925
+	add	byte ptr [bx+si], al	;@1C927
+	add	byte ptr [bx+si], al	;@1C929
+	add	byte ptr [bx+si], al	;@1C92B
+	add	byte ptr [bx+si], al	;@1C92D
+	add	byte ptr [bx+si], al	;@1C92F
+	add	byte ptr [bx+si], al	;@1C931
+	add	byte ptr [bx+si], al	;@1C933
+	add	byte ptr [bx+si], al	;@1C935
+	add	byte ptr [bx+si], al	;@1C937
+	add	byte ptr [bx+si], al	;@1C939
+	add	byte ptr [bx+si], al	;@1C93B
+	add	byte ptr [bx+si], al	;@1C93D
+	add	byte ptr [bx+si], al	;@1C93F
+	add	byte ptr [bx+si], al	;@1C941
+	add	byte ptr [bx+si], al	;@1C943
+	add	byte ptr [bx+si], al	;@1C945
+	add	byte ptr [bx+si], al	;@1C947
+	add	byte ptr [bx+si], al	;@1C949
+	add	byte ptr [bx+si], al	;@1C94B
+	add	byte ptr [bx+si], al	;@1C94D
+	add	byte ptr [bx+si], al	;@1C94F
+	add	byte ptr [bx+si], al	;@1C951
+	add	byte ptr [bx+si], al	;@1C953
+	add	byte ptr [bx+si], al	;@1C955
+	add	byte ptr [bx+si], al	;@1C957
+	add	byte ptr [bx+si], al	;@1C959
+	add	byte ptr [bx+si], al	;@1C95B
+	add	byte ptr [bx+si], al	;@1C95D
+	add	byte ptr [bx+si], al	;@1C95F
+	add	byte ptr [bx+si], al	;@1C961
+	add	byte ptr [bx+si], al	;@1C963
+	add	byte ptr [bx+si], al	;@1C965
+	add	byte ptr [bx+si], al	;@1C967
+	add	byte ptr [bx+si], al	;@1C969
+	add	byte ptr [bx+si], al	;@1C96B
+	add	byte ptr [bx+si], al	;@1C96D
+	add	byte ptr [bx+si], al	;@1C96F
+	add	byte ptr [bx+si], al	;@1C971
+	add	byte ptr [bx+si], al	;@1C973
+	add	byte ptr [bx+si], al	;@1C975
+	add	byte ptr [bx+si], al	;@1C977
+	add	byte ptr [bx+si], al	;@1C979
+	add	byte ptr [bx+si], al	;@1C97B
+	add	byte ptr [bx+si], al	;@1C97D
+	add	byte ptr [bx+si], al	;@1C97F
+	add	byte ptr [bx+si], al	;@1C981
+	add	byte ptr [bx+si], al	;@1C983
+	add	byte ptr [bx+si], al	;@1C985
+	add	byte ptr [bx+si], al	;@1C987
+	add	byte ptr [bx+si], al	;@1C989
+	add	byte ptr [bx+si], al	;@1C98B
+	add	byte ptr [bx+si], al	;@1C98D
+	add	byte ptr [bx+si], al	;@1C98F
+	add	byte ptr [bx+si], al	;@1C991
+	add	byte ptr [bx+si], al	;@1C993
+	add	byte ptr [bx+si], al	;@1C995
+	add	byte ptr [bx+si], al	;@1C997
+	add	byte ptr [bx+si], al	;@1C999
+	add	byte ptr [bx+si], al	;@1C99B
+	add	byte ptr [bx+si], al	;@1C99D
+	add	byte ptr [bx+si], al	;@1C99F
+	add	byte ptr [bx+si], al	;@1C9A1
+	add	byte ptr [bx+si], al	;@1C9A3
+	add	byte ptr [bx+si], al	;@1C9A5
+	add	byte ptr [bx+si], al	;@1C9A7
+	add	byte ptr [bx+si], al	;@1C9A9
+	add	byte ptr [bx+si], al	;@1C9AB
+	add	byte ptr [bx+si], al	;@1C9AD
+	add	byte ptr [bx+si], al	;@1C9AF
+	add	byte ptr [bx+si], al	;@1C9B1
+	add	byte ptr [bx+si], al	;@1C9B3
+	add	byte ptr [bx+si], al	;@1C9B5
+	add	byte ptr [bx+si], al	;@1C9B7
+	add	byte ptr [bx+si], al	;@1C9B9
+	add	byte ptr [bx+si], al	;@1C9BB
+	add	byte ptr [bx+si], al	;@1C9BD
+	add	byte ptr [bx+si], al	;@1C9BF
+	add	byte ptr [bx+si], al	;@1C9C1
+	add	byte ptr [bx+si], al	;@1C9C3
+	add	byte ptr [bx+si], al	;@1C9C5
+	add	byte ptr [bx+si], al	;@1C9C7
+	add	byte ptr [bx+si], al	;@1C9C9
+	add	byte ptr [bx+si], al	;@1C9CB
+	add	byte ptr [bx+si], al	;@1C9CD
+	add	byte ptr [bx+si], al	;@1C9CF
+	add	byte ptr [bx+si], al	;@1C9D1
+	add	byte ptr [bx+si], al	;@1C9D3
+	add	byte ptr [bx+si], al	;@1C9D5
+	add	byte ptr [bx+si], al	;@1C9D7
+	add	byte ptr [bx+si], al	;@1C9D9
+	add	byte ptr [bx+si], al	;@1C9DB
+	add	byte ptr [bx+si], al	;@1C9DD
+	add	byte ptr [bx+si], al	;@1C9DF
+	add	byte ptr [bx+si], al	;@1C9E1
+	add	byte ptr [bx+si], al	;@1C9E3
+	add	byte ptr [bx+si], al	;@1C9E5
+	add	byte ptr [bx+si], al	;@1C9E7
+	add	byte ptr [bx+si], al	;@1C9E9
+	add	byte ptr [bx+si], al	;@1C9EB
+	add	byte ptr [bx+si], al	;@1C9ED
+	add	byte ptr [bx+si], al	;@1C9EF
+	add	byte ptr [bx+si], al	;@1C9F1
+	add	byte ptr [bx+si], al	;@1C9F3
+	add	byte ptr [bx+si], al	;@1C9F5
+	add	byte ptr [bx+si], al	;@1C9F7
+	add	byte ptr [bx+si], al	;@1C9F9
+	add	byte ptr [bx+si], al	;@1C9FB
+	add	byte ptr [bx+si], al	;@1C9FD
+	add	byte ptr [bx+si], al	;@1C9FF
+	add	byte ptr [bx+si], al	;@1CA01
+	add	byte ptr [bx+si], al	;@1CA03
+	add	byte ptr [bx+si], al	;@1CA05
+	add	byte ptr [bx+si], al	;@1CA07
+	add	byte ptr [bx+si], al	;@1CA09
+	add	byte ptr [bx+si], al	;@1CA0B
+	add	byte ptr [bx+si], al	;@1CA0D
+	add	byte ptr [bx+si], al	;@1CA0F
+	add	byte ptr [bx+si], al	;@1CA11
+	add	byte ptr [bx+si], al	;@1CA13
+	add	byte ptr [bx+si], al	;@1CA15
+	add	byte ptr [bx+si], al	;@1CA17
+	add	byte ptr [bx+si], al	;@1CA19
+	add	byte ptr [bx+si], al	;@1CA1B
+	add	byte ptr [bx+si], al	;@1CA1D
+	add	byte ptr [bx+si], al	;@1CA1F
+	add	byte ptr [bx+si], al	;@1CA21
+	add	byte ptr [bx+si], al	;@1CA23
+	add	byte ptr [bx+si], al	;@1CA25
+	add	byte ptr [bx+si], al	;@1CA27
+	add	byte ptr [bx+si], al	;@1CA29
+	add	byte ptr [bx+si], al	;@1CA2B
+	add	byte ptr [bx+si], al	;@1CA2D
+	add	byte ptr [bx+si], al	;@1CA2F
+	add	byte ptr [bx+si], al	;@1CA31
+	add	byte ptr [bx+si], al	;@1CA33
+	add	byte ptr [bx+si], al	;@1CA35
+	add	byte ptr [bx+si], al	;@1CA37
+	add	byte ptr [bx+si], al	;@1CA39
+	add	byte ptr [bx+si], al	;@1CA3B
+	add	byte ptr [bx+si], al	;@1CA3D
+	add	byte ptr [bx+si], al	;@1CA3F
+	add	byte ptr [bx+si], al	;@1CA41
+	add	byte ptr [bx+si], al	;@1CA43
+	add	byte ptr [bx+si], al	;@1CA45
+	add	byte ptr [bx+si], al	;@1CA47
+	add	byte ptr [bx+si], al	;@1CA49
+	add	byte ptr [bx+si], al	;@1CA4B
+	add	byte ptr [bx+si], al	;@1CA4D
+	add	byte ptr [bx+si], al	;@1CA4F
+	add	byte ptr [bx+si], al	;@1CA51
+	add	byte ptr [bx+si], al	;@1CA53
+	add	byte ptr [bx+si], al	;@1CA55
+	add	byte ptr [bx+si], al	;@1CA57
+	add	byte ptr [bx+si], al	;@1CA59
+	add	byte ptr [bx+si], al	;@1CA5B
+	add	byte ptr [bx+si], al	;@1CA5D
+	add	byte ptr [bx+si], al	;@1CA5F
+	add	byte ptr [bx+si], al	;@1CA61
+	add	byte ptr [bx+si], al	;@1CA63
+	add	byte ptr [bx+si], al	;@1CA65
+	add	byte ptr [bx+si], al	;@1CA67
+	add	byte ptr [bx+si], al	;@1CA69
+	add	byte ptr [bx+si], al	;@1CA6B
+	add	byte ptr [bx+si], al	;@1CA6D
+	add	byte ptr [bx+si], al	;@1CA6F
+	add	byte ptr [bx+si], al	;@1CA71
+	add	byte ptr [bx+si], al	;@1CA73
+	add	byte ptr [bx+si], al	;@1CA75
+	add	byte ptr [bx+si], al	;@1CA77
+	add	byte ptr [bx+si], al	;@1CA79
+	add	byte ptr [bx+si], al	;@1CA7B
+	add	byte ptr [bx+si], al	;@1CA7D
+	add	byte ptr [bx+si], al	;@1CA7F
+	add	byte ptr [bx+si], al	;@1CA81
+	add	byte ptr [bx+si], al	;@1CA83
+	add	byte ptr [bx+si], al	;@1CA85
+	add	byte ptr [bx+si], al	;@1CA87
+	add	byte ptr [bx+si], al	;@1CA89
+	add	byte ptr [bx+si], al	;@1CA8B
+	add	byte ptr [bx+si], al	;@1CA8D
+	add	byte ptr [bx+si], al	;@1CA8F
+	add	byte ptr [bx+si], al	;@1CA91
+	add	byte ptr [bx+si], al	;@1CA93
+	add	byte ptr [bx+si], al	;@1CA95
+	add	byte ptr [bx+si], al	;@1CA97
+	add	byte ptr [bx+si], al	;@1CA99
+	add	byte ptr [bx+si], al	;@1CA9B
+	add	byte ptr [bx+si], al	;@1CA9D
+	add	byte ptr [bx+si], al	;@1CA9F
+	add	byte ptr [bx+si], al	;@1CAA1
+	add	byte ptr [bx+si], al	;@1CAA3
+	add	byte ptr [bx+si], al	;@1CAA5
+	add	byte ptr [bx+si], al	;@1CAA7
+	add	byte ptr [bx+si], al	;@1CAA9
+	add	byte ptr [bx+si], al	;@1CAAB
+	add	byte ptr [bx+si], al	;@1CAAD
+	add	byte ptr [bx+si], al	;@1CAAF
+	add	byte ptr [bx+si], al	;@1CAB1
+	add	byte ptr [bx+si], al	;@1CAB3
+	add	byte ptr [bx+si], al	;@1CAB5
+	add	byte ptr [bx+si], al	;@1CAB7
+	add	byte ptr [bx+si], al	;@1CAB9
+	add	byte ptr [bx+si], al	;@1CABB
+	add	byte ptr [bx+si], al	;@1CABD
+	add	byte ptr [bx+si], al	;@1CABF
+	add	byte ptr [bx+si], al	;@1CAC1
+	add	byte ptr [bx+si], al	;@1CAC3
+	add	byte ptr [bx+si], al	;@1CAC5
+	add	byte ptr [bx+si], al	;@1CAC7
+	add	byte ptr [bx+si], al	;@1CAC9
+	add	byte ptr [bx+si], al	;@1CACB
+	add	byte ptr [bx+si], al	;@1CACD
+	add	byte ptr [bx+si], al	;@1CACF
+	add	byte ptr [bx+si], al	;@1CAD1
+	add	byte ptr [bx+si], al	;@1CAD3
+	add	byte ptr [bx+si], al	;@1CAD5
+	add	byte ptr [bx+si], al	;@1CAD7
+	add	byte ptr [bx+si], al	;@1CAD9
+	add	byte ptr [bx+si], al	;@1CADB
+	add	byte ptr [bx+si], al	;@1CADD
+	add	byte ptr [bx+si], al	;@1CADF
+	add	byte ptr [bx+si], al	;@1CAE1
+	add	byte ptr [bx+si], al	;@1CAE3
+	add	byte ptr [bx+si], al	;@1CAE5
+	add	byte ptr [bx+si], al	;@1CAE7
+	add	byte ptr [bx+si], al	;@1CAE9
+	add	byte ptr [bx+si], al	;@1CAEB
+	add	byte ptr [bx+si], al	;@1CAED
+	add	byte ptr [bx+si], al	;@1CAEF
+	add	byte ptr [bx+si], al	;@1CAF1
+	add	byte ptr [bx+si], al	;@1CAF3
+	add	byte ptr [bx+si], al	;@1CAF5
+	add	byte ptr [bx+si], al	;@1CAF7
+	add	byte ptr [bx+si], al	;@1CAF9
+	add	byte ptr [bx+si], al	;@1CAFB
+	add	byte ptr [bx+si], al	;@1CAFD
+	add	byte ptr [bx+si], al	;@1CAFF
+	add	byte ptr [bx+si], al	;@1CB01
+	add	byte ptr [bx+si], al	;@1CB03
+	add	byte ptr [bx+si], al	;@1CB05
+	add	byte ptr [bx+si], al	;@1CB07
+	add	byte ptr [bx+si], al	;@1CB09
+	add	byte ptr [bx+si], al	;@1CB0B
+	add	byte ptr [bx+si], al	;@1CB0D
+	add	byte ptr [bx+si], al	;@1CB0F
+	add	byte ptr [bx+si], al	;@1CB11
+	add	byte ptr [bx+si], al	;@1CB13
+	add	byte ptr [bx+si], al	;@1CB15
+	add	byte ptr [bx+si], al	;@1CB17
+	add	byte ptr [bx+si], al	;@1CB19
+	add	byte ptr [bx+si], al	;@1CB1B
+	add	byte ptr [bx+si], al	;@1CB1D
+	add	byte ptr [bx+si], al	;@1CB1F
+	add	byte ptr [bx+si], al	;@1CB21
+	add	byte ptr [bx+si], al	;@1CB23
+	add	byte ptr [bx+si], al	;@1CB25
+	add	byte ptr [bx+si], al	;@1CB27
+	add	byte ptr [bx+si], al	;@1CB29
+	add	byte ptr [bx+si], al	;@1CB2B
+	add	byte ptr [bx+si], al	;@1CB2D
+	add	byte ptr [bx+si], al	;@1CB2F
+	add	byte ptr [bx+si], al	;@1CB31
+	add	byte ptr [bx+si], al	;@1CB33
+	add	byte ptr [bx+si], al	;@1CB35
+	add	byte ptr [bx+si], al	;@1CB37
+	add	byte ptr [bx+si], al	;@1CB39
+	add	byte ptr [bx+si], al	;@1CB3B
+	add	byte ptr [bx+si], al	;@1CB3D
+	add	byte ptr [bx+si], al	;@1CB3F
+	add	byte ptr [bx+si], al	;@1CB41
+	add	byte ptr [bx+si], al	;@1CB43
+	add	byte ptr [bx+si], al	;@1CB45
+	add	byte ptr [bx+si], al	;@1CB47
+	add	byte ptr [bx+si], al	;@1CB49
+	add	byte ptr [bx+si], al	;@1CB4B
+	add	byte ptr [bx+si], al	;@1CB4D
+	add	byte ptr [bx+si], al	;@1CB4F
+	add	byte ptr [bx+si], al	;@1CB51
+	add	byte ptr [bx+si], al	;@1CB53
+	add	byte ptr [bx+si], al	;@1CB55
+	add	byte ptr [bx+si], al	;@1CB57
+	add	byte ptr [bx+si], al	;@1CB59
+	add	byte ptr [bx+si], al	;@1CB5B
+	add	byte ptr [bx+si], al	;@1CB5D
+	add	byte ptr [bx+si], al	;@1CB5F
+	add	byte ptr [bx+si], al	;@1CB61
+	add	byte ptr [bx+si], al	;@1CB63
+	add	byte ptr [bx+si], al	;@1CB65
+	add	byte ptr [bx+si], al	;@1CB67
+	add	byte ptr [bx+si], al	;@1CB69
+	add	byte ptr [bx+si], al	;@1CB6B
+	add	byte ptr [bx+si], al	;@1CB6D
+	add	byte ptr [bx+si], al	;@1CB6F
+	add	byte ptr [bx+si], al	;@1CB71
+	add	byte ptr [bx+si], al	;@1CB73
+	add	byte ptr [bx+si], al	;@1CB75
+	add	byte ptr [bx+si], al	;@1CB77
+	add	byte ptr [bx+si], al	;@1CB79
+	add	byte ptr [bx+si], al	;@1CB7B
+	add	byte ptr [bx+si], al	;@1CB7D
+	add	byte ptr [bx+si], al	;@1CB7F
+	add	byte ptr [bx+si], al	;@1CB81
+	add	byte ptr [bx+si], al	;@1CB83
+	add	byte ptr [bx+si], al	;@1CB85
+	add	byte ptr [bx+si], al	;@1CB87
+	add	byte ptr [bx+si], al	;@1CB89
+	add	byte ptr [bx+si], al	;@1CB8B
+	add	byte ptr [bx+si], al	;@1CB8D
+	add	byte ptr [bx+si], al	;@1CB8F
+	add	byte ptr [bx+si], al	;@1CB91
+	add	byte ptr [bx+si], al	;@1CB93
+	add	byte ptr [bx+si], al	;@1CB95
+	add	byte ptr [bx+si], al	;@1CB97
+	add	byte ptr [bx+si], al	;@1CB99
+	add	byte ptr [bx+si], al	;@1CB9B
+	add	byte ptr [bx+si], al	;@1CB9D
+	add	byte ptr [bx+si], al	;@1CB9F
+	add	byte ptr [bx+si], al	;@1CBA1
+	add	byte ptr [bx+si], al	;@1CBA3
+	add	byte ptr [bx+si], al	;@1CBA5
+	add	byte ptr [bx+si], al	;@1CBA7
+	add	byte ptr [bx+si], al	;@1CBA9
+	add	byte ptr [bx+si], al	;@1CBAB
+	add	byte ptr [bx+si], al	;@1CBAD
+	add	byte ptr [bx+si], al	;@1CBAF
+	add	byte ptr [bx+si], al	;@1CBB1
+	add	byte ptr [bx+si], al	;@1CBB3
+	add	byte ptr [bx+si], al	;@1CBB5
+	add	byte ptr [bx+si], al	;@1CBB7
+	add	byte ptr [bx+si], al	;@1CBB9
+	add	byte ptr [bx+si], al	;@1CBBB
+	add	byte ptr [bx+si], al	;@1CBBD
+	add	byte ptr [bx+si], al	;@1CBBF
+	add	byte ptr [bx+si], al	;@1CBC1
+	add	byte ptr [bx+si], al	;@1CBC3
+	add	byte ptr [bx+si], al	;@1CBC5
+	add	byte ptr [bx+si], al	;@1CBC7
+	add	byte ptr [bx+si], al	;@1CBC9
+	add	byte ptr [bx+si], al	;@1CBCB
+	add	byte ptr [bx+si], al	;@1CBCD
+	add	byte ptr [bx+si], al	;@1CBCF
+	add	byte ptr [bx+si], al	;@1CBD1
+	add	byte ptr [bx+si], al	;@1CBD3
+	add	byte ptr [bx+si], al	;@1CBD5
+	add	byte ptr [bx+si], al	;@1CBD7
+	add	byte ptr [bx+si], al	;@1CBD9
+	add	byte ptr [bx+si], al	;@1CBDB
+	add	byte ptr [bx+si], al	;@1CBDD
+	add	byte ptr [bx+si], al	;@1CBDF
+	add	byte ptr [bx+si], al	;@1CBE1
+	add	byte ptr [bx+si], al	;@1CBE3
+	add	byte ptr [bx+si], al	;@1CBE5
+	add	byte ptr [bx+si], al	;@1CBE7
+	add	byte ptr [bx+si], al	;@1CBE9
+	add	byte ptr [bx+si], al	;@1CBEB
+	add	byte ptr [bx+si], al	;@1CBED
+	add	byte ptr [bx+si], al	;@1CBEF
+	add	byte ptr [bx+si], al	;@1CBF1
+	add	byte ptr [bx+si], al	;@1CBF3
+	add	byte ptr [bx+si], al	;@1CBF5
+	add	byte ptr [bx+si], al	;@1CBF7
+	add	byte ptr [bx+si], al	;@1CBF9
+	add	byte ptr [bx+si], al	;@1CBFB
+	add	byte ptr [bx+si], al	;@1CBFD
+	add	byte ptr [bx+si], al	;@1CBFF
+	add	byte ptr [bx+si], al	;@1CC01
+	add	byte ptr [bx+si], al	;@1CC03
+	add	byte ptr [bx+si], al	;@1CC05
+	add	byte ptr [bx+si], al	;@1CC07
+	add	byte ptr [bx+si], al	;@1CC09
+	add	byte ptr [bx+si], al	;@1CC0B
+	add	byte ptr [bx+si], al	;@1CC0D
+	add	byte ptr [bx+si], al	;@1CC0F
+	add	byte ptr [bx+si], al	;@1CC11
+	add	byte ptr [bx+si], al	;@1CC13
+	add	byte ptr [bx+si], al	;@1CC15
+	add	byte ptr [bx+si], al	;@1CC17
+	add	byte ptr [bx+si], al	;@1CC19
+	add	byte ptr [bx+si], al	;@1CC1B
+	add	byte ptr [bx+si], al	;@1CC1D
+	add	byte ptr [bx+si], al	;@1CC1F
+	add	byte ptr [bx+si], al	;@1CC21
+	add	byte ptr [bx+si], al	;@1CC23
+	add	byte ptr [bx+si], al	;@1CC25
+	add	byte ptr [bx+si], al	;@1CC27
+	add	byte ptr [bx+si], al	;@1CC29
+	add	byte ptr [bx+si], al	;@1CC2B
+	add	byte ptr [bx+si], al	;@1CC2D
+	add	byte ptr [bx+si], al	;@1CC2F
+	add	byte ptr [bx+si], al	;@1CC31
+	add	byte ptr [bx+si], al	;@1CC33
+	add	byte ptr [bx+si], al	;@1CC35
+	add	byte ptr [bx+si], al	;@1CC37
+	add	byte ptr [bx+si], al	;@1CC39
+	add	byte ptr [bx+si], al	;@1CC3B
+	add	byte ptr [bx+si], al	;@1CC3D
+	add	byte ptr [bx+si], al	;@1CC3F
+	add	byte ptr [bx+si], al	;@1CC41
+	add	byte ptr [bx+si], al	;@1CC43
+	add	byte ptr [bx+si], al	;@1CC45
+	add	byte ptr [bx+si], al	;@1CC47
+	add	byte ptr [bx+si], al	;@1CC49
+	add	byte ptr [bx+si], al	;@1CC4B
+	add	byte ptr [bx+si], al	;@1CC4D
+	add	byte ptr [bx+si], al	;@1CC4F
+	add	byte ptr [bx+si], al	;@1CC51
+	add	byte ptr [bx+si], al	;@1CC53
+	add	byte ptr [bx+si], al	;@1CC55
+	add	byte ptr [bx+si], al	;@1CC57
+	add	byte ptr [bx+si], al	;@1CC59
+	add	byte ptr [bx+si], al	;@1CC5B
+	add	byte ptr [bx+si], al	;@1CC5D
+	add	byte ptr [bx+si], al	;@1CC5F
+	add	byte ptr [bx+si], al	;@1CC61
+	add	byte ptr [bx+si], al	;@1CC63
+	add	byte ptr [bx+si], al	;@1CC65
+	add	byte ptr [bx+si], al	;@1CC67
+	add	byte ptr [bx+si], al	;@1CC69
+	add	byte ptr [bx+si], al	;@1CC6B
+	add	byte ptr [bx+si], al	;@1CC6D
+	add	byte ptr [bx+si], al	;@1CC6F
+	add	byte ptr [bx+si], al	;@1CC71
+	add	byte ptr [bx+si], al	;@1CC73
+	add	byte ptr [bx+si], al	;@1CC75
+	add	byte ptr [bx+si], al	;@1CC77
+	add	byte ptr [bx+si], al	;@1CC79
+	add	byte ptr [bx+si], al	;@1CC7B
+	add	byte ptr [bx+si], al	;@1CC7D
+	add	byte ptr [bx+si], al	;@1CC7F
+	add	byte ptr [bx+si], al	;@1CC81
+	add	byte ptr [bx+si], al	;@1CC83
+	add	byte ptr [bx+si], al	;@1CC85
+	add	byte ptr [bx+si], al	;@1CC87
+	add	byte ptr [bx+si], al	;@1CC89
+	add	byte ptr [bx+si], al	;@1CC8B
+	add	byte ptr [bx+si], al	;@1CC8D
+	add	byte ptr [bx+si], al	;@1CC8F
+	add	byte ptr [bx+si], al	;@1CC91
+	add	byte ptr [bx+si], al	;@1CC93
+	add	byte ptr [bx+si], al	;@1CC95
+	add	byte ptr [bx+si], al	;@1CC97
+	add	byte ptr [bx+si], al	;@1CC99
+	add	byte ptr [bx+si], al	;@1CC9B
+	add	byte ptr [bx+si], al	;@1CC9D
+	add	byte ptr [bx+si], al	;@1CC9F
+	add	byte ptr [bx+si], al	;@1CCA1
+	add	byte ptr [bx+si], al	;@1CCA3
+	add	byte ptr [bx+si], al	;@1CCA5
+	add	byte ptr [bx+si], al	;@1CCA7
+	add	byte ptr [bx+si], al	;@1CCA9
+	add	byte ptr [bx+si], al	;@1CCAB
+	add	byte ptr [bx+si], al	;@1CCAD
+	add	byte ptr [bx+si], al	;@1CCAF
+	add	byte ptr [bx+si], al	;@1CCB1
+	add	byte ptr [bx+si], al	;@1CCB3
+	add	byte ptr [bx+si], al	;@1CCB5
+	add	byte ptr [bx+si], al	;@1CCB7
+	add	byte ptr [bx+si], al	;@1CCB9
+	add	byte ptr [bx+si], al	;@1CCBB
+	add	byte ptr [bx+si], al	;@1CCBD
+	add	byte ptr [bx+si], al	;@1CCBF
+	add	byte ptr [bx+si], al	;@1CCC1
+	add	byte ptr [bx+si], al	;@1CCC3
+	add	byte ptr [bx+si], al	;@1CCC5
+	add	byte ptr [bx+si], al	;@1CCC7
+	add	byte ptr [bx+si], al	;@1CCC9
+	add	byte ptr [bx+si], al	;@1CCCB
+	add	byte ptr [bx+si], al	;@1CCCD
+	add	byte ptr [bx+si], al	;@1CCCF
+	add	byte ptr [bx+si], al	;@1CCD1
+	add	byte ptr [bx+si], al	;@1CCD3
+	add	byte ptr [bx+si], al	;@1CCD5
+	add	byte ptr [bx+si], al	;@1CCD7
+	add	byte ptr [bx+si], al	;@1CCD9
+	add	byte ptr [bx+si], al	;@1CCDB
+	add	byte ptr [bx+si], al	;@1CCDD
+	add	byte ptr [bx+si], al	;@1CCDF
+	add	byte ptr [bx+si], al	;@1CCE1
+	add	byte ptr [bx+si], al	;@1CCE3
+	add	byte ptr [bx+si], al	;@1CCE5
+	add	byte ptr [bx+si], al	;@1CCE7
+	add	byte ptr [bx+si], al	;@1CCE9
+	add	byte ptr [bx+si], al	;@1CCEB
+	add	byte ptr [bx+si], al	;@1CCED
+	add	byte ptr [bx+si], al	;@1CCEF
+	add	byte ptr [bx+si], al	;@1CCF1
+	add	byte ptr [bx+si], al	;@1CCF3
+	add	byte ptr [bx+si], al	;@1CCF5
+	add	byte ptr [bx+si], al	;@1CCF7
+	add	byte ptr [bx+si], al	;@1CCF9
+	add	byte ptr [bx+si], al	;@1CCFB
+	add	byte ptr [bx+si], al	;@1CCFD
+	add	byte ptr [bx+si], al	;@1CCFF
+	add	byte ptr [bx+si], al	;@1CD01
+	add	byte ptr [bx+si], al	;@1CD03
+	add	byte ptr [bx+si], al	;@1CD05
+	add	byte ptr [bx+si], al	;@1CD07
+	add	byte ptr [bx+si], al	;@1CD09
+	add	byte ptr [bx+si], al	;@1CD0B
+	add	byte ptr [bx+si], al	;@1CD0D
+	add	byte ptr [bx+si], al	;@1CD0F
+	add	byte ptr [bx+si], al	;@1CD11
+	add	byte ptr [bx+si], al	;@1CD13
+	add	byte ptr [bx+si], al	;@1CD15
+	add	byte ptr [bx+si], al	;@1CD17
+	add	byte ptr [bx+si], al	;@1CD19
+	add	byte ptr [bx+si], al	;@1CD1B
+	add	byte ptr [bx+si], al	;@1CD1D
+	add	byte ptr [bx+si], al	;@1CD1F
+	add	byte ptr [bx+si], al	;@1CD21
+	add	byte ptr [bx+si], al	;@1CD23
+	add	byte ptr [bx+si], al	;@1CD25
+	add	byte ptr [bx+si], al	;@1CD27
+	add	byte ptr [bx+si], al	;@1CD29
+	add	byte ptr [bx+si], al	;@1CD2B
+	add	byte ptr [bx+si], al	;@1CD2D
+	add	byte ptr [bx+si], al	;@1CD2F
+	add	byte ptr [bx+si], al	;@1CD31
+	add	byte ptr [bx+si], al	;@1CD33
+	add	byte ptr [bx+si], al	;@1CD35
+	add	byte ptr [bx+si], al	;@1CD37
+	add	byte ptr [bx+si], al	;@1CD39
+	add	byte ptr [bx+si], al	;@1CD3B
+	add	byte ptr [bx+si], al	;@1CD3D
+	add	byte ptr [bx+si], al	;@1CD3F
+	add	byte ptr [bx+si], al	;@1CD41
+	add	byte ptr [bx+si], al	;@1CD43
+	add	byte ptr [bx+si], al	;@1CD45
+	add	byte ptr [bx+si], al	;@1CD47
+	add	byte ptr [bx+si], al	;@1CD49
+	add	byte ptr [bx+si], al	;@1CD4B
+	add	byte ptr [bx+si], al	;@1CD4D
+	add	byte ptr [bx+si], al	;@1CD4F
+	add	byte ptr [bx+si], al	;@1CD51
+	add	byte ptr [bx+si], al	;@1CD53
+	add	byte ptr [bx+si], al	;@1CD55
+	add	byte ptr [bx+si], al	;@1CD57
+	add	byte ptr [bx+si], al	;@1CD59
+	add	byte ptr [bx+si], al	;@1CD5B
+	add	byte ptr [bx+si], al	;@1CD5D
+	add	byte ptr [bx+si], al	;@1CD5F
+	add	byte ptr [bx+si], al	;@1CD61
+	add	byte ptr [bx+si], al	;@1CD63
+	add	byte ptr [bx+si], al	;@1CD65
+	add	byte ptr [bx+si], al	;@1CD67
+	add	byte ptr [bx+si], al	;@1CD69
+	add	byte ptr [bx+si], al	;@1CD6B
+	add	byte ptr [bx+si], al	;@1CD6D
+	add	byte ptr [bx+si], al	;@1CD6F
+	add	byte ptr [bx+si], al	;@1CD71
+	add	byte ptr [bx+si], al	;@1CD73
+	add	byte ptr [bx+si], al	;@1CD75
+	add	byte ptr [bx+si], al	;@1CD77
+	add	byte ptr [bx+si], al	;@1CD79
+	add	byte ptr [bx+si], al	;@1CD7B
+	add	byte ptr [bx+si], al	;@1CD7D
+	add	byte ptr [bx+si], al	;@1CD7F
+	add	byte ptr [bx+si], al	;@1CD81
+	add	byte ptr [bx+si], al	;@1CD83
+	add	byte ptr [bx+si], al	;@1CD85
+	add	byte ptr [bx+si], al	;@1CD87
+	add	byte ptr [bx+si], al	;@1CD89
+	add	byte ptr [bx+si], al	;@1CD8B
+	add	byte ptr [bx+si], al	;@1CD8D
+	add	byte ptr [bx+si], al	;@1CD8F
+	add	byte ptr [bx+si], al	;@1CD91
+	add	byte ptr [bx+si], al	;@1CD93
+	add	byte ptr [bx+si], al	;@1CD95
+	add	byte ptr [bx+si], al	;@1CD97
+	add	byte ptr [bx+si], al	;@1CD99
+	add	byte ptr [bx+si], al	;@1CD9B
+	add	byte ptr [bx+si], al	;@1CD9D
+	add	byte ptr [bx+si], al	;@1CD9F
+	add	byte ptr [bx+si], al	;@1CDA1
+	add	byte ptr [bx+si], al	;@1CDA3
+	add	byte ptr [bx+si], al	;@1CDA5
+	add	byte ptr [bx+si], al	;@1CDA7
+	add	byte ptr [bx+si], al	;@1CDA9
+	add	byte ptr [bx+si], al	;@1CDAB
+	add	byte ptr [bx+si], al	;@1CDAD
+	add	byte ptr [bx+si], al	;@1CDAF
+	add	byte ptr [bx+si], al	;@1CDB1
+	add	byte ptr [bx+si], al	;@1CDB3
+	add	byte ptr [bx+si], al	;@1CDB5
+	add	byte ptr [bx+si], al	;@1CDB7
+	add	byte ptr [bx+si], al	;@1CDB9
+	add	byte ptr [bx+si], al	;@1CDBB
+	add	byte ptr [bx+si], al	;@1CDBD
+	add	byte ptr [bx+si], al	;@1CDBF
+	add	byte ptr [bx+si], al	;@1CDC1
+	add	byte ptr [bx+si], al	;@1CDC3
+	add	byte ptr [bx+si], al	;@1CDC5
+	add	byte ptr [bx+si], al	;@1CDC7
+	add	byte ptr [bx+si], al	;@1CDC9
+	add	byte ptr [bx+si], al	;@1CDCB
+	add	byte ptr [bx+si], al	;@1CDCD
+	add	byte ptr [bx+si], al	;@1CDCF
+	add	byte ptr [bx+si], al	;@1CDD1
+	add	byte ptr [bx+si], al	;@1CDD3
+	add	byte ptr [bx+si], al	;@1CDD5
+	add	byte ptr [bx+si], al	;@1CDD7
+	add	byte ptr [bx+si], al	;@1CDD9
+	add	byte ptr [bx+si], al	;@1CDDB
+	add	byte ptr [bx+si], al	;@1CDDD
+	add	byte ptr [bx+si], al	;@1CDDF
+	add	byte ptr [bx+si], al	;@1CDE1
+	add	byte ptr [bx+si], al	;@1CDE3
+	add	byte ptr [bx+si], al	;@1CDE5
+	add	byte ptr [bx+si], al	;@1CDE7
+	add	byte ptr [bx+si], al	;@1CDE9
+	add	byte ptr [bx+si], al	;@1CDEB
+	add	byte ptr [bx+si], al	;@1CDED
+	add	byte ptr [bx+si], al	;@1CDEF
+	add	byte ptr [bx+si], al	;@1CDF1
+	add	byte ptr [bx+si], al	;@1CDF3
+	add	byte ptr [bx+si], al	;@1CDF5
+	add	byte ptr [bx+si], al	;@1CDF7
+	add	byte ptr [bx+si], al	;@1CDF9
+	add	byte ptr [bx+si], al	;@1CDFB
+	add	byte ptr [bx+si], al	;@1CDFD
+	add	byte ptr [bx+si], al	;@1CDFF
+	add	byte ptr [bx+si], al	;@1CE01
+	add	byte ptr [bx+si], al	;@1CE03
+	add	byte ptr [bx+si], al	;@1CE05
+L1CE07:	add	byte ptr [bx+si], al	;@1CE07
+	add	byte ptr [bx+si], al	;@1CE09
+	add	byte ptr [bx+si], al	;@1CE0B
+	add	byte ptr [bx+si], al	;@1CE0D
+	add	byte ptr [bx+si], al	;@1CE0F
+	add	byte ptr [bx+si], al	;@1CE11
+	add	byte ptr [bx+si], al	;@1CE13
+	add	byte ptr [bx+si], al	;@1CE15
+	add	byte ptr [bx+si], al	;@1CE17
+	add	byte ptr [bx+si], al	;@1CE19
+	add	byte ptr [bx+si], al	;@1CE1B
+	add	byte ptr [bx+si], al	;@1CE1D
+	add	byte ptr [bx+si], al	;@1CE1F
+	add	byte ptr [bx+si], al	;@1CE21
+	add	byte ptr [bx+si], al	;@1CE23
+	add	byte ptr [bx+si], al	;@1CE25
+	add	byte ptr [bx+si], al	;@1CE27
+	add	byte ptr [bx+si], al	;@1CE29
+	add	byte ptr [bx+si], al	;@1CE2B
+	add	byte ptr [bx+si], al	;@1CE2D
+	add	byte ptr [bx+si], al	;@1CE2F
+	add	byte ptr [bx+si], al	;@1CE31
+	add	byte ptr [bx+si], al	;@1CE33
+	add	byte ptr [bx+si], al	;@1CE35
+	add	byte ptr [bx+si], al	;@1CE37
+	add	byte ptr [bx+si], al	;@1CE39
+	add	byte ptr [bx+si], al	;@1CE3B
+	add	byte ptr [bx+si], al	;@1CE3D
+	add	byte ptr [bx+si], al	;@1CE3F
+	add	byte ptr [bx+si], al	;@1CE41
+	add	byte ptr [bx+si], al	;@1CE43
+	add	byte ptr [bx+si], al	;@1CE45
+	add	byte ptr [bx+si], al	;@1CE47
+	add	byte ptr [bx+si], al	;@1CE49
+	add	byte ptr [bx+si], al	;@1CE4B
+	add	byte ptr [bx+si], al	;@1CE4D
+	add	byte ptr [bx+si], al	;@1CE4F
+	add	byte ptr [bx+si], al	;@1CE51
+	add	byte ptr [bx+si], al	;@1CE53
+	add	byte ptr [bx+si], al	;@1CE55
+	add	byte ptr [bx+si], al	;@1CE57
+	add	byte ptr [bx+si], al	;@1CE59
+	add	byte ptr [bx+si], al	;@1CE5B
+	add	byte ptr [bx+si], al	;@1CE5D
+	add	byte ptr [bx+si], al	;@1CE5F
+	add	byte ptr [bx+si], al	;@1CE61
+	add	byte ptr [bx+si], al	;@1CE63
+	add	byte ptr [bx+si], al	;@1CE65
+	add	byte ptr [bx+si], al	;@1CE67
+	add	byte ptr [bx+si], al	;@1CE69
+	add	byte ptr [bx+si], al	;@1CE6B
+	add	byte ptr [bx+si], al	;@1CE6D
+	add	byte ptr [bx+si], al	;@1CE6F
+	add	byte ptr [bx+si], al	;@1CE71
+	add	byte ptr [bx+si], al	;@1CE73
+	add	byte ptr [bx+si], al	;@1CE75
+	add	byte ptr [bx+si], al	;@1CE77
+	add	byte ptr [bx+si], al	;@1CE79
+	add	byte ptr [bx+si], al	;@1CE7B
+	add	byte ptr [bx+si], al	;@1CE7D
+	add	byte ptr [bx+si], al	;@1CE7F
+	add	byte ptr [bx+si], al	;@1CE81
+	add	byte ptr [bx+si], al	;@1CE83
+	add	byte ptr [bx+si], al	;@1CE85
+	add	byte ptr [bx+si], al	;@1CE87
+	add	byte ptr [bx+si], al	;@1CE89
+	add	byte ptr [bx+si], al	;@1CE8B
+	add	byte ptr [bx+si], al	;@1CE8D
+	add	byte ptr [bx+si], al	;@1CE8F
+	add	byte ptr [bx+si], al	;@1CE91
+	add	byte ptr [bx+si], al	;@1CE93
+	add	byte ptr [bx+si], al	;@1CE95
+	add	byte ptr [bx+si], al	;@1CE97
+	add	byte ptr [bx+si], al	;@1CE99
+	add	byte ptr [bx+si], al	;@1CE9B
+	add	byte ptr [bx+si], al	;@1CE9D
+	add	byte ptr [bx+si], al	;@1CE9F
+	add	byte ptr [bx+si], al	;@1CEA1
+	add	byte ptr [bx+si], al	;@1CEA3
+	add	byte ptr [bx+si], al	;@1CEA5
+	add	byte ptr [bx+si], al	;@1CEA7
+	add	byte ptr [bx+si], al	;@1CEA9
+	add	byte ptr [bx+si], al	;@1CEAB
+	add	byte ptr [bx+si], al	;@1CEAD
+	add	byte ptr [bx+si], al	;@1CEAF
+	add	byte ptr [bx+si], al	;@1CEB1
+	add	byte ptr [bx+si], al	;@1CEB3
+	add	byte ptr [bx+si], al	;@1CEB5
+	add	byte ptr [bx+si], al	;@1CEB7
+	add	byte ptr [bx+si], al	;@1CEB9
+	add	byte ptr [bx+si], al	;@1CEBB
+	add	byte ptr [bx+si], al	;@1CEBD
+	add	byte ptr [bx+si], al	;@1CEBF
+	add	byte ptr [bx+si], al	;@1CEC1
+	add	byte ptr [bx+si], al	;@1CEC3
+	add	byte ptr [bx+si], al	;@1CEC5
+	add	byte ptr [bx+si], al	;@1CEC7
+	add	byte ptr [bx+si], al	;@1CEC9
+	add	byte ptr [bx+si], al	;@1CECB
+	add	byte ptr [bx+si], al	;@1CECD
+	add	byte ptr [bx+si], al	;@1CECF
+	add	byte ptr [bx+si], al	;@1CED1
+	add	byte ptr [bx+si], al	;@1CED3
+	add	byte ptr [bx+si], al	;@1CED5
+	add	byte ptr [bx+si], al	;@1CED7
+	add	byte ptr [bx+si], al	;@1CED9
+	add	byte ptr [bx+si], al	;@1CEDB
+	add	byte ptr [bx+si], al	;@1CEDD
+	add	byte ptr [bx+si], al	;@1CEDF
+	add	byte ptr [bx+si], al	;@1CEE1
+	add	byte ptr [bx+si], al	;@1CEE3
+	add	byte ptr [bx+si], al	;@1CEE5
+	add	byte ptr [bx+si], al	;@1CEE7
+	add	byte ptr [bx+si], al	;@1CEE9
+	add	byte ptr [bx+si], al	;@1CEEB
+	add	byte ptr [bx+si], al	;@1CEED
+	add	byte ptr [bx+si], al	;@1CEEF
+	add	byte ptr [bx+si], al	;@1CEF1
+	add	byte ptr [bx+si], al	;@1CEF3
+	add	byte ptr [bx+si], al	;@1CEF5
+	add	byte ptr [bx+si], al	;@1CEF7
+	add	byte ptr [bx+si], al	;@1CEF9
+	add	byte ptr [bx+si], al	;@1CEFB
+	add	byte ptr [bx+si], al	;@1CEFD
+	add	byte ptr [bx+si], al	;@1CEFF
+	add	byte ptr [bx+si], al	;@1CF01
+	add	byte ptr [bx+si], al	;@1CF03
+	add	byte ptr [bx+si], al	;@1CF05
+	add	byte ptr [bx+si], al	;@1CF07
+	add	byte ptr [bx+si], al	;@1CF09
+	add	byte ptr [bx+si], al	;@1CF0B
+	add	byte ptr [bx+si], al	;@1CF0D
+	add	byte ptr [bx+si], al	;@1CF0F
+	add	byte ptr [bx+si], al	;@1CF11
+	add	byte ptr [bx+si], al	;@1CF13
+	add	byte ptr [bx+si], al	;@1CF15
+	add	byte ptr [bx+si], al	;@1CF17
+	add	byte ptr [bx+si], al	;@1CF19
+	add	byte ptr [bx+si], al	;@1CF1B
+	add	byte ptr [bx+si], al	;@1CF1D
+	add	byte ptr [bx+si], al	;@1CF1F
+	add	byte ptr [bx+si], al	;@1CF21
+	add	byte ptr [bx+si], al	;@1CF23
+	add	byte ptr [bx+si], al	;@1CF25
+	add	byte ptr [bx+si], al	;@1CF27
+	add	byte ptr [bx+si], al	;@1CF29
+	add	byte ptr [bx+si], al	;@1CF2B
+	add	byte ptr [bx+si], al	;@1CF2D
+	add	byte ptr [bx+si], al	;@1CF2F
+	add	byte ptr [bx+si], al	;@1CF31
+	add	byte ptr [bx+si], al	;@1CF33
+	add	byte ptr [bx+si], al	;@1CF35
+	add	byte ptr [bx+si], al	;@1CF37
+	add	byte ptr [bx+si], al	;@1CF39
+	add	byte ptr [bx+si], al	;@1CF3B
+	add	byte ptr [bx+si], al	;@1CF3D
+	add	byte ptr [bx+si], al	;@1CF3F
+	add	byte ptr [bx+si], al	;@1CF41
+	add	byte ptr [bx+si], al	;@1CF43
+	add	byte ptr [bx+si], al	;@1CF45
+	add	byte ptr [bx+si], al	;@1CF47
+	add	byte ptr [bx+si], al	;@1CF49
+	add	byte ptr [bx+si], al	;@1CF4B
+	add	byte ptr [bx+si], al	;@1CF4D
+	add	byte ptr [bx+si], al	;@1CF4F
+	add	byte ptr [bx+si], al	;@1CF51
+	add	byte ptr [bx+si], al	;@1CF53
+	add	byte ptr [bx+si], al	;@1CF55
+	add	byte ptr [bx+si], al	;@1CF57
+	add	byte ptr [bx+si], al	;@1CF59
+	add	byte ptr [bx+si], al	;@1CF5B
+	add	byte ptr [bx+si], al	;@1CF5D
+	add	byte ptr [bx+si], al	;@1CF5F
+	add	byte ptr [bx+si], al	;@1CF61
+	add	byte ptr [bx+si], al	;@1CF63
+	add	byte ptr [bx+si], al	;@1CF65
+	add	byte ptr [bx+si], al	;@1CF67
+	add	byte ptr [bx+si], al	;@1CF69
+	add	byte ptr [bx+si], al	;@1CF6B
+	add	byte ptr [bx+si], al	;@1CF6D
+	add	byte ptr [bx+si], al	;@1CF6F
+	add	byte ptr [bx+si], al	;@1CF71
+	add	byte ptr [bx+si], al	;@1CF73
+	add	byte ptr [bx+si], al	;@1CF75
+	add	byte ptr [bx+si], al	;@1CF77
+	add	byte ptr [bx+si], al	;@1CF79
+	add	byte ptr [bx+si], al	;@1CF7B
+	add	byte ptr [bx+si], al	;@1CF7D
+	add	byte ptr [bx+si], al	;@1CF7F
+	add	byte ptr [bx+si], al	;@1CF81
+	add	byte ptr [bx+si], al	;@1CF83
+	add	byte ptr [bx+si], al	;@1CF85
+	add	byte ptr [bx+si], al	;@1CF87
+	add	byte ptr [bx+si], al	;@1CF89
+	add	byte ptr [bx+si], al	;@1CF8B
+	add	byte ptr [bx+si], al	;@1CF8D
+	add	byte ptr [bx+si], al	;@1CF8F
+	add	byte ptr [bx+si], al	;@1CF91
+	add	byte ptr [bx+si], al	;@1CF93
+	add	byte ptr [bx+si], al	;@1CF95
+	add	byte ptr [bx+si], al	;@1CF97
+	add	byte ptr [bx+si], al	;@1CF99
+	add	byte ptr [bx+si], al	;@1CF9B
+	add	byte ptr [bx+si], al	;@1CF9D
+	add	byte ptr [bx+si], al	;@1CF9F
+	add	byte ptr [bx+si], al	;@1CFA1
+	add	byte ptr [bx+si], al	;@1CFA3
+	add	byte ptr [bx+si], al	;@1CFA5
+	add	byte ptr [bx+si], al	;@1CFA7
+	add	byte ptr [bx+si], al	;@1CFA9
+	add	byte ptr [bx+si], al	;@1CFAB
+	add	byte ptr [bx+si], al	;@1CFAD
+	add	byte ptr [bx+si], al	;@1CFAF
+	add	byte ptr [bx+si], al	;@1CFB1
+	add	byte ptr [bx+si], al	;@1CFB3
+	add	byte ptr [bx+si], al	;@1CFB5
+	add	byte ptr [bx+si], al	;@1CFB7
+	add	byte ptr [bx+si], al	;@1CFB9
+	add	byte ptr [bx+si], al	;@1CFBB
+	add	byte ptr [bx+si], al	;@1CFBD
+	add	byte ptr [bx+si], al	;@1CFBF
+	add	byte ptr [bx+si], al	;@1CFC1
+	add	byte ptr [bx+si], al	;@1CFC3
+	add	byte ptr [bx+si], al	;@1CFC5
+	add	byte ptr [bx+si], al	;@1CFC7
+	add	byte ptr [bx+si], al	;@1CFC9
+	add	byte ptr [bx+si], al	;@1CFCB
+	add	byte ptr [bx+si], al	;@1CFCD
+	add	byte ptr [bx+si], al	;@1CFCF
+	add	byte ptr [bx+si], al	;@1CFD1
+	add	byte ptr [bx+si], al	;@1CFD3
+	add	byte ptr [bx+si], al	;@1CFD5
+	add	byte ptr [bx+si], al	;@1CFD7
+	add	byte ptr [bx+si], al	;@1CFD9
+	add	byte ptr [bx+si], al	;@1CFDB
+	add	byte ptr [bx+si], al	;@1CFDD
+	add	byte ptr [bx+si], al	;@1CFDF
+	add	byte ptr [bx+si], al	;@1CFE1
+	add	byte ptr [bx+si], al	;@1CFE3
+	add	byte ptr [bx+si], al	;@1CFE5
+	add	byte ptr [bx+si], al	;@1CFE7
+	add	byte ptr [bx+si], al	;@1CFE9
+	add	byte ptr [bx+si], al	;@1CFEB
+	add	byte ptr [bx+si], al	;@1CFED
+	add	byte ptr [bx+si], al	;@1CFEF
+	add	byte ptr [bx+si], al	;@1CFF1
+	add	byte ptr [bx+si], al	;@1CFF3
+	add	byte ptr [bx+si], al	;@1CFF5
+	add	byte ptr [bx+si], al	;@1CFF7
+	add	byte ptr [bx+si], al	;@1CFF9
+	add	byte ptr [bx+si], al	;@1CFFB
+	add	byte ptr [bx+si], al	;@1CFFD
+	add	byte ptr [bx+si], al	;@1CFFF
+	add	byte ptr [bx+si], al	;@1D001
+	add	byte ptr [bx+si], al	;@1D003
+	add	byte ptr [bx+si], al	;@1D005
+	add	byte ptr [bx+si], al	;@1D007
+	add	byte ptr [bx+si], al	;@1D009
+	add	byte ptr [bx+si], al	;@1D00B
+	add	byte ptr [bx+si], al	;@1D00D
+	add	byte ptr [bx+si], al	;@1D00F
+	add	byte ptr [bx+si], al	;@1D011
+	add	byte ptr [bx+si], al	;@1D013
+	add	byte ptr [bx+si], al	;@1D015
+	add	byte ptr [bx+si], al	;@1D017
+	add	byte ptr [bx+si], al	;@1D019
+	add	byte ptr [bx+si], al	;@1D01B
+	add	byte ptr [bx+si], al	;@1D01D
+	add	byte ptr [bx+si], al	;@1D01F
+	add	byte ptr [bx+si], al	;@1D021
+	add	byte ptr [bx+si], al	;@1D023
+	add	byte ptr [bx+si], al	;@1D025
+	add	byte ptr [bx+si], al	;@1D027
+	add	byte ptr [bx+si], al	;@1D029
+	add	byte ptr [bx+si], al	;@1D02B
+	add	byte ptr [bx+si], al	;@1D02D
+	add	byte ptr [bx+si], al	;@1D02F
+	add	byte ptr [bx+si], al	;@1D031
+	add	byte ptr [bx+si], al	;@1D033
+	add	byte ptr [bx+si], al	;@1D035
+	add	byte ptr [bx+si], al	;@1D037
+	add	byte ptr [bx+si], al	;@1D039
+	add	byte ptr [bx+si], al	;@1D03B
+	add	byte ptr [bx+si], al	;@1D03D
+	add	byte ptr [bx+si], al	;@1D03F
+	add	byte ptr [bx+si], al	;@1D041
+	add	byte ptr [bx+si], al	;@1D043
+	add	byte ptr [bx+si], al	;@1D045
+	add	byte ptr [bx+si], al	;@1D047
+	add	byte ptr [bx+si], al	;@1D049
+	add	byte ptr [bx+si], al	;@1D04B
+	add	byte ptr [bx+si], al	;@1D04D
+	add	byte ptr [bx+si], al	;@1D04F
+	add	byte ptr [bx+si], al	;@1D051
+	add	byte ptr [bx+si], al	;@1D053
+	add	byte ptr [bx+si], al	;@1D055
+	add	byte ptr [bx+si], al	;@1D057
+	add	byte ptr [bx+si], al	;@1D059
+	add	byte ptr [bx+si], al	;@1D05B
+	add	byte ptr [bx+si], al	;@1D05D
+	add	byte ptr [bx+si], al	;@1D05F
+	add	byte ptr [bx+si], al	;@1D061
+	add	byte ptr [bx+si], al	;@1D063
+	add	byte ptr [bx+si], al	;@1D065
+	add	byte ptr [bx+si], al	;@1D067
+	add	byte ptr [bx+si], al	;@1D069
+	add	byte ptr [bx+si], al	;@1D06B
+	add	byte ptr [bx+si], al	;@1D06D
+	add	byte ptr [bx+si], al	;@1D06F
+	add	byte ptr [bx+si], al	;@1D071
+	add	byte ptr [bx+si], al	;@1D073
+	add	byte ptr [bx+si], al	;@1D075
+	add	byte ptr [bx+si], al	;@1D077
+	add	byte ptr [bx+si], al	;@1D079
+	add	byte ptr [bx+si], al	;@1D07B
+	add	byte ptr [bx+si], al	;@1D07D
+	add	byte ptr [bx+si], al	;@1D07F
+	add	byte ptr [bx+si], al	;@1D081
+	add	byte ptr [bx+si], al	;@1D083
+	add	byte ptr [bx+si], al	;@1D085
+	add	byte ptr [bx+si], al	;@1D087
+	add	byte ptr [bx+si], al	;@1D089
+	add	byte ptr [bx+si], al	;@1D08B
+	add	byte ptr [bx+si], al	;@1D08D
+	add	byte ptr [bx+si], al	;@1D08F
+	add	byte ptr [bx+si], al	;@1D091
+	add	byte ptr [bx+si], al	;@1D093
+	add	byte ptr [bx+si], al	;@1D095
+	add	byte ptr [bx+si], al	;@1D097
+	add	byte ptr [bx+si], al	;@1D099
+	add	byte ptr [bx+si], al	;@1D09B
+	add	byte ptr [bx+si], al	;@1D09D
+	add	byte ptr [bx+si], al	;@1D09F
+	add	byte ptr [bx+si], al	;@1D0A1
+	add	byte ptr [bx+si], al	;@1D0A3
+	add	byte ptr [bx+si], al	;@1D0A5
+	add	byte ptr [bx+si], al	;@1D0A7
+	add	byte ptr [bx+si], al	;@1D0A9
+	add	byte ptr [bx+si], al	;@1D0AB
+	add	byte ptr [bx+si], al	;@1D0AD
+	add	byte ptr [bx+si], al	;@1D0AF
+	add	byte ptr [bx+si], al	;@1D0B1
+	add	byte ptr [bx+si], al	;@1D0B3
+	add	byte ptr [bx+si], al	;@1D0B5
+	add	byte ptr [bx+si], al	;@1D0B7
+	add	byte ptr [bx+si], al	;@1D0B9
+	add	byte ptr [bx+si], al	;@1D0BB
+	add	byte ptr [bx+si], al	;@1D0BD
+	add	byte ptr [bx+si], al	;@1D0BF
+	add	byte ptr [bx+si], al	;@1D0C1
+	add	byte ptr [bx+si], al	;@1D0C3
+	add	byte ptr [bx+si], al	;@1D0C5
+	add	byte ptr [bx+si], al	;@1D0C7
+	add	byte ptr [bx+si], al	;@1D0C9
+	add	byte ptr [bx+si], al	;@1D0CB
+	add	byte ptr [bx+si], al	;@1D0CD
+	add	byte ptr [bx+si], al	;@1D0CF
+	add	byte ptr [bx+si], al	;@1D0D1
+	add	byte ptr [bx+si], al	;@1D0D3
+	add	byte ptr [bx+si], al	;@1D0D5
+	add	byte ptr [bx+si], al	;@1D0D7
+	add	byte ptr [bx+si], al	;@1D0D9
+	add	byte ptr [bx+si], al	;@1D0DB
+	add	byte ptr [bx+si], al	;@1D0DD
+	add	byte ptr [bx+si], al	;@1D0DF
+	add	byte ptr [bx+si], al	;@1D0E1
+	add	byte ptr [bx+si], al	;@1D0E3
+	add	byte ptr [bx+si], al	;@1D0E5
+	add	byte ptr [bx+si], al	;@1D0E7
+	add	byte ptr [bx+si], al	;@1D0E9
+	add	byte ptr [bx+si], al	;@1D0EB
+	add	byte ptr [bx+si], al	;@1D0ED
+	add	byte ptr [bx+si], al	;@1D0EF
+	add	byte ptr [bx+si], al	;@1D0F1
+	add	byte ptr [bx+si], al	;@1D0F3
+	add	byte ptr [bx+si], al	;@1D0F5
+	add	byte ptr [bx+si], al	;@1D0F7
+	add	byte ptr [bx+si], al	;@1D0F9
+	add	byte ptr [bx+si], al	;@1D0FB
+	add	byte ptr [bx+si], al	;@1D0FD
+	add	byte ptr [bx+si], al	;@1D0FF
+	add	byte ptr [bx+si], al	;@1D101
+	add	byte ptr [bx+si], al	;@1D103
+	add	byte ptr [bx+si], al	;@1D105
+	add	byte ptr [bx+si], al	;@1D107
+	add	byte ptr [bx+si], al	;@1D109
+	add	byte ptr [bx+si], al	;@1D10B
+	add	byte ptr [bx+si], al	;@1D10D
+	add	byte ptr [bx+si], al	;@1D10F
+	add	byte ptr [bx+si], al	;@1D111
+	add	byte ptr [bx+si], al	;@1D113
+	add	byte ptr [bx+si], al	;@1D115
+	add	byte ptr [bx+si], al	;@1D117
+	add	byte ptr [bx+si], al	;@1D119
+	add	byte ptr [bx+si], al	;@1D11B
+	add	byte ptr [bx+si], al	;@1D11D
+	add	byte ptr [bx+si], al	;@1D11F
+	add	byte ptr [bx+si], al	;@1D121
+	add	byte ptr [bx+si], al	;@1D123
+	add	byte ptr [bx+si], al	;@1D125
+	add	byte ptr [bx+si], al	;@1D127
+	add	byte ptr [bx+si], al	;@1D129
+	add	byte ptr [bx+si], al	;@1D12B
+	add	byte ptr [bx+si], al	;@1D12D
+	add	byte ptr [bx+si], al	;@1D12F
+	add	byte ptr [bx+si], al	;@1D131
+	add	byte ptr [bx+si], al	;@1D133
+	add	byte ptr [bx+si], al	;@1D135
+	add	byte ptr [bx+si], al	;@1D137
+	add	byte ptr [bx+si], al	;@1D139
+	add	byte ptr [bx+si], al	;@1D13B
+	add	byte ptr [bx+si], al	;@1D13D
+	add	byte ptr [bx+si], al	;@1D13F
+	add	byte ptr [bx+si], al	;@1D141
+	add	byte ptr [bx+si], al	;@1D143
+	add	byte ptr [bx+si], al	;@1D145
+	add	byte ptr [bx+si], al	;@1D147
+	add	byte ptr [bx+si], al	;@1D149
+	add	byte ptr [bx+si], al	;@1D14B
+	add	byte ptr [bx+si], al	;@1D14D
+	add	byte ptr [bx+si], al	;@1D14F
+	add	byte ptr [bx+si], al	;@1D151
+	add	byte ptr [bx+si], al	;@1D153
+	add	byte ptr [bx+si], al	;@1D155
+	add	byte ptr [bx+si], al	;@1D157
+	add	byte ptr [bx+si], al	;@1D159
+	add	byte ptr [bx+si], al	;@1D15B
+	add	byte ptr [bx+si], al	;@1D15D
+	add	byte ptr [bx+si], al	;@1D15F
+	add	byte ptr [bx+si], al	;@1D161
+	add	byte ptr [bx+si], al	;@1D163
+	add	byte ptr [bx+si], al	;@1D165
+	add	byte ptr [bx+si], al	;@1D167
+	add	byte ptr [bx+si], al	;@1D169
+	add	byte ptr [bx+si], al	;@1D16B
+	add	byte ptr [bx+si], al	;@1D16D
+	add	byte ptr [bx+si], al	;@1D16F
+	add	byte ptr [bx+si], al	;@1D171
+	add	byte ptr [bx+si], al	;@1D173
+	add	byte ptr [bx+si], al	;@1D175
+	add	byte ptr [bx+si], al	;@1D177
+	add	byte ptr [bx+si], al	;@1D179
+	add	byte ptr [bx+si], al	;@1D17B
+	add	byte ptr [bx+si], al	;@1D17D
+	add	byte ptr [bx+si], al	;@1D17F
+	add	byte ptr [bx+si], al	;@1D181
+	add	byte ptr [bx+si], al	;@1D183
+	add	byte ptr [bx+si], al	;@1D185
+	add	byte ptr [bx+si], al	;@1D187
+	add	byte ptr [bx+si], al	;@1D189
+	add	byte ptr [bx+si], al	;@1D18B
+	add	byte ptr [bx+si], al	;@1D18D
+	add	byte ptr [bx+si], al	;@1D18F
+	add	byte ptr [bx+si], al	;@1D191
+	add	byte ptr [bx+si], al	;@1D193
+	add	byte ptr [bx+si], al	;@1D195
+	add	byte ptr [bx+si], al	;@1D197
+	add	byte ptr [bx+si], al	;@1D199
+	add	byte ptr [bx+si], al	;@1D19B
+	add	byte ptr [bx+si], al	;@1D19D
+	add	byte ptr [bx+si], al	;@1D19F
+	add	byte ptr [bx+si], al	;@1D1A1
+	add	byte ptr [bx+si], al	;@1D1A3
+	add	byte ptr [bx+si], al	;@1D1A5
+	add	byte ptr [bx+si], al	;@1D1A7
+	add	byte ptr [bx+si], al	;@1D1A9
+	add	byte ptr [bx+si], al	;@1D1AB
+	add	byte ptr [bx+si], al	;@1D1AD
+	add	byte ptr [bx+si], al	;@1D1AF
+	add	byte ptr [bx+si], al	;@1D1B1
+	add	byte ptr [bx+si], al	;@1D1B3
+	add	byte ptr [bx+si], al	;@1D1B5
+	add	byte ptr [bx+si], al	;@1D1B7
+	add	byte ptr [bx+si], al	;@1D1B9
+	add	byte ptr [bx+si], al	;@1D1BB
+	add	byte ptr [bx+si], al	;@1D1BD
+	add	byte ptr [bx+si], al	;@1D1BF
+	add	byte ptr [bx+si], al	;@1D1C1
+	add	byte ptr [bx+si], al	;@1D1C3
+	add	byte ptr [bx+si], al	;@1D1C5
+	add	byte ptr [bx+si], al	;@1D1C7
+	add	byte ptr [bx+si], al	;@1D1C9
+	add	byte ptr [bx+si], al	;@1D1CB
+	add	byte ptr [bx+si], al	;@1D1CD
+	add	byte ptr [bx+si], al	;@1D1CF
+	add	byte ptr [bx+si], al	;@1D1D1
+	add	byte ptr [bx+si], al	;@1D1D3
+	add	byte ptr [bx+si], al	;@1D1D5
+	add	byte ptr [bx+si], al	;@1D1D7
+	add	byte ptr [bx+si], al	;@1D1D9
+	add	byte ptr [bx+si], al	;@1D1DB
+	add	byte ptr [bx+si], al	;@1D1DD
+	add	byte ptr [bx+si], al	;@1D1DF
+	add	byte ptr [bx+si], al	;@1D1E1
+	add	byte ptr [bx+si], al	;@1D1E3
+	add	byte ptr [bx+si], al	;@1D1E5
+	add	byte ptr [bx+si], al	;@1D1E7
+	add	byte ptr [bx+si], al	;@1D1E9
+	add	byte ptr [bx+si], al	;@1D1EB
+	add	byte ptr [bx+si], al	;@1D1ED
+	add	byte ptr [bx+si], al	;@1D1EF
+	add	byte ptr [bx+si], al	;@1D1F1
+	add	byte ptr [bx+si], al	;@1D1F3
+	add	byte ptr [bx+si], al	;@1D1F5
+	add	byte ptr [bx+si], al	;@1D1F7
+	add	byte ptr [bx+si], al	;@1D1F9
+	add	byte ptr [bx+si], al	;@1D1FB
+	add	byte ptr [bx+si], al	;@1D1FD
+	add	byte ptr [bx+si], al	;@1D1FF
+	add	byte ptr [bx+si], al	;@1D201
+	add	byte ptr [bx+si], al	;@1D203
+	add	byte ptr [bx+si], al	;@1D205
+	add	byte ptr [bx+si], al	;@1D207
+	add	byte ptr [bx+si], al	;@1D209
+	add	byte ptr [bx+si], al	;@1D20B
+	add	byte ptr [bx+si], al	;@1D20D
+	add	byte ptr [bx+si], al	;@1D20F
+	add	byte ptr [bx+si], al	;@1D211
+	add	byte ptr [bx+si], al	;@1D213
+	add	byte ptr [bx+si], al	;@1D215
+	add	byte ptr [bx+si], al	;@1D217
+	add	byte ptr [bx+si], al	;@1D219
+	add	byte ptr [bx+si], al	;@1D21B
+	add	byte ptr [bx+si], al	;@1D21D
+	add	byte ptr [bx+si], al	;@1D21F
+	add	byte ptr [bx+si], al	;@1D221
+	add	byte ptr [bx+si], al	;@1D223
+	add	byte ptr [bx+si], al	;@1D225
+	add	byte ptr [bx+si], al	;@1D227
+	add	byte ptr [bx+si], al	;@1D229
+	add	byte ptr [bx+si], al	;@1D22B
+	add	byte ptr [bx+si], al	;@1D22D
+	add	byte ptr [bx+si], al	;@1D22F
+	add	byte ptr [bx+si], al	;@1D231
+	add	byte ptr [bx+si], al	;@1D233
+	add	byte ptr [bx+si], al	;@1D235
+	add	byte ptr [bx+si], al	;@1D237
+	add	byte ptr [bx+si], al	;@1D239
+	add	byte ptr [bx+si], al	;@1D23B
+	add	byte ptr [bx+si], al	;@1D23D
+	add	byte ptr [bx+si], al	;@1D23F
+	add	byte ptr [bx+si], al	;@1D241
+	add	byte ptr [bx+si], al	;@1D243
+	add	byte ptr [bx+si], al	;@1D245
+	add	byte ptr [bx+si], al	;@1D247
+	add	byte ptr [bx+si], al	;@1D249
+	add	byte ptr [bx+si], al	;@1D24B
+	add	byte ptr [bx+si], al	;@1D24D
+	add	byte ptr [bx+si], al	;@1D24F
+	add	byte ptr [bx+si], al	;@1D251
+	add	byte ptr [bx+si], al	;@1D253
+	add	byte ptr [bx+si], al	;@1D255
+	add	byte ptr [bx+si], al	;@1D257
+	add	byte ptr [bx+si], al	;@1D259
+	add	byte ptr [bx+si], al	;@1D25B
+	add	byte ptr [bx+si], al	;@1D25D
+	add	byte ptr [bx+si], al	;@1D25F
+	add	byte ptr [bx+si], al	;@1D261
+	add	byte ptr [bx+si], al	;@1D263
+	add	byte ptr [bx+si], al	;@1D265
+	add	byte ptr [bx+si], al	;@1D267
+	add	byte ptr [bx+si], al	;@1D269
+	add	byte ptr [bx+si], al	;@1D26B
+	add	byte ptr [bx+si], al	;@1D26D
+	add	byte ptr [bx+si], al	;@1D26F
+	add	byte ptr [bx+si], al	;@1D271
+	add	byte ptr [bx+si], al	;@1D273
+	add	byte ptr [bx+si], al	;@1D275
+	add	byte ptr [bx+si], al	;@1D277
+	add	byte ptr [bx+si], al	;@1D279
+	add	byte ptr [bx+si], al	;@1D27B
+	add	byte ptr [bx+si], al	;@1D27D
+	add	byte ptr [bx+si], al	;@1D27F
+	add	byte ptr [bx+si], al	;@1D281
+	add	byte ptr [bx+si], al	;@1D283
+	add	byte ptr [bx+si], al	;@1D285
+	add	byte ptr [bx+si], al	;@1D287
+	add	byte ptr [bx+si], al	;@1D289
+	add	byte ptr [bx+si], al	;@1D28B
+	add	byte ptr [bx+si], al	;@1D28D
+	add	byte ptr [bx+si], al	;@1D28F
+	add	byte ptr [bx+si], al	;@1D291
+	add	byte ptr [bx+si], al	;@1D293
+	add	byte ptr [bx+si], al	;@1D295
+	add	byte ptr [bx+si], al	;@1D297
+	add	byte ptr [bx+si], al	;@1D299
+	add	byte ptr [bx+si], al	;@1D29B
+	add	byte ptr [bx+si], al	;@1D29D
+	add	byte ptr [bx+si], al	;@1D29F
+	add	byte ptr [bx+si], al	;@1D2A1
+	add	byte ptr [bx+si], al	;@1D2A3
+	add	byte ptr [bx+si], al	;@1D2A5
+	add	byte ptr [bx+si], al	;@1D2A7
+	add	byte ptr [bx+si], al	;@1D2A9
+	add	byte ptr [bx+si], al	;@1D2AB
+	add	byte ptr [bx+si], al	;@1D2AD
+	add	byte ptr [bx+si], al	;@1D2AF
+	add	byte ptr [bx+si], al	;@1D2B1
+	add	byte ptr [bx+si], al	;@1D2B3
+	add	byte ptr [bx+si], al	;@1D2B5
+	add	byte ptr [bx+si], al	;@1D2B7
+	add	byte ptr [bx+si], al	;@1D2B9
+	add	byte ptr [bx+si], al	;@1D2BB
+	add	byte ptr [bx+si], al	;@1D2BD
+	add	byte ptr [bx+si], al	;@1D2BF
+	add	byte ptr [bx+si], al	;@1D2C1
+	add	byte ptr [bx+si], al	;@1D2C3
+	add	byte ptr [bx+si], al	;@1D2C5
+	add	byte ptr [bx+si], al	;@1D2C7
+	add	byte ptr [bx+si], al	;@1D2C9
+	add	byte ptr [bx+si], al	;@1D2CB
+	add	byte ptr [bx+si], al	;@1D2CD
+	add	byte ptr [bx+si], al	;@1D2CF
+	add	byte ptr [bx+si], al	;@1D2D1
+	add	byte ptr [bx+si], al	;@1D2D3
+	add	byte ptr [bx+si], al	;@1D2D5
+	add	byte ptr [bx+si], al	;@1D2D7
+	add	byte ptr [bx+si], al	;@1D2D9
+	add	byte ptr [bx+si], al	;@1D2DB
+	add	byte ptr [bx+si], al	;@1D2DD
+	add	byte ptr [bx+si], al	;@1D2DF
+	add	byte ptr [bx+si], al	;@1D2E1
+	add	byte ptr [bx+si], al	;@1D2E3
+	add	byte ptr [bx+si], al	;@1D2E5
+	add	byte ptr [bx+si], al	;@1D2E7
+	add	byte ptr [bx+si], al	;@1D2E9
+	add	byte ptr [bx+si], al	;@1D2EB
+	add	byte ptr [bx+si], al	;@1D2ED
+	add	byte ptr [bx+si], al	;@1D2EF
+	add	byte ptr [bx+si], al	;@1D2F1
+	add	byte ptr [bx+si], al	;@1D2F3
+	add	byte ptr [bx+si], al	;@1D2F5
+	add	byte ptr [bx+si], al	;@1D2F7
+	add	byte ptr [bx+si], al	;@1D2F9
+	add	byte ptr [bx+si], al	;@1D2FB
+	add	byte ptr [bx+si], al	;@1D2FD
+	add	byte ptr [bx+si], al	;@1D2FF
+	add	byte ptr [bx+si], al	;@1D301
+	add	byte ptr [bx+si], al	;@1D303
+	add	byte ptr [bx+si], al	;@1D305
+	add	byte ptr [bx+si], al	;@1D307
+	add	byte ptr [bx+si], al	;@1D309
+	add	byte ptr [bx+si], al	;@1D30B
+	add	byte ptr [bx+si], al	;@1D30D
+	add	byte ptr [bx+si], al	;@1D30F
+	add	byte ptr [bx+si], al	;@1D311
+	add	byte ptr [bx+si], al	;@1D313
+	add	byte ptr [bx+si], al	;@1D315
+	add	byte ptr [bx+si], al	;@1D317
+	add	byte ptr [bx+si], al	;@1D319
+	add	byte ptr [bx+si], al	;@1D31B
+	add	byte ptr [bx+si], al	;@1D31D
+	add	byte ptr [bx+si], al	;@1D31F
+	add	byte ptr [bx+si], al	;@1D321
+	add	byte ptr [bx+si], al	;@1D323
+	add	byte ptr [bx+si], al	;@1D325
+	add	byte ptr [bx+si], al	;@1D327
+	add	byte ptr [bx+si], al	;@1D329
+	add	byte ptr [bx+si], al	;@1D32B
+	add	byte ptr [bx+si], al	;@1D32D
+	add	byte ptr [bx+si], al	;@1D32F
+	add	byte ptr [bx+si], al	;@1D331
+	add	byte ptr [bx+si], al	;@1D333
+	add	byte ptr [bx+si], al	;@1D335
+	add	byte ptr [bx+si], al	;@1D337
+	add	byte ptr [bx+si], al	;@1D339
+	add	byte ptr [bx+si], al	;@1D33B
+	add	byte ptr [bx+si], al	;@1D33D
+	add	byte ptr [bx+si], al	;@1D33F
+	add	byte ptr [bx+si], al	;@1D341
+	add	byte ptr [bx+si], al	;@1D343
+	add	byte ptr [bx+si], al	;@1D345
+	add	byte ptr [bx+si], al	;@1D347
+	add	byte ptr [bx+si], al	;@1D349
+	add	byte ptr [bx+si], al	;@1D34B
+	add	byte ptr [bx+si], al	;@1D34D
+	add	byte ptr [bx+si], al	;@1D34F
+	add	byte ptr [bx+si], al	;@1D351
+	add	byte ptr [bx+si], al	;@1D353
+	add	byte ptr [bx+si], al	;@1D355
+	add	byte ptr [bx+si], al	;@1D357
+	add	byte ptr [bx+si], al	;@1D359
+	add	byte ptr [bx+si], al	;@1D35B
+	add	byte ptr [bx+si], al	;@1D35D
+	add	byte ptr [bx+si], al	;@1D35F
+	add	byte ptr [bx+si], al	;@1D361
+	add	byte ptr [bx+si], al	;@1D363
+	add	byte ptr [bx+si], al	;@1D365
+	add	byte ptr [bx+si], al	;@1D367
+	add	byte ptr [bx+si], al	;@1D369
+	add	byte ptr [bx+si], al	;@1D36B
+	add	byte ptr [bx+si], al	;@1D36D
+	add	byte ptr [bx+si], al	;@1D36F
+	add	byte ptr [bx+si], al	;@1D371
+	add	byte ptr [bx+si], al	;@1D373
+	add	byte ptr [bx+si], al	;@1D375
+	add	byte ptr [bx+si], al	;@1D377
+	add	byte ptr [bx+si], al	;@1D379
+	add	byte ptr [bx+si], al	;@1D37B
+	add	byte ptr [bx+si], al	;@1D37D
+	add	byte ptr [bx+si], al	;@1D37F
+	add	byte ptr [bx+si], al	;@1D381
+	add	byte ptr [bx+si], al	;@1D383
+	add	byte ptr [bx+si], al	;@1D385
+	add	byte ptr [bx+si], al	;@1D387
+	add	byte ptr [bx+si], al	;@1D389
+	add	byte ptr [bx+si], al	;@1D38B
+	add	byte ptr [bx+si], al	;@1D38D
+	add	byte ptr [bx+si], al	;@1D38F
+	add	byte ptr [bx+si], al	;@1D391
+	add	byte ptr [bx+si], al	;@1D393
+	add	byte ptr [bx+si], al	;@1D395
+	add	byte ptr [bx+si], al	;@1D397
+	add	byte ptr [bx+si], al	;@1D399
+	add	byte ptr [bx+si], al	;@1D39B
+	add	byte ptr [bx+si], al	;@1D39D
+	add	byte ptr [bx+si], al	;@1D39F
+	add	byte ptr [bx+si], al	;@1D3A1
+	add	byte ptr [bx+si], al	;@1D3A3
+	add	byte ptr [bx+si], al	;@1D3A5
+	add	byte ptr [bx+si], al	;@1D3A7
+	add	byte ptr [bx+si], al	;@1D3A9
+	add	byte ptr [bx+si], al	;@1D3AB
+	add	byte ptr [bx+si], al	;@1D3AD
+	add	byte ptr [bx+si], al	;@1D3AF
+	add	byte ptr [bx+si], al	;@1D3B1
+	add	byte ptr [bx+si], al	;@1D3B3
+	add	byte ptr [bx+si], al	;@1D3B5
+	add	byte ptr [bx+si], al	;@1D3B7
+	add	byte ptr [bx+si], al	;@1D3B9
+	add	byte ptr [bx+si], al	;@1D3BB
+	add	byte ptr [bx+si], al	;@1D3BD
+	add	byte ptr [bx+si], al	;@1D3BF
+	add	byte ptr [bx+si], al	;@1D3C1
+	add	byte ptr [bx+si], al	;@1D3C3
+	add	byte ptr [bx+si], al	;@1D3C5
+	add	byte ptr [bx+si], al	;@1D3C7
+	add	byte ptr [bx+si], al	;@1D3C9
+	add	byte ptr [bx+si], al	;@1D3CB
+	add	byte ptr [bx+si], al	;@1D3CD
+	add	byte ptr [bx+si], al	;@1D3CF
+	add	byte ptr [bx+si], al	;@1D3D1
+	add	byte ptr [bx+si], al	;@1D3D3
+	add	byte ptr [bx+si], al	;@1D3D5
+	add	byte ptr [bx+si], al	;@1D3D7
+	add	byte ptr [bx+si], al	;@1D3D9
+	add	byte ptr [bx+si], al	;@1D3DB
+	add	byte ptr [bx+si], al	;@1D3DD
+	add	byte ptr [bx+si], al	;@1D3DF
+	add	byte ptr [bx+si], al	;@1D3E1
+	add	byte ptr [bx+si], al	;@1D3E3
+	add	byte ptr [bx+si], al	;@1D3E5
+	add	byte ptr [bx+si], al	;@1D3E7
+	add	byte ptr [bx+si], al	;@1D3E9
+	add	byte ptr [bx+si], al	;@1D3EB
+	add	byte ptr [bx+si], al	;@1D3ED
+	add	byte ptr [bx+si], al	;@1D3EF
+	add	byte ptr [bx+si], al	;@1D3F1
+	add	byte ptr [bx+si], al	;@1D3F3
+	add	byte ptr [bx+si], al	;@1D3F5
+	add	byte ptr [bx+si], al	;@1D3F7
+	add	byte ptr [bx+si], al	;@1D3F9
+	add	byte ptr [bx+si], al	;@1D3FB
+	add	byte ptr [bx+si], al	;@1D3FD
+	add	byte ptr [bx+si], al	;@1D3FF
+	add	byte ptr [bx+si], al	;@1D401
+	add	byte ptr [bx+si], al	;@1D403
+	add	byte ptr [bx+si], al	;@1D405
+	add	byte ptr [bx+si], al	;@1D407
+	add	byte ptr [bx+si], al	;@1D409
+	add	byte ptr [bx+si], al	;@1D40B
+	add	byte ptr [bx+si], al	;@1D40D
+	add	byte ptr [bx+si], al	;@1D40F
+	add	byte ptr [bx+si], al	;@1D411
+	add	byte ptr [bx+si], al	;@1D413
+	add	byte ptr [bx+si], al	;@1D415
+	add	byte ptr [bx+si], al	;@1D417
+	add	byte ptr [bx+si], al	;@1D419
+	add	byte ptr [bx+si], al	;@1D41B
+	add	byte ptr [bx+si], al	;@1D41D
+	add	byte ptr [bx+si], al	;@1D41F
+	add	byte ptr [bx+si], al	;@1D421
+	add	byte ptr [bx+si], al	;@1D423
+	add	byte ptr [bx+si], al	;@1D425
+	add	byte ptr [bx+si], al	;@1D427
+	add	byte ptr [bx+si], al	;@1D429
+	add	byte ptr [bx+si], al	;@1D42B
+	add	byte ptr [bx+si], al	;@1D42D
+	add	byte ptr [bx+si], al	;@1D42F
+	add	byte ptr [bx+si], al	;@1D431
+	add	byte ptr [bx+si], al	;@1D433
+	add	byte ptr [bx+si], al	;@1D435
+	add	byte ptr [bx+si], al	;@1D437
+	add	byte ptr [bx+si], al	;@1D439
+	add	byte ptr [bx+si], al	;@1D43B
+	add	byte ptr [bx+si], al	;@1D43D
+	add	byte ptr [bx+si], al	;@1D43F
+	add	byte ptr [bx+si], al	;@1D441
+	add	byte ptr [bx+si], al	;@1D443
+	add	byte ptr [bx+si], al	;@1D445
+	add	byte ptr [bx+si], al	;@1D447
+	add	byte ptr [bx+si], al	;@1D449
+	add	byte ptr [bx+si], al	;@1D44B
+	add	byte ptr [bx+si], al	;@1D44D
+	add	byte ptr [bx+si], al	;@1D44F
+	add	byte ptr [bx+si], al	;@1D451
+	add	byte ptr [bx+si], al	;@1D453
+	add	byte ptr [bx+si], al	;@1D455
+	add	byte ptr [bx+si], al	;@1D457
+	add	byte ptr [bx+si], al	;@1D459
+	add	byte ptr [bx+si], al	;@1D45B
+	add	byte ptr [bx+si], al	;@1D45D
+	add	byte ptr [bx+si], al	;@1D45F
+	add	byte ptr [bx+si], al	;@1D461
+	add	byte ptr [bx+si], al	;@1D463
+	add	byte ptr [bx+si], al	;@1D465
+	add	byte ptr [bx+si], al	;@1D467
+	add	byte ptr [bx+si], al	;@1D469
+	add	byte ptr [bx+si], al	;@1D46B
+	add	byte ptr [bx+si], al	;@1D46D
+	add	byte ptr [bx+si], al	;@1D46F
+	add	byte ptr [bx+si], al	;@1D471
+	add	byte ptr [bx+si], al	;@1D473
+	add	byte ptr [bx+si], al	;@1D475
+	add	byte ptr [bx+si], al	;@1D477
+	add	byte ptr [bx+si], al	;@1D479
+	add	byte ptr [bx+si], al	;@1D47B
+	add	byte ptr [bx+si], al	;@1D47D
+	add	byte ptr [bx+si], al	;@1D47F
+	add	byte ptr [bx+si], al	;@1D481
+	add	byte ptr [bx+si], al	;@1D483
+	add	byte ptr [bx+si], al	;@1D485
+	add	byte ptr [bx+si], al	;@1D487
+	add	byte ptr [bx+si], al	;@1D489
+	add	byte ptr [bx+si], al	;@1D48B
+	add	byte ptr [bx+si], al	;@1D48D
+	add	byte ptr [bx+si], al	;@1D48F
+	add	byte ptr [bx+si], al	;@1D491
+	add	byte ptr [bx+si], al	;@1D493
+	add	byte ptr [bx+si], al	;@1D495
+	add	byte ptr [bx+si], al	;@1D497
+	add	byte ptr [bx+si], al	;@1D499
+	add	byte ptr [bx+si], al	;@1D49B
+	add	byte ptr [bx+si], al	;@1D49D
+	add	byte ptr [bx+si], al	;@1D49F
+	add	byte ptr [bx+si], al	;@1D4A1
+	add	byte ptr [bx+si], al	;@1D4A3
+	add	byte ptr [bx+si], al	;@1D4A5
+	add	byte ptr [bx+si], al	;@1D4A7
+	add	byte ptr [bx+si], al	;@1D4A9
+	add	byte ptr [bx+si], al	;@1D4AB
+	add	byte ptr [bx+si], al	;@1D4AD
+	add	byte ptr [bx+si], al	;@1D4AF
+	add	byte ptr [bx+si], al	;@1D4B1
+	add	byte ptr [bx+si], al	;@1D4B3
+	add	byte ptr [bx+si], al	;@1D4B5
+	add	byte ptr [bx+si], al	;@1D4B7
+	add	byte ptr [bx+si], al	;@1D4B9
+	add	byte ptr [bx+si], al	;@1D4BB
+	add	byte ptr [bx+si], al	;@1D4BD
+	add	byte ptr [bx+si], al	;@1D4BF
+	add	byte ptr [bx+si], al	;@1D4C1
+	add	byte ptr [bx+si], al	;@1D4C3
+	add	byte ptr [bx+si], al	;@1D4C5
+	add	byte ptr [bx+si], al	;@1D4C7
+	add	byte ptr [bx+si], al	;@1D4C9
+	add	byte ptr [bx+si], al	;@1D4CB
+	add	byte ptr [bx+si], al	;@1D4CD
+	add	byte ptr [bx+si], al	;@1D4CF
+	add	byte ptr [bx+si], al	;@1D4D1
+	add	byte ptr [bx+si], al	;@1D4D3
+	add	byte ptr [bx+si], al	;@1D4D5
+	add	byte ptr [bx+si], al	;@1D4D7
+	add	byte ptr [bx+si], al	;@1D4D9
+	add	byte ptr [bx+si], al	;@1D4DB
+	add	byte ptr [bx+si], al	;@1D4DD
+	add	byte ptr [bx+si], al	;@1D4DF
+	add	byte ptr [bx+si], al	;@1D4E1
+	add	byte ptr [bx+si], al	;@1D4E3
+	add	byte ptr [bx+si], al	;@1D4E5
+	add	byte ptr [bx+si], al	;@1D4E7
+	add	byte ptr [bx+si], al	;@1D4E9
+	add	byte ptr [bx+si], al	;@1D4EB
+	add	byte ptr [bx+si], al	;@1D4ED
+	add	byte ptr [bx+si], al	;@1D4EF
+	add	byte ptr [bx+si], al	;@1D4F1
+	add	byte ptr [bx+si], al	;@1D4F3
+	add	byte ptr [bx+si], al	;@1D4F5
+	add	byte ptr [bx+si], al	;@1D4F7
+	add	byte ptr [bx+si], al	;@1D4F9
+	add	byte ptr [bx+si], al	;@1D4FB
+	add	byte ptr [bx+si], al	;@1D4FD
+	add	byte ptr [bx+si], al	;@1D4FF
+	add	byte ptr [bx+si], al	;@1D501
+	add	byte ptr [bx+si], al	;@1D503
+	add	byte ptr [bx+si], al	;@1D505
+	add	byte ptr [bx+si], al	;@1D507
+	add	byte ptr [bx+si], al	;@1D509
+	add	byte ptr [bx+si], al	;@1D50B
+	add	byte ptr [bx+si], al	;@1D50D
+	add	byte ptr [bx+si], al	;@1D50F
+	add	byte ptr [bx+si], al	;@1D511
+	add	byte ptr [bx+si], al	;@1D513
+	add	byte ptr [bx+si], al	;@1D515
+	add	byte ptr [bx+si], al	;@1D517
+	add	byte ptr [bx+si], al	;@1D519
+	add	byte ptr [bx+si], al	;@1D51B
+	add	byte ptr [bx+si], al	;@1D51D
+	add	byte ptr [bx+si], al	;@1D51F
+	add	byte ptr [bx+si], al	;@1D521
+	add	byte ptr [bx+si], al	;@1D523
+	add	byte ptr [bx+si], al	;@1D525
+	add	byte ptr [bx+si], al	;@1D527
+	add	byte ptr [bx+si], al	;@1D529
+	add	byte ptr [bx+si], al	;@1D52B
+	add	byte ptr [bx+si], al	;@1D52D
+	add	byte ptr [bx+si], al	;@1D52F
+	add	byte ptr [bx+si], al	;@1D531
+	add	byte ptr [bx+si], al	;@1D533
+	add	byte ptr [bx+si], al	;@1D535
+	add	byte ptr [bx+si], al	;@1D537
+	add	byte ptr [bx+si], al	;@1D539
+	add	byte ptr [bx+si], al	;@1D53B
+	add	byte ptr [bx+si], al	;@1D53D
+	add	byte ptr [bx+si], al	;@1D53F
+	add	byte ptr [bx+si], al	;@1D541
+	add	byte ptr [bx+si], al	;@1D543
+	add	byte ptr [bx+si], al	;@1D545
+	add	byte ptr [bx+si], al	;@1D547
+	add	byte ptr [bx+si], al	;@1D549
+	add	byte ptr [bx+si], al	;@1D54B
+	add	byte ptr [bx+si], al	;@1D54D
+	add	byte ptr [bx+si], al	;@1D54F
+	add	byte ptr [bx+si], al	;@1D551
+	add	byte ptr [bx+si], al	;@1D553
+	add	byte ptr [bx+si], al	;@1D555
+	add	byte ptr [bx+si], al	;@1D557
+	add	byte ptr [bx+si], al	;@1D559
+	add	byte ptr [bx+si], al	;@1D55B
+	add	byte ptr [bx+si], al	;@1D55D
+	add	byte ptr [bx+si], al	;@1D55F
+	add	byte ptr [bx+si], al	;@1D561
+	add	byte ptr [bx+si], al	;@1D563
+	add	byte ptr [bx+si], al	;@1D565
+	add	byte ptr [bx+si], al	;@1D567
+	add	byte ptr [bx+si], al	;@1D569
+	add	byte ptr [bx+si], al	;@1D56B
+	add	byte ptr [bx+si], al	;@1D56D
+	add	byte ptr [bx+si], al	;@1D56F
+	add	byte ptr [bx+si], al	;@1D571
+	add	byte ptr [bx+si], al	;@1D573
+	add	byte ptr [bx+si], al	;@1D575
+	add	byte ptr [bx+si], al	;@1D577
+	add	byte ptr [bx+si], al	;@1D579
+	add	byte ptr [bx+si], al	;@1D57B
+	add	byte ptr [bx+si], al	;@1D57D
+	add	byte ptr [bx+si], al	;@1D57F
+	add	byte ptr [bx+si], al	;@1D581
+	add	byte ptr [bx+si], al	;@1D583
+	add	byte ptr [bx+si], al	;@1D585
+	add	byte ptr [bx+si], al	;@1D587
+	add	byte ptr [bx+si], al	;@1D589
+	add	byte ptr [bx+si], al	;@1D58B
+	add	byte ptr [bx+si], al	;@1D58D
+	add	byte ptr [bx+si], al	;@1D58F
+	add	byte ptr [bx+si], al	;@1D591
+	add	byte ptr [bx+si], al	;@1D593
+	add	byte ptr [bx+si], al	;@1D595
+	add	byte ptr [bx+si], al	;@1D597
+	add	byte ptr [bx+si], al	;@1D599
+	add	byte ptr [bx+si], al	;@1D59B
+	add	byte ptr [bx+si], al	;@1D59D
+	add	byte ptr [bx+si], al	;@1D59F
+	add	byte ptr [bx+si], al	;@1D5A1
+	add	byte ptr [bx+si], al	;@1D5A3
+	add	byte ptr [bx+si], al	;@1D5A5
+	add	byte ptr [bx+si], al	;@1D5A7
+	add	byte ptr [bx+si], al	;@1D5A9
+	add	byte ptr [bx+si], al	;@1D5AB
+	add	byte ptr [bx+si], al	;@1D5AD
+	add	byte ptr [bx+si], al	;@1D5AF
+	add	byte ptr [bx+si], al	;@1D5B1
+	add	byte ptr [bx+si], al	;@1D5B3
+	add	byte ptr [bx+si], al	;@1D5B5
+	add	byte ptr [bx+si], al	;@1D5B7
+	add	byte ptr [bx+si], al	;@1D5B9
+	add	byte ptr [bx+si], al	;@1D5BB
+	add	byte ptr [bx+si], al	;@1D5BD
+	add	byte ptr [bx+si], al	;@1D5BF
+	add	byte ptr [bx+si], al	;@1D5C1
+	add	byte ptr [bx+si], al	;@1D5C3
+	add	byte ptr [bx+si], al	;@1D5C5
+	add	byte ptr [bx+si], al	;@1D5C7
+	add	byte ptr [bx+si], al	;@1D5C9
+	add	byte ptr [bx+si], al	;@1D5CB
+	add	byte ptr [bx+si], al	;@1D5CD
+	add	byte ptr [bx+si], al	;@1D5CF
+	add	byte ptr [bx+si], al	;@1D5D1
+	add	byte ptr [bx+si], al	;@1D5D3
+	add	byte ptr [bx+si], al	;@1D5D5
+	add	byte ptr [bx+si], al	;@1D5D7
+	add	byte ptr [bx+si], al	;@1D5D9
+	add	byte ptr [bx+si], al	;@1D5DB
+	add	byte ptr [bx+si], al	;@1D5DD
+	add	byte ptr [bx+si], al	;@1D5DF
+	add	byte ptr [bx+si], al	;@1D5E1
+	add	byte ptr [bx+si], al	;@1D5E3
+	add	byte ptr [bx+si], al	;@1D5E5
+	add	byte ptr [bx+si], al	;@1D5E7
+	add	byte ptr [bx+si], al	;@1D5E9
+	add	byte ptr [bx+si], al	;@1D5EB
+	add	byte ptr [bx+si], al	;@1D5ED
+	add	byte ptr [bx+si], al	;@1D5EF
+	add	byte ptr [bx+si], al	;@1D5F1
+	add	byte ptr [bx+si], al	;@1D5F3
+	add	byte ptr [bx+si], al	;@1D5F5
+	add	byte ptr [bx+si], al	;@1D5F7
+	add	byte ptr [bx+si], al	;@1D5F9
+	add	byte ptr [bx+si], al	;@1D5FB
+	add	byte ptr [bx+si], al	;@1D5FD
+	add	byte ptr [bx+si], al	;@1D5FF
+	add	byte ptr [bx+si], al	;@1D601
+	add	byte ptr [bx+si], al	;@1D603
+	add	byte ptr [bx+si], al	;@1D605
+	add	byte ptr [bx+si], al	;@1D607
+	add	byte ptr [bx+si], al	;@1D609
+	add	byte ptr [bx+si], al	;@1D60B
+	add	byte ptr [bx+si], al	;@1D60D
+	add	byte ptr [bx+si], al	;@1D60F
+	add	byte ptr [bx+si], al	;@1D611
+	add	byte ptr [bx+si], al	;@1D613
+	add	byte ptr [bx+si], al	;@1D615
+	add	byte ptr [bx+si], al	;@1D617
+	add	byte ptr [bx+si], al	;@1D619
+	add	byte ptr [bx+si], al	;@1D61B
+	add	byte ptr [bx+si], al	;@1D61D
+	add	byte ptr [bx+si], al	;@1D61F
+	add	byte ptr [bx+si], al	;@1D621
+	add	byte ptr [bx+si], al	;@1D623
+	add	byte ptr [bx+si], al	;@1D625
+	add	byte ptr [bx+si], al	;@1D627
+	add	byte ptr [bx+si], al	;@1D629
+	add	byte ptr [bx+si], al	;@1D62B
+	add	byte ptr [bx+si], al	;@1D62D
+	add	byte ptr [bx+si], al	;@1D62F
+	add	byte ptr [bx+si], al	;@1D631
+	add	byte ptr [bx+si], al	;@1D633
+	add	byte ptr [bx+si], al	;@1D635
+	add	byte ptr [bx+si], al	;@1D637
+	add	byte ptr [bx+si], al	;@1D639
+	add	byte ptr [bx+si], al	;@1D63B
+	add	byte ptr [bx+si], al	;@1D63D
+	add	byte ptr [bx+si], al	;@1D63F
+	add	byte ptr [bx+si], al	;@1D641
+	add	byte ptr [bx+si], al	;@1D643
+	add	byte ptr [bx+si], al	;@1D645
+	add	byte ptr [bx+si], al	;@1D647
+	add	byte ptr [bx+si], al	;@1D649
+	add	byte ptr [bx+si], al	;@1D64B
+	add	byte ptr [bx+si], al	;@1D64D
+	add	byte ptr [bx+si], al	;@1D64F
+	add	byte ptr [bx+si], al	;@1D651
+	add	byte ptr [bx+si], al	;@1D653
+	add	byte ptr [bx+si], al	;@1D655
+	add	byte ptr [bx+si], al	;@1D657
+	add	byte ptr [bx+si], al	;@1D659
+	add	byte ptr [bx+si], al	;@1D65B
+	add	byte ptr [bx+si], al	;@1D65D
+	add	byte ptr [bx+si], al	;@1D65F
+	add	byte ptr [bx+si], al	;@1D661
+	add	byte ptr [bx+si], al	;@1D663
+	add	byte ptr [bx+si], al	;@1D665
+	add	byte ptr [bx+si], al	;@1D667
+	add	byte ptr [bx+si], al	;@1D669
+	add	byte ptr [bx+si], al	;@1D66B
+	add	byte ptr [bx+si], al	;@1D66D
+	add	byte ptr [bx+si], al	;@1D66F
+	add	byte ptr [bx+si], al	;@1D671
+	add	byte ptr [bx+si], al	;@1D673
+	add	byte ptr [bx+si], al	;@1D675
+	add	byte ptr [bx+si], al	;@1D677
+	add	byte ptr [bx+si], al	;@1D679
+	add	byte ptr [bx+si], al	;@1D67B
+	add	byte ptr [bx+si], al	;@1D67D
+	add	byte ptr [bx+si], al	;@1D67F
+	add	byte ptr [bx+si], al	;@1D681
+	add	byte ptr [bx+si], al	;@1D683
+	add	byte ptr [bx+si], al	;@1D685
+	add	byte ptr [bx+si], al	;@1D687
+	add	byte ptr [bx+si], al	;@1D689
+	add	byte ptr [bx+si], al	;@1D68B
+	add	byte ptr [bx+si], al	;@1D68D
+	add	byte ptr [bx+si], al	;@1D68F
+	add	byte ptr [bx+si], al	;@1D691
+	add	byte ptr [bx+si], al	;@1D693
+	add	byte ptr [bx+si], al	;@1D695
+	add	byte ptr [bx+si], al	;@1D697
+	add	byte ptr [bx+si], al	;@1D699
+	add	byte ptr [bx+si], al	;@1D69B
+	add	byte ptr [bx+si], al	;@1D69D
+	add	byte ptr [bx+si], al	;@1D69F
+	add	byte ptr [bx+si], al	;@1D6A1
+	add	byte ptr [bx+si], al	;@1D6A3
+	add	byte ptr [bx+si], al	;@1D6A5
+	add	byte ptr [bx+si], al	;@1D6A7
+	add	byte ptr [bx+si], al	;@1D6A9
+	add	byte ptr [bx+si], al	;@1D6AB
+	add	byte ptr [bx+si], al	;@1D6AD
+	add	byte ptr [bx+si], al	;@1D6AF
+	add	byte ptr [bx+si], al	;@1D6B1
+	add	byte ptr [bx+si], al	;@1D6B3
+	add	byte ptr [bx+si], al	;@1D6B5
+	add	byte ptr [bx+si], al	;@1D6B7
+	add	byte ptr [bx+si], al	;@1D6B9
+	add	byte ptr [bx+si], al	;@1D6BB
+	add	byte ptr [bx+si], al	;@1D6BD
+	add	byte ptr [bx+si], al	;@1D6BF
+	add	byte ptr [bx+si], al	;@1D6C1
+	add	byte ptr [bx+si], al	;@1D6C3
+	add	byte ptr [bx+si], al	;@1D6C5
+	add	byte ptr [bx+si], al	;@1D6C7
+	add	byte ptr [bx+si], al	;@1D6C9
+	add	byte ptr [bx+si], al	;@1D6CB
+	add	byte ptr [bx+si], al	;@1D6CD
+	add	byte ptr [bx+si], al	;@1D6CF
+	add	byte ptr [bx+si], al	;@1D6D1
+	add	byte ptr [bx+si], al	;@1D6D3
+	add	byte ptr [bx+si], al	;@1D6D5
+	add	byte ptr [bx+si], al	;@1D6D7
+	add	byte ptr [bx+si], al	;@1D6D9
+	add	byte ptr [bx+si], al	;@1D6DB
+	add	byte ptr [bx+si], al	;@1D6DD
+	add	byte ptr [bx+si], al	;@1D6DF
+	add	byte ptr [bx+si], al	;@1D6E1
+	add	byte ptr [bx+si], al	;@1D6E3
+	add	byte ptr [bx+si], al	;@1D6E5
+	add	byte ptr [bx+si], al	;@1D6E7
+	add	byte ptr [bx+si], al	;@1D6E9
+	add	byte ptr [bx+si], al	;@1D6EB
+	add	byte ptr [bx+si], al	;@1D6ED
+	add	byte ptr [bx+si], al	;@1D6EF
+	add	byte ptr [bx+si], al	;@1D6F1
+	add	byte ptr [bx+si], al	;@1D6F3
+	add	byte ptr [bx+si], al	;@1D6F5
+	add	byte ptr [bx+si], al	;@1D6F7
+	add	byte ptr [bx+si], al	;@1D6F9
+	add	byte ptr [bx+si], al	;@1D6FB
+	add	byte ptr [bx+si], al	;@1D6FD
+	add	byte ptr [bx+si], al	;@1D6FF
+	add	byte ptr [bx+si], al	;@1D701
+	add	byte ptr [bx+si], al	;@1D703
+	add	byte ptr [bx+si], al	;@1D705
+	add	byte ptr [bx+si], al	;@1D707
+	add	byte ptr [bx+si], al	;@1D709
+	add	byte ptr [bx+si], al	;@1D70B
+	add	byte ptr [bx+si], al	;@1D70D
+	add	byte ptr [bx+si], al	;@1D70F
+	add	byte ptr [bx+si], al	;@1D711
+	add	byte ptr [bx+si], al	;@1D713
+	add	byte ptr [bx+si], al	;@1D715
+	add	byte ptr [bx+si], al	;@1D717
+	add	byte ptr [bx+si], al	;@1D719
+	add	byte ptr [bx+si], al	;@1D71B
+	add	byte ptr [bx+si], al	;@1D71D
+	add	byte ptr [bx+si], al	;@1D71F
+	add	byte ptr [bx+si], al	;@1D721
+	add	byte ptr [bx+si], al	;@1D723
+	add	byte ptr [bx+si], al	;@1D725
+	add	byte ptr [bx+si], al	;@1D727
+	add	byte ptr [bx+si], al	;@1D729
+	add	byte ptr [bx+si], al	;@1D72B
+	add	byte ptr [bx+si], al	;@1D72D
+	add	byte ptr [bx+si], al	;@1D72F
+	add	byte ptr [bx+si], al	;@1D731
+	add	byte ptr [bx+si], al	;@1D733
+	add	byte ptr [bx+si], al	;@1D735
+	add	byte ptr [bx+si], al	;@1D737
+	add	byte ptr [bx+si], al	;@1D739
+	add	byte ptr [bx+si], al	;@1D73B
+	add	byte ptr [bx+si], al	;@1D73D
+	add	byte ptr [bx+si], al	;@1D73F
+	add	byte ptr [bx+si], al	;@1D741
+	add	byte ptr [bx+si], al	;@1D743
+	add	byte ptr [bx+si], al	;@1D745
+	add	byte ptr [bx+si], al	;@1D747
+	add	byte ptr [bx+si], al	;@1D749
+	add	byte ptr [bx+si], al	;@1D74B
+	add	byte ptr [bx+si], al	;@1D74D
+	add	byte ptr [bx+si], al	;@1D74F
+	add	byte ptr [bx+si], al	;@1D751
+	add	byte ptr [bx+si], al	;@1D753
+	add	byte ptr [bx+si], al	;@1D755
+	add	byte ptr [bx+si], al	;@1D757
+	add	byte ptr [bx+si], al	;@1D759
+	add	byte ptr [bx+si], al	;@1D75B
+	add	byte ptr [bx+si], al	;@1D75D
+	add	byte ptr [bx+si], al	;@1D75F
+	add	byte ptr [bx+si], al	;@1D761
+	add	byte ptr [bx+si], al	;@1D763
+	add	byte ptr [bx+si], al	;@1D765
+	add	byte ptr [bx+si], al	;@1D767
+	add	byte ptr [bx+si], al	;@1D769
+	add	byte ptr [bx+si], al	;@1D76B
+	add	byte ptr [bx+si], al	;@1D76D
+	add	byte ptr [bx+si], al	;@1D76F
+	add	byte ptr [bx+si], al	;@1D771
+	add	byte ptr [bx+si], al	;@1D773
+	add	byte ptr [bx+si], al	;@1D775
+	add	byte ptr [bx+si], al	;@1D777
+	add	byte ptr [bx+si], al	;@1D779
+	add	byte ptr [bx+si], al	;@1D77B
+	add	byte ptr [bx+si], al	;@1D77D
+	add	byte ptr [bx+si], al	;@1D77F
+	add	byte ptr [bx+si], al	;@1D781
+	add	byte ptr [bx+si], al	;@1D783
+	add	byte ptr [bx+si], al	;@1D785
+	add	byte ptr [bx+si], al	;@1D787
+	add	byte ptr [bx+si], al	;@1D789
+	add	byte ptr [bx+si], al	;@1D78B
+	add	byte ptr [bx+si], al	;@1D78D
+	add	byte ptr [bx+si], al	;@1D78F
+	add	byte ptr [bx+si], al	;@1D791
+	add	byte ptr [bx+si], al	;@1D793
+	add	byte ptr [bx+si], al	;@1D795
+	add	byte ptr [bx+si], al	;@1D797
+	add	byte ptr [bx+si], al	;@1D799
+	add	byte ptr [bx+si], al	;@1D79B
+	add	byte ptr [bx+si], al	;@1D79D
+	add	byte ptr [bx+si], al	;@1D79F
+	add	byte ptr [bx+si], al	;@1D7A1
+	add	byte ptr [bx+si], al	;@1D7A3
+	add	byte ptr [bx+si], al	;@1D7A5
+	add	byte ptr [bx+si], al	;@1D7A7
+	add	byte ptr [bx+si], al	;@1D7A9
+	add	byte ptr [bx+si], al	;@1D7AB
+	add	byte ptr [bx+si], al	;@1D7AD
+	add	byte ptr [bx+si], al	;@1D7AF
+	add	byte ptr [bx+si], al	;@1D7B1
+	add	byte ptr [bx+si], al	;@1D7B3
+	add	byte ptr [bx+si], al	;@1D7B5
+	add	byte ptr [bx+si], al	;@1D7B7
+	add	byte ptr [bx+si], al	;@1D7B9
+	add	byte ptr [bx+si], al	;@1D7BB
+	add	byte ptr [bx+si], al	;@1D7BD
+	add	byte ptr [bx+si], al	;@1D7BF
+	add	byte ptr [bx+si], al	;@1D7C1
+	add	byte ptr [bx+si], al	;@1D7C3
+	add	byte ptr [bx+si], al	;@1D7C5
+	add	byte ptr [bx+si], al	;@1D7C7
+	add	byte ptr [bx+si], al	;@1D7C9
+	add	byte ptr [bx+si], al	;@1D7CB
+	add	byte ptr [bx+si], al	;@1D7CD
+	add	byte ptr [bx+si], al	;@1D7CF
+	add	byte ptr [bx+si], al	;@1D7D1
+	add	byte ptr [bx+si], al	;@1D7D3
+	add	byte ptr [bx+si], al	;@1D7D5
+	add	byte ptr [bx+si], al	;@1D7D7
+	add	byte ptr [bx+si], al	;@1D7D9
+	add	byte ptr [bx+si], al	;@1D7DB
+	add	byte ptr [bx+si], al	;@1D7DD
+	add	byte ptr [bx+si], al	;@1D7DF
+	add	byte ptr [bx+si], al	;@1D7E1
+	add	byte ptr [bx+si], al	;@1D7E3
+	add	byte ptr [bx+si], al	;@1D7E5
+	add	byte ptr [bx+si], al	;@1D7E7
+	add	byte ptr [bx+si], al	;@1D7E9
+	add	byte ptr [bx+si], al	;@1D7EB
+	add	byte ptr [bx+si], al	;@1D7ED
+	add	byte ptr [bx+si], al	;@1D7EF
+	add	byte ptr [bx+si], al	;@1D7F1
+	add	byte ptr [bx+si], al	;@1D7F3
+	add	byte ptr [bx+si], al	;@1D7F5
+	add	byte ptr [bx+si], al	;@1D7F7
+	add	byte ptr [bx+si], al	;@1D7F9
+	add	byte ptr [bx+si], al	;@1D7FB
+	add	byte ptr [bx+si], al	;@1D7FD
+	add	byte ptr [bx+si], al	;@1D7FF
+	add	byte ptr [bx+si], al	;@1D801
+	add	byte ptr [bx+si], al	;@1D803
+	add	byte ptr [bx+si], al	;@1D805
+	add	byte ptr [bx+si], al	;@1D807
+	add	byte ptr [bx+si], al	;@1D809
+	add	byte ptr [bx+si], al	;@1D80B
+	add	byte ptr [bx+si], al	;@1D80D
+	add	byte ptr [bx+si], al	;@1D80F
+	add	byte ptr [bx+si], al	;@1D811
+	add	byte ptr [bx+si], al	;@1D813
+	add	byte ptr [bx+si], al	;@1D815
+	add	byte ptr [bx+si], al	;@1D817
+	add	byte ptr [bx+si], al	;@1D819
+	add	byte ptr [bx+si], al	;@1D81B
+	add	byte ptr [bx+si], al	;@1D81D
+	add	byte ptr [bx+si], al	;@1D81F
+	add	byte ptr [bx+si], al	;@1D821
+	add	byte ptr [bx+si], al	;@1D823
+	add	byte ptr [bx+si], al	;@1D825
+	add	byte ptr [bx+si], al	;@1D827
+	add	byte ptr [bx+si], al	;@1D829
+	add	byte ptr [bx+si], al	;@1D82B
+	add	byte ptr [bx+si], al	;@1D82D
+	add	byte ptr [bx+si], al	;@1D82F
+	add	byte ptr [bx+si], al	;@1D831
+	add	byte ptr [bx+si], al	;@1D833
+	add	byte ptr [bx+si], al	;@1D835
+	add	byte ptr [bx+si], al	;@1D837
+	add	byte ptr [bx+si], al	;@1D839
+	add	byte ptr [bx+si], al	;@1D83B
+	add	byte ptr [bx+si], al	;@1D83D
+	add	byte ptr [bx+si], al	;@1D83F
+	add	byte ptr [bx+si], al	;@1D841
+	add	byte ptr [bx+si], al	;@1D843
+	add	byte ptr [bx+si], al	;@1D845
+	add	byte ptr [bx+si], al	;@1D847
+	add	byte ptr [bx+si], al	;@1D849
+	add	byte ptr [bx+si], al	;@1D84B
+	add	byte ptr [bx+si], al	;@1D84D
+	add	byte ptr [bx+si], al	;@1D84F
+	add	byte ptr [bx+si], al	;@1D851
+	add	byte ptr [bx+si], al	;@1D853
+	add	byte ptr [bx+si], al	;@1D855
+	add	byte ptr [bx+si], al	;@1D857
+	add	byte ptr [bx+si], al	;@1D859
+	add	byte ptr [bx+si], al	;@1D85B
+	add	byte ptr [bx+si], al	;@1D85D
+	add	byte ptr [bx+si], al	;@1D85F
+	add	byte ptr [bx+si], al	;@1D861
+	add	byte ptr [bx+si], al	;@1D863
+	add	byte ptr [bx+si], al	;@1D865
+	add	byte ptr [bx+si], al	;@1D867
+	add	byte ptr [bx+si], al	;@1D869
+	add	byte ptr [bx+si], al	;@1D86B
+	add	byte ptr [bx+si], al	;@1D86D
+	add	byte ptr [bx+si], al	;@1D86F
+	add	byte ptr [bx+si], al	;@1D871
+	add	byte ptr [bx+si], al	;@1D873
+	add	byte ptr [bx+si], al	;@1D875
+	add	byte ptr [bx+si], al	;@1D877
+	add	byte ptr [bx+si], al	;@1D879
+	add	byte ptr [bx+si], al	;@1D87B
+	add	byte ptr [bx+si], al	;@1D87D
+	add	byte ptr [bx+si], al	;@1D87F
+	add	byte ptr [bx+si], al	;@1D881
+	add	byte ptr [bx+si], al	;@1D883
+	add	byte ptr [bx+si], al	;@1D885
+	add	byte ptr [bx+si], al	;@1D887
+	add	byte ptr [bx+si], al	;@1D889
+	add	byte ptr [bx+si], al	;@1D88B
+	add	byte ptr [bx+si], al	;@1D88D
+	add	byte ptr [bx+si], al	;@1D88F
+	add	byte ptr [bx+si], al	;@1D891
+	add	byte ptr [bx+si], al	;@1D893
+	add	byte ptr [bx+si], al	;@1D895
+	add	byte ptr [bx+si], al	;@1D897
+	add	byte ptr [bx+si], al	;@1D899
+	add	byte ptr [bx+si], al	;@1D89B
+	add	byte ptr [bx+si], al	;@1D89D
+	add	byte ptr [bx+si], al	;@1D89F
+	add	byte ptr [bx+si], al	;@1D8A1
+	add	byte ptr [bx+si], al	;@1D8A3
+	add	byte ptr [bx+si], al	;@1D8A5
+	add	byte ptr [bx+si], al	;@1D8A7
+	add	byte ptr [bx+si], al	;@1D8A9
+	add	byte ptr [bx+si], al	;@1D8AB
+	add	byte ptr [bx+si], al	;@1D8AD
+	add	byte ptr [bx+si], al	;@1D8AF
+	add	byte ptr [bx+si], al	;@1D8B1
+	add	byte ptr [bx+si], al	;@1D8B3
+	add	byte ptr [bx+si], al	;@1D8B5
+	add	byte ptr [bx+si], al	;@1D8B7
+	add	byte ptr [bx+si], al	;@1D8B9
+	add	byte ptr [bx+si], al	;@1D8BB
+	add	byte ptr [bx+si], al	;@1D8BD
+	add	byte ptr [bx+si], al	;@1D8BF
+	add	byte ptr [bx+si], al	;@1D8C1
+	add	byte ptr [bx+si], al	;@1D8C3
+	add	byte ptr [bx+si], al	;@1D8C5
+	add	byte ptr [bx+si], al	;@1D8C7
+	add	byte ptr [bx+si], al	;@1D8C9
+	add	byte ptr [bx+si], al	;@1D8CB
+	add	byte ptr [bx+si], al	;@1D8CD
+	add	byte ptr [bx+si], al	;@1D8CF
+	add	byte ptr [bx+si], al	;@1D8D1
+	add	byte ptr [bx+si], al	;@1D8D3
+	add	byte ptr [bx+si], al	;@1D8D5
+	add	byte ptr [bx+si], al	;@1D8D7
+	add	byte ptr [bx+si], al	;@1D8D9
+	add	byte ptr [bx+si], al	;@1D8DB
+	add	byte ptr [bx+si], al	;@1D8DD
+	add	byte ptr [bx+si], al	;@1D8DF
+	add	byte ptr [bx+si], al	;@1D8E1
+	add	byte ptr [bx+si], al	;@1D8E3
+	add	byte ptr [bx+si], al	;@1D8E5
+	add	byte ptr [bx+si], al	;@1D8E7
+	add	byte ptr [bx+si], al	;@1D8E9
+	add	byte ptr [bx+si], al	;@1D8EB
+	add	byte ptr [bx+si], al	;@1D8ED
+	add	byte ptr [bx+si], al	;@1D8EF
+	add	byte ptr [bx+si], al	;@1D8F1
+	add	byte ptr [bx+si], al	;@1D8F3
+	add	byte ptr [bx+si], al	;@1D8F5
+	add	byte ptr [bx+si], al	;@1D8F7
+	add	byte ptr [bx+si], al	;@1D8F9
+	add	byte ptr [bx+si], al	;@1D8FB
+	add	byte ptr [bx+si], al	;@1D8FD
+	add	byte ptr [bx+si], al	;@1D8FF
+	add	byte ptr [bx+si], al	;@1D901
+	add	byte ptr [bx+si], al	;@1D903
+	add	byte ptr [bx+si], al	;@1D905
+	add	byte ptr [bx+si], al	;@1D907
+	add	byte ptr [bx+si], al	;@1D909
+	add	byte ptr [bx+si], al	;@1D90B
+	add	byte ptr [bx+si], al	;@1D90D
+	add	byte ptr [bx+si], al	;@1D90F
+	add	byte ptr [bx+si], al	;@1D911
+	add	byte ptr [bx+si], al	;@1D913
+	add	byte ptr [bx+si], al	;@1D915
+	add	byte ptr [bx+si], al	;@1D917
+	add	byte ptr [bx+si], al	;@1D919
+	add	byte ptr [bx+si], al	;@1D91B
+	add	byte ptr [bx+si], al	;@1D91D
+	add	byte ptr [bx+si], al	;@1D91F
+	add	byte ptr [bx+si], al	;@1D921
+	add	byte ptr [bx+si], al	;@1D923
+	add	byte ptr [bx+si], al	;@1D925
+	add	byte ptr [bx+si], al	;@1D927
+	add	byte ptr [bx+si], al	;@1D929
+	add	byte ptr [bx+si], al	;@1D92B
+	add	byte ptr [bx+si], al	;@1D92D
+	add	byte ptr [bx+si], al	;@1D92F
+	add	byte ptr [bx+si], al	;@1D931
+	add	byte ptr [bx+si], al	;@1D933
+	add	byte ptr [bx+si], al	;@1D935
+	add	byte ptr [bx+si], al	;@1D937
+	add	byte ptr [bx+si], al	;@1D939
+	add	byte ptr [bx+si], al	;@1D93B
+	add	byte ptr [bx+si], al	;@1D93D
+	add	byte ptr [bx+si], al	;@1D93F
+	add	byte ptr [bx+si], al	;@1D941
+	add	byte ptr [bx+si], al	;@1D943
+	add	byte ptr [bx+si], al	;@1D945
+	add	byte ptr [bx+si], al	;@1D947
+	add	byte ptr [bx+si], al	;@1D949
+	add	byte ptr [bx+si], al	;@1D94B
+	add	byte ptr [bx+si], al	;@1D94D
+	add	byte ptr [bx+si], al	;@1D94F
+	add	byte ptr [bx+si], al	;@1D951
+	add	byte ptr [bx+si], al	;@1D953
+	add	byte ptr [bx+si], al	;@1D955
+	add	byte ptr [bx+si], al	;@1D957
+	add	byte ptr [bx+si], al	;@1D959
+	add	byte ptr [bx+si], al	;@1D95B
+	add	byte ptr [bx+si], al	;@1D95D
+	add	byte ptr [bx+si], al	;@1D95F
+	add	byte ptr [bx+si], al	;@1D961
+	add	byte ptr [bx+si], al	;@1D963
+	add	byte ptr [bx+si], al	;@1D965
+	add	byte ptr [bx+si], al	;@1D967
+	add	byte ptr [bx+si], al	;@1D969
+	add	byte ptr [bx+si], al	;@1D96B
+	add	byte ptr [bx+si], al	;@1D96D
+	add	byte ptr [bx+si], al	;@1D96F
+	add	byte ptr [bx+si], al	;@1D971
+	add	byte ptr [bx+si], al	;@1D973
+	add	byte ptr [bx+si], al	;@1D975
+	add	byte ptr [bx+si], al	;@1D977
+	add	byte ptr [bx+si], al	;@1D979
+	add	byte ptr [bx+si], al	;@1D97B
+	add	byte ptr [bx+si], al	;@1D97D
+	add	byte ptr [bx+si], al	;@1D97F
+	add	byte ptr [bx+si], al	;@1D981
+	add	byte ptr [bx+si], al	;@1D983
+	add	byte ptr [bx+si], al	;@1D985
+	add	byte ptr [bx+si], al	;@1D987
+	add	byte ptr [bx+si], al	;@1D989
+	add	byte ptr [bx+si], al	;@1D98B
+	add	byte ptr [bx+si], al	;@1D98D
+	add	byte ptr [bx+si], al	;@1D98F
+	add	byte ptr [bx+si], al	;@1D991
+	add	byte ptr [bx+si], al	;@1D993
+	add	byte ptr [bx+si], al	;@1D995
+	add	byte ptr [bx+si], al	;@1D997
+	add	byte ptr [bx+si], al	;@1D999
+	add	byte ptr [bx+si], al	;@1D99B
+	add	byte ptr [bx+si], al	;@1D99D
+	add	byte ptr [bx+si], al	;@1D99F
+	add	byte ptr [bx+si], al	;@1D9A1
+	add	byte ptr [bx+si], al	;@1D9A3
+	add	byte ptr [bx+si], al	;@1D9A5
+	add	byte ptr [bx+si], al	;@1D9A7
+	add	byte ptr [bx+si], al	;@1D9A9
+	add	byte ptr [bx+si], al	;@1D9AB
+	add	byte ptr [bx+si], al	;@1D9AD
+	add	byte ptr [bx+si], al	;@1D9AF
+	add	byte ptr [bx+si], al	;@1D9B1
+	add	byte ptr [bx+si], al	;@1D9B3
+	add	byte ptr [bx+si], al	;@1D9B5
+	add	byte ptr [bx+si], al	;@1D9B7
+	add	byte ptr [bx+si], al	;@1D9B9
+	add	byte ptr [bx+si], al	;@1D9BB
+	add	byte ptr [bx+si], al	;@1D9BD
+	add	byte ptr [bx+si], al	;@1D9BF
+	add	byte ptr [bx+si], al	;@1D9C1
+	add	byte ptr [bx+si], al	;@1D9C3
+	add	byte ptr [bx+si], al	;@1D9C5
+	add	byte ptr [bx+si], al	;@1D9C7
+	add	byte ptr [bx+si], al	;@1D9C9
+	add	byte ptr [bx+si], al	;@1D9CB
+	add	byte ptr [bx+si], al	;@1D9CD
+	add	byte ptr [bx+si], al	;@1D9CF
+	add	byte ptr [bx+si], al	;@1D9D1
+	add	byte ptr [bx+si], al	;@1D9D3
+	add	byte ptr [bx+si], al	;@1D9D5
+	add	byte ptr [bx+si], al	;@1D9D7
+	add	byte ptr [bx+si], al	;@1D9D9
+	add	byte ptr [bx+si], al	;@1D9DB
+	add	byte ptr [bx+si], al	;@1D9DD
+	add	byte ptr [bx+si], al	;@1D9DF
+	add	byte ptr [bx+si], al	;@1D9E1
+	add	byte ptr [bx+si], al	;@1D9E3
+	add	byte ptr [bx+si], al	;@1D9E5
+	add	byte ptr [bx+si], al	;@1D9E7
+	add	byte ptr [bx+si], al	;@1D9E9
+	add	byte ptr [bx+si], al	;@1D9EB
+	add	byte ptr [bx+si], al	;@1D9ED
+	add	byte ptr [bx+si], al	;@1D9EF
+	add	byte ptr [bx+si], al	;@1D9F1
+	add	byte ptr [bx+si], al	;@1D9F3
+	add	byte ptr [bx+si], al	;@1D9F5
+	add	byte ptr [bx+si], al	;@1D9F7
+	add	byte ptr [bx+si], al	;@1D9F9
+	add	byte ptr [bx+si], al	;@1D9FB
+	add	byte ptr [bx+si], al	;@1D9FD
+	add	byte ptr [bx+si], al	;@1D9FF
+	add	byte ptr [bx+si], al	;@1DA01
+	add	byte ptr [bx+si], al	;@1DA03
+	add	byte ptr [bx+si], al	;@1DA05
+	add	byte ptr [bx+si], al	;@1DA07
+	add	byte ptr [bx+si], al	;@1DA09
+	add	byte ptr [bx+si], al	;@1DA0B
+	add	byte ptr [bx+si], al	;@1DA0D
+	add	byte ptr [bx+si], al	;@1DA0F
+	add	byte ptr [bx+si], al	;@1DA11
+	add	byte ptr [bx+si], al	;@1DA13
+	add	byte ptr [bx+si], al	;@1DA15
+	add	byte ptr [bx+si], al	;@1DA17
+	add	byte ptr [bx+si], al	;@1DA19
+	add	byte ptr [bx+si], al	;@1DA1B
+	add	byte ptr [bx+si], al	;@1DA1D
+	add	byte ptr [bx+si], al	;@1DA1F
+	add	byte ptr [bx+si], al	;@1DA21
+	add	byte ptr [bx+si], al	;@1DA23
+	add	byte ptr [bx+si], al	;@1DA25
+	add	byte ptr [bx+si], al	;@1DA27
+	add	byte ptr [bx+si], al	;@1DA29
+	add	byte ptr [bx+si], al	;@1DA2B
+	add	byte ptr [bx+si], al	;@1DA2D
+	add	byte ptr [bx+si], al	;@1DA2F
+	add	byte ptr [bx+si], al	;@1DA31
+	add	byte ptr [bx+si], al	;@1DA33
+	add	byte ptr [bx+si], al	;@1DA35
+	add	byte ptr [bx+si], al	;@1DA37
+	add	byte ptr [bx+si], al	;@1DA39
+	add	byte ptr [bx+si], al	;@1DA3B
+	add	byte ptr [bx+si], al	;@1DA3D
+	add	byte ptr [bx+si], al	;@1DA3F
+	add	byte ptr [bx+si], al	;@1DA41
+	add	byte ptr [bx+si], al	;@1DA43
+	add	byte ptr [bx+si], al	;@1DA45
+	add	byte ptr [bx+si], al	;@1DA47
+	add	byte ptr [bx+si], al	;@1DA49
+	add	byte ptr [bx+si], al	;@1DA4B
+	add	byte ptr [bx+si], al	;@1DA4D
+	add	byte ptr [bx+si], al	;@1DA4F
+	add	byte ptr [bx+si], al	;@1DA51
+	add	byte ptr [bx+si], al	;@1DA53
+	add	byte ptr [bx+si], al	;@1DA55
+	add	byte ptr [bx+si], al	;@1DA57
+	add	byte ptr [bx+si], al	;@1DA59
+	add	byte ptr [bx+si], al	;@1DA5B
+	add	byte ptr [bx+si], al	;@1DA5D
+	add	byte ptr [bx+si], al	;@1DA5F
+	add	byte ptr [bx+si], al	;@1DA61
+	add	byte ptr [bx+si], al	;@1DA63
+	add	byte ptr [bx+si], al	;@1DA65
+	add	byte ptr [bx+si], al	;@1DA67
+	add	byte ptr [bx+si], al	;@1DA69
+	add	byte ptr [bx+si], al	;@1DA6B
+	add	byte ptr [bx+si], al	;@1DA6D
+	add	byte ptr [bx+si], al	;@1DA6F
+	add	byte ptr [bx+si], al	;@1DA71
+	add	byte ptr [bx+si], al	;@1DA73
+	add	byte ptr [bx+si], al	;@1DA75
+	add	byte ptr [bx+si], al	;@1DA77
+	add	byte ptr [bx+si], al	;@1DA79
+	add	byte ptr [bx+si], al	;@1DA7B
+	add	byte ptr [bx+si], al	;@1DA7D
+	add	byte ptr [bx+si], al	;@1DA7F
+	add	byte ptr [bx+si], al	;@1DA81
+	add	byte ptr [bx+si], al	;@1DA83
+	add	byte ptr [bx+si], al	;@1DA85
+	add	byte ptr [bx+si], al	;@1DA87
+	add	byte ptr [bx+si], al	;@1DA89
+	add	byte ptr [bx+si], al	;@1DA8B
+	add	byte ptr [bx+si], al	;@1DA8D
+	add	byte ptr [bx+si], al	;@1DA8F
+	add	byte ptr [bx+si], al	;@1DA91
+	add	byte ptr [bx+si], al	;@1DA93
+	add	byte ptr [bx+si], al	;@1DA95
+	add	byte ptr [bx+si], al	;@1DA97
+	add	byte ptr [bx+si], al	;@1DA99
+	add	byte ptr [bx+si], al	;@1DA9B
+	add	byte ptr [bx+si], al	;@1DA9D
+	add	byte ptr [bx+si], al	;@1DA9F
+	add	byte ptr [bx+si], al	;@1DAA1
+	add	byte ptr [bx+si], al	;@1DAA3
+	add	byte ptr [bx+si], al	;@1DAA5
+	add	byte ptr [bx+si], al	;@1DAA7
+	add	byte ptr [bx+si], al	;@1DAA9
+	add	byte ptr [bx+si], al	;@1DAAB
+	add	byte ptr [bx+si], al	;@1DAAD
+	add	byte ptr [bx+si], al	;@1DAAF
+	add	byte ptr [bx+si], al	;@1DAB1
+	add	byte ptr [bx+si], al	;@1DAB3
+	add	byte ptr [bx+si], al	;@1DAB5
+	add	byte ptr [bx+si], al	;@1DAB7
+	add	byte ptr [bx+si], al	;@1DAB9
+	add	byte ptr [bx+si], al	;@1DABB
+	add	byte ptr [bx+si], al	;@1DABD
+	add	byte ptr [bx+si], al	;@1DABF
+	add	byte ptr [bx+si], al	;@1DAC1
+	add	byte ptr [bx+si], al	;@1DAC3
+	add	byte ptr [bx+si], al	;@1DAC5
+	add	byte ptr [bx+si], al	;@1DAC7
+	add	byte ptr [bx+si], al	;@1DAC9
+	add	byte ptr [bx+si], al	;@1DACB
+	add	byte ptr [bx+si], al	;@1DACD
+	add	byte ptr [bx+si], al	;@1DACF
+	add	byte ptr [bx+si], al	;@1DAD1
+	add	byte ptr [bx+si], al	;@1DAD3
+	add	byte ptr [bx+si], al	;@1DAD5
+	add	byte ptr [bx+si], al	;@1DAD7
+	add	byte ptr [bx+si], al	;@1DAD9
+	add	byte ptr [bx+si], al	;@1DADB
+	add	byte ptr [bx+si], al	;@1DADD
+	add	byte ptr [bx+si], al	;@1DADF
+	add	byte ptr [bx+si], al	;@1DAE1
+	add	byte ptr [bx+si], al	;@1DAE3
+	add	byte ptr [bx+si], al	;@1DAE5
+	add	byte ptr [bx+si], al	;@1DAE7
+	add	byte ptr [bx+si], al	;@1DAE9
+	add	byte ptr [bx+si], al	;@1DAEB
+	add	byte ptr [bx+si], al	;@1DAED
+	add	byte ptr [bx+si], al	;@1DAEF
+	add	byte ptr [bx+si], al	;@1DAF1
+	add	byte ptr [bx+si], al	;@1DAF3
+	add	byte ptr [bx+si], al	;@1DAF5
+	add	byte ptr [bx+si], al	;@1DAF7
+	add	byte ptr [bx+si], al	;@1DAF9
+	add	byte ptr [bx+si], al	;@1DAFB
+	add	byte ptr [bx+si], al	;@1DAFD
+	add	byte ptr [bx+si], al	;@1DAFF
+	add	byte ptr [bx+si], al	;@1DB01
+	add	byte ptr [bx+si], al	;@1DB03
+	add	byte ptr [bx+si], al	;@1DB05
+	add	byte ptr [bx+si], al	;@1DB07
+	add	byte ptr [bx+si], al	;@1DB09
+	add	byte ptr [bx+si], al	;@1DB0B
+	add	byte ptr [bx+si], al	;@1DB0D
+	add	byte ptr [bx+si], al	;@1DB0F
+	add	byte ptr [bx+si], al	;@1DB11
+	add	byte ptr [bx+si], al	;@1DB13
+	add	byte ptr [bx+si], al	;@1DB15
+	add	byte ptr [bx+si], al	;@1DB17
+	add	byte ptr [bx+si], al	;@1DB19
+	add	byte ptr [bx+si], al	;@1DB1B
+	add	byte ptr [bx+si], al	;@1DB1D
+	add	byte ptr [bx+si], al	;@1DB1F
+	add	byte ptr [bx+si], al	;@1DB21
+	add	byte ptr [bx+si], al	;@1DB23
+	add	byte ptr [bx+si], al	;@1DB25
+	add	byte ptr [bx+si], al	;@1DB27
+	add	byte ptr [bx+si], al	;@1DB29
+	add	byte ptr [bx+si], al	;@1DB2B
+	add	byte ptr [bx+si], al	;@1DB2D
+	add	byte ptr [bx+si], al	;@1DB2F
+	add	byte ptr [bx+si], al	;@1DB31
+	add	byte ptr [bx+si], al	;@1DB33
+	add	byte ptr [bx+si], al	;@1DB35
+	add	byte ptr [bx+si], al	;@1DB37
+	add	byte ptr [bx+si], al	;@1DB39
+	add	byte ptr [bx+si], al	;@1DB3B
+	add	byte ptr [bx+si], al	;@1DB3D
+	add	byte ptr [bx+si], al	;@1DB3F
+	add	byte ptr [bx+si], al	;@1DB41
+	add	byte ptr [bx+si], al	;@1DB43
+	add	byte ptr [bx+si], al	;@1DB45
+	add	byte ptr [bx+si], al	;@1DB47
+	add	byte ptr [bx+si], al	;@1DB49
+	add	byte ptr [bx+si], al	;@1DB4B
+	add	byte ptr [bx+si], al	;@1DB4D
+	add	byte ptr [bx+si], al	;@1DB4F
+	add	byte ptr [bx+si], al	;@1DB51
+	add	byte ptr [bx+si], al	;@1DB53
+	add	byte ptr [bx+si], al	;@1DB55
+	add	byte ptr [bx+si], al	;@1DB57
+	add	byte ptr [bx+si], al	;@1DB59
+	add	byte ptr [bx+si], al	;@1DB5B
+	add	byte ptr [bx+si], al	;@1DB5D
+	add	byte ptr [bx+si], al	;@1DB5F
+	add	byte ptr [bx+si], al	;@1DB61
+	add	byte ptr [bx+si], al	;@1DB63
+	add	byte ptr [bx+si], al	;@1DB65
+	add	byte ptr [bx+si], al	;@1DB67
+	add	byte ptr [bx+si], al	;@1DB69
+	add	byte ptr [bx+si], al	;@1DB6B
+	add	byte ptr [bx+si], al	;@1DB6D
+	add	byte ptr [bx+si], al	;@1DB6F
+	add	byte ptr [bx+si], al	;@1DB71
+	add	byte ptr [bx+si], al	;@1DB73
+	add	byte ptr [bx+si], al	;@1DB75
+	add	byte ptr [bx+si], al	;@1DB77
+	add	byte ptr [bx+si], al	;@1DB79
+	add	byte ptr [bx+si], al	;@1DB7B
+	add	byte ptr [bx+si], al	;@1DB7D
+	add	byte ptr [bx+si], al	;@1DB7F
+	add	byte ptr [bx+si], al	;@1DB81
+	add	byte ptr [bx+si], al	;@1DB83
+	add	byte ptr [bx+si], al	;@1DB85
+	add	byte ptr [bx+si], al	;@1DB87
+	add	byte ptr [bx+si], al	;@1DB89
+	add	byte ptr [bx+si], al	;@1DB8B
+	add	byte ptr [bx+si], al	;@1DB8D
+	add	byte ptr [bx+si], al	;@1DB8F
+	add	byte ptr [bx+si], al	;@1DB91
+	add	byte ptr [bx+si], al	;@1DB93
+	add	byte ptr [bx+si], al	;@1DB95
+	add	byte ptr [bx+si], al	;@1DB97
+	add	byte ptr [bx+si], al	;@1DB99
+	add	byte ptr [bx+si], al	;@1DB9B
+	add	byte ptr [bx+si], al	;@1DB9D
+	add	byte ptr [bx+si], al	;@1DB9F
+	add	byte ptr [bx+si], al	;@1DBA1
+	add	byte ptr [bx+si], al	;@1DBA3
+	add	byte ptr [bx+si], al	;@1DBA5
+	add	byte ptr [bx+si], al	;@1DBA7
+	add	byte ptr [bx+si], al	;@1DBA9
+	add	byte ptr [bx+si], al	;@1DBAB
+	add	byte ptr [bx+si], al	;@1DBAD
+	add	byte ptr [bx+si], al	;@1DBAF
+	add	byte ptr [bx+si], al	;@1DBB1
+	add	byte ptr [bx+si], al	;@1DBB3
+	add	byte ptr [bx+si], al	;@1DBB5
+	add	byte ptr [bx+si], al	;@1DBB7
+	add	byte ptr [bx+si], al	;@1DBB9
+	add	byte ptr [bx+si], al	;@1DBBB
+	add	byte ptr [bx+si], al	;@1DBBD
+	add	byte ptr [bx+si], al	;@1DBBF
+	add	byte ptr [bx+si], al	;@1DBC1
+	add	byte ptr [bx+si], al	;@1DBC3
+	add	byte ptr [bx+si], al	;@1DBC5
+	add	byte ptr [bx+si], al	;@1DBC7
+	add	byte ptr [bx+si], al	;@1DBC9
+	add	byte ptr [bx+si], al	;@1DBCB
+	add	byte ptr [bx+si], al	;@1DBCD
+	add	byte ptr [bx+si], al	;@1DBCF
+	add	byte ptr [bx+si], al	;@1DBD1
+	add	byte ptr [bx+si], al	;@1DBD3
+	add	byte ptr [bx+si], al	;@1DBD5
+	add	byte ptr [bx+si], al	;@1DBD7
+	add	byte ptr [bx+si], al	;@1DBD9
+	add	byte ptr [bx+si], al	;@1DBDB
+	add	byte ptr [bx+si], al	;@1DBDD
+	add	byte ptr [bx+si], al	;@1DBDF
+	add	byte ptr [bx+si], al	;@1DBE1
+	add	byte ptr [bx+si], al	;@1DBE3
+	add	byte ptr [bx+si], al	;@1DBE5
+	add	byte ptr [bx+si], al	;@1DBE7
+	add	byte ptr [bx+si], al	;@1DBE9
+	add	byte ptr [bx+si], al	;@1DBEB
+	add	byte ptr [bx+si], al	;@1DBED
+	add	byte ptr [bx+si], al	;@1DBEF
+	add	byte ptr [bx+si], al	;@1DBF1
+	add	byte ptr [bx+si], al	;@1DBF3
+	add	byte ptr [bx+si], al	;@1DBF5
+	add	byte ptr [bx+si], al	;@1DBF7
+	add	byte ptr [bx+si], al	;@1DBF9
+	add	byte ptr [bx+si], al	;@1DBFB
+	add	byte ptr [bx+si], al	;@1DBFD
+	add	byte ptr [bx+si], al	;@1DBFF
+	add	byte ptr [bx+si], al	;@1DC01
+	add	byte ptr [bx+si], al	;@1DC03
+	add	byte ptr [bx+si], al	;@1DC05
+	add	byte ptr [bx+si], al	;@1DC07
+	add	byte ptr [bx+si], al	;@1DC09
+	add	byte ptr [bx+si], al	;@1DC0B
+	add	byte ptr [bx+si], al	;@1DC0D
+	add	byte ptr [bx+si], al	;@1DC0F
+	add	byte ptr [bx+si], al	;@1DC11
+	add	byte ptr [bx+si], al	;@1DC13
+	add	byte ptr [bx+si], al	;@1DC15
+	add	byte ptr [bx+si], al	;@1DC17
+	add	byte ptr [bx+si], al	;@1DC19
+	add	byte ptr [bx+si], al	;@1DC1B
+	add	byte ptr [bx+si], al	;@1DC1D
+	add	byte ptr [bx+si], al	;@1DC1F
+	add	byte ptr [bx+si], al	;@1DC21
+	add	byte ptr [bx+si], al	;@1DC23
+	add	byte ptr [bx+si], al	;@1DC25
+	add	byte ptr [bx+si], al	;@1DC27
+	add	byte ptr [bx+si], al	;@1DC29
+	add	byte ptr [bx+si], al	;@1DC2B
+	add	byte ptr [bx+si], al	;@1DC2D
+	add	byte ptr [bx+si], al	;@1DC2F
+	add	byte ptr [bx+si], al	;@1DC31
+	add	byte ptr [bx+si], al	;@1DC33
+	add	byte ptr [bx+si], al	;@1DC35
+	add	byte ptr [bx+si], al	;@1DC37
+	add	byte ptr [bx+si], al	;@1DC39
+	add	byte ptr [bx+si], al	;@1DC3B
+	add	byte ptr [bx+si], al	;@1DC3D
+	add	byte ptr [bx+si], al	;@1DC3F
+	add	byte ptr [bx+si], al	;@1DC41
+	add	byte ptr [bx+si], al	;@1DC43
+	add	byte ptr [bx+si], al	;@1DC45
+	add	byte ptr [bx+si], al	;@1DC47
+	add	byte ptr [bx+si], al	;@1DC49
+	add	byte ptr [bx+si], al	;@1DC4B
+	add	byte ptr [bx+si], al	;@1DC4D
+	add	byte ptr [bx+si], al	;@1DC4F
+	add	byte ptr [bx+si], al	;@1DC51
+	add	byte ptr [bx+si], al	;@1DC53
+	add	byte ptr [bx+si], al	;@1DC55
+	add	byte ptr [bx+si], al	;@1DC57
+	add	byte ptr [bx+si], al	;@1DC59
+	add	byte ptr [bx+si], al	;@1DC5B
+	add	byte ptr [bx+si], al	;@1DC5D
+	add	byte ptr [bx+si], al	;@1DC5F
+	add	byte ptr [bx+si], al	;@1DC61
+	add	byte ptr [bx+si], al	;@1DC63
+	add	byte ptr [bx+si], al	;@1DC65
+	add	byte ptr [bx+si], al	;@1DC67
+	add	byte ptr [bx+si], al	;@1DC69
+	add	byte ptr [bx+si], al	;@1DC6B
+	add	byte ptr [bx+si], al	;@1DC6D
+	add	byte ptr [bx+si], al	;@1DC6F
+	add	byte ptr [bx+si], al	;@1DC71
+	add	byte ptr [bx+si], al	;@1DC73
+	add	byte ptr [bx+si], al	;@1DC75
+	add	byte ptr [bx+si], al	;@1DC77
+	add	byte ptr [bx+si], al	;@1DC79
+	add	byte ptr [bx+si], al	;@1DC7B
+	add	byte ptr [bx+si], al	;@1DC7D
+	add	byte ptr [bx+si], al	;@1DC7F
+	add	byte ptr [bx+si], al	;@1DC81
+	add	byte ptr [bx+si], al	;@1DC83
+	add	byte ptr [bx+si], al	;@1DC85
+	add	byte ptr [bx+si], al	;@1DC87
+	add	byte ptr [bx+si], al	;@1DC89
+	add	byte ptr [bx+si], al	;@1DC8B
+	add	byte ptr [bx+si], al	;@1DC8D
+	add	byte ptr [bx+si], al	;@1DC8F
+	add	byte ptr [bx+si], al	;@1DC91
+	add	byte ptr [bx+si], al	;@1DC93
+	add	byte ptr [bx+si], al	;@1DC95
+	add	byte ptr [bx+si], al	;@1DC97
+	add	byte ptr [bx+si], al	;@1DC99
+	add	byte ptr [bx+si], al	;@1DC9B
+	add	byte ptr [bx+si], al	;@1DC9D
+	add	byte ptr [bx+si], al	;@1DC9F
+	add	byte ptr [bx+si], al	;@1DCA1
+	add	byte ptr [bx+si], al	;@1DCA3
+	add	byte ptr [bx+si], al	;@1DCA5
+	add	byte ptr [bx+si], al	;@1DCA7
+	add	byte ptr [bx+si], al	;@1DCA9
+	add	byte ptr [bx+si], al	;@1DCAB
+	add	byte ptr [bx+si], al	;@1DCAD
+	add	byte ptr [bx+si], al	;@1DCAF
+	add	byte ptr [bx+si], al	;@1DCB1
+	add	byte ptr [bx+si], al	;@1DCB3
+	add	byte ptr [bx+si], al	;@1DCB5
+	add	byte ptr [bx+si], al	;@1DCB7
+	add	byte ptr [bx+si], al	;@1DCB9
+	add	byte ptr [bx+si], al	;@1DCBB
+	add	byte ptr [bx+si], al	;@1DCBD
+	add	byte ptr [bx+si], al	;@1DCBF
+	add	byte ptr [bx+si], al	;@1DCC1
+	add	byte ptr [bx+si], al	;@1DCC3
+	add	byte ptr [bx+si], al	;@1DCC5
+	add	byte ptr [bx+si], al	;@1DCC7
+	add	byte ptr [bx+si], al	;@1DCC9
+	add	byte ptr [bx+si], al	;@1DCCB
+	add	byte ptr [bx+si], al	;@1DCCD
+	add	byte ptr [bx+si], al	;@1DCCF
+	add	byte ptr [bx+si], al	;@1DCD1
+	add	byte ptr [bx+si], al	;@1DCD3
+	add	byte ptr [bx+si], al	;@1DCD5
+	add	byte ptr [bx+si], al	;@1DCD7
+	add	byte ptr [bx+si], al	;@1DCD9
+	add	byte ptr [bx+si], al	;@1DCDB
+	add	byte ptr [bx+si], al	;@1DCDD
+	add	byte ptr [bx+si], al	;@1DCDF
+	add	byte ptr [bx+si], al	;@1DCE1
+	add	byte ptr [bx+si], al	;@1DCE3
+	add	byte ptr [bx+si], al	;@1DCE5
+	add	byte ptr [bx+si], al	;@1DCE7
+	add	byte ptr [bx+si], al	;@1DCE9
+	add	byte ptr [bx+si], al	;@1DCEB
+	add	byte ptr [bx+si], al	;@1DCED
+	add	byte ptr [bx+si], al	;@1DCEF
+	add	byte ptr [bx+si], al	;@1DCF1
+	add	byte ptr [bx+si], al	;@1DCF3
+	add	byte ptr [bx+si], al	;@1DCF5
+	add	byte ptr [bx+si], al	;@1DCF7
+	add	byte ptr [bx+si], al	;@1DCF9
+	add	byte ptr [bx+si], al	;@1DCFB
+	add	byte ptr [bx+si], al	;@1DCFD
+	add	byte ptr [bx+si], al	;@1DCFF
+	add	byte ptr [bx+si], al	;@1DD01
+	add	byte ptr [bx+si], al	;@1DD03
+	add	byte ptr [bx+si], al	;@1DD05
+	add	byte ptr [bx+si], al	;@1DD07
+	add	byte ptr [bx+si], al	;@1DD09
+	add	byte ptr [bx+si], al	;@1DD0B
+	add	byte ptr [bx+si], al	;@1DD0D
+	add	byte ptr [bx+si], al	;@1DD0F
+	add	byte ptr [bx+si], al	;@1DD11
+	add	byte ptr [bx+si], al	;@1DD13
+	add	byte ptr [bx+si], al	;@1DD15
+	add	byte ptr [bx+si], al	;@1DD17
+	add	byte ptr [bx+si], al	;@1DD19
+	add	byte ptr [bx+si], al	;@1DD1B
+	add	byte ptr [bx+si], al	;@1DD1D
+	add	byte ptr [bx+si], al	;@1DD1F
+	add	byte ptr [bx+si], al	;@1DD21
+	add	byte ptr [bx+si], al	;@1DD23
+	add	byte ptr [bx+si], al	;@1DD25
+	add	byte ptr [bx+si], al	;@1DD27
+	add	byte ptr [bx+si], al	;@1DD29
+	add	byte ptr [bx+si], al	;@1DD2B
+	add	byte ptr [bx+si], al	;@1DD2D
+	add	byte ptr [bx+si], al	;@1DD2F
+	add	byte ptr [bx+si], al	;@1DD31
+	add	byte ptr [bx+si], al	;@1DD33
+	add	byte ptr [bx+si], al	;@1DD35
+	add	byte ptr [bx+si], al	;@1DD37
+	add	byte ptr [bx+si], al	;@1DD39
+	add	byte ptr [bx+si], al	;@1DD3B
+	add	byte ptr [bx+si], al	;@1DD3D
+	add	byte ptr [bx+si], al	;@1DD3F
+	add	byte ptr [bx+si], al	;@1DD41
+	add	byte ptr [bx+si], al	;@1DD43
+	add	byte ptr [bx+si], al	;@1DD45
+	add	byte ptr [bx+si], al	;@1DD47
+	add	byte ptr [bx+si], al	;@1DD49
+	add	byte ptr [bx+si], al	;@1DD4B
+	add	byte ptr [bx+si], al	;@1DD4D
+	add	byte ptr [bx+si], al	;@1DD4F
+	add	byte ptr [bx+si], al	;@1DD51
+	add	byte ptr [bx+si], al	;@1DD53
+	add	byte ptr [bx+si], al	;@1DD55
+	add	byte ptr [bx+si], al	;@1DD57
+	add	byte ptr [bx+si], al	;@1DD59
+	add	byte ptr [bx+si], al	;@1DD5B
+	add	byte ptr [bx+si], al	;@1DD5D
+	add	byte ptr [bx+si], al	;@1DD5F
+	add	byte ptr [bx+si], al	;@1DD61
+	add	byte ptr [bx+si], al	;@1DD63
+	add	byte ptr [bx+si], al	;@1DD65
+	add	byte ptr [bx+si], al	;@1DD67
+	add	byte ptr [bx+si], al	;@1DD69
+	add	byte ptr [bx+si], al	;@1DD6B
+	add	byte ptr [bx+si], al	;@1DD6D
+	add	byte ptr [bx+si], al	;@1DD6F
+	add	byte ptr [bx+si], al	;@1DD71
+	add	byte ptr [bx+si], al	;@1DD73
+	add	byte ptr [bx+si], al	;@1DD75
+	add	byte ptr [bx+si], al	;@1DD77
+	add	byte ptr [bx+si], al	;@1DD79
+	add	byte ptr [bx+si], al	;@1DD7B
+	add	byte ptr [bx+si], al	;@1DD7D
+	add	byte ptr [bx+si], al	;@1DD7F
+	add	byte ptr [bx+si], al	;@1DD81
+	add	byte ptr [bx+si], al	;@1DD83
+	add	byte ptr [bx+si], al	;@1DD85
+	add	byte ptr [bx+si], al	;@1DD87
+	add	byte ptr [bx+si], al	;@1DD89
+	add	byte ptr [bx+si], al	;@1DD8B
+	add	byte ptr [bx+si], al	;@1DD8D
+	add	byte ptr [bx+si], al	;@1DD8F
+	add	byte ptr [bx+si], al	;@1DD91
+	add	byte ptr [bx+si], al	;@1DD93
+	add	byte ptr [bx+si], al	;@1DD95
+	add	byte ptr [bx+si], al	;@1DD97
+	add	byte ptr [bx+si], al	;@1DD99
+	add	byte ptr [bx+si], al	;@1DD9B
+	add	byte ptr [bx+si], al	;@1DD9D
+	add	byte ptr [bx+si], al	;@1DD9F
+	add	byte ptr [bx+si], al	;@1DDA1
+	add	byte ptr [bx+si], al	;@1DDA3
+	add	byte ptr [bx+si], al	;@1DDA5
+	add	byte ptr [bx+si], al	;@1DDA7
+	add	byte ptr [bx+si], al	;@1DDA9
+	add	byte ptr [bx+si], al	;@1DDAB
+	add	byte ptr [bx+si], al	;@1DDAD
+	add	byte ptr [bx+si], al	;@1DDAF
+	add	byte ptr [bx+si], al	;@1DDB1
+	add	byte ptr [bx+si], al	;@1DDB3
+	add	byte ptr [bx+si], al	;@1DDB5
+	add	byte ptr [bx+si], al	;@1DDB7
+	add	byte ptr [bx+si], al	;@1DDB9
+	add	byte ptr [bx+si], al	;@1DDBB
+	add	byte ptr [bx+si], al	;@1DDBD
+	add	byte ptr [bx+si], al	;@1DDBF
+	add	byte ptr [bx+si], al	;@1DDC1
+	add	byte ptr [bx+si], al	;@1DDC3
+	add	byte ptr [bx+si], al	;@1DDC5
+	add	byte ptr [bx+si], al	;@1DDC7
+	add	byte ptr [bx+si], al	;@1DDC9
+	add	byte ptr [bx+si], al	;@1DDCB
+	add	byte ptr [bx+si], al	;@1DDCD
+	add	byte ptr [bx+si], al	;@1DDCF
+	add	byte ptr [bx+si], al	;@1DDD1
+	add	byte ptr [bx+si], al	;@1DDD3
+	add	byte ptr [bx+si], al	;@1DDD5
+	add	byte ptr [bx+si], al	;@1DDD7
+	add	byte ptr [bx+si], al	;@1DDD9
+	add	byte ptr [bx+si], al	;@1DDDB
+	add	byte ptr [bx+si], al	;@1DDDD
+	add	byte ptr [bx+si], al	;@1DDDF
+	add	byte ptr [bx+si], al	;@1DDE1
+	add	byte ptr [bx+si], al	;@1DDE3
+	add	byte ptr [bx+si], al	;@1DDE5
+	add	byte ptr [bx+si], al	;@1DDE7
+	add	byte ptr [bx+si], al	;@1DDE9
+	add	byte ptr [bx+si], al	;@1DDEB
+	add	byte ptr [bx+si], al	;@1DDED
+	add	byte ptr [bx+si], al	;@1DDEF
+	add	byte ptr [bx+si], al	;@1DDF1
+	add	byte ptr [bx+si], al	;@1DDF3
+	add	byte ptr [bx+si], al	;@1DDF5
+	add	byte ptr [bx+si], al	;@1DDF7
+	add	byte ptr [bx+si], al	;@1DDF9
+	add	byte ptr [bx+si], al	;@1DDFB
+	add	byte ptr [bx+si], al	;@1DDFD
+	add	byte ptr [bx+si], al	;@1DDFF
+	add	byte ptr [bx+si], al	;@1DE01
+	add	byte ptr [bx+si], al	;@1DE03
+	add	byte ptr [bx+si], al	;@1DE05
+	add	byte ptr [bx+si], al	;@1DE07
+	add	byte ptr [bx+si], al	;@1DE09
+	add	byte ptr [bx+si], al	;@1DE0B
+	add	byte ptr [bx+si], al	;@1DE0D
+	add	byte ptr [bx+si], al	;@1DE0F
+	add	byte ptr [bx+si], al	;@1DE11
+	add	byte ptr [bx+si], al	;@1DE13
+	add	byte ptr [bx+si], al	;@1DE15
+	add	byte ptr [bx+si], al	;@1DE17
+	add	byte ptr [bx+si], al	;@1DE19
+	add	byte ptr [bx+si], al	;@1DE1B
+	add	byte ptr [bx+si], al	;@1DE1D
+	add	byte ptr [bx+si], al	;@1DE1F
+	add	byte ptr [bx+si], al	;@1DE21
+	add	byte ptr [bx+si], al	;@1DE23
+	add	byte ptr [bx+si], al	;@1DE25
+	add	byte ptr [bx+si], al	;@1DE27
+	add	byte ptr [bx+si], al	;@1DE29
+	add	byte ptr [bx+si], al	;@1DE2B
+	add	byte ptr [bx+si], al	;@1DE2D
+	add	byte ptr [bx+si], al	;@1DE2F
+	add	byte ptr [bx+si], al	;@1DE31
+	add	byte ptr [bx+si], al	;@1DE33
+	add	byte ptr [bx+si], al	;@1DE35
+	add	byte ptr [bx+si], al	;@1DE37
+	add	byte ptr [bx+si], al	;@1DE39
+	add	byte ptr [bx+si], al	;@1DE3B
+	add	byte ptr [bx+si], al	;@1DE3D
+	add	byte ptr [bx+si], al	;@1DE3F
+	add	byte ptr [bx+si], al	;@1DE41
+	add	byte ptr [bx+si], al	;@1DE43
+	add	byte ptr [bx+si], al	;@1DE45
+	add	byte ptr [bx+si], al	;@1DE47
+	add	byte ptr [bx+si], al	;@1DE49
+	add	byte ptr [bx+si], al	;@1DE4B
+	add	byte ptr [bx+si], al	;@1DE4D
+	add	byte ptr [bx+si], al	;@1DE4F
+	add	byte ptr [bx+si], al	;@1DE51
+	add	byte ptr [bx+si], al	;@1DE53
+	add	byte ptr [bx+si], al	;@1DE55
+	add	byte ptr [bx+si], al	;@1DE57
+	add	byte ptr [bx+si], al	;@1DE59
+	add	byte ptr [bx+si], al	;@1DE5B
+	add	byte ptr [bx+si], al	;@1DE5D
+	add	byte ptr [bx+si], al	;@1DE5F
+	add	byte ptr [bx+si], al	;@1DE61
+	add	byte ptr [bx+si], al	;@1DE63
+	add	byte ptr [bx+si], al	;@1DE65
+	add	byte ptr [bx+si], al	;@1DE67
+	add	byte ptr [bx+si], al	;@1DE69
+	add	byte ptr [bx+si], al	;@1DE6B
+	add	byte ptr [bx+si], al	;@1DE6D
+	add	byte ptr [bx+si], al	;@1DE6F
+	add	byte ptr [bx+si], al	;@1DE71
+	add	byte ptr [bx+si], al	;@1DE73
+	add	byte ptr [bx+si], al	;@1DE75
+	add	byte ptr [bx+si], al	;@1DE77
+	add	byte ptr [bx+si], al	;@1DE79
+	add	byte ptr [bx+si], al	;@1DE7B
+	add	byte ptr [bx+si], al	;@1DE7D
+	add	byte ptr [bx+si], al	;@1DE7F
+	add	byte ptr [bx+si], al	;@1DE81
+	add	byte ptr [bx+si], al	;@1DE83
+	add	byte ptr [bx+si], al	;@1DE85
+	add	byte ptr [bx+si], al	;@1DE87
+	add	byte ptr [bx+si], al	;@1DE89
+	add	byte ptr [bx+si], al	;@1DE8B
+	add	byte ptr [bx+si], al	;@1DE8D
+	add	byte ptr [bx+si], al	;@1DE8F
+	add	byte ptr [bx+si], al	;@1DE91
+	add	byte ptr [bx+si], al	;@1DE93
+	add	byte ptr [bx+si], al	;@1DE95
+	add	byte ptr [bx+si], al	;@1DE97
+	add	byte ptr [bx+si], al	;@1DE99
+	add	byte ptr [bx+si], al	;@1DE9B
+	add	byte ptr [bx+si], al	;@1DE9D
+	add	byte ptr [bx+si], al	;@1DE9F
+	add	byte ptr [bx+si], al	;@1DEA1
+	add	byte ptr [bx+si], al	;@1DEA3
+	add	byte ptr [bx+si], al	;@1DEA5
+	add	byte ptr [bx+si], al	;@1DEA7
+	add	byte ptr [bx+si], al	;@1DEA9
+	add	byte ptr [bx+si], al	;@1DEAB
+	add	byte ptr [bx+si], al	;@1DEAD
+	add	byte ptr [bx+si], al	;@1DEAF
+	add	byte ptr [bx+si], al	;@1DEB1
+	add	byte ptr [bx+si], al	;@1DEB3
+	add	byte ptr [bx+si], al	;@1DEB5
+	add	byte ptr [bx+si], al	;@1DEB7
+	add	byte ptr [bx+si], al	;@1DEB9
+	add	byte ptr [bx+si], al	;@1DEBB
+	add	byte ptr [bx+si], al	;@1DEBD
+	add	byte ptr [bx+si], al	;@1DEBF
+	add	byte ptr [bx+si], al	;@1DEC1
+	add	byte ptr [bx+si], al	;@1DEC3
+	add	byte ptr [bx+si], al	;@1DEC5
+	add	byte ptr [bx+si], al	;@1DEC7
+	add	byte ptr [bx+si], al	;@1DEC9
+	add	byte ptr [bx+si], al	;@1DECB
+	add	byte ptr [bx+si], al	;@1DECD
+	add	byte ptr [bx+si], al	;@1DECF
+	add	byte ptr [bx+si], al	;@1DED1
+	add	byte ptr [bx+si], al	;@1DED3
+	add	byte ptr [bx+si], al	;@1DED5
+	add	byte ptr [bx+si], al	;@1DED7
+	add	byte ptr [bx+si], al	;@1DED9
+	add	byte ptr [bx+si], al	;@1DEDB
+	add	byte ptr [bx+si], al	;@1DEDD
+	add	byte ptr [bx+si], al	;@1DEDF
+	add	byte ptr [bx+si], al	;@1DEE1
+	add	byte ptr [bx+si], al	;@1DEE3
+	add	byte ptr [bx+si], al	;@1DEE5
+	add	byte ptr [bx+si], al	;@1DEE7
+	add	byte ptr [bx+si], al	;@1DEE9
+	add	byte ptr [bx+si], al	;@1DEEB
+	add	byte ptr [bx+si], al	;@1DEED
+	add	byte ptr [bx+si], al	;@1DEEF
+	add	byte ptr [bx+si], al	;@1DEF1
+	add	byte ptr [bx+si], al	;@1DEF3
+	add	byte ptr [bx+si], al	;@1DEF5
+	add	byte ptr [bx+si], al	;@1DEF7
+	add	byte ptr [bx+si], al	;@1DEF9
+	add	byte ptr [bx+si], al	;@1DEFB
+	add	byte ptr [bx+si], al	;@1DEFD
+	add	byte ptr [bx+si], al	;@1DEFF
+	add	byte ptr [bx+si], al	;@1DF01
+	add	byte ptr [bx+si], al	;@1DF03
+	add	byte ptr [bx+si], al	;@1DF05
+	add	byte ptr [bx+si], al	;@1DF07
+	add	byte ptr [bx+si], al	;@1DF09
+	add	byte ptr [bx+si], al	;@1DF0B
+	add	byte ptr [bx+si], al	;@1DF0D
+	add	byte ptr [bx+si], al	;@1DF0F
+	add	byte ptr [bx+si], al	;@1DF11
+	add	byte ptr [bx+si], al	;@1DF13
+	add	byte ptr [bx+si], al	;@1DF15
+	add	byte ptr [bx+si], al	;@1DF17
+	add	byte ptr [bx+si], al	;@1DF19
+	add	byte ptr [bx+si], al	;@1DF1B
+	add	byte ptr [bx+si], al	;@1DF1D
+	add	byte ptr [bx+si], al	;@1DF1F
+	add	byte ptr [bx+si], al	;@1DF21
+	add	byte ptr [bx+si], al	;@1DF23
+	add	byte ptr [bx+si], al	;@1DF25
+	add	byte ptr [bx+si], al	;@1DF27
+	add	byte ptr [bx+si], al	;@1DF29
+	add	byte ptr [bx+si], al	;@1DF2B
+	add	byte ptr [bx+si], al	;@1DF2D
+	add	byte ptr [bx+si], al	;@1DF2F
+	add	byte ptr [bx+si], al	;@1DF31
+	add	byte ptr [bx+si], al	;@1DF33
+	add	byte ptr [bx+si], al	;@1DF35
+	add	byte ptr [bx+si], al	;@1DF37
+	add	byte ptr [bx+si], al	;@1DF39
+	add	byte ptr [bx+si], al	;@1DF3B
+	add	byte ptr [bx+si], al	;@1DF3D
+	add	byte ptr [bx+si], al	;@1DF3F
+	add	byte ptr [bx+si], al	;@1DF41
+	add	byte ptr [bx+si], al	;@1DF43
+	add	byte ptr [bx+si], al	;@1DF45
+	add	byte ptr [bx+si], al	;@1DF47
+	add	byte ptr [bx+si], al	;@1DF49
+	add	byte ptr [bx+si], al	;@1DF4B
+	add	byte ptr [bx+si], al	;@1DF4D
+	add	byte ptr [bx+si], al	;@1DF4F
+	add	byte ptr [bx+si], al	;@1DF51
+	add	byte ptr [bx+si], al	;@1DF53
+	add	byte ptr [bx+si], al	;@1DF55
+	add	byte ptr [bx+si], al	;@1DF57
+	add	byte ptr [bx+si], al	;@1DF59
+	add	byte ptr [bx+si], al	;@1DF5B
+	add	byte ptr [bx+si], al	;@1DF5D
+	add	byte ptr [bx+si], al	;@1DF5F
+	add	byte ptr [bx+si], al	;@1DF61
+	add	byte ptr [bx+si], al	;@1DF63
+	add	byte ptr [bx+si], al	;@1DF65
+	add	byte ptr [bx+si], al	;@1DF67
+	add	byte ptr [bx+si], al	;@1DF69
+	add	byte ptr [bx+si], al	;@1DF6B
+	add	byte ptr [bx+si], al	;@1DF6D
+	add	byte ptr [bx+si], al	;@1DF6F
+	add	byte ptr [bx+si], al	;@1DF71
+	add	byte ptr [bx+si], al	;@1DF73
+	add	byte ptr [bx+si], al	;@1DF75
+	add	byte ptr [bx+si], al	;@1DF77
+	add	byte ptr [bx+si], al	;@1DF79
+	add	byte ptr [bx+si], al	;@1DF7B
+	add	byte ptr [bx+si], al	;@1DF7D
+	add	byte ptr [bx+si], al	;@1DF7F
+	add	byte ptr [bx+si], al	;@1DF81
+	add	byte ptr [bx+si], al	;@1DF83
+	add	byte ptr [bx+si], al	;@1DF85
+	add	byte ptr [bx+si], al	;@1DF87
+	add	byte ptr [bx+si], al	;@1DF89
+	add	byte ptr [bx+si], al	;@1DF8B
+	add	byte ptr [bx+si], al	;@1DF8D
+	add	byte ptr [bx+si], al	;@1DF8F
+	add	byte ptr [bx+si], al	;@1DF91
+	add	byte ptr [bx+si], al	;@1DF93
+	add	byte ptr [bx+si], al	;@1DF95
+	add	byte ptr [bx+si], al	;@1DF97
+	add	byte ptr [bx+si], al	;@1DF99
+	add	byte ptr [bx+si], al	;@1DF9B
+	add	byte ptr [bx+si], al	;@1DF9D
+	add	byte ptr [bx+si], al	;@1DF9F
+	add	byte ptr [bx+si], al	;@1DFA1
+	add	byte ptr [bx+si], al	;@1DFA3
+	add	byte ptr [bx+si], al	;@1DFA5
+	add	byte ptr [bx+si], al	;@1DFA7
+	add	byte ptr [bx+si], al	;@1DFA9
+	add	byte ptr [bx+si], al	;@1DFAB
+	add	byte ptr [bx+si], al	;@1DFAD
+	add	byte ptr [bx+si], al	;@1DFAF
+	add	byte ptr [bx+si], al	;@1DFB1
+	add	byte ptr [bx+si], al	;@1DFB3
+	add	byte ptr [bx+si], al	;@1DFB5
+	add	byte ptr [bx+si], al	;@1DFB7
+	add	byte ptr [bx+si], al	;@1DFB9
+	add	byte ptr [bx+si], al	;@1DFBB
+	add	byte ptr [bx+si], al	;@1DFBD
+	add	byte ptr [bx+si], al	;@1DFBF
+	add	byte ptr [bx+si], al	;@1DFC1
+	add	byte ptr [bx+si], al	;@1DFC3
+	add	byte ptr [bx+si], al	;@1DFC5
+	add	byte ptr [bx+si], al	;@1DFC7
+	add	byte ptr [bx+si], al	;@1DFC9
+	add	byte ptr [bx+si], al	;@1DFCB
+	add	byte ptr [bx+si], al	;@1DFCD
+	add	byte ptr [bx+si], al	;@1DFCF
+	add	byte ptr [bx+si], al	;@1DFD1
+	add	byte ptr [bx+si], al	;@1DFD3
+	add	byte ptr [bx+si], al	;@1DFD5
+	add	byte ptr [bx+si], al	;@1DFD7
+	add	byte ptr [bx+si], al	;@1DFD9
+	add	byte ptr [bx+si], al	;@1DFDB
+	add	byte ptr [bx+si], al	;@1DFDD
+	add	byte ptr [bx+si], al	;@1DFDF
+	add	byte ptr [bx+si], al	;@1DFE1
+	add	byte ptr [bx+si], al	;@1DFE3
+	add	byte ptr [bx+si], al	;@1DFE5
+	add	byte ptr [bx+si], al	;@1DFE7
+	add	byte ptr [bx+si], al	;@1DFE9
+	add	byte ptr [bx+si], al	;@1DFEB
+	add	byte ptr [bx+si], al	;@1DFED
+	add	byte ptr [bx+si], al	;@1DFEF
+	add	byte ptr [bx+si], al	;@1DFF1
+	add	byte ptr [bx+si], al	;@1DFF3
+	add	byte ptr [bx+si], al	;@1DFF5
+	add	byte ptr [bx+si], al	;@1DFF7
+	add	byte ptr [bx+si], al	;@1DFF9
+	add	byte ptr [bx+si], al	;@1DFFB
+	add	byte ptr [bx+si], al	;@1DFFD
+	add	byte ptr [bx+si], al	;@1DFFF
+	add	byte ptr [bx+si], al	;@1E001
+	add	byte ptr [bx+si], al	;@1E003
+	add	byte ptr [bx+si], al	;@1E005
+	add	byte ptr [bx+si], al	;@1E007
+	add	byte ptr [bx+si], al	;@1E009
+	add	byte ptr [bx+si], al	;@1E00B
+	add	byte ptr [bx+si], al	;@1E00D
+	add	byte ptr [bx+si], al	;@1E00F
+	add	byte ptr [bx+si], al	;@1E011
+	add	byte ptr [bx+si], al	;@1E013
+	add	byte ptr [bx+si], al	;@1E015
+	add	byte ptr [bx+si], al	;@1E017
+	add	byte ptr [bx+si], al	;@1E019
+	add	byte ptr [bx+si], al	;@1E01B
+	add	byte ptr [bx+si], al	;@1E01D
+	add	byte ptr [bx+si], al	;@1E01F
+	add	byte ptr [bx+si], al	;@1E021
+	add	byte ptr [bx+si], al	;@1E023
+	add	byte ptr [bx+si], al	;@1E025
+	add	byte ptr [bx+si], al	;@1E027
+	add	byte ptr [bx+si], al	;@1E029
+	add	byte ptr [bx+si], al	;@1E02B
+	add	byte ptr [bx+si], al	;@1E02D
+	add	byte ptr [bx+si], al	;@1E02F
+	add	byte ptr [bx+si], al	;@1E031
+	add	byte ptr [bx+si], al	;@1E033
+	add	byte ptr [bx+si], al	;@1E035
+	add	byte ptr [bx+si], al	;@1E037
+	add	byte ptr [bx+si], al	;@1E039
+	add	byte ptr [bx+si], al	;@1E03B
+	add	byte ptr [bx+si], al	;@1E03D
+	add	byte ptr [bx+si], al	;@1E03F
+	add	byte ptr [bx+si], al	;@1E041
+	add	byte ptr [bx+si], al	;@1E043
+	add	byte ptr [bx+si], al	;@1E045
+	add	byte ptr [bx+si], al	;@1E047
+	add	byte ptr [bx+si], al	;@1E049
+	add	byte ptr [bx+si], al	;@1E04B
+	add	byte ptr [bx+si], al	;@1E04D
+	add	byte ptr [bx+si], al	;@1E04F
+	add	byte ptr [bx+si], al	;@1E051
+	add	byte ptr [bx+si], al	;@1E053
+	add	byte ptr [bx+si], al	;@1E055
+	add	byte ptr [bx+si], al	;@1E057
+	add	byte ptr [bx+si], al	;@1E059
+	add	byte ptr [bx+si], al	;@1E05B
+	add	byte ptr [bx+si], al	;@1E05D
+	add	byte ptr [bx+si], al	;@1E05F
+	add	byte ptr [bx+si], al	;@1E061
+	add	byte ptr [bx+si], al	;@1E063
+	add	byte ptr [bx+si], al	;@1E065
+	add	byte ptr [bx+si], al	;@1E067
+	add	byte ptr [bx+si], al	;@1E069
+	add	byte ptr [bx+si], al	;@1E06B
+	add	byte ptr [bx+si], al	;@1E06D
+	add	byte ptr [bx+si], al	;@1E06F
+	add	byte ptr [bx+si], al	;@1E071
+	add	byte ptr [bx+si], al	;@1E073
+	add	byte ptr [bx+si], al	;@1E075
+	add	byte ptr [bx+si], al	;@1E077
+	add	byte ptr [bx+si], al	;@1E079
+	add	byte ptr [bx+si], al	;@1E07B
+	add	byte ptr [bx+si], al	;@1E07D
+	add	byte ptr [bx+si], al	;@1E07F
+	add	byte ptr [bx+si], al	;@1E081
+	add	byte ptr [bx+si], al	;@1E083
+	add	byte ptr [bx+si], al	;@1E085
+	add	byte ptr [bx+si], al	;@1E087
+	add	byte ptr [bx+si], al	;@1E089
+	add	byte ptr [bx+si], al	;@1E08B
+	add	byte ptr [bx+si], al	;@1E08D
+	add	byte ptr [bx+si], al	;@1E08F
+	add	byte ptr [bx+si], al	;@1E091
+	add	byte ptr [bx+si], al	;@1E093
+	add	byte ptr [bx+si], al	;@1E095
+	add	byte ptr [bx+si], al	;@1E097
+	add	byte ptr [bx+si], al	;@1E099
+	add	byte ptr [bx+si], al	;@1E09B
+	add	byte ptr [bx+si], al	;@1E09D
+	add	byte ptr [bx+si], al	;@1E09F
+	add	byte ptr [bx+si], al	;@1E0A1
+	add	byte ptr [bx+si], al	;@1E0A3
+	add	byte ptr [bx+si], al	;@1E0A5
+	add	byte ptr [bx+si], al	;@1E0A7
+	add	byte ptr [bx+si], al	;@1E0A9
+	add	byte ptr [bx+si], al	;@1E0AB
+	add	byte ptr [bx+si], al	;@1E0AD
+	add	byte ptr [bx+si], al	;@1E0AF
+	add	byte ptr [bx+si], al	;@1E0B1
+	add	byte ptr [bx+si], al	;@1E0B3
+	add	byte ptr [bx+si], al	;@1E0B5
+	add	byte ptr [bx+si], al	;@1E0B7
+	add	byte ptr [bx+si], al	;@1E0B9
+	add	byte ptr [bx+si], al	;@1E0BB
+	add	byte ptr [bx+si], al	;@1E0BD
+	add	byte ptr [bx+si], al	;@1E0BF
+	add	byte ptr [bx+si], al	;@1E0C1
+	add	byte ptr [bx+si], al	;@1E0C3
+	add	byte ptr [bx+si], al	;@1E0C5
+	add	byte ptr [bx+si], al	;@1E0C7
+	add	byte ptr [bx+si], al	;@1E0C9
+	add	byte ptr [bx+si], al	;@1E0CB
+	add	byte ptr [bx+si], al	;@1E0CD
+	add	byte ptr [bx+si], al	;@1E0CF
+	add	byte ptr [bx+si], al	;@1E0D1
+	add	byte ptr [bx+si], al	;@1E0D3
+	add	byte ptr [bx+si], al	;@1E0D5
+	add	byte ptr [bx+si], al	;@1E0D7
+	add	byte ptr [bx+si], al	;@1E0D9
+	add	byte ptr [bx+si], al	;@1E0DB
+	add	byte ptr [bx+si], al	;@1E0DD
+	add	byte ptr [bx+si], al	;@1E0DF
+	add	byte ptr [bx+si], al	;@1E0E1
+	add	byte ptr [bx+si], al	;@1E0E3
+	add	byte ptr [bx+si], al	;@1E0E5
+	add	byte ptr [bx+si], al	;@1E0E7
+	add	byte ptr [bx+si], al	;@1E0E9
+	add	byte ptr [bx+si], al	;@1E0EB
+	add	byte ptr [bx+si], al	;@1E0ED
+	add	byte ptr [bx+si], al	;@1E0EF
+	add	byte ptr [bx+si], al	;@1E0F1
+	add	byte ptr [bx+si], al	;@1E0F3
+	add	byte ptr [bx+si], al	;@1E0F5
+	add	byte ptr [bx+si], al	;@1E0F7
+	add	byte ptr [bx+si], al	;@1E0F9
+	add	byte ptr [bx+si], al	;@1E0FB
+	add	byte ptr [bx+si], al	;@1E0FD
+	add	byte ptr [bx+si], al	;@1E0FF
+	add	byte ptr [bx+si], al	;@1E101
+	add	byte ptr [bx+si], al	;@1E103
+	add	byte ptr [bx+si], al	;@1E105
+	add	byte ptr [bx+si], al	;@1E107
+	add	byte ptr [bx+si], al	;@1E109
+	add	byte ptr [bx+si], al	;@1E10B
+	add	byte ptr [bx+si], al	;@1E10D
+	add	byte ptr [bx+si], al	;@1E10F
+	add	byte ptr [bx+si], al	;@1E111
+	add	byte ptr [bx+si], al	;@1E113
+	add	byte ptr [bx+si], al	;@1E115
+	add	byte ptr [bx+si], al	;@1E117
+	add	byte ptr [bx+si], al	;@1E119
+	add	byte ptr [bx+si], al	;@1E11B
+	add	byte ptr [bx+si], al	;@1E11D
+	add	byte ptr [bx+si], al	;@1E11F
+	add	byte ptr [bx+si], al	;@1E121
+	add	byte ptr [bx+si], al	;@1E123
+	add	byte ptr [bx+si], al	;@1E125
+	add	byte ptr [bx+si], al	;@1E127
+	add	byte ptr [bx+si], al	;@1E129
+	add	byte ptr [bx+si], al	;@1E12B
+	add	byte ptr [bx+si], al	;@1E12D
+	add	byte ptr [bx+si], al	;@1E12F
+	add	byte ptr [bx+si], al	;@1E131
+	add	byte ptr [bx+si], al	;@1E133
+	add	byte ptr [bx+si], al	;@1E135
+	add	byte ptr [bx+si], al	;@1E137
+	add	byte ptr [bx+si], al	;@1E139
+	add	byte ptr [bx+si], al	;@1E13B
+	add	byte ptr [bx+si], al	;@1E13D
+	add	byte ptr [bx+si], al	;@1E13F
+	add	byte ptr [bx+si], al	;@1E141
+	add	byte ptr [bx+si], al	;@1E143
+	add	byte ptr [bx+si], al	;@1E145
+	add	byte ptr [bx+si], al	;@1E147
+	add	byte ptr [bx+si], al	;@1E149
+	add	byte ptr [bx+si], al	;@1E14B
+	add	byte ptr [bx+si], al	;@1E14D
+	add	byte ptr [bx+si], al	;@1E14F
+	add	byte ptr [bx+si], al	;@1E151
+	add	byte ptr [bx+si], al	;@1E153
+	add	byte ptr [bx+si], al	;@1E155
+	add	byte ptr [bx+si], al	;@1E157
+	add	byte ptr [bx+si], al	;@1E159
+	add	byte ptr [bx+si], al	;@1E15B
+	add	byte ptr [bx+si], al	;@1E15D
+	add	byte ptr [bx+si], al	;@1E15F
+	add	byte ptr [bx+si], al	;@1E161
+	add	byte ptr [bx+si], al	;@1E163
+	add	byte ptr [bx+si], al	;@1E165
+	add	byte ptr [bx+si], al	;@1E167
+	add	byte ptr [bx+si], al	;@1E169
+	add	byte ptr [bx+si], al	;@1E16B
+	add	byte ptr [bx+si], al	;@1E16D
+	add	byte ptr [bx+si], al	;@1E16F
+	add	byte ptr [bx+si], al	;@1E171
+	add	byte ptr [bx+si], al	;@1E173
+	add	byte ptr [bx+si], al	;@1E175
+	add	byte ptr [bx+si], al	;@1E177
+	add	byte ptr [bx+si], al	;@1E179
+	add	byte ptr [bx+si], al	;@1E17B
+	add	byte ptr [bx+si], al	;@1E17D
+	add	byte ptr [bx+si], al	;@1E17F
+	add	byte ptr [bx+si], al	;@1E181
+	add	byte ptr [bx+si], al	;@1E183
+	add	byte ptr [bx+si], al	;@1E185
+	add	byte ptr [bx+si], al	;@1E187
+	add	byte ptr [bx+si], al	;@1E189
+	add	byte ptr [bx+si], al	;@1E18B
+	add	byte ptr [bx+si], al	;@1E18D
+	add	byte ptr [bx+si], al	;@1E18F
+	add	byte ptr [bx+si], al	;@1E191
+	add	byte ptr [bx+si], al	;@1E193
+	add	byte ptr [bx+si], al	;@1E195
+	add	byte ptr [bx+si], al	;@1E197
+	add	byte ptr [bx+si], al	;@1E199
+	add	byte ptr [bx+si], al	;@1E19B
+	add	byte ptr [bx+si], al	;@1E19D
+	add	byte ptr [bx+si], al	;@1E19F
+	add	byte ptr [bx+si], al	;@1E1A1
+	add	byte ptr [bx+si], al	;@1E1A3
+	add	byte ptr [bx+si], al	;@1E1A5
+	add	byte ptr [bx+si], al	;@1E1A7
+	add	byte ptr [bx+si], al	;@1E1A9
+	add	byte ptr [bx+si], al	;@1E1AB
+	add	byte ptr [bx+si], al	;@1E1AD
+	add	byte ptr [bx+si], al	;@1E1AF
+	add	byte ptr [bx+si], al	;@1E1B1
+	add	byte ptr [bx+si], al	;@1E1B3
+	add	byte ptr [bx+si], al	;@1E1B5
+	add	byte ptr [bx+si], al	;@1E1B7
+	add	byte ptr [bx+si], al	;@1E1B9
+	add	byte ptr [bx+si], al	;@1E1BB
+	add	byte ptr [bx+si], al	;@1E1BD
+	add	byte ptr [bx+si], al	;@1E1BF
+	add	byte ptr [bx+si], al	;@1E1C1
+	add	byte ptr [bx+si], al	;@1E1C3
+	add	byte ptr [bx+si], al	;@1E1C5
+	add	byte ptr [bx+si], al	;@1E1C7
+	add	byte ptr [bx+si], al	;@1E1C9
+	add	byte ptr [bx+si], al	;@1E1CB
+	add	byte ptr [bx+si], al	;@1E1CD
+	add	byte ptr [bx+si], al	;@1E1CF
+	add	byte ptr [bx+si], al	;@1E1D1
+	add	byte ptr [bx+si], al	;@1E1D3
+	add	byte ptr [bx+si], al	;@1E1D5
+	add	byte ptr [bx+si], al	;@1E1D7
+	add	byte ptr [bx+si], al	;@1E1D9
+	add	byte ptr [bx+si], al	;@1E1DB
+	add	byte ptr [bx+si], al	;@1E1DD
+	add	byte ptr [bx+si], al	;@1E1DF
+	add	byte ptr [bx+si], al	;@1E1E1
+	add	byte ptr [bx+si], al	;@1E1E3
+	add	byte ptr [bx+si], al	;@1E1E5
+	add	byte ptr [bx+si], al	;@1E1E7
+	add	byte ptr [bx+si], al	;@1E1E9
+	add	byte ptr [bx+si], al	;@1E1EB
+	add	byte ptr [bx+si], al	;@1E1ED
+	add	byte ptr [bx+si], al	;@1E1EF
+	add	byte ptr [bx+si], al	;@1E1F1
+	add	byte ptr [bx+si], al	;@1E1F3
+	add	byte ptr [bx+si], al	;@1E1F5
+	add	byte ptr [bx+si], al	;@1E1F7
+	add	byte ptr [bx+si], al	;@1E1F9
+	add	byte ptr [bx+si], al	;@1E1FB
+	add	byte ptr [bx+si], al	;@1E1FD
+	add	byte ptr [bx+si], al	;@1E1FF
+	add	byte ptr [bx+si], al	;@1E201
+	add	byte ptr [bx+si], al	;@1E203
+	add	byte ptr [bx+si], al	;@1E205
+	add	byte ptr [bx+si], al	;@1E207
+	add	byte ptr [bx+si], al	;@1E209
+	add	byte ptr [bx+si], al	;@1E20B
+	add	byte ptr [bx+si], al	;@1E20D
+	add	byte ptr [bx+si], al	;@1E20F
+	add	byte ptr [bx+si], al	;@1E211
+	add	byte ptr [bx+si], al	;@1E213
+	add	byte ptr [bx+si], al	;@1E215
+	add	byte ptr [bx+si], al	;@1E217
+	add	byte ptr [bx+si], al	;@1E219
+	add	byte ptr [bx+si], al	;@1E21B
+	add	byte ptr [bx+si], al	;@1E21D
+	add	byte ptr [bx+si], al	;@1E21F
+	add	byte ptr [bx+si], al	;@1E221
+	add	byte ptr [bx+si], al	;@1E223
+	add	byte ptr [bx+si], al	;@1E225
+	add	byte ptr [bx+si], al	;@1E227
+	add	byte ptr [bx+si], al	;@1E229
+	add	byte ptr [bx+si], al	;@1E22B
+	add	byte ptr [bx+si], al	;@1E22D
+	add	byte ptr [bx+si], al	;@1E22F
+	add	byte ptr [bx+si], al	;@1E231
+	add	byte ptr [bx+si], al	;@1E233
+	add	byte ptr [bx+si], al	;@1E235
+	add	byte ptr [bx+si], al	;@1E237
+	add	byte ptr [bx+si], al	;@1E239
+	add	byte ptr [bx+si], al	;@1E23B
+	add	byte ptr [bx+si], al	;@1E23D
+	add	byte ptr [bx+si], al	;@1E23F
+	add	byte ptr [bx+si], al	;@1E241
+	add	byte ptr [bx+si], al	;@1E243
+	add	byte ptr [bx+si], al	;@1E245
+	add	byte ptr [bx+si], al	;@1E247
+	add	byte ptr [bx+si], al	;@1E249
+	add	byte ptr [bx+si], al	;@1E24B
+	add	byte ptr [bx+si], al	;@1E24D
+	add	byte ptr [bx+si], al	;@1E24F
+	add	byte ptr [bx+si], al	;@1E251
+	add	byte ptr [bx+si], al	;@1E253
+	add	byte ptr [bx+si], al	;@1E255
+	add	byte ptr [bx+si], al	;@1E257
+	add	byte ptr [bx+si], al	;@1E259
+	add	byte ptr [bx+si], al	;@1E25B
+	add	byte ptr [bx+si], al	;@1E25D
+	add	byte ptr [bx+si], al	;@1E25F
+	add	byte ptr [bx+si], al	;@1E261
+	add	byte ptr [bx+si], al	;@1E263
+	add	byte ptr [bx+si], al	;@1E265
+	add	byte ptr [bx+si], al	;@1E267
+	add	byte ptr [bx+si], al	;@1E269
+	add	byte ptr [bx+si], al	;@1E26B
+	add	byte ptr [bx+si], al	;@1E26D
+	add	byte ptr [bx+si], al	;@1E26F
+	add	byte ptr [bx+si], al	;@1E271
+	add	byte ptr [bx+si], al	;@1E273
+	add	byte ptr [bx+si], al	;@1E275
+	add	byte ptr [bx+si], al	;@1E277
+	add	byte ptr [bx+si], al	;@1E279
+	add	byte ptr [bx+si], al	;@1E27B
+	add	byte ptr [bx+si], al	;@1E27D
+	add	byte ptr [bx+si], al	;@1E27F
+	add	byte ptr [bx+si], al	;@1E281
+	add	byte ptr [bx+si], al	;@1E283
+	add	byte ptr [bx+si], al	;@1E285
+	add	byte ptr [bx+si], al	;@1E287
+	add	byte ptr [bx+si], al	;@1E289
+	add	byte ptr [bx+si], al	;@1E28B
+	add	byte ptr [bx+si], al	;@1E28D
+	add	byte ptr [bx+si], al	;@1E28F
+	add	byte ptr [bx+si], al	;@1E291
+	add	byte ptr [bx+si], al	;@1E293
+	add	byte ptr [bx+si], al	;@1E295
+	add	byte ptr [bx+si], al	;@1E297
+	add	byte ptr [bx+si], al	;@1E299
+	add	byte ptr [bx+si], al	;@1E29B
+	add	byte ptr [bx+si], al	;@1E29D
+	add	byte ptr [bx+si], al	;@1E29F
+	add	byte ptr [bx+si], al	;@1E2A1
+	add	byte ptr [bx+si], al	;@1E2A3
+	add	byte ptr [bx+si], al	;@1E2A5
+	add	byte ptr [bx+si], al	;@1E2A7
+	add	byte ptr [bx+si], al	;@1E2A9
+	add	byte ptr [bx+si], al	;@1E2AB
+	add	byte ptr [bx+si], al	;@1E2AD
+	add	byte ptr [bx+si], al	;@1E2AF
+	add	byte ptr [bx+si], al	;@1E2B1
+	add	byte ptr [bx+si], al	;@1E2B3
+	add	byte ptr [bx+si], al	;@1E2B5
+	add	byte ptr [bx+si], al	;@1E2B7
+	add	byte ptr [bx+si], al	;@1E2B9
+	add	byte ptr [bx+si], al	;@1E2BB
+	add	byte ptr [bx+si], al	;@1E2BD
+	add	byte ptr [bx+si], al	;@1E2BF
+	add	byte ptr [bx+si], al	;@1E2C1
+	add	byte ptr [bx+si], al	;@1E2C3
+	add	byte ptr [bx+si], al	;@1E2C5
+	add	byte ptr [bx+si], al	;@1E2C7
+	add	byte ptr [bx+si], al	;@1E2C9
+	add	byte ptr [bx+si], al	;@1E2CB
+	add	byte ptr [bx+si], al	;@1E2CD
+	add	byte ptr [bx+si], al	;@1E2CF
+	add	byte ptr [bx+si], al	;@1E2D1
+	add	byte ptr [bx+si], al	;@1E2D3
+	add	byte ptr [bx+si], al	;@1E2D5
+	add	byte ptr [bx+si], al	;@1E2D7
+	add	byte ptr [bx+si], al	;@1E2D9
+	add	byte ptr [bx+si], al	;@1E2DB
+	add	byte ptr [bx+si], al	;@1E2DD
+	add	byte ptr [bx+si], al	;@1E2DF
+	add	byte ptr [bx+si], al	;@1E2E1
+	add	byte ptr [bx+si], al	;@1E2E3
+	add	byte ptr [bx+si], al	;@1E2E5
+	add	byte ptr [bx+si], al	;@1E2E7
+	add	byte ptr [bx+si], al	;@1E2E9
+	add	byte ptr [bx+si], al	;@1E2EB
+	add	byte ptr [bx+si], al	;@1E2ED
+	add	byte ptr [bx+si], al	;@1E2EF
+	add	byte ptr [bx+si], al	;@1E2F1
+	add	byte ptr [bx+si], al	;@1E2F3
+	add	byte ptr [bx+si], al	;@1E2F5
+	add	byte ptr [bx+si], al	;@1E2F7
+	add	byte ptr [bx+si], al	;@1E2F9
+	add	byte ptr [bx+si], al	;@1E2FB
+	add	byte ptr [bx+si], al	;@1E2FD
+	add	byte ptr [bx+si], al	;@1E2FF
+	add	byte ptr [bx+si], al	;@1E301
+	add	byte ptr [bx+si], al	;@1E303
+	add	byte ptr [bx+si], al	;@1E305
+	add	byte ptr [bx+si], al	;@1E307
+	add	byte ptr [bx+si], al	;@1E309
+	add	byte ptr [bx+si], al	;@1E30B
+	add	byte ptr [bx+si], al	;@1E30D
+	add	byte ptr [bx+si], al	;@1E30F
+	add	byte ptr [bx+si], al	;@1E311
+	add	byte ptr [bx+si], al	;@1E313
+	add	byte ptr [bx+si], al	;@1E315
+	add	byte ptr [bx+si], al	;@1E317
+	add	byte ptr [bx+si], al	;@1E319
+	add	byte ptr [bx+si], al	;@1E31B
+	add	byte ptr [bx+si], al	;@1E31D
+	add	byte ptr [bx+si], al	;@1E31F
+	add	byte ptr [bx+si], al	;@1E321
+	add	byte ptr [bx+si], al	;@1E323
+	add	byte ptr [bx+si], al	;@1E325
+	add	byte ptr [bx+si], al	;@1E327
+	add	byte ptr [bx+si], al	;@1E329
+	add	byte ptr [bx+si], al	;@1E32B
+	add	byte ptr [bx+si], al	;@1E32D
+	add	byte ptr [bx+si], al	;@1E32F
+	add	byte ptr [bx+si], al	;@1E331
+	add	byte ptr [bx+si], al	;@1E333
+	add	byte ptr [bx+si], al	;@1E335
+	add	byte ptr [bx+si], al	;@1E337
+	add	byte ptr [bx+si], al	;@1E339
+	add	byte ptr [bx+si], al	;@1E33B
+	add	byte ptr [bx+si], al	;@1E33D
+	add	byte ptr [bx+si], al	;@1E33F
+	add	byte ptr [bx+si], al	;@1E341
+	add	byte ptr [bx+si], al	;@1E343
+	add	byte ptr [bx+si], al	;@1E345
+	add	byte ptr [bx+si], al	;@1E347
+	add	byte ptr [bx+si], al	;@1E349
+	add	byte ptr [bx+si], al	;@1E34B
+	add	byte ptr [bx+si], al	;@1E34D
+	add	byte ptr [bx+si], al	;@1E34F
+	add	byte ptr [bx+si], al	;@1E351
+	add	byte ptr [bx+si], al	;@1E353
+	add	byte ptr [bx+si], al	;@1E355
+	add	byte ptr [bx+si], al	;@1E357
+	add	byte ptr [bx+si], al	;@1E359
+	add	byte ptr [bx+si], al	;@1E35B
+	add	byte ptr [bx+si], al	;@1E35D
+	add	byte ptr [bx+si], al	;@1E35F
+	add	byte ptr [bx+si], al	;@1E361
+	add	byte ptr [bx+si], al	;@1E363
+	add	byte ptr [bx+si], al	;@1E365
+	add	byte ptr [bx+si], al	;@1E367
+	add	byte ptr [bx+si], al	;@1E369
+	add	byte ptr [bx+si], al	;@1E36B
+	add	byte ptr [bx+si], al	;@1E36D
+	add	byte ptr [bx+si], al	;@1E36F
+	add	byte ptr [bx+si], al	;@1E371
+	add	byte ptr [bx+si], al	;@1E373
+	add	byte ptr [bx+si], al	;@1E375
+	add	byte ptr [bx+si], al	;@1E377
+	add	byte ptr [bx+si], al	;@1E379
+	add	byte ptr [bx+si], al	;@1E37B
+	add	byte ptr [bx+si], al	;@1E37D
+	add	byte ptr [bx+si], al	;@1E37F
+	add	byte ptr [bx+si], al	;@1E381
+	add	byte ptr [bx+si], al	;@1E383
+	add	byte ptr [bx+si], al	;@1E385
+	add	byte ptr [bx+si], al	;@1E387
+	add	byte ptr [bx+si], al	;@1E389
+	add	byte ptr [bx+si], al	;@1E38B
+	add	byte ptr [bx+si], al	;@1E38D
+	add	byte ptr [bx+si], al	;@1E38F
+	add	byte ptr [bx+si], al	;@1E391
+	add	byte ptr [bx+si], al	;@1E393
+	add	byte ptr [bx+si], al	;@1E395
+	add	byte ptr [bx+si], al	;@1E397
+	add	byte ptr [bx+si], al	;@1E399
+	add	byte ptr [bx+si], al	;@1E39B
+	add	byte ptr [bx+si], al	;@1E39D
+	add	byte ptr [bx+si], al	;@1E39F
+	add	byte ptr [bx+si], al	;@1E3A1
+	add	byte ptr [bx+si], al	;@1E3A3
+	add	byte ptr [bx+si], al	;@1E3A5
+	add	byte ptr [bx+si], al	;@1E3A7
+	add	byte ptr [bx+si], al	;@1E3A9
+	add	byte ptr [bx+si], al	;@1E3AB
+	add	byte ptr [bx+si], al	;@1E3AD
+	add	byte ptr [bx+si], al	;@1E3AF
+	add	byte ptr [bx+si], al	;@1E3B1
+	add	byte ptr [bx+si], al	;@1E3B3
+	add	byte ptr [bx+si], al	;@1E3B5
+	add	byte ptr [bx+si], al	;@1E3B7
+	add	byte ptr [bx+si], al	;@1E3B9
+	add	byte ptr [bx+si], al	;@1E3BB
+	add	byte ptr [bx+si], al	;@1E3BD
+	add	byte ptr [bx+si], al	;@1E3BF
+	add	byte ptr [bx+si], al	;@1E3C1
+	add	byte ptr [bx+si], al	;@1E3C3
+	add	byte ptr [bx+si], al	;@1E3C5
+	add	byte ptr [bx+si], al	;@1E3C7
+	add	byte ptr [bx+si], al	;@1E3C9
+	add	byte ptr [bx+si], al	;@1E3CB
+	add	byte ptr [bx+si], al	;@1E3CD
+	add	byte ptr [bx+si], al	;@1E3CF
+	add	byte ptr [bx+si], al	;@1E3D1
+	add	byte ptr [bx+si], al	;@1E3D3
+	add	byte ptr [bx+si], al	;@1E3D5
+	add	byte ptr [bx+si], al	;@1E3D7
+	add	byte ptr [bx+si], al	;@1E3D9
+	add	byte ptr [bx+si], al	;@1E3DB
+	add	byte ptr [bx+si], al	;@1E3DD
+	add	byte ptr [bx+si], al	;@1E3DF
+	add	byte ptr [bx+si], al	;@1E3E1
+	add	byte ptr [bx+si], al	;@1E3E3
+	add	byte ptr [bx+si], al	;@1E3E5
+	add	byte ptr [bx+si], al	;@1E3E7
+	add	byte ptr [bx+si], al	;@1E3E9
+	add	byte ptr [bx+si], al	;@1E3EB
+	add	byte ptr [bx+si], al	;@1E3ED
+	add	byte ptr [bx+si], al	;@1E3EF
+	add	byte ptr [bx+si], al	;@1E3F1
+	add	byte ptr [bx+si], al	;@1E3F3
+	add	byte ptr [bx+si], al	;@1E3F5
+	add	byte ptr [bx+si], al	;@1E3F7
+	add	byte ptr [bx+si], al	;@1E3F9
+	add	byte ptr [bx+si], al	;@1E3FB
+	add	byte ptr [bx+si], al	;@1E3FD
+	add	byte ptr [bx+si], al	;@1E3FF
+	add	byte ptr [bx+si], al	;@1E401
+	add	byte ptr [bx+si], al	;@1E403
+	add	byte ptr [bx+si], al	;@1E405
+	add	byte ptr [bx+si], al	;@1E407
+	add	byte ptr [bx+si], al	;@1E409
+	add	byte ptr [bx+si], al	;@1E40B
+	add	byte ptr [bx+si], al	;@1E40D
+	add	byte ptr [bx+si], al	;@1E40F
+	add	byte ptr [bx+si], al	;@1E411
+	add	byte ptr [bx+si], al	;@1E413
+	add	byte ptr [bx+si], al	;@1E415
+	add	byte ptr [bx+si], al	;@1E417
+	add	byte ptr [bx+si], al	;@1E419
+	add	byte ptr [bx+si], al	;@1E41B
+	add	byte ptr [bx+si], al	;@1E41D
+	add	byte ptr [bx+si], al	;@1E41F
+	add	byte ptr [bx+si], al	;@1E421
+	add	byte ptr [bx+si], al	;@1E423
+	add	byte ptr [bx+si], al	;@1E425
+	add	byte ptr [bx+si], al	;@1E427
+	add	byte ptr [bx+si], al	;@1E429
+	add	byte ptr [bx+si], al	;@1E42B
+	add	byte ptr [bx+si], al	;@1E42D
+	add	byte ptr [bx+si], al	;@1E42F
+	add	byte ptr [bx+si], al	;@1E431
+	add	byte ptr [bx+si], al	;@1E433
+	add	byte ptr [bx+si], al	;@1E435
+	add	byte ptr [bx+si], al	;@1E437
+	add	byte ptr [bx+si], al	;@1E439
+	add	byte ptr [bx+si], al	;@1E43B
+	add	byte ptr [bx+si], al	;@1E43D
+	add	byte ptr [bx+si], al	;@1E43F
+	add	byte ptr [bx+si], al	;@1E441
+	add	byte ptr [bx+si], al	;@1E443
+	add	byte ptr [bx+si], al	;@1E445
+	add	byte ptr [bx+si], al	;@1E447
+	add	byte ptr [bx+si], al	;@1E449
+	add	byte ptr [bx+si], al	;@1E44B
+	add	byte ptr [bx+si], al	;@1E44D
+	add	byte ptr [bx+si], al	;@1E44F
+	add	byte ptr [bx+si], al	;@1E451
+	add	byte ptr [bx+si], al	;@1E453
+	add	byte ptr [bx+si], al	;@1E455
+	add	byte ptr [bx+si], al	;@1E457
+	add	byte ptr [bx+si], al	;@1E459
+	add	byte ptr [bx+si], al	;@1E45B
+	add	byte ptr [bx+si], al	;@1E45D
+	add	byte ptr [bx+si], al	;@1E45F
+	add	byte ptr [bx+si], al	;@1E461
+	add	byte ptr [bx+si], al	;@1E463
+	add	byte ptr [bx+si], al	;@1E465
+	add	byte ptr [bx+si], al	;@1E467
+	add	byte ptr [bx+si], al	;@1E469
+	add	byte ptr [bx+si], al	;@1E46B
+	add	byte ptr [bx+si], al	;@1E46D
+	add	byte ptr [bx+si], al	;@1E46F
+	add	byte ptr [bx+si], al	;@1E471
+	add	byte ptr [bx+si], al	;@1E473
+	add	byte ptr [bx+si], al	;@1E475
+	add	byte ptr [bx+si], al	;@1E477
+	add	byte ptr [bx+si], al	;@1E479
+	add	byte ptr [bx+si], al	;@1E47B
+	add	byte ptr [bx+si], al	;@1E47D
+	add	byte ptr [bx+si], al	;@1E47F
+	add	byte ptr [bx+si], al	;@1E481
+	add	byte ptr [bx+si], al	;@1E483
+	add	byte ptr [bx+si], al	;@1E485
+	add	byte ptr [bx+si], al	;@1E487
+	add	byte ptr [bx+si], al	;@1E489
+	add	byte ptr [bx+si], al	;@1E48B
+	add	byte ptr [bx+si], al	;@1E48D
+	add	byte ptr [bx+si], al	;@1E48F
+	add	byte ptr [bx+si], al	;@1E491
+	add	byte ptr [bx+si], al	;@1E493
+	add	byte ptr [bx+si], al	;@1E495
+	add	byte ptr [bx+si], al	;@1E497
+	add	byte ptr [bx+si], al	;@1E499
+	add	byte ptr [bx+si], al	;@1E49B
+	add	byte ptr [bx+si], al	;@1E49D
+	add	byte ptr [bx+si], al	;@1E49F
+	add	byte ptr [bx+si], al	;@1E4A1
+	add	byte ptr [bx+si], al	;@1E4A3
+	add	byte ptr [bx+si], al	;@1E4A5
+	add	byte ptr [bx+si], al	;@1E4A7
+	add	byte ptr [bx+si], al	;@1E4A9
+	add	byte ptr [bx+si], al	;@1E4AB
+	add	byte ptr [bx+si], al	;@1E4AD
+	add	byte ptr [bx+si], al	;@1E4AF
+	add	byte ptr [bx+si], al	;@1E4B1
+	add	byte ptr [bx+si], al	;@1E4B3
+	add	byte ptr [bx+si], al	;@1E4B5
+	add	byte ptr [bx+si], al	;@1E4B7
+	add	byte ptr [bx+si], al	;@1E4B9
+	add	byte ptr [bx+si], al	;@1E4BB
+	add	byte ptr [bx+si], al	;@1E4BD
+	add	byte ptr [bx+si], al	;@1E4BF
+	add	byte ptr [bx+si], al	;@1E4C1
+	add	byte ptr [bx+si], al	;@1E4C3
+	add	byte ptr [bx+si], al	;@1E4C5
+	add	byte ptr [bx+si], al	;@1E4C7
+	add	byte ptr [bx+si], al	;@1E4C9
+	add	byte ptr [bx+si], al	;@1E4CB
+	add	byte ptr [bx+si], al	;@1E4CD
+	add	byte ptr [bx+si], al	;@1E4CF
+	add	byte ptr [bx+si], al	;@1E4D1
+	add	byte ptr [bx+si], al	;@1E4D3
+	add	byte ptr [bx+si], al	;@1E4D5
+	add	byte ptr [bx+si], al	;@1E4D7
+	add	byte ptr [bx+si], al	;@1E4D9
+	add	byte ptr [bx+si], al	;@1E4DB
+	add	byte ptr [bx+si], al	;@1E4DD
+	add	byte ptr [bx+si], al	;@1E4DF
+	add	byte ptr [bx+si], al	;@1E4E1
+	add	byte ptr [bx+si], al	;@1E4E3
+	add	byte ptr [bx+si], al	;@1E4E5
+	add	byte ptr [bx+si], al	;@1E4E7
+	add	byte ptr [bx+si], al	;@1E4E9
+	add	byte ptr [bx+si], al	;@1E4EB
+	add	byte ptr [bx+si], al	;@1E4ED
+	add	byte ptr [bx+si], al	;@1E4EF
+	add	byte ptr [bx+si], al	;@1E4F1
+	add	byte ptr [bx+si], al	;@1E4F3
+	add	byte ptr [bx+si], al	;@1E4F5
+	add	byte ptr [bx+si], al	;@1E4F7
+	add	byte ptr [bx+si], al	;@1E4F9
+	add	byte ptr [bx+si], al	;@1E4FB
+	add	byte ptr [bx+si], al	;@1E4FD
+	add	byte ptr [bx+si], al	;@1E4FF
+	add	byte ptr [bx+si], al	;@1E501
+	add	byte ptr [bx+si], al	;@1E503
+	add	byte ptr [bx+si], al	;@1E505
+	add	byte ptr [bx+si], al	;@1E507
+	add	byte ptr [bx+si], al	;@1E509
+	add	byte ptr [bx+si], al	;@1E50B
+	add	byte ptr [bx+si], al	;@1E50D
+	add	byte ptr [bx+si], al	;@1E50F
+	add	byte ptr [bx+si], al	;@1E511
+	add	byte ptr [bx+si], al	;@1E513
+	add	byte ptr [bx+si], al	;@1E515
+	add	byte ptr [bx+si], al	;@1E517
+	add	byte ptr [bx+si], al	;@1E519
+	add	byte ptr [bx+si], al	;@1E51B
+	add	byte ptr [bx+si], al	;@1E51D
+	add	byte ptr [bx+si], al	;@1E51F
+	add	byte ptr [bx+si], al	;@1E521
+	add	byte ptr [bx+si], al	;@1E523
+	add	byte ptr [bx+si], al	;@1E525
+	add	byte ptr [bx+si], al	;@1E527
+	add	byte ptr [bx+si], al	;@1E529
+	add	byte ptr [bx+si], al	;@1E52B
+	add	byte ptr [bx+si], al	;@1E52D
+	add	byte ptr [bx+si], al	;@1E52F
+	add	byte ptr [bx+si], al	;@1E531
+	add	byte ptr [bx+si], al	;@1E533
+	add	byte ptr [bx+si], al	;@1E535
+	add	byte ptr [bx+si], al	;@1E537
+	add	byte ptr [bx+si], al	;@1E539
+	add	byte ptr [bx+si], al	;@1E53B
+	add	byte ptr [bx+si], al	;@1E53D
+	add	byte ptr [bx+si], al	;@1E53F
+	add	byte ptr [bx+si], al	;@1E541
+	add	byte ptr [bx+si], al	;@1E543
+	add	byte ptr [bx+si], al	;@1E545
+	add	byte ptr [bx+si], al	;@1E547
+	add	byte ptr [bx+si], al	;@1E549
+	add	byte ptr [bx+si], al	;@1E54B
+	add	byte ptr [bx+si], al	;@1E54D
+	add	byte ptr [bx+si], al	;@1E54F
+	add	byte ptr [bx+si], al	;@1E551
+	add	byte ptr [bx+si], al	;@1E553
+	add	byte ptr [bx+si], al	;@1E555
+	add	byte ptr [bx+si], al	;@1E557
+	add	byte ptr [bx+si], al	;@1E559
+	add	byte ptr [bx+si], al	;@1E55B
+	add	byte ptr [bx+si], al	;@1E55D
+	add	byte ptr [bx+si], al	;@1E55F
+	add	byte ptr [bx+si], al	;@1E561
+	add	byte ptr [bx+si], al	;@1E563
+	add	byte ptr [bx+si], al	;@1E565
+	add	byte ptr [bx+si], al	;@1E567
+	add	byte ptr [bx+si], al	;@1E569
+	add	byte ptr [bx+si], al	;@1E56B
+	add	byte ptr [bx+si], al	;@1E56D
+	add	byte ptr [bx+si], al	;@1E56F
+	add	byte ptr [bx+si], al	;@1E571
+	add	byte ptr [bx+si], al	;@1E573
+	add	byte ptr [bx+si], al	;@1E575
+	add	byte ptr [bx+si], al	;@1E577
+	add	byte ptr [bx+si], al	;@1E579
+	add	byte ptr [bx+si], al	;@1E57B
+	add	byte ptr [bx+si], al	;@1E57D
+	add	byte ptr [bx+si], al	;@1E57F
+	add	byte ptr [bx+si], al	;@1E581
+	add	byte ptr [bx+si], al	;@1E583
+	add	byte ptr [bx+si], al	;@1E585
+	add	byte ptr [bx+si], al	;@1E587
+	add	byte ptr [bx+si], al	;@1E589
+	add	byte ptr [bx+si], al	;@1E58B
+	add	byte ptr [bx+si], al	;@1E58D
+	add	byte ptr [bx+si], al	;@1E58F
+	add	byte ptr [bx+si], al	;@1E591
+	add	byte ptr [bx+si], al	;@1E593
+	add	byte ptr [bx+si], al	;@1E595
+	add	byte ptr [bx+si], al	;@1E597
+	add	byte ptr [bx+si], al	;@1E599
+	add	byte ptr [bx+si], al	;@1E59B
+	add	byte ptr [bx+si], al	;@1E59D
+	add	byte ptr [bx+si], al	;@1E59F
+	add	byte ptr [bx+si], al	;@1E5A1
+	add	byte ptr [bx+si], al	;@1E5A3
+	add	byte ptr [bx+si], al	;@1E5A5
+	add	byte ptr [bx+si], al	;@1E5A7
+	add	byte ptr [bx+si], al	;@1E5A9
+	add	byte ptr [bx+si], al	;@1E5AB
+	add	byte ptr [bx+si], al	;@1E5AD
+	add	byte ptr [bx+si], al	;@1E5AF
+	add	byte ptr [bx+si], al	;@1E5B1
+	add	byte ptr [bx+si], al	;@1E5B3
+	add	byte ptr [bx+si], al	;@1E5B5
+	add	byte ptr [bx+si], al	;@1E5B7
+	add	byte ptr [bx+si], al	;@1E5B9
+	add	byte ptr [bx+si], al	;@1E5BB
+	add	byte ptr [bx+si], al	;@1E5BD
+	add	byte ptr [bx+si], al	;@1E5BF
+	add	byte ptr [bx+si], al	;@1E5C1
+	add	byte ptr [bx+si], al	;@1E5C3
+	add	byte ptr [bx+si], al	;@1E5C5
+	add	byte ptr [bx+si], al	;@1E5C7
+	add	byte ptr [bx+si], al	;@1E5C9
+	add	byte ptr [bx+si], al	;@1E5CB
+	add	byte ptr [bx+si], al	;@1E5CD
+	add	byte ptr [bx+si], al	;@1E5CF
+	add	byte ptr [bx+si], al	;@1E5D1
+	add	byte ptr [bx+si], al	;@1E5D3
+	add	byte ptr [bx+si], al	;@1E5D5
+	add	byte ptr [bx+si], al	;@1E5D7
+	add	byte ptr [bx+si], al	;@1E5D9
+	add	byte ptr [bx+si], al	;@1E5DB
+	add	byte ptr [bx+si], al	;@1E5DD
+	add	byte ptr [bx+si], al	;@1E5DF
+	add	byte ptr [bx+si], al	;@1E5E1
+	add	byte ptr [bx+si], al	;@1E5E3
+	add	byte ptr [bx+si], al	;@1E5E5
+	add	byte ptr [bx+si], al	;@1E5E7
+	add	byte ptr [bx+si], al	;@1E5E9
+	add	byte ptr [bx+si], al	;@1E5EB
+	add	byte ptr [bx+si], al	;@1E5ED
+	add	byte ptr [bx+si], al	;@1E5EF
+	add	byte ptr [bx+si], al	;@1E5F1
+	add	byte ptr [bx+si], al	;@1E5F3
+	add	byte ptr [bx+si], al	;@1E5F5
+	add	byte ptr [bx+si], al	;@1E5F7
+	add	byte ptr [bx+si], al	;@1E5F9
+	add	byte ptr [bx+si], al	;@1E5FB
+	add	byte ptr [bx+si], al	;@1E5FD
+	add	byte ptr [bx+si], al	;@1E5FF
+	add	byte ptr [bx+si], al	;@1E601
+	add	byte ptr [bx+si], al	;@1E603
+	add	byte ptr [bx+si], al	;@1E605
+	add	byte ptr [bx+si], al	;@1E607
+	add	byte ptr [bx+si], al	;@1E609
+	add	byte ptr [bx+si], al	;@1E60B
+	add	byte ptr [bx+si], al	;@1E60D
+	add	byte ptr [bx+si], al	;@1E60F
+	add	byte ptr [bx+si], al	;@1E611
+	add	byte ptr [bx+si], al	;@1E613
+	add	byte ptr [bx+si], al	;@1E615
+	add	byte ptr [bx+si], al	;@1E617
+	add	byte ptr [bx+si], al	;@1E619
+	add	byte ptr [bx+si], al	;@1E61B
+	add	byte ptr [bx+si], al	;@1E61D
+	add	byte ptr [bx+si], al	;@1E61F
+	add	byte ptr [bx+si], al	;@1E621
+	add	byte ptr [bx+si], al	;@1E623
+	add	byte ptr [bx+si], al	;@1E625
+	add	byte ptr [bx+si], al	;@1E627
+	add	byte ptr [bx+si], al	;@1E629
+	add	byte ptr [bx+si], al	;@1E62B
+	add	byte ptr [bx+si], al	;@1E62D
+	add	byte ptr [bx+si], al	;@1E62F
+	add	byte ptr [bx+si], al	;@1E631
+	add	byte ptr [bx+si], al	;@1E633
+	add	byte ptr [bx+si], al	;@1E635
+	add	byte ptr [bx+si], al	;@1E637
+	add	byte ptr [bx+si], al	;@1E639
+	add	byte ptr [bx+si], al	;@1E63B
+	add	byte ptr [bx+si], al	;@1E63D
+	add	byte ptr [bx+si], al	;@1E63F
+	add	byte ptr [bx+si], al	;@1E641
+	add	byte ptr [bx+si], al	;@1E643
+	add	byte ptr [bx+si], al	;@1E645
+	add	byte ptr [bx+si], al	;@1E647
+	add	byte ptr [bx+si], al	;@1E649
+	add	byte ptr [bx+si], al	;@1E64B
+	add	byte ptr [bx+si], al	;@1E64D
+	add	byte ptr [bx+si], al	;@1E64F
+	add	byte ptr [bx+si], al	;@1E651
+	add	byte ptr [bx+si], al	;@1E653
+	add	byte ptr [bx+si], al	;@1E655
+	add	byte ptr [bx+si], al	;@1E657
+	add	byte ptr [bx+si], al	;@1E659
+	add	byte ptr [bx+si], al	;@1E65B
+	add	byte ptr [bx+si], al	;@1E65D
+	add	byte ptr [bx+si], al	;@1E65F
+	add	byte ptr [bx+si], al	;@1E661
+	add	byte ptr [bx+si], al	;@1E663
+	add	byte ptr [bx+si], al	;@1E665
+	add	byte ptr [bx+si], al	;@1E667
+	add	byte ptr [bx+si], al	;@1E669
+	add	byte ptr [bx+si], al	;@1E66B
+	add	byte ptr [bx+si], al	;@1E66D
+	add	byte ptr [bx+si], al	;@1E66F
+	add	byte ptr [bx+si], al	;@1E671
+	add	byte ptr [bx+si], al	;@1E673
+	add	byte ptr [bx+si], al	;@1E675
+	add	byte ptr [bx+si], al	;@1E677
+	add	byte ptr [bx+si], al	;@1E679
+	add	byte ptr [bx+si], al	;@1E67B
+	add	byte ptr [bx+si], al	;@1E67D
+	add	byte ptr [bx+si], al	;@1E67F
+	add	byte ptr [bx+si], al	;@1E681
+	add	byte ptr [bx+si], al	;@1E683
+	add	byte ptr [bx+si], al	;@1E685
+	add	byte ptr [bx+si], al	;@1E687
+	add	byte ptr [bx+si], al	;@1E689
+	add	byte ptr [bx+si], al	;@1E68B
+	add	byte ptr [bx+si], al	;@1E68D
+	add	byte ptr [bx+si], al	;@1E68F
+	add	byte ptr [bx+si], al	;@1E691
+	add	byte ptr [bx+si], al	;@1E693
+	add	byte ptr [bx+si], al	;@1E695
+	add	byte ptr [bx+si], al	;@1E697
+	add	byte ptr [bx+si], al	;@1E699
+	add	byte ptr [bx+si], al	;@1E69B
+	add	byte ptr [bx+si], al	;@1E69D
+	add	byte ptr [bx+si], al	;@1E69F
+	add	byte ptr [bx+si], al	;@1E6A1
+	add	byte ptr [bx+si], al	;@1E6A3
+	add	byte ptr [bx+si], al	;@1E6A5
+	add	byte ptr [bx+si], al	;@1E6A7
+	add	byte ptr [bx+si], al	;@1E6A9
+	add	byte ptr [bx+si], al	;@1E6AB
+	add	byte ptr [bx+si], al	;@1E6AD
+	add	byte ptr [bx+si], al	;@1E6AF
+	add	byte ptr [bx+si], al	;@1E6B1
+	add	byte ptr [bx+si], al	;@1E6B3
+	add	byte ptr [bx+si], al	;@1E6B5
+	add	byte ptr [bx+si], al	;@1E6B7
+	add	byte ptr [bx+si], al	;@1E6B9
+	add	byte ptr [bx+si], al	;@1E6BB
+	add	byte ptr [bx+si], al	;@1E6BD
+	add	byte ptr [bx+si], al	;@1E6BF
+	add	byte ptr [bx+si], al	;@1E6C1
+	add	byte ptr [bx+si], al	;@1E6C3
+	add	byte ptr [bx+si], al	;@1E6C5
+	add	byte ptr [bx+si], al	;@1E6C7
+	add	byte ptr [bx+si], al	;@1E6C9
+	add	byte ptr [bx+si], al	;@1E6CB
+	add	byte ptr [bx+si], al	;@1E6CD
+	add	byte ptr [bx+si], al	;@1E6CF
+	add	byte ptr [bx+si], al	;@1E6D1
+	add	byte ptr [bx+si], al	;@1E6D3
+	add	byte ptr [bx+si], al	;@1E6D5
+	add	byte ptr [bx+si], al	;@1E6D7
+	add	byte ptr [bx+si], al	;@1E6D9
+	add	byte ptr [bx+si], al	;@1E6DB
+	add	byte ptr [bx+si], al	;@1E6DD
+	add	byte ptr [bx+si], al	;@1E6DF
+	add	byte ptr [bx+si], al	;@1E6E1
+	add	byte ptr [bx+si], al	;@1E6E3
+	add	byte ptr [bx+si], al	;@1E6E5
+	add	byte ptr [bx+si], al	;@1E6E7
+	add	byte ptr [bx+si], al	;@1E6E9
+	add	byte ptr [bx+si], al	;@1E6EB
+	add	byte ptr [bx+si], al	;@1E6ED
+	add	byte ptr [bx+si], al	;@1E6EF
+	add	byte ptr [bx+si], al	;@1E6F1
+	add	byte ptr [bx+si], al	;@1E6F3
+	add	byte ptr [bx+si], al	;@1E6F5
+	add	byte ptr [bx+si], al	;@1E6F7
+	add	byte ptr [bx+si], al	;@1E6F9
+	add	byte ptr [bx+si], al	;@1E6FB
+	add	byte ptr [bx+si], al	;@1E6FD
+	add	byte ptr [bx+si], al	;@1E6FF
+	add	byte ptr [bx+si], al	;@1E701
+	add	byte ptr [bx+si], al	;@1E703
+	add	byte ptr [bx+si], al	;@1E705
+	add	byte ptr [bx+si], al	;@1E707
+	add	byte ptr [bx+si], al	;@1E709
+	add	byte ptr [bx+si], al	;@1E70B
+	add	byte ptr [bx+si], al	;@1E70D
+	add	byte ptr [bx+si], al	;@1E70F
+	add	byte ptr [bx+si], al	;@1E711
+	add	byte ptr [bx+si], al	;@1E713
+	add	byte ptr [bx+si], al	;@1E715
+	add	byte ptr [bx+si], al	;@1E717
+	add	byte ptr [bx+si], al	;@1E719
+	add	byte ptr [bx+si], al	;@1E71B
+	add	byte ptr [bx+si], al	;@1E71D
+	add	byte ptr [bx+si], al	;@1E71F
+	add	byte ptr [bx+si], al	;@1E721
+	add	byte ptr [bx+si], al	;@1E723
+	add	byte ptr [bx+si], al	;@1E725
+	add	byte ptr [bx+si], al	;@1E727
+	add	byte ptr [bx+si], al	;@1E729
+	add	byte ptr [bx+si], al	;@1E72B
+	add	byte ptr [bx+si], al	;@1E72D
+	add	byte ptr [bx+si], al	;@1E72F
+	add	byte ptr [bx+si], al	;@1E731
+	add	byte ptr [bx+si], al	;@1E733
+	add	byte ptr [bx+si], al	;@1E735
+	add	byte ptr [bx+si], al	;@1E737
+	add	byte ptr [bx+si], al	;@1E739
+	add	byte ptr [bx+si], al	;@1E73B
+	add	byte ptr [bx+si], al	;@1E73D
+	add	byte ptr [bx+si], al	;@1E73F
+	add	byte ptr [bx+si], al	;@1E741
+	add	byte ptr [bx+si], al	;@1E743
+	add	byte ptr [bx+si], al	;@1E745
+	add	byte ptr [bx+si], al	;@1E747
+	add	byte ptr [bx+si], al	;@1E749
+	add	byte ptr [bx+si], al	;@1E74B
+	add	byte ptr [bx+si], al	;@1E74D
+	add	byte ptr [bx+si], al	;@1E74F
+	add	byte ptr [bx+si], al	;@1E751
+	add	byte ptr [bx+si], al	;@1E753
+	add	byte ptr [bx+si], al	;@1E755
+	add	byte ptr [bx+si], al	;@1E757
+	add	byte ptr [bx+si], al	;@1E759
+	add	byte ptr [bx+si], al	;@1E75B
+	add	byte ptr [bx+si], al	;@1E75D
+	add	byte ptr [bx+si], al	;@1E75F
+	add	byte ptr [bx+si], al	;@1E761
+	add	byte ptr [bx+si], al	;@1E763
+	add	byte ptr [bx+si], al	;@1E765
+	add	byte ptr [bx+si], al	;@1E767
+	add	byte ptr [bx+si], al	;@1E769
+	add	byte ptr [bx+si], al	;@1E76B
+	add	byte ptr [bx+si], al	;@1E76D
+	add	byte ptr [bx+si], al	;@1E76F
+	add	byte ptr [bx+si], al	;@1E771
+	add	byte ptr [bx+si], al	;@1E773
+	add	byte ptr [bx+si], al	;@1E775
+	add	byte ptr [bx+si], al	;@1E777
+	add	byte ptr [bx+si], al	;@1E779
+	add	byte ptr [bx+si], al	;@1E77B
+	add	byte ptr [bx+si], al	;@1E77D
+	add	byte ptr [bx+si], al	;@1E77F
+	add	byte ptr [bx+si], al	;@1E781
+	add	byte ptr [bx+si], al	;@1E783
+	add	byte ptr [bx+si], al	;@1E785
+	add	byte ptr [bx+si], al	;@1E787
+	add	byte ptr [bx+si], al	;@1E789
+	add	byte ptr [bx+si], al	;@1E78B
+	add	byte ptr [bx+si], al	;@1E78D
+	add	byte ptr [bx+si], al	;@1E78F
+	add	byte ptr [bx+si], al	;@1E791
+	add	byte ptr [bx+si], al	;@1E793
+	add	byte ptr [bx+si], al	;@1E795
+	add	byte ptr [bx+si], al	;@1E797
+	add	byte ptr [bx+si], al	;@1E799
+	add	byte ptr [bx+si], al	;@1E79B
+	add	byte ptr [bx+si], al	;@1E79D
+	add	byte ptr [bx+si], al	;@1E79F
+	add	byte ptr [bx+si], al	;@1E7A1
+	add	byte ptr [bx+si], al	;@1E7A3
+	add	byte ptr [bx+si], al	;@1E7A5
+	add	byte ptr [bx+si], al	;@1E7A7
+	add	byte ptr [bx+si], al	;@1E7A9
+	add	byte ptr [bx+si], al	;@1E7AB
+	add	byte ptr [bx+si], al	;@1E7AD
+	add	byte ptr [bx+si], al	;@1E7AF
+	add	byte ptr [bx+si], al	;@1E7B1
+	add	byte ptr [bx+si], al	;@1E7B3
+	add	byte ptr [bx+si], al	;@1E7B5
+	add	byte ptr [bx+si], al	;@1E7B7
+	add	byte ptr [bx+si], al	;@1E7B9
+	add	byte ptr [bx+si], al	;@1E7BB
+	add	byte ptr [bx+si], al	;@1E7BD
+	add	byte ptr [bx+si], al	;@1E7BF
+	add	byte ptr [bx+si], al	;@1E7C1
+	add	byte ptr [bx+si], al	;@1E7C3
+	add	byte ptr [bx+si], al	;@1E7C5
+	add	byte ptr [bx+si], al	;@1E7C7
+	add	byte ptr [bx+si], al	;@1E7C9
+	add	byte ptr [bx+si], al	;@1E7CB
+	add	byte ptr [bx+si], al	;@1E7CD
+	add	byte ptr [bx+si], al	;@1E7CF
+	add	byte ptr [bx+si], al	;@1E7D1
+	add	byte ptr [bx+si], al	;@1E7D3
+	add	byte ptr [bx+si], al	;@1E7D5
+	add	byte ptr [bx+si], al	;@1E7D7
+	add	byte ptr [bx+si], al	;@1E7D9
+	add	byte ptr [bx+si], al	;@1E7DB
+	add	byte ptr [bx+si], al	;@1E7DD
+	add	byte ptr [bx+si], al	;@1E7DF
+	add	byte ptr [bx+si], al	;@1E7E1
+	add	byte ptr [bx+si], al	;@1E7E3
+	add	byte ptr [bx+si], al	;@1E7E5
+	add	byte ptr [bx+si], al	;@1E7E7
+	add	byte ptr [bx+si], al	;@1E7E9
+	add	byte ptr [bx+si], al	;@1E7EB
+	add	byte ptr [bx+si], al	;@1E7ED
+	add	byte ptr [bx+si], al	;@1E7EF
+	add	byte ptr [bx+si], al	;@1E7F1
+	add	byte ptr [bx+si], al	;@1E7F3
+	add	byte ptr [bx+si], al	;@1E7F5
+	add	byte ptr [bx+si], al	;@1E7F7
+	add	byte ptr [bx+si], al	;@1E7F9
+	add	byte ptr [bx+si], al	;@1E7FB
+	add	byte ptr [bx+si], al	;@1E7FD
+	add	byte ptr [bx+si], al	;@1E7FF
+	add	byte ptr [bx+si], al	;@1E801
+	add	byte ptr [bx+si], al	;@1E803
+	add	byte ptr [bx+si], al	;@1E805
+	add	byte ptr [bx+si], al	;@1E807
+	add	byte ptr [bx+si], al	;@1E809
+	add	byte ptr [bx+si], al	;@1E80B
+	add	byte ptr [bx+si], al	;@1E80D
+	add	byte ptr [bx+si], al	;@1E80F
+	add	byte ptr [bx+si], al	;@1E811
+	add	byte ptr [bx+si], al	;@1E813
+	add	byte ptr [bx+si], al	;@1E815
+	add	byte ptr [bx+si], al	;@1E817
+	add	byte ptr [bx+si], al	;@1E819
+	add	byte ptr [bx+si], al	;@1E81B
+	add	byte ptr [bx+si], al	;@1E81D
+	add	byte ptr [bx+si], al	;@1E81F
+	add	byte ptr [bx+si], al	;@1E821
+	add	byte ptr [bx+si], al	;@1E823
+	add	byte ptr [bx+si], al	;@1E825
+	add	byte ptr [bx+si], al	;@1E827
+	add	byte ptr [bx+si], al	;@1E829
+	add	byte ptr [bx+si], al	;@1E82B
+	add	byte ptr [bx+si], al	;@1E82D
+	add	byte ptr [bx+si], al	;@1E82F
+	add	byte ptr [bx+si], al	;@1E831
+	add	byte ptr [bx+si], al	;@1E833
+	add	byte ptr [bx+si], al	;@1E835
+	add	byte ptr [bx+si], al	;@1E837
+	add	byte ptr [bx+si], al	;@1E839
+	add	byte ptr [bx+si], al	;@1E83B
+	add	byte ptr [bx+si], al	;@1E83D
+	add	byte ptr [bx+si], al	;@1E83F
+	add	byte ptr [bx+si], al	;@1E841
+	add	byte ptr [bx+si], al	;@1E843
+	add	byte ptr [bx+si], al	;@1E845
+	add	byte ptr [bx+si], al	;@1E847
+	add	byte ptr [bx+si], al	;@1E849
+	add	byte ptr [bx+si], al	;@1E84B
+	add	byte ptr [bx+si], al	;@1E84D
+	add	byte ptr [bx+si], al	;@1E84F
+	add	byte ptr [bx+si], al	;@1E851
+	add	byte ptr [bx+si], al	;@1E853
+	add	byte ptr [bx+si], al	;@1E855
+	add	byte ptr [bx+si], al	;@1E857
+	add	byte ptr [bx+si], al	;@1E859
+	add	byte ptr [bx+si], al	;@1E85B
+	add	byte ptr [bx+si], al	;@1E85D
+	add	byte ptr [bx+si], al	;@1E85F
+	add	byte ptr [bx+si], al	;@1E861
+	add	byte ptr [bx+si], al	;@1E863
+	add	byte ptr [bx+si], al	;@1E865
+	add	byte ptr [bx+si], al	;@1E867
+	add	byte ptr [bx+si], al	;@1E869
+	add	byte ptr [bx+si], al	;@1E86B
+	add	byte ptr [bx+si], al	;@1E86D
+	add	byte ptr [bx+si], al	;@1E86F
+	add	byte ptr [bx+si], al	;@1E871
+	add	byte ptr [bx+si], al	;@1E873
+	add	byte ptr [bx+si], al	;@1E875
+	add	byte ptr [bx+si], al	;@1E877
+	add	byte ptr [bx+si], al	;@1E879
+	add	byte ptr [bx+si], al	;@1E87B
+	add	byte ptr [bx+si], al	;@1E87D
+	add	byte ptr [bx+si], al	;@1E87F
+	add	byte ptr [bx+si], al	;@1E881
+	add	byte ptr [bx+si], al	;@1E883
+	add	byte ptr [bx+si], al	;@1E885
+	add	byte ptr [bx+si], al	;@1E887
+	add	byte ptr [bx+si], al	;@1E889
+	add	byte ptr [bx+si], al	;@1E88B
+	add	byte ptr [bx+si], al	;@1E88D
+	add	byte ptr [bx+si], al	;@1E88F
+	add	byte ptr [bx+si], al	;@1E891
+	add	byte ptr [bx+si], al	;@1E893
+	add	byte ptr [bx+si], al	;@1E895
+	add	byte ptr [bx+si], al	;@1E897
+	add	byte ptr [bx+si], al	;@1E899
+	add	byte ptr [bx+si], al	;@1E89B
+	add	byte ptr [bx+si], al	;@1E89D
+	add	byte ptr [bx+si], al	;@1E89F
+	add	byte ptr [bx+si], al	;@1E8A1
+	add	byte ptr [bx+si], al	;@1E8A3
+	add	byte ptr [bx+si], al	;@1E8A5
+	add	byte ptr [bx+si], al	;@1E8A7
+	add	byte ptr [bx+si], al	;@1E8A9
+	add	byte ptr [bx+si], al	;@1E8AB
+	add	byte ptr [bx+si], al	;@1E8AD
+	add	byte ptr [bx+si], al	;@1E8AF
+	add	byte ptr [bx+si], al	;@1E8B1
+	add	byte ptr [bx+si], al	;@1E8B3
+	add	byte ptr [bx+si], al	;@1E8B5
+	add	byte ptr [bx+si], al	;@1E8B7
+	add	byte ptr [bx+si], al	;@1E8B9
+	add	byte ptr [bx+si], al	;@1E8BB
+	add	byte ptr [bx+si], al	;@1E8BD
+	add	byte ptr [bx+si], al	;@1E8BF
+	add	byte ptr [bx+si], al	;@1E8C1
+	add	byte ptr [bx+si], al	;@1E8C3
+	add	byte ptr [bx+si], al	;@1E8C5
+	add	byte ptr [bx+si], al	;@1E8C7
+	add	byte ptr [bx+si], al	;@1E8C9
+	add	byte ptr [bx+si], al	;@1E8CB
+	add	byte ptr [bx+si], al	;@1E8CD
+	add	byte ptr [bx+si], al	;@1E8CF
+	add	byte ptr [bx+si], al	;@1E8D1
+	add	byte ptr [bx+si], al	;@1E8D3
+	add	byte ptr [bx+si], al	;@1E8D5
+	add	byte ptr [bx+si], al	;@1E8D7
+	add	byte ptr [bx+si], al	;@1E8D9
+	add	byte ptr [bx+si], al	;@1E8DB
+	add	byte ptr [bx+si], al	;@1E8DD
+	add	byte ptr [bx+si], al	;@1E8DF
+	add	byte ptr [bx+si], al	;@1E8E1
+	add	byte ptr [bx+si], al	;@1E8E3
+	add	byte ptr [bx+si], al	;@1E8E5
+	add	byte ptr [bx+si], al	;@1E8E7
+	add	byte ptr [bx+si], al	;@1E8E9
+	add	byte ptr [bx+si], al	;@1E8EB
+	add	byte ptr [bx+si], al	;@1E8ED
+	add	byte ptr [bx+si], al	;@1E8EF
+	add	byte ptr [bx+si], al	;@1E8F1
+	add	byte ptr [bx+si], al	;@1E8F3
+	add	byte ptr [bx+si], al	;@1E8F5
+	add	byte ptr [bx+si], al	;@1E8F7
+	add	byte ptr [bx+si], al	;@1E8F9
+	add	byte ptr [bx+si], al	;@1E8FB
+	add	byte ptr [bx+si], al	;@1E8FD
+	add	byte ptr [bx+si], al	;@1E8FF
+	add	byte ptr [bx+si], al	;@1E901
+	add	byte ptr [bx+si], al	;@1E903
+	add	byte ptr [bx+si], al	;@1E905
+	add	byte ptr [bx+si], al	;@1E907
+	add	byte ptr [bx+si], al	;@1E909
+	add	byte ptr [bx+si], al	;@1E90B
+	add	byte ptr [bx+si], al	;@1E90D
+	add	byte ptr [bx+si], al	;@1E90F
+	add	byte ptr [bx+si], al	;@1E911
+	add	byte ptr [bx+si], al	;@1E913
+	add	byte ptr [bx+si], al	;@1E915
+	add	byte ptr [bx+si], al	;@1E917
+	add	byte ptr [bx+si], al	;@1E919
+	add	byte ptr [bx+si], al	;@1E91B
+	add	byte ptr [bx+si], al	;@1E91D
+	add	byte ptr [bx+si], al	;@1E91F
+	add	byte ptr [bx+si], al	;@1E921
+	add	byte ptr [bx+si], al	;@1E923
+	add	byte ptr [bx+si], al	;@1E925
+	add	byte ptr [bx+si], al	;@1E927
+	add	byte ptr [bx+si], al	;@1E929
+	add	byte ptr [bx+si], al	;@1E92B
+	add	byte ptr [bx+si], al	;@1E92D
+	add	byte ptr [bx+si], al	;@1E92F
+	add	byte ptr [bx+si], al	;@1E931
+	add	byte ptr [bx+si], al	;@1E933
+	add	byte ptr [bx+si], al	;@1E935
+	add	byte ptr [bx+si], al	;@1E937
+	add	byte ptr [bx+si], al	;@1E939
+	add	byte ptr [bx+si], al	;@1E93B
+	add	byte ptr [bx+si], al	;@1E93D
+	add	byte ptr [bx+si], al	;@1E93F
+	add	byte ptr [bx+si], al	;@1E941
+	add	byte ptr [bx+si], al	;@1E943
+	add	byte ptr [bx+si], al	;@1E945
+	add	byte ptr [bx+si], al	;@1E947
+	add	byte ptr [bx+si], al	;@1E949
+	add	byte ptr [bx+si], al	;@1E94B
+	add	byte ptr [bx+si], al	;@1E94D
+	add	byte ptr [bx+si], al	;@1E94F
+	add	byte ptr [bx+si], al	;@1E951
+	add	byte ptr [bx+si], al	;@1E953
+	add	byte ptr [bx+si], al	;@1E955
+	add	byte ptr [bx+si], al	;@1E957
+	add	byte ptr [bx+si], al	;@1E959
+	add	byte ptr [bx+si], al	;@1E95B
+	add	byte ptr [bx+si], al	;@1E95D
+	add	byte ptr [bx+si], al	;@1E95F
+	add	byte ptr [bx+si], al	;@1E961
+	add	byte ptr [bx+si], al	;@1E963
+	add	byte ptr [bx+si], al	;@1E965
+	add	byte ptr [bx+si], al	;@1E967
+	add	byte ptr [bx+si], al	;@1E969
+	add	byte ptr [bx+si], al	;@1E96B
+	add	byte ptr [bx+si], al	;@1E96D
+	add	byte ptr [bx+si], al	;@1E96F
+	add	byte ptr [bx+si], al	;@1E971
+	add	byte ptr [bx+si], al	;@1E973
+	add	byte ptr [bx+si], al	;@1E975
+	add	byte ptr [bx+si], al	;@1E977
+	add	byte ptr [bx+si], al	;@1E979
+	add	byte ptr [bx+si], al	;@1E97B
+	add	byte ptr [bx+si], al	;@1E97D
+	add	byte ptr [bx+si], al	;@1E97F
+	add	byte ptr [bx+si], al	;@1E981
+	add	byte ptr [bx+si], al	;@1E983
+	add	byte ptr [bx+si], al	;@1E985
+	add	byte ptr [bx+si], al	;@1E987
+	add	byte ptr [bx+si], al	;@1E989
+	add	byte ptr [bx+si], al	;@1E98B
+	add	byte ptr [bx+si], al	;@1E98D
+	add	byte ptr [bx+si], al	;@1E98F
+	add	byte ptr [bx+si], al	;@1E991
+	add	byte ptr [bx+si], al	;@1E993
+	add	byte ptr [bx+si], al	;@1E995
+	add	byte ptr [bx+si], al	;@1E997
+	add	byte ptr [bx+si], al	;@1E999
+	add	byte ptr [bx+si], al	;@1E99B
+	add	byte ptr [bx+si], al	;@1E99D
+	add	byte ptr [bx+si], al	;@1E99F
+	add	byte ptr [bx+si], al	;@1E9A1
+	add	byte ptr [bx+si], al	;@1E9A3
+	add	byte ptr [bx+si], al	;@1E9A5
+	add	byte ptr [bx+si], al	;@1E9A7
+	add	byte ptr [bx+si], al	;@1E9A9
+	add	byte ptr [bx+si], al	;@1E9AB
+	add	byte ptr [bx+si], al	;@1E9AD
+	add	byte ptr [bx+si], al	;@1E9AF
+	add	byte ptr [bx+si], al	;@1E9B1
+	add	byte ptr [bx+si], al	;@1E9B3
+	add	byte ptr [bx+si], al	;@1E9B5
+	add	byte ptr [bx+si], al	;@1E9B7
+	add	byte ptr [bx+si], al	;@1E9B9
+	add	byte ptr [bx+si], al	;@1E9BB
+	add	byte ptr [bx+si], al	;@1E9BD
+	add	byte ptr [bx+si], al	;@1E9BF
+	add	byte ptr [bx+si], al	;@1E9C1
+	add	byte ptr [bx+si], al	;@1E9C3
+	add	byte ptr [bx+si], al	;@1E9C5
+	add	byte ptr [bx+si], al	;@1E9C7
+	add	byte ptr [bx+si], al	;@1E9C9
+	add	byte ptr [bx+si], al	;@1E9CB
+	add	byte ptr [bx+si], al	;@1E9CD
+	add	byte ptr [bx+si], al	;@1E9CF
+	add	byte ptr [bx+si], al	;@1E9D1
+	add	byte ptr [bx+si], al	;@1E9D3
+	add	byte ptr [bx+si], al	;@1E9D5
+	add	byte ptr [bx+si], al	;@1E9D7
+	add	byte ptr [bx+si], al	;@1E9D9
+	add	byte ptr [bx+si], al	;@1E9DB
+	add	byte ptr [bx+si], al	;@1E9DD
+	add	byte ptr [bx+si], al	;@1E9DF
+	add	byte ptr [bx+si], al	;@1E9E1
+	add	byte ptr [bx+si], al	;@1E9E3
+	add	byte ptr [bx+si], al	;@1E9E5
+	add	byte ptr [bx+si], al	;@1E9E7
+	add	byte ptr [bx+si], al	;@1E9E9
+	add	byte ptr [bx+si], al	;@1E9EB
+	add	byte ptr [bx+si], al	;@1E9ED
+	add	byte ptr [bx+si], al	;@1E9EF
+	add	byte ptr [bx+si], al	;@1E9F1
+	add	byte ptr [bx+si], al	;@1E9F3
+	add	byte ptr [bx+si], al	;@1E9F5
+	add	byte ptr [bx+si], al	;@1E9F7
+	add	byte ptr [bx+si], al	;@1E9F9
+	add	byte ptr [bx+si], al	;@1E9FB
+	add	byte ptr [bx+si], al	;@1E9FD
+	add	byte ptr [bx+si], al	;@1E9FF
+	add	byte ptr [bx+si], al	;@1EA01
+	add	byte ptr [bx+si], al	;@1EA03
+	add	byte ptr [bx+si], al	;@1EA05
+	add	byte ptr [bx+si], al	;@1EA07
+	add	byte ptr [bx+si], al	;@1EA09
+	add	byte ptr [bx+si], al	;@1EA0B
+	add	byte ptr [bx+si], al	;@1EA0D
+	add	byte ptr [bx+si], al	;@1EA0F
+	add	byte ptr [bx+si], al	;@1EA11
+	add	byte ptr [bx+si], al	;@1EA13
+	add	byte ptr [bx+si], al	;@1EA15
+	add	byte ptr [bx+si], al	;@1EA17
+	add	byte ptr [bx+si], al	;@1EA19
+	add	byte ptr [bx+si], al	;@1EA1B
+	add	byte ptr [bx+si], al	;@1EA1D
+	add	byte ptr [bx+si], al	;@1EA1F
+	add	byte ptr [bx+si], al	;@1EA21
+	add	byte ptr [bx+si], al	;@1EA23
+	add	byte ptr [bx+si], al	;@1EA25
+	add	byte ptr [bx+si], al	;@1EA27
+	add	byte ptr [bx+si], al	;@1EA29
+	add	byte ptr [bx+si], al	;@1EA2B
+	add	byte ptr [bx+si], al	;@1EA2D
+	add	byte ptr [bx+si], al	;@1EA2F
+	add	byte ptr [bx+si], al	;@1EA31
+	add	byte ptr [bx+si], al	;@1EA33
+	add	byte ptr [bx+si], al	;@1EA35
+	add	byte ptr [bx+si], al	;@1EA37
+	add	byte ptr [bx+si], al	;@1EA39
+	add	byte ptr [bx+si], al	;@1EA3B
+	add	byte ptr [bx+si], al	;@1EA3D
+	add	byte ptr [bx+si], al	;@1EA3F
+	add	byte ptr [bx+si], al	;@1EA41
+	add	byte ptr [bx+si], al	;@1EA43
+	add	byte ptr [bx+si], al	;@1EA45
+	add	byte ptr [bx+si], al	;@1EA47
+	add	byte ptr [bx+si], al	;@1EA49
+	add	byte ptr [bx+si], al	;@1EA4B
+	add	byte ptr [bx+si], al	;@1EA4D
+	add	byte ptr [bx+si], al	;@1EA4F
+	add	byte ptr [bx+si], al	;@1EA51
+	add	byte ptr [bx+si], al	;@1EA53
+	add	byte ptr [bx+si], al	;@1EA55
+	add	byte ptr [bx+si], al	;@1EA57
+	add	byte ptr [bx+si], al	;@1EA59
+	add	byte ptr [bx+si], al	;@1EA5B
+	add	byte ptr [bx+si], al	;@1EA5D
+	add	byte ptr [bx+si], al	;@1EA5F
+	add	byte ptr [bx+si], al	;@1EA61
+	add	byte ptr [bx+si], al	;@1EA63
+	add	byte ptr [bx+si], al	;@1EA65
+	add	byte ptr [bx+si], al	;@1EA67
+	add	byte ptr [bx+si], al	;@1EA69
+	add	byte ptr [bx+si], al	;@1EA6B
+	add	byte ptr [bx+si], al	;@1EA6D
+	add	byte ptr [bx+si], al	;@1EA6F
+	add	byte ptr [bx+si], al	;@1EA71
+	add	byte ptr [bx+si], al	;@1EA73
+	add	byte ptr [bx+si], al	;@1EA75
+	add	byte ptr [bx+si], al	;@1EA77
+	add	byte ptr [bx+si], al	;@1EA79
+	add	byte ptr [bx+si], al	;@1EA7B
+	add	byte ptr [bx+si], al	;@1EA7D
+	add	byte ptr [bx+si], al	;@1EA7F
+	add	byte ptr [bx+si], al	;@1EA81
+	add	byte ptr [bx+si], al	;@1EA83
+	add	byte ptr [bx+si], al	;@1EA85
+	add	byte ptr [bx+si], al	;@1EA87
+	add	byte ptr [bx+si], al	;@1EA89
+	add	byte ptr [bx+si], al	;@1EA8B
+	add	byte ptr [bx+si], al	;@1EA8D
+	add	byte ptr [bx+si], al	;@1EA8F
+	add	byte ptr [bx+si], al	;@1EA91
+	add	byte ptr [bx+si], al	;@1EA93
+	add	byte ptr [bx+si], al	;@1EA95
+	add	byte ptr [bx+si], al	;@1EA97
+	add	byte ptr [bx+si], al	;@1EA99
+	add	byte ptr [bx+si], al	;@1EA9B
+	add	byte ptr [bx+si], al	;@1EA9D
+	add	byte ptr [bx+si], al	;@1EA9F
+	add	byte ptr [bx+si], al	;@1EAA1
+	add	byte ptr [bx+si], al	;@1EAA3
+	add	byte ptr [bx+si], al	;@1EAA5
+	add	byte ptr [bx+si], al	;@1EAA7
+	add	byte ptr [bx+si], al	;@1EAA9
+	add	byte ptr [bx+si], al	;@1EAAB
+	add	byte ptr [bx+si], al	;@1EAAD
+	add	byte ptr [bx+si], al	;@1EAAF
+	add	byte ptr [bx+si], al	;@1EAB1
+	add	byte ptr [bx+si], al	;@1EAB3
+	add	byte ptr [bx+si], al	;@1EAB5
+	add	byte ptr [bx+si], al	;@1EAB7
+	add	byte ptr [bx+si], al	;@1EAB9
+	add	byte ptr [bx+si], al	;@1EABB
+	add	byte ptr [bx+si], al	;@1EABD
+	add	byte ptr [bx+si], al	;@1EABF
+	add	byte ptr [bx+si], al	;@1EAC1
+	add	byte ptr [bx+si], al	;@1EAC3
+	add	byte ptr [bx+si], al	;@1EAC5
+	add	byte ptr [bx+si], al	;@1EAC7
+	add	byte ptr [bx+si], al	;@1EAC9
+	add	byte ptr [bx+si], al	;@1EACB
+	add	byte ptr [bx+si], al	;@1EACD
+	add	byte ptr [bx+si], al	;@1EACF
+	add	byte ptr [bx+si], al	;@1EAD1
+	add	byte ptr [bx+si], al	;@1EAD3
+	add	byte ptr [bx+si], al	;@1EAD5
+	add	byte ptr [bx+si], al	;@1EAD7
+	add	byte ptr [bx+si], al	;@1EAD9
+	add	byte ptr [bx+si], al	;@1EADB
+	add	byte ptr [bx+si], al	;@1EADD
+	add	byte ptr [bx+si], al	;@1EADF
+	add	byte ptr [bx+si], al	;@1EAE1
+	add	byte ptr [bx+si], al	;@1EAE3
+	add	byte ptr [bx+si], al	;@1EAE5
+	add	byte ptr [bx+si], al	;@1EAE7
+	add	byte ptr [bx+si], al	;@1EAE9
+	add	byte ptr [bx+si], al	;@1EAEB
+	add	byte ptr [bx+si], al	;@1EAED
+	add	byte ptr [bx+si], al	;@1EAEF
+	add	byte ptr [bx+si], al	;@1EAF1
+	add	byte ptr [bx+si], al	;@1EAF3
+	add	byte ptr [bx+si], al	;@1EAF5
+	add	byte ptr [bx+si], al	;@1EAF7
+	add	byte ptr [bx+si], al	;@1EAF9
+	add	byte ptr [bx+si], al	;@1EAFB
+	add	byte ptr [bx+si], al	;@1EAFD
+	add	byte ptr [bx+si], al	;@1EAFF
+	add	byte ptr [bx+si], al	;@1EB01
+	add	byte ptr [bx+si], al	;@1EB03
+	add	byte ptr [bx+si], al	;@1EB05
+	add	byte ptr [bx+si], al	;@1EB07
+	add	byte ptr [bx+si], al	;@1EB09
+	add	byte ptr [bx+si], al	;@1EB0B
+	add	byte ptr [bx+si], al	;@1EB0D
+	add	byte ptr [bx+si], al	;@1EB0F
+	add	byte ptr [bx+si], al	;@1EB11
+	add	byte ptr [bx+si], al	;@1EB13
+	add	byte ptr [bx+si], al	;@1EB15
+	add	byte ptr [bx+si], al	;@1EB17
+	add	byte ptr [bx+si], al	;@1EB19
+	add	byte ptr [bx+si], al	;@1EB1B
+	add	byte ptr [bx+si], al	;@1EB1D
+	add	byte ptr [bx+si], al	;@1EB1F
+	add	byte ptr [bx+si], al	;@1EB21
+	add	byte ptr [bx+si], al	;@1EB23
+	add	byte ptr [bx+si], al	;@1EB25
+	add	byte ptr [bx+si], al	;@1EB27
+	add	byte ptr [bx+si], al	;@1EB29
+	add	byte ptr [bx+si], al	;@1EB2B
+	add	byte ptr [bx+si], al	;@1EB2D
+	add	byte ptr [bx+si], al	;@1EB2F
+	add	byte ptr [bx+si], al	;@1EB31
+	add	byte ptr [bx+si], al	;@1EB33
+	add	byte ptr [bx+si], al	;@1EB35
+	add	byte ptr [bx+si], al	;@1EB37
+	add	byte ptr [bx+si], al	;@1EB39
+	add	byte ptr [bx+si], al	;@1EB3B
+	add	byte ptr [bx+si], al	;@1EB3D
+	add	byte ptr [bx+si], al	;@1EB3F
+	add	byte ptr [bx+si], al	;@1EB41
+	add	byte ptr [bx+si], al	;@1EB43
+	add	byte ptr [bx+si], al	;@1EB45
+	add	byte ptr [bx+si], al	;@1EB47
+	add	byte ptr [bx+si], al	;@1EB49
+	add	byte ptr [bx+si], al	;@1EB4B
+	add	byte ptr [bx+si], al	;@1EB4D
+	add	byte ptr [bx+si], al	;@1EB4F
+	add	byte ptr [bx+si], al	;@1EB51
+	add	byte ptr [bx+si], al	;@1EB53
+	add	byte ptr [bx+si], al	;@1EB55
+	add	byte ptr [bx+si], al	;@1EB57
+	add	byte ptr [bx+si], al	;@1EB59
+	add	byte ptr [bx+si], al	;@1EB5B
+	add	byte ptr [bx+si], al	;@1EB5D
+	add	byte ptr [bx+si], al	;@1EB5F
+	add	byte ptr [bx+si], al	;@1EB61
+	add	byte ptr [bx+si], al	;@1EB63
+	add	byte ptr [bx+si], al	;@1EB65
+	add	byte ptr [bx+si], al	;@1EB67
+	add	byte ptr [bx+si], al	;@1EB69
+	add	byte ptr [bx+si], al	;@1EB6B
+	add	byte ptr [bx+si], al	;@1EB6D
+	add	byte ptr [bx+si], al	;@1EB6F
+	add	byte ptr [bx+si], al	;@1EB71
+	add	byte ptr [bx+si], al	;@1EB73
+	add	byte ptr [bx+si], al	;@1EB75
+	add	byte ptr [bx+si], al	;@1EB77
+	add	byte ptr [bx+si], al	;@1EB79
+	add	byte ptr [bx+si], al	;@1EB7B
+	add	byte ptr [bx+si], al	;@1EB7D
+	add	byte ptr [bx+si], al	;@1EB7F
+	add	byte ptr [bx+si], al	;@1EB81
+	add	byte ptr [bx+si], al	;@1EB83
+	add	byte ptr [bx+si], al	;@1EB85
+	add	byte ptr [bx+si], al	;@1EB87
+	add	byte ptr [bx+si], al	;@1EB89
+	add	byte ptr [bx+si], al	;@1EB8B
+	add	byte ptr [bx+si], al	;@1EB8D
+	add	byte ptr [bx+si], al	;@1EB8F
+	add	byte ptr [bx+si], al	;@1EB91
+	add	byte ptr [bx+si], al	;@1EB93
+	add	byte ptr [bx+si], al	;@1EB95
+	add	byte ptr [bx+si], al	;@1EB97
+	add	byte ptr [bx+si], al	;@1EB99
+	add	byte ptr [bx+si], al	;@1EB9B
+	add	byte ptr [bx+si], al	;@1EB9D
+	add	byte ptr [bx+si], al	;@1EB9F
+	add	byte ptr [bx+si], al	;@1EBA1
+	add	byte ptr [bx+si], al	;@1EBA3
+	add	byte ptr [bx+si], al	;@1EBA5
+	add	byte ptr [bx+si], al	;@1EBA7
+	add	byte ptr [bx+si], al	;@1EBA9
+	add	byte ptr [bx+si], al	;@1EBAB
+	add	byte ptr [bx+si], al	;@1EBAD
+	add	byte ptr [bx+si], al	;@1EBAF
+	add	byte ptr [bx+si], al	;@1EBB1
+	add	byte ptr [bx+si], al	;@1EBB3
+	add	byte ptr [bx+si], al	;@1EBB5
+	add	byte ptr [bx+si], al	;@1EBB7
+	add	byte ptr [bx+si], al	;@1EBB9
+	add	byte ptr [bx+si], al	;@1EBBB
+	add	byte ptr [bx+si], al	;@1EBBD
+	add	byte ptr [bx+si], al	;@1EBBF
+	add	byte ptr [bx+si], al	;@1EBC1
+	add	byte ptr [bx+si], al	;@1EBC3
+	add	byte ptr [bx+si], al	;@1EBC5
+	add	byte ptr [bx+si], al	;@1EBC7
+	add	byte ptr [bx+si], al	;@1EBC9
+	add	byte ptr [bx+si], al	;@1EBCB
+	add	byte ptr [bx+si], al	;@1EBCD
+	add	byte ptr [bx+si], al	;@1EBCF
+	add	byte ptr [bx+si], al	;@1EBD1
+	add	byte ptr [bx+si], al	;@1EBD3
+	add	byte ptr [bx+si], al	;@1EBD5
+	add	byte ptr [bx+si], al	;@1EBD7
+	add	byte ptr [bx+si], al	;@1EBD9
+	add	byte ptr [bx+si], al	;@1EBDB
+	add	byte ptr [bx+si], al	;@1EBDD
+	add	byte ptr [bx+si], al	;@1EBDF
+	add	byte ptr [bx+si], al	;@1EBE1
+	add	byte ptr [bx+si], al	;@1EBE3
+	add	byte ptr [bx+si], al	;@1EBE5
+	add	byte ptr [bx+si], al	;@1EBE7
+	add	byte ptr [bx+si], al	;@1EBE9
+	add	byte ptr [bx+si], al	;@1EBEB
+	add	byte ptr [bx+si], al	;@1EBED
+	add	byte ptr [bx+si], al	;@1EBEF
+	add	byte ptr [bx+si], al	;@1EBF1
+	add	byte ptr [bx+si], al	;@1EBF3
+	add	byte ptr [bx+si], al	;@1EBF5
+	add	byte ptr [bx+si], al	;@1EBF7
+	add	byte ptr [bx+si], al	;@1EBF9
+	add	byte ptr [bx+si], al	;@1EBFB
+	add	byte ptr [bx+si], al	;@1EBFD
+	add	byte ptr [bx+si], al	;@1EBFF
+	add	byte ptr [bx+si], al	;@1EC01
+	add	byte ptr [bx+si], al	;@1EC03
+	add	byte ptr [bx+si], al	;@1EC05
+	add	byte ptr [bx+si], al	;@1EC07
+	add	byte ptr [bx+si], al	;@1EC09
+	add	byte ptr [bx+si], al	;@1EC0B
+	add	byte ptr [bx+si], al	;@1EC0D
+	add	byte ptr [bx+si], al	;@1EC0F
+	add	byte ptr [bx+si], al	;@1EC11
+	add	byte ptr [bx+si], al	;@1EC13
+	add	byte ptr [bx+si], al	;@1EC15
+	add	byte ptr [bx+si], al	;@1EC17
+	add	byte ptr [bx+si], al	;@1EC19
+	add	byte ptr [bx+si], al	;@1EC1B
+	add	byte ptr [bx+si], al	;@1EC1D
+	add	byte ptr [bx+si], al	;@1EC1F
+	add	byte ptr [bx+si], al	;@1EC21
+	add	byte ptr [bx+si], al	;@1EC23
+	add	byte ptr [bx+si], al	;@1EC25
+	add	byte ptr [bx+si], al	;@1EC27
+	add	byte ptr [bx+si], al	;@1EC29
+	add	byte ptr [bx+si], al	;@1EC2B
+	add	byte ptr [bx+si], al	;@1EC2D
+	add	byte ptr [bx+si], al	;@1EC2F
+	add	byte ptr [bx+si], al	;@1EC31
+	add	byte ptr [bx+si], al	;@1EC33
+	add	byte ptr [bx+si], al	;@1EC35
+	add	byte ptr [bx+si], al	;@1EC37
+	add	byte ptr [bx+si], al	;@1EC39
+	add	byte ptr [bx+si], al	;@1EC3B
+	add	byte ptr [bx+si], al	;@1EC3D
+	add	byte ptr [bx+si], al	;@1EC3F
+	add	byte ptr [bx+si], al	;@1EC41
+	add	byte ptr [bx+si], al	;@1EC43
+	add	byte ptr [bx+si], al	;@1EC45
+	add	byte ptr [bx+si], al	;@1EC47
+	add	byte ptr [bx+si], al	;@1EC49
+	add	byte ptr [bx+si], al	;@1EC4B
+	add	byte ptr [bx+si], al	;@1EC4D
+	add	byte ptr [bx+si], al	;@1EC4F
+	add	byte ptr [bx+si], al	;@1EC51
+	add	byte ptr [bx+si], al	;@1EC53
+	add	byte ptr [bx+si], al	;@1EC55
+	add	byte ptr [bx+si], al	;@1EC57
+	add	byte ptr [bx+si], al	;@1EC59
+	add	byte ptr [bx+si], al	;@1EC5B
+	add	byte ptr [bx+si], al	;@1EC5D
+	add	byte ptr [bx+si], al	;@1EC5F
+	add	byte ptr [bx+si], al	;@1EC61
+	add	byte ptr [bx+si], al	;@1EC63
+	add	byte ptr [bx+si], al	;@1EC65
+	add	byte ptr [bx+si], al	;@1EC67
+	add	byte ptr [bx+si], al	;@1EC69
+	add	byte ptr [bx+si], al	;@1EC6B
+	add	byte ptr [bx+si], al	;@1EC6D
+	add	byte ptr [bx+si], al	;@1EC6F
+	add	byte ptr [bx+si], al	;@1EC71
+	add	byte ptr [bx+si], al	;@1EC73
+	add	byte ptr [bx+si], al	;@1EC75
+	add	byte ptr [bx+si], al	;@1EC77
+	add	byte ptr [bx+si], al	;@1EC79
+	add	byte ptr [bx+si], al	;@1EC7B
+	add	byte ptr [bx+si], al	;@1EC7D
+	add	byte ptr [bx+si], al	;@1EC7F
+	add	byte ptr [bx+si], al	;@1EC81
+	add	byte ptr [bx+si], al	;@1EC83
+	add	byte ptr [bx+si], al	;@1EC85
+	add	byte ptr [bx+si], al	;@1EC87
+	add	byte ptr [bx+si], al	;@1EC89
+	add	byte ptr [bx+si], al	;@1EC8B
+	add	byte ptr [bx+si], al	;@1EC8D
+	add	byte ptr [bx+si], al	;@1EC8F
+	add	byte ptr [bx+si], al	;@1EC91
+	add	byte ptr [bx+si], al	;@1EC93
+	add	byte ptr [bx+si], al	;@1EC95
+	add	byte ptr [bx+si], al	;@1EC97
+	add	byte ptr [bx+si], al	;@1EC99
+	add	byte ptr [bx+si], al	;@1EC9B
+	add	byte ptr [bx+si], al	;@1EC9D
+	add	byte ptr [bx+si], al	;@1EC9F
+	add	byte ptr [bx+si], al	;@1ECA1
+	add	byte ptr [bx+si], al	;@1ECA3
+	add	byte ptr [bx+si], al	;@1ECA5
+	add	byte ptr [bx+si], al	;@1ECA7
+	add	byte ptr [bx+si], al	;@1ECA9
+	add	byte ptr [bx+si], al	;@1ECAB
+	add	byte ptr [bx+si], al	;@1ECAD
+	add	byte ptr [bx+si], al	;@1ECAF
+	add	byte ptr [bx+si], al	;@1ECB1
+	add	byte ptr [bx+si], al	;@1ECB3
+	add	byte ptr [bx+si], al	;@1ECB5
+	add	byte ptr [bx+si], al	;@1ECB7
+	add	byte ptr [bx+si], al	;@1ECB9
+	add	byte ptr [bx+si], al	;@1ECBB
+	add	byte ptr [bx+si], al	;@1ECBD
+	add	byte ptr [bx+si], al	;@1ECBF
+	add	byte ptr [bx+si], al	;@1ECC1
+	add	byte ptr [bx+si], al	;@1ECC3
+	add	byte ptr [bx+si], al	;@1ECC5
+	add	byte ptr [bx+si], al	;@1ECC7
+	add	byte ptr [bx+si], al	;@1ECC9
+	add	byte ptr [bx+si], al	;@1ECCB
+	add	byte ptr [bx+si], al	;@1ECCD
+	add	byte ptr [bx+si], al	;@1ECCF
+	add	byte ptr [bx+si], al	;@1ECD1
+	add	byte ptr [bx+si], al	;@1ECD3
+	add	byte ptr [bx+si], al	;@1ECD5
+	add	byte ptr [bx+si], al	;@1ECD7
+	add	byte ptr [bx+si], al	;@1ECD9
+	add	byte ptr [bx+si], al	;@1ECDB
+	add	byte ptr [bx+si], al	;@1ECDD
+	add	byte ptr [bx+si], al	;@1ECDF
+	add	byte ptr [bx+si], al	;@1ECE1
+	add	byte ptr [bx+si], al	;@1ECE3
+	add	byte ptr [bx+si], al	;@1ECE5
+	add	byte ptr [bx+si], al	;@1ECE7
+	add	byte ptr [bx+si], al	;@1ECE9
+	add	byte ptr [bx+si], al	;@1ECEB
+	add	byte ptr [bx+si], al	;@1ECED
+	add	byte ptr [bx+si], al	;@1ECEF
+	add	byte ptr [bx+si], al	;@1ECF1
+	add	byte ptr [bx+si], al	;@1ECF3
+	add	byte ptr [bx+si], al	;@1ECF5
+	add	byte ptr [bx+si], al	;@1ECF7
+	add	byte ptr [bx+si], al	;@1ECF9
+	add	byte ptr [bx+si], al	;@1ECFB
+	add	byte ptr [bx+si], al	;@1ECFD
+	add	byte ptr [bx+si], al	;@1ECFF
+	add	byte ptr [bx+si], al	;@1ED01
+	add	byte ptr [bx+si], al	;@1ED03
+	add	byte ptr [bx+si], al	;@1ED05
+	add	byte ptr [bx+si], al	;@1ED07
+	add	byte ptr [bx+si], al	;@1ED09
+	add	byte ptr [bx+si], al	;@1ED0B
+	add	byte ptr [bx+si], al	;@1ED0D
+	add	byte ptr [bx+si], al	;@1ED0F
+	add	byte ptr [bx+si], al	;@1ED11
+	add	byte ptr [bx+si], al	;@1ED13
+	add	byte ptr [bx+si], al	;@1ED15
+	add	byte ptr [bx+si], al	;@1ED17
+	add	byte ptr [bx+si], al	;@1ED19
+	add	byte ptr [bx+si], al	;@1ED1B
+	add	byte ptr [bx+si], al	;@1ED1D
+	add	byte ptr [bx+si], al	;@1ED1F
+	add	byte ptr [bx+si], al	;@1ED21
+	add	byte ptr [bx+si], al	;@1ED23
+	add	byte ptr [bx+si], al	;@1ED25
+	add	byte ptr [bx+si], al	;@1ED27
+	add	byte ptr [bx+si], al	;@1ED29
+	add	byte ptr [bx+si], al	;@1ED2B
+	add	byte ptr [bx+si], al	;@1ED2D
+	add	byte ptr [bx+si], al	;@1ED2F
+	add	byte ptr [bx+si], al	;@1ED31
+	add	byte ptr [bx+si], al	;@1ED33
+	add	byte ptr [bx+si], al	;@1ED35
+	add	byte ptr [bx+si], al	;@1ED37
+	add	byte ptr [bx+si], al	;@1ED39
+	add	byte ptr [bx+si], al	;@1ED3B
+	add	byte ptr [bx+si], al	;@1ED3D
+	add	byte ptr [bx+si], al	;@1ED3F
+	add	byte ptr [bx+si], al	;@1ED41
+	add	byte ptr [bx+si], al	;@1ED43
+	add	byte ptr [bx+si], al	;@1ED45
+	add	byte ptr [bx+si], al	;@1ED47
+	add	byte ptr [bx+si], al	;@1ED49
+	add	byte ptr [bx+si], al	;@1ED4B
+	add	byte ptr [bx+si], al	;@1ED4D
+	add	byte ptr [bx+si], al	;@1ED4F
+	add	byte ptr [bx+si], al	;@1ED51
+	add	byte ptr [bx+si], al	;@1ED53
+	add	byte ptr [bx+si], al	;@1ED55
+	add	byte ptr [bx+si], al	;@1ED57
+	add	byte ptr [bx+si], al	;@1ED59
+	add	byte ptr [bx+si], al	;@1ED5B
+	add	byte ptr [bx+si], al	;@1ED5D
+	add	byte ptr [bx+si], al	;@1ED5F
+	add	byte ptr [bx+si], al	;@1ED61
+	add	byte ptr [bx+si], al	;@1ED63
+	add	byte ptr [bx+si], al	;@1ED65
+	add	byte ptr [bx+si], al	;@1ED67
+	add	byte ptr [bx+si], al	;@1ED69
+	add	byte ptr [bx+si], al	;@1ED6B
+	add	byte ptr [bx+si], al	;@1ED6D
+	add	byte ptr [bx+si], al	;@1ED6F
+	add	byte ptr [bx+si], al	;@1ED71
+	add	byte ptr [bx+si], al	;@1ED73
+	add	byte ptr [bx+si], al	;@1ED75
+	add	byte ptr [bx+si], al	;@1ED77
+	add	byte ptr [bx+si], al	;@1ED79
+	add	byte ptr [bx+si], al	;@1ED7B
+	add	byte ptr [bx+si], al	;@1ED7D
+	add	byte ptr [bx+si], al	;@1ED7F
+	add	byte ptr [bx+si], al	;@1ED81
+	add	byte ptr [bx+si], al	;@1ED83
+	add	byte ptr [bx+si], al	;@1ED85
+	add	byte ptr [bx+si], al	;@1ED87
+	add	byte ptr [bx+si], al	;@1ED89
+	add	byte ptr [bx+si], al	;@1ED8B
+	add	byte ptr [bx+si], al	;@1ED8D
+	add	byte ptr [bx+si], al	;@1ED8F
+	add	byte ptr [bx+si], al	;@1ED91
+	add	byte ptr [bx+si], al	;@1ED93
+	add	byte ptr [bx+si], al	;@1ED95
+	add	byte ptr [bx+si], al	;@1ED97
+	add	byte ptr [bx+si], al	;@1ED99
+	add	byte ptr [bx+si], al	;@1ED9B
+	add	byte ptr [bx+si], al	;@1ED9D
+	add	byte ptr [bx+si], al	;@1ED9F
+	add	byte ptr [bx+si], al	;@1EDA1
+	add	byte ptr [bx+si], al	;@1EDA3
+	add	byte ptr [bx+si], al	;@1EDA5
+	add	byte ptr [bx+si], al	;@1EDA7
+	add	byte ptr [bx+si], al	;@1EDA9
+	add	byte ptr [bx+si], al	;@1EDAB
+	add	byte ptr [bx+si], al	;@1EDAD
+	add	byte ptr [bx+si], al	;@1EDAF
+	add	byte ptr [bx+si], al	;@1EDB1
+	add	byte ptr [bx+si], al	;@1EDB3
+	add	byte ptr [bx+si], al	;@1EDB5
+	add	byte ptr [bx+si], al	;@1EDB7
+	add	byte ptr [bx+si], al	;@1EDB9
+	add	byte ptr [bx+si], al	;@1EDBB
+	add	byte ptr [bx+si], al	;@1EDBD
+	add	byte ptr [bx+si], al	;@1EDBF
+	add	byte ptr [bx+si], al	;@1EDC1
+	add	byte ptr [bx+si], al	;@1EDC3
+	add	byte ptr [bx+si], al	;@1EDC5
+	add	byte ptr [bx+si], al	;@1EDC7
+	add	byte ptr [bx+si], al	;@1EDC9
+	add	byte ptr [bx+si], al	;@1EDCB
+	add	byte ptr [bx+si], al	;@1EDCD
+	add	byte ptr [bx+si], al	;@1EDCF
+	add	byte ptr [bx+si], al	;@1EDD1
+	add	byte ptr [bx+si], al	;@1EDD3
+	add	byte ptr [bx+si], al	;@1EDD5
+	add	byte ptr [bx+si], al	;@1EDD7
+	add	byte ptr [bx+si], al	;@1EDD9
+	add	byte ptr [bx+si], al	;@1EDDB
+	add	byte ptr [bx+si], al	;@1EDDD
+	add	byte ptr [bx+si], al	;@1EDDF
+	add	byte ptr [bx+si], al	;@1EDE1
+	add	byte ptr [bx+si], al	;@1EDE3
+	add	byte ptr [bx+si], al	;@1EDE5
+	add	byte ptr [bx+si], al	;@1EDE7
+	add	byte ptr [bx+si], al	;@1EDE9
+	add	byte ptr [bx+si], al	;@1EDEB
+	add	byte ptr [bx+si], al	;@1EDED
+	add	byte ptr [bx+si], al	;@1EDEF
+	add	byte ptr [bx+si], al	;@1EDF1
+	add	byte ptr [bx+si], al	;@1EDF3
+	add	byte ptr [bx+si], al	;@1EDF5
+	add	byte ptr [bx+si], al	;@1EDF7
+	add	byte ptr [bx+si], al	;@1EDF9
+	add	byte ptr [bx+si], al	;@1EDFB
+	add	byte ptr [bx+si], al	;@1EDFD
+	add	byte ptr [bx+si], al	;@1EDFF
+	add	byte ptr [bx+si], al	;@1EE01
+	add	byte ptr [bx+si], al	;@1EE03
+	add	byte ptr [bx+si], al	;@1EE05
+	add	byte ptr [bx+si], al	;@1EE07
+	add	byte ptr [bx+si], al	;@1EE09
+	add	byte ptr [bx+si], al	;@1EE0B
+	add	byte ptr [bx+si], al	;@1EE0D
+	add	byte ptr [bx+si], al	;@1EE0F
+	add	byte ptr [bx+si], al	;@1EE11
+	add	byte ptr [bx+si], al	;@1EE13
+	add	byte ptr [bx+si], al	;@1EE15
+	add	byte ptr [bx+si], al	;@1EE17
+	add	byte ptr [bx+si], al	;@1EE19
+	add	byte ptr [bx+si], al	;@1EE1B
+	add	byte ptr [bx+si], al	;@1EE1D
+	add	byte ptr [bx+si], al	;@1EE1F
+	add	byte ptr [bx+si], al	;@1EE21
+	add	byte ptr [bx+si], al	;@1EE23
+	add	byte ptr [bx+si], al	;@1EE25
+	add	byte ptr [bx+si], al	;@1EE27
+	add	byte ptr [bx+si], al	;@1EE29
+	add	byte ptr [bx+si], al	;@1EE2B
+	add	byte ptr [bx+si], al	;@1EE2D
+	add	byte ptr [bx+si], al	;@1EE2F
+	add	byte ptr [bx+si], al	;@1EE31
+	add	byte ptr [bx+si], al	;@1EE33
+	add	byte ptr [bx+si], al	;@1EE35
+	add	byte ptr [bx+si], al	;@1EE37
+	add	byte ptr [bx+si], al	;@1EE39
+	add	byte ptr [bx+si], al	;@1EE3B
+	add	byte ptr [bx+si], al	;@1EE3D
+	add	byte ptr [bx+si], al	;@1EE3F
+	add	byte ptr [bx+si], al	;@1EE41
+	add	byte ptr [bx+si], al	;@1EE43
+	add	byte ptr [bx+si], al	;@1EE45
+	add	byte ptr [bx+si], al	;@1EE47
+	add	byte ptr [bx+si], al	;@1EE49
+	add	byte ptr [bx+si], al	;@1EE4B
+	add	byte ptr [bx+si], al	;@1EE4D
+	add	byte ptr [bx+si], al	;@1EE4F
+	add	byte ptr [bx+si], al	;@1EE51
+	add	byte ptr [bx+si], al	;@1EE53
+	add	byte ptr [bx+si], al	;@1EE55
+	add	byte ptr [bx+si], al	;@1EE57
+	add	byte ptr [bx+si], al	;@1EE59
+	add	byte ptr [bx+si], al	;@1EE5B
+	add	byte ptr [bx+si], al	;@1EE5D
+	add	byte ptr [bx+si], al	;@1EE5F
+	add	byte ptr [bx+si], al	;@1EE61
+	add	byte ptr [bx+si], al	;@1EE63
+	add	byte ptr [bx+si], al	;@1EE65
+	add	byte ptr [bx+si], al	;@1EE67
+	add	byte ptr [bx+si], al	;@1EE69
+	add	byte ptr [bx+si], al	;@1EE6B
+	add	byte ptr [bx+si], al	;@1EE6D
+	add	byte ptr [bx+si], al	;@1EE6F
+	add	byte ptr [bx+si], al	;@1EE71
+	add	byte ptr [bx+si], al	;@1EE73
+	add	byte ptr [bx+si], al	;@1EE75
+	add	byte ptr [bx+si], al	;@1EE77
+	add	byte ptr [bx+si], al	;@1EE79
+	add	byte ptr [bx+si], al	;@1EE7B
+	add	byte ptr [bx+si], al	;@1EE7D
+	add	byte ptr [bx+si], al	;@1EE7F
+	add	byte ptr [bx+si], al	;@1EE81
+	add	byte ptr [bx+si], al	;@1EE83
+	add	byte ptr [bx+si], al	;@1EE85
+	add	byte ptr [bx+si], al	;@1EE87
+	add	byte ptr [bx+si], al	;@1EE89
+	add	byte ptr [bx+si], al	;@1EE8B
+	add	byte ptr [bx+si], al	;@1EE8D
+	add	byte ptr [bx+si], al	;@1EE8F
+	add	byte ptr [bx+si], al	;@1EE91
+	add	byte ptr [bx+si], al	;@1EE93
+	add	byte ptr [bx+si], al	;@1EE95
+	add	byte ptr [bx+si], al	;@1EE97
+	add	byte ptr [bx+si], al	;@1EE99
+	add	byte ptr [bx+si], al	;@1EE9B
+	add	byte ptr [bx+si], al	;@1EE9D
+	add	byte ptr [bx+si], al	;@1EE9F
+	add	byte ptr [bx+si], al	;@1EEA1
+	add	byte ptr [bx+si], al	;@1EEA3
+	add	byte ptr [bx+si], al	;@1EEA5
+	add	byte ptr [bx+si], al	;@1EEA7
+	add	byte ptr [bx+si], al	;@1EEA9
+	add	byte ptr [bx+si], al	;@1EEAB
+	add	byte ptr [bx+si], al	;@1EEAD
+	add	byte ptr [bx+si], al	;@1EEAF
+	add	byte ptr [bx+si], al	;@1EEB1
+	add	byte ptr [bx+si], al	;@1EEB3
+	add	byte ptr [bx+si], al	;@1EEB5
+	add	byte ptr [bx+si], al	;@1EEB7
+	add	byte ptr [bx+si], al	;@1EEB9
+	add	byte ptr [bx+si], al	;@1EEBB
+	add	byte ptr [bx+si], al	;@1EEBD
+	add	byte ptr [bx+si], al	;@1EEBF
+	add	byte ptr [bx+si], al	;@1EEC1
+	add	byte ptr [bx+si], al	;@1EEC3
+	add	byte ptr [bx+si], al	;@1EEC5
+	add	byte ptr [bx+si], al	;@1EEC7
+	add	byte ptr [bx+si], al	;@1EEC9
+	add	byte ptr [bx+si], al	;@1EECB
+	add	byte ptr [bx+si], al	;@1EECD
+	add	byte ptr [bx+si], al	;@1EECF
+	add	byte ptr [bx+si], al	;@1EED1
+	add	byte ptr [bx+si], al	;@1EED3
+	add	byte ptr [bx+si], al	;@1EED5
+	add	byte ptr [bx+si], al	;@1EED7
+	add	byte ptr [bx+si], al	;@1EED9
+	add	byte ptr [bx+si], al	;@1EEDB
+	add	byte ptr [bx+si], al	;@1EEDD
+	add	byte ptr [bx+si], al	;@1EEDF
+	add	byte ptr [bx+si], al	;@1EEE1
+	add	byte ptr [bx+si], al	;@1EEE3
+	add	byte ptr [bx+si], al	;@1EEE5
+	add	byte ptr [bx+si], al	;@1EEE7
+	add	byte ptr [bx+si], al	;@1EEE9
+	add	byte ptr [bx+si], al	;@1EEEB
+	add	byte ptr [bx+si], al	;@1EEED
+	add	byte ptr [bx+si], al	;@1EEEF
+	add	byte ptr [bx+si], al	;@1EEF1
+	add	byte ptr [bx+si], al	;@1EEF3
+	add	byte ptr [bx+si], al	;@1EEF5
+	add	byte ptr [bx+si], al	;@1EEF7
+	add	byte ptr [bx+si], al	;@1EEF9
+	add	byte ptr [bx+si], al	;@1EEFB
+	add	byte ptr [bx+si], al	;@1EEFD
+	add	byte ptr [bx+si], al	;@1EEFF
+	add	byte ptr [bx+si], al	;@1EF01
+	add	byte ptr [bx+si], al	;@1EF03
+	add	byte ptr [bx+si], al	;@1EF05
+	add	byte ptr [bx+si], al	;@1EF07
+	add	byte ptr [bx+si], al	;@1EF09
+	add	byte ptr [bx+si], al	;@1EF0B
+	add	byte ptr [bx+si], al	;@1EF0D
+	add	byte ptr [bx+si], al	;@1EF0F
+	add	byte ptr [bx+si], al	;@1EF11
+	add	byte ptr [bx+si], al	;@1EF13
+	add	byte ptr [bx+si], al	;@1EF15
+	add	byte ptr [bx+si], al	;@1EF17
+	add	byte ptr [bx+si], al	;@1EF19
+	add	byte ptr [bx+si], al	;@1EF1B
+	add	byte ptr [bx+si], al	;@1EF1D
+	add	byte ptr [bx+si], al	;@1EF1F
+	add	byte ptr [bx+si], al	;@1EF21
+	add	byte ptr [bx+si], al	;@1EF23
+	add	byte ptr [bx+si], al	;@1EF25
+	add	byte ptr [bx+si], al	;@1EF27
+	add	byte ptr [bx+si], al	;@1EF29
+	add	byte ptr [bx+si], al	;@1EF2B
+	add	byte ptr [bx+si], al	;@1EF2D
+	add	byte ptr [bx+si], al	;@1EF2F
+	add	byte ptr [bx+si], al	;@1EF31
+	add	byte ptr [bx+si], al	;@1EF33
+	add	byte ptr [bx+si], al	;@1EF35
+	add	byte ptr [bx+si], al	;@1EF37
+	add	byte ptr [bx+si], al	;@1EF39
+	add	byte ptr [bx+si], al	;@1EF3B
+	add	byte ptr [bx+si], al	;@1EF3D
+	add	byte ptr [bx+si], al	;@1EF3F
+	add	byte ptr [bx+si], al	;@1EF41
+	add	byte ptr [bx+si], al	;@1EF43
+	add	byte ptr [bx+si], al	;@1EF45
+	add	byte ptr [bx+si], al	;@1EF47
+	add	byte ptr [bx+si], al	;@1EF49
+	add	byte ptr [bx+si], al	;@1EF4B
+	add	byte ptr [bx+si], al	;@1EF4D
+	add	byte ptr [bx+si], al	;@1EF4F
+	add	byte ptr [bx+si], al	;@1EF51
+	add	byte ptr [bx+si], al	;@1EF53
+	add	byte ptr [bx+si], al	;@1EF55
+	add	byte ptr [bx+si], al	;@1EF57
+	add	byte ptr [bx+si], al	;@1EF59
+	add	byte ptr [bx+si], al	;@1EF5B
+	add	byte ptr [bx+si], al	;@1EF5D
+	add	byte ptr [bx+si], al	;@1EF5F
+	add	byte ptr [bx+si], al	;@1EF61
+	add	byte ptr [bx+si], al	;@1EF63
+	add	byte ptr [bx+si], al	;@1EF65
+	add	byte ptr [bx+si], al	;@1EF67
+	add	byte ptr [bx+si], al	;@1EF69
+	add	byte ptr [bx+si], al	;@1EF6B
+	add	byte ptr [bx+si], al	;@1EF6D
+	add	byte ptr [bx+si], al	;@1EF6F
+	add	byte ptr [bx+si], al	;@1EF71
+	add	byte ptr [bx+si], al	;@1EF73
+	add	byte ptr [bx+si], al	;@1EF75
+	add	byte ptr [bx+si], al	;@1EF77
+	add	byte ptr [bx+si], al	;@1EF79
+	add	byte ptr [bx+si], al	;@1EF7B
+	add	byte ptr [bx+si], al	;@1EF7D
+	add	byte ptr [bx+si], al	;@1EF7F
+	add	byte ptr [bx+si], al	;@1EF81
+	add	byte ptr [bx+si], al	;@1EF83
+	add	byte ptr [bx+si], al	;@1EF85
+	add	byte ptr [bx+si], al	;@1EF87
+	add	byte ptr [bx+si], al	;@1EF89
+	add	byte ptr [bx+si], al	;@1EF8B
+	add	byte ptr [bx+si], al	;@1EF8D
+	add	byte ptr [bx+si], al	;@1EF8F
+	add	byte ptr [bx+si], al	;@1EF91
+	add	byte ptr [bx+si], al	;@1EF93
+	add	byte ptr [bx+si], al	;@1EF95
+	add	byte ptr [bx+si], al	;@1EF97
+	add	byte ptr [bx+si], al	;@1EF99
+	add	byte ptr [bx+si], al	;@1EF9B
+	add	byte ptr [bx+si], al	;@1EF9D
+	add	byte ptr [bx+si], al	;@1EF9F
+	add	byte ptr [bx+si], al	;@1EFA1
+	add	byte ptr [bx+si], al	;@1EFA3
+	add	byte ptr [bx+si], al	;@1EFA5
+	add	byte ptr [bx+si], al	;@1EFA7
+	add	byte ptr [bx+si], al	;@1EFA9
+	add	byte ptr [bx+si], al	;@1EFAB
+	add	byte ptr [bx+si], al	;@1EFAD
+	add	byte ptr [bx+si], al	;@1EFAF
+	add	byte ptr [bx+si], al	;@1EFB1
+	add	byte ptr [bx+si], al	;@1EFB3
+	add	byte ptr [bx+si], al	;@1EFB5
+	add	byte ptr [bx+si], al	;@1EFB7
+	add	byte ptr [bx+si], al	;@1EFB9
+	add	byte ptr [bx+si], al	;@1EFBB
+	add	byte ptr [bx+si], al	;@1EFBD
+	add	byte ptr [bx+si], al	;@1EFBF
+	add	byte ptr [bx+si], al	;@1EFC1
+	add	byte ptr [bx+si], al	;@1EFC3
+	add	byte ptr [bx+si], al	;@1EFC5
+	add	byte ptr [bx+si], al	;@1EFC7
+	add	byte ptr [bx+si], al	;@1EFC9
+	add	byte ptr [bx+si], al	;@1EFCB
+	add	byte ptr [bx+si], al	;@1EFCD
+	add	byte ptr [bx+si], al	;@1EFCF
+	add	byte ptr [bx+si], al	;@1EFD1
+	add	byte ptr [bx+si], al	;@1EFD3
+	add	byte ptr [bx+si], al	;@1EFD5
+	add	byte ptr [bx+si], al	;@1EFD7
+	add	byte ptr [bx+si], al	;@1EFD9
+	add	byte ptr [bx+si], al	;@1EFDB
+	add	byte ptr [bx+si], al	;@1EFDD
+	add	byte ptr [bx+si], al	;@1EFDF
+	add	byte ptr [bx+si], al	;@1EFE1
+	add	byte ptr [bx+si], al	;@1EFE3
+	add	byte ptr [bx+si], al	;@1EFE5
+	add	byte ptr [bx+si], al	;@1EFE7
+	add	byte ptr [bx+si], al	;@1EFE9
+	add	byte ptr [bx+si], al	;@1EFEB
+	add	byte ptr [bx+si], al	;@1EFED
+	add	byte ptr [bx+si], al	;@1EFEF
+	add	byte ptr [bx+si], al	;@1EFF1
+	add	byte ptr [bx+si], al	;@1EFF3
+	add	byte ptr [bx+si], al	;@1EFF5
+	add	byte ptr [bx+si], al	;@1EFF7
+	add	byte ptr [bx+si], al	;@1EFF9
+	add	byte ptr [bx+si], al	;@1EFFB
+	add	byte ptr [bx+si], al	;@1EFFD
+	add	byte ptr [bx+si], al	;@1EFFF
+	add	byte ptr [bx+si], al	;@1F001
+	add	byte ptr [bx+si], al	;@1F003
+	add	byte ptr [bx+si], al	;@1F005
+	add	byte ptr [bx+si], al	;@1F007
+	add	byte ptr [bx+si], al	;@1F009
+	add	byte ptr [bx+si], al	;@1F00B
+	add	byte ptr [bx+si], al	;@1F00D
+	add	byte ptr [bx+si], al	;@1F00F
+	add	byte ptr [bx+si], al	;@1F011
+	add	byte ptr [bx+si], al	;@1F013
+	add	byte ptr [bx+si], al	;@1F015
+	add	byte ptr [bx+si], al	;@1F017
+	add	byte ptr [bx+si], al	;@1F019
+	add	byte ptr [bx+si], al	;@1F01B
+	add	byte ptr [bx+si], al	;@1F01D
+	add	byte ptr [bx+si], al	;@1F01F
+	add	byte ptr [bx+si], al	;@1F021
+	add	byte ptr [bx+si], al	;@1F023
+	add	byte ptr [bx+si], al	;@1F025
+	add	byte ptr [bx+si], al	;@1F027
+	add	byte ptr [bx+si], al	;@1F029
+	add	byte ptr [bx+si], al	;@1F02B
+	add	byte ptr [bx+si], al	;@1F02D
+	add	byte ptr [bx+si], al	;@1F02F
+	add	byte ptr [bx+si], al	;@1F031
+	add	byte ptr [bx+si], al	;@1F033
+	add	byte ptr [bx+si], al	;@1F035
+	add	byte ptr [bx+si], al	;@1F037
+	add	byte ptr [bx+si], al	;@1F039
+	add	byte ptr [bx+si], al	;@1F03B
+	add	byte ptr [bx+si], al	;@1F03D
+	add	byte ptr [bx+si], al	;@1F03F
+	add	byte ptr [bx+si], al	;@1F041
+	add	byte ptr [bx+si], al	;@1F043
+	add	byte ptr [bx+si], al	;@1F045
+	add	byte ptr [bx+si], al	;@1F047
+	add	byte ptr [bx+si], al	;@1F049
+	add	byte ptr [bx+si], al	;@1F04B
+	add	byte ptr [bx+si], al	;@1F04D
+	add	byte ptr [bx+si], al	;@1F04F
+	add	byte ptr [bx+si], al	;@1F051
+	add	byte ptr [bx+si], al	;@1F053
+	add	byte ptr [bx+si], al	;@1F055
+	add	byte ptr [bx+si], al	;@1F057
+	add	byte ptr [bx+si], al	;@1F059
+	add	byte ptr [bx+si], al	;@1F05B
+	add	byte ptr [bx+si], al	;@1F05D
+	add	byte ptr [bx+si], al	;@1F05F
+	add	byte ptr [bx+si], al	;@1F061
+	add	byte ptr [bx+si], al	;@1F063
+	add	byte ptr [bx+si], al	;@1F065
+	add	byte ptr [bx+si], al	;@1F067
+	add	byte ptr [bx+si], al	;@1F069
+	add	byte ptr [bx+si], al	;@1F06B
+	add	byte ptr [bx+si], al	;@1F06D
+	add	byte ptr [bx+si], al	;@1F06F
+	add	byte ptr [bx+si], al	;@1F071
+	add	byte ptr [bx+si], al	;@1F073
+	add	byte ptr [bx+si], al	;@1F075
+	add	byte ptr [bx+si], al	;@1F077
+	add	byte ptr [bx+si], al	;@1F079
+	add	byte ptr [bx+si], al	;@1F07B
+	add	byte ptr [bx+si], al	;@1F07D
+	add	byte ptr [bx+si], al	;@1F07F
+	add	byte ptr [bx+si], al	;@1F081
+	add	byte ptr [bx+si], al	;@1F083
+	add	byte ptr [bx+si], al	;@1F085
+	add	byte ptr [bx+si], al	;@1F087
+	add	byte ptr [bx+si], al	;@1F089
+	add	byte ptr [bx+si], al	;@1F08B
+	add	byte ptr [bx+si], al	;@1F08D
+	add	byte ptr [bx+si], al	;@1F08F
+	add	byte ptr [bx+si], al	;@1F091
+	add	byte ptr [bx+si], al	;@1F093
+	add	byte ptr [bx+si], al	;@1F095
+	add	byte ptr [bx+si], al	;@1F097
+	add	byte ptr [bx+si], al	;@1F099
+	add	byte ptr [bx+si], al	;@1F09B
+	add	byte ptr [bx+si], al	;@1F09D
+	add	byte ptr [bx+si], al	;@1F09F
+	add	byte ptr [bx+si], al	;@1F0A1
+	add	byte ptr [bx+si], al	;@1F0A3
+	add	byte ptr [bx+si], al	;@1F0A5
+	add	byte ptr [bx+si], al	;@1F0A7
+	add	byte ptr [bx+si], al	;@1F0A9
+	add	byte ptr [bx+si], al	;@1F0AB
+	add	byte ptr [bx+si], al	;@1F0AD
+	add	byte ptr [bx+si], al	;@1F0AF
+	add	byte ptr [bx+si], al	;@1F0B1
+	add	byte ptr [bx+si], al	;@1F0B3
+	add	byte ptr [bx+si], al	;@1F0B5
+	add	byte ptr [bx+si], al	;@1F0B7
+	add	byte ptr [bx+si], al	;@1F0B9
+	add	byte ptr [bx+si], al	;@1F0BB
+	add	byte ptr [bx+si], al	;@1F0BD
+	add	byte ptr [bx+si], al	;@1F0BF
+	add	byte ptr [bx+si], al	;@1F0C1
+	add	byte ptr [bx+si], al	;@1F0C3
+	add	byte ptr [bx+si], al	;@1F0C5
+	add	byte ptr [bx+si], al	;@1F0C7
+	add	byte ptr [bx+si], al	;@1F0C9
+	add	byte ptr [bx+si], al	;@1F0CB
+	add	byte ptr [bx+si], al	;@1F0CD
+	add	byte ptr [bx+si], al	;@1F0CF
+	add	byte ptr [bx+si], al	;@1F0D1
+	add	byte ptr [bx+si], al	;@1F0D3
+	add	byte ptr [bx+si], al	;@1F0D5
+	add	byte ptr [bx+si], al	;@1F0D7
+	add	byte ptr [bx+si], al	;@1F0D9
+	add	byte ptr [bx+si], al	;@1F0DB
+	add	byte ptr [bx+si], al	;@1F0DD
+	add	byte ptr [bx+si], al	;@1F0DF
+	add	byte ptr [bx+si], al	;@1F0E1
+	add	byte ptr [bx+si], al	;@1F0E3
+	add	byte ptr [bx+si], al	;@1F0E5
+	add	byte ptr [bx+si], al	;@1F0E7
+	add	byte ptr [bx+si], al	;@1F0E9
+	add	byte ptr [bx+si], al	;@1F0EB
+	add	byte ptr [bx+si], al	;@1F0ED
+	add	byte ptr [bx+si], al	;@1F0EF
+	add	byte ptr [bx+si], al	;@1F0F1
+	add	byte ptr [bx+si], al	;@1F0F3
+	add	byte ptr [bx+si], al	;@1F0F5
+	add	byte ptr [bx+si], al	;@1F0F7
+	add	byte ptr [bx+si], al	;@1F0F9
+	add	byte ptr [bx+si], al	;@1F0FB
+	add	byte ptr [bx+si], al	;@1F0FD
+	add	byte ptr [bx+si], al	;@1F0FF
+	add	byte ptr [bx+si], al	;@1F101
+	add	byte ptr [bx+si], al	;@1F103
+	add	byte ptr [bx+si], al	;@1F105
+	add	byte ptr [bx+si], al	;@1F107
+	add	byte ptr [bx+si], al	;@1F109
+	add	byte ptr [bx+si], al	;@1F10B
+	add	byte ptr [bx+si], al	;@1F10D
+	add	byte ptr [bx+si], al	;@1F10F
+	add	byte ptr [bx+si], al	;@1F111
+	add	byte ptr [bx+si], al	;@1F113
+	add	byte ptr [bx+si], al	;@1F115
+	add	byte ptr [bx+si], al	;@1F117
+	add	byte ptr [bx+si], al	;@1F119
+	add	byte ptr [bx+si], al	;@1F11B
+	add	byte ptr [bx+si], al	;@1F11D
+	add	byte ptr [bx+si], al	;@1F11F
+	add	byte ptr [bx+si], al	;@1F121
+	add	byte ptr [bx+si], al	;@1F123
+	add	byte ptr [bx+si], al	;@1F125
+	add	byte ptr [bx+si], al	;@1F127
+	add	byte ptr [bx+si], al	;@1F129
+	add	byte ptr [bx+si], al	;@1F12B
+	add	byte ptr [bx+si], al	;@1F12D
+	add	byte ptr [bx+si], al	;@1F12F
+	add	byte ptr [bx+si], al	;@1F131
+	add	byte ptr [bx+si], al	;@1F133
+	add	byte ptr [bx+si], al	;@1F135
+	add	byte ptr [bx+si], al	;@1F137
+	add	byte ptr [bx+si], al	;@1F139
+	add	byte ptr [bx+si], al	;@1F13B
+	add	byte ptr [bx+si], al	;@1F13D
+	add	byte ptr [bx+si], al	;@1F13F
+	add	byte ptr [bx+si], al	;@1F141
+	add	byte ptr [bx+si], al	;@1F143
+	add	byte ptr [bx+si], al	;@1F145
+	add	byte ptr [bx+si], al	;@1F147
+	add	byte ptr [bx+si], al	;@1F149
+	add	byte ptr [bx+si], al	;@1F14B
+	add	byte ptr [bx+si], al	;@1F14D
+	add	byte ptr [bx+si], al	;@1F14F
+	add	byte ptr [bx+si], al	;@1F151
+	add	byte ptr [bx+si], al	;@1F153
+	add	byte ptr [bx+si], al	;@1F155
+	add	byte ptr [bx+si], al	;@1F157
+	add	byte ptr [bx+si], al	;@1F159
+	add	byte ptr [bx+si], al	;@1F15B
+	add	byte ptr [bx+si], al	;@1F15D
+	add	byte ptr [bx+si], al	;@1F15F
+	add	byte ptr [bx+si], al	;@1F161
+	add	byte ptr [bx+si], al	;@1F163
+	add	byte ptr [bx+si], al	;@1F165
+	add	byte ptr [bx+si], al	;@1F167
+	add	byte ptr [bx+si], al	;@1F169
+	add	byte ptr [bx+si], al	;@1F16B
+	add	byte ptr [bx+si], al	;@1F16D
+	add	byte ptr [bx+si], al	;@1F16F
+	add	byte ptr [bx+si], al	;@1F171
+	add	byte ptr [bx+si], al	;@1F173
+	add	byte ptr [bx+si], al	;@1F175
+	add	byte ptr [bx+si], al	;@1F177
+	add	byte ptr [bx+si], al	;@1F179
+	add	byte ptr [bx+si], al	;@1F17B
+	add	byte ptr [bx+si], al	;@1F17D
+	add	byte ptr [bx+si], al	;@1F17F
+	add	byte ptr [bx+si], al	;@1F181
+	add	byte ptr [bx+si], al	;@1F183
+	add	byte ptr [bx+si], al	;@1F185
+	add	byte ptr [bx+si], al	;@1F187
+	add	byte ptr [bx+si], al	;@1F189
+	add	byte ptr [bx+si], al	;@1F18B
+	add	byte ptr [bx+si], al	;@1F18D
+	add	byte ptr [bx+si], al	;@1F18F
+	add	byte ptr [bx+si], al	;@1F191
+	add	byte ptr [bx+si], al	;@1F193
+	add	byte ptr [bx+si], al	;@1F195
+	add	byte ptr [bx+si], al	;@1F197
+	add	byte ptr [bx+si], al	;@1F199
+	add	byte ptr [bx+si], al	;@1F19B
+	add	byte ptr [bx+si], al	;@1F19D
+	add	byte ptr [bx+si], al	;@1F19F
+	add	byte ptr [bx+si], al	;@1F1A1
+	add	byte ptr [bx+si], al	;@1F1A3
+	add	byte ptr [bx+si], al	;@1F1A5
+	add	byte ptr [bx+si], al	;@1F1A7
+	add	byte ptr [bx+si], al	;@1F1A9
+	add	byte ptr [bx+si], al	;@1F1AB
+	add	byte ptr [bx+si], al	;@1F1AD
+	add	byte ptr [bx+si], al	;@1F1AF
+	add	byte ptr [bx+si], al	;@1F1B1
+	add	byte ptr [bx+si], al	;@1F1B3
+	add	byte ptr [bx+si], al	;@1F1B5
+	add	byte ptr [bx+si], al	;@1F1B7
+	add	byte ptr [bx+si], al	;@1F1B9
+	add	byte ptr [bx+si], al	;@1F1BB
+	add	byte ptr [bx+si], al	;@1F1BD
+	add	byte ptr [bx+si], al	;@1F1BF
+	add	byte ptr [bx+si], al	;@1F1C1
+	add	byte ptr [bx+si], al	;@1F1C3
+	add	byte ptr [bx+si], al	;@1F1C5
+	add	byte ptr [bx+si], al	;@1F1C7
+	add	byte ptr [bx+si], al	;@1F1C9
+	add	byte ptr [bx+si], al	;@1F1CB
+	add	byte ptr [bx+si], al	;@1F1CD
+	add	byte ptr [bx+si], al	;@1F1CF
+	add	byte ptr [bx+si], al	;@1F1D1
+	add	byte ptr [bx+si], al	;@1F1D3
+	add	byte ptr [bx+si], al	;@1F1D5
+	add	byte ptr [bx+si], al	;@1F1D7
+	add	byte ptr [bx+si], al	;@1F1D9
+	add	byte ptr [bx+si], al	;@1F1DB
+	add	byte ptr [bx+si], al	;@1F1DD
+	add	byte ptr [bx+si], al	;@1F1DF
+	add	byte ptr [bx+si], al	;@1F1E1
+	add	byte ptr [bx+si], al	;@1F1E3
+	add	byte ptr [bx+si], al	;@1F1E5
+	add	byte ptr [bx+si], al	;@1F1E7
+	add	byte ptr [bx+si], al	;@1F1E9
+	add	byte ptr [bx+si], al	;@1F1EB
+	add	byte ptr [bx+si], al	;@1F1ED
+	add	byte ptr [bx+si], al	;@1F1EF
+	add	byte ptr [bx+si], al	;@1F1F1
+	add	byte ptr [bx+si], al	;@1F1F3
+	add	byte ptr [bx+si], al	;@1F1F5
+	add	byte ptr [bx+si], al	;@1F1F7
+	add	byte ptr [bx+si], al	;@1F1F9
+	add	byte ptr [bx+si], al	;@1F1FB
+	add	byte ptr [bx+si], al	;@1F1FD
+	add	byte ptr [bx+si], al	;@1F1FF
+	add	byte ptr [bx+si], al	;@1F201
+	add	byte ptr [bx+si], al	;@1F203
+	add	byte ptr [bx+si], al	;@1F205
+	add	byte ptr [bx+si], al	;@1F207
+	add	byte ptr [bx+si], al	;@1F209
+	add	byte ptr [bx+si], al	;@1F20B
+	add	byte ptr [bx+si], al	;@1F20D
+	add	byte ptr [bx+si], al	;@1F20F
+	add	byte ptr [bx+si], al	;@1F211
+	add	byte ptr [bx+si], al	;@1F213
+	add	byte ptr [bx+si], al	;@1F215
+	add	byte ptr [bx+si], al	;@1F217
+	add	byte ptr [bx+si], al	;@1F219
+	add	byte ptr [bx+si], al	;@1F21B
+	add	byte ptr [bx+si], al	;@1F21D
+	add	byte ptr [bx+si], al	;@1F21F
+	add	byte ptr [bx+si], al	;@1F221
+	add	byte ptr [bx+si], al	;@1F223
+	add	byte ptr [bx+si], al	;@1F225
+	add	byte ptr [bx+si], al	;@1F227
+	add	byte ptr [bx+si], al	;@1F229
+	add	byte ptr [bx+si], al	;@1F22B
+	add	byte ptr [bx+si], al	;@1F22D
+	add	byte ptr [bx+si], al	;@1F22F
+	add	byte ptr [bx+si], al	;@1F231
+	add	byte ptr [bx+si], al	;@1F233
+	add	byte ptr [bx+si], al	;@1F235
+	add	byte ptr [bx+si], al	;@1F237
+	add	byte ptr [bx+si], al	;@1F239
+	add	byte ptr [bx+si], al	;@1F23B
+	add	byte ptr [bx+si], al	;@1F23D
+	add	byte ptr [bx+si], al	;@1F23F
+	add	byte ptr [bx+si], al	;@1F241
+	add	byte ptr [bx+si], al	;@1F243
+	add	byte ptr [bx+si], al	;@1F245
+	add	byte ptr [bx+si], al	;@1F247
+	add	byte ptr [bx+si], al	;@1F249
+	add	byte ptr [bx+si], al	;@1F24B
+	add	byte ptr [bx+si], al	;@1F24D
+	add	byte ptr [bx+si], al	;@1F24F
+	add	byte ptr [bx+si], al	;@1F251
+	add	byte ptr [bx+si], al	;@1F253
+	add	byte ptr [bx+si], al	;@1F255
+	add	byte ptr [bx+si], al	;@1F257
+	add	byte ptr [bx+si], al	;@1F259
+	add	byte ptr [bx+si], al	;@1F25B
+	add	byte ptr [bx+si], al	;@1F25D
+	add	byte ptr [bx+si], al	;@1F25F
+	add	byte ptr [bx+si], al	;@1F261
+	add	byte ptr [bx+si], al	;@1F263
+	add	byte ptr [bx+si], al	;@1F265
+	add	byte ptr [bx+si], al	;@1F267
+	add	byte ptr [bx+si], al	;@1F269
+	add	byte ptr [bx+si], al	;@1F26B
+	add	byte ptr [bx+si], al	;@1F26D
+	add	byte ptr [bx+si], al	;@1F26F
+	add	byte ptr [bx+si], al	;@1F271
+	add	byte ptr [bx+si], al	;@1F273
+	add	byte ptr [bx+si], al	;@1F275
+	add	byte ptr [bx+si], al	;@1F277
+	add	byte ptr [bx+si], al	;@1F279
+	add	byte ptr [bx+si], al	;@1F27B
+	add	byte ptr [bx+si], al	;@1F27D
+	add	byte ptr [bx+si], al	;@1F27F
+	add	byte ptr [bx+si], al	;@1F281
+	add	byte ptr [bx+si], al	;@1F283
+	add	byte ptr [bx+si], al	;@1F285
+	add	byte ptr [bx+si], al	;@1F287
+	add	byte ptr [bx+si], al	;@1F289
+	add	byte ptr [bx+si], al	;@1F28B
+	add	byte ptr [bx+si], al	;@1F28D
+	add	byte ptr [bx+si], al	;@1F28F
+	add	byte ptr [bx+si], al	;@1F291
+	add	byte ptr [bx+si], al	;@1F293
+	add	byte ptr [bx+si], al	;@1F295
+	add	byte ptr [bx+si], al	;@1F297
+	add	byte ptr [bx+si], al	;@1F299
+	add	byte ptr [bx+si], al	;@1F29B
+	add	byte ptr [bx+si], al	;@1F29D
+	add	byte ptr [bx+si], al	;@1F29F
+	add	byte ptr [bx+si], al	;@1F2A1
+	add	byte ptr [bx+si], al	;@1F2A3
+	add	byte ptr [bx+si], al	;@1F2A5
+	add	byte ptr [bx+si], al	;@1F2A7
+	add	byte ptr [bx+si], al	;@1F2A9
+	add	byte ptr [bx+si], al	;@1F2AB
+	add	byte ptr [bx+si], al	;@1F2AD
+	add	byte ptr [bx+si], al	;@1F2AF
+	add	byte ptr [bx+si], al	;@1F2B1
+	add	byte ptr [bx+si], al	;@1F2B3
+	add	byte ptr [bx+si], al	;@1F2B5
+	add	byte ptr [bx+si], al	;@1F2B7
+	add	byte ptr [bx+si], al	;@1F2B9
+	add	byte ptr [bx+si], al	;@1F2BB
+	add	byte ptr [bx+si], al	;@1F2BD
+	add	byte ptr [bx+si], al	;@1F2BF
+	add	byte ptr [bx+si], al	;@1F2C1
+	add	byte ptr [bx+si], al	;@1F2C3
+	add	byte ptr [bx+si], al	;@1F2C5
+	add	byte ptr [bx+si], al	;@1F2C7
+	add	byte ptr [bx+si], al	;@1F2C9
+	add	byte ptr [bx+si], al	;@1F2CB
+	add	byte ptr [bx+si], al	;@1F2CD
+	add	byte ptr [bx+si], al	;@1F2CF
+	add	byte ptr [bx+si], al	;@1F2D1
+	add	byte ptr [bx+si], al	;@1F2D3
+	add	byte ptr [bx+si], al	;@1F2D5
+	add	byte ptr [bx+si], al	;@1F2D7
+	add	byte ptr [bx+si], al	;@1F2D9
+	add	byte ptr [bx+si], al	;@1F2DB
+	add	byte ptr [bx+si], al	;@1F2DD
+	add	byte ptr [bx+si], al	;@1F2DF
+	add	byte ptr [bx+si], al	;@1F2E1
+	add	byte ptr [bx+si], al	;@1F2E3
+	add	byte ptr [bx+si], al	;@1F2E5
+	add	byte ptr [bx+si], al	;@1F2E7
+	add	byte ptr [bx+si], al	;@1F2E9
+	add	byte ptr [bx+si], al	;@1F2EB
+	add	byte ptr [bx+si], al	;@1F2ED
+	add	byte ptr [bx+si], al	;@1F2EF
+	add	byte ptr [bx+si], al	;@1F2F1
+	add	byte ptr [bx+si], al	;@1F2F3
+	add	byte ptr [bx+si], al	;@1F2F5
+	add	byte ptr [bx+si], al	;@1F2F7
+	add	byte ptr [bx+si], al	;@1F2F9
+	add	byte ptr [bx+si], al	;@1F2FB
+	add	byte ptr [bx+si], al	;@1F2FD
+	add	byte ptr [bx+si], al	;@1F2FF
+	add	byte ptr [bx+si], al	;@1F301
+	add	byte ptr [bx+si], al	;@1F303
+	add	byte ptr [bx+si], al	;@1F305
+	add	byte ptr [bx+si], al	;@1F307
+	add	byte ptr [bx+si], al	;@1F309
+	add	byte ptr [bx+si], al	;@1F30B
+	add	byte ptr [bx+si], al	;@1F30D
+	add	byte ptr [bx+si], al	;@1F30F
+	add	byte ptr [bx+si], al	;@1F311
+	add	byte ptr [bx+si], al	;@1F313
+	add	byte ptr [bx+si], al	;@1F315
+	add	byte ptr [bx+si], al	;@1F317
+	add	byte ptr [bx+si], al	;@1F319
+	add	byte ptr [bx+si], al	;@1F31B
+	add	byte ptr [bx+si], al	;@1F31D
+	add	byte ptr [bx+si], al	;@1F31F
+	add	byte ptr [bx+si], al	;@1F321
+	add	byte ptr [bx+si], al	;@1F323
+	add	byte ptr [bx+si], al	;@1F325
+	add	byte ptr [bx+si], al	;@1F327
+	add	byte ptr [bx+si], al	;@1F329
+	add	byte ptr [bx+si], al	;@1F32B
+	add	byte ptr [bx+si], al	;@1F32D
+	add	byte ptr [bx+si], al	;@1F32F
+	add	byte ptr [bx+si], al	;@1F331
+	add	byte ptr [bx+si], al	;@1F333
+	add	byte ptr [bx+si], al	;@1F335
+	add	byte ptr [bx+si], al	;@1F337
+	add	byte ptr [bx+si], al	;@1F339
+	add	byte ptr [bx+si], al	;@1F33B
+	add	byte ptr [bx+si], al	;@1F33D
+	add	byte ptr [bx+si], al	;@1F33F
+	add	byte ptr [bx+si], al	;@1F341
+	add	byte ptr [bx+si], al	;@1F343
+	add	byte ptr [bx+si], al	;@1F345
+	add	byte ptr [bx+si], al	;@1F347
+	add	byte ptr [bx+si], al	;@1F349
+	add	byte ptr [bx+si], al	;@1F34B
+	add	byte ptr [bx+si], al	;@1F34D
+	add	byte ptr [bx+si], al	;@1F34F
+	add	byte ptr [bx+si], al	;@1F351
+	add	byte ptr [bx+si], al	;@1F353
+	add	byte ptr [bx+si], al	;@1F355
+	add	byte ptr [bx+si], al	;@1F357
+	add	byte ptr [bx+si], al	;@1F359
+	add	byte ptr [bx+si], al	;@1F35B
+	add	byte ptr [bx+si], al	;@1F35D
+	add	byte ptr [bx+si], al	;@1F35F
+	add	byte ptr [bx+si], al	;@1F361
+	add	byte ptr [bx+si], al	;@1F363
+	add	byte ptr [bx+si], al	;@1F365
+	add	byte ptr [bx+si], al	;@1F367
+	add	byte ptr [bx+si], al	;@1F369
+	add	byte ptr [bx+si], al	;@1F36B
+	add	byte ptr [bx+si], al	;@1F36D
+	add	byte ptr [bx+si], al	;@1F36F
+	add	byte ptr [bx+si], al	;@1F371
+	add	byte ptr [bx+si], al	;@1F373
+	add	byte ptr [bx+si], al	;@1F375
+	add	byte ptr [bx+si], al	;@1F377
+	add	byte ptr [bx+si], al	;@1F379
+	add	byte ptr [bx+si], al	;@1F37B
+	add	byte ptr [bx+si], al	;@1F37D
+	add	byte ptr [bx+si], al	;@1F37F
+	add	byte ptr [bx+si], al	;@1F381
+	add	byte ptr [bx+si], al	;@1F383
+	add	byte ptr [bx+si], al	;@1F385
+	add	byte ptr [bx+si], al	;@1F387
+	add	byte ptr [bx+si], al	;@1F389
+	add	byte ptr [bx+si], al	;@1F38B
+	add	byte ptr [bx+si], al	;@1F38D
+	add	byte ptr [bx+si], al	;@1F38F
+	add	byte ptr [bx+si], al	;@1F391
+	add	byte ptr [bx+si], al	;@1F393
+	add	byte ptr [bx+si], al	;@1F395
+	add	byte ptr [bx+si], al	;@1F397
+	add	byte ptr [bx+si], al	;@1F399
+	add	byte ptr [bx+si], al	;@1F39B
+	add	byte ptr [bx+si], al	;@1F39D
+	add	byte ptr [bx+si], al	;@1F39F
+	add	byte ptr [bx+si], al	;@1F3A1
+	add	byte ptr [bx+si], al	;@1F3A3
+	add	byte ptr [bx+si], al	;@1F3A5
+	add	byte ptr [bx+si], al	;@1F3A7
+	add	byte ptr [bx+si], al	;@1F3A9
+	add	byte ptr [bx+si], al	;@1F3AB
+	add	byte ptr [bx+si], al	;@1F3AD
+	add	byte ptr [bx+si], al	;@1F3AF
+	add	byte ptr [bx+si], al	;@1F3B1
+	add	byte ptr [bx+si], al	;@1F3B3
+	add	byte ptr [bx+si], al	;@1F3B5
+	add	byte ptr [bx+si], al	;@1F3B7
+	add	byte ptr [bx+si], al	;@1F3B9
+	add	byte ptr [bx+si], al	;@1F3BB
+	add	byte ptr [bx+si], al	;@1F3BD
+	add	byte ptr [bx+si], al	;@1F3BF
+	add	byte ptr [bx+si], al	;@1F3C1
+	add	byte ptr [bx+si], al	;@1F3C3
+	add	byte ptr [bx+si], al	;@1F3C5
+	add	byte ptr [bx+si], al	;@1F3C7
+	add	byte ptr [bx+si], al	;@1F3C9
+	add	byte ptr [bx+si], al	;@1F3CB
+	add	byte ptr [bx+si], al	;@1F3CD
+	add	byte ptr [bx+si], al	;@1F3CF
+	add	byte ptr [bx+si], al	;@1F3D1
+	add	byte ptr [bx+si], al	;@1F3D3
+	add	byte ptr [bx+si], al	;@1F3D5
+	add	byte ptr [bx+si], al	;@1F3D7
+	add	byte ptr [bx+si], al	;@1F3D9
+	add	byte ptr [bx+si], al	;@1F3DB
+	add	byte ptr [bx+si], al	;@1F3DD
+	add	byte ptr [bx+si], al	;@1F3DF
+	add	byte ptr [bx+si], al	;@1F3E1
+	add	byte ptr [bx+si], al	;@1F3E3
+	add	byte ptr [bx+si], al	;@1F3E5
+	add	byte ptr [bx+si], al	;@1F3E7
+	add	byte ptr [bx+si], al	;@1F3E9
+	add	byte ptr [bx+si], al	;@1F3EB
+	add	byte ptr [bx+si], al	;@1F3ED
+	add	byte ptr [bx+si], al	;@1F3EF
+	add	byte ptr [bx+si], al	;@1F3F1
+	add	byte ptr [bx+si], al	;@1F3F3
+	add	byte ptr [bx+si], al	;@1F3F5
+	add	byte ptr [bx+si], al	;@1F3F7
+	add	byte ptr [bx+si], al	;@1F3F9
+	add	byte ptr [bx+si], al	;@1F3FB
+	add	byte ptr [bx+si], al	;@1F3FD
+	add	byte ptr [bx+si], al	;@1F3FF
+	add	byte ptr [bx+si], al	;@1F401
+	add	byte ptr [bx+si], al	;@1F403
+	add	byte ptr [bx+si], al	;@1F405
+	add	byte ptr [bx+si], al	;@1F407
+	add	byte ptr [bx+si], al	;@1F409
+	add	byte ptr [bx+si], al	;@1F40B
+	add	byte ptr [bx+si], al	;@1F40D
+	add	byte ptr [bx+si], al	;@1F40F
+	add	byte ptr [bx+si], al	;@1F411
+	add	byte ptr [bx+si], al	;@1F413
+	add	byte ptr [bx+si], al	;@1F415
+	add	byte ptr [bx+si], al	;@1F417
+	add	byte ptr [bx+si], al	;@1F419
+	add	byte ptr [bx+si], al	;@1F41B
+	add	byte ptr [bx+si], al	;@1F41D
+	add	byte ptr [bx+si], al	;@1F41F
+	add	byte ptr [bx+si], al	;@1F421
+	add	byte ptr [bx+si], al	;@1F423
+	add	byte ptr [bx+si], al	;@1F425
+	add	byte ptr [bx+si], al	;@1F427
+	add	byte ptr [bx+si], al	;@1F429
+	add	byte ptr [bx+si], al	;@1F42B
+	add	byte ptr [bx+si], al	;@1F42D
+	add	byte ptr [bx+si], al	;@1F42F
+	add	byte ptr [bx+si], al	;@1F431
+	add	byte ptr [bx+si], al	;@1F433
+	add	byte ptr [bx+si], al	;@1F435
+	add	byte ptr [bx+si], al	;@1F437
+	add	byte ptr [bx+si], al	;@1F439
+	add	byte ptr [bx+si], al	;@1F43B
+	add	byte ptr [bx+si], al	;@1F43D
+	add	byte ptr [bx+si], al	;@1F43F
+	add	byte ptr [bx+si], al	;@1F441
+	add	byte ptr [bx+si], al	;@1F443
+	add	byte ptr [bx+si], al	;@1F445
+	add	byte ptr [bx+si], al	;@1F447
+	add	byte ptr [bx+si], al	;@1F449
+	add	byte ptr [bx+si], al	;@1F44B
+	add	byte ptr [bx+si], al	;@1F44D
+	add	byte ptr [bx+si], al	;@1F44F
+	add	byte ptr [bx+si], al	;@1F451
+	add	byte ptr [bx+si], al	;@1F453
+	add	byte ptr [bx+si], al	;@1F455
+	add	byte ptr [bx+si], al	;@1F457
+	add	byte ptr [bx+si], al	;@1F459
+	add	byte ptr [bx+si], al	;@1F45B
+	add	byte ptr [bx+si], al	;@1F45D
+	add	byte ptr [bx+si], al	;@1F45F
+	add	byte ptr [bx+si], al	;@1F461
+	add	byte ptr [bx+si], al	;@1F463
+	add	byte ptr [bx+si], al	;@1F465
+	add	byte ptr [bx+si], al	;@1F467
+	add	byte ptr [bx+si], al	;@1F469
+	add	byte ptr [bx+si], al	;@1F46B
+	add	byte ptr [bx+si], al	;@1F46D
+	add	byte ptr [bx+si], al	;@1F46F
+	add	byte ptr [bx+si], al	;@1F471
+	add	byte ptr [bx+si], al	;@1F473
+	add	byte ptr [bx+si], al	;@1F475
+	add	byte ptr [bx+si], al	;@1F477
+	add	byte ptr [bx+si], al	;@1F479
+	add	byte ptr [bx+si], al	;@1F47B
+	add	byte ptr [bx+si], al	;@1F47D
+	add	byte ptr [bx+si], al	;@1F47F
+	add	byte ptr [bx+si], al	;@1F481
+	add	byte ptr [bx+si], al	;@1F483
+	add	byte ptr [bx+si], al	;@1F485
+	add	byte ptr [bx+si], al	;@1F487
+	add	byte ptr [bx+si], al	;@1F489
+	add	byte ptr [bx+si], al	;@1F48B
+	add	byte ptr [bx+si], al	;@1F48D
+	add	byte ptr [bx+si], al	;@1F48F
+	add	byte ptr [bx+si], al	;@1F491
+	add	byte ptr [bx+si], al	;@1F493
+	add	byte ptr [bx+si], al	;@1F495
+	add	byte ptr [bx+si], al	;@1F497
+	add	byte ptr [bx+si], al	;@1F499
+	add	byte ptr [bx+si], al	;@1F49B
+	add	byte ptr [bx+si], al	;@1F49D
+	add	byte ptr [bx+si], al	;@1F49F
+	add	byte ptr [bx+si], al	;@1F4A1
+	add	byte ptr [bx+si], al	;@1F4A3
+	add	byte ptr [bx+si], al	;@1F4A5
+	add	byte ptr [bx+si], al	;@1F4A7
+	add	byte ptr [bx+si], al	;@1F4A9
+	add	byte ptr [bx+si], al	;@1F4AB
+	add	byte ptr [bx+si], al	;@1F4AD
+	add	byte ptr [bx+si], al	;@1F4AF
+	add	byte ptr [bx+si], al	;@1F4B1
+	add	byte ptr [bx+si], al	;@1F4B3
+	add	byte ptr [bx+si], al	;@1F4B5
+	add	byte ptr [bx+si], al	;@1F4B7
+	add	byte ptr [bx+si], al	;@1F4B9
+	add	byte ptr [bx+si], al	;@1F4BB
+	add	byte ptr [bx+si], al	;@1F4BD
+	add	byte ptr [bx+si], al	;@1F4BF
+	add	byte ptr [bx+si], al	;@1F4C1
+	add	byte ptr [bx+si], al	;@1F4C3
+	add	byte ptr [bx+si], al	;@1F4C5
+	add	byte ptr [bx+si], al	;@1F4C7
+	add	byte ptr [bx+si], al	;@1F4C9
+	add	byte ptr [bx+si], al	;@1F4CB
+	add	byte ptr [bx+si], al	;@1F4CD
+	add	byte ptr [bx+si], al	;@1F4CF
+	add	byte ptr [bx+si], al	;@1F4D1
+	add	byte ptr [bx+si], al	;@1F4D3
+	add	byte ptr [bx+si], al	;@1F4D5
+	add	byte ptr [bx+si], al	;@1F4D7
+	add	byte ptr [bx+si], al	;@1F4D9
+	add	byte ptr [bx+si], al	;@1F4DB
+	add	byte ptr [bx+si], al	;@1F4DD
+	add	byte ptr [bx+si], al	;@1F4DF
+	add	byte ptr [bx+si], al	;@1F4E1
+	add	byte ptr [bx+si], al	;@1F4E3
+	add	byte ptr [bx+si], al	;@1F4E5
+	add	byte ptr [bx+si], al	;@1F4E7
+	add	byte ptr [bx+si], al	;@1F4E9
+	add	byte ptr [bx+si], al	;@1F4EB
+	add	byte ptr [bx+si], al	;@1F4ED
+	add	byte ptr [bx+si], al	;@1F4EF
+	add	byte ptr [bx+si], al	;@1F4F1
+	add	byte ptr [bx+si], al	;@1F4F3
+	add	byte ptr [bx+si], al	;@1F4F5
+	add	byte ptr [bx+si], al	;@1F4F7
+	add	byte ptr [bx+si], al	;@1F4F9
+	add	byte ptr [bx+si], al	;@1F4FB
+	add	byte ptr [bx+si], al	;@1F4FD
+	add	byte ptr [bx+si], al	;@1F4FF
+	add	byte ptr [bx+si], al	;@1F501
+	add	byte ptr [bx+si], al	;@1F503
+	add	byte ptr [bx+si], al	;@1F505
+	add	byte ptr [bx+si], al	;@1F507
+	add	byte ptr [bx+si], al	;@1F509
+	add	byte ptr [bx+si], al	;@1F50B
+	add	byte ptr [bx+si], al	;@1F50D
+	add	byte ptr [bx+si], al	;@1F50F
+	add	byte ptr [bx+si], al	;@1F511
+	add	byte ptr [bx+si], al	;@1F513
+	add	byte ptr [bx+si], al	;@1F515
+	add	byte ptr [bx+si], al	;@1F517
+	add	byte ptr [bx+si], al	;@1F519
+	add	byte ptr [bx+si], al	;@1F51B
+	add	byte ptr [bx+si], al	;@1F51D
+	add	byte ptr [bx+si], al	;@1F51F
+	add	byte ptr [bx+si], al	;@1F521
+	add	byte ptr [bx+si], al	;@1F523
+	add	byte ptr [bx+si], al	;@1F525
+	add	byte ptr [bx+si], al	;@1F527
+	add	byte ptr [bx+si], al	;@1F529
+	add	byte ptr [bx+si], al	;@1F52B
+	add	byte ptr [bx+si], al	;@1F52D
+	add	byte ptr [bx+si], al	;@1F52F
+	add	byte ptr [bx+si], al	;@1F531
+	add	byte ptr [bx+si], al	;@1F533
+	add	byte ptr [bx+si], al	;@1F535
+	add	byte ptr [bx+si], al	;@1F537
+	add	byte ptr [bx+si], al	;@1F539
+	add	byte ptr [bx+si], al	;@1F53B
+	add	byte ptr [bx+si], al	;@1F53D
+	add	byte ptr [bx+si], al	;@1F53F
+	add	byte ptr [bx+si], al	;@1F541
+	add	byte ptr [bx+si], al	;@1F543
+	add	byte ptr [bx+si], al	;@1F545
+	add	byte ptr [bx+si], al	;@1F547
+	add	byte ptr [bx+si], al	;@1F549
+	add	byte ptr [bx+si], al	;@1F54B
+	add	byte ptr [bx+si], al	;@1F54D
+	add	byte ptr [bx+si], al	;@1F54F
+	add	byte ptr [bx+si], al	;@1F551
+	add	byte ptr [bx+si], al	;@1F553
+	add	byte ptr [bx+si], al	;@1F555
+	add	byte ptr [bx+si], al	;@1F557
+	add	byte ptr [bx+si], al	;@1F559
+	add	byte ptr [bx+si], al	;@1F55B
+	add	byte ptr [bx+si], al	;@1F55D
+	add	byte ptr [bx+si], al	;@1F55F
+	add	byte ptr [bx+si], al	;@1F561
+	add	byte ptr [bx+si], al	;@1F563
+	add	byte ptr [bx+si], al	;@1F565
+	add	byte ptr [bx+si], al	;@1F567
+	add	byte ptr [bx+si], al	;@1F569
+	add	byte ptr [bx+si], al	;@1F56B
+	add	byte ptr [bx+si], al	;@1F56D
+	add	byte ptr [bx+si], al	;@1F56F
+	add	byte ptr [bx+si], al	;@1F571
+	add	byte ptr [bx+si], al	;@1F573
+	add	byte ptr [bx+si], al	;@1F575
+	add	byte ptr [bx+si], al	;@1F577
+	add	byte ptr [bx+si], al	;@1F579
+	add	byte ptr [bx+si], al	;@1F57B
+	add	byte ptr [bx+si], al	;@1F57D
+	add	byte ptr [bx+si], al	;@1F57F
+	add	byte ptr [bx+si], al	;@1F581
+	add	byte ptr [bx+si], al	;@1F583
+	add	byte ptr [bx+si], al	;@1F585
+	add	byte ptr [bx+si], al	;@1F587
+	add	byte ptr [bx+si], al	;@1F589
+	add	byte ptr [bx+si], al	;@1F58B
+	add	byte ptr [bx+si], al	;@1F58D
+	add	byte ptr [bx+si], al	;@1F58F
+	add	byte ptr [bx+si], al	;@1F591
+	add	byte ptr [bx+si], al	;@1F593
+	add	byte ptr [bx+si], al	;@1F595
+	add	byte ptr [bx+si], al	;@1F597
+	add	byte ptr [bx+si], al	;@1F599
+	add	byte ptr [bx+si], al	;@1F59B
+	add	byte ptr [bx+si], al	;@1F59D
+	add	byte ptr [bx+si], al	;@1F59F
+	add	byte ptr [bx+si], al	;@1F5A1
+	add	byte ptr [bx+si], al	;@1F5A3
+	add	byte ptr [bx+si], al	;@1F5A5
+	add	byte ptr [bx+si], al	;@1F5A7
+	add	byte ptr [bx+si], al	;@1F5A9
+	add	byte ptr [bx+si], al	;@1F5AB
+	add	byte ptr [bx+si], al	;@1F5AD
+	add	byte ptr [bx+si], al	;@1F5AF
+	add	byte ptr [bx+si], al	;@1F5B1
+	add	byte ptr [bx+si], al	;@1F5B3
+	add	byte ptr [bx+si], al	;@1F5B5
+	add	byte ptr [bx+si], al	;@1F5B7
+	add	byte ptr [bx+si], al	;@1F5B9
+	add	byte ptr [bx+si], al	;@1F5BB
+	add	byte ptr [bx+si], al	;@1F5BD
+	add	byte ptr [bx+si], al	;@1F5BF
+	add	byte ptr [bx+si], al	;@1F5C1
+	add	byte ptr [bx+si], al	;@1F5C3
+	add	byte ptr [bx+si], al	;@1F5C5
+	add	byte ptr [bx+si], al	;@1F5C7
+	add	byte ptr [bx+si], al	;@1F5C9
+	add	byte ptr [bx+si], al	;@1F5CB
+	add	byte ptr [bx+si], al	;@1F5CD
+	add	byte ptr [bx+si], al	;@1F5CF
+	add	byte ptr [bx+si], al	;@1F5D1
+	add	byte ptr [bx+si], al	;@1F5D3
+	add	byte ptr [bx+si], al	;@1F5D5
+	add	byte ptr [bx+si], al	;@1F5D7
+	add	byte ptr [bx+si], al	;@1F5D9
+	add	byte ptr [bx+si], al	;@1F5DB
+	add	byte ptr [bx+si], al	;@1F5DD
+	add	byte ptr [bx+si], al	;@1F5DF
+	add	byte ptr [bx+si], al	;@1F5E1
+	add	byte ptr [bx+si], al	;@1F5E3
+	add	byte ptr [bx+si], al	;@1F5E5
+	add	byte ptr [bx+si], al	;@1F5E7
+	add	byte ptr [bx+si], al	;@1F5E9
+	add	byte ptr [bx+si], al	;@1F5EB
+	add	byte ptr [bx+si], al	;@1F5ED
+	add	byte ptr [bx+si], al	;@1F5EF
+	add	byte ptr [bx+si], al	;@1F5F1
+	add	byte ptr [bx+si], al	;@1F5F3
+	add	byte ptr [bx+si], al	;@1F5F5
+	add	byte ptr [bx+si], al	;@1F5F7
+	add	byte ptr [bx+si], al	;@1F5F9
+	add	byte ptr [bx+si], al	;@1F5FB
+	add	byte ptr [bx+si], al	;@1F5FD
+	add	byte ptr [bx+si], al	;@1F5FF
+	add	byte ptr [bx+si], al	;@1F601
+	add	byte ptr [bx+si], al	;@1F603
+	add	byte ptr [bx+si], al	;@1F605
+	add	byte ptr [bx+si], al	;@1F607
+	add	byte ptr [bx+si], al	;@1F609
+	add	byte ptr [bx+si], al	;@1F60B
+	add	byte ptr [bx+si], al	;@1F60D
+	add	byte ptr [bx+si], al	;@1F60F
+	add	byte ptr [bx+si], al	;@1F611
+	add	byte ptr [bx+si], al	;@1F613
+	add	byte ptr [bx+si], al	;@1F615
+	add	byte ptr [bx+si], al	;@1F617
+	add	byte ptr [bx+si], al	;@1F619
+	add	byte ptr [bx+si], al	;@1F61B
+	add	byte ptr [bx+si], al	;@1F61D
+	add	byte ptr [bx+si], al	;@1F61F
+	add	byte ptr [bx+si], al	;@1F621
+	add	byte ptr [bx+si], al	;@1F623
+	add	byte ptr [bx+si], al	;@1F625
+	add	byte ptr [bx+si], al	;@1F627
+	add	byte ptr [bx+si], al	;@1F629
+	add	byte ptr [bx+si], al	;@1F62B
+	add	byte ptr [bx+si], al	;@1F62D
+	add	byte ptr [bx+si], al	;@1F62F
+	add	byte ptr [bx+si], al	;@1F631
+	add	byte ptr [bx+si], al	;@1F633
+	add	byte ptr [bx+si], al	;@1F635
+	add	byte ptr [bx+si], al	;@1F637
+	add	byte ptr [bx+si], al	;@1F639
+	add	byte ptr [bx+si], al	;@1F63B
+	add	byte ptr [bx+si], al	;@1F63D
+	add	byte ptr [bx+si], al	;@1F63F
+	add	byte ptr [bx+si], al	;@1F641
+	add	byte ptr [bx+si], al	;@1F643
+	add	byte ptr [bx+si], al	;@1F645
+	add	byte ptr [bx+si], al	;@1F647
+	add	byte ptr [bx+si], al	;@1F649
+	add	byte ptr [bx+si], al	;@1F64B
+	add	byte ptr [bx+si], al	;@1F64D
+	add	byte ptr [bx+si], al	;@1F64F
+	add	byte ptr [bx+si], al	;@1F651
+	add	byte ptr [bx+si], al	;@1F653
+	add	byte ptr [bx+si], al	;@1F655
+	add	byte ptr [bx+si], al	;@1F657
+	add	byte ptr [bx+si], al	;@1F659
+	add	byte ptr [bx+si], al	;@1F65B
+	add	byte ptr [bx+si], al	;@1F65D
+	add	byte ptr [bx+si], al	;@1F65F
+	add	byte ptr [bx+si], al	;@1F661
+	add	byte ptr [bx+si], al	;@1F663
+	add	byte ptr [bx+si], al	;@1F665
+	add	byte ptr [bx+si], al	;@1F667
+	add	byte ptr [bx+si], al	;@1F669
+	add	byte ptr [bx+si], al	;@1F66B
+	add	byte ptr [bx+si], al	;@1F66D
+	add	byte ptr [bx+si], al	;@1F66F
+	add	byte ptr [bx+si], al	;@1F671
+	add	byte ptr [bx+si], al	;@1F673
+	add	byte ptr [bx+si], al	;@1F675
+	add	byte ptr [bx+si], al	;@1F677
+	add	byte ptr [bx+si], al	;@1F679
+	add	byte ptr [bx+si], al	;@1F67B
+	add	byte ptr [bx+si], al	;@1F67D
+	add	byte ptr [bx+si], al	;@1F67F
+	add	byte ptr [bx+si], al	;@1F681
+	add	byte ptr [bx+si], al	;@1F683
+	add	byte ptr [bx+si], al	;@1F685
+	add	byte ptr [bx+si], al	;@1F687
+	add	byte ptr [bx+si], al	;@1F689
+	add	byte ptr [bx+si], al	;@1F68B
+	add	byte ptr [bx+si], al	;@1F68D
+	add	byte ptr [bx+si], al	;@1F68F
+	add	byte ptr [bx+si], al	;@1F691
+	add	byte ptr [bx+si], al	;@1F693
+	add	byte ptr [bx+si], al	;@1F695
+	add	byte ptr [bx+si], al	;@1F697
+	add	byte ptr [bx+si], al	;@1F699
+	add	byte ptr [bx+si], al	;@1F69B
+	add	byte ptr [bx+si], al	;@1F69D
+	add	byte ptr [bx+si], al	;@1F69F
+	add	byte ptr [bx+si], al	;@1F6A1
+	add	byte ptr [bx+si], al	;@1F6A3
+	add	byte ptr [bx+si], al	;@1F6A5
+	add	byte ptr [bx+si], al	;@1F6A7
+	add	byte ptr [bx+si], al	;@1F6A9
+	add	byte ptr [bx+si], al	;@1F6AB
+	add	byte ptr [bx+si], al	;@1F6AD
+	add	byte ptr [bx+si], al	;@1F6AF
+	add	byte ptr [bx+si], al	;@1F6B1
+	add	byte ptr [bx+si], al	;@1F6B3
+	add	byte ptr [bx+si], al	;@1F6B5
+	add	byte ptr [bx+si], al	;@1F6B7
+	add	byte ptr [bx+si], al	;@1F6B9
+	add	byte ptr [bx+si], al	;@1F6BB
+	add	byte ptr [bx+si], al	;@1F6BD
+	add	byte ptr [bx+si], al	;@1F6BF
+	add	byte ptr [bx+si], al	;@1F6C1
+	add	byte ptr [bx+si], al	;@1F6C3
+	add	byte ptr [bx+si], al	;@1F6C5
+	add	byte ptr [bx+si], al	;@1F6C7
+	add	byte ptr [bx+si], al	;@1F6C9
+	add	byte ptr [bx+si], al	;@1F6CB
+	add	byte ptr [bx+si], al	;@1F6CD
+	add	byte ptr [bx+si], al	;@1F6CF
+	add	byte ptr [bx+si], al	;@1F6D1
+	add	byte ptr [bx+si], al	;@1F6D3
+	add	byte ptr [bx+si], al	;@1F6D5
+	add	byte ptr [bx+si], al	;@1F6D7
+	add	byte ptr [bx+si], al	;@1F6D9
+	add	byte ptr [bx+si], al	;@1F6DB
+	add	byte ptr [bx+si], al	;@1F6DD
+	add	byte ptr [bx+si], al	;@1F6DF
+	add	byte ptr [bx+si], al	;@1F6E1
+	add	byte ptr [bx+si], al	;@1F6E3
+	add	byte ptr [bx+si], al	;@1F6E5
+	add	byte ptr [bx+si], al	;@1F6E7
+	add	byte ptr [bx+si], al	;@1F6E9
+	add	byte ptr [bx+si], al	;@1F6EB
+	add	byte ptr [bx+si], al	;@1F6ED
+	add	byte ptr [bx+si], al	;@1F6EF
+	add	byte ptr [bx+si], al	;@1F6F1
+	add	byte ptr [bx+si], al	;@1F6F3
+	add	byte ptr [bx+si], al	;@1F6F5
+	add	byte ptr [bx+si], al	;@1F6F7
+	add	byte ptr [bx+si], al	;@1F6F9
+	add	byte ptr [bx+si], al	;@1F6FB
+	add	byte ptr [bx+si], al	;@1F6FD
+	add	byte ptr [bx+si], al	;@1F6FF
+	add	byte ptr [bx+si], al	;@1F701
+	add	byte ptr [bx+si], al	;@1F703
+	add	byte ptr [bx+si], al	;@1F705
+	add	byte ptr [bx+si], al	;@1F707
+	add	byte ptr [bx+si], al	;@1F709
+	add	byte ptr [bx+si], al	;@1F70B
+	add	byte ptr [bx+si], al	;@1F70D
+	add	byte ptr [bx+si], al	;@1F70F
+	add	byte ptr [bx+si], al	;@1F711
+	add	byte ptr [bx+si], al	;@1F713
+	add	byte ptr [bx+si], al	;@1F715
+	add	byte ptr [bx+si], al	;@1F717
+	add	byte ptr [bx+si], al	;@1F719
+	add	byte ptr [bx+si], al	;@1F71B
+	add	byte ptr [bx+si], al	;@1F71D
+	add	byte ptr [bx+si], al	;@1F71F
+	add	byte ptr [bx+si], al	;@1F721
+	add	byte ptr [bx+si], al	;@1F723
+	add	byte ptr [bx+si], al	;@1F725
+	add	byte ptr [bx+si], al	;@1F727
+	add	byte ptr [bx+si], al	;@1F729
+	add	byte ptr [bx+si], al	;@1F72B
+	add	byte ptr [bx+si], al	;@1F72D
+	add	byte ptr [bx+si], al	;@1F72F
+	add	byte ptr [bx+si], al	;@1F731
+	add	byte ptr [bx+si], al	;@1F733
+	add	byte ptr [bx+si], al	;@1F735
+	add	byte ptr [bx+si], al	;@1F737
+	add	byte ptr [bx+si], al	;@1F739
+	add	byte ptr [bx+si], al	;@1F73B
+	add	byte ptr [bx+si], al	;@1F73D
+	add	byte ptr [bx+si], al	;@1F73F
+	add	byte ptr [bx+si], al	;@1F741
+	add	byte ptr [bx+si], al	;@1F743
+	add	byte ptr [bx+si], al	;@1F745
+	add	byte ptr [bx+si], al	;@1F747
+	add	byte ptr [bx+si], al	;@1F749
+	add	byte ptr [bx+si], al	;@1F74B
+	add	byte ptr [bx+si], al	;@1F74D
+	add	byte ptr [bx+si], al	;@1F74F
+	add	byte ptr [bx+si], al	;@1F751
+	add	byte ptr [bx+si], al	;@1F753
+	add	byte ptr [bx+si], al	;@1F755
+	add	byte ptr [bx+si], al	;@1F757
+	add	byte ptr [bx+si], al	;@1F759
+	add	byte ptr [bx+si], al	;@1F75B
+	add	byte ptr [bx+si], al	;@1F75D
+	add	byte ptr [bx+si], al	;@1F75F
+	add	byte ptr [bx+si], al	;@1F761
+	add	byte ptr [bx+si], al	;@1F763
+	add	byte ptr [bx+si], al	;@1F765
+	add	byte ptr [bx+si], al	;@1F767
+	add	byte ptr [bx+si], al	;@1F769
+	add	byte ptr [bx+si], al	;@1F76B
+	add	byte ptr [bx+si], al	;@1F76D
+	add	byte ptr [bx+si], al	;@1F76F
+	add	byte ptr [bx+si], al	;@1F771
+	add	byte ptr [bx+si], al	;@1F773
+	add	byte ptr [bx+si], al	;@1F775
+	add	byte ptr [bx+si], al	;@1F777
+	add	byte ptr [bx+si], al	;@1F779
+	add	byte ptr [bx+si], al	;@1F77B
+	add	byte ptr [bx+si], al	;@1F77D
+	add	byte ptr [bx+si], al	;@1F77F
+	add	byte ptr [bx+si], al	;@1F781
+	add	byte ptr [bx+si], al	;@1F783
+	add	byte ptr [bx+si], al	;@1F785
+	add	byte ptr [bx+si], al	;@1F787
+	add	byte ptr [bx+si], al	;@1F789
+	add	byte ptr [bx+si], al	;@1F78B
+	add	byte ptr [bx+si], al	;@1F78D
+	add	byte ptr [bx+si], al	;@1F78F
+	add	byte ptr [bx+si], al	;@1F791
+	add	byte ptr [bx+si], al	;@1F793
+	add	byte ptr [bx+si], al	;@1F795
+	add	byte ptr [bx+si], al	;@1F797
+	add	byte ptr [bx+si], al	;@1F799
+	add	byte ptr [bx+si], al	;@1F79B
+	add	byte ptr [bx+si], al	;@1F79D
+	add	byte ptr [bx+si], al	;@1F79F
+	add	byte ptr [bx+si], al	;@1F7A1
+	add	byte ptr [bx+si], al	;@1F7A3
+	add	byte ptr [bx+si], al	;@1F7A5
+	add	byte ptr [bx+si], al	;@1F7A7
+	add	byte ptr [bx+si], al	;@1F7A9
+	add	byte ptr [bx+si], al	;@1F7AB
+	add	byte ptr [bx+si], al	;@1F7AD
+	add	byte ptr [bx+si], al	;@1F7AF
+	add	byte ptr [bx+si], al	;@1F7B1
+	add	byte ptr [bx+si], al	;@1F7B3
+	add	byte ptr [bx+si], al	;@1F7B5
+	add	byte ptr [bx+si], al	;@1F7B7
+	add	byte ptr [bx+si], al	;@1F7B9
+	add	byte ptr [bx+si], al	;@1F7BB
+	add	byte ptr [bx+si], al	;@1F7BD
+	add	byte ptr [bx+si], al	;@1F7BF
+	add	byte ptr [bx+si], al	;@1F7C1
+	add	byte ptr [bx+si], al	;@1F7C3
+	add	byte ptr [bx+si], al	;@1F7C5
+	add	byte ptr [bx+si], al	;@1F7C7
+	add	byte ptr [bx+si], al	;@1F7C9
+	add	byte ptr [bx+si], al	;@1F7CB
+	add	byte ptr [bx+si], al	;@1F7CD
+	add	byte ptr [bx+si], al	;@1F7CF
+	add	byte ptr [bx+si], al	;@1F7D1
+	add	byte ptr [bx+si], al	;@1F7D3
+	add	byte ptr [bx+si], al	;@1F7D5
+	add	byte ptr [bx+si], al	;@1F7D7
+	add	byte ptr [bx+si], al	;@1F7D9
+	add	byte ptr [bx+si], al	;@1F7DB
+	add	byte ptr [bx+si], al	;@1F7DD
+	add	byte ptr [bx+si], al	;@1F7DF
+	add	byte ptr [bx+si], al	;@1F7E1
+	add	byte ptr [bx+si], al	;@1F7E3
+	add	byte ptr [bx+si], al	;@1F7E5
+	add	byte ptr [bx+si], al	;@1F7E7
+	add	byte ptr [bx+si], al	;@1F7E9
+	add	byte ptr [bx+si], al	;@1F7EB
+	add	byte ptr [bx+si], al	;@1F7ED
+	add	byte ptr [bx+si], al	;@1F7EF
+	add	byte ptr [bx+si], al	;@1F7F1
+	add	byte ptr [bx+si], al	;@1F7F3
+	add	byte ptr [bx+si], al	;@1F7F5
+	add	byte ptr [bx+si], al	;@1F7F7
+	add	byte ptr [bx+si], al	;@1F7F9
+	add	byte ptr [bx+si], al	;@1F7FB
+	add	byte ptr [bx+si], al	;@1F7FD
+	add	byte ptr [bx+si], al	;@1F7FF
+	add	byte ptr [bx+si], al	;@1F801
+	add	byte ptr [bx+si], al	;@1F803
+	add	byte ptr [bx+si], al	;@1F805
+	add	byte ptr [bx+si], al	;@1F807
+	add	byte ptr [bx+si], al	;@1F809
+	add	byte ptr [bx+si], al	;@1F80B
+	add	byte ptr [bx+si], al	;@1F80D
+	add	byte ptr [bx+si], al	;@1F80F
+	add	byte ptr [bx+si], al	;@1F811
+	add	byte ptr [bx+si], al	;@1F813
+	add	byte ptr [bx+si], al	;@1F815
+	add	byte ptr [bx+si], al	;@1F817
+	add	byte ptr [bx+si], al	;@1F819
+	add	byte ptr [bx+si], al	;@1F81B
+	add	byte ptr [bx+si], al	;@1F81D
+	add	byte ptr [bx+si], al	;@1F81F
+	add	byte ptr [bx+si], al	;@1F821
+	add	byte ptr [bx+si], al	;@1F823
+	add	byte ptr [bx+si], al	;@1F825
+	add	byte ptr [bx+si], al	;@1F827
+	add	byte ptr [bx+si], al	;@1F829
+	add	byte ptr [bx+si], al	;@1F82B
+	add	byte ptr [bx+si], al	;@1F82D
+	add	byte ptr [bx+si], al	;@1F82F
+	add	byte ptr [bx+si], al	;@1F831
+	add	byte ptr [bx+si], al	;@1F833
+	add	byte ptr [bx+si], al	;@1F835
+	add	byte ptr [bx+si], al	;@1F837
+	add	byte ptr [bx+si], al	;@1F839
+	add	byte ptr [bx+si], al	;@1F83B
+	add	byte ptr [bx+si], al	;@1F83D
+	add	byte ptr [bx+si], al	;@1F83F
+	add	byte ptr [bx+si], al	;@1F841
+	add	byte ptr [bx+si], al	;@1F843
+	add	byte ptr [bx+si], al	;@1F845
+	add	byte ptr [bx+si], al	;@1F847
+	add	byte ptr [bx+si], al	;@1F849
+	add	byte ptr [bx+si], al	;@1F84B
+	add	byte ptr [bx+si], al	;@1F84D
+	add	byte ptr [bx+si], al	;@1F84F
+	add	byte ptr [bx+si], al	;@1F851
+	add	byte ptr [bx+si], al	;@1F853
+	add	byte ptr [bx+si], al	;@1F855
+	add	byte ptr [bx+si], al	;@1F857
+	add	byte ptr [bx+si], al	;@1F859
+	add	byte ptr [bx+si], al	;@1F85B
+	add	byte ptr [bx+si], al	;@1F85D
+	add	byte ptr [bx+si], al	;@1F85F
+	add	byte ptr [bx+si], al	;@1F861
+	add	byte ptr [bx+si], al	;@1F863
+	add	byte ptr [bx+si], al	;@1F865
+	add	byte ptr [bx+si], al	;@1F867
+	add	byte ptr [bx+si], al	;@1F869
+	add	byte ptr [bx+si], al	;@1F86B
+	add	byte ptr [bx+si], al	;@1F86D
+	add	byte ptr [bx+si], al	;@1F86F
+	add	byte ptr [bx+si], al	;@1F871
+	add	byte ptr [bx+si], al	;@1F873
+	add	byte ptr [bx+si], al	;@1F875
+	add	byte ptr [bx+si], al	;@1F877
+	add	byte ptr [bx+si], al	;@1F879
+	add	byte ptr [bx+si], al	;@1F87B
+	add	byte ptr [bx+si], al	;@1F87D
+	add	byte ptr [bx+si], al	;@1F87F
+	add	byte ptr [bx+si], al	;@1F881
+	add	byte ptr [bx+si], al	;@1F883
+	add	byte ptr [bx+si], al	;@1F885
+	add	byte ptr [bx+si], al	;@1F887
+	add	byte ptr [bx+si], al	;@1F889
+	add	byte ptr [bx+si], al	;@1F88B
+	add	byte ptr [bx+si], al	;@1F88D
+	add	byte ptr [bx+si], al	;@1F88F
+	add	byte ptr [bx+si], al	;@1F891
+	add	byte ptr [bx+si], al	;@1F893
+	add	byte ptr [bx+si], al	;@1F895
+	add	byte ptr [bx+si], al	;@1F897
+	add	byte ptr [bx+si], al	;@1F899
+	add	byte ptr [bx+si], al	;@1F89B
+	add	byte ptr [bx+si], al	;@1F89D
+	add	byte ptr [bx+si], al	;@1F89F
+	add	byte ptr [bx+si], al	;@1F8A1
+	add	byte ptr [bx+si], al	;@1F8A3
+	add	byte ptr [bx+si], al	;@1F8A5
+	add	byte ptr [bx+si], al	;@1F8A7
+	add	byte ptr [bx+si], al	;@1F8A9
+	add	byte ptr [bx+si], al	;@1F8AB
+	add	byte ptr [bx+si], al	;@1F8AD
+	add	byte ptr [bx+si], al	;@1F8AF
+	add	byte ptr [bx+si], al	;@1F8B1
+	add	byte ptr [bx+si], al	;@1F8B3
+	add	byte ptr [bx+si], al	;@1F8B5
+	add	byte ptr [bx+si], al	;@1F8B7
+	add	byte ptr [bx+si], al	;@1F8B9
+	add	byte ptr [bx+si], al	;@1F8BB
+	add	byte ptr [bx+si], al	;@1F8BD
+	add	byte ptr [bx+si], al	;@1F8BF
+	add	byte ptr [bx+si], al	;@1F8C1
+	add	byte ptr [bx+si], al	;@1F8C3
+	add	byte ptr [bx+si], al	;@1F8C5
+	add	byte ptr [bx+si], al	;@1F8C7
+	add	byte ptr [bx+si], al	;@1F8C9
+	add	byte ptr [bx+si], al	;@1F8CB
+	add	byte ptr [bx+si], al	;@1F8CD
+	add	byte ptr [bx+si], al	;@1F8CF
+	add	byte ptr [bx+si], al	;@1F8D1
+	add	byte ptr [bx+si], al	;@1F8D3
+	add	byte ptr [bx+si], al	;@1F8D5
+	add	byte ptr [bx+si], al	;@1F8D7
+	add	byte ptr [bx+si], al	;@1F8D9
+	add	byte ptr [bx+si], al	;@1F8DB
+	add	byte ptr [bx+si], al	;@1F8DD
+	add	byte ptr [bx+si], al	;@1F8DF
+	add	byte ptr [bx+si], al	;@1F8E1
+	add	byte ptr [bx+si], al	;@1F8E3
+	add	byte ptr [bx+si], al	;@1F8E5
+	add	byte ptr [bx+si], al	;@1F8E7
+	add	byte ptr [bx+si], al	;@1F8E9
+	add	byte ptr [bx+si], al	;@1F8EB
+	add	byte ptr [bx+si], al	;@1F8ED
+	add	byte ptr [bx+si], al	;@1F8EF
+	add	byte ptr [bx+si], al	;@1F8F1
+	add	byte ptr [bx+si], al	;@1F8F3
+	add	byte ptr [bx+si], al	;@1F8F5
+	add	byte ptr [bx+si], al	;@1F8F7
+	add	byte ptr [bx+si], al	;@1F8F9
+	add	byte ptr [bx+si], al	;@1F8FB
+	add	byte ptr [bx+si], al	;@1F8FD
+	add	byte ptr [bx+si], al	;@1F8FF
+	add	byte ptr [bx+si], al	;@1F901
+	add	byte ptr [bx+si], al	;@1F903
+	add	byte ptr [bx+si], al	;@1F905
+	add	byte ptr [bx+si], al	;@1F907
+	add	byte ptr [bx+si], al	;@1F909
+	add	byte ptr [bx+si], al	;@1F90B
+	add	byte ptr [bx+si], al	;@1F90D
+	add	byte ptr [bx+si], al	;@1F90F
+	add	byte ptr [bx+si], al	;@1F911
+	add	byte ptr [bx+si], al	;@1F913
+	add	byte ptr [bx+si], al	;@1F915
+	add	byte ptr [bx+si], al	;@1F917
+	add	byte ptr [bx+si], al	;@1F919
+	add	byte ptr [bx+si], al	;@1F91B
+	add	byte ptr [bx+si], al	;@1F91D
+	add	byte ptr [bx+si], al	;@1F91F
+	add	byte ptr [bx+si], al	;@1F921
+	add	byte ptr [bx+si], al	;@1F923
+	add	byte ptr [bx+si], al	;@1F925
+	add	byte ptr [bx+si], al	;@1F927
+	add	byte ptr [bx+si], al	;@1F929
+	add	byte ptr [bx+si], al	;@1F92B
+	add	byte ptr [bx+si], al	;@1F92D
+	add	byte ptr [bx+si], al	;@1F92F
+	add	byte ptr [bx+si], al	;@1F931
+	add	byte ptr [bx+si], al	;@1F933
+	add	byte ptr [bx+si], al	;@1F935
+	add	byte ptr [bx+si], al	;@1F937
+	add	byte ptr [bx+si], al	;@1F939
+	add	byte ptr [bx+si], al	;@1F93B
+	add	byte ptr [bx+si], al	;@1F93D
+	add	byte ptr [bx+si], al	;@1F93F
+	add	byte ptr [bx+si], al	;@1F941
+	add	byte ptr [bx+si], al	;@1F943
+	add	byte ptr [bx+si], al	;@1F945
+	add	byte ptr [bx+si], al	;@1F947
+	add	byte ptr [bx+si], al	;@1F949
+	add	byte ptr [bx+si], al	;@1F94B
+	add	byte ptr [bx+si], al	;@1F94D
+	add	byte ptr [bx+si], al	;@1F94F
+	add	byte ptr [bx+si], al	;@1F951
+	add	byte ptr [bx+si], al	;@1F953
+	add	byte ptr [bx+si], al	;@1F955
+	add	byte ptr [bx+si], al	;@1F957
+	add	byte ptr [bx+si], al	;@1F959
+	add	byte ptr [bx+si], al	;@1F95B
+	add	byte ptr [bx+si], al	;@1F95D
+	add	byte ptr [bx+si], al	;@1F95F
+	add	byte ptr [bx+si], al	;@1F961
+	add	byte ptr [bx+si], al	;@1F963
+	add	byte ptr [bx+si], al	;@1F965
+	add	byte ptr [bx+si], al	;@1F967
+	add	byte ptr [bx+si], al	;@1F969
+	add	byte ptr [bx+si], al	;@1F96B
+	add	byte ptr [bx+si], al	;@1F96D
+	add	byte ptr [bx+si], al	;@1F96F
+	add	byte ptr [bx+si], al	;@1F971
+	add	byte ptr [bx+si], al	;@1F973
+	add	byte ptr [bx+si], al	;@1F975
+	add	byte ptr [bx+si], al	;@1F977
+	add	byte ptr [bx+si], al	;@1F979
+	add	byte ptr [bx+si], al	;@1F97B
+	add	byte ptr [bx+si], al	;@1F97D
+	add	byte ptr [bx+si], al	;@1F97F
+	add	byte ptr [bx+si], al	;@1F981
+	add	byte ptr [bx+si], al	;@1F983
+	add	byte ptr [bx+si], al	;@1F985
+	add	byte ptr [bx+si], al	;@1F987
+	add	byte ptr [bx+si], al	;@1F989
+	add	byte ptr [bx+si], al	;@1F98B
+	add	byte ptr [bx+si], al	;@1F98D
+	add	byte ptr [bx+si], al	;@1F98F
+	add	byte ptr [bx+si], al	;@1F991
+	add	byte ptr [bx+si], al	;@1F993
+	add	byte ptr [bx+si], al	;@1F995
+	add	byte ptr [bx+si], al	;@1F997
+	add	byte ptr [bx+si], al	;@1F999
+	add	byte ptr [bx+si], al	;@1F99B
+	add	byte ptr [bx+si], al	;@1F99D
+	add	byte ptr [bx+si], al	;@1F99F
+	add	byte ptr [bx+si], al	;@1F9A1
+	add	byte ptr [bx+si], al	;@1F9A3
+	add	byte ptr [bx+si], al	;@1F9A5
+	add	byte ptr [bx+si], al	;@1F9A7
+	add	byte ptr [bx+si], al	;@1F9A9
+	add	byte ptr [bx+si], al	;@1F9AB
+	add	byte ptr [bx+si], al	;@1F9AD
+	add	byte ptr [bx+si], al	;@1F9AF
+	add	byte ptr [bx+si], al	;@1F9B1
+	add	byte ptr [bx+si], al	;@1F9B3
+	add	byte ptr [bx+si], al	;@1F9B5
+	add	byte ptr [bx+si], al	;@1F9B7
+	add	byte ptr [bx+si], al	;@1F9B9
+	add	byte ptr [bx+si], al	;@1F9BB
+	add	byte ptr [bx+si], al	;@1F9BD
+	add	byte ptr [bx+si], al	;@1F9BF
+	add	byte ptr [bx+si], al	;@1F9C1
+	add	byte ptr [bx+si], al	;@1F9C3
+	add	byte ptr [bx+si], al	;@1F9C5
+	add	byte ptr [bx+si], al	;@1F9C7
+	add	byte ptr [bx+si], al	;@1F9C9
+	add	byte ptr [bx+si], al	;@1F9CB
+	add	byte ptr [bx+si], al	;@1F9CD
+	add	byte ptr [bx+si], al	;@1F9CF
+	add	byte ptr [bx+si], al	;@1F9D1
+	add	byte ptr [bx+si], al	;@1F9D3
+	add	byte ptr [bx+si], al	;@1F9D5
+	add	byte ptr [bx+si], al	;@1F9D7
+	add	byte ptr [bx+si], al	;@1F9D9
+	add	byte ptr [bx+si], al	;@1F9DB
+	add	byte ptr [bx+si], al	;@1F9DD
+	add	byte ptr [bx+si], al	;@1F9DF
+	add	byte ptr [bx+si], al	;@1F9E1
+	add	byte ptr [bx+si], al	;@1F9E3
+	add	byte ptr [bx+si], al	;@1F9E5
+	add	byte ptr [bx+si], al	;@1F9E7
+	add	byte ptr [bx+si], al	;@1F9E9
+	add	byte ptr [bx+si], al	;@1F9EB
+	add	byte ptr [bx+si], al	;@1F9ED
+	add	byte ptr [bx+si], al	;@1F9EF
+	add	byte ptr [bx+si], al	;@1F9F1
+	add	byte ptr [bx+si], al	;@1F9F3
+	add	byte ptr [bx+si], al	;@1F9F5
+	add	byte ptr [bx+si], al	;@1F9F7
+	add	byte ptr [bx+si], al	;@1F9F9
+	add	byte ptr [bx+si], al	;@1F9FB
+	add	byte ptr [bx+si], al	;@1F9FD
+	add	byte ptr [bx+si], al	;@1F9FF
+	add	byte ptr [bx+si], al	;@1FA01
+	add	byte ptr [bx+si], al	;@1FA03
+	add	byte ptr [bx+si], al	;@1FA05
+	add	byte ptr [bx+si], al	;@1FA07
+	add	byte ptr [bx+si], al	;@1FA09
+	add	byte ptr [bx+si], al	;@1FA0B
+	add	byte ptr [bx+si], al	;@1FA0D
+	add	byte ptr [bx+si], al	;@1FA0F
+	add	byte ptr [bx+si], al	;@1FA11
+	add	byte ptr [bx+si], al	;@1FA13
+	add	byte ptr [bx+si], al	;@1FA15
+	add	byte ptr [bx+si], al	;@1FA17
+	add	byte ptr [bx+si], al	;@1FA19
+	add	byte ptr [bx+si], al	;@1FA1B
+	add	byte ptr [bx+si], al	;@1FA1D
+	add	byte ptr [bx+si], al	;@1FA1F
+	add	byte ptr [bx+si], al	;@1FA21
+	add	byte ptr [bx+si], al	;@1FA23
+	add	byte ptr [bx+si], al	;@1FA25
+	add	byte ptr [bx+si], al	;@1FA27
+	add	byte ptr [bx+si], al	;@1FA29
+	add	byte ptr [bx+si], al	;@1FA2B
+	add	byte ptr [bx+si], al	;@1FA2D
+	add	byte ptr [bx+si], al	;@1FA2F
+	add	byte ptr [bx+si], al	;@1FA31
+	add	byte ptr [bx+si], al	;@1FA33
+	add	byte ptr [bx+si], al	;@1FA35
+	add	byte ptr [bx+si], al	;@1FA37
+	add	byte ptr [bx+si], al	;@1FA39
+	add	byte ptr [bx+si], al	;@1FA3B
+	add	byte ptr [bx+si], al	;@1FA3D
+	add	byte ptr [bx+si], al	;@1FA3F
+	add	byte ptr [bx+si], al	;@1FA41
+	add	byte ptr [bx+si], al	;@1FA43
+	add	byte ptr [bx+si], al	;@1FA45
+	add	byte ptr [bx+si], al	;@1FA47
+	add	byte ptr [bx+si], al	;@1FA49
+	add	byte ptr [bx+si], al	;@1FA4B
+	add	byte ptr [bx+si], al	;@1FA4D
+	add	byte ptr [bx+si], al	;@1FA4F
+	add	byte ptr [bx+si], al	;@1FA51
+	add	byte ptr [bx+si], al	;@1FA53
+	add	byte ptr [bx+si], al	;@1FA55
+	add	byte ptr [bx+si], al	;@1FA57
+	add	byte ptr [bx+si], al	;@1FA59
+	add	byte ptr [bx+si], al	;@1FA5B
+	add	byte ptr [bx+si], al	;@1FA5D
+	add	byte ptr [bx+si], al	;@1FA5F
+	add	byte ptr [bx+si], al	;@1FA61
+	add	byte ptr [bx+si], al	;@1FA63
+	add	byte ptr [bx+si], al	;@1FA65
+	add	byte ptr [bx+si], al	;@1FA67
+	add	byte ptr [bx+si], al	;@1FA69
+	add	byte ptr [bx+si], al	;@1FA6B
+	add	byte ptr [bx+si], al	;@1FA6D
+	add	byte ptr [bx+si], al	;@1FA6F
+	add	byte ptr [bx+si], al	;@1FA71
+	add	byte ptr [bx+si], al	;@1FA73
+	add	byte ptr [bx+si], al	;@1FA75
+	add	byte ptr [bx+si], al	;@1FA77
+	add	byte ptr [bx+si], al	;@1FA79
+	add	byte ptr [bx+si], al	;@1FA7B
+	add	byte ptr [bx+si], al	;@1FA7D
+	add	byte ptr [bx+si], al	;@1FA7F
+	add	byte ptr [bx+si], al	;@1FA81
+	add	byte ptr [bx+si], al	;@1FA83
+	add	byte ptr [bx+si], al	;@1FA85
+	add	byte ptr [bx+si], al	;@1FA87
+	add	byte ptr [bx+si], al	;@1FA89
+	add	byte ptr [bx+si], al	;@1FA8B
+	add	byte ptr [bx+si], al	;@1FA8D
+	add	byte ptr [bx+si], al	;@1FA8F
+	add	byte ptr [bx+si], al	;@1FA91
+	add	byte ptr [bx+si], al	;@1FA93
+	add	byte ptr [bx+si], al	;@1FA95
+	add	byte ptr [bx+si], al	;@1FA97
+	add	byte ptr [bx+si], al	;@1FA99
+	add	byte ptr [bx+si], al	;@1FA9B
+	add	byte ptr [bx+si], al	;@1FA9D
+	add	byte ptr [bx+si], al	;@1FA9F
+	add	byte ptr [bx+si], al	;@1FAA1
+	add	byte ptr [bx+si], al	;@1FAA3
+	add	byte ptr [bx+si], al	;@1FAA5
+	add	byte ptr [bx+si], al	;@1FAA7
+	add	byte ptr [bx+si], al	;@1FAA9
+	add	byte ptr [bx+si], al	;@1FAAB
+	add	byte ptr [bx+si], al	;@1FAAD
+	add	byte ptr [bx+si], al	;@1FAAF
+	add	byte ptr [bx+si], al	;@1FAB1
+	add	byte ptr [bx+si], al	;@1FAB3
+	add	byte ptr [bx+si], al	;@1FAB5
+	add	byte ptr [bx+si], al	;@1FAB7
+	add	byte ptr [bx+si], al	;@1FAB9
+	add	byte ptr [bx+si], al	;@1FABB
+	add	byte ptr [bx+si], al	;@1FABD
+	add	byte ptr [bx+si], al	;@1FABF
+	add	byte ptr [bx+si], al	;@1FAC1
+	add	byte ptr [bx+si], al	;@1FAC3
+	add	byte ptr [bx+si], al	;@1FAC5
+	add	byte ptr [bx+si], al	;@1FAC7
+	add	byte ptr [bx+si], al	;@1FAC9
+	add	byte ptr [bx+si], al	;@1FACB
+	add	byte ptr [bx+si], al	;@1FACD
+	add	byte ptr [bx+si], al	;@1FACF
+	add	byte ptr [bx+si], al	;@1FAD1
+	add	byte ptr [bx+si], al	;@1FAD3
+	add	byte ptr [bx+si], al	;@1FAD5
+	add	byte ptr [bx+si], al	;@1FAD7
+	add	byte ptr [bx+si], al	;@1FAD9
+	add	byte ptr [bx+si], al	;@1FADB
+	add	byte ptr [bx+si], al	;@1FADD
+	add	byte ptr [bx+si], al	;@1FADF
+	add	byte ptr [bx+si], al	;@1FAE1
+	add	byte ptr [bx+si], al	;@1FAE3
+	add	byte ptr [bx+si], al	;@1FAE5
+	add	byte ptr [bx+si], al	;@1FAE7
+	add	byte ptr [bx+si], al	;@1FAE9
+	add	byte ptr [bx+si], al	;@1FAEB
+	add	byte ptr [bx+si], al	;@1FAED
+	add	byte ptr [bx+si], al	;@1FAEF
+	add	byte ptr [bx+si], al	;@1FAF1
+	add	byte ptr [bx+si], al	;@1FAF3
+	add	byte ptr [bx+si], al	;@1FAF5
+	add	byte ptr [bx+si], al	;@1FAF7
+	add	byte ptr [bx+si], al	;@1FAF9
+	add	byte ptr [bx+si], al	;@1FAFB
+	add	byte ptr [bx+si], al	;@1FAFD
+	add	byte ptr [bx+si], al	;@1FAFF
+	add	byte ptr [bx+si], al	;@1FB01
+	add	byte ptr [bx+si], al	;@1FB03
+	add	byte ptr [bx+si], al	;@1FB05
+	add	byte ptr [bx+si], al	;@1FB07
+	add	byte ptr [bx+si], al	;@1FB09
+	add	byte ptr [bx+si], al	;@1FB0B
+	add	byte ptr [bx+si], al	;@1FB0D
+	add	byte ptr [bx+si], al	;@1FB0F
+	add	byte ptr [bx+si], al	;@1FB11
+	add	byte ptr [bx+si], al	;@1FB13
+	add	byte ptr [bx+si], al	;@1FB15
+	add	byte ptr [bx+si], al	;@1FB17
+	add	byte ptr [bx+si], al	;@1FB19
+	add	byte ptr [bx+si], al	;@1FB1B
+	add	byte ptr [bx+si], al	;@1FB1D
+	add	byte ptr [bx+si], al	;@1FB1F
+	add	byte ptr [bx+si], al	;@1FB21
+	add	byte ptr [bx+si], al	;@1FB23
+	add	byte ptr [bx+si], al	;@1FB25
+	add	byte ptr [bx+si], al	;@1FB27
+	add	byte ptr [bx+si], al	;@1FB29
+	add	byte ptr [bx+si], al	;@1FB2B
+	add	byte ptr [bx+si], al	;@1FB2D
+	add	byte ptr [bx+si], al	;@1FB2F
+	add	byte ptr [bx+si], al	;@1FB31
+	add	byte ptr [bx+si], al	;@1FB33
+	add	byte ptr [bx+si], al	;@1FB35
+	add	byte ptr [bx+si], al	;@1FB37
+	add	byte ptr [bx+si], al	;@1FB39
+	add	byte ptr [bx+si], al	;@1FB3B
+	add	byte ptr [bx+si], al	;@1FB3D
+	add	byte ptr [bx+si], al	;@1FB3F
+	add	byte ptr [bx+si], al	;@1FB41
+	add	byte ptr [bx+si], al	;@1FB43
+	add	byte ptr [bx+si], al	;@1FB45
+	add	byte ptr [bx+si], al	;@1FB47
+	add	byte ptr [bx+si], al	;@1FB49
+	add	byte ptr [bx+si], al	;@1FB4B
+	add	byte ptr [bx+si], al	;@1FB4D
+	add	byte ptr [bx+si], al	;@1FB4F
+	add	byte ptr [bx+si], al	;@1FB51
+	add	byte ptr [bx+si], al	;@1FB53
+	add	byte ptr [bx+si], al	;@1FB55
+	add	byte ptr [bx+si], al	;@1FB57
+	add	byte ptr [bx+si], al	;@1FB59
+	add	byte ptr [bx+si], al	;@1FB5B
+	add	byte ptr [bx+si], al	;@1FB5D
+	add	byte ptr [bx+si], al	;@1FB5F
+	add	byte ptr [bx+si], al	;@1FB61
+	add	byte ptr [bx+si], al	;@1FB63
+	add	byte ptr [bx+si], al	;@1FB65
+	add	byte ptr [bx+si], al	;@1FB67
+	add	byte ptr [bx+si], al	;@1FB69
+	add	byte ptr [bx+si], al	;@1FB6B
+	add	byte ptr [bx+si], al	;@1FB6D
+	add	byte ptr [bx+si], al	;@1FB6F
+	add	byte ptr [bx+si], al	;@1FB71
+	add	byte ptr [bx+si], al	;@1FB73
+	add	byte ptr [bx+si], al	;@1FB75
+	add	byte ptr [bx+si], al	;@1FB77
+	add	byte ptr [bx+si], al	;@1FB79
+	add	byte ptr [bx+si], al	;@1FB7B
+	add	byte ptr [bx+si], al	;@1FB7D
+	add	byte ptr [bx+si], al	;@1FB7F
+	add	byte ptr [bx+si], al	;@1FB81
+	add	byte ptr [bx+si], al	;@1FB83
+	add	byte ptr [bx+si], al	;@1FB85
+	add	byte ptr [bx+si], al	;@1FB87
+	add	byte ptr [bx+si], al	;@1FB89
+	add	byte ptr [bx+si], al	;@1FB8B
+	add	byte ptr [bx+si], al	;@1FB8D
+	add	byte ptr [bx+si], al	;@1FB8F
+	add	byte ptr [bx+si], al	;@1FB91
+	add	byte ptr [bx+si], al	;@1FB93
+	add	byte ptr [bx+si], al	;@1FB95
+	add	byte ptr [bx+si], al	;@1FB97
+	add	byte ptr [bx+si], al	;@1FB99
+	add	byte ptr [bx+si], al	;@1FB9B
+	add	byte ptr [bx+si], al	;@1FB9D
+	add	byte ptr [bx+si], al	;@1FB9F
+	add	byte ptr [bx+si], al	;@1FBA1
+	add	byte ptr [bx+si], al	;@1FBA3
+	add	byte ptr [bx+si], al	;@1FBA5
+	add	byte ptr [bx+si], al	;@1FBA7
+	add	byte ptr [bx+si], al	;@1FBA9
+	add	byte ptr [bx+si], al	;@1FBAB
+	add	byte ptr [bx+si], al	;@1FBAD
+	add	byte ptr [bx+si], al	;@1FBAF
+	add	byte ptr [bx+si], al	;@1FBB1
+	add	byte ptr [bx+si], al	;@1FBB3
+	add	byte ptr [bx+si], al	;@1FBB5
+	add	byte ptr [bx+si], al	;@1FBB7
+	add	byte ptr [bx+si], al	;@1FBB9
+	add	byte ptr [bx+si], al	;@1FBBB
+	add	byte ptr [bx+si], al	;@1FBBD
+	add	byte ptr [bx+si], al	;@1FBBF
+	add	byte ptr [bx+si], al	;@1FBC1
+	add	byte ptr [bx+si], al	;@1FBC3
+	add	byte ptr [bx+si], al	;@1FBC5
+	add	byte ptr [bx+si], al	;@1FBC7
+	add	byte ptr [bx+si], al	;@1FBC9
+	add	byte ptr [bx+si], al	;@1FBCB
+	add	byte ptr [bx+si], al	;@1FBCD
+	add	byte ptr [bx+si], al	;@1FBCF
+	add	byte ptr [bx+si], al	;@1FBD1
+	add	byte ptr [bx+si], al	;@1FBD3
+	add	byte ptr [bx+si], al	;@1FBD5
+	add	byte ptr [bx+si], al	;@1FBD7
+	add	byte ptr [bx+si], al	;@1FBD9
+	add	byte ptr [bx+si], al	;@1FBDB
+	add	byte ptr [bx+si], al	;@1FBDD
+	add	byte ptr [bx+si], al	;@1FBDF
+	add	byte ptr [bx+si], al	;@1FBE1
+	add	byte ptr [bx+si], al	;@1FBE3
+	add	byte ptr [bx+si], al	;@1FBE5
+	add	byte ptr [bx+si], al	;@1FBE7
+	add	byte ptr [bx+si], al	;@1FBE9
+	add	byte ptr [bx+si], al	;@1FBEB
+	add	byte ptr [bx+si], al	;@1FBED
+	add	byte ptr [bx+si], al	;@1FBEF
+	add	byte ptr [bx+si], al	;@1FBF1
+	add	byte ptr [bx+si], al	;@1FBF3
+	add	byte ptr [bx+si], al	;@1FBF5
+	add	byte ptr [bx+si], al	;@1FBF7
+	add	byte ptr [bx+si], al	;@1FBF9
+	add	byte ptr [bx+si], al	;@1FBFB
+	add	byte ptr [bx+si], al	;@1FBFD
+	add	byte ptr [bx+si], al	;@1FBFF
+	add	byte ptr [bx+si], al	;@1FC01
+	add	byte ptr [bx+si], al	;@1FC03
+	add	byte ptr [bx+si], al	;@1FC05
+	add	byte ptr [bx+si], al	;@1FC07
+	add	byte ptr [bx+si], al	;@1FC09
+	add	byte ptr [bx+si], al	;@1FC0B
+	add	byte ptr [bx+si], al	;@1FC0D
+	add	byte ptr [bx+si], al	;@1FC0F
+	add	byte ptr [bx+si], al	;@1FC11
+	add	byte ptr [bx+si], al	;@1FC13
+	add	byte ptr [bx+si], al	;@1FC15
+	add	byte ptr [bx+si], al	;@1FC17
+	add	byte ptr [bx+si], al	;@1FC19
+	add	byte ptr [bx+si], al	;@1FC1B
+	add	byte ptr [bx+si], al	;@1FC1D
+	add	byte ptr [bx+si], al	;@1FC1F
+	add	byte ptr [bx+si], al	;@1FC21
+	add	byte ptr [bx+si], al	;@1FC23
+	add	byte ptr [bx+si], al	;@1FC25
+	add	byte ptr [bx+si], al	;@1FC27
+	add	byte ptr [bx+si], al	;@1FC29
+	add	byte ptr [bx+si], al	;@1FC2B
+	add	byte ptr [bx+si], al	;@1FC2D
+	add	byte ptr [bx+si], al	;@1FC2F
+	add	byte ptr [bx+si], al	;@1FC31
+	add	byte ptr [bx+si], al	;@1FC33
+	add	byte ptr [bx+si], al	;@1FC35
+	add	byte ptr [bx+si], al	;@1FC37
+	add	byte ptr [bx+si], al	;@1FC39
+	add	byte ptr [bx+si], al	;@1FC3B
+	add	byte ptr [bx+si], al	;@1FC3D
+	add	byte ptr [bx+si], al	;@1FC3F
+	add	byte ptr [bx+si], al	;@1FC41
+	add	byte ptr [bx+si], al	;@1FC43
+	add	byte ptr [bx+si], al	;@1FC45
+	add	byte ptr [bx+si], al	;@1FC47
+	add	byte ptr [bx+si], al	;@1FC49
+	add	byte ptr [bx+si], al	;@1FC4B
+	add	byte ptr [bx+si], al	;@1FC4D
+	add	byte ptr [bx+si], al	;@1FC4F
+	add	byte ptr [bx+si], al	;@1FC51
+	add	byte ptr [bx+si], al	;@1FC53
+	add	byte ptr [bx+si], al	;@1FC55
+	add	byte ptr [bx+si], al	;@1FC57
+	add	byte ptr [bx+si], al	;@1FC59
+	add	byte ptr [bx+si], al	;@1FC5B
+	add	byte ptr [bx+si], al	;@1FC5D
+	add	byte ptr [bx+si], al	;@1FC5F
+	add	byte ptr [bx+si], al	;@1FC61
+	add	byte ptr [bx+si], al	;@1FC63
+	add	byte ptr [bx+si], al	;@1FC65
+	add	byte ptr [bx+si], al	;@1FC67
+	add	byte ptr [bx+si], al	;@1FC69
+	add	byte ptr [bx+si], al	;@1FC6B
+	add	byte ptr [bx+si], al	;@1FC6D
+	add	byte ptr [bx+si], al	;@1FC6F
+	add	byte ptr [bx+si], al	;@1FC71
+	add	byte ptr [bx+si], al	;@1FC73
+	add	byte ptr [bx+si], al	;@1FC75
+	add	byte ptr [bx+si], al	;@1FC77
+	add	byte ptr [bx+si], al	;@1FC79
+	add	byte ptr [bx+si], al	;@1FC7B
+	add	byte ptr [bx+si], al	;@1FC7D
+	add	byte ptr [bx+si], al	;@1FC7F
+	add	byte ptr [bx+si], al	;@1FC81
+	add	byte ptr [bx+si], al	;@1FC83
+	add	byte ptr [bx+si], al	;@1FC85
+	add	byte ptr [bx+si], al	;@1FC87
+	add	byte ptr [bx+si], al	;@1FC89
+	add	byte ptr [bx+si], al	;@1FC8B
+	add	byte ptr [bx+si], al	;@1FC8D
+	add	byte ptr [bx+si], al	;@1FC8F
+	add	byte ptr [bx+si], al	;@1FC91
+	add	byte ptr [bx+si], al	;@1FC93
+	add	byte ptr [bx+si], al	;@1FC95
+	add	byte ptr [bx+si], al	;@1FC97
+	add	byte ptr [bx+si], al	;@1FC99
+	add	byte ptr [bx+si], al	;@1FC9B
+	add	byte ptr [bx+si], al	;@1FC9D
+	add	byte ptr [bx+si], al	;@1FC9F
+	add	byte ptr [bx+si], al	;@1FCA1
+	add	byte ptr [bx+si], al	;@1FCA3
+	add	byte ptr [bx+si], al	;@1FCA5
+	add	byte ptr [bx+si], al	;@1FCA7
+	add	byte ptr [bx+si], al	;@1FCA9
+	add	byte ptr [bx+si], al	;@1FCAB
+	add	byte ptr [bx+si], al	;@1FCAD
+	add	byte ptr [bx+si], al	;@1FCAF
+	add	byte ptr [bx+si], al	;@1FCB1
+	add	byte ptr [bx+si], al	;@1FCB3
+	add	byte ptr [bx+si], al	;@1FCB5
+	add	byte ptr [bx+si], al	;@1FCB7
+	add	byte ptr [bx+si], al	;@1FCB9
+	add	byte ptr [bx+si], al	;@1FCBB
+	add	byte ptr [bx+si], al	;@1FCBD
+	add	byte ptr [bx+si], al	;@1FCBF
+	add	byte ptr [bx+si], al	;@1FCC1
+	add	byte ptr [bx+si], al	;@1FCC3
+	add	byte ptr [bx+si], al	;@1FCC5
+	add	byte ptr [bx+si], al	;@1FCC7
+	add	byte ptr [bx+si], al	;@1FCC9
+	add	byte ptr [bx+si], al	;@1FCCB
+	add	byte ptr [bx+si], al	;@1FCCD
+	add	byte ptr [bx+si], al	;@1FCCF
+	add	byte ptr [bx+si], al	;@1FCD1
+	add	byte ptr [bx+si], al	;@1FCD3
+	add	byte ptr [bx+si], al	;@1FCD5
+	add	byte ptr [bx+si], al	;@1FCD7
+	add	byte ptr [bx+si], al	;@1FCD9
+	add	byte ptr [bx+si], al	;@1FCDB
+	add	byte ptr [bx+si], al	;@1FCDD
+	add	byte ptr [bx+si], al	;@1FCDF
+	add	byte ptr [bx+si], al	;@1FCE1
+	add	byte ptr [bx+si], al	;@1FCE3
+	add	byte ptr [bx+si], al	;@1FCE5
+	add	byte ptr [bx+si], al	;@1FCE7
+	add	byte ptr [bx+si], al	;@1FCE9
+	add	byte ptr [bx+si], al	;@1FCEB
+	add	byte ptr [bx+si], al	;@1FCED
+	add	byte ptr [bx+si], al	;@1FCEF
+	add	byte ptr [bx+si], al	;@1FCF1
+	add	byte ptr [bx+si], al	;@1FCF3
+	add	byte ptr [bx+si], al	;@1FCF5
+	add	byte ptr [bx+si], al	;@1FCF7
+	add	byte ptr [bx+si], al	;@1FCF9
+	add	byte ptr [bx+si], al	;@1FCFB
+	add	byte ptr [bx+si], al	;@1FCFD
+	add	byte ptr [bx+si], al	;@1FCFF
+	add	byte ptr [bx+si], al	;@1FD01
+	add	byte ptr [bx+si], al	;@1FD03
+	add	byte ptr [bx+si], al	;@1FD05
+	add	byte ptr [bx+si], al	;@1FD07
+	add	byte ptr [bx+si], al	;@1FD09
+	add	byte ptr [bx+si], al	;@1FD0B
+	add	byte ptr [bx+si], al	;@1FD0D
+	add	byte ptr [bx+si], al	;@1FD0F
+	add	byte ptr [bx+si], al	;@1FD11
+	add	byte ptr [bx+si], al	;@1FD13
+	add	byte ptr [bx+si], al	;@1FD15
+	add	byte ptr [bx+si], al	;@1FD17
+	add	byte ptr [bx+si], al	;@1FD19
+	add	byte ptr [bx+si], al	;@1FD1B
+	add	byte ptr [bx+si], al	;@1FD1D
+	add	byte ptr [bx+si], al	;@1FD1F
+	add	byte ptr [bx+si], al	;@1FD21
+	add	byte ptr [bx+si], al	;@1FD23
+	add	byte ptr [bx+si], al	;@1FD25
+	add	byte ptr [bx+si], al	;@1FD27
+	add	byte ptr [bx+si], al	;@1FD29
+	add	byte ptr [bx+si], al	;@1FD2B
+	add	byte ptr [bx+si], al	;@1FD2D
+	add	byte ptr [bx+si], al	;@1FD2F
+	add	byte ptr [bx+si], al	;@1FD31
+	add	byte ptr [bx+si], al	;@1FD33
+	add	byte ptr [bx+si], al	;@1FD35
+	add	byte ptr [bx+si], al	;@1FD37
+	add	byte ptr [bx+si], al	;@1FD39
+	add	byte ptr [bx+si], al	;@1FD3B
+	add	byte ptr [bx+si], al	;@1FD3D
+	add	byte ptr [bx+si], al	;@1FD3F
+	add	byte ptr [bx+si], al	;@1FD41
+	add	byte ptr [bx+si], al	;@1FD43
+	add	byte ptr [bx+si], al	;@1FD45
+	add	byte ptr [bx+si], al	;@1FD47
+	add	byte ptr [bx+si], al	;@1FD49
+	add	byte ptr [bx+si], al	;@1FD4B
+	add	byte ptr [bx+si], al	;@1FD4D
+	add	byte ptr [bx+si], al	;@1FD4F
+	add	byte ptr [bx+si], al	;@1FD51
+	add	byte ptr [bx+si], al	;@1FD53
+	add	byte ptr [bx+si], al	;@1FD55
+	add	byte ptr [bx+si], al	;@1FD57
+	add	byte ptr [bx+si], al	;@1FD59
+	add	byte ptr [bx+si], al	;@1FD5B
+	add	byte ptr [bx+si], al	;@1FD5D
+	add	byte ptr [bx+si], al	;@1FD5F
+	add	byte ptr [bx+si], al	;@1FD61
+	add	byte ptr [bx+si], al	;@1FD63
+	add	byte ptr [bx+si], al	;@1FD65
+	add	byte ptr [bx+si], al	;@1FD67
+	add	byte ptr [bx+si], al	;@1FD69
+	add	byte ptr [bx+si], al	;@1FD6B
+	add	byte ptr [bx+si], al	;@1FD6D
+	add	byte ptr [bx+si], al	;@1FD6F
+	add	byte ptr [bx+si], al	;@1FD71
+	add	byte ptr [bx+si], al	;@1FD73
+	add	byte ptr [bx+si], al	;@1FD75
+	add	byte ptr [bx+si], al	;@1FD77
+	add	byte ptr [bx+si], al	;@1FD79
+	add	byte ptr [bx+si], al	;@1FD7B
+	add	byte ptr [bx+si], al	;@1FD7D
+	add	byte ptr [bx+si], al	;@1FD7F
+	add	byte ptr [bx+si], al	;@1FD81
+	add	byte ptr [bx+si], al	;@1FD83
+	add	byte ptr [bx+si], al	;@1FD85
+	add	byte ptr [bx+si], al	;@1FD87
+	add	byte ptr [bx+si], al	;@1FD89
+	add	byte ptr [bx+si], al	;@1FD8B
+	add	byte ptr [bx+si], al	;@1FD8D
+	add	byte ptr [bx+si], al	;@1FD8F
+	add	byte ptr [bx+si], al	;@1FD91
+	add	byte ptr [bx+si], al	;@1FD93
+	add	byte ptr [bx+si], al	;@1FD95
+	add	byte ptr [bx+si], al	;@1FD97
+	add	byte ptr [bx+si], al	;@1FD99
+	add	byte ptr [bx+si], al	;@1FD9B
+	add	byte ptr [bx+si], al	;@1FD9D
+	add	byte ptr [bx+si], al	;@1FD9F
+	add	byte ptr [bx+si], al	;@1FDA1
+	add	byte ptr [bx+si], al	;@1FDA3
+	add	byte ptr [bx+si], al	;@1FDA5
+	add	byte ptr [bx+si], al	;@1FDA7
+	add	byte ptr [bx+si], al	;@1FDA9
+	add	byte ptr [bx+si], al	;@1FDAB
+	add	byte ptr [bx+si], al	;@1FDAD
+	add	byte ptr [bx+si], al	;@1FDAF
+	add	byte ptr [bx+si], al	;@1FDB1
+	add	byte ptr [bx+si], al	;@1FDB3
+	add	byte ptr [bx+si], al	;@1FDB5
+	add	byte ptr [bx+si], al	;@1FDB7
+	add	byte ptr [bx+si], al	;@1FDB9
+	add	byte ptr [bx+si], al	;@1FDBB
+	add	byte ptr [bx+si], al	;@1FDBD
+	add	byte ptr [bx+si], al	;@1FDBF
+	add	byte ptr [bx+si], al	;@1FDC1
+	add	byte ptr [bx+si], al	;@1FDC3
+	add	byte ptr [bx+si], al	;@1FDC5
+	add	byte ptr [bx+si], al	;@1FDC7
+	add	byte ptr [bx+si], al	;@1FDC9
+	add	byte ptr [bx+si], al	;@1FDCB
+	add	byte ptr [bx+si], al	;@1FDCD
+	add	byte ptr [bx+si], al	;@1FDCF
+	add	byte ptr [bx+si], al	;@1FDD1
+	add	byte ptr [bx+si], al	;@1FDD3
+	add	byte ptr [bx+si], al	;@1FDD5
+	add	byte ptr [bx+si], al	;@1FDD7
+	add	byte ptr [bx+si], al	;@1FDD9
+	add	byte ptr [bx+si], al	;@1FDDB
+	add	byte ptr [bx+si], al	;@1FDDD
+	add	byte ptr [bx+si], al	;@1FDDF
+	add	byte ptr [bx+si], al	;@1FDE1
+	add	byte ptr [bx+si], al	;@1FDE3
+	add	byte ptr [bx+si], al	;@1FDE5
+	add	byte ptr [bx+si], al	;@1FDE7
+	add	byte ptr [bx+si], al	;@1FDE9
+	add	byte ptr [bx+si], al	;@1FDEB
+	add	byte ptr [bx+si], al	;@1FDED
+	add	byte ptr [bx+si], al	;@1FDEF
+	add	byte ptr [bx+si], al	;@1FDF1
+	add	byte ptr [bx+si], al	;@1FDF3
+	add	byte ptr [bx+si], al	;@1FDF5
+	add	byte ptr [bx+si], al	;@1FDF7
+	add	byte ptr [bx+si], al	;@1FDF9
+	add	byte ptr [bx+si], al	;@1FDFB
+	add	byte ptr [bx+si], al	;@1FDFD
+	add	byte ptr [bx+si], al	;@1FDFF
+	add	byte ptr [bx+si], al	;@1FE01
+	add	byte ptr [bx+si], al	;@1FE03
+	add	byte ptr [bx+si], al	;@1FE05
+	add	byte ptr [bx+si], al	;@1FE07
+	add	byte ptr [bx+si], al	;@1FE09
+	add	byte ptr [bx+si], al	;@1FE0B
+	add	byte ptr [bx+si], al	;@1FE0D
+	add	byte ptr [bx+si], al	;@1FE0F
+	add	byte ptr [bx+si], al	;@1FE11
+	add	byte ptr [bx+si], al	;@1FE13
+	add	byte ptr [bx+si], al	;@1FE15
+	add	byte ptr [bx+si], al	;@1FE17
+	add	byte ptr [bx+si], al	;@1FE19
+	add	byte ptr [bx+si], al	;@1FE1B
+	add	byte ptr [bx+si], al	;@1FE1D
+	add	byte ptr [bx+si], al	;@1FE1F
+	add	byte ptr [bx+si], al	;@1FE21
+	add	byte ptr [bx+si], al	;@1FE23
+	add	byte ptr [bx+si], al	;@1FE25
+	add	byte ptr [bx+si], al	;@1FE27
+	add	byte ptr [bx+si], al	;@1FE29
+	add	byte ptr [bx+si], al	;@1FE2B
+	add	byte ptr [bx+si], al	;@1FE2D
+	add	byte ptr [bx+si], al	;@1FE2F
+	add	byte ptr [bx+si], al	;@1FE31
+	add	byte ptr [bx+si], al	;@1FE33
+	add	byte ptr [bx+si], al	;@1FE35
+	add	byte ptr [bx+si], al	;@1FE37
+	add	byte ptr [bx+si], al	;@1FE39
+	add	byte ptr [bx+si], al	;@1FE3B
+	add	byte ptr [bx+si], al	;@1FE3D
+	add	byte ptr [bx+si], al	;@1FE3F
+	add	byte ptr [bx+si], al	;@1FE41
+	add	byte ptr [bx+si], al	;@1FE43
+	add	byte ptr [bx+si], al	;@1FE45
+	add	byte ptr [bx+si], al	;@1FE47
+	add	byte ptr [bx+si], al	;@1FE49
+	add	byte ptr [bx+si], al	;@1FE4B
+	add	byte ptr [bx+si], al	;@1FE4D
+	add	byte ptr [bx+si], al	;@1FE4F
+	add	byte ptr [bx+si], al	;@1FE51
+	add	byte ptr [bx+si], al	;@1FE53
+	add	byte ptr [bx+si], al	;@1FE55
+	add	byte ptr [bx+si], al	;@1FE57
+	add	byte ptr [bx+si], al	;@1FE59
+	add	byte ptr [bx+si], al	;@1FE5B
+	add	byte ptr [bx+si], al	;@1FE5D
+	add	byte ptr [bx+si], al	;@1FE5F
+	add	byte ptr [bx+si], al	;@1FE61
+	add	byte ptr [bx+si], al	;@1FE63
+	add	byte ptr [bx+si], al	;@1FE65
+	add	byte ptr [bx+si], al	;@1FE67
+	add	byte ptr [bx+si], al	;@1FE69
+	add	byte ptr [bx+si], al	;@1FE6B
+	add	byte ptr [bx+si], al	;@1FE6D
+	add	byte ptr [bx+si], al	;@1FE6F
+	add	byte ptr [bx+si], al	;@1FE71
+	add	byte ptr [bx+si], al	;@1FE73
+	add	byte ptr [bx+si], al	;@1FE75
+	add	byte ptr [bx+si], al	;@1FE77
+	add	byte ptr [bx+si], al	;@1FE79
+	add	byte ptr [bx+si], al	;@1FE7B
+	add	byte ptr [bx+si], al	;@1FE7D
+	add	byte ptr [bx+si], al	;@1FE7F
+	add	byte ptr [bx+si], al	;@1FE81
+	add	byte ptr [bx+si], al	;@1FE83
+	add	byte ptr [bx+si], al	;@1FE85
+	add	byte ptr [bx+si], al	;@1FE87
+	add	byte ptr [bx+si], al	;@1FE89
+	add	byte ptr [bx+si], al	;@1FE8B
+	add	byte ptr [bx+si], al	;@1FE8D
+	add	byte ptr [bx+si], al	;@1FE8F
+	add	byte ptr [bx+si], al	;@1FE91
+	add	byte ptr [bx+si], al	;@1FE93
+	add	byte ptr [bx+si], al	;@1FE95
+	add	byte ptr [bx+si], al	;@1FE97
+	add	byte ptr [bx+si], al	;@1FE99
+	add	byte ptr [bx+si], al	;@1FE9B
+	add	byte ptr [bx+si], al	;@1FE9D
+	add	byte ptr [bx+si], al	;@1FE9F
+	add	byte ptr [bx+si], al	;@1FEA1
+	add	byte ptr [bx+si], al	;@1FEA3
+	add	byte ptr [bx+si], al	;@1FEA5
+	add	byte ptr [bx+si], al	;@1FEA7
+	add	byte ptr [bx+si], al	;@1FEA9
+	add	byte ptr [bx+si], al	;@1FEAB
+	add	byte ptr [bx+si], al	;@1FEAD
+	add	byte ptr [bx+si], al	;@1FEAF
+	add	byte ptr [bx+si], al	;@1FEB1
+	add	byte ptr [bx+si], al	;@1FEB3
+	add	byte ptr [bx+si], al	;@1FEB5
+	add	byte ptr [bx+si], al	;@1FEB7
+	add	byte ptr [bx+si], al	;@1FEB9
+	add	byte ptr [bx+si], al	;@1FEBB
+	add	byte ptr [bx+si], al	;@1FEBD
+	add	byte ptr [bx+si], al	;@1FEBF
+	add	byte ptr [bx+si], al	;@1FEC1
+	add	byte ptr [bx+si], al	;@1FEC3
+	add	byte ptr [bx+si], al	;@1FEC5
+	add	byte ptr [bx+si], al	;@1FEC7
+	add	byte ptr [bx+si], al	;@1FEC9
+	add	byte ptr [bx+si], al	;@1FECB
+	add	byte ptr [bx+si], al	;@1FECD
+	add	byte ptr [bx+si], al	;@1FECF
+	add	byte ptr [bx+si], al	;@1FED1
+	add	byte ptr [bx+si], al	;@1FED3
+	add	byte ptr [bx+si], al	;@1FED5
+	add	byte ptr [bx+si], al	;@1FED7
+	add	byte ptr [bx+si], al	;@1FED9
+	add	byte ptr [bx+si], al	;@1FEDB
+	add	byte ptr [bx+si], al	;@1FEDD
+	add	byte ptr [bx+si], al	;@1FEDF
+	add	byte ptr [bx+si], al	;@1FEE1
+	add	byte ptr [bx+si], al	;@1FEE3
+	add	byte ptr [bx+si], al	;@1FEE5
+	add	byte ptr [bx+si], al	;@1FEE7
+	add	byte ptr [bx+si], al	;@1FEE9
+	add	byte ptr [bx+si], al	;@1FEEB
+	add	byte ptr [bx+si], al	;@1FEED
+	add	byte ptr [bx+si], al	;@1FEEF
+	add	byte ptr [bx+si], al	;@1FEF1
+	add	byte ptr [bx+si], al	;@1FEF3
+	add	byte ptr [bx+si], al	;@1FEF5
+	add	byte ptr [bx+si], al	;@1FEF7
+	add	byte ptr [bx+si], al	;@1FEF9
+	add	byte ptr [bx+si], al	;@1FEFB
+	add	byte ptr [bx+si], al	;@1FEFD
+	add	byte ptr [bx+si], al	;@1FEFF
+	add	byte ptr [bx+si], al	;@1FF01
+	add	byte ptr [bx+si], al	;@1FF03
+	add	byte ptr [bx+si], al	;@1FF05
+	add	byte ptr [bx+si], al	;@1FF07
+	add	byte ptr [bx+si], al	;@1FF09
+	add	byte ptr [bx+si], al	;@1FF0B
+	add	byte ptr [bx+si], al	;@1FF0D
+	add	byte ptr [bx+si], al	;@1FF0F
+	add	byte ptr [bx+si], al	;@1FF11
+	add	byte ptr [bx+si], al	;@1FF13
+	add	byte ptr [bx+si], al	;@1FF15
+	add	byte ptr [bx+si], al	;@1FF17
+	add	byte ptr [bx+si], al	;@1FF19
+	add	byte ptr [bx+si], al	;@1FF1B
+	add	byte ptr [bx+si], al	;@1FF1D
+	add	byte ptr [bx+si], al	;@1FF1F
+	add	byte ptr [bx+si], al	;@1FF21
+	add	byte ptr [bx+si], al	;@1FF23
+	add	byte ptr [bx+si], al	;@1FF25
+	add	byte ptr [bx+si], al	;@1FF27
+	add	byte ptr [bx+si], al	;@1FF29
+	add	byte ptr [bx+si], al	;@1FF2B
+	add	byte ptr [bx+si], al	;@1FF2D
+	add	byte ptr [bx+si], al	;@1FF2F
+	add	byte ptr [bx+si], al	;@1FF31
+	add	byte ptr [bx+si], al	;@1FF33
+	add	byte ptr [bx+si], al	;@1FF35
+	add	byte ptr [bx+si], al	;@1FF37
+	add	byte ptr [bx+si], al	;@1FF39
+	add	byte ptr [bx+si], al	;@1FF3B
+	add	byte ptr [bx+si], al	;@1FF3D
+	add	byte ptr [bx+si], al	;@1FF3F
+	add	byte ptr [bx+si], al	;@1FF41
+	add	byte ptr [bx+si], al	;@1FF43
+	add	byte ptr [bx+si], al	;@1FF45
+	add	byte ptr [bx+si], al	;@1FF47
+	add	byte ptr [bx+si], al	;@1FF49
+	add	byte ptr [bx+si], al	;@1FF4B
+	add	byte ptr [bx+si], al	;@1FF4D
+	add	byte ptr [bx+si], al	;@1FF4F
+	add	byte ptr [bx+si], al	;@1FF51
+	add	byte ptr [bx+si], al	;@1FF53
+	add	byte ptr [bx+si], al	;@1FF55
+	add	byte ptr [bx+si], al	;@1FF57
+	add	byte ptr [bx+si], al	;@1FF59
+	add	byte ptr [bx+si], al	;@1FF5B
+	add	byte ptr [bx+si], al	;@1FF5D
+	add	byte ptr [bx+si], al	;@1FF5F
+	add	byte ptr [bx+si], al	;@1FF61
+	add	byte ptr [bx+si], al	;@1FF63
+	add	byte ptr [bx+si], al	;@1FF65
+	add	byte ptr [bx+si], al	;@1FF67
+	add	byte ptr [bx+si], al	;@1FF69
+	add	byte ptr [bx+si], al	;@1FF6B
+	add	byte ptr [bx+si], al	;@1FF6D
+	add	byte ptr [bx+si], al	;@1FF6F
+	add	byte ptr [bx+si], al	;@1FF71
+	add	byte ptr [bx+si], al	;@1FF73
+	add	byte ptr [bx+si], al	;@1FF75
+	add	byte ptr [bx+si], al	;@1FF77
+	add	byte ptr [bx+si], al	;@1FF79
+	add	byte ptr [bx+si], al	;@1FF7B
+	add	byte ptr [bx+si], al	;@1FF7D
+	add	byte ptr [bx+si], al	;@1FF7F
+	add	byte ptr [bx+si], al	;@1FF81
+	add	byte ptr [bx+si], al	;@1FF83
+	add	byte ptr [bx+si], al	;@1FF85
+	add	byte ptr [bx+si], al	;@1FF87
+	add	byte ptr [bx+si], al	;@1FF89
+	add	byte ptr [bx+si], al	;@1FF8B
+	add	byte ptr [bx+si], al	;@1FF8D
+	add	byte ptr [bx+si], al	;@1FF8F
+	add	byte ptr [bx+si], al	;@1FF91
+	add	byte ptr [bx+si], al	;@1FF93
+	add	byte ptr [bx+si], al	;@1FF95
+	add	byte ptr [bx+si], al	;@1FF97
+	add	byte ptr [bx+si], al	;@1FF99
+	add	byte ptr [bx+si], al	;@1FF9B
+	add	byte ptr [bx+si], al	;@1FF9D
+	add	byte ptr [bx+si], al	;@1FF9F
+	add	byte ptr [bx+si], al	;@1FFA1
+	add	byte ptr [bx+si], al	;@1FFA3
+	add	byte ptr [bx+si], al	;@1FFA5
+	add	byte ptr [bx+si], al	;@1FFA7
+	add	byte ptr [bx+si], al	;@1FFA9
+	add	byte ptr [bx+si], al	;@1FFAB
+	add	byte ptr [bx+si], al	;@1FFAD
+	add	byte ptr [bx+si], al	;@1FFAF
+	add	byte ptr [bx+si], al	;@1FFB1
+	add	byte ptr [bx+si], al	;@1FFB3
+	add	byte ptr [bx+si], al	;@1FFB5
+	add	byte ptr [bx+si], al	;@1FFB7
+	add	byte ptr [bx+si], al	;@1FFB9
+	add	byte ptr [bx+si], al	;@1FFBB
+	add	byte ptr [bx+si], al	;@1FFBD
+	add	byte ptr [bx+si], al	;@1FFBF
+	add	byte ptr [bx+si], al	;@1FFC1
+	add	byte ptr [bx+si], al	;@1FFC3
+	add	byte ptr [bx+si], al	;@1FFC5
+	add	byte ptr [bx+si], al	;@1FFC7
+	add	byte ptr [bx+si], al	;@1FFC9
+	add	byte ptr [bx+si], al	;@1FFCB
+	add	byte ptr [bx+si], al	;@1FFCD
+	add	byte ptr [bx+si], al	;@1FFCF
+	add	byte ptr [bx+si], al	;@1FFD1
+	add	byte ptr [bx+si], al	;@1FFD3
+	add	byte ptr [bx+si], al	;@1FFD5
+	add	byte ptr [bx+si], al	;@1FFD7
+	add	byte ptr [bx+si], al	;@1FFD9
+	add	byte ptr [bx+si], al	;@1FFDB
+	add	byte ptr [bx+si], al	;@1FFDD
+	add	byte ptr [bx+si], al	;@1FFDF
+	add	byte ptr [bx+si], al	;@1FFE1
+	add	byte ptr [bx+si], al	;@1FFE3
+	add	byte ptr [bx+si], al	;@1FFE5
+	add	byte ptr [bx+si], al	;@1FFE7
+	add	byte ptr [bx+si], al	;@1FFE9
+	add	byte ptr [bx+si], al	;@1FFEB
+	add	byte ptr [bx+si], al	;@1FFED
+	add	byte ptr [bx+si], al	;@1FFEF
+	add	byte ptr [bx+si], al	;@1FFF1
+	add	byte ptr [bx+si], al	;@1FFF3
+	add	byte ptr [bx+si], al	;@1FFF5
+	add	byte ptr [bx+si], al	;@1FFF7
+	add	byte ptr [bx+si], al	;@1FFF9
+	add	byte ptr [bx+si], al	;@1FFFB
+	add	byte ptr [bx+si], al	;@1FFFD
+	add	byte ptr [bx+si], al	;@1FFFF
+	add	byte ptr [bx+si], al	;@20001
+	add	byte ptr [bx+si], al	;@20003
+	add	byte ptr [bx+si], al	;@20005
+	add	byte ptr [bx+si], al	;@20007
+	add	byte ptr [bx+si], al	;@20009
+	add	byte ptr [bx+si], al	;@2000B
+	add	byte ptr [bx+si], al	;@2000D
+	add	byte ptr [bx+si], al	;@2000F
+	add	byte ptr [bx+si], al	;@20011
+	add	byte ptr [bx+si], al	;@20013
+	add	byte ptr [bx+si], al	;@20015
+	add	byte ptr [bx+si], al	;@20017
+	add	byte ptr [bx+si], al	;@20019
+	add	byte ptr [bx+si], al	;@2001B
+	add	byte ptr [bx+si], al	;@2001D
+	add	byte ptr [bx+si], al	;@2001F
+	add	byte ptr [bx+si], al	;@20021
+	add	byte ptr [bx+si], al	;@20023
+	add	byte ptr [bx+si], al	;@20025
+	add	byte ptr [bx+si], al	;@20027
+	add	byte ptr [bx+si], al	;@20029
+	add	byte ptr [bx+si], al	;@2002B
+	add	byte ptr [bx+si], al	;@2002D
+	add	byte ptr [bx+si], al	;@2002F
+	add	byte ptr [bx+si], al	;@20031
+	add	byte ptr [bx+si], al	;@20033
+	add	byte ptr [bx+si], al	;@20035
+	add	byte ptr [bx+si], al	;@20037
+	add	byte ptr [bx+si], al	;@20039
+	add	byte ptr [bx+si], al	;@2003B
+	add	byte ptr [bx+si], al	;@2003D
+	add	byte ptr [bx+si], al	;@2003F
+	add	byte ptr [bx+si], al	;@20041
+	add	byte ptr [bx+si], al	;@20043
+	add	byte ptr [bx+si], al	;@20045
+	add	byte ptr [bx+si], al	;@20047
+	add	byte ptr [bx+si], al	;@20049
+	add	byte ptr [bx+si], al	;@2004B
+	add	byte ptr [bx+si], al	;@2004D
+	add	byte ptr [bx+si], al	;@2004F
+	add	byte ptr [bx+si], al	;@20051
+	add	byte ptr [bx+si], al	;@20053
+	add	byte ptr [bx+si], al	;@20055
+	add	byte ptr [bx+si], al	;@20057
+	add	byte ptr [bx+si], al	;@20059
+	add	byte ptr [bx+si], al	;@2005B
+	add	byte ptr [bx+si], al	;@2005D
+	add	byte ptr [bx+si], al	;@2005F
+	add	byte ptr [bx+si], al	;@20061
+	add	byte ptr [bx+si], al	;@20063
+	add	byte ptr [bx+si], al	;@20065
+	add	byte ptr [bx+si], al	;@20067
+	add	byte ptr [bx+si], al	;@20069
+	add	byte ptr [bx+si], al	;@2006B
+	add	byte ptr [bx+si], al	;@2006D
+	add	byte ptr [bx+si], al	;@2006F
+	add	byte ptr [bx+si], al	;@20071
+	add	byte ptr [bx+si], al	;@20073
+	add	byte ptr [bx+si], al	;@20075
+	add	byte ptr [bx+si], al	;@20077
+	add	byte ptr [bx+si], al	;@20079
+	add	byte ptr [bx+si], al	;@2007B
+	add	byte ptr [bx+si], al	;@2007D
+	add	byte ptr [bx+si], al	;@2007F
+	add	byte ptr [bx+si], al	;@20081
+	add	byte ptr [bx+si], al	;@20083
+	add	byte ptr [bx+si], al	;@20085
+	add	byte ptr [bx+si], al	;@20087
+	add	byte ptr [bx+si], al	;@20089
+	add	byte ptr [bx+si], al	;@2008B
+	add	byte ptr [bx+si], al	;@2008D
+	add	byte ptr [bx+si], al	;@2008F
+	add	byte ptr [bx+si], al	;@20091
+	add	byte ptr [bx+si], al	;@20093
+	add	byte ptr [bx+si], al	;@20095
+	add	byte ptr [bx+si], al	;@20097
+	add	byte ptr [bx+si], al	;@20099
+	add	byte ptr [bx+si], al	;@2009B
+	add	byte ptr [bx+si], al	;@2009D
+	add	byte ptr [bx+si], al	;@2009F
+	add	byte ptr [bx+si], al	;@200A1
+	add	byte ptr [bx+si], al	;@200A3
+	add	byte ptr [bx+si], al	;@200A5
+	add	byte ptr [bx+si], al	;@200A7
+	add	byte ptr [bx+si], al	;@200A9
+	add	byte ptr [bx+si], al	;@200AB
+	add	byte ptr [bx+si], al	;@200AD
+	add	byte ptr [bx+si], al	;@200AF
+	add	byte ptr [bx+si], al	;@200B1
+	add	byte ptr [bx+si], al	;@200B3
+	add	byte ptr [bx+si], al	;@200B5
+	add	byte ptr [bx+si], al	;@200B7
+	add	byte ptr [bx+si], al	;@200B9
+	add	byte ptr [bx+si], al	;@200BB
+	add	byte ptr [bx+si], al	;@200BD
+	add	byte ptr [bx+si], al	;@200BF
+	add	byte ptr [bx+si], al	;@200C1
+	add	byte ptr [bx+si], al	;@200C3
+	add	byte ptr [bx+si], al	;@200C5
+	add	byte ptr [bx+si], al	;@200C7
+	add	byte ptr [bx+si], al	;@200C9
+	add	byte ptr [bx+si], al	;@200CB
+	add	byte ptr [bx+si], al	;@200CD
+	add	byte ptr [bx+si], al	;@200CF
+	add	byte ptr [bx+si], al	;@200D1
+	add	byte ptr [bx+si], al	;@200D3
+	add	byte ptr [bx+si], al	;@200D5
+	add	byte ptr [bx+si], al	;@200D7
+	add	byte ptr [bx+si], al	;@200D9
+	add	byte ptr [bx+si], al	;@200DB
+	add	byte ptr [bx+si], al	;@200DD
+	add	byte ptr [bx+si], al	;@200DF
+	add	byte ptr [bx+si], al	;@200E1
+	add	byte ptr [bx+si], al	;@200E3
+	add	byte ptr [bx+si], al	;@200E5
+	add	byte ptr [bx+si], al	;@200E7
+	add	byte ptr [bx+si], al	;@200E9
+	add	byte ptr [bx+si], al	;@200EB
+	add	byte ptr [bx+si], al	;@200ED
+	add	byte ptr [bx+si], al	;@200EF
+	add	byte ptr [bx+si], al	;@200F1
+	add	byte ptr [bx+si], al	;@200F3
+	add	byte ptr [bx+si], al	;@200F5
+	add	byte ptr [bx+si], al	;@200F7
+	add	byte ptr [bx+si], al	;@200F9
+	add	byte ptr [bx+si], al	;@200FB
+	add	byte ptr [bx+si], al	;@200FD
+	add	byte ptr [bx+si], al	;@200FF
+	add	byte ptr [bx+si], al	;@20101
+	add	byte ptr [bx+si], al	;@20103
+	add	byte ptr [bx+si], al	;@20105
+	add	byte ptr [bx+si], al	;@20107
+	add	byte ptr [bx+si], al	;@20109
+	add	byte ptr [bx+si], al	;@2010B
+	add	byte ptr [bx+si], al	;@2010D
+	add	byte ptr [bx+si], al	;@2010F
+	add	byte ptr [bx+si], al	;@20111
+	add	byte ptr [bx+si], al	;@20113
+	add	byte ptr [bx+si], al	;@20115
+	add	byte ptr [bx+si], al	;@20117
+	add	byte ptr [bx+si], al	;@20119
+	add	byte ptr [bx+si], al	;@2011B
+	add	byte ptr [bx+si], al	;@2011D
+	add	byte ptr [bx+si], al	;@2011F
+	add	byte ptr [bx+si], al	;@20121
+	add	byte ptr [bx+si], al	;@20123
+	add	byte ptr [bx+si], al	;@20125
+	add	byte ptr [bx+si], al	;@20127
+	add	byte ptr [bx+si], al	;@20129
+	add	byte ptr [bx+si], al	;@2012B
+	add	byte ptr [bx+si], al	;@2012D
+	add	byte ptr [bx+si], al	;@2012F
+	add	byte ptr [bx+si], al	;@20131
+	add	byte ptr [bx+si], al	;@20133
+	add	byte ptr [bx+si], al	;@20135
+	add	byte ptr [bx+si], al	;@20137
+	add	byte ptr [bx+si], al	;@20139
+	add	byte ptr [bx+si], al	;@2013B
+	add	byte ptr [bx+si], al	;@2013D
+	add	byte ptr [bx+si], al	;@2013F
+	add	byte ptr [bx+si], al	;@20141
+	add	byte ptr [bx+si], al	;@20143
+	add	byte ptr [bx+si], al	;@20145
+	add	byte ptr [bx+si], al	;@20147
+	add	byte ptr [bx+si], al	;@20149
+	add	byte ptr [bx+si], al	;@2014B
+	add	byte ptr [bx+si], al	;@2014D
+	add	byte ptr [bx+si], al	;@2014F
+	add	byte ptr [bx+si], al	;@20151
+	add	byte ptr [bx+si], al	;@20153
+	add	byte ptr [bx+si], al	;@20155
+	add	byte ptr [bx+si], al	;@20157
+	add	byte ptr [bx+si], al	;@20159
+	add	byte ptr [bx+si], al	;@2015B
+	add	byte ptr [bx+si], al	;@2015D
+	add	byte ptr [bx+si], al	;@2015F
+	add	byte ptr [bx+si], al	;@20161
+	add	byte ptr [bx+si], al	;@20163
+	add	byte ptr [bx+si], al	;@20165
+	add	byte ptr [bx+si], al	;@20167
+	add	byte ptr [bx+si], al	;@20169
+	add	byte ptr [bx+si], al	;@2016B
+	add	byte ptr [bx+si], al	;@2016D
+	add	byte ptr [bx+si], al	;@2016F
+	add	byte ptr [bx+si], al	;@20171
+	add	byte ptr [bx+si], al	;@20173
+	add	byte ptr [bx+si], al	;@20175
+	add	byte ptr [bx+si], al	;@20177
+	add	byte ptr [bx+si], al	;@20179
+	add	byte ptr [bx+si], al	;@2017B
+	add	byte ptr [bx+si], al	;@2017D
+	add	byte ptr [bx+si], al	;@2017F
+	add	byte ptr [bx+si], al	;@20181
+	add	byte ptr [bx+si], al	;@20183
+	add	byte ptr [bx+si], al	;@20185
+	add	byte ptr [bx+si], al	;@20187
+	add	byte ptr [bx+si], al	;@20189
+	add	byte ptr [bx+si], al	;@2018B
+	add	byte ptr [bx+si], al	;@2018D
+	add	byte ptr [bx+si], al	;@2018F
+	add	byte ptr [bx+si], al	;@20191
+	add	byte ptr [bx+si], al	;@20193
+	add	byte ptr [bx+si], al	;@20195
+	add	byte ptr [bx+si], al	;@20197
+	add	byte ptr [bx+si], al	;@20199
+	add	byte ptr [bx+si], al	;@2019B
+	add	byte ptr [bx+si], al	;@2019D
+	add	byte ptr [bx+si], al	;@2019F
+	add	byte ptr [bx+si], al	;@201A1
+	add	byte ptr [bx+si], al	;@201A3
+	add	byte ptr [bx+si], al	;@201A5
+	add	byte ptr [bx+si], al	;@201A7
+	add	byte ptr [bx+si], al	;@201A9
+	add	byte ptr [bx+si], al	;@201AB
+	add	byte ptr [bx+si], al	;@201AD
+	add	byte ptr [bx+si], al	;@201AF
+	add	byte ptr [bx+si], al	;@201B1
+	add	byte ptr [bx+si], al	;@201B3
+	add	byte ptr [bx+si], al	;@201B5
+	add	byte ptr [bx+si], al	;@201B7
+	add	byte ptr [bx+si], al	;@201B9
+	add	byte ptr [bx+si], al	;@201BB
+	add	byte ptr [bx+si], al	;@201BD
+	add	byte ptr [bx+si], al	;@201BF
+	add	byte ptr [bx+si], al	;@201C1
+	add	byte ptr [bx+si], al	;@201C3
+	add	byte ptr [bx+si], al	;@201C5
+	add	byte ptr [bx+si], al	;@201C7
+	add	byte ptr [bx+si], al	;@201C9
+	add	byte ptr [bx+si], al	;@201CB
+	add	byte ptr [bx+si], al	;@201CD
+	add	byte ptr [bx+si], al	;@201CF
+	add	byte ptr [bx+si], al	;@201D1
+	add	byte ptr [bx+si], al	;@201D3
+	add	byte ptr [bx+si], al	;@201D5
+	add	byte ptr [bx+si], al	;@201D7
+	add	byte ptr [bx+si], al	;@201D9
+	add	byte ptr [bx+si], al	;@201DB
+	add	byte ptr [bx+si], al	;@201DD
+	add	byte ptr [bx+si], al	;@201DF
+	add	byte ptr [bx+si], al	;@201E1
+	add	byte ptr [bx+si], al	;@201E3
+	add	byte ptr [bx+si], al	;@201E5
+	add	byte ptr [bx+si], al	;@201E7
+	add	byte ptr [bx+si], al	;@201E9
+	add	byte ptr [bx+si], al	;@201EB
+	add	byte ptr [bx+si], al	;@201ED
+	add	byte ptr [bx+si], al	;@201EF
+	add	byte ptr [bx+si], al	;@201F1
+	add	byte ptr [bx+si], al	;@201F3
+	add	byte ptr [bx+si], al	;@201F5
+	add	byte ptr [bx+si], al	;@201F7
+	add	byte ptr [bx+si], al	;@201F9
+	add	byte ptr [bx+si], al	;@201FB
+	add	byte ptr [bx+si], al	;@201FD
+	add	byte ptr [bx+si], al	;@201FF
+	add	byte ptr [bx+si], al	;@20201
+	add	byte ptr [bx+si], al	;@20203
+	add	byte ptr [bx+si], al	;@20205
+	add	byte ptr [bx+si], al	;@20207
+	add	byte ptr [bx+si], al	;@20209
+	add	byte ptr [bx+si], al	;@2020B
+	add	byte ptr [bx+si], al	;@2020D
+	add	byte ptr [bx+si], al	;@2020F
+	add	byte ptr [bx+si], al	;@20211
+	add	byte ptr [bx+si], al	;@20213
+	add	byte ptr [bx+si], al	;@20215
+	add	byte ptr [bx+si], al	;@20217
+	add	byte ptr [bx+si], al	;@20219
+	add	byte ptr [bx+si], al	;@2021B
+	add	byte ptr [bx+si], al	;@2021D
+	add	byte ptr [bx+si], al	;@2021F
+	add	byte ptr [bx+si], al	;@20221
+	add	byte ptr [bx+si], al	;@20223
+	add	byte ptr [bx+si], al	;@20225
+	add	byte ptr [bx+si], al	;@20227
+	add	byte ptr [bx+si], al	;@20229
+	add	byte ptr [bx+si], al	;@2022B
+	add	byte ptr [bx+si], al	;@2022D
+	add	byte ptr [bx+si], al	;@2022F
+	add	byte ptr [bx+si], al	;@20231
+	add	byte ptr [bx+si], al	;@20233
+	add	byte ptr [bx+si], al	;@20235
+	add	byte ptr [bx+si], al	;@20237
+	add	byte ptr [bx+si], al	;@20239
+	add	byte ptr [bx+si], al	;@2023B
+	add	byte ptr [bx+si], al	;@2023D
+	add	byte ptr [bx+si], al	;@2023F
+	add	byte ptr [bx+si], al	;@20241
+	add	byte ptr [bx+si], al	;@20243
+	add	byte ptr [bx+si], al	;@20245
+	add	byte ptr [bx+si], al	;@20247
+	add	byte ptr [bx+si], al	;@20249
+	add	byte ptr [bx+si], al	;@2024B
+	add	byte ptr [bx+si], al	;@2024D
+	add	byte ptr [bx+si], al	;@2024F
+	add	byte ptr [bx+si], al	;@20251
+	add	byte ptr [bx+si], al	;@20253
+	add	byte ptr [bx+si], al	;@20255
+	add	byte ptr [bx+si], al	;@20257
+	add	byte ptr [bx+si], al	;@20259
+	add	byte ptr [bx+si], al	;@2025B
+	add	byte ptr [bx+si], al	;@2025D
+	add	byte ptr [bx+si], al	;@2025F
+	add	byte ptr [bx+si], al	;@20261
+	add	byte ptr [bx+si], al	;@20263
+	add	byte ptr [bx+si], al	;@20265
+	add	byte ptr [bx+si], al	;@20267
+	add	byte ptr [bx+si], al	;@20269
+	add	byte ptr [bx+si], al	;@2026B
+	add	byte ptr [bx+si], al	;@2026D
+	add	byte ptr [bx+si], al	;@2026F
+	add	byte ptr [bx+si], al	;@20271
+	add	byte ptr [bx+si], al	;@20273
+	add	byte ptr [bx+si], al	;@20275
+	add	byte ptr [bx+si], al	;@20277
+	add	byte ptr [bx+si], al	;@20279
+	add	byte ptr [bx+si], al	;@2027B
+	add	byte ptr [bx+si], al	;@2027D
+	add	byte ptr [bx+si], al	;@2027F
+	add	byte ptr [bx+si], al	;@20281
+	add	byte ptr [bx+si], al	;@20283
+	add	byte ptr [bx+si], al	;@20285
+	add	byte ptr [bx+si], al	;@20287
+	add	byte ptr [bx+si], al	;@20289
+	add	byte ptr [bx+si], al	;@2028B
+	add	byte ptr [bx+si], al	;@2028D
+	add	byte ptr [bx+si], al	;@2028F
+	add	byte ptr [bx+si], al	;@20291
+	add	byte ptr [bx+si], al	;@20293
+	add	byte ptr [bx+si], al	;@20295
+	add	byte ptr [bx+si], al	;@20297
+	add	byte ptr [bx+si], al	;@20299
+	add	byte ptr [bx+si], al	;@2029B
+	add	byte ptr [bx+si], al	;@2029D
+	add	byte ptr [bx+si], al	;@2029F
+	add	byte ptr [bx+si], al	;@202A1
+	add	byte ptr [bx+si], al	;@202A3
+	add	byte ptr [bx+si], al	;@202A5
+	add	byte ptr [bx+si], al	;@202A7
+	add	byte ptr [bx+si], al	;@202A9
+	add	byte ptr [bx+si], al	;@202AB
+	add	byte ptr [bx+si], al	;@202AD
+	add	byte ptr [bx+si], al	;@202AF
+	add	byte ptr [bx+si], al	;@202B1
+	add	byte ptr [bx+si], al	;@202B3
+	add	byte ptr [bx+si], al	;@202B5
+	add	byte ptr [bx+si], al	;@202B7
+	add	byte ptr [bx+si], al	;@202B9
+	add	byte ptr [bx+si], al	;@202BB
+	add	byte ptr [bx+si], al	;@202BD
+	add	byte ptr [bx+si], al	;@202BF
+	add	byte ptr [bx+si], al	;@202C1
+	add	byte ptr [bx+si], al	;@202C3
+	add	byte ptr [bx+si], al	;@202C5
+	add	byte ptr [bx+si], al	;@202C7
+	add	byte ptr [bx+si], al	;@202C9
+	add	byte ptr [bx+si], al	;@202CB
+	add	byte ptr [bx+si], al	;@202CD
+	add	byte ptr [bx+si], al	;@202CF
+	add	byte ptr [bx+si], al	;@202D1
+	add	byte ptr [bx+si], al	;@202D3
+	add	byte ptr [bx+si], al	;@202D5
+	add	byte ptr [bx+si], al	;@202D7
+	add	byte ptr [bx+si], al	;@202D9
+	add	byte ptr [bx+si], al	;@202DB
+	add	byte ptr [bx+si], al	;@202DD
+	add	byte ptr [bx+si], al	;@202DF
+	add	byte ptr [bx+si], al	;@202E1
+	add	byte ptr [bx+si], al	;@202E3
+	add	byte ptr [bx+si], al	;@202E5
+	add	byte ptr [bx+si], al	;@202E7
+	add	byte ptr [bx+si], al	;@202E9
+	add	byte ptr [bx+si], al	;@202EB
+	add	byte ptr [bx+si], al	;@202ED
+	add	byte ptr [bx+si], al	;@202EF
+	add	byte ptr [bx+si], al	;@202F1
+	add	byte ptr [bx+si], al	;@202F3
+	add	byte ptr [bx+si], al	;@202F5
+	add	byte ptr [bx+si], al	;@202F7
+	add	byte ptr [bx+si], al	;@202F9
+	add	byte ptr [bx+si], al	;@202FB
+	add	byte ptr [bx+si], al	;@202FD
+	add	byte ptr [bx+si], al	;@202FF
+	add	byte ptr [bx+si], al	;@20301
+	add	byte ptr [bx+si], al	;@20303
+	add	byte ptr [bx+si], al	;@20305
+	add	byte ptr [bx+si], al	;@20307
+	add	byte ptr [bx+si], al	;@20309
+	add	byte ptr [bx+si], al	;@2030B
+	add	byte ptr [bx+si], al	;@2030D
+	add	byte ptr [bx+si], al	;@2030F
+	add	byte ptr [bx+si], al	;@20311
+	add	byte ptr [bx+si], al	;@20313
+	add	byte ptr [bx+si], al	;@20315
+	add	byte ptr [bx+si], al	;@20317
+	add	byte ptr [bx+si], al	;@20319
+	add	byte ptr [bx+si], al	;@2031B
+	add	byte ptr [bx+si], al	;@2031D
+	add	byte ptr [bx+si], al	;@2031F
+	add	byte ptr [bx+si], al	;@20321
+	add	byte ptr [bx+si], al	;@20323
+	add	byte ptr [bx+si], al	;@20325
+	add	byte ptr [bx+si], al	;@20327
+	add	byte ptr [bx+si], al	;@20329
+	add	byte ptr [bx+si], al	;@2032B
+	add	byte ptr [bx+si], al	;@2032D
+	add	byte ptr [bx+si], al	;@2032F
+	add	byte ptr [bx+si], al	;@20331
+	add	byte ptr [bx+si], al	;@20333
+	add	byte ptr [bx+si], al	;@20335
+	add	byte ptr [bx+si], al	;@20337
+	add	byte ptr [bx+si], al	;@20339
+	add	byte ptr [bx+si], al	;@2033B
+	add	byte ptr [bx+si], al	;@2033D
+	add	byte ptr [bx+si], al	;@2033F
+	add	byte ptr [bx+si], al	;@20341
+	add	byte ptr [bx+si], al	;@20343
+	add	byte ptr [bx+si], al	;@20345
+	add	byte ptr [bx+si], al	;@20347
+	add	byte ptr [bx+si], al	;@20349
+	add	byte ptr [bx+si], al	;@2034B
+	add	byte ptr [bx+si], al	;@2034D
+	add	byte ptr [bx+si], al	;@2034F
+	add	byte ptr [bx+si], al	;@20351
+	add	byte ptr [bx+si], al	;@20353
+	add	byte ptr [bx+si], al	;@20355
+	add	byte ptr [bx+si], al	;@20357
+	add	byte ptr [bx+si], al	;@20359
+	add	byte ptr [bx+si], al	;@2035B
+	add	byte ptr [bx+si], al	;@2035D
+	add	byte ptr [bx+si], al	;@2035F
+	add	byte ptr [bx+si], al	;@20361
+	add	byte ptr [bx+si], al	;@20363
+	add	byte ptr [bx+si], al	;@20365
+	add	byte ptr [bx+si], al	;@20367
+	add	byte ptr [bx+si], al	;@20369
+	add	byte ptr [bx+si], al	;@2036B
+	add	byte ptr [bx+si], al	;@2036D
+	add	byte ptr [bx+si], al	;@2036F
+	add	byte ptr [bx+si], al	;@20371
+	add	byte ptr [bx+si], al	;@20373
+	add	byte ptr [bx+si], al	;@20375
+	add	byte ptr [bx+si], al	;@20377
+	add	byte ptr [bx+si], al	;@20379
+	add	byte ptr [bx+si], al	;@2037B
+	add	byte ptr [bx+si], al	;@2037D
+	add	byte ptr [bx+si], al	;@2037F
+	add	byte ptr [bx+si], al	;@20381
+	add	byte ptr [bx+si], al	;@20383
+	add	byte ptr [bx+si], al	;@20385
+	add	byte ptr [bx+si], al	;@20387
+	add	byte ptr [bx+si], al	;@20389
+	add	byte ptr [bx+si], al	;@2038B
+	add	byte ptr [bx+si], al	;@2038D
+	add	byte ptr [bx+si], al	;@2038F
+	add	byte ptr [bx+si], al	;@20391
+	add	byte ptr [bx+si], al	;@20393
+	add	byte ptr [bx+si], al	;@20395
+	add	byte ptr [bx+si], al	;@20397
+	add	byte ptr [bx+si], al	;@20399
+	add	byte ptr [bx+si], al	;@2039B
+	add	byte ptr [bx+si], al	;@2039D
+	add	byte ptr [bx+si], al	;@2039F
+	add	byte ptr [bx+si], al	;@203A1
+	add	byte ptr [bx+si], al	;@203A3
+	add	byte ptr [bx+si], al	;@203A5
+	add	byte ptr [bx+si], al	;@203A7
+	add	byte ptr [bx+si], al	;@203A9
+	add	byte ptr [bx+si], al	;@203AB
+	add	byte ptr [bx+si], al	;@203AD
+	add	byte ptr [bx+si], al	;@203AF
+	add	byte ptr [bx+si], al	;@203B1
+	add	byte ptr [bx+si], al	;@203B3
+	add	byte ptr [bx+si], al	;@203B5
+	add	byte ptr [bx+si], al	;@203B7
+	add	byte ptr [bx+si], al	;@203B9
+	add	byte ptr [bx+si], al	;@203BB
+	add	byte ptr [bx+si], al	;@203BD
+	add	byte ptr [bx+si], al	;@203BF
+	add	byte ptr [bx+si], al	;@203C1
+	add	byte ptr [bx+si], al	;@203C3
+	add	byte ptr [bx+si], al	;@203C5
+	add	byte ptr [bx+si], al	;@203C7
+	add	byte ptr [bx+si], al	;@203C9
+	add	byte ptr [bx+si], al	;@203CB
+	add	byte ptr [bx+si], al	;@203CD
+	add	byte ptr [bx+si], al	;@203CF
+	add	byte ptr [bx+si], al	;@203D1
+	add	byte ptr [bx+si], al	;@203D3
+	add	byte ptr [bx+si], al	;@203D5
+	add	byte ptr [bx+si], al	;@203D7
+	add	byte ptr [bx+si], al	;@203D9
+	add	byte ptr [bx+si], al	;@203DB
+	add	byte ptr [bx+si], al	;@203DD
+	add	byte ptr [bx+si], al	;@203DF
+	add	byte ptr [bx+si], al	;@203E1
+	add	byte ptr [bx+si], al	;@203E3
+	add	byte ptr [bx+si], al	;@203E5
+	add	byte ptr [bx+si], al	;@203E7
+	add	byte ptr [bx+si], al	;@203E9
+	add	byte ptr [bx+si], al	;@203EB
+	add	byte ptr [bx+si], al	;@203ED
+	add	byte ptr [bx+si], al	;@203EF
+	add	byte ptr [bx+si], al	;@203F1
+	add	byte ptr [bx+si], al	;@203F3
+	add	byte ptr [bx+si], al	;@203F5
+	add	byte ptr [bx+si], al	;@203F7
+	add	byte ptr [bx+si], al	;@203F9
+	add	byte ptr [bx+si], al	;@203FB
+	add	byte ptr [bx+si], al	;@203FD
+	add	byte ptr [bx+si], al	;@203FF
+	add	byte ptr [bx+si], al	;@20401
+	add	byte ptr [bx+si], al	;@20403
+	add	byte ptr [bx+si], al	;@20405
+	add	byte ptr [bx+si], al	;@20407
+	add	byte ptr [bx+si], al	;@20409
+	add	byte ptr [bx+si], al	;@2040B
+	add	byte ptr [bx+si], al	;@2040D
+	add	byte ptr [bx+si], al	;@2040F
+	add	byte ptr [bx+si], al	;@20411
+	add	byte ptr [bx+si], al	;@20413
+	add	byte ptr [bx+si], al	;@20415
+	add	byte ptr [bx+si], al	;@20417
+	add	byte ptr [bx+si], al	;@20419
+	add	byte ptr [bx+si], al	;@2041B
+	add	byte ptr [bx+si], al	;@2041D
+	add	byte ptr [bx+si], al	;@2041F
+	add	byte ptr [bx+si], al	;@20421
+	add	byte ptr [bx+si], al	;@20423
+	add	byte ptr [bx+si], al	;@20425
+	add	byte ptr [bx+si], al	;@20427
+	add	byte ptr [bx+si], al	;@20429
+	add	byte ptr [bx+si], al	;@2042B
+	add	byte ptr [bx+si], al	;@2042D
+	add	byte ptr [bx+si], al	;@2042F
+	add	byte ptr [bx+si], al	;@20431
+	add	byte ptr [bx+si], al	;@20433
+	add	byte ptr [bx+si], al	;@20435
+	add	byte ptr [bx+si], al	;@20437
+	add	byte ptr [bx+si], al	;@20439
+	add	byte ptr [bx+si], al	;@2043B
+	add	byte ptr [bx+si], al	;@2043D
+	add	byte ptr [bx+si], al	;@2043F
+	add	byte ptr [bx+si], al	;@20441
+	add	byte ptr [bx+si], al	;@20443
+	add	byte ptr [bx+si], al	;@20445
+	add	byte ptr [bx+si], al	;@20447
+	add	byte ptr [bx+si], al	;@20449
+	add	byte ptr [bx+si], al	;@2044B
+	add	byte ptr [bx+si], al	;@2044D
+	add	byte ptr [bx+si], al	;@2044F
+	add	byte ptr [bx+si], al	;@20451
+	add	byte ptr [bx+si], al	;@20453
+	add	byte ptr [bx+si], al	;@20455
+	add	byte ptr [bx+si], al	;@20457
+	add	byte ptr [bx+si], al	;@20459
+	add	byte ptr [bx+si], al	;@2045B
+	add	byte ptr [bx+si], al	;@2045D
+	add	byte ptr [bx+si], al	;@2045F
+	add	byte ptr [bx+si], al	;@20461
+	add	byte ptr [bx+si], al	;@20463
+	add	byte ptr [bx+si], al	;@20465
+	add	byte ptr [bx+si], al	;@20467
+	add	byte ptr [bx+si], al	;@20469
+	add	byte ptr [bx+si], al	;@2046B
+	add	byte ptr [bx+si], al	;@2046D
+	add	byte ptr [bx+si], al	;@2046F
+	add	byte ptr [bx+si], al	;@20471
+	add	byte ptr [bx+si], al	;@20473
+	add	byte ptr [bx+si], al	;@20475
+	add	byte ptr [bx+si], al	;@20477
+	add	byte ptr [bx+si], al	;@20479
+	add	byte ptr [bx+si], al	;@2047B
+	add	byte ptr [bx+si], al	;@2047D
+	add	byte ptr [bx+si], al	;@2047F
+	add	byte ptr [bx+si], al	;@20481
+	add	byte ptr [bx+si], al	;@20483
+	add	byte ptr [bx+si], al	;@20485
+	add	byte ptr [bx+si], al	;@20487
+	add	byte ptr [bx+si], al	;@20489
+	add	byte ptr [bx+si], al	;@2048B
+	add	byte ptr [bx+si], al	;@2048D
+	add	byte ptr [bx+si], al	;@2048F
+	add	byte ptr [bx+si], al	;@20491
+	add	byte ptr [bx+si], al	;@20493
+	add	byte ptr [bx+si], al	;@20495
+	add	byte ptr [bx+si], al	;@20497
+	add	byte ptr [bx+si], al	;@20499
+	add	byte ptr [bx+si], al	;@2049B
+	add	byte ptr [bx+si], al	;@2049D
+	add	byte ptr [bx+si], al	;@2049F
+	add	byte ptr [bx+si], al	;@204A1
+	add	byte ptr [bx+si], al	;@204A3
+	add	byte ptr [bx+si], al	;@204A5
+	add	byte ptr [bx+si], al	;@204A7
+	add	byte ptr [bx+si], al	;@204A9
+	add	byte ptr [bx+si], al	;@204AB
+	add	byte ptr [bx+si], al	;@204AD
+	add	byte ptr [bx+si], al	;@204AF
+	add	byte ptr [bx+si], al	;@204B1
+	add	byte ptr [bx+si], al	;@204B3
+	add	byte ptr [bx+si], al	;@204B5
+	add	byte ptr [bx+si], al	;@204B7
+	add	byte ptr [bx+si], al	;@204B9
+	add	byte ptr [bx+si], al	;@204BB
+	add	byte ptr [bx+si], al	;@204BD
+	add	byte ptr [bx+si], al	;@204BF
+	add	byte ptr [bx+si], al	;@204C1
+	add	byte ptr [bx+si], al	;@204C3
+	add	byte ptr [bx+si], al	;@204C5
+	add	byte ptr [bx+si], al	;@204C7
+	add	byte ptr [bx+si], al	;@204C9
+	add	byte ptr [bx+si], al	;@204CB
+	add	byte ptr [bx+si], al	;@204CD
+	add	byte ptr [bx+si], al	;@204CF
+	add	byte ptr [bx+si], al	;@204D1
+	add	byte ptr [bx+si], al	;@204D3
+	add	byte ptr [bx+si], al	;@204D5
+	add	byte ptr [bx+si], al	;@204D7
+	add	byte ptr [bx+si], al	;@204D9
+	add	byte ptr [bx+si], al	;@204DB
+	add	byte ptr [bx+si], al	;@204DD
+	add	byte ptr [bx+si], al	;@204DF
+	add	byte ptr [bx+si], al	;@204E1
+	add	byte ptr [bx+si], al	;@204E3
+	add	byte ptr [bx+si], al	;@204E5
+	add	byte ptr [bx+si], al	;@204E7
+	add	byte ptr [bx+si], al	;@204E9
+	add	byte ptr [bx+si], al	;@204EB
+	add	byte ptr [bx+si], al	;@204ED
+	add	byte ptr [bx+si], al	;@204EF
+	add	byte ptr [bx+si], al	;@204F1
+	add	byte ptr [bx+si], al	;@204F3
+	add	byte ptr [bx+si], al	;@204F5
+	add	byte ptr [bx+si], al	;@204F7
+	add	byte ptr [bx+si], al	;@204F9
+	add	byte ptr [bx+si], al	;@204FB
+	add	byte ptr [bx+si], al	;@204FD
+	add	byte ptr [bx+si], al	;@204FF
+	add	byte ptr [bx+si], al	;@20501
+	add	byte ptr [bx+si], al	;@20503
+	add	byte ptr [bx+si], al	;@20505
+	add	byte ptr [bx+si], al	;@20507
+	add	byte ptr [bx+si], al	;@20509
+	add	byte ptr [bx+si], al	;@2050B
+	add	byte ptr [bx+si], al	;@2050D
+	add	byte ptr [bx+si], al	;@2050F
+	add	byte ptr [bx+si], al	;@20511
+	add	byte ptr [bx+si], al	;@20513
+	add	byte ptr [bx+si], al	;@20515
+	add	byte ptr [bx+si], al	;@20517
+	add	byte ptr [bx+si], al	;@20519
+	add	byte ptr [bx+si], al	;@2051B
+	add	byte ptr [bx+si], al	;@2051D
+	add	byte ptr [bx+si], al	;@2051F
+	add	byte ptr [bx+si], al	;@20521
+	add	byte ptr [bx+si], al	;@20523
+	add	byte ptr [bx+si], al	;@20525
+	add	byte ptr [bx+si], al	;@20527
+	add	byte ptr [bx+si], al	;@20529
+	add	byte ptr [bx+si], al	;@2052B
+	add	byte ptr [bx+si], al	;@2052D
+	add	byte ptr [bx+si], al	;@2052F
+	add	byte ptr [bx+si], al	;@20531
+	add	byte ptr [bx+si], al	;@20533
+	add	byte ptr [bx+si], al	;@20535
+	add	byte ptr [bx+si], al	;@20537
+	add	byte ptr [bx+si], al	;@20539
+	add	byte ptr [bx+si], al	;@2053B
+	add	byte ptr [bx+si], al	;@2053D
+	add	byte ptr [bx+si], al	;@2053F
+	add	byte ptr [bx+si], al	;@20541
+	add	byte ptr [bx+si], al	;@20543
+	add	byte ptr [bx+si], al	;@20545
+	add	byte ptr [bx+si], al	;@20547
+	add	byte ptr [bx+si], al	;@20549
+	add	byte ptr [bx+si], al	;@2054B
+	add	byte ptr [bx+si], al	;@2054D
+	add	byte ptr [bx+si], al	;@2054F
+	add	byte ptr [bx+si], al	;@20551
+	add	byte ptr [bx+si], al	;@20553
+	add	byte ptr [bx+si], al	;@20555
+	add	byte ptr [bx+si], al	;@20557
+	add	byte ptr [bx+si], al	;@20559
+	add	byte ptr [bx+si], al	;@2055B
+	add	byte ptr [bx+si], al	;@2055D
+	add	byte ptr [bx+si], al	;@2055F
+	add	byte ptr [bx+si], al	;@20561
+	add	byte ptr [bx+si], al	;@20563
+	add	byte ptr [bx+si], al	;@20565
+	add	byte ptr [bx+si], al	;@20567
+	add	byte ptr [bx+si], al	;@20569
+	add	byte ptr [bx+si], al	;@2056B
+	add	byte ptr [bx+si], al	;@2056D
+	add	byte ptr [bx+si], al	;@2056F
+	add	byte ptr [bx+si], al	;@20571
+	add	byte ptr [bx+si], al	;@20573
+	add	byte ptr [bx+si], al	;@20575
+	add	byte ptr [bx+si], al	;@20577
+	add	byte ptr [bx+si], al	;@20579
+	add	byte ptr [bx+si], al	;@2057B
+	add	byte ptr [bx+si], al	;@2057D
+	add	byte ptr [bx+si], al	;@2057F
+	add	byte ptr [bx+si], al	;@20581
+	add	byte ptr [bx+si], al	;@20583
+	add	byte ptr [bx+si], al	;@20585
+	add	byte ptr [bx+si], al	;@20587
+	add	byte ptr [bx+si], al	;@20589
+	add	byte ptr [bx+si], al	;@2058B
+	add	byte ptr [bx+si], al	;@2058D
+	add	byte ptr [bx+si], al	;@2058F
+	add	byte ptr [bx+si], al	;@20591
+	add	byte ptr [bx+si], al	;@20593
+	add	byte ptr [bx+si], al	;@20595
+	add	byte ptr [bx+si], al	;@20597
+	add	byte ptr [bx+si], al	;@20599
+	add	byte ptr [bx+si], al	;@2059B
+	add	byte ptr [bx+si], al	;@2059D
+	add	byte ptr [bx+si], al	;@2059F
+	add	byte ptr [bx+si], al	;@205A1
+	add	byte ptr [bx+si], al	;@205A3
+	add	byte ptr [bx+si], al	;@205A5
+	add	byte ptr [bx+si], al	;@205A7
+	add	byte ptr [bx+si], al	;@205A9
+	add	byte ptr [bx+si], al	;@205AB
+	add	byte ptr [bx+si], al	;@205AD
+	add	byte ptr [bx+si], al	;@205AF
+	add	byte ptr [bx+si], al	;@205B1
+	add	byte ptr [bx+si], al	;@205B3
+	add	byte ptr [bx+si], al	;@205B5
+	add	byte ptr [bx+si], al	;@205B7
+	add	byte ptr [bx+si], al	;@205B9
+	add	byte ptr [bx+si], al	;@205BB
+	add	byte ptr [bx+si], al	;@205BD
+	add	byte ptr [bx+si], al	;@205BF
+	add	byte ptr [bx+si], al	;@205C1
+	add	byte ptr [bx+si], al	;@205C3
+	add	byte ptr [bx+si], al	;@205C5
+	add	byte ptr [bx+si], al	;@205C7
+	add	byte ptr [bx+si], al	;@205C9
+	add	byte ptr [bx+si], al	;@205CB
+	add	byte ptr [bx+si], al	;@205CD
+	add	byte ptr [bx+si], al	;@205CF
+	add	byte ptr [bx+si], al	;@205D1
+	add	byte ptr [bx+si], al	;@205D3
+	add	byte ptr [bx+si], al	;@205D5
+	add	byte ptr [bx+si], al	;@205D7
+	add	byte ptr [bx+si], al	;@205D9
+	add	byte ptr [bx+si], al	;@205DB
+	add	byte ptr [bx+si], al	;@205DD
+	add	byte ptr [bx+si], al	;@205DF
+	add	byte ptr [bx+si], al	;@205E1
+	add	byte ptr [bx+si], al	;@205E3
+	add	byte ptr [bx+si], al	;@205E5
+	add	byte ptr [bx+si], al	;@205E7
+	add	byte ptr [bx+si], al	;@205E9
+	add	byte ptr [bx+si], al	;@205EB
+	add	byte ptr [bx+si], al	;@205ED
+	add	byte ptr [bx+si], al	;@205EF
+	add	byte ptr [bx+si], al	;@205F1
+	add	byte ptr [bx+si], al	;@205F3
+	add	byte ptr [bx+si], al	;@205F5
+	add	byte ptr [bx+si], al	;@205F7
+	add	byte ptr [bx+si], al	;@205F9
+	add	byte ptr [bx+si], al	;@205FB
+	add	byte ptr [bx+si], al	;@205FD
+	add	byte ptr [bx+si], al	;@205FF
+	add	byte ptr [bx+si], al	;@20601
+	add	byte ptr [bx+si], al	;@20603
+	add	byte ptr [bx+si], al	;@20605
+	add	byte ptr [bx+si], al	;@20607
+	add	byte ptr [bx+si], al	;@20609
+	add	byte ptr [bx+si], al	;@2060B
+	add	byte ptr [bx+si], al	;@2060D
+	add	byte ptr [bx+si], al	;@2060F
+	add	byte ptr [bx+si], al	;@20611
+	add	byte ptr [bx+si], al	;@20613
+	add	byte ptr [bx+si], al	;@20615
+	add	byte ptr [bx+si], al	;@20617
+	add	byte ptr [bx+si], al	;@20619
+	add	byte ptr [bx+si], al	;@2061B
+	add	byte ptr [bx+si], al	;@2061D
+	add	byte ptr [bx+si], al	;@2061F
+	add	byte ptr [bx+si], al	;@20621
+	add	byte ptr [bx+si], al	;@20623
+	add	byte ptr [bx+si], al	;@20625
+	add	byte ptr [bx+si], al	;@20627
+	add	byte ptr [bx+si], al	;@20629
+	add	byte ptr [bx+si], al	;@2062B
+	add	byte ptr [bx+si], al	;@2062D
+	add	byte ptr [bx+si], al	;@2062F
+	add	byte ptr [bx+si], al	;@20631
+	add	byte ptr [bx+si], al	;@20633
+	add	byte ptr [bx+si], al	;@20635
+	add	byte ptr [bx+si], al	;@20637
+	add	byte ptr [bx+si], al	;@20639
+	add	byte ptr [bx+si], al	;@2063B
+	add	byte ptr [bx+si], al	;@2063D
+	add	byte ptr [bx+si], al	;@2063F
+	add	byte ptr [bx+si], al	;@20641
+	add	byte ptr [bx+si], al	;@20643
+	add	byte ptr [bx+si], al	;@20645
+	add	byte ptr [bx+si], al	;@20647
+	add	byte ptr [bx+si], al	;@20649
+	add	byte ptr [bx+si], al	;@2064B
+	add	byte ptr [bx+si], al	;@2064D
+	add	byte ptr [bx+si], al	;@2064F
+	add	byte ptr [bx+si], al	;@20651
+	add	byte ptr [bx+si], al	;@20653
+	add	byte ptr [bx+si], al	;@20655
+	add	byte ptr [bx+si], al	;@20657
+	add	byte ptr [bx+si], al	;@20659
+	add	byte ptr [bx+si], al	;@2065B
+	add	byte ptr [bx+si], al	;@2065D
+	add	byte ptr [bx+si], al	;@2065F
+	add	byte ptr [bx+si], al	;@20661
+	add	byte ptr [bx+si], al	;@20663
+	add	byte ptr [bx+si], al	;@20665
+	add	byte ptr [bx+si], al	;@20667
+	add	byte ptr [bx+si], al	;@20669
+	add	byte ptr [bx+si], al	;@2066B
+	add	byte ptr [bx+si], al	;@2066D
+	add	byte ptr [bx+si], al	;@2066F
+	add	byte ptr [bx+si], al	;@20671
+	add	byte ptr [bx+si], al	;@20673
+	add	byte ptr [bx+si], al	;@20675
+	add	byte ptr [bx+si], al	;@20677
+	add	byte ptr [bx+si], al	;@20679
+	add	byte ptr [bx+si], al	;@2067B
+	add	byte ptr [bx+si], al	;@2067D
+	add	byte ptr [bx+si], al	;@2067F
+	add	byte ptr [bx+si], al	;@20681
+	add	byte ptr [bx+si], al	;@20683
+	add	byte ptr [bx+si], al	;@20685
+	add	byte ptr [bx+si], al	;@20687
+	add	byte ptr [bx+si], al	;@20689
+	add	byte ptr [bx+si], al	;@2068B
+	add	byte ptr [bx+si], al	;@2068D
+	add	byte ptr [bx+si], al	;@2068F
+	add	byte ptr [bx+si], al	;@20691
+	add	byte ptr [bx+si], al	;@20693
+	add	byte ptr [bx+si], al	;@20695
+	add	byte ptr [bx+si], al	;@20697
+	add	byte ptr [bx+si], al	;@20699
+	add	byte ptr [bx+si], al	;@2069B
+	add	byte ptr [bx+si], al	;@2069D
+	add	byte ptr [bx+si], al	;@2069F
+	add	byte ptr [bx+si], al	;@206A1
+	add	byte ptr [bx+si], al	;@206A3
+	add	byte ptr [bx+si], al	;@206A5
+	add	byte ptr [bx+si], al	;@206A7
+	add	byte ptr [bx+si], al	;@206A9
+	add	byte ptr [bx+si], al	;@206AB
+	add	byte ptr [bx+si], al	;@206AD
+	add	byte ptr [bx+si], al	;@206AF
+	add	byte ptr [bx+si], al	;@206B1
+	add	byte ptr [bx+si], al	;@206B3
+	add	byte ptr [bx+si], al	;@206B5
+	add	byte ptr [bx+si], al	;@206B7
+	add	byte ptr [bx+si], al	;@206B9
+	add	byte ptr [bx+si], al	;@206BB
+	add	byte ptr [bx+si], al	;@206BD
+	add	byte ptr [bx+si], al	;@206BF
+	add	byte ptr [bx+si], al	;@206C1
+	add	byte ptr [bx+si], al	;@206C3
+	add	byte ptr [bx+si], al	;@206C5
+	add	byte ptr [bx+si], al	;@206C7
+	add	byte ptr [bx+si], al	;@206C9
+	add	byte ptr [bx+si], al	;@206CB
+	add	byte ptr [bx+si], al	;@206CD
+	add	byte ptr [bx+si], al	;@206CF
+	add	byte ptr [bx+si], al	;@206D1
+	add	byte ptr [bx+si], al	;@206D3
+	add	byte ptr [bx+si], al	;@206D5
+	add	byte ptr [bx+si], al	;@206D7
+	add	byte ptr [bx+si], al	;@206D9
+	add	byte ptr [bx+si], al	;@206DB
+	add	byte ptr [bx+si], al	;@206DD
+	add	byte ptr [bx+si], al	;@206DF
+	add	byte ptr [bx+si], al	;@206E1
+	add	byte ptr [bx+si], al	;@206E3
+	add	byte ptr [bx+si], al	;@206E5
+	add	byte ptr [bx+si], al	;@206E7
+	add	byte ptr [bx+si], al	;@206E9
+	add	byte ptr [bx+si], al	;@206EB
+	add	byte ptr [bx+si], al	;@206ED
+	add	byte ptr [bx+si], al	;@206EF
+	add	byte ptr [bx+si], al	;@206F1
+	add	byte ptr [bx+si], al	;@206F3
+	add	byte ptr [bx+si], al	;@206F5
+	add	byte ptr [bx+si], al	;@206F7
+	add	byte ptr [bx+si], al	;@206F9
+	add	byte ptr [bx+si], al	;@206FB
+	add	byte ptr [bx+si], al	;@206FD
+	add	byte ptr [bx+si], al	;@206FF
+	add	byte ptr [bx+si], al	;@20701
+	add	byte ptr [bx+si], al	;@20703
+	add	byte ptr [bx+si], al	;@20705
+	add	byte ptr [bx+si], al	;@20707
+	add	byte ptr [bx+si], al	;@20709
+	add	byte ptr [bx+si], al	;@2070B
+	add	byte ptr [bx+si], al	;@2070D
+	add	byte ptr [bx+si], al	;@2070F
+	add	byte ptr [bx+si], al	;@20711
+	add	byte ptr [bx+si], al	;@20713
+	add	byte ptr [bx+si], al	;@20715
+	add	byte ptr [bx+si], al	;@20717
+	add	byte ptr [bx+si], al	;@20719
+	add	byte ptr [bx+si], al	;@2071B
+	add	byte ptr [bx+si], al	;@2071D
+	add	byte ptr [bx+si], al	;@2071F
+	add	byte ptr [bx+si], al	;@20721
+	add	byte ptr [bx+si], al	;@20723
+	add	byte ptr [bx+si], al	;@20725
+	add	byte ptr [bx+si], al	;@20727
+	add	byte ptr [bx+si], al	;@20729
+	add	byte ptr [bx+si], al	;@2072B
+	add	byte ptr [bx+si], al	;@2072D
+	add	byte ptr [bx+si], al	;@2072F
+	add	byte ptr [bx+si], al	;@20731
+	add	byte ptr [bx+si], al	;@20733
+	add	byte ptr [bx+si], al	;@20735
+	add	byte ptr [bx+si], al	;@20737
+	add	byte ptr [bx+si], al	;@20739
+	add	byte ptr [bx+si], al	;@2073B
+	add	byte ptr [bx+si], al	;@2073D
+	add	byte ptr [bx+si], al	;@2073F
+	add	byte ptr [bx+si], al	;@20741
+	add	byte ptr [bx+si], al	;@20743
+	add	byte ptr [bx+si], al	;@20745
+	add	byte ptr [bx+si], al	;@20747
+	add	byte ptr [bx+si], al	;@20749
+	add	byte ptr [bx+si], al	;@2074B
+	add	byte ptr [bx+si], al	;@2074D
+	add	byte ptr [bx+si], al	;@2074F
+	add	byte ptr [bx+si], al	;@20751
+	add	byte ptr [bx+si], al	;@20753
+	add	byte ptr [bx+si], al	;@20755
+	add	byte ptr [bx+si], al	;@20757
+	add	byte ptr [bx+si], al	;@20759
+	add	byte ptr [bx+si], al	;@2075B
+	add	byte ptr [bx+si], al	;@2075D
+	add	byte ptr [bx+si], al	;@2075F
+	add	byte ptr [bx+si], al	;@20761
+	add	byte ptr [bx+si], al	;@20763
+	add	byte ptr [bx+si], al	;@20765
+	add	byte ptr [bx+si], al	;@20767
+	add	byte ptr [bx+si], al	;@20769
+	add	byte ptr [bx+si], al	;@2076B
+	add	byte ptr [bx+si], al	;@2076D
+	add	byte ptr [bx+si], al	;@2076F
+	add	byte ptr [bx+si], al	;@20771
+	add	byte ptr [bx+si], al	;@20773
+	add	byte ptr [bx+si], al	;@20775
+	add	byte ptr [bx+si], al	;@20777
+	add	byte ptr [bx+si], al	;@20779
+	add	byte ptr [bx+si], al	;@2077B
+	add	byte ptr [bx+si], al	;@2077D
+	add	byte ptr [bx+si], al	;@2077F
+	add	byte ptr [bx+si], al	;@20781
+	add	byte ptr [bx+si], al	;@20783
+	add	byte ptr [bx+si], al	;@20785
+	add	byte ptr [bx+si], al	;@20787
+	add	byte ptr [bx+si], al	;@20789
+	add	byte ptr [bx+si], al	;@2078B
+	add	byte ptr [bx+si], al	;@2078D
+	add	byte ptr [bx+si], al	;@2078F
+	add	byte ptr [bx+si], al	;@20791
+	add	byte ptr [bx+si], al	;@20793
+	add	byte ptr [bx+si], al	;@20795
+	add	byte ptr [bx+si], al	;@20797
+	add	byte ptr [bx+si], al	;@20799
+	add	byte ptr [bx+si], al	;@2079B
+	add	byte ptr [bx+si], al	;@2079D
+	add	byte ptr [bx+si], al	;@2079F
+	add	byte ptr [bx+si], al	;@207A1
+	add	byte ptr [bx+si], al	;@207A3
+	add	byte ptr [bx+si], al	;@207A5
+	add	byte ptr [bx+si], al	;@207A7
+	add	byte ptr [bx+si], al	;@207A9
+	add	byte ptr [bx+si], al	;@207AB
+	add	byte ptr [bx+si], al	;@207AD
+	add	byte ptr [bx+si], al	;@207AF
+	add	byte ptr [bx+si], al	;@207B1
+	add	byte ptr [bx+si], al	;@207B3
+	add	byte ptr [bx+si], al	;@207B5
+	add	byte ptr [bx+si], al	;@207B7
+	add	byte ptr [bx+si], al	;@207B9
+	add	byte ptr [bx+si], al	;@207BB
+	add	byte ptr [bx+si], al	;@207BD
+	add	byte ptr [bx+si], al	;@207BF
+	add	byte ptr [bx+si], al	;@207C1
+	add	byte ptr [bx+si], al	;@207C3
+	add	byte ptr [bx+si], al	;@207C5
+	add	byte ptr [bx+si], al	;@207C7
+	add	byte ptr [bx+si], al	;@207C9
+	add	byte ptr [bx+si], al	;@207CB
+	add	byte ptr [bx+si], al	;@207CD
+	add	byte ptr [bx+si], al	;@207CF
+	add	byte ptr [bx+si], al	;@207D1
+	add	byte ptr [bx+si], al	;@207D3
+	add	byte ptr [bx+si], al	;@207D5
+	add	byte ptr [bx+si], al	;@207D7
+	add	byte ptr [bx+si], al	;@207D9
+	add	byte ptr [bx+si], al	;@207DB
+	add	byte ptr [bx+si], al	;@207DD
+	add	byte ptr [bx+si], al	;@207DF
+	add	byte ptr [bx+si], al	;@207E1
+	add	byte ptr [bx+si], al	;@207E3
+	add	byte ptr [bx+si], al	;@207E5
+	add	byte ptr [bx+si], al	;@207E7
+	add	byte ptr [bx+si], al	;@207E9
+	add	byte ptr [bx+si], al	;@207EB
+	add	byte ptr [bx+si], al	;@207ED
+	add	byte ptr [bx+si], al	;@207EF
+	add	byte ptr [bx+si], al	;@207F1
+	add	byte ptr [bx+si], al	;@207F3
+	add	byte ptr [bx+si], al	;@207F5
+	add	byte ptr [bx+si], al	;@207F7
+	add	byte ptr [bx+si], al	;@207F9
+	add	byte ptr [bx+si], al	;@207FB
+	add	byte ptr [bx+si], al	;@207FD
+	add	byte ptr [bx+si], al	;@207FF
+	add	byte ptr [bx+si], al	;@20801
+	add	byte ptr [bx+si], al	;@20803
+	add	byte ptr [bx+si], al	;@20805
+	add	byte ptr [bx+si], al	;@20807
+	add	byte ptr [bx+si], al	;@20809
+	add	byte ptr [bx+si], al	;@2080B
+	add	byte ptr [bx+si], al	;@2080D
+	add	byte ptr [bx+si], al	;@2080F
+	add	byte ptr [bx+si], al	;@20811
+	add	byte ptr [bx+si], al	;@20813
+	add	byte ptr [bx+si], al	;@20815
+	add	byte ptr [bx+si], al	;@20817
+	add	byte ptr [bx+si], al	;@20819
+	add	byte ptr [bx+si], al	;@2081B
+	add	byte ptr [bx+si], al	;@2081D
+	add	byte ptr [bx+si], al	;@2081F
+	add	byte ptr [bx+si], al	;@20821
+	add	byte ptr [bx+si], al	;@20823
+	add	byte ptr [bx+si], al	;@20825
+	add	byte ptr [bx+si], al	;@20827
+	add	byte ptr [bx+si], al	;@20829
+	add	byte ptr [bx+si], al	;@2082B
+	add	byte ptr [bx+si], al	;@2082D
+	add	byte ptr [bx+si], al	;@2082F
+	add	byte ptr [bx+si], al	;@20831
+	add	byte ptr [bx+si], al	;@20833
+	add	byte ptr [bx+si], al	;@20835
+	add	byte ptr [bx+si], al	;@20837
+	add	byte ptr [bx+si], al	;@20839
+	add	byte ptr [bx+si], al	;@2083B
+	add	byte ptr [bx+si], al	;@2083D
+	add	byte ptr [bx+si], al	;@2083F
+	add	byte ptr [bx+si], al	;@20841
+	add	byte ptr [bx+si], al	;@20843
+	add	byte ptr [bx+si], al	;@20845
+	add	byte ptr [bx+si], al	;@20847
+	add	byte ptr [bx+si], al	;@20849
+	add	byte ptr [bx+si], al	;@2084B
+	add	byte ptr [bx+si], al	;@2084D
+	add	byte ptr [bx+si], al	;@2084F
+	add	byte ptr [bx+si], al	;@20851
+	add	byte ptr [bx+si], al	;@20853
+	add	byte ptr [bx+si], al	;@20855
+	add	byte ptr [bx+si], al	;@20857
+	add	byte ptr [bx+si], al	;@20859
+	add	byte ptr [bx+si], al	;@2085B
+	add	byte ptr [bx+si], al	;@2085D
+	add	byte ptr [bx+si], al	;@2085F
+	add	byte ptr [bx+si], al	;@20861
+	add	byte ptr [bx+si], al	;@20863
+	add	byte ptr [bx+si], al	;@20865
+	add	byte ptr [bx+si], al	;@20867
+	add	byte ptr [bx+si], al	;@20869
+	add	byte ptr [bx+si], al	;@2086B
+	add	byte ptr [bx+si], al	;@2086D
+	add	byte ptr [bx+si], al	;@2086F
+	add	byte ptr [bx+si], al	;@20871
+	add	byte ptr [bx+si], al	;@20873
+	add	byte ptr [bx+si], al	;@20875
+	add	byte ptr [bx+si], al	;@20877
+	add	byte ptr [bx+si], al	;@20879
+	add	byte ptr [bx+si], al	;@2087B
+	add	byte ptr [bx+si], al	;@2087D
+	add	byte ptr [bx+si], al	;@2087F
+	add	byte ptr [bx+si], al	;@20881
+	add	byte ptr [bx+si], al	;@20883
+	add	byte ptr [bx+si], al	;@20885
+	add	byte ptr [bx+si], al	;@20887
+	add	byte ptr [bx+si], al	;@20889
+	add	byte ptr [bx+si], al	;@2088B
+	add	byte ptr [bx+si], al	;@2088D
+	add	byte ptr [bx+si], al	;@2088F
+	add	byte ptr [bx+si], al	;@20891
+	add	byte ptr [bx+si], al	;@20893
+	add	byte ptr [bx+si], al	;@20895
+	add	byte ptr [bx+si], al	;@20897
+	add	byte ptr [bx+si], al	;@20899
+	add	byte ptr [bx+si], al	;@2089B
+	add	byte ptr [bx+si], al	;@2089D
+	add	byte ptr [bx+si], al	;@2089F
+	add	byte ptr [bx+si], al	;@208A1
+	add	byte ptr [bx+si], al	;@208A3
+	add	byte ptr [bx+si], al	;@208A5
+	add	byte ptr [bx+si], al	;@208A7
+	add	byte ptr [bx+si], al	;@208A9
+	add	byte ptr [bx+si], al	;@208AB
+	add	byte ptr [bx+si], al	;@208AD
+	add	byte ptr [bx+si], al	;@208AF
+	add	byte ptr [bx+si], al	;@208B1
+	add	byte ptr [bx+si], al	;@208B3
+	add	byte ptr [bx+si], al	;@208B5
+	add	byte ptr [bx+si], al	;@208B7
+	add	byte ptr [bx+si], al	;@208B9
+	add	byte ptr [bx+si], al	;@208BB
+	add	byte ptr [bx+si], al	;@208BD
+	add	byte ptr [bx+si], al	;@208BF
+	add	byte ptr [bx+si], al	;@208C1
+	add	byte ptr [bx+si], al	;@208C3
+	add	byte ptr [bx+si], al	;@208C5
+	add	byte ptr [bx+si], al	;@208C7
+	add	byte ptr [bx+si], al	;@208C9
+	add	byte ptr [bx+si], al	;@208CB
+	add	byte ptr [bx+si], al	;@208CD
+	add	byte ptr [bx+si], al	;@208CF
+	add	byte ptr [bx+si], al	;@208D1
+	add	byte ptr [bx+si], al	;@208D3
+	add	byte ptr [bx+si], al	;@208D5
+	add	byte ptr [bx+si], al	;@208D7
+	add	byte ptr [bx+si], al	;@208D9
+	add	byte ptr [bx+si], al	;@208DB
+	add	byte ptr [bx+si], al	;@208DD
+	add	byte ptr [bx+si], al	;@208DF
+	add	byte ptr [bx+si], al	;@208E1
+	add	byte ptr [bx+si], al	;@208E3
+	add	byte ptr [bx+si], al	;@208E5
+	add	byte ptr [bx+si], al	;@208E7
+	add	byte ptr [bx+si], al	;@208E9
+	add	byte ptr [bx+si], al	;@208EB
+	add	byte ptr [bx+si], al	;@208ED
+	add	byte ptr [bx+si], al	;@208EF
+	add	byte ptr [bx+si], al	;@208F1
+	add	byte ptr [bx+si], al	;@208F3
+	add	byte ptr [bx+si], al	;@208F5
+	add	byte ptr [bx+si], al	;@208F7
+	add	byte ptr [bx+si], al	;@208F9
+	add	byte ptr [bx+si], al	;@208FB
+	add	byte ptr [bx+si], al	;@208FD
+	add	byte ptr [bx+si], al	;@208FF
+	add	byte ptr [bx+si], al	;@20901
+	add	byte ptr [bx+si], al	;@20903
+	add	byte ptr [bx+si], al	;@20905
+	add	byte ptr [bx+si], al	;@20907
+	add	byte ptr [bx+si], al	;@20909
+	add	byte ptr [bx+si], al	;@2090B
+	add	byte ptr [bx+si], al	;@2090D
+	add	byte ptr [bx+si], al	;@2090F
+	add	byte ptr [bx+si], al	;@20911
+	add	byte ptr [bx+si], al	;@20913
+	add	byte ptr [bx+si], al	;@20915
+	add	byte ptr [bx+si], al	;@20917
+	add	byte ptr [bx+si], al	;@20919
+	add	byte ptr [bx+si], al	;@2091B
+	add	byte ptr [bx+si], al	;@2091D
+	add	byte ptr [bx+si], al	;@2091F
+	add	byte ptr [bx+si], al	;@20921
+	add	byte ptr [bx+si], al	;@20923
+	add	byte ptr [bx+si], al	;@20925
+	add	byte ptr [bx+si], al	;@20927
+	add	byte ptr [bx+si], al	;@20929
+	add	byte ptr [bx+si], al	;@2092B
+	add	byte ptr [bx+si], al	;@2092D
+	add	byte ptr [bx+si], al	;@2092F
+	add	byte ptr [bx+si], al	;@20931
+	add	byte ptr [bx+si], al	;@20933
+	add	byte ptr [bx+si], al	;@20935
+	add	byte ptr [bx+si], al	;@20937
+	add	byte ptr [bx+si], al	;@20939
+	add	byte ptr [bx+si], al	;@2093B
+	add	byte ptr [bx+si], al	;@2093D
+	add	byte ptr [bx+si], al	;@2093F
+	add	byte ptr [bx+si], al	;@20941
+	add	byte ptr [bx+si], al	;@20943
+	add	byte ptr [bx+si], al	;@20945
+	add	byte ptr [bx+si], al	;@20947
+	add	byte ptr [bx+si], al	;@20949
+	add	byte ptr [bx+si], al	;@2094B
+	add	byte ptr [bx+si], al	;@2094D
+	add	byte ptr [bx+si], al	;@2094F
+	add	byte ptr [bx+si], al	;@20951
+	add	byte ptr [bx+si], al	;@20953
+	add	byte ptr [bx+si], al	;@20955
+	add	byte ptr [bx+si], al	;@20957
+	add	byte ptr [bx+si], al	;@20959
+	add	byte ptr [bx+si], al	;@2095B
+	add	byte ptr [bx+si], al	;@2095D
+	add	byte ptr [bx+si], al	;@2095F
+	add	byte ptr [bx+si], al	;@20961
+	add	byte ptr [bx+si], al	;@20963
+	add	byte ptr [bx+si], al	;@20965
+	add	byte ptr [bx+si], al	;@20967
+	add	byte ptr [bx+si], al	;@20969
+	add	byte ptr [bx+si], al	;@2096B
+	add	byte ptr [bx+si], al	;@2096D
+	add	byte ptr [bx+si], al	;@2096F
+	add	byte ptr [bx+si], al	;@20971
+	add	byte ptr [bx+si], al	;@20973
+	add	byte ptr [bx+si], al	;@20975
+	add	byte ptr [bx+si], al	;@20977
+	add	byte ptr [bx+si], al	;@20979
+	add	byte ptr [bx+si], al	;@2097B
+	add	byte ptr [bx+si], al	;@2097D
+	add	byte ptr [bx+si], al	;@2097F
+	add	byte ptr [bx+si], al	;@20981
+	add	byte ptr [bx+si], al	;@20983
+	add	byte ptr [bx+si], al	;@20985
+	add	byte ptr [bx+si], al	;@20987
+	add	byte ptr [bx+si], al	;@20989
+	add	byte ptr [bx+si], al	;@2098B
+	add	byte ptr [bx+si], al	;@2098D
+	add	byte ptr [bx+si], al	;@2098F
+	add	byte ptr [bx+si], al	;@20991
+	add	byte ptr [bx+si], al	;@20993
+	add	byte ptr [bx+si], al	;@20995
+	add	byte ptr [bx+si], al	;@20997
+	add	byte ptr [bx+si], al	;@20999
+	add	byte ptr [bx+si], al	;@2099B
+	add	byte ptr [bx+si], al	;@2099D
+	add	byte ptr [bx+si], al	;@2099F
+	add	byte ptr [bx+si], al	;@209A1
+	add	byte ptr [bx+si], al	;@209A3
+	add	byte ptr [bx+si], al	;@209A5
+	add	byte ptr [bx+si], al	;@209A7
+	add	byte ptr [bx+si], al	;@209A9
+	add	byte ptr [bx+si], al	;@209AB
+	add	byte ptr [bx+si], al	;@209AD
+	add	byte ptr [bx+si], al	;@209AF
+	add	byte ptr [bx+si], al	;@209B1
+	add	byte ptr [bx+si], al	;@209B3
+	add	byte ptr [bx+si], al	;@209B5
+	add	byte ptr [bx+si], al	;@209B7
+	add	byte ptr [bx+si], al	;@209B9
+	add	byte ptr [bx+si], al	;@209BB
+	add	byte ptr [bx+si], al	;@209BD
+	add	byte ptr [bx+si], al	;@209BF
+	add	byte ptr [bx+si], al	;@209C1
+	add	byte ptr [bx+si], al	;@209C3
+	add	byte ptr [bx+si], al	;@209C5
+	add	byte ptr [bx+si], al	;@209C7
+	add	byte ptr [bx+si], al	;@209C9
+	add	byte ptr [bx+si], al	;@209CB
+	add	byte ptr [bx+si], al	;@209CD
+	add	byte ptr [bx+si], al	;@209CF
+	add	byte ptr [bx+si], al	;@209D1
+	add	byte ptr [bx+si], al	;@209D3
+	add	byte ptr [bx+si], al	;@209D5
+	add	byte ptr [bx+si], al	;@209D7
+	add	byte ptr [bx+si], al	;@209D9
+	add	byte ptr [bx+si], al	;@209DB
+	add	byte ptr [bx+si], al	;@209DD
+	add	byte ptr [bx+si], al	;@209DF
+	add	byte ptr [bx+si], al	;@209E1
+	add	byte ptr [bx+si], al	;@209E3
+	add	byte ptr [bx+si], al	;@209E5
+	add	byte ptr [bx+si], al	;@209E7
+	add	byte ptr [bx+si], al	;@209E9
+	add	byte ptr [bx+si], al	;@209EB
+	add	byte ptr [bx+si], al	;@209ED
+	add	byte ptr [bx+si], al	;@209EF
+	add	byte ptr [bx+si], al	;@209F1
+	add	byte ptr [bx+si], al	;@209F3
+	add	byte ptr [bx+si], al	;@209F5
+	add	byte ptr [bx+si], al	;@209F7
+	add	byte ptr [bx+si], al	;@209F9
+	add	byte ptr [bx+si], al	;@209FB
+	add	byte ptr [bx+si], al	;@209FD
+	add	byte ptr [bx+si], al	;@209FF
+	add	byte ptr [bx+si], al	;@20A01
+	add	byte ptr [bx+si], al	;@20A03
+	add	byte ptr [bx+si], al	;@20A05
+	add	byte ptr [bx+si], al	;@20A07
+	add	byte ptr [bx+si], al	;@20A09
+	add	byte ptr [bx+si], al	;@20A0B
+	add	byte ptr [bx+si], al	;@20A0D
+	add	byte ptr [bx+si], al	;@20A0F
+	add	byte ptr [bx+si], al	;@20A11
+	add	byte ptr [bx+si], al	;@20A13
+	add	byte ptr [bx+si], al	;@20A15
+	add	byte ptr [bx+si], al	;@20A17
+	add	byte ptr [bx+si], al	;@20A19
+	add	byte ptr [bx+si], al	;@20A1B
+	add	byte ptr [bx+si], al	;@20A1D
+	add	byte ptr [bx+si], al	;@20A1F
+	add	byte ptr [bx+si], al	;@20A21
+	add	byte ptr [bx+si], al	;@20A23
+	add	byte ptr [bx+si], al	;@20A25
+	add	byte ptr [bx+si], al	;@20A27
+	add	byte ptr [bx+si], al	;@20A29
+	add	byte ptr [bx+si], al	;@20A2B
+	add	byte ptr [bx+si], al	;@20A2D
+	add	byte ptr [bx+si], al	;@20A2F
+	add	byte ptr [bx+si], al	;@20A31
+	add	byte ptr [bx+si], al	;@20A33
+	add	byte ptr [bx+si], al	;@20A35
+	add	byte ptr [bx+si], al	;@20A37
+	add	byte ptr [bx+si], al	;@20A39
+	add	byte ptr [bx+si], al	;@20A3B
+	add	byte ptr [bx+si], al	;@20A3D
+	add	byte ptr [bx+si], al	;@20A3F
+	add	byte ptr [bx+si], al	;@20A41
+	add	byte ptr [bx+si], al	;@20A43
+	add	byte ptr [bx+si], al	;@20A45
+	add	byte ptr [bx+si], al	;@20A47
+	add	byte ptr [bx+si], al	;@20A49
+	add	byte ptr [bx+si], al	;@20A4B
+	add	byte ptr [bx+si], al	;@20A4D
+	add	byte ptr [bx+si], al	;@20A4F
+	add	byte ptr [bx+si], al	;@20A51
+	add	byte ptr [bx+si], al	;@20A53
+	add	byte ptr [bx+si], al	;@20A55
+	add	byte ptr [bx+si], al	;@20A57
+	add	byte ptr [bx+si], al	;@20A59
+	add	byte ptr [bx+si], al	;@20A5B
+	add	byte ptr [bx+si], al	;@20A5D
+	add	byte ptr [bx+si], al	;@20A5F
+	add	byte ptr [bx+si], al	;@20A61
+	add	byte ptr [bx+si], al	;@20A63
+	add	byte ptr [bx+si], al	;@20A65
+	add	byte ptr [bx+si], al	;@20A67
+	add	byte ptr [bx+si], al	;@20A69
+	add	byte ptr [bx+si], al	;@20A6B
+	add	byte ptr [bx+si], al	;@20A6D
+	add	byte ptr [bx+si], al	;@20A6F
+	add	byte ptr [bx+si], al	;@20A71
+	add	byte ptr [bx+si], al	;@20A73
+	add	byte ptr [bx+si], al	;@20A75
+	add	byte ptr [bx+si], al	;@20A77
+	add	byte ptr [bx+si], al	;@20A79
+	add	byte ptr [bx+si], al	;@20A7B
+	add	byte ptr [bx+si], al	;@20A7D
+	add	byte ptr [bx+si], al	;@20A7F
+	add	byte ptr [bx+si], al	;@20A81
+	add	byte ptr [bx+si], al	;@20A83
+	add	byte ptr [bx+si], al	;@20A85
+	add	byte ptr [bx+si], al	;@20A87
+	add	byte ptr [bx+si], al	;@20A89
+	add	byte ptr [bx+si], al	;@20A8B
+	add	byte ptr [bx+si], al	;@20A8D
+	add	byte ptr [bx+si], al	;@20A8F
+	add	byte ptr [bx+si], al	;@20A91
+	add	byte ptr [bx+si], al	;@20A93
+	add	byte ptr [bx+si], al	;@20A95
+	add	byte ptr [bx+si], al	;@20A97
+	add	byte ptr [bx+si], al	;@20A99
+	add	byte ptr [bx+si], al	;@20A9B
+	add	byte ptr [bx+si], al	;@20A9D
+	add	byte ptr [bx+si], al	;@20A9F
+	add	byte ptr [bx+si], al	;@20AA1
+	add	byte ptr [bx+si], al	;@20AA3
+	add	byte ptr [bx+si], al	;@20AA5
+	add	byte ptr [bx+si], al	;@20AA7
+	add	byte ptr [bx+si], al	;@20AA9
+	add	byte ptr [bx+si], al	;@20AAB
+	add	byte ptr [bx+si], al	;@20AAD
+	add	byte ptr [bx+si], al	;@20AAF
+	add	byte ptr [bx+si], al	;@20AB1
+	add	byte ptr [bx+si], al	;@20AB3
+	add	byte ptr [bx+si], al	;@20AB5
+	add	byte ptr [bx+si], al	;@20AB7
+	add	byte ptr [bx+si], al	;@20AB9
+	add	byte ptr [bx+si], al	;@20ABB
+	add	byte ptr [bx+si], al	;@20ABD
+	add	byte ptr [bx+si], al	;@20ABF
+	add	byte ptr [bx+si], al	;@20AC1
+	add	byte ptr [bx+si], al	;@20AC3
+	add	byte ptr [bx+si], al	;@20AC5
+	add	byte ptr [bx+si], al	;@20AC7
+	add	byte ptr [bx+si], al	;@20AC9
+	add	byte ptr [bx+si], al	;@20ACB
+	add	byte ptr [bx+si], al	;@20ACD
+	add	byte ptr [bx+si], al	;@20ACF
+	add	byte ptr [bx+si], al	;@20AD1
+	add	byte ptr [bx+si], al	;@20AD3
+	add	byte ptr [bx+si], al	;@20AD5
+	add	byte ptr [bx+si], al	;@20AD7
+	add	byte ptr [bx+si], al	;@20AD9
+	add	byte ptr [bx+si], al	;@20ADB
+	add	byte ptr [bx+si], al	;@20ADD
+	add	byte ptr [bx+si], al	;@20ADF
+	add	byte ptr [bx+si], al	;@20AE1
+	add	byte ptr [bx+si], al	;@20AE3
+	add	byte ptr [bx+si], al	;@20AE5
+	add	byte ptr [bx+si], al	;@20AE7
+	add	byte ptr [bx+si], al	;@20AE9
+	add	byte ptr [bx+si], al	;@20AEB
+	add	byte ptr [bx+si], al	;@20AED
+	add	byte ptr [bx+si], al	;@20AEF
+	add	byte ptr [bx+si], al	;@20AF1
+	add	byte ptr [bx+si], al	;@20AF3
+	add	byte ptr [bx+si], al	;@20AF5
+	add	byte ptr [bx+si], al	;@20AF7
+	add	byte ptr [bx+si], al	;@20AF9
+	add	byte ptr [bx+si], al	;@20AFB
+	add	byte ptr [bx+si], al	;@20AFD
+	add	byte ptr [bx+si], al	;@20AFF
+	add	byte ptr [bx+si], al	;@20B01
+	add	byte ptr [bx+si], al	;@20B03
+	add	byte ptr [bx+si], al	;@20B05
+	add	byte ptr [bx+si], al	;@20B07
+	add	byte ptr [bx+si], al	;@20B09
+	add	byte ptr [bx+si], al	;@20B0B
+	add	byte ptr [bx+si], al	;@20B0D
+	add	byte ptr [bx+si], al	;@20B0F
+	add	byte ptr [bx+si], al	;@20B11
+	add	byte ptr [bx+si], al	;@20B13
+	add	byte ptr [bx+si], al	;@20B15
+	add	byte ptr [bx+si], al	;@20B17
+	add	byte ptr [bx+si], al	;@20B19
+	add	byte ptr [bx+si], al	;@20B1B
+	add	byte ptr [bx+si], al	;@20B1D
+	add	byte ptr [bx+si], al	;@20B1F
+	add	byte ptr [bx+si], al	;@20B21
+	add	byte ptr [bx+si], al	;@20B23
+	add	byte ptr [bx+si], al	;@20B25
+	add	byte ptr [bx+si], al	;@20B27
+	add	byte ptr [bx+si], al	;@20B29
+	add	byte ptr [bx+si], al	;@20B2B
+	add	byte ptr [bx+si], al	;@20B2D
+	add	byte ptr [bx+si], al	;@20B2F
+	add	byte ptr [bx+si], al	;@20B31
+	add	byte ptr [bx+si], al	;@20B33
+	add	byte ptr [bx+si], al	;@20B35
+	add	byte ptr [bx+si], al	;@20B37
+	add	byte ptr [bx+si], al	;@20B39
+	add	byte ptr [bx+si], al	;@20B3B
+	add	byte ptr [bx+si], al	;@20B3D
+	add	byte ptr [bx+si], al	;@20B3F
+	add	byte ptr [bx+si], al	;@20B41
+	add	byte ptr [bx+si], al	;@20B43
+	add	byte ptr [bx+si], al	;@20B45
+	add	byte ptr [bx+si], al	;@20B47
+	add	byte ptr [bx+si], al	;@20B49
+	add	byte ptr [bx+si], al	;@20B4B
+	add	byte ptr [bx+si], al	;@20B4D
+	add	byte ptr [bx+si], al	;@20B4F
+	add	byte ptr [bx+si], al	;@20B51
+	add	byte ptr [bx+si], al	;@20B53
+	add	byte ptr [bx+si], al	;@20B55
+	add	byte ptr [bx+si], al	;@20B57
+	add	byte ptr [bx+si], al	;@20B59
+	add	byte ptr [bx+si], al	;@20B5B
+	add	byte ptr [bx+si], al	;@20B5D
+	add	byte ptr [bx+si], al	;@20B5F
+	add	byte ptr [bx+si], al	;@20B61
+	add	byte ptr [bx+si], al	;@20B63
+	add	byte ptr [bx+si], al	;@20B65
+	add	byte ptr [bx+si], al	;@20B67
+	add	byte ptr [bx+si], al	;@20B69
+	add	byte ptr [bx+si], al	;@20B6B
+	add	byte ptr [bx+si], al	;@20B6D
+	add	byte ptr [bx+si], al	;@20B6F
+	add	byte ptr [bx+si], al	;@20B71
+	add	byte ptr [bx+si], al	;@20B73
+	add	byte ptr [bx+si], al	;@20B75
+	add	byte ptr [bx+si], al	;@20B77
+	add	byte ptr [bx+si], al	;@20B79
+	add	byte ptr [bx+si], al	;@20B7B
+	add	byte ptr [bx+si], al	;@20B7D
+	add	byte ptr [bx+si], al	;@20B7F
+	add	byte ptr [bx+si], al	;@20B81
+	add	byte ptr [bx+si], al	;@20B83
+	add	byte ptr [bx+si], al	;@20B85
+	add	byte ptr [bx+si], al	;@20B87
+	add	byte ptr [bx+si], al	;@20B89
+	add	byte ptr [bx+si], al	;@20B8B
+	add	byte ptr [bx+si], al	;@20B8D
+	add	byte ptr [bx+si], al	;@20B8F
+	add	byte ptr [bx+si], al	;@20B91
+	add	byte ptr [bx+si], al	;@20B93
+	add	byte ptr [bx+si], al	;@20B95
+	add	byte ptr [bx+si], al	;@20B97
+	add	byte ptr [bx+si], al	;@20B99
+	add	byte ptr [bx+si], al	;@20B9B
+	add	byte ptr [bx+si], al	;@20B9D
+	add	byte ptr [bx+si], al	;@20B9F
+	add	byte ptr [bx+si], al	;@20BA1
+	add	byte ptr [bx+si], al	;@20BA3
+	add	byte ptr [bx+si], al	;@20BA5
+	add	byte ptr [bx+si], al	;@20BA7
+	add	byte ptr [bx+si], al	;@20BA9
+	add	byte ptr [bx+si], al	;@20BAB
+	add	byte ptr [bx+si], al	;@20BAD
+	add	byte ptr [bx+si], al	;@20BAF
+	add	byte ptr [bx+si], al	;@20BB1
+	add	byte ptr [bx+si], al	;@20BB3
+	add	byte ptr [bx+si], al	;@20BB5
+	add	byte ptr [bx+si], al	;@20BB7
+	add	byte ptr [bx+si], al	;@20BB9
+	add	byte ptr [bx+si], al	;@20BBB
+	add	byte ptr [bx+si], al	;@20BBD
+	add	byte ptr [bx+si], al	;@20BBF
+	add	byte ptr [bx+si], al	;@20BC1
+	add	byte ptr [bx+si], al	;@20BC3
+	add	byte ptr [bx+si], al	;@20BC5
+	add	byte ptr [bx+si], al	;@20BC7
+	add	byte ptr [bx+si], al	;@20BC9
+	add	byte ptr [bx+si], al	;@20BCB
+	add	byte ptr [bx+si], al	;@20BCD
+	add	byte ptr [bx+si], al	;@20BCF
+	add	byte ptr [bx+si], al	;@20BD1
+	add	byte ptr [bx+si], al	;@20BD3
+	add	byte ptr [bx+si], al	;@20BD5
+	add	byte ptr [bx+si], al	;@20BD7
+	add	byte ptr [bx+si], al	;@20BD9
+	add	byte ptr [bx+si], al	;@20BDB
+	add	byte ptr [bx+si], al	;@20BDD
+	add	byte ptr [bx+si], al	;@20BDF
+	add	byte ptr [bx+si], al	;@20BE1
+	add	byte ptr [bx+si], al	;@20BE3
+	add	byte ptr [bx+si], al	;@20BE5
+	add	byte ptr [bx+si], al	;@20BE7
+	add	byte ptr [bx+si], al	;@20BE9
+	add	byte ptr [bx+si], al	;@20BEB
+	add	byte ptr [bx+si], al	;@20BED
+	add	byte ptr [bx+si], al	;@20BEF
+	add	byte ptr [bx+si], al	;@20BF1
+	add	byte ptr [bx+si], al	;@20BF3
+	add	byte ptr [bx+si], al	;@20BF5
+	add	byte ptr [bx+si], al	;@20BF7
+	add	byte ptr [bx+si], al	;@20BF9
+	add	byte ptr [bx+si], al	;@20BFB
+	add	byte ptr [bx+si], al	;@20BFD
+	add	byte ptr [bx+si], al	;@20BFF
+	add	byte ptr [bx+si], al	;@20C01
+	add	byte ptr [bx+si], al	;@20C03
+	add	byte ptr [bx+si], al	;@20C05
+	add	byte ptr [bx+si], al	;@20C07
+	add	byte ptr [bx+si], al	;@20C09
+	add	byte ptr [bx+si], al	;@20C0B
+	add	byte ptr [bx+si], al	;@20C0D
+	add	byte ptr [bx+si], al	;@20C0F
+	add	byte ptr [bx+si], al	;@20C11
+	add	byte ptr [bx+si], al	;@20C13
+	add	byte ptr [bx+si], al	;@20C15
+	add	byte ptr [bx+si], al	;@20C17
+	add	byte ptr [bx+si], al	;@20C19
+	add	byte ptr [bx+si], al	;@20C1B
+	add	byte ptr [bx+si], al	;@20C1D
+	add	byte ptr [bx+si], al	;@20C1F
+	add	byte ptr [bx+si], al	;@20C21
+	add	byte ptr [bx+si], al	;@20C23
+	add	byte ptr [bx+si], al	;@20C25
+	add	byte ptr [bx+si], al	;@20C27
+	add	byte ptr [bx+si], al	;@20C29
+	add	byte ptr [bx+si], al	;@20C2B
+	add	byte ptr [bx+si], al	;@20C2D
+	add	byte ptr [bx+si], al	;@20C2F
+	add	byte ptr [bx+si], al	;@20C31
+	add	byte ptr [bx+si], al	;@20C33
+	add	byte ptr [bx+si], al	;@20C35
+	add	byte ptr [bx+si], al	;@20C37
+	add	byte ptr [bx+si], al	;@20C39
+	add	byte ptr [bx+si], al	;@20C3B
+	add	byte ptr [bx+si], al	;@20C3D
+	add	byte ptr [bx+si], al	;@20C3F
+	add	byte ptr [bx+si], al	;@20C41
+	add	byte ptr [bx+si], al	;@20C43
+	add	byte ptr [bx+si], al	;@20C45
+	add	byte ptr [bx+si], al	;@20C47
+	add	byte ptr [bx+si], al	;@20C49
+	add	byte ptr [bx+si], al	;@20C4B
+	add	byte ptr [bx+si], al	;@20C4D
+	add	byte ptr [bx+si], al	;@20C4F
+	add	byte ptr [bx+si], al	;@20C51
+	add	byte ptr [bx+si], al	;@20C53
+	add	byte ptr [bx+si], al	;@20C55
+	add	byte ptr [bx+si], al	;@20C57
+	add	byte ptr [bx+si], al	;@20C59
+	add	byte ptr [bx+si], al	;@20C5B
+	add	byte ptr [bx+si], al	;@20C5D
+	add	byte ptr [bx+si], al	;@20C5F
+	add	byte ptr [bx+si], al	;@20C61
+	add	byte ptr [bx+si], al	;@20C63
+	add	byte ptr [bx+si], al	;@20C65
+	add	byte ptr [bx+si], al	;@20C67
+	add	byte ptr [bx+si], al	;@20C69
+	add	byte ptr [bx+si], al	;@20C6B
+	add	byte ptr [bx+si], al	;@20C6D
+	add	byte ptr [bx+si], al	;@20C6F
+	add	byte ptr [bx+si], al	;@20C71
+	add	byte ptr [bx+si], al	;@20C73
+	add	byte ptr [bx+si], al	;@20C75
+	add	byte ptr [bx+si], al	;@20C77
+	add	byte ptr [bx+si], al	;@20C79
+	add	byte ptr [bx+si], al	;@20C7B
+	add	byte ptr [bx+si], al	;@20C7D
+	add	byte ptr [bx+si], al	;@20C7F
+	add	byte ptr [bx+si], al	;@20C81
+	add	byte ptr [bx+si], al	;@20C83
+	add	byte ptr [bx+si], al	;@20C85
+	add	byte ptr [bx+si], al	;@20C87
+	add	byte ptr [bx+si], al	;@20C89
+	add	byte ptr [bx+si], al	;@20C8B
+	add	byte ptr [bx+si], al	;@20C8D
+	add	byte ptr [bx+si], al	;@20C8F
+	add	byte ptr [bx+si], al	;@20C91
+	add	byte ptr [bx+si], al	;@20C93
+	add	byte ptr [bx+si], al	;@20C95
+	add	byte ptr [bx+si], al	;@20C97
+	add	byte ptr [bx+si], al	;@20C99
+	add	byte ptr [bx+si], al	;@20C9B
+	add	byte ptr [bx+si], al	;@20C9D
+	add	byte ptr [bx+si], al	;@20C9F
+	add	byte ptr [bx+si], al	;@20CA1
+	add	byte ptr [bx+si], al	;@20CA3
+	add	byte ptr [bx+si], al	;@20CA5
+	add	byte ptr [bx+si], al	;@20CA7
+	add	byte ptr [bx+si], al	;@20CA9
+	add	byte ptr [bx+si], al	;@20CAB
+	add	byte ptr [bx+si], al	;@20CAD
+	add	byte ptr [bx+si], al	;@20CAF
+	add	byte ptr [bx+si], al	;@20CB1
+	add	byte ptr [bx+si], al	;@20CB3
+	add	byte ptr [bx+si], al	;@20CB5
+	add	byte ptr [bx+si], al	;@20CB7
+	add	byte ptr [bx+si], al	;@20CB9
+	add	byte ptr [bx+si], al	;@20CBB
+	add	byte ptr [bx+si], al	;@20CBD
+	add	byte ptr [bx+si], al	;@20CBF
+	add	byte ptr [bx+si], al	;@20CC1
+	add	byte ptr [bx+si], al	;@20CC3
+	add	byte ptr [bx+si], al	;@20CC5
+	add	byte ptr [bx+si], al	;@20CC7
+	add	byte ptr [bx+si], al	;@20CC9
+	add	byte ptr [bx+si], al	;@20CCB
+	add	byte ptr [bx+si], al	;@20CCD
+	add	byte ptr [bx+si], al	;@20CCF
+	add	byte ptr [bx+si], al	;@20CD1
+	add	byte ptr [bx+si], al	;@20CD3
+	add	byte ptr [bx+si], al	;@20CD5
+	add	byte ptr [bx+si], al	;@20CD7
+	add	byte ptr [bx+si], al	;@20CD9
+	add	byte ptr [bx+si], al	;@20CDB
+	add	byte ptr [bx+si], al	;@20CDD
+	add	byte ptr [bx+si], al	;@20CDF
+	add	byte ptr [bx+si], al	;@20CE1
+	add	byte ptr [bx+si], al	;@20CE3
+	add	byte ptr [bx+si], al	;@20CE5
+	add	byte ptr [bx+si], al	;@20CE7
+	add	byte ptr [bx+si], al	;@20CE9
+	add	byte ptr [bx+si], al	;@20CEB
+	add	byte ptr [bx+si], al	;@20CED
+	add	byte ptr [bx+si], al	;@20CEF
+	add	byte ptr [bx+si], al	;@20CF1
+	add	byte ptr [bx+si], al	;@20CF3
+	add	byte ptr [bx+si], al	;@20CF5
+	add	byte ptr [bx+si], al	;@20CF7
+	add	byte ptr [bx+si], al	;@20CF9
+	add	byte ptr [bx+si], al	;@20CFB
+	add	byte ptr [bx+si], al	;@20CFD
+	add	byte ptr [bx+si], al	;@20CFF
+	add	byte ptr [bx+si], al	;@20D01
+	add	byte ptr [bx+si], al	;@20D03
+	add	byte ptr [bx+si], al	;@20D05
+	add	byte ptr [bx+si], al	;@20D07
+	add	byte ptr [bx+si], al	;@20D09
+	add	byte ptr [bx+si], al	;@20D0B
+	add	byte ptr [bx+si], al	;@20D0D
+	add	byte ptr [bx+si], al	;@20D0F
+	add	byte ptr [bx+si], al	;@20D11
+	add	byte ptr [bx+si], al	;@20D13
+	add	byte ptr [bx+si], al	;@20D15
+	add	byte ptr [bx+si], al	;@20D17
+	add	byte ptr [bx+si], al	;@20D19
+	add	byte ptr [bx+si], al	;@20D1B
+	add	byte ptr [bx+si], al	;@20D1D
+	add	byte ptr [bx+si], al	;@20D1F
+	add	byte ptr [bx+si], al	;@20D21
+	add	byte ptr [bx+si], al	;@20D23
+	add	byte ptr [bx+si], al	;@20D25
+	add	byte ptr [bx+si], al	;@20D27
+	add	byte ptr [bx+si], al	;@20D29
+	add	byte ptr [bx+si], al	;@20D2B
+	add	byte ptr [bx+si], al	;@20D2D
+	add	byte ptr [bx+si], al	;@20D2F
+	add	byte ptr [bx+si], al	;@20D31
+	add	byte ptr [bx+si], al	;@20D33
+	add	byte ptr [bx+si], al	;@20D35
+	add	byte ptr [bx+si], al	;@20D37
+	add	byte ptr [bx+si], al	;@20D39
+	add	byte ptr [bx+si], al	;@20D3B
+	add	byte ptr [bx+si], al	;@20D3D
+	add	byte ptr [bx+si], al	;@20D3F
+	add	byte ptr [bx+si], al	;@20D41
+	add	byte ptr [bx+si], al	;@20D43
+	add	byte ptr [bx+si], al	;@20D45
+	add	byte ptr [bx+si], al	;@20D47
+	add	byte ptr [bx+si], al	;@20D49
+	add	byte ptr [bx+si], al	;@20D4B
+	add	byte ptr [bx+si], al	;@20D4D
+	add	byte ptr [bx+si], al	;@20D4F
+	add	byte ptr [bx+si], al	;@20D51
+	add	byte ptr [bx+si], al	;@20D53
+	add	byte ptr [bx+si], al	;@20D55
+	add	byte ptr [bx+si], al	;@20D57
+	add	byte ptr [bx+si], al	;@20D59
+	add	byte ptr [bx+si], al	;@20D5B
+	add	byte ptr [bx+si], al	;@20D5D
+	add	byte ptr [bx+si], al	;@20D5F
+	add	byte ptr [bx+si], al	;@20D61
+	add	byte ptr [bx+si], al	;@20D63
+	add	byte ptr [bx+si], al	;@20D65
+	add	byte ptr [bx+si], al	;@20D67
+	add	byte ptr [bx+si], al	;@20D69
+	add	byte ptr [bx+si], al	;@20D6B
+	add	byte ptr [bx+si], al	;@20D6D
+	add	byte ptr [bx+si], al	;@20D6F
+	add	byte ptr [bx+si], al	;@20D71
+	add	byte ptr [bx+si], al	;@20D73
+	add	byte ptr [bx+si], al	;@20D75
+	add	byte ptr [bx+si], al	;@20D77
+	add	byte ptr [bx+si], al	;@20D79
+	add	byte ptr [bx+si], al	;@20D7B
+	add	byte ptr [bx+si], al	;@20D7D
+	add	byte ptr [bx+si], al	;@20D7F
+	add	byte ptr [bx+si], al	;@20D81
+	add	byte ptr [bx+si], al	;@20D83
+	add	byte ptr [bx+si], al	;@20D85
+	add	byte ptr [bx+si], al	;@20D87
+	add	byte ptr [bx+si], al	;@20D89
+	add	byte ptr [bx+si], al	;@20D8B
+	add	byte ptr [bx+si], al	;@20D8D
+	add	byte ptr [bx+si], al	;@20D8F
+	add	byte ptr [bx+si], al	;@20D91
+	add	byte ptr [bx+si], al	;@20D93
+	add	byte ptr [bx+si], al	;@20D95
+	add	byte ptr [bx+si], al	;@20D97
+	add	byte ptr [bx+si], al	;@20D99
+	add	byte ptr [bx+si], al	;@20D9B
+	add	byte ptr [bx+si], al	;@20D9D
+	add	byte ptr [bx+si], al	;@20D9F
+	add	byte ptr [bx+si], al	;@20DA1
+	add	byte ptr [bx+si], al	;@20DA3
+	add	byte ptr [bx+si], al	;@20DA5
+	add	byte ptr [bx+si], al	;@20DA7
+	add	byte ptr [bx+si], al	;@20DA9
+	add	byte ptr [bx+si], al	;@20DAB
+	add	byte ptr [bx+si], al	;@20DAD
+	add	byte ptr [bx+si], al	;@20DAF
+	add	byte ptr [bx+si], al	;@20DB1
+	add	byte ptr [bx+si], al	;@20DB3
+	add	byte ptr [bx+si], al	;@20DB5
+	add	byte ptr [bx+si], al	;@20DB7
+	add	byte ptr [bx+si], al	;@20DB9
+	add	byte ptr [bx+si], al	;@20DBB
+	add	byte ptr [bx+si], al	;@20DBD
+	add	byte ptr [bx+si], al	;@20DBF
+	add	byte ptr [bx+si], al	;@20DC1
+	add	byte ptr [bx+si], al	;@20DC3
+	add	byte ptr [bx+si], al	;@20DC5
+	add	byte ptr [bx+si], al	;@20DC7
+	add	byte ptr [bx+si], al	;@20DC9
+	add	byte ptr [bx+si], al	;@20DCB
+	add	byte ptr [bx+si], al	;@20DCD
+	add	byte ptr [bx+si], al	;@20DCF
+	add	byte ptr [bx+si], al	;@20DD1
+	add	byte ptr [bx+si], al	;@20DD3
+	add	byte ptr [bx+si], al	;@20DD5
+	add	byte ptr [bx+si], al	;@20DD7
+	add	byte ptr [bx+si], al	;@20DD9
+	add	byte ptr [bx+si], al	;@20DDB
+	add	byte ptr [bx+si], al	;@20DDD
+	add	byte ptr [bx+si], al	;@20DDF
+	add	byte ptr [bx+si], al	;@20DE1
+	add	byte ptr [bx+si], al	;@20DE3
+	add	byte ptr [bx+si], al	;@20DE5
+	add	byte ptr [bx+si], al	;@20DE7
+	add	byte ptr [bx+si], al	;@20DE9
+	add	byte ptr [bx+si], al	;@20DEB
+	add	byte ptr [bx+si], al	;@20DED
+	add	byte ptr [bx+si], al	;@20DEF
+	add	byte ptr [bx+si], al	;@20DF1
+	add	byte ptr [bx+si], al	;@20DF3
+	add	byte ptr [bx+si], al	;@20DF5
+	add	byte ptr [bx+si], al	;@20DF7
+	add	byte ptr [bx+si], al	;@20DF9
+	add	byte ptr [bx+si], al	;@20DFB
+	add	byte ptr [bx+si], al	;@20DFD
+	add	byte ptr [bx+si], al	;@20DFF
+	add	byte ptr [bx+si], al	;@20E01
+	add	byte ptr [bx+si], al	;@20E03
+	add	byte ptr [bx+si], al	;@20E05
+	add	byte ptr [bx+si], al	;@20E07
+	add	byte ptr [bx+si], al	;@20E09
+	add	byte ptr [bx+si], al	;@20E0B
+	add	byte ptr [bx+si], al	;@20E0D
+	add	byte ptr [bx+si], al	;@20E0F
+	add	byte ptr [bx+si], al	;@20E11
+	add	byte ptr [bx+si], al	;@20E13
+	add	byte ptr [bx+si], al	;@20E15
+	add	byte ptr [bx+si], al	;@20E17
+	add	byte ptr [bx+si], al	;@20E19
+	add	byte ptr [bx+si], al	;@20E1B
+	add	byte ptr [bx+si], al	;@20E1D
+	add	byte ptr [bx+si], al	;@20E1F
+	add	byte ptr [bx+si], al	;@20E21
+	add	byte ptr [bx+si], al	;@20E23
+	add	byte ptr [bx+si], al	;@20E25
+	add	byte ptr [bx+si], al	;@20E27
+	add	byte ptr [bx+si], al	;@20E29
+	add	byte ptr [bx+si], al	;@20E2B
+	add	byte ptr [bx+si], al	;@20E2D
+	add	byte ptr [bx+si], al	;@20E2F
+	add	byte ptr [bx+si], al	;@20E31
+	add	byte ptr [bx+si], al	;@20E33
+	add	byte ptr [bx+si], al	;@20E35
+	add	byte ptr [bx+si], al	;@20E37
+	add	byte ptr [bx+si], al	;@20E39
+	add	byte ptr [bx+si], al	;@20E3B
+	add	byte ptr [bx+si], al	;@20E3D
+	add	byte ptr [bx+si], al	;@20E3F
+	add	byte ptr [bx+si], al	;@20E41
+	add	byte ptr [bx+si], al	;@20E43
+	add	byte ptr [bx+si], al	;@20E45
+	add	byte ptr [bx+si], al	;@20E47
+	add	byte ptr [bx+si], al	;@20E49
+	add	byte ptr [bx+si], al	;@20E4B
+	add	byte ptr [bx+si], al	;@20E4D
+	add	byte ptr [bx+si], al	;@20E4F
+	add	byte ptr [bx+si], al	;@20E51
+	add	byte ptr [bx+si], al	;@20E53
+	add	byte ptr [bx+si], al	;@20E55
+	add	byte ptr [bx+si], al	;@20E57
+	add	byte ptr [bx+si], al	;@20E59
+	add	byte ptr [bx+si], al	;@20E5B
+	add	byte ptr [bx+si], al	;@20E5D
+	add	byte ptr [bx+si], al	;@20E5F
+	add	byte ptr [bx+si], al	;@20E61
+	add	byte ptr [bx+si], al	;@20E63
+	add	byte ptr [bx+si], al	;@20E65
+	add	byte ptr [bx+si], al	;@20E67
+	add	byte ptr [bx+si], al	;@20E69
+	add	byte ptr [bx+si], al	;@20E6B
+	add	byte ptr [bx+si], al	;@20E6D
+	add	byte ptr [bx+si], al	;@20E6F
+	add	byte ptr [bx+si], al	;@20E71
+	add	byte ptr [bx+si], al	;@20E73
+	add	byte ptr [bx+si], al	;@20E75
+	add	byte ptr [bx+si], al	;@20E77
+	add	byte ptr [bx+si], al	;@20E79
+	add	byte ptr [bx+si], al	;@20E7B
+	add	byte ptr [bx+si], al	;@20E7D
+	add	byte ptr [bx+si], al	;@20E7F
+	add	byte ptr [bx+si], al	;@20E81
+	add	byte ptr [bx+si], al	;@20E83
+	add	byte ptr [bx+si], al	;@20E85
+	add	byte ptr [bx+si], al	;@20E87
+	add	byte ptr [bx+si], al	;@20E89
+	add	byte ptr [bx+si], al	;@20E8B
+	add	byte ptr [bx+si], al	;@20E8D
+	add	byte ptr [bx+si], al	;@20E8F
+	add	byte ptr [bx+si], al	;@20E91
+	add	byte ptr [bx+si], al	;@20E93
+	add	byte ptr [bx+si], al	;@20E95
+	add	byte ptr [bx+si], al	;@20E97
+	add	byte ptr [bx+si], al	;@20E99
+	add	byte ptr [bx+si], al	;@20E9B
+	add	byte ptr [bx+si], al	;@20E9D
+	add	byte ptr [bx+si], al	;@20E9F
+	add	byte ptr [bx+si], al	;@20EA1
+	add	byte ptr [bx+si], al	;@20EA3
+	add	byte ptr [bx+si], al	;@20EA5
+	add	byte ptr [bx+si], al	;@20EA7
+	add	byte ptr [bx+si], al	;@20EA9
+	add	byte ptr [bx+si], al	;@20EAB
+	add	byte ptr [bx+si], al	;@20EAD
+	add	byte ptr [bx+si], al	;@20EAF
+	add	byte ptr [bx+si], al	;@20EB1
+	add	byte ptr [bx+si], al	;@20EB3
+	add	byte ptr [bx+si], al	;@20EB5
+	add	byte ptr [bx+si], al	;@20EB7
+	add	byte ptr [bx+si], al	;@20EB9
+	add	byte ptr [bx+si], al	;@20EBB
+	add	byte ptr [bx+si], al	;@20EBD
+	add	byte ptr [bx+si], al	;@20EBF
+	add	byte ptr [bx+si], al	;@20EC1
+	add	byte ptr [bx+si], al	;@20EC3
+	add	byte ptr [bx+si], al	;@20EC5
+	add	byte ptr [bx+si], al	;@20EC7
+	add	byte ptr [bx+si], al	;@20EC9
+	add	byte ptr [bx+si], al	;@20ECB
+	add	byte ptr [bx+si], al	;@20ECD
+	add	byte ptr [bx+si], al	;@20ECF
+	add	byte ptr [bx+si], al	;@20ED1
+	add	byte ptr [bx+si], al	;@20ED3
+	add	byte ptr [bx+si], al	;@20ED5
+	add	byte ptr [bx+si], al	;@20ED7
+	add	byte ptr [bx+si], al	;@20ED9
+	add	byte ptr [bx+si], al	;@20EDB
+	add	byte ptr [bx+si], al	;@20EDD
+	add	byte ptr [bx+si], al	;@20EDF
+	add	byte ptr [bx+si], al	;@20EE1
+	add	byte ptr [bx+si], al	;@20EE3
+	add	byte ptr [bx+si], al	;@20EE5
+	add	byte ptr [bx+si], al	;@20EE7
+	add	byte ptr [bx+si], al	;@20EE9
+	add	byte ptr [bx+si], al	;@20EEB
+	add	byte ptr [bx+si], al	;@20EED
+	add	byte ptr [bx+si], al	;@20EEF
+	add	byte ptr [bx+si], al	;@20EF1
+	add	byte ptr [bx+si], al	;@20EF3
+	add	byte ptr [bx+si], al	;@20EF5
+	add	byte ptr [bx+si], al	;@20EF7
+	add	byte ptr [bx+si], al	;@20EF9
+	add	byte ptr [bx+si], al	;@20EFB
+	add	byte ptr [bx+si], al	;@20EFD
+	add	byte ptr [bx+si], al	;@20EFF
+	add	byte ptr [bx+si], al	;@20F01
+	add	byte ptr [bx+si], al	;@20F03
+	add	byte ptr [bx+si], al	;@20F05
+	add	byte ptr [bx+si], al	;@20F07
+	add	byte ptr [bx+si], al	;@20F09
+	add	byte ptr [bx+si], al	;@20F0B
+	add	byte ptr [bx+si], al	;@20F0D
+	add	byte ptr [bx+si], al	;@20F0F
+	add	byte ptr [bx+si], al	;@20F11
+	add	byte ptr [bx+si], al	;@20F13
+	add	byte ptr [bx+si], al	;@20F15
+	add	byte ptr [bx+si], al	;@20F17
+	add	byte ptr [bx+si], al	;@20F19
+	add	byte ptr [bx+si], al	;@20F1B
+	add	byte ptr [bx+si], al	;@20F1D
+	add	byte ptr [bx+si], al	;@20F1F
+	add	byte ptr [bx+si], al	;@20F21
+	add	byte ptr [bx+si], al	;@20F23
+	add	byte ptr [bx+si], al	;@20F25
+	add	byte ptr [bx+si], al	;@20F27
+	add	byte ptr [bx+si], al	;@20F29
+	add	byte ptr [bx+si], al	;@20F2B
+	add	byte ptr [bx+si], al	;@20F2D
+	add	byte ptr [bx+si], al	;@20F2F
+	add	byte ptr [bx+si], al	;@20F31
+	add	byte ptr [bx+si], al	;@20F33
+	add	byte ptr [bx+si], al	;@20F35
+	add	byte ptr [bx+si], al	;@20F37
+	add	byte ptr [bx+si], al	;@20F39
+	add	byte ptr [bx+si], al	;@20F3B
+	add	byte ptr [bx+si], al	;@20F3D
+	add	byte ptr [bx+si], al	;@20F3F
+	add	byte ptr [bx+si], al	;@20F41
+	add	byte ptr [bx+si], al	;@20F43
+	add	byte ptr [bx+si], al	;@20F45
+	add	byte ptr [bx+si], al	;@20F47
+	add	byte ptr [bx+si], al	;@20F49
+	add	byte ptr [bx+si], al	;@20F4B
+	add	byte ptr [bx+si], al	;@20F4D
+	add	byte ptr [bx+si], al	;@20F4F
+	add	byte ptr [bx+si], al	;@20F51
+	add	byte ptr [bx+si], al	;@20F53
+	add	byte ptr [bx+si], al	;@20F55
+	add	byte ptr [bx+si], al	;@20F57
+	add	byte ptr [bx+si], al	;@20F59
+	add	byte ptr [bx+si], al	;@20F5B
+	add	byte ptr [bx+si], al	;@20F5D
+	add	byte ptr [bx+si], al	;@20F5F
+	add	byte ptr [bx+si], al	;@20F61
+	add	byte ptr [bx+si], al	;@20F63
+	add	byte ptr [bx+si], al	;@20F65
+	add	byte ptr [bx+si], al	;@20F67
+	add	byte ptr [bx+si], al	;@20F69
+	add	byte ptr [bx+si], al	;@20F6B
+	add	byte ptr [bx+si], al	;@20F6D
+	add	byte ptr [bx+si], al	;@20F6F
+	add	byte ptr [bx+si], al	;@20F71
+	add	byte ptr [bx+si], al	;@20F73
+	add	byte ptr [bx+si], al	;@20F75
+	add	byte ptr [bx+si], al	;@20F77
+	add	byte ptr [bx+si], al	;@20F79
+	add	byte ptr [bx+si], al	;@20F7B
+	add	byte ptr [bx+si], al	;@20F7D
+	add	byte ptr [bx+si], al	;@20F7F
+	add	byte ptr [bx+si], al	;@20F81
+	add	byte ptr [bx+si], al	;@20F83
+	add	byte ptr [bx+si], al	;@20F85
+	add	byte ptr [bx+si], al	;@20F87
+	add	byte ptr [bx+si], al	;@20F89
+	add	byte ptr [bx+si], al	;@20F8B
+	add	byte ptr [bx+si], al	;@20F8D
+	add	byte ptr [bx+si], al	;@20F8F
+	add	byte ptr [bx+si], al	;@20F91
+	add	byte ptr [bx+si], al	;@20F93
+	add	byte ptr [bx+si], al	;@20F95
+	add	byte ptr [bx+si], al	;@20F97
+	add	byte ptr [bx+si], al	;@20F99
+	add	byte ptr [bx+si], al	;@20F9B
+	add	byte ptr [bx+si], al	;@20F9D
+	add	byte ptr [bx+si], al	;@20F9F
+	add	byte ptr [bx+si], al	;@20FA1
+	add	byte ptr [bx+si], al	;@20FA3
+	add	byte ptr [bx+si], al	;@20FA5
+	add	byte ptr [bx+si], al	;@20FA7
+	add	byte ptr [bx+si], al	;@20FA9
+	add	byte ptr [bx+si], al	;@20FAB
+	add	byte ptr [bx+si], al	;@20FAD
+	add	byte ptr [bx+si], al	;@20FAF
+	add	byte ptr [bx+si], al	;@20FB1
+	add	byte ptr [bx+si], al	;@20FB3
+	add	byte ptr [bx+si], al	;@20FB5
+	add	byte ptr [bx+si], al	;@20FB7
+	add	byte ptr [bx+si], al	;@20FB9
+	add	byte ptr [bx+si], al	;@20FBB
+	add	byte ptr [bx+si], al	;@20FBD
+	add	byte ptr [bx+si], al	;@20FBF
+	add	byte ptr [bx+si], al	;@20FC1
+	add	byte ptr [bx+si], al	;@20FC3
+	add	byte ptr [bx+si], al	;@20FC5
+	add	byte ptr [bx+si], al	;@20FC7
+	add	byte ptr [bx+si], al	;@20FC9
+	add	byte ptr [bx+si], al	;@20FCB
+	add	byte ptr [bx+si], al	;@20FCD
+	add	byte ptr [bx+si], al	;@20FCF
+	add	byte ptr [bx+si], al	;@20FD1
+	add	byte ptr [bx+si], al	;@20FD3
+	add	byte ptr [bx+si], al	;@20FD5
+	add	byte ptr [bx+si], al	;@20FD7
+	add	byte ptr [bx+si], al	;@20FD9
+	add	byte ptr [bx+si], al	;@20FDB
+	add	byte ptr [bx+si], al	;@20FDD
+	add	byte ptr [bx+si], al	;@20FDF
+	add	byte ptr [bx+si], al	;@20FE1
+	add	byte ptr [bx+si], al	;@20FE3
+	add	byte ptr [bx+si], al	;@20FE5
+	add	byte ptr [bx+si], al	;@20FE7
+	add	byte ptr [bx+si], al	;@20FE9
+	add	byte ptr [bx+si], al	;@20FEB
+	add	byte ptr [bx+si], al	;@20FED
+	add	byte ptr [bx+si], al	;@20FEF
+	add	byte ptr [bx+si], al	;@20FF1
+	add	byte ptr [bx+si], al	;@20FF3
+	add	byte ptr [bx+si], al	;@20FF5
+	add	byte ptr [bx+si], al	;@20FF7
+	add	byte ptr [bx+si], al	;@20FF9
+	add	byte ptr [bx+si], al	;@20FFB
+	add	byte ptr [bx+si], al	;@20FFD
+	add	byte ptr [bx+si], al	;@20FFF
+	add	byte ptr [bx+si], al	;@21001
+	add	byte ptr [bx+si], al	;@21003
+	add	byte ptr [bx+si], al	;@21005
+	add	byte ptr [bx+si], al	;@21007
+	add	byte ptr [bx+si], al	;@21009
+	add	byte ptr [bx+si], al	;@2100B
+	add	byte ptr [bx+si], al	;@2100D
+	add	byte ptr [bx+si], al	;@2100F
+	add	byte ptr [bx+si], al	;@21011
+	add	byte ptr [bx+si], al	;@21013
+	add	byte ptr [bx+si], al	;@21015
+	add	byte ptr [bx+si], al	;@21017
+	add	byte ptr [bx+si], al	;@21019
+	add	byte ptr [bx+si], al	;@2101B
+	add	byte ptr [bx+si], al	;@2101D
+	add	byte ptr [bx+si], al	;@2101F
+	add	byte ptr [bx+si], al	;@21021
+	add	byte ptr [bx+si], al	;@21023
+	add	byte ptr [bx+si], al	;@21025
+	add	byte ptr [bx+si], al	;@21027
+	add	byte ptr [bx+si], al	;@21029
+	add	byte ptr [bx+si], al	;@2102B
+	add	byte ptr [bx+si], al	;@2102D
+	add	byte ptr [bx+si], al	;@2102F
+	add	byte ptr [bx+si], al	;@21031
+	add	byte ptr [bx+si], al	;@21033
+	add	byte ptr [bx+si], al	;@21035
+	add	byte ptr [bx+si], al	;@21037
+	add	byte ptr [bx+si], al	;@21039
+	add	byte ptr [bx+si], al	;@2103B
+	add	byte ptr [bx+si], al	;@2103D
+	add	byte ptr [bx+si], al	;@2103F
+	add	byte ptr [bx+si], al	;@21041
+	add	byte ptr [bx+si], al	;@21043
+	add	byte ptr [bx+si], al	;@21045
+	add	byte ptr [bx+si], al	;@21047
+	add	byte ptr [bx+si], al	;@21049
+	add	byte ptr [bx+si], al	;@2104B
+	add	byte ptr [bx+si], al	;@2104D
+	add	byte ptr [bx+si], al	;@2104F
+	add	byte ptr [bx+si], al	;@21051
+	add	byte ptr [bx+si], al	;@21053
+	add	byte ptr [bx+si], al	;@21055
+	add	byte ptr [bx+si], al	;@21057
+	add	byte ptr [bx+si], al	;@21059
+	add	byte ptr [bx+si], al	;@2105B
+	add	byte ptr [bx+si], al	;@2105D
+	add	byte ptr [bx+si], al	;@2105F
+	add	byte ptr [bx+si], al	;@21061
+	add	byte ptr [bx+si], al	;@21063
+	add	byte ptr [bx+si], al	;@21065
+	add	byte ptr [bx+si], al	;@21067
+	add	byte ptr [bx+si], al	;@21069
+	add	byte ptr [bx+si], al	;@2106B
+	add	byte ptr [bx+si], al	;@2106D
+	add	byte ptr [bx+si], al	;@2106F
+	add	byte ptr [bx+si], al	;@21071
+	add	byte ptr [bx+si], al	;@21073
+	add	byte ptr [bx+si], al	;@21075
+	add	byte ptr [bx+si], al	;@21077
+	add	byte ptr [bx+si], al	;@21079
+	add	byte ptr [bx+si], al	;@2107B
+	add	byte ptr [bx+si], al	;@2107D
+	add	byte ptr [bx+si], al	;@2107F
+	add	byte ptr [bx+si], al	;@21081
+	add	byte ptr [bx+si], al	;@21083
+	add	byte ptr [bx+si], al	;@21085
+	add	byte ptr [bx+si], al	;@21087
+	add	byte ptr [bx+si], al	;@21089
+	add	byte ptr [bx+si], al	;@2108B
+	add	byte ptr [bx+si], al	;@2108D
+	add	byte ptr [bx+si], al	;@2108F
+	add	byte ptr [bx+si], al	;@21091
+	add	byte ptr [bx+si], al	;@21093
+	add	byte ptr [bx+si], al	;@21095
+	add	byte ptr [bx+si], al	;@21097
+	add	byte ptr [bx+si], al	;@21099
+	add	byte ptr [bx+si], al	;@2109B
+	add	byte ptr [bx+si], al	;@2109D
+	add	byte ptr [bx+si], al	;@2109F
+	add	byte ptr [bx+si], al	;@210A1
+	add	byte ptr [bx+si], al	;@210A3
+	add	byte ptr [bx+si], al	;@210A5
+	add	byte ptr [bx+si], al	;@210A7
+	add	byte ptr [bx+si], al	;@210A9
+	add	byte ptr [bx+si], al	;@210AB
+	add	byte ptr [bx+si], al	;@210AD
+	add	byte ptr [bx+si], al	;@210AF
+	add	byte ptr [bx+si], al	;@210B1
+	add	byte ptr [bx+si], al	;@210B3
+	add	byte ptr [bx+si], al	;@210B5
+	add	byte ptr [bx+si], al	;@210B7
+	add	byte ptr [bx+si], al	;@210B9
+	add	byte ptr [bx+si], al	;@210BB
+	add	byte ptr [bx+si], al	;@210BD
+	add	byte ptr [bx+si], al	;@210BF
+	add	byte ptr [bx+si], al	;@210C1
+	add	byte ptr [bx+si], al	;@210C3
+	add	byte ptr [bx+si], al	;@210C5
+	add	byte ptr [bx+si], al	;@210C7
+	add	byte ptr [bx+si], al	;@210C9
+	add	byte ptr [bx+si], al	;@210CB
+	add	byte ptr [bx+si], al	;@210CD
+	add	byte ptr [bx+si], al	;@210CF
+	add	byte ptr [bx+si], al	;@210D1
+	add	byte ptr [bx+si], al	;@210D3
+	add	byte ptr [bx+si], al	;@210D5
+	add	byte ptr [bx+si], al	;@210D7
+	add	byte ptr [bx+si], al	;@210D9
+	add	byte ptr [bx+si], al	;@210DB
+	add	byte ptr [bx+si], al	;@210DD
+	add	byte ptr [bx+si], al	;@210DF
+	add	byte ptr [bx+si], al	;@210E1
+	add	byte ptr [bx+si], al	;@210E3
+	add	byte ptr [bx+si], al	;@210E5
+	add	byte ptr [bx+si], al	;@210E7
+	add	byte ptr [bx+si], al	;@210E9
+	add	byte ptr [bx+si], al	;@210EB
+	add	byte ptr [bx+si], al	;@210ED
+	add	byte ptr [bx+si], al	;@210EF
+	add	byte ptr [bx+si], al	;@210F1
+	add	byte ptr [bx+si], al	;@210F3
+	add	byte ptr [bx+si], al	;@210F5
+	add	byte ptr [bx+si], al	;@210F7
+	add	byte ptr [bx+si], al	;@210F9
+	add	byte ptr [bx+si], al	;@210FB
+	add	byte ptr [bx+si], al	;@210FD
+	add	byte ptr [bx+si], al	;@210FF
+	add	byte ptr [bx+si], al	;@21101
+	add	byte ptr [bx+si], al	;@21103
+	add	byte ptr [bx+si], al	;@21105
+	add	byte ptr [bx+si], al	;@21107
+	add	byte ptr [bx+si], al	;@21109
+	add	byte ptr [bx+si], al	;@2110B
+	add	byte ptr [bx+si], al	;@2110D
+	add	byte ptr [bx+si], al	;@2110F
+	add	byte ptr [bx+si], al	;@21111
+	add	byte ptr [bx+si], al	;@21113
+	add	byte ptr [bx+si], al	;@21115
+	add	byte ptr [bx+si], al	;@21117
+	add	byte ptr [bx+si], al	;@21119
+	add	byte ptr [bx+si], al	;@2111B
+	add	byte ptr [bx+si], al	;@2111D
+	add	byte ptr [bx+si], al	;@2111F
+	add	byte ptr [bx+si], al	;@21121
+	add	byte ptr [bx+si], al	;@21123
+	add	byte ptr [bx+si], al	;@21125
+	add	byte ptr [bx+si], al	;@21127
+	add	byte ptr [bx+si], al	;@21129
+	add	byte ptr [bx+si], al	;@2112B
+	add	byte ptr [bx+si], al	;@2112D
+	add	byte ptr [bx+si], al	;@2112F
+	add	byte ptr [bx+si], al	;@21131
+	add	byte ptr [bx+si], al	;@21133
+	add	byte ptr [bx+si], al	;@21135
+	add	byte ptr [bx+si], al	;@21137
+	add	byte ptr [bx+si], al	;@21139
+	add	byte ptr [bx+si], al	;@2113B
+	add	byte ptr [bx+si], al	;@2113D
+	add	byte ptr [bx+si], al	;@2113F
+	add	byte ptr [bx+si], al	;@21141
+	add	byte ptr [bx+si], al	;@21143
+	add	byte ptr [bx+si], al	;@21145
+	add	byte ptr [bx+si], al	;@21147
+	add	byte ptr [bx+si], al	;@21149
+	add	byte ptr [bx+si], al	;@2114B
+	add	byte ptr [bx+si], al	;@2114D
+	add	byte ptr [bx+si], al	;@2114F
+	add	byte ptr [bx+si], al	;@21151
+	add	byte ptr [bx+si], al	;@21153
+	add	byte ptr [bx+si], al	;@21155
+	add	byte ptr [bx+si], al	;@21157
+	add	byte ptr [bx+si], al	;@21159
+	add	byte ptr [bx+si], al	;@2115B
+	add	byte ptr [bx+si], al	;@2115D
+	add	byte ptr [bx+si], al	;@2115F
+	add	byte ptr [bx+si], al	;@21161
+	add	byte ptr [bx+si], al	;@21163
+	add	byte ptr [bx+si], al	;@21165
+	add	byte ptr [bx+si], al	;@21167
+	add	byte ptr [bx+si], al	;@21169
+	add	byte ptr [bx+si], al	;@2116B
+	add	byte ptr [bx+si], al	;@2116D
+	add	byte ptr [bx+si], al	;@2116F
+	add	byte ptr [bx+si], al	;@21171
+	add	byte ptr [bx+si], al	;@21173
+	add	byte ptr [bx+si], al	;@21175
+	add	byte ptr [bx+si], al	;@21177
+	add	byte ptr [bx+si], al	;@21179
+	add	byte ptr [bx+si], al	;@2117B
+	add	byte ptr [bx+si], al	;@2117D
+	add	byte ptr [bx+si], al	;@2117F
+	add	byte ptr [bx+si], al	;@21181
+	add	byte ptr [bx+si], al	;@21183
+	add	byte ptr [bx+si], al	;@21185
+	add	byte ptr [bx+si], al	;@21187
+	add	byte ptr [bx+si], al	;@21189
+	add	byte ptr [bx+si], al	;@2118B
+	add	byte ptr [bx+si], al	;@2118D
+	add	byte ptr [bx+si], al	;@2118F
+	add	byte ptr [bx+si], al	;@21191
+	add	byte ptr [bx+si], al	;@21193
+	add	byte ptr [bx+si], al	;@21195
+	add	byte ptr [bx+si], al	;@21197
+	add	byte ptr [bx+si], al	;@21199
+	add	byte ptr [bx+si], al	;@2119B
+	add	byte ptr [bx+si], al	;@2119D
+	add	byte ptr [bx+si], al	;@2119F
+	add	byte ptr [bx+si], al	;@211A1
+	add	byte ptr [bx+si], al	;@211A3
+	add	byte ptr [bx+si], al	;@211A5
+	add	byte ptr [bx+si], al	;@211A7
+	add	byte ptr [bx+si], al	;@211A9
+	add	byte ptr [bx+si], al	;@211AB
+	add	byte ptr [bx+si], al	;@211AD
+	add	byte ptr [bx+si], al	;@211AF
+	add	byte ptr [bx+si], al	;@211B1
+	add	byte ptr [bx+si], al	;@211B3
+	add	byte ptr [bx+si], al	;@211B5
+	add	byte ptr [bx+si], al	;@211B7
+	add	byte ptr [bx+si], al	;@211B9
+	add	byte ptr [bx+si], al	;@211BB
+	add	byte ptr [bx+si], al	;@211BD
+	add	byte ptr [bx+si], al	;@211BF
+	add	byte ptr [bx+si], al	;@211C1
+	add	byte ptr [bx+si], al	;@211C3
+	add	byte ptr [bx+si], al	;@211C5
+	add	byte ptr [bx+si], al	;@211C7
+	add	byte ptr [bx+si], al	;@211C9
+	add	byte ptr [bx+si], al	;@211CB
+	add	byte ptr [bx+si], al	;@211CD
+	add	byte ptr [bx+si], al	;@211CF
+	add	byte ptr [bx+si], al	;@211D1
+	add	byte ptr [bx+si], al	;@211D3
+	add	byte ptr [bx+si], al	;@211D5
+	add	byte ptr [bx+si], al	;@211D7
+	add	byte ptr [bx+si], al	;@211D9
+	add	byte ptr [bx+si], al	;@211DB
+	add	byte ptr [bx+si], al	;@211DD
+	add	byte ptr [bx+si], al	;@211DF
+	add	byte ptr [bx+si], al	;@211E1
+	add	byte ptr [bx+si], al	;@211E3
+	add	byte ptr [bx+si], al	;@211E5
+	add	byte ptr [bx+si], al	;@211E7
+	add	byte ptr [bx+si], al	;@211E9
+	add	byte ptr [bx+si], al	;@211EB
+	add	byte ptr [bx+si], al	;@211ED
+	add	byte ptr [bx+si], al	;@211EF
+	add	byte ptr [bx+si], al	;@211F1
+	add	byte ptr [bx+si], al	;@211F3
+	add	byte ptr [bx+si], al	;@211F5
+	add	byte ptr [bx+si], al	;@211F7
+	add	byte ptr [bx+si], al	;@211F9
+	add	byte ptr [bx+si], al	;@211FB
+	add	byte ptr [bx+si], al	;@211FD
+	add	byte ptr [bx+si], al	;@211FF
+	add	byte ptr [bx+si], al	;@21201
+	add	byte ptr [bx+si], al	;@21203
+	add	byte ptr [bx+si], al	;@21205
+	add	byte ptr [bx+si], al	;@21207
+	add	byte ptr [bx+si], al	;@21209
+	add	byte ptr [bx+si], al	;@2120B
+	add	byte ptr [bx+si], al	;@2120D
+	add	byte ptr [bx+si], al	;@2120F
+	add	byte ptr [bx+si], al	;@21211
+	add	byte ptr [bx+si], al	;@21213
+	add	byte ptr [bx+si], al	;@21215
+	add	byte ptr [bx+si], al	;@21217
+	add	byte ptr [bx+si], al	;@21219
+	add	byte ptr [bx+si], al	;@2121B
+	add	byte ptr [bx+si], al	;@2121D
+	add	byte ptr [bx+si], al	;@2121F
+	add	byte ptr [bx+si], al	;@21221
+	add	byte ptr [bx+si], al	;@21223
+	add	byte ptr [bx+si], al	;@21225
+	add	byte ptr [bx+si], al	;@21227
+	add	byte ptr [bx+si], al	;@21229
+	add	byte ptr [bx+si], al	;@2122B
+	add	byte ptr [bx+si], al	;@2122D
+	add	byte ptr [bx+si], al	;@2122F
+	add	byte ptr [bx+si], al	;@21231
+	add	byte ptr [bx+si], al	;@21233
+	add	byte ptr [bx+si], al	;@21235
+	add	byte ptr [bx+si], al	;@21237
+	add	byte ptr [bx+si], al	;@21239
+	add	byte ptr [bx+si], al	;@2123B
+	add	byte ptr [bx+si], al	;@2123D
+	add	byte ptr [bx+si], al	;@2123F
+	add	byte ptr [bx+si], al	;@21241
+	add	byte ptr [bx+si], al	;@21243
+	add	byte ptr [bx+si], al	;@21245
+	add	byte ptr [bx+si], al	;@21247
+	add	byte ptr [bx+si], al	;@21249
+	add	byte ptr [bx+si], al	;@2124B
+	add	byte ptr [bx+si], al	;@2124D
+	add	byte ptr [bx+si], al	;@2124F
+	add	byte ptr [bx+si], al	;@21251
+	add	byte ptr [bx+si], al	;@21253
+	add	byte ptr [bx+si], al	;@21255
+	add	byte ptr [bx+si], al	;@21257
+	add	byte ptr [bx+si], al	;@21259
+	add	byte ptr [bx+si], al	;@2125B
+	add	byte ptr [bx+si], al	;@2125D
+	add	byte ptr [bx+si], al	;@2125F
+	add	byte ptr [bx+si], al	;@21261
+	add	byte ptr [bx+si], al	;@21263
+	add	byte ptr [bx+si], al	;@21265
+	add	byte ptr [bx+si], al	;@21267
+	add	byte ptr [bx+si], al	;@21269
+	add	byte ptr [bx+si], al	;@2126B
+	add	byte ptr [bx+si], al	;@2126D
+	add	byte ptr [bx+si], al	;@2126F
+	add	byte ptr [bx+si], al	;@21271
+	add	byte ptr [bx+si], al	;@21273
+	add	byte ptr [bx+si], al	;@21275
+	add	byte ptr [bx+si], al	;@21277
+	add	byte ptr [bx+si], al	;@21279
+	add	byte ptr [bx+si], al	;@2127B
+	add	byte ptr [bx+si], al	;@2127D
+	add	byte ptr [bx+si], al	;@2127F
+	add	byte ptr [bx+si], al	;@21281
+	add	byte ptr [bx+si], al	;@21283
+	add	byte ptr [bx+si], al	;@21285
+	add	byte ptr [bx+si], al	;@21287
+	add	byte ptr [bx+si], al	;@21289
+	add	byte ptr [bx+si], al	;@2128B
+	add	byte ptr [bx+si], al	;@2128D
+	add	byte ptr [bx+si], al	;@2128F
+	add	byte ptr [bx+si], al	;@21291
+	add	byte ptr [bx+si], al	;@21293
+	add	byte ptr [bx+si], al	;@21295
+	add	byte ptr [bx+si], al	;@21297
+	add	byte ptr [bx+si], al	;@21299
+	add	byte ptr [bx+si], al	;@2129B
+	add	byte ptr [bx+si], al	;@2129D
+	add	byte ptr [bx+si], al	;@2129F
+	add	byte ptr [bx+si], al	;@212A1
+	add	byte ptr [bx+si], al	;@212A3
+	add	byte ptr [bx+si], al	;@212A5
+	add	byte ptr [bx+si], al	;@212A7
+	add	byte ptr [bx+si], al	;@212A9
+	add	byte ptr [bx+si], al	;@212AB
+	add	byte ptr [bx+si], al	;@212AD
+	add	byte ptr [bx+si], al	;@212AF
+	add	byte ptr [bx+si], al	;@212B1
+	add	byte ptr [bx+si], al	;@212B3
+	add	byte ptr [bx+si], al	;@212B5
+	add	byte ptr [bx+si], al	;@212B7
+	add	byte ptr [bx+si], al	;@212B9
+	add	byte ptr [bx+si], al	;@212BB
+	add	byte ptr [bx+si], al	;@212BD
+	add	byte ptr [bx+si], al	;@212BF
+	add	byte ptr [bx+si], al	;@212C1
+	add	byte ptr [bx+si], al	;@212C3
+	add	byte ptr [bx+si], al	;@212C5
+	add	byte ptr [bx+si], al	;@212C7
+	add	byte ptr [bx+si], al	;@212C9
+	add	byte ptr [bx+si], al	;@212CB
+	add	byte ptr [bx+si], al	;@212CD
+	add	byte ptr [bx+si], al	;@212CF
+	add	byte ptr [bx+si], al	;@212D1
+	add	byte ptr [bx+si], al	;@212D3
+	add	byte ptr [bx+si], al	;@212D5
+	add	byte ptr [bx+si], al	;@212D7
+	add	byte ptr [bx+si], al	;@212D9
+	add	byte ptr [bx+si], al	;@212DB
+	add	byte ptr [bx+si], al	;@212DD
+	add	byte ptr [bx+si], al	;@212DF
+	add	byte ptr [bx+si], al	;@212E1
+	add	byte ptr [bx+si], al	;@212E3
+	add	byte ptr [bx+si], al	;@212E5
+	add	byte ptr [bx+si], al	;@212E7
+	add	byte ptr [bx+si], al	;@212E9
+	add	byte ptr [bx+si], al	;@212EB
+	add	byte ptr [bx+si], al	;@212ED
+	add	byte ptr [bx+si], al	;@212EF
+	add	byte ptr [bx+si], al	;@212F1
+	add	byte ptr [bx+si], al	;@212F3
+	add	byte ptr [bx+si], al	;@212F5
+	add	byte ptr [bx+si], al	;@212F7
+	add	byte ptr [bx+si], al	;@212F9
+	add	byte ptr [bx+si], al	;@212FB
+	add	byte ptr [bx+si], al	;@212FD
+	add	byte ptr [bx+si], al	;@212FF
+	add	byte ptr [bx+si], al	;@21301
+	add	byte ptr [bx+si], al	;@21303
+	add	byte ptr [bx+si], al	;@21305
+	add	byte ptr [bx+si], al	;@21307
+	add	byte ptr [bx+si], al	;@21309
+	add	byte ptr [bx+si], al	;@2130B
+	add	byte ptr [bx+si], al	;@2130D
+	add	byte ptr [bx+si], al	;@2130F
+	add	byte ptr [bx+si], al	;@21311
+	add	byte ptr [bx+si], al	;@21313
+	add	byte ptr [bx+si], al	;@21315
+	add	byte ptr [bx+si], al	;@21317
+	add	byte ptr [bx+si], al	;@21319
+	add	byte ptr [bx+si], al	;@2131B
+	add	byte ptr [bx+si], al	;@2131D
+	add	byte ptr [bx+si], al	;@2131F
+	add	byte ptr [bx+si], al	;@21321
+	add	byte ptr [bx+si], al	;@21323
+	add	byte ptr [bx+si], al	;@21325
+	add	byte ptr [bx+si], al	;@21327
+	add	byte ptr [bx+si], al	;@21329
+	add	byte ptr [bx+si], al	;@2132B
+	add	byte ptr [bx+si], al	;@2132D
+	add	byte ptr [bx+si], al	;@2132F
+	add	byte ptr [bx+si], al	;@21331
+	add	byte ptr [bx+si], al	;@21333
+	add	byte ptr [bx+si], al	;@21335
+	add	byte ptr [bx+si], al	;@21337
+	add	byte ptr [bx+si], al	;@21339
+	add	byte ptr [bx+si], al	;@2133B
+	add	byte ptr [bx+si], al	;@2133D
+	add	byte ptr [bx+si], al	;@2133F
+	add	byte ptr [bx+si], al	;@21341
+	add	byte ptr [bx+si], al	;@21343
+	add	byte ptr [bx+si], al	;@21345
+	add	byte ptr [bx+si], al	;@21347
+	add	byte ptr [bx+si], al	;@21349
+	add	byte ptr [bx+si], al	;@2134B
+	add	byte ptr [bx+si], al	;@2134D
+	add	byte ptr [bx+si], al	;@2134F
+	add	byte ptr [bx+si], al	;@21351
+	add	byte ptr [bx+si], al	;@21353
+	add	byte ptr [bx+si], al	;@21355
+	add	byte ptr [bx+si], al	;@21357
+	add	byte ptr [bx+si], al	;@21359
+	add	byte ptr [bx+si], al	;@2135B
+	add	byte ptr [bx+si], al	;@2135D
+	add	byte ptr [bx+si], al	;@2135F
+	add	byte ptr [bx+si], al	;@21361
+	add	byte ptr [bx+si], al	;@21363
+	add	byte ptr [bx+si], al	;@21365
+	add	byte ptr [bx+si], al	;@21367
+	add	byte ptr [bx+si], al	;@21369
+	add	byte ptr [bx+si], al	;@2136B
+	add	byte ptr [bx+si], al	;@2136D
+	add	byte ptr [bx+si], al	;@2136F
+	add	byte ptr [bx+si], al	;@21371
+	add	byte ptr [bx+si], al	;@21373
+	add	byte ptr [bx+si], al	;@21375
+	add	byte ptr [bx+si], al	;@21377
+	add	byte ptr [bx+si], al	;@21379
+	add	byte ptr [bx+si], al	;@2137B
+	add	byte ptr [bx+si], al	;@2137D
+	add	byte ptr [bx+si], al	;@2137F
+	add	byte ptr [bx+si], al	;@21381
+	add	byte ptr [bx+si], al	;@21383
+	add	byte ptr [bx+si], al	;@21385
+	add	byte ptr [bx+si], al	;@21387
+	add	byte ptr [bx+si], al	;@21389
+	add	byte ptr [bx+si], al	;@2138B
+	add	byte ptr [bx+si], al	;@2138D
+	add	byte ptr [bx+si], al	;@2138F
+	add	byte ptr [bx+si], al	;@21391
+	add	byte ptr [bx+si], al	;@21393
+	add	byte ptr [bx+si], al	;@21395
+	add	byte ptr [bx+si], al	;@21397
+	add	byte ptr [bx+si], al	;@21399
+	add	byte ptr [bx+si], al	;@2139B
+	add	byte ptr [bx+si], al	;@2139D
+	add	byte ptr [bx+si], al	;@2139F
+	add	byte ptr [bx+si], al	;@213A1
+	add	byte ptr [bx+si], al	;@213A3
+	add	byte ptr [bx+si], al	;@213A5
+	add	byte ptr [bx+si], al	;@213A7
+	add	byte ptr [bx+si], al	;@213A9
+	add	byte ptr [bx+si], al	;@213AB
+	add	byte ptr [bx+si], al	;@213AD
+	add	byte ptr [bx+si], al	;@213AF
+	add	byte ptr [bx+si], al	;@213B1
+	add	byte ptr [bx+si], al	;@213B3
+	add	byte ptr [bx+si], al	;@213B5
+	add	byte ptr [bx+si], al	;@213B7
+	add	byte ptr [bx+si], al	;@213B9
+	add	byte ptr [bx+si], al	;@213BB
+	add	byte ptr [bx+si], al	;@213BD
+	add	byte ptr [bx+si], al	;@213BF
+	add	byte ptr [bx+si], al	;@213C1
+	add	byte ptr [bx+si], al	;@213C3
+	add	byte ptr [bx+si], al	;@213C5
+	add	byte ptr [bx+si], al	;@213C7
+	add	byte ptr [bx+si], al	;@213C9
+	add	byte ptr [bx+si], al	;@213CB
+	add	byte ptr [bx+si], al	;@213CD
+	add	byte ptr [bx+si], al	;@213CF
+	add	byte ptr [bx+si], al	;@213D1
+	add	byte ptr [bx+si], al	;@213D3
+	add	byte ptr [bx+si], al	;@213D5
+	add	byte ptr [bx+si], al	;@213D7
+	add	byte ptr [bx+si], al	;@213D9
+	add	byte ptr [bx+si], al	;@213DB
+	add	byte ptr [bx+si], al	;@213DD
+	add	byte ptr [bx+si], al	;@213DF
+	add	byte ptr [bx+si], al	;@213E1
+	add	byte ptr [bx+si], al	;@213E3
+	add	byte ptr [bx+si], al	;@213E5
+	add	byte ptr [bx+si], al	;@213E7
+	add	byte ptr [bx+si], al	;@213E9
+	add	byte ptr [bx+si], al	;@213EB
+	add	byte ptr [bx+si], al	;@213ED
+	db	0	; add byte ptr [bp+42h], al	;@213EF
 Y11810	ends
 
 Y213F0	segment byte public 'OVRDATA'

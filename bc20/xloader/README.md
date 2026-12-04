@@ -79,8 +79,9 @@ The sources are a first draft, thinner than the loaders':
 - **TLINKX.OVY:** decoded from the entry point, 214 routine starts found by matching
   [../tlink/](../tlink/)'s core (tools/gen/ovy_entries.json), and every instruction start of the
   core whose bytes occur exactly once in the image
-  ([../tools/matchstarts.py](../tools/matchstarts.py)); the core's names come with them. About
-  2,500 of its 20,900 lines are still bytes. Its main segment is the TLINK core rebuilt for protected mode, close to
+  ([../tools/matchstarts.py](../tools/matchstarts.py)), with the core's names; and tlink's functions
+  past the core (the demangler, the heap, the library routines) found through its link map. About
+  2,250 of its 20,900 lines are still bytes. Its main segment is the TLINK core rebuilt for protected mode, close to
   [../tlink/](../tlink/)'s source but not the same bytes.
 - **BCCX.OVY:** in 36 modules, because one file is too big for TASM. Its code is the C
   compiler. The image is decoded from the 1,150 of [../bcc/](../bcc/)'s functions that match it
