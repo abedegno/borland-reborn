@@ -11917,7 +11917,7 @@ L0B059:	xor	cx, cx	;@0B059
 	mov	word ptr ds:[56ACh], 26B8h	;@0B063
 	mov	word ptr ds:[56AAh], 0B369h	;@0B069
 	mov	word ptr ds:[56AEh], 0B33Dh	;@0B06F
-	jmp	short L0B0A4	;@0B075
+	jmp	short DEFINE_DATA	;@0B075
 L0B077:	xor	cx, cx	;@0B077
 	mov	word ptr ds:[56A8h], cx	;@0B079
 	mov	word ptr ds:[56B4h], cx	;@0B07D
@@ -11931,7 +11931,9 @@ L0B077:	xor	cx, cx	;@0B077
 @@1:	mov	word ptr ds:[56ACh], 0B318h	;@0B092
 	mov	word ptr ds:[56AAh], 0B369h	;@0B098
 	mov	word ptr ds:[56AEh], 0B33Dh	;@0B09E
-L0B0A4:	or	byte ptr ds:[38D8h], 8	;@0B0A4
+; DEFINE_DATA: DB, DW, DD, DF, DP, DQ and DT (AL the size code): the name, if any, defined as data of
+; that type, then each value (with DUP counts) emitted.
+DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	or	al, 20h	;@0B0A9
 	mov	byte ptr ds:[56B6h], al	;@0B0AB
 	and	dx, dx	;@0B0AE
@@ -11953,7 +11955,7 @@ L0B0A4:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	push	word ptr ds:[5154h]	;@0B0DF
 	push	word ptr ds:[5156h]	;@0B0E3
 	call	@@8	;@0B0E7
-	call	L0B2A0	;@0B0EA
+	call	DATA_VALUE	;@0B0EA
 	mov	es, word ptr ds:[5692h]	;@0B0ED
 	pop	dx	;@0B0F1
 	pop	ax	;@0B0F2
@@ -11987,7 +11989,7 @@ L0B0A4:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	call	@@8	;@0B150
 	call	L03C72	;@0B153
 	call	L03AA4	;@0B156
-	call	L0B2A0	;@0B159
+	call	DATA_VALUE	;@0B159
 	mov	cx, word ptr ds:[5692h]	;@0B15C
 	pop	dx	;@0B160
 	pop	ax	;@0B161
@@ -12095,7 +12097,8 @@ L0B226:	mov	word ptr ds:[569Ah], 1	;@0B226
 	call	L03C72	;@0B29A
 	xor	al, al	;@0B29D
 	ret	;@0B29F
-L0B2A0:	mov	bl, byte ptr ds:[56B3h]	;@0B2A0
+; DATA_VALUE: one value of a data definition, by its kind ([56B3h], the table at 1F94h).
+DATA_VALUE:	mov	bl, byte ptr ds:[56B3h]	;@0B2A0
 	xor	bh, bh	;@0B2A4
 	shl	bx, 1	;@0B2A6
 	call	word ptr [bx+1F94h]	;@0B2A8
