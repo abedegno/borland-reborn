@@ -5871,14 +5871,14 @@ NEXT_TOKEN:	cmp	si, word ptr ds:[4E0Eh]	;@026B8
 	mov	es, dx	;@026E9
 	push	ss	;@026EB
 	pop	ds	;@026EC
-	jmp	L02E6D	;@026ED
+	jmp	TOKEN_TEXT_MACRO	;@026ED
 @@5:	test	byte ptr ss:[39B8h], 2	;@026F0
 	jne	@@1	;@026F6
 	push	es	;@026F8
 	mov	es, dx	;@026F9
 	push	ss	;@026FB
 	pop	ds	;@026FC
-	jmp	L02E7B	;@026FD
+	jmp	TOKEN_ALIAS	;@026FD
 @@6:	cmp	byte ptr ds:[4E16h], 0	;@02700
 	jne	@@3	;@02705
 	mov	di, si	;@02707
@@ -6523,7 +6523,7 @@ LEX_REGISTER:	mov	bx, 742h	;@02CF5
 	jne	LEX_NOT_FAST	;@02CFD
 	push	es	;@02CFF
 	mov	word ptr ds:[3E0Ah], si	;@02D00
-	jmp	L02DD6	;@02D04
+	jmp	TOKEN_SYMBOL	;@02D04
 LEX_NOT_FAST:	mov	si, cx	;@02D07
 	mov	al, byte ptr [si-1]	;@02D09
 ; LEX_NAME: a name: copied to 3E0Ch in upper case (unless case matters), hashed, and looked up.
@@ -6557,7 +6557,7 @@ LEX_NAME:	push	es	;@02D0C
 	test	al, dh	;@02D3D
 	jne	@@1	;@02D3F
 	jmp	short L02D6E	;@02D41
-L02D43:	jmp	L02E41	;@02D43
+L02D43:	jmp	REHASH_NAME	;@02D43
 L02D46:	mov	dl, al	;@02D46
 	lodsb	;@02D48
 	and	dl, 20h	;@02D49
@@ -6598,7 +6598,8 @@ L02D78:	mov	byte ptr [di], 0Dh	;@02D78
 	mov	ax, si	;@02D9A
 	mov	bx, di	;@02D9C
 	sub	bx, ax	;@02D9E
-L02DA0:	mov	es, word ptr ds:[399Eh]	;@02DA0
+; LEX_HASH_LOOKUP: the lexer's name looked up in the hash table; a new name gets its symbol.
+LEX_HASH_LOOKUP:	mov	es, word ptr ds:[399Eh]	;@02DA0
 	and	bp, word ptr ds:[39A6h]	;@02DA4
 	mov	cx, word ptr es:[bp]	;@02DA8
 	jcxz	L02E03	;@02DAC
@@ -6618,7 +6619,8 @@ L02DA0:	mov	es, word ptr ds:[399Eh]	;@02DA0
 	repe cmpsb	;@02DD1
 	jne	L02DFB	;@02DD3
 	pop	dx	;@02DD5
-L02DD6:	mov	es, dx	;@02DD6
+; TOKEN_SYMBOL: store the symbol DX as the next token, by its kind.
+TOKEN_SYMBOL:	mov	es, dx	;@02DD6
 	mov	si, word ptr ds:[4E0Eh]	;@02DD8
 	mov	word ptr [si+460Eh], dx	;@02DDC
 	add	word ptr ds:[4E0Eh], 2	;@02DE0
@@ -6635,7 +6637,7 @@ L02DF3:	mov	ax, word ptr es:[0Ch]	;@02DF3
 L02DFB:	mov	si, ax	;@02DFB
 L02DFD:	pop	cx	;@02DFD
 	add	bp, 16h	;@02DFE
-	jmp	L02DA0	;@02E01
+	jmp	LEX_HASH_LOOKUP	;@02E01
 L02E03:	mov	di, bx	;@02E03
 	add	di, ax	;@02E05
 	cmp	word ptr ds:[39AAh], 0	;@02E07
@@ -6655,7 +6657,8 @@ L02E30:	mov	si, word ptr ds:[4E0Eh]	;@02E30
 	xor	bl, bl	;@02E3D
 	pop	es	;@02E3F
 	ret	;@02E40
-L02E41:	mov	si, 3E0Ch	;@02E41
+; REHASH_NAME: hash the name at 3E0Ch again, to the significant length (/mv, [38C8h]).
+REHASH_NAME:	mov	si, 3E0Ch	;@02E41
 	mov	cx, word ptr ds:[38C8h]	;@02E44
 	xor	bp, bp	;@02E48
 @@1:	push	cx	;@02E4A
@@ -6670,18 +6673,20 @@ L02E41:	mov	si, 3E0Ch	;@02E41
 	jmp	L02D78	;@02E58
 L02E5B:	test	byte ptr ds:[39B8h], 2	;@02E5B
 	jne	L02DF3	;@02E60
-	jmp	short L02E6D	;@02E62
+	jmp	short TOKEN_TEXT_MACRO	;@02E62
 L02E64:	test	byte ptr ds:[39B8h], 2	;@02E64
 	jne	L02DF3	;@02E69
-	jmp	short L02E7B	;@02E6B
-L02E6D:	mov	bx, es	;@02E6D
+	jmp	short TOKEN_ALIAS	;@02E6B
+; TOKEN_TEXT_MACRO, TOKEN_ALIAS: the lexer met a text macro (expanded unless [39B8h] says not)
+; or an alias (its target's symbol taken).
+TOKEN_TEXT_MACRO:	mov	bx, es	;@02E6D
 	call	XREF_NOTE_USE	;@02E6F
 	push	si	;@02E72
-	call	L02E94	;@02E73
+	call	EXPAND_TEXT_MACRO	;@02E73
 	pop	si	;@02E76
 	pop	es	;@02E77
 	jmp	NEXT_TOKEN	;@02E78
-L02E7B:	mov	bx, es	;@02E7B
+TOKEN_ALIAS:	mov	bx, es	;@02E7B
 	call	XREF_NOTE_USE	;@02E7D
 	call	SYMBOL_DATA	;@02E80
 	mov	es, ax	;@02E83
@@ -6691,7 +6696,9 @@ L02E7B:	mov	bx, es	;@02E7B
 	pop	es	;@02E90
 	xor	bl, bl	;@02E91
 	ret	;@02E93
-L02E94:	test	byte ptr ds:[38D7h], 2	;@02E94
+; EXPAND_TEXT_MACRO: a text macro met in a line: its text put in its place and the line
+; tokenized again ("Text macro expansion exceeds maximum line length").
+EXPAND_TEXT_MACRO:	test	byte ptr ds:[38D7h], 2	;@02E94
 	je	@@4	;@02E99
 @@1:	call	SYMBOL_DATA	;@02E9B
 	mov	es, ax	;@02E9E
