@@ -1541,7 +1541,7 @@ L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	ret	;@0408E
 @@5:	mov	cx, 30h	;@0408F
 	jmp	ERROR_REPORT	;@04092
-; EMIT_BYTE_2, EMIT_BYTE_3: EMIT_BYTE again (TASM has three copies).
+; EMIT_BYTE_2, EMIT_BYTE_3, EMIT_BYTE_4: copies of EMIT_BYTE (TASM's source has four alike).
 EMIT_BYTE_2:	mov	bx, word ptr ds:[504Eh]	;@04095
 	mov	byte ptr [bx+5050h], al	;@04099
 	inc	word ptr ds:[504Eh]	;@0409D
