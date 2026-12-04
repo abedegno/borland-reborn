@@ -247,7 +247,7 @@ DGROUP	group	DATA,BSS
 	extrn	L11E1C:far
 	extrn	ERRORS_REWIND:far
 	extrn	REPORT_ERRORS_HERE:far
-	extrn	L12310:far
+	extrn	OBJ_INIT:far
 	extrn	L1233F:far
 	extrn	L12358:far
 	extrn	L12371:far
@@ -260,11 +260,11 @@ DGROUP	group	DATA,BSS
 	extrn	L124E8:far
 	extrn	L124F8:far
 	extrn	L12502:far
-	extrn	L12609:far
-	extrn	L12613:far
-	extrn	L1261D:far
-	extrn	L12633:far
-	extrn	L12694:far
+	extrn	NEW_OBJ_DOSSEG:far
+	extrn	NEW_OBJ_INCLUDELIB:far
+	extrn	NEW_OBJ_DEPENDENCY:far
+	extrn	NEW_OBJ_MODULE:far
+	extrn	NEW_OBJ_EXTERN:far
 	extrn	L12708:far
 	extrn	L1272B:far
 	extrn	L12744:far
@@ -998,7 +998,7 @@ L03AA4:	mov	ax, word ptr ds:[5154h]	;@03AA4
 L03AFA:	test	byte ptr ds:[38D7h], 3	;@03AFA
 	jne	@@1	;@03AFF
 	push	si	;@03B01
-	call	far ptr L12609	;@03B02
+	call	far ptr NEW_OBJ_DOSSEG	;@03B02
 	pop	si	;@03B07
 @@1:	ret	;@03B08
 L03B09:	test	byte ptr ds:[38D7h], 3	;@03B09
@@ -1010,7 +1010,7 @@ L03B09:	test	byte ptr ds:[38D7h], 3	;@03B09
 	push	cx	;@03B1A
 	rep movsb	;@03B1B
 	pop	cx	;@03B1D
-	call	far ptr L12613	;@03B1E
+	call	far ptr NEW_OBJ_INCLUDELIB	;@03B1E
 	pop	si	;@03B23
 @@1:	ret	;@03B24
 L03B25:	test	byte ptr ds:[38D7h], 3	;@03B25
@@ -1090,7 +1090,7 @@ L03BA4:	test	byte ptr ds:[38D7h], 3	;@03BA4
 L03BCE:	test	byte ptr ds:[38D7h], 3	;@03BCE
 	jne	@@1	;@03BD3
 	push	si	;@03BD5
-	call	far ptr L1261D	;@03BD6
+	call	far ptr NEW_OBJ_DEPENDENCY	;@03BD6
 	pop	si	;@03BDB
 @@1:	ret	;@03BDC
 L03BDD:	push	si	;@03BDD
@@ -1407,7 +1407,7 @@ L03F2D:	test	byte ptr ds:[38D7h], 1	;@03F2D
 	jne	@@1	;@03F32
 	push	si	;@03F34
 	call	far ptr ADDRESS_HANDLE	;@03F35
-	call	far ptr L12633	;@03F3A
+	call	far ptr NEW_OBJ_MODULE	;@03F3A
 	pop	si	;@03F3F
 @@1:	ret	;@03F40
 L03F41:	mov	cx, word ptr ds:[5188h]	;@03F41
@@ -10670,7 +10670,7 @@ L0A559:	mov	ax, word ptr [di+2Ah]	;@0A559
 	call	SYMBOL_NAME	;@0A566
 	call	far ptr ADDRESS_HANDLE	;@0A569
 	xor	bp, bp	;@0A56E
-	call	far ptr L12694	;@0A570
+	call	far ptr NEW_OBJ_EXTERN	;@0A570
 	pop	di	;@0A575
 	pop	si	;@0A576
 	pop	cx	;@0A577
@@ -18150,7 +18150,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	L042BC	;@0F02E
 	call	L01B94	;@0F031
 	call	L0334C	;@0F034
-	call	far ptr L12310	;@0F037
+	call	far ptr OBJ_INIT	;@0F037
 	call	far ptr L0FD9E	;@0F03C
 	call	far ptr ERRORS_INIT	;@0F041
 	call	L047A2	;@0F046

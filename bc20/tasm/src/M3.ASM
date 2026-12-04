@@ -246,9 +246,9 @@ DGROUP	group	DATA,BSS
 	extrn	L122D6:near
 	extrn	L1232B:far
 	extrn	L12358:far
-	extrn	L1263F:far
-	extrn	L12652:far
-	extrn	L12694:far
+	extrn	NEW_OBJ_GROUP:far
+	extrn	NEW_OBJ_SEGMENT:far
+	extrn	NEW_OBJ_EXTERN:far
 	extrn	L126A5:far
 	extrn	L126CF:far
 	extrn	L126F2:far
@@ -3548,7 +3548,7 @@ L01151:	mov	di, word ptr ds:[5162h]	;@01151
 	push	si	;@0117F
 	mov	ax, word ptr es:[4]	;@01180
 	mov	bp, bx	;@01184
-	call	far ptr L12694	;@01186
+	call	far ptr NEW_OBJ_EXTERN	;@01186
 	pop	si	;@0118B
 	pop	es	;@0118C
 	pop	cx	;@0118D
@@ -3701,7 +3701,7 @@ L0132A:	test	byte ptr es:[7], 3Fh	;@0132A
 	push	es	;@01340
 	les	di, dword ptr es:[0]	;@01341
 	call	far ptr ADDRESS_HANDLE	;@01346
-	call	far ptr L1263F	;@0134B
+	call	far ptr NEW_OBJ_GROUP	;@0134B
 	pop	es	;@01350
 	pop	si	;@01351
 	mov	word ptr es:[0Eh], ax	;@01352
@@ -3789,7 +3789,7 @@ L01374:	test	bl, 2	;@01374
 	pop	ax	;@01447
 	mov	ch, byte ptr es:[6]	;@01448
 @@9:	mov	cl, dh	;@0144D
-	call	far ptr L12652	;@0144F
+	call	far ptr NEW_OBJ_SEGMENT	;@0144F
 	pop	si	;@01454
 	pop	es	;@01455
 	mov	word ptr es:[0Eh], ax	;@01456
@@ -3922,7 +3922,7 @@ L015A1:	test	byte ptr es:[7], 3Fh	;@015A1
 	push	es	;@015BF
 	mov	ax, word ptr es:[4]	;@015C0
 	xor	bp, bp	;@015C4
-	call	far ptr L12694	;@015C6
+	call	far ptr NEW_OBJ_EXTERN	;@015C6
 	pop	es	;@015CB
 	pop	si	;@015CC
 	mov	word ptr es:[0Eh], ax	;@015CD

@@ -16,13 +16,13 @@ DGROUP	group	DATA,BSS
 	public	L13ADA
 	public	L13B2C
 	public	L13B4E
-	public	L13B66
+	public	WRITE_THEADR
 	public	L13B89
 	public	L13B98
 	public	L13BB2
 	public	L13BC0
-	public	L13BDF
-	public	L13C07
+	public	WRITE_INCLUDELIB
+	public	WRITE_DEPENDENCY
 	public	L13C2F
 	public	L13C5F
 	public	L13C77
@@ -40,14 +40,14 @@ DGROUP	group	DATA,BSS
 	public	L13FAF
 	public	L14004
 	public	L14062
-	public	L14094
-	public	L140BC
+	public	WRITE_GRPDEF
+	public	WRITE_GROUP_MEMBER
 	public	L140CF
 	public	L140D6
 	public	L14188
-	public	L1418E
+	public	WRITE_EXTDEF
 	public	L141D2
-	public	L141D8
+	public	WRITE_SEGDEF
 	public	L1429B
 	public	L142B5
 	public	L142E4
@@ -280,10 +280,11 @@ L13B4E:	mov	di, word ptr ds:[502Ah]	;@13B4E
 	jb	@@2	;@13B60
 	ret	;@13B62
 @@2:	jmp	L144BC	;@13B63
-L13B66:	mov	al, 80h	;@13B66
+; WRITE_THEADR: the THEADR record (the module's name), then the first LNAMES.
+WRITE_THEADR:	mov	al, 80h	;@13B66
 	call	OMF_BEGIN_RECORD	;@13B68
 	mov	ax, dx	;@13B6B
-	call	L14532	;@13B6D
+	call	OMF_PUT_NAME	;@13B6D
 L13B70:	call	OMF_END_RECORD	;@13B70
 	test	word ptr ds:[38C4h], 4	;@13B73
 	jne	@@1	;@13B79
@@ -329,14 +330,16 @@ L13BC0:	mov	al, 88h	;@13BC0
 	mov	al, 1	;@13BCB
 	stosb	;@13BCD
 	jmp	OMF_END_RECORD	;@13BCE
-L13BD1:	mov	al, 88h	;@13BD1
+WRITE_DOSSEG:	mov	al, 88h	;@13BD1
 	call	OMF_BEGIN_RECORD	;@13BD3
 	mov	al, 0C0h	;@13BD6
 	stosb	;@13BD8
 	mov	al, 9Eh	;@13BD9
 	stosb	;@13BDB
 	jmp	OMF_END_RECORD	;@13BDC
-L13BDF:	mov	dx, ax	;@13BDF
+; WRITE_INCLUDELIB, WRITE_DOSSEG: COMENT records of class 9Fh (a library to search) and 9Eh
+; (DOSSEG segment order).
+WRITE_INCLUDELIB:	mov	dx, ax	;@13BDF
 	mov	al, 88h	;@13BE1
 	call	OMF_BEGIN_RECORD	;@13BE3
 	mov	al, 0C0h	;@13BE6
@@ -358,7 +361,9 @@ L13BDF:	mov	dx, ax	;@13BDF
 	mov	ax, ss	;@13C00
 	mov	ds, ax	;@13C02
 	jmp	OMF_END_RECORD	;@13C04
-L13C07:	test	word ptr ds:[38C4h], 4	;@13C07
+; WRITE_DEPENDENCY: a COMENT of class E9h: a source file's name and time, for MAKE's
+; dependency checks.
+WRITE_DEPENDENCY:	test	word ptr ds:[38C4h], 4	;@13C07
 	jne	@@2	;@13C0D
 	push	ax	;@13C0F
 	mov	al, 88h	;@13C10
@@ -376,7 +381,7 @@ L13C07:	test	word ptr ds:[38C4h], 4	;@13C07
 	mov	ax, dx	;@13C24
 	stosw	;@13C26
 	pop	ax	;@13C27
-	call	L14532	;@13C28
+	call	OMF_PUT_NAME	;@13C28
 @@1:	jmp	OMF_END_RECORD	;@13C2B
 @@2:	ret	;@13C2E
 L13C2F:	push	ax	;@13C2F
@@ -391,7 +396,7 @@ L13C2F:	push	ax	;@13C2F
 	pop	ax	;@13C40
 	and	bp, bp	;@13C41
 	jne	@@1	;@13C43
-	call	L14532	;@13C45
+	call	OMF_PUT_NAME	;@13C45
 	mov	ax, bx	;@13C48
 	stosw	;@13C4A
 	mov	ax, dx	;@13C4B
@@ -587,7 +592,7 @@ L13DD4:	push	di	;@13DD4
 	or	al, 10h	;@13DE4
 @@1:	stosb	;@13DE6
 	pop	ax	;@13DE7
-	call	L14532	;@13DE8
+	call	OMF_PUT_NAME	;@13DE8
 	mov	ax, bp	;@13DEB
 	and	ah, 0Fh	;@13DED
 	call	OMF_PUT_INDEX	;@13DF0
@@ -615,7 +620,7 @@ L13E14:	push	ax	;@13E14
 	mov	al, 0E6h	;@13E1D
 	stosb	;@13E1F
 	pop	ax	;@13E20
-	call	L14532	;@13E21
+	call	OMF_PUT_NAME	;@13E21
 	mov	ax, bp	;@13E24
 	and	ah, 0Fh	;@13E26
 	call	OMF_PUT_INDEX	;@13E29
@@ -632,7 +637,7 @@ L13E35:	push	ax	;@13E35
 	mov	al, 0E6h	;@13E3E
 	stosb	;@13E40
 	pop	ax	;@13E41
-	call	L14532	;@13E42
+	call	OMF_PUT_NAME	;@13E42
 	mov	ax, bp	;@13E45
 	and	ah, 0Fh	;@13E47
 	call	OMF_PUT_INDEX	;@13E4A
@@ -680,7 +685,7 @@ L13E94:	push	ax	;@13E94
 	mov	ax, bp	;@13EA0
 	call	OMF_PUT_INDEX	;@13EA2
 	pop	ax	;@13EA5
-	call	L14532	;@13EA6
+	call	OMF_PUT_NAME	;@13EA6
 	mov	ax, bx	;@13EA9
 	stosw	;@13EAB
 	mov	al, 20h	;@13EAC
@@ -698,7 +703,7 @@ L13EB5:	push	ax	;@13EB5
 	mov	ax, bp	;@13EC1
 	call	OMF_PUT_INDEX	;@13EC3
 	pop	ax	;@13EC6
-	call	L14532	;@13EC7
+	call	OMF_PUT_NAME	;@13EC7
 	mov	ax, bx	;@13ECA
 	stosw	;@13ECC
 	mov	al, 21h	;@13ECD
@@ -829,7 +834,7 @@ L13FAF:	cmp	byte ptr ds:[5021h], 0	;@13FAF
 	mov	word ptr ds:[5022h], di	;@13FCD
 	stosb	;@13FD1
 	pop	ax	;@13FD2
-	call	L14532	;@13FD3
+	call	OMF_PUT_NAME	;@13FD3
 	mov	ax, bp	;@13FD6
 	and	ah, 0Fh	;@13FD8
 	call	OMF_PUT_INDEX	;@13FDB
@@ -872,7 +877,7 @@ L14004:	cmp	byte ptr ds:[5021h], 0	;@14004
 	xor	al, al	;@1402D
 	stosb	;@1402F
 	pop	ax	;@14030
-	call	L14532	;@14031
+	call	OMF_PUT_NAME	;@14031
 	mov	ax, bp	;@14034
 	and	ah, 0Fh	;@14036
 	call	OMF_PUT_INDEX	;@14039
@@ -915,11 +920,13 @@ L14062:	cmp	byte ptr ds:[5021h], 0	;@14062
 	stosw	;@1408D
 	mov	word ptr ds:[5026h], di	;@1408E
 	jmp	@@1	;@14092
-L14094:	push	ax	;@14094
+; WRITE_GRPDEF, WRITE_GROUP_MEMBER: a group's name (LNAMES) and its GRPDEF record, and each
+; segment in it.
+WRITE_GRPDEF:	push	ax	;@14094
 	mov	al, 96h	;@14095
 	call	OMF_BEGIN_RECORD	;@14097
 	pop	ax	;@1409A
-	call	L14532	;@1409B
+	call	OMF_PUT_NAME	;@1409B
 	inc	word ptr ds:[502Eh]	;@1409E
 	call	OMF_END_RECORD	;@140A2
 	mov	al, 9Ah	;@140A5
@@ -930,7 +937,7 @@ L14094:	push	ax	;@14094
 	inc	word ptr ds:[5030h]	;@140B4
 	mov	ax, word ptr ds:[5030h]	;@140B8
 	ret	;@140BB
-L140BC:	les	di, dword ptr ds:[5026h]	;@140BC
+WRITE_GROUP_MEMBER:	les	di, dword ptr ds:[5026h]	;@140BC
 	mov	cx, ax	;@140C0
 	mov	al, 0FFh	;@140C2
 	stosb	;@140C4
@@ -945,7 +952,7 @@ L140D6:	mov	word ptr ds:[5042h], di	;@140D6
 	mov	al, 96h	;@140DB
 	call	OMF_BEGIN_RECORD	;@140DD
 	pop	ax	;@140E0
-	call	L14532	;@140E1
+	call	OMF_PUT_NAME	;@140E1
 	inc	word ptr ds:[502Eh]	;@140E4
 	mov	ax, word ptr ds:[502Eh]	;@140E8
 	mov	word ptr ds:[5038h], ax	;@140EB
@@ -956,7 +963,7 @@ L140D6:	mov	word ptr ds:[5042h], di	;@140D6
 	jmp	short @@2	;@140F7
 @@1:	mov	cl, dh	;@140F9
 	xor	ch, ch	;@140FB
-	call	L14532	;@140FD
+	call	OMF_PUT_NAME	;@140FD
 	inc	word ptr ds:[502Eh]	;@14100
 	mov	ax, word ptr ds:[502Eh]	;@14104
 @@2:	mov	word ptr ds:[503Ah], ax	;@14107
@@ -1016,7 +1023,8 @@ L140D6:	mov	word ptr ds:[5042h], di	;@140D6
 	ret	;@14187
 L14188:	mov	byte ptr ds:[5021h], 0	;@14188
 	ret	;@1418D
-L1418E:	cmp	byte ptr ds:[5021h], 0	;@1418E
+; WRITE_EXTDEF: an external's EXTDEF record.
+WRITE_EXTDEF:	cmp	byte ptr ds:[5021h], 0	;@1418E
 	je	@@3	;@14193
 @@1:	les	di, dword ptr ds:[5026h]	;@14195
 	xor	ch, ch	;@14199
@@ -1025,7 +1033,7 @@ L1418E:	cmp	byte ptr ds:[5021h], 0	;@1418E
 	add	si, 3FEh	;@141A1
 	cmp	di, si	;@141A5
 	ja	@@2	;@141A7
-	call	L14532	;@141A9
+	call	OMF_PUT_NAME	;@141A9
 	xor	al, al	;@141AC
 	stosb	;@141AE
 	mov	word ptr ds:[5026h], di	;@141AF
@@ -1046,7 +1054,8 @@ L1418E:	cmp	byte ptr ds:[5021h], 0	;@1418E
 	jmp	@@1	;@141D0
 L141D2:	mov	byte ptr ds:[5021h], 0	;@141D2
 	ret	;@141D7
-L141D8:	mov	byte ptr ds:[5020h], ch	;@141D8
+; WRITE_SEGDEF: a segment's names (LNAMES) and its SEGDEF record.
+WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
 	mov	word ptr ds:[501Ch], si	;@141DC
 	mov	word ptr ds:[501Eh], di	;@141E0
 	cmp	byte ptr ds:[5021h], 0	;@141E4
@@ -1058,7 +1067,7 @@ L141D8:	mov	byte ptr ds:[5020h], ch	;@141D8
 	add	si, 3F3h	;@141F7
 	cmp	di, si	;@141FB
 	ja	@@4	;@141FD
-	call	L14532	;@141FF
+	call	OMF_PUT_NAME	;@141FF
 	xor	al, al	;@14202
 	stosb	;@14204
 	cmp	byte ptr ds:[5020h], 0	;@14205
@@ -1137,7 +1146,7 @@ L1429B:	push	ax	;@1429B
 	mov	ax, 2	;@142A7
 	stosw	;@142AA
 	pop	ax	;@142AB
-	call	L14532	;@142AC
+	call	OMF_PUT_NAME	;@142AC
 	xor	al, al	;@142AF
 	stosb	;@142B1
 	jmp	OMF_END_RECORD	;@142B2
@@ -1156,7 +1165,7 @@ L142B9:	or	dx, dx	;@142B9
 	jne	@@2	;@142CD
 	stosw	;@142CF
 @@2:	pop	ax	;@142D0
-	call	L14532	;@142D1
+	call	OMF_PUT_NAME	;@142D1
 	mov	ax, bx	;@142D4
 	stosw	;@142D6
 	or	dx, dx	;@142D7
@@ -1443,7 +1452,9 @@ OMF_PUT_INDEX:	cmp	ax, 7Fh	;@14524
 	xchg	ah, al	;@1452E
 	stosw	;@14530
 	ret	;@14531
-L14532:	push	si	;@14532
+; OMF_PUT_NAME: a name (its handle AX, CL characters, 63 at most) as a counted name into the
+; record at ES:DI.
+OMF_PUT_NAME:	push	si	;@14532
 	push	ds	;@14533
 	push	es	;@14534
 	xchg	si, di	;@14535
