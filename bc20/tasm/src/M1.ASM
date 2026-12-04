@@ -8,7 +8,7 @@ BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
 	public	L00000
-	public	L0003E
+	public	FAR_SYMBOL_NAME
 	public	L00042
 	public	L00046
 	public	L0004A
@@ -21,9 +21,9 @@ DGROUP	group	DATA,BSS
 	public	L0006A
 	public	L0006E
 	public	L00072
-	public	L00076
+	public	FAR_FATAL_FILE_ERROR
 	public	L0007A
-	public	L0007E
+	public	FAR_RESET_OPERANDS
 	public	L0F9B0
 	public	L0F9E5
 	public	OMF_BEGIN_RECORD
@@ -74,7 +74,7 @@ L00006:	mov	word ptr ds:[38BAh], sp	;@00006
 	call	far ptr L0F9CA	;@0000A
 	clc	;@0000F
 	retf	;@00010
-L00011:	mov	word ptr ds:[38BAh], sp	;@00011
+FAR_ASSEMBLE_INIT:	mov	word ptr ds:[38BAh], sp	;@00011
 	call	ASSEMBLE_INIT	;@00015
 	clc	;@00018
 	retf	;@00019
@@ -95,7 +95,9 @@ L00035:	call	L0F093	;@00035
 L00039:	call	L0F399	;@00039
 	retf	;@0003C
 	db	0	;@0003D
-L0003E:	call	SYMBOL_NAME	;@0003E
+; FAR_SYMBOL_NAME, FAR_ASSEMBLE_INIT, FAR_FATAL_FILE_ERROR, FAR_RESET_OPERANDS: far entries (call
+; and RETF) for the other code segments; the far entries at 00006h-0007Eh are all of this kind.
+FAR_SYMBOL_NAME:	call	SYMBOL_NAME	;@0003E
 	retf	;@00041
 L00042:	call	L004AE	;@00042
 	retf	;@00045
@@ -123,11 +125,11 @@ L0006E:	call	L00E05	;@0006E
 	retf	;@00071
 L00072:	call	L00E38	;@00072
 	retf	;@00075
-L00076:	call	FATAL_FILE_ERROR	;@00076
+FAR_FATAL_FILE_ERROR:	call	FATAL_FILE_ERROR	;@00076
 	retf	;@00079
 L0007A:	call	L053C0	;@0007A
 	retf	;@0007D
-L0007E:	call	RESET_OPERANDS	;@0007E
+FAR_RESET_OPERANDS:	call	RESET_OPERANDS	;@0007E
 	retf	;@00081
 CODE0	ends
 
@@ -381,7 +383,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	mov	ax, 58FAh	;@1470C
 	mov	word ptr ds:[38D4h], ax	;@1470F
 	mov	ax, 205h	;@14712
-	call	far ptr L00011	;@14715
+	call	far ptr FAR_ASSEMBLE_INIT	;@14715
 	pop	es	;@1471A
 	mov	byte ptr ds:[36DBh], 1	;@1471B
 	jae	@@10	;@14720

@@ -57,7 +57,7 @@ DGROUP	group	DATA,BSS
 	public	SYMTAB_VALUE_LINE
 	public	L10BAA
 	public	SYMBOLS_INIT
-	extrn	L0003E:far
+	extrn	FAR_SYMBOL_NAME:far
 	extrn	L00042:far
 	extrn	L00046:far
 	extrn	L0004A:far
@@ -70,9 +70,9 @@ DGROUP	group	DATA,BSS
 	extrn	L0006A:far
 	extrn	L0006E:far
 	extrn	L00072:far
-	extrn	L00076:far
+	extrn	FAR_FATAL_FILE_ERROR:far
 	extrn	L0007A:far
-	extrn	L0007E:far
+	extrn	FAR_RESET_OPERANDS:far
 	extrn	L0F0A1:far
 	extrn	GET_TIME:near
 	extrn	GET_DATE:near
@@ -1626,12 +1626,12 @@ L10811:	mov	bx, es	;@10811
 @@9:	mov	word ptr ds:[3994h], bx	;@1088B
 	ret	;@1088F
 L10890:	mov	es, ax	;@10890
-	call	far ptr L0003E	;@10892
+	call	far ptr FAR_SYMBOL_NAME	;@10892
 	push	es	;@10897
 	mov	si, di	;@10898
 	mov	bx, cx	;@1089A
 	mov	es, dx	;@1089C
-	call	far ptr L0003E	;@1089E
+	call	far ptr FAR_SYMBOL_NAME	;@1089E
 	pop	ds	;@108A3
 	cmp	cx, bx	;@108A4
 	mov	bh, cl	;@108A6
@@ -1647,7 +1647,7 @@ L10890:	mov	es, ax	;@10890
 	pop	ds	;@108B6
 	ret	;@108B7
 L108B8:	mov	si, 8Eh	;@108B8
-	call	far ptr L00076	;@108BB
+	call	far ptr FAR_FATAL_FILE_ERROR	;@108BB
 	ret	;@108C0
 L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	je	@@2	;@108C5
@@ -2052,7 +2052,7 @@ SYMTAB_NAME:	push	es	;@10CEB
 	push	es	;@10CFB
 	push	ax	;@10CFC
 	push	di	;@10CFD
-	call	far ptr L0003E	;@10CFE
+	call	far ptr FAR_SYMBOL_NAME	;@10CFE
 	mov	si, di	;@10D03
 	push	es	;@10D05
 	pop	ds	;@10D06
@@ -2097,7 +2097,7 @@ L10D45:	push	bx	;@10D45
 	push	es	;@10D46
 	push	di	;@10D47
 	mov	es, cx	;@10D48
-	call	far ptr L0003E	;@10D4A
+	call	far ptr FAR_SYMBOL_NAME	;@10D4A
 	mov	si, di	;@10D4F
 	push	es	;@10D51
 	pop	ds	;@10D52
@@ -2143,7 +2143,7 @@ SYMTAB_ALIAS:	mov	si, 597h	;@10DA0
 	mov	es, word ptr ds:[3982h]	;@10DA9
 	call	far ptr L0005E	;@10DAD
 	mov	es, ax	;@10DB2
-	call	far ptr L0003E	;@10DB4
+	call	far ptr FAR_SYMBOL_NAME	;@10DB4
 	mov	si, di	;@10DB9
 	mov	dx, es	;@10DBB
 	mov	bx, 3910h	;@10DBD
@@ -2186,7 +2186,7 @@ SYMTAB_NUMBER:	mov	si, 5FFh	;@10E09
 	je	@@1	;@10E1B
 	mov	es, ax	;@10E1D
 	call	far ptr L0007A	;@10E1F
-	call	far ptr L0007E	;@10E24
+	call	far ptr FAR_RESET_OPERANDS	;@10E24
 @@1:	ret	;@10E29
 SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
 	call	COPY_STRING	;@10E2D
@@ -2195,7 +2195,7 @@ SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
 	call	far ptr L00056	;@10E37
 	mov	es, ax	;@10E3C
 	call	far ptr L0007A	;@10E3E
-	call	far ptr L0007E	;@10E43
+	call	far ptr FAR_RESET_OPERANDS	;@10E43
 	ret	;@10E48
 ; PUT_HEADING: the heading text SI into the listing text buffer BX.
 PUT_HEADING:	call	BUFFER_POINTER	;@10E49
