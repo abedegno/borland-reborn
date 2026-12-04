@@ -11526,22 +11526,28 @@ L0AF7E:	mov	es, ax	;@0AF7E
 	db	4Ah, 76h, 0C7h, 6, 0A8h, 56h, 0, 0, 8Eh, 0C0h, 52h, 0E8h, '(\Z'
 	db	89h, 2Eh, 0B4h, 56h, 0C7h, 6, 0AAh, 56h, 0CDh, 0B3h, 0C7h, 6, 0AEh
 	db	56h, 3Dh, 0B3h, 8Ah, 0C3h, 24h, 0Fh, 0EBh, 6Fh
-L0B035:	xor	dx, dx	;@0B035
+; DIR_DB: the DB directive.
+DIR_DB:	xor	dx, dx	;@0B035
 	mov	al, 1	;@0B037
 	jmp	short L0B059	;@0B039
-L0B03B:	xor	dx, dx	;@0B03B
+; DIR_DW: the DW directive.
+DIR_DW:	xor	dx, dx	;@0B03B
 	mov	al, 2	;@0B03D
 	jmp	short L0B059	;@0B03F
-L0B041:	xor	dx, dx	;@0B041
+; DIR_DD: the DD directive.
+DIR_DD:	xor	dx, dx	;@0B041
 	mov	al, 3	;@0B043
 	jmp	short L0B077	;@0B045
-L0B047:	xor	dx, dx	;@0B047
+; DIR_DQ: the DQ directive.
+DIR_DQ:	xor	dx, dx	;@0B047
 	mov	al, 4	;@0B049
 	jmp	short L0B077	;@0B04B
-L0B04D:	xor	dx, dx	;@0B04D
+; DIR_DP: the DP and DF directives.
+DIR_DP:	xor	dx, dx	;@0B04D
 	mov	al, 5	;@0B04F
 	jmp	short L0B059	;@0B051
-L0B053:	xor	dx, dx	;@0B053
+; DIR_DT: the DT directive.
+DIR_DT:	xor	dx, dx	;@0B053
 	mov	al, 6	;@0B055
 	jmp	short L0B077	;@0B057
 L0B059:	xor	cx, cx	;@0B059
@@ -12158,33 +12164,47 @@ L0B88B:	mov	si, word ptr ds:[569Eh]	;@0B88B
 L0B8C9:	mov	si, 1FE4h	;@0B8C9
 	jmp	L0329E	;@0B8CC
 	db	0F9h, 0C3h, 0F8h, 0C3h, 0, 0B0h, 98h, 0EBh, 36h	;@0B8CF
-L0B8D8:	mov	al, 0A7h	;@0B8D8
+; INS_CMPSD: the CMPSD instruction.
+INS_CMPSD:	mov	al, 0A7h	;@0B8D8
 	jmp	short L0B90E	;@0B8DA
-L0B8DC:	mov	al, 99h	;@0B8DC
+; INS_CDQ: the CDQ instruction.
+INS_CDQ:	mov	al, 99h	;@0B8DC
 	jmp	short L0B90E	;@0B8DE
-L0B8E0:	mov	al, 6Dh	;@0B8E0
+; INS_INSD: the INSD instruction.
+INS_INSD:	mov	al, 6Dh	;@0B8E0
 	jmp	short L0B90E	;@0B8E2
-L0B8E4:	mov	al, 0CFh	;@0B8E4
+; INS_IRETD: the IRETD instruction.
+INS_IRETD:	mov	al, 0CFh	;@0B8E4
 	jmp	short L0B90E	;@0B8E6
-L0B8E8:	mov	al, 0ADh	;@0B8E8
+; INS_LODSD: the LODSD instruction.
+INS_LODSD:	mov	al, 0ADh	;@0B8E8
 	jmp	short L0B90E	;@0B8EA
-L0B8EC:	mov	al, 0A5h	;@0B8EC
+; INS_MOVSD: the MOVSD instruction.
+INS_MOVSD:	mov	al, 0A5h	;@0B8EC
 	jmp	short L0B90E	;@0B8EE
-L0B8F0:	mov	al, 6Fh	;@0B8F0
+; INS_OUTSD: the OUTSD instruction.
+INS_OUTSD:	mov	al, 6Fh	;@0B8F0
 	jmp	short L0B90E	;@0B8F2
-L0B8F4:	mov	al, 61h	;@0B8F4
+; INS_POPAD: the POPAD instruction.
+INS_POPAD:	mov	al, 61h	;@0B8F4
 	jmp	short L0B90E	;@0B8F6
-L0B8F8:	mov	al, 9Dh	;@0B8F8
+; INS_POPFD: the POPFD instruction.
+INS_POPFD:	mov	al, 9Dh	;@0B8F8
 	jmp	short L0B90E	;@0B8FA
-L0B8FC:	mov	al, 60h	;@0B8FC
+; INS_PUSHAD: the PUSHAD instruction.
+INS_PUSHAD:	mov	al, 60h	;@0B8FC
 	jmp	short L0B90E	;@0B8FE
-L0B900:	mov	al, 9Ch	;@0B900
+; INS_PUSHFD: the PUSHFD instruction.
+INS_PUSHFD:	mov	al, 9Ch	;@0B900
 	jmp	short L0B90E	;@0B902
-L0B904:	mov	al, 0AFh	;@0B904
+; INS_SCASD: the SCASD instruction.
+INS_SCASD:	mov	al, 0AFh	;@0B904
 	jmp	short L0B90E	;@0B906
-L0B908:	mov	al, 0C9h	;@0B908
+; INS_LEAVED: the LEAVED instruction.
+INS_LEAVED:	mov	al, 0C9h	;@0B908
 	jmp	short L0B90E	;@0B90A
-L0B90C:	mov	al, 0ABh	;@0B90C
+; INS_STOSD: the STOSD instruction.
+INS_STOSD:	mov	al, 0ABh	;@0B90C
 L0B90E:	mov	byte ptr ds:[56B8h], al	;@0B90E
 	call	L0F865	;@0B911
 	jne	L0B928	;@0B914
@@ -12195,11 +12215,14 @@ L0B90E:	mov	byte ptr ds:[56B8h], al	;@0B90E
 	jmp	L0F83A	;@0B925
 L0B928:	jmp	L0265C	;@0B928
 L0B92B:	jmp	L0F834	;@0B92B
-L0B92E:	mov	al, 0B2h	;@0B92E
+; INS_LSS: the LSS instruction.
+INS_LSS:	mov	al, 0B2h	;@0B92E
 	jmp	short L0B938	;@0B930
-L0B932:	mov	al, 0B4h	;@0B932
+; INS_LFS: the LFS instruction.
+INS_LFS:	mov	al, 0B4h	;@0B932
 	jmp	short L0B938	;@0B934
-L0B936:	mov	al, 0B5h	;@0B936
+; INS_LGS: the LGS instruction.
+INS_LGS:	mov	al, 0B5h	;@0B936
 L0B938:	mov	byte ptr ds:[56B8h], al	;@0B938
 	call	L0F865	;@0B93B
 	jne	L0B928	;@0B93E
@@ -12209,13 +12232,17 @@ L0B938:	mov	byte ptr ds:[56B8h], al	;@0B938
 	mov	cl, byte ptr ds:[56B8h]	;@0B94B
 	call	L08C26	;@0B94F
 	jmp	L0F83A	;@0B952
-L0B955:	mov	al, 20h	;@0B955
+; INS_BT: the BT instruction.
+INS_BT:	mov	al, 20h	;@0B955
 	jmp	short L0B963	;@0B957
-L0B959:	mov	al, 38h	;@0B959
+; INS_BTC: the BTC instruction.
+INS_BTC:	mov	al, 38h	;@0B959
 	jmp	short L0B963	;@0B95B
-L0B95D:	mov	al, 30h	;@0B95D
+; INS_BTR: the BTR instruction.
+INS_BTR:	mov	al, 30h	;@0B95D
 	jmp	short L0B963	;@0B95F
-L0B961:	mov	al, 28h	;@0B961
+; INS_BTS: the BTS instruction.
+INS_BTS:	mov	al, 28h	;@0B961
 L0B963:	mov	byte ptr ds:[56B8h], al	;@0B963
 	call	L0F865	;@0B966
 	jne	L0B928	;@0B969
@@ -12225,9 +12252,11 @@ L0B963:	mov	byte ptr ds:[56B8h], al	;@0B963
 	mov	cl, byte ptr ds:[56B8h]	;@0B976
 	call	L08AC5	;@0B97A
 	jmp	L0F83A	;@0B97D
-L0B980:	mov	al, 0BCh	;@0B980
+; INS_BSF: the BSF instruction.
+INS_BSF:	mov	al, 0BCh	;@0B980
 	jmp	short L0B986	;@0B982
-L0B984:	mov	al, 0BDh	;@0B984
+; INS_BSR: the BSR instruction.
+INS_BSR:	mov	al, 0BDh	;@0B984
 L0B986:	mov	byte ptr ds:[56B8h], al	;@0B986
 	call	L0F865	;@0B989
 	jne	L0B928	;@0B98C
@@ -12237,9 +12266,11 @@ L0B986:	mov	byte ptr ds:[56B8h], al	;@0B986
 	mov	cl, byte ptr ds:[56B8h]	;@0B999
 	call	L08B26	;@0B99D
 	jmp	L0F83A	;@0B9A0
-L0B9A3:	mov	al, 0BEh	;@0B9A3
+; INS_MOVSX: the MOVSX instruction.
+INS_MOVSX:	mov	al, 0BEh	;@0B9A3
 	jmp	short L0B9A9	;@0B9A5
-L0B9A7:	mov	al, 0B6h	;@0B9A7
+; INS_MOVZX: the MOVZX instruction.
+INS_MOVZX:	mov	al, 0B6h	;@0B9A7
 L0B9A9:	mov	byte ptr ds:[56B8h], al	;@0B9A9
 	call	L0F865	;@0B9AC
 	jne	L0B9E9	;@0B9AF
@@ -12249,9 +12280,11 @@ L0B9A9:	mov	byte ptr ds:[56B8h], al	;@0B9A9
 	mov	cl, byte ptr ds:[56B8h]	;@0B9BC
 	call	L08B56	;@0B9C0
 	jmp	L0F83A	;@0B9C3
-L0B9C6:	mov	al, 0A4h	;@0B9C6
+; INS_SHLD: the SHLD instruction.
+INS_SHLD:	mov	al, 0A4h	;@0B9C6
 	jmp	short L0B9CC	;@0B9C8
-L0B9CA:	mov	al, 0ACh	;@0B9CA
+; INS_SHRD: the SHRD instruction.
+INS_SHRD:	mov	al, 0ACh	;@0B9CA
 L0B9CC:	mov	byte ptr ds:[56B8h], al	;@0B9CC
 	call	L0F865	;@0B9CF
 	jne	L0B9E9	;@0B9D2
@@ -12263,37 +12296,53 @@ L0B9CC:	mov	byte ptr ds:[56B8h], al	;@0B9CC
 	jmp	L0F83A	;@0B9E6
 L0B9E9:	jmp	L0265C	;@0B9E9
 L0B9EC:	jmp	L0F834	;@0B9EC
-L0B9EF:	mov	al, 97h	;@0B9EF
+; INS_SETA: the SETA and SETNBE instructions.
+INS_SETA:	mov	al, 97h	;@0B9EF
 	jmp	short L0BA2D	;@0B9F1
-L0B9F3:	mov	al, 93h	;@0B9F3
+; INS_SETAE: the SETAE, SETNB and SETNC instructions.
+INS_SETAE:	mov	al, 93h	;@0B9F3
 	jmp	short L0BA2D	;@0B9F5
-L0B9F7:	mov	al, 92h	;@0B9F7
+; INS_SETB: the SETB, SETC and SETNAE instructions.
+INS_SETB:	mov	al, 92h	;@0B9F7
 	jmp	short L0BA2D	;@0B9F9
-L0B9FB:	mov	al, 96h	;@0B9FB
+; INS_SETBE: the SETBE and SETNA instructions.
+INS_SETBE:	mov	al, 96h	;@0B9FB
 	jmp	short L0BA2D	;@0B9FD
-L0B9FF:	mov	al, 94h	;@0B9FF
+; INS_SETE: the SETE and SETZ instructions.
+INS_SETE:	mov	al, 94h	;@0B9FF
 	jmp	short L0BA2D	;@0BA01
-L0BA03:	mov	al, 9Fh	;@0BA03
+; INS_SETG: the SETG and SETNLE instructions.
+INS_SETG:	mov	al, 9Fh	;@0BA03
 	jmp	short L0BA2D	;@0BA05
-L0BA07:	mov	al, 9Dh	;@0BA07
+; INS_SETGE: the SETGE and SETNL instructions.
+INS_SETGE:	mov	al, 9Dh	;@0BA07
 	jmp	short L0BA2D	;@0BA09
-L0BA0B:	mov	al, 9Ch	;@0BA0B
+; INS_SETL: the SETL and SETNGE instructions.
+INS_SETL:	mov	al, 9Ch	;@0BA0B
 	jmp	short L0BA2D	;@0BA0D
-L0BA0F:	mov	al, 9Eh	;@0BA0F
+; INS_SETLE: the SETLE and SETNG instructions.
+INS_SETLE:	mov	al, 9Eh	;@0BA0F
 	jmp	short L0BA2D	;@0BA11
-L0BA13:	mov	al, 95h	;@0BA13
+; INS_SETNE: the SETNE and SETNZ instructions.
+INS_SETNE:	mov	al, 95h	;@0BA13
 	jmp	short L0BA2D	;@0BA15
-L0BA17:	mov	al, 91h	;@0BA17
+; INS_SETNO: the SETNO instruction.
+INS_SETNO:	mov	al, 91h	;@0BA17
 	jmp	short L0BA2D	;@0BA19
-L0BA1B:	mov	al, 9Bh	;@0BA1B
+; INS_SETNP: the SETNP and SETPO instructions.
+INS_SETNP:	mov	al, 9Bh	;@0BA1B
 	jmp	short L0BA2D	;@0BA1D
-L0BA1F:	mov	al, 99h	;@0BA1F
+; INS_SETNS: the SETNS instruction.
+INS_SETNS:	mov	al, 99h	;@0BA1F
 	jmp	short L0BA2D	;@0BA21
-L0BA23:	mov	al, 90h	;@0BA23
+; INS_SETO: the SETO instruction.
+INS_SETO:	mov	al, 90h	;@0BA23
 	jmp	short L0BA2D	;@0BA25
-L0BA27:	mov	al, 9Ah	;@0BA27
+; INS_SETP: the SETP and SETPE instructions.
+INS_SETP:	mov	al, 9Ah	;@0BA27
 	jmp	short L0BA2D	;@0BA29
-L0BA2B:	mov	al, 98h	;@0BA2B
+; INS_SETS: the SETS instruction.
+INS_SETS:	mov	al, 98h	;@0BA2B
 L0BA2D:	mov	byte ptr ds:[56B8h], al	;@0BA2D
 	call	L0F865	;@0BA30
 	jne	L0B9E9	;@0BA33
@@ -12303,13 +12352,17 @@ L0BA2D:	mov	byte ptr ds:[56B8h], al	;@0BA2D
 	mov	cl, byte ptr ds:[56B8h]	;@0BA40
 	call	L08B86	;@0BA44
 	jmp	L0F83A	;@0BA47
-L0BA4A:	mov	al, 0E3h	;@0BA4A
+; INS_JECXZ: the JECXZ instruction.
+INS_JECXZ:	mov	al, 0E3h	;@0BA4A
 	jmp	short L0BA58	;@0BA4C
-L0BA4E:	mov	al, 0E2h	;@0BA4E
+; INS_LOOPD: the LOOPD instruction.
+INS_LOOPD:	mov	al, 0E2h	;@0BA4E
 	jmp	short L0BA58	;@0BA50
-L0BA52:	mov	al, 0E1h	;@0BA52
+; INS_LOOPDE: the LOOPDE and LOOPDZ instructions.
+INS_LOOPDE:	mov	al, 0E1h	;@0BA52
 	jmp	short L0BA58	;@0BA54
-L0BA56:	mov	al, 0E0h	;@0BA56
+; INS_LOOPDNE: the LOOPDNE and LOOPDNZ instructions.
+INS_LOOPDNE:	mov	al, 0E0h	;@0BA56
 L0BA58:	mov	byte ptr ds:[56B8h], al	;@0BA58
 	call	L0F865	;@0BA5B
 	jne	L0B9E9	;@0BA5E
@@ -12319,16 +12372,19 @@ L0BA58:	mov	byte ptr ds:[56B8h], al	;@0BA58
 	mov	cl, byte ptr ds:[56B8h]	;@0BA6B
 	call	L07D04	;@0BA6F
 	jmp	L0F83A	;@0BA72
-L0BA75:	call	L0F865	;@0BA75
+; INS_BSWAP: the BSWAP instruction.
+INS_BSWAP:	call	L0F865	;@0BA75
 	jne	L0BAE0	;@0BA78
 	test	word ptr ds:[5160h], 10h	;@0BA7A
 	je	L0BAE3	;@0BA80
 	call	L0F90C	;@0BA82
 	call	L08C56	;@0BA85
 	jmp	L0F83A	;@0BA88
-L0BA8B:	mov	al, 0C0h	;@0BA8B
+; INS_XADD: the XADD instruction.
+INS_XADD:	mov	al, 0C0h	;@0BA8B
 	jmp	short L0BA91	;@0BA8D
-L0BA8F:	mov	al, 0A6h	;@0BA8F
+; INS_CMPXCHG: the CMPXCHG instruction.
+INS_CMPXCHG:	mov	al, 0A6h	;@0BA8F
 L0BA91:	mov	byte ptr ds:[56B8h], al	;@0BA91
 	call	L0F865	;@0BA94
 	jne	L0BAE0	;@0BA97
@@ -12338,7 +12394,8 @@ L0BA91:	mov	byte ptr ds:[56B8h], al	;@0BA91
 	mov	cl, byte ptr ds:[56B8h]	;@0BAA4
 	call	L08C7A	;@0BAA8
 	jmp	L0F83A	;@0BAAB
-L0BAAE:	call	L0F865	;@0BAAE
+; INS_ARPL: the ARPL instruction.
+INS_ARPL:	call	L0F865	;@0BAAE
 	jne	L0BAE0	;@0BAB1
 	test	word ptr ds:[5160h], 80h	;@0BAB3
 	je	L0BAE3	;@0BAB9
@@ -12349,7 +12406,8 @@ L0BAAE:	call	L0F865	;@0BAAE
 	mov	cl, 63h	;@0BAC2
 	call	L08A61	;@0BAC4
 	jmp	L0F83A	;@0BAC7
-L0BACA:	call	L0F865	;@0BACA
+; INS_CLTS: the CLTS instruction.
+INS_CLTS:	call	L0F865	;@0BACA
 	jne	L0BAE0	;@0BACD
 	test	word ptr ds:[5160h], 80h	;@0BACF
 	je	L0BAE3	;@0BAD5
@@ -12358,9 +12416,11 @@ L0BACA:	call	L0F865	;@0BACA
 	jmp	L0F83A	;@0BADD
 L0BAE0:	jmp	L0265C	;@0BAE0
 L0BAE3:	jmp	L0F834	;@0BAE3
-L0BAE6:	mov	al, 2	;@0BAE6
+; INS_LAR: the LAR instruction.
+INS_LAR:	mov	al, 2	;@0BAE6
 	jmp	short L0BAEC	;@0BAE8
-L0BAEA:	mov	al, 3	;@0BAEA
+; INS_LSL: the LSL instruction.
+INS_LSL:	mov	al, 3	;@0BAEA
 L0BAEC:	mov	byte ptr ds:[56B8h], al	;@0BAEC
 	call	L0F865	;@0BAEF
 	jne	L0BAE0	;@0BAF2
@@ -12370,13 +12430,17 @@ L0BAEC:	mov	byte ptr ds:[56B8h], al	;@0BAEC
 	mov	cl, byte ptr ds:[56B8h]	;@0BAFF
 	call	L08A91	;@0BB03
 	jmp	L0F83A	;@0BB06
-L0BB09:	mov	al, 10h	;@0BB09
+; INS_LGDT: the LGDT instruction.
+INS_LGDT:	mov	al, 10h	;@0BB09
 	jmp	short L0BB17	;@0BB0B
-L0BB0D:	mov	al, 18h	;@0BB0D
+; INS_LIDT: the LIDT instruction.
+INS_LIDT:	mov	al, 18h	;@0BB0D
 	jmp	short L0BB17	;@0BB0F
-L0BB11:	mov	al, 0	;@0BB11
+; INS_SGDT: the SGDT instruction.
+INS_SGDT:	mov	al, 0	;@0BB11
 	jmp	short L0BB17	;@0BB13
-L0BB15:	mov	al, 8	;@0BB15
+; INS_SIDT: the SIDT instruction.
+INS_SIDT:	mov	al, 8	;@0BB15
 L0BB17:	mov	ah, 1	;@0BB17
 	mov	word ptr ds:[56B8h], ax	;@0BB19
 	call	L0F865	;@0BB1C
@@ -12387,21 +12451,29 @@ L0BB17:	mov	ah, 1	;@0BB17
 	mov	cx, word ptr ds:[56B8h]	;@0BB2C
 	call	L089D4	;@0BB30
 	jmp	L0F83A	;@0BB33
-L0BB36:	mov	al, 10h	;@0BB36
+; INS_LLDT: the LLDT instruction.
+INS_LLDT:	mov	al, 10h	;@0BB36
 	jmp	short L0BB54	;@0BB38
-L0BB3A:	mov	al, 30h	;@0BB3A
+; INS_LMSW: the LMSW instruction.
+INS_LMSW:	mov	al, 30h	;@0BB3A
 	jmp	short L0BB58	;@0BB3C
-L0BB3E:	mov	al, 18h	;@0BB3E
+; INS_LTR: the LTR instruction.
+INS_LTR:	mov	al, 18h	;@0BB3E
 	jmp	short L0BB54	;@0BB40
-L0BB42:	mov	al, 0	;@0BB42
+; INS_SLDT: the SLDT instruction.
+INS_SLDT:	mov	al, 0	;@0BB42
 	jmp	short L0BB54	;@0BB44
-L0BB46:	mov	al, 20h	;@0BB46
+; INS_SMSW: the SMSW instruction.
+INS_SMSW:	mov	al, 20h	;@0BB46
 	jmp	short L0BB58	;@0BB48
-L0BB4A:	mov	al, 8	;@0BB4A
+; INS_STR: the STR instruction.
+INS_STR:	mov	al, 8	;@0BB4A
 	jmp	short L0BB54	;@0BB4C
-L0BB4E:	mov	al, 20h	;@0BB4E
+; INS_VERR: the VERR instruction.
+INS_VERR:	mov	al, 20h	;@0BB4E
 	jmp	short L0BB54	;@0BB50
-L0BB52:	mov	al, 28h	;@0BB52
+; INS_VERW: the VERW instruction.
+INS_VERW:	mov	al, 28h	;@0BB52
 L0BB54:	xor	ah, ah	;@0BB54
 	jmp	short L0BB5A	;@0BB56
 L0BB58:	mov	ah, 1	;@0BB58
@@ -12414,9 +12486,11 @@ L0BB5A:	mov	word ptr ds:[56B8h], ax	;@0BB5A
 	mov	cx, word ptr ds:[56B8h]	;@0BB6D
 	call	L08A0E	;@0BB71
 	jmp	L0F83A	;@0BB74
-L0BB77:	mov	al, 8	;@0BB77
+; INS_INVD: the INVD instruction.
+INS_INVD:	mov	al, 8	;@0BB77
 	jmp	short L0BB7D	;@0BB79
-L0BB7B:	mov	al, 9	;@0BB7B
+; INS_WBINVD: the WBINVD instruction.
+INS_WBINVD:	mov	al, 9	;@0BB7B
 L0BB7D:	mov	ah, al	;@0BB7D
 	mov	al, 0Fh	;@0BB7F
 	mov	word ptr ds:[56B8h], ax	;@0BB81
@@ -12429,7 +12503,8 @@ L0BB7D:	mov	ah, al	;@0BB7D
 	mov	cx, word ptr ds:[56B8h]	;@0BB99
 	call	L07F21	;@0BB9D
 	jmp	L0F83A	;@0BBA0
-L0BBA3:	call	L0F865	;@0BBA3
+; INS_INVLPG: the INVLPG instruction.
+INS_INVLPG:	call	L0F865	;@0BBA3
 	jne	L0BBC1	;@0BBA6
 	test	word ptr ds:[5160h], 10h	;@0BBA8
 	je	L0BBC4	;@0BBAE
@@ -12440,7 +12515,8 @@ L0BBA3:	call	L0F865	;@0BBA3
 	jmp	L0F83A	;@0BBBE
 L0BBC1:	jmp	L0265C	;@0BBC1
 L0BBC4:	jmp	L0F834	;@0BBC4
-L0BBC7:	call	L0F865	;@0BBC7
+; INS_BOUND: the BOUND instruction.
+INS_BOUND:	call	L0F865	;@0BBC7
 	jne	L0BBC1	;@0BBCA
 	test	word ptr ds:[5160h], 2	;@0BBCC
 	je	L0BBC4	;@0BBD2
@@ -12448,26 +12524,30 @@ L0BBC7:	call	L0F865	;@0BBC7
 	mov	cl, 62h	;@0BBD7
 	call	L08A20	;@0BBD9
 	jmp	L0F83A	;@0BBDC
-L0BBDF:	call	L0F865	;@0BBDF
+; INS_ENTER: the ENTER instruction.
+INS_ENTER:	call	L0F865	;@0BBDF
 	jne	L0BBC1	;@0BBE2
 	test	word ptr ds:[5160h], 2	;@0BBE4
 	je	L0BBC4	;@0BBEA
 	call	L0F91B	;@0BBEC
 	call	L0885D	;@0BBEF
 	jmp	L0F83A	;@0BBF2
-L0BBF5:	call	L0F865	;@0BBF5
+; INS_ENTERW: the ENTERW instruction.
+INS_ENTERW:	call	L0F865	;@0BBF5
 	jne	L0BBC1	;@0BBF8
 	call	L0F91B	;@0BBFA
 	call	L08886	;@0BBFD
 	jmp	L0F83A	;@0BC00
-L0BC03:	call	L0F865	;@0BC03
+; INS_ENTERD: the ENTERD instruction.
+INS_ENTERD:	call	L0F865	;@0BC03
 	jne	L0BBC1	;@0BC06
 	test	word ptr ds:[5160h], 8	;@0BC08
 	je	L0BBC4	;@0BC0E
 	call	L0F91B	;@0BC10
 	call	L0888E	;@0BC13
 	jmp	L0F83A	;@0BC16
-L0BC19:	call	L0F865	;@0BC19
+; INS_INS: the INS instruction.
+INS_INS:	call	L0F865	;@0BC19
 	jne	L0BBC1	;@0BC1C
 	test	word ptr ds:[5160h], 2	;@0BC1E
 	je	L0BBC4	;@0BC24
@@ -12477,7 +12557,8 @@ L0BC19:	call	L0F865	;@0BC19
 	call	L0898E	;@0BC2E
 	call	L0553B	;@0BC31
 	jmp	L0F83A	;@0BC34
-L0BC37:	call	L0F865	;@0BC37
+; INS_OUTS: the OUTS instruction.
+INS_OUTS:	call	L0F865	;@0BC37
 	jne	L0BBC1	;@0BC3A
 	test	word ptr ds:[5160h], 2	;@0BC3C
 	je	L0BBC4	;@0BC42
@@ -12488,11 +12569,14 @@ L0BC37:	call	L0F865	;@0BC37
 	mov	cl, 6Eh	;@0BC4B
 	call	L0898E	;@0BC4D
 	jmp	L0F83A	;@0BC50
-L0BC53:	mov	al, 6Ch	;@0BC53
+; INS_INSB: the INSB instruction.
+INS_INSB:	mov	al, 6Ch	;@0BC53
 	jmp	short L0BC5D	;@0BC55
-L0BC57:	mov	al, 6Eh	;@0BC57
+; INS_OUTSB: the OUTSB instruction.
+INS_OUTSB:	mov	al, 6Eh	;@0BC57
 	jmp	short L0BC5D	;@0BC59
-L0BC5B:	mov	al, 0C9h	;@0BC5B
+; INS_LEAVE: the LEAVE instruction.
+INS_LEAVE:	mov	al, 0C9h	;@0BC5B
 L0BC5D:	mov	byte ptr ds:[56B8h], al	;@0BC5D
 	call	L0F865	;@0BC60
 	jne	L0BCC4	;@0BC63
@@ -12501,13 +12585,17 @@ L0BC5D:	mov	byte ptr ds:[56B8h], al	;@0BC5D
 	mov	cl, byte ptr ds:[56B8h]	;@0BC6D
 	call	L07F00	;@0BC71
 	jmp	L0F83A	;@0BC74
-L0BC77:	mov	al, 60h	;@0BC77
+; INS_PUSHA: the PUSHA instruction.
+INS_PUSHA:	mov	al, 60h	;@0BC77
 	jmp	short L0BC85	;@0BC79
-L0BC7B:	mov	al, 61h	;@0BC7B
+; INS_POPA: the POPA instruction.
+INS_POPA:	mov	al, 61h	;@0BC7B
 	jmp	short L0BC85	;@0BC7D
-L0BC7F:	mov	al, 6Dh	;@0BC7F
+; INS_INSW: the INSW instruction.
+INS_INSW:	mov	al, 6Dh	;@0BC7F
 	jmp	short L0BC85	;@0BC81
-L0BC83:	mov	al, 6Fh	;@0BC83
+; INS_OUTSW: the OUTSW instruction.
+INS_OUTSW:	mov	al, 6Fh	;@0BC83
 L0BC85:	mov	byte ptr ds:[56B8h], al	;@0BC85
 	call	L0F865	;@0BC88
 	jne	L0BCC4	;@0BC8B
@@ -12516,9 +12604,11 @@ L0BC85:	mov	byte ptr ds:[56B8h], al	;@0BC85
 	mov	cl, byte ptr ds:[56B8h]	;@0BC95
 	call	L07EF2	;@0BC99
 	jmp	L0F83A	;@0BC9C
-L0BC9F:	mov	al, 20h	;@0BC9F
+; INS_FBLD: the FBLD instruction.
+INS_FBLD:	mov	al, 20h	;@0BC9F
 	jmp	short L0BCA5	;@0BCA1
-L0BCA3:	mov	al, 30h	;@0BCA3
+; INS_FBSTP: the FBSTP instruction.
+INS_FBSTP:	mov	al, 30h	;@0BCA3
 L0BCA5:	mov	byte ptr ds:[56B8h], al	;@0BCA5
 	call	L0F865	;@0BCA8
 	jne	L0BCC4	;@0BCAB
@@ -12531,15 +12621,18 @@ L0BCA5:	mov	byte ptr ds:[56B8h], al	;@0BCA5
 	jmp	L0F83A	;@0BCC1
 L0BCC4:	jmp	L0265C	;@0BCC4
 L0BCC7:	jmp	L0F834	;@0BCC7
-L0BCCA:	call	L0F865	;@0BCCA
+; INS_FWAIT: the FWAIT instruction.
+INS_FWAIT:	call	L0F865	;@0BCCA
 	jne	L0BCC4	;@0BCCD
 	test	word ptr ds:[5160h], 100h	;@0BCCF
 	je	L0BCC7	;@0BCD5
 	call	L07A67	;@0BCD7
 	jmp	L0F83A	;@0BCDA
-L0BCDD:	mov	ax, 28h	;@0BCDD
+; INS_FLD: the FLD instruction.
+INS_FLD:	mov	ax, 28h	;@0BCDD
 	jmp	short L0BCE5	;@0BCE0
-L0BCE2:	mov	ax, 1838h	;@0BCE2
+; INS_FSTP: the FSTP instruction.
+INS_FSTP:	mov	ax, 1838h	;@0BCE2
 L0BCE5:	mov	word ptr ds:[56B8h], ax	;@0BCE5
 	call	L0F865	;@0BCE8
 	jne	L0BCC4	;@0BCEB
@@ -12567,9 +12660,11 @@ L0BCE5:	mov	word ptr ds:[56B8h], ax	;@0BCE5
 @@4:	or	cl, 0C1h	;@0BD29
 	call	L07C06	;@0BD2C
 	jmp	L0F83A	;@0BD2F
-L0BD32:	mov	ax, 28h	;@0BD32
+; INS_FILD: the FILD instruction.
+INS_FILD:	mov	ax, 28h	;@0BD32
 	jmp	short L0BD3A	;@0BD35
-L0BD37:	mov	ax, 1838h	;@0BD37
+; INS_FISTP: the FISTP instruction.
+INS_FISTP:	mov	ax, 1838h	;@0BD37
 L0BD3A:	mov	word ptr ds:[56B8h], ax	;@0BD3A
 	call	L0F865	;@0BD3D
 	jne	L0BD57	;@0BD40
@@ -12581,13 +12676,17 @@ L0BD3A:	mov	word ptr ds:[56B8h], ax	;@0BD3A
 	jmp	L0F83A	;@0BD54
 L0BD57:	jmp	L0265C	;@0BD57
 L0BD5A:	jmp	L0F834	;@0BD5A
-L0BD5D:	mov	ax, 0D920h	;@0BD5D
+; INS_FLDENV: the FLDENV instruction.
+INS_FLDENV:	mov	ax, 0D920h	;@0BD5D
 	jmp	short L0BD6F	;@0BD60
-L0BD62:	mov	ax, 0DD20h	;@0BD62
+; INS_FRSTOR: the FRSTOR instruction.
+INS_FRSTOR:	mov	ax, 0DD20h	;@0BD62
 	jmp	short L0BD6F	;@0BD65
-L0BD67:	mov	ax, 0DD30h	;@0BD67
+; INS_FSAVE: the FSAVE instruction.
+INS_FSAVE:	mov	ax, 0DD30h	;@0BD67
 	jmp	short L0BD6F	;@0BD6A
-L0BD6C:	mov	ax, 0D930h	;@0BD6C
+; INS_FSTENV: the FSTENV instruction.
+INS_FSTENV:	mov	ax, 0D930h	;@0BD6C
 L0BD6F:	mov	word ptr ds:[56B8h], ax	;@0BD6F
 	call	L0F865	;@0BD72
 	jne	L0BD57	;@0BD75
@@ -12597,9 +12696,11 @@ L0BD6F:	mov	word ptr ds:[56B8h], ax	;@0BD6F
 	mov	cx, word ptr ds:[56B8h]	;@0BD82
 	call	L07A9F	;@0BD86
 	jmp	L0F83A	;@0BD89
-L0BD8C:	mov	ax, 0DD30h	;@0BD8C
+; INS_FNSAVE: the FNSAVE instruction.
+INS_FNSAVE:	mov	ax, 0DD30h	;@0BD8C
 	jmp	short L0BD94	;@0BD8F
-L0BD91:	mov	ax, 0D930h	;@0BD91
+; INS_FNSTENV: the FNSTENV instruction.
+INS_FNSTENV:	mov	ax, 0D930h	;@0BD91
 L0BD94:	mov	word ptr ds:[56B8h], ax	;@0BD94
 	call	L0F865	;@0BD97
 	jne	L0BD57	;@0BD9A
@@ -12609,7 +12710,8 @@ L0BD94:	mov	word ptr ds:[56B8h], ax	;@0BD94
 	mov	cx, word ptr ds:[56B8h]	;@0BDA7
 	call	L07AB6	;@0BDAB
 	jmp	L0F83A	;@0BDAE
-L0BDB1:	call	L0F865	;@0BDB1
+; INS_FSTSW: the FSTSW instruction.
+INS_FSTSW:	call	L0F865	;@0BDB1
 	jne	L0BD57	;@0BDB4
 	test	word ptr ds:[5160h], 100h	;@0BDB6
 	je	L0BD5A	;@0BDBC
@@ -12617,9 +12719,11 @@ L0BDB1:	call	L0F865	;@0BDB1
 	mov	cx, 0DD38h	;@0BDC1
 	call	L07B09	;@0BDC4
 	jmp	L0F83A	;@0BDC7
-L0BDCA:	mov	ax, 0D928h	;@0BDCA
+; INS_FLDCW: the FLDCW instruction.
+INS_FLDCW:	mov	ax, 0D928h	;@0BDCA
 	jmp	short L0BDD2	;@0BDCD
-L0BDCF:	mov	ax, 0D938h	;@0BDCF
+; INS_FSTCW: the FSTCW instruction.
+INS_FSTCW:	mov	ax, 0D938h	;@0BDCF
 L0BDD2:	mov	word ptr ds:[56B8h], ax	;@0BDD2
 	call	L0F865	;@0BDD5
 	jne	L0BE28	;@0BDD8
@@ -12629,7 +12733,8 @@ L0BDD2:	mov	word ptr ds:[56B8h], ax	;@0BDD2
 	mov	cx, word ptr ds:[56B8h]	;@0BDE5
 	call	L07B67	;@0BDE9
 	jmp	L0F83A	;@0BDEC
-L0BDEF:	call	L0F865	;@0BDEF
+; INS_FNSTSW: the FNSTSW instruction.
+INS_FNSTSW:	call	L0F865	;@0BDEF
 	jne	L0BE28	;@0BDF2
 	test	word ptr ds:[5160h], 100h	;@0BDF4
 	je	L0BE2B	;@0BDFA
@@ -12637,7 +12742,8 @@ L0BDEF:	call	L0F865	;@0BDEF
 	mov	cx, 0DD38h	;@0BDFF
 	call	L07AC8	;@0BE02
 	jmp	L0F83A	;@0BE05
-L0BE08:	mov	ax, 0D938h	;@0BE08
+; INS_FNSTCW: the FNSTCW instruction.
+INS_FNSTCW:	mov	ax, 0D938h	;@0BE08
 	mov	word ptr ds:[56B8h], ax	;@0BE0B
 	call	L0F865	;@0BE0E
 	jne	L0BE28	;@0BE11
@@ -12649,61 +12755,89 @@ L0BE08:	mov	ax, 0D938h	;@0BE08
 	jmp	L0F83A	;@0BE25
 L0BE28:	jmp	L0265C	;@0BE28
 L0BE2B:	jmp	L0F834	;@0BE2B
-L0BE2E:	mov	ax, 0D9F0h	;@0BE2E
+; INS_F2XM1: the F2XM1 instruction.
+INS_F2XM1:	mov	ax, 0D9F0h	;@0BE2E
 	jmp	L0BEBA	;@0BE31
-L0BE34:	mov	ax, 0D9E1h	;@0BE34
+; INS_FABS: the FABS instruction.
+INS_FABS:	mov	ax, 0D9E1h	;@0BE34
 	jmp	L0BEBA	;@0BE37
-L0BE3A:	mov	ax, 0D9E0h	;@0BE3A
+; INS_FCHS: the FCHS instruction.
+INS_FCHS:	mov	ax, 0D9E0h	;@0BE3A
 	jmp	short L0BEBA	;@0BE3D
-L0BE3F:	mov	ax, 0DBE2h	;@0BE3F
+; INS_FCLEX: the FCLEX instruction.
+INS_FCLEX:	mov	ax, 0DBE2h	;@0BE3F
 	jmp	short L0BEBA	;@0BE42
-L0BE44:	mov	ax, 0D9F6h	;@0BE44
+; INS_FDECSTP: the FDECSTP instruction.
+INS_FDECSTP:	mov	ax, 0D9F6h	;@0BE44
 	jmp	short L0BEBA	;@0BE47
-L0BE49:	mov	ax, 0DBE1h	;@0BE49
+; INS_FDISI: the FDISI instruction.
+INS_FDISI:	mov	ax, 0DBE1h	;@0BE49
 	jmp	short L0BEBA	;@0BE4C
-L0BE4E:	mov	ax, 0DBE0h	;@0BE4E
+; INS_FENI: the FENI instruction.
+INS_FENI:	mov	ax, 0DBE0h	;@0BE4E
 	jmp	short L0BEBA	;@0BE51
-L0BE53:	mov	ax, 0D9F7h	;@0BE53
+; INS_FINCSTP: the FINCSTP instruction.
+INS_FINCSTP:	mov	ax, 0D9F7h	;@0BE53
 	jmp	short L0BEBA	;@0BE56
-L0BE58:	mov	ax, 0DBE3h	;@0BE58
+; INS_FINIT: the FINIT instruction.
+INS_FINIT:	mov	ax, 0DBE3h	;@0BE58
 	jmp	short L0BEBA	;@0BE5B
-L0BE5D:	mov	ax, 0D9E8h	;@0BE5D
+; INS_FLD1: the FLD1 instruction.
+INS_FLD1:	mov	ax, 0D9E8h	;@0BE5D
 	jmp	short L0BEBA	;@0BE60
-L0BE62:	mov	ax, 0D9EAh	;@0BE62
+; INS_FLDL2E: the FLDL2E instruction.
+INS_FLDL2E:	mov	ax, 0D9EAh	;@0BE62
 	jmp	short L0BEBA	;@0BE65
-L0BE67:	mov	ax, 0D9E9h	;@0BE67
+; INS_FLDL2T: the FLDL2T instruction.
+INS_FLDL2T:	mov	ax, 0D9E9h	;@0BE67
 	jmp	short L0BEBA	;@0BE6A
-L0BE6C:	mov	ax, 0D9ECh	;@0BE6C
+; INS_FLDLG2: the FLDLG2 instruction.
+INS_FLDLG2:	mov	ax, 0D9ECh	;@0BE6C
 	jmp	short L0BEBA	;@0BE6F
-L0BE71:	mov	ax, 0D9EDh	;@0BE71
+; INS_FLDLN2: the FLDLN2 instruction.
+INS_FLDLN2:	mov	ax, 0D9EDh	;@0BE71
 	jmp	short L0BEBA	;@0BE74
-L0BE76:	mov	ax, 0D9EBh	;@0BE76
+; INS_FLDPI: the FLDPI instruction.
+INS_FLDPI:	mov	ax, 0D9EBh	;@0BE76
 	jmp	short L0BEBA	;@0BE79
-L0BE7B:	mov	ax, 0D9EEh	;@0BE7B
+; INS_FLDZ: the FLDZ instruction.
+INS_FLDZ:	mov	ax, 0D9EEh	;@0BE7B
 	jmp	short L0BEBA	;@0BE7E
-L0BE80:	mov	ax, 0D9D0h	;@0BE80
+; INS_FNOP: the FNOP instruction.
+INS_FNOP:	mov	ax, 0D9D0h	;@0BE80
 	jmp	short L0BEBA	;@0BE83
-L0BE85:	mov	ax, 0D9F3h	;@0BE85
+; INS_FPATAN: the FPATAN instruction.
+INS_FPATAN:	mov	ax, 0D9F3h	;@0BE85
 	jmp	short L0BEBA	;@0BE88
-L0BE8A:	mov	ax, 0D9F8h	;@0BE8A
+; INS_FPREM: the FPREM instruction.
+INS_FPREM:	mov	ax, 0D9F8h	;@0BE8A
 	jmp	short L0BEBA	;@0BE8D
-L0BE8F:	mov	ax, 0D9F2h	;@0BE8F
+; INS_FPTAN: the FPTAN instruction.
+INS_FPTAN:	mov	ax, 0D9F2h	;@0BE8F
 	jmp	short L0BEBA	;@0BE92
-L0BE94:	mov	ax, 0D9FCh	;@0BE94
+; INS_FRNDINT: the FRNDINT instruction.
+INS_FRNDINT:	mov	ax, 0D9FCh	;@0BE94
 	jmp	short L0BEBA	;@0BE97
-L0BE99:	mov	ax, 0D9FDh	;@0BE99
+; INS_FSCALE: the FSCALE instruction.
+INS_FSCALE:	mov	ax, 0D9FDh	;@0BE99
 	jmp	short L0BEBA	;@0BE9C
-L0BE9E:	mov	ax, 0D9FAh	;@0BE9E
+; INS_FSQRT: the FSQRT instruction.
+INS_FSQRT:	mov	ax, 0D9FAh	;@0BE9E
 	jmp	short L0BEBA	;@0BEA1
-L0BEA3:	mov	ax, 0D9E4h	;@0BEA3
+; INS_FTST: the FTST instruction.
+INS_FTST:	mov	ax, 0D9E4h	;@0BEA3
 	jmp	short L0BEBA	;@0BEA6
-L0BEA8:	mov	ax, 0D9E5h	;@0BEA8
+; INS_FXAM: the FXAM instruction.
+INS_FXAM:	mov	ax, 0D9E5h	;@0BEA8
 	jmp	short L0BEBA	;@0BEAB
-L0BEAD:	mov	ax, 0D9F4h	;@0BEAD
+; INS_FXTRACT: the FXTRACT instruction.
+INS_FXTRACT:	mov	ax, 0D9F4h	;@0BEAD
 	jmp	short L0BEBA	;@0BEB0
-L0BEB2:	mov	ax, 0D9F1h	;@0BEB2
+; INS_FYL2X: the FYL2X instruction.
+INS_FYL2X:	mov	ax, 0D9F1h	;@0BEB2
 	jmp	short L0BEBA	;@0BEB5
-L0BEB7:	mov	ax, 0D9F9h	;@0BEB7
+; INS_FYL2XP1: the FYL2XP1 instruction.
+INS_FYL2XP1:	mov	ax, 0D9F9h	;@0BEB7
 L0BEBA:	mov	word ptr ds:[56B8h], ax	;@0BEBA
 	call	L0F865	;@0BEBD
 	jne	L0BF0E	;@0BEC0
@@ -12712,34 +12846,44 @@ L0BEC8:	je	L0BF11	;@0BEC8
 	mov	cx, word ptr ds:[56B8h]	;@0BECA
 	call	L07C06	;@0BECE
 	jmp	L0F83A	;@0BED1
-L0BED4:	mov	ax, 0D9F5h	;@0BED4
+; INS_FPREM1: the FPREM1 instruction.
+INS_FPREM1:	mov	ax, 0D9F5h	;@0BED4
 	jmp	short L0BEEB	;@0BED7
-L0BED9:	mov	ax, 0D9FFh	;@0BED9
+; INS_FCOS: the FCOS instruction.
+INS_FCOS:	mov	ax, 0D9FFh	;@0BED9
 	jmp	short L0BEEB	;@0BEDC
-L0BEDE:	mov	ax, 0D9FEh	;@0BEDE
+; INS_FSIN: the FSIN instruction.
+INS_FSIN:	mov	ax, 0D9FEh	;@0BEDE
 	jmp	short L0BEEB	;@0BEE1
-L0BEE3:	mov	ax, 0D9FBh	;@0BEE3
+; INS_FSINCOS: the FSINCOS instruction.
+INS_FSINCOS:	mov	ax, 0D9FBh	;@0BEE3
 	jmp	short L0BEEB	;@0BEE6
-L0BEE8:	mov	ax, 0DAE9h	;@0BEE8
+; INS_FUCOMPP: the FUCOMPP instruction.
+INS_FUCOMPP:	mov	ax, 0DAE9h	;@0BEE8
 L0BEEB:	mov	word ptr ds:[56B8h], ax	;@0BEEB
 	call	L0F865	;@0BEEE
 	jne	L0BF0E	;@0BEF1
 	test	word ptr ds:[5160h], 800h	;@0BEF3
 	jmp	L0BEC8	;@0BEF9
-L0BEFB:	mov	word ptr ds:[56B8h], 0DBE4h	;@0BEFB
+; INS_FSETPM: the FSETPM instruction.
+INS_FSETPM:	mov	word ptr ds:[56B8h], 0DBE4h	;@0BEFB
 	call	L0F865	;@0BF01
 	jne	L0BF0E	;@0BF04
 	test	word ptr ds:[5160h], 400h	;@0BF06
 	jmp	L0BEC8	;@0BF0C
 L0BF0E:	jmp	L0265C	;@0BF0E
 L0BF11:	jmp	L0F834	;@0BF11
-L0BF14:	mov	ax, 0DBE2h	;@0BF14
+; INS_FNCLEX: the FNCLEX instruction.
+INS_FNCLEX:	mov	ax, 0DBE2h	;@0BF14
 	jmp	short L0BF26	;@0BF17
-L0BF19:	mov	ax, 0DBE1h	;@0BF19
+; INS_FNDISI: the FNDISI instruction.
+INS_FNDISI:	mov	ax, 0DBE1h	;@0BF19
 	jmp	short L0BF26	;@0BF1C
-L0BF1E:	mov	ax, 0DBE0h	;@0BF1E
+; INS_FNENI: the FNENI instruction.
+INS_FNENI:	mov	ax, 0DBE0h	;@0BF1E
 	jmp	short L0BF26	;@0BF21
-L0BF23:	mov	ax, 0DBE3h	;@0BF23
+; INS_FNINIT: the FNINIT instruction.
+INS_FNINIT:	mov	ax, 0DBE3h	;@0BF23
 L0BF26:	mov	word ptr ds:[56B8h], ax	;@0BF26
 	call	L0F865	;@0BF29
 	jne	L0BF0E	;@0BF2C
@@ -12748,19 +12892,26 @@ L0BF26:	mov	word ptr ds:[56B8h], ax	;@0BF26
 	mov	cx, word ptr ds:[56B8h]	;@0BF36
 	call	L07C38	;@0BF3A
 	jmp	L0F83A	;@0BF3D
-L0BF40:	mov	al, 0	;@0BF40
+; INS_FADDP: the FADDP instruction.
+INS_FADDP:	mov	al, 0	;@0BF40
 	jmp	short L0BF5A	;@0BF42
-L0BF44:	mov	al, 38h	;@0BF44
+; INS_FDIVP: the FDIVP instruction.
+INS_FDIVP:	mov	al, 38h	;@0BF44
 	jmp	short L0BF5A	;@0BF46
-L0BF48:	mov	al, 30h	;@0BF48
+; INS_FDIVRP: the FDIVRP instruction.
+INS_FDIVRP:	mov	al, 30h	;@0BF48
 	jmp	short L0BF5A	;@0BF4A
-L0BF4C:	mov	al, 8	;@0BF4C
+; INS_FMULP: the FMULP instruction.
+INS_FMULP:	mov	al, 8	;@0BF4C
 	jmp	short L0BF5A	;@0BF4E
-L0BF50:	mov	al, 28h	;@0BF50
+; INS_FSUBP: the FSUBP instruction.
+INS_FSUBP:	mov	al, 28h	;@0BF50
 	jmp	short L0BF5A	;@0BF52
-L0BF54:	mov	al, 20h	;@0BF54
+; INS_FSUBRP: the FSUBRP instruction.
+INS_FSUBRP:	mov	al, 20h	;@0BF54
 	jmp	short L0BF5A	;@0BF56
-L0BF58:	mov	al, 18h	;@0BF58
+; INS_FCOMPP: the FCOMPP instruction.
+INS_FCOMPP:	mov	al, 18h	;@0BF58
 L0BF5A:	mov	byte ptr ds:[56B8h], al	;@0BF5A
 	call	L0F865	;@0BF5D
 	jne	L0BF0E	;@0BF60
@@ -12789,17 +12940,21 @@ L0BF5A:	mov	byte ptr ds:[56B8h], al	;@0BF5A
 	or	cl, 0C1h	;@0BF9B
 	call	L07C06	;@0BF9E
 	jmp	L0F83A	;@0BFA1
-L0BFA4:	mov	ax, 0DD20h	;@0BFA4
+; INS_FUCOM: the FUCOM instruction.
+INS_FUCOM:	mov	ax, 0DD20h	;@0BFA4
 	jmp	short L0BFAC	;@0BFA7
-L0BFA9:	mov	ax, 0DD28h	;@0BFA9
+; INS_FUCOMP: the FUCOMP instruction.
+INS_FUCOMP:	mov	ax, 0DD28h	;@0BFA9
 L0BFAC:	mov	word ptr ds:[56B8h], ax	;@0BFAC
 	call	L0F865	;@0BFAF
 	jne	L0BFF0	;@0BFB2
 	test	word ptr ds:[5160h], 800h	;@0BFB4
 	jmp	short L0BFD2	;@0BFBA
-L0BFBC:	mov	ax, 0DD00h	;@0BFBC
+; INS_FFREE: the FFREE instruction.
+INS_FFREE:	mov	ax, 0DD00h	;@0BFBC
 	jmp	short L0BFC4	;@0BFBF
-L0BFC1:	mov	ax, 0D908h	;@0BFC1
+; INS_FXCH: the FXCH instruction.
+INS_FXCH:	mov	ax, 0D908h	;@0BFC1
 L0BFC4:	mov	word ptr ds:[56B8h], ax	;@0BFC4
 	call	L0F865	;@0BFC7
 	jne	L0BFF0	;@0BFCA
@@ -12816,23 +12971,32 @@ L0BFD2:	je	L0BFF3	;@0BFD2
 	jmp	L0F83A	;@0BFED
 L0BFF0:	jmp	L0265C	;@0BFF0
 L0BFF3:	jmp	L0F834	;@0BFF3
-L0BFF6:	mov	ax, 0DA00h	;@0BFF6
+; INS_FIADD: the FIADD instruction.
+INS_FIADD:	mov	ax, 0DA00h	;@0BFF6
 	jmp	short L0C021	;@0BFF9
-L0BFFB:	mov	ax, 0DA10h	;@0BFFB
+; INS_FICOM: the FICOM instruction.
+INS_FICOM:	mov	ax, 0DA10h	;@0BFFB
 	jmp	short L0C021	;@0BFFE
-L0C000:	mov	ax, 0DA18h	;@0C000
+; INS_FICOMP: the FICOMP instruction.
+INS_FICOMP:	mov	ax, 0DA18h	;@0C000
 	jmp	short L0C021	;@0C003
-L0C005:	mov	ax, 0DA30h	;@0C005
+; INS_FIDIV: the FIDIV instruction.
+INS_FIDIV:	mov	ax, 0DA30h	;@0C005
 	jmp	short L0C021	;@0C008
-L0C00A:	mov	ax, 0DA38h	;@0C00A
+; INS_FIDIVR: the FIDIVR instruction.
+INS_FIDIVR:	mov	ax, 0DA38h	;@0C00A
 	jmp	short L0C021	;@0C00D
-L0C00F:	mov	ax, 0DA08h	;@0C00F
+; INS_FIMUL: the FIMUL instruction.
+INS_FIMUL:	mov	ax, 0DA08h	;@0C00F
 	jmp	short L0C021	;@0C012
-L0C014:	mov	ax, 0DB10h	;@0C014
+; INS_FIST: the FIST instruction.
+INS_FIST:	mov	ax, 0DB10h	;@0C014
 	jmp	short L0C021	;@0C017
-L0C019:	mov	ax, 0DA20h	;@0C019
+; INS_FISUB: the FISUB instruction.
+INS_FISUB:	mov	ax, 0DA20h	;@0C019
 	jmp	short L0C021	;@0C01C
-L0C01E:	mov	ax, 0DA28h	;@0C01E
+; INS_FISUBR: the FISUBR instruction.
+INS_FISUBR:	mov	ax, 0DA28h	;@0C01E
 L0C021:	mov	word ptr ds:[56B8h], ax	;@0C021
 	call	L0F865	;@0C024
 	jne	L0BFF0	;@0C027
@@ -12842,17 +13006,23 @@ L0C031:	db	0E8h, 0D8h, 38h	; call L0F90C	;@0C031
 	mov	cx, word ptr ds:[56B8h]	;@0C034
 	call	L07BF4	;@0C038
 	db	0E9h, 0FCh, 37h	; jmp L0F83A	;@0C03B
-L0C03E:	mov	ax, 0	;@0C03E
+; INS_FADD: the FADD instruction.
+INS_FADD:	mov	ax, 0	;@0C03E
 	jmp	short L0C05C	;@0C041
-L0C043:	mov	ax, 808h	;@0C043
+; INS_FMUL: the FMUL instruction.
+INS_FMUL:	mov	ax, 808h	;@0C043
 	jmp	short L0C05C	;@0C046
-L0C048:	mov	ax, 3038h	;@0C048
+; INS_FDIV: the FDIV instruction.
+INS_FDIV:	mov	ax, 3038h	;@0C048
 	jmp	short L0C05C	;@0C04B
-L0C04D:	mov	ax, 3830h	;@0C04D
+; INS_FDIVR: the FDIVR instruction.
+INS_FDIVR:	mov	ax, 3830h	;@0C04D
 	jmp	short L0C05C	;@0C050
-L0C052:	mov	ax, 2028h	;@0C052
+; INS_FSUB: the FSUB instruction.
+INS_FSUB:	mov	ax, 2028h	;@0C052
 	jmp	short L0C05C	;@0C055
-L0C057:	mov	ax, 2820h	;@0C057
+; INS_FSUBR: the FSUBR instruction.
+INS_FSUBR:	mov	ax, 2820h	;@0C057
 	jmp	short L0C05C	;@0C05A
 L0C05C:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	call	L0F865	;@0C05F
@@ -12897,9 +13067,11 @@ L0C05C:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	or	cl, 0C1h	;@0C0C3
 	call	L07C06	;@0C0C6
 	jmp	L0F83A	;@0C0C9
-L0C0CC:	mov	ax, 0D910h	;@0C0CC
+; INS_FST: the FST instruction.
+INS_FST:	mov	ax, 0D910h	;@0C0CC
 	jmp	short L0C0D9	;@0C0CF
-L0C0D1:	mov	ax, 0D810h	;@0C0D1
+; INS_FCOM: the FCOM instruction.
+INS_FCOM:	mov	ax, 0D810h	;@0C0D1
 	jmp	short L0C0D9	;@0C0D4
 	db	0B8h, 18h, 0D8h	;@0C0D6
 L0C0D9:	mov	word ptr ds:[56B8h], ax	;@0C0D9
@@ -12929,31 +13101,41 @@ L0C0D9:	mov	word ptr ds:[56B8h], ax	;@0C0D9
 	jmp	L0F83A	;@0C121
 L0C124:	jmp	L0265C	;@0C124
 L0C127:	jmp	L0F834	;@0C127
-L0C12A:	call	L0F865	;@0C12A
+; INS_XCHG: the XCHG instruction.
+INS_XCHG:	call	L0F865	;@0C12A
 	jne	L0C124	;@0C12D
 	call	L0F91B	;@0C12F
 	call	L081B7	;@0C132
 	jmp	L0F83A	;@0C135
-L0C138:	call	L0F865	;@0C138
+; INS_TEST: the TEST instruction.
+INS_TEST:	call	L0F865	;@0C138
 	jne	L0C124	;@0C13B
 	call	L0F91B	;@0C13D
 	call	L0825D	;@0C140
 	jmp	L0F83A	;@0C143
-L0C146:	xor	al, al	;@0C146
+; INS_ADD: the ADD instruction.
+INS_ADD:	xor	al, al	;@0C146
 	jmp	short L0C164	;@0C148
-L0C14A:	mov	al, 8	;@0C14A
+; INS_OR: the OR instruction.
+INS_OR:	mov	al, 8	;@0C14A
 	jmp	short L0C164	;@0C14C
-L0C14E:	mov	al, 10h	;@0C14E
+; INS_ADC: the ADC instruction.
+INS_ADC:	mov	al, 10h	;@0C14E
 	jmp	short L0C164	;@0C150
-L0C152:	mov	al, 18h	;@0C152
+; INS_SBB: the SBB instruction.
+INS_SBB:	mov	al, 18h	;@0C152
 	jmp	short L0C164	;@0C154
-L0C156:	mov	al, 20h	;@0C156
+; INS_AND: the AND instruction.
+INS_AND:	mov	al, 20h	;@0C156
 	jmp	short L0C164	;@0C158
-L0C15A:	mov	al, 28h	;@0C15A
+; INS_SUB: the SUB instruction.
+INS_SUB:	mov	al, 28h	;@0C15A
 	jmp	short L0C164	;@0C15C
-L0C15E:	mov	al, 30h	;@0C15E
+; INS_XOR: the XOR instruction.
+INS_XOR:	mov	al, 30h	;@0C15E
 	jmp	short L0C164	;@0C160
-L0C162:	mov	al, 38h	;@0C162
+; INS_CMP: the CMP instruction.
+INS_CMP:	mov	al, 38h	;@0C162
 L0C164:	mov	byte ptr ds:[56B8h], al	;@0C164
 	call	L0F865	;@0C167
 	jne	L0C124	;@0C16A
@@ -12961,19 +13143,23 @@ L0C164:	mov	byte ptr ds:[56B8h], al	;@0C164
 	mov	cl, byte ptr ds:[56B8h]	;@0C16F
 	call	L084B4	;@0C173
 	jmp	L0F83A	;@0C176
-L0C179:	call	L0F865	;@0C179
+; INS_INT: the INT instruction.
+INS_INT:	call	L0F865	;@0C179
 	jne	L0C124	;@0C17C
 	call	L0F90C	;@0C17E
 	call	L0811A	;@0C181
 	jmp	L0F83A	;@0C184
-L0C187:	call	L0F865	;@0C187
+; INS_ESC: the ESC instruction.
+INS_ESC:	call	L0F865	;@0C187
 	jne	L0C1D6	;@0C18A
 	call	L0F91B	;@0C18C
 	call	L0813E	;@0C18F
 	jmp	L0F83A	;@0C192
-L0C195:	xor	al, al	;@0C195
+; INS_INC: the INC instruction.
+INS_INC:	xor	al, al	;@0C195
 	jmp	short L0C19B	;@0C197
-L0C199:	mov	al, 8	;@0C199
+; INS_DEC: the DEC instruction.
+INS_DEC:	mov	al, 8	;@0C199
 L0C19B:	mov	byte ptr ds:[56B8h], al	;@0C19B
 	call	L0F865	;@0C19E
 	jne	L0C1D6	;@0C1A1
@@ -12981,14 +13167,16 @@ L0C19B:	mov	byte ptr ds:[56B8h], al	;@0C19B
 	mov	cl, byte ptr ds:[56B8h]	;@0C1A6
 	call	L0817C	;@0C1AA
 	jmp	L0F83A	;@0C1AD
-L0C1B0:	call	L0F865	;@0C1B0
+; INS_PUSH: the PUSH instruction.
+INS_PUSH:	call	L0F865	;@0C1B0
 	jne	L0C1D6	;@0C1B3
 	call	L0F90C	;@0C1B5
 @@1:	call	L085B9	;@0C1B8
 	call	L0A7C0	;@0C1BB
 	je	@@1	;@0C1BE
 	jmp	L0F83A	;@0C1C0
-L0C1C3:	call	L0F865	;@0C1C3
+; INS_POP: the POP instruction.
+INS_POP:	call	L0F865	;@0C1C3
 	jne	L0C1D6	;@0C1C6
 	call	L0F90C	;@0C1C8
 @@1:	call	L08746	;@0C1CB
@@ -12996,9 +13184,11 @@ L0C1C3:	call	L0F865	;@0C1C3
 	je	@@1	;@0C1D1
 	jmp	L0F83A	;@0C1D3
 L0C1D6:	jmp	L0265C	;@0C1D6
-L0C1D9:	mov	al, 0D5h	;@0C1D9
+; INS_AAD: the AAD instruction.
+INS_AAD:	mov	al, 0D5h	;@0C1D9
 	jmp	short L0C1DF	;@0C1DB
-L0C1DD:	mov	al, 0D4h	;@0C1DD
+; INS_AAM: the AAM instruction.
+INS_AAM:	mov	al, 0D4h	;@0C1DD
 L0C1DF:	mov	byte ptr ds:[56B8h], al	;@0C1DF
 	call	L0F865	;@0C1E2
 	jne	L0C1D6	;@0C1E5
@@ -13010,13 +13200,15 @@ L0C1DF:	mov	byte ptr ds:[56B8h], al	;@0C1DF
 @@1:	mov	ch, 0Ah	;@0C1F6
 	call	L07F21	;@0C1F8
 	jmp	L0F83A	;@0C1FB
-L0C1FE:	call	L0F865	;@0C1FE
+; INS_IN: the IN instruction.
+INS_IN:	call	L0F865	;@0C1FE
 	jne	L0C1D6	;@0C201
 	call	L0F91B	;@0C203
 	mov	cl, 0E4h	;@0C206
 	call	L07E7C	;@0C208
 	jmp	L0F83A	;@0C20B
-L0C20E:	call	L0F865	;@0C20E
+; INS_OUT: the OUT instruction.
+INS_OUT:	call	L0F865	;@0C20E
 	jne	L0C1D6	;@0C211
 	call	L0F91B	;@0C213
 	push	es	;@0C216
@@ -13025,14 +13217,17 @@ L0C20E:	call	L0F865	;@0C20E
 	mov	cl, 0E6h	;@0C21A
 	call	L07E7C	;@0C21C
 	jmp	L0F83A	;@0C21F
-L0C222:	call	L0F865	;@0C222
+; INS_LEA: the LEA instruction.
+INS_LEA:	call	L0F865	;@0C222
 	jne	L0C299	;@0C225
 	call	L0F91B	;@0C227
 	call	L07FC6	;@0C22A
 	jmp	L0F83A	;@0C22D
-L0C230:	mov	al, 0C5h	;@0C230
+; INS_LDS: the LDS instruction.
+INS_LDS:	mov	al, 0C5h	;@0C230
 	jmp	short L0C236	;@0C232
-L0C234:	mov	al, 0C4h	;@0C234
+; INS_LES: the LES instruction.
+INS_LES:	mov	al, 0C4h	;@0C234
 L0C236:	mov	byte ptr ds:[56B8h], al	;@0C236
 	call	L0F865	;@0C239
 	jne	L0C299	;@0C23C
@@ -13040,7 +13235,8 @@ L0C236:	mov	byte ptr ds:[56B8h], al	;@0C236
 	mov	cl, byte ptr ds:[56B8h]	;@0C241
 	call	L07F96	;@0C245
 	jmp	L0F83A	;@0C248
-L0C24B:	call	L0F865	;@0C24B
+; INS_IMUL: the IMUL instruction.
+INS_IMUL:	call	L0F865	;@0C24B
 	jne	L0C299	;@0C24E
 	call	L0F90C	;@0C250
 	test	word ptr ds:[5160h], 2	;@0C253
@@ -13072,15 +13268,20 @@ L0C24B:	call	L0F865	;@0C24B
 	call	L0806F	;@0C293
 	jmp	L0F83A	;@0C296
 L0C299:	jmp	L0265C	;@0C299
-L0C29C:	mov	al, 30h	;@0C29C
+; INS_DIV: the DIV instruction.
+INS_DIV:	mov	al, 30h	;@0C29C
 	jmp	short L0C2AE	;@0C29E
-L0C2A0:	mov	al, 20h	;@0C2A0
+; INS_MUL: the MUL instruction.
+INS_MUL:	mov	al, 20h	;@0C2A0
 	jmp	short L0C2AE	;@0C2A2
-L0C2A4:	mov	al, 38h	;@0C2A4
+; INS_IDIV: the IDIV instruction.
+INS_IDIV:	mov	al, 38h	;@0C2A4
 	jmp	short L0C2AE	;@0C2A6
-L0C2A8:	mov	al, 18h	;@0C2A8
+; INS_NEG: the NEG instruction.
+INS_NEG:	mov	al, 18h	;@0C2A8
 	jmp	short L0C2AE	;@0C2AA
-L0C2AC:	mov	al, 10h	;@0C2AC
+; INS_NOT: the NOT instruction.
+INS_NOT:	mov	al, 10h	;@0C2AC
 L0C2AE:	mov	byte ptr ds:[56B8h], al	;@0C2AE
 	call	L0F865	;@0C2B1
 	jne	L0C299	;@0C2B4
@@ -13088,19 +13289,26 @@ L0C2AE:	mov	byte ptr ds:[56B8h], al	;@0C2AE
 	mov	cl, byte ptr ds:[56B8h]	;@0C2B9
 	call	L0806F	;@0C2BD
 	jmp	L0F83A	;@0C2C0
-L0C2C3:	mov	al, 0	;@0C2C3
+; INS_ROL: the ROL instruction.
+INS_ROL:	mov	al, 0	;@0C2C3
 	jmp	short L0C2DD	;@0C2C5
-L0C2C7:	mov	al, 8	;@0C2C7
+; INS_ROR: the ROR instruction.
+INS_ROR:	mov	al, 8	;@0C2C7
 	jmp	short L0C2DD	;@0C2C9
-L0C2CB:	mov	al, 20h	;@0C2CB
+; INS_SAL: the SAL and SHL instructions.
+INS_SAL:	mov	al, 20h	;@0C2CB
 	jmp	short L0C2DD	;@0C2CD
-L0C2CF:	mov	al, 38h	;@0C2CF
+; INS_SAR: the SAR instruction.
+INS_SAR:	mov	al, 38h	;@0C2CF
 	jmp	short L0C2DD	;@0C2D1
-L0C2D3:	mov	al, 28h	;@0C2D3
+; INS_SHR: the SHR instruction.
+INS_SHR:	mov	al, 28h	;@0C2D3
 	jmp	short L0C2DD	;@0C2D5
-L0C2D7:	mov	al, 10h	;@0C2D7
+; INS_RCL: the RCL instruction.
+INS_RCL:	mov	al, 10h	;@0C2D7
 	jmp	short L0C2DD	;@0C2D9
-L0C2DB:	mov	al, 18h	;@0C2DB
+; INS_RCR: the RCR instruction.
+INS_RCR:	mov	al, 18h	;@0C2DB
 L0C2DD:	mov	byte ptr ds:[56B8h], al	;@0C2DD
 	call	L0F865	;@0C2E0
 	jne	L0C299	;@0C2E3
@@ -13108,13 +13316,16 @@ L0C2DD:	mov	byte ptr ds:[56B8h], al	;@0C2DD
 	mov	cl, byte ptr ds:[56B8h]	;@0C2E8
 	call	L08090	;@0C2EC
 	jmp	L0F83A	;@0C2EF
-L0C2F2:	mov	cl, 0AAh	;@0C2F2
+; INS_STOS: the STOS instruction.
+INS_STOS:	mov	cl, 0AAh	;@0C2F2
 	jmp	short L0C2F8	;@0C2F4
-L0C2F6:	mov	cl, 0AEh	;@0C2F6
+; INS_SCAS: the SCAS instruction.
+INS_SCAS:	mov	cl, 0AEh	;@0C2F6
 L0C2F8:	call	L05534	;@0C2F8
 	call	L0C303	;@0C2FB
 	jmp	L0553B	;@0C2FE
-L0C301:	mov	cl, 0ACh	;@0C301
+; INS_LODS: the LODS instruction.
+INS_LODS:	mov	cl, 0ACh	;@0C301
 L0C303:	mov	byte ptr ds:[56B8h], cl	;@0C303
 	call	L0F865	;@0C307
 	jne	L0C299	;@0C30A
@@ -13122,7 +13333,8 @@ L0C303:	mov	byte ptr ds:[56B8h], cl	;@0C303
 	mov	cl, byte ptr ds:[56B8h]	;@0C30F
 	call	L07F6D	;@0C313
 	jmp	L0F83A	;@0C316
-L0C319:	call	L0F865	;@0C319
+; INS_XLAT: the XLAT instruction.
+INS_XLAT:	call	L0F865	;@0C319
 	jne	L0C367	;@0C31C
 	call	L0A7C0	;@0C31E
 	je	@@1	;@0C321
@@ -13131,7 +13343,8 @@ L0C319:	call	L0F865	;@0C319
 	jmp	L0F83A	;@0C328
 @@1:	call	L07F82	;@0C32B
 	jmp	L0F83A	;@0C32E
-L0C331:	call	L0F865	;@0C331
+; INS_MOVS: the MOVS instruction.
+INS_MOVS:	call	L0F865	;@0C331
 	jne	L0C367	;@0C334
 	call	L05534	;@0C336
 	call	L0A7C0	;@0C339
@@ -13140,7 +13353,8 @@ L0C331:	call	L0F865	;@0C331
 	mov	cl, 0A4h	;@0C342
 	call	L07F31	;@0C344
 	jmp	L0F83A	;@0C347
-L0C34A:	call	L0F865	;@0C34A
+; INS_CMPS: the CMPS instruction.
+INS_CMPS:	call	L0F865	;@0C34A
 	jne	L0C367	;@0C34D
 	call	L0A7C0	;@0C34F
 	call	L05534	;@0C352
@@ -13153,81 +13367,115 @@ L0C34A:	call	L0F865	;@0C34A
 	call	L07F31	;@0C361
 	jmp	L0F83A	;@0C364
 L0C367:	jmp	L0265C	;@0C367
-L0C36A:	mov	al, 37h	;@0C36A
+; INS_AAA: the AAA instruction.
+INS_AAA:	mov	al, 37h	;@0C36A
 	jmp	short L0C3CF	;@0C36C
-L0C36E:	mov	al, 3Fh	;@0C36E
+; INS_AAS: the AAS instruction.
+INS_AAS:	mov	al, 3Fh	;@0C36E
 	jmp	short L0C3CF	;@0C370
-L0C372:	mov	al, 0F8h	;@0C372
+; INS_CLC: the CLC instruction.
+INS_CLC:	mov	al, 0F8h	;@0C372
 	jmp	short L0C3CF	;@0C374
-L0C376:	mov	al, 0FCh	;@0C376
+; INS_CLD: the CLD instruction.
+INS_CLD:	mov	al, 0FCh	;@0C376
 	jmp	short L0C3CF	;@0C378
-L0C37A:	mov	al, 0FAh	;@0C37A
+; INS_CLI: the CLI instruction.
+INS_CLI:	mov	al, 0FAh	;@0C37A
 	jmp	short L0C3CF	;@0C37C
-L0C37E:	mov	al, 0F5h	;@0C37E
+; INS_CMC: the CMC instruction.
+INS_CMC:	mov	al, 0F5h	;@0C37E
 	jmp	short L0C3CF	;@0C380
-L0C382:	mov	al, 0A6h	;@0C382
+; INS_CMPSB: the CMPSB instruction.
+INS_CMPSB:	mov	al, 0A6h	;@0C382
 	jmp	short L0C3CF	;@0C384
-L0C386:	mov	al, 27h	;@0C386
+; INS_DAA: the DAA instruction.
+INS_DAA:	mov	al, 27h	;@0C386
 	jmp	short L0C3CF	;@0C388
-L0C38A:	mov	al, 2Fh	;@0C38A
+; INS_DAS: the DAS instruction.
+INS_DAS:	mov	al, 2Fh	;@0C38A
 	jmp	short L0C3CF	;@0C38C
-L0C38E:	mov	al, 0F4h	;@0C38E
+; INS_HLT: the HLT instruction.
+INS_HLT:	mov	al, 0F4h	;@0C38E
 	jmp	short L0C3CF	;@0C390
-L0C392:	mov	al, 0CEh	;@0C392
+; INS_INTO: the INTO instruction.
+INS_INTO:	mov	al, 0CEh	;@0C392
 	jmp	short L0C3CF	;@0C394
-L0C396:	mov	al, 9Fh	;@0C396
+; INS_LAHF: the LAHF instruction.
+INS_LAHF:	mov	al, 9Fh	;@0C396
 	jmp	short L0C3CF	;@0C398
-L0C39A:	mov	al, 0ACh	;@0C39A
+; INS_LODSB: the LODSB instruction.
+INS_LODSB:	mov	al, 0ACh	;@0C39A
 	jmp	short L0C3CF	;@0C39C
-L0C39E:	mov	al, 0A4h	;@0C39E
+; INS_MOVSB: the MOVSB instruction.
+INS_MOVSB:	mov	al, 0A4h	;@0C39E
 	jmp	short L0C3CF	;@0C3A0
-L0C3A2:	mov	al, 9Eh	;@0C3A2
+; INS_SAHF: the SAHF instruction.
+INS_SAHF:	mov	al, 9Eh	;@0C3A2
 	jmp	short L0C3CF	;@0C3A4
-L0C3A6:	mov	al, 0AEh	;@0C3A6
+; INS_SCASB: the SCASB instruction.
+INS_SCASB:	mov	al, 0AEh	;@0C3A6
 	jmp	short L0C3CF	;@0C3A8
-L0C3AA:	mov	al, 0F9h	;@0C3AA
+; INS_STC: the STC instruction.
+INS_STC:	mov	al, 0F9h	;@0C3AA
 	jmp	short L0C3CF	;@0C3AC
-L0C3AE:	mov	al, 0FDh	;@0C3AE
+; INS_STD: the STD instruction.
+INS_STD:	mov	al, 0FDh	;@0C3AE
 	jmp	short L0C3CF	;@0C3B0
-L0C3B2:	mov	al, 0FBh	;@0C3B2
+; INS_STI: the STI instruction.
+INS_STI:	mov	al, 0FBh	;@0C3B2
 	jmp	short L0C3CF	;@0C3B4
-L0C3B6:	mov	al, 0AAh	;@0C3B6
+; INS_STOSB: the STOSB instruction.
+INS_STOSB:	mov	al, 0AAh	;@0C3B6
 	jmp	short L0C3CF	;@0C3B8
-L0C3BA:	mov	al, 9Bh	;@0C3BA
+; INS_WAIT: the WAIT instruction.
+INS_WAIT:	mov	al, 9Bh	;@0C3BA
 	jmp	short L0C3CF	;@0C3BC
-L0C3BE:	test	word ptr ds:[5160h], 1000h	;@0C3BE
+; INS_XLATB: the XLATB instruction.
+INS_XLATB:	test	word ptr ds:[5160h], 1000h	;@0C3BE
 	je	@@1	;@0C3C4
 	mov	al, 0D7h	;@0C3C6
 	jmp	short L0C3CF	;@0C3C8
-@@1:	jmp	L0C319	;@0C3CA
-L0C3CD:	mov	al, 90h	;@0C3CD
+@@1:	jmp	INS_XLAT	;@0C3CA
+; INS_NOP: the NOP instruction.
+INS_NOP:	mov	al, 90h	;@0C3CD
 L0C3CF:	mov	byte ptr ds:[56B8h], al	;@0C3CF
 	call	L0F865	;@0C3D2
 	jne	L0C367	;@0C3D5
 	mov	cl, byte ptr ds:[56B8h]	;@0C3D7
 	call	L07F00	;@0C3DB
 	jmp	L0F83A	;@0C3DE
-L0C3E1:	mov	al, 98h	;@0C3E1
+; INS_CBW: the CBW instruction.
+INS_CBW:	mov	al, 98h	;@0C3E1
 	jmp	short L0C40B	;@0C3E3
-L0C3E5:	mov	al, 0A7h	;@0C3E5
+; INS_CMPSW: the CMPSW instruction.
+INS_CMPSW:	mov	al, 0A7h	;@0C3E5
 	jmp	short L0C40B	;@0C3E7
-L0C3E9:	mov	al, 99h	;@0C3E9
+; INS_CWD: the CWD instruction.
+INS_CWD:	mov	al, 99h	;@0C3E9
 	jmp	short L0C40B	;@0C3EB
-L0C3ED:	mov	al, 0ADh	;@0C3ED
+; INS_LODSW: the LODSW instruction.
+INS_LODSW:	mov	al, 0ADh	;@0C3ED
 	jmp	short L0C40B	;@0C3EF
-L0C3F1:	mov	al, 0A5h	;@0C3F1
+; INS_MOVSW: the MOVSW instruction.
+INS_MOVSW:	mov	al, 0A5h	;@0C3F1
 	jmp	short L0C40B	;@0C3F3
-L0C3F5:	mov	al, 9Dh	;@0C3F5
+; INS_POPF: the POPF instruction.
+INS_POPF:	mov	al, 9Dh	;@0C3F5
 	jmp	short L0C40B	;@0C3F7
-L0C3F9:	mov	al, 9Ch	;@0C3F9
+; INS_PUSHF: the PUSHF instruction.
+INS_PUSHF:	mov	al, 9Ch	;@0C3F9
 	jmp	short L0C40B	;@0C3FB
-L0C3FD:	mov	al, 0CFh	;@0C3FD
+; INS_IRET: the IRET instruction.
+INS_IRET:	mov	al, 0CFh	;@0C3FD
 	jmp	short L0C40B	;@0C3FF
-L0C401:	mov	al, 0AFh	;@0C401
+; INS_SCASW: the SCASW instruction.
+INS_SCASW:	mov	al, 0AFh	;@0C401
 	jmp	short L0C40B	;@0C403
-L0C405:	mov	al, 0C9h	;@0C405
+; INS_LEAVEW: the LEAVEW instruction.
+INS_LEAVEW:	mov	al, 0C9h	;@0C405
 	jmp	short L0C40B	;@0C407
-L0C409:	mov	al, 0ABh	;@0C409
+; INS_STOSW: the STOSW instruction.
+INS_STOSW:	mov	al, 0ABh	;@0C409
 L0C40B:	mov	byte ptr ds:[56B8h], al	;@0C40B
 	call	L0F865	;@0C40E
 	jne	@@1	;@0C411
@@ -13235,11 +13483,14 @@ L0C40B:	mov	byte ptr ds:[56B8h], al	;@0C40B
 	call	L07EF2	;@0C417
 	jmp	L0F83A	;@0C41A
 @@1:	jmp	L0265C	;@0C41D
-L0C420:	mov	al, 0F0h	;@0C420
+; INS_LOCK: the LOCK instruction.
+INS_LOCK:	mov	al, 0F0h	;@0C420
 	jmp	short L0C42A	;@0C422
-L0C424:	mov	al, 0F3h	;@0C424
+; INS_REP: the REP, REPE and REPZ instructions.
+INS_REP:	mov	al, 0F3h	;@0C424
 	jmp	short L0C42A	;@0C426
-L0C428:	mov	al, 0F2h	;@0C428
+; INS_REPNE: the REPNE and REPNZ instructions.
+INS_REPNE:	mov	al, 0F2h	;@0C428
 L0C42A:	mov	byte ptr ds:[56B8h], al	;@0C42A
 	call	L0F865	;@0C42D
 	jne	@@1	;@0C430
@@ -13248,15 +13499,20 @@ L0C42A:	mov	byte ptr ds:[56B8h], al	;@0C42A
 	mov	byte ptr ds:[51A9h], 0FFh	;@0C439
 @@1:	jmp	word ptr ds:[5734h]	;@0C43E
 	db	0B0h, 2Eh, 0EBh, 12h	;@0C442
-L0C446:	mov	al, 3Eh	;@0C446
+; INS_SEGDS: the SEGDS instruction.
+INS_SEGDS:	mov	al, 3Eh	;@0C446
 	jmp	short L0C458	;@0C448
-L0C44A:	mov	al, 36h	;@0C44A
+; INS_SEGSS: the SEGSS instruction.
+INS_SEGSS:	mov	al, 36h	;@0C44A
 	jmp	short L0C458	;@0C44C
-L0C44E:	mov	al, 26h	;@0C44E
+; INS_SEGES: the SEGES instruction.
+INS_SEGES:	mov	al, 26h	;@0C44E
 	jmp	short L0C458	;@0C450
-L0C452:	mov	al, 64h	;@0C452
+; INS_SEGFS: the SEGFS instruction.
+INS_SEGFS:	mov	al, 64h	;@0C452
 	jmp	short L0C458	;@0C454
-L0C456:	mov	al, 65h	;@0C456
+; INS_SEGGS: the SEGGS instruction.
+INS_SEGGS:	mov	al, 65h	;@0C456
 L0C458:	mov	byte ptr ds:[56B8h], al	;@0C458
 	call	L0F865	;@0C45B
 	jne	@@1	;@0C45E
@@ -13264,7 +13520,8 @@ L0C458:	mov	byte ptr ds:[56B8h], al	;@0C458
 	call	L07F16	;@0C464
 	mov	byte ptr ds:[51A9h], 0FFh	;@0C467
 @@1:	jmp	word ptr ds:[5734h]	;@0C46C
-L0C470:	call	L0F865	;@0C470
+; INS_RET: the RET instruction.
+INS_RET:	call	L0F865	;@0C470
 	jne	L0C4B4	;@0C473
 	call	L0A7C0	;@0C475
 	jne	@@3	;@0C478
@@ -13289,11 +13546,13 @@ L0C470:	call	L0F865	;@0C470
 @@6:	call	L07F00	;@0C4AE
 	jmp	L0F83A	;@0C4B1
 L0C4B4:	jmp	L0265C	;@0C4B4
-L0C4B7:	test	byte ptr ds:[516Bh], 2	;@0C4B7
-	jne	L0C4C2	;@0C4BC
+; INS_RETCODE: the RETCODE instruction.
+INS_RETCODE:	test	byte ptr ds:[516Bh], 2	;@0C4B7
+	jne	INS_RETF	;@0C4BC
 	mov	al, 0C2h	;@0C4BE
 	jmp	short L0C4C4	;@0C4C0
-L0C4C2:	mov	al, 0CAh	;@0C4C2
+; INS_RETF: the RETF instruction.
+INS_RETF:	mov	al, 0CAh	;@0C4C2
 L0C4C4:	mov	byte ptr ds:[56B8h], al	;@0C4C4
 	call	L0F865	;@0C4C7
 	jne	L0C4B4	;@0C4CA
@@ -13306,42 +13565,59 @@ L0C4C4:	mov	byte ptr ds:[56B8h], al	;@0C4C4
 	or	cl, 1	;@0C4DF
 	call	L07F00	;@0C4E2
 	jmp	L0F83A	;@0C4E5
-L0C4E8:	call	L0F865	;@0C4E8
+; INS_JMP: the JMP instruction.
+INS_JMP:	call	L0F865	;@0C4E8
 	jne	L0C4B4	;@0C4EB
 	call	L0F90C	;@0C4ED
 	call	L07DDD	;@0C4F0
 	jmp	L0F83A	;@0C4F3
-L0C4F6:	mov	al, 77h	;@0C4F6
+; INS_JA: the JA and JNBE instructions.
+INS_JA:	mov	al, 77h	;@0C4F6
 	jmp	short L0C534	;@0C4F8
-L0C4FA:	mov	al, 76h	;@0C4FA
+; INS_JBE: the JBE and JNA instructions.
+INS_JBE:	mov	al, 76h	;@0C4FA
 	jmp	short L0C534	;@0C4FC
-L0C4FE:	mov	al, 72h	;@0C4FE
+; INS_JB: the JB, JNAE and JC instructions.
+INS_JB:	mov	al, 72h	;@0C4FE
 	jmp	short L0C534	;@0C500
-L0C502:	mov	al, 73h	;@0C502
+; INS_JAE: the JAE, JNB and JNC instructions.
+INS_JAE:	mov	al, 73h	;@0C502
 	jmp	short L0C534	;@0C504
-L0C506:	mov	al, 74h	;@0C506
+; INS_JE: the JE and JZ instructions.
+INS_JE:	mov	al, 74h	;@0C506
 	jmp	short L0C534	;@0C508
-L0C50A:	mov	al, 75h	;@0C50A
+; INS_JNE: the JNE and JNZ instructions.
+INS_JNE:	mov	al, 75h	;@0C50A
 	jmp	short L0C534	;@0C50C
-L0C50E:	mov	al, 7Fh	;@0C50E
+; INS_JG: the JG and JNLE instructions.
+INS_JG:	mov	al, 7Fh	;@0C50E
 	jmp	short L0C534	;@0C510
-L0C512:	mov	al, 7Eh	;@0C512
+; INS_JLE: the JLE and JNG instructions.
+INS_JLE:	mov	al, 7Eh	;@0C512
 	jmp	short L0C534	;@0C514
-L0C516:	mov	al, 7Ch	;@0C516
+; INS_JL: the JL and JNGE instructions.
+INS_JL:	mov	al, 7Ch	;@0C516
 	jmp	short L0C534	;@0C518
-L0C51A:	mov	al, 7Dh	;@0C51A
+; INS_JGE: the JGE and JNL instructions.
+INS_JGE:	mov	al, 7Dh	;@0C51A
 	jmp	short L0C534	;@0C51C
-L0C51E:	mov	al, 70h	;@0C51E
+; INS_JO: the JO instruction.
+INS_JO:	mov	al, 70h	;@0C51E
 	jmp	short L0C534	;@0C520
-L0C522:	mov	al, 71h	;@0C522
+; INS_JNO: the JNO instruction.
+INS_JNO:	mov	al, 71h	;@0C522
 	jmp	short L0C534	;@0C524
-L0C526:	mov	al, 78h	;@0C526
+; INS_JS: the JS instruction.
+INS_JS:	mov	al, 78h	;@0C526
 	jmp	short L0C534	;@0C528
-L0C52A:	mov	al, 79h	;@0C52A
+; INS_JNS: the JNS instruction.
+INS_JNS:	mov	al, 79h	;@0C52A
 	jmp	short L0C534	;@0C52C
-L0C52E:	mov	al, 7Bh	;@0C52E
+; INS_JNP: the JNP and JPO instructions.
+INS_JNP:	mov	al, 7Bh	;@0C52E
 	jmp	short L0C534	;@0C530
-L0C532:	mov	al, 7Ah	;@0C532
+; INS_JP: the JP and JPE instructions.
+INS_JP:	mov	al, 7Ah	;@0C532
 L0C534:	mov	byte ptr ds:[56B8h], al	;@0C534
 	call	L0F865	;@0C537
 	jne	L0C568	;@0C53A
@@ -13349,11 +13625,14 @@ L0C534:	mov	byte ptr ds:[56B8h], al	;@0C534
 	mov	cl, byte ptr ds:[56B8h]	;@0C53F
 	call	L07D6F	;@0C543
 	jmp	L0F83A	;@0C546
-L0C549:	mov	al, 0E2h	;@0C549
+; INS_LOOP: the LOOP instruction.
+INS_LOOP:	mov	al, 0E2h	;@0C549
 	jmp	short L0C553	;@0C54B
-L0C54D:	mov	al, 0E1h	;@0C54D
+; INS_LOOPE: the LOOPE and LOOPZ instructions.
+INS_LOOPE:	mov	al, 0E1h	;@0C54D
 	jmp	short L0C553	;@0C54F
-L0C551:	mov	al, 0E0h	;@0C551
+; INS_LOOPNE: the LOOPNE and LOOPNZ instructions.
+INS_LOOPNE:	mov	al, 0E0h	;@0C551
 L0C553:	mov	byte ptr ds:[56B8h], al	;@0C553
 	call	L0F865	;@0C556
 	jne	L0C568	;@0C559
@@ -13362,13 +13641,17 @@ L0C553:	mov	byte ptr ds:[56B8h], al	;@0C553
 	call	L07CF1	;@0C562
 	jmp	L0F83A	;@0C565
 L0C568:	jmp	L0265C	;@0C568
-L0C56B:	mov	al, 0E3h	;@0C56B
+; INS_JCXZ: the JCXZ instruction.
+INS_JCXZ:	mov	al, 0E3h	;@0C56B
 	jmp	short L0C579	;@0C56D
-L0C56F:	mov	al, 0E2h	;@0C56F
+; INS_LOOPW: the LOOPW instruction.
+INS_LOOPW:	mov	al, 0E2h	;@0C56F
 	jmp	short L0C579	;@0C571
-L0C573:	mov	al, 0E1h	;@0C573
+; INS_LOOPWE: the LOOPWE and LOOPWZ instructions.
+INS_LOOPWE:	mov	al, 0E1h	;@0C573
 	jmp	short L0C579	;@0C575
-L0C577:	mov	al, 0E0h	;@0C577
+; INS_LOOPWNE: the LOOPWNE and LOOPWNZ instructions.
+INS_LOOPWNE:	mov	al, 0E0h	;@0C577
 L0C579:	mov	byte ptr ds:[56B8h], al	;@0C579
 	call	L0F865	;@0C57C
 	jne	L0C568	;@0C57F
@@ -13376,18 +13659,21 @@ L0C579:	mov	byte ptr ds:[56B8h], al	;@0C579
 	mov	cl, byte ptr ds:[56B8h]	;@0C584
 	call	L07CF9	;@0C588
 	jmp	L0F83A	;@0C58B
-L0C58E:	call	L0F865	;@0C58E
+; INS_MOV: the MOV instruction.
+INS_MOV:	call	L0F865	;@0C58E
 	jne	L0C568	;@0C591
 	call	L0F91B	;@0C593
 	call	L082FB	;@0C596
 	jmp	L0F83A	;@0C599
-L0C59C:	call	L0F8A8	;@0C59C
+; DIR_PCT_NEWPAGE: the %NEWPAGE directive.
+DIR_PCT_NEWPAGE:	call	L0F8A8	;@0C59C
 	jne	L0C5DC	;@0C59F
 	push	si	;@0C5A1
 	call	far ptr L10036	;@0C5A2
 	pop	si	;@0C5A7
 	jmp	L0F83A	;@0C5A8
-L0C5AB:	call	L0F8A8	;@0C5AB
+; DIR_PAGE: the PAGE directive.
+DIR_PAGE:	call	L0F8A8	;@0C5AB
 	jne	L0C5DC	;@0C5AE
 	call	L026B8	;@0C5B0
 	jne	@@2	;@0C5B3
@@ -13407,7 +13693,8 @@ L0C5AB:	call	L0F8A8	;@0C5AB
 	pop	si	;@0C5D8
 	jmp	L0F83A	;@0C5D9
 L0C5DC:	jmp	L0265C	;@0C5DC
-L0C5DF:	call	L0F8A8	;@0C5DF
+; DIR_PCT_PAGESIZE: the %PAGESIZE directive.
+DIR_PCT_PAGESIZE:	call	L0F8A8	;@0C5DF
 	jne	L0C5DC	;@0C5E2
 L0C5E4:	call	L0A7C0	;@0C5E4
 	jne	@@1	;@0C5E7
@@ -13429,14 +13716,16 @@ L0C5E4:	call	L0A7C0	;@0C5E4
 	call	far ptr L0FFFF	;@0C60E
 	pop	si	;@0C613
 @@2:	jmp	L0F83A	;@0C614
-L0C617:	call	L0F892	;@0C617
+; DIR_TITLE: the TITLE directive.
+DIR_TITLE:	call	L0F892	;@0C617
 	jne	L0C665	;@0C61A
 	call	L0F856	;@0C61C
 	call	L01BE5	;@0C61F
 	je	L0C644	;@0C622
 	xor	cx, cx	;@0C624
 	jmp	short L0C644	;@0C626
-L0C628:	call	L0F892	;@0C628
+; DIR_PCT_TITLE: the %TITLE directive.
+DIR_PCT_TITLE:	call	L0F892	;@0C628
 	jne	L0C5DC	;@0C62B
 	call	L026B8	;@0C62D
 	jne	L0C65C	;@0C630
@@ -13463,14 +13752,16 @@ L0C65C:	mov	cx, 7Ch	;@0C65C
 	call	ERROR_REPORT	;@0C65F
 	jmp	L0F83A	;@0C662
 L0C665:	ret	;@0C665
-L0C666:	db	0E8h, 3Fh, 32h	; call L0F8A8	;@0C666
+; DIR_SUBTTL: the SUBTTL directive.
+DIR_SUBTTL:	db	0E8h, 3Fh, 32h	; call L0F8A8	;@0C666
 	jne	L0C665	;@0C669
 	db	0E8h, 0E8h, 31h	; call L0F856	;@0C66B
 	call	L01BE5	;@0C66E
 	je	L0C693	;@0C671
 	xor	cx, cx	;@0C673
 	jmp	short L0C693	;@0C675
-L0C677:	call	L0F8A8	;@0C677
+; DIR_PCT_SUBTTL: the %SUBTTL directive.
+DIR_PCT_SUBTTL:	call	L0F8A8	;@0C677
 	jne	L0C6FB	;@0C67A
 	call	L026B8	;@0C67C
 	jne	L0C65C	;@0C67F
@@ -13486,7 +13777,8 @@ L0C693:	mov	di, bx	;@0C693
 	pop	es	;@0C696
 	call	far ptr L10027	;@0C697
 	db	0E9h, 9Bh, 31h	; jmp L0F83A	;@0C69C
-L0C69F:	call	L0F8A8	;@0C69F
+; DIR_PCT_DEPTH: the %DEPTH directive.
+DIR_PCT_DEPTH:	call	L0F8A8	;@0C69F
 	jne	L0C6FB	;@0C6A2
 	call	L0F90C	;@0C6A4
 	call	L076DE	;@0C6A7
@@ -13495,7 +13787,8 @@ L0C69F:	call	L0F8A8	;@0C69F
 	call	far ptr L10225	;@0C6AD
 	pop	si	;@0C6B2
 	jmp	L0F83A	;@0C6B3
-L0C6B6:	call	L0F8A8	;@0C6B6
+; DIR_PCT_LINUM: the %LINUM directive.
+DIR_PCT_LINUM:	call	L0F8A8	;@0C6B6
 	jne	L0C6FB	;@0C6B9
 	call	L0F90C	;@0C6BB
 	call	L076DE	;@0C6BE
@@ -13504,7 +13797,8 @@ L0C6B6:	call	L0F8A8	;@0C6B6
 	call	far ptr L1022E	;@0C6C4
 	pop	si	;@0C6C9
 	jmp	L0F83A	;@0C6CA
-L0C6CD:	call	L0F8A8	;@0C6CD
+; DIR_PCT_PCNT: the %PCNT directive.
+DIR_PCT_PCNT:	call	L0F8A8	;@0C6CD
 	jne	L0C6FB	;@0C6D0
 	call	L0F90C	;@0C6D2
 	call	L076DE	;@0C6D5
@@ -13513,7 +13807,8 @@ L0C6CD:	call	L0F8A8	;@0C6CD
 	call	far ptr L10233	;@0C6DB
 	pop	si	;@0C6E0
 	jmp	L0F83A	;@0C6E1
-L0C6E4:	call	L0F8A8	;@0C6E4
+; DIR_PCT_BIN: the %BIN directive.
+DIR_PCT_BIN:	call	L0F8A8	;@0C6E4
 	jne	L0C6FB	;@0C6E7
 	call	L0F90C	;@0C6E9
 	call	L076DE	;@0C6EC
@@ -13523,7 +13818,8 @@ L0C6E4:	call	L0F8A8	;@0C6E4
 	pop	si	;@0C6F7
 	jmp	L0F83A	;@0C6F8
 L0C6FB:	jmp	L0265C	;@0C6FB
-L0C6FE:	call	L0F8A8	;@0C6FE
+; DIR_PCT_TEXT: the %TEXT directive.
+DIR_PCT_TEXT:	call	L0F8A8	;@0C6FE
 	jne	L0C6FB	;@0C701
 	call	L0F90C	;@0C703
 	call	L076DE	;@0C706
@@ -13532,7 +13828,8 @@ L0C6FE:	call	L0F8A8	;@0C6FE
 	call	far ptr L1023D	;@0C70C
 	pop	si	;@0C711
 	jmp	L0F83A	;@0C712
-L0C715:	call	L0F8A8	;@0C715
+; DIR_PCT_TABSIZE: the %TABSIZE directive.
+DIR_PCT_TABSIZE:	call	L0F8A8	;@0C715
 	jne	L0C6FB	;@0C718
 	call	L0F90C	;@0C71A
 	call	L076DE	;@0C71D
@@ -13541,42 +13838,51 @@ L0C715:	call	L0F8A8	;@0C715
 	call	far ptr L10242	;@0C723
 	pop	si	;@0C728
 	jmp	L0F83A	;@0C729
-L0C72C:	call	L0F892	;@0C72C
+; DIR_PCT_TRUNC: the %TRUNC directive.
+DIR_PCT_TRUNC:	call	L0F892	;@0C72C
 	jne	L0C6FB	;@0C72F
 	or	word ptr ds:[5198h], 40h	;@0C731
 	jmp	L0F83A	;@0C736
-L0C739:	call	L0F892	;@0C739
+; DIR_PCT_NOTRUNC: the %NOTRUNC directive.
+DIR_PCT_NOTRUNC:	call	L0F892	;@0C739
 	jne	L0C6FB	;@0C73C
 	and	word ptr ds:[5198h], -41h	;@0C73E
 	jmp	L0F83A	;@0C743
-L0C746:	call	L0F892	;@0C746
+; DIR_PCT_SYMS: the %SYMS directive.
+DIR_PCT_SYMS:	call	L0F892	;@0C746
 	jne	L0C798	;@0C749
 	or	word ptr ds:[5198h], 80h	;@0C74B
 	jmp	L0F83A	;@0C751
-L0C754:	call	L0F892	;@0C754
+; DIR_PCT_NOSYMS: the %NOSYMS directive.
+DIR_PCT_NOSYMS:	call	L0F892	;@0C754
 	jne	L0C798	;@0C757
 	and	word ptr ds:[5198h], 0FF7Fh	;@0C759
 	jmp	L0F83A	;@0C75F
-L0C762:	call	L0F892	;@0C762
+; DIR_PCT_CREFALL: the %CREFALL directive.
+DIR_PCT_CREFALL:	call	L0F892	;@0C762
 	jne	L0C798	;@0C765
 	and	word ptr ds:[5198h], 0FCFFh	;@0C767
 	jmp	L0F83A	;@0C76D
-L0C770:	call	L0F892	;@0C770
+; DIR_PCT_CREFREF: the %CREFREF directive.
+DIR_PCT_CREFREF:	call	L0F892	;@0C770
 	jne	L0C798	;@0C773
 	and	word ptr ds:[5198h], 0FEFFh	;@0C775
 	or	word ptr ds:[5198h], 200h	;@0C77B
 	jmp	L0F83A	;@0C781
-L0C784:	call	L0F892	;@0C784
+; DIR_PCT_CREFUREF: the %CREFUREF directive.
+DIR_PCT_CREFUREF:	call	L0F892	;@0C784
 	jne	L0C798	;@0C787
 	and	word ptr ds:[5198h], 0FDFFh	;@0C789
 	or	word ptr ds:[5198h], 100h	;@0C78F
 	jmp	L0F83A	;@0C795
 L0C798:	jmp	L0265C	;@0C798
-L0C79B:	call	L0F892	;@0C79B
+; DIR_PCT_CREF: the %CREF and .CREF directives.
+DIR_PCT_CREF:	call	L0F892	;@0C79B
 	jne	L0C798	;@0C79E
 	or	word ptr ds:[5198h], 0C00h	;@0C7A0
 	jmp	L0F83A	;@0C7A6
-L0C7A9:	call	L0F892	;@0C7A9
+; DIR_PCT_NOCREF: the %NOCREF and .XCREF directives.
+DIR_PCT_NOCREF:	call	L0F892	;@0C7A9
 	jne	L0C798	;@0C7AC
 	call	L01D7A	;@0C7AE
 	jne	L0C7CD	;@0C7B1
@@ -13603,15 +13909,18 @@ L0C7D6:	call	L01D7A	;@0C7D6
 	pop	si	;@0C7EB
 	xor	al, al	;@0C7EC
 	ret	;@0C7EE
-L0C7EF:	db	0E8h, 0A0h, 30h	; call L0F892	;@0C7EF
+; DIR_PCT_TOC: the %TOC directive.
+DIR_PCT_TOC:	db	0E8h, 0A0h, 30h	; call L0F892	;@0C7EF
 	jne	L0C82B	;@0C7F2
 	or	word ptr ds:[5198h], 1000h	;@0C7F4
 	db	0E9h, 3Dh, 30h	; jmp L0F83A	;@0C7FA
-L0C7FD:	call	L0F892	;@0C7FD
+; DIR_PCT_NOTOC: the %NOTOC directive.
+DIR_PCT_NOTOC:	call	L0F892	;@0C7FD
 	jne	L0C82B	;@0C800
 	and	word ptr ds:[5198h], 0EFFFh	;@0C802
 	jmp	L0F83A	;@0C808
-L0C80B:	call	L0F8A8	;@0C80B
+; DIR_PCT_PUSHLCTL: the %PUSHLCTL directive.
+DIR_PCT_PUSHLCTL:	call	L0F8A8	;@0C80B
 	jne	L0C82B	;@0C80E
 	mov	al, byte ptr ds:[51A2h]	;@0C810
 	cmp	al, 10h	;@0C813
@@ -13624,7 +13933,8 @@ L0C80B:	call	L0F8A8	;@0C80B
 	inc	byte ptr ds:[51A2h]	;@0C824
 L0C828:	jmp	L0F83A	;@0C828
 L0C82B:	jmp	L0265C	;@0C82B
-L0C82E:	call	L0F8A8	;@0C82E
+; DIR_PCT_POPLCTL: the %POPLCTL directive.
+DIR_PCT_POPLCTL:	call	L0F8A8	;@0C82E
 	jne	L0C82B	;@0C831
 	mov	al, byte ptr ds:[51A2h]	;@0C833
 	and	al, al	;@0C836
@@ -13637,61 +13947,75 @@ L0C82E:	call	L0F8A8	;@0C82E
 	mov	word ptr ds:[5198h], ax	;@0C846
 	dec	byte ptr ds:[51A2h]	;@0C849
 	jmp	L0F83A	;@0C84D
-L0C850:	call	L0F892	;@0C850
+; DIR_DOT_XALL: the .XALL directive.
+DIR_DOT_XALL:	call	L0F892	;@0C850
 	jne	L0C82B	;@0C853
 	or	word ptr ds:[5198h], 8	;@0C855
 	and	word ptr ds:[5198h], -21h	;@0C85A
 	jmp	L0F83A	;@0C85F
-L0C862:	call	L0F892	;@0C862
+; DIR_PCT_MACS: the %MACS and .LALL directives.
+DIR_PCT_MACS:	call	L0F892	;@0C862
 	jne	L0C82B	;@0C865
 	or	word ptr ds:[5198h], 28h	;@0C867
 	jmp	L0F83A	;@0C86C
-L0C86F:	call	L0F892	;@0C86F
+; DIR_PCT_NOMACS: the %NOMACS and .SALL directives.
+DIR_PCT_NOMACS:	call	L0F892	;@0C86F
 	jne	L0C82B	;@0C872
 	and	word ptr ds:[5198h], -9	;@0C874
 	jmp	L0F83A	;@0C879
-L0C87C:	call	L0F892	;@0C87C
+; DIR_PCT_CTLS: the %CTLS directive.
+DIR_PCT_CTLS:	call	L0F892	;@0C87C
 	jne	L0C82B	;@0C87F
 	or	word ptr ds:[5198h], 2	;@0C881
 	jmp	L0F83A	;@0C886
-L0C889:	call	L0F892	;@0C889
+; DIR_PCT_NOCTLS: the %NOCTLS directive.
+DIR_PCT_NOCTLS:	call	L0F892	;@0C889
 	jne	L0C82B	;@0C88C
 	and	word ptr ds:[5198h], -3	;@0C88E
 	jmp	L0F83A	;@0C893
-L0C896:	call	L0F892	;@0C896
+; DIR_PCT_CONDS: the %CONDS and .LFCOND directives.
+DIR_PCT_CONDS:	call	L0F892	;@0C896
 	jne	L0C8D7	;@0C899
 	or	word ptr ds:[5198h], 10h	;@0C89B
 	jmp	L0F83A	;@0C8A0
-L0C8A3:	call	L0F892	;@0C8A3
+; DIR_PCT_NOCONDS: the %NOCONDS and .SFCOND directives.
+DIR_PCT_NOCONDS:	call	L0F892	;@0C8A3
 	jne	L0C8D7	;@0C8A6
 	and	word ptr ds:[5198h], -11h	;@0C8A8
 	jmp	L0F83A	;@0C8AD
-L0C8B0:	call	L0F892	;@0C8B0
+; DIR_DOT_TFCOND: the .TFCOND directive.
+DIR_DOT_TFCOND:	call	L0F892	;@0C8B0
 	jne	L0C8D7	;@0C8B3
 	xor	word ptr ds:[5198h], 10h	;@0C8B5
 	jmp	L0F83A	;@0C8BA
-L0C8BD:	call	L0F892	;@0C8BD
+; DIR_PCT_INCL: the %INCL directive.
+DIR_PCT_INCL:	call	L0F892	;@0C8BD
 	jne	L0C8D7	;@0C8C0
 	or	word ptr ds:[5198h], 4	;@0C8C2
 	jmp	L0F83A	;@0C8C7
-L0C8CA:	call	L0F892	;@0C8CA
+; DIR_PCT_NOINCL: the %NOINCL directive.
+DIR_PCT_NOINCL:	call	L0F892	;@0C8CA
 	jne	L0C8D7	;@0C8CD
 	and	word ptr ds:[5198h], -5	;@0C8CF
 	jmp	L0F83A	;@0C8D4
 L0C8D7:	jmp	L0265C	;@0C8D7
-L0C8DA:	call	L0F892	;@0C8DA
+; DIR_PCT_LIST: the %LIST and .LIST directives.
+DIR_PCT_LIST:	call	L0F892	;@0C8DA
 	jne	L0C8D7	;@0C8DD
 	or	word ptr ds:[5198h], 1	;@0C8DF
 	jmp	L0F83A	;@0C8E4
-L0C8E7:	call	L0F892	;@0C8E7
+; DIR_PCT_NOLIST: the %NOLIST and .XLIST directives.
+DIR_PCT_NOLIST:	call	L0F892	;@0C8E7
 	jne	L0C8D7	;@0C8EA
 	and	word ptr ds:[5198h], -2	;@0C8EC
 	jmp	L0F83A	;@0C8F1
-L0C8F4:	call	L0F8D7	;@0C8F4
+; DIR_DOSSEG: the DOSSEG directive.
+DIR_DOSSEG:	call	L0F8D7	;@0C8F4
 	jne	L0C8D7	;@0C8F7
 	call	L03AFA	;@0C8F9
 	jmp	L0F83A	;@0C8FC
-L0C8FF:	call	L0F8D7	;@0C8FF
+; DIR_STARTUPCODE: the STARTUPCODE and .STARTUP directives.
+DIR_STARTUPCODE:	call	L0F8D7	;@0C8FF
 	jne	L0C8D7	;@0C902
 	cmp	byte ptr ds:[51A5h], 0	;@0C904
 	jne	@@1	;@0C909
@@ -13701,7 +14025,8 @@ L0C8FF:	call	L0F8D7	;@0C8FF
 @@1:	mov	cx, 86h	;@0C916
 	call	ERROR_REPORT	;@0C919
 	jmp	L0F83A	;@0C91C
-L0C91F:	call	L0F8D7	;@0C91F
+; DIR_MODEL: the MODEL and .MODEL directives.
+DIR_MODEL:	call	L0F8D7	;@0C91F
 	jne	L0C8D7	;@0C922
 	cmp	word ptr ds:[5194h], 0	;@0C924
 	je	@@1	;@0C929
@@ -13891,7 +14216,8 @@ L0CB61:	mov	bx, 56C2h	;@0CB61
 	call	ADD_SYMBOL_KIND_0B	;@0CB87
 	mov	es, word ptr ds:[5764h]	;@0CB8A
 	db	0E9h, 98h, 29h	; jmp L0F529	;@0CB8E
-L0CB91:	call	L0F8D7	;@0CB91
+; DIR_CODESEG: the CODESEG and .CODE directives.
+DIR_CODESEG:	call	L0F8D7	;@0CB91
 	jne	L0CC07	;@0CB94
 	cmp	word ptr ds:[5194h], 0	;@0CB96
 	jne	L0CC01	;@0CB9B
@@ -13900,7 +14226,8 @@ L0CB91:	call	L0F8D7	;@0CB91
 	call	L0CC89	;@0CBA4
 	call	L0EBCB	;@0CBA7
 	jmp	L0F83A	;@0CBAA
-L0CBAD:	call	L0F8D7	;@0CBAD
+; DIR_STACK: the STACK and .STACK directives.
+DIR_STACK:	call	L0F8D7	;@0CBAD
 	jne	L0CC07	;@0CBB0
 	cmp	word ptr ds:[5194h], 0	;@0CBB2
 	jne	L0CC01	;@0CBB7
@@ -13915,7 +14242,8 @@ L0CBAD:	call	L0F8D7	;@0CBAD
 	call	L0CC7A	;@0CBD6
 @@2:	call	L0EBCB	;@0CBD9
 	jmp	L0F83A	;@0CBDC
-L0CBDF:	call	L0F8D7	;@0CBDF
+; DIR_FARDATA: the FARDATA and .FARDATA directives.
+DIR_FARDATA:	call	L0F8D7	;@0CBDF
 	jne	L0CC07	;@0CBE2
 	cmp	word ptr ds:[5194h], 0	;@0CBE4
 	jne	L0CC01	;@0CBE9
@@ -13929,7 +14257,8 @@ L0CBFB:	mov	cx, 70h	;@0CBFB
 L0CC01:	mov	cx, 49h	;@0CC01
 	jmp	ERROR_REPORT	;@0CC04
 L0CC07:	jmp	L0265C	;@0CC07
-L0CC0A:	call	L0F8D7	;@0CC0A
+; DIR_UFARDATA: the UFARDATA and .FARDATA? directives.
+DIR_UFARDATA:	call	L0F8D7	;@0CC0A
 	jne	L0CC07	;@0CC0D
 	cmp	word ptr ds:[5194h], 0	;@0CC0F
 	jne	L0CC01	;@0CC14
@@ -13938,7 +14267,8 @@ L0CC0A:	call	L0F8D7	;@0CC0A
 	call	L0CD7E	;@0CC1D
 	call	L0EBCB	;@0CC20
 	jmp	L0F83A	;@0CC23
-L0CC26:	call	L0F8D7	;@0CC26
+; DIR_DATASEG: the DATASEG and .DATA directives.
+DIR_DATASEG:	call	L0F8D7	;@0CC26
 	jne	L0CC07	;@0CC29
 	cmp	word ptr ds:[5194h], 0	;@0CC2B
 	jne	L0CC01	;@0CC30
@@ -13947,7 +14277,8 @@ L0CC26:	call	L0F8D7	;@0CC26
 	call	L0CDCE	;@0CC39
 	call	L0EBCB	;@0CC3C
 	jmp	L0F83A	;@0CC3F
-L0CC42:	call	L0F8D7	;@0CC42
+; DIR_UDATASEG: the UDATASEG and .DATA? directives.
+DIR_UDATASEG:	call	L0F8D7	;@0CC42
 	jne	L0CC07	;@0CC45
 	cmp	word ptr ds:[5194h], 0	;@0CC47
 	jne	L0CC01	;@0CC4C
@@ -13956,7 +14287,8 @@ L0CC42:	call	L0F8D7	;@0CC42
 	call	L0CDF4	;@0CC55
 	call	L0EBCB	;@0CC58
 	jmp	L0F83A	;@0CC5B
-L0CC5E:	call	L0F8D7	;@0CC5E
+; DIR_CONST: the CONST and .CONST directives.
+DIR_CONST:	call	L0F8D7	;@0CC5E
 	jne	L0CC07	;@0CC61
 	cmp	word ptr ds:[5194h], 0	;@0CC63
 	jne	L0CC01	;@0CC68
@@ -14235,102 +14567,129 @@ L0CF2F:	or	ax, dx	;@0CF2F
 	db	0E9h, 0E2h, 28h	; jmp L0F83A	;@0CF55
 L0CF58:	jmp	L0265C	;@0CF58
 	db	0B8h, 0, 1, 0EBh, 0C2h	;@0CF5B
-L0CF60:	mov	ax, 102h	;@0CF60
+; DIR_P186: the P186 and .186 directives.
+DIR_P186:	mov	ax, 102h	;@0CF60
 	jmp	L0CF22	;@0CF63
-L0CF65:	mov	ax, 506h	;@0CF65
+; DIR_P286N: the P286N, .286 and .286C directives.
+DIR_P286N:	mov	ax, 506h	;@0CF65
 	jmp	L0CF22	;@0CF68
-L0CF6A:	mov	ax, 586h	;@0CF6A
+; DIR_P286: the P286 and .286P directives.
+DIR_P286:	mov	ax, 586h	;@0CF6A
 	jmp	L0CF22	;@0CF6D
-L0CF6F:	mov	ax, 0D0Eh	;@0CF6F
+; DIR_P386N: the P386N, .386 and .386C directives.
+DIR_P386N:	mov	ax, 0D0Eh	;@0CF6F
 	jmp	L0CEE7	;@0CF72
-L0CF75:	mov	ax, 0D8Eh	;@0CF75
+; DIR_P386: the P386 and .386P directives.
+DIR_P386:	mov	ax, 0D8Eh	;@0CF75
 	jmp	L0CEE7	;@0CF78
-L0CF7B:	mov	ax, 0D1Eh	;@0CF7B
+; DIR_P486N: the P486N, .486 and .486C directives.
+DIR_P486N:	mov	ax, 0D1Eh	;@0CF7B
 	jmp	L0CEE7	;@0CF7E
-L0CF81:	mov	ax, 0D9Eh	;@0CF81
+; DIR_P486: the P486 and .486P directives.
+DIR_P486:	mov	ax, 0D9Eh	;@0CF81
 	jmp	L0CEE7	;@0CF84
-L0CF87:	xor	ax, ax	;@0CF87
+; DIR_PNO87: the PNO87 directive.
+DIR_PNO87:	xor	ax, ax	;@0CF87
 	jmp	L0CF13	;@0CF89
-L0CF8B:	mov	ax, 100h	;@0CF8B
+; DIR_P8087: the P8087 and .8087 directives.
+DIR_P8087:	mov	ax, 100h	;@0CF8B
 	jmp	L0CF13	;@0CF8E
-L0CF90:	mov	ax, 500h	;@0CF90
+; DIR_P287: the P287 and .287 directives.
+DIR_P287:	mov	ax, 500h	;@0CF90
 	mov	bx, 4	;@0CF93
 	jmp	L0CEFA	;@0CF96
-L0CF99:	mov	ax, 0D00h	;@0CF99
+; DIR_P387: the P387 and .387 directives.
+DIR_P387:	mov	ax, 0D00h	;@0CF99
 	mov	bx, 8	;@0CF9C
 	jmp	L0CEFA	;@0CF9F
-L0CFA2:	call	L0F8D7	;@0CFA2
+; DIR_WARN: the WARN directive.
+DIR_WARN:	call	L0F8D7	;@0CFA2
 	jne	L0CF58	;@0CFA5
 	call	L0EB9C	;@0CFA7
 	or	word ptr ds:[5166h], ax	;@0CFAA
 	jmp	L0F83A	;@0CFAE
-L0CFB1:	call	L0F8D7	;@0CFB1
+; DIR_NOWARN: the NOWARN directive.
+DIR_NOWARN:	call	L0F8D7	;@0CFB1
 	jne	L0CF58	;@0CFB4
 	call	L0EB9C	;@0CFB6
 	not	ax	;@0CFB9
 	and	word ptr ds:[5166h], ax	;@0CFBB
 	jmp	L0F83A	;@0CFBF
-L0CFC2:	call	L0F8D7	;@0CFC2
+; DIR_MASM51: the MASM51 directive.
+DIR_MASM51:	call	L0F8D7	;@0CFC2
 	jne	L0CF58	;@0CFC5
 	and	word ptr ds:[5160h], 0BFFFh	;@0CFC7
 	call	L0F3C5	;@0CFCD
 	jmp	L0F83A	;@0CFD0
-L0CFD3:	call	L0F8D7	;@0CFD3
+; DIR_NOMASM51: the NOMASM51 directive.
+DIR_NOMASM51:	call	L0F8D7	;@0CFD3
 	jne	L0CF58	;@0CFD6
 	or	word ptr ds:[5160h], 4000h	;@0CFD8
 	call	L0F3C5	;@0CFDE
 	jmp	L0F83A	;@0CFE1
-L0CFE4:	call	L0F8D7	;@0CFE4
+; DIR_MULTERRS: the MULTERRS directive.
+DIR_MULTERRS:	call	L0F8D7	;@0CFE4
 	jne	L0D056	;@0CFE7
 	or	word ptr ds:[5160h], 200h	;@0CFE9
 	jmp	L0F83A	;@0CFEF
-L0CFF2:	call	L0F8D7	;@0CFF2
+; DIR_NOMULTERRS: the NOMULTERRS directive.
+DIR_NOMULTERRS:	call	L0F8D7	;@0CFF2
 	jne	L0D056	;@0CFF5
 	and	word ptr ds:[5160h], 0FDFFh	;@0CFF7
 	jmp	L0F83A	;@0CFFD
-L0D000:	call	L0F8D7	;@0D000
+; DIR_EMUL: the EMUL directive.
+DIR_EMUL:	call	L0F8D7	;@0D000
 	jne	L0D056	;@0D003
 	or	word ptr ds:[5160h], 40h	;@0D005
 	jmp	L0F83A	;@0D00A
-L0D00D:	call	L0F8D7	;@0D00D
+; DIR_NOEMUL: the NOEMUL directive.
+DIR_NOEMUL:	call	L0F8D7	;@0D00D
 	jne	L0D056	;@0D010
 	and	word ptr ds:[5160h], -41h	;@0D012
 	jmp	L0F83A	;@0D017
-L0D01A:	call	L0F8D7	;@0D01A
+; DIR_IDEAL: the IDEAL directive.
+DIR_IDEAL:	call	L0F8D7	;@0D01A
 	jne	L0D056	;@0D01D
 	or	word ptr ds:[5160h], 0B000h	;@0D01F
 	call	L0F3C5	;@0D025
 	jmp	L0F83A	;@0D028
 	db	0E9h, 2Eh, 56h	;@0D02B
-L0D02E:	call	L0F8D7	;@0D02E
+; DIR_MASM: the MASM directive.
+DIR_MASM:	call	L0F8D7	;@0D02E
 	jne	L0D056	;@0D031
 	and	word ptr ds:[5160h], 6FFFh	;@0D033
 	or	word ptr ds:[5160h], 2000h	;@0D039
 	call	L0F3C5	;@0D03F
 	jmp	L0F83A	;@0D042
-L0D045:	call	L0F8D7	;@0D045
+; DIR_QUIRKS: the QUIRKS directive.
+DIR_QUIRKS:	call	L0F8D7	;@0D045
 	jne	L0D056	;@0D048
 	and	word ptr ds:[5160h], 4FFFh	;@0D04A
 	call	L0F3C5	;@0D050
 	jmp	L0F83A	;@0D053
 L0D056:	jmp	L0265C	;@0D056
-L0D059:	call	L0F8D7	;@0D059
+; DIR_JUMPS: the JUMPS directive.
+DIR_JUMPS:	call	L0F8D7	;@0D059
 	jne	L0D056	;@0D05C
 	or	word ptr ds:[5160h], 1	;@0D05E
 	jmp	L0F83A	;@0D063
-L0D066:	call	L0F8D7	;@0D066
+; DIR_NOJUMPS: the NOJUMPS directive.
+DIR_NOJUMPS:	call	L0F8D7	;@0D066
 	jne	L0D056	;@0D069
 	and	word ptr ds:[5160h], -2	;@0D06B
 	jmp	L0F83A	;@0D070
-L0D073:	call	L0F8D7	;@0D073
+; DIR_SMART: the SMART directive.
+DIR_SMART:	call	L0F8D7	;@0D073
 	jne	L0D056	;@0D076
 	or	word ptr ds:[5160h], 20h	;@0D078
 	jmp	L0F83A	;@0D07D
-L0D080:	call	L0F8D7	;@0D080
+; DIR_NOSMART: the NOSMART directive.
+DIR_NOSMART:	call	L0F8D7	;@0D080
 	jne	L0D056	;@0D083
 	and	word ptr ds:[5160h], -21h	;@0D085
 	jmp	L0F83A	;@0D08A
-L0D08D:	call	L0F8D7	;@0D08D
+; DIR_LOCALS: the LOCALS directive.
+DIR_LOCALS:	call	L0F8D7	;@0D08D
 	jne	L0D056	;@0D090
 	or	word ptr ds:[5160h], 8000h	;@0D092
 	call	L026B8	;@0D098
@@ -14349,17 +14708,20 @@ L0D08D:	call	L0F8D7	;@0D08D
 @@1:	mov	cx, 29h	;@0D0BA
 	call	ERROR_REPORT	;@0D0BD
 @@2:	jmp	L0F83A	;@0D0C0
-L0D0C3:	call	L0F8D7	;@0D0C3
+; DIR_NOLOCALS: the NOLOCALS directive.
+DIR_NOLOCALS:	call	L0F8D7	;@0D0C3
 	jne	L0D056	;@0D0C6
 	and	word ptr ds:[5160h], 7FFFh	;@0D0C8
 	jmp	L0F83A	;@0D0CE
-L0D0D1:	call	L0F8D7	;@0D0D1
+; DIR_PCT_OUT: the %OUT directive.
+DIR_PCT_OUT:	call	L0F8D7	;@0D0D1
 	jne	@@1	;@0D0D4
 	call	L0F856	;@0D0D6
 	call	L01BE5	;@0D0D9
 	jmp	short L0D0FB	;@0D0DC
 @@1:	ret	;@0D0DE
-L0D0DF:	db	0E8h, 0F5h, 27h	; call L0F8D7	;@0D0DF
+; DIR_DISPLAY: the DISPLAY directive.
+DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call L0F8D7	;@0D0DF
 	jne	L0D11D	;@0D0E2
 	call	L026B8	;@0D0E4
 	jne	L0D114	;@0D0E7
@@ -14385,7 +14747,8 @@ L0D114:	mov	cx, 7Ch	;@0D114
 	call	ERROR_REPORT	;@0D117
 	db	0E9h, 1Dh, 27h	; jmp L0F83A	;@0D11A
 L0D11D:	jmp	L0265C	;@0D11D
-L0D120:	call	L0F8D7	;@0D120
+; DIR_RADIX: the RADIX and .RADIX directives.
+DIR_RADIX:	call	L0F8D7	;@0D120
 	jne	L0D11D	;@0D123
 	and	byte ptr ds:[516Ah], 0F0h	;@0D125
 	call	L0EB7A	;@0D12A
@@ -14407,7 +14770,8 @@ L0D120:	call	L0F8D7	;@0D120
 @@2:	mov	cx, 3Ah	;@0D14F
 	call	ERROR_REPORT	;@0D152
 	jmp	L0F83A	;@0D155
-L0D158:	call	L0F856	;@0D158
+; DIR_COMMENT: the COMMENT directive.
+DIR_COMMENT:	call	L0F856	;@0D158
 	call	L01C23	;@0D15B
 	jcxz	@@3	;@0D15E
 	mov	al, byte ptr [bx]	;@0D160
@@ -14428,7 +14792,8 @@ L0D158:	call	L0F856	;@0D158
 	dec	cx	;@0D179
 	jmp	@@1	;@0D17A
 @@3:	ret	;@0D17C
-L0D17D:	db	0E8h, 57h, 27h	; call L0F8D7	;@0D17D
+; DIR_ALIGN: the ALIGN directive.
+DIR_ALIGN:	db	0E8h, 57h, 27h	; call L0F8D7	;@0D17D
 	jne	L0D1E6	;@0D180
 	call	L0A7C0	;@0D182
 	jne	@@1	;@0D185
@@ -14509,11 +14874,13 @@ L0D1FF:	jne	@@1	;@0D1FF
 	call	L07F00	;@0D240
 	pop	cx	;@0D243
 	jmp	@@2	;@0D244
-L0D246:	call	L0F8D7	;@0D246
+; DIR_EVEN: the EVEN directive.
+DIR_EVEN:	call	L0F8D7	;@0D246
 	jne	L0D1E6	;@0D249
 	mov	ax, 2	;@0D24B
 	jmp	L0D19A	;@0D24E
-L0D251:	call	L0F8D7	;@0D251
+; DIR_EVENDATA: the EVENDATA directive.
+DIR_EVENDATA:	call	L0F8D7	;@0D251
 	jne	L0D1E6	;@0D254
 	cmp	word ptr ds:[5194h], 0	;@0D256
 	jne	L0D1DD	;@0D25B
@@ -14525,18 +14892,21 @@ L0D251:	call	L0F8D7	;@0D251
 	call	L0420A	;@0D26D
 @@1:	jmp	L0F83A	;@0D270
 @@2:	jmp	L0D1D8	;@0D273
-L0D276:	call	L0F8D7	;@0D276
+; DIR_EXITM: the EXITM directive.
+DIR_EXITM:	call	L0F8D7	;@0D276
 	jne	L0D2C3	;@0D279
 	push	si	;@0D27B
 	call	far ptr L115E0	;@0D27C
 	pop	si	;@0D281
 	jmp	L0F83A	;@0D282
-L0D285:	call	L0F8D7	;@0D285
+; DIR_ENDM: the ENDM directive.
+DIR_ENDM:	call	L0F8D7	;@0D285
 	jne	L0D2C3	;@0D288
 	mov	cx, 28h	;@0D28A
 	call	ERROR_REPORT	;@0D28D
 	jmp	L0F83A	;@0D290
-L0D293:	call	L0F8D7	;@0D293
+; DIR_NAME: the NAME directive.
+DIR_NAME:	call	L0F8D7	;@0D293
 	jne	L0D2C3	;@0D296
 	call	L026B8	;@0D298
 	jne	@@2	;@0D29B
@@ -14554,7 +14924,8 @@ L0D293:	call	L0F8D7	;@0D293
 	call	ERROR_REPORT	;@0D2BD
 	jmp	L0F83A	;@0D2C0
 L0D2C3:	jmp	L0265C	;@0D2C3
-L0D2C6:	call	L0F8D7	;@0D2C6
+; DIR_ORG: the ORG directive.
+DIR_ORG:	call	L0F8D7	;@0D2C6
 	jne	L0D2C3	;@0D2C9
 	cmp	word ptr ds:[5194h], 0	;@0D2CB
 	je	@@1	;@0D2D0
@@ -14568,27 +14939,32 @@ L0D2C6:	call	L0F8D7	;@0D2C6
 	jmp	L0F83A	;@0D2E5
 @@2:	mov	cx, 2	;@0D2E8
 	jmp	ERROR_REPORT	;@0D2EB
-L0D2EE:	call	L0F8D7	;@0D2EE
+; DIR_ERR: the .ERR and ERR directives.
+DIR_ERR:	call	L0F8D7	;@0D2EE
 	jne	L0D2C3	;@0D2F1
 L0D2F3:	mov	cx, 3Bh	;@0D2F3
 	call	ERROR_REPORT	;@0D2F6
 	db	0E9h, 3Eh, 25h	; jmp L0F83A	;@0D2F9
-L0D2FC:	call	L0F8D7	;@0D2FC
+; DIR_ERRIF: the .ERRNZ and ERRIF directives.
+DIR_ERRIF:	call	L0F8D7	;@0D2FC
 	jne	L0D35F	;@0D2FF
 	call	L0D4BD	;@0D301
 	jne	L0D2F3	;@0D304
 	jmp	L0F83A	;@0D306
-L0D309:	call	L0F8D7	;@0D309
+; DIR_ERRIFE: the .ERRE and ERRIFE directives.
+DIR_ERRIFE:	call	L0F8D7	;@0D309
 	jne	L0D35F	;@0D30C
 	call	L0D4BD	;@0D30E
 	je	L0D2F3	;@0D311
 	jmp	L0F83A	;@0D313
-L0D316:	call	L0F8D7	;@0D316
+; DIR_ERRIF1: the .ERR1 and ERRIF1 directives.
+DIR_ERRIF1:	call	L0F8D7	;@0D316
 	jne	L0D35F	;@0D319
 	test	byte ptr ds:[38D7h], 8	;@0D31B
 	je	L0D2F3	;@0D320
 	jmp	L0F83A	;@0D322
-L0D325:	call	L0F8D7	;@0D325
+; DIR_ERRIF2: the .ERR2 and ERRIF2 directives.
+DIR_ERRIF2:	call	L0F8D7	;@0D325
 	jne	L0D35F	;@0D328
 	test	byte ptr ds:[38D7h], 8	;@0D32A
 	jne	L0D2F3	;@0D32F
@@ -14601,79 +14977,92 @@ L0D325:	call	L0F8D7	;@0D325
 	mov	cx, 805Ch	;@0D347
 	call	ERROR_REPORT	;@0D34A
 @@2:	jmp	L0F83A	;@0D34D
-L0D350:	call	L0F8D7	;@0D350
+; DIR_ERRIFDEF: the .ERRDEF and ERRIFDEF directives.
+DIR_ERRIFDEF:	call	L0F8D7	;@0D350
 	jne	L0D35F	;@0D353
 	call	L0D4CB	;@0D355
 	je	@@1	;@0D358
 	jmp	L0D2F3	;@0D35A
 @@1:	jmp	L0F83A	;@0D35C
 L0D35F:	jmp	L0265C	;@0D35F
-L0D362:	call	L0F8D7	;@0D362
+; DIR_ERRIFNDEF: the .ERRNDEF and ERRIFNDEF directives.
+DIR_ERRIFNDEF:	call	L0F8D7	;@0D362
 	jne	L0D35F	;@0D365
 	call	L0D4CB	;@0D367
 	jne	@@1	;@0D36A
 	jmp	L0D2F3	;@0D36C
 @@1:	jmp	L0F83A	;@0D36E
-L0D371:	call	L0F8D7	;@0D371
+; DIR_ERRIFDIF: the .ERRDIF and ERRIFDIF directives.
+DIR_ERRIFDIF:	call	L0F8D7	;@0D371
 	jne	L0D391	;@0D374
 	call	L0D4F3	;@0D376
 	je	@@1	;@0D379
 	jmp	L0D2F3	;@0D37B
 @@1:	jmp	L0F83A	;@0D37E
-L0D381:	call	L0F8D7	;@0D381
+; DIR_ERRIFIDN: the .ERRIDN and ERRIFIDN directives.
+DIR_ERRIFIDN:	call	L0F8D7	;@0D381
 	jne	L0D391	;@0D384
 	call	L0D4F3	;@0D386
 	jne	@@1	;@0D389
 	jmp	L0D2F3	;@0D38B
 @@1:	jmp	L0F83A	;@0D38E
 L0D391:	ret	;@0D391
-L0D392:	db	0E8h, 42h, 25h	; call L0F8D7	;@0D392
+; DIR_ERRIFDIFI: the .ERRDIFI and ERRIFDIFI directives.
+DIR_ERRIFDIFI:	db	0E8h, 42h, 25h	; call L0F8D7	;@0D392
 	jne	L0D391	;@0D395
 	call	L0D4FB	;@0D397
 	je	@@1	;@0D39A
 	jmp	L0D2F3	;@0D39C
 @@1:	db	0E9h, 98h, 24h	; jmp L0F83A	;@0D39F
-L0D3A2:	call	L0F8D7	;@0D3A2
+; DIR_ERRIFIDNI: the .ERRIDNI and ERRIFIDNI directives.
+DIR_ERRIFIDNI:	call	L0F8D7	;@0D3A2
 	jne	L0D391	;@0D3A5
 	call	L0D4FB	;@0D3A7
 	jne	@@1	;@0D3AA
 	jmp	L0D2F3	;@0D3AC
 @@1:	jmp	L0F83A	;@0D3AF
-L0D3B2:	call	L0F8D7	;@0D3B2
+; DIR_ERRIFB: the .ERRB and ERRIFB directives.
+DIR_ERRIFB:	call	L0F8D7	;@0D3B2
 	jne	L0D391	;@0D3B5
 	call	L0D55C	;@0D3B7
 	jne	L0D391	;@0D3BA
 	mov	cx, 3Bh	;@0D3BC
 	jmp	ERROR_REPORT	;@0D3BF
-L0D3C2:	call	L0F8D7	;@0D3C2
+; DIR_ERRIFNB: the .ERRNB and ERRIFNB directives.
+DIR_ERRIFNB:	call	L0F8D7	;@0D3C2
 	jne	L0D391	;@0D3C5
 	call	L0D55C	;@0D3C7
 	je	L0D391	;@0D3CA
 	mov	cx, 3Bh	;@0D3CC
 	jmp	ERROR_REPORT	;@0D3CF
-L0D3D2:	call	L0F8C3	;@0D3D2
+; DIR_IF: the IF directive.
+DIR_IF:	call	L0F8C3	;@0D3D2
 	jne	L0D431	;@0D3D5
 	call	L0D4BD	;@0D3D7
 	jne	L0D436	;@0D3DA
 	jmp	short L0D416	;@0D3DC
-L0D3DE:	call	L0F8C3	;@0D3DE
+; DIR_IFE: the IFE directive.
+DIR_IFE:	call	L0F8C3	;@0D3DE
 	jne	L0D431	;@0D3E1
 	call	L0D4BD	;@0D3E3
 	je	L0D436	;@0D3E6
 	jmp	short L0D416	;@0D3E8
-L0D3EA:	call	L0F8C3	;@0D3EA
+; DIR_IF1: the IF1 directive.
+DIR_IF1:	call	L0F8C3	;@0D3EA
 	jne	L0D431	;@0D3ED
 	test	byte ptr ds:[38D7h], 8	;@0D3EF
 	jne	L0D416	;@0D3F4
 	call	L0D4A2	;@0D3F6
 	jmp	short L0D436	;@0D3F9
-L0D3FB:	call	L0F8C3	;@0D3FB
+; DIR_IF2: the IF2 directive.
+DIR_IF2:	call	L0F8C3	;@0D3FB
 	jne	L0D431	;@0D3FE
 	test	byte ptr ds:[38D7h], 8	;@0D400
 	jne	L0D436	;@0D405
 	call	L0D4A2	;@0D407
 	jmp	short L0D416	;@0D40A
-L0D40C:	call	L0F8C3	;@0D40C
+; DIR_IFDEF: the IFDEF directive.
+DIR_IFDEF:	call	L0F8C3	;@0D40C
 	jne	L0D431	;@0D40F
 	call	L0D4CB	;@0D411
 	jne	L0D436	;@0D414
@@ -14695,37 +15084,44 @@ L0D436:	mov	al, byte ptr ds:[51A6h]	;@0D436
 	je	L0D44C	;@0D447
 	db	0E9h, 0EEh, 23h	; jmp L0F83A	;@0D449
 L0D44C:	ret	;@0D44C
-L0D44D:	db	0E8h, 73h, 24h	; call L0F8C3	;@0D44D
+; DIR_IFNDEF: the IFNDEF directive.
+DIR_IFNDEF:	db	0E8h, 73h, 24h	; call L0F8C3	;@0D44D
 	jne	L0D431	;@0D450
 	call	L0D4CB	;@0D452
 	je	L0D436	;@0D455
 	jmp	L0D416	;@0D457
-L0D459:	call	L0F8C3	;@0D459
+; DIR_IFDIF: the IFDIF directive.
+DIR_IFDIF:	call	L0F8C3	;@0D459
 	jne	L0D431	;@0D45C
 	call	L0D4F3	;@0D45E
 	jne	L0D436	;@0D461
 	jmp	L0D416	;@0D463
-L0D465:	call	L0F8C3	;@0D465
+; DIR_IFIDN: the IFIDN directive.
+DIR_IFIDN:	call	L0F8C3	;@0D465
 	jne	L0D431	;@0D468
 	call	L0D4F3	;@0D46A
 	je	L0D436	;@0D46D
 	jmp	L0D416	;@0D46F
-L0D471:	call	L0F8C3	;@0D471
+; DIR_IFDIFI: the IFDIFI directive.
+DIR_IFDIFI:	call	L0F8C3	;@0D471
 	jne	L0D431	;@0D474
 	call	L0D4FB	;@0D476
 	jne	L0D436	;@0D479
 	jmp	L0D416	;@0D47B
-L0D47D:	call	L0F8C3	;@0D47D
+; DIR_IFIDNI: the IFIDNI directive.
+DIR_IFIDNI:	call	L0F8C3	;@0D47D
 	jne	L0D431	;@0D480
 	call	L0D4FB	;@0D482
 	je	L0D436	;@0D485
 	jmp	L0D416	;@0D487
-L0D489:	call	L0F8C3	;@0D489
+; DIR_IFB: the IFB directive.
+DIR_IFB:	call	L0F8C3	;@0D489
 	jne	L0D431	;@0D48C
 	call	L0D55C	;@0D48E
 	je	L0D436	;@0D491
 	jmp	L0D416	;@0D493
-L0D495:	call	L0F8C3	;@0D495
+; DIR_IFNB: the IFNB directive.
+DIR_IFNB:	call	L0F8C3	;@0D495
 	jne	L0D431	;@0D498
 	call	L0D55C	;@0D49A
 	jne	L0D436	;@0D49D
@@ -14824,29 +15220,41 @@ L0D55C:	call	L0F856	;@0D55C
 	call	ERROR_REPORT	;@0D56A
 	xor	al, al	;@0D56D
 	ret	;@0D56F
-L0D570:	mov	bx, 0D3D2h	;@0D570
+; DIR_ELSEIF: the ELSEIF directive.
+DIR_ELSEIF:	mov	bx, 0D3D2h	;@0D570
 	jmp	short L0D5AA	;@0D573
-L0D575:	mov	bx, 0D3DEh	;@0D575
+; DIR_ELSEIFE: the ELSEIFE directive.
+DIR_ELSEIFE:	mov	bx, 0D3DEh	;@0D575
 	jmp	short L0D5AA	;@0D578
-L0D57A:	mov	bx, 0D3EAh	;@0D57A
+; DIR_ELSEIF1: the ELSEIF1 directive.
+DIR_ELSEIF1:	mov	bx, 0D3EAh	;@0D57A
 	jmp	short L0D5AA	;@0D57D
-L0D57F:	mov	bx, 0D3FBh	;@0D57F
+; DIR_ELSEIF2: the ELSEIF2 directive.
+DIR_ELSEIF2:	mov	bx, 0D3FBh	;@0D57F
 	jmp	short L0D5AA	;@0D582
-L0D584:	mov	bx, 0D40Ch	;@0D584
+; DIR_ELSEIFDEF: the ELSEIFDEF directive.
+DIR_ELSEIFDEF:	mov	bx, 0D40Ch	;@0D584
 	jmp	short L0D5AA	;@0D587
-L0D589:	mov	bx, 0D44Dh	;@0D589
+; DIR_ELSEIFNDEF: the ELSEIFNDEF directive.
+DIR_ELSEIFNDEF:	mov	bx, 0D44Dh	;@0D589
 	jmp	short L0D5AA	;@0D58C
-L0D58E:	mov	bx, 0D459h	;@0D58E
+; DIR_ELSEIFDIF: the ELSEIFDIF directive.
+DIR_ELSEIFDIF:	mov	bx, 0D459h	;@0D58E
 	jmp	short L0D5AA	;@0D591
-L0D593:	mov	bx, 0D465h	;@0D593
+; DIR_ELSEIFIDN: the ELSEIFIDN directive.
+DIR_ELSEIFIDN:	mov	bx, 0D465h	;@0D593
 	jmp	short L0D5AA	;@0D596
-L0D598:	mov	bx, 0D471h	;@0D598
+; DIR_ELSEIFDIFI: the ELSEIFDIFI directive.
+DIR_ELSEIFDIFI:	mov	bx, 0D471h	;@0D598
 	jmp	short L0D5AA	;@0D59B
-L0D59D:	mov	bx, 0D47Dh	;@0D59D
+; DIR_ELSEIFIDNI: the ELSEIFIDNI directive.
+DIR_ELSEIFIDNI:	mov	bx, 0D47Dh	;@0D59D
 	jmp	short L0D5AA	;@0D5A0
-L0D5A2:	mov	bx, 0D489h	;@0D5A2
+; DIR_ELSEIFB: the ELSEIFB directive.
+DIR_ELSEIFB:	mov	bx, 0D489h	;@0D5A2
 	jmp	short L0D5AA	;@0D5A5
-L0D5A7:	mov	bx, 0D495h	;@0D5A7
+; DIR_ELSEIFNB: the ELSEIFNB directive.
+DIR_ELSEIFNB:	mov	bx, 0D495h	;@0D5A7
 L0D5AA:	push	bx	;@0D5AA
 	db	0E8h, 15h, 23h	; call L0F8C3	;@0D5AB
 	pop	bx	;@0D5AE
@@ -14860,7 +15268,8 @@ L0D5AA:	push	bx	;@0D5AA
 	mov	byte ptr ds:[51A7h], 0	;@0D5C2
 	dec	byte ptr ds:[51A6h]	;@0D5C7
 	jmp	bx	;@0D5CB
-L0D5CD:	call	L0F8C3	;@0D5CD
+; DIR_ELSE: the ELSE directive.
+DIR_ELSE:	call	L0F8C3	;@0D5CD
 	mov	al, byte ptr ds:[51A6h]	;@0D5D0
 	and	al, al	;@0D5D3
 	je	L0D5F3	;@0D5D5
@@ -14876,7 +15285,8 @@ L0D5EF:	mov	byte ptr ds:[51A7h], al	;@0D5EF
 L0D5F2:	ret	;@0D5F2
 L0D5F3:	mov	cx, 37h	;@0D5F3
 	jmp	ERROR_REPORT	;@0D5F6
-L0D5F9:	call	L0F8C3	;@0D5F9
+; DIR_ENDIF: the ENDIF directive.
+DIR_ENDIF:	call	L0F8C3	;@0D5F9
 	mov	al, byte ptr ds:[51A6h]	;@0D5FC
 	and	al, al	;@0D5FF
 	je	L0D5F3	;@0D601
@@ -14889,7 +15299,8 @@ L0D5F9:	call	L0F8C3	;@0D5F9
 	mov	al, byte ptr ds:[51A6h]	;@0D619
 	mov	byte ptr ds:[51A8h], al	;@0D61C
 @@2:	jmp	L0F83A	;@0D61F
-L0D622:	call	L0F8D7	;@0D622
+; DIR_INCLUDE: the INCLUDE directive.
+DIR_INCLUDE:	call	L0F8D7	;@0D622
 	jne	L0D63B	;@0D625
 	call	L0D65A	;@0D627
 	jne	L0D643	;@0D62A
@@ -14904,7 +15315,8 @@ L0D63B:	call	L0D65A	;@0D63B
 L0D643:	mov	cx, 11h	;@0D643
 	call	ERROR_REPORT	;@0D646
 L0D649:	ret	;@0D649
-L0D64A:	db	0E8h, 8Ah, 22h	; call L0F8D7	;@0D64A
+; DIR_INCLUDELIB: the INCLUDELIB directive.
+DIR_INCLUDELIB:	db	0E8h, 8Ah, 22h	; call L0F8D7	;@0D64A
 	jne	L0D63B	;@0D64D
 	call	L0D65A	;@0D64F
 	jne	L0D643	;@0D652
@@ -14927,15 +15339,18 @@ L0D65A:	test	word ptr ds:[5160h], 1000h	;@0D65A
 	call	L04956	;@0D67F
 	xor	al, al	;@0D682
 @@2:	ret	;@0D684
-L0D685:	db	0E8h, 4Fh, 22h	; call L0F8D7	;@0D685
+; DIR_DOT_ALPHA: the .ALPHA directive.
+DIR_DOT_ALPHA:	db	0E8h, 4Fh, 22h	; call L0F8D7	;@0D685
 	jne	L0D6CB	;@0D688
 	or	word ptr ds:[38C4h], 10h	;@0D68A
 	db	0E9h, 0A8h, 21h	; jmp L0F83A	;@0D68F
-L0D692:	call	L0F8D7	;@0D692
+; DIR_DOT_SEQ: the .SEQ directive.
+DIR_DOT_SEQ:	call	L0F8D7	;@0D692
 	jne	L0D6CB	;@0D695
 	and	word ptr ds:[38C4h], -11h	;@0D697
 	jmp	L0F83A	;@0D69C
-L0D69F:	call	L0F8D7	;@0D69F
+; DIR_QDEBUG: the ?DEBUG directive.
+DIR_QDEBUG:	call	L0F8D7	;@0D69F
 	jne	L0D6CB	;@0D6A2
 	test	word ptr ds:[38C4h], 4008h	;@0D6A4
 	jne	L0D6CB	;@0D6AA
@@ -15013,7 +15428,8 @@ L0D71F:	call	L026B8	;@0D71F
 @@1:	pop	bx	;@0D756
 @@2:	pop	dx	;@0D757
 	ret	;@0D758
-L0D759:	db	0E8h, 9, 21h	; call L0F865	;@0D759
+; INS_CALL: the CALL instruction.
+INS_CALL:	db	0E8h, 9, 21h	; call L0F865	;@0D759
 	jne	@@3	;@0D75C
 	mov	word ptr ds:[56C6h], si	;@0D75E
 	call	L0A7C0	;@0D762
@@ -15165,7 +15581,8 @@ L0D892:	push	es	;@0D892
 	cmp	si, bx	;@0D8B1
 	jne	L0D892	;@0D8B3
 	ret	;@0D8B5
-L0D8B6:	db	0E8h, 1Eh, 20h	; call L0F8D7	;@0D8B6
+; DIR_LOCAL: the LOCAL directive.
+DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call L0F8D7	;@0D8B6
 	jne	@@2	;@0D8B9
 	db	0E8h, 0F3h, 16h	; call L0EFB1	;@0D8BB
 	call	L0D991	;@0D8BE
@@ -15244,7 +15661,8 @@ L0D991:	xor	ax, ax	;@0D991
 	mov	ax, 0FFFEh	;@0D99C
 	cwd	;@0D99F
 @@1:	ret	;@0D9A0
-L0D9A1:	db	0E8h, 33h, 1Fh	; call L0F8D7	;@0D9A1
+; DIR_ARG: the ARG directive.
+DIR_ARG:	db	0E8h, 33h, 1Fh	; call L0F8D7	;@0D9A1
 	jne	L0DA23	;@0D9A4
 L0D9A6:	db	0E8h, 8, 16h	; call L0EFB1	;@0D9A6
 	mov	dx, 2	;@0D9A9
@@ -15358,7 +15776,8 @@ L0DAD5:	push	bx	;@0DAD5
 L0DAE4:	xor	al, al	;@0DAE4
 L0DAE6:	ret	;@0DAE6
 L0DAE7:	jmp	L0ECE4	;@0DAE7
-L0DAEA:	call	L0F8D7	;@0DAEA
+; DIR_USES: the USES directive.
+DIR_USES:	call	L0F8D7	;@0DAEA
 	jne	@@3	;@0DAED
 	call	L0EFB1	;@0DAEF
 	test	byte ptr ds:[51A3h], 10h	;@0DAF2
@@ -15394,7 +15813,8 @@ L0DB17:	call	L026B8	;@0DB17
 @@2:	xor	al, al	;@0DB47
 	dec	al	;@0DB49
 @@3:	ret	;@0DB4B
-L0DB4C:	db	0E8h, 88h, 1Dh	; call L0F8D7	;@0DB4C
+; DIR_EXTRN: the EXTRN directive.
+DIR_EXTRN:	db	0E8h, 88h, 1Dh	; call L0F8D7	;@0DB4C
 	jne	@@1	;@0DB4F
 	db	0E8h, 2, 1Dh	; call L0F856	;@0DB51
 	mov	bx, 0DB60h	;@0DB54
@@ -15430,7 +15850,8 @@ L0DB65:	cmp	word ptr ds:[56CAh], 0	;@0DB65
 	call	L0125C	;@0DBAE
 	xor	al, al	;@0DBB1
 L0DBB3:	ret	;@0DBB3
-L0DBB4:	db	0E8h, 20h, 1Dh	; call L0F8D7	;@0DBB4
+; DIR_COMM: the COMM directive.
+DIR_COMM:	db	0E8h, 20h, 1Dh	; call L0F8D7	;@0DBB4
 	jne	@@1	;@0DBB7
 	db	0E8h, 9Ah, 1Ch	; call L0F856	;@0DBB9
 	mov	bx, 0DBC8h	;@0DBBC
@@ -15445,7 +15866,8 @@ L0DBB4:	db	0E8h, 20h, 1Dh	; call L0F8D7	;@0DBB4
 	db	56h, 8Bh, 3Eh, 0D8h, 56h, 0E8h, 69h, 6Eh, 8Bh, 17h, 8Bh, 77h, 2
 	db	5Bh, 58h, 8Bh, 0Eh, 0D2h, 56h, 8Bh, 3Eh, 0D4h, 56h, 8Ah, 3Eh, 0DBh
 	db	56h, 0E8h, 99h, '4^2', 0C0h, 0C3h
-L0DC32:	db	0E8h, 0A2h, 1Ch	; call L0F8D7	;@0DC32
+; DIR_GLOBAL: the GLOBAL directive.
+DIR_GLOBAL:	db	0E8h, 0A2h, 1Ch	; call L0F8D7	;@0DC32
 	jne	@@1	;@0DC35
 	db	0E8h, 1Ch, 1Ch	; call L0F856	;@0DC37
 	mov	bx, 0DC46h	;@0DC3A
@@ -15517,7 +15939,8 @@ L0DC46:	call	L0EDD5	;@0DC46
 	call	ERROR_REPORT	;@0DCFA
 	xor	al, al	;@0DCFD
 	ret	;@0DCFF
-L0DD00:	db	0E8h, 0D4h, 1Bh	; call L0F8D7	;@0DD00
+; DIR_PUBLIC: the PUBLIC directive.
+DIR_PUBLIC:	db	0E8h, 0D4h, 1Bh	; call L0F8D7	;@0DD00
 	jne	@@1	;@0DD03
 	db	0E8h, 4Eh, 1Bh	; call L0F856	;@0DD05
 	mov	bx, 0DD14h	;@0DD08
@@ -15531,7 +15954,8 @@ L0DD14:	call	L0EC83	;@0DD14
 	call	L074BB	;@0DD20
 	xor	al, al	;@0DD23
 @@1:	ret	;@0DD25
-L0DD26:	db	0E8h, 0AEh, 1Bh	; call L0F8D7	;@0DD26
+; DIR_PUBLICDLL: the PUBLICDLL directive.
+DIR_PUBLICDLL:	db	0E8h, 0AEh, 1Bh	; call L0F8D7	;@0DD26
 	jne	@@1	;@0DD29
 	db	0E8h, 28h, 1Bh	; call L0F856	;@0DD2B
 	mov	bx, 0DD3Ah	;@0DD2E
@@ -15545,7 +15969,8 @@ L0DD3A:	call	L0EC83	;@0DD3A
 	call	L07467	;@0DD46
 	xor	al, al	;@0DD49
 @@1:	ret	;@0DD4B
-L0DD4C:	db	0E8h, 88h, 1Bh	; call L0F8D7	;@0DD4C
+; DIR_ASSUME: the ASSUME directive.
+DIR_ASSUME:	db	0E8h, 88h, 1Bh	; call L0F8D7	;@0DD4C
 	jne	@@1	;@0DD4F
 	mov	bx, 0DD5Dh	;@0DD51
 	call	L0EBF9	;@0DD54
@@ -15594,7 +16019,8 @@ L0DD5D:	call	L026B8	;@0DD5D
 @@6:	mov	cx, ax	;@0DDB8
 	jmp	L07667	;@0DDBA
 @@7:	ret	;@0DDBD
-L0DDBE:	db	0E8h, 16h, 1Bh	; call L0F8D7	;@0DDBE
+; DIR_PURGE: the PURGE directive.
+DIR_PURGE:	db	0E8h, 16h, 1Bh	; call L0F8D7	;@0DDBE
 	jne	@@4	;@0DDC1
 @@1:	call	@@5	;@0DDC3
 	je	@@2	;@0DDC6
@@ -15626,7 +16052,8 @@ L0DDBE:	db	0E8h, 16h, 1Bh	; call L0F8D7	;@0DDBE
 @@7:	xor	al, al	;@0DE05
 	dec	al	;@0DE07
 @@8:	ret	;@0DE09
-L0DE0A:	db	0E8h, 49h, 1Ah	; call L0F856	;@0DE0A
+; DIR_PCT: the % directive.
+DIR_PCT:	db	0E8h, 49h, 1Ah	; call L0F856	;@0DE0A
 	call	L00905	;@0DE0D
 	call	L01D70	;@0DE10
 	push	cx	;@0DE13
@@ -15640,7 +16067,8 @@ L0DE0A:	db	0E8h, 49h, 1Ah	; call L0F856	;@0DE0A
 	call	L01E75	;@0DE21
 	pop	es	;@0DE24
 	jmp	L00928	;@0DE25
-L0DE28:	call	L0F8D7	;@0DE28
+; DIR_REPT: the REPT directive.
+DIR_REPT:	call	L0F8D7	;@0DE28
 	jne	@@3	;@0DE2B
 	call	L0A7C0	;@0DE2D
 	je	@@2	;@0DE30
@@ -15664,7 +16092,8 @@ L0DE28:	call	L0F8D7	;@0DE28
 	mov	es, word ptr ds:[56BCh]	;@0DE6C
 	jmp	L00928	;@0DE70
 @@3:	jmp	L0E083	;@0DE73
-L0DE76:	call	L0F8D7	;@0DE76
+; DIR_IRP: the IRP directive.
+DIR_IRP:	call	L0F8D7	;@0DE76
 	jne	@@4	;@0DE79
 	call	L00905	;@0DE7B
 	mov	word ptr ds:[56BCh], es	;@0DE7E
@@ -15695,7 +16124,8 @@ L0DE76:	call	L0F8D7	;@0DE76
 	call	ERROR_REPORT	;@0DEC8
 	jmp	@@1	;@0DECB
 @@4:	jmp	L0E083	;@0DECD
-L0DED0:	call	L0F8D7	;@0DED0
+; DIR_IRPC: the IRPC directive.
+DIR_IRPC:	call	L0F8D7	;@0DED0
 	jne	@@4	;@0DED3
 	call	L00905	;@0DED5
 	mov	word ptr ds:[56BCh], es	;@0DED8
@@ -15732,7 +16162,8 @@ L0DF2A:	call	L0F8D7	;@0DF2A
 	sub	si, 2	;@0DF32
 	mov	ax, dx	;@0DF35
 	jmp	short L0DF56	;@0DF37
-L0DF39:	call	L0F8D7	;@0DF39
+; DIR_MACRO: the MACRO directive.
+DIR_MACRO:	call	L0F8D7	;@0DF39
 	jne	L0DF99	;@0DF3C
 	call	L01D7A	;@0DF3E
 	jne	L0DF93	;@0DF41
@@ -15890,7 +16321,8 @@ L0E083:	mov	word ptr ds:[56EEh], 1	;@0E083
 	dec	word ptr ds:[56EEh]	;@0E0E7
 	jne	@@1	;@0E0EB
 	ret	;@0E0ED
-L0E0EE:	db	0E8h, 0E6h, 17h	; call L0F8D7	;@0E0EE
+; DIR_END: the END directive.
+DIR_END:	db	0E8h, 0E6h, 17h	; call L0F8D7	;@0E0EE
 	jne	@@5	;@0E0F1
 	call	L0A7C0	;@0E0F3
 	je	@@1	;@0E0F6
@@ -15904,7 +16336,8 @@ L0E0EE:	db	0E8h, 0E6h, 17h	; call L0F8D7	;@0E0EE
 @@3:	mov	byte ptr ds:[51A0h], 0FFh	;@0E10C
 @@4:	db	0E9h, 26h, 17h	; jmp L0F83A	;@0E111
 @@5:	jmp	L0265C	;@0E114
-L0E117:	call	L0F8D7	;@0E117
+; DIR_PROC: the PROC directive.
+DIR_PROC:	call	L0F8D7	;@0E117
 	jne	@@3	;@0E11A
 	call	L0F856	;@0E11C
 	call	L0EC83	;@0E11F
@@ -16019,7 +16452,8 @@ L0E251:	test	byte ptr ds:[51A3h], 7	;@0E251
 	je	L0E25B	;@0E256
 	call	L0EFB1	;@0E258
 L0E25B:	jmp	L0F83A	;@0E25B
-L0E25E:	call	L0F8D7	;@0E25E
+; DIR_ENDP: the ENDP directive.
+DIR_ENDP:	call	L0F8D7	;@0E25E
 	jne	L0E29D	;@0E261
 	cmp	word ptr ds:[5194h], 0	;@0E263
 	jne	L0E222	;@0E268
@@ -16042,7 +16476,8 @@ L0E291:	call	L03DEC	;@0E291
 L0E297:	mov	cx, 49h	;@0E297
 	jmp	ERROR_REPORT	;@0E29A
 L0E29D:	jmp	L0265C	;@0E29D
-L0E2A0:	call	L0F8D7	;@0E2A0
+; DIR_GROUP: the GROUP directive.
+DIR_GROUP:	call	L0F8D7	;@0E2A0
 	jne	L0E2F4	;@0E2A3
 	call	L026B8	;@0E2A5
 	jne	@@1	;@0E2A8
@@ -16313,7 +16748,8 @@ L0E602:	db	0E8h, 0D2h, 12h	; call L0F8D7	;@0E602
 	mov	cx, word ptr ds:[56BAh]	;@0E6A6
 	call	L075EC	;@0E6AA
 	db	0E9h, 8Ah, 11h	; jmp L0F83A	;@0E6AD
-L0E6B0:	call	L0F8D7	;@0E6B0
+; DIR_LABEL: the LABEL directive.
+DIR_LABEL:	call	L0F8D7	;@0E6B0
 	jne	L0E6CD	;@0E6B3
 	call	L026B8	;@0E6B5
 	jne	@@1	;@0E6B8
@@ -16365,7 +16801,8 @@ L0E6D8:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	jmp	L0F83A	;@0E725
 @@4:	mov	cx, 49h	;@0E728
 	jmp	ERROR_REPORT	;@0E72B
-L0E72E:	call	L0F8D7	;@0E72E
+; DIR_SEGMENT: the SEGMENT directive.
+DIR_SEGMENT:	call	L0F8D7	;@0E72E
 	jne	L0E74B	;@0E731
 	call	L026B8	;@0E733
 	jne	@@1	;@0E736
@@ -16559,7 +16996,8 @@ L0E92E:	test	word ptr ds:[5160h], 8	;@0E92E
 	mov	ax, word ptr ds:[56BAh]	;@0E971
 	jmp	L03FB7	;@0E974
 @@2:	ret	;@0E977
-L0E978:	db	0E8h, 5Ch, 0Fh	; call L0F8D7	;@0E978
+; DIR_ENDS: the ENDS directive.
+DIR_ENDS:	db	0E8h, 5Ch, 0Fh	; call L0F8D7	;@0E978
 	jne	L0E9CA	;@0E97B
 	call	L026B8	;@0E97D
 	jne	@@1	;@0E980
@@ -16589,7 +17027,8 @@ L0E9B6:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
 L0E9C4:	call	L0397B	;@0E9C4
 	db	0E9h, 70h, 0Eh	; jmp L0F83A	;@0E9C7
 L0E9CA:	jmp	L0265C	;@0E9CA
-L0E9CD:	call	L0F8D7	;@0E9CD
+; DIR_RECORD: the RECORD directive.
+DIR_RECORD:	call	L0F8D7	;@0E9CD
 	jne	@@1	;@0E9D0
 	call	L026B8	;@0E9D2
 	jne	@@4	;@0E9D5
@@ -16696,7 +17135,8 @@ L0EAE5:	xor	al, al	;@0EAE5
 	jne	L0EB5D	;@0EAF1
 	call	L00692	;@0EAF3
 	jmp	short L0EB24	;@0EAF6
-L0EAF8:	xor	al, al	;@0EAF8
+; DIR_STRUC: the STRUC directive.
+DIR_STRUC:	xor	al, al	;@0EAF8
 	jmp	short @@1	;@0EAFA
 	db	0B0h, 1	;@0EAFC
 @@1:	mov	byte ptr ds:[56E6h], al	;@0EAFE
@@ -17664,6 +18104,11 @@ L0F5FF:	call	far ptr L12018	;@0F5FF
 	je	@@1	;@0F62A
 	call	far ptr L100D0	;@0F62C
 	jmp	@@1	;@0F631
+; (still bytes) STATEMENT_MASM at 0F633h and STATEMENT_IDEAL at 0F77Fh, the statement
+; dispatchers that ASSEMBLE_INIT's caller puts in [5734h]: a statement's keyword symbol, less
+; the first keyword's segment ([572Eh]; Ideal mode [572Ch], past the 17 MASM-only ones), is
+; twice its number, and picks its handler (DIR_..., INS_...) from the word table at
+; DGROUP:2144h; the keywords whose symbols are in the table at 5800h go through 2114h.
 	db	0E8h, 0FDh, 5Ch, 0E8h, 37h, 27h, 51h, 0E8h, 38h, 27h, 'YuG', 8Bh	;@0F633
 	db	0D8h, 83h, 0C6h, 2, 22h, 0E4h, 74h, 3Bh, 89h, 0Eh, '0WSR', 0E8h
 	db	1Eh, 27h, 89h, 0Eh, 32h, 57h, 0E8h, 1Ch, 27h, 8Bh, 0C8h, 8Bh, 0FAh
