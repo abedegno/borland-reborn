@@ -931,7 +931,8 @@ start:	cld	;@15217
 	mov	dx, 6A0h	;@152F9
 	call	L149E8	;@152FC
 	jmp	L145FB	;@152FF
-L15302:	cmp	al, 41h	;@15302
+; TO_LOWER: AL in lower case.
+TO_LOWER:	cmp	al, 41h	;@15302
 	jb	@@1	;@15304
 	cmp	al, 5Ah	;@15306
 	ja	@@1	;@15308
@@ -1116,7 +1117,7 @@ L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 @@1:	call	L15BB9	;@1544C
 	call	L15434	;@1544F
 	je	@@2	;@15452
-	call	L15B6A	;@15454
+	call	NEXT_ARG_CHAR	;@15454
 	stosb	;@15457
 	jmp	@@1	;@15458
 @@2:	cmp	di, word ptr ds:[36FEh]	;@1545A
@@ -1133,7 +1134,7 @@ L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 	jbe	@@L15481	;@15475
 	cmp	al, 2Ch	;@15477
 	je	@@L15481	;@15479
-	call	L15B6A	;@1547B
+	call	NEXT_ARG_CHAR	;@1547B
 	stosb	;@1547E
 	jmp	@@L15470	;@1547F
 @@L15481:	cmp	di, word ptr ds:[36FEh]	;@15481
@@ -1149,21 +1150,21 @@ L15493:	call	L15BB9	;@15493
 	je	@@2	;@15498
 	cmp	al, 20h	;@1549A
 	ja	@@1	;@1549C
-	call	L15B6A	;@1549E
+	call	NEXT_ARG_CHAR	;@1549E
 	jmp	L15493	;@154A1
 @@1:	call	L1532B	;@154A3
 	je	@@3	;@154A6
 	call	L15448	;@154A8
 	je	@@4	;@154AB
-	call	L15B6A	;@154AD
+	call	NEXT_ARG_CHAR	;@154AD
 	mov	byte ptr ds:[36FDh], al	;@154B0
 	mov	ax, 3	;@154B3
 	ret	;@154B6
 @@2:	mov	ax, 0	;@154B7
 	ret	;@154BA
-@@3:	call	L15B6A	;@154BB
+@@3:	call	NEXT_ARG_CHAR	;@154BB
 	push	word ptr ds:[36FEh]	;@154BE
-	call	L15C24	;@154C2
+	call	DO_OPTION	;@154C2
 	pop	word ptr ds:[36FEh]	;@154C5
 	jmp	L15493	;@154C9
 @@4:	mov	ax, 1	;@154CB
@@ -1173,7 +1174,7 @@ L154CF:	call	L15BB9	;@154CF
 	je	@@3	;@154D4
 	cmp	al, 20h	;@154D6
 	ja	@@1	;@154D8
-	call	L15B6A	;@154DA
+	call	NEXT_ARG_CHAR	;@154DA
 	jmp	L154CF	;@154DD
 @@1:	call	L1532B	;@154DF
 	je	@@2	;@154E2
@@ -1183,9 +1184,9 @@ L154CF:	call	L15BB9	;@154CF
 	mov	byte ptr ds:[36FDh], al	;@154EC
 	mov	ax, 3	;@154EF
 	ret	;@154F2
-@@2:	call	L15B6A	;@154F3
+@@2:	call	NEXT_ARG_CHAR	;@154F3
 	push	word ptr ds:[36FEh]	;@154F6
-	call	L15C24	;@154FA
+	call	DO_OPTION	;@154FA
 	pop	word ptr ds:[36FEh]	;@154FD
 	jmp	L154CF	;@15501
 @@3:	mov	ax, 0	;@15503
@@ -1205,7 +1206,7 @@ L1550B:	push	bp	;@1550B
 	xor	si, si	;@1551F
 @@1:	push	si	;@15521
 	call	L15BB9	;@15522
-	call	L15302	;@15525
+	call	TO_LOWER	;@15525
 	call	L1541B	;@15528
 	pop	si	;@1552B
 	je	@@3	;@1552C
@@ -1224,16 +1225,16 @@ L1550B:	push	bp	;@1550B
 @@2:	sub	al, 30h	;@15547
 	mov	byte ptr [bp+si], al	;@15549
 	push	si	;@1554B
-	call	L15B6A	;@1554C
+	call	NEXT_ARG_CHAR	;@1554C
 	pop	si	;@1554F
 	inc	si	;@15550
 	jmp	@@1	;@15551
 @@3:	mov	byte ptr [bp+si], 0FFh	;@15553
 	call	L15BB9	;@15556
-	call	L15302	;@15559
+	call	TO_LOWER	;@15559
 	cmp	al, 68h	;@1555C
 	jne	@@4	;@1555E
-	call	L15B6A	;@15560
+	call	NEXT_ARG_CHAR	;@15560
 	mov	bl, 10h	;@15563
 	jmp	short @@5	;@15565
 @@4:	cmp	bl, 10h	;@15567
@@ -1843,7 +1844,9 @@ L15B3D:	push	di	;@15B3D
 	pop	es	;@15B67
 	pop	di	;@15B68
 	ret	;@15B69
-L15B6A:	mov	al, byte ptr ds:[36FCh]	;@15B6A
+; NEXT_ARG_CHAR: the next character of the arguments (the command line, or an @file or the
+; configuration file being read).
+NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	and	al, al	;@15B6D
 	jne	@@2	;@15B6F
 @@1:	push	ds	;@15B71
@@ -1867,7 +1870,7 @@ L15B6A:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	pop	dx	;@15B97
 	pop	cx	;@15B98
 	pop	bx	;@15B99
-	jne	L15B6A	;@15B9A
+	jne	NEXT_ARG_CHAR	;@15B9A
 	xor	al, al	;@15B9C
 	ret	;@15B9E
 @@4:	push	bx	;@15B9F
@@ -1878,7 +1881,7 @@ L15B6A:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	pop	dx	;@15BA8
 	pop	cx	;@15BA9
 	pop	bx	;@15BAA
-	jmp	L15B6A	;@15BAB
+	jmp	NEXT_ARG_CHAR	;@15BAB
 @@5:	pop	ds	;@15BAD
 	push	bx	;@15BAE
 	push	cx	;@15BAF
@@ -1892,10 +1895,12 @@ L15BB9:	mov	al, byte ptr ds:[36FCh]	;@15BB9
 	and	al, al	;@15BBC
 	je	@@1	;@15BBE
 	ret	;@15BC0
-@@1:	call	L15B6A	;@15BC1
+@@1:	call	NEXT_ARG_CHAR	;@15BC1
 	mov	byte ptr ds:[36FCh], al	;@15BC4
 	ret	;@15BC7
-L15BC8:	mov	bx, word ptr cs:[si]	;@15BC8
+; FIND_OPTION: jump to the handler of the option letter AL in the table at CS:SI (OPTIONS):
+; the table's first word is the handler of a letter it does not have.
+FIND_OPTION:	mov	bx, word ptr cs:[si]	;@15BC8
 	mov	cl, byte ptr cs:[si+2]	;@15BCB
 	xor	ch, ch	;@15BCF
 @@1:	add	si, 3	;@15BD1
@@ -1939,46 +1944,120 @@ L15C11:	push	ds	;@15C11
 	pop	ds	;@15C1D
 	mov	byte ptr ds:[36DBh], 0	;@15C1E
 	ret	;@15C23
-L15C24:	mov	al, byte ptr ds:[36D9h]	;@15C24
+; DO_OPTION: one option after the switch character: its letter, lower case, to FIND_OPTION.
+DO_OPTION:	mov	al, byte ptr ds:[36D9h]	;@15C24
 	mov	byte ptr ds:[3708h], al	;@15C27
 	push	es	;@15C2A
-	call	L15B6A	;@15C2B
-	call	L15302	;@15C2E
+	call	NEXT_ARG_CHAR	;@15C2B
+	call	TO_LOWER	;@15C2E
 	mov	byte ptr ds:[3709h], al	;@15C31
-	mov	si, 16B6h	;@15C34
-	call	L15BC8	;@15C37
+	mov	si, offset OPTIONS	;@15C34
+	call	FIND_OPTION	;@15C37
 	pop	es	;@15C3A
 	jb	@@1	;@15C3B
 	ret	;@15C3D
 @@1:	mov	byte ptr ds:[1Dh], 1	;@15C3E
 	jmp	L14600	;@15C43
-	db	1, 17h, 18h, 0, 0Fh, 17h, 61h, 17h, 17h, 62h, 1Dh, 17h, 63h, 2Ch	;@15C46
-	db	17h, 64h, 32h, 17h, 65h, 37h, 17h, 68h, 3Dh, 17h, 69h, 48h, 17h
-	db	6Ah, 4Bh, 17h, 6Bh, 50h, 17h, 6Ch, 97h, 17h, 6Dh, 0B9h, 17h, 6Eh
-	db	27h, 18h, 6Fh, 2Dh, 18h, 70h, 44h, 18h, 71h, 50h, 18h, 72h, 55h
-	db	18h, 73h, 5Dh, 18h, 74h, 64h, 18h, 76h, 69h, 18h, 77h, 6Bh, 18h
-	db	78h, 6Eh, 18h, 7Ah, 73h, 18h, 3Fh, 3Dh, 17h, 0C6h, 6, 0Ah, 37h
-	db	0, 0BAh, 0C1h, 6, 0BEh, 8, 37h, 0E9h, 45h, 0FFh, 0BAh, 0DBh, 6
-	db	0E8h, 43h, 0EDh, 0F9h, 0C3h, 0B8h, 10h, 0, 0E9h, 9Dh, 1, 0C7h
-	db	6, 0FEh, 36h, 0ADh, 37h, 0E8h, 55h, 0F8h, 72h, 1, 0C3h, 0E9h, 7Ch
-	db	1, 0B8h, 20h, 0, 0E9h, 88h, 1, 0B0h, 1, 0E9h, 0CDh, 1
-L15CC7:	mov	ax, 240h	;@15CC7
+; OPTIONS: the command-line options, for FIND_OPTION: the handler of an unknown letter, the
+; count of entries (24), then each entry's letter and handler; the first is the end of the
+; argument (no letter after the switch character). /b and /v are not on the help screen.
+OPTIONS	dw	OPT_BAD_SWITCH	;@15C46
+	db	24	;@15C48
+	db	0	;@15C49
+	dw	OPT_NO_LETTER
+	db	'a'	;@15C4C
+	dw	OPT_A
+	db	'b'	;@15C4F
+	dw	OPT_B
+	db	'c'	;@15C52
+	dw	OPT_C
+	db	'd'	;@15C55
+	dw	OPT_D
+	db	'e'	;@15C58
+	dw	OPT_E
+	db	'h'	;@15C5B
+	dw	OPT_HELP
+	db	'i'	;@15C5E
+	dw	OPT_I
+	db	'j'	;@15C61
+	dw	OPT_J
+	db	'k'	;@15C64
+	dw	OPT_K
+	db	'l'	;@15C67
+	dw	OPT_L
+	db	'm'	;@15C6A
+	dw	OPT_M
+	db	'n'	;@15C6D
+	dw	OPT_N
+	db	'o'	;@15C70
+	dw	OPT_O
+	db	'p'	;@15C73
+	dw	OPT_P
+	db	'q'	;@15C76
+	dw	OPT_Q
+	db	'r'	;@15C79
+	dw	OPT_R
+	db	's'	;@15C7C
+	dw	OPT_S
+	db	't'	;@15C7F
+	dw	OPT_T
+	db	'v'	;@15C82
+	dw	OPT_V
+	db	'w'	;@15C85
+	dw	OPT_W
+	db	'x'	;@15C88
+	dw	OPT_X
+	db	'z'	;@15C8B
+	dw	OPT_Z
+	db	'?'	;@15C8E
+	dw	OPT_HELP
+; OPT_BAD_SWITCH: an unknown option letter: "**Fatal** Bad switch: ".
+OPT_BAD_SWITCH:	mov	byte ptr ds:[370Ah], 0	;@15C91
+	mov	dx, 6C1h	;@15C96
+	mov	si, 3708h	;@15C99
+	jmp	L15BE4	;@15C9C
+; OPT_NO_LETTER: a switch character with nothing after it: "**Fatal** Missing switch character".
+OPT_NO_LETTER:	mov	dx, 6DBh	;@15C9F
+	call	L149E8	;@15CA2
+	stc	;@15CA5
+	ret	;@15CA6
+; OPT_A: the option /a: alphabetic segment order.
+OPT_A:	mov	ax, 10h	;@15CA7
+	jmp	L15E4A	;@15CAA
+; OPT_B: the option /b: not in the help screen.
+OPT_B:	mov	word ptr ds:[36FEh], 37ADh	;@15CAD
+	call	L1550B	;@15CB3
+	jb	@@L15CB9	;@15CB6
+	ret	;@15CB8
+@@L15CB9:	db	0E9h, 7Ch, 1	; jmp 0x18a8	;@15CB9
+; OPT_C: the option /c: cross-reference in the listing.
+OPT_C:	mov	ax, 20h	;@15CBC
+	jmp	L15E4A	;@15CBF
+; OPT_D: the option /d: define a symbol.
+OPT_D:	mov	al, 1	;@15CC2
+	jmp	L15E94	;@15CC4
+; OPT_E: the option /e: emulated floating point.
+OPT_E:	mov	ax, 240h	;@15CC7
 	jmp	L15E4A	;@15CCA
-	call	PRINT_BANNER	;@15CCD
+; OPT_HELP: the option /h, /?: help.
+OPT_HELP:	call	PRINT_BANNER	;@15CCD
 	mov	dx, 75Eh	;@15CD0
 	call	L149E8	;@15CD3
 	stc	;@15CD6
 	ret	;@15CD7
-	jmp	L15E5B	;@15CD8
-	mov	al, 0	;@15CDB
+; OPT_I: the option /i: include path.
+OPT_I:	jmp	L15E5B	;@15CD8
+; OPT_J: the option /j: jam in a directive.
+OPT_J:	mov	al, 0	;@15CDB
 	jmp	L15E94	;@15CDD
-	call	L15B6A	;@15CE0
+; OPT_K: the option /k: hash table capacity (/kh#).
+OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	xor	ah, ah	;@15CE3
 	mov	word ptr ds:[370Ah], ax	;@15CE5
 	mov	word ptr ds:[36FEh], 37ADh	;@15CE8
 	mov	bx, ax	;@15CEE
 	mov	al, byte ptr ds:[370Ah]	;@15CF0
-	call	L15302	;@15CF3
+	call	TO_LOWER	;@15CF3
 	cmp	al, 68h	;@15CF6
 	je	@@L15D01	;@15CF8
 	cmp	al, 73h	;@15CFA
@@ -1999,11 +2078,12 @@ L15CC7:	mov	ax, 240h	;@15CC7
 	clc	;@15D22
 	ret	;@15D23
 @@L15D24:	db	0E9h, 11h, 1	; jmp 0x18a8	;@15D24
-	call	L15BB9	;@15D27
-	call	L15302	;@15D2A
+; OPT_L: the option /l: listing (/la expanded).
+OPT_L:	call	L15BB9	;@15D27
+	call	TO_LOWER	;@15D2A
 	cmp	al, 61h	;@15D2D
 	jne	@@L15D3E	;@15D2F
-	call	L15B6A	;@15D31
+	call	NEXT_ARG_CHAR	;@15D31
 	mov	ax, 8000h	;@15D34
 	call	L15E4A	;@15D37
 	mov	ax, ds	;@15D3A
@@ -2013,8 +2093,9 @@ L15CC7:	mov	ax, 240h	;@15CC7
 	call	L1530D	;@15D44
 	clc	;@15D47
 	ret	;@15D48
-L15D49:	call	L15BB9	;@15D49
-	call	L15302	;@15D4C
+; OPT_M: the option /m: case sensitivity, symbol length and passes (/ml /mx /mu /mv# /m#).
+OPT_M:	call	L15BB9	;@15D49
+	call	TO_LOWER	;@15D4C
 	cmp	al, 6Ch	;@15D4F
 	je	@@3	;@15D51
 	cmp	al, 75h	;@15D53
@@ -2033,23 +2114,23 @@ L15D49:	call	L15BB9	;@15D49
 	mov	word ptr es:[di+4], ax	;@15D70
 	clc	;@15D74
 	ret	;@15D75
-@@3:	call	L15B6A	;@15D76
+@@3:	call	NEXT_ARG_CHAR	;@15D76
 	xor	ah, ah	;@15D79
 	mov	word ptr ds:[370Ah], ax	;@15D7B
 	mov	ax, 2	;@15D7E
 	jmp	L15E4A	;@15D81
-@@4:	call	L15B6A	;@15D84
+@@4:	call	NEXT_ARG_CHAR	;@15D84
 	xor	ah, ah	;@15D87
 	mov	word ptr ds:[370Ah], ax	;@15D89
 	mov	bx, 0FFFCh	;@15D8C
 	xor	ax, ax	;@15D8F
 	jmp	L15E4D	;@15D91
-@@5:	call	L15B6A	;@15D94
+@@5:	call	NEXT_ARG_CHAR	;@15D94
 	xor	ah, ah	;@15D97
 	mov	word ptr ds:[370Ah], ax	;@15D99
 	mov	ax, 1	;@15D9C
 	jmp	L15E4A	;@15D9F
-@@6:	call	L15B6A	;@15DA2
+@@6:	call	NEXT_ARG_CHAR	;@15DA2
 	call	L1550B	;@15DA5
 	jae	@@7	;@15DA8
 	mov	ax, 20h	;@15DAA
@@ -2057,45 +2138,56 @@ L15D49:	call	L15BB9	;@15D49
 	mov	word ptr es:[di+6], ax	;@15DB1
 	clc	;@15DB5
 	ret	;@15DB6
-L15DB7:	mov	ax, 80h	;@15DB7
+; OPT_N: the option /n: no symbol tables in the listing.
+OPT_N:	mov	ax, 80h	;@15DB7
 	jmp	L15E4A	;@15DBA
-	call	L15BB9	;@15DBD
-	call	L15302	;@15DC0
+; OPT_O: the option /o: overlay object code (/op Phar Lap fixups).
+OPT_O:	call	L15BB9	;@15DBD
+	call	TO_LOWER	;@15DC0
 	cmp	al, 70h	;@15DC3
 	je	@@L15DCC	;@15DC5
 	mov	ax, 800h	;@15DC7
 	jmp	short L15E4A	;@15DCA
-@@L15DCC:	call	L15B6A	;@15DCC
+@@L15DCC:	call	NEXT_ARG_CHAR	;@15DCC
 	mov	ax, 100h	;@15DCF
 	jmp	short L15E4A	;@15DD2
-	mov	bx, 51h	;@15DD4
+; OPT_P: the option /p: the protected-mode CS override check.
+OPT_P:	mov	bx, 51h	;@15DD4
 	mov	si, 5Eh	;@15DD7
 	mov	cx, 3	;@15DDA
 	db	0E9h, 6Fh, 1	;@15DDD
-	mov	ax, 4	;@15DE0
+; OPT_Q: the option /q: only the records needed for linking.
+OPT_Q:	mov	ax, 4	;@15DE0
 	jmp	short L15E4A	;@15DE3
-	mov	bx, 0FDFFh	;@15DE5
+; OPT_R: the option /r: real floating point.
+OPT_R:	mov	bx, 0FDFFh	;@15DE5
 	mov	ax, 40h	;@15DE8
 	jmp	short L15E4D	;@15DEB
-	mov	bx, 0FFEFh	;@15DED
+; OPT_S: the option /s: source segment order.
+OPT_S:	mov	bx, 0FFEFh	;@15DED
 	xor	ax, ax	;@15DF0
 	jmp	short L15E4D	;@15DF2
-	mov	ax, 400h	;@15DF4
+; OPT_T: the option /t: terse: no messages on success.
+OPT_T:	mov	ax, 400h	;@15DF4
 	jmp	short L15E4A	;@15DF7
-	clc	;@15DF9
+; OPT_V: the option /v: not in the help screen.
+OPT_V:	clc	;@15DF9
 	ret	;@15DFA
-	jmp	L15EF9	;@15DFB
-	mov	ax, 1000h	;@15DFE
+; OPT_W: the option /w: warning level and warnings (/w0 /w1 /w2 /w-xxx /w+xxx).
+OPT_W:	jmp	L15EF9	;@15DFB
+; OPT_X: the option /x: false conditionals in the listing.
+OPT_X:	mov	ax, 1000h	;@15DFE
 	jmp	short L15E4A	;@15E01
-	call	L15BB9	;@15E03
+; OPT_Z: the option /z: the source line with error messages.
+OPT_Z:	call	L15BB9	;@15E03
 	call	L1541B	;@15E06
 	jne	L15E10	;@15E09
 	mov	ax, 2000h	;@15E0B
 	jmp	short L15E4A	;@15E0E
-L15E10:	call	L15B6A	;@15E10
+L15E10:	call	NEXT_ARG_CHAR	;@15E10
 	xor	ah, ah	;@15E13
 	mov	word ptr ds:[370Ah], ax	;@15E15
-	call	L15302	;@15E18
+	call	TO_LOWER	;@15E18
 	cmp	al, 64h	;@15E1B
 	je	@@1	;@15E1D
 	cmp	al, 69h	;@15E1F
@@ -2153,7 +2245,7 @@ L15E94:	push	ax	;@15E94
 	call	L15BB9	;@15EAF
 	cmp	al, 3Dh	;@15EB2
 	jne	L15EDB	;@15EB4
-	call	L15B6A	;@15EB6
+	call	NEXT_ARG_CHAR	;@15EB6
 	mov	si, 85h	;@15EB9
 	mov	di, 37ADh	;@15EBC
 	call	L15318	;@15EBF
@@ -2196,14 +2288,14 @@ L15EF9:	call	L15BB9	;@15EF9
 	db	0EBh, 2Dh	;@15F20
 @@L15F22:	add	si, 2	;@15F22
 @@L15F25:	push	si	;@15F25
-	call	L15B6A	;@15F26
+	call	NEXT_ARG_CHAR	;@15F26
 	pop	si	;@15F29
 @@L15F2A:	mov	di, 56h	;@15F2A
 @@L15F2D:	push	si	;@15F2D
 	call	L15BB9	;@15F2E
 	call	L1541B	;@15F31
 	db	74h, 0Dh	;@15F34
-	call	L15B6A	;@15F36
+	call	NEXT_ARG_CHAR	;@15F36
 	pop	si	;@15F39
 	db	81h, 0FFh, 59h, 0	;@15F3A
 	je	@@L15F46	;@15F3E
