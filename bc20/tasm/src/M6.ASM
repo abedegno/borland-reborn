@@ -258,7 +258,7 @@ DGROUP	group	DATA,BSS
 	extrn	OBJ_DATA_FIXUP_8:far
 	extrn	OBJ_DATA_FIXUP_4:far
 	extrn	OBJ_DATA_FIXUP_5:far
-	extrn	OBJ_DATA_ITER:far
+	extrn	OBJ_DATA_ENTRY_1:far
 	extrn	L12502:far
 	extrn	NEW_OBJ_DOSSEG:far
 	extrn	NEW_OBJ_INCLUDELIB:far
@@ -1033,7 +1033,7 @@ L03B25:	test	byte ptr ds:[38D7h], 3	;@03B25
 L03B34:	test	byte ptr ds:[38D7h], 3	;@03B34
 	jne	@@1	;@03B39
 	push	si	;@03B3B
-	call	far ptr OBJ_DATA_ITER	;@03B3C
+	call	far ptr OBJ_DATA_ENTRY_1	;@03B3C
 	pop	si	;@03B41
 @@1:	ret	;@03B42
 ; QDEBUG_B: the ?DEBUG option B.

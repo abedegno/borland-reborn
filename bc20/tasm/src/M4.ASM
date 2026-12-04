@@ -29,7 +29,7 @@ DGROUP	group	DATA,BSS
 	public	OBJ_DATA_FIXUP_8
 	public	OBJ_DATA_FIXUP_4
 	public	OBJ_DATA_FIXUP_5
-	public	OBJ_DATA_ITER
+	public	OBJ_DATA_ENTRY_1
 	public	L12502
 	public	NEW_OBJ_DOSSEG
 	public	NEW_OBJ_INCLUDELIB
@@ -404,8 +404,8 @@ L1238A:	cmp	word ptr ds:[4FF8h], 0	;@1238A
 	pop	es	;@12472
 	ret	;@12473
 ; OBJ_DATA_FIXUP, OBJ_DATA_FIXUP_6, OBJ_DATA_FIXUP_7, OBJ_DATA_FIXUP_8, OBJ_DATA_FIXUP_4,
-; OBJ_DATA_FIXUP_5, OBJ_DATA_ITER: entries of a segment's data stream: fixups of each kind (the
-; entry's first byte), and an iterated block.
+; OBJ_DATA_FIXUP_5, OBJ_DATA_ENTRY_1: entries of a segment's data stream, by kind (the entry's
+; first byte: 0 and 4-8 fixups of each kind, 1 a mark of one byte).
 OBJ_DATA_FIXUP:	push	ax	;@12474
 	push	cx	;@12475
 	mov	cx, 4	;@12476
@@ -494,7 +494,7 @@ OBJ_DATA_FIXUP_5:	mov	cx, 5	;@124E8
 	mov	ax, dx	;@124F4
 	stosw	;@124F6
 	retf	;@124F7
-OBJ_DATA_ITER:	mov	cx, 1	;@124F8
+OBJ_DATA_ENTRY_1:	mov	cx, 1	;@124F8
 	call	OBJ_DATA_ROOM	;@124FB
 	mov	al, 1	;@124FE
 	stosb	;@12500
