@@ -1,12 +1,13 @@
 # tools/gen: how src/ was generated
 
-`exegen.py` writes TASM source for the modules of an EXE from a spec; `spec.py` and
-`spec2.py` are TASM.EXE's (segments, entry points, the seven modules, the interleaving of
-segment pieces that gives TASM.EXE's relocation order). `post.py` wraps far calls to labels
-of the same segment in `nosmart`/`smart` so that TASM keeps them far. Run from this
-directory:
+`tasm.py` is TASM.EXE's spec for [../../../tools/genloop.py](../../../tools/genloop.py): its
+segments, the entry points (with `cands.json`, the handler-table and constant entries), the
+seven modules and the interleaving of segment pieces that gives TASM.EXE's relocation order,
+and the `nosmart` wrapping of far calls to labels of the same segment. `tasm.fb` is its
+fallback list. From bc20/tasm:
 
-    MARK=1 python3 exegen.py spec2.py OUTDIR FALLBACKS.txt && python3 post.py OUTDIR/M1.ASM ...
+    ../../.venv/bin/python ../tools/genloop.py tools/gen/tasm.py --check
 
-The files in src/ are this output; they are kept as source from now on (names and comments
-are added there, not here).
+regenerates src/M1..M7 and compares them with the committed files. Once names and comments
+are added in src/, the check stops matching by design; the spec stays as the record of the
+draft.

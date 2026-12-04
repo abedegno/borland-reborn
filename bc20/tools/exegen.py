@@ -2,7 +2,8 @@
 Addresses are linear offsets into the load image; each segment has a frame (paragraph)."""
 import capstone, sys, struct, re, os, bisect
 from capstone import x86
-spec = {}; exec(open(sys.argv[1]).read(), spec)
+spec = {'SPEC_DIR': os.path.dirname(os.path.abspath(sys.argv[1])), '__file__': os.path.abspath(sys.argv[1])}
+exec(open(sys.argv[1]).read(), spec)
 OUT = sys.argv[2]
 FB = set(int(x, 16) for x in open(sys.argv[3]).read().split()) if len(sys.argv) > 3 and os.path.exists(sys.argv[3]) else set()
 _e = open(spec['EXE'], 'rb').read(); _h = struct.unpack_from('<H', _e, 8)[0] * 16; IMG = _e[_h:] + bytes(0x10000)
@@ -105,8 +106,10 @@ for seg in SEGS:
             i = traced.get(a) or dec(a, seg)
             if i is not None and a not in traced and (a + i.size > e0 or any(a < x < a + i.size for x in starts)): i = None
             if i is None or a in FB:
-                n = i.size if (i is not None and a in FB) else 1
+                n = min(i.size, e0 - a) if (i is not None and a in FB) else 1
                 items.append((a, n, 'db', i)); a += n; continue
+            if a + i.size > e0:
+                items.append((a, e0 - a, 'db', i)); a = e0; continue
             items.append((a, i.size, 'ins', i)); a += i.size
             if i.bytes[0] == 0xE8 and i.operands and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
                 n = 1 + B(a)[0]; items.append((a, n, 'data', None)); a += n
@@ -426,7 +429,8 @@ else:
                 if rs and not any(B(r)[0] in (0x9a, 0xea) or r in RELOCS or (r - 2) in RELOCS for r in rs): typ = 'near'
             if c in SEGSTART: typ = 'byte'
             head.append('\textrn\t%s:%s' % (lab[c], typ))
-        tail = [spec.get('TAIL', '\tend') if any(l.startswith('start:') for l in o) else '\tend']
+        has_start = [any(l.startswith('start:') for l in b[0]) for b in bodies]
+        tail = [spec.get('TAIL', '\tend') if (has_start[k] if any(has_start) else k == 0) else '\tend']
         if f in spec.get('EXTRN_AT_END', ()):
             ex = [l for l in head if l.startswith('\textrn')]
             head = [l for l in head if not l.startswith('\textrn')]

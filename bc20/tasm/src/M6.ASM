@@ -13185,7 +13185,7 @@ L0C3A6:	mov	al, 0AEh	;@0C3A6
 	jmp	short L0C3CF	;@0C3A8
 L0C3AA:	mov	al, 0F9h	;@0C3AA
 	jmp	short L0C3CF	;@0C3AC
-L0C3AE:	mov	al, 0FDh	; "Assembling file:   "	;@0C3AE
+L0C3AE:	mov	al, 0FDh	;@0C3AE
 	jmp	short L0C3CF	;@0C3B0
 L0C3B2:	mov	al, 0FBh	;@0C3B2
 	jmp	short L0C3CF	;@0C3B4

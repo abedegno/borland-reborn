@@ -44,7 +44,7 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
   - M3 and M3B are the rest.
   M1 declares all the code segments, empty, in image order. That is a draft device: it
   fixes the segment order, which the original got some other way.
-- **The fixups of M1** need [tools/revfix.py](tools/revfix.py), because M1 is still
+- **The fixups of M1** need [../tools/revfix.py](../tools/revfix.py), because M1 is still
   assembler: it re-cuts M1.OBJ's data records where BCC cut them and sorts each record's
   fixups in descending order, as BCC writes them. It goes away when M1 is written as C.
 - **Data.** C0's `_DATA` is 91h bytes; the loader's own data follows it, byte-aligned, before
@@ -68,7 +68,7 @@ didn't ship.
 How they are built:
 - **Assembled and linked:** TASM 2.51 assembles [src/ovy/](src/ovy/), and TLINK 4.0 links it
   into a DOS program holding the image and the overlay block.
-- **Our YO writer:** [tools/mz2yo.py](tools/mz2yo.py) adds the header and the descriptor table.
+- **Our YO writer:** [../tools/mz2yo.py](../tools/mz2yo.py) adds the header and the descriptor table.
   The descriptors and the header's start-up values are written out in
   [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) and [tools/bccx_ovy.py](tools/bccx_ovy.py).
   This is a native difference: the tool is ours, not Borland's.
@@ -87,5 +87,4 @@ The sources are a first draft, thinner than the loaders':
   its 51,000 lines.
 - Next: decode both against the real-mode sources they were built from.
 
-[tools/gen/](tools/gen/) has the generators (exegen_ovy.py, for the OVY drafts, cuts byte runs at segment ends) and the specs that produced the drafts. The specs
-were run from a scratch directory and name their paths there.
+[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py, tlinkx_ovy.py and bccx_ovy.py: the others) and compares it with the committed source.

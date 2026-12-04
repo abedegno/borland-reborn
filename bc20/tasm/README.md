@@ -37,4 +37,4 @@ tools/build.py`).
   near call. In the original those calls crossed module boundaries; here the few that stay
   inside one module are wrapped in `nosmart` / `smart`.
 
-[tools/gen/](tools/gen/) has the generator and the specs that produced the first draft.
+[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasm.py --check` regenerates src/ and compares it with the committed source.

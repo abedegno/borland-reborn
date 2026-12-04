@@ -31,7 +31,7 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
 - **The NE file: our own writer.** TLINK 4.0 writes NE files (`/Twe`), but not this one.
   TASMX.EXE has the NE header at a 512-byte boundary, the stub's size field ending where the
   NE header's tables end, NE flags 02h, and a checksum. That is Microsoft LINK 5.10's layout
-  (the header's linker version is 5.10). [tools/mz2ne.py](tools/mz2ne.py) writes it from the
+  (the header's linker version is 5.10). [../tools/mz2ne.py](../tools/mz2ne.py) writes it from the
   DOS program and the stub, as follows:
   - each place the DOS program's relocation table names becomes a selector fixup;
   - there is one relocation record for each pair of segments, its places chained from the
@@ -39,6 +39,4 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   - the checksum is the 32-bit sum of the file's doublewords.
   This is a native difference: Borland built the file with another linker, which we don't
   have.
-- [tools/gen/](tools/gen/) has the generator, the specs, and `ne2mz.py`, which made the DOS
-  image of TASMX.EXE's segments that the draft was generated and checked against. The specs
-  were run from a scratch directory and name their paths there.
+- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py --check` regenerates src/TASMX.ASM (stub.py: src/STUB.ASM) and compares it with the committed source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.

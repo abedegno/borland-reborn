@@ -7,7 +7,7 @@ original tools and our NE writer, then compare it with Borland's.
    DPMILOAD.EXE, or TASM.EXE when there is no DPMI host).
 2. TASM 2.51 assembles src/TASMX.ASM and TLINK 4.0 links it as a DOS program: the five
    segments of the protected-mode assembler, one after another.
-3. tools/mz2ne.py writes the New Executable from the two, with the segments, entry point
+3. ../tools/mz2ne.py writes the New Executable from the two, with the segments, entry point
    and names of tools/necfg.py. TLINK 4.0 can write NE files itself (/Twe), but not this
    layout: TASMX.EXE's header is what Microsoft's LINK 5.10 writes (the NE header at a
    512-byte boundary, the stub's size field ending at the NE tables, a checksum). The NE
@@ -47,7 +47,7 @@ def main():
     stub = link('STUB')
     prog = link('TASMX')
     out = os.path.join(B, 'TASMX.EXE')
-    subprocess.run([sys.executable, os.path.join(R, 'tools', 'mz2ne.py'), os.path.join(R, 'tools', 'necfg.py'),
+    subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2ne.py'), os.path.join(R, 'tools', 'necfg.py'),
                     prog, stub, out], check=True)
     if open(out, 'rb').read() == open(ORIGINAL, 'rb').read():
         print('TASMX.EXE: byte-identical to the original (SHA-256 %s)' % hashlib.sha256(open(out, 'rb').read()).hexdigest())
