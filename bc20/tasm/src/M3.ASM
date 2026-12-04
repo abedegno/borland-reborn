@@ -19,10 +19,10 @@ DGROUP	group	DATA,BSS
 	public	L0028D
 	public	L002A1
 	public	L002C8
-	public	L002EE
+	public	XREF_WRITE_FAILED
 	public	L00319
 	public	L00351
-	public	L003A8
+	public	FATAL_FILE_ERROR
 	public	L003D0
 	public	ADD_SYMBOL_KIND_0B
 	public	FIND_OR_ADD_SYMBOL
@@ -2187,7 +2187,7 @@ L002AC:	mov	di, dx	;@002AC
 	add	cl, byte ptr es:[6]	;@002C2
 	ret	;@002C7
 L002C8:	mov	si, 2CEh	;@002C8
-	jmp	L003A8	;@002CB
+	jmp	FATAL_FILE_ERROR	;@002CB
 L002CE:	mov	es, ax	;@002CE
 	test	byte ptr es:[7], 80h	;@002D0
 	jne	@@1	;@002D6
@@ -2198,10 +2198,12 @@ L002CE:	mov	es, ax	;@002CE
 	jne	@@2	;@002E6
 	jmp	L0752A	;@002E8
 @@2:	jmp	L07533	;@002EB
-L002EE:	test	word ptr ds:[38C4h], 800h	;@002EE
+; XREF_WRITE_FAILED: a write to the cross-reference file failed: "Error writing cross-reference
+; file".
+XREF_WRITE_FAILED:	test	word ptr ds:[38C4h], 800h	;@002EE
 	je	L0030F	;@002F4
 	mov	si, 2FCh	;@002F6
-	jmp	L003A8	;@002F9
+	jmp	FATAL_FILE_ERROR	;@002F9
 L002FC:	mov	es, ax	;@002FC
 	test	byte ptr es:[7], 90h	;@002FE
 	jne	L0030F	;@00304
@@ -2212,7 +2214,7 @@ L00310:	mov	dx, ax	;@00310
 	mov	ax, word ptr es:[0Ch]	;@00312
 	jmp	L0753C	;@00316
 L00319:	mov	si, 31Fh	;@00319
-	jmp	L003A8	;@0031C
+	jmp	FATAL_FILE_ERROR	;@0031C
 L0031F:	mov	es, ax	;@0031F
 	mov	al, byte ptr es:[7]	;@00321
 	test	al, 20h	;@00325
@@ -2237,7 +2239,7 @@ L0031F:	mov	es, ax	;@0031F
 L00349:	mov	word ptr es:[0Eh], 0	;@00349
 	ret	;@00350
 L00351:	mov	si, 356h	;@00351
-	jmp	short L003A8	;@00354
+	jmp	short FATAL_FILE_ERROR	;@00354
 L00356:	mov	es, ax	;@00356
 	mov	dx, ax	;@00358
 	mov	al, byte ptr es:[7]	;@0035A
@@ -2275,7 +2277,8 @@ L00356:	mov	es, ax	;@00356
 @@3:	pop	es	;@0039F
 @@4:	mov	word ptr es:[0Eh], 0	;@003A0
 	ret	;@003A7
-L003A8:	mov	word ptr ds:[39B4h], si	;@003A8
+; FATAL_FILE_ERROR: the fatal file error SI: noted ([39B4h]), and the files closed.
+FATAL_FILE_ERROR:	mov	word ptr ds:[39B4h], si	;@003A8
 	mov	es, word ptr ds:[399Eh]	;@003AC
 	xor	bx, bx	;@003B0
 	mov	cx, word ptr ds:[39A2h]	;@003B2

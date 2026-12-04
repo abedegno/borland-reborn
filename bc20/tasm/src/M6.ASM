@@ -50,7 +50,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0028D:near
 	extrn	L002A1:near
 	extrn	L002C8:near
-	extrn	L002EE:near
+	extrn	XREF_WRITE_FAILED:near
 	extrn	L00319:far
 	extrn	L00351:far
 	extrn	L003D0:near
@@ -186,7 +186,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0FDA5:far
 	extrn	L0FDBE:far
 	extrn	L0FF1A:far
-	extrn	L0FF43:far
+	extrn	LIST_TABLES:far
 	extrn	L0FFD1:far
 	extrn	L0FFFF:far
 	extrn	L10007:far
@@ -18252,7 +18252,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	mov	word ptr ds:[5166h], ax	;@0F161
 	mov	ax, word ptr ds:[38CEh]	;@0F164
 	mov	word ptr ds:[5198h], ax	;@0F167
-	db	0E8h, 0E6h, 2	; call L0F453	;@0F16A
+	db	0E8h, 0E6h, 2	; call SET_DATE_TIME_EQUATES	;@0F16A
 	mov	bx, word ptr ds:[58AEh]	;@0F16D
 	call	far ptr L1148D	;@0F171
 	mov	word ptr ds:[58A8h], ax	;@0F176
@@ -18309,7 +18309,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	jmp	@@7	;@0F228
 @@10:	and	byte ptr ds:[38D7h], 0E3h	;@0F22A
 	call	L002C8	;@0F22F
-	call	L002EE	;@0F232
+	call	XREF_WRITE_FAILED	;@0F232
 	and	byte ptr ds:[38D7h], 0FDh	;@0F235
 	db	0E9h, 93h, 0	; jmp @@16	;@0F23A
 @@11:	call	far ptr L12787	;@0F23D
@@ -18345,7 +18345,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	call	far ptr L12787	;@0F2AE
 	test	byte ptr ds:[38D7h], 10h	;@0F2B3
 	je	@@15	;@0F2B8
-	call	far ptr L0FF43	;@0F2BA
+	call	far ptr LIST_TABLES	;@0F2BA
 	xor	al, al	;@0F2BF
 	mov	byte ptr ds:[38D7h], al	;@0F2C1
 	mov	byte ptr ds:[58B7h], al	;@0F2C4
@@ -18379,7 +18379,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	mov	si, 0F5E5h	;@0F32C
 	mov	di, 0F5FFh	;@0F32F
 	call	L044CB	;@0F332
-	call	far ptr L0FF43	;@0F335
+	call	far ptr LIST_TABLES	;@0F335
 	xor	al, al	;@0F33A
 	mov	byte ptr ds:[38D7h], al	;@0F33C
 	mov	byte ptr ds:[58B7h], al	;@0F33F
@@ -18467,7 +18467,9 @@ L0F435:	mov	cl, 4	;@0F435
 	jbe	@@1	;@0F44B
 	call	far ptr L0FAA6	;@0F44D
 @@1:	ret	;@0F452
-L0F453:	call	far ptr L1129C	;@0F453
+; SET_DATE_TIME_EQUATES: the text of ??date, ??time, ??filename and ??version, from DOS's date and
+; time.
+SET_DATE_TIME_EQUATES:	call	far ptr L1129C	;@0F453
 	mov	byte ptr ds:[20BEh], al	;@0F458
 	mov	byte ptr ds:[20C1h], al	;@0F45B
 	mov	al, ch	;@0F45E

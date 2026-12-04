@@ -19,7 +19,7 @@ DGROUP	group	DATA,BSS
 	public	L0FDA5
 	public	L0FDBE
 	public	L0FF1A
-	public	L0FF43
+	public	LIST_TABLES
 	public	L0FFD1
 	public	L0FFFF
 	public	L10007
@@ -599,7 +599,8 @@ L0FF1A:	mov	ax, word ptr ds:[3962h]	;@0FF1A
 	call	L112E6	;@0FF39
 	mov	word ptr ds:[396Ch], 0	;@0FF3C
 	retf	;@0FF42
-L0FF43:	call	L10053	;@0FF43
+; LIST_TABLES: the tables at the end of the listing: the symbol table, then the error summary.
+LIST_TABLES:	call	L10053	;@0FF43
 	mov	si, 366h	;@0FF46
 	call	L0FEC8	;@0FF49
 	mov	bx, 3942h	;@0FF4C
@@ -906,7 +907,8 @@ L10242:	jcxz	@@1	;@10242
 @@1:	mov	cx, 8	;@10249
 @@2:	mov	word ptr ds:[399Bh], cx	;@1024C
 	retf	;@10250
-L10251:	cmp	byte ptr ds:[3997h], 0	;@10251
+; LIST_NEW_PAGE: when the listing page is full, a page break and the page heading ("Page").
+LIST_NEW_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10251
 	je	@@1	;@10256
 	push	si	;@10258
 	mov	byte ptr ds:[3997h], 0	;@10259
@@ -1041,7 +1043,7 @@ L1036A:	mov	cx, word ptr ds:[3970h]	;@1036A
 	jmp	L1073E	;@1037A
 L1037D:	cmp	byte ptr ds:[3998h], 0	;@1037D
 	jne	@@2	;@10382
-	call	L10251	;@10384
+	call	LIST_NEW_PAGE	;@10384
 	push	si	;@10387
 	call	si	;@10388
 	pop	si	;@1038A
@@ -1657,7 +1659,7 @@ L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 @@9:	mov	word ptr ds:[3994h], bx	;@10939
 	ret	;@1093D
 L1093E:	call	L108B8	;@1093E
-	call	L10E52	;@10941
+	call	HEADING_SYMBOLS	;@10941
 	call	L10EFB	;@10944
 	call	@@11	;@10947
 	jcxz	@@2	;@1094A
@@ -1758,7 +1760,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	word ptr ds:[3984h], ax	;@10A68
 	mov	bx, 3910h	;@10A6B
 	mov	si, 4C0h	;@10A6E
-	call	L10E49	;@10A71
+	call	PUT_HEADING	;@10A71
 	call	L10C5C	;@10A74
 	call	@@3	;@10A77
 @@2:	ret	;@10A7A
@@ -2141,44 +2143,49 @@ L10E2A:	mov	si, 5FFh	;@10E2A
 	call	far ptr L0007A	;@10E3E
 	call	far ptr L0007E	;@10E43
 	ret	;@10E48
-L10E49:	call	BUFFER_POINTER	;@10E49
+; PUT_HEADING: the heading text SI into the listing text buffer BX.
+PUT_HEADING:	call	BUFFER_POINTER	;@10E49
 	call	COPY_STRING	;@10E4C
 	jmp	L1064A	;@10E4F
-L10E52:	mov	bx, 391Ah	;@10E52
+; HEADING_SYMBOLS, HEADING_CREF, HEADING_MACROS, HEADING_STRUCTURES, HEADING_RECORDS,
+; HEADING_SEGMENTS: the column headings of each table of the listing's symbol table ("Symbol
+; Name", "Macro Name", "Structure Name", "Record Name", "Groups & Segments"), each with the
+; cross-reference column ("Cref (defined at #)").
+HEADING_SYMBOLS:	mov	bx, 391Ah	;@10E52
 	mov	si, 4C6h	;@10E55
-	call	L10E49	;@10E58
+	call	PUT_HEADING	;@10E58
 	mov	bx, 3910h	;@10E5B
 	mov	si, 50Ah	;@10E5E
-	call	L10E49	;@10E61
-L10E64:	mov	bx, 394Ch	;@10E64
+	call	PUT_HEADING	;@10E61
+HEADING_CREF:	mov	bx, 394Ch	;@10E64
 	mov	si, 54Eh	;@10E67
-	call	L10E49	;@10E6A
+	call	PUT_HEADING	;@10E6A
 	ret	;@10E6D
-L10E6E:	mov	bx, 391Ah	;@10E6E
+HEADING_MACROS:	mov	bx, 391Ah	;@10E6E
 	mov	si, 4D2h	;@10E71
-	call	L10E49	;@10E74
-	jmp	L10E64	;@10E77
-L10E79:	mov	bx, 391Ah	;@10E79
+	call	PUT_HEADING	;@10E74
+	jmp	HEADING_CREF	;@10E77
+HEADING_STRUCTURES:	mov	bx, 391Ah	;@10E79
 	mov	si, 4EFh	;@10E7C
-	call	L10E49	;@10E7F
+	call	PUT_HEADING	;@10E7F
 	mov	bx, 3910h	;@10E82
 	mov	si, 517h	;@10E85
-	call	L10E49	;@10E88
-	jmp	L10E64	;@10E8B
-L10E8D:	mov	bx, 391Ah	;@10E8D
+	call	PUT_HEADING	;@10E88
+	jmp	HEADING_CREF	;@10E8B
+HEADING_RECORDS:	mov	bx, 391Ah	;@10E8D
 	mov	si, 4FEh	;@10E90
-	call	L10E49	;@10E93
+	call	PUT_HEADING	;@10E93
 	mov	bx, 3910h	;@10E96
 	mov	si, 524h	;@10E99
-	call	L10E49	;@10E9C
-	jmp	L10E64	;@10E9F
-L10EA1:	mov	bx, 391Ah	;@10EA1
+	call	PUT_HEADING	;@10E9C
+	jmp	HEADING_CREF	;@10E9F
+HEADING_SEGMENTS:	mov	bx, 391Ah	;@10EA1
 	mov	si, 4DDh	;@10EA4
-	call	L10E49	;@10EA7
+	call	PUT_HEADING	;@10EA7
 	mov	bx, 3910h	;@10EAA
 	mov	si, 530h	;@10EAD
-	call	L10E49	;@10EB0
-	jmp	L10E64	;@10EB3
+	call	PUT_HEADING	;@10EB0
+	jmp	HEADING_CREF	;@10EB3
 L10EB5:	mov	ax, word ptr ds:[3910h]	;@10EB5
 	mov	word ptr ds:[3912h], ax	;@10EB8
 	mov	es, ax	;@10EBB
@@ -2211,7 +2218,7 @@ L10EFB:	mov	es, word ptr ds:[3962h]	;@10EFB
 	cmp	ax, word ptr ds:[397Ah]	;@10F0C
 	jbe	@@1	;@10F10
 	call	L10041	;@10F12
-@@1:	call	L10251	;@10F15
+@@1:	call	LIST_NEW_PAGE	;@10F15
 	xor	cx, cx	;@10F18
 	call	L106CA	;@10F1A
 	call	L10683	;@10F1D

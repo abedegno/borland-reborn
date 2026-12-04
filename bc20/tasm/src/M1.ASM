@@ -28,7 +28,7 @@ DGROUP	group	DATA,BSS
 	public	L0F9E5
 	public	OMF_BEGIN_RECORD
 	public	L1455E
-	extrn	L003A8:near
+	extrn	FATAL_FILE_ERROR:near
 	extrn	SYMBOL_NAME:near
 	extrn	L004AE:near
 	extrn	L004C7:near
@@ -123,7 +123,7 @@ L0006E:	call	L00E05	;@0006E
 	retf	;@00071
 L00072:	call	L00E38	;@00072
 	retf	;@00075
-L00076:	call	L003A8	;@00076
+L00076:	call	FATAL_FILE_ERROR	;@00076
 	retf	;@00079
 L0007A:	call	L053C0	;@0007A
 	retf	;@0007D
@@ -242,7 +242,9 @@ C1455	ends
 
 C1459	segment word public 'CODE'
 	assume	cs:C1459
-L1459C:	call	L1460B	;@1459C
+; PRINT_TOTALS: at the end, the counts: "Files assembled", "Fatal errors", "Errors",
+; "Warnings".
+PRINT_TOTALS:	call	L1460B	;@1459C
 	cmp	word ptr ds:[98h], 1	;@1459F
 	jbe	L14600	;@145A4
 	test	word ptr ds:[96h], 1	;@145A6
@@ -273,7 +275,8 @@ L1459C:	call	L1460B	;@1459C
 	mov	dx, 460Eh	;@145EE
 	call	L149E0	;@145F1
 	ret	;@145F4
-L145F5:	mov	dx, 322h	;@145F5
+; FATAL_OUT_OF_MEMORY: "**Fatal** Out of memory", and stop.
+FATAL_OUT_OF_MEMORY:	mov	dx, 322h	;@145F5
 L145F8:	call	L149E0	;@145F8
 L145FB:	mov	byte ptr ds:[1Dh], 2	;@145FB
 L14600:	call	L14A96	;@14600
@@ -389,7 +392,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	jmp	@@20	;@1472B
 @@10:	test	word ptr ds:[38C4h], 400h	;@1472E
 	jne	@@11	;@14734
-	call	L14A2C	;@14736
+	call	PRINT_BANNER	;@14736
 @@11:	pop	si	;@14739
 	pop	es	;@1473A
 	pop	di	;@1473B
@@ -467,7 +470,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@17:	call	@@23	;@147EA
 	cmp	byte ptr ds:[36DAh], 1	;@147ED
 	jne	@@18	;@147F2
-	call	L14A2C	;@147F4
+	call	PRINT_BANNER	;@147F4
 	call	L14A0C	;@147F7
 	inc	word ptr ds:[9Eh]	;@147FA
 @@18:	test	word ptr ds:[96h], 2	;@147FE
@@ -549,7 +552,7 @@ L148D1:	push	es	;@148D1
 	pop	es	;@148D3
 	push	cx	;@148D4
 	push	bx	;@148D5
-	call	L14A2C	;@148D6
+	call	PRINT_BANNER	;@148D6
 	pop	si	;@148D9
 	mov	di, 460Eh	;@148DA
 	push	di	;@148DD
@@ -733,7 +736,8 @@ L14A0C:	push	ss	;@14A0C
 	call	L14A02	;@14A27
 	stc	;@14A2A
 	ret	;@14A2B
-L14A2C:	push	ds	;@14A2C
+; PRINT_BANNER: the banner (once), then "Assembling file:" with the source and object names.
+PRINT_BANNER:	push	ds	;@14A2C
 	pop	es	;@14A2D
 	test	word ptr ds:[96h], 1	;@14A2E
 	jne	@@1	;@14A34
@@ -918,12 +922,12 @@ start:	cld	;@15217
 	add	ax, cx	;@152DE
 	mov	word ptr ds:[36EEh], ax	;@152E0
 	mov	word ptr ds:[36F0h], bx	;@152E3
-	jmp	L1459C	;@152E7
-@@5:	call	L14A2C	;@152EA
+	jmp	PRINT_TOTALS	;@152E7
+@@5:	call	PRINT_BANNER	;@152EA
 	mov	dx, 75Eh	;@152ED
 	call	L149E8	;@152F0
 	jmp	L14600	;@152F3
-@@6:	call	L14A2C	;@152F6
+@@6:	call	PRINT_BANNER	;@152F6
 	mov	dx, 6A0h	;@152F9
 	call	L149E8	;@152FC
 	jmp	L145FB	;@152FF
@@ -1291,7 +1295,7 @@ L155C4:	push	es	;@155C4
 	mov	word ptr ds:[36E8h], ax	;@155FD
 	pop	es	;@15600
 	ret	;@15601
-@@1:	jmp	L145F5	;@15602
+@@1:	jmp	FATAL_OUT_OF_MEMORY	;@15602
 L15605:	push	es	;@15605
 	mov	es, word ptr ds:[36E6h]	;@15606
 	mov	ax, word ptr ds:[36E8h]	;@1560A
@@ -1307,7 +1311,7 @@ L15605:	push	es	;@15605
 	stosw	;@15624
 	pop	es	;@15625
 	ret	;@15626
-@@1:	jmp	L145F5	;@15627
+@@1:	jmp	FATAL_OUT_OF_MEMORY	;@15627
 L1562A:	cmp	byte ptr ds:[370Dh], 0	;@1562A
 	je	@@1	;@1562F
 	mov	di, 370Dh	;@15631
@@ -1326,7 +1330,7 @@ L1562A:	cmp	byte ptr ds:[370Dh], 0	;@1562A
 	mov	word ptr ds:[36E8h], di	;@15651
 	inc	word ptr ds:[1Fh]	;@15655
 @@1:	ret	;@15659
-@@2:	jmp	L145F5	;@1565A
+@@2:	jmp	FATAL_OUT_OF_MEMORY	;@1565A
 L1565D:	mov	si, di	;@1565D
 	mov	di, 375Dh	;@1565F
 	call	L14927	;@15662
@@ -1418,7 +1422,7 @@ L156F6:	mov	di, word ptr ds:[36E8h]	;@156F6
 	cld	;@1571E
 	pop	ds	;@1571F
 @@1:	ret	;@15720
-@@2:	jmp	L145F5	;@15721
+@@2:	jmp	FATAL_OUT_OF_MEMORY	;@15721
 L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	call	L155C4	;@15729
 	call	L153FC	;@1572C
@@ -1960,7 +1964,7 @@ L15C24:	mov	al, byte ptr ds:[36D9h]	;@15C24
 	db	1, 0B8h, 20h, 0, 0E9h, 88h, 1, 0B0h, 1, 0E9h, 0CDh, 1
 L15CC7:	mov	ax, 240h	;@15CC7
 	jmp	L15E4A	;@15CCA
-	call	L14A2C	;@15CCD
+	call	PRINT_BANNER	;@15CCD
 	mov	dx, 75Eh	;@15CD0
 	call	L149E8	;@15CD3
 	stc	;@15CD6
