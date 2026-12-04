@@ -69,8 +69,8 @@ DGROUP	group	DATA,BSS
 	extrn	L005B9:near
 	extrn	L005FD:near
 	extrn	L0065F:near
-	extrn	L0066E:near
-	extrn	L0067F:near
+	extrn	NOT_A_NAME:near
+	extrn	NOT_A_NAME_2:near
 	extrn	L00692:near
 	extrn	L006C2:near
 	extrn	L006CE:near
@@ -81,13 +81,13 @@ DGROUP	group	DATA,BSS
 	extrn	L00713:near
 	extrn	L0072A:near
 	extrn	L00752:near
-	extrn	L0075E:near
+	extrn	IS_SEGMENT:near
 	extrn	L0076E:near
 	extrn	L007A1:near
 	extrn	L007F7:near
 	extrn	L0080F:near
 	extrn	IS_RECORD:near
-	extrn	L00853:near
+	extrn	IS_RECORD_OR_STRUC:near
 	extrn	L00877:near
 	extrn	L008AD:near
 	extrn	L008C4:near
@@ -286,7 +286,7 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_OBJECT_MODULE:far
 	extrn	L12E56:far
 	extrn	DATA_START:byte
-	extrn	L00843:near
+	extrn	IS_TEXT_MACRO:near
 	extrn	L00641:near
 	extrn	L03212:near
 	extrn	NEXT_TOKEN_4:near
@@ -11196,7 +11196,7 @@ L0A89D:	call	NEXT_TOKEN	;@0A89D
 	call	EXPR_TYPE_PREFIX	;@0A8A2
 	jne	@@1	;@0A8A5
 	ret	;@0A8A7
-@@1:	call	L0066E	;@0A8A8
+@@1:	call	NOT_A_NAME	;@0A8A8
 	je	@@2	;@0A8AB
 	add	si, 2	;@0A8AD
 	jmp	L05B45	;@0A8B0
@@ -11231,7 +11231,7 @@ EXPR_TYPE_PREFIX:	push	ss	;@0A8BD
 @@3:	and	dh, dh	;@0A8F3
 	je	@@5	;@0A8F5
 	mov	ax, dx	;@0A8F7
-	call	L00853	;@0A8F9
+	call	IS_RECORD_OR_STRUC	;@0A8F9
 	jne	@@6	;@0A8FC
 	add	si, 2	;@0A8FE
 	call	IS_RECORD	;@0A901
@@ -11253,7 +11253,7 @@ L0A911:	call	NEXT_TOKEN	;@0A911
 	call	NEXT_TOKEN	;@0A929
 	jne	@@2	;@0A92C
 	mov	ax, dx	;@0A92E
-	call	L0066E	;@0A930
+	call	NOT_A_NAME	;@0A930
 	je	@@2	;@0A933
 	add	si, 2	;@0A935
 	call	L05B5E	;@0A938
@@ -11592,14 +11592,14 @@ TERM_SEG:	call	PARSE_EXPR_IDEAL	;@0AC0C
 TERM_SIZE:	call	NEXT_TOKEN	;@0AC17
 	jne	L0AC3B	;@0AC1A
 	mov	ax, dx	;@0AC1C
-	call	L0066E	;@0AC1E
+	call	NOT_A_NAME	;@0AC1E
 	je	L0AC3B	;@0AC21
 	add	si, 2	;@0AC23
 	jmp	EVAL_SIZE	;@0AC26
 TERM_LENGTH:	call	NEXT_TOKEN	;@0AC29
 	jne	L0AC3B	;@0AC2C
 	mov	ax, dx	;@0AC2E
-	call	L0066E	;@0AC30
+	call	NOT_A_NAME	;@0AC30
 	je	L0AC3B	;@0AC33
 	add	si, 2	;@0AC35
 	jmp	EVAL_LENGTH	;@0AC38
@@ -11610,14 +11610,14 @@ L0AC3B:	sub	si, 2	;@0AC3B
 TERM_MASK:	call	NEXT_TOKEN	;@0AC47
 	jne	L0AC3B	;@0AC4A
 	mov	ax, dx	;@0AC4C
-	call	L0066E	;@0AC4E
+	call	NOT_A_NAME	;@0AC4E
 	je	L0AC3B	;@0AC51
 	add	si, 2	;@0AC53
 	jmp	EVAL_MASK	;@0AC56
 TERM_WIDTH:	call	NEXT_TOKEN	;@0AC59
 	jne	L0AC3B	;@0AC5C
 	mov	ax, dx	;@0AC5E
-	call	L0066E	;@0AC60
+	call	NOT_A_NAME	;@0AC60
 	je	L0AC3B	;@0AC63
 	add	si, 2	;@0AC65
 	jmp	EVAL_WIDTH	;@0AC68
@@ -11864,7 +11864,7 @@ L0AE47:	call	@@8	;@0AE47
 OP_LENGTH:	call	NEXT_TOKEN	;@0AEF5
 	jne	L0AF07	;@0AEF8
 	mov	ax, dx	;@0AEFA
-	call	L0066E	;@0AEFC
+	call	NOT_A_NAME	;@0AEFC
 	je	L0AF07	;@0AEFF
 	add	si, 2	;@0AF01
 	jmp	EVAL_LENGTH	;@0AF04
@@ -11876,7 +11876,7 @@ L0AF07:	sub	si, 2	;@0AF07
 OP_WIDTH:	call	NEXT_TOKEN	;@0AF13
 	jne	L0AF07	;@0AF16
 	mov	ax, dx	;@0AF18
-	call	L0066E	;@0AF1A
+	call	NOT_A_NAME	;@0AF1A
 	je	L0AF07	;@0AF1D
 	add	si, 2	;@0AF1F
 	jmp	EVAL_WIDTH	;@0AF22
@@ -11884,7 +11884,7 @@ OP_WIDTH:	call	NEXT_TOKEN	;@0AF13
 OP_SIZE:	call	NEXT_TOKEN	;@0AF25
 	jne	L0AF07	;@0AF28
 	mov	ax, dx	;@0AF2A
-	call	L0066E	;@0AF2C
+	call	NOT_A_NAME	;@0AF2C
 	je	L0AF07	;@0AF2F
 	add	si, 2	;@0AF31
 	jmp	EVAL_SIZE	;@0AF34
@@ -11892,7 +11892,7 @@ OP_SIZE:	call	NEXT_TOKEN	;@0AF25
 OP_MASK:	call	NEXT_TOKEN	;@0AF37
 	jne	L0AF07	;@0AF3A
 	mov	ax, dx	;@0AF3C
-	call	L0066E	;@0AF3E
+	call	NOT_A_NAME	;@0AF3E
 	je	L0AF07	;@0AF41
 	add	si, 2	;@0AF43
 	jmp	EVAL_MASK	;@0AF46
@@ -14429,7 +14429,7 @@ DIR_PCT_TITLE:	call	DIRECTIVE_START_MACRO	;@0C628
 	jne	DIR_PAGE_SKIP	;@0C62B
 	call	NEXT_TOKEN	;@0C62D
 	jne	ERROR_NEED_QUOTED	;@0C630
-	call	L0067F	;@0C632
+	call	NOT_A_NAME_2	;@0C632
 	jne	ERROR_NEED_QUOTED	;@0C635
 	add	si, 2	;@0C637
 	mov	es, ax	;@0C63A
@@ -14467,7 +14467,7 @@ DIR_PCT_SUBTTL:	call	DIRECTIVE_START_LIST	;@0C677
 	jne	DIR_PCT_BIN_SKIP	;@0C67A
 	call	NEXT_TOKEN	;@0C67C
 	jne	ERROR_NEED_QUOTED	;@0C67F
-	call	L0067F	;@0C681
+	call	NOT_A_NAME_2	;@0C681
 	jne	ERROR_NEED_QUOTED	;@0C684
 	add	si, 2	;@0C686
 	mov	es, ax	;@0C689
@@ -14590,7 +14590,7 @@ DIR_PCT_NOCREF:	call	DIRECTIVE_START_MACRO	;@0C7A9
 	jne	DIR_PCT_CREFUREF_SKIP	;@0C7AC
 	call	NEXT_TOKEN_RAW	;@0C7AE
 	jne	L0C7CD	;@0C7B1
-	call	L0066E	;@0C7B3
+	call	NOT_A_NAME	;@0C7B3
 	je	L0C7CD	;@0C7B6
 	test	byte ptr ds:[38D7h], 1	;@0C7B8
 	je	DIR_PCT_CREFUREF_SKIP	;@0C7BD
@@ -14606,7 +14606,7 @@ L0C7CD:	and	word ptr ds:[5198h], 0FBFFh	;@0C7CD
 L0C7D6:	call	NEXT_TOKEN_RAW	;@0C7D6
 	jne	DIR_PCT_NOCREF_RET	;@0C7D9
 	mov	ax, dx	;@0C7DB
-	call	L0066E	;@0C7DD
+	call	NOT_A_NAME	;@0C7DD
 	je	L0C7C8	;@0C7E0
 	add	si, 2	;@0C7E2
 	push	si	;@0C7E5
@@ -15035,7 +15035,7 @@ OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CC89
 	jne	@@5	;@0CC91
 	call	NEXT_TOKEN	;@0CC93
 	jne	@@2	;@0CC96
-	call	L0066E	;@0CC98
+	call	NOT_A_NAME	;@0CC98
 	je	@@2	;@0CC9B
 	add	si, 2	;@0CC9D
 	test	byte ptr ds:[516Bh], 2	;@0CCA0
@@ -15135,7 +15135,7 @@ L0CD91:	mov	bl, 60h	;@0CD91
 	jne	@@1	;@0CD9E
 	push	ax	;@0CDA0
 	mov	ax, dx	;@0CDA1
-	call	L0066E	;@0CDA3
+	call	NOT_A_NAME	;@0CDA3
 	pop	ax	;@0CDA6
 	je	@@1	;@0CDA7
 	add	si, 2	;@0CDA9
@@ -15216,7 +15216,7 @@ L0CE5E:	mov	es, ax	;@0CE5E
 ; attributes, adding it to DGROUP when the model puts it there.
 OPEN_SIMPLIFIED_SEGMENT:	mov	word ptr ds:[56BAh], ax	;@0CE6E
 	mov	word ptr ds:[56E8h], cx	;@0CE71
-	call	L0075E	;@0CE75
+	call	IS_SEGMENT	;@0CE75
 	jne	@@1	;@0CE78
 	mov	es, ax	;@0CE7A
 	call	L0154B	;@0CE7C
@@ -15432,7 +15432,7 @@ DIR_LOCALS:	call	DIRECTIVE_START	;@0D08D
 	call	NEXT_TOKEN	;@0D098
 	jne	@@2	;@0D09B
 	mov	ax, dx	;@0D09D
-	call	L0066E	;@0D09F
+	call	NOT_A_NAME	;@0D09F
 	je	@@1	;@0D0A2
 	add	si, 2	;@0D0A4
 	mov	es, ax	;@0D0A7
@@ -15462,7 +15462,7 @@ DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call DIRECTIVE_START	;@0D0DF
 	jne	ERROR_NEED_QUOTED_2_SKIP	;@0D0E2
 	call	NEXT_TOKEN	;@0D0E4
 	jne	ERROR_NEED_QUOTED_2	;@0D0E7
-	call	L0067F	;@0D0E9
+	call	NOT_A_NAME_2	;@0D0E9
 	jne	ERROR_NEED_QUOTED_2	;@0D0EC
 	add	si, 2	;@0D0EE
 	mov	es, ax	;@0D0F1
@@ -15654,7 +15654,7 @@ DIR_NAME:	call	DIRECTIVE_START	;@0D293
 	call	NEXT_TOKEN	;@0D298
 	jne	@@2	;@0D29B
 	mov	ax, dx	;@0D29D
-	call	L0066E	;@0D29F
+	call	NOT_A_NAME	;@0D29F
 	je	@@2	;@0D2A2
 	add	si, 2	;@0D2A4
 	test	word ptr ds:[5160h], 1000h	;@0D2A7
@@ -16090,7 +16090,7 @@ PARSE_FILE_NAME:	test	word ptr ds:[5160h], 1000h	;@0D65A
 	ret	;@0D66A
 @@1:	call	NEXT_TOKEN	;@0D66B
 	jne	@@2	;@0D66E
-	call	L0067F	;@0D670
+	call	NOT_A_NAME_2	;@0D670
 	jne	@@2	;@0D673
 	add	si, 2	;@0D675
 	mov	es, ax	;@0D678
@@ -16388,7 +16388,7 @@ DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call DIRECTIVE_START	;@0D8B6
 	call	NEXT_TOKEN	;@0D92E
 	jne	@@7	;@0D931
 	mov	ax, dx	;@0D933
-	call	L0066E	;@0D935
+	call	NOT_A_NAME	;@0D935
 	je	@@7	;@0D938
 	add	si, 2	;@0D93A
 	mov	cx, ax	;@0D93D
@@ -16492,7 +16492,7 @@ L0DA2C:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 	call	NEXT_TOKEN	;@0DA56
 	jne	ERROR_ARG_SIZE	;@0DA59
 	mov	ax, dx	;@0DA5B
-	call	L0066E	;@0DA5D
+	call	NOT_A_NAME	;@0DA5D
 	je	ERROR_ARG_SIZE	;@0DA60
 	add	si, 2	;@0DA62
 	mov	cx, ax	;@0DA65
@@ -16564,7 +16564,7 @@ DIR_USES:	call	DIRECTIVE_START	;@0DAEA
 ; USES_REGISTER: one register of a USES list (eight at most).
 USES_REGISTER:	call	NEXT_TOKEN	;@0DB17
 	jne	@@3	;@0DB1A
-	call	L0066E	;@0DB1C
+	call	NOT_A_NAME	;@0DB1C
 	je	@@2	;@0DB1F
 	add	si, 2	;@0DB21
 	mov	ax, dx	;@0DB24
@@ -16756,7 +16756,7 @@ ASSUME_ITEM:	call	NEXT_TOKEN	;@0DD5D
 	jne	@@7	;@0DD60
 	cmp	ax, word ptr ds:[5842h]	; "NOTHING"	;@0DD62
 	je	@@1	;@0DD66
-	call	L0066E	;@0DD68
+	call	NOT_A_NAME	;@0DD68
 	jne	@@2	;@0DD6B
 	xor	al, al	;@0DD6D
 	dec	al	;@0DD6F
@@ -16812,7 +16812,7 @@ DIR_PURGE:	db	0E8h, 16h, 1Bh	; call DIRECTIVE_START	;@0DDBE
 @@4:	jmp	TOKENIZE_REST	;@0DDE1
 @@5:	call	NEXT_TOKEN_RAW	;@0DDE4
 	jne	@@8	;@0DDE7
-	call	L0066E	;@0DDE9
+	call	NOT_A_NAME	;@0DDE9
 	je	@@7	;@0DDEC
 	add	si, 2	;@0DDEE
 	mov	es, ax	;@0DDF1
@@ -16876,7 +16876,7 @@ DIR_IRP:	call	DIRECTIVE_START	;@0DE76
 	call	NEXT_TOKEN_RAW	;@0DE82
 	jne	@@3	;@0DE85
 	mov	ax, dx	;@0DE87
-	call	L0066E	;@0DE89
+	call	NOT_A_NAME	;@0DE89
 	je	@@3	;@0DE8C
 	mov	es, word ptr ds:[56BCh]	;@0DE8E
 	call	ADD_MACRO_ARG	;@0DE92
@@ -16908,7 +16908,7 @@ DIR_IRPC:	call	DIRECTIVE_START	;@0DED0
 	call	NEXT_TOKEN_RAW	;@0DEDC
 	jne	@@3	;@0DEDF
 	mov	ax, dx	;@0DEE1
-	call	L0066E	;@0DEE3
+	call	NOT_A_NAME	;@0DEE3
 	je	@@3	;@0DEE6
 	mov	es, word ptr ds:[56BCh]	;@0DEE8
 	call	ADD_MACRO_ARG	;@0DEEC
@@ -16943,7 +16943,7 @@ DIR_MACRO:	call	DIRECTIVE_START	;@0DF39
 	jne	L0DF99	;@0DF3C
 	call	NEXT_TOKEN_RAW	;@0DF3E
 	jne	ERROR_MACRO_ID	;@0DF41
-	call	L0066E	;@0DF43
+	call	NOT_A_NAME	;@0DF43
 	je	ERROR_MACRO_ID	;@0DF46
 	test	word ptr ds:[5160h], 1000h	;@0DF48
 	jne	DEFINE_MACRO	;@0DF4E
@@ -16961,7 +16961,7 @@ DEFINE_MACRO:	mov	es, ax	;@0DF56
 	call	NEXT_TOKEN_RAW	;@0DF6A
 	jne	L0DF9C	;@0DF6D
 	mov	ax, dx	;@0DF6F
-	call	L0066E	;@0DF71
+	call	NOT_A_NAME	;@0DF71
 	je	@@2	;@0DF74
 	add	si, 2	;@0DF76
 	mov	es, word ptr ds:[56BCh]	;@0DF79
@@ -16992,7 +16992,7 @@ L0DFBB:	add	si, 2	;@0DFBB
 	call	NEXT_TOKEN_RAW	;@0DFBE
 	jne	L0DFA2	;@0DFC1
 	mov	ax, dx	;@0DFC3
-L0DFC5:	call	L0066E	;@0DFC5
+L0DFC5:	call	NOT_A_NAME	;@0DFC5
 	je	@@1	;@0DFC8
 	add	si, 2	;@0DFCA
 	mov	es, word ptr ds:[56BCh]	;@0DFCD
@@ -17268,7 +17268,7 @@ DIR_GROUP:	call	DIRECTIVE_START	;@0E2A0
 	jne	GROUP_STATEMENT_SKIP	;@0E2A3
 	call	NEXT_TOKEN	;@0E2A5
 	jne	@@1	;@0E2A8
-	call	L0066E	;@0E2AA
+	call	NOT_A_NAME	;@0E2AA
 	je	@@1	;@0E2AD
 	add	si, 2	;@0E2AF
 	jmp	short GROUP_STATEMENT	;@0E2B2
@@ -17300,7 +17300,7 @@ GROUP_STATEMENT:	test	byte ptr ds:[516Ah], 80h	;@0E2C5
 GROUP_STATEMENT_SKIP:	jmp	TOKENIZE_REST	;@0E2F4
 GROUP_MEMBER:	call	NEXT_TOKEN	;@0E2F7
 	jne	@@1	;@0E2FA
-	call	L0066E	;@0E2FC
+	call	NOT_A_NAME	;@0E2FC
 	je	L0E319	;@0E2FF
 	add	si, 2	;@0E301
 	mov	bx, dx	;@0E304
@@ -17418,7 +17418,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E410
 	mov	word ptr ds:[56BEh], cx	;@0E421
 	call	NEXT_TOKEN	;@0E425
 	jne	@@L0E469	;@0E428
-	call	L0066E	;@0E42A
+	call	NOT_A_NAME	;@0E42A
 	je	@@L0E460	;@0E42D
 	cmp	ax, word ptr ds:[583Ah]	; "$"	;@0E42F
 	je	@@L0E460	;@0E433
@@ -17665,7 +17665,7 @@ DIR_LABEL:	call	DIRECTIVE_START	;@0E6B0
 	jne	DIR_LABEL_SKIP	;@0E6B3
 	call	NEXT_TOKEN	;@0E6B5
 	jne	@@1	;@0E6B8
-	call	L0066E	;@0E6BA
+	call	NOT_A_NAME	;@0E6BA
 	je	@@1	;@0E6BD
 	add	si, 2	;@0E6BF
 	jmp	short LABEL_STATEMENT	;@0E6C2
@@ -17720,7 +17720,7 @@ DIR_SEGMENT:	call	DIRECTIVE_START	;@0E72E
 	jne	DIR_SEGMENT_SKIP	;@0E731
 	call	NEXT_TOKEN	;@0E733
 	jne	@@1	;@0E736
-	call	L0066E	;@0E738
+	call	NOT_A_NAME	;@0E738
 	je	@@1	;@0E73B
 	add	si, 2	;@0E73D
 	jmp	short SEGMENT_STATEMENT	;@0E740
@@ -17749,7 +17749,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	jmp	ERROR_REPORT	;@0E779
 @@1:	mov	word ptr ds:[56BAh], dx	;@0E77C
 	mov	ax, dx	;@0E780
-	call	L0075E	;@0E782
+	call	IS_SEGMENT	;@0E782
 	jne	@@2	;@0E785
 	mov	es, dx	;@0E787
 	call	L0154B	;@0E789
@@ -17770,7 +17770,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	or	byte ptr ds:[56EDh], 1	;@0E7C1
 @@3:	call	NEXT_TOKEN_RAW	;@0E7C6
 	jne	@@10	;@0E7C9
-	call	L0067F	;@0E7CB
+	call	NOT_A_NAME_2	;@0E7CB
 	jne	@@8	;@0E7CE
 	add	si, 2	;@0E7D0
 	mov	es, ax	;@0E7D3
@@ -17972,7 +17972,7 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0E9CD
 	jne	@@1	;@0E9D0
 	call	NEXT_TOKEN	;@0E9D2
 	jne	@@4	;@0E9D5
-	call	L0066E	;@0E9D7
+	call	NOT_A_NAME	;@0E9D7
 	je	@@4	;@0E9DA
 	mov	dx, ax	;@0E9DC
 	add	si, 2	;@0E9DE
@@ -18009,7 +18009,7 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0E9CD
 L0EA32:	call	NEXT_TOKEN	;@0EA32
 	jne	@@2	;@0EA35
 	mov	ax, dx	;@0EA37
-	call	L0066E	;@0EA39
+	call	NOT_A_NAME	;@0EA39
 	je	@@1	;@0EA3C
 	add	si, 2	;@0EA3E
 	mov	word ptr ds:[56FAh], ax	;@0EA41
@@ -18085,7 +18085,7 @@ DIR_STRUC:	xor	al, al	;@0EAF8
 	jne	DIR_STRUC_SKIP	;@0EB04
 	call	NEXT_TOKEN	;@0EB06
 	jne	ERROR_NEEDS_NAME	;@0EB09
-	call	L0066E	;@0EB0B
+	call	NOT_A_NAME	;@0EB0B
 	je	ERROR_NEEDS_NAME	;@0EB0E
 	add	si, 2	;@0EB10
 	test	word ptr ds:[5160h], 1000h	;@0EB13
@@ -18252,7 +18252,7 @@ L0EC83:	push	si	;@0EC83
 	pop	cx	;@0ECA5
 	pop	di	;@0ECA6
 	jne	@@4	;@0ECA7
-	call	L0066E	;@0ECA9
+	call	NOT_A_NAME	;@0ECA9
 	je	@@4	;@0ECAC
 	mov	bl, byte ptr ds:[516Bh]	;@0ECAE
 	push	bx	;@0ECB2
@@ -18269,7 +18269,7 @@ L0EC83:	push	si	;@0EC83
 	ret	;@0ECD4
 @@4:	mov	si, di	;@0ECD5
 	call	NEXT_TOKEN_RAW	;@0ECD7
-	call	L0066E	;@0ECDA
+	call	NOT_A_NAME	;@0ECDA
 	jne	@@3	;@0ECDD
 	xor	al, al	;@0ECDF
 	dec	al	;@0ECE1
@@ -18356,7 +18356,7 @@ L0EDB0:	mov	bl, byte ptr ds:[56CEh]	;@0EDB0
 	jmp	L005FD	;@0EDB7
 L0EDBA:	call	NEXT_TOKEN_RAW	;@0EDBA
 	jne	L0EDFE	;@0EDBD
-	call	L0066E	;@0EDBF
+	call	NOT_A_NAME	;@0EDBF
 	je	@@1	;@0EDC2
 	add	si, 2	;@0EDC4
 	mov	word ptr ds:[56C8h], ax	;@0EDC7
@@ -19132,7 +19132,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	call	L00877	;@0F695
 	je	@@L0F6EC	;@0F698
 @@L0F69A:	mov	ax, dx	;@0F69A
-	call	L00853	;@0F69C
+	call	IS_RECORD_OR_STRUC	;@0F69C
 	je	@@L0F690	;@0F69F
 	mov	ax, bx	;@0F6A1
 	sub	ax, word ptr ds:[572Eh]	;@0F6A3
@@ -19150,7 +19150,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@L0F6C1:	mov	ax, di	;@0F6C1
 	and	ah, ah	;@0F6C3
 	je	@@L0F6CC	;@0F6C5
-	call	L00853	;@0F6C7
+	call	IS_RECORD_OR_STRUC	;@0F6C7
 	je	@@L0F68A	;@0F6CA
 @@L0F6CC:	mov	ax, cx	;@0F6CC
 	push	ss	;@0F6CE
@@ -19197,7 +19197,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	and	ah, ah	;@0F73A
 	je	@@L0F75C	;@0F73C
 	mov	ax, dx	;@0F73E
-	call	L00843	;@0F740
+	call	IS_TEXT_MACRO	;@0F740
 	jne	@@L0F75C	;@0F743
 	call	RESTART_STATEMENT	;@0F745
 	call	NEXT_TOKEN	;@0F748
@@ -19254,7 +19254,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@L0F7C8:	jmp	DIRECTIVE_START	;@0F7C8
 @@L0F7CB:	ret	;@0F7CB
 @@L0F7CC:	mov	ax, dx	;@0F7CC
-	call	L00853	;@0F7CE
+	call	IS_RECORD_OR_STRUC	;@0F7CE
 	je	@@L0F7FD	;@0F7D1
 	push	bx	;@0F7D3
 	push	dx	;@0F7D4
@@ -19281,7 +19281,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	db	0E9h, 0C6h, 0B7h	; jmp 0xafc9	;@0F800
 @@L0F803:	and	ah, ah	;@0F803
 	je	@@L0F812	;@0F805
-	call	L00853	;@0F807
+	call	IS_RECORD_OR_STRUC	;@0F807
 	jne	@@L0F812	;@0F80A
 	add	si, 2	;@0F80C
 	db	0E9h, 0B9h, 0B7h	; jmp 0xafcb	;@0F80F

@@ -40,8 +40,8 @@ DGROUP	group	DATA,BSS
 	public	L005B9
 	public	L005FD
 	public	L0065F
-	public	L0066E
-	public	L0067F
+	public	NOT_A_NAME
+	public	NOT_A_NAME_2
 	public	L00692
 	public	L006C2
 	public	L006CE
@@ -52,13 +52,13 @@ DGROUP	group	DATA,BSS
 	public	L00713
 	public	L0072A
 	public	L00752
-	public	L0075E
+	public	IS_SEGMENT
 	public	L0076E
 	public	L007A1
 	public	L007F7
 	public	L0080F
 	public	IS_RECORD
-	public	L00853
+	public	IS_RECORD_OR_STRUC
 	public	L00877
 	public	L008AD
 	public	L008C4
@@ -188,7 +188,7 @@ DGROUP	group	DATA,BSS
 	public	REPORT_ERRORS
 	public	ERROR_SOURCE_LINE
 	public	FORMAT_ERROR
-	public	L00843
+	public	IS_TEXT_MACRO
 	public	L00641
 	public	NEXT_TOKEN_4
 	public	DEFINE_EQU
@@ -2621,7 +2621,10 @@ L0065F:	test	byte ptr es:[7], 3Fh	;@0065F
 	jne	@@1	;@00665
 	or	byte ptr es:[10h], 1	;@00667
 @@1:	ret	;@0066D
-L0066E:	and	ah, ah	;@0066E
+; NOT_A_NAME, NOT_A_NAME_2: zero flag when the token AX is no name: punctuation (AH 0; for
+; NOT_A_NAME_2 only the end of the line, AL 0 too), or a symbol of kind 0Bh, a word that begins
+; with a digit.
+NOT_A_NAME:	and	ah, ah	;@0066E
 	jne	@@1	;@00670
 	ret	;@00672
 @@1:	mov	bp, ds	;@00673
@@ -2629,7 +2632,7 @@ L0066E:	and	ah, ah	;@0066E
 	cmp	byte ptr ds:[7], 0Bh	;@00677
 	mov	ds, bp	;@0067C
 	ret	;@0067E
-L0067F:	and	ah, ah	;@0067F
+NOT_A_NAME_2:	and	ah, ah	;@0067F
 	je	@@1	;@00681
 	mov	bp, ds	;@00683
 	mov	ds, ax	;@00685
@@ -2728,7 +2731,9 @@ L00752:	mov	bp, ds	;@00752
 	test	byte ptr ds:[18h], 1	;@00756
 	mov	ds, bp	;@0075B
 	ret	;@0075D
-L0075E:	mov	bp, ds	;@0075E
+; IS_SEGMENT, IS_TEXT_MACRO, IS_RECORD_OR_STRUC: zero flag when the symbol AX is a segment (kind
+; 5), a text macro (1), or a record or structure (0Dh, 3).
+IS_SEGMENT:	mov	bp, ds	;@0075E
 	mov	ds, ax	;@00760
 	mov	al, byte ptr ds:[7]	;@00762
 	and	al, 3Fh	;@00765
@@ -2841,7 +2846,7 @@ IS_RECORD:	mov	bp, ds	;@0081F
 @@L0083E:	mov	ax, ds	;@0083E
 	mov	ds, bp	;@00840
 	ret	;@00842
-L00843:	mov	bp, ds	;@00843
+IS_TEXT_MACRO:	mov	bp, ds	;@00843
 	mov	ds, ax	;@00845
 	mov	al, byte ptr ds:[7]	;@00847
 	and	al, 3Fh	;@0084A
@@ -2849,7 +2854,7 @@ L00843:	mov	bp, ds	;@00843
 	mov	ax, ds	;@0084E
 	mov	ds, bp	;@00850
 	ret	;@00852
-L00853:	mov	bp, ds	;@00853
+IS_RECORD_OR_STRUC:	mov	bp, ds	;@00853
 	mov	ds, ax	;@00855
 	mov	al, byte ptr ds:[7]	;@00857
 	and	al, 3Fh	;@0085A
