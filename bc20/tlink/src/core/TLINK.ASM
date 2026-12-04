@@ -10494,7 +10494,7 @@ L06C65:	push	ax	;@06C65
 	push	bx	;@06C66
 	push	cx	;@06C67
 	push	si	;@06C68
-	call L0B626	;@06C69
+	call GET_HEAP_STACK_SIZE	;@06C69
 	cmp	bx, 0	;@06C6C
 	je	@@5	;@06C6F
 	mov	si, word ptr ds:[774h]	;@06C71
@@ -15830,7 +15830,7 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 	jne	@@1	;@09FD5
 	or	ax, 8	;@09FD7
 @@1:	mov	word ptr ds:[6A9h], ax	;@09FDA
-	call	L0B626	;@09FDD
+	call	GET_HEAP_STACK_SIZE	;@09FDD
 	mov	word ptr ds:[6ADh], ax	;@09FE0
 	cmp	byte ptr ds:[3D3h], 1	;@09FE3
 	je	@@2	;@09FE8
@@ -16295,20 +16295,20 @@ DEFAULT_STUB	db	4Dh, 5Ah, 0, 0, 0, 0, 0, 0, 4, 0, 0Fh, 0, 0FFh, 0FFh, 0, 0, 0B8h
 	db	0Dh, 0Ah, 24h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0Ah, 0, 10h, 0
 
 ; module definition keywords: token number and handler
-DEF_SECTIONS	dw	25, L0AD8D	;@0A4F4
-	dw	20, L0AD60
-	dw	9, L0ADCB
-	dw	14, L0ADD8
-	dw	7, L0AE13
-	dw	8, L0AE1D
-	dw	37, L0AE84
-	dw	17, L0AE6B
-	dw	40, L0AE70
-	dw	15, L0AF34
-	dw	18, L0B019
-	dw	41, L0ADEE
-	dw	32, L0ADFF
-	dw	35, L0AE06
+DEF_SECTIONS	dw	25, DEF_NAME	;@0A4F4
+	dw	20, DEF_LIBRARY
+	dw	9, DEF_DESCRIPTION
+	dw	14, DEF_EXETYPE
+	dw	7, DEF_CODE
+	dw	8, DEF_DATA
+	dw	37, DEF_SEGMENTS
+	dw	17, DEF_HEAPSIZE
+	dw	40, DEF_STACKSIZE
+	dw	15, DEF_EXPORTS
+	dw	18, DEF_IMPORTS
+	dw	41, DEF_STUB
+	dw	32, DEF_PROTMODE
+	dw	35, DEF_REALMODE
 ; HEX_VALUE: AL as a hex digit's value; carry set when it is not one.
 HEX_VALUE:	cmp	al, 30h	;@0A52C
 	jb	@@4	;@0A52E
@@ -16357,8 +16357,8 @@ DEF_INIT:	push	bx	;@0A566
 	cld	;@0A581
 	push	ds	;@0A582
 	pop	es	;@0A583
-	call	L0ACBA	;@0A584
-	call	L0ACAF	;@0A587
+	call	DEF_BUFFER_RESET	;@0A584
+	call	CLEAR_DEF_HASH	;@0A587
 	mov	ax, 0	;@0A58A
 	pop	es	;@0A58D
 	pop	di	;@0A58E
@@ -16404,7 +16404,7 @@ DEFAULT_MODULE_NAME:	push	bx	;@0A592
 	sub	ax, bx	;@0A5DE
 	dec	bx	;@0A5E0
 	mov	byte ptr [bx], al	;@0A5E1
-	call	L0ACF1	;@0A5E3
+	call	DEF_NAME_HASH	;@0A5E3
 	mov	word ptr ds:[76A8h], bx	;@0A5E6
 	mov	ax, bx	;@0A5EA
 	pop	di	;@0A5EC
@@ -16442,7 +16442,7 @@ DEFAULT_DESCRIPTION:	push	bx	;@0A5F0
 	sub	ax, bx	;@0A620
 	dec	bx	;@0A622
 	mov	byte ptr [bx], al	;@0A623
-	call	L0ACF1	;@0A625
+	call	DEF_NAME_HASH	;@0A625
 	mov	ax, bx	;@0A628
 	pop	di	;@0A62A
 	pop	si	;@0A62B
@@ -16495,7 +16495,7 @@ DEF_TOKEN:	push	es	;@0A699
 	call	FIND_DEF_KEYWORD	;@0A6A8
 	jae	@@2	;@0A6AB
 @@1:	push	ax	;@0A6AD
-	call	L0ACF1	;@0A6AE
+	call	DEF_NAME_HASH	;@0A6AE
 	pop	ax	;@0A6B1
 @@2:	pop	di	;@0A6B2
 	pop	es	;@0A6B3
@@ -16544,7 +16544,9 @@ READ_DEF_FILE:	push	bp	;@0A6DC
 	mov	word ptr ds:[76ABh], ax	;@0A6FD
 	mov	word ptr ds:[76AFh], ax	;@0A700
 DEF_NEXT_SECTION:	call	DEF_TOKEN	;@0A703
-L0A706:	push	ds	;@0A706
+; DEF_DISPATCH: the token in AL starts a statement: end of file, an empty line, or a keyword
+; looked up in DEF_SECTIONS.
+DEF_DISPATCH:	push	ds	;@0A706
 	pop	es	;@0A707
 	cmp	al, 0	;@0A708
 	je	DEF_END_OF_FILE	;@0A70A
@@ -16899,16 +16901,21 @@ FIND_DEF_KEYWORD:	push	ax	;@0AC53
 	pop	es	;@0ACAC
 	clc	;@0ACAD
 	ret	;@0ACAE
-L0ACAF:	mov	di, 347Ah	;@0ACAF
+; CLEAR_DEF_HASH: clear the .DEF reader's hash table (100h words at 347Ah).
+CLEAR_DEF_HASH:	mov	di, 347Ah	;@0ACAF
 	mov	cx, 100h	;@0ACB2
 	xor	ax, ax	;@0ACB5
 	rep stosw	;@0ACB7
 	ret	;@0ACB9
-L0ACBA:	mov	word ptr ds:[7686h], bx	;@0ACBA
+; DEF_BUFFER_RESET: empty the .DEF file's buffer (7686h, 7688h at BX) and start at line 1
+; (76B3h).
+DEF_BUFFER_RESET:	mov	word ptr ds:[7686h], bx	;@0ACBA
 	mov	word ptr ds:[7688h], bx	;@0ACBE
 	mov	word ptr ds:[76B3h], 1	;@0ACC2
 	ret	;@0ACC8
-L0ACC9:	mov	dx, cx	;@0ACC9
+; DEF_ADD_NAME: a copy of the name at BX (CX bytes) in the .DEF names' pool (7668h), with a
+; zero link word in front; returns it in BX.
+DEF_ADD_NAME:	mov	dx, cx	;@0ACC9
 	add	dx, 3	;@0ACCB
 	mov	di, dx	;@0ACCE
 	push	di	;@0ACD0
@@ -16929,7 +16936,8 @@ L0ACC9:	mov	dx, cx	;@0ACC9
 	push	ds	;@0ACEE
 	pop	es	;@0ACEF
 	ret	;@0ACF0
-L0ACF1:	mov	al, byte ptr [bx]	;@0ACF1
+; DEF_NAME_HASH: the hash of the counted name at BX, for the .DEF reader's hash table.
+DEF_NAME_HASH:	mov	al, byte ptr [bx]	;@0ACF1
 	xor	ah, ah	;@0ACF3
 	inc	bx	;@0ACF5
 	push	ax	;@0ACF6
@@ -16952,7 +16960,7 @@ L0ACF1:	mov	al, byte ptr [bx]	;@0ACF1
 	and	dx, dx	;@0AD19
 	jne	@@3	;@0AD1B
 	push	si	;@0AD1D
-	call	L0ACC9	;@0AD1E
+	call	DEF_ADD_NAME	;@0AD1E
 	pop	si	;@0AD21
 	mov	word ptr [si], bx	;@0AD22
 	ret	;@0AD24
@@ -16978,20 +16986,20 @@ L0ACF1:	mov	al, byte ptr [bx]	;@0ACF1
 @@7:	push	es	;@0AD50
 	push	bx	;@0AD51
 	mov	bx, dx	;@0AD52
-	call	L0ACC9	;@0AD54
+	call	DEF_ADD_NAME	;@0AD54
 	pop	si	;@0AD57
 	pop	es	;@0AD58
 	mov	word ptr es:[si-2], bx	;@0AD59
 	push	ds	;@0AD5D
 	pop	es	;@0AD5E
 	ret	;@0AD5F
-L0AD60:	cmp	byte ptr ds:[768Ah], 0	;@0AD60
-	jne	L0ADC8	;@0AD65
+DEF_LIBRARY:	cmp	byte ptr ds:[768Ah], 0	;@0AD60
+	jne	GOTO_DEF_SYNTAX_ERROR2	;@0AD65
 	cmp	byte ptr ds:[129h], 2	;@0AD67
-	je	L0ADAC	;@0AD6C
+	je	DEF_MODULE_NAME	;@0AD6C
 	mov	byte ptr ds:[768Ah], 1	;@0AD6E
 	cmp	byte ptr ds:[129h], 0	;@0AD73
-	jne	L0ADAC	;@0AD78
+	jne	DEF_MODULE_NAME	;@0AD78
 	mov	byte ptr ds:[129h], 3	;@0AD7A
 	push	ax	;@0AD7F
 	push	bx	;@0AD80
@@ -17000,61 +17008,72 @@ L0AD60:	cmp	byte ptr ds:[768Ah], 0	;@0AD60
 	call	SET_OUTPUT_EXTENSION	;@0AD86
 	pop	bx	;@0AD89
 	pop	ax	;@0AD8A
-	jmp	short L0ADAC	;@0AD8B
-L0AD8D:	cmp	byte ptr ds:[768Ah], 0	;@0AD8D
-	jne	L0ADC8	;@0AD92
+	jmp	short DEF_MODULE_NAME	;@0AD8B
+; DEF_NAME, DEF_LIBRARY: the NAME and LIBRARY statements (the program's kind, 768Ah; LIBRARY
+; also makes the output a .DLL), then the module name and its options. The handlers of
+; DEF_SECTIONS are keyed by token: a keyword's number plus 6.
+DEF_NAME:	cmp	byte ptr ds:[768Ah], 0	;@0AD8D
+	jne	GOTO_DEF_SYNTAX_ERROR2	;@0AD92
 	cmp	byte ptr ds:[129h], 3	;@0AD94
-	je	L0ADAC	;@0AD99
+	je	DEF_MODULE_NAME	;@0AD99
 	mov	byte ptr ds:[768Ah], 2	;@0AD9B
 	cmp	byte ptr ds:[129h], 0	;@0ADA0
-	je	L0ADAC	;@0ADA5
+	je	DEF_MODULE_NAME	;@0ADA5
 	mov	byte ptr ds:[129h], 2	;@0ADA7
-L0ADAC:	call	DEF_TOKEN	;@0ADAC
+DEF_MODULE_NAME:	call	DEF_TOKEN	;@0ADAC
 	cmp	al, 2	;@0ADAF
-	jne	L0ADBA	;@0ADB1
+	jne	DEF_END_STATEMENT_AL	;@0ADB1
 	mov	word ptr ds:[768Ch], bx	;@0ADB3
-L0ADB7:	call	DEF_TOKEN	;@0ADB7
-L0ADBA:	cmp	al, 0	;@0ADBA
+; DEF_END_STATEMENT: the token after a statement must end the line (or the file).
+DEF_END_STATEMENT:	call	DEF_TOKEN	;@0ADB7
+DEF_END_STATEMENT_AL:	cmp	al, 0	;@0ADBA
 	je	@@1	;@0ADBC
 	cmp	al, 1	;@0ADBE
-	jne	L0ADC8	;@0ADC0
+	jne	GOTO_DEF_SYNTAX_ERROR2	;@0ADC0
 	jmp	DEF_NEXT_SECTION	;@0ADC2
-@@1:	jmp	L0A706	;@0ADC5
-L0ADC8:	jmp	DEF_SYNTAX_ERROR	;@0ADC8
-L0ADCB:	call	DEF_TOKEN	;@0ADCB
+@@1:	jmp	DEF_DISPATCH	;@0ADC5
+GOTO_DEF_SYNTAX_ERROR2:	jmp	DEF_SYNTAX_ERROR	;@0ADC8
+; DEF_DESCRIPTION: the DESCRIPTION statement: a quoted string (769Ch).
+DEF_DESCRIPTION:	call	DEF_TOKEN	;@0ADCB
 	cmp	al, 3	;@0ADCE
-	jne	L0ADC8	;@0ADD0
+	jne	GOTO_DEF_SYNTAX_ERROR2	;@0ADD0
 	mov	word ptr ds:[769Ch], bx	;@0ADD2
-	jmp	L0ADB7	;@0ADD6
-L0ADD8:	call	DEF_TOKEN	;@0ADD8
+	jmp	DEF_END_STATEMENT	;@0ADD6
+; DEF_EXETYPE: the EXETYPE statement: a keyword with the flag 8 (OS2, WINDOWS, DOS4).
+DEF_EXETYPE:	call	DEF_TOKEN	;@0ADD8
 	cmp	al, 6	;@0ADDB
-	jb	L0ADC8	;@0ADDD
+	jb	GOTO_DEF_SYNTAX_ERROR2	;@0ADDD
 	test	byte ptr cs:[bx], 8	;@0ADDF
-	je	L0ADC8	;@0ADE3
+	je	GOTO_DEF_SYNTAX_ERROR2	;@0ADE3
 	mov	ax, word ptr cs:[bx+4]	;@0ADE5
 	mov	byte ptr [bp-8], al	;@0ADE9
-	jmp	L0ADB7	;@0ADEC
-L0ADEE:	call	DEF_TOKEN	;@0ADEE
+	jmp	DEF_END_STATEMENT	;@0ADEC
+; DEF_STUB: the STUB statement: the stub's file name (769Ah).
+DEF_STUB:	call	DEF_TOKEN	;@0ADEE
 	cmp	al, 2	;@0ADF1
 	je	@@1	;@0ADF3
 	cmp	al, 3	;@0ADF5
-	jne	L0ADC8	;@0ADF7
+	jne	GOTO_DEF_SYNTAX_ERROR2	;@0ADF7
 @@1:	mov	word ptr ds:[769Ah], bx	;@0ADF9
-	jmp	L0ADB7	;@0ADFD
-L0ADFF:	mov	byte ptr ds:[768Bh], 1	;@0ADFF
-	jmp	L0ADB7	;@0AE04
-L0AE06:	mov	byte ptr ds:[768Bh], 0	;@0AE06
-	jmp	L0ADB7	;@0AE0B
-L0AE0D:	mov	ax, 10h	;@0AE0D
+	jmp	DEF_END_STATEMENT	;@0ADFD
+; DEF_PROTMODE, DEF_REALMODE: the PROTMODE and REALMODE statements (768Bh).
+DEF_PROTMODE:	mov	byte ptr ds:[768Bh], 1	;@0ADFF
+	jmp	DEF_END_STATEMENT	;@0AE04
+DEF_REALMODE:	mov	byte ptr ds:[768Bh], 0	;@0AE06
+	jmp	DEF_END_STATEMENT	;@0AE0B
+; DEF_ERROR_10: leave the .DEF reader with error 10h.
+DEF_ERROR_10:	mov	ax, 10h	;@0AE0D
 	jmp	DEF_ERROR_EXIT	;@0AE10
-L0AE13:	mov	cl, 1	;@0AE13
+; DEF_CODE, DEF_DATA: the CODE and DATA statements: the default attributes of code (768Eh,
+; 7690h) or data (7692h, 7694h) segments, from the keywords that follow.
+DEF_CODE:	mov	cl, 1	;@0AE13
 	mov	di, 768Eh	;@0AE15
 	mov	si, 7690h	;@0AE18
-	jmp	short L0AE25	;@0AE1B
-L0AE1D:	mov	cl, 2	;@0AE1D
+	jmp	short DEF_SEGMENT_ATTRIBUTES	;@0AE1B
+DEF_DATA:	mov	cl, 2	;@0AE1D
 	mov	di, 7692h	;@0AE1F
 	mov	si, 7694h	;@0AE22
-L0AE25:	xor	dx, dx	;@0AE25
+DEF_SEGMENT_ATTRIBUTES:	xor	dx, dx	;@0AE25
 	mov	word ptr [bp-6], dx	;@0AE27
 @@1:	push	di	;@0AE2A
 	push	cx	;@0AE2B
@@ -17070,12 +17089,12 @@ L0AE25:	xor	dx, dx	;@0AE25
 	cmp	al, 1	;@0AE39
 	je	@@2	;@0AE3B
 	cmp	al, 6	;@0AE3D
-	jb	L0ADC8	;@0AE3F
+	jb	GOTO_DEF_SYNTAX_ERROR2	;@0AE3F
 	test	byte ptr cs:[bx], cl	;@0AE41
-	je	L0ADC8	;@0AE44
+	je	GOTO_DEF_SYNTAX_ERROR2	;@0AE44
 	mov	ax, word ptr cs:[bx+2]	;@0AE46
 	test	word ptr [si], ax	;@0AE4A
-	jne	L0AE0D	;@0AE4C
+	jne	DEF_ERROR_10	;@0AE4C
 	or	word ptr [si], ax	;@0AE4E
 	not	ax	;@0AE50
 	and	dx, ax	;@0AE52
@@ -17084,31 +17103,35 @@ L0AE25:	xor	dx, dx	;@0AE25
 	jmp	@@1	;@0AE5B
 @@2:	cmp	word ptr [bp-6], 0	;@0AE5D
 	jne	@@3	;@0AE61
-	jmp	L0ADC8	;@0AE63
+	jmp	GOTO_DEF_SYNTAX_ERROR2	;@0AE63
 @@3:	mov	word ptr [di], dx	;@0AE66
 	jmp	DEF_NEXT_SECTION	;@0AE68
-L0AE6B:	mov	di, 7696h	;@0AE6B
-	jmp	short L0AE73	;@0AE6E
-L0AE70:	mov	di, 7698h	;@0AE70
-L0AE73:	push	di	;@0AE73
+; DEF_HEAPSIZE, DEF_STACKSIZE: the HEAPSIZE (7696h) and STACKSIZE (7698h) statements: a
+; number.
+DEF_HEAPSIZE:	mov	di, 7696h	;@0AE6B
+	jmp	short DEF_SIZE_VALUE	;@0AE6E
+DEF_STACKSIZE:	mov	di, 7698h	;@0AE70
+DEF_SIZE_VALUE:	push	di	;@0AE73
 	call	DEF_TOKEN	;@0AE74
 	pop	di	;@0AE77
 	cmp	al, 4	;@0AE78
-	jne	L0AEC1	;@0AE7A
+	jne	GOTO_DEF_SYNTAX_ERROR3	;@0AE7A
 	mov	word ptr [di], bx	;@0AE7C
-	jmp	L0ADB7	;@0AE7E
-L0AE81:	jmp	L0A706	;@0AE81
-L0AE84:	call	DEF_TOKEN	;@0AE84
+	jmp	DEF_END_STATEMENT	;@0AE7E
+GOTO_DEF_DISPATCH:	jmp	DEF_DISPATCH	;@0AE81
+; DEF_SEGMENTS: the SEGMENTS statement: one line per segment, a name and its attributes, until
+; a keyword starts the next statement.
+DEF_SEGMENTS:	call	DEF_TOKEN	;@0AE84
 	cmp	al, 0	;@0AE87
-	je	L0AE81	;@0AE89
+	je	GOTO_DEF_DISPATCH	;@0AE89
 	cmp	al, 1	;@0AE8B
-	je	L0AE84	;@0AE8D
+	je	DEF_SEGMENTS	;@0AE8D
 	cmp	al, 6	;@0AE8F
-	jae	L0AE81	;@0AE91
+	jae	GOTO_DEF_DISPATCH	;@0AE91
 	cmp	al, 2	;@0AE93
 	je	@@1	;@0AE95
 	cmp	al, 3	;@0AE97
-	jne	L0AEC1	;@0AE99
+	jne	GOTO_DEF_SYNTAX_ERROR3	;@0AE99
 @@1:	mov	di, 0Ch	;@0AE9B
 	push	di	;@0AE9E
 	mov	di, 7660h	;@0AE9F
@@ -17125,7 +17148,7 @@ L0AE84:	call	DEF_TOKEN	;@0AE84
 	jne	L0AEC4	;@0AEB9
 	mov	word ptr ds:[769Eh], di	;@0AEBB
 	jmp	short L0AEC7	;@0AEBF
-L0AEC1:	jmp	DEF_SYNTAX_ERROR	;@0AEC1
+GOTO_DEF_SYNTAX_ERROR3:	jmp	DEF_SYNTAX_ERROR	;@0AEC1
 L0AEC4:	mov	word ptr es:[si], di	;@0AEC4
 L0AEC7:	mov	word ptr ds:[76ABh], di	;@0AEC7
 	mov	word ptr es:[di+2], bx	;@0AECB
@@ -17134,7 +17157,7 @@ L0AEC7:	mov	word ptr ds:[76ABh], di	;@0AEC7
 	jne	@@1	;@0AED4
 	call	DEF_TOKEN	;@0AED6
 	cmp	al, 3	;@0AED9
-	jne	L0AEC1	;@0AEDB
+	jne	GOTO_DEF_SYNTAX_ERROR3	;@0AEDB
 	mov	word ptr es:[di+4], bx	;@0AEDD
 	call	DEF_TOKEN	;@0AEE1
 @@1:	cmp	al, 4	;@0AEE4
@@ -17148,13 +17171,13 @@ L0AEC7:	mov	word ptr ds:[76ABh], di	;@0AEC7
 	cmp	al, 1	;@0AEF7
 	je	@@5	;@0AEF9
 	cmp	al, 6	;@0AEFB
-	jb	L0AEC1	;@0AEFD
+	jb	GOTO_DEF_SYNTAX_ERROR3	;@0AEFD
 	test	byte ptr cs:[bx], 4	;@0AEFF
-	je	L0AEC1	;@0AF03
+	je	GOTO_DEF_SYNTAX_ERROR3	;@0AF03
 	mov	ax, word ptr cs:[bx+2]	;@0AF05
 	test	cx, ax	;@0AF09
 	je	@@4	;@0AF0B
-	jmp	L0AE0D	;@0AF0D
+	jmp	DEF_ERROR_10	;@0AF0D
 @@4:	or	cx, ax	;@0AF10
 	not	ax	;@0AF12
 	and	dx, ax	;@0AF14
@@ -17167,18 +17190,20 @@ L0AEC7:	mov	word ptr ds:[76ABh], di	;@0AEC7
 	jmp	@@3	;@0AF21
 @@5:	mov	word ptr es:[di+8], cx	;@0AF23
 	mov	word ptr es:[di+0Ah], dx	;@0AF27
-	jmp	L0AE84	;@0AF2B
-L0AF2E:	jmp	L0A706	;@0AF2E
-L0AF31:	jmp	DEF_SYNTAX_ERROR	;@0AF31
-L0AF34:	call	DEF_TOKEN	;@0AF34
+	jmp	DEF_SEGMENTS	;@0AF2B
+GOTO_DEF_DISPATCH2:	jmp	DEF_DISPATCH	;@0AF2E
+GOTO_DEF_SYNTAX_ERROR4:	jmp	DEF_SYNTAX_ERROR	;@0AF31
+; DEF_EXPORTS: the EXPORTS statement: one line per export, until a keyword starts the next
+; statement.
+DEF_EXPORTS:	call	DEF_TOKEN	;@0AF34
 @@1:	cmp	al, 0	;@0AF37
-	je	L0AF2E	;@0AF39
+	je	GOTO_DEF_DISPATCH2	;@0AF39
 	cmp	al, 1	;@0AF3B
-	je	L0AF34	;@0AF3D
+	je	DEF_EXPORTS	;@0AF3D
 	cmp	al, 6	;@0AF3F
-	jae	L0AF2E	;@0AF41
+	jae	GOTO_DEF_DISPATCH2	;@0AF41
 	cmp	al, 2	;@0AF43
-	jne	L0AF31	;@0AF45
+	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF45
 	mov	cx, 0Ah	;@0AF47
 	xor	ax, ax	;@0AF4A
 	push	ds	;@0AF4C
@@ -17195,16 +17220,16 @@ L0AF34:	call	DEF_TOKEN	;@0AF34
 	jne	@@3	;@0AF63
 	call	DEF_TOKEN	;@0AF65
 	cmp	al, 2	;@0AF68
-	jne	L0AF31	;@0AF6A
+	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF6A
 	mov	word ptr ds:[7674h], bx	;@0AF6C
 	call	DEF_TOKEN	;@0AF70
 @@2:	cmp	al, 5	;@0AF73
 	jne	@@4	;@0AF75
 @@3:	cmp	ah, 40h	;@0AF77
-	jne	L0AF31	;@0AF7A
+	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF7A
 	call	DEF_TOKEN	;@0AF7C
 	cmp	al, 4	;@0AF7F
-	jne	L0AF31	;@0AF81
+	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF81
 	inc	word ptr [bp-4]	;@0AF83
 	mov	word ptr ds:[7676h], bx	;@0AF86
 	or	byte ptr ds:[7678h], 8	;@0AF8A
@@ -17260,14 +17285,16 @@ L0AF34:	call	DEF_TOKEN	;@0AF34
 @@13:	call	L0B0DA	;@0B00E
 	jmp	@@12	;@0B011
 @@14:	jmp	DEF_SYNTAX_ERROR	;@0B013
-L0B016:	jmp	L0A706	;@0B016
-L0B019:	call	DEF_TOKEN	;@0B019
+GOTO_DEF_DISPATCH3:	jmp	DEF_DISPATCH	;@0B016
+; DEF_IMPORTS: the IMPORTS statement: one line per import, until a keyword starts the next
+; statement.
+DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
 	cmp	al, 0	;@0B01C
-	je	L0B016	;@0B01E
+	je	GOTO_DEF_DISPATCH3	;@0B01E
 	cmp	al, 1	;@0B020
-	je	L0B019	;@0B022
+	je	DEF_IMPORTS	;@0B022
 	cmp	al, 6	;@0B024
-	jae	L0B016	;@0B026
+	jae	GOTO_DEF_DISPATCH3	;@0B026
 	cmp	al, 2	;@0B028
 	je	@@1	;@0B02A
 	jmp	@@7	;@0B02C
@@ -17335,7 +17362,7 @@ L0B019:	call	DEF_TOKEN	;@0B019
 @@8:	mov	word ptr es:[si], di	;@0B0C2
 @@9:	mov	word ptr ds:[76AFh], di	;@0B0C5
 @@10:	call	DEF_TOKEN	;@0B0C9
-	jmp	L0B019	;@0B0CC
+	jmp	DEF_IMPORTS	;@0B0CC
 @@11:	mov	ax, 0Fh	;@0B0CF
 	jmp	DEF_ERROR_EXIT	;@0B0D2
 @@12:	call	L0B0DA	;@0B0D5
@@ -17514,7 +17541,7 @@ L0B172:	push	bp	;@0B172
 	je	@@16	;@0B29F
 	call	L0B464	;@0B2A1
 	jmp	short @@17	;@0B2A4
-@@15:	jmp	L0B4C3	;@0B2A6
+@@15:	jmp	INTERNAL_ERROR_5	;@0B2A6
 @@16:	call	L0B43E	;@0B2A9
 @@17:	inc	word ptr [bp-10h]	;@0B2AC
 @@18:	mov	di, word ptr [bp-4]	;@0B2AF
@@ -17728,7 +17755,8 @@ L0B49D:	push	di	;@0B49D
 	mov	word ptr [bp-10h], di	;@0B4BE
 	pop	di	;@0B4C1
 	ret	;@0B4C2
-L0B4C3:	mov	ax, 5	;@0B4C3
+; INTERNAL_ERROR_5: internal error 5.
+INTERNAL_ERROR_5:	mov	ax, 5	;@0B4C3
 	call	INTERNAL_ERROR	;@0B4C6
 L0B4C9:	int	3Fh	;@0B4C9
 L0B4CB:	push	bx	;@0B4CB
@@ -17914,7 +17942,8 @@ L0B608:	push	si	;@0B608
 	pop	bx	;@0B623
 	pop	si	;@0B624
 	ret	;@0B625
-L0B626:	mov	ax, word ptr ds:[7696h]	;@0B626
+; GET_HEAP_STACK_SIZE: the .DEF file's HEAPSIZE (AX) and STACKSIZE (BX).
+GET_HEAP_STACK_SIZE:	mov	ax, word ptr ds:[7696h]	;@0B626
 	mov	bx, word ptr ds:[7698h]	;@0B629
 	ret	;@0B62D
 ; FIND_SEGMENT_BY_NAMES: find the segment entry whose name and class entries are BX and CX;
