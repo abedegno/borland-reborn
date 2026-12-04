@@ -83,27 +83,27 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_THEADR:near
 	extrn	L13B89:near
 	extrn	L13B98:near
-	extrn	L13BB2:near
-	extrn	L13BC0:near
+	extrn	WRITE_DEBUG_VERSION:near
+	extrn	WRITE_PASS_SEPARATOR:near
 	extrn	WRITE_INCLUDELIB:near
 	extrn	WRITE_DEPENDENCY:near
-	extrn	L13C2F:near
-	extrn	L13C5F:near
-	extrn	L13C77:near
+	extrn	WRITE_SOURCE_FILE:near
+	extrn	WRITE_EXTERNAL_TYPE:near
+	extrn	WRITE_PUBLIC_TYPE:near
 	extrn	CLEAR_PENDING_RECORD:near
 	extrn	L13C9F:near
 	extrn	FLUSH_PENDING_RECORD:near
 	extrn	L13D39:near
-	extrn	L13D9C:near
-	extrn	L13DC1:near
-	extrn	L13DD4:near
-	extrn	L13E14:near
-	extrn	L13E35:near
-	extrn	L13E53:near
-	extrn	L13F76:near
+	extrn	WRITE_BEGIN_SCOPE:near
+	extrn	WRITE_END_SCOPE_3:near
+	extrn	WRITE_LOCALS:near
+	extrn	WRITE_LOCALS_2:near
+	extrn	WRITE_LOCALS_3:near
+	extrn	WRITE_COMPILE_PARAMS:near
+	extrn	WRITE_TYPEDEF_8:near
 	extrn	L13FAF:near
 	extrn	L14004:near
-	extrn	L14062:near
+	extrn	WRITE_STRUCT_MEMBER:near
 	extrn	WRITE_GRPDEF:near
 	extrn	WRITE_GROUP_MEMBER:near
 	extrn	L140CF:near
@@ -1281,7 +1281,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	xor	cl, cl	;@12DB0
 	call	WRITE_DEPENDENCY	;@12DB2
 	call	L13B89	;@12DB5
-	call	L13BB2	;@12DB8
+	call	WRITE_DEBUG_VERSION	;@12DB8
 	mov	al, 10h	;@12DBB
 	mov	bx, 4221h	;@12DBD
 	call	FOR_EACH_OF_KIND	;@12DC0
@@ -1318,7 +1318,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	FOR_EACH_OF_KIND	;@12E14
 	cmp	byte ptr ds:[38DCh], 0	;@12E17
 	jne	@@4	;@12E1C
-	call	L13BC0	;@12E1E
+	call	WRITE_PASS_SEPARATOR	;@12E1E
 @@4:	db	0E8h, 82h, 5	; call L133A6	;@12E21
 	db	0E8h, 4Ch, 3	; call L13173	;@12E24
 	db	0E8h, 44h, 2	; call L1306E	;@12E27
@@ -1574,7 +1574,7 @@ L1306E:	mov	word ptr ds:[4FFAh], 0	;@1306E
 	mov	bx, word ptr es:[0Ah]	;@130B8
 	mov	dx, word ptr es:[0Ch]	;@130BD
 	mov	bp, word ptr es:[8]	;@130C2
-	call	L13C2F	;@130C7
+	call	WRITE_SOURCE_FILE	;@130C7
 	pop	es	;@130CA
 	mov	word ptr es:[8], ax	;@130CB
 @@4:	ret	;@130CF
@@ -1612,7 +1612,7 @@ L130D0:	mov	byte ptr ds:[5009h], 0FFh	;@130D0
 	mov	bx, word ptr es:[0Ah]	;@13125
 	mov	dx, word ptr es:[0Ch]	;@1312A
 	mov	bp, word ptr es:[8]	;@1312F
-	call	L13C2F	;@13134
+	call	WRITE_SOURCE_FILE	;@13134
 	pop	es	;@13137
 	mov	word ptr es:[8], ax	;@13138
 	call	CLEAR_PENDING_RECORD	;@1313C
@@ -1690,7 +1690,7 @@ L131D1:	push	es	;@131D1
 	push	si	;@131F5
 	mov	es, ax	;@131F6
 	mov	ax, word ptr es:[8]	;@131F8
-	call	L13D9C	;@131FC
+	call	WRITE_BEGIN_SCOPE	;@131FC
 	pop	si	;@131FF
 	pop	es	;@13200
 	mov	byte ptr ds:[5006h], 0	;@13201
@@ -1721,7 +1721,7 @@ L13237:	call	L13333	;@13237
 	add	si, 5	;@13242
 	push	es	;@13245
 	push	si	;@13246
-	call	L13DC1	;@13247
+	call	WRITE_END_SCOPE_3	;@13247
 	pop	si	;@1324A
 	pop	es	;@1324B
 	mov	byte ptr ds:[5006h], 0	;@1324C
@@ -1745,7 +1745,7 @@ L13254:	call	L13333	;@13254
 	mov	ch, byte ptr es:[si+4]	;@13282
 	mov	es, word ptr es:[si+9]	;@13286
 	mov	si, word ptr es:[8]	;@1328A
-	call	L13DD4	;@1328F
+	call	WRITE_LOCALS	;@1328F
 	pop	si	;@13292
 	pop	es	;@13293
 	add	si, 0Fh	;@13294
@@ -1760,7 +1760,7 @@ L1329F:	call	L13333	;@1329F
 	mov	cl, byte ptr es:[si+3]	;@132B3
 	add	si, 0Ah	;@132B7
 	push	si	;@132BA
-	call	L13E14	;@132BB
+	call	WRITE_LOCALS_2	;@132BB
 	pop	si	;@132BE
 	pop	es	;@132BF
 	mov	byte ptr ds:[5006h], 0	;@132C0
@@ -1772,7 +1772,7 @@ L132C8:	call	L13333	;@132C8
 	mov	cl, byte ptr es:[si+3]	;@132D4
 	add	si, 6	;@132D8
 	push	si	;@132DB
-	call	L13E35	;@132DC
+	call	WRITE_LOCALS_3	;@132DC
 	pop	si	;@132DF
 	pop	es	;@132E0
 	mov	byte ptr ds:[5006h], 0	;@132E1
@@ -1850,7 +1850,7 @@ L13375:	push	es	;@13375
 	ret	;@133A5
 L133A6:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	je	@@1	;@133AC
-	call	L13E53	;@133AE
+	call	WRITE_COMPILE_PARAMS	;@133AE
 @@1:	mov	cx, word ptr ds:[4FE8h]	;@133B1
 	mov	word ptr ds:[5004h], cx	;@133B5
 @@2:	jcxz	@@4	;@133B9
@@ -1879,7 +1879,7 @@ L133A6:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	mov	ax, word ptr es:[6]	;@133EC
 	mov	dx, word ptr es:[8]	;@133F0
 	mov	bp, word ptr es:[14h]	;@133F5
-	call	L13F76	;@133FA
+	call	WRITE_TYPEDEF_8	;@133FA
 	jmp	@@3	;@133FD
 @@6:	mov	si, 4526h	;@133FF
 	jmp	short @@10	;@13402
@@ -1926,7 +1926,7 @@ L133A6:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	pop	ax	;@13486
 	jmp	@@14	;@13487
 @@16:	push	ax	;@13489
-	call	L14062	;@1348A
+	call	WRITE_STRUCT_MEMBER	;@1348A
 	pop	ax	;@1348D
 	mov	es, ax	;@1348E
 	mov	ax, word ptr es:[6]	;@13490
@@ -1955,17 +1955,17 @@ L134AE:	xor	di, di	;@134AE
 	mov	cl, byte ptr es:[5]	;@134DF
 	xor	ch, ch	;@134E4
 	mov	bp, word ptr es:[8]	;@134E6
-	jmp	L13DD4	;@134EB
+	jmp	WRITE_LOCALS	;@134EB
 L134EE:	mov	bx, word ptr es:[0Ch]	;@134EE
 	mov	dx, word ptr es:[0Eh]	;@134F3
 	mov	ax, word ptr es:[6]	;@134F8
 	mov	cl, byte ptr es:[5]	;@134FC
 	mov	bp, word ptr es:[8]	;@13501
-	jmp	L13E14	;@13506
+	jmp	WRITE_LOCALS_2	;@13506
 L13509:	mov	ax, word ptr es:[6]	;@13509
 	mov	cl, byte ptr es:[5]	;@1350D
 	mov	bp, word ptr es:[8]	;@13512
-	jmp	L13E35	;@13517
+	jmp	WRITE_LOCALS_3	;@13517
 L1351A:	mov	cx, word ptr ds:[4FE8h]	;@1351A
 	jcxz	@@6	;@1351E
 @@1:	mov	es, cx	;@13520
@@ -2152,7 +2152,7 @@ OBJ_WRITE_EXTERN:	push	es	;@136F6
 	call	FLUSH_PENDING_RECORD	;@13712
 	pop	es	;@13715
 	mov	ax, word ptr es:[0Ah]	;@13716
-	call	L13C5F	;@1371A
+	call	WRITE_EXTERNAL_TYPE	;@1371A
 	jmp	L14188	;@1371D
 L13720:	push	es	;@13720
 	call	@@1	;@13721
@@ -2184,7 +2184,7 @@ L13720:	push	es	;@13720
 	jne	@@4	;@13773
 	ret	;@13775
 @@4:	mov	ax, word ptr es:[12h]	;@13776
-	jmp	L13C77	;@1377A
+	jmp	WRITE_PUBLIC_TYPE	;@1377A
 L1377D:	xor	si, si	;@1377D
 	xor	di, di	;@1377F
 	mov	cx, word ptr es:[0Ah]	;@13781

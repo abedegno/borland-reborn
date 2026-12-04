@@ -19,27 +19,27 @@ DGROUP	group	DATA,BSS
 	public	WRITE_THEADR
 	public	L13B89
 	public	L13B98
-	public	L13BB2
-	public	L13BC0
+	public	WRITE_DEBUG_VERSION
+	public	WRITE_PASS_SEPARATOR
 	public	WRITE_INCLUDELIB
 	public	WRITE_DEPENDENCY
-	public	L13C2F
-	public	L13C5F
-	public	L13C77
+	public	WRITE_SOURCE_FILE
+	public	WRITE_EXTERNAL_TYPE
+	public	WRITE_PUBLIC_TYPE
 	public	CLEAR_PENDING_RECORD
 	public	L13C9F
 	public	FLUSH_PENDING_RECORD
 	public	L13D39
-	public	L13D9C
-	public	L13DC1
-	public	L13DD4
-	public	L13E14
-	public	L13E35
-	public	L13E53
-	public	L13F76
+	public	WRITE_BEGIN_SCOPE
+	public	WRITE_END_SCOPE_3
+	public	WRITE_LOCALS
+	public	WRITE_LOCALS_2
+	public	WRITE_LOCALS_3
+	public	WRITE_COMPILE_PARAMS
+	public	WRITE_TYPEDEF_8
 	public	L13FAF
 	public	L14004
-	public	L14062
+	public	WRITE_STRUCT_MEMBER
 	public	WRITE_GRPDEF
 	public	WRITE_GROUP_MEMBER
 	public	L140CF
@@ -314,14 +314,16 @@ L13B98:	mov	al, 80h	;@13B98
 	dec	ax	;@13BAC
 	mov	byte ptr es:[bx], al	;@13BAD
 	jmp	L13B70	;@13BB0
-L13BB2:	mov	al, 88h	;@13BB2
+; WRITE_DEBUG_VERSION, WRITE_PASS_SEPARATOR: COMENT records of class A1h (the debug information's
+; style and version) and A2h (the link pass separator).
+WRITE_DEBUG_VERSION:	mov	al, 88h	;@13BB2
 	db	0E8h, 9Ah, 9	; call OMF_BEGIN_RECORD	;@13BB4
 	mov	al, 40h	;@13BB7
 	stosb	;@13BB9
 	mov	al, 0A1h	;@13BBA
 	stosb	;@13BBC
 	jmp	OMF_END_RECORD	;@13BBD
-L13BC0:	mov	al, 88h	;@13BC0
+WRITE_PASS_SEPARATOR:	mov	al, 88h	;@13BC0
 	db	0E8h, 8Ch, 9	; call OMF_BEGIN_RECORD	;@13BC2
 	mov	al, 40h	;@13BC5
 	stosb	;@13BC7
@@ -384,7 +386,11 @@ WRITE_DEPENDENCY:	test	word ptr ds:[38C4h], 4	;@13C07
 	call	OMF_PUT_NAME	;@13C28
 @@1:	jmp	OMF_END_RECORD	;@13C2B
 @@2:	ret	;@13C2E
-L13C2F:	push	ax	;@13C2F
+; WRITE_SOURCE_FILE, WRITE_EXTERNAL_TYPE, WRITE_PUBLIC_TYPE, WRITE_STRUCT_MEMBER,
+; WRITE_BEGIN_SCOPE, WRITE_COMPILE_PARAMS: Turbo Debugger's COMENT records: class E8h (a source
+; file), E0h (an external's type), E1h (a public's type), E2h (a structure member), E5h (a scope
+; begins), EAh (the compile parameters).
+WRITE_SOURCE_FILE:	push	ax	;@13C2F
 	mov	al, 88h	;@13C30
 	db	0E8h, 1Ch, 9	; call OMF_BEGIN_RECORD	;@13C32
 	mov	al, 40h	;@13C35
@@ -408,7 +414,7 @@ L13C2F:	push	ax	;@13C2F
 @@1:	call	OMF_END_RECORD	;@13C59
 	mov	ax, bp	;@13C5C
 	ret	;@13C5E
-L13C5F:	mov	dx, ax	;@13C5F
+WRITE_EXTERNAL_TYPE:	mov	dx, ax	;@13C5F
 	mov	al, 88h	;@13C61
 	call	OMF_BEGIN_RECORD	;@13C63
 	mov	al, 40h	;@13C66
@@ -419,7 +425,7 @@ L13C5F:	mov	dx, ax	;@13C5F
 	and	ah, 0Fh	;@13C6E
 	call	OMF_PUT_INDEX	;@13C71
 	jmp	OMF_END_RECORD	;@13C74
-L13C77:	mov	dx, ax	;@13C77
+WRITE_PUBLIC_TYPE:	mov	dx, ax	;@13C77
 	mov	al, 88h	;@13C79
 	call	OMF_BEGIN_RECORD	;@13C7B
 	mov	al, 40h	;@13C7E
@@ -439,20 +445,20 @@ CLEAR_PENDING_RECORD:	mov	byte ptr ds:[5021h], 0	;@13C99
 	ret	;@13C9E
 L13C9F:	inc	ax	;@13C9F
 	cmp	byte ptr ds:[5021h], 0	;@13CA0
-	je	L13D01	;@13CA5
+	je	WRITE_LINNUM_3	;@13CA5
 	cmp	si, word ptr ds:[5022h]	;@13CA7
-	jne	L13CFA	;@13CAB
+	jne	WRITE_LINNUM_2	;@13CAB
 	cmp	di, word ptr ds:[5024h]	;@13CAD
-	jne	L13CFA	;@13CB1
+	jne	WRITE_LINNUM_2	;@13CB1
 L13CB3:	mov	cx, word ptr ds:[502Ah]	;@13CB3
 	and	dx, dx	;@13CB7
 	je	@@1	;@13CB9
 	test	byte ptr ds:[5021h], 1	;@13CBB
-	je	L13CFA	;@13CC0
+	je	WRITE_LINNUM_2	;@13CC0
 	les	di, dword ptr ds:[5026h]	;@13CC2
 	add	cx, 3FAh	;@13CC6
 	cmp	di, cx	;@13CCA
-	ja	L13CFA	;@13CCC
+	ja	WRITE_LINNUM_2	;@13CCC
 	stosw	;@13CCE
 	mov	ax, bx	;@13CCF
 	stosw	;@13CD1
@@ -461,23 +467,25 @@ L13CB3:	mov	cx, word ptr ds:[502Ah]	;@13CB3
 	mov	word ptr ds:[5026h], di	;@13CD5
 	ret	;@13CD9
 @@1:	test	byte ptr ds:[5021h], 1	;@13CDA
-	jne	L13CFA	;@13CDF
+	jne	WRITE_LINNUM_2	;@13CDF
 	les	di, dword ptr ds:[5026h]	;@13CE1
 	add	cx, 3FCh	;@13CE5
 	cmp	di, cx	;@13CE9
-	ja	L13CF6	;@13CEB
+	ja	WRITE_LINNUM	;@13CEB
 	stosw	;@13CED
 	mov	ax, bx	;@13CEE
 	stosw	;@13CF0
 	mov	word ptr ds:[5026h], di	;@13CF1
 	ret	;@13CF5
-L13CF6:	mov	di, word ptr ds:[5024h]	;@13CF6
-L13CFA:	push	ax	;@13CFA
+; WRITE_LINNUM (three entries): a LINNUM record of line numbers (the pending record flushed
+; first).
+WRITE_LINNUM:	mov	di, word ptr ds:[5024h]	;@13CF6
+WRITE_LINNUM_2:	push	ax	;@13CFA
 	push	di	;@13CFB
 	call	FLUSH_PENDING_RECORD	;@13CFC
 	pop	di	;@13CFF
 	pop	ax	;@13D00
-L13D01:	mov	word ptr ds:[5022h], si	;@13D01
+WRITE_LINNUM_3:	mov	word ptr ds:[5022h], si	;@13D01
 	mov	word ptr ds:[5024h], di	;@13D05
 	push	ax	;@13D09
 	mov	al, 94h	;@13D0A
@@ -551,7 +559,7 @@ L13D6B:	xor	ch, ch	;@13D6B
 	pop	cx	;@13D98
 	pop	ax	;@13D99
 	jmp	@@1	;@13D9A
-L13D9C:	mov	cx, ax	;@13D9C
+WRITE_BEGIN_SCOPE:	mov	cx, ax	;@13D9C
 	mov	al, 88h	;@13D9E
 	call	OMF_BEGIN_RECORD	;@13DA0
 	mov	al, 40h	;@13DA3
@@ -563,14 +571,15 @@ L13D9C:	mov	cx, ax	;@13D9C
 @@1:	stosb	;@13DAE
 	mov	ax, cx	;@13DAF
 	call	OMF_PUT_INDEX	;@13DB1
-L13DB4:	mov	ax, bx	;@13DB4
+; WRITE_END_SCOPE (three entries): Turbo Debugger's COMENT of class E7h, a scope ends.
+WRITE_END_SCOPE:	mov	ax, bx	;@13DB4
 	stosw	;@13DB6
 	mov	ax, dx	;@13DB7
-L13DB9:	and	ax, ax	;@13DB9
+WRITE_END_SCOPE_2:	and	ax, ax	;@13DB9
 	je	@@1	;@13DBB
 	stosw	;@13DBD
 @@1:	jmp	OMF_END_RECORD	;@13DBE
-L13DC1:	mov	al, 88h	;@13DC1
+WRITE_END_SCOPE_3:	mov	al, 88h	;@13DC1
 	call	OMF_BEGIN_RECORD	;@13DC3
 	mov	al, 40h	;@13DC6
 	stosb	;@13DC8
@@ -579,8 +588,9 @@ L13DC1:	mov	al, 88h	;@13DC1
 	je	@@1	;@13DCD
 	or	al, 10h	;@13DCF
 @@1:	stosb	;@13DD1
-	jmp	L13DB4	;@13DD2
-L13DD4:	push	di	;@13DD4
+	jmp	WRITE_END_SCOPE	;@13DD2
+; WRITE_LOCALS (three entries): Turbo Debugger's COMENT of class E6h, local symbols.
+WRITE_LOCALS:	push	di	;@13DD4
 	push	ax	;@13DD5
 	mov	al, 88h	;@13DD6
 	call	OMF_BEGIN_RECORD	;@13DD8
@@ -612,7 +622,7 @@ L13DD4:	push	di	;@13DD4
 	je	@@3	;@13E0E
 	stosw	;@13E10
 @@3:	jmp	OMF_END_RECORD	;@13E11
-L13E14:	push	ax	;@13E14
+WRITE_LOCALS_2:	push	ax	;@13E14
 	mov	al, 88h	;@13E15
 	call	OMF_BEGIN_RECORD	;@13E17
 	mov	al, 40h	;@13E1A
@@ -629,7 +639,7 @@ L13E14:	push	ax	;@13E14
 	mov	ax, bx	;@13E2F
 	stosw	;@13E31
 	jmp	OMF_END_RECORD	;@13E32
-L13E35:	push	ax	;@13E35
+WRITE_LOCALS_3:	push	ax	;@13E35
 	mov	al, 88h	;@13E36
 	call	OMF_BEGIN_RECORD	;@13E38
 	mov	al, 40h	;@13E3B
@@ -644,7 +654,7 @@ L13E35:	push	ax	;@13E35
 	mov	al, 7	;@13E4D
 	stosb	;@13E4F
 	jmp	OMF_END_RECORD	;@13E50
-L13E53:	mov	al, 88h	;@13E53
+WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
 	db	0E8h, 0F9h, 6	; call OMF_BEGIN_RECORD	;@13E55
 	mov	al, 40h	;@13E58
 	stosb	;@13E5A
@@ -675,7 +685,9 @@ L13E53:	mov	al, 88h	;@13E53
 	cmp	bx, 7	;@13E8E
 	jne	@@1	;@13E91
 	ret	;@13E93
-L13E94:	push	ax	;@13E94
+; WRITE_TYPEDEF (eight entries, by the type's kind): Turbo Debugger's COMENT of class E3h, a type
+; definition.
+WRITE_TYPEDEF:	push	ax	;@13E94
 	mov	al, 88h	;@13E95
 	call	OMF_BEGIN_RECORD	;@13E97
 	mov	al, 40h	;@13E9A
@@ -693,7 +705,7 @@ L13E94:	push	ax	;@13E94
 	mov	ax, dx	;@13EAF
 	stosw	;@13EB1
 	jmp	OMF_END_RECORD	;@13EB2
-L13EB5:	push	ax	;@13EB5
+WRITE_TYPEDEF_2:	push	ax	;@13EB5
 	mov	al, 88h	;@13EB6
 	call	OMF_BEGIN_RECORD	;@13EB8
 	mov	al, 40h	;@13EBB
@@ -711,7 +723,7 @@ L13EB5:	push	ax	;@13EB5
 	mov	ax, dx	;@13ED0
 	stosw	;@13ED2
 	jmp	OMF_END_RECORD	;@13ED3
-L13ED6:	mov	al, 88h	;@13ED6
+WRITE_TYPEDEF_3:	mov	al, 88h	;@13ED6
 	call	OMF_BEGIN_RECORD	;@13ED8
 	mov	al, 40h	;@13EDB
 	stosb	;@13EDD
@@ -726,12 +738,12 @@ L13ED6:	mov	al, 88h	;@13ED6
 	mov	al, 15h	;@13EED
 	stosb	;@13EEF
 	mov	ax, bx	;@13EF0
-L13EF2:	and	ah, 0Fh	;@13EF2
+WRITE_TYPEDEF_4:	and	ah, 0Fh	;@13EF2
 	call	OMF_PUT_INDEX	;@13EF5
 	xor	al, al	;@13EF8
 	stosb	;@13EFA
 	jmp	OMF_END_RECORD	;@13EFB
-L13EFE:	mov	al, 88h	;@13EFE
+WRITE_TYPEDEF_5:	mov	al, 88h	;@13EFE
 	call	OMF_BEGIN_RECORD	;@13F00
 	mov	al, 40h	;@13F03
 	stosb	;@13F05
@@ -751,7 +763,7 @@ L13EFE:	mov	al, 88h	;@13EFE
 	xor	al, al	;@13F20
 	stosb	;@13F22
 	jmp	OMF_END_RECORD	;@13F23
-L13F26:	mov	al, 88h	;@13F26
+WRITE_TYPEDEF_6:	mov	al, 88h	;@13F26
 	call	OMF_BEGIN_RECORD	;@13F28
 	mov	al, 40h	;@13F2B
 	stosb	;@13F2D
@@ -771,7 +783,7 @@ L13F26:	mov	al, 88h	;@13F26
 	xor	al, al	;@13F48
 	stosb	;@13F4A
 	jmp	OMF_END_RECORD	;@13F4B
-L13F4E:	mov	al, 88h	;@13F4E
+WRITE_TYPEDEF_7:	mov	al, 88h	;@13F4E
 	call	OMF_BEGIN_RECORD	;@13F50
 	mov	al, 40h	;@13F53
 	stosb	;@13F55
@@ -791,7 +803,7 @@ L13F4E:	mov	al, 88h	;@13F4E
 	xor	al, al	;@13F70
 	stosb	;@13F72
 	jmp	OMF_END_RECORD	;@13F73
-L13F76:	push	ax	;@13F76
+WRITE_TYPEDEF_8:	push	ax	;@13F76
 	mov	al, 88h	;@13F77
 	db	0E8h, 0D5h, 5	; call OMF_BEGIN_RECORD	;@13F79
 	mov	al, 40h	;@13F7C
@@ -900,7 +912,7 @@ L14004:	cmp	byte ptr ds:[5021h], 0	;@14004
 	pop	ax	;@1405B
 	mov	word ptr ds:[5026h], di	;@1405C
 	jmp	@@1	;@14060
-L14062:	cmp	byte ptr ds:[5021h], 0	;@14062
+WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14062
 	je	@@2	;@14067
 @@1:	les	di, dword ptr ds:[5026h]	;@14069
 	mov	si, word ptr ds:[5022h]	;@1406D
