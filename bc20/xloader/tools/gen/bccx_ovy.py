@@ -52,3 +52,7 @@ for _a, (_n, _k) in sorted(_oe.items()):
 
 # follow BCC's switch tables (../../../tools/exegen.py: SWITCHES)
 SWITCHES = True
+
+# and the raw runs an earlier draft left that begin with a C function's prologue (push bp;
+# mov bp, sp): functions reached only through pointers (from ../../../tools/rawstarts.py)
+ENTRIES += json.load(open(os.path.join(SPEC_DIR, 'bccx_raw.json')))

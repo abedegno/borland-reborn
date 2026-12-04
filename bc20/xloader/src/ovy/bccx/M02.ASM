@@ -124,17 +124,39 @@ RTL_STRCHR:	push	bp	;@0AC12
 @@5:	pop	si	;@0AC3C
 	pop	bp	;@0AC3D
 	retf	6	;@0AC3E
-	db	55h, 8Bh, 0ECh, 83h, 0ECh, 4, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 9Ah	;@0AC41
-	db	4, 0, 5Fh, 2, 0C4h, 5Eh, 8, 3, 0D8h, 4Bh, 8Ch, 46h, 0FEh, 89h
-	db	5Eh, 0FCh, 0EBh, 15h, 0C4h, 5Eh, 0FCh, 26h, 8Ah, 7, 3Ah, 46h, 6
-	db	75h, 7, 8Bh, 56h, 0FEh, 8Bh, 0C3h, 0EBh, 21h, 0FFh, 4Eh, 0FCh
-	db	8Bh, 46h, 0FCh, 3Bh, 46h, 8, 77h, 0E3h, 0C4h, 5Eh, 0FCh
+	push	bp	;@0AC41
+	mov	bp, sp	;@0AC42
+	sub	sp, 4	;@0AC44
+	push	word ptr [bp+0Ah]	;@0AC47
+	push	word ptr [bp+8]	;@0AC4A
+	db	9Ah, 4, 0, 5Fh, 2	; lcall 0x25f, 4	;@0AC4D
+	les	bx, dword ptr [bp+8]	;@0AC52
+	add	bx, ax	;@0AC55
+	dec	bx	;@0AC57
+	mov	word ptr [bp-2], es	;@0AC58
+	mov	word ptr [bp-4], bx	;@0AC5B
+	jmp	short @@8	;@0AC5E
+@@6:	les	bx, dword ptr [bp-4]	;@0AC60
+	mov	al, byte ptr es:[bx]	;@0AC63
+	cmp	al, byte ptr [bp+6]	;@0AC66
+	jne	@@7	;@0AC69
+	mov	dx, word ptr [bp-2]	;@0AC6B
+	mov	ax, bx	;@0AC6E
+	db	0EBh, 21h	; jmp short L0AC93	;@0AC70
+@@7:	dec	word ptr [bp-4]	;@0AC72
+@@8:	mov	ax, word ptr [bp-4]	;@0AC75
+	cmp	ax, word ptr [bp+8]	;@0AC78
+	ja	@@6	;@0AC7B
+	les	bx, dword ptr [bp-4]	;@0AC7D
 Y0ABF0	ends
 
 Y0AC80	segment para public 'CODE'
 	assume	cs:Y0AC80
 	db	26h, 8Ah, 7, 3Ah, 46h, 6, 75h, 7, 8Bh, 56h, 0FEh, 8Bh, 0C3h, 0EBh	;@0AC80
-	db	4, 33h, 0D2h, 8Bh, 0C2h, 8Bh, 0E5h, 5Dh, 0CAh, 6, 0
+	db	4, 33h, 0D2h, 8Bh, 0C2h
+L0AC93:	mov	sp, bp	;@0AC93
+	pop	bp	;@0AC95
+	retf	6	;@0AC96
 COMPARE_NAME:	push	bp	;@0AC99
 	mov	bp, sp	;@0AC9A
 	push	si	;@0AC9C
@@ -206,12 +228,36 @@ STRING_LENGTH:	push	bp	;@0AD24
 	pop	si	;@0AD3A
 	pop	bp	;@0AD3B
 	retf	4	;@0AD3C
-	db	55h, 8Bh, 0ECh, 8Ah, 46h, 6, 0B4h, 0, 8Bh, 0D8h, 0F6h, 87h, 0A1h	;@0AD3F
-	db	5Bh, 4, 74h, 0Ah, 8Ah, 46h, 6, 0B4h, 0, 5, 20h, 0, 0EBh, 5, 8Ah
-	db	46h, 6, 0B4h, 0, 5Dh, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 8Ah, 46h, 6
-	db	0B4h, 0, 8Bh, 0D8h, 0F6h, 87h, 0A1h, 5Bh, 8, 74h, 0Ah, 8Ah, 46h
-	db	6, 0B4h, 0, 5, 0E0h, 0FFh, 0EBh, 5, 8Ah, 46h, 6, 0B4h, 0, 5Dh
-	db	0CAh, 2, 0
+	push	bp	;@0AD3F
+	mov	bp, sp	;@0AD40
+	mov	al, byte ptr [bp+6]	;@0AD42
+	mov	ah, 0	;@0AD45
+	mov	bx, ax	;@0AD47
+	test	byte ptr [bx+5BA1h], 4	;@0AD49
+	je	@@1	;@0AD4E
+	mov	al, byte ptr [bp+6]	;@0AD50
+	mov	ah, 0	;@0AD53
+	add	ax, 20h	;@0AD55
+	jmp	short @@2	;@0AD58
+@@1:	mov	al, byte ptr [bp+6]	;@0AD5A
+	mov	ah, 0	;@0AD5D
+@@2:	pop	bp	;@0AD5F
+	retf	2	;@0AD60
+	push	bp	;@0AD63
+	mov	bp, sp	;@0AD64
+	mov	al, byte ptr [bp+6]	;@0AD66
+	mov	ah, 0	;@0AD69
+	mov	bx, ax	;@0AD6B
+	test	byte ptr [bx+5BA1h], 8	;@0AD6D
+	je	@@3	;@0AD72
+	mov	al, byte ptr [bp+6]	;@0AD74
+	mov	ah, 0	;@0AD77
+	add	ax, 0FFE0h	;@0AD79
+	jmp	short @@4	;@0AD7C
+@@3:	mov	al, byte ptr [bp+6]	;@0AD7E
+	mov	ah, 0	;@0AD81
+@@4:	pop	bp	;@0AD83
+	retf	2	;@0AD84
 DELETE_FILE:	push	bp	;@0AD87
 	mov	bp, sp	;@0AD88
 	push	si	;@0AD8A

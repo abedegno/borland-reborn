@@ -18,21 +18,89 @@ L0A12D:	and	al, 0F8h	;@0A12D
 	pop	si	;@0A148
 	pop	bp	;@0A149
 	retf	4	;@0A14A
-	db	55h, 8Bh, 0ECh, 83h, 0ECh, 0Ah, 56h, 57h, 1Eh, 0C5h, 76h, 0Ah	;@0A14D
-	db	8Dh, 7Eh, 0F6h, 16h, 7, 0B9h, 5, 0, 0FCh, 0F3h, 0A5h, 1Fh, 16h
-	db	8Dh, 46h, 0F6h, 50h, 0Eh, 0E8h, 89h, 0FFh, 8Bh, 46h, 0F7h, 8Bh
-	db	7Eh, 0F9h, 8Bh, 4Eh, 0FBh, 8Ah, 56h, 0FDh, 8Bh, 5Eh, 0FEh, 81h
-	db	0E3h, 0FFh, 7Fh, 81h, 0FBh, 0FFh, 7Fh, 74h, 4Dh, 81h, 0C3h, 0
-	db	0C4h, 7Eh, 42h, 81h, 0FBh, 0FFh, 7, 7Dh, 4Dh, 0D0h, 0E2h, 0D1h
-	db	0EBh, 0D0h, 0DAh, 0Ah, 0C7h, 8Ah, 0F3h, 8Bh, 0DFh, 0D1h, 0EFh
-	db	0D1h, 0D8h, 0D1h, 0DAh, 0D1h, 0D9h, 0D1h, 0DBh, 0D1h, 0EFh, 0D1h
-	db	0D8h, 0D1h, 0DAh, 0D1h, 0D9h, 0D1h, 0DBh, 0D1h, 66h, 0FEh, 14h
-	db	0, 0D1h, 0EFh, 0D1h, 0D8h, 0D1h, 0DAh, 0D1h, 0D9h, 0D1h, 0DBh
-	db	0C4h, 7Eh, 6, 0FCh, 0ABh, 93h, 0ABh, 91h, 0ABh, 92h, 0ABh, 0EBh
-	db	21h, 0BAh, 0, 0, 0EBh, 0Fh, 83h, 0E2h, 7Fh, 0D1h, 0EAh, 0D1h, 0EAh
-	db	83h, 0CAh, 0E0h, 0EBh, 3, 0BAh, 0E0h, 0FFh, 0D1h, 66h, 0FEh, 0D1h
-	db	0DAh, 2Bh, 0C9h, 8Bh, 0D9h, 8Bh, 0C1h, 0EBh, 0D2h, 5Fh, 5Eh, 8Bh
-	db	0E5h, 5Dh, 0CAh, 8, 0
+	push	bp	;@0A14D
+	mov	bp, sp	;@0A14E
+	sub	sp, 0Ah	;@0A150
+	push	si	;@0A153
+	push	di	;@0A154
+	push	ds	;@0A155
+	lds	si, dword ptr [bp+0Ah]	;@0A156
+	lea	di, [bp-0Ah]	;@0A159
+	push	ss	;@0A15C
+	pop	es	;@0A15D
+	mov	cx, 5	;@0A15E
+	cld	;@0A161
+	rep movsw	;@0A162
+	pop	ds	;@0A164
+	push	ss	;@0A165
+	lea	ax, [bp-0Ah]	;@0A166
+	push	ax	;@0A169
+	push	cs	;@0A16A
+	db	0E8h, 89h, 0FFh	; call L181B0+8007	;@0A16B
+	mov	ax, word ptr [bp-9]	;@0A16E
+	mov	di, word ptr [bp-7]	;@0A171
+	mov	cx, word ptr [bp-5]	;@0A174
+	mov	dl, byte ptr [bp-3]	;@0A177
+	mov	bx, word ptr [bp-2]	;@0A17A
+	and	bx, 7FFFh	;@0A17D
+	cmp	bx, 7FFFh	;@0A181
+	je	@@4	;@0A185
+	add	bx, 0C400h	;@0A187
+	jle	@@3	;@0A18B
+	cmp	bx, 7FFh	;@0A18D
+	jge	@@5	;@0A191
+	shl	dl, 1	;@0A193
+	shr	bx, 1	;@0A195
+	rcr	dl, 1	;@0A197
+	or	al, bh	;@0A199
+	mov	dh, bl	;@0A19B
+	mov	bx, di	;@0A19D
+	shr	di, 1	;@0A19F
+	rcr	ax, 1	;@0A1A1
+	rcr	dx, 1	;@0A1A3
+	rcr	cx, 1	;@0A1A5
+	rcr	bx, 1	;@0A1A7
+	shr	di, 1	;@0A1A9
+	rcr	ax, 1	;@0A1AB
+	rcr	dx, 1	;@0A1AD
+	rcr	cx, 1	;@0A1AF
+	rcr	bx, 1	;@0A1B1
+	shl	word ptr [bp-2], 1	;@0A1B3
+	adc	al, 0	;@0A1B6
+	shr	di, 1	;@0A1B8
+	rcr	ax, 1	;@0A1BA
+	rcr	dx, 1	;@0A1BC
+	rcr	cx, 1	;@0A1BE
+	rcr	bx, 1	;@0A1C0
+@@2:	les	di, dword ptr [bp+6]	;@0A1C2
+	cld	;@0A1C5
+	stosw	;@0A1C6
+	xchg	ax, bx	;@0A1C7
+	stosw	;@0A1C8
+	xchg	ax, cx	;@0A1C9
+	stosw	;@0A1CA
+	xchg	ax, dx	;@0A1CB
+	stosw	;@0A1CC
+	jmp	short @@7	;@0A1CD
+@@3:	mov	dx, 0	;@0A1CF
+	jmp	short @@6	;@0A1D2
+@@4:	and	dx, 7Fh	;@0A1D4
+	shr	dx, 1	;@0A1D7
+	shr	dx, 1	;@0A1D9
+	or	dx, -20h	;@0A1DB
+	jmp	short @@6	;@0A1DE
+@@5:	mov	dx, 0FFE0h	;@0A1E0
+@@6:	shl	word ptr [bp-2], 1	;@0A1E3
+	rcr	dx, 1	;@0A1E6
+	sub	cx, cx	;@0A1E8
+	mov	bx, cx	;@0A1EA
+	mov	ax, cx	;@0A1EC
+	jmp	@@2	;@0A1EE
+@@7:	pop	di	;@0A1F0
+	pop	si	;@0A1F1
+	mov	sp, bp	;@0A1F2
+	pop	bp	;@0A1F4
+	retf	8	;@0A1F5
 RTL_INT64_TO_LDOUBLE:	push	bp	;@0A1F8
 	mov	bp, sp	;@0A1F9
 	push	si	;@0A1FB
@@ -483,10 +551,24 @@ RTL_DOS_CALL_PTR:	push	bp	;@0A66D
 	mov	ax, 0FFFFh	;@0A680
 @@1:	pop	bp	;@0A683
 	retf	8	;@0A684
-	db	55h, 8Bh, 0ECh, 8Bh, 46h, 0Ah, 0Bh, 46h, 0Ch, 74h, 1Eh, 0FFh, 76h	;@0A687
-	db	0Ch, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 0FFh, 76h, 6, 0FFh, 76h, 4
-	db	9Ah, 2Fh, 0, 0DFh, 2, 0C4h, 5Eh, 0Ah, 3, 5Eh, 4, 26h, 0C6h, 7
-	db	0, 0C4h, 5Eh, 6, 26h, 0C6h, 7, 0, 5Dh, 0C2h, 0Ah, 0
+	push	bp	;@0A687
+	mov	bp, sp	;@0A688
+	mov	ax, word ptr [bp+0Ah]	;@0A68A
+	or	ax, word ptr [bp+0Ch]	;@0A68D
+	je	@@2	;@0A690
+	push	word ptr [bp+0Ch]	;@0A692
+	push	word ptr [bp+0Ah]	;@0A695
+	push	word ptr [bp+8]	;@0A698
+	push	word ptr [bp+6]	;@0A69B
+	push	word ptr [bp+4]	;@0A69E
+	db	9Ah, 2Fh, 0, 0DFh, 2	; lcall 0x2df, 0x2f	;@0A6A1
+	les	bx, dword ptr [bp+0Ah]	;@0A6A6
+	add	bx, word ptr [bp+4]	;@0A6A9
+	mov	byte ptr es:[bx], 0	;@0A6AC
+@@2:	les	bx, dword ptr [bp+6]	;@0A6B0
+	mov	byte ptr es:[bx], 0	;@0A6B3
+	pop	bp	;@0A6B7
+	ret	0Ah	;@0A6B8
 FNSPLIT:	push	bp	;@0A6BB
 	mov	bp, sp	;@0A6BC
 	sub	sp, 56h	;@0A6BE
@@ -763,9 +845,19 @@ RTL_CREAT:	push	bp	;@0A9F4
 @@1:	pop	si	;@0AA0E
 	pop	bp	;@0AA0F
 	retf	6	;@0AA10
-	db	55h, 8Bh, 0ECh, 8Bh, 0C4h, 0A3h, 68h, 8Dh, 8Ch, 0D0h, 0A3h, 66h	;@0AA13
-	db	8Dh, 8Bh, 16h, 12h, 0, 0B8h, 80h, 0, 52h, 50h, 0FFh, 76h, 0Eh
-	db	0FFh, 76h, 0Ch, 9Ah
+	push	bp	;@0AA13
+	mov	bp, sp	;@0AA14
+	mov	ax, sp	;@0AA16
+	mov	word ptr ds:[8D68h], ax	;@0AA18
+	mov	ax, ss	;@0AA1B
+	mov	word ptr ds:[8D66h], ax	;@0AA1D
+	mov	dx, word ptr ds:[12h]	;@0AA20
+	mov	ax, 80h	;@0AA24
+	push	dx	;@0AA27
+	push	ax	;@0AA28
+	push	word ptr [bp+0Eh]	;@0AA29
+	push	word ptr [bp+0Ch]	;@0AA2C
+	db	9Ah	; lcall 0x2df, 4	;@0AA2F
 Y0A780	ends
 
 Y0AA30	segment para public 'CODE'

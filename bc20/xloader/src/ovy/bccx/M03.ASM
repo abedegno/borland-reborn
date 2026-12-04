@@ -351,13 +351,43 @@ STRING_COPY:	push	bp	;@0B284
 	mov	ax, word ptr [bp+0Ah]	;@0B2A8
 	pop	bp	;@0B2AB
 	retf	8	;@0B2AC
-	db	55h, 8Bh, 0ECh, 56h, 57h, 8Bh, 7Eh, 6, 0FFh, 76h, 0Ah, 0FFh, 76h	;@0B2AF
-	db	8, 9Ah, 4, 0, 5Fh, 2, 8Bh, 0F0h, 3Bh, 0F7h, 76h, 2, 8Bh, 0F7h
-	db	0FFh, 76h, 0Eh, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 56h
-	db	9Ah, 3, 0, 0EFh, 2, 3Bh, 0F7h, 73h, 17h, 8Bh, 56h, 0Eh, 8Bh, 46h
-	db	0Ch, 3, 0C6h, 'RP3', 0C0h, 50h, 8Bh, 0C7h, 2Bh, 0C6h, 50h, 9Ah
-	db	5, 0, 0BFh, 2, 8Bh, 56h, 0Eh, 8Bh, 46h, 0Ch, '_^]', 0CAh, 0Ah
-	db	0
+	push	bp	;@0B2AF
+	mov	bp, sp	;@0B2B0
+	push	si	;@0B2B2
+	push	di	;@0B2B3
+	mov	di, word ptr [bp+6]	;@0B2B4
+	push	word ptr [bp+0Ah]	;@0B2B7
+	push	word ptr [bp+8]	;@0B2BA
+	db	9Ah, 4, 0, 5Fh, 2	; lcall 0x25f, 4	;@0B2BD
+	mov	si, ax	;@0B2C2
+	cmp	si, di	;@0B2C4
+	jbe	@@1	;@0B2C6
+	mov	si, di	;@0B2C8
+@@1:	push	word ptr [bp+0Eh]	;@0B2CA
+	push	word ptr [bp+0Ch]	;@0B2CD
+	push	word ptr [bp+0Ah]	;@0B2D0
+	push	word ptr [bp+8]	;@0B2D3
+	push	si	;@0B2D6
+	db	9Ah, 3, 0, 0EFh, 2	; lcall 0x2ef, 3	;@0B2D7
+	cmp	si, di	;@0B2DC
+	jae	@@2	;@0B2DE
+	mov	dx, word ptr [bp+0Eh]	;@0B2E0
+	mov	ax, word ptr [bp+0Ch]	;@0B2E3
+	add	ax, si	;@0B2E6
+	push	dx	;@0B2E8
+	push	ax	;@0B2E9
+	xor	ax, ax	;@0B2EA
+	push	ax	;@0B2EC
+	mov	ax, di	;@0B2ED
+	sub	ax, si	;@0B2EF
+	push	ax	;@0B2F1
+	db	9Ah, 5, 0, 0BFh, 2	; lcall 0x2bf, 5	;@0B2F2
+@@2:	mov	dx, word ptr [bp+0Eh]	;@0B2F7
+	mov	ax, word ptr [bp+0Ch]	;@0B2FA
+	pop	di	;@0B2FD
+	pop	si	;@0B2FE
+	pop	bp	;@0B2FF
+	retf	0Ah	;@0B300
 RTL_MEMMOVE:	push	bp	;@0B303
 	mov	bp, sp	;@0B304
 	push	si	;@0B306
@@ -403,9 +433,21 @@ RTL_MEMMOVE:	push	bp	;@0B303
 	pop	si	;@0B353
 	pop	bp	;@0B354
 	retf	0Ah	;@0B355
-	db	55h, 8Bh, 0ECh, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 9Ah, 4, 0, 5Fh	;@0B358
-	db	2, 8Bh, 4Eh, 0Ch, 8Bh, 5Eh, 0Ah, 3, 0D8h, 51h, 53h, 0FFh, 76h
-	db	8, 0FFh, 76h, 6, 0FFh, 76h, 8, 0FFh, 76h, 6, 9Ah, 4, 0, 5Fh
+	push	bp	;@0B358
+	mov	bp, sp	;@0B359
+	push	word ptr [bp+0Ch]	;@0B35B
+	push	word ptr [bp+0Ah]	;@0B35E
+	db	9Ah, 4, 0, 5Fh, 2	; lcall 0x25f, 4	;@0B361
+	mov	cx, word ptr [bp+0Ch]	;@0B366
+	mov	bx, word ptr [bp+0Ah]	;@0B369
+	add	bx, ax	;@0B36C
+	push	cx	;@0B36E
+	push	bx	;@0B36F
+	push	word ptr [bp+8]	;@0B370
+	push	word ptr [bp+6]	;@0B373
+	push	word ptr [bp+8]	;@0B376
+	push	word ptr [bp+6]	;@0B379
+	db	9Ah, 4, 0, 5Fh	; lcall 0x25f, 4	;@0B37C
 Y0B260	ends
 
 Y0B380	segment para public 'CODE'

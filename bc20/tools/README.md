@@ -13,6 +13,10 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
   spec gives beyond exegen's keys (`SRC`, `BUILD`, `ORIGINAL`, `POST`).
 - [exegen.py](exegen.py): the generator. It writes TASM source for an executable's segments
   from a spec, decoding what it traces from the entry points and writing the rest as bytes.
+  With `SWITCHES` it also follows BCC's switch statements: their case tables become data and
+  their cases are traced.
+- [rawstarts.py](rawstarts.py): the start of each run a draft left as bytes in its code, for a
+  spec's entries (assembler programs: in compiled C a run may be a switch table).
 - [fbrecover.py](fbrecover.py): the fallback list a committed draft was generated with, read
   back from the source.
 - [dosbuild.py](dosbuild.py): TASM and TLINK in headless DOS, and a TASM listing parser.
