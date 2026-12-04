@@ -11474,10 +11474,10 @@ OP_SHL:	push	es	;@0AB3D
 ; EXPR_UNARY, EXPR_UNARY_2: a term with any unary + or - in front.
 EXPR_UNARY:	test	word ptr ds:[5160h], 1000h	;@0AB4C
 	jne	L0AB62	;@0AB52
-	jmp	L0AD67	;@0AB54
+	jmp	EXPR_UNARY_OPS	;@0AB54
 EXPR_UNARY_2:	test	word ptr ds:[5160h], 1000h	;@0AB57
 	jne	L0AB67	;@0AB5D
-	jmp	L0AD6C	;@0AB5F
+	jmp	EXPR_UNARY_OPS_2	;@0AB5F
 L0AB62:	call	NEXT_TOKEN	;@0AB62
 	jne	L0AB78	;@0AB65
 L0AB67:	cmp	ax, word ptr ds:[5880h]	; "+"	;@0AB67
@@ -11676,9 +11676,11 @@ PARSE_EXPR_MASM:	call	NEXT_TOKEN	;@0ACCA
 	je	@@13	;@0AD5F
 	call	L0AF49	;@0AD61
 @@13:	jmp	L05896	;@0AD64
-L0AD67:	call	NEXT_TOKEN	;@0AD67
+; EXPR_UNARY_OPS, EXPR_UNARY_OPS_2: the unary operators TYPE, HIGH, LOW, OFFSET, SEG and THIS
+; (the keywords at 588Eh, the handlers in the table at 1F16h).
+EXPR_UNARY_OPS:	call	NEXT_TOKEN	;@0AD67
 	jne	L0AD8A	;@0AD6A
-L0AD6C:	push	ss	;@0AD6C
+EXPR_UNARY_OPS_2:	push	ss	;@0AD6C
 	pop	es	;@0AD6D
 	mov	di, 588Eh	;@0AD6E
 	mov	cx, 6	;@0AD71
@@ -11704,27 +11706,29 @@ L0AD99:	add	si, 2	;@0AD99
 	je	@@1	;@0ADA1
 	call	L0AF49	;@0ADA3
 @@1:	jmp	L0594A	;@0ADA6
-L0ADA9:	call	L0ADEB	;@0ADA9
+UNARY_HIGH:	call	L0ADEB	;@0ADA9
 	je	@@1	;@0ADAC
 	call	L0AF49	;@0ADAE
 @@1:	jmp	L06585	;@0ADB1
-L0ADB4:	call	L0ADEB	;@0ADB4
+UNARY_LOW:	call	L0ADEB	;@0ADB4
 	je	@@1	;@0ADB7
 	call	L0AF49	;@0ADB9
 @@1:	jmp	L065DC	;@0ADBC
-L0ADBF:	call	L0ADEB	;@0ADBF
+UNARY_OFFSET:	call	L0ADEB	;@0ADBF
 	je	@@1	;@0ADC2
 	call	L0AF49	;@0ADC4
 @@1:	jmp	L0661F	;@0ADC7
-L0ADCA:	call	L0ADEB	;@0ADCA
+UNARY_SEG:	call	L0ADEB	;@0ADCA
 	je	@@1	;@0ADCD
 	call	L0AF49	;@0ADCF
 @@1:	jmp	L066DF	;@0ADD2
-L0ADD5:	call	L0ADEB	;@0ADD5
+UNARY_THIS:	call	L0ADEB	;@0ADD5
 	je	@@1	;@0ADD8
 	call	L0AF49	;@0ADDA
 @@1:	jmp	L0680F	;@0ADDD
-L0ADE0:	call	L0ADEB	;@0ADE0
+; UNARY_TYPE, UNARY_HIGH, UNARY_LOW, UNARY_OFFSET, UNARY_SEG, UNARY_THIS: each unary operator's
+; operand parsed, then its value.
+UNARY_TYPE:	call	L0ADEB	;@0ADE0
 	je	@@1	;@0ADE3
 	call	L0AF49	;@0ADE5
 @@1:	jmp	L05741	;@0ADE8
@@ -11750,7 +11754,7 @@ L0ADEB:	call	NEXT_TOKEN	;@0ADEB
 @@2:	sub	si, 2	;@0AE18
 	pop	dx	;@0AE1B
 	pop	ax	;@0AE1C
-@@3:	jmp	L0AD6C	;@0AE1D
+@@3:	jmp	EXPR_UNARY_OPS_2	;@0AE1D
 @@4:	ret	;@0AE20
 L0AE21:	call	L0AB67	;@0AE21
 	jne	@@5	;@0AE24
