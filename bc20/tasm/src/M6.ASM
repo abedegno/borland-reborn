@@ -10,7 +10,7 @@ DGROUP	group	DATA,BSS
 	public	CHECK_OPEN_BLOCKS
 	public	L035C9
 	public	XREF_NOTE_USE
-	public	L03BCE
+	public	NOTE_DEPENDENCY
 	public	L04A81
 	public	L04A95
 	public	L05333
@@ -479,7 +479,7 @@ XREF_DEF_IF_LISTING:	test	byte ptr ds:[38D7h], 10h	;@035AC
 	jne	XREF_NOTE_DEF	;@035B1
 	ret	;@035B3
 L035B4:	push	es	;@035B4
-	call	L0425C	;@035B5
+	call	LIST_LINE_LOCATION	;@035B5
 	pop	es	;@035B8
 XREF_NOTE_DEF:	push	si	;@035B9
 	push	es	;@035BA
@@ -605,7 +605,7 @@ FLUSH_EMITTED_ANY:	mov	cx, word ptr ds:[504Eh]	;@036B0
 	test	byte ptr ds:[38D7h], 10h	;@036BD
 	je	STORE_EMITTED	;@036C2
 	push	ax	;@036C4
-	call	L0425C	;@036C5
+	call	LIST_LINE_LOCATION	;@036C5
 	pop	ax	;@036C8
 	test	byte ptr ds:[38D7h], 1	;@036C9
 	jne	ADVANCE_LOCATION	;@036CE
@@ -622,7 +622,7 @@ FLUSH_EMITTED:	mov	cx, word ptr ds:[504Eh]	;@036D2
 	test	byte ptr ds:[38D7h], 10h	;@036E6
 	je	@@1	;@036EB
 	push	ax	;@036ED
-	call	L0425C	;@036EE
+	call	LIST_LINE_LOCATION	;@036EE
 	pop	ax	;@036F1
 	test	byte ptr ds:[38D7h], 1	;@036F2
 	jne	ADVANCE_LOCATION	;@036F7
@@ -654,7 +654,7 @@ ERROR_NO_SEGMENT:	mov	cx, 30h	;@03733
 	jmp	ERROR_REPORT	;@03736
 L03739:	inc	word ptr ds:[5156h]	;@03739
 	je	@@1	;@0373D
-	call	L04297	;@0373F
+	call	SEGMENT_IS_32	;@0373F
 	jne	L03727	;@03742
 @@1:	jmp	WARN_LOCATION_OVERFLOW	;@03744
 L03747:	test	byte ptr ds:[38D7h], 3	;@03747
@@ -712,7 +712,7 @@ L037B1:	push	es	;@037B1
 	test	byte ptr ds:[38D7h], 10h	;@037C6
 	je	@@1	;@037CB
 	mov	ax, cx	;@037CD
-	call	L0427E	;@037CF
+	call	LIST_CODE_BYTES	;@037CF
 @@1:	jmp	FLUSH_EMITTED_ANY	;@037D2
 L037D5:	cmp	word ptr ds:[5188h], 0	;@037D5
 	je	@@4	;@037DA
@@ -879,7 +879,7 @@ L0390D:	push	si	;@0390D
 	test	byte ptr ds:[38D7h], 10h	;@0396F
 	jne	@@1	;@03974
 	ret	;@03976
-@@1:	jmp	L0425C	;@03977
+@@1:	jmp	LIST_LINE_LOCATION	;@03977
 L0397A:	ret	;@0397A
 L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	jcxz	L0397A	;@0397F
@@ -893,7 +893,7 @@ L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	add	word ptr ds:[5154h], ax	;@0399A
 	mov	ax, word ptr ds:[5190h]	;@0399E
 	add	word ptr ds:[5156h], ax	;@039A1
-@@1:	call	L0425C	;@039A5
+@@1:	call	LIST_LINE_LOCATION	;@039A5
 	pop	word ptr ds:[5156h]	;@039A8
 	pop	word ptr ds:[5154h]	;@039AC
 @@2:	mov	bx, word ptr ds:[5154h]	;@039B0
@@ -1098,7 +1098,9 @@ L03BA4:	test	byte ptr ds:[38D7h], 3	;@03BA4
 	call	far ptr L12502	;@03BC7
 	pop	si	;@03BCC
 @@1:	ret	;@03BCD
-L03BCE:	test	byte ptr ds:[38D7h], 3	;@03BCE
+; NOTE_DEPENDENCY, NOTE_MODULE: in the last pass, the object items for a source file's
+; dependency record and for the module (THEADR).
+NOTE_DEPENDENCY:	test	byte ptr ds:[38D7h], 3	;@03BCE
 	jne	@@1	;@03BD3
 	push	si	;@03BD5
 	call	far ptr NEW_OBJ_DEPENDENCY	;@03BD6
@@ -1124,7 +1126,7 @@ L03BDD:	push	si	;@03BDD
 	push	dx	;@03C04
 	push	si	;@03C05
 	push	di	;@03C06
-	call	L0425C	;@03C07
+	call	LIST_LINE_LOCATION	;@03C07
 	pop	dx	;@03C0A
 	pop	ax	;@03C0B
 	push	ax	;@03C0C
@@ -1194,7 +1196,7 @@ L03C72:	push	si	;@03C72
 	jae	@@5	;@03CC9
 	inc	cx	;@03CCB
 	je	@@3	;@03CCC
-	call	L04297	;@03CCE
+	call	SEGMENT_IS_32	;@03CCE
 	jne	@@5	;@03CD1
 @@3:	push	bx	;@03CD3
 	push	cx	;@03CD4
@@ -1205,7 +1207,7 @@ L03C72:	push	si	;@03C72
 @@4:	add	bx, word ptr es:[4]	;@03CDC
 	adc	cx, word ptr es:[6]	;@03CE1
 	jb	@@3	;@03CE6
-	call	L04297	;@03CE8
+	call	SEGMENT_IS_32	;@03CE8
 	je	@@3	;@03CEB
 @@5:	mov	word ptr ds:[5154h], bx	;@03CED
 	mov	word ptr ds:[5156h], cx	;@03CF1
@@ -1388,7 +1390,7 @@ L03E95:	cmp	word ptr ds:[515Ch], 0	;@03E95
 	ret	;@03EDF
 L03EE0:	test	byte ptr ds:[38D7h], 10h	;@03EE0
 	je	@@1	;@03EE5
-	call	L0425C	;@03EE7
+	call	LIST_LINE_LOCATION	;@03EE7
 @@1:	test	byte ptr ds:[38D7h], 3	;@03EEA
 	jne	@@2	;@03EEF
 	mov	ax, word ptr ds:[5196h]	;@03EF1
@@ -1414,7 +1416,7 @@ L03EE0:	test	byte ptr ds:[38D7h], 10h	;@03EE0
 	call	L01282	;@03F26
 	pop	bx	;@03F29
 	jmp	L034E8	;@03F2A
-L03F2D:	test	byte ptr ds:[38D7h], 1	;@03F2D
+NOTE_MODULE:	test	byte ptr ds:[38D7h], 1	;@03F2D
 	jne	@@1	;@03F32
 	push	si	;@03F34
 	call	far ptr ADDRESS_HANDLE	;@03F35
@@ -1447,7 +1449,7 @@ L03F41:	mov	cx, word ptr ds:[5188h]	;@03F41
 	and	dx, dx	;@03F80
 	je	@@2	;@03F82
 	mov	bx, ax	;@03F84
-	call	L04297	;@03F86
+	call	SEGMENT_IS_32	;@03F86
 	mov	ax, bx	;@03F89
 	jne	@@2	;@03F8B
 	push	dx	;@03F8D
@@ -1492,7 +1494,7 @@ L03FB7:	mov	bx, ax	;@03FB7
 	test	byte ptr ds:[38D7h], 10h	;@04000
 	jne	L04008	;@04005
 	ret	;@04007
-L04008:	jmp	L0425C	;@04008
+L04008:	jmp	LIST_LINE_LOCATION	;@04008
 L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	jcxz	@@3	;@0400F
 	mov	es, word ptr ds:[5162h]	;@04011
@@ -1501,7 +1503,7 @@ L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	call	L01575	;@0401C
 	test	byte ptr ds:[38D7h], 10h	;@0401F
 	je	@@1	;@04024
-	call	L0425C	;@04026
+	call	LIST_LINE_LOCATION	;@04026
 @@1:	mov	cx, word ptr ds:[5188h]	;@04029
 	jcxz	@@5	;@0402D
 	test	byte ptr ds:[38D7h], 1	;@0402F
@@ -1539,7 +1541,8 @@ L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	ret	;@0408E
 @@5:	mov	cx, 30h	;@0408F
 	jmp	ERROR_REPORT	;@04092
-L04095:	mov	bx, word ptr ds:[504Eh]	;@04095
+; EMIT_BYTE_2, EMIT_BYTE_3: EMIT_BYTE again (TASM has three copies).
+EMIT_BYTE_2:	mov	bx, word ptr ds:[504Eh]	;@04095
 	mov	byte ptr [bx+5050h], al	;@04099
 	inc	word ptr ds:[504Eh]	;@0409D
 	test	byte ptr ds:[38D7h], 10h	;@040A1
@@ -1555,7 +1558,7 @@ L04095:	mov	bx, word ptr ds:[504Eh]	;@04095
 	pop	si	;@040BB
 	pop	es	;@040BC
 	ret	;@040BD
-L040BE:	mov	bx, word ptr ds:[504Eh]	;@040BE
+EMIT_BYTE_3:	mov	bx, word ptr ds:[504Eh]	;@040BE
 	mov	byte ptr [bx+5050h], al	;@040C2
 	inc	word ptr ds:[504Eh]	;@040C6
 	test	byte ptr ds:[38D7h], 10h	;@040CA
@@ -1571,7 +1574,7 @@ L040BE:	mov	bx, word ptr ds:[504Eh]	;@040BE
 	pop	si	;@040E4
 	pop	es	;@040E5
 	ret	;@040E6
-L040E7:	mov	bx, word ptr ds:[504Eh]	;@040E7
+EMIT_BYTE_4:	mov	bx, word ptr ds:[504Eh]	;@040E7
 	mov	byte ptr [bx+5050h], al	;@040EB
 	inc	word ptr ds:[504Eh]	;@040EF
 	test	byte ptr ds:[38D7h], 10h	;@040F3
@@ -1597,20 +1600,22 @@ EMIT_BYTE:	mov	bx, word ptr ds:[504Eh]	;@04110
 	ret	;@04123
 @@1:	push	ax	;@04124
 	mov	ax, 1	;@04125
-	call	L0427A	;@04128
+	call	LIST_EMITTED	;@04128
 	pop	ax	;@0412B
 	ret	;@0412C
 	db	90h	;@0412D
-L0412E:	mov	bx, word ptr ds:[504Eh]	;@0412E
+; EMIT_WORD, EMIT_DWORD, EMIT_3WORDS, EMIT_BYTES: add AX (and CX, DI) or the CX bytes at BX to
+; the line's code bytes, listing them when the listing wants code.
+EMIT_WORD:	mov	bx, word ptr ds:[504Eh]	;@0412E
 	mov	word ptr [bx+5050h], ax	;@04132
 	add	word ptr ds:[504Eh], 2	;@04136
 	test	byte ptr ds:[38D7h], 10h	;@0413B
 	jne	L04143	;@04140
 	ret	;@04142
 L04143:	mov	ax, 2	;@04143
-	jmp	L0427A	;@04146
+	jmp	LIST_EMITTED	;@04146
 	db	90h	;@04149
-L0414A:	mov	bx, word ptr ds:[504Eh]	;@0414A
+EMIT_DWORD:	mov	bx, word ptr ds:[504Eh]	;@0414A
 	mov	word ptr [bx+5050h], ax	;@0414E
 	mov	word ptr [bx+5052h], cx	;@04152
 	add	word ptr ds:[504Eh], 4	;@04156
@@ -1618,8 +1623,8 @@ L0414A:	mov	bx, word ptr ds:[504Eh]	;@0414A
 	jne	@@1	;@04160
 	ret	;@04162
 @@1:	mov	ax, 4	;@04163
-	jmp	L0427A	;@04166
-L04169:	mov	bx, word ptr ds:[504Eh]	;@04169
+	jmp	LIST_EMITTED	;@04166
+EMIT_3WORDS:	mov	bx, word ptr ds:[504Eh]	;@04169
 	mov	word ptr [bx+5050h], ax	;@0416D
 	mov	word ptr [bx+5052h], cx	;@04171
 	mov	word ptr [bx+5054h], di	;@04175
@@ -1628,8 +1633,8 @@ L04169:	mov	bx, word ptr ds:[504Eh]	;@04169
 	jne	@@1	;@04183
 	ret	;@04185
 @@1:	mov	ax, 6	;@04186
-	jmp	L0427A	;@04189
-L0418C:	push	es	;@0418C
+	jmp	LIST_EMITTED	;@04189
+EMIT_BYTES:	push	es	;@0418C
 	push	ss	;@0418D
 	pop	es	;@0418E
 	mov	di, 5050h	;@0418F
@@ -1646,7 +1651,7 @@ L0418C:	push	es	;@0418C
 	ret	;@041AA
 @@1:	mov	bx, di	;@041AB
 	sub	bx, ax	;@041AD
-	jmp	L0427E	;@041AF
+	jmp	LIST_CODE_BYTES	;@041AF
 L041B2:	push	es	;@041B2
 	push	ss	;@041B3
 	pop	es	;@041B4
@@ -1669,7 +1674,7 @@ L041B2:	push	es	;@041B2
 @@3:	mov	ax, dx	;@041DD
 	mov	bx, di	;@041DF
 	sub	bx, ax	;@041E1
-	jmp	L0427E	;@041E3
+	jmp	LIST_CODE_BYTES	;@041E3
 	push	es	;@041E6
 	push	ss	;@041E7
 	pop	es	;@041E8
@@ -1686,7 +1691,7 @@ L041B2:	push	es	;@041B2
 L04202:	mov	ax, dx	;@04202
 L04204:	mov	bx, di	;@04204
 	sub	bx, ax	;@04206
-	jmp	short L0427E	;@04208
+	jmp	short LIST_CODE_BYTES	;@04208
 L0420A:	mov	cx, ax	;@0420A
 	mov	bx, word ptr ds:[5154h]	;@0420C
 	mov	dx, word ptr ds:[5156h]	;@04210
@@ -1704,7 +1709,7 @@ L0420A:	mov	cx, ax	;@0420A
 	push	cx	;@0422C
 	push	dx	;@0422D
 	call	far ptr LIST_UNKNOWN_BYTES	;@0422E
-	call	L0425C	;@04233
+	call	LIST_LINE_LOCATION	;@04233
 	pop	dx	;@04236
 	pop	cx	;@04237
 	pop	bx	;@04238
@@ -1719,10 +1724,11 @@ L0420A:	mov	cx, ax	;@0420A
 @@4:	ret	;@0424E
 @@5:	inc	word ptr ds:[5156h]	;@0424F
 	je	@@6	;@04253
-	call	L04297	;@04255
+	call	SEGMENT_IS_32	;@04255
 	jne	@@4	;@04258
 @@6:	jmp	short WARN_LOCATION_OVERFLOW	;@0425A
-L0425C:	call	L04297	;@0425C
+; LIST_LINE_LOCATION: the location counter (four or eight digits) into the listing line.
+LIST_LINE_LOCATION:	call	SEGMENT_IS_32	;@0425C
 	mov	cx, 2	;@0425F
 	je	@@1	;@04262
 	shl	cx, 1	;@04264
@@ -1733,8 +1739,10 @@ L0425C:	call	L04297	;@0425C
 	mov	byte ptr ds:[519Fh], 0FFh	;@04273
 	pop	si	;@04278
 	ret	;@04279
-L0427A:	add	bx, 5050h	;@0427A
-L0427E:	push	es	;@0427E
+; LIST_EMITTED, LIST_CODE_BYTES: AX of the line's code bytes from BX into the listing's code
+; field (with the mark of [5150h]).
+LIST_EMITTED:	add	bx, 5050h	;@0427A
+LIST_CODE_BYTES:	push	es	;@0427E
 	push	si	;@0427F
 	push	cx	;@04280
 	mov	cx, ax	;@04281
@@ -1746,7 +1754,9 @@ L0427E:	push	es	;@0427E
 	pop	si	;@04294
 	pop	es	;@04295
 	ret	;@04296
-L04297:	cmp	word ptr ds:[5194h], 0	;@04297
+; SEGMENT_IS_32: zero flag clear when the current segment is a USE32 one (structures count as
+; 16-bit).
+SEGMENT_IS_32:	cmp	word ptr ds:[5194h], 0	;@04297
 	jne	@@2	;@0429C
 	mov	ax, word ptr ds:[5162h]	;@0429E
 	and	ax, ax	;@042A1
@@ -2183,7 +2193,9 @@ L04779:	mov	ax, word ptr es:[0]	;@04779
 	pop	ax	;@0479B
 	call	far ptr FREE_BLOCK	;@0479C
 	ret	;@047A1
-L047A2:	mov	ax, 3500h	;@047A2
+; HOOK_DIVIDE, UNHOOK_DIVIDE: take over the divide-overflow interrupt (0) while assembling,
+; and give it back.
+HOOK_DIVIDE:	mov	ax, 3500h	;@047A2
 	int	21h	;@047A5
 	mov	word ptr ds:[55C2h], bx	;@047A7
 	mov	word ptr ds:[55C4h], es	;@047AB
@@ -2195,7 +2207,7 @@ L047A2:	mov	ax, 3500h	;@047A2
 	int	21h	;@047B8
 	pop	ds	;@047BA
 	ret	;@047BB
-L047BC:	push	ds	;@047BC
+UNHOOK_DIVIDE:	push	ds	;@047BC
 	mov	dx, word ptr ds:[55C2h]	;@047BD
 	mov	ds, word ptr ds:[55C4h]	;@047C1
 	mov	ax, 2500h	;@047C5
@@ -7238,11 +7250,11 @@ L07F00:	call	CLEAR_EMITTED	;@07F00
 	jmp	FLUSH_EMITTED	;@07F08
 L07F0B:	call	CLEAR_EMITTED	;@07F0B
 	mov	al, cl	;@07F0E
-	call	L040BE	;@07F10
+	call	EMIT_BYTE_3	;@07F10
 	jmp	FLUSH_EMITTED	;@07F13
 L07F16:	call	CLEAR_EMITTED	;@07F16
 	mov	al, cl	;@07F19
-	call	L04095	;@07F1B
+	call	EMIT_BYTE_2	;@07F1B
 	jmp	FLUSH_EMITTED	;@07F1E
 L07F21:	call	CLEAR_EMITTED	;@07F21
 	mov	al, cl	;@07F24
@@ -8607,7 +8619,7 @@ L08E96:	test	word ptr ds:[5160h], 40h	;@08E96
 	shr	al, 1	;@08ED8
 	mov	bx, 1CE8h	;@08EDA
 	xlat	;@08EDD
-	call	L04095	;@08EDE
+	call	EMIT_BYTE_2	;@08EDE
 	call	L09F4C	;@08EE1
 	mov	al, ch	;@08EE4
 	call	EMIT_BYTE	;@08EE6
@@ -10083,7 +10095,7 @@ L09F51:	mov	ax, word ptr ds:[5162h]	;@09F51
 	call	L00752	;@09F58
 	je	@@1	;@09F5B
 	mov	al, 67h	;@09F5D
-	jmp	L040E7	;@09F5F
+	jmp	EMIT_BYTE_4	;@09F5F
 @@1:	ret	;@09F62
 L09F63:	mov	ax, word ptr ds:[5162h]	;@09F63
 	and	ax, ax	;@09F66
@@ -10091,7 +10103,7 @@ L09F63:	mov	ax, word ptr ds:[5162h]	;@09F63
 	call	L00752	;@09F6A
 	jne	@@2	;@09F6D
 @@1:	mov	al, 67h	;@09F6F
-	jmp	L040E7	;@09F71
+	jmp	EMIT_BYTE_4	;@09F71
 @@2:	ret	;@09F74
 	db	90h	;@09F75
 L09F76:	mov	al, byte ptr es:[0]	;@09F76
@@ -10106,7 +10118,7 @@ L09F83:	mov	ax, word ptr ds:[5162h]	;@09F83
 	call	L00752	;@09F8A
 	je	@@1	;@09F8D
 	mov	al, 66h	;@09F8F
-	jmp	L040E7	;@09F91
+	jmp	EMIT_BYTE_4	;@09F91
 @@1:	ret	;@09F94
 L09F95:	mov	ax, word ptr ds:[5162h]	;@09F95
 	and	ax, ax	;@09F98
@@ -10115,7 +10127,7 @@ L09F95:	mov	ax, word ptr ds:[5162h]	;@09F95
 	je	@@1	;@09F9F
 	ret	;@09FA1
 @@1:	mov	al, 66h	;@09FA2
-	jmp	L040E7	;@09FA4
+	jmp	EMIT_BYTE_4	;@09FA4
 ; CHECK_CS_OVERRIDE: a CS override on a write is reported in protected mode (/p).
 CHECK_CS_OVERRIDE:	call	L09FEA	;@09FA7
 	jne	@@2	;@09FAA
@@ -10129,7 +10141,7 @@ CHECK_CS_OVERRIDE:	call	L09FEA	;@09FA7
 	je	@@4	;@09FBE
 @@3:	mov	bx, 1CE8h	;@09FC0
 	xlat	;@09FC3
-	call	L04095	;@09FC4
+	call	EMIT_BYTE_2	;@09FC4
 	jmp	L09F4C	;@09FC7
 @@4:	test	word ptr ds:[5166h], 4	;@09FC9
 	je	@@3	;@09FCF
@@ -10339,17 +10351,17 @@ CHECK_INDEXING:	call	L09EE1	;@0A1AE
 L0A1C5:	mov	dh, 2	;@0A1C5
 	call	L0A582	;@0A1C7
 	mov	ax, word ptr es:[0Ah]	;@0A1CA
-	jmp	L0412E	;@0A1CE
+	jmp	EMIT_WORD	;@0A1CE
 L0A1D1:	mov	dh, 4	;@0A1D1
 	call	L0A582	;@0A1D3
 	mov	ax, word ptr es:[0Ah]	;@0A1D6
 	mov	cx, word ptr es:[0Ch]	;@0A1DA
-	jmp	L0414A	;@0A1DF
+	jmp	EMIT_DWORD	;@0A1DF
 L0A1E2:	mov	dh, 2	;@0A1E2
 	call	L0A582	;@0A1E4
 	mov	ax, word ptr es:[0Ah]	;@0A1E7
 	mov	cx, word ptr es:[16h]	;@0A1EB
-	jmp	L0414A	;@0A1F0
+	jmp	EMIT_DWORD	;@0A1F0
 L0A1F3:	mov	dh, 4	;@0A1F3
 	call	L0A582	;@0A1F5
 	mov	ax, word ptr es:[0Ah]	;@0A1F8
@@ -10369,7 +10381,7 @@ L0A225:	mov	dh, 4	;@0A225
 	mov	ax, word ptr es:[0Ah]	;@0A22A
 	mov	cx, word ptr es:[0Ch]	;@0A22E
 	mov	di, word ptr es:[16h]	;@0A233
-	jmp	L04169	;@0A238
+	jmp	EMIT_3WORDS	;@0A238
 L0A23B:	mov	dh, 4	;@0A23B
 	call	L0A582	;@0A23D
 	mov	ax, word ptr es:[0Ah]	;@0A240
@@ -10378,13 +10390,13 @@ L0A23B:	mov	dh, 4	;@0A23B
 	mov	cx, 0Ah	;@0A24E
 	jmp	L041B2	;@0A251
 L0A254:	mov	cx, 4	;@0A254
-	jmp	L0418C	;@0A257
+	jmp	EMIT_BYTES	;@0A257
 L0A25A:	mov	cx, 6	;@0A25A
-	jmp	L0418C	;@0A25D
+	jmp	EMIT_BYTES	;@0A25D
 L0A260:	mov	cx, 8	;@0A260
-	jmp	L0418C	;@0A263
+	jmp	EMIT_BYTES	;@0A263
 L0A266:	mov	cx, 0Ah	;@0A266
-	jmp	L0418C	;@0A269
+	jmp	EMIT_BYTES	;@0A269
 L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	jne	@@4	;@0A272
 	test	byte ptr es:[4], 40h	;@0A274
@@ -10418,14 +10430,14 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	mov	dh, 2	;@0A2C3
 	call	L0A582	;@0A2C5
 	mov	ax, word ptr es:[0Ah]	;@0A2C8
-	jmp	L0412E	;@0A2CC
+	jmp	EMIT_WORD	;@0A2CC
 @@6:	mov	al, cl	;@0A2CF
 	or	al, 80h	;@0A2D1
 	call	EMIT_BYTE	;@0A2D3
 	mov	dh, 2	;@0A2D6
 	call	L0A582	;@0A2D8
 	mov	ax, word ptr es:[0Ah]	;@0A2DB
-	jmp	L0412E	;@0A2DF
+	jmp	EMIT_WORD	;@0A2DF
 @@7:	cmp	word ptr es:[6], 0	;@0A2E2
 	jne	@@6	;@0A2E8
 	test	al, 20h	;@0A2EA
@@ -10493,7 +10505,7 @@ L0A26C:	test	byte ptr es:[4], 80h	;@0A26C
 	call	L0A582	;@0A38C
 	mov	ax, word ptr es:[0Ah]	;@0A38F
 	mov	cx, word ptr es:[0Ch]	;@0A393
-	jmp	L0414A	;@0A398
+	jmp	EMIT_DWORD	;@0A398
 @@15:	test	al, 30h	;@0A39B
 	jne	@@21	;@0A39D
 	mov	ax, word ptr es:[0Eh]	;@0A39F
@@ -15296,7 +15308,7 @@ DIR_NAME:	call	L0F8D7	;@0D293
 	je	@@1	;@0D2AD
 	mov	es, ax	;@0D2AF
 	call	SYMBOL_NAME	;@0D2B1
-	call	L03F2D	;@0D2B4
+	call	NOTE_MODULE	;@0D2B4
 @@1:	jmp	END_OF_STATEMENT	;@0D2B7
 @@2:	mov	cx, 74h	;@0D2BA
 	call	ERROR_REPORT	;@0D2BD
@@ -15777,7 +15789,7 @@ QDEBUG_S:	call	NEXT_TOKEN	;@0D6FD
 	mov	es, dx	;@0D712
 	call	SYMBOL_NAME	;@0D714
 	mov	byte ptr ds:[38DCh], 0FFh	;@0D717
-	jmp	L03F2D	;@0D71C
+	jmp	NOTE_MODULE	;@0D71C
 ; QDEBUG_F: the ?DEBUG option F.
 QDEBUG_F:	call	NEXT_TOKEN	;@0D71F
 	jne	L0D6CB	;@0D722
@@ -18164,7 +18176,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	far ptr OBJ_INIT	;@0F037
 	call	far ptr L0FD9E	;@0F03C
 	call	far ptr ERRORS_INIT	;@0F041
-	call	L047A2	;@0F046
+	call	HOOK_DIVIDE	;@0F046
 	call	L05292	;@0F049
 	mov	ax, word ptr ds:[58A6h]	;@0F04C
 	call	far ptr SET_HASH_SIZE	;@0F04F
@@ -18190,7 +18202,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	mov	si, 20A8h	;@0F08C
 	db	0E9h, 0A3h, 3	; jmp L0F435	;@0F08F
 @@2:	ret	;@0F092
-L0F093:	call	L047BC	;@0F093
+L0F093:	call	UNHOOK_DIVIDE	;@0F093
 	call	far ptr FREE_HASH_TABLE	;@0F096
 	call	far ptr L1164A	;@0F09B
 	ret	;@0F0A0

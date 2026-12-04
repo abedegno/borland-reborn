@@ -207,7 +207,7 @@ DGROUP	group	DATA,BSS
 	extrn	CHECK_OPEN_BLOCKS:near
 	extrn	L035C9:near
 	extrn	XREF_NOTE_USE:near
-	extrn	L03BCE:near
+	extrn	NOTE_DEPENDENCY:near
 	extrn	L04A81:near
 	extrn	L05363:near
 	extrn	L05542:near
@@ -7030,7 +7030,7 @@ NOTE_PASS_DEPENDENT:	cmp	word ptr ds:[38C6h], 0	;@031CE
 @@2:	ret	;@031FB
 L031FC:	call	CHECK_OPEN_BLOCKS	;@031FC
 	retf	;@031FF
-L03200:	call	L03BCE	;@03200
+L03200:	call	NOTE_DEPENDENCY	;@03200
 	retf	;@03203
 L03204:	call	SYMBOL_NAME	;@03204
 	retf	;@03207
