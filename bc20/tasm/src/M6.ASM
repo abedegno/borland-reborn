@@ -29,7 +29,7 @@ DGROUP	group	DATA,BSS
 	public	L0753C
 	public	L076DE
 	public	L0A7C0
-	public	L0EFDE
+	public	ASSEMBLE_INIT
 	public	L0F093
 	public	L0F0A1
 	public	L0F0D7
@@ -54,10 +54,10 @@ DGROUP	group	DATA,BSS
 	extrn	L00319:far
 	extrn	L00351:far
 	extrn	L003D0:near
-	extrn	L003DA:near
-	extrn	L003E8:near
-	extrn	L0042B:near
-	extrn	L00462:near
+	extrn	ADD_SYMBOL_KIND_0B:near
+	extrn	FIND_OR_ADD_SYMBOL:near
+	extrn	LOAD_KEYWORDS:near
+	extrn	FIND_KEYWORDS:near
 	extrn	L00494:near
 	extrn	L004A1:near
 	extrn	L004C7:near
@@ -170,14 +170,14 @@ DGROUP	group	DATA,BSS
 	extrn	L026B8:near
 	extrn	L02F73:near
 	extrn	L02FA3:near
-	extrn	L03208:near
+	extrn	ERROR_REPORT:near
 	extrn	L0321E:near
 	extrn	L0329E:near
 	extrn	L0334C:near
 	extrn	L0F9B0:byte
 	extrn	L0F9E5:far
 	extrn	L0FAA6:far
-	extrn	L0FB18:far
+	extrn	ALLOC_BLOCK:far
 	extrn	L0FB8D:far
 	extrn	L0FC4F:far
 	extrn	L0FCE0:far
@@ -320,7 +320,7 @@ L03424:	mov	di, word ptr ds:[5196h]	;@03424
 	test	word ptr ds:[5166h], 200h	;@0342C
 	je	@@1	;@03432
 	mov	cx, 9036h	;@03434
-	call	L03208	;@03437
+	call	ERROR_REPORT	;@03437
 @@1:	call	L03DEC	;@0343A
 	jmp	L03424	;@0343D
 @@2:	call	L03E95	;@0343F
@@ -332,7 +332,7 @@ L03424:	mov	di, word ptr ds:[5196h]	;@03424
 	test	word ptr ds:[5166h], 100h	;@03451
 	je	@@4	;@03457
 	mov	cx, 9035h	;@03459
-	call	L03208	;@0345C
+	call	ERROR_REPORT	;@0345C
 @@4:	call	L0400B	;@0345F
 	jmp	@@3	;@03462
 @@5:	dec	byte ptr ds:[51AAh]	;@03464
@@ -342,12 +342,12 @@ L03424:	mov	di, word ptr ds:[5196h]	;@03424
 	test	word ptr ds:[5166h], 400h	;@03471
 	je	@@7	;@03477
 	mov	cx, 8038h	;@03479
-	call	L03208	;@0347C
+	call	ERROR_REPORT	;@0347C
 @@7:	mov	di, word ptr ds:[5194h]	;@0347F
 	and	di, di	;@03483
 	je	@@8	;@03485
 	mov	cx, 104Bh	;@03487
-	call	L03208	;@0348A
+	call	ERROR_REPORT	;@0348A
 	call	L0397B	;@0348D
 	jmp	@@7	;@03490
 @@8:	ret	;@03492
@@ -611,9 +611,9 @@ L0371E:	mov	ax, word ptr ds:[504Eh]	;@0371E
 L03727:	ret	;@03727
 L03728:	and	byte ptr ds:[38D8h], 0FEh	;@03728
 	mov	cx, 49h	;@0372D
-	jmp	L03208	;@03730
+	jmp	ERROR_REPORT	;@03730
 L03733:	mov	cx, 30h	;@03733
-	jmp	L03208	;@03736
+	jmp	ERROR_REPORT	;@03736
 L03739:	inc	word ptr ds:[5156h]	;@03739
 	je	@@1	;@0373D
 	call	L04297	;@0373F
@@ -715,7 +715,7 @@ L037D5:	cmp	word ptr ds:[5188h], 0	;@037D5
 	je	@@1	;@03832
 	ret	;@03834
 @@4:	mov	cx, 30h	;@03835
-	jmp	L03208	;@03838
+	jmp	ERROR_REPORT	;@03838
 L0383B:	test	byte ptr ds:[38D7h], 3	;@0383B
 	jne	L03865	;@03840
 	push	si	;@03842
@@ -795,7 +795,7 @@ L038D5:	push	ax	;@038D5
 	je	L03881	;@038ED
 	ret	;@038EF
 L038F0:	mov	cx, 30h	;@038F0
-	call	L03208	;@038F3
+	call	ERROR_REPORT	;@038F3
 	pop	si	;@038F6
 	pop	cx	;@038F7
 	ret	;@038F8
@@ -811,7 +811,7 @@ L0390D:	push	si	;@0390D
 	mov	dx, ax	;@0390E
 	mov	ax, 1	;@03910
 	mov	cx, ax	;@03913
-	call	far ptr L0FB18	;@03915
+	call	far ptr ALLOC_BLOCK	;@03915
 	mov	es, ax	;@0391A
 	mov	cx, word ptr ds:[504Ch]	;@0391C
 	mov	word ptr es:[0], cx	;@03920
@@ -929,7 +929,7 @@ L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	adc	word ptr ds:[5156h], ax	;@03A80
 	jae	@@9	;@03A84
 	mov	cx, 5Eh	;@03A86
-	call	L03208	;@03A89
+	call	ERROR_REPORT	;@03A89
 @@9:	mov	ax, word ptr es:[8]	;@03A8C
 	mov	word ptr ds:[518Eh], ax	;@03A90
 	mov	ax, word ptr es:[0Ah]	;@03A93
@@ -1071,7 +1071,7 @@ L03BDD:	push	si	;@03BDD
 	and	ax, ax	;@03BED
 	jne	@@1	;@03BEF
 	mov	cx, 30h	;@03BF1
-	call	L03208	;@03BF4
+	call	ERROR_REPORT	;@03BF4
 	jmp	short @@4	;@03BF7
 @@1:	push	si	;@03BF9
 	push	di	;@03BFA
@@ -1103,7 +1103,7 @@ L03BDD:	push	si	;@03BDD
 	mov	bx, ax	;@03C2B
 	mov	ax, 1	;@03C2D
 	mov	cx, ax	;@03C30
-	call	far ptr L0FB18	;@03C32
+	call	far ptr ALLOC_BLOCK	;@03C32
 	mov	es, ax	;@03C37
 	mov	cx, word ptr ds:[5048h]	;@03C39
 	mov	word ptr es:[0], cx	;@03C3D
@@ -1126,7 +1126,7 @@ L03C72:	push	si	;@03C72
 	cmp	word ptr ds:[5188h], 0	;@03C73
 	jne	@@1	;@03C78
 	mov	cx, 30h	;@03C7A
-	call	L03208	;@03C7D
+	call	ERROR_REPORT	;@03C7D
 	pop	si	;@03C80
 	ret	;@03C81
 @@1:	test	byte ptr ds:[38D7h], 10h	;@03C82
@@ -1186,7 +1186,7 @@ L03D0E:	mov	bx, ax	;@03D0E
 	jcxz	@@1	;@03D20
 	mov	ax, 2	;@03D22
 	mov	cx, ax	;@03D25
-	call	far ptr L0FB18	;@03D27
+	call	far ptr ALLOC_BLOCK	;@03D27
 	mov	es, ax	;@03D2C
 	mov	cx, word ptr ds:[504Ah]	;@03D2E
 	mov	word ptr es:[0], cx	;@03D32
@@ -1410,7 +1410,7 @@ L03F41:	mov	cx, word ptr ds:[5188h]	;@03F41
 	jne	@@2	;@03F8B
 	push	dx	;@03F8D
 	mov	cx, 5Eh	;@03F8E
-	call	L03208	;@03F91
+	call	ERROR_REPORT	;@03F91
 	pop	dx	;@03F94
 @@2:	test	byte ptr ds:[38D7h], 1	;@03F95
 	jne	@@3	;@03F9A
@@ -1423,7 +1423,7 @@ L03F41:	mov	cx, word ptr ds:[5188h]	;@03F41
 	jne	@@5	;@03FAE
 	ret	;@03FB0
 @@5:	mov	cx, 30h	;@03FB1
-	jmp	L03208	;@03FB4
+	jmp	ERROR_REPORT	;@03FB4
 L03FB7:	mov	bx, ax	;@03FB7
 	mov	cx, word ptr ds:[5162h]	;@03FB9
 	jcxz	@@1	;@03FBD
@@ -1433,7 +1433,7 @@ L03FB7:	mov	bx, ax	;@03FB7
 	call	L01575	;@03FC8
 	mov	ax, 1	;@03FCB
 	mov	cx, ax	;@03FCE
-	call	far ptr L0FB18	;@03FD0
+	call	far ptr ALLOC_BLOCK	;@03FD0
 	mov	es, ax	;@03FD5
 	mov	cx, word ptr ds:[5046h]	;@03FD7
 	mov	word ptr es:[0], cx	;@03FDB
@@ -1496,7 +1496,7 @@ L0400B:	mov	cx, word ptr ds:[5162h]	;@0400B
 	mov	word ptr ds:[5156h], ax	;@0408B
 	ret	;@0408E
 @@5:	mov	cx, 30h	;@0408F
-	jmp	L03208	;@04092
+	jmp	ERROR_REPORT	;@04092
 L04095:	mov	bx, word ptr ds:[504Eh]	;@04095
 	mov	byte ptr [bx+5050h], al	;@04099
 	inc	word ptr ds:[504Eh]	;@0409D
@@ -1639,7 +1639,7 @@ L0420A:	mov	cx, ax	;@0420A
 	and	ax, ax	;@04217
 	jne	@@1	;@04219
 	mov	cx, 30h	;@0421B
-	jmp	L03208	;@0421E
+	jmp	ERROR_REPORT	;@0421E
 @@1:	push	cx	;@04221
 	push	si	;@04222
 	test	byte ptr ds:[38D7h], 10h	;@04223
@@ -1703,7 +1703,7 @@ L04297:	cmp	word ptr ds:[5194h], 0	;@04297
 L042AD:	test	word ptr ds:[5166h], 800h	;@042AD
 	je	@@1	;@042B3
 	mov	cx, 805Eh	;@042B5
-	jmp	L03208	;@042B8
+	jmp	ERROR_REPORT	;@042B8
 @@1:	ret	;@042BB
 L042BC:	xor	ax, ax	;@042BC
 	mov	word ptr ds:[52ACh], ax	;@042BE
@@ -1991,7 +1991,7 @@ L045DC:	mov	ax, word ptr ds:[52BEh]	;@045DC
 @@2:	test	word ptr ds:[5166h], 8	;@0460F
 	je	@@3	;@04615
 	mov	cx, 805Fh	;@04617
-	call	L03208	;@0461A
+	call	ERROR_REPORT	;@0461A
 @@3:	mov	cx, ax	;@0461D
 	push	es	;@0461F
 	call	L03698	;@04620
@@ -2013,7 +2013,7 @@ L045DC:	mov	ax, word ptr ds:[52BEh]	;@045DC
 	call	@@8	;@0464B
 	jmp	@@5	;@0464E
 @@7:	mov	cx, 32h	;@04650
-	call	L03208	;@04653
+	call	ERROR_REPORT	;@04653
 	jmp	@@5	;@04656
 @@8:	mov	byte ptr ds:[38DDh], 0FFh	;@04658
 	test	byte ptr es:[5], 80h	;@0465D
@@ -2068,7 +2068,7 @@ L046E0:	cmp	word ptr ds:[52B0h], bp	;@046E0
 	mov	word ptr ds:[52B0h], 0	;@046F6
 @@1:	mov	cx, 100h	;@046FC
 	mov	ax, bp	;@046FF
-	call	far ptr L0FB18	;@04701
+	call	far ptr ALLOC_BLOCK	;@04701
 	mov	word ptr ds:[52B0h], cx	;@04706
 	mov	word ptr ds:[52AEh], ax	;@0470A
 @@2:	mov	es, word ptr ds:[52AEh]	;@0470D
@@ -2348,7 +2348,7 @@ L0498E:	mov	ax, bx	;@0498E
 	jb	@@1	;@04999
 	push	bx	;@0499B
 	mov	cx, 7Bh	;@0499C
-	call	L03208	;@0499F
+	call	ERROR_REPORT	;@0499F
 	pop	bx	;@049A2
 	jmp	short @@3	;@049A3
 @@1:	jcxz	@@3	;@049A5
@@ -2869,7 +2869,7 @@ L04E16:	mov	bx, 53C2h	;@04E16
 	jmp	L0502C	;@04E3A
 @@3:	mov	cx, 8062h	;@04E3D
 	push	dx	;@04E40
-	call	L03208	;@04E41
+	call	ERROR_REPORT	;@04E41
 	pop	dx	;@04E44
 @@4:	jmp	L05054	;@04E45
 L04E48:	mov	bl, 8	;@04E48
@@ -3032,7 +3032,7 @@ L04F78:	xor	dx, dx	;@04F78
 	jmp	@@1	;@04FB3
 @@4:	push	dx	;@04FB5
 	mov	cx, 8062h	;@04FB6
-	call	L03208	;@04FB9
+	call	ERROR_REPORT	;@04FB9
 	pop	dx	;@04FBC
 @@5:	jmp	L050F8	;@04FBD
 @@6:	test	word ptr ds:[5160h], 1008h	;@04FC0
@@ -3062,7 +3062,7 @@ L04FD1:	xor	dx, dx	;@04FD1
 	jmp	@@1	;@04FFA
 @@3:	push	bx	;@04FFC
 	mov	cx, 8062h	;@04FFD
-	call	L03208	;@05000
+	call	ERROR_REPORT	;@05000
 	pop	bx	;@05003
 @@4:	mov	cx, bx	;@05004
 L05006:	cmp	byte ptr ds:[55D1h], 0	;@05006
@@ -3093,7 +3093,7 @@ L05037:	mov	bx, 53C2h	;@05037
 	jne	@@1	;@05042
 	cmp	byte ptr ds:[38DAh], 0	;@05044
 	jne	@@2	;@05049
-	jmp	L03208	;@0504B
+	jmp	ERROR_REPORT	;@0504B
 @@1:	stc	;@0504E
 	mov	sp, word ptr ds:[38BCh]	;@0504F
 @@2:	ret	;@05053
@@ -3369,7 +3369,7 @@ L0525D:	and	di, di	;@0525D
 	ret	;@05272
 @@1:	xor	ax, ax	;@05273
 	mov	cx, 76h	;@05275
-	call	L03208	;@05278
+	call	ERROR_REPORT	;@05278
 	mov	dx, ax	;@0527B
 	ret	;@0527D
 L0527E:	push	ds	;@0527E
@@ -3396,22 +3396,22 @@ L05298:	xor	ax, ax	;@05298
 	rep stosw	;@052A8
 	mov	bx, 3546h	;@052AA
 	mov	cx, 2Ch	;@052AD
-	call	L0042B	;@052B0
+	call	LOAD_KEYWORDS	;@052B0
 	mov	word ptr ds:[55DCh], ax	;@052B3
 	mov	bx, 35E0h	;@052B6
 	mov	cx, 0Ah	;@052B9
-	call	L0042B	;@052BC
+	call	LOAD_KEYWORDS	;@052BC
 	mov	word ptr ds:[55DEh], ax	;@052BF
 	mov	di, 55EAh	;@052C2
 	mov	bx, 3546h	;@052C5
 	mov	cx, 2Ch	;@052C8
 	xor	al, al	;@052CB
-	call	L00462	;@052CD
+	call	FIND_KEYWORDS	;@052CD
 	mov	di, 5642h	;@052D0
 	mov	bx, 3613h	;@052D3
 	mov	cx, 1Bh	;@052D6
 	xor	al, al	;@052D9
-	call	L00462	;@052DB
+	call	FIND_KEYWORDS	;@052DB
 	call	L071CE	;@052DE
 	mov	si, 1CAAh	;@052E1
 	mov	bx, 1CA4h	;@052E4
@@ -3422,7 +3422,7 @@ L05298:	xor	ax, ax	;@05298
 	push	bx	;@052EE
 	xor	ch, ch	;@052EF
 	push	cx	;@052F1
-	call	L003E8	;@052F2
+	call	FIND_OR_ADD_SYMBOL	;@052F2
 	pop	cx	;@052F5
 	pop	bx	;@052F6
 	add	bx, cx	;@052F7
@@ -3657,7 +3657,7 @@ L05558:	xor	ax, ax	;@05558
 	ret	;@05567
 L05568:	mov	ax, 61h	;@05568
 	mov	cx, ax	;@0556B
-	call	far ptr L0FB18	;@0556D
+	call	far ptr ALLOC_BLOCK	;@0556D
 	mov	es, ax	;@05572
 	mov	word ptr es:[2], cx	;@05574
 	dec	cx	;@05579
@@ -3763,7 +3763,7 @@ L05656:	mov	ds, ax	;@05656
 	jne	@@2	;@0568B
 	mov	ax, 3	;@0568D
 	mov	cx, 0C0h	;@05690
-	call	far ptr L0FB18	;@05693
+	call	far ptr ALLOC_BLOCK	;@05693
 	mov	word ptr ds:[55E2h], cx	;@05698
 	mov	word ptr ds:[55E0h], ax	;@0569C
 @@2:	push	es	;@0569F
@@ -4224,7 +4224,7 @@ L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	test	word ptr ds:[5160h], 1000h	;@05C53
 	je	@@7	;@05C59
 @@5:	mov	cx, 69h	;@05C5B
-	call	L0A692	;@05C5E
+	call	ERROR_REPORT_CLEAR	;@05C5E
 @@6:	mov	es, word ptr ds:[55D6h]	;@05C61
 	call	L06D7E	;@05C65
 	mov	es, word ptr ds:[55D2h]	;@05C68
@@ -4236,7 +4236,7 @@ L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	mov	es, word ptr ds:[55D6h]	;@05C7D
 	mov	word ptr es:[14h], 0	;@05C81
 	mov	cx, 1Fh	;@05C88
-	call	L0716B	;@05C8B
+	call	ERROR_REPORT_IF	;@05C8B
 @@7:	jmp	L06CD0	;@05C8E
 @@8:	mov	es, word ptr ds:[55D6h]	;@05C91
 	mov	word ptr es:[14h], 0	;@05C95
@@ -4491,7 +4491,7 @@ L05F2B:	call	L06CA1	;@05F2B
 	test	byte ptr es:[4], 4	;@05FB4
 	je	@@7	;@05FBA
 	mov	cx, 6Ah	;@05FBC
-	call	L0A692	;@05FBF
+	call	ERROR_REPORT_CLEAR	;@05FBF
 @@7:	mov	es, word ptr ds:[55D6h]	;@05FC2
 	mov	ds, word ptr ds:[55D2h]	;@05FC6
 	test	byte ptr ds:[4], 4	;@05FCA
@@ -4612,7 +4612,7 @@ L06031:	call	L06CA1	;@06031
 @@8:	jmp	short @@12	;@06162
 @@9:	mov	es, word ptr ds:[55D6h]	;@06164
 	mov	cx, 6Bh	;@06168
-	call	L0A692	;@0616B
+	call	ERROR_REPORT_CLEAR	;@0616B
 	jmp	short @@13	;@0616E
 @@10:	mov	ds, word ptr ds:[55D2h]	;@06170
 	mov	al, byte ptr ds:[4]	;@06174
@@ -4755,7 +4755,7 @@ L06280:	call	L06CA1	;@06280
 	mov	ax, word ptr [bx]	;@06346
 	je	@@8	;@06348
 @@7:	mov	cx, 2Ch	;@0634A
-	call	L0716B	;@0634D
+	call	ERROR_REPORT_IF	;@0634D
 	mov	ax, 1	;@06350
 @@8:	mov	word ptr es:[10h], ax	;@06353
 	cmp	ax, 1	;@06357
@@ -4923,7 +4923,7 @@ L06588:	call	L06D2B	;@06588
 	test	word ptr ds:[5166h], 4000h	;@065B6
 	je	@@2	;@065BC
 	mov	cx, 807Fh	;@065BE
-	call	L0716B	;@065C1
+	call	ERROR_REPORT_IF	;@065C1
 @@2:	mov	al, byte ptr es:[0Bh]	;@065C4
 	xor	ah, ah	;@065C8
 	mov	word ptr es:[0Ah], ax	;@065CA
@@ -4941,7 +4941,7 @@ L065DF:	call	L06D2B	;@065DF
 	test	word ptr ds:[5166h], 4000h	;@065F7
 	je	@@1	;@065FD
 	mov	cx, 807Fh	;@065FF
-	call	L0716B	;@06602
+	call	ERROR_REPORT_IF	;@06602
 @@1:	xor	ax, ax	;@06605
 	mov	byte ptr es:[0Bh], al	;@06607
 	mov	word ptr es:[0Ch], ax	;@0660B
@@ -5159,7 +5159,7 @@ L0683F:	push	es	;@0683F
 	ret	;@0689F
 L068A0:	mov	ax, 61h	;@068A0
 	mov	cx, ax	;@068A3
-	call	far ptr L0FB18	;@068A5
+	call	far ptr ALLOC_BLOCK	;@068A5
 	mov	es, ax	;@068AA
 	mov	word ptr es:[2], cx	;@068AC
 	dec	cx	;@068B1
@@ -5313,7 +5313,7 @@ L06A59:	mov	ax, cx	;@06A59
 @@1:	call	L035F0	;@06A73
 	mov	di, bx	;@06A76
 	mov	cx, 104Eh	;@06A78
-	call	L0716B	;@06A7B
+	call	ERROR_REPORT_IF	;@06A7B
 	xor	al, al	;@06A7E
 	ret	;@06A80
 L06A81:	mov	ax, cx	;@06A81
@@ -5555,7 +5555,7 @@ L06D2B:	call	L06C93	;@06D2B
 	jne	@@2	;@06D4D
 @@1:	ret	;@06D4F
 @@2:	mov	cx, 6Ch	;@06D50
-	jmp	L0A692	;@06D53
+	jmp	ERROR_REPORT_CLEAR	;@06D53
 L06D56:	call	L06C93	;@06D56
 	call	L06D7E	;@06D59
 	call	L06E14	;@06D5C
@@ -5568,7 +5568,7 @@ L06D56:	call	L06C93	;@06D56
 	jae	@@2	;@06D75
 @@1:	ret	;@06D77
 @@2:	mov	cx, 6Dh	;@06D78
-	jmp	L0A692	;@06D7B
+	jmp	ERROR_REPORT_CLEAR	;@06D7B
 L06D7E:	mov	al, byte ptr es:[0]	;@06D7E
 	test	al, 80h	;@06D82
 	je	L06D87	;@06D84
@@ -5580,7 +5580,7 @@ L06D87:	cmp	al, 2	;@06D87
 	cmp	al, 0	;@06D8F
 	je	@@1	;@06D91
 	mov	cx, 1Ah	;@06D93
-	call	L0716B	;@06D96
+	call	ERROR_REPORT_IF	;@06D96
 @@1:	mov	byte ptr es:[0], 0	;@06D99
 	ret	;@06D9F
 L06DA0:	mov	al, byte ptr es:[0]	;@06DA0
@@ -5593,7 +5593,7 @@ L06DA0:	mov	al, byte ptr es:[0]	;@06DA0
 	jmp	@@1	;@06DB0
 @@3:	mov	byte ptr es:[0], 80h	;@06DB2
 	mov	cx, 16h	;@06DB8
-	jmp	L0716B	;@06DBB
+	jmp	ERROR_REPORT_IF	;@06DBB
 L06DBE:	mov	al, byte ptr es:[0]	;@06DBE
 	test	al, 80h	;@06DC2
 	je	@@2	;@06DC4
@@ -5604,7 +5604,7 @@ L06DBE:	mov	al, byte ptr es:[0]	;@06DBE
 	jmp	@@1	;@06DCE
 @@3:	mov	byte ptr es:[0], 80h	;@06DD0
 	mov	cx, 16h	;@06DD6
-	jmp	L0716B	;@06DD9
+	jmp	ERROR_REPORT_IF	;@06DD9
 L06DDC:	test	byte ptr es:[5], 10h	;@06DDC
 	jne	@@1	;@06DE2
 	test	byte ptr es:[0], 80h	;@06DE4
@@ -5619,7 +5619,7 @@ L06DDC:	test	byte ptr es:[5], 10h	;@06DDC
 	mov	word ptr es:[18h], ax	;@06E06
 	mov	word ptr es:[14h], ax	;@06E0A
 	mov	cx, 15h	;@06E0E
-	jmp	L0716B	;@06E11
+	jmp	ERROR_REPORT_IF	;@06E11
 L06E14:	test	byte ptr es:[0], 80h	;@06E14
 	je	@@1	;@06E1A
 	ret	;@06E1C
@@ -5628,7 +5628,7 @@ L06E14:	test	byte ptr es:[0], 80h	;@06E14
 	test	byte ptr es:[4], 80h	;@06E25
 	je	@@3	;@06E2B
 	mov	cx, 1Eh	;@06E2D
-	call	L0716B	;@06E30
+	call	ERROR_REPORT_IF	;@06E30
 	and	byte ptr es:[4], 7Fh	;@06E33
 	jmp	short @@3	;@06E39
 @@2:	test	byte ptr es:[5], 20h	;@06E3B
@@ -5647,19 +5647,19 @@ L06E53:	mov	al, byte ptr es:[4]	;@06E53
 @@1:	test	al, 80h	;@06E5C
 	je	@@2	;@06E5E
 	mov	cx, 1Eh	;@06E60
-	call	L0716B	;@06E63
+	call	ERROR_REPORT_IF	;@06E63
 	and	al, 7Fh	;@06E66
 @@2:	test	al, 10h	;@06E68
 	je	@@3	;@06E6A
 	mov	cx, 1Ch	;@06E6C
-	call	L0716B	;@06E6F
+	call	ERROR_REPORT_IF	;@06E6F
 	and	al, 0EFh	;@06E72
 	mov	word ptr es:[12h], 0	;@06E74
 @@3:	test	al, 4	;@06E7B
 	je	@@4	;@06E7D
 	mov	byte ptr es:[4], al	;@06E7F
 	mov	cx, 6Eh	;@06E83
-	jmp	L0A692	;@06E86
+	jmp	ERROR_REPORT_CLEAR	;@06E86
 @@4:	mov	byte ptr es:[4], al	;@06E89
 	ret	;@06E8D
 L06E8E:	test	byte ptr es:[4], 80h	;@06E8E
@@ -5667,7 +5667,7 @@ L06E8E:	test	byte ptr es:[4], 80h	;@06E8E
 	ret	;@06E96
 @@1:	and	byte ptr es:[4], 7Fh	;@06E97
 	mov	cx, 1Eh	;@06E9D
-	jmp	L0716B	;@06EA0
+	jmp	ERROR_REPORT_IF	;@06EA0
 L06EA3:	mov	al, byte ptr es:[4]	;@06EA3
 	test	al, 0B0h	;@06EA7
 	jne	@@1	;@06EA9
@@ -5675,18 +5675,18 @@ L06EA3:	mov	al, byte ptr es:[4]	;@06EA3
 @@1:	test	al, 80h	;@06EAC
 	je	@@2	;@06EAE
 	mov	cx, 1Eh	;@06EB0
-	call	L0716B	;@06EB3
+	call	ERROR_REPORT_IF	;@06EB3
 	and	al, 7Fh	;@06EB6
 @@2:	test	al, 10h	;@06EB8
 	je	@@3	;@06EBA
 	mov	cx, 1Ch	;@06EBC
-	call	L0716B	;@06EBF
+	call	ERROR_REPORT_IF	;@06EBF
 	and	al, 0EFh	;@06EC2
 	mov	word ptr es:[12h], 0	;@06EC4
 @@3:	test	al, 20h	;@06ECB
 	je	@@4	;@06ECD
 	mov	cx, 1Dh	;@06ECF
-	call	L0716B	;@06ED2
+	call	ERROR_REPORT_IF	;@06ED2
 	and	al, 0DFh	;@06ED5
 	mov	word ptr es:[10h], 1	;@06ED7
 @@4:	mov	byte ptr es:[4], al	;@06EDE
@@ -5710,7 +5710,7 @@ L06EE3:	test	byte ptr ds:[38D7h], 0Bh	;@06EE3
 	jne	@@1	;@06F15
 	mov	cx, 102Bh	;@06F17
 	mov	di, word ptr es:[6]	;@06F1A
-	jmp	L0716B	;@06F1F
+	jmp	ERROR_REPORT_IF	;@06F1F
 L06F22:	mov	es, word ptr ds:[55D2h]	;@06F22
 	mov	al, byte ptr es:[4]	;@06F26
 	mov	es, word ptr ds:[55D6h]	;@06F2A
@@ -5726,7 +5726,7 @@ L06F22:	mov	es, word ptr ds:[55D2h]	;@06F22
 	and	byte ptr es:[4], 0DFh	;@06F45
 	mov	word ptr es:[10h], 1	;@06F4B
 	mov	cx, 1Bh	;@06F52
-	call	L0716B	;@06F55
+	call	ERROR_REPORT_IF	;@06F55
 @@1:	test	al, 10h	;@06F58
 	jne	@@2	;@06F5A
 	test	ah, 10h	;@06F5C
@@ -5739,7 +5739,7 @@ L06F22:	mov	es, word ptr ds:[55D2h]	;@06F22
 	mov	word ptr es:[12h], cx	;@06F76
 	and	byte ptr es:[4], 0EFh	;@06F7B
 	mov	cx, 1Ch	;@06F81
-	call	L0716B	;@06F84
+	call	ERROR_REPORT_IF	;@06F84
 @@3:	mov	ds, word ptr ds:[55D2h]	;@06F87
 	test	byte ptr ds:[4], 20h	;@06F8B
 	je	@@5	;@06F90
@@ -5844,7 +5844,7 @@ L070E2:	mov	bx, ax	;@070E2
 	jb	@@1	;@07102
 	push	bx	;@07104
 	mov	cx, 6Dh	;@07105
-	call	L0A692	;@07108
+	call	ERROR_REPORT_CLEAR	;@07108
 	pop	bx	;@0710B
 @@1:	mov	ds, bx	;@0710C
 	test	byte ptr ds:[4], 4	;@0710E
@@ -5875,9 +5875,10 @@ L070E2:	mov	bx, ax	;@070E2
 	mov	word ptr es:[20h], ax	;@07160
 	or	byte ptr es:[5], 20h	;@07164
 	ret	;@0716A
-L0716B:	cmp	byte ptr ds:[38DAh], 0	;@0716B
+; ERROR_REPORT_IF: ERROR_REPORT, unless errors are held off ([38DAh]).
+ERROR_REPORT_IF:	cmp	byte ptr ds:[38DAh], 0	;@0716B
 	jne	@@1	;@07170
-	jmp	L03208	;@07172
+	jmp	ERROR_REPORT	;@07172
 @@1:	ret	;@07175
 L07176:	test	byte ptr es:[0], 80h	;@07176
 	jne	@@1	;@0717C
@@ -6198,10 +6199,10 @@ L074BB:	test	word ptr ds:[5160h], 1000h	;@074BB
 	ret	;@074E8
 L074E9:	mov	cx, 102Bh	;@074E9
 	mov	di, bx	;@074EC
-	jmp	L03208	;@074EE
+	jmp	ERROR_REPORT	;@074EE
 L074F1:	mov	di, bx	;@074F1
 	mov	cx, 1013h	;@074F3
-	jmp	L03208	;@074F6
+	jmp	ERROR_REPORT	;@074F6
 L074F9:	test	al, 20h	;@074F9
 	je	@@1	;@074FB
 	test	al, 10h	;@074FD
@@ -6378,7 +6379,7 @@ L076B0:	call	L0663D	;@076B0
 	cmp	word ptr es:[1Ah], ax	;@076CF
 	je	L076FF	;@076D4
 	mov	cx, 53h	;@076D6
-	call	L03208	;@076D9
+	call	ERROR_REPORT	;@076D9
 	jmp	short L076FF	;@076DC
 L076DE:	call	L0777D	;@076DE
 	call	L06DDC	;@076E1
@@ -6388,7 +6389,7 @@ L076DE:	call	L0777D	;@076DE
 L076EF:	and	byte ptr ds:[38D8h], 0FEh	;@076EF
 	mov	di, word ptr es:[6]	;@076F4
 	mov	cx, 102Dh	;@076F9
-	call	L03208	;@076FC
+	call	ERROR_REPORT	;@076FC
 L076FF:	mov	ax, word ptr es:[0Ah]	;@076FF
 	mov	cx, word ptr es:[0Ch]	;@07703
 	test	word ptr ds:[5160h], 1008h	;@07708
@@ -6399,7 +6400,7 @@ L076FF:	mov	ax, word ptr es:[0Ah]	;@076FF
 	cmp	ax, cx	;@07716
 	je	@@1	;@07718
 	mov	cx, 808Fh	;@0771A
-	call	L03208	;@0771D
+	call	ERROR_REPORT	;@0771D
 @@1:	xor	cx, cx	;@07720
 	pop	ax	;@07722
 	ret	;@07723
@@ -6413,7 +6414,7 @@ L07727:	call	L076DE	;@07727
 	je	@@1	;@07736
 	ret	;@07738
 @@1:	mov	cx, 0Fh	;@07739
-	call	L03208	;@0773C
+	call	ERROR_REPORT	;@0773C
 	mov	ax, 1	;@0773F
 	xor	cx, cx	;@07742
 	ret	;@07744
@@ -6432,7 +6433,7 @@ L07765:	test	byte ptr ds:[38D7h], 0Bh	;@07765
 	je	@@1	;@0776E
 	mov	di, ax	;@07770
 	mov	cx, 1007h	;@07772
-	call	L03208	;@07775
+	call	ERROR_REPORT	;@07775
 @@1:	xor	bl, bl	;@07778
 	xor	di, di	;@0777A
 	ret	;@0777C
@@ -6457,7 +6458,7 @@ L07787:	test	byte ptr es:[4], 44h	;@07787
 	cmp	al, 4	;@077B4
 	je	@@3	;@077B6
 	mov	cx, 69h	;@077B8
-	jmp	L0A692	;@077BB
+	jmp	ERROR_REPORT_CLEAR	;@077BB
 @@3:	ret	;@077BE
 L077BF:	call	L08F70	;@077BF
 	call	L06DDC	;@077C2
@@ -7581,7 +7582,7 @@ L082FB:	call	L08F90	;@082FB
 @@15:	cmp	byte ptr ds:[55D8h], 0	;@0846D
 	jne	@@11	;@08472
 	mov	cx, 22h	;@08474
-	call	L03208	;@08477
+	call	ERROR_REPORT	;@08477
 	jmp	L036D2	;@0847A
 @@16:	test	word ptr ds:[5160h], 8	;@0847D
 	je	@@17	;@08483
@@ -7796,7 +7797,7 @@ L085B9:	call	L08F7A	;@085B9
 	call	L08F1C	;@086E5
 	jmp	L036D2	;@086E8
 @@12:	mov	cx, 8Ch	;@086EB
-	call	L03208	;@086EE
+	call	ERROR_REPORT	;@086EE
 	jmp	L036D2	;@086F1
 @@13:	test	word ptr ds:[5160h], 20h	;@086F4
 	je	@@12	;@086FA
@@ -7861,7 +7862,7 @@ L08746:	call	L08F7A	;@08746
 	call	L04110	;@0878F
 	jmp	L036D2	;@08792
 @@2:	mov	cx, 22h	;@08795
-	call	L03208	;@08798
+	call	ERROR_REPORT	;@08798
 	jmp	L036D2	;@0879B
 @@3:	test	word ptr ds:[5160h], 8	;@0879E
 	je	@@4	;@087A4
@@ -7873,7 +7874,7 @@ L08746:	call	L08F7A	;@08746
 	call	L04110	;@087B1
 	jmp	L036D2	;@087B4
 @@4:	mov	cx, 68h	;@087B7
-	call	L03208	;@087BA
+	call	ERROR_REPORT	;@087BA
 	jmp	L036D2	;@087BD
 @@5:	mov	byte ptr ds:[55D8h], 0FFh	;@087C0
 	call	L097FF	;@087C5
@@ -7895,7 +7896,7 @@ L08746:	call	L08F7A	;@08746
 	call	L08F1C	;@087F8
 	jmp	L036D2	;@087FB
 @@8:	mov	cx, 8Ch	;@087FE
-	call	L03208	;@08801
+	call	ERROR_REPORT	;@08801
 	jmp	L036D2	;@08804
 @@9:	test	word ptr ds:[5160h], 20h	;@08807
 	je	@@8	;@0880D
@@ -8023,7 +8024,7 @@ L08900:	call	L08F90	;@08900
 	call	L08F60	;@0897F
 	jmp	L036D2	;@08982
 @@3:	mov	cx, 68h	;@08985
-	call	L03208	;@08988
+	call	ERROR_REPORT	;@08988
 	jmp	L036D2	;@0898B
 L0898E:	call	L08F90	;@0898E
 	mov	es, word ptr ds:[55D6h]	;@08991
@@ -8446,7 +8447,7 @@ L08E14:	mov	ax, word ptr ds:[5162h]	;@08E14
 	ret	;@08E6E
 @@4:	push	cx	;@08E6F
 	mov	cx, 88h	;@08E70
-	call	L03208	;@08E73
+	call	ERROR_REPORT	;@08E73
 	pop	cx	;@08E76
 	ret	;@08E77
 L08E78:	call	L09FA7	;@08E78
@@ -8578,12 +8579,12 @@ L08FB0:	mov	byte ptr ds:[55D8h], 0	;@08FB0
 	ret	;@08FDA
 L08FDB:	push	cx	;@08FDB
 	mov	cx, ax	;@08FDC
-	call	L03208	;@08FDE
+	call	ERROR_REPORT	;@08FDE
 	pop	cx	;@08FE1
 	ret	;@08FE2
 L08FE3:	push	cx	;@08FE3
 	mov	cx, ax	;@08FE4
-	call	L0A692	;@08FE6
+	call	ERROR_REPORT_CLEAR	;@08FE6
 	pop	cx	;@08FE9
 	ret	;@08FEA
 L08FEB:	test	byte ptr es:[24h], 80h	;@08FEB
@@ -9651,7 +9652,7 @@ L09BF8:	push	cx	;@09BF8
 	ret	;@09C2A
 @@2:	pop	es	;@09C2B
 	mov	cx, 54h	;@09C2C
-	call	L03208	;@09C2F
+	call	ERROR_REPORT	;@09C2F
 	pop	cx	;@09C32
 @@3:	and	byte ptr es:[4], 0FBh	;@09C33
 	xor	ax, ax	;@09C39
@@ -10001,7 +10002,7 @@ L09FA7:	call	L09FEA	;@09FA7
 	je	@@3	;@09FDE
 	push	cx	;@09FE0
 	mov	cx, 8060h	;@09FE1
-	call	L03208	;@09FE4
+	call	ERROR_REPORT	;@09FE4
 	pop	cx	;@09FE7
 	jmp	@@3	;@09FE8
 L09FEA:	test	byte ptr es:[4], 80h	;@09FEA
@@ -10648,13 +10649,14 @@ L0A678:	and	byte ptr es:[4], 8Fh	;@0A678
 	mov	word ptr es:[0Eh], ax	;@0A680
 	mov	word ptr es:[12h], ax	;@0A684
 	mov	word ptr es:[10h], 1	;@0A688
-	jmp	L03208	;@0A68F
-L0A692:	and	byte ptr es:[4], 0FBh	;@0A692
+	jmp	ERROR_REPORT	;@0A68F
+; ERROR_REPORT_CLEAR: clear the symbol ES's value and kind, then ERROR_REPORT.
+ERROR_REPORT_CLEAR:	and	byte ptr es:[4], 0FBh	;@0A692
 	xor	ax, ax	;@0A698
 	mov	byte ptr es:[1], al	;@0A69A
 	mov	word ptr es:[18h], ax	;@0A69E
 	mov	word ptr es:[1Ah], ax	;@0A6A2
-	jmp	L03208	;@0A6A6
+	jmp	ERROR_REPORT	;@0A6A6
 L0A6A9:	xor	ax, ax	;@0A6A9
 	cmp	word ptr es:[0Ch], ax	;@0A6AB
 	jne	L0A704	;@0A6B0
@@ -10685,14 +10687,14 @@ L0A6DC:	mov	al, byte ptr es:[24h]	;@0A6DC
 @@1:	test	word ptr ds:[5166h], 1000h	;@0A6F5
 	je	@@2	;@0A6FB
 	mov	cx, 802Ch	;@0A6FD
-	jmp	L03208	;@0A700
+	jmp	ERROR_REPORT	;@0A700
 @@2:	ret	;@0A703
 L0A704:	mov	cx, 14h	;@0A704
 L0A707:	xor	ax, ax	;@0A707
 	mov	word ptr es:[0Ah], ax	;@0A709
 	mov	word ptr es:[0Ch], ax	;@0A70D
 	mov	byte ptr es:[24h], al	;@0A711
-	jmp	L03208	;@0A715
+	jmp	ERROR_REPORT	;@0A715
 L0A718:	mov	al, byte ptr es:[24h]	;@0A718
 	and	al, al	;@0A71C
 	je	@@1	;@0A71E
@@ -10887,7 +10889,7 @@ L0A911:	call	L026B8	;@0A911
 	call	L05B5E	;@0A938
 	jmp	@@1	;@0A93B
 @@2:	mov	cx, 0Ch	;@0A93D
-	call	L03208	;@0A940
+	call	ERROR_REPORT	;@0A940
 @@3:	xor	al, al	;@0A943
 @@4:	ret	;@0A945
 @@5:	call	L026B8	;@0A946
@@ -11481,7 +11483,7 @@ L0AF55:	mov	cx, 3	;@0AF55
 	db	0B9h, 1, 0, 0EBh, 3, 0B9h, 0, 0	;@0AF61
 L0AF69:	cmp	byte ptr ds:[38D9h], 0	;@0AF69
 	jne	@@1	;@0AF6E
-	jmp	L03208	;@0AF70
+	jmp	ERROR_REPORT	;@0AF70
 @@1:	and	byte ptr ds:[38D8h], 0FEh	;@0AF73
 	stc	;@0AF78
 	mov	sp, word ptr ds:[38BCh]	;@0AF79
@@ -11513,7 +11515,7 @@ L0AF7E:	mov	es, ax	;@0AF7E
 @@4:	mov	cx, 9	;@0AFBA
 	jmp	short @@6	;@0AFBD
 @@5:	mov	cx, 52h	;@0AFBF
-@@6:	call	L03208	;@0AFC2
+@@6:	call	ERROR_REPORT	;@0AFC2
 	xor	al, al	;@0AFC5
 	jmp	@@3	;@0AFC7
 	db	33h, 0D2h, 0A3h, 0A8h, 56h, 0A3h, 94h, 56h, 50h, 0E8h, 2, 'I[u7'	;@0AFC9
@@ -11628,7 +11630,7 @@ L0B0A4:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	je	@@7	;@0B16A
 	and	byte ptr ds:[38D8h], 0FEh	;@0B16C
 	mov	cx, 2Dh	;@0B171
-	call	L03208	;@0B174
+	call	ERROR_REPORT	;@0B174
 @@7:	jmp	L0F83A	;@0B177
 @@8:	call	@@10	;@0B17A
 	mov	ax, word ptr ds:[5692h]	;@0B17D
@@ -11678,7 +11680,7 @@ L0B202:	call	word ptr ds:[56AEh]	;@0B202
 	mov	byte ptr ds:[56B3h], 0	;@0B206
 	jmp	short L0B21F	;@0B20B
 L0B20D:	mov	cx, 8084h	;@0B20D
-	call	L03208	;@0B210
+	call	ERROR_REPORT	;@0B210
 	jmp	L0B202	;@0B213
 L0B215:	sub	si, 2	;@0B215
 L0B218:	call	word ptr ds:[56AAh]	;@0B218
@@ -11827,7 +11829,7 @@ L0B509:	mov	ax, word ptr ds:[5696h]	;@0B509
 	xor	al, al	;@0B52F
 	ret	;@0B531
 @@2:	mov	cx, 4Fh	;@0B532
-	call	L03208	;@0B535
+	call	ERROR_REPORT	;@0B535
 	xor	al, al	;@0B538
 	dec	al	;@0B53A
 	ret	;@0B53C
@@ -11838,7 +11840,7 @@ L0B53D:	push	ax	;@0B53D
 	mov	word ptr ds:[569Eh], si	;@0B546
 	je	@@1	;@0B54A
 	mov	cx, 2	;@0B54C
-	call	L03208	;@0B54F
+	call	ERROR_REPORT	;@0B54F
 	call	L05542	;@0B552
 @@1:	pop	cx	;@0B555
 	pop	ax	;@0B556
@@ -11863,7 +11865,7 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 	mov	word ptr ds:[569Eh], si	;@0B58E
 	jmp	short @@2	;@0B592
 @@1:	mov	cx, 4Dh	;@0B594
-	call	L03208	;@0B597
+	call	ERROR_REPORT	;@0B597
 @@2:	call	L0B509	;@0B59A
 	jne	@@3	;@0B59D
 	mov	si, 1F9Eh	;@0B59F
@@ -11882,7 +11884,7 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 @@5:	mov	cx, 52h	;@0B5C4
 	jmp	short @@7	;@0B5C7
 @@6:	mov	cx, 9	;@0B5C9
-@@7:	call	L03208	;@0B5CC
+@@7:	call	ERROR_REPORT	;@0B5CC
 	jmp	short @@12	;@0B5CF
 @@8:	add	si, 2	;@0B5D1
 	jmp	short @@12	;@0B5D4
@@ -11932,7 +11934,7 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	cmp	word ptr ds:[56A2h], 0	;@0B658
 	je	@@1	;@0B65D
 	mov	cx, 50h	;@0B65F
-	call	L03208	;@0B662
+	call	ERROR_REPORT	;@0B662
 @@1:	pop	word ptr ds:[56A2h]	;@0B665
 	pop	word ptr ds:[56A0h]	;@0B669
 	jmp	short @@5	;@0B66D
@@ -12000,7 +12002,7 @@ L0B6E6:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
 @@2:	mov	word ptr ds:[56A2h], 0	;@0B733
 	push	cx	;@0B739
 	mov	cx, 50h	;@0B73A
-	call	L03208	;@0B73D
+	call	ERROR_REPORT	;@0B73D
 	pop	cx	;@0B740
 @@3:	inc	word ptr ds:[56A0h]	;@0B741
 	jmp	short L0B79E	;@0B745
@@ -12023,7 +12025,7 @@ L0B747:	mov	ax, word ptr ds:[56A2h]	;@0B747
 	ret	;@0B770
 L0B771:	push	cx	;@0B771
 	mov	cx, 50h	;@0B772
-	call	L03208	;@0B775
+	call	ERROR_REPORT	;@0B775
 	pop	cx	;@0B778
 L0B779:	inc	word ptr ds:[56A0h]	;@0B779
 	cmp	cx, 1	;@0B77D
@@ -12107,7 +12109,7 @@ L0B821:	mov	si, word ptr ds:[569Eh]	;@0B821
 	add	si, 2	;@0B842
 	jmp	short @@2	;@0B845
 @@1:	mov	cx, 4Dh	;@0B847
-	call	L03208	;@0B84A
+	call	ERROR_REPORT	;@0B84A
 @@2:	mov	si, 1FD0h	;@0B84D
 	call	L0329E	;@0B850
 	mov	si, word ptr ds:[569Eh]	;@0B853
@@ -12120,7 +12122,7 @@ L0B821:	mov	si, word ptr ds:[569Eh]	;@0B821
 @@3:	mov	cx, 52h	;@0B867
 	jmp	short @@5	;@0B86A
 @@4:	mov	cx, 9	;@0B86C
-@@5:	call	L03208	;@0B86F
+@@5:	call	ERROR_REPORT	;@0B86F
 	jmp	short @@7	;@0B872
 @@6:	add	si, 2	;@0B874
 @@7:	call	L026B8	;@0B877
@@ -12876,7 +12878,7 @@ L0C05C:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	je	@@2	;@0C095
 	mov	cx, 12h	;@0C097
 	push	ax	;@0C09A
-	call	L03208	;@0C09B
+	call	ERROR_REPORT	;@0C09B
 	call	L05542	;@0C09E
 	pop	ax	;@0C0A1
 @@2:	mov	cx, word ptr ds:[56B8h]	;@0C0A2
@@ -12885,7 +12887,7 @@ L0C05C:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	call	L07C79	;@0C0AA
 	jmp	L0F83A	;@0C0AD
 @@3:	mov	cx, 0Dh	;@0C0B0
-	call	L03208	;@0C0B3
+	call	ERROR_REPORT	;@0C0B3
 	push	es	;@0C0B6
 	call	L05542	;@0C0B7
 	pop	ax	;@0C0BA
@@ -13458,7 +13460,7 @@ L0C644:	push	si	;@0C644
 	pop	si	;@0C658
 	jmp	L0F83A	;@0C659
 L0C65C:	mov	cx, 7Ch	;@0C65C
-	call	L03208	;@0C65F
+	call	ERROR_REPORT	;@0C65F
 	jmp	L0F83A	;@0C662
 L0C665:	ret	;@0C665
 L0C666:	db	0E8h, 3Fh, 32h	; call L0F8A8	;@0C666
@@ -13697,14 +13699,14 @@ L0C8FF:	call	L0F8D7	;@0C8FF
 	mov	byte ptr ds:[51A5h], 0FFh	;@0C90E
 	jmp	L0F83A	;@0C913
 @@1:	mov	cx, 86h	;@0C916
-	call	L03208	;@0C919
+	call	ERROR_REPORT	;@0C919
 	jmp	L0F83A	;@0C91C
 L0C91F:	call	L0F8D7	;@0C91F
 	jne	L0C8D7	;@0C922
 	cmp	word ptr ds:[5194h], 0	;@0C924
 	je	@@1	;@0C929
 	mov	cx, 49h	;@0C92B
-	jmp	L03208	;@0C92E
+	jmp	ERROR_REPORT	;@0C92E
 @@1:	mov	byte ptr ds:[516Bh], 0	;@0C931
 	mov	byte ptr ds:[51A4h], 0	;@0C936
 	and	byte ptr ds:[516Ah], 3Fh	;@0C93B
@@ -13722,7 +13724,7 @@ L0C940:	call	L026B8	;@0C940
 	shl	bx, 1	;@0C959
 	jmp	word ptr [bx+2056h]	;@0C95B
 @@1:	mov	cx, 5Bh	;@0C95F
-	jmp	L03208	;@0C962
+	jmp	ERROR_REPORT	;@0C962
 L0C965:	or	byte ptr ds:[516Ah], 40h	;@0C965
 	jmp	L0C940	;@0C96A
 L0C96C:	and	byte ptr ds:[516Ah], 0BFh	;@0C96C
@@ -13813,9 +13815,9 @@ L0CA0C:	call	L0CB61	;@0CA0C
 	shl	bx, 1	;@0CA98
 	jmp	word ptr [bx+206Ah]	;@0CA9A
 @@3:	mov	cx, 77h	;@0CA9E
-	jmp	L03208	;@0CAA1
+	jmp	ERROR_REPORT	;@0CAA1
 @@4:	mov	cx, 5Bh	;@0CAA4
-	jmp	L03208	;@0CAA7
+	jmp	ERROR_REPORT	;@0CAA7
 L0CAAA:	and	byte ptr ds:[516Ah], 0BFh	;@0CAAA
 	jmp	short L0CAB6	;@0CAAF
 	db	80h, 0Eh, 'jQ@'	;@0CAB1
@@ -13876,17 +13878,17 @@ L0CB13:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	jmp	L0F83A	;@0CB5E
 L0CB61:	mov	bx, 56C2h	;@0CB61
 	mov	cx, 1	;@0CB64
-	call	L003DA	;@0CB67
+	call	ADD_SYMBOL_KIND_0B	;@0CB67
 	mov	es, word ptr ds:[575Ah]	;@0CB6A
 	db	0E8h, 0B8h, 29h	; call L0F529	;@0CB6E
 	mov	bx, 56C3h	;@0CB71
 	mov	cx, 1	;@0CB74
-	call	L003DA	;@0CB77
+	call	ADD_SYMBOL_KIND_0B	;@0CB77
 	mov	es, word ptr ds:[575Ch]	;@0CB7A
 	db	0E8h, 0A8h, 29h	; call L0F529	;@0CB7E
 	mov	bx, 56C5h	;@0CB81
 	mov	cx, 1	;@0CB84
-	call	L003DA	;@0CB87
+	call	ADD_SYMBOL_KIND_0B	;@0CB87
 	mov	es, word ptr ds:[5764h]	;@0CB8A
 	db	0E9h, 98h, 29h	; jmp L0F529	;@0CB8E
 L0CB91:	call	L0F8D7	;@0CB91
@@ -13923,9 +13925,9 @@ L0CBDF:	call	L0F8D7	;@0CBDF
 	call	L0EBCB	;@0CBF5
 	jmp	L0F83A	;@0CBF8
 L0CBFB:	mov	cx, 70h	;@0CBFB
-	jmp	L03208	;@0CBFE
+	jmp	ERROR_REPORT	;@0CBFE
 L0CC01:	mov	cx, 49h	;@0CC01
-	jmp	L03208	;@0CC04
+	jmp	ERROR_REPORT	;@0CC04
 L0CC07:	jmp	L0265C	;@0CC07
 L0CC0A:	call	L0F8D7	;@0CC0A
 	jne	L0CC07	;@0CC0D
@@ -13979,7 +13981,7 @@ L0CC89:	call	L0CC7A	;@0CC89
 	test	byte ptr ds:[516Bh], 2	;@0CCA0
 	jne	@@3	;@0CCA5
 	mov	cx, 8081h	;@0CCA7
-	call	L03208	;@0CCAA
+	call	ERROR_REPORT	;@0CCAA
 @@1:	mov	ax, word ptr ds:[577Eh]	;@0CCAD
 	mov	dx, ax	;@0CCB0
 	jmp	short @@3	;@0CCB2
@@ -14091,7 +14093,7 @@ L0CD91:	mov	bl, 60h	;@0CD91
 L0CDBF:	test	word ptr ds:[5166h], 4000h	;@0CDBF
 	je	@@1	;@0CDC5
 	mov	cx, 807Fh	;@0CDC7
-	call	L03208	;@0CDCA
+	call	ERROR_REPORT	;@0CDCA
 @@1:	ret	;@0CDCD
 L0CDCE:	call	L0CC7A	;@0CDCE
 	test	byte ptr ds:[516Ah], 80h	;@0CDD1
@@ -14186,7 +14188,7 @@ L0CEBB:	push	ax	;@0CEBB
 	mov	es, ax	;@0CEDC
 	call	L004A1	;@0CEDE
 	call	L0498E	;@0CEE1
-	jmp	L003E8	;@0CEE4
+	jmp	FIND_OR_ADD_SYMBOL	;@0CEE4
 L0CEE7:	mov	dx, ax	;@0CEE7
 	call	L0F8D7	;@0CEE9
 	jne	L0CF58	;@0CEEC
@@ -14204,7 +14206,7 @@ L0CEFA:	mov	dx, ax	;@0CEFA
 	jne	L0CF1A	;@0CF07
 	push	dx	;@0CF09
 	mov	cx, 808Dh	;@0CF0A
-	call	L03208	;@0CF0D
+	call	ERROR_REPORT	;@0CF0D
 	pop	dx	;@0CF10
 	jmp	short L0CF1A	;@0CF11
 L0CF13:	mov	dx, ax	;@0CF13
@@ -14227,7 +14229,7 @@ L0CF2F:	or	ax, dx	;@0CF2F
 	je	@@1	;@0CF43
 	mov	byte ptr [bx], 34h	;@0CF45
 @@1:	mov	cx, 1	;@0CF48
-	call	L003DA	;@0CF4B
+	call	ADD_SYMBOL_KIND_0B	;@0CF4B
 	mov	es, word ptr ds:[5762h]	;@0CF4E
 	db	0E8h, 0D4h, 25h	; call L0F529	;@0CF52
 	db	0E9h, 0E2h, 28h	; jmp L0F83A	;@0CF55
@@ -14345,7 +14347,7 @@ L0D08D:	call	L0F8D7	;@0D08D
 	mov	word ptr ds:[5164h], ax	;@0D0B4
 	jmp	L0F83A	;@0D0B7
 @@1:	mov	cx, 29h	;@0D0BA
-	call	L03208	;@0D0BD
+	call	ERROR_REPORT	;@0D0BD
 @@2:	jmp	L0F83A	;@0D0C0
 L0D0C3:	call	L0F8D7	;@0D0C3
 	jne	L0D056	;@0D0C6
@@ -14380,7 +14382,7 @@ L0D0FB:	test	byte ptr ds:[38D7h], 3	;@0D0FB
 	pop	si	;@0D110
 	db	0E9h, 26h, 27h	; jmp L0F83A	;@0D111
 L0D114:	mov	cx, 7Ch	;@0D114
-	call	L03208	;@0D117
+	call	ERROR_REPORT	;@0D117
 	db	0E9h, 1Dh, 27h	; jmp L0F83A	;@0D11A
 L0D11D:	jmp	L0265C	;@0D11D
 L0D120:	call	L0F8D7	;@0D120
@@ -14403,7 +14405,7 @@ L0D120:	call	L0F8D7	;@0D120
 	or	byte ptr ds:[516Ah], al	;@0D148
 	jmp	L0F83A	;@0D14C
 @@2:	mov	cx, 3Ah	;@0D14F
-	call	L03208	;@0D152
+	call	ERROR_REPORT	;@0D152
 	jmp	L0F83A	;@0D155
 L0D158:	call	L0F856	;@0D158
 	call	L01C23	;@0D15B
@@ -14453,7 +14455,7 @@ L0D1B9:	test	word ptr ds:[5166h], 2	;@0D1B9
 	jne	@@1	;@0D1BF
 	ret	;@0D1C1
 @@1:	mov	cx, 8059h	;@0D1C2
-	jmp	L03208	;@0D1C5
+	jmp	ERROR_REPORT	;@0D1C5
 L0D1C8:	and	ax, ax	;@0D1C8
 	jne	L0D1B9	;@0D1CA
 	push	cx	;@0D1CC
@@ -14464,7 +14466,7 @@ L0D1C8:	and	ax, ax	;@0D1C8
 L0D1D8:	mov	cx, 30h	;@0D1D8
 	jmp	short L0D1E0	;@0D1DB
 L0D1DD:	mov	cx, 49h	;@0D1DD
-L0D1E0:	call	L03208	;@0D1E0
+L0D1E0:	call	ERROR_REPORT	;@0D1E0
 	db	0E9h, 54h, 26h	; jmp L0F83A	;@0D1E3
 L0D1E6:	jmp	L0265C	;@0D1E6
 	db	59h	;@0D1E9
@@ -14532,7 +14534,7 @@ L0D276:	call	L0F8D7	;@0D276
 L0D285:	call	L0F8D7	;@0D285
 	jne	L0D2C3	;@0D288
 	mov	cx, 28h	;@0D28A
-	call	L03208	;@0D28D
+	call	ERROR_REPORT	;@0D28D
 	jmp	L0F83A	;@0D290
 L0D293:	call	L0F8D7	;@0D293
 	jne	L0D2C3	;@0D296
@@ -14549,7 +14551,7 @@ L0D293:	call	L0F8D7	;@0D293
 	call	L03F2D	;@0D2B4
 @@1:	jmp	L0F83A	;@0D2B7
 @@2:	mov	cx, 74h	;@0D2BA
-	call	L03208	;@0D2BD
+	call	ERROR_REPORT	;@0D2BD
 	jmp	L0F83A	;@0D2C0
 L0D2C3:	jmp	L0265C	;@0D2C3
 L0D2C6:	call	L0F8D7	;@0D2C6
@@ -14557,7 +14559,7 @@ L0D2C6:	call	L0F8D7	;@0D2C6
 	cmp	word ptr ds:[5194h], 0	;@0D2CB
 	je	@@1	;@0D2D0
 	mov	cx, 49h	;@0D2D2
-	jmp	L03208	;@0D2D5
+	jmp	ERROR_REPORT	;@0D2D5
 @@1:	call	L0A7C0	;@0D2D8
 	jne	@@2	;@0D2DB
 	call	L076B0	;@0D2DD
@@ -14565,11 +14567,11 @@ L0D2C6:	call	L0F8D7	;@0D2C6
 	call	L03F41	;@0D2E2
 	jmp	L0F83A	;@0D2E5
 @@2:	mov	cx, 2	;@0D2E8
-	jmp	L03208	;@0D2EB
+	jmp	ERROR_REPORT	;@0D2EB
 L0D2EE:	call	L0F8D7	;@0D2EE
 	jne	L0D2C3	;@0D2F1
 L0D2F3:	mov	cx, 3Bh	;@0D2F3
-	call	L03208	;@0D2F6
+	call	ERROR_REPORT	;@0D2F6
 	db	0E9h, 3Eh, 25h	; jmp L0F83A	;@0D2F9
 L0D2FC:	call	L0F8D7	;@0D2FC
 	jne	L0D35F	;@0D2FF
@@ -14597,7 +14599,7 @@ L0D325:	call	L0F8D7	;@0D325
 @@1:	test	word ptr ds:[5166h], 10h	;@0D33F
 	je	@@2	;@0D345
 	mov	cx, 805Ch	;@0D347
-	call	L03208	;@0D34A
+	call	ERROR_REPORT	;@0D34A
 @@2:	jmp	L0F83A	;@0D34D
 L0D350:	call	L0F8D7	;@0D350
 	jne	L0D35F	;@0D353
@@ -14642,13 +14644,13 @@ L0D3B2:	call	L0F8D7	;@0D3B2
 	call	L0D55C	;@0D3B7
 	jne	L0D391	;@0D3BA
 	mov	cx, 3Bh	;@0D3BC
-	jmp	L03208	;@0D3BF
+	jmp	ERROR_REPORT	;@0D3BF
 L0D3C2:	call	L0F8D7	;@0D3C2
 	jne	L0D391	;@0D3C5
 	call	L0D55C	;@0D3C7
 	je	L0D391	;@0D3CA
 	mov	cx, 3Bh	;@0D3CC
-	jmp	L03208	;@0D3CF
+	jmp	ERROR_REPORT	;@0D3CF
 L0D3D2:	call	L0F8C3	;@0D3D2
 	jne	L0D431	;@0D3D5
 	call	L0D4BD	;@0D3D7
@@ -14735,7 +14737,7 @@ L0D4A2:	cmp	word ptr ds:[38C6h], 0	;@0D4A2
 @@2:	test	word ptr ds:[5166h], 10h	;@0D4AF
 	je	@@1	;@0D4B5
 	mov	cx, 805Ch	;@0D4B7
-	jmp	L03208	;@0D4BA
+	jmp	ERROR_REPORT	;@0D4BA
 L0D4BD:	call	L0A7C0	;@0D4BD
 	jne	@@1	;@0D4C0
 	call	L076DE	;@0D4C2
@@ -14757,7 +14759,7 @@ L0D4CB:	call	L01D7A	;@0D4CB
 @@3:	test	word ptr ds:[5160h], 1000h	;@0D4E2
 	je	@@2	;@0D4E8
 	mov	cx, 0Dh	;@0D4EA
-	call	L03208	;@0D4ED
+	call	ERROR_REPORT	;@0D4ED
 	xor	al, al	;@0D4F0
 	ret	;@0D4F2
 L0D4F3:	call	L0D525	;@0D4F3
@@ -14796,7 +14798,7 @@ L0D525:	db	0E8h, 2Eh, 23h	; call L0F856	;@0D525
 	cmp	ax, word ptr ds:[5838h]	;@0D536
 	je	@@2	;@0D53A
 @@1:	mov	cx, 83h	;@0D53C
-	call	L03208	;@0D53F
+	call	ERROR_REPORT	;@0D53F
 	xor	al, al	;@0D542
 	dec	al	;@0D544
 	ret	;@0D546
@@ -14819,7 +14821,7 @@ L0D55C:	call	L0F856	;@0D55C
 	and	cx, cx	;@0D564
 	ret	;@0D566
 @@1:	mov	cx, 83h	;@0D567
-	call	L03208	;@0D56A
+	call	ERROR_REPORT	;@0D56A
 	xor	al, al	;@0D56D
 	ret	;@0D56F
 L0D570:	mov	bx, 0D3D2h	;@0D570
@@ -14873,7 +14875,7 @@ L0D5CD:	call	L0F8C3	;@0D5CD
 L0D5EF:	mov	byte ptr ds:[51A7h], al	;@0D5EF
 L0D5F2:	ret	;@0D5F2
 L0D5F3:	mov	cx, 37h	;@0D5F3
-	jmp	L03208	;@0D5F6
+	jmp	ERROR_REPORT	;@0D5F6
 L0D5F9:	call	L0F8C3	;@0D5F9
 	mov	al, byte ptr ds:[51A6h]	;@0D5FC
 	and	al, al	;@0D5FF
@@ -14900,7 +14902,7 @@ L0D63B:	call	L0D65A	;@0D63B
 	jne	L0D649	;@0D63E
 	jmp	L0265C	;@0D640
 L0D643:	mov	cx, 11h	;@0D643
-	call	L03208	;@0D646
+	call	ERROR_REPORT	;@0D646
 L0D649:	ret	;@0D649
 L0D64A:	db	0E8h, 8Ah, 22h	; call L0F8D7	;@0D64A
 	jne	L0D63B	;@0D64D
@@ -15022,7 +15024,7 @@ L0D759:	db	0E8h, 9, 21h	; call L0F865	;@0D759
 @@1:	call	L07E39	;@0D770
 	db	0E9h, 0C4h, 20h	; jmp L0F83A	;@0D773
 @@2:	mov	cx, 0Dh	;@0D776
-	call	L03208	;@0D779
+	call	ERROR_REPORT	;@0D779
 	call	L05542	;@0D77C
 	jmp	@@1	;@0D77F
 @@3:	jmp	L0265C	;@0D781
@@ -15084,7 +15086,7 @@ L0D817:	push	si	;@0D817
 	call	L026B8	;@0D818
 	je	@@1	;@0D81B
 	mov	cx, 10h	;@0D81D
-	call	L03208	;@0D820
+	call	ERROR_REPORT	;@0D820
 	pop	ax	;@0D823
 	ret	;@0D824
 @@1:	add	si, 2	;@0D825
@@ -15214,7 +15216,7 @@ L0D8B6:	db	0E8h, 1Eh, 20h	; call L0F8D7	;@0D8B6
 	call	L075EC	;@0D94A
 @@6:	db	0E9h, 0EAh, 1Eh	; jmp L0F83A	;@0D94D
 @@7:	mov	cx, 5Ah	;@0D950
-	call	L03208	;@0D953
+	call	ERROR_REPORT	;@0D953
 	db	0E9h, 0E1h, 1Eh	; jmp L0F83A	;@0D956
 L0D959:	call	L0ECF6	;@0D959
 	jne	L0D96F	;@0D95C
@@ -15323,7 +15325,7 @@ L0DA78:	call	L026B8	;@0DA78
 	call	L0EBF9	;@0DA89
 L0DA8C:	db	0E9h, 0ABh, 1Dh	; jmp L0F83A	;@0DA8C
 L0DA8F:	mov	cx, 5Ah	;@0DA8F
-	call	L03208	;@0DA92
+	call	ERROR_REPORT	;@0DA92
 	db	0E9h, 0A2h, 1Dh	; jmp L0F83A	;@0DA95
 L0DA98:	call	L0ECF6	;@0DA98
 	jne	L0DAE6	;@0DA9B
@@ -15362,7 +15364,7 @@ L0DAEA:	call	L0F8D7	;@0DAEA
 	test	byte ptr ds:[51A3h], 10h	;@0DAF2
 	jne	@@1	;@0DAF7
 	mov	cx, 8085h	;@0DAF9
-	call	L03208	;@0DAFC
+	call	ERROR_REPORT	;@0DAFC
 @@1:	test	byte ptr ds:[51A3h], 80h	;@0DAFF
 	jne	@@2	;@0DB04
 	mov	byte ptr ds:[519Eh], 0	;@0DB06
@@ -15386,7 +15388,7 @@ L0DB17:	call	L026B8	;@0DB17
 	xor	al, al	;@0DB3B
 	ret	;@0DB3D
 @@1:	mov	cx, 82h	;@0DB3E
-	call	L03208	;@0DB41
+	call	ERROR_REPORT	;@0DB41
 	xor	al, al	;@0DB44
 	ret	;@0DB46
 @@2:	xor	al, al	;@0DB47
@@ -15505,14 +15507,14 @@ L0DC46:	call	L0EDD5	;@0DC46
 	je	@@9	;@0DCDD
 	mov	di, word ptr ds:[56C6h]	;@0DCDF
 	mov	cx, 908Ah	;@0DCE3
-	call	L03208	;@0DCE6
+	call	ERROR_REPORT	;@0DCE6
 @@9:	mov	es, word ptr ds:[56C6h]	;@0DCE9
 	call	L0026A	;@0DCED
 @@10:	xor	al, al	;@0DCF0
 	ret	;@0DCF2
 @@11:	mov	di, word ptr ds:[56C6h]	;@0DCF3
 	mov	cx, 1013h	;@0DCF7
-	call	L03208	;@0DCFA
+	call	ERROR_REPORT	;@0DCFA
 	xor	al, al	;@0DCFD
 	ret	;@0DCFF
 L0DD00:	db	0E8h, 0D4h, 1Bh	; call L0F8D7	;@0DD00
@@ -15571,7 +15573,7 @@ L0DD5D:	call	L026B8	;@0DD5D
 	mov	ax, bx	;@0DD89
 	je	@@3	;@0DD8B
 	mov	cx, 0Bh	;@0DD8D
-	call	L03208	;@0DD90
+	call	ERROR_REPORT	;@0DD90
 	jmp	short @@4	;@0DD93
 @@3:	add	si, 2	;@0DD95
 @@4:	push	ax	;@0DD98
@@ -15579,14 +15581,14 @@ L0DD5D:	call	L026B8	;@0DD5D
 	pop	ax	;@0DD9C
 	je	@@5	;@0DD9D
 	mov	cx, 2	;@0DD9F
-	call	L03208	;@0DDA2
+	call	ERROR_REPORT	;@0DDA2
 	push	ax	;@0DDA5
 	call	L05542	;@0DDA6
 	pop	ax	;@0DDA9
 @@5:	call	L0080F	;@0DDAA
 	je	@@6	;@0DDAD
 	mov	cx, 63h	;@0DDAF
-	call	L03208	;@0DDB2
+	call	ERROR_REPORT	;@0DDB2
 	xor	al, al	;@0DDB5
 	ret	;@0DDB7
 @@6:	mov	cx, ax	;@0DDB8
@@ -15597,7 +15599,7 @@ L0DDBE:	db	0E8h, 16h, 1Bh	; call L0F8D7	;@0DDBE
 @@1:	call	@@5	;@0DDC3
 	je	@@2	;@0DDC6
 	mov	cx, 10h	;@0DDC8
-	call	L03208	;@0DDCB
+	call	ERROR_REPORT	;@0DDCB
 @@2:	call	L026B8	;@0DDCE
 	jne	@@3	;@0DDD1
 	cmp	ax, word ptr ds:[5838h]	;@0DDD3
@@ -15645,7 +15647,7 @@ L0DE28:	call	L0F8D7	;@0DE28
 	test	word ptr ds:[5160h], 2000h	;@0DE32
 	jne	@@1	;@0DE38
 	mov	cx, 2	;@0DE3A
-	call	L03208	;@0DE3D
+	call	ERROR_REPORT	;@0DE3D
 @@1:	call	L05542	;@0DE40
 @@2:	call	L076DE	;@0DE43
 	mov	word ptr ds:[56F0h], ax	;@0DE46
@@ -15687,10 +15689,10 @@ L0DE76:	call	L0F8D7	;@0DE76
 @@1:	mov	es, word ptr ds:[56BCh]	;@0DEB6
 	jmp	L00928	;@0DEBA
 @@2:	mov	cx, 48h	;@0DEBD
-	call	L03208	;@0DEC0
+	call	ERROR_REPORT	;@0DEC0
 	jmp	@@1	;@0DEC3
 @@3:	mov	cx, 47h	;@0DEC5
-	call	L03208	;@0DEC8
+	call	ERROR_REPORT	;@0DEC8
 	jmp	@@1	;@0DECB
 @@4:	jmp	L0E083	;@0DECD
 L0DED0:	call	L0F8D7	;@0DED0
@@ -15718,10 +15720,10 @@ L0DED0:	call	L0F8D7	;@0DED0
 @@1:	mov	es, word ptr ds:[56BCh]	;@0DF10
 	jmp	L00928	;@0DF14
 @@2:	mov	cx, 48h	;@0DF17
-	call	L03208	;@0DF1A
+	call	ERROR_REPORT	;@0DF1A
 	jmp	@@1	;@0DF1D
 @@3:	mov	cx, 47h	;@0DF1F
-	call	L03208	;@0DF22
+	call	ERROR_REPORT	;@0DF22
 	jmp	@@1	;@0DF25
 @@4:	jmp	L0E083	;@0DF27
 L0DF2A:	call	L0F8D7	;@0DF2A
@@ -15739,7 +15741,7 @@ L0DF39:	call	L0F8D7	;@0DF39
 	test	word ptr ds:[5160h], 1000h	;@0DF48
 	jne	L0DF56	;@0DF4E
 	mov	cx, 6Fh	;@0DF50
-	jmp	L03208	;@0DF53
+	jmp	ERROR_REPORT	;@0DF53
 L0DF56:	mov	es, ax	;@0DF56
 	call	L008ED	;@0DF58
 	jne	L0DF99	;@0DF5B
@@ -15760,10 +15762,10 @@ L0DF56:	mov	es, ax	;@0DF56
 	cmp	ax, word ptr ds:[5838h]	;@0DF85
 	je	@@1	;@0DF89
 @@2:	mov	cx, 43h	;@0DF8B
-	call	L03208	;@0DF8E
+	call	ERROR_REPORT	;@0DF8E
 	jmp	short L0DF9C	;@0DF91
 L0DF93:	mov	cx, 45h	;@0DF93
-	call	L03208	;@0DF96
+	call	ERROR_REPORT	;@0DF96
 L0DF99:	jmp	L0E083	;@0DF99
 L0DF9C:	mov	word ptr ds:[56EEh], 1	;@0DF9C
 L0DFA2:	db	0E8h, 0B2h, 15h	; call L0F557	;@0DFA2
@@ -15790,7 +15792,7 @@ L0DFC5:	call	L0066E	;@0DFC5
 	cmp	ax, word ptr ds:[5838h]	;@0DFD9
 	je	L0DFBB	;@0DFDD
 @@1:	mov	cx, 44h	;@0DFDF
-	call	L03208	;@0DFE2
+	call	ERROR_REPORT	;@0DFE2
 	jmp	L0DFA2	;@0DFE5
 L0DFE7:	ret	;@0DFE7
 L0DFE8:	mov	es, word ptr ds:[56BCh]	;@0DFE8
@@ -15912,7 +15914,7 @@ L0E117:	call	L0F8D7	;@0E117
 	call	L05B01	;@0E129
 @@1:	jmp	short L0E1AC	;@0E12C
 @@2:	mov	cx, 4Ah	;@0E12E
-	call	L03208	;@0E131
+	call	ERROR_REPORT	;@0E131
 	jmp	L0F83A	;@0E134
 @@3:	jmp	L0265C	;@0E137
 L0E13A:	call	L0F8D7	;@0E13A
@@ -15956,7 +15958,7 @@ L0E13A:	call	L0F8D7	;@0E13A
 	jmp	short L0E1AC	;@0E19F
 @@4:	jmp	L0265C	;@0E1A1
 L0E1A4:	mov	cx, 42h	;@0E1A4
-	call	L03208	;@0E1A7
+	call	ERROR_REPORT	;@0E1A7
 	jmp	short L0E1DE	;@0E1AA
 L0E1AC:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	jne	L0E222	;@0E1B1
@@ -15998,13 +16000,13 @@ L0E1DE:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 	jne	L0E24E	;@0E21E
 	jmp	short L0E24B	;@0E220
 L0E222:	mov	cx, 49h	;@0E222
-	jmp	L03208	;@0E225
+	jmp	ERROR_REPORT	;@0E225
 L0E228:	call	L0EFB1	;@0E228
 	add	si, 2	;@0E22B
 	test	byte ptr ds:[51A3h], 10h	;@0E22E
 	jne	@@1	;@0E233
 	mov	cx, 8085h	;@0E235
-	call	L03208	;@0E238
+	call	ERROR_REPORT	;@0E238
 @@1:	call	L0DB17	;@0E23B
 	je	@@1	;@0E23E
 	call	L026B8	;@0E240
@@ -16034,11 +16036,11 @@ L0E283:	cmp	dx, word ptr ds:[5196h]	;@0E283
 	je	L0E291	;@0E287
 	mov	cx, 1039h	;@0E289
 	mov	di, dx	;@0E28C
-	call	L03208	;@0E28E
+	call	ERROR_REPORT	;@0E28E
 L0E291:	call	L03DEC	;@0E291
 	jmp	L0F83A	;@0E294
 L0E297:	mov	cx, 49h	;@0E297
-	jmp	L03208	;@0E29A
+	jmp	ERROR_REPORT	;@0E29A
 L0E29D:	jmp	L0265C	;@0E29D
 L0E2A0:	call	L0F8D7	;@0E2A0
 	jne	L0E2F4	;@0E2A3
@@ -16049,7 +16051,7 @@ L0E2A0:	call	L0F8D7	;@0E2A0
 	add	si, 2	;@0E2AF
 	jmp	short L0E2C5	;@0E2B2
 @@1:	mov	cx, 4Ah	;@0E2B4
-	call	L03208	;@0E2B7
+	call	ERROR_REPORT	;@0E2B7
 	jmp	L0F83A	;@0E2BA
 L0E2BD:	call	L0F8D7	;@0E2BD
 	jne	L0E2F4	;@0E2C0
@@ -16068,7 +16070,7 @@ L0E2C5:	test	byte ptr ds:[516Ah], 80h	;@0E2C5
 	je	@@1	;@0E2E8
 	mov	cx, 807Fh	;@0E2EA
 	push	dx	;@0E2ED
-	call	L03208	;@0E2EE
+	call	ERROR_REPORT	;@0E2EE
 	pop	dx	;@0E2F1
 	jmp	@@1	;@0E2F2
 L0E2F4:	jmp	L0265C	;@0E2F4
@@ -16099,7 +16101,7 @@ L0E31E:	test	byte ptr ds:[38D7h], 0Bh	;@0E31E
 	ret	;@0E32C
 @@1:	mov	di, dx	;@0E32D
 	mov	cx, 102Bh	;@0E32F
-	call	L03208	;@0E332
+	call	ERROR_REPORT	;@0E332
 	xor	al, al	;@0E335
 	ret	;@0E337
 	db	0B9h, 49h, 0, 0E9h, 0CAh, 4Eh, 0F7h, 6, 60h, 51h, 0, 60h, 75h	;@0E338
@@ -16136,7 +16138,7 @@ L0E4AE:	call	L0F8D7	;@0E4AE
 	pop	ax	;@0E4B7
 	je	@@1	;@0E4B8
 	mov	cx, 2	;@0E4BA
-	call	L03208	;@0E4BD
+	call	ERROR_REPORT	;@0E4BD
 	push	ax	;@0E4C0
 	call	L05542	;@0E4C1
 	pop	ax	;@0E4C4
@@ -16156,7 +16158,7 @@ L0E4D0:	call	L0F8D7	;@0E4D0
 	call	L075EC	;@0E4E9
 	jmp	L0F83A	;@0E4EC
 L0E4EF:	mov	cx, 7Ah	;@0E4EF
-	jmp	L03208	;@0E4F2
+	jmp	ERROR_REPORT	;@0E4F2
 L0E4F5:	call	L01C52	;@0E4F5
 	jmp	L0265C	;@0E4F8
 L0E4FB:	call	L0F8D7	;@0E4FB
@@ -16182,7 +16184,7 @@ L0E4FB:	call	L0F8D7	;@0E4FB
 	jmp	@@1	;@0E537
 L0E539:	ret	;@0E539
 L0E53A:	mov	cx, 7Ah	;@0E53A
-	call	L03208	;@0E53D
+	call	ERROR_REPORT	;@0E53D
 	mov	word ptr ds:[5708h], 0	;@0E540
 L0E546:	mov	es, word ptr ds:[56BAh]	;@0E546
 	call	L016C5	;@0E54A
@@ -16231,7 +16233,7 @@ L0E567:	call	L0F8D7	;@0E567
 	mov	word ptr ds:[5708h], ax	;@0E5CB
 	jmp	short @@4	;@0E5CE
 @@3:	mov	cx, 7Ah	;@0E5D0
-	call	L03208	;@0E5D3
+	call	ERROR_REPORT	;@0E5D3
 	mov	word ptr ds:[5708h], 0	;@0E5D6
 @@4:	mov	es, word ptr ds:[56BAh]	;@0E5DC
 	call	L016C5	;@0E5E0
@@ -16320,7 +16322,7 @@ L0E6B0:	call	L0F8D7	;@0E6B0
 	add	si, 2	;@0E6BF
 	jmp	short L0E6D8	;@0E6C2
 @@1:	mov	cx, 4Ah	;@0E6C4
-	call	L03208	;@0E6C7
+	call	ERROR_REPORT	;@0E6C7
 	jmp	L0F83A	;@0E6CA
 L0E6CD:	jmp	L0265C	;@0E6CD
 L0E6D0:	call	L0F8D7	;@0E6D0
@@ -16333,7 +16335,7 @@ L0E6D8:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	pop	ax	;@0E6E3
 	je	@@1	;@0E6E4
 	mov	cx, 7	;@0E6E6
-	call	L03208	;@0E6E9
+	call	ERROR_REPORT	;@0E6E9
 	push	ax	;@0E6EC
 	call	L05590	;@0E6ED
 	pop	ax	;@0E6F0
@@ -16359,10 +16361,10 @@ L0E6D8:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	call	L034E8	;@0E719
 @@2:	jmp	L0F83A	;@0E71C
 @@3:	mov	cx, 42h	;@0E71F
-	call	L03208	;@0E722
+	call	ERROR_REPORT	;@0E722
 	jmp	L0F83A	;@0E725
 @@4:	mov	cx, 49h	;@0E728
-	jmp	L03208	;@0E72B
+	jmp	ERROR_REPORT	;@0E72B
 L0E72E:	call	L0F8D7	;@0E72E
 	jne	L0E74B	;@0E731
 	call	L026B8	;@0E733
@@ -16372,14 +16374,14 @@ L0E72E:	call	L0F8D7	;@0E72E
 	add	si, 2	;@0E73D
 	jmp	short L0E768	;@0E740
 @@1:	mov	cx, 4Ah	;@0E742
-	call	L03208	;@0E745
+	call	ERROR_REPORT	;@0E745
 	jmp	L0F83A	;@0E748
 L0E74B:	jmp	L0265C	;@0E74B
 L0E74E:	test	word ptr ds:[5166h], 4000h	;@0E74E
 	je	L0E76F	;@0E754
 	mov	cx, 807Fh	;@0E756
 	push	dx	;@0E759
-	call	L03208	;@0E75A
+	call	ERROR_REPORT	;@0E75A
 	pop	dx	;@0E75D
 	jmp	short L0E76F	;@0E75E
 L0E760:	call	L0F8D7	;@0E760
@@ -16390,7 +16392,7 @@ L0E768:	test	byte ptr ds:[516Ah], 80h	;@0E768
 L0E76F:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	je	@@1	;@0E774
 	mov	cx, 49h	;@0E776
-	jmp	L03208	;@0E779
+	jmp	ERROR_REPORT	;@0E779
 @@1:	mov	word ptr ds:[56BAh], dx	;@0E77C
 	mov	ax, dx	;@0E780
 	call	L0075E	;@0E782
@@ -16452,7 +16454,7 @@ L0E76F:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	jmp	@@3	;@0E823
 @@9:	mov	cx, 102Fh	;@0E825
 	mov	di, ax	;@0E828
-	call	L03208	;@0E82A
+	call	ERROR_REPORT	;@0E82A
 	add	si, 2	;@0E82D
 	jmp	@@3	;@0E830
 @@10:	call	L0E92E	;@0E832
@@ -16498,7 +16500,7 @@ L0E897:	and	byte ptr ds:[56EDh], 3	;@0E897
 @@1:	xor	al, al	;@0E8AD
 	ret	;@0E8AF
 @@2:	mov	cx, 87h	;@0E8B0
-	call	L03208	;@0E8B3
+	call	ERROR_REPORT	;@0E8B3
 	jmp	@@1	;@0E8B6
 L0E8B8:	mov	byte ptr ds:[56ECh], 0FFh	;@0E8B8
 	and	byte ptr ds:[56EDh], 0FEh	;@0E8BD
@@ -16514,7 +16516,7 @@ L0E8C3:	test	word ptr ds:[5160h], 8	;@0E8C3
 @@1:	or	word ptr ds:[56EAh], 4	;@0E8E7
 	ret	;@0E8EC
 @@2:	mov	cx, 7Eh	;@0E8ED
-	jmp	L03208	;@0E8F0
+	jmp	ERROR_REPORT	;@0E8F0
 L0E8F3:	mov	ax, word ptr ds:[5162h]	;@0E8F3
 	mov	word ptr ds:[56EAh], ax	;@0E8F6
 	or	byte ptr ds:[56EDh], 2	;@0E8F9
@@ -16544,7 +16546,7 @@ L0E92E:	test	word ptr ds:[5160h], 8	;@0E92E
 	test	word ptr ds:[5166h], 40h	;@0E945
 	je	@@1	;@0E94B
 	mov	cx, 8073h	;@0E94D
-	call	L03208	;@0E950
+	call	ERROR_REPORT	;@0E950
 @@1:	mov	es, word ptr ds:[56BAh]	;@0E953
 	call	L01357	;@0E957
 	jne	@@2	;@0E95A
@@ -16575,7 +16577,7 @@ L0E998:	cmp	word ptr ds:[5194h], 0	;@0E998
 	je	L0E9AD	;@0E9A3
 	mov	cx, 902Eh	;@0E9A5
 	mov	di, dx	;@0E9A8
-	call	L03208	;@0E9AA
+	call	ERROR_REPORT	;@0E9AA
 L0E9AD:	call	L0400B	;@0E9AD
 	call	L0EBCB	;@0E9B0
 	db	0E9h, 84h, 0Eh	; jmp L0F83A	;@0E9B3
@@ -16583,7 +16585,7 @@ L0E9B6:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
 	je	L0E9C4	;@0E9BA
 	mov	cx, 902Eh	;@0E9BC
 	mov	di, dx	;@0E9BF
-	call	L03208	;@0E9C1
+	call	ERROR_REPORT	;@0E9C1
 L0E9C4:	call	L0397B	;@0E9C4
 	db	0E9h, 70h, 0Eh	; jmp L0F83A	;@0E9C7
 L0E9CA:	jmp	L0265C	;@0E9CA
@@ -16598,7 +16600,7 @@ L0E9CD:	call	L0F8D7	;@0E9CD
 	test	word ptr ds:[5160h], 1000h	;@0E9E1
 	jne	@@2	;@0E9E7
 	mov	cx, 6Fh	;@0E9E9
-	call	L03208	;@0E9EC
+	call	ERROR_REPORT	;@0E9EC
 	jmp	L0F83A	;@0E9EF
 @@1:	jmp	L0265C	;@0E9F2
 	db	0E8h, 0DFh, 0Eh, 75h, 0F8h	;@0E9F5
@@ -16622,7 +16624,7 @@ L0E9CD:	call	L0F8D7	;@0E9CD
 @@3:	pop	dx	;@0EA27
 	ret	;@0EA28
 @@4:	mov	cx, 4Ah	;@0EA29
-	call	L03208	;@0EA2C
+	call	ERROR_REPORT	;@0EA2C
 	jmp	L0F83A	;@0EA2F
 L0EA32:	call	L026B8	;@0EA32
 	jne	@@2	;@0EA35
@@ -16643,7 +16645,7 @@ L0EA32:	call	L026B8	;@0EA32
 	dec	al	;@0EA5C
 @@2:	ret	;@0EA5E
 @@3:	mov	cx, 0Bh	;@0EA5F
-	call	L03208	;@0EA62
+	call	ERROR_REPORT	;@0EA62
 @@4:	call	L0EB7A	;@0EA65
 	and	cx, cx	;@0EA68
 	jne	@@5	;@0EA6A
@@ -16658,7 +16660,7 @@ L0EA32:	call	L026B8	;@0EA32
 @@5:	mov	word ptr ds:[56FEh], 0	;@0EA82
 	mov	di, word ptr ds:[56FAh]	;@0EA88
 	mov	cx, 1057h	;@0EA8C
-	call	L03208	;@0EA8F
+	call	ERROR_REPORT	;@0EA8F
 @@6:	xor	ax, ax	;@0EA92
 	mov	word ptr ds:[5700h], ax	;@0EA94
 	mov	word ptr ds:[5702h], ax	;@0EA97
@@ -16708,12 +16710,12 @@ L0EAF8:	xor	al, al	;@0EAF8
 	test	word ptr ds:[5160h], 1000h	;@0EB13
 	jne	L0EB24	;@0EB19
 	mov	cx, 6Fh	;@0EB1B
-	call	L03208	;@0EB1E
+	call	ERROR_REPORT	;@0EB1E
 	jmp	L0F83A	;@0EB21
 L0EB24:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	je	@@1	;@0EB29
 	mov	cx, 49h	;@0EB2B
-	call	L03208	;@0EB2E
+	call	ERROR_REPORT	;@0EB2E
 	jmp	short L0EB70	;@0EB31
 @@1:	push	dx	;@0EB33
 	mov	es, dx	;@0EB34
@@ -16735,7 +16737,7 @@ L0EB5D:	jmp	L0265C	;@0EB5D
 L0EB60:	cmp	word ptr ds:[5194h], 0	;@0EB60
 	jne	L0EB70	;@0EB65
 	mov	cx, 4Ah	;@0EB67
-	call	L03208	;@0EB6A
+	call	ERROR_REPORT	;@0EB6A
 	jmp	L0F83A	;@0EB6D
 L0EB70:	mov	bl, byte ptr ds:[56E6h]	;@0EB70
 	call	L038F9	;@0EB74
@@ -16743,13 +16745,13 @@ L0EB70:	mov	bl, byte ptr ds:[56E6h]	;@0EB70
 L0EB7A:	call	L0A7C0	;@0EB7A
 	je	@@1	;@0EB7D
 	mov	cx, 2	;@0EB7F
-	call	L03208	;@0EB82
+	call	ERROR_REPORT	;@0EB82
 	call	L05542	;@0EB85
 @@1:	jmp	L076DE	;@0EB88
 L0EB8B:	call	L0A7C0	;@0EB8B
 	je	@@1	;@0EB8E
 	mov	cx, 2	;@0EB90
-	call	L03208	;@0EB93
+	call	ERROR_REPORT	;@0EB93
 	call	L05542	;@0EB96
 @@1:	jmp	L07727	;@0EB99
 L0EB9C:	call	L026B8	;@0EB9C
@@ -16769,7 +16771,7 @@ L0EB9C:	call	L026B8	;@0EB9C
 @@1:	mov	ax, 0FFFFh	;@0EBBE
 	ret	;@0EBC1
 @@2:	mov	cx, 72h	;@0EBC2
-	call	L03208	;@0EBC5
+	call	ERROR_REPORT	;@0EBC5
 	xor	ax, ax	;@0EBC8
 	ret	;@0EBCA
 L0EBCB:	mov	ax, word ptr ds:[5162h]	;@0EBCB
@@ -16783,7 +16785,7 @@ L0EBCB:	mov	ax, word ptr ds:[5162h]	;@0EBCB
 	db	0E8h, 41h, 9	; call L0F529	;@0EBE5
 	mov	bx, 56C4h	;@0EBE8
 	mov	cx, 1	;@0EBEB
-	call	L003DA	;@0EBEE
+	call	ADD_SYMBOL_KIND_0B	;@0EBEE
 	mov	es, word ptr ds:[5762h]	;@0EBF1
 	db	0E9h, 31h, 9	; jmp L0F529	;@0EBF5
 @@2:	ret	;@0EBF8
@@ -16793,7 +16795,7 @@ L0EBF9:	mov	word ptr ds:[56C0h], bx	;@0EBF9
 	test	word ptr ds:[5160h], 1000h	;@0EC03
 	je	@@3	;@0EC09
 	mov	cx, 10h	;@0EC0B
-	jmp	L03208	;@0EC0E
+	jmp	ERROR_REPORT	;@0EC0E
 @@2:	call	L026B8	;@0EC11
 	jne	@@3	;@0EC14
 	cmp	ax, word ptr ds:[5838h]	;@0EC16
@@ -16888,7 +16890,7 @@ L0EC83:	push	si	;@0EC83
 L0ECE4:	mov	byte ptr ds:[38D8h], 0	;@0ECE4
 	mov	di, word ptr ds:[56CAh]	;@0ECE9
 	mov	cx, 102Dh	;@0ECED
-	call	L03208	;@0ECF0
+	call	ERROR_REPORT	;@0ECF0
 	xor	al, al	;@0ECF3
 	ret	;@0ECF5
 L0ECF6:	call	L0EDBA	;@0ECF6
@@ -17012,7 +17014,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	call	L0A7C0	;@0EE60
 	je	@@1	;@0EE63
 	mov	cx, 2	;@0EE65
-	call	L03208	;@0EE68
+	call	ERROR_REPORT	;@0EE68
 	call	L05542	;@0EE6B
 @@1:	call	L076DE	;@0EE6E
 	mov	byte ptr ds:[56DAh], 0FFh	;@0EE71
@@ -17023,7 +17025,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	cmp	ax, word ptr ds:[5830h]	;@0EE82
 	je	@@3	;@0EE86
 @@2:	mov	cx, 9	;@0EE88
-	call	L03208	;@0EE8B
+	call	ERROR_REPORT	;@0EE8B
 	jmp	short @@4	;@0EE8E
 @@3:	add	si, 2	;@0EE90
 	call	L026B8	;@0EE93
@@ -17038,7 +17040,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	xor	ax, ax	;@0EEAE
 	jmp	short @@9	;@0EEB0
 @@6:	mov	cx, 0Bh	;@0EEB2
-	call	L03208	;@0EEB5
+	call	ERROR_REPORT	;@0EEB5
 @@7:	call	@@10	;@0EEB8
 	call	L026B8	;@0EEBB
 	jne	@@9	;@0EEBE
@@ -17048,7 +17050,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	call	L0A7C0	;@0EEC9
 	je	@@8	;@0EECC
 	mov	cx, 2	;@0EECE
-	call	L03208	;@0EED1
+	call	ERROR_REPORT	;@0EED1
 	call	L05542	;@0EED4
 @@8:	call	L076DE	;@0EED7
 	mov	word ptr ds:[56D2h], ax	;@0EEDA
@@ -17094,7 +17096,7 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	mov	word ptr ds:[56CCh], ax	;@0EF43
 @@17:	ret	;@0EF46
 @@18:	mov	cx, 7	;@0EF47
-	call	L03208	;@0EF4A
+	call	ERROR_REPORT	;@0EF4A
 	jmp	short @@23	;@0EF4D
 @@19:	mov	al, byte ptr ds:[516Bh]	;@0EF4F
 	and	al, 8	;@0EF52
@@ -17145,7 +17147,9 @@ L0EFB1:	test	byte ptr ds:[51A3h], 10h	;@0EFB1
 	or	byte ptr ds:[51A3h], 80h	;@0EFD7
 @@1:	ret	;@0EFDC
 	db	0	;@0EFDD
-L0EFDE:	mov	word ptr ds:[58AAh], ax	;@0EFDE
+; ASSEMBLE_INIT: before each pass: clear the pass's state, start every part of TASM, and load
+; the keywords: the 530 names of instructions and directives (2568h), then the other lists.
+ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	mov	byte ptr ds:[58B6h], dh	;@0EFE1
 	mov	byte ptr ds:[38D7h], 0	;@0EFE5
 	mov	word ptr ds:[58A6h], bx	;@0EFEA
@@ -17180,7 +17184,7 @@ L0EFDE:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	far ptr L111AB	;@0F04F
 	mov	bx, 2568h	;@0F054
 	mov	cx, 212h	;@0F057
-	call	L0042B	;@0F05A
+	call	LOAD_KEYWORDS	;@0F05A
 	mov	word ptr ds:[572Eh], ax	;@0F05D
 	add	ax, 22h	;@0F060
 	mov	word ptr ds:[572Ch], ax	;@0F063
@@ -17189,12 +17193,12 @@ L0EFDE:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	mov	bx, 3198h	;@0F06C
 	mov	cx, 61h	;@0F06F
 	xor	al, al	;@0F072
-	call	L00462	;@0F074
+	call	FIND_KEYWORDS	;@0F074
 	mov	di, 5800h	;@0F077
 	mov	bx, 33C9h	;@0F07A
 	mov	cx, 53h	;@0F07D
 	mov	al, 0FFh	;@0F080
-	call	L00462	;@0F082
+	call	FIND_KEYWORDS	;@0F082
 	test	byte ptr ds:[58B6h], 2	;@0F085
 	je	@@2	;@0F08A
 	mov	si, 20A8h	;@0F08C
@@ -17337,7 +17341,7 @@ L0F0D7:	xor	al, al	;@0F0D7
 	test	word ptr ds:[5166h], 80h	;@0F242
 	je	@@12	;@0F248
 	mov	cx, 808Bh	;@0F24A
-	call	L03208	;@0F24D
+	call	ERROR_REPORT	;@0F24D
 @@12:	db	0E8h, 0C6h, 10h	; call L00319	;@0F250
 	db	9Ah, 1Ah, 33h	;@0F253
 	dw	seg L0F9B0
@@ -17427,7 +17431,7 @@ L0F37A:	call	L02622	;@0F37A
 	test	byte ptr ds:[38D8h], 1	;@0F380
 	je	@@1	;@0F385
 	mov	cx, 2Dh	;@0F387
-	jmp	L03208	;@0F38A
+	jmp	ERROR_REPORT	;@0F38A
 @@1:	ret	;@0F38D
 	db	9Ah	;@0F38E
 	dd	L11699
@@ -17572,7 +17576,7 @@ L0F50C:	mov	ax, word ptr ds:[5160h]	;@0F50C
 	call	L0F537	;@0F519
 	mov	bx, 210Eh	;@0F51C
 	mov	cx, 5	;@0F51F
-	call	L003DA	;@0F522
+	call	ADD_SYMBOL_KIND_0B	;@0F522
 	mov	es, word ptr ds:[5760h]	;@0F525
 L0F529:	push	ax	;@0F529
 	call	L016C5	;@0F52A
@@ -17698,12 +17702,12 @@ L0F5FF:	call	far ptr L12018	;@0F5FF
 	db	0Bh, 75h, 8, 80h, 0Eh, 0D8h, 38h, 3, 0E9h, 31h, 2Eh, 0B9h, 8, 0
 	db	0E8h, 0D7h, 39h, 0E9h, 28h, 2Eh
 L0F834:	mov	cx, 68h	;@0F834
-	jmp	L03208	;@0F837
+	jmp	ERROR_REPORT	;@0F837
 L0F83A:	call	L026B8	;@0F83A
 	jne	@@1	;@0F83D
 	call	L0265C	;@0F83F
 	mov	cx, 6	;@0F842
-	jmp	L03208	;@0F845
+	jmp	ERROR_REPORT	;@0F845
 @@1:	ret	;@0F848
 L0F849:	mov	cx, word ptr ds:[5730h]	;@0F849
 	jmp	L01D9B	;@0F84D
@@ -17775,7 +17779,7 @@ L0F90C:	call	L0A7C0	;@0F90C
 	ret	;@0F911
 @@1:	call	L05542	;@0F912
 	mov	cx, 0Dh	;@0F915
-	jmp	L03208	;@0F918
+	jmp	ERROR_REPORT	;@0F918
 L0F91B:	call	L0A7C0	;@0F91B
 L0F91E:	jne	@@1	;@0F91E
 	call	L026B8	;@0F920
@@ -17793,7 +17797,7 @@ L0F91E:	jne	@@1	;@0F91E
 	call	L05542	;@0F93A
 	pop	ax	;@0F93D
 	mov	cx, 0Dh	;@0F93E
-	jmp	L03208	;@0F941
+	jmp	ERROR_REPORT	;@0F941
 @@3:	push	ax	;@0F944
 	call	L05542	;@0F945
 	pop	ax	;@0F948
@@ -17801,7 +17805,7 @@ L0F91E:	jne	@@1	;@0F91E
 	test	word ptr ds:[5160h], 2000h	;@0F94C
 	jne	@@4	;@0F952
 	or	cx, 8000h	;@0F954
-@@4:	call	L03208	;@0F958
+@@4:	call	ERROR_REPORT	;@0F958
 	ret	;@0F95B
 L0F95C:	call	L0A7C0	;@0F95C
 	jne	@@1	;@0F95F
@@ -17839,7 +17843,7 @@ L0F95C:	call	L0A7C0	;@0F95C
 	pop	dx	;@0F99E
 	mov	cx, 0Dh	;@0F99F
 	push	dx	;@0F9A2
-	call	L03208	;@0F9A3
+	call	ERROR_REPORT	;@0F9A3
 	pop	dx	;@0F9A6
 	ret	;@0F9A7
 @@4:	push	ax	;@0F9A8

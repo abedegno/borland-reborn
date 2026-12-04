@@ -24,10 +24,10 @@ DGROUP	group	DATA,BSS
 	public	L00351
 	public	L003A8
 	public	L003D0
-	public	L003DA
-	public	L003E8
-	public	L0042B
-	public	L00462
+	public	ADD_SYMBOL_KIND_0B
+	public	FIND_OR_ADD_SYMBOL
+	public	LOAD_KEYWORDS
+	public	FIND_KEYWORDS
 	public	L00494
 	public	L004A1
 	public	L004AE
@@ -182,13 +182,13 @@ DGROUP	group	DATA,BSS
 	public	L11788
 	public	L11E07
 	public	L11E1C
-	public	L11E9F
+	public	ERROR_REPORT_FAR
 	public	L1200E
 	public	L12018
 	public	L12051
 	public	L120E3
 	public	L12124
-	extrn	L03208:near
+	extrn	ERROR_REPORT:near
 	extrn	L03212:near
 	extrn	L0321E:near
 	extrn	L03226:near
@@ -218,7 +218,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0FA44:far
 	extrn	L0FAA6:far
 	extrn	L0FAFB:near
-	extrn	L0FB18:far
+	extrn	ALLOC_BLOCK:far
 	extrn	L0FB8D:far
 	extrn	L0FC4F:far
 	extrn	L0FCE0:far
@@ -478,7 +478,7 @@ L11344:	xor	ax, ax	;@11344
 L1134D:	mov	ax, 1	;@1134D
 	mov	cx, ax	;@11350
 	nosmart
-	call	far ptr L0FB18	;@11352
+	call	far ptr ALLOC_BLOCK	;@11352
 	smart
 	mov	es, ax	;@11357
 	mov	si, bx	;@11359
@@ -777,7 +777,7 @@ L115E0:	mov	es, word ptr ds:[4EB6h]	;@115E0
 	mov	word ptr ds:[4EB6h], cx	;@11602
 	retf	;@11606
 @@1:	mov	cx, 28h	;@11607
-	db	0E9h, 92h, 8	; jmp L11E9F	;@1160A
+	db	0E9h, 92h, 8	; jmp ERROR_REPORT_FAR	;@1160A
 L1160D:	mov	cx, word ptr ds:[4EBEh]	;@1160D
 	jcxz	@@3	;@11611
 	mov	es, cx	;@11613
@@ -1098,7 +1098,7 @@ L11805:	mov	ax, word ptr es:[14h]	;@11805
 	ret	;@11917
 @@18:	call	far ptr L031FC	;@11918
 	mov	cx, 4026h	;@1191D
-	db	0E9h, 7Ch, 5	; jmp L11E9F	;@11920
+	db	0E9h, 7Ch, 5	; jmp ERROR_REPORT_FAR	;@11920
 @@19:	mov	al, 0Ah	;@11923
 	dec	di	;@11925
 	stosb	;@11926
@@ -1110,7 +1110,7 @@ L11805:	mov	ax, word ptr es:[14h]	;@11805
 	push	ss	;@1192E
 	pop	ds	;@1192F
 	push	cs	;@11930
-	db	0E8h, 6Bh, 5	; call L11E9F	;@11931
+	db	0E8h, 6Bh, 5	; call ERROR_REPORT_FAR	;@11931
 	pop	di	;@11934
 	pop	es	;@11935
 	pop	si	;@11936
@@ -1203,7 +1203,7 @@ L119F1:	add	ax, 15h	;@119F1
 	mov	ax, 2	;@11A09
 @@2:	mov	cx, ax	;@11A0C
 	push	cs	;@11A0E
-	db	0E8h, 6, 0E1h	; call L0FB18	;@11A0F
+	db	0E8h, 6, 0E1h	; call ALLOC_BLOCK	;@11A0F
 	db	0A3h, 0CCh, 4Eh	; mov word ptr ds:[4ECCh], ax	;@11A12
 	mov	es, ax	;@11A15
 	mov	ax, cx	;@11A17
@@ -1274,7 +1274,7 @@ L11A62:	test	byte ptr es:[3], 80h	;@11A62
 @@5:	ret	;@11AC8
 @@6:	mov	di, es	;@11AC9
 	mov	cx, 6024h	;@11ACB
-	db	0E9h, 0CEh, 3	; jmp L11E9F	;@11ACE
+	db	0E9h, 0CEh, 3	; jmp ERROR_REPORT_FAR	;@11ACE
 L11AD1:	mov	ax, word ptr es:[12h]	;@11AD1
 	add	word ptr es:[1Ah], ax	;@11AD5
 	adc	word ptr es:[1Ch], 0	;@11ADA
@@ -1532,7 +1532,7 @@ L11D9B:	cmp	word ptr ds:[4ED4h], bp	;@11D9B
 	mov	ax, bp	;@11DB8
 	mov	cx, 200h	;@11DBA
 	push	cs	;@11DBD
-	db	0E8h, 57h, 0DDh	; call L0FB18	;@11DBE
+	db	0E8h, 57h, 0DDh	; call ALLOC_BLOCK	;@11DBE
 	db	89h, 0Eh, 0D4h, 4Eh	; mov word ptr ds:[4ED4h], cx	;@11DC1
 	mov	word ptr ds:[4ED2h], ax	;@11DC5
 @@2:	mov	ax, word ptr ds:[4ED2h]	;@11DC8
@@ -1614,7 +1614,10 @@ L11E1C:	mov	ax, word ptr ds:[4EDAh]	;@11E1C
 	db	0FFh, 0Eh, 0BEh, 38h	; dec word ptr ds:[38BEh]	;@11E98
 @@7:	pop	ax	;@11E9C
 	jmp	@@1	;@11E9D
-L11E9F:	test	cx, 4000h	;@11E9F
+; ERROR_REPORT_FAR: record the error CX for the current line (DI, DX its operands): an error
+; record in the list at 4EDAh/4EDCh (or merged by line in a later pass), unless the switches
+; or an earlier error on the line suppress it.
+ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	jne	@@3	;@11EA3
 	test	cx, 8000h	;@11EA5
 	jne	@@1	;@11EA9
@@ -1636,7 +1639,7 @@ L11E9F:	test	cx, 4000h	;@11E9F
 	push	cx	;@11ED4
 	mov	cx, ax	;@11ED5
 	push	cs	;@11ED7
-	db	0E8h, 3Dh, 0DCh	; call L0FB18	;@11ED8
+	db	0E8h, 3Dh, 0DCh	; call ALLOC_BLOCK	;@11ED8
 	db	59h	; pop cx	;@11EDB
 	mov	es, ax	;@11EDC
 	mov	word ptr es:[4], cx	;@11EDE
@@ -1796,7 +1799,7 @@ L12051:	mov	word ptr ds:[4EE2h], si	;@12051
 	mov	ax, 1	;@12096
 	mov	cx, ax	;@12099
 	push	cs	;@1209B
-	db	0E8h, 79h, 0DAh	; call L0FB18	;@1209C
+	db	0E8h, 79h, 0DAh	; call ALLOC_BLOCK	;@1209C
 	db	8Eh, 0C0h	; mov es, ax	;@1209F
 	mov	word ptr es:[4], 56h	;@120A1
 	pop	ds	;@120A8
@@ -2074,7 +2077,7 @@ L001B8:	mov	bl, byte ptr es:[7]	;@001B8
 	je	@@2	;@001CA
 	mov	cx, 1058h	;@001CC
 	mov	di, es	;@001CF
-	call	L03208	;@001D1
+	call	ERROR_REPORT	;@001D1
 	xor	ax, ax	;@001D4
 	mov	dx, ax	;@001D6
 	jmp	short @@6	;@001D8
@@ -2118,7 +2121,7 @@ L00225:	mov	bl, byte ptr es:[7]	;@00225
 	je	@@2	;@00237
 	mov	cx, 1058h	;@00239
 	mov	di, es	;@0023C
-	call	L03208	;@0023E
+	call	ERROR_REPORT	;@0023E
 	xor	ax, ax	;@00241
 	mov	dx, ax	;@00243
 	jmp	short @@3	;@00245
@@ -2278,16 +2281,18 @@ L003A8:	mov	word ptr ds:[39B4h], si	;@003A8
 	jmp	@@2	;@003CE
 L003D0:	mov	al, byte ptr [bx]	;@003D0
 	cmp	al, 30h	;@003D2
-	jb	L003E8	;@003D4
+	jb	FIND_OR_ADD_SYMBOL	;@003D4
 	cmp	al, 39h	;@003D6
-	ja	L003E8	;@003D8
-L003DA:	call	L003E8	;@003DA
+	ja	FIND_OR_ADD_SYMBOL	;@003D8
+; ADD_SYMBOL_KIND_0B: FIND_OR_ADD_SYMBOL, the symbol made of kind 0Bh.
+ADD_SYMBOL_KIND_0B:	call	FIND_OR_ADD_SYMBOL	;@003DA
 	mov	ax, dx	;@003DD
 	mov	es, ax	;@003DF
 	mov	byte ptr es:[7], 0Bh	;@003E1
 	ret	;@003E7
-L003E8:	push	si	;@003E8
-	call	L02FEB	;@003E9
+; FIND_OR_ADD_SYMBOL: DX = the symbol of the name at BX (CX bytes), made when new; AX its value.
+FIND_OR_ADD_SYMBOL:	push	si	;@003E8
+	call	HASH_LOOKUP	;@003E9
 	jb	@@1	;@003EC
 	mov	dx, word ptr es:[bp]	;@003EE
 	mov	es, dx	;@003F2
@@ -2296,25 +2301,28 @@ L003E8:	push	si	;@003E8
 	ret	;@003F9
 @@1:	call	@@2	;@003FA
 	xor	dx, dx	;@003FD
-	call	L03073	;@003FF
+	call	NEW_SYMBOL	;@003FF
 	pop	si	;@00402
 	ret	;@00403
 @@2:	cmp	word ptr ds:[39AAh], 0	;@00404
 	jne	@@3	;@00409
 	mov	ax, 2	;@0040B
 	mov	cx, 200h	;@0040E
-	call	far ptr L0FB18	;@00411
+	call	far ptr ALLOC_BLOCK	;@00411
 	mov	word ptr ds:[39AAh], cx	;@00416
 	mov	word ptr ds:[39A8h], ax	;@0041A
 @@3:	mov	ax, word ptr ds:[39A8h]	;@0041D
 	add	word ptr ds:[39A8h], 2	;@00420
 	sub	word ptr ds:[39AAh], 2	;@00425
 	ret	;@0042A
-L0042B:	mov	ax, cx	;@0042B
+; LOAD_KEYWORDS: make a symbol for each of the CX counted names at BX, marked as reserved (40h),
+; in a block of 2 paragraphs each; AX = the first symbol's segment, so a keyword's number is
+; its distance from there.
+LOAD_KEYWORDS:	mov	ax, cx	;@0042B
 	shl	ax, 1	;@0042D
 	push	cx	;@0042F
 	mov	cx, ax	;@00430
-	call	far ptr L0FB18	;@00432
+	call	far ptr ALLOC_BLOCK	;@00432
 	pop	cx	;@00437
 	push	ax	;@00438
 @@1:	push	cx	;@00439
@@ -2323,10 +2331,10 @@ L0042B:	mov	ax, cx	;@0042B
 	xor	ch, ch	;@0043D
 	inc	bx	;@0043F
 	push	ax	;@00440
-	call	L02FEB	;@00441
+	call	HASH_LOOKUP	;@00441
 @@2:	jae	@@2	;@00444
 	pop	ax	;@00446
-	call	L03073	;@00447
+	call	NEW_SYMBOL	;@00447
 	mov	es, ax	;@0044A
 	or	byte ptr es:[7], 40h	;@0044C
 	add	ax, 2	;@00452
@@ -2339,7 +2347,9 @@ L0042B:	mov	ax, cx	;@0042B
 	loop	@@1	;@0045E
 	pop	ax	;@00460
 	ret	;@00461
-L00462:	and	al, 40h	;@00462
+; FIND_KEYWORDS: the symbols of the CX counted names at BX, into the word table at DI (a name
+; with 80h in its count is a number instead); AL's 40h bit marks each as reserved.
+FIND_KEYWORDS:	and	al, 40h	;@00462
 @@1:	push	cx	;@00464
 	push	di	;@00465
 	mov	cl, byte ptr [bx]	;@00466
@@ -2354,7 +2364,7 @@ L00462:	and	al, 40h	;@00462
 @@2:	push	bx	;@00479
 	push	cx	;@0047A
 	push	ax	;@0047B
-	call	L003E8	;@0047C
+	call	FIND_OR_ADD_SYMBOL	;@0047C
 	mov	es, dx	;@0047F
 	pop	ax	;@00481
 	pop	cx	;@00482
@@ -2893,7 +2903,7 @@ L0095E:	mov	dx, ax	;@0095E
 	ret	;@00992
 @@3:	mov	di, dx	;@00993
 	mov	cx, 1046h	;@00995
-	jmp	L03208	;@00998
+	jmp	ERROR_REPORT	;@00998
 L0099B:	mov	bx, si	;@0099B
 	xor	cx, cx	;@0099D
 @@1:	inc	cx	;@0099F
@@ -2969,7 +2979,7 @@ L00A29:	or	bl, 20h	;@00A29
 	ret	;@00A5E
 @@1:	mov	cx, 1017h	;@00A5F
 	mov	di, es	;@00A62
-	jmp	L03208	;@00A64
+	jmp	ERROR_REPORT	;@00A64
 @@2:	or	byte ptr es:[7], 4	;@00A67
 	mov	byte ptr es:[0Eh], bl	;@00A6D
 @@3:	mov	word ptr es:[1Ch], cx	;@00A72
@@ -3003,7 +3013,7 @@ L00AAD:	test	byte ptr es:[7], 3Fh	;@00AAD
 	ret	;@00AD1
 @@1:	mov	cx, 1017h	;@00AD2
 	mov	di, es	;@00AD5
-	jmp	L03208	;@00AD7
+	jmp	ERROR_REPORT	;@00AD7
 @@2:	or	byte ptr es:[7], 0Ah	;@00ADA
 @@3:	mov	byte ptr es:[0Fh], dl	;@00AE0
 	mov	byte ptr es:[0Eh], dh	;@00AE5
@@ -3226,7 +3236,7 @@ L00CE9:	push	cx	;@00CE9
 	jne	@@4	;@00D34
 	ret	;@00D36
 @@4:	mov	cx, 1017h	;@00D37
-	jmp	L03208	;@00D3A
+	jmp	ERROR_REPORT	;@00D3A
 L00D3D:	or	bl, 20h	;@00D3D
 	push	ax	;@00D40
 	push	bx	;@00D41
@@ -3273,7 +3283,7 @@ L00D90:	mov	di, dx	;@00D90
 	jne	@@1	;@00DB3
 	ret	;@00DB5
 @@1:	mov	cx, 1017h	;@00DB6
-	jmp	L03208	;@00DB9
+	jmp	ERROR_REPORT	;@00DB9
 L00DBC:	push	ax	;@00DBC
 	call	L01AEC	;@00DBD
 	pop	di	;@00DC0
@@ -3293,7 +3303,7 @@ L00DBC:	push	ax	;@00DBC
 	and	di, di	;@00DF3
 	ret	;@00DF5
 @@2:	mov	cx, 104Ch	;@00DF6
-	call	L03208	;@00DF9
+	call	ERROR_REPORT	;@00DF9
 	mov	bl, 20h	;@00DFC
 	xor	ax, ax	;@00DFE
 	xor	dx, dx	;@00E00
@@ -3494,7 +3504,7 @@ L01151:	mov	di, word ptr ds:[5162h]	;@01151
 	ret	;@011A5
 @@4:	mov	cx, 9017h	;@011A6
 	mov	di, es	;@011A9
-	jmp	L03208	;@011AB
+	jmp	ERROR_REPORT	;@011AB
 L011AE:	mov	word ptr es:[1Ch], ax	;@011AE
 	or	bl, 20h	;@011B2
 	mov	ax, word ptr ds:[5154h]	;@011B5
@@ -3515,7 +3525,7 @@ L011AE:	mov	word ptr es:[1Ch], ax	;@011AE
 	je	@@2	;@011EC
 	mov	cx, 108Eh	;@011EE
 @@2:	mov	di, es	;@011F1
-	jmp	L03208	;@011F3
+	jmp	ERROR_REPORT	;@011F3
 @@3:	or	byte ptr es:[7], bl	;@011F6
 L011FB:	mov	word ptr es:[0Eh], cx	;@011FB
 	mov	word ptr es:[10h], ax	;@01200
@@ -3542,7 +3552,7 @@ L01244:	test	byte ptr es:[7], 10h	;@01244
 	jne	@@1	;@0124A
 	push	bx	;@0124C
 	mov	cx, 5Dh	;@0124D
-	call	L03208	;@01250
+	call	ERROR_REPORT	;@01250
 	pop	bx	;@01253
 	jmp	L0123A	;@01254
 @@1:	xor	ax, ax	;@01256
@@ -3669,7 +3679,7 @@ L01374:	test	bl, 2	;@01374
 @@2:	cmp	di, word ptr es:[16h]	;@013B1
 	je	@@4	;@013B6
 @@3:	mov	cx, 51h	;@013B8
-	call	L03208	;@013BB
+	call	ERROR_REPORT	;@013BB
 @@4:	mov	ax, word ptr ds:[5152h]	;@013BE
 	mov	dx, word ptr ds:[515Eh]	;@013C1
 	mov	cx, word ptr es:[1Eh]	;@013C5
@@ -3747,7 +3757,7 @@ L0148E:	mov	bh, byte ptr es:[7]	;@0148E
 	je	@@2	;@014A0
 @@1:	mov	cx, 1027h	;@014A2
 	mov	di, es	;@014A5
-	jmp	L03208	;@014A7
+	jmp	ERROR_REPORT	;@014A7
 @@2:	cmp	word ptr es:[10h], 0	;@014AA
 	je	@@5	;@014B0
 	cmp	ax, word ptr es:[10h]	;@014B2
@@ -3863,7 +3873,7 @@ L015A1:	test	byte ptr es:[7], 3Fh	;@015A1
 	db	0E8h, 83h, 3Fh, 58h, 7, 75h, 6, 0BFh, 0Eh, 0, 0E9h, 0D6h, 3Fh
 L01633:	mov	di, es	;@01633
 	mov	cx, 1017h	;@01635
-	jmp	L03208	;@01638
+	jmp	ERROR_REPORT	;@01638
 	db	26h, 80h, 0Eh, 7, 0, 0Ch, 0BFh, 0Eh, 0, 0E9h, 0Fh, 40h	;@0163B
 L01647:	mov	di, 0Eh	;@01647
 	jmp	L056C3	;@0164A
@@ -3931,7 +3941,7 @@ L016F6:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	jne	@@3	;@0174C
 @@2:	ret	;@0174E
 @@3:	mov	cx, 1017h	;@0174F
-	jmp	L03208	;@01752
+	jmp	ERROR_REPORT	;@01752
 @@4:	push	cx	;@01755
 	mov	dx, word ptr es:[0Eh]	;@01756
 	and	dx, dx	;@0175B
@@ -4001,7 +4011,7 @@ L017DC:	push	ax	;@017DC
 	pop	di	;@0181C
 	je	@@6	;@0181D
 @@2:	mov	cx, 1017h	;@0181F
-	jmp	L03208	;@01822
+	jmp	ERROR_REPORT	;@01822
 @@3:	push	dx	;@01825
 	mov	dx, word ptr es:[0Ah]	;@01826
 	and	dx, dx	;@0182B
@@ -4068,7 +4078,7 @@ L018A8:	push	ax	;@018A8
 	pop	es	;@018DE
 	je	@@2	;@018DF
 	mov	cx, 1017h	;@018E1
-	call	L03208	;@018E4
+	call	ERROR_REPORT	;@018E4
 @@2:	mov	di, 8	;@018E7
 	jmp	L05609	;@018EA
 @@3:	or	byte ptr es:[6], 1	;@018ED
@@ -4133,7 +4143,7 @@ L0192E:	push	ax	;@0192E
 	pop	es	;@01982
 	je	@@5	;@01983
 @@4:	mov	cx, 1017h	;@01985
-	jmp	L03208	;@01988
+	jmp	ERROR_REPORT	;@01988
 @@5:	mov	di, 8	;@0198B
 	jmp	L05609	;@0198E
 @@6:	or	byte ptr es:[6], 1	;@01991
@@ -4324,7 +4334,7 @@ L01B6D:	cmp	word ptr ds:[39AEh], 0	;@01B6D
 	jne	@@1	;@01B72
 	mov	ax, 1	;@01B74
 	mov	cx, 40h	;@01B77
-	call	far ptr L0FB18	;@01B7A
+	call	far ptr ALLOC_BLOCK	;@01B7A
 	mov	word ptr ds:[39AEh], cx	;@01B7F
 	mov	word ptr ds:[39ACh], ax	;@01B83
 @@1:	mov	ax, word ptr ds:[39ACh]	;@01B86
@@ -4356,7 +4366,7 @@ L01B9D:	mov	di, 3E0Ch	;@01B9D
 	mov	cx, di	;@01BC9
 	mov	bx, 3E0Ch	;@01BCB
 	sub	cx, bx	;@01BCE
-	jmp	L003E8	;@01BD0
+	jmp	FIND_OR_ADD_SYMBOL	;@01BD0
 @@1:	mov	al, 2Fh	;@01BD3
 @@2:	inc	al	;@01BD5
 	sub	cx, dx	;@01BD7
@@ -5682,27 +5692,32 @@ L026B8:	cmp	si, word ptr ds:[4E0Eh]	;@026B8
 	jne	@@3	;@02705
 	mov	di, si	;@02707
 	mov	si, word ptr ds:[3E0Ah]	;@02709
-L0270D:	lodsb	;@0270D
+; LEX_NEXT: the lexer: the next character of the line (SI) picks its handler from the table at
+; 842h, one word per character (blanks and controls come back here).
+LEX_NEXT:	lodsb	;@0270D
 	xor	ah, ah	;@0270E
 	mov	bx, ax	;@02710
 	shl	bx, 1	;@02712
 	jmp	word ptr [bx+842h]	;@02714
-L02718:	dec	si	;@02718
+; LEX_END_OF_LINE: a carriage return or ";" ends the line's tokens.
+LEX_END_OF_LINE:	dec	si	;@02718
 	mov	word ptr ds:[3E0Ah], si	;@02719
 	mov	si, di	;@0271D
 	mov	byte ptr ds:[4E16h], 0FFh	;@0271F
 	and	al, al	;@02724
 	ret	;@02726
 	db	90h	;@02727
-L02728:	mov	dx, ax	;@02728
+; LEX_PUNCTUATION: a punctuation character is a token by itself (stored at 460Eh on).
+LEX_PUNCTUATION:	mov	dx, ax	;@02728
 	mov	word ptr ds:[3E0Ah], si	;@0272A
 	mov	si, di	;@0272E
 	mov	word ptr [si+460Eh], ax	;@02730
 	add	word ptr ds:[4E0Eh], 2	;@02734
 	xor	bl, bl	;@02739
 	ret	;@0273B
-L0273C:	test	byte ptr ds:[39B8h], 8	;@0273C
-	jne	L02728	;@02741
+; LEX_BACKSLASH: a "\" is punctuation in Ideal mode, else it continues the line.
+LEX_BACKSLASH:	test	byte ptr ds:[39B8h], 8	;@0273C
+	jne	LEX_PUNCTUATION	;@02741
 	dec	si	;@02743
 	push	si	;@02744
 	push	di	;@02745
@@ -5711,8 +5726,9 @@ L0273C:	test	byte ptr ds:[39B8h], 8	;@0273C
 	pop	es	;@0274A
 	pop	di	;@0274B
 	pop	si	;@0274C
-	jmp	L0270D	;@0274D
-L0274F:	dec	si	;@0274F
+	jmp	LEX_NEXT	;@0274D
+; LEX_DOT: a "." that starts a name (a directive such as .MODEL) or is punctuation.
+LEX_DOT:	dec	si	;@0274F
 	push	es	;@02750
 	mov	bx, 742h	;@02751
 	test	word ptr ds:[5160h], 1000h	;@02754
@@ -5733,10 +5749,10 @@ L0274F:	dec	si	;@0274F
 	stosb	;@02779
 	mov	bp, ax	;@0277A
 	mov	al, 2Eh	;@0277C
-	jmp	L0283F	;@0277E
+	jmp	LEX_FRACTION	;@0277E
 @@1:	push	si	;@02781
 	lodsb	;@02782
-	call	L02D0C	;@02783
+	call	LEX_NAME	;@02783
 	pop	di	;@02786
 	test	byte ptr ds:[39B8h], 1	;@02787
 	jne	@@3	;@0278C
@@ -5762,7 +5778,8 @@ L0274F:	dec	si	;@0274F
 @@3:	pop	es	;@027C4
 	xor	bl, bl	;@027C5
 	ret	;@027C7
-L027C8:	push	es	;@027C8
+; LEX_STRING: a quoted string, to 3E0Ch, hashed as it is copied.
+LEX_STRING:	push	es	;@027C8
 	push	ss	;@027C9
 	pop	es	;@027CA
 	mov	di, 3E0Ch	;@027CB
@@ -5785,47 +5802,50 @@ L027C8:	push	es	;@027C8
 	stosb	;@027E9
 	jmp	@@1	;@027EA
 @@2:	dec	si	;@027EC
-	jmp	short L02846	;@027ED
-L027EF:	push	es	;@027EF
+	jmp	short LEX_LOOKUP	;@027ED
+; LEX_NUMBER: a number (with a fraction or exponent, a real), to 3E0Ch.
+LEX_NUMBER:	push	es	;@027EF
 	push	ss	;@027F0
 	pop	es	;@027F1
 	mov	bx, 742h	;@027F2
 	mov	di, 3E0Ch	;@027F5
 	xor	bp, bp	;@027F8
 	mov	cl, 5	;@027FA
-	call	L0295E	;@027FC
+	call	LEX_DIGITS	;@027FC
 	cmp	al, 2Eh	;@027FF
-	je	L0283F	;@02801
+	je	LEX_FRACTION	;@02801
 	test	byte ptr ds:[39B8h], 4	;@02803
 	je	@@1	;@02808
 	cmp	al, 45h	;@0280A
 	je	@@2	;@0280C
 	cmp	al, 65h	;@0280E
 	je	@@2	;@02810
-@@1:	call	L02926	;@02812
-	jmp	short L02846	;@02815
+@@1:	call	LEX_NAME_CHARS	;@02812
+	jmp	short LEX_LOOKUP	;@02815
 @@2:	mov	al, 2Eh	;@02817
 	stosb	;@02819
 	rol	bp, cl	;@0281A
 	add	bp, 2Eh	;@0281C
-	call	L0293E	;@0281F
+	call	LEX_EXPONENT	;@0281F
 @@3:	lodsb	;@02822
 	xlat	;@02823
 	test	al, 2	;@02824
 	jne	@@3	;@02826
 	dec	si	;@02828
 	test	al, 1	;@02829
-	jne	L02846	;@0282B
+	jne	LEX_LOOKUP	;@0282B
 	cmp	byte ptr [si], 2Ch	;@0282D
-	je	L02846	;@02830
+	je	LEX_LOOKUP	;@02830
 	and	byte ptr ds:[39B8h], 0FBh	;@02832
 	mov	si, word ptr ds:[4E0Eh]	;@02837
 	pop	es	;@0283B
 	jmp	L026B8	;@0283C
-L0283F:	inc	si	;@0283F
-	call	L0295E	;@02840
-	call	L0293E	;@02843
-L02846:	mov	word ptr ds:[3E0Ah], si	;@02846
+; LEX_FRACTION: the digits after a number's ".", then its exponent.
+LEX_FRACTION:	inc	si	;@0283F
+	call	LEX_DIGITS	;@02840
+	call	LEX_EXPONENT	;@02843
+; LEX_LOOKUP: the name at 3E0Ch (its hash in BP) looked up in the symbol hash table.
+LEX_LOOKUP:	mov	word ptr ds:[3E0Ah], si	;@02846
 	cmp	di, 3F0Bh	;@0284A
 	jae	@@3	;@0284E
 @@1:	mov	si, 3E0Ch	;@02850
@@ -5867,7 +5887,7 @@ L02846:	mov	word ptr ds:[3E0Ah], si	;@02846
 	jne	@@7	;@028AB
 	mov	ax, 2	;@028AD
 	mov	cx, 200h	;@028B0
-	call	far ptr L0FB18	;@028B3
+	call	far ptr ALLOC_BLOCK	;@028B3
 	mov	word ptr ds:[39AAh], cx	;@028B8
 	mov	word ptr ds:[39A8h], ax	;@028BC
 @@7:	mov	ax, word ptr ds:[39A8h]	;@028BF
@@ -5904,7 +5924,9 @@ L02846:	mov	word ptr ds:[3E0Ah], si	;@02846
 	stc	;@02920
 	mov	sp, word ptr ds:[38BAh]	;@02921
 	retf	;@02925
-L02926:	lodsb	;@02926
+; LEX_NAME_CHARS: copy a name's characters (upper case, by the character classes at 742h),
+; hashing them.
+LEX_NAME_CHARS:	lodsb	;@02926
 	mov	ah, al	;@02927
 	xlat	;@02929
 	test	al, 90h	;@0292A
@@ -5916,10 +5938,11 @@ L02926:	lodsb	;@02926
 	stosb	;@02935
 	rol	bp, cl	;@02936
 	xor	bp, ax	;@02938
-	jmp	L02926	;@0293A
+	jmp	LEX_NAME_CHARS	;@0293A
 @@1:	dec	si	;@0293C
 	ret	;@0293D
-L0293E:	lodsb	;@0293E
+; LEX_EXPONENT: an exponent ("E", a sign, digits) after a real number.
+LEX_EXPONENT:	lodsb	;@0293E
 	cmp	al, 45h	;@0293F
 	je	@@1	;@02941
 	cmp	al, 65h	;@02943
@@ -5930,23 +5953,28 @@ L0293E:	lodsb	;@0293E
 	stosb	;@0294B
 	lodsb	;@0294C
 	cmp	al, 2Dh	;@0294D
-	je	L0295E	;@0294F
+	je	LEX_DIGITS	;@0294F
 	cmp	al, 2Bh	;@02951
-	je	L0295E	;@02953
-L02955:	mov	ah, al	;@02955
+	je	LEX_DIGITS	;@02953
+; LEX_DIGITS_NEXT, LEX_DIGITS: copy and hash digits while they last.
+LEX_DIGITS_NEXT:	mov	ah, al	;@02955
 	xlat	;@02957
 	test	al, 10h	;@02958
 	xchg	al, ah	;@0295A
-	je	L02967	;@0295C
-L0295E:	stosb	;@0295E
+	je	LEX_BACK_ONE	;@0295C
+LEX_DIGITS:	stosb	;@0295E
 	cbw	;@0295F
 	rol	bp, cl	;@02960
 	xor	bp, ax	;@02962
 	lodsb	;@02964
-	jmp	L02955	;@02965
-L02967:	dec	si	;@02967
+	jmp	LEX_DIGITS_NEXT	;@02965
+LEX_BACK_ONE:	dec	si	;@02967
 	ret	;@02968
-L02969:	test	word ptr ds:[38C4h], 2	;@02969
+; LEX_LETTER_A, LEX_LETTER_C, LEX_LETTER_D, LEX_LETTER_E, LEX_LETTER_J, LEX_LETTER_M,
+; LEX_LETTER_P, LEX_LETTER_S: fast paths for the names that begin with these letters most
+; often: registers (AL, AX, CX, CS, DS, ...) and MOV, JMP, CMP, PUSH, POP; each goes to
+; LEX_REGISTER with its symbol, or to LEX_NAME for any other name.
+LEX_LETTER_A:	test	word ptr ds:[38C4h], 2	;@02969
 	jne	@@6	;@0296F
 	mov	cx, si	;@02971
 	lodsb	;@02973
@@ -5976,23 +6004,23 @@ L02969:	test	word ptr ds:[38C4h], 2	;@02969
 	cmp	al, 64h	;@029A9
 	jne	@@7	;@029AB
 @@2:	mov	dx, word ptr ds:[5668h]	;@029AD
-	jmp	L02CF5	;@029B1
+	jmp	LEX_REGISTER	;@029B1
 @@3:	mov	dx, word ptr ds:[5626h]	;@029B4
-	jmp	L02CF5	;@029B8
+	jmp	LEX_REGISTER	;@029B8
 @@4:	mov	dx, word ptr ds:[55EAh]	;@029BB
-	jmp	L02CF5	;@029BF
+	jmp	LEX_REGISTER	;@029BF
 @@5:	mov	dx, word ptr ds:[55F2h]	;@029C2
-	jmp	L02CF5	;@029C6
-@@6:	jmp	L02D0C	;@029C9
-@@7:	jmp	L02D07	;@029CC
+	jmp	LEX_REGISTER	;@029C6
+@@6:	jmp	LEX_NAME	;@029C9
+@@7:	jmp	LEX_NOT_FAST	;@029CC
 	db	0F7h, 6, 0C4h, 38h, 2, 0, 75h, 0F2h, 8Bh, 0CEh, 0ACh, '<Xt9<Pt.<Lt#<Ht'	;@029CF
 	db	18h, 0F7h, 6, 0C4h, 38h, 2, 0, 75h, 0DAh, '<xt!<pt', 16h, '<lt'
 	db	0Bh, '<hu', 0CAh
-L02A02:	mov	dx, word ptr ds:[55F8h]	;@02A02
-	jmp	L02CF5	;@02A06
+LEX_BH:	mov	dx, word ptr ds:[55F8h]	;@02A02
+	jmp	LEX_REGISTER	;@02A06
 	db	8Bh, 16h, 0F0h, 55h, 0E9h, 0E5h, 2, 8Bh, 16h, 30h, 56h, 0E9h, 0DEh	;@02A09
 	db	2, 8Bh, 16h, 2Ch, 56h, 0E9h, 0D7h, 2
-L02A1E:	lodsb	;@02A1E
+LEX_CMP:	lodsb	;@02A1E
 	cmp	al, 50h	;@02A1F
 	je	@@1	;@02A21
 	test	word ptr ds:[38C4h], 2	;@02A23
@@ -6000,35 +6028,35 @@ L02A1E:	lodsb	;@02A1E
 	cmp	al, 70h	;@02A2B
 	jne	L02AA5	;@02A2D
 @@1:	mov	dx, word ptr ds:[566Ch]	;@02A2F
-	jmp	L02CF5	;@02A33
-L02A36:	test	word ptr ds:[38C4h], 2	;@02A36
+	jmp	LEX_REGISTER	;@02A33
+LEX_LETTER_C:	test	word ptr ds:[38C4h], 2	;@02A36
 	jne	@@4	;@02A3C
 	mov	cx, si	;@02A3E
 	lodsb	;@02A40
 	cmp	al, 58h	;@02A41
-	je	L02AAF	;@02A43
+	je	LEX_CX	;@02A43
 	cmp	al, 4Ch	;@02A45
-	je	L02AB6	;@02A47
+	je	LEX_CL	;@02A47
 	cmp	al, 48h	;@02A49
-	je	L02ABD	;@02A4B
+	je	LEX_CH	;@02A4B
 	cmp	al, 4Dh	;@02A4D
-	je	L02A1E	;@02A4F
+	je	LEX_CMP	;@02A4F
 	cmp	al, 53h	;@02A51
-	je	L02AA8	;@02A53
+	je	LEX_CS	;@02A53
 	cmp	al, 41h	;@02A55
 	je	@@1	;@02A57
 	test	word ptr ds:[38C4h], 2	;@02A59
 	jne	L02AA5	;@02A5F
 	cmp	al, 78h	;@02A61
-	je	L02AAF	;@02A63
+	je	LEX_CX	;@02A63
 	cmp	al, 6Ch	;@02A65
-	je	L02AB6	;@02A67
+	je	LEX_CL	;@02A67
 	cmp	al, 68h	;@02A69
-	je	L02ABD	;@02A6B
+	je	LEX_CH	;@02A6B
 	cmp	al, 6Dh	;@02A6D
-	je	L02A1E	;@02A6F
+	je	LEX_CMP	;@02A6F
 	cmp	al, 73h	;@02A71
-	je	L02AA8	;@02A73
+	je	LEX_CS	;@02A73
 	cmp	al, 61h	;@02A75
 	jne	L02AA5	;@02A77
 @@1:	lodsb	;@02A79
@@ -6046,32 +6074,32 @@ L02A36:	test	word ptr ds:[38C4h], 2	;@02A36
 	cmp	al, 6Ch	;@02A97
 	jne	L02AA5	;@02A99
 @@3:	mov	dx, word ptr ds:[5672h]	;@02A9B
-	jmp	L02CF5	;@02A9F
-@@4:	jmp	L02D0C	;@02AA2
-L02AA5:	jmp	L02D07	;@02AA5
-L02AA8:	mov	dx, word ptr ds:[5638h]	;@02AA8
-	jmp	L02CF5	;@02AAC
-L02AAF:	mov	dx, word ptr ds:[5628h]	;@02AAF
-	jmp	L02CF5	;@02AB3
-L02AB6:	mov	dx, word ptr ds:[55ECh]	;@02AB6
-	jmp	L02CF5	;@02ABA
-L02ABD:	mov	dx, word ptr ds:[55F4h]	;@02ABD
-	jmp	L02CF5	;@02AC1
-L02AC4:	jmp	L02D0C	;@02AC4
-L02AC7:	test	word ptr ds:[38C4h], 2	;@02AC7
+	jmp	LEX_REGISTER	;@02A9F
+@@4:	jmp	LEX_NAME	;@02AA2
+L02AA5:	jmp	LEX_NOT_FAST	;@02AA5
+LEX_CS:	mov	dx, word ptr ds:[5638h]	;@02AA8
+	jmp	LEX_REGISTER	;@02AAC
+LEX_CX:	mov	dx, word ptr ds:[5628h]	;@02AAF
+	jmp	LEX_REGISTER	;@02AB3
+LEX_CL:	mov	dx, word ptr ds:[55ECh]	;@02AB6
+	jmp	LEX_REGISTER	;@02ABA
+LEX_CH:	mov	dx, word ptr ds:[55F4h]	;@02ABD
+	jmp	LEX_REGISTER	;@02AC1
+L02AC4:	jmp	LEX_NAME	;@02AC4
+LEX_LETTER_D:	test	word ptr ds:[38C4h], 2	;@02AC7
 	jne	L02AC4	;@02ACD
 	mov	cx, si	;@02ACF
 	lodsb	;@02AD1
 	cmp	al, 58h	;@02AD2
-	je	L02B36	;@02AD4
+	je	LEX_DX	;@02AD4
 	cmp	al, 49h	;@02AD6
-	je	L02B4B	;@02AD8
+	je	LEX_DI	;@02AD8
 	cmp	al, 4Ch	;@02ADA
-	je	L02B3D	;@02ADC
+	je	LEX_DL	;@02ADC
 	cmp	al, 48h	;@02ADE
-	je	L02B44	;@02AE0
+	je	LEX_DH	;@02AE0
 	cmp	al, 53h	;@02AE2
-	je	L02B2F	;@02AE4
+	je	LEX_DS	;@02AE4
 	cmp	al, 57h	;@02AE6
 	je	@@3	;@02AE8
 	cmp	al, 42h	;@02AEA
@@ -6081,15 +6109,15 @@ L02AC7:	test	word ptr ds:[38C4h], 2	;@02AC7
 	test	word ptr ds:[38C4h], 2	;@02AF2
 	jne	L02B52	;@02AF8
 	cmp	al, 78h	;@02AFA
-	je	L02B36	;@02AFC
+	je	LEX_DX	;@02AFC
 	cmp	al, 69h	;@02AFE
-	je	L02B4B	;@02B00
+	je	LEX_DI	;@02B00
 	cmp	al, 6Ch	;@02B02
-	je	L02B3D	;@02B04
+	je	LEX_DL	;@02B04
 	cmp	al, 68h	;@02B06
-	je	L02B44	;@02B08
+	je	LEX_DH	;@02B08
 	cmp	al, 73h	;@02B0A
-	je	L02B2F	;@02B0C
+	je	LEX_DS	;@02B0C
 	cmp	al, 77h	;@02B0E
 	je	@@3	;@02B10
 	cmp	al, 62h	;@02B12
@@ -6097,29 +6125,29 @@ L02AC7:	test	word ptr ds:[38C4h], 2	;@02AC7
 	cmp	al, 64h	;@02B16
 	jne	L02B52	;@02B18
 @@1:	mov	dx, word ptr ds:[5810h]	;@02B1A
-	jmp	L02CF5	;@02B1E
+	jmp	LEX_REGISTER	;@02B1E
 @@2:	mov	dx, word ptr ds:[580Ch]	;@02B21
-	jmp	L02CF5	;@02B25
+	jmp	LEX_REGISTER	;@02B25
 @@3:	mov	dx, word ptr ds:[580Eh]	;@02B28
-	jmp	L02CF5	;@02B2C
-L02B2F:	mov	dx, word ptr ds:[563Ch]	;@02B2F
-	jmp	L02CF5	;@02B33
-L02B36:	mov	dx, word ptr ds:[562Ah]	;@02B36
-	jmp	L02CF5	;@02B3A
-L02B3D:	mov	dx, word ptr ds:[55EEh]	;@02B3D
-	jmp	L02CF5	;@02B41
-L02B44:	mov	dx, word ptr ds:[55F6h]	;@02B44
-	jmp	L02CF5	;@02B48
-L02B4B:	mov	dx, word ptr ds:[5634h]	;@02B4B
-	jmp	L02CF5	;@02B4F
-L02B52:	jmp	L02D07	;@02B52
+	jmp	LEX_REGISTER	;@02B2C
+LEX_DS:	mov	dx, word ptr ds:[563Ch]	;@02B2F
+	jmp	LEX_REGISTER	;@02B33
+LEX_DX:	mov	dx, word ptr ds:[562Ah]	;@02B36
+	jmp	LEX_REGISTER	;@02B3A
+LEX_DL:	mov	dx, word ptr ds:[55EEh]	;@02B3D
+	jmp	LEX_REGISTER	;@02B41
+LEX_DH:	mov	dx, word ptr ds:[55F6h]	;@02B44
+	jmp	LEX_REGISTER	;@02B48
+LEX_DI:	mov	dx, word ptr ds:[5634h]	;@02B4B
+	jmp	LEX_REGISTER	;@02B4F
+L02B52:	jmp	LEX_NOT_FAST	;@02B52
 	db	0ACh, '<Xt', 1Bh, '<Pt', 10h, 0F7h, 6, 0C4h, 38h, 2, 0, 'u1<xt'	;@02B55
 	db	0Bh, '<pu)', 8Bh, 16h, 4, 56h, 0E9h, 80h, 1, 8Bh, 16h, 0, 56h
 	db	0E9h, 79h, 1, 0ACh, '<Xt', 0Ch, 0F7h, 6, 0C4h, 38h, 2, 0, 75h
 	db	0Eh, '<xu', 0Ah, 8Bh, 16h, 0FCh, 55h, 0E9h, 61h, 1
-L02B94:	jmp	L02D0C	;@02B94
-L02B97:	jmp	L02D07	;@02B97
-L02B9A:	test	word ptr ds:[38C4h], 2	;@02B9A
+L02B94:	jmp	LEX_NAME	;@02B94
+L02B97:	jmp	LEX_NOT_FAST	;@02B97
+LEX_LETTER_E:	test	word ptr ds:[38C4h], 2	;@02B9A
 	jne	L02B94	;@02BA0
 	mov	cx, si	;@02BA2
 	lodsb	;@02BA4
@@ -6130,10 +6158,10 @@ L02B9A:	test	word ptr ds:[38C4h], 2	;@02B9A
 	cmp	al, 73h	;@02BB1
 	jne	L02B97	;@02BB3
 @@1:	mov	dx, word ptr ds:[5636h]	;@02BB5
-	jmp	L02CF5	;@02BB9
-L02BBC:	jmp	L02D07	;@02BBC
-L02BBF:	jmp	L02D0C	;@02BBF
-L02BC2:	test	word ptr ds:[38C4h], 2	;@02BC2
+	jmp	LEX_REGISTER	;@02BB9
+L02BBC:	jmp	LEX_NOT_FAST	;@02BBC
+L02BBF:	jmp	LEX_NAME	;@02BBF
+LEX_LETTER_J:	test	word ptr ds:[38C4h], 2	;@02BC2
 	jne	L02BBF	;@02BC8
 	mov	cx, si	;@02BCA
 	lodsb	;@02BCC
@@ -6151,8 +6179,8 @@ L02BC2:	test	word ptr ds:[38C4h], 2	;@02BC2
 	cmp	al, 70h	;@02BEA
 	jne	L02BBC	;@02BEC
 @@2:	mov	dx, word ptr ds:[5670h]	;@02BEE
-	jmp	L02CF5	;@02BF2
-L02BF5:	test	word ptr ds:[38C4h], 2	;@02BF5
+	jmp	LEX_REGISTER	;@02BF2
+LEX_LETTER_M:	test	word ptr ds:[38C4h], 2	;@02BF5
 	jne	L02C2B	;@02BFB
 	mov	cx, si	;@02BFD
 	lodsb	;@02BFF
@@ -6170,10 +6198,10 @@ L02BF5:	test	word ptr ds:[38C4h], 2	;@02BF5
 	cmp	al, 76h	;@02C1D
 	jne	L02C28	;@02C1F
 @@2:	mov	dx, word ptr ds:[566Eh]	;@02C21
-	jmp	L02CF5	;@02C25
-L02C28:	jmp	L02D07	;@02C28
-L02C2B:	jmp	L02D0C	;@02C2B
-L02C2E:	test	word ptr ds:[38C4h], 2	;@02C2E
+	jmp	LEX_REGISTER	;@02C25
+L02C28:	jmp	LEX_NOT_FAST	;@02C28
+L02C2B:	jmp	LEX_NAME	;@02C2B
+LEX_LETTER_P:	test	word ptr ds:[38C4h], 2	;@02C2E
 	jne	@@4	;@02C34
 	mov	cx, si	;@02C36
 	lodsb	;@02C38
@@ -6195,9 +6223,9 @@ L02C2E:	test	word ptr ds:[38C4h], 2	;@02C2E
 	cmp	al, 70h	;@02C5E
 	jne	@@3	;@02C60
 @@2:	mov	dx, word ptr ds:[5676h]	;@02C62
-	jmp	L02CF5	;@02C66
-@@3:	jmp	L02D07	;@02C69
-@@4:	jmp	L02D0C	;@02C6C
+	jmp	LEX_REGISTER	;@02C66
+@@3:	jmp	LEX_NOT_FAST	;@02C69
+@@4:	jmp	LEX_NAME	;@02C6C
 @@5:	lodsb	;@02C6F
 	cmp	al, 53h	;@02C70
 	je	@@6	;@02C72
@@ -6213,8 +6241,8 @@ L02C2E:	test	word ptr ds:[38C4h], 2	;@02C2E
 	cmp	al, 68h	;@02C8D
 	jne	@@3	;@02C8F
 @@7:	mov	dx, word ptr ds:[5674h]	;@02C91
-	jmp	short L02CF5	;@02C95
-L02C97:	test	word ptr ds:[38C4h], 2	;@02C97
+	jmp	short LEX_REGISTER	;@02C95
+LEX_LETTER_S:	test	word ptr ds:[38C4h], 2	;@02C97
 	jne	@@5	;@02C9D
 	mov	cx, si	;@02C9F
 	lodsb	;@02CA1
@@ -6244,25 +6272,28 @@ L02C97:	test	word ptr ds:[38C4h], 2	;@02C97
 	cmp	al, 62h	;@02CD7
 	jne	@@6	;@02CD9
 @@2:	mov	dx, word ptr ds:[566Ah]	;@02CDB
-	jmp	short L02CF5	;@02CDF
+	jmp	short LEX_REGISTER	;@02CDF
 @@3:	mov	dx, word ptr ds:[5632h]	;@02CE1
-	jmp	short L02CF5	;@02CE5
+	jmp	short LEX_REGISTER	;@02CE5
 @@4:	mov	dx, word ptr ds:[562Eh]	;@02CE7
-	jmp	short L02CF5	;@02CEB
-@@5:	jmp	short L02D0C	;@02CED
-@@6:	jmp	short L02D07	;@02CEF
+	jmp	short LEX_REGISTER	;@02CEB
+@@5:	jmp	short LEX_NAME	;@02CED
+@@6:	jmp	short LEX_NOT_FAST	;@02CEF
 @@7:	mov	dx, word ptr ds:[563Ah]	;@02CF1
-L02CF5:	mov	bx, 742h	;@02CF5
+; LEX_REGISTER: a fast-path name (its symbol in DX) is taken when no name character follows;
+; else LEX_NOT_FAST starts it again as a name.
+LEX_REGISTER:	mov	bx, 742h	;@02CF5
 	mov	al, byte ptr [si]	;@02CF8
 	xlat	;@02CFA
 	test	al, 90h	;@02CFB
-	jne	L02D07	;@02CFD
+	jne	LEX_NOT_FAST	;@02CFD
 	push	es	;@02CFF
 	mov	word ptr ds:[3E0Ah], si	;@02D00
 	jmp	L02DD6	;@02D04
-L02D07:	mov	si, cx	;@02D07
+LEX_NOT_FAST:	mov	si, cx	;@02D07
 	mov	al, byte ptr [si-1]	;@02D09
-L02D0C:	push	es	;@02D0C
+; LEX_NAME: a name: copied to 3E0Ch in upper case (unless case matters), hashed, and looked up.
+LEX_NAME:	push	es	;@02D0C
 	xor	ah, ah	;@02D0D
 	dec	si	;@02D0F
 	mov	bx, 742h	;@02D10
@@ -6377,13 +6408,13 @@ L02E03:	mov	di, bx	;@02E03
 	jne	@@1	;@02E0C
 	mov	ax, 2	;@02E0E
 	mov	cx, 200h	;@02E11
-	call	far ptr L0FB18	;@02E14
+	call	far ptr ALLOC_BLOCK	;@02E14
 	mov	word ptr ds:[39AAh], cx	;@02E19
 	mov	word ptr ds:[39A8h], ax	;@02E1D
 @@1:	mov	ax, word ptr ds:[39A8h]	;@02E20
 	add	word ptr ds:[39A8h], 2	;@02E23
 	sub	word ptr ds:[39AAh], 2	;@02E28
-	call	L03073	;@02E2D
+	call	NEW_SYMBOL	;@02E2D
 L02E30:	mov	si, word ptr ds:[4E0Eh]	;@02E30
 	mov	word ptr [si+460Eh], dx	;@02E34
 	add	word ptr ds:[4E0Eh], 2	;@02E38
@@ -6476,7 +6507,7 @@ L02E94:	test	byte ptr ds:[38D7h], 2	;@02E94
 	push	ss	;@02F00
 	pop	ds	;@02F01
 	mov	cx, 89h	;@02F02
-	jmp	L03208	;@02F05
+	jmp	ERROR_REPORT	;@02F05
 @@4:	mov	ax, si	;@02F08
 	add	ax, 2	;@02F0A
 	cmp	ax, word ptr ds:[4E0Eh]	;@02F0D
@@ -6582,7 +6613,9 @@ L02FA3:	push	dx	;@02FA3
 @@2:	push	ss	;@02FE8
 	pop	ds	;@02FE9
 	ret	;@02FEA
-L02FEB:	mov	si, bx	;@02FEB
+; HASH_LOOKUP: copy the name at BX (CX bytes) to 3E0Ch and look it up in the hash table at 742h
+; (case kept or not, by the switches); carry when it is not there, ES:BP its hash slot.
+HASH_LOOKUP:	mov	si, bx	;@02FEB
 	mov	dx, cx	;@02FED
 	mov	bx, 742h	;@02FEF
 	push	ss	;@02FF2
@@ -6644,7 +6677,9 @@ L02FEB:	mov	si, bx	;@02FEB
 	jmp	@@4	;@0306F
 @@7:	stc	;@03071
 	ret	;@03072
-L03073:	mov	word ptr es:[bp], ax	;@03073
+; NEW_SYMBOL: make the symbol AX in the hash slot ES:BP, for the name at 3E0Ch: cleared fields,
+; the name's place and length.
+NEW_SYMBOL:	mov	word ptr es:[bp], ax	;@03073
 	mov	byte ptr [di], 0Dh	;@03077
 	mov	es, ax	;@0307A
 	mov	bx, ax	;@0307C
@@ -6757,7 +6792,7 @@ L03185:	mov	di, es	;@03185
 	mov	cx, 102Ah	;@0318F
 	jne	@@1	;@03192
 	mov	cx, 107Dh	;@03194
-@@1:	call	L03208	;@03197
+@@1:	call	ERROR_REPORT	;@03197
 	xor	di, di	;@0319A
 	dec	di	;@0319C
 	ret	;@0319D
@@ -6774,7 +6809,7 @@ L0319E:	test	byte ptr es:[10h], bh	;@0319E
 	push	dx	;@031B9
 	mov	cx, 9079h	;@031BA
 	mov	di, es	;@031BD
-	call	L03208	;@031BF
+	call	ERROR_REPORT	;@031BF
 	xor	di, di	;@031C2
 	pop	dx	;@031C4
 	pop	bx	;@031C5
@@ -6797,7 +6832,7 @@ L031CE:	cmp	word ptr ds:[38C6h], 0	;@031CE
 	push	dx	;@031EE
 	mov	cx, 905Ch	;@031EF
 	mov	di, es	;@031F2
-	call	L03208	;@031F4
+	call	ERROR_REPORT	;@031F4
 	pop	dx	;@031F7
 	pop	bx	;@031F8
 	pop	cx	;@031F9

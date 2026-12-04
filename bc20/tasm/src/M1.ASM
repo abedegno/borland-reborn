@@ -44,7 +44,7 @@ DGROUP	group	DATA,BSS
 	extrn	L018F9:near
 	extrn	L05333:near
 	extrn	L053C0:near
-	extrn	L0EFDE:near
+	extrn	ASSEMBLE_INIT:near
 	extrn	L0F093:near
 	extrn	L0F0D7:near
 	extrn	L0F372:near
@@ -74,7 +74,7 @@ L00006:	mov	word ptr ds:[38BAh], sp	;@00006
 	clc	;@0000F
 	retf	;@00010
 L00011:	mov	word ptr ds:[38BAh], sp	;@00011
-	call	L0EFDE	;@00015
+	call	ASSEMBLE_INIT	;@00015
 	clc	;@00018
 	retf	;@00019
 L0001A:	mov	word ptr ds:[38BAh], sp	;@0001A

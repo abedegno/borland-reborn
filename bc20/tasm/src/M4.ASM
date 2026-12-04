@@ -7,7 +7,7 @@ DATA	ends
 BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
-	public	L03208
+	public	ERROR_REPORT
 	public	L03212
 	public	L0321E
 	public	L121FD
@@ -71,10 +71,10 @@ DGROUP	group	DATA,BSS
 	public	L12E56
 	extrn	L04A95:near
 	extrn	L0FAA6:near
-	extrn	L0FB18:near
+	extrn	ALLOC_BLOCK:near
 	extrn	L0FCE0:near
 	extrn	L11699:near
-	extrn	L11E9F:far
+	extrn	ERROR_REPORT_FAR:far
 	extrn	L120E3:near
 	extrn	L12124:near
 	extrn	L13ADA:near
@@ -129,7 +129,9 @@ DGROUP	group	DATA,BSS
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-L03208:	call	far ptr L11E9F	;@03208
+; ERROR_REPORT: report the error CX (its number in the low byte; 4000h and 8000h mark kinds
+; that are always reported) at the current line, through ERROR_REPORT_FAR.
+ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@03208
 	ret	;@0320D
 L0320E:	call	L04A95	;@0320E
 	retf	;@03211
@@ -1440,7 +1442,7 @@ L12F4C:	cmp	word ptr ds:[4FF4h], dx	;@12F4C
 	mov	ax, dx	;@12F69
 	mov	cx, 100h	;@12F6B
 	push	cs	;@12F6E
-	db	0E8h, 0A6h, 0CBh	; call L0FB18	;@12F6F
+	db	0E8h, 0A6h, 0CBh	; call ALLOC_BLOCK	;@12F6F
 	db	89h, 0Eh, 0F4h, 4Fh	; mov word ptr ds:[4FF4h], cx	;@12F72
 	mov	word ptr ds:[4FF2h], ax	;@12F76
 @@2:	mov	ax, word ptr ds:[4FF2h]	;@12F79

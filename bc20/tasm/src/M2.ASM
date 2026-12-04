@@ -10,7 +10,7 @@ DGROUP	group	DATA,BSS
 	public	L0FA44
 	public	L0FAA6
 	public	L0FAFB
-	public	L0FB18
+	public	ALLOC_BLOCK
 	public	L0FB8D
 	public	L0FC4F
 	public	L0FCE0
@@ -183,7 +183,9 @@ L0FAFB:	xor	ax, ax	;@0FAFB
 @@2:	mov	cx, word ptr es:[0]	;@0FB10
 	jmp	@@1	;@0FB15
 @@3:	retf	;@0FB17
-L0FB18:	push	bx	;@0FB18
+; ALLOC_BLOCK: AX = a block of CX paragraphs (of the size class AX) from TASM's own heap,
+; whose free lists start at 38E0h.
+ALLOC_BLOCK:	push	bx	;@0FB18
 	push	dx	;@0FB19
 	push	si	;@0FB1A
 	push	es	;@0FB1B
@@ -574,7 +576,7 @@ L0FEF3:	mov	ax, word ptr [bx+8]	;@0FEF3
 	shr	ax, cl	;@0FEFB
 	mov	cx, ax	;@0FEFD
 	push	cs	;@0FEFF
-	call	L0FB18	;@0FF00
+	call	ALLOC_BLOCK	;@0FF00
 	mov	es, ax	;@0FF03
 	xor	cx, cx	;@0FF05
 	mov	word ptr es:[0], cx	;@0FF07
@@ -1502,7 +1504,7 @@ L107C7:	cmp	word ptr ds:[38EAh], 0	;@107C7
 	mov	ax, 1	;@107CE
 	mov	cx, 100h	;@107D1
 	push	cs	;@107D4
-	call	L0FB18	;@107D5
+	call	ALLOC_BLOCK	;@107D5
 	mov	word ptr ds:[38E8h], ax	;@107D8
 	mov	word ptr ds:[38EAh], cx	;@107DB
 @@1:	mov	es, word ptr ds:[38E8h]	;@107DF
