@@ -248,9 +248,9 @@ C1459	segment word public 'CODE'
 ; "Warnings".
 PRINT_TOTALS:	call	L1460B	;@1459C
 	cmp	word ptr ds:[98h], 1	;@1459F
-	jbe	L14600	;@145A4
+	jbe	EXIT_PROGRAM	;@145A4
 	test	word ptr ds:[96h], 1	;@145A6
-	je	L14600	;@145AC
+	je	EXIT_PROGRAM	;@145AC
 	push	ds	;@145AE
 	pop	es	;@145AF
 	mov	di, 460Eh	;@145B0
@@ -267,21 +267,22 @@ PRINT_TOTALS:	call	L1460B	;@1459C
 	mov	cx, word ptr ds:[9Ch]	;@145D4
 	call	@@1	;@145D8
 	mov	dx, 0F2h	;@145DB
-	call	L149E0	;@145DE
-	jmp	short L14600	;@145E1
+	call	PRINT	;@145DE
+	jmp	short EXIT_PROGRAM	;@145E1
 @@1:	push	cx	;@145E3
-	call	L149E0	;@145E4
+	call	PRINT	;@145E4
 	mov	di, 460Eh	;@145E7
 	pop	cx	;@145EA
-	call	L1496A	;@145EB
+	call	PUT_DECIMAL_TEXT	;@145EB
 	mov	dx, 460Eh	;@145EE
-	call	L149E0	;@145F1
+	call	PRINT	;@145F1
 	ret	;@145F4
 ; FATAL_OUT_OF_MEMORY: "**Fatal** Out of memory", and stop.
 FATAL_OUT_OF_MEMORY:	mov	dx, 322h	;@145F5
-L145F8:	call	L149E0	;@145F8
+L145F8:	call	PRINT	;@145F8
 L145FB:	mov	byte ptr ds:[1Dh], 2	;@145FB
-L14600:	call	L14A96	;@14600
+; EXIT_PROGRAM: give back the vectors TASM took, and exit with the worst error level ([1Dh]).
+EXIT_PROGRAM:	call	L14A96	;@14600
 	mov	al, byte ptr ds:[1Dh]	;@14603
 	jmp	far ptr DOS_EXIT	;@14606
 L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
@@ -320,7 +321,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	push	si	;@14667
 	call	L14A0C	;@14668
 	mov	al, 2	;@1466B
-	call	L14A02	;@1466D
+	call	NOTE_EXIT_CODE	;@1466D
 	stc	;@14670
 	jmp	@@22	;@14671
 @@6:	mov	ax, word ptr ds:[36EEh]	;@14674
@@ -343,14 +344,14 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	push	ss	;@1469E
 	pop	ds	;@1469F
 	mov	si, 370Dh	;@146A0
-	call	L149AF	;@146A3
+	call	FILE_NAME_PART	;@146A3
 	mov	cx, 4	;@146A6
 	mov	di, 384Dh	;@146A9
 	rep movsw	;@146AC
 	xor	al, al	;@146AE
 	stosb	;@146B0
 	mov	si, 384Dh	;@146B1
-	call	L149D5	;@146B4
+	call	FIND_EXTENSION	;@146B4
 	mov	byte ptr [si], 0	;@146B7
 	pop	si	;@146BA
 	pop	es	;@146BB
@@ -389,7 +390,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	jae	@@10	;@14720
 	call	L14A0C	;@14722
 	mov	al, 2	;@14725
-	call	L14A02	;@14727
+	call	NOTE_EXIT_CODE	;@14727
 	stc	;@1472A
 	jmp	@@20	;@1472B
 @@10:	test	word ptr ds:[38C4h], 400h	;@1472E
@@ -438,19 +439,19 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	mov	es, ax	;@14783
 	call	@@23	;@14785
 	mov	dx, 0D5h	;@14788
-	call	L149E0	;@1478B
+	call	PRINT	;@1478B
 	mov	al, byte ptr ds:[36D9h]	;@1478E
 	mov	byte ptr ds:[3708h], al	;@14791
 	mov	byte ptr ds:[370Ah], 0	;@14794
 	mov	dx, 3708h	;@14799
-	call	L149E0	;@1479C
+	call	PRINT	;@1479C
 	mov	dx, 37ADh	;@1479F
-	call	L149E0	;@147A2
+	call	PRINT	;@147A2
 	mov	dx, 1BAh	;@147A5
-	call	L149E0	;@147A8
+	call	PRINT	;@147A8
 	call	L14A0C	;@147AB
 	mov	dx, 0F2h	;@147AE
-	call	L149E0	;@147B1
+	call	PRINT	;@147B1
 	stc	;@147B4
 	jmp	short @@20	;@147B5
 @@15:	mov	ax, ss	;@147B7
@@ -478,7 +479,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@18:	test	word ptr ds:[96h], 2	;@147FE
 	je	@@19	;@14804
 	mov	dx, 0F2h	;@14806
-	call	L149E0	;@14809
+	call	PRINT	;@14809
 @@19:	inc	word ptr ds:[98h]	;@1480C
 	mov	ax, word ptr ds:[3700h]	;@14810
 	add	word ptr ds:[9Ah], ax	;@14813
@@ -503,20 +504,20 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	test	word ptr ds:[96h], 2	;@1484E
 	je	@@26	;@14854
 	mov	dx, 152h	;@14856
-	call	L149E0	;@14859
+	call	PRINT	;@14859
 	mov	cx, word ptr ds:[3700h]	;@1485C
 	call	@@27	;@14860
 	mov	dx, 166h	;@14863
-	call	L149E0	;@14866
+	call	PRINT	;@14866
 	mov	cx, word ptr ds:[3702h]	;@14869
 	call	@@27	;@1486D
 	mov	dx, 17Ch	;@14870
-	call	L149E0	;@14873
+	call	PRINT	;@14873
 	mov	cx, word ptr ds:[3704h]	;@14876
 	sub	cx, word ptr ds:[38C6h]	;@1487A
 	call	@@27	;@1487E
 	mov	dx, 192h	;@14881
-	call	L149E0	;@14884
+	call	PRINT	;@14884
 	call	far ptr L00039	;@14887
 	cmp	ax, 0FFFh	;@1488C
 	ja	@@24	;@1488F
@@ -533,21 +534,21 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	mov	es, di	;@148A6
 	mov	di, 37ADh	;@148A8
 	mov	dx, di	;@148AB
-	call	L1496A	;@148AD
-	call	L149E0	;@148B0
+	call	PUT_DECIMAL_TEXT	;@148AD
+	call	PRINT	;@148B0
 	pop	dx	;@148B3
-	call	L149E0	;@148B4
+	call	PRINT	;@148B4
 @@26:	ret	;@148B7
 @@27:	jcxz	@@28	;@148B8
 	mov	dx, ds	;@148BA
 	mov	es, dx	;@148BC
 	mov	di, 37ADh	;@148BE
 	mov	dx, di	;@148C1
-	call	L1496A	;@148C3
-	call	L149E0	;@148C6
+	call	PUT_DECIMAL_TEXT	;@148C3
+	call	PRINT	;@148C6
 	ret	;@148C9
 @@28:	mov	dx, 1B5h	;@148CA
-	call	L149E0	;@148CD
+	call	PRINT	;@148CD
 	ret	;@148D0
 L148D1:	push	es	;@148D1
 	push	ds	;@148D2
@@ -562,9 +563,9 @@ L148D1:	push	es	;@148D1
 	xor	al, al	;@148E3
 	stosb	;@148E5
 	pop	dx	;@148E6
-	call	L149E0	;@148E7
+	call	PRINT	;@148E7
 	mov	dx, 0F2h	;@148EA
-	call	L149E0	;@148ED
+	call	PRINT	;@148ED
 	pop	cx	;@148F0
 	cmp	cx, -1	;@148F1
 	je	@@1	;@148F4
@@ -575,20 +576,22 @@ L148D1:	push	es	;@148D1
 	pop	es	;@14901
 	retf	;@14902
 @@2:	mov	al, 1	;@14903
-	call	L14A02	;@14905
+	call	NOTE_EXIT_CODE	;@14905
 	inc	word ptr ds:[3700h]	;@14908
 	and	cx, 7FFh	;@1490C
 	cmp	cx, 24h	;@14910
 	je	@@1	;@14913
 	mov	byte ptr ds:[36DCh], 1	;@14915
 	jmp	@@1	;@1491A
-L1491C:	cmp	al, 61h	;@1491C
+; TO_UPPER: AL in upper case.
+TO_UPPER:	cmp	al, 61h	;@1491C
 	jb	@@1	;@1491E
 	cmp	al, 7Ah	;@14920
 	ja	@@1	;@14922
 	sub	al, 20h	;@14924
 @@1:	ret	;@14926
-L14927:	push	di	;@14927
+; STRING_LENGTH: CX = the length of the zero-ended string at ES:DI.
+STRING_LENGTH:	push	di	;@14927
 	push	di	;@14928
 	xor	al, al	;@14929
 	mov	cx, 0FFFFh	;@1492B
@@ -605,7 +608,8 @@ COPY_STRING_Z:	lodsb	;@14938
 	or	al, al	;@1493A
 	jne	COPY_STRING_Z	;@1493C
 	ret	;@1493E
-L1493F:	push	ax	;@1493F
+; FIND_CHAR: SI at the character AL in the zero-ended string at SI (zero flag when found).
+FIND_CHAR:	push	ax	;@1493F
 	push	si	;@14940
 	mov	ah, al	;@14941
 @@1:	lodsb	;@14943
@@ -632,7 +636,8 @@ L14953:	mov	ah, al	;@14953
 	jmp	@@1	;@14964
 @@2:	cmp	al, byte ptr es:[di]	;@14966
 	ret	;@14969
-L1496A:	push	ax	;@1496A
+; PUT_DECIMAL_TEXT: AX in decimal at ES:DI, without leading zeros.
+PUT_DECIMAL_TEXT:	push	ax	;@1496A
 	push	si	;@1496B
 	push	di	;@1496C
 	mov	ah, 30h	;@1496D
@@ -663,11 +668,13 @@ L1496A:	push	ax	;@1496A
 	mov	ah, 0FFh	;@149A4
 	stosb	;@149A6
 @@3:	ret	;@149A7
-L149A8:	cmp	al, 5Ch	;@149A8
+; IS_PATH_SEPARATOR: zero flag when AL is "\" or ":".
+IS_PATH_SEPARATOR:	cmp	al, 5Ch	;@149A8
 	je	@@1	;@149AA
 	cmp	al, 3Ah	;@149AC
 @@1:	ret	;@149AE
-L149AF:	push	cx	;@149AF
+; FILE_NAME_PART, FIND_EXTENSION: SI at the name after a path's directories; then at its ".".
+FILE_NAME_PART:	push	cx	;@149AF
 	push	di	;@149B0
 	push	es	;@149B1
 	mov	ax, ds	;@149B2
@@ -680,7 +687,7 @@ L149AF:	push	cx	;@149AF
 	std	;@149C0
 	xchg	si, di	;@149C1
 @@1:	lodsb	;@149C3
-	call	L149A8	;@149C4
+	call	IS_PATH_SEPARATOR	;@149C4
 	je	@@2	;@149C7
 	cmp	si, di	;@149C9
 	jae	@@1	;@149CB
@@ -692,34 +699,37 @@ L149AF:	push	cx	;@149AF
 	pop	di	;@149D2
 	pop	cx	;@149D3
 	ret	;@149D4
-L149D5:	lodsb	;@149D5
+FIND_EXTENSION:	lodsb	;@149D5
 	or	al, al	;@149D6
 	je	@@1	;@149D8
 	cmp	al, 2Eh	;@149DA
-	jne	L149D5	;@149DC
+	jne	FIND_EXTENSION	;@149DC
 @@1:	dec	si	;@149DE
 	ret	;@149DF
-L149E0:	push	es	;@149E0
+; PRINT, PRINT_CS, PRINT_STRING: write the zero-ended string at DX (in DS, or in CS) to the
+; standard output.
+PRINT:	push	es	;@149E0
 	push	ds	;@149E1
 	pop	es	;@149E2
-	call	L149F0	;@149E3
+	call	PRINT_STRING	;@149E3
 	pop	es	;@149E6
 	ret	;@149E7
-L149E8:	push	es	;@149E8
+PRINT_CS:	push	es	;@149E8
 	push	cs	;@149E9
 	pop	es	;@149EA
-	call	L149F0	;@149EB
+	call	PRINT_STRING	;@149EB
 	pop	es	;@149EE
 	ret	;@149EF
-L149F0:	push	di	;@149F0
+PRINT_STRING:	push	di	;@149F0
 	mov	di, dx	;@149F1
-	call	L14927	;@149F3
+	call	STRING_LENGTH	;@149F3
 	mov	bx, 1	;@149F6
 	mov	ax, es	;@149F9
 	call	far ptr DOS_WRITE	;@149FB
 	pop	di	;@14A00
 	ret	;@14A01
-L14A02:	cmp	al, byte ptr ds:[1Dh]	;@14A02
+; NOTE_EXIT_CODE: raise the exit code [1Dh] to AL.
+NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[1Dh]	;@14A02
 	jbe	@@1	;@14A06
 	mov	byte ptr ds:[1Dh], al	;@14A08
 @@1:	ret	;@14A0B
@@ -733,9 +743,9 @@ L14A0C:	push	ss	;@14A0C
 	xor	bh, bh	;@14A1A
 	shl	bx, 1	;@14A1C
 	mov	dx, word ptr [bx+1BEh]	;@14A1E
-	call	L149E0	;@14A22
+	call	PRINT	;@14A22
 	mov	al, 2	;@14A25
-	call	L14A02	;@14A27
+	call	NOTE_EXIT_CODE	;@14A27
 	stc	;@14A2A
 	ret	;@14A2B
 ; PRINT_BANNER: the banner (once), then "Assembling file:" with the source and object names.
@@ -745,20 +755,20 @@ PRINT_BANNER:	push	ds	;@14A2C
 	jne	@@1	;@14A34
 	or	word ptr ds:[96h], 1	;@14A36
 	mov	dx, 67h	;@14A3B
-	call	L149E0	;@14A3E
+	call	PRINT	;@14A3E
 	mov	dx, 0A2h	;@14A41
-	call	L149E0	;@14A44
+	call	PRINT	;@14A44
 @@1:	cmp	word ptr ds:[0A0h], 0	;@14A47
 	je	@@3	;@14A4C
 	test	word ptr ds:[96h], 2	;@14A4E
 	jne	@@3	;@14A54
 	or	word ptr ds:[96h], 2	;@14A56
 	mov	dx, 0F2h	;@14A5B
-	call	L149E0	;@14A5E
+	call	PRINT	;@14A5E
 	mov	dx, 0FCh	;@14A61
-	call	L149E0	;@14A64
+	call	PRINT	;@14A64
 	mov	dx, word ptr ds:[0A0h]	;@14A67
-	call	L149E0	;@14A6B
+	call	PRINT	;@14A6B
 	mov	si, word ptr ds:[0A0h]	;@14A6E
 	mov	di, 375Dh	;@14A72
 	mov	al, 2Eh	;@14A75
@@ -767,11 +777,11 @@ PRINT_BANNER:	push	ds	;@14A2C
 	cmp	byte ptr ds:[375Dh], 0	;@14A7C
 	je	@@2	;@14A81
 	mov	dx, 0F5h	;@14A83
-	call	L149E0	;@14A86
+	call	PRINT	;@14A86
 	mov	dx, 375Dh	;@14A89
-	call	L149E0	;@14A8C
+	call	PRINT	;@14A8C
 @@2:	mov	dx, 0F2h	;@14A8F
-	call	L149E0	;@14A92
+	call	PRINT	;@14A92
 @@3:	ret	;@14A95
 L14A96:	push	ds	;@14A96
 	lds	dx, dword ptr ds:[36AAh]	;@14A97
@@ -812,7 +822,7 @@ L14BEF:	mov	dx, bx	;@14BEF
 	dec	cx	;@14BF8
 	call	far ptr DOS_WRITE	;@14BF9
 	mov	dx, 0F2h	;@14BFE
-	call	L149E0	;@14C01
+	call	PRINT	;@14C01
 	retf	;@14C04
 	db	'**Fatal** Need DOS version 2.0 or higher', 0Dh, 0Ah, '$**Fatal** Invalid command line'	;@14C05
 	db	0Dh, 0Ah, 0, '**Fatal** Bad switch: ', 0, 0Dh, 0Ah, 0, '**Fatal** Missing switch character'
@@ -874,7 +884,7 @@ start:	cld	;@15217
 	mov	ds, ax	;@1526A
 	xor	si, si	;@1526C
 @@1:	xor	al, al	;@1526E
-	call	L1493F	;@15270
+	call	FIND_CHAR	;@15270
 	inc	si	;@15273
 	cmp	byte ptr [si], 0	;@15274
 	jne	@@1	;@15277
@@ -903,7 +913,7 @@ start:	cld	;@15217
 	mov	ah, 9	;@152A6
 	int	21h	;@152A8
 	retf	;@152AA
-@@4:	call	L15724	;@152AB
+@@4:	call	PARSE_COMMAND_LINE	;@152AB
 	jb	@@6	;@152AE
 	cmp	word ptr ds:[1Fh], 0	;@152B0
 	je	@@5	;@152B5
@@ -927,11 +937,11 @@ start:	cld	;@15217
 	jmp	PRINT_TOTALS	;@152E7
 @@5:	call	PRINT_BANNER	;@152EA
 	mov	dx, 75Eh	;@152ED
-	call	L149E8	;@152F0
-	jmp	L14600	;@152F3
+	call	PRINT_CS	;@152F0
+	jmp	EXIT_PROGRAM	;@152F3
 @@6:	call	PRINT_BANNER	;@152F6
 	mov	dx, 6A0h	;@152F9
-	call	L149E8	;@152FC
+	call	PRINT_CS	;@152FC
 	jmp	L145FB	;@152FF
 ; TO_LOWER: AL in lower case.
 TO_LOWER:	cmp	al, 41h	;@15302
@@ -940,7 +950,8 @@ TO_LOWER:	cmp	al, 41h	;@15302
 	ja	@@1	;@15308
 	add	al, 20h	;@1530A
 @@1:	ret	;@1530C
-L1530D:	push	si	;@1530D
+; COPY_STRING_3: copy the zero-ended string at SI to DI, with its zero.
+COPY_STRING_3:	push	si	;@1530D
 	push	di	;@1530E
 @@1:	lodsb	;@1530F
 	stosb	;@15310
@@ -954,21 +965,23 @@ L15318:	push	ax	;@15318
 	push	di	;@1531A
 	xchg	si, di	;@1531B
 	xor	al, al	;@1531D
-	call	L1493F	;@1531F
+	call	FIND_CHAR	;@1531F
 	xchg	si, di	;@15322
-	call	L1530D	;@15324
+	call	COPY_STRING_3	;@15324
 	pop	di	;@15327
 	pop	si	;@15328
 	pop	ax	;@15329
 	ret	;@1532A
-L1532B:	cmp	al, 2Dh	;@1532B
+; IS_SWITCH_CHAR: zero flag when AL is "-" or "/" (the one used is noted at [36D9h]).
+IS_SWITCH_CHAR:	cmp	al, 2Dh	;@1532B
 	je	@@1	;@1532D
 	cmp	al, 2Fh	;@1532F
 	je	@@1	;@15331
 	ret	;@15333
 @@1:	mov	byte ptr ds:[36D9h], al	;@15334
 	ret	;@15337
-L15338:	push	si	;@15338
+; HAS_WILDCARD: zero flag when the name at SI has a "?" or "*".
+HAS_WILDCARD:	push	si	;@15338
 @@1:	lodsb	;@15339
 	or	al, al	;@1533A
 	je	@@3	;@1533C
@@ -992,7 +1005,7 @@ L1534C:	cmp	byte ptr [si], 0	;@1534C
 	dec	si	;@15359
 	lodsb	;@1535A
 	pop	si	;@1535B
-	call	L149A8	;@1535C
+	call	IS_PATH_SEPARATOR	;@1535C
 	je	@@3	;@1535F
 	mov	dx, si	;@15361
 	call	far ptr DOS_OPEN	;@15363
@@ -1050,13 +1063,13 @@ L153BC:	push	si	;@153BC
 	jne	@@1	;@153C2
 	pop	di	;@153C4
 	pop	si	;@153C5
-	call	L149AF	;@153C6
+	call	FILE_NAME_PART	;@153C6
 	push	si	;@153C9
 	mov	si, di	;@153CA
-	call	L149AF	;@153CC
+	call	FILE_NAME_PART	;@153CC
 	mov	di, si	;@153CF
 	mov	si, bx	;@153D1
-	call	L149AF	;@153D3
+	call	FILE_NAME_PART	;@153D3
 	mov	bx, si	;@153D6
 	pop	si	;@153D8
 	call	L1537C	;@153D9
@@ -1066,8 +1079,8 @@ L153DD:	cmp	byte ptr [di], 0	;@153DD
 	push	si	;@153E2
 	push	di	;@153E3
 	xchg	si, di	;@153E4
-	call	L149AF	;@153E6
-	call	L149D5	;@153E9
+	call	FILE_NAME_PART	;@153E6
+	call	FIND_EXTENSION	;@153E9
 	cmp	byte ptr [si], 0	;@153EC
 	jne	@@2	;@153EF
 	xchg	si, di	;@153F1
@@ -1078,18 +1091,20 @@ L153DD:	cmp	byte ptr [di], 0	;@153DD
 @@2:	pop	di	;@153F9
 	pop	si	;@153FA
 @@3:	ret	;@153FB
-L153FC:	call	L159F9	;@153FC
+L153FC:	call	READ_CONFIG	;@153FC
 	mov	si, 37h	;@153FF
 	mov	di, 3E0Ch	;@15402
-	call	L1530D	;@15405
+	call	COPY_STRING_3	;@15405
 	mov	si, 44h	;@15408
 	mov	di, 420Ch	;@1540B
-	call	L1530D	;@1540E
+	call	COPY_STRING_3	;@1540E
 	mov	si, 44h	;@15411
 	mov	di, 53C2h	;@15414
-	call	L1530D	;@15417
+	call	COPY_STRING_3	;@15417
 	ret	;@1541A
-L1541B:	cmp	al, 20h	;@1541B
+; IS_ARG_SEPARATOR, IS_NAME_END: AL ends an argument (blank, ",", ";", "=", "+", or a switch
+; character), or a name in one.
+IS_ARG_SEPARATOR:	cmp	al, 20h	;@1541B
 	ja	@@1	;@1541D
 	cmp	al, al	;@1541F
 	ret	;@15421
@@ -1099,11 +1114,11 @@ L1541B:	cmp	al, 20h	;@1541B
 	mov	cx, 5	;@15427
 	repne scasb	;@1542A
 	je	@@2	;@1542C
-	call	L1532B	;@1542E
+	call	IS_SWITCH_CHAR	;@1542E
 @@2:	pop	di	;@15431
 	pop	cx	;@15432
 	ret	;@15433
-L15434:	cmp	al, 20h	;@15434
+IS_NAME_END:	cmp	al, 20h	;@15434
 	jbe	@@1	;@15436
 	push	cx	;@15438
 	push	di	;@15439
@@ -1117,7 +1132,7 @@ L15434:	cmp	al, 20h	;@15434
 	ret	;@15447
 L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 @@1:	call	L15BB9	;@1544C
-	call	L15434	;@1544F
+	call	IS_NAME_END	;@1544F
 	je	@@2	;@15452
 	call	NEXT_ARG_CHAR	;@15454
 	stosb	;@15457
@@ -1147,14 +1162,15 @@ L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 @@L1548E:	xor	al, al	;@1548E
 	inc	al	;@15490
 	ret	;@15492
-L15493:	call	L15BB9	;@15493
+; SKIP_TO_ARG, SKIP_TO_ARG_2: past the blanks to the next argument.
+SKIP_TO_ARG:	call	L15BB9	;@15493
 	or	al, al	;@15496
 	je	@@2	;@15498
 	cmp	al, 20h	;@1549A
 	ja	@@1	;@1549C
 	call	NEXT_ARG_CHAR	;@1549E
-	jmp	L15493	;@154A1
-@@1:	call	L1532B	;@154A3
+	jmp	SKIP_TO_ARG	;@154A1
+@@1:	call	IS_SWITCH_CHAR	;@154A3
 	je	@@3	;@154A6
 	call	L15448	;@154A8
 	je	@@4	;@154AB
@@ -1168,19 +1184,19 @@ L15493:	call	L15BB9	;@15493
 	push	word ptr ds:[36FEh]	;@154BE
 	call	DO_OPTION	;@154C2
 	pop	word ptr ds:[36FEh]	;@154C5
-	jmp	L15493	;@154C9
+	jmp	SKIP_TO_ARG	;@154C9
 @@4:	mov	ax, 1	;@154CB
 	ret	;@154CE
-L154CF:	call	L15BB9	;@154CF
+SKIP_TO_ARG_2:	call	L15BB9	;@154CF
 	or	al, al	;@154D2
 	je	@@3	;@154D4
 	cmp	al, 20h	;@154D6
 	ja	@@1	;@154D8
 	call	NEXT_ARG_CHAR	;@154DA
-	jmp	L154CF	;@154DD
-@@1:	call	L1532B	;@154DF
+	jmp	SKIP_TO_ARG_2	;@154DD
+@@1:	call	IS_SWITCH_CHAR	;@154DF
 	je	@@2	;@154E2
-	call	L15434	;@154E4
+	call	IS_NAME_END	;@154E4
 	jne	@@4	;@154E7
 	call	L15BB9	;@154E9
 	mov	byte ptr ds:[36FDh], al	;@154EC
@@ -1190,12 +1206,13 @@ L154CF:	call	L15BB9	;@154CF
 	push	word ptr ds:[36FEh]	;@154F6
 	call	DO_OPTION	;@154FA
 	pop	word ptr ds:[36FEh]	;@154FD
-	jmp	L154CF	;@15501
+	jmp	SKIP_TO_ARG_2	;@15501
 @@3:	mov	ax, 0	;@15503
 	ret	;@15506
 @@4:	mov	ax, 1	;@15507
 	ret	;@1550A
-L1550B:	push	bp	;@1550B
+; PARSE_ARG_NUMBER: a decimal number in the arguments (after /m, /kh, /mv, /w).
+PARSE_ARG_NUMBER:	push	bp	;@1550B
 	sub	sp, 20h	;@1550C
 	mov	bp, sp	;@1550F
 	push	si	;@15511
@@ -1209,7 +1226,7 @@ L1550B:	push	bp	;@1550B
 @@1:	push	si	;@15521
 	call	L15BB9	;@15522
 	call	TO_LOWER	;@15525
-	call	L1541B	;@15528
+	call	IS_ARG_SEPARATOR	;@15528
 	pop	si	;@1552B
 	je	@@3	;@1552C
 	cmp	si, 20h	;@1552E
@@ -1242,7 +1259,7 @@ L1550B:	push	bp	;@1550B
 @@4:	cmp	bl, 10h	;@15567
 	je	@@8	;@1556A
 @@5:	call	L15BB9	;@1556C
-	call	L1541B	;@1556F
+	call	IS_ARG_SEPARATOR	;@1556F
 	jne	@@8	;@15572
 	xor	si, si	;@15574
 	xor	bh, bh	;@15576
@@ -1319,7 +1336,7 @@ L1562A:	cmp	byte ptr ds:[370Dh], 0	;@1562A
 	je	@@1	;@1562F
 	mov	di, 370Dh	;@15631
 	mov	si, di	;@15634
-	call	L14927	;@15636
+	call	STRING_LENGTH	;@15636
 	inc	cx	;@15639
 	push	es	;@1563A
 	mov	es, word ptr ds:[36E6h]	;@1563B
@@ -1336,13 +1353,13 @@ L1562A:	cmp	byte ptr ds:[370Dh], 0	;@1562A
 @@2:	jmp	FATAL_OUT_OF_MEMORY	;@1565A
 L1565D:	mov	si, di	;@1565D
 	mov	di, 375Dh	;@1565F
-	call	L14927	;@15662
+	call	STRING_LENGTH	;@15662
 	mov	dx, cx	;@15665
 	mov	di, 37ADh	;@15667
-	call	L14927	;@1566A
+	call	STRING_LENGTH	;@1566A
 	add	dx, cx	;@1566D
 	mov	di, 37FDh	;@1566F
-	call	L14927	;@15672
+	call	STRING_LENGTH	;@15672
 	add	cx, dx	;@15675
 	add	cx, 3	;@15677
 	mov	es, word ptr ds:[36E6h]	;@1567A
@@ -1363,7 +1380,7 @@ L156A1:	push	es	;@156A1
 	push	si	;@156A2
 	push	ax	;@156A3
 	mov	di, si	;@156A4
-	call	L14927	;@156A6
+	call	STRING_LENGTH	;@156A6
 	inc	cx	;@156A9
 	inc	cx	;@156AA
 	les	di, dword ptr ds:[36E4h]	;@156AB
@@ -1387,7 +1404,7 @@ L156A1:	push	es	;@156A1
 	push	si	;@156D0
 	push	ax	;@156D1
 	mov	di, si	;@156D2
-	call	L14927	;@156D4
+	call	STRING_LENGTH	;@156D4
 	inc	cx	;@156D7
 	inc	cx	;@156D8
 	les	di, dword ptr ds:[36E4h]	;@156D9
@@ -1426,22 +1443,24 @@ L156F6:	mov	di, word ptr ds:[36E8h]	;@156F6
 	pop	ds	;@1571F
 @@1:	ret	;@15720
 @@2:	jmp	FATAL_OUT_OF_MEMORY	;@15721
-L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
+; PARSE_COMMAND_LINE: the arguments: options, and the files (source, object, listing, xref),
+; with TASM.CFG first and @files on the way.
+PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	call	L155C4	;@15729
 	call	L153FC	;@1572C
-@@1:	call	L154CF	;@1572F
+@@1:	call	SKIP_TO_ARG_2	;@1572F
 	cmp	ax, 0	;@15732
 	je	@@3	;@15735
 	call	@@4	;@15737
 	jb	@@2	;@1573A
-	call	L154CF	;@1573C
+	call	SKIP_TO_ARG_2	;@1573C
 	cmp	ax, 0	;@1573F
 	je	@@3	;@15742
 	cmp	ax, 3	;@15744
 	jne	@@2	;@15747
 	cmp	byte ptr ds:[36FDh], 3Bh	;@15749
 	jne	@@2	;@1574E
-	call	L15493	;@15750
+	call	SKIP_TO_ARG	;@15750
 	call	L15605	;@15753
 	call	L155C4	;@15756
 	call	L153FC	;@15759
@@ -1453,12 +1472,12 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	ret	;@15764
 @@4:	call	@@9	;@15765
 	jb	@@8	;@15768
-	call	L154CF	;@1576A
+	call	SKIP_TO_ARG_2	;@1576A
 	cmp	ax, 3	;@1576D
 	jne	@@5	;@15770
 	cmp	byte ptr ds:[36FDh], 2Bh	;@15772
 	jne	@@5	;@15777
-	call	L15493	;@15779
+	call	SKIP_TO_ARG	;@15779
 	jmp	@@4	;@1577C
 @@5:	call	@@11	;@1577E
 	call	@@14	;@15781
@@ -1487,11 +1506,11 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	mov	es, ax	;@157BA
 	clc	;@157BC
 @@8:	ret	;@157BD
-@@9:	call	L154CF	;@157BE
+@@9:	call	SKIP_TO_ARG_2	;@157BE
 	cmp	ax, 1	;@157C1
 	jne	@@10	;@157C4
 	mov	word ptr ds:[36FEh], 3A0Ah	;@157C6
-	call	L15493	;@157CC
+	call	SKIP_TO_ARG	;@157CC
 	mov	si, 23h	;@157CF
 	mov	di, 3A0Ah	;@157D2
 	call	L153DD	;@157D5
@@ -1501,32 +1520,32 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 @@10:	stc	;@157DD
 	ret	;@157DE
 @@11:	mov	word ptr ds:[36FEh], 3E0Ch	;@157DF
-	call	L154CF	;@157E5
+	call	SKIP_TO_ARG_2	;@157E5
 	cmp	ax, 3	;@157E8
 	jne	@@12	;@157EB
 	cmp	byte ptr ds:[36FDh], 2Ch	;@157ED
 	jne	@@12	;@157F2
-	call	L15493	;@157F4
+	call	SKIP_TO_ARG	;@157F4
 @@12:	call	@@23	;@157F7
 	cmp	byte ptr ds:[3E0Ch], 0	;@157FA
 	jne	@@13	;@157FF
 	mov	si, 37h	;@15801
 	mov	di, 3E0Ch	;@15804
-	call	L1530D	;@15807
+	call	COPY_STRING_3	;@15807
 	clc	;@1580A
 	ret	;@1580B
 @@13:	clc	;@1580C
 	ret	;@1580D
 @@14:	mov	word ptr ds:[3706h], 0	;@1580E
 	mov	word ptr ds:[36FEh], 420Ch	;@15814
-	call	L154CF	;@1581A
+	call	SKIP_TO_ARG_2	;@1581A
 	cmp	ax, 3	;@1581D
 	jne	@@15	;@15820
 	cmp	byte ptr ds:[36FDh], 2Ch	;@15822
 	jne	@@15	;@15827
-	call	L15493	;@15829
+	call	SKIP_TO_ARG	;@15829
 	mov	word ptr ds:[3706h], 61h	;@1582C
-@@15:	call	L154CF	;@15832
+@@15:	call	SKIP_TO_ARG_2	;@15832
 	cmp	ax, 1	;@15835
 	jne	@@16	;@15838
 	call	@@23	;@1583A
@@ -1536,27 +1555,27 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	or	si, si	;@15843
 	je	@@17	;@15845
 	mov	di, 420Ch	;@15847
-	call	L1530D	;@1584A
+	call	COPY_STRING_3	;@1584A
 @@17:	clc	;@1584D
 	ret	;@1584E
 @@18:	mov	word ptr ds:[3706h], 0	;@1584F
 	mov	word ptr ds:[36FEh], 53C2h	;@15855
-	call	L154CF	;@1585B
+	call	SKIP_TO_ARG_2	;@1585B
 	cmp	ax, 3	;@1585E
 	jne	@@19	;@15861
 	cmp	byte ptr ds:[36FDh], 2Ch	;@15863
 	jne	@@19	;@15868
-	call	L15493	;@1586A
+	call	SKIP_TO_ARG	;@1586A
 	call	@@21	;@1586D
 	mov	word ptr ds:[3706h], 3Eh	;@15870
-@@19:	call	L154CF	;@15876
+@@19:	call	SKIP_TO_ARG_2	;@15876
 	cmp	ax, 1	;@15879
 	je	@@20	;@1587C
 	mov	si, word ptr ds:[3706h]	;@1587E
 	or	si, si	;@15882
 	je	@@22	;@15884
 	mov	di, 53C2h	;@15886
-	call	L1530D	;@15889
+	call	COPY_STRING_3	;@15889
 	jmp	short @@21	;@1588C
 @@20:	call	@@23	;@1588E
 @@21:	push	es	;@15891
@@ -1565,10 +1584,10 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	pop	es	;@1589B
 @@22:	clc	;@1589C
 	ret	;@1589D
-@@23:	call	L154CF	;@1589E
+@@23:	call	SKIP_TO_ARG_2	;@1589E
 	cmp	ax, 1	;@158A1
 	jne	@@24	;@158A4
-	call	L15493	;@158A6
+	call	SKIP_TO_ARG	;@158A6
 	clc	;@158A9
 	ret	;@158AA
 @@24:	mov	di, word ptr ds:[36FEh]	;@158AB
@@ -1576,7 +1595,7 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	clc	;@158B2
 	ret	;@158B3
 @@25:	mov	si, 3A0Ah	;@158B4
-	call	L15338	;@158B7
+	call	HAS_WILDCARD	;@158B7
 	jne	@@26	;@158BA
 	call	@@28	;@158BC
 	mov	byte ptr ds:[3A0Ah], 0	;@158BF
@@ -1585,13 +1604,13 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	je	@@27	;@158C8
 	mov	si, 3A0Ah	;@158CA
 	mov	di, 370Dh	;@158CD
-	call	L1530D	;@158D0
+	call	COPY_STRING_3	;@158D0
 	call	@@31	;@158D3
 @@27:	mov	byte ptr ds:[3A0Ah], 0	;@158D6
 	ret	;@158DB
 @@28:	mov	si, 3A0Ah	;@158DC
 	mov	di, 370Dh	;@158DF
-	call	L1530D	;@158E2
+	call	COPY_STRING_3	;@158E2
 	mov	dx, 3A0Ah	;@158E5
 	mov	di, 36AEh	;@158E8
 	xor	cx, cx	;@158EB
@@ -1599,10 +1618,10 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	jb	@@30	;@158F2
 @@29:	push	si	;@158F4
 	mov	si, 370Dh	;@158F5
-	call	L149AF	;@158F8
+	call	FILE_NAME_PART	;@158F8
 	mov	di, si	;@158FB
 	mov	si, 36C5h	;@158FD
-	call	L1530D	;@15900
+	call	COPY_STRING_3	;@15900
 	call	@@31	;@15903
 	pop	si	;@15906
 	jb	@@30	;@15907
@@ -1659,10 +1678,10 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	pop	si	;@1599E
 	jne	@@37	;@1599F
 	xor	al, al	;@159A1
-	call	L1493F	;@159A3
+	call	FIND_CHAR	;@159A3
 	dec	si	;@159A6
 	lodsb	;@159A7
-	call	L149A8	;@159A8
+	call	IS_PATH_SEPARATOR	;@159A8
 	je	@@36	;@159AB
 	mov	byte ptr [si], 5Ch	;@159AD
 	inc	si	;@159B0
@@ -1675,7 +1694,7 @@ L15724:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 @@39:	lodsb	;@159BD
 	cmp	byte ptr [di], 0	;@159BE
 	je	@@40	;@159C1
-	call	L1491C	;@159C3
+	call	TO_UPPER	;@159C3
 	cmp	al, byte ptr [di]	;@159C6
 	jne	@@41	;@159C8
 	inc	di	;@159CA
@@ -1695,7 +1714,8 @@ L159D5:	mov	ax, word ptr ds:[36A2h]	;@159D5
 	mov	word ptr ds:[36F8h], 3859h	;@159E9
 	ret	;@159EF
 	db	'TASM.CFG', 0	;@159F0
-L159F9:	push	ds	;@159F9
+; READ_CONFIG: read TASM.CFG, from the current directory or TASM's own.
+READ_CONFIG:	push	ds	;@159F9
 	push	es	;@159FA
 	push	di	;@159FB
 	push	cs	;@159FC
@@ -1709,7 +1729,7 @@ L159F9:	push	ds	;@159F9
 	pop	es	;@15A0A
 	pop	ds	;@15A0B
 	mov	byte ptr ds:[36h], 1	;@15A0C
-	call	L15A4E	;@15A11
+	call	OPEN_RESPONSE_FILE	;@15A11
 	je	@@2	;@15A14
 	mov	ax, word ptr ds:[36A8h]	;@15A16
 	and	ax, ax	;@15A19
@@ -1726,7 +1746,7 @@ L159F9:	push	ds	;@159F9
 	push	es	;@15A2E
 	pop	ds	;@15A2F
 	mov	si, 370Dh	;@15A30
-	call	L149AF	;@15A33
+	call	FILE_NAME_PART	;@15A33
 	mov	di, si	;@15A36
 	push	cs	;@15A38
 	pop	ds	;@15A39
@@ -1735,11 +1755,12 @@ L159F9:	push	ds	;@159F9
 	pop	di	;@15A40
 	pop	es	;@15A41
 	pop	ds	;@15A42
-	call	L15A4E	;@15A43
+	call	OPEN_RESPONSE_FILE	;@15A43
 	je	@@2	;@15A46
 @@1:	mov	byte ptr ds:[36h], 0	;@15A48
 @@2:	ret	;@15A4D
-L15A4E:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
+; OPEN_RESPONSE_FILE: open an @file: "**Fatal** Can't find @file" when missing.
+OPEN_RESPONSE_FILE:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
 	je	L15AB9	;@15A54
 	mov	dx, 370Dh	;@15A56
 	xor	al, al	;@15A59
@@ -1779,9 +1800,9 @@ L15A4E:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
 L15AB9:	push	ds	;@15AB9
 	pop	es	;@15ABA
 	mov	dx, 742h	;@15ABB
-	call	L149E8	;@15ABE
+	call	PRINT_CS	;@15ABE
 	mov	dx, 370Dh	;@15AC1
-	call	L149E0	;@15AC4
+	call	PRINT	;@15AC4
 	mov	dx, 0F2h	;@15AC7
 	jmp	L145F8	;@15ACA
 L15ACD:	mov	dx, 460Eh	;@15ACD
@@ -1832,7 +1853,7 @@ L15B3D:	push	di	;@15B3D
 @@2:	cmp	si, 480Eh	;@15B49
 	je	@@3	;@15B4D
 	mov	al, byte ptr [si]	;@15B4F
-	call	L1541B	;@15B51
+	call	IS_ARG_SEPARATOR	;@15B51
 	je	@@4	;@15B54
 	movsb	;@15B56
 	jmp	@@2	;@15B57
@@ -1879,7 +1900,7 @@ NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	push	cx	;@15BA0
 	push	dx	;@15BA1
 	call	L15B3D	;@15BA2
-	call	L15A4E	;@15BA5
+	call	OPEN_RESPONSE_FILE	;@15BA5
 	pop	dx	;@15BA8
 	pop	cx	;@15BA9
 	pop	bx	;@15BAA
@@ -1914,11 +1935,11 @@ FIND_OPTION:	mov	bx, word ptr cs:[si]	;@15BC8
 	clc	;@15BE1
 	jmp	bx	;@15BE2
 L15BE4:	push	si	;@15BE4
-	call	L149E8	;@15BE5
+	call	PRINT_CS	;@15BE5
 	pop	dx	;@15BE8
-	call	L149E0	;@15BE9
+	call	PRINT	;@15BE9
 	mov	dx, 0F2h	;@15BEC
-	call	L149E0	;@15BEF
+	call	PRINT	;@15BEF
 	stc	;@15BF2
 	ret	;@15BF3
 L15BF4:	push	es	;@15BF4
@@ -1959,7 +1980,7 @@ DO_OPTION:	mov	al, byte ptr ds:[36D9h]	;@15C24
 	jb	@@1	;@15C3B
 	ret	;@15C3D
 @@1:	mov	byte ptr ds:[1Dh], 1	;@15C3E
-	jmp	L14600	;@15C43
+	jmp	EXIT_PROGRAM	;@15C43
 ; OPTIONS: the command-line options, for FIND_OPTION: the handler of an unknown letter, the
 ; count of entries (24), then each entry's letter and handler; the first is the end of the
 ; argument (no letter after the switch character). /b and /v are not on the help screen.
@@ -2020,7 +2041,7 @@ OPT_BAD_SWITCH:	mov	byte ptr ds:[370Ah], 0	;@15C91
 	jmp	L15BE4	;@15C9C
 ; OPT_NO_LETTER: a switch character with nothing after it: "**Fatal** Missing switch character".
 OPT_NO_LETTER:	mov	dx, 6DBh	;@15C9F
-	call	L149E8	;@15CA2
+	call	PRINT_CS	;@15CA2
 	stc	;@15CA5
 	ret	;@15CA6
 ; OPT_A: the option /a: alphabetic segment order.
@@ -2028,7 +2049,7 @@ OPT_A:	mov	ax, 10h	;@15CA7
 	jmp	L15E4A	;@15CAA
 ; OPT_B: the option /b: not in the help screen.
 OPT_B:	mov	word ptr ds:[36FEh], 37ADh	;@15CAD
-	call	L1550B	;@15CB3
+	call	PARSE_ARG_NUMBER	;@15CB3
 	jb	@@L15CB9	;@15CB6
 	ret	;@15CB8
 @@L15CB9:	db	0E9h, 7Ch, 1	; jmp 0x18a8	;@15CB9
@@ -2044,7 +2065,7 @@ OPT_E:	mov	ax, 240h	;@15CC7
 ; OPT_HELP: the option /h, /?: help.
 OPT_HELP:	call	PRINT_BANNER	;@15CCD
 	mov	dx, 75Eh	;@15CD0
-	call	L149E8	;@15CD3
+	call	PRINT_CS	;@15CD3
 	stc	;@15CD6
 	ret	;@15CD7
 ; OPT_I: the option /i: include path.
@@ -2065,13 +2086,13 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	cmp	al, 73h	;@15CFA
 	je	@@L15D10	;@15CFC
 	db	0E9h, 40h, 1	; jmp 0x18b1	;@15CFE
-@@L15D01:	call	L1550B	;@15D01
+@@L15D01:	call	PARSE_ARG_NUMBER	;@15D01
 	jb	@@L15D24	;@15D04
 	les	di, dword ptr ds:[36E4h]	;@15D06
 	mov	word ptr es:[di+0Ah], ax	;@15D0A
 	clc	;@15D0E
 	ret	;@15D0F
-@@L15D10:	call	L1550B	;@15D10
+@@L15D10:	call	PARSE_ARG_NUMBER	;@15D10
 	jb	@@L15D24	;@15D13
 	mov	bx, 40h	;@15D15
 	mul	bx	;@15D18
@@ -2092,7 +2113,7 @@ OPT_L:	call	L15BB9	;@15D27
 	mov	es, ax	;@15D3C
 @@L15D3E:	mov	si, 61h	;@15D3E
 	mov	di, 420Ch	;@15D41
-	call	L1530D	;@15D44
+	call	COPY_STRING_3	;@15D44
 	clc	;@15D47
 	ret	;@15D48
 ; OPT_M: the option /m: case sensitivity, symbol length and passes (/ml /mx /mu /mv# /m#).
@@ -2106,7 +2127,7 @@ OPT_M:	call	L15BB9	;@15D49
 	je	@@5	;@15D59
 	cmp	al, 76h	;@15D5B
 	je	@@6	;@15D5D
-	call	L1550B	;@15D5F
+	call	PARSE_ARG_NUMBER	;@15D5F
 	jae	@@1	;@15D62
 	mov	ax, 5	;@15D64
 @@1:	and	ax, ax	;@15D67
@@ -2133,7 +2154,7 @@ OPT_M:	call	L15BB9	;@15D49
 	mov	ax, 1	;@15D9C
 	jmp	L15E4A	;@15D9F
 @@6:	call	NEXT_ARG_CHAR	;@15DA2
-	call	L1550B	;@15DA5
+	call	PARSE_ARG_NUMBER	;@15DA5
 	jae	@@7	;@15DA8
 	mov	ax, 20h	;@15DAA
 @@7:	les	di, dword ptr ds:[36E4h]	;@15DAD
@@ -2182,7 +2203,7 @@ OPT_X:	mov	ax, 1000h	;@15DFE
 	jmp	short L15E4A	;@15E01
 ; OPT_Z: the option /z: the source line with error messages.
 OPT_Z:	call	L15BB9	;@15E03
-	call	L1541B	;@15E06
+	call	IS_ARG_SEPARATOR	;@15E06
 	jne	L15E10	;@15E09
 	mov	ax, 2000h	;@15E0B
 	jmp	short L15E4A	;@15E0E
@@ -2220,11 +2241,11 @@ L15E5B:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
 	call	L15448	;@15E65
 	xor	al, al	;@15E68
 	mov	si, 37ADh	;@15E6A
-	call	L1493F	;@15E6D
+	call	FIND_CHAR	;@15E6D
 	cmp	si, 37ADh	;@15E70
 	je	@@L15E7E	;@15E74
 	mov	al, byte ptr [si-1]	;@15E76
-	call	L149A8	;@15E79
+	call	IS_PATH_SEPARATOR	;@15E79
 	je	@@L15E82	;@15E7C
 @@L15E7E:	mov	word ptr [si], 5Ch	;@15E7E
 @@L15E82:	mov	si, 37ADh	;@15E82
@@ -2253,7 +2274,7 @@ L15E94:	push	ax	;@15E94
 	call	L15318	;@15EBF
 	xor	al, al	;@15EC2
 	mov	si, di	;@15EC4
-	call	L1493F	;@15EC6
+	call	FIND_CHAR	;@15EC6
 	mov	word ptr ds:[36FEh], si	;@15EC9
 	db	0E8h, 9Ch, 0F5h	; call 0xedc	;@15ECD
 	mov	si, 8Ch	;@15ED0
@@ -2265,7 +2286,7 @@ L15EDB:	mov	si, 8Eh	;@15EDB
 	call	L15318	;@15EE1
 L15EE4:	mov	si, 37ADh	;@15EE4
 	xor	al, al	;@15EE7
-	call	L1493F	;@15EE9
+	call	FIND_CHAR	;@15EE9
 	mov	word ptr [si], 0Dh	;@15EEC
 	mov	si, 37ADh	;@15EF0
 	mov	al, 1	;@15EF3
@@ -2277,9 +2298,9 @@ L15EF9:	call	L15BB9	;@15EF9
 	je	@@L15F25	;@15F01
 	cmp	al, 2Bh	;@15F03
 	je	@@L15F22	;@15F05
-	call	L1541B	;@15F07
+	call	IS_ARG_SEPARATOR	;@15F07
 	je	@@L15F15	;@15F0A
-	call	L1550B	;@15F0C
+	call	PARSE_ARG_NUMBER	;@15F0C
 	db	72h, 35h	;@15F0F
 	and	ax, ax	;@15F11
 	je	@@L15F2A	;@15F13
@@ -2295,7 +2316,7 @@ L15EF9:	call	L15BB9	;@15EF9
 @@L15F2A:	mov	di, 56h	;@15F2A
 @@L15F2D:	push	si	;@15F2D
 	call	L15BB9	;@15F2E
-	call	L1541B	;@15F31
+	call	IS_ARG_SEPARATOR	;@15F31
 	db	74h, 0Dh	;@15F34
 	call	NEXT_ARG_CHAR	;@15F36
 	pop	si	;@15F39
