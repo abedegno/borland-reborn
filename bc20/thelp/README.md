@@ -37,9 +37,10 @@ tools/build.py`).
   gives the 16-bit immediate that THELP.COM has (`cmp di, offset kbend`).
 - **TesSeRact: MASM.** In the library's two modules, ADD, SUB and CMP use the short
   sign-extended immediate (83h). OR and AND never do: they always use the full word
-  (81h). That is MASM's habit. TASM uses the short form in every mode (MASM51, QUIRKS).
-  So the 16 OR and AND instructions concerned are written as bytes, and each one shows the
-  instruction in a comment. Everything else in those modules is ordinary TASM source.
+  (81h). That is MASM's habit. TASM uses the short form in every mode (MASM51, QUIRKS),
+  except under `NOSMART`, which gives OR, AND and XOR the full word and still shortens ADD,
+  SUB and CMP: MASM's encoding exactly. So the 16 OR and AND instructions concerned are each
+  written between `nosmart` and `smart`.
 
 ## What the code shows
 

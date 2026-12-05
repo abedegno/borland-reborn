@@ -245,11 +245,15 @@ tsrstacks:	push	cs
 	mov	word ptr cs:fgstack, sp
 	mov	word ptr cs:fgstack+2, ss
 	jmp	short @@2
-@@1:	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+@@1:	and bx, 0FFFEh
+	smart
 	mov	word ptr cs:fgstack, bx
 	mov	word ptr cs:fgstack+2, es
 @@2:	mov	bx, si
-	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	and bx, 0FFFEh
+	smart
 	mov	word ptr cs:bgstack, bx
 	mov	word ptr cs:bgstack+2, es
 	ret

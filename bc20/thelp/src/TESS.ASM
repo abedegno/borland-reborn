@@ -203,7 +203,9 @@ tsr2f_disable:	and	word ptr cs:tsrflags, 0FDFFh
 tsr2f_popup:	and	word ptr cs:tsrflags, 0FDFFh
 	test	word ptr cs:tsrflags, 4
 	jne	@@1
-	db	2Eh, 81h, 0Eh, 0A3h, 1, 11h, 0	; or word ptr cs:tsrflags, 11h  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr cs:tsrflags, 11h
+	smart
 @@1:	or	word ptr cs:tsrflags, 400h
 	jmp	tsr2f_done
 tsr2f_cancel:	and	word ptr cs:tsrflags, 0FBFEh
@@ -224,7 +226,9 @@ tsr2f_wait:	test	word ptr cs:tsrflags, 100h
 	jmp	tsr2f_chain
 @@1:	test	word ptr cs:tsrflags, 8
 	jne	tsr2f_wait
-	db	2Eh, 81h, 0Eh, 0A3h, 1, 8, 0	; or word ptr cs:tsrflags, 8  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr cs:tsrflags, 8
+	smart
 	cli
 	mov	word ptr cs:bgss, ss
 	mov	word ptr cs:bgsp, sp
@@ -240,12 +244,16 @@ tsr2f_wait:	test	word ptr cs:tsrflags, 100h
 	mov	ss, word ptr cs:bgss
 	mov	sp, word ptr cs:bgsp
 	sti
-	db	2Eh, 81h, 26h, 0A3h, 1, 0F7h, 0FFh	; and word ptr cs:tsrflags, 0FFF7h  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	and word ptr cs:tsrflags, 0FFF7h
+	smart
 	jmp	tsr2f_done
 tsr2f_bgcall:	call	stuffnext
 	add	sp, 4
 	jmp	tsr2f_iret
-tsr2f_unload:	db	2Eh, 81h, 0Eh, 0A3h, 1, 3, 0	; or word ptr cs:tsrflags, 3  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+tsr2f_unload:	or word ptr cs:tsrflags, 3
+	smart
 	jmp	tsr2f_done
 tsr2f_stuff:	call	tsrstuff
 	add	sp, 4
@@ -500,7 +508,9 @@ int24:	pushf
 	add	ax, 13h
 	push	bp
 	mov	bp, sp
-	db	81h, 4Eh, 6, 1, 0	; or word ptr [bp+6], 1  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr [bp+6], 1
+	smart
 	pop	bp
 	iret
 @@2:	push	cs
@@ -529,7 +539,9 @@ tsrstuff:	mov	ax, word ptr tsrflags
 	pop	si
 	pop	ds
 	jne	@@3
-	db	81h, 0Eh, 0A3h, 1, 8, 0	; or word ptr tsrflags, 8  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr tsrflags, 8
+	smart
 	push	ds
 	push	es
 	mov	ax, word ptr tsrcs
@@ -543,7 +555,9 @@ tsrstuff:	mov	ax, word ptr tsrflags
 	or	ax, ax
 	je	@@2
 	call	bgcall
-@@2:	db	81h, 26h, 0A3h, 1, 0F7h, 0FFh	; and word ptr tsrflags, 0FFF7h  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+@@2:	and word ptr tsrflags, 0FFF7h
+	smart
 	mov	byte ptr tsrpopkey, 0
 	xor	ax, ax
 	jmp	short @@4
@@ -610,7 +624,9 @@ int28:	push	ds
 	jne	@@6
 	test	word ptr tsrflags, 400h
 	jne	@@4
-	db	81h, 26h, 0A3h, 1, 0FEh, 0FFh	; and word ptr tsrflags, 0FFFEh  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	and word ptr tsrflags, 0FFFEh
+	smart
 	call	beep
 	jmp	@@4
 @@6:	and	byte ptr tsrkbstate, 0DFh
@@ -719,7 +735,9 @@ int08:	push	ds
 	je	@@4
 	dec	byte ptr tsrbyte13C
 	jne	@@4
-	db	81h, 0Eh, 0A3h, 1, 1, 0	; or word ptr tsrflags, 1  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr tsrflags, 1
+	smart
 @@4:	mov	ax, word ptr tsrflags
 	test	ax, 10h
 	je	@@7
@@ -736,7 +754,9 @@ int08:	push	ds
 	jne	@@7
 	test	word ptr tsrflags, 400h
 	jne	@@5
-	db	81h, 26h, 0A3h, 1, 0FEh, 0FFh	; and word ptr tsrflags, 0FFFEh  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	and word ptr tsrflags, 0FFFEh
+	smart
 	call	beep
 	jmp	@@5
 @@7:	mov	ax, word ptr stuffcount
@@ -838,7 +858,9 @@ int09:	push	ax
 	cmp	ah, byte ptr tsrhotscan
 	jne	@@5
 @@3:	xor	al, al
-@@4:	db	81h, 0Eh, 0A3h, 1, 1, 0	; or word ptr tsrflags, 1  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+@@4:	or word ptr tsrflags, 1
+	smart
 	mov	byte ptr tsrbyte19D, al
 	jmp	short @@10
 @@5:	test	word ptr tsrflags, 80h
@@ -885,7 +907,9 @@ tsrvecAA4	db	0, 70h, 0, 0
 
 ; pops the program up: switches stacks, saves DOS's state, calls popup_main
 popup:	cli
-	db	81h, 0Eh, 0A3h, 1, 4, 0	; or word ptr tsrflags, 4  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr tsrflags, 4
+	smart
 	mov	word ptr fgss, ss
 	mov	word ptr fgsp, sp
 	mov	ss, word ptr fgstack+2
@@ -1015,10 +1039,14 @@ popup:	cli
 	cli
 	mov	ss, word ptr fgss
 	mov	sp, word ptr fgsp
-	db	81h, 26h, 0A3h, 1, 0F8h, 0FFh	; and word ptr tsrflags, 0FFF8h  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	and word ptr tsrflags, 0FFF8h
+	smart
 	test	word ptr tsrflags, 400h
 	je	@@11
-	db	81h, 0Eh, 0A3h, 1, 11h, 0	; or word ptr tsrflags, 11h  (MASM's encoding: TASM sign-extends a byte immediate)
+	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	or word ptr tsrflags, 11h
+	smart
 	and	word ptr tsrflags, 0FDFFh
 @@11:	sti
 	ret
