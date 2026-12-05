@@ -2,79 +2,78 @@
 ; reports (cref).
 
 
-	public	L00720, L00732, L00749, L00902, L00AA5, L00AB2, L00ACD, cref
-	extrn	L0002A:far
-	extrn	L00031:far
-	extrn	L000D3:far
-	extrn	L000F5:far
-	extrn	L000FD:far
-	extrn	L00104:far
-	extrn	L00108:far
-	extrn	L0010F:far
-	extrn	L00113:far
-	extrn	L00122:far
-	extrn	L00144:far
-	extrn	L00171:far
-	extrn	L00637:near
-	extrn	L00646:near
-	extrn	L0065B:near
-	extrn	L0065D:near
-	extrn	L00673:near
-	extrn	L006C7:near
-	extrn	L006E6:near
+	public	HEAP_INIT, HEAP_FREE_SPACE, HEAP_ALLOC, HEAP_ALLOC_UPTO, CREF_INIT, CREF_FINISH, QUEUE_XRF_FILE, cref
+	extrn	NO_REF_FILE:far
+	extrn	BEGIN_REPORT:far
+	extrn	CLOSE_REF_FILE:far
+	extrn	END_REPORT:far
+	extrn	GLOBAL_REPORT_HEADING:far
+	extrn	NEW_PAGE:far
+	extrn	MODULE_REPORT_HEADING:far
+	extrn	NEW_PAGE_2:far
+	extrn	PUT_SYMBOL_NAME:far
+	extrn	PUT_DEFINITION:far
+	extrn	PUT_REFERENCES:far
+	extrn	END_SYMBOL:far
+	extrn	XRF_LIST_INIT:near
+	extrn	CLOSE_XRF_FILE:near
+	extrn	RECLAIM_NONE:near
+	extrn	FOR_EACH_XRF_FILE:near
+	extrn	ADD_XRF_FILE:near
+	extrn	OPEN_XRF_FILE:near
+	extrn	READ_XRF_RECORD:near
 	locals
 DATA	segment word public 'DATA'
 	extrn	s_Copyright_c_1988:byte
-	extrn	v_0002:byte
-	extrn	v_068E:byte
-	extrn	v_0690:byte
-	extrn	v_0696:byte
-	extrn	v_0AE6:byte
-	extrn	v_0AE8:byte
-	extrn	v_0AEA:byte
-	extrn	v_0AEC:byte
-	extrn	v_0AEE:byte
-	extrn	v_0AF0:byte
-	extrn	v_0AF2:byte
-	extrn	v_0AF4:byte
-	extrn	v_0AF6:byte
-	extrn	v_0AF8:byte
-	extrn	v_0AFC:byte
-	extrn	v_0AFE:byte
-	extrn	v_0B00:byte
-	extrn	v_0B02:byte
-	extrn	v_0B06:byte
-	extrn	v_0B08:byte
-	extrn	v_0B0A:byte
-	extrn	v_0B0C:byte
-	extrn	v_0B10:byte
-	extrn	v_0B12:byte
-	extrn	v_0B14:byte
-	extrn	v_0B16:byte
-	extrn	v_0B1A:byte
-	extrn	v_0B1C:byte
-	extrn	v_0B1E:byte
-	extrn	v_0B20:byte
-	extrn	v_0B24:byte
-	extrn	v_0B26:byte
+	extrn	SAVED_SP:byte
+	extrn	REPORT_OPTIONS:byte
+	extrn	ERROR_CODE:byte
+	extrn	HEAP_FIRST:byte
+	extrn	HASH_SEGMENT:byte
+	extrn	HASH_SIZE:byte
+	extrn	HASH_FREE:byte
+	extrn	HASH_MASK:byte
+	extrn	RESERVE_SIZE:byte
+	extrn	RESERVE_SEGMENT:byte
+	extrn	FILE_TABLE:byte
+	extrn	FILE_TABLE_SEGMENT:byte
+	extrn	FILE_TABLE_SIZE:byte
+	extrn	FILE_COUNT:byte
+	extrn	SYMBOL_TABLE:byte
+	extrn	SYMBOL_TABLE_SEGMENT:byte
+	extrn	SYMBOL_TABLE_SIZE:byte
+	extrn	SYMBOL_COUNT:byte
+	extrn	REFERENCE_TABLE:byte
+	extrn	REFERENCE_TABLE_SEGMENT:byte
+	extrn	REFERENCE_TABLE_SIZE:byte
+	extrn	REFERENCE_COUNT:byte
+	extrn	SYMBOL_INDEX:byte
+	extrn	SYMBOL_INDEX_SEGMENT:byte
+	extrn	SYMBOL_INDEX_SIZE:byte
+	extrn	SYMBOL_INDEX_COUNT:byte
+	extrn	REFERENCE_INDEX:byte
+	extrn	REFERENCE_INDEX_SEGMENT:byte
+	extrn	REFERENCE_INDEX_SIZE:byte
+	extrn	REFERENCE_INDEX_COUNT:byte
+	extrn	MODULE_NAME:byte
 DATA	ends
 
 CODE	segment word public 'CODE'
 	assume	cs:CODE,ds:DATA
-L00720:	mov	word ptr v_0AE6, ax
+HEAP_INIT:	mov	word ptr HEAP_FIRST, ax
 	mov	es, ax
 	mov	word ptr es:[0], 0
 	mov	word ptr es:[2], cx
 	retf
-L00732:	xor	ax, ax
-	mov	cx, word ptr v_0AE6
+HEAP_FREE_SPACE:	xor	ax, ax
+	mov	cx, word ptr HEAP_FIRST
 @@1:	jcxz	@@2
 	mov	es, cx
 	add	ax, word ptr es:[2]
 	mov	cx, word ptr es:[0]
 	jmp	short @@1
 @@2:	retf
-L00749:	push	bx
+HEAP_ALLOC:	push	bx
 	push	dx
 	push	es
 	push	ds
@@ -91,10 +90,10 @@ L00749:	push	bx
 	jmp	short @@1
 @@2:	pop	ds
 	push	ds
-	call	L00ABA
+	call	RECLAIM_MEMORY
 	jae	@@3
-	mov	byte ptr v_0696, 1
-	mov	sp, word ptr v_068E
+	mov	byte ptr ERROR_CODE, 1
+	mov	sp, word ptr SAVED_SP
 	retf
 @@4:	mov	ax, word ptr es:[0]
 	mov	word ptr [bx], ax
@@ -107,14 +106,14 @@ L00749:	push	bx
 	mov	word ptr ds:[0], bx
 	mov	bx, word ptr es:[2]
 	sub	bx, ax
-	mov	word ptr v_0002, bx
+	mov	word ptr ds:[2], bx
 	mov	ax, es
 @@6:	pop	ds
 	pop	es
 	pop	dx
 	pop	bx
 	retf
-L007A4:	push	ax
+HEAP_FREE:	push	ax
 	push	bx
 	push	cx
 	push	dx
@@ -145,7 +144,7 @@ L007A4:	push	ax
 @@5:	mov	word ptr [bx], ax
 	sub	dx, ax
 	mov	ds, ax
-	mov	word ptr v_0002, dx
+	mov	word ptr ds:[2], dx
 	mov	word ptr ds:[0], es
 	push	ss
 	pop	ds
@@ -157,40 +156,40 @@ L007A4:	push	ax
 	retf
 	add	ax, cx
 	sub	dx, cx
-	jmp	short L007A4
-L00801:	push	bx
+	jmp	short HEAP_FREE
+HEAP_FULL:	push	bx
 	push	dx
-	call	L00ABA
+	call	RECLAIM_MEMORY
 	pop	dx
 	pop	bx
-	jae	L00816
-	mov	byte ptr v_0696, 1
-	mov	sp, word ptr v_068E
+	jae	HEAP_RESIZE_SCAN
+	mov	byte ptr ERROR_CODE, 1
+	mov	sp, word ptr SAVED_SP
 	retf
-L00814:	push	es
+HEAP_RESIZE:	push	es
 	push	cx
-L00816:	mov	cx, word ptr v_0AE6
-L0081A:	jcxz	L00801
+HEAP_RESIZE_SCAN:	mov	cx, word ptr HEAP_FIRST
+HEAP_RESIZE_NEXT:	jcxz	HEAP_FULL
 	mov	es, cx
 	cmp	cx, bx
-	jae	L00839
+	jae	HEAP_RESIZE_BEFORE
 	cmp	word ptr es:[2], ax
-	jae	L0089C
+	jae	HEAP_RESIZE_MOVE
 	add	cx, word ptr es:[2]
 	cmp	cx, bx
-	je	L0087A
-L00832:	mov	cx, word ptr es:[0]
-	jmp	short L0081A
-L00839:	sub	cx, dx
+	je	HEAP_RESIZE_JOIN
+HEAP_RESIZE_SKIP:	mov	cx, word ptr es:[0]
+	jmp	short HEAP_RESIZE_NEXT
+HEAP_RESIZE_BEFORE:	sub	cx, dx
 	cmp	cx, bx
 	je	@@1
 	cmp	word ptr es:[2], ax
-	jae	L0089C
-	jmp	short L00832
+	jae	HEAP_RESIZE_MOVE
+	jmp	short HEAP_RESIZE_SKIP
 @@1:	mov	cx, dx
 	add	cx, word ptr es:[2]
 	cmp	cx, ax
-	jb	L00832
+	jb	HEAP_RESIZE_SKIP
 	pop	cx
 	mov	es, bx
 	push	word ptr es:[0]
@@ -198,16 +197,16 @@ L00839:	sub	cx, dx
 	push	ax
 	mov	ax, bx
 	push	cs
-	call	L007A4
+	call	HEAP_FREE
 	pop	ax
 	push	cs
-	call	L00902
+	call	HEAP_ALLOC_UPTO
 	mov	es, ax
 	pop	word ptr es:[2]
 	pop	word ptr es:[0]
 	pop	es
 	retf
-L0087A:	push	ax
+HEAP_RESIZE_JOIN:	push	ax
 	mov	ax, word ptr es:[2]
 	add	ax, dx
 	push	es
@@ -221,8 +220,8 @@ L0087A:	push	ax
 	mov	cx, ax
 	pop	ax
 	cmp	cx, ax
-	jb	L00832
-L0089C:	pop	cx
+	jb	HEAP_RESIZE_SKIP
+HEAP_RESIZE_MOVE:	pop	cx
 	push	si
 	push	di
 	mov	di, es
@@ -232,7 +231,7 @@ L0089C:	pop	cx
 	push	ax
 	mov	ax, bx
 	push	cs
-	call	L007A4
+	call	HEAP_FREE
 	pop	ax
 	push	cx
 	push	ds
@@ -250,7 +249,7 @@ L0089C:	pop	cx
 	pop	ds
 	pop	cx
 	push	cs
-	call	L00902
+	call	HEAP_ALLOC_UPTO
 	mov	es, ax
 	pop	word ptr es:[2]
 	pop	word ptr es:[0]
@@ -259,7 +258,7 @@ L0089C:	pop	cx
 	pop	es
 	retf
 	xor	ax, ax
-	mov	cx, word ptr v_0AE6
+	mov	cx, word ptr HEAP_FIRST
 @@2:	jcxz	@@3
 	mov	es, cx
 	cmp	ax, word ptr es:[2]
@@ -269,7 +268,7 @@ L0089C:	pop	cx
 	jmp	short @@2
 @@3:	retf
 	nop
-L00902:	push	bx
+HEAP_ALLOC_UPTO:	push	bx
 	push	dx
 	push	es
 	push	ds
@@ -280,24 +279,24 @@ L00902:	push	bx
 	mov	es, dx
 	cmp	word ptr es:[2], ax
 	je	@@4
-	jae	L0093E
+	jae	HEAP_ALLOC_SPLIT
 	mov	ds, dx
 	mov	bx, 0
 	jmp	short @@1
 @@2:	pop	ds
 	push	ds
-	call	L00ABA
+	call	RECLAIM_MEMORY
 	jae	@@3
-	mov	byte ptr v_0696, 1
-	mov	sp, word ptr v_068E
+	mov	byte ptr ERROR_CODE, 1
+	mov	sp, word ptr SAVED_SP
 	retf
 @@4:	mov	cx, ax
-L00934:	mov	ax, word ptr es:[0]
+HEAP_ALLOC_WHOLE:	mov	ax, word ptr es:[0]
 	mov	word ptr [bx], ax
 	mov	ax, es
-	jmp	short L00965
-L0093E:	cmp	word ptr es:[2], cx
-	je	L00934
+	jmp	short HEAP_ALLOC_DONE
+HEAP_ALLOC_SPLIT:	cmp	word ptr es:[2], cx
+	je	HEAP_ALLOC_WHOLE
 	jae	@@1
 	mov	cx, ax
 @@1:	add	dx, cx
@@ -307,14 +306,14 @@ L0093E:	cmp	word ptr es:[2], cx
 	mov	word ptr ds:[0], bx
 	mov	bx, word ptr es:[2]
 	sub	bx, cx
-	mov	word ptr v_0002, bx
+	mov	word ptr ds:[2], bx
 	mov	ax, es
-L00965:	pop	ds
+HEAP_ALLOC_DONE:	pop	ds
 	pop	es
 	pop	dx
 	pop	bx
 	retf
-L0096A:	mov	word ptr v_0AF0, 0
+HASH_TABLE_INIT:	mov	word ptr RESERVE_SIZE, 0
 	mov	ax, bx
 	mov	cl, 0FFh
 @@1:	inc	cl
@@ -322,19 +321,19 @@ L0096A:	mov	word ptr v_0AF0, 0
 	jae	@@1
 	mov	ax, 0FFFFh
 	shr	ax, cl
-	mov	word ptr v_0AEE, ax
-	shl	word ptr v_0AEE, 1
+	mov	word ptr HASH_MASK, ax
+	shl	word ptr HASH_MASK, 1
 	inc	ax
-	mov	word ptr v_0AEA, ax
-	mov	word ptr v_0AEC, ax
+	mov	word ptr HASH_SIZE, ax
+	mov	word ptr HASH_FREE, ax
 	shr	ax, 1
 	shr	ax, 1
 	shr	ax, 1
 	nosmart
-	call	far ptr L00749
+	call	far ptr HEAP_ALLOC
 	smart
-	mov	word ptr v_0AE8, ax
-	mov	cx, word ptr v_0AEA
+	mov	word ptr HASH_SEGMENT, ax
+	mov	cx, word ptr HASH_SIZE
 	mov	es, ax
 	xor	bx, bx
 	xor	ax, ax
@@ -342,26 +341,26 @@ L0096A:	mov	word ptr v_0AF0, 0
 	add	bx, 2
 	loop	@@2
 	ret
-L009AE:	mov	dx, word ptr v_0AF0
+FREE_RESERVE:	mov	dx, word ptr RESERVE_SIZE
 	and	dx, dx
 	je	@@1
-	mov	ax, word ptr v_0AF2
+	mov	ax, word ptr RESERVE_SEGMENT
 	nosmart
-	call	far ptr L007A4
+	call	far ptr HEAP_FREE
 	smart
-	mov	word ptr v_0AF0, 0
+	mov	word ptr RESERVE_SIZE, 0
 	clc
 	ret
 @@1:	stc
 	ret
-L009C8:	mov	bx, si
+HASH_NAME:	mov	bx, si
 	lodsb
 	mov	ch, al
 	xor	bp, bp
 	and	al, al
 	je	@@4
 	mov	cl, 5
-	test	byte ptr v_0690, 1
+	test	byte ptr REPORT_OPTIONS, 1
 	jne	@@3
 	mov	ax, ss
 	mov	es, ax
@@ -387,8 +386,8 @@ L009C8:	mov	bx, si
 	jne	@@3
 @@4:	mov	si, bx
 	shl	bp, 1
-@@9:	mov	es, word ptr v_0AE8
-	and	bp, word ptr v_0AEE
+@@9:	mov	es, word ptr HASH_SEGMENT
+	and	bp, word ptr HASH_MASK
 	mov	cx, word ptr es:[bp]
 	jcxz	@@10
 	push	bp
@@ -410,7 +409,7 @@ L009C8:	mov	bx, si
 	cmpsb
 	jne	@@7
 @@6:	pop	bp
-	mov	es, word ptr v_0AE8
+	mov	es, word ptr HASH_SEGMENT
 	mov	es, word ptr es:[bp]
 	ret
 @@7:	mov	si, ax
@@ -423,17 +422,17 @@ L009C8:	mov	bx, si
 	mov	cl, 4
 	shr	ax, cl
 	mov	dx, ax
-	cmp	word ptr v_0AF0, ax
+	cmp	word ptr RESERVE_SIZE, ax
 	jae	@@11
 	mov	cx, 800h
 	nosmart
-	call	far ptr L00902
+	call	far ptr HEAP_ALLOC_UPTO
 	smart
-	mov	word ptr v_0AF2, ax
-	mov	word ptr v_0AF0, cx
-@@11:	mov	ax, word ptr v_0AF2
-	add	word ptr v_0AF2, dx
-	sub	word ptr v_0AF0, dx
+	mov	word ptr RESERVE_SEGMENT, ax
+	mov	word ptr RESERVE_SIZE, cx
+@@11:	mov	ax, word ptr RESERVE_SEGMENT
+	add	word ptr RESERVE_SEGMENT, dx
+	sub	word ptr RESERVE_SIZE, dx
 	mov	word ptr es:[bp], ax
 	mov	es, ax
 	mov	di, 0
@@ -444,80 +443,80 @@ L009C8:	mov	bx, si
 	rep movsw
 	rcl	cx, 1
 	rep movsb
-	dec	word ptr v_0AEC
+	dec	word ptr HASH_FREE
 	je	@@12
 	ret
-@@12:	mov	byte ptr v_0696, 4
-	mov	sp, word ptr v_068E
+@@12:	mov	byte ptr ERROR_CODE, 4
+	mov	sp, word ptr SAVED_SP
 	stc
 	retf
-L00AA1:	mov	si, 0
+INPUT_START:	mov	si, 0
 	ret
-L00AA5:	push	bx
+CREF_INIT:	push	bx
 	nosmart
-	call	far ptr L0002A
+	call	far ptr NO_REF_FILE
 	smart
-	call	L00637
+	call	XRF_LIST_INIT
 	pop	bx
-	jmp	L0096A
-L00AB2:	nosmart
-	call	far ptr L000D3
+	jmp	HASH_TABLE_INIT
+CREF_FINISH:	nosmart
+	call	far ptr CLOSE_REF_FILE
 	smart
-	jmp	L00646
-L00ABA:	push	ax
+	jmp	CLOSE_XRF_FILE
+RECLAIM_MEMORY:	push	ax
 	push	cx
 	push	si
 	push	di
 	push	bp
-	call	L009AE
+	call	FREE_RESERVE
 	jae	@@1
-	call	L0065B
+	call	RECLAIM_NONE
 @@1:	pop	bp
 	pop	di
 	pop	si
 	pop	cx
 	pop	ax
 	ret
-L00ACD:	jmp	L00673
+QUEUE_XRF_FILE:	jmp	ADD_XRF_FILE
 cref:	nosmart
-	call	far ptr L00031
+	call	far ptr BEGIN_REPORT
 	smart
 	mov	bx, 0AF4h
 	mov	ax, 100h
-	call	L00FE5
+	call	TABLE_INIT
 	mov	bx, 0AFEh
 	mov	ax, 100h
-	call	L00FE5
+	call	TABLE_INIT
 	mov	bx, 0B08h
 	mov	ax, 200h
-	call	L00FE5
+	call	TABLE_INIT
 	mov	bx, 0B12h
 	mov	ax, 80h
-	call	L00FE5
+	call	TABLE_INIT
 	mov	bx, 0B1Ch
 	mov	ax, offset s_Copyright_c_1988
-	call	L00FE5
+	call	TABLE_INIT
 	call	@@2
-	test	byte ptr v_0690, 2
+	test	byte ptr REPORT_OPTIONS, 2
 	je	@@1
 	call	@@21
 @@1:	nosmart
-	call	far ptr L000F5
+	call	far ptr END_REPORT
 	smart
 	ret
 @@2:	mov	si, 0B6Bh
-	call	L0065D
+	call	FOR_EACH_XRF_FILE
 	nosmart
-	call	far ptr L000FD
+	call	far ptr GLOBAL_REPORT_HEADING
 	smart
 	call	@@26
 	nosmart
-	call	far ptr L00104
+	call	far ptr NEW_PAGE
 	smart
 	ret
 	push	ax
 	push	es
-	mov	es, word ptr v_0B00
+	mov	es, word ptr SYMBOL_TABLE_SEGMENT
 	mov	ax, word ptr es:[si]
 	cmp	ax, word ptr es:[di]
 	je	@@5
@@ -526,10 +525,10 @@ cref:	nosmart
 	push	cx
 	push	ds
 	mov	es, word ptr es:[di]
-	call	L00AA1
+	call	INPUT_START
 	mov	ds, ax
 	push	si
-	call	L00AA1
+	call	INPUT_START
 	pop	di
 	mov	ah, byte ptr es:[di]
 	mov	cl, ah
@@ -555,11 +554,11 @@ cref:	nosmart
 	pop	es
 	pop	ax
 	ret
-	call	L006C7
+	call	OPEN_XRF_FILE
 	jb	@@7
-	mov	bx, word ptr v_0AFC
+	mov	bx, word ptr FILE_COUNT
 	mov	word ptr ds:[0C26h], bx
-@@6:	call	L006E6
+@@6:	call	READ_XRF_RECORD
 	jb	@@7
 	cmp	al, 4
 	jae	@@7
@@ -569,32 +568,32 @@ cref:	nosmart
 	call	word ptr [bx+370h]
 	jmp	short @@6
 @@7:	ret
-	call	L009C8
+	call	HASH_NAME
 	mov	ax, es
-@@8:	les	di, dword ptr v_0AF4
+@@8:	les	di, dword ptr FILE_TABLE
 	mov	bx, di
 	add	bx, 2
 	jb	@@9
 	cmp	bx, -10h
 	jae	@@9
-	cmp	word ptr v_0AF8, bx
+	cmp	word ptr FILE_TABLE_SIZE, bx
 	jae	@@10
 	mov	bx, 0AF4h
 	push	ax
 	push	cx
 	mov	cx, 40h
 	mov	ax, 2
-	call	L0100B
+	call	TABLE_GROW
 	pop	cx
 	pop	ax
 	jmp	short @@8
-@@9:	mov	byte ptr v_0696, 5
+@@9:	mov	byte ptr ERROR_CODE, 5
 	stc
-	mov	sp, word ptr v_068E
+	mov	sp, word ptr SAVED_SP
 	retf
-@@10:	mov	word ptr v_0AF4, bx
-	mov	bx, word ptr v_0AFC
-	inc	word ptr v_0AFC
+@@10:	mov	word ptr FILE_TABLE, bx
+	mov	bx, word ptr FILE_COUNT
+	inc	word ptr FILE_COUNT
 	mov	word ptr es:[di], ax
 	ret
 	add	cx, si
@@ -607,66 +606,66 @@ cref:	nosmart
 	ret
 @@11:	push	cx
 	push	ax
-	call	L009C8
+	call	HASH_NAME
 	pop	dx
 	pop	cx
 	mov	ax, es
-@@12:	les	di, dword ptr v_0AFE
+@@12:	les	di, dword ptr SYMBOL_TABLE
 	mov	bx, di
 	add	bx, 7
 	jb	@@13
 	cmp	bx, -10h
 	jae	@@13
-	cmp	word ptr v_0B02, bx
+	cmp	word ptr SYMBOL_TABLE_SIZE, bx
 	jae	@@14
 	mov	bx, 0AFEh
 	push	ax
 	push	cx
 	mov	cx, 200h
 	mov	ax, 7
-	call	L0100B
+	call	TABLE_GROW
 	pop	cx
 	pop	ax
 	jmp	short @@12
-@@13:	mov	byte ptr v_0696, 5
+@@13:	mov	byte ptr ERROR_CODE, 5
 	stc
-	mov	sp, word ptr v_068E
+	mov	sp, word ptr SAVED_SP
 	retf
-@@14:	mov	word ptr v_0AFE, bx
-	mov	bx, word ptr v_0B06
-	inc	word ptr v_0B06
+@@14:	mov	word ptr SYMBOL_TABLE, bx
+	mov	bx, word ptr SYMBOL_COUNT
+	inc	word ptr SYMBOL_COUNT
 	mov	byte ptr es:[di+2], dl
 	mov	word ptr es:[di], ax
-	mov	bx, word ptr v_0B10
+	mov	bx, word ptr REFERENCE_COUNT
 	mov	word ptr es:[di+3], bx
 	push	di
 	push	es
 @@19:	cmp	si, cx
 	jae	@@20
-@@15:	les	di, dword ptr v_0B08
+@@15:	les	di, dword ptr REFERENCE_TABLE
 	mov	bx, di
 	add	bx, 5
 	jb	@@16
 	cmp	bx, -10h
 	jae	@@16
-	cmp	word ptr v_0B0C, bx
+	cmp	word ptr REFERENCE_TABLE_SIZE, bx
 	jae	@@17
 	mov	bx, 0B08h
 	push	ax
 	push	cx
 	mov	cx, 200h
 	mov	ax, 5
-	call	L0100B
+	call	TABLE_GROW
 	pop	cx
 	pop	ax
 	jmp	short @@15
-@@16:	mov	byte ptr v_0696, 5
+@@16:	mov	byte ptr ERROR_CODE, 5
 	stc
-	mov	sp, word ptr v_068E
+	mov	sp, word ptr SAVED_SP
 	retf
-@@17:	mov	word ptr v_0B08, bx
-	mov	bx, word ptr v_0B10
-	inc	word ptr v_0B10
+@@17:	mov	word ptr REFERENCE_TABLE, bx
+	mov	bx, word ptr REFERENCE_COUNT
+	inc	word ptr REFERENCE_COUNT
 	lodsb
 	mov	byte ptr es:[di+4], al
 	lodsb
@@ -685,36 +684,36 @@ cref:	nosmart
 	jmp	short @@19
 @@20:	pop	es
 	pop	di
-	mov	bx, word ptr v_0B10
+	mov	bx, word ptr REFERENCE_COUNT
 	sub	bx, word ptr es:[di+3]
 	mov	word ptr es:[di+5], bx
 	ret
-	call	L009C8
+	call	HASH_NAME
 	mov	word ptr ds:[0C28h], es
 	ret
-@@21:	or	byte ptr v_0690, 1
+@@21:	or	byte ptr REPORT_OPTIONS, 1
 	mov	word ptr ds:[0C26h], 0
 	mov	si, 0CC8h
-	jmp	L0065D
-	call	L006C7
+	jmp	FOR_EACH_XRF_FILE
+	call	OPEN_XRF_FILE
 	jb	@@25
 	xor	ax, ax
-	mov	word ptr v_0AF4, ax
-	mov	word ptr v_0AFC, ax
+	mov	word ptr FILE_TABLE, ax
+	mov	word ptr FILE_COUNT, ax
 	xor	ax, ax
-	mov	word ptr v_0AFE, ax
-	mov	word ptr v_0B06, ax
+	mov	word ptr SYMBOL_TABLE, ax
+	mov	word ptr SYMBOL_COUNT, ax
 	xor	ax, ax
-	mov	word ptr v_0B08, ax
-	mov	word ptr v_0B10, ax
+	mov	word ptr REFERENCE_TABLE, ax
+	mov	word ptr REFERENCE_COUNT, ax
 	xor	ax, ax
-	mov	word ptr v_0B12, ax
-	mov	word ptr v_0B1A, ax
+	mov	word ptr SYMBOL_INDEX, ax
+	mov	word ptr SYMBOL_INDEX_COUNT, ax
 	xor	ax, ax
-	mov	word ptr v_0B1C, ax
-	mov	word ptr v_0B24, ax
+	mov	word ptr REFERENCE_INDEX, ax
+	mov	word ptr REFERENCE_INDEX_COUNT, ax
 	mov	word ptr ds:[0C28h], 0
-@@22:	call	L006E6
+@@22:	call	READ_XRF_RECORD
 	jb	@@23
 	cmp	al, 4
 	jae	@@22
@@ -724,76 +723,76 @@ cref:	nosmart
 	call	word ptr [bx+378h]
 	jmp	short @@22
 @@23:	mov	dx, 0B26h
-	mov	byte ptr v_0B26, 0
+	mov	byte ptr MODULE_NAME, 0
 	mov	ax, word ptr ds:[0C28h]
 	and	ax, ax
 	je	@@24
 	call	@@46
 @@24:	nosmart
-	call	far ptr L00108
+	call	far ptr MODULE_REPORT_HEADING
 	smart
 	call	@@26
 	nosmart
-	call	far ptr L0010F
+	call	far ptr NEW_PAGE_2
 	smart
 @@25:	ret
 @@26:	xor	ax, ax
-	mov	word ptr v_0B12, ax
-	mov	word ptr v_0B1A, ax
-	mov	bx, word ptr v_0B06
+	mov	word ptr SYMBOL_INDEX, ax
+	mov	word ptr SYMBOL_INDEX_COUNT, ax
+	mov	bx, word ptr SYMBOL_COUNT
 	mov	cx, bx
-	mov	es, word ptr v_0B00
+	mov	es, word ptr SYMBOL_TABLE_SEGMENT
 	xor	di, di
 	mov	ax, di
 	and	cx, cx
 	jne	@@29
 	ret
-@@29:	les	di, dword ptr v_0B12
+@@29:	les	di, dword ptr SYMBOL_INDEX
 	mov	bx, di
 	add	bx, 2
 	jb	@@27
 	cmp	bx, -10h
 	jae	@@27
-	cmp	word ptr v_0B16, bx
+	cmp	word ptr SYMBOL_INDEX_SIZE, bx
 	jae	@@28
 	mov	bx, 0B12h
 	push	ax
 	push	cx
 	mov	cx, 40h
 	mov	ax, 2
-	call	L0100B
+	call	TABLE_GROW
 	pop	cx
 	pop	ax
 	jmp	short @@29
-@@27:	mov	byte ptr v_0696, 5
+@@27:	mov	byte ptr ERROR_CODE, 5
 	stc
-	mov	sp, word ptr v_068E
+	mov	sp, word ptr SAVED_SP
 	retf
-@@28:	mov	word ptr v_0B12, bx
-	mov	bx, word ptr v_0B1A
-	inc	word ptr v_0B1A
+@@28:	mov	word ptr SYMBOL_INDEX, bx
+	mov	bx, word ptr SYMBOL_INDEX_COUNT
+	inc	word ptr SYMBOL_INDEX_COUNT
 	mov	word ptr es:[di], ax
 	add	ax, 7
 	loop	@@29
-	mov	es, word ptr v_0B14
-	mov	di, word ptr v_0B12
+	mov	es, word ptr SYMBOL_INDEX_SEGMENT
+	mov	di, word ptr SYMBOL_INDEX
 	mov	bp, 0B29h
 	call	@@47
-	mov	bx, word ptr v_0B1A
+	mov	bx, word ptr SYMBOL_INDEX_COUNT
 	mov	cx, bx
-	mov	es, word ptr v_0B14
+	mov	es, word ptr SYMBOL_INDEX_SEGMENT
 	xor	di, di
 @@36:	push	cx
 	push	di
 	mov	di, word ptr es:[di]
 	mov	si, di
-	mov	es, word ptr v_0B00
+	mov	es, word ptr SYMBOL_TABLE_SEGMENT
 	xor	ax, ax
-	mov	word ptr v_0B1C, ax
-	mov	word ptr v_0B24, ax
+	mov	word ptr REFERENCE_INDEX, ax
+	mov	word ptr REFERENCE_INDEX_COUNT, ax
 @@34:	mov	cx, word ptr es:[di+5]
 	mov	bx, word ptr es:[di+3]
-	mov	es, word ptr v_0B0A
+	mov	es, word ptr REFERENCE_TABLE_SEGMENT
 	xor	di, di
 	add	di, bx
 	shl	bx, 1
@@ -801,30 +800,30 @@ cref:	nosmart
 	add	di, bx
 	jcxz	@@33
 	mov	ax, di
-@@32:	les	di, dword ptr v_0B1C
+@@32:	les	di, dword ptr REFERENCE_INDEX
 	mov	bx, di
 	add	bx, 2
 	jb	@@30
 	cmp	bx, -10h
 	jae	@@30
-	cmp	word ptr v_0B20, bx
+	cmp	word ptr REFERENCE_INDEX_SIZE, bx
 	jae	@@31
 	mov	bx, 0B1Ch
 	push	ax
 	push	cx
 	mov	cx, 40h
 	mov	ax, 2
-	call	L0100B
+	call	TABLE_GROW
 	pop	cx
 	pop	ax
 	jmp	short @@32
-@@30:	mov	byte ptr v_0696, 5
+@@30:	mov	byte ptr ERROR_CODE, 5
 	stc
-	mov	sp, word ptr v_068E
+	mov	sp, word ptr SAVED_SP
 	retf
-@@31:	mov	word ptr v_0B1C, bx
-	mov	bx, word ptr v_0B24
-	inc	word ptr v_0B24
+@@31:	mov	word ptr REFERENCE_INDEX, bx
+	mov	bx, word ptr REFERENCE_INDEX_COUNT
+	inc	word ptr REFERENCE_INDEX_COUNT
 	mov	word ptr es:[di], ax
 	add	ax, 5
 	loop	@@32
@@ -835,18 +834,18 @@ cref:	nosmart
 	push	cx
 	push	di
 	je	@@35
-	mov	es, word ptr v_0B14
+	mov	es, word ptr SYMBOL_INDEX_SEGMENT
 	mov	di, word ptr es:[di]
-	mov	es, word ptr v_0B00
+	mov	es, word ptr SYMBOL_TABLE_SEGMENT
 	mov	dx, word ptr es:[si]
 	cmp	dx, word ptr es:[di]
 	je	@@34
-@@35:	mov	es, word ptr v_0B00
+@@35:	mov	es, word ptr SYMBOL_TABLE_SEGMENT
 	mov	di, si
 	call	@@38
 	pop	di
 	pop	cx
-	mov	es, word ptr v_0B14
+	mov	es, word ptr SYMBOL_INDEX_SEGMENT
 	and	cx, cx
 	je	@@37
 	jmp	@@36
@@ -854,24 +853,24 @@ cref:	nosmart
 @@38:	mov	ax, word ptr es:[di]
 	call	@@46
 	nosmart
-	call	far ptr L00113
+	call	far ptr PUT_SYMBOL_NAME
 	smart
-	mov	es, word ptr v_0B1E
-	mov	di, word ptr v_0B1C
+	mov	es, word ptr REFERENCE_INDEX_SEGMENT
+	mov	di, word ptr REFERENCE_INDEX
 	mov	bp, 0F09h
 	call	@@47
-	mov	bx, word ptr v_0B24
+	mov	bx, word ptr REFERENCE_INDEX_COUNT
 	mov	cx, bx
-	mov	es, word ptr v_0B1E
+	mov	es, word ptr REFERENCE_INDEX_SEGMENT
 	xor	di, di
 @@43:	mov	si, di
 	xor	dl, dl
 @@39:	push	di
 	mov	di, word ptr es:[di]
-	mov	es, word ptr v_0B0A
+	mov	es, word ptr REFERENCE_TABLE_SEGMENT
 	or	dl, byte ptr es:[di+4]
 	pop	di
-	mov	es, word ptr v_0B1E
+	mov	es, word ptr REFERENCE_INDEX_SEGMENT
 	add	di, 2
 	dec	cx
 	je	@@40
@@ -879,10 +878,10 @@ cref:	nosmart
 	push	si
 	mov	di, word ptr es:[di]
 	mov	si, word ptr es:[si]
-	mov	es, word ptr v_0B0A
+	mov	es, word ptr REFERENCE_TABLE_SEGMENT
 	mov	ax, word ptr es:[si]
 	cmp	ax, word ptr es:[di]
-	mov	es, word ptr v_0B1E
+	mov	es, word ptr REFERENCE_INDEX_SEGMENT
 	pop	si
 	pop	di
 	je	@@39
@@ -890,9 +889,9 @@ cref:	nosmart
 	push	si
 	push	di
 	mov	di, word ptr es:[si]
-	mov	es, word ptr v_0B0A
+	mov	es, word ptr REFERENCE_TABLE_SEGMENT
 	mov	bx, word ptr es:[di]
-	mov	es, word ptr v_0AF6
+	mov	es, word ptr FILE_TABLE_SEGMENT
 	xor	di, di
 	shl	bx, 1
 	add	di, bx
@@ -901,37 +900,37 @@ cref:	nosmart
 	call	@@46
 	pop	ax
 	nosmart
-	call	far ptr L00122
+	call	far ptr PUT_DEFINITION
 	smart
 	pop	di
 	pop	si
-	mov	es, word ptr v_0B1E
+	mov	es, word ptr REFERENCE_INDEX_SEGMENT
 @@41:	cmp	si, di
 	je	@@42
 	push	si
 	push	di
 	mov	di, word ptr es:[si]
-	mov	es, word ptr v_0B0A
+	mov	es, word ptr REFERENCE_TABLE_SEGMENT
 	mov	dx, word ptr es:[di+2]
 	mov	al, byte ptr es:[di+4]
 	nosmart
-	call	far ptr L00144
+	call	far ptr PUT_REFERENCES
 	smart
 	pop	di
 	pop	si
 	add	si, 2
-	mov	es, word ptr v_0B1E
+	mov	es, word ptr REFERENCE_INDEX_SEGMENT
 	jmp	short @@41
 @@42:	pop	cx
 	jcxz	@@44
 	jmp	@@43
 @@44:	nosmart
-	call	far ptr L00171
+	call	far ptr END_SYMBOL
 	smart
 	ret
 	push	ax
 	push	es
-	mov	es, word ptr v_0B0A
+	mov	es, word ptr REFERENCE_TABLE_SEGMENT
 	mov	ax, word ptr es:[si]
 	cmp	ax, word ptr es:[di]
 	jne	@@45
@@ -941,7 +940,7 @@ cref:	nosmart
 	pop	ax
 	ret
 @@46:	mov	ds, ax
-	call	L00AA1
+	call	INPUT_START
 	mov	ax, ss
 	mov	es, ax
 	mov	di, 0B26h
@@ -957,7 +956,7 @@ cref:	nosmart
 	ret
 @@47:	mov	cx, di
 	cmp	cx, 2
-	jbe	L00FC0
+	jbe	SORT_RETURN
 	mov	dx, cx
 	shr	dx, 1
 	and	dx, -2
@@ -987,7 +986,7 @@ cref:	nosmart
 	jne	@@51
 	mov	dx, cx
 	sub	dx, 2
-L00F8E:	xor	bx, bx
+SORT_TABLE:	xor	bx, bx
 	mov	ax, word ptr es:[bx]
 	mov	di, dx
 	push	word ptr es:[di]
@@ -997,7 +996,7 @@ L00F8E:	xor	bx, bx
 	inc	bx
 	shl	bx, 1
 	cmp	bx, dx
-	ja	L00FC1
+	ja	SORT_SIFT
 	mov	si, word ptr es:[bx]
 	je	@@1
 	mov	di, word ptr es:[bx+2]
@@ -1008,8 +1007,8 @@ L00F8E:	xor	bx, bx
 @@1:	mov	di, ax
 	mov	word ptr es:[di], si
 	jmp	short @@2
-L00FC0:	ret
-L00FC1:	pop	di
+SORT_RETURN:	ret
+SORT_SIFT:	pop	di
 @@1:	and	ax, ax
 	je	@@2
 	mov	bx, ax
@@ -1025,9 +1024,9 @@ L00FC1:	pop	di
 @@2:	mov	bx, ax
 	mov	word ptr es:[bx], di
 	and	dx, dx
-	jne	L00F8E
+	jne	SORT_TABLE
 	ret
-L00FE5:	push	dx
+TABLE_INIT:	push	dx
 	mov	dx, ax
 	xor	ax, ax
 	mov	word ptr [bx], ax
@@ -1041,12 +1040,12 @@ L00FE5:	push	dx
 	mov	word ptr [bx+6], ax
 	mov	cx, ax
 	nosmart
-	call	far ptr L00749
+	call	far ptr HEAP_ALLOC
 	smart
 	mov	word ptr [bx+2], ax
 	pop	dx
 	ret
-L0100B:	push	dx
+TABLE_GROW:	push	dx
 	add	ax, word ptr [bx]
 	add	ax, 15
 	shr	ax, 1
@@ -1061,7 +1060,7 @@ L0100B:	push	dx
 @@1:	push	bx
 	mov	bx, word ptr [bx+2]
 	nosmart
-	call	far ptr L00814
+	call	far ptr HEAP_RESIZE
 	smart
 	pop	bx
 	mov	word ptr [bx+2], ax
@@ -1078,15 +1077,15 @@ L0100B:	push	dx
 	shr	ax, cl
 	mov	dx, word ptr [bx+6]
 	sub	dx, ax
-	je	L01065
+	je	TABLE_GROW_RETURN
 	mov	word ptr [bx+6], ax
 	mov	word ptr [bx+4], ax
 	mov	cl, 4
 	shl	word ptr [bx+4], cl
 	add	ax, word ptr [bx+2]
 	nosmart
-	jmp	far ptr L007A4
+	jmp	far ptr HEAP_FREE
 	smart
-L01065:	ret
+TABLE_GROW_RETURN:	ret
 CODE	ends
 	end

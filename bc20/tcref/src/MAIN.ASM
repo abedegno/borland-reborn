@@ -1,6 +1,6 @@
 ; MAIN.ASM: Turbo CREF 2.0 of Borland C++ 2.0 (TCREF.EXE): the start, the command line
 ; (xrffiles, reffile [options], @response files) and the messages. TCREF.EXE keeps no
-; symbols: the names are descriptive, and names like L01624 or v_0380 are addresses
+; symbols: the names are descriptive, and names like L01624 or ARG_POINTER are addresses
 ; (linear in the image, or offsets in DATA).
 
 
@@ -15,11 +15,11 @@ DATA	segment word public 'DATA'
 DATA	ends
 STK	segment para stack 'STACK'
 STK	ends
-	extrn	L00000:far
-	extrn	L0000F:far
-	extrn	L00018:far
-	extrn	L00021:far
-	extrn	L00720:far
+	extrn	FAR_CREF_INIT:far
+	extrn	FAR_QUEUE_XRF_FILE:far
+	extrn	FAR_CREF:far
+	extrn	FAR_CREF_FINISH:far
+	extrn	HEAP_INIT:far
 	extrn	dosinit:far
 	extrn	dosexit:far
 	extrn	dosopen:far
@@ -28,18 +28,18 @@ STK	ends
 	extrn	doswrite:far
 	extrn	dosseek:far
 	extrn	dosdelete:far
-	public	s_Copyright_c_1988, s_Cref_defined_at, s_Global_Symbol_Name, s_Module, s_Symbol_Name, v_0002
-	public	v_0016, v_068E, v_0690, v_0692, v_0694, v_0696
-	public	v_0698, v_069A, v_069C, v_069E, v_06A0, v_06A2
-	public	v_06A4, v_06A6, v_06A8, v_06AA, v_06AC, v_06AE
-	public	v_06B0, v_06B1, v_06B2, v_06B4, v_06B6, v_06B8
-	public	v_06BA, v_06C5, v_06C7, v_06DA, v_06DC, v_06DE
-	public	v_06E0, v_06E2, v_06E3, v_0AE6, v_0AE8, v_0AEA
-	public	v_0AEC, v_0AEE, v_0AF0, v_0AF2, v_0AF4, v_0AF6
-	public	v_0AF8, v_0AFC, v_0AFE, v_0B00, v_0B02, v_0B06
-	public	v_0B08, v_0B0A, v_0B0C, v_0B10, v_0B12, v_0B14
-	public	v_0B16, v_0B1A, v_0B1C, v_0B1E, v_0B20, v_0B24
-	public	v_0B26
+	public	s_Copyright_c_1988, s_Cref_defined_at, s_Global_Symbol_Name, s_Module, s_Symbol_Name
+	public	OPTIONS, SAVED_SP, REPORT_OPTIONS, PAGE_LENGTH, PAGE_WIDTH, ERROR_CODE
+	public	REF_BUFFER_POINTER, REF_BUFFER_SEGMENT, REF_BUFFER_END, REF_BUFFER_SIZE, REF_HANDLE, PAGE_NUMBER
+	public	PAGE_SECTION, LINE_NUMBER, REF_WRITTEN, REF_WRITE_OFFSET, LINES_PER_PAGE, COLUMNS
+	public	PAGE_PENDING, LINE_WRAPPED, DEFINED_MARK, REPORT_TITLE, TAB_WIDTH, DOS_VERSION
+	public	COUNTRY_INFO, DATE_SEPARATOR, TIME_SEPARATOR, XRF_FIRST, XRF_LAST, XRF_HANDLE
+	public	XRF_NAME_SEGMENT, XRF_RECORD_TYPE, XRF_RECORD_LENGTH, HEAP_FIRST, HASH_SEGMENT, HASH_SIZE
+	public	HASH_FREE, HASH_MASK, RESERVE_SIZE, RESERVE_SEGMENT, FILE_TABLE, FILE_TABLE_SEGMENT
+	public	FILE_TABLE_SIZE, FILE_COUNT, SYMBOL_TABLE, SYMBOL_TABLE_SEGMENT, SYMBOL_TABLE_SIZE, SYMBOL_COUNT
+	public	REFERENCE_TABLE, REFERENCE_TABLE_SEGMENT, REFERENCE_TABLE_SIZE, REFERENCE_COUNT, SYMBOL_INDEX, SYMBOL_INDEX_SEGMENT
+	public	SYMBOL_INDEX_SIZE, SYMBOL_INDEX_COUNT, REFERENCE_INDEX, REFERENCE_INDEX_SEGMENT, REFERENCE_INDEX_SIZE, REFERENCE_INDEX_COUNT
+	public	MODULE_NAME
 
 MAIN	segment byte public 'CODE'
 	assume	cs:MAIN,ds:DATA
@@ -51,10 +51,10 @@ start:	cld
 	mov	sp, 102Ah
 	sti
 	mov	bx, 81h
-	mov	word ptr v_038E, bx
-	mov	word ptr v_0390, es
+	mov	word ptr COMMAND_TAIL, bx
+	mov	word ptr PSP_SEGMENT, es
 	mov	ax, word ptr es:[2]
-	mov	word ptr v_0392, ax
+	mov	word ptr FREE_SEGMENT, ax
 	add	bl, byte ptr es:[80h]
 	mov	byte ptr es:[bx], 0
 	push	ss
@@ -64,35 +64,35 @@ start:	cld
 	mov	dx, offset s_Copyright_c_1988
 	call	putstr
 	call	init
-	mov	ax, word ptr v_0388
-	mov	cx, word ptr v_038A
+	mov	ax, word ptr ARG_BUFFER_SEGMENT
+	mov	cx, word ptr ARG_BUFFER_SIZE
 	push	es
-	call	far ptr L00720
+	call	far ptr HEAP_INIT
 	pop	es
 	call	cmdline
-	jb	L01227
-	cmp	word ptr v_038C, 0
-	jne	L01201
+	jb	SHOW_ERROR_CONTEXT
+	cmp	word ptr XRF_FILE_COUNT, 0
+	jne	CLEANUP_AND_EXIT
 	mov	dx, offset s_Syntax_TCREF_xrffile
 	call	putstr
-	mov	byte ptr v_0018, 0
-L01201:	mov	al, byte ptr v_0018
+	mov	byte ptr ERROR_LEVEL, 0
+CLEANUP_AND_EXIT:	mov	al, byte ptr ERROR_LEVEL
 	cmp	al, 2
 	jb	@@1
 	mov	dx, 43Dh
 	call	far ptr dosdelete
-	mov	al, byte ptr v_0018
+	mov	al, byte ptr ERROR_LEVEL
 @@1:	cmp	al, 1
 	jb	@@2
 	mov	dx, 3EDh
 	call	far ptr dosdelete
-	mov	al, byte ptr v_0018
+	mov	al, byte ptr ERROR_LEVEL
 @@2:	jmp	far ptr dosexit
-L01227:	push	ds
+SHOW_ERROR_CONTEXT:	push	ds
 	push	es
 	mov	dx, 0
-	mov	es, word ptr v_0382
-	lds	ax, dword ptr v_0380
+	mov	es, word ptr ARG_SEGMENT
+	lds	ax, dword ptr ARG_POINTER
 	mov	bx, ax
 	cmp	ax, 41h
 	jb	@@1
@@ -140,32 +140,32 @@ L01227:	push	ds
 	call	putstr
 	mov	dx, offset s_Fatal_Invalid_comman
 	call	putstr
-	mov	byte ptr v_0018, 2
-	jmp	L01201
-L012A4:	push	ds
+	mov	byte ptr ERROR_LEVEL, 2
+	jmp	CLEANUP_AND_EXIT
+HOOK_CTRL_C:	push	ds
 	push	cs
 	pop	ds
 	mov	dx, 116h
 	mov	ax, 2523h
 	int	21h
 	pop	ds
-	mov	byte ptr v_0386, 0
+	mov	byte ptr BREAK_ALLOWED, 0
 	ret
 	push	ss
 	pop	ds
-	cmp	byte ptr v_0386, 0
+	cmp	byte ptr BREAK_ALLOWED, 0
 	je	@@1
-	call	far ptr L00021
-@@1:	mov	byte ptr v_0018, 3
-	jmp	L01201
+	call	far ptr FAR_CREF_FINISH
+@@1:	mov	byte ptr ERROR_LEVEL, 3
+	jmp	CLEANUP_AND_EXIT
 	ret
-L012CD:	cmp	al, 61h
+TO_UPPER:	cmp	al, 61h
 	jb	@@1
 	cmp	al, 7Ah
 	ja	@@1
 	sub	al, 20h
 @@1:	ret
-L012D8:	push	di
+STRING_LENGTH:	push	di
 	push	di
 	xor	al, al
 	mov	cx, 0FFFFh
@@ -176,7 +176,7 @@ L012D8:	push	di
 	mov	cx, di
 	pop	di
 	ret
-L012E9:	push	si
+STRING_COPY:	push	si
 	push	di
 @@1:	lodsb
 	stosb
@@ -185,19 +185,19 @@ L012E9:	push	si
 	pop	di
 	pop	si
 	ret
-L012F4:	cmp	byte ptr v_0019, 2Fh
+IS_SWITCH_CHAR:	cmp	byte ptr SWITCH_CHAR, 2Fh
 	jne	@@1
 	cmp	al, 2Dh
 	je	@@2
-@@1:	cmp	al, byte ptr v_0019
+@@1:	cmp	al, byte ptr SWITCH_CHAR
 @@2:	ret
-L01304:	cmp	al, byte ptr v_0019
+IS_PATH_SEPARATOR:	cmp	al, byte ptr SWITCH_CHAR
 	je	@@1
 	cmp	al, 2Fh
 	je	@@2
 @@1:	cmp	al, 5Ch
 @@2:	ret
-L01311:	push	cx
+FILE_NAME_START:	push	cx
 	push	di
 	push	es
 	mov	ax, ds
@@ -210,7 +210,7 @@ L01311:	push	cx
 	std
 	xchg	si, di
 @@1:	lodsb
-	call	L01304
+	call	IS_PATH_SEPARATOR
 	je	@@2
 	cmp	si, di
 	jae	@@1
@@ -220,11 +220,11 @@ L01311:	push	cx
 	pop	cx
 	cld
 	ret
-L01335:	lodsb
+FIND_EXTENSION:	lodsb
 	or	al, al
 	je	@@1
 	cmp	al, 2Eh
-	jne	L01335
+	jne	FIND_EXTENSION
 @@1:	dec	si
 	ret
 @@6:	lodsb
@@ -252,11 +252,11 @@ L01335:	lodsb
 @@7:	xor	al, al
 	stosb
 	ret
-L01369:	push	si
+ADD_DEFAULT_EXTENSION:	push	si
 	push	di
 	xchg	si, di
-	call	L01311
-	call	L01335
+	call	FILE_NAME_START
+	call	FIND_EXTENSION
 	cmp	byte ptr [si], 0
 	jne	@@2
 	xchg	si, di
@@ -267,7 +267,7 @@ L01369:	push	si
 @@2:	pop	di
 	pop	si
 	ret
-L01383:	cmp	al, 20h
+IS_DELIMITER:	cmp	al, 20h
 	ja	@@1
 	cmp	al, al
 	ret
@@ -277,11 +277,11 @@ L01383:	cmp	al, 20h
 	mov	cx, 7
 	repne scasb
 	je	@@2
-	call	L012F4
+	call	IS_SWITCH_CHAR
 @@2:	pop	di
 	pop	cx
 	ret
-L0139C:	cmp	al, 20h
+IS_NAME_END:	cmp	al, 20h
 	jbe	@@1
 	push	cx
 	push	di
@@ -293,14 +293,14 @@ L0139C:	cmp	al, 20h
 	ret
 @@1:	cmp	al, al
 	ret
-L013B0:	mov	di, word ptr v_0394
-@@1:	call	L01892
-	call	L0139C
+READ_WORD:	mov	di, word ptr NAME_BUFFER
+@@1:	call	PEEK_CHAR
+	call	IS_NAME_END
 	je	@@2
-	call	L0184E
+	call	NEXT_CHAR
 	stosb
 	jmp	short @@1
-@@2:	cmp	di, word ptr v_0394
+@@2:	cmp	di, word ptr NAME_BUFFER
 	je	@@3
 	mov	byte ptr es:[di], 0
 	xor	al, al
@@ -308,62 +308,62 @@ L013B0:	mov	di, word ptr v_0394
 @@3:	xor	al, al
 	inc	al
 	ret
-L013D4:	call	L01892
+NEXT_ITEM:	call	PEEK_CHAR
 	or	al, al
 	je	@@2
 	cmp	al, 20h
 	ja	@@1
-	call	L0184E
-	jmp	short L013D4
-@@1:	call	L012F4
+	call	NEXT_CHAR
+	jmp	short NEXT_ITEM
+@@1:	call	IS_SWITCH_CHAR
 	je	@@3
-	call	L013B0
+	call	READ_WORD
 	je	@@4
-	call	L0184E
-	mov	byte ptr v_001C, al
+	call	NEXT_CHAR
+	mov	byte ptr SEPARATOR, al
 	mov	ax, 3
 	ret
 @@2:	mov	ax, 0
 	ret
-@@3:	call	L0184E
+@@3:	call	NEXT_CHAR
 	mov	ax, 2
 	ret
 @@4:	mov	ax, 1
 	ret
-L01407:	push	word ptr v_0384
-	call	L018A6
+NEXT_ARGUMENT:	push	word ptr LAST_CHAR
+	call	GET_POSITION
 	push	ax
-@@1:	call	L013D4
+@@1:	call	NEXT_ITEM
 	cmp	ax, 2
 	jne	@@2
-	call	L015DB
+	call	READ_SIZE_OPTION
 	pop	ax
-	call	L018A6
+	call	GET_POSITION
 	push	ax
 	jmp	short @@1
 @@2:	mov	bx, ax
 	pop	ax
 	push	bx
-	call	L018AA
+	call	SET_POSITION
 	pop	ax
-	pop	word ptr v_0384
+	pop	word ptr LAST_CHAR
 	ret
-L0142E:	call	L013D4
+SKIP_OPTIONS:	call	NEXT_ITEM
 	cmp	ax, 2
 	jne	@@1
-	call	L015DB
-	jmp	short L0142E
+	call	READ_SIZE_OPTION
+	jmp	short SKIP_OPTIONS
 @@1:	ret
-L0143C:	push	bp
+READ_NUMBER:	push	bp
 	sub	sp, 20h
 	mov	bp, sp
 	push	si
 	mov	bl, 10
 	xor	si, si
 @@2:	push	si
-	call	L01892
-	call	L012CD
-	call	L01383
+	call	PEEK_CHAR
+	call	TO_UPPER
+	call	IS_DELIMITER
 	pop	si
 	je	@@3
 	cmp	si, 20h
@@ -381,22 +381,22 @@ L0143C:	push	bp
 @@1:	sub	al, 30h
 	mov	byte ptr [bp+si], al
 	push	si
-	call	L0184E
+	call	NEXT_CHAR
 	pop	si
 	inc	si
 	jmp	short @@2
 @@3:	mov	byte ptr [bp+si], 0FFh
-	call	L01892
-	call	L012CD
+	call	PEEK_CHAR
+	call	TO_UPPER
 	cmp	al, 48h
 	jne	@@4
-	call	L0184E
+	call	NEXT_CHAR
 	mov	bl, 10h
 	jmp	short @@5
 @@4:	cmp	bl, 10h
 	je	@@8
-@@5:	call	L01892
-	call	L01383
+@@5:	call	PEEK_CHAR
+	call	IS_DELIMITER
 	jne	@@8
 	xor	si, si
 	xor	bh, bh
@@ -422,56 +422,56 @@ L0143C:	push	bp
 	popf
 	pop	bp
 	ret
-L014C3:	call	L01407
+NEXT_FILE_NAME:	call	NEXT_ARGUMENT
 	cmp	ax, 1
 	clc
 	jne	@@2
-	call	L0142E
-	mov	si, word ptr v_0396
-	mov	di, word ptr v_0394
-	call	L01369
-	cmp	byte ptr v_001D, 1
+	call	SKIP_OPTIONS
+	mov	si, word ptr DEFAULT_EXTENSION
+	mov	di, word ptr NAME_BUFFER
+	call	ADD_DEFAULT_EXTENSION
+	cmp	byte ptr ADD_EXTENSION, 1
 	jne	@@1
-	mov	si, word ptr v_0394
-	call	L01311
+	mov	si, word ptr NAME_BUFFER
+	call	FILE_NAME_START
 	mov	di, 3EDh
-	call	L012E9
+	call	STRING_COPY
 	mov	si, 3EDh
-	call	L01335
+	call	FIND_EXTENSION
 	mov	byte ptr [si], 0
-	mov	byte ptr v_001D, 0
+	mov	byte ptr ADD_EXTENSION, 0
 @@1:	xor	ax, ax
 @@2:	ret
-L014FF:	call	L014C3
+READ_XRF_NAMES:	call	NEXT_FILE_NAME
 	jb	@@1
 	jne	@@1
-	mov	dx, word ptr v_0394
-	inc	word ptr v_038C
+	mov	dx, word ptr NAME_BUFFER
+	inc	word ptr XRF_FILE_COUNT
 	push	es
-	call	far ptr L0000F
+	call	far ptr FAR_QUEUE_XRF_FILE
 	pop	es
-	jae	L014FF
+	jae	READ_XRF_NAMES
 	call	fatal
-	jmp	L01201
+	jmp	CLEANUP_AND_EXIT
 @@1:	xor	ax, ax
 	ret
-L01520:	call	L01407
+READ_REF_NAME:	call	NEXT_ARGUMENT
 	cmp	ax, 3
 	jne	@@1
-	cmp	byte ptr v_001C, 2Ch
+	cmp	byte ptr SEPARATOR, 2Ch
 	jne	@@2
-	call	L0142E
-	call	L01407
+	call	SKIP_OPTIONS
+	call	NEXT_ARGUMENT
 @@1:	cmp	ax, 1
 	jne	@@2
-	call	L014C3
+	call	NEXT_FILE_NAME
 @@2:	xor	ax, ax
 	ret
-option:	mov	al, byte ptr v_0019
-	mov	byte ptr v_0398, al
-	call	L0184E
-	mov	byte ptr v_0399, al
-	call	L012CD
+option:	mov	al, byte ptr SWITCH_CHAR
+	mov	byte ptr OPTION_TEXT, al
+	call	NEXT_CHAR
+	mov	byte ptr OPTION_TEXT_2, al
+	call	TO_UPPER
 	cmp	al, 0
 	je	@@1
 	cmp	al, 43h
@@ -498,7 +498,7 @@ option:	mov	al, byte ptr v_0019
 	je	@@2
 	cmp	al, 56h
 	je	@@2
-	mov	byte ptr v_00D5, al
+	mov	byte ptr OPTION_CHAR, al
 	mov	dx, offset s_Fatal_Bad_switch
 	call	putstr
 	stc
@@ -509,142 +509,142 @@ option:	mov	al, byte ptr v_0019
 	ret
 @@2:	clc
 	ret
-@@3:	or	byte ptr v_0016, 1
+@@3:	or	byte ptr OPTIONS, 1
 	ret
-@@4:	or	byte ptr v_0016, 2
+@@4:	or	byte ptr OPTIONS, 2
 	ret
-@@5:	mov	word ptr v_0394, 39Dh
-	call	L0143C
+@@5:	mov	word ptr NAME_BUFFER, 39Dh
+	call	READ_NUMBER
 	jb	@@7
-	mov	word ptr v_0692, ax
+	mov	word ptr PAGE_LENGTH, ax
 	ret
-@@6:	mov	word ptr v_0394, 39Dh
-	call	L0143C
+@@6:	mov	word ptr NAME_BUFFER, 39Dh
+	call	READ_NUMBER
 	jb	@@7
-	mov	word ptr v_0694, ax
+	mov	word ptr PAGE_WIDTH, ax
 	ret
 @@7:	mov	dx, offset s_Fatal_Invalid_number
 	call	putstr
-	mov	byte ptr v_039A, 0
+	mov	byte ptr OPTION_TEXT_END, 0
 	mov	dx, 398h
 	call	putstr
 	mov	dx, 75h
 	call	putstr
 	stc
 	ret
-L015DB:	call	L0184E
-	call	L012CD
+READ_SIZE_OPTION:	call	NEXT_CHAR
+	call	TO_UPPER
 	cmp	al, 50h
 	je	@@1
 	cmp	al, 57h
 	je	@@1
 	clc
 	ret
-@@1:	push	word ptr v_0394
-	mov	word ptr v_0394, 39Dh
-	call	L0143C
-	pop	word ptr v_0394
+@@1:	push	word ptr NAME_BUFFER
+	mov	word ptr NAME_BUFFER, 39Dh
+	call	READ_NUMBER
+	pop	word ptr NAME_BUFFER
 	clc
 	ret
-L015FE:	call	L018A6
+SCAN_OPTIONS:	call	GET_POSITION
 	push	ax
-@@1:	call	L01892
+@@1:	call	PEEK_CHAR
 	or	al, al
 	je	@@2
-	call	L013D4
+	call	NEXT_ITEM
 	cmp	ax, 2
 	jne	@@1
-	push	word ptr v_0394
+	push	word ptr NAME_BUFFER
 	call	option
-	pop	word ptr v_0394
+	pop	word ptr NAME_BUFFER
 	jae	@@1
 	pop	ax
 	ret
 @@2:	pop	ax
-	jmp	L018AA
-cmdline:	mov	byte ptr v_0385, 1
+	jmp	SET_POSITION
+cmdline:	mov	byte ptr IN_RESPONSE_FILE, 1
 	xor	ax, ax
-	mov	word ptr v_038C, ax
-	mov	byte ptr v_039D, al
-	mov	byte ptr v_03ED, al
-	mov	byte ptr v_043D, al
-	mov	word ptr v_0394, 39Dh
-	call	L015FE
+	mov	word ptr XRF_FILE_COUNT, ax
+	mov	byte ptr XRF_NAME, al
+	mov	byte ptr REF_NAME, al
+	mov	byte ptr REF_NAME_2, al
+	mov	word ptr NAME_BUFFER, 39Dh
+	call	SCAN_OPTIONS
 	jb	@@1
 	push	es
-	mov	bx, word ptr v_001A
-	call	far ptr L00000
+	mov	bx, word ptr HEAP_PARAGRAPHS
+	call	far ptr FAR_CREF_INIT
 	pop	es
-	jae	L01657
-	jmp	L0170D
+	jae	PARSE_FILE_NAMES
+	jmp	CMDLINE_FATAL
 @@1:	clc
 	ret
-L01654:	jmp	L01717
-L01657:	mov	byte ptr v_0386, 1
-	mov	word ptr v_0394, 39Dh
-	mov	word ptr v_0396, 1Eh
-	call	L014FF
-	jb	L01654
-	jne	L01654
-	mov	word ptr v_0394, 3EDh
-	mov	word ptr v_0396, 23h
-	call	L01520
+PARSE_NAMES_FAILED:	jmp	CMDLINE_RETURN
+PARSE_FILE_NAMES:	mov	byte ptr BREAK_ALLOWED, 1
+	mov	word ptr NAME_BUFFER, 39Dh
+	mov	word ptr DEFAULT_EXTENSION, 1Eh
+	call	READ_XRF_NAMES
+	jb	PARSE_NAMES_FAILED
+	jne	PARSE_NAMES_FAILED
+	mov	word ptr NAME_BUFFER, 3EDh
+	mov	word ptr DEFAULT_EXTENSION, 23h
+	call	READ_REF_NAME
 	mov	si, 3EDh
 	mov	di, 43Dh
-	call	L012E9
+	call	STRING_COPY
 	mov	si, 43Dh
-	call	L01311
-	call	L01335
+	call	FILE_NAME_START
+	call	FIND_EXTENSION
 	mov	byte ptr [si], 0
-	mov	word ptr v_0394, 43Dh
-	mov	word ptr v_0396, 23h
-	call	L01520
-	mov	word ptr v_0394, 39Dh
-	mov	word ptr v_0396, 1Eh
-	call	L01407
+	mov	word ptr NAME_BUFFER, 43Dh
+	mov	word ptr DEFAULT_EXTENSION, 23h
+	call	READ_REF_NAME
+	mov	word ptr NAME_BUFFER, 39Dh
+	mov	word ptr DEFAULT_EXTENSION, 1Eh
+	call	NEXT_ARGUMENT
 	cmp	ax, 3
 	jne	@@1
-	cmp	byte ptr v_001C, 2Ch
+	cmp	byte ptr SEPARATOR, 2Ch
 	jne	@@2
-	call	L0142E
-	call	L01407
+	call	SKIP_OPTIONS
+	call	NEXT_ARGUMENT
 @@1:	cmp	ax, 1
 	jne	@@2
-	call	L014C3
+	call	NEXT_FILE_NAME
 	jmp	short @@1
-@@2:	mov	byte ptr v_0385, 0
-	call	L01407
+@@2:	mov	byte ptr IN_RESPONSE_FILE, 0
+	call	NEXT_ARGUMENT
 	cmp	ax, 3
 	jne	@@3
-	cmp	byte ptr v_001C, 3Bh
+	cmp	byte ptr SEPARATOR, 3Bh
 	jne	@@3
-	call	L0142E
-	call	L01407
+	call	SKIP_OPTIONS
+	call	NEXT_ARGUMENT
 @@3:	cmp	ax, 0
-	jne	L01713
+	jne	CMDLINE_FAILED
 	mov	si, offset s_REF
 	mov	di, 3EDh
-	call	L01369
-	cmp	word ptr v_038C, 0
-	je	L01717
+	call	ADD_DEFAULT_EXTENSION
+	cmp	word ptr XRF_FILE_COUNT, 0
+	je	CMDLINE_RETURN
 	mov	dx, 3EDh
 	mov	bx, offset s_Turbo_CREF_Version
 	push	es
-	call	far ptr L00018
+	call	far ptr FAR_CREF
 	pop	es
-	jb	L0170D
+	jb	CMDLINE_FATAL
 	clc
 	ret
-L0170D:	call	fatal
-	jmp	L01201
-L01713:	call	L0142E
+CMDLINE_FATAL:	call	fatal
+	jmp	CLEANUP_AND_EXIT
+CMDLINE_FAILED:	call	SKIP_OPTIONS
 	stc
-L01717:	ret
+CMDLINE_RETURN:	ret
 	inc	al
 	mov	bl, al
 	xor	bh, bh
 	mov	al, byte ptr [bx+306h]
-	call	L018AE
+	call	SET_ERROR_LEVEL
 	mov	dx, si
 	mov	bx, 1
 	mov	ax, ds
@@ -661,22 +661,22 @@ putstr:	push	si
 	mov	di, dx
 	push	ds
 	pop	es
-	call	L012D8
+	call	STRING_LENGTH
 	mov	bx, 1
 	mov	ax, ds
 	call	far ptr doswrite
 	pop	di
 	pop	si
 	ret
-L01755:	push	ds
+BUILD_ARG_TEXT:	push	ds
 	push	es
-	mov	ax, word ptr v_0388
+	mov	ax, word ptr ARG_BUFFER_SEGMENT
 	mov	es, ax
 	xor	di, di
-	mov	word ptr v_0382, ax
-	mov	word ptr v_0380, di
-	mov	byte ptr v_0384, 0
-	lds	si, dword ptr v_038E
+	mov	word ptr ARG_SEGMENT, ax
+	mov	word ptr ARG_POINTER, di
+	mov	byte ptr LAST_CHAR, 0
+	lds	si, dword ptr COMMAND_TAIL
 @@2:	lodsb
 	and	al, al
 	je	@@3
@@ -684,7 +684,7 @@ L01755:	push	ds
 	je	@@1
 	stosb
 	jmp	short @@2
-@@1:	call	L0182B
+@@1:	call	COPY_RESPONSE_WORD
 	call	respfile
 	jmp	short @@2
 @@3:	stosb
@@ -694,8 +694,8 @@ L01755:	push	ds
 	shr	bx, cl
 	pop	es
 	pop	ds
-	add	word ptr v_0388, bx
-	sub	word ptr v_038A, bx
+	add	word ptr ARG_BUFFER_SEGMENT, bx
+	sub	word ptr ARG_BUFFER_SIZE, bx
 	ret
 respfile:	push	si
 	push	ds
@@ -733,7 +733,7 @@ respfile:	push	si
 	call	far ptr dosread
 	mov	bx, ax
 	mov	byte ptr [bx+48Dh], 0
-	call	L0182B
+	call	COPY_RESPONSE_WORD
 	call	respfile
 	jmp	short @@2
 @@4:	call	far ptr dosclose
@@ -750,9 +750,9 @@ respfile:	push	si
 	call	putstr
 	mov	dx, 115h
 	call	putstr
-	mov	byte ptr v_0018, 2
-	jmp	L01201
-L0182B:	push	di
+	mov	byte ptr ERROR_LEVEL, 2
+	jmp	CLEANUP_AND_EXIT
+COPY_RESPONSE_WORD:	push	di
 	push	es
 	mov	ax, ss
 	mov	es, ax
@@ -763,7 +763,7 @@ L0182B:	push	di
 	push	ds
 	mov	dx, ss
 	mov	ds, dx
-	call	L01383
+	call	IS_DELIMITER
 	pop	ds
 	je	@@2
 	movsb
@@ -773,48 +773,48 @@ L0182B:	push	di
 	pop	es
 	pop	di
 	ret
-L0184E:	push	ds
-	lds	si, dword ptr v_0380
+NEXT_CHAR:	push	ds
+	lds	si, dword ptr ARG_POINTER
 	lodsb
 	pop	ds
 	mov	ah, al
-	cmp	byte ptr v_0385, 1
-	jne	L01866
+	cmp	byte ptr IN_RESPONSE_FILE, 1
+	jne	NEXT_CHAR_STORE
 	cmp	al, 2Bh
-	je	L01873
+	je	NEXT_CHAR_PLUS
 	cmp	al, 13
-	je	L01877
-L01866:	mov	byte ptr v_0384, ah
+	je	NEXT_CHAR_EOL
+NEXT_CHAR_STORE:	mov	byte ptr LAST_CHAR, ah
 	or	al, al
 	je	@@1
-	inc	word ptr v_0380
+	inc	word ptr ARG_POINTER
 @@1:	ret
-L01873:	mov	al, 20h
-	jmp	short L01866
-L01877:	mov	al, 20h
-	cmp	byte ptr v_0384, 2Bh
-	je	L01866
-	cmp	byte ptr v_0384, 2Ch
-	je	L01866
-	cmp	byte ptr v_0384, 20h
-	je	L01866
+NEXT_CHAR_PLUS:	mov	al, 20h
+	jmp	short NEXT_CHAR_STORE
+NEXT_CHAR_EOL:	mov	al, 20h
+	cmp	byte ptr LAST_CHAR, 2Bh
+	je	NEXT_CHAR_STORE
+	cmp	byte ptr LAST_CHAR, 2Ch
+	je	NEXT_CHAR_STORE
+	cmp	byte ptr LAST_CHAR, 20h
+	je	NEXT_CHAR_STORE
 	mov	al, 2Ch
-	jmp	short L01866
-L01892:	push	word ptr v_0384
-	push	word ptr v_0380
-	call	L0184E
-	pop	word ptr v_0380
-	pop	word ptr v_0384
+	jmp	short NEXT_CHAR_STORE
+PEEK_CHAR:	push	word ptr LAST_CHAR
+	push	word ptr ARG_POINTER
+	call	NEXT_CHAR
+	pop	word ptr ARG_POINTER
+	pop	word ptr LAST_CHAR
 	ret
-L018A6:	mov	ax, word ptr v_0380
+GET_POSITION:	mov	ax, word ptr ARG_POINTER
 	ret
-L018AA:	mov	word ptr v_0380, ax
+SET_POSITION:	mov	word ptr ARG_POINTER, ax
 	ret
-L018AE:	cmp	al, byte ptr v_0018
+SET_ERROR_LEVEL:	cmp	al, byte ptr ERROR_LEVEL
 	jbe	@@1
-	mov	byte ptr v_0018, al
+	mov	byte ptr ERROR_LEVEL, al
 @@1:	ret
-fatal:	mov	bl, byte ptr v_0696
+fatal:	mov	bl, byte ptr ERROR_CODE
 	xor	bh, bh
 	shl	bx, 1
 	mov	dx, word ptr [bx+258h]
@@ -826,7 +826,7 @@ fatal:	mov	bl, byte ptr v_0696
 	pop	dx
 	call	putstr
 @@1:	mov	al, 2
-	call	L018AE
+	call	SET_ERROR_LEVEL
 	stc
 	ret
 init:	mov	ax, 102Ah
@@ -835,24 +835,24 @@ init:	mov	ax, 102Ah
 	shr	ax, cl
 	mov	cx, ds
 	add	ax, cx
-	mov	word ptr v_0388, ax
-	mov	ax, word ptr v_0392
-	sub	ax, word ptr v_0388
-	mov	word ptr v_038A, ax
+	mov	word ptr ARG_BUFFER_SEGMENT, ax
+	mov	ax, word ptr FREE_SEGMENT
+	sub	ax, word ptr ARG_BUFFER_SEGMENT
+	mov	word ptr ARG_BUFFER_SIZE, ax
 	push	es
 	call	far ptr dosinit
 	pop	es
 	jb	baddos
-	call	L012A4
-	call	L01755
-	mov	word ptr v_0692, 3Eh
-	mov	word ptr v_0694, 84h
-	mov	word ptr v_0016, 0
+	call	HOOK_CTRL_C
+	call	BUILD_ARG_TEXT
+	mov	word ptr PAGE_LENGTH, 3Eh
+	mov	word ptr PAGE_WIDTH, 84h
+	mov	word ptr OPTIONS, 0
 	mov	ax, 3700h
 	int	21h
-	mov	byte ptr v_0019, dl
+	mov	byte ptr SWITCH_CHAR, dl
 	ret
-baddos:	push	word ptr v_0390
+baddos:	push	word ptr PSP_SEGMENT
 	xor	ax, ax
 	push	ax
 	push	ss
@@ -865,14 +865,14 @@ MAIN	ends
 
 DATA	segment word public 'DATA'
 	assume	cs:DATA,ds:DATA
-v_0002	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 1, 3, 0, 2
+	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 1, 3, 0, 2
 s_TURBOCREF	db	'TURBOCREF', 0
-v_0016	db	0, 0
-v_0018	db	0
-v_0019	db	2Fh
-v_001A	db	0FFh, 1Fh
-v_001C	db	0
-v_001D	db	1
+OPTIONS	db	0, 0
+ERROR_LEVEL	db	0
+SWITCH_CHAR	db	2Fh
+HEAP_PARAGRAPHS	db	0FFh, 1Fh
+SEPARATOR	db	0
+ADD_EXTENSION	db	1
 s_XRF	db	'.XRF', 0
 s_REF	db	'.REF', 0
 s_Turbo_CREF_Version	db	'Turbo CREF  Version 2.0', 0
@@ -880,7 +880,7 @@ s_Copyright_c_1988	db	'  Copyright (c) 1988, 1991 Borland International', 13, 10
 s_Fatal_Invalid_comman	db	'**Fatal** Invalid command line', 13, 10, 0
 s_Fatal_Missing_switch	db	'**Fatal** Missing switch character', 13, 10, 0
 s_Fatal_Bad_switch	db	'**Fatal** Bad switch: /'
-v_00D5	db	0, 13, 10, 0
+OPTION_CHAR	db	0, 13, 10, 0
 s_Fatal_Invalid_number	db	'**Fatal** Invalid number after ', 0
 s_Fatal_Can_t	db	'**Fatal** Can', 27h, 't find @file ', 0, 13, 10, 0
 s_Fatal_Incorrect_DOS	db	'**Fatal** Incorrect DOS version', 13, 10, '$'
@@ -898,85 +898,85 @@ s_Global_Symbol_Name	db	'Global Symbol Name', 0
 s_Module	db	'Module "', 0
 s_Symbol_Name	db	'" Symbol Name', 0
 s_Cref_defined_at	db	'Cref (defined at #)', 0, 'NUL', 0, 8Dh, 11, 8Dh, 11, 8Eh, 11, 0DBh, 11, 0AFh, 12, 8Dh, 11, 8Eh, 11, 0D6h, 11
-v_0380	db	2 dup (?)
-v_0382	db	2 dup (?)
-v_0384	db	1 dup (?)
-v_0385	db	1 dup (?)
-v_0386	db	2 dup (?)
-v_0388	db	2 dup (?)
-v_038A	db	2 dup (?)
-v_038C	db	2 dup (?)
-v_038E	db	2 dup (?)
-v_0390	db	2 dup (?)
-v_0392	db	2 dup (?)
-v_0394	db	2 dup (?)
-v_0396	db	2 dup (?)
-v_0398	db	1 dup (?)
-v_0399	db	1 dup (?)
-v_039A	db	3 dup (?)
-v_039D	db	50h dup (?)
-v_03ED	db	50h dup (?)
-v_043D	db	251h dup (?)
-v_068E	db	2 dup (?)
-v_0690	db	2 dup (?)
-v_0692	db	2 dup (?)
-v_0694	db	2 dup (?)
-v_0696	db	2 dup (?)
-v_0698	db	2 dup (?)
-v_069A	db	2 dup (?)
-v_069C	db	2 dup (?)
-v_069E	db	2 dup (?)
-v_06A0	db	2 dup (?)
-v_06A2	db	2 dup (?)
-v_06A4	db	2 dup (?)
-v_06A6	db	2 dup (?)
-v_06A8	db	2 dup (?)
-v_06AA	db	2 dup (?)
-v_06AC	db	2 dup (?)
-v_06AE	db	2 dup (?)
-v_06B0	db	1 dup (?)
-v_06B1	db	1 dup (?)
-v_06B2	db	2 dup (?)
-v_06B4	db	2 dup (?)
-v_06B6	db	2 dup (?)
-v_06B8	db	2 dup (?)
-v_06BA	db	11 dup (?)
-v_06C5	db	2 dup (?)
-v_06C7	db	13h dup (?)
-v_06DA	db	2 dup (?)
-v_06DC	db	2 dup (?)
-v_06DE	db	2 dup (?)
-v_06E0	db	2 dup (?)
-v_06E2	db	1 dup (?)
-v_06E3	db	403h dup (?)
-v_0AE6	db	2 dup (?)
-v_0AE8	db	2 dup (?)
-v_0AEA	db	2 dup (?)
-v_0AEC	db	2 dup (?)
-v_0AEE	db	2 dup (?)
-v_0AF0	db	2 dup (?)
-v_0AF2	db	2 dup (?)
-v_0AF4	db	2 dup (?)
-v_0AF6	db	2 dup (?)
-v_0AF8	db	4 dup (?)
-v_0AFC	db	2 dup (?)
-v_0AFE	db	2 dup (?)
-v_0B00	db	2 dup (?)
-v_0B02	db	4 dup (?)
-v_0B06	db	2 dup (?)
-v_0B08	db	2 dup (?)
-v_0B0A	db	2 dup (?)
-v_0B0C	db	4 dup (?)
-v_0B10	db	2 dup (?)
-v_0B12	db	2 dup (?)
-v_0B14	db	2 dup (?)
-v_0B16	db	4 dup (?)
-v_0B1A	db	2 dup (?)
-v_0B1C	db	2 dup (?)
-v_0B1E	db	2 dup (?)
-v_0B20	db	4 dup (?)
-v_0B24	db	2 dup (?)
-v_0B26	db	0FAh dup (?)
+ARG_POINTER	db	2 dup (?)
+ARG_SEGMENT	db	2 dup (?)
+LAST_CHAR	db	1 dup (?)
+IN_RESPONSE_FILE	db	1 dup (?)
+BREAK_ALLOWED	db	2 dup (?)
+ARG_BUFFER_SEGMENT	db	2 dup (?)
+ARG_BUFFER_SIZE	db	2 dup (?)
+XRF_FILE_COUNT	db	2 dup (?)
+COMMAND_TAIL	db	2 dup (?)
+PSP_SEGMENT	db	2 dup (?)
+FREE_SEGMENT	db	2 dup (?)
+NAME_BUFFER	db	2 dup (?)
+DEFAULT_EXTENSION	db	2 dup (?)
+OPTION_TEXT	db	1 dup (?)
+OPTION_TEXT_2	db	1 dup (?)
+OPTION_TEXT_END	db	3 dup (?)
+XRF_NAME	db	50h dup (?)
+REF_NAME	db	50h dup (?)
+REF_NAME_2	db	251h dup (?)
+SAVED_SP	db	2 dup (?)
+REPORT_OPTIONS	db	2 dup (?)
+PAGE_LENGTH	db	2 dup (?)
+PAGE_WIDTH	db	2 dup (?)
+ERROR_CODE	db	2 dup (?)
+REF_BUFFER_POINTER	db	2 dup (?)
+REF_BUFFER_SEGMENT	db	2 dup (?)
+REF_BUFFER_END	db	2 dup (?)
+REF_BUFFER_SIZE	db	2 dup (?)
+REF_HANDLE	db	2 dup (?)
+PAGE_NUMBER	db	2 dup (?)
+PAGE_SECTION	db	2 dup (?)
+LINE_NUMBER	db	2 dup (?)
+REF_WRITTEN	db	2 dup (?)
+REF_WRITE_OFFSET	db	2 dup (?)
+LINES_PER_PAGE	db	2 dup (?)
+COLUMNS	db	2 dup (?)
+PAGE_PENDING	db	1 dup (?)
+LINE_WRAPPED	db	1 dup (?)
+DEFINED_MARK	db	2 dup (?)
+REPORT_TITLE	db	2 dup (?)
+TAB_WIDTH	db	2 dup (?)
+DOS_VERSION	db	2 dup (?)
+COUNTRY_INFO	db	11 dup (?)
+DATE_SEPARATOR	db	2 dup (?)
+TIME_SEPARATOR	db	13h dup (?)
+XRF_FIRST	db	2 dup (?)
+XRF_LAST	db	2 dup (?)
+XRF_HANDLE	db	2 dup (?)
+XRF_NAME_SEGMENT	db	2 dup (?)
+XRF_RECORD_TYPE	db	1 dup (?)
+XRF_RECORD_LENGTH	db	403h dup (?)
+HEAP_FIRST	db	2 dup (?)
+HASH_SEGMENT	db	2 dup (?)
+HASH_SIZE	db	2 dup (?)
+HASH_FREE	db	2 dup (?)
+HASH_MASK	db	2 dup (?)
+RESERVE_SIZE	db	2 dup (?)
+RESERVE_SEGMENT	db	2 dup (?)
+FILE_TABLE	db	2 dup (?)
+FILE_TABLE_SEGMENT	db	2 dup (?)
+FILE_TABLE_SIZE	db	4 dup (?)
+FILE_COUNT	db	2 dup (?)
+SYMBOL_TABLE	db	2 dup (?)
+SYMBOL_TABLE_SEGMENT	db	2 dup (?)
+SYMBOL_TABLE_SIZE	db	4 dup (?)
+SYMBOL_COUNT	db	2 dup (?)
+REFERENCE_TABLE	db	2 dup (?)
+REFERENCE_TABLE_SEGMENT	db	2 dup (?)
+REFERENCE_TABLE_SIZE	db	4 dup (?)
+REFERENCE_COUNT	db	2 dup (?)
+SYMBOL_INDEX	db	2 dup (?)
+SYMBOL_INDEX_SEGMENT	db	2 dup (?)
+SYMBOL_INDEX_SIZE	db	4 dup (?)
+SYMBOL_INDEX_COUNT	db	2 dup (?)
+REFERENCE_INDEX	db	2 dup (?)
+REFERENCE_INDEX_SEGMENT	db	2 dup (?)
+REFERENCE_INDEX_SIZE	db	4 dup (?)
+REFERENCE_INDEX_COUNT	db	2 dup (?)
+MODULE_NAME	db	0FAh dup (?)
 DATA	ends
 
 STK	segment para stack 'STACK'

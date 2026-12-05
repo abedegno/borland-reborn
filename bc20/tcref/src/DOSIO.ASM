@@ -4,10 +4,10 @@
 	public	dosinit, dosexit, dostime, dosdate, dosopen, doscreate, dosclose, dosread, doswrite, dosseek, dosdelete
 	locals
 DATA	segment word public 'DATA'
-	extrn	v_06B8:byte
-	extrn	v_06BA:byte
-	extrn	v_06C5:byte
-	extrn	v_06C7:byte
+	extrn	DOS_VERSION:byte
+	extrn	COUNTRY_INFO:byte
+	extrn	DATE_SEPARATOR:byte
+	extrn	TIME_SEPARATOR:byte
 DATA	ends
 
 DOSIO	segment byte public 'CODE'
@@ -31,7 +31,7 @@ dosinit:	mov	ax, ds
 	inc	cx
 	cmp	cx, 10h
 	jne	@@1
-@@2:	mov	word ptr v_06B8, cx
+@@2:	mov	word ptr DOS_VERSION, cx
 	mov	dx, si
 	jcxz	@@4
 @@3:	lodsw
@@ -56,7 +56,7 @@ dosinit:	mov	ax, ds
 @@5:	retf
 dosexit:	mov	ah, 4Ch
 	int	21h
-	mov	ax, word ptr v_06B8
+	mov	ax, word ptr DOS_VERSION
 dosftime:	retf
 	mov	ax, 5700h
 	int	21h
@@ -64,7 +64,7 @@ dosftime:	retf
 dostime:	mov	ah, 2Ch
 	int	21h
 	cld
-	mov	al, byte ptr v_06C7
+	mov	al, byte ptr TIME_SEPARATOR
 	retf
 dosdate:	mov	ah, 2Ah
 	int	21h
@@ -76,7 +76,7 @@ dosdate:	mov	ah, 2Ah
 @@1:	mov	ch, cl
 	mov	cl, dh
 	mov	dh, dl
-	mov	ax, word ptr v_06BA
+	mov	ax, word ptr COUNTRY_INFO
 	cmp	ax, 2
 	je	@@3
 	cmp	ax, 1
@@ -87,7 +87,7 @@ dosdate:	mov	ah, 2Ah
 	mov	dh, dl
 	jmp	short @@3
 @@2:	xchg	ch, dh
-@@3:	mov	al, byte ptr v_06C5
+@@3:	mov	al, byte ptr DATE_SEPARATOR
 	retf
 dosopen:	mov	ah, 3Dh
 	int	21h
@@ -162,7 +162,7 @@ doscurdir:	mov	ah, 19h
 	pop	ds
 	pop	dx
 	mov	ah, 4Eh
-	jmp	short L0118C
+	jmp	short DOS_FIND_COPY
 	push	ax
 	push	di
 	mov	dx, di
@@ -170,7 +170,7 @@ doscurdir:	mov	ah, 19h
 	mov	ah, 1Ah
 	int	21h
 	mov	ah, 4Fh
-L0118C:	int	21h
+DOS_FIND_COPY:	int	21h
 	cld
 	pop	si
 	mov	di, si

@@ -2,13 +2,13 @@
 ; the date and time.
 
 
-	public	L00000, L0000F, L00018, L00021, L0002A, L00031, L000D3, L000F5, L000FD, L00104, L00108, L0010F, L00113, L00122, L00144, L00171, L00637, L00646, L0065B, L0065D, L00673, L006C7, L006E6
-	extrn	L00732:far
-	extrn	L00749:far
-	extrn	L00902:far
-	extrn	L00AA5:near
-	extrn	L00AB2:near
-	extrn	L00ACD:near
+	public	FAR_CREF_INIT, FAR_QUEUE_XRF_FILE, FAR_CREF, FAR_CREF_FINISH, NO_REF_FILE, BEGIN_REPORT, CLOSE_REF_FILE, END_REPORT, GLOBAL_REPORT_HEADING, NEW_PAGE, MODULE_REPORT_HEADING, NEW_PAGE_2, PUT_SYMBOL_NAME, PUT_DEFINITION, PUT_REFERENCES, END_SYMBOL, XRF_LIST_INIT, CLOSE_XRF_FILE, RECLAIM_NONE, FOR_EACH_XRF_FILE, ADD_XRF_FILE, OPEN_XRF_FILE, READ_XRF_RECORD
+	extrn	HEAP_FREE_SPACE:far
+	extrn	HEAP_ALLOC:far
+	extrn	HEAP_ALLOC_UPTO:far
+	extrn	CREF_INIT:near
+	extrn	CREF_FINISH:near
+	extrn	QUEUE_XRF_FILE:near
 	extrn	cref:near
 	extrn	dostime:far
 	extrn	dosdate:far
@@ -23,75 +23,74 @@ DATA	segment word public 'DATA'
 	extrn	s_Global_Symbol_Name:byte
 	extrn	s_Module:byte
 	extrn	s_Symbol_Name:byte
-	extrn	v_0002:byte
-	extrn	v_0016:byte
-	extrn	v_068E:byte
-	extrn	v_0690:byte
-	extrn	v_0692:byte
-	extrn	v_0694:byte
-	extrn	v_0696:byte
-	extrn	v_0698:byte
-	extrn	v_069A:byte
-	extrn	v_069C:byte
-	extrn	v_069E:byte
-	extrn	v_06A0:byte
-	extrn	v_06A2:byte
-	extrn	v_06A4:byte
-	extrn	v_06A6:byte
-	extrn	v_06A8:byte
-	extrn	v_06AA:byte
-	extrn	v_06AC:byte
-	extrn	v_06AE:byte
-	extrn	v_06B0:byte
-	extrn	v_06B1:byte
-	extrn	v_06B2:byte
-	extrn	v_06B4:byte
-	extrn	v_06B6:byte
-	extrn	v_06DA:byte
-	extrn	v_06DC:byte
-	extrn	v_06DE:byte
-	extrn	v_06E0:byte
-	extrn	v_06E2:byte
-	extrn	v_06E3:byte
+	extrn	OPTIONS:byte
+	extrn	SAVED_SP:byte
+	extrn	REPORT_OPTIONS:byte
+	extrn	PAGE_LENGTH:byte
+	extrn	PAGE_WIDTH:byte
+	extrn	ERROR_CODE:byte
+	extrn	REF_BUFFER_POINTER:byte
+	extrn	REF_BUFFER_SEGMENT:byte
+	extrn	REF_BUFFER_END:byte
+	extrn	REF_BUFFER_SIZE:byte
+	extrn	REF_HANDLE:byte
+	extrn	PAGE_NUMBER:byte
+	extrn	PAGE_SECTION:byte
+	extrn	LINE_NUMBER:byte
+	extrn	REF_WRITTEN:byte
+	extrn	REF_WRITE_OFFSET:byte
+	extrn	LINES_PER_PAGE:byte
+	extrn	COLUMNS:byte
+	extrn	PAGE_PENDING:byte
+	extrn	LINE_WRAPPED:byte
+	extrn	DEFINED_MARK:byte
+	extrn	REPORT_TITLE:byte
+	extrn	TAB_WIDTH:byte
+	extrn	XRF_FIRST:byte
+	extrn	XRF_LAST:byte
+	extrn	XRF_HANDLE:byte
+	extrn	XRF_NAME_SEGMENT:byte
+	extrn	XRF_RECORD_TYPE:byte
+	extrn	XRF_RECORD_LENGTH:byte
 DATA	ends
 
 CODE	segment word public 'CODE'
 	assume	cs:CODE,ds:DATA
-L00000:	mov	word ptr v_068E, sp
-	mov	ax, word ptr v_0016
-	mov	word ptr v_0690, ax
-	call	L00AA5
+FAR_CREF_INIT:	mov	word ptr SAVED_SP, sp
+	mov	ax, word ptr OPTIONS
+	mov	word ptr REPORT_OPTIONS, ax
+	call	CREF_INIT
 	clc
 	retf
-L0000F:	mov	word ptr v_068E, sp
-	call	L00ACD
+FAR_QUEUE_XRF_FILE:	mov	word ptr SAVED_SP, sp
+	call	QUEUE_XRF_FILE
 	clc
 	retf
-L00018:	mov	word ptr v_068E, sp
+FAR_CREF:	mov	word ptr SAVED_SP, sp
 	call	cref
 	clc
 	retf
-L00021:	mov	word ptr v_068E, sp
-	call	L00AB2
+FAR_CREF_FINISH:	mov	word ptr SAVED_SP, sp
+	call	CREF_FINISH
 	clc
 	retf
-L0002A:	mov	word ptr v_06A0, 0
+NO_REF_FILE:	mov	word ptr REF_HANDLE, 0
 	retf
-L00031:	mov	word ptr v_06B4, bx
+BEGIN_REPORT:	mov	word ptr REPORT_TITLE, bx
 	xor	ax, ax
 	mov	cx, 1Ch
 	push	ds
 	pop	es
 	mov	di, 698h
 	rep stosb
-	mov	ax, word ptr v_0692
-	mov	word ptr v_06AC, ax
-	mov	ax, word ptr v_0694
-	mov	word ptr v_06AE, ax
-	mov	byte ptr v_06B0, 1
-	mov	word ptr v_06B6, 8
+	mov	ax, word ptr PAGE_LENGTH
+	mov	word ptr LINES_PER_PAGE, ax
+	mov	ax, word ptr PAGE_WIDTH
+	mov	word ptr COLUMNS, ax
+	mov	byte ptr PAGE_PENDING, 1
+	mov	word ptr TAB_WIDTH, 8
 	nosmart
-	call	far ptr L00732
+	call	far ptr HEAP_FREE_SPACE
 	smart
 	cmp	ax, 472h
 	jae	@@1
@@ -102,223 +101,223 @@ L00031:	mov	word ptr v_06B4, bx
 @@1:	mov	ax, 472h
 @@2:	mov	cx, ax
 	nosmart
-	call	far ptr L00749
+	call	far ptr HEAP_ALLOC
 	smart
-	mov	word ptr v_069A, ax
+	mov	word ptr REF_BUFFER_SEGMENT, ax
 	mov	es, ax
 	xor	ax, ax
 	xor	di, di
-	mov	word ptr v_069E, cx
+	mov	word ptr REF_BUFFER_SIZE, cx
 	shl	cx, 1
 	shl	cx, 1
 	shl	cx, 1
 	push	cx
 	shl	cx, 1
-	mov	word ptr v_069C, cx
+	mov	word ptr REF_BUFFER_END, cx
 	pop	cx
 	rep stosw
 	call	far ptr doscreate
 	jae	@@3
-	jmp	short L000EA
-@@3:	mov	word ptr v_06A0, bx
-	mov	word ptr v_0698, 720h
+	jmp	short REF_WRITE_FAILED
+@@3:	mov	word ptr REF_HANDLE, bx
+	mov	word ptr REF_BUFFER_POINTER, 720h
 	mov	si, 30Ah
-	call	L0044C
-	call	L004A4
+	call	INIT_COLUMNS
+	call	SET_COLUMN_WIDTHS
 	mov	di, 110h
-	mov	si, word ptr v_06B4
-	call	L002BE
+	mov	si, word ptr REPORT_TITLE
+	call	PUT_STRING
 	mov	cx, 8
 	mov	al, 20h
 	rep stosb
-	call	L00304
+	call	PUT_DATE
 	mov	al, 20h
 	stosb
-	call	L0031F
+	call	PUT_TIME
 	sub	di, 110h
 	mov	word ptr es:[108h], di
 	retf
-L000D3:	mov	bx, word ptr v_06A0
+CLOSE_REF_FILE:	mov	bx, word ptr REF_HANDLE
 	and	bx, bx
 	jne	@@1
 	retf
 @@1:	call	far ptr dosclose
-	mov	word ptr v_06A0, 0
-	jb	L000EA
+	mov	word ptr REF_HANDLE, 0
+	jb	REF_WRITE_FAILED
 	retf
-L000EA:	mov	byte ptr v_0696, 2
+REF_WRITE_FAILED:	mov	byte ptr ERROR_CODE, 2
 	stc
-	mov	sp, word ptr v_068E
+	mov	sp, word ptr SAVED_SP
 	retf
-L000F5:	call	L00538
+END_REPORT:	call	FLUSH_REF_BUFFER
 	push	cs
-	call	L000D3
+	call	CLOSE_REF_FILE
 	retf
-L000FD:	call	L001E0
-	call	L0024F
+GLOBAL_REPORT_HEADING:	call	GLOBAL_HEADING
+	call	PRINT_HEADING_LINE
 	retf
-L00104:	call	L001CD
+NEW_PAGE:	call	PAGE_BREAK
 	retf
-L00108:	call	L001F3
-	call	L0024F
+MODULE_REPORT_HEADING:	call	MODULE_HEADING
+	call	PRINT_HEADING_LINE
 	retf
-L0010F:	call	L001CD
+NEW_PAGE_2:	call	PAGE_BREAK
 	retf
-L00113:	mov	si, dx
+PUT_SYMBOL_NAME:	mov	si, dx
 	mov	bx, 0
-	call	L004FB
-	call	L002BE
-	call	L00504
+	call	COLUMN_START
+	call	PUT_STRING
+	call	COLUMN_END
 	retf
-L00122:	push	ax
-	call	L0020F
+PUT_DEFINITION:	push	ax
+	call	FLUSH_PENDING_LINE
 	mov	si, dx
 	mov	bx, 318h
-	call	L004FB
+	call	COLUMN_START
 	pop	ax
 	or	al, al
 	mov	ax, 2020h
 	je	@@1
 	mov	ax, 2023h
 @@1:	stosw
-	call	L002BE
+	call	PUT_STRING
 	mov	al, 3Ah
 	stosb
-	call	L0050C
+	call	COLUMN_APPEND
 	retf
-L00144:	mov	byte ptr v_06B2, al
+PUT_REFERENCES:	mov	byte ptr DEFINED_MARK, al
 @@3:	mov	bx, 318h
-	call	L004FB
+	call	COLUMN_START
 	cmp	di, 716h
 	ja	@@2
 	mov	ax, 2020h
 	stosw
-	cmp	byte ptr v_06B2, 0
+	cmp	byte ptr DEFINED_MARK, 0
 	je	@@1
 	mov	al, 23h
 	stosb
 @@1:	mov	cx, dx
-	call	L005A5
-	call	L0050C
+	call	PUT_NUMBER
+	call	COLUMN_APPEND
 	retf
 @@2:	push	dx
-	call	L00221
+	call	FLUSH_LINE
 	pop	dx
 	jmp	short @@3
-L00171:	call	L00221
+END_SYMBOL:	call	FLUSH_LINE
 	retf
-	inc	word ptr v_06A4
-	mov	word ptr v_06A2, 0
-	cmp	byte ptr v_06B0, 1
+	inc	word ptr PAGE_SECTION
+	mov	word ptr PAGE_NUMBER, 0
+	cmp	byte ptr PAGE_PENDING, 1
 	je	@@1
-	call	L001CD
+	call	PAGE_BREAK
 @@1:	retf
-L0018A:	cmp	byte ptr v_06B0, 0
+START_PAGE_IF_NEEDED:	cmp	byte ptr PAGE_PENDING, 0
 	je	@@1
 	push	si
-	mov	byte ptr v_06B0, 0
-	mov	word ptr v_06A6, 0
-	inc	word ptr v_06A2
-	call	L00492
-	call	L00540
+	mov	byte ptr PAGE_PENDING, 0
+	mov	word ptr LINE_NUMBER, 0
+	inc	word ptr PAGE_NUMBER
+	call	HEADER_WIDTH
+	call	REF_BUFFER_ROOM
 	mov	bx, 108h
-	call	L00343
+	call	PUT_COLUMN
 	mov	si, 328h
-	call	L002BE
-	call	L0032A
-	call	L002FF
+	call	PUT_STRING
+	call	PUT_PAGE_NUMBER
+	call	PUT_NEWLINE
 	mov	bx, 210h
-	call	L0033E
-	call	L002FF
-	add	word ptr v_06A6, 3
-	mov	word ptr v_0698, di
+	call	PUT_COLUMN_LEFT
+	call	PUT_NEWLINE
+	add	word ptr LINE_NUMBER, 3
+	mov	word ptr REF_BUFFER_POINTER, di
 	pop	si
 @@1:	ret
-L001CD:	mov	cx, 2
-	call	L00540
+PAGE_BREAK:	mov	cx, 2
+	call	REF_BUFFER_ROOM
 	mov	al, 12
 	stosb
-	mov	word ptr v_0698, di
-	mov	byte ptr v_06B0, 1
+	mov	word ptr REF_BUFFER_POINTER, di
+	mov	byte ptr PAGE_PENDING, 1
 	ret
-L001E0:	mov	bx, 0
+GLOBAL_HEADING:	mov	bx, 0
 	mov	si, offset s_Global_Symbol_Name
-	call	L0062E
-L001E9:	mov	bx, 318h
+	call	PUT_COLUMN_TEXT
+DEFINED_AT_HEADING:	mov	bx, 318h
 	mov	si, offset s_Cref_defined_at
-	call	L0062E
+	call	PUT_COLUMN_TEXT
 	ret
-L001F3:	push	dx
+MODULE_HEADING:	push	dx
 	mov	bx, 0
-	call	L004FB
+	call	COLUMN_START
 	mov	si, offset s_Module
-	call	L002BE
+	call	PUT_STRING
 	pop	si
-	call	L002BE
+	call	PUT_STRING
 	mov	si, offset s_Symbol_Name
-	call	L002BE
-	call	L00504
-	jmp	short L001E9
-L0020F:	push	dx
-	mov	es, word ptr v_069A
+	call	PUT_STRING
+	call	COLUMN_END
+	jmp	short DEFINED_AT_HEADING
+FLUSH_PENDING_LINE:	push	dx
+	mov	es, word ptr REF_BUFFER_SEGMENT
 	cmp	word ptr es:[318h], 0
 	je	@@1
-	call	L00221
+	call	FLUSH_LINE
 @@1:	pop	dx
 	ret
-L00221:	mov	es, word ptr v_069A
+FLUSH_LINE:	mov	es, word ptr REF_BUFFER_SEGMENT
 	mov	word ptr es:[31Ah], 320h
 	mov	si, 235h
-	call	L00296
-	jmp	L00518
-	call	L00479
-	call	L00540
+	call	PUT_WRAPPED_LINE
+	jmp	RESET_COLUMNS
+	call	LINE_WIDTH
+	call	REF_BUFFER_ROOM
 	mov	bx, 0
-	call	L00343
+	call	PUT_COLUMN
 	mov	bx, 318h
-	call	L0033E
-	call	L002FF
-	mov	word ptr v_0698, di
+	call	PUT_COLUMN_LEFT
+	call	PUT_NEWLINE
+	mov	word ptr REF_BUFFER_POINTER, di
 	ret
-L0024F:	mov	es, word ptr v_069A
-	cmp	byte ptr v_06B0, 1
+PRINT_HEADING_LINE:	mov	es, word ptr REF_BUFFER_SEGMENT
+	cmp	byte ptr PAGE_PENDING, 1
 	je	@@1
-	mov	ax, word ptr v_06A6
+	mov	ax, word ptr LINE_NUMBER
 	add	ax, 6
-	cmp	ax, word ptr v_06AC
+	cmp	ax, word ptr LINES_PER_PAGE
 	jbe	@@1
-	call	L001CD
-@@1:	call	L0018A
-	call	L00479
-	call	L00540
-	call	L002FF
+	call	PAGE_BREAK
+@@1:	call	START_PAGE_IF_NEEDED
+	call	LINE_WIDTH
+	call	REF_BUFFER_ROOM
+	call	PUT_NEWLINE
 	mov	bx, 0
-	call	L00343
+	call	PUT_COLUMN
 	mov	bx, 318h
-	call	L00343
-	call	L0043E
-	call	L002FF
-	call	L002FF
-	mov	word ptr v_0698, di
-	add	word ptr v_06A6, 3
-	jmp	L00518
-L00296:	call	L0018A
+	call	PUT_COLUMN
+	call	TRIM_TRAILING_SPACES
+	call	PUT_NEWLINE
+	call	PUT_NEWLINE
+	mov	word ptr REF_BUFFER_POINTER, di
+	add	word ptr LINE_NUMBER, 3
+	jmp	RESET_COLUMNS
+PUT_WRAPPED_LINE:	call	START_PAGE_IF_NEEDED
 	push	si
 	call	si
 	pop	si
-	inc	word ptr v_06A6
-	mov	ax, word ptr v_06A6
-	cmp	ax, word ptr v_06AC
+	inc	word ptr LINE_NUMBER
+	mov	ax, word ptr LINE_NUMBER
+	cmp	ax, word ptr LINES_PER_PAGE
 	jb	@@1
 	push	si
-	call	L001CD
+	call	PAGE_BREAK
 	pop	si
-@@1:	cmp	byte ptr v_06B1, 0
+@@1:	cmp	byte ptr LINE_WRAPPED, 0
 	je	@@2
-	mov	byte ptr v_06B1, 0
-	jmp	short L00296
+	mov	byte ptr LINE_WRAPPED, 0
+	jmp	short PUT_WRAPPED_LINE
 @@2:	ret
-L002BE:	mov	dx, di
+PUT_STRING:	mov	dx, di
 @@1:	lodsb
 	or	al, al
 	je	@@2
@@ -341,7 +340,7 @@ L002BE:	mov	dx, di
 	jmp	short @@5
 @@3:	mov	cx, di
 	sub	cx, dx
-	mov	ax, word ptr v_06B6
+	mov	ax, word ptr TAB_WIDTH
 @@4:	sub	cx, ax
 	jae	@@4
 	add	cx, ax
@@ -353,50 +352,50 @@ L002BE:	mov	dx, di
 @@6:	mov	cx, di
 	sub	cx, dx
 	ret
-L002FF:	mov	ax, 0A0Dh
+PUT_NEWLINE:	mov	ax, 0A0Dh
 	stosw
 	ret
-L00304:	push	es
+PUT_DATE:	push	es
 	push	di
 	call	far ptr dosdate
 	pop	di
 	pop	es
-L0030D:	push	cx
+PUT_DATE_PARTS:	push	cx
 	mov	cl, ch
-	call	L005DE
+	call	PUT_TWO_DIGITS
 	stosb
 	pop	cx
-	call	L005DE
+	call	PUT_TWO_DIGITS
 	stosb
 	mov	cl, dh
-	call	L005DE
+	call	PUT_TWO_DIGITS
 	ret
-L0031F:	push	es
+PUT_TIME:	push	es
 	push	di
 	call	far ptr dostime
 	pop	di
 	pop	es
-	jmp	short L0030D
-L0032A:	mov	cx, word ptr v_06A4
+	jmp	short PUT_DATE_PARTS
+PUT_PAGE_NUMBER:	mov	cx, word ptr PAGE_SECTION
 	jcxz	@@1
-	call	L005A5
+	call	PUT_NUMBER
 	mov	al, 2Dh
 	stosb
-@@1:	mov	cx, word ptr v_06A2
-	call	L005A5
+@@1:	mov	cx, word ptr PAGE_NUMBER
+	call	PUT_NUMBER
 	ret
-L0033E:	mov	bp, 0
-	jmp	short L00346
-L00343:	mov	bp, 1
-L00346:	mov	ax, es
+PUT_COLUMN_LEFT:	mov	bp, 0
+	jmp	short PUT_COLUMN_BODY
+PUT_COLUMN:	mov	bp, 1
+PUT_COLUMN_BODY:	mov	ax, es
 	mov	ds, ax
 	mov	si, word ptr [bx+2]
 	mov	cx, word ptr [bx]
 	mov	dx, word ptr [bx+4]
 	or	dx, dx
-	je	L0037D
+	je	PUT_COLUMN_DONE
 	cmp	cx, dx
-	ja	L00382
+	ja	PUT_COLUMN_BREAK
 	mov	ax, cx
 	rep movsb
 	cmp	bx, 318h
@@ -405,32 +404,32 @@ L00346:	mov	ax, es
 	jae	@@2
 @@1:	mov	word ptr [bx], cx
 @@2:	cmp	bp, 0
-	je	L0037D
+	je	PUT_COLUMN_DONE
 	mov	cx, word ptr [bx+4]
 	sub	cx, ax
 	add	cx, word ptr [bx+6]
-L00379:	mov	al, 20h
+PUT_COLUMN_PAD:	mov	al, 20h
 	rep stosb
-L0037D:	mov	ax, ss
+PUT_COLUMN_DONE:	mov	ax, ss
 	mov	ds, ax
 	ret
-L00382:	mov	cx, dx
+PUT_COLUMN_BREAK:	mov	cx, dx
 	add	si, dx
 	inc	cx
-	jmp	short L0038F
-L00389:	dec	si
+	jmp	short PUT_COLUMN_SCAN
+PUT_COLUMN_BACK:	dec	si
 	cmp	byte ptr [si], 2Ch
-	je	L003F9
-L0038F:	cmp	byte ptr [si], 20h
-	je	L003A5
+	je	PUT_COLUMN_AFTER_COMMA
+PUT_COLUMN_SCAN:	cmp	byte ptr [si], 20h
+	je	PUT_COLUMN_SPLIT
 	cmp	byte ptr [si], 28h
-	je	L003A5
+	je	PUT_COLUMN_SPLIT
 	cmp	byte ptr [si], 5Bh
-	je	L003A5
+	je	PUT_COLUMN_SPLIT
 	cmp	byte ptr [si], 2Bh
-	loopne	L00389
-	jcxz	L003FC
-L003A5:	mov	cx, si
+	loopne	PUT_COLUMN_BACK
+	jcxz	PUT_COLUMN_WHOLE
+PUT_COLUMN_SPLIT:	mov	cx, si
 	mov	si, word ptr [bx+2]
 	sub	cx, si
 	sub	dx, cx
@@ -445,11 +444,11 @@ L003A5:	mov	cx, si
 @@2:	mov	cx, dx
 	mov	al, 20h
 	rep stosb
-L003C4:	sub	si, word ptr [bx+2]
+PUT_COLUMN_CONTINUE:	sub	si, word ptr [bx+2]
 	add	word ptr [bx+2], si
 	sub	word ptr [bx], si
 	mov	cx, word ptr [bx+6]
-	je	L00379
+	je	PUT_COLUMN_PAD
 	jcxz	@@1
 	mov	al, 2Bh
 	stosb
@@ -466,22 +465,22 @@ L003C4:	sub	si, word ptr [bx+2]
 	stc
 	mov	ax, ss
 	mov	ds, ax
-	mov	byte ptr v_06B1, 1
+	mov	byte ptr LINE_WRAPPED, 1
 	ret
-L003F9:	inc	si
-	jmp	short L003A5
-L003FC:	mov	cx, dx
+PUT_COLUMN_AFTER_COMMA:	inc	si
+	jmp	short PUT_COLUMN_SPLIT
+PUT_COLUMN_WHOLE:	mov	cx, dx
 	rep movsb
-	jmp	short L003C4
+	jmp	short PUT_COLUMN_CONTINUE
 	mov	ax, es
 	mov	ds, ax
 	mov	si, word ptr [bx+2]
 	mov	cx, word ptr [bx]
 	mov	dx, word ptr [bx+4]
 	or	dx, dx
-	je	L0042A
+	je	PUT_FIELD_DONE
 	cmp	cx, dx
-	ja	L00433
+	ja	PUT_FIELD_TRUNCATE
 	sub	dx, cx
 	xchg	dx, cx
 	mov	al, 20h
@@ -489,20 +488,20 @@ L003FC:	mov	cx, dx
 	mov	cx, dx
 	rep movsb
 	clc
-L00423:	mov	al, 20h
+PUT_FIELD_PAD:	mov	al, 20h
 	mov	cx, word ptr [bx+6]
 	rep stosb
-L0042A:	mov	word ptr [bx], 0
+PUT_FIELD_DONE:	mov	word ptr [bx], 0
 	mov	ax, ss
 	mov	ds, ax
 	ret
-L00433:	sub	cx, dx
+PUT_FIELD_TRUNCATE:	sub	cx, dx
 	add	si, cx
 	mov	cx, dx
 	rep movsb
 	stc
-	jmp	short L00423
-L0043E:	mov	cx, di
+	jmp	short PUT_FIELD_PAD
+TRIM_TRAILING_SPACES:	mov	cx, di
 	jcxz	@@1
 	dec	di
 	std
@@ -512,7 +511,7 @@ L0043E:	mov	cx, di
 	inc	di
 	inc	di
 @@1:	ret
-L0044C:	mov	es, word ptr v_069A
+INIT_COLUMNS:	mov	es, word ptr REF_BUFFER_SEGMENT
 @@1:	xor	ax, ax
 	mov	bx, word ptr [si]
 	cmp	bx, -1
@@ -528,26 +527,26 @@ L0044C:	mov	es, word ptr v_069A
 	add	si, 4
 	jmp	short @@1
 @@2:	ret
-L00479:	call	L00485
+LINE_WIDTH:	call	NAME_COLUMN_WIDTH
 	add	cx, word ptr es:[31Ch]
 	add	cx, 4
 	ret
-L00485:	mov	es, word ptr v_069A
+NAME_COLUMN_WIDTH:	mov	es, word ptr REF_BUFFER_SEGMENT
 	add	cx, word ptr es:[4]
 	add	cx, 2
 	ret
-L00492:	mov	es, word ptr v_069A
+HEADER_WIDTH:	mov	es, word ptr REF_BUFFER_SEGMENT
 	mov	cx, word ptr es:[10Ch]
 	add	cx, word ptr es:[210h]
 	add	cx, 20h
 	ret
-L004A4:	mov	si, 31Ch
-	mov	es, word ptr v_069A
+SET_COLUMN_WIDTHS:	mov	si, 31Ch
+	mov	es, word ptr REF_BUFFER_SEGMENT
 	xor	di, di
 @@3:	cmp	word ptr [si+2], -1
 	je	@@4
 	mov	bx, 64h
-	mov	ax, word ptr v_06AE
+	mov	ax, word ptr COLUMNS
 	mul	bx
 	div	word ptr [si+2]
 	xor	bx, bx
@@ -566,7 +565,7 @@ L004A4:	mov	si, 31Ch
 @@4:	mov	cl, byte ptr [si+4]
 	xor	ch, ch
 	add	di, cx
-	mov	ax, word ptr v_06AE
+	mov	ax, word ptr COLUMNS
 	sub	ax, di
 	jb	@@5
 	mov	cl, byte ptr [si+5]
@@ -576,43 +575,43 @@ L004A4:	mov	si, 31Ch
 @@6:	mov	bx, word ptr [si]
 	mov	word ptr es:[bx+4], ax
 	ret
-L004FB:	mov	es, word ptr v_069A
+COLUMN_START:	mov	es, word ptr REF_BUFFER_SEGMENT
 	mov	di, word ptr es:[bx+2]
 	ret
-L00504:	sub	di, word ptr es:[bx+2]
+COLUMN_END:	sub	di, word ptr es:[bx+2]
 	mov	word ptr es:[bx], di
 	ret
-L0050C:	sub	di, word ptr es:[bx+2]
+COLUMN_APPEND:	sub	di, word ptr es:[bx+2]
 	add	word ptr es:[bx], di
 	add	word ptr es:[bx+2], di
 	ret
-L00518:	mov	es, word ptr v_069A
+RESET_COLUMNS:	mov	es, word ptr REF_BUFFER_SEGMENT
 	xor	ax, ax
-	mov	byte ptr v_06B1, al
+	mov	byte ptr LINE_WRAPPED, al
 	mov	word ptr es:[0], ax
 	mov	word ptr es:[2], 8
 	mov	word ptr es:[318h], ax
 	mov	word ptr es:[31Ah], 320h
 	ret
-L00538:	mov	cx, word ptr v_069C
+FLUSH_REF_BUFFER:	mov	cx, word ptr REF_BUFFER_END
 	sub	cx, 720h
-L00540:	les	di, dword ptr v_0698
+REF_BUFFER_ROOM:	les	di, dword ptr REF_BUFFER_POINTER
 	add	cx, di
-	cmp	cx, word ptr v_069C
+	cmp	cx, word ptr REF_BUFFER_END
 	jbe	@@2
-	mov	cx, word ptr v_0698
+	mov	cx, word ptr REF_BUFFER_POINTER
 	sub	cx, 720h
-	mov	ax, word ptr v_069A
+	mov	ax, word ptr REF_BUFFER_SEGMENT
 	mov	dx, 720h
-	mov	bx, word ptr v_06A0
+	mov	bx, word ptr REF_HANDLE
 	call	far ptr doswrite
 	jae	@@1
-	jmp	L000EA
-@@1:	mov	es, word ptr v_069A
+	jmp	REF_WRITE_FAILED
+@@1:	mov	es, word ptr REF_BUFFER_SEGMENT
 	mov	di, 720h
-	mov	word ptr v_0698, di
+	mov	word ptr REF_BUFFER_POINTER, di
 @@2:	ret
-	call	L004FB
+	call	COLUMN_START
 	cmp	cl, 0FFh
 	jne	@@3
 	not	ax
@@ -623,34 +622,34 @@ L00540:	les	di, dword ptr v_0698
 	mov	al, 2Dh
 	stosb
 	pop	ax
-@@3:	mov	word ptr v_06A8, ax
+@@3:	mov	word ptr REF_WRITTEN, ax
 	mov	cx, 2
 	or	dx, dx
 	je	@@4
-	mov	word ptr v_06AA, dx
+	mov	word ptr REF_WRITE_OFFSET, dx
 	add	cx, cx
 @@4:	mov	si, 6A8h
-	call	L00607
-	call	L0050C
+	call	PUT_HEX_BYTES
+	call	COLUMN_APPEND
 	ret
-L005A5:	push	ax
+PUT_NUMBER:	push	ax
 	push	si
 	mov	ah, 30h
 	mov	si, 2710h
-	call	L005CC
+	call	PUT_DIGIT
 	mov	si, 3E8h
-	call	L005CC
+	call	PUT_DIGIT
 	mov	si, 64h
-	call	L005CC
+	call	PUT_DIGIT
 	mov	si, 10
-	call	L005CC
+	call	PUT_DIGIT
 	mov	si, 1
 	mov	ah, 0FFh
-	call	L005CC
+	call	PUT_DIGIT
 	pop	si
 	pop	ax
 	ret
-L005CC:	mov	al, 2Fh
+PUT_DIGIT:	mov	al, 2Fh
 @@1:	inc	al
 	sub	cx, si
 	jae	@@1
@@ -660,7 +659,7 @@ L005CC:	mov	al, 2Fh
 	mov	ah, 0FFh
 	stosb
 @@2:	ret
-L005DE:	push	ax
+PUT_TWO_DIGITS:	push	ax
 	push	si
 	mov	ah, 30h
 	cmp	cl, 63h
@@ -668,9 +667,9 @@ L005DE:	push	ax
 	mov	ch, 0
 	mov	ah, 0FFh
 	mov	si, 10
-	call	L005CC
+	call	PUT_DIGIT
 	mov	si, 1
-	call	L005CC
+	call	PUT_DIGIT
 @@1:	pop	si
 	pop	ax
 	ret
@@ -682,11 +681,11 @@ L005DE:	push	ax
 	loope	@@2
 	inc	cx
 	inc	si
-	jmp	short L0060B
-L00607:	add	si, cx
+	jmp	short PUT_HEX_BYTE
+PUT_HEX_BYTES:	add	si, cx
 	dec	si
-L0060A:	std
-L0060B:	lodsb
+PUT_HEX_LOOP:	std
+PUT_HEX_BYTE:	lodsb
 	cld
 	push	ax
 	shr	al, 1
@@ -696,7 +695,7 @@ L0060B:	lodsb
 	call	@@1
 	pop	ax
 	call	@@1
-	loop	L0060A
+	loop	PUT_HEX_LOOP
 	ret
 @@1:	and	al, 15
 	cmp	al, 10
@@ -707,23 +706,23 @@ L0060B:	lodsb
 @@2:	add	al, 37h
 	stosb
 	ret
-L0062E:	call	L004FB
-	call	L002BE
-	jmp	L00504
-L00637:	xor	ax, ax
-	mov	word ptr v_06DA, ax
-	mov	word ptr v_06DC, ax
-	mov	word ptr v_06DE, 0FFFFh
+PUT_COLUMN_TEXT:	call	COLUMN_START
+	call	PUT_STRING
+	jmp	COLUMN_END
+XRF_LIST_INIT:	xor	ax, ax
+	mov	word ptr XRF_FIRST, ax
+	mov	word ptr XRF_LAST, ax
+	mov	word ptr XRF_HANDLE, 0FFFFh
 	ret
-L00646:	mov	bx, word ptr v_06DE
+CLOSE_XRF_FILE:	mov	bx, word ptr XRF_HANDLE
 	cmp	bx, -1
 	je	@@1
-	mov	word ptr v_06DE, 0FFFFh
+	mov	word ptr XRF_HANDLE, 0FFFFh
 	call	far ptr dosclose
 @@1:	ret
-L0065B:	stc
+RECLAIM_NONE:	stc
 	ret
-L0065D:	mov	cx, word ptr v_06DA
+FOR_EACH_XRF_FILE:	mov	cx, word ptr XRF_FIRST
 @@1:	jcxz	@@2
 	mov	es, cx
 	push	es
@@ -734,7 +733,7 @@ L0065D:	mov	cx, word ptr v_06DA
 	mov	cx, word ptr es:[2]
 	jmp	short @@1
 @@2:	ret
-L00673:	mov	di, dx
+ADD_XRF_FILE:	mov	di, dx
 	push	ss
 	pop	es
 	mov	cx, 0FFFFh
@@ -751,28 +750,28 @@ L00673:	mov	di, dx
 	push	cx
 	mov	cx, ax
 	nosmart
-	call	far ptr L00902
+	call	far ptr HEAP_ALLOC_UPTO
 	smart
 	pop	cx
 	mov	es, ax
 	mov	di, 4
 	mov	si, dx
 	rep movsb
-	mov	cx, word ptr v_06DC
+	mov	cx, word ptr XRF_LAST
 	mov	dx, es
-	mov	word ptr v_06DC, dx
+	mov	word ptr XRF_LAST, dx
 	mov	word ptr es:[0], cx
 	mov	word ptr es:[2], 0
 	jcxz	@@1
 	push	ds
 	mov	ds, cx
-	mov	word ptr v_0002, dx
+	mov	word ptr ds:[2], dx
 	pop	ds
 	jmp	short @@2
-@@1:	mov	word ptr v_06DA, dx
+@@1:	mov	word ptr XRF_FIRST, dx
 @@2:	ret
-L006C7:	call	L00646
-	mov	word ptr v_06E0, es
+OPEN_XRF_FILE:	call	CLOSE_XRF_FILE
+	mov	word ptr XRF_NAME_SEGMENT, es
 	push	es
 	pop	ds
 	mov	dx, 4
@@ -781,29 +780,29 @@ L006C7:	call	L00646
 	mov	ax, ss
 	mov	ds, ax
 	jb	@@1
-	mov	word ptr v_06DE, bx
+	mov	word ptr XRF_HANDLE, bx
 	clc
 @@1:	ret
-L006E6:	mov	dx, 6E2h
+READ_XRF_RECORD:	mov	dx, 6E2h
 	mov	cx, 3
-	mov	bx, word ptr v_06DE
+	mov	bx, word ptr XRF_HANDLE
 	mov	ax, ds
 	call	far ptr dosread
-	jb	L0071E
+	jb	READ_XRF_RETURN
 	cmp	ax, cx
-	jb	L0071E
-	mov	cx, word ptr v_06E3
+	jb	READ_XRF_RETURN
+	mov	cx, word ptr XRF_RECORD_LENGTH
 	cmp	cx, 401h
 	cmc
-	jb	L0071E
+	jb	READ_XRF_RETURN
 	mov	dx, 6E5h
 	mov	ax, ds
 	call	far ptr dosread
-	jb	L0071E
+	jb	READ_XRF_RETURN
 	cmp	ax, cx
-	jb	L0071E
+	jb	READ_XRF_RETURN
 	mov	si, 6E5h
-	mov	al, byte ptr v_06E2
-L0071E:	ret
+	mov	al, byte ptr XRF_RECORD_TYPE
+READ_XRF_RETURN:	ret
 CODE	ends
 	end
