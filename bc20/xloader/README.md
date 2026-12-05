@@ -93,7 +93,7 @@ The sources are a first draft, thinner than the loaders':
   names. The generator also follows BCC's switch statements (exegen.py's `SWITCHES`): each
   table of case addresses becomes data and its cases are traced; and functions reached only
   through pointers, the raw runs an earlier draft left that begin with a C prologue
-  (tools/gen/bccx_raw.json). About 5,000 raw-byte lines are left, 2,600 of them data and the
+  (tools/gen/bccx_raw.json). About 4,700 raw-byte lines are left, 2,600 of them data and the
   rest overlay stubs, other tables and unreached code.
 - Next: decode both against the real-mode sources they were built from.
 

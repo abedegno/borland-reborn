@@ -18,89 +18,21 @@ L0A12D:	and	al, 0F8h	;@0A12D
 	pop	si	;@0A148
 	pop	bp	;@0A149
 	retf	4	;@0A14A
-	push	bp	;@0A14D
-	mov	bp, sp	;@0A14E
-	sub	sp, 0Ah	;@0A150
-	push	si	;@0A153
-	push	di	;@0A154
-	push	ds	;@0A155
-	lds	si, dword ptr [bp+0Ah]	;@0A156
-	lea	di, [bp-0Ah]	;@0A159
-	push	ss	;@0A15C
-	pop	es	;@0A15D
-	mov	cx, 5	;@0A15E
-	cld	;@0A161
-	rep movsw	;@0A162
-	pop	ds	;@0A164
-	push	ss	;@0A165
-	lea	ax, [bp-0Ah]	;@0A166
-	push	ax	;@0A169
-	push	cs	;@0A16A
-	db	0E8h, 89h, 0FFh	; call L181B0+8007	;@0A16B
-	mov	ax, word ptr [bp-9]	;@0A16E
-	mov	di, word ptr [bp-7]	;@0A171
-	mov	cx, word ptr [bp-5]	;@0A174
-	mov	dl, byte ptr [bp-3]	;@0A177
-	mov	bx, word ptr [bp-2]	;@0A17A
-	and	bx, 7FFFh	;@0A17D
-	cmp	bx, 7FFFh	;@0A181
-	je	@@4	;@0A185
-	add	bx, 0C400h	;@0A187
-	jle	@@3	;@0A18B
-	cmp	bx, 7FFh	;@0A18D
-	jge	@@5	;@0A191
-	shl	dl, 1	;@0A193
-	shr	bx, 1	;@0A195
-	rcr	dl, 1	;@0A197
-	or	al, bh	;@0A199
-	mov	dh, bl	;@0A19B
-	mov	bx, di	;@0A19D
-	shr	di, 1	;@0A19F
-	rcr	ax, 1	;@0A1A1
-	rcr	dx, 1	;@0A1A3
-	rcr	cx, 1	;@0A1A5
-	rcr	bx, 1	;@0A1A7
-	shr	di, 1	;@0A1A9
-	rcr	ax, 1	;@0A1AB
-	rcr	dx, 1	;@0A1AD
-	rcr	cx, 1	;@0A1AF
-	rcr	bx, 1	;@0A1B1
-	shl	word ptr [bp-2], 1	;@0A1B3
-	adc	al, 0	;@0A1B6
-	shr	di, 1	;@0A1B8
-	rcr	ax, 1	;@0A1BA
-	rcr	dx, 1	;@0A1BC
-	rcr	cx, 1	;@0A1BE
-	rcr	bx, 1	;@0A1C0
-@@2:	les	di, dword ptr [bp+6]	;@0A1C2
-	cld	;@0A1C5
-	stosw	;@0A1C6
-	xchg	ax, bx	;@0A1C7
-	stosw	;@0A1C8
-	xchg	ax, cx	;@0A1C9
-	stosw	;@0A1CA
-	xchg	ax, dx	;@0A1CB
-	stosw	;@0A1CC
-	jmp	short @@7	;@0A1CD
-@@3:	mov	dx, 0	;@0A1CF
-	jmp	short @@6	;@0A1D2
-@@4:	and	dx, 7Fh	;@0A1D4
-	shr	dx, 1	;@0A1D7
-	shr	dx, 1	;@0A1D9
-	or	dx, -20h	;@0A1DB
-	jmp	short @@6	;@0A1DE
-@@5:	mov	dx, 0FFE0h	;@0A1E0
-@@6:	shl	word ptr [bp-2], 1	;@0A1E3
-	rcr	dx, 1	;@0A1E6
-	sub	cx, cx	;@0A1E8
-	mov	bx, cx	;@0A1EA
-	mov	ax, cx	;@0A1EC
-	jmp	@@2	;@0A1EE
-@@7:	pop	di	;@0A1F0
-	pop	si	;@0A1F1
-	mov	sp, bp	;@0A1F2
-	pop	bp	;@0A1F4
-	retf	8	;@0A1F5
+	db	55h, 8Bh, 0ECh, 83h, 0ECh, 0Ah, 56h, 57h, 1Eh, 0C5h, 76h, 0Ah	;@0A14D
+	db	8Dh, 7Eh, 0F6h, 16h, 7, 0B9h, 5, 0, 0FCh, 0F3h, 0A5h, 1Fh, 16h
+	db	8Dh, 46h, 0F6h, 50h, 0Eh, 0E8h, 89h, 0FFh, 8Bh, 46h, 0F7h, 8Bh
+	db	7Eh, 0F9h, 8Bh, 4Eh, 0FBh, 8Ah, 56h, 0FDh, 8Bh, 5Eh, 0FEh, 81h
+	db	0E3h, 0FFh, 7Fh, 81h, 0FBh, 0FFh, 7Fh, 74h, 4Dh, 81h, 0C3h, 0
+	db	0C4h, 7Eh, 42h, 81h, 0FBh, 0FFh, 7, 7Dh, 4Dh, 0D0h, 0E2h, 0D1h
+	db	0EBh, 0D0h, 0DAh, 0Ah, 0C7h, 8Ah, 0F3h, 8Bh, 0DFh, 0D1h, 0EFh
+	db	0D1h, 0D8h, 0D1h, 0DAh, 0D1h, 0D9h, 0D1h, 0DBh, 0D1h, 0EFh, 0D1h
+	db	0D8h, 0D1h, 0DAh, 0D1h, 0D9h, 0D1h, 0DBh, 0D1h, 66h, 0FEh, 14h
+	db	0, 0D1h, 0EFh, 0D1h, 0D8h, 0D1h, 0DAh, 0D1h, 0D9h, 0D1h, 0DBh
+	db	0C4h, 7Eh, 6, 0FCh, 0ABh, 93h, 0ABh, 91h, 0ABh, 92h, 0ABh, 0EBh
+	db	21h, 0BAh, 0, 0, 0EBh, 0Fh, 83h, 0E2h, 7Fh, 0D1h, 0EAh, 0D1h, 0EAh
+	db	83h, 0CAh, 0E0h, 0EBh, 3, 0BAh, 0E0h, 0FFh, 0D1h, 66h, 0FEh, 0D1h
+	db	0DAh, 2Bh, 0C9h, 8Bh, 0D9h, 8Bh, 0C1h, 0EBh, 0D2h, 5Fh, 5Eh, 8Bh
+	db	0E5h, 5Dh, 0CAh, 8, 0
 RTL_INT64_TO_LDOUBLE:	push	bp	;@0A1F8
 	mov	bp, sp	;@0A1F9
 	push	si	;@0A1FB
@@ -240,10 +172,27 @@ Y0A2F0	segment para public 'CODE'
 	db	0ECh, 8, 8Bh, 46h, 0Ah, 89h, 46h, 0F8h, 8Bh, 46h, 0Ch, 89h, 46h
 	db	0FAh, 99h, 89h, 56h, 0FCh, 89h, 56h, 0FEh, 16h, 8Dh, 46h, 0F8h
 	db	50h, 0FFh, 76h, 8, 0FFh, 76h, 6, 0Eh, 0E8h, 6Fh, 0FEh, 8Bh, 0E5h
-	db	5Dh, 0CAh, 8, 0, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 8Bh, 46h, 0Ah, 89h
-	db	46h, 0F8h, 8Bh, 46h, 0Ch, 89h, 46h, 0FAh, 2Bh, 0C0h, 89h, 46h
-	db	0FCh, 89h, 46h, 0FEh, 16h, 8Dh, 46h, 0F8h, 50h, 0FFh, 76h, 8, 0FFh
-	db	76h, 6, 0Eh, 0E8h, 40h, 0FEh, 8Bh, 0E5h, 5Dh, 0CAh, 8, 0
+	db	5Dh, 0CAh, 8, 0
+	push	bp	;@0A38F
+	mov	bp, sp	;@0A390
+	sub	sp, 8	;@0A392
+	mov	ax, word ptr [bp+0Ah]	;@0A395
+	mov	word ptr [bp-8], ax	;@0A398
+	mov	ax, word ptr [bp+0Ch]	;@0A39B
+	mov	word ptr [bp-6], ax	;@0A39E
+	sub	ax, ax	;@0A3A1
+	mov	word ptr [bp-4], ax	;@0A3A3
+	mov	word ptr [bp-2], ax	;@0A3A6
+	push	ss	;@0A3A9
+	lea	ax, [bp-8]	;@0A3AA
+	push	ax	;@0A3AD
+	push	word ptr [bp+8]	;@0A3AE
+	push	word ptr [bp+6]	;@0A3B1
+	push	cs	;@0A3B4
+	db	0E8h, 40h, 0FEh	; call L181B0+8264	;@0A3B5
+	mov	sp, bp	;@0A3B8
+	pop	bp	;@0A3BA
+	retf	8	;@0A3BB
 RTL_LDOUBLE_SCALE_POW10:	push	bp	;@0A3BE
 	mov	bp, sp	;@0A3BF
 	sub	sp, 0Ah	;@0A3C1

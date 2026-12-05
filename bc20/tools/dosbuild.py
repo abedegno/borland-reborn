@@ -22,7 +22,7 @@ class DosError(Exception):
     pass
 
 
-def run(out, args, timeout=600):
+def run(out, args, timeout=1800):
     shutil.rmtree(out, ignore_errors=True)
     r = subprocess.run(['node', DOSRUN, out, '-t', str(timeout)] + args, capture_output=True, text=True)
     log = os.path.join(out, 'RUN.LOG')
