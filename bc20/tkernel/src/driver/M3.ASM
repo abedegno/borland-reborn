@@ -1247,10 +1247,10 @@ MACHINE_INIT:	push	ax	;@054E8
 	iret	;@05570
 @@2:	test	word ptr cs:MACHINE_DATA+35, 2	;@05571
 	je	@@3	;@05578
-	db	0E8h, 0CCh, 2	; call SAVE_IRQ_MASKS	;@0557A
+	call	SAVE_IRQ_MASKS	;@0557A
 @@3:	test	word ptr cs:MACHINE_DATA+35, 4	;@0557D
 	je	@@4	;@05584
-	db	0E8h, 0DCh, 2	; call MASK_ALL_IRQS	;@05586
+	call	MASK_ALL_IRQS	;@05586
 @@4:	mov	al, byte ptr cs:MACHINE_DATA+34	;@05589
 	cmp	al, 4	;@0558D
 	jne	@@5	;@0558F
@@ -1258,25 +1258,25 @@ MACHINE_INIT:	push	ax	;@054E8
 	jmp	@@11	;@05594
 @@5:	cmp	al, 1	;@05597
 	jne	@@6	;@05599
-	db	0E9h, 8Dh, 1	; jmp SHUTDOWN_RESET_3	;@0559B
+	jmp	SHUTDOWN_RESET_3	;@0559B
 	jmp	@@11	;@0559E
 @@6:	cmp	al, 2	;@055A1
 	jne	@@7	;@055A3
-	db	0E9h, 27h, 1	; jmp SHUTDOWN_RESET_2	;@055A5
+	jmp	SHUTDOWN_RESET_2	;@055A5
 	jmp	@@11	;@055A8
 @@7:	cmp	al, 3	;@055AB
 	jne	@@8	;@055AD
-	db	0E9h, 0B6h, 1	; jmp SHUTDOWN_RESET_4	;@055AF
+	jmp	SHUTDOWN_RESET_4	;@055AF
 	jmp	@@11	;@055B2
 @@8:	cmp	al, 5	;@055B5
 	jne	@@9	;@055B7
-	db	0E9h, 0EAh, 1	; jmp CMOS_SHUTDOWN	;@055B9
+	jmp	CMOS_SHUTDOWN	;@055B9
 	jmp	@@11	;@055BC
 @@9:	cmp	al, 7	;@055BF
 	jne	@@10	;@055C1
-	db	0E9h, 0D9h, 0	; jmp SHUTDOWN_RETURN	;@055C3
+	jmp	SHUTDOWN_RETURN	;@055C3
 	db	0EBh, 4, 90h	;@055C6
-@@10:	db	0E9h, 5Fh, 1	; jmp SHUTDOWN_RESET_3	;@055C9
+@@10:	jmp	SHUTDOWN_RESET_3	;@055C9
 @@11:	mov	ax, 10h	;@055CC
 	mov	ds, ax	;@055CF
 	mov	es, ax	;@055D1
@@ -1287,8 +1287,7 @@ MACHINE_INIT:	push	ax	;@054E8
 	sgdt	fword ptr ds:[16Fh]	;@055DD
 	cmp	word ptr ds:[4Dh], 0	;@055E2
 	je	@@12	;@055E7
-	db	0EBh, 41h	; jmp SHUTDOWN_RESET	;@055E9
-	db	90h	;@055EB
+	jmp	SHUTDOWN_RESET	;@055E9
 @@12:	test	word ptr cs:MACHINE_DATA+37, 60h	;@055EC
 	je	@@15	;@055F3
 	mov	dx, 31B0h	;@055F5

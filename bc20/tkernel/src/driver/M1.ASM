@@ -60,7 +60,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ds, ax	;@09FCA
 	mov	ax, es	;@09FCC
 	mov	word ptr ds:[21Fh], ax	;@09FCE
-	db	0E8h, 0D9h, 2	; call IS_KERNEL_INSTALLED	;@09FD1
+	call	IS_KERNEL_INSTALLED	;@09FD1
 	jae	@@1	;@09FD4
 	mov	ax, 1	;@09FD6
 	jmp	@@2	;@09FD9
@@ -71,9 +71,9 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	jmp	@@7	;@09FE6
 @@3:	cmp	ax, 0FFFFh	;@09FE9
 	jne	@@6	;@09FEC
-	db	0E8h, 0BCh, 2	; call IS_KERNEL_INSTALLED	;@09FEE
+	call	IS_KERNEL_INSTALLED	;@09FEE
 	jb	@@4	;@09FF1
-	db	0E8h, 7Eh, 3	; call KERNEL_DEVICE_IOCTL	;@09FF3
+	call	KERNEL_DEVICE_IOCTL	;@09FF3
 	jmp	@@5	;@09FF6
 @@4:	sub	sp, 4	;@09FF9
 	push	bp	;@09FFC
@@ -275,7 +275,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	pop	ax	;@0A16C
 	pop	dx	;@0A16D
 	pop	ds	;@0A16E
-@@17:	db	0E8h, 3Bh, 1	; call IS_KERNEL_INSTALLED	;@0A16F
+@@17:	call	IS_KERNEL_INSTALLED	;@0A16F
 	push	ax	;@0A172
 	jb	@@18	;@0A173
 	sub	sp, 4	;@0A175
@@ -303,9 +303,9 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	pop	ax	;@0A1BE
 	cmp	byte ptr [si+6Ch], 0	;@0A1BF
 	je	@@20	;@0A1C3
-	db	0E8h, 13h, 1	; call SAVE_DEVICE_LINK	;@0A1C5
+	call	SAVE_DEVICE_LINK	;@0A1C5
 	jmp	@@21	;@0A1C8
-@@20:	db	0E8h, 7Eh, 1	; call HOOK_INT2F	;@0A1CB
+@@20:	call	HOOK_INT2F	;@0A1CB
 @@21:	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A1CE
 	jne	@@22	;@0A1D4
 	sub	sp, 4	;@0A1D6
@@ -356,8 +356,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	jne	@@1	;@0A24C
 	mov	ah, 1	;@0A24E
 	mov	bx, 0FFFFh	;@0A250
-	db	0EBh, 4Ch	; jmp @@5	;@0A253
-	db	90h	;@0A255
+	jmp	@@5	;@0A253
 @@1:	mov	ax, seg DRIVER_HEADER	;@0A256
 	mov	ds, ax	;@0A259
 	xor	ax, ax	;@0A25B
@@ -384,11 +383,10 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	jne	@@3	;@0A28D
 	jmp	@@4	;@0A28F
 @@3:	stc	;@0A292
-	db	0EBh, 0Dh	; jmp @@6	;@0A293
-	db	90h	;@0A295
+	jmp	@@6	;@0A293
 @@4:	xor	ax, ax	;@0A296
 	db	81h, 0FAh, 5Ah, 0	; cmp dx, 5Ah	;@0A298
-	db	74h, 3	; je @@5	;@0A29C
+	je	@@5	;@0A29C
 	mov	ax, 1	;@0A29E
 @@5:	clc	;@0A2A1
 @@6:	mov	ah, byte ptr [bp-2]	;@0A2A2
@@ -421,7 +419,7 @@ RESIDENT_REPLY	db	18h dup (0)	;@0A2C3
 
 ; SAVE_DEVICE_LINK: the device header's link at ES:BX saved ([50h]) and pointed at the driver.
 SAVE_DEVICE_LINK:	push	es	;@0A2DB
-	db	0E8h, 6Eh, 1	; call FIND_NUL_DEVICE	;@0A2DC
+	call	FIND_NUL_DEVICE	;@0A2DC
 	mov	ax, seg DRIVER_HEADER	;@0A2DF
 	mov	ds, ax	;@0A2E2
 	mov	ax, word ptr es:[bx]	;@0A2E4
@@ -443,7 +441,7 @@ FIND_DRIVER_IN_CHAIN:	push	es	;@0A301
 	push	bx	;@0A304
 	push	dx	;@0A305
 	push	si	;@0A306
-	db	0E8h, 43h, 1	; call FIND_NUL_DEVICE	;@0A307
+	call	FIND_NUL_DEVICE	;@0A307
 @@1:	mov	si, es	;@0A30A
 	mov	ds, si	;@0A30C
 	mov	si, bx	;@0A30E
@@ -451,13 +449,13 @@ FIND_DRIVER_IN_CHAIN:	push	es	;@0A301
 	mov	bx, word ptr es:[bx]	;@0A314
 	mov	es, ax	;@0A317
 	cmp	bx, -1	;@0A319
-	db	74h, 27h	; je @@2	;@0A31C
+	je	@@2	;@0A31C
 	db	26h, 81h, 0BFh, 13h, 0, 49h, 41h	; cmp word ptr es:[bx+13h], 4149h	;@0A31E
-	db	75h, 0E3h	; jne @@1	;@0A325
+	jne	@@1	;@0A325
 	db	26h, 81h, 0BFh, 15h, 0, 42h, 48h	; cmp word ptr es:[bx+15h], 4842h	;@0A327
-	db	75h, 0DAh	; jne @@1	;@0A32E
+	jne	@@1	;@0A32E
 	db	26h, 81h, 0BFh, 17h, 0, 50h, 55h	; cmp word ptr es:[bx+17h], 5550h	;@0A330
-	db	75h, 0D1h	; jne @@1	;@0A337
+	jne	@@1	;@0A337
 	mov	ax, word ptr es:[bx]	;@0A339
 	mov	word ptr [si], ax	;@0A33C
 	mov	ax, word ptr es:[bx+2]	;@0A33E
