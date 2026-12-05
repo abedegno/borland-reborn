@@ -31,7 +31,8 @@ def BUILD(files, work):
     return libscan.load_image(exe), log + log2
 
 # and the start of each raw run an earlier draft left in the main code segment
-# (../../../tools/rawstarts.py), less those shaped like word tables
+# (../../../tools/rawstarts.py), less those shaped like word tables, and the runs that begin
+# with a routine's usual first opcodes
 import json as _json
 _rf = os.path.join(SPEC_DIR, 'kernel_raw.json')
 if os.path.exists(_rf):
