@@ -74,6 +74,25 @@ for _a, _nm in sorted(_ms.items()):
     if _nm and _nm not in _used and _a not in NAMES:
         NAMES[_a] = _nm; _used.add(_nm)
 
+# and tasm's named labels between two matched starts at the same distance (the same code), with
+# the comments above them
+_cy = matchstarts.carry(sorted(glob.glob(os.path.join(R, '..', 'tasm', 'src', 'M[1-6].ASM'))),
+                        os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN', 'TASM.EXE'),
+                        libscan.load_image(EXE)[:0x16710])
+# and, by the shape of their code (numbers masked: this build's offsets differ), the rest
+_cy2 = matchstarts.carry_by_shape(sorted(glob.glob(os.path.join(R, '..', 'tasm', 'src', 'M[1-6].ASM'))),
+                                  os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN', 'TASM.EXE'),
+                                  libscan.load_image(EXE)[:0x16710], os.path.join(R, 'build', 'gen', 'shapes.json'))
+for _a, _v in _cy2.items():
+    _cy.setdefault(_a, _v)
+COMMENTS = dict(globals().get('COMMENTS', {}))
+for _a, (_nm, _cm) in sorted(_cy.items()):
+    ENTRIES.append(_a)
+    if _a not in NAMES and _nm not in _used:
+        NAMES[_a] = _nm; _used.add(_nm)
+    if _cm and NAMES.get(_a) == _nm:
+        COMMENTS.setdefault(_a, _cm)
+
 # the statement handlers: TASMX keeps tasm's keyword list and, just before it, the handler of
 # each keyword; each gets the name tasm's source gives the same keyword's handler
 import re as _re
