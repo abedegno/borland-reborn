@@ -6882,6 +6882,8 @@ LEX_NAME:	push	es	;@02D0C
 	jmp	short LEX_NAME_END	;@02D41
 ; LEX_NAME_TO_REHASH_NAME: go on at REHASH_NAME: a jump island placed after LEX_NAME.
 LEX_NAME_TO_REHASH_NAME:	jmp	REHASH_NAME	;@02D43
+; LEX_NAME_MORE, LEX_NAME_END: a name's characters copied (upper-cased unless case matters) and
+; hashed; its end noted.
 LEX_NAME_MORE:	mov	dl, al	;@02D46
 	lodsb	;@02D48
 	and	dl, 20h	;@02D49
