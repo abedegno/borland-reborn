@@ -89,9 +89,9 @@ The sources are a first draft, thinner than the loaders':
   numbers, and the texts in the TLDATA segment with MESSAGE_TABLE) have TLINK.EXE's names. This source
   is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
-  again. [tools/bccx_link.py](tools/bccx_link.py) compiles 279 objects and links them with
+  again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
   the assembler that is left:
-  - 207 of [../bcc/](../bcc/)'s sources (C, and the run-time's assembler) exactly as BCC.EXE
+  - 208 of [../bcc/](../bcc/)'s sources (C, and the run-time's assembler) exactly as BCC.EXE
     has them;
   - 11 of them again with BCCX's values of STACK_FLOOR and DS_NUM
     ([../bcc/src/include/BUILD.H](../bcc/src/include/BUILD.H)): a larger stack, and a data
@@ -118,12 +118,10 @@ The sources are a first draft, thinner than the loaders':
   EMS and extended memory, the callback table, the segment-not-present handler) and
   M00_06.ASM (bcc's OVRMGR: opening the overlay file, loading, relocating, trapping), with
   the data names of [OVRDATA.INC](src/ovy/bccx/OVRDATA.INC); M01_08.ASM is their data, laid out field by field under OVRDATA.INC's names (with the
-  fake VDISK header, TLINK's segment table of 188 entries and the event handlers by name); M00_09.ASM is the
-  out-of-memory handler (C in bcc, OOMHAND.C, still assembler here).
-- The rest of the assembler in [src/ovy/bccx/](src/ovy/bccx/) (192 files, in
+  fake VDISK header, TLINK's segment table of 188 entries and the event handlers by name). The out-of-memory handler is bcc's OOMHAND.C, compiled as it is.
+- The rest of the assembler in [src/ovy/bccx/](src/ovy/bccx/) (190 assembler files in all, in
   [LINK.LST](src/ovy/bccx/LINK.LST) order): each
   overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
   one-byte mark overlays, and a few gaps between objects.
-- Next: OOMHAND as C.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record.
