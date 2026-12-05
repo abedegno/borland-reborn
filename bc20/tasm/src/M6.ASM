@@ -2279,14 +2279,14 @@ NUMBER_VALUE_TBYTE:	mov	byte ptr ds:[55D1h], ah	;@047CC
 @@7:	cmp	al, 52h	;@04814
 	jne	@@8	;@04816
 	mov	bl, 14h	;@04818
-	call	L04B6F	;@0481A
+	call	CHECK_HEX_LENGTH_LONG	;@0481A
 	jmp	short @@10	;@0481D
 @@8:	inc	cx	;@0481F
 	call	FIND_DOT	;@04820
 	jne	@@9	;@04823
 	call	PARSE_REAL	;@04825
 	jmp	short @@10	;@04828
-@@9:	call	L04C0D	;@0482A
+@@9:	call	PARSE_DECIMAL_MULTIWORD	;@0482A
 @@10:	mov	bx, 53C2h	;@0482D
 	ret	;@04830
 NUMBER_VALUE_QWORD:	mov	byte ptr ds:[55D1h], ah	;@04831
@@ -2323,7 +2323,7 @@ NUMBER_VALUE_QWORD:	mov	byte ptr ds:[55D1h], ah	;@04831
 @@8:	cmp	al, 52h	;@04879
 	jne	@@9	;@0487B
 	mov	bl, 10h	;@0487D
-	call	L04B6F	;@0487F
+	call	CHECK_HEX_LENGTH_LONG	;@0487F
 	jmp	short @@10	;@04882
 @@9:	inc	cx	;@04884
 	call	FIND_DOT	;@04885
@@ -2399,7 +2399,7 @@ NUMBER_VALUE_DWORD:	mov	byte ptr ds:[55D1h], ah	;@048E0
 	jmp	short @@10	;@04923
 @@8:	cmp	al, 52h	;@04925
 	jne	@@9	;@04927
-	call	L04E48	;@04929
+	call	CHECK_HEX_LENGTH	;@04929
 	jmp	short @@10	;@0492C
 @@9:	inc	cx	;@0492E
 	call	FIND_DOT	;@0492F
@@ -2680,7 +2680,9 @@ PARSE_RADIX_SUFFIX:	add	di, cx	;@04B1C
 	je	@@7	;@04B6A
 	jmp	@@5	;@04B6C
 @@10:	ret	;@04B6E
-L04B6F:	mov	al, byte ptr es:[di]	;@04B6F
+; CHECK_HEX_LENGTH_LONG, CHECK_HEX_LENGTH: a hex number's digit count against BL (one more allowed
+; for a leading 0), "Illegal number" past it.
+CHECK_HEX_LENGTH_LONG:	mov	al, byte ptr es:[di]	;@04B6F
 	cmp	al, 30h	;@04B72
 	jne	@@1	;@04B74
 	inc	bl	;@04B76
@@ -2750,7 +2752,9 @@ L04C06:	pop	ax	;@04C06
 PARSE_DECIMAL_LONG_TO_NUMBER_RANGE_ERROR:	jmp	NUMBER_RANGE_ERROR	;@04C07
 ; PARSE_DECIMAL_LONG_TO_NUMBER_ILLEGAL: go on at NUMBER_ILLEGAL: a jump island placed after PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD.
 PARSE_DECIMAL_LONG_TO_NUMBER_ILLEGAL:	jmp	NUMBER_ILLEGAL	;@04C0A
-L04C0D:	mov	bx, 53C2h	;@04C0D
+; PARSE_DECIMAL_MULTIWORD: the decimal digits at ES:DI into the multiword number at 53C2h
+; (times ten each: two shifts, an add, a shift).
+PARSE_DECIMAL_MULTIWORD:	mov	bx, 53C2h	;@04C0D
 	call	CLEAR_MULTIWORD	;@04C10
 @@1:	mov	al, byte ptr es:[di]	;@04C13
 	sub	al, 30h	;@04C16
@@ -2816,7 +2820,7 @@ REAL_TO_DOUBLE:	call	PARSE_REAL	;@04CA1
 	mov	si, bx	;@04CA5
 	mov	cx, 4	;@04CA7
 	mov	ax, 200h	;@04CAA
-	call	L051EA	;@04CAD
+	call	REAL_ROUND	;@04CAD
 	pop	si	;@04CB0
 	mov	ax, word ptr [bx+1]	;@04CB1
 	mov	word ptr [bx], ax	;@04CB4
@@ -2952,7 +2956,7 @@ PARSE_REAL:	mov	dx, 4	;@04D09
 	sub	dx, 403Eh	;@04DE2
 	push	dx	;@04DE6
 	mov	bx, 53C2h	;@04DE7
-	call	L05162	;@04DEA
+	call	REAL_NORMALIZE	;@04DEA
 	pop	dx	;@04DED
 	jb	@@15	;@04DEE
 	cmp	byte ptr ds:[55D1h], 0	;@04DF0
@@ -2960,7 +2964,7 @@ PARSE_REAL:	mov	dx, 4	;@04D09
 	or	byte ptr ds:[53CBh], 80h	;@04DF7
 @@14:	push	si	;@04DFC
 	mov	bx, 53C2h	;@04DFD
-	call	L0511B	;@04E00
+	call	REAL_SCALE_POWER10	;@04E00
 	pop	si	;@04E03
 	jb	@@15	;@04E04
 	mov	bx, 53C2h	;@04E06
@@ -2994,7 +2998,7 @@ QUOTED_VALUE_LONG:	mov	bx, 53C2h	;@04E16
 	call	ERROR_REPORT	;@04E41
 	pop	dx	;@04E44
 @@4:	jmp	L05054	;@04E45
-L04E48:	mov	bl, 8	;@04E48
+CHECK_HEX_LENGTH:	mov	bl, 8	;@04E48
 	mov	al, byte ptr es:[di]	;@04E4A
 	cmp	al, 30h	;@04E4D
 	jne	@@1	;@04E4F
@@ -3069,7 +3073,7 @@ REAL_TO_FLOAT:	call	PARSE_REAL	;@04EDF
 	add	si, 4	;@04EE5
 	mov	cx, 2	;@04EE8
 	mov	ax, 80h	;@04EEB
-	call	L051EA	;@04EEE
+	call	REAL_ROUND	;@04EEE
 	pop	si	;@04EF1
 	mov	ax, word ptr [bx+6]	;@04EF2
 	mov	word ptr [bx+1], ax	;@04EF5
@@ -3339,7 +3343,10 @@ NEGATE_NUMBER:	not	word ptr ds:[53C2h]	;@050FF
 	adc	byte ptr ds:[53C6h], 0	;@05115
 ; NEGATE_NUMBER_RET: return: a jump island placed after NEGATE_NUMBER.
 NEGATE_NUMBER_RET:	ret	;@0511A
-L0511B:	test	dh, 80h	;@0511B
+; REAL_SCALE_POWER10, REAL_NORMALIZE, REAL_ROUND: a real number's decimal exponent DX applied (the
+; tables of powers of ten at 1B96h and 1C18h), its mantissa shifted until the top bit is set, and
+; rounded.
+REAL_SCALE_POWER10:	test	dh, 80h	;@0511B
 	je	@@1	;@0511E
 	neg	dx	;@05120
 	mov	si, 1B96h	;@05122
@@ -3373,7 +3380,7 @@ L0511B:	test	dh, 80h	;@0511B
 	loop	@@2	;@0515E
 	clc	;@05160
 @@4:	ret	;@05161
-L05162:	mov	dx, 4	;@05162
+REAL_NORMALIZE:	mov	dx, 4	;@05162
 	mov	cx, 40h	;@05165
 @@1:	test	byte ptr [bx+7], 80h	;@05168
 	jne	@@2	;@0516C
@@ -3431,7 +3438,7 @@ REAL_MULTIPLY:	push	bx	;@05185
 	push	si	;@051D2
 	push	di	;@051D3
 	mov	bx, di	;@051D4
-	call	L05162	;@051D6
+	call	REAL_NORMALIZE	;@051D6
 	pop	di	;@051D9
 	pop	si	;@051DA
 	pop	bx	;@051DB
@@ -3441,7 +3448,7 @@ REAL_MULTIPLY:	push	bx	;@05185
 	and	al, 80h	;@051E4
 	or	byte ptr [di+9], al	;@051E6
 @@2:	ret	;@051E9
-L051EA:	add	word ptr [si], ax	;@051EA
+REAL_ROUND:	add	word ptr [si], ax	;@051EA
 @@1:	jae	@@3	;@051EC
 	dec	cx	;@051EE
 	jcxz	@@2	;@051EF
@@ -3823,7 +3830,8 @@ OPERAND_POOL_REFILL:	mov	ax, 61h	;@05568
 	inc	ax	;@0558A
 	mov	word ptr ds:[55E6h], ax	;@0558B
 	jmp	NEW_OPERAND_TAKE	;@0558E
-L05590:	call	NEW_OPERAND	;@05590
+; NEW_MEMORY_OPERAND: a new operand, checked as a memory reference (THIS, LABEL).
+NEW_MEMORY_OPERAND:	call	NEW_OPERAND	;@05590
 	call	CHECK_POINTER_KIND	;@05593
 	call	CHECK_MEMORY_REFERENCE	;@05596
 	xor	al, al	;@05599
@@ -11739,7 +11747,7 @@ TERM_THIS:	call	TYPE_PREFIX_TOKEN	;@0AC6B
 	je	@@1	;@0AC6E
 	mov	cx, 7	;@0AC70
 	call	PARSE_ERROR	;@0AC73
-	call	L05590	;@0AC76
+	call	NEW_MEMORY_OPERAND	;@0AC76
 @@1:	jmp	TERM_LOCATION	;@0AC79
 	cmp	sp, word ptr ds:[38D4h]	;@0AC7C
 	jb	@@L0ACC4	;@0AC80
@@ -12044,7 +12052,7 @@ ERROR_NEED_EXPRESSION:	mov	cx, 2	;@0AF49
 ERROR_NEED_POINTER_EXPR:	mov	cx, 3	;@0AF55
 	call	PARSE_ERROR	;@0AF58
 	push	ax	;@0AF5B
-	call	L05590	;@0AF5C
+	call	NEW_MEMORY_OPERAND	;@0AF5C
 	pop	ax	;@0AF5F
 	ret	;@0AF60
 ; ERROR_NEED_BRACKET, ERROR_NEED_PAREN: "Need right square bracket", "Need right parenthesis"
@@ -12458,7 +12466,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	mov	si, 0B49Dh	;@0B3E4
 	mov	es, word ptr ds:[5694h]	;@0B3E7
 	call	L00BF4	;@0B3EB
-	call	near ptr L05590+0Ch	;@0B3EE
+	call	near ptr NEW_MEMORY_OPERAND+0Ch	;@0B3EE
 	mov	si, word ptr ds:[569Eh]	;@0B3F1
 	call	NEXT_TOKEN	;@0B3F5
 	jne	@@L0B40E	;@0B3F8
@@ -17962,7 +17970,7 @@ LABEL_STATEMENT:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	mov	cx, 7	;@0E6E6
 	call	ERROR_REPORT	;@0E6E9
 	push	ax	;@0E6EC
-	call	L05590	;@0E6ED
+	call	NEW_MEMORY_OPERAND	;@0E6ED
 	pop	ax	;@0E6F0
 @@1:	push	ax	;@0E6F1
 	call	L07745	;@0E6F2
