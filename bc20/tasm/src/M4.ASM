@@ -2173,6 +2173,9 @@ OBJ_WRITE_EXTERN:	push	es	;@136F6
 	mov	ax, word ptr es:[0Ah]	;@13716
 	call	WRITE_EXTERNAL_TYPE	;@1371A
 	jmp	L14188	;@1371D
+; OBJ_WRITE_PUBLICDLL, OBJ_WRITE_PUBLIC_2: object items of kind 12h (a PUBLICDLL: PUBDEF and
+; EXPDEF) and 13h (a public: PUBDEF); kind 0Bh, also a public, is written by the local @@1
+; just after.
 OBJ_WRITE_PUBLICDLL:	push	es	;@13720
 	call	@@1	;@13721
 	pop	es	;@13724
