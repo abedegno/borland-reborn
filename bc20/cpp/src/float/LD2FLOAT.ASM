@@ -36,9 +36,7 @@ RTL_LDOUBLE_TO_FLOAT	proc	far
 		lea	AX,[BP-0Ah]
 		push	AX
 		push	CS
-		db	0E8h			; near call to LDRNDFLT in another module (the
-					; BCC.EXE reconstruction writes it as bytes with a fixed displacement)
-		dw	0FF85h
+		call	near ptr $-78h	; near call to LDRNDFLT in another module (the BCC.EXE reconstruction writes it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
 		mov	BX,word ptr [BP-2]
 		mov	CL,0
 		shl	BX,1

@@ -35,9 +35,7 @@ RTL_LDOUBLE_TO_DOUBLE	proc	far
 		lea	AX,[BP-0Ah]
 		push	AX
 		push	CS
-		db	0E8h			; near call to LDRNDDBL in another module (push cs /
-					; call near across sources: no fixup exists, so a fixed displacement)
-		dw	0FF89h
+		call	near ptr $-74h	; near call to LDRNDDBL in another module (push cs / ) (across sources: no fixup, a fixed displacement)
 		mov	AX,word ptr [BP-9]
 		mov	DI,word ptr [BP-7]
 		mov	CX,word ptr [BP-5]

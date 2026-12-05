@@ -23,9 +23,7 @@ M002_L_NEXT:
 		or	BX,DX
 		je	short M002_L_REVERSE
 		push	DI
-		db	0E8h			; near call to RTL_ULDIV10 (ULDIV10) in another module (the
-					; old layout keeps it as bytes with a fixed displacement)
-		dw	0FFC3h
+		call	near ptr $-3Ah	; near call to RTL_ULDIV10 (ULDIV10) in another module (the old layout keeps it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
 		pop	DI
 		mov	BX,SI
 		add	BL,30h

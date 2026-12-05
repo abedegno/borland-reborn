@@ -29,9 +29,7 @@ RTL_LDOUBLE_TO_LONG	proc	far
 		lea	AX,[BP-8]
 		push	AX
 		push	CS
-		db	0E8h			; near call to LD2I64 in another module (push cs /
-					; call near across sources: no fixup exists, so a fixed displacement)
-		dw	0FF62h
+		call	near ptr $-9Bh	; near call to LD2I64 in another module (push cs / ) (across sources: no fixup, a fixed displacement)
 		mov	AX,word ptr [BP-6]
 		cwd
 		cmp	DX,word ptr [BP-4]

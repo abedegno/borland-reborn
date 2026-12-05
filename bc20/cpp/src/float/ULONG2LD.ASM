@@ -36,9 +36,7 @@ RTL_ULONG_TO_LDOUBLE	proc	far
 		push	word ptr [BP+8]
 		push	word ptr [BP+6]
 		push	CS
-		db	0E8h			; near call to I642LD in another module (push cs /
-					; call near across sources: no fixup exists, so a fixed displacement)
-		dw	0FE40h
+		call	near ptr $-1BDh	; near call to I642LD in another module (push cs / ) (across sources: no fixup, a fixed displacement)
 		mov	SP,BP
 		pop	BP
 		retf	8

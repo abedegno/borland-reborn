@@ -24,9 +24,7 @@ RTL_ITOA10	proc	far
 		les	DI,[BP+6]
 		mov	AX,word ptr [BP+0Ah]
 		cwd
-		db	0E8h			; near call to the signed core RTL_LTOA_CORE (RAHELP) in another module (the
-					; old layout keeps it as bytes with a fixed displacement)
-		dw	0FF93h
+		call	near ptr $-6Ah	; near call to the signed core RTL_LTOA_CORE (RAHELP) in another module (the old layout keeps it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
 		pop	DS
 		pop	DI
 		pop	SI

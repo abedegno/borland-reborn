@@ -22,6 +22,7 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
 - [dosbuild.py](dosbuild.py): TASM and TLINK in headless DOS, and a TASM listing parser.
 - [libscan.py](libscan.py): finds the library modules an executable was linked with, and
   their public names by address.
+- [fbcheck.py](fbcheck.py): checks that every instruction left as bytes is one TASM cannot write (see below).
 - [matchstarts.py](matchstarts.py): carries a decoded draft's instruction starts, with its names,
   over to another build of the same program (TASM.EXE to TASMX, TLINK.EXE to TLINKX.OVY).
 
@@ -44,3 +45,31 @@ project's source, the spec and the fallback list stay as the record of how it be
 - [revfix.py](revfix.py), [bcccuts.py](bcccuts.py): re-cut a TASM object's data records and
   sort their fixups as BCC writes them, and find BCC's record cuts from an executable's
   relocation order (for an assembler stand-in of a module that was C).
+
+## What stays as bytes
+
+Every instruction is written as an instruction, except the few whose bytes TASM 2.51 cannot
+produce: those are `db` lines with the instruction in the comment. [fbcheck.py](fbcheck.py) finds
+each one and checks it is one of these (it exits 1 on anything else):
+
+| Kind | The original's bytes | What TASM writes for the same instruction |
+|---|---|---|
+| word immediate that fits a byte | `81 4D 0A 08 00` `or word ptr [di+0Ah], 8` (BCC's code, and some hand-written TASM 1.0) | `83 4D 0A 08` |
+| accumulator word immediate that fits a byte | `3D 05 00` `cmp ax, 5` | `83 F8 05` |
+| word displacement that fits a byte | `8B B7 40 00` `mov si, [bx+40h]` (a field defined later in the original's source) | `8B 77 40` |
+| register to register, direction bit clear | `00 D4` `add ah, dl` | `02 E2` |
+| near jump a short one reaches | `E9 7E 00` | `EB 7E 90`, even for `jmp near ptr` and a known target |
+| size prefix before REP | `66 F3 AB` | `F3 66 AB` |
+| a jump whose address is patched at run time | `EA` or `E9` and data words | (no instruction has no operand) |
+
+The TASM column is TASM 2.51's own listing for each instruction. Everything else TASM can write
+is written as an instruction, with these generator rules behind it (exegen.py): `assume ds:` for a
+segment's own variables; a near extern for a routine a module also calls near; the padding NOP of
+a forward jump taken off the data after it; LEA of a direct address under `nosmart`; 32-bit
+operands and FS/GS under `.386p`; far calls and jumps with no relocation through a far label in an
+absolute segment (`FAR_NAMES`); near branches into another segment grouped or written relative to
+`$`; cross-source near calls in the hand-written modules written `call near ptr $+n`.
+
+Count per draft (2026-12-05): TASMX 7, TKERNEL 12, the two loaders 4, TLINKX.OVY 1, BCCX.OVY 176
+(169 of them BCC's word immediates), TASM 3; the hand-written modules of THELP 20, DPMILOAD 2,
+TKINST 2, MAKE 1, BCC 1.
