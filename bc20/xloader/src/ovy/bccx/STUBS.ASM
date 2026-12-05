@@ -110,6 +110,9 @@ _C0_TERMINATE	label	far
 	org	014Fh
 	public	C0_INT_DISPATCH_HANDLER_1F
 C0_INT_DISPATCH_HANDLER_1F	label	far
+	org	029Bh
+	public	_abort_1F
+_abort_1F	label	far
 	org	02C9h
 	public	LDIV@
 LDIV@	label	far
@@ -209,12 +212,21 @@ FREE_HANDLE_BLOCK	label	far
 	org	1EFEh
 	public	FREE_TAG_NODES_3F
 FREE_TAG_NODES_3F	label	far
+	org	2090h
+	public	ALLOC_BANK5_NODE_3F
+ALLOC_BANK5_NODE_3F	label	far
+	org	2100h
+	public	C31_SET_MEMORY_LIMIT_3F
+C31_SET_MEMORY_LIMIT_3F	label	far
 	org	22CBh
 	public	LOCK_HEAP_NODE_3F
 LOCK_HEAP_NODE_3F	label	far
 	org	22FEh
 	public	UNLOCK_HEAP_NODE_3F
 UNLOCK_HEAP_NODE_3F	label	far
+	org	25A2h
+	public	CHANGE_HEAP_NODE_MODE_3F
+CHANGE_HEAP_NODE_MODE_3F	label	far
 	org	2A85h
 	public	ADOPT_EXTERNAL_REGIONS_3F
 ADOPT_EXTERNAL_REGIONS_3F	label	far
@@ -233,6 +245,9 @@ SHUTDOWN_HEAP_BANKS	label	far
 	org	2FDEh
 	public	HEAP_SPACE_BELOW_LIMIT_3F
 HEAP_SPACE_BELOW_LIMIT_3F	label	far
+	org	3249h
+	public	HANDLE_ITEM_POINTER_3F
+HANDLE_ITEM_POINTER_3F	label	far
 	org	40CEh
 	public	INIT_EMS_BANK_3F
 INIT_EMS_BANK_3F	label	far
@@ -260,6 +275,9 @@ FIX_HEAP_NODE_LOW	label	far
 	org	48FAh
 	public	__OVRINIT
 __OVRINIT	label	far
+	org	4A3Fh
+	public	OVR_TOGGLE_TRAP_3F
+OVR_TOGGLE_TRAP_3F	label	far
 	org	4A94h
 	public	OVR_SHUTDOWN
 OVR_SHUTDOWN	label	far

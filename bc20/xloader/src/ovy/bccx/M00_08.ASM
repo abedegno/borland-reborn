@@ -1,3 +1,6 @@
+; M00_08: no code.  It ends the code segment F05C90 (MSGGET, DIAGFMT, FATAL, ERRREPT,
+; WARNREPT) and opens F05E60 for MEMINIT and the objects after it.  The segments are
+; declared empty here so that TLINK keeps the original's segment order (see LINK.LST).
 	.286p
 	locals
 

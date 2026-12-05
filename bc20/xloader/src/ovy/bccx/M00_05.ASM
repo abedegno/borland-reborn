@@ -1,668 +1,894 @@
+; M00_05: image 04B63h..05170h of BCCX.OVY, in the resident code segment (F00940,
+; selector 3Fh, offsets 4223h..4830h).  Hand-written assembly.
+;
+; This is bcc's OVREXMEM (../../../../bcc/src/overlay/OVREXMEM.ASM): the overlay
+; manager's EMS and extended-memory support, the heap's callback table and the mode
+; stubs into CHANGE_HEAP_NODE_MODE, rebuilt for protected mode under the DOS extender:
+;   - EMS calls go through the extender (EMS_CALL) instead of int 67h;
+;   - DETECT_EXTENDED_MEMORY is a stub that finds nothing, so the extended-memory
+;     routines after it are bcc's code, kept but not reached in BCCX;
+;   - new: a handler for exception 0Bh (segment not present), which loads an overlay
+;     whose code selector is not present, and its install/remove toggle.
+; Its data are named in OVRDATA.INC.
+;
+;   04B63  CALL_SELF_FOREVER_2  calls itself (like RHAPI.C's CALL_SELF_FOREVER)
+;   04B6B  INIT_EXT_BANK        stub: no extended-memory bank
+;   04B95  EMM_NAME             'EMMXXXX0'
+;   04B9E  DETECT_EMS           EMS present? free pages
+;   04C54  ALLOCATE_EMS_PAGES   claim pages, allocate a handle
+;   04CBC  FREE_EMS_HANDLE      free our handle
+;   04CE7  EMS_CALL             int 67h through the DOS extender
+;   04D06  DETECT_EXTENDED_MEMORY  stub: none
+;   04D0B  CLAIM_EXTENDED_MEMORY, 04DE3 OVR_RELEASE_EXT_MEMORY,
+;   04E37  MOVE_EXTENDED_MEMORY  (bcc's, not reached)
+;   04EE4  two empty far stubs
+;   04EE6  CALLBACK_TABLE_SEG, CODE_ALIAS_SELECTOR
+;   04EEA  RH_DISPATCH_NODE     far call through the callback table
+;   04F05  REGISTER_FAR_CALLBACK
+;   04FD1  NOT_PRESENT_VECTOR, 04FD5 PM_BANK0_FINISH / HOOK_IRQ3_VECTOR (toggle it)
+;   04FFB  NOT_PRESENT_HANDLER  exception 0Bh (or IRQ 3)
+;   050E1  RETF_STUB
+;   050E2  NODE_MODE_SHIM_SIZED, 050F9 NODE_MODE_SHIM, 05111..0516C the mode stubs
+
 	.286p
+	locals
+	include	OVRDATA.INC
+
 	public	RH_DISPATCH_NODE
 	public	REGISTER_FAR_CALLBACK
 	public	PM_BANK0_FINISH
 	public	HOOK_IRQ3_VECTOR
 	public	EMS_CALL
 	public	CODE_ALIAS_SELECTOR
-	locals
-S003F	segment at 3Fh
-	org	1B83h
-PM_025C3	label	far
-	org	1B96h
-PM_025D6	label	far
-	org	1CF1h
-PM_02731	label	far
-	org	1D7Bh
-PM_027BB	label	far
-	org	1E8Ah
-PM_028CA	label	far
-	org	1EFEh
-PM_0293E	label	far
-	org	2090h
-PM_02AD0	label	far
-	org	2100h
-PM_02B40	label	far
-	org	22CBh
-PM_02D0B	label	far
-	org	22FEh
-PM_02D3E	label	far
-	org	25A2h
-PM_02FE2	label	far
-	org	2A85h
-PM_034C5	label	far
-	org	2DEEh
-PM_0382E	label	far
-	org	2E02h
-PM_03842	label	far
-	org	2EE9h
-PM_03929	label	far
-	org	2F99h
-PM_039D9	label	far
-	org	2FDEh
-PM_03A1E	label	far
-	org	3249h
-PM_03C89	label	far
-	org	40CEh
-PM_04B0E	label	far
-	org	422Bh
-PM_04C6B	label	far
-	org	425Eh
-PM_04C9E	label	far
-	org	4314h
-PM_04D54	label	far
-	org	437Ch
-PM_04DBC	label	far
-	org	47D8h
-PM_05218	label	far
-	org	47E6h
-PM_05226	label	far
-	org	47EDh
-PM_0522D	label	far
-	org	48FAh
-PM_0533A	label	far
-	org	4A3Fh
-PM_0547F	label	far
-	org	4A94h
-PM_054D4	label	far
-	org	4D9Fh
-PM_057DF	label	far
-	org	50B3h
-PM_05AF3	label	far
-	org	5129h
-PM_05B69	label	far
-S003F	ends
 
-	extrn	TOGGLE_HEAP_LOCK:near
+; far entry points in STUBS.ASM (selector 3Fh: the resident code)
+	extrn	POOL_INIT_3F:far		; 3F:1D7B
+	extrn	FREE_HANDLE_BLOCK:far		; 3F:1E8A
+	extrn	CHANGE_HEAP_NODE_MODE_3F:far	; 3F:25A2
+	extrn	HANDLE_ITEM_POINTER_3F:far	; 3F:3249
+
+	extrn	TOGGLE_HEAP_LOCK:near		; HEAPMAIN.C
+
 F00940	segment byte public 'CODE'
 	assume	cs:F00940
-L04B63:
-@@1:	push	bp	;@04B63
-	mov	bp, sp	;@04B64
-	call	@@1	;@04B66
-	pop	bp	;@04B69
-	ret	;@04B6A
-	push	bp	;@04B6B
-	mov	bp, sp	;@04B6C
-	push	ds	;@04B6E
-	mov	ax, 0B87h	;@04B6F
-	mov	ds, ax	;@04B72
-	mov	ax, word ptr [bp+0Ch]	;@04B74
-	mov	dx, word ptr [bp+0Ah]	;@04B77
-	mov	word ptr [bp+0Ch], ax	;@04B7A
-	mov	word ptr [bp+0Ah], dx	;@04B7D
-	mov	ax, word ptr [bp+8]	;@04B80
-	mov	dx, word ptr [bp+6]	;@04B83
-	mov	word ptr [bp+8], ax	;@04B86
-	mov	word ptr [bp+6], dx	;@04B89
-	xor	dx, dx	;@04B8C
-	xor	ax, ax	;@04B8E
-	pop	ds	;@04B90
-	pop	bp	;@04B91
-	retf	8	;@04B92
-	db	'EMMXXXX0', 0	;@04B95
-	push	bp	;@04B9E
-	mov	bp, sp	;@04B9F
-	sub	sp, 102h	;@04BA1
-	push	ds	;@04BA5
-	mov	ds, word ptr cs:[48EFh]	;@04BA6
-	push	si	;@04BAB
-	push	di	;@04BAC
-	test	byte ptr ds:[28h], 1	;@04BAD
-	je	@@3	;@04BB2
-	test	byte ptr ds:[28h], 2	;@04BB4
-	jne	@@2	;@04BB9
-	jmp	@@7	;@04BBB
-@@2:	mov	ax, word ptr ds:[26h]	;@04BBE
-	jmp	@@9	;@04BC1
-@@3:	push	ds	;@04BC4
-	push	cs	;@04BC5
-	pop	ds	;@04BC6
-	mov	dx, 4255h	;@04BC7
-	mov	ax, 3D00h	;@04BCA
-	int	21h	;@04BCD
-	pop	ds	;@04BCF
-	mov	bx, ax	;@04BD0
-	jb	@@5	;@04BD2
-	mov	ax, 4400h	;@04BD4
-	int	21h	;@04BD7
-	jb	@@4	;@04BD9
-	test	dx, 80h	;@04BDB
-	je	@@4	;@04BDF
-	mov	ax, 4407h	;@04BE1
-	int	21h	;@04BE4
-	jb	@@4	;@04BE6
-	push	ax	;@04BE8
-	mov	ah, 3Eh	;@04BE9
-	int	21h	;@04BEB
-	pop	ax	;@04BED
-	cmp	al, 0FFh	;@04BEE
-	je	@@6	;@04BF0
-@@4:	mov	ah, 3Eh	;@04BF2
-	int	21h	;@04BF4
-@@5:	jmp	@@8	;@04BF6
-@@6:	mov	ax, 3567h	;@04BF9
-	int	21h	;@04BFC
-	mov	ax, es	;@04BFE
-	or	ax, bx	;@04C00
-	je	@@5	;@04C02
-	mov	ah, 40h	;@04C04
-	call	EMS_CALL	;@04C06
-	or	ah, ah	;@04C09
-	jne	@@5	;@04C0B
-	mov	byte ptr ds:[28h], 1	;@04C0D
-	mov	ah, 46h	;@04C12
-	call	EMS_CALL	;@04C14
-	or	ah, ah	;@04C17
-	jne	@@5	;@04C19
-	cmp	al, 32h	;@04C1B
-	jb	@@5	;@04C1D
-	mov	byte ptr ds:[29h], al	;@04C1F
-	mov	ah, 41h	;@04C22
-	call	EMS_CALL	;@04C24
-	or	ah, ah	;@04C27
-	jne	@@5	;@04C29
-	mov	word ptr ds:[20h], bx	;@04C2B
-@@7:	mov	ah, 42h	;@04C2F
-	call	EMS_CALL	;@04C31
-	or	ah, ah	;@04C34
-	jne	@@8	;@04C36
-	mov	word ptr ds:[26h], bx	;@04C38
-	mov	word ptr ds:[22h], 0FFFFh	;@04C3C
-	mov	ax, bx	;@04C42
-	jmp	short @@9	;@04C44
-@@8:	xor	ax, ax	;@04C46
-	mov	byte ptr ds:[28h], 0	;@04C48
-@@9:	pop	di	;@04C4D
-	pop	si	;@04C4E
-	pop	ds	;@04C4F
-	mov	sp, bp	;@04C50
-	pop	bp	;@04C52
-	retf	;@04C53
-ALLOCATE_EMS_PAGES:	push	bp	;@04C54
-	mov	bp, sp	;@04C55
-	push	ds	;@04C57
-	mov	ds, word ptr cs:[48EFh]	;@04C58
-	test	byte ptr ds:[28h], 1	;@04C5D
-	jne	@@1	;@04C62
-	jmp	@@4	;@04C64
-@@1:	test	byte ptr ds:[28h], 2	;@04C67
-	je	@@2	;@04C6C
-	xor	ax, ax	;@04C6E
-	jmp	@@5	;@04C70
-@@2:	or	byte ptr ds:[28h], 2	;@04C73
-	mov	ax, word ptr [bp+8]	;@04C78
-	mov	word ptr ds:[24h], ax	;@04C7B
-	mov	bx, word ptr [bp+6]	;@04C7E
-	mov	word ptr ds:[26h], bx	;@04C81
-	mov	dx, word ptr [bp+0Ah]	;@04C85
-	or	dx, dx	;@04C88
-	jne	@@3	;@04C8A
-	mov	ah, 43h	;@04C8C
-	call	EMS_CALL	;@04C8E
-	or	ah, ah	;@04C91
-	jne	@@4	;@04C93
-	or	byte ptr ds:[28h], 4	;@04C95
-@@3:	mov	word ptr ds:[22h], dx	;@04C9A
-	mov	ah, 47h	;@04C9E
-	call	EMS_CALL	;@04CA0
-	or	ah, ah	;@04CA3
-	jne	@@4	;@04CA5
-	mov	dx, word ptr ds:[22h]	;@04CA7
-	mov	ah, 48h	;@04CAB
-	call	EMS_CALL	;@04CAD
-	mov	al, ah	;@04CB0
-	jmp	short @@5	;@04CB2
-@@4:	mov	ax, 0FFFFh	;@04CB4
-@@5:	pop	ds	;@04CB7
-	pop	bp	;@04CB8
-	retf	6	;@04CB9
-FREE_EMS_HANDLE:	push	bp	;@04CBC
-	mov	bp, sp	;@04CBD
-	push	ds	;@04CBF
-	mov	ds, word ptr cs:[48EFh]	;@04CC0
-	test	byte ptr ds:[28h], 4	;@04CC5
-	je	@@1	;@04CCA
-	mov	dx, word ptr ds:[22h]	;@04CCC
-	or	dx, dx	;@04CD0
-	js	@@1	;@04CD2
-	mov	ah, 45h	;@04CD4
-	call	EMS_CALL	;@04CD6
-	mov	word ptr ds:[22h], 0FFFFh	;@04CD9
-	mov	byte ptr ds:[28h], 0	;@04CDF
-@@1:	pop	ds	;@04CE4
-	pop	bp	;@04CE5
-	retf	;@04CE6
+	extrn	__OVRGROUP:word			; M00_06: the selector of the data
+	extrn	HEAP_PROGRAM_DS:word		; M00_06: the program's DS
+
+; ---------------------------------------------------------------------------
+; 04B63 CALL_SELF_FOREVER_2: calls itself until the stack overflows.  Nothing
+; calls it; RHAPI.C has a function of the same shape.
+CALL_SELF_FOREVER_2:
+	push	bp
+	mov	bp, sp
+	call	CALL_SELF_FOREVER_2
+	pop	bp
+	ret
+
+; ---------------------------------------------------------------------------
+; 04B6B INIT_EXT_BANK(base, size): BCCX's stub for bcc's EXTBANK.C entry, reached
+; as INIT_EXT_BANK (STUBS.ASM, 3F:422B).  Far pascal, loads DS like a _loadds C
+; function.  It stores both long arguments back where they are and returns 0L:
+; there is no extended-memory bank under the extender.
+INIT_EXT_BANK:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ax, DGROUP_SEL
+	mov	ds, ax
+	mov	ax, word ptr [bp+0Ch]		; base
+	mov	dx, word ptr [bp+0Ah]
+	mov	word ptr [bp+0Ch], ax
+	mov	word ptr [bp+0Ah], dx
+	mov	ax, word ptr [bp+8]		; size
+	mov	dx, word ptr [bp+6]
+	mov	word ptr [bp+8], ax
+	mov	word ptr [bp+6], dx
+	xor	dx, dx
+	xor	ax, ax
+	pop	ds
+	pop	bp
+	retf	8
+
+EMM_NAME	db	'EMMXXXX0', 0		; 04B95: the EMM driver's device name
+
+; ---------------------------------------------------------------------------
+; 04B9E DETECT_EMS: far, no arguments.  Looks for an EMM: the EMMXXXX0 device must
+; open, be a character device that is ready for output, int 67h must be hooked,
+; the EMM must report status 0 and version 3.2 or later.  Saves the page frame
+; segment, then asks for the free pages.  Once EMS has been found it only asks
+; for the free pages again; once it has been claimed it returns the claimed count.
+; Returns the page count in AX, or 0 if there is no usable EMS.
+DETECT_EMS:
+	push	bp
+	mov	bp, sp
+	sub	sp, 102h
+	push	ds
+	mov	ds, word ptr cs:__OVRGROUP
+	push	si
+	push	di
+	test	byte ptr ds:[OVR_EMS_FLAGS], EMS_PRESENT
+	je	@@detect
+	test	byte ptr ds:[OVR_EMS_FLAGS], EMS_CLAIMED
+	jne	@@claimed
+	jmp	@@free_pages
+@@claimed:
+	mov	ax, word ptr ds:[OVR_EMS_PAGE_COUNT]
+	jmp	@@done
+@@detect:
+	push	ds				; open the EMM device
+	push	cs
+	pop	ds
+	mov	dx, offset EMM_NAME
+	mov	ax, 3D00h
+	int	21h
+	pop	ds
+	mov	bx, ax
+	jb	@@no_ems_0
+	mov	ax, 4400h			; IOCTL: device information
+	int	21h
+	jb	@@close
+	test	dx, 80h				; a device, not a file
+	je	@@close
+	mov	ax, 4407h			; IOCTL: output status
+	int	21h
+	jb	@@close
+	push	ax
+	mov	ah, 3Eh
+	int	21h
+	pop	ax
+	cmp	al, 0FFh			; ready
+	je	@@device_ok
+@@close:
+	mov	ah, 3Eh
+	int	21h
+@@no_ems_0:
+	jmp	@@no_ems
+@@device_ok:
+	mov	ax, 3567h			; int 67h must be set
+	int	21h
+	mov	ax, es
+	or	ax, bx
+	je	@@no_ems_0
+	mov	ah, 40h				; EMS: get status
+	call	EMS_CALL
+	or	ah, ah
+	jne	@@no_ems_0
+	mov	byte ptr ds:[OVR_EMS_FLAGS], EMS_PRESENT
+	mov	ah, 46h				; EMS: get version
+	call	EMS_CALL
+	or	ah, ah
+	jne	@@no_ems_0
+	cmp	al, 32h				; 3.2 or later
+	jb	@@no_ems_0
+	mov	byte ptr ds:[OVR_EMS_VERSION], al
+	mov	ah, 41h				; EMS: get page frame segment
+	call	EMS_CALL
+	or	ah, ah
+	jne	@@no_ems_0
+	mov	word ptr ds:[OVR_EMS_FRAME_SEG], bx
+@@free_pages:
+	mov	ah, 42h				; EMS: get page counts
+	call	EMS_CALL
+	or	ah, ah
+	jne	@@no_ems
+	mov	word ptr ds:[OVR_EMS_PAGE_COUNT], bx	; unallocated pages
+	mov	word ptr ds:[OVR_EMS_HANDLE], 0FFFFh
+	mov	ax, bx
+	jmp	short @@done
+@@no_ems:
+	xor	ax, ax
+	mov	byte ptr ds:[OVR_EMS_FLAGS], 0
+@@done:
+	pop	di
+	pop	si
+	pop	ds
+	mov	sp, bp
+	pop	bp
+	retf
+
+; ---------------------------------------------------------------------------
+; 04C54 ALLOCATE_EMS_PAGES(handle, first, pages): far pascal.  Claims EMS for the
+; heap, once: pages from logical page first of handle, or of a new handle of that
+; many pages when handle is 0.  Saves the page map (function 47h) and restores it
+; (48h).  Returns 0 if done (or already claimed), the EMM's error code, or -1 if
+; there is no EMS or the calls failed.
+ALLOCATE_EMS_PAGES:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ds, word ptr cs:__OVRGROUP
+	test	byte ptr ds:[OVR_EMS_FLAGS], EMS_PRESENT
+	jne	@@present
+	jmp	@@fail
+@@present:
+	test	byte ptr ds:[OVR_EMS_FLAGS], EMS_CLAIMED
+	je	@@claim
+	xor	ax, ax
+	jmp	@@done
+@@claim:
+	or	byte ptr ds:[OVR_EMS_FLAGS], EMS_CLAIMED
+	mov	ax, word ptr [bp+8]		; first
+	mov	word ptr ds:[OVR_EMS_FIRST_PAGE], ax
+	mov	bx, word ptr [bp+6]		; pages
+	mov	word ptr ds:[OVR_EMS_PAGE_COUNT], bx
+	mov	dx, word ptr [bp+0Ah]		; handle
+	or	dx, dx
+	jne	@@have_handle
+	mov	ah, 43h				; EMS: allocate BX pages
+	call	EMS_CALL
+	or	ah, ah
+	jne	@@fail
+	or	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE
+@@have_handle:
+	mov	word ptr ds:[OVR_EMS_HANDLE], dx
+	mov	ah, 47h				; EMS: save page map
+	call	EMS_CALL
+	or	ah, ah
+	jne	@@fail
+	mov	dx, word ptr ds:[OVR_EMS_HANDLE]
+	mov	ah, 48h				; EMS: restore page map
+	call	EMS_CALL
+	mov	al, ah
+	jmp	short @@done
+@@fail:
+	mov	ax, 0FFFFh
+@@done:
+	pop	ds
+	pop	bp
+	retf	6
+
+; ---------------------------------------------------------------------------
+; 04CBC FREE_EMS_HANDLE: far, no arguments.  Frees the EMS handle if
+; ALLOCATE_EMS_PAGES allocated it, and forgets EMS.
+FREE_EMS_HANDLE:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ds, word ptr cs:__OVRGROUP
+	test	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE
+	je	@@done
+	mov	dx, word ptr ds:[OVR_EMS_HANDLE]
+	or	dx, dx
+	js	@@done
+	mov	ah, 45h				; EMS: deallocate pages
+	call	EMS_CALL
+	mov	word ptr ds:[OVR_EMS_HANDLE], 0FFFFh
+	mov	byte ptr ds:[OVR_EMS_FLAGS], 0
+@@done:
+	pop	ds
+	pop	bp
+	retf
+
+; ---------------------------------------------------------------------------
+; 04CE7 EMS_CALL: near.  Takes the place of int 67h in protected mode.  Pushes
+; the registers as a real-mode register frame (AX, BX, CX, DX, flags, SI, DI, DS,
+; ES from the top) and asks the DOS extender (int 21h, AX=0E367h: issue a real-mode
+; interrupt 67h, BX=8 its frame size in words, DS:DX the frame) to run int 67h
+; with them.  Returns the registers int 67h left, as they come back in the frame.
+; EMSBANK.C calls it too.
 EMS_CALL:
-EMS_CALL:	push	es	;@04CE7
-	push	ds	;@04CE8
-	push	di	;@04CE9
-	push	si	;@04CEA
-	pushf	;@04CEB
-	push	dx	;@04CEC
-	push	cx	;@04CED
-	push	bx	;@04CEE
-	push	ax	;@04CEF
-	mov	dx, sp	;@04CF0
-	push	ss	;@04CF2
-	pop	ds	;@04CF3
-	mov	bx, 8	;@04CF4
-	mov	ax, 0E367h	;@04CF7
-	int	21h	;@04CFA
-	pop	ax	;@04CFC
-	pop	bx	;@04CFD
-	pop	cx	;@04CFE
-	pop	dx	;@04CFF
-	popf	;@04D00
-	pop	si	;@04D01
-	pop	di	;@04D02
-	pop	ds	;@04D03
-	pop	es	;@04D04
-	ret	;@04D05
-	db	33h, 0C0h, 8Bh, 0D2h, 0CBh	;@04D06
-CLAIM_EXTENDED_MEMORY:	push	bp	;@04D0B
-	mov	bp, sp	;@04D0C
-	push	ds	;@04D0E
-	mov	ds, word ptr cs:[48EFh]	;@04D0F
-	push	si	;@04D14
-	push	di	;@04D15
-	test	byte ptr ds:[0C2h], 1	;@04D16
-	jne	@@1	;@04D1B
-	jmp	@@6	;@04D1D
-@@1:	test	byte ptr ds:[0C2h], 2	;@04D20
-	je	@@2	;@04D25
-	xor	ax, ax	;@04D27
-	jmp	@@7	;@04D29
-@@2:	or	byte ptr ds:[0C2h], 2	;@04D2C
-	mov	ax, word ptr [bp+0Ah]	;@04D31
-	mov	dx, word ptr [bp+0Ch]	;@04D34
-	mov	si, word ptr [bp+6]	;@04D37
-	mov	di, word ptr [bp+8]	;@04D3A
-	mov	bx, word ptr ds:[0C3h]	;@04D3D
-	or	bx, word ptr ds:[0C5h]	;@04D41
-	je	@@4	;@04D45
-	mov	ax, si	;@04D47
-	mov	dx, di	;@04D49
-	add	ax, 3FFh	;@04D4B
-	adc	dx, 0	;@04D4E
-	mov	bx, 400h	;@04D51
-	div	bx	;@04D54
-	xchg	ax, dx	;@04D56
-	mov	ah, 9	;@04D57
-	call	dword ptr ds:[0C3h]	;@04D59
-	or	ax, ax	;@04D5D
-	je	@@3	;@04D5F
-	mov	word ptr ds:[0C7h], dx	;@04D61
-	mov	ah, 0Ch	;@04D65
-	call	dword ptr ds:[0C3h]	;@04D67
-	or	ax, ax	;@04D6B
-	je	@@3	;@04D6D
-	mov	word ptr ds:[0BAh], bx	;@04D6F
-	mov	word ptr ds:[0BCh], dx	;@04D73
-	mov	word ptr ds:[0C9h], bx	;@04D77
-	mov	word ptr ds:[0CBh], dx	;@04D7B
-	mov	ax, bx	;@04D7F
-	add	ax, si	;@04D81
-	adc	dx, di	;@04D83
-	jmp	short @@5	;@04D85
-@@3:	jmp	@@6	;@04D87
-@@4:	mov	word ptr ds:[0BAh], ax	;@04D8A
-	mov	word ptr ds:[0BCh], dx	;@04D8D
-	xor	bx, bx	;@04D91
-	mov	es, bx	;@04D93
-	push	ds	;@04D95
-	mov	bx, 367h	;@04D96
-	mov	ds, bx	;@04D99
-	mov	bx, word ptr es:[64h]	;@04D9B
-	mov	word ptr ds:[2Fh], bx	;@04DA0
-	mov	bx, word ptr es:[66h]	;@04DA4
-	mov	word ptr ds:[31h], bx	;@04DA9
-	mov	word ptr es:[64h], 3Fh	;@04DAD
-	mov	word ptr es:[66h], 367h	;@04DB4
-	mov	word ptr ds:[3Ah], ax	;@04DBB
-	mov	byte ptr ds:[3Ch], dl	;@04DBE
-	add	ax, si	;@04DC2
-	adc	dx, di	;@04DC4
-	mov	word ptr ds:[2Ch], ax	;@04DC6
-	mov	byte ptr ds:[2Eh], dl	;@04DC9
-	pop	ds	;@04DCD
-@@5:	mov	word ptr ds:[0BEh], ax	;@04DCE
-	mov	word ptr ds:[0C0h], dx	;@04DD1
-	xor	ax, ax	;@04DD5
-	jmp	short @@7	;@04DD7
-@@6:	mov	ax, 0FFFFh	;@04DD9
-@@7:	pop	di	;@04DDC
-	pop	si	;@04DDD
-	pop	ds	;@04DDE
-	pop	bp	;@04DDF
-	retf	8	;@04DE0
-OVR_RELEASE_EXT_MEMORY:	push	bp	;@04DE3
-	mov	bp, sp	;@04DE4
-	push	ds	;@04DE6
-	mov	ds, word ptr cs:[48EFh]	;@04DE7
-	cmp	byte ptr ds:[0C2h], 0	;@04DEC
-	je	OVR_FREE_XMS_2	;@04DF1
-	cmp	word ptr ds:[0C7h], 0	;@04DF3
-	je	OVR_FREE_XMS_1	;@04DF8
-	mov	ah, 0Dh	;@04DFA
-	mov	dx, word ptr ds:[0C7h]	;@04DFC
-OVR_FREE_XMS:	call	dword ptr ds:[0C3h]	;@04E00
-	mov	ah, 0Ah	;@04E04
-	mov	dx, word ptr ds:[0C7h]	;@04E06
-	call	dword ptr ds:[0C3h]	;@04E0A
-	jmp	short OVR_FREE_XMS_2	;@04E0E
-OVR_FREE_XMS_1:	xor	ax, ax	;@04E10
-	mov	es, ax	;@04E12
-	mov	ax, word ptr es:[66h]	;@04E14
-	cmp	ax, 367h	;@04E18
-	jne	OVR_FREE_XMS_2	;@04E1B
-	push	ds	;@04E1D
-	mov	ds, ax	;@04E1E
-	mov	ax, word ptr ds:[2Fh]	;@04E20
-	mov	word ptr es:[64h], ax	;@04E23
-	mov	ax, word ptr ds:[31h]	;@04E27
-	mov	word ptr es:[66h], ax	;@04E2A
-	pop	ds	;@04E2E
-	mov	byte ptr ds:[0C2h], 0	;@04E2F
-OVR_FREE_XMS_2:	pop	ds	;@04E34
-	pop	bp	;@04E35
-	retf	;@04E36
-MOVE_EXTENDED_MEMORY:	push	ds	;@04E37
-	push	es	;@04E38
-	add	si, 1	;@04E39
-	adc	di, 0	;@04E3C
-	and	si, -2	;@04E3F
-	cld	;@04E42
-	mov	ds, word ptr cs:[48EFh]	;@04E43
-	cmp	word ptr ds:[0C7h], 0	;@04E48
-	je	@@5	;@04E4D
-	mov	word ptr ds:[0CDh], si	;@04E4F
-	mov	word ptr ds:[0CFh], di	;@04E53
-	cmp	dl, 10h	;@04E57
-	jb	@@1	;@04E5A
-	mov	si, word ptr ds:[0C7h]	;@04E5C
-	mov	word ptr ds:[0D1h], si	;@04E60
-	sub	ax, word ptr ds:[0C9h]	;@04E64
-	sbb	dx, word ptr ds:[0CBh]	;@04E68
-	jmp	@@2	;@04E6C
-@@1:	mov	word ptr ds:[0D1h], 0	;@04E6F
-	ror	dx, 4	;@04E75
-@@2:	mov	word ptr ds:[0D3h], ax	;@04E78
-	mov	word ptr ds:[0D5h], dx	;@04E7B
-	cmp	cl, 10h	;@04E7F
-	jb	@@3	;@04E82
-	mov	si, word ptr ds:[0C7h]	;@04E84
-	mov	word ptr ds:[0D7h], si	;@04E88
-	sub	bx, word ptr ds:[0C9h]	;@04E8C
-	sbb	cx, word ptr ds:[0CBh]	;@04E90
-	jmp	@@4	;@04E94
-@@3:	mov	word ptr ds:[0D7h], 0	;@04E97
-	ror	cx, 4	;@04E9D
-@@4:	mov	word ptr ds:[0D9h], bx	;@04EA0
-	mov	word ptr ds:[0DBh], cx	;@04EA4
-	mov	ah, 0Bh	;@04EA8
+	push	es
+	push	ds
+	push	di
+	push	si
+	pushf
+	push	dx
+	push	cx
+	push	bx
+	push	ax
+	mov	dx, sp				; DS:DX = the frame
+	push	ss
+	pop	ds
+	mov	bx, 8
+	mov	ax, 0E367h
+	int	21h
+	pop	ax
+	pop	bx
+	pop	cx
+	pop	dx
+	popf
+	pop	si
+	pop	di
+	pop	ds
+	pop	es
+	ret
+
+; ---------------------------------------------------------------------------
+; 04D06 DETECT_EXTENDED_MEMORY: far.  bcc's version finds XMS or int 15h memory
+; and returns the bytes free in DX:AX.  BCCX's returns AX = 0 and leaves DX as it
+; was: the extender owns extended memory.
+DETECT_EXTENDED_MEMORY:
+	xor	ax, ax
+	mov	dx, dx
+	retf
+
+; ---------------------------------------------------------------------------
+; 04D0B CLAIM_EXTENDED_MEMORY(base, size): far pascal, longs.  bcc's code, which
+; nothing in BCCX names (no entry in STUBS.ASM or bccx/symbols.tsv); with
+; DETECT_EXTENDED_MEMORY a stub, EXT_PRESENT is never set.  With an XMS driver it
+; allocates size bytes (rounded up to KB) and locks them; else it claims memory
+; from base on the VDISK way: hooks the int 19h vector to the VDISK header segment
+; and writes the end of the claimed range into it.  Sets OVR_EXT_MEMORY_START and
+; END.  Returns 0 (or 0 if already claimed), -1 on failure.
+CLAIM_EXTENDED_MEMORY:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ds, word ptr cs:__OVRGROUP
+	push	si
+	push	di
+	test	byte ptr ds:[OVR_EXT_FLAGS], EXT_PRESENT
+	jne	@@present
+	jmp	@@fail
+@@present:
+	test	byte ptr ds:[OVR_EXT_FLAGS], EXT_CLAIMED
+	je	@@claim
+	xor	ax, ax
+	jmp	@@done
+@@claim:
+	or	byte ptr ds:[OVR_EXT_FLAGS], EXT_CLAIMED
+	mov	ax, word ptr [bp+0Ah]		; DX:AX = base
+	mov	dx, word ptr [bp+0Ch]
+	mov	si, word ptr [bp+6]		; DI:SI = size
+	mov	di, word ptr [bp+8]
+	mov	bx, word ptr ds:[OVR_XMS_DRIVER]
+	or	bx, word ptr ds:[OVR_XMS_DRIVER+2]
+	je	@@vdisk
+	mov	ax, si				; KB, rounded up
+	mov	dx, di
+	add	ax, 3FFh
+	adc	dx, 0
+	mov	bx, 400h
+	div	bx
+	xchg	ax, dx
+	mov	ah, 9				; XMS: allocate DX KB
+	call	dword ptr ds:[OVR_XMS_DRIVER]
+	or	ax, ax
+	je	@@fail_0
+	mov	word ptr ds:[OVR_XMS_HANDLE], dx
+	mov	ah, 0Ch				; XMS: lock, DX:BX = address
+	call	dword ptr ds:[OVR_XMS_DRIVER]
+	or	ax, ax
+	je	@@fail_0
+	mov	word ptr ds:[OVR_EXT_MEMORY_START], bx
+	mov	word ptr ds:[OVR_EXT_MEMORY_START+2], dx
+	mov	word ptr ds:[OVR_XMS_BASE], bx
+	mov	word ptr ds:[OVR_XMS_BASE+2], dx
+	mov	ax, bx
+	add	ax, si
+	adc	dx, di
+	jmp	short @@set_end
+@@fail_0:
+	jmp	@@fail
+@@vdisk:
+	mov	word ptr ds:[OVR_EXT_MEMORY_START], ax
+	mov	word ptr ds:[OVR_EXT_MEMORY_START+2], dx
+	xor	bx, bx				; ES = segment 0, the vectors
+	mov	es, bx
+	push	ds
+	mov	bx, VDISK_HEADER_SEL
+	mov	ds, bx
+	mov	bx, word ptr es:[19h*4]		; save int 19h
+	mov	word ptr ds:[2Fh], bx
+	mov	bx, word ptr es:[19h*4+2]
+	mov	word ptr ds:[31h], bx
+	mov	word ptr es:[19h*4], 3Fh	; point it at the VDISK header
+	mov	word ptr es:[19h*4+2], VDISK_HEADER_SEL
+	mov	word ptr ds:[3Ah], ax		; the header's start of free memory
+	mov	byte ptr ds:[3Ch], dl
+	add	ax, si
+	adc	dx, di
+	mov	word ptr ds:[2Ch], ax		; and its end
+	mov	byte ptr ds:[2Eh], dl
+	pop	ds
+@@set_end:
+	mov	word ptr ds:[OVR_EXT_MEMORY_END], ax
+	mov	word ptr ds:[OVR_EXT_MEMORY_END+2], dx
+	xor	ax, ax
+	jmp	short @@done
+@@fail:
+	mov	ax, 0FFFFh
+@@done:
+	pop	di
+	pop	si
+	pop	ds
+	pop	bp
+	retf	8
+
+; ---------------------------------------------------------------------------
+; 04DE3 OVR_RELEASE_EXT_MEMORY: far, no arguments.  bcc's: unlocks and frees the
+; XMS block, or puts the int 19h vector back if it still points at the VDISK
+; header.
+OVR_RELEASE_EXT_MEMORY:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ds, word ptr cs:__OVRGROUP
+	cmp	byte ptr ds:[OVR_EXT_FLAGS], 0
+	je	@@done
+	cmp	word ptr ds:[OVR_XMS_HANDLE], 0
+	je	@@vdisk
+	mov	ah, 0Dh				; XMS: unlock
+	mov	dx, word ptr ds:[OVR_XMS_HANDLE]
+	call	dword ptr ds:[OVR_XMS_DRIVER]
+	mov	ah, 0Ah				; XMS: free
+	mov	dx, word ptr ds:[OVR_XMS_HANDLE]
+	call	dword ptr ds:[OVR_XMS_DRIVER]
+	jmp	short @@done
+@@vdisk:
+	xor	ax, ax
+	mov	es, ax
+	mov	ax, word ptr es:[19h*4+2]
+	cmp	ax, VDISK_HEADER_SEL
+	jne	@@done
+	push	ds
+	mov	ds, ax
+	mov	ax, word ptr ds:[2Fh]		; the saved int 19h
+	mov	word ptr es:[19h*4], ax
+	mov	ax, word ptr ds:[31h]
+	mov	word ptr es:[19h*4+2], ax
+	pop	ds
+	mov	byte ptr ds:[OVR_EXT_FLAGS], 0
+@@done:
+	pop	ds
+	pop	bp
+	retf
+
+; ---------------------------------------------------------------------------
+; 04E37 MOVE_EXTENDED_MEMORY: near, register arguments.  bcc's block move: DI:SI
+; bytes (rounded up to even) from linear DX:AX to linear CX:BX.  Uses XMS function
+; 0Bh when there is an XMS block (addresses under 1M as segment:offset), else int
+; 15h function 87h.  Returns AX = 0, or carry set and AX = -1 on error.
+MOVE_EXTENDED_MEMORY:
+	push	ds
+	push	es
+	add	si, 1
+	adc	di, 0
+	and	si, -2
+	cld
+	mov	ds, word ptr cs:__OVRGROUP
+	cmp	word ptr ds:[OVR_XMS_HANDLE], 0
+	je	@@int15
+	mov	word ptr ds:[XMS_MOVE_LENGTH], si
+	mov	word ptr ds:[XMS_MOVE_LENGTH+2], di
+	cmp	dl, 10h				; source at 1M or above:
+	jb	@@source_low
+	mov	si, word ptr ds:[OVR_XMS_HANDLE]	; an offset in our block
+	mov	word ptr ds:[XMS_MOVE_SRC_HANDLE], si
+	sub	ax, word ptr ds:[OVR_XMS_BASE]
+	sbb	dx, word ptr ds:[OVR_XMS_BASE+2]
+	jmp	@@source_set
+@@source_low:
+	mov	word ptr ds:[XMS_MOVE_SRC_HANDLE], 0	; segment:offset
+	ror	dx, 4
+@@source_set:
+	mov	word ptr ds:[XMS_MOVE_SRC_OFFSET], ax
+	mov	word ptr ds:[XMS_MOVE_SRC_OFFSET+2], dx
+	cmp	cl, 10h				; the same for the destination
+	jb	@@dest_low
+	mov	si, word ptr ds:[OVR_XMS_HANDLE]
+	mov	word ptr ds:[XMS_MOVE_DST_HANDLE], si
+	sub	bx, word ptr ds:[OVR_XMS_BASE]
+	sbb	cx, word ptr ds:[OVR_XMS_BASE+2]
+	jmp	@@dest_set
+@@dest_low:
+	mov	word ptr ds:[XMS_MOVE_DST_HANDLE], 0
+	ror	cx, 4
+@@dest_set:
+	mov	word ptr ds:[XMS_MOVE_DST_OFFSET], bx
+	mov	word ptr ds:[XMS_MOVE_DST_OFFSET+2], cx
+	mov	ah, 0Bh				; XMS: move
 	nosmart
-	lea	si, ds:[0CDh]	;@04EAA
+	lea	si, ds:[XMS_MOVE_LENGTH]
 	smart
-	call	dword ptr ds:[0C3h]	;@04EAE
-	or	ax, ax	;@04EB2
-	jne	@@7	;@04EB4
-	stc	;@04EB6
-	jmp	short @@6	;@04EB7
-@@5:	shr	di, 1	;@04EB9
-	rcr	si, 1	;@04EBB
-	mov	word ptr ds:[0DFh], ax	;@04EBD
-	mov	byte ptr ds:[0E1h], dl	;@04EC0
-	mov	word ptr ds:[0E7h], bx	;@04EC4
-	mov	byte ptr ds:[0E9h], cl	;@04EC8
-	mov	cx, si	;@04ECC
+	call	dword ptr ds:[OVR_XMS_DRIVER]
+	or	ax, ax
+	jne	@@ok
+	stc
+	jmp	short @@error
+@@int15:
+	shr	di, 1				; words
+	rcr	si, 1
+	mov	word ptr ds:[GDT_SOURCE_BASE], ax
+	mov	byte ptr ds:[GDT_SOURCE_BASE_HI], dl
+	mov	word ptr ds:[GDT_DEST_BASE], bx
+	mov	byte ptr ds:[GDT_DEST_BASE_HI], cl
+	mov	cx, si
 	nosmart
-	lea	si, ds:[0CDh]	;@04ECE
+	lea	si, ds:[XMS_MOVE_LENGTH]	; ES:SI = the GDT
 	smart
-	push	ds	;@04ED2
-	pop	es	;@04ED3
-	mov	ah, 87h	;@04ED4
-	int	15h	;@04ED6
-	jae	@@7	;@04ED8
-@@6:	sbb	ax, ax	;@04EDA
-	stc	;@04EDC
-	jmp	short @@8	;@04EDD
-@@7:	xor	ax, ax	;@04EDF
-@@8:	pop	es	;@04EE1
-	pop	ds	;@04EE2
-	ret	;@04EE3
-	db	0CBh, 0CBh	;@04EE4
-CALLBACK_TABLE_SEG:	add	byte ptr [bx+si], al	;@04EE6
-CODE_ALIAS_SELECTOR:
-CALLBACK_TABLE_PTR_SEG:	add	byte ptr [bx+si], al	;@04EE8
+	push	ds
+	pop	es
+	mov	ah, 87h				; int 15h: move extended memory
+	int	15h
+	jae	@@ok
+@@error:
+	sbb	ax, ax
+	stc
+	jmp	short @@done
+@@ok:
+	xor	ax, ax
+@@done:
+	pop	es
+	pop	ds
+	ret
+
+; 04EE4: two empty far routines, as in bcc.
+EMPTY_FAR_STUB_1:
+	retf
+EMPTY_FAR_STUB_2:
+	retf
+
+CALLBACK_TABLE_SEG	dw	0	; 04EE6 (cs:45A6): the callback table's selector,
+					; set by POOL_INIT through the far pointer below
+CODE_ALIAS_SELECTOR	dw	0	; 04EE8 (cs:45A8): a writable alias of this code
+					; segment, set by HEAPMAIN.C's INIT_MAIN_HEAP.  The
+					; code writes its own variables through it, and
+					; CODE_ALIAS_SELECTOR:CALLBACK_TABLE_SEG is the far
+					; pointer to the table's handle (bcc's
+					; CALLBACK_TABLE_PTR_SEG held CS for that)
+
+; ---------------------------------------------------------------------------
+; 04EEA RH_DISPATCH_NODE(node, ...): near.  Takes its own return address off and
+; puts it in place of the node argument, the word 8 bytes up, then calls far the
+; callback that the node's byte at 16h numbers, leaving the other arguments for
+; it.  The callback's own return then goes back to our caller.
 RH_DISPATCH_NODE:
-RH_DISPATCH_NODE:	pop	ax	;@04EEA
-	mov	bx, sp	;@04EEB
-	xchg	word ptr ss:[bx+8], ax	;@04EED
-	mov	bx, ax	;@04EF1
-	mov	bl, byte ptr [bx+16h]	;@04EF3
-	xor	bh, bh	;@04EF6
-	shl	bx, 1	;@04EF8
-	shl	bx, 1	;@04EFA
-	mov	es, word ptr cs:[45A6h]	;@04EFC
-	call	dword ptr es:[bx]	;@04F01
-	ret	;@04F04
+	pop	ax
+	mov	bx, sp
+	xchg	word ptr ss:[bx+8], ax		; AX = node
+	mov	bx, ax
+	mov	bl, byte ptr [bx+16h]		; the node's callback number
+	xor	bh, bh
+	shl	bx, 1
+	shl	bx, 1
+	mov	es, word ptr cs:CALLBACK_TABLE_SEG
+	call	dword ptr es:[bx]
+	ret
+
+; ---------------------------------------------------------------------------
+; 04F05 REGISTER_FAR_CALLBACK(info): near pascal, info a far pointer.  Returns the
+; callback's number in the table, adding it if it is not there: the table starts
+; with 16 bytes (POOL_INIT on first use) and grows 16 bytes at a time
+; (CHANGE_HEAP_NODE_MODE, resize) up to 256 bytes.  Entry 0 is never used: the
+; first one added is 1.  Returns 0 if the table could not be made or is full.
 REGISTER_FAR_CALLBACK:
-REGISTER_FAR_CALLBACK:	push	bp	;@04F05
-	mov	bp, sp	;@04F06
-	push	ds	;@04F08
-	mov	ds, word ptr cs:[48EFh]	;@04F09
-	mov	cx, word ptr cs:[45A6h]	;@04F0E
-	jcxz	@@7	;@04F13
-	mov	es, cx	;@04F15
-	mov	ax, word ptr [bp+4]	;@04F17
-	mov	dx, word ptr [bp+6]	;@04F1A
-	mov	cx, word ptr ds:[12h]	;@04F1D
-	shr	cx, 1	;@04F21
-	shr	cx, 1	;@04F23
-	xor	bx, bx	;@04F25
-@@1:	cmp	word ptr es:[bx+2], dx	;@04F27
-	jne	@@2	;@04F2B
-	cmp	word ptr es:[bx], ax	;@04F2D
-	je	@@5	;@04F30
-@@2:	add	bx, 4	;@04F32
-	loop	@@1	;@04F35
-	mov	bx, word ptr ds:[12h]	;@04F37
-	cmp	bx, word ptr ds:[10h]	;@04F3B
-	jb	@@4	;@04F3F
-	cmp	bx, 100h	;@04F41
-	jb	@@3	;@04F45
-	xor	bx, bx	;@04F47
-	jmp	@@6	;@04F49
-@@3:	mov	ax, 1000h	;@04F4C
-	push	ax	;@04F4F
-	push	ax	;@04F50
-	push	word ptr cs:[45A8h]	;@04F51
-	mov	ax, 45A6h	;@04F56
-	push	ax	;@04F59
-	add	bx, 10h	;@04F5A
-	push	bx	;@04F5D
-	call	far ptr PM_02FE2	;@04F5E
-	xor	bx, bx	;@04F63
-	or	ax, ax	;@04F65
-	jne	@@6	;@04F67
-@@4:	mov	es, word ptr cs:[45A6h]	;@04F69
-	mov	bx, word ptr ds:[12h]	;@04F6E
-	mov	ax, word ptr [bp+4]	;@04F72
-	mov	word ptr es:[bx], ax	;@04F75
-	mov	ax, word ptr [bp+6]	;@04F78
-	mov	word ptr es:[bx+2], ax	;@04F7B
-	add	word ptr ds:[12h], 4	;@04F7F
-@@5:	shr	bx, 1	;@04F84
-	shr	bx, 1	;@04F86
-@@6:	mov	ax, bx	;@04F88
-	pop	ds	;@04F8A
-	pop	bp	;@04F8B
-	ret	4	;@04F8C
-@@7:	mov	es, word ptr cs:[48F1h]	;@04F8F
-	mov	al, byte ptr es:[6CCh]	;@04F94
-	push	ax	;@04F98
-	mov	byte ptr es:[6CCh], 0	;@04F99
-	push	word ptr cs:[45A8h]	;@04F9F
-	mov	ax, 45A6h	;@04FA4
-	push	ax	;@04FA7
-	mov	ax, 10h	;@04FA8
-	push	ax	;@04FAB
-	call	far ptr PM_027BB	;@04FAC
-	mov	es, word ptr cs:[48F1h]	;@04FB1
-	pop	bx	;@04FB6
-	mov	byte ptr es:[6CCh], bl	;@04FB7
-	xor	bx, bx	;@04FBC
-	or	ax, ax	;@04FBE
-	jne	@@6	;@04FC0
-	mov	word ptr ds:[10h], 10h	;@04FC2
-	mov	word ptr ds:[12h], 4	;@04FC8
-	jmp	@@4	;@04FCE
-	db	0FFh, 0BBh, 46h, 3Fh, 0	;@04FD0
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ds, word ptr cs:__OVRGROUP
+	mov	cx, word ptr cs:CALLBACK_TABLE_SEG
+	jcxz	@@new_table
+	mov	es, cx
+	mov	ax, word ptr [bp+4]		; DX:AX = info
+	mov	dx, word ptr [bp+6]
+	mov	cx, word ptr ds:[OVR_CALLBACK_USED]
+	shr	cx, 1
+	shr	cx, 1
+	xor	bx, bx
+@@search:
+	cmp	word ptr es:[bx+2], dx
+	jne	@@next
+	cmp	word ptr es:[bx], ax
+	je	@@found
+@@next:
+	add	bx, 4
+	loop	@@search
+	mov	bx, word ptr ds:[OVR_CALLBACK_USED]
+	cmp	bx, word ptr ds:[OVR_CALLBACK_CAPACITY]
+	jb	@@add
+	cmp	bx, 100h
+	jb	@@grow
+	xor	bx, bx				; full
+	jmp	@@return
+@@grow:
+	mov	ax, 1000h			; mode and mask: resize
+	push	ax
+	push	ax
+	push	word ptr cs:CODE_ALIAS_SELECTOR
+	mov	ax, offset CALLBACK_TABLE_SEG
+	push	ax
+	add	bx, 10h
+	push	bx
+	call	far ptr CHANGE_HEAP_NODE_MODE_3F
+	xor	bx, bx
+	or	ax, ax
+	jne	@@return
+@@add:
+	mov	es, word ptr cs:CALLBACK_TABLE_SEG
+	mov	bx, word ptr ds:[OVR_CALLBACK_USED]
+	mov	ax, word ptr [bp+4]
+	mov	word ptr es:[bx], ax
+	mov	ax, word ptr [bp+6]
+	mov	word ptr es:[bx+2], ax
+	add	word ptr ds:[OVR_CALLBACK_USED], 4
+@@found:
+	shr	bx, 1
+	shr	bx, 1
+@@return:
+	mov	ax, bx
+	pop	ds
+	pop	bp
+	ret	4
+@@new_table:
+	mov	es, word ptr cs:HEAP_PROGRAM_DS	; with no default owner tag
+	mov	al, byte ptr es:[HEAP_DEFAULT_OWNER_TAG]
+	push	ax
+	mov	byte ptr es:[HEAP_DEFAULT_OWNER_TAG], 0
+	push	word ptr cs:CODE_ALIAS_SELECTOR
+	mov	ax, offset CALLBACK_TABLE_SEG
+	push	ax
+	mov	ax, 10h
+	push	ax
+	call	far ptr POOL_INIT_3F
+	mov	es, word ptr cs:HEAP_PROGRAM_DS
+	pop	bx
+	mov	byte ptr es:[HEAP_DEFAULT_OWNER_TAG], bl
+	xor	bx, bx
+	or	ax, ax
+	jne	@@return
+	mov	word ptr ds:[OVR_CALLBACK_CAPACITY], 10h
+	mov	word ptr ds:[OVR_CALLBACK_USED], 4	; skip entry 0
+	jmp	@@add
+
+	db	0FFh		; 04FD0: not referenced
+
+; 04FD1 (cs:4691): the far pointer HOOK_IRQ3_VECTOR swaps with the int 0Bh vector:
+; NOT_PRESENT_HANDLER while it is not installed, the previous handler while it is.
+NOT_PRESENT_VECTOR	dw	offset NOT_PRESENT_HANDLER, RESIDENT_CODE_SEL
+
+; ---------------------------------------------------------------------------
+; 04FD5 PM_BANK0_FINISH, HOOK_IRQ3_VECTOR: near, no arguments.  Swaps the int 0Bh
+; vector with NOT_PRESENT_VECTOR, so the first call installs NOT_PRESENT_HANDLER and
+; the second puts the old handler back.  HEAPMAIN.C calls it as PM_BANK0_FINISH at
+; start-up and RHINIT.C as HOOK_IRQ3_VECTOR at exit.
 PM_BANK0_FINISH:
 HOOK_IRQ3_VECTOR:
-HOOK_IRQ3_VECTOR:	push	ds	;@04FD5
-	mov	ax, 350Bh	;@04FD6
-	int	21h	;@04FD9
-	push	es	;@04FDB
-	push	bx	;@04FDC
-	mov	ax, 250Bh	;@04FDD
-	mov	dx, word ptr cs:[4691h]	;@04FE0
-	mov	ds, word ptr cs:[4693h]	;@04FE5
-	int	21h	;@04FEA
-	mov	ds, word ptr cs:[45A8h]	;@04FEC
-	pop	word ptr ds:[4691h]	;@04FF1
-	pop	word ptr ds:[4693h]	;@04FF5
-	pop	ds	;@04FF9
-	ret	;@04FFA
-	db	50h, 0B0h, 0Bh, 0E6h, 20h, 0E4h, 20h, 0A8h, 8, 74h, 13h, 58h, 1Eh	;@04FFB
-	db	6, 60h, 8Bh, 0D4h, 16h, 1Fh, 33h, 0DBh, 0B8h, 0Bh, 0E3h, 0CDh
-	db	21h, 61h, 7, 1Fh, 0CFh, 58h
-	push	bp	;@0501A
-	mov	bp, sp	;@0501B
-	push	ds	;@0501D
-	push	bx	;@0501E
-	mov	bx, word ptr [bp+2]	;@0501F
-	mov	ds, word ptr cs:[48F1h]	;@05022
-	cmp	bx, word ptr ds:[60C2h]	;@05027
-	jb	@@1	;@0502B
-	cmp	bx, word ptr ds:[60BEh]	;@0502D
-	jae	@@1	;@05031
-	and	bx, 7	;@05033
-	cmp	bl, 4	;@05036
-	je	@@2	;@05039
-@@1:	jmp	@@8	;@0503B
-@@2:	pusha	;@0503E
-	push	es	;@0503F
-	push	word ptr [bp+2]	;@05040
-	call	far ptr PM_03C89	;@05043
-	mov	es, word ptr cs:[48EFh]	;@05048
-	mov	bx, word ptr es:[1B0h]	;@0504D
-	mov	es, dx	;@05052
-	cmp	bx, word ptr es:[0]	;@05054
-	jne	@@9	;@05059
-	push	word ptr es:[10h]	;@0505B
-	push	es	;@05060
-	push	2000h	;@05061
-	push	2000h	;@05064
-	push	dx	;@05067
-	push	ax	;@05068
-	push	0	;@05069
-	call	TOGGLE_HEAP_LOCK	;@0506B
-	call	far ptr PM_02FE2	;@0506E
-	push	ax	;@05073
-	call	TOGGLE_HEAP_LOCK	;@05074
-	pop	ax	;@05077
-	or	ax, ax	;@05078
-	je	@@3	;@0507A
-	int	3	;@0507C
-@@3:	pop	es	;@0507D
-	pop	ax	;@0507E
-	mov	dx, es	;@0507F
-	xor	dl, 8	;@05081
-	mov	es, dx	;@05084
-	cmp	dx, word ptr [bp+6]	;@05086
-	je	@@5	;@05089
-	lds	bx, dword ptr [bp+4]	;@0508B
-	cmp	byte ptr [bx], 0CBh	;@0508E
-	jne	@@4	;@05091
-	mov	word ptr [bp+4], 47A1h	;@05093
-	mov	word ptr [bp+6], cs	;@05098
-@@4:	mov	bx, word ptr [bp+0Ah]	;@0509B
-	jmp	short @@6	;@0509E
-@@5:	mov	bx, word ptr [bp+4]	;@050A0
-	mov	bx, word ptr es:[bx+1]	;@050A3
-@@6:	or	ax, ax	;@050A7
-	cmp	ax, 1	;@050A9
-	sbb	ax, ax	;@050AC
-	mov	ds, word ptr cs:[48EFh]	;@050AE
-	call	dword ptr ds:[120h]	;@050B3
-@@7:	pop	es	;@050B7
-	popa	;@050B8
-	pop	bx	;@050B9
-	pop	ds	;@050BA
-	pop	bp	;@050BB
-	add	sp, 2	;@050BC
-	iret	;@050BF
-@@8:	pop	bx	;@050C0
-	pop	ds	;@050C1
-	pop	bp	;@050C2
-	int	3	;@050C3
-	add	sp, 2	;@050C4
-	iret	;@050C7
-@@9:	les	bx, dword ptr [bp+4]	;@050C8
-	mov	al, byte ptr es:[bx]	;@050CB
-	cmp	al, 1Fh	;@050CE
-	je	@@10	;@050D0
-	cmp	al, 7	;@050D2
-	jne	@@11	;@050D4
-@@10:	mov	word ptr [bp+0Ah], 0	;@050D6
-	jmp	@@7	;@050DB
-@@11:	pop	es	;@050DD
-	popa	;@050DE
-	jmp	@@8	;@050DF
-	db	0CBh	;@050E1
-FIND_LINEAR_ENTRY_1:	mov	bx, sp	;@050E2
-	xchg	word ptr ss:[bx+8], dx	;@050E4
-	xchg	word ptr ss:[bx+6], ax	;@050E8
-	pop	bx	;@050EC
-	pop	es	;@050ED
-	pop	cx	;@050EE
-	push	dx	;@050EF
-	push	ax	;@050F0
-	push	cx	;@050F1
-	push	es	;@050F2
-	push	bx	;@050F3
-	jmp	far ptr PM_02FE2	;@050F4
-FIND_LINEAR_ENTRY_2:	mov	bx, sp	;@050F9
-	xchg	word ptr ss:[bx+6], dx	;@050FB
-	xchg	word ptr ss:[bx+4], ax	;@050FF
-	pop	bx	;@05103
-	pop	es	;@05104
-	push	dx	;@05105
-	push	ax	;@05106
-	xor	cx, cx	;@05107
-	push	cx	;@05109
-	push	es	;@0510A
-	push	bx	;@0510B
-	jmp	far ptr PM_02FE2	;@0510C
-RESIZE_POOL_BLOCK:	mov	dx, 1000h	;@05111
-	mov	ax, dx	;@05114
-	jmp	FIND_LINEAR_ENTRY_1	;@05116
-HEAP_MODE_SET_BIT5:	mov	dx, 20h	;@05118
-	mov	ax, dx	;@0511B
-	jmp	FIND_LINEAR_ENTRY_2	;@0511D
-	db	33h, 0D2h, 0B8h, 20h, 0, 0EBh, 0D3h	;@0511F
-HEAP_MODE_SET_BIT13:	mov	dx, 2000h	;@05126
-	mov	ax, dx	;@05129
-	jmp	FIND_LINEAR_ENTRY_2	;@0512B
-FIX_HEAP_NODE_LOW:	mov	dx, 8	;@0512D
-	mov	ax, dx	;@05130
-	jmp	FIND_LINEAR_ENTRY_2	;@05132
-	db	0BAh, 10h, 0, 8Bh, 0C2h, 0EBh, 0BEh, 33h, 0D2h, 0B8h, 18h, 0, 0EBh	;@05134
-	db	0B7h, 0BAh, 8, 8, 8Bh, 0C2h, 0EBh, 99h, 0BAh, 10h, 8, 8Bh, 0C2h
-	db	0EBh, 92h, 0BAh, 8, 20h, 8Bh, 0C2h, 0EBh, 0A2h, 0BAh, 40h, 0, 8Bh
-	db	0C2h, 0EBh, 9Bh, 0BAh, 60h, 0, 8Bh, 0C2h, 0EBh, 94h, 33h, 0D2h
-	db	0B8h, 40h, 0, 0EBh, 8Dh, 0EAh, 8Ah, 1Eh, 3Fh, 0
+	push	ds
+	mov	ax, 350Bh			; ES:BX = the int 0Bh vector
+	int	21h
+	push	es
+	push	bx
+	mov	ax, 250Bh
+	mov	dx, word ptr cs:NOT_PRESENT_VECTOR
+	mov	ds, word ptr cs:NOT_PRESENT_VECTOR+2
+	int	21h
+	mov	ds, word ptr cs:CODE_ALIAS_SELECTOR
+	pop	word ptr ds:NOT_PRESENT_VECTOR
+	pop	word ptr ds:NOT_PRESENT_VECTOR+2
+	pop	ds
+	ret
+
+; ---------------------------------------------------------------------------
+; 04FFB NOT_PRESENT_HANDLER: the int 0Bh handler.  Int 0Bh is IRQ 3 as well as the
+; processor's segment-not-present exception, so it first asks the interrupt
+; controller: if IRQ 3 is in service, it passes the interrupt to real mode through
+; the DOS extender (int 21h, AX=0E30Bh, DS:DX the registers) and returns.
+;
+; Otherwise it is the exception: the error code (the selector) is on the stack
+; above IP, CS and the flags.  The heap marks a discarded overlay's code
+; selector not present, so for a selector of the heap (an LDT selector between
+; PM_SEL_FIRST and PM_SEL_LIMIT) whose handle item is an overlay header (it starts
+; with the trap instruction), it makes the code present (CHANGE_HEAP_NODE_MODE,
+; mode 2000h, which loads it) and tells OVR_HEAP_HOOK: AX = -1 if the overlay was
+; not loaded before, else 0; BX = the offset being called (from the jmp far of the
+; header's entry, or the return offset of a retf).  A retf to the overlay is sent
+; through RETF_STUB, so that it runs again with the code in place.  For any other
+; selector, a "pop ds" or "pop es" of it gets 0 instead; anything else stops at
+; an int 3.
+NOT_PRESENT_HANDLER:
+	push	ax
+	mov	al, 0Bh				; read the PIC's in-service register
+	out	20h, al
+	in	al, 20h
+	test	al, 8				; IRQ 3?
+	je	@@exception
+	pop	ax
+	push	ds
+	push	es
+	pusha
+	mov	dx, sp
+	push	ss
+	pop	ds
+	xor	bx, bx
+	mov	ax, 0E30Bh			; reflect int 0Bh to real mode
+	int	21h
+	popa
+	pop	es
+	pop	ds
+	iret
+@@exception:
+	pop	ax
+	push	bp
+	mov	bp, sp				; [bp+2] error code, [bp+4] IP,
+	push	ds				; [bp+6] CS, [bp+8] flags
+	push	bx
+	mov	bx, word ptr [bp+2]
+	mov	ds, word ptr cs:HEAP_PROGRAM_DS
+	cmp	bx, word ptr ds:[PM_SEL_FIRST]
+	jb	@@not_ours
+	cmp	bx, word ptr ds:[PM_SEL_LIMIT]
+	jae	@@not_ours
+	and	bx, 7
+	cmp	bl, 4				; an LDT selector, RPL 0
+	je	@@heap_selector
+@@not_ours:
+	jmp	@@unhandled
+@@heap_selector:
+	pusha
+	push	es
+	push	word ptr [bp+2]
+	call	far ptr HANDLE_ITEM_POINTER_3F	; DX:AX = its handle item
+	mov	es, word ptr cs:__OVRGROUP
+	mov	bx, word ptr es:[OVR_TRAP_INSN]
+	mov	es, dx
+	cmp	bx, word ptr es:[OVH_TRAP]	; an overlay header?
+	jne	@@not_overlay
+	push	word ptr es:[OVH_LOADED]
+	push	es
+	push	2000h				; mode
+	push	2000h				; mask
+	push	dx				; the handle
+	push	ax
+	push	0				; size
+	call	TOGGLE_HEAP_LOCK
+	call	far ptr CHANGE_HEAP_NODE_MODE_3F
+	push	ax
+	call	TOGGLE_HEAP_LOCK
+	pop	ax
+	or	ax, ax
+	je	@@present
+	int	3
+@@present:
+	pop	es				; the header
+	pop	ax				; its OVH_LOADED before
+	mov	dx, es
+	xor	dl, 8				; the header's code selector
+	mov	es, dx
+	cmp	dx, word ptr [bp+6]
+	je	@@in_header
+	lds	bx, dword ptr [bp+4]		; a retf from elsewhere?
+	cmp	byte ptr [bx], 0CBh
+	jne	@@return_offset
+	mov	word ptr [bp+4], offset RETF_STUB	; run it again from here
+	mov	word ptr [bp+6], cs
+@@return_offset:
+	mov	bx, word ptr [bp+0Ah]
+	jmp	short @@tell_hook
+@@in_header:
+	mov	bx, word ptr [bp+4]		; the entry's jmp far: its offset
+	mov	bx, word ptr es:[bx+1]
+@@tell_hook:
+	or	ax, ax
+	cmp	ax, 1				; -1 if it was not loaded, else 0
+	sbb	ax, ax
+	mov	ds, word ptr cs:__OVRGROUP
+	call	dword ptr ds:[OVR_HEAP_HOOK]
+@@return:
+	pop	es
+	popa
+	pop	bx
+	pop	ds
+	pop	bp
+	add	sp, 2				; drop the error code
+	iret
+@@unhandled:
+	pop	bx
+	pop	ds
+	pop	bp
+	int	3
+	add	sp, 2
+	iret
+@@not_overlay:
+	les	bx, dword ptr [bp+4]		; the faulting instruction
+	mov	al, byte ptr es:[bx]
+	cmp	al, 1Fh				; pop ds
+	je	@@zero_selector
+	cmp	al, 7				; pop es
+	jne	@@not_a_pop
+@@zero_selector:
+	mov	word ptr [bp+0Ah], 0		; it pops 0 instead
+	jmp	@@return
+@@not_a_pop:
+	pop	es
+	popa
+	jmp	@@unhandled
+
+; 050E1: a far return, where NOT_PRESENT_HANDLER resumes an interrupted retf.
+RETF_STUB:
+	retf
+
+; ---------------------------------------------------------------------------
+; 050E2 NODE_MODE_SHIM_SIZED, 050F9 NODE_MODE_SHIM: jumped to by the mode stubs
+; below with DX = mode and AX = mask.  The stub was called far with (handle, size)
+; or (handle) on the stack, pascal; the shim rebuilds the frame as
+; CHANGE_HEAP_NODE_MODE(mode, mask, handle, size), size 0 for the short form, and
+; jumps there, so it returns straight to the stub's caller.
+NODE_MODE_SHIM_SIZED:
+	mov	bx, sp
+	xchg	word ptr ss:[bx+8], dx		; mode for the handle's selector
+	xchg	word ptr ss:[bx+6], ax		; mask for its offset
+	pop	bx				; the return address
+	pop	es
+	pop	cx				; size
+	push	dx
+	push	ax
+	push	cx
+	push	es
+	push	bx
+	jmp	far ptr CHANGE_HEAP_NODE_MODE_3F
+NODE_MODE_SHIM:
+	mov	bx, sp
+	xchg	word ptr ss:[bx+6], dx
+	xchg	word ptr ss:[bx+4], ax
+	pop	bx
+	pop	es
+	push	dx
+	push	ax
+	xor	cx, cx				; size 0
+	push	cx
+	push	es
+	push	bx
+	jmp	far ptr CHANGE_HEAP_NODE_MODE_3F
+
+; ---------------------------------------------------------------------------
+; 05111..0516C: far entries, each CHANGE_HEAP_NODE_MODE with one mode and mask.
+; Mode bits are set where they are in mask; the ones in mask but not in mode are
+; cleared.  1000h resizes, 8 and 10h fix the block at the low or high end.
+; Those reached through STUBS.ASM keep its names (3F:47D8 on).
+RESIZE_POOL_BLOCK:			; 05111 (handle, size): resize
+	mov	dx, 1000h
+	mov	ax, dx
+	jmp	NODE_MODE_SHIM_SIZED
+HEAP_MODE_SET_BIT5:			; 05118 (handle)
+	mov	dx, 20h
+	mov	ax, dx
+	jmp	NODE_MODE_SHIM
+HEAP_MODE_CLEAR_BIT5:			; 0511F (handle)
+	xor	dx, dx
+	mov	ax, 20h
+	jmp	short NODE_MODE_SHIM
+HEAP_MODE_SET_BIT13:			; 05126 (handle)
+	mov	dx, 2000h
+	mov	ax, dx
+	jmp	NODE_MODE_SHIM
+FIX_HEAP_NODE_LOW:			; 0512D (handle)
+	mov	dx, 8
+	mov	ax, dx
+	jmp	NODE_MODE_SHIM
+FIX_HEAP_NODE_HIGH:			; 05134 (handle)
+	mov	dx, 10h
+	mov	ax, dx
+	jmp	short NODE_MODE_SHIM
+UNFIX_HEAP_NODE:			; 0513B (handle): clear 8 and 10h
+	xor	dx, dx
+	mov	ax, 18h
+	jmp	short NODE_MODE_SHIM
+RESIZE_FIXED_LOW:			; 05142 (handle, size)
+	mov	dx, 808h
+	mov	ax, dx
+	jmp	short NODE_MODE_SHIM_SIZED
+RESIZE_FIXED_HIGH:			; 05149 (handle, size)
+	mov	dx, 810h
+	mov	ax, dx
+	jmp	short NODE_MODE_SHIM_SIZED
+HEAP_MODE_SET_BIT13_FIX_LOW:		; 05150 (handle)
+	mov	dx, 2008h
+	mov	ax, dx
+	jmp	short NODE_MODE_SHIM
+HEAP_MODE_SET_BIT6:			; 05157 (handle)
+	mov	dx, 40h
+	mov	ax, dx
+	jmp	short NODE_MODE_SHIM
+HEAP_MODE_SET_BITS5_6:			; 0515E (handle)
+	mov	dx, 60h
+	mov	ax, dx
+	jmp	short NODE_MODE_SHIM
+HEAP_MODE_CLEAR_BIT6:			; 05165 (handle)
+	xor	dx, dx
+	mov	ax, 40h
+	jmp	short NODE_MODE_SHIM
+FREE_HANDLE_BLOCK_JUMP:			; 0516C
+	jmp	far ptr FREE_HANDLE_BLOCK
 F00940	ends
 	end

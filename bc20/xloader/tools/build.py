@@ -101,6 +101,9 @@ def build_ovy(prog):
     src = os.path.join(R, 'src', 'ovy', name)
     w = os.path.join(B, name + '_ovy')
     args = ['-f', os.path.join(BIN, 'TASM.EXE'), '-f', os.path.join(BIN, 'TLINK.EXE')]
+    # include files the modules share (OVRDATA.INC)
+    for f in sorted(os.listdir(src)):
+        if f.upper().endswith('.INC'): args += ['-f', os.path.join(src, f)]
     if os.path.exists(os.path.join(src, 'LINK.LST')):
         # C objects compiled from source and converted (tools/bccx_link.py) with the assembler
         import bccx_link

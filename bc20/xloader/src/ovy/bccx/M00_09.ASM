@@ -1,118 +1,64 @@
+; M00_09: image 05F8Eh..05FD1h of BCCX.OVY, in code segment F05E60 (between
+; R5ALLOC and SETTOP).
+;
+; The heap's out-of-memory callback: the code of bcc's OOMHAND.C
+; (../../../../bcc/src/heap/OOMHAND.C), compiled C in the original, kept here as
+; assembler.  Its far calls go to the entry points in STUBS.ASM and its data are
+; at BCCX's DGROUP offsets (bccx/symbols.tsv).
+
 	.286p
 	locals
-S002F	segment at 2Fh
-	org	9Fh
-PM_005AF	label	far
-	org	13Ch
-PM_0064C	label	far
-	org	4D6h
-PM_009E6	label	far
-	org	4F8h
-PM_00A08	label	far
-	org	50Fh
-PM_00A1F	label	far
-S002F	ends
-S003F	segment at 3Fh
-	org	1B83h
-PM_025C3	label	far
-	org	1B96h
-PM_025D6	label	far
-	org	1CF1h
-PM_02731	label	far
-	org	1D7Bh
-PM_027BB	label	far
-	org	1E8Ah
-PM_028CA	label	far
-	org	1EFEh
-PM_0293E	label	far
-	org	2090h
-PM_02AD0	label	far
-	org	2100h
-PM_02B40	label	far
-	org	22CBh
-PM_02D0B	label	far
-	org	22FEh
-PM_02D3E	label	far
-	org	25A2h
-PM_02FE2	label	far
-	org	2A85h
-PM_034C5	label	far
-	org	2DEEh
-PM_0382E	label	far
-	org	2E02h
-PM_03842	label	far
-	org	2EE9h
-PM_03929	label	far
-	org	2F99h
-PM_039D9	label	far
-	org	2FDEh
-PM_03A1E	label	far
-	org	3249h
-PM_03C89	label	far
-	org	40CEh
-PM_04B0E	label	far
-	org	422Bh
-PM_04C6B	label	far
-	org	425Eh
-PM_04C9E	label	far
-	org	4314h
-PM_04D54	label	far
-	org	437Ch
-PM_04DBC	label	far
-	org	47D8h
-PM_05218	label	far
-	org	47E6h
-PM_05226	label	far
-	org	47EDh
-PM_0522D	label	far
-	org	48FAh
-PM_0533A	label	far
-	org	4A3Fh
-PM_0547F	label	far
-	org	4A94h
-PM_054D4	label	far
-	org	4D9Fh
-PM_057DF	label	far
-	org	50B3h
-PM_05AF3	label	far
-	org	5129h
-PM_05B69	label	far
-S003F	ends
-S005F	segment at 5Fh
-	org	0C6h
-PM_05E56	label	far
-	org	10Dh
-PM_05E9D	label	far
-S005F	ends
+
+; DGROUP offsets (bccx/symbols.tsv)
+OPTION_ERROR_LIMIT	equ	1719h	; byte
+SESSION_PHASE		equ	1504h	; word: 0 while the options are read
+NAME_POOL_SEG		equ	7A4Eh	; word: the name pool's handle
+HASH_CHAIN_LINK_SEG	equ	7A56h	; word: the hash-chain pool's handle
+MSG_OUT_MEMORY		equ	6	; "Out of memory" (MSG.H)
+
+; far entry points in STUBS.ASM
+	extrn	EXIT_2F:far			; 2F:009F
+	extrn	FREE_HANDLE_BLOCK:far		; 3F:1E8A
+	extrn	_REPORT_FATAL_5F:far		; 5F:00C6
+	extrn	_REPORT_ERROR_5F:far		; 5F:010D
 
 F05E60	segment byte public 'CODE'
 	assume	cs:F05E60
-_OUT_OF_MEMORY_HANDLER:	push	bp	;@05F8E
-	mov	bp, sp	;@05F8F
-	push	ds	;@05F91
-	mov	ax, 7A4Eh	;@05F92
-	push	ax	;@05F95
-	call	far ptr PM_028CA	;@05F96
-	push	ds	;@05F9B
-	mov	ax, 7A56h	;@05F9C
-	push	ax	;@05F9F
-	call	far ptr PM_028CA	;@05FA0
-	cmp	word ptr ds:[1504h], 0	;@05FA5
-	jne	@@1	;@05FAA
-	mov	byte ptr ds:[1719h], 0	;@05FAC
-	mov	ax, 6	;@05FB1
-	push	ax	;@05FB4
-	call	far ptr PM_05E9D	;@05FB5
-	pop	cx	;@05FBA
-	mov	ax, 1	;@05FBB
-	push	ax	;@05FBE
-	call	far ptr PM_005AF	;@05FBF
-	jmp	short @@2	;@05FC4
-@@1:	mov	ax, 6	;@05FC6
-	push	ax	;@05FC9
-	call	far ptr PM_05E56	;@05FCA
-	pop	cx	;@05FCF
-@@2:	pop	bp	;@05FD0
-	retf	;@05FD1
+
+; ---------------------------------------------------------------------------
+; 05F8E _OUT_OF_MEMORY_HANDLER(status, domain): far cdecl, the heap's status hook;
+; it looks at neither argument.  Frees the name pool and the hash-chain pool to
+; make room, then stops the compiler with "Out of memory": an error and exit(1)
+; while SESSION_PHASE is 0, else a fatal error.  It does not return normally.
+_OUT_OF_MEMORY_HANDLER:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ax, NAME_POOL_SEG
+	push	ax
+	call	far ptr FREE_HANDLE_BLOCK	; FREE_HANDLE_BLOCK(&NAME_POOL_SEG)
+	push	ds
+	mov	ax, HASH_CHAIN_LINK_SEG
+	push	ax
+	call	far ptr FREE_HANDLE_BLOCK	; FREE_HANDLE_BLOCK(&HASH_CHAIN_LINK_SEG)
+	cmp	word ptr ds:[SESSION_PHASE], 0
+	jne	@@fatal
+	mov	byte ptr ds:[OPTION_ERROR_LIMIT], 0
+	mov	ax, MSG_OUT_MEMORY
+	push	ax
+	call	far ptr _REPORT_ERROR_5F	; REPORT_ERROR(MSG_OUT_MEMORY)
+	pop	cx
+	mov	ax, 1
+	push	ax
+	call	far ptr EXIT_2F			; EXIT(1)
+	jmp	short @@done
+@@fatal:
+	mov	ax, MSG_OUT_MEMORY
+	push	ax
+	call	far ptr _REPORT_FATAL_5F	; REPORT_FATAL(MSG_OUT_MEMORY)
+	pop	cx
+@@done:
+	pop	bp
+	retf
 F05E60	ends
 	end
