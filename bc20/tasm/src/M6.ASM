@@ -702,7 +702,7 @@ L0379A:	mov	ax, word ptr ds:[5188h]	;@0379A
 	call	far ptr L12AB6	;@037AA
 	pop	si	;@037AF
 @@1:	ret	;@037B0
-L037B1:	push	es	;@037B1
+INIT_COPY_VALUE:	push	es	;@037B1
 	pop	ds	;@037B2
 	push	ss	;@037B3
 	pop	es	;@037B4
@@ -12198,11 +12198,11 @@ DIR_DW:	xor	dx, dx	;@0B03B
 ; DIR_DD: the DD directive.
 DIR_DD:	xor	dx, dx	;@0B041
 	mov	al, 3	;@0B043
-	jmp	short L0B077	;@0B045
+	jmp	short DEFINE_DATA_REAL	;@0B045
 ; DIR_DQ: the DQ directive.
 DIR_DQ:	xor	dx, dx	;@0B047
 	mov	al, 4	;@0B049
-	jmp	short L0B077	;@0B04B
+	jmp	short DEFINE_DATA_REAL	;@0B04B
 ; DIR_DP: the DP and DF directives.
 DIR_DP:	xor	dx, dx	;@0B04D
 	mov	al, 5	;@0B04F
@@ -12210,7 +12210,7 @@ DIR_DP:	xor	dx, dx	;@0B04D
 ; DIR_DT: the DT directive.
 DIR_DT:	xor	dx, dx	;@0B053
 	mov	al, 6	;@0B055
-	jmp	short L0B077	;@0B057
+	jmp	short DEFINE_DATA_REAL	;@0B057
 ; DATA_DIRECTIVE: the common start of DB ... DT: the value routines for plain data set, then
 ; DEFINE_DATA.
 DATA_DIRECTIVE:	xor	cx, cx	;@0B059
@@ -12220,7 +12220,9 @@ DATA_DIRECTIVE:	xor	cx, cx	;@0B059
 	mov	word ptr ds:[56AAh], 0B369h	;@0B069
 	mov	word ptr ds:[56AEh], 0B33Dh	;@0B06F
 	jmp	short DEFINE_DATA	;@0B075
-L0B077:	xor	cx, cx	;@0B077
+; DEFINE_DATA_REAL: DD, DQ and DT, whose values may be real numbers: their value handlers set
+; ([56AAh], [56ACh], [56AEh]), then DEFINE_DATA.
+DEFINE_DATA_REAL:	xor	cx, cx	;@0B077
 	mov	word ptr ds:[56A8h], cx	;@0B079
 	mov	word ptr ds:[56B4h], cx	;@0B07D
 	and	dx, dx	;@0B081
@@ -12668,7 +12670,7 @@ NEED_EXPRESSION:	push	ax	;@0B53D
 	ret	;@0B557
 	stc	;@0B558
 	ret	;@0B559
-L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
+INIT_UNION_DEFAULT:	add	bx, word ptr ds:[569Ah]	;@0B55A
 	adc	dx, word ptr ds:[569Ch]	;@0B55E
 	mov	word ptr ds:[5696h], bx	;@0B562
 	mov	word ptr ds:[5698h], dx	;@0B566
@@ -12732,7 +12734,11 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 @@13:	mov	word ptr ds:[569Eh], si	;@0B608
 	clc	;@0B60C
 	ret	;@0B60D
-L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
+; INIT_STRUC_DEFAULT, INIT_UNION_DEFAULT, INIT_COPY_VALUE, INIT_RESERVED, INIT_ADDRESS: the table at
+; 1F9Eh (one handler per member kind: structure, data, "?", address, union) that emits a member
+; with no value given: a nested structure's or union's defaults, the default bytes copied, room
+; reserved, an address with its fixup.
+INIT_STRUC_DEFAULT:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	adc	dx, word ptr ds:[569Ch]	;@0B612
 	mov	word ptr ds:[5696h], bx	;@0B616
 	mov	word ptr ds:[5698h], dx	;@0B61A
@@ -12807,7 +12813,9 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	add	word ptr ds:[56A4h], cx	;@0B6DC
 	adc	word ptr ds:[56A4h], 0	;@0B6E0
 	ret	;@0B6E5
-L0B6E6:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
+; INIT_STRUC_VALUE, INIT_DATA_VALUE, INIT_ADDRESS_VALUE: the table at 1FA8h: a member given a
+; value in the initializer: a nested structure's "<...>", a data member's value, an address.
+INIT_STRUC_VALUE:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
 	jne	@@2	;@0B6EB
 	cmp	word ptr ds:[56A0h], 0	;@0B6ED
 	jne	@@3	;@0B6F2
@@ -12846,8 +12854,8 @@ L0B6E6:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
 	call	ERROR_REPORT	;@0B73D
 	pop	cx	;@0B740
 @@3:	inc	word ptr ds:[56A0h]	;@0B741
-	jmp	short L0B79E	;@0B745
-L0B747:	mov	ax, word ptr ds:[56A2h]	;@0B747
+	jmp	short EMIT_STRUC_DEFAULTS	;@0B745
+INIT_DATA_VALUE:	mov	ax, word ptr ds:[56A2h]	;@0B747
 	and	ax, ax	;@0B74A
 	jne	@@1	;@0B74C
 	cmp	word ptr ds:[56A0h], 0	;@0B74E
@@ -12874,17 +12882,19 @@ L0B779:	inc	word ptr ds:[56A0h]	;@0B779
 	jne	@@1	;@0B780
 	test	word ptr ds:[5160h], 1000h	;@0B782
 	je	@@2	;@0B788
-@@1:	call	L037B1	;@0B78A
+@@1:	call	INIT_COPY_VALUE	;@0B78A
 	clc	;@0B78D
 	ret	;@0B78E
 @@2:	push	ss	;@0B78F
 	pop	es	;@0B790
 	mov	di, 1FEEh	;@0B791
 	jmp	@@1	;@0B794
-L0B796:	cmp	word ptr ds:[56A0h], 0	;@0B796
-	jne	L0B7B5	;@0B79B
+INIT_ADDRESS_VALUE:	cmp	word ptr ds:[56A0h], 0	;@0B796
+	jne	INIT_ADDRESS	;@0B79B
 	ret	;@0B79D
-L0B79E:	push	es	;@0B79E
+; EMIT_STRUC_DEFAULTS, EMIT_STRUC_MEMBER, EMIT_UNION_MEMBER: the tables at 1FBCh and 1FC6h: a nested
+; structure's members emitted with their defaults, or as given.
+EMIT_STRUC_DEFAULTS:	push	es	;@0B79E
 	call	L03BDD	;@0B79F
 	pop	es	;@0B7A2
 	mov	si, 1FBCh	;@0B7A3
@@ -12892,16 +12902,16 @@ L0B79E:	push	es	;@0B79E
 	call	L03C72	;@0B7A9
 	clc	;@0B7AC
 	ret	;@0B7AD
-L0B7AE:	mov	ax, cx	;@0B7AE
+INIT_RESERVED:	mov	ax, cx	;@0B7AE
 	call	RESERVE_BYTES	;@0B7B0
 	clc	;@0B7B3
 	ret	;@0B7B4
-L0B7B5:	add	bx, word ptr ds:[569Ah]	;@0B7B5
+INIT_ADDRESS:	add	bx, word ptr ds:[569Ah]	;@0B7B5
 	adc	dx, word ptr ds:[569Ch]	;@0B7B9
 	call	L037D5	;@0B7BD
 	clc	;@0B7C0
 	ret	;@0B7C1
-L0B7C2:	add	bx, word ptr ds:[569Ah]	;@0B7C2
+EMIT_UNION_MEMBER:	add	bx, word ptr ds:[569Ah]	;@0B7C2
 	adc	dx, word ptr ds:[569Ch]	;@0B7C6
 	mov	word ptr ds:[5696h], bx	;@0B7CA
 	mov	word ptr ds:[5698h], dx	;@0B7CE
@@ -12917,7 +12927,7 @@ L0B7C2:	add	bx, word ptr ds:[569Ah]	;@0B7C2
 	call	STRUC_FILL_GAP	;@0B7E7
 	clc	;@0B7EA
 	ret	;@0B7EB
-L0B7EC:	add	bx, word ptr ds:[569Ah]	;@0B7EC
+EMIT_STRUC_MEMBER:	add	bx, word ptr ds:[569Ah]	;@0B7EC
 	adc	dx, word ptr ds:[569Ch]	;@0B7F0
 	mov	word ptr ds:[5696h], bx	;@0B7F4
 	mov	word ptr ds:[5698h], dx	;@0B7F8
@@ -12933,12 +12943,14 @@ L0B7EC:	add	bx, word ptr ds:[569Ah]	;@0B7EC
 	clc	;@0B811
 ; ERROR_STRUCT_OVERRIDE_RET: return: a jump island placed after ERROR_STRUCT_OVERRIDE.
 ERROR_STRUCT_OVERRIDE_RET:	ret	;@0B812
-L0B813:	mov	si, word ptr ds:[569Eh]	;@0B813
+; SKIP_INIT_VALUE, SKIP_INIT_STRUC, SKIP_INIT_UNION: the tables at 1FD0h and 1FDAh: a member's value
+; in the initializer passed over (a nested "<...>" too; "Need angle brackets for structure fill").
+SKIP_INIT_VALUE:	mov	si, word ptr ds:[569Eh]	;@0B813
 	call	PARSE_OPERAND_2	;@0B817
 	jne	@@1	;@0B81A
 	mov	word ptr ds:[569Eh], si	;@0B81C
 @@1:	ret	;@0B820
-L0B821:	mov	si, word ptr ds:[569Eh]	;@0B821
+SKIP_INIT_UNION:	mov	si, word ptr ds:[569Eh]	;@0B821
 	call	NEXT_TOKEN	;@0B825
 	jne	@@7	;@0B828
 	cmp	ax, word ptr ds:[5740h]	; ">"	;@0B82A
@@ -12976,7 +12988,7 @@ L0B821:	mov	si, word ptr ds:[569Eh]	;@0B821
 @@8:	mov	word ptr ds:[569Eh], si	;@0B885
 	clc	;@0B889
 	ret	;@0B88A
-L0B88B:	mov	si, word ptr ds:[569Eh]	;@0B88B
+SKIP_INIT_STRUC:	mov	si, word ptr ds:[569Eh]	;@0B88B
 	call	NEXT_TOKEN	;@0B88F
 	jne	@@4	;@0B892
 	cmp	ax, word ptr ds:[5740h]	; ">"	;@0B894
@@ -12998,7 +13010,9 @@ L0B88B:	mov	si, word ptr ds:[569Eh]	;@0B88B
 @@3:	mov	word ptr ds:[569Eh], si	;@0B8C3
 	clc	;@0B8C7
 @@4:	ret	;@0B8C8
-L0B8C9:	mov	si, 1FE4h	;@0B8C9
+; STRUC_HAS_DATA: the table at 1FE4h: carry when a member holds data (a nested structure asks its
+; own members).
+STRUC_HAS_DATA:	mov	si, 1FE4h	;@0B8C9
 	jmp	FOR_EACH_MEMBER	;@0B8CC
 	stc	;@0B8CF
 	ret	;@0B8D0
