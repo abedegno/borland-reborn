@@ -37,3 +37,6 @@ import json as _json
 _rf = os.path.join(SPEC_DIR, 'kernel_raw.json')
 if os.path.exists(_rf):
     ENTRIES += _json.load(open(_rf))
+
+# the kernel's header block ('$*$*$*', the name PROTKERNEL), among the code: data
+CODEDATA = [(0xBAEC, 0xBB10)]

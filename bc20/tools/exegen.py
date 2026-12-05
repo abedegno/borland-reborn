@@ -1,5 +1,12 @@
 """exegen.py SPEC OUT.ASM FB: TASM source for one assembly module of an EXE, from a spec.
-Addresses are linear offsets into the load image; each segment has a frame (paragraph)."""
+Addresses are linear offsets into the load image; each segment has a frame (paragraph).
+
+Besides SEGS, SEGNAME and ENTRIES, a spec may give: NAMES and COMMENTS (by address); DATA
+(address -> (kind, comment[, text]): 'word' for dw lines, 'raw' for TEXT as written); CODEDATA,
+(lo, hi) ranges in code segments that are data, never traced; INLINE, routines whose call is
+followed by a counted string; INT_DATA, interrupt number -> the data after `int N` (a byte count,
+or field sizes: 2 a dw, 1 a db), as in an overlay stub; NORETURN, routines a call never comes
+back from; SWITCHES, to follow BCC's switch tables; TRACE_ONLY, to decode only what is traced."""
 import capstone, sys, struct, re, os, bisect
 from capstone import x86
 spec = {'SPEC_DIR': os.path.dirname(os.path.abspath(sys.argv[1])), '__file__': os.path.abspath(sys.argv[1])}

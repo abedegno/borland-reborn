@@ -87,3 +87,10 @@ import json as _json
 _rf = os.path.join(SPEC_DIR, 'driver_raw.json')
 if os.path.exists(_rf):
     ENTRIES += _json.load(open(_rf))
+
+# the variables after the VCPI switch (`int 67h` with AX=DE0Ch does not come back here), which
+# the code reaches through cs: (L04C9B and on): data
+CODEDATA = [(0x4C9B, 0x4CAF)]
+DATA = dict(globals().get('DATA', {}))
+for _a in (0x4C9B, 0x4C9D, 0x4C9F, 0x4CAB, 0x4CAD):     # each variable on its own line
+    DATA.setdefault(_a, ('bytes', None))

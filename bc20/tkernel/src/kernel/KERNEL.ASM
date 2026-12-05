@@ -2392,7 +2392,7 @@ L0390B:	push	cx	;@0390B
 	ret	;@039AE
 L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	al, 4	;@039B2
-	db	0E8h, 59h, 81h	; call L0BB0F+1	;@039B4
+	db	0E8h, 59h, 81h	; call L0BB10	;@039B4
 	mov	cx, word ptr [bp+20h]	;@039B7
 	call	@@2	;@039BA
 	cmp	ax, 0	;@039BD
@@ -2602,7 +2602,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	bx, cx	;@03BDA
 	xor	ax, ax	;@03BDC
 	mov	al, 4	;@03BDE
-	db	0E8h, 2Dh, 7Fh	; call L0BB0F+1	;@03BE0
+	db	0E8h, 2Dh, 7Fh	; call L0BB10	;@03BE0
 	mov	cx, ax	;@03BE3
 	mov	dx, bx	;@03BE5
 	pop	ax	;@03BE7
@@ -2611,7 +2611,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	jmp	@@30	;@03BEB
 @@29:	db	33h, 0C0h	; xor ax, ax	;@03BEE
 	mov	al, 4	;@03BF0
-	db	0E8h, 1Bh, 7Fh	; call L0BB0F+1	;@03BF2
+	db	0E8h, 1Bh, 7Fh	; call L0BB10	;@03BF2
 	mov	word ptr es:[si+2], ax	;@03BF5
 	mov	word ptr es:[si+4], bx	;@03BF9
 	db	0E8h, 5, 0Ah	; call L04605	;@03BFD
@@ -2701,14 +2701,14 @@ L03C54:	push	ds	;@03C54
 	je	@@5	;@03CCC
 	push	ax	;@03CCE
 	mov	al, 4	;@03CCF
-	db	0E8h, 3Ch, 7Eh	; call L0BB0F+1	;@03CD1
+	db	0E8h, 3Ch, 7Eh	; call L0BB10	;@03CD1
 	mov	cx, ax	;@03CD4
 	mov	dx, bx	;@03CD6
 	pop	ax	;@03CD8
 	jmp	@@6	;@03CD9
 @@5:	mov	word ptr [bp-6], bx	;@03CDC
 	mov	al, 4	;@03CDF
-	db	0E8h, 2Ch, 7Eh	; call L0BB0F+1	;@03CE1
+	db	0E8h, 2Ch, 7Eh	; call L0BB10	;@03CE1
 	push	si	;@03CE4
 	push	0FFFFh	;@03CE5
 	push	ax	;@03CE7
@@ -3973,7 +3973,7 @@ L0481E:	push	bx	;@0481E
 	ret	;@0498A
 @@24:	sub	bx, 20h	;@0498B
 	mov	al, 4	;@0498E
-	db	0E8h, 7Dh, 71h	; call L0BB0F+1	;@04990
+	db	0E8h, 7Dh, 71h	; call L0BB10	;@04990
 	mov	cx, ax	;@04993
 	mov	dx, bx	;@04995
 	xor	al, al	;@04997
@@ -5044,7 +5044,7 @@ L05682:	cmp	ax, 40h	;@05682
 	or	byte ptr [di+5], 80h	;@056AF
 	mov	bx, ax	;@056B3
 	mov	al, 4	;@056B5
-	db	0E8h, 56h, 64h	; call L0BB0F+1	;@056B7
+	db	0E8h, 56h, 64h	; call L0BB10	;@056B7
 	mov	word ptr [di+2], bx	;@056BA
 	mov	byte ptr [di+4], al	;@056BD
 	mov	byte ptr [di+7], ah	;@056C0
@@ -5070,7 +5070,7 @@ L05682:	cmp	ax, 40h	;@05682
 	mov	si, 30h	;@056E6
 	mov	bx, cx	;@056E9
 	mov	al, 4	;@056EB
-	db	0E8h, 20h, 64h	; call L0BB0F+1	;@056ED
+	db	0E8h, 20h, 64h	; call L0BB10	;@056ED
 	push	ax	;@056F0
 	push	bx	;@056F1
 	mov	bx, word ptr [si+2]	;@056F2
@@ -5259,7 +5259,7 @@ L05792:	cmp	cx, 0	;@05792
 	ret	;@05874
 	mov	bx, word ptr [bp+18h]	;@05875
 	mov	al, 0Ah	;@05878
-	db	0E8h, 93h, 62h	; call L0BB0F+1	;@0587A
+	db	0E8h, 93h, 62h	; call L0BB10	;@0587A
 	mov	cx, ax	;@0587D
 	mov	dx, bx	;@0587F
 	mov	bl, 1	;@05881
@@ -5495,12 +5495,12 @@ L05A6A:	push	ds	;@05A6A
 	jne	@@1	;@05A7C
 	jmp	@@2	;@05A7E
 @@1:	mov	al, 0Ah	;@05A81
-	db	0E8h, 8Ah, 60h	; call L0BB0F+1	;@05A83
+	db	0E8h, 8Ah, 60h	; call L0BB10	;@05A83
 	mov	cx, ax	;@05A86
 	mov	dx, bx	;@05A88
 	mov	bx, word ptr ds:[66h]	;@05A8A
 	mov	al, 4	;@05A8E
-	db	0E8h, 7Dh, 60h	; call L0BB0F+1	;@05A90
+	db	0E8h, 7Dh, 60h	; call L0BB10	;@05A90
 	call	L029EB	;@05A93
 @@2:	pop	cx	;@05A96
 	pop	bx	;@05A97
@@ -5600,7 +5600,7 @@ L05AE1:	push	es	;@05AE1
 	call	L05C5A	;@05B56
 	mov	bx, word ptr [bp-2]	;@05B59
 	mov	al, 0Ch	;@05B5C
-	db	0E8h, 0AFh, 5Fh	; call L0BB0F+1	;@05B5E
+	db	0E8h, 0AFh, 5Fh	; call L0BB10	;@05B5E
 	call	L05AE1	;@05B61
 	cmp	ax, 0	;@05B64
 	je	@@7	;@05B67
@@ -6181,7 +6181,7 @@ L067A2:	push	ds	;@067A2
 	cmp	bx, -1	;@067E0
 	je	@@4	;@067E3
 	mov	al, 4	;@067E5
-	db	0E8h, 26h, 53h	; call L0BB0F+1	;@067E7
+	db	0E8h, 26h, 53h	; call L0BB10	;@067E7
 	call	L03FE4	;@067EA
 	cmp	ax, 0	;@067ED
 	jne	@@3	;@067F0
@@ -6204,7 +6204,7 @@ L067A2:	push	ds	;@067A2
 	db	90h	;@06811
 	mov	bx, word ptr [bp+18h]	;@06812
 	mov	al, 4	;@06815
-	db	0E8h, 0F6h, 52h	; call L0BB0F+1	;@06817
+	db	0E8h, 0F6h, 52h	; call L0BB10	;@06817
 	call	L03C2F	;@0681A
 	cmp	ax, 0	;@0681D
 	jne	@@6	;@06820
@@ -6294,7 +6294,7 @@ L067A2:	push	ds	;@067A2
 	push	cx	;@068F2
 	mov	bx, word ptr es:[si+3]	;@068F3
 	mov	al, 4	;@068F7
-	db	0E8h, 14h, 52h	; call L0BB0F+1	;@068F9
+	db	0E8h, 14h, 52h	; call L0BB10	;@068F9
 	add	bx, word ptr es:[si+1]	;@068FC
 	adc	ax, 0	;@06900
 	mov	cx, ax	;@06903
@@ -6579,7 +6579,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 @@20:	mov	word ptr [bp-8], cx	;@06C9F
 	mov	word ptr [bp-0Ah], bx	;@06CA2
 	mov	al, 4	;@06CA5
-	db	0E8h, 66h, 4Eh	; call L0BB0F+1	;@06CA7
+	db	0E8h, 66h, 4Eh	; call L0BB10	;@06CA7
 	mov	word ptr [bp-0Eh], bx	;@06CAA
 	mov	word ptr [bp-0Ch], ax	;@06CAD
 	mov	al, 5	;@06CB0
@@ -6756,7 +6756,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 @@41:	mov	word ptr [bp-8], cx	;@06E8A
 	mov	word ptr [bp-0Ah], bx	;@06E8D
 	mov	al, 4	;@06E90
-	db	0E8h, 7Bh, 4Ch	; call L0BB0F+1	;@06E92
+	db	0E8h, 7Bh, 4Ch	; call L0BB10	;@06E92
 	mov	word ptr [bp-0Eh], bx	;@06E95
 	mov	word ptr [bp-0Ch], ax	;@06E98
 	mov	al, 5	;@06E9B
@@ -7745,7 +7745,7 @@ L079C7:	push	es	;@079C7
 	mov	bx, word ptr ds:[6Ah]	;@079F5
 	pop	ds	;@079F9
 	mov	al, 3	;@079FA
-	db	0E8h, 11h, 41h	; call L0BB0F+1	;@079FC
+	db	0E8h, 11h, 41h	; call L0BB10	;@079FC
 	mov	word ptr [bp-0Ch], bx	;@079FF
 	mov	word ptr [bp-0Ah], ax	;@07A02
 	call	L05C05	;@07A05
@@ -8839,7 +8839,7 @@ L08372:	push	bp	;@08372
 	push	bx	;@08505
 	mov	bx, 800h	;@08506
 	mov	al, 4	;@08509
-	call	L0BB0F+1	;@0850B
+	call	L0BB10	;@0850B
 	call	L055E9	;@0850E
 	mov	ax, word ptr cs:L02842+21	;@08511
 	mov	ds, ax	;@08515
@@ -13432,29 +13432,12 @@ L0BADD:	push	ds	;@0BADD
 	pop	ax	;@0BAE9
 	pop	ds	;@0BAEA
 	ret	;@0BAEB
-	db	0, 0, 0, 0	;@0BAEC
-	and	al, 2Ah	;@0BAF0
-	and	al, 2Ah	;@0BAF2
-	and	al, 2Ah	;@0BAF4
-	add	al, 34h	;@0BAF6
-	add	byte ptr [bp+si], al	;@0BAF8
-	push	ax	;@0BAFA
-	push	dx	;@0BAFB
-	dec	di	;@0BAFC
-	push	sp	;@0BAFD
-	and	byte ptr [bp+di+45h], cl	;@0BAFE
-	push	dx	;@0BB01
-	dec	si	;@0BB02
-	inc	bp	;@0BB03
-	dec	sp	;@0BB04
-	add	byte ptr [bx+si], al	;@0BB05
-	add	byte ptr [bx+si], al	;@0BB07
-	add	byte ptr [bx+si], al	;@0BB09
-	add	byte ptr [bx+si], al	;@0BB0B
-	add	byte ptr [bx+si], al	;@0BB0D
-L0BB0F:	add	byte ptr [bx+di-76h], dl	;@0BB0F
-	db	0C8h, 8Ah, 0E8h, 8Bh	; enter 0E88Ah, 0FF8Bh	;@0BB12
-	ret	;@0BB16
+	db	0, 0, 0, 0, '$*$*$*', 4, 34h, 0, 2, 'PROT KERNEL', 0, 0, 0, 0	;@0BAEC
+	db	0, 0, 0, 0, 0, 0, 0
+L0BB10:	push	cx	;@0BB10
+	mov	cl, al	;@0BB11
+	mov	ch, al	;@0BB13
+	mov	ax, bx	;@0BB15
 	shl	bx, cl	;@0BB17
 	mov	cl, 10h	;@0BB19
 	sub	cl, ch	;@0BB1B

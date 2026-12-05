@@ -503,16 +503,11 @@ L04C02:	sub	sp, 16h	;@04C02
 	db	66h, 3, 0F5h	; add esi, ebp	;@04C93
 	mov	ax, 0DE0Ch	;@04C96
 	int	67h	;@04C99
-L04C9B:	add	byte ptr [bx+si], al	;@04C9B
-	add	byte ptr [bx+si], al	;@04C9D
-L04C9F:	add	byte ptr [bx+si], al	;@04C9F
-	add	byte ptr [bx+si], al	;@04CA1
-	add	byte ptr [bx+si], al	;@04CA3
-	add	byte ptr [bx+si], al	;@04CA5
-	add	byte ptr [bx+si], al	;@04CA7
-	add	byte ptr [bx+si], al	;@04CA9
-L04CAB:	add	byte ptr [bx+si], al	;@04CAB
-L04CAD:	add	byte ptr [bx+si], al	;@04CAD
+L04C9B	db	0, 0	;@04C9B
+	db	0, 0	;@04C9D
+L04C9F	db	0Ch dup (0)	;@04C9F
+L04CAB	db	0, 0	;@04CAB
+L04CAD	db	0, 0	;@04CAD
 L04CAF:	push	ax	;@04CAF
 	push	es	;@04CB0
 	push	bx	;@04CB1
