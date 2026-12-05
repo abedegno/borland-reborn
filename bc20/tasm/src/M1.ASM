@@ -2066,7 +2066,7 @@ OPT_B:	mov	word ptr ds:[36FEh], 37ADh	;@15CAD
 	call	PARSE_ARG_NUMBER	;@15CB3
 	jb	@@L15CB9	;@15CB6
 	ret	;@15CB8
-@@L15CB9:	db	0E9h, 7Ch, 1	; jmp 0x18a8	;@15CB9
+@@L15CB9:	jmp	near ptr L15E10+28h	;@15CB9
 ; OPT_C: the option /c: cross-reference in the listing.
 OPT_C:	mov	ax, 20h	;@15CBC
 	jmp	L15E4A	;@15CBF
@@ -2099,7 +2099,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	je	@@L15D01	;@15CF8
 	cmp	al, 73h	;@15CFA
 	je	@@L15D10	;@15CFC
-	db	0E9h, 40h, 1	; jmp 0x18b1	;@15CFE
+	jmp	near ptr L15E10+31h	;@15CFE
 @@L15D01:	call	PARSE_ARG_NUMBER	;@15D01
 	jb	@@L15D24	;@15D04
 	les	di, dword ptr ds:[36E4h]	;@15D06
@@ -2114,7 +2114,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	mov	word ptr es:[di+8], ax	;@15D1E
 	clc	;@15D22
 	ret	;@15D23
-@@L15D24:	db	0E9h, 11h, 1	; jmp 0x18a8	;@15D24
+@@L15D24:	jmp	near ptr L15E10+28h	;@15D24
 ; OPT_L: the option /l: listing (/la expanded).
 OPT_L:	call	PEEK_ARG_CHAR	;@15D27
 	call	TO_LOWER	;@15D2A
@@ -2269,7 +2269,7 @@ L15E5B:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
 	xor	al, al	;@15E8A
 	jmp	L156A1	;@15E8C
 @@L15E8F:	xor	al, al	;@15E8F
-	db	0E9h, 3Bh, 0F8h	; jmp 0x113f	;@15E91
+	jmp	near ptr L156A1+2Eh	;@15E91
 L15E94:	push	ax	;@15E94
 	mov	byte ptr ds:[37ADh], 0	;@15E95
 	mov	word ptr ds:[36FEh], 37ADh	;@15E9A
@@ -2290,7 +2290,7 @@ L15E94:	push	ax	;@15E94
 	mov	si, di	;@15EC4
 	call	FIND_CHAR	;@15EC6
 	mov	word ptr ds:[36FEh], si	;@15EC9
-	db	0E8h, 9Ch, 0F5h	; call 0xedc	;@15ECD
+	call	near ptr L15448+24h	;@15ECD
 	mov	si, 8Ch	;@15ED0
 	mov	di, 37ADh	;@15ED3
 	call	L15318	;@15ED6

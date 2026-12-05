@@ -3468,7 +3468,7 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	test	byte ptr es:[7], 3Fh	;@00E85
 	jne	@@L00EE3	;@00E8B
 	or	byte ptr es:[7], 0Fh	;@00E8D
-	db	0E8h, 6Eh, 0F5h	; call 0x404	;@00E93
+	call	near ptr FIND_OR_ADD_SYMBOL+1Ch	;@00E93
 	mov	word ptr es:[0Eh], ax	;@00E96
 @@L00E9A:	mov	word ptr es:[10h], ax	;@00E9A
 	mov	es, ax	;@00E9E
@@ -3505,7 +3505,7 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	mov	ax, word ptr ds:[516Ch]	;@00EFC
 	cmp	ax, word ptr es:[0]	;@00EFF
 	je	@@L00F10	;@00F04
-@@L00F06:	db	0E8h, 0FBh, 0F4h	; call 0x404	;@00F06
+@@L00F06:	call	near ptr FIND_OR_ADD_SYMBOL+1Ch	;@00F06
 	mov	word ptr es:[4], ax	;@00F09
 	pop	es	;@00F0D
 	jmp	@@L00E9A	;@00F0E
@@ -3666,7 +3666,7 @@ L010C7:	mov	word ptr es:[18h], cx	;@010C7
 	mov	cx, es	;@01146
 @@L01148:	cmp	cx, word ptr es:[0Eh]	;@01148
 	je	@@L0113D	;@0114D
-	db	0EBh, 55h	; jmp 0x11a6	;@0114F
+	jmp	short L01151+55h	;@0114F
 L01151:	mov	di, word ptr ds:[5162h]	;@01151
 	mov	cx, di	;@01155
 	mov	word ptr es:[1Ch], ax	;@01157
@@ -5673,7 +5673,7 @@ L02400:	cmp	al, 1	;@02400
 	pop	bx	;@0241B
 	mov	es, ax	;@0241C
 	test	byte ptr es:[6], 1	;@0241E
-	db	74h, 0Fh	; je 0x2435	;@02424
+	je	L02400+35h	;@02424
 	mov	ax, word ptr es:[0Ch]	;@02426
 	mov	cx, word ptr es:[0Eh]	;@0242A
 	call	far ptr HANDLE_ADDRESS	;@0242F
