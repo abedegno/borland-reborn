@@ -97,3 +97,27 @@ _LABADDR = {v: k for k, v in NAMES.items()}
 # and the start of each raw run the drafts above left in the code (../../tools/rawstarts.py):
 # code reached only through tables
 ENTRIES += __import__("json").load(open(os.path.join(SPEC_DIR, "rawentries.json")))
+
+# the option table among SEG4's code (tasm's OPTIONS): the bad-switch handler, the count, then a
+# letter and its handler for each option; data, and its handlers are traced
+_OPT, _OPT_N, _base = 0x163E7, 24, 0x14F60
+_oimg = libscan.load_image(EXE)
+_hand = [_base + struct.unpack_from('<H', _oimg, _OPT)[0]] + \
+        [_base + struct.unpack_from('<H', _oimg, _OPT + 4 + 3 * k)[0] for k in range(_OPT_N)]
+CODEDATA = [(_OPT, _OPT + 3 + 3 * _OPT_N)]
+ENTRIES += _hand
+NAMES.setdefault(_OPT, 'OPTIONS')
+_onames = ['OPT_BAD_SWITCH', 'OPT_NO_LETTER'] + ['OPT_' + chr(_oimg[_OPT + 3 + 3 * k]).upper() for k in range(1, _OPT_N)]
+_onames = ['OPT_HELP' if n in ('OPT_H', 'OPT_?') else n for n in _onames]   # /h and /? share it
+for _a, _n in zip(_hand, _onames):
+    if _a not in NAMES and _n not in set(NAMES.values()):
+        NAMES[_a] = _n
+_ref = lambda a: NAMES.get(a, 'L%05X' % a)
+_txt = ['\tdw\t' + _ref(_hand[0]), '\tdb\t%d' % _OPT_N]
+for k in range(_OPT_N):
+    c = _oimg[_OPT + 3 + 3 * k]
+    _txt += ['\tdb\t' + ("'%s'" % chr(c) if c else '0'), '\tdw\t' + _ref(_hand[k + 1])]
+DATA = dict(DATA) if 'DATA' in dir() else {}
+DATA[_OPT] = ('raw', 'OPTIONS: the command-line options: the handler for an unknown one, the count, then each\n'
+              "option's letter and handler.", '\n'.join(_txt))
+NAMES.setdefault(0x5BDA, 'TYPE_OF_DISTANCE')     # tasm's cs: table of TYPE's distance values

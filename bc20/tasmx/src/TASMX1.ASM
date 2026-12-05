@@ -159,6 +159,8 @@
 	public	L039F0
 	public	L039F9
 	public	L03A2A
+	public	L03B13
+	public	L03B37
 	public	L03BD2
 	public	L03BE6
 	public	L03C6F
@@ -299,6 +301,7 @@
 	public	L07AFA
 	public	L07B40
 	public	L07B5D
+	public	L07BD4
 	public	L07E87
 	public	L07E92
 	public	L07EB8
@@ -6679,7 +6682,7 @@ L03AFC:	mov	ax, word ptr ds:[51A4h]	;@03AFC
 	call	far ptr L1333F	;@03B0C
 	pop	si	;@03B11
 @@1:	ret	;@03B12
-	push	es	;@03B13
+L03B13:	push	es	;@03B13
 	pop	ds	;@03B14
 	push	ss	;@03B15
 	pop	es	;@03B16
@@ -6693,49 +6696,49 @@ L03AFC:	mov	ax, word ptr ds:[51A4h]	;@03AFC
 	pop	ds	;@03B23
 	mov	word ptr ds:[506Ah], cx	;@03B24
 	test	byte ptr ds:[38C9h], 10h	;@03B28
-	je	@@2	;@03B2D
+	je	@@1	;@03B2D
 	mov	ax, cx	;@03B2F
 	call	L0465C	;@03B31
-@@2:	jmp	L03A08	;@03B34
-	cmp	word ptr ds:[51A4h], 0	;@03B37
-	je	@@6	;@03B3C
+@@1:	jmp	L03A08	;@03B34
+L03B37:	cmp	word ptr ds:[51A4h], 0	;@03B37
+	je	@@4	;@03B3C
 	test	byte ptr ds:[38C9h], 10h	;@03B3E
-	jne	@@4	;@03B43
-@@3:	push	si	;@03B45
+	jne	@@2	;@03B43
+@@1:	push	si	;@03B45
 	mov	si, ax	;@03B46
 	mov	ax, word ptr ds:[51A4h]	;@03B48
 	call	far ptr L13464	;@03B4B
 	pop	si	;@03B50
 	ret	;@03B51
-@@4:	sub	bx, word ptr ds:[5170h]	;@03B52
+@@2:	sub	bx, word ptr ds:[5170h]	;@03B52
 	sbb	dx, word ptr ds:[5172h]	;@03B56
 	or	bx, dx	;@03B5A
 	mov	al, 2	;@03B5C
-	jne	@@5	;@03B5E
+	jne	@@3	;@03B5E
 	and	cl, 1Ch	;@03B60
 	mov	al, 5	;@03B63
-	je	@@5	;@03B65
+	je	@@3	;@03B65
 	sub	cl, 4	;@03B67
 	mov	al, 1	;@03B6A
-	je	@@5	;@03B6C
+	je	@@3	;@03B6C
 	sub	cl, 4	;@03B6E
 	mov	al, 4	;@03B71
-	je	@@5	;@03B73
+	je	@@3	;@03B73
 	sub	cl, 4	;@03B75
 	mov	al, 3	;@03B78
-	je	@@5	;@03B7A
+	je	@@3	;@03B7A
 	sub	cl, 4	;@03B7C
 	mov	al, 6	;@03B7F
-	je	@@5	;@03B81
+	je	@@3	;@03B81
 	sub	cl, 4	;@03B83
 	mov	al, 1	;@03B86
-	je	@@5	;@03B88
+	je	@@3	;@03B88
 	mov	al, 3	;@03B8A
-@@5:	mov	byte ptr ds:[516Ch], al	;@03B8C
+@@3:	mov	byte ptr ds:[516Ch], al	;@03B8C
 	test	byte ptr ds:[38C9h], 1	;@03B8F
-	je	@@3	;@03B94
+	je	@@1	;@03B94
 	ret	;@03B96
-@@6:	mov	cx, 30h	;@03B97
+@@4:	mov	cx, 30h	;@03B97
 	jmp	L0352C	;@03B9A
 L03B9D:	test	byte ptr ds:[38C9h], 3	;@03B9D
 	jne	@@3	;@03BA2
@@ -11772,7 +11775,10 @@ L06D52:	mov	ax, dx	;@06D52
 	mov	word ptr es:[bp+0Ch], dx	;@07092
 	xor	al, al	;@07096
 	ret	;@07098
-	db	26h, 0C6h, 46h, 4, 1, 26h, 89h, 5Eh, 8, 32h, 0C0h, 0C3h	;@07099
+	mov	byte ptr es:[bp+4], 1	;@07099
+	mov	word ptr es:[bp+8], bx	;@0709E
+	xor	al, al	;@070A2
+	ret	;@070A4
 L070A5:	mov	word ptr ds:[55EEh], bp	;@070A5
 	mov	word ptr ds:[55F0h], es	;@070A9
 	jmp	L0AB34	;@070AD
@@ -12778,10 +12784,10 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	mov	cx, 69h	;@07BCD
 	jmp	L0AA98	;@07BD0
 @@3:	ret	;@07BD3
-	call	L093B9	;@07BD4
+L07BD4:	call	L093B9	;@07BD4
 	call	L071F1	;@07BD7
 	test	byte ptr es:[bp+4], 1	;@07BDA
-	je	@@7	;@07BDF
+	je	@@4	;@07BDF
 	call	L09DB7	;@07BE1
 	mov	ah, byte ptr es:[bp+4]	;@07BE4
 	and	ah, 2	;@07BE8
@@ -12792,15 +12798,15 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	call	L004D1	;@07BF6
 	call	L04D68	;@07BF9
 	push	cx	;@07BFC
-	jcxz	@@6	;@07BFD
+	jcxz	@@3	;@07BFD
 	cld	;@07BFF
-@@4:	mov	al, byte ptr [bx]	;@07C00
+@@1:	mov	al, byte ptr [bx]	;@07C00
 	inc	bx	;@07C02
 	push	bx	;@07C03
 	call	L044EE	;@07C04
 	pop	bx	;@07C07
 	cmp	word ptr ds:[51B0h], 0	;@07C08
-	je	@@5	;@07C0D
+	je	@@2	;@07C0D
 	push	bx	;@07C0F
 	push	cx	;@07C10
 	call	L03A08	;@07C11
@@ -12809,12 +12815,12 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	push	bx	;@07C16
 	call	L039F0	;@07C17
 	pop	bx	;@07C1A
-@@5:	loop	@@4	;@07C1B
-@@6:	call	L03A08	;@07C1D
+@@2:	loop	@@1	;@07C1B
+@@3:	call	L03A08	;@07C1D
 	pop	ax	;@07C20
 	xor	bh, bh	;@07C21
 	ret	;@07C23
-@@7:	call	L09E2C	;@07C24
+@@4:	call	L09E2C	;@07C24
 	call	L0A59A	;@07C27
 	call	L03A08	;@07C2A
 	mov	ax, 1	;@07C2D
@@ -12822,7 +12828,7 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	ret	;@07C32
 	call	L093C9	;@07C33
 	test	byte ptr es:[bp], 80h	;@07C36
-	jne	@@9	;@07C3B
+	jne	@@6	;@07C3B
 	call	L071F1	;@07C3D
 	call	L09E16	;@07C40
 	call	L0A5BC	;@07C43
@@ -12833,12 +12839,12 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	es	;@07C4C
 	mov	ax, 2	;@07C4D
 	test	byte ptr es:[bp+5], 40h	;@07C50
-	jne	@@8	;@07C55
+	jne	@@5	;@07C55
 	xor	bh, bh	;@07C57
 	ret	;@07C59
-@@8:	mov	bh, 1	;@07C5A
-	jmp	@@22	;@07C5C
-@@9:	call	L09D39	;@07C5F
+@@5:	mov	bh, 1	;@07C5A
+	jmp	@@19	;@07C5C
+@@6:	call	L09D39	;@07C5F
 	call	L0A5BC	;@07C62
 	push	es	;@07C65
 	push	bp	;@07C66
@@ -12847,15 +12853,15 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	es	;@07C6B
 	mov	ax, 2	;@07C6C
 	mov	bh, 1	;@07C6F
-	jmp	@@23	;@07C71
+	jmp	@@20	;@07C71
 	call	L093B9	;@07C74
 	test	byte ptr es:[bp+5], 10h	;@07C77
-	jne	@@10	;@07C7C
+	jne	@@7	;@07C7C
 	test	byte ptr es:[bp], 80h	;@07C7E
-	jne	@@14	;@07C83
-@@10:	call	L071F1	;@07C85
+	jne	@@11	;@07C83
+@@7:	call	L071F1	;@07C85
 	test	byte ptr es:[bp+4], 1	;@07C88
-	je	@@11	;@07C8D
+	je	@@8	;@07C8D
 	call	L09DB7	;@07C8F
 	mov	ah, byte ptr es:[bp+4]	;@07C92
 	and	ah, 2	;@07C96
@@ -12871,7 +12877,7 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	mov	ax, 4	;@07CB4
 	xor	bh, bh	;@07CB7
 	ret	;@07CB9
-@@11:	call	L09DDF	;@07CBA
+@@8:	call	L09DDF	;@07CBA
 	call	L0A5C8	;@07CBD
 	push	es	;@07CC0
 	push	bp	;@07CC1
@@ -12879,19 +12885,19 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	bp	;@07CC5
 	pop	es	;@07CC6
 	test	byte ptr es:[bp+5], 40h	;@07CC7
-	jne	@@12	;@07CCC
+	jne	@@9	;@07CCC
 	mov	ax, 4	;@07CCE
 	xor	bh, bh	;@07CD1
 	ret	;@07CD3
-@@12:	call	L0A260	;@07CD4
+@@9:	call	L0A260	;@07CD4
 	mov	bh, 2	;@07CD7
-	jae	@@13	;@07CD9
+	jae	@@10	;@07CD9
 	mov	bh, 3	;@07CDB
-@@13:	mov	ax, 4	;@07CDD
-	jmp	@@22	;@07CE0
-@@14:	call	L0AB34	;@07CE3
+@@10:	mov	ax, 4	;@07CDD
+	jmp	@@19	;@07CE0
+@@11:	call	L0AB34	;@07CE3
 	call	L0A2BD	;@07CE6
-	jae	@@15	;@07CE9
+	jae	@@12	;@07CE9
 	call	L09D81	;@07CEB
 	call	L0A5C8	;@07CEE
 	push	es	;@07CF1
@@ -12901,8 +12907,8 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	es	;@07CF7
 	mov	ax, 4	;@07CF8
 	mov	bh, 3	;@07CFB
-	jmp	@@23	;@07CFD
-@@15:	call	L09D1B	;@07D00
+	jmp	@@20	;@07CFD
+@@12:	call	L09D1B	;@07D00
 	call	L0A5D8	;@07D03
 	push	es	;@07D06
 	push	bp	;@07D07
@@ -12911,11 +12917,11 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	es	;@07D0C
 	mov	ax, 4	;@07D0D
 	mov	bh, 2	;@07D10
-	jmp	@@23	;@07D12
+	jmp	@@20	;@07D12
 	call	L093B9	;@07D15
 	call	L071F1	;@07D18
 	test	byte ptr es:[bp+4], 1	;@07D1B
-	je	@@16	;@07D20
+	je	@@13	;@07D20
 	call	L09DB7	;@07D22
 	mov	ah, byte ptr es:[bp+4]	;@07D25
 	and	ah, 2	;@07D29
@@ -12931,7 +12937,7 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	mov	ax, 8	;@07D47
 	xor	bh, bh	;@07D4A
 	ret	;@07D4C
-@@16:	call	L09DDF	;@07D4D
+@@13:	call	L09DDF	;@07D4D
 	call	L0A5E8	;@07D50
 	call	L03A08	;@07D53
 	mov	ax, 8	;@07D56
@@ -12939,12 +12945,12 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	ret	;@07D5B
 	call	L093B9	;@07D5C
 	test	byte ptr es:[bp+5], 10h	;@07D5F
-	jne	@@17	;@07D64
+	jne	@@14	;@07D64
 	test	byte ptr es:[bp], 80h	;@07D66
-	jne	@@20	;@07D6B
-@@17:	call	L071F1	;@07D6D
+	jne	@@17	;@07D6B
+@@14:	call	L071F1	;@07D6D
 	test	byte ptr es:[bp+4], 1	;@07D70
-	je	@@18	;@07D75
+	je	@@15	;@07D75
 	call	L09DB7	;@07D77
 	mov	ah, byte ptr es:[bp+4]	;@07D7A
 	and	ah, 2	;@07D7E
@@ -12960,7 +12966,7 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	mov	ax, 6	;@07D9C
 	xor	bh, bh	;@07D9F
 	ret	;@07DA1
-@@18:	call	L09DDF	;@07DA2
+@@15:	call	L09DDF	;@07DA2
 	call	L0A5FF	;@07DA5
 	push	es	;@07DA8
 	push	bp	;@07DA9
@@ -12969,12 +12975,12 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	es	;@07DAE
 	mov	ax, 6	;@07DAF
 	test	byte ptr es:[bp+5], 40h	;@07DB2
-	jne	@@19	;@07DB7
+	jne	@@16	;@07DB7
 	xor	bh, bh	;@07DB9
 	ret	;@07DBB
-@@19:	mov	bh, 4	;@07DBC
-	jmp	short @@22	;@07DBE
-@@20:	call	L09CDE	;@07DC0
+@@16:	mov	bh, 4	;@07DBC
+	jmp	short @@19	;@07DBE
+@@17:	call	L09CDE	;@07DC0
 	call	L0A616	;@07DC3
 	push	es	;@07DC6
 	push	bp	;@07DC7
@@ -12983,11 +12989,11 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	pop	es	;@07DCC
 	mov	ax, 6	;@07DCD
 	mov	bh, 4	;@07DD0
-	jmp	short @@23	;@07DD2
+	jmp	short @@20	;@07DD2
 	call	L093B9	;@07DD4
 	call	L071F1	;@07DD7
 	test	byte ptr es:[bp+4], 1	;@07DDA
-	je	@@21	;@07DDF
+	je	@@18	;@07DDF
 	call	L09DB7	;@07DE1
 	mov	ah, byte ptr es:[bp+4]	;@07DE4
 	and	ah, 2	;@07DE8
@@ -13003,17 +13009,17 @@ L07BA0:	test	byte ptr es:[bp+4], 44h	;@07BA0
 	mov	ax, 0Ah	;@07E06
 	xor	bh, bh	;@07E09
 	ret	;@07E0B
-@@21:	call	L09DDF	;@07E0C
+@@18:	call	L09DDF	;@07E0C
 	call	L0A62A	;@07E0F
 	call	L03A08	;@07E12
 	mov	ax, 0Ah	;@07E15
 	xor	bh, bh	;@07E18
 	ret	;@07E1A
-@@22:	mov	bl, byte ptr es:[bp+25h]	;@07E1B
+@@19:	mov	bl, byte ptr es:[bp+25h]	;@07E1B
 	sub	bl, 60h	;@07E1F
 	mov	di, word ptr es:[bp+1Ch]	;@07E22
 	ret	;@07E26
-@@23:	mov	bl, byte ptr es:[bp]	;@07E27
+@@20:	mov	bl, byte ptr es:[bp]	;@07E27
 	sub	bl, 60h	;@07E2B
 	mov	di, word ptr es:[bp+2]	;@07E2E
 	ret	;@07E32
