@@ -11,8 +11,8 @@ DGROUP	group	DATA,BSS
 	public	FREE_BLOCK
 	public	LARGEST_FREE_BLOCK
 	public	ALLOC_BLOCK
-	public	L0FB8D
-	public	L0FC4F
+	public	ALLOC_HANDLE
+	public	FREE_HANDLE
 	public	HANDLE_ADDRESS
 	public	ADDRESS_HANDLE
 	public	L0FD9E
@@ -84,7 +84,7 @@ DGROUP	group	DATA,BSS
 	extrn	L116B9:near
 	extrn	L11763:near
 	extrn	REPORT_ERRORS:near
-	extrn	L1455E:far
+	extrn	EXPAND_MESSAGE:far
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
@@ -241,7 +241,9 @@ ALLOC_BLOCK:	push	bx	;@0FB18
 	pop	dx	;@0FB8A
 	pop	bx	;@0FB8B
 	retf	;@0FB8C
-L0FB8D:	add	ax, 3	;@0FB8D
+; ALLOC_HANDLE, FREE_HANDLE: a small block of AX bytes (in doublewords) from the handle tables'
+; free lists (38E2h), AX its handle; and giving one back.
+ALLOC_HANDLE:	add	ax, 3	;@0FB8D
 	shr	ax, 1	;@0FB90
 	shr	ax, 1	;@0FB92
 	push	bx	;@0FB94
@@ -317,7 +319,7 @@ L0FB8D:	add	ax, 3	;@0FB8D
 	pop	cx	;@0FC4C
 	pop	bx	;@0FC4D
 	retf	;@0FC4E
-L0FC4F:	add	dx, 3	;@0FC4F
+FREE_HANDLE:	add	dx, 3	;@0FC4F
 	shr	dx, 1	;@0FC52
 	shr	dx, 1	;@0FC54
 	push	bx	;@0FC56
@@ -749,7 +751,7 @@ LIST_LOCATION_RETF:	retf	;@100A5
 L100A6:	mov	bx, 3956h	;@100A6
 	call	BUFFER_POINTER	;@100A9
 	push	es	;@100AC
-	call	far ptr L1455E	;@100AD
+	call	far ptr EXPAND_MESSAGE	;@100AD
 	pop	es	;@100B2
 	call	BUFFER_SET_LENGTH	;@100B3
 	jmp	L10071	;@100B6
@@ -2331,7 +2333,7 @@ L10F73:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	mov	bx, 391Ah	;@10F7A
 	call	BUFFER_POINTER	;@10F7D
 	push	es	;@10F80
-	call	far ptr L1455E	;@10F81
+	call	far ptr EXPAND_MESSAGE	;@10F81
 	pop	es	;@10F86
 	call	BUFFER_SET_LENGTH	;@10F87
 	mov	si, 15E6h	;@10F8A

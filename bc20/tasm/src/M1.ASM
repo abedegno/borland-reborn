@@ -27,11 +27,11 @@ DGROUP	group	DATA,BSS
 	public	L0F9B0
 	public	L0F9E5
 	public	OMF_BEGIN_RECORD
-	public	L1455E
+	public	EXPAND_MESSAGE
 	extrn	FATAL_FILE_ERROR:near
 	extrn	SYMBOL_NAME:near
 	extrn	L004AE:near
-	extrn	L004C7:near
+	extrn	SYMBOL_KIND:near
 	extrn	L00E05:near
 	extrn	L00E38:near
 	extrn	L00FC6:near
@@ -103,7 +103,7 @@ FAR_SYMBOL_NAME:	call	SYMBOL_NAME	;@0003E
 	retf	;@00041
 L00042:	call	L004AE	;@00042
 	retf	;@00045
-L00046:	call	L004C7	;@00046
+L00046:	call	SYMBOL_KIND	;@00046
 	retf	;@00049
 L0004A:	call	L01282	;@0004A
 	retf	;@0004D
@@ -206,11 +206,13 @@ OMF_BEGIN_RECORD:	mov	es, word ptr ds:[5028h]	;@14551
 	stosb	;@14559
 	add	di, 2	;@1455A
 	ret	;@1455D
-L1455E:	lodsb	;@1455E
+; EXPAND_MESSAGE: copy a message to ES:DI, putting in its shared parts (01h and a string's
+; address, 02h and a fragment's number).
+EXPAND_MESSAGE:	lodsb	;@1455E
 	cmp	al, 2	;@1455F
 	jbe	@@1	;@14561
 	stosb	;@14563
-	jmp	L1455E	;@14564
+	jmp	EXPAND_MESSAGE	;@14564
 @@1:	cmp	al, 1	;@14566
 	je	@@2	;@14568
 	cmp	al, 2	;@1456A
@@ -223,10 +225,10 @@ L1455E:	lodsb	;@1455E
 	push	ss	;@14574
 	pop	ds	;@14575
 	push	cs	;@14576
-	call	L1455E	;@14577
+	call	EXPAND_MESSAGE	;@14577
 	pop	ds	;@1457A
 	pop	si	;@1457B
-	jmp	L1455E	;@1457C
+	jmp	EXPAND_MESSAGE	;@1457C
 @@3:	lodsb	;@1457E
 	xor	ah, ah	;@1457F
 	push	si	;@14581
@@ -240,10 +242,10 @@ L1455E:	lodsb	;@1455E
 	shl	si, 1	;@1458D
 	mov	si, word ptr [si+0A54h]	;@1458F
 	push	cs	;@14593
-	call	L1455E	;@14594
+	call	EXPAND_MESSAGE	;@14594
 @@4:	pop	ds	;@14597
 	pop	si	;@14598
-	jmp	L1455E	;@14599
+	jmp	EXPAND_MESSAGE	;@14599
 C1455	ends
 
 C1459	segment word public 'CODE'
@@ -563,7 +565,7 @@ L148D1:	push	es	;@148D1
 	pop	si	;@148D9
 	mov	di, 460Eh	;@148DA
 	push	di	;@148DD
-	call	far ptr L1455E	;@148DE
+	call	far ptr EXPAND_MESSAGE	;@148DE
 	xor	al, al	;@148E3
 	stosb	;@148E5
 	pop	dx	;@148E6
@@ -1135,7 +1137,7 @@ IS_NAME_END:	cmp	al, 20h	;@15434
 @@1:	cmp	al, al	;@15445
 	ret	;@15447
 L15448:	mov	di, word ptr ds:[36FEh]	;@15448
-@@1:	call	L15BB9	;@1544C
+@@1:	call	PEEK_ARG_CHAR	;@1544C
 	call	IS_NAME_END	;@1544F
 	je	@@2	;@15452
 	call	NEXT_ARG_CHAR	;@15454
@@ -1150,7 +1152,7 @@ L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 	inc	al	;@15469
 	ret	;@1546B
 	mov	di, word ptr ds:[36FEh]	;@1546C
-@@L15470:	call	L15BB9	;@15470
+@@L15470:	call	PEEK_ARG_CHAR	;@15470
 	cmp	al, 20h	;@15473
 	jbe	@@L15481	;@15475
 	cmp	al, 2Ch	;@15477
@@ -1167,7 +1169,7 @@ L15448:	mov	di, word ptr ds:[36FEh]	;@15448
 	inc	al	;@15490
 	ret	;@15492
 ; SKIP_TO_ARG, SKIP_TO_ARG_2: past the blanks to the next argument.
-SKIP_TO_ARG:	call	L15BB9	;@15493
+SKIP_TO_ARG:	call	PEEK_ARG_CHAR	;@15493
 	or	al, al	;@15496
 	je	@@2	;@15498
 	cmp	al, 20h	;@1549A
@@ -1191,7 +1193,7 @@ SKIP_TO_ARG:	call	L15BB9	;@15493
 	jmp	SKIP_TO_ARG	;@154C9
 @@4:	mov	ax, 1	;@154CB
 	ret	;@154CE
-SKIP_TO_ARG_2:	call	L15BB9	;@154CF
+SKIP_TO_ARG_2:	call	PEEK_ARG_CHAR	;@154CF
 	or	al, al	;@154D2
 	je	@@3	;@154D4
 	cmp	al, 20h	;@154D6
@@ -1202,7 +1204,7 @@ SKIP_TO_ARG_2:	call	L15BB9	;@154CF
 	je	@@2	;@154E2
 	call	IS_NAME_END	;@154E4
 	jne	@@4	;@154E7
-	call	L15BB9	;@154E9
+	call	PEEK_ARG_CHAR	;@154E9
 	mov	byte ptr ds:[36FDh], al	;@154EC
 	mov	ax, 3	;@154EF
 	ret	;@154F2
@@ -1220,7 +1222,7 @@ PARSE_ARG_NUMBER:	push	bp	;@1550B
 	sub	sp, 20h	;@1550C
 	mov	bp, sp	;@1550F
 	push	si	;@15511
-	call	L15BB9	;@15512
+	call	PEEK_ARG_CHAR	;@15512
 	cmp	al, 30h	;@15515
 	jb	@@8	;@15517
 	cmp	al, 39h	;@15519
@@ -1228,7 +1230,7 @@ PARSE_ARG_NUMBER:	push	bp	;@1550B
 	mov	bl, 0Ah	;@1551D
 	xor	si, si	;@1551F
 @@1:	push	si	;@15521
-	call	L15BB9	;@15522
+	call	PEEK_ARG_CHAR	;@15522
 	call	TO_LOWER	;@15525
 	call	IS_ARG_SEPARATOR	;@15528
 	pop	si	;@1552B
@@ -1253,7 +1255,7 @@ PARSE_ARG_NUMBER:	push	bp	;@1550B
 	inc	si	;@15550
 	jmp	@@1	;@15551
 @@3:	mov	byte ptr [bp+si], 0FFh	;@15553
-	call	L15BB9	;@15556
+	call	PEEK_ARG_CHAR	;@15556
 	call	TO_LOWER	;@15559
 	cmp	al, 68h	;@1555C
 	jne	@@4	;@1555E
@@ -1262,7 +1264,7 @@ PARSE_ARG_NUMBER:	push	bp	;@1550B
 	jmp	short @@5	;@15565
 @@4:	cmp	bl, 10h	;@15567
 	je	@@8	;@1556A
-@@5:	call	L15BB9	;@1556C
+@@5:	call	PEEK_ARG_CHAR	;@1556C
 	call	IS_ARG_SEPARATOR	;@1556F
 	jne	@@8	;@15572
 	xor	si, si	;@15574
@@ -1918,7 +1920,8 @@ NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	pop	cx	;@15BB5
 	pop	bx	;@15BB6
 	jmp	@@1	;@15BB7
-L15BB9:	mov	al, byte ptr ds:[36FCh]	;@15BB9
+; PEEK_ARG_CHAR: the next character of the arguments, without taking it ([36FCh] holds it).
+PEEK_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15BB9
 	and	al, al	;@15BBC
 	je	@@1	;@15BBE
 	ret	;@15BC0
@@ -2106,7 +2109,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	ret	;@15D23
 @@L15D24:	db	0E9h, 11h, 1	; jmp 0x18a8	;@15D24
 ; OPT_L: the option /l: listing (/la expanded).
-OPT_L:	call	L15BB9	;@15D27
+OPT_L:	call	PEEK_ARG_CHAR	;@15D27
 	call	TO_LOWER	;@15D2A
 	cmp	al, 61h	;@15D2D
 	jne	@@L15D3E	;@15D2F
@@ -2121,7 +2124,7 @@ OPT_L:	call	L15BB9	;@15D27
 	clc	;@15D47
 	ret	;@15D48
 ; OPT_M: the option /m: case sensitivity, symbol length and passes (/ml /mx /mu /mv# /m#).
-OPT_M:	call	L15BB9	;@15D49
+OPT_M:	call	PEEK_ARG_CHAR	;@15D49
 	call	TO_LOWER	;@15D4C
 	cmp	al, 6Ch	;@15D4F
 	je	@@3	;@15D51
@@ -2169,7 +2172,7 @@ OPT_M:	call	L15BB9	;@15D49
 OPT_N:	mov	ax, 80h	;@15DB7
 	jmp	L15E4A	;@15DBA
 ; OPT_O: the option /o: overlay object code (/op Phar Lap fixups).
-OPT_O:	call	L15BB9	;@15DBD
+OPT_O:	call	PEEK_ARG_CHAR	;@15DBD
 	call	TO_LOWER	;@15DC0
 	cmp	al, 70h	;@15DC3
 	je	@@L15DCC	;@15DC5
@@ -2206,7 +2209,7 @@ OPT_W:	jmp	L15EF9	;@15DFB
 OPT_X:	mov	ax, 1000h	;@15DFE
 	jmp	short L15E4A	;@15E01
 ; OPT_Z: the option /z: the source line with error messages.
-OPT_Z:	call	L15BB9	;@15E03
+OPT_Z:	call	PEEK_ARG_CHAR	;@15E03
 	call	IS_ARG_SEPARATOR	;@15E06
 	jne	L15E10	;@15E09
 	mov	ax, 2000h	;@15E0B
@@ -2269,7 +2272,7 @@ L15E94:	push	ax	;@15E94
 	je	L15EE4	;@15EA6
 	cmp	byte ptr ds:[37ADh], 0	;@15EA8
 	je	OPT_Z_RET	;@15EAD
-	call	L15BB9	;@15EAF
+	call	PEEK_ARG_CHAR	;@15EAF
 	cmp	al, 3Dh	;@15EB2
 	jne	L15EDB	;@15EB4
 	call	NEXT_ARG_CHAR	;@15EB6
@@ -2297,7 +2300,7 @@ L15EE4:	mov	si, 37ADh	;@15EE4
 	jmp	L156A1	;@15EF5
 ; OPT_Z_RET: return: a jump island placed after OPT_Z.
 OPT_Z_RET:	ret	;@15EF8
-L15EF9:	call	L15BB9	;@15EF9
+L15EF9:	call	PEEK_ARG_CHAR	;@15EF9
 	mov	si, 4Fh	;@15EFC
 	cmp	al, 2Dh	;@15EFF
 	je	@@L15F25	;@15F01
@@ -2320,7 +2323,7 @@ L15EF9:	call	L15BB9	;@15EF9
 	pop	si	;@15F29
 @@L15F2A:	mov	di, 56h	;@15F2A
 @@L15F2D:	push	si	;@15F2D
-	call	L15BB9	;@15F2E
+	call	PEEK_ARG_CHAR	;@15F2E
 	call	IS_ARG_SEPARATOR	;@15F31
 	db	74h, 0Dh	;@15F34
 	call	NEXT_ARG_CHAR	;@15F36

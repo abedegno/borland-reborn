@@ -31,7 +31,7 @@ DGROUP	group	DATA,BSS
 	public	L00494
 	public	SYMBOL_NAME
 	public	L004AE
-	public	L004C7
+	public	SYMBOL_KIND
 	public	L004D3
 	public	L004FF
 	public	L00529
@@ -51,7 +51,7 @@ DGROUP	group	DATA,BSS
 	public	L006F5
 	public	L00713
 	public	L0072A
-	public	L00752
+	public	SEGMENT_USE32_FLAG
 	public	IS_SEGMENT
 	public	L0076E
 	public	L007A1
@@ -128,8 +128,8 @@ DGROUP	group	DATA,BSS
 	public	L01C23
 	public	TEXT_ARGUMENT
 	public	L01D39
-	public	L01D70
-	public	L01D75
+	public	TOKEN_POSITION
+	public	NEXT_TOKEN_RAW_8
 	public	NEXT_TOKEN_RAW
 	public	L01D9B
 	public	RESTART_LINE
@@ -228,8 +228,8 @@ DGROUP	group	DATA,BSS
 	extrn	FREE_BLOCK:far
 	extrn	LARGEST_FREE_BLOCK:near
 	extrn	ALLOC_BLOCK:far
-	extrn	L0FB8D:far
-	extrn	L0FC4F:far
+	extrn	ALLOC_HANDLE:far
+	extrn	FREE_HANDLE:far
 	extrn	HANDLE_ADDRESS:far
 	extrn	ADDRESS_HANDLE:far
 	extrn	LIST_TEXT:far
@@ -514,7 +514,7 @@ ADD_INCLUDE_PATH:	mov	ax, 1	;@1134D
 	mov	ax, cx	;@1136A
 	mov	dx, es	;@1136C
 	nosmart
-	call	far ptr L0FB8D	;@1136E
+	call	far ptr ALLOC_HANDLE	;@1136E
 	smart
 	rep movsb	;@11373
 	mov	es, dx	;@11375
@@ -668,7 +668,7 @@ OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	add	cx, 100h	;@114B2
 	mov	ax, cx	;@114B6
 	push	cs	;@114B8
-	db	0E8h, 0D1h, 0E6h	; call L0FB8D	;@114B9
+	db	0E8h, 0D1h, 0E6h	; call ALLOC_HANDLE	;@114B9
 	db	8Bh, 0D1h	; mov dx, cx	;@114BC
 	mov	si, bx	;@114BE
 	rep movsb	;@114C0
@@ -719,7 +719,7 @@ PUSH_SOURCE:	mov	bx, es	;@11510
 	inc	ax	;@11539
 	mov	dx, ax	;@1153A
 	push	cs	;@1153C
-	db	0E8h, 4Dh, 0E6h	; call L0FB8D	;@1153D
+	db	0E8h, 4Dh, 0E6h	; call ALLOC_HANDLE	;@1153D
 	db	1Eh	; push ds	;@11540
 	mov	ds, bx	;@11541
 	rep movsb	;@11543
@@ -2446,7 +2446,8 @@ L004AE:	mov	cl, byte ptr es:[9]	;@004AE
 	mov	ax, word ptr es:[4]	;@004BD
 	call	far ptr HANDLE_ADDRESS	;@004C1
 	ret	;@004C6
-L004C7:	mov	es, ax	;@004C7
+; SYMBOL_KIND: ES = the symbol AX, AL its kind byte, DI its link (+1Ch).
+SYMBOL_KIND:	mov	es, ax	;@004C7
 	mov	al, byte ptr es:[7]	;@004C9
 	mov	di, word ptr es:[1Ch]	;@004CD
 	ret	;@004D2
@@ -2726,7 +2727,8 @@ L00749:	xor	al, al	;@00749
 	mov	ax, ds	;@0074D
 	mov	ds, bp	;@0074F
 	ret	;@00751
-L00752:	mov	bp, ds	;@00752
+; SEGMENT_USE32_FLAG: zero flag clear when the segment AX is USE32.
+SEGMENT_USE32_FLAG:	mov	bp, ds	;@00752
 	mov	ds, ax	;@00754
 	test	byte ptr ds:[18h], 1	;@00756
 	mov	ds, bp	;@0075B
@@ -3007,7 +3009,7 @@ MACRO_STORE_LINE:	mov	bx, si	;@0099B
 	jne	@@2	;@009B4
 @@3:	mov	ax, cx	;@009B6
 	push	es	;@009B8
-	call	far ptr L0FB8D	;@009B9
+	call	far ptr ALLOC_HANDLE	;@009B9
 	mov	dl, cl	;@009BE
 	inc	cx	;@009C0
 	shr	cx, 1	;@009C1
@@ -4127,12 +4129,12 @@ TOKENIZE_TEXT:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	and	dx, dx	;@0175B
 	je	@@5	;@0175D
 	mov	ax, word ptr es:[0Ch]	;@0175F
-	call	far ptr L0FC4F	;@01763
+	call	far ptr FREE_HANDLE	;@01763
 @@5:	mov	dx, word ptr es:[0Ah]	;@01768
 	and	dx, dx	;@0176D
 	je	@@6	;@0176F
 	mov	ax, word ptr es:[8]	;@01771
-	call	far ptr L0FC4F	;@01775
+	call	far ptr FREE_HANDLE	;@01775
 @@6:	pop	cx	;@0177A
 @@7:	or	byte ptr es:[6], 1	;@0177B
 	xor	ax, ax	;@01781
@@ -4142,7 +4144,7 @@ TOKENIZE_TEXT:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	jcxz	@@8	;@01790
 	mov	ax, cx	;@01792
 	push	es	;@01794
-	call	far ptr L0FB8D	;@01795
+	call	far ptr ALLOC_HANDLE	;@01795
 	mov	si, word ptr ds:[3E0Ah]	;@0179A
 	shr	cx, 1	;@0179E
 	rep movsw	;@017A0
@@ -4161,7 +4163,7 @@ TOKENIZE_TEXT:	mov	word ptr ds:[3E0Ah], bx	;@016F6
 	mov	word ptr es:[0Ah], ax	;@017C3
 	mov	cx, ax	;@017C7
 	push	es	;@017C9
-	call	far ptr L0FB8D	;@017CA
+	call	far ptr ALLOC_HANDLE	;@017CA
 	mov	si, 460Eh	;@017CF
 	shr	cx, 1	;@017D2
 	rep movsw	;@017D4
@@ -4197,13 +4199,13 @@ DEFINE_TEXT_SYMBOL:	push	ax	;@017DC
 	and	dx, dx	;@0182B
 	je	@@4	;@0182D
 	mov	ax, word ptr es:[8]	;@0182F
-	call	far ptr L0FC4F	;@01833
+	call	far ptr FREE_HANDLE	;@01833
 @@4:	pop	dx	;@01838
 @@5:	or	byte ptr es:[6], 1	;@01839
 	mov	ax, 2	;@0183F
 	mov	word ptr es:[0Ah], ax	;@01842
 	push	es	;@01846
-	call	far ptr L0FB8D	;@01847
+	call	far ptr ALLOC_HANDLE	;@01847
 	mov	word ptr es:[di], dx	;@0184C
 	pop	es	;@0184F
 	mov	word ptr es:[8], ax	;@01850
@@ -4367,7 +4369,7 @@ L019C3:	test	byte ptr es:[6], 1	;@019C3
 @@4:	mov	ax, word ptr es:[bx]	;@019FB
 	mov	dl, byte ptr es:[bx+2]	;@019FE
 	xor	dh, dh	;@01A02
-	call	far ptr L0FC4F	;@01A04
+	call	far ptr FREE_HANDLE	;@01A04
 	add	bx, 3	;@01A09
 	loop	@@4	;@01A0C
 	mov	cx, word ptr es:[0]	;@01A0E
@@ -4758,9 +4760,11 @@ L01D39:	push	si	;@01D39
 @@5:	xor	al, al	;@01D6B
 	dec	al	;@01D6D
 	ret	;@01D6F
-L01D70:	mov	cx, word ptr ds:[3E0Ah]	;@01D70
+; TOKEN_POSITION: CX = where the lexer is in the line ([3E0Ah]).
+TOKEN_POSITION:	mov	cx, word ptr ds:[3E0Ah]	;@01D70
 	ret	;@01D74
-L01D75:	or	byte ptr ds:[39B8h], 8	;@01D75
+; NEXT_TOKEN_RAW_8: NEXT_TOKEN_RAW with the lexer's flag 8 too.
+NEXT_TOKEN_RAW_8:	or	byte ptr ds:[39B8h], 8	;@01D75
 ; NEXT_TOKEN_RAW, NEXT_TOKEN_4: NEXT_TOKEN with the lexer's flags [39B8h] set for the one token
 ; (3: no text macro expansion; 4: another mode).
 NEXT_TOKEN_RAW:	or	byte ptr ds:[39B8h], 2	;@01D7A
@@ -4808,11 +4812,11 @@ L01D9B:	test	byte ptr ds:[38D7h], 3	;@01D9B
 	je	@@4	;@01DF6
 	inc	al	;@01DF8
 	or	byte ptr es:[9], 80h	;@01DFA
-	call	far ptr L0FB8D	;@01E00
+	call	far ptr ALLOC_HANDLE	;@01E00
 	mov	byte ptr es:[di], 5Fh	;@01E05
 	inc	di	;@01E09
 	jmp	short @@5	;@01E0A
-@@4:	call	far ptr L0FB8D	;@01E0C
+@@4:	call	far ptr ALLOC_HANDLE	;@01E0C
 @@5:	push	es	;@01E11
 	mov	es, bx	;@01E12
 	mov	word ptr es:[4], ax	;@01E14
@@ -5290,7 +5294,7 @@ L0218C:	mov	es, word ptr ds:[4E10h]	;@0218C
 	jcxz	@@7	;@021F8
 	mov	ax, cx	;@021FA
 	push	es	;@021FC
-	call	far ptr L0FB8D	;@021FD
+	call	far ptr ALLOC_HANDLE	;@021FD
 	inc	cx	;@02202
 	shr	cx, 1	;@02203
 	rep movsw	;@02205
@@ -5307,7 +5311,7 @@ L02213:	mov	es, word ptr ds:[4E10h]	;@02213
 	and	dx, dx	;@0222A
 	je	@@1	;@0222C
 	mov	ax, word ptr es:[4]	;@0222E
-	call	far ptr L0FC4F	;@02232
+	call	far ptr FREE_HANDLE	;@02232
 	jmp	@@1	;@02237
 @@2:	ret	;@02239
 ; SUBSTITUTE_LINE: a body line with its dummy arguments replaced (& joins, %expr gives the value,
@@ -6120,7 +6124,7 @@ LEX_LOOKUP:	mov	word ptr ds:[3E0Ah], si	;@02846
 	sub	cx, si	;@028E5
 	mov	ax, cx	;@028E7
 	mov	byte ptr es:[6], al	;@028E9
-	call	far ptr L0FB8D	;@028ED
+	call	far ptr ALLOC_HANDLE	;@028ED
 	mov	dx, di	;@028F2
 	inc	cx	;@028F4
 	shr	cx, 1	;@028F5
@@ -6847,7 +6851,7 @@ L02F73:	and	ax, ax	;@02F73
 	mov	si, 3A0Ah	;@02F8F
 	sub	ax, si	;@02F92
 @@3:	mov	cx, ax	;@02F94
-	call	far ptr L0FB8D	;@02F96
+	call	far ptr ALLOC_HANDLE	;@02F96
 	push	cx	;@02F9B
 	inc	cx	;@02F9C
 	shr	cx, 1	;@02F9D
@@ -6970,7 +6974,7 @@ NEW_SYMBOL:	mov	word ptr es:[bp], ax	;@03073
 	sub	cx, si	;@030A1
 	mov	ax, cx	;@030A3
 	mov	byte ptr es:[6], al	;@030A5
-	call	far ptr L0FB8D	;@030A9
+	call	far ptr ALLOC_HANDLE	;@030A9
 	mov	dx, di	;@030AE
 	inc	cx	;@030B0
 	shr	cx, 1	;@030B1
