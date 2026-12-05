@@ -6735,7 +6735,10 @@ CHECK_SEGMENT_QUANTITY:	test	byte ptr es:[4], 44h	;@07787
 	mov	cx, 69h	;@077B8
 	jmp	ERROR_REPORT_CLEAR	;@077BB
 @@3:	ret	;@077BE
-L077BF:	call	START_OPERAND_ONLY	;@077BF
+; DATA_ITEM_DB, DATA_ITEM_DW, DATA_ITEM_DD, DATA_ITEM_DQ, DATA_ITEM_DF, DATA_ITEM_DT: one item of
+; DB (a byte, or a string's bytes), DW, DD, DQ, DF or DT emitted: AX its size in bytes; BH set
+; for an address the fixup code is to see.
+DATA_ITEM_DB:	call	START_OPERAND_ONLY	;@077BF
 	call	NEED_SCALAR	;@077C2
 	test	byte ptr es:[4], 1	;@077C5
 	je	@@4	;@077CB
@@ -6768,17 +6771,17 @@ L077BF:	call	START_OPERAND_ONLY	;@077BF
 	pop	ax	;@07807
 	xor	bh, bh	;@07808
 	ret	;@0780A
-@@4:	call	L09A17	;@0780B
+@@4:	call	BYTE_VALUE	;@0780B
 	call	EMIT_IMM8	;@0780E
 	call	FLUSH_EMITTED_ANY	;@07811
 	mov	ax, 1	;@07814
 	xor	bh, bh	;@07817
 	ret	;@07819
-L0781A:	call	START_ONE_OPERAND	;@0781A
+DATA_ITEM_DW:	call	START_ONE_OPERAND	;@0781A
 	test	byte ptr es:[0], 80h	;@0781D
 	jne	@@2	;@07823
 	call	NEED_SCALAR	;@07825
-	call	L099FF	;@07828
+	call	WORD_VALUE	;@07828
 	call	EMIT_IMM16	;@0782B
 	push	es	;@0782E
 	call	FLUSH_EMITTED_ANY	;@0782F
@@ -6798,7 +6801,7 @@ L0781A:	call	START_ONE_OPERAND	;@0781A
 	mov	ax, 2	;@07851
 	mov	bh, 1	;@07854
 	jmp	L079FA	;@07856
-L07859:	call	START_OPERAND_ONLY	;@07859
+DATA_ITEM_DD:	call	START_OPERAND_ONLY	;@07859
 	test	byte ptr es:[5], 10h	;@0785C
 	jne	@@1	;@07862
 	test	byte ptr es:[0], 80h	;@07864
@@ -6853,7 +6856,7 @@ L07859:	call	START_OPERAND_ONLY	;@07859
 	mov	ax, 4	;@078EB
 	mov	bh, 2	;@078EE
 	jmp	L079FA	;@078F0
-L078F3:	call	START_OPERAND_ONLY	;@078F3
+DATA_ITEM_DQ:	call	START_OPERAND_ONLY	;@078F3
 	call	NEED_SCALAR	;@078F6
 	test	byte ptr es:[4], 1	;@078F9
 	je	@@1	;@078FF
@@ -6875,7 +6878,7 @@ L078F3:	call	START_OPERAND_ONLY	;@078F3
 	mov	ax, 8	;@07930
 	xor	bh, bh	;@07933
 	ret	;@07935
-L07936:	call	START_OPERAND_ONLY	;@07936
+DATA_ITEM_DF:	call	START_OPERAND_ONLY	;@07936
 	test	byte ptr es:[5], 10h	;@07939
 	jne	@@1	;@0793F
 	test	byte ptr es:[0], 80h	;@07941
@@ -6915,7 +6918,7 @@ L07936:	call	START_OPERAND_ONLY	;@07936
 	mov	ax, 6	;@079A2
 	mov	bh, 4	;@079A5
 	jmp	short L079FA	;@079A7
-L079A9:	call	START_OPERAND_ONLY	;@079A9
+DATA_ITEM_DT:	call	START_OPERAND_ONLY	;@079A9
 	call	NEED_SCALAR	;@079AC
 	test	byte ptr es:[4], 1	;@079AF
 	je	@@1	;@079B5
@@ -7399,7 +7402,7 @@ ENC_IN_OUT:	call	START_TWO_OPERANDS	;@07E7C
 	call	EMIT_OPERAND_SIZE	;@07EC4
 	call	EMIT_SIZED_OPCODE	;@07EC7
 	jmp	FLUSH_EMITTED	;@07ECA
-@@1:	call	L09A17	;@07ECD
+@@1:	call	BYTE_VALUE	;@07ECD
 	mov	es, word ptr ds:[55D2h]	;@07ED0
 	call	EMIT_OPERAND_SIZE	;@07ED4
 	call	EMIT_SIZED_OPCODE	;@07ED7
@@ -7528,7 +7531,7 @@ ENC_LEA:	call	START_TWO_OPERANDS	;@07FC6
 	jmp	FLUSH_EMITTED	;@08033
 L08036:	call	START_ONE_OPERAND	;@08036
 	call	ERROR_NOT_SCALAR	;@08039
-	call	L099FF	;@0803C
+	call	WORD_VALUE	;@0803C
 	xor	ax, ax	;@0803F
 	call	VALUE_EQUALS_AX	;@08041
 	jae	@@1	;@08044
@@ -7542,7 +7545,7 @@ L08036:	call	START_ONE_OPERAND	;@08036
 	jmp	FLUSH_EMITTED	;@08058
 L0805B:	call	START_ONE_OPERAND	;@0805B
 	call	ERROR_NOT_SCALAR	;@0805E
-	call	L09A17	;@08061
+	call	BYTE_VALUE	;@08061
 	mov	al, cl	;@08064
 	call	EMIT_BYTE	;@08066
 	call	EMIT_IMM8	;@08069
@@ -7582,7 +7585,7 @@ ROTATE_OPERANDS:	call	START_TWO_OPERANDS	;@08090
 	mov	ch, 0D2h	;@080CA
 	call	EMIT_OPCODE_CH_SIZED	;@080CC
 	jmp	FLUSH_EMITTED	;@080CF
-@@1:	call	L09A17	;@080D2
+@@1:	call	BYTE_VALUE	;@080D2
 	mov	ax, 1	;@080D5
 	call	VALUE_EQUALS_AX	;@080D8
 	jae	@@2	;@080DB
@@ -7608,7 +7611,7 @@ ROTATE_OPERANDS:	call	START_TWO_OPERANDS	;@08090
 ; ENC_INT: the encoder of INT.
 ENC_INT:	call	START_ONE_OPERAND	;@0811A
 	call	ERROR_NOT_SCALAR	;@0811D
-	call	L09A17	;@08120
+	call	BYTE_VALUE	;@08120
 	mov	ax, 3	;@08123
 	call	VALUE_EQUALS_AX	;@08126
 	jb	@@1	;@08129
@@ -7727,7 +7730,7 @@ ENC_TEST:	call	START_TWO_OPERANDS	;@0825D
 	call	ERROR_NOT_SCALAR	;@08270
 	call	MATCH_SIZES_2	;@08273
 	mov	es, word ptr ds:[55D6h]	;@08276
-	call	L099B9	;@0827A
+	call	VALUE_BY_SIZE	;@0827A
 	mov	es, word ptr ds:[55D2h]	;@0827D
 	call	NEED_REG_OR_MEMORY	;@08281
 	call	EMIT_OPERAND_SIZE	;@08284
@@ -7781,7 +7784,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@082FB
 @@1:	call	ERROR_NOT_SCALAR	;@08310
 	call	MATCH_SIZES_2	;@08313
 	mov	es, word ptr ds:[55D6h]	;@08316
-	call	L099B9	;@0831A
+	call	VALUE_BY_SIZE	;@0831A
 	mov	es, word ptr ds:[55D2h]	;@0831D
 	call	NEED_REG_OR_MEMORY	;@08321
 	call	EMIT_OPERAND_SIZE	;@08324
@@ -7953,7 +7956,7 @@ L084B4:	call	START_TWO_OPERANDS	;@084B4
 @@2:	call	ERROR_NOT_SCALAR	;@08512
 	call	MATCH_SIZES_2	;@08515
 	mov	es, word ptr ds:[55D6h]	;@08518
-	call	L099B9	;@0851C
+	call	VALUE_BY_SIZE	;@0851C
 	call	EMIT_OPERAND_SIZE	;@0851F
 	mov	es, word ptr ds:[55D2h]	;@08522
 	call	NEED_REG_OR_MEMORY	;@08526
@@ -8061,7 +8064,7 @@ ENC_PUSH:	call	START_ONE_OPERAND	;@085B9
 	je	@@8	;@0864E
 	call	EMIT_OPERAND_SIZE	;@08650
 	mov	cl, 68h	;@08653
-	call	L099B9	;@08655
+	call	VALUE_BY_SIZE	;@08655
 	call	IS_SIGNED_BYTE	;@08658
 	jb	@@7	;@0865B
 	or	cl, 2	;@0865D
@@ -8075,7 +8078,7 @@ ENC_PUSH:	call	START_ONE_OPERAND	;@085B9
 	jmp	FLUSH_EMITTED	;@08673
 @@8:	test	word ptr ds:[5160h], 20h	;@08676
 	je	@@12	;@0867C
-	call	L099FF	;@0867E
+	call	WORD_VALUE	;@0867E
 	mov	al, 50h	;@08681
 	call	EMIT_BYTE	;@08683
 	mov	al, 55h	;@08686
@@ -8253,10 +8256,10 @@ ENC_POP:	call	START_ONE_OPERAND	;@08746
 ENC_ENTER:	call	START_TWO_OPERANDS	;@0885D
 L08860:	mov	es, word ptr ds:[55D6h]	;@08860
 	call	ERROR_NOT_SCALAR	;@08864
-	call	L09A17	;@08867
+	call	BYTE_VALUE	;@08867
 	mov	es, word ptr ds:[55D2h]	;@0886A
 	call	ERROR_NOT_SCALAR	;@0886E
-	call	L099FF	;@08871
+	call	WORD_VALUE	;@08871
 	mov	al, 0C8h	;@08874
 	call	EMIT_BYTE	;@08876
 	call	EMIT_IMM16	;@08879
@@ -8283,7 +8286,7 @@ L08896:	call	START_THREE_OPERANDS	;@08896
 	call	ERROR_NOT_SCALAR	;@088B6
 	call	L09712	;@088B9
 	mov	es, word ptr ds:[55D6h]	;@088BC
-	call	L099B9	;@088C0
+	call	VALUE_BY_SIZE	;@088C0
 	call	EMIT_OPERAND_SIZE	;@088C3
 	mov	ch, 69h	;@088C6
 	call	IS_SIGNED_BYTE	;@088C8
@@ -8315,7 +8318,7 @@ L08900:	call	START_TWO_OPERANDS	;@08900
 	mov	es, word ptr ds:[55D2h]	;@0891E
 	call	CHECK_ADDRESSING	;@08922
 	mov	es, word ptr ds:[55D6h]	;@08925
-	call	L099B9	;@08929
+	call	VALUE_BY_SIZE	;@08929
 	call	EMIT_OPERAND_SIZE	;@0892C
 	mov	ch, 69h	;@0892F
 	call	IS_SIGNED_BYTE	;@08931
@@ -8459,7 +8462,7 @@ L08AC5:	call	START_TWO_OPERANDS	;@08AC5
 	call	ERROR_NOT_SCALAR	;@08AE0
 	test	byte ptr es:[4], 40h	;@08AE3
 	jne	@@2	;@08AE9
-	call	L09A17	;@08AEB
+	call	BYTE_VALUE	;@08AEB
 	mov	ch, 0BAh	;@08AEE
 	mov	es, word ptr ds:[55D2h]	;@08AF0
 	call	NEED_WORD_SIZE	;@08AF4
@@ -8547,7 +8550,7 @@ L08BA1:	push	es	;@08BA1
 	mov	es, word ptr ds:[55D2h]	;@08BF1
 	call	EMIT_0F_OPCODE	;@08BF5
 	jmp	FLUSH_EMITTED	;@08BF8
-@@1:	call	L09A17	;@08BFB
+@@1:	call	BYTE_VALUE	;@08BFB
 	mov	es, word ptr ds:[55D2h]	;@08BFE
 	call	EMIT_0F_OPCODE	;@08C02
 	mov	es, word ptr ds:[55D4h]	;@08C05
@@ -9846,11 +9849,11 @@ NEED_ABSOLUTE:	test	byte ptr es:[4], 0F8h	;@0999B
 @@3:	mov	ax, 6Eh	;@099B1
 	call	ERROR_REPORT_AX	;@099B4
 	jmp	short L099E5	;@099B7
-L099B9:	mov	al, byte ptr es:[0]	;@099B9
+VALUE_BY_SIZE:	mov	al, byte ptr es:[0]	;@099B9
 	cmp	al, 2	;@099BD
-	je	L099FF	;@099BF
+	je	WORD_VALUE	;@099BF
 	cmp	al, 1	;@099C1
-	je	L09A17	;@099C3
+	je	BYTE_VALUE	;@099C3
 CHECK_NO_REGISTERS_2:	test	byte ptr es:[4], 0F8h	;@099C5
 	jne	L099FA	;@099CB
 L099CD:	mov	al, byte ptr es:[1]	;@099CD
@@ -9871,7 +9874,7 @@ L099E5:	and	byte ptr es:[4], 0FBh	;@099E5
 CHECK_ADDRESSING_RET:	ret	;@099F9
 L099FA:	call	ERROR_REGISTERS_IN_VALUE	;@099FA
 	jmp	L099CD	;@099FD
-L099FF:	call	CHECK_NO_REGISTERS_2	;@099FF
+WORD_VALUE:	call	CHECK_NO_REGISTERS_2	;@099FF
 	cmp	word ptr es:[6], 0	;@09A02
 	jne	@@1	;@09A08
 	mov	al, byte ptr es:[24h]	;@09A0A
@@ -9879,7 +9882,9 @@ L099FF:	call	CHECK_NO_REGISTERS_2	;@099FF
 	cmp	ax, word ptr es:[0Ch]	;@09A0F
 	jne	ERROR_TOO_LARGE	;@09A14
 @@1:	ret	;@09A16
-L09A17:	call	CHECK_NO_REGISTERS_2	;@09A17
+; BYTE_VALUE, WORD_VALUE, VALUE_BY_SIZE: the operand's constant checked to fit a byte or a word
+; (by the operand's size for VALUE_BY_SIZE), ready to emit.
+BYTE_VALUE:	call	CHECK_NO_REGISTERS_2	;@09A17
 	mov	al, byte ptr es:[1]	;@09A1A
 	and	al, 7	;@09A1E
 	je	@@2	;@09A20
@@ -10131,31 +10136,32 @@ VALUE_EQUALS_AX:	cmp	word ptr es:[6], 0	;@09D01
 @@1:	stc	;@09D19
 	ret	;@09D1A
 L09D1B:	cmp	word ptr es:[6], 0	;@09D1B
-	jne	L09D66	;@09D21
+	jne	RETURN_CARRY	;@09D21
 	test	byte ptr es:[4], 4	;@09D23
-	jne	L09D66	;@09D29
+	jne	RETURN_CARRY	;@09D29
 	mov	al, byte ptr es:[0Ah]	;@09D2B
 	cbw	;@09D2F
 	cmp	ah, byte ptr es:[0Bh]	;@09D30
-	jne	L09D66	;@09D35
+	jne	RETURN_CARRY	;@09D35
 	ret	;@09D37
 ; IS_SIGNED_BYTE: zero flag when the operand is a known constant that fits a sign-extended byte.
 IS_SIGNED_BYTE:	cmp	word ptr es:[6], 0	;@09D38
-	jne	L09D66	;@09D3E
+	jne	RETURN_CARRY	;@09D3E
 	test	byte ptr es:[4], 4	;@09D40
-	jne	L09D66	;@09D46
+	jne	RETURN_CARRY	;@09D46
 	mov	al, byte ptr es:[0Ah]	;@09D48
 	cbw	;@09D4C
 	cmp	ah, byte ptr es:[0Bh]	;@09D4D
-	jne	L09D66	;@09D52
+	jne	RETURN_CARRY	;@09D52
 	test	word ptr ds:[5160h], 8	;@09D54
 	jne	@@1	;@09D5A
 	ret	;@09D5C
 @@1:	cwd	;@09D5D
 	cmp	dx, word ptr es:[0Ch]	;@09D5E
-	jne	L09D66	;@09D63
+	jne	RETURN_CARRY	;@09D63
 	ret	;@09D65
-L09D66:	stc	;@09D66
+; RETURN_CARRY: return with carry set.
+RETURN_CARRY:	stc	;@09D66
 	ret	;@09D67
 L09D68:	test	word ptr ds:[5160h], 20h	;@09D68
 	je	@@1	;@09D6E
@@ -12681,7 +12687,7 @@ L0B6E6:	cmp	word ptr ds:[56A2h], 0	;@0B6E6
 	jne	@@1	;@0B70D
 	cmp	word ptr ds:[56A4h], 1	;@0B70F
 	jne	@@1	;@0B714
-	call	L077BF	;@0B716
+	call	DATA_ITEM_DB	;@0B716
 	pop	es	;@0B719
 	mov	dx, ax	;@0B71A
 	pop	cx	;@0B71C
