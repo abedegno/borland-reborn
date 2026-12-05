@@ -38,7 +38,7 @@ DGROUP	group	DATA,BSS
 	public	FREE_ALL_POOLS
 	public	SELECT_DISPATCHER
 	extrn	L00000:near
-	extrn	L00094:near
+	extrn	TYPE_SIZE:near
 	extrn	L000B4:near
 	extrn	L000E5:near
 	extrn	SYMBOL_MASK:near
@@ -3994,7 +3994,7 @@ L05741:	call	SET_LEFT_OPERAND	;@05741
 	mov	byte ptr es:[24h], ah	;@05793
 	xor	ax, ax	;@05798
 	jmp	short @@3	;@0579A
-@@2:	call	L00094	;@0579C
+@@2:	call	TYPE_SIZE	;@0579C
 	mov	word ptr es:[0Ah], ax	;@0579F
 	mov	word ptr es:[0Ch], dx	;@057A3
 	xor	ax, ax	;@057A8
@@ -4112,7 +4112,7 @@ L0591D:	cmp	al, 8Ah	;@0591D
 	mov	cx, di	;@0592C
 	push	bx	;@0592E
 	push	di	;@0592F
-	call	L00094	;@05930
+	call	TYPE_SIZE	;@05930
 	pop	di	;@05933
 	pop	bx	;@05934
 	and	dx, dx	;@05935
@@ -4212,14 +4212,14 @@ L05A67:	call	SET_OPERANDS	;@05A67
 	mov	bl, byte ptr es:[0]	;@05A7B
 	sub	bl, 80h	;@05A80
 	mov	cx, word ptr es:[2]	;@05A83
-	call	L00094	;@05A88
+	call	TYPE_SIZE	;@05A88
 	push	ax	;@05A8B
 	push	dx	;@05A8C
 	mov	es, word ptr ds:[55D6h]	;@05A8D
 	mov	bl, byte ptr es:[0]	;@05A91
 	sub	bl, 80h	;@05A96
 	mov	cx, word ptr es:[2]	;@05A99
-	call	L00094	;@05A9E
+	call	TYPE_SIZE	;@05A9E
 	pop	cx	;@05AA1
 	pop	bx	;@05AA2
 	sub	ax, bx	;@05AA3
@@ -7270,7 +7270,7 @@ ENC_JMP:	call	START_ONE_OPERAND	;@07DDD
 	jae	@@2	;@07DEB
 @@1:	call	WARN_NEEDS_BRACKETS	;@07DED
 	call	NEED_JUMP_SIZE	;@07DF0
-	call	L097FF	;@07DF3
+	call	NEED_REG_OR_MEMORY	;@07DF3
 	mov	cl, 20h	;@07DF6
 	call	L08D4F	;@07DF8
 	jmp	FLUSH_EMITTED	;@07DFB
@@ -7305,7 +7305,7 @@ ENC_CALL_INDIRECT:	call	START_ONE_OPERAND	;@07E39
 	jae	@@2	;@07E47
 @@1:	call	WARN_NEEDS_BRACKETS	;@07E49
 	call	NEED_JUMP_SIZE	;@07E4C
-	call	L097FF	;@07E4F
+	call	NEED_REG_OR_MEMORY	;@07E4F
 	mov	cl, 10h	;@07E52
 	call	L08D4F	;@07E54
 	jmp	FLUSH_EMITTED	;@07E57
@@ -7503,7 +7503,7 @@ ENC_ONE_OPERAND_BODY:	call	START_ONE_OPERAND	;@0806F
 	mov	byte ptr ds:[55D8h], 0FFh	;@08077
 @@1:	call	WARN_NEEDS_BRACKETS	;@0807C
 	call	NEED_REGISTER_SIZE	;@0807F
-	call	L097FF	;@08082
+	call	NEED_REG_OR_MEMORY	;@08082
 	call	EMIT_OPERAND_SIZE	;@08085
 	mov	ch, 0F6h	;@08088
 	call	EMIT_OPCODE_CH_SIZED	;@0808A
@@ -7515,7 +7515,7 @@ ROTATE_OPERANDS:	call	START_TWO_OPERANDS	;@08090
 	mov	es, word ptr ds:[55D2h]	;@08098
 	call	WARN_NEEDS_BRACKETS	;@0809C
 	call	NEED_REGISTER_SIZE	;@0809F
-	call	L097FF	;@080A2
+	call	NEED_REG_OR_MEMORY	;@080A2
 	call	EMIT_OPERAND_SIZE	;@080A5
 	mov	es, word ptr ds:[55D6h]	;@080A8
 	call	ERROR_NOT_SCALAR	;@080AC
@@ -7575,7 +7575,7 @@ ENC_ESC:	call	START_TWO_OPERANDS	;@0813E
 	call	L09A5A	;@08148
 	mov	es, word ptr ds:[55D6h]	;@0814B
 	call	WARN_NEEDS_BRACKETS	;@0814F
-	call	L097FF	;@08152
+	call	NEED_REG_OR_MEMORY	;@08152
 	mov	es, word ptr ds:[55D2h]	;@08155
 	mov	al, byte ptr es:[0Ah]	;@08159
 	mov	ch, al	;@0815D
@@ -7596,7 +7596,7 @@ ENC_INC_DEC_BODY:	call	START_ONE_OPERAND	;@0817C
 	mov	byte ptr ds:[55D8h], 0FFh	;@0817F
 	call	WARN_NEEDS_BRACKETS	;@08184
 	call	NEED_REGISTER_SIZE	;@08187
-	call	L097FF	;@0818A
+	call	NEED_REG_OR_MEMORY	;@0818A
 	call	EMIT_OPERAND_SIZE	;@0818D
 	cmp	byte ptr es:[0], 1	;@08190
 	je	@@1	;@08196
@@ -7642,7 +7642,7 @@ ENC_XCHG:	call	START_TWO_OPERANDS	;@081B7
 	call	CHECK_ADDRESSING	;@08208
 	call	EMIT_OPERAND_SIZE	;@0820B
 	mov	es, word ptr ds:[55D6h]	;@0820E
-	call	L097FF	;@08212
+	call	NEED_REG_OR_MEMORY	;@08212
 	mov	al, byte ptr es:[4]	;@08215
 	and	al, 0C0h	;@08219
 	xor	al, 40h	;@0821B
@@ -7678,7 +7678,7 @@ ENC_TEST:	call	START_TWO_OPERANDS	;@0825D
 	mov	es, word ptr ds:[55D6h]	;@08276
 	call	L099B9	;@0827A
 	mov	es, word ptr ds:[55D2h]	;@0827D
-	call	L097FF	;@08281
+	call	NEED_REG_OR_MEMORY	;@08281
 	call	EMIT_OPERAND_SIZE	;@08284
 	mov	al, byte ptr es:[4]	;@08287
 	and	al, 0C0h	;@0828B
@@ -7708,7 +7708,7 @@ ENC_TEST:	call	START_TWO_OPERANDS	;@0825D
 	call	REGISTER_FIELD_SHIFTED	;@082D1
 	call	EMIT_OPERAND_SIZE	;@082D4
 	mov	es, word ptr ds:[55D6h]	;@082D7
-	call	L097FF	;@082DB
+	call	NEED_REG_OR_MEMORY	;@082DB
 	mov	ch, 84h	;@082DE
 	call	EMIT_OPCODE_CH_SIZED	;@082E0
 	jmp	FLUSH_EMITTED	;@082E3
@@ -7732,7 +7732,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@082FB
 	mov	es, word ptr ds:[55D6h]	;@08316
 	call	L099B9	;@0831A
 	mov	es, word ptr ds:[55D2h]	;@0831D
-	call	L097FF	;@08321
+	call	NEED_REG_OR_MEMORY	;@08321
 	call	EMIT_OPERAND_SIZE	;@08324
 	mov	al, byte ptr es:[4]	;@08327
 	and	al, 0C0h	;@0832B
@@ -7780,7 +7780,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@082FB
 	mov	word ptr ds:[55D2h], ax	;@083A6
 @@6:	xor	cl, 2	;@083A9
 	mov	es, word ptr ds:[55D6h]	;@083AC
-	call	L097FF	;@083B0
+	call	NEED_REG_OR_MEMORY	;@083B0
 	mov	es, word ptr ds:[55D2h]	;@083B3
 	call	CHECK_ADDRESSING	;@083B7
 	mov	ax, word ptr es:[0Eh]	;@083BA
@@ -7890,7 +7890,7 @@ L084B4:	call	START_TWO_OPERANDS	;@084B4
 	mov	word ptr ds:[55D2h], ax	;@084EC
 @@1:	xor	cl, 2	;@084EF
 	mov	es, word ptr ds:[55D6h]	;@084F2
-	call	L097FF	;@084F6
+	call	NEED_REG_OR_MEMORY	;@084F6
 	mov	es, word ptr ds:[55D2h]	;@084F9
 	call	CHECK_ADDRESSING	;@084FD
 	mov	ch, cl	;@08500
@@ -7905,7 +7905,7 @@ L084B4:	call	START_TWO_OPERANDS	;@084B4
 	call	L099B9	;@0851C
 	call	EMIT_OPERAND_SIZE	;@0851F
 	mov	es, word ptr ds:[55D2h]	;@08522
-	call	L097FF	;@08526
+	call	NEED_REG_OR_MEMORY	;@08526
 	mov	al, byte ptr es:[4]	;@08529
 	and	al, 0C0h	;@0852D
 	xor	al, 40h	;@0852F
@@ -8144,7 +8144,7 @@ ENC_POP:	call	START_ONE_OPERAND	;@08746
 	call	ERROR_REPORT	;@087BA
 	jmp	FLUSH_EMITTED	;@087BD
 @@5:	mov	byte ptr ds:[55D8h], 0FFh	;@087C0
-	call	L097FF	;@087C5
+	call	NEED_REG_OR_MEMORY	;@087C5
 	mov	al, byte ptr es:[0]	;@087C8
 	test	word ptr ds:[5160h], 8	;@087CC
 	jne	@@6	;@087D2
@@ -8227,7 +8227,7 @@ L08896:	call	START_THREE_OPERANDS	;@08896
 	call	CHECK_ADDRESSING	;@088A5
 	mov	es, word ptr ds:[55D4h]	;@088A8
 	call	WARN_NEEDS_BRACKETS	;@088AC
-	call	L097FF	;@088AF
+	call	NEED_REG_OR_MEMORY	;@088AF
 	mov	es, word ptr ds:[55D6h]	;@088B2
 	call	ERROR_NOT_SCALAR	;@088B6
 	call	L09712	;@088B9
@@ -8342,7 +8342,7 @@ L089D4:	call	START_ONE_OPERAND	;@089D4
 L08A0E:	call	START_ONE_OPERAND	;@08A0E
 	call	WARN_NEEDS_BRACKETS	;@08A11
 	call	SIZE_WORD	;@08A14
-	call	L097FF	;@08A17
+	call	NEED_REG_OR_MEMORY	;@08A17
 	call	EMIT_0F_OPCODE	;@08A1A
 	jmp	FLUSH_EMITTED	;@08A1D
 ; ENC_BOUND: the encoder of BOUND.
@@ -8357,7 +8357,7 @@ ENC_BOUND:	call	START_TWO_OPERANDS	;@08A20
 	jmp	short @@2	;@08A3C
 @@1:	call	MATCH_WORD_SIZES_2	;@08A3E
 @@2:	mov	es, word ptr ds:[55D6h]	;@08A41
-	call	L097FF	;@08A45
+	call	NEED_REG_OR_MEMORY	;@08A45
 	mov	es, word ptr ds:[55D2h]	;@08A48
 	call	CHECK_ADDRESSING	;@08A4C
 	mov	ch, cl	;@08A4F
@@ -8373,7 +8373,7 @@ L08A61:	call	START_TWO_OPERANDS	;@08A61
 	mov	es, word ptr ds:[55D6h]	;@08A6E
 	call	WARN_NEEDS_BRACKETS	;@08A72
 	call	SIZE_WORD	;@08A75
-	call	L097FF	;@08A78
+	call	NEED_REG_OR_MEMORY	;@08A78
 	mov	es, word ptr ds:[55D2h]	;@08A7B
 	call	CHECK_ADDRESSING	;@08A7F
 	mov	ch, cl	;@08A82
@@ -8388,7 +8388,7 @@ L08A91:	call	START_TWO_OPERANDS	;@08A91
 	call	WARN_NEEDS_BRACKETS	;@08A9F
 	call	MATCH_WORD_SIZES_2	;@08AA2
 	mov	es, word ptr ds:[55D6h]	;@08AA5
-	call	L097FF	;@08AA9
+	call	NEED_REG_OR_MEMORY	;@08AA9
 	mov	es, word ptr ds:[55D2h]	;@08AAC
 	call	CHECK_ADDRESSING	;@08AB0
 	mov	ch, cl	;@08AB3
@@ -8403,7 +8403,7 @@ L08AC5:	call	START_TWO_OPERANDS	;@08AC5
 	mov	byte ptr ds:[55D8h], 0FFh	;@08ACD
 @@1:	mov	es, word ptr ds:[55D2h]	;@08AD2
 	call	WARN_NEEDS_BRACKETS	;@08AD6
-	call	L097FF	;@08AD9
+	call	NEED_REG_OR_MEMORY	;@08AD9
 	mov	es, word ptr ds:[55D6h]	;@08ADC
 	call	ERROR_NOT_SCALAR	;@08AE0
 	test	byte ptr es:[4], 40h	;@08AE3
@@ -8430,7 +8430,7 @@ L08AC5:	call	START_TWO_OPERANDS	;@08AC5
 L08B26:	call	START_TWO_OPERANDS	;@08B26
 	mov	es, word ptr ds:[55D6h]	;@08B29
 	call	WARN_NEEDS_BRACKETS	;@08B2D
-	call	L097FF	;@08B30
+	call	NEED_REG_OR_MEMORY	;@08B30
 	mov	es, word ptr ds:[55D2h]	;@08B33
 	call	ERROR_NOT_SCALAR	;@08B37
 	call	CHECK_ADDRESSING	;@08B3A
@@ -8445,7 +8445,7 @@ L08B26:	call	START_TWO_OPERANDS	;@08B26
 L08B56:	call	START_TWO_OPERANDS	;@08B56
 	mov	es, word ptr ds:[55D6h]	;@08B59
 	call	WARN_NEEDS_BRACKETS	;@08B5D
-	call	L097FF	;@08B60
+	call	NEED_REG_OR_MEMORY	;@08B60
 	mov	es, word ptr ds:[55D2h]	;@08B63
 	call	ERROR_NOT_SCALAR	;@08B67
 	call	CHECK_ADDRESSING	;@08B6A
@@ -8461,7 +8461,7 @@ L08B86:	call	START_ONE_OPERAND	;@08B86
 	mov	byte ptr ds:[55D8h], 0FFh	;@08B89
 	call	WARN_NEEDS_BRACKETS	;@08B8E
 	call	SIZE_BYTE	;@08B91
-	call	L097FF	;@08B94
+	call	NEED_REG_OR_MEMORY	;@08B94
 	mov	ch, cl	;@08B97
 	xor	cl, cl	;@08B99
 	call	EMIT_0F_OPCODE	;@08B9B
@@ -8473,7 +8473,7 @@ L08BA1:	push	es	;@08BA1
 	mov	byte ptr ds:[55D8h], 0FFh	;@08BA8
 	mov	es, word ptr ds:[55D2h]	;@08BAD
 	call	WARN_NEEDS_BRACKETS	;@08BB1
-	call	L097FF	;@08BB4
+	call	NEED_REG_OR_MEMORY	;@08BB4
 	mov	es, word ptr ds:[55D6h]	;@08BB7
 	call	ERROR_NOT_SCALAR	;@08BBB
 	call	CHECK_ADDRESSING	;@08BBE
@@ -8546,7 +8546,7 @@ L08C7A:	call	START_TWO_OPERANDS	;@08C7A
 	call	WARN_NEEDS_BRACKETS	;@08C88
 	call	MATCH_SIZES	;@08C8B
 	mov	es, word ptr ds:[55D2h]	;@08C8E
-	call	L097FF	;@08C92
+	call	NEED_REG_OR_MEMORY	;@08C92
 	call	EMIT_OPERAND_SIZE	;@08C95
 	mov	es, word ptr ds:[55D6h]	;@08C98
 	call	CHECK_ADDRESSING	;@08C9C
@@ -9655,7 +9655,9 @@ ERROR_IMMEDIATE:	test	byte ptr es:[4], 80h	;@097EA
 @@1:	or	byte ptr es:[4], 80h	;@097F3
 	mov	ax, 18h	;@097F9
 	jmp	ERROR_REPORT_AX	;@097FC
-L097FF:	mov	al, byte ptr es:[4]	;@097FF
+; NEED_REG_OR_MEMORY: a register or memory operand: an immediate is "Illegal immediate"; then
+; CHECK_ADDRESSING.
+NEED_REG_OR_MEMORY:	mov	al, byte ptr es:[4]	;@097FF
 	and	al, 0C0h	;@09803
 	xor	al, 40h	;@09805
 	jne	ERROR_IMMEDIATE	;@09807
@@ -14868,7 +14870,7 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	call	OPEN_CODESEG	;@0CA39
 	call	OPEN_DATASEG	;@0CA3C
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CA3F
-	call	L0EBCB	;@0CA42
+	call	UPDATE_SEGMENT_EQUATES	;@0CA42
 @@2:	call	NEXT_TOKEN	;@0CA45
 	jne	L0CAB6	;@0CA48
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0CA4A
@@ -14956,7 +14958,7 @@ MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	call	OPEN_CODESEG	;@0CB39
 	call	OPEN_DATASEG	;@0CB3C
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CB3F
-	call	L0EBCB	;@0CB42
+	call	UPDATE_SEGMENT_EQUATES	;@0CB42
 	mov	es, word ptr ds:[576Ah]	; "@data"	;@0CB45
 	mov	ax, word ptr ds:[5772h]	; "DATA"	;@0CB49
 	call	L0F529	;@0CB4C
@@ -14990,7 +14992,7 @@ DIR_CODESEG:	call	DIRECTIVE_START	;@0CB91
 	test	byte ptr ds:[516Bh], 1	;@0CB9D
 	je	DIR_FARDATA_ERROR	;@0CBA2
 	call	OPEN_CODESEG	;@0CBA4
-	call	L0EBCB	;@0CBA7
+	call	UPDATE_SEGMENT_EQUATES	;@0CBA7
 	jmp	END_OF_STATEMENT	;@0CBAA
 ; DIR_STACK: the STACK and .STACK directives.
 DIR_STACK:	call	DIRECTIVE_START	;@0CBAD
@@ -15006,7 +15008,7 @@ DIR_STACK:	call	DIRECTIVE_START	;@0CBAD
 	test	word ptr ds:[5160h], 1000h	;@0CBCE
 	jne	@@2	;@0CBD4
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CBD6
-@@2:	call	L0EBCB	;@0CBD9
+@@2:	call	UPDATE_SEGMENT_EQUATES	;@0CBD9
 	jmp	END_OF_STATEMENT	;@0CBDC
 ; DIR_FARDATA: the FARDATA and .FARDATA directives.
 DIR_FARDATA:	call	DIRECTIVE_START	;@0CBDF
@@ -15016,7 +15018,7 @@ DIR_FARDATA:	call	DIRECTIVE_START	;@0CBDF
 	test	byte ptr ds:[516Bh], 1	;@0CBEB
 	je	DIR_FARDATA_ERROR	;@0CBF0
 	call	OPEN_FARDATA	;@0CBF2
-	call	L0EBCB	;@0CBF5
+	call	UPDATE_SEGMENT_EQUATES	;@0CBF5
 	jmp	END_OF_STATEMENT	;@0CBF8
 ; DIR_FARDATA_ERROR: report the error 70h: a jump island placed after DIR_FARDATA.
 DIR_FARDATA_ERROR:	mov	cx, 70h	;@0CBFB
@@ -15034,7 +15036,7 @@ DIR_UFARDATA:	call	DIRECTIVE_START	;@0CC0A
 	test	byte ptr ds:[516Bh], 1	;@0CC16
 	je	DIR_FARDATA_ERROR	;@0CC1B
 	call	OPEN_UFARDATA	;@0CC1D
-	call	L0EBCB	;@0CC20
+	call	UPDATE_SEGMENT_EQUATES	;@0CC20
 	jmp	END_OF_STATEMENT	;@0CC23
 ; DIR_DATASEG: the DATASEG and .DATA directives.
 DIR_DATASEG:	call	DIRECTIVE_START	;@0CC26
@@ -15044,7 +15046,7 @@ DIR_DATASEG:	call	DIRECTIVE_START	;@0CC26
 	test	byte ptr ds:[516Bh], 1	;@0CC32
 	je	DIR_FARDATA_ERROR	;@0CC37
 	call	OPEN_DATASEG	;@0CC39
-	call	L0EBCB	;@0CC3C
+	call	UPDATE_SEGMENT_EQUATES	;@0CC3C
 	jmp	END_OF_STATEMENT	;@0CC3F
 ; DIR_UDATASEG: the UDATASEG and .DATA? directives.
 DIR_UDATASEG:	call	DIRECTIVE_START	;@0CC42
@@ -15054,7 +15056,7 @@ DIR_UDATASEG:	call	DIRECTIVE_START	;@0CC42
 	test	byte ptr ds:[516Bh], 1	;@0CC4E
 	je	DIR_FARDATA_ERROR	;@0CC53
 	call	OPEN_UDATASEG	;@0CC55
-	call	L0EBCB	;@0CC58
+	call	UPDATE_SEGMENT_EQUATES	;@0CC58
 	jmp	END_OF_STATEMENT	;@0CC5B
 ; DIR_CONST: the CONST and .CONST directives.
 DIR_CONST:	call	DIRECTIVE_START	;@0CC5E
@@ -15064,7 +15066,7 @@ DIR_CONST:	call	DIRECTIVE_START	;@0CC5E
 	test	byte ptr ds:[516Bh], 1	;@0CC6A
 	je	DIR_FARDATA_ERROR	;@0CC6F
 	call	OPEN_CONST	;@0CC71
-	call	L0EBCB	;@0CC74
+	call	UPDATE_SEGMENT_EQUATES	;@0CC74
 	jmp	END_OF_STATEMENT	;@0CC77
 ; CLOSE_SIMPLIFIED_SEGMENT: end the segment a simplified directive opened ([51AAh]).
 CLOSE_SIMPLIFIED_SEGMENT:	cmp	byte ptr ds:[51AAh], 0	;@0CC7A
@@ -16663,7 +16665,7 @@ L0DB65:	cmp	word ptr ds:[56CAh], 0	;@0DB65
 	call	L01151	;@0DB98
 	mov	bl, byte ptr ds:[56DCh]	;@0DB9B
 	mov	cx, word ptr ds:[56CCh]	;@0DB9F
-	call	L00094	;@0DBA3
+	call	TYPE_SIZE	;@0DBA3
 	mov	cx, word ptr ds:[56D2h]	;@0DBA6
 	mov	di, word ptr ds:[56D4h]	;@0DBAA
 	call	L0125C	;@0DBAE
@@ -17864,7 +17866,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	add	si, 2	;@0E82D
 	jmp	@@3	;@0E830
 @@10:	call	WARN_ASSUME_32BIT	;@0E832
-	jmp	L0EBCB	;@0E835
+	jmp	UPDATE_SEGMENT_EQUATES	;@0E835
 ; SEGATTR_BYTE: the SEGMENT attribute BYTE.
 SEGATTR_BYTE:	mov	al, 20h	;@0E838
 	jmp	short L0E84E	;@0E83A
@@ -18008,7 +18010,7 @@ CHECK_ENDS_MATCH:	cmp	word ptr ds:[5194h], 0	;@0E998
 	mov	di, dx	;@0E9A8
 	call	ERROR_REPORT	;@0E9AA
 L0E9AD:	call	CLOSE_SEGMENT	;@0E9AD
-	call	L0EBCB	;@0E9B0
+	call	UPDATE_SEGMENT_EQUATES	;@0E9B0
 	db	0E9h, 84h, 0Eh	; jmp END_OF_STATEMENT	;@0E9B3
 CHECK_ENDS_STRUCTURE:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
 	je	L0E9C4	;@0E9BA
@@ -18211,7 +18213,9 @@ L0EB9C:	call	NEXT_TOKEN	;@0EB9C
 	call	ERROR_REPORT	;@0EBC5
 	xor	ax, ax	;@0EBC8
 	ret	;@0EBCA
-L0EBCB:	mov	ax, word ptr ds:[5162h]	;@0EBCB
+; UPDATE_SEGMENT_EQUATES: after a segment change: @curseg, and @WordSize ("2", or "4" in a USE32
+; segment).
+UPDATE_SEGMENT_EQUATES:	mov	ax, word ptr ds:[5162h]	;@0EBCB
 	and	ax, ax	;@0EBCE
 	je	@@2	;@0EBD0
 	mov	byte ptr ds:[56C4h], 32h	;@0EBD2
@@ -18343,7 +18347,7 @@ L0ECF6:	call	L0EDBA	;@0ECF6
 	cmp	bl, 1	;@0ED0D
 	jne	@@1	;@0ED10
 	inc	byte ptr ds:[56D2h]	;@0ED12
-@@1:	call	L00094	;@0ED16
+@@1:	call	TYPE_SIZE	;@0ED16
 	mov	cx, dx	;@0ED19
 	mov	bx, ax	;@0ED1B
 	mov	ax, word ptr ds:[56D2h]	;@0ED1D
@@ -18387,7 +18391,7 @@ L0ED2E:	call	@@1	;@0ED2E
 	mov	bl, byte ptr ds:[56DCh]	;@0ED74
 	mov	cx, word ptr ds:[56CCh]	;@0ED78
 	and	bl, 0Fh	;@0ED7C
-	call	L00094	;@0ED7F
+	call	TYPE_SIZE	;@0ED7F
 	pop	cx	;@0ED82
 	pop	bx	;@0ED83
 	pop	bp	;@0ED84

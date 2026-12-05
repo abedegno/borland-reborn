@@ -7,7 +7,7 @@ DATA	ends
 BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
-	public	L00094
+	public	TYPE_SIZE
 	public	L000B4
 	public	L000E5
 	public	SYMBOL_MASK
@@ -1997,7 +1997,8 @@ CODE0	segment byte public 'CODE'
 	db	0C3h, 9Ah
 	dd	L108C1
 	db	0C3h
-L00094:	and	bl, 0Fh	;@00094
+; TYPE_SIZE: DX:AX = the size of the type BL (the table at 608h; a structure's own size).
+TYPE_SIZE:	and	bl, 0Fh	;@00094
 	cmp	bl, 0Ah	;@00097
 	je	@@1	;@0009A
 	xor	bh, bh	;@0009C
@@ -2066,7 +2067,7 @@ L000E5:	test	word ptr ds:[5160h], 1000h	;@000E5
 	ret	;@00143
 @@4:	mov	cx, es	;@00144
 	mov	bl, 0Ah	;@00146
-@@5:	call	L00094	;@00148
+@@5:	call	TYPE_SIZE	;@00148
 	push	ax	;@0014B
 	push	dx	;@0014C
 	call	L000B4	;@0014D
@@ -2099,7 +2100,7 @@ L000E5:	test	word ptr ds:[5160h], 1000h	;@000E5
 	ret	;@0018C
 @@8:	mov	cx, es	;@0018D
 	mov	bl, 0Ah	;@0018F
-	call	L00094	;@00191
+	call	TYPE_SIZE	;@00191
 	and	bl, bl	;@00194
 	ret	;@00196
 @@9:	and	bl, bl	;@00197
