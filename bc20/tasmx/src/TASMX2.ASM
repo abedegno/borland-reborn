@@ -2101,7 +2101,7 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[517Eh]	;@09253
 	call	far ptr HANDLE_ADDRESS	;@09263
 	push	cx	;@09268
 	call	SYMBOL_CURRENT_VALUE	;@09269
-	db	59h	; pop cx	;@0926C
+	pop	cx	;@0926C
 	call	far ptr HANDLE_ADDRESS	;@0926D
 	cmp	word ptr es:[bp+6], 0	;@09272
 	jne	@@3	;@09277
@@ -3787,7 +3787,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	push	bp	;@0A43D
 	call	far ptr HANDLE_ADDRESS	;@0A43E
 	call	SYMBOL_CURRENT_VALUE	;@0A443
-	db	8Bh, 0F8h	; mov di, ax	;@0A446
+	mov	di, ax	;@0A446
 	call	far ptr HANDLE_ADDRESS	;@0A448
 	mov	bx, word ptr es:[bp+6]	;@0A44D
 	pop	bp	;@0A451
@@ -3815,7 +3815,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	push	bp	;@0A484
 	call	far ptr HANDLE_ADDRESS	;@0A485
 	call	SYMBOL_CURRENT_VALUE	;@0A48A
-	db	50h	; push ax	;@0A48D
+	push	ax	;@0A48D
 	call	far ptr ADDRESS_HANDLE	;@0A48E
 	mov	di, ax	;@0A493
 	pop	ax	;@0A495
@@ -4249,7 +4249,7 @@ OVERRIDE_DEFAULT_SEGMENT:	push	di	;@0A8AA
 	push	bp	;@0A8E6
 	call	far ptr HANDLE_ADDRESS	;@0A8E7
 	call	OUTERMOST_SEGMENT	;@0A8EC
-	db	5Dh	; pop bp	;@0A8EF
+	pop	bp	;@0A8EF
 	pop	es	;@0A8F0
 	cmp	ax, word ptr [di+1Ah]	;@0A8F1
 	je	@@4	;@0A8F4
@@ -4257,7 +4257,7 @@ OVERRIDE_DEFAULT_SEGMENT:	push	di	;@0A8AA
 	push	bp	;@0A8F7
 	call	far ptr HANDLE_ADDRESS	;@0A8F8
 	call	SEGMENT_FRAME_SYMBOL	;@0A8FD
-	db	5Dh	; pop bp	;@0A900
+	pop	bp	;@0A900
 	pop	es	;@0A901
 	cmp	ax, word ptr [di+1Ah]	;@0A902
 	je	@@2	;@0A905
@@ -4270,7 +4270,7 @@ OVERRIDE_DEFAULT_SEGMENT:	push	di	;@0A8AA
 	push	bp	;@0A91C
 	call	far ptr HANDLE_ADDRESS	;@0A91D
 	call	SEGMENT_FRAME_SYMBOL	;@0A922
-	db	5Dh	; pop bp	;@0A925
+	pop	bp	;@0A925
 	pop	es	;@0A926
 	cmp	ax, word ptr es:[bp+18h]	;@0A927
 	jne	@@4	;@0A92B
@@ -4383,7 +4383,7 @@ OPERAND_FRAME:	test	byte ptr es:[bp+4], 4	;@0A9EE
 	push	bp	;@0AA15
 	call	far ptr HANDLE_ADDRESS	;@0AA16
 	call	OUTERMOST_SEGMENT	;@0AA1B
-	db	5Dh	; pop bp	;@0AA1E
+	pop	bp	;@0AA1E
 	pop	es	;@0AA1F
 	cmp	ax, bx	;@0AA20
 	je	@@3	;@0AA22
@@ -4391,7 +4391,7 @@ OPERAND_FRAME:	test	byte ptr es:[bp+4], 4	;@0A9EE
 	push	bp	;@0AA25
 	call	far ptr HANDLE_ADDRESS	;@0AA26
 	call	SEGMENT_FRAME_SYMBOL	;@0AA2B
-	db	5Dh	; pop bp	;@0AA2E
+	pop	bp	;@0AA2E
 	pop	es	;@0AA2F
 	cmp	ax, bx	;@0AA30
 	je	@@3	;@0AA32
@@ -5443,7 +5443,7 @@ RECORD_INIT_VALUE:	call	far ptr HANDLE_ADDRESS	;@0B3B8
 	mov	word ptr ds:[56C2h], si	;@0B3D0
 	mov	si, 0B8FFh	;@0B3D4
 	call	RECORD_DEFAULT_VALUE	;@0B3D7
-	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0B3DA
+	mov	si, word ptr ds:[56C2h]	;@0B3DA
 	pop	word ptr ds:[56C2h]	;@0B3DE
 	push	ax	;@0B3E2
 	push	dx	;@0B3E3
@@ -5898,10 +5898,10 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	mov	word ptr ds:[56C0h], ax	;@0B8B9
 	call	CLEAR_EMITTED	;@0B8BC
 	call	STRUC_TYPE_INDEX	;@0B8BF
-	db	0BEh, 9Ch, 1Fh	; mov si, 1F9Ch	;@0B8C2
+	mov	si, 1F9Ch	;@0B8C2
 	call	far ptr HANDLE_ADDRESS	;@0B8C5
 	call	FOR_EACH_MEMBER	;@0B8CA
-	db	0A3h, 0BAh, 56h	; mov word ptr ds:[56BAh], ax	;@0B8CD
+	mov	word ptr ds:[56BAh], ax	;@0B8CD
 	mov	word ptr ds:[56BCh], dx	;@0B8D0
 	call	STRUC_FILL_GAP	;@0B8D4
 	mov	si, word ptr ds:[56C2h]	;@0B8D7
@@ -6040,7 +6040,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	jmp	short @@5	;@0BA0C
 @@4:	mov	si, 1FD8h	;@0BA0E
 	call	FOR_EACH_MEMBER	;@0BA11
-@@5:	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BA14
+@@5:	mov	si, word ptr ds:[56C2h]	;@0BA14
 	call	NEXT_TOKEN	;@0BA18
 	jne	@@7	;@0BA1B
 	cmp	ax, word ptr ds:[5766h]	;@0BA1D
@@ -6058,7 +6058,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	push	bp	;@0BA3B
 	mov	si, 1FE2h	;@0BA3C
 	call	FOR_EACH_MEMBER	;@0BA3F
-	db	5Dh	; pop bp	;@0BA42
+	pop	bp	;@0BA42
 	pop	es	;@0BA43
 	jae	@@12	;@0BA44
 	call	STRUC_FILL_GAP_2	;@0BA46
@@ -6069,7 +6069,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	jmp	short @@12	;@0BA54
 @@11:	mov	si, 1FD8h	;@0BA56
 	call	FOR_EACH_MEMBER	;@0BA59
-@@12:	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BA5C
+@@12:	mov	si, word ptr ds:[56C2h]	;@0BA5C
 @@13:	call	NEXT_TOKEN	;@0BA60
 	jne	@@14	;@0BA63
 	cmp	ax, word ptr ds:[585Eh]	;@0BA65
@@ -6115,14 +6115,14 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	push	bp	;@0BAE3
 	mov	si, 1FE2h	;@0BAE4
 	call	FOR_EACH_MEMBER	;@0BAE7
-	db	5Dh	; pop bp	;@0BAEA
+	pop	bp	;@0BAEA
 	pop	es	;@0BAEB
 	jae	@@19	;@0BAEC
 	call	STRUC_FILL_GAP_2	;@0BAEE
 	jne	@@22	;@0BAF1
 	mov	si, 1FBAh	;@0BAF3
 	call	FOR_EACH_MEMBER	;@0BAF6
-@@19:	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BAF9
+@@19:	mov	si, word ptr ds:[56C2h]	;@0BAF9
 @@20:	call	NEXT_TOKEN	;@0BAFD
 	jne	@@21	;@0BB00
 	cmp	ax, word ptr ds:[585Eh]	;@0BB02
@@ -6140,7 +6140,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	mov	word ptr ds:[56CAh], ax	;@0BB20
 	mov	si, 1FB0h	;@0BB23
 	call	FOR_EACH_MEMBER	;@0BB26
-	db	5Fh	; pop di	;@0BB29
+	pop	di	;@0BB29
 	pop	si	;@0BB2A
 	mov	bx, word ptr ds:[56C8h]	;@0BB2B
 	mov	cx, word ptr ds:[56CAh]	;@0BB2F
@@ -6265,7 +6265,7 @@ INIT_ADDRESS:	add	bx, word ptr ds:[56BEh]	;@0BC22
 	push	bp	;@0BC40
 	mov	si, 1FE2h	;@0BC41
 	call	FOR_EACH_MEMBER	;@0BC44
-	db	5Dh	; pop bp	;@0BC47
+	pop	bp	;@0BC47
 	pop	es	;@0BC48
 	jae	@@1	;@0BC49
 	call	STRUC_FILL_GAP_2	;@0BC4B
@@ -6283,7 +6283,7 @@ INIT_ADDRESS:	add	bx, word ptr ds:[56BEh]	;@0BC22
 	push	bp	;@0BC6C
 	mov	si, 1FE2h	;@0BC6D
 	call	FOR_EACH_MEMBER	;@0BC70
-	db	5Dh	; pop bp	;@0BC73
+	pop	bp	;@0BC73
 	pop	es	;@0BC74
 	jae	@@1	;@0BC75
 	call	STRUC_FILL_GAP_2	;@0BC77
@@ -6317,7 +6317,7 @@ SKIP_INIT_VALUE:	mov	si, word ptr ds:[56C2h]	;@0BC84
 	call	ERROR_REPORT	;@0BCBB
 @@3:	mov	si, 1FCEh	;@0BCBE
 	call	FOR_EACH_MEMBER	;@0BCC1
-	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BCC4
+	mov	si, word ptr ds:[56C2h]	;@0BCC4
 	call	NEXT_TOKEN	;@0BCC8
 	jne	@@5	;@0BCCB
 	cmp	ax, word ptr ds:[5766h]	;@0BCCD
@@ -6349,7 +6349,7 @@ SKIP_INIT_STRUC:	mov	si, word ptr ds:[56C2h]	;@0BCFC
 	je	@@1	;@0BD15
 	mov	si, 1FCEh	;@0BD17
 	call	FOR_EACH_MEMBER	;@0BD1A
-	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BD1D
+	mov	si, word ptr ds:[56C2h]	;@0BD1D
 	jmp	short @@2	;@0BD21
 @@1:	add	si, 2	;@0BD23
 @@2:	call	NEXT_TOKEN	;@0BD26
@@ -7687,7 +7687,7 @@ INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C6D1
 	push	bp	;@0C6F0
 	call	NEED_OPERAND	;@0C6F1
 	call	NEXT_TOKEN	;@0C6F4
-	db	5Bh	; pop bx	;@0C6F7
+	pop	bx	;@0C6F7
 	pop	dx	;@0C6F8
 	jne	@@1	;@0C6F9
 	cmp	ax, word ptr ds:[585Eh]	;@0C6FB
@@ -8993,7 +8993,7 @@ SIMPLIFIED_SEGMENT_NAME:	mov	bl, 60h	;@0D25A
 	push	cx	;@0D25E
 	push	di	;@0D25F
 	call	NEXT_TOKEN	;@0D260
-	db	5Fh	; pop di	;@0D263
+	pop	di	;@0D263
 	pop	cx	;@0D264
 	pop	bx	;@0D265
 	pop	ax	;@0D266
@@ -9090,7 +9090,7 @@ OPEN_SIMPLIFIED_SEGMENT:	mov	word ptr ds:[56DEh], ax	;@0D341
 	jne	@@1	;@0D34B
 	call	far ptr HANDLE_ADDRESS	;@0D34D
 	call	SEGMENT_FIELDS	;@0D352
-	db	88h, 0Eh, 13h, 57h	; mov byte ptr ds:[5713h], cl	;@0D355
+	mov	byte ptr ds:[5713h], cl	;@0D355
 	mov	word ptr ds:[5710h], ax	;@0D359
 	mov	byte ptr ds:[5712h], 0FFh	;@0D35C
 	jmp	short @@3	;@0D361
@@ -9475,7 +9475,7 @@ ERROR_ALIGN_IN_STRUC_5:	jne	@@1	;@0D6F2
 	mov	ax, word ptr ds:[517Eh]	;@0D700
 	call	far ptr HANDLE_ADDRESS	;@0D703
 	call	SEGMENT_USED	;@0D708
-	db	58h	; pop ax	;@0D70B
+	pop	ax	;@0D70B
 	jne	@@4	;@0D70C
 	test	byte ptr ds:[38C9h], 0Bh	;@0D70E
 	jne	@@3	;@0D713
@@ -9835,7 +9835,7 @@ TWO_TEXT_ARGS:	call	RESTART_STATEMENT	;@0DA24
 	push	bx	;@0DA2C
 	push	cx	;@0DA2D
 	call	NEXT_TOKEN	;@0DA2E
-	db	59h	; pop cx	;@0DA31
+	pop	cx	;@0DA31
 	pop	bx	;@0DA32
 	jne	@@1	;@0DA33
 	cmp	ax, word ptr ds:[585Eh]	;@0DA35
@@ -10048,7 +10048,7 @@ DIR_QDEBUG_1:	jmp	TOKENIZE_REST	;@0DBCD
 	mov	ax, dx	;@0DC1A
 	call	far ptr HANDLE_ADDRESS	;@0DC1C
 	call	SYMBOL_NAME	;@0DC21
-	db	0C6h, 6, 0CEh, 38h, 0FFh	; mov byte ptr ds:[38CEh], 0FFh	;@0DC24
+	mov	byte ptr ds:[38CEh], 0FFh	;@0DC24
 	jmp	NOTE_MODULE	;@0DC29
 
 ; QDEBUG_F: the ?DEBUG option F.
@@ -10220,7 +10220,7 @@ CALL_ARG_TEXT:	push	es	;@0DDA2
 	push	di	;@0DDA3
 	push	bx	;@0DDA4
 	call	NEXT_TOKEN	;@0DDA5
-	db	5Bh	; pop bx	;@0DDA8
+	pop	bx	;@0DDA8
 	mov	ax, dx	;@0DDA9
 	pop	di	;@0DDAB
 	pop	es	;@0DDAC
@@ -10719,7 +10719,7 @@ ASSUME_ITEM:	call	NEXT_TOKEN	;@0E285
 @@2:	add	si, 2	;@0E2A3
 	push	ax	;@0E2A6
 	call	NEXT_TOKEN	;@0E2A7
-	db	5Bh	; pop bx	;@0E2AA
+	pop	bx	;@0E2AA
 	jne	@@7	;@0E2AB
 	cmp	ax, word ptr ds:[582Eh]	;@0E2AD
 	mov	ax, bx	;@0E2B1
@@ -11414,7 +11414,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E978
 	push	dx	;@0E99E
 	add	si, 2	;@0E99F
 	call	NEXT_TOKEN	;@0E9A2
-	db	58h	; pop ax	;@0E9A5
+	pop	ax	;@0E9A5
 	pop	si	;@0E9A6
 	je	@@3	;@0E9A7
 	test	word ptr ds:[517Ch], 4000h	;@0E9A9
@@ -11747,7 +11747,7 @@ SEGMENT_STATEMENT_1:	cmp	word ptr ds:[51B0h], 0	;@0ECF2
 	mov	ax, dx	;@0ED0A
 	call	far ptr HANDLE_ADDRESS	;@0ED0C
 	call	SEGMENT_FIELDS	;@0ED11
-	db	0C6h, 6, 12h, 57h, 0FFh	; mov byte ptr ds:[5712h], 0FFh	;@0ED14
+	mov	byte ptr ds:[5712h], 0FFh	;@0ED14
 	mov	word ptr ds:[570Eh], di	;@0ED19
 	mov	byte ptr ds:[5713h], cl	;@0ED1D
 	mov	word ptr ds:[5710h], ax	;@0ED21
@@ -12137,7 +12137,7 @@ DIR_STRUC_1:	cmp	word ptr ds:[51B0h], 0	;@0F0D3
 	mov	ax, dx	;@0F0E3
 	call	far ptr HANDLE_ADDRESS	;@0F0E5
 	call	CHECK_STRUC_NAME	;@0F0EA
-	db	58h	; pop ax	;@0F0ED
+	pop	ax	;@0F0ED
 	jne	DIR_STRUC_2	;@0F0EE
 	mov	word ptr ds:[51B0h], ax	;@0F0F0
 	call	XREF_DEF_IF_LISTING	;@0F0F3
@@ -13055,7 +13055,7 @@ SET_CPU_EQUATE:	mov	ax, word ptr ds:[517Ch]	;@0FA96
 ; the like), unless it is already something else.
 SET_TEXT_EQUATE:	push	ax	;@0FAB9
 	call	CHECK_TEXT_NAME	;@0FABA
-	db	58h	; pop ax	;@0FABD
+	pop	ax	;@0FABD
 	jne	@@1	;@0FABE
 	call	XREF_DEF_IF_LISTING	;@0FAC0
 	jmp	CHECK_TEXT_NAME_2	;@0FAC3
@@ -13250,7 +13250,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 	call	TOKEN_POSITION	;@0FCBF
 	push	cx	;@0FCC2
 	call	NEXT_TOKEN	;@0FCC3
-	db	59h	; pop cx	;@0FCC6
+	pop	cx	;@0FCC6
 	jmp	@@3	;@0FCC7
 @@17:	call	NEXT_TOKEN_RAW_8	;@0FCCA
 	jne	@@18	;@0FCCD
@@ -13505,7 +13505,7 @@ ENC_DOUBLE_SHIFT_BODY:	call	PARSE_OPERAND	;@0FF06
 	push	ax	;@0FF22
 	push	di	;@0FF23
 	call	NEXT_TOKEN	;@0FF24
-	db	5Bh	; pop bx	;@0FF27
+	pop	bx	;@0FF27
 	pop	dx	;@0FF28
 	jne	@@3	;@0FF29
 	cmp	ax, word ptr ds:[585Eh]	;@0FF2B
