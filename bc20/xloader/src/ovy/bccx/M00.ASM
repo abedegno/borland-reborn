@@ -5307,8 +5307,12 @@ ALLOCATE_OWNER_TAG:	push	bp	;@03751
 	mov	ax, 0B87h	;@03756
 	mov	ds, ax	;@03759
 	cld	;@0375B
-	db	8Dh, 16h, 0Eh, 7	; lea dx, ds:[70Eh]	;@0375C
-	db	8Dh, 36h, 0EEh, 6	; lea si, ds:[6EEh]	;@03760
+	nosmart
+	lea	dx, ds:[70Eh]	;@0375C
+	smart
+	nosmart
+	lea	si, ds:[6EEh]	;@03760
+	smart
 @@1:	lodsw	;@03764
 	cmp	ax, 0FFFFh	;@03765
 	je	@@3	;@03768
@@ -5430,7 +5434,9 @@ INIT_HEAP:	push	bp	;@03829
 	mov	ax, 2506h	;@03861
 	int	21h	;@03864
 	pushf	;@03866
-	db	66h, 8Bh, 0C3h	; mov eax, ebx	;@03867
+	.386p
+	mov	eax, ebx	;@03867
+	.286p
 	mov	ds, word ptr cs:[48F1h]	;@0386A
 	inc	byte ptr ds:[71Ah]	;@0386F
 	sub	sp, 6	;@03873
@@ -7598,7 +7604,9 @@ MOVE_EXTENDED_MEMORY:	push	ds	;@04E37
 @@4:	mov	word ptr ds:[0D9h], bx	;@04EA0
 	mov	word ptr ds:[0DBh], cx	;@04EA4
 	mov	ah, 0Bh	;@04EA8
-	db	8Dh, 36h, 0CDh, 0	; lea si, ds:[0CDh]	;@04EAA
+	nosmart
+	lea	si, ds:[0CDh]	;@04EAA
+	smart
 	call	dword ptr ds:[0C3h]	;@04EAE
 	or	ax, ax	;@04EB2
 	jne	@@7	;@04EB4
@@ -7611,7 +7619,9 @@ MOVE_EXTENDED_MEMORY:	push	ds	;@04E37
 	mov	word ptr ds:[0E7h], bx	;@04EC4
 	mov	byte ptr ds:[0E9h], cl	;@04EC8
 	mov	cx, si	;@04ECC
-	db	8Dh, 36h, 0CDh, 0	; lea si, ds:[0CDh]	;@04ECE
+	nosmart
+	lea	si, ds:[0CDh]	;@04ECE
+	smart
 	push	ds	;@04ED2
 	pop	es	;@04ED3
 	mov	ah, 87h	;@04ED4
@@ -8118,7 +8128,9 @@ OVR_SHUTDOWN:	push	bp	;@053D4
 	pop	bp	;@053EA
 	retf	;@053EB
 OVR_COPY_NAME:	push	ds	;@053EC
-	db	8Dh, 3Eh, 2Ah, 1	; lea di, ds:[12Ah]	;@053ED
+	nosmart
+	lea	di, ds:[12Ah]	;@053ED
+	smart
 	push	ds	;@053F1
 	pop	es	;@053F2
 	call	COPY_FILE_NAME_12	;@053F3
@@ -8141,7 +8153,9 @@ OVR_FIND_EXE_NAME:	mov	ah, 30h	;@053F8
 	or	al, al	;@05413
 	jne	@@1	;@05415
 	lodsw	;@05417
-	db	8Dh, 3Eh, 2Ah, 1	; lea di, ds:[12Ah]	;@05418
+	nosmart
+	lea	di, ds:[12Ah]	;@05418
+	smart
 	mov	ax, 317h	;@0541C
 	mov	es, ax	;@0541F
 	mov	bx, di	;@05421
@@ -8180,7 +8194,9 @@ OVR_CHECK_EXTENSION:	push	ds	;@05438
 	ret	;@0545D
 @@4:	cmp	byte ptr [si], 0	;@0545E
 	je	@@3	;@05461
-	db	8Dh, 3Eh, 2Ah, 1	; lea di, ds:[12Ah]	;@05463
+	nosmart
+	lea	di, ds:[12Ah]	;@05463
+	smart
 	mov	ax, 317h	;@05467
 	mov	es, ax	;@0546A
 	xor	al, al	;@0546C
@@ -8238,7 +8254,9 @@ OVR_SCAN_SEGMENTS:	mov	ax, 327h	;@054C9
 	mov	es, ax	;@054CC
 	xor	bx, bx	;@054CE
 	xor	di, di	;@054D0
-	db	8Dh, 36h, 40h, 2	; lea si, ds:[240h]	;@054D2
+	nosmart
+	lea	si, ds:[240h]	;@054D2
+	smart
 @@1:	test	word ptr [si+4], 2	;@054D6
 	je	@@2	;@054DB
 	cmp	word ptr [si+2], 0	;@054DD
