@@ -1707,7 +1707,7 @@ L00B4D:	test	byte ptr es:[bp+7], 3Fh	;@00B4D
 	mov	byte ptr es:[bp+0Eh], dh	;@00B84
 	mov	word ptr es:[bp+10h], ax	;@00B88
 	ret	;@00B8C
-	push	es	;@00B8D
+L00B8D:	push	es	;@00B8D
 	push	bp	;@00B8E
 	mov	ax, word ptr es:[bp+10h]	;@00B8F
 	call	far ptr L101E0	;@00B93
@@ -11769,10 +11769,19 @@ L06D52:	mov	ax, dx	;@06D52
 	mov	word ptr es:[bp+0Ch], dx	;@07076
 	xor	al, al	;@0707A
 	ret	;@0707C
-	db	0E8h, 0BFh, 0C8h, 6, 55h, 8Bh, 0C3h, 9Ah	;@0707D
-	dd	L101E0
-	db	0E8h, 1, 9Bh, 5Dh, 7, 26h, 89h, 46h, 0Ah, 26h, 89h, 56h, 0Ch, 32h, 0C0h, 0C3h
-	db	26h, 0C6h, 46h, 4, 1, 26h, 89h, 5Eh, 8, 32h, 0C0h, 0C3h
+	call	L0393F	;@0707D
+	push	es	;@07080
+	push	bp	;@07081
+	mov	ax, bx	;@07082
+	call	far ptr L101E0	;@07084
+	call	L00B8D	;@07089
+	pop	bp	;@0708C
+	pop	es	;@0708D
+	mov	word ptr es:[bp+0Ah], ax	;@0708E
+	mov	word ptr es:[bp+0Ch], dx	;@07092
+	xor	al, al	;@07096
+	ret	;@07098
+	db	26h, 0C6h, 46h, 4, 1, 26h, 89h, 5Eh, 8, 32h, 0C0h, 0C3h	;@07099
 L070A5:	mov	word ptr ds:[55EEh], bp	;@070A5
 	mov	word ptr ds:[55F0h], es	;@070A9
 	jmp	L0AB34	;@070AD
