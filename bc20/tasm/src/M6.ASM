@@ -1668,7 +1668,9 @@ EMIT_BYTES:	push	es	;@0418C
 @@1:	mov	bx, di	;@041AB
 	sub	bx, ax	;@041AD
 	jmp	LIST_CODE_BYTES	;@041AF
-L041B2:	push	es	;@041B2
+; EMIT_LONG_VALUE: BX:AX as a CX-byte value (CX at least 4), the bytes past the fourth filled with
+; DH.
+EMIT_LONG_VALUE:	push	es	;@041B2
 	push	ss	;@041B3
 	pop	es	;@041B4
 	mov	di, 5050h	;@041B5
@@ -4907,9 +4909,9 @@ EXPR_MUL:	call	SET_OPERANDS	;@06280
 	test	word ptr ds:[5160h], 1008h	;@062BA
 	jne	@@4	;@062C0
 	mov	es, word ptr ds:[55D6h]	;@062C2
-	call	L0A6BA	;@062C6
+	call	CHECK_SIGNED_16	;@062C6
 	mov	es, word ptr ds:[55D2h]	;@062C9
-	call	L0A6BA	;@062CD
+	call	CHECK_SIGNED_16	;@062CD
 @@3:	mov	es, word ptr ds:[55D6h]	;@062D0
 	mov	ds, word ptr ds:[55D2h]	;@062D4
 	test	byte ptr ds:[4], 40h	;@062D8
@@ -6093,7 +6095,7 @@ L070E2:	mov	bx, ax	;@070E2
 	mov	es, ax	;@07150
 	push	ss	;@07152
 	pop	ds	;@07153
-	call	L0A6A9	;@07154
+	call	CHECK_UNSIGNED_16	;@07154
 	mov	ax, word ptr es:[0Ah]	;@07157
 	pop	es	;@0715B
 	mov	word ptr es:[16h], ax	;@0715C
@@ -6816,7 +6818,7 @@ DATA_ITEM_DD:	call	START_OPERAND_ONLY	;@07859
 	call	SYMBOL_NAME	;@07887
 	call	NUMBER_VALUE_DWORD	;@0788A
 	mov	es, word ptr ds:[55D2h]	;@0788D
-	call	L0A254	;@07891
+	call	EMIT_4_BYTES	;@07891
 	call	FLUSH_EMITTED_ANY	;@07894
 	mov	ax, 4	;@07897
 	xor	bh, bh	;@0789A
@@ -6867,13 +6869,13 @@ DATA_ITEM_DQ:	call	START_OPERAND_ONLY	;@078F3
 	call	SYMBOL_NAME	;@07911
 	call	NUMBER_VALUE_QWORD	;@07914
 	mov	es, word ptr ds:[55D2h]	;@07917
-	call	L0A260	;@0791B
+	call	EMIT_8_BYTES	;@0791B
 	call	FLUSH_EMITTED_ANY	;@0791E
 	mov	ax, 8	;@07921
 	xor	bh, bh	;@07924
 	ret	;@07926
 @@1:	call	CHECK_NO_REGISTERS_2	;@07927
-	call	L0A1F3	;@0792A
+	call	EMIT_QWORD_ADDRESS	;@0792A
 	call	FLUSH_EMITTED_ANY	;@0792D
 	mov	ax, 8	;@07930
 	xor	bh, bh	;@07933
@@ -6893,13 +6895,13 @@ DATA_ITEM_DF:	call	START_OPERAND_ONLY	;@07936
 	call	SYMBOL_NAME	;@07964
 	call	NUMBER_VALUE_PWORD	;@07967
 	mov	es, word ptr ds:[55D2h]	;@0796A
-	call	L0A25A	;@0796E
+	call	EMIT_6_BYTES	;@0796E
 	call	FLUSH_EMITTED_ANY	;@07971
 	mov	ax, 6	;@07974
 	xor	bh, bh	;@07977
 	ret	;@07979
 @@2:	call	CHECK_NO_REGISTERS_2	;@0797A
-	call	L0A20C	;@0797D
+	call	EMIT_PWORD_ADDRESS	;@0797D
 	push	es	;@07980
 	call	FLUSH_EMITTED_ANY	;@07981
 	pop	es	;@07984
@@ -6929,13 +6931,13 @@ DATA_ITEM_DT:	call	START_OPERAND_ONLY	;@079A9
 	call	SYMBOL_NAME	;@079C7
 	call	NUMBER_VALUE_TBYTE	;@079CA
 	mov	es, word ptr ds:[55D2h]	;@079CD
-	call	L0A266	;@079D1
+	call	EMIT_10_BYTES	;@079D1
 	call	FLUSH_EMITTED_ANY	;@079D4
 	mov	ax, 0Ah	;@079D7
 	xor	bh, bh	;@079DA
 	ret	;@079DC
 @@1:	call	CHECK_NO_REGISTERS_2	;@079DD
-	call	L0A23B	;@079E0
+	call	EMIT_TBYTE_ADDRESS	;@079E0
 	call	FLUSH_EMITTED_ANY	;@079E3
 	mov	ax, 0Ah	;@079E6
 	xor	bh, bh	;@079E9
@@ -8559,7 +8561,8 @@ L08BA1:	push	es	;@08BA1
 @@2:	mov	ax, 67h	;@08C0F
 	call	ERROR_REPORT_AX	;@08C12
 	jmp	FLUSH_EMITTED	;@08C15
-L08C18:	call	CLEAR_EMITTED	;@08C18
+; ENC_386_NO_OPERANDS_BODY: the operand-size prefix and the opcode CL.
+ENC_386_NO_OPERANDS_BODY:	call	CLEAR_EMITTED	;@08C18
 	call	EMIT_OPSIZE_32	;@08C1B
 	mov	al, cl	;@08C1E
 	call	EMIT_BYTE	;@08C20
@@ -8931,7 +8934,8 @@ ERROR_REPORT_AX:	push	cx	;@08FDB
 	call	ERROR_REPORT	;@08FDE
 	pop	cx	;@08FE1
 	ret	;@08FE2
-L08FE3:	push	cx	;@08FE3
+; ERROR_REPORT_AX_CLEAR, VALUE_ERROR_AX: ERROR_REPORT_CLEAR and VALUE_ERROR for the error AX.
+ERROR_REPORT_AX_CLEAR:	push	cx	;@08FE3
 	mov	cx, ax	;@08FE4
 	call	ERROR_REPORT_CLEAR	;@08FE6
 	pop	cx	;@08FE9
@@ -8949,7 +8953,7 @@ L08FEB:	test	byte ptr es:[24h], 80h	;@08FEB
 	mov	dx, word ptr es:[0Ch]	;@0900D
 	sbb	dx, 0	;@09012
 @@2:	mov	ax, 833h	;@09015
-L09018:	push	cx	;@09018
+VALUE_ERROR_AX:	push	cx	;@09018
 	mov	cx, ax	;@09019
 	call	VALUE_ERROR	;@0901B
 	pop	cx	;@0901E
@@ -9792,7 +9796,7 @@ L098F6:	test	byte ptr es:[4], 0F8h	;@098F6
 @@2:	call	ERROR_REGISTERS_IN_VALUE	;@0990B
 	jmp	@@1	;@0990E
 @@3:	mov	ax, 3Fh	;@09910
-	jmp	L09018	;@09913
+	jmp	VALUE_ERROR_AX	;@09913
 L09916:	test	byte ptr es:[4], 0F8h	;@09916
 	jne	@@4	;@0991C
 @@1:	mov	al, byte ptr es:[1]	;@0991E
@@ -9817,7 +9821,7 @@ L09916:	test	byte ptr es:[4], 0F8h	;@09916
 @@4:	call	ERROR_REGISTERS_IN_VALUE	;@09957
 	jmp	@@1	;@0995A
 @@5:	mov	ax, 3Fh	;@0995C
-	jmp	L09018	;@0995F
+	jmp	VALUE_ERROR_AX	;@0995F
 L09962:	test	byte ptr es:[4], 0F8h	;@09962
 	jne	@@4	;@09968
 @@1:	mov	al, byte ptr es:[1]	;@0996A
@@ -9895,7 +9899,7 @@ BYTE_VALUE:	call	CHECK_NO_REGISTERS_2	;@09A17
 	sub	byte ptr es:[1], 0FCh	;@09A2A
 	jmp	short @@2	;@09A30
 @@1:	mov	ax, 71h	;@09A32
-	call	L08FE3	;@09A35
+	call	ERROR_REPORT_AX_CLEAR	;@09A35
 @@2:	cmp	word ptr es:[6], 0	;@09A38
 	jne	ERROR_TOO_LARGE_RET	;@09A3E
 	mov	al, byte ptr es:[24h]	;@09A40
@@ -9906,14 +9910,14 @@ BYTE_VALUE:	call	CHECK_NO_REGISTERS_2	;@09A17
 	je	ERROR_TOO_LARGE_RET	;@09A51
 ; ERROR_TOO_LARGE: "Constant too large" (the operand's value cleared).
 ERROR_TOO_LARGE:	mov	ax, 3Fh	;@09A53
-	jmp	L09018	;@09A56
+	jmp	VALUE_ERROR_AX	;@09A56
 ; ERROR_TOO_LARGE_RET: return: a jump island placed after ERROR_TOO_LARGE.
 ERROR_TOO_LARGE_RET:	ret	;@09A59
 L09A5A:	call	CHECK_NO_REGISTERS_2	;@09A5A
 	test	byte ptr es:[4], 4	;@09A5D
 	je	@@1	;@09A63
 	mov	ax, 6Eh	;@09A65
-	call	L08FE3	;@09A68
+	call	ERROR_REPORT_AX_CLEAR	;@09A68
 @@1:	cmp	word ptr es:[6], 0	;@09A6B
 	jne	@@3	;@09A71
 	mov	al, byte ptr es:[24h]	;@09A73
@@ -9926,13 +9930,13 @@ L09A5A:	call	CHECK_NO_REGISTERS_2	;@09A5A
 	and	al, 0C0h	;@09A8B
 	je	@@3	;@09A8D
 @@2:	mov	ax, 3Fh	;@09A8F
-	jmp	L09018	;@09A92
+	jmp	VALUE_ERROR_AX	;@09A92
 @@3:	ret	;@09A95
 L09A96:	call	CHECK_NO_REGISTERS_2	;@09A96
 	test	byte ptr es:[4], 4	;@09A99
 	je	@@1	;@09A9F
 	mov	ax, 6Eh	;@09AA1
-	call	L08FE3	;@09AA4
+	call	ERROR_REPORT_AX_CLEAR	;@09AA4
 @@1:	cmp	word ptr es:[6], 0	;@09AA7
 	jne	@@3	;@09AAD
 	mov	al, byte ptr es:[24h]	;@09AAF
@@ -9945,7 +9949,7 @@ L09A96:	call	CHECK_NO_REGISTERS_2	;@09A96
 	and	al, 0F8h	;@09AC7
 	je	@@3	;@09AC9
 @@2:	mov	ax, 3Fh	;@09ACB
-	jmp	L09018	;@09ACE
+	jmp	VALUE_ERROR_AX	;@09ACE
 @@3:	ret	;@09AD1
 L09AD2:	call	CHECK_NO_REGISTERS	;@09AD2
 	mov	al, byte ptr es:[1]	;@09AD5
@@ -10633,40 +10637,43 @@ EMIT_FAR_16:	mov	dh, 2	;@0A1E2
 	mov	ax, word ptr es:[0Ah]	;@0A1E7
 	mov	cx, word ptr es:[16h]	;@0A1EB
 	jmp	EMIT_DWORD	;@0A1F0
-L0A1F3:	mov	dh, 4	;@0A1F3
+; EMIT_QWORD_ADDRESS, EMIT_PWORD_ADDRESS, EMIT_TBYTE_ADDRESS: an address (its fixup noted) as an 8-,
+; 6- or 10-byte value, the rest filled with its sign.
+EMIT_QWORD_ADDRESS:	mov	dh, 4	;@0A1F3
 	call	NOTE_FIXUP	;@0A1F5
 	mov	ax, word ptr es:[0Ah]	;@0A1F8
 	mov	bx, word ptr es:[0Ch]	;@0A1FC
 	mov	dh, byte ptr es:[24h]	;@0A201
 	mov	cx, 8	;@0A206
-	jmp	L041B2	;@0A209
-L0A20C:	mov	dh, 4	;@0A20C
+	jmp	EMIT_LONG_VALUE	;@0A209
+EMIT_PWORD_ADDRESS:	mov	dh, 4	;@0A20C
 	call	NOTE_FIXUP	;@0A20E
 	mov	ax, word ptr es:[0Ah]	;@0A211
 	mov	bx, word ptr es:[0Ch]	;@0A215
 	mov	dh, byte ptr es:[24h]	;@0A21A
 	mov	cx, 6	;@0A21F
-	jmp	L041B2	;@0A222
+	jmp	EMIT_LONG_VALUE	;@0A222
 EMIT_FAR_32:	mov	dh, 4	;@0A225
 	call	NOTE_FIXUP	;@0A227
 	mov	ax, word ptr es:[0Ah]	;@0A22A
 	mov	cx, word ptr es:[0Ch]	;@0A22E
 	mov	di, word ptr es:[16h]	;@0A233
 	jmp	EMIT_3WORDS	;@0A238
-L0A23B:	mov	dh, 4	;@0A23B
+EMIT_TBYTE_ADDRESS:	mov	dh, 4	;@0A23B
 	call	NOTE_FIXUP	;@0A23D
 	mov	ax, word ptr es:[0Ah]	;@0A240
 	mov	bx, word ptr es:[0Ch]	;@0A244
 	mov	dh, byte ptr es:[24h]	;@0A249
 	mov	cx, 0Ah	;@0A24E
-	jmp	L041B2	;@0A251
-L0A254:	mov	cx, 4	;@0A254
+	jmp	EMIT_LONG_VALUE	;@0A251
+; EMIT_4_BYTES, EMIT_6_BYTES, EMIT_8_BYTES, EMIT_10_BYTES: EMIT_BYTES for a DD, DF, DQ or DT value.
+EMIT_4_BYTES:	mov	cx, 4	;@0A254
 	jmp	EMIT_BYTES	;@0A257
-L0A25A:	mov	cx, 6	;@0A25A
+EMIT_6_BYTES:	mov	cx, 6	;@0A25A
 	jmp	EMIT_BYTES	;@0A25D
-L0A260:	mov	cx, 8	;@0A260
+EMIT_8_BYTES:	mov	cx, 8	;@0A260
 	jmp	EMIT_BYTES	;@0A263
-L0A266:	mov	cx, 0Ah	;@0A266
+EMIT_10_BYTES:	mov	cx, 0Ah	;@0A266
 	jmp	EMIT_BYTES	;@0A269
 ; EMIT_MODRM: the ModR/M byte (with the reg field in CH or a register operand), then any SIB
 ; byte and displacement, for the operand ES.
@@ -11085,25 +11092,27 @@ ERROR_REPORT_CLEAR:	and	byte ptr es:[4], 0FBh	;@0A692
 	mov	word ptr es:[18h], ax	;@0A69E
 	mov	word ptr es:[1Ah], ax	;@0A6A2
 	jmp	ERROR_REPORT	;@0A6A6
-L0A6A9:	xor	ax, ax	;@0A6A9
+; CHECK_UNSIGNED_16, CHECK_SIGNED_16: "Value out of range" unless the value fits 16 bits (unsigned,
+; or signed).
+CHECK_UNSIGNED_16:	xor	ax, ax	;@0A6A9
 	cmp	word ptr es:[0Ch], ax	;@0A6AB
-	jne	L0A704	;@0A6B0
+	jne	ERROR_OUT_OF_RANGE	;@0A6B0
 	cmp	byte ptr es:[24h], al	;@0A6B2
-	jne	L0A704	;@0A6B7
+	jne	ERROR_OUT_OF_RANGE	;@0A6B7
 	ret	;@0A6B9
-L0A6BA:	mov	al, byte ptr es:[0Bh]	;@0A6BA
+CHECK_SIGNED_16:	mov	al, byte ptr es:[0Bh]	;@0A6BA
 	cbw	;@0A6BE
 	cwd	;@0A6BF
 	cmp	dx, word ptr es:[0Ch]	;@0A6C0
-	jne	L0A704	;@0A6C5
+	jne	ERROR_OUT_OF_RANGE	;@0A6C5
 	xor	ah, byte ptr es:[24h]	;@0A6C7
-	jne	L0A704	;@0A6CC
+	jne	ERROR_OUT_OF_RANGE	;@0A6CC
 	ret	;@0A6CE
 ; CHECK_RANGE_32: a value's 33rd bit must match its sign: else "Value out of range".
 CHECK_RANGE_32:	mov	al, byte ptr es:[0Dh]	;@0A6CF
 	cbw	;@0A6D3
 	xor	ah, byte ptr es:[24h]	;@0A6D4
-	jne	L0A704	;@0A6D9
+	jne	ERROR_OUT_OF_RANGE	;@0A6D9
 	ret	;@0A6DB
 ; CHECK_OVERFLOW: a value's overflow byte: "Arithmetic overflow" when that warning is on.
 CHECK_OVERFLOW:	mov	al, byte ptr es:[24h]	;@0A6DC
@@ -11119,7 +11128,8 @@ CHECK_OVERFLOW:	mov	al, byte ptr es:[24h]	;@0A6DC
 	mov	cx, 802Ch	;@0A6FD
 	jmp	ERROR_REPORT	;@0A700
 @@2:	ret	;@0A703
-L0A704:	mov	cx, 14h	;@0A704
+; ERROR_OUT_OF_RANGE: "Value out of range" (the operand's value cleared).
+ERROR_OUT_OF_RANGE:	mov	cx, 14h	;@0A704
 ; VALUE_ERROR: the operand ES's value cleared, then ERROR_REPORT of CX.
 VALUE_ERROR:	xor	ax, ax	;@0A707
 	mov	word ptr es:[0Ah], ax	;@0A709
@@ -12976,7 +12986,7 @@ ENC_386_NO_OPERANDS:	mov	byte ptr ds:[56B8h], al	;@0B90E
 	test	word ptr ds:[5160h], 8	;@0B916
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0B91C
 	mov	cl, byte ptr ds:[56B8h]	;@0B91E
-	call	L08C18	;@0B922
+	call	ENC_386_NO_OPERANDS_BODY	;@0B922
 	jmp	END_OF_STATEMENT	;@0B925
 ; ENC_386_NO_OPERANDS_SKIP: skip the rest of the line: a jump island placed after ENC_386_NO_OPERANDS.
 ENC_386_NO_OPERANDS_SKIP:	jmp	TOKENIZE_REST	;@0B928
