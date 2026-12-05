@@ -29,7 +29,7 @@ DGROUP	group	DATA,BSS
 	public	LIST_TEXT
 	public	LIST_LOCATION
 	public	LIST_LOCATION_RETF
-	public	L100A6
+	public	LIST_ERROR_TEXT
 	public	LIST_DEPTH
 	public	UNLIST_LINE
 	public	UNLIST_LINE_ALWAYS
@@ -41,12 +41,12 @@ DGROUP	group	DATA,BSS
 	public	PUT_CHAR_3910
 	public	LIST_CODE_TEXT
 	public	LIST_NUMBER
-	public	L101BF
+	public	LIST_DEPENDENCY_TIME
 	public	LIST_CLOSE_PAREN
 	public	FAR_LIST_SOURCE_LINE
-	public	L101F0
-	public	L10207
-	public	L10216
+	public	FAR_XREF_NOTE_DEF
+	public	FAR_XREF_NOTE_USE
+	public	FAR_XREF_NOTE_KIND_2
 	public	SET_DEPTH_WIDTH
 	public	SET_LINUM_WIDTH
 	public	SET_PCNT_WIDTH
@@ -629,7 +629,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	je	@@2	;@0FF58
 	mov	si, 38Ch	;@0FF5A
 	call	SET_BUFFER_WIDTHS	;@0FF5D
-	call	L105E3	;@0FF60
+	call	LIST_TABLE_FIELDS	;@0FF60
 	mov	si, 562h	;@0FF63
 	call	@@4	;@0FF66
 	test	word ptr ds:[5198h], 400h	;@0FF69
@@ -762,7 +762,8 @@ LIST_LOCATION:	mov	word ptr ds:[3976h], ax	;@10086
 @@1:	retf	;@100A4
 ; LIST_LOCATION_RETF: return (far): a jump island placed after LIST_LOCATION.
 LIST_LOCATION_RETF:	retf	;@100A5
-L100A6:	mov	bx, 3956h	;@100A6
+; LIST_ERROR_TEXT: an error message expanded into the listing's error buffer (3956h).
+LIST_ERROR_TEXT:	mov	bx, 3956h	;@100A6
 	call	BUFFER_POINTER	;@100A9
 	push	es	;@100AC
 	call	far ptr EXPAND_MESSAGE	;@100AD
@@ -894,7 +895,8 @@ LIST_NUMBER:	mov	bx, 3910h	;@1018B
 	call	PUT_HEX	;@101B8
 	call	BUFFER_ADVANCE	;@101BB
 	retf	;@101BE
-L101BF:	mov	word ptr ds:[3976h], ax	;@101BF
+; LIST_DEPENDENCY_TIME: a dependency's date and time (DX:AX) as hex in the listing's code field.
+LIST_DEPENDENCY_TIME:	mov	word ptr ds:[3976h], ax	;@101BF
 	mov	word ptr ds:[3978h], dx	;@101C2
 	mov	bx, 3910h	;@101C6
 	call	BUFFER_POINTER	;@101C9
@@ -916,19 +918,22 @@ LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
 ; FAR_LIST_SOURCE_LINE: a far entry (call and RETF) to LIST_SOURCE_LINE.
 FAR_LIST_SOURCE_LINE:	call	LIST_SOURCE_LINE	;@101EC
 	retf	;@101EF
-L101F0:	test	word ptr ds:[5198h], 400h	;@101F0
+; FAR_XREF_NOTE_DEF, FAR_XREF_NOTE_USE, FAR_XREF_NOTE_PUBLIC: with cross-referencing on ([5198h]
+; bit 10), a cross-reference entry for the symbol: its definition (kind 1), a use, or a %NOCREF
+; name (kind 2).
+FAR_XREF_NOTE_DEF:	test	word ptr ds:[5198h], 400h	;@101F0
 	je	@@1	;@101F6
 	mov	bx, ax	;@101F8
 	call	NEW_XREF_ENTRY	;@101FA
 	mov	byte ptr es:[6], 1	;@101FD
 	call	XREF_ADD	;@10203
 @@1:	retf	;@10206
-L10207:	test	word ptr ds:[5198h], 400h	;@10207
+FAR_XREF_NOTE_USE:	test	word ptr ds:[5198h], 400h	;@10207
 	je	@@1	;@1020D
 	call	NEW_XREF_ENTRY	;@1020F
 	call	XREF_ADD	;@10212
 @@1:	retf	;@10215
-L10216:	mov	bx, ax	;@10216
+FAR_XREF_NOTE_KIND_2:	mov	bx, ax	;@10216
 	call	NEW_XREF_ENTRY	;@10218
 	mov	byte ptr es:[6], 2	;@1021B
 	call	XREF_ADD	;@10221
@@ -1349,7 +1354,8 @@ LIST_LAYOUT:	call	FIELDS_WIDTH	;@105C1
 	mov	ax, 17h	;@105DC
 @@2:	mov	word ptr ds:[3920h], ax	;@105DF
 	ret	;@105E2
-L105E3:	test	word ptr ds:[5198h], 800h	;@105E3
+; LIST_TABLE_FIELDS: the symbol table's column layout (3C8h with cross-references, else 3DAh).
+LIST_TABLE_FIELDS:	test	word ptr ds:[5198h], 800h	;@105E3
 	je	@@1	;@105E9
 	mov	si, 3C8h	;@105EB
 	jmp	short @@2	;@105EE
@@ -1555,13 +1561,15 @@ PUT_HEX_NZ:	add	si, cx	;@10793
 	loope	@@1	;@1079A
 	inc	cx	;@1079C
 	inc	si	;@1079D
-	jmp	short L107A4	;@1079E
+	jmp	short PUT_HEX_BYTE	;@1079E
 ; PUT_HEX, PUT_HEX_NZ: the CX bytes at SI in hex, most significant first (PUT_HEX_NZ: without
 ; leading zero bytes).
 PUT_HEX:	add	si, cx	;@107A0
 	dec	si	;@107A2
-L107A3:	std	;@107A3
-L107A4:	lodsb	;@107A4
+; PUT_HEX_BACKWARD, PUT_HEX_BYTE: CX bytes at SI as hex digits, from the last byte down (the
+; bytes of a number), or forward.
+PUT_HEX_BACKWARD:	std	;@107A3
+PUT_HEX_BYTE:	lodsb	;@107A4
 	cld	;@107A5
 	push	ax	;@107A6
 	shr	al, 1	;@107A7
@@ -1571,7 +1579,7 @@ L107A4:	lodsb	;@107A4
 	call	@@1	;@107AF
 	pop	ax	;@107B2
 	call	@@1	;@107B3
-	loop	L107A3	;@107B6
+	loop	PUT_HEX_BACKWARD	;@107B6
 	ret	;@107B8
 @@1:	and	al, 0Fh	;@107B9
 	cmp	al, 0Ah	;@107BB

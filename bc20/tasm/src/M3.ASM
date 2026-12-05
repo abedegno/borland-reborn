@@ -234,7 +234,7 @@ DGROUP	group	DATA,BSS
 	extrn	HANDLE_ADDRESS:far
 	extrn	ADDRESS_HANDLE:far
 	extrn	LIST_TEXT:far
-	extrn	L100A6:near
+	extrn	LIST_ERROR_TEXT:near
 	extrn	L108C1:far
 	extrn	SYMTAB_VALUE_LINE:far
 	extrn	L10BAA:far
@@ -1815,7 +1815,7 @@ REPORT_ERRORS_HERE:	mov	cx, word ptr ds:[4EE0h]	;@12018
 	call	FORMAT_ERROR	;@1203A
 	mov	si, 4EE8h	;@1203D
 	push	cs	;@12040
-	call	L100A6	;@12041
+	call	LIST_ERROR_TEXT	;@12041
 	pop	es	;@12044
 @@2:	mov	cx, word ptr es:[0]	;@12045
 	mov	word ptr ds:[4EE0h], cx	;@1204A

@@ -206,12 +206,12 @@ DGROUP	group	DATA,BSS
 	extrn	PUT_CHAR_3910:far
 	extrn	LIST_CODE_TEXT:far
 	extrn	LIST_NUMBER:far
-	extrn	L101BF:far
+	extrn	LIST_DEPENDENCY_TIME:far
 	extrn	LIST_CLOSE_PAREN:far
 	extrn	FAR_LIST_SOURCE_LINE:far
-	extrn	L101F0:far
-	extrn	L10207:far
-	extrn	L10216:far
+	extrn	FAR_XREF_NOTE_DEF:far
+	extrn	FAR_XREF_NOTE_USE:far
+	extrn	FAR_XREF_NOTE_KIND_2:far
 	extrn	SET_DEPTH_WIDTH:far
 	extrn	SET_LINUM_WIDTH:far
 	extrn	SET_PCNT_WIDTH:far
@@ -487,7 +487,7 @@ XREF_NOTE_DEF:	push	si	;@035B9
 	push	ax	;@035BB
 	push	bx	;@035BC
 	mov	ax, es	;@035BD
-	call	far ptr L101F0	;@035BF
+	call	far ptr FAR_XREF_NOTE_DEF	;@035BF
 	pop	bx	;@035C4
 	pop	ax	;@035C5
 	pop	es	;@035C6
@@ -515,7 +515,7 @@ XREF_NOTE_USE:	test	byte ptr ds:[38D7h], 10h	;@035F0
 	push	es	;@035F9
 	push	bx	;@035FA
 	push	dx	;@035FB
-	call	far ptr L10207	;@035FC
+	call	far ptr FAR_XREF_NOTE_USE	;@035FC
 	pop	dx	;@03601
 	pop	bx	;@03602
 	pop	es	;@03603
@@ -1141,7 +1141,7 @@ L03BDD:	push	si	;@03BDD
 	pop	ax	;@03C0B
 	push	ax	;@03C0C
 	push	dx	;@03C0D
-	call	far ptr L101BF	;@03C0E
+	call	far ptr LIST_DEPENDENCY_TIME	;@03C0E
 	pop	di	;@03C13
 	pop	si	;@03C14
 	pop	dx	;@03C15
@@ -14793,7 +14793,7 @@ NOCREF_NAME:	call	NEXT_TOKEN_RAW	;@0C7D6
 	je	L0C7C8	;@0C7E0
 	add	si, 2	;@0C7E2
 	push	si	;@0C7E5
-	call	far ptr L10216	;@0C7E6
+	call	far ptr FAR_XREF_NOTE_KIND_2	;@0C7E6
 	pop	si	;@0C7EB
 	xor	al, al	;@0C7EC
 	ret	;@0C7EE
