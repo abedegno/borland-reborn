@@ -292,3 +292,6 @@ HEAD += '\nCGROUP\tgroup\t' + ', '.join(CSGROUP[1])
 
 # address labels inside named routines are named after them (exegen DERIVED_NAMES)
 DERIVED_NAMES = True
+
+# near branches into the next segment: grouped, or written relative to $ (exegen BRANCH_GROUPS)
+BRANCH_GROUPS = True

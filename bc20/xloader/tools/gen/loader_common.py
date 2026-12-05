@@ -108,3 +108,6 @@ if os.path.exists(_nf):
             NAMES[int(_p[0], 16)] = _p[1]
             if len(_p) > 2 and _p[2]: COMMENTS[int(_p[0], 16)] = _p[2].replace('|', '\n')
 DERIVED_NAMES = True
+
+# near branches into the next segment: grouped, or written relative to $ (exegen BRANCH_GROUPS)
+BRANCH_GROUPS = True

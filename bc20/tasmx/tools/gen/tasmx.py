@@ -14,7 +14,7 @@ SRC = os.path.join(R, 'src')
 ORIGINAL = lambda: libscan.load_image(EXE)[:0x16710 + 0x36A0]
 C="segment para public 'CODE'"
 # SEG1 is cut in two modules (TASMX1.ASM, TASMX2.ASM): in one, DOS TASM runs out of memory
-SEGS=[('SEG1',0x0,0x8000,'code',C,0x0),('SEG1B',0x8000,0xFF77,'code',"segment byte public 'CODE'",0x0,'SEG1'),('SEG2',0xFF80,0xFF80+0x4F92,'code',C,0xFF8),('SEG3',0x14F20,0x14F5D,'code',C,0x14F2),
+SEGS=[('SEG1',0x0,0x8001,'code',C,0x0),('SEG1B',0x8001,0xFF77,'code',"segment byte public 'CODE'",0x0,'SEG1'),('SEG2',0xFF80,0xFF80+0x4F92,'code',C,0xFF8),('SEG3',0x14F20,0x14F5D,'code',C,0x14F2),
  ('SEG4',0x14F60,0x14F60+0x17A2,'code',C,0x14F6),('SEG5',0x16710,0x16710+0x36A0,'data',"segment para public 'DATA'",0x1671),
  ('SEG5B',0x16710+0x36A0,0x16710+0x5CE0,'bss',"segment para public 'DATA'",0x1671,'SEG5')]
 SEGNAME={0:'SEG1',0xFF8:'SEG2',0x14F2:'SEG3',0x14F6:'SEG4',0x1671:'SEG5'}
@@ -161,3 +161,4 @@ THUNK_NAMES = True
 
 # address labels inside named routines are named after them (exegen DERIVED_NAMES)
 DERIVED_NAMES = True
+

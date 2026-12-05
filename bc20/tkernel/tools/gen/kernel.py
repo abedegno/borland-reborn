@@ -51,3 +51,9 @@ if os.path.exists(_nf):
             NAMES[int(_p[0], 16)] = _p[1]
             if len(_p) > 2 and _p[2]: COMMENTS[int(_p[0], 16)] = _p[2].replace('|', '\n')
 DERIVED_NAMES = True
+# far addresses with no relocation (exegen FAR_NAMES): a task switch through the TSS selector
+# 118h, and calls through the gate selectors ABh and 100h
+FAR_NAMES = {(0x118, 0): 'TASK_SWITCH_TSS', (0xAB, 0): 'CALLBACK_GATE', (0x100, 0x49A): 'GATE_100_ENTRY'}
+
+# near branches into the next segment: grouped, or written relative to $ (exegen BRANCH_GROUPS)
+BRANCH_GROUPS = True

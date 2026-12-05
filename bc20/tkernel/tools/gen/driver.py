@@ -105,3 +105,7 @@ if os.path.exists(_nf):
             NAMES[int(_p[0], 16)] = _p[1]
             if len(_p) > 2 and _p[2]: COMMENTS[int(_p[0], 16)] = _p[2].replace('|', '\n')
 DERIVED_NAMES = True
+# far addresses with no relocation (exegen FAR_NAMES): the protected-mode code's selector, and the
+# stub whose target is patched at run time
+FAR_NAMES = {(0x20, 0): 'PROTECTED_CODE_SELECTOR', (0, 0): 'PATCHED_FAR_TARGET'}
+BRANCH_GROUPS = True

@@ -44,7 +44,8 @@ SD33	ends
 
 S9FA	segment byte public 'CODE'
 	assume	cs:S9FA
-start:	mov	ax, seg STACK_RETURN	;@09FA9
+start:	db	0B8h	;@09FA9
+	dw	seg STACK_RETURN
 	mov	ss, ax	;@09FAC
 	mov	sp, 205h	;@09FAE
 	mov	bx, SD33	;@09FB1
@@ -65,7 +66,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ax, 1	;@09FD6
 	jmp	@@2	;@09FD9
 @@1:	xor	ax, ax	;@09FDC
-@@2:	call	CHECK_VCACHE	;@09FDE
+@@2:	call	near ptr $+806h	; to CHECK_VCACHE	;@09FDE
 	cmp	ax, 0	;@09FE1
 	jne	@@3	;@09FE4
 	jmp	@@7	;@09FE6
@@ -321,7 +322,8 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ah, 62h	;@0A1F9
 	int	21h	;@0A1FB
 	mov	es, bx	;@0A1FD
-	mov	dx, seg STACK_RETURN	;@0A1FF
+	db	0BAh	;@0A1FF
+	dw	seg STACK_RETURN
 	sub	dx, bx	;@0A202
 	inc	dx	;@0A204
 	mov	al, 0	;@0A205

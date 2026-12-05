@@ -47,6 +47,10 @@ SD33	ends
 	public	MACHINE_INIT
 	public	VCPI_INIT
 	public	VCPI_PAGE_TABLES
+S0020	segment at 20h
+	org	0
+PROTECTED_CODE_SELECTOR	label	far
+S0020	ends
 	extrn	DRIVER_HEADER:byte
 	extrn	COPY_FROM_LINEAR:near
 	extrn	COPY_TO_LINEAR:near
@@ -96,7 +100,7 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	push	cx	;@04907
 	push	dx	;@04908
 	mov	dx, 80h	;@04909
-	call	PRINT_STRING	;@0490C
+	call	near ptr $+-569	; to PRINT_STRING	;@0490C
 	pop	dx	;@0490F
 	pop	cx	;@04910
 @@1:	mov	dl, byte ptr [bx]	;@04911
@@ -112,7 +116,7 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	sub	si, 2	;@04926
 	push	cx	;@04929
 	mov	cx, ax	;@0492A
-	call	PRINT_HEX_WORD	;@0492C
+	call	near ptr $+-693	; to PRINT_HEX_WORD	;@0492C
 	pop	cx	;@0492F
 	jmp	@@6	;@04930
 @@2:	cmp	dl, 64h	;@04933
@@ -121,7 +125,7 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	sub	si, 2	;@0493A
 	push	cx	;@0493D
 	mov	cx, ax	;@0493E
-	call	PRINT_DECIMAL	;@04940
+	call	near ptr $+-768	; to PRINT_DECIMAL	;@04940
 	pop	cx	;@04943
 	jmp	@@6	;@04944
 @@3:	cmp	dl, 73h	;@04947
@@ -229,7 +233,7 @@ MAP_LINEAR:	push	ax	;@049DA
 	xor	ax, ax	;@049F4
 	mov	bx, si	;@049F6
 	mov	al, 4	;@049F8
-	call	SHL_32	;@049FA
+	call	near ptr $+-522	; to SHL_32	;@049FA
 	mov	si, di	;@049FD
 	mov	word ptr [si+2], bx	;@049FF
 	mov	byte ptr [si+4], al	;@04A02
@@ -325,7 +329,7 @@ MAP_LINEAR:	push	ax	;@049DA
 	mov	dx, ds	;@04AD5
 	mov	es, dx	;@04AD7
 	mov	cx, 8	;@04AD9
-	call	COPY_FROM_LINEAR	;@04ADC
+	call	near ptr $+-13388	; to COPY_FROM_LINEAR	;@04ADC
 	pop	es	;@04ADF
 	clc	;@04AE0
 	mov	ax, 0	;@04AE1
@@ -357,7 +361,7 @@ READ_LINEAR:	push	ds	;@04AEF
 	pop	bx	;@04B03
 	pop	ds	;@04B04
 	ret	;@04B05
-@@1:	call	COPY_FROM_LINEAR	;@04B06
+@@1:	call	near ptr $+-13430	; to COPY_FROM_LINEAR	;@04B06
 	mov	ax, 0	;@04B09
 	pop	dx	;@04B0C
 	pop	bx	;@04B0D
@@ -381,7 +385,7 @@ WRITE_LINEAR:	push	ds	;@04B10
 	pop	bx	;@04B26
 	pop	ds	;@04B27
 	ret	;@04B28
-@@1:	call	COPY_TO_LINEAR	;@04B29
+@@1:	call	near ptr $+-13369	; to COPY_TO_LINEAR	;@04B29
 	mov	ax, 0	;@04B2C
 	pop	dx	;@04B2F
 	pop	cx	;@04B30
@@ -394,10 +398,10 @@ WRITE_LINEAR:	push	ds	;@04B10
 SEND_SIMPLE_REQUEST:	push	ax	;@04B40
 	push	di	;@04B41
 	mov	al, 1	;@04B42
-	call	SELECT_PACKET	;@04B44
+	call	near ptr $+-1805	; to SELECT_PACKET	;@04B44
 	mov	word ptr es:[di+6], 1Ah	;@04B47
 	mov	word ptr es:[di+8], bx	;@04B4D
-	call	QUEUE_PACKET	;@04B51
+	call	near ptr $+-1981	; to QUEUE_PACKET	;@04B51
 	pop	di	;@04B54
 	pop	ax	;@04B55
 	ret	;@04B56
@@ -421,7 +425,7 @@ ENTER_PROTECTED:	mov	ax, word ptr es:[8]	;@04B57
 	cmp	word ptr es:[4Dh], 0	;@04B7F
 	je	@@1	;@04B85
 	jmp	far ptr VCPI_PM_ENTRY	;@04B87
-@@1:	db	0E9h, 57h, 6	; jmp PROTECTED_START	;@04B8C
+@@1:	jmp	near ptr $+65Ah	; to PROTECTED_START	;@04B8C
 CALL_PROTECTED:	pusha	;@04B8F
 	push	ds	;@04B90
 	push	es	;@04B91
@@ -451,7 +455,7 @@ CALL_PROTECTED:	pusha	;@04B8F
 	smsw	ax	;@04BE5
 	or	ax, 3	;@04BE8
 	lmsw	ax	;@04BEB
-PROTECTED_RETURN:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@04BEE
+PROTECTED_RETURN:	jmp	far ptr PROTECTED_CODE_SELECTOR	;@04BEE
 	db	90h	;@04BF3
 	pop	word ptr es:[2]	;@04BF4
 	pop	word ptr es:[0]	;@04BF9
@@ -469,7 +473,7 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	xchg	byte ptr cs:DRIVER_HEADER+4, dl	;@04C0E
 	cmp	dl, 0	;@04C13
 	je	@@1	;@04C16
-	call	SWITCH_STACK	;@04C18
+	call	near ptr $+3A4h	; to SWITCH_STACK	;@04C18
 @@1:	.386p	;@04C1B
 	mov	eax, dword ptr ds:[144h]
 	.286p
@@ -692,7 +696,7 @@ A20_ENABLE:	push	ax	;@04D4F
 	jmp	@@12	;@04DDC
 @@11:	push	dx	;@04DDF
 	mov	dx, 90h	;@04DE0
-	call	PRINT_STRING	;@04DE3
+	call	near ptr $+-1808	; to PRINT_STRING	;@04DE3
 	pop	dx	;@04DE6
 	mov	al, 1	;@04DE7
 	mov	ah, 4Ch	;@04DE9
@@ -780,7 +784,7 @@ A20_DISABLE:	push	ax	;@04E26
 	jmp	@@12	;@04EA0
 @@11:	push	dx	;@04EA3
 	mov	dx, 0B6h	;@04EA4
-	call	PRINT_STRING	;@04EA7
+	call	near ptr $+-2004	; to PRINT_STRING	;@04EA7
 	pop	dx	;@04EAA
 	mov	al, 1	;@04EAB
 	mov	ah, 4Ch	;@04EAD
@@ -998,7 +1002,7 @@ PROTECTED_START:	xor	ax, ax	;@051E6
 	lmsw	ax	;@05220
 
 ; PROTECTED_JUMP: a far jump patched with the kernel's entry.
-PROTECTED_JUMP:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@05223
+PROTECTED_JUMP:	jmp	far ptr PROTECTED_CODE_SELECTOR	;@05223
 
 ; DESCRIPTORS_INIT: BUILD_DESCRIPTORS, then each segment's descriptor written.
 DESCRIPTORS_INIT:	call	BUILD_DESCRIPTORS	;@05228
@@ -1273,16 +1277,16 @@ MACHINE_INIT:	push	ax	;@054E8
 	mov	es, ax	;@05558
 	test	word ptr cs:MACHINE_DATA+35, 6	;@0555A
 	je	@@1	;@05561
-	db	0E8h, 0F4h, 2	; call RESTORE_IRQ_MASKS	;@05563
+	call	RESTORE_IRQ_MASKS	;@05563
 @@1:	mov	ss, word ptr es:[0]	;@05566
 	mov	sp, word ptr es:[2]	;@0556B
 	iret	;@05570
 @@2:	test	word ptr cs:MACHINE_DATA+35, 2	;@05571
 	je	@@3	;@05578
-	db	0E8h, 0CCh, 2	; call SAVE_IRQ_MASKS	;@0557A
+	call	SAVE_IRQ_MASKS	;@0557A
 @@3:	test	word ptr cs:MACHINE_DATA+35, 4	;@0557D
 	je	@@4	;@05584
-	db	0E8h, 0DCh, 2	; call MASK_ALL_IRQS	;@05586
+	call	MASK_ALL_IRQS	;@05586
 @@4:	mov	al, byte ptr cs:MACHINE_DATA+34	;@05589
 	cmp	al, 4	;@0558D
 	jne	@@5	;@0558F
@@ -1290,19 +1294,19 @@ MACHINE_INIT:	push	ax	;@054E8
 	jmp	@@11	;@05594
 @@5:	cmp	al, 1	;@05597
 	jne	@@6	;@05599
-	db	0E9h, 8Dh, 1	; jmp SHUTDOWN_RESET_3	;@0559B
+	jmp	SHUTDOWN_RESET_3	;@0559B
 	jmp	@@11	;@0559E
 @@6:	cmp	al, 2	;@055A1
 	jne	@@7	;@055A3
-	db	0E9h, 27h, 1	; jmp SHUTDOWN_RESET_2	;@055A5
+	jmp	SHUTDOWN_RESET_2	;@055A5
 	jmp	@@11	;@055A8
 @@7:	cmp	al, 3	;@055AB
 	jne	@@8	;@055AD
-	db	0E9h, 0B6h, 1	; jmp SHUTDOWN_RESET_4	;@055AF
+	jmp	SHUTDOWN_RESET_4	;@055AF
 	jmp	@@11	;@055B2
 @@8:	cmp	al, 5	;@055B5
 	jne	@@9	;@055B7
-	db	0E9h, 0EAh, 1	; jmp CMOS_SHUTDOWN	;@055B9
+	jmp	CMOS_SHUTDOWN	;@055B9
 	jmp	@@11	;@055BC
 @@9:	cmp	al, 7	;@055BF
 	jne	@@10	;@055C1
@@ -1312,8 +1316,12 @@ MACHINE_INIT:	push	ax	;@054E8
 @@11:	mov	ax, 10h	;@055CC
 	mov	ds, ax	;@055CF
 	mov	es, ax	;@055D1
-	db	8Eh, 0E0h	; mov fs, ax	;@055D3
-	db	8Eh, 0E8h	; mov gs, ax	;@055D5
+	.386p
+	mov	fs, ax	;@055D3
+	.286p
+	.386p
+	mov	gs, ax	;@055D5
+	.286p
 	mov	bx, 23Dh	;@055D7
 	sidt	fword ptr [bx]	;@055DA
 	sgdt	fword ptr ds:[16Fh]	;@055DD

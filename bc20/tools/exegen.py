@@ -269,6 +269,42 @@ for r in RELOCS:
     if tseg and (r - 2) not in starts and not any(a2 < r < a2 + i2.size for a2, i2 in [(x, traced[x]) for x in range(r - 6, r) if x in traced]):
         t = sv * 16 + o_
         if segof(t) and segof(t)[3] == 'code' and t in starts: want(t); refs.setdefault(containing(t), set()).add(r)
+# BRANCH_GROUPS: a near jump or call from one segment forward into a later one (code that runs with
+# the first one's CS) puts both in a group, which the first one assumes for cs: (its frame is the
+# group's, so its other cs: references are unchanged)
+BGROUPS = {}
+if spec.get('BRANCH_GROUPS'):
+    for a, i in traced.items():
+        b0 = i.bytes[0]
+        if b0 in (0xE8, 0xE9) and len(i.bytes) == 3: r = struct.unpack_from('<h', i.bytes, 1)[0]
+        elif b0 == 0xEB or 0x70 <= b0 <= 0x7F: r = struct.unpack_from('<b', i.bytes, 1)[0]
+        else: continue
+        sa, st = segof(a), segof(a + i.size + r)
+        _mods = spec.get('MODULES')
+        _same = not _mods or any(sa and st and sa[0] in ss and st[0] in ss for f_, ss in _mods)
+        if sa and st and sa is not st and sa[3] == 'code' and st[3] == 'code' and st[1] > sa[1] and _same \
+                and sa[0] not in CSGROUP[1] and not SEGGROUP.get(sa[0]):
+            g = 'G' + sa[0]
+            BGROUPS.setdefault(g, [sa[0]])
+            if st[0] not in BGROUPS[g]: BGROUPS[g].append(st[0])
+    # (not a segment whose cs: words reach other segments: they would no longer be reachable)
+    _csout = set()
+    for a, i in traced.items():
+        for op in i.operands:
+            if op.type == x86.X86_OP_MEM and op.mem.segment == x86.X86_REG_CS and not op.mem.base and not op.mem.index:
+                sa = segof(a); t = sa[5] * 16 + (op.mem.disp & 0xFFFF)
+                if not sa[1] <= t < sa[2]: _csout.add(sa[0])
+    BGROUPS = {g: ss for g, ss in BGROUPS.items() if ss[0] not in _csout}
+    # (nor a target that is used as a segment value: in a group its fixups would give the group's)
+    _segval = {struct.unpack_from('<H', IMG, r)[0] for r in RELOCS if r + 2 <= len(IMG)}
+    BGROUPS = {g: [ss[0]] + [x for x in ss[1:] if [y for y in SEGS if y[0] == x][0][5] not in _segval] for g, ss in BGROUPS.items()}
+    # (a segment can be in one group only: a target already in another group is left out)
+    seen = set()
+    for g in sorted(BGROUPS):
+        BGROUPS[g] = [x for x in BGROUPS[g] if x not in seen]; seen |= set(BGROUPS[g])
+    for g, ss in list(BGROUPS.items()):
+        if len(ss) < 2 or ss[0] != g[1:]: del BGROUPS[g]
+        else: SEGGROUP[ss[0]] = g
 # BYTE_MODULES (a file name): code segments whose pieces start at a paragraph but whose modules are
 # byte-aligned: an instruction that runs past a piece's start puts that start after it (the bytes
 # belong to the module before). The starts go to the file, and the generator runs again on them.
@@ -459,7 +495,8 @@ def conv(a, i):
     if a in spec.get('INSTEXT', {}): return spec['INSTEXT'][a]
     if i.bytes[0] in (0x66, 0x67) and len(i.bytes) > 1 and i.bytes[1] in (0xF2, 0xF3):
         return None     # (the size prefix before REP: TASM writes them the other way round)
-    if (i.bytes[0] in (0x66, 0x67) or i.bytes[0] in (0xF2, 0xF3) and len(i.bytes) > 1 and i.bytes[1] in (0x66, 0x67)) \
+    if (i.bytes[0] in (0x66, 0x67) or i.bytes[0] in (0xF2, 0xF3) and len(i.bytes) > 1 and i.bytes[1] in (0x66, 0x67)
+            or re.search(r'\b[fg]s\b', i.op_str) or i.bytes[0] == 0x0F and len(i.bytes) > 1 and i.bytes[1] >= 0x80) \
             and not getattr(conv, '_in386', False):
         # (a 32-bit operand or address in a 16-bit module: the original switched to .386 for it)
         cpu = (re.findall(r'^\s*(\.[1-3]86p?)\s*$', spec.get('HEAD', ''), re.M) or ['.286'])[-1]
@@ -493,7 +530,12 @@ def conv(a, i):
                 SELNAME[(sg, o)] = nm
             SELUSE.add((CURMOD[0], sg, o, nm))
             return '%s\tfar ptr %s' % ('call' if i.bytes[0] == 0x9a else 'jmp', nm)
-        if a + 3 not in RELOCS: return None
+        if a + 3 not in RELOCS:
+            # (a far address with no relocation: a selector, or a target patched at run time: a far
+            # label in an absolute segment at it, named by FAR_NAMES)
+            nm = spec.get('FAR_NAMES', {}).get((sg, o)) or 'FAR_%X_%X' % (sg, o)
+            SELNAME[(sg, o)] = nm; SELUSE.add((CURMOD[0], sg, o, nm))
+            return '%s\tfar ptr %s' % ('call' if i.bytes[0] == 0x9a else 'jmp', nm)
         t = sg * 16 + o; L = ref(t)
         if L is None: return None
         kw = 'call' if i.bytes[0] == 0x9a else 'jmp'
@@ -502,6 +544,14 @@ def conv(a, i):
         return '%s\tfar ptr %s' % (kw, L)
     if isbr(i) and ops and ops[0].type == x86.X86_OP_IMM:
         t = CSB(seg) + (ops[0].imm & 0xFFFF); L = ref(t) or hx(ops[0].imm & 0xFFFF)
+        st = segof(t)
+        if spec.get('BRANCH_GROUPS') and st and st is not seg and st[3] == 'code' and \
+                not (SEGGROUP.get(seg[0]) and SEGGROUP.get(seg[0]) == SEGGROUP.get(st[0])) and \
+                not (seg[0] in CSGROUP[1] and st[0] in CSGROUP[1]) and i.bytes[0] in (0xE8, 0xE9, 0xEB):
+            # (into the next segment, which this code runs on into: relative to here, the target
+            # named in the comment)
+            kw = {0xE8: 'call\tnear ptr', 0xE9: 'jmp\tnear ptr', 0xEB: 'jmp\tshort'}[i.bytes[0]]
+            return '%s $+%s\t; to %s' % (kw, hx(t - a), L)
         if m == 'jmp':
             if i.bytes[0] == 0xEB:
                 if t > a: return ('jmp\t' + L, True) if (B(a + 2) == b'\x90' and containing(a + 2) not in lab) else 'jmp\tshort ' + L
@@ -672,6 +722,7 @@ if not MODS:
     o, lm = emit(SEGS)
     ex_ = ['\textrn\t%s:far' % EXTERN[t] for t in sorted({t for m_, t in EXTUSE})]
     ex_ += selector_segments(0)
+    ex_ += ['%s\tgroup\t%s' % (g, ', '.join(ss)) for g, ss in sorted(BGROUPS.items())]
     out = mark([spec.get('HEAD', '')] + ex_ + o + [spec.get('TAIL', '\tend')], {a: k + 1 + len(ex_) for a, k in lm.items()})
     open(OUT, 'w', newline='\r\n').write('\n'.join(out) + '\n')
 else:
@@ -692,7 +743,8 @@ else:
         for c in pubs: head.append('\tpublic\t' + lab[c])
         for t in sorted({t for m_, t in EXTUSE if m_ == k}): head.append('\textrn\t%s:far' % EXTERN[t])
         head += spec.get('MODHEAD', {}).get(f, [])
-        head += ['%s\tgroup\t%s' % (SEGGROUP[n], n) for n in MODS[k][1] if n in SEGGROUP]
+        head += ['%s\tgroup\t%s' % (SEGGROUP[n], n) for n in MODS[k][1] if n in SEGGROUP and SEGGROUP[n] not in BGROUPS]
+        head += ['%s\tgroup\t%s' % (g, ', '.join(ss)) for g, ss in sorted(BGROUPS.items()) if ss[0] in MODS[k][1]]
         head += selector_segments(k)
         for c in exts:
             kd = [it for it in items if it[0] == c][0][2]

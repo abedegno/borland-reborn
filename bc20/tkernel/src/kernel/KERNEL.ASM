@@ -13,6 +13,18 @@ K284	ends
 KBC2	segment para public 'BSS'
 KBC2	ends
 
+S00AB	segment at 0ABh
+	org	0
+CALLBACK_GATE	label	far
+S00AB	ends
+S0100	segment at 100h
+	org	49Ah
+GATE_100_ENTRY	label	far
+S0100	ends
+S0118	segment at 118h
+	org	0
+TASK_SWITCH_TSS	label	far
+S0118	ends
 
 K000	segment para public 'CODE'
 	assume	cs:K000
@@ -4993,7 +5005,7 @@ CLEAR_HANDLE_TABLE_1:	mov	bx, word ptr [bp+14h]	;@05134
 	ja	@@36	;@0543A
 	jmp	@@37	;@0543C
 	db	0EBh, 2, 90h	;@0543F
-@@36:	db	0F8h	; clc	;@05442
+@@36:	clc	;@05442
 	ret	;@05443
 @@37:	xor	bh, bh	;@05444
 	push	bx	;@05446
@@ -5925,7 +5937,7 @@ CALL_REAL_INTERRUPT:	cli	;@05C9E
 	push	3487h	;@05CB5
 	mov	word ptr es:[4], ss	;@05CB8
 	mov	word ptr es:[6], sp	;@05CBD
-	db	0EAh, 0, 0, 18h, 1	; ljmp 0x118:0	;@05CC2
+	jmp	far ptr TASK_SWITCH_TSS	;@05CC2
 	pop	es	;@05CC7
 	pop	word ptr es:[6]	;@05CC8
 	pop	word ptr es:[4]	;@05CCD
@@ -8355,7 +8367,7 @@ FREE_RESERVED_SELECTORS:	push	ds	;@07D72
 	ja	@@5	;@07DB4
 	jmp	@@8	;@07DB6
 	db	0EBh, 28h, 90h	;@07DB9
-@@5:	db	3Ch, 0FCh	; cmp al, 0FCh	;@07DBC
+@@5:	cmp	al, 0FCh	;@07DBC
 	jne	@@6	;@07DBE
 	call	@@16	;@07DC0
 	ret	;@07DC3
@@ -12662,7 +12674,7 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	mov	ds, word ptr [bp-2]	;@0AB56
 	jmp	@@8	;@0AB59
 	pushf	;@0AB5B
-	db	9Ah, 0, 0, 0ABh, 0	; lcall 0xab, 0	;@0AB5C
+	call	far ptr CALLBACK_GATE	;@0AB5C
 	mov	ax, 4C00h	;@0AB61
 	int	21h	;@0AB64
 	push	ds	;@0AB66
@@ -13127,7 +13139,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 @@13:	ret	;@0B581
 	mov	al, byte ptr es:[di+4]	;@0B582
 	call	PACKET_DATA_AREA	;@0B586
-	db	9Ah, 9Ah, 4, 0, 1	; lcall 0x100, 0x49a	;@0B589
+	call	far ptr GATE_100_ENTRY	;@0B589
 	ret	;@0B58E
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B58F
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9Ch, 26h, 8Fh, 45h, 16h

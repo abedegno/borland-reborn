@@ -228,12 +228,12 @@ FIND_ALLOCATION:	push	ax	;@09CF0
 	cld	;@09D11
 	rep movsb	;@09D12
 	stc	;@09D14
-	db	0EBh, 9	; jmp STACK_RETURN	;@09D15
+	jmp	short $+0Bh	; to STACK_RETURN	;@09D15
 	db	90h	;@09D17
 @@2:	add	si, 10h	;@09D18
 	loop	@@1	;@09D1B
 @@3:	clc	;@09D1D
-	db	0EBh, 0	; jmp short STACK_RETURN	;@09D1E
+	jmp	short $+2	; to STACK_RETURN	;@09D1E
 S9CF	ends
 
 S589	segment para public 'CODE'

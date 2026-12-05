@@ -46,6 +46,10 @@ SD33	ends
 	public	SHL_32
 	public	CHECK_VCACHE
 	public	VCPI_DATA
+S0000	segment at 0
+	org	0
+PATCHED_FAR_TARGET	label	far
+S0000	ends
 	extrn	TRACE_MESSAGE:far
 	extrn	LINEAR_TO_BUFFER:near
 	extrn	MAP_LINEAR:near
@@ -116,7 +120,7 @@ FILL_KERNEL_INFO:	push	ax	;@00132
 	cmp	word ptr es:[4Dh], 0	;@0015D
 	pop	es	;@00163
 	je	@@2	;@00164
-	call	HOOK_INT67	;@00166
+	call	near ptr $+4E0Ah	; to HOOK_INT67	;@00166
 	jmp	@@5	;@00169
 @@2:	cmp	word ptr cs:INIT_STATE+15, 0	;@0016C
 	je	@@3	;@00172
@@ -1691,7 +1695,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	popf	;@01538
 	mov	bx, word ptr ds:[0B4h]	;@01539
 	mov	ax, word ptr ds:[0B6h]	;@0153D
-	call	A20_INIT	;@01540
+	call	near ptr $+376Fh	; to A20_INIT	;@01540
 	call	@@67	;@01543
 	call	@@2	;@01546
 	cmp	byte ptr ds:[0D5h], 0	;@01549
@@ -1749,7 +1753,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 @@73:	mov	byte ptr cs:CONTEXT_SAVE+3, 0	;@015E2
 	mov	byte ptr es:[4Fh], 0	;@015E8
 @@74:	pop	es	;@015EE
-	call	ENTER_PROTECTED	;@015EF
+	call	near ptr $+3568h	; to ENTER_PROTECTED	;@015EF
 	cmp	byte ptr cs:CONTEXT_SAVE+3, 0Ch	;@015F2
 	jne	@@75	;@015F8
 	wait	;@015FA
@@ -1765,7 +1769,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	call	far ptr TRACE_MESSAGE	;@01619
 	add	sp, 4	;@0161E
 @@75:	mov	bx, 2	;@01621
-	call	SEND_SIMPLE_REQUEST	;@01624
+	call	near ptr $+351Ch	; to SEND_SIMPLE_REQUEST	;@01624
 	call	PSP_RESET	;@01627
 	mov	ax, 0	;@0162A
 @@76:	ret	;@0162D
@@ -1849,7 +1853,7 @@ COPY_FROM_LINEAR:	push	ds	;@01690
 	pop	ds	;@016DC
 	pop	es	;@016DD
 	mov	bx, 6	;@016DE
-	call	SEND_SIMPLE_REQUEST	;@016E1
+	call	near ptr $+345Fh	; to SEND_SIMPLE_REQUEST	;@016E1
 	call	PSP_SYNC	;@016E4
 	push	ds	;@016E7
 	push	es	;@016E8
@@ -1967,7 +1971,7 @@ PSP_SYNC:	push	ds	;@01790
 @@2:	mov	ah, 51h	;@017C4
 	int	21h	;@017C6
 	mov	word ptr ds:[50h], bx	;@017C8
-@@3:	call	A20_RESTORE	;@017CC
+@@3:	call	near ptr $+3571h	; to A20_RESTORE	;@017CC
 	popf	;@017CF
 	pop	di	;@017D0
 	pop	si	;@017D1
@@ -1995,7 +1999,7 @@ BASE_REQUEST:	push	es	;@017D8
 	mov	word ptr es:[181h], ax	;@017F3
 	mov	word ptr ds:[60h], 0	;@017F7
 	mov	bx, 4	;@017FD
-	call	SEND_SIMPLE_REQUEST	;@01800
+	call	near ptr $+3340h	; to SEND_SIMPLE_REQUEST	;@01800
 @@2:	pop	ax	;@01803
 	mov	word ptr es:[181h], ax	;@01804
 	call	PSP_SYNC	;@01808
@@ -2022,7 +2026,7 @@ BASE_REQUEST_REPEAT:	push	es	;@0181C
 	mov	word ptr es:[181h], ax	;@01835
 	mov	word ptr ds:[60h], 0	;@01839
 	mov	bx, 5	;@0183F
-	call	SEND_SIMPLE_REQUEST	;@01842
+	call	near ptr $+32FEh	; to SEND_SIMPLE_REQUEST	;@01842
 	call	PSP_SYNC	;@01845
 	pop	cx	;@01848
 	dec	cx	;@01849
@@ -2059,7 +2063,7 @@ BASE_REQUEST_2:	mov	es, word ptr ds:[90h]	;@01883
 	mov	word ptr ds:[60h], 0	;@0189C
 	call	VECTOR_HOOK_ALL	;@018A2
 	mov	bx, 9	;@018A5
-	call	SEND_SIMPLE_REQUEST	;@018A8
+	call	near ptr $+3298h	; to SEND_SIMPLE_REQUEST	;@018A8
 	call	PSP_SYNC	;@018AB
 	call	VECTOR_RESTORE_ALL	;@018AE
 	jmp	@@4	;@018B1
@@ -3011,7 +3015,7 @@ SVC_READ_BLOCK:	push	bp	;@024B0
 	mov	si, word ptr [bp+8]	;@024C8
 	mov	ds, word ptr [bp+0Ch]	;@024CB
 	mov	bx, word ptr [bp+0Ah]	;@024CE
-	call	MAP_LINEAR	;@024D1
+	call	near ptr $+2509h	; to MAP_LINEAR	;@024D1
 @@1:	pop	di	;@024D4
 	pop	si	;@024D5
 	pop	es	;@024D6
@@ -3087,7 +3091,7 @@ SVC_TERMINATE:	push	bp	;@024DA
 	jae	@@13	;@02599
 	cmp	word ptr es:[4Dh], 0	;@0259B
 	je	@@11	;@025A1
-	call	HOOK_INT67	;@025A3
+	call	near ptr $+29CDh	; to HOOK_INT67	;@025A3
 @@11:	cmp	word ptr cs:INIT_STATE+15, 0	;@025A6
 	je	@@12	;@025AC
 	mov	ah, 0Dh	;@025AE
@@ -3259,7 +3263,7 @@ SVC_GET_FIELD:	push	bp	;@026C1
 	mov	si, word ptr [bp+8]	;@026E7
 	mov	es, word ptr [bp+12h]	;@026EA
 	mov	di, word ptr [bp+10h]	;@026ED
-	call	READ_LINEAR	;@026F0
+	call	near ptr $+23FFh	; to READ_LINEAR	;@026F0
 @@2:	mov	word ptr ds:[62h], ax	;@026F3
 	pop	di	;@026F6
 	pop	si	;@026F7
@@ -3287,7 +3291,7 @@ SVC_PUT_FIELD:	push	bp	;@026FC
 	mov	si, word ptr [bp+8]	;@02722
 	mov	es, word ptr [bp+12h]	;@02725
 	mov	di, word ptr [bp+10h]	;@02728
-	call	WRITE_LINEAR	;@0272B
+	call	near ptr $+23E5h	; to WRITE_LINEAR	;@0272B
 @@2:	mov	word ptr ds:[62h], ax	;@0272E
 	pop	di	;@02731
 	pop	si	;@02732
@@ -3322,7 +3326,7 @@ SVC_READ_LINEAR:	push	bp	;@02737
 	mov	si, word ptr [bp+8]	;@02769
 	mov	es, word ptr [bp+12h]	;@0276C
 	mov	di, word ptr [bp+10h]	;@0276F
-	call	READ_LINEAR	;@02772
+	call	near ptr $+237Dh	; to READ_LINEAR	;@02772
 @@2:	mov	word ptr ds:[62h], ax	;@02775
 	mov	es, word ptr ds:[90h]	;@02778
 	pop	word ptr es:[187h]	;@0277C
@@ -3356,7 +3360,7 @@ SVC_WRITE_LINEAR:	push	bp	;@02787
 	mov	si, word ptr [bp+8]	;@027B9
 	mov	es, word ptr [bp+12h]	;@027BC
 	mov	di, word ptr [bp+10h]	;@027BF
-	call	WRITE_LINEAR	;@027C2
+	call	near ptr $+234Eh	; to WRITE_LINEAR	;@027C2
 @@2:	mov	word ptr ds:[62h], ax	;@027C5
 	mov	es, word ptr ds:[90h]	;@027C8
 	pop	word ptr es:[187h]	;@027CC
@@ -3643,7 +3647,7 @@ SVC_SEND_PACKET:	push	bp	;@02A41
 	mov	ax, word ptr [bp+0Ch]	;@02A54
 	mov	bx, word ptr [bp+0Ah]	;@02A57
 	mov	cx, word ptr [bp+6]	;@02A5A
-	call	LINEAR_TO_BUFFER	;@02A5D
+	call	near ptr $+1F35h	; to LINEAR_TO_BUFFER	;@02A5D
 	jne	@@1	;@02A60
 	xor	ax, ax	;@02A62
 	mov	dx, ax	;@02A64
@@ -3872,7 +3876,7 @@ CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	push	cs	;@02C0F
 	pop	ds	;@02C10
 	mov	bx, 2BE4h	;@02C11
-	call	MAP_LINEAR	;@02C14
+	call	near ptr $+1DC6h	; to MAP_LINEAR	;@02C14
 	mov	al, byte ptr cs:PROMPT_PREFIX+13	;@02C17
 	and	al, 5	;@02C1B
 	cmp	al, 1	;@02C1D
@@ -4930,7 +4934,7 @@ WAIT_FOR_BASE:	push	ds	;@03763
 	jmp	FAR_CALL_STUB	;@0399D
 
 ; FAR_CALL_STUB: a far call patched in at run time, then the request handlers that follow.
-FAR_CALL_STUB:	db	9Ah, 0, 0, 0, 0	; lcall 0, 0	;@039A0
+FAR_CALL_STUB:	call	far ptr PATCHED_FAR_TARGET	;@039A0
 	ret	;@039A5
 	mov	al, byte ptr es:[di+4]	;@039A6
 	call	PACKET_DATA	;@039AA
@@ -5033,7 +5037,7 @@ FAR_CALL_STUB:	db	9Ah, 0, 0, 0, 0	; lcall 0, 0	;@039A0
 	add	sp, 6	;@03C7E
 	jmp	@@1	;@03C81
 	db	2Eh, 0FFh, 97h, 29h, 37h	;@03C84
-@@1:	db	0C3h	; ret	;@03C89
+@@1:	ret	;@03C89
 @@2:	mov	ah, byte ptr es:[di+16h]	;@03C8A
 	sahf	;@03C8E
 	mov	ax, word ptr es:[di+0Ah]	;@03C8F
@@ -5352,7 +5356,7 @@ QUEUE_PACKET:	push	ax	;@04394
 	jb	@@1	;@043AB
 	xor	bx, bx	;@043AD
 @@1:	mov	byte ptr es:[254h], bl	;@043AF
-	call	CALL_PROTECTED	;@043B4
+	call	near ptr $+7DBh	; to CALL_PROTECTED	;@043B4
 	cmp	byte ptr es:[64h], 2	;@043B7
 	jne	@@2	;@043BD
 	sub	sp, 4	;@043BF
@@ -6407,7 +6411,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	int	21h	;@0AC94
 	jmp	@@88	;@0AC96
 	db	0F8h	;@0AC99
-@@88:	db	5Ah	; pop dx	;@0AC9A
+@@88:	pop	dx	;@0AC9A
 	pop	cx	;@0AC9B
 	pop	bx	;@0AC9C
 	pop	si	;@0AC9D
@@ -7171,7 +7175,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	pop	si	;@0B3A8
 	jmp	@@216	;@0B3A9
 	db	0EBh, 7, 90h	;@0B3AC
-@@214:	db	83h, 0EEh, 6	; sub si, 6	;@0B3AF
+@@214:	sub	si, 6	;@0B3AF
 	jmp	@@218	;@0B3B2
 @@215:	cmp	si, 844h	;@0B3B5
 	jge	@@217	;@0B3B9
