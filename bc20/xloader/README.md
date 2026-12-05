@@ -103,11 +103,15 @@ The sources are a first draft, thinner than the loaders':
   selector and offset; a call into another overlay goes to its thunk, `OV@name`, as TLINK's
   /o arranges it in BCC.EXE. The resident code is in the segments the descriptors show (one
   per code descriptor, so each has its own frame), not the draft's one big segment.
-- The assembler left in [src/ovy/bccx/](src/ovy/bccx/) (200 modules, in
+- The data segment is [../bcc/src/data/DGROUP.ASM](../bcc/src/data/DGROUP.ASM), BCC.EXE's,
+  assembled with `/dBCCX`: BCCX's heap keeps 20h bytes more of variables in `_DATA` and 200h
+  more in `_BSS`, written under `ifdef BCCX`. The link names each function a far pointer points
+  at as BCCX reaches it (its entry thunk, `OV@name`, or its entry point at a selector).
+- The assembler left in [src/ovy/bccx/](src/ovy/bccx/) (201 modules, in
   [LINK.LST](src/ovy/bccx/LINK.LST) order): the protected-mode overlay manager, swap and
-  EMS/XMS code (bcc's OVRMGR, OVREXMEM, OVRLOAD and HPDOSIO, rewritten), the data segment,
-  the overlays' relocation tables and entry thunks, and a few gaps between objects. About
-  3,600 lines, most of them data.
-- Next: the overlay manager as TASM source from bcc's, and the data as named data.
+  EMS/XMS code (bcc's OVRMGR, OVREXMEM, OVRLOAD and HPDOSIO, rewritten), the overlays'
+  relocation tables and entry thunks (which TLINK's /o writes), and a few gaps between objects.
+- Next: the overlay manager as TASM source from bcc's; the thunks and relocation tables from
+  TLINK's /o.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ is no longer the generated draft: bccx_ovy.py is kept for the record.

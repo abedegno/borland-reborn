@@ -1023,7 +1023,7 @@ extern char STR_BRKLVL[];                           /* DS:52D6 "__brklvl" */
 extern char STR_N[];                                /* DS:52F7 "N_" */
 extern char STR_F[];                                /* DS:52FA "F_" */
 extern char STR_AHSHIFT[];                          /* DS:52FD "__AHSHIFT" */
-extern char STR_SLXMUL[];                           /* DS:5338 ":Slxmul@" */
+extern char STR_SLXMUL[];                           /* DS:5338: near pointer to 533A, "lxmul@" */
 extern char STR_N_CHKSTK[];                         /* DS:5342 "N_CHKSTK@" */
 extern char STR_F_CHKSTK[];                         /* DS:534C "F_CHKSTK@" */
 extern char STR_COLON_CR_NL[];                      /* DS:540A ":\r\n" */

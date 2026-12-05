@@ -16,11 +16,12 @@ Inputs, all in the tree:
                      overlay goes to that function's entry thunk (OV@name, which TLINK's /o
                      names for itself), a function reached through a second selector is
                      name_selector
-  src/ovy/bccx/LINK.LST   the link order: assembler modules (src/ovy/bccx/*.ASM) and objects
+  src/ovy/bccx/LINK.LST   the link order: assembler modules (src/ovy/bccx/*.ASM), objects,
+                     and the data segment (DATA: ../bcc/src/data/DGROUP.ASM, data_segment())
 
 How an object becomes one of BCCX's (convert()):
   - a data reference (an offset framed by DGROUP or _DATA) gets its DS address from
-    symbols.tsv; a segment reference to DGROUP names DGROUP_SELECTOR (STUBS.ASM)
+    symbols.tsv; a segment reference to DGROUP or to a data name gives DGROUP_SELECTOR (STUBS.ASM)
   - a far call to the object's own code: in an overlay, the near call TLINK's /o makes of it
     (nop, push cs, call); in resident code, a far call through the code's selector
     (name_selector, STUBS.ASM)
@@ -122,6 +123,9 @@ def convert(path, row, ds, code, renames, segment_ranges, segment_of):
             put(off, int(ds[name], 16) + disp + word(off))
         elif loc == 1 and tm == 2 and is_data_frame(fm, fi):
             raise ValueError('%s: data symbol %s is not in symbols.tsv' % (stem, name))
+        elif loc == 2 and tm == 2 and name in ds:
+            # the segment of a data name: the data selector
+            keep.append(('ext', off, loc, 'DGROUP_SELECTOR', 0))
         elif loc == 2 and ((tm == 1 and groups[ti - 1] == 'DGROUP') or (tm == 0 and segs[ti - 1][0] in ('_DATA', '_BSS'))):
             keep.append(('ext', off, loc, 'DGROUP_SELECTOR', 0))
         elif loc == 3 and tm == 0 and ti == ci:
@@ -252,6 +256,53 @@ def compile_objects(rows, out):
     return paths
 
 
+def data_segment(work, segment_of, renames):
+    """BCCX's data segment: ../bcc/src/data/DGROUP.ASM assembled with /dBCCX.  Each function a
+    far pointer points at is named as BCCX reaches it: externs.tsv's name (object DGROUP),
+    else the entry thunk OV@name of a function in an overlay; BCCXFAR.INC makes DGROUP_SEG
+    the data selector.  Its segments get class CODE, so that TLINK keeps them where LINK.LST
+    puts them, among the image's other segments."""
+    sys.path.insert(0, os.path.join(BC20, '..', 'scripts'))
+    import interim_rtl as rtl
+    BIN = os.path.join(rtl.toolchains(R), 'BC20', 'BIN')
+    def run(out, args):
+        subprocess.run(['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), out, '-t', '300'] + args,
+                       capture_output=True, text=True)
+        log = os.path.join(out, 'RUN.LOG')
+        return None, (open(log, encoding='latin1').read() if os.path.exists(log) else '')
+    src = os.path.join(BC20, 'bcc', 'src', 'data', 'DGROUP.ASM')
+    d = os.path.join(work, 'dgroup'); os.makedirs(d, exist_ok=True)
+    text = open(src, encoding='latin1', newline='').read()
+    names = {}
+    for n in re.findall(r'extrn\t(\S+):far', text):
+        if ('DGROUP', n) in renames: names[n] = renames[('DGROUP', n)]
+        elif (segment_of.get(n) or '').startswith('O'): names[n] = 'OV@' + n
+        else: raise ValueError('DGROUP.ASM: no BCCX name for the far pointer to %s' % n)
+    # (as text equates in BCCXFAR.INC, 169 names leave TASM out of memory)
+    text = re.sub(r'(?m)^(\t\t(?:extrn|dd)\t)([^:\s;]+)', lambda m: m.group(1) + names.get(m.group(2), m.group(2)), text)
+    open(os.path.join(d, 'DGROUP.ASM'), 'w', encoding='latin1', newline='').write(text)
+    open(os.path.join(d, 'BCCXFAR.INC'), 'w', newline='\r\n').write(
+        '; written by tools/bccx_link.py for DGROUP.ASM\n\t\textrn\tDGROUP_SELECTOR:far\n'
+        'DGROUP_SEG\tequ\t<seg DGROUP_SELECTOR>\n')
+    r, log = run(os.path.join(d, 'out'), ['-f', os.path.join(BIN, 'TASM.EXE'), '-f', os.path.join(d, 'DGROUP.ASM'),
+                 '-f', os.path.join(d, 'BCCXFAR.INC'), '-c', 'TASM /ml /dBCCX DGROUP.ASM', '-o', 'DGROUP.OBJ'])
+    obj = os.path.join(d, 'out', 'DGROUP.OBJ')
+    if not os.path.exists(obj) or 'Error messages:    None' not in log:
+        print(log); sys.exit('bccx_link: DGROUP.ASM did not assemble')
+    records = []
+    for kind, body in omf.read(obj):
+        if kind == 0x96:      # LNAMES: the classes DATA and STACK become CODE
+            names = []; j = 0
+            while j < len(body): names.append(body[j + 1:j + 1 + body[j]].decode()); j += 1 + body[j]
+            body = b''.join(bytes([len(n)]) + n.encode() for n in
+                            ('CODE' if n in ('DATA', 'STACK') else n for n in names))
+        elif kind == 0x98 and (body[0] >> 2) & 7 == 5:      # SEGDEF: stack combines as public
+            body = bytes([body[0] & ~0x1C | 0x08]) + body[1:]
+        records.append((kind, body))
+    out = os.path.join(work, 'obj', 'DGROUP.OBJ'); omf.write(records, out)
+    return out
+
+
 def prepare(work):
     """compile and convert every object into work/obj; returns the link order (kind, name, path)"""
     rows, ds, code, renames = tables()
@@ -284,5 +335,7 @@ def prepare(work):
     for l in open(os.path.join(src, 'LINK.LST')):
         if not l.strip() or l.startswith('#'): continue
         kind, name = l.split()
+        if kind == 'DATA':
+            order.append(('OBJ', name, data_segment(work, segment_of, renames))); continue
         order.append((kind, name, converted[name] if kind == 'OBJ' else os.path.join(src, name + '.ASM')))
     return order

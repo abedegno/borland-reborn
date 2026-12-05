@@ -15,6 +15,14 @@
 ; right only while what it points at keeps its offset.  So add data at the end of _DATA (or
 ; of _BSS), or first write every pointer into the region you change as a name.
 DGROUP		group	_DATA,_BSS,_BSSEND,_STACK
+ifdef BCCX
+; BCCX.OVY (../../../xloader) assembles this file with /dBCCX.  Its link names each function
+; a far pointer points at as BCCX reaches it (its overlay entry thunk OV@name, or its entry
+; point at a selector), and writes BCCXFAR.INC, which makes DGROUP_SEG the data selector.
+		include	BCCXFAR.INC
+else
+DGROUP_SEG	equ	<DGROUP>
+endif
 		extrn	ADD_ASM_JUMP:far
 		extrn	ADD_JUMP_18_NEXT_FRAGMENT:far
 		extrn	ADD_JUMP_18_NEXT_FRAGMENT_ALT:far
@@ -2275,7 +2283,10 @@ ENVIRONMENT_SEG	label	byte
 		db	000h,000h
 ; @0016
 PROGRAM_PSP	label	byte
-		db	000h,000h,'N',08Ch
+		db	000h,000h
+; @0018
+BSS_END_POINTER	label	word		; a near pointer to the end of _BSS
+		dw	offset DGROUP:BSS_CLEAR_END
 ; @001A
 DOS_HOST_MODE	label	byte
 		db	000h
@@ -2327,6 +2338,73 @@ STR_ASM	label	byte
 STR_OBJ	label	byte
 		db	'.obj',000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 		db	'$*$*$*',000h,001h,000h,006h,'YOM',000h
+ifdef BCCX
+; BCCX.OVY's far heap variables: the protected-mode heap (../../../xloader/pm) keeps 20h bytes
+; more here than BCC.EXE's, so everything after them is 20h higher (BUILD.H's DS_NUM).
+; @06BE
+BCCX_HEAP_UNUSED	label	byte		; no code of BCCX names these
+		db	12 dup (0)
+; @06CA
+SWAP_FILE_PREPARED	label	byte
+		db	000h,000h
+; @06CC
+HEAP_DEFAULT_OWNER_TAG	label	byte
+		db	000h,000h
+; @06CE
+HEAP_STATUS	label	byte
+		db	000h,000h
+; @06D0
+HEAP_SAVED_TOP_KEY	label	byte		; 4 bytes here, 2 in BCC.EXE
+		db	000h,000h,000h,000h
+; @06D4
+HANDLE_RING_NEWEST	label	byte
+		db	000h
+; @06D5
+HANDLE_RING_TAG_CURSOR	label	byte
+		db	002h
+; @06D6
+HANDLE_RING_UNTAG_CURSOR	label	byte
+		db	0BFh,000h
+		public	HEAP_ACTIVE_SEGMENT,HEAP_BANK0_SEGMENT,HEAP_TRACKED_NODES
+; @06D8
+HEAP_ACTIVE_SEGMENT	label	word		; the bank selector the heap code loads into DS
+		dw	0
+; @06DA
+HEAP_BANK0_SEGMENT	label	word
+		dw	0
+; @06DC
+HEAP_TRACKED_NODES	label	word
+		dw	0
+; @06DE
+HEAP_DESCRIPTOR_SEGMENTS	label	byte
+		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+		db	000h,000h,000h,000h
+; @06EE
+OWNER_TAG_BITMAP	label	byte
+		db	001h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+		db	000h,000h,000h,000h,000h,000h,000h,000h
+		public	PM_TEMP_SEL_A,PM_TEMP_SEL_B,PM_LDT_POINTER,PM_LDT_ALIAS_POINTER
+		public	DESCRIPTOR_SHADOW_ALIAS
+; @070E
+PM_TEMP_SEL_A	label	word			; two scratch selectors
+		dw	0
+; @0710
+PM_TEMP_SEL_B	label	word
+		dw	0
+; @0712
+PM_LDT_POINTER	label	dword			; far pointer to the local descriptor table
+		dd	0
+; @0716
+PM_LDT_ALIAS_POINTER	label	word
+		dw	0
+; @0718
+DESCRIPTOR_SHADOW_ALIAS	label	word
+		dw	0
+; @071A
+HEAP_CPU_TYPE	label	byte
+		db	000h
+else
 ; @06BE
 SWAP_FILE_PREPARED	label	byte
 		db	000h,000h
@@ -2360,6 +2438,7 @@ OWNER_TAG_BITMAP	label	byte
 ; @06FA
 HEAP_CPU_TYPE	label	byte
 		db	000h
+endif
 ; @06FB
 SWAP_GROW_FILE_ALLOWED	label	byte
 		db	001h
@@ -2515,7 +2594,7 @@ DATA_0B94	label	byte
 		db	000h,000h,'s',000h
 ; @0B98
 C9_TOKEN_END	label	byte
-		dw	offset DGROUP:DATA_0B94,DGROUP
+		dw	offset DGROUP:DATA_0B94,DGROUP_SEG
 ; @0B9C
 C9_TYPE_SIZES	label	byte
 		db	000h,002h,008h,004h,00Ah,004h,00Ah,006h,00Ch,00Eh,00Fh,010h
@@ -2700,31 +2779,31 @@ STR_VSN	label	byte
 		db	'$vsn',000h
 ; @0DCE
 C14_TYPE_ENCODINGS	label	byte
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:DATA_0E2C,DGROUP
-		dw	offset DGROUP:DATA_0E2F,DGROUP
-		dw	offset DGROUP:DATA_0E32,DGROUP
-		dw	offset DGROUP:DATA_0E34,DGROUP
-		dw	offset DGROUP:DATA_0E37,DGROUP
-		dw	offset DGROUP:DATA_0E39,DGROUP
-		dw	offset DGROUP:DATA_0E3C,DGROUP
-		dw	offset DGROUP:DATA_0E3E,DGROUP
-		dw	offset DGROUP:DATA_0E41,DGROUP
-		dw	offset DGROUP:DATA_0E43,DGROUP
-		dw	offset DGROUP:DATA_0E45,DGROUP
-		dw	offset DGROUP:DATA_0E47,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:DATA_0E49,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:DATA_0E4C,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
-		dw	offset DGROUP:STR_QUEST,DGROUP
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E2C,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E2F,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E32,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E34,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E37,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E39,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E3C,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E3E,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E41,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E43,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E45,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E47,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E49,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:DATA_0E4C,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
+		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
 ; @0E26
 C14_ARGUMENT_CODES	label	byte
-		dw	offset DGROUP:DATA_0E4F,DGROUP
+		dw	offset DGROUP:DATA_0E4F,DGROUP_SEG
 ; @0E2A
 STR_QUEST	label	byte
 		db	'?',000h
@@ -3026,10 +3105,10 @@ STR_DIAG_NEWLINE	label	byte
 ; @10F6
 C33_POINTER_QUALIFIERS	label	byte
 		db	000h,000h,000h,000h
-		dw	offset DGROUP:DATA_110A,DGROUP
-		dw	offset DGROUP:DATA_1110,DGROUP
-		dw	offset DGROUP:DATA_1116,DGROUP
-		dw	offset DGROUP:DATA_111C,DGROUP
+		dw	offset DGROUP:DATA_110A,DGROUP_SEG
+		dw	offset DGROUP:DATA_1110,DGROUP_SEG
+		dw	offset DGROUP:DATA_1116,DGROUP_SEG
+		dw	offset DGROUP:DATA_111C,DGROUP_SEG
 ; @110A
 DATA_110A	label	byte
 		db	' _es ',000h
@@ -3510,17 +3589,17 @@ DATA_165E	label	byte
 		dw	offset DGROUP:DATA_1F0E
 ; @16CA
 C31_KEYWORD_GROUPS	label	byte
-		dw	offset DGROUP:DATA_15F2,DGROUP
+		dw	offset DGROUP:DATA_15F2,DGROUP_SEG
 		db	016h,000h
-		dw	offset DGROUP:DATA_164A,DGROUP
+		dw	offset DGROUP:DATA_164A,DGROUP_SEG
 		db	003h,000h
-		dw	offset DGROUP:DATA_1656,DGROUP
+		dw	offset DGROUP:DATA_1656,DGROUP_SEG
 		db	002h,000h
-		dw	offset DGROUP:DATA_165E,DGROUP
+		dw	offset DGROUP:DATA_165E,DGROUP_SEG
 		db	01Bh,000h
-		dw	offset DGROUP:DATA_14FE,DGROUP
+		dw	offset DGROUP:DATA_14FE,DGROUP_SEG
 		db	'1',000h
-		dw	offset DGROUP:DATA_15C2,DGROUP
+		dw	offset DGROUP:DATA_15C2,DGROUP_SEG
 		db	00Ch,000h
 ; @16EE
 OPTION_BLOCK	label	byte
@@ -3629,50 +3708,50 @@ OPTION_UNDERSCORES	label	byte
 		db	001h,000h,000h,000h
 ; @171A
 C52_CODE_NAME_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @171E
 C52_CODE_GROUP_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1722
 C52_CODE_CLASS_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1726
 C52_DATA_NAME_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @172A
 C52_DATA_GROUP_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @172E
 C52_DATA_CLASS_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1732
 C52_BSS_NAME_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1736
 C52_BSS_GROUP_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @173A
 C52_BSS_CLASS_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @173E
 C52_FAR_NAME_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1742
 C52_FAR_GROUP_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1746
 C52_FAR_CLASS_OPTION	label	byte
-		dw	offset DGROUP:DATA_1D36,DGROUP
+		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @174A
 OPTION_OUTPUT_DIR	label	byte
-		dw	offset DGROUP:STR_EMPTY_MACRO_VALUE,DGROUP
+		dw	offset DGROUP:STR_EMPTY_MACRO_VALUE,DGROUP_SEG
 ; @174E
 OPTION_OBJECT_NAME	label	byte
 		db	000h,000h,000h,000h
-		dw	offset DGROUP:STR_EMPTY_MACRO_VALUE,DGROUP
+		dw	offset DGROUP:STR_EMPTY_MACRO_VALUE,DGROUP_SEG
 ; @1756
 INCLUDE_OPTION_TEXT_PTR	label	byte
-		dw	offset DGROUP:STR_EMPTY_MACRO_VALUE,DGROUP
+		dw	offset DGROUP:STR_EMPTY_MACRO_VALUE,DGROUP_SEG
 		db	000h,000h,000h,000h
 ; @175E
 LINK_OUTPUT_NAME	label	byte
@@ -4937,10 +5016,10 @@ C51_WINDOWS_RUNTIME	label	byte
 		dw	offset DGROUP:DATA_262F
 ; @24BC
 TASM_PROGRAM_NAME	label	byte
-		dw	offset DGROUP:DATA_2639,DGROUP
+		dw	offset DGROUP:DATA_2639,DGROUP_SEG
 ; @24C0
 C53_OPTION_PATH	label	byte
-		dw	offset DGROUP:DATA_2642,DGROUP
+		dw	offset DGROUP:DATA_2642,DGROUP_SEG
 ; @24C4
 LINKER_SWITCH_FLAGS	label	byte
 		db	000h,000h,001h,000h,000h,000h,000h,000h,000h,000h,000h
@@ -5204,17 +5283,17 @@ ASM_STATEMENT_FLAG	label	byte
 		db	000h,000h
 ; @2794
 C52_MODEL_INFO	label	byte
-		dw	offset DGROUP:DATA_2852,DGROUP
+		dw	offset DGROUP:DATA_2852,DGROUP_SEG
 		db	000h,000h
-		dw	offset DGROUP:DATA_285B,DGROUP
+		dw	offset DGROUP:DATA_285B,DGROUP_SEG
 		db	000h,000h
-		dw	offset DGROUP:DATA_2865,DGROUP
+		dw	offset DGROUP:DATA_2865,DGROUP_SEG
 		db	000h,001h
-		dw	offset DGROUP:DATA_2870,DGROUP
+		dw	offset DGROUP:DATA_2870,DGROUP_SEG
 		db	001h,000h
-		dw	offset DGROUP:DATA_287C,DGROUP
+		dw	offset DGROUP:DATA_287C,DGROUP_SEG
 		db	001h,001h
-		dw	offset DGROUP:DATA_2886,DGROUP
+		dw	offset DGROUP:DATA_2886,DGROUP_SEG
 		db	001h,001h
 ; @27B8
 PSEUDO_REGISTER_TABLE	label	byte
@@ -8327,7 +8406,8 @@ JUMP_KIND_REMAP_TABLE	label	byte
 		db	0FFh,000h
 ; @5338
 STR_SLXMUL	label	byte
-		db	':Slxmul@',000h,000h
+		dw	offset DGROUP:STR_SLXMUL+2	; read as a table of near pointers (EMITHELP.C): its first
+		db	'lxmul@',000h,000h			; entry points at the name after it
 ; @5342
 STR_N_CHKSTK	label	byte
 		db	'N_CHKSTK@',000h
@@ -8784,27 +8864,27 @@ ASM_TYPE_NAME_TABLE	label	byte
 ; @5924
 DEBUG_STATE	label	byte
 		db	0FFh,0FFh
-		dw	offset DGROUP:DATA_597A,DGROUP
-		dw	offset DGROUP:DATA_597A,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:DATA_5984,DGROUP
-		dw	offset DGROUP:DATA_598A,DGROUP
-		dw	offset DGROUP:DATA_598A,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:DATA_5984,DGROUP
-		dw	offset DGROUP:DATA_5984,DGROUP
+		dw	offset DGROUP:DATA_597A,DGROUP_SEG
+		dw	offset DGROUP:DATA_597A,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:DATA_5984,DGROUP_SEG
+		dw	offset DGROUP:DATA_598A,DGROUP_SEG
+		dw	offset DGROUP:DATA_598A,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:DATA_5984,DGROUP_SEG
+		dw	offset DGROUP:DATA_5984,DGROUP_SEG
 		db	000h,000h,000h,000h
-		dw	offset DGROUP:STR_FAR_2,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
-		dw	offset DGROUP:STR_WORD,DGROUP
+		dw	offset DGROUP:STR_FAR_2,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
+		dw	offset DGROUP:STR_WORD,DGROUP_SEG
 STR_BYTE	equ	$-1
 ; @597A
 DATA_597A	label	byte
@@ -9003,8 +9083,24 @@ CTRL_BREAK_SEEN	label	byte
 		db	2 dup (?)
 HEAP_SIZE_PARAS	label	byte
 		db	2 dup (?)
+ifdef BCCX
+; BCCX.OVY's protected-mode heap keeps 1FCh bytes more here (500, then 8 after the ring)
+BCCX_BSS_UNUSED	label	byte		; no code of BCCX names these
+		db	500 dup (?)
+endif
 HANDLE_RING_NODES	label	byte
 		db	514 dup (?)
+ifdef BCCX
+		public	PM_SEL_FREE_LIST,PM_SEL_LIMIT,PM_SEL_FREE_COUNT,PM_SEL_FIRST
+PM_SEL_FREE_LIST	label	word		; first free LDT slot (HEAPMAIN.C)
+		dw	?
+PM_SEL_LIMIT	label	word
+		dw	?
+PM_SEL_FREE_COUNT	label	word
+		dw	?
+PM_SEL_FIRST	label	word
+		dw	?
+endif
 HEAP_HOOK_CALLSITE	label	byte
 		db	4 dup (?)
 SCOPE_STACK_DEPTH	label	byte
@@ -10383,7 +10479,11 @@ _BSS		ends
 _BSSEND		segment word public 'DATA'
 		db	14 dup (0)
 BSS_CLEAR_END	label	byte
+ifdef BCCX
+		db	6 dup (0)		; 4 bytes more in BCCX.OVY
+else
 		db	2 dup (0)
+endif
 _BSSEND		ends
 _STACK		segment word stack 'STACK'
 STACK_BOTTOM	label	byte
