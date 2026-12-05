@@ -32,10 +32,11 @@ def CSB(seg):
     return CSGROUP[2] if seg[0] in CSGROUP[1] else seg[5] * 16
 def csnumber(seg, t):
     # a cs: word written as the number it is, not a label: one from code whose CS base is not
-    # known (CS_UNKNOWN segments); and, with CS_CODE_NUMBERS, one that lands on an instruction or
-    # past the end of the segment its code runs in
+    # known (CS_UNKNOWN segments); and, with CS_CODE_NUMBERS, one that lands on or inside an
+    # instruction or past the end of the segment its code runs in
     if seg[0] in spec.get('CS_UNKNOWN', ()): return True
     if not spec.get('CS_CODE_NUMBERS'): return False
+    if t not in traced and any(x + traced[x].size > t for x in range(t - 6, t) if x in traced): return True
     return t in traced or CSB(seg) == seg[5] * 16 and not seg[1] <= t < seg[2]
 SEGNAME = spec['SEGNAME']      # relocated value -> text (a segment name, or "seg sym")
 NAMES = spec.get('NAMES', {}); COMMENTS = spec.get('COMMENTS', {}); DATA = spec.get('DATA', {})
@@ -277,8 +278,30 @@ if spec.get('BYTE_MODULES'):
     for x in codeseg:
         b = x[1]
         e = max([a + traced[a].size for a in range(b - 6, b) if a in traced and a + traced[a].size > b] or [0])
+        # (and on to the end of that routine: its code runs until a return or a jump)
+        if e:
+            j = [a for a in range(b - 6, b) if a in traced and a + traced[a].size == e][0]
+            while traced[j].mnemonic not in ('ret', 'retf', 'iret', 'jmp', 'ljmp') and e in traced and e - x[5] * 16 < 16:
+                j = e; e = j + traced[j].size
         if e and e - (x[5] * 16) < 16:
             _new['%X' % (x[5] * 16)] = '%X' % e
+    # pieces a near jump or call crosses between run with one CS (the first one's): merged (the
+    # linear target, a + size + displacement, does not depend on the frame)
+    def _rel(i):
+        b0 = i.bytes[0]
+        if b0 in (0xE8, 0xE9) and len(i.bytes) == 3: return struct.unpack_from('<h', i.bytes, 1)[0]
+        if b0 == 0xEB or 0x70 <= b0 <= 0x7F or 0xE0 <= b0 <= 0xE3: return struct.unpack_from('<b', i.bytes, 1)[0]
+        if b0 == 0x0F and len(i.bytes) == 4 and 0x80 <= i.bytes[1] <= 0x8F: return struct.unpack_from('<h', i.bytes, 2)[0]
+        return None
+    _merge = {tuple(m) for m in _old.get('merge', [])}
+    for a, i in traced.items():
+        r = _rel(i)
+        if r is None: continue
+        sa, st = segof(a), segof(a + i.size + r)
+        if sa and st and sa is not st and sa[3] == 'code' and st[3] == 'code' and abs(i.size + r) < 0x8000:
+            lo, hi = sorted((sa[5] * 16, st[5] * 16))
+            _merge.add((lo, hi))
+    _new['merge'] = sorted(list(m) for m in _merge)
     if _new != _old:
         json.dump(_new, open(_bm, 'w'), indent=0, sort_keys=True)
         sys.stdout.flush(); os.execv(sys.executable, [sys.executable] + sys.argv)
@@ -313,34 +336,43 @@ if spec.get('DERIVED_NAMES'):
     # that is called, or reached through a pointer, keeps its address label: it needs a name)
     taken = set(lab.values()) | set(NAMES.values())
     named = sorted(a for a in lab if a in NAMES and a in codeitems)
-    dcnt = {}
-    for a in sorted(lab):
-        if a in NAMES or a in loc or a not in codeitems or not re.match(r'L[0-9A-F]{5}$', lab[a]): continue
-        isjump = lambda r: r in traced and (B(r)[0] in (0xEB, 0xE9) or 0x70 <= B(r)[0] <= 0x7F or 0xE0 <= B(r)[0] <= 0xE3
-                                            or B(r, 2)[0] == 0x0F and 0x80 <= B(r, 2)[1] <= 0x8F)
-        if not refs.get(a):
-            # nothing names it (an entry the trace began at): no label, unless it starts a segment
-            # (TASM's local labels run across segments: the label ends the scope before it), which
-            # is named after the routine it continues
-            if a not in SEGSTARTS: del lab[a]; continue
-            k = bisect.bisect_right(named, a) - 1
-            if k < 0: continue
-            base = NAMES[named[k]]
-            while True:
-                dcnt[base] = dcnt.get(base, 0) + 1
-                nm = '%s_%d' % (base, dcnt[base])
-                if nm not in taken: break
-            lab[a] = nm; taken.add(nm); continue
-        if not all(isjump(r) for r in refs[a]): continue   # a routine: needs a name
-        k = bisect.bisect_right(named, a) - 1
-        if k < 0 or segof(named[k]) is not segof(a) and not (segof(named[k])[0] in CSGROUP[1] and segof(a)[0] in CSGROUP[1]):
-            continue
-        base = NAMES[named[k]]
+    dcnt = {}; DERIVED_BASE = {}
+    isjump = lambda r: r in traced and (B(r)[0] in (0xEB, 0xE9) or 0x70 <= B(r)[0] <= 0x7F or 0xE0 <= B(r)[0] <= 0xE3
+                                        or B(r, 2)[0] == 0x0F and 0x80 <= B(r, 2)[1] <= 0x8F)
+    def derive(a, base):
         while True:
             dcnt[base] = dcnt.get(base, 0) + 1
             nm = '%s_%d' % (base, dcnt[base])
             if nm not in taken: break
-        lab[a] = nm; taken.add(nm)
+        lab[a] = nm; taken.add(nm); DERIVED_BASE[a] = base
+    def owner(r):
+        # the routine the code at r belongs to: the last named or derived label before it
+        cands = [x for x in DERIVED_BASE if x <= r and segof(x) is segof(r)]
+        k = bisect.bisect_right(named, r) - 1
+        if k >= 0 and segof(named[k]) is segof(r): cands.append(named[k])
+        if not cands: return None
+        x = max(cands)
+        return DERIVED_BASE.get(x) or NAMES[x]
+    for _pass in range(4):
+        for a in sorted(lab):
+            if a in NAMES or a in loc or a not in codeitems or not re.match(r'L[0-9A-F]{5}$', lab[a]): continue
+            if not refs.get(a):
+                # nothing names it (an entry the trace began at): no label, unless it starts a
+                # segment (TASM's local labels run across segments: the label ends the scope
+                # before it), which is named after the routine it continues
+                if a not in SEGSTARTS: del lab[a]; continue
+                k = bisect.bisect_right(named, a) - 1
+                if k >= 0: derive(a, NAMES[named[k]])
+                continue
+            if not all(isjump(r) for r in refs[a]): continue   # a routine: needs a name
+            k = bisect.bisect_right(named, a) - 1
+            if k >= 0 and (segof(named[k]) is segof(a) or segof(named[k])[0] in CSGROUP[1] and segof(a)[0] in CSGROUP[1]):
+                derive(a, NAMES[named[k]])
+            else:
+                # (or after the one routine every jump to it comes from: its code continued past
+                # a segment's start)
+                ows = {owner(r) for r in refs[a]}
+                if len(ows) == 1 and None not in ows: derive(a, ows.pop())
 if spec.get('THUNK_NAMES'):
     # a label whose code is only `call X` and `retf` (a far entry to a near routine) is FAR_X
     taken = set(lab.values()) | set(NAMES.values())

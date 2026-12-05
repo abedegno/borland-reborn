@@ -20,7 +20,7 @@ SPEC is an exegen spec (see exegen.py) with, in addition:
     IMAGE_ONLY optional (lo, hi): the part of the image to compare
 SPEC is read with SPEC_DIR set to its own directory, so its paths can be made from it. Work
 files go to build/gen/<spec name> of the project (two levels above SPEC_DIR)."""
-import os, re, struct, subprocess, sys
+import glob, os, re, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -127,6 +127,8 @@ def main():
     gen = os.path.join(work, 'src') if spec.get('MODULES') else os.path.join(work, 'DRAFT.ASM')
     if spec.get('MODULES'):
         os.makedirs(gen, exist_ok=True)
+        # (no module files left from a run that cut the draft into more of them)
+        for f in glob.glob(os.path.join(gen, '*.ASM')): os.remove(f)
 
     if '--check' in sys.argv:
         files = generate(spec_path, gen, fb, spec)

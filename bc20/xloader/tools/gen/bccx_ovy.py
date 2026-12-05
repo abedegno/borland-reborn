@@ -67,7 +67,8 @@ SEGS = [(n, lo, hi, k, d.replace("'OVRDATA'", "'CODE'"), f) for n, lo, hi, k, d,
 # (BYTE_MODULES), and each piece is a byte-aligned segment alone in a group, which runs with CS at
 # its paragraph as the extender's descriptor does
 BYTE_MODULES = os.path.join(R, 'build', 'gen', 'bccx_ovy_starts.json')
-_st = {int(k, 16): int(v, 16) for k, v in json.load(open(BYTE_MODULES)).items()} if os.path.exists(BYTE_MODULES) else {}
+_bmj = json.load(open(BYTE_MODULES)) if os.path.exists(BYTE_MODULES) else {}
+_st = {int(k, 16): int(v, 16) for k, v in _bmj.items() if k != 'merge'}
 SEGGROUP = {}
 _y = [k for k, x in enumerate(SEGS) if x[0].startswith('Y') and x[3] == 'code']
 for _k in _y:
@@ -76,6 +77,20 @@ for _k in _y:
     hi2 = _st.get(hi, hi) if _k + 1 in _y else hi
     SEGS[_k] = (n, lo2, hi2, kd, "segment byte public 'CODE'", f)
     SEGGROUP[n] = 'C' + n[1:]
+# pieces a near jump or call crosses between run with the first one's CS: one segment (with all
+# the pieces between them)
+_rng = sorted((a, b) for a, b in _bmj.get('merge', []))
+_spans = []
+for _a, _b in _rng:
+    if _spans and _a <= _spans[-1][1]: _spans[-1][1] = max(_spans[-1][1], _b)
+    else: _spans.append([_a, _b])
+for _a, _b in _spans:
+    _ks = [k for k in _y if SEGS[k] is not None and _a <= SEGS[k][5] * 16 <= _b and SEGS[k][0] in SEGGROUP]
+    if len(_ks) < 2: continue
+    _f = SEGS[_ks[0]]
+    SEGS[_ks[0]] = (_f[0], _f[1], SEGS[_ks[-1]][2]) + tuple(_f[3:])
+    for _k in _ks[1:]: SEGGROUP.pop(SEGS[_k][0]); SEGS[_k] = None
+SEGS = [x for x in SEGS if x is not None]
 SEGNAME = {s[5]: s[0] for s in SEGS}
 _names = [s[0] for s in SEGS]
 MODULES = [('M%02d.ASM' % (k // 12), _names[k:k + 12]) for k in range(0, len(_names), 12)]
@@ -158,6 +173,20 @@ if os.path.exists(_tx):
         if _a not in NAMES and _nm not in set(NAMES.values()):
             NAMES[_a] = _nm
             if _cm: COMMENTS[_a] = _cm
+
+# (the heap's cs: words, whose CS base is not known, land inside other routines: written as
+# numbers when they land on an instruction or outside the segment)
+CS_CODE_NUMBERS = True
+# and the routines no match finds, chosen by hand (bccx_ovy_names.tsv)
+for _l in open(os.path.join(SPEC_DIR, 'bccx_ovy_names.tsv')):
+    _p = _l.rstrip('\n').split('\t')
+    if len(_p) < 2 or _p[0].startswith('#'): continue
+    _a = int(_p[0], 16)
+    for _k in [k for k, v in NAMES.items() if v == _p[1] and k != _a]: del NAMES[_k]
+    if _p[2:3] == ['data']: CODEDATA.append((_a, int(_p[3], 16)))   # (data, with its end)
+    else: ENTRIES.append(_a)
+    NAMES[_a] = _p[1]
+ENTRIES = [a for a in ENTRIES if not any(lo <= a < hi for lo, hi in CODEDATA)]
 
 # address labels inside named routines are named after them (exegen DERIVED_NAMES)
 DERIVED_NAMES = True

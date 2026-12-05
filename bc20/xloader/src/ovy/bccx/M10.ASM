@@ -1,399 +1,317 @@
 	.286p
 	locals
-C0D1D0	group	Y0D1D0
-C0D200	group	Y0D200
-C0D240	group	Y0D240
-C0D270	group	Y0D270
-C0D2A0	group	Y0D2A0
-C0D300	group	Y0D300
-C0D370	group	Y0D370
-C0D3A0	group	Y0D3A0
-C0D3E0	group	Y0D3E0
-C0D480	group	Y0D480
-C0D4B0	group	Y0D4B0
-C0D520	group	Y0D520
+C0DA40	group	Y0DA40
+C0DA70	group	Y0DA70
+C0DAE0	group	Y0DAE0
+C0DB10	group	Y0DB10
+C0DB80	group	Y0DB80
+C0DBB0	group	Y0DBB0
+C0DBF0	group	Y0DBF0
+C0DC80	group	Y0DC80
+C0DCC0	group	Y0DCC0
+C0DD00	group	Y0DD00
+C0DD70	group	Y0DD70
+C0DDA0	group	Y0DDA0
 
-Y0D1D0	segment byte public 'CODE'
-	assume	cs:C0D1D0
-	db	3, 1Eh, 0	;@0D1D1
-BCC_STMT_BUILD:	int	3Fh	;@0D1D4
-	dw	147h	;@0D1D6
+Y0DA40	segment byte public 'CODE'
+	assume	cs:C0DA40
+	db	3Eh, 2, 0	;@0DA41
+RESTORE_RESERVED_REGISTERS:	int	3Fh	;@0DA44
+	dw	253h	;@0DA46
 	db	0
-STBEGIN:	int	3Fh	;@0D1D9
-	dw	1CF8h	;@0D1DB
+BLOCK_FREE_REGISTERS:	int	3Fh	;@0DA49
+	dw	28Ah	;@0DA4B
 	db	0
-STINIT:	int	3Fh	;@0D1DE
-	dw	1F8Fh	;@0D1E0
+IS_LONG_MEM_PAIR:	int	3Fh	;@0DA4E
+	dw	3BEh	;@0DA50
 	db	0
-BCC_STATEMENT_MAIN:	int	3Fh	;@0D1E3
-	dw	0	;@0D1E5
+REGISTER_HINT_CODE:	int	3Fh	;@0DA53
+	dw	2B7h	;@0DA55
 	db	0
-_REPORT_AND_SKIP:	int	3Fh	;@0D1E8
-	dw	0EEFh	;@0D1EA
+MAP_SEGMENTS_MARK_OPERANDS:	int	3Fh	;@0DA58
+	dw	418h	;@0DA5A
 	db	0
-BCC_STMT_ADD_FIELD:	int	3Fh	;@0D1ED
-	dw	1D24h	;@0D1EF
+FREE_REGISTER_MASK:	int	3Fh	;@0DA5D
+	dw	267h	;@0DA5F
 	db	0
-BCC_STMT_BIND_FIELD:	int	3Fh	;@0D1F2
-	dw	1C5Dh	;@0D1F4
+OP3_REGISTER_HINT:	int	3Fh	;@0DA62
+	dw	2D3h	;@0DA64
 	db	0
-	db	9 dup (0)	;@0D1F7
-Y0D1D0	ends
+IS_OP_97_98_OR_LONG_PAIR:	int	3Fh	;@0DA67
+	dw	330h	;@0DA69
+	db	0
+ALL_REGISTERS_MASK:	int	3Fh	;@0DA6C
+	db	0A7h, 2	;@0DA6E
+Y0DA40	ends
 
-Y0D200	segment byte public 'CODE'
-	assume	cs:C0D200
-	db	0CDh, 3Fh, 0, 0, 20h, 0EFh, 3, 0, 0D3h, 2Eh, 68h, 1, 0Eh, 0, 0	;@0D200
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-TYPECHECK_OPERATOR:	int	3Fh	;@0D220
-	dw	1E42h	;@0D222
+Y0DA70	segment byte public 'CODE'
+	assume	cs:C0DA70
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DA70
+	db	50h, 31h, 5, 0, 34h, 5, 0Ah, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0
+ASSIGN_REGISTER_VARIABLES:	int	3Fh	;@0DAA0
+	dw	0	;@0DAA2
 	db	0
-PARSE_CONSTANT_EXPR:	int	3Fh	;@0D225
-	dw	0DB0h	;@0D227
+RELEASE_VARIABLE_TABLE:	int	3Fh	;@0DAA5
+	dw	4FAh	;@0DAA7
 	db	0
-PARSE_EXPRESSION:	int	3Fh	;@0D22A
-	dw	0	;@0D22C
+FIND_OR_ADD_VARIABLE:	int	3Fh	;@0DAAA
+	dw	3D5h	;@0DAAC
 	db	0
-STBIN9:	int	3Fh	;@0D22F
-	dw	2E97h	;@0D231
+	db	0, 0CDh, 3Fh, 0, 0, 90h, 36h, 5, 0, 29h, 16h, 34h, 0, 4, 0, 0	;@0DAAF
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 90h
+	db	0Dh, 0
+GET_ASSIGNED_REGISTER:	int	3Fh	;@0DAD5
+	dw	928h	;@0DAD7
 	db	0
-STBIN10:	int	3Fh	;@0D234
-	dw	2EBCh	;@0D236
+HIGH_BIT_INDEX:	int	3Fh	;@0DADA
+	dw	1596h	;@0DADC
 	db	0
-PARSE_TYPE_NAME_PAREN:	int	3Fh	;@0D239
-	dw	0D31h	;@0D23B
-	db	0
-IS_ADDRESSABLE_EXPR:	int	3Fh	;@0D23E
-Y0D200	ends
+	int	3Fh	;@0DADF
+Y0DA70	ends
 
-Y0D240	segment byte public 'CODE'
-	assume	cs:C0D240
-	db	1Eh, 2Dh, 0	;@0D240
-STCVTD:	int	3Fh	;@0D243
-	dw	1DAFh	;@0D245
-	db	0
-STCVTA:	int	3Fh	;@0D248
-	dw	1BF7h	;@0D24A
-	db	0
-APPLY_BASED_POINTER_C:	int	3Fh	;@0D24D
-	dw	2DEFh	;@0D24F
-	db	0
-STASSIGN:	int	3Fh	;@0D252
-	dw	1179h	;@0D254
-	db	0
-STCVT8:	int	3Fh	;@0D257
-	dw	1BACh	;@0D259
-	db	0
-STBIN3:	int	3Fh	;@0D25C
-	dw	2ABFh	;@0D25E
-	db	0
-STCVTC:	int	3Fh	;@0D261
-	dw	1D46h	;@0D263
-	db	0
-	db	0Ah dup (0)	;@0D266
-Y0D240	ends
+Y0DAE0	segment byte public 'CODE'
+	assume	cs:C0DAE0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0F0h	;@0DAE1
+	db	4Ch, 5, 0, 0Ah, 0Ah, 6Ch, 0, 14h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0DAE0	ends
 
-Y0D270	segment byte public 'CODE'
-	assume	cs:C0D270
-	db	0CDh, 3Fh, 0, 0, 0B0h, 1Fh, 4, 0, 7Bh, 0, 8, 0, 2, 0, 0, 0, 0	;@0D270
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-PARSE_PP_IF_EXPRESSION:	int	3Fh	;@0D290
-	dw	0	;@0D292
+Y0DB10	segment byte public 'CODE'
+	assume	cs:C0DB10
+EMIT_SAVED_REG_PUSHES:	int	3Fh	;@0DB10
+	dw	990h	;@0DB12
 	db	0
-FIND_NAMED_FUNCTION:	int	3Fh	;@0D295
-	dw	0Eh	;@0D297
+RELEASE_POOLED_NODE:	int	3Fh	;@0DB15
+	dw	670h	;@0DB17
 	db	0
-	db	6 dup (0)	;@0D29A
-Y0D270	ends
+POP_EVAL_STACK_OPERANDS:	int	3Fh	;@0DB1A
+	dw	844h	;@0DB1C
+	db	0
+RESOLVE_STACK_BALANCE:	int	3Fh	;@0DB1F
+	dw	4E7h	;@0DB21
+	db	0
+SPILL_EVAL_STACK_TO_TEMPS:	int	3Fh	;@0DB24
+	dw	6F4h	;@0DB26
+	db	0
+EMIT_SAVED_REG_POPS:	int	3Fh	;@0DB29
+	dw	9B2h	;@0DB2B
+	db	0
+REMAP_JUMP_KIND:	int	3Fh	;@0DB2E
+	dw	97Dh	;@0DB30
+	db	0
+PUSH_EVAL_STACK:	int	3Fh	;@0DB33
+	dw	8D5h	;@0DB35
+	db	0
+GEN_FLOAT_POSTINC_DEC:	int	3Fh	;@0DB38
+	dw	25Ch	;@0DB3A
+	db	0
+PUSH_FLOAT_ARGUMENT:	int	3Fh	;@0DB3D
+	dw	1D2h	;@0DB3F
+	db	0
+FPU_STORE_NODE_6C:	int	3Fh	;@0DB42
+	dw	199h	;@0DB44
+	db	0
+EMIT_FPU_OP_ON_OPERAND:	int	3Fh	;@0DB47
+	dw	8FBh	;@0DB49
+	db	0
+SWAP_OPERAND_OPCODE:	int	3Fh	;@0DB4C
+	dw	38h	;@0DB4E
+	db	0
+RESET_TEMP_POOL:	int	3Fh	;@0DB51
+	dw	61Ch	;@0DB53
+	db	0
+EMIT_FLOAT_CONSTANT:	int	3Fh	;@0DB56
+	dw	34Ah	;@0DB58
+	db	0
+GEN_FPU_BINARY_OP:	int	3Fh	;@0DB5B
+	dw	7Ch	;@0DB5D
+	db	0
+FPU_STACK_OPERAND_OR_ZERO:	int	3Fh	;@0DB60
+	dw	763h	;@0DB62
+	db	0
+ACQUIRE_POOLED_NODE:	int	3Fh	;@0DB65
+	dw	633h	;@0DB67
+	db	0
+GEN_FPU_COMPARE:	int	3Fh	;@0DB6A
+	dw	0D4h	;@0DB6C
+	db	0
+FLOAT_TEMP_NODE:	int	3Fh	;@0DB6F
+	dw	68Fh	;@0DB71
+	db	0
+	db	0Ch dup (0)	;@0DB74
+Y0DB10	ends
 
-Y0D2A0	segment byte public 'CODE'
-	assume	cs:C0D2A0
-	db	0CDh, 3Fh, 0, 0, 40h, 20h, 4, 0, 4Ah, 19h, 4Ch, 0, 5, 0, 0, 0	;@0D2A0
+Y0DB80	segment byte public 'CODE'
+	assume	cs:C0DB80
+	db	0CDh, 3Fh, 0, 0, 70h, 57h, 5, 0, 0B5h, 11h, 10h, 1, 6, 0, 0, 0	;@0DB80
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-LOG2_POWER_OF_TWO:	int	3Fh	;@0D2C0
-	dw	164Bh	;@0D2C2
+EMIT_PROLOGUE:	int	3Fh	;@0DBA0
+	dw	5E7h	;@0DBA2
 	db	0
-NARROW_FAR_POINTER:	int	3Fh	;@0D2C5
-	dw	16A0h	;@0D2C7
+EMIT_EPILOGUE:	int	3Fh	;@0DBA5
+	dw	0A16h	;@0DBA7
 	db	0
-FOLD_CONSTANT_NODE:	int	3Fh	;@0D2CA
-	dw	0A26h	;@0D2CC
+ASSIGN_PARAM_OFFSETS:	int	3Fh	;@0DBAA
+	dw	0F0Fh	;@0DBAC
 	db	0
-FOLD_EXPRESSION:	int	3Fh	;@0D2CF
-	dw	2E2h	;@0D2D1
-	db	0
-	int	3Fh	;@0D2D4
-	dw	0	;@0D2D6
-	db	0
-	db	0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0F0h, 39h, 4, 0, 7Bh, 0Eh	;@0D2D9
-	db	4Ah, 0, 17h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0
-Y0D2A0	ends
+ASSIGN_LOCAL_OFFSETS:	int	3Fh	;@0DBAF
+Y0DB80	ends
 
-Y0D300	segment byte public 'CODE'
-	assume	cs:C0D300
-SET_SYMBOL_FLAG_20:	int	3Fh	;@0D300
-	dw	0D95h	;@0D302
+Y0DBB0	segment byte public 'CODE'
+	assume	cs:C0DBB0
+	db	63h, 0Dh, 0	;@0DBB1
+CLEAR_VARIABLE_TABLE:	int	3Fh	;@0DBB4
+	dw	0D4Dh	;@0DBB6
 	db	0
-BUILD_SYMBOL_OPERAND:	int	3Fh	;@0D305
-	dw	0B87h	;@0D307
+COMPUTE_PARAMS_SIZE:	int	3Fh	;@0DBB9
+	dw	0EA2h	;@0DBBB
 	db	0
-LOOKUP_SYMBOL:	int	3Fh	;@0D30A
-	dw	43h	;@0D30C
+	db	0, 0, 0CDh, 3Fh, 0, 0, 40h, 6Ah, 5, 0, 79h, 1, 6, 0, 4, 0, 0, 0	;@0DBBE
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+FIND_NODE_BY_SERIAL:	int	3Fh	;@0DBE0
+	dw	14Bh	;@0DBE2
 	db	0
-GET_SYMBOL_WORD_10:	int	3Fh	;@0D30F
-	dw	0E42h	;@0D311
+CLONE_NODE_KEEP_SERIAL:	int	3Fh	;@0DBE5
+	dw	57h	;@0DBE7
 	db	0
-LOOKUP_MEMBER:	int	3Fh	;@0D314
-	dw	8F5h	;@0D316
+CLONE_NODE_NEW_SERIAL:	int	3Fh	;@0DBEA
+	dw	0C5h	;@0DBEC
 	db	0
-SET_SYMBOL_OFFSET:	int	3Fh	;@0D319
-	dw	0DD3h	;@0D31B
-	db	0
-WARN_UNUSED_SYMBOLS:	int	3Fh	;@0D31E
-	dw	771h	;@0D320
-	db	0
-SET_SYMBOL_SEGMENT:	int	3Fh	;@0D323
-	dw	0DEAh	;@0D325
-	db	0
-SET_SYMBOL_WORD_10:	int	3Fh	;@0D328
-	dw	0E01h	;@0D32A
-	db	0
-GET_SYMBOL_KIND:	int	3Fh	;@0D32D
-	dw	0E18h	;@0D32F
-	db	0
-GET_SYMBOL_TYPE:	int	3Fh	;@0D332
-	dw	0E2Eh	;@0D334
-	db	0
-GET_STRING_LITERAL_SYMBOL:	int	3Fh	;@0D337
-	dw	0E73h	;@0D339
-	db	0
-GET_SYMBOL_OFFSET:	int	3Fh	;@0D33C
-	dw	0DABh	;@0D33E
-	db	0
-SET_SYMBOL_SEGMENT_FLAGGED:	int	3Fh	;@0D341
-	dw	0E56h	;@0D343
-	db	0
-BCC_STMT_FIND2:	int	3Fh	;@0D346
-	dw	0DDh	;@0D348
-	db	0
-DECLARE_NAMED_GLOBAL:	int	3Fh	;@0D34B
-	dw	0C84h	;@0D34D
-	db	0
-SYMBOL_ELEMENT_KIND:	int	3Fh	;@0D350
-	dw	0D68h	;@0D352
-	db	0
-GET_SYMBOL_SEGMENT:	int	3Fh	;@0D355
-	dw	0DBFh	;@0D357
-	db	0
-DECLARE_SYMBOL:	int	3Fh	;@0D35A
-	dw	16Bh	;@0D35C
-	db	0
-ADD_STRUCT_MEMBER:	int	3Fh	;@0D35F
-	dw	0AF5h	;@0D361
-	db	0
-CREATE_SCOPE:	int	3Fh	;@0D364
-	dw	0	;@0D366
-	db	0
-WARN_USE_BEFORE_ASSIGN:	int	3Fh	;@0D369
-	dw	0D3Bh	;@0D36B
-	db	0
-DECLARE_UNNAMED_SYMBOL:	int	3Fh	;@0D36E
-Y0D300	ends
+	int	3Fh	;@0DBEF
+Y0DBB0	ends
 
-Y0D370	segment byte public 'CODE'
-	assume	cs:C0D370
-	db	1Bh, 0Dh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh	;@0D370
-	db	0, 0, 0C0h, 48h, 4, 0, 4Fh, 18h, 52h, 1, 3, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-Y0D370	ends
+Y0DBF0	segment byte public 'CODE'
+	assume	cs:C0DBF0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0D0h	;@0DBF1
+	db	6Bh, 5, 0, 0F3h, 9, 10h, 0, 0Dh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0
+EMIT_INSN_STACK_REG:	int	3Fh	;@0DC20
+	dw	19h	;@0DC22
+	db	0
+EMIT_INSN_NO_OPERANDS:	int	3Fh	;@0DC25
+	dw	0	;@0DC27
+	db	0
+EMIT_INSN_NODE:	int	3Fh	;@0DC2A
+	dw	0C2h	;@0DC2C
+	db	0
+EMIT_INSN_REG:	int	3Fh	;@0DC2F
+	dw	0A3h	;@0DC31
+	db	0
+EMIT_INSN_LOCAL:	int	3Fh	;@0DC34
+	dw	1FAh	;@0DC36
+	db	0
+EMIT_INSN_REG_STACK:	int	3Fh	;@0DC39
+	dw	5Eh	;@0DC3B
+	db	0
+EMIT_INSN_NODE_IMM:	int	3Fh	;@0DC3E
+	dw	1D7h	;@0DC40
+	db	0
+EMIT_INSN_NODE_NODE:	int	3Fh	;@0DC43
+	dw	1B6h	;@0DC45
+	db	0
+EMIT_INSN_NODE_REG:	int	3Fh	;@0DC48
+	dw	193h	;@0DC4A
+	db	0
+EMIT_INSN_REG_IMM:	int	3Fh	;@0DC4D
+	dw	16Eh	;@0DC4F
+	db	0
+EMIT_INSN_REG_NODE:	int	3Fh	;@0DC52
+	dw	132h	;@0DC54
+	db	0
+EMIT_INSN_REG_REG:	int	3Fh	;@0DC57
+	dw	0DFh	;@0DC59
+	db	0
+INVERT_JUMP_KIND:	int	3Fh	;@0DC5C
+	dw	9E3h	;@0DC5E
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0E0h	;@0DC61
+	db	75h, 5, 0, 9, 12h, 0AAh, 0, 1, 0, 0, 0
+Y0DBF0	ends
 
-Y0D3A0	segment byte public 'CODE'
-	assume	cs:C0D3A0
-PARSE_BLOCK_BODY:	int	3Fh	;@0D3A0
-	dw	0	;@0D3A2
-	db	0
-CHECK_EXPRESSION_EFFECT:	int	3Fh	;@0D3A5
-	dw	14C3h	;@0D3A7
-	db	0
-MARK_SYMBOLS_REFERENCED:	int	3Fh	;@0D3AA
-	dw	15CCh	;@0D3AC
-	db	0
-	db	0, 0CDh, 3Fh, 0, 0, 80h, 62h, 4, 0, 89h, 0Fh, 34h, 0, 0Fh, 0, 0	;@0D3AF
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-NEW_REAL_CONSTANT_NODE:	int	3Fh	;@0D3D0
-	dw	1E3h	;@0D3D2
-	db	0
-NEW_EXPR_LEAF:	int	3Fh	;@0D3D5
-	dw	94h	;@0D3D7
-	db	0
-NEW_EXPR_NODE:	int	3Fh	;@0D3DA
-	dw	24h	;@0D3DC
-	db	0
-EXPAND_COMPOUND_ASSIGN:	int	3Fh	;@0D3DF
-Y0D3A0	ends
+Y0DC80	segment byte public 'CODE'
+	assume	cs:C0DC80
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DC80
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0A0h, 88h
+	db	5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0
+Y0DC80	ends
 
-Y0D3E0	segment byte public 'CODE'
-	assume	cs:C0D3E0
-	db	30h, 0Bh, 0	;@0D3E1
-NARROW_INTEGER_EXPR:	int	3Fh	;@0D3E4
-	dw	0AA4h	;@0D3E6
-	db	0
-SEG_PTR_FROM_FAR_ADJUST:	int	3Fh	;@0D3E9
-	dw	0EFEh	;@0D3EB
-	db	0
-IS_ADDRESSABLE_NODE:	int	3Fh	;@0D3EE
-	dw	0AFBh	;@0D3F0
-	db	0
-EXPR_POOL_IS_RESET:	int	3Fh	;@0D3F3
-	dw	0	;@0D3F5
-	db	0
-RESET_EXPR_POOL:	int	3Fh	;@0D3F8
-	dw	13h	;@0D3FA
-	db	0
-NEW_CONSTANT_EXPR:	int	3Fh	;@0D3FD
-	dw	175h	;@0D3FF
-	db	0
-NEW_BITFIELD_NODE:	int	3Fh	;@0D402
-	dw	248h	;@0D404
-	db	0
-NEW_EXPR_NODE_MODE:	int	3Fh	;@0D407
-	dw	103h	;@0D409
-	db	0
-TREE_HAS_SIDE_EFFECTS:	int	3Fh	;@0D40C
-	dw	0E3Dh	;@0D40E
-	db	0
-CONVERT_EXPRESSION_TYPE:	int	3Fh	;@0D411
-	dw	2A9h	;@0D413
-	db	0
-EXPAND_POST_INC_DEC:	int	3Fh	;@0D416
-	dw	0B88h	;@0D418
-	db	0
-	db	0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 50h, 72h, 4, 0, 46h, 0Dh, 7Ah	;@0D41B
-	db	0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-BCC_STMT_BEGIN:	int	3Fh	;@0D440
-	dw	60h	;@0D442
-	db	0
-BCC_STMT_BIND_TYPE:	int	3Fh	;@0D445
-	dw	983h	;@0D447
-	db	0
-PARSE_PARAMETER_LIST:	int	3Fh	;@0D44A
-	dw	5E6h	;@0D44C
-	db	0
-PARSE_PARAM_DECLARATOR:	int	3Fh	;@0D44F
-	dw	31h	;@0D451
-	db	0
-PARSE_ABSTRACT_DECLARATOR:	int	3Fh	;@0D454
-	dw	51h	;@0D456
-	db	0
-PTR_TYPE_FOR_MODIFIER:	int	3Fh	;@0D459
-	dw	0C79h	;@0D45B
-	db	0
-BUILD_FUNCTION_TYPE:	int	3Fh	;@0D45E
-	dw	0BE9h	;@0D460
-	db	0
-IS_BARE_DECLARATOR:	int	3Fh	;@0D463
-	dw	0BCCh	;@0D465
-	db	0
-BCC_STMT_DECL_NEW:	int	3Fh	;@0D468
-	dw	0	;@0D46A
-	db	0
-	db	0, 0, 0, 0CDh, 3Fh, 0, 0, 20h, 80h, 4, 0, 30h, 0, 0, 0, 1, 0, 0	;@0D46D
-	db	0
-Y0D3E0	ends
+Y0DCC0	segment byte public 'CODE'
+	assume	cs:C0DCC0
+	db	0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh	;@0DCC0
+	db	0, 0, 0B0h, 88h, 5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0
+Y0DCC0	ends
 
-Y0D480	segment byte public 'CODE'
-	assume	cs:C0D480
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0D480
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 60h, 80h
-	db	4, 0, 0Bh, 0Bh, 3Ah, 0, 14h, 0, 0, 0
-Y0D480	ends
+Y0DD00	segment byte public 'CODE'
+	assume	cs:C0DD00
+	db	0CDh, 3Fh, 0, 0, 0C0h, 88h, 5, 0, 6Dh, 1Eh, 58h, 1, 7, 0, 0, 0	;@0DD00
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+TRY_PCH_LOAD:	int	3Fh	;@0DD20
+	dw	1DBAh	;@0DD22
+	db	0
+SAVE_WARNING_SWITCH:	int	3Fh	;@0DD25
+	dw	18EDh	;@0DD27
+	db	0
+ADD_PCH_DEPENDENCY:	int	3Fh	;@0DD2A
+	dw	0	;@0DD2C
+	db	0
+CONTEXT_DIAGNOSTIC:	int	3Fh	;@0DD2F
+	dw	192Bh	;@0DD31
+	db	0
+SAVE_OPTION_STRING:	int	3Fh	;@0DD34
+	dw	1935h	;@0DD36
+	db	0
+REPLAY_PREAMBLE:	int	3Fh	;@0DD39
+	dw	1A23h	;@0DD3B
+	db	0
+INIT_PCH_STATE:	int	3Fh	;@0DD3E
+	dw	1CFAh	;@0DD40
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 90h, 0A8h	;@0DD43
+	db	5, 0, 0BEh, 0Bh, 0BCh, 0, 0Ah, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0
+Y0DD00	ends
 
-Y0D4B0	segment byte public 'CODE'
-	assume	cs:C0D4B0
-	db	10h dup (0)	;@0D4B0
-NEW_ARRAY_TYPE:	int	3Fh	;@0D4C0
-	dw	11h	;@0D4C2
+Y0DD70	segment byte public 'CODE'
+	assume	cs:C0DD70
+REWRITE_FOR_REFERENCE_BIND:	int	3Fh	;@0DD70
+	dw	0A90h	;@0DD72
 	db	0
-NEW_STRUCT_TYPE:	int	3Fh	;@0D4C5
-	dw	1B0h	;@0D4C7
+CONVERT_DERIVED_TO_BASE:	int	3Fh	;@0DD75
+	dw	35Dh	;@0DD77
 	db	0
-NEW_POINTER_TYPE:	int	3Fh	;@0D4CA
-	dw	15Eh	;@0D4CC
+GET_BASE_OFFSET:	int	3Fh	;@0DD7A
+	dw	81Eh	;@0DD7C
 	db	0
-RESERVE_ARRAY_STORAGE:	int	3Fh	;@0D4CF
-	dw	830h	;@0D4D1
+CONVERT_BASE_TO_DERIVED:	int	3Fh	;@0DD7F
+	dw	4A1h	;@0DD81
 	db	0
-GET_TYPE_KIND:	int	3Fh	;@0D4D4
-	dw	0AA2h	;@0D4D6
+CONSTRUCT_TEMP_OBJECT:	int	3Fh	;@0DD84
+	dw	8C0h	;@0DD86
 	db	0
-ALLOC_ARRAY_SEGMENTS:	int	3Fh	;@0D4D9
-	dw	7EAh	;@0D4DB
+MAKE_REFERENCE:	int	3Fh	;@0DD89
+	dw	68h	;@0DD8B
 	db	0
-NEW_FUNCTION_TYPE:	int	3Fh	;@0D4DE
-	dw	10Eh	;@0D4E0
+ADJUST_MEMBER_FUNC_PTR_BASE:	int	3Fh	;@0DD8E
+	dw	59Bh	;@0DD90
 	db	0
-GET_TYPE_QUALIFIERS:	int	3Fh	;@0D4E3
-	dw	0A7Ch	;@0D4E5
+ADJUST_NODE_BASE_OFFSET:	int	3Fh	;@0DD93
+	dw	730h	;@0DD95
 	db	0
-TYPE_ALIGNMENT_OR_HUGE_PAD:	int	3Fh	;@0D4E8
-	dw	9F3h	;@0D4EA
+DEREF_REFERENCE_EXPR:	int	3Fh	;@0DD98
+	dw	0F4h	;@0DD9A
 	db	0
-GET_TYPE_FLAGS:	int	3Fh	;@0D4ED
-	dw	0A45h	;@0D4EF
-	db	0
-GET_TYPE_FLAGS_ALT:	int	3Fh	;@0D4F2
-	dw	0A8Fh	;@0D4F4
-	db	0
-COUNT_PARAMETERS:	int	3Fh	;@0D4F7
-	dw	0AB5h	;@0D4F9
-	db	0
-SIZE_OF_TYPE_CHECKED:	int	3Fh	;@0D4FC
-	dw	1EBh	;@0D4FE
-	db	0
-IS_BASED_POINTER:	int	3Fh	;@0D501
-	dw	0A58h	;@0D503
-	db	0
-TYPE_RECORDS_COMPATIBLE:	int	3Fh	;@0D506
-	dw	321h	;@0D508
-	db	0
-BCC_INTEGER_COERCE:	int	3Fh	;@0D50B
-	dw	60Fh	;@0D50D
-	db	0
-RESERVE_ARRAY_REMAINDER:	int	3Fh	;@0D510
-	dw	927h	;@0D512
-	db	0
-ADVANCE_IF_SEGMENT_FULL:	int	3Fh	;@0D515
-	dw	900h	;@0D517
-	db	0
-KIND_TIMES_10:	int	3Fh	;@0D51A
-	dw	0	;@0D51C
-	db	0
-MAKE_ENUM_TYPE:	int	3Fh	;@0D51F
-Y0D4B0	ends
+IS_OBJECT_RVALUE:	int	3Fh	;@0DD9D
+	db	8Fh	;@0DD9F
+Y0DD70	ends
 
-Y0D520	segment byte public 'CODE'
-	assume	cs:C0D520
-	db	0CDh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0D521
-	db	0B0h, 8Bh, 4, 0, 61h, 13h, 8Eh, 1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-EMIT_OBJ_SYMBOLS:	int	3Fh	;@0D550
-	dw	0	;@0D552
-	db	0
-EMIT_LOCALS_DEBUG_INFO:	int	3Fh	;@0D555
-	dw	0F74h	;@0D557
-	db	0
-WRITE_LINKER_NAME:	int	3Fh	;@0D55A
-	dw	0BD7h	;@0D55C
-	db	0
-EMIT_SCOPE_DEBUG_INFO:	int	3Fh	;@0D55F
-	dw	0D03h	;@0D561
-	db	0
-BCC_DEBUG_VALUE_MARK:	int	3Fh	;@0D564
-	dw	0CD5h	;@0D566
-	db	0
-EMIT_GLOBALS_DEBUG_INFO:	int	3Fh	;@0D569
-	dw	10CEh	;@0D56B
-	db	0
-	db	0, 0	;@0D56E
-Y0D520	ends
+Y0DDA0	segment byte public 'CODE'
+	assume	cs:C0DDA0
+	db	9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DDA0
+	db	10h, 0B5h, 5, 0, 50h, 0Ch, 0E0h, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0DDA0	ends
 	end

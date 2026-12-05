@@ -1,332 +1,391 @@
 	.286p
 	locals
-	public	L0AB74
-C0AB10	group	Y0AB10
-C0AB70	group	Y0AB70
-C0ABC0	group	Y0ABC0
-C0ABF0	group	Y0ABF0
-C0AC80	group	Y0AC80
-C0ACB0	group	Y0ACB0
-C0ACD0	group	Y0ACD0
-C0ACF0	group	Y0ACF0
-C0AD10	group	Y0AD10
-C0AD90	group	Y0AD90
-C0ADB0	group	Y0ADB0
-C0AE20	group	Y0AE20
-S025F	segment at 25Fh
-	org	4
-PM_0AE24	label	far
-S025F	ends
-S029F	segment at 29Fh
-	org	33h
-PM_0AEF3	label	far
-S029F	ends
-	extrn	L0B040:far
-	extrn	L181B0:byte
+C0BD30	group	Y0BD30
+C0BD80	group	Y0BD80
+C0BE20	group	Y0BE20
+C0BEC0	group	Y0BEC0
+C0BEF0	group	Y0BEF0
+C0BF60	group	Y0BF60
+C0BF90	group	Y0BF90
+C0BFD0	group	Y0BFD0
+C0C040	group	Y0C040
+C0C080	group	Y0C080
+C0C0B0	group	Y0C0B0
+C0C0F0	group	Y0C0F0
 
-Y0AB10	segment byte public 'CODE'
-	assume	cs:C0AB10
-	db	8Ch, 46h, 0FEh, 89h, 5Eh, 0FCh, 0EBh, 6, 0FFh, 46h, 0FCh, 0FFh	;@0AB10
-	db	46h, 0F8h, 0C4h, 5Eh, 0FCh, 26h, 8Ah, 7, 0C4h, 5Eh, 0F8h, 26h
-	db	3Ah, 7, 74h, 0ECh, 0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 75h, 33h
-	db	0C4h, 5Eh, 0F8h, 26h, 80h, '?=u*', 0FFh, 46h, 0F8h, 0BEh, 6Ah
-	db	8Dh, 0EBh, 0Ch, 0C4h, 5Eh, 0F8h, 26h, 8Ah, 7, 88h, 4, 0FFh, 46h
-	db	0F8h, 46h, 0C4h, 5Eh, 0F8h, 26h, 80h, 3Fh, 0, 75h, 0EBh, 0C6h
-	db	4, 0, 0B8h, 6Ah, 8Dh, 8Ch, 0DAh, 0EBh, 1Fh, 0FFh, 46h, 0F8h, 0C4h
-	db	5Eh, 0F8h, 26h, 80h, 3Fh, 0, 75h
-Y0AB10	ends
+Y0BD30	segment byte public 'CODE'
+	assume	cs:C0BD30
+	db	10h dup (0)	;@0BD30
+FINISH_FUNCTION_STATE:	int	3Fh	;@0BD40
+	dw	0BAh	;@0BD42
+	db	0
+SET_STREAM:	int	3Fh	;@0BD45
+	dw	5ACh	;@0BD47
+	db	0
+APPEND_EXPRESSION_BLOCK:	int	3Fh	;@0BD4A
+	dw	338h	;@0BD4C
+	db	0
+MAKE_EXPRESSION_BLOCK:	int	3Fh	;@0BD4F
+	dw	2E6h	;@0BD51
+	db	0
+APPEND_SCOPE_EXIT_BLOCK:	int	3Fh	;@0BD54
+	dw	128h	;@0BD56
+	db	0
+START_FUNCTION_STATE:	int	3Fh	;@0BD59
+	dw	15h	;@0BD5B
+	db	0
+SPLICE_STATEMENT_CHAIN:	int	3Fh	;@0BD5E
+	dw	387h	;@0BD60
+	db	0
+APPEND_SCOPE_ENTER_BLOCK:	int	3Fh	;@0BD63
+	dw	0D7h	;@0BD65
+	db	0
+REGISTER_SYMBOL_VARIABLE:	int	3Fh	;@0BD68
+	dw	4FCh	;@0BD6A
+	db	0
+EMIT_ZERO_BYTES:	int	3Fh	;@0BD6D
+	dw	5C1h	;@0BD6F
+	db	0
+APPEND_BLOCK_IF_NONZERO:	int	3Fh	;@0BD72
+	dw	44Ah	;@0BD74
+	db	0
+NEW_LABEL_IF_ENABLED:	int	3Fh	;@0BD77
+	dw	0	;@0BD79
+	db	0
+SET_SWITCH_INFO_IF_ENABLED:	int	3Fh	;@0BD7C
+	db	9Ah, 1	;@0BD7E
+Y0BD30	ends
 
-Y0AB70	segment byte public 'CODE'
-	assume	cs:C0AB70
-	db	0F4h, 0FFh, 46h, 0F8h	;@0AB70
-L0AB74:	les	bx, dword ptr [bp-8]	;@0AB74
-	cmp	byte ptr es:[bx], 0	;@0AB77
-	je	@@1	;@0AB7B
-	db	0E9h, 8Dh, 0FFh	; jmp L181B0+10589	;@0AB7D
-@@1:	xor	dx, dx	;@0AB80
-	mov	ax, dx	;@0AB82
-	pop	si	;@0AB84
-	mov	sp, bp	;@0AB85
-	pop	bp	;@0AB87
-	retf	4	;@0AB88
-RTL_GETVECT:	push	bp	;@0AB8B
-	mov	bp, sp	;@0AB8C
-	mov	al, byte ptr [bp+6]	;@0AB8E
-	mov	ah, 35h	;@0AB91
-	int	21h	;@0AB93
-	mov	ax, bx	;@0AB95
-	mov	dx, es	;@0AB97
-	pop	bp	;@0AB99
-	retf	2	;@0AB9A
-RTL_SETVECT:	push	bp	;@0AB9D
-	mov	bp, sp	;@0AB9E
-	push	ds	;@0ABA0
-	lds	dx, dword ptr [bp+6]	;@0ABA1
-	mov	al, byte ptr [bp+0Ah]	;@0ABA4
-	mov	ah, 25h	;@0ABA7
-	int	21h	;@0ABA9
-	pop	ds	;@0ABAB
-	pop	bp	;@0ABAC
-	retf	6	;@0ABAD
-RTL_LSEEK:	push	bp	;@0ABB0
-	mov	bp, sp	;@0ABB1
-	mov	al, byte ptr [bp+6]	;@0ABB3
-	mov	cx, word ptr [bp+0Ah]	;@0ABB6
-	mov	dx, word ptr [bp+8]	;@0ABB9
-	mov	bx, word ptr [bp+0Ch]	;@0ABBC
-	mov	ah, 42h	;@0ABBF
-Y0AB70	ends
+Y0BD80	segment byte public 'CODE'
+	assume	cs:C0BD80
+	db	0	;@0BD80
+APPEND_SWITCH_BLOCK:	int	3Fh	;@0BD81
+	dw	153h	;@0BD83
+	db	0
+APPEND_JUMP_BLOCK:	int	3Fh	;@0BD86
+	dw	2ADh	;@0BD88
+	db	0
+EMIT_CONST_INIT_VALUE:	int	3Fh	;@0BD8B
+	dw	5E2h	;@0BD8D
+	db	0
+APPEND_JUMP_IF_FALSE_BLOCK:	int	3Fh	;@0BD90
+	dw	1B6h	;@0BD92
+	db	0
+APPEND_JUMP_IF_TRUE_BLOCK:	int	3Fh	;@0BD95
+	dw	25Eh	;@0BD97
+	db	0
+MAKE_JUMP_IF_TRUE_BLOCK:	int	3Fh	;@0BD9A
+	dw	204h	;@0BD9C
+	db	0
+EMIT_BYTE_IF_ENABLED:	int	3Fh	;@0BD9F
+	dw	60Fh	;@0BDA1
+	db	0
+APPEND_RETURN_JUMP_BLOCK:	int	3Fh	;@0BDA4
+	dw	402h	;@0BDA6
+	db	0
+SELECT_SYMBOL_STREAM:	int	3Fh	;@0BDA9
+	dw	548h	;@0BDAB
+	db	0
+MAKE_RETURN_JUMP_BLOCK:	int	3Fh	;@0BDAE
+	dw	3A4h	;@0BDB0
+	db	0
+APPEND_ANALYZED_EXPRESSION:	int	3Fh	;@0BDB3
+	dw	496h	;@0BDB5
+	db	0
+APPEND_BLOCK_AND_MARK:	int	3Fh	;@0BDB8
+	dw	46Fh	;@0BDBA
+	db	0
+	db	0, 0, 0, 0CDh, 3Fh, 0, 0, 60h, 5Ah, 0, 0, 0ADh, 9, 6Ch, 0, 3, 0	;@0BDBD
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+ANALYZE_AND_DECAY:	int	3Fh	;@0BDE0
+	dw	982h	;@0BDE2
+	db	0
+RESOLVE_SYMBOL_REFERENCE:	int	3Fh	;@0BDE5
+	dw	0	;@0BDE7
+	db	0
+ANALYZE_EXPRESSION:	int	3Fh	;@0BDEA
+	dw	5F4h	;@0BDEC
+	db	0
+	db	0, 0CDh, 3Fh, 0, 0, 90h, 64h, 0, 0, 54h, 1Bh, 3Eh, 1, 0Fh, 0, 0	;@0BDEF
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+CHECK_LOGICAL_OP:	int	3Fh	;@0BE10
+	dw	16D1h	;@0BE12
+	db	0
+CHECK_RETURN_VALUE:	int	3Fh	;@0BE15
+	dw	0BE1h	;@0BE17
+	db	0
+CHECK_COMPARISON:	int	3Fh	;@0BE1A
+	dw	1840h	;@0BE1C
+	db	0
+CHECK_ADDITION:	int	3Fh	;@0BE1F
+Y0BD80	ends
 
-Y0ABC0	segment byte public 'CODE'
-	assume	cs:C0ABC0
-	db	0CDh, 21h, 73h, 0Ah, 0A3h, 0, 0, 0BAh, 0FFh, 0FFh, 8Bh, 0C2h, 0EBh	;@0ABC1
-	db	0, 5Dh, 0CAh, 8, 0
-RTL_OPEN:	push	bp	;@0ABD3
-	mov	bp, sp	;@0ABD4
-	push	si	;@0ABD6
-	mov	al, byte ptr [bp+6]	;@0ABD7
-	push	ds	;@0ABDA
-	lds	dx, dword ptr [bp+8]	;@0ABDB
-	mov	ah, 3Dh	;@0ABDE
-	int	21h	;@0ABE0
-	pop	ds	;@0ABE2
-	jae	@@1	;@0ABE3
-	mov	word ptr ds:[0], ax	;@0ABE5
-	mov	ax, 0FFFFh	;@0ABE8
-	jmp	short @@1	;@0ABEB
-@@1:	pop	si	;@0ABED
-	pop	bp	;@0ABEE
-	retf	6	;@0ABEF
-Y0ABC0	ends
+Y0BE20	segment byte public 'CODE'
+	assume	cs:C0BE20
+	db	24h, 13h, 0	;@0BE21
+CHECK_ASSIGNMENT:	int	3Fh	;@0BE24
+	dw	4A0h	;@0BE26
+	db	0
+CHECK_COMPOUND_ASSIGNMENT:	int	3Fh	;@0BE29
+	dw	854h	;@0BE2B
+	db	0
+CHECK_SUBTRACTION:	int	3Fh	;@0BE2E
+	dw	14CDh	;@0BE30
+	db	0
+CHECK_INITIALIZATION:	int	3Fh	;@0BE33
+	dw	6C1h	;@0BE35
+	db	0
+CHECK_MULTIPLICATIVE_OP:	int	3Fh	;@0BE38
+	dw	0D58h	;@0BE3A
+	db	0
+CHECK_DOT_MEMBER:	int	3Fh	;@0BE3D
+	dw	10EEh	;@0BE3F
+	db	0
+ELIDE_COPY_ASSIGN:	int	3Fh	;@0BE42
+	dw	3A4h	;@0BE44
+	db	0
+CHECK_INTEGRAL_OP:	int	3Fh	;@0BE47
+	dw	0E5Dh	;@0BE49
+	db	0
+CHECK_SUBSCRIPT:	int	3Fh	;@0BE4C
+	dw	0F13h	;@0BE4E
+	db	0
+ANALYZE_COMMA_EXPR:	int	3Fh	;@0BE51
+	dw	19FFh	;@0BE53
+	db	0
+CHECK_POINTER_INDIRECTION:	int	3Fh	;@0BE56
+	dw	1164h	;@0BE58
+	db	0
+	db	0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 30h, 81h, 0, 0, 0FBh, 0Ah, 88h	;@0BE5B
+	db	0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+CHECK_CALL_ARGUMENTS:	int	3Fh	;@0BE80
+	dw	634h	;@0BE82
+	db	0
+ANALYZE_CALL:	int	3Fh	;@0BE85
+	dw	0A50h	;@0BE87
+	db	0
+REPORT_ARGUMENT_MISMATCH:	int	3Fh	;@0BE8A
+	dw	3BFh	;@0BE8C
+	db	0
+	db	0, 0CDh, 3Fh, 0, 0, 0C0h, 8Ch, 0, 0, 0C6h, 0Ch, 64h, 0, 6, 0, 0	;@0BE8F
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+BUILD_UNARY_ARITH:	int	3Fh	;@0BEB0
+	dw	0A1Ah	;@0BEB2
+	db	0
+BUILD_ADDRESS_OF:	int	3Fh	;@0BEB5
+	dw	3ADh	;@0BEB7
+	db	0
+BUILD_DEREF:	int	3Fh	;@0BEBA
+	dw	0E9h	;@0BEBC
+	db	0
+BUILD_LOGICAL_NOT:	int	3Fh	;@0BEBF
+Y0BE20	ends
 
-Y0ABF0	segment byte public 'CODE'
-	assume	cs:C0ABF0
-RTL_READ:	push	bp	;@0ABF2
-	mov	bp, sp	;@0ABF3
-	mov	cx, word ptr [bp+6]	;@0ABF5
-	mov	bx, word ptr [bp+0Ch]	;@0ABF8
-	mov	ah, 3Fh	;@0ABFB
-	push	ds	;@0ABFD
-	lds	dx, dword ptr [bp+8]	;@0ABFE
-	int	21h	;@0AC01
-	pop	ds	;@0AC03
-	jb	@@1	;@0AC04
-	jmp	short @@2	;@0AC06
-@@1:	mov	word ptr ds:[0], ax	;@0AC08
-	mov	ax, 0FFFFh	;@0AC0B
-@@2:	pop	bp	;@0AC0E
-	retf	8	;@0AC0F
-RTL_STRCHR:	push	bp	;@0AC12
-	mov	bp, sp	;@0AC13
-	push	si	;@0AC15
-	push	ds	;@0AC16
-	lds	si, dword ptr [bp+8]	;@0AC17
-	mov	bl, byte ptr [bp+6]	;@0AC1A
-@@1:	lodsw	;@0AC1D
-	cmp	al, bl	;@0AC1E
-	je	@@3	;@0AC20
-	or	al, al	;@0AC22
-	je	@@2	;@0AC24
-	cmp	ah, bl	;@0AC26
-	je	@@4	;@0AC28
-	or	ah, ah	;@0AC2A
-	jne	@@1	;@0AC2C
-@@2:	pop	ds	;@0AC2E
-	xor	dx, dx	;@0AC2F
-	mov	ax, dx	;@0AC31
-	jmp	short @@5	;@0AC33
-@@3:	dec	si	;@0AC35
-@@4:	mov	dx, ds	;@0AC36
-	mov	ax, si	;@0AC38
-	dec	ax	;@0AC3A
-	pop	ds	;@0AC3B
-@@5:	pop	si	;@0AC3C
-	pop	bp	;@0AC3D
-	retf	6	;@0AC3E
-STRING_FIND_CHAR:	push	bp	;@0AC41
-	mov	bp, sp	;@0AC42
-	sub	sp, 4	;@0AC44
-	push	word ptr [bp+0Ah]	;@0AC47
-	push	word ptr [bp+8]	;@0AC4A
-	call	far ptr PM_0AE24	;@0AC4D
-	les	bx, dword ptr [bp+8]	;@0AC52
-	add	bx, ax	;@0AC55
-	dec	bx	;@0AC57
-	mov	word ptr [bp-2], es	;@0AC58
-	mov	word ptr [bp-4], bx	;@0AC5B
-	jmp	short @@3	;@0AC5E
-@@1:	les	bx, dword ptr [bp-4]	;@0AC60
-	mov	al, byte ptr es:[bx]	;@0AC63
-	cmp	al, byte ptr [bp+6]	;@0AC66
-	jne	@@2	;@0AC69
-	mov	dx, word ptr [bp-2]	;@0AC6B
-	mov	ax, bx	;@0AC6E
-	db	0EBh, 21h	; jmp short L0AC93	;@0AC70
-@@2:	dec	word ptr [bp-4]	;@0AC72
-@@3:	mov	ax, word ptr [bp-4]	;@0AC75
-	cmp	ax, word ptr [bp+8]	;@0AC78
-	ja	@@1	;@0AC7B
-	les	bx, dword ptr [bp-4]	;@0AC7D
-Y0ABF0	ends
+Y0BEC0	segment byte public 'CODE'
+	assume	cs:C0BEC0
+	db	0C6h, 0Bh, 0	;@0BEC1
+BUILD_COMPLEMENT:	int	3Fh	;@0BEC4
+	dw	0AFAh	;@0BEC6
+	db	0
+BUILD_INCDEC:	int	3Fh	;@0BEC9
+	dw	902h	;@0BECB
+	db	0
+	db	0, 0, 0CDh, 3Fh, 0, 0, 0F0h, 99h, 0, 0, 9Eh, 10h, 6Ch, 0, 0Eh	;@0BECE
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0BEC0	ends
 
-Y0AC80	segment byte public 'CODE'
-	assume	cs:C0AC80
-	db	26h, 8Ah, 7, 3Ah, 46h, 6, 75h, 7, 8Bh, 56h, 0FEh, 8Bh, 0C3h, 0EBh	;@0AC80
-	db	4, 33h, 0D2h, 8Bh, 0C2h
-L0AC93:	mov	sp, bp	;@0AC93
-	pop	bp	;@0AC95
-	retf	6	;@0AC96
-COMPARE_NAME:	push	bp	;@0AC99
-	mov	bp, sp	;@0AC9A
-	push	si	;@0AC9C
-	push	di	;@0AC9D
-	cld	;@0AC9E
-	push	ds	;@0AC9F
-	les	di, dword ptr [bp+6]	;@0ACA0
-	lds	si, dword ptr [bp+0Ah]	;@0ACA3
-@@1:	lodsb	;@0ACA6
-	scasb	;@0ACA7
-	jne	@@2	;@0ACA8
-	or	al, al	;@0ACAA
-	jne	@@1	;@0ACAC
-@@2:	sub	al, byte ptr es:[di-1]	;@0ACAE
-Y0AC80	ends
+Y0BEF0	segment byte public 'CODE'
+	assume	cs:C0BEF0
+CONVERT_EXPR_TO_TYPE:	int	3Fh	;@0BEF0
+	dw	29Fh	;@0BEF2
+	db	0
+CHECK_CAST:	int	3Fh	;@0BEF5
+	dw	8AAh	;@0BEF7
+	db	0
+MAKE_ADDRESS_OF:	int	3Fh	;@0BEFA
+	dw	287h	;@0BEFC
+	db	0
+USUAL_ARITHMETIC_CONVERSIONS:	int	3Fh	;@0BEFF
+	dw	0AB3h	;@0BF01
+	db	0
+IS_MODIFIABLE_NODE:	int	3Fh	;@0BF04
+	dw	70Dh	;@0BF06
+	db	0
+IS_BIT_FIELD_NODE:	int	3Fh	;@0BF09
+	dw	755h	;@0BF0B
+	db	0
+MAKE_DEREFERENCE:	int	3Fh	;@0BF0E
+	dw	53h	;@0BF10
+	db	0
+BALANCE_BINARY_OPERANDS:	int	3Fh	;@0BF13
+	dw	0CBFh	;@0BF15
+	db	0
+CONVERT_TO_RVALUE:	int	3Fh	;@0BF18
+	dw	5C8h	;@0BF1A
+	db	0
+APPLY_BASED_POINTER:	int	3Fh	;@0BF1D
+	dw	101Ch	;@0BF1F
+	db	0
+DECAY_TO_POINTER:	int	3Fh	;@0BF22
+	dw	49Eh	;@0BF24
+	db	0
+ENUM_UNDERLYING_TYPE:	int	3Fh	;@0BF27
+	dw	5EAh	;@0BF29
+	db	0
+NODE_ENUM_TO_INT:	int	3Fh	;@0BF2C
+	dw	610h	;@0BF2E
+	db	0
+MAKE_DEREF_NODE:	int	3Fh	;@0BF31
+	dw	0	;@0BF33
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 0ABh, 0, 0, 0A0h	;@0BF36
+	db	26h, 0D8h, 2, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0
+Y0BEF0	ends
 
-Y0ACB0	segment byte public 'CODE'
-	assume	cs:C0ACB0
-	db	98h, 1Fh, '_^]', 0CAh, 8, 0	;@0ACB2
-STRING_COMPARE:	push	bp	;@0ACBA
-	mov	bp, sp	;@0ACBB
-	dec	sp	;@0ACBD
-	dec	sp	;@0ACBE
-	db	0EBh, 36h	; jmp short L0ACF7	;@0ACBF
-	db	0C4h, 5Eh, 0Ah, 26h, 8Ah, 7, 98h, 50h, 9Ah, 0Fh, 0, 6Fh, 2, 88h	;@0ACC1
-	db	46h
-Y0ACB0	ends
+Y0BF60	segment byte public 'CODE'
+	assume	cs:C0BF60
+RELEASE_SCOPE_OBJECTS:	int	3Fh	;@0BF60
+	dw	0	;@0BF62
+	db	0
+PARSE_STATEMENT_LIST:	int	3Fh	;@0BF65
+	dw	24DDh	;@0BF67
+	db	0
+CHECK_UNDEFINED_LABELS:	int	3Fh	;@0BF6A
+	dw	0E08h	;@0BF6C
+	db	0
+PARSE_DECLARATION:	int	3Fh	;@0BF6F
+	dw	496h	;@0BF71
+	db	0
+PARSE_FUNCTION_BODY:	int	3Fh	;@0BF74
+	dw	25CFh	;@0BF76
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 80h, 0D4h, 0, 0, 37h, 10h	;@0BF79
+	db	8Ah, 0, 1, 0, 0, 0
+Y0BF60	ends
 
-Y0ACD0	segment byte public 'CODE'
-	assume	cs:C0ACD0
-	db	0FEh, 0C4h, 5Eh, 6, 26h, 8Ah, 7, 98h, 50h, 9Ah, 0Fh, 0, 6Fh, 2	;@0ACD0
-	db	88h, 46h, 0FFh, 8Ah, 46h, 0FEh, 3Ah, 46h, 0FFh, 7Ch, 20h, 8Ah
-	db	46h, 0FEh, 3Ah, 46h, 0FFh, 7Fh
-Y0ACD0	ends
+Y0BF90	segment byte public 'CODE'
+	assume	cs:C0BF90
+	db	10h dup (0)	;@0BF90
+INIT_PARSER:	int	3Fh	;@0BFA0
+	dw	0E75h	;@0BFA2
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 50h, 0E5h, 0	;@0BFA5
+	db	0, 2Dh, 6, 8, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0
+Y0BF90	ends
 
-Y0ACF0	segment byte public 'CODE'
-	assume	cs:C0ACF0
-	db	26h, 0FFh, 46h, 0Ah, 0FFh, 46h, 6	;@0ACF0
-L0ACF7:	les	bx, dword ptr [bp+0Ah]	;@0ACF7
-	cmp	byte ptr es:[bx], 0	;@0ACFA
-	db	75h, 0C1h	; jne L181B0+11025	;@0ACFE
-	les	bx, dword ptr [bp+6]	;@0AD00
-	cmp	byte ptr es:[bx], 0	;@0AD03
-	jle	@@1	;@0AD07
-	mov	ax, 0FFFFh	;@0AD09
-	db	0EBh, 10h	; jmp short L0AD1E	;@0AD0C
-@@1:	les	bx, dword ptr [bp+6]	;@0AD0E
-Y0ACF0	ends
+Y0BFD0	segment byte public 'CODE'
+	assume	cs:C0BFD0
+TYPES_COMPATIBLE:	int	3Fh	;@0BFD0
+	dw	156h	;@0BFD2
+	db	0
+MAKE_POINTER_TYPE:	int	3Fh	;@0BFD5
+	dw	0	;@0BFD7
+	db	0
+TYPE_ALIGNMENT:	int	3Fh	;@0BFDA
+	dw	547h	;@0BFDC
+	db	0
+TYPE_SIZE:	int	3Fh	;@0BFDF
+	dw	570h	;@0BFE1
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 90h, 0EBh	;@0BFE4
+	db	0, 0, 77h, 8, 0D4h, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0
+PARSE_MEMBER_INITIALIZERS:	int	3Fh	;@0C010
+	dw	30Bh	;@0C012
+	db	0
+COMPILE_CONSTRUCTOR:	int	3Fh	;@0C015
+	dw	4E0h	;@0C017
+	db	0
+COMPILE_DESTRUCTOR:	int	3Fh	;@0C01A
+	dw	764h	;@0C01C
+	db	0
+	db	0, 0CDh, 3Fh, 0, 0, 0E0h, 0F4h, 0, 0, 0C7h, 0Ch, 72h, 0, 1, 0	;@0C01F
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0BFD0	ends
 
-Y0AD10	segment byte public 'CODE'
-	assume	cs:C0AD10
-	db	26h, 80h, 3Fh, 0, 7Dh, 5, 0B8h, 1, 0, 0EBh, 2, 33h, 0C0h	;@0AD11
-L0AD1E:	mov	sp, bp	;@0AD1E
-	pop	bp	;@0AD20
-	retf	8	;@0AD21
-STRING_LENGTH:	push	bp	;@0AD24
-	mov	bp, sp	;@0AD25
-	push	si	;@0AD27
-	push	di	;@0AD28
-	les	di, dword ptr [bp+6]	;@0AD29
-	mov	al, 0	;@0AD2C
-	mov	cx, 0FFFFh	;@0AD2E
-	cld	;@0AD31
-	repne scasb	;@0AD32
-	mov	ax, cx	;@0AD34
-	not	ax	;@0AD36
-	dec	ax	;@0AD38
-	pop	di	;@0AD39
-	pop	si	;@0AD3A
-	pop	bp	;@0AD3B
-	retf	4	;@0AD3C
-	push	bp	;@0AD3F
-	mov	bp, sp	;@0AD40
-	mov	al, byte ptr [bp+6]	;@0AD42
-	mov	ah, 0	;@0AD45
-	mov	bx, ax	;@0AD47
-	test	byte ptr [bx+5BA1h], 4	;@0AD49
-	je	@@1	;@0AD4E
-	mov	al, byte ptr [bp+6]	;@0AD50
-	mov	ah, 0	;@0AD53
-	add	ax, 20h	;@0AD55
-	jmp	short @@2	;@0AD58
-@@1:	mov	al, byte ptr [bp+6]	;@0AD5A
-	mov	ah, 0	;@0AD5D
-@@2:	pop	bp	;@0AD5F
-	retf	2	;@0AD60
-	push	bp	;@0AD63
-	mov	bp, sp	;@0AD64
-	mov	al, byte ptr [bp+6]	;@0AD66
-	mov	ah, 0	;@0AD69
-	mov	bx, ax	;@0AD6B
-	test	byte ptr [bx+5BA1h], 8	;@0AD6D
-	je	@@3	;@0AD72
-	mov	al, byte ptr [bp+6]	;@0AD74
-	mov	ah, 0	;@0AD77
-	add	ax, 0FFE0h	;@0AD79
-	jmp	short @@4	;@0AD7C
-@@3:	mov	al, byte ptr [bp+6]	;@0AD7E
-	mov	ah, 0	;@0AD81
-@@4:	pop	bp	;@0AD83
-	retf	2	;@0AD84
-DELETE_FILE:	push	bp	;@0AD87
-	mov	bp, sp	;@0AD88
-	push	si	;@0AD8A
-	mov	ax, 41h	;@0AD8B
-	push	ax	;@0AD8E
-	push	word ptr [bp+8]	;@0AD8F
-Y0AD10	ends
+Y0C040	segment byte public 'CODE'
+	assume	cs:C0C040
+DECLARE_IMPLICIT_MEMBERS:	int	3Fh	;@0C040
+	dw	821h	;@0C042
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 20h, 2, 1, 0	;@0C045
+	db	0F0h, 10h, 0B6h, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0
+FLUSH_PENDING_INITIALIZERS:	int	3Fh	;@0C070
+	dw	2DDh	;@0C072
+	db	0
+PROCESS_DEFERRED_DECLS:	int	3Fh	;@0C075
+	dw	1072h	;@0C077
+	db	0
+	db	6 dup (0)	;@0C07A
+Y0C040	ends
 
-Y0AD90	segment byte public 'CODE'
-	assume	cs:C0AD90
-	db	0FFh, 76h, 6, 33h, 0C0h, 50h, 9Ah, 0Dh, 0, 3Fh, 1, 8Bh, 0F0h, 83h	;@0AD92
-	db	0FEh, 0FFh, 74h, 2, 33h, 0F6h, 8Bh, 0C6h, 5Eh, 5Dh, 0CAh, 4, 0
-RTL_WRITE:	push	bp	;@0ADAD
-	mov	bp, sp	;@0ADAE
-Y0AD90	ends
+Y0C080	segment byte public 'CODE'
+	assume	cs:C0C080
+	db	0CDh, 3Fh, 0, 0, 0D0h, 13h, 1, 0, 19h, 0Ch, 0Ch, 0, 5, 0, 0, 0	;@0C080
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+MANGLE_MEMBER_NAME:	int	3Fh	;@0C0A0
+	dw	0B95h	;@0C0A2
+	db	0
+APPEND_DECIMAL:	int	3Fh	;@0C0A5
+	dw	0A0h	;@0C0A7
+	db	0
+MANGLE_SYMBOL_NAME:	int	3Fh	;@0C0AA
+	dw	0B69h	;@0C0AC
+	db	0
+MANGLE_FUNCTION_PREFIX:	int	3Fh	;@0C0AF
+Y0C080	ends
 
-Y0ADB0	segment byte public 'CODE'
-	assume	cs:C0ADB0
-	db	8Bh, 4Eh, 6, 8Bh, 5Eh, 0Ch, 0B4h, 40h, 1Eh, 0C5h, 56h, 8, 0CDh	;@0ADB0
-	db	21h, 1Fh, 72h, 2, 0EBh, 6, 0A3h, 0, 0, 0B8h, 0FFh, 0FFh, 5Dh, 0CAh
-	db	8, 0
-_RTL_DPRINTF:	push	bp	;@0ADCD
-	mov	bp, sp	;@0ADCE
-	sub	sp, 4	;@0ADD0
-	mov	bx, ss	;@0ADD3
-	mov	es, bx	;@0ADD5
-	lea	bx, [bp+0Ah]	;@0ADD7
-	mov	word ptr [bp-2], es	;@0ADDA
-	mov	word ptr [bp-4], bx	;@0ADDD
-	push	word ptr [bp+8]	;@0ADE0
-	push	word ptr [bp+6]	;@0ADE3
-	push	word ptr [bp-2]	;@0ADE6
-	push	bx	;@0ADE9
-	call	far ptr PM_0AEF3	;@0ADEA
-	mov	sp, bp	;@0ADEF
-	pop	bp	;@0ADF1
-	retf	;@0ADF2
-RTL_DVPRINTF:	push	bp	;@0ADF3
-	mov	bp, sp	;@0ADF4
-	sub	sp, 1Ah	;@0ADF6
-	push	si	;@0ADF9
-	db	0E9h, 43h, 2	; jmp L0B040	;@0ADFA
-	db	0C4h, 5Eh, 0Ah, 26h, 80h, '?%t', 1Dh, 26h, 80h, 3Fh, 0Ah, 75h	;@0ADFD
-	db	7, 0BAh, 0Dh, 0, 0B4h, 2, 0CDh, 21h, 0C4h, 5Eh, 0Ah, 26h, 8Ah
-	db	7, 98h, 8Bh, 0D0h, 0B4h, 2, 0CDh, 21h
-Y0ADB0	ends
+Y0C0B0	segment byte public 'CODE'
+	assume	cs:C0C0B0
+	db	0DAh, 8, 0	;@0C0B1
+MANGLE_PLAIN_NAME:	int	3Fh	;@0C0B4
+	dw	1BEh	;@0C0B6
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 20h, 1, 0, 51h, 21h, 0A4h	;@0C0B9
+	db	1, 2Bh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+BCC_MEMBER_LOOKUP:	int	3Fh	;@0C0E0
+	dw	0BB1h	;@0C0E2
+	db	0
+BUILD_VBASE_ADDRESS:	int	3Fh	;@0C0E5
+	dw	249h	;@0C0E7
+	db	0
+COPY_PARAM_QUALIFIERS:	int	3Fh	;@0C0EA
+	dw	1271h	;@0C0EC
+	db	0
+BUILD_BASE_INITS:	int	3Fh	;@0C0EF
+Y0C0B0	ends
 
-Y0AE20	segment byte public 'CODE'
-	assume	cs:C0AE20
-	db	0E9h, 1Ah, 2, 33h, 0F6h, 0FFh, 46h, 0Ah, 8Ch, 0D3h, 8Eh, 0C3h	;@0AE20
-	db	8Dh, 5Eh, 0FAh, 8Ch
-Y0AE20	ends
+Y0C0F0	segment byte public 'CODE'
+	assume	cs:C0C0F0
+	db	0B1h, 19h, 0	;@0C0F1
+BUILD_DESTRUCTOR_BODY:	int	3Fh	;@0C0F4
+	dw	95Ah	;@0C0F6
+	db	0
+ALLOC_INIT_ENTRY:	int	3Fh	;@0C0F9
+	dw	191Eh	;@0C0FB
+	db	0
+FIND_COPY_CTOR:	int	3Fh	;@0C0FE
+	dw	1245h	;@0C100
+	db	0
+BUILD_VBASE_INITS:	int	3Fh	;@0C103
+	dw	1C5Ah	;@0C105
+	db	0
+SAME_SIGNATURE:	int	3Fh	;@0C108
+	dw	14AFh	;@0C10A
+	db	0
+DESTRUCTOR_CALL_FLAGS:	int	3Fh	;@0C10D
+	dw	799h	;@0C10F
+	db	0
+QUEUE_DEFERRED_SYMBOL:	int	3Fh	;@0C112
+	dw	6Dh	;@0C114
+	db	0
+BUILD_DESTRUCTOR_CALL:	int	3Fh	;@0C117
+	dw	312h	;@0C119
+	db	0
+BUILD_CONSTRUCTOR_CALL:	int	3Fh	;@0C11C
+	db	0CDh, 0Ch	;@0C11E
+Y0C0F0	ends
 	end
