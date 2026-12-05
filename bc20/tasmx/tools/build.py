@@ -29,6 +29,9 @@ def link(name, modules):
     out = os.path.join(B, name)
     cmd = ['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), out, '-t', '600',
            '-f', os.path.join(BIN, 'TASM.EXE'), '-f', os.path.join(BIN, 'TLINK.EXE')]
+    # include files the modules share (DGROUP.INC: the names of TASMX's variables)
+    for f in sorted(os.listdir(os.path.join(R, 'src'))):
+        if f.upper().endswith('.INC'): cmd += ['-f', os.path.join(R, 'src', f)]
     for m in modules:
         cmd += ['-f', os.path.join(R, 'src', m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m]
     cmd += ['-c', 'TLINK %s,%s,%s' % (' '.join(modules), name, name), '-o', name + '.EXE']
