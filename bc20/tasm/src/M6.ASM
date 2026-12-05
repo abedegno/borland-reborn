@@ -7201,7 +7201,8 @@ L07C48:	call	START_ONE_OPERAND	;@07C48
 	call	L09A96	;@07C4E
 	call	EMIT_FPU_PREFIX	;@07C51
 	jmp	FLUSH_EMITTED	;@07C54
-L07C57:	call	START_TWO_OPERANDS	;@07C57
+; ENC_FPU_POP_BODY: the encoding ENC_FPU_POP chooses (its operands checked, the bytes emitted).
+ENC_FPU_POP_BODY:	call	START_TWO_OPERANDS	;@07C57
 	call	ERROR_NOT_SCALAR	;@07C5A
 	call	L09A96	;@07C5D
 	mov	dh, cl	;@07C60
@@ -7256,11 +7257,13 @@ EMIT_FWAIT_IF:	test	word ptr ds:[5160h], 400h	;@07CDB
 ENC_LOOP_BODY:	call	START_ONE_OPERAND	;@07CF1
 	call	L090BE	;@07CF4
 	jmp	short L07D0D	;@07CF7
-L07CF9:	call	START_ONE_OPERAND	;@07CF9
+; ENC_LOOP_16_BODY: the encoding ENC_LOOP_16 chooses (its operands checked, the bytes emitted).
+ENC_LOOP_16_BODY:	call	START_ONE_OPERAND	;@07CF9
 	call	L090BE	;@07CFC
 	call	EMIT_ADSIZE_16	;@07CFF
 	jmp	short L07D0D	;@07D02
-L07D04:	call	START_ONE_OPERAND	;@07D04
+; ENC_LOOP_32_BODY: the encoding ENC_LOOP_32 chooses (its operands checked, the bytes emitted).
+ENC_LOOP_32_BODY:	call	START_ONE_OPERAND	;@07D04
 	call	L090BE	;@07D07
 	call	EMIT_ADSIZE_32	;@07D0A
 L07D0D:	test	word ptr ds:[5160h], 1	;@07D0D
@@ -7300,7 +7303,8 @@ L07D0D:	test	word ptr ds:[5160h], 1	;@07D0D
 	jmp	FLUSH_EMITTED	;@07D66
 @@2:	call	EMIT_SHORT_JUMP	;@07D69
 	jmp	FLUSH_EMITTED	;@07D6C
-L07D6F:	call	START_ONE_OPERAND	;@07D6F
+; ENC_JCC_BODY: the encoding ENC_JCC chooses (its operands checked, the bytes emitted).
+ENC_JCC_BODY:	call	START_ONE_OPERAND	;@07D6F
 	call	L090BE	;@07D72
 	test	word ptr ds:[5160h], 9	;@07D75
 	je	@@1	;@07D7B
@@ -7344,7 +7348,7 @@ L07DD4:	xor	cl, 0F0h	;@07DD4
 ENC_JMP:	call	START_ONE_OPERAND	;@07DDD
 	test	byte ptr es:[4], 80h	;@07DE0
 	jne	@@1	;@07DE6
-	call	L09020	;@07DE8
+	call	JMP_TARGET_KIND	;@07DE8
 	jae	@@2	;@07DEB
 @@1:	call	WARN_NEEDS_BRACKETS	;@07DED
 	call	NEED_JUMP_SIZE	;@07DF0
@@ -7379,7 +7383,7 @@ ENC_JMP:	call	START_ONE_OPERAND	;@07DDD
 ENC_CALL_INDIRECT:	call	START_ONE_OPERAND	;@07E39
 	test	byte ptr es:[4], 80h	;@07E3C
 	jne	@@1	;@07E42
-	call	L09048	;@07E44
+	call	CALL_TARGET_KIND	;@07E44
 	jae	@@2	;@07E47
 @@1:	call	WARN_NEEDS_BRACKETS	;@07E49
 	call	NEED_JUMP_SIZE	;@07E4C
@@ -7544,7 +7548,7 @@ ENC_LEA:	call	START_TWO_OPERANDS	;@07FC6
 	je	@@4	;@08018
 @@3:	call	L09F4C	;@0801A
 	mov	ch, 8Dh	;@0801D
-	call	L08F1F	;@0801F
+	call	EMIT_OPCODE_MODRM	;@0801F
 	jmp	FLUSH_EMITTED	;@08022
 @@4:	mov	al, cl	;@08025
 	mov	cl, 3	;@08027
@@ -7567,7 +7571,8 @@ L08036:	call	START_ONE_OPERAND	;@08036
 	or	al, 1	;@08053
 	call	EMIT_BYTE	;@08055
 	jmp	FLUSH_EMITTED	;@08058
-L0805B:	call	START_ONE_OPERAND	;@0805B
+; ENC_ASCII_ADJUST_BODY: the encoding ENC_ASCII_ADJUST chooses (its operands checked, the bytes emitted).
+ENC_ASCII_ADJUST_BODY:	call	START_ONE_OPERAND	;@0805B
 	call	ERROR_NOT_SCALAR	;@0805E
 	call	BYTE_VALUE	;@08061
 	mov	al, cl	;@08064
@@ -7650,7 +7655,7 @@ ENC_INT:	call	START_ONE_OPERAND	;@0811A
 ENC_ESC:	call	START_TWO_OPERANDS	;@0813E
 	mov	es, word ptr ds:[55D2h]	;@08141
 	call	ERROR_NOT_SCALAR	;@08145
-	call	L09A5A	;@08148
+	call	ESC_OPCODE_VALUE	;@08148
 	mov	es, word ptr ds:[55D6h]	;@0814B
 	call	WARN_NEEDS_BRACKETS	;@0814F
 	call	NEED_REG_OR_MEMORY	;@08152
@@ -7946,7 +7951,8 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@082FB
 @@17:	mov	ax, 68h	;@084AB
 	call	ERROR_REPORT_AX	;@084AE
 	jmp	FLUSH_EMITTED	;@084B1
-L084B4:	call	START_TWO_OPERANDS	;@084B4
+; ENC_ARITHMETIC_BODY: the encoding ENC_ARITHMETIC chooses (its operands checked, the bytes emitted).
+ENC_ARITHMETIC_BODY:	call	START_TWO_OPERANDS	;@084B4
 	mov	es, word ptr ds:[55D2h]	;@084B7
 	call	WARN_NEEDS_BRACKETS	;@084BB
 	call	L09E3A	;@084BE
@@ -8298,7 +8304,8 @@ ENC_ENTERW:	call	START_TWO_OPERANDS	;@08886
 ENC_ENTERD:	call	START_TWO_OPERANDS	;@0888E
 	call	EMIT_OPSIZE_32	;@08891
 	jmp	L08860	;@08894
-L08896:	call	START_THREE_OPERANDS	;@08896
+; INS_IMUL_3_OPERANDS, INS_IMUL_2_OPERANDS: IMUL with three operands (reg, r/m, immediate), or two.
+INS_IMUL_3_OPERANDS:	call	START_THREE_OPERANDS	;@08896
 	mov	byte ptr ds:[55D8h], 0FFh	;@08899
 	mov	es, word ptr ds:[55D2h]	;@0889E
 	call	WARN_NEEDS_BRACKETS	;@088A2
@@ -8330,7 +8337,7 @@ L08896:	call	START_THREE_OPERANDS	;@08896
 	mov	es, word ptr ds:[55D6h]	;@088F6
 	call	EMIT_IMMEDIATE	;@088FA
 	jmp	FLUSH_EMITTED	;@088FD
-L08900:	call	START_TWO_OPERANDS	;@08900
+INS_IMUL_2_OPERANDS:	call	START_TWO_OPERANDS	;@08900
 	mov	byte ptr ds:[55D8h], 0FFh	;@08903
 	mov	es, word ptr ds:[55D2h]	;@08908
 	call	WARN_NEEDS_BRACKETS	;@0890C
@@ -8396,7 +8403,8 @@ ENC_INS:	call	START_TWO_OPERANDS	;@0898E
 @@1:	mov	ax, 65h	;@089CB
 	call	ERROR_REPORT_AX	;@089CE
 	jmp	FLUSH_EMITTED	;@089D1
-L089D4:	call	START_ONE_OPERAND	;@089D4
+; ENC_DESCRIPTOR_TABLE_BODY: the encoding ENC_DESCRIPTOR_TABLE chooses (its operands checked, the bytes emitted).
+ENC_DESCRIPTOR_TABLE_BODY:	call	START_ONE_OPERAND	;@089D4
 	call	WARN_NEEDS_BRACKETS	;@089D7
 	call	NEED_QWORD_OR_PWORD	;@089DA
 	call	ERROR_IMMEDIATE	;@089DD
@@ -8417,7 +8425,8 @@ L089D4:	call	START_ONE_OPERAND	;@089D4
 @@2:	call	EMIT_OPSIZE_32	;@08A05
 @@3:	call	EMIT_0F_OPCODE	;@08A08
 	jmp	FLUSH_EMITTED	;@08A0B
-L08A0E:	call	START_ONE_OPERAND	;@08A0E
+; ENC_SYSTEM_SEGMENT_BODY_2: the encoding ENC_SYSTEM_SEGMENT_BODY chooses (its operands checked, the bytes emitted).
+ENC_SYSTEM_SEGMENT_BODY_2:	call	START_ONE_OPERAND	;@08A0E
 	call	WARN_NEEDS_BRACKETS	;@08A11
 	call	SIZE_WORD	;@08A14
 	call	NEED_REG_OR_MEMORY	;@08A17
@@ -8444,7 +8453,8 @@ ENC_BOUND:	call	START_TWO_OPERANDS	;@08A20
 	mov	es, word ptr ds:[55D6h]	;@08A57
 	call	EMIT_OPCODE_CH	;@08A5B
 	jmp	FLUSH_EMITTED	;@08A5E
-L08A61:	call	START_TWO_OPERANDS	;@08A61
+; INS_ARPL_BODY: the encoding INS_ARPL chooses (its operands checked, the bytes emitted).
+INS_ARPL_BODY:	call	START_TWO_OPERANDS	;@08A61
 	mov	es, word ptr ds:[55D2h]	;@08A64
 	call	WARN_NEEDS_BRACKETS	;@08A68
 	call	SIZE_WORD	;@08A6B
@@ -8459,7 +8469,8 @@ L08A61:	call	START_TWO_OPERANDS	;@08A61
 	mov	es, word ptr ds:[55D6h]	;@08A87
 	call	EMIT_OPCODE_CH	;@08A8B
 	jmp	FLUSH_EMITTED	;@08A8E
-L08A91:	call	START_TWO_OPERANDS	;@08A91
+; ENC_LOAD_ACCESS_BODY: the encoding ENC_LOAD_ACCESS chooses (its operands checked, the bytes emitted).
+ENC_LOAD_ACCESS_BODY:	call	START_TWO_OPERANDS	;@08A91
 	mov	es, word ptr ds:[55D2h]	;@08A94
 	call	WARN_NEEDS_BRACKETS	;@08A98
 	mov	es, word ptr ds:[55D6h]	;@08A9B
@@ -8475,7 +8486,8 @@ L08A91:	call	START_TWO_OPERANDS	;@08A91
 	mov	es, word ptr ds:[55D6h]	;@08ABB
 	call	EMIT_0F_OPCODE	;@08ABF
 	jmp	FLUSH_EMITTED	;@08AC2
-L08AC5:	call	START_TWO_OPERANDS	;@08AC5
+; ENC_BIT_TEST_BODY: the encoding ENC_BIT_TEST chooses (its operands checked, the bytes emitted).
+ENC_BIT_TEST_BODY:	call	START_TWO_OPERANDS	;@08AC5
 	test	cl, 18h	;@08AC8
 	je	@@1	;@08ACB
 	mov	byte ptr ds:[55D8h], 0FFh	;@08ACD
@@ -8505,7 +8517,8 @@ L08AC5:	call	START_TWO_OPERANDS	;@08AC5
 	mov	es, word ptr ds:[55D2h]	;@08B1C
 	call	EMIT_0F_OPCODE	;@08B20
 	jmp	FLUSH_EMITTED	;@08B23
-L08B26:	call	START_TWO_OPERANDS	;@08B26
+; ENC_BIT_SCAN_BODY: the encoding ENC_BIT_SCAN chooses (its operands checked, the bytes emitted).
+ENC_BIT_SCAN_BODY:	call	START_TWO_OPERANDS	;@08B26
 	mov	es, word ptr ds:[55D6h]	;@08B29
 	call	WARN_NEEDS_BRACKETS	;@08B2D
 	call	NEED_REG_OR_MEMORY	;@08B30
@@ -8520,7 +8533,8 @@ L08B26:	call	START_TWO_OPERANDS	;@08B26
 	mov	es, word ptr ds:[55D6h]	;@08B4C
 	call	EMIT_0F_OPCODE	;@08B50
 	jmp	FLUSH_EMITTED	;@08B53
-L08B56:	call	START_TWO_OPERANDS	;@08B56
+; ENC_MOVE_EXTEND_BODY: the encoding ENC_MOVE_EXTEND chooses (its operands checked, the bytes emitted).
+ENC_MOVE_EXTEND_BODY:	call	START_TWO_OPERANDS	;@08B56
 	mov	es, word ptr ds:[55D6h]	;@08B59
 	call	WARN_NEEDS_BRACKETS	;@08B5D
 	call	NEED_REG_OR_MEMORY	;@08B60
@@ -8535,7 +8549,8 @@ L08B56:	call	START_TWO_OPERANDS	;@08B56
 	mov	es, word ptr ds:[55D6h]	;@08B7C
 	call	EMIT_0F_OPCODE_SIZED	;@08B80
 	jmp	FLUSH_EMITTED	;@08B83
-L08B86:	call	START_ONE_OPERAND	;@08B86
+; ENC_SETCC_BODY: the encoding ENC_SETCC chooses (its operands checked, the bytes emitted).
+ENC_SETCC_BODY:	call	START_ONE_OPERAND	;@08B86
 	mov	byte ptr ds:[55D8h], 0FFh	;@08B89
 	call	WARN_NEEDS_BRACKETS	;@08B8E
 	call	SIZE_BYTE	;@08B91
@@ -8544,7 +8559,8 @@ L08B86:	call	START_ONE_OPERAND	;@08B86
 	xor	cl, cl	;@08B99
 	call	EMIT_0F_OPCODE	;@08B9B
 	jmp	FLUSH_EMITTED	;@08B9E
-L08BA1:	push	es	;@08BA1
+; ENC_DOUBLE_SHIFT_BODY_2: the encoding ENC_DOUBLE_SHIFT chooses (its operands checked, the bytes emitted).
+ENC_DOUBLE_SHIFT_BODY_2:	push	es	;@08BA1
 	mov	es, ax	;@08BA2
 	pop	ax	;@08BA4
 	call	START_THREE_OPERANDS	;@08BA5
@@ -8589,7 +8605,8 @@ ENC_386_NO_OPERANDS_BODY:	call	CLEAR_EMITTED	;@08C18
 	mov	al, cl	;@08C1E
 	call	EMIT_BYTE	;@08C20
 	jmp	FLUSH_EMITTED	;@08C23
-L08C26:	call	START_TWO_OPERANDS	;@08C26
+; ENC_LOAD_FAR_386_BODY: the encoding ENC_LOAD_FAR_386 chooses (its operands checked, the bytes emitted).
+ENC_LOAD_FAR_386_BODY:	call	START_TWO_OPERANDS	;@08C26
 	mov	es, word ptr ds:[55D6h]	;@08C29
 	call	WARN_NEEDS_BRACKETS	;@08C2D
 	mov	es, word ptr ds:[55D2h]	;@08C30
@@ -8618,7 +8635,8 @@ ENC_BSWAP:	call	START_ONE_OPERAND	;@08C56
 	mov	al, cl	;@08C72
 	call	EMIT_BYTE	;@08C74
 	jmp	FLUSH_EMITTED	;@08C77
-L08C7A:	call	START_TWO_OPERANDS	;@08C7A
+; ENC_EXCHANGE_ADD_BODY: the encoding ENC_EXCHANGE_ADD chooses (its operands checked, the bytes emitted).
+ENC_EXCHANGE_ADD_BODY:	call	START_TWO_OPERANDS	;@08C7A
 	mov	es, word ptr ds:[55D2h]	;@08C7D
 	call	WARN_NEEDS_BRACKETS	;@08C81
 	mov	es, word ptr ds:[55D6h]	;@08C84
@@ -8879,7 +8897,8 @@ EMIT_OPCODE_CH_SIZED:	cmp	byte ptr es:[0], 1	;@08F11
 	je	EMIT_OPCODE_CH	;@08F17
 	or	ch, 1	;@08F19
 EMIT_OPCODE_CH:	call	CHECK_CS_OVERRIDE	;@08F1C
-L08F1F:	mov	al, ch	;@08F1F
+; EMIT_OPCODE_MODRM: the opcode byte CH, then the ModR/M bytes.
+EMIT_OPCODE_MODRM:	mov	al, ch	;@08F1F
 	call	EMIT_BYTE	;@08F21
 	jmp	EMIT_MODRM	;@08F24
 ; EMIT_FPU_PREFIX: the FWAIT before a coprocessor instruction, or the emulator's fixup.
@@ -8980,7 +8999,9 @@ VALUE_ERROR_AX:	push	cx	;@09018
 	call	VALUE_ERROR	;@0901B
 	pop	cx	;@0901E
 	ret	;@0901F
-L09020:	mov	al, byte ptr es:[0]	;@09020
+; JMP_TARGET_KIND, CALL_TARGET_KIND: JMP's and CALL's check of the operand's kind (near, far,
+; short, a register or memory form); carry for one they encode another way.
+JMP_TARGET_KIND:	mov	al, byte ptr es:[0]	;@09020
 	cmp	al, 80h	;@09024
 	je	L09036	;@09026
 	cmp	al, 87h	;@09028
@@ -8998,7 +9019,7 @@ L09036:	test	word ptr ds:[5160h], 1000h	;@09036
 	je	ERROR_REPORT_AX_RET	;@09044
 	stc	;@09046
 	ret	;@09047
-L09048:	mov	al, byte ptr es:[0]	;@09048
+CALL_TARGET_KIND:	mov	al, byte ptr es:[0]	;@09048
 	cmp	al, 80h	;@0904C
 	je	@@2	;@0904E
 	cmp	al, 88h	;@09050
@@ -9935,7 +9956,8 @@ ERROR_TOO_LARGE:	mov	ax, 3Fh	;@09A53
 	jmp	VALUE_ERROR_AX	;@09A56
 ; ERROR_TOO_LARGE_RET: return: a jump island placed after ERROR_TOO_LARGE.
 ERROR_TOO_LARGE_RET:	ret	;@09A59
-L09A5A:	call	CHECK_NO_REGISTERS_2	;@09A5A
+; ESC_OPCODE_VALUE: ESC's first operand: a constant (not relative) that fits the opcode field.
+ESC_OPCODE_VALUE:	call	CHECK_NO_REGISTERS_2	;@09A5A
 	test	byte ptr es:[4], 4	;@09A5D
 	je	@@1	;@09A63
 	mov	ax, 6Eh	;@09A65
@@ -13033,7 +13055,7 @@ ENC_LOAD_FAR_386:	mov	byte ptr ds:[56B8h], al	;@0B938
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0B946
 	call	ENC_REG_RM	;@0B948
 	mov	cl, byte ptr ds:[56B8h]	;@0B94B
-	call	L08C26	;@0B94F
+	call	ENC_LOAD_FAR_386_BODY	;@0B94F
 	jmp	END_OF_STATEMENT	;@0B952
 ; INS_BT: the BT instruction.
 INS_BT:	mov	al, 20h	;@0B955
@@ -13054,7 +13076,7 @@ ENC_BIT_TEST:	mov	byte ptr ds:[56B8h], al	;@0B963
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0B971
 	call	ENC_REG_RM	;@0B973
 	mov	cl, byte ptr ds:[56B8h]	;@0B976
-	call	L08AC5	;@0B97A
+	call	ENC_BIT_TEST_BODY	;@0B97A
 	jmp	END_OF_STATEMENT	;@0B97D
 ; INS_BSF: the BSF instruction.
 INS_BSF:	mov	al, 0BCh	;@0B980
@@ -13069,7 +13091,7 @@ ENC_BIT_SCAN:	mov	byte ptr ds:[56B8h], al	;@0B986
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0B994
 	call	ENC_REG_RM	;@0B996
 	mov	cl, byte ptr ds:[56B8h]	;@0B999
-	call	L08B26	;@0B99D
+	call	ENC_BIT_SCAN_BODY	;@0B99D
 	jmp	END_OF_STATEMENT	;@0B9A0
 ; INS_MOVSX: the MOVSX instruction.
 INS_MOVSX:	mov	al, 0BEh	;@0B9A3
@@ -13084,7 +13106,7 @@ ENC_MOVE_EXTEND:	mov	byte ptr ds:[56B8h], al	;@0B9A9
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0B9B7
 	call	ENC_REG_RM	;@0B9B9
 	mov	cl, byte ptr ds:[56B8h]	;@0B9BC
-	call	L08B56	;@0B9C0
+	call	ENC_MOVE_EXTEND_BODY	;@0B9C0
 	jmp	END_OF_STATEMENT	;@0B9C3
 ; INS_SHLD: the SHLD instruction.
 INS_SHLD:	mov	al, 0A4h	;@0B9C6
@@ -13099,7 +13121,7 @@ ENC_DOUBLE_SHIFT:	mov	byte ptr ds:[56B8h], al	;@0B9CC
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0B9DA
 	call	ENC_DOUBLE_SHIFT_BODY	;@0B9DC
 	mov	cl, byte ptr ds:[56B8h]	;@0B9DF
-	call	L08BA1	;@0B9E3
+	call	ENC_DOUBLE_SHIFT_BODY_2	;@0B9E3
 	jmp	END_OF_STATEMENT	;@0B9E6
 ; ENC_DOUBLE_SHIFT_SKIP: skip the rest of the line: a jump island placed after ENC_DOUBLE_SHIFT.
 ENC_DOUBLE_SHIFT_SKIP:	jmp	TOKENIZE_REST	;@0B9E9
@@ -13161,7 +13183,7 @@ ENC_SETCC:	mov	byte ptr ds:[56B8h], al	;@0BA2D
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0BA3B
 	call	NEED_OPERAND	;@0BA3D
 	mov	cl, byte ptr ds:[56B8h]	;@0BA40
-	call	L08B86	;@0BA44
+	call	ENC_SETCC_BODY	;@0BA44
 	jmp	END_OF_STATEMENT	;@0BA47
 ; INS_JECXZ: the JECXZ instruction.
 INS_JECXZ:	mov	al, 0E3h	;@0BA4A
@@ -13183,7 +13205,7 @@ ENC_LOOP_32:	mov	byte ptr ds:[56B8h], al	;@0BA58
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0BA66
 	call	NEED_OPERAND	;@0BA68
 	mov	cl, byte ptr ds:[56B8h]	;@0BA6B
-	call	L07D04	;@0BA6F
+	call	ENC_LOOP_32_BODY	;@0BA6F
 	jmp	END_OF_STATEMENT	;@0BA72
 ; INS_BSWAP: the BSWAP instruction.
 INS_BSWAP:	call	EMIT_PENDING_PROLOG	;@0BA75
@@ -13206,7 +13228,7 @@ ENC_EXCHANGE_ADD:	mov	byte ptr ds:[56B8h], al	;@0BA91
 	je	INS_CLTS_TO_ERROR_PROCESSOR	;@0BA9F
 	call	ENC_REG_RM	;@0BAA1
 	mov	cl, byte ptr ds:[56B8h]	;@0BAA4
-	call	L08C7A	;@0BAA8
+	call	ENC_EXCHANGE_ADD_BODY	;@0BAA8
 	jmp	END_OF_STATEMENT	;@0BAAB
 ; INS_ARPL: the ARPL instruction.
 INS_ARPL:	call	EMIT_PENDING_PROLOG	;@0BAAE
@@ -13218,7 +13240,7 @@ INS_ARPL:	call	EMIT_PENDING_PROLOG	;@0BAAE
 	mov	es, ax	;@0BABF
 	pop	ax	;@0BAC1
 	mov	cl, 63h	;@0BAC2
-	call	L08A61	;@0BAC4
+	call	INS_ARPL_BODY	;@0BAC4
 	jmp	END_OF_STATEMENT	;@0BAC7
 ; INS_CLTS: the CLTS instruction.
 INS_CLTS:	call	EMIT_PENDING_PROLOG	;@0BACA
@@ -13245,7 +13267,7 @@ ENC_LOAD_ACCESS:	mov	byte ptr ds:[56B8h], al	;@0BAEC
 	je	INS_CLTS_TO_ERROR_PROCESSOR	;@0BAFA
 	call	ENC_REG_RM	;@0BAFC
 	mov	cl, byte ptr ds:[56B8h]	;@0BAFF
-	call	L08A91	;@0BB03
+	call	ENC_LOAD_ACCESS_BODY	;@0BB03
 	jmp	END_OF_STATEMENT	;@0BB06
 ; INS_LGDT: the LGDT instruction.
 INS_LGDT:	mov	al, 10h	;@0BB09
@@ -13268,7 +13290,7 @@ ENC_DESCRIPTOR_TABLE:	mov	ah, 1	;@0BB17
 	je	INS_CLTS_TO_ERROR_PROCESSOR	;@0BB27
 	call	NEED_OPERAND	;@0BB29
 	mov	cx, word ptr ds:[56B8h]	;@0BB2C
-	call	L089D4	;@0BB30
+	call	ENC_DESCRIPTOR_TABLE_BODY	;@0BB30
 	jmp	END_OF_STATEMENT	;@0BB33
 ; INS_LLDT: the LLDT instruction.
 INS_LLDT:	mov	al, 10h	;@0BB36
@@ -13307,7 +13329,7 @@ ENC_SYSTEM_SEGMENT_BODY:	mov	word ptr ds:[56B8h], ax	;@0BB5A
 	je	INS_INVLPG_TO_ERROR_PROCESSOR	;@0BB68
 	call	NEED_OPERAND	;@0BB6A
 	mov	cx, word ptr ds:[56B8h]	;@0BB6D
-	call	L08A0E	;@0BB71
+	call	ENC_SYSTEM_SEGMENT_BODY_2	;@0BB71
 	jmp	END_OF_STATEMENT	;@0BB74
 ; INS_INVD: the INVD instruction.
 INS_INVD:	mov	al, 8	;@0BB77
@@ -13786,7 +13808,7 @@ ENC_FPU_POP:	mov	byte ptr ds:[56B8h], al	;@0BF5A
 	pop	ax	;@0BF81
 @@1:	mov	cl, byte ptr ds:[56B8h]	;@0BF82
 	mov	ch, 0DEh	;@0BF86
-	call	L07C57	;@0BF88
+	call	ENC_FPU_POP_BODY	;@0BF88
 	jmp	END_OF_STATEMENT	;@0BF8B
 @@2:	push	es	;@0BF8E
 	call	NEW_OPERAND	;@0BF8F
@@ -14012,7 +14034,7 @@ ENC_ARITHMETIC:	mov	byte ptr ds:[56B8h], al	;@0C164
 	jne	ENC_FPU_COMPARE_STORE_SKIP	;@0C16A
 	call	ENC_REG_RM	;@0C16C
 	mov	cl, byte ptr ds:[56B8h]	;@0C16F
-	call	L084B4	;@0C173
+	call	ENC_ARITHMETIC_BODY	;@0C173
 	jmp	END_OF_STATEMENT	;@0C176
 ; INS_INT: the INT instruction.
 INS_INT:	call	EMIT_PENDING_PROLOG	;@0C179
@@ -14069,7 +14091,7 @@ ENC_ASCII_ADJUST:	mov	byte ptr ds:[56B8h], al	;@0C1DF
 	call	PARSE_OPERAND	;@0C1E7
 	mov	cl, byte ptr ds:[56B8h]	;@0C1EA
 	jne	@@1	;@0C1EE
-	call	L0805B	;@0C1F0
+	call	ENC_ASCII_ADJUST_BODY	;@0C1F0
 	jmp	END_OF_STATEMENT	;@0C1F3
 @@1:	mov	ch, 0Ah	;@0C1F6
 	call	EMIT_OPCODES_CL_CH	;@0C1F8
@@ -14134,10 +14156,10 @@ INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C24B
 	call	NEED_OPERAND	;@0C27E
 	pop	ax	;@0C281
 	pop	dx	;@0C282
-	call	L08896	;@0C283
+	call	INS_IMUL_3_OPERANDS	;@0C283
 	jmp	END_OF_STATEMENT	;@0C286
 @@1:	mov	ax, dx	;@0C289
-	call	L08900	;@0C28B
+	call	INS_IMUL_2_OPERANDS	;@0C28B
 	jmp	END_OF_STATEMENT	;@0C28E
 @@2:	mov	cl, 28h	;@0C291
 	call	ENC_ONE_OPERAND_BODY	;@0C293
@@ -14519,7 +14541,7 @@ ENC_JCC:	mov	byte ptr ds:[56B8h], al	;@0C534
 	jne	ENC_LOOP_SKIP	;@0C53A
 	call	NEED_OPERAND	;@0C53C
 	mov	cl, byte ptr ds:[56B8h]	;@0C53F
-	call	L07D6F	;@0C543
+	call	ENC_JCC_BODY	;@0C543
 	jmp	END_OF_STATEMENT	;@0C546
 ; INS_LOOP: the LOOP instruction.
 INS_LOOP:	mov	al, 0E2h	;@0C549
@@ -14557,7 +14579,7 @@ ENC_LOOP_16:	mov	byte ptr ds:[56B8h], al	;@0C579
 	jne	ENC_LOOP_SKIP	;@0C57F
 	call	NEED_OPERAND	;@0C581
 	mov	cl, byte ptr ds:[56B8h]	;@0C584
-	call	L07CF9	;@0C588
+	call	ENC_LOOP_16_BODY	;@0C588
 	jmp	END_OF_STATEMENT	;@0C58B
 ; INS_MOV: the MOV instruction.
 INS_MOV:	call	EMIT_PENDING_PROLOG	;@0C58E
