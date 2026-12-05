@@ -174,7 +174,6 @@ DGROUP	group	DATA,BSS
 	extrn	L0321E:near
 	extrn	FOR_EACH_MEMBER:near
 	extrn	EMIT_INIT:near
-	extrn	L0F9B0:byte
 	extrn	HEAP_USED:far
 	extrn	FREE_BLOCK:far
 	extrn	ALLOC_BLOCK:far

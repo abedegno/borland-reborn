@@ -24,7 +24,6 @@ DGROUP	group	DATA,BSS
 	public	FAR_FATAL_FILE_ERROR
 	public	FAR_WRITE_OPERAND_TEXT
 	public	FAR_RESET_OPERANDS
-	public	L0F9B0
 	public	HEAP_USED
 	public	OMF_BEGIN_RECORD
 	public	EXPAND_MESSAGE
@@ -142,8 +141,8 @@ CODE0	ends
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; (never run) a near call whose target, CS:0FF94h, lies past the end of the program; the
-; segment's name for it is used only as the segment's frame (seg L0F9B0).
+; (never run, and nothing refers to it) a near call whose target, CS:0FF94h, lies past the end
+; of the program.
 L0F9B0:	db	0E8h, 91h, 0FFh	; call CS:0FF94h	;@0F9B0
 	pop	dx	;@0F9B3
 	ret	;@0F9B4
