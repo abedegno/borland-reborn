@@ -47,9 +47,8 @@ S9FA	segment byte public 'CODE'
 start:	mov	ax, seg L09D20	;@09FA9
 	mov	ss, ax	;@09FAC
 	mov	sp, 205h	;@09FAE
-	db	0BBh	;@09FB1
-	dw	SD33
-	db	8Ch, 0C0h	; mov ax, es	;@09FB4
+	mov	bx, SD33	;@09FB1
+	mov	ax, es	;@09FB4
 	sub	bx, ax	;@09FB6
 	inc	bx	;@09FB8
 	mov	ah, 4Ah	;@09FB9
@@ -66,7 +65,7 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	ax, 1	;@09FD6
 	jmp	@@2	;@09FD9
 @@1:	xor	ax, ax	;@09FDC
-@@2:	db	0E8h, 3, 8	; call L0A7E4	;@09FDE
+@@2:	call	L0A7E4	;@09FDE
 	cmp	ax, 0	;@09FE1
 	jne	@@3	;@09FE4
 	jmp	@@7	;@09FE6
