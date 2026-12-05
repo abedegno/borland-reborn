@@ -39,9 +39,9 @@ DGROUP	group	DATA,BSS
 	public	NEW_OBJ_SEGMENT
 	public	NEW_OBJ_EXTERN
 	public	L126A5
-	public	L126CF
-	public	L126F2
-	public	L126FD
+	public	NEW_OBJ_PUBLIC
+	public	NEW_OBJ_PUBLIC_REF
+	public	NEW_OBJ_PUBLICDLL
 	public	L12708
 	public	L1272B
 	public	L12744
@@ -658,7 +658,10 @@ L126A5:	db	0E8h, 0F1h, 7	; call NEW_OBJ_ITEM	;@126A5
 	mov	byte ptr es:[14h], ch	;@126C7
 	mov	ax, es	;@126CC
 	retf	;@126CE
-L126CF:	db	0E8h, 0C7h, 7	; call NEW_OBJ_ITEM	;@126CF
+; NEW_OBJ_PUBLIC, NEW_OBJ_PUBLICDLL, NEW_OBJ_PUBLIC_REF: an object item (kind 0Bh, 12h or 13h) for a
+; public symbol, a PUBLICDLL one, or one only a fixup refers to: its name, segment, group and
+; offset.
+NEW_OBJ_PUBLIC:	db	0E8h, 0C7h, 7	; call NEW_OBJ_ITEM	;@126CF
 	mov	byte ptr es:[4], 0Bh	;@126D2
 L126D8:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[0Ah], bx	;@126DD
@@ -666,10 +669,10 @@ L126D8:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[0Eh], di	;@126E7
 	mov	word ptr es:[12h], bp	;@126EC
 	retf	;@126F1
-L126F2:	db	0E8h, 0A4h, 7	; call NEW_OBJ_ITEM	;@126F2
+NEW_OBJ_PUBLIC_REF:	db	0E8h, 0A4h, 7	; call NEW_OBJ_ITEM	;@126F2
 	mov	byte ptr es:[4], 13h	;@126F5
 	jmp	L126D8	;@126FB
-L126FD:	db	0E8h, 99h, 7	; call NEW_OBJ_ITEM	;@126FD
+NEW_OBJ_PUBLICDLL:	db	0E8h, 99h, 7	; call NEW_OBJ_ITEM	;@126FD
 	mov	byte ptr es:[4], 12h	;@12700
 	jmp	L126D8	;@12706
 L12708:	db	0E8h, 8Eh, 7	; call NEW_OBJ_ITEM	;@12708

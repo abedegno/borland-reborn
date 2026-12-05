@@ -15,9 +15,9 @@ DGROUP	group	DATA,BSS
 	public	MARK_PUBLICDLL
 	public	MARK_PUBLIC
 	public	MARK_REFERENCED
-	public	L00279
-	public	L0028D
-	public	L002A1
+	public	ADD_OBJ_PUBLIC
+	public	ADD_OBJ_PUBLICDLL
+	public	ADD_OBJ_PUBLIC_REF
 	public	L002C8
 	public	XREF_WRITE_FAILED
 	public	L00319
@@ -218,9 +218,9 @@ DGROUP	group	DATA,BSS
 	extrn	STORE_VALUE:near
 	extrn	LOAD_VALUE:near
 	extrn	REGISTER_INDEX:near
-	extrn	L0752A:near
-	extrn	L07533:near
-	extrn	L0753C:near
+	extrn	PUBLIC_SYMBOL_ITEM:near
+	extrn	PUBLICDLL_SYMBOL_ITEM:near
+	extrn	REFERENCED_SYMBOL_ITEM:near
 	extrn	OPERAND_VALUE:near
 	extrn	PARSE_OPERAND:near
 	extrn	HEAP_USED:near
@@ -250,9 +250,9 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_SEGMENT:far
 	extrn	NEW_OBJ_EXTERN:far
 	extrn	L126A5:far
-	extrn	L126CF:far
-	extrn	L126F2:far
-	extrn	L126FD:far
+	extrn	NEW_OBJ_PUBLIC:far
+	extrn	NEW_OBJ_PUBLIC_REF:far
+	extrn	NEW_OBJ_PUBLICDLL:far
 	extrn	L128AB:far
 	extrn	L12931:far
 	extrn	L1294D:far
@@ -2199,26 +2199,29 @@ MARK_PUBLIC:	or	byte ptr es:[7], 80h	;@0026A
 	ret	;@00270
 MARK_REFERENCED:	or	word ptr es:[8], 2000h	;@00271
 	ret	;@00278
-L00279:	push	si	;@00279
-	call	L002AC	;@0027A
+; ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF: the symbol ES's object item of that kind,
+; from its name, number and address (DX:AX at BX:CX).
+ADD_OBJ_PUBLIC:	push	si	;@00279
+	call	SYMBOL_ITEM_ARGS	;@0027A
 	mov	bp, word ptr es:[8]	;@0027D
 	and	bp, 1FFFh	;@00282
-	call	far ptr L126CF	;@00286
+	call	far ptr NEW_OBJ_PUBLIC	;@00286
 	pop	si	;@0028B
 	ret	;@0028C
-L0028D:	push	si	;@0028D
-	call	L002AC	;@0028E
+ADD_OBJ_PUBLICDLL:	push	si	;@0028D
+	call	SYMBOL_ITEM_ARGS	;@0028E
 	mov	bp, word ptr es:[8]	;@00291
 	and	bp, 1FFFh	;@00296
-	call	far ptr L126FD	;@0029A
+	call	far ptr NEW_OBJ_PUBLICDLL	;@0029A
 	pop	si	;@0029F
 	ret	;@002A0
-L002A1:	push	si	;@002A1
-	call	L002AC	;@002A2
-	call	far ptr L126F2	;@002A5
+ADD_OBJ_PUBLIC_REF:	push	si	;@002A1
+	call	SYMBOL_ITEM_ARGS	;@002A2
+	call	far ptr NEW_OBJ_PUBLIC_REF	;@002A5
 	pop	si	;@002AA
 	ret	;@002AB
-L002AC:	mov	di, dx	;@002AC
+; SYMBOL_ITEM_ARGS: the registers a NEW_OBJ_PUBLIC call takes, from the symbol ES and its address.
+SYMBOL_ITEM_ARGS:	mov	di, dx	;@002AC
 	mov	dx, bx	;@002AE
 	mov	bx, cx	;@002B0
 	mov	si, ax	;@002B2
@@ -2238,8 +2241,8 @@ L002CE:	mov	es, ax	;@002CE
 	mov	ax, word ptr es:[0Ch]	;@002DB
 	test	word ptr es:[8], 4000h	;@002DF
 	jne	@@2	;@002E6
-	jmp	L0752A	;@002E8
-@@2:	jmp	L07533	;@002EB
+	jmp	PUBLIC_SYMBOL_ITEM	;@002E8
+@@2:	jmp	PUBLICDLL_SYMBOL_ITEM	;@002EB
 ; XREF_WRITE_FAILED: a write to the cross-reference file failed: "Error writing cross-reference
 ; file".
 XREF_WRITE_FAILED:	test	word ptr ds:[38C4h], 800h	;@002EE
@@ -2255,7 +2258,7 @@ L002FC:	mov	es, ax	;@002FC
 XREF_WRITE_FAILED_RET:	ret	;@0030F
 L00310:	mov	dx, ax	;@00310
 	mov	ax, word ptr es:[0Ch]	;@00312
-	jmp	L0753C	;@00316
+	jmp	REFERENCED_SYMBOL_ITEM	;@00316
 L00319:	mov	si, 31Fh	;@00319
 	jmp	FATAL_FILE_ERROR	;@0031C
 L0031F:	mov	es, ax	;@0031F

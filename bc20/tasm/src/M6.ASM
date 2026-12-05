@@ -24,9 +24,9 @@ DGROUP	group	DATA,BSS
 	public	STORE_VALUE
 	public	LOAD_VALUE
 	public	REGISTER_INDEX
-	public	L0752A
-	public	L07533
-	public	L0753C
+	public	PUBLIC_SYMBOL_ITEM
+	public	PUBLICDLL_SYMBOL_ITEM
+	public	REFERENCED_SYMBOL_ITEM
 	public	OPERAND_VALUE
 	public	PARSE_OPERAND
 	public	ASSEMBLE_INIT
@@ -46,9 +46,9 @@ DGROUP	group	DATA,BSS
 	extrn	MARK_PUBLICDLL:near
 	extrn	MARK_PUBLIC:near
 	extrn	MARK_REFERENCED:near
-	extrn	L00279:near
-	extrn	L0028D:near
-	extrn	L002A1:near
+	extrn	ADD_OBJ_PUBLIC:near
+	extrn	ADD_OBJ_PUBLICDLL:near
+	extrn	ADD_OBJ_PUBLIC_REF:near
 	extrn	L002C8:near
 	extrn	XREF_WRITE_FAILED:near
 	extrn	L00319:far
@@ -3547,7 +3547,7 @@ REGISTERS_INIT:	xor	ax, ax	;@05298
 	mov	cx, 1Bh	;@052D6
 	xor	al, al	;@052D9
 	call	FIND_KEYWORDS	;@052DB
-	call	L071CE	;@052DE
+	call	ASSUME_NOTHING_ALL	;@052DE
 	mov	si, 1CAAh	;@052E1
 	mov	bx, 1CA4h	;@052E4
 	mov	cx, 1	;@052E7
@@ -3813,7 +3813,7 @@ OPERAND_POOL_REFILL:	mov	ax, 61h	;@05568
 	jmp	NEW_OPERAND_TAKE	;@0558E
 L05590:	call	NEW_OPERAND	;@05590
 	call	CHECK_POINTER_KIND	;@05593
-	call	L06E14	;@05596
+	call	CHECK_MEMORY_REFERENCE	;@05596
 	xor	al, al	;@05599
 	ret	;@0559B
 	mov	bx, ax	;@0559C
@@ -3993,7 +3993,7 @@ REGISTER_INDEX:	sub	ax, word ptr ds:[55DCh]	;@05702
 ; EVAL_TYPE: the value of TYPE: the operand's size (or its distance code for a code label).
 EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05741
 	call	CHECK_POINTER_KIND	;@05744
-	call	L06E14	;@05747
+	call	CHECK_MEMORY_REFERENCE	;@05747
 	mov	bl, byte ptr es:[0]	;@0574A
 	mov	cx, word ptr es:[2]	;@0574F
 	cmp	bl, 80h	;@05754
@@ -4074,7 +4074,7 @@ L05845:	call	L07092	;@05845
 	ret	;@0584A
 CONVERT_TO_MEMORY:	call	SET_LEFT_OPERAND	;@0584B
 	call	CHECK_POINTER_KIND	;@0584E
-	call	L06E14	;@05851
+	call	CHECK_MEMORY_REFERENCE	;@05851
 	call	MAKE_MEMORY_OPERAND	;@05854
 	jmp	LEFT_OPERAND_OK	;@05857
 ; MAKE_MEMORY_OPERAND, CONVERT_TO_MEMORY: make the operand ES a memory operand, its distance kept in
@@ -4119,7 +4119,7 @@ L058BC:	call	SET_LEFT_OPERAND	;@058BC
 @@1:	test	byte ptr es:[5], 40h	;@058DF
 	je	@@2	;@058E5
 	call	CHECK_POINTER_KIND	;@058E7
-	call	L06E14	;@058EA
+	call	CHECK_MEMORY_REFERENCE	;@058EA
 	test	byte ptr es:[5], 40h	;@058ED
 	je	@@2	;@058F3
 	mov	al, byte ptr es:[25h]	;@058F5
@@ -4221,7 +4221,7 @@ L0594A:	cmp	byte ptr ds:[38D9h], 0	;@0594A
 	jmp	RIGHT_OPERAND_OK	;@05A34
 L05A37:	call	SET_OPERANDS	;@05A37
 	call	CHECK_POINTER_KIND	;@05A3A
-	call	L06E14	;@05A3D
+	call	CHECK_MEMORY_REFERENCE	;@05A3D
 L05A40:	mov	es, word ptr ds:[55D2h]	;@05A40
 	mov	al, byte ptr es:[0]	;@05A44
 	mov	cx, word ptr es:[2]	;@05A48
@@ -4234,7 +4234,7 @@ L05A40:	mov	es, word ptr ds:[55D2h]	;@05A40
 	jmp	RIGHT_OPERAND_OK	;@05A64
 L05A67:	call	SET_OPERANDS	;@05A67
 	call	L06DBE	;@05A6A
-	call	L06E14	;@05A6D
+	call	CHECK_MEMORY_REFERENCE	;@05A6D
 	mov	es, word ptr ds:[55D2h]	;@05A70
 	call	L06DBE	;@05A74
 	mov	es, word ptr ds:[55D2h]	;@05A77
@@ -4261,7 +4261,7 @@ L05A67:	call	SET_OPERANDS	;@05A67
 @@1:	jmp	L05A40	;@05ABC
 L05ABE:	call	SET_OPERANDS	;@05ABE
 	call	L06DBE	;@05AC1
-	call	L06E14	;@05AC4
+	call	CHECK_MEMORY_REFERENCE	;@05AC4
 	mov	es, word ptr ds:[55D2h]	;@05AC7
 	call	L06DBE	;@05ACB
 	jmp	L05A40	;@05ACE
@@ -4336,7 +4336,7 @@ L05B45:	mov	bx, ax	;@05B45
 L05B5E:	mov	word ptr ds:[55D4h], ax	;@05B5E
 	call	SET_LEFT_OPERAND	;@05B61
 	call	L06DA0	;@05B64
-	call	L06E14	;@05B67
+	call	CHECK_MEMORY_REFERENCE	;@05B67
 	cmp	byte ptr es:[0], 8Ah	;@05B6A
 	jne	@@1	;@05B70
 	mov	es, word ptr es:[2]	;@05B72
@@ -5605,7 +5605,7 @@ TERM_UNDEFINED:	mov	ax, cx	;@06A81
 	mov	dx, bx	;@06B6C
 	jmp	TERM_REGISTER	;@06B6E
 L06B71:	call	NOTE_UNDEFINED	;@06B71
-	call	L06E14	;@06B74
+	call	CHECK_MEMORY_REFERENCE	;@06B74
 	and	byte ptr es:[5], 0DFh	;@06B77
 	xor	ax, ax	;@06B7D
 	mov	word ptr es:[22h], ax	;@06B7F
@@ -5768,7 +5768,7 @@ L06D2B:	call	SET_LEFT_OPERAND	;@06D2B
 	jmp	ERROR_REPORT_CLEAR	;@06D53
 L06D56:	call	SET_LEFT_OPERAND	;@06D56
 	call	CHECK_POINTER_KIND	;@06D59
-	call	L06E14	;@06D5C
+	call	CHECK_MEMORY_REFERENCE	;@06D5C
 	mov	byte ptr es:[0], 0	;@06D5F
 	test	byte ptr es:[4], 4	;@06D65
 	je	@@1	;@06D6B
@@ -5783,9 +5783,10 @@ L06D56:	call	SET_LEFT_OPERAND	;@06D56
 ; pointer").
 CHECK_POINTER_KIND:	mov	al, byte ptr es:[0]	;@06D7E
 	test	al, 80h	;@06D82
-	je	L06D87	;@06D84
+	je	CHECK_POINTER_CONVERT	;@06D84
 	ret	;@06D86
-L06D87:	cmp	al, 2	;@06D87
+; CHECK_POINTER_CONVERT: "Can't convert to pointer" unless the operand kind AL is 0, 2 or 3.
+CHECK_POINTER_CONVERT:	cmp	al, 2	;@06D87
 	je	@@1	;@06D89
 	cmp	al, 3	;@06D8B
 	je	@@1	;@06D8D
@@ -5801,7 +5802,7 @@ L06DA0:	mov	al, byte ptr es:[0]	;@06DA0
 @@1:	cmp	al, 8Ah	;@06DA8
 	jne	@@3	;@06DAA
 	ret	;@06DAC
-@@2:	call	L06D87	;@06DAD
+@@2:	call	CHECK_POINTER_CONVERT	;@06DAD
 	jmp	@@1	;@06DB0
 @@3:	mov	byte ptr es:[0], 80h	;@06DB2
 	mov	cx, 16h	;@06DB8
@@ -5812,7 +5813,7 @@ L06DBE:	mov	al, byte ptr es:[0]	;@06DBE
 @@1:	cmp	al, 87h	;@06DC6
 	jae	@@3	;@06DC8
 	ret	;@06DCA
-@@2:	call	L06D87	;@06DCB
+@@2:	call	CHECK_POINTER_CONVERT	;@06DCB
 	jmp	@@1	;@06DCE
 @@3:	mov	byte ptr es:[0], 80h	;@06DD0
 	mov	cx, 16h	;@06DD6
@@ -5834,7 +5835,8 @@ NEED_SCALAR:	test	byte ptr es:[5], 10h	;@06DDC
 	mov	word ptr es:[14h], ax	;@06E0A
 	mov	cx, 15h	;@06E0E
 	jmp	ERROR_REPORT_IF	;@06E11
-L06E14:	test	byte ptr es:[0], 80h	;@06E14
+; CHECK_MEMORY_REFERENCE: "Illegal memory reference" for an operand that cannot address memory.
+CHECK_MEMORY_REFERENCE:	test	byte ptr es:[0], 80h	;@06E14
 	je	@@1	;@06E1A
 	ret	;@06E1C
 @@1:	test	word ptr ds:[5160h], 1000h	;@06E1D
@@ -6125,26 +6127,29 @@ L07176:	test	byte ptr es:[0], 80h	;@07176
 	je	@@4	;@071B2
 	xor	ax, ax	;@071B4
 @@4:	ret	;@071B6
-L071B7:	mov	ax, word ptr ds:[55DCh]	;@071B7
+; ASSUME_NOTHING_FS_GS: .386 adds FS and GS, assumed to nothing.
+ASSUME_NOTHING_FS_GS:	mov	ax, word ptr ds:[55DCh]	;@071B7
 	add	ax, 54h	;@071BA
 	mov	cx, 2	;@071BD
 @@1:	call	L0080F	;@071C0
 	je	@@2	;@071C3
-	call	L071EB	;@071C5
+	call	ASSUME_NOTHING_REG	;@071C5
 @@2:	add	ax, 2	;@071C8
 	loop	@@1	;@071CB
 	ret	;@071CD
-L071CE:	mov	ax, word ptr ds:[55DCh]	;@071CE
+; ASSUME_NOTHING_ALL, ASSUME_NOTHING_REG: every segment register (four, or six under .386)
+; assumed to nothing; one (AX) assumed to nothing.
+ASSUME_NOTHING_ALL:	mov	ax, word ptr ds:[55DCh]	;@071CE
 	add	ax, 4Ch	;@071D1
 	mov	cx, 6	;@071D4
 	test	word ptr ds:[5160h], 8	;@071D7
 	jne	@@1	;@071DD
 	sub	cx, 2	;@071DF
-@@1:	call	L071EB	;@071E2
+@@1:	call	ASSUME_NOTHING_REG	;@071E2
 	add	ax, 2	;@071E5
 	loop	@@1	;@071E8
 	ret	;@071EA
-L071EB:	push	cx	;@071EB
+ASSUME_NOTHING_REG:	push	cx	;@071EB
 	push	ax	;@071EC
 	call	NEW_OPERAND	;@071ED
 	mov	cx, es	;@071F0
@@ -6171,7 +6176,8 @@ EMIT_PROLOG:	test	byte ptr ds:[38D7h], 1	;@07203
 	call	far ptr PUSH_SOURCE	;@0721F
 	test	byte ptr ds:[51A3h], 10h	;@07224
 	jne	PROLOG_BY_TYPE	;@07229
-L0722B:	mov	bx, 3A0Ah	;@0722B
+; QUEUE_AND_START_LINE: the text line at 3A0Ah queued and its assembly started.
+QUEUE_AND_START_LINE:	mov	bx, 3A0Ah	;@0722B
 	call	far ptr QUEUE_TEXT_LINE	;@0722E
 	call	far ptr START_QUEUED_TEXT	;@07233
 	ret	;@07238
@@ -6250,7 +6256,7 @@ PROLOG_USES:	mov	bx, 5170h	;@072BE
 	inc	bx	;@072E8
 	inc	bx	;@072E9
 	loop	@@1	;@072EA
-@@2:	jmp	L0722B	;@072EC
+@@2:	jmp	QUEUE_AND_START_LINE	;@072EC
 ; EMIT_EPILOG: a procedure's exit code before its RET, by the prolog type (the table at
 ; 1F02h): the USES registers popped, the frame removed, RET with the arguments' size.
 EMIT_EPILOG:	test	byte ptr ds:[38D7h], 1	;@072EF
@@ -6415,7 +6421,7 @@ MAKE_PUBLICDLL:	test	word ptr ds:[5160h], 1000h	;@07467
 	jne	@@5	;@074AA
 	mov	ax, dx	;@074AC
 	mov	dx, bx	;@074AE
-	jmp	L07533	;@074B0
+	jmp	PUBLICDLL_SYMBOL_ITEM	;@074B0
 @@4:	mov	es, bx	;@074B3
 	call	MARK_PUBLICDLL	;@074B5
 	xor	al, al	;@074B8
@@ -6459,24 +6465,27 @@ L074F9:	test	al, 20h	;@074F9
 	jne	@@4	;@0751A
 	mov	ax, dx	;@0751C
 	mov	dx, bx	;@0751E
-	jmp	short L0752A	;@07520
+	jmp	short PUBLIC_SYMBOL_ITEM	;@07520
 @@3:	mov	es, bx	;@07522
 	call	MARK_PUBLIC	;@07524
 	xor	al, al	;@07527
 @@4:	ret	;@07529
-L0752A:	call	L07545	;@0752A
-	call	L00279	;@0752D
+; PUBLIC_SYMBOL_ITEM, PUBLICDLL_SYMBOL_ITEM, REFERENCED_SYMBOL_ITEM: the symbol DX's address
+; evaluated (SYMBOL_ADDRESS), then its object item added.
+PUBLIC_SYMBOL_ITEM:	call	SYMBOL_ADDRESS	;@0752A
+	call	ADD_OBJ_PUBLIC	;@0752D
 	xor	al, al	;@07530
 	ret	;@07532
-L07533:	call	L07545	;@07533
-	call	L0028D	;@07536
+PUBLICDLL_SYMBOL_ITEM:	call	SYMBOL_ADDRESS	;@07533
+	call	ADD_OBJ_PUBLICDLL	;@07536
 	xor	al, al	;@07539
 	ret	;@0753B
-L0753C:	call	L07545	;@0753C
-	call	L002A1	;@0753F
+REFERENCED_SYMBOL_ITEM:	call	SYMBOL_ADDRESS	;@0753C
+	call	ADD_OBJ_PUBLIC_REF	;@0753F
 	xor	al, al	;@07542
 	ret	;@07544
-L07545:	push	dx	;@07545
+; SYMBOL_ADDRESS: the address of the symbol DX, evaluated as an operand: segment, group and offset.
+SYMBOL_ADDRESS:	push	dx	;@07545
 	call	TERM_SYMBOL	;@07546
 	pop	cx	;@07549
 	call	EVAL_OPERAND	;@0754A
@@ -6526,7 +6535,7 @@ L07590:	push	ax	;@07590
 	push	bx	;@075BE
 	push	di	;@075BF
 	push	cx	;@075C0
-	call	L06E14	;@075C1
+	call	CHECK_MEMORY_REFERENCE	;@075C1
 	pop	cx	;@075C4
 	pop	di	;@075C5
 	pop	bx	;@075C6
@@ -6545,7 +6554,8 @@ L07590:	push	ax	;@07590
 	call	L0192E	;@075E6
 @@2:	xor	al, al	;@075E9
 	ret	;@075EB
-L075EC:	push	ax	;@075EC
+; NEW_NUMBER_OPERAND: a new operand holding the number DX:AX.
+NEW_NUMBER_OPERAND:	push	ax	;@075EC
 	push	dx	;@075ED
 	push	cx	;@075EE
 	call	NEW_OPERAND	;@075EF
@@ -6554,7 +6564,8 @@ L075EC:	push	ax	;@075EC
 	pop	ax	;@075F4
 	mov	word ptr es:[0Ah], ax	;@075F5
 	mov	word ptr es:[0Ch], dx	;@075F9
-L075FE:	call	EVAL_OPERAND	;@075FE
+; EQUALS_VALUE: "=": the expression evaluated and the name made a numeric equate of it.
+EQUALS_VALUE:	call	EVAL_OPERAND	;@075FE
 	mov	ax, es	;@07601
 	push	ax	;@07603
 	call	@@2	;@07604
@@ -6593,19 +6604,22 @@ L075FE:	call	EVAL_OPERAND	;@075FE
 	mov	byte ptr es:[25h], al	;@0765E
 	mov	word ptr es:[1Ch], ax	;@07662
 	ret	;@07666
-L07667:	call	EVAL_OPERAND	;@07667
+; ASSUME_ITEM_VALUE: the segment or group a register is assumed to ("Expecting segment or group
+; quantity").
+ASSUME_ITEM_VALUE:	call	EVAL_OPERAND	;@07667
 	mov	es, cx	;@0766A
 	call	L0188A	;@0766C
 	jne	@@1	;@0766F
 	push	es	;@07671
 	mov	es, word ptr ds:[55D2h]	;@07672
-	call	L07787	;@07676
+	call	CHECK_SEGMENT_QUANTITY	;@07676
 	mov	ax, es	;@07679
 	pop	es	;@0767B
 	call	L018A8	;@0767C
 @@1:	xor	al, al	;@0767F
 	ret	;@07681
-L07682:	call	EVAL_OPERAND	;@07682
+; END_START_ADDRESS: END's operand, the program's start address.
+END_START_ADDRESS:	call	EVAL_OPERAND	;@07682
 	call	NEED_POINTER	;@07685
 	call	CHECK_NO_REGISTERS	;@07688
 	cmp	word ptr es:[6], 0	;@0768B
@@ -6618,7 +6632,8 @@ L07682:	call	EVAL_OPERAND	;@07682
 	jmp	L0383B	;@076A8
 L076AB:	xor	cl, cl	;@076AB
 	jmp	L0383B	;@076AD
-L076B0:	call	L0663D	;@076B0
+; ORG_ADDRESS: ORG's operand: the new location ("Illegal origin address").
+ORG_ADDRESS:	call	L0663D	;@076B0
 	call	EVAL_OPERAND	;@076B3
 	call	WARN_NEEDS_BRACKETS	;@076B6
 	call	CHECK_NO_REGISTERS_2	;@076B9
@@ -6677,7 +6692,7 @@ OPERAND_COUNT:	call	OPERAND_VALUE	;@07727
 	ret	;@07744
 L07745:	call	EVAL_OPERAND	;@07745
 	cmp	word ptr es:[6], 0	;@07748
-	jne	L07765	;@0774E
+	jne	ERROR_TYPE_SPECIFIER	;@0774E
 	mov	di, word ptr es:[2]	;@07750
 	mov	bl, byte ptr es:[0]	;@07755
 	test	bl, 80h	;@0775A
@@ -6685,7 +6700,8 @@ L07745:	call	EVAL_OPERAND	;@07745
 	sub	bl, 60h	;@0775F
 @@1:	xor	ax, ax	;@07762
 	ret	;@07764
-L07765:	test	byte ptr ds:[38D7h], 0Bh	;@07765
+; ERROR_TYPE_SPECIFIER: "Missing or illegal type specifier" (forward reference).
+ERROR_TYPE_SPECIFIER:	test	byte ptr ds:[38D7h], 0Bh	;@07765
 	mov	ax, word ptr es:[6]	;@0776A
 	je	@@1	;@0776E
 	mov	di, ax	;@07770
@@ -6700,7 +6716,8 @@ EVAL_OPERAND:	mov	word ptr ds:[55D2h], es	;@0777D
 	call	RESOLVE_OPERAND	;@07782
 	pop	cx	;@07785
 	ret	;@07786
-L07787:	test	byte ptr es:[4], 44h	;@07787
+; CHECK_SEGMENT_QUANTITY: "Expecting segment or group quantity" unless the operand is one.
+CHECK_SEGMENT_QUANTITY:	test	byte ptr es:[4], 44h	;@07787
 	jne	@@1	;@0778D
 	ret	;@0778F
 @@1:	test	byte ptr es:[4], 40h	;@07790
@@ -8974,7 +8991,7 @@ NEED_POINTER:	mov	al, byte ptr es:[0]	;@0906C
 	ret	;@09074
 @@1:	mov	byte ptr es:[0], 0	;@09075
 	call	CHECK_POINTER_KIND	;@0907B
-	call	L06E14	;@0907E
+	call	CHECK_MEMORY_REFERENCE	;@0907E
 	mov	ax, 42h	;@09081
 	jmp	ERROR_REPORT_AX	;@09084
 ; ERROR_NOT_SCALAR: "Expecting scalar type" when the operand ES is a memory reference.
@@ -14957,32 +14974,32 @@ MODEL_ASSUMES:	test	byte ptr ds:[516Bh], 80h	;@0CAB6
 	call	TERM_SYMBOL	;@0CAC2
 	push	es	;@0CAC5
 	mov	cx, word ptr ds:[563Ch]	; "DS"	;@0CAC6
-	call	L07667	;@0CACA
+	call	ASSUME_ITEM_VALUE	;@0CACA
 	pop	es	;@0CACD
 	test	byte ptr ds:[516Ah], 40h	;@0CACE
 	jne	@@1	;@0CAD3
 	push	es	;@0CAD5
 	mov	cx, word ptr ds:[563Ah]	; "SS"	;@0CAD6
-	call	L07667	;@0CADA
+	call	ASSUME_ITEM_VALUE	;@0CADA
 	pop	es	;@0CADD
 	jmp	short @@2	;@0CADE
 @@1:	push	es	;@0CAE0
 	call	NEW_OPERAND	;@0CAE1
 	mov	cx, word ptr ds:[563Ah]	; "SS"	;@0CAE4
-	call	L07667	;@0CAE8
+	call	ASSUME_ITEM_VALUE	;@0CAE8
 	pop	es	;@0CAEB
 @@2:	test	byte ptr ds:[516Bh], 4	;@0CAEC
 	je	@@3	;@0CAF1
 	mov	cx, word ptr ds:[5638h]	; "CS"	;@0CAF3
-	call	L07667	;@0CAF7
+	call	ASSUME_ITEM_VALUE	;@0CAF7
 @@3:	db	0E9h, 3Dh, 2Dh	; jmp END_OF_STATEMENT	;@0CAFA
 @@4:	call	NEW_OPERAND	;@0CAFD
 	mov	cx, word ptr ds:[563Ch]	; "DS"	;@0CB00
 	push	es	;@0CB04
-	call	L07667	;@0CB05
+	call	ASSUME_ITEM_VALUE	;@0CB05
 	pop	es	;@0CB08
 	mov	cx, word ptr ds:[563Ah]	; "SS"	;@0CB09
-	call	L07667	;@0CB0D
+	call	ASSUME_ITEM_VALUE	;@0CB0D
 	db	0E9h, 27h, 2Dh	; jmp END_OF_STATEMENT	;@0CB10
 ; MODEL_TPASCAL: the model or option TPASCAL of the MODEL directive.
 MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
@@ -15004,7 +15021,7 @@ MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	mov	dx, ax	;@0CB52
 	call	TERM_SYMBOL	;@0CB54
 	mov	cx, word ptr ds:[563Ch]	; "DS"	;@0CB57
-	call	L07667	;@0CB5B
+	call	ASSUME_ITEM_VALUE	;@0CB5B
 	jmp	END_OF_STATEMENT	;@0CB5E
 ; MODEL_SYMBOLS: after MODEL: @CodeSize, @DataSize, @Model and the other model symbols.
 MODEL_SYMBOLS:	mov	bx, 56C2h	;@0CB61
@@ -15162,7 +15179,7 @@ OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CC89
 	pop	ax	;@0CD00
 	call	TERM_SYMBOL	;@0CD01
 	mov	cx, word ptr ds:[5638h]	; "CS"	;@0CD04
-	jmp	L07667	;@0CD08
+	jmp	ASSUME_ITEM_VALUE	;@0CD08
 OPEN_STACKSEG:	test	byte ptr ds:[516Ah], 80h	;@0CD0B
 	jne	@@5	;@0CD10
 	push	word ptr ds:[5166h]	;@0CD12
@@ -15349,7 +15366,7 @@ PROCESSOR_386:	mov	dx, ax	;@0CEE7
 	jne	L0CF58	;@0CEEC
 	mov	byte ptr ds:[38DBh], 0FFh	;@0CEEE
 	push	dx	;@0CEF3
-	call	L071B7	;@0CEF4
+	call	ASSUME_NOTHING_FS_GS	;@0CEF4
 	pop	dx	;@0CEF7
 	jmp	short L0CF29	;@0CEF8
 ; SELECT_COPROCESSOR: P8087/P287/P387 and the like: the coprocessor must suit the processor
@@ -15769,7 +15786,7 @@ DIR_ORG:	call	DIRECTIVE_START	;@0D2C6
 	jmp	ERROR_REPORT	;@0D2D5
 @@1:	call	PARSE_OPERAND	;@0D2D8
 	jne	@@2	;@0D2DB
-	call	L076B0	;@0D2DD
+	call	ORG_ADDRESS	;@0D2DD
 	mov	dx, cx	;@0D2E0
 	call	SET_LOCATION	;@0D2E2
 	jmp	END_OF_STATEMENT	;@0D2E5
@@ -16492,7 +16509,7 @@ DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call DIRECTIVE_START	;@0D8B6
 	call	L0D991	;@0D93F
 	sub	ax, word ptr ds:[56E2h]	;@0D942
 	sbb	dx, word ptr ds:[56E4h]	;@0D946
-	call	L075EC	;@0D94A
+	call	NEW_NUMBER_OPERAND	;@0D94A
 @@6:	db	0E9h, 0EAh, 1Eh	; jmp END_OF_STATEMENT	;@0D94D
 @@7:	mov	cx, 5Ah	;@0D950
 	call	ERROR_REPORT	;@0D953
@@ -16603,7 +16620,7 @@ ARG_TOTALS:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 	mov	dx, word ptr ds:[56E4h]	;@0DA6A
 	sub	ax, word ptr ds:[56E0h]	;@0DA6E
 	sbb	dx, 0	;@0DA72
-	call	L075EC	;@0DA75
+	call	NEW_NUMBER_OPERAND	;@0DA75
 ; PARSE_RETURNS: ARG's RETURNS part: the arguments that stay on the stack.
 PARSE_RETURNS:	call	NEXT_TOKEN	;@0DA78
 	jne	L0DA8C	;@0DA7B
@@ -16871,7 +16888,7 @@ ASSUME_ITEM:	call	NEXT_TOKEN	;@0DD5D
 	xor	al, al	;@0DD6D
 	dec	al	;@0DD6F
 	ret	;@0DD71
-@@1:	call	L071CE	;@0DD72
+@@1:	call	ASSUME_NOTHING_ALL	;@0DD72
 	add	si, 2	;@0DD75
 	xor	al, al	;@0DD78
 	ret	;@0DD7A
@@ -16903,7 +16920,7 @@ ASSUME_ITEM:	call	NEXT_TOKEN	;@0DD5D
 	xor	al, al	;@0DDB5
 	ret	;@0DDB7
 @@6:	mov	cx, ax	;@0DDB8
-	jmp	L07667	;@0DDBA
+	jmp	ASSUME_ITEM_VALUE	;@0DDBA
 @@7:	ret	;@0DDBD
 ; DIR_PURGE: the PURGE directive.
 DIR_PURGE:	db	0E8h, 16h, 1Bh	; call DIRECTIVE_START	;@0DDBE
@@ -17226,7 +17243,7 @@ DIR_END:	db	0E8h, 0E6h, 17h	; call DIRECTIVE_START	;@0E0EE
 	je	@@2	;@0E0FD
 	call	EMIT_STARTUP_END	;@0E0FF
 	jmp	short @@4	;@0E102
-@@1:	call	L07682	;@0E104
+@@1:	call	END_START_ADDRESS	;@0E104
 	jmp	short @@3	;@0E107
 @@2:	call	L076AB	;@0E109
 @@3:	mov	byte ptr ds:[51A0h], 0FFh	;@0E10C
@@ -17606,7 +17623,7 @@ NAMED_EQUALS:	call	DIRECTIVE_START	;@0E4AE
 	call	NEW_OPERAND	;@0E4C1
 	pop	ax	;@0E4C4
 @@1:	mov	cx, ax	;@0E4C5
-	call	L075FE	;@0E4C7
+	call	EQUALS_VALUE	;@0E4C7
 	jmp	END_OF_STATEMENT	;@0E4CA
 @@2:	jmp	TOKENIZE_REST	;@0E4CD
 ; NAMED_SIZESTR, NAMED_CATSTR, NAMED_SUBSTR, NAMED_INSTR, NAMED_EQUALS: the statements whose
@@ -17621,7 +17638,7 @@ NAMED_SIZESTR:	call	DIRECTIVE_START	;@0E4D0
 	mov	ax, cx	;@0E4E1
 	xor	dx, dx	;@0E4E3
 	mov	cx, word ptr ds:[56BAh]	;@0E4E5
-	call	L075EC	;@0E4E9
+	call	NEW_NUMBER_OPERAND	;@0E4E9
 	jmp	END_OF_STATEMENT	;@0E4EC
 ; ERROR_TEXT_MACRO: "Missing text macro".
 ERROR_TEXT_MACRO:	mov	cx, 7Ah	;@0E4EF
@@ -17781,7 +17798,7 @@ NAMED_INSTR:	db	0E8h, 0D2h, 12h	; call DIRECTIVE_START	;@0E602
 @@6:	pop	si	;@0E6A3
 	xor	dx, dx	;@0E6A4
 	mov	cx, word ptr ds:[56BAh]	;@0E6A6
-	call	L075EC	;@0E6AA
+	call	NEW_NUMBER_OPERAND	;@0E6AA
 	db	0E9h, 8Ah, 11h	; jmp END_OF_STATEMENT	;@0E6AD
 ; DIR_LABEL: the LABEL directive.
 DIR_LABEL:	call	DIRECTIVE_START	;@0E6B0
