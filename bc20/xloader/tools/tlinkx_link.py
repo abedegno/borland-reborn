@@ -10,17 +10,18 @@ heap's assembler (OVREXMEM.ASM) after EXTBANK.
 Inputs, all in the tree:
   tlinkx/objects.csv   every object, in address order: stem, source (tlink:<file under
                        ../tlink/src>, tlpm:<file under ../tlpm/src>, lib:<library>), image
-                       address, segment
-  tlinkx/symbols.tsv   DS (a data offset), SEL (a selector) and CODE (the image address of a
-                       name another object calls, for the heap's statics)
+                       address ('-' for a data module), segment
+  tlinkx/symbols.tsv   SEL (a selector), CODE (the image address of a name another object
+                       calls, for the heap's statics) and DS (three offsets outside DGROUP)
   src/ovy/tlinkx/LINK.LST   the link order: ASM modules (src/ovy/tlinkx/*.ASM) and OBJ objects
 
 Each object goes in its own segment at its address, byte-aligned as in TLINK.EXE, so TLINK gives
 it the frame (paragraph) the original's descriptors show. The binding tool that made the YO
 file turned each segment value into a selector; convert() does that for each object:
-  - a data offset (framed by DGROUP, or by anything for a name symbols.tsv lists as DS) gets
-    its value from symbols.tsv, and UNMANGLE.C's own _DATA and _BSS are where symbols.tsv puts
-    them (the bytes of the data segment are TLINKX.ASM's);
+  - its own _DATA and _BSS (UNMANGLE.C's) go into DGROUP with it; data references stay
+    fixups, so TLINK places them against the publics of the data modules (tlink's HEAPHEAD and
+    CTYPE, made class CODE by reclass(), and src/ovy/tlinkx/HEAPDATA.ASM); only the three names
+    of the overlay data segment take their offsets from symbols.tsv;
   - a segment value is a selector: DGROUP's (SEL DGROUP), a name's from symbols.tsv, or the
     code selector of the segment a far call lands in;
   - a far pointer keeps its offset as a fixup for TLINK and gets its selector here, so the link
@@ -66,60 +67,65 @@ def convert(path, row, sym, frames):
     rec = omf.read(path)
     externs = omf.externs(rec); segs = omf.segments(rec); groups = omf.groups(rec)
     ci = next(i + 1 for i, s in enumerate(segs) if s[1] == 'CODE')
-    image, _ = omf.code_image(rec, ci)
-    image = bytearray(image)
-    stem = row['stem']; start = int(row['start'], 16); end = start + len(image)
+    images = {1: bytearray(omf.code_image(rec, ci)[0])}
+    # its own _DATA and _BSS (UNMANGLE.C's) go into DGROUP: segments 2 and 3 of the new object
+    own = {ci: 1}
+    lengths = {1: len(images[1]), 2: 0, 3: 0}
+    for i, s in enumerate(segs, 1):
+        if s[0] in ('_DATA', '_BSS'):
+            k = 2 if s[0] == '_DATA' else 3
+            own[i] = k; lengths[k] = s[2]
+            if k == 2: images[2] = bytearray(omf.code_image(rec, i)[0]).ljust(s[2], b'\0')
+    stem = row['stem']; start = int(row['start'], 16); end = start + lengths[1]
     publics = [(n, of) for n, s, of in omf.publics(rec) if s == ci]
     ds, sel, code = sym['DS'], sym['SEL'], sym['CODE']
-    keep = []      # (kind, offset, location, name, displacement)
+    keep = []      # (segment, offset, location, M, frame, target, displacement)
 
-    def word(off): return image[off] | image[off + 1] << 8
-    def put(off, v): image[off:off + 2] = struct.pack('<H', v & 0xFFFF)
+    def word(k, off): return images[k][off] | images[k][off + 1] << 8
+    def put(k, off, v): images[k][off:off + 2] = struct.pack('<H', v & 0xFFFF)
     def where(name):
         if name in code: return code[name]
         if name in frames: return frames[name]
         raise ValueError('%s: no address for %s (add it to tlinkx/symbols.tsv as CODE)' % (stem, name))
 
     for seg, off, loc, M, fm, fi, tm, ti, disp in fixups(rec):
-        if seg != ci: continue      # fixups in the object's own data: its data is TLINKX.ASM's
+        k = own.get(seg)
+        if k is None: raise ValueError('%s: a fixup in segment %d' % (stem, seg))
         name = externs[ti - 1] if tm == 2 else None
-        tseg = segs[ti - 1][0] if tm == 0 else None
+        target = ('E', name) if tm == 2 else ('S', own[ti]) if tm == 0 and ti in own else None
         dgroup_frame = fm == 1 and groups[fi - 1] == 'DGROUP'
         if loc == 1 and M == 1 and name in ds:
-            put(off, ds[name] + disp + word(off))
-        elif loc == 1 and M == 1 and dgroup_frame and tm == 0 and tseg in ('_DATA', '_BSS'):
-            put(off, ds['%s@%s' % (stem, tseg)] + disp + word(off))
-        elif loc == 1 and M == 1 and dgroup_frame:
-            raise ValueError('%s: data name %s is not in symbols.tsv' % (stem, name))
+            # a name outside DGROUP (the overlay data's): its offset from symbols.tsv
+            put(k, off, ds[name] + disp + word(k, off))
+        elif loc == 1 and dgroup_frame and target:
+            keep.append((k, off, 1, M, ('G',), target, disp))
         elif loc == 2:
-            if tm == 1 and groups[ti - 1] == 'DGROUP' or tseg in ('_DATA', '_BSS'): v = sel['DGROUP']
+            if tm == 1 and groups[ti - 1] == 'DGROUP' or (target and target[0] == 'S' and target[1] > 1): v = sel['DGROUP']
             elif name in sel: v = sel[name]
             elif name: v = code_selector(where(name))
-            elif tm == 0 and ti == ci: v = code_selector(start)
+            elif target == ('S', 1): v = code_selector(start)
             else: raise ValueError('%s: segment fixup at +%X' % (stem, off))
-            put(off, v)
-        elif loc == 3:
+            put(k, off, v)
+        elif loc == 3 and target:
             # far pointer: the selector here, the offset a fixup for TLINK
-            put(off + 2, code_selector(where(name)) if name else code_selector(start))
-            if name: keep.append(('ext', off, 1, name, disp))
-            elif tm == 0 and ti == ci: keep.append(('self', off, 1, None, disp))
-            else: raise ValueError('%s: far fixup at +%X' % (stem, off))
+            put(k, off + 2, code_selector(where(name)) if name else code_selector(start))
+            keep.append((k, off, 1, 1, ('T',), target, disp))
         elif loc == 1 and M == 0 and tm == 2:
-            keep.append(('near', off, loc, name, disp))
-        elif loc == 1 and M == 1 and fm == 0 and fi == ci and tm == 2:
-            keep.append(('csref', off, loc, name, disp))
-        elif loc == 1 and M == 1 and fm == 5 and tm == 2:
-            keep.append(('ext', off, loc, name, disp))
-        elif loc == 1 and tm == 0 and ti == ci:
-            keep.append(('self', off, loc, None, disp))
+            keep.append((k, off, 1, 0, ('T',), target, disp))
+        elif loc == 1 and fm == 0 and own.get(fi) == 1 and target:
+            keep.append((k, off, 1, M, ('S', 1), target, disp))
+        elif loc == 1 and fm == 5 and target:
+            keep.append((k, off, 1, M, ('T',), target, disp))
         else:
             raise ValueError('%s: fixup kind %d/%d/%d at +%X' % (stem, loc, fm, tm, off))
 
-    # emit: THEADR, LNAMES, SEGDEF, EXTDEF, PUBDEF, LEDATA+FIXUPP, MODEND
+    # emit: THEADR, LNAMES, SEGDEF (its code, _DATA, _BSS), GRPDEF, EXTDEF, PUBDEF, LEDATA+FIXUPP, MODEND
     out = [rec[0]]
-    out.append((0x96, b''.join(bytes([len(n)]) + n.encode() for n in (row['segment'], 'CODE'))))
-    out.append((0x98, bytes([0x20 | 0x08]) + len(image).to_bytes(2, 'little') + omf.put_index(1) + omf.put_index(2) + omf.put_index(1)))
-    exts = sorted({k[3] for k in keep if k[0] in ('ext', 'near', 'csref')})
+    out.append((0x96, b''.join(bytes([len(n)]) + n.encode() for n in (row['segment'], 'CODE', '_DATA', '_BSS', 'DGROUP'))))
+    for k, align, nm in ((1, 0x20, 1), (2, 0x40, 3), (3, 0x40, 4)):
+        out.append((0x98, bytes([align | 0x08]) + lengths[k].to_bytes(2, 'little') + omf.put_index(nm) + omf.put_index(2) + omf.put_index(1)))
+    out.append((0x9A, omf.put_index(5) + b'\xff' + omf.put_index(2) + b'\xff' + omf.put_index(3)))
+    exts = sorted({x[5][1] for x in keep if x[5][0] == 'E'})
     if exts: out.append((0x8C, b''.join(bytes([len(n)]) + n.encode() + b'\x00' for n in exts)))
     have = {n for n, of in publics}
     for n, a in code.items():
@@ -127,27 +133,39 @@ def convert(path, row, sym, frames):
     if publics:
         out.append((0x90, omf.put_index(0) + omf.put_index(1) + b''.join(
             bytes([len(n)]) + n.encode() + of.to_bytes(2, 'little') + b'\x00' for n, of in publics)))
-    pos = 0
-    while pos < len(image):
-        n = min(1000, len(image) - pos)
-        for k in keep:
-            if k[1] < pos + n < k[1] + 2: n = k[1] - pos
-        out.append((0xA0, omf.put_index(1) + pos.to_bytes(2, 'little') + bytes(image[pos:pos + n])))
-        subs = b''
-        for kind, off, loc, name, disp in sorted(k for k in keep if pos <= k[1] < pos + n):
-            rel = off - pos
-            locat = 0x80 | (0 if kind == 'near' else 0x40) | (loc << 2) | (rel >> 8)
-            d = disp.to_bytes(2, 'little')
-            if kind in ('ext', 'near'):
-                subs += bytes([locat, rel & 0xFF, 0x52]) + omf.put_index(exts.index(name) + 1) + d
-            elif kind == 'csref':
-                subs += bytes([locat, rel & 0xFF, 0x02]) + omf.put_index(1) + omf.put_index(exts.index(name) + 1) + d
-            else:
-                subs += bytes([locat, rel & 0xFF, 0x50]) + omf.put_index(1) + d
-        if subs: out.append((0x9C, subs))
-        pos += n
+    for k in sorted(images):
+        image = images[k]; pos = 0
+        while pos < len(image):
+            n = min(1000, len(image) - pos)
+            for x in keep:
+                if x[0] == k and x[1] < pos + n < x[1] + 2: n = x[1] - pos
+            out.append((0xA0, omf.put_index(k) + pos.to_bytes(2, 'little') + bytes(image[pos:pos + n])))
+            subs = b''
+            for _, off, loc, M, frame, target, disp in sorted(x for x in keep if x[0] == k and pos <= x[1] < pos + n):
+                rel = off - pos
+                fd = {'S': 0, 'G': 1, 'T': 5}[frame[0]] << 4 | (2 if target[0] == 'E' else 0)
+                d = bytes([0x80 | M << 6 | loc << 2 | rel >> 8, rel & 0xFF, fd])
+                if frame[0] == 'S': d += omf.put_index(frame[1])
+                if frame[0] == 'G': d += omf.put_index(1)
+                d += omf.put_index(exts.index(target[1]) + 1 if target[0] == 'E' else target[1])
+                subs += d + disp.to_bytes(2, 'little')
+            if subs: out.append((0x9C, subs))
+            pos += n
     out.append((0x8A, b'\x00'))
     return out, end
+
+
+def reclass(path):
+    """a data module of tlink's (HEAPHEAD, CTYPE) with its classes made CODE, so that TLINK keeps
+    its segments where TLINKX.ASM declares DGROUP"""
+    records = []
+    for kind, body in omf.read(path):
+        if kind == 0x96:
+            names = []; j = 0
+            while j < len(body): names.append(body[j + 1:j + 1 + body[j]].decode()); j += 1 + body[j]
+            body = b''.join(bytes([len(n)]) + n.encode() for n in ('CODE' if n in ('DATA', 'BSS') else n for n in names))
+        records.append((kind, body))
+    return records
 
 
 def compile_objects(rows, out):
@@ -190,10 +208,12 @@ def prepare(work):
     # the address of every public of the objects, for the selectors of far calls
     frames = {}
     for r in rows:
+        if r['start'] == '-': continue
         for n, s, of in omf.publics(omf.read(objs[r['stem']])): frames[n] = int(r['start'], 16) + of
     converted = {}
     for r in rows:
-        records, end = convert(objs[r['stem']], r, sym, frames)
+        if r['start'] == '-': records = reclass(objs[r['stem']])
+        else: records, end = convert(objs[r['stem']], r, sym, frames)
         p = os.path.join(od, r['stem'] + '.OBJ'); omf.write(records, p); converted[r['stem']] = p
     order = []
     src = os.path.join(R, 'src', 'ovy', 'tlinkx')

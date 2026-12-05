@@ -88,13 +88,17 @@ The sources are a first draft, thinner than the loaders':
   - tlink's SETJMP.ASM, UNMANGLE.C, the seven run-time routines and CHARCASE.C, exactly as
     TLINK.EXE has them;
   - the heap (CODE2): the 51 files of [tlpm/](tlpm/), TLINK's heap compiled for protected mode,
-    with its assembler, [OVREXMEM.ASM](src/ovy/tlinkx/OVREXMEM.ASM), linked after EXTBANK.
+    with its assembler, [OVREXMEM.ASM](src/ovy/tlinkx/OVREXMEM.ASM), linked after EXTBANK;
+  - the data segment (DGROUP, selector 1A7h) as TLINK.EXE's: tlink's HEAPHEAD.ASM, UNMANGLE.C's
+    data, tlink's CTYPE.ASM, then [HEAPDATA.ASM](src/ovy/tlinkx/HEAPDATA.ASM), TLINK's heap
+    variables with the protected-mode ones (a 32-bit saved top, HEAPMAIN.C's selectors).
 
   Each object sits in its own segment at its address, so TLINK gives it the frame the
   original's descriptor shows. A segment value becomes a selector, as Borland's binding tool
   made it: the tables are [tlinkx/objects.csv](tlinkx/objects.csv) (address and segment of each
-  object) and [tlinkx/symbols.tsv](tlinkx/symbols.tsv) (data offsets, selectors, and the
-  addresses of heap functions other objects call, which are static in their sources). A far
+  object) and [tlinkx/symbols.tsv](tlinkx/symbols.tsv) (selectors, and the addresses of heap
+  functions other objects call, which are static in their sources; data references are
+  resolved by the link). A far
   call keeps its offset as a fixup for TLINK, so the link itself places every function a far
   call names. Link order: [LINK.LST](src/ovy/tlinkx/LINK.LST).
 - **TLINKX.ASM, the core:** decoded from the entry point, 214 routine starts found by matching
@@ -107,8 +111,7 @@ The sources are a first draft, thinner than the loaders':
   mode, close to [../tlink/](../tlink/)'s source but not the same bytes. The core's routines, the
   variables of its tables (equates, matched to TLINK.EXE's routine by routine: most sit 2 bytes
   higher) and its messages (`M_` numbers, and the texts in the TLDATA segment with
-  MESSAGE_TABLE) have TLINK.EXE's names. Its data segment (DGROUP, selector 1A7h) is still bytes
-  there. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
+  MESSAGE_TABLE) have TLINK.EXE's names. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
   --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
