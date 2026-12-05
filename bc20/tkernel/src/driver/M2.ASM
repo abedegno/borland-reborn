@@ -188,22 +188,23 @@ S000	segment byte public 'CODE'
 
 ; DRIVER_HEADER: the driver's header (its name "EMMXXXX0" for the EMS emulation).
 DRIVER_HEADER	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45h, 4Dh, 4Dh, 58h, 58h, 58h	;@00000
-	db	58h, 30h, 80h, 0FCh, 44h, 74h, 28h, 80h, 0FCh, 45h, 74h, 23h, 80h, 0FCh, 48h, 74h
-	db	1Eh, 80h, 0FCh, 4Eh, 74h, 19h, 80h, 0FCh, 4Fh, 74h, 14h, 80h, 0FCh, 50h, 74h, 0Fh
-	db	80h, 0FCh, 55h, 74h, 0Ah, 80h, 0FCh, 56h, 74h, 5, 2Eh, 0FFh, 2Eh, 0, 0, 2Eh
-	db	0C6h, 6, 4, 0, 1, 2Eh, 0FFh, 2Eh, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0FFh, 0FFh, 0FFh, 0FFh, 0, 0C8h, 44h, 0, 53h, 0, 41h, 49h, 41h, 5Fh, 4Fh, 53h
-	db	20h, 20h, 0, 49h, 41h, 42h, 48h, 50h, 55h, 48h, 55h, 4Dh, 4Dh, 49h, 4Eh, 47h
-	db	42h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 65h, 2, 0E0h, 0, 0E0h, 0
-	db	0E0h, 0, 0E0h, 0, 0E0h, 0, 23h, 2, 0E0h, 0, 0E3h, 0, 27h, 2, 27h, 2
-	db	0E0h, 0, 0E0h, 0, 2Eh, 89h, 1Eh, 9Fh, 0, 2Eh, 8Ch, 6, 0A1h, 0, 0CBh, 0
-	db	0, 0, 0, 53h, 51h, 52h, 56h, 57h, 1Eh, 6, 0Eh, 1Fh, 2Eh, 0C4h, 3Eh, 9Fh
-	db	0, 26h, 8Ah, 5Dh, 2, 32h, 0FFh, 83h, 0FBh, 10h, 76h, 9, 26h, 0C7h, 45h, 3
-	db	3, 81h, 0EBh, 14h, 90h, 0D1h, 0E3h, 2Eh, 0FFh, 97h, 72h, 0, 2Eh, 0C4h, 3Eh, 9Fh
-	db	0, 0Dh, 0, 1, 26h, 89h, 45h, 3, 7, 1Fh, 5Fh, 5Eh, 5Ah, 59h, 5Bh, 0CBh
-	db	33h, 0C0h, 0C3h, 6, 57h, 1Eh, 56h, 26h, 0C4h, 7Dh, 0Eh, 26h, 8Ah, 25h, 26h, 0C7h
-	db	5, 49h, 41h, 26h, 0C7h, 45h, 2, 42h, 48h, 80h, 0FCh, 81h, 75h, 3, 0EBh, 23h
-	db	90h, 80h, 0FCh, 82h, 75h, 0Fh, 26h, 0C7h, 45h, 4, 88h, 0Eh, 26h, 0C7h, 45h, 6
+	db	58h, 30h, 80h, 0FCh, 44h, 74h, 28h, 80h, 0FCh, 45h, 74h, 23h, 80h, 0FCh, 48h
+	db	74h, 1Eh, 80h, 0FCh, 4Eh, 74h, 19h, 80h, 0FCh, 4Fh, 74h, 14h, 80h, 0FCh, 50h
+	db	74h, 0Fh, 80h, 0FCh, 55h, 74h, 0Ah, 80h, 0FCh, 56h, 74h, 5, 2Eh, 0FFh, 2Eh, 0
+	db	0, 2Eh, 0C6h, 6, 4, 0, 1, 2Eh, 0FFh, 2Eh, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0C8h, 44h, 0, 53h, 0, 41h, 49h, 41h, 5Fh
+	db	4Fh, 53h, 20h, 20h, 0, 49h, 41h, 42h, 48h, 50h, 55h, 48h, 55h, 4Dh, 4Dh, 49h
+	db	4Eh, 47h, 42h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 65h, 2, 0E0h, 0
+	db	0E0h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 23h, 2, 0E0h, 0, 0E3h, 0, 27h, 2
+	db	27h, 2, 0E0h, 0, 0E0h, 0, 2Eh, 89h, 1Eh, 9Fh, 0, 2Eh, 8Ch, 6, 0A1h, 0
+	db	0CBh, 0, 0, 0, 0, 53h, 51h, 52h, 56h, 57h, 1Eh, 6, 0Eh, 1Fh, 2Eh, 0C4h
+	db	3Eh, 9Fh, 0, 26h, 8Ah, 5Dh, 2, 32h, 0FFh, 83h, 0FBh, 10h, 76h, 9, 26h, 0C7h
+	db	45h, 3, 3, 81h, 0EBh, 14h, 90h, 0D1h, 0E3h, 2Eh, 0FFh, 97h, 72h, 0, 2Eh, 0C4h
+	db	3Eh, 9Fh, 0, 0Dh, 0, 1, 26h, 89h, 45h, 3, 7, 1Fh, 5Fh, 5Eh, 5Ah, 59h
+	db	5Bh, 0CBh, 33h, 0C0h, 0C3h, 6, 57h, 1Eh, 56h, 26h, 0C4h, 7Dh, 0Eh, 26h, 8Ah, 25h
+	db	26h, 0C7h, 5, 49h, 41h, 26h, 0C7h, 45h, 2, 42h, 48h, 80h, 0FCh, 81h, 75h, 3
+	db	0EBh, 23h, 90h, 80h, 0FCh, 82h, 75h, 0Fh, 26h, 0C7h, 45h, 4, 88h, 0Eh, 26h, 0C7h
+	db	45h, 6
 	dw	seg DRIVER_HEADER
 	db	0EBh, 0Fh, 90h, 80h, 0FCh, 84h, 75h, 6, 0E8h, 15h, 0, 0EBh, 4, 90h, 0EBh, 8
 	db	90h, 33h, 0C0h, 5Eh, 1Fh, 5Fh, 7, 0C3h, 0B8h, 0Ch, 0, 5Eh, 1Fh, 5Fh, 7, 0C3h
@@ -359,14 +360,16 @@ KERNEL_ENTRY	db	0, 0, 0, 0, 0B8h, 0, 0, 0C3h, 33h, 0C0h, 0C3h, 2Eh, 2	;@0021F
 	iret	;@0030D
 
 ; KERNEL_LINK: the bind record's fields: the kernel's state and its far entry.
-KERNEL_LINK	db	0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0030E
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh
+KERNEL_LINK	db	0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0030E
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh
 
 ; BIND_KERNEL: the kernel's entry set up from the bind record ("hb: panic - kernel is not
 ; bound to driver").
@@ -1013,61 +1016,223 @@ KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_LINK+2, 0	;@00A77
 	call	ERROR_NO_KERNEL	;@00ACE
 @@4:	mov	ax, 3	;@00AD1
 	jmp	dword ptr cs:KERNEL_LINK+77	;@00AD4
-	db	2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 2Ah, 0F9h, 73h, 3, 0E8h	;@00AD9
-	db	25h, 0FFh, 0B8h, 4, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h
-	db	3, 0, 74h, 8, 0E8h, 12h, 0F9h, 73h, 3, 0E8h, 0Dh, 0FFh, 0B8h, 5
-	db	0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h
-	db	0FAh, 0F8h, 73h, 3, 0E8h, 0F5h, 0FEh, 0B8h, 6, 0, 2Eh, 0FFh, 2Eh
-	db	5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0E2h, 0F8h, 73h
-	db	3, 0E8h, 0DDh, 0FEh, 0B8h, 8, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h
-	db	3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0CAh, 0F8h, 73h, 3, 0E8h, 0C5h, 0FEh
-	db	0B8h, 9, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h
-	db	8, 0E8h, 0B2h, 0F8h, 73h, 3, 0E8h, 0ADh, 0FEh, 0B8h, 0Ah, 0, 2Eh
-	db	0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 9Ah
-	db	0F8h, 73h, 3, 0E8h, 95h, 0FEh, 0B8h, 0Bh, 0, 2Eh, 0FFh, 2Eh, 5Bh
-	db	3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 82h, 0F8h, 73h, 3, 0E8h
-	db	7Dh, 0FEh, 0B8h, 0Ch, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh
-	db	10h, 3, 0, 74h, 8, 0E8h, 6Ah, 0F8h, 73h, 3, 0E8h, 65h, 0FEh, 0B8h
-	db	0Dh, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h
-	db	8, 0E8h, 52h, 0F8h, 73h, 3, 0E8h, 4Dh, 0FEh, 0B8h, 0Eh, 0, 2Eh
-	db	0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 3Ah
-	db	0F8h, 73h, 3, 0E8h, 35h, 0FEh, 0B8h, 0Fh, 0, 2Eh, 0FFh, 2Eh, 5Bh
-	db	3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 22h, 0F8h, 73h, 3, 0E8h
-	db	1Dh, 0FEh, 0B8h, 10h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh
-	db	10h, 3, 0, 74h, 8, 0E8h, 0Ah, 0F8h, 73h, 3, 0E8h, 5, 0FEh, 0B8h
-	db	11h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h
-	db	8, 0E8h, 0F2h, 0F7h, 73h, 3, 0E8h, 0EDh, 0FDh, 0B8h, 12h, 0, 2Eh
-	db	0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0DAh
-	db	0F7h, 73h, 3, 0E8h, 0D5h, 0FDh, 0B8h, 13h, 0, 2Eh, 0FFh, 2Eh, 5Bh
-	db	3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0C2h, 0F7h, 73h, 3
-	db	0E8h, 0BDh, 0FDh, 0B8h, 14h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h
-	db	3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0AAh, 0F7h, 73h, 3, 0E8h, 0A5h, 0FDh
-	db	0B8h, 15h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0
-	db	74h, 8, 0E8h, 92h, 0F7h, 73h, 3, 0E8h, 8Dh, 0FDh, 0B8h, 16h, 0
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h
-	db	7Ah, 0F7h, 73h, 3, 0E8h, 75h, 0FDh, 0B8h, 17h, 0, 2Eh, 0FFh, 2Eh
-	db	5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 62h, 0F7h, 73h
-	db	3, 0E8h, 5Dh, 0FDh, 0B8h, 1Ah, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh
-	db	80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 4Ah, 0F7h, 73h, 3, 0E8h, 45h
-	db	0FDh, 0B8h, 1Bh, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h
-	db	3, 0, 74h, 8, 0E8h, 32h, 0F7h, 73h, 3, 0E8h, 2Dh, 0FDh, 0B8h, 1Ch
-	db	0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h
-	db	1Ah, 0F7h, 73h, 3, 0E8h, 15h, 0FDh, 0B8h, 1Dh, 0, 2Eh, 0FFh, 2Eh
-	db	5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 2, 0F7h, 73h, 3
-	db	0E8h, 0FDh, 0FCh, 0B8h, 1Eh, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h
-	db	3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0EAh, 0F6h, 73h, 3, 0E8h, 0E5h, 0FCh
-	db	0B8h, 1Fh, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0
-	db	74h, 8, 0E8h, 0D2h, 0F6h, 73h, 3, 0E8h, 0CDh, 0FCh, 0B8h, 20h
-	db	0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h
-	db	0BAh, 0F6h, 73h, 3, 0E8h, 0B5h, 0FCh, 0B8h, 21h, 0, 2Eh, 0FFh
-	db	2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 0A2h, 0F6h
-	db	73h, 3, 0E8h, 9Dh, 0FCh, 0B8h, 22h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3
-	db	2Eh, 80h, 3Eh, 10h, 3, 0, 74h, 8, 0E8h, 8Ah, 0F6h, 73h, 3, 0E8h
-	db	85h, 0FCh, 0B8h, 23h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh
-	db	10h, 3, 0, 74h, 8, 0E8h, 72h, 0F6h, 73h, 3, 0E8h, 6Dh, 0FCh, 0B8h
-	db	24h, 0, 2Eh, 0FFh, 2Eh, 5Bh, 3, 2Eh, 80h, 3Eh, 10h, 3, 0, 74h
-	db	8, 0E8h, 5Ah, 0F6h, 73h, 3, 0E8h, 55h, 0FCh, 0B8h, 25h, 0, 2Eh
-	db	0FFh, 2Eh, 5Bh, 3
+L00AD9:	cmp	byte ptr cs:[310h], 0	;@00AD9
+	je	L00AE9	;@00ADF
+	call	ENSURE_KERNEL_LOADED	;@00AE1
+	jae	L00AE9	;@00AE4
+	call	ERROR_NO_KERNEL	;@00AE6
+L00AE9:	mov	ax, 4	;@00AE9
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00AEC
+L00AF1:	cmp	byte ptr cs:[310h], 0	;@00AF1
+	je	L00B01	;@00AF7
+	call	ENSURE_KERNEL_LOADED	;@00AF9
+	jae	L00B01	;@00AFC
+	call	ERROR_NO_KERNEL	;@00AFE
+L00B01:	mov	ax, 5	;@00B01
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B04
+L00B09:	cmp	byte ptr cs:[310h], 0	;@00B09
+	je	L00B19	;@00B0F
+	call	ENSURE_KERNEL_LOADED	;@00B11
+	jae	L00B19	;@00B14
+	call	ERROR_NO_KERNEL	;@00B16
+L00B19:	mov	ax, 6	;@00B19
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B1C
+L00B21:	cmp	byte ptr cs:[310h], 0	;@00B21
+	je	L00B31	;@00B27
+	call	ENSURE_KERNEL_LOADED	;@00B29
+	jae	L00B31	;@00B2C
+	call	ERROR_NO_KERNEL	;@00B2E
+L00B31:	mov	ax, 8	;@00B31
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B34
+L00B39:	cmp	byte ptr cs:[310h], 0	;@00B39
+	je	L00B49	;@00B3F
+	call	ENSURE_KERNEL_LOADED	;@00B41
+	jae	L00B49	;@00B44
+	call	ERROR_NO_KERNEL	;@00B46
+L00B49:	mov	ax, 9	;@00B49
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B4C
+L00B51:	cmp	byte ptr cs:[310h], 0	;@00B51
+	je	L00B61	;@00B57
+	call	ENSURE_KERNEL_LOADED	;@00B59
+	jae	L00B61	;@00B5C
+	call	ERROR_NO_KERNEL	;@00B5E
+L00B61:	mov	ax, 0Ah	;@00B61
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B64
+L00B69:	cmp	byte ptr cs:[310h], 0	;@00B69
+	je	L00B79	;@00B6F
+	call	ENSURE_KERNEL_LOADED	;@00B71
+	jae	L00B79	;@00B74
+	call	ERROR_NO_KERNEL	;@00B76
+L00B79:	mov	ax, 0Bh	;@00B79
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B7C
+L00B81:	cmp	byte ptr cs:[310h], 0	;@00B81
+	je	L00B91	;@00B87
+	call	ENSURE_KERNEL_LOADED	;@00B89
+	jae	L00B91	;@00B8C
+	call	ERROR_NO_KERNEL	;@00B8E
+L00B91:	mov	ax, 0Ch	;@00B91
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B94
+L00B99:	cmp	byte ptr cs:[310h], 0	;@00B99
+	je	L00BA9	;@00B9F
+	call	ENSURE_KERNEL_LOADED	;@00BA1
+	jae	L00BA9	;@00BA4
+	call	ERROR_NO_KERNEL	;@00BA6
+L00BA9:	mov	ax, 0Dh	;@00BA9
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BAC
+L00BB1:	cmp	byte ptr cs:[310h], 0	;@00BB1
+	je	L00BC1	;@00BB7
+	call	ENSURE_KERNEL_LOADED	;@00BB9
+	jae	L00BC1	;@00BBC
+	call	ERROR_NO_KERNEL	;@00BBE
+L00BC1:	mov	ax, 0Eh	;@00BC1
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BC4
+L00BC9:	cmp	byte ptr cs:[310h], 0	;@00BC9
+	je	L00BD9	;@00BCF
+	call	ENSURE_KERNEL_LOADED	;@00BD1
+	jae	L00BD9	;@00BD4
+	call	ERROR_NO_KERNEL	;@00BD6
+L00BD9:	mov	ax, 0Fh	;@00BD9
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BDC
+L00BE1:	cmp	byte ptr cs:[310h], 0	;@00BE1
+	je	L00BF1	;@00BE7
+	call	ENSURE_KERNEL_LOADED	;@00BE9
+	jae	L00BF1	;@00BEC
+	call	ERROR_NO_KERNEL	;@00BEE
+L00BF1:	mov	ax, 10h	;@00BF1
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BF4
+L00BF9:	cmp	byte ptr cs:[310h], 0	;@00BF9
+	je	L00C09	;@00BFF
+	call	ENSURE_KERNEL_LOADED	;@00C01
+	jae	L00C09	;@00C04
+	call	ERROR_NO_KERNEL	;@00C06
+L00C09:	mov	ax, 11h	;@00C09
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C0C
+L00C11:	cmp	byte ptr cs:[310h], 0	;@00C11
+	je	L00C21	;@00C17
+	call	ENSURE_KERNEL_LOADED	;@00C19
+	jae	L00C21	;@00C1C
+	call	ERROR_NO_KERNEL	;@00C1E
+L00C21:	mov	ax, 12h	;@00C21
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C24
+L00C29:	cmp	byte ptr cs:[310h], 0	;@00C29
+	je	L00C39	;@00C2F
+	call	ENSURE_KERNEL_LOADED	;@00C31
+	jae	L00C39	;@00C34
+	call	ERROR_NO_KERNEL	;@00C36
+L00C39:	mov	ax, 13h	;@00C39
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C3C
+L00C41:	cmp	byte ptr cs:[310h], 0	;@00C41
+	je	L00C51	;@00C47
+	call	ENSURE_KERNEL_LOADED	;@00C49
+	jae	L00C51	;@00C4C
+	call	ERROR_NO_KERNEL	;@00C4E
+L00C51:	mov	ax, 14h	;@00C51
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C54
+L00C59:	cmp	byte ptr cs:[310h], 0	;@00C59
+	je	L00C69	;@00C5F
+	call	ENSURE_KERNEL_LOADED	;@00C61
+	jae	L00C69	;@00C64
+	call	ERROR_NO_KERNEL	;@00C66
+L00C69:	mov	ax, 15h	;@00C69
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C6C
+L00C71:	cmp	byte ptr cs:[310h], 0	;@00C71
+	je	L00C81	;@00C77
+	call	ENSURE_KERNEL_LOADED	;@00C79
+	jae	L00C81	;@00C7C
+	call	ERROR_NO_KERNEL	;@00C7E
+L00C81:	mov	ax, 16h	;@00C81
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C84
+L00C89:	cmp	byte ptr cs:[310h], 0	;@00C89
+	je	L00C99	;@00C8F
+	call	ENSURE_KERNEL_LOADED	;@00C91
+	jae	L00C99	;@00C94
+	call	ERROR_NO_KERNEL	;@00C96
+L00C99:	mov	ax, 17h	;@00C99
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C9C
+L00CA1:	cmp	byte ptr cs:[310h], 0	;@00CA1
+	je	L00CB1	;@00CA7
+	call	ENSURE_KERNEL_LOADED	;@00CA9
+	jae	L00CB1	;@00CAC
+	call	ERROR_NO_KERNEL	;@00CAE
+L00CB1:	mov	ax, 1Ah	;@00CB1
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CB4
+L00CB9:	cmp	byte ptr cs:[310h], 0	;@00CB9
+	je	L00CC9	;@00CBF
+	call	ENSURE_KERNEL_LOADED	;@00CC1
+	jae	L00CC9	;@00CC4
+	call	ERROR_NO_KERNEL	;@00CC6
+L00CC9:	mov	ax, 1Bh	;@00CC9
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CCC
+L00CD1:	cmp	byte ptr cs:[310h], 0	;@00CD1
+	je	L00CE1	;@00CD7
+	call	ENSURE_KERNEL_LOADED	;@00CD9
+	jae	L00CE1	;@00CDC
+	call	ERROR_NO_KERNEL	;@00CDE
+L00CE1:	mov	ax, 1Ch	;@00CE1
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CE4
+L00CE9:	cmp	byte ptr cs:[310h], 0	;@00CE9
+	je	L00CF9	;@00CEF
+	call	ENSURE_KERNEL_LOADED	;@00CF1
+	jae	L00CF9	;@00CF4
+	call	ERROR_NO_KERNEL	;@00CF6
+L00CF9:	mov	ax, 1Dh	;@00CF9
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CFC
+L00D01:	cmp	byte ptr cs:[310h], 0	;@00D01
+	je	L00D11	;@00D07
+	call	ENSURE_KERNEL_LOADED	;@00D09
+	jae	L00D11	;@00D0C
+	call	ERROR_NO_KERNEL	;@00D0E
+L00D11:	mov	ax, 1Eh	;@00D11
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D14
+L00D19:	cmp	byte ptr cs:[310h], 0	;@00D19
+	je	L00D29	;@00D1F
+	call	ENSURE_KERNEL_LOADED	;@00D21
+	jae	L00D29	;@00D24
+	call	ERROR_NO_KERNEL	;@00D26
+L00D29:	mov	ax, 1Fh	;@00D29
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D2C
+L00D31:	cmp	byte ptr cs:[310h], 0	;@00D31
+	je	L00D41	;@00D37
+	call	ENSURE_KERNEL_LOADED	;@00D39
+	jae	L00D41	;@00D3C
+	call	ERROR_NO_KERNEL	;@00D3E
+L00D41:	mov	ax, 20h	;@00D41
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D44
+L00D49:	cmp	byte ptr cs:[310h], 0	;@00D49
+	je	L00D59	;@00D4F
+	call	ENSURE_KERNEL_LOADED	;@00D51
+	jae	L00D59	;@00D54
+	call	ERROR_NO_KERNEL	;@00D56
+L00D59:	mov	ax, 21h	;@00D59
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D5C
+L00D61:	cmp	byte ptr cs:[310h], 0	;@00D61
+	je	L00D71	;@00D67
+	call	ENSURE_KERNEL_LOADED	;@00D69
+	jae	L00D71	;@00D6C
+	call	ERROR_NO_KERNEL	;@00D6E
+L00D71:	mov	ax, 22h	;@00D71
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D74
+L00D79:	cmp	byte ptr cs:[310h], 0	;@00D79
+	je	L00D89	;@00D7F
+	call	ENSURE_KERNEL_LOADED	;@00D81
+	jae	L00D89	;@00D84
+	call	ERROR_NO_KERNEL	;@00D86
+L00D89:	mov	ax, 23h	;@00D89
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D8C
+L00D91:	cmp	byte ptr cs:[310h], 0	;@00D91
+	je	L00DA1	;@00D97
+	call	ENSURE_KERNEL_LOADED	;@00D99
+	jae	L00DA1	;@00D9C
+	call	ERROR_NO_KERNEL	;@00D9E
+L00DA1:	mov	ax, 24h	;@00DA1
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00DA4
+L00DA9:	cmp	byte ptr cs:[310h], 0	;@00DA9
+	je	L00DB9	;@00DAF
+	call	ENSURE_KERNEL_LOADED	;@00DB1
+	jae	L00DB9	;@00DB4
+	call	ERROR_NO_KERNEL	;@00DB6
+L00DB9:	mov	ax, 25h	;@00DB9
+	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00DBC
 
 ; SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
 SHIFT_RIGHT_32:	mov	ch, cl	;@00DC1
@@ -1088,88 +1253,51 @@ SHIFT_LEFT_32:	push	cx	;@00DD0
 	shr	ax, cl	;@00DDD
 	pop	cx	;@00DDF
 	ret	;@00DE0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FDh	;@00DE1
-	db	22h
-	dw	seg DRIVER_HEADER
-	db	0C1h, 22h
-	dw	seg DRIVER_HEADER
-	db	0D6h, 22h
-	dw	seg DRIVER_HEADER
-	db	29h, 23h
-	dw	seg DRIVER_HEADER
-	db	0B0h, 24h
-	dw	seg DRIVER_HEADER
-	db	0DAh, 24h
-	dw	seg DRIVER_HEADER
-	db	0E2h, 25h
-	dw	seg DRIVER_HEADER
-	db	0BEh, 21h
-	dw	seg DRIVER_HEADER
-	db	0BEh, 21h
-	dw	seg DRIVER_HEADER
-	db	0C1h, 26h
-	dw	seg DRIVER_HEADER
-	db	0FCh, 26h
-	dw	seg DRIVER_HEADER
-	db	0D7h, 27h
-	dw	seg DRIVER_HEADER
-	db	28h, 28h
-	dw	seg DRIVER_HEADER
-	db	77h, 28h
-	dw	seg DRIVER_HEADER
-	db	1Dh, 29h
-	dw	seg DRIVER_HEADER
-	db	0C9h, 29h
-	dw	seg DRIVER_HEADER
-	db	0E3h, 29h
-	dw	seg DRIVER_HEADER
-	db	19h, 2Ah
-	dw	seg DRIVER_HEADER
-	db	41h, 2Ah
-	dw	seg DRIVER_HEADER
-	db	98h, 2Bh
-	dw	seg DRIVER_HEADER
-	db	37h, 27h
-	dw	seg DRIVER_HEADER
-	db	87h, 27h
-	dw	seg DRIVER_HEADER
-	db	86h, 26h
-	dw	seg DRIVER_HEADER
-	db	2Ch, 26h
-	dw	seg DRIVER_HEADER
-	db	0BEh, 21h
-	dw	seg DRIVER_HEADER
-	db	0D3h, 21h
-	dw	seg DRIVER_HEADER
-	db	0FFh, 29h
-	dw	seg DRIVER_HEADER
-	db	6Bh, 26h
-	dw	seg DRIVER_HEADER
-	db	0EBh, 21h
-	dw	seg DRIVER_HEADER
-	db	60h, 22h
-	dw	seg DRIVER_HEADER
-	db	14h, 22h
-	dw	seg DRIVER_HEADER
-	db	73h, 2Ah
-	dw	seg DRIVER_HEADER
-	db	96h, 2Ah
-	dw	seg DRIVER_HEADER
-	db	0C1h, 2Ah
-	dw	seg DRIVER_HEADER
-	db	0FAh, 2Ah
-	dw	seg DRIVER_HEADER
-	db	38h, 2Bh
-	dw	seg DRIVER_HEADER
-	db	0A8h, 22h
-	dw	seg DRIVER_HEADER
-	db	92h, 22h
-	dw	seg DRIVER_HEADER
-	db	3Dh, 0FFh, 0FFh, 75h, 4, 0E8h, 1Ah, 0, 0CBh, 8Bh, 0D8h, 81h, 0E3h, 0FFh, 7Fh, 0D1h
-	db	0E3h, 0D1h, 0E3h, 81h, 0FBh, 98h, 0, 77h, 5, 2Eh, 0FFh, 0AFh, 0F0h, 0Dh, 0B8h, 1
-	db	0, 0CBh, 2Eh, 89h, 1Eh, 74h, 21h, 2Eh, 89h, 0Eh, 78h, 21h, 2Eh, 89h, 36h, 72h
-	db	21h, 2Eh, 89h, 3Eh, 76h, 21h, 0E8h, 88h, 34h, 0C3h, 0C3h, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0
+	db	15 dup (0)	;@00DE1
+; the far entry points of the driver, as offset and segment pairs
+	dw	offset SVC_INIT, seg DRIVER_HEADER	;@00DF0
+	dw	offset SVC_VERSION, seg DRIVER_HEADER	;@00DF4
+	dw	offset SVC_PACKET_SIZE, seg DRIVER_HEADER	;@00DF8
+	dw	offset SVC_EXEC, seg DRIVER_HEADER	;@00DFC
+	dw	offset SVC_READ_BLOCK, seg DRIVER_HEADER	;@00E00
+	dw	offset SVC_TERMINATE, seg DRIVER_HEADER	;@00E04
+	dw	offset SVC_FREE_HANDLE, seg DRIVER_HEADER	;@00E08
+	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E0C
+	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E10
+	dw	offset SVC_GET_FIELD, seg DRIVER_HEADER	;@00E14
+	dw	offset SVC_PUT_FIELD, seg DRIVER_HEADER	;@00E18
+	dw	offset SVC_READ_BYTES, seg DRIVER_HEADER	;@00E1C
+	dw	offset SVC_READ_BYTES_2, seg DRIVER_HEADER	;@00E20
+	dw	offset SVC_WRITE_BYTES, seg DRIVER_HEADER	;@00E24
+	dw	offset SVC_WRITE_BYTES_2, seg DRIVER_HEADER	;@00E28
+	dw	offset SVC_GET_STATUS, seg DRIVER_HEADER	;@00E2C
+	dw	offset SVC_GET_LAST_ERROR, seg DRIVER_HEADER	;@00E30
+	dw	offset SVC_HANDLE_INFO, seg DRIVER_HEADER	;@00E34
+	dw	offset SVC_SEND_PACKET, seg DRIVER_HEADER	;@00E38
+	dw	offset SVC_SEND_PACKET_JUMP, seg DRIVER_HEADER	;@00E3C
+	dw	offset SVC_READ_LINEAR, seg DRIVER_HEADER	;@00E40
+	dw	offset SVC_WRITE_LINEAR, seg DRIVER_HEADER	;@00E44
+	dw	offset SVC_SET_TARGET, seg DRIVER_HEADER	;@00E48
+	dw	offset SVC_OPEN_SLOT, seg DRIVER_HEADER	;@00E4C
+	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E50
+	dw	offset SVC_DATA_AREA, seg DRIVER_HEADER	;@00E54
+	dw	offset SVC_GET_FUNCTION, seg DRIVER_HEADER	;@00E58
+	dw	offset SVC_CLOSE_SLOT, seg DRIVER_HEADER	;@00E5C
+	dw	offset SVC_QUEUE_PENDING, seg DRIVER_HEADER	;@00E60
+	dw	offset SVC_SET_CALLBACK, seg DRIVER_HEADER	;@00E64
+	dw	offset SVC_DOS_CALL, seg DRIVER_HEADER	;@00E68
+	dw	offset SVC_SET_RETRIES, seg DRIVER_HEADER	;@00E6C
+	dw	offset SVC_FILE_OP_0, seg DRIVER_HEADER	;@00E70
+	dw	offset SVC_FILE_OP_1, seg DRIVER_HEADER	;@00E74
+	dw	offset SVC_FILE_OP_2, seg DRIVER_HEADER	;@00E78
+	dw	offset SVC_FILE_OP_3, seg DRIVER_HEADER	;@00E7C
+	dw	offset SVC_SET_MODE, seg DRIVER_HEADER	;@00E80
+	dw	offset SVC_GET_MODE, seg DRIVER_HEADER	;@00E84
+	db	3Dh, 0FFh, 0FFh, 75h, 4, 0E8h, 1Ah, 0, 0CBh, 8Bh, 0D8h, 81h, 0E3h, 0FFh, 7Fh
+	db	0D1h, 0E3h, 0D1h, 0E3h, 81h, 0FBh, 98h, 0, 77h, 5, 2Eh, 0FFh, 0AFh, 0F0h, 0Dh
+	db	0B8h, 1, 0, 0CBh, 2Eh, 89h, 1Eh, 74h, 21h, 2Eh, 89h, 0Eh, 78h, 21h, 2Eh, 89h
+	db	36h, 72h, 21h, 2Eh, 89h, 3Eh, 76h, 21h, 0E8h, 88h, 34h, 0C3h, 0C3h, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
 ; DOS_CALL_FAR, DOS_CALL_FAR_2: INT 21h as a far routine.
 DOS_CALL_FAR:	int	21h	;@00ED0
@@ -2454,9 +2582,9 @@ OPEN_SLOT:	push	bp	;@01E07
 	mov	word ptr cs:[bx+2], ax	;@01E9E
 	pop	bx	;@01EA2
 	ret	;@01EA3
-	db	26h, 8Bh, 45h, 8, 3Dh, 1, 0, 75h, 6, 0E8h, 4Bh, 0, 0EBh, 48h, 90h	;@01EA4
-	db	3Dh, 2, 0, 75h, 0Ah, 26h, 8Bh, 45h, 0Ah, 0E8h, 58h, 0FEh, 0EBh
-	db	39h, 90h, 83h, 0ECh, 4
+	db	26h, 8Bh, 45h, 8, 3Dh, 1, 0, 75h, 6, 0E8h, 4Bh, 0, 0EBh, 48h, 90h, 3Dh	;@01EA4
+	db	2, 0, 75h, 0Ah, 26h, 8Bh, 45h, 0Ah, 0E8h, 58h, 0FEh, 0EBh, 39h, 90h, 83h, 0ECh
+	db	4
 	push	bp	;@01EC5
 	mov	bp, sp	;@01EC6
 	mov	word ptr [bp+4], 0	;@01EC8
@@ -2476,15 +2604,14 @@ OPEN_SLOT:	push	bp	;@01E07
 	mov	ah, 4Ch	;@01EF6
 	int	21h	;@01EF8
 	ret	;@01EFA
-	db	26h, 8Bh, 45h, 0Ah, 32h, 0E4h, 3Dh, 20h, 0, 7Eh, 9, 26h, 0C7h	;@01EFB
-	db	45h, 0Ah, 6, 0, 0EBh, 61h, 90h, 0E8h, 52h, 0FDh, 2Eh, 0F6h, 47h
-	db	14h, 1, 75h, 9, 26h, 0C7h, 45h, 0Ah, 6, 0, 0EBh, 4Eh, 90h, 26h
-	db	8Ah, 45h, 4, 0E8h, 0D8h, 25h, 26h, 8Bh, 45h, 0Ch, 8Bh, 0D8h, 26h
-	db	8Bh, 4Dh, 0Eh, 57h, 6, 8Bh, 0D6h, 6, 1Fh, 9Ch, 0FBh, 53h, 51h
-	db	1Eh, 'RS&', 8Bh, 45h, 0Ah, 0E8h, 1Dh, 0FDh, 8Bh, 0FBh, 5Bh, 2Eh
-	db	0F6h, 45h, 14h, 4, 74h, 8, 2Eh, 8Eh, 45h, 0Ch, 2Eh, 8Eh, 5Dh, 0Eh
-	db	8Bh, 0C3h, 0FCh, 2Eh, 0FFh, 1Dh, 83h, 0C4h, 8, 9Dh, 7, 5Fh, 26h
-	db	89h, 45h, 0Ch, 26h, 0C7h, 45h, 0Ah, 0, 0, 0C3h
+	db	26h, 8Bh, 45h, 0Ah, 32h, 0E4h, 3Dh, 20h, 0, 7Eh, 9, 26h, 0C7h, 45h, 0Ah, 6	;@01EFB
+	db	0, 0EBh, 61h, 90h, 0E8h, 52h, 0FDh, 2Eh, 0F6h, 47h, 14h, 1, 75h, 9, 26h, 0C7h
+	db	45h, 0Ah, 6, 0, 0EBh, 4Eh, 90h, 26h, 8Ah, 45h, 4, 0E8h, 0D8h, 25h, 26h, 8Bh
+	db	45h, 0Ch, 8Bh, 0D8h, 26h, 8Bh, 4Dh, 0Eh, 57h, 6, 8Bh, 0D6h, 6, 1Fh, 9Ch, 0FBh
+	db	53h, 51h, 1Eh, 'RS&', 8Bh, 45h, 0Ah, 0E8h, 1Dh, 0FDh, 8Bh, 0FBh, 5Bh, 2Eh, 0F6h
+	db	45h, 14h, 4, 74h, 8, 2Eh, 8Eh, 45h, 0Ch, 2Eh, 8Eh, 5Dh, 0Eh, 8Bh, 0C3h, 0FCh
+	db	2Eh, 0FFh, 1Dh, 83h, 0C4h, 8, 9Dh, 7, 5Fh, 26h, 89h, 45h, 0Ch, 26h, 0C7h, 45h
+	db	0Ah, 0, 0, 0C3h
 CALL_SLOT_HANDLER:	push	ds	;@01F70
 	push	es	;@01F71
 	push	si	;@01F72
@@ -4807,16 +4934,15 @@ VIDEO_BUFFER:	mov	bl, 1	;@03695
 	ret	;@036B2
 
 ; DOS_CALL_STATE: DOS_CALL_TRACKED's saved stack and flags.
-DOS_CALL_STATE	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@036B3
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 94h, 38h, 0B8h, 38h, 94h, 38h
-	db	0B7h, '8Z<', 94h, 38h, 94h, 38h, 94h, 38h, 94h, 38h, 88h, 39h
-	db	94h, '8S6', 94h, 38h, 0B0h, 3Bh, 0C5h, 3Bh, 0F8h, 39h, 0A6h, 39h
-	db	0CFh, 39h, 3, 3Ch, 2, 3Bh, 94h, 38h, 94h, 38h, 94h, 38h, 94h, 38h
-	db	94h, 38h, 0A4h, 1Eh, 94h, 38h, 94h, 38h, 94h, 38h, 94h, 38h, 0EAh
-	db	';*@', 0BFh, 38h, 0Eh, 41h, 94h, 38h, 0D3h, 3Bh, 94h, '8)<F<'
-	db	94h, '8=@', 8, 42h, 93h, 42h, 0B6h, 3Ch, 0BDh, 3Ch, 0A6h, '?==y?'
-	db	0C2h, 3Eh, 0E6h, '>d?B?', 0CEh, '<G=Z=', 89h, 3Dh, 0B2h, '=*='
-	db	0F3h, 3Ch, 8, 3Dh, 0BEh, 3Dh, 0E3h, 3Dh, 0FFh, 3Dh, 18h, '>A>j>z>'
+DOS_CALL_STATE	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@036B3
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	94h, 38h, 0B8h, 38h, 94h, 38h, 0B7h, '8Z<', 94h, 38h, 94h, 38h, 94h, 38h, 94h
+	db	38h, 88h, 39h, 94h, '8S6', 94h, 38h, 0B0h, 3Bh, 0C5h, 3Bh, 0F8h, 39h, 0A6h, 39h
+	db	0CFh, 39h, 3, 3Ch, 2, 3Bh, 94h, 38h, 94h, 38h, 94h, 38h, 94h, 38h, 94h, 38h
+	db	0A4h, 1Eh, 94h, 38h, 94h, 38h, 94h, 38h, 94h, 38h, 0EAh, ';*@', 0BFh, 38h, 0Eh
+	db	41h, 94h, 38h, 0D3h, 3Bh, 94h, '8)<F<', 94h, '8=@', 8, 42h, 93h, 42h, 0B6h, 3Ch
+	db	0BDh, 3Ch, 0A6h, '?==y?', 0C2h, 3Eh, 0E6h, '>d?B?', 0CEh, '<G=Z=', 89h, 3Dh
+	db	0B2h, '=*=', 0F3h, 3Ch, 8, 3Dh, 0BEh, 3Dh, 0E3h, 3Dh, 0FFh, 3Dh, 18h, '>A>j>z>'
 	db	0ADh, 3Fh, 0BCh, 1Dh, 0B6h, 3Ch, 0B6h, 3Ch, 0E5h, 3Ch
 
 ; WAIT_FOR_BASE: the base's answer waited for (AL the kind of wait).
@@ -5084,36 +5210,31 @@ FAR_CALL_STUB:	call	far ptr PATCHED_FAR_TARGET	;@039A0
 	shr	cx, 1	;@039F3
 	rep movsw	;@039F5
 	ret	;@039F7
-	db	26h, 8Bh, 5Dh, 0Ah, 80h, 0FFh, 2, 75h, 10h, 9Ch, 58h, 25h, 0, 2	;@039F8
-	db	26h, 89h, 45h, 0Ah, 0FAh, 0EBh, 34h, 90h, 0EBh, 0Ah, 90h, 80h
-	db	0FFh, 3, 75h, 4, 0FBh, 0EBh, 28h, 90h, 26h, 8Bh, 45h, 0Ch, 26h
-	db	8Bh, 55h, 10h, 80h, 0FFh, 0, 75h, 10h, 80h, 0FBh, 0, 75h, 4, 0ECh
-	db	0EBh, 2, 90h, 0EDh, 26h, 89h, 45h, 0Ch, 0EBh, 0Ah, 80h, 0FBh, 0
-	db	75h, 4, 0EEh, 0EBh, 2, 90h, 0EFh, 0C3h, 'PSQR&', 8Bh, 45h, 0Ah
-	db	26h, 8Bh, 5Dh, 0Ch, 0E8h, 0E5h, 0Dh, 'PS&', 8Bh, 45h, 0Eh, 26h
-	db	8Bh, 5Dh, 10h, 0E8h, 0D8h, 0Dh, 8Eh, 0C0h, 8Bh, 0FBh, 5Eh, 1Fh
-	db	'ZY[X', 0C3h, 'PSQR3', 0C0h, 0BBh, 0F0h, 0FFh, 'PS&', 8Bh, 45h
-	db	0Ah, 26h, 8Bh, 5Dh, 0Ch, 'ZY;', 0C8h, 75h, 8, 3Bh, 0D3h, 73h, 0Ah
-	db	8Bh, 0DAh, 0EBh, 6, 77h, 4, 8Bh, 0C1h, 8Bh, 0DAh, 8Bh, 0D3h, 52h
-	db	26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 2Bh, 0DAh, 1Dh, 0, 0, 51h
-	db	0B1h, 4, 0E8h, 7Dh, 0Dh, 59h, 26h, 8Bh, 45h, 0Ch, 25h, 0Fh, 0
-	db	5Ah, 0Bh, 0C2h, 'PS3', 0C0h, 0BBh, 0F0h, 0FFh, 'PS&', 8Bh, 45h
-	db	0Eh, 26h, 8Bh, 5Dh, 10h, 'ZY;', 0C8h, 75h, 8, 3Bh, 0D3h, 73h, 0Ah
-	db	8Bh, 0DAh, 0EBh, 6, 77h, 4, 8Bh, 0C1h, 8Bh, 0DAh, 8Bh, 0D3h, 52h
-	db	26h, 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 2Bh, 0DAh, 1Dh, 0, 0, 51h
-	db	0B1h, 4, 0E8h, 37h, 0Dh, 59h, 26h, 8Bh, 45h, 10h, 25h, 0Fh, 0
-	db	5Ah, 0Bh, 0C2h, 8Eh, 0C3h, 8Bh, 0F8h, 1Fh, '^ZY[X', 0C3h, 26h
-	db	8Bh, 45h, 8, 3Ch, 0, 'uM&', 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h
-	db	'PS&', 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 'ZY;', 0C1h, 75h, 2
-	db	3Bh, 0DAh, 26h, 8Bh, 4Dh, 12h, 73h, 1Bh, 0E8h, 3Ch, 0FFh, 3, 0F1h
-	db	3, 0F9h, 'NOQ', 83h, 0E1h, 1, 0FDh, 0F3h, 0A4h, 'YNO', 0D1h, 0E9h
-	db	0F3h, 0A5h, 0FCh, 0EBh, 6Bh, 90h, 0E8h, 0FAh, 0FEh, 51h, 83h, 0E1h
-	db	1, 0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 0EBh, 59h, 90h
-	db	0FCh, 26h, 8Bh, 4Dh, 12h, 3Ch, 1, 75h, 8, 0E8h, 0DFh, 0FEh, 0F3h
-	db	0A4h, 0EBh, 48h, 90h, 3Ch, 2, 75h, 0Ah, 0E8h, 0FAh, 0FEh, 0FDh
-	db	0F3h, 0A4h, 0FCh, 0EBh, 3Ah, 90h, 3Ch, 3, 75h, 8, 0E8h, 0C5h, 0FEh
-	db	0F3h, 0A5h, 0EBh, 2Eh, 90h, 3Ch, 4, 75h, 0Ah, 0E8h, 0E0h, 0FEh
-	db	0FDh, 0F3h, 0A5h, 0FCh, 0EBh, 20h, 90h, 83h, 0ECh, 4
+	db	26h, 8Bh, 5Dh, 0Ah, 80h, 0FFh, 2, 75h, 10h, 9Ch, 58h, 25h, 0, 2, 26h, 89h	;@039F8
+	db	45h, 0Ah, 0FAh, 0EBh, 34h, 90h, 0EBh, 0Ah, 90h, 80h, 0FFh, 3, 75h, 4, 0FBh, 0EBh
+	db	28h, 90h, 26h, 8Bh, 45h, 0Ch, 26h, 8Bh, 55h, 10h, 80h, 0FFh, 0, 75h, 10h, 80h
+	db	0FBh, 0, 75h, 4, 0ECh, 0EBh, 2, 90h, 0EDh, 26h, 89h, 45h, 0Ch, 0EBh, 0Ah, 80h
+	db	0FBh, 0, 75h, 4, 0EEh, 0EBh, 2, 90h, 0EFh, 0C3h, 'PSQR&', 8Bh, 45h, 0Ah, 26h
+	db	8Bh, 5Dh, 0Ch, 0E8h, 0E5h, 0Dh, 'PS&', 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 0E8h
+	db	0D8h, 0Dh, 8Eh, 0C0h, 8Bh, 0FBh, 5Eh, 1Fh, 'ZY[X', 0C3h, 'PSQR3', 0C0h, 0BBh
+	db	0F0h, 0FFh, 'PS&', 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 'ZY;', 0C8h, 75h, 8, 3Bh
+	db	0D3h, 73h, 0Ah, 8Bh, 0DAh, 0EBh, 6, 77h, 4, 8Bh, 0C1h, 8Bh, 0DAh, 8Bh, 0D3h, 52h
+	db	26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 2Bh, 0DAh, 1Dh, 0, 0, 51h, 0B1h, 4
+	db	0E8h, 7Dh, 0Dh, 59h, 26h, 8Bh, 45h, 0Ch, 25h, 0Fh, 0, 5Ah, 0Bh, 0C2h, 'PS3'
+	db	0C0h, 0BBh, 0F0h, 0FFh, 'PS&', 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 'ZY;', 0C8h
+	db	75h, 8, 3Bh, 0D3h, 73h, 0Ah, 8Bh, 0DAh, 0EBh, 6, 77h, 4, 8Bh, 0C1h, 8Bh, 0DAh
+	db	8Bh, 0D3h, 52h, 26h, 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 2Bh, 0DAh, 1Dh, 0, 0
+	db	51h, 0B1h, 4, 0E8h, 37h, 0Dh, 59h, 26h, 8Bh, 45h, 10h, 25h, 0Fh, 0, 5Ah, 0Bh
+	db	0C2h, 8Eh, 0C3h, 8Bh, 0F8h, 1Fh, '^ZY[X', 0C3h, 26h, 8Bh, 45h, 8, 3Ch, 0, 'uM&'
+	db	8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 'PS&', 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch
+	db	'ZY;', 0C1h, 75h, 2, 3Bh, 0DAh, 26h, 8Bh, 4Dh, 12h, 73h, 1Bh, 0E8h, 3Ch, 0FFh, 3
+	db	0F1h, 3, 0F9h, 'NOQ', 83h, 0E1h, 1, 0FDh, 0F3h, 0A4h, 'YNO', 0D1h, 0E9h, 0F3h
+	db	0A5h, 0FCh, 0EBh, 6Bh, 90h, 0E8h, 0FAh, 0FEh, 51h, 83h, 0E1h, 1, 0FCh, 0F3h
+	db	0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 0EBh, 59h, 90h, 0FCh, 26h, 8Bh, 4Dh, 12h, 3Ch
+	db	1, 75h, 8, 0E8h, 0DFh, 0FEh, 0F3h, 0A4h, 0EBh, 48h, 90h, 3Ch, 2, 75h, 0Ah, 0E8h
+	db	0FAh, 0FEh, 0FDh, 0F3h, 0A4h, 0FCh, 0EBh, 3Ah, 90h, 3Ch, 3, 75h, 8, 0E8h, 0C5h
+	db	0FEh, 0F3h, 0A5h, 0EBh, 2Eh, 90h, 3Ch, 4, 75h, 0Ah, 0E8h, 0E0h, 0FEh, 0FDh, 0F3h
+	db	0A5h, 0FCh, 0EBh, 20h, 90h, 83h, 0ECh, 4
 	push	bp	;@03B93
 	mov	bp, sp	;@03B94
 	mov	word ptr [bp+4], 0	;@03B96
@@ -5125,21 +5246,18 @@ FAR_CALL_STUB:	call	far ptr PATCHED_FAR_TARGET	;@039A0
 	mov	ah, 4Ch	;@03BAB
 	int	21h	;@03BAD
 	ret	;@03BAF
-	db	6, 57h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0BEh, 3Bh, 0E8h, 0CDh, 0	;@03BB0
-	db	0CDh, 7Fh, 5Fh, 7, 0E8h, 0DCh, 0, 0C3h, 26h, 8Bh, 45h, 8, 2Eh
-	db	0A2h, 0D1h, 3Bh, 0E8h, 0BAh, 0, 0CDh, 7Fh, 0C3h, 26h, 8Bh, 45h
-	db	8, 2Eh, 0A2h, 0E8h, 3Bh, 26h, 8Ah, 45h, 4, 0E8h, 1Fh, 9, 0E8h
-	db	0A5h, 0, 8Bh, 0D6h, 0CDh, 7Fh, 0C3h, 55h, 26h, 8Bh, 45h, 8, 2Eh
-	db	0A2h, 0, 3Ch, 26h, 8Ah, 45h, 4, 0E8h, 7, 9, 8Bh, 0EEh, 0E8h, 8Bh
-	db	0, 0CDh, 7Fh, 5Dh, 0C3h, 6, 1Eh, 57h, 80h, 3Eh, 55h, 0, 0, 75h
-	db	8, 0E8h, 7Ah, 0, 0CDh, 16h, 0EBh, 0Eh, 90h, 0E8h, 72h, 0, 50h
-	db	0FFh, 1Eh, 5Ch, 0, 83h, 0C4h, 2, 0Bh, 0C0h, 5Fh, 1Fh, 7, 0E8h
-	db	78h, 0, 0C3h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 36h, 3Ch, 0E8h, 56h
-	db	0, 6, 0CDh, 7Fh, 8Ch, 0C6h, 7, 0E8h, 63h, 0, 26h, 89h, 75h, 12h
-	db	26h, 89h, 6Dh, 14h, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0B4h, 8, 0E8h
-	db	3Ah, 0, 53h, 8Bh, 0DEh, 0CDh, 13h, 5Bh, 0E8h, 47h, 0, 0C3h, 26h
-	db	8Bh, 5Dh, 8, 0D1h, 0E3h, 83h, 0FBh, 3Ah, 72h, 1Fh, 0D1h, 0EBh
-	db	53h, 83h, 0ECh, 4
+	db	6, 57h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0BEh, 3Bh, 0E8h, 0CDh, 0, 0CDh, 7Fh, 5Fh	;@03BB0
+	db	7, 0E8h, 0DCh, 0, 0C3h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0D1h, 3Bh, 0E8h, 0BAh, 0
+	db	0CDh, 7Fh, 0C3h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0E8h, 3Bh, 26h, 8Ah, 45h, 4, 0E8h
+	db	1Fh, 9, 0E8h, 0A5h, 0, 8Bh, 0D6h, 0CDh, 7Fh, 0C3h, 55h, 26h, 8Bh, 45h, 8, 2Eh
+	db	0A2h, 0, 3Ch, 26h, 8Ah, 45h, 4, 0E8h, 7, 9, 8Bh, 0EEh, 0E8h, 8Bh, 0, 0CDh
+	db	7Fh, 5Dh, 0C3h, 6, 1Eh, 57h, 80h, 3Eh, 55h, 0, 0, 75h, 8, 0E8h, 7Ah, 0
+	db	0CDh, 16h, 0EBh, 0Eh, 90h, 0E8h, 72h, 0, 50h, 0FFh, 1Eh, 5Ch, 0, 83h, 0C4h, 2
+	db	0Bh, 0C0h, 5Fh, 1Fh, 7, 0E8h, 78h, 0, 0C3h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 36h
+	db	3Ch, 0E8h, 56h, 0, 6, 0CDh, 7Fh, 8Ch, 0C6h, 7, 0E8h, 63h, 0, 26h, 89h, 75h
+	db	12h, 26h, 89h, 6Dh, 14h, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0B4h, 8, 0E8h, 3Ah, 0
+	db	53h, 8Bh, 0DEh, 0CDh, 13h, 5Bh, 0E8h, 47h, 0, 0C3h, 26h, 8Bh, 5Dh, 8, 0D1h, 0E3h
+	db	83h, 0FBh, 3Ah, 72h, 1Fh, 0D1h, 0EBh, 53h, 83h, 0ECh, 4
 	push	bp	;@03C6B
 	mov	bp, sp	;@03C6C
 	mov	word ptr [bp+4], 2	;@03C6E
@@ -5164,60 +5282,51 @@ FAR_CALL_STUB:	call	far ptr PATCHED_FAR_TARGET	;@039A0
 	lahf	;@03CB0
 	mov	byte ptr es:[di+16h], ah	;@03CB1
 	ret	;@03CB5
-	db	26h, 0C7h, 45h, 6, 3, 0, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 3Dh, 8	;@03CB6
-	db	6, 1Fh, 8Bh, 0D6h, 0B4h, 9, 0E8h, 56h, 5, 0C3h, 26h, 8Ah, 45h
-	db	4, 0E8h, 2Ch, 8, 6, 1Fh, 0E8h, 0B0h, 0FFh, 87h, 0F2h, 0E8h, 44h
-	db	5, 87h, 0F2h, 0E8h, 0BCh, 0FFh, 0C3h, 0E8h, 0A2h, 0FFh, 26h, 8Eh
-	db	5Dh, 12h, 0E8h, 34h, 5, 0E8h, 0AEh, 0FFh, 0C3h, 26h, 8Ah, 45h
-	db	4, 0E8h, 7, 8, 0E8h, 8Dh, 0FFh, 57h, 8Bh, 0FEh, 0E8h, 20h, 5, 5Fh
-	db	0E8h, 99h, 0FFh, 0C3h, 'WU&', 8Ah, 45h, 5, 0E8h, 0F0h, 7, 56h
-	db	26h, 8Ah, 45h, 4, 0E8h, 0E8h, 7, 56h, 0E8h, 6Dh, 0FFh, 6, 1Fh
-	db	5Eh, 5Fh, 0E8h, 0FFh, 4, 5Dh, 5Fh, 0E8h, 77h, 0FFh, 0C3h, 26h
-	db	8Ah, 45h, 4, 0E8h, 0D0h, 7, 6, 1Fh, 0E8h, 54h, 0FFh, 0E8h, 0EAh
-	db	4, 0E8h, 64h, 0FFh, 0C3h, 0E8h, 4Ah, 0FFh, 0E8h, 0E0h, 4, 0E8h
-	db	5Ah, 0FFh, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0B3h, 7, 0E8h, 39h, 0FFh
-	db	6, 1Fh, 0E8h, 0CDh, 4, 0E8h, 47h, 0FFh, 0C3h, 57h, 26h, 8Ah, 45h
-	db	4, 0E8h, 9Fh, 7, 8Ch, 0C2h, 8Eh, 0DAh, 8Bh, 0D6h, 56h, 26h, 8Ah
-	db	45h, 5, 0E8h, 91h, 7, 26h, 8Bh, 45h, 0Ah, 8Bh, 0FEh, 5Eh, 0E8h
-	db	0A9h, 4, 5Fh, 50h, 8Ch, 0C0h, 9Fh, 26h, 88h, 65h, 16h, 58h, 26h
-	db	89h, 45h, 0Ah, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 71h, 7, 6, 1Fh, 0E8h
-	db	0F5h, 0FEh, 87h, 0F2h, 0E8h, 89h, 4, 87h, 0F2h, 0E8h, 1, 0FFh
-	db	8Bh, 44h, 14h, 2Eh, 0A3h, 0B0h, 3Dh, 8Bh, 44h, 12h, 2Eh, 0A3h
-	db	0AEh, 3Dh, 0C3h, 0, 0, 0, 0, 0E8h, 0D5h, 0FEh, 2Eh, 0FFh, 1Eh
-	db	0AEh, 3Dh, 0E8h, 0E3h, 0FEh, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 3Ch
-	db	7, 0E8h, 0C2h, 0FEh, 8Bh, 0D6h, 6, 1Fh, 26h, 8Ah, 45h, 5, 0E8h
-	db	2Eh, 7, 0E8h, 0BEh, 0, 0E8h, 0AFh, 0, 0E8h, 47h, 4, 0E8h, 0C1h
-	db	0FEh, 0E8h, 0C9h, 0, 0C3h, 26h, 8Ah, 45h, 5, 0E8h, 17h, 7, 0E8h
-	db	9Dh, 0FEh, 6, 1Fh, 0E8h, 0A2h, 0, 0E8h, 93h, 0, 0E8h, 2Bh, 4, 0E8h
-	db	0A5h, 0FEh, 0E8h, 0ADh, 0, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0FBh
-	db	6, 8Ch, 0C0h, 8Eh, 0D8h, 0E8h, 7Dh, 0FEh, 52h, 8Bh, 0D6h, 0E8h
-	db	10h, 4, 5Ah, 0E8h, 89h, 0FEh, 0C3h, 26h, 8Ah, 45h, 5, 0E8h, 0E2h
-	db	6, 8Ch, 0C0h, 8Eh, 0D8h, 0E8h, 6Eh, 0, 0E8h, 5Fh, 0, 26h, 8Ah
-	db	45h, 4, 0E8h, 0D1h, 6, 0E8h, 57h, 0FEh, 52h, 8Bh, 0D6h, 0E8h, 0EAh
-	db	3, 5Ah, 0E8h, 63h, 0FEh, 0E8h, 6Bh, 0, 0C3h, 57h, 26h, 8Ah, 45h
-	db	5, 0E8h, 0B8h, 6, 56h, 8Ch, 0C0h, 8Eh, 0D8h, 26h, 8Ah, 45h, 4
-	db	0E8h, 0ACh, 6, 8Bh, 0FEh, 5Eh, 56h, 0B4h, 29h, 0CDh, '![+', 0F3h
-	db	5Fh, 26h, 89h, 45h, 0Ah, 26h, 89h, 75h, 12h, 0C3h, 0E8h, 1Dh, 0FEh
-	db	0E8h, 0B3h, 3, 0E8h, 2Dh, 0FEh, 8Bh, 7, 26h, 89h, 45h, 12h, 0C3h
-	db	6, 0E8h, 0Ch, 0FEh, 8Eh, 0C1h, 0E8h, 0A0h, 3, 7, 0E8h, 19h, 0FEh
-	db	0C3h, 50h, 52h, 8Bh, 0D6h, 0B4h, 1Ah, 0E8h, 92h, 3, 5Ah, 58h, 0C3h
-	db	6, 53h, 50h, 0B8h, 0, 2Fh, 0E8h, 86h, 3, 2Eh, 8Ch, 6, 0C6h, 36h
-	db	2Eh, 89h, 1Eh, 0C8h, '6X[', 7, 0C3h, 50h, 53h, 6, 2Eh, 8Eh, 6
-	db	0C6h, 36h, 2Eh, 8Bh, 1Eh, 0C8h, 36h, 0B8h, 0, 1Ah, 0E8h, 65h, 3
-	db	7, 5Bh, 58h, 0C3h, 1Eh, 56h, 55h, 83h, 0ECh, 4, 8Bh, 0ECh, 89h
-	db	7Eh, 0, 8Ch, 46h, 2, 0E8h, 0B7h, 0FDh, 0E8h, 4Dh, 3, 8Bh, 7Eh
-	db	0, 8Eh, 46h, 2, 0E8h, 0C1h, 0FDh, 83h, 0C4h, 4, 5Dh, 5Eh, 1Fh
-	db	0C3h, 80h, 3Eh, 0D0h, 0, 0, 74h, 1, 0C3h, 26h, 8Bh, 45h, 0Ah, 80h
-	db	0FCh, 0, 74h, 4, 0E8h, 9Ah, 0F6h, 0C3h, '<Au', 9, 0BBh, 0E8h, 30h
-	db	0E8h, 14h, 0, 0EBh, 0Bh, 90h, '<Fu', 6, 0BBh, 0F8h, 30h, 0E8h
-	db	7, 0, 0E8h, 0Dh, 0F6h, 0E8h, 0BCh, 0F6h, 0C3h, 'PVW', 1Eh, 6, 51h
-	db	26h, 8Ah, 45h, 4, 0E8h, 0DBh, 5, 6, 1Fh, 0Eh, 7, 8Bh, 0FBh, 0B9h
-	db	10h, 0, 51h, 83h, 0E1h, 1, 0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h
-	db	0A5h, 59h, 7, 1Fh, '_^X', 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0B8h, 5
-	db	56h, 26h, 8Ah, 45h, 5, 0E8h, 0B0h, 5, 8Eh, 0DEh, 5Eh, 0E8h, 33h
-	db	0FDh, 57h, 8Ch, 0DFh, 6, 1Fh, 0E8h, 0C4h, 2, 5Fh, 0E8h, 3Dh, 0FDh
-	db	0C3h, 26h, 8Ah, 45h, 4, 0E8h, 96h, 5, 0E8h, 1Ch, 0FDh, 87h, 0FEh
-	db	0E8h, 0B0h, 2, 87h, 0FEh, 0E8h, 28h, 0FDh, 0C3h
+	db	26h, 0C7h, 45h, 6, 3, 0, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 3Dh, 8, 6, 1Fh	;@03CB6
+	db	8Bh, 0D6h, 0B4h, 9, 0E8h, 56h, 5, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 2Ch, 8, 6
+	db	1Fh, 0E8h, 0B0h, 0FFh, 87h, 0F2h, 0E8h, 44h, 5, 87h, 0F2h, 0E8h, 0BCh, 0FFh
+	db	0C3h, 0E8h, 0A2h, 0FFh, 26h, 8Eh, 5Dh, 12h, 0E8h, 34h, 5, 0E8h, 0AEh, 0FFh, 0C3h
+	db	26h, 8Ah, 45h, 4, 0E8h, 7, 8, 0E8h, 8Dh, 0FFh, 57h, 8Bh, 0FEh, 0E8h, 20h, 5
+	db	5Fh, 0E8h, 99h, 0FFh, 0C3h, 'WU&', 8Ah, 45h, 5, 0E8h, 0F0h, 7, 56h, 26h, 8Ah
+	db	45h, 4, 0E8h, 0E8h, 7, 56h, 0E8h, 6Dh, 0FFh, 6, 1Fh, 5Eh, 5Fh, 0E8h, 0FFh, 4
+	db	5Dh, 5Fh, 0E8h, 77h, 0FFh, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0D0h, 7, 6, 1Fh, 0E8h
+	db	54h, 0FFh, 0E8h, 0EAh, 4, 0E8h, 64h, 0FFh, 0C3h, 0E8h, 4Ah, 0FFh, 0E8h, 0E0h, 4
+	db	0E8h, 5Ah, 0FFh, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 0B3h, 7, 0E8h, 39h, 0FFh, 6, 1Fh
+	db	0E8h, 0CDh, 4, 0E8h, 47h, 0FFh, 0C3h, 57h, 26h, 8Ah, 45h, 4, 0E8h, 9Fh, 7, 8Ch
+	db	0C2h, 8Eh, 0DAh, 8Bh, 0D6h, 56h, 26h, 8Ah, 45h, 5, 0E8h, 91h, 7, 26h, 8Bh, 45h
+	db	0Ah, 8Bh, 0FEh, 5Eh, 0E8h, 0A9h, 4, 5Fh, 50h, 8Ch, 0C0h, 9Fh, 26h, 88h, 65h, 16h
+	db	58h, 26h, 89h, 45h, 0Ah, 0C3h, 26h, 8Ah, 45h, 4, 0E8h, 71h, 7, 6, 1Fh, 0E8h
+	db	0F5h, 0FEh, 87h, 0F2h, 0E8h, 89h, 4, 87h, 0F2h, 0E8h, 1, 0FFh, 8Bh, 44h, 14h
+	db	2Eh, 0A3h, 0B0h, 3Dh, 8Bh, 44h, 12h, 2Eh, 0A3h, 0AEh, 3Dh, 0C3h, 0, 0, 0, 0
+	db	0E8h, 0D5h, 0FEh, 2Eh, 0FFh, 1Eh, 0AEh, 3Dh, 0E8h, 0E3h, 0FEh, 0C3h, 26h, 8Ah
+	db	45h, 4, 0E8h, 3Ch, 7, 0E8h, 0C2h, 0FEh, 8Bh, 0D6h, 6, 1Fh, 26h, 8Ah, 45h, 5
+	db	0E8h, 2Eh, 7, 0E8h, 0BEh, 0, 0E8h, 0AFh, 0, 0E8h, 47h, 4, 0E8h, 0C1h, 0FEh, 0E8h
+	db	0C9h, 0, 0C3h, 26h, 8Ah, 45h, 5, 0E8h, 17h, 7, 0E8h, 9Dh, 0FEh, 6, 1Fh, 0E8h
+	db	0A2h, 0, 0E8h, 93h, 0, 0E8h, 2Bh, 4, 0E8h, 0A5h, 0FEh, 0E8h, 0ADh, 0, 0C3h, 26h
+	db	8Ah, 45h, 4, 0E8h, 0FBh, 6, 8Ch, 0C0h, 8Eh, 0D8h, 0E8h, 7Dh, 0FEh, 52h, 8Bh
+	db	0D6h, 0E8h, 10h, 4, 5Ah, 0E8h, 89h, 0FEh, 0C3h, 26h, 8Ah, 45h, 5, 0E8h, 0E2h, 6
+	db	8Ch, 0C0h, 8Eh, 0D8h, 0E8h, 6Eh, 0, 0E8h, 5Fh, 0, 26h, 8Ah, 45h, 4, 0E8h, 0D1h
+	db	6, 0E8h, 57h, 0FEh, 52h, 8Bh, 0D6h, 0E8h, 0EAh, 3, 5Ah, 0E8h, 63h, 0FEh, 0E8h
+	db	6Bh, 0, 0C3h, 57h, 26h, 8Ah, 45h, 5, 0E8h, 0B8h, 6, 56h, 8Ch, 0C0h, 8Eh, 0D8h
+	db	26h, 8Ah, 45h, 4, 0E8h, 0ACh, 6, 8Bh, 0FEh, 5Eh, 56h, 0B4h, 29h, 0CDh, '![+'
+	db	0F3h, 5Fh, 26h, 89h, 45h, 0Ah, 26h, 89h, 75h, 12h, 0C3h, 0E8h, 1Dh, 0FEh, 0E8h
+	db	0B3h, 3, 0E8h, 2Dh, 0FEh, 8Bh, 7, 26h, 89h, 45h, 12h, 0C3h, 6, 0E8h, 0Ch, 0FEh
+	db	8Eh, 0C1h, 0E8h, 0A0h, 3, 7, 0E8h, 19h, 0FEh, 0C3h, 50h, 52h, 8Bh, 0D6h, 0B4h
+	db	1Ah, 0E8h, 92h, 3, 5Ah, 58h, 0C3h, 6, 53h, 50h, 0B8h, 0, 2Fh, 0E8h, 86h, 3
+	db	2Eh, 8Ch, 6, 0C6h, 36h, 2Eh, 89h, 1Eh, 0C8h, '6X[', 7, 0C3h, 50h, 53h, 6, 2Eh
+	db	8Eh, 6, 0C6h, 36h, 2Eh, 8Bh, 1Eh, 0C8h, 36h, 0B8h, 0, 1Ah, 0E8h, 65h, 3, 7
+	db	5Bh, 58h, 0C3h, 1Eh, 56h, 55h, 83h, 0ECh, 4, 8Bh, 0ECh, 89h, 7Eh, 0, 8Ch, 46h
+	db	2, 0E8h, 0B7h, 0FDh, 0E8h, 4Dh, 3, 8Bh, 7Eh, 0, 8Eh, 46h, 2, 0E8h, 0C1h, 0FDh
+	db	83h, 0C4h, 4, 5Dh, 5Eh, 1Fh, 0C3h, 80h, 3Eh, 0D0h, 0, 0, 74h, 1, 0C3h, 26h
+	db	8Bh, 45h, 0Ah, 80h, 0FCh, 0, 74h, 4, 0E8h, 9Ah, 0F6h, 0C3h, '<Au', 9, 0BBh, 0E8h
+	db	30h, 0E8h, 14h, 0, 0EBh, 0Bh, 90h, '<Fu', 6, 0BBh, 0F8h, 30h, 0E8h, 7, 0, 0E8h
+	db	0Dh, 0F6h, 0E8h, 0BCh, 0F6h, 0C3h, 'PVW', 1Eh, 6, 51h, 26h, 8Ah, 45h, 4, 0E8h
+	db	0DBh, 5, 6, 1Fh, 0Eh, 7, 8Bh, 0FBh, 0B9h, 10h, 0, 51h, 83h, 0E1h, 1, 0FCh
+	db	0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 59h, 7, 1Fh, '_^X', 0C3h, 26h, 8Ah, 45h
+	db	4, 0E8h, 0B8h, 5, 56h, 26h, 8Ah, 45h, 5, 0E8h, 0B0h, 5, 8Eh, 0DEh, 5Eh, 0E8h
+	db	33h, 0FDh, 57h, 8Ch, 0DFh, 6, 1Fh, 0E8h, 0C4h, 2, 5Fh, 0E8h, 3Dh, 0FDh, 0C3h
+	db	26h, 8Ah, 45h, 4, 0E8h, 96h, 5, 0E8h, 1Ch, 0FDh, 87h, 0FEh, 0E8h, 0B0h, 2, 87h
+	db	0FEh, 0E8h, 28h, 0FDh, 0C3h
 	push	bp	;@03F79
 	mov	bp, sp	;@03F7A
 	sub	sp, 2	;@03F7C
@@ -5300,15 +5409,15 @@ CALL_INT7F:	int	7Fh	;@03FF7
 	db	5, 2Eh, 0FFh, 97h, 4, 41h, 0C3h, 57h, 0E8h, 67h, 0FBh, 26h, 8Bh, 75h, 12h, 26h
 	db	8Bh, 7Dh, 14h, 0CDh, 33h, 5Fh, 0C3h, 1Eh, 6, 57h, 26h, 8Ah, 45h, 4, 0E8h, 0C8h
 	db	3, 26h, 8Bh, 4Dh, 0Eh, 6, 1Fh, 0Eh, 7, 8Dh, 3Eh, 6Eh, 40h, 51h, 83h, 0E1h
-	db	1, 0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 5Fh, 7, 1Fh, 6, 0E8h, 32h, 0FBh
-	db	0Eh, 7, 8Dh, 16h, 6Eh, 40h, 0CDh, 33h, 7, 26h, 89h, 45h, 0Ah, 0C3h, 0E8h, 21h
-	db	0FBh, 50h, 26h, 8Ah, 45h, 4, 0E8h, 90h, 3, 58h, 8Bh, 0D6h, 6, 57h, 0CDh, 33h
-	db	5Fh, 7, 26h, 89h, 45h, 0Ah, 0C3h, 6, 0B8h, 0Ch, 0, 33h, 0C9h, 0Eh, 7, 8Dh
-	db	16h, 7, 42h, 0CDh, 33h, 7, 0C3h, 6, 57h, 0E8h, 0F6h, 0FAh, 0Bh, 0DBh, 74h, 0Eh
-	db	2Eh, 89h, 16h, 0FEh, 40h, 0Eh, 7, 8Dh, 16h, 0C5h, 41h, 0EBh, 6, 90h, 2Eh, 0C4h
-	db	16h, 0, 41h, 0CDh, 33h, 2Eh, 83h, 3Eh, 2, 41h, 0, 75h, 0Ah, 2Eh, 89h, 16h
-	db	0, 41h, 2Eh, 8Ch, 6, 2, 41h, 5Fh, 7, 0E8h, 0DCh, 0FAh, 0C3h, 6, 57h, 57h
-	db	50h, 0B8h
+	db	1, 0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 5Fh, 7, 1Fh, 6, 0E8h, 32h
+	db	0FBh, 0Eh, 7, 8Dh, 16h, 6Eh, 40h, 0CDh, 33h, 7, 26h, 89h, 45h, 0Ah, 0C3h, 0E8h
+	db	21h, 0FBh, 50h, 26h, 8Ah, 45h, 4, 0E8h, 90h, 3, 58h, 8Bh, 0D6h, 6, 57h, 0CDh
+	db	33h, 5Fh, 7, 26h, 89h, 45h, 0Ah, 0C3h, 6, 0B8h, 0Ch, 0, 33h, 0C9h, 0Eh, 7
+	db	8Dh, 16h, 7, 42h, 0CDh, 33h, 7, 0C3h, 6, 57h, 0E8h, 0F6h, 0FAh, 0Bh, 0DBh, 74h
+	db	0Eh, 2Eh, 89h, 16h, 0FEh, 40h, 0Eh, 7, 8Dh, 16h, 0C5h, 41h, 0EBh, 6, 90h, 2Eh
+	db	0C4h, 16h, 0, 41h, 0CDh, 33h, 2Eh, 83h, 3Eh, 2, 41h, 0, 75h, 0Ah, 2Eh, 89h
+	db	16h, 0, 41h, 2Eh, 8Ch, 6, 2, 41h, 5Fh, 7, 0E8h, 0DCh, 0FAh, 0C3h, 6, 57h
+	db	57h, 50h, 0B8h
 	dw	seg S589_START
 	db	8Eh, 0C0h, 26h, 8Eh, 6, 90h, 0, 0B0h, 5, 0E8h, 5Fh, 2, 26h, 0C7h, 45h, 6
 	db	22h, 0, 2Eh, 0A1h, 0FEh, 40h, 26h, 89h, 45h, 8, 58h, 26h, 89h, 45h, 0Ah, 26h
@@ -5877,22 +5986,22 @@ PRINT_STRING:	push	ds	;@046D3
 	pop	bx	;@04730
 	pop	ax	;@04731
 	ret	;@04732
-	db	50h, 53h, 51h, 52h, 1Eh, 8Ah, 0C5h, 0D0h, 0E8h, 0D0h, 0E8h, 0D0h, 0E8h, 0D0h, 0E8h, 0E8h	;@04733
-	db	22h, 0, 8Ah, 0C5h, 0E8h, 1Dh, 0, 8Ah, 0C1h, 0D0h, 0E8h, 0D0h, 0E8h, 0D0h, 0E8h, 0D0h
-	db	0E8h, 0E8h, 10h, 0, 8Ah, 0C1h, 0E8h, 0Bh, 0, 0B0h, 20h, 0E8h, 33h, 0, 1Fh, 5Ah
-	db	59h, 5Bh, 58h, 0C3h, 51h, 50h, 24h, 0Fh, 3Ch, 9, 7Fh, 5, 4, 30h, 0EBh, 5
-	db	90h, 2Ch, 0Ah, 4, 41h, 0E8h, 19h, 0, 58h, 59h, 0C3h, 1Eh, 50h, 53h, 51h, 0B8h
+	db	50h, 53h, 51h, 52h, 1Eh, 8Ah, 0C5h, 0D0h, 0E8h, 0D0h, 0E8h, 0D0h, 0E8h, 0D0h	;@04733
+	db	0E8h, 0E8h, 22h, 0, 8Ah, 0C5h, 0E8h, 1Dh, 0, 8Ah, 0C1h, 0D0h, 0E8h, 0D0h, 0E8h
+	db	0D0h, 0E8h, 0D0h, 0E8h, 0E8h, 10h, 0, 8Ah, 0C1h, 0E8h, 0Bh, 0, 0B0h, 20h, 0E8h
+	db	33h, 0, 1Fh, 5Ah, 59h, 5Bh, 58h, 0C3h, 51h, 50h, 24h, 0Fh, 3Ch, 9, 7Fh, 5
+	db	4, 30h, 0EBh, 5, 90h, 2Ch, 0Ah, 4, 41h, 0E8h, 19h, 0, 58h, 59h, 0C3h, 1Eh
+	db	50h, 53h, 51h, 0B8h
 	dw	seg S59F_START
-	db	8Eh, 0D8h, 8Bh, 1Eh, 31h, 0, 0B4h, 40h, 0CDh, 21h, 59h, 5Bh, 58h, 1Fh, 0C3h, 50h
-	db	51h, 52h, 1Eh, 0BAh
+	db	8Eh, 0D8h, 8Bh, 1Eh, 31h, 0, 0B4h, 40h, 0CDh, 21h, 59h, 5Bh, 58h, 1Fh, 0C3h, 50h, 51h, 52h, 1Eh, 0BAh
 	dw	seg S59F_START
 	db	8Eh, 0DAh, 0A2h, 30h, 0, 0BAh, 30h, 0, 0B9h, 1, 0, 0E8h, 0D5h, 0FFh, 1Fh, 5Ah
 	db	59h, 58h, 0C3h, 50h, 53h, 1Eh, 0B8h
 	dw	seg S59F_START
-	db	8Eh, 0D8h, 8Bh, 1Eh, 31h, 0, 0B4h, 45h, 0CDh, 21h, 8Bh, 0D8h, 0B4h, 3Eh, 0CDh, 21h
-	db	1Fh, 5Bh, 58h, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 24h, 2Ah, 24h, 2Ah
-	db	24h, 2Ah, 4, 34h, 0, 2, 50h, 52h, 4Fh, 54h, 20h, 4Bh, 45h, 52h, 4Eh, 45h
-	db	4Ch, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	8Eh, 0D8h, 8Bh, 1Eh, 31h, 0, 0B4h, 45h, 0CDh, 21h, 8Bh, 0D8h, 0B4h, 3Eh, 0CDh
+	db	21h, 1Fh, 5Bh, 58h, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 24h, 2Ah, 24h
+	db	2Ah, 24h, 2Ah, 4, 34h, 0, 2, 50h, 52h, 4Fh, 54h, 20h, 4Bh, 45h, 52h, 4Eh
+	db	45h, 4Ch, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
 ; SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL), left or right.
 SHL_32:	push	cx	;@047F0
@@ -6531,9 +6640,9 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	pop	es	;@0AC9F
 	pop	ds	;@0ACA0
 	ret	;@0ACA1
-	db	'\CONFIG.286', 0, 'PSQR', 0BAh, 1Fh, 5, 0B9h, 1, 0, 0B4h, 3Fh	;@0ACA2
-	db	0CDh, 21h, 73h, 8, 0C6h, 6, 1Fh, 5, 0FEh, 0EBh, 0Bh, 90h, 3Dh
-	db	0, 0, 75h, 5, 0C6h, 6, 1Fh, 5, 0FFh, 'ZY[X', 0C3h
+	db	'\CONFIG.286', 0, 'PSQR', 0BAh, 1Fh, 5, 0B9h, 1, 0, 0B4h, 3Fh, 0CDh, 21h, 73h, 8	;@0ACA2
+	db	0C6h, 6, 1Fh, 5, 0FEh, 0EBh, 0Bh, 90h, 3Dh, 0, 0, 75h, 5, 0C6h, 6, 1Fh
+	db	5, 0FFh, 'ZY[X', 0C3h
 @@89:	push	ax	;@0ACD5
 	push	bx	;@0ACD6
 	push	cx	;@0ACD7
