@@ -3514,7 +3514,7 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	mov	cx, 1017h	;@00F13
 	jmp	ERROR_REPORT	;@00F16
 @@L00F19:	test	byte ptr ds:[38D7h], 3	;@00F19
-	db	75h, 59h	; jne 0xf79	;@00F1E
+	jne	@@L00F79	;@00F1E
 	push	es	;@00F20
 	mov	es, cx	;@00F21
 	mov	ax, word ptr ds:[516Eh]	;@00F23
@@ -3523,19 +3523,19 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	mov	di, word ptr es:[0]	;@00F2F
 	call	far ptr COMPARE_SOURCE_POSITIONS	;@00F34
 	jb	@@L00F90	;@00F39
-	je	@@L00F7A	;@00F3B
+@@L00F3B:	je	@@L00F7A	;@00F3B
 	mov	cx, word ptr es:[4]	;@00F3D
 	jcxz	@@L00F06	;@00F42
 	mov	bx, es	;@00F44
 	mov	es, cx	;@00F46
-	mov	ax, word ptr ds:[516Eh]	;@00F48
+@@L00F48:	mov	ax, word ptr ds:[516Eh]	;@00F48
 	mov	dx, word ptr ds:[516Ch]	;@00F4B
 	mov	cx, word ptr es:[2]	;@00F4F
 	mov	di, word ptr es:[0]	;@00F54
 	call	far ptr COMPARE_SOURCE_POSITIONS	;@00F59
-	db	73h, 0DBh	; jae 0xf3b	;@00F5E
+	jae	@@L00F3B	;@00F5E
 	mov	dx, es	;@00F60
-	db	0E8h, 9Fh, 0F4h	; call 0x404	;@00F62
+	call	near ptr FIND_OR_ADD_SYMBOL+1Ch	;@00F62
 	pop	es	;@00F65
 	push	ax	;@00F66
 	push	bx	;@00F67
@@ -3545,7 +3545,7 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	pop	ax	;@00F71
 	mov	es, ax	;@00F72
 	pop	word ptr es:[4]	;@00F74
-	ret	;@00F79
+@@L00F79:	ret	;@00F79
 @@L00F7A:	mov	ax, word ptr ds:[5154h]	;@00F7A
 	mov	word ptr es:[10h], ax	;@00F7D
 	mov	ax, word ptr ds:[5156h]	;@00F81
@@ -3563,9 +3563,9 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	mov	cx, word ptr es:[2]	;@00F9F
 	mov	di, word ptr es:[0]	;@00FA4
 	call	far ptr COMPARE_SOURCE_POSITIONS	;@00FA9
-	db	73h, 98h	; jae 0xf48	;@00FAE
+	jae	@@L00F48	;@00FAE
 	mov	dx, es	;@00FB0
-	db	0E8h, 4Fh, 0F4h	; call 0x404	;@00FB2
+	call	near ptr FIND_OR_ADD_SYMBOL+1Ch	;@00FB2
 	push	ax	;@00FB5
 	push	dx	;@00FB6
 	call	@@L00E9A	;@00FB7

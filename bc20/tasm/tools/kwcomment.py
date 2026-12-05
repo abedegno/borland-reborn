@@ -35,7 +35,7 @@ def slots():
 
 def main():
     names = slots()
-    ref = re.compile(r'\[(?:(?:bx|si|di|bp)\+)?([0-9A-F]{4})h\]')
+    ref = re.compile(r'(?<!cs:)\[(?:(?:bx|si|di|bp)\+)?([0-9A-F]{4})h\]')   # not a cs: table
     changed = 0
     for f in sorted(glob.glob(os.path.join(R, 'src', '*.ASM'))):
         lines = open(f, encoding='latin1').read().split('\n')

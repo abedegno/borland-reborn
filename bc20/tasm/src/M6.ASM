@@ -3989,9 +3989,8 @@ REGISTER_INDEX:	sub	ax, word ptr ds:[55DCh]	;@05702
 	jne	@@L0573B	;@05738
 	ret	;@0573A
 @@L0573B:	jmp	NOTE_UNDEFINED	;@0573B
-	db	0FFh	;@0573E
-	db	0FFh	;@0573F
-	db	0FEh	;@05740
+; TYPE_OF_DISTANCE: TYPE's value for the distance codes 27h-29h: -1, -1 (near), -2 (far).
+TYPE_OF_DISTANCE	db	0FFh, 0FFh, 0FEh	;@0573E
 ; EVAL_TYPE: the value of TYPE: the operand's size (or its distance code for a code label).
 EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05741
 	call	CHECK_POINTER_KIND	;@05744
@@ -4013,7 +4012,7 @@ EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05741
 	jae	@@2	;@0577C
 	sub	bl, 27h	;@0577E
 	xor	bh, bh	;@05781
-	mov	al, byte ptr cs:[bx+573Eh]	; "<"	;@05783
+	mov	al, byte ptr cs:[bx+TYPE_OF_DISTANCE]	;@05783
 	cbw	;@05788
 	cwd	;@05789
 	mov	word ptr es:[0Ah], ax	;@0578A
