@@ -143,5 +143,13 @@ DATA[_OPT] = ('raw', 'OPTIONS: the command-line options: the handler for an unkn
               "option's letter and handler.", '\n'.join(_txt))
 NAMES.setdefault(0x5BDA, 'TYPE_OF_DISTANCE')     # tasm's cs: table of TYPE's distance values
 
+# and the routines the shapes miss, matched by their whole sequence of instructions (tasmx_names.tsv)
+for _l in open(os.path.join(SPEC_DIR, 'tasmx_names.tsv')):
+    _p = _l.rstrip('\n').split('\t')
+    if len(_p) < 2 or _p[0].startswith('#') or _p[1] in set(NAMES.values()): continue
+    ENTRIES.append(int(_p[0], 16)); NAMES[int(_p[0], 16)] = _p[1]
+# far entries (call X, retf) named FAR_X (exegen THUNK_NAMES)
+THUNK_NAMES = True
+
 # address labels inside named routines are named after them (exegen DERIVED_NAMES)
 DERIVED_NAMES = True
