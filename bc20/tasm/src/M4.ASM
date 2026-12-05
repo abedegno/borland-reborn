@@ -9,7 +9,7 @@ BSS	ends
 DGROUP	group	DATA,BSS
 	public	ERROR_REPORT
 	public	STRUCTURE_SIZE
-	public	L0321E
+	public	STRUCTURE_TYPE
 	public	APPEND_SOURCE_PLACE
 	public	APPEND_HEX_WORD
 	public	APPEND_ES_STRING
@@ -141,7 +141,8 @@ STRUCTURE_SIZE:	mov	es, ax	;@03212
 	mov	ax, word ptr es:[10h]	;@03214
 	mov	dx, word ptr es:[12h]	;@03218
 	ret	;@0321D
-L0321E:	mov	es, ax	;@0321E
+; STRUCTURE_TYPE: BX = the type index of the structure AX (+14h).
+STRUCTURE_TYPE:	mov	es, ax	;@0321E
 	mov	bx, word ptr es:[14h]	;@03220
 	ret	;@03225
 CODE0	ends

@@ -200,7 +200,7 @@ DGROUP	group	DATA,BSS
 	public	DEFINE_COMM_SYMBOL
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
-	extrn	L0321E:near
+	extrn	STRUCTURE_TYPE:near
 	extrn	NEAR_PTR_TYPE:near
 	extrn	FAR_PTR_TYPE:near
 	extrn	NEAR32_PTR_TYPE:near
@@ -2485,7 +2485,7 @@ L004F2:	push	es	;@004F2
 	push	si	;@004F3
 	mov	es, ax	;@004F4
 	call	STRUC_TYPE_INDEX	;@004F6
-	call	L0321E	;@004F9
+	call	STRUCTURE_TYPE	;@004F9
 	pop	si	;@004FC
 	pop	es	;@004FD
 	ret	;@004FE

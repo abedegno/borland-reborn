@@ -171,7 +171,7 @@ DGROUP	group	DATA,BSS
 	extrn	L02F73:near
 	extrn	L02FA3:near
 	extrn	ERROR_REPORT:near
-	extrn	L0321E:near
+	extrn	STRUCTURE_TYPE:near
 	extrn	FOR_EACH_MEMBER:near
 	extrn	EMIT_INIT:near
 	extrn	HEAP_USED:far
@@ -300,7 +300,8 @@ DGROUP	group	DATA,BSS
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-L033D6:	mov	ax, word ptr ds:[5046h]	;@033D6
+; FREE_PENDING_LISTS: the lists at [5046h], [5048h], [504Ah] freed and emptied.
+FREE_PENDING_LISTS:	mov	ax, word ptr ds:[5046h]	;@033D6
 	mov	word ptr ds:[5046h], 0	;@033D9
 	call	@@2	;@033DF
 	mov	ax, word ptr ds:[5048h]	;@033E2
@@ -644,7 +645,7 @@ STORE_EMITTED:	push	si	;@03708
 ; "Location counter overflow" in a 16-bit segment.
 ADVANCE_LOCATION:	mov	ax, word ptr ds:[504Eh]	;@0371E
 	add	word ptr ds:[5154h], ax	;@03721
-	jb	L03739	;@03725
+	jb	ADVANCE_LOCATION_HIGH	;@03725
 ; ADVANCE_LOCATION_RET: return: a jump island placed after ADVANCE_LOCATION.
 ADVANCE_LOCATION_RET:	ret	;@03727
 ; ERROR_IN_STRUCTURE: "Directive not allowed inside structure definition".
@@ -654,7 +655,9 @@ ERROR_IN_STRUCTURE:	and	byte ptr ds:[38D8h], 0FEh	;@03728
 ; ERROR_NO_SEGMENT: "Code or data emission to undeclared segment".
 ERROR_NO_SEGMENT:	mov	cx, 30h	;@03733
 	jmp	ERROR_REPORT	;@03736
-L03739:	inc	word ptr ds:[5156h]	;@03739
+; ADVANCE_LOCATION_HIGH: the carry into the location counter's high word; "Location counter
+; overflow" unless the segment is 32-bit.
+ADVANCE_LOCATION_HIGH:	inc	word ptr ds:[5156h]	;@03739
 	je	@@1	;@0373D
 	call	SEGMENT_IS_32	;@0373F
 	jne	ADVANCE_LOCATION_RET	;@03742
@@ -821,7 +824,7 @@ L038B0:	xor	ax, ax	;@038B0
 	adc	dx, ax	;@038C4
 	mov	ax, word ptr ds:[5188h]	;@038C6
 	and	ax, ax	;@038C9
-	je	L038F0	;@038CB
+	je	ERROR_EMIT_NO_SEGMENT	;@038CB
 	call	far ptr L12BD6	;@038CD
 	pop	si	;@038D2
 	pop	cx	;@038D3
@@ -837,7 +840,8 @@ L038D5:	push	ax	;@038D5
 @@1:	test	byte ptr ds:[38D7h], 1	;@038E8
 	je	L03881	;@038ED
 	ret	;@038EF
-L038F0:	mov	cx, 30h	;@038F0
+; ERROR_EMIT_NO_SEGMENT: "Code or data emission to undeclared segment" for a fixup.
+ERROR_EMIT_NO_SEGMENT:	mov	cx, 30h	;@038F0
 	call	ERROR_REPORT	;@038F3
 	pop	si	;@038F6
 	pop	cx	;@038F7
@@ -850,7 +854,9 @@ L038F9:	push	si	;@038F9
 	call	far ptr L128AB	;@03906
 	pop	bx	;@0390B
 	pop	si	;@0390C
-L0390D:	push	si	;@0390D
+; PUSH_STRUCTURE: a block saving the state of the structure being defined (the chain at [504Ch]),
+; for a nested one.
+PUSH_STRUCTURE:	push	si	;@0390D
 	mov	dx, ax	;@0390E
 	mov	ax, 1	;@03910
 	mov	cx, ax	;@03913
@@ -925,7 +931,7 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	push	si	;@039E5
 	mov	es, word ptr ds:[5194h]	;@039E6
 	call	STRUC_TYPE_INDEX	;@039EA
-	call	L0321E	;@039ED
+	call	STRUCTURE_TYPE	;@039ED
 	push	bx	;@039F0
 	mov	es, word ptr ds:[5194h]	;@039F1
 	push	es	;@039F5
@@ -2112,7 +2118,7 @@ L045DC:	mov	ax, word ptr ds:[52BEh]	;@045DC
 	sbb	word ptr es:[0Ah], dx	;@04670
 	ret	;@04675
 L04676:	push	word ptr ds:[519Ch]	;@04676
-	call	L033D6	;@0467A
+	call	FREE_PENDING_LISTS	;@0467A
 	call	EMIT_INIT	;@0467D
 	pop	word ptr ds:[519Ch]	;@04680
 	mov	ax, word ptr ds:[38CAh]	;@04684
@@ -18385,7 +18391,7 @@ OPEN_STRUCTURE:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	call	XREF_DEF_IF_LISTING	;@0EB3F
 	call	STRUC_TYPE_ITEM	;@0EB42
 	mov	bl, byte ptr ds:[56E6h]	;@0EB45
-	call	L0390D	;@0EB49
+	call	PUSH_STRUCTURE	;@0EB49
 	xor	ax, ax	;@0EB4C
 	mov	word ptr ds:[5154h], ax	;@0EB4E
 	mov	word ptr ds:[5156h], ax	;@0EB51
@@ -18969,7 +18975,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	word ptr ds:[38CCh], ax	;@0F146
 	mov	ax, word ptr ds:[5198h]	;@0F149
 	mov	word ptr ds:[38CEh], ax	;@0F14C
-	call	L033D6	;@0F14F
+	call	FREE_PENDING_LISTS	;@0F14F
 	call	EMIT_INIT	;@0F152
 	mov	ax, word ptr ds:[38CAh]	;@0F155
 	mov	word ptr ds:[5160h], ax	;@0F158
