@@ -1,5 +1,6 @@
 	.286
 	locals
+	include	DGROUP.INC
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'

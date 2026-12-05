@@ -1,5 +1,6 @@
 	.286
 	locals
+	include	DGROUP.INC
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'
@@ -190,39 +191,39 @@ FAR_MUL_32_RESULT_2:	call	MUL_32_RESULT	;@03348
 	retf	;@0334B
 ; EMIT_INIT: clear the code emission state for a pass.
 EMIT_INIT:	xor	ax, ax	;@0334C
-	mov	word ptr ds:[5046h], ax	;@0334E
-	mov	word ptr ds:[5048h], ax	;@03351
-	mov	word ptr ds:[504Ah], ax	;@03354
-	mov	word ptr ds:[504Ch], ax	;@03357
+	mov	word ptr ds:[SEGMENT_STACK], ax	;@0334E
+	mov	word ptr ds:[DUP_STACK], ax	;@03351
+	mov	word ptr ds:[PROC_STACK], ax	;@03354
+	mov	word ptr ds:[STRUCTURE_STACK], ax	;@03357
 	mov	ax, ss	;@0335A
 	mov	es, ax	;@0335C
 	mov	di, 5152h	;@0335E
 	mov	cx, 59h	;@03361
 	xor	al, al	;@03364
 	rep stosb	;@03366
-	mov	word ptr ds:[5160h], 6020h	;@03368
+	mov	word ptr ds:[MODE_FLAGS], 6020h	;@03368
 	call	SELECT_DISPATCHER	;@0336E
-	mov	word ptr ds:[5198h], 8Dh	;@03371
-	mov	word ptr ds:[5166h], 0FFF3h	;@03377
-	mov	word ptr ds:[5164h], 4040h	;@0337D
-	test	word ptr ds:[38C4h], 20h	;@03383
+	mov	word ptr ds:[LISTING_FLAGS], 8Dh	;@03371
+	mov	word ptr ds:[WARNING_FLAGS], 0FFF3h	;@03377
+	mov	word ptr ds:[LOCAL_PREFIX], 4040h	;@0337D
+	test	word ptr ds:[OPTION_FLAGS], 20h	;@03383
 	je	@@1	;@03389
-	or	word ptr ds:[5198h], 0C00h	;@0338B
-@@1:	test	word ptr ds:[38C4h], 1000h	;@03391
+	or	word ptr ds:[LISTING_FLAGS], 0C00h	;@0338B
+@@1:	test	word ptr ds:[OPTION_FLAGS], 1000h	;@03391
 	je	@@2	;@03397
-	or	word ptr ds:[5198h], 10h	;@03399
-@@2:	test	word ptr ds:[38C4h], 8000h	;@0339E
+	or	word ptr ds:[LISTING_FLAGS], 10h	;@03399
+@@2:	test	word ptr ds:[OPTION_FLAGS], 8000h	;@0339E
 	je	@@3	;@033A4
-	or	word ptr ds:[5198h], 4B0h	;@033A6
-@@3:	test	word ptr ds:[38C4h], 80h	;@033AC
+	or	word ptr ds:[LISTING_FLAGS], 4B0h	;@033A6
+@@3:	test	word ptr ds:[OPTION_FLAGS], 80h	;@033AC
 	je	@@4	;@033B2
-	and	word ptr ds:[5198h], 0FF7Fh	;@033B4
-@@4:	test	word ptr ds:[38C4h], 40h	;@033BA
+	and	word ptr ds:[LISTING_FLAGS], 0FF7Fh	;@033B4
+@@4:	test	word ptr ds:[OPTION_FLAGS], 40h	;@033BA
 	je	@@5	;@033C0
-	or	word ptr ds:[5160h], 100h	;@033C2
-@@5:	test	word ptr ds:[38C4h], 200h	;@033C8
+	or	word ptr ds:[MODE_FLAGS], 100h	;@033C2
+@@5:	test	word ptr ds:[OPTION_FLAGS], 200h	;@033C8
 	je	@@6	;@033CE
-	or	word ptr ds:[5160h], 40h	;@033D0
+	or	word ptr ds:[MODE_FLAGS], 40h	;@033D0
 @@6:	ret	;@033D5
 CODE0	ends
 
@@ -237,7 +238,7 @@ OBJ_FILE_INIT:	xor	ax, ax	;@13ADA
 	pop	es	;@13AE0
 	mov	di, 5026h	;@13AE1
 	rep stosb	;@13AE4
-	mov	word ptr ds:[502Ch], bx	;@13AE6
+	mov	word ptr ds:[TRANSLATOR_TEXT], bx	;@13AE6
 	push	dx	;@13AEA
 @@1:	push	cs	;@13AEB
 	call	LARGEST_FREE_BLOCK	;@13AEC
@@ -254,37 +255,37 @@ OBJ_FILE_INIT:	xor	ax, ax	;@13ADA
 	mov	cx, ax	;@13B09
 	push	cs	;@13B0B
 	call	ALLOC_EXACT	;@13B0C
-	mov	word ptr ds:[5028h], ax	;@13B0F
+	mov	word ptr ds:[PENDING_RECORD_END+2], ax	;@13B0F
 	shl	cx, 1	;@13B12
 	shl	cx, 1	;@13B14
 	shl	cx, 1	;@13B16
 	shl	cx, 1	;@13B18
-	mov	word ptr ds:[501Ah], cx	;@13B1A
+	mov	word ptr ds:[OBJ_BUFFER_SIZE], cx	;@13B1A
 	push	cs	;@13B1E
 	call	DOS_CREATE	;@13B1F
 	jae	@@4	;@13B22
 	jmp	FATAL_OBJ_WRITE	;@13B24
-@@4:	mov	word ptr ds:[5040h], bx	;@13B27
+@@4:	mov	word ptr ds:[OBJ_FILE_HANDLE], bx	;@13B27
 	ret	;@13B2B
 ; OBJ_FILE_DONE, OBJ_FILE_CLOSE: the record buffer freed and the object file closed; or the
 ; buffer flushed first.
-OBJ_FILE_DONE:	mov	ax, word ptr ds:[5028h]	;@13B2C
-	mov	dx, word ptr ds:[501Ah]	;@13B2F
+OBJ_FILE_DONE:	mov	ax, word ptr ds:[PENDING_RECORD_END+2]	;@13B2C
+	mov	dx, word ptr ds:[OBJ_BUFFER_SIZE]	;@13B2F
 	mov	cl, 4	;@13B33
 	shr	dx, cl	;@13B35
 	push	cs	;@13B37
 	call	FREE_BLOCK	;@13B38
-	mov	bx, word ptr ds:[5040h]	;@13B3B
+	mov	bx, word ptr ds:[OBJ_FILE_HANDLE]	;@13B3B
 	and	bx, bx	;@13B3F
 	je	@@1	;@13B41
 	push	cs	;@13B43
 	call	DOS_CLOSE	;@13B44
-	mov	word ptr ds:[5040h], 0	;@13B47
+	mov	word ptr ds:[OBJ_FILE_HANDLE], 0	;@13B47
 @@1:	ret	;@13B4D
-OBJ_FILE_CLOSE:	mov	di, word ptr ds:[502Ah]	;@13B4E
+OBJ_FILE_CLOSE:	mov	di, word ptr ds:[OBJ_BUFFER_USED]	;@13B4E
 	and	di, di	;@13B52
 	je	@@1	;@13B54
-	mov	es, word ptr ds:[5028h]	;@13B56
+	mov	es, word ptr ds:[PENDING_RECORD_END+2]	;@13B56
 	call	FLUSH_OBJ_BUFFER	;@13B5A
 @@1:	call	OBJ_FILE_DONE	;@13B5D
 	jb	@@2	;@13B60
@@ -298,9 +299,9 @@ WRITE_THEADR:	mov	al, 80h	;@13B66
 ; END_THEADR: the THEADR record ended; unless /q, a COMENT with the text at [502Ch] (the
 ; "Turbo Assembler" translator record) follows.
 END_THEADR:	call	OMF_END_RECORD	;@13B70
-	test	word ptr ds:[38C4h], 4	;@13B73
+	test	word ptr ds:[OPTION_FLAGS], 4	;@13B73
 	jne	@@1	;@13B79
-	mov	si, word ptr ds:[502Ch]	;@13B7B
+	mov	si, word ptr ds:[TRANSLATOR_TEXT]	;@13B7B
 	mov	al, byte ptr [si]	;@13B7F
 	or	al, al	;@13B81
 	je	@@1	;@13B83
@@ -311,7 +312,7 @@ WRITE_EMPTY_LNAMES:	mov	al, 96h	;@13B89
 	call	OMF_BEGIN_RECORD	;@13B8B
 	xor	al, al	;@13B8E
 	stosb	;@13B90
-	inc	word ptr ds:[502Eh]	;@13B91
+	inc	word ptr ds:[LNAMES_INDEX_COUNT]	;@13B91
 	jmp	OMF_END_RECORD	;@13B95
 ; WRITE_THEADR_TEXT: a THEADR record of the zero-ended name at SI.
 WRITE_THEADR_TEXT:	mov	al, 80h	;@13B98
@@ -379,7 +380,7 @@ WRITE_INCLUDELIB:	mov	dx, ax	;@13BDF
 	jmp	OMF_END_RECORD	;@13C04
 ; WRITE_DEPENDENCY: a COMENT of class E9h: a source file's name and time, for MAKE's
 ; dependency checks.
-WRITE_DEPENDENCY:	test	word ptr ds:[38C4h], 4	;@13C07
+WRITE_DEPENDENCY:	test	word ptr ds:[OPTION_FLAGS], 4	;@13C07
 	jne	@@2	;@13C0D
 	push	ax	;@13C0F
 	mov	al, 88h	;@13C10
@@ -422,8 +423,8 @@ WRITE_SOURCE_FILE:	push	ax	;@13C2F
 	mov	ax, dx	;@13C4B
 	stosw	;@13C4D
 	call	OMF_END_RECORD	;@13C4E
-	inc	word ptr ds:[5036h]	;@13C51
-	mov	ax, word ptr ds:[5036h]	;@13C55
+	inc	word ptr ds:[SOURCE_FILE_INDEX_COUNT]	;@13C51
+	mov	ax, word ptr ds:[SOURCE_FILE_INDEX_COUNT]	;@13C55
 	ret	;@13C58
 @@1:	call	OMF_END_RECORD	;@13C59
 	mov	ax, bp	;@13C5C
@@ -455,23 +456,23 @@ WRITE_PUBLIC_TYPE:	mov	dx, ax	;@13C77
 	mov	al, 28h	;@13C93
 @@1:	stosb	;@13C95
 	jmp	OMF_END_RECORD	;@13C96
-CLEAR_PENDING_RECORD:	mov	byte ptr ds:[5021h], 0	;@13C99
+CLEAR_PENDING_RECORD:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13C99
 	ret	;@13C9E
 ; WRITE_LINNUM_ENTRY: one line-number entry, in the pending LINNUM record or a new one.
 WRITE_LINNUM_ENTRY:	inc	ax	;@13C9F
-	cmp	byte ptr ds:[5021h], 0	;@13CA0
+	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13CA0
 	je	WRITE_LINNUM_3	;@13CA5
-	cmp	si, word ptr ds:[5022h]	;@13CA7
+	cmp	si, word ptr ds:[PENDING_RECORD_KEY]	;@13CA7
 	jne	WRITE_LINNUM_2	;@13CAB
-	cmp	di, word ptr ds:[5024h]	;@13CAD
+	cmp	di, word ptr ds:[LINNUM_GROUP_INDEX]	;@13CAD
 	jne	WRITE_LINNUM_2	;@13CB1
 ; LINNUM_ENTRY_32: a line-number entry with a 32-bit offset.
-LINNUM_ENTRY_32:	mov	cx, word ptr ds:[502Ah]	;@13CB3
+LINNUM_ENTRY_32:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]	;@13CB3
 	and	dx, dx	;@13CB7
 	je	@@1	;@13CB9
-	test	byte ptr ds:[5021h], 1	;@13CBB
+	test	byte ptr ds:[PENDING_RECORD_TYPE], 1	;@13CBB
 	je	WRITE_LINNUM_2	;@13CC0
-	les	di, dword ptr ds:[5026h]	;@13CC2
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13CC2
 	add	cx, 3FAh	;@13CC6
 	cmp	di, cx	;@13CCA
 	ja	WRITE_LINNUM_2	;@13CCC
@@ -480,48 +481,48 @@ LINNUM_ENTRY_32:	mov	cx, word ptr ds:[502Ah]	;@13CB3
 	stosw	;@13CD1
 	mov	ax, dx	;@13CD2
 	stosw	;@13CD4
-	mov	word ptr ds:[5026h], di	;@13CD5
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@13CD5
 	ret	;@13CD9
-@@1:	test	byte ptr ds:[5021h], 1	;@13CDA
+@@1:	test	byte ptr ds:[PENDING_RECORD_TYPE], 1	;@13CDA
 	jne	WRITE_LINNUM_2	;@13CDF
-	les	di, dword ptr ds:[5026h]	;@13CE1
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13CE1
 	add	cx, 3FCh	;@13CE5
 	cmp	di, cx	;@13CE9
 	ja	WRITE_LINNUM	;@13CEB
 	stosw	;@13CED
 	mov	ax, bx	;@13CEE
 	stosw	;@13CF0
-	mov	word ptr ds:[5026h], di	;@13CF1
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@13CF1
 	ret	;@13CF5
 ; WRITE_LINNUM (three entries): a LINNUM record of line numbers (the pending record flushed
 ; first).
-WRITE_LINNUM:	mov	di, word ptr ds:[5024h]	;@13CF6
+WRITE_LINNUM:	mov	di, word ptr ds:[LINNUM_GROUP_INDEX]	;@13CF6
 WRITE_LINNUM_2:	push	ax	;@13CFA
 	push	di	;@13CFB
 	call	FLUSH_PENDING_RECORD	;@13CFC
 	pop	di	;@13CFF
 	pop	ax	;@13D00
-WRITE_LINNUM_3:	mov	word ptr ds:[5022h], si	;@13D01
-	mov	word ptr ds:[5024h], di	;@13D05
+WRITE_LINNUM_3:	mov	word ptr ds:[PENDING_RECORD_KEY], si	;@13D01
+	mov	word ptr ds:[LINNUM_GROUP_INDEX], di	;@13D05
 	push	ax	;@13D09
 	mov	al, 94h	;@13D0A
 	and	dx, dx	;@13D0C
 	je	@@1	;@13D0E
 	or	al, 1	;@13D10
-@@1:	mov	byte ptr ds:[5021h], al	;@13D12
+@@1:	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@13D12
 	call	OMF_BEGIN_RECORD	;@13D15
-	mov	ax, word ptr ds:[5024h]	;@13D18
+	mov	ax, word ptr ds:[LINNUM_GROUP_INDEX]	;@13D18
 	call	OMF_PUT_INDEX	;@13D1B
 	mov	ax, si	;@13D1E
 	call	OMF_PUT_INDEX	;@13D20
-	mov	word ptr ds:[5026h], di	;@13D23
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@13D23
 	pop	ax	;@13D27
 	jmp	LINNUM_ENTRY_32	;@13D28
 ; FLUSH_PENDING_RECORD, CLEAR_PENDING_RECORD: the object record being built ([5021h] set,
 ; its end at [5026h]) is finished, or forgotten.
-FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[5021h], 0	;@13D2A
+FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13D2A
 	je	@@1	;@13D2F
-	les	di, dword ptr ds:[5026h]	;@13D31
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13D31
 	jmp	OMF_END_RECORD	;@13D35
 @@1:	ret	;@13D38
 ; WRITE_HEX_BYTES, HEX_DIGIT: hex text (CX characters at AX) as bytes into the pending record;
@@ -539,7 +540,7 @@ WRITE_HEX_BYTES:	call	HEX_TO_RECORD	;@13D39
 	loop	@@1	;@13D4F
 	mov	ax, ss	;@13D51
 	mov	ds, ax	;@13D53
-	mov	word ptr ds:[5026h], di	;@13D55
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@13D55
 	ret	;@13D59
 HEX_DIGIT:	lodsb	;@13D5A
 	cmp	al, 39h	;@13D5B
@@ -555,9 +556,9 @@ HEX_DIGIT:	lodsb	;@13D5A
 HEX_TO_RECORD:	xor	ch, ch	;@13D6B
 	shr	cx, 1	;@13D6D
 	jcxz	@@2	;@13D6F
-	cmp	byte ptr ds:[5021h], 0	;@13D71
+	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13D71
 	je	@@3	;@13D76
-	les	di, dword ptr ds:[5026h]	;@13D78
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13D78
 @@1:	push	es	;@13D7C
 	push	di	;@13D7D
 	push	cs	;@13D7E
@@ -695,8 +696,8 @@ WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
 	push	bx	;@13E7A
 	shl	bx, 1	;@13E7B
 	shl	bx, 1	;@13E7D
-	mov	si, word ptr [bx+1A90h]	;@13E7F
-	mov	cx, word ptr [bx+1A92h]	;@13E83
+	mov	si, word ptr [bx+COMPILE_PARAM_TEXTS]	;@13E7F
+	mov	cx, word ptr [bx+COMPILE_PARAM_TEXTS+2]	;@13E83
 	rep movsb	;@13E87
 	call	OMF_END_RECORD	;@13E89
 	pop	bx	;@13E8C
@@ -853,10 +854,10 @@ WRITE_TYPEDEF_8:	push	ax	;@13F76
 	jmp	OMF_END_RECORD	;@13FAC
 ; WRITE_RECORD_FIELD, WRITE_STRUC_MEMBER: a record's field, or a structure's member, in the
 ; structure-member records being built (COMENT E2h).
-WRITE_RECORD_FIELD:	cmp	byte ptr ds:[5021h], 0	;@13FAF
+WRITE_RECORD_FIELD:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13FAF
 	je	@@3	;@13FB4
-@@1:	les	di, dword ptr ds:[5026h]	;@13FB6
-	mov	si, word ptr ds:[502Ah]	;@13FBA
+@@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13FB6
+	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@13FBA
 	xor	ch, ch	;@13FBE
 	sub	si, cx	;@13FC0
 	add	si, 3FCh	;@13FC2
@@ -864,16 +865,16 @@ WRITE_RECORD_FIELD:	cmp	byte ptr ds:[5021h], 0	;@13FAF
 	ja	@@2	;@13FC8
 	push	ax	;@13FCA
 	mov	al, bl	;@13FCB
-	mov	word ptr ds:[5022h], di	;@13FCD
+	mov	word ptr ds:[PENDING_RECORD_KEY], di	;@13FCD
 	stosb	;@13FD1
 	pop	ax	;@13FD2
 	call	OMF_PUT_NAME	;@13FD3
 	mov	ax, bp	;@13FD6
 	and	ah, 0Fh	;@13FD8
 	call	OMF_PUT_INDEX	;@13FDB
-	mov	word ptr ds:[5026h], di	;@13FDE
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@13FDE
 	ret	;@13FE2
-@@2:	les	di, dword ptr ds:[5026h]	;@13FE3
+@@2:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13FE3
 	push	ax	;@13FE7
 	push	cx	;@13FE8
 	call	OMF_END_RECORD	;@13FE9
@@ -885,15 +886,15 @@ WRITE_RECORD_FIELD:	cmp	byte ptr ds:[5021h], 0	;@13FAF
 	mov	al, 40h	;@13FF4
 	stosb	;@13FF6
 	mov	al, 0E2h	;@13FF7
-	mov	byte ptr ds:[5021h], al	;@13FF9
+	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@13FF9
 	stosb	;@13FFC
 	pop	ax	;@13FFD
-	mov	word ptr ds:[5026h], di	;@13FFE
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@13FFE
 	jmp	@@1	;@14002
-WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14004
+WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14004
 	je	@@3	;@14009
-@@1:	les	di, dword ptr ds:[5026h]	;@1400B
-	mov	si, word ptr ds:[502Ah]	;@1400F
+@@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@1400B
+	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@1400F
 	xor	ch, ch	;@14013
 	sub	si, cx	;@14015
 	add	si, 3F6h	;@14017
@@ -906,7 +907,7 @@ WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14004
 	stosw	;@14025
 	mov	ax, dx	;@14026
 	stosw	;@14028
-	mov	word ptr ds:[5022h], di	;@14029
+	mov	word ptr ds:[PENDING_RECORD_KEY], di	;@14029
 	xor	al, al	;@1402D
 	stosb	;@1402F
 	pop	ax	;@14030
@@ -914,9 +915,9 @@ WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14004
 	mov	ax, bp	;@14034
 	and	ah, 0Fh	;@14036
 	call	OMF_PUT_INDEX	;@14039
-	mov	word ptr ds:[5026h], di	;@1403C
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@1403C
 	ret	;@14040
-@@2:	les	di, dword ptr ds:[5026h]	;@14041
+@@2:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14041
 	push	ax	;@14045
 	push	cx	;@14046
 	call	OMF_END_RECORD	;@14047
@@ -928,15 +929,15 @@ WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14004
 	mov	al, 40h	;@14052
 	stosb	;@14054
 	mov	al, 0E2h	;@14055
-	mov	byte ptr ds:[5021h], al	;@14057
+	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@14057
 	stosb	;@1405A
 	pop	ax	;@1405B
-	mov	word ptr ds:[5026h], di	;@1405C
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@1405C
 	jmp	@@1	;@14060
-WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14062
+WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14062
 	je	@@2	;@14067
-@@1:	les	di, dword ptr ds:[5026h]	;@14069
-	mov	si, word ptr ds:[5022h]	;@1406D
+@@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14069
+	mov	si, word ptr ds:[PENDING_RECORD_KEY]	;@1406D
 	or	byte ptr es:[si], 80h	;@14071
 	jmp	OMF_END_RECORD	;@14075
 @@2:	mov	al, 88h	;@14078
@@ -945,13 +946,13 @@ WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14062
 	stosb	;@1407F
 	mov	al, 0E2h	;@14080
 	stosb	;@14082
-	mov	word ptr ds:[5022h], di	;@14083
+	mov	word ptr ds:[PENDING_RECORD_KEY], di	;@14083
 	mov	al, 40h	;@14087
 	stosb	;@14089
 	xor	ax, ax	;@1408A
 	stosw	;@1408C
 	stosw	;@1408D
-	mov	word ptr ds:[5026h], di	;@1408E
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@1408E
 	jmp	@@1	;@14092
 ; WRITE_GRPDEF, WRITE_GROUP_MEMBER: a group's name (LNAMES) and its GRPDEF record, and each
 ; segment in it.
@@ -960,37 +961,37 @@ WRITE_GRPDEF:	push	ax	;@14094
 	call	OMF_BEGIN_RECORD	;@14097
 	pop	ax	;@1409A
 	call	OMF_PUT_NAME	;@1409B
-	inc	word ptr ds:[502Eh]	;@1409E
+	inc	word ptr ds:[LNAMES_INDEX_COUNT]	;@1409E
 	call	OMF_END_RECORD	;@140A2
 	mov	al, 9Ah	;@140A5
 	call	OMF_BEGIN_RECORD	;@140A7
-	mov	ax, word ptr ds:[502Eh]	;@140AA
+	mov	ax, word ptr ds:[LNAMES_INDEX_COUNT]	;@140AA
 	call	OMF_PUT_INDEX	;@140AD
-	mov	word ptr ds:[5026h], di	;@140B0
-	inc	word ptr ds:[5030h]	;@140B4
-	mov	ax, word ptr ds:[5030h]	;@140B8
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@140B0
+	inc	word ptr ds:[GROUP_INDEX_COUNT]	;@140B4
+	mov	ax, word ptr ds:[GROUP_INDEX_COUNT]	;@140B8
 	ret	;@140BB
-WRITE_GROUP_MEMBER:	les	di, dword ptr ds:[5026h]	;@140BC
+WRITE_GROUP_MEMBER:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@140BC
 	mov	cx, ax	;@140C0
 	mov	al, 0FFh	;@140C2
 	stosb	;@140C4
 	mov	ax, cx	;@140C5
 	call	OMF_PUT_INDEX	;@140C7
-	mov	word ptr ds:[5026h], di	;@140CA
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@140CA
 	ret	;@140CE
 ; END_GROUP_RECORD: the GRPDEF record ended.
-END_GROUP_RECORD:	les	di, dword ptr ds:[5026h]	;@140CF
+END_GROUP_RECORD:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@140CF
 	jmp	OMF_END_RECORD	;@140D3
 ; WRITE_SEGMENT_LNAMES: the LNAMES record of a segment's name (and class), their indexes noted.
-WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
+WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[SEGDEF_SIZE_LOW], di	;@140D6
 	push	ax	;@140DA
 	mov	al, 96h	;@140DB
 	call	OMF_BEGIN_RECORD	;@140DD
 	pop	ax	;@140E0
 	call	OMF_PUT_NAME	;@140E1
-	inc	word ptr ds:[502Eh]	;@140E4
-	mov	ax, word ptr ds:[502Eh]	;@140E8
-	mov	word ptr ds:[5038h], ax	;@140EB
+	inc	word ptr ds:[LNAMES_INDEX_COUNT]	;@140E4
+	mov	ax, word ptr ds:[LNAMES_INDEX_COUNT]	;@140E8
+	mov	word ptr ds:[SEGDEF_NAME_INDEX], ax	;@140EB
 	mov	ax, si	;@140EE
 	or	dh, dh	;@140F0
 	jne	@@1	;@140F2
@@ -999,12 +1000,12 @@ WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
 @@1:	mov	cl, dh	;@140F9
 	xor	ch, ch	;@140FB
 	call	OMF_PUT_NAME	;@140FD
-	inc	word ptr ds:[502Eh]	;@14100
-	mov	ax, word ptr ds:[502Eh]	;@14104
-@@2:	mov	word ptr ds:[503Ah], ax	;@14107
+	inc	word ptr ds:[LNAMES_INDEX_COUNT]	;@14100
+	mov	ax, word ptr ds:[LNAMES_INDEX_COUNT]	;@14104
+@@2:	mov	word ptr ds:[SEGDEF_CLASS_INDEX], ax	;@14107
 	call	OMF_END_RECORD	;@1410A
 	xor	dh, dh	;@1410D
-	mov	si, word ptr ds:[5042h]	;@1410F
+	mov	si, word ptr ds:[SEGDEF_SIZE_LOW]	;@1410F
 	or	si, si	;@14113
 	jne	@@3	;@14115
 	cmp	bp, 1	;@14117
@@ -1027,7 +1028,7 @@ WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
 	stosb	;@1413A
 	xor	bl, bl	;@1413B
 	jmp	short @@7	;@1413D
-@@5:	test	word ptr ds:[38C4h], 100h	;@1413F
+@@5:	test	word ptr ds:[OPTION_FLAGS], 100h	;@1413F
 	je	@@6	;@14145
 	and	al, 0FEh	;@14147
 @@6:	stosb	;@14149
@@ -1037,13 +1038,13 @@ WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
 	je	@@8	;@1414F
 	mov	ax, bp	;@14151
 	stosw	;@14153
-@@8:	mov	ax, word ptr ds:[5038h]	;@14154
+@@8:	mov	ax, word ptr ds:[SEGDEF_NAME_INDEX]	;@14154
 	call	OMF_PUT_INDEX	;@14157
-	mov	ax, word ptr ds:[503Ah]	;@1415A
+	mov	ax, word ptr ds:[SEGDEF_CLASS_INDEX]	;@1415A
 	call	OMF_PUT_INDEX	;@1415D
 	mov	ax, 1	;@14160
 	call	OMF_PUT_INDEX	;@14163
-	test	word ptr ds:[38C4h], 100h	;@14166
+	test	word ptr ds:[OPTION_FLAGS], 100h	;@14166
 	je	@@10	;@1416C
 	test	bl, 4	;@1416E
 	je	@@10	;@14171
@@ -1053,18 +1054,18 @@ WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
 	and	al, 0FBh	;@1417A
 @@9:	stosb	;@1417C
 @@10:	call	OMF_END_RECORD	;@1417D
-	inc	word ptr ds:[5032h]	;@14180
-	mov	ax, word ptr ds:[5032h]	;@14184
+	inc	word ptr ds:[SEGMENT_INDEX_COUNT]	;@14180
+	mov	ax, word ptr ds:[SEGMENT_INDEX_COUNT]	;@14184
 	ret	;@14187
 ; END_EXTDEF, END_SEGDEF: no record pending ([5021h] cleared).
-END_EXTDEF:	mov	byte ptr ds:[5021h], 0	;@14188
+END_EXTDEF:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14188
 	ret	;@1418D
 ; WRITE_EXTDEF: an external's EXTDEF record.
-WRITE_EXTDEF:	cmp	byte ptr ds:[5021h], 0	;@1418E
+WRITE_EXTDEF:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@1418E
 	je	@@3	;@14193
-@@1:	les	di, dword ptr ds:[5026h]	;@14195
+@@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14195
 	xor	ch, ch	;@14199
-	mov	si, word ptr ds:[502Ah]	;@1419B
+	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@1419B
 	sub	si, cx	;@1419F
 	add	si, 3FEh	;@141A1
 	cmp	di, si	;@141A5
@@ -1072,9 +1073,9 @@ WRITE_EXTDEF:	cmp	byte ptr ds:[5021h], 0	;@1418E
 	call	OMF_PUT_NAME	;@141A9
 	xor	al, al	;@141AC
 	stosb	;@141AE
-	mov	word ptr ds:[5026h], di	;@141AF
-	inc	word ptr ds:[5034h]	;@141B3
-	mov	ax, word ptr ds:[5034h]	;@141B7
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@141AF
+	inc	word ptr ds:[EXTERNAL_INDEX_COUNT]	;@141B3
+	mov	ax, word ptr ds:[EXTERNAL_INDEX_COUNT]	;@141B7
 	ret	;@141BA
 @@2:	push	ax	;@141BB
 	push	cx	;@141BC
@@ -1083,22 +1084,22 @@ WRITE_EXTDEF:	cmp	byte ptr ds:[5021h], 0	;@1418E
 	pop	ax	;@141C1
 @@3:	push	ax	;@141C2
 	mov	al, 8Ch	;@141C3
-	mov	byte ptr ds:[5021h], al	;@141C5
+	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@141C5
 	call	OMF_BEGIN_RECORD	;@141C8
 	pop	ax	;@141CB
-	mov	word ptr ds:[5026h], di	;@141CC
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@141CC
 	jmp	@@1	;@141D0
-END_SEGDEF:	mov	byte ptr ds:[5021h], 0	;@141D2
+END_SEGDEF:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@141D2
 	ret	;@141D7
 ; WRITE_SEGDEF: a segment's names (LNAMES) and its SEGDEF record.
-WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
-	mov	word ptr ds:[501Ch], si	;@141DC
-	mov	word ptr ds:[501Eh], di	;@141E0
-	cmp	byte ptr ds:[5021h], 0	;@141E4
+WRITE_SEGDEF:	mov	byte ptr ds:[COMDEF_DATA_TYPE], ch	;@141D8
+	mov	word ptr ds:[COMDEF_LENGTH], si	;@141DC
+	mov	word ptr ds:[COMDEF_LENGTH+2], di	;@141E0
+	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@141E4
 	je	@@5	;@141E9
-@@1:	les	di, dword ptr ds:[5026h]	;@141EB
+@@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@141EB
 	xor	ch, ch	;@141EF
-	mov	si, word ptr ds:[502Ah]	;@141F1
+	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@141F1
 	sub	si, cx	;@141F5
 	add	si, 3F3h	;@141F7
 	cmp	di, si	;@141FB
@@ -1106,25 +1107,25 @@ WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
 	call	OMF_PUT_NAME	;@141FF
 	xor	al, al	;@14202
 	stosb	;@14204
-	cmp	byte ptr ds:[5020h], 0	;@14205
+	cmp	byte ptr ds:[COMDEF_DATA_TYPE], 0	;@14205
 	mov	al, 62h	;@1420A
 	je	@@2	;@1420C
 	dec	al	;@1420E
-	cmp	byte ptr ds:[5020h], 1	;@14210
+	cmp	byte ptr ds:[COMDEF_DATA_TYPE], 1	;@14210
 	je	@@2	;@14215
 	mov	al, bl	;@14217
 @@2:	stosb	;@14219
-	cmp	byte ptr ds:[5020h], 0	;@1421A
+	cmp	byte ptr ds:[COMDEF_DATA_TYPE], 0	;@1421A
 	je	@@6	;@1421F
-	cmp	byte ptr ds:[5020h], 1	;@14221
+	cmp	byte ptr ds:[COMDEF_DATA_TYPE], 1	;@14221
 	je	@@3	;@14226
-	mov	ax, word ptr ds:[501Ch]	;@14228
-	mov	dx, word ptr ds:[501Eh]	;@1422B
+	mov	ax, word ptr ds:[COMDEF_LENGTH]	;@14228
+	mov	dx, word ptr ds:[COMDEF_LENGTH+2]	;@1422B
 	jmp	short @@7	;@1422F
 @@3:	mov	ax, bx	;@14231
 	call	@@9	;@14233
-	mov	ax, word ptr ds:[501Ch]	;@14236
-	mov	dx, word ptr ds:[501Eh]	;@14239
+	mov	ax, word ptr ds:[COMDEF_LENGTH]	;@14236
+	mov	dx, word ptr ds:[COMDEF_LENGTH+2]	;@14239
 	call	@@9	;@1423D
 	jmp	short @@8	;@14240
 @@4:	push	ax	;@14242
@@ -1134,23 +1135,23 @@ WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
 	pop	ax	;@14248
 @@5:	push	ax	;@14249
 	mov	al, 0B0h	;@1424A
-	mov	byte ptr ds:[5021h], al	;@1424C
+	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@1424C
 	call	OMF_BEGIN_RECORD	;@1424F
 	pop	ax	;@14252
-	mov	word ptr ds:[5026h], di	;@14253
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@14253
 	jmp	@@1	;@14257
 @@6:	push	di	;@14259
-	mov	si, word ptr ds:[501Ch]	;@1425A
-	mov	di, word ptr ds:[501Eh]	;@1425E
+	mov	si, word ptr ds:[COMDEF_LENGTH]	;@1425A
+	mov	di, word ptr ds:[COMDEF_LENGTH+2]	;@1425E
 	mov	cx, dx	;@14262
 	call	far ptr FAR_MUL_32_RESULT_2	;@14264
 	pop	di	;@14269
 	mov	dx, cx	;@1426A
 	mov	ax, bx	;@1426C
 @@7:	call	@@9	;@1426E
-@@8:	mov	word ptr ds:[5026h], di	;@14271
-	inc	word ptr ds:[5034h]	;@14275
-	mov	ax, word ptr ds:[5034h]	;@14279
+@@8:	mov	word ptr ds:[PENDING_RECORD_END], di	;@14271
+	inc	word ptr ds:[EXTERNAL_INDEX_COUNT]	;@14275
+	mov	ax, word ptr ds:[EXTERNAL_INDEX_COUNT]	;@14279
 	ret	;@1427C
 @@9:	and	dx, dx	;@1427D
 	jne	@@11	;@1427F
@@ -1221,10 +1222,10 @@ WRITE_LPUBDEF:	push	ax	;@142E4
 	jmp	WRITE_PUBDEF_RECORD	;@142E8
 ; WRITE_LIDATA_BEGIN: an LIDATA record (A2h, A3h with 32-bit offsets) begun: segment index DX,
 ; offset BX (SI the high word).
-WRITE_LIDATA_BEGIN:	mov	byte ptr ds:[5044h], cl	;@142EA
+WRITE_LIDATA_BEGIN:	mov	byte ptr ds:[OMF_RECORD_32BIT], cl	;@142EA
 	mov	si, ax	;@142EE
 	push	es	;@142F0
-	mov	word ptr ds:[503Ch], dx	;@142F1
+	mov	word ptr ds:[DATA_RECORD_SEGMENT], dx	;@142F1
 	mov	al, 0A2h	;@142F5
 	or	al, cl	;@142F7
 	call	OMF_BEGIN_RECORD	;@142F9
@@ -1237,20 +1238,20 @@ LIDATA_HEADER:	call	OMF_PUT_INDEX	;@142FE
 	je	@@1	;@14306
 	mov	ax, si	;@14308
 	stosw	;@1430A
-@@1:	mov	word ptr ds:[503Eh], di	;@1430B
-	mov	word ptr ds:[5026h], di	;@1430F
+@@1:	mov	word ptr ds:[DATA_RECORD_START], di	;@1430B
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@1430F
 	pop	es	;@14313
 	ret	;@14314
 WRITE_LIDATA_REPEAT:	mov	bx, es	;@14315
-	les	di, dword ptr ds:[5026h]	;@14317
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14317
 	stosw	;@1431B
-	cmp	byte ptr ds:[5044h], 0	;@1431C
+	cmp	byte ptr ds:[OMF_RECORD_32BIT], 0	;@1431C
 	je	@@1	;@14321
 	mov	ax, dx	;@14323
 	stosw	;@14325
 @@1:	mov	ax, cx	;@14326
 	stosw	;@14328
-	mov	word ptr ds:[5026h], di	;@14329
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@14329
 	mov	es, bx	;@1432D
 	ret	;@1432F
 ; WRITE_LIDATA_BYTES, WRITE_LIDATA_ZEROS, WRITE_LIDATA_REPEAT, END_LIDATA_RECORD: an LIDATA record's
@@ -1258,7 +1259,7 @@ WRITE_LIDATA_REPEAT:	mov	bx, es	;@14315
 ; blocks, and the record's end.
 WRITE_LIDATA_BYTES:	mov	dx, ds	;@14330
 	mov	bx, es	;@14332
-	les	di, dword ptr ds:[5026h]	;@14334
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14334
 	mov	ds, bx	;@14338
 	mov	ax, 1	;@1433A
 	stosw	;@1433D
@@ -1271,15 +1272,15 @@ WRITE_LIDATA_BYTES:	mov	dx, ds	;@14330
 	stosb	;@1434C
 	rep movsb	;@1434D
 	mov	ds, dx	;@1434F
-	mov	word ptr ds:[5026h], di	;@14351
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@14351
 	mov	es, bx	;@14355
 	ret	;@14357
 WRITE_LIDATA_ZEROS:	mov	bx, es	;@14358
-	les	di, dword ptr ds:[5026h]	;@1435A
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@1435A
 	mov	ax, 1	;@1435E
 	stosw	;@14361
 	xor	ax, ax	;@14362
-	cmp	byte ptr ds:[5044h], 0	;@14364
+	cmp	byte ptr ds:[OMF_RECORD_32BIT], 0	;@14364
 	je	@@1	;@14369
 	stosw	;@1436B
 @@1:	stosw	;@1436C
@@ -1287,17 +1288,17 @@ WRITE_LIDATA_ZEROS:	mov	bx, es	;@14358
 	stosb	;@1436F
 	xor	al, al	;@14370
 	rep stosb	;@14372
-	mov	word ptr ds:[5026h], di	;@14374
+	mov	word ptr ds:[PENDING_RECORD_END], di	;@14374
 	mov	es, bx	;@14378
 	ret	;@1437A
 END_LIDATA_RECORD:	push	es	;@1437B
-	les	di, dword ptr ds:[5026h]	;@1437C
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@1437C
 	call	OMF_END_RECORD	;@14380
 	pop	es	;@14383
 	ret	;@14384
 ; WRITE_LEDATA_BEGIN, LEDATA_PUT_BYTES, WRITE_LEDATA_END: an LEDATA record (A0h, A1h for a 32-bit
 ; offset): the segment index and offset, the CX data bytes, its end.
-WRITE_LEDATA_BEGIN:	mov	word ptr ds:[503Ch], dx	;@14385
+WRITE_LEDATA_BEGIN:	mov	word ptr ds:[DATA_RECORD_SEGMENT], dx	;@14385
 	mov	si, ax	;@14389
 	xor	cl, cl	;@1438B
 	and	si, si	;@1438D
@@ -1306,7 +1307,7 @@ WRITE_LEDATA_BEGIN:	mov	word ptr ds:[503Ch], dx	;@14385
 @@1:	mov	al, 0A0h	;@14394
 	or	al, cl	;@14396
 	call	OMF_BEGIN_RECORD	;@14398
-	mov	ax, word ptr ds:[503Ch]	;@1439B
+	mov	ax, word ptr ds:[DATA_RECORD_SEGMENT]	;@1439B
 	call	OMF_PUT_INDEX	;@1439E
 	mov	ax, bx	;@143A1
 	stosw	;@143A3
@@ -1314,16 +1315,16 @@ WRITE_LEDATA_BEGIN:	mov	word ptr ds:[503Ch], dx	;@14385
 	je	@@2	;@143A6
 	mov	ax, si	;@143A8
 	stosw	;@143AA
-@@2:	mov	word ptr ds:[503Eh], di	;@143AB
+@@2:	mov	word ptr ds:[DATA_RECORD_START], di	;@143AB
 	ret	;@143AF
 LEDATA_PUT_BYTES:	add	di, word ptr ss:[503Eh]	;@143B0
 	rep movsb	;@143B5
 	ret	;@143B7
-WRITE_LEDATA_END:	add	di, word ptr ds:[503Eh]	;@143B8
+WRITE_LEDATA_END:	add	di, word ptr ds:[DATA_RECORD_START]	;@143B8
 	jmp	OMF_END_RECORD	;@143BC
 ; LIDATA_HEADER_SIZES: BX, AX = a repeat block's header sizes (5 and 4, or 7 and 6 with 32-bit
 ; counts).
-LIDATA_HEADER_SIZES:	cmp	byte ptr ds:[5044h], 0	;@143BF
+LIDATA_HEADER_SIZES:	cmp	byte ptr ds:[OMF_RECORD_32BIT], 0	;@143BF
 	jne	@@1	;@143C4
 	mov	bx, 5	;@143C6
 	mov	ax, 4	;@143C9
@@ -1333,13 +1334,13 @@ LIDATA_HEADER_SIZES:	cmp	byte ptr ds:[5044h], 0	;@143BF
 	ret	;@143D3
 ; WRITE_FIXUP: one fixup subrecord of the pending FIXUPP record (a new record when it does not fit).
 WRITE_FIXUP:	push	di	;@143D4
-	cmp	byte ptr ds:[5021h], 0	;@143D5
+	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@143D5
 	je	@@11	;@143DA
 	mov	al, dl	;@143DC
-	xor	al, byte ptr ds:[5021h]	;@143DE
+	xor	al, byte ptr ds:[PENDING_RECORD_TYPE]	;@143DE
 	and	al, 1	;@143E2
 	jne	@@10	;@143E4
-	les	di, dword ptr ds:[5026h]	;@143E6
+	les	di, dword ptr ds:[PENDING_RECORD_END]	;@143E6
 @@1:	and	dl, 0FEh	;@143EA
 	or	bh, 80h	;@143ED
 	or	bh, dl	;@143F0
@@ -1377,8 +1378,8 @@ WRITE_FIXUP:	push	di	;@143D4
 @@7:	or	ah, 80h	;@1442C
 	xchg	ah, al	;@1442F
 	stosw	;@14431
-@@8:	mov	word ptr ds:[5026h], di	;@14432
-	mov	ax, word ptr ds:[502Ah]	;@14436
+@@8:	mov	word ptr ds:[PENDING_RECORD_END], di	;@14432
+	mov	ax, word ptr ds:[OBJ_BUFFER_USED]	;@14436
 	add	ax, 3F6h	;@14439
 	cmp	di, ax	;@1443C
 	ja	@@9	;@1443E
@@ -1398,7 +1399,7 @@ WRITE_FIXUP:	push	di	;@143D4
 	mov	ah, dl	;@14454
 	and	ah, 1	;@14456
 	or	al, ah	;@14459
-	mov	byte ptr ds:[5021h], al	;@1445B
+	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@1445B
 	call	OMF_BEGIN_RECORD	;@1445E
 	jmp	@@1	;@14461
 ; WRITE_TRANSLATOR: a COMENT record (class 0) of the zero-ended text at SI.
@@ -1417,14 +1418,14 @@ WRITE_TRANSLATOR:	mov	al, 88h	;@14463
 ; DX:BX).
 WRITE_MODEND:	push	di	;@14475
 	push	ax	;@14476
-	mov	byte ptr ds:[5044h], 0	;@14477
+	mov	byte ptr ds:[OMF_RECORD_32BIT], 0	;@14477
 	or	al, al	;@1447C
 	je	@@1	;@1447E
 	or	dx, dx	;@14480
 	je	@@1	;@14482
-	mov	byte ptr ds:[5044h], 1	;@14484
+	mov	byte ptr ds:[OMF_RECORD_32BIT], 1	;@14484
 @@1:	mov	al, 8Ah	;@14489
-	or	al, byte ptr ds:[5044h]	;@1448B
+	or	al, byte ptr ds:[OMF_RECORD_32BIT]	;@1448B
 	call	OMF_BEGIN_RECORD	;@1448F
 	pop	ax	;@14492
 	or	al, al	;@14493
@@ -1441,7 +1442,7 @@ WRITE_MODEND:	push	di	;@14475
 	call	OMF_PUT_INDEX	;@144A7
 	mov	ax, bx	;@144AA
 	stosw	;@144AC
-	cmp	byte ptr ds:[5044h], 0	;@144AD
+	cmp	byte ptr ds:[OMF_RECORD_32BIT], 0	;@144AD
 	je	@@3	;@144B2
 	mov	ax, dx	;@144B4
 	stosw	;@144B6
@@ -1449,20 +1450,20 @@ WRITE_MODEND:	push	di	;@14475
 @@2:	pop	ax	;@144B9
 @@3:	jmp	short OMF_END_RECORD	;@144BA
 ; FATAL_OBJ_WRITE: the object file could not be written (fatal 6).
-FATAL_OBJ_WRITE:	mov	byte ptr ds:[38D6h], 6	;@144BC
+FATAL_OBJ_WRITE:	mov	byte ptr ds:[FATAL_ERROR_CODE], 6	;@144BC
 	stc	;@144C1
-	mov	sp, word ptr ds:[38BAh]	;@144C2
+	mov	sp, word ptr ds:[FATAL_EXIT_SP]	;@144C2
 	retf	;@144C6
 ; OMF_END_RECORD: finish the record that ends at DI: its length, then its checksum.
 OMF_END_RECORD:	push	bx	;@144C7
 	push	si	;@144C8
-	mov	bx, word ptr ds:[502Ah]	;@144C9
+	mov	bx, word ptr ds:[OBJ_BUFFER_USED]	;@144C9
 	mov	ax, di	;@144CD
 	sub	ax, 2	;@144CF
 	sub	ax, bx	;@144D2
 	mov	word ptr es:[bx+1], ax	;@144D4
 	mov	cx, di	;@144D8
-	mov	si, word ptr ds:[502Ah]	;@144DA
+	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@144DA
 	sub	cx, si	;@144DE
 	mov	bx, ds	;@144E0
 	mov	ax, es	;@144E2
@@ -1477,11 +1478,11 @@ OMF_END_RECORD:	push	bx	;@144C7
 	stosb	;@144F3
 	pop	si	;@144F4
 	pop	bx	;@144F5
-	mov	ax, word ptr ds:[501Ah]	;@144F6
+	mov	ax, word ptr ds:[OBJ_BUFFER_SIZE]	;@144F6
 	sub	ax, 404h	;@144F9
 	cmp	di, ax	;@144FC
 	ja	FLUSH_OBJ_BUFFER	;@144FE
-	mov	word ptr ds:[502Ah], di	;@14500
+	mov	word ptr ds:[OBJ_BUFFER_USED], di	;@14500
 	ret	;@14504
 ; FLUSH_OBJ_BUFFER: the record buffer (DI bytes at ES) written to the object file.
 FLUSH_OBJ_BUFFER:	push	bx	;@14505
@@ -1490,7 +1491,7 @@ FLUSH_OBJ_BUFFER:	push	bx	;@14505
 	mov	cx, di	;@14508
 	mov	ax, es	;@1450A
 	xor	dx, dx	;@1450C
-	mov	bx, word ptr ds:[5040h]	;@1450E
+	mov	bx, word ptr ds:[OBJ_FILE_HANDLE]	;@1450E
 	push	cs	;@14512
 	call	DOS_WRITE	;@14513
 	pop	dx	;@14516
@@ -1498,7 +1499,7 @@ FLUSH_OBJ_BUFFER:	push	bx	;@14505
 	pop	bx	;@14518
 	jae	@@1	;@14519
 	jmp	FATAL_OBJ_WRITE	;@1451B
-@@1:	mov	word ptr ds:[502Ah], 0	;@1451D
+@@1:	mov	word ptr ds:[OBJ_BUFFER_USED], 0	;@1451D
 	ret	;@14523
 ; OMF_PUT_INDEX: an OMF index AX at ES:DI: one byte below 80h, else two with 80h set.
 OMF_PUT_INDEX:	cmp	ax, 7Fh	;@14524

@@ -10,7 +10,7 @@ TASM 2.51 itself and TLINK 2.0.
 |---|---|
 | The original | `BIN/TASM.EXE` of Borland C++ 2.0, 106,521 bytes, SHA-256 `712e4127e470e056c8b7ddda802039f1fe64b509941ba8d820ff8bc7a955c57a` |
 | Build | **byte-identical** to the original |
-| Source | the generated draft: [M1.ASM](src/M1.ASM) .. [M7.ASM](src/M7.ASM). The code is decoded as instructions (entry points found through TASM's handler tables in DGROUP and the code's own constants; about 4 KB of bytes are left, some of them data). Labels are still addresses (`L0FB18`), each line carries its image address (`;@0FB18`), and there are no comments yet: naming and commenting is the work still to do. |
+| Source | [M1.ASM](src/M1.ASM) .. [M7.ASM](src/M7.ASM), from the generated draft. The code is decoded as instructions (entry points found through TASM's handler tables in DGROUP and the code's own constants; about 4 KB of bytes are left, some of them data). The routines are named and most have a comment; the variables and tables in DGROUP are named in [DGROUP.INC](src/DGROUP.INC) (506 names, 4,283 references), except the fields of blocks DS is pointed at. Each line still carries its image address (`;@0FB18`), and M7.ASM's initialized data is still bytes. |
 
 ## Building
 

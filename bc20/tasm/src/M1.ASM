@@ -1,5 +1,6 @@
 	.286
 	locals
+	include	DGROUP.INC
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'
@@ -72,23 +73,23 @@ WRITE_OUT_LINE_NEAR:	call	far ptr WRITE_OUT_LINE	;@00000
 	ret	;@00005
 ; FAR_HEAP_INIT, FAR_ASSEMBLE, FAR_ADD_INCLUDE_PATH, FAR_ASSEMBLE_LINE: far entries for M1's start-up
 ; code (each keeps the stack at [38BAh] for a fatal error's return).
-FAR_HEAP_INIT:	mov	word ptr ds:[38BAh], sp	;@00006
+FAR_HEAP_INIT:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@00006
 	call	far ptr HEAP_INIT	;@0000A
 	clc	;@0000F
 	retf	;@00010
-FAR_ASSEMBLE_INIT:	mov	word ptr ds:[38BAh], sp	;@00011
+FAR_ASSEMBLE_INIT:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@00011
 	call	ASSEMBLE_INIT	;@00015
 	clc	;@00018
 	retf	;@00019
-FAR_ASSEMBLE:	mov	word ptr ds:[38BAh], sp	;@0001A
+FAR_ASSEMBLE:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@0001A
 	call	ASSEMBLE	;@0001E
 	clc	;@00021
 	retf	;@00022
-FAR_ADD_INCLUDE_PATH:	mov	word ptr ds:[38BAh], sp	;@00023
+FAR_ADD_INCLUDE_PATH:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@00023
 	call	ADD_INCLUDE_PATH_DX	;@00027
 	clc	;@0002A
 	retf	;@0002B
-FAR_ASSEMBLE_LINE:	mov	word ptr ds:[38BAh], sp	;@0002C
+FAR_ASSEMBLE_LINE:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@0002C
 	call	ASSEMBLE_LINE	;@00030
 	clc	;@00033
 	retf	;@00034
@@ -153,7 +154,7 @@ NEVER_RUN_CALL:	call	near ptr $-6Ch	; to CS:0FF94h, past the end of the program	
 	db	0	;@0F9B5
 ; FAR_REPORT_ERRORS: a far entry reporting the recorded errors (to the screen).
 FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
-	mov	word ptr ds:[38BAh], sp	;@0F9B9
+	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@0F9B9
 	push	cs	;@0F9BD
 	call	REPORT_ERRORS	;@0F9BE
 	clc	;@0F9C1
@@ -162,23 +163,23 @@ FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
 	ret
 	db	0
 ; HEAP_INIT: TASM's heap: one free block (AX, CX paragraphs), no handle tables yet.
-HEAP_INIT:	mov	word ptr ds:[38E0h], ax	;@0F9CA
+HEAP_INIT:	mov	word ptr ds:[FREE_LIST], ax	;@0F9CA
 	mov	es, ax	;@0F9CD
 	xor	ax, ax	;@0F9CF
 	mov	word ptr es:[0], ax	;@0F9D1
 	mov	word ptr es:[2], cx	;@0F9D5
-	mov	word ptr ds:[38E2h], ax	;@0F9DA
-	mov	word ptr ds:[38E4h], ax	;@0F9DD
-	mov	word ptr ds:[38E6h], ax	;@0F9E0
+	mov	word ptr ds:[HANDLE_FREE_LIST], ax	;@0F9DA
+	mov	word ptr ds:[FIRST_HANDLE_TABLE], ax	;@0F9DD
+	mov	word ptr ds:[LAST_HANDLE_TABLE], ax	;@0F9E0
 	retf	;@0F9E3
 ; FAR_RESET_OPERANDS_RETF: return (far): a jump island placed after FAR_RESET_OPERANDS.
 FAR_RESET_OPERANDS_RETF:	retf	;@0F9E4
 ; HEAP_USED: AX = the paragraphs the small-block handle tables hold.
 HEAP_USED:	xor	ax, ax	;@0F9E5
-	mov	cx, word ptr ds:[38E2h]	;@0F9E7
+	mov	cx, word ptr ds:[HANDLE_FREE_LIST]	;@0F9E7
 @@1:	jcxz	@@4	;@0F9EB
 	mov	di, cx	;@0F9ED
-	mov	es, word ptr ds:[38E4h]	;@0F9EF
+	mov	es, word ptr ds:[FIRST_HANDLE_TABLE]	;@0F9EF
 @@2:	sub	di, word ptr es:[4]	;@0F9F3
 	jb	@@3	;@0F9F8
 	mov	es, word ptr es:[2]	;@0F9FA
@@ -189,7 +190,7 @@ HEAP_USED:	xor	ax, ax	;@0F9E5
 	add	ax, word ptr es:[di+2]	;@0FA0A
 	mov	cx, word ptr es:[di]	;@0FA0E
 	jmp	@@1	;@0FA11
-@@4:	mov	cx, word ptr ds:[38E6h]	;@0FA13
+@@4:	mov	cx, word ptr ds:[LAST_HANDLE_TABLE]	;@0FA13
 	jcxz	@@5	;@0FA17
 	mov	es, cx	;@0FA19
 	mov	cx, word ptr es:[6]	;@0FA1B
@@ -199,7 +200,7 @@ HEAP_USED:	xor	ax, ax	;@0F9E5
 	add	ax, cx	;@0FA29
 @@5:	shr	ax, 1	;@0FA2B
 	shr	ax, 1	;@0FA2D
-	mov	cx, word ptr ds:[38E0h]	;@0FA2F
+	mov	cx, word ptr ds:[FREE_LIST]	;@0FA2F
 @@6:	jcxz	@@7	;@0FA33
 	mov	es, cx	;@0FA35
 	add	ax, word ptr es:[2]	;@0FA37
@@ -213,8 +214,8 @@ C1455	segment byte public 'CODE'
 	ret	;@14550
 ; OMF_BEGIN_RECORD: start an object record of type AL in the record buffer ([5028h]:[502Ah]),
 ; leaving room for its length.
-OMF_BEGIN_RECORD:	mov	es, word ptr ds:[5028h]	;@14551
-	mov	di, word ptr ds:[502Ah]	;@14555
+OMF_BEGIN_RECORD:	mov	es, word ptr ds:[PENDING_RECORD_END+2]	;@14551
+	mov	di, word ptr ds:[OBJ_BUFFER_USED]	;@14555
 	stosb	;@14559
 	add	di, 2	;@1455A
 	ret	;@1455D
@@ -252,7 +253,7 @@ EXPAND_MESSAGE:	lodsb	;@1455E
 	jae	@@4	;@14589
 	mov	si, ax	;@1458B
 	shl	si, 1	;@1458D
-	mov	si, word ptr [si+0A54h]	;@1458F
+	mov	si, word ptr [si+MESSAGE_FRAGMENTS]	;@1458F
 	push	cs	;@14593
 	call	EXPAND_MESSAGE	;@14594
 @@4:	pop	ds	;@14597
@@ -265,24 +266,24 @@ C1459	segment word public 'CODE'
 ; PRINT_TOTALS: at the end, the counts: "Files assembled", "Fatal errors", "Errors",
 ; "Warnings".
 PRINT_TOTALS:	call	PRINT_FILE_NAMES	;@1459C
-	cmp	word ptr ds:[98h], 1	;@1459F
+	cmp	word ptr ds:[FILES_ASSEMBLED], 1	;@1459F
 	jbe	EXIT_PROGRAM	;@145A4
-	test	word ptr ds:[96h], 1	;@145A6
+	test	word ptr ds:[CONSOLE_FLAGS], 1	;@145A6
 	je	EXIT_PROGRAM	;@145AC
 	push	ds	;@145AE
 	pop	es	;@145AF
 	mov	di, 460Eh	;@145B0
 	mov	dx, 110h	;@145B3
-	mov	cx, word ptr ds:[98h]	;@145B6
+	mov	cx, word ptr ds:[FILES_ASSEMBLED]	;@145B6
 	call	@@1	;@145BA
 	mov	dx, 123h	;@145BD
-	mov	cx, word ptr ds:[9Eh]	;@145C0
+	mov	cx, word ptr ds:[TOTAL_FATAL_ERRORS]	;@145C0
 	call	@@1	;@145C4
 	mov	dx, 136h	;@145C7
-	mov	cx, word ptr ds:[9Ah]	;@145CA
+	mov	cx, word ptr ds:[TOTAL_ERRORS]	;@145CA
 	call	@@1	;@145CE
 	mov	dx, 143h	;@145D1
-	mov	cx, word ptr ds:[9Ch]	;@145D4
+	mov	cx, word ptr ds:[TOTAL_WARNINGS]	;@145D4
 	call	@@1	;@145D8
 	mov	dx, 0F2h	;@145DB
 	call	PRINT	;@145DE
@@ -299,13 +300,13 @@ PRINT_TOTALS:	call	PRINT_FILE_NAMES	;@1459C
 FATAL_OUT_OF_MEMORY:	mov	dx, 322h	;@145F5
 ; PRINT_AND_FAIL, EXIT_FAILURE: the message DX printed; exit code 2, and the exit.
 PRINT_AND_FAIL:	call	PRINT	;@145F8
-EXIT_FAILURE:	mov	byte ptr ds:[1Dh], 2	;@145FB
+EXIT_FAILURE:	mov	byte ptr ds:[EXIT_CODE], 2	;@145FB
 ; EXIT_PROGRAM: give back the vectors TASM took, and exit with the worst error level ([1Dh]).
 EXIT_PROGRAM:	call	RESTORE_INT18	;@14600
-	mov	al, byte ptr ds:[1Dh]	;@14603
+	mov	al, byte ptr ds:[EXIT_CODE]	;@14603
 	jmp	far ptr DOS_EXIT	;@14606
 ; PRINT_FILE_NAMES: each source file of the command line's sets ([36E0h]) printed in turn.
-PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
+PRINT_FILE_NAMES:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 @@1:	cmp	word ptr es:[di], 1	;@1460F
 	jne	@@3	;@14613
 	mov	si, word ptr es:[di+0Eh]	;@14615
@@ -325,13 +326,13 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 	push	di	;@14633
 	push	es	;@14634
 	push	si	;@14635
-	mov	word ptr ds:[3700h], 0	;@14636
-	mov	word ptr ds:[3702h], 0	;@1463C
-	mov	word ptr ds:[0A0h], 370Dh	;@14642
-	mov	byte ptr ds:[36DCh], 0	;@14648
-	and	word ptr ds:[96h], -3	;@1464D
-	mov	ax, word ptr ds:[36EAh]	;@14652
-	mov	cx, word ptr ds:[36ECh]	;@14655
+	mov	word ptr ds:[FILE_ERROR_COUNT], 0	;@14636
+	mov	word ptr ds:[FILE_WARNING_COUNT], 0	;@1463C
+	mov	word ptr ds:[SOURCE_NAME_PTR], 370Dh	;@14642
+	mov	byte ptr ds:[DELETE_OBJECT_FILE], 0	;@14648
+	and	word ptr ds:[CONSOLE_FLAGS], -3	;@1464D
+	mov	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@14652
+	mov	cx, word ptr ds:[FREE_MEMORY_PARAS]	;@14655
 	mov	dx, word ptr es:[di+8]	;@14659
 	call	far ptr FAR_HEAP_INIT	;@1465D
 	jae	@@6	;@14662
@@ -344,8 +345,8 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 	call	NOTE_EXIT_CODE	;@1466D
 	stc	;@14670
 	jmp	@@22	;@14671
-@@6:	mov	ax, word ptr ds:[36EEh]	;@14674
-	mov	dx, word ptr ds:[36F0h]	;@14677
+@@6:	mov	ax, word ptr ds:[STARTUP_CODE_SEGMENT]	;@14674
+	mov	dx, word ptr ds:[STARTUP_CODE_PARAS]	;@14677
 	call	far ptr FREE_BLOCK	;@1467B
 	pop	si	;@14680
 	pop	ds	;@14681
@@ -379,41 +380,41 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 	push	si	;@146BD
 	mov	bx, word ptr es:[di+0Ah]	;@146BE
 	mov	ax, word ptr es:[di+2]	;@146C2
-	mov	word ptr ds:[38C4h], ax	;@146C6
+	mov	word ptr ds:[OPTION_FLAGS], ax	;@146C6
 	mov	ax, word ptr es:[di+4]	;@146C9
-	mov	word ptr ds:[38C6h], ax	;@146CD
-	mov	word ptr ds:[3704h], ax	;@146D0
+	mov	word ptr ds:[PASSES_LEFT], ax	;@146CD
+	mov	word ptr ds:[MAX_PASSES], ax	;@146D0
 	mov	ax, word ptr es:[di+6]	;@146D3
-	mov	word ptr ds:[38C8h], ax	;@146D7
-	mov	word ptr ds:[38D2h], 64h	;@146DA
-	mov	word ptr ds:[38D0h], 0FFFFh	;@146E0
+	mov	word ptr ds:[SIGNIFICANT_LENGTH], ax	;@146D7
+	mov	word ptr ds:[MAX_RECORDED_ERRORS], 64h	;@146DA
+	mov	word ptr ds:[MAX_RECORDED_MESSAGES], 0FFFFh	;@146E0
 	push	ss	;@146E6
 	pop	es	;@146E7
 	mov	di, 67h	;@146E8
 	xor	dh, dh	;@146EB
-	dec	word ptr ds:[1Fh]	;@146ED
+	dec	word ptr ds:[SOURCE_FILE_COUNT]	;@146ED
 	jne	@@7	;@146F1
 	or	dh, 2	;@146F3
-@@7:	cmp	word ptr ds:[21h], 0	;@146F6
+@@7:	cmp	word ptr ds:[LISTING_FILE_COUNT], 0	;@146F6
 	jne	@@8	;@146FB
 	or	dh, 1	;@146FD
-@@8:	cmp	byte ptr ds:[37ADh], 0	;@14700
+@@8:	cmp	byte ptr ds:[LIST_FILE_NAME], 0	;@14700
 	je	@@9	;@14705
-	dec	word ptr ds:[21h]	;@14707
+	dec	word ptr ds:[LISTING_FILE_COUNT]	;@14707
 @@9:	push	es	;@1470B
 	mov	ax, 58FAh	;@1470C
-	mov	word ptr ds:[38D4h], ax	;@1470F
+	mov	word ptr ds:[EXPR_STACK_LIMIT], ax	;@1470F
 	mov	ax, 205h	;@14712
 	call	far ptr FAR_ASSEMBLE_INIT	;@14715
 	pop	es	;@1471A
-	mov	byte ptr ds:[36DBh], 1	;@1471B
+	mov	byte ptr ds:[ASSEMBLY_ACTIVE], 1	;@1471B
 	jae	@@10	;@14720
 	call	FATAL_EXIT_MESSAGE	;@14722
 	mov	al, 2	;@14725
 	call	NOTE_EXIT_CODE	;@14727
 	stc	;@1472A
 	jmp	@@20	;@1472B
-@@10:	test	word ptr ds:[38C4h], 400h	;@1472E
+@@10:	test	word ptr ds:[OPTION_FLAGS], 400h	;@1472E
 	jne	@@11	;@14734
 	call	PRINT_BANNER	;@14736
 @@11:	pop	si	;@14739
@@ -443,10 +444,10 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 	push	si	;@1475C
 	cmp	al, 1	;@1475D
 	je	@@13	;@1475F
-	mov	byte ptr ds:[3709h], 49h	;@14761
+	mov	byte ptr ds:[OPTION_SWITCH_TEXT+1], 49h	;@14761
 	call	far ptr FAR_ADD_INCLUDE_PATH	;@14766
 	jmp	short @@14	;@1476B
-@@13:	mov	byte ptr ds:[3709h], 44h	;@1476D
+@@13:	mov	byte ptr ds:[OPTION_SWITCH_TEXT+1], 44h	;@1476D
 	mov	di, dx	;@14772
 	call	far ptr FAR_ASSEMBLE_LINE	;@14774
 @@14:	pop	si	;@14779
@@ -460,9 +461,9 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 	call	@@23	;@14785
 	mov	dx, 0D5h	;@14788
 	call	PRINT	;@1478B
-	mov	al, byte ptr ds:[36D9h]	;@1478E
-	mov	byte ptr ds:[3708h], al	;@14791
-	mov	byte ptr ds:[370Ah], 0	;@14794
+	mov	al, byte ptr ds:[SWITCH_CHAR]	;@1478E
+	mov	byte ptr ds:[OPTION_SWITCH_TEXT], al	;@14791
+	mov	byte ptr ds:[OPTION_SWITCH_TEXT+2], 0	;@14794
 	mov	dx, 3708h	;@14799
 	call	PRINT	;@1479C
 	mov	dx, 37ADh	;@1479F
@@ -477,7 +478,7 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@15:	mov	ax, ss	;@147B7
 	mov	ds, ax	;@147B9
 	mov	es, ax	;@147BB
-	mov	byte ptr ds:[36DAh], 0	;@147BD
+	mov	byte ptr ds:[ASSEMBLY_FATAL], 0	;@147BD
 	mov	bx, 370Dh	;@147C2
 	mov	dx, 375Dh	;@147C5
 	mov	si, 37ADh	;@147C8
@@ -488,29 +489,29 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@16:	mov	cx, 384Dh	;@147D6
 	call	far ptr FAR_ASSEMBLE	;@147D9
 	jae	@@17	;@147DE
-	mov	byte ptr ds:[36DAh], 1	;@147E0
-	mov	byte ptr ds:[1Eh], 1	;@147E5
+	mov	byte ptr ds:[ASSEMBLY_FATAL], 1	;@147E0
+	mov	byte ptr ds:[ASSEMBLY_FAILED], 1	;@147E5
 @@17:	call	@@23	;@147EA
-	cmp	byte ptr ds:[36DAh], 1	;@147ED
+	cmp	byte ptr ds:[ASSEMBLY_FATAL], 1	;@147ED
 	jne	@@18	;@147F2
 	call	PRINT_BANNER	;@147F4
 	call	FATAL_EXIT_MESSAGE	;@147F7
-	inc	word ptr ds:[9Eh]	;@147FA
-@@18:	test	word ptr ds:[96h], 2	;@147FE
+	inc	word ptr ds:[TOTAL_FATAL_ERRORS]	;@147FA
+@@18:	test	word ptr ds:[CONSOLE_FLAGS], 2	;@147FE
 	je	@@19	;@14804
 	mov	dx, 0F2h	;@14806
 	call	PRINT	;@14809
-@@19:	inc	word ptr ds:[98h]	;@1480C
-	mov	ax, word ptr ds:[3700h]	;@14810
-	add	word ptr ds:[9Ah], ax	;@14813
-	mov	ax, word ptr ds:[3702h]	;@14817
-	add	word ptr ds:[9Ch], ax	;@1481A
+@@19:	inc	word ptr ds:[FILES_ASSEMBLED]	;@1480C
+	mov	ax, word ptr ds:[FILE_ERROR_COUNT]	;@14810
+	add	word ptr ds:[TOTAL_ERRORS], ax	;@14813
+	mov	ax, word ptr ds:[FILE_WARNING_COUNT]	;@14817
+	add	word ptr ds:[TOTAL_WARNINGS], ax	;@1481A
 	clc	;@1481E
 @@20:	pushf	;@1481F
 	call	far ptr FAR_ASSEMBLE_DONE	;@14820
-	mov	byte ptr ds:[36DBh], 0	;@14825
+	mov	byte ptr ds:[ASSEMBLY_ACTIVE], 0	;@14825
 	call	far ptr FAR_RESET_OPERANDS_RETF	;@1482A
-	cmp	byte ptr ds:[36DCh], 1	;@1482F
+	cmp	byte ptr ds:[DELETE_OBJECT_FILE], 1	;@1482F
 	jne	@@21	;@14834
 	mov	dx, 375Dh	;@14836
 	call	far ptr DOS_DELETE	;@14839
@@ -518,23 +519,23 @@ PRINT_FILE_NAMES:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@22:	pop	si	;@1483F
 	pop	es	;@14840
 	pop	di	;@14841
-	mov	word ptr ds:[0A0h], 0	;@14842
+	mov	word ptr ds:[SOURCE_NAME_PTR], 0	;@14842
 	ret	;@14848
 @@23:	call	far ptr FAR_REPORT_ERRORS	;@14849
-	test	word ptr ds:[96h], 2	;@1484E
+	test	word ptr ds:[CONSOLE_FLAGS], 2	;@1484E
 	je	@@26	;@14854
 	mov	dx, 152h	;@14856
 	call	PRINT	;@14859
-	mov	cx, word ptr ds:[3700h]	;@1485C
+	mov	cx, word ptr ds:[FILE_ERROR_COUNT]	;@1485C
 	call	@@27	;@14860
 	mov	dx, 166h	;@14863
 	call	PRINT	;@14866
-	mov	cx, word ptr ds:[3702h]	;@14869
+	mov	cx, word ptr ds:[FILE_WARNING_COUNT]	;@14869
 	call	@@27	;@1486D
 	mov	dx, 17Ch	;@14870
 	call	PRINT	;@14873
-	mov	cx, word ptr ds:[3704h]	;@14876
-	sub	cx, word ptr ds:[38C6h]	;@1487A
+	mov	cx, word ptr ds:[MAX_PASSES]	;@14876
+	sub	cx, word ptr ds:[PASSES_LEFT]	;@1487A
 	call	@@27	;@1487E
 	mov	dx, 192h	;@14881
 	call	PRINT	;@14884
@@ -592,17 +593,17 @@ PRINT_MESSAGE_LINE:	push	es	;@148D1
 	je	@@1	;@148F4
 	test	cx, 8000h	;@148F6
 	je	@@2	;@148FA
-	inc	word ptr ds:[3702h]	;@148FC
+	inc	word ptr ds:[FILE_WARNING_COUNT]	;@148FC
 @@1:	clc	;@14900
 	pop	es	;@14901
 	retf	;@14902
 @@2:	mov	al, 1	;@14903
 	call	NOTE_EXIT_CODE	;@14905
-	inc	word ptr ds:[3700h]	;@14908
+	inc	word ptr ds:[FILE_ERROR_COUNT]	;@14908
 	and	cx, 7FFh	;@1490C
 	cmp	cx, 24h	;@14910
 	je	@@1	;@14913
-	mov	byte ptr ds:[36DCh], 1	;@14915
+	mov	byte ptr ds:[DELETE_OBJECT_FILE], 1	;@14915
 	jmp	@@1	;@1491A
 ; TO_UPPER: AL in upper case.
 TO_UPPER:	cmp	al, 61h	;@1491C
@@ -751,9 +752,9 @@ PRINT_STRING:	push	di	;@149F0
 	pop	di	;@14A00
 	ret	;@14A01
 ; NOTE_EXIT_CODE: raise the exit code [1Dh] to AL.
-NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[1Dh]	;@14A02
+NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[EXIT_CODE]	;@14A02
 	jbe	@@1	;@14A06
-	mov	byte ptr ds:[1Dh], al	;@14A08
+	mov	byte ptr ds:[EXIT_CODE], al	;@14A08
 @@1:	ret	;@14A0B
 ; FATAL_EXIT_MESSAGE: the fatal error [38D6h]'s message (the table at 1BEh); exit code 2.
 FATAL_EXIT_MESSAGE:	push	ss	;@14A0C
@@ -765,7 +766,7 @@ FATAL_EXIT_MESSAGE:	push	ss	;@14A0C
 @@1:	mov	bl, al	;@14A18
 	xor	bh, bh	;@14A1A
 	shl	bx, 1	;@14A1C
-	mov	dx, word ptr [bx+1BEh]	;@14A1E
+	mov	dx, word ptr [bx+FATAL_MESSAGE_TABLE]	;@14A1E
 	call	PRINT	;@14A22
 	mov	al, 2	;@14A25
 	call	NOTE_EXIT_CODE	;@14A27
@@ -774,30 +775,30 @@ FATAL_EXIT_MESSAGE:	push	ss	;@14A0C
 ; PRINT_BANNER: the banner (once), then "Assembling file:" with the source and object names.
 PRINT_BANNER:	push	ds	;@14A2C
 	pop	es	;@14A2D
-	test	word ptr ds:[96h], 1	;@14A2E
+	test	word ptr ds:[CONSOLE_FLAGS], 1	;@14A2E
 	jne	@@1	;@14A34
-	or	word ptr ds:[96h], 1	;@14A36
+	or	word ptr ds:[CONSOLE_FLAGS], 1	;@14A36
 	mov	dx, 67h	;@14A3B
 	call	PRINT	;@14A3E
 	mov	dx, 0A2h	;@14A41
 	call	PRINT	;@14A44
-@@1:	cmp	word ptr ds:[0A0h], 0	;@14A47
+@@1:	cmp	word ptr ds:[SOURCE_NAME_PTR], 0	;@14A47
 	je	@@3	;@14A4C
-	test	word ptr ds:[96h], 2	;@14A4E
+	test	word ptr ds:[CONSOLE_FLAGS], 2	;@14A4E
 	jne	@@3	;@14A54
-	or	word ptr ds:[96h], 2	;@14A56
+	or	word ptr ds:[CONSOLE_FLAGS], 2	;@14A56
 	mov	dx, 0F2h	;@14A5B
 	call	PRINT	;@14A5E
 	mov	dx, 0FCh	;@14A61
 	call	PRINT	;@14A64
-	mov	dx, word ptr ds:[0A0h]	;@14A67
+	mov	dx, word ptr ds:[SOURCE_NAME_PTR]	;@14A67
 	call	PRINT	;@14A6B
-	mov	si, word ptr ds:[0A0h]	;@14A6E
+	mov	si, word ptr ds:[SOURCE_NAME_PTR]	;@14A6E
 	mov	di, 375Dh	;@14A72
 	mov	al, 2Eh	;@14A75
 	call	MATCH_PREFIX	;@14A77
 	je	@@2	;@14A7A
-	cmp	byte ptr ds:[375Dh], 0	;@14A7C
+	cmp	byte ptr ds:[OBJECT_FILE_NAME], 0	;@14A7C
 	je	@@2	;@14A81
 	mov	dx, 0F5h	;@14A83
 	call	PRINT	;@14A86
@@ -807,7 +808,7 @@ PRINT_BANNER:	push	ds	;@14A2C
 	call	PRINT	;@14A92
 @@3:	ret	;@14A95
 RESTORE_INT18:	push	ds	;@14A96
-	lds	dx, dword ptr ds:[36AAh]	;@14A97
+	lds	dx, dword ptr ds:[SAVED_INT18_VECTOR]	;@14A97
 	mov	al, 18h	;@14A9B
 	mov	ah, 25h	;@14A9D
 	int	21h	;@14A9F
@@ -845,10 +846,10 @@ BREAK_EXIT:	push	ax	;@14BD4
 	push	ds	;@14BD5
 	mov	ax, seg DATA_START	;@14BD6
 	mov	ds, ax	;@14BD9
-	cmp	byte ptr ds:[36DBh], 1	;@14BDB
+	cmp	byte ptr ds:[ASSEMBLY_ACTIVE], 1	;@14BDB
 	jne	@@L14BE7	;@14BE0
 	call	far ptr FAR_ASSEMBLE_DONE	;@14BE2
-@@L14BE7:	mov	byte ptr ds:[1Dh], 3	;@14BE7
+@@L14BE7:	mov	byte ptr ds:[EXIT_CODE], 3	;@14BE7
 	jmp	EXIT_PROGRAM	;@14BEC
 ; WRITE_OUT_LINE: DI-1 characters at BX written to the standard output, then a new line (%OUT).
 WRITE_OUT_LINE:	mov	dx, bx	;@14BEF
@@ -900,22 +901,22 @@ start:	cld	;@15217
 	shr	ax, cl	;@1522C
 	mov	cx, ds	;@1522E
 	add	ax, cx	;@15230
-	mov	word ptr ds:[36EAh], ax	;@15232
+	mov	word ptr ds:[FREE_MEMORY_SEGMENT], ax	;@15232
 	mov	ax, word ptr es:[2]	;@15235
-	sub	ax, word ptr ds:[36EAh]	;@15239
-	mov	word ptr ds:[36ECh], ax	;@1523D
+	sub	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@15239
+	mov	word ptr ds:[FREE_MEMORY_PARAS], ax	;@1523D
 	mov	bx, 81h	;@15240
-	mov	word ptr ds:[36A2h], bx	;@15243
-	mov	word ptr ds:[36A4h], es	;@15247
+	mov	word ptr ds:[COMMAND_TAIL_PTR], bx	;@15243
+	mov	word ptr ds:[PSP_SEGMENT], es	;@15247
 	add	bl, byte ptr es:[80h]	;@1524B
 	mov	byte ptr es:[bx], 0	;@15250
-	mov	word ptr ds:[36A8h], 0	;@15254
+	mov	word ptr ds:[ENVIRONMENT_SEGMENT], 0	;@15254
 	mov	ah, 30h	;@1525A
 	int	21h	;@1525C
 	cmp	al, 3	;@1525E
 	jb	@@2	;@15260
 	mov	ax, word ptr es:[2Ch]	;@15262
-	mov	word ptr ds:[36A8h], ax	;@15266
+	mov	word ptr ds:[ENVIRONMENT_SEGMENT], ax	;@15266
 	push	ds	;@15269
 	mov	ds, ax	;@1526A
 	xor	si, si	;@1526C
@@ -928,7 +929,7 @@ start:	cld	;@15217
 	inc	si	;@1527A
 	inc	si	;@1527B
 	pop	ds	;@1527C
-	mov	word ptr ds:[36A6h], si	;@1527D
+	mov	word ptr ds:[PROGRAM_PATH_OFFSET], si	;@1527D
 @@2:	push	ss	;@15281
 	pop	es	;@15282
 	push	es	;@15283
@@ -940,7 +941,7 @@ start:	cld	;@15217
 	call	HOOK_CTRL_C	;@15292
 	call	OPTION_SETS_INIT	;@15295
 	jmp	short @@4	;@15298
-@@3:	push	word ptr ds:[36A4h]	;@1529A
+@@3:	push	word ptr ds:[PSP_SEGMENT]	;@1529A
 	xor	ax, ax	;@1529E
 	push	ax	;@152A0
 	push	cs	;@152A1
@@ -951,15 +952,15 @@ start:	cld	;@15217
 	retf	;@152AA
 @@4:	call	PARSE_COMMAND_LINE	;@152AB
 	jb	@@6	;@152AE
-	cmp	word ptr ds:[1Fh], 0	;@152B0
+	cmp	word ptr ds:[SOURCE_FILE_COUNT], 0	;@152B0
 	je	@@5	;@152B5
 	mov	cl, 4	;@152B7
-	mov	ax, word ptr ds:[36E8h]	;@152B9
-	sub	ax, word ptr ds:[36E0h]	;@152BC
+	mov	ax, word ptr ds:[OPTION_BLOCK_END]	;@152B9
+	sub	ax, word ptr ds:[FIRST_OPTION_SET]	;@152BC
 	add	ax, 12h	;@152C0
 	shr	ax, cl	;@152C3
-	add	word ptr ds:[36EAh], ax	;@152C5
-	sub	word ptr ds:[36ECh], ax	;@152C9
+	add	word ptr ds:[FREE_MEMORY_SEGMENT], ax	;@152C5
+	sub	word ptr ds:[FREE_MEMORY_PARAS], ax	;@152C9
 	mov	ax, 675h	;@152CD
 	add	ax, 0Fh	;@152D0
 	shr	ax, cl	;@152D3
@@ -968,8 +969,8 @@ start:	cld	;@15217
 	sub	bx, ax	;@152DA
 	mov	cx, cs	;@152DC
 	add	ax, cx	;@152DE
-	mov	word ptr ds:[36EEh], ax	;@152E0
-	mov	word ptr ds:[36F0h], bx	;@152E3
+	mov	word ptr ds:[STARTUP_CODE_SEGMENT], ax	;@152E0
+	mov	word ptr ds:[STARTUP_CODE_PARAS], bx	;@152E3
 	jmp	PRINT_TOTALS	;@152E7
 @@5:	call	PRINT_BANNER	;@152EA
 	mov	dx, 75Eh	;@152ED
@@ -1015,7 +1016,7 @@ IS_SWITCH_CHAR:	cmp	al, 2Dh	;@1532B
 	cmp	al, 2Fh	;@1532F
 	je	@@1	;@15331
 	ret	;@15333
-@@1:	mov	byte ptr ds:[36D9h], al	;@15334
+@@1:	mov	byte ptr ds:[SWITCH_CHAR], al	;@15334
 	ret	;@15337
 ; HAS_WILDCARD: zero flag when the name at SI has a "?" or "*".
 HAS_WILDCARD:	push	si	;@15338
@@ -1175,14 +1176,14 @@ IS_NAME_END:	cmp	al, 20h	;@15434
 @@1:	cmp	al, al	;@15445
 	ret	;@15447
 ; COPY_ARG_TEXT: the argument's text up to its end, copied to [36FEh].
-COPY_ARG_TEXT:	mov	di, word ptr ds:[36FEh]	;@15448
+COPY_ARG_TEXT:	mov	di, word ptr ds:[ARG_TEXT_DEST]	;@15448
 @@1:	call	PEEK_ARG_CHAR	;@1544C
 	call	IS_NAME_END	;@1544F
 	je	@@2	;@15452
 	call	NEXT_ARG_CHAR	;@15454
 	stosb	;@15457
 	jmp	@@1	;@15458
-@@2:	cmp	di, word ptr ds:[36FEh]	;@1545A
+@@2:	cmp	di, word ptr ds:[ARG_TEXT_DEST]	;@1545A
 	je	@@3	;@1545E
 	mov	byte ptr es:[di], 0	;@15460
 	xor	al, al	;@15464
@@ -1190,7 +1191,7 @@ COPY_ARG_TEXT:	mov	di, word ptr ds:[36FEh]	;@15448
 @@3:	xor	al, al	;@15467
 	inc	al	;@15469
 	ret	;@1546B
-	mov	di, word ptr ds:[36FEh]	;@1546C
+	mov	di, word ptr ds:[ARG_TEXT_DEST]	;@1546C
 @@L15470:	call	PEEK_ARG_CHAR	;@15470
 	cmp	al, 20h	;@15473
 	jbe	@@L15481	;@15475
@@ -1199,7 +1200,7 @@ COPY_ARG_TEXT:	mov	di, word ptr ds:[36FEh]	;@15448
 	call	NEXT_ARG_CHAR	;@1547B
 	stosb	;@1547E
 	jmp	@@L15470	;@1547F
-@@L15481:	cmp	di, word ptr ds:[36FEh]	;@15481
+@@L15481:	cmp	di, word ptr ds:[ARG_TEXT_DEST]	;@15481
 	je	@@L1548E	;@15485
 	mov	byte ptr es:[di], 0	;@15487
 	xor	al, al	;@1548B
@@ -1220,15 +1221,15 @@ SKIP_TO_ARG:	call	PEEK_ARG_CHAR	;@15493
 	call	COPY_ARG_TEXT	;@154A8
 	je	@@4	;@154AB
 	call	NEXT_ARG_CHAR	;@154AD
-	mov	byte ptr ds:[36FDh], al	;@154B0
+	mov	byte ptr ds:[ARG_DELIMITER], al	;@154B0
 	mov	ax, 3	;@154B3
 	ret	;@154B6
 @@2:	mov	ax, 0	;@154B7
 	ret	;@154BA
 @@3:	call	NEXT_ARG_CHAR	;@154BB
-	push	word ptr ds:[36FEh]	;@154BE
+	push	word ptr ds:[ARG_TEXT_DEST]	;@154BE
 	call	DO_OPTION	;@154C2
-	pop	word ptr ds:[36FEh]	;@154C5
+	pop	word ptr ds:[ARG_TEXT_DEST]	;@154C5
 	jmp	SKIP_TO_ARG	;@154C9
 @@4:	mov	ax, 1	;@154CB
 	ret	;@154CE
@@ -1244,13 +1245,13 @@ SKIP_TO_ARG_2:	call	PEEK_ARG_CHAR	;@154CF
 	call	IS_NAME_END	;@154E4
 	jne	@@4	;@154E7
 	call	PEEK_ARG_CHAR	;@154E9
-	mov	byte ptr ds:[36FDh], al	;@154EC
+	mov	byte ptr ds:[ARG_DELIMITER], al	;@154EC
 	mov	ax, 3	;@154EF
 	ret	;@154F2
 @@2:	call	NEXT_ARG_CHAR	;@154F3
-	push	word ptr ds:[36FEh]	;@154F6
+	push	word ptr ds:[ARG_TEXT_DEST]	;@154F6
 	call	DO_OPTION	;@154FA
-	pop	word ptr ds:[36FEh]	;@154FD
+	pop	word ptr ds:[ARG_TEXT_DEST]	;@154FD
 	jmp	SKIP_TO_ARG_2	;@15501
 @@3:	mov	ax, 0	;@15503
 	ret	;@15506
@@ -1332,24 +1333,24 @@ PARSE_ARG_NUMBER:	push	bp	;@1550B
 	ret	;@1559C
 ; OPTION_SETS_INIT, RESPONSE_INIT: the option sets' memory and pointers, and the @file reader's
 ; state, set up.
-OPTION_SETS_INIT:	mov	ax, word ptr ds:[36EAh]	;@1559D
-	mov	word ptr ds:[36E6h], ax	;@155A0
-	mov	word ptr ds:[36E2h], ax	;@155A3
+OPTION_SETS_INIT:	mov	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@1559D
+	mov	word ptr ds:[CURRENT_OPTION_SET+2], ax	;@155A0
+	mov	word ptr ds:[FIRST_OPTION_SET+2], ax	;@155A3
 	xor	ax, ax	;@155A6
-	mov	word ptr ds:[36E4h], ax	;@155A8
-	mov	word ptr ds:[36E0h], ax	;@155AB
-	mov	word ptr ds:[36DEh], 0FFFFh	;@155AE
-	mov	ax, word ptr ds:[36ECh]	;@155B4
+	mov	word ptr ds:[CURRENT_OPTION_SET], ax	;@155A8
+	mov	word ptr ds:[FIRST_OPTION_SET], ax	;@155AB
+	mov	word ptr ds:[OPTION_BLOCK_LIMIT], 0FFFFh	;@155AE
+	mov	ax, word ptr ds:[FREE_MEMORY_PARAS]	;@155B4
 	cmp	ax, 1000h	;@155B7
 	jae	@@1	;@155BA
 	mov	cl, 4	;@155BC
 	shl	ax, cl	;@155BE
-	mov	word ptr ds:[36DEh], ax	;@155C0
+	mov	word ptr ds:[OPTION_BLOCK_LIMIT], ax	;@155C0
 @@1:	ret	;@155C3
 START_FILE_SET:	push	es	;@155C4
-	les	di, dword ptr ds:[36E4h]	;@155C5
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@155C5
 	lea	ax, [di+10h]	;@155C9
-	cmp	ax, word ptr ds:[36DEh]	;@155CC
+	cmp	ax, word ptr ds:[OPTION_BLOCK_LIMIT]	;@155CC
 	jae	@@1	;@155D0
 	mov	word ptr es:[di], 1	;@155D2
 	mov	word ptr es:[di+2], 40h	;@155D7
@@ -1359,43 +1360,43 @@ START_FILE_SET:	push	es	;@155C4
 	mov	word ptr es:[di+0Ah], 1FFFh	;@155EF
 	mov	word ptr es:[di+0Ch], ax	;@155F5
 	mov	word ptr es:[di+0Eh], ax	;@155F9
-	mov	word ptr ds:[36E8h], ax	;@155FD
+	mov	word ptr ds:[OPTION_BLOCK_END], ax	;@155FD
 	pop	es	;@15600
 	ret	;@15601
 @@1:	jmp	FATAL_OUT_OF_MEMORY	;@15602
 ADD_OPTION_BYTES:	push	es	;@15605
-	mov	es, word ptr ds:[36E6h]	;@15606
-	mov	ax, word ptr ds:[36E8h]	;@1560A
+	mov	es, word ptr ds:[CURRENT_OPTION_SET+2]	;@15606
+	mov	ax, word ptr ds:[OPTION_BLOCK_END]	;@1560A
 	mov	di, ax	;@1560D
 	add	ax, 3	;@1560F
 	jb	@@1	;@15612
-	cmp	ax, word ptr ds:[36DEh]	;@15614
+	cmp	ax, word ptr ds:[OPTION_BLOCK_LIMIT]	;@15614
 	jae	@@1	;@15618
 	mov	al, 0FFh	;@1561A
 	stosb	;@1561C
-	mov	word ptr ds:[36E4h], di	;@1561D
+	mov	word ptr ds:[CURRENT_OPTION_SET], di	;@1561D
 	mov	ax, 0	;@15621
 	stosw	;@15624
 	pop	es	;@15625
 	ret	;@15626
 @@1:	jmp	FATAL_OUT_OF_MEMORY	;@15627
-NOTE_RESPONSE_NAME:	cmp	byte ptr ds:[370Dh], 0	;@1562A
+NOTE_RESPONSE_NAME:	cmp	byte ptr ds:[SOURCE_FILE_NAME], 0	;@1562A
 	je	@@1	;@1562F
 	mov	di, 370Dh	;@15631
 	mov	si, di	;@15634
 	call	STRING_LENGTH	;@15636
 	inc	cx	;@15639
 	push	es	;@1563A
-	mov	es, word ptr ds:[36E6h]	;@1563B
-	mov	di, word ptr ds:[36E8h]	;@1563F
+	mov	es, word ptr ds:[CURRENT_OPTION_SET+2]	;@1563B
+	mov	di, word ptr ds:[OPTION_BLOCK_END]	;@1563F
 	add	cx, di	;@15643
 	jb	@@2	;@15645
-	cmp	cx, word ptr ds:[36DEh]	;@15647
+	cmp	cx, word ptr ds:[OPTION_BLOCK_LIMIT]	;@15647
 	jae	@@2	;@1564B
 	call	COPY_STRING_Z	;@1564D
 	pop	es	;@15650
-	mov	word ptr ds:[36E8h], di	;@15651
-	inc	word ptr ds:[1Fh]	;@15655
+	mov	word ptr ds:[OPTION_BLOCK_END], di	;@15651
+	inc	word ptr ds:[SOURCE_FILE_COUNT]	;@15655
 @@1:	ret	;@15659
 @@2:	jmp	FATAL_OUT_OF_MEMORY	;@1565A
 ADD_FILE_NAMES:	mov	si, di	;@1565D
@@ -1409,7 +1410,7 @@ ADD_FILE_NAMES:	mov	si, di	;@1565D
 	call	STRING_LENGTH	;@15672
 	add	cx, dx	;@15675
 	add	cx, 3	;@15677
-	mov	es, word ptr ds:[36E6h]	;@1567A
+	mov	es, word ptr ds:[CURRENT_OPTION_SET+2]	;@1567A
 	push	si	;@1567E
 	call	OPTION_ROOM	;@1567F
 	pop	di	;@15682
@@ -1419,9 +1420,9 @@ ADD_FILE_NAMES:	mov	si, di	;@1565D
 	call	COPY_STRING_Z	;@1568C
 	mov	si, 37FDh	;@1568F
 	call	COPY_STRING_Z	;@15692
-	cmp	byte ptr ds:[37ADh], 0	;@15695
+	cmp	byte ptr ds:[LIST_FILE_NAME], 0	;@15695
 	je	@@1	;@1569A
-	inc	word ptr ds:[21h]	;@1569C
+	inc	word ptr ds:[LISTING_FILE_COUNT]	;@1569C
 @@1:	ret	;@156A0
 ; ADD_OPTION_TEXT: a text option (AL its kind: /d, /i, /j) added to the current option set.
 ADD_OPTION_TEXT:	push	es	;@156A1
@@ -1431,7 +1432,7 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	call	STRING_LENGTH	;@156A6
 	inc	cx	;@156A9
 	inc	cx	;@156AA
-	les	di, dword ptr ds:[36E4h]	;@156AB
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@156AB
 	mov	si, word ptr es:[di+0Ch]	;@156AF
 	push	si	;@156B3
 	push	cx	;@156B4
@@ -1443,7 +1444,7 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	cld	;@156BC
 	stosb	;@156BD
 	call	COPY_STRING_Z	;@156BE
-	mov	si, word ptr ds:[36E4h]	;@156C1
+	mov	si, word ptr ds:[CURRENT_OPTION_SET]	;@156C1
 	mov	word ptr es:[si+0Ch], di	;@156C5
 	add	word ptr es:[si+0Eh], cx	;@156C9
 	pop	es	;@156CD
@@ -1455,7 +1456,7 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	call	STRING_LENGTH	;@156D4
 	inc	cx	;@156D7
 	inc	cx	;@156D8
-	les	di, dword ptr ds:[36E4h]	;@156D9
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@156D9
 	mov	si, word ptr es:[di+0Eh]	;@156DD
 	push	si	;@156E1
 	call	OPTION_ROOM	;@156E2
@@ -1464,19 +1465,19 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	pop	si	;@156E7
 	stosb	;@156E8
 	call	COPY_STRING_Z	;@156E9
-	mov	si, word ptr ds:[36E4h]	;@156EC
+	mov	si, word ptr ds:[CURRENT_OPTION_SET]	;@156EC
 	mov	word ptr es:[si+0Eh], di	;@156F0
 	pop	es	;@156F4
 	ret	;@156F5
 ; OPTION_ROOM: room for CX more bytes in the option sets' block (or the fatal error).
-OPTION_ROOM:	mov	di, word ptr ds:[36E8h]	;@156F6
-	add	word ptr ds:[36E8h], cx	;@156FA
+OPTION_ROOM:	mov	di, word ptr ds:[OPTION_BLOCK_END]	;@156F6
+	add	word ptr ds:[OPTION_BLOCK_END], cx	;@156FA
 	mov	ax, di	;@156FE
 	sub	ax, si	;@15700
 	mov	si, di	;@15702
 	add	di, cx	;@15704
 	jb	@@2	;@15706
-	cmp	di, word ptr ds:[36DEh]	;@15708
+	cmp	di, word ptr ds:[OPTION_BLOCK_LIMIT]	;@15708
 	jae	@@2	;@1570C
 	and	ax, ax	;@1570E
 	je	@@1	;@15710
@@ -1494,7 +1495,7 @@ OPTION_ROOM:	mov	di, word ptr ds:[36E8h]	;@156F6
 @@2:	jmp	FATAL_OUT_OF_MEMORY	;@15721
 ; PARSE_COMMAND_LINE: the arguments: options, and the files (source, object, listing, xref),
 ; with TASM.CFG first and @files on the way.
-PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
+PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	START_FILE_SET	;@15729
 	call	DEFAULT_OPTIONS	;@1572C
 @@1:	call	SKIP_TO_ARG_2	;@1572F
@@ -1507,7 +1508,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	je	@@3	;@15742
 	cmp	ax, 3	;@15744
 	jne	@@2	;@15747
-	cmp	byte ptr ds:[36FDh], 3Bh	;@15749
+	cmp	byte ptr ds:[ARG_DELIMITER], 3Bh	;@15749
 	jne	@@2	;@1574E
 	call	SKIP_TO_ARG	;@15750
 	call	ADD_OPTION_BYTES	;@15753
@@ -1524,16 +1525,16 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	call	SKIP_TO_ARG_2	;@1576A
 	cmp	ax, 3	;@1576D
 	jne	@@5	;@15770
-	cmp	byte ptr ds:[36FDh], 2Bh	;@15772
+	cmp	byte ptr ds:[ARG_DELIMITER], 2Bh	;@15772
 	jne	@@5	;@15777
 	call	SKIP_TO_ARG	;@15779
 	jmp	@@4	;@1577C
 @@5:	call	@@11	;@1577E
 	call	@@14	;@15781
 	call	@@18	;@15784
-	les	di, dword ptr ds:[36E4h]	;@15787
-	mov	di, word ptr ds:[36E8h]	;@1578B
-	lds	si, dword ptr ds:[36E4h]	;@1578F
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15787
+	mov	di, word ptr ds:[OPTION_BLOCK_END]	;@1578B
+	lds	si, dword ptr ds:[CURRENT_OPTION_SET]	;@1578F
 	mov	si, word ptr [si+0Eh]	;@15793
 @@6:	push	ss	;@15796
 	pop	es	;@15797
@@ -1545,9 +1546,9 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	call	@@32	;@157A1
 	pop	di	;@157A4
 	call	ADD_FILE_NAMES	;@157A5
-	cmp	di, word ptr ds:[36E8h]	;@157A8
+	cmp	di, word ptr ds:[OPTION_BLOCK_END]	;@157A8
 	jae	@@7	;@157AC
-	mov	ds, word ptr ds:[36E6h]	;@157AE
+	mov	ds, word ptr ds:[CURRENT_OPTION_SET+2]	;@157AE
 	mov	si, di	;@157B2
 	jmp	@@6	;@157B4
 @@7:	mov	ax, ss	;@157B6
@@ -1558,7 +1559,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 @@9:	call	SKIP_TO_ARG_2	;@157BE
 	cmp	ax, 1	;@157C1
 	jne	@@10	;@157C4
-	mov	word ptr ds:[36FEh], 3A0Ah	;@157C6
+	mov	word ptr ds:[ARG_TEXT_DEST], 3A0Ah	;@157C6
 	call	SKIP_TO_ARG	;@157CC
 	mov	si, 23h	;@157CF
 	mov	di, 3A0Ah	;@157D2
@@ -1568,15 +1569,15 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	ret	;@157DC
 @@10:	stc	;@157DD
 	ret	;@157DE
-@@11:	mov	word ptr ds:[36FEh], 3E0Ch	;@157DF
+@@11:	mov	word ptr ds:[ARG_TEXT_DEST], 3E0Ch	;@157DF
 	call	SKIP_TO_ARG_2	;@157E5
 	cmp	ax, 3	;@157E8
 	jne	@@12	;@157EB
-	cmp	byte ptr ds:[36FDh], 2Ch	;@157ED
+	cmp	byte ptr ds:[ARG_DELIMITER], 2Ch	;@157ED
 	jne	@@12	;@157F2
 	call	SKIP_TO_ARG	;@157F4
 @@12:	call	@@23	;@157F7
-	cmp	byte ptr ds:[3E0Ch], 0	;@157FA
+	cmp	byte ptr ds:[NAME_BUFFER], 0	;@157FA
 	jne	@@13	;@157FF
 	mov	si, 37h	;@15801
 	mov	di, 3E0Ch	;@15804
@@ -1585,42 +1586,42 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	ret	;@1580B
 @@13:	clc	;@1580C
 	ret	;@1580D
-@@14:	mov	word ptr ds:[3706h], 0	;@1580E
-	mov	word ptr ds:[36FEh], 420Ch	;@15814
+@@14:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0	;@1580E
+	mov	word ptr ds:[ARG_TEXT_DEST], 420Ch	;@15814
 	call	SKIP_TO_ARG_2	;@1581A
 	cmp	ax, 3	;@1581D
 	jne	@@15	;@15820
-	cmp	byte ptr ds:[36FDh], 2Ch	;@15822
+	cmp	byte ptr ds:[ARG_DELIMITER], 2Ch	;@15822
 	jne	@@15	;@15827
 	call	SKIP_TO_ARG	;@15829
-	mov	word ptr ds:[3706h], 61h	;@1582C
+	mov	word ptr ds:[ARG_DEFAULT_NAME], 61h	;@1582C
 @@15:	call	SKIP_TO_ARG_2	;@15832
 	cmp	ax, 1	;@15835
 	jne	@@16	;@15838
 	call	@@23	;@1583A
 	clc	;@1583D
 	ret	;@1583E
-@@16:	mov	si, word ptr ds:[3706h]	;@1583F
+@@16:	mov	si, word ptr ds:[ARG_DEFAULT_NAME]	;@1583F
 	or	si, si	;@15843
 	je	@@17	;@15845
 	mov	di, 420Ch	;@15847
 	call	COPY_STRING_3	;@1584A
 @@17:	clc	;@1584D
 	ret	;@1584E
-@@18:	mov	word ptr ds:[3706h], 0	;@1584F
-	mov	word ptr ds:[36FEh], 53C2h	;@15855
+@@18:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0	;@1584F
+	mov	word ptr ds:[ARG_TEXT_DEST], 53C2h	;@15855
 	call	SKIP_TO_ARG_2	;@1585B
 	cmp	ax, 3	;@1585E
 	jne	@@19	;@15861
-	cmp	byte ptr ds:[36FDh], 2Ch	;@15863
+	cmp	byte ptr ds:[ARG_DELIMITER], 2Ch	;@15863
 	jne	@@19	;@15868
 	call	SKIP_TO_ARG	;@1586A
 	call	@@21	;@1586D
-	mov	word ptr ds:[3706h], 3Eh	;@15870
+	mov	word ptr ds:[ARG_DEFAULT_NAME], 3Eh	;@15870
 @@19:	call	SKIP_TO_ARG_2	;@15876
 	cmp	ax, 1	;@15879
 	je	@@20	;@1587C
-	mov	si, word ptr ds:[3706h]	;@1587E
+	mov	si, word ptr ds:[ARG_DEFAULT_NAME]	;@1587E
 	or	si, si	;@15882
 	je	@@22	;@15884
 	mov	di, 53C2h	;@15886
@@ -1628,7 +1629,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	jmp	short @@21	;@1588C
 @@20:	call	@@23	;@1588E
 @@21:	push	es	;@15891
-	les	di, dword ptr ds:[36E4h]	;@15892
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15892
 	or	word ptr es:[di+2], 20h	;@15896
 	pop	es	;@1589B
 @@22:	clc	;@1589C
@@ -1639,7 +1640,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	call	SKIP_TO_ARG	;@158A6
 	clc	;@158A9
 	ret	;@158AA
-@@24:	mov	di, word ptr ds:[36FEh]	;@158AB
+@@24:	mov	di, word ptr ds:[ARG_TEXT_DEST]	;@158AB
 	mov	byte ptr [di], 0	;@158AF
 	clc	;@158B2
 	ret	;@158B3
@@ -1647,7 +1648,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	call	HAS_WILDCARD	;@158B7
 	jne	@@26	;@158BA
 	call	@@28	;@158BC
-	mov	byte ptr ds:[3A0Ah], 0	;@158BF
+	mov	byte ptr ds:[LINE_BUFFER], 0	;@158BF
 	ret	;@158C4
 @@26:	cmp	byte ptr [si], 0	;@158C5
 	je	@@27	;@158C8
@@ -1655,7 +1656,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	mov	di, 370Dh	;@158CD
 	call	COPY_STRING_3	;@158D0
 	call	@@31	;@158D3
-@@27:	mov	byte ptr ds:[3A0Ah], 0	;@158D6
+@@27:	mov	byte ptr ds:[LINE_BUFFER], 0	;@158D6
 	ret	;@158DB
 @@28:	mov	si, 3A0Ah	;@158DC
 	mov	di, 370Dh	;@158DF
@@ -1679,9 +1680,9 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	jae	@@29	;@15911
 @@30:	clc	;@15913
 	ret	;@15914
-@@31:	mov	byte ptr ds:[375Dh], 0	;@15915
-	mov	byte ptr ds:[37ADh], 0	;@1591A
-	mov	byte ptr ds:[37FDh], 0	;@1591F
+@@31:	mov	byte ptr ds:[OBJECT_FILE_NAME], 0	;@15915
+	mov	byte ptr ds:[LIST_FILE_NAME], 0	;@1591A
+	mov	byte ptr ds:[XREF_FILE_NAME], 0	;@1591F
 	call	NOTE_RESPONSE_NAME	;@15924
 	ret	;@15927
 @@32:	mov	si, 3E0Ch	;@15928
@@ -1696,7 +1697,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	mov	si, 375Dh	;@15943
 	call	@@38	;@15946
 	jne	@@33	;@15949
-	mov	byte ptr ds:[375Dh], 0	;@1594B
+	mov	byte ptr ds:[OBJECT_FILE_NAME], 0	;@1594B
 @@33:	mov	si, 420Ch	;@15950
 	call	@@35	;@15953
 	mov	si, 420Ch	;@15956
@@ -1720,7 +1721,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	mov	si, 37FDh	;@1598C
 	call	@@38	;@1598F
 	jne	@@34	;@15992
-	mov	byte ptr ds:[37FDh], 0	;@15994
+	mov	byte ptr ds:[XREF_FILE_NAME], 0	;@15994
 @@34:	ret	;@15999
 @@35:	push	si	;@1599A
 	call	SPLIT_FILE_LIST	;@1599B
@@ -1753,14 +1754,14 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[3A0Ah], 0	;@15724
 	cmp	al, 2Eh	;@159D1
 @@41:	pop	si	;@159D3
 	ret	;@159D4
-RESPONSE_INIT:	mov	ax, word ptr ds:[36A2h]	;@159D5
-	mov	word ptr ds:[36F2h], ax	;@159D8
-	mov	ax, word ptr ds:[36A4h]	;@159DB
-	mov	word ptr ds:[36F4h], ax	;@159DE
+RESPONSE_INIT:	mov	ax, word ptr ds:[COMMAND_TAIL_PTR]	;@159D5
+	mov	word ptr ds:[ARG_POINTER], ax	;@159D8
+	mov	ax, word ptr ds:[PSP_SEGMENT]	;@159DB
+	mov	word ptr ds:[ARG_POINTER+2], ax	;@159DE
 	xor	ax, ax	;@159E1
-	mov	word ptr ds:[36F6h], ax	;@159E3
-	mov	byte ptr ds:[36FCh], al	;@159E6
-	mov	word ptr ds:[36F8h], 3859h	;@159E9
+	mov	word ptr ds:[RESPONSE_HANDLE], ax	;@159E3
+	mov	byte ptr ds:[PEEKED_ARG_CHAR], al	;@159E6
+	mov	word ptr ds:[RESPONSE_STACK_TOP], 3859h	;@159E9
 	ret	;@159EF
 	db	'TASM.CFG', 0	;@159F0
 ; READ_CONFIG: read TASM.CFG, from the current directory or TASM's own.
@@ -1777,16 +1778,16 @@ READ_CONFIG:	push	ds	;@159F9
 	pop	di	;@15A09
 	pop	es	;@15A0A
 	pop	ds	;@15A0B
-	mov	byte ptr ds:[36h], 1	;@15A0C
+	mov	byte ptr ds:[READING_CONFIG_FILE], 1	;@15A0C
 	call	OPEN_RESPONSE_FILE	;@15A11
 	je	@@2	;@15A14
-	mov	ax, word ptr ds:[36A8h]	;@15A16
+	mov	ax, word ptr ds:[ENVIRONMENT_SEGMENT]	;@15A16
 	and	ax, ax	;@15A19
 	je	@@1	;@15A1B
 	push	ds	;@15A1D
 	push	es	;@15A1E
 	push	di	;@15A1F
-	mov	si, word ptr ds:[36A6h]	;@15A20
+	mov	si, word ptr ds:[PROGRAM_PATH_OFFSET]	;@15A20
 	mov	ds, ax	;@15A24
 	push	ss	;@15A26
 	pop	es	;@15A27
@@ -1806,18 +1807,18 @@ READ_CONFIG:	push	ds	;@159F9
 	pop	ds	;@15A42
 	call	OPEN_RESPONSE_FILE	;@15A43
 	je	@@2	;@15A46
-@@1:	mov	byte ptr ds:[36h], 0	;@15A48
+@@1:	mov	byte ptr ds:[READING_CONFIG_FILE], 0	;@15A48
 @@2:	ret	;@15A4D
 ; OPEN_RESPONSE_FILE: open an @file: "**Fatal** Can't find @file" when missing.
-OPEN_RESPONSE_FILE:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
+OPEN_RESPONSE_FILE:	cmp	word ptr ds:[RESPONSE_STACK_TOP], 38B9h	;@15A4E
 	je	ERROR_RESPONSE_FILE	;@15A54
 	mov	dx, 370Dh	;@15A56
 	xor	al, al	;@15A59
 	call	far ptr DOS_OPEN	;@15A5B
 	jb	@@4	;@15A60
-	mov	si, word ptr ds:[36F8h]	;@15A62
-	add	word ptr ds:[36F8h], 6	;@15A66
-	mov	ax, word ptr ds:[36F6h]	;@15A6B
+	mov	si, word ptr ds:[RESPONSE_STACK_TOP]	;@15A62
+	add	word ptr ds:[RESPONSE_STACK_TOP], 6	;@15A66
+	mov	ax, word ptr ds:[RESPONSE_HANDLE]	;@15A6B
 	mov	word ptr [si], ax	;@15A6E
 	and	ax, ax	;@15A70
 	je	@@1	;@15A72
@@ -1827,24 +1828,24 @@ OPEN_RESPONSE_FILE:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
 	xor	cx, cx	;@15A79
 	xor	dx, dx	;@15A7B
 	call	far ptr DOS_SEEK	;@15A7D
-	mov	bx, word ptr ds:[36FAh]	;@15A82
-	sub	bx, word ptr ds:[36F2h]	;@15A86
+	mov	bx, word ptr ds:[RESPONSE_BUFFER_END]	;@15A82
+	sub	bx, word ptr ds:[ARG_POINTER]	;@15A86
 	sub	ax, bx	;@15A8A
 	sbb	dx, 0	;@15A8C
 	mov	word ptr [si+2], ax	;@15A8F
 	mov	word ptr [si+4], dx	;@15A92
 	pop	bx	;@15A95
 	jmp	short @@2	;@15A96
-@@1:	mov	ax, word ptr ds:[36F2h]	;@15A98
+@@1:	mov	ax, word ptr ds:[ARG_POINTER]	;@15A98
 	mov	word ptr [si+2], ax	;@15A9B
-	mov	ax, word ptr ds:[36F4h]	;@15A9E
+	mov	ax, word ptr ds:[ARG_POINTER+2]	;@15A9E
 	mov	word ptr [si+4], ax	;@15AA1
-@@2:	mov	word ptr ds:[36F6h], bx	;@15AA4
-	mov	word ptr ds:[36F4h], ds	;@15AA8
+@@2:	mov	word ptr ds:[RESPONSE_HANDLE], bx	;@15AA4
+	mov	word ptr ds:[ARG_POINTER+2], ds	;@15AA8
 	call	READ_RESPONSE_BLOCK	;@15AAC
 	xor	al, al	;@15AAF
 @@3:	ret	;@15AB1
-@@4:	cmp	byte ptr ds:[36h], 0	;@15AB2
+@@4:	cmp	byte ptr ds:[READING_CONFIG_FILE], 0	;@15AB2
 	jne	@@3	;@15AB7
 ; ERROR_RESPONSE_FILE: "Can't find @file" with the file's name, then the exit.
 ERROR_RESPONSE_FILE:	push	ds	;@15AB9
@@ -1858,14 +1859,14 @@ ERROR_RESPONSE_FILE:	push	ds	;@15AB9
 ; READ_RESPONSE_BLOCK, END_RESPONSE_FILE: the next 200h bytes of the @file read; at its end the
 ; file closed and the command line taken up again.
 READ_RESPONSE_BLOCK:	mov	dx, 460Eh	;@15ACD
-	mov	word ptr ds:[36F2h], dx	;@15AD0
-	mov	bx, word ptr ds:[36F6h]	;@15AD4
+	mov	word ptr ds:[ARG_POINTER], dx	;@15AD0
+	mov	bx, word ptr ds:[RESPONSE_HANDLE]	;@15AD4
 	mov	cx, 200h	;@15AD8
 	mov	ax, ds	;@15ADB
 	call	far ptr DOS_READ	;@15ADD
 	jb	@@2	;@15AE2
 	add	dx, ax	;@15AE4
-	mov	word ptr ds:[36FAh], dx	;@15AE6
+	mov	word ptr ds:[RESPONSE_BUFFER_END], dx	;@15AE6
 	cmp	ax, cx	;@15AEA
 	je	@@1	;@15AEC
 	mov	bx, dx	;@15AEE
@@ -1873,16 +1874,16 @@ READ_RESPONSE_BLOCK:	mov	dx, 460Eh	;@15ACD
 @@1:	ret	;@15AF3
 @@2:	call	far ptr DOS_CLOSE	;@15AF4
 	jmp	ERROR_RESPONSE_FILE	;@15AF9
-END_RESPONSE_FILE:	mov	bx, word ptr ds:[36F6h]	;@15AFB
+END_RESPONSE_FILE:	mov	bx, word ptr ds:[RESPONSE_HANDLE]	;@15AFB
 	and	bx, bx	;@15AFF
 	je	@@2	;@15B01
 	call	far ptr DOS_CLOSE	;@15B03
-	mov	byte ptr ds:[36h], 0	;@15B08
-	mov	si, word ptr ds:[36F8h]	;@15B0D
+	mov	byte ptr ds:[READING_CONFIG_FILE], 0	;@15B08
+	mov	si, word ptr ds:[RESPONSE_STACK_TOP]	;@15B0D
 	sub	si, 6	;@15B11
-	mov	word ptr ds:[36F8h], si	;@15B14
+	mov	word ptr ds:[RESPONSE_STACK_TOP], si	;@15B14
 	mov	ax, word ptr [si]	;@15B18
-	mov	word ptr ds:[36F6h], ax	;@15B1A
+	mov	word ptr ds:[RESPONSE_HANDLE], ax	;@15B1A
 	mov	dx, word ptr [si+2]	;@15B1D
 	mov	cx, word ptr [si+4]	;@15B20
 	and	ax, ax	;@15B23
@@ -1891,8 +1892,8 @@ END_RESPONSE_FILE:	mov	bx, word ptr ds:[36F6h]	;@15AFB
 	xor	al, al	;@15B29
 	call	far ptr DOS_SEEK	;@15B2B
 	jmp	READ_RESPONSE_BLOCK	;@15B30
-@@1:	mov	word ptr ds:[36F2h], dx	;@15B32
-	mov	word ptr ds:[36F4h], cx	;@15B36
+@@1:	mov	word ptr ds:[ARG_POINTER], dx	;@15B32
+	mov	word ptr ds:[ARG_POINTER+2], cx	;@15B36
 	and	cx, cx	;@15B3A
 @@2:	ret	;@15B3C
 ; RESPONSE_READ_NAME: the next name from the @file read to 370Dh.
@@ -1902,7 +1903,7 @@ RESPONSE_READ_NAME:	push	di	;@15B3D
 	pop	es	;@15B40
 	mov	di, 370Dh	;@15B41
 @@1:	push	ds	;@15B44
-	lds	si, dword ptr ds:[36F2h]	;@15B45
+	lds	si, dword ptr ds:[ARG_POINTER]	;@15B45
 @@2:	cmp	si, 480Eh	;@15B49
 	je	@@3	;@15B4D
 	mov	al, byte ptr [si]	;@15B4F
@@ -1916,28 +1917,28 @@ RESPONSE_READ_NAME:	push	di	;@15B3D
 @@4:	xor	al, al	;@15B5F
 	stosb	;@15B61
 	pop	ds	;@15B62
-	mov	word ptr ds:[36F2h], si	;@15B63
+	mov	word ptr ds:[ARG_POINTER], si	;@15B63
 	pop	es	;@15B67
 	pop	di	;@15B68
 	ret	;@15B69
 ; NEXT_ARG_CHAR: the next character of the arguments (the command line, or an @file or the
 ; configuration file being read).
-NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
+NEXT_ARG_CHAR:	mov	al, byte ptr ds:[PEEKED_ARG_CHAR]	;@15B6A
 	and	al, al	;@15B6D
 	jne	@@2	;@15B6F
 @@1:	push	ds	;@15B71
-	lds	si, dword ptr ds:[36F2h]	;@15B72
+	lds	si, dword ptr ds:[ARG_POINTER]	;@15B72
 	cmp	si, 480Eh	;@15B76
 	je	@@5	;@15B7A
 	lodsb	;@15B7C
 	pop	ds	;@15B7D
 	or	al, al	;@15B7E
 	je	@@3	;@15B80
-	mov	word ptr ds:[36F2h], si	;@15B82
+	mov	word ptr ds:[ARG_POINTER], si	;@15B82
 	cmp	al, 40h	;@15B86
 	je	@@4	;@15B88
 	ret	;@15B8A
-@@2:	mov	byte ptr ds:[36FCh], 0	;@15B8B
+@@2:	mov	byte ptr ds:[PEEKED_ARG_CHAR], 0	;@15B8B
 	ret	;@15B90
 @@3:	push	bx	;@15B91
 	push	cx	;@15B92
@@ -1968,12 +1969,12 @@ NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	pop	bx	;@15BB6
 	jmp	@@1	;@15BB7
 ; PEEK_ARG_CHAR: the next character of the arguments, without taking it ([36FCh] holds it).
-PEEK_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15BB9
+PEEK_ARG_CHAR:	mov	al, byte ptr ds:[PEEKED_ARG_CHAR]	;@15BB9
 	and	al, al	;@15BBC
 	je	@@1	;@15BBE
 	ret	;@15BC0
 @@1:	call	NEXT_ARG_CHAR	;@15BC1
-	mov	byte ptr ds:[36FCh], al	;@15BC4
+	mov	byte ptr ds:[PEEKED_ARG_CHAR], al	;@15BC4
 	ret	;@15BC7
 ; FIND_OPTION: jump to the handler of the option letter AL in the table at CS:SI (OPTIONS):
 ; the table's first word is the handler of a letter it does not have.
@@ -2002,8 +2003,8 @@ ARG_ERROR:	push	si	;@15BE4
 HOOK_INT18:	push	es	;@15BF4
 	mov	ax, 3518h	;@15BF5
 	int	21h	;@15BF8
-	mov	word ptr ds:[36AAh], bx	;@15BFA
-	mov	word ptr ds:[36ACh], es	;@15BFE
+	mov	word ptr ds:[SAVED_INT18_VECTOR], bx	;@15BFA
+	mov	word ptr ds:[SAVED_INT18_VECTOR+2], es	;@15BFE
 	push	ds	;@15C02
 	push	cs	;@15C03
 	pop	ds	;@15C04
@@ -2022,21 +2023,21 @@ HOOK_CTRL_C:	push	ds	;@15C11
 	int	21h	;@15C1A
 	cld	;@15C1C
 	pop	ds	;@15C1D
-	mov	byte ptr ds:[36DBh], 0	;@15C1E
+	mov	byte ptr ds:[ASSEMBLY_ACTIVE], 0	;@15C1E
 	ret	;@15C23
 ; DO_OPTION: one option after the switch character: its letter, lower case, to FIND_OPTION.
-DO_OPTION:	mov	al, byte ptr ds:[36D9h]	;@15C24
-	mov	byte ptr ds:[3708h], al	;@15C27
+DO_OPTION:	mov	al, byte ptr ds:[SWITCH_CHAR]	;@15C24
+	mov	byte ptr ds:[OPTION_SWITCH_TEXT], al	;@15C27
 	push	es	;@15C2A
 	call	NEXT_ARG_CHAR	;@15C2B
 	call	TO_LOWER	;@15C2E
-	mov	byte ptr ds:[3709h], al	;@15C31
+	mov	byte ptr ds:[OPTION_SWITCH_TEXT+1], al	;@15C31
 	mov	si, offset OPTIONS	;@15C34
 	call	FIND_OPTION	;@15C37
 	pop	es	;@15C3A
 	jb	@@1	;@15C3B
 	ret	;@15C3D
-@@1:	mov	byte ptr ds:[1Dh], 1	;@15C3E
+@@1:	mov	byte ptr ds:[EXIT_CODE], 1	;@15C3E
 	jmp	EXIT_PROGRAM	;@15C43
 ; OPTIONS: the command-line options, for FIND_OPTION: the handler of an unknown letter, the
 ; count of entries (24), then each entry's letter and handler; the first is the end of the
@@ -2092,7 +2093,7 @@ OPTIONS	dw	OPT_BAD_SWITCH	;@15C46
 	db	'?'	;@15C8E
 	dw	OPT_HELP
 ; OPT_BAD_SWITCH: an unknown option letter: "**Fatal** Bad switch: ".
-OPT_BAD_SWITCH:	mov	byte ptr ds:[370Ah], 0	;@15C91
+OPT_BAD_SWITCH:	mov	byte ptr ds:[OPTION_SWITCH_TEXT+2], 0	;@15C91
 	mov	dx, 6C1h	;@15C96
 	mov	si, 3708h	;@15C99
 	jmp	ARG_ERROR	;@15C9C
@@ -2105,7 +2106,7 @@ OPT_NO_LETTER:	mov	dx, 6DBh	;@15C9F
 OPT_A:	mov	ax, 10h	;@15CA7
 	jmp	SET_OPTION_FLAGS	;@15CAA
 ; OPT_B: the option /b: not in the help screen.
-OPT_B:	mov	word ptr ds:[36FEh], 37ADh	;@15CAD
+OPT_B:	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15CAD
 	call	PARSE_ARG_NUMBER	;@15CB3
 	jb	@@L15CB9	;@15CB6
 	ret	;@15CB8
@@ -2133,10 +2134,10 @@ OPT_J:	mov	al, 0	;@15CDB
 ; OPT_K: the option /k: hash table capacity (/kh#).
 OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	xor	ah, ah	;@15CE3
-	mov	word ptr ds:[370Ah], ax	;@15CE5
-	mov	word ptr ds:[36FEh], 37ADh	;@15CE8
+	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax	;@15CE5
+	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15CE8
 	mov	bx, ax	;@15CEE
-	mov	al, byte ptr ds:[370Ah]	;@15CF0
+	mov	al, byte ptr ds:[OPTION_SWITCH_TEXT+2]	;@15CF0
 	call	TO_LOWER	;@15CF3
 	cmp	al, 68h	;@15CF6
 	je	@@L15D01	;@15CF8
@@ -2145,7 +2146,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	jmp	near ptr OPT_NUMBER_KIND+31h	;@15CFE
 @@L15D01:	call	PARSE_ARG_NUMBER	;@15D01
 	jb	@@L15D24	;@15D04
-	les	di, dword ptr ds:[36E4h]	;@15D06
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15D06
 	mov	word ptr es:[di+0Ah], ax	;@15D0A
 	clc	;@15D0E
 	ret	;@15D0F
@@ -2153,7 +2154,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	jb	@@L15D24	;@15D13
 	mov	bx, 40h	;@15D15
 	mul	bx	;@15D18
-	les	di, dword ptr ds:[36E4h]	;@15D1A
+	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15D1A
 	mov	word ptr es:[di+8], ax	;@15D1E
 	clc	;@15D22
 	ret	;@15D23
@@ -2190,31 +2191,31 @@ OPT_M:	call	PEEK_ARG_CHAR	;@15D49
 @@1:	and	ax, ax	;@15D67
 	jne	@@2	;@15D69
 	inc	ax	;@15D6B
-@@2:	les	di, dword ptr ds:[36E4h]	;@15D6C
+@@2:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15D6C
 	mov	word ptr es:[di+4], ax	;@15D70
 	clc	;@15D74
 	ret	;@15D75
 @@3:	call	NEXT_ARG_CHAR	;@15D76
 	xor	ah, ah	;@15D79
-	mov	word ptr ds:[370Ah], ax	;@15D7B
+	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax	;@15D7B
 	mov	ax, 2	;@15D7E
 	jmp	SET_OPTION_FLAGS	;@15D81
 @@4:	call	NEXT_ARG_CHAR	;@15D84
 	xor	ah, ah	;@15D87
-	mov	word ptr ds:[370Ah], ax	;@15D89
+	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax	;@15D89
 	mov	bx, 0FFFCh	;@15D8C
 	xor	ax, ax	;@15D8F
 	jmp	MERGE_OPTION_FLAGS	;@15D91
 @@5:	call	NEXT_ARG_CHAR	;@15D94
 	xor	ah, ah	;@15D97
-	mov	word ptr ds:[370Ah], ax	;@15D99
+	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax	;@15D99
 	mov	ax, 1	;@15D9C
 	jmp	SET_OPTION_FLAGS	;@15D9F
 @@6:	call	NEXT_ARG_CHAR	;@15DA2
 	call	PARSE_ARG_NUMBER	;@15DA5
 	jae	@@7	;@15DA8
 	mov	ax, 20h	;@15DAA
-@@7:	les	di, dword ptr ds:[36E4h]	;@15DAD
+@@7:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15DAD
 	mov	word ptr es:[di+6], ax	;@15DB1
 	clc	;@15DB5
 	ret	;@15DB6
@@ -2267,7 +2268,7 @@ OPT_Z:	call	PEEK_ARG_CHAR	;@15E03
 ; OPT_NUMBER_KIND: an option's letter and number (/kh, /zi, /zd, /b and the like).
 OPT_NUMBER_KIND:	call	NEXT_ARG_CHAR	;@15E10
 	xor	ah, ah	;@15E13
-	mov	word ptr ds:[370Ah], ax	;@15E15
+	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax	;@15E15
 	call	TO_LOWER	;@15E18
 	cmp	al, 64h	;@15E1B
 	je	@@1	;@15E1D
@@ -2291,14 +2292,14 @@ OPT_NUMBER_KIND:	call	NEXT_ARG_CHAR	;@15E10
 ; SET_OPTION_FLAGS, MERGE_OPTION_FLAGS: the current option set's flags ([36E4h]+2) given the
 ; bits AX (or kept under the mask BX, then given AX).
 SET_OPTION_FLAGS:	mov	bx, 0FFFFh	;@15E4A
-MERGE_OPTION_FLAGS:	les	di, dword ptr ds:[36E4h]	;@15E4D
+MERGE_OPTION_FLAGS:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15E4D
 	and	word ptr es:[di+2], bx	;@15E51
 	or	word ptr es:[di+2], ax	;@15E55
 	clc	;@15E59
 	ret	;@15E5A
 ; OPT_I_PATH, OPT_DJ_TEXT: /i's path, and /d's or /j's text, added as option text.
-OPT_I_PATH:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
-	push	word ptr ds:[36h]	;@15E61
+OPT_I_PATH:	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15E5B
+	push	word ptr ds:[READING_CONFIG_FILE]	;@15E61
 	call	COPY_ARG_TEXT	;@15E65
 	xor	al, al	;@15E68
 	mov	si, 37ADh	;@15E6A
@@ -2318,13 +2319,13 @@ OPT_I_PATH:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
 @@L15E8F:	xor	al, al	;@15E8F
 	jmp	near ptr ADD_OPTION_TEXT+2Eh	;@15E91
 OPT_DJ_TEXT:	push	ax	;@15E94
-	mov	byte ptr ds:[37ADh], 0	;@15E95
-	mov	word ptr ds:[36FEh], 37ADh	;@15E9A
+	mov	byte ptr ds:[LIST_FILE_NAME], 0	;@15E95
+	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15E9A
 	call	COPY_ARG_TEXT	;@15EA0
 	pop	ax	;@15EA3
 	or	al, al	;@15EA4
 	je	@@2	;@15EA6
-	cmp	byte ptr ds:[37ADh], 0	;@15EA8
+	cmp	byte ptr ds:[LIST_FILE_NAME], 0	;@15EA8
 	je	OPT_Z_RET	;@15EAD
 	call	PEEK_ARG_CHAR	;@15EAF
 	cmp	al, 3Dh	;@15EB2
@@ -2336,7 +2337,7 @@ OPT_DJ_TEXT:	push	ax	;@15E94
 	xor	al, al	;@15EC2
 	mov	si, di	;@15EC4
 	call	FIND_CHAR	;@15EC6
-	mov	word ptr ds:[36FEh], si	;@15EC9
+	mov	word ptr ds:[ARG_TEXT_DEST], si	;@15EC9
 	call	near ptr COPY_ARG_TEXT+24h	;@15ECD
 	mov	si, 8Ch	;@15ED0
 	mov	di, 37ADh	;@15ED3

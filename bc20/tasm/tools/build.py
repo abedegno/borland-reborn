@@ -27,6 +27,9 @@ def main():
     cmd = ['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), os.path.join(B, 'out'), '-t', '600',
            '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE') + '=TASM251.EXE',
            '-f', os.path.join(TC, 'TC201', 'BIN', 'TLINK.EXE') + '=TLINK20.EXE']
+    # include files the modules share (DGROUP.INC: the names of TASM's variables)
+    for f in sorted(os.listdir(os.path.join(R, 'src'))):
+        if f.upper().endswith('.INC'): cmd += ['-f', os.path.join(R, 'src', f)]
     for m in MODULES:
         cmd += ['-f', os.path.join(R, 'src', m + '.ASM'), '-c', 'TASM251 /ml %s.ASM' % m]
     cmd += ['-c', 'TLINK20 %s,TASM,TASM' % ' '.join(MODULES), '-o', 'TASM.EXE', '-o', 'TASM.MAP']
