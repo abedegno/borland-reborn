@@ -1,0 +1,178 @@
+# TKERNEL kernel: address, name, comment ('|' starts a new comment line)
+0296D	SAVE_REGISTER_BLOCK	SAVE_REGISTER_BLOCK: 16 words copied to the save area at 340h (unless already saved).
+029A5	SUBFUNCTION_DISPATCH	SUBFUNCTION_DISPATCH: a request's subfunction (AL from the frame) dispatched.
+029DF	SET_CURRENT_TASK	SET_CURRENT_TASK: the current task word ([165h]) exchanged with AX.
+029EB	FIND_MEMORY_BLOCK	FIND_MEMORY_BLOCK: the memory table (from 150h) searched for the block containing CX:DX.
+02A50	GDT_ENTRY_ADDRESS	GDT_ENTRY_ADDRESS: the address of a descriptor table entry (from the GDT's base at 32h).
+02B05	ALLOCATE_LINEAR	ALLOCATE_LINEAR: linear memory of AX:BX bytes allocated (its blocks counted).
+02C6E	CHECK_DESCRIPTOR_BASE	CHECK_DESCRIPTOR_BASE: whether the base AX:BX is the descriptor's own (+3, +5).
+02D30	PAGING_LOCK	PAGING_LOCK: the paging lock count ([164h]) raised (AX 0) or lowered; at 0 the pending work is|done.
+02D56	FREE_LINEAR	FREE_LINEAR: linear memory at AX:BX given back.
+02D9C	CHECK_SEGMENT_OWNER	CHECK_SEGMENT_OWNER: a segment's owner checked (its "S" signature at 0).
+02E52	MEMORY_TABLE_INIT	MEMORY_TABLE_INIT: the memory table cleared (its counts at 160h).
+02ED0	RESIZE_LINEAR	RESIZE_LINEAR: a linear block resized to CX:DX bytes.
+02F8A	MEMORY_TOTALS	MEMORY_TOTALS: the free memory totals (for the "get free memory" request).
+02FE4	FREE_PENDING_IF_ANY	FREE_PENDING_IF_ANY, FREE_PENDING_BLOCKS: the blocks whose freeing waited for the paging lock,|freed.
+02FF0	FREE_PENDING_BLOCKS
+030F1	ALLOC_ONE_SELECTOR	ALLOC_ONE_SELECTOR: one LDT selector allocated (BX), its descriptor cleared.
+0313E	COPY_DESCRIPTOR	COPY_DESCRIPTOR: a descriptor copied (its access byte from ES:0).
+03249	CREATE_ALIAS	CREATE_ALIAS: an alias descriptor for the segment ES (the same base and limit).
+03352	ALIAS_CODE_TO_DATA	ALIAS_CODE_TO_DATA, ALIAS_DATA_TO_CODE: a data alias for a code segment, or a code alias for|a data one (the selector put in the caller's frame).
+033C2	ALIAS_DATA_TO_CODE
+03460	ALLOC_SELECTORS	ALLOC_SELECTORS: AX consecutive free LDT selectors found (BX the first index); AX 0 when found.
+034D3	ALLOC_SELECTOR_PAIR	ALLOC_SELECTOR_PAIR: two selectors (a pair starting at an even index).
+034F5	SEGMENT_TO_DESCRIPTOR	SEGMENT_TO_DESCRIPTOR: a selector for the real-mode segment given (one per segment, reused).
+03579	FREE_SELECTOR	FREE_SELECTOR: the selector AX given back (unless it is a system one).
+036B2	FREE_SELECTOR_NOTIFY	FREE_SELECTOR_NOTIFY: the base told that the selector BX is freed (request 17h).
+036F7	FREE_SEGMENT_MEMORY	FREE_SEGMENT_MEMORY: the memory of the descriptor at SI given back.
+03758	MAKE_SELECTOR	MAKE_SELECTOR: a selector for the descriptor index and privilege level given.
+0388B	DESCRIPTOR_CHAIN	DESCRIPTOR_CHAIN: the descriptor chained to the one AX (its link in +6).
+0390B	COUNT_FREE_SELECTORS	COUNT_FREE_SELECTORS: the number of free LDT selectors.
+039AF	MAP_PHYSICAL	MAP_PHYSICAL: physical memory mapped into linear space.
+03C14	CHECK_SIZE_LIMIT	CHECK_SIZE_LIMIT: carry when AX:BX is beyond what a segment can hold.
+03C2F	ALLOC_SEGMENT	ALLOC_SEGMENT: a selector and memory for a new segment of AX:BX bytes.
+03C54	ALLOC_MEMORY	ALLOC_MEMORY: AX:BX bytes allocated (rounded to paragraphs).
+03D31	ALLOC_DOS_MEMORY	ALLOC_DOS_MEMORY: a block of conventional memory with a selector for it.
+03EF8	CALL_REAL_MODE	CALL_REAL_MODE: a real-mode routine called with the caller's registers.
+03FE4	ALLOC_SEGMENT_2	ALLOC_SEGMENT_2: a segment allocated and its descriptor set.
+0402B	CHECK_DESCRIPTOR	CHECK_DESCRIPTOR: carry unless the selector at SI is a valid, present one.
+0406B	SET_DESCRIPTOR	SET_DESCRIPTOR, GET_DESCRIPTOR: a descriptor written, or read, for the caller.
+040F4	GET_DESCRIPTOR
+04605	SET_SEGMENT_SIZE	SET_SEGMENT_SIZE: a segment's size set (rounded to paragraphs).
+04629	ROUND_SIZE	ROUND_SIZE, ROUND_SIZE_BODY: a size rounded up to the allocation unit (at least 1).
+04633	ROUND_SIZE_BODY
+04687	CHECK_LDT_SELECTOR	CHECK_LDT_SELECTOR: carry and 17h unless DI is an LDT selector in use.
+046C2	IS_RESERVED_SELECTOR	IS_RESERVED_SELECTOR: whether DI is one of the 8 reserved selectors (at 188h).
+046EB	RETURN_ZERO_AX	RETURN_ZERO_AX: AX = 0.
+046F0	ERROR_BAD_SELECTOR	ERROR_BAD_SELECTOR: error 8 in the caller's frame, its carry set.
+04700	START_REQUEST	START_REQUEST: a request to the base begun (the communication area's status cleared).
+0481E	LOAD_YO_PROGRAM	LOAD_YO_PROGRAM: a ".YO" protected-mode program file loaded.
+049CC	SVC_CALL_THEN_STATUS	SVC_CALL_THEN_STATUS, SVC_CALL_THEN_STATUS_2, SVC_CALL_THEN_STATUS_3, SVC_CALL_THEN_STATUS_4:|a call, then the screen and keyboard state brought up to date unless the base reported an|error (16h).
+049E8	SVC_CALL_THEN_STATUS_2
+04A04	SVC_CALL_THEN_STATUS_3
+04A20	SVC_CALL_THEN_STATUS_4
+04A3C	UPDATE_CURSOR	UPDATE_CURSOR, UPDATE_SCREEN: the cursor ([168h]) and the screen copied from the base.
+04A6B	UPDATE_SCREEN
+04B15	ALLOC_VIDEO_SELECTOR	ALLOC_VIDEO_SELECTOR: a selector for the video buffer (made once).
+04BD0	READ_BLOCK_SMALL	READ_BLOCK_SMALL, WRITE_BLOCK_SMALL: a transfer of less than 1000h bytes through the|communication area (larger ones another way).
+04CF5	WRITE_BLOCK_SMALL
+05078	SET_BREAK_ON	SET_BREAK_ON, SET_BREAK_OFF: the base told to watch Ctrl-Break, or not (request 1Fh).
+05098	SET_BREAK_OFF
+050B8	CLEAR_HANDLE_TABLE	CLEAR_HANDLE_TABLE: the handle table at 27B0h cleared.
+05590	DESCRIPTOR_ADDRESS	DESCRIPTOR_ADDRESS: DS:SI = the descriptor of the selector CX (in the GDT or the LDT).
+055B5	DESCRIPTOR_LIMIT	DESCRIPTOR_LIMIT: the size of the segment of the descriptor at SI (its granularity applied).
+055D6	SET_GDT_BASE	SET_GDT_BASE: the GDT's alias descriptor given the base AX:BX.
+055E9	GDT_ALIAS_ADDRESS	GDT_ALIAS_ADDRESS: the address through the GDT alias.
+0566F	SET_DESCRIPTOR_BASE	SET_DESCRIPTOR_BASE: the descriptor of the selector CX given the base AL:BX.
+05682	ALLOC_TASK_SELECTOR	ALLOC_TASK_SELECTOR: a selector taken from the current task's free list (+172h; system|selectors below 40h kept).
+05711	SELECTOR_BASE	SELECTOR_BASE: AX:BX = the base of the selector CX.
+05734	SELECTOR_IS_32	SELECTOR_IS_32: AL = the descriptor's default-size bit (1 for a 32-bit segment).
+05792	FREE_TASK_SELECTOR	FREE_TASK_SELECTOR: the selector CX given back to the task (the DOS segment A7h aside).
+0592F	IS_VALID_SELECTOR	IS_VALID_SELECTOR: AX = 0 when DI is a valid selector in protected mode (LAR), else FFFFh.
+05945	CHECK_TWO_SELECTORS	CHECK_TWO_SELECTORS: both selectors AX and BX checked.
+059D0	GDT_INIT	GDT_INIT: the GDT set up from the driver's tables.
+05A6A	FREE_DOS_BUFFER	FREE_DOS_BUFFER: the conventional transfer buffer ([68h]) given back.
+05A9D	GDT_ENTRY_LINEAR	GDT_ENTRY_LINEAR, GDT_ENTRY_PAGES, GDT_ENTRY_ABOVE_BASE: a descriptor table entry's linear|address, in pages, and less the first 2000h pages (or 0).
+05AAE	GDT_ENTRY_PAGES
+05AC1	GDT_ENTRY_ABOVE_BASE
+05AE1	ALLOC_PAGES	ALLOC_PAGES: AX:BX bytes of pages (rounded up), error 8 when there is not enough memory.
+05BAD	MAP_GDT_REGION	MAP_GDT_REGION: a region mapped through the GDT alias.
+05C05	TRACE_FREE	TRACE_FREE: a freed block noted in the trace (messages 145Dh, 1491h).
+05C49	GET_DOS_BLOCK	GET_DOS_BLOCK, SET_DOS_BLOCK: the communication area's DOS block pointer (+15Fh) read, or set.
+05C5A	SET_DOS_BLOCK
+05C6B	FREE_IF_ANY	FREE_IF_ANY: FREE_LINEAR when CX:DX is not zero.
+05C80	NOTIFY_SELECTOR	NOTIFY_SELECTOR: the base told of the selector BX (request 0Bh).
+05C9E	CALL_REAL_INTERRUPT	CALL_REAL_INTERRUPT: a real-mode interrupt issued through the driver (the registers saved,|the stack switched).
+05D32	SET_REAL_VECTOR	SET_REAL_VECTOR: the real-mode callback's vector noted ([3483h]).
+061B0	DETECT_FPU	DETECT_FPU: the coprocessor detected (FNINIT, FNSTSW) and the machine status word set.
+06231	SAVE_TASK_STATE	SAVE_TASK_STATE: the current task's registers saved in its data segment.
+066DC	DOS_INT21	DOS_INT21: INT 21h with interrupts off; then the protected-mode INT 21h handlers.
+06955	COPY_UNTIL	COPY_UNTIL: bytes copied from DS:SI to ES:DI up to the byte AL (at most CX).
+06970	STRING_LENGTH	STRING_LENGTH: CX = the length of the zero-ended string at ES:DI.
+06981	COPY_PATH_ARG	COPY_PATH_ARG: a path argument of the caller copied to the transfer buffer.
+06B2B	MARK_CRITICAL	MARK_CRITICAL: the request marked critical, and a critical error noted ([14E0h]).
+07333	FRAME_TO_PACKET	FRAME_TO_PACKET, PACKET_TO_FRAME: the caller's registers copied into a request packet, and the|answer's back into the frame.
+07359	PACKET_TO_FRAME
+073A9	PASS_TO_DOS	PASS_TO_DOS: a DOS call passed to the base (request 4, kind 3) with the caller's registers.
+075E8	NOP_ROUTINE	NOP_ROUTINE: does nothing; then the request senders that follow.
+07685	DESCRIPTOR_NOT_BUSY	DESCRIPTOR_NOT_BUSY: a task descriptor's busy bit cleared.
+076B4	TASK_DTA	TASK_DTA, TASK_ENVIRONMENT, TASK_PSP: the current task's DTA (DS:SI), environment and PSP|selectors.
+07714	TASK_ENVIRONMENT
+07726	TASK_PSP
+076CA	CHECK_TASK_SEGMENT	CHECK_TASK_SEGMENT: a segment of the current task checked against its limits.
+07736	TASK_DATA	TASK_DATA, TASK_LDT_DATA, TASK_GDT_ALIAS, TASK_DATA_OF: the data segment of the current task (its|TSS selector + 8), its LDT alias, its GDT alias; the data of the task AX.
+07741	TASK_LDT_DATA
+07750	TASK_GDT_ALIAS
+07760	TASK_DATA_OF
+07777	CREATE_TASK	CREATE_TASK: a new task (its TSS and LDT) made.
+077DB	TASK_STACK	TASK_STACK: the stack switched to the task's own (its data segment's saved SS:SP).
+077FD	TASK_RETURN_ADDRESS	TASK_RETURN_ADDRESS: the task's return address from its stack.
+07828	SELECT_TASK	SELECT_TASK: the task AX made current (its data segment).
+07889	LOAD_TASK_LDT	LOAD_TASK_LDT: the current task's LDT loaded.
+07894	ALLOC_TSS	ALLOC_TSS, ALLOC_TASK_LDT: a TSS and an LDT allocated for a new task.
+079C7	ALLOC_TASK_LDT
+07B71	SWITCH_TASK	SWITCH_TASK: a switch to the task AX (its LDT loaded, the paging lock taken).
+07C30	FIND_FREE_GDT	FIND_FREE_GDT: a free GDT entry (below 400h), error 1Dh "No GDT selectors available".
+07C69	FREE_SEGMENT_PAGES	FREE_SEGMENT_PAGES: the pages of the segment AX given back.
+07C98	CLEAR_ACCESS	CLEAR_ACCESS: the descriptor of the selector AX made unusable (access byte 0).
+07CAF	FREE_TASK_VIDEO	FREE_TASK_VIDEO: the task's video selector ([168h]) given back.
+07CE0	NOTIFY_PSP	NOTIFY_PSP, NOTIFY_TASK, FREE_VIDEO_NOTIFY: the base told of a PSP change, a task (request 20h),|a freed video buffer.
+07D11	NOTIFY_TASK
+07D4E	FREE_VIDEO_NOTIFY
+07D72	FREE_RESERVED_SELECTORS	FREE_RESERVED_SELECTORS: the task's reserved selectors (at 188h) given back.
+08277	RETURN_NOW	RETURN_NOW: an empty routine.
+08278	EXCEPTION_FRAME	EXCEPTION_FRAME, EXCEPTION_FRAME_2: an exception's state saved from the faulting task.
+082E1	EXCEPTION_FRAME_2
+08339	SET_IOPL	SET_IOPL: the saved flags given IOPL 3, the trap flag cleared.
+08372	EXEC_PROGRAM	EXEC_PROGRAM, EXEC_PROGRAM_2, EXEC_PROGRAM_3, EXEC_PROGRAM_4: a program loaded and started (the|forms of the exec request: its file read from the communication area's name).
+08C32	EXEC_PROGRAM_2
+09142	EXEC_PROGRAM_3
+095E2	EXEC_PROGRAM_4
+09F30	SEND_TRACE	SEND_TRACE: a trace request (28h) sent to the base.
+09F7D	TRACE_ENABLED	TRACE_ENABLED: carry when tracing is on ([27h] bit 4); then empty hook routines.
+09FC0	SET_TASK_STACK	SET_TASK_STACK: the task's stack pointer and its frame set from BX.
+09FE0	COPY_TO_ENVIRONMENT	COPY_TO_ENVIRONMENT: a string copied into the task's environment.
+0A040	UPPERCASE_NAME	UPPERCASE_NAME: the file name at 1ADh upper-cased.
+0A086	FILE_EXTENSION	FILE_EXTENSION: SI = the extension of the file name at 1ADh.
+0A0AC	EXEC_OVERLAY	EXEC_OVERLAY: an overlay loaded by the exec request (the file named in the communication area).
+0A100	SELECTOR_KIND_TABLE	SELECTOR_KIND_TABLE: a word of data before SELECTOR_KINDS.
+0A102	SELECTOR_KINDS	SELECTOR_KINDS: the selectors in the caller's frame checked by kind (LDT, GDT, null).
+0A2CC	IS_CODE_SELECTOR	IS_CODE_SELECTOR: carry when the selector SI is a present, readable code segment (LAR).
+0A840	EXCEPTION_TABLE_INIT	EXCEPTION_TABLE_INIT: the table of exception handlers at 1950h cleared and its defaults set.
+0A918	CLEAR_EXCEPTION_OWNER	CLEAR_EXCEPTION_OWNER: the handlers installed by the task AX removed.
+0A9F3	SWITCH_TO_TASK	SWITCH_TO_TASK: a switch to the task AX (its state saved, its stack and LDT loaded).
+0B0B1	FLUSH_PENDING_REQUEST	FLUSH_PENDING_REQUEST: a request kept waiting ([156h] bit 1) sent now (21h).
+0B486	WAIT_ANSWER	WAIT_ANSWER: the base's answers taken until the one waited for comes (17h traced on an error).
+0B5BB	SEND_AND_WAIT	SEND_AND_WAIT: a packet queued for the base, its answer waited for.
+0B5C4	QUEUE_FOR_BASE	QUEUE_FOR_BASE, TAKE_ANSWER: a packet's number put in the base's queue (16 entries at 268h),|or the next answer taken (256h).
+0B5E8	TAKE_ANSWER
+0B623	GET_PACKET	GET_PACKET: a packet for a request of kind AL (its counts kept: 118h, 151h).
+0B6C8	RELEASE_PACKET	RELEASE_PACKET, RELEASE_BUFFERS: a packet given back with its buffers.
+0B6D9	RELEASE_BUFFERS
+0B700	PACKET_DATA_AREA	PACKET_DATA_AREA: SI = a packet's data area (its own, or a shared buffer).
+0B718	ATTACH_BUFFER	ATTACH_BUFFER, ATTACH_BUFFER_2, FIND_FREE_BUFFER: a shared buffer attached to the packet (+4 or|+5), from those free.
+0B722	ATTACH_BUFFER_2
+0B72C	FIND_FREE_BUFFER
+0B7C3	COMM_AREA_INIT	COMM_AREA_INIT: the communication area cleared and its counts set.
+0B866	RETURN_EMPTY	RETURN_EMPTY: an empty routine, then the real-mode callback's entry (its registers pushed).
+0B901	CALLBACK_ENTRY	CALLBACK_ENTRY, TASK_ENTRY_SAVE, TASK_ENTRY_RETURN: a real-mode callback entered in protected|mode, the task's registers saved, and the return.
+0B979	TASK_ENTRY_SAVE
+0B9C4	TASK_ENTRY_RETURN
+0B9F0	PRINT_HEX	PRINT_HEX: CX printed as four hex digits (through PRINT_DOLLAR).
+0BADD	PRINT_DOLLAR	PRINT_DOLLAR: the "$"-ended string DX printed (INT 21h AH=9); then the kernel's header block.
+0BB10	SHL_32	SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL).
+0BB21	SHL_32_B
+0BB34	SHR_32
+0BB43	SHR_32_B
+0BB69	RETURN_EMPTY_2	RETURN_EMPTY_2, RETURN_EMPTY_3: empty routines (trace hooks left out of this build).
+0BB6A	RETURN_EMPTY_3
+0BB6B	TRACE_HEX	TRACE_HEX, TRACE_CHAR: CX in hex, and the character AL, written to the trace buffer.
+0BBAB	TRACE_CHAR
+0BBF5	COPY_BYTES	COPY_BYTES, FILL_BYTES: CX bytes copied (or filled with AL), words first.
+0BC04	FILL_BYTES
+02842	KERNEL_SELECTORS	KERNEL_SELECTORS: the kernel's selector table (the driver's data, the communication area, the|GDT alias and the others the code loads through cs:).
+02990	REQUEST_STATE	REQUEST_STATE: the current request's state.
+0836F	EXEC_FLAGS	EXEC_FLAGS: the exec request's flags.
+0881D	EXEC_HEADER	EXEC_HEADER: part of the program header being loaded.
+0A9DB	SWITCH_STATE	SWITCH_STATE: SWITCH_TO_TASK's saved state.
+0B96A	CALLBACK_DATA	CALLBACK_DATA: the callback entry's patch bytes and saved registers.

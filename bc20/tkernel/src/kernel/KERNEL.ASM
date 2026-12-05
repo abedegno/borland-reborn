@@ -576,7 +576,10 @@ K226	ends
 K284	segment para public 'CODE'
 	assume	cs:K284
 start:	jmp	short @@1	;@02840
-L02842	db	90h, 90h	;@02842
+
+; KERNEL_SELECTORS: the kernel's selector table (the driver's data, the communication area, the
+; GDT alias and the others the code loads through cs:).
+KERNEL_SELECTORS	db	90h, 90h	;@02842
 	dw	K001
 	dw	K081
 	dw	K226
@@ -587,33 +590,33 @@ L02842	db	90h, 90h	;@02842
 	db	0, 90h, 0, 68h, 0
 @@1:	cli	;@02865
 	xor	sp, sp	;@02866
-	mov	ss, word ptr cs:L02842+31	;@02868
+	mov	ss, word ptr cs:KERNEL_SELECTORS+31	;@02868
 	mov	sp, 100h	;@0286D
 	xor	si, si	;@02870
 	xor	di, di	;@02872
 	xor	cx, cx	;@02874
-	mov	ds, word ptr cs:L02842+29	;@02876
+	mov	ds, word ptr cs:KERNEL_SELECTORS+29	;@02876
 	mov	si, 58h	;@0287B
-	mov	es, word ptr cs:L02842+25	;@0287E
+	mov	es, word ptr cs:KERNEL_SELECTORS+25	;@0287E
 	mov	di, 0	;@02883
 	mov	cx, 92h	;@02886
-	db	0E8h, 69h, 93h	; call L0BBF5	;@02889
+	db	0E8h, 69h, 93h	; call COPY_BYTES	;@02889
 	mov	byte ptr ds:[0Ah], 0	;@0288C
-	mov	ds, word ptr cs:L02842+27	;@02891
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02891
 	mov	al, byte ptr es:[29h]	;@02896
 	mov	byte ptr ds:[12h], al	;@0289A
 	mov	ax, word ptr es:[60h]	;@0289D
 	mov	word ptr ds:[13h], ax	;@028A1
-	mov	es, word ptr cs:L02842+29	;@028A4
-	db	0E8h, 17h, 8Fh	; call L0B7C3	;@028A9
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@028A4
+	db	0E8h, 17h, 8Fh	; call COMM_AREA_INIT	;@028A9
 	mov	word ptr es:[17Bh], 8	;@028AC
 	mov	word ptr es:[18Fh], 28h	;@028B3
 	mov	ax, 8326h	;@028BA
-	mov	ds, word ptr cs:L02842+19	;@028BD
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@028BD
 	mov	si, 0A8h	;@028C2
 	mov	word ptr [si], ax	;@028C5
 	mov	byte ptr [si+4], 1	;@028C7
-	mov	ds, word ptr cs:L02842+25	;@028CB
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@028CB
 	test	word ptr ds:[7], 4	;@028D0
 	db	74h, 16h	; je @@2	;@028D6
 	push	ds	;@028D8
@@ -621,7 +624,7 @@ L02842	db	90h, 90h	;@02842
 	mov	cx, 1Ch	;@028DA
 	db	8Dh, 36h, 0DFh, 0	; lea si, ds:[0DFh]	;@028DD
 	db	0BFh, 88h, 0	; mov di, 88h	;@028E1
-	mov	es, word ptr cs:L02842+23	;@028E4
+	mov	es, word ptr cs:KERNEL_SELECTORS+23	;@028E4
 	cld	;@028E9
 	rep movsw	;@028EA
 	pop	es	;@028EC
@@ -633,52 +636,54 @@ L02842	db	90h, 90h	;@02842
 	mov	cx, 4	;@028F8
 	db	8Dh, 36h, 17h, 1	; lea si, ds:[117h]	;@028FB
 	db	0BFh, 10h, 2	; mov di, 210h	;@028FF
-	mov	es, word ptr cs:L02842+23	;@02902
+	mov	es, word ptr cs:KERNEL_SELECTORS+23	;@02902
 	cld	;@02907
 	rep movsw	;@02908
 	pop	es	;@0290A
 	pop	ds	;@0290B
-@@3:	db	0E8h, 23h, 34h	; call L05D32	;@0290C
-	db	0E8h, 8Ch, 33h	; call L05C9E	;@0290F
+@@3:	db	0E8h, 23h, 34h	; call SET_REAL_VECTOR	;@0290C
+	db	0E8h, 8Ch, 33h	; call CALL_REAL_INTERRUPT	;@0290F
 	cli	;@02912
 	mov	byte ptr es:[116h], 0	;@02913
-	db	0E8h, 0B4h, 30h	; call L059D0	;@02919
-	db	0E8h, 91h, 38h	; call L061B0	;@0291C
-	mov	ds, word ptr cs:L02842+25	;@0291F
-	db	0E8h, 43h, 31h	; call L05A6A	;@02924
-	db	0E8h, 6Ah, 4Fh	; call L07894	;@02927
+	db	0E8h, 0B4h, 30h	; call GDT_INIT	;@02919
+	db	0E8h, 91h, 38h	; call DETECT_FPU	;@0291C
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0291F
+	db	0E8h, 43h, 31h	; call FREE_DOS_BUFFER	;@02924
+	db	0E8h, 6Ah, 4Fh	; call ALLOC_TSS	;@02927
 	jae	@@5	;@0292A
 	push	0	;@0292C
 	push	3Dh	;@0292E
-	db	0E8h, 0FDh, 75h	; call L09F30	;@02930
+	db	0E8h, 0FDh, 75h	; call SEND_TRACE	;@02930
 	add	sp, 4	;@02933
-	db	0E8h, 44h, 76h	; call L09F7D	;@02936
+	db	0E8h, 44h, 76h	; call TRACE_ENABLED	;@02936
 	jb	@@4	;@02939
 	push	0	;@0293B
 	push	53h	;@0293D
-	db	0E8h, 0EEh, 75h	; call L09F30	;@0293F
+	db	0E8h, 0EEh, 75h	; call SEND_TRACE	;@0293F
 	add	sp, 4	;@02942
-	db	0E9h, 0EDh, 58h	; jmp L08235	;@02945
+	db	0E9h, 0EDh, 58h	; jmp FREE_RESERVED_SELECTORS_4	;@02945
 @@4:	int	3	;@02948
 @@5:	ltr	ax	;@02949
 	mov	byte ptr es:[0Ah], 1	;@0294C
 	mov	word ptr es:[183h], ax	;@02952
 	mov	word ptr es:[181h], ax	;@02956
-	db	0E8h, 7Eh, 4Eh	; call L077DB	;@0295A
-	mov	ds, word ptr cs:L02842+25	;@0295D
+	db	0E8h, 7Eh, 4Eh	; call TASK_STACK	;@0295A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0295D
 	mov	word ptr ds:[97h], sp	;@02962
 	mov	word ptr ds:[9Bh], ss	;@02966
-	db	0E9h, 13h, 57h	; jmp L08080	;@0296A
-L0296D:	push	ds	;@0296D
+	db	0E9h, 13h, 57h	; jmp FREE_RESERVED_SELECTORS_1	;@0296A
+
+; SAVE_REGISTER_BLOCK: 16 words copied to the save area at 340h (unless already saved).
+SAVE_REGISTER_BLOCK:	push	ds	;@0296D
 	push	es	;@0296E
 	push	di	;@0296F
 	push	cx	;@02970
 	mov	cx, 10h	;@02971
-	mov	ds, word ptr cs:L02842+25	;@02974
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@02974
 	cmp	byte ptr ds:[4Ah], 0	;@02979
 	jne	@@1	;@0297E
 	mov	di, 340h	;@02980
-	mov	es, word ptr cs:L02842+23	;@02983
+	mov	es, word ptr cs:KERNEL_SELECTORS+23	;@02983
 	cld	;@02988
 	rep movsw	;@02989
 @@1:	pop	cx	;@0298B
@@ -686,36 +691,44 @@ L0296D:	push	ds	;@0296D
 	pop	es	;@0298D
 	pop	ds	;@0298E
 	ret	;@0298F
-L02990	db	15h dup (0)	;@02990
-L029A5:	add	word ptr [bx+si], ax	;@029A5
+
+; REQUEST_STATE: the current request's state.
+REQUEST_STATE	db	15h dup (0)	;@02990
+
+; SUBFUNCTION_DISPATCH: a request's subfunction (AL from the frame) dispatched.
+SUBFUNCTION_DISPATCH:	add	word ptr [bx+si], ax	;@029A5
 	mov	ax, word ptr [bp+1Ch]	;@029A7
 	cmp	al, 0	;@029AA
 	jne	@@1	;@029AC
-	db	0E8h, 0D9h, 5	; call L02F8A	;@029AE
+	db	0E8h, 0D9h, 5	; call MEMORY_TOTALS	;@029AE
 	mov	ax, 0	;@029B1
 	jmp	@@5	;@029B4
 @@1:	cmp	al, 1	;@029B7
 	jne	@@2	;@029B9
-	db	0E8h, 32h, 6	; call L02FF0	;@029BB
+	db	0E8h, 32h, 6	; call FREE_PENDING_BLOCKS	;@029BB
 	mov	ax, 0	;@029BE
 	jmp	@@5	;@029C1
 @@2:	cmp	al, 2	;@029C4
 	jne	@@3	;@029C6
-	db	0E8h, 87h, 9	; call L03352	;@029C8
+	db	0E8h, 87h, 9	; call ALIAS_CODE_TO_DATA	;@029C8
 	jmp	@@5	;@029CB
 @@3:	cmp	al, 3	;@029CE
 	jne	@@4	;@029D0
-	db	0E8h, 0EDh, 9	; call L033C2	;@029D2
+	db	0E8h, 0EDh, 9	; call ALIAS_DATA_TO_CODE	;@029D2
 	jmp	@@5	;@029D5
 @@4:	mov	ax, 101h	;@029D8
 @@5:	mov	word ptr [bp+1Ch], ax	;@029DB
 	ret	;@029DE
-L029DF:	push	ds	;@029DF
-	mov	ds, word ptr cs:L02842+27	;@029E0
+
+; SET_CURRENT_TASK: the current task word ([165h]) exchanged with AX.
+SET_CURRENT_TASK:	push	ds	;@029DF
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@029E0
 	xchg	word ptr ds:[165h], ax	;@029E5
 	pop	ds	;@029E9
 	ret	;@029EA
-L029EB:	push	ax	;@029EB
+
+; FIND_MEMORY_BLOCK: the memory table (from 150h) searched for the block containing CX:DX.
+FIND_MEMORY_BLOCK:	push	ax	;@029EB
 	push	bx	;@029EC
 	push	cx	;@029ED
 	push	dx	;@029EE
@@ -725,7 +738,7 @@ L029EB:	push	ax	;@029EB
 	push	dx	;@029F2
 	push	ax	;@029F3
 	push	bx	;@029F4
-	mov	ds, word ptr cs:L02842+27	;@029F5
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@029F5
 	db	8Dh, 36h, 50h, 1	; lea si, ds:[150h]	;@029FA
 @@1:	db	8Bh, 1Ch	; mov bx, word ptr [si]	;@029FE
 	mov	ax, word ptr [si+2]	;@02A00
@@ -744,8 +757,8 @@ L029EB:	push	ax	;@029EB
 	pop	ax	;@02A21
 	mov	word ptr [si], bx	;@02A22
 	mov	word ptr [si+2], ax	;@02A24
-	db	0E8h, 0ACh, 2Bh	; call L055D6	;@02A27
-	mov	ds, word ptr cs:L02842+21	;@02A2A
+	db	0E8h, 0ACh, 2Bh	; call SET_GDT_BASE	;@02A27
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02A2A
 	pop	bx	;@02A2F
 	pop	ax	;@02A30
 	sub	bx, 10h	;@02A31
@@ -761,14 +774,16 @@ L029EB:	push	ax	;@029EB
 	pop	bx	;@02A4D
 	pop	ax	;@02A4E
 	ret	;@02A4F
-L02A50:	push	cx	;@02A50
+
+; GDT_ENTRY_ADDRESS: the address of a descriptor table entry (from the GDT's base at 32h).
+GDT_ENTRY_ADDRESS:	push	cx	;@02A50
 	push	di	;@02A51
 	push	si	;@02A52
 	push	ds	;@02A53
 	push	bp	;@02A54
 	mov	bp, sp	;@02A55
 	sub	sp, 4	;@02A57
-	mov	ds, word ptr cs:L02842+19	;@02A5A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@02A5A
 	mov	bx, word ptr ds:[32h]	;@02A5F
 	mov	al, byte ptr ds:[34h]	;@02A63
 	mov	ah, byte ptr ds:[37h]	;@02A66
@@ -786,13 +801,13 @@ L02A50:	push	cx	;@02A50
 	jmp	@@8	;@02A85
 @@2:	push	ax	;@02A88
 	push	bx	;@02A89
-	db	0E8h, 49h, 2Bh	; call L055D6	;@02A8A
-	mov	ds, word ptr cs:L02842+21	;@02A8D
+	db	0E8h, 49h, 2Bh	; call SET_GDT_BASE	;@02A8A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02A8D
 	cmp	byte ptr ds:[0], 52h	;@02A92
 	je	@@3	;@02A97
 	cmp	byte ptr ds:[0], 53h	;@02A99
 	je	@@3	;@02A9E
-	db	0E9h, 0CAh, 4	; jmp L02F6D	;@02AA0
+	db	0E9h, 0CAh, 4	; jmp RESIZE_LINEAR_1	;@02AA0
 @@3:	cmp	word ptr ds:[1], 0	;@02AA3
 	jne	@@6	;@02AA8
 	mov	bx, word ptr ds:[3]	;@02AAA
@@ -818,7 +833,7 @@ L02A50:	push	cx	;@02A50
 	jmp	@@1	;@02AE3
 @@8:	pop	bx	;@02AE5
 	pop	ax	;@02AE6
-	mov	ds, word ptr cs:L02842+19	;@02AE7
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@02AE7
 	mov	word ptr ds:[32h], bx	;@02AEC
 	mov	byte ptr ds:[34h], al	;@02AF0
 	mov	byte ptr ds:[37h], ah	;@02AF3
@@ -831,7 +846,9 @@ L02A50:	push	cx	;@02A50
 	pop	di	;@02B02
 	pop	cx	;@02B03
 	ret	;@02B04
-L02B05:	push	ds	;@02B05
+
+; ALLOCATE_LINEAR: linear memory of AX:BX bytes allocated (its blocks counted).
+ALLOCATE_LINEAR:	push	ds	;@02B05
 	push	es	;@02B06
 	push	cx	;@02B07
 	push	dx	;@02B08
@@ -844,23 +861,23 @@ L02B05:	push	ds	;@02B05
 	mov	word ptr [bp-0Ch], 0	;@02B16
 	mov	word ptr [bp-4], bx	;@02B1B
 	mov	word ptr [bp-2], ax	;@02B1E
-	mov	ds, word ptr cs:L02842+19	;@02B21
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@02B21
 	mov	bx, word ptr ds:[32h]	;@02B26
 	mov	al, byte ptr ds:[34h]	;@02B2A
 	mov	ah, byte ptr ds:[37h]	;@02B2D
 	mov	word ptr [bp-8], bx	;@02B31
 	mov	word ptr [bp-6], ax	;@02B34
-	mov	bx, word ptr cs:L02990+16	;@02B37
-	mov	ax, word ptr cs:L02990+18	;@02B3C
+	mov	bx, word ptr cs:REQUEST_STATE+16	;@02B37
+	mov	ax, word ptr cs:REQUEST_STATE+18	;@02B3C
 	mov	cx, ax	;@02B40
 	or	cx, bx	;@02B42
 	je	@@2	;@02B44
-	db	0E8h, 8Dh, 2Ah	; call L055D6	;@02B46
-	mov	ds, word ptr cs:L02842+21	;@02B49
+	db	0E8h, 8Dh, 2Ah	; call SET_GDT_BASE	;@02B46
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02B49
 	xor	ax, ax	;@02B4E
 	xor	bx, bx	;@02B50
 	push	ds	;@02B52
-	mov	ds, word ptr cs:L02842+27	;@02B53
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02B53
 	mov	word ptr ds:[160h], bx	;@02B58
 	mov	word ptr ds:[162h], ax	;@02B5C
 	pop	ds	;@02B5F
@@ -880,13 +897,13 @@ L02B05:	push	ds	;@02B05
 	jmp	@@9	;@02B85
 @@4:	push	ax	;@02B88
 	push	bx	;@02B89
-	db	0E8h, 49h, 2Ah	; call L055D6	;@02B8A
-	mov	ds, word ptr cs:L02842+21	;@02B8D
+	db	0E8h, 49h, 2Ah	; call SET_GDT_BASE	;@02B8A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02B8D
 	cmp	byte ptr ds:[0], 52h	;@02B92
 	je	@@5	;@02B97
 	cmp	byte ptr ds:[0], 53h	;@02B99
 	je	@@5	;@02B9E
-	db	0E9h, 0CAh, 3	; jmp L02F6D	;@02BA0
+	db	0E9h, 0CAh, 3	; jmp RESIZE_LINEAR_1	;@02BA0
 @@5:	cmp	word ptr ds:[1], 0	;@02BA3
 	jne	@@7	;@02BA8
 	mov	bx, word ptr ds:[3]	;@02BAA
@@ -909,13 +926,13 @@ L02B05:	push	ds	;@02B05
 @@9:	mov	ax, word ptr [bp-0Ah]	;@02BD9
 	cmp	ax, 0	;@02BDC
 	jne	@@10	;@02BDF
-	call	L02E52	;@02BE1
+	call	MEMORY_TABLE_INIT	;@02BE1
 	mov	word ptr [bp-0Ah], 1	;@02BE4
 	jmp	@@2	;@02BE9
 @@10:	mov	ax, word ptr [bp-0Ch]	;@02BEB
 	cmp	ax, 0	;@02BEE
 	jne	@@11	;@02BF1
-	db	0E8h, 0EEh, 3	; call L02FE4	;@02BF3
+	db	0E8h, 0EEh, 3	; call FREE_PENDING_IF_ANY	;@02BF3
 	mov	word ptr [bp-0Ch], 1	;@02BF6
 	jmp	@@2	;@02BFB
 @@11:	xor	ax, ax	;@02BFE
@@ -930,7 +947,7 @@ L02B05:	push	ds	;@02B05
 	clc	;@02C10
 @@14:	push	ax	;@02C11
 	push	bx	;@02C12
-	mov	ds, word ptr cs:L02842+19	;@02C13
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@02C13
 	mov	bx, word ptr [bp-8]	;@02C18
 	mov	ax, word ptr [bp-6]	;@02C1B
 	mov	word ptr ds:[32h], bx	;@02C1E
@@ -951,8 +968,8 @@ L02B05:	push	ds	;@02B05
 	push	cx	;@02C36
 	push	dx	;@02C37
 	push	si	;@02C38
-	call	L02C6E	;@02C39
-	mov	es, word ptr cs:L02842+29	;@02C3C
+	call	CHECK_DESCRIPTOR_BASE	;@02C39
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@02C3C
 	cmp	byte ptr es:[0Ah], 0	;@02C41
 	jne	@@16	;@02C47
 	mov	ax, 0FFFFh	;@02C49
@@ -960,7 +977,7 @@ L02B05:	push	ds	;@02B05
 @@16:	str	ax	;@02C4F
 @@17:	mov	word ptr ds:[1], ax	;@02C52
 	mov	cx, ds	;@02C55
-	db	0E8h, 36h, 29h	; call L05590	;@02C57
+	db	0E8h, 36h, 29h	; call DESCRIPTOR_ADDRESS	;@02C57
 	mov	bx, word ptr [si+2]	;@02C5A
 	mov	al, byte ptr [si+4]	;@02C5D
 	mov	ah, byte ptr [si+7]	;@02C60
@@ -971,7 +988,9 @@ L02B05:	push	ds	;@02B05
 	pop	cx	;@02C6B
 	pop	es	;@02C6C
 	ret	;@02C6D
-L02C6E:	push	ax	;@02C6E
+
+; CHECK_DESCRIPTOR_BASE: whether the base AX:BX is the descriptor's own (+3, +5).
+CHECK_DESCRIPTOR_BASE:	push	ax	;@02C6E
 	push	bx	;@02C6F
 	push	si	;@02C70
 	push	bp	;@02C71
@@ -999,7 +1018,7 @@ L02C6E:	push	ax	;@02C6E
 	jmp	@@4	;@02CAF
 @@3:	push	ds	;@02CB2
 	mov	cx, ds	;@02CB3
-	db	0E8h, 0D8h, 28h	; call L05590	;@02CB5
+	db	0E8h, 0D8h, 28h	; call DESCRIPTOR_ADDRESS	;@02CB5
 	mov	bx, word ptr [si+2]	;@02CB8
 	mov	al, byte ptr [si+4]	;@02CBB
 	mov	ah, byte ptr [si+7]	;@02CBE
@@ -1017,8 +1036,8 @@ L02C6E:	push	ax	;@02C6E
 	mov	ax, word ptr [bp-2]	;@02CDB
 	add	bx, 10h	;@02CDE
 	adc	ax, 0	;@02CE1
-	db	0E8h, 2, 29h	; call L055E9	;@02CE4
-	mov	ds, word ptr cs:L02842+21	;@02CE7
+	db	0E8h, 2, 29h	; call GDT_ALIAS_ADDRESS	;@02CE4
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02CE7
 	mov	word ptr ds:[1], 0	;@02CEC
 	mov	bx, word ptr [bp-8]	;@02CF2
 	mov	ax, word ptr [bp-6]	;@02CF5
@@ -1028,27 +1047,30 @@ L02C6E:	push	ax	;@02C6E
 	mov	byte ptr ds:[0], al	;@02D00
 	push	ds	;@02D03
 	mov	cx, ds	;@02D04
-	db	0E8h, 87h, 28h	; call L05590	;@02D06
+	db	0E8h, 87h, 28h	; call DESCRIPTOR_ADDRESS	;@02D06
 	mov	bx, word ptr [si+2]	;@02D09
 	mov	al, byte ptr [si+4]	;@02D0C
 	mov	ah, byte ptr [si+7]	;@02D0F
-	mov	ds, word ptr cs:L02842+27	;@02D12
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02D12
 	mov	word ptr ds:[160h], bx	;@02D17
 	mov	word ptr ds:[162h], ax	;@02D1B
 	pop	ds	;@02D1E
 	pop	bx	;@02D1F
 	pop	ax	;@02D20
-	db	0E8h, 0B2h, 28h	; call L055D6	;@02D21
-	mov	ds, word ptr cs:L02842+21	;@02D24
+	db	0E8h, 0B2h, 28h	; call SET_GDT_BASE	;@02D21
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02D24
 @@4:	mov	sp, bp	;@02D29
 	pop	bp	;@02D2B
 	pop	si	;@02D2C
 	pop	bx	;@02D2D
 	pop	ax	;@02D2E
 	ret	;@02D2F
-L02D30:	push	bx	;@02D30
+
+; PAGING_LOCK: the paging lock count ([164h]) raised (AX 0) or lowered; at 0 the pending work is
+; done.
+PAGING_LOCK:	push	bx	;@02D30
 	push	ds	;@02D31
-	mov	ds, word ptr cs:L02842+27	;@02D32
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02D32
 	mov	bl, byte ptr ds:[164h]	;@02D37
 	cmp	ax, 0	;@02D3B
 	jne	@@1	;@02D3E
@@ -1058,36 +1080,40 @@ L02D30:	push	bx	;@02D30
 @@2:	mov	byte ptr ds:[164h], bl	;@02D47
 	cmp	bl, 0	;@02D4B
 	jne	@@3	;@02D4E
-	call	L02E52	;@02D50
+	call	MEMORY_TABLE_INIT	;@02D50
 @@3:	pop	ds	;@02D53
 	pop	bx	;@02D54
 	ret	;@02D55
-L02D56:	push	ds	;@02D56
+
+; FREE_LINEAR: linear memory at AX:BX given back.
+FREE_LINEAR:	push	ds	;@02D56
 	sub	bx, 10h	;@02D57
 	sbb	ax, 0	;@02D5A
-	db	0E8h, 76h, 28h	; call L055D6	;@02D5D
-	mov	ds, word ptr cs:L02842+21	;@02D60
+	db	0E8h, 76h, 28h	; call SET_GDT_BASE	;@02D5D
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02D60
 	cmp	word ptr ds:[1], 0	;@02D65
 	jne	@@2	;@02D6A
 	push	0	;@02D6C
 	push	56h	;@02D6E
-	db	0E8h, 0BDh, 71h	; call L09F30	;@02D70
+	db	0E8h, 0BDh, 71h	; call SEND_TRACE	;@02D70
 	add	sp, 4	;@02D73
-	db	0E8h, 4, 72h	; call L09F7D	;@02D76
+	db	0E8h, 4, 72h	; call TRACE_ENABLED	;@02D76
 	jb	@@1	;@02D79
 	push	0	;@02D7B
 	push	53h	;@02D7D
-	db	0E8h, 0AEh, 71h	; call L09F30	;@02D7F
+	db	0E8h, 0AEh, 71h	; call SEND_TRACE	;@02D7F
 	add	sp, 4	;@02D82
-	db	0E9h, 0ADh, 54h	; jmp L08235	;@02D85
+	db	0E9h, 0ADh, 54h	; jmp FREE_RESERVED_SELECTORS_4	;@02D85
 @@1:	int	3	;@02D88
 @@2:	mov	word ptr ds:[1], 0	;@02D89
-	cmp	byte ptr cs:L02990+20, 0	;@02D8F
+	cmp	byte ptr cs:REQUEST_STATE+20, 0	;@02D8F
 	jne	@@3	;@02D95
-	call	L02E52	;@02D97
+	call	MEMORY_TABLE_INIT	;@02D97
 @@3:	pop	ds	;@02D9A
 	ret	;@02D9B
-L02D9C:	push	ax	;@02D9C
+
+; CHECK_SEGMENT_OWNER: a segment's owner checked (its "S" signature at 0).
+CHECK_SEGMENT_OWNER:	push	ax	;@02D9C
 	push	bx	;@02D9D
 	push	dx	;@02D9E
 	push	si	;@02D9F
@@ -1101,7 +1127,7 @@ L02D9C:	push	ax	;@02D9C
 	jmp	@@4	;@02DB0
 @@1:	push	ds	;@02DB3
 	mov	cx, ds	;@02DB4
-	db	0E8h, 0D7h, 27h	; call L05590	;@02DB6
+	db	0E8h, 0D7h, 27h	; call DESCRIPTOR_ADDRESS	;@02DB6
 	mov	bx, word ptr [si+2]	;@02DB9
 	mov	al, byte ptr [si+4]	;@02DBC
 	mov	ah, byte ptr [si+7]	;@02DBF
@@ -1112,14 +1138,14 @@ L02D9C:	push	ax	;@02D9C
 	mov	ax, word ptr ds:[5]	;@02DCD
 	add	bx, 10h	;@02DD0
 	adc	ax, 0	;@02DD3
-	db	0E8h, 10h, 28h	; call L055E9	;@02DD6
-	mov	es, word ptr cs:L02842+21	;@02DD9
+	db	0E8h, 10h, 28h	; call GDT_ALIAS_ADDRESS	;@02DD6
+	mov	es, word ptr cs:KERNEL_SELECTORS+21	;@02DD9
 	mov	dl, byte ptr es:[0]	;@02DDE
 	cmp	dl, 52h	;@02DE3
 	je	@@2	;@02DE6
 	cmp	dl, 53h	;@02DE8
 	je	@@2	;@02DEB
-	db	0E9h, 7Dh, 1	; jmp L02F6D	;@02DED
+	db	0E9h, 7Dh, 1	; jmp RESIZE_LINEAR_1	;@02DED
 @@2:	cmp	word ptr es:[1], 0	;@02DF0
 	jne	@@3	;@02DF6
 	mov	bx, word ptr es:[3]	;@02DF8
@@ -1132,8 +1158,8 @@ L02D9C:	push	ax	;@02D9C
 	mov	byte ptr [bp-6], al	;@02E0D
 	mov	bx, word ptr [bp-4]	;@02E10
 	mov	ax, word ptr [bp-2]	;@02E13
-	db	0E8h, 0BDh, 27h	; call L055D6	;@02E16
-	mov	ds, word ptr cs:L02842+21	;@02E19
+	db	0E8h, 0BDh, 27h	; call SET_GDT_BASE	;@02E16
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02E19
 	mov	bx, word ptr ds:[3]	;@02E1E
 	mov	ax, word ptr ds:[5]	;@02E22
 	pop	dx	;@02E25
@@ -1149,7 +1175,7 @@ L02D9C:	push	ax	;@02D9C
 @@3:	jmp	@@4	;@02E3C
 	mov	bx, word ptr [bp-4]	;@02E3F
 	mov	ax, word ptr [bp-2]	;@02E42
-	db	0E8h, 8Eh, 27h	; call L055D6	;@02E45
+	db	0E8h, 8Eh, 27h	; call SET_GDT_BASE	;@02E45
 @@4:	clc	;@02E48
 @@5:	mov	sp, bp	;@02E49
 	pop	bp	;@02E4B
@@ -1159,13 +1185,15 @@ L02D9C:	push	ax	;@02D9C
 	pop	bx	;@02E4F
 	pop	ax	;@02E50
 	ret	;@02E51
-L02E52:	push	ds	;@02E52
+
+; MEMORY_TABLE_INIT: the memory table cleared (its counts at 160h).
+MEMORY_TABLE_INIT:	push	ds	;@02E52
 	push	ax	;@02E53
 	push	cx	;@02E54
 	push	dx	;@02E55
 	push	di	;@02E56
 	push	si	;@02E57
-	mov	ds, word ptr cs:L02842+27	;@02E58
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02E58
 	xor	ax, ax	;@02E5D
 	mov	bx, ax	;@02E5F
 	mov	word ptr ds:[160h], bx	;@02E61
@@ -1179,22 +1207,22 @@ L02E52:	push	ds	;@02E52
 	jmp	@@7	;@02E79
 @@2:	push	ax	;@02E7C
 	push	bx	;@02E7D
-	db	0E8h, 55h, 27h	; call L055D6	;@02E7E
-	mov	ds, word ptr cs:L02842+21	;@02E81
+	db	0E8h, 55h, 27h	; call SET_GDT_BASE	;@02E7E
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02E81
 	mov	dl, byte ptr ds:[0]	;@02E86
 	cmp	dl, 52h	;@02E8A
 	je	@@3	;@02E8D
 	cmp	dl, 53h	;@02E8F
 	je	@@3	;@02E92
-	jmp	L02F6D	;@02E94
+	jmp	RESIZE_LINEAR_1	;@02E94
 @@3:	cmp	word ptr ds:[1], 0	;@02E97
 	jne	@@5	;@02E9C
-@@4:	call	L02D9C	;@02E9E
+@@4:	call	CHECK_SEGMENT_OWNER	;@02E9E
 	jb	@@4	;@02EA1
 @@5:	pop	bx	;@02EA3
 	pop	ax	;@02EA4
-	db	0E8h, 2Eh, 27h	; call L055D6	;@02EA5
-	mov	ds, word ptr cs:L02842+21	;@02EA8
+	db	0E8h, 2Eh, 27h	; call SET_GDT_BASE	;@02EA5
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02EA8
 	cmp	byte ptr ds:[0], 53h	;@02EAD
 	jne	@@6	;@02EB2
 	add	si, 4	;@02EB4
@@ -1211,7 +1239,9 @@ L02E52:	push	ds	;@02E52
 	pop	ax	;@02ECD
 	pop	ds	;@02ECE
 	ret	;@02ECF
-L02ED0:	push	ds	;@02ED0
+
+; RESIZE_LINEAR: a linear block resized to CX:DX bytes.
+RESIZE_LINEAR:	push	ds	;@02ED0
 	push	bp	;@02ED1
 	mov	bp, sp	;@02ED2
 	sub	sp, 0Ch	;@02ED4
@@ -1221,21 +1251,21 @@ L02ED0:	push	ds	;@02ED0
 	mov	word ptr [bp-2], ax	;@02EE0
 	mov	word ptr [bp-6], cx	;@02EE3
 	mov	word ptr [bp-8], dx	;@02EE6
-	db	0E8h, 0EAh, 26h	; call L055D6	;@02EE9
-	mov	ds, word ptr cs:L02842+21	;@02EEC
+	db	0E8h, 0EAh, 26h	; call SET_GDT_BASE	;@02EE9
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02EEC
 	cmp	word ptr ds:[1], 0	;@02EF1
 	jne	@@1	;@02EF6
-	jmp	L02F6D	;@02EF8
+	jmp	RESIZE_LINEAR_1	;@02EF8
 @@1:	mov	ax, word ptr ds:[3]	;@02EFB
 	mov	word ptr [bp-0Ch], ax	;@02EFE
 	mov	ax, word ptr ds:[5]	;@02F01
 	mov	word ptr [bp-0Ah], ax	;@02F04
-@@2:	call	L02D9C	;@02F07
+@@2:	call	CHECK_SEGMENT_OWNER	;@02F07
 	jb	@@2	;@02F0A
 	mov	bx, word ptr [bp-4]	;@02F0C
 	mov	ax, word ptr [bp-2]	;@02F0F
-	db	0E8h, 0C1h, 26h	; call L055D6	;@02F12
-	mov	ds, word ptr cs:L02842+21	;@02F15
+	db	0E8h, 0C1h, 26h	; call SET_GDT_BASE	;@02F12
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@02F15
 	mov	bx, word ptr [bp-8]	;@02F1A
 	mov	ax, word ptr [bp-6]	;@02F1D
 	cmp	ax, word ptr ds:[5]	;@02F20
@@ -1248,9 +1278,9 @@ L02ED0:	push	ds	;@02ED0
 	mov	ax, word ptr [bp-0Ah]	;@02F37
 	push	cx	;@02F3A
 	push	dx	;@02F3B
-	call	L02C6E	;@02F3C
+	call	CHECK_DESCRIPTOR_BASE	;@02F3C
 	push	ds	;@02F3F
-	mov	ds, word ptr cs:L02842+27	;@02F40
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02F40
 	mov	word ptr ds:[160h], 0	;@02F45
 	mov	word ptr ds:[162h], 0	;@02F4B
 	pop	ds	;@02F51
@@ -1261,26 +1291,28 @@ L02ED0:	push	ds	;@02ED0
 @@4:	add	bx, 0Fh	;@02F5A
 	adc	ax, 0	;@02F5D
 	and	bx, -10h	;@02F60
-	call	L02C6E	;@02F63
+	call	CHECK_DESCRIPTOR_BASE	;@02F63
 	xor	ax, ax	;@02F66
 @@5:	mov	sp, bp	;@02F68
 	pop	bp	;@02F6A
 	pop	ds	;@02F6B
 	ret	;@02F6C
-L02F6D:	push	0	;@02F6D
+RESIZE_LINEAR_1:	push	0	;@02F6D
 	push	55h	;@02F6F
-	db	0E8h, 0BCh, 6Fh	; call L09F30	;@02F71
+	db	0E8h, 0BCh, 6Fh	; call SEND_TRACE	;@02F71
 	add	sp, 4	;@02F74
-	db	0E8h, 3, 70h	; call L09F7D	;@02F77
+	db	0E8h, 3, 70h	; call TRACE_ENABLED	;@02F77
 	jb	@@1	;@02F7A
 	push	0	;@02F7C
 	push	53h	;@02F7E
-	db	0E8h, 0ADh, 6Fh	; call L09F30	;@02F80
+	db	0E8h, 0ADh, 6Fh	; call SEND_TRACE	;@02F80
 	add	sp, 4	;@02F83
-	db	0E9h, 0ACh, 52h	; jmp L08235	;@02F86
+	db	0E9h, 0ACh, 52h	; jmp FREE_RESERVED_SELECTORS_4	;@02F86
 @@1:	int	3	;@02F89
-L02F8A:	push	ds	;@02F8A
-	mov	ds, word ptr cs:L02842+27	;@02F8B
+
+; MEMORY_TOTALS: the free memory totals (for the "get free memory" request).
+MEMORY_TOTALS:	push	ds	;@02F8A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@02F8B
 	mov	bx, word ptr ds:[150h]	;@02F90
 	mov	ax, word ptr ds:[152h]	;@02F94
 	cmp	word ptr [bp+18h], 0	;@02F97
@@ -1314,11 +1346,14 @@ L02F8A:	push	ds	;@02F8A
 	mov	word ptr ds:[156h], ax	;@02FDF
 @@6:	pop	ds	;@02FE2
 	ret	;@02FE3
-L02FE4:	cmp	word ptr cs:L029A5, 0	;@02FE4
+
+; FREE_PENDING_IF_ANY, FREE_PENDING_BLOCKS: the blocks whose freeing waited for the paging lock,
+; freed.
+FREE_PENDING_IF_ANY:	cmp	word ptr cs:SUBFUNCTION_DISPATCH, 0	;@02FE4
 	je	@@1	;@02FEA
-	call	L02FF0	;@02FEC
+	call	FREE_PENDING_BLOCKS	;@02FEC
 @@1:	ret	;@02FEF
-L02FF0:	push	ax	;@02FF0
+FREE_PENDING_BLOCKS:	push	ax	;@02FF0
 	push	bx	;@02FF1
 	push	cx	;@02FF2
 	push	si	;@02FF3
@@ -1343,7 +1378,7 @@ L02FF0:	push	ax	;@02FF0
 	push	si	;@03019
 	push	ds	;@0301A
 	push	es	;@0301B
-	call	L030F1	;@0301C
+	call	ALLOC_ONE_SELECTOR	;@0301C
 	jae	@@5	;@0301F
 	pop	es	;@03021
 	pop	ds	;@03022
@@ -1354,13 +1389,13 @@ L02FF0:	push	ax	;@02FF0
 	ret	;@03027
 @@5:	push	ax	;@03028
 	push	bx	;@03029
-	db	0E8h, 0A9h, 25h	; call L055D6	;@0302A
-	mov	ds, word ptr cs:L02842+21	;@0302D
+	db	0E8h, 0A9h, 25h	; call SET_GDT_BASE	;@0302A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@0302D
 	cmp	byte ptr ds:[0], 52h	;@03032
 	je	@@6	;@03037
 	cmp	byte ptr ds:[0], 53h	;@03039
 	je	@@6	;@0303E
-	jmp	L02F6D	;@03040
+	jmp	RESIZE_LINEAR_1	;@03040
 @@6:	cmp	byte ptr ds:[0], 53h	;@03043
 	jne	@@7	;@03048
 	pop	bx	;@0304A
@@ -1373,7 +1408,7 @@ L02FF0:	push	ax	;@02FF0
 	add	bx, 10h	;@0305E
 	adc	ax, 0	;@03061
 	mov	cx, es	;@03064
-	db	0E8h, 6, 26h	; call L0566F	;@03066
+	db	0E8h, 6, 26h	; call SET_DESCRIPTOR_BASE	;@03066
 	mov	es, cx	;@03069
 	cmp	word ptr es:[1], 0	;@0306B
 	jne	@@8	;@03071
@@ -1391,11 +1426,11 @@ L02FF0:	push	ax	;@02FF0
 	pop	ax	;@0309B
 	jmp	@@5	;@0309C
 	jmp	@@9	;@0309E
-@@8:	call	L03249	;@030A1
+@@8:	call	CREATE_ALIAS	;@030A1
 	mov	cx, es	;@030A4
-	db	0E8h, 0C6h, 25h	; call L0566F	;@030A6
+	db	0E8h, 0C6h, 25h	; call SET_DESCRIPTOR_BASE	;@030A6
 	mov	es, cx	;@030A9
-	call	L0313E	;@030AB
+	call	COPY_DESCRIPTOR	;@030AB
 	pop	bx	;@030AE
 	pop	ax	;@030AF
 	cmp	byte ptr ds:[0], 53h	;@030B0
@@ -1416,7 +1451,7 @@ L02FF0:	push	ax	;@02FF0
 	adc	ax, 0	;@030DF
 	jmp	@@5	;@030E2
 @@11:	mov	cx, es	;@030E5
-	db	0E8h, 0A8h, 26h	; call L05792	;@030E7
+	db	0E8h, 0A8h, 26h	; call FREE_TASK_SELECTOR	;@030E7
 	pop	es	;@030EA
 	pop	ds	;@030EB
 	pop	si	;@030EC
@@ -1424,12 +1459,14 @@ L02FF0:	push	ax	;@02FF0
 	pop	bx	;@030EE
 	pop	ax	;@030EF
 	ret	;@030F0
-L030F1:	push	ax	;@030F1
+
+; ALLOC_ONE_SELECTOR: one LDT selector allocated (BX), its descriptor cleared.
+ALLOC_ONE_SELECTOR:	push	ax	;@030F1
 	push	bx	;@030F2
 	push	ds	;@030F3
 	push	si	;@030F4
 	mov	ax, 1	;@030F5
-	call	L03460	;@030F8
+	call	ALLOC_SELECTORS	;@030F8
 	cmp	ax, 0	;@030FB
 	jne	@@1	;@030FE
 	shl	bx, 3	;@03100
@@ -1437,7 +1474,7 @@ L030F1:	push	ax	;@030F1
 	push	bx	;@03106
 	push	cx	;@03107
 	mov	cx, bx	;@03108
-	db	0E8h, 83h, 24h	; call L05590	;@0310A
+	db	0E8h, 83h, 24h	; call DESCRIPTOR_ADDRESS	;@0310A
 	pop	cx	;@0310D
 	mov	ax, 0FFFFh	;@0310E
 	mov	bx, 0	;@03111
@@ -1465,7 +1502,9 @@ L030F1:	push	ax	;@030F1
 	pop	bx	;@0313B
 	pop	ax	;@0313C
 	ret	;@0313D
-L0313E:	push	ax	;@0313E
+
+; COPY_DESCRIPTOR: a descriptor copied (its access byte from ES:0).
+COPY_DESCRIPTOR:	push	ax	;@0313E
 	push	bx	;@0313F
 	push	cx	;@03140
 	push	dx	;@03141
@@ -1486,7 +1525,7 @@ L0313E:	push	ax	;@0313E
 	push	es	;@03162
 	push	cx	;@03163
 	mov	cx, ds	;@03164
-	db	0E8h, 27h, 24h	; call L05590	;@03166
+	db	0E8h, 27h, 24h	; call DESCRIPTOR_ADDRESS	;@03166
 	pop	cx	;@03169
 	mov	bx, word ptr [si+2]	;@0316A
 	mov	al, byte ptr [si+4]	;@0316D
@@ -1513,7 +1552,7 @@ L0313E:	push	ax	;@0313E
 	push	cx	;@031A3
 	xor	si, si	;@031A4
 	xor	di, di	;@031A6
-	db	0E8h, 4Ah, 8Ah	; call L0BBF5	;@031A8
+	db	0E8h, 4Ah, 8Ah	; call COPY_BYTES	;@031A8
 	pop	cx	;@031AB
 	mov	dx, ds	;@031AC
 	call	@@6	;@031AE
@@ -1526,7 +1565,7 @@ L0313E:	push	ax	;@0313E
 	push	es	;@031BD
 	push	cx	;@031BE
 	mov	cx, es	;@031BF
-	db	0E8h, 0CCh, 23h	; call L05590	;@031C1
+	db	0E8h, 0CCh, 23h	; call DESCRIPTOR_ADDRESS	;@031C1
 	pop	cx	;@031C4
 	mov	bx, word ptr [bp-9]	;@031C5
 	mov	ax, word ptr [bp-7]	;@031C8
@@ -1543,7 +1582,7 @@ L0313E:	push	ax	;@0313E
 	adc	ax, 0	;@031E3
 	push	cx	;@031E6
 	mov	cx, es	;@031E7
-	db	0E8h, 0A4h, 23h	; call L05590	;@031E9
+	db	0E8h, 0A4h, 23h	; call DESCRIPTOR_ADDRESS	;@031E9
 	pop	cx	;@031EC
 	mov	word ptr [si+2], bx	;@031ED
 	mov	byte ptr [si+4], al	;@031F0
@@ -1574,7 +1613,7 @@ L0313E:	push	ax	;@0313E
 	push	si	;@03225
 	push	cx	;@03226
 	mov	cx, dx	;@03227
-	db	0E8h, 64h, 23h	; call L05590	;@03229
+	db	0E8h, 64h, 23h	; call DESCRIPTOR_ADDRESS	;@03229
 	pop	cx	;@0322C
 	mov	bx, word ptr [si+2]	;@0322D
 	mov	al, byte ptr [si+4]	;@03230
@@ -1589,7 +1628,9 @@ L0313E:	push	ax	;@0313E
 	pop	bx	;@03246
 	pop	ax	;@03247
 	ret	;@03248
-L03249:	push	ax	;@03249
+
+; CREATE_ALIAS: an alias descriptor for the segment ES (the same base and limit).
+CREATE_ALIAS:	push	ax	;@03249
 	push	bx	;@0324A
 	push	si	;@0324B
 	push	di	;@0324C
@@ -1601,7 +1642,7 @@ L03249:	push	ax	;@03249
 	mov	dx, ds	;@03255
 	push	cx	;@03257
 	mov	cx, es	;@03258
-	db	0E8h, 33h, 23h	; call L05590	;@0325A
+	db	0E8h, 33h, 23h	; call DESCRIPTOR_ADDRESS	;@0325A
 	pop	cx	;@0325D
 	mov	bx, word ptr [si+2]	;@0325E
 	mov	al, byte ptr [si+4]	;@03261
@@ -1623,7 +1664,7 @@ L03249:	push	ax	;@03249
 	mov	word ptr [bp-0Ah], ax	;@03293
 	push	cx	;@03296
 	mov	cx, ds	;@03297
-	db	0E8h, 0F4h, 22h	; call L05590	;@03299
+	db	0E8h, 0F4h, 22h	; call DESCRIPTOR_ADDRESS	;@03299
 	pop	cx	;@0329C
 	mov	bx, word ptr [si+2]	;@0329D
 	mov	al, byte ptr [si+4]	;@032A0
@@ -1650,7 +1691,7 @@ L03249:	push	ax	;@03249
 	push	ds	;@032CA
 	push	cx	;@032CB
 	mov	cx, ax	;@032CC
-	db	0E8h, 0BFh, 22h	; call L05590	;@032CE
+	db	0E8h, 0BFh, 22h	; call DESCRIPTOR_ADDRESS	;@032CE
 	pop	cx	;@032D1
 	mov	di, word ptr [si]	;@032D2
 	mov	ds, ax	;@032D4
@@ -1708,20 +1749,23 @@ L03249:	push	ax	;@03249
 	ret	;@0334F
 @@10:	clc	;@03350
 	ret	;@03351
-L03352:	call	L030F1	;@03352
+
+; ALIAS_CODE_TO_DATA, ALIAS_DATA_TO_CODE: a data alias for a code segment, or a code alias for
+; a data one (the selector put in the caller's frame).
+ALIAS_CODE_TO_DATA:	call	ALLOC_ONE_SELECTOR	;@03352
 	mov	word ptr [bp+1Ch], es	;@03355
 	or	word ptr [bp+1Ch], 3	;@03358
-	db	0E8h, 0E2h, 43h	; call L07741	;@0335C
+	db	0E8h, 0E2h, 43h	; call TASK_LDT_DATA	;@0335C
 	push	cx	;@0335F
 	mov	cx, ds	;@03360
-	db	0E8h, 2Bh, 22h	; call L05590	;@03362
+	db	0E8h, 2Bh, 22h	; call DESCRIPTOR_ADDRESS	;@03362
 	pop	cx	;@03365
 	mov	bx, word ptr [si+2]	;@03366
 	mov	al, byte ptr [si+4]	;@03369
 	mov	ah, byte ptr [si+7]	;@0336C
 	push	cx	;@0336F
 	mov	cx, es	;@03370
-	db	0E8h, 1Bh, 22h	; call L05590	;@03372
+	db	0E8h, 1Bh, 22h	; call DESCRIPTOR_ADDRESS	;@03372
 	pop	cx	;@03375
 	mov	word ptr [si+2], bx	;@03376
 	mov	byte ptr [si+4], al	;@03379
@@ -1730,7 +1774,7 @@ L03352:	call	L030F1	;@03352
 	mov	byte ptr [si+5], 0F2h	;@03383
 	mov	byte ptr [si+6], 0	;@03387
 	mov	byte ptr [si+7], 0	;@0338B
-	db	0E8h, 0BEh, 43h	; call L07750	;@0338F
+	db	0E8h, 0BEh, 43h	; call TASK_GDT_ALIAS	;@0338F
 	or	word ptr es:[si], 8000h	;@03392
 	push	cx	;@03397
 	mov	cx, 1	;@03398
@@ -1748,15 +1792,15 @@ L03352:	call	L030F1	;@03352
 	pop	cx	;@033BD
 	mov	ax, word ptr [bp+1Ch]	;@033BE
 	ret	;@033C1
-L033C2:	call	L03352	;@033C2
-	call	L030F1	;@033C5
+ALIAS_DATA_TO_CODE:	call	ALIAS_CODE_TO_DATA	;@033C2
+	call	ALLOC_ONE_SELECTOR	;@033C5
 	mov	word ptr [bp+18h], es	;@033C8
 	or	word ptr [bp+18h], 3	;@033CB
 	push	es	;@033CF
-	db	0E8h, 7Dh, 43h	; call L07750	;@033D0
+	db	0E8h, 7Dh, 43h	; call TASK_GDT_ALIAS	;@033D0
 	push	cx	;@033D3
 	mov	cx, es	;@033D4
-	db	0E8h, 0B7h, 21h	; call L05590	;@033D6
+	db	0E8h, 0B7h, 21h	; call DESCRIPTOR_ADDRESS	;@033D6
 	pop	cx	;@033D9
 	mov	bx, word ptr [si+2]	;@033DA
 	mov	al, byte ptr [si+4]	;@033DD
@@ -1764,7 +1808,7 @@ L033C2:	call	L03352	;@033C2
 	pop	dx	;@033E3
 	push	cx	;@033E4
 	mov	cx, dx	;@033E5
-	db	0E8h, 0A6h, 21h	; call L05590	;@033E7
+	db	0E8h, 0A6h, 21h	; call DESCRIPTOR_ADDRESS	;@033E7
 	pop	cx	;@033EA
 	mov	word ptr [si+2], bx	;@033EB
 	mov	byte ptr [si+4], al	;@033EE
@@ -1773,7 +1817,7 @@ L033C2:	call	L03352	;@033C2
 	mov	byte ptr [si+5], 0F2h	;@033F8
 	mov	byte ptr [si+6], 0	;@033FC
 	mov	byte ptr [si+7], 0	;@03400
-	db	0E8h, 49h, 43h	; call L07750	;@03404
+	db	0E8h, 49h, 43h	; call TASK_GDT_ALIAS	;@03404
 	or	word ptr es:[si], 8000h	;@03407
 	push	cx	;@0340C
 	mov	cx, 1	;@0340D
@@ -1790,13 +1834,13 @@ L033C2:	call	L03352	;@033C2
 	or	word ptr es:[si+6], cx	;@0342E
 	pop	cx	;@03432
 	push	ds	;@03433
-	mov	ds, word ptr cs:L02842+25	;@03434
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@03434
 	mov	ax, word ptr ds:[6Ah]	;@03439
 	pop	ds	;@0343C
 	mov	word ptr [bp+10h], ax	;@0343D
 	shl	ax, 3	;@03440
 	mov	si, ax	;@03443
-	db	0E8h, 8, 43h	; call L07750	;@03445
+	db	0E8h, 8, 43h	; call TASK_GDT_ALIAS	;@03445
 @@1:	sub	si, 8	;@03448
 	test	word ptr es:[si], 8000h	;@0344B
 	je	@@1	;@03450
@@ -1806,14 +1850,16 @@ L033C2:	call	L03352	;@033C2
 	mov	ax, word ptr [bp+1Ch]	;@03459
 	ret	;@0345C
 	db	0, 0, 0	;@0345D
-L03460:	push	ds	;@03460
+
+; ALLOC_SELECTORS: AX consecutive free LDT selectors found (BX the first index); AX 0 when found.
+ALLOC_SELECTORS:	push	ds	;@03460
 	push	si	;@03461
 	push	di	;@03462
 	push	es	;@03463
 	push	cx	;@03464
 	push	dx	;@03465
-	db	0E8h, 0D8h, 42h	; call L07741	;@03466
-	db	0E8h, 0E4h, 42h	; call L07750	;@03469
+	db	0E8h, 0D8h, 42h	; call TASK_LDT_DATA	;@03466
+	db	0E8h, 0E4h, 42h	; call TASK_GDT_ALIAS	;@03469
 	mov	cx, ax	;@0346C
 	push	cx	;@0346E
 	xor	dx, dx	;@0346F
@@ -1822,7 +1868,7 @@ L03460:	push	ds	;@03460
 @@1:	inc	dx	;@03475
 	add	si, 8	;@03476
 	push	ds	;@03479
-	mov	ds, word ptr cs:L02842+25	;@0347A
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0347A
 	mov	ax, word ptr ds:[6Ah]	;@0347F
 	cmp	dx, ax	;@03482
 	pop	ds	;@03484
@@ -1851,7 +1897,7 @@ L03460:	push	ds	;@03460
 	pop	cx	;@034BA
 	push	cx	;@034BB
 @@7:	jmp	@@1	;@034BC
-@@8:	db	0E8h, 75h, 42h	; call L07736	;@034BE
+@@8:	db	0E8h, 75h, 42h	; call TASK_DATA	;@034BE
 	cmp	word ptr ds:[170h], si	;@034C1
 	jae	@@9	;@034C5
 	mov	word ptr ds:[170h], si	;@034C7
@@ -1863,8 +1909,10 @@ L03460:	push	ds	;@03460
 	pop	si	;@034D0
 	pop	ds	;@034D1
 	ret	;@034D2
-L034D3:	mov	ax, 2	;@034D3
-	call	L03460	;@034D6
+
+; ALLOC_SELECTOR_PAIR: two selectors (a pair starting at an even index).
+ALLOC_SELECTOR_PAIR:	mov	ax, 2	;@034D3
+	call	ALLOC_SELECTORS	;@034D6
 	cmp	ax, 0	;@034D9
 	je	@@1	;@034DC
 	ret	;@034DE
@@ -1872,25 +1920,27 @@ L034D3:	mov	ax, 2	;@034D3
 	test	al, 1	;@034E1
 	je	@@3	;@034E3
 	mov	ax, 3	;@034E5
-	call	L03460	;@034E8
+	call	ALLOC_SELECTORS	;@034E8
 	cmp	ax, 0	;@034EB
 	je	@@2	;@034EE
 	ret	;@034F0
 @@2:	inc	bx	;@034F1
 @@3:	xor	ax, ax	;@034F2
 	ret	;@034F4
-L034F5:	push	es	;@034F5
+
+; SEGMENT_TO_DESCRIPTOR: a selector for the real-mode segment given (one per segment, reused).
+SEGMENT_TO_DESCRIPTOR:	push	es	;@034F5
 	push	ds	;@034F6
 	xor	bx, bx	;@034F7
 	mov	ds, bx	;@034F9
 	mov	di, word ptr [bp+20h]	;@034FB
-	db	0E8h, 0C1h, 11h	; call L046C2	;@034FE
+	db	0E8h, 0C1h, 11h	; call IS_RESERVED_SELECTOR	;@034FE
 	cmp	ax, 0	;@03501
 	jne	@@4	;@03504
 	mov	ax, di	;@03506
-	mov	es, word ptr cs:L02842+29	;@03508
-	db	0E8h, 59h, 47h	; call L07C69	;@0350D
-	db	0E8h, 23h, 42h	; call L07736	;@03510
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@03508
+	db	0E8h, 59h, 47h	; call FREE_SEGMENT_PAGES	;@0350D
+	db	0E8h, 23h, 42h	; call TASK_DATA	;@03510
 	mov	si, 188h	;@03513
 	xor	bx, bx	;@03516
 @@1:	cmp	bx, 8	;@03518
@@ -1903,22 +1953,22 @@ L034F5:	push	es	;@034F5
 @@2:	jmp	@@1	;@0352A
 @@3:	xor	ax, ax	;@0352C
 	jmp	@@6	;@0352E
-@@4:	db	0E8h, 53h, 11h	; call L04687	;@03531
+@@4:	db	0E8h, 53h, 11h	; call CHECK_LDT_SELECTOR	;@03531
 	cmp	ax, 0	;@03534
 	je	@@5	;@03537
 	pop	bx	;@03539
 	jmp	@@8	;@0353A
 @@5:	mov	ax, word ptr [bp+20h]	;@0353D
 	shr	ax, 3	;@03540
-	call	L03579	;@03543
+	call	FREE_SELECTOR	;@03543
 @@6:	mov	word ptr [bp+20h], 0	;@03546
 	pop	di	;@0354B
 	mov	bx, di	;@0354C
 	push	ax	;@0354E
-	db	0E8h, 35h, 11h	; call L04687	;@0354F
+	db	0E8h, 35h, 11h	; call CHECK_LDT_SELECTOR	;@0354F
 	cmp	ax, 0	;@03552
 	je	@@7	;@03555
-	db	0E8h, 68h, 11h	; call L046C2	;@03557
+	db	0E8h, 68h, 11h	; call IS_RESERVED_SELECTOR	;@03557
 	cmp	ax, 0	;@0355A
 	je	@@7	;@0355D
 	xor	bx, bx	;@0355F
@@ -1932,7 +1982,9 @@ L034F5:	push	es	;@034F5
 	or	word ptr [bp+22h], 1	;@03573
 @@10:	pop	es	;@03577
 	ret	;@03578
-L03579:	push	bx	;@03579
+
+; FREE_SELECTOR: the selector AX given back (unless it is a system one).
+FREE_SELECTOR:	push	bx	;@03579
 	push	cx	;@0357A
 	push	dx	;@0357B
 	push	si	;@0357C
@@ -1940,7 +1992,7 @@ L03579:	push	bx	;@03579
 	mov	si, ax	;@0357E
 	shl	si, 3	;@03580
 	push	ds	;@03583
-	db	0E8h, 0AFh, 41h	; call L07736	;@03584
+	db	0E8h, 0AFh, 41h	; call TASK_DATA	;@03584
 	mov	bx, word ptr ds:[174h]	;@03587
 	mov	cx, word ptr ds:[176h]	;@0358B
 	and	bx, -8	;@0358F
@@ -1973,7 +2025,7 @@ L03579:	push	bx	;@03579
 	jne	@@5	;@035D9
 	jmp	@@9	;@035DB
 @@5:	push	ds	;@035DE
-	db	0E8h, 54h, 41h	; call L07736	;@035DF
+	db	0E8h, 54h, 41h	; call TASK_DATA	;@035DF
 	mov	cx, word ptr ds:[170h]	;@035E2
 	shr	cx, 3	;@035E6
 	add	cx, 1	;@035E9
@@ -1982,7 +2034,7 @@ L03579:	push	bx	;@03579
 @@6:	add	di, 8	;@035EF
 	push	ds	;@035F2
 	push	ax	;@035F3
-	mov	ds, word ptr cs:L02842+25	;@035F4
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@035F4
 	mov	ax, word ptr ds:[6Ah]	;@035F9
 	shl	ax, 3	;@035FC
 	cmp	di, ax	;@035FF
@@ -1999,11 +2051,11 @@ L03579:	push	bx	;@03579
 	push	ax	;@0361B
 	mov	ax, di	;@0361C
 	shr	ax, 3	;@0361E
-	call	L03579	;@03621
+	call	FREE_SELECTOR	;@03621
 	pop	ax	;@03624
 @@8:	loop	@@6	;@03625
 @@9:	push	ds	;@03627
-	db	0E8h, 0Bh, 41h	; call L07736	;@03628
+	db	0E8h, 0Bh, 41h	; call TASK_DATA	;@03628
 	cmp	word ptr ds:[170h], si	;@0362B
 	jne	@@10	;@0362F
 	dec	word ptr ds:[170h]	;@03631
@@ -2024,11 +2076,11 @@ L03579:	push	bx	;@03579
 	mov	ah, byte ptr [si+7]	;@0365A
 	push	cx	;@0365D
 	mov	cl, 4	;@0365E
-	db	0E8h, 0E0h, 84h	; call L0BB43	;@03660
+	db	0E8h, 0E0h, 84h	; call SHR_32_B	;@03660
 	pop	cx	;@03663
-	call	L036B2	;@03664
+	call	FREE_SELECTOR_NOTIFY	;@03664
 	jmp	@@12	;@03667
-@@11:	call	L036F7	;@0366A
+@@11:	call	FREE_SEGMENT_MEMORY	;@0366A
 @@12:	mov	cx, word ptr es:[si+6]	;@0366D
 	and	cx, 1FFFh	;@03671
 	push	cx	;@03675
@@ -2040,7 +2092,7 @@ L03579:	push	bx	;@03579
 	loop	@@13	;@03683
 	pop	si	;@03685
 	push	ds	;@03686
-	db	0E8h, 0ACh, 40h	; call L07736	;@03687
+	db	0E8h, 0ACh, 40h	; call TASK_DATA	;@03687
 	cmp	word ptr ds:[170h], si	;@0368A
 	jne	@@14	;@0368E
 	dec	word ptr ds:[170h]	;@03690
@@ -2060,39 +2112,43 @@ L03579:	push	bx	;@03579
 	pop	cx	;@036AF
 	pop	bx	;@036B0
 	ret	;@036B1
-L036B2:	cmp	bx, 0	;@036B2
+
+; FREE_SELECTOR_NOTIFY: the base told that the selector BX is freed (request 17h).
+FREE_SELECTOR_NOTIFY:	cmp	bx, 0	;@036B2
 	jne	@@1	;@036B5
 	ret	;@036B7
 @@1:	push	es	;@036B8
 	push	ax	;@036B9
 	push	di	;@036BA
 	push	bx	;@036BB
-	mov	es, word ptr cs:L02842+29	;@036BC
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@036BC
 	mov	al, 5	;@036C1
-	db	0E8h, 5Dh, 7Fh	; call L0B623	;@036C3
+	db	0E8h, 5Dh, 7Fh	; call GET_PACKET	;@036C3
 	mov	word ptr es:[di+6], 4	;@036C6
 	mov	word ptr es:[di+8], 17h	;@036CC
 	pop	word ptr es:[di+0Eh]	;@036D2
 	mov	word ptr es:[di+0Ah], 4900h	;@036D6
-	db	0E8h, 0DCh, 7Eh	; call L0B5BB	;@036DC
+	db	0E8h, 0DCh, 7Eh	; call SEND_AND_WAIT	;@036DC
 	test	word ptr es:[di+16h], 1	;@036DF
 	jne	@@2	;@036E5
 	xor	ax, ax	;@036E7
 	jmp	@@3	;@036E9
 @@2:	mov	ax, word ptr es:[di+0Ah]	;@036EC
-@@3:	db	0E8h, 0D5h, 7Fh	; call L0B6C8	;@036F0
+@@3:	db	0E8h, 0D5h, 7Fh	; call RELEASE_PACKET	;@036F0
 	pop	di	;@036F3
 	pop	ax	;@036F4
 	pop	es	;@036F5
 	ret	;@036F6
-L036F7:	push	bx	;@036F7
+
+; FREE_SEGMENT_MEMORY: the memory of the descriptor at SI given back.
+FREE_SEGMENT_MEMORY:	push	bx	;@036F7
 	push	cx	;@036F8
 	push	dx	;@036F9
 	push	es	;@036FA
 	mov	bx, word ptr [si+2]	;@036FB
 	mov	al, byte ptr [si+4]	;@036FE
 	mov	ah, byte ptr [si+7]	;@03701
-	call	L02D56	;@03704
+	call	FREE_LINEAR	;@03704
 	xor	ax, ax	;@03707
 	pop	es	;@03709
 	pop	dx	;@0370A
@@ -2117,11 +2173,11 @@ L036F7:	push	bx	;@036F7
 	adc	ax, cx	;@0372B
 	push	cx	;@0372D
 	mov	cl, 4	;@0372E
-	db	0E8h, 10h, 84h	; call L0BB43	;@03730
+	db	0E8h, 10h, 84h	; call SHR_32_B	;@03730
 	pop	cx	;@03733
 	push	ax	;@03734
 	push	bx	;@03735
-	db	0E8h, 10h, 25h	; call L05C49	;@03736
+	db	0E8h, 10h, 25h	; call GET_DOS_BLOCK	;@03736
 	add	bx, 1	;@03739
 	adc	ax, 0	;@0373C
 	pop	dx	;@0373F
@@ -2140,7 +2196,9 @@ L036F7:	push	bx	;@036F7
 	mov	sp, bp	;@03754
 	pop	bp	;@03756
 	ret	;@03757
-L03758:	push	bp	;@03758
+
+; MAKE_SELECTOR: a selector for the descriptor index and privilege level given.
+MAKE_SELECTOR:	push	bp	;@03758
 	mov	bp, sp	;@03759
 	push	ds	;@0375B
 	push	si	;@0375C
@@ -2155,8 +2213,8 @@ L03758:	push	bp	;@03758
 	shl	ax, 2	;@03771
 	or	ax, bx	;@03774
 	push	ax	;@03776
-	db	0E8h, 0C7h, 3Fh	; call L07741	;@03777
-	db	0E8h, 0D3h, 3Fh	; call L07750	;@0377A
+	db	0E8h, 0C7h, 3Fh	; call TASK_LDT_DATA	;@03777
+	db	0E8h, 0D3h, 3Fh	; call TASK_GDT_ALIAS	;@0377A
 	mov	si, word ptr [bp+12h]	;@0377D
 	shl	si, 3	;@03780
 	mov	cx, 4	;@03783
@@ -2169,7 +2227,7 @@ L03758:	push	bp	;@03758
 	shl	si, 3	;@03795
 	mov	bx, word ptr [bp+8]	;@03798
 	mov	ax, word ptr [bp+0Ah]	;@0379B
-	db	0E8h, 64h, 0Eh	; call L04605	;@0379E
+	db	0E8h, 64h, 0Eh	; call SET_SEGMENT_SIZE	;@0379E
 	mov	bx, word ptr [bp+0Ch]	;@037A1
 	mov	ax, word ptr [bp+0Eh]	;@037A4
 	mov	word ptr [si+2], bx	;@037A7
@@ -2246,7 +2304,7 @@ L03758:	push	bp	;@03758
 	and	word ptr es:[si+6], 7FFFh	;@03868
 	or	word ptr es:[si+6], cx	;@0386E
 	pop	cx	;@03872
-@@3:	db	0E8h, 0C0h, 3Eh	; call L07736	;@03873
+@@3:	db	0E8h, 0C0h, 3Eh	; call TASK_DATA	;@03873
 	cmp	word ptr ds:[170h], si	;@03876
 	jae	@@4	;@0387A
 	mov	word ptr ds:[170h], si	;@0387C
@@ -2257,7 +2315,9 @@ L03758:	push	bp	;@03758
 	pop	ds	;@03886
 	pop	bp	;@03887
 	ret	10h	;@03888
-L0388B:	push	si	;@0388B
+
+; DESCRIPTOR_CHAIN: the descriptor chained to the one AX (its link in +6).
+DESCRIPTOR_CHAIN:	push	si	;@0388B
 	push	di	;@0388C
 	push	bx	;@0388D
 	push	cx	;@0388E
@@ -2311,14 +2371,16 @@ L0388B:	push	si	;@0388B
 	pop	di	;@03908
 	pop	si	;@03909
 	ret	;@0390A
-L0390B:	push	cx	;@0390B
+
+; COUNT_FREE_SELECTORS: the number of free LDT selectors.
+COUNT_FREE_SELECTORS:	push	cx	;@0390B
 	push	si	;@0390C
 	push	di	;@0390D
 	push	bp	;@0390E
 	mov	bp, sp	;@0390F
 	sub	sp, 2	;@03911
 	push	ds	;@03914
-	db	0E8h, 1Eh, 3Eh	; call L07736	;@03915
+	db	0E8h, 1Eh, 3Eh	; call TASK_DATA	;@03915
 	mov	cx, word ptr ds:[170h]	;@03918
 	shr	cx, 3	;@0391C
 	add	cx, 1	;@0391F
@@ -2361,7 +2423,7 @@ L0390B:	push	cx	;@0390B
 	push	ax	;@0397B
 	push	bx	;@0397C
 	xchg	di, si	;@0397D
-	db	0E8h, 33h, 1Ch	; call L055B5	;@0397F
+	db	0E8h, 33h, 1Ch	; call DESCRIPTOR_LIMIT	;@0397F
 	xchg	di, si	;@03982
 	pop	dx	;@03984
 	pop	cx	;@03985
@@ -2388,9 +2450,11 @@ L0390B:	push	cx	;@0390B
 	pop	si	;@039AC
 	pop	cx	;@039AD
 	ret	;@039AE
-L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
+
+; MAP_PHYSICAL: physical memory mapped into linear space.
+MAP_PHYSICAL:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	al, 4	;@039B2
-	db	0E8h, 59h, 81h	; call L0BB10	;@039B4
+	db	0E8h, 59h, 81h	; call SHL_32	;@039B4
 	mov	cx, word ptr [bp+20h]	;@039B7
 	call	@@2	;@039BA
 	cmp	ax, 0	;@039BD
@@ -2400,7 +2464,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	bx, dx	;@039C5
 	push	cx	;@039C7
 	mov	cl, 4	;@039C8
-	db	0E8h, 76h, 81h	; call L0BB43	;@039CA
+	db	0E8h, 76h, 81h	; call SHR_32_B	;@039CA
 	pop	cx	;@039CD
 	pop	ax	;@039CE
 @@1:	ret	;@039CF
@@ -2416,7 +2480,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	test	ax, 8000h	;@039E0
 	je	@@4	;@039E3
 	mov	ax, 8	;@039E5
-@@3:	db	0E8h, 0D6h, 20h	; call L05AC1	;@039E8
+@@3:	db	0E8h, 0D6h, 20h	; call GDT_ENTRY_ABOVE_BASE	;@039E8
 	mov	cx, ax	;@039EB
 	mov	dx, bx	;@039ED
 	jmp	@@31	;@039EF
@@ -2435,7 +2499,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	ax, 1Ah	;@03A0F
 	jmp	@@3	;@03A12
 @@6:	mov	di, cx	;@03A14
-	db	0E8h, 6Eh, 0Ch	; call L04687	;@03A16
+	db	0E8h, 6Eh, 0Ch	; call CHECK_LDT_SELECTOR	;@03A16
 	cmp	ax, 0	;@03A19
 	je	@@7	;@03A1C
 	jmp	@@3	;@03A1E
@@ -2462,7 +2526,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	ah, byte ptr [si+7]	;@03A5F
 	mov	word ptr [bp-0Ch], bx	;@03A62
 	mov	word ptr [bp-0Ah], ax	;@03A65
-	db	0E8h, 4Ah, 1Bh	; call L055B5	;@03A68
+	db	0E8h, 4Ah, 1Bh	; call DESCRIPTOR_LIMIT	;@03A68
 	cmp	ax, word ptr [bp-2]	;@03A6B
 	jne	@@10	;@03A6E
 	cmp	bx, word ptr [bp-4]	;@03A70
@@ -2471,7 +2535,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	jmp	@@31	;@03A77
 @@11:	jae	@@12	;@03A7A
 	jmp	@@16	;@03A7C
-@@12:	call	L0390B	;@03A7F
+@@12:	call	COUNT_FREE_SELECTORS	;@03A7F
 	cmp	ax, word ptr [bp-2]	;@03A82
 	jne	@@13	;@03A85
 	cmp	bx, word ptr [bp-4]	;@03A87
@@ -2480,8 +2544,8 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	jmp	@@31	;@03A8F
 @@14:	mov	bx, word ptr [bp-4]	;@03A92
 	mov	ax, word ptr [bp-2]	;@03A95
-	db	0E8h, 6Ah, 0Bh	; call L04605	;@03A98
-	db	0E8h, 17h, 1Bh	; call L055B5	;@03A9B
+	db	0E8h, 6Ah, 0Bh	; call SET_SEGMENT_SIZE	;@03A98
+	db	0E8h, 17h, 1Bh	; call DESCRIPTOR_LIMIT	;@03A9B
 	mov	word ptr [bp-4], bx	;@03A9E
 	mov	word ptr [bp-2], ax	;@03AA1
 	test	word ptr es:[si+6], 8000h	;@03AA4
@@ -2490,7 +2554,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	ax, word ptr [bp-0Ah]	;@03AAF
 	mov	cx, word ptr [bp-2]	;@03AB2
 	mov	dx, word ptr [bp-4]	;@03AB5
-	call	L02ED0	;@03AB8
+	call	RESIZE_LINEAR	;@03AB8
 @@15:	jmp	@@30	;@03ABB
 @@16:	test	word ptr es:[si+6], 8000h	;@03ABE
 	je	@@17	;@03AC4
@@ -2499,12 +2563,12 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	ax, word ptr [bp-0Ah]	;@03ACC
 	mov	cx, word ptr [bp-2]	;@03ACF
 	mov	dx, word ptr [bp-4]	;@03AD2
-	call	L02ED0	;@03AD5
+	call	RESIZE_LINEAR	;@03AD5
 	cmp	ax, 0	;@03AD8
 	jne	@@18	;@03ADB
 	mov	bx, word ptr [bp-4]	;@03ADD
 	mov	ax, word ptr [bp-2]	;@03AE0
-	db	0E8h, 1Fh, 0Bh	; call L04605	;@03AE3
+	db	0E8h, 1Fh, 0Bh	; call SET_SEGMENT_SIZE	;@03AE3
 	xor	ax, ax	;@03AE6
 	jmp	@@19	;@03AE8
 @@18:	pop	bx	;@03AEB
@@ -2529,7 +2593,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	push	ax	;@03B17
 	push	bx	;@03B18
 	xchg	di, si	;@03B19
-	db	0E8h, 97h, 1Ah	; call L055B5	;@03B1B
+	db	0E8h, 97h, 1Ah	; call DESCRIPTOR_LIMIT	;@03B1B
 	xchg	di, si	;@03B1E
 	pop	dx	;@03B20
 	pop	cx	;@03B21
@@ -2543,7 +2607,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	jmp	@@31	;@03B33
 @@22:	mov	bx, word ptr [bp-4]	;@03B36
 	mov	ax, word ptr [bp-2]	;@03B39
-	db	0E8h, 0C6h, 0Ah	; call L04605	;@03B3C
+	db	0E8h, 0C6h, 0Ah	; call SET_SEGMENT_SIZE	;@03B3C
 	xor	ax, ax	;@03B3F
 	jmp	@@31	;@03B41
 @@23:	test	word ptr es:[si+6], 8000h	;@03B44
@@ -2560,24 +2624,24 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	word ptr [bp-2], ax	;@03B66
 	push	cx	;@03B69
 	mov	cl, 4	;@03B6A
-	db	0E8h, 0D4h, 7Fh	; call L0BB43	;@03B6C
+	db	0E8h, 0D4h, 7Fh	; call SHR_32_B	;@03B6C
 	pop	cx	;@03B6F
 	cmp	ax, 0	;@03B70
 	je	@@26	;@03B73
 @@25:	mov	ax, 1Ah	;@03B75
 	jmp	@@31	;@03B78
 @@26:	mov	word ptr [bp-0Eh], bx	;@03B7B
-	mov	es, word ptr cs:L02842+29	;@03B7E
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@03B7E
 	mov	bx, word ptr [si+2]	;@03B83
 	mov	al, byte ptr [si+4]	;@03B86
 	mov	ah, byte ptr [si+7]	;@03B89
 	push	cx	;@03B8C
 	mov	cl, 4	;@03B8D
-	db	0E8h, 0B1h, 7Fh	; call L0BB43	;@03B8F
+	db	0E8h, 0B1h, 7Fh	; call SHR_32_B	;@03B8F
 	pop	cx	;@03B92
 	push	di	;@03B93
 	mov	al, 5	;@03B94
-	db	0E8h, 8Ah, 7Ah	; call L0B623	;@03B96
+	db	0E8h, 8Ah, 7Ah	; call GET_PACKET	;@03B96
 	mov	word ptr es:[di+6], 4	;@03B99
 	mov	word ptr es:[di+8], 17h	;@03B9F
 	mov	ax, bx	;@03BA5
@@ -2585,14 +2649,14 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	word ptr es:[di+0Ah], 4A00h	;@03BAB
 	mov	ax, word ptr [bp-0Eh]	;@03BB1
 	mov	word ptr es:[di+0Ch], ax	;@03BB4
-	db	0E8h, 0, 7Ah	; call L0B5BB	;@03BB8
+	db	0E8h, 0, 7Ah	; call SEND_AND_WAIT	;@03BB8
 	test	word ptr es:[di+16h], 1	;@03BBB
 	jne	@@27	;@03BC1
 	xor	ax, ax	;@03BC3
 	jmp	@@28	;@03BC5
 @@27:	mov	cx, word ptr es:[di+0Ch]	;@03BC8
 	mov	ax, word ptr es:[di+0Ah]	;@03BCC
-@@28:	db	0E8h, 0F5h, 7Ah	; call L0B6C8	;@03BD0
+@@28:	db	0E8h, 0F5h, 7Ah	; call RELEASE_PACKET	;@03BD0
 	pop	di	;@03BD3
 	cmp	ax, 0	;@03BD4
 	je	@@29	;@03BD7
@@ -2600,7 +2664,7 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	mov	bx, cx	;@03BDA
 	xor	ax, ax	;@03BDC
 	mov	al, 4	;@03BDE
-	db	0E8h, 2Dh, 7Fh	; call L0BB10	;@03BE0
+	db	0E8h, 2Dh, 7Fh	; call SHL_32	;@03BE0
 	mov	cx, ax	;@03BE3
 	mov	dx, bx	;@03BE5
 	pop	ax	;@03BE7
@@ -2608,15 +2672,15 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	jmp	@@30	;@03BEB
 @@29:	xor	ax, ax	;@03BEE
 	mov	al, 4	;@03BF0
-	db	0E8h, 1Bh, 7Fh	; call L0BB10	;@03BF2
+	db	0E8h, 1Bh, 7Fh	; call SHL_32	;@03BF2
 	mov	word ptr es:[si+2], ax	;@03BF5
 	mov	word ptr es:[si+4], bx	;@03BF9
-	db	0E8h, 5, 0Ah	; call L04605	;@03BFD
+	db	0E8h, 5, 0Ah	; call SET_SEGMENT_SIZE	;@03BFD
 @@30:	xor	ax, ax	;@03C00
 @@31:	push	ax	;@03C02
 	mov	ax, si	;@03C03
 	shr	ax, 3	;@03C05
-	call	L0388B	;@03C08
+	call	DESCRIPTOR_CHAIN	;@03C08
 	pop	ax	;@03C0B
 	mov	sp, bp	;@03C0C
 	pop	bp	;@03C0E
@@ -2625,7 +2689,9 @@ L039AF:	mov	bx, word ptr [bp+18h]	;@039AF
 	pop	es	;@03C11
 	pop	ds	;@03C12
 	ret	;@03C13
-L03C14:	clc	;@03C14
+
+; CHECK_SIZE_LIMIT: carry when AX:BX is beyond what a segment can hold.
+CHECK_SIZE_LIMIT:	clc	;@03C14
 	cmp	bx, 0	;@03C15
 	db	75h, 0Eh	; jne @@2	;@03C18
 	cmp	ax, 1	;@03C1A
@@ -2638,11 +2704,13 @@ L03C14:	clc	;@03C14
 	je	@@4	;@03C2B
 @@3:	stc	;@03C2D
 @@4:	ret	;@03C2E
-L03C2F:	push	si	;@03C2F
+
+; ALLOC_SEGMENT: a selector and memory for a new segment of AX:BX bytes.
+ALLOC_SEGMENT:	push	si	;@03C2F
 	mov	cx, ax	;@03C30
 	mov	dx, bx	;@03C32
 	mov	ax, 1	;@03C34
-	call	L03460	;@03C37
+	call	ALLOC_SELECTORS	;@03C37
 	cmp	ax, 0	;@03C3A
 	je	@@1	;@03C3D
 	xor	cx, cx	;@03C3F
@@ -2652,17 +2720,19 @@ L03C2F:	push	si	;@03C2F
 	mov	ax, cx	;@03C48
 	mov	bx, dx	;@03C4A
 	mov	cx, word ptr [bp+22h]	;@03C4C
-	call	L03C54	;@03C4F
+	call	ALLOC_MEMORY	;@03C4F
 @@2:	pop	si	;@03C52
 	ret	;@03C53
-L03C54:	push	ds	;@03C54
+
+; ALLOC_MEMORY: AX:BX bytes allocated (rounded to paragraphs).
+ALLOC_MEMORY:	push	ds	;@03C54
 	push	es	;@03C55
 	push	di	;@03C56
 	push	bp	;@03C57
 	mov	bp, sp	;@03C58
 	sub	sp, 8	;@03C5A
 	mov	word ptr [bp-8], cx	;@03C5D
-	mov	es, word ptr cs:L02842+29	;@03C60
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@03C60
 	test	ax, 0FFF0h	;@03C65
 	jne	@@1	;@03C68
 	add	bx, 0Fh	;@03C6A
@@ -2672,20 +2742,20 @@ L03C54:	push	ds	;@03C54
 	mov	word ptr [bp-2], ax	;@03C76
 	push	cx	;@03C79
 	mov	cl, 4	;@03C7A
-	db	0E8h, 0C4h, 7Eh	; call L0BB43	;@03C7C
+	db	0E8h, 0C4h, 7Eh	; call SHR_32_B	;@03C7C
 	pop	cx	;@03C7F
 	cmp	ax, 0	;@03C80
 	je	@@2	;@03C83
 @@1:	mov	bx, 0FFFFh	;@03C85
 @@2:	mov	al, 5	;@03C88
-	db	0E8h, 96h, 79h	; call L0B623	;@03C8A
+	db	0E8h, 96h, 79h	; call GET_PACKET	;@03C8A
 	mov	word ptr es:[di+6], 4	;@03C8D
 	mov	word ptr es:[di+8], 3	;@03C93
 	mov	word ptr es:[di+0Ah], 4800h	;@03C99
 	mov	word ptr es:[di+0Ch], bx	;@03C9F
 	mov	ax, word ptr [bp-8]	;@03CA3
 	mov	word ptr es:[di+16h], ax	;@03CA6
-	db	0E8h, 0Eh, 79h	; call L0B5BB	;@03CAA
+	db	0E8h, 0Eh, 79h	; call SEND_AND_WAIT	;@03CAA
 	test	word ptr es:[di+16h], 1	;@03CAD
 	jne	@@3	;@03CB3
 	xor	ax, ax	;@03CB5
@@ -2693,19 +2763,19 @@ L03C54:	push	ds	;@03C54
 	jmp	@@4	;@03CBB
 @@3:	mov	ax, word ptr es:[di+0Ah]	;@03CBE
 	mov	bx, word ptr es:[di+0Ch]	;@03CC2
-@@4:	db	0E8h, 0FFh, 79h	; call L0B6C8	;@03CC6
+@@4:	db	0E8h, 0FFh, 79h	; call RELEASE_PACKET	;@03CC6
 	cmp	ax, 0	;@03CC9
 	je	@@5	;@03CCC
 	push	ax	;@03CCE
 	mov	al, 4	;@03CCF
-	db	0E8h, 3Ch, 7Eh	; call L0BB10	;@03CD1
+	db	0E8h, 3Ch, 7Eh	; call SHL_32	;@03CD1
 	mov	cx, ax	;@03CD4
 	mov	dx, bx	;@03CD6
 	pop	ax	;@03CD8
 	jmp	@@6	;@03CD9
 @@5:	mov	word ptr [bp-6], bx	;@03CDC
 	mov	al, 4	;@03CDF
-	db	0E8h, 2Ch, 7Eh	; call L0BB10	;@03CE1
+	db	0E8h, 2Ch, 7Eh	; call SHL_32	;@03CE1
 	push	si	;@03CE4
 	push	0FFFFh	;@03CE5
 	push	ax	;@03CE7
@@ -2716,13 +2786,13 @@ L03C54:	push	ds	;@03C54
 	push	bx	;@03CF0
 	push	92h	;@03CF1
 	push	si	;@03CF4
-	call	L03758	;@03CF5
+	call	MAKE_SELECTOR	;@03CF5
 	push	ax	;@03CF8
 	push	cx	;@03CF9
 	mov	cx, ax	;@03CFA
-	db	0E8h, 91h, 18h	; call L05590	;@03CFC
+	db	0E8h, 91h, 18h	; call DESCRIPTOR_ADDRESS	;@03CFC
 	pop	cx	;@03CFF
-	db	0E8h, 4Dh, 3Ah	; call L07750	;@03D00
+	db	0E8h, 4Dh, 3Ah	; call TASK_GDT_ALIAS	;@03D00
 	push	cx	;@03D03
 	mov	cx, 1	;@03D04
 	and	cx, 1	;@03D07
@@ -2743,7 +2813,9 @@ L03C54:	push	ds	;@03C54
 	pop	es	;@03D2E
 	pop	ds	;@03D2F
 	ret	;@03D30
-L03D31:	push	ds	;@03D31
+
+; ALLOC_DOS_MEMORY: a block of conventional memory with a selector for it.
+ALLOC_DOS_MEMORY:	push	ds	;@03D31
 	push	es	;@03D32
 	push	si	;@03D33
 	push	di	;@03D34
@@ -2754,7 +2826,7 @@ L03D31:	push	ds	;@03D31
 @@1:	push	ax	;@03D40
 	push	bx	;@03D41
 	mov	ax, 1	;@03D42
-	call	L03460	;@03D45
+	call	ALLOC_SELECTORS	;@03D45
 	cmp	ax, 0	;@03D48
 	je	@@2	;@03D4B
 	add	sp, 8	;@03D4D
@@ -2774,17 +2846,17 @@ L03D31:	push	ds	;@03D31
 	mov	bx, dx	;@03D62
 	push	cx	;@03D64
 	mov	cl, 4	;@03D65
-	db	0E8h, 0D9h, 7Dh	; call L0BB43	;@03D67
+	db	0E8h, 0D9h, 7Dh	; call SHR_32_B	;@03D67
 	pop	cx	;@03D6A
 	mov	di, bx	;@03D6B
 	push	92h	;@03D6D
 	push	si	;@03D70
-	call	L03758	;@03D71
+	call	MAKE_SELECTOR	;@03D71
 	push	cx	;@03D74
 	mov	cx, ax	;@03D75
-	db	0E8h, 16h, 18h	; call L05590	;@03D77
+	db	0E8h, 16h, 18h	; call DESCRIPTOR_ADDRESS	;@03D77
 	pop	cx	;@03D7A
-	db	0E8h, 0D2h, 39h	; call L07750	;@03D7B
+	db	0E8h, 0D2h, 39h	; call TASK_GDT_ALIAS	;@03D7B
 	mov	cx, ax	;@03D7E
 	push	cx	;@03D80
 	mov	cx, 1	;@03D81
@@ -2818,22 +2890,22 @@ L03D31:	push	ds	;@03D31
 	jne	@@5	;@03DC2
 	mov	ax, word ptr [bp+14h]	;@03DC4
 	mov	bx, word ptr [bp+10h]	;@03DC7
-	call	L03FE4	;@03DCA
+	call	ALLOC_SEGMENT_2	;@03DCA
 	cmp	ax, 0	;@03DCD
 	je	@@4	;@03DD0
-	db	0E8h, 0ECh, 1Ch	; call L05AC1	;@03DD2
+	db	0E8h, 0ECh, 1Ch	; call GDT_ENTRY_ABOVE_BASE	;@03DD2
 	mov	word ptr [bp+14h], cx	;@03DD5
 	mov	word ptr [bp+10h], dx	;@03DD8
 @@4:	jmp	@@15	;@03DDB
 @@5:	cmp	al, 1	;@03DDE
 	jne	@@6	;@03DE0
-	call	L0406B	;@03DE2
+	call	SET_DESCRIPTOR	;@03DE2
 	jmp	@@15	;@03DE5
 @@6:	cmp	al, 2	;@03DE8
 	jne	@@9	;@03DEA
 	mov	ax, word ptr [bp+14h]	;@03DEC
 	mov	bx, word ptr [bp+10h]	;@03DEF
-	call	L03C2F	;@03DF2
+	call	ALLOC_SEGMENT	;@03DF2
 	cmp	ax, 0	;@03DF5
 	je	@@7	;@03DF8
 	mov	word ptr [bp+14h], cx	;@03DFA
@@ -2847,7 +2919,7 @@ L03D31:	push	ds	;@03D31
 	mov	bx, word ptr [bp+10h]	;@03E10
 	mov	cx, word ptr [bp+8]	;@03E13
 	mov	dx, word ptr [bp+18h]	;@03E16
-	call	L03D31	;@03E19
+	call	ALLOC_DOS_MEMORY	;@03E19
 	cmp	ax, 0	;@03E1C
 	jne	@@10	;@03E1F
 	mov	word ptr [bp+18h], cx	;@03E21
@@ -2861,7 +2933,7 @@ L03D31:	push	ds	;@03D31
 	jmp	@@15	;@03E37
 @@12:	cmp	al, 5	;@03E3A
 	jne	@@13	;@03E3C
-	call	L040F4	;@03E3E
+	call	GET_DESCRIPTOR	;@03E3E
 	jmp	@@15	;@03E41
 @@13:	cmp	al, 6	;@03E44
 	jne	@@14	;@03E46
@@ -2879,7 +2951,7 @@ L03D31:	push	ds	;@03D31
 	mov	word ptr [bp+1Ch], ax	;@03E66
 	ret	;@03E69
 @@17:	push	ds	;@03E6A
-	db	0E8h, 0C8h, 38h	; call L07736	;@03E6B
+	db	0E8h, 0C8h, 38h	; call TASK_DATA	;@03E6B
 	mov	si, 188h	;@03E6E
 	mov	bx, 0	;@03E71
 @@18:	cmp	bx, 8	;@03E74
@@ -2891,13 +2963,13 @@ L03D31:	push	ds	;@03D31
 @@19:	jmp	@@23	;@03E83
 @@20:	push	bx	;@03E86
 	mov	cx, 1	;@03E87
-	db	0E8h, 0A3h, 3Dh	; call L07C30	;@03E8A
+	db	0E8h, 0A3h, 3Dh	; call FIND_FREE_GDT	;@03E8A
 	jb	@@23	;@03E8D
 	or	ax, 3	;@03E8F
 	push	ax	;@03E92
 	xor	ax, ax	;@03E93
 	mov	bx, word ptr [bp+14h]	;@03E95
-	db	0E8h, 6Ah, 1Dh	; call L05C05	;@03E98
+	db	0E8h, 6Ah, 1Dh	; call TRACE_FREE	;@03E98
 	cmp	ax, 0	;@03E9B
 	je	@@21	;@03E9E
 	add	sp, 4	;@03EA0
@@ -2905,11 +2977,11 @@ L03D31:	push	ds	;@03D31
 @@21:	pop	ax	;@03EA5
 	pop	bx	;@03EA6
 	push	ax	;@03EA7
-	db	0E8h, 8Bh, 38h	; call L07736	;@03EA8
+	db	0E8h, 8Bh, 38h	; call TASK_DATA	;@03EA8
 	mov	word ptr [bx+188h], ax	;@03EAB
 	push	cx	;@03EAF
 	mov	cx, ax	;@03EB0
-	db	0E8h, 0DBh, 16h	; call L05590	;@03EB2
+	db	0E8h, 0DBh, 16h	; call DESCRIPTOR_ADDRESS	;@03EB2
 	pop	cx	;@03EB5
 	mov	ax, cx	;@03EB6
 	mov	bx, dx	;@03EB8
@@ -2940,8 +3012,10 @@ L03D31:	push	ds	;@03D31
 @@23:	or	word ptr [bp+22h], 1	;@03EEC
 	mov	ax, 1	;@03EF0
 	jmp	@@22	;@03EF3
-@@24:	db	0E9h, 0AAh, 28h	; jmp L067A2	;@03EF5
-L03EF8:	push	bp	;@03EF8
+@@24:	db	0E9h, 0AAh, 28h	; jmp DOS_INT21_1	;@03EF5
+
+; CALL_REAL_MODE: a real-mode routine called with the caller's registers.
+CALL_REAL_MODE:	push	bp	;@03EF8
 	mov	bp, sp	;@03EF9
 	push	es	;@03EFB
 	push	ds	;@03EFC
@@ -2964,14 +3038,14 @@ L03EF8:	push	bp	;@03EF8
 	push	word ptr [bp+0Ah]	;@03F24
 	push	9Ah	;@03F27
 	push	word ptr [bp+8]	;@03F2A
-	call	L03758	;@03F2D
-	call	L03758	;@03F30
+	call	MAKE_SELECTOR	;@03F2D
+	call	MAKE_SELECTOR	;@03F30
 	mov	bx, ax	;@03F33
 	push	cx	;@03F35
 	mov	cx, ax	;@03F36
-	db	0E8h, 55h, 16h	; call L05590	;@03F38
+	db	0E8h, 55h, 16h	; call DESCRIPTOR_ADDRESS	;@03F38
 	pop	cx	;@03F3B
-	db	0E8h, 11h, 38h	; call L07750	;@03F3C
+	db	0E8h, 11h, 38h	; call TASK_GDT_ALIAS	;@03F3C
 	mov	cx, ax	;@03F3F
 	shr	cx, 3	;@03F41
 	inc	cx	;@03F44
@@ -2998,19 +3072,19 @@ L03EF8:	push	bp	;@03EF8
 	push	ds	;@03F81
 	push	es	;@03F82
 	mov	ax, word ptr [bp+18h]	;@03F83
-	call	L046EB	;@03F86
+	call	RETURN_ZERO_AX	;@03F86
 	jae	@@1	;@03F89
 	mov	ax, 1Ch	;@03F8B
 	jmp	@@4	;@03F8E
 @@1:	mov	si, ax	;@03F91
-	call	L034D3	;@03F93
+	call	ALLOC_SELECTOR_PAIR	;@03F93
 	cmp	ax, 0	;@03F96
 	je	@@2	;@03F99
 	jmp	@@4	;@03F9B
 @@2:	push	bx	;@03F9E
 	mov	ax, word ptr [bp+14h]	;@03F9F
 	mov	bx, word ptr [bp+10h]	;@03FA2
-	db	0E8h, 39h, 1Bh	; call L05AE1	;@03FA5
+	db	0E8h, 39h, 1Bh	; call ALLOC_PAGES	;@03FA5
 	cmp	ax, 0	;@03FA8
 	je	@@3	;@03FAB
 	pop	bx	;@03FAD
@@ -3023,12 +3097,12 @@ L03EF8:	push	bp	;@03EF8
 	push	si	;@03FBA
 	push	bx	;@03FBB
 	push	0FFFFh	;@03FBC
-	call	L03EF8	;@03FBE
+	call	CALL_REAL_MODE	;@03FBE
 	add	ax, 8	;@03FC1
 	mov	word ptr [bp+1Ch], ax	;@03FC4
 	jmp	@@5	;@03FC7
 @@4:	mov	word ptr [bp+1Ch], ax	;@03FCA
-	db	0E8h, 0F1h, 1Ah	; call L05AC1	;@03FCD
+	db	0E8h, 0F1h, 1Ah	; call GDT_ENTRY_ABOVE_BASE	;@03FCD
 	mov	word ptr [bp+14h], cx	;@03FD0
 	mov	word ptr [bp+10h], dx	;@03FD3
 	or	word ptr [bp+22h], 1	;@03FD6
@@ -3037,20 +3111,22 @@ L03EF8:	push	bp	;@03EF8
 @@6:	pop	es	;@03FE1
 	pop	ds	;@03FE2
 	ret	;@03FE3
-L03FE4:	push	bp	;@03FE4
+
+; ALLOC_SEGMENT_2: a segment allocated and its descriptor set.
+ALLOC_SEGMENT_2:	push	bp	;@03FE4
 	mov	bp, sp	;@03FE5
 	sub	sp, 4	;@03FE7
 	mov	word ptr [bp-2], bx	;@03FEA
 	mov	word ptr [bp-4], ax	;@03FED
 	mov	ax, 1	;@03FF0
-	call	L03460	;@03FF3
+	call	ALLOC_SELECTORS	;@03FF3
 	cmp	ax, 0	;@03FF6
 	je	@@1	;@03FF9
 	jmp	@@3	;@03FFB
 @@1:	push	bx	;@03FFE
 	mov	ax, word ptr [bp-4]	;@03FFF
 	mov	bx, word ptr [bp-2]	;@04002
-	db	0E8h, 0D9h, 1Ah	; call L05AE1	;@04005
+	db	0E8h, 0D9h, 1Ah	; call ALLOC_PAGES	;@04005
 	cmp	ax, 0	;@04008
 	je	@@2	;@0400B
 	pop	bx	;@0400D
@@ -3062,15 +3138,17 @@ L03FE4:	push	bp	;@03FE4
 	push	word ptr [bp-2]	;@04018
 	push	92h	;@0401B
 	push	0	;@0401E
-	call	L03758	;@04020
+	call	MAKE_SELECTOR	;@04020
 	mov	bx, ax	;@04023
 	xor	ax, ax	;@04025
 @@3:	mov	sp, bp	;@04027
 	pop	bp	;@04029
 	ret	;@0402A
-L0402B:	push	di	;@0402B
+
+; CHECK_DESCRIPTOR: carry unless the selector at SI is a valid, present one.
+CHECK_DESCRIPTOR:	push	di	;@0402B
 	mov	di, ds	;@0402C
-	call	L04687	;@0402E
+	call	CHECK_LDT_SELECTOR	;@0402E
 	cmp	ax, 0	;@04031
 	je	@@1	;@04034
 	jmp	@@4	;@04036
@@ -3092,11 +3170,13 @@ L0402B:	push	di	;@0402B
 @@3:	xor	ax, ax	;@04067
 @@4:	pop	di	;@04069
 	ret	;@0406A
-L0406B:	push	ds	;@0406B
+
+; SET_DESCRIPTOR, GET_DESCRIPTOR: a descriptor written, or read, for the caller.
+SET_DESCRIPTOR:	push	ds	;@0406B
 	push	es	;@0406C
 	push	di	;@0406D
 	push	si	;@0406E
-	call	L0402B	;@0406F
+	call	CHECK_DESCRIPTOR	;@0406F
 	cmp	ax, 0	;@04072
 	je	@@1	;@04075
 	jmp	@@4	;@04077
@@ -3122,7 +3202,7 @@ L0406B:	push	ds	;@0406B
 	mov	ax, 1Ah	;@040A0
 	jmp	@@4	;@040A3
 @@2:	mov	ax, 1	;@040A6
-	call	L03460	;@040A9
+	call	ALLOC_SELECTORS	;@040A9
 	cmp	ax, 0	;@040AC
 	je	@@3	;@040AF
 	jmp	@@4	;@040B1
@@ -3151,7 +3231,7 @@ L0406B:	push	ds	;@0406B
 	shr	al, 6	;@040E2
 	and	al, 1	;@040E5
 	push	ax	;@040E7
-	call	L03758	;@040E8
+	call	MAKE_SELECTOR	;@040E8
 	mov	bx, ax	;@040EB
 	xor	ax, ax	;@040ED
 @@4:	pop	si	;@040EF
@@ -3159,7 +3239,7 @@ L0406B:	push	ds	;@0406B
 	pop	es	;@040F1
 	pop	ds	;@040F2
 	ret	;@040F3
-L040F4:	push	ds	;@040F4
+GET_DESCRIPTOR:	push	ds	;@040F4
 	push	es	;@040F5
 	push	di	;@040F6
 	push	si	;@040F7
@@ -3176,12 +3256,12 @@ L040F4:	push	ds	;@040F4
 	mov	word ptr [bp-2], cx	;@04113
 	mov	word ptr [bp-4], dx	;@04116
 	mov	ax, di	;@04119
-	call	L046EB	;@0411B
+	call	RETURN_ZERO_AX	;@0411B
 	jae	@@1	;@0411E
 	mov	ax, 1Ch	;@04120
 	jmp	@@6	;@04123
 @@1:	mov	word ptr [bp-0Ah], ax	;@04126
-	call	L0402B	;@04129
+	call	CHECK_DESCRIPTOR	;@04129
 	cmp	ax, 0	;@0412C
 	je	@@2	;@0412F
 	jmp	@@6	;@04131
@@ -3201,7 +3281,7 @@ L040F4:	push	ds	;@040F4
 @@3:	jae	@@4	;@04152
 	mov	ax, 1Ah	;@04154
 	jmp	@@6	;@04157
-@@4:	call	L034D3	;@0415A
+@@4:	call	ALLOC_SELECTOR_PAIR	;@0415A
 	cmp	ax, 0	;@0415D
 	je	@@5	;@04160
 	jmp	@@6	;@04162
@@ -3219,7 +3299,7 @@ L040F4:	push	ds	;@040F4
 	push	word ptr [bp-0Ch]	;@04182
 	shr	si, 3	;@04185
 	push	si	;@04188
-	call	L03EF8	;@04189
+	call	CALL_REAL_MODE	;@04189
 	add	ax, 8	;@0418C
 	mov	bx, ax	;@0418F
 	xor	ax, ax	;@04191
@@ -3249,7 +3329,7 @@ L040F4:	push	ds	;@040F4
 	push	bx	;@041BE
 	mov	ax, cx	;@041BF
 	mov	bx, dx	;@041C1
-	call	L03C14	;@041C3
+	call	CHECK_SIZE_LIMIT	;@041C3
 	jae	@@7	;@041C6
 	pop	ax	;@041C8
 	pop	ax	;@041C9
@@ -3257,7 +3337,7 @@ L040F4:	push	ds	;@040F4
 	jmp	@@20	;@041CD
 @@7:	pop	bx	;@041D0
 	pop	ax	;@041D1
-	call	L0402B	;@041D2
+	call	CHECK_DESCRIPTOR	;@041D2
 	cmp	ax, 0	;@041D5
 	je	@@8	;@041D8
 	jmp	@@20	;@041DA
@@ -3277,7 +3357,7 @@ L040F4:	push	ds	;@040F4
 	inc	dx	;@04200
 @@11:	mov	ax, dx	;@04201
 @@12:	push	ax	;@04203
-	call	L03460	;@04204
+	call	ALLOC_SELECTORS	;@04204
 	cmp	ax, 0	;@04207
 	je	@@13	;@0420A
 	pop	ax	;@0420C
@@ -3327,7 +3407,7 @@ L040F4:	push	ds	;@040F4
 	push	word ptr [bp+2]	;@04284
 @@16:	push	word ptr [bp+14h]	;@04287
 	push	word ptr [bp+16h]	;@0428A
-	call	L03758	;@0428D
+	call	MAKE_SELECTOR	;@0428D
 	cmp	word ptr [bp+1Ch], 0	;@04290
 	jne	@@17	;@04294
 	mov	word ptr [bp+1Ch], ax	;@04296
@@ -3389,7 +3469,7 @@ L040F4:	push	ds	;@040F4
 	shr	ax, 3	;@04332
 	push	cx	;@04335
 	push	ds	;@04336
-	mov	ds, word ptr cs:L02842+25	;@04337
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@04337
 	mov	cx, word ptr ds:[6Ah]	;@0433C
 	cmp	ax, cx	;@04340
 	pop	ds	;@04342
@@ -3399,9 +3479,9 @@ L040F4:	push	ds	;@040F4
 	jmp	@@34	;@04349
 @@26:	push	cx	;@0434C
 	mov	cx, di	;@0434D
-	db	0E8h, 3Eh, 12h	; call L05590	;@0434F
+	db	0E8h, 3Eh, 12h	; call DESCRIPTOR_ADDRESS	;@0434F
 	pop	cx	;@04352
-	db	0E8h, 0FAh, 33h	; call L07750	;@04353
+	db	0E8h, 0FAh, 33h	; call TASK_GDT_ALIAS	;@04353
 	mov	ax, word ptr es:[si]	;@04356
 	rol	ax, 1	;@04359
 	and	ax, 1	;@0435B
@@ -3415,7 +3495,7 @@ L040F4:	push	ds	;@040F4
 	mov	bx, word ptr es:[si+4]	;@04373
 	push	ax	;@04377
 	push	bx	;@04378
-	db	0E8h, 39h, 12h	; call L055B5	;@04379
+	db	0E8h, 39h, 12h	; call DESCRIPTOR_LIMIT	;@04379
 	pop	dx	;@0437C
 	pop	cx	;@0437D
 	cmp	cx, ax	;@0437E
@@ -3493,7 +3573,7 @@ L040F4:	push	ds	;@040F4
 @@37:	xor	di, di	;@0443B
 	shr	si, 3	;@0443D
 	push	ds	;@04440
-	db	0E8h, 0F2h, 32h	; call L07736	;@04441
+	db	0E8h, 0F2h, 32h	; call TASK_DATA	;@04441
 	mov	cx, word ptr ds:[170h]	;@04444
 	shr	cx, 3	;@04448
 	add	cx, 1	;@0444B
@@ -3528,7 +3608,7 @@ L040F4:	push	ds	;@040F4
 	mov	byte ptr [si+7], ah	;@04491
 	mov	ax, si	;@04494
 	shr	ax, 3	;@04496
-	call	L0388B	;@04499
+	call	DESCRIPTOR_CHAIN	;@04499
 	pop	di	;@0449C
 	pop	si	;@0449D
 	pop	cx	;@0449E
@@ -3600,10 +3680,12 @@ L040F4:	push	ds	;@040F4
 	db	0EBh, 4, 90h, 0B8h, 14h, 0, 3Dh, 0, 0, 74h, 0Ah, 89h, 46h, 1Ch
 	db	83h, 4Eh, 22h, 1, 0EBh, 5, 90h, 83h, 66h, 22h, 0FEh, 5Fh, 5Eh
 	db	7, 1Fh, 0C3h
-L04605:	push	bp	;@04605
+
+; SET_SEGMENT_SIZE: a segment's size set (rounded to paragraphs).
+SET_SEGMENT_SIZE:	push	bp	;@04605
 	mov	bp, sp	;@04606
 	push	es	;@04608
-	db	0E8h, 44h, 31h	; call L07750	;@04609
+	db	0E8h, 44h, 31h	; call TASK_GDT_ALIAS	;@04609
 	push	ax	;@0460C
 	push	bx	;@0460D
 	add	bx, 0Fh	;@0460E
@@ -3613,18 +3695,20 @@ L04605:	push	bp	;@04605
 	mov	word ptr es:[si+4], bx	;@0461B
 	pop	bx	;@0461F
 	pop	ax	;@04620
-	call	L04633	;@04621
+	call	ROUND_SIZE_BODY	;@04621
 	pop	es	;@04624
 	mov	sp, bp	;@04625
 	pop	bp	;@04627
 	ret	;@04628
-L04629:	push	bp	;@04629
+
+; ROUND_SIZE, ROUND_SIZE_BODY: a size rounded up to the allocation unit (at least 1).
+ROUND_SIZE:	push	bp	;@04629
 	mov	bp, sp	;@0462A
-	call	L04633	;@0462C
+	call	ROUND_SIZE_BODY	;@0462C
 	mov	sp, bp	;@0462F
 	pop	bp	;@04631
 	ret	;@04632
-L04633:	push	bp	;@04633
+ROUND_SIZE_BODY:	push	bp	;@04633
 	mov	bp, sp	;@04634
 	push	cx	;@04636
 	cmp	bx, 0	;@04637
@@ -3658,7 +3742,7 @@ L04633:	push	bp	;@04633
 	push	cx	;@0466F
 	xor	ax, ax	;@04670
 	mov	bx, cx	;@04672
-	call	L03FE4	;@04674
+	call	ALLOC_SEGMENT_2	;@04674
 	cmp	ax, 0	;@04677
 	jne	@@3	;@0467A
 	mov	ds, bx	;@0467C
@@ -3667,7 +3751,9 @@ L04633:	push	bp	;@04633
 @@4:	pop	cx	;@04684
 	pop	es	;@04685
 	ret	;@04686
-L04687:	or	di, di	;@04687
+
+; CHECK_LDT_SELECTOR: carry and 17h unless DI is an LDT selector in use.
+CHECK_LDT_SELECTOR:	or	di, di	;@04687
 	je	@@2	;@04689
 	mov	ax, di	;@0468B
 	shr	ax, 2	;@0468D
@@ -3678,11 +3764,11 @@ L04687:	or	di, di	;@04687
 	ret	;@0469B
 @@1:	push	cx	;@0469C
 	mov	cx, di	;@0469D
-	db	0E8h, 0EEh, 0Eh	; call L05590	;@0469F
+	db	0E8h, 0EEh, 0Eh	; call DESCRIPTOR_ADDRESS	;@0469F
 	pop	cx	;@046A2
-	db	0E8h, 0AAh, 30h	; call L07750	;@046A3
+	db	0E8h, 0AAh, 30h	; call TASK_GDT_ALIAS	;@046A3
 	push	ds	;@046A6
-	db	0E8h, 8Ch, 30h	; call L07736	;@046A7
+	db	0E8h, 8Ch, 30h	; call TASK_DATA	;@046A7
 	cmp	word ptr ds:[170h], si	;@046AA
 	pop	ds	;@046AE
 	jb	@@2	;@046AF
@@ -3694,12 +3780,14 @@ L04687:	or	di, di	;@04687
 	ret	;@046BD
 @@2:	mov	ax, 9	;@046BE
 	ret	;@046C1
-L046C2:	push	ds	;@046C2
+
+; IS_RESERVED_SELECTOR: whether DI is one of the 8 reserved selectors (at 188h).
+IS_RESERVED_SELECTOR:	push	ds	;@046C2
 	push	es	;@046C3
 	push	si	;@046C4
 	push	di	;@046C5
 	push	bx	;@046C6
-	db	0E8h, 6Ch, 30h	; call L07736	;@046C7
+	db	0E8h, 6Ch, 30h	; call TASK_DATA	;@046C7
 	mov	si, 188h	;@046CA
 	xor	bx, bx	;@046CD
 @@1:	cmp	bx, 8	;@046CF
@@ -3717,14 +3805,20 @@ L046C2:	push	ds	;@046C2
 	pop	es	;@046E8
 	pop	ds	;@046E9
 	ret	;@046EA
-L046EB:	xor	ax, ax	;@046EB
+
+; RETURN_ZERO_AX: AX = 0.
+RETURN_ZERO_AX:	xor	ax, ax	;@046EB
 	ret	;@046ED
 	db	0, 0	;@046EE
-L046F0:	mov	word ptr [bp+1Ch], 8	;@046F0
+
+; ERROR_BAD_SELECTOR: error 8 in the caller's frame, its carry set.
+ERROR_BAD_SELECTOR:	mov	word ptr [bp+1Ch], 8	;@046F0
 	or	word ptr [bp+22h], 1	;@046F5
 	ret	;@046F9
 	db	6 dup (0)	;@046FA
-L04700:	push	bx	;@04700
+
+; START_REQUEST: a request to the base begun (the communication area's status cleared).
+START_REQUEST:	push	bx	;@04700
 	push	cx	;@04701
 	push	dx	;@04702
 	push	si	;@04703
@@ -3739,12 +3833,12 @@ L04700:	push	bx	;@04700
 	mov	word ptr es:[181h], 0	;@04722
 	cmp	byte ptr [bp-1], 0	;@04729
 	je	@@2	;@0472D
-	db	0E8h, 45h, 30h	; call L07777	;@0472F
+	db	0E8h, 45h, 30h	; call CREATE_TASK	;@0472F
 	jae	@@1	;@04732
 	jmp	@@11	;@04734
 @@1:	mov	word ptr es:[181h], ax	;@04737
 @@2:	push	es	;@0473B
-	mov	es, word ptr cs:L02842+27	;@0473C
+	mov	es, word ptr cs:KERNEL_SELECTORS+27	;@0473C
 	xor	ax, ax	;@04741
 	mov	word ptr es:[78C0h], ax	;@04743
 	pop	es	;@04747
@@ -3753,59 +3847,59 @@ L04700:	push	bx	;@04700
 	mov	word ptr ds:[102h], 0A3h	;@0474D
 	mov	ax, es	;@04753
 	mov	ds, ax	;@04755
-	db	0E8h, 0E6h, 58h	; call L0A040	;@04757
+	db	0E8h, 0E6h, 58h	; call UPPERCASE_NAME	;@04757
 	cmp	ax, 0	;@0475A
 	je	@@3	;@0475D
 	mov	byte ptr es:[14Dh], al	;@0475F
 	mov	word ptr es:[7Dh], 15h	;@04763
 	jmp	@@12	;@0476A
-@@3:	call	L0481E	;@0476D
+@@3:	call	LOAD_YO_PROGRAM	;@0476D
 	jae	@@4	;@04770
 	jmp	@@11	;@04772
 @@4:	mov	ax, word ptr es:[195h]	;@04775
 	cmp	byte ptr [bp-1], 0	;@04779
 	je	@@5	;@0477D
-	db	0E8h, 36h, 9	; call L050B8	;@0477F
+	db	0E8h, 36h, 9	; call CLEAR_HANDLE_TABLE	;@0477F
 @@5:	mov	si, 0BFh	;@04782
-	call	L0296D	;@04785
+	call	SAVE_REGISTER_BLOCK	;@04785
 	cmp	ax, 5	;@04788
 	jne	@@6	;@0478B
-	db	0E8h, 3Ch, 2	; call L049CC	;@0478D
+	db	0E8h, 3Ch, 2	; call SVC_CALL_THEN_STATUS	;@0478D
 	jmp	@@10	;@04790
 @@6:	cmp	ax, 6	;@04793
 	jne	@@7	;@04796
-	db	0E8h, 4Dh, 2	; call L049E8	;@04798
+	db	0E8h, 4Dh, 2	; call SVC_CALL_THEN_STATUS_2	;@04798
 	jmp	@@10	;@0479B
 @@7:	cmp	ax, 7	;@0479E
 	jne	@@8	;@047A1
-	db	0E8h, 5Eh, 2	; call L04A04	;@047A3
+	db	0E8h, 5Eh, 2	; call SVC_CALL_THEN_STATUS_3	;@047A3
 	jmp	@@10	;@047A6
 @@8:	cmp	ax, 8	;@047A9
 	jne	@@9	;@047AC
-	db	0E8h, 6Fh, 2	; call L04A20	;@047AE
+	db	0E8h, 6Fh, 2	; call SVC_CALL_THEN_STATUS_4	;@047AE
 	jmp	@@10	;@047B1
 @@9:	mov	ax, 16h	;@047B4
 	jmp	@@11	;@047B7
 @@10:	jmp	@@12	;@047BA
-@@11:	mov	es, word ptr cs:L02842+29	;@047BD
+@@11:	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@047BD
 	mov	byte ptr es:[14Dh], al	;@047C2
-@@12:	mov	es, word ptr cs:L02842+29	;@047C6
+@@12:	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@047C6
 	cmp	word ptr es:[7Dh], 0	;@047CB
 	jne	@@13	;@047D1
 	cmp	byte ptr es:[14Dh], 0	;@047D3
 	je	@@15	;@047D9
 	mov	word ptr es:[7Dh], 16h	;@047DB
 @@13:	mov	ax, word ptr es:[183h]	;@047E2
-	db	0E8h, 3Fh, 30h	; call L07828	;@047E6
-	db	0E8h, 9Dh, 30h	; call L07889	;@047E9
+	db	0E8h, 3Fh, 30h	; call SELECT_TASK	;@047E6
+	db	0E8h, 9Dh, 30h	; call LOAD_TASK_LDT	;@047E9
 	mov	ax, word ptr es:[181h]	;@047EC
 	cmp	ax, 0	;@047F0
 	je	@@14	;@047F3
-	db	0E8h, 79h, 33h	; call L07B71	;@047F5
+	db	0E8h, 79h, 33h	; call SWITCH_TASK	;@047F5
 @@14:	jmp	@@16	;@047F8
 @@15:	cmp	byte ptr [bp-1], 0	;@047FB
 	je	@@16	;@047FF
-	db	0E8h, 11h, 3	; call L04B15	;@04801
+	db	0E8h, 11h, 3	; call ALLOC_VIDEO_SELECTOR	;@04801
 @@16:	xor	ax, ax	;@04804
 	xor	bx, bx	;@04806
 	mov	word ptr es:[223h], bx	;@04808
@@ -3819,13 +3913,15 @@ L04700:	push	bx	;@04700
 	pop	cx	;@0481B
 	pop	bx	;@0481C
 	ret	;@0481D
-L0481E:	push	bx	;@0481E
+
+; LOAD_YO_PROGRAM: a ".YO" protected-mode program file loaded.
+LOAD_YO_PROGRAM:	push	bx	;@0481E
 	push	cx	;@0481F
 	push	dx	;@04820
 	push	ds	;@04821
 	push	si	;@04822
 	mov	word ptr es:[195h], 0FFh	;@04823
-	db	0E8h, 59h, 58h	; call L0A086	;@0482A
+	db	0E8h, 59h, 58h	; call FILE_EXTENSION	;@0482A
 	push	es	;@0482D
 	push	si	;@0482E
 	push	di	;@0482F
@@ -3887,7 +3983,7 @@ L0481E:	push	bx	;@0481E
 	jne	@@6	;@048A0
 	mov	word ptr es:[195h], 8	;@048A2
 	db	0E9h, 0BDh, 0	; jmp @@20	;@048A9
-@@6:	db	0E8h, 0FDh, 57h	; call L0A0AC	;@048AC
+@@6:	db	0E8h, 0FDh, 57h	; call EXEC_OVERLAY	;@048AC
 	cmp	ax, 0	;@048AF
 	je	@@7	;@048B2
 	db	0E9h, 0AFh, 0	; jmp @@19	;@048B4
@@ -3909,7 +4005,7 @@ L0481E:	push	bx	;@0481E
 	jmp	@@19	;@048E3
 @@10:	mov	word ptr es:[223h], bx	;@048E6
 	mov	word ptr es:[225h], ax	;@048EB
-	db	0E8h, 0BAh, 57h	; call L0A0AC	;@048EF
+	db	0E8h, 0BAh, 57h	; call EXEC_OVERLAY	;@048EF
 	cmp	ax, 0	;@048F2
 	je	@@11	;@048F5
 	jmp	@@19	;@048F7
@@ -3970,13 +4066,13 @@ L0481E:	push	bx	;@0481E
 	ret	;@0498A
 @@24:	sub	bx, 20h	;@0498B
 	mov	al, 4	;@0498E
-	db	0E8h, 7Dh, 71h	; call L0BB10	;@04990
+	db	0E8h, 7Dh, 71h	; call SHL_32	;@04990
 	mov	cx, ax	;@04993
 	mov	dx, bx	;@04995
 	xor	al, al	;@04997
 	mov	bx, word ptr es:[197h]	;@04999
 	mov	ah, 42h	;@0499E
-	db	0E8h, 39h, 1Dh	; call L066DC	;@049A0
+	db	0E8h, 39h, 1Dh	; call DOS_INT21	;@049A0
 	jae	@@25	;@049A3
 	ret	;@049A5
 @@25:	xor	cx, cx	;@049A6
@@ -3987,7 +4083,7 @@ L0481E:	push	bx	;@0481E
 	push	es	;@049B1
 	pop	ds	;@049B2
 	mov	ah, 3Fh	;@049B3
-	db	0E8h, 24h, 1Dh	; call L066DC	;@049B5
+	db	0E8h, 24h, 1Dh	; call DOS_INT21	;@049B5
 	pop	ds	;@049B8
 	jae	@@26	;@049B9
 	ret	;@049BB
@@ -3997,50 +4093,56 @@ L0481E:	push	bx	;@0481E
 	ret	;@049C8
 @@27:	xor	ax, ax	;@049C9
 	ret	;@049CB
-L049CC:	db	0E8h, 0A3h, 39h	; call L08372	;@049CC
+
+; SVC_CALL_THEN_STATUS, SVC_CALL_THEN_STATUS_2, SVC_CALL_THEN_STATUS_3, SVC_CALL_THEN_STATUS_4:
+; a call, then the screen and keyboard state brought up to date unless the base reported an
+; error (16h).
+SVC_CALL_THEN_STATUS:	db	0E8h, 0A3h, 39h	; call EXEC_PROGRAM	;@049CC
 	cmp	byte ptr es:[14Dh], 0	;@049CF
 	jne	@@1	;@049D5
-	call	L04A6B	;@049D7
-	call	L04A3C	;@049DA
+	call	UPDATE_SCREEN	;@049D7
+	call	UPDATE_CURSOR	;@049DA
 	jmp	@@2	;@049DD
 @@1:	mov	word ptr es:[7Dh], 16h	;@049E0
 @@2:	ret	;@049E7
-L049E8:	db	0E8h, 57h, 47h	; call L09142	;@049E8
+SVC_CALL_THEN_STATUS_2:	db	0E8h, 57h, 47h	; call EXEC_PROGRAM_3	;@049E8
 	cmp	byte ptr es:[14Dh], 0	;@049EB
 	jne	@@1	;@049F1
-	call	L04A6B	;@049F3
-	call	L04A3C	;@049F6
+	call	UPDATE_SCREEN	;@049F3
+	call	UPDATE_CURSOR	;@049F6
 	jmp	@@2	;@049F9
 @@1:	mov	word ptr es:[7Dh], 16h	;@049FC
 @@2:	ret	;@04A03
-L04A04:	db	0E8h, 0DBh, 4Bh	; call L095E2	;@04A04
+SVC_CALL_THEN_STATUS_3:	db	0E8h, 0DBh, 4Bh	; call EXEC_PROGRAM_4	;@04A04
 	cmp	byte ptr es:[14Dh], 0	;@04A07
 	jne	@@1	;@04A0D
-	call	L04A6B	;@04A0F
-	call	L04A3C	;@04A12
+	call	UPDATE_SCREEN	;@04A0F
+	call	UPDATE_CURSOR	;@04A12
 	jmp	@@2	;@04A15
 @@1:	mov	word ptr es:[7Dh], 16h	;@04A18
 @@2:	ret	;@04A1F
-L04A20:	db	0E8h, 0Fh, 42h	; call L08C32	;@04A20
+SVC_CALL_THEN_STATUS_4:	db	0E8h, 0Fh, 42h	; call EXEC_PROGRAM_2	;@04A20
 	cmp	byte ptr es:[14Dh], 0	;@04A23
 	jne	@@1	;@04A29
-	call	L04A6B	;@04A2B
-	call	L04A3C	;@04A2E
+	call	UPDATE_SCREEN	;@04A2B
+	call	UPDATE_CURSOR	;@04A2E
 	jmp	@@2	;@04A31
 @@1:	mov	word ptr es:[7Dh], 16h	;@04A34
 @@2:	ret	;@04A3B
-L04A3C:	push	ax	;@04A3C
+
+; UPDATE_CURSOR, UPDATE_SCREEN: the cursor ([168h]) and the screen copied from the base.
+UPDATE_CURSOR:	push	ax	;@04A3C
 	push	bx	;@04A3D
-	mov	ds, word ptr cs:L02842+25	;@04A3E
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@04A3E
 	xor	ax, ax	;@04A43
 	mov	bl, byte ptr ds:[30h]	;@04A45
-	db	0E8h, 0EAh, 2Ch	; call L07736	;@04A49
+	db	0E8h, 0EAh, 2Ch	; call TASK_DATA	;@04A49
 	cmp	bl, 0	;@04A4C
 	je	@@1	;@04A4F
 	mov	ah, 1	;@04A51
-	db	0E8h, 0BBh, 32h	; call L07D11	;@04A53
+	db	0E8h, 0BBh, 32h	; call NOTIFY_TASK	;@04A53
 @@1:	mov	word ptr ds:[168h], ax	;@04A56
-	db	0E8h, 0CAh, 2Ch	; call L07726	;@04A59
+	db	0E8h, 0CAh, 2Ch	; call TASK_PSP	;@04A59
 	mov	ds, ax	;@04A5C
 	mov	ax, word ptr es:[21Dh]	;@04A5E
 	mov	word ptr ds:[2Ch], ax	;@04A62
@@ -4049,7 +4151,7 @@ L04A3C:	push	ax	;@04A3C
 	ret	;@04A67
 	int	21h	;@04A68
 	retf	;@04A6A
-L04A6B:	push	es	;@04A6B
+UPDATE_SCREEN:	push	es	;@04A6B
 	push	ds	;@04A6C
 	push	ax	;@04A6D
 	push	bx	;@04A6E
@@ -4057,12 +4159,12 @@ L04A6B:	push	es	;@04A6B
 	push	dx	;@04A70
 	push	si	;@04A71
 	push	di	;@04A72
-	db	0E8h, 0B0h, 2Ch	; call L07726	;@04A73
+	db	0E8h, 0B0h, 2Ch	; call TASK_PSP	;@04A73
 	mov	ds, ax	;@04A76
 	push	es	;@04A78
 	push	ds	;@04A79
 	mov	es, ax	;@04A7A
-	mov	ds, word ptr cs:L02842+25	;@04A7C
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@04A7C
 	mov	cx, 100h	;@04A81
 	mov	si, 120h	;@04A84
 	xor	di, di	;@04A87
@@ -4071,7 +4173,7 @@ L04A6B:	push	es	;@04A6B
 	pop	ds	;@04A8C
 	pop	es	;@04A8D
 	push	ds	;@04A8E
-	db	0E8h, 0A4h, 2Ch	; call L07736	;@04A8F
+	db	0E8h, 0A4h, 2Ch	; call TASK_DATA	;@04A8F
 	cmp	byte ptr ds:[33h], 0	;@04A92
 	je	@@1	;@04A97
 	mov	ax, word ptr es:[6Fh]	;@04A99
@@ -4081,10 +4183,10 @@ L04A6B:	push	es	;@04A6B
 	mov	word ptr ds:[2], ax	;@04AA5
 	xor	si, si	;@04AA8
 	mov	si, 80h	;@04AAA
-	db	0E8h, 1Ah, 2Ch	; call L076CA	;@04AAD
-	db	0E8h, 61h, 2Ch	; call L07714	;@04AB0
+	db	0E8h, 1Ah, 2Ch	; call CHECK_TASK_SEGMENT	;@04AAD
+	db	0E8h, 61h, 2Ch	; call TASK_ENVIRONMENT	;@04AB0
 	push	ds	;@04AB3
-	db	0E8h, 7Fh, 2Ch	; call L07736	;@04AB4
+	db	0E8h, 7Fh, 2Ch	; call TASK_DATA	;@04AB4
 	pop	ds	;@04AB7
 	mov	word ptr ds:[2Ch], ax	;@04AB8
 	push	ds	;@04ABB
@@ -4111,16 +4213,16 @@ L04A6B:	push	es	;@04A6B
 	mov	si, 81h	;@04AE7
 	mov	di, 5Ch	;@04AEA
 	mov	ah, 29h	;@04AED
-	db	0E8h, 0EAh, 1Bh	; call L066DC	;@04AEF
+	db	0E8h, 0EAh, 1Bh	; call DOS_INT21	;@04AEF
 	push	ax	;@04AF2
 	mov	al, 1	;@04AF3
 	mov	di, 6Ch	;@04AF5
 	mov	ah, 29h	;@04AF8
-	db	0E8h, 0DFh, 1Bh	; call L066DC	;@04AFA
+	db	0E8h, 0DFh, 1Bh	; call DOS_INT21	;@04AFA
 	pop	dx	;@04AFD
 	mov	dh, al	;@04AFE
-	mov	es, word ptr cs:L02842+29	;@04B00
-	db	0E8h, 2Eh, 2Ch	; call L07736	;@04B05
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@04B00
+	db	0E8h, 2Eh, 2Ch	; call TASK_DATA	;@04B05
 	mov	word ptr ds:[12h], dx	;@04B08
 	pop	di	;@04B0C
 	pop	si	;@04B0D
@@ -4131,17 +4233,19 @@ L04A6B:	push	es	;@04A6B
 	pop	ds	;@04B12
 	pop	es	;@04B13
 	ret	;@04B14
-L04B15:	push	ax	;@04B15
+
+; ALLOC_VIDEO_SELECTOR: a selector for the video buffer (made once).
+ALLOC_VIDEO_SELECTOR:	push	ax	;@04B15
 	push	bx	;@04B16
 	push	cx	;@04B17
 	push	ds	;@04B18
 	push	si	;@04B19
-	db	0E8h, 19h, 2Ch	; call L07736	;@04B1A
+	db	0E8h, 19h, 2Ch	; call TASK_DATA	;@04B1A
 	cmp	word ptr ds:[174h], 0	;@04B1D
 	je	@@1	;@04B22
 	jmp	@@4	;@04B24
 @@1:	mov	ax, 20h	;@04B27
-	call	L03460	;@04B2A
+	call	ALLOC_SELECTORS	;@04B2A
 	cmp	ax, 0	;@04B2D
 	je	@@2	;@04B30
 	jmp	@@4	;@04B32
@@ -4155,7 +4259,7 @@ L04B15:	push	ax	;@04B15
 	add	ax, bx	;@04B4A
 	mov	word ptr ds:[176h], ax	;@04B4C
 	mov	cx, bx	;@04B4F
-	db	0E8h, 3Ch, 0Ah	; call L05590	;@04B51
+	db	0E8h, 3Ch, 0Ah	; call DESCRIPTOR_ADDRESS	;@04B51
 	mov	cx, 20h	;@04B54
 	xor	ax, ax	;@04B57
 	xor	bx, bx	;@04B59
@@ -4180,21 +4284,21 @@ L04B15:	push	ax	;@04B15
 	jbe	@@6	;@04B87
 	push	0	;@04B89
 	push	1Ch	;@04B8B
-	db	0E8h, 0A0h, 53h	; call L09F30	;@04B8D
+	db	0E8h, 0A0h, 53h	; call SEND_TRACE	;@04B8D
 	add	sp, 4	;@04B90
-	db	0E8h, 0E7h, 53h	; call L09F7D	;@04B93
+	db	0E8h, 0E7h, 53h	; call TRACE_ENABLED	;@04B93
 	jb	@@5	;@04B96
 	push	0	;@04B98
 	push	53h	;@04B9A
-	db	0E8h, 91h, 53h	; call L09F30	;@04B9C
+	db	0E8h, 91h, 53h	; call SEND_TRACE	;@04B9C
 	add	sp, 4	;@04B9F
-	db	0E9h, 90h, 36h	; jmp L08235	;@04BA2
+	db	0E9h, 90h, 36h	; jmp FREE_RESERVED_SELECTORS_4	;@04BA2
 @@5:	int	3	;@04BA5
 @@6:	push	ax	;@04BA6
 	push	dx	;@04BA7
 	mov	al, 5	;@04BA8
-	db	0E8h, 76h, 6Ah	; call L0B623	;@04BAA
-	db	0E8h, 68h, 6Bh	; call L0B718	;@04BAD
+	db	0E8h, 76h, 6Ah	; call GET_PACKET	;@04BAA
+	db	0E8h, 68h, 6Bh	; call ATTACH_BUFFER	;@04BAD
 	pop	dx	;@04BB0
 	pop	ax	;@04BB1
 	mov	byte ptr es:[di+1], 5	;@04BB2
@@ -4202,11 +4306,14 @@ L04B15:	push	ax	;@04B15
 	mov	word ptr es:[di+0Ah], ax	;@04BBD
 	mov	word ptr es:[di+0Ch], bx	;@04BC1
 	mov	word ptr es:[di+0Eh], cx	;@04BC5
-	db	0E8h, 0EFh, 69h	; call L0B5BB	;@04BC9
+	db	0E8h, 0EFh, 69h	; call SEND_AND_WAIT	;@04BC9
 	mov	sp, bp	;@04BCC
 	pop	bp	;@04BCE
 	ret	;@04BCF
-L04BD0:	cmp	cx, 0	;@04BD0
+
+; READ_BLOCK_SMALL, WRITE_BLOCK_SMALL: a transfer of less than 1000h bytes through the
+; communication area (larger ones another way).
+READ_BLOCK_SMALL:	cmp	cx, 0	;@04BD0
 	jne	@@1	;@04BD3
 	cmp	dx, 1000h	;@04BD5
 	jae	@@1	;@04BD9
@@ -4228,7 +4335,7 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	mov	di, si	;@04BF1
 	push	ax	;@04BF3
 	push	bx	;@04BF4
-	mov	ds, word ptr cs:L02842+19	;@04BF5
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@04BF5
 	mov	bx, word ptr ds:[32h]	;@04BFA
 	mov	al, byte ptr ds:[34h]	;@04BFE
 	mov	ah, byte ptr ds:[37h]	;@04C01
@@ -4239,12 +4346,12 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	mov	word ptr ds:[32h], bx	;@04C0D
 	mov	byte ptr ds:[34h], al	;@04C11
 	mov	byte ptr ds:[37h], ah	;@04C14
-	mov	ds, word ptr cs:L02842+21	;@04C18
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@04C18
 	xor	si, si	;@04C1D
 	xor	cx, cx	;@04C1F
 	mov	cx, dx	;@04C21
-	db	0E8h, 0CFh, 6Fh	; call L0BBF5	;@04C23
-	mov	ds, word ptr cs:L02842+19	;@04C26
+	db	0E8h, 0CFh, 6Fh	; call COPY_BYTES	;@04C23
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@04C26
 	mov	bx, word ptr [bp-4]	;@04C2B
 	mov	ax, word ptr [bp-2]	;@04C2E
 	mov	word ptr ds:[32h], bx	;@04C31
@@ -4275,11 +4382,11 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	mov	word ptr [bp-2], cx	;@04C5A
 	mov	word ptr [bp-4], dx	;@04C5D
 	mov	al, 5	;@04C60
-	db	0E8h, 0BEh, 69h	; call L0B623	;@04C62
+	db	0E8h, 0BEh, 69h	; call GET_PACKET	;@04C62
 	mov	word ptr [bp-0Ah], di	;@04C65
 	push	si	;@04C68
 	mov	cx, 1000h	;@04C69
-	db	0E8h, 0A9h, 6Ah	; call L0B718	;@04C6C
+	db	0E8h, 0A9h, 6Ah	; call ATTACH_BUFFER	;@04C6C
 	mov	word ptr [bp-0Ch], si	;@04C6F
 	pop	si	;@04C72
 @@4:	mov	ax, word ptr [bp-2]	;@04C73
@@ -4315,7 +4422,7 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	add	word ptr [bp-8], bx	;@04CBF
 	adc	word ptr [bp-6], 0	;@04CC2
 	mov	word ptr es:[di+0Eh], bx	;@04CC6
-	db	0E8h, 0EEh, 68h	; call L0B5BB	;@04CCA
+	db	0E8h, 0EEh, 68h	; call SEND_AND_WAIT	;@04CCA
 	mov	cx, bx	;@04CCD
 	push	ds	;@04CCF
 	push	es	;@04CD0
@@ -4324,7 +4431,7 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	mov	di, si	;@04CD3
 	xor	si, si	;@04CD5
 	mov	si, word ptr [bp-0Ch]	;@04CD7
-	db	0E8h, 18h, 6Fh	; call L0BBF5	;@04CDA
+	db	0E8h, 18h, 6Fh	; call COPY_BYTES	;@04CDA
 	mov	si, di	;@04CDD
 	mov	di, word ptr [bp-0Ah]	;@04CDF
 	push	ds	;@04CE2
@@ -4332,7 +4439,7 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	pop	ds	;@04CE4
 	pop	es	;@04CE5
 	jmp	@@4	;@04CE6
-@@8:	db	0E8h, 0DDh, 69h	; call L0B6C8	;@04CE8
+@@8:	db	0E8h, 0DDh, 69h	; call RELEASE_PACKET	;@04CE8
 	pop	di	;@04CEB
 	pop	si	;@04CEC
 	pop	dx	;@04CED
@@ -4342,7 +4449,7 @@ L04BD0:	cmp	cx, 0	;@04BD0
 	mov	sp, bp	;@04CF1
 	pop	bp	;@04CF3
 	ret	;@04CF4
-L04CF5:	cmp	cx, 0	;@04CF5
+WRITE_BLOCK_SMALL:	cmp	cx, 0	;@04CF5
 	jne	@@1	;@04CF8
 	cmp	dx, 1000h	;@04CFA
 	jae	@@1	;@04CFE
@@ -4360,7 +4467,7 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	sub	sp, 4	;@04D10
 	push	ax	;@04D13
 	push	bx	;@04D14
-	mov	es, word ptr cs:L02842+19	;@04D15
+	mov	es, word ptr cs:KERNEL_SELECTORS+19	;@04D15
 	mov	bx, word ptr es:[32h]	;@04D1A
 	mov	al, byte ptr es:[34h]	;@04D1F
 	mov	ah, byte ptr es:[37h]	;@04D23
@@ -4371,11 +4478,11 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	mov	word ptr es:[32h], bx	;@04D30
 	mov	byte ptr es:[34h], al	;@04D35
 	mov	byte ptr es:[37h], ah	;@04D39
-	mov	es, word ptr cs:L02842+21	;@04D3E
+	mov	es, word ptr cs:KERNEL_SELECTORS+21	;@04D3E
 	xor	di, di	;@04D43
 	mov	cx, dx	;@04D45
-	db	0E8h, 0ABh, 6Eh	; call L0BBF5	;@04D47
-	mov	es, word ptr cs:L02842+19	;@04D4A
+	db	0E8h, 0ABh, 6Eh	; call COPY_BYTES	;@04D47
+	mov	es, word ptr cs:KERNEL_SELECTORS+19	;@04D4A
 	mov	bx, word ptr [bp-4]	;@04D4F
 	mov	ax, word ptr [bp-2]	;@04D52
 	mov	word ptr es:[32h], bx	;@04D55
@@ -4414,7 +4521,7 @@ L04CF5:	cmp	cx, 0	;@04CF5
 @@5:	push	ax	;@04D97
 	push	bx	;@04D98
 	mov	al, 1	;@04D99
-	db	0E8h, 85h, 68h	; call L0B623	;@04D9B
+	db	0E8h, 85h, 68h	; call GET_PACKET	;@04D9B
 	mov	word ptr [bp-0Ah], di	;@04D9E
 	xor	ax, ax	;@04DA1
 	mov	bx, 1000h	;@04DA3
@@ -4431,7 +4538,7 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	mov	bx, dx	;@04DB8
 @@7:	mov	cx, bx	;@04DBA
 	push	si	;@04DBC
-	db	0E8h, 58h, 69h	; call L0B718	;@04DBD
+	db	0E8h, 58h, 69h	; call ATTACH_BUFFER	;@04DBD
 	mov	word ptr [bp-0Ch], si	;@04DC0
 	pop	si	;@04DC3
 	mov	word ptr es:[di+6], 11h	;@04DC4
@@ -4446,9 +4553,9 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	adc	word ptr [bp-6], 0	;@04DE6
 	xor	di, di	;@04DEA
 	mov	di, word ptr [bp-0Ch]	;@04DEC
-	db	0E8h, 3, 6Eh	; call L0BBF5	;@04DEF
+	db	0E8h, 3, 6Eh	; call COPY_BYTES	;@04DEF
 	mov	di, word ptr [bp-0Ah]	;@04DF2
-	db	0E8h, 0C3h, 67h	; call L0B5BB	;@04DF5
+	db	0E8h, 0C3h, 67h	; call SEND_AND_WAIT	;@04DF5
 	jmp	@@4	;@04DF8
 @@8:	pop	di	;@04DFA
 	pop	si	;@04DFB
@@ -4465,7 +4572,7 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	push	ax	;@04E08
 	mov	al, 1	;@04E09
 	push	di	;@04E0B
-	db	0E8h, 14h, 68h	; call L0B623	;@04E0C
+	db	0E8h, 14h, 68h	; call GET_PACKET	;@04E0C
 	mov	word ptr es:[di+6], 13h	;@04E0F
 	pop	word ptr es:[di+8]	;@04E15
 	pop	ax	;@04E19
@@ -4474,7 +4581,7 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	mov	word ptr es:[di+0Eh], cx	;@04E22
 	mov	word ptr es:[di+10h], dx	;@04E26
 	mov	word ptr es:[di+12h], si	;@04E2A
-	db	0E8h, 8Ah, 67h	; call L0B5BB	;@04E2E
+	db	0E8h, 8Ah, 67h	; call SEND_AND_WAIT	;@04E2E
 	pop	di	;@04E31
 	mov	sp, bp	;@04E32
 	pop	bp	;@04E34
@@ -4519,37 +4626,41 @@ L04CF5:	cmp	cx, 0	;@04CF5
 	db	0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0
 	db	0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0
 	db	0, 0, 0, 0, 0
-L05078:	push	ax	;@05078
+
+; SET_BREAK_ON, SET_BREAK_OFF: the base told to watch Ctrl-Break, or not (request 1Fh).
+SET_BREAK_ON:	push	ax	;@05078
 	push	di	;@05079
 	push	es	;@0507A
-	mov	es, word ptr cs:L02842+29	;@0507B
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0507B
 	mov	al, 1	;@05080
-	db	0E8h, 9Eh, 65h	; call L0B623	;@05082
+	db	0E8h, 9Eh, 65h	; call GET_PACKET	;@05082
 	mov	word ptr es:[di+6], 1Fh	;@05085
 	mov	word ptr es:[di+8], 1	;@0508B
-	db	0E8h, 27h, 65h	; call L0B5BB	;@05091
+	db	0E8h, 27h, 65h	; call SEND_AND_WAIT	;@05091
 	pop	es	;@05094
 	pop	di	;@05095
 	pop	ax	;@05096
 	ret	;@05097
-L05098:	push	ax	;@05098
+SET_BREAK_OFF:	push	ax	;@05098
 	push	di	;@05099
 	push	es	;@0509A
-	mov	es, word ptr cs:L02842+29	;@0509B
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0509B
 	mov	al, 1	;@050A0
-	db	0E8h, 7Eh, 65h	; call L0B623	;@050A2
+	db	0E8h, 7Eh, 65h	; call GET_PACKET	;@050A2
 	mov	word ptr es:[di+6], 1Fh	;@050A5
 	mov	word ptr es:[di+8], 0	;@050AB
-	db	0E8h, 7, 65h	; call L0B5BB	;@050B1
+	db	0E8h, 7, 65h	; call SEND_AND_WAIT	;@050B1
 	pop	es	;@050B4
 	pop	di	;@050B5
 	pop	ax	;@050B6
 	ret	;@050B7
-L050B8:	push	es	;@050B8
+
+; CLEAR_HANDLE_TABLE: the handle table at 27B0h cleared.
+CLEAR_HANDLE_TABLE:	push	es	;@050B8
 	push	ax	;@050B9
 	push	cx	;@050BA
 	push	di	;@050BB
-	mov	es, word ptr cs:L02842+27	;@050BC
+	mov	es, word ptr cs:KERNEL_SELECTORS+27	;@050BC
 	mov	di, 27B0h	;@050C1
 	mov	cx, 20h	;@050C4
 	cld	;@050C7
@@ -4566,7 +4677,7 @@ L050B8:	push	es	;@050B8
 	push	si	;@050D4
 	push	cx	;@050D5
 	mov	cx, cx	;@050D6
-	db	0E8h, 0B5h, 4	; call L05590	;@050D8
+	db	0E8h, 0B5h, 4	; call DESCRIPTOR_ADDRESS	;@050D8
 	pop	cx	;@050DB
 	mov	al, byte ptr [si+6]	;@050DC
 	shr	al, 6	;@050DF
@@ -4603,7 +4714,7 @@ L050B8:	push	es	;@050B8
 	pop	ax	;@05131
 	pop	ds	;@05132
 	ret	;@05133
-L05134:	mov	bx, word ptr [bp+14h]	;@05134
+CLEAR_HANDLE_TABLE_1:	mov	bx, word ptr [bp+14h]	;@05134
 	mov	ds, bx	;@05137
 	mov	bx, word ptr [bp+12h]	;@05139
 	cmp	byte ptr cs:[si+27B0h], 1	;@0513C
@@ -4655,7 +4766,7 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	jne	@@4	;@051AC
 	mov	si, bx	;@051AE
 	shl	si, 3	;@051B0
-	mov	ds, word ptr cs:L02842+27	;@051B3
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@051B3
 	mov	byte ptr [si+27B0h], 0	;@051B8
 	pop	si	;@051BD
 	pop	cx	;@051BE
@@ -4665,14 +4776,14 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	ret	;@051C2
 @@4:	push	cx	;@051C3
 	mov	cx, dx	;@051C4
-	db	0E8h, 0C7h, 3	; call L05590	;@051C6
+	db	0E8h, 0C7h, 3	; call DESCRIPTOR_ADDRESS	;@051C6
 	pop	cx	;@051C9
 	mov	cl, byte ptr [si+6]	;@051CA
 	shr	cl, 6	;@051CD
 	and	cl, 1	;@051D0
 	mov	si, bx	;@051D3
 	shl	si, 3	;@051D5
-	mov	ds, word ptr cs:L02842+27	;@051D8
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@051D8
 	mov	ax, word ptr [bp+10h]	;@051DD
 	mov	byte ptr [si+27B1h], 0EAh	;@051E0
 	add	si, 27B0h	;@051E5
@@ -4704,15 +4815,15 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 @@8:	test	dx, 3	;@05220
 	je	@@11	;@05224
 @@9:	mov	si, dx	;@05226
-	db	0E8h, 0A1h, 50h	; call L0A2CC	;@05228
+	db	0E8h, 0A1h, 50h	; call IS_CODE_SELECTOR	;@05228
 	jb	@@11	;@0522B
 	mov	ax, dx	;@0522D
 	mov	bx, dx	;@0522F
 	add	bx, 8	;@05231
-	db	0E8h, 0Eh, 7	; call L05945	;@05234
+	db	0E8h, 0Eh, 7	; call CHECK_TWO_SELECTORS	;@05234
 	je	@@10	;@05237
 	sub	bx, 10h	;@05239
-	db	0E8h, 6, 7	; call L05945	;@0523C
+	db	0E8h, 6, 7	; call CHECK_TWO_SELECTORS	;@0523C
 	je	@@10	;@0523F
 	mov	word ptr [bp+1Ch], 9	;@05241
 	or	word ptr [bp+22h], 1	;@05246
@@ -4725,12 +4836,12 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	xor	bh, bh	;@05258
 	cmp	bx, 7	;@0525A
 	jne	@@12	;@0525D
-	db	0E8h, 0D4h, 24h	; call L07736	;@0525F
+	db	0E8h, 0D4h, 24h	; call TASK_DATA	;@0525F
 	mov	word ptr ds:[16Ah], dx	;@05262
 	mov	bx, word ptr [bp+10h]	;@05266
 	mov	word ptr ds:[16Ch], bx	;@05269
 	jmp	@@16	;@0526D
-@@12:	mov	ds, word ptr cs:L02842+23	;@05270
+@@12:	mov	ds, word ptr cs:KERNEL_SELECTORS+23	;@05270
 	mov	si, bx	;@05275
 	shl	si, 3	;@05277
 	cmp	bx, 0Dh	;@0527A
@@ -4742,7 +4853,7 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	push	si	;@05287
 	push	cx	;@05288
 	mov	cx, dx	;@05289
-	db	0E8h, 2, 3	; call L05590	;@0528B
+	db	0E8h, 2, 3	; call DESCRIPTOR_ADDRESS	;@0528B
 	pop	cx	;@0528E
 	mov	al, byte ptr [si+6]	;@0528F
 	shr	al, 6	;@05292
@@ -4776,25 +4887,25 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	ret	;@052D7
 @@19:	push	es	;@052D8
 	push	di	;@052D9
-	mov	es, word ptr cs:L02842+29	;@052DA
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@052DA
 	push	ds	;@052DF
-	mov	ds, word ptr cs:L02842+25	;@052E0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@052E0
 	test	word ptr ds:[27h], 2	;@052E5
 	je	@@20	;@052EB
 	push	cx	;@052ED
 	push	dx	;@052EE
 	mov	dx, 1420h	;@052EF
-	db	0E8h, 0E8h, 67h	; call L0BADD	;@052F2
+	db	0E8h, 0E8h, 67h	; call PRINT_DOLLAR	;@052F2
 	pop	dx	;@052F5
 	mov	cx, ax	;@052F6
-	db	0E8h, 0F5h, 66h	; call L0B9F0	;@052F8
+	db	0E8h, 0F5h, 66h	; call PRINT_HEX	;@052F8
 	mov	cx, bx	;@052FB
-	db	0E8h, 0F0h, 66h	; call L0B9F0	;@052FD
+	db	0E8h, 0F0h, 66h	; call PRINT_HEX	;@052FD
 	mov	cx, dx	;@05300
-	db	0E8h, 0EBh, 66h	; call L0B9F0	;@05302
+	db	0E8h, 0EBh, 66h	; call PRINT_HEX	;@05302
 	push	dx	;@05305
 	mov	dx, 142Fh	;@05306
-	db	0E8h, 0D1h, 67h	; call L0BADD	;@05309
+	db	0E8h, 0D1h, 67h	; call PRINT_DOLLAR	;@05309
 	pop	dx	;@0530C
 	pop	cx	;@0530D
 @@20:	pop	ds	;@0530E
@@ -4840,7 +4951,7 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 @@31:	jmp	@@34	;@05368
 @@32:	push	ax	;@0536B
 	mov	al, 1	;@0536C
-	db	0E8h, 0B2h, 62h	; call L0B623	;@0536E
+	db	0E8h, 0B2h, 62h	; call GET_PACKET	;@0536E
 	pop	ax	;@05371
 	xor	ah, ah	;@05372
 	test	bx, 4	;@05374
@@ -4849,7 +4960,7 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 @@33:	mov	word ptr es:[di+6], 4	;@0537C
 	mov	word ptr es:[di+8], 6	;@05382
 	mov	word ptr es:[di+0Ah], ax	;@05388
-	db	0E8h, 2Ch, 62h	; call L0B5BB	;@0538C
+	db	0E8h, 2Ch, 62h	; call SEND_AND_WAIT	;@0538C
 @@34:	pop	di	;@0538F
 	pop	es	;@05390
 	ret	;@05391
@@ -4877,7 +4988,7 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	push	bx	;@05446
 	push	2	;@05447
 	push	15h	;@05449
-	db	0E8h, 0E2h, 4Ah	; call L09F30	;@0544B
+	db	0E8h, 0E2h, 4Ah	; call SEND_TRACE	;@0544B
 	add	sp, 6	;@0544E
 	clc	;@05451
 	ret	;@05452
@@ -4905,7 +5016,9 @@ L05134:	mov	bx, word ptr [bp+14h]	;@05134
 	db	8, 0, 0FCh, 0F3h, 0A4h, 89h, 47h, 2, 0C6h, 47h, 5, 0E5h, 0EBh
 	db	5, 90h, 83h, 4Eh, 22h, 1, 7, 1Fh, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0
-L05590:	push	ax	;@05590
+
+; DESCRIPTOR_ADDRESS: DS:SI = the descriptor of the selector CX (in the GDT or the LDT).
+DESCRIPTOR_ADDRESS:	push	ax	;@05590
 	push	bx	;@05591
 	mov	ax, cx	;@05592
 	shr	ax, 2	;@05594
@@ -4914,14 +5027,16 @@ L05590:	push	ax	;@05590
 	shr	si, 3	;@0559C
 	cmp	ax, 0	;@0559F
 	jne	@@1	;@055A2
-	mov	ds, word ptr cs:L02842+19	;@055A4
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@055A4
 	jmp	@@2	;@055A9
-@@1:	call	L07741	;@055AC
+@@1:	call	TASK_LDT_DATA	;@055AC
 @@2:	shl	si, 3	;@055AF
 	pop	bx	;@055B2
 	pop	ax	;@055B3
 	ret	;@055B4
-L055B5:	push	cx	;@055B5
+
+; DESCRIPTOR_LIMIT: the size of the segment of the descriptor at SI (its granularity applied).
+DESCRIPTOR_LIMIT:	push	cx	;@055B5
 	push	dx	;@055B6
 	mov	bx, word ptr [si]	;@055B7
 	mov	al, byte ptr [si+6]	;@055B9
@@ -4933,21 +5048,25 @@ L055B5:	push	cx	;@055B5
 	je	@@1	;@055CA
 	push	cx	;@055CC
 	mov	cl, 0Ch	;@055CD
-	db	0E8h, 4Fh, 65h	; call L0BB21	;@055CF
+	db	0E8h, 4Fh, 65h	; call SHL_32_B	;@055CF
 	pop	cx	;@055D2
 @@1:	pop	dx	;@055D3
 	pop	cx	;@055D4
 	ret	;@055D5
-L055D6:	push	ds	;@055D6
-	mov	ds, word ptr cs:L02842+19	;@055D7
+
+; SET_GDT_BASE: the GDT's alias descriptor given the base AX:BX.
+SET_GDT_BASE:	push	ds	;@055D6
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@055D7
 	mov	word ptr ds:[32h], bx	;@055DC
 	mov	byte ptr ds:[34h], al	;@055E0
 	mov	byte ptr ds:[37h], ah	;@055E3
 	pop	ds	;@055E7
 	ret	;@055E8
-L055E9:	push	si	;@055E9
+
+; GDT_ALIAS_ADDRESS: the address through the GDT alias.
+GDT_ALIAS_ADDRESS:	push	si	;@055E9
 	push	ds	;@055EA
-	mov	si, word ptr cs:L02842+19	;@055EB
+	mov	si, word ptr cs:KERNEL_SELECTORS+19	;@055EB
 	mov	ds, si	;@055F0
 	mov	si, 30h	;@055F2
 	push	ax	;@055F5
@@ -4972,7 +5091,7 @@ L055E9:	push	si	;@055E9
 	push	ax	;@05616
 	push	cx	;@05617
 	mov	cx, ax	;@05618
-	call	L05590	;@0561A
+	call	DESCRIPTOR_ADDRESS	;@0561A
 	pop	cx	;@0561D
 	mov	bx, ax	;@0561E
 	shr	bx, 2	;@05620
@@ -4993,7 +5112,7 @@ L055E9:	push	si	;@055E9
 	je	@@2	;@05648
 	jmp	@@3	;@0564A
 	jmp	@@2	;@0564D
-@@1:	call	L07750	;@05650
+@@1:	call	TASK_GDT_ALIAS	;@05650
 	mov	bx, word ptr es:[si]	;@05653
 	rol	bx, 3	;@05656
 	and	bx, 1	;@05659
@@ -5009,10 +5128,12 @@ L055E9:	push	si	;@055E9
 	pop	ds	;@0566C
 	pop	es	;@0566D
 	ret	;@0566E
-L0566F:	push	ds	;@0566F
+
+; SET_DESCRIPTOR_BASE: the descriptor of the selector CX given the base AL:BX.
+SET_DESCRIPTOR_BASE:	push	ds	;@0566F
 	push	si	;@05670
 	push	cx	;@05671
-	call	L05590	;@05672
+	call	DESCRIPTOR_ADDRESS	;@05672
 	mov	word ptr [si+2], bx	;@05675
 	mov	byte ptr [si+4], al	;@05678
 	mov	byte ptr [si+7], ah	;@0567B
@@ -5020,7 +5141,10 @@ L0566F:	push	ds	;@0566F
 	pop	si	;@0567F
 	pop	ds	;@05680
 	ret	;@05681
-L05682:	cmp	ax, 40h	;@05682
+
+; ALLOC_TASK_SELECTOR: a selector taken from the current task's free list (+172h; system
+; selectors below 40h kept).
+ALLOC_TASK_SELECTOR:	cmp	ax, 40h	;@05682
 	jb	@@3	;@05685
 	push	ds	;@05687
 	push	di	;@05688
@@ -5040,7 +5164,7 @@ L05682:	cmp	ax, 40h	;@05682
 	or	byte ptr [di+5], 80h	;@056AF
 	mov	bx, ax	;@056B3
 	mov	al, 4	;@056B5
-	db	0E8h, 56h, 64h	; call L0BB10	;@056B7
+	db	0E8h, 56h, 64h	; call SHL_32	;@056B7
 	mov	word ptr [di+2], bx	;@056BA
 	mov	byte ptr [di+4], al	;@056BD
 	mov	byte ptr [di+7], ah	;@056C0
@@ -5062,11 +5186,11 @@ L05682:	cmp	ax, 40h	;@05682
 	push	dx	;@056DE
 	push	si	;@056DF
 	push	ds	;@056E0
-	mov	ds, word ptr cs:L02842+19	;@056E1
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@056E1
 	mov	si, 30h	;@056E6
 	mov	bx, cx	;@056E9
 	mov	al, 4	;@056EB
-	db	0E8h, 20h, 64h	; call L0BB10	;@056ED
+	db	0E8h, 20h, 64h	; call SHL_32	;@056ED
 	push	ax	;@056F0
 	push	bx	;@056F1
 	mov	bx, word ptr [si+2]	;@056F2
@@ -5086,17 +5210,19 @@ L05682:	cmp	ax, 40h	;@05682
 	pop	bx	;@0570E
 	pop	ax	;@0570F
 	ret	;@05710
-L05711:	push	ds	;@05711
+
+; SELECTOR_BASE: AX:BX = the base of the selector CX.
+SELECTOR_BASE:	push	ds	;@05711
 	push	si	;@05712
 	push	cx	;@05713
 	push	bx	;@05714
-	call	L05590	;@05715
+	call	DESCRIPTOR_ADDRESS	;@05715
 	mov	bx, word ptr [si+2]	;@05718
 	mov	al, byte ptr [si+4]	;@0571B
 	mov	ah, byte ptr [si+7]	;@0571E
 	push	cx	;@05721
 	mov	cl, 4	;@05722
-	db	0E8h, 1Ch, 64h	; call L0BB43	;@05724
+	db	0E8h, 1Ch, 64h	; call SHR_32_B	;@05724
 	pop	cx	;@05727
 	mov	ax, bx	;@05728
 	pop	bx	;@0572A
@@ -5107,12 +5233,14 @@ L05711:	push	ds	;@05711
 	push	0E0h	;@0572F
 	pop	ds	;@05732
 	ret	;@05733
-L05734:	push	ds	;@05734
+
+; SELECTOR_IS_32: AL = the descriptor's default-size bit (1 for a 32-bit segment).
+SELECTOR_IS_32:	push	ds	;@05734
 	push	si	;@05735
 	push	ax	;@05736
 	push	cx	;@05737
 	mov	cx, ax	;@05738
-	call	L05590	;@0573A
+	call	DESCRIPTOR_ADDRESS	;@0573A
 	pop	cx	;@0573D
 	mov	al, byte ptr [si+6]	;@0573E
 	shr	al, 6	;@05741
@@ -5124,7 +5252,7 @@ L05734:	push	ds	;@05734
 	push	ax	;@0574A
 	push	bx	;@0574B
 	mov	ax, 1	;@0574C
-	call	L03460	;@0574F
+	call	ALLOC_SELECTORS	;@0574F
 	cmp	ax, 0	;@05752
 	jne	@@1	;@05755
 	mov	cx, bx	;@05757
@@ -5132,27 +5260,29 @@ L05734:	push	ds	;@05734
 	or	cx, 4	;@0575C
 	jmp	@@4	;@0575F
 @@1:	mov	cx, 1	;@05762
-	call	L07C30	;@05765
+	call	FIND_FREE_GDT	;@05765
 	jb	@@2	;@05768
 	mov	cx, ax	;@0576A
 	jmp	@@4	;@0576C
 @@2:	push	0	;@0576F
 	push	4Dh	;@05771
-	db	0E8h, 0BAh, 47h	; call L09F30	;@05773
+	db	0E8h, 0BAh, 47h	; call SEND_TRACE	;@05773
 	add	sp, 4	;@05776
-	db	0E8h, 1, 48h	; call L09F7D	;@05779
+	db	0E8h, 1, 48h	; call TRACE_ENABLED	;@05779
 	jb	@@3	;@0577C
 	push	0	;@0577E
 	push	53h	;@05780
-	db	0E8h, 0ABh, 47h	; call L09F30	;@05782
+	db	0E8h, 0ABh, 47h	; call SEND_TRACE	;@05782
 	add	sp, 4	;@05785
-	db	0E9h, 0AAh, 2Ah	; jmp L08235	;@05788
+	db	0E9h, 0AAh, 2Ah	; jmp FREE_RESERVED_SELECTORS_4	;@05788
 @@3:	int	3	;@0578B
 @@4:	and	cx, -4	;@0578C
 	pop	bx	;@0578F
 	pop	ax	;@05790
 	ret	;@05791
-L05792:	cmp	cx, 0	;@05792
+
+; FREE_TASK_SELECTOR: the selector CX given back to the task (the DOS segment A7h aside).
+FREE_TASK_SELECTOR:	cmp	cx, 0	;@05792
 	jne	@@1	;@05795
 	ret	;@05797
 @@1:	push	ax	;@05798
@@ -5161,7 +5291,7 @@ L05792:	cmp	cx, 0	;@05792
 	cmp	cx, 0A7h	;@0579B
 	jne	@@2	;@0579F
 	push	ds	;@057A1
-	call	L07736	;@057A2
+	call	TASK_DATA	;@057A2
 	mov	al, byte ptr ds:[33h]	;@057A5
 	pop	ds	;@057A8
 	cmp	al, 0	;@057A9
@@ -5170,7 +5300,7 @@ L05792:	cmp	cx, 0	;@05792
 @@2:	test	cx, 4	;@057B0
 	je	@@6	;@057B4
 	mov	bx, ds	;@057B6
-	call	L07736	;@057B8
+	call	TASK_DATA	;@057B8
 	cmp	cx, word ptr ds:[174h]	;@057BB
 	jb	@@5	;@057BF
 	cmp	cx, word ptr ds:[176h]	;@057C1
@@ -5205,12 +5335,12 @@ L05792:	cmp	cx, 0	;@05792
 @@8:	test	cx, 4	;@05804
 	jne	@@9	;@05808
 	mov	ax, cx	;@0580A
-	call	L07C98	;@0580C
+	call	CLEAR_ACCESS	;@0580C
 	jmp	@@11	;@0580F
 @@9:	push	ds	;@05812
 	push	es	;@05813
-	call	L07741	;@05814
-	call	L07750	;@05817
+	call	TASK_LDT_DATA	;@05814
+	call	TASK_GDT_ALIAS	;@05817
 	mov	si, cx	;@0581A
 	and	si, -8	;@0581C
 	mov	cx, 4	;@0581F
@@ -5243,24 +5373,24 @@ L05792:	cmp	cx, 0	;@05792
 	cmp	al, 36h	;@05852
 @@12:	ret	;@05854
 	db	0Bh dup (0)	;@05855
-	call	L05AC1	;@05860
+	call	GDT_ENTRY_ABOVE_BASE	;@05860
 	mov	ax, cx	;@05863
 	mov	bx, dx	;@05865
 	push	cx	;@05867
 	mov	cl, 0Ah	;@05868
-	db	0E8h, 0D6h, 62h	; call L0BB43	;@0586A
+	db	0E8h, 0D6h, 62h	; call SHR_32_B	;@0586A
 	pop	cx	;@0586D
 	mov	word ptr [bp+1Ch], bx	;@0586E
 	mov	word ptr [bp+1Eh], ax	;@05871
 	ret	;@05874
 	mov	bx, word ptr [bp+18h]	;@05875
 	mov	al, 0Ah	;@05878
-	db	0E8h, 93h, 62h	; call L0BB10	;@0587A
+	db	0E8h, 93h, 62h	; call SHL_32	;@0587A
 	mov	cx, ax	;@0587D
 	mov	dx, bx	;@0587F
 	mov	bl, 1	;@05881
 	mov	ah, 0E7h	;@05883
-	call	L066DC	;@05885
+	call	DOS_INT21	;@05885
 	jae	@@13	;@05888
 	mov	ax, 0	;@0588A
 	or	word ptr [bp+22h], 1	;@0588D
@@ -5277,7 +5407,7 @@ L05792:	cmp	cx, 0	;@05792
 	inc	cx	;@058AE
 @@15:	mov	bl, 1	;@058AF
 	mov	ah, 0E7h	;@058B1
-	call	L066DC	;@058B3
+	call	DOS_INT21	;@058B3
 	jae	@@16	;@058B6
 	mov	ax, 0	;@058B8
 	or	word ptr [bp+22h], 1	;@058BB
@@ -5296,7 +5426,7 @@ L05792:	cmp	cx, 0	;@05792
 @@19:	mov	cx, word ptr [bp+10h]	;@058DE
 	xor	ch, ch	;@058E1
 	mov	dx, word ptr [bp+18h]	;@058E3
-	call	L03D31	;@058E6
+	call	ALLOC_DOS_MEMORY	;@058E6
 	cmp	ax, 0	;@058E9
 	jne	@@20	;@058EC
 	mov	word ptr [bp+1Ch], bx	;@058EE
@@ -5309,7 +5439,7 @@ L05792:	cmp	cx, 0	;@05792
 	push	ds	;@05903
 	push	es	;@05904
 	mov	di, word ptr [bp+18h]	;@05905
-	call	L04687	;@05908
+	call	CHECK_LDT_SELECTOR	;@05908
 	cmp	ax, 0	;@0590B
 	je	@@22	;@0590E
 	or	word ptr [bp+22h], 1	;@05910
@@ -5318,13 +5448,15 @@ L05792:	cmp	cx, 0	;@05792
 	push	word ptr [bp+1Ch]	;@0591A
 	mov	bx, word ptr [bp+18h]	;@0591D
 	mov	word ptr [bp+20h], bx	;@05920
-	call	L034F5	;@05923
+	call	SEGMENT_TO_DESCRIPTOR	;@05923
 	pop	word ptr [bp+1Ch]	;@05926
 	pop	word ptr [bp+20h]	;@05929
 @@23:	pop	es	;@0592C
 	pop	ds	;@0592D
 	ret	;@0592E
-L0592F:	push	bx	;@0592F
+
+; IS_VALID_SELECTOR: AX = 0 when DI is a valid selector in protected mode (LAR), else FFFFh.
+IS_VALID_SELECTOR:	push	bx	;@0592F
 	mov	ax, 0FFFFh	;@05930
 	smsw	bx	;@05933
 	test	bx, 1	;@05936
@@ -5334,7 +5466,9 @@ L0592F:	push	bx	;@0592F
 	xor	ax, ax	;@05941
 @@1:	pop	bx	;@05943
 	ret	;@05944
-L05945:	push	ax	;@05945
+
+; CHECK_TWO_SELECTORS: both selectors AX and BX checked.
+CHECK_TWO_SELECTORS:	push	ax	;@05945
 	push	bx	;@05946
 	push	cx	;@05947
 	push	dx	;@05948
@@ -5344,18 +5478,18 @@ L05945:	push	ax	;@05945
 	push	si	;@0594C
 	mov	cx, ax	;@0594D
 	mov	di, ax	;@0594F
-	call	L0592F	;@05951
+	call	IS_VALID_SELECTOR	;@05951
 	or	ax, ax	;@05954
 	jne	@@1	;@05956
 	mov	di, bx	;@05958
-	call	L0592F	;@0595A
+	call	IS_VALID_SELECTOR	;@0595A
 	or	ax, ax	;@0595D
 	jne	@@1	;@0595F
 	mov	ax, cx	;@05961
 	push	bx	;@05963
 	push	cx	;@05964
 	mov	cx, ax	;@05965
-	call	L05590	;@05967
+	call	DESCRIPTOR_ADDRESS	;@05967
 	pop	cx	;@0596A
 	push	ds	;@0596B
 	pop	es	;@0596C
@@ -5363,7 +5497,7 @@ L05945:	push	ax	;@05945
 	pop	bx	;@0596F
 	push	cx	;@05970
 	mov	cx, bx	;@05971
-	call	L05590	;@05973
+	call	DESCRIPTOR_ADDRESS	;@05973
 	pop	cx	;@05976
 	mov	bx, word ptr [si+2]	;@05977
 	mov	al, byte ptr [si+4]	;@0597A
@@ -5407,7 +5541,9 @@ L05945:	push	ax	;@05945
 	pop	ax	;@059C9
 	ret	;@059CA
 	db	5 dup (0)	;@059CB
-L059D0:	push	ax	;@059D0
+
+; GDT_INIT: the GDT set up from the driver's tables.
+GDT_INIT:	push	ax	;@059D0
 	push	bx	;@059D1
 	push	cx	;@059D2
 	push	dx	;@059D3
@@ -5417,16 +5553,16 @@ L059D0:	push	ax	;@059D0
 	push	si	;@059D7
 	xor	ax, ax	;@059D8
 	xor	bx, bx	;@059DA
-	call	L055D6	;@059DC
+	call	SET_GDT_BASE	;@059DC
 	push	ds	;@059DF
-	mov	ds, word ptr cs:L02842+25	;@059E0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@059E0
 	mov	bx, word ptr ds:[46h]	;@059E5
 	mov	ax, word ptr ds:[48h]	;@059E9
 	add	bx, 0Fh	;@059EC
 	adc	ax, 0	;@059EF
 	push	cx	;@059F2
 	mov	cl, 4	;@059F3
-	db	0E8h, 4Bh, 61h	; call L0BB43	;@059F5
+	db	0E8h, 4Bh, 61h	; call SHR_32_B	;@059F5
 	pop	cx	;@059F8
 	sub	bx, 1	;@059F9
 	sbb	ax, 0	;@059FC
@@ -5438,7 +5574,7 @@ L059D0:	push	ax	;@059D0
 	adc	ax, word ptr ds:[5Dh]	;@05A13
 	push	cx	;@05A17
 	mov	cl, 4	;@05A18
-	db	0E8h, 26h, 61h	; call L0BB43	;@05A1A
+	db	0E8h, 26h, 61h	; call SHR_32_B	;@05A1A
 	pop	cx	;@05A1D
 	mov	word ptr es:[15Bh], bx	;@05A1E
 	mov	word ptr es:[15Dh], ax	;@05A23
@@ -5459,7 +5595,7 @@ L059D0:	push	ax	;@059D0
 	sbb	ax, cx	;@05A48
 	push	cx	;@05A4A
 	mov	cl, 4	;@05A4B
-	db	0E8h, 0D1h, 60h	; call L0BB21	;@05A4D
+	db	0E8h, 0D1h, 60h	; call SHL_32_B	;@05A4D
 	pop	cx	;@05A50
 	mov	cx, ax	;@05A51
 	mov	dx, bx	;@05A53
@@ -5467,9 +5603,9 @@ L059D0:	push	ax	;@059D0
 	pop	ax	;@05A56
 	push	cx	;@05A57
 	mov	cl, 4	;@05A58
-	db	0E8h, 0C4h, 60h	; call L0BB21	;@05A5A
+	db	0E8h, 0C4h, 60h	; call SHL_32_B	;@05A5A
 	pop	cx	;@05A5D
-	call	L029EB	;@05A5E
+	call	FIND_MEMORY_BLOCK	;@05A5E
 	pop	si	;@05A61
 	pop	ds	;@05A62
 	pop	di	;@05A63
@@ -5479,25 +5615,27 @@ L059D0:	push	ax	;@059D0
 	pop	bx	;@05A67
 	pop	ax	;@05A68
 	ret	;@05A69
-L05A6A:	push	ds	;@05A6A
+
+; FREE_DOS_BUFFER: the conventional transfer buffer ([68h]) given back.
+FREE_DOS_BUFFER:	push	ds	;@05A6A
 	push	es	;@05A6B
 	push	bx	;@05A6C
 	push	ax	;@05A6D
 	push	bx	;@05A6E
 	push	cx	;@05A6F
-	mov	ds, word ptr cs:L02842+25	;@05A70
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@05A70
 	mov	bx, word ptr ds:[68h]	;@05A75
 	cmp	bx, 0	;@05A79
 	jne	@@1	;@05A7C
 	jmp	@@2	;@05A7E
 @@1:	mov	al, 0Ah	;@05A81
-	db	0E8h, 8Ah, 60h	; call L0BB10	;@05A83
+	db	0E8h, 8Ah, 60h	; call SHL_32	;@05A83
 	mov	cx, ax	;@05A86
 	mov	dx, bx	;@05A88
 	mov	bx, word ptr ds:[66h]	;@05A8A
 	mov	al, 4	;@05A8E
-	db	0E8h, 7Dh, 60h	; call L0BB10	;@05A90
-	call	L029EB	;@05A93
+	db	0E8h, 7Dh, 60h	; call SHL_32	;@05A90
+	call	FIND_MEMORY_BLOCK	;@05A93
 @@2:	pop	cx	;@05A96
 	pop	bx	;@05A97
 	pop	ax	;@05A98
@@ -5505,33 +5643,36 @@ L05A6A:	push	ds	;@05A6A
 	pop	es	;@05A9A
 	pop	ds	;@05A9B
 	ret	;@05A9C
-L05A9D:	push	cx	;@05A9D
+
+; GDT_ENTRY_LINEAR, GDT_ENTRY_PAGES, GDT_ENTRY_ABOVE_BASE: a descriptor table entry's linear
+; address, in pages, and less the first 2000h pages (or 0).
+GDT_ENTRY_LINEAR:	push	cx	;@05A9D
 	push	dx	;@05A9E
 	push	es	;@05A9F
-	call	L02A50	;@05AA0
+	call	GDT_ENTRY_ADDRESS	;@05AA0
 	push	cx	;@05AA3
 	mov	cl, 4	;@05AA4
-	db	0E8h, 9Ah, 60h	; call L0BB43	;@05AA6
+	db	0E8h, 9Ah, 60h	; call SHR_32_B	;@05AA6
 	pop	cx	;@05AA9
 	pop	es	;@05AAA
 	pop	dx	;@05AAB
 	pop	cx	;@05AAC
 	ret	;@05AAD
-L05AAE:	push	ax	;@05AAE
+GDT_ENTRY_PAGES:	push	ax	;@05AAE
 	push	bx	;@05AAF
-	call	L05A9D	;@05AB0
+	call	GDT_ENTRY_LINEAR	;@05AB0
 	push	cx	;@05AB3
 	mov	cl, 4	;@05AB4
-	db	0E8h, 68h, 60h	; call L0BB21	;@05AB6
+	db	0E8h, 68h, 60h	; call SHL_32_B	;@05AB6
 	pop	cx	;@05AB9
 	mov	cx, ax	;@05ABA
 	mov	dx, bx	;@05ABC
 	pop	bx	;@05ABE
 	pop	ax	;@05ABF
 	ret	;@05AC0
-L05AC1:	push	ax	;@05AC1
+GDT_ENTRY_ABOVE_BASE:	push	ax	;@05AC1
 	push	bx	;@05AC2
-	call	L05AAE	;@05AC3
+	call	GDT_ENTRY_PAGES	;@05AC3
 	mov	ax, cx	;@05AC6
 	mov	bx, dx	;@05AC8
 	sub	bx, 2000h	;@05ACA
@@ -5545,8 +5686,10 @@ L05AC1:	push	ax	;@05AC1
 @@2:	pop	bx	;@05ADE
 	pop	ax	;@05ADF
 	ret	;@05AE0
-L05AE1:	push	es	;@05AE1
-	mov	es, word ptr cs:L02842+29	;@05AE2
+
+; ALLOC_PAGES: AX:BX bytes of pages (rounded up), error 8 when there is not enough memory.
+ALLOC_PAGES:	push	es	;@05AE1
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@05AE2
 	cmp	ax, 0	;@05AE7
 	jne	@@1	;@05AEA
 	cmp	bx, 0	;@05AEC
@@ -5567,7 +5710,7 @@ L05AE1:	push	es	;@05AE1
 	and	bx, 0F000h	;@05B15
 @@4:	push	cx	;@05B19
 	mov	cl, 4	;@05B1A
-	db	0E8h, 24h, 60h	; call L0BB43	;@05B1C
+	db	0E8h, 24h, 60h	; call SHR_32_B	;@05B1C
 	pop	cx	;@05B1F
 	call	@@8	;@05B20
 	jae	@@5	;@05B23
@@ -5576,7 +5719,7 @@ L05AE1:	push	es	;@05AE1
 	mov	bx, dx	;@05B29
 	push	cx	;@05B2B
 	mov	cl, 4	;@05B2C
-	db	0E8h, 0F0h, 5Fh	; call L0BB21	;@05B2E
+	db	0E8h, 0F0h, 5Fh	; call SHL_32_B	;@05B2E
 	pop	cx	;@05B31
 	mov	cx, ax	;@05B32
 	mov	dx, bx	;@05B34
@@ -5587,22 +5730,22 @@ L05AE1:	push	es	;@05AE1
 	mov	bp, sp	;@05B3B
 	sub	sp, 6	;@05B3D
 	mov	word ptr [bp-2], bx	;@05B40
-	call	L05C49	;@05B43
+	call	GET_DOS_BLOCK	;@05B43
 	mov	word ptr [bp-6], bx	;@05B46
 	mov	word ptr [bp-4], ax	;@05B49
 	add	bx, 1	;@05B4C
 	adc	ax, 0	;@05B4F
 	or	bx, 0FFh	;@05B52
-	call	L05C5A	;@05B56
+	call	SET_DOS_BLOCK	;@05B56
 	mov	bx, word ptr [bp-2]	;@05B59
 	mov	al, 0Ch	;@05B5C
-	db	0E8h, 0AFh, 5Fh	; call L0BB10	;@05B5E
-	call	L05AE1	;@05B61
+	db	0E8h, 0AFh, 5Fh	; call SHL_32	;@05B5E
+	call	ALLOC_PAGES	;@05B61
 	cmp	ax, 0	;@05B64
 	je	@@7	;@05B67
 	mov	bx, word ptr [bp-6]	;@05B69
 	mov	ax, word ptr [bp-4]	;@05B6C
-	call	L05C5A	;@05B6F
+	call	SET_DOS_BLOCK	;@05B6F
 @@7:	mov	sp, bp	;@05B72
 	pop	bp	;@05B74
 	ret	;@05B75
@@ -5613,13 +5756,13 @@ L05AE1:	push	es	;@05AE1
 	mov	word ptr [bp-6], ax	;@05B7F
 	push	cx	;@05B82
 	mov	cl, 4	;@05B83
-	db	0E8h, 99h, 5Fh	; call L0BB21	;@05B85
+	db	0E8h, 99h, 5Fh	; call SHL_32_B	;@05B85
 	pop	cx	;@05B88
-	call	L02B05	;@05B89
+	call	ALLOCATE_LINEAR	;@05B89
 	jb	@@9	;@05B8C
 	push	cx	;@05B8E
 	mov	cl, 4	;@05B8F
-	db	0E8h, 0AFh, 5Fh	; call L0BB43	;@05B91
+	db	0E8h, 0AFh, 5Fh	; call SHR_32_B	;@05B91
 	pop	cx	;@05B94
 	mov	cx, ax	;@05B95
 	mov	dx, bx	;@05B97
@@ -5630,11 +5773,13 @@ L05AE1:	push	es	;@05AE1
 	ret	;@05BA2
 	push	dx	;@05BA3
 	mov	dx, 1440h	;@05BA4
-	db	0E8h, 33h, 5Fh	; call L0BADD	;@05BA7
+	db	0E8h, 33h, 5Fh	; call PRINT_DOLLAR	;@05BA7
 	pop	dx	;@05BAA
 	int	3	;@05BAB
 	ret	;@05BAC
-L05BAD:	push	ax	;@05BAD
+
+; MAP_GDT_REGION: a region mapped through the GDT alias.
+MAP_GDT_REGION:	push	ax	;@05BAD
 	push	bx	;@05BAE
 	push	es	;@05BAF
 	push	ds	;@05BB0
@@ -5645,7 +5790,7 @@ L05BAD:	push	ax	;@05BAD
 	sub	sp, 4	;@05BB6
 	push	ax	;@05BB9
 	push	bx	;@05BBA
-	mov	ds, word ptr cs:L02842+19	;@05BBB
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@05BBB
 	mov	bx, word ptr ds:[32h]	;@05BC0
 	mov	al, byte ptr ds:[34h]	;@05BC4
 	mov	ah, byte ptr ds:[37h]	;@05BC7
@@ -5656,10 +5801,10 @@ L05BAD:	push	ax	;@05BAD
 	mov	word ptr ds:[32h], bx	;@05BD3
 	mov	byte ptr ds:[34h], al	;@05BD7
 	mov	byte ptr ds:[37h], ah	;@05BDA
-	mov	es, word ptr cs:L02842+21	;@05BDE
+	mov	es, word ptr cs:KERNEL_SELECTORS+21	;@05BDE
 	xor	di, di	;@05BE3
 	xor	ax, ax	;@05BE5
-	db	0E8h, 1Ah, 60h	; call L0BC04	;@05BE7
+	db	0E8h, 1Ah, 60h	; call FILL_BYTES	;@05BE7
 	mov	bx, word ptr [bp-4]	;@05BEA
 	mov	ax, word ptr [bp-2]	;@05BED
 	mov	word ptr ds:[32h], bx	;@05BF0
@@ -5674,73 +5819,84 @@ L05BAD:	push	ax	;@05BAD
 	pop	bx	;@05C02
 	pop	ax	;@05C03
 	ret	;@05C04
-L05C05:	cmp	ax, 0	;@05C05
+
+; TRACE_FREE: a freed block noted in the trace (messages 145Dh, 1491h).
+TRACE_FREE:	cmp	ax, 0	;@05C05
 	je	@@2	;@05C08
 	push	cx	;@05C0A
 	push	dx	;@05C0B
 	mov	dx, 145Dh	;@05C0C
-	db	0E8h, 0CBh, 5Eh	; call L0BADD	;@05C0F
+	db	0E8h, 0CBh, 5Eh	; call PRINT_DOLLAR	;@05C0F
 	pop	dx	;@05C12
 	push	dx	;@05C13
 	mov	dx, 1491h	;@05C14
-	db	0E8h, 0C3h, 5Eh	; call L0BADD	;@05C17
+	db	0E8h, 0C3h, 5Eh	; call PRINT_DOLLAR	;@05C17
 	pop	dx	;@05C1A
 	pop	cx	;@05C1B
-	db	0E8h, 5Eh, 43h	; call L09F7D	;@05C1C
+	db	0E8h, 5Eh, 43h	; call TRACE_ENABLED	;@05C1C
 	jb	@@1	;@05C1F
 	push	0	;@05C21
 	push	53h	;@05C23
-	db	0E8h, 8, 43h	; call L09F30	;@05C25
+	db	0E8h, 8, 43h	; call SEND_TRACE	;@05C25
 	add	sp, 4	;@05C28
-	db	0E9h, 7, 26h	; jmp L08235	;@05C2B
+	db	0E9h, 7, 26h	; jmp FREE_RESERVED_SELECTORS_4	;@05C2B
 @@1:	int	3	;@05C2E
 @@2:	push	bx	;@05C2F
-	call	L05AE1	;@05C30
+	call	ALLOC_PAGES	;@05C30
 	pop	bx	;@05C33
 	cmp	ax, 0	;@05C34
 	jne	@@3	;@05C37
 	mov	ax, cx	;@05C39
 	mov	cx, bx	;@05C3B
 	mov	bx, dx	;@05C3D
-	call	L05BAD	;@05C3F
+	call	MAP_GDT_REGION	;@05C3F
 	mov	cx, ax	;@05C42
 	mov	dx, bx	;@05C44
 	xor	ax, ax	;@05C46
 @@3:	ret	;@05C48
-L05C49:	push	es	;@05C49
-	mov	es, word ptr cs:L02842+29	;@05C4A
+
+; GET_DOS_BLOCK, SET_DOS_BLOCK: the communication area's DOS block pointer (+15Fh) read, or set.
+GET_DOS_BLOCK:	push	es	;@05C49
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@05C4A
 	mov	bx, word ptr es:[15Fh]	;@05C4F
 	mov	ax, word ptr es:[161h]	;@05C54
 	pop	es	;@05C58
 	ret	;@05C59
-L05C5A:	push	es	;@05C5A
-	mov	es, word ptr cs:L02842+29	;@05C5B
+SET_DOS_BLOCK:	push	es	;@05C5A
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@05C5B
 	mov	word ptr es:[15Fh], bx	;@05C60
 	mov	word ptr es:[161h], ax	;@05C65
 	pop	es	;@05C69
 	ret	;@05C6A
-L05C6B:	cmp	cx, 0	;@05C6B
+
+; FREE_IF_ANY: FREE_LINEAR when CX:DX is not zero.
+FREE_IF_ANY:	cmp	cx, 0	;@05C6B
 	jne	@@1	;@05C6E
 	cmp	dx, 0	;@05C70
 	jne	@@1	;@05C73
 	ret	;@05C75
-@@1:	call	L02D56	;@05C76
+@@1:	call	FREE_LINEAR	;@05C76
 	ret	;@05C79
 	db	6 dup (0)	;@05C7A
-L05C80:	push	ax	;@05C80
+
+; NOTIFY_SELECTOR: the base told of the selector BX (request 0Bh).
+NOTIFY_SELECTOR:	push	ax	;@05C80
 	push	es	;@05C81
 	push	di	;@05C82
-	mov	es, word ptr cs:L02842+29	;@05C83
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@05C83
 	mov	al, 1	;@05C88
-	db	0E8h, 96h, 59h	; call L0B623	;@05C8A
+	db	0E8h, 96h, 59h	; call GET_PACKET	;@05C8A
 	mov	word ptr es:[di+6], 0Bh	;@05C8D
 	mov	word ptr es:[di+8], bx	;@05C93
-	db	0E8h, 21h, 59h	; call L0B5BB	;@05C97
+	db	0E8h, 21h, 59h	; call SEND_AND_WAIT	;@05C97
 	pop	di	;@05C9A
 	pop	es	;@05C9B
 	pop	ax	;@05C9C
 	ret	;@05C9D
-L05C9E:	cli	;@05C9E
+
+; CALL_REAL_INTERRUPT: a real-mode interrupt issued through the driver (the registers saved,
+; the stack switched).
+CALL_REAL_INTERRUPT:	cli	;@05C9E
 	pushf	;@05C9F
 	push	ds	;@05CA0
 	push	ax	;@05CA1
@@ -5767,7 +5923,7 @@ L05C9E:	cli	;@05C9E
 	mov	bx, word ptr es:[235h]	;@05CDA
 	push	cx	;@05CDF
 	mov	cx, bx	;@05CE0
-	call	L05590	;@05CE2
+	call	DESCRIPTOR_ADDRESS	;@05CE2
 	pop	cx	;@05CE5
 	mov	al, byte ptr [si+5]	;@05CE6
 	and	al, 0FDh	;@05CE9
@@ -5805,9 +5961,11 @@ L05C9E:	cli	;@05C9E
 	push	ax	;@05D2F
 	popf	;@05D30
 	iret	;@05D31
-L05D32:	push	ds	;@05D32
+
+; SET_REAL_VECTOR: the real-mode callback's vector noted ([3483h]).
+SET_REAL_VECTOR:	push	ds	;@05D32
 	push	ax	;@05D33
-	mov	ds, word ptr cs:L02842+27	;@05D34
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@05D34
 	mov	ax, word ptr es:[0Bh]	;@05D39
 	mov	word ptr ds:[3483h], ax	;@05D3D
 	pop	ax	;@05D40
@@ -5894,9 +6052,11 @@ L05D32:	push	ds	;@05D32
 	db	0, 0, 0DDh, 36h, 34h, 0, 1Eh, 0E8h, 0AAh, 15h, 0A1h, 56h, 1, 0A9h
 	db	1, 0, 74h, 8, 9Bh, 0DDh, 26h, 34h, 0, 0EBh, 7, 90h, 0Dh, 1, 0
 	db	0A3h, 56h, 1, 1Fh, 26h, 89h, 1Eh, 85h, 1, 7, 1Fh, 'ZY[X]', 0CFh
-L061B0:	push	es	;@061B0
+
+; DETECT_FPU: the coprocessor detected (FNINIT, FNSTSW) and the machine status word set.
+DETECT_FPU:	push	es	;@061B0
 	push	ds	;@061B1
-	mov	es, word ptr cs:L02842+29	;@061B2
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@061B2
 	push	es	;@061B7
 	pop	ds	;@061B8
 	smsw	ax	;@061B9
@@ -5935,25 +6095,27 @@ L061B0:	push	es	;@061B0
 	db	9 dup (0)	;@06207
 	cld	;@06210
 	push	ds	;@06211
-	call	L07736	;@06212
+	call	TASK_DATA	;@06212
 	cmp	sp, word ptr ds:[13Eh]	;@06215
 	pop	ds	;@06219
 	jne	@@5	;@0621A
 	push	bx	;@0621C
 	mov	bx, 8	;@0621D
-	db	0E9h, 0B2h, 3Dh	; jmp L09FD5	;@06220
-@@5:	call	L06231	;@06223
+	db	0E9h, 0B2h, 3Dh	; jmp SET_TASK_STACK_1	;@06220
+@@5:	call	SAVE_TASK_STATE	;@06223
 	mov	word ptr es:[7Dh], 102h	;@06226
-	db	0E9h, 2Bh, 20h	; jmp L0825B	;@0622D
+	db	0E9h, 2Bh, 20h	; jmp FREE_RESERVED_SELECTORS_5	;@0622D
 	db	0	;@06230
-L06231:	push	ds	;@06231
+
+; SAVE_TASK_STATE: the current task's registers saved in its data segment.
+SAVE_TASK_STATE:	push	ds	;@06231
 	push	es	;@06232
 	push	bx	;@06233
-	mov	es, word ptr cs:L02842+29	;@06234
-	call	L075E8	;@06239
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@06234
+	call	NOP_ROUTINE	;@06239
 	str	word ptr es:[181h]	;@0623C
 	pop	bx	;@06242
-	call	L07736	;@06243
+	call	TASK_DATA	;@06243
 	mov	word ptr ds:[12h], ax	;@06246
 	mov	word ptr ds:[18h], bx	;@06249
 	mov	word ptr ds:[14h], cx	;@0624D
@@ -6070,7 +6232,9 @@ L06231:	push	ds	;@06231
 	db	51h, 8Bh, 0C8h, 50h, 0B0h, 53h, 0B4h, 1, 0E8h, 0E3h, 54h, 58h
 	db	8Bh, 4Eh, 2, 50h, 0B0h, 4Fh, 0B4h, 1, 0E8h, 0D7h, 'TXYX]', 0CCh
 	db	58h, 5Dh, 0CFh
-L066DC:	cli	;@066DC
+
+; DOS_INT21: INT 21h with interrupts off; then the protected-mode INT 21h handlers.
+DOS_INT21:	cli	;@066DC
 	int	21h	;@066DD
 	ret	;@066DF
 	push	ds	;@066E0
@@ -6078,18 +6242,18 @@ L066DC:	cli	;@066DC
 	push	bx	;@066E2
 	cmp	word ptr [bp], 3	;@066E3
 	je	@@1	;@066E7
-	jmp	L067A2	;@066E9
-@@1:	call	L07726	;@066EC
+	jmp	DOS_INT21_1	;@066E9
+@@1:	call	TASK_PSP	;@066EC
 	mov	ds, ax	;@066EF
 	mov	ax, word ptr [bp+10h]	;@066F1
-	call	L05682	;@066F4
+	call	ALLOC_TASK_SELECTOR	;@066F4
 	mov	es, cx	;@066F7
 	xor	si, si	;@066F9
 	xor	di, di	;@066FB
 	xor	cx, cx	;@066FD
 	mov	cx, 100h	;@066FF
-	db	0E8h, 0F0h, 54h	; call L0BBF5	;@06702
-	mov	ds, word ptr cs:L02842+25	;@06705
+	db	0E8h, 0F0h, 54h	; call COPY_BYTES	;@06702
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@06705
 	and	word ptr [bp+22h], -2	;@0670A
 	pop	bx	;@0670E
 	pop	es	;@0670F
@@ -6098,46 +6262,46 @@ L066DC:	cli	;@066DC
 	push	ds	;@06712
 	cmp	word ptr [bp], 3	;@06713
 	je	@@2	;@06717
-	jmp	L067A2	;@06719
+	jmp	DOS_INT21_1	;@06719
 @@2:	mov	bx, word ptr [bp+18h]	;@0671C
 	call	@@3	;@0671F
 	and	word ptr [bp+22h], -2	;@06722
 	pop	ds	;@06726
 	ret	;@06727
 @@3:	ret	;@06728
-	call	L07726	;@06729
+	call	TASK_PSP	;@06729
 	cmp	word ptr [bp], 3	;@0672C
 	jne	@@4	;@06730
 	mov	cx, ax	;@06732
-	call	L05711	;@06734
+	call	SELECTOR_BASE	;@06734
 @@4:	mov	word ptr [bp+18h], ax	;@06737
 	mov	word ptr [bp+1Ah], 0	;@0673A
 	and	word ptr [bp+22h], -2	;@0673F
 	ret	;@06743
 	mov	si, word ptr [bp+10h]	;@06744
-	call	L076CA	;@06747
+	call	CHECK_TASK_SEGMENT	;@06747
 	ret	;@0674A
 	push	ds	;@0674B
-	call	L076B4	;@0674C
+	call	TASK_DTA	;@0674C
 	mov	ax, ds	;@0674F
 	pop	ds	;@06751
 	cmp	word ptr [bp], 3	;@06752
 	jne	@@5	;@06756
 	mov	cx, ax	;@06758
-	call	L05711	;@0675A
+	call	SELECTOR_BASE	;@0675A
 	mov	word ptr [bp+38h], ax	;@0675D
 	jmp	@@6	;@06760
 @@5:	mov	word ptr [bp+20h], ax	;@06763
 @@6:	mov	word ptr [bp+18h], si	;@06766
 	ret	;@06769
-	call	L073A9	;@0676A
+	call	PASS_TO_DOS	;@0676A
 	cmp	word ptr [bp], 0	;@0676D
 	jne	@@8	;@06771
 	push	ds	;@06773
 	mov	cx, word ptr [bp+26h]	;@06774
 	push	cx	;@06777
 	mov	cx, cx	;@06778
-	call	L05590	;@0677A
+	call	DESCRIPTOR_ADDRESS	;@0677A
 	pop	cx	;@0677D
 	mov	al, byte ptr [si+6]	;@0677E
 	shr	al, 6	;@06781
@@ -6149,26 +6313,26 @@ L066DC:	cli	;@066DC
 @@7:	pop	ds	;@06790
 @@8:	ret	;@06791
 	db	0E9h, 95h, 2, 'EMMXXXX0', 83h, 66h, 22h, 0FEh, 0C3h	;@06792
-L067A2:	push	ds	;@067A2
-	mov	ds, word ptr cs:L02842+25	;@067A3
+DOS_INT21_1:	push	ds	;@067A2
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@067A3
 	cmp	byte ptr ds:[54h], 0	;@067A8
 	jne	@@2	;@067AD
-	db	0E8h, 0B7h, 53h	; call L0BB69	;@067AF
+	db	0E8h, 0B7h, 53h	; call RETURN_EMPTY_2	;@067AF
 	mov	bx, word ptr [bp+1Ch]	;@067B2
 	mov	bl, bh	;@067B5
 	xor	bh, bh	;@067B7
 	push	bx	;@067B9
 	push	2	;@067BA
 	push	28h	;@067BC
-	db	0E8h, 6Fh, 37h	; call L09F30	;@067BE
+	db	0E8h, 6Fh, 37h	; call SEND_TRACE	;@067BE
 	add	sp, 6	;@067C1
-	db	0E8h, 0B6h, 37h	; call L09F7D	;@067C4
+	db	0E8h, 0B6h, 37h	; call TRACE_ENABLED	;@067C4
 	jb	@@1	;@067C7
 	push	0	;@067C9
 	push	53h	;@067CB
-	db	0E8h, 60h, 37h	; call L09F30	;@067CD
+	db	0E8h, 60h, 37h	; call SEND_TRACE	;@067CD
 	add	sp, 4	;@067D0
-	db	0E9h, 5Fh, 1Ah	; jmp L08235	;@067D3
+	db	0E9h, 5Fh, 1Ah	; jmp FREE_RESERVED_SELECTORS_4	;@067D3
 @@1:	int	3	;@067D6
 @@2:	or	word ptr [bp+22h], 1	;@067D7
 	pop	ds	;@067DB
@@ -6177,8 +6341,8 @@ L067A2:	push	ds	;@067A2
 	cmp	bx, -1	;@067E0
 	je	@@4	;@067E3
 	mov	al, 4	;@067E5
-	db	0E8h, 26h, 53h	; call L0BB10	;@067E7
-	call	L03FE4	;@067EA
+	db	0E8h, 26h, 53h	; call SHL_32	;@067E7
+	call	ALLOC_SEGMENT_2	;@067EA
 	cmp	ax, 0	;@067ED
 	jne	@@3	;@067F0
 	mov	ax, bx	;@067F2
@@ -6187,19 +6351,19 @@ L067A2:	push	ds	;@067A2
 @@3:	jmp	@@5	;@067F9
 @@4:	mov	ax, 8	;@067FC
 @@5:	push	ax	;@067FF
-	call	L05AC1	;@06800
+	call	GDT_ENTRY_ABOVE_BASE	;@06800
 	mov	ax, cx	;@06803
 	mov	bx, dx	;@06805
 	push	cx	;@06807
 	mov	cl, 4	;@06808
-	db	0E8h, 36h, 53h	; call L0BB43	;@0680A
+	db	0E8h, 36h, 53h	; call SHR_32_B	;@0680A
 	pop	cx	;@0680D
 	pop	cx	;@0680E
 	jmp	@@7	;@0680F
 	mov	bx, word ptr [bp+18h]	;@06812
 	mov	al, 4	;@06815
-	db	0E8h, 0F6h, 52h	; call L0BB10	;@06817
-	call	L03C2F	;@0681A
+	db	0E8h, 0F6h, 52h	; call SHL_32	;@06817
+	call	ALLOC_SEGMENT	;@0681A
 	cmp	ax, 0	;@0681D
 	jne	@@6	;@06820
 	xor	cx, cx	;@06822
@@ -6210,7 +6374,7 @@ L067A2:	push	ds	;@067A2
 	mov	bx, dx	;@0682C
 	push	cx	;@0682E
 	mov	cl, 4	;@0682F
-	db	0E8h, 0Fh, 53h	; call L0BB43	;@06831
+	db	0E8h, 0Fh, 53h	; call SHR_32_B	;@06831
 	pop	cx	;@06834
 	pop	cx	;@06835
 @@7:	cmp	cx, 0	;@06836
@@ -6223,7 +6387,7 @@ L067A2:	push	ds	;@067A2
 	mov	word ptr [bp+18h], bx	;@0684D
 	or	word ptr [bp+22h], 1	;@06850
 @@9:	ret	;@06854
-	call	L039AF	;@06855
+	call	MAP_PHYSICAL	;@06855
 	mov	word ptr [bp+18h], bx	;@06858
 	mov	word ptr [bp+1Ch], ax	;@0685B
 	mov	word ptr [bp+1Eh], 0	;@0685E
@@ -6235,15 +6399,15 @@ L067A2:	push	ds	;@067A2
 @@11:	ret	;@06873
 	push	ds	;@06874
 	mov	al, 5	;@06875
-	db	0E8h, 0A9h, 4Dh	; call L0B623	;@06877
+	db	0E8h, 0A9h, 4Dh	; call GET_PACKET	;@06877
 	mov	word ptr es:[di+6], 4	;@0687A
 	mov	word ptr es:[di+8], 7	;@06880
-	call	L07333	;@06886
+	call	FRAME_TO_PACKET	;@06886
 	mov	cx, word ptr [bp+14h]	;@06889
-	db	0E8h, 89h, 4Eh	; call L0B718	;@0688C
+	db	0E8h, 89h, 4Eh	; call ATTACH_BUFFER	;@0688C
 	push	word ptr [bp+1Ch]	;@0688F
-	db	0E8h, 26h, 4Dh	; call L0B5BB	;@06892
-	call	L07359	;@06895
+	db	0E8h, 26h, 4Dh	; call SEND_AND_WAIT	;@06892
+	call	PACKET_TO_FRAME	;@06895
 	pop	ax	;@06898
 	test	word ptr [bp+22h], 1	;@06899
 	je	@@12	;@0689E
@@ -6275,11 +6439,11 @@ L067A2:	push	ds	;@067A2
 	mov	es, word ptr [bp+20h]	;@068DB
 	mov	di, word ptr [bp+4]	;@068DE
 	mov	cx, word ptr [bp+14h]	;@068E1
-	db	0E8h, 0Eh, 53h	; call L0BBF5	;@068E4
+	db	0E8h, 0Eh, 53h	; call COPY_BYTES	;@068E4
 	pop	es	;@068E7
 	pop	di	;@068E8
 @@18:	pop	ds	;@068E9
-	db	0E8h, 0DBh, 4Dh	; call L0B6C8	;@068EA
+	db	0E8h, 0DBh, 4Dh	; call RELEASE_PACKET	;@068EA
 	ret	;@068ED
 @@19:	push	es	;@068EE
 	push	si	;@068EF
@@ -6288,14 +6452,14 @@ L067A2:	push	ds	;@067A2
 	push	cx	;@068F2
 	mov	bx, word ptr es:[si+3]	;@068F3
 	mov	al, 4	;@068F7
-	db	0E8h, 14h, 52h	; call L0BB10	;@068F9
+	db	0E8h, 14h, 52h	; call SHL_32	;@068F9
 	add	bx, word ptr es:[si+1]	;@068FC
 	adc	ax, 0	;@06900
 	mov	cx, ax	;@06903
 	mov	dx, bx	;@06905
 	xor	ax, ax	;@06907
 	pop	bx	;@06909
-	call	L03D31	;@0690A
+	call	ALLOC_DOS_MEMORY	;@0690A
 	cmp	ax, 0	;@0690D
 	jne	@@20	;@06910
 	mov	word ptr es:[si+3], bx	;@06912
@@ -6313,15 +6477,17 @@ L067A2:	push	ds	;@067A2
 	pop	si	;@06939
 	pop	es	;@0693A
 	ret	;@0693B
-@@24:	call	L07726	;@0693C
+@@24:	call	TASK_PSP	;@0693C
 	cmp	word ptr [bp], 3	;@0693F
 	jne	@@25	;@06943
 	mov	cx, ax	;@06945
-	call	L05711	;@06947
+	call	SELECTOR_BASE	;@06947
 @@25:	mov	word ptr es:[si+1Bh], ax	;@0694A
 	mov	word ptr es:[si+19h], 40h	;@0694E
 	ret	;@06954
-L06955:	push	si	;@06955
+
+; COPY_UNTIL: bytes copied from DS:SI to ES:DI up to the byte AL (at most CX).
+COPY_UNTIL:	push	si	;@06955
 	push	di	;@06956
 	push	ax	;@06957
 	push	bx	;@06958
@@ -6342,7 +6508,9 @@ L06955:	push	si	;@06955
 	pop	di	;@0696D
 	pop	si	;@0696E
 	ret	;@0696F
-L06970:	push	ax	;@06970
+
+; STRING_LENGTH: CX = the length of the zero-ended string at ES:DI.
+STRING_LENGTH:	push	ax	;@06970
 	mov	cx, 0FFFFh	;@06971
 	cld	;@06974
 	repne scasb	;@06975
@@ -6352,7 +6520,9 @@ L06970:	push	ax	;@06970
 	mov	cx, ax	;@0697D
 	pop	ax	;@0697F
 	ret	;@06980
-L06981:	push	cx	;@06981
+
+; COPY_PATH_ARG: a path argument of the caller copied to the transfer buffer.
+COPY_PATH_ARG:	push	cx	;@06981
 	push	es	;@06982
 	push	di	;@06983
 	push	si	;@06984
@@ -6361,13 +6531,13 @@ L06981:	push	cx	;@06981
 	push	ds	;@06987
 	pop	es	;@06988
 	mov	di, word ptr [bp+10h]	;@06989
-	call	L06970	;@0698C
+	call	STRING_LENGTH	;@0698C
 	pop	es	;@0698F
 	pop	di	;@06990
-	db	0E8h, 84h, 4Dh	; call L0B718	;@06991
+	db	0E8h, 84h, 4Dh	; call ATTACH_BUFFER	;@06991
 	mov	di, si	;@06994
 	mov	si, word ptr [bp+10h]	;@06996
-	db	0E8h, 59h, 52h	; call L0BBF5	;@06999
+	db	0E8h, 59h, 52h	; call COPY_BYTES	;@06999
 	pop	si	;@0699C
 	pop	di	;@0699D
 	pop	es	;@0699E
@@ -6381,16 +6551,16 @@ L06981:	push	cx	;@06981
 	push	si	;@069A6
 	push	ax	;@069A7
 	mov	al, byte ptr es:[di+4]	;@069A8
-	db	0E8h, 51h, 4Dh	; call L0B700	;@069AC
+	db	0E8h, 51h, 4Dh	; call PACKET_DATA_AREA	;@069AC
 	mov	di, si	;@069AF
 	pop	ax	;@069B1
-	call	L06970	;@069B2
+	call	STRING_LENGTH	;@069B2
 	push	ds	;@069B5
 	push	es	;@069B6
 	pop	ds	;@069B7
 	pop	es	;@069B8
 	mov	di, word ptr [bp+10h]	;@069B9
-	db	0E8h, 36h, 52h	; call L0BBF5	;@069BC
+	db	0E8h, 36h, 52h	; call COPY_BYTES	;@069BC
 	pop	si	;@069BF
 	pop	di	;@069C0
 	pop	ax	;@069C1
@@ -6424,14 +6594,16 @@ L06981:	push	cx	;@06981
 	db	0E8h, 0EDh, 50h, 1Eh, 6, 1Fh, 7, 5Fh, 0E8h, 16h, 0Ch, 83h, 7Eh
 	db	0, 3, 75h, 5, 8Bh, 0C8h, 0E8h, 0F6h, 0EBh, 8Bh, 5Eh, 10h, 89h
 	db	47h, 14h, 0C7h, 47h, 12h, 40h, 0, 0E8h, 9Fh, 4Bh, 1Fh, 0C3h
-L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
-	db	0E8h, 88h, 4Ah	; call L0B5BB	;@06B30
+
+; MARK_CRITICAL: the request marked critical, and a critical error noted ([14E0h]).
+MARK_CRITICAL:	or	byte ptr es:[di+1], 8	;@06B2B
+	db	0E8h, 88h, 4Ah	; call SEND_AND_WAIT	;@06B30
 	test	byte ptr es:[di+1], 10h	;@06B33
 	jne	@@1	;@06B38
 	clc	;@06B3A
 	jmp	@@2	;@06B3B
 @@1:	push	ds	;@06B3E
-	mov	ds, word ptr cs:L02842+25	;@06B3F
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@06B3F
 	mov	byte ptr ds:[14E0h], 1	;@06B44
 	pop	ds	;@06B49
 	stc	;@06B4A
@@ -6442,7 +6614,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	dx, si	;@06B4F
 	push	cx	;@06B51
 	mov	cx, ds	;@06B52
-	call	L05590	;@06B54
+	call	DESCRIPTOR_ADDRESS	;@06B54
 	pop	cx	;@06B57
 	mov	bx, word ptr [si+2]	;@06B58
 	mov	al, byte ptr [si+4]	;@06B5B
@@ -6479,7 +6651,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	jne	@@8	;@06BA4
 @@7:	call	@@53	;@06BA6
 @@8:	push	ds	;@06BA9
-	mov	ds, word ptr cs:L02842+25	;@06BAA
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@06BAA
 	cmp	byte ptr ds:[14E0h], 0	;@06BAF
 	pop	ds	;@06BB4
 	je	@@9	;@06BB5
@@ -6505,15 +6677,15 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	push	dx	;@06BE1
 	push	es	;@06BE2
 	push	di	;@06BE3
-	mov	es, word ptr cs:L02842+29	;@06BE4
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@06BE4
 	mov	cx, bx	;@06BE9
 	mov	al, 5	;@06BEB
-	db	0E8h, 33h, 4Ah	; call L0B623	;@06BED
+	db	0E8h, 33h, 4Ah	; call GET_PACKET	;@06BED
 	mov	word ptr es:[di+6], 4	;@06BF0
 	mov	word ptr es:[di+8], 3	;@06BF6
 	mov	word ptr es:[di+0Ah], 4800h	;@06BFC
 	mov	word ptr es:[di+0Ch], cx	;@06C02
-	db	0E8h, 0B2h, 49h	; call L0B5BB	;@06C06
+	db	0E8h, 0B2h, 49h	; call SEND_AND_WAIT	;@06C06
 	test	word ptr es:[di+16h], 1	;@06C09
 	jne	@@13	;@06C0F
 	mov	bx, word ptr es:[di+0Ah]	;@06C11
@@ -6524,13 +6696,13 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	word ptr es:[di+8], 3	;@06C27
 	mov	word ptr es:[di+0Ah], 4800h	;@06C2D
 	mov	word ptr es:[di+0Ch], cx	;@06C33
-	db	0E8h, 81h, 49h	; call L0B5BB	;@06C37
+	db	0E8h, 81h, 49h	; call SEND_AND_WAIT	;@06C37
 	test	word ptr es:[di+16h], 1	;@06C3A
 	jne	@@14	;@06C40
 	mov	bx, word ptr es:[di+0Ah]	;@06C42
 	jmp	short @@15	;@06C46
 @@14:	xor	cx, cx	;@06C48
-@@15:	db	0E8h, 7Bh, 4Ah	; call L0B6C8	;@06C4A
+@@15:	db	0E8h, 7Bh, 4Ah	; call RELEASE_PACKET	;@06C4A
 	pop	di	;@06C4D
 	pop	es	;@06C4E
 	pop	dx	;@06C4F
@@ -6538,7 +6710,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	ret	;@06C51
 @@16:	push	bx	;@06C52
 	mov	bx, cx	;@06C53
-	call	L036B2	;@06C55
+	call	FREE_SELECTOR_NOTIFY	;@06C55
 	pop	bx	;@06C58
 	ret	;@06C59
 @@17:	push	cx	;@06C5A
@@ -6571,11 +6743,11 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 @@20:	mov	word ptr [bp-8], cx	;@06C9F
 	mov	word ptr [bp-0Ah], bx	;@06CA2
 	mov	al, 4	;@06CA5
-	db	0E8h, 66h, 4Eh	; call L0BB10	;@06CA7
+	db	0E8h, 66h, 4Eh	; call SHL_32	;@06CA7
 	mov	word ptr [bp-0Eh], bx	;@06CAA
 	mov	word ptr [bp-0Ch], ax	;@06CAD
 	mov	al, 5	;@06CB0
-	db	0E8h, 6Eh, 49h	; call L0B623	;@06CB2
+	db	0E8h, 6Eh, 49h	; call GET_PACKET	;@06CB2
 @@21:	xor	ax, ax	;@06CB5
 	mov	bx, word ptr [bp-8]	;@06CB7
 	push	ax	;@06CBA
@@ -6600,7 +6772,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	xor	cx, cx	;@06CE0
 	mov	bx, word ptr [bp-0Eh]	;@06CE2
 	mov	ax, word ptr [bp-0Ch]	;@06CE5
-	call	L04CF5	;@06CE8
+	call	WRITE_BLOCK_SMALL	;@06CE8
 	add	si, dx	;@06CEB
 	mov	byte ptr es:[di+1], 5	;@06CED
 	mov	word ptr es:[di+6], 4	;@06CF2
@@ -6612,7 +6784,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	ax, word ptr [bp-0Ah]	;@06D0F
 	mov	word ptr es:[di+12h], ax	;@06D12
 	mov	word ptr es:[di+10h], 0	;@06D16
-	db	0E8h, 9Ch, 48h	; call L0B5BB	;@06D1C
+	db	0E8h, 9Ch, 48h	; call SEND_AND_WAIT	;@06D1C
 	test	word ptr es:[di+16h], 1	;@06D1F
 	je	@@25	;@06D25
 	jmp	@@28	;@06D27
@@ -6637,7 +6809,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	ax, word ptr es:[di+0Ah]	;@06D5C
 @@29:	mov	cx, word ptr [bp-0Ah]	;@06D60
 	call	@@16	;@06D63
-	db	0E8h, 5Fh, 49h	; call L0B6C8	;@06D66
+	db	0E8h, 5Fh, 49h	; call RELEASE_PACKET	;@06D66
 @@30:	mov	sp, bp	;@06D69
 	pop	bp	;@06D6B
 	pop	di	;@06D6C
@@ -6649,7 +6821,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	sub	sp, 2	;@06D73
 	mov	word ptr [bp-2], bx	;@06D76
 	mov	al, 5	;@06D79
-	db	0E8h, 0A5h, 48h	; call L0B623	;@06D7B
+	db	0E8h, 0A5h, 48h	; call GET_PACKET	;@06D7B
 	mov	word ptr es:[di+6], 4	;@06D7E
 	mov	word ptr es:[di+8], 1Ch	;@06D84
 	mov	word ptr es:[di+0Ah], 3F00h	;@06D8A
@@ -6659,13 +6831,13 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	push	bx	;@06D9B
 	push	cx	;@06D9C
 	mov	cl, 4	;@06D9D
-	db	0E8h, 92h, 4Dh	; call L0BB34	;@06D9F
+	db	0E8h, 92h, 4Dh	; call SHR_32	;@06D9F
 	pop	cx	;@06DA2
 	mov	word ptr es:[di+12h], bx	;@06DA3
 	pop	bx	;@06DA7
 	and	bx, 0Fh	;@06DA8
 	mov	word ptr es:[di+10h], bx	;@06DAB
-	call	L06B2B	;@06DAF
+	call	MARK_CRITICAL	;@06DAF
 	jae	@@32	;@06DB2
 	jmp	@@34	;@06DB4
 @@32:	test	word ptr es:[di+16h], 1	;@06DB7
@@ -6678,7 +6850,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	bx, word ptr [bp-2]	;@06DCF
 	sub	bx, cx	;@06DD2
 	xor	dx, dx	;@06DD4
-@@34:	db	0E8h, 0EFh, 48h	; call L0B6C8	;@06DD6
+@@34:	db	0E8h, 0EFh, 48h	; call RELEASE_PACKET	;@06DD6
 	mov	sp, bp	;@06DD9
 	pop	bp	;@06DDB
 	ret	;@06DDC
@@ -6687,7 +6859,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	sub	sp, 2	;@06DE0
 	mov	word ptr [bp-2], bx	;@06DE3
 	mov	al, 5	;@06DE6
-	db	0E8h, 38h, 48h	; call L0B623	;@06DE8
+	db	0E8h, 38h, 48h	; call GET_PACKET	;@06DE8
 	mov	word ptr es:[di+6], 4	;@06DEB
 	mov	word ptr es:[di+8], 1Ch	;@06DF1
 	mov	word ptr es:[di+0Ah], 4000h	;@06DF7
@@ -6697,13 +6869,13 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	push	bx	;@06E08
 	push	cx	;@06E09
 	mov	cl, 4	;@06E0A
-	db	0E8h, 25h, 4Dh	; call L0BB34	;@06E0C
+	db	0E8h, 25h, 4Dh	; call SHR_32	;@06E0C
 	pop	cx	;@06E0F
 	mov	word ptr es:[di+12h], bx	;@06E10
 	pop	bx	;@06E14
 	and	bx, 0Fh	;@06E15
 	mov	word ptr es:[di+10h], bx	;@06E18
-	db	0E8h, 9Ch, 47h	; call L0B5BB	;@06E1C
+	db	0E8h, 9Ch, 47h	; call SEND_AND_WAIT	;@06E1C
 	test	word ptr es:[di+16h], 1	;@06E1F
 	je	@@36	;@06E25
 	mov	dx, 1	;@06E27
@@ -6714,7 +6886,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	bx, word ptr [bp-2]	;@06E37
 	sub	bx, cx	;@06E3A
 	xor	dx, dx	;@06E3C
-@@37:	db	0E8h, 87h, 48h	; call L0B6C8	;@06E3E
+@@37:	db	0E8h, 87h, 48h	; call RELEASE_PACKET	;@06E3E
 	mov	sp, bp	;@06E41
 	pop	bp	;@06E43
 	ret	;@06E44
@@ -6748,11 +6920,11 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 @@41:	mov	word ptr [bp-8], cx	;@06E8A
 	mov	word ptr [bp-0Ah], bx	;@06E8D
 	mov	al, 4	;@06E90
-	db	0E8h, 7Bh, 4Ch	; call L0BB10	;@06E92
+	db	0E8h, 7Bh, 4Ch	; call SHL_32	;@06E92
 	mov	word ptr [bp-0Eh], bx	;@06E95
 	mov	word ptr [bp-0Ch], ax	;@06E98
 	mov	al, 5	;@06E9B
-	db	0E8h, 83h, 47h	; call L0B623	;@06E9D
+	db	0E8h, 83h, 47h	; call GET_PACKET	;@06E9D
 @@42:	mov	bx, word ptr [bp-6]	;@06EA0
 	mov	ax, word ptr [bp-4]	;@06EA3
 	cmp	ax, 0	;@06EA6
@@ -6786,7 +6958,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	ax, word ptr [bp-0Ah]	;@06EF2
 	mov	word ptr es:[di+12h], ax	;@06EF5
 	mov	word ptr es:[di+10h], 0	;@06EF9
-	call	L06B2B	;@06EFF
+	call	MARK_CRITICAL	;@06EFF
 	jae	@@46	;@06F02
 	jmp	@@51	;@06F04
 @@46:	test	word ptr es:[di+16h], 1	;@06F07
@@ -6806,7 +6978,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	xor	cx, cx	;@06F31
 	mov	bx, word ptr [bp-0Eh]	;@06F33
 	mov	ax, word ptr [bp-0Ch]	;@06F36
-	call	L04BD0	;@06F39
+	call	READ_BLOCK_SMALL	;@06F39
 	add	si, dx	;@06F3C
 	jmp	@@42	;@06F3E
 @@49:	mov	bx, word ptr [bp-6]	;@06F41
@@ -6815,7 +6987,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	jmp	short @@51	;@06F4A
 @@50:	mov	dx, 1	;@06F4C
 	mov	ax, word ptr es:[di+0Ah]	;@06F4F
-@@51:	db	0E8h, 72h, 47h	; call L0B6C8	;@06F53
+@@51:	db	0E8h, 72h, 47h	; call RELEASE_PACKET	;@06F53
 	mov	cx, word ptr [bp-0Ah]	;@06F56
 	call	@@16	;@06F59
 @@52:	mov	sp, bp	;@06F5C
@@ -6838,8 +7010,8 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	jbe	@@54	;@06F7F
 	mov	cx, bx	;@06F81
 @@54:	mov	al, 5	;@06F83
-	db	0E8h, 9Bh, 46h	; call L0B623	;@06F85
-	db	0E8h, 8Dh, 47h	; call L0B718	;@06F88
+	db	0E8h, 9Bh, 46h	; call GET_PACKET	;@06F85
+	db	0E8h, 8Dh, 47h	; call ATTACH_BUFFER	;@06F88
 	mov	word ptr es:[di+6], 4	;@06F8B
 	mov	word ptr es:[di+8], 9	;@06F91
 @@55:	mov	bx, word ptr [bp-6]	;@06F97
@@ -6862,7 +7034,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	word ptr es:[di+0Eh], bx	;@06FCB
 	mov	word ptr [bp-0Ch], bx	;@06FCF
 	mov	byte ptr es:[di+1], 5	;@06FD2
-	call	L06B2B	;@06FD7
+	call	MARK_CRITICAL	;@06FD7
 	jae	@@59	;@06FDA
 	jmp	@@63	;@06FDC
 @@59:	test	word ptr es:[di+16h], 1	;@06FDF
@@ -6876,7 +7048,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	push	di	;@06FF2
 	push	si	;@06FF3
 	mov	di, word ptr [bp-0Ah]	;@06FF4
-	db	0E8h, 0FBh, 4Bh	; call L0BBF5	;@06FF7
+	db	0E8h, 0FBh, 4Bh	; call COPY_BYTES	;@06FF7
 	mov	word ptr [bp-0Ah], di	;@06FFA
 	pop	si	;@06FFD
 	pop	di	;@06FFE
@@ -6900,7 +7072,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	jmp	@@63	;@07029
 @@62:	mov	dx, 1	;@0702C
 	mov	ax, word ptr es:[di+0Ah]	;@0702F
-@@63:	db	0E8h, 92h, 46h	; call L0B6C8	;@07033
+@@63:	db	0E8h, 92h, 46h	; call RELEASE_PACKET	;@07033
 	mov	sp, bp	;@07036
 	pop	bp	;@07038
 	ret	;@07039
@@ -6960,8 +7132,8 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	jbe	@@72	;@070BD
 	mov	cx, bx	;@070BF
 @@72:	mov	al, 5	;@070C1
-	db	0E8h, 5Dh, 45h	; call L0B623	;@070C3
-	db	0E8h, 4Fh, 46h	; call L0B718	;@070C6
+	db	0E8h, 5Dh, 45h	; call GET_PACKET	;@070C3
+	db	0E8h, 4Fh, 46h	; call ATTACH_BUFFER	;@070C6
 @@73:	mov	bx, word ptr [bp-6]	;@070C9
 	mov	ax, word ptr [bp-4]	;@070CC
 	cmp	ax, 0	;@070CF
@@ -6980,7 +7152,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	je	@@76	;@070EE
 	xor	cx, cx	;@070F0
 	mov	cx, bx	;@070F2
-	db	0E8h, 0FEh, 4Ah	; call L0BBF5	;@070F4
+	db	0E8h, 0FEh, 4Ah	; call COPY_BYTES	;@070F4
 @@76:	mov	word ptr [bp-0Ah], si	;@070F7
 	pop	si	;@070FA
 	pop	di	;@070FB
@@ -6992,7 +7164,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	word ptr es:[di+6], 4	;@0710E
 	mov	word ptr es:[di+8], 9	;@07114
 	mov	byte ptr es:[di+1], 5	;@0711A
-	db	0E8h, 99h, 44h	; call L0B5BB	;@0711F
+	db	0E8h, 99h, 44h	; call SEND_AND_WAIT	;@0711F
 	test	word ptr es:[di+16h], 1	;@07122
 	je	@@77	;@07128
 	jmp	@@80	;@0712A
@@ -7015,16 +7187,16 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	jmp	@@81	;@0715A
 @@80:	mov	dx, 1	;@0715D
 	mov	ax, word ptr es:[di+0Ah]	;@07160
-@@81:	db	0E8h, 61h, 45h	; call L0B6C8	;@07164
+@@81:	db	0E8h, 61h, 45h	; call RELEASE_PACKET	;@07164
 	mov	sp, bp	;@07167
 	pop	bp	;@07169
 	ret	;@0716A
 	push	ds	;@0716B
 	mov	al, 5	;@0716C
-	db	0E8h, 0B2h, 44h	; call L0B623	;@0716E
+	db	0E8h, 0B2h, 44h	; call GET_PACKET	;@0716E
 	mov	cx, 0C0h	;@07171
-	db	0E8h, 0A1h, 45h	; call L0B718	;@07174
-	db	0E8h, 0A8h, 45h	; call L0B722	;@07177
+	db	0E8h, 0A1h, 45h	; call ATTACH_BUFFER	;@07174
+	db	0E8h, 0A8h, 45h	; call ATTACH_BUFFER_2	;@07177
 	push	di	;@0717A
 	push	ds	;@0717B
 	mov	di, si	;@0717C
@@ -7040,7 +7212,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	pop	di	;@0718D
 	push	di	;@0718E
 	mov	al, byte ptr es:[di+4]	;@0718F
-	db	0E8h, 6Ah, 45h	; call L0B700	;@07193
+	db	0E8h, 6Ah, 45h	; call PACKET_DATA_AREA	;@07193
 	mov	di, si	;@07196
 	mov	si, word ptr [bp+10h]	;@07198
 	cld	;@0719B
@@ -7053,7 +7225,7 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	mov	word ptr es:[di+6], 4	;@071A4
 	mov	word ptr es:[di+8], 0Bh	;@071AA
 	mov	word ptr es:[di+0Ah], 5600h	;@071B0
-	db	0E8h, 2, 44h	; call L0B5BB	;@071B6
+	db	0E8h, 2, 44h	; call SEND_AND_WAIT	;@071B6
 	test	word ptr es:[di+16h], 1	;@071B9
 	jne	@@84	;@071BF
 	and	word ptr [bp+22h], -2	;@071C1
@@ -7061,24 +7233,24 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 @@84:	or	word ptr [bp+22h], 1	;@071C8
 	mov	ax, word ptr es:[di+0Ah]	;@071CC
 	mov	word ptr [bp+1Ch], ax	;@071D0
-@@85:	db	0E8h, 0F2h, 44h	; call L0B6C8	;@071D3
+@@85:	db	0E8h, 0F2h, 44h	; call RELEASE_PACKET	;@071D3
 	pop	ds	;@071D6
 	ret	;@071D7
 	mov	al, 5	;@071D8
-	db	0E8h, 46h, 44h	; call L0B623	;@071DA
+	db	0E8h, 46h, 44h	; call GET_PACKET	;@071DA
 	mov	si, word ptr [bp+10h]	;@071DD
 	mov	al, byte ptr [si]	;@071E0
 	mov	cl, al	;@071E2
 	xor	ch, ch	;@071E4
 	add	cl, 2	;@071E6
-	db	0E8h, 2Ch, 45h	; call L0B718	;@071E9
+	db	0E8h, 2Ch, 45h	; call ATTACH_BUFFER	;@071E9
 	sub	cl, 2	;@071EC
 	mov	byte ptr es:[si], cl	;@071EF
 	mov	word ptr es:[di+6], 4	;@071F2
 	mov	word ptr es:[di+8], 9	;@071F8
 	mov	ax, word ptr [bp+1Ch]	;@071FE
 	mov	word ptr es:[di+0Ah], ax	;@07201
-	call	L06B2B	;@07205
+	call	MARK_CRITICAL	;@07205
 	jae	@@86	;@07208
 	jmp	@@87	;@0720A
 @@86:	push	di	;@0720D
@@ -7092,13 +7264,13 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	pop	ds	;@07219
 	pop	es	;@0721A
 	mov	di, word ptr [bp+10h]	;@0721B
-	db	0E8h, 0D4h, 49h	; call L0BBF5	;@0721E
+	db	0E8h, 0D4h, 49h	; call COPY_BYTES	;@0721E
 	push	ds	;@07221
 	push	es	;@07222
 	pop	ds	;@07223
 	pop	es	;@07224
 	pop	di	;@07225
-@@87:	db	0E8h, 9Fh, 44h	; call L0B6C8	;@07226
+@@87:	db	0E8h, 9Fh, 44h	; call RELEASE_PACKET	;@07226
 	ret	;@07229
 	db	8Bh, 46h, 1Ch, 3Ch, 0Ah, 75h, 6, 0E8h, 0A4h, 0FFh, 0EBh, 0Eh, 90h	;@0722A
 	db	3Ch, 6, 75h, 6, 0E8h, 71h, 2, 0EBh, 4, 90h, 0E8h, 83h, 1, 0C3h
@@ -7120,7 +7292,10 @@ L06B2B:	or	byte ptr es:[di+1], 8	;@06B2B
 	db	26h, 8Ah, 45h, 5, 0E8h, 0E9h, 43h, 56h, 0E8h, 99h, 3, 8Bh, 0FEh
 	db	5Eh, 1Eh, 6, 1Fh, 7, 0B9h, 2Bh, 0, 0E8h, 0CDh, 48h, 1Eh, 6, 1Fh
 	db	7, 5Fh, 1Fh, 0E8h, 97h, 43h, 1Fh, 0C3h
-L07333:	push	ax	;@07333
+
+; FRAME_TO_PACKET, PACKET_TO_FRAME: the caller's registers copied into a request packet, and the
+; answer's back into the frame.
+FRAME_TO_PACKET:	push	ax	;@07333
 	mov	ax, word ptr [bp+1Ch]	;@07334
 	mov	word ptr es:[di+0Ah], ax	;@07337
 	mov	ax, word ptr [bp+18h]	;@0733B
@@ -7133,7 +7308,7 @@ L07333:	push	ax	;@07333
 	mov	word ptr es:[di+16h], ax	;@07353
 	pop	ax	;@07357
 	ret	;@07358
-L07359:	push	ax	;@07359
+PACKET_TO_FRAME:	push	ax	;@07359
 	mov	ax, word ptr es:[di+0Ah]	;@0735A
 	mov	word ptr [bp+1Ch], ax	;@0735E
 	mov	ax, word ptr es:[di+0Ch]	;@07361
@@ -7151,7 +7326,7 @@ L07359:	push	ax	;@07359
 	and	word ptr [bp+22h], -2	;@07386
 	ret	;@0738A
 @@1:	push	ds	;@0738B
-	mov	ds, word ptr cs:L02842+25	;@0738C
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0738C
 	cmp	byte ptr ds:[30h], 0	;@07391
 	jne	@@2	;@07396
 	cmp	word ptr [bp+18h], 4	;@07398
@@ -7160,26 +7335,28 @@ L07359:	push	ax	;@07359
 	and	word ptr [bp+22h], -2	;@0739F
 	ret	;@073A3
 @@2:	pop	ds	;@073A4
-	call	L073A9	;@073A5
+	call	PASS_TO_DOS	;@073A5
 	ret	;@073A8
-L073A9:	mov	al, 5	;@073A9
-	db	0E8h, 75h, 42h	; call L0B623	;@073AB
+
+; PASS_TO_DOS: a DOS call passed to the base (request 4, kind 3) with the caller's registers.
+PASS_TO_DOS:	mov	al, 5	;@073A9
+	db	0E8h, 75h, 42h	; call GET_PACKET	;@073AB
 	mov	word ptr es:[di+6], 4	;@073AE
 	mov	word ptr es:[di+8], 3	;@073B4
-	call	L07333	;@073BA
-	db	0E8h, 0FBh, 41h	; call L0B5BB	;@073BD
-	call	L07359	;@073C0
-	db	0E8h, 2, 43h	; call L0B6C8	;@073C3
+	call	FRAME_TO_PACKET	;@073BA
+	db	0E8h, 0FBh, 41h	; call SEND_AND_WAIT	;@073BD
+	call	PACKET_TO_FRAME	;@073C0
+	db	0E8h, 2, 43h	; call RELEASE_PACKET	;@073C3
 	ret	;@073C6
 	mov	al, 5	;@073C7
-	db	0E8h, 57h, 42h	; call L0B623	;@073C9
+	db	0E8h, 57h, 42h	; call GET_PACKET	;@073C9
 	mov	word ptr es:[di+6], 4	;@073CC
 	mov	word ptr es:[di+8], 3	;@073D2
-	call	L07333	;@073D8
-	call	L06B2B	;@073DB
+	call	FRAME_TO_PACKET	;@073D8
+	call	MARK_CRITICAL	;@073DB
 	jb	@@1	;@073DE
-	call	L07359	;@073E0
-@@1:	db	0E8h, 0E2h, 42h	; call L0B6C8	;@073E3
+	call	PACKET_TO_FRAME	;@073E0
+@@1:	db	0E8h, 0E2h, 42h	; call RELEASE_PACKET	;@073E3
 	ret	;@073E6
 	mov	es, word ptr [bp+20h]	;@073E7
 	mov	di, word ptr [bp+4]	;@073EA
@@ -7198,7 +7375,7 @@ L073A9:	mov	al, 5	;@073A9
 	nop	;@073FF
 	jmp	@@3	;@07400
 @@2:	mov	ah, 19h	;@07403
-	call	L066DC	;@07405
+	call	DOS_INT21	;@07405
 	add	al, 41h	;@07408
 	stosb	;@0740A
 	nop	;@0740B
@@ -7218,7 +7395,7 @@ L073A9:	mov	al, 5	;@073A9
 	mov	si, di	;@0741E
 	xor	dl, dl	;@07420
 	mov	ah, 47h	;@07422
-	call	L066DC	;@07424
+	call	DOS_INT21	;@07424
 	pop	si	;@07427
 	pop	ds	;@07428
 	xor	al, al	;@07429
@@ -7237,42 +7414,42 @@ L073A9:	mov	al, 5	;@073A9
 	jne	@@4	;@0743C
 	ret	;@0743E
 	mov	al, 5	;@0743F
-	db	0E8h, 0DFh, 41h	; call L0B623	;@07441
+	db	0E8h, 0DFh, 41h	; call GET_PACKET	;@07441
 	mov	word ptr es:[di+6], 4	;@07444
 	mov	word ptr es:[di+8], 5	;@0744A
-	call	L07333	;@07450
-	db	0E8h, 65h, 41h	; call L0B5BB	;@07453
-	call	L07359	;@07456
-	db	0E8h, 6Ch, 42h	; call L0B6C8	;@07459
+	call	FRAME_TO_PACKET	;@07450
+	db	0E8h, 65h, 41h	; call SEND_AND_WAIT	;@07453
+	call	PACKET_TO_FRAME	;@07456
+	db	0E8h, 6Ch, 42h	; call RELEASE_PACKET	;@07459
 	ret	;@0745C
 	mov	al, 5	;@0745D
-	db	0E8h, 0C1h, 41h	; call L0B623	;@0745F
+	db	0E8h, 0C1h, 41h	; call GET_PACKET	;@0745F
 	mov	word ptr es:[di+6], 4	;@07462
 	mov	word ptr es:[di+8], 4	;@07468
-	call	L07333	;@0746E
+	call	FRAME_TO_PACKET	;@0746E
 	mov	ax, word ptr [bp+4]	;@07471
 	mov	word ptr es:[di+14h], ax	;@07474
 	mov	ax, word ptr [bp+8]	;@07478
 	mov	word ptr es:[di+12h], ax	;@0747B
-	db	0E8h, 39h, 41h	; call L0B5BB	;@0747F
-	call	L07359	;@07482
+	db	0E8h, 39h, 41h	; call SEND_AND_WAIT	;@0747F
+	call	PACKET_TO_FRAME	;@07482
 	mov	ax, word ptr es:[di+14h]	;@07485
 	mov	word ptr [bp+4], ax	;@07489
 	mov	ax, word ptr es:[di+12h]	;@0748C
 	mov	word ptr [bp+8], ax	;@07490
-	db	0E8h, 32h, 42h	; call L0B6C8	;@07493
+	db	0E8h, 32h, 42h	; call RELEASE_PACKET	;@07493
 	ret	;@07496
 @@5:	mov	al, 1	;@07497
-	db	0E8h, 87h, 41h	; call L0B623	;@07499
+	db	0E8h, 87h, 41h	; call GET_PACKET	;@07499
 	mov	word ptr es:[di+6], 4	;@0749C
 	mov	word ptr es:[di+8], 2	;@074A2
-	call	L07333	;@074A8
-	db	0E8h, 0Dh, 41h	; call L0B5BB	;@074AB
+	call	FRAME_TO_PACKET	;@074A8
+	db	0E8h, 0Dh, 41h	; call SEND_AND_WAIT	;@074AB
 	ret	;@074AE
 	mov	dx, word ptr [bp+10h]	;@074AF
 	cmp	dl, 0FFh	;@074B2
 	jne	@@6	;@074B5
-	call	L073A9	;@074B7
+	call	PASS_TO_DOS	;@074B7
 	jmp	@@7	;@074BA
 @@6:	call	@@5	;@074BD
 @@7:	ret	;@074C0
@@ -7298,44 +7475,46 @@ L073A9:	mov	al, 5	;@073A9
 	db	45h, 5, 0E8h, 33h, 41h, 1Eh, 6, 1Fh, 7, 8Eh, 46h, 20h, 8Bh, 7Eh
 	db	4, 33h, 0C9h, 0B9h, 80h, 0, 0E8h, 16h, 46h, 1Eh, 6, 1Fh, 7, 5Fh
 	db	0E8h, 0E1h, 40h, 0C3h
-L075E8:	push	ax	;@075E8
+
+; NOP_ROUTINE: does nothing; then the request senders that follow.
+NOP_ROUTINE:	push	ax	;@075E8
 	push	di	;@075E9
 	pop	di	;@075EA
 	pop	ax	;@075EB
 	ret	;@075EC
 	mov	bx, word ptr [bp+18h]	;@075ED
 	mov	al, 1	;@075F0
-	db	0E8h, 2Eh, 40h	; call L0B623	;@075F2
+	db	0E8h, 2Eh, 40h	; call GET_PACKET	;@075F2
 @@1:	cmp	bx, 0	;@075F5
 	je	@@2	;@075F8
 	mov	word ptr es:[di+6], 3	;@075FA
 	mov	byte ptr es:[di+1], 1	;@07600
-	db	0E8h, 0B3h, 3Fh	; call L0B5BB	;@07605
+	db	0E8h, 0B3h, 3Fh	; call SEND_AND_WAIT	;@07605
 	dec	bx	;@07608
 	jmp	@@1	;@07609
-@@2:	db	0E8h, 0BAh, 40h	; call L0B6C8	;@0760B
+@@2:	db	0E8h, 0BAh, 40h	; call RELEASE_PACKET	;@0760B
 	ret	;@0760E
 	db	0Fh, 1, 0E0h, 8Bh, 5Eh, 1Ch, 25h, 0F9h, 0FFh, 83h, 0E3h, 6, 0Bh	;@0760F
 	db	0C3h, 0Fh, 1, 0F0h, 83h, 66h, 22h, 0FEh, 0C3h, 9Ah, 20h, 4, 0
 	db	1, 0C3h, 0, 0, 0, 0, 0
-L07630:	push	bp	;@07630
+NOP_ROUTINE_1:	push	bp	;@07630
 	mov	bp, sp	;@07631
 	sub	sp, 4	;@07633
-	call	L07685	;@07636
+	call	DESCRIPTOR_NOT_BUSY	;@07636
 	mov	word ptr [bp-4], 0	;@07639
 	mov	word ptr [bp-2], ax	;@0763E
 	jmp	dword ptr [bp-4]	;@07641
 	push	0	;@07644
 	push	4Eh	;@07646
-	db	0E8h, 0E5h, 28h	; call L09F30	;@07648
+	db	0E8h, 0E5h, 28h	; call SEND_TRACE	;@07648
 	add	sp, 4	;@0764B
-	db	0E8h, 2Ch, 29h	; call L09F7D	;@0764E
+	db	0E8h, 2Ch, 29h	; call TRACE_ENABLED	;@0764E
 	jb	@@1	;@07651
 	push	0	;@07653
 	push	53h	;@07655
-	db	0E8h, 0D6h, 28h	; call L09F30	;@07657
+	db	0E8h, 0D6h, 28h	; call SEND_TRACE	;@07657
 	add	sp, 4	;@0765A
-	db	0E9h, 0D5h, 0Bh	; jmp L08235	;@0765D
+	db	0E9h, 0D5h, 0Bh	; jmp FREE_RESERVED_SELECTORS_4	;@0765D
 @@1:	int	3	;@07660
 	push	ax	;@07661
 	push	bx	;@07662
@@ -7343,58 +7522,65 @@ L07630:	push	bp	;@07630
 	push	bp	;@07664
 	mov	bp, sp	;@07665
 	sub	sp, 4	;@07667
-	call	L07685	;@0766A
+	call	DESCRIPTOR_NOT_BUSY	;@0766A
 	xor	bx, bx	;@0766D
 	mov	word ptr [bp-4], bx	;@0766F
 	mov	word ptr [bp-2], ax	;@07672
 	call	dword ptr [bp-4]	;@07675
 	str	ax	;@07678
-	call	L07685	;@0767B
+	call	DESCRIPTOR_NOT_BUSY	;@0767B
 	mov	sp, bp	;@0767E
 	pop	bp	;@07680
 	pop	es	;@07681
 	pop	bx	;@07682
 	pop	ax	;@07683
 	ret	;@07684
-L07685:	push	ax	;@07685
+
+; DESCRIPTOR_NOT_BUSY: a task descriptor's busy bit cleared.
+DESCRIPTOR_NOT_BUSY:	push	ax	;@07685
 	push	bx	;@07686
 	push	ds	;@07687
 	push	es	;@07688
 	push	si	;@07689
 	push	cx	;@0768A
 	mov	cx, ax	;@0768B
-	call	L05590	;@0768D
+	call	DESCRIPTOR_ADDRESS	;@0768D
 	pop	cx	;@07690
 	and	byte ptr [si+5], 0FDh	;@07691
-	call	L07760	;@07695
-	mov	es, word ptr cs:L02842+29	;@07698
+	call	TASK_DATA_OF	;@07695
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07698
 	cmp	byte ptr ds:[33h], 0	;@0769D
 	je	@@1	;@076A2
 	jmp	@@2	;@076A4
 @@1:	mov	bx, word ptr ds:[168h]	;@076A7
-	call	L07CE0	;@076AB
+	call	NOTIFY_PSP	;@076AB
 @@2:	pop	si	;@076AE
 	pop	es	;@076AF
 	pop	ds	;@076B0
 	pop	bx	;@076B1
 	pop	ax	;@076B2
 	ret	;@076B3
-L076B4:	push	ax	;@076B4
+
+; TASK_DTA, TASK_ENVIRONMENT, TASK_PSP: the current task's DTA (DS:SI), environment and PSP
+; selectors.
+TASK_DTA:	push	ax	;@076B4
 	push	es	;@076B5
-	mov	es, word ptr cs:L02842+29	;@076B6
-	call	L07736	;@076BB
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@076B6
+	call	TASK_DATA	;@076BB
 	mov	ax, word ptr ds:[15Eh]	;@076BE
 	mov	si, word ptr ds:[160h]	;@076C1
 	mov	ds, ax	;@076C5
 	pop	es	;@076C7
 	pop	ax	;@076C8
 	ret	;@076C9
-L076CA:	push	ax	;@076CA
+
+; CHECK_TASK_SEGMENT: a segment of the current task checked against its limits.
+CHECK_TASK_SEGMENT:	push	ax	;@076CA
 	push	es	;@076CB
 	push	ds	;@076CC
-	mov	es, word ptr cs:L02842+29	;@076CD
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@076CD
 	mov	ax, ds	;@076D2
-	call	L07736	;@076D4
+	call	TASK_DATA	;@076D4
 	cmp	byte ptr ds:[33h], 0	;@076D7
 	je	@@1	;@076DC
 	push	bx	;@076DE
@@ -7402,7 +7588,7 @@ L076CA:	push	ax	;@076CA
 	push	si	;@076E0
 	push	ds	;@076E1
 	mov	cx, ax	;@076E2
-	call	L05590	;@076E4
+	call	DESCRIPTOR_ADDRESS	;@076E4
 	mov	bx, word ptr [si+2]	;@076E7
 	mov	al, byte ptr [si+4]	;@076EA
 	mov	ah, byte ptr [si+7]	;@076ED
@@ -7415,7 +7601,7 @@ L076CA:	push	ax	;@076CA
 	push	0	;@076F9
 	push	92h	;@076FB
 	push	1	;@076FE
-	call	L03758	;@07700
+	call	MAKE_SELECTOR	;@07700
 	pop	si	;@07703
 	pop	cx	;@07704
 	pop	bx	;@07705
@@ -7426,44 +7612,47 @@ L076CA:	push	ax	;@076CA
 	pop	es	;@07711
 	pop	ax	;@07712
 	ret	;@07713
-L07714:	push	es	;@07714
+TASK_ENVIRONMENT:	push	es	;@07714
 	push	ds	;@07715
-	mov	es, word ptr cs:L02842+29	;@07716
-	call	L07736	;@0771B
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07716
+	call	TASK_DATA	;@0771B
 	mov	ax, word ptr ds:[138h]	;@0771E
 	xor	si, si	;@07721
 	pop	ds	;@07723
 	pop	es	;@07724
 	ret	;@07725
-L07726:	push	es	;@07726
+TASK_PSP:	push	es	;@07726
 	push	ds	;@07727
-	mov	es, word ptr cs:L02842+29	;@07728
-	call	L07736	;@0772D
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07728
+	call	TASK_DATA	;@0772D
 	mov	ax, word ptr ds:[13Ah]	;@07730
 	pop	ds	;@07733
 	pop	es	;@07734
 	ret	;@07735
-L07736:	push	ax	;@07736
+
+; TASK_DATA, TASK_LDT_DATA, TASK_GDT_ALIAS, TASK_DATA_OF: the data segment of the current task (its
+; TSS selector + 8), its LDT alias, its GDT alias; the data of the task AX.
+TASK_DATA:	push	ax	;@07736
 	str	ax	;@07737
 	add	ax, 8	;@0773A
 	mov	ds, ax	;@0773D
 	pop	ax	;@0773F
 	ret	;@07740
-L07741:	push	ax	;@07741
+TASK_LDT_DATA:	push	ax	;@07741
 	str	ax	;@07742
 	add	ax, 8	;@07745
 	mov	ds, ax	;@07748
 	mov	ds, word ptr ds:[2Eh]	;@0774A
 	pop	ax	;@0774E
 	ret	;@0774F
-L07750:	push	ax	;@07750
+TASK_GDT_ALIAS:	push	ax	;@07750
 	str	ax	;@07751
 	add	ax, 8	;@07754
 	mov	es, ax	;@07757
 	mov	es, word ptr es:[30h]	;@07759
 	pop	ax	;@0775E
 	ret	;@0775F
-L07760:	push	ax	;@07760
+TASK_DATA_OF:	push	ax	;@07760
 	add	ax, 8	;@07761
 	mov	ds, ax	;@07764
 	pop	ax	;@07766
@@ -7474,25 +7663,27 @@ L07760:	push	ax	;@07760
 	mov	es, ax	;@0776F
 	mov	es, word ptr es:[30h]	;@07771
 	ret	;@07776
-L07777:	push	ds	;@07777
+
+; CREATE_TASK: a new task (its TSS and LDT) made.
+CREATE_TASK:	push	ds	;@07777
 	push	si	;@07778
 	push	bp	;@07779
 	mov	bp, sp	;@0777A
 	sub	sp, 8	;@0777C
-	call	L07894	;@0777F
+	call	ALLOC_TSS	;@0777F
 	jae	@@1	;@07782
 	jmp	@@3	;@07784
 @@1:	mov	word ptr [bp-2], ax	;@07787
 	mov	word ptr [bp-4], bx	;@0778A
 	mov	ds, word ptr [bp-4]	;@0778D
-	call	L079C7	;@07790
+	call	ALLOC_TASK_LDT	;@07790
 	jae	@@2	;@07793
 	jmp	@@3	;@07795
 @@2:	mov	word ptr ds:[2Ah], ax	;@07798
 	str	ax	;@0779B
 	push	cx	;@0779E
 	mov	cx, ax	;@0779F
-	call	L05590	;@077A1
+	call	DESCRIPTOR_ADDRESS	;@077A1
 	pop	cx	;@077A4
 	mov	al, byte ptr [si+5]	;@077A5
 	and	al, 0FDh	;@077A8
@@ -7504,7 +7695,7 @@ L07777:	push	ds	;@07777
 	ltr	ax	;@077B8
 	push	cx	;@077BB
 	mov	cx, ax	;@077BC
-	call	L05590	;@077BE
+	call	DESCRIPTOR_ADDRESS	;@077BE
 	pop	cx	;@077C1
 	mov	al, byte ptr [si+5]	;@077C2
 	and	al, 0FDh	;@077C5
@@ -7519,7 +7710,9 @@ L07777:	push	ds	;@07777
 	pop	si	;@077D8
 	pop	ds	;@077D9
 	ret	;@077DA
-L077DB:	call	L07736	;@077DB
+
+; TASK_STACK: the stack switched to the task's own (its data segment's saved SS:SP).
+TASK_STACK:	call	TASK_DATA	;@077DB
 	mov	ax, ds	;@077DE
 	cmp	ax, word ptr ds:[26h]	;@077E0
 	jne	@@1	;@077E4
@@ -7532,7 +7725,9 @@ L077DB:	call	L07736	;@077DB
 	mov	sp, word ptr ds:[2]	;@077F7
 @@2:	push	ax	;@077FB
 	ret	;@077FC
-L077FD:	push	cx	;@077FD
+
+; TASK_RETURN_ADDRESS: the task's return address from its stack.
+TASK_RETURN_ADDRESS:	push	cx	;@077FD
 	xor	ax, ax	;@077FE
 	xor	bx, bx	;@07800
 	mov	bx, word ptr ds:[2]	;@07802
@@ -7548,7 +7743,9 @@ L077FD:	push	cx	;@077FD
 	pop	word ptr ss:[bx-4]	;@0781F
 	mov	word ptr ss:[bx-6], dx	;@07823
 	ret	;@07827
-L07828:	push	ax	;@07828
+
+; SELECT_TASK: the task AX made current (its data segment).
+SELECT_TASK:	push	ax	;@07828
 	push	bx	;@07829
 	push	si	;@0782A
 	push	bp	;@0782B
@@ -7557,7 +7754,7 @@ L07828:	push	ax	;@07828
 	mov	word ptr [bp-2], ax	;@07831
 	mov	word ptr [bp-4], ds	;@07834
 	mov	word ptr [bp-6], es	;@07837
-	mov	es, word ptr cs:L02842+29	;@0783A
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0783A
 	str	bx	;@0783F
 	cmp	ax, bx	;@07842
 	jne	@@1	;@07844
@@ -7571,12 +7768,12 @@ L07828:	push	ax	;@07828
 	mov	word ptr [bp-6], ax	;@0785C
 @@3:	push	cx	;@0785F
 	mov	cx, bx	;@07860
-	call	L05590	;@07862
+	call	DESCRIPTOR_ADDRESS	;@07862
 	pop	cx	;@07865
 	and	byte ptr [si+5], 0FDh	;@07866
 	push	cx	;@0786A
 	mov	cx, word ptr [bp-2]	;@0786B
-	call	L05590	;@0786E
+	call	DESCRIPTOR_ADDRESS	;@0786E
 	pop	cx	;@07871
 	and	byte ptr [si+5], 0FDh	;@07872
 	ltr	word ptr [bp-2]	;@07876
@@ -7590,12 +7787,16 @@ L07828:	push	ax	;@07828
 	ret	;@07886
 	ret	;@07887
 	db	0C3h	;@07888
-L07889:	push	ds	;@07889
-	call	L07736	;@0788A
+
+; LOAD_TASK_LDT: the current task's LDT loaded.
+LOAD_TASK_LDT:	push	ds	;@07889
+	call	TASK_DATA	;@0788A
 	lldt	word ptr ds:[2Ah]	;@0788D
 	pop	ds	;@07892
 	ret	;@07893
-L07894:	push	ds	;@07894
+
+; ALLOC_TSS, ALLOC_TASK_LDT: a TSS and an LDT allocated for a new task.
+ALLOC_TSS:	push	ds	;@07894
 	push	es	;@07895
 	push	si	;@07896
 	push	di	;@07897
@@ -7607,10 +7808,10 @@ L07894:	push	ds	;@07894
 	mov	word ptr [bp-2], ax	;@078A3
 	mov	word ptr [bp-6], ax	;@078A6
 	mov	word ptr [bp-8], ax	;@078A9
-	mov	es, word ptr cs:L02842+29	;@078AC
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@078AC
 	xor	ax, ax	;@078B1
 	mov	bx, 5CFh	;@078B3
-	call	L05C05	;@078B6
+	call	TRACE_FREE	;@078B6
 	cmp	ax, 0	;@078B9
 	je	@@1	;@078BC
 	jmp	@@4	;@078BE
@@ -7619,7 +7820,7 @@ L07894:	push	ds	;@07894
 	mov	word ptr [bp-4], bx	;@078C5
 	mov	word ptr [bp-2], ax	;@078C8
 	mov	cx, 2	;@078CB
-	call	L07C30	;@078CE
+	call	FIND_FREE_GDT	;@078CE
 	jae	@@2	;@078D1
 	jmp	@@4	;@078D3
 @@2:	mov	word ptr [bp-6], ax	;@078D6
@@ -7627,14 +7828,14 @@ L07894:	push	ds	;@07894
 	mov	word ptr [bp-8], ax	;@078DC
 	push	cx	;@078DF
 	mov	cx, word ptr [bp-8]	;@078E0
-	call	L05590	;@078E3
+	call	DESCRIPTOR_ADDRESS	;@078E3
 	pop	cx	;@078E6
 	push	ds	;@078E7
 	pop	es	;@078E8
 	mov	di, si	;@078E9
 	push	cx	;@078EB
 	mov	cx, word ptr [bp-6]	;@078EC
-	call	L05590	;@078EF
+	call	DESCRIPTOR_ADDRESS	;@078EF
 	pop	cx	;@078F2
 	xor	ax, ax	;@078F3
 	mov	byte ptr [si+6], al	;@078F5
@@ -7651,13 +7852,13 @@ L07894:	push	ds	;@07894
 	mov	byte ptr es:[di+7], ah	;@0791C
 	xor	ax, ax	;@07920
 	mov	bx, 5CFh	;@07922
-	call	L04629	;@07925
+	call	ROUND_SIZE	;@07925
 	push	ds	;@07928
 	push	es	;@07929
 	pop	ds	;@0792A
 	pop	es	;@0792B
 	xchg	si, di	;@0792C
-	call	L04629	;@0792E
+	call	ROUND_SIZE	;@0792E
 	push	ds	;@07931
 	push	es	;@07932
 	pop	ds	;@07933
@@ -7674,18 +7875,18 @@ L07894:	push	ds	;@07894
 	mov	word ptr ds:[26h], ax	;@07950
 	mov	word ptr ds:[1Ah], bx	;@07953
 	mov	ax, word ptr [bp-6]	;@07957
-	db	0E8h, 63h, 26h	; call L09FC0	;@0795A
+	db	0E8h, 63h, 26h	; call SET_TASK_STACK	;@0795A
 	mov	byte ptr ds:[164h], 79h	;@0795D
 	mov	byte ptr ds:[165h], 79h	;@07962
 	sidt	fword ptr ds:[142h]	;@07967
 	mov	ax, 60h	;@0796C
 	mov	word ptr ds:[140h], ax	;@0796F
-	mov	es, word ptr cs:L02842+29	;@07972
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07972
 	mov	bx, word ptr es:[15Bh]	;@07977
 	mov	ax, word ptr es:[15Dh]	;@0797C
 	push	cx	;@07980
 	mov	cl, 4	;@07981
-	db	0E8h, 9Bh, 41h	; call L0BB21	;@07983
+	db	0E8h, 9Bh, 41h	; call SHL_32_B	;@07983
 	pop	cx	;@07986
 	mov	word ptr ds:[178h], bx	;@07987
 	mov	word ptr ds:[17Ah], ax	;@0798B
@@ -7700,11 +7901,11 @@ L07894:	push	ds	;@07894
 	pop	ds	;@0799B
 	ret	;@0799C
 @@4:	push	ax	;@0799D
-	mov	es, word ptr cs:L02842+29	;@0799E
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0799E
 	mov	ax, word ptr [bp-6]	;@079A3
-	call	L07C98	;@079A6
+	call	CLEAR_ACCESS	;@079A6
 	mov	ax, word ptr [bp-8]	;@079A9
-	call	L07C98	;@079AC
+	call	CLEAR_ACCESS	;@079AC
 	mov	bx, word ptr [bp-4]	;@079AF
 	mov	ax, word ptr [bp-2]	;@079B2
 	mov	cx, ax	;@079B5
@@ -7712,11 +7913,11 @@ L07894:	push	ds	;@07894
 	je	@@5	;@079B9
 	xor	cx, cx	;@079BB
 	mov	dx, 5CFh	;@079BD
-	call	L05C6B	;@079C0
+	call	FREE_IF_ANY	;@079C0
 @@5:	pop	ax	;@079C3
 	stc	;@079C4
 	jmp	@@3	;@079C5
-L079C7:	push	es	;@079C7
+ALLOC_TASK_LDT:	push	es	;@079C7
 	push	si	;@079C8
 	push	di	;@079C9
 	push	bp	;@079CA
@@ -7731,16 +7932,16 @@ L079C7:	push	es	;@079C7
 	mov	word ptr [bp-0Eh], ax	;@079E1
 	mov	word ptr [bp-12h], ax	;@079E4
 	mov	word ptr [bp-14h], ds	;@079E7
-	mov	es, word ptr cs:L02842+29	;@079EA
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@079EA
 	push	ds	;@079EF
-	mov	ds, word ptr cs:L02842+25	;@079F0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@079F0
 	mov	bx, word ptr ds:[6Ah]	;@079F5
 	pop	ds	;@079F9
 	mov	al, 3	;@079FA
-	db	0E8h, 11h, 41h	; call L0BB10	;@079FC
+	db	0E8h, 11h, 41h	; call SHL_32	;@079FC
 	mov	word ptr [bp-0Ch], bx	;@079FF
 	mov	word ptr [bp-0Ah], ax	;@07A02
-	call	L05C05	;@07A05
+	call	TRACE_FREE	;@07A05
 	cmp	ax, 0	;@07A08
 	je	@@1	;@07A0B
 	jmp	@@6	;@07A0D
@@ -7750,7 +7951,7 @@ L079C7:	push	es	;@079C7
 	mov	word ptr [bp-2], ax	;@07A17
 	mov	bx, word ptr [bp-0Ch]	;@07A1A
 	mov	ax, word ptr [bp-0Ah]	;@07A1D
-	call	L05C05	;@07A20
+	call	TRACE_FREE	;@07A20
 	cmp	ax, 0	;@07A23
 	je	@@2	;@07A26
 	jmp	@@6	;@07A28
@@ -7759,7 +7960,7 @@ L079C7:	push	es	;@079C7
 	mov	word ptr [bp-10h], bx	;@07A2F
 	mov	word ptr [bp-0Eh], ax	;@07A32
 	mov	cx, 3	;@07A35
-	call	L07C30	;@07A38
+	call	FIND_FREE_GDT	;@07A38
 	jae	@@3	;@07A3B
 	jmp	@@6	;@07A3D
 @@3:	mov	word ptr [bp-6], ax	;@07A40
@@ -7769,14 +7970,14 @@ L079C7:	push	es	;@079C7
 	mov	word ptr [bp-12h], ax	;@07A4C
 	push	cx	;@07A4F
 	mov	cx, word ptr [bp-8]	;@07A50
-	call	L05590	;@07A53
+	call	DESCRIPTOR_ADDRESS	;@07A53
 	pop	cx	;@07A56
 	push	ds	;@07A57
 	pop	es	;@07A58
 	mov	di, si	;@07A59
 	push	cx	;@07A5B
 	mov	cx, word ptr [bp-6]	;@07A5C
-	call	L05590	;@07A5F
+	call	DESCRIPTOR_ADDRESS	;@07A5F
 	pop	cx	;@07A62
 	xor	ax, ax	;@07A63
 	mov	byte ptr [si+6], al	;@07A65
@@ -7791,13 +7992,13 @@ L079C7:	push	es	;@079C7
 	mov	byte ptr es:[di+7], ah	;@07A83
 	mov	bx, word ptr [bp-0Ch]	;@07A87
 	mov	ax, word ptr [bp-0Ah]	;@07A8A
-	call	L04629	;@07A8D
+	call	ROUND_SIZE	;@07A8D
 	push	ds	;@07A90
 	push	es	;@07A91
 	pop	ds	;@07A92
 	pop	es	;@07A93
 	xchg	si, di	;@07A94
-	call	L04629	;@07A96
+	call	ROUND_SIZE	;@07A96
 	push	ds	;@07A99
 	push	es	;@07A9A
 	pop	ds	;@07A9B
@@ -7807,7 +8008,7 @@ L079C7:	push	es	;@079C7
 	mov	byte ptr es:[di+5], 92h	;@07AA3
 	push	cx	;@07AA8
 	mov	cx, word ptr [bp-12h]	;@07AA9
-	call	L05590	;@07AAC
+	call	DESCRIPTOR_ADDRESS	;@07AAC
 	pop	cx	;@07AAF
 	xor	ax, ax	;@07AB0
 	mov	byte ptr [si+6], al	;@07AB2
@@ -7818,7 +8019,7 @@ L079C7:	push	es	;@079C7
 	mov	byte ptr [si+7], ah	;@07AC1
 	mov	bx, word ptr [bp-0Ch]	;@07AC4
 	mov	ax, word ptr [bp-0Ah]	;@07AC7
-	call	L04629	;@07ACA
+	call	ROUND_SIZE	;@07ACA
 	mov	byte ptr [si+5], 92h	;@07ACD
 	mov	bx, word ptr [bp-0Ch]	;@07AD1
 	mov	ax, word ptr [bp-0Ah]	;@07AD4
@@ -7826,7 +8027,7 @@ L079C7:	push	es	;@079C7
 	je	@@4	;@07ADA
 	push	0	;@07ADC
 	push	45h	;@07ADE
-	db	0E8h, 4Dh, 24h	; call L09F30	;@07AE0
+	db	0E8h, 4Dh, 24h	; call SEND_TRACE	;@07AE0
 	add	sp, 4	;@07AE3
 	jmp	@@6	;@07AE6
 @@4:	xor	cx, cx	;@07AE9
@@ -7836,7 +8037,7 @@ L079C7:	push	es	;@079C7
 	pop	es	;@07AF1
 	xor	di, di	;@07AF2
 	xor	ax, ax	;@07AF4
-	db	0E8h, 0Bh, 41h	; call L0BC04	;@07AF6
+	db	0E8h, 0Bh, 41h	; call FILL_BYTES	;@07AF6
 	mov	bx, word ptr [bp-0Ch]	;@07AF9
 	mov	ax, word ptr [bp-0Ah]	;@07AFC
 	xor	cx, cx	;@07AFF
@@ -7847,7 +8048,7 @@ L079C7:	push	es	;@079C7
 	pop	es	;@07B09
 	xor	di, di	;@07B0A
 	xor	ax, ax	;@07B0C
-	db	0E8h, 0F3h, 40h	; call L0BC04	;@07B0E
+	db	0E8h, 0F3h, 40h	; call FILL_BYTES	;@07B0E
 	mov	ds, word ptr [bp-14h]	;@07B11
 	mov	ax, word ptr [bp-8]	;@07B14
 	mov	word ptr ds:[2Eh], ax	;@07B17
@@ -7861,14 +8062,14 @@ L079C7:	push	es	;@079C7
 	pop	si	;@07B28
 	pop	es	;@07B29
 	ret	;@07B2A
-@@6:	mov	es, word ptr cs:L02842+29	;@07B2B
+@@6:	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07B2B
 	push	ax	;@07B30
 	mov	ax, word ptr [bp-6]	;@07B31
-	call	L07C98	;@07B34
+	call	CLEAR_ACCESS	;@07B34
 	mov	ax, word ptr [bp-12h]	;@07B37
-	call	L07C98	;@07B3A
+	call	CLEAR_ACCESS	;@07B3A
 	mov	ax, word ptr [bp-8]	;@07B3D
-	call	L07C98	;@07B40
+	call	CLEAR_ACCESS	;@07B40
 	mov	bx, word ptr [bp-4]	;@07B43
 	mov	ax, word ptr [bp-2]	;@07B46
 	mov	cx, ax	;@07B49
@@ -7876,7 +8077,7 @@ L079C7:	push	es	;@079C7
 	je	@@7	;@07B4D
 	mov	cx, word ptr [bp-0Ah]	;@07B4F
 	mov	dx, word ptr [bp-0Ch]	;@07B52
-	call	L05C6B	;@07B55
+	call	FREE_IF_ANY	;@07B55
 @@7:	mov	bx, word ptr [bp-10h]	;@07B58
 	mov	ax, word ptr [bp-0Eh]	;@07B5B
 	mov	cx, ax	;@07B5E
@@ -7884,11 +8085,13 @@ L079C7:	push	es	;@079C7
 	je	@@8	;@07B62
 	mov	cx, word ptr [bp-0Ah]	;@07B64
 	mov	dx, word ptr [bp-0Ch]	;@07B67
-	call	L05C6B	;@07B6A
+	call	FREE_IF_ANY	;@07B6A
 @@8:	pop	ax	;@07B6D
 	stc	;@07B6E
 	jmp	@@5	;@07B6F
-L07B71:	push	bx	;@07B71
+
+; SWITCH_TASK: a switch to the task AX (its LDT loaded, the paging lock taken).
+SWITCH_TASK:	push	bx	;@07B71
 	push	cx	;@07B72
 	push	dx	;@07B73
 	push	bp	;@07B74
@@ -7896,27 +8099,27 @@ L07B71:	push	bx	;@07B71
 	sub	sp, 8	;@07B77
 	mov	word ptr [bp-2], ax	;@07B7A
 	str	word ptr [bp-4]	;@07B7D
-	call	L07828	;@07B81
-	call	L07889	;@07B84
-	call	L07736	;@07B87
+	call	SELECT_TASK	;@07B81
+	call	LOAD_TASK_LDT	;@07B84
+	call	TASK_DATA	;@07B87
 	xor	ax, ax	;@07B8A
-	call	L02D30	;@07B8C
-	mov	es, word ptr cs:L02842+29	;@07B8F
-	db	0E8h, 1Ah, 35h	; call L0B0B1	;@07B94
-	call	L07D72	;@07B97
-	mov	es, word ptr cs:L02842+29	;@07B9A
-	call	L07736	;@07B9F
+	call	PAGING_LOCK	;@07B8C
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07B8F
+	db	0E8h, 1Ah, 35h	; call FLUSH_PENDING_REQUEST	;@07B94
+	call	FREE_RESERVED_SELECTORS	;@07B97
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07B9A
+	call	TASK_DATA	;@07B9F
 	mov	cx, word ptr ds:[170h]	;@07BA2
 	shr	cx, 3	;@07BA6
 	inc	cx	;@07BA9
-	call	L07741	;@07BAA
+	call	TASK_LDT_DATA	;@07BAA
 	mov	ax, ds	;@07BAD
 	or	ax, ax	;@07BAF
 	je	@@2	;@07BB1
-	call	L07750	;@07BB3
+	call	TASK_GDT_ALIAS	;@07BB3
 	xor	dx, dx	;@07BB6
 @@1:	mov	ax, dx	;@07BB8
-	call	L03579	;@07BBA
+	call	FREE_SELECTOR	;@07BBA
 	inc	dx	;@07BBD
 	loop	@@1	;@07BBE
 	xor	ax, ax	;@07BC0
@@ -7924,8 +8127,8 @@ L07B71:	push	bx	;@07B71
 	mov	ds, ax	;@07BC4
 @@2:	xor	ax, ax	;@07BC6
 	mov	ds, ax	;@07BC8
-	mov	es, word ptr cs:L02842+29	;@07BCA
-	db	0E8h, 46h, 2Dh	; call L0A918	;@07BCF
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07BCA
+	db	0E8h, 46h, 2Dh	; call CLEAR_EXCEPTION_OWNER	;@07BCF
 	mov	bx, word ptr [bp-2]	;@07BD2
 	cmp	bx, word ptr es:[185h]	;@07BD5
 	jne	@@3	;@07BDA
@@ -7933,27 +8136,27 @@ L07B71:	push	bx	;@07B71
 	fninit	;@07BDE
 	mov	word ptr es:[185h], 0	;@07BE0
 @@3:	mov	ax, word ptr [bp-2]	;@07BE7
-	call	L07760	;@07BEA
-	call	L07CAF	;@07BED
+	call	TASK_DATA_OF	;@07BEA
+	call	FREE_TASK_VIDEO	;@07BED
 	mov	ax, word ptr [bp-2]	;@07BF0
-	call	L07760	;@07BF3
+	call	TASK_DATA_OF	;@07BF3
 	mov	ax, word ptr ds:[2Eh]	;@07BF6
-	call	L07C98	;@07BF9
+	call	CLEAR_ACCESS	;@07BF9
 	mov	ax, word ptr ds:[30h]	;@07BFC
-	call	L07C69	;@07BFF
+	call	FREE_SEGMENT_PAGES	;@07BFF
 	mov	ax, word ptr ds:[2Ah]	;@07C02
-	call	L07C69	;@07C05
+	call	FREE_SEGMENT_PAGES	;@07C05
 	mov	ax, word ptr [bp-2]	;@07C08
-	call	L07C98	;@07C0B
+	call	CLEAR_ACCESS	;@07C0B
 	mov	ax, word ptr ds:[2Ch]	;@07C0E
 	xor	bx, bx	;@07C11
 	mov	ds, bx	;@07C13
-	call	L07C69	;@07C15
+	call	FREE_SEGMENT_PAGES	;@07C15
 	mov	ax, word ptr [bp-4]	;@07C18
-	call	L07828	;@07C1B
-	call	L07889	;@07C1E
+	call	SELECT_TASK	;@07C1B
+	call	LOAD_TASK_LDT	;@07C1E
 	mov	ax, 1	;@07C21
-	call	L02D30	;@07C24
+	call	PAGING_LOCK	;@07C24
 	xor	ax, ax	;@07C27
 	mov	sp, bp	;@07C29
 	pop	bp	;@07C2B
@@ -7961,7 +8164,9 @@ L07B71:	push	bx	;@07B71
 	pop	cx	;@07C2D
 	pop	bx	;@07C2E
 	ret	;@07C2F
-L07C30:	push	bx	;@07C30
+
+; FIND_FREE_GDT: a free GDT entry (below 400h), error 1Dh "No GDT selectors available".
+FIND_FREE_GDT:	push	bx	;@07C30
 	push	dx	;@07C31
 	push	di	;@07C32
 	mov	di, cx	;@07C33
@@ -7991,36 +8196,40 @@ L07C30:	push	bx	;@07C30
 	pop	dx	;@07C66
 	pop	bx	;@07C67
 	ret	;@07C68
-L07C69:	cmp	ax, 0	;@07C69
+
+; FREE_SEGMENT_PAGES: the pages of the segment AX given back.
+FREE_SEGMENT_PAGES:	cmp	ax, 0	;@07C69
 	jne	@@1	;@07C6C
 	ret	;@07C6E
 @@1:	push	ds	;@07C6F
 	push	es	;@07C70
 	push	ax	;@07C71
-	mov	es, word ptr cs:L02842+29	;@07C72
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07C72
 	push	cx	;@07C77
 	mov	cx, ax	;@07C78
-	call	L05590	;@07C7A
+	call	DESCRIPTOR_ADDRESS	;@07C7A
 	pop	cx	;@07C7D
-	call	L055B5	;@07C7E
+	call	DESCRIPTOR_LIMIT	;@07C7E
 	mov	cx, ax	;@07C81
 	mov	dx, bx	;@07C83
 	mov	bx, word ptr [si+2]	;@07C85
 	mov	al, byte ptr [si+4]	;@07C88
 	mov	ah, byte ptr [si+7]	;@07C8B
-	call	L05C6B	;@07C8E
+	call	FREE_IF_ANY	;@07C8E
 	pop	ax	;@07C91
-	call	L07C98	;@07C92
+	call	CLEAR_ACCESS	;@07C92
 	pop	es	;@07C95
 	pop	ds	;@07C96
 	ret	;@07C97
-L07C98:	push	ds	;@07C98
+
+; CLEAR_ACCESS: the descriptor of the selector AX made unusable (access byte 0).
+CLEAR_ACCESS:	push	ds	;@07C98
 	push	si	;@07C99
 	cmp	ax, 0	;@07C9A
 	je	@@1	;@07C9D
 	push	cx	;@07C9F
 	mov	cx, ax	;@07CA0
-	call	L05590	;@07CA2
+	call	DESCRIPTOR_ADDRESS	;@07CA2
 	pop	cx	;@07CA5
 	xor	bl, bl	;@07CA6
 	mov	byte ptr [si+5], bl	;@07CA8
@@ -8028,7 +8237,9 @@ L07C98:	push	ds	;@07C98
 	pop	ds	;@07CAC
 	ret	;@07CAD
 	db	0C3h	;@07CAE
-L07CAF:	push	cx	;@07CAF
+
+; FREE_TASK_VIDEO: the task's video selector ([168h]) given back.
+FREE_TASK_VIDEO:	push	cx	;@07CAF
 	push	si	;@07CB0
 	push	bx	;@07CB1
 	cmp	byte ptr ds:[33h], 0	;@07CB2
@@ -8037,38 +8248,41 @@ L07CAF:	push	cx	;@07CAF
 @@1:	mov	bx, word ptr ds:[168h]	;@07CBC
 	cmp	bx, 0	;@07CC0
 	je	@@2	;@07CC3
-	call	L07D4E	;@07CC5
+	call	FREE_VIDEO_NOTIFY	;@07CC5
 @@2:	pop	bx	;@07CC8
 	pop	si	;@07CC9
 	pop	cx	;@07CCA
 	ret	;@07CCB
 	db	0C3h, 'SQV', 0E8h, 0Ch, 0, 72h, 6, 8Bh, 5Ch, 2, 0E8h, 5, 0, '^Y['	;@07CCC
 	db	0C3h, 0C3h
-L07CE0:	push	ax	;@07CE0
+
+; NOTIFY_PSP, NOTIFY_TASK, FREE_VIDEO_NOTIFY: the base told of a PSP change, a task (request 20h),
+; a freed video buffer.
+NOTIFY_PSP:	push	ax	;@07CE0
 	push	es	;@07CE1
 	push	di	;@07CE2
-	mov	es, word ptr cs:L02842+29	;@07CE3
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07CE3
 	cmp	bx, 0	;@07CE8
 	je	@@1	;@07CEB
 	mov	al, 1	;@07CED
-	db	0E8h, 31h, 39h	; call L0B623	;@07CEF
+	db	0E8h, 31h, 39h	; call GET_PACKET	;@07CEF
 	mov	word ptr es:[di+6], 4	;@07CF2
 	mov	word ptr es:[di+8], 2	;@07CF8
 	mov	ah, 50h	;@07CFE
 	xor	al, al	;@07D00
 	mov	word ptr es:[di+0Ah], ax	;@07D02
 	mov	word ptr es:[di+0Ch], bx	;@07D06
-	db	0E8h, 0AEh, 38h	; call L0B5BB	;@07D0A
+	db	0E8h, 0AEh, 38h	; call SEND_AND_WAIT	;@07D0A
 @@1:	pop	di	;@07D0D
 	pop	es	;@07D0E
 	pop	ax	;@07D0F
 	ret	;@07D10
-L07D11:	push	es	;@07D11
+NOTIFY_TASK:	push	es	;@07D11
 	push	di	;@07D12
 	push	bx	;@07D13
-	mov	es, word ptr cs:L02842+29	;@07D14
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07D14
 	mov	al, 5	;@07D19
-	db	0E8h, 5, 39h	; call L0B623	;@07D1B
+	db	0E8h, 5, 39h	; call GET_PACKET	;@07D1B
 	mov	word ptr es:[di+6], 20h	;@07D1E
 	mov	word ptr es:[di+8], 1	;@07D24
 	cmp	ah, 0	;@07D2A
@@ -8076,32 +8290,34 @@ L07D11:	push	es	;@07D11
 	mov	word ptr es:[di+0Ah], 0	;@07D2F
 	jmp	@@2	;@07D35
 @@1:	mov	word ptr es:[di+0Ah], 1	;@07D38
-@@2:	db	0E8h, 7Ah, 38h	; call L0B5BB	;@07D3E
+@@2:	db	0E8h, 7Ah, 38h	; call SEND_AND_WAIT	;@07D3E
 	mov	ax, word ptr es:[di+0Ah]	;@07D41
-	db	0E8h, 80h, 39h	; call L0B6C8	;@07D45
+	db	0E8h, 80h, 39h	; call RELEASE_PACKET	;@07D45
 	mov	bx, ax	;@07D48
 	pop	bx	;@07D4A
 	pop	di	;@07D4B
 	pop	es	;@07D4C
 	ret	;@07D4D
-L07D4E:	push	es	;@07D4E
+FREE_VIDEO_NOTIFY:	push	es	;@07D4E
 	push	di	;@07D4F
 	push	ax	;@07D50
-	mov	es, word ptr cs:L02842+29	;@07D51
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07D51
 	mov	al, 1	;@07D56
-	db	0E8h, 0C8h, 38h	; call L0B623	;@07D58
+	db	0E8h, 0C8h, 38h	; call GET_PACKET	;@07D58
 	mov	word ptr es:[di+6], 20h	;@07D5B
 	mov	word ptr es:[di+8], 2	;@07D61
 	mov	word ptr es:[di+0Ah], bx	;@07D67
-	db	0E8h, 4Dh, 38h	; call L0B5BB	;@07D6B
+	db	0E8h, 4Dh, 38h	; call SEND_AND_WAIT	;@07D6B
 	pop	ax	;@07D6E
 	pop	di	;@07D6F
 	pop	es	;@07D70
 	ret	;@07D71
-L07D72:	push	ds	;@07D72
+
+; FREE_RESERVED_SELECTORS: the task's reserved selectors (at 188h) given back.
+FREE_RESERVED_SELECTORS:	push	ds	;@07D72
 	push	es	;@07D73
-	mov	es, word ptr cs:L02842+29	;@07D74
-	call	L07736	;@07D79
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07D74
+	call	TASK_DATA	;@07D79
 	mov	si, 188h	;@07D7C
 	xor	bx, bx	;@07D7F
 @@1:	cmp	bx, 8	;@07D81
@@ -8109,7 +8325,7 @@ L07D72:	push	ds	;@07D72
 	cmp	word ptr [bx+si], 0	;@07D86
 	je	@@2	;@07D89
 	mov	ax, word ptr [bx+si]	;@07D8B
-	call	L07C69	;@07D8D
+	call	FREE_SEGMENT_PAGES	;@07D8D
 @@2:	add	bx, 2	;@07D90
 	jmp	@@1	;@07D93
 @@3:	pop	es	;@07D95
@@ -8119,7 +8335,7 @@ L07D72:	push	ds	;@07D72
 	mov	ax, word ptr [bp+1Ch]	;@07DA0
 	cmp	al, 3	;@07DA3
 	jne	@@4	;@07DA5
-	call	L046F0	;@07DA7
+	call	ERROR_BAD_SELECTOR	;@07DA7
 	ret	;@07DAA
 	db	0EBh, 36h, 90h	;@07DAB
 @@4:	cmp	al, 0	;@07DAE
@@ -8151,15 +8367,15 @@ L07D72:	push	ds	;@07D72
 	mov	di, 1ADh	;@07DE9
 	xor	al, al	;@07DEC
 	mov	cx, 40h	;@07DEE
-	call	L06955	;@07DF1
-	db	0E8h, 49h, 22h	; call L0A040	;@07DF4
+	call	COPY_UNTIL	;@07DF1
+	db	0E8h, 49h, 22h	; call UPPERCASE_NAME	;@07DF4
 	cmp	ax, 0	;@07DF7
 	je	@@9	;@07DFA
 	pop	ds	;@07DFC
 	or	word ptr [bp+22h], 1	;@07DFD
 	mov	word ptr [bp+1Ch], ax	;@07E01
 	ret	;@07E04
-@@9:	call	L0481E	;@07E05
+@@9:	call	LOAD_YO_PROGRAM	;@07E05
 	mov	ax, word ptr es:[195h]	;@07E08
 	cmp	ax, 5	;@07E0C
 	je	@@10	;@07E0F
@@ -8169,12 +8385,12 @@ L07D72:	push	ds	;@07D72
 	je	@@10	;@07E19
 	jmp	@@11	;@07E1B
 @@10:	mov	byte ptr [bp+1Ch], 0FDh	;@07E1E
-	db	0E9h, 9Bh, 27h	; jmp L0A5C0	;@07E22
+	db	0E9h, 9Bh, 27h	; jmp IS_CODE_SELECTOR_1	;@07E22
 @@11:	pop	ds	;@07E25
 	db	0E8h, 33h, 0	; call @@15	;@07E26
 	ret	;@07E29
 	push	ds	;@07E2A
-	call	L07714	;@07E2B
+	call	TASK_ENVIRONMENT	;@07E2B
 	mov	es, ax	;@07E2E
 	mov	di, si	;@07E30
 @@12:	cmp	byte ptr es:[di], 0	;@07E32
@@ -8182,7 +8398,7 @@ L07D72:	push	ds	;@07D72
 	stc	;@07E38
 	db	0EBh, 1Eh	; jmp @@14	;@07E39
 	db	90h	;@07E3B
-@@13:	mov	ds, word ptr cs:L02842+25	;@07E3C
+@@13:	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@07E3C
 	xor	si, si	;@07E41
 	db	8Dh, 36h, 60h, 16h	; lea si, ds:[1660h]	;@07E43
 	db	0B9h, 9, 0	; mov cx, 9	;@07E47
@@ -8199,7 +8415,7 @@ L07D72:	push	ds	;@07D72
 	ret	;@07E5B
 @@15:	mov	bx, word ptr es:[197h]	;@07E5C
 	mov	ah, 3Eh	;@07E61
-	call	L066DC	;@07E63
+	call	DOS_INT21	;@07E63
 @@16:	push	ds	;@07E66
 	mov	ax, word ptr [bp+28h]	;@07E67
 	mov	cx, word ptr [bp]	;@07E6A
@@ -8220,12 +8436,12 @@ L07D72:	push	ds	;@07D72
 	mov	ax, word ptr [bx]	;@07E95
 	cmp	ax, 0	;@07E97
 	jne	@@17	;@07E9A
-	call	L07714	;@07E9C
+	call	TASK_ENVIRONMENT	;@07E9C
 	mov	word ptr [bp-0Ah], ax	;@07E9F
 	jmp	@@19	;@07EA2
 @@17:	cmp	word ptr [bp-6], 3	;@07EA5
 	jne	@@18	;@07EA9
-	call	L05682	;@07EAB
+	call	ALLOC_TASK_SELECTOR	;@07EAB
 	mov	word ptr [bp-0Ah], cx	;@07EAE
 	jmp	@@19	;@07EB1
 @@18:	mov	word ptr [bp-0Ah], ax	;@07EB4
@@ -8245,14 +8461,14 @@ L07D72:	push	ds	;@07D72
 	inc	bx	;@07ED0
 	mov	ax, word ptr [bx]	;@07ED1
 	mov	word ptr [bp-16h], ax	;@07ED3
-	mov	es, word ptr cs:L02842+29	;@07ED6
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@07ED6
 	xor	di, di	;@07EDB
 	mov	al, 5	;@07EDD
-	call	L0B623	;@07EDF
+	call	GET_PACKET	;@07EDF
 	mov	word ptr [bp-2], di	;@07EE2
 	mov	word ptr es:[di+6], 2Ah	;@07EE5
 	mov	cx, 800h	;@07EEB
-	call	L0B718	;@07EEE
+	call	ATTACH_BUFFER	;@07EEE
 	mov	word ptr [bp-4], si	;@07EF1
 	mov	di, word ptr [bp-4]	;@07EF4
 	mov	ds, word ptr [bp-0Ah]	;@07EF7
@@ -8293,9 +8509,9 @@ L07D72:	push	ds	;@07D72
 	cmp	word ptr [bp-6], 3	;@07F33
 	jne	@@27	;@07F37
 	mov	cx, word ptr [bp-0Ah]	;@07F39
-	call	L05792	;@07F3C
+	call	FREE_TASK_SELECTOR	;@07F3C
 	mov	cx, word ptr [bp-16h]	;@07F3F
-	call	L05792	;@07F42
+	call	FREE_TASK_SELECTOR	;@07F42
 @@27:	mov	ax, di	;@07F45
 	sub	ax, word ptr [bp-4]	;@07F47
 	mov	di, word ptr [bp-2]	;@07F4A
@@ -8304,20 +8520,20 @@ L07D72:	push	ds	;@07D72
 	pop	bp	;@07F53
 	mov	ax, word ptr [bp+22h]	;@07F54
 	mov	word ptr es:[di+16h], ax	;@07F57
-	call	L0B5BB	;@07F5B
+	call	SEND_AND_WAIT	;@07F5B
 	mov	ax, word ptr es:[di+0Ah]	;@07F5E
 	mov	word ptr [bp+1Ch], ax	;@07F62
 	push	ds	;@07F65
-	call	L07736	;@07F66
+	call	TASK_DATA	;@07F66
 	mov	word ptr ds:[13Ch], ax	;@07F69
 	pop	ds	;@07F6C
 	mov	ax, word ptr es:[di+16h]	;@07F6D
 	mov	word ptr [bp+22h], ax	;@07F71
-	call	L0B6C8	;@07F74
+	call	RELEASE_PACKET	;@07F74
 	pop	ds	;@07F77
 	ret	;@07F78
 @@28:	push	ds	;@07F79
-	call	L07736	;@07F7A
+	call	TASK_DATA	;@07F7A
 	cmp	word ptr [bp+10h], 0	;@07F7D
 	jne	@@29	;@07F81
 	and	word ptr ds:[156h], -9	;@07F83
@@ -8328,22 +8544,22 @@ L07D72:	push	ds	;@07D72
 	db	0Eh dup (0)	;@07F92
 	cld	;@07FA0
 	push	ds	;@07FA1
-	call	L07736	;@07FA2
+	call	TASK_DATA	;@07FA2
 	cmp	sp, word ptr ds:[13Eh]	;@07FA5
 	pop	ds	;@07FA9
 	jne	@@31	;@07FAA
 	push	bx	;@07FAC
 	mov	bx, 34h	;@07FAD
-	jmp	L09FD5	;@07FB0
+	jmp	SET_TASK_STACK_1	;@07FB0
 @@31:	push	ax	;@07FB3
 	push	bx	;@07FB4
 	push	si	;@07FB5
 	push	ds	;@07FB6
 	push	bp	;@07FB7
 	mov	bp, sp	;@07FB8
-	cmp	word ptr cs:L0A100, 0	;@07FBA
+	cmp	word ptr cs:SELECTOR_KIND_TABLE, 0	;@07FBA
 	je	@@32	;@07FC0
-	call	L0A102	;@07FC2
+	call	SELECTOR_KINDS	;@07FC2
 @@32:	xor	si, si	;@07FC5
 	mov	si, 68h	;@07FC7
 	cmp	byte ptr cs:[si+27B0h], 0	;@07FCA
@@ -8352,7 +8568,7 @@ L07D72:	push	ds	;@07D72
 	jne	@@33	;@07FD7
 	mov	cx, word ptr [bp+0Ah]	;@07FD9
 	push	ds	;@07FDC
-	call	L07736	;@07FDD
+	call	TASK_DATA	;@07FDD
 	mov	bp, word ptr ds:[17Ch]	;@07FE0
 	mov	bx, word ptr [bp+0Ch]	;@07FE4
 	pop	ds	;@07FE7
@@ -8361,33 +8577,33 @@ L07D72:	push	ds	;@07D72
 	lea	sp, [bp]	;@07FF0
 	mov	word ptr [bp], bx	;@07FF3
 	mov	word ptr [bp+0Ah], cx	;@07FF6
-@@33:	jmp	L05134	;@07FF9
+@@33:	jmp	CLEAR_HANDLE_TABLE_1	;@07FF9
 @@34:	mov	ax, word ptr [bp+0Eh]	;@07FFC
 	mov	bx, word ptr [bp+0Ch]	;@07FFF
 	push	cx	;@08002
 	push	dx	;@08003
 	mov	dx, 1770h	;@08004
-	call	L0BADD	;@08007
+	call	PRINT_DOLLAR	;@08007
 	pop	dx	;@0800A
 	mov	cx, ax	;@0800B
-	call	L0B9F0	;@0800D
+	call	PRINT_HEX	;@0800D
 	mov	cx, bx	;@08010
-	call	L0B9F0	;@08012
+	call	PRINT_HEX	;@08012
 	pop	cx	;@08015
 	mov	ax, word ptr [bp+0Ah]	;@08016
 	push	cx	;@08019
 	push	dx	;@0801A
 	mov	dx, 1777h	;@0801B
-	call	L0BADD	;@0801E
+	call	PRINT_DOLLAR	;@0801E
 	pop	dx	;@08021
 	mov	cx, ax	;@08022
-	call	L0B9F0	;@08024
+	call	PRINT_HEX	;@08024
 	push	dx	;@08027
 	mov	dx, 177Bh	;@08028
-	call	L0BADD	;@0802B
+	call	PRINT_DOLLAR	;@0802B
 	pop	dx	;@0802E
 	pop	cx	;@0802F
-	mov	ds, word ptr cs:L02842+25	;@08030
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08030
 	test	word ptr ds:[27h], 10h	;@08035
 	jne	@@36	;@0803B
 	push	word ptr [bp+0Eh]	;@0803D
@@ -8395,27 +8611,27 @@ L07D72:	push	ds	;@07D72
 	push	word ptr [bp+0Ch]	;@08042
 	push	6	;@08045
 	push	39h	;@08047
-	call	L09F30	;@08049
+	call	SEND_TRACE	;@08049
 	add	sp, 0Ah	;@0804C
-	call	L09F7D	;@0804F
+	call	TRACE_ENABLED	;@0804F
 	jb	@@35	;@08052
 	push	0	;@08054
 	push	53h	;@08056
-	call	L09F30	;@08058
+	call	SEND_TRACE	;@08058
 	add	sp, 4	;@0805B
-	jmp	L08235	;@0805E
+	jmp	FREE_RESERVED_SELECTORS_4	;@0805E
 @@35:	int	3	;@08061
 @@36:	pop	bp	;@08062
 	pop	ds	;@08063
 	pop	si	;@08064
 	pop	bx	;@08065
 	pop	ax	;@08066
-	call	L06231	;@08067
+	call	SAVE_TASK_STATE	;@08067
 	mov	word ptr es:[7Dh], 10Dh	;@0806A
-	jmp	L0825B	;@08071
+	jmp	FREE_RESERVED_SELECTORS_5	;@08071
 	db	0Ch dup (0)	;@08074
-L08080:	call	L0A840	;@08080
-@@1:	call	L0B486	;@08083
+FREE_RESERVED_SELECTORS_1:	call	EXCEPTION_TABLE_INIT	;@08080
+@@1:	call	WAIT_ANSWER	;@08083
 	jmp	@@1	;@08086
 	mov	byte ptr es:[64h], 0	;@08088
 	mov	ax, word ptr es:[181h]	;@0808E
@@ -8423,7 +8639,7 @@ L08080:	call	L0A840	;@08080
 	push	di	;@08099
 	push	es	;@0809A
 	mov	bx, word ptr es:[di+8]	;@0809B
-	mov	ds, word ptr cs:L02842+25	;@0809F
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0809F
 	test	word ptr ds:[27h], 40h	;@080A4
 	jne	@@2	;@080AA
 	jmp	@@8	;@080AC
@@ -8439,13 +8655,13 @@ L08080:	call	L0A840	;@08080
 @@5:	push	cx	;@080C7
 	push	dx	;@080C8
 	mov	dx, 1780h	;@080C9
-	call	L0BADD	;@080CC
+	call	PRINT_DOLLAR	;@080CC
 	pop	dx	;@080CF
 	mov	cx, bx	;@080D0
-	call	L0B9F0	;@080D2
+	call	PRINT_HEX	;@080D2
 	push	dx	;@080D5
 	mov	dx, 1789h	;@080D6
-	call	L0BADD	;@080D9
+	call	PRINT_DOLLAR	;@080D9
 	pop	dx	;@080DC
 	pop	cx	;@080DD
 	push	ax	;@080DE
@@ -8461,20 +8677,20 @@ L08080:	call	L0A840	;@08080
 	mov	word ptr ds:[97h], sp	;@080F0
 	cmp	bl, 6	;@080F4
 	jne	@@9	;@080F7
-	call	L08278	;@080F9
-	jmp	L081C9	;@080FC
+	call	EXCEPTION_FRAME	;@080F9
+	jmp	FREE_RESERVED_SELECTORS_2	;@080FC
 @@9:	cmp	bl, 7	;@080FF
 	jne	@@10	;@08102
-	call	L082E1	;@08104
-	jmp	L081C9	;@08107
+	call	EXCEPTION_FRAME_2	;@08104
+	jmp	FREE_RESERVED_SELECTORS_2	;@08107
 @@10:	cmp	bl, 5	;@0810A
 	jne	@@11	;@0810D
-	call	L08277	;@0810F
-	call	L07760	;@08112
-	call	L08339	;@08115
+	call	RETURN_NOW	;@0810F
+	call	TASK_DATA_OF	;@08112
+	call	SET_IOPL	;@08115
 	or	word ptr ds:[10h], 100h	;@08118
-	jmp	L07630	;@0811E
-	jmp	L081C9	;@08121
+	jmp	NOP_ROUTINE_1	;@0811E
+	jmp	FREE_RESERVED_SELECTORS_2	;@08121
 @@11:	cmp	bl, 3	;@08124
 	jne	@@14	;@08127
 	smsw	ax	;@08129
@@ -8485,53 +8701,53 @@ L08080:	call	L0A840	;@08080
 @@12:	lmsw	ax	;@0813A
 	mov	bx, word ptr es:[di+0Ch]	;@0813D
 	push	ds	;@08141
-	call	L07736	;@08142
+	call	TASK_DATA	;@08142
 	mov	word ptr ds:[168h], bx	;@08145
 	mov	cx, word ptr es:[di+0Eh]	;@08149
-	mov	ds, word ptr cs:L02842+25	;@0814D
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0814D
 	mov	word ptr ds:[31h], cx	;@08152
 	pop	ds	;@08156
 	mov	al, 1	;@08157
-	call	L04700	;@08159
+	call	START_REQUEST	;@08159
 	cmp	al, 0	;@0815C
 	jne	@@13	;@0815E
-	mov	ds, word ptr cs:L02842+25	;@08160
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08160
 	inc	word ptr ds:[9Dh]	;@08165
-@@13:	jmp	L081C9	;@08169
+@@13:	jmp	FREE_RESERVED_SELECTORS_2	;@08169
 @@14:	cmp	bl, 4	;@0816C
 	jne	@@15	;@0816F
-	call	L08277	;@08171
-	call	L07760	;@08174
-	call	L08339	;@08177
-	jmp	L07630	;@0817A
-	jmp	L081C9	;@0817D
+	call	RETURN_NOW	;@08171
+	call	TASK_DATA_OF	;@08174
+	call	SET_IOPL	;@08177
+	jmp	NOP_ROUTINE_1	;@0817A
+	jmp	FREE_RESERVED_SELECTORS_2	;@0817D
 @@15:	cmp	bl, 8	;@08180
 	jne	@@16	;@08183
 	mov	ax, word ptr es:[181h]	;@08185
-	call	L07828	;@08189
-	call	L07889	;@0818C
+	call	SELECT_TASK	;@08189
+	call	LOAD_TASK_LDT	;@0818C
 	mov	al, byte ptr es:[di+4]	;@0818F
-	call	L0B700	;@08193
+	call	PACKET_DATA_AREA	;@08193
 	mov	cx, word ptr es:[di+0Eh]	;@08196
-	call	L09FE0	;@0819A
-	jmp	L081C9	;@0819D
+	call	COPY_TO_ENVIRONMENT	;@0819A
+	jmp	FREE_RESERVED_SELECTORS_2	;@0819D
 @@16:	cmp	bl, 1	;@081A0
 	jne	@@17	;@081A3
-	jmp	L081C9	;@081A5
+	jmp	FREE_RESERVED_SELECTORS_2	;@081A5
 @@17:	cmp	bl, 2	;@081A8
 	jne	@@18	;@081AB
-	jmp	L081C9	;@081AD
+	jmp	FREE_RESERVED_SELECTORS_2	;@081AD
 @@18:	cmp	bl, 9	;@081B0
 	jne	@@19	;@081B3
 	mov	ax, word ptr es:[181h]	;@081B5
-	call	L07B71	;@081B9
-	jmp	L081EB	;@081BC
-	jmp	L081C9	;@081BF
+	call	SWITCH_TASK	;@081B9
+	jmp	FREE_RESERVED_SELECTORS_3	;@081BC
+	jmp	FREE_RESERVED_SELECTORS_2	;@081BF
 @@19:	mov	word ptr es:[7Dh], 1	;@081C2
-L081C9:	mov	ax, word ptr es:[183h]	;@081C9
-	call	L07828	;@081CD
-	call	L07889	;@081D0
-	mov	ds, word ptr cs:L02842+25	;@081D3
+FREE_RESERVED_SELECTORS_2:	mov	ax, word ptr es:[183h]	;@081C9
+	call	SELECT_TASK	;@081CD
+	call	LOAD_TASK_LDT	;@081D0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@081D3
 	mov	ss, word ptr ds:[9Bh]	;@081D8
 	mov	sp, word ptr ds:[97h]	;@081DC
 	pop	es	;@081E0
@@ -8539,16 +8755,16 @@ L081C9:	mov	ax, word ptr es:[183h]	;@081C9
 	mov	ax, word ptr es:[7Dh]	;@081E2
 	mov	word ptr es:[di+0Ah], ax	;@081E6
 	ret	;@081EA
-L081EB:	mov	es, word ptr cs:L02842+29	;@081EB
-	mov	ds, word ptr cs:L02842+25	;@081F0
+FREE_RESERVED_SELECTORS_3:	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@081EB
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@081F0
 	dec	word ptr ds:[9Dh]	;@081F5
 	mov	word ptr es:[7Dh], 1Eh	;@081F9
 	mov	ax, word ptr es:[183h]	;@08200
 	mov	word ptr es:[181h], ax	;@08204
 	push	ds	;@08208
-	call	L07736	;@08209
+	call	TASK_DATA	;@08209
 	mov	bx, word ptr ds:[168h]	;@0820C
-	call	L07CE0	;@08210
+	call	NOTIFY_PSP	;@08210
 	pop	ds	;@08213
 	push	ds	;@08214
 	mov	ax, 60h	;@08215
@@ -8558,34 +8774,38 @@ L081EB:	mov	es, word ptr cs:L02842+29	;@081EB
 	mov	word ptr ds:[11Ch], 8600h	;@08226
 	mov	word ptr ds:[11Eh], 0	;@0822C
 	pop	ds	;@08232
-	jmp	L081C9	;@08233
-L08235:	str	bx	;@08235
-	mov	es, word ptr cs:L02842+29	;@08238
+	jmp	FREE_RESERVED_SELECTORS_2	;@08233
+FREE_RESERVED_SELECTORS_4:	str	bx	;@08235
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@08238
 	mov	ax, word ptr es:[183h]	;@0823D
 	cmp	ax, bx	;@08241
 	je	@@1	;@08243
-	call	L07828	;@08245
-	call	L077DB	;@08248
-	call	L07889	;@0824B
+	call	SELECT_TASK	;@08245
+	call	TASK_STACK	;@08248
+	call	LOAD_TASK_LDT	;@0824B
 	mov	ax, bx	;@0824E
-	call	L07B71	;@08250
+	call	SWITCH_TASK	;@08250
 @@1:	mov	byte ptr es:[14Dh], 1Eh	;@08253
-	jmp	L081EB	;@08259
-L0825B:	mov	es, word ptr cs:L02842+29	;@0825B
+	jmp	FREE_RESERVED_SELECTORS_3	;@08259
+FREE_RESERVED_SELECTORS_5:	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0825B
 	mov	al, 1	;@08260
 	xchg	byte ptr es:[64h], al	;@08262
 	cmp	al, 0	;@08267
 	je	@@1	;@08269
 	mov	byte ptr es:[64h], 2	;@0826B
-	jmp	L05C9E	;@08271
-@@1:	jmp	L081C9	;@08274
-L08277:	ret	;@08277
-L08278:	push	ds	;@08278
+	jmp	CALL_REAL_INTERRUPT	;@08271
+@@1:	jmp	FREE_RESERVED_SELECTORS_2	;@08274
+
+; RETURN_NOW: an empty routine.
+RETURN_NOW:	ret	;@08277
+
+; EXCEPTION_FRAME, EXCEPTION_FRAME_2: an exception's state saved from the faulting task.
+EXCEPTION_FRAME:	push	ds	;@08278
 	push	es	;@08279
 	mov	ax, word ptr es:[181h]	;@0827A
-	call	L07828	;@0827E
-	call	L07889	;@08281
-	mov	ds, word ptr cs:L02842+19	;@08284
+	call	SELECT_TASK	;@0827E
+	call	LOAD_TASK_LDT	;@08281
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@08284
 	mov	si, 30h	;@08289
 	mov	bx, word ptr [si+2]	;@0828C
 	mov	al, byte ptr [si+4]	;@0828F
@@ -8594,10 +8814,10 @@ L08278:	push	ds	;@08278
 	push	bx	;@08296
 	mov	bx, word ptr es:[79h]	;@08297
 	mov	ax, word ptr es:[7Bh]	;@0829C
-	call	L055D6	;@082A0
-	mov	ds, word ptr cs:L02842+21	;@082A3
+	call	SET_GDT_BASE	;@082A0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@082A3
 	mov	ax, word ptr es:[0FFh]	;@082A8
-	call	L05682	;@082AC
+	call	ALLOC_TASK_SELECTOR	;@082AC
 	mov	ax, cx	;@082AF
 	xor	cx, cx	;@082B1
 	xor	di, di	;@082B3
@@ -8605,8 +8825,8 @@ L08278:	push	ds	;@08278
 	mov	cx, word ptr es:[103h]	;@082B7
 	mov	di, word ptr es:[101h]	;@082BC
 	mov	es, ax	;@082C1
-	call	L0BBF5	;@082C3
-	mov	ds, word ptr cs:L02842+19	;@082C6
+	call	COPY_BYTES	;@082C3
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@082C6
 	mov	si, 30h	;@082CB
 	pop	bx	;@082CE
 	pop	ax	;@082CF
@@ -8614,17 +8834,17 @@ L08278:	push	ds	;@08278
 	mov	byte ptr [si+4], al	;@082D3
 	mov	byte ptr [si+7], ah	;@082D6
 	mov	cx, es	;@082D9
-	call	L05792	;@082DB
+	call	FREE_TASK_SELECTOR	;@082DB
 	pop	es	;@082DE
 	pop	ds	;@082DF
 	ret	;@082E0
-L082E1:	push	ds	;@082E1
+EXCEPTION_FRAME_2:	push	ds	;@082E1
 	push	es	;@082E2
 	push	di	;@082E3
 	mov	ax, word ptr es:[181h]	;@082E4
-	call	L07828	;@082E8
-	call	L07889	;@082EB
-	mov	ds, word ptr cs:L02842+19	;@082EE
+	call	SELECT_TASK	;@082E8
+	call	LOAD_TASK_LDT	;@082EB
+	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@082EE
 	mov	si, 30h	;@082F3
 	mov	bx, word ptr [si+2]	;@082F6
 	mov	al, byte ptr [si+4]	;@082F9
@@ -8633,27 +8853,29 @@ L082E1:	push	ds	;@082E1
 	push	bx	;@08300
 	mov	ax, word ptr es:[di+0Eh]	;@08301
 	mov	bx, word ptr es:[di+10h]	;@08305
-	call	L055D6	;@08309
+	call	SET_GDT_BASE	;@08309
 	mov	ax, word ptr es:[di+0Ah]	;@0830C
-	call	L05682	;@08310
+	call	ALLOC_TASK_SELECTOR	;@08310
 	mov	ds, cx	;@08313
 	xor	si, si	;@08315
 	mov	si, word ptr es:[di+0Ch]	;@08317
 	xor	cx, cx	;@0831B
 	mov	cx, word ptr es:[di+12h]	;@0831D
-	mov	es, word ptr cs:L02842+21	;@08321
+	mov	es, word ptr cs:KERNEL_SELECTORS+21	;@08321
 	xor	di, di	;@08326
-	call	L0BBF5	;@08328
+	call	COPY_BYTES	;@08328
 	mov	cx, ds	;@0832B
-	call	L05792	;@0832D
+	call	FREE_TASK_SELECTOR	;@0832D
 	pop	bx	;@08330
 	pop	ax	;@08331
-	call	L055D6	;@08332
+	call	SET_GDT_BASE	;@08332
 	pop	di	;@08335
 	pop	es	;@08336
 	pop	ds	;@08337
 	ret	;@08338
-L08339:	mov	bx, word ptr ds:[10h]	;@08339
+
+; SET_IOPL: the saved flags given IOPL 3, the trap flag cleared.
+SET_IOPL:	mov	bx, word ptr ds:[10h]	;@08339
 	and	bx, 0FEFFh	;@0833D
 	or	bx, 3000h	;@08341
 	mov	word ptr ds:[10h], bx	;@08345
@@ -8662,17 +8884,22 @@ L08339:	mov	bx, word ptr ds:[10h]	;@08339
 	cmp	ax, word ptr es:[di+0Ah]	;@0834D
 	je	@@1	;@08351
 	mov	ax, word ptr es:[di+0Ah]	;@08353
-	call	L07B71	;@08357
+	call	SWITCH_TASK	;@08357
 	ret	;@0835A
 @@1:	mov	bx, 5C4h	;@0835B
-	call	L07736	;@0835E
+	call	TASK_DATA	;@0835E
 	mov	ax, word ptr ds:[13Ah]	;@08361
 	mov	word ptr ss:[bx-8], ax	;@08364
 	xor	ax, ax	;@08368
 	mov	word ptr ss:[bx-0Ah], ax	;@0836A
 	ret	;@0836E
-L0836F	db	0, 0, 0	;@0836F
-L08372:	push	bp	;@08372
+
+; EXEC_FLAGS: the exec request's flags.
+EXEC_FLAGS	db	0, 0, 0	;@0836F
+
+; EXEC_PROGRAM, EXEC_PROGRAM_2, EXEC_PROGRAM_3, EXEC_PROGRAM_4: a program loaded and started (the
+; forms of the exec request: its file read from the communication area's name).
+EXEC_PROGRAM:	push	bp	;@08372
 	sub	sp, 68h	;@08373
 	mov	bp, sp	;@08376
 	mov	byte ptr es:[14Dh], 0	;@08378
@@ -8683,17 +8910,17 @@ L08372:	push	bp	;@08372
 	xor	al, al	;@0838B
 	mov	bx, word ptr es:[197h]	;@0838D
 	mov	ah, 42h	;@08392
-	call	L066DC	;@08394
+	call	DOS_INT21	;@08394
 	mov	cx, 68h	;@08397
 	mov	ax, ss	;@0839A
 	mov	ds, ax	;@0839C
 	mov	dx, bp	;@0839E
 	mov	ah, 3Fh	;@083A0
-	call	L066DC	;@083A2
+	call	DOS_INT21	;@083A2
 	jae	@@1	;@083A5
 	push	0	;@083A7
 	push	30h	;@083A9
-	call	L09F30	;@083AB
+	call	SEND_TRACE	;@083AB
 	add	sp, 4	;@083AE
 	mov	byte ptr es:[14Dh], al	;@083B1
 	jmp	@@9	;@083B5
@@ -8701,14 +8928,14 @@ L08372:	push	bp	;@08372
 	je	@@2	;@083BA
 	push	0	;@083BC
 	push	31h	;@083BE
-	call	L09F30	;@083C0
+	call	SEND_TRACE	;@083C0
 	add	sp, 4	;@083C3
 	mov	byte ptr es:[14Dh], 0Dh	;@083C6
 	jmp	@@9	;@083CC
 @@2:	push	ds	;@083CF
-	mov	ds, word ptr cs:L02842+25	;@083D0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@083D0
 	mov	bl, byte ptr ds:[2Ah]	;@083D5
-	mov	ds, word ptr cs:L02842+27	;@083D9
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@083D9
 	mov	ax, word ptr [bp+2]	;@083DE
 	test	ax, 1	;@083E1
 	je	@@3	;@083E4
@@ -8729,7 +8956,7 @@ L08372:	push	bp	;@08372
 	adc	ax, 0	;@08413
 	push	cx	;@08416
 	push	ds	;@08417
-	mov	ds, word ptr cs:L02842+25	;@08418
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08418
 	mov	cx, word ptr ds:[6Ah]	;@0841D
 	sub	bx, cx	;@08421
 	sbb	ax, 0	;@08423
@@ -8738,23 +8965,23 @@ L08372:	push	bp	;@08372
 	jl	@@7	;@08428
 	push	0	;@0842A
 	push	32h	;@0842C
-	call	L09F30	;@0842E
+	call	SEND_TRACE	;@0842E
 	add	sp, 4	;@08431
 	mov	byte ptr es:[14Dh], 9	;@08434
 	jmp	@@9	;@0843A
 @@7:	mov	bx, word ptr [bp+8]	;@0843D
 	mov	ax, word ptr [bp+0Ah]	;@08440
 	push	ds	;@08443
-	mov	ds, word ptr cs:L02842+25	;@08444
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08444
 	mov	bx, word ptr ds:[31h]	;@08449
 	pop	ds	;@0844D
 	xor	ax, ax	;@0844E
-	call	L05AE1	;@08450
+	call	ALLOC_PAGES	;@08450
 	cmp	ax, 0	;@08453
 	je	@@8	;@08456
 	push	0	;@08458
 	push	33h	;@0845A
-	call	L09F30	;@0845C
+	call	SEND_TRACE	;@0845C
 	add	sp, 4	;@0845F
 	mov	byte ptr es:[14Dh], 8	;@08462
 	jmp	@@9	;@08468
@@ -8771,7 +8998,7 @@ L08372:	push	bp	;@08372
 	push	ax	;@0848D
 	mov	bx, word ptr es:[197h]	;@0848E
 	mov	ah, 3Eh	;@08493
-	call	L066DC	;@08495
+	call	DOS_INT21	;@08495
 	pop	ax	;@08498
 	mov	byte ptr es:[14Dh], al	;@08499
 	add	sp, 68h	;@0849D
@@ -8784,8 +9011,8 @@ L08372:	push	bp	;@08372
 	push	si	;@084A6
 	push	di	;@084A7
 	push	ds	;@084A8
-	call	L055D6	;@084A9
-	mov	ax, word ptr cs:L02842+21	;@084AC
+	call	SET_GDT_BASE	;@084A9
+	mov	ax, word ptr cs:KERNEL_SELECTORS+21	;@084AC
 	mov	ds, ax	;@084B0
 @@11:	mov	bx, word ptr es:[1A9h]	;@084B2
 	mov	ax, word ptr es:[1ABh]	;@084B7
@@ -8809,11 +9036,11 @@ L08372:	push	bp	;@08372
 	mov	bx, word ptr es:[197h]	;@084DA
 	xor	dx, dx	;@084DF
 	mov	ah, 3Fh	;@084E1
-	call	L066DC	;@084E3
+	call	DOS_INT21	;@084E3
 	jae	@@14	;@084E6
 	push	0	;@084E8
 	push	30h	;@084EA
-	call	L09F30	;@084EC
+	call	SEND_TRACE	;@084EC
 	add	sp, 4	;@084EF
 	mov	byte ptr es:[14Dh], al	;@084F2
 	jmp	@@16	;@084F6
@@ -8826,9 +9053,9 @@ L08372:	push	bp	;@08372
 	push	bx	;@08505
 	mov	bx, 800h	;@08506
 	mov	al, 4	;@08509
-	call	L0BB10	;@0850B
-	call	L055E9	;@0850E
-	mov	ax, word ptr cs:L02842+21	;@08511
+	call	SHL_32	;@0850B
+	call	GDT_ALIAS_ADDRESS	;@0850E
+	mov	ax, word ptr cs:KERNEL_SELECTORS+21	;@08511
 	mov	ds, ax	;@08515
 	mov	bx, word ptr es:[1A9h]	;@08517
 	mov	ax, word ptr es:[1ABh]	;@0851C
@@ -8851,7 +9078,7 @@ L08372:	push	bp	;@08372
 	ret	;@0853D
 	push	0	;@0853E
 	push	31h	;@08540
-	call	L09F30	;@08542
+	call	SEND_TRACE	;@08542
 	add	sp, 4	;@08545
 	mov	byte ptr es:[14Dh], 0Dh	;@08548
 	jmp	@@16	;@0854E
@@ -8865,16 +9092,16 @@ L08372:	push	bp	;@08372
 	jge	@@18	;@08565
 	push	0	;@08567
 	push	34h	;@08569
-	call	L09F30	;@0856B
+	call	SEND_TRACE	;@0856B
 	add	sp, 4	;@0856E
 	mov	byte ptr es:[14Dh], 9	;@08571
 	ret	;@08577
 @@18:	mov	word ptr es:[5Bh], si	;@08578
-	cmp	byte ptr cs:L0836F+2, 0	;@0857D
+	cmp	byte ptr cs:EXEC_FLAGS+2, 0	;@0857D
 	je	@@20	;@08583
 	xor	ax, ax	;@08585
 	mov	bx, 100h	;@08587
-	call	L05AE1	;@0858A
+	call	ALLOC_PAGES	;@0858A
 	cmp	ax, 0	;@0858D
 	je	@@19	;@08590
 	jmp	@@24	;@08592
@@ -8887,7 +9114,7 @@ L08372:	push	bp	;@08372
 	mov	word ptr es:[213h], ax	;@085A7
 	xor	ax, ax	;@085AB
 	mov	bx, 100h	;@085AD
-	call	L04605	;@085B0
+	call	SET_SEGMENT_SIZE	;@085B0
 	ret	;@085B3
 @@20:	mov	bx, word ptr [si+2]	;@085B4
 	mov	al, byte ptr [si+4]	;@085B7
@@ -8930,7 +9157,7 @@ L08372:	push	bp	;@08372
 	adc	ax, 0	;@08611
 	push	cx	;@08614
 	mov	cl, 0Ch	;@08615
-	call	L0BB43	;@08617
+	call	SHR_32_B	;@08617
 	pop	cx	;@0861A
 	push	cx	;@0861B
 	mov	cl, 1	;@0861C
@@ -8960,14 +9187,14 @@ L08372:	push	bp	;@08372
 	add	bx, 0Fh	;@08653
 	adc	ax, 0	;@08656
 	and	bx, -10h	;@08659
-	call	L05AE1	;@0865C
+	call	ALLOC_PAGES	;@0865C
 	cmp	ax, 0	;@0865F
 	je	@@25	;@08662
 	pop	bx	;@08664
 	pop	ax	;@08665
 @@24:	push	0	;@08666
 	push	35h	;@08668
-	call	L09F30	;@0866A
+	call	SEND_TRACE	;@0866A
 	add	sp, 4	;@0866D
 	mov	byte ptr es:[14Dh], 8	;@08670
 	ret	;@08676
@@ -9000,7 +9227,7 @@ L08372:	push	bp	;@08372
 	xor	al, al	;@086C0
 	mov	bx, word ptr es:[197h]	;@086C2
 	mov	ah, 42h	;@086C7
-	call	L066DC	;@086C9
+	call	DOS_INT21	;@086C9
 	xor	ax, ax	;@086CC
 	xor	bx, bx	;@086CE
 	mov	word ptr [si+2], bx	;@086D0
@@ -9012,7 +9239,7 @@ L08372:	push	bp	;@08372
 	jne	@@29	;@086E0
 	push	0	;@086E2
 	push	36h	;@086E4
-	call	L09F30	;@086E6
+	call	SEND_TRACE	;@086E6
 	add	sp, 4	;@086E9
 	mov	byte ptr es:[14Dh], 9	;@086EC
 	ret	;@086F2
@@ -9046,7 +9273,7 @@ L08372:	push	bp	;@08372
 	jne	@@31	;@08736
 	push	0	;@08738
 	push	36h	;@0873A
-	call	L09F30	;@0873C
+	call	SEND_TRACE	;@0873C
 	add	sp, 4	;@0873F
 	mov	byte ptr es:[14Dh], 9	;@08742
 @@31:	cmp	di, word ptr es:[59h]	;@08748
@@ -9088,7 +9315,7 @@ L08372:	push	bp	;@08372
 	adc	ax, 0	;@08798
 	push	cx	;@0879B
 	mov	cl, 0Ch	;@0879C
-	call	L0BB43	;@0879E
+	call	SHR_32_B	;@0879E
 	pop	cx	;@087A1
 	push	cx	;@087A2
 	mov	cl, 1	;@087A3
@@ -9150,7 +9377,9 @@ L08372:	push	bp	;@08372
 	sub	bx, dx	;@08818
 	sbb	ax, cx	;@0881A
 	ret	;@0881C
-L0881D	db	8 dup (0)	;@0881D
+
+; EXEC_HEADER: part of the program header being loaded.
+EXEC_HEADER	db	8 dup (0)	;@0881D
 @@37:	push	ax	;@08825
 	push	bx	;@08826
 	push	cx	;@08827
@@ -9164,7 +9393,7 @@ L0881D	db	8 dup (0)	;@0881D
 	mov	bx, word ptr [si]	;@08837
 	mov	al, byte ptr [si+6]	;@08839
 	and	ax, 0Fh	;@0883C
-	mov	ds, word ptr cs:L02842+27	;@0883F
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@0883F
 	mov	word ptr ds:[5FDDh], cx	;@08844
 	mov	word ptr ds:[5FDFh], dx	;@08848
 	mov	word ptr ds:[5FE1h], ax	;@0884C
@@ -9180,16 +9409,16 @@ L0881D	db	8 dup (0)	;@0881D
 	mov	bx, word ptr [si+2]	;@0885B
 	mov	al, byte ptr [si+4]	;@0885E
 	mov	ah, byte ptr [si+7]	;@08861
-	cmp	ax, word ptr cs:L0881D	;@08864
+	cmp	ax, word ptr cs:EXEC_HEADER	;@08864
 	jne	@@39	;@08869
-	cmp	bx, word ptr cs:L0881D+2	;@0886B
+	cmp	bx, word ptr cs:EXEC_HEADER+2	;@0886B
 	jne	@@39	;@08870
 	mov	bx, word ptr [si]	;@08872
 	mov	al, byte ptr [si+6]	;@08874
 	and	ax, 0Fh	;@08877
-	cmp	ax, word ptr cs:L0881D+4	;@0887A
+	cmp	ax, word ptr cs:EXEC_HEADER+4	;@0887A
 	jne	@@39	;@0887F
-	cmp	bx, word ptr cs:L0881D+6	;@08881
+	cmp	bx, word ptr cs:EXEC_HEADER+6	;@08881
 	jne	@@39	;@08886
 	stc	;@08888
 	jmp	short @@40	;@08889
@@ -9212,24 +9441,24 @@ L0881D	db	8 dup (0)	;@0881D
 	xor	al, al	;@088AA
 	mov	bx, word ptr es:[197h]	;@088AC
 	mov	ah, 42h	;@088B1
-	call	L066DC	;@088B3
+	call	DOS_INT21	;@088B3
 	mov	bx, word ptr [bp+8]	;@088B6
 	mov	ax, word ptr [bp+0Ah]	;@088B9
 	push	cx	;@088BC
 	mov	cl, 3	;@088BD
-	call	L0BB21	;@088BF
+	call	SHL_32_B	;@088BF
 	pop	cx	;@088C2
 	xor	cx, cx	;@088C3
 	mov	cx, bx	;@088C5
 	mov	bx, word ptr es:[197h]	;@088C7
-	call	L07741	;@088CC
+	call	TASK_LDT_DATA	;@088CC
 	xor	dx, dx	;@088CF
 	mov	ah, 3Fh	;@088D1
-	call	L066DC	;@088D3
+	call	DOS_INT21	;@088D3
 	jae	@@42	;@088D6
 	push	0	;@088D8
 	push	37h	;@088DA
-	call	L09F30	;@088DC
+	call	SEND_TRACE	;@088DC
 	add	sp, 4	;@088DF
 	mov	byte ptr es:[14Dh], al	;@088E2
 	ret	;@088E6
@@ -9237,7 +9466,7 @@ L0881D	db	8 dup (0)	;@0881D
 	je	@@43	;@088E9
 	push	0	;@088EB
 	push	31h	;@088ED
-	call	L09F30	;@088EF
+	call	SEND_TRACE	;@088EF
 	add	sp, 4	;@088F2
 	mov	byte ptr es:[14Dh], 0Dh	;@088F5
 	ret	;@088FB
@@ -9250,7 +9479,7 @@ L0881D	db	8 dup (0)	;@0881D
 	xor	al, al	;@0890F
 	mov	bx, word ptr es:[197h]	;@08911
 	mov	ah, 42h	;@08916
-	call	L066DC	;@08918
+	call	DOS_INT21	;@08918
 	xor	si, si	;@0891B
 	xor	di, di	;@0891D
 	mov	bx, word ptr [bp+8]	;@0891F
@@ -9285,7 +9514,7 @@ L0881D	db	8 dup (0)	;@0881D
 	je	@@48	;@0896F
 	push	0	;@08971
 	push	38h	;@08973
-	call	L09F30	;@08975
+	call	SEND_TRACE	;@08975
 	add	sp, 4	;@08978
 	mov	byte ptr es:[14Dh], 1	;@0897B
 	ret	;@08981
@@ -9298,7 +9527,7 @@ L0881D	db	8 dup (0)	;@0881D
 	mov	word ptr [si+6], dx	;@08990
 	cmp	ax, 2	;@08993
 	jne	@@50	;@08996
-	cmp	byte ptr cs:L0836F+2, 0	;@08998
+	cmp	byte ptr cs:EXEC_FLAGS+2, 0	;@08998
 	je	@@50	;@0899E
 	call	@@38	;@089A0
 	jae	@@49	;@089A3
@@ -9333,10 +9562,10 @@ L0881D	db	8 dup (0)	;@0881D
 	push	es	;@089EF
 	add	bx, 1	;@089F0
 	adc	ax, 0	;@089F3
-	call	L07750	;@089F6
+	call	TASK_GDT_ALIAS	;@089F6
 	mov	word ptr es:[si+4], bx	;@089F9
 	mov	word ptr es:[si+2], ax	;@089FD
-	cmp	byte ptr cs:L0836F+1, 0	;@08A01
+	cmp	byte ptr cs:EXEC_FLAGS+1, 0	;@08A01
 	jne	@@56	;@08A07
 	mov	cx, 0	;@08A09
 @@56:	cmp	cx, 0	;@08A0C
@@ -9385,7 +9614,7 @@ L0881D	db	8 dup (0)	;@0881D
 	or	byte ptr [si+6], cl	;@08A8D
 	pop	cx	;@08A90
 @@61:	push	ds	;@08A91
-	call	L07736	;@08A92
+	call	TASK_DATA	;@08A92
 	cmp	word ptr ds:[170h], si	;@08A95
 	jae	@@62	;@08A99
 	mov	word ptr ds:[170h], si	;@08A9B
@@ -9412,35 +9641,35 @@ L0881D	db	8 dup (0)	;@0881D
 	mov	ax, word ptr [bp+0Ah]	;@08ACB
 	push	cx	;@08ACE
 	mov	cl, 3	;@08ACF
-	call	L0BB21	;@08AD1
+	call	SHL_32_B	;@08AD1
 	pop	cx	;@08AD4
 	xor	cx, cx	;@08AD5
 	mov	cx, bx	;@08AD7
 	xor	ax, ax	;@08AD9
-	call	L0BC04	;@08ADB
+	call	FILL_BYTES	;@08ADB
 	pop	di	;@08ADE
 	pop	es	;@08ADF
 	ret	;@08AE0
 @@66:	push	ds	;@08AE1
-	call	L07736	;@08AE2
+	call	TASK_DATA	;@08AE2
 	mov	ax, 1	;@08AE5
-	call	L03460	;@08AE8
+	call	ALLOC_SELECTORS	;@08AE8
 	push	bx	;@08AEB
 	push	0FFFFh	;@08AEC
 	push	word ptr es:[221h]	;@08AEE
 	push	word ptr es:[21Fh]	;@08AF3
 	push	0	;@08AF8
 	mov	ax, ds	;@08AFA
-	mov	ds, word ptr cs:L02842+25	;@08AFC
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08AFC
 	push	word ptr ds:[31h]	;@08B01
 	mov	ds, ax	;@08B05
 	push	92h	;@08B07
 	push	0	;@08B0A
-	call	L03758	;@08B0C
+	call	MAKE_SELECTOR	;@08B0C
 	mov	word ptr es:[21Dh], ax	;@08B0F
 	mov	word ptr ds:[138h], ax	;@08B13
 	mov	ax, 1	;@08B16
-	call	L03460	;@08B19
+	call	ALLOC_SELECTORS	;@08B19
 	push	bx	;@08B1C
 	mov	ax, word ptr es:[5Bh]	;@08B1D
 	shr	ax, 3	;@08B21
@@ -9451,12 +9680,12 @@ L0881D	db	8 dup (0)	;@0881D
 	push	100h	;@08B31
 	push	92h	;@08B34
 	push	0	;@08B37
-	call	L03758	;@08B39
+	call	MAKE_SELECTOR	;@08B39
 	mov	word ptr es:[199h], ax	;@08B3C
 	mov	word ptr ds:[13Ah], ax	;@08B40
 	pop	ds	;@08B43
 	ret	;@08B44
-@@67:	call	L07736	;@08B45
+@@67:	call	TASK_DATA	;@08B45
 	mov	ax, word ptr [bp+30h]	;@08B48
 	mov	dx, 4453h	;@08B4B
 	call	@@68	;@08B4E
@@ -9509,7 +9738,7 @@ L0881D	db	8 dup (0)	;@0881D
 	push	si	;@08BE1
 	push	cx	;@08BE2
 	mov	cx, ax	;@08BE3
-	call	L05590	;@08BE5
+	call	DESCRIPTOR_ADDRESS	;@08BE5
 	pop	cx	;@08BE8
 	and	byte ptr [si+5], 0F7h	;@08BE9
 	or	byte ptr [si+5], 20h	;@08BED
@@ -9524,7 +9753,7 @@ L0881D	db	8 dup (0)	;@0881D
 @@71:	push	ax	;@08BFF
 	push	2	;@08C00
 	push	50h	;@08C02
-	call	L09F30	;@08C04
+	call	SEND_TRACE	;@08C04
 	add	sp, 6	;@08C07
 	mov	ax, 3	;@08C0A
 	ret	;@08C0D
@@ -9538,7 +9767,7 @@ L0881D	db	8 dup (0)	;@0881D
 	je	@@73	;@08C1D
 	push	cx	;@08C1F
 	mov	cl, 0Ch	;@08C20
-	call	L0BB21	;@08C22
+	call	SHL_32_B	;@08C22
 	pop	cx	;@08C25
 	add	bx, 0FFFh	;@08C26
 	adc	ax, 0	;@08C2A
@@ -9546,7 +9775,7 @@ L0881D	db	8 dup (0)	;@0881D
 	pop	cx	;@08C2E
 	ret	;@08C2F
 	db	0, 0	;@08C30
-L08C32:	push	bp	;@08C32
+EXEC_PROGRAM_2:	push	bp	;@08C32
 	sub	sp, 64h	;@08C33
 	mov	bp, sp	;@08C36
 	mov	byte ptr es:[14Dh], 0	;@08C38
@@ -9557,17 +9786,17 @@ L08C32:	push	bp	;@08C32
 	xor	al, al	;@08C4B
 	mov	bx, word ptr es:[197h]	;@08C4D
 	mov	ah, 42h	;@08C52
-	call	L066DC	;@08C54
+	call	DOS_INT21	;@08C54
 	mov	cx, 64h	;@08C57
 	mov	ax, ss	;@08C5A
 	mov	ds, ax	;@08C5C
 	mov	dx, bp	;@08C5E
 	mov	ah, 3Fh	;@08C60
-	call	L066DC	;@08C62
+	call	DOS_INT21	;@08C62
 	jae	@@1	;@08C65
 	push	0	;@08C67
 	push	30h	;@08C69
-	call	L09F30	;@08C6B
+	call	SEND_TRACE	;@08C6B
 	add	sp, 4	;@08C6E
 	mov	byte ptr es:[14Dh], al	;@08C71
 	jmp	@@5	;@08C75
@@ -9575,14 +9804,14 @@ L08C32:	push	bp	;@08C32
 	je	@@2	;@08C7A
 	push	0	;@08C7C
 	push	31h	;@08C7E
-	call	L09F30	;@08C80
+	call	SEND_TRACE	;@08C80
 	add	sp, 4	;@08C83
 	mov	byte ptr es:[14Dh], 0Dh	;@08C86
 	jmp	@@5	;@08C8C
 @@2:	push	ds	;@08C8F
-	mov	ds, word ptr cs:L02842+25	;@08C90
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08C90
 	mov	bl, byte ptr ds:[2Ah]	;@08C95
-	mov	ds, word ptr cs:L02842+27	;@08C99
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@08C99
 	mov	byte ptr ds:[63F0h], bl	;@08C9E
 	mov	byte ptr ds:[63F1h], 0	;@08CA2
 	pop	ds	;@08CA7
@@ -9592,7 +9821,7 @@ L08C32:	push	bp	;@08C32
 	adc	ax, 0	;@08CB1
 	push	cx	;@08CB4
 	push	ds	;@08CB5
-	mov	ds, word ptr cs:L02842+25	;@08CB6
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08CB6
 	mov	cx, word ptr ds:[6Ah]	;@08CBB
 	sub	bx, cx	;@08CBF
 	sbb	ax, 0	;@08CC1
@@ -9601,23 +9830,23 @@ L08C32:	push	bp	;@08C32
 	jl	@@3	;@08CC6
 	push	0	;@08CC8
 	push	32h	;@08CCA
-	call	L09F30	;@08CCC
+	call	SEND_TRACE	;@08CCC
 	add	sp, 4	;@08CCF
 	mov	byte ptr es:[14Dh], 9	;@08CD2
 	jmp	@@5	;@08CD8
 @@3:	mov	bx, word ptr [bp+8]	;@08CDB
 	mov	ax, word ptr [bp+0Ah]	;@08CDE
 	push	ds	;@08CE1
-	mov	ds, word ptr cs:L02842+25	;@08CE2
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@08CE2
 	mov	bx, word ptr ds:[31h]	;@08CE7
 	pop	ds	;@08CEB
 	xor	ax, ax	;@08CEC
-	call	L05AE1	;@08CEE
+	call	ALLOC_PAGES	;@08CEE
 	cmp	ax, 0	;@08CF1
 	je	@@4	;@08CF4
 	push	0	;@08CF6
 	push	33h	;@08CF8
-	call	L09F30	;@08CFA
+	call	SEND_TRACE	;@08CFA
 	add	sp, 4	;@08CFD
 	mov	byte ptr es:[14Dh], 8	;@08D00
 	jmp	@@5	;@08D06
@@ -9634,7 +9863,7 @@ L08C32:	push	bp	;@08C32
 	push	ax	;@08D2B
 	mov	bx, word ptr es:[197h]	;@08D2C
 	mov	ah, 3Eh	;@08D31
-	call	L066DC	;@08D33
+	call	DOS_INT21	;@08D33
 	pop	ax	;@08D36
 	mov	byte ptr es:[14Dh], al	;@08D37
 	add	sp, 64h	;@08D3B
@@ -9655,24 +9884,24 @@ L08C32:	push	bp	;@08C32
 	xor	al, al	;@08D5B
 	mov	bx, word ptr es:[197h]	;@08D5D
 	mov	ah, 42h	;@08D62
-	call	L066DC	;@08D64
+	call	DOS_INT21	;@08D64
 	mov	bx, word ptr [bp+8]	;@08D67
 	mov	ax, word ptr [bp+0Ah]	;@08D6A
 	push	cx	;@08D6D
 	mov	cl, 3	;@08D6E
-	call	L0BB21	;@08D70
+	call	SHL_32_B	;@08D70
 	pop	cx	;@08D73
 	xor	cx, cx	;@08D74
 	mov	cx, bx	;@08D76
 	mov	bx, word ptr es:[197h]	;@08D78
-	call	L07741	;@08D7D
+	call	TASK_LDT_DATA	;@08D7D
 	xor	dx, dx	;@08D80
 	mov	ah, 3Fh	;@08D82
-	call	L066DC	;@08D84
+	call	DOS_INT21	;@08D84
 	jae	@@7	;@08D87
 	push	0	;@08D89
 	push	37h	;@08D8B
-	call	L09F30	;@08D8D
+	call	SEND_TRACE	;@08D8D
 	add	sp, 4	;@08D90
 	mov	byte ptr es:[14Dh], al	;@08D93
 	ret	;@08D97
@@ -9680,7 +9909,7 @@ L08C32:	push	bp	;@08C32
 	je	@@8	;@08D9A
 	push	0	;@08D9C
 	push	31h	;@08D9E
-	call	L09F30	;@08DA0
+	call	SEND_TRACE	;@08DA0
 	add	sp, 4	;@08DA3
 	mov	byte ptr es:[14Dh], 0Dh	;@08DA6
 	ret	;@08DAC
@@ -9693,17 +9922,17 @@ L08C32:	push	bp	;@08C32
 	xor	al, al	;@08DC0
 	mov	bx, word ptr es:[197h]	;@08DC2
 	mov	ah, 42h	;@08DC7
-	call	L066DC	;@08DC9
+	call	DOS_INT21	;@08DC9
 	mov	bx, word ptr [bp+14h]	;@08DCC
 	mov	ax, word ptr [bp+16h]	;@08DCF
 	add	bx, 100h	;@08DD2
 	adc	ax, 0	;@08DD6
-	call	L05AE1	;@08DD9
+	call	ALLOC_PAGES	;@08DD9
 	cmp	ax, 0	;@08DDC
 	je	@@9	;@08DDF
 	push	0	;@08DE1
 	push	35h	;@08DE3
-	call	L09F30	;@08DE5
+	call	SEND_TRACE	;@08DE5
 	add	sp, 4	;@08DE8
 	mov	byte ptr es:[14Dh], 8	;@08DEB
 	ret	;@08DF1
@@ -9713,10 +9942,10 @@ L08C32:	push	bp	;@08C32
 	mov	word ptr es:[213h], ax	;@08DFB
 	add	bx, 100h	;@08DFF
 	adc	ax, 0	;@08E03
-	call	L055D6	;@08E06
+	call	SET_GDT_BASE	;@08E06
 	mov	bx, word ptr [bp+10h]	;@08E09
 	mov	ax, word ptr [bp+12h]	;@08E0C
-@@10:	mov	ax, word ptr cs:L02842+21	;@08E0F
+@@10:	mov	ax, word ptr cs:KERNEL_SELECTORS+21	;@08E0F
 	mov	ds, ax	;@08E13
 	mov	bx, word ptr [bp+10h]	;@08E15
 	mov	ax, word ptr [bp+12h]	;@08E18
@@ -9734,11 +9963,11 @@ L08C32:	push	bp	;@08C32
 	mov	bx, word ptr es:[197h]	;@08E37
 	xor	dx, dx	;@08E3C
 	mov	ah, 3Fh	;@08E3E
-	call	L066DC	;@08E40
+	call	DOS_INT21	;@08E40
 	jae	@@13	;@08E43
 	push	0	;@08E45
 	push	30h	;@08E47
-	call	L09F30	;@08E49
+	call	SEND_TRACE	;@08E49
 	add	sp, 4	;@08E4C
 	mov	byte ptr es:[14Dh], al	;@08E4F
 	jmp	@@15	;@08E53
@@ -9749,11 +9978,11 @@ L08C32:	push	bp	;@08C32
 	mov	ax, word ptr ds:[2]	;@08E61
 	xor	ax, ax	;@08E64
 	mov	bx, cx	;@08E66
-	call	L055E9	;@08E68
+	call	GDT_ALIAS_ADDRESS	;@08E68
 	jmp	@@10	;@08E6B
 @@15:	xor	si, si	;@08E6D
 	xor	di, di	;@08E6F
-	call	L07741	;@08E71
+	call	TASK_LDT_DATA	;@08E71
 	mov	bx, word ptr [si+2]	;@08E74
 	mov	al, byte ptr [si+4]	;@08E77
 	mov	ah, byte ptr [si+7]	;@08E7A
@@ -9775,7 +10004,7 @@ L08C32:	push	bp	;@08C32
 	push	es	;@08EA7
 	add	bx, 1	;@08EA8
 	adc	ax, 0	;@08EAB
-	call	L07750	;@08EAE
+	call	TASK_GDT_ALIAS	;@08EAE
 	mov	word ptr es:[si+4], bx	;@08EB1
 	mov	word ptr es:[si+2], ax	;@08EB5
 	mov	word ptr es:[si+0Ch], bx	;@08EB9
@@ -9821,7 +10050,7 @@ L08C32:	push	bp	;@08C32
 	push	es	;@08F33
 	add	bx, 1	;@08F34
 	adc	ax, 0	;@08F37
-	call	L07750	;@08F3A
+	call	TASK_GDT_ALIAS	;@08F3A
 	mov	word ptr es:[si+4], bx	;@08F3D
 	mov	word ptr es:[si+2], ax	;@08F41
 	mov	word ptr es:[si+0Ch], bx	;@08F45
@@ -9851,7 +10080,7 @@ L08C32:	push	bp	;@08C32
 	mov	al, byte ptr [si+4]	;@08F93
 	mov	ah, byte ptr [si+7]	;@08F96
 	push	es	;@08F99
-	call	L07750	;@08F9A
+	call	TASK_GDT_ALIAS	;@08F9A
 	mov	word ptr es:[si+4], ax	;@08F9D
 	mov	word ptr es:[si+2], bx	;@08FA1
 	or	word ptr es:[si], 8000h	;@08FA5
@@ -9881,31 +10110,31 @@ L08C32:	push	bp	;@08C32
 	cmp	ax, 0	;@08FE9
 	je	@@20	;@08FEC
 	jmp	@@19	;@08FEE
-@@20:	call	L07736	;@08FF0
+@@20:	call	TASK_DATA	;@08FF0
 	cmp	word ptr ds:[170h], si	;@08FF3
 	jae	@@21	;@08FF7
 	mov	word ptr ds:[170h], si	;@08FF9
 @@21:	ret	;@08FFD
 @@22:	push	ds	;@08FFE
-	call	L07736	;@08FFF
+	call	TASK_DATA	;@08FFF
 	mov	ax, 1	;@09002
-	call	L03460	;@09005
+	call	ALLOC_SELECTORS	;@09005
 	push	bx	;@09008
 	push	0FFFFh	;@09009
 	push	word ptr es:[221h]	;@0900B
 	push	word ptr es:[21Fh]	;@09010
 	push	0	;@09015
 	mov	ax, ds	;@09017
-	mov	ds, word ptr cs:L02842+25	;@09019
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@09019
 	push	word ptr ds:[31h]	;@0901E
 	mov	ds, ax	;@09022
 	push	92h	;@09024
 	push	0	;@09027
-	call	L03758	;@09029
+	call	MAKE_SELECTOR	;@09029
 	mov	word ptr es:[21Dh], ax	;@0902C
 	mov	word ptr ds:[138h], ax	;@09030
 	mov	ax, 1	;@09033
-	call	L03460	;@09036
+	call	ALLOC_SELECTORS	;@09036
 	push	bx	;@09039
 	mov	ax, word ptr es:[5Bh]	;@0903A
 	shr	ax, 3	;@0903E
@@ -9916,12 +10145,12 @@ L08C32:	push	bp	;@08C32
 	push	100h	;@0904E
 	push	92h	;@09051
 	push	0	;@09054
-	call	L03758	;@09056
+	call	MAKE_SELECTOR	;@09056
 	mov	word ptr es:[199h], ax	;@09059
 	mov	word ptr ds:[13Ah], ax	;@0905D
 	pop	ds	;@09060
 	ret	;@09061
-@@23:	call	L07736	;@09062
+@@23:	call	TASK_DATA	;@09062
 	mov	ax, word ptr [bp+2Ch]	;@09065
 	mov	dx, 4453h	;@09068
 	call	@@24	;@0906B
@@ -9977,7 +10206,7 @@ L08C32:	push	bp	;@08C32
 @@26:	push	ax	;@09103
 	push	2	;@09104
 	push	50h	;@09106
-	call	L09F30	;@09108
+	call	SEND_TRACE	;@09108
 	add	sp, 6	;@0910B
 	mov	ax, 3	;@0910E
 	ret	;@09111
@@ -9991,7 +10220,7 @@ L08C32:	push	bp	;@08C32
 	je	@@28	;@09121
 	push	cx	;@09123
 	mov	cl, 0Ch	;@09124
-	call	L0BB21	;@09126
+	call	SHL_32_B	;@09126
 	pop	cx	;@09129
 	add	bx, 0FFFh	;@0912A
 	adc	ax, 0	;@0912E
@@ -9999,7 +10228,7 @@ L08C32:	push	bp	;@08C32
 	pop	cx	;@09132
 	ret	;@09133
 	db	0Eh dup (0)	;@09134
-L09142:	push	bp	;@09142
+EXEC_PROGRAM_3:	push	bp	;@09142
 	sub	sp, 64h	;@09143
 	mov	bp, sp	;@09146
 	mov	byte ptr es:[14Dh], 0	;@09148
@@ -10010,17 +10239,17 @@ L09142:	push	bp	;@09142
 	xor	al, al	;@0915B
 	mov	bx, word ptr es:[197h]	;@0915D
 	mov	ah, 42h	;@09162
-	call	L066DC	;@09164
+	call	DOS_INT21	;@09164
 	mov	cx, 64h	;@09167
 	mov	ax, ss	;@0916A
 	mov	ds, ax	;@0916C
 	mov	dx, bp	;@0916E
 	mov	ah, 3Fh	;@09170
-	call	L066DC	;@09172
+	call	DOS_INT21	;@09172
 	jae	@@1	;@09175
 	push	0	;@09177
 	push	30h	;@09179
-	call	L09F30	;@0917B
+	call	SEND_TRACE	;@0917B
 	add	sp, 4	;@0917E
 	mov	byte ptr es:[14Dh], al	;@09181
 	jmp	@@5	;@09185
@@ -10028,14 +10257,14 @@ L09142:	push	bp	;@09142
 	je	@@2	;@0918A
 	push	0	;@0918C
 	push	31h	;@0918E
-	call	L09F30	;@09190
+	call	SEND_TRACE	;@09190
 	add	sp, 4	;@09193
 	mov	byte ptr es:[14Dh], 0Dh	;@09196
 	jmp	@@5	;@0919C
 @@2:	push	ds	;@0919F
-	mov	ds, word ptr cs:L02842+25	;@091A0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@091A0
 	mov	bl, byte ptr ds:[2Ah]	;@091A5
-	mov	ds, word ptr cs:L02842+27	;@091A9
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@091A9
 	mov	byte ptr ds:[6900h], bl	;@091AE
 	mov	byte ptr ds:[6901h], 0	;@091B2
 	pop	ds	;@091B7
@@ -10045,7 +10274,7 @@ L09142:	push	bp	;@09142
 	adc	ax, 0	;@091C1
 	push	cx	;@091C4
 	push	ds	;@091C5
-	mov	ds, word ptr cs:L02842+25	;@091C6
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@091C6
 	mov	cx, word ptr ds:[6Ah]	;@091CB
 	sub	bx, cx	;@091CF
 	sbb	ax, 0	;@091D1
@@ -10054,23 +10283,23 @@ L09142:	push	bp	;@09142
 	jl	@@3	;@091D6
 	push	0	;@091D8
 	push	32h	;@091DA
-	call	L09F30	;@091DC
+	call	SEND_TRACE	;@091DC
 	add	sp, 4	;@091DF
 	mov	byte ptr es:[14Dh], 9	;@091E2
 	jmp	@@5	;@091E8
 @@3:	mov	bx, word ptr [bp+8]	;@091EB
 	mov	ax, word ptr [bp+0Ah]	;@091EE
 	push	ds	;@091F1
-	mov	ds, word ptr cs:L02842+25	;@091F2
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@091F2
 	mov	bx, word ptr ds:[31h]	;@091F7
 	pop	ds	;@091FB
 	xor	ax, ax	;@091FC
-	call	L05AE1	;@091FE
+	call	ALLOC_PAGES	;@091FE
 	cmp	ax, 0	;@09201
 	je	@@4	;@09204
 	push	0	;@09206
 	push	33h	;@09208
-	call	L09F30	;@0920A
+	call	SEND_TRACE	;@0920A
 	add	sp, 4	;@0920D
 	mov	byte ptr es:[14Dh], 8	;@09210
 	jmp	@@5	;@09216
@@ -10087,7 +10316,7 @@ L09142:	push	bp	;@09142
 	push	ax	;@0923B
 	mov	bx, word ptr es:[197h]	;@0923C
 	mov	ah, 3Eh	;@09241
-	call	L066DC	;@09243
+	call	DOS_INT21	;@09243
 	pop	ax	;@09246
 	mov	byte ptr es:[14Dh], al	;@09247
 	add	sp, 64h	;@0924B
@@ -10108,24 +10337,24 @@ L09142:	push	bp	;@09142
 	xor	al, al	;@0926B
 	mov	bx, word ptr es:[197h]	;@0926D
 	mov	ah, 42h	;@09272
-	call	L066DC	;@09274
+	call	DOS_INT21	;@09274
 	mov	bx, word ptr [bp+8]	;@09277
 	mov	ax, word ptr [bp+0Ah]	;@0927A
 	push	cx	;@0927D
 	mov	cl, 3	;@0927E
-	call	L0BB21	;@09280
+	call	SHL_32_B	;@09280
 	pop	cx	;@09283
 	xor	cx, cx	;@09284
 	mov	cx, bx	;@09286
 	mov	bx, word ptr es:[197h]	;@09288
-	call	L07741	;@0928D
+	call	TASK_LDT_DATA	;@0928D
 	xor	dx, dx	;@09290
 	mov	ah, 3Fh	;@09292
-	call	L066DC	;@09294
+	call	DOS_INT21	;@09294
 	jae	@@7	;@09297
 	push	0	;@09299
 	push	37h	;@0929B
-	call	L09F30	;@0929D
+	call	SEND_TRACE	;@0929D
 	add	sp, 4	;@092A0
 	mov	byte ptr es:[14Dh], al	;@092A3
 	ret	;@092A7
@@ -10133,7 +10362,7 @@ L09142:	push	bp	;@09142
 	je	@@8	;@092AA
 	push	0	;@092AC
 	push	31h	;@092AE
-	call	L09F30	;@092B0
+	call	SEND_TRACE	;@092B0
 	add	sp, 4	;@092B3
 	mov	byte ptr es:[14Dh], 0Dh	;@092B6
 	ret	;@092BC
@@ -10146,17 +10375,17 @@ L09142:	push	bp	;@09142
 	xor	al, al	;@092D0
 	mov	bx, word ptr es:[197h]	;@092D2
 	mov	ah, 42h	;@092D7
-	call	L066DC	;@092D9
+	call	DOS_INT21	;@092D9
 	mov	bx, word ptr [bp+14h]	;@092DC
 	mov	ax, word ptr [bp+16h]	;@092DF
 	add	bx, 100h	;@092E2
 	adc	ax, 0	;@092E6
-	call	L05AE1	;@092E9
+	call	ALLOC_PAGES	;@092E9
 	cmp	ax, 0	;@092EC
 	je	@@9	;@092EF
 	push	0	;@092F1
 	push	35h	;@092F3
-	call	L09F30	;@092F5
+	call	SEND_TRACE	;@092F5
 	add	sp, 4	;@092F8
 	mov	byte ptr es:[14Dh], 8	;@092FB
 	ret	;@09301
@@ -10166,10 +10395,10 @@ L09142:	push	bp	;@09142
 	mov	word ptr es:[213h], ax	;@0930B
 	add	bx, 100h	;@0930F
 	adc	ax, 0	;@09313
-	call	L055D6	;@09316
+	call	SET_GDT_BASE	;@09316
 	mov	bx, word ptr [bp+10h]	;@09319
 	mov	ax, word ptr [bp+12h]	;@0931C
-@@10:	mov	ax, word ptr cs:L02842+21	;@0931F
+@@10:	mov	ax, word ptr cs:KERNEL_SELECTORS+21	;@0931F
 	mov	ds, ax	;@09323
 	mov	bx, word ptr [bp+10h]	;@09325
 	mov	ax, word ptr [bp+12h]	;@09328
@@ -10187,11 +10416,11 @@ L09142:	push	bp	;@09142
 	mov	bx, word ptr es:[197h]	;@09347
 	xor	dx, dx	;@0934C
 	mov	ah, 3Fh	;@0934E
-	call	L066DC	;@09350
+	call	DOS_INT21	;@09350
 	jae	@@13	;@09353
 	push	0	;@09355
 	push	30h	;@09357
-	call	L09F30	;@09359
+	call	SEND_TRACE	;@09359
 	add	sp, 4	;@0935C
 	mov	byte ptr es:[14Dh], al	;@0935F
 	jmp	@@15	;@09363
@@ -10202,11 +10431,11 @@ L09142:	push	bp	;@09142
 	mov	ax, word ptr ds:[2]	;@09371
 	xor	ax, ax	;@09374
 	mov	bx, cx	;@09376
-	call	L055E9	;@09378
+	call	GDT_ALIAS_ADDRESS	;@09378
 	jmp	@@10	;@0937B
 @@15:	xor	si, si	;@0937D
 	xor	di, di	;@0937F
-	call	L07741	;@09381
+	call	TASK_LDT_DATA	;@09381
 	mov	bx, word ptr [si+2]	;@09384
 	mov	al, byte ptr [si+4]	;@09387
 	mov	ah, byte ptr [si+7]	;@0938A
@@ -10228,7 +10457,7 @@ L09142:	push	bp	;@09142
 	push	es	;@093B7
 	add	bx, 1	;@093B8
 	adc	ax, 0	;@093BB
-	call	L07750	;@093BE
+	call	TASK_GDT_ALIAS	;@093BE
 	mov	word ptr es:[si+4], bx	;@093C1
 	mov	word ptr es:[si+2], ax	;@093C5
 	mov	word ptr es:[si+0Ch], bx	;@093C9
@@ -10271,7 +10500,7 @@ L09142:	push	bp	;@09142
 	push	es	;@0943A
 	add	bx, 1	;@0943B
 	adc	ax, 0	;@0943E
-	call	L07750	;@09441
+	call	TASK_GDT_ALIAS	;@09441
 	mov	word ptr es:[si+4], bx	;@09444
 	mov	word ptr es:[si+2], ax	;@09448
 	mov	word ptr es:[si+0Ch], bx	;@0944C
@@ -10296,31 +10525,31 @@ L09142:	push	bp	;@09142
 	cmp	ax, 0	;@0948C
 	je	@@17	;@0948F
 	jmp	@@16	;@09491
-@@17:	call	L07736	;@09494
+@@17:	call	TASK_DATA	;@09494
 	cmp	word ptr ds:[170h], si	;@09497
 	jae	@@18	;@0949B
 	mov	word ptr ds:[170h], si	;@0949D
 @@18:	ret	;@094A1
 @@19:	push	ds	;@094A2
-	call	L07736	;@094A3
+	call	TASK_DATA	;@094A3
 	mov	ax, 1	;@094A6
-	call	L03460	;@094A9
+	call	ALLOC_SELECTORS	;@094A9
 	push	bx	;@094AC
 	push	0FFFFh	;@094AD
 	push	word ptr es:[221h]	;@094AF
 	push	word ptr es:[21Fh]	;@094B4
 	push	0	;@094B9
 	mov	ax, ds	;@094BB
-	mov	ds, word ptr cs:L02842+25	;@094BD
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@094BD
 	push	word ptr ds:[31h]	;@094C2
 	mov	ds, ax	;@094C6
 	push	92h	;@094C8
 	push	0	;@094CB
-	call	L03758	;@094CD
+	call	MAKE_SELECTOR	;@094CD
 	mov	word ptr es:[21Dh], ax	;@094D0
 	mov	word ptr ds:[138h], ax	;@094D4
 	mov	ax, 1	;@094D7
-	call	L03460	;@094DA
+	call	ALLOC_SELECTORS	;@094DA
 	push	bx	;@094DD
 	mov	ax, word ptr es:[5Bh]	;@094DE
 	shr	ax, 3	;@094E2
@@ -10331,12 +10560,12 @@ L09142:	push	bp	;@09142
 	push	100h	;@094F2
 	push	92h	;@094F5
 	push	0	;@094F8
-	call	L03758	;@094FA
+	call	MAKE_SELECTOR	;@094FA
 	mov	word ptr es:[199h], ax	;@094FD
 	mov	word ptr ds:[13Ah], ax	;@09501
 	pop	ds	;@09504
 	ret	;@09505
-@@20:	call	L07736	;@09506
+@@20:	call	TASK_DATA	;@09506
 	mov	ax, word ptr [bp+2Ch]	;@09509
 	mov	dx, 4453h	;@0950C
 	call	@@21	;@0950F
@@ -10392,7 +10621,7 @@ L09142:	push	bp	;@09142
 @@23:	push	ax	;@095A7
 	push	2	;@095A8
 	push	50h	;@095AA
-	call	L09F30	;@095AC
+	call	SEND_TRACE	;@095AC
 	add	sp, 6	;@095AF
 	mov	ax, 3	;@095B2
 	ret	;@095B5
@@ -10406,7 +10635,7 @@ L09142:	push	bp	;@09142
 	je	@@25	;@095C5
 	push	cx	;@095C7
 	mov	cl, 0Ch	;@095C8
-	call	L0BB21	;@095CA
+	call	SHL_32_B	;@095CA
 	pop	cx	;@095CD
 	add	bx, 0FFFh	;@095CE
 	adc	ax, 0	;@095D2
@@ -10414,16 +10643,16 @@ L09142:	push	bp	;@09142
 	pop	cx	;@095D6
 	ret	;@095D7
 	db	0Ah dup (0)	;@095D8
-L095E2:	push	bp	;@095E2
+EXEC_PROGRAM_4:	push	bp	;@095E2
 	sub	sp, 64h	;@095E3
 	mov	bp, sp	;@095E6
 	mov	byte ptr es:[14Dh], 0	;@095E8
 	mov	bx, word ptr es:[223h]	;@095EE
 	mov	ax, word ptr es:[225h]	;@095F3
-	call	L055D6	;@095F7
+	call	SET_GDT_BASE	;@095F7
 	push	ds	;@095FA
 	push	es	;@095FB
-	mov	ds, word ptr cs:L02842+21	;@095FC
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@095FC
 	xor	si, si	;@09601
 	push	ss	;@09603
 	pop	es	;@09604
@@ -10434,9 +10663,9 @@ L095E2:	push	bp	;@095E2
 	pop	es	;@0960D
 	pop	ds	;@0960E
 	push	ds	;@0960F
-	mov	ds, word ptr cs:L02842+25	;@09610
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@09610
 	mov	bl, byte ptr ds:[2Ah]	;@09615
-	mov	ds, word ptr cs:L02842+27	;@09619
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@09619
 	mov	byte ptr ds:[6DA0h], bl	;@0961E
 	mov	byte ptr ds:[6DA1h], 0	;@09622
 	pop	ds	;@09627
@@ -10446,7 +10675,7 @@ L095E2:	push	bp	;@095E2
 	adc	ax, 0	;@09631
 	push	cx	;@09634
 	push	ds	;@09635
-	mov	ds, word ptr cs:L02842+25	;@09636
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@09636
 	mov	cx, word ptr ds:[6Ah]	;@0963B
 	sub	bx, cx	;@0963F
 	sbb	ax, 0	;@09641
@@ -10455,23 +10684,23 @@ L095E2:	push	bp	;@095E2
 	jl	@@1	;@09646
 	push	0	;@09648
 	push	32h	;@0964A
-	call	L09F30	;@0964C
+	call	SEND_TRACE	;@0964C
 	add	sp, 4	;@0964F
 	mov	byte ptr es:[14Dh], 9	;@09652
 	jmp	@@3	;@09658
 @@1:	mov	bx, word ptr [bp+8]	;@0965B
 	mov	ax, word ptr [bp+0Ah]	;@0965E
 	push	ds	;@09661
-	mov	ds, word ptr cs:L02842+25	;@09662
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@09662
 	mov	bx, word ptr ds:[31h]	;@09667
 	pop	ds	;@0966B
 	xor	ax, ax	;@0966C
-	call	L05AE1	;@0966E
+	call	ALLOC_PAGES	;@0966E
 	cmp	ax, 0	;@09671
 	je	@@2	;@09674
 	push	0	;@09676
 	push	33h	;@09678
-	call	L09F30	;@0967A
+	call	SEND_TRACE	;@0967A
 	add	sp, 4	;@0967D
 	mov	byte ptr es:[14Dh], 8	;@09680
 	jmp	@@3	;@09686
@@ -10488,7 +10717,7 @@ L095E2:	push	bp	;@095E2
 	push	ax	;@096AB
 	mov	bx, word ptr es:[197h]	;@096AC
 	mov	ah, 3Eh	;@096B1
-	call	L066DC	;@096B3
+	call	DOS_INT21	;@096B3
 	pop	ax	;@096B6
 	mov	byte ptr es:[14Dh], al	;@096B7
 	add	sp, 64h	;@096BB
@@ -10497,19 +10726,19 @@ L095E2:	push	bp	;@095E2
 @@4:	push	es	;@096C0
 	mov	bx, word ptr [bp+4]	;@096C1
 	mov	ax, word ptr [bp+6]	;@096C4
-	call	L055D6	;@096C7
+	call	SET_GDT_BASE	;@096C7
 	mov	bx, word ptr [bp+8]	;@096CA
 	mov	ax, word ptr [bp+0Ah]	;@096CD
 	push	cx	;@096D0
 	mov	cl, 2	;@096D1
-	call	L0BB21	;@096D3
+	call	SHL_32_B	;@096D3
 	pop	cx	;@096D6
 	xor	cx, cx	;@096D7
 	mov	cx, bx	;@096D9
-	call	L07741	;@096DB
+	call	TASK_LDT_DATA	;@096DB
 	push	ds	;@096DE
 	pop	es	;@096DF
-	mov	ds, word ptr cs:L02842+21	;@096E0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+21	;@096E0
 	xor	di, di	;@096E5
 	mov	si, di	;@096E7
 	rep movsw	;@096E9
@@ -10518,12 +10747,12 @@ L095E2:	push	bp	;@095E2
 	mov	ax, word ptr [bp+16h]	;@096EF
 	add	bx, 100h	;@096F2
 	adc	ax, 0	;@096F6
-	call	L05AE1	;@096F9
+	call	ALLOC_PAGES	;@096F9
 	cmp	ax, 0	;@096FC
 	je	@@5	;@096FF
 	push	0	;@09701
 	push	35h	;@09703
-	call	L09F30	;@09705
+	call	SEND_TRACE	;@09705
 	add	sp, 4	;@09708
 	mov	byte ptr es:[14Dh], 8	;@0970B
 	ret	;@09711
@@ -10542,7 +10771,7 @@ L095E2:	push	bp	;@095E2
 	mov	word ptr es:[213h], ax	;@09733
 	xor	si, si	;@09737
 	xor	di, di	;@09739
-	call	L07741	;@0973B
+	call	TASK_LDT_DATA	;@0973B
 	mov	bx, word ptr [si+2]	;@0973E
 	mov	al, byte ptr [si+4]	;@09741
 	mov	ah, byte ptr [si+7]	;@09744
@@ -10564,7 +10793,7 @@ L095E2:	push	bp	;@095E2
 	push	es	;@09771
 	add	bx, 1	;@09772
 	adc	ax, 0	;@09775
-	call	L07750	;@09778
+	call	TASK_GDT_ALIAS	;@09778
 	mov	word ptr es:[si+4], bx	;@0977B
 	mov	word ptr es:[si+2], ax	;@0977F
 	mov	word ptr es:[si+0Ch], bx	;@09783
@@ -10607,7 +10836,7 @@ L095E2:	push	bp	;@095E2
 	push	es	;@097F0
 	add	bx, 1	;@097F1
 	adc	ax, 0	;@097F4
-	call	L07750	;@097F7
+	call	TASK_GDT_ALIAS	;@097F7
 	mov	word ptr es:[si+4], bx	;@097FA
 	mov	word ptr es:[si+2], ax	;@097FE
 	mov	word ptr es:[si+0Ch], bx	;@09802
@@ -10632,7 +10861,7 @@ L095E2:	push	bp	;@095E2
 	cmp	ax, 0	;@09842
 	je	@@8	;@09845
 	jmp	@@7	;@09847
-@@8:	call	L07736	;@0984A
+@@8:	call	TASK_DATA	;@0984A
 	cmp	word ptr ds:[170h], si	;@0984D
 	jae	@@9	;@09851
 	mov	word ptr ds:[170h], si	;@09853
@@ -10640,7 +10869,7 @@ L095E2:	push	bp	;@095E2
 	or	ax, word ptr [bp+16h]	;@0985A
 	jne	@@10	;@0985D
 	jmp	@@13	;@0985F
-@@10:	mov	ds, word ptr cs:L02842+19	;@09862
+@@10:	mov	ds, word ptr cs:KERNEL_SELECTORS+19	;@09862
 	push	si	;@09867
 	push	di	;@09868
 	push	es	;@09869
@@ -10690,25 +10919,25 @@ L095E2:	push	bp	;@095E2
 	pop	si	;@098DF
 @@13:	ret	;@098E0
 @@14:	push	ds	;@098E1
-	call	L07736	;@098E2
+	call	TASK_DATA	;@098E2
 	mov	ax, 1	;@098E5
-	call	L03460	;@098E8
+	call	ALLOC_SELECTORS	;@098E8
 	push	bx	;@098EB
 	push	0FFFFh	;@098EC
 	push	word ptr es:[221h]	;@098EE
 	push	word ptr es:[21Fh]	;@098F3
 	push	0	;@098F8
 	mov	ax, ds	;@098FA
-	mov	ds, word ptr cs:L02842+25	;@098FC
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@098FC
 	push	word ptr ds:[31h]	;@09901
 	mov	ds, ax	;@09905
 	push	92h	;@09907
 	push	0	;@0990A
-	call	L03758	;@0990C
+	call	MAKE_SELECTOR	;@0990C
 	mov	word ptr es:[21Dh], ax	;@0990F
 	mov	word ptr ds:[138h], ax	;@09913
 	mov	ax, 1	;@09916
-	call	L03460	;@09919
+	call	ALLOC_SELECTORS	;@09919
 	push	bx	;@0991C
 	mov	ax, word ptr es:[5Bh]	;@0991D
 	shr	ax, 3	;@09921
@@ -10719,12 +10948,12 @@ L095E2:	push	bp	;@095E2
 	push	100h	;@09931
 	push	92h	;@09934
 	push	0	;@09937
-	call	L03758	;@09939
+	call	MAKE_SELECTOR	;@09939
 	mov	word ptr es:[199h], ax	;@0993C
 	mov	word ptr ds:[13Ah], ax	;@09940
 	pop	ds	;@09943
 	ret	;@09944
-@@15:	call	L07736	;@09945
+@@15:	call	TASK_DATA	;@09945
 	mov	ax, word ptr [bp+2Ch]	;@09948
 	mov	dx, 4453h	;@0994B
 	call	@@16	;@0994E
@@ -10780,7 +11009,7 @@ L095E2:	push	bp	;@095E2
 @@18:	push	ax	;@099E6
 	push	2	;@099E7
 	push	50h	;@099E9
-	call	L09F30	;@099EB
+	call	SEND_TRACE	;@099EB
 	add	sp, 6	;@099EE
 	mov	ax, 3	;@099F1
 	ret	;@099F4
@@ -10794,7 +11023,7 @@ L095E2:	push	bp	;@095E2
 	je	@@20	;@09A04
 	push	cx	;@09A06
 	mov	cl, 0Ch	;@09A07
-	call	L0BB21	;@09A09
+	call	SHL_32_B	;@09A09
 	pop	cx	;@09A0C
 	add	bx, 0FFFh	;@09A0D
 	adc	ax, 0	;@09A11
@@ -10804,27 +11033,27 @@ L095E2:	push	bp	;@095E2
 	db	9 dup (0)	;@09A17
 	push	ds	;@09A20
 	mov	al, 5	;@09A21
-	call	L0B623	;@09A23
+	call	GET_PACKET	;@09A23
 	call	@@45	;@09A26
 	mov	word ptr es:[di+8], 13h	;@09A29
 	call	@@44	;@09A2F
 	call	@@46	;@09A32
-	call	L0B6C8	;@09A35
+	call	RELEASE_PACKET	;@09A35
 	pop	ds	;@09A38
 	ret	;@09A39
 	push	es	;@09A3A
 	push	ds	;@09A3B
 	mov	al, 5	;@09A3C
-	call	L0B623	;@09A3E
+	call	GET_PACKET	;@09A3E
 	call	@@45	;@09A41
 	xor	cx, cx	;@09A44
 	mov	cx, 2Ch	;@09A46
-	call	L0B722	;@09A49
+	call	ATTACH_BUFFER_2	;@09A49
 	mov	word ptr es:[di+8], 14h	;@09A4C
 	call	@@44	;@09A52
 	call	@@46	;@09A55
 	call	@@49	;@09A58
-	call	L0B6C8	;@09A5B
+	call	RELEASE_PACKET	;@09A5B
 	pop	ds	;@09A5E
 	pop	es	;@09A5F
 	ret	;@09A60
@@ -10847,15 +11076,15 @@ L095E2:	push	bp	;@095E2
 	push	ds	;@09A84
 @@23:	push	cx	;@09A85
 	mov	al, 5	;@09A86
-	call	L0B623	;@09A88
-	call	L0B722	;@09A8B
+	call	GET_PACKET	;@09A88
+	call	ATTACH_BUFFER_2	;@09A8B
 	call	@@45	;@09A8E
 	mov	word ptr es:[di+8], 14h	;@09A91
 	call	@@44	;@09A97
 	pop	cx	;@09A9A
 	call	@@49	;@09A9B
 	call	@@46	;@09A9E
-	call	L0B6C8	;@09AA1
+	call	RELEASE_PACKET	;@09AA1
 	pop	ds	;@09AA4
 	pop	es	;@09AA5
 	ret	;@09AA6
@@ -10877,38 +11106,38 @@ L095E2:	push	bp	;@095E2
 @@25:	push	es	;@09AC9
 	push	ds	;@09ACA
 	mov	al, 5	;@09ACB
-	call	L0B623	;@09ACD
-	call	L0B722	;@09AD0
+	call	GET_PACKET	;@09ACD
+	call	ATTACH_BUFFER_2	;@09AD0
 	push	ds	;@09AD3
 	push	di	;@09AD4
 	mov	di, si	;@09AD5
-	call	L076B4	;@09AD7
-	call	L0BBF5	;@09ADA
+	call	TASK_DTA	;@09AD7
+	call	COPY_BYTES	;@09ADA
 	pop	di	;@09ADD
 	pop	ds	;@09ADE
 	call	@@45	;@09ADF
 	mov	word ptr es:[di+8], 14h	;@09AE2
 	call	@@44	;@09AE8
 	call	@@46	;@09AEB
-	call	L0B6C8	;@09AEE
+	call	RELEASE_PACKET	;@09AEE
 	pop	ds	;@09AF1
 	pop	es	;@09AF2
 	ret	;@09AF3
 	push	ds	;@09AF4
 	push	es	;@09AF5
 	mov	al, 5	;@09AF6
-	call	L0B623	;@09AF8
+	call	GET_PACKET	;@09AF8
 	mov	word ptr es:[di+8], 16h	;@09AFB
 	call	@@44	;@09B01
 	mov	cx, word ptr es:[di+12h]	;@09B04
-	call	L07726	;@09B08
+	call	TASK_PSP	;@09B08
 	xor	bx, bx	;@09B0B
 	mov	bx, 3Ch	;@09B0D
 	mov	ds, ax	;@09B10
 	mov	byte ptr [bx], cl	;@09B12
 	mov	word ptr [bp+18h], bx	;@09B14
 	and	word ptr [bp+22h], -2	;@09B17
-	call	L0B6C8	;@09B1B
+	call	RELEASE_PACKET	;@09B1B
 	pop	es	;@09B1E
 	pop	ds	;@09B1F
 	ret	;@09B20
@@ -10942,9 +11171,9 @@ L095E2:	push	bp	;@095E2
 @@31:	push	ds	;@09B5F
 	push	es	;@09B60
 	mov	al, 5	;@09B61
-	call	L0B623	;@09B63
+	call	GET_PACKET	;@09B63
 	mov	cx, 1000h	;@09B66
-	call	L0B722	;@09B69
+	call	ATTACH_BUFFER_2	;@09B69
 	mov	si, word ptr [bp+10h]	;@09B6C
 	mov	ax, word ptr [si+0Eh]	;@09B6F
 	mov	bx, ax	;@09B72
@@ -10973,13 +11202,13 @@ L095E2:	push	bp	;@095E2
 @@33:	mov	word ptr [bp-0Ch], cx	;@09BB0
 	push	di	;@09BB3
 	push	si	;@09BB4
-	call	L0B718	;@09BB5
+	call	ATTACH_BUFFER	;@09BB5
 	mov	di, si	;@09BB8
 	pop	si	;@09BBA
-	call	L0BBF5	;@09BBB
+	call	COPY_BYTES	;@09BBB
 	pop	di	;@09BBE
 	push	ds	;@09BBF
-	call	L076B4	;@09BC0
+	call	TASK_DTA	;@09BC0
 	mov	word ptr [bp-0Eh], ds	;@09BC3
 	mov	word ptr [bp-12h], si	;@09BC6
 	pop	ds	;@09BC9
@@ -10995,7 +11224,7 @@ L095E2:	push	bp	;@095E2
 	mov	byte ptr es:[di+1], 5	;@09BE9
 	mov	word ptr es:[di+0Ah], 2700h	;@09BEE
 	mov	word ptr es:[di+0Eh], cx	;@09BF4
-	call	L0B5BB	;@09BF8
+	call	SEND_AND_WAIT	;@09BF8
 	mov	ax, word ptr es:[di+0Ah]	;@09BFB
 	mov	cx, word ptr es:[di+0Eh]	;@09BFF
 	mov	byte ptr [bp-0Ah], al	;@09C03
@@ -11016,19 +11245,19 @@ L095E2:	push	bp	;@095E2
 	mul	word ptr [bp-8]	;@09C23
 	mov	cx, ax	;@09C26
 	mov	al, byte ptr es:[di+5]	;@09C28
-	call	L0B700	;@09C2C
+	call	PACKET_DATA_AREA	;@09C2C
 	mov	ax, es	;@09C2F
 	mov	ds, ax	;@09C31
 	mov	es, word ptr [bp-0Eh]	;@09C33
 	mov	di, word ptr [bp-12h]	;@09C36
-	call	L0BBF5	;@09C39
+	call	COPY_BYTES	;@09C39
 	mov	word ptr [bp-12h], di	;@09C3C
 	pop	es	;@09C3F
 	pop	ds	;@09C40
 	pop	di	;@09C41
 	jmp	@@34	;@09C42
 @@39:	mov	al, byte ptr es:[di+4]	;@09C44
-	call	L0B700	;@09C48
+	call	PACKET_DATA_AREA	;@09C48
 	push	di	;@09C4B
 	push	ds	;@09C4C
 	push	es	;@09C4D
@@ -11037,7 +11266,7 @@ L095E2:	push	bp	;@095E2
 	mov	cx, word ptr [bp-0Ch]	;@09C50
 	mov	es, word ptr [bp-14h]	;@09C53
 	mov	di, word ptr [bp-18h]	;@09C56
-	call	L0BBF5	;@09C59
+	call	COPY_BYTES	;@09C59
 	push	ds	;@09C5C
 	push	es	;@09C5D
 	pop	ds	;@09C5E
@@ -11047,7 +11276,7 @@ L095E2:	push	bp	;@095E2
 	mov	bl, byte ptr [bp-0Ah]	;@09C64
 	mov	sp, bp	;@09C67
 	pop	bp	;@09C69
-	call	L0B6C8	;@09C6A
+	call	RELEASE_PACKET	;@09C6A
 	mov	word ptr [bp+14h], cx	;@09C6D
 	mov	word ptr [bp+16h], 0	;@09C70
 	mov	ax, word ptr [bp+1Ch]	;@09C75
@@ -11100,32 +11329,32 @@ L095E2:	push	bp	;@095E2
 	db	4, 0E8h, 8Ch, 18h, 57h, 8Eh, 5Eh, 20h, 8Bh, 7Eh, 4, 1Eh, 6, 1Fh
 	db	7, 0E8h, 73h, 1Dh, 1Eh, 6, 1Fh, 7, 5Fh, 26h, 8Bh, 4Dh, 12h, 1
 	db	4Eh, 8, 0E8h, 37h, 18h, 7, 1Fh, 0C3h
-@@42:	call	L0BB69	;@09E94
+@@42:	call	RETURN_EMPTY_2	;@09E94
 	push	0	;@09E97
 	push	2Ah	;@09E99
-	call	L09F30	;@09E9B
+	call	SEND_TRACE	;@09E9B
 	add	sp, 4	;@09E9E
-	call	L09F7D	;@09EA1
+	call	TRACE_ENABLED	;@09EA1
 	jb	@@43	;@09EA4
 	push	0	;@09EA6
 	push	53h	;@09EA8
-	call	L09F30	;@09EAA
+	call	SEND_TRACE	;@09EAA
 	add	sp, 4	;@09EAD
-	jmp	L08235	;@09EB0
+	jmp	FREE_RESERVED_SELECTORS_4	;@09EB0
 @@43:	int	3	;@09EB3
 	ret	;@09EB4
-@@44:	call	L07333	;@09EB5
+@@44:	call	FRAME_TO_PACKET	;@09EB5
 	mov	word ptr es:[di+6], 4	;@09EB8
-	call	L0B5BB	;@09EBE
-	call	L07359	;@09EC1
+	call	SEND_AND_WAIT	;@09EBE
+	call	PACKET_TO_FRAME	;@09EC1
 	ret	;@09EC4
 @@45:	xor	cx, cx	;@09EC5
 	mov	cx, 2Ch	;@09EC7
-	call	L0B718	;@09ECA
+	call	ATTACH_BUFFER	;@09ECA
 	push	di	;@09ECD
 	mov	di, si	;@09ECE
 	mov	si, word ptr [bp+10h]	;@09ED0
-	call	L0BBF5	;@09ED3
+	call	COPY_BYTES	;@09ED3
 	pop	di	;@09ED6
 	ret	;@09ED7
 @@46:	xor	cx, cx	;@09ED8
@@ -11137,7 +11366,7 @@ L095E2:	push	bp	;@095E2
 	jmp	@@48	;@09EE6
 @@47:	mov	cx, 25h	;@09EE9
 @@48:	mov	al, byte ptr es:[di+4]	;@09EEC
-	call	L0B700	;@09EF0
+	call	PACKET_DATA_AREA	;@09EF0
 	push	di	;@09EF3
 	mov	di, word ptr [bp+10h]	;@09EF4
 	push	ds	;@09EF7
@@ -11145,7 +11374,7 @@ L095E2:	push	bp	;@095E2
 	pop	ds	;@09EF9
 	pop	es	;@09EFA
 	push	cx	;@09EFB
-	call	L0BBF5	;@09EFC
+	call	COPY_BYTES	;@09EFC
 	pop	cx	;@09EFF
 	push	ds	;@09F00
 	push	es	;@09F01
@@ -11154,18 +11383,18 @@ L095E2:	push	bp	;@095E2
 	pop	di	;@09F04
 	ret	;@09F05
 @@49:	mov	al, byte ptr es:[di+5]	;@09F06
-	call	L0B700	;@09F0A
+	call	PACKET_DATA_AREA	;@09F0A
 	push	ds	;@09F0D
 	push	di	;@09F0E
 	push	si	;@09F0F
-	call	L076B4	;@09F10
+	call	TASK_DTA	;@09F10
 	mov	di, si	;@09F13
 	pop	si	;@09F15
 	push	ds	;@09F16
 	push	es	;@09F17
 	pop	ds	;@09F18
 	pop	es	;@09F19
-	call	L0BBF5	;@09F1A
+	call	COPY_BYTES	;@09F1A
 	push	ds	;@09F1D
 	push	es	;@09F1E
 	pop	ds	;@09F1F
@@ -11174,7 +11403,9 @@ L095E2:	push	bp	;@095E2
 	pop	ds	;@09F22
 	ret	;@09F23
 	db	0Ch dup (0)	;@09F24
-L09F30:	push	bp	;@09F30
+
+; SEND_TRACE: a trace request (28h) sent to the base.
+SEND_TRACE:	push	bp	;@09F30
 	mov	bp, sp	;@09F31
 	push	ax	;@09F33
 	push	cx	;@09F34
@@ -11182,9 +11413,9 @@ L09F30:	push	bp	;@09F30
 	push	di	;@09F36
 	push	si	;@09F37
 	push	ds	;@09F38
-	mov	es, word ptr cs:L02842+29	;@09F39
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@09F39
 	mov	al, 1	;@09F3E
-	call	L0B623	;@09F40
+	call	GET_PACKET	;@09F40
 	mov	word ptr es:[di+6], 28h	;@09F43
 	mov	ax, word ptr [bp+4]	;@09F49
 	mov	word ptr es:[di+8], ax	;@09F4C
@@ -11192,7 +11423,7 @@ L09F30:	push	bp	;@09F30
 	mov	word ptr es:[di+0Ah], cx	;@09F53
 	cmp	cx, 0	;@09F57
 	je	@@1	;@09F5A
-	call	L0B718	;@09F5C
+	call	ATTACH_BUFFER	;@09F5C
 	push	si	;@09F5F
 	push	di	;@09F60
 	push	ss	;@09F61
@@ -11204,8 +11435,8 @@ L09F30:	push	bp	;@09F30
 	rep movsb	;@09F6B
 	pop	di	;@09F6D
 	pop	si	;@09F6E
-@@1:	call	L0B5BB	;@09F6F
-	call	L0B6C8	;@09F72
+@@1:	call	SEND_AND_WAIT	;@09F6F
+	call	RELEASE_PACKET	;@09F72
 	pop	ds	;@09F75
 	pop	si	;@09F76
 	pop	di	;@09F77
@@ -11214,8 +11445,10 @@ L09F30:	push	bp	;@09F30
 	pop	ax	;@09F7A
 	pop	bp	;@09F7B
 	ret	;@09F7C
-L09F7D:	push	ds	;@09F7D
-	mov	ds, word ptr cs:L02842+25	;@09F7E
+
+; TRACE_ENABLED: carry when tracing is on ([27h] bit 4); then empty hook routines.
+TRACE_ENABLED:	push	ds	;@09F7D
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@09F7E
 	test	word ptr ds:[27h], 10h	;@09F83
 	jne	@@1	;@09F89
 	clc	;@09F8B
@@ -11229,10 +11462,12 @@ L09F7D:	push	ds	;@09F7D
 	db	0Eh dup (0)	;@09FA2
 	ret	;@09FB0
 	db	0Fh dup (0)	;@09FB1
-L09FC0:	push	ds	;@09FC0
+
+; SET_TASK_STACK: the task's stack pointer and its frame set from BX.
+SET_TASK_STACK:	push	ds	;@09FC0
 	push	ax	;@09FC1
 	push	bx	;@09FC2
-	call	L07760	;@09FC3
+	call	TASK_DATA_OF	;@09FC3
 	mov	word ptr ds:[2], bx	;@09FC6
 	sub	bx, 0Ch	;@09FCA
 	mov	word ptr ds:[13Eh], bx	;@09FCD
@@ -11240,11 +11475,13 @@ L09FC0:	push	ds	;@09FC0
 	pop	ax	;@09FD2
 	pop	ds	;@09FD3
 	ret	;@09FD4
-L09FD5:	call	L05C80	;@09FD5
+SET_TASK_STACK_1:	call	NOTIFY_SELECTOR	;@09FD5
 	pop	bx	;@09FD8
 	iret	;@09FD9
 	db	6 dup (0)	;@09FDA
-L09FE0:	push	ax	;@09FE0
+
+; COPY_TO_ENVIRONMENT: a string copied into the task's environment.
+COPY_TO_ENVIRONMENT:	push	ax	;@09FE0
 	push	bx	;@09FE1
 	push	cx	;@09FE2
 	push	dx	;@09FE3
@@ -11256,7 +11493,7 @@ L09FE0:	push	ax	;@09FE0
 	push	es	;@09FEA
 	pop	ds	;@09FEB
 	push	si	;@09FEC
-	call	L07714	;@09FED
+	call	TASK_ENVIRONMENT	;@09FED
 	mov	es, ax	;@09FF0
 	mov	di, si	;@09FF2
 	pop	si	;@09FF4
@@ -11281,12 +11518,12 @@ L09FE0:	push	ax	;@09FE0
 	nop	;@0A00D
 	push	es	;@0A00E
 	push	di	;@0A00F
-	mov	es, word ptr cs:L02842+29	;@0A010
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A010
 	mov	di, bx	;@0A015
-	call	L0B6D9	;@0A017
+	call	RELEASE_BUFFERS	;@0A017
 	pop	di	;@0A01A
 	pop	es	;@0A01B
-	mov	ds, word ptr cs:L02842+29	;@0A01C
+	mov	ds, word ptr cs:KERNEL_SELECTORS+29	;@0A01C
 	mov	si, 1ADh	;@0A021
 	mov	ah, 60h	;@0A024
 	int	21h	;@0A026
@@ -11300,7 +11537,9 @@ L09FE0:	push	ax	;@09FE0
 	pop	ax	;@0A02F
 	ret	;@0A030
 	db	0Fh dup (0)	;@0A031
-L0A040:	push	ds	;@0A040
+
+; UPPERCASE_NAME: the file name at 1ADh upper-cased.
+UPPERCASE_NAME:	push	ds	;@0A040
 	push	es	;@0A041
 	push	bx	;@0A042
 	push	cx	;@0A043
@@ -11309,8 +11548,8 @@ L0A040:	push	ds	;@0A040
 	push	si	;@0A046
 	mov	si, 1ADh	;@0A047
 	mov	di, si	;@0A04A
-	mov	es, word ptr cs:L02842+29	;@0A04C
-	mov	ds, word ptr cs:L02842+29	;@0A051
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A04C
+	mov	ds, word ptr cs:KERNEL_SELECTORS+29	;@0A051
 	cld	;@0A056
 @@1:	lodsb	;@0A057
 	cmp	al, 61h	;@0A058
@@ -11325,7 +11564,7 @@ L0A040:	push	ds	;@0A040
 	mov	dx, 1ADh	;@0A069
 	xor	al, al	;@0A06C
 	mov	ah, 3Dh	;@0A06E
-	call	L066DC	;@0A070
+	call	DOS_INT21	;@0A070
 	jae	@@3	;@0A073
 	jmp	@@4	;@0A075
 @@3:	mov	word ptr es:[197h], ax	;@0A078
@@ -11338,7 +11577,9 @@ L0A040:	push	ds	;@0A040
 	pop	es	;@0A083
 	pop	ds	;@0A084
 	ret	;@0A085
-L0A086:	push	cx	;@0A086
+
+; FILE_EXTENSION: SI = the extension of the file name at 1ADh.
+FILE_EXTENSION:	push	cx	;@0A086
 	push	di	;@0A087
 	mov	ax, es	;@0A088
 	mov	ds, ax	;@0A08A
@@ -11360,7 +11601,9 @@ L0A086:	push	cx	;@0A086
 	pop	di	;@0A0A9
 	pop	cx	;@0A0AA
 	ret	;@0A0AB
-L0A0AC:	push	ds	;@0A0AC
+
+; EXEC_OVERLAY: an overlay loaded by the exec request (the file named in the communication area).
+EXEC_OVERLAY:	push	ds	;@0A0AC
 	push	bx	;@0A0AD
 	push	dx	;@0A0AE
 	mov	byte ptr es:[14Dh], 0	;@0A0AF
@@ -11373,7 +11616,7 @@ L0A0AC:	push	ds	;@0A0AC
 	mov	bx, word ptr es:[197h]	;@0A0C6
 	mov	al, 0	;@0A0CB
 	mov	ah, 42h	;@0A0CD
-	call	L066DC	;@0A0CF
+	call	DOS_INT21	;@0A0CF
 	jae	@@1	;@0A0D2
 	jmp	@@2	;@0A0D4
 @@1:	xor	dx, dx	;@0A0D7
@@ -11382,7 +11625,7 @@ L0A0AC:	push	ds	;@0A0AC
 	xor	cx, cx	;@0A0E1
 	mov	cx, 24h	;@0A0E3
 	mov	ah, 3Fh	;@0A0E6
-	call	L066DC	;@0A0E8
+	call	DOS_INT21	;@0A0E8
 	jb	@@2	;@0A0EB
 	xor	ax, ax	;@0A0ED
 @@2:	pop	dx	;@0A0EF
@@ -11390,8 +11633,12 @@ L0A0AC:	push	ds	;@0A0AC
 	pop	ds	;@0A0F1
 	ret	;@0A0F2
 	db	0Dh dup (0)	;@0A0F3
-L0A100:	add	word ptr [bx+si], ax	;@0A100
-L0A102:	push	cx	;@0A102
+
+; SELECTOR_KIND_TABLE: a word of data before SELECTOR_KINDS.
+SELECTOR_KIND_TABLE:	add	word ptr [bx+si], ax	;@0A100
+
+; SELECTOR_KINDS: the selectors in the caller's frame checked by kind (LDT, GDT, null).
+SELECTOR_KINDS:	push	cx	;@0A102
 	push	dx	;@0A103
 	push	di	;@0A104
 @@1:	mov	ax, word ptr [bp+0Ah]	;@0A105
@@ -11484,10 +11731,10 @@ L0A102:	push	cx	;@0A102
 @@12:	mov	si, word ptr [bp+0Ah]	;@0A1D5
 	and	si, -8	;@0A1D8
 	push	es	;@0A1DB
-	call	L07750	;@0A1DC
+	call	TASK_GDT_ALIAS	;@0A1DC
 	mov	di, word ptr es:[si+6]	;@0A1DF
 	and	di, 1FFFh	;@0A1E3
-	call	L07741	;@0A1E7
+	call	TASK_LDT_DATA	;@0A1E7
 	pop	es	;@0A1EA
 	cmp	di, 0	;@0A1EB
 	jne	@@14	;@0A1EE
@@ -11496,7 +11743,7 @@ L0A102:	push	cx	;@0A102
 	and	ax, 0FFFCh	;@0A1F4
 	mov	bx, ax	;@0A1F7
 	xor	bx, 8	;@0A1F9
-	call	L05945	;@0A1FC
+	call	CHECK_TWO_SELECTORS	;@0A1FC
 	jne	@@13	;@0A1FF
 	mov	di, bx	;@0A201
 	shr	di, 3	;@0A203
@@ -11562,13 +11809,13 @@ L0A102:	push	cx	;@0A102
 	add	word ptr [bp+12h], 2	;@0A288
 	jmp	@@20	;@0A28C
 @@24:	mov	si, word ptr [bp+2]	;@0A28E
-	call	L0A2CC	;@0A291
+	call	IS_CODE_SELECTOR	;@0A291
 	jb	@@25	;@0A294
 	mov	si, es	;@0A296
-	call	L0A2CC	;@0A298
+	call	IS_CODE_SELECTOR	;@0A298
 	jb	@@25	;@0A29B
 	mov	si, word ptr [bp+14h]	;@0A29D
-	call	L0A2CC	;@0A2A0
+	call	IS_CODE_SELECTOR	;@0A2A0
 	jb	@@25	;@0A2A3
 	jmp	@@26	;@0A2A5
 @@25:	and	si, -4	;@0A2A8
@@ -11585,7 +11832,9 @@ L0A102:	push	cx	;@0A102
 	jne	@@28	;@0A2C5
 	jmp	@@21	;@0A2C7
 @@28:	jmp	@@3	;@0A2C9
-L0A2CC:	mov	ax, si	;@0A2CC
+
+; IS_CODE_SELECTOR: carry when the selector SI is a present, readable code segment (LAR).
+IS_CODE_SELECTOR:	mov	ax, si	;@0A2CC
 	and	al, 0FCh	;@0A2CE
 	lar	bx, ax	;@0A2D0
 	je	@@2	;@0A2D3
@@ -11600,12 +11849,12 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	db	0Dh dup (0)	;@0A2E3
 	xor	cx, cx	;@0A2F0
 	mov	al, 5	;@0A2F2
-	call	L0B623	;@0A2F4
+	call	GET_PACKET	;@0A2F4
 	mov	word ptr es:[di+6], 4	;@0A2F7
 	mov	word ptr es:[di+8], 19h	;@0A2FD
 	xor	al, al	;@0A303
-	call	L06981	;@0A305
-	call	L0B5BB	;@0A308
+	call	COPY_PATH_ARG	;@0A305
+	call	SEND_AND_WAIT	;@0A308
 	mov	bx, word ptr es:[di+0Ch]	;@0A30B
 	cmp	bx, 0	;@0A30F
 	jne	@@3	;@0A312
@@ -11615,7 +11864,7 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	jmp	@@4	;@0A31F
 @@3:	mov	word ptr [bp+1Ch], bx	;@0A322
 	or	word ptr [bp+22h], 1	;@0A325
-@@4:	call	L0B6C8	;@0A329
+@@4:	call	RELEASE_PACKET	;@0A329
 	ret	;@0A32C
 	mov	bx, word ptr [bp+18h]	;@0A32D
 	mov	dx, word ptr [bp+14h]	;@0A330
@@ -11635,8 +11884,8 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	mov	word ptr [bp+1Ch], 1Ah	;@0A352
 	or	word ptr [bp+22h], 1	;@0A357
 	jmp	@@14	;@0A35B
-@@9:	call	L0B623	;@0A35E
-	call	L0B718	;@0A361
+@@9:	call	GET_PACKET	;@0A35E
+	call	ATTACH_BUFFER	;@0A361
 	mov	word ptr es:[di+6], 19h	;@0A364
 	mov	word ptr es:[di+8], 1	;@0A36A
 	mov	ax, word ptr [bp+1Ch]	;@0A370
@@ -11649,10 +11898,10 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	push	di	;@0A386
 	mov	di, si	;@0A387
 	mov	si, word ptr [bp+10h]	;@0A389
-	call	L0BBF5	;@0A38C
+	call	COPY_BYTES	;@0A38C
 	pop	di	;@0A38F
 	pop	si	;@0A390
-	call	L0B5BB	;@0A391
+	call	SEND_AND_WAIT	;@0A391
 	mov	cx, word ptr [bp+18h]	;@0A394
 	cmp	cx, 0	;@0A397
 	jne	@@10	;@0A39A
@@ -11675,14 +11924,14 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	push	es	;@0A3C8
 	pop	ds	;@0A3C9
 	pop	es	;@0A3CA
-	call	L0BBF5	;@0A3CB
+	call	COPY_BYTES	;@0A3CB
 	push	ds	;@0A3CE
 	push	es	;@0A3CF
 	pop	ds	;@0A3D0
 	pop	es	;@0A3D1
 	pop	di	;@0A3D2
 	and	word ptr [bp+22h], -2	;@0A3D3
-@@13:	call	L0B6C8	;@0A3D7
+@@13:	call	RELEASE_PACKET	;@0A3D7
 @@14:	ret	;@0A3DA
 	push	ds	;@0A3DB
 	cmp	word ptr [bp+18h], 0	;@0A3DC
@@ -11690,7 +11939,7 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	mov	al, 1	;@0A3E2
 	jmp	@@16	;@0A3E4
 @@15:	mov	al, 5	;@0A3E7
-@@16:	call	L0B623	;@0A3E9
+@@16:	call	GET_PACKET	;@0A3E9
 	mov	ax, word ptr [bp+1Ch]	;@0A3EC
 	mov	word ptr es:[di+0Ah], ax	;@0A3EF
 	mov	ax, word ptr [bp+18h]	;@0A3F3
@@ -11700,7 +11949,7 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	jbe	@@17	;@0A400
 	mov	cx, 12h	;@0A402
 @@17:	mov	word ptr [bp+18h], cx	;@0A405
-	call	L0B718	;@0A408
+	call	ATTACH_BUFFER	;@0A408
 	push	di	;@0A40B
 	mov	di, si	;@0A40C
 	mov	si, word ptr [bp+10h]	;@0A40E
@@ -11715,13 +11964,13 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	pop	di	;@0A41D
 	mov	word ptr es:[di+6], 4	;@0A41E
 	mov	word ptr es:[di+8], 18h	;@0A424
-	call	L0B5BB	;@0A42A
+	call	SEND_AND_WAIT	;@0A42A
 	mov	bx, word ptr [bp+18h]	;@0A42D
 	cmp	bx, 0	;@0A430
 	jne	@@19	;@0A433
 	jmp	@@22	;@0A435
 @@19:	mov	al, byte ptr es:[di+4]	;@0A438
-	call	L0B700	;@0A43C
+	call	PACKET_DATA_AREA	;@0A43C
 	push	di	;@0A43F
 	mov	di, word ptr [bp+10h]	;@0A440
 	push	ds	;@0A443
@@ -11743,13 +11992,13 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	pop	ds	;@0A45C
 	pop	es	;@0A45D
 	pop	di	;@0A45E
-	call	L0B6C8	;@0A45F
+	call	RELEASE_PACKET	;@0A45F
 @@22:	and	word ptr [bp+22h], -2	;@0A462
 	pop	ds	;@0A466
 	ret	;@0A467
 	push	ds	;@0A468
 	push	es	;@0A469
-	call	L034D3	;@0A46A
+	call	ALLOC_SELECTOR_PAIR	;@0A46A
 	cmp	ax, 0	;@0A46D
 	je	@@23	;@0A470
 	or	word ptr [bp+22h], 1	;@0A472
@@ -11762,7 +12011,7 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	jne	@@24	;@0A484
 	mov	ax, 1	;@0A486
 @@24:	mov	cx, word ptr [bp+22h]	;@0A489
-	call	L03C54	;@0A48C
+	call	ALLOC_MEMORY	;@0A48C
 	cmp	ax, 0	;@0A48F
 	jne	@@25	;@0A492
 	mov	word ptr [bp+1Ch], cx	;@0A494
@@ -11775,7 +12024,7 @@ L0A2CC:	mov	ax, si	;@0A2CC
 @@26:	cld	;@0A4A9
 	push	cx	;@0A4AA
 	mov	cx, bx	;@0A4AB
-	call	L05590	;@0A4AD
+	call	DESCRIPTOR_ADDRESS	;@0A4AD
 	pop	cx	;@0A4B0
 	mov	di, si	;@0A4B1
 	add	di, 8	;@0A4B3
@@ -11785,7 +12034,7 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	rep movsb	;@0A4BB
 	sub	si, 8	;@0A4BD
 	sub	di, 8	;@0A4C0
-	call	L07750	;@0A4C3
+	call	TASK_GDT_ALIAS	;@0A4C3
 	push	es	;@0A4C6
 	pop	ds	;@0A4C7
 	mov	cx, 8	;@0A4C8
@@ -11825,11 +12074,11 @@ L0A2CC:	mov	ax, si	;@0A2CC
 	db	0D1h, 89h, 0Eh, 3Ch, 1, 0E9h, 8Ch, 0D0h, 1Eh, 0E8h, 8Eh, 0D1h
 	db	0A1h, 3Ch, 1, 1Fh, 89h, 46h, 1Ch, 0C7h, 46h, 1Eh, 0, 0, 0C3h, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
+IS_CODE_SELECTOR_1:	mov	bx, word ptr es:[197h]	;@0A5C0
 	mov	ah, 3Eh	;@0A5C5
-	call	L066DC	;@0A5C7
-	call	L05078	;@0A5CA
-	call	L07736	;@0A5CD
+	call	DOS_INT21	;@0A5C7
+	call	SET_BREAK_ON	;@0A5CA
+	call	TASK_DATA	;@0A5CD
 	and	word ptr ds:[156h], -5	;@0A5D0
 	mov	ds, word ptr [bp+20h]	;@0A5D5
 	mov	bx, word ptr [bp+18h]	;@0A5D8
@@ -11837,19 +12086,19 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	call	@@12	;@0A5DD
 	push	es	;@0A5E0
 	push	di	;@0A5E1
-	mov	es, word ptr cs:L02842+29	;@0A5E2
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A5E2
 	xor	di, di	;@0A5E7
 	mov	di, 7Fh	;@0A5E9
 	call	@@9	;@0A5EC
 	pop	di	;@0A5EF
 	pop	es	;@0A5F0
 	mov	ax, 0	;@0A5F1
-	call	L029DF	;@0A5F4
+	call	SET_CURRENT_TASK	;@0A5F4
 	push	ax	;@0A5F7
 	call	@@3	;@0A5F8
 	pop	ax	;@0A5FB
-	call	L029DF	;@0A5FC
-	call	L07736	;@0A5FF
+	call	SET_CURRENT_TASK	;@0A5FC
+	call	TASK_DATA	;@0A5FF
 	test	word ptr ds:[156h], 4	;@0A602
 	je	@@1	;@0A608
 	or	word ptr [bp+22h], 1	;@0A60A
@@ -11857,65 +12106,65 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 @@1:	and	word ptr [bp+22h], -2	;@0A611
 @@2:	mov	word ptr [bp+1Ch], ax	;@0A615
 	pop	ds	;@0A618
-	mov	es, word ptr cs:L02842+29	;@0A619
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A619
 	ret	;@0A61E
 @@3:	str	ax	;@0A61F
-	call	L0B901	;@0A622
+	call	CALLBACK_ENTRY	;@0A622
 	jb	@@4	;@0A625
 	jmp	@@8	;@0A627
 @@4:	push	cx	;@0A62A
 	push	ax	;@0A62B
-	mov	es, word ptr cs:L02842+29	;@0A62C
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A62C
 	mov	al, 1	;@0A631
-	call	L04700	;@0A633
+	call	START_REQUEST	;@0A633
 	cmp	al, 0	;@0A636
 	je	@@5	;@0A638
 	pop	cx	;@0A63A
 	pop	ax	;@0A63B
-	call	L07C69	;@0A63C
+	call	FREE_SEGMENT_PAGES	;@0A63C
 	xor	bh, bh	;@0A63F
 	mov	bl, byte ptr es:[14Dh]	;@0A641
 	mov	ax, cx	;@0A646
-	call	L07760	;@0A648
+	call	TASK_DATA_OF	;@0A648
 	mov	word ptr ds:[13Ch], bx	;@0A64B
 	or	word ptr ds:[156h], 4	;@0A64F
 	jmp	@@7	;@0A654
-@@5:	call	L07736	;@0A657
+@@5:	call	TASK_DATA	;@0A657
 	pop	ax	;@0A65A
 	mov	word ptr ds:[134h], ax	;@0A65B
 	str	bx	;@0A65E
 	mov	cx, ds	;@0A661
 	mov	es, cx	;@0A663
-	call	L07760	;@0A665
+	call	TASK_DATA_OF	;@0A665
 	mov	cx, word ptr ds:[166h]	;@0A668
 	mov	word ptr es:[166h], cx	;@0A66C
 	pop	es	;@0A671
 	xor	si, si	;@0A672
-	call	L09FE0	;@0A674
+	call	COPY_TO_ENVIRONMENT	;@0A674
 	push	ax	;@0A677
 	push	bx	;@0A678
 	mov	ax, es	;@0A679
-	mov	es, word ptr cs:L02842+29	;@0A67B
-	call	L07C69	;@0A680
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A67B
+	call	FREE_SEGMENT_PAGES	;@0A680
 	pop	bx	;@0A683
 	pop	ax	;@0A684
-	call	L07760	;@0A685
+	call	TASK_DATA_OF	;@0A685
 	mov	cx, word ptr ds:[12h]	;@0A688
 	cmp	cl, 0FFh	;@0A68C
 	jne	@@6	;@0A68F
 	mov	word ptr ds:[12h], bx	;@0A691
 	jmp	@@7	;@0A695
 @@6:	xchg	ax, bx	;@0A698
-@@7:	call	L05098	;@0A699
+@@7:	call	SET_BREAK_OFF	;@0A699
 	push	0	;@0A69C
 	pop	ds	;@0A69E
 	mov	cx, ax	;@0A69F
 	mov	ax, word ptr es:[183h]	;@0A6A1
-	call	L07828	;@0A6A5
-	call	L077DB	;@0A6A8
+	call	SELECT_TASK	;@0A6A5
+	call	TASK_STACK	;@0A6A8
 	mov	ax, cx	;@0A6AB
-	jmp	L07630	;@0A6AD
-@@8:	call	L07736	;@0A6B0
+	jmp	NOP_ROUTINE_1	;@0A6AD
+@@8:	call	TASK_DATA	;@0A6B0
 	mov	ax, word ptr ds:[13Ch]	;@0A6B3
 	ret	;@0A6B6
 @@9:	push	cx	;@0A6B7
@@ -11925,7 +12174,7 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	push	di	;@0A6BB
 	push	si	;@0A6BC
 	mov	ax, word ptr [bp+26h]	;@0A6BD
-	call	L05734	;@0A6C0
+	call	SELECTOR_IS_32	;@0A6C0
 	je	@@10	;@0A6C3
 	mov	ax, word ptr [bx]	;@0A6C5
 	mov	si, ax	;@0A6C7
@@ -11946,7 +12195,7 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	inc	di	;@0A6E3
 	inc	di	;@0A6E4
 	inc	si	;@0A6E5
-	call	L0BBF5	;@0A6E6
+	call	COPY_BYTES	;@0A6E6
 	pop	si	;@0A6E9
 	pop	di	;@0A6EA
 	pop	es	;@0A6EB
@@ -11960,7 +12209,7 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	push	si	;@0A6F3
 	mov	dl, al	;@0A6F4
 	mov	ax, word ptr [bp+26h]	;@0A6F6
-	call	L05734	;@0A6F9
+	call	SELECTOR_IS_32	;@0A6F9
 	jne	@@13	;@0A6FC
 	xor	si, si	;@0A6FE
 	jmp	@@14	;@0A700
@@ -11975,11 +12224,11 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	inc	bx	;@0A70E
 	cmp	ax, 0	;@0A70F
 	jne	@@15	;@0A712
-	call	L07714	;@0A714
+	call	TASK_ENVIRONMENT	;@0A714
 	jmp	@@16	;@0A717
 @@15:	cmp	word ptr [bp], 3	;@0A71A
 	jne	@@16	;@0A71E
-	call	L05682	;@0A720
+	call	ALLOC_TASK_SELECTOR	;@0A720
 	mov	ax, cx	;@0A723
 @@16:	push	bx	;@0A725
 	push	ax	;@0A726
@@ -11997,7 +12246,7 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	je	@@19	;@0A742
 	push	cx	;@0A744
 	mov	cx, ax	;@0A745
-	call	L05792	;@0A747
+	call	FREE_TASK_SELECTOR	;@0A747
 	pop	cx	;@0A74A
 @@19:	pop	si	;@0A74B
 	pop	ds	;@0A74C
@@ -12028,10 +12277,10 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	xor	ax, ax	;@0A76D
 	mov	bx, cx	;@0A76F
 	push	cx	;@0A771
-	mov	es, word ptr cs:L02842+29	;@0A772
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0A772
 	push	ax	;@0A777
 	push	bx	;@0A778
-	call	L05C05	;@0A779
+	call	TRACE_FREE	;@0A779
 	cmp	ax, 0	;@0A77C
 	je	@@23	;@0A77F
 	pop	bx	;@0A781
@@ -12039,15 +12288,15 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	pop	cx	;@0A783
 	push	0	;@0A784
 	push	33h	;@0A786
-	call	L09F30	;@0A788
+	call	SEND_TRACE	;@0A788
 	add	sp, 4	;@0A78B
-	call	L09F7D	;@0A78E
+	call	TRACE_ENABLED	;@0A78E
 	jb	@@22	;@0A791
 	push	0	;@0A793
 	push	53h	;@0A795
-	call	L09F30	;@0A797
+	call	SEND_TRACE	;@0A797
 	add	sp, 4	;@0A79A
-	jmp	L08235	;@0A79D
+	jmp	FREE_RESERVED_SELECTORS_4	;@0A79D
 @@22:	int	3	;@0A7A0
 	jmp	@@24	;@0A7A1
 @@23:	pop	bx	;@0A7A4
@@ -12061,7 +12310,7 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	xor	cx, cx	;@0A7B1
 	pop	cx	;@0A7B3
 	xor	di, di	;@0A7B4
-	call	L0BBF5	;@0A7B6
+	call	COPY_BYTES	;@0A7B6
 @@24:	mov	cx, es	;@0A7B9
 	pop	bx	;@0A7BB
 	pop	di	;@0A7BC
@@ -12078,7 +12327,7 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	push	bx	;@0A7C7
 	push	cx	;@0A7C8
 	mov	cx, ax	;@0A7C9
-	call	L05590	;@0A7CB
+	call	DESCRIPTOR_ADDRESS	;@0A7CB
 	pop	cx	;@0A7CE
 	mov	bx, word ptr [si+2]	;@0A7CF
 	mov	al, byte ptr [si+4]	;@0A7D2
@@ -12101,24 +12350,24 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	push	ax	;@0A7ED
 	push	bx	;@0A7EE
 	mov	cx, 1	;@0A7EF
-	call	L07C30	;@0A7F2
+	call	FIND_FREE_GDT	;@0A7F2
 	jae	@@28	;@0A7F5
 	push	0	;@0A7F7
 	push	0Ch	;@0A7F9
-	call	L09F30	;@0A7FB
+	call	SEND_TRACE	;@0A7FB
 	add	sp, 4	;@0A7FE
-	call	L09F7D	;@0A801
+	call	TRACE_ENABLED	;@0A801
 	jb	@@27	;@0A804
 	push	0	;@0A806
 	push	53h	;@0A808
-	call	L09F30	;@0A80A
+	call	SEND_TRACE	;@0A80A
 	add	sp, 4	;@0A80D
-	jmp	L08235	;@0A810
+	jmp	FREE_RESERVED_SELECTORS_4	;@0A810
 @@27:	int	3	;@0A813
 @@28:	mov	cx, ax	;@0A814
 	push	cx	;@0A816
 	mov	cx, cx	;@0A817
-	call	L05590	;@0A819
+	call	DESCRIPTOR_ADDRESS	;@0A819
 	pop	cx	;@0A81C
 	mov	byte ptr [si+6], 0	;@0A81D
 	mov	byte ptr [si+5], 92h	;@0A821
@@ -12129,16 +12378,18 @@ L0A5C0:	mov	bx, word ptr es:[197h]	;@0A5C0
 	mov	byte ptr [si+7], ah	;@0A82D
 	xor	ax, ax	;@0A830
 	pop	bx	;@0A832
-	call	L04629	;@0A833
+	call	ROUND_SIZE	;@0A833
 	pop	si	;@0A836
 	pop	ds	;@0A837
 	ret	;@0A838
 	db	7 dup (0)	;@0A839
-L0A840:	push	es	;@0A840
+
+; EXCEPTION_TABLE_INIT: the table of exception handlers at 1950h cleared and its defaults set.
+EXCEPTION_TABLE_INIT:	push	es	;@0A840
 	push	di	;@0A841
 	push	cx	;@0A842
 	push	ax	;@0A843
-	mov	es, word ptr cs:L02842+25	;@0A844
+	mov	es, word ptr cs:KERNEL_SELECTORS+25	;@0A844
 	mov	cx, 80h	;@0A849
 	xor	ax, ax	;@0A84C
 	mov	di, 1950h	;@0A84E
@@ -12168,7 +12419,7 @@ L0A840:	push	es	;@0A840
 @@2:	and	word ptr [bp+22h], -2	;@0A88F
 @@3:	ret	;@0A893
 @@4:	push	ds	;@0A894
-	mov	ds, word ptr cs:L02842+25	;@0A895
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0A895
 	xor	bx, bx	;@0A89A
 @@5:	cmp	word ptr [bx+1954h], 0	;@0A89C
 	je	@@6	;@0A8A1
@@ -12192,7 +12443,7 @@ L0A840:	push	es	;@0A840
 	cmp	bx, 0	;@0A8CE
 	jne	@@8	;@0A8D1
 	str	ax	;@0A8D3
-	call	L0A918	;@0A8D6
+	call	CLEAR_EXCEPTION_OWNER	;@0A8D6
 	jmp	@@13	;@0A8D9
 @@8:	test	bx, 3	;@0A8DC
 	jne	@@9	;@0A8E0
@@ -12201,7 +12452,7 @@ L0A840:	push	es	;@0A840
 	cmp	bx, 80h	;@0A8E8
 	jle	@@10	;@0A8EC
 	jmp	@@12	;@0A8EE
-@@10:	mov	ds, word ptr cs:L02842+25	;@0A8F1
+@@10:	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0A8F1
 	str	ax	;@0A8F6
 	cmp	word ptr [bx+1956h], ax	;@0A8F9
 	je	@@11	;@0A8FD
@@ -12214,8 +12465,10 @@ L0A840:	push	es	;@0A840
 @@13:	and	word ptr [bp+22h], -2	;@0A912
 @@14:	pop	ds	;@0A916
 	ret	;@0A917
-L0A918:	push	ds	;@0A918
-	mov	ds, word ptr cs:L02842+25	;@0A919
+
+; CLEAR_EXCEPTION_OWNER: the handlers installed by the task AX removed.
+CLEAR_EXCEPTION_OWNER:	push	ds	;@0A918
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0A919
 	mov	bx, 8	;@0A91E
 	xor	cx, cx	;@0A921
 @@1:	cmp	ax, word ptr es:[bx+1956h]	;@0A923
@@ -12234,13 +12487,13 @@ L0A918:	push	ds	;@0A918
 @@3:	mov	word ptr [bp+1Ch], 0Dh	;@0A945
 	or	word ptr [bp+22h], 1	;@0A94A
 	jmp	@@5	;@0A94E
-@@4:	mov	ds, word ptr cs:L02842+25	;@0A951
+@@4:	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0A951
 	cmp	word ptr [bx+1954h], 0	;@0A956
 	je	@@3	;@0A95B
 	xor	bx, 3	;@0A95D
 	mov	al, 5	;@0A960
-	call	L0B623	;@0A962
-	call	L07333	;@0A965
+	call	GET_PACKET	;@0A962
+	call	FRAME_TO_PACKET	;@0A965
 	mov	ax, word ptr [bp+8]	;@0A968
 	mov	word ptr es:[di+12h], ax	;@0A96B
 	mov	ax, word ptr [bp+4]	;@0A96F
@@ -12249,13 +12502,13 @@ L0A918:	push	ds	;@0A918
 	mov	dx, word ptr [bx+1950h]	;@0A97A
 	mov	bx, word ptr [bx+1954h]	;@0A97E
 	mov	cx, 0FFh	;@0A982
-	call	L0A9F3	;@0A985
-	call	L07359	;@0A988
+	call	SWITCH_TO_TASK	;@0A985
+	call	PACKET_TO_FRAME	;@0A988
 	mov	ax, word ptr es:[di+12h]	;@0A98B
 	mov	word ptr [bp+8], ax	;@0A98F
 	mov	ax, word ptr es:[di+14h]	;@0A992
 	mov	word ptr [bp+4], ax	;@0A996
-	call	L0B6C8	;@0A999
+	call	RELEASE_PACKET	;@0A999
 	and	word ptr [bp+22h], -2	;@0A99C
 @@5:	pop	ds	;@0A9A0
 	ret	;@0A9A1
@@ -12264,7 +12517,7 @@ L0A918:	push	ds	;@0A918
 	jne	@@6	;@0A9AA
 	ret	;@0A9AC
 @@6:	xor	bx, 3	;@0A9AD
-	mov	ds, word ptr cs:L02842+25	;@0A9B0
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0A9B0
 	mov	ax, word ptr [bx+1956h]	;@0A9B5
 	mov	dx, word ptr [bx+1950h]	;@0A9B9
 	mov	cx, 0FFh	;@0A9BD
@@ -12276,27 +12529,31 @@ L0A918:	push	ds	;@0A918
 @@7:	mov	bx, word ptr [bx+1954h]	;@0A9CE
 	cmp	bx, 0	;@0A9D2
 	je	@@8	;@0A9D5
-	call	L0A9F3	;@0A9D7
+	call	SWITCH_TO_TASK	;@0A9D7
 @@8:	ret	;@0A9DA
-L0A9DB	db	18h dup (0)	;@0A9DB
-L0A9F3:	str	si	;@0A9F3
+
+; SWITCH_STATE: SWITCH_TO_TASK's saved state.
+SWITCH_STATE	db	18h dup (0)	;@0A9DB
+
+; SWITCH_TO_TASK: a switch to the task AX (its state saved, its stack and LDT loaded).
+SWITCH_TO_TASK:	str	si	;@0A9F3
 	cmp	si, ax	;@0A9F6
 	jne	@@1	;@0A9F8
 	jmp	@@2	;@0A9FA
-@@1:	mov	ds, word ptr cs:L02842+27	;@0A9FD
+@@1:	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@0A9FD
 	mov	word ptr ds:[819Fh], ax	;@0AA02
-	call	L0B979	;@0AA05
-	call	L07828	;@0AA08
-	call	L077DB	;@0AA0B
-	call	L07889	;@0AA0E
+	call	TASK_ENTRY_SAVE	;@0AA05
+	call	SELECT_TASK	;@0AA08
+	call	TASK_STACK	;@0AA0B
+	call	LOAD_TASK_LDT	;@0AA0E
 	push	si	;@0AA11
-	mov	ax, word ptr cs:L0A9DB+4	;@0AA12
-	call	L0A9F3	;@0AA16
+	mov	ax, word ptr cs:SWITCH_STATE+4	;@0AA12
+	call	SWITCH_TO_TASK	;@0AA16
 	pop	ax	;@0AA19
-	call	L07828	;@0AA1A
-	call	L077DB	;@0AA1D
-	call	L07889	;@0AA20
-	call	L0B9C4	;@0AA23
+	call	SELECT_TASK	;@0AA1A
+	call	TASK_STACK	;@0AA1D
+	call	LOAD_TASK_LDT	;@0AA20
+	call	TASK_ENTRY_RETURN	;@0AA23
 	ret	;@0AA26
 @@2:	cmp	cx, 23h	;@0AA27
 	je	@@3	;@0AA2A
@@ -12304,23 +12561,23 @@ L0A9F3:	str	si	;@0A9F3
 @@3:	pusha	;@0AA32
 	push	ds	;@0AA33
 	push	es	;@0AA34
-	mov	es, word ptr cs:L02842+27	;@0AA35
+	mov	es, word ptr cs:KERNEL_SELECTORS+27	;@0AA35
 	mov	word ptr es:[819Fh], ax	;@0AA3A
 	mov	word ptr es:[81A1h], bx	;@0AA3E
 	mov	word ptr es:[819Bh], cx	;@0AA43
 	mov	word ptr es:[81A5h], dx	;@0AA48
 	str	word ptr es:[819Dh]	;@0AA4D
 	mov	word ptr es:[81B1h], di	;@0AA53
-	mov	ax, word ptr cs:L0A9DB+4	;@0AA58
-	call	L07736	;@0AA5C
-	call	L077FD	;@0AA5F
+	mov	ax, word ptr cs:SWITCH_STATE+4	;@0AA58
+	call	TASK_DATA	;@0AA5C
+	call	TASK_RETURN_ADDRESS	;@0AA5F
 	push	bx	;@0AA62
 	and	dx, 0FDFFh	;@0AA63
-	cmp	word ptr cs:L0A9DB, 24h	;@0AA67
+	cmp	word ptr cs:SWITCH_STATE, 24h	;@0AA67
 	je	@@4	;@0AA6D
 	jmp	@@5	;@0AA6F
 @@4:	push	ds	;@0AA72
-	call	L07736	;@0AA73
+	call	TASK_DATA	;@0AA73
 	mov	si, word ptr ds:[17Ch]	;@0AA76
 	pop	ds	;@0AA7A
 	mov	ax, word ptr ss:[si+28h]	;@0AA7B
@@ -12355,20 +12612,20 @@ L0A9F3:	str	si	;@0A9F3
 	mov	word ptr [bx-6], 831Bh	;@0AADB
 	sub	bx, 6	;@0AAE0
 	mov	ax, ds	;@0AAE3
-	push	word ptr cs:L0A9DB	;@0AAE5
-	push	word ptr cs:L0A9DB+22	;@0AAEA
-	call	L0B979	;@0AAEF
-	mov	es, word ptr cs:L02842+29	;@0AAF2
-	mov	di, word ptr cs:L0A9DB+22	;@0AAF7
+	push	word ptr cs:SWITCH_STATE	;@0AAE5
+	push	word ptr cs:SWITCH_STATE+22	;@0AAEA
+	call	TASK_ENTRY_SAVE	;@0AAEF
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0AAF2
+	mov	di, word ptr cs:SWITCH_STATE+22	;@0AAF7
 	push	ax	;@0AAFC
 	push	bx	;@0AAFD
-	cmp	word ptr cs:L0A9DB, 23h	;@0AAFE
+	cmp	word ptr cs:SWITCH_STATE, 23h	;@0AAFE
 	je	@@6	;@0AB04
 	or	dx, word ptr es:[di+16h]	;@0AB06
 @@6:	push	dx	;@0AB0A
-	push	word ptr cs:L0A9DB+6	;@0AB0B
-	push	word ptr cs:L0A9DB+10	;@0AB10
-	cmp	word ptr cs:L0A9DB, 23h	;@0AB15
+	push	word ptr cs:SWITCH_STATE+6	;@0AB0B
+	push	word ptr cs:SWITCH_STATE+10	;@0AB10
+	cmp	word ptr cs:SWITCH_STATE, 23h	;@0AB15
 	jne	@@7	;@0AB1B
 	jmp	@@9	;@0AB1D
 @@7:	mov	ax, es	;@0AB20
@@ -12381,7 +12638,7 @@ L0A9F3:	str	si	;@0A9F3
 	mov	bp, word ptr [di+2]	;@0AB33
 	mov	di, word ptr [di+14h]	;@0AB36
 @@8:	iret	;@0AB39
-@@9:	call	L07736	;@0AB3A
+@@9:	call	TASK_DATA	;@0AB3A
 	mov	bp, word ptr ds:[17Ch]	;@0AB3D
 	mov	ax, word ptr [bp+1Ch]	;@0AB41
 	mov	bx, word ptr [bp+18h]	;@0AB44
@@ -12399,7 +12656,7 @@ L0A9F3:	str	si	;@0A9F3
 	push	ds	;@0AB66
 	push	ax	;@0AB67
 	push	bx	;@0AB68
-	call	L07736	;@0AB69
+	call	TASK_DATA	;@0AB69
 	mov	bx, word ptr ds:[2]	;@0AB6C
 	cmp	byte ptr ds:[33h], 0	;@0AB70
 	je	@@10	;@0AB75
@@ -12416,13 +12673,13 @@ L0A9F3:	str	si	;@0A9F3
 	pop	ax	;@0AB97
 	pop	ds	;@0AB98
 	mov	bp, ds	;@0AB99
-	call	L0B9C4	;@0AB9B
+	call	TASK_ENTRY_RETURN	;@0AB9B
 	mov	ds, bp	;@0AB9E
 	mov	bp, sp	;@0ABA0
 	cmp	word ptr [bp+2], 23h	;@0ABA2
 	jne	@@12	;@0ABA6
 	push	ds	;@0ABA8
-	call	L07736	;@0ABA9
+	call	TASK_DATA	;@0ABA9
 	mov	bp, word ptr ds:[17Ch]	;@0ABAC
 	pop	ds	;@0ABB0
 	mov	word ptr [bp+1Ch], ax	;@0ABB1
@@ -12433,10 +12690,10 @@ L0A9F3:	str	si	;@0A9F3
 	mov	word ptr [bp+4], di	;@0ABC0
 	mov	word ptr [bp+20h], es	;@0ABC3
 	mov	word ptr [bp-2], ds	;@0ABC6
-	mov	es, word ptr cs:L02842+29	;@0ABC9
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0ABC9
 	pop	bp	;@0ABCE
 	jmp	@@13	;@0ABCF
-@@12:	mov	es, word ptr cs:L02842+29	;@0ABD2
+@@12:	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0ABD2
 	pop	bp	;@0ABD7
 	mov	word ptr es:[bp+0Ah], ax	;@0ABD8
 	mov	word ptr es:[bp+0Ch], bx	;@0ABDC
@@ -12482,7 +12739,7 @@ L0A9F3:	str	si	;@0A9F3
 	cmp	cx, 23h	;@0AC58
 	je	@@16	;@0AC5B
 	jmp	@@18	;@0AC5D
-@@16:	call	L07736	;@0AC60
+@@16:	call	TASK_DATA	;@0AC60
 	cmp	dx, word ptr ds:[158h]	;@0AC63
 	jne	@@17	;@0AC67
 	jmp	@@18	;@0AC69
@@ -12576,15 +12833,17 @@ L0A9F3:	str	si	;@0A9F3
 	db	6, 21h, 0, 26h, 0C7h, 45h, 8, 4, 0, 58h, 0E8h, 9Bh, 0, 8Bh, 4Eh
 	db	4, 0E8h, 0CFh, 0, 0E8h, 16h, 5, 0E8h, 0E1h, 0, 0E8h, 0A9h, 0, 0E8h
 	db	1Ah, 6, 5Fh, 1Fh, 0C3h
-L0B0B1:	mov	ax, word ptr ds:[156h]	;@0B0B1
+
+; FLUSH_PENDING_REQUEST: a request kept waiting ([156h] bit 1) sent now (21h).
+FLUSH_PENDING_REQUEST:	mov	ax, word ptr ds:[156h]	;@0B0B1
 	test	ax, 2	;@0B0B4
 	jne	@@1	;@0B0B7
 	ret	;@0B0B9
 @@1:	mov	al, 1	;@0B0BA
-	call	L0B623	;@0B0BC
+	call	GET_PACKET	;@0B0BC
 	mov	word ptr es:[di+6], 21h	;@0B0BF
 	mov	word ptr es:[di+8], 2	;@0B0C5
-	call	L0B5BB	;@0B0CB
+	call	SEND_AND_WAIT	;@0B0CB
 	and	word ptr ds:[156h], -3	;@0B0CE
 	ret	;@0B0D3
 	push	di	;@0B0D4
@@ -12592,39 +12851,39 @@ L0B0B1:	mov	ax, word ptr ds:[156h]	;@0B0B1
 	push	es	;@0B0D6
 	push	bp	;@0B0D7
 	mov	bp, sp	;@0B0D8
-	mov	es, word ptr cs:L02842+27	;@0B0DA
+	mov	es, word ptr cs:KERNEL_SELECTORS+27	;@0B0DA
 	mov	byte ptr es:[39F0h], 0	;@0B0DF
 	mov	bx, 70h	;@0B0E5
 	jmp	@@2	;@0B0E8
-@@2:	call	L05C80	;@0B0EB
+@@2:	call	NOTIFY_SELECTOR	;@0B0EB
 	pop	bp	;@0B0EE
 	pop	es	;@0B0EF
 	pop	bx	;@0B0F0
 	pop	di	;@0B0F1
 	iret	;@0B0F2
-	mov	es, word ptr cs:L02842+29	;@0B0F3
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0B0F3
 	push	ax	;@0B0F8
 	mov	al, 5	;@0B0F9
-	call	L0B623	;@0B0FB
+	call	GET_PACKET	;@0B0FB
 	mov	word ptr es:[di+6], 0Dh	;@0B0FE
 	xor	bh, bh	;@0B104
 	mov	word ptr es:[di+8], bx	;@0B106
 	pop	ax	;@0B10A
 	call	@@3	;@0B10B
-	call	L0B5BB	;@0B10E
+	call	SEND_AND_WAIT	;@0B10E
 	call	@@4	;@0B111
-	call	L0B6C8	;@0B114
+	call	RELEASE_PACKET	;@0B114
 	ret	;@0B117
-	mov	es, word ptr cs:L02842+29	;@0B118
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0B118
 	push	ax	;@0B11D
 	mov	al, 1	;@0B11E
-	call	L0B623	;@0B120
+	call	GET_PACKET	;@0B120
 	mov	word ptr es:[di+6], 0Eh	;@0B123
 	xor	bh, bh	;@0B129
 	mov	word ptr es:[di+8], bx	;@0B12B
 	pop	ax	;@0B12F
 	call	@@3	;@0B130
-	call	L0B5BB	;@0B133
+	call	SEND_AND_WAIT	;@0B133
 	ret	;@0B136
 @@3:	push	bx	;@0B137
 	mov	word ptr es:[di+0Ah], ax	;@0B138
@@ -12650,13 +12909,13 @@ L0B0B1:	mov	ax, word ptr ds:[156h]	;@0B0B1
 	pusha	;@0B172
 	push	cx	;@0B173
 	push	dx	;@0B174
-	call	L0B718	;@0B175
+	call	ATTACH_BUFFER	;@0B175
 	mov	di, si	;@0B178
 	pop	si	;@0B17A
 	mov	ds, word ptr [bp+2]	;@0B17B
 	xor	cx, cx	;@0B17E
 	pop	cx	;@0B180
-	call	L0BBF5	;@0B181
+	call	COPY_BYTES	;@0B181
 	popa	;@0B184
 	mov	bx, ds	;@0B185
 	pop	ds	;@0B187
@@ -12669,13 +12928,13 @@ L0B0B1:	mov	ax, word ptr ds:[156h]	;@0B0B1
 	push	di	;@0B18E
 	xor	cx, cx	;@0B18F
 	mov	al, byte ptr es:[di+4]	;@0B191
-	call	L0B700	;@0B195
+	call	PACKET_DATA_AREA	;@0B195
 	mov	cx, word ptr [bp+4]	;@0B198
 	push	es	;@0B19B
 	pop	ds	;@0B19C
 	mov	es, bx	;@0B19D
 	mov	di, dx	;@0B19F
-	call	L0BBF5	;@0B1A1
+	call	COPY_BYTES	;@0B1A1
 	pop	di	;@0B1A4
 	pop	si	;@0B1A5
 	pop	cx	;@0B1A6
@@ -12739,16 +12998,18 @@ L0B0B1:	mov	ax, word ptr ds:[156h]	;@0B0B1
 	db	8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh
 	db	8Ch, 0BFh, 8Ch, 48h, 58h, 0BFh, 8Ch, 0Ah, 5Bh, 1Fh, 8Dh, 0BFh
 	db	8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 62h, 81h
-L0B486:	call	@@1	;@0B486
-	jae	L0B486	;@0B489
+
+; WAIT_ANSWER: the base's answers taken until the one waited for comes (17h traced on an error).
+WAIT_ANSWER:	call	@@1	;@0B486
+	jae	WAIT_ANSWER	;@0B489
 	ret	;@0B48B
 @@1:	push	ax	;@0B48C
 	push	di	;@0B48D
-	call	L0B5E8	;@0B48E
+	call	TAKE_ANSWER	;@0B48E
 	jae	@@2	;@0B491
 	push	0	;@0B493
 	push	17h	;@0B495
-	call	L09F30	;@0B497
+	call	SEND_TRACE	;@0B497
 	add	sp, 4	;@0B49A
 	jmp	@@7	;@0B49D
 @@2:	mov	al, byte ptr es:[di+1]	;@0B4A0
@@ -12756,17 +13017,17 @@ L0B486:	call	@@1	;@0B486
 	je	@@4	;@0B4A6
 	test	al, 4	;@0B4A8
 	jne	@@3	;@0B4AA
-	call	L0B6C8	;@0B4AC
+	call	RELEASE_PACKET	;@0B4AC
 @@3:	jmp	@@6	;@0B4AF
 @@4:	test	al, 1	;@0B4B2
 	je	@@5	;@0B4B4
 	call	@@9	;@0B4B6
 	or	byte ptr es:[di+1], 2	;@0B4B9
-	call	L0B5C4	;@0B4BE
+	call	QUEUE_FOR_BASE	;@0B4BE
 	jmp	@@7	;@0B4C1
 @@5:	push	0	;@0B4C4
 	push	23h	;@0B4C6
-	call	L09F30	;@0B4C8
+	call	SEND_TRACE	;@0B4C8
 	add	sp, 4	;@0B4CB
 	jmp	@@7	;@0B4CE
 @@6:	stc	;@0B4D1
@@ -12786,7 +13047,7 @@ L0B486:	call	@@1	;@0B486
 	push	bx	;@0B4E8
 	push	2	;@0B4E9
 	push	19h	;@0B4EB
-	call	L09F30	;@0B4ED
+	call	SEND_TRACE	;@0B4ED
 	add	sp, 6	;@0B4F0
 	jmp	@@11	;@0B4F3
 @@10:	call	word ptr cs:[bx-7400h]	;@0B4F6
@@ -12799,9 +13060,9 @@ L0B486:	call	@@1	;@0B486
 	push	bx	;@0B505
 	push	2	;@0B506
 	push	19h	;@0B508
-	call	L09F30	;@0B50A
+	call	SEND_TRACE	;@0B50A
 	add	sp, 6	;@0B50D
-	call	L0B866	;@0B510
+	call	RETURN_EMPTY	;@0B510
 	mov	word ptr es:[di+6], 3	;@0B513
 	ret	;@0B519
 	ret	;@0B51A
@@ -12813,9 +13074,9 @@ L0B486:	call	@@1	;@0B486
 	push	bp	;@0B520
 	push	dx	;@0B521
 	mov	si, word ptr es:[di+8]	;@0B522
-	call	L07736	;@0B526
+	call	TASK_DATA	;@0B526
 	shl	si, 1	;@0B529
-	mov	ds, word ptr cs:L02842+23	;@0B52B
+	mov	ds, word ptr cs:KERNEL_SELECTORS+23	;@0B52B
 	mov	bx, word ptr [si]	;@0B530
 	mov	ax, word ptr [si+6]	;@0B532
 	mov	dx, ax	;@0B535
@@ -12825,7 +13086,7 @@ L0B486:	call	@@1	;@0B486
 	str	ax	;@0B53F
 	mov	cx, word ptr es:[di+8]	;@0B542
 	shr	cx, 2	;@0B546
-	call	L0A9F3	;@0B549
+	call	SWITCH_TO_TASK	;@0B549
 	pop	dx	;@0B54C
 	pop	bp	;@0B54D
 	pop	si	;@0B54E
@@ -12836,34 +13097,39 @@ L0B486:	call	@@1	;@0B486
 	ret	;@0B553
 	push	0	;@0B554
 	push	1Ah	;@0B556
-	call	L09F30	;@0B558
+	call	SEND_TRACE	;@0B558
 	add	sp, 4	;@0B55B
 	ret	;@0B55E
 	mov	ax, word ptr es:[di+8]	;@0B55F
 	cmp	al, 1	;@0B563
 	jne	@@12	;@0B565
-	mov	ds, word ptr cs:L02842+25	;@0B567
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0B567
 	mov	ax, word ptr ds:[9Dh]	;@0B56C
 	mov	word ptr es:[di+0Ah], ax	;@0B56F
 	jmp	@@13	;@0B573
 @@12:	push	ax	;@0B576
 	push	2	;@0B577
 	push	19h	;@0B579
-	call	L09F30	;@0B57B
+	call	SEND_TRACE	;@0B57B
 	add	sp, 6	;@0B57E
 @@13:	ret	;@0B581
 	mov	al, byte ptr es:[di+4]	;@0B582
-	call	L0B700	;@0B586
+	call	PACKET_DATA_AREA	;@0B586
 	db	9Ah, 9Ah, 4, 0, 1	; lcall 0x100, 0x49a	;@0B589
 	ret	;@0B58E
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B58F
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9Ch, 26h, 8Fh, 45h, 16h
 	db	0E8h, 1, 0, 0C3h
-L0B5BB:	call	L0B5C4	;@0B5BB
+
+; SEND_AND_WAIT: a packet queued for the base, its answer waited for.
+SEND_AND_WAIT:	call	QUEUE_FOR_BASE	;@0B5BB
 	xor	al, al	;@0B5BE
-	call	L0B486	;@0B5C0
+	call	WAIT_ANSWER	;@0B5C0
 	ret	;@0B5C3
-L0B5C4:	push	ax	;@0B5C4
+
+; QUEUE_FOR_BASE, TAKE_ANSWER: a packet's number put in the base's queue (16 entries at 268h),
+; or the next answer taken (256h).
+QUEUE_FOR_BASE:	push	ax	;@0B5C4
 	push	bx	;@0B5C5
 	xor	bx, bx	;@0B5C6
 	mov	bl, byte ptr es:[266h]	;@0B5C8
@@ -12874,11 +13140,11 @@ L0B5C4:	push	ax	;@0B5C4
 	jb	@@1	;@0B5D9
 	xor	bx, bx	;@0B5DB
 @@1:	mov	byte ptr es:[266h], bl	;@0B5DD
-	call	L05C9E	;@0B5E2
+	call	CALL_REAL_INTERRUPT	;@0B5E2
 	pop	bx	;@0B5E5
 	pop	ax	;@0B5E6
 	ret	;@0B5E7
-L0B5E8:	push	ax	;@0B5E8
+TAKE_ANSWER:	push	ax	;@0B5E8
 	push	bx	;@0B5E9
 	mov	al, 0FFh	;@0B5EA
 	xor	bx, bx	;@0B5EC
@@ -12905,7 +13171,9 @@ L0B5E8:	push	ax	;@0B5E8
 	popf	;@0B61F
 	stc	;@0B620
 	jmp	@@3	;@0B621
-L0B623:	push	bx	;@0B623
+
+; GET_PACKET: a packet for a request of kind AL (its counts kept: 118h, 151h).
+GET_PACKET:	push	bx	;@0B623
 	push	cx	;@0B624
 	test	al, 1	;@0B625
 	je	@@1	;@0B627
@@ -12914,7 +13182,7 @@ L0B623:	push	bx	;@0B623
 	jmp	@@2	;@0B635
 @@1:	add	word ptr es:[151h], 1	;@0B638
 	adc	word ptr es:[153h], 0	;@0B63E
-@@2:	test	word ptr cs:L02842+17, 1	;@0B644
+@@2:	test	word ptr cs:KERNEL_SELECTORS+17, 1	;@0B644
 	je	@@3	;@0B64B
 	cmp	al, 1	;@0B64D
 	jne	@@3	;@0B64F
@@ -12941,15 +13209,15 @@ L0B623:	push	bx	;@0B623
 	pop	cx	;@0B683
 	push	0	;@0B684
 	push	21h	;@0B686
-	call	L09F30	;@0B688
+	call	SEND_TRACE	;@0B688
 	add	sp, 4	;@0B68B
-	call	L09F7D	;@0B68E
+	call	TRACE_ENABLED	;@0B68E
 	jb	@@8	;@0B691
 	push	0	;@0B693
 	push	53h	;@0B695
-	call	L09F30	;@0B697
+	call	SEND_TRACE	;@0B697
 	add	sp, 4	;@0B69A
-	jmp	L08235	;@0B69D
+	jmp	FREE_RESERVED_SELECTORS_4	;@0B69D
 @@8:	int	3	;@0B6A0
 @@9:	cmp	byte ptr es:[bx+243h], 0	;@0B6A1
 	je	@@10	;@0B6A7
@@ -12966,14 +13234,16 @@ L0B623:	push	bx	;@0B623
 	pop	cx	;@0B6C5
 	pop	bx	;@0B6C6
 	ret	;@0B6C7
-L0B6C8:	push	bx	;@0B6C8
+
+; RELEASE_PACKET, RELEASE_BUFFERS: a packet given back with its buffers.
+RELEASE_PACKET:	push	bx	;@0B6C8
 	xor	bx, bx	;@0B6C9
 	mov	bl, byte ptr es:[di]	;@0B6CB
-	call	L0B6D9	;@0B6CE
+	call	RELEASE_BUFFERS	;@0B6CE
 	mov	byte ptr es:[bx+243h], 0	;@0B6D1
 	pop	bx	;@0B6D7
 	ret	;@0B6D8
-L0B6D9:	push	bx	;@0B6D9
+RELEASE_BUFFERS:	push	bx	;@0B6D9
 	mov	bx, 0FFh	;@0B6DA
 	xchg	byte ptr es:[di+4], bl	;@0B6DD
 	test	bl, 80h	;@0B6E1
@@ -12986,7 +13256,9 @@ L0B6D9:	push	bx	;@0B6D9
 	mov	byte ptr es:[bx+252h], 0	;@0B6F8
 @@2:	pop	bx	;@0B6FE
 	ret	;@0B6FF
-L0B700:	push	bx	;@0B700
+
+; PACKET_DATA_AREA: SI = a packet's data area (its own, or a shared buffer).
+PACKET_DATA_AREA:	push	bx	;@0B700
 	test	al, 80h	;@0B701
 	je	@@1	;@0B703
 	lea	si, [di+18h]	;@0B705
@@ -12997,17 +13269,20 @@ L0B700:	push	bx	;@0B700
 	mov	si, word ptr cs:[bx-72B0h]	;@0B711
 @@2:	pop	bx	;@0B716
 	ret	;@0B717
-L0B718:	push	ax	;@0B718
-	call	L0B72C	;@0B719
+
+; ATTACH_BUFFER, ATTACH_BUFFER_2, FIND_FREE_BUFFER: a shared buffer attached to the packet (+4 or
+; +5), from those free.
+ATTACH_BUFFER:	push	ax	;@0B718
+	call	FIND_FREE_BUFFER	;@0B719
 	mov	byte ptr es:[di+4], al	;@0B71C
 	pop	ax	;@0B720
 	ret	;@0B721
-L0B722:	push	ax	;@0B722
-	call	L0B72C	;@0B723
+ATTACH_BUFFER_2:	push	ax	;@0B722
+	call	FIND_FREE_BUFFER	;@0B723
 	mov	byte ptr es:[di+5], al	;@0B726
 	pop	ax	;@0B72A
 	ret	;@0B72B
-L0B72C:	push	bx	;@0B72C
+FIND_FREE_BUFFER:	push	bx	;@0B72C
 	mov	bl, byte ptr es:[di+4]	;@0B72D
 	test	bl, 80h	;@0B731
 	je	@@1	;@0B734
@@ -13031,15 +13306,15 @@ L0B72C:	push	bx	;@0B72C
 	push	cx	;@0B760
 	push	2	;@0B761
 	push	22h	;@0B763
-	call	L09F30	;@0B765
+	call	SEND_TRACE	;@0B765
 	add	sp, 6	;@0B768
-	call	L09F7D	;@0B76B
+	call	TRACE_ENABLED	;@0B76B
 	jb	@@4	;@0B76E
 	push	0	;@0B770
 	push	53h	;@0B772
-	call	L09F30	;@0B774
+	call	SEND_TRACE	;@0B774
 	add	sp, 4	;@0B777
-	jmp	L08235	;@0B77A
+	jmp	FREE_RESERVED_SELECTORS_4	;@0B77A
 @@4:	int	3	;@0B77D
 @@5:	call	@@7	;@0B77E
 @@6:	pop	bx	;@0B781
@@ -13055,15 +13330,15 @@ L0B72C:	push	bx	;@0B72C
 	jge	@@8	;@0B796
 	push	0	;@0B798
 	push	21h	;@0B79A
-	call	L09F30	;@0B79C
+	call	SEND_TRACE	;@0B79C
 	add	sp, 4	;@0B79F
-	call	L09F7D	;@0B7A2
+	call	TRACE_ENABLED	;@0B7A2
 	jb	@@9	;@0B7A5
 	push	0	;@0B7A7
 	push	53h	;@0B7A9
-	call	L09F30	;@0B7AB
+	call	SEND_TRACE	;@0B7AB
 	add	sp, 4	;@0B7AE
-	jmp	L08235	;@0B7B1
+	jmp	FREE_RESERVED_SELECTORS_4	;@0B7B1
 @@9:	int	3	;@0B7B4
 @@10:	mov	al, bl	;@0B7B5
 	shl	bx, 1	;@0B7B7
@@ -13072,7 +13347,9 @@ L0B72C:	push	bx	;@0B72C
 	pop	di	;@0B7C0
 	pop	bx	;@0B7C1
 	ret	;@0B7C2
-L0B7C3:	push	si	;@0B7C3
+
+; COMM_AREA_INIT: the communication area cleared and its counts set.
+COMM_AREA_INIT:	push	si	;@0B7C3
 	push	di	;@0B7C4
 	push	ax	;@0B7C5
 	push	bx	;@0B7C6
@@ -13086,7 +13363,7 @@ L0B7C3:	push	si	;@0B7C3
 	mov	byte ptr es:[63h], 5	;@0B7D9
 	mov	byte ptr es:[74h], 0FFh	;@0B7DF
 	push	ds	;@0B7E5
-	mov	ds, word ptr cs:L02842+27	;@0B7E6
+	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@0B7E6
 	mov	cx, 2	;@0B7EB
 	xor	bx, bx	;@0B7EE
 	mov	di, 0F20h	;@0B7F0
@@ -13128,7 +13405,9 @@ L0B7C3:	push	si	;@0B7C3
 	pop	di	;@0B863
 	pop	si	;@0B864
 	ret	;@0B865
-L0B866:	ret	;@0B866
+
+; RETURN_EMPTY: an empty routine, then the real-mode callback's entry (its registers pushed).
+RETURN_EMPTY:	ret	;@0B866
 	db	9 dup (0)	;@0B867
 	pushf	;@0B870
 	push	es	;@0B871
@@ -13195,13 +13474,13 @@ L0B866:	ret	;@0B866
 	push	ax	;@0B8E4
 	mov	al, 53h	;@0B8E5
 	mov	ah, 1	;@0B8E7
-	call	L0BBAB	;@0B8E9
+	call	TRACE_CHAR	;@0B8E9
 	pop	ax	;@0B8EC
 	mov	cx, word ptr [bp+2]	;@0B8ED
 	push	ax	;@0B8F0
 	mov	al, 4Fh	;@0B8F1
 	mov	ah, 1	;@0B8F3
-	call	L0BBAB	;@0B8F5
+	call	TRACE_CHAR	;@0B8F5
 	pop	ax	;@0B8F8
 	pop	cx	;@0B8F9
 	pop	ax	;@0B8FA
@@ -13211,13 +13490,16 @@ L0B866:	ret	;@0B866
 	pop	bp	;@0B8FE
 	iret	;@0B8FF
 	ret	;@0B900
-L0B901:	mov	si, sp	;@0B901
+
+; CALLBACK_ENTRY, TASK_ENTRY_SAVE, TASK_ENTRY_RETURN: a real-mode callback entered in protected
+; mode, the task's registers saved, and the return.
+CALLBACK_ENTRY:	mov	si, sp	;@0B901
 	mov	si, word ptr ss:[si]	;@0B903
 	pusha	;@0B906
-	mov	es, word ptr cs:L02842+29	;@0B907
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0B907
 	push	ax	;@0B90C
 	mov	ax, word ptr es:[183h]	;@0B90D
-	call	L07760	;@0B911
+	call	TASK_DATA_OF	;@0B911
 	mov	word ptr ds:[24h], cs	;@0B914
 	mov	word ptr ds:[0Eh], 912Ah	;@0B918
 	pop	word ptr ds:[12h]	;@0B91E
@@ -13230,8 +13512,8 @@ L0B901:	mov	si, sp	;@0B901
 	sub	sp, 4	;@0B935
 	mov	word ptr [bp-4], 0	;@0B938
 	mov	word ptr [bp-2], ax	;@0B93D
-	call	L0B979	;@0B940
-	call	L07685	;@0B943
+	call	TASK_ENTRY_SAVE	;@0B940
+	call	DESCRIPTOR_NOT_BUSY	;@0B943
 	push	bx	;@0B946
 	mov	bx, 8	;@0B947
 	mov	ds, bx	;@0B94A
@@ -13243,47 +13525,51 @@ L0B901:	mov	si, sp	;@0B901
 	mov	ds, ax	;@0B95A
 	mov	es, ax	;@0B95C
 	jmp	dword ptr [bp-4]	;@0B95E
-	call	L0B9C4	;@0B961
+	call	TASK_ENTRY_RETURN	;@0B961
 	mov	sp, bp	;@0B964
 	pop	bp	;@0B966
 	popa	;@0B967
 	clc	;@0B968
 	ret	;@0B969
-L0B96A	db	0F9h, 56h, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B96A
-L0B979:	mov	ds, word ptr cs:L02842+27	;@0B979
+
+; CALLBACK_DATA: the callback entry's patch bytes and saved registers.
+CALLBACK_DATA	db	0F9h, 56h, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B96A
+TASK_ENTRY_SAVE:	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@0B979
 	pop	word ptr ds:[912Dh]	;@0B97E
 	mov	word ptr ds:[912Fh], ax	;@0B982
 	mov	word ptr ds:[9131h], bx	;@0B985
 	mov	word ptr ds:[9135h], cx	;@0B989
 	mov	word ptr ds:[9137h], si	;@0B98D
-	call	L07736	;@0B991
+	call	TASK_DATA	;@0B991
 	mov	si, word ptr ds:[2]	;@0B994
 	push	si	;@0B998
 	str	ax	;@0B999
 	mov	bx, sp	;@0B99C
-	call	L09FC0	;@0B99E
+	call	SET_TASK_STACK	;@0B99E
 	mov	cx, 7	;@0B9A1
 @@1:	sub	si, 2	;@0B9A4
 	push	word ptr ss:[si]	;@0B9A7
 	loop	@@1	;@0B9AA
-	mov	ax, word ptr cs:L0B96A+5	;@0B9AC
-	mov	bx, word ptr cs:L0B96A+7	;@0B9B0
-	mov	cx, word ptr cs:L0B96A+11	;@0B9B5
-	mov	si, word ptr cs:L0B96A+13	;@0B9BA
-	jmp	word ptr cs:L0B96A+3	;@0B9BF
-L0B9C4:	mov	ds, word ptr cs:L02842+27	;@0B9C4
+	mov	ax, word ptr cs:CALLBACK_DATA+5	;@0B9AC
+	mov	bx, word ptr cs:CALLBACK_DATA+7	;@0B9B0
+	mov	cx, word ptr cs:CALLBACK_DATA+11	;@0B9B5
+	mov	si, word ptr cs:CALLBACK_DATA+13	;@0B9BA
+	jmp	word ptr cs:CALLBACK_DATA+3	;@0B9BF
+TASK_ENTRY_RETURN:	mov	ds, word ptr cs:KERNEL_SELECTORS+27	;@0B9C4
 	pop	word ptr ds:[912Dh]	;@0B9C9
 	mov	word ptr ds:[912Fh], ax	;@0B9CD
 	mov	word ptr ds:[9131h], bx	;@0B9D0
-	call	L07736	;@0B9D4
+	call	TASK_DATA	;@0B9D4
 	mov	sp, word ptr ds:[2]	;@0B9D7
 	str	ax	;@0B9DB
 	pop	bx	;@0B9DE
-	call	L09FC0	;@0B9DF
-	mov	ax, word ptr cs:L0B96A+5	;@0B9E2
-	mov	bx, word ptr cs:L0B96A+7	;@0B9E6
-	jmp	word ptr cs:L0B96A+3	;@0B9EB
-L0B9F0:	push	bp	;@0B9F0
+	call	SET_TASK_STACK	;@0B9DF
+	mov	ax, word ptr cs:CALLBACK_DATA+5	;@0B9E2
+	mov	bx, word ptr cs:CALLBACK_DATA+7	;@0B9E6
+	jmp	word ptr cs:CALLBACK_DATA+3	;@0B9EB
+
+; PRINT_HEX: CX printed as four hex digits (through PRINT_DOLLAR).
+PRINT_HEX:	push	bp	;@0B9F0
 	mov	bp, sp	;@0B9F1
 	push	ax	;@0B9F3
 	push	bx	;@0B9F4
@@ -13314,7 +13600,7 @@ L0B9F0:	push	bp	;@0B9F0
 	xor	dx, dx	;@0BA35
 	mov	dx, sp	;@0BA37
 	mov	ah, 9	;@0BA39
-	call	L066DC	;@0BA3B
+	call	DOS_INT21	;@0BA3B
 	add	sp, 8	;@0BA3E
 	pop	dx	;@0BA41
 	pop	si	;@0BA42
@@ -13362,7 +13648,7 @@ L0B9F0:	push	bp	;@0B9F0
 	mov	ds, ax	;@0BA8B
 	pop	dx	;@0BA8D
 	mov	ah, 9	;@0BA8E
-	call	L066DC	;@0BA90
+	call	DOS_INT21	;@0BA90
 	add	sp, 10h	;@0BA93
 	pop	dx	;@0BA96
 	pop	si	;@0BA97
@@ -13404,24 +13690,28 @@ L0B9F0:	push	bp	;@0B9F0
 	push	ds	;@0BACF
 	mov	dl, al	;@0BAD0
 	mov	ah, 2	;@0BAD2
-	call	L066DC	;@0BAD4
+	call	DOS_INT21	;@0BAD4
 	pop	ds	;@0BAD7
 	pop	dx	;@0BAD8
 	pop	cx	;@0BAD9
 	pop	bx	;@0BADA
 	pop	ax	;@0BADB
 	ret	;@0BADC
-L0BADD:	push	ds	;@0BADD
+
+; PRINT_DOLLAR: the "$"-ended string DX printed (INT 21h AH=9); then the kernel's header block.
+PRINT_DOLLAR:	push	ds	;@0BADD
 	push	ax	;@0BADE
-	mov	ds, word ptr cs:L02842+25	;@0BADF
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0BADF
 	mov	ah, 9	;@0BAE4
-	call	L066DC	;@0BAE6
+	call	DOS_INT21	;@0BAE6
 	pop	ax	;@0BAE9
 	pop	ds	;@0BAEA
 	ret	;@0BAEB
 	db	0, 0, 0, 0, '$*$*$*', 4, 34h, 0, 2, 'PROT KERNEL', 0, 0, 0, 0	;@0BAEC
 	db	0, 0, 0, 0, 0, 0, 0
-L0BB10:	push	cx	;@0BB10
+
+; SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL).
+SHL_32:	push	cx	;@0BB10
 	mov	cl, al	;@0BB11
 	mov	ch, al	;@0BB13
 	mov	ax, bx	;@0BB15
@@ -13431,7 +13721,7 @@ L0BB10:	push	cx	;@0BB10
 	shr	ax, cl	;@0BB1D
 	pop	cx	;@0BB1F
 	ret	;@0BB20
-L0BB21:	push	dx	;@0BB21
+SHL_32_B:	push	dx	;@0BB21
 	mov	ch, cl	;@0BB22
 	shl	ax, cl	;@0BB24
 	mov	dx, bx	;@0BB26
@@ -13442,7 +13732,7 @@ L0BB21:	push	dx	;@0BB21
 	or	ax, dx	;@0BB30
 	pop	dx	;@0BB32
 	ret	;@0BB33
-L0BB34:	mov	ch, cl	;@0BB34
+SHR_32:	mov	ch, cl	;@0BB34
 	shr	bx, cl	;@0BB36
 	mov	cl, 10h	;@0BB38
 	sub	cl, ch	;@0BB3A
@@ -13450,7 +13740,7 @@ L0BB34:	mov	ch, cl	;@0BB34
 	or	bx, ax	;@0BB3E
 	xor	ax, ax	;@0BB40
 	ret	;@0BB42
-L0BB43:	push	dx	;@0BB43
+SHR_32_B:	push	dx	;@0BB43
 	mov	ch, cl	;@0BB44
 	shr	bx, cl	;@0BB46
 	mov	dx, ax	;@0BB48
@@ -13472,27 +13762,31 @@ L0BB43:	push	dx	;@0BB43
 	and	bx, 0Fh	;@0BB64
 	pop	cx	;@0BB67
 	ret	;@0BB68
-L0BB69:	ret	;@0BB69
-L0BB6A:	ret	;@0BB6A
-L0BB6B:	push	ax	;@0BB6B
+
+; RETURN_EMPTY_2, RETURN_EMPTY_3: empty routines (trace hooks left out of this build).
+RETURN_EMPTY_2:	ret	;@0BB69
+RETURN_EMPTY_3:	ret	;@0BB6A
+
+; TRACE_HEX, TRACE_CHAR: CX in hex, and the character AL, written to the trace buffer.
+TRACE_HEX:	push	ax	;@0BB6B
 	push	cx	;@0BB6C
 	xor	ah, ah	;@0BB6D
 	mov	al, ch	;@0BB6F
 	shr	al, 4	;@0BB71
 	call	@@1	;@0BB74
-	call	L0BBAB	;@0BB77
+	call	TRACE_CHAR	;@0BB77
 	mov	al, ch	;@0BB7A
 	call	@@1	;@0BB7C
-	call	L0BBAB	;@0BB7F
+	call	TRACE_CHAR	;@0BB7F
 	mov	al, cl	;@0BB82
 	shr	al, 4	;@0BB84
 	call	@@1	;@0BB87
-	call	L0BBAB	;@0BB8A
+	call	TRACE_CHAR	;@0BB8A
 	mov	al, cl	;@0BB8D
 	call	@@1	;@0BB8F
-	call	L0BBAB	;@0BB92
+	call	TRACE_CHAR	;@0BB92
 	mov	al, 20h	;@0BB95
-	call	L0BBAB	;@0BB97
+	call	TRACE_CHAR	;@0BB97
 	pop	cx	;@0BB9A
 	pop	ax	;@0BB9B
 	ret	;@0BB9C
@@ -13503,13 +13797,13 @@ L0BB6B:	push	ax	;@0BB6B
 	jmp	@@3	;@0BBA5
 @@2:	add	al, 37h	;@0BBA8
 @@3:	ret	;@0BBAA
-L0BBAB:	pushf	;@0BBAB
+TRACE_CHAR:	pushf	;@0BBAB
 	push	ds	;@0BBAC
 	push	es	;@0BBAD
 	push	di	;@0BBAE
 	push	bx	;@0BBAF
-	mov	ds, word ptr cs:L02842+25	;@0BBB0
-	mov	es, word ptr cs:L02842+29	;@0BBB5
+	mov	ds, word ptr cs:KERNEL_SELECTORS+25	;@0BBB0
+	mov	es, word ptr cs:KERNEL_SELECTORS+29	;@0BBB5
 	mov	di, word ptr es:[14Fh]	;@0BBBA
 	mov	ds, word ptr ds:[8Dh]	;@0BBBF
 	mov	bx, word ptr ds:[8Fh]	;@0BBC3
@@ -13524,17 +13818,19 @@ L0BBAB:	pushf	;@0BBAB
 	pop	ax	;@0BBDA
 	cmp	ah, 1	;@0BBDB
 	jne	@@2	;@0BBDE
-	call	L0BB6B	;@0BBE0
+	call	TRACE_HEX	;@0BBE0
 	mov	di, word ptr es:[14Fh]	;@0BBE3
 @@2:	mov	word ptr [di], 7DBh	;@0BBE8
-	call	L0BB6A	;@0BBEC
+	call	RETURN_EMPTY_3	;@0BBEC
 	pop	bx	;@0BBEF
 	pop	di	;@0BBF0
 	pop	es	;@0BBF1
 	pop	ds	;@0BBF2
 	popf	;@0BBF3
 	ret	;@0BBF4
-L0BBF5:	push	cx	;@0BBF5
+
+; COPY_BYTES, FILL_BYTES: CX bytes copied (or filled with AL), words first.
+COPY_BYTES:	push	cx	;@0BBF5
 	shr	cx, 1	;@0BBF6
 	cld	;@0BBF8
 	rep movsw	;@0BBF9
@@ -13544,7 +13840,7 @@ L0BBF5:	push	cx	;@0BBF5
 	rep movsb	;@0BC00
 	nop	;@0BC02
 	ret	;@0BC03
-L0BC04:	push	cx	;@0BC04
+FILL_BYTES:	push	cx	;@0BC04
 	shr	cx, 1	;@0BC05
 	cld	;@0BC07
 	rep stosw	;@0BC08
