@@ -15544,7 +15544,7 @@ DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call DIRECTIVE_START	;@0D0DF
 	call	SYMBOL_NAME	;@0D0F3
 	xor	ah, ah	;@0D0F6
 	call	NUMBER_VALUE	;@0D0F8
-; OUT_TEXT: %OUT's text, written to the screen in the first pass.
+; OUT_TEXT: %OUT's text, written to the screen (in one pass only).
 OUT_TEXT:	test	byte ptr ds:[38D7h], 3	;@0D0FB
 	jne	ERROR_NEED_QUOTED_2_SKIP	;@0D100
 	push	si	;@0D102
