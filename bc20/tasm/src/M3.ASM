@@ -18,12 +18,12 @@ DGROUP	group	DATA,BSS
 	public	ADD_OBJ_PUBLIC
 	public	ADD_OBJ_PUBLICDLL
 	public	ADD_OBJ_PUBLIC_REF
-	public	L002C8
+	public	FOR_EACH_PUBLIC
 	public	XREF_WRITE_FAILED
-	public	L00319
-	public	L00351
-	public	FATAL_FILE_ERROR
-	public	L003D0
+	public	FOR_EACH_UNDEFINED
+	public	FOR_EACH_LISTED
+	public	FOR_EACH_SYMBOL
+	public	FIND_SYMBOL_OR_NUMBER
 	public	ADD_SYMBOL_KIND_0B
 	public	FIND_OR_ADD_SYMBOL
 	public	LOAD_KEYWORDS
@@ -44,24 +44,24 @@ DGROUP	group	DATA,BSS
 	public	NOT_A_NAME_2
 	public	NAME_SYMBOL
 	public	SYMBOL_IS_GLOBAL
-	public	L006CE
+	public	IS_FAR_PROC
 	public	MARK_SEGMENT_USED
 	public	SEGMENT_USED
 	public	SEGMENT_BYTE_ALIGNED
 	public	SEGMENT_WORD_ALIGNED
 	public	SEGMENT_PARA_ALIGNED
-	public	L0072A
+	public	IS_SEGMENT_OR_GROUP
 	public	SEGMENT_USE32_FLAG
 	public	IS_SEGMENT
 	public	L0076E
 	public	L007A1
-	public	L007F7
+	public	HAS_DATA_LIST
 	public	IS_REGISTER_SYMBOL
 	public	IS_RECORD
 	public	IS_RECORD_OR_STRUC
 	public	IS_MACRO_WITH_BODY
-	public	L008AD
-	public	L008C4
+	public	MAKE_GLOBAL
+	public	GLOBAL_TYPE
 	public	CHECK_MACRO_NAME
 	public	NEW_REPEAT_BLOCK
 	public	FREE_PARAGRAPH
@@ -70,31 +70,31 @@ DGROUP	group	DATA,BSS
 	public	ADD_MACRO_ARG
 	public	ADD_MACRO_LOCAL
 	public	MACRO_STORE_LINE
-	public	L00A11
-	public	L00A29
-	public	L00A81
+	public	CHECK_STRUC_MEMBER_NAME
+	public	DEFINE_STRUC_MEMBER
+	public	STRUC_MEMBER_FIELDS
 	public	CHECK_FIELD_NAME
-	public	L00AAD
-	public	L00AEF
+	public	DEFINE_RECORD_FIELD_2
+	public	RECORD_FIELD_SHIFT
 	public	CHECK_RECORD_NAME
 	public	DEFINE_RECORD_SYMBOL_2
 	public	SET_RECORD_WIDTH
-	public	L00BF4
-	public	L00C46
+	public	RECORD_DEFAULT_VALUE
+	public	STRUC_DEFAULT_INFO
 	public	CHECK_STRUC_NAME
 	public	STRUC_TYPE_ITEM
 	public	STRUC_TYPE_INDEX
-	public	L00CE9
-	public	L00D3D
-	public	L00DBC
-	public	L00E05
-	public	L00E38
-	public	L00FC6
+	public	ADD_RECORD_FIELD
+	public	ADD_STRUC_MEMBER
+	public	FIND_STRUC_MEMBER
+	public	FOR_EACH_STRUC_MEMBER
+	public	FOR_EACH_RECORD_FIELD
+	public	LABEL_DEFINED_HERE
 	public	CHECK_LABEL_NAME
 	public	DEFINE_EXTRN_LABEL
 	public	DEFINE_HERE
-	public	L0125C
-	public	L01282
+	public	SET_SYMBOL_TYPE
+	public	LABEL_LOCATION
 	public	SYMBOL_SEGMENT
 	public	CHECK_GROUP_NAME
 	public	DEFINE_GROUP_SYMBOL
@@ -103,7 +103,7 @@ DGROUP	group	DATA,BSS
 	public	ADD_TO_GROUP
 	public	SEGMENT_FRAME_SYMBOL
 	public	OUTERMOST_SEGMENT
-	public	L0152F
+	public	SEGMENT_FRAME
 	public	SEGMENT_FIELDS
 	public	SEGMENT_AND_GROUP
 	public	SEGMENT_SAVE_LOCATION
@@ -111,17 +111,17 @@ DGROUP	group	DATA,BSS
 	public	CHECK_EXTERN_NAME
 	public	DEFINE_EXTERN_SYMBOL
 	public	LOAD_EQUATE_VALUE
-	public	L016B5
+	public	ALIAS_TARGET
 	public	CHECK_TEXT_NAME
 	public	TOKENIZE_TEXT
 	public	DEFINE_TEXT_SYMBOL
-	public	L01873
+	public	TEXT_MACRO_VALUE
 	public	CHECK_REGISTER_NAME
 	public	L018A8
 	public	SYMBOL_CURRENT_VALUE
 	public	CHECK_EQUATE_NAME_2
 	public	L0192E
-	public	L0199D
+	public	FRAME_INDEX
 	public	TOKENS_RESET
 	public	MAKE_NUMBERED_NAME
 	public	REST_OF_LINE
@@ -131,7 +131,7 @@ DGROUP	group	DATA,BSS
 	public	TOKEN_POSITION
 	public	NEXT_TOKEN_RAW_8
 	public	NEXT_TOKEN_RAW
-	public	L01D9B
+	public	DECORATE_PUBLIC_NAME
 	public	RESTART_LINE
 	public	EXPAND_MACRO
 	public	EXPAND_REPT
@@ -2257,9 +2257,14 @@ SYMBOL_ITEM_ARGS:	mov	di, dx	;@002AC
 	and	cx, 1	;@002BF
 	add	cl, byte ptr es:[6]	;@002C2
 	ret	;@002C7
-L002C8:	mov	si, 2CEh	;@002C8
-	jmp	FATAL_FILE_ERROR	;@002CB
-L002CE:	mov	es, ax	;@002CE
+; FOR_EACH_PUBLIC, FOR_EACH_UNDEFINED, FOR_EACH_LISTED: FOR_EACH_SYMBOL's walk of the symbols with
+; the callback at 2CEh, 31Fh or 356h.
+FOR_EACH_PUBLIC:	mov	si, 2CEh	;@002C8
+	jmp	FOR_EACH_SYMBOL	;@002CB
+; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, CHECK_UNDEFINED_CALLBACK, LIST_SYMBOL_CALLBACK:
+; ASSEMBLE's per-symbol routines (called by FOR_EACH_SYMBOL): a public symbol's
+; object item, a symbol a fixup refers to, an undefined symbol's error, a symbol's listing.
+OBJ_PUBLIC_CALLBACK:	mov	es, ax	;@002CE
 	test	byte ptr es:[7], 80h	;@002D0
 	jne	@@1	;@002D6
 	ret	;@002D8
@@ -2274,20 +2279,21 @@ L002CE:	mov	es, ax	;@002CE
 XREF_WRITE_FAILED:	test	word ptr ds:[38C4h], 800h	;@002EE
 	je	XREF_WRITE_FAILED_RET	;@002F4
 	mov	si, 2FCh	;@002F6
-	jmp	FATAL_FILE_ERROR	;@002F9
-L002FC:	mov	es, ax	;@002FC
+	jmp	FOR_EACH_SYMBOL	;@002F9
+OBJ_REFERENCED_CALLBACK:	mov	es, ax	;@002FC
 	test	byte ptr es:[7], 90h	;@002FE
 	jne	XREF_WRITE_FAILED_RET	;@00304
 	test	word ptr es:[8], 2000h	;@00306
-	jne	L00310	;@0030D
+	jne	REFERENCED_SYMBOL_JUMP	;@0030D
 ; XREF_WRITE_FAILED_RET: return: a jump island placed after XREF_WRITE_FAILED.
 XREF_WRITE_FAILED_RET:	ret	;@0030F
-L00310:	mov	dx, ax	;@00310
+; REFERENCED_SYMBOL_JUMP: on to REFERENCED_SYMBOL_ITEM for the symbol AX.
+REFERENCED_SYMBOL_JUMP:	mov	dx, ax	;@00310
 	mov	ax, word ptr es:[0Ch]	;@00312
 	jmp	REFERENCED_SYMBOL_ITEM	;@00316
-L00319:	mov	si, 31Fh	;@00319
-	jmp	FATAL_FILE_ERROR	;@0031C
-L0031F:	mov	es, ax	;@0031F
+FOR_EACH_UNDEFINED:	mov	si, 31Fh	;@00319
+	jmp	FOR_EACH_SYMBOL	;@0031C
+CHECK_UNDEFINED_CALLBACK:	mov	es, ax	;@0031F
 	mov	al, byte ptr es:[7]	;@00321
 	test	al, 20h	;@00325
 	je	@@1	;@00327
@@ -2310,9 +2316,9 @@ L0031F:	mov	es, ax	;@0031F
 	ret	;@00348
 @@2:	mov	word ptr es:[0Eh], 0	;@00349
 	ret	;@00350
-L00351:	mov	si, 356h	;@00351
-	jmp	short FATAL_FILE_ERROR	;@00354
-L00356:	mov	es, ax	;@00356
+FOR_EACH_LISTED:	mov	si, 356h	;@00351
+	jmp	short FOR_EACH_SYMBOL	;@00354
+LIST_SYMBOL_CALLBACK:	mov	es, ax	;@00356
 	mov	dx, ax	;@00358
 	mov	al, byte ptr es:[7]	;@0035A
 	test	al, 20h	;@0035E
@@ -2349,8 +2355,8 @@ L00356:	mov	es, ax	;@00356
 @@3:	pop	es	;@0039F
 @@4:	mov	word ptr es:[0Eh], 0	;@003A0
 	ret	;@003A7
-; FATAL_FILE_ERROR: the fatal file error SI: noted ([39B4h]), and the files closed.
-FATAL_FILE_ERROR:	mov	word ptr ds:[39B4h], si	;@003A8
+; FOR_EACH_SYMBOL: the routine SI ([39B4h]) called for every symbol in the hash table ([399Eh]).
+FOR_EACH_SYMBOL:	mov	word ptr ds:[39B4h], si	;@003A8
 	mov	es, word ptr ds:[399Eh]	;@003AC
 	xor	bx, bx	;@003B0
 	mov	cx, word ptr ds:[39A2h]	;@003B2
@@ -2368,7 +2374,8 @@ FATAL_FILE_ERROR:	mov	word ptr ds:[39B4h], si	;@003A8
 	pop	bx	;@003C9
 	mov	es, word ptr ds:[399Eh]	;@003CA
 	jmp	@@2	;@003CE
-L003D0:	mov	al, byte ptr [bx]	;@003D0
+; FIND_SYMBOL_OR_NUMBER: FIND_OR_ADD_SYMBOL, or a name starting with a digit as kind 0Bh.
+FIND_SYMBOL_OR_NUMBER:	mov	al, byte ptr [bx]	;@003D0
 	cmp	al, 30h	;@003D2
 	jb	FIND_OR_ADD_SYMBOL	;@003D4
 	cmp	al, 39h	;@003D6
@@ -2713,7 +2720,8 @@ SYMBOL_IS_GLOBAL:	mov	bp, ds	;@006C2
 	test	byte ptr ds:[10h], 80h	;@006C6
 	mov	ds, bp	;@006CB
 	ret	;@006CD
-L006CE:	mov	bp, ds	;@006CE
+; IS_FAR_PROC: zero flag when the symbol AX is a far procedure label (kind 29h).
+IS_FAR_PROC:	mov	bp, ds	;@006CE
 	mov	ds, ax	;@006D0
 	mov	al, byte ptr ds:[7]	;@006D2
 	and	al, 3Fh	;@006D5
@@ -2758,7 +2766,8 @@ SEGMENT_PARA_ALIGNED:	mov	al, byte ptr es:[18h]	;@00713
 	je	@@1	;@00725
 	cmp	al, 60h	;@00727
 @@1:	ret	;@00729
-L0072A:	mov	bp, ds	;@0072A
+; IS_SEGMENT_OR_GROUP: zero flag clear when the symbol AX is a segment or group.
+IS_SEGMENT_OR_GROUP:	mov	bp, ds	;@0072A
 	mov	ds, ax	;@0072C
 	mov	al, byte ptr ds:[7]	;@0072E
 	and	al, 3Fh	;@00731
@@ -2769,12 +2778,13 @@ L0072A:	mov	bp, ds	;@0072A
 	mov	ds, bp	;@0073B
 	ret	;@0073D
 @@1:	cmp	al, 9	;@0073E
-	je	L00749	;@00740
+	je	RETURN_NOT_ZERO_DS	;@00740
 	xor	al, al	;@00742
 	mov	ax, ds	;@00744
 	mov	ds, bp	;@00746
 	ret	;@00748
-L00749:	xor	al, al	;@00749
+; RETURN_NOT_ZERO_DS: zero flag clear, AX the symbol, DS restored.
+RETURN_NOT_ZERO_DS:	xor	al, al	;@00749
 	dec	al	;@0074B
 	mov	ax, ds	;@0074D
 	mov	ds, bp	;@0074F
@@ -2802,7 +2812,7 @@ L0076E:	mov	bp, ds	;@0076E
 	cmp	al, 5	;@00777
 	jne	@@2	;@00779
 	test	word ptr ss:[5160h], 1000h	;@0077B
-	je	L00749	;@00782
+	je	RETURN_NOT_ZERO_DS	;@00782
 	mov	al, byte ptr ds:[18h]	;@00784
 	and	al, 1Ch	;@00787
 	je	@@1	;@00789
@@ -2863,7 +2873,8 @@ L007A1:	push	ax	;@007A1
 @@4:	pop	es	;@007F4
 	pop	ax	;@007F5
 	ret	;@007F6
-L007F7:	mov	bp, ds	;@007F7
+; HAS_DATA_LIST: zero flag when the symbol AX has no data list (+0Ah).
+HAS_DATA_LIST:	mov	bp, ds	;@007F7
 	mov	ds, ax	;@007F9
 	cmp	word ptr ds:[0Ah], 0	;@007FB
 	mov	ds, bp	;@00800
@@ -2961,13 +2972,15 @@ IS_MACRO_WITH_BODY:	mov	bp, ds	;@00877
 	dec	al	;@008A9
 	pop	ax	;@008AB
 	ret	;@008AC
-L008AD:	mov	byte ptr es:[11h], bl	;@008AD
+; MAKE_GLOBAL: the symbol ES declared GLOBAL with the kind BL and type AX, in the current segment.
+MAKE_GLOBAL:	mov	byte ptr es:[11h], bl	;@008AD
 	mov	word ptr es:[1Ch], ax	;@008B2
 	mov	ax, word ptr ds:[5162h]	;@008B6
 	mov	word ptr es:[0Eh], ax	;@008B9
 	or	byte ptr es:[10h], 40h	;@008BD
 	ret	;@008C3
-L008C4:	xor	bh, bh	;@008C4
+; GLOBAL_TYPE: an undeclared GLOBAL's type and distance (BH from its segment).
+GLOBAL_TYPE:	xor	bh, bh	;@008C4
 	mov	cx, word ptr es:[0Eh]	;@008C6
 	jcxz	@@2	;@008CB
 	push	es	;@008CD
@@ -3097,7 +3110,9 @@ MACRO_STORE_LINE:	mov	bx, si	;@0099B
 	mov	word ptr es:[di], bx	;@00A09
 	mov	byte ptr es:[di+2], dl	;@00A0C
 @@7:	ret	;@00A10
-L00A11:	mov	bh, byte ptr es:[7]	;@00A11
+; CHECK_STRUC_MEMBER_NAME, DEFINE_STRUC_MEMBER: a structure member's name must be new or a
+; member (kind 4); make it one at the location counter.
+CHECK_STRUC_MEMBER_NAME:	mov	bh, byte ptr es:[7]	;@00A11
 	and	bh, 3Fh	;@00A16
 	je	@@1	;@00A19
 	cmp	bh, 4	;@00A1B
@@ -3106,7 +3121,7 @@ L00A11:	mov	bh, byte ptr es:[7]	;@00A11
 @@1:	mov	bh, 1	;@00A21
 	jmp	CHECK_RESERVED_WORD	;@00A23
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00A26
-L00A29:	or	bl, 20h	;@00A29
+DEFINE_STRUC_MEMBER:	or	bl, 20h	;@00A29
 	mov	ax, word ptr ds:[5154h]	;@00A2C
 	mov	dx, word ptr ds:[5156h]	;@00A2F
 	test	byte ptr es:[7], 3Fh	;@00A33
@@ -3131,7 +3146,8 @@ L00A29:	or	bl, 20h	;@00A29
 	mov	word ptr es:[10h], ax	;@00A77
 	mov	word ptr es:[12h], dx	;@00A7B
 	ret	;@00A80
-L00A81:	mov	ax, word ptr es:[10h]	;@00A81
+; STRUC_MEMBER_FIELDS: the member ES's offset DX:AX, kind BL, type CX.
+STRUC_MEMBER_FIELDS:	mov	ax, word ptr es:[10h]	;@00A81
 	mov	dx, word ptr es:[12h]	;@00A85
 	mov	bl, byte ptr es:[0Eh]	;@00A8A
 	mov	cx, word ptr es:[1Ch]	;@00A8F
@@ -3145,7 +3161,9 @@ CHECK_FIELD_NAME:	mov	bh, byte ptr es:[7]	;@00A95
 @@1:	mov	bh, 1	;@00AA5
 	jmp	CHECK_RESERVED_WORD	;@00AA7
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00AAA
-L00AAD:	test	byte ptr es:[7], 3Fh	;@00AAD
+; DEFINE_RECORD_FIELD_2: a record field defined (its shift DL, width DH, record AX), or checked to
+; be the same again.
+DEFINE_RECORD_FIELD_2:	test	byte ptr es:[7], 3Fh	;@00AAD
 	je	@@2	;@00AB3
 	test	byte ptr ds:[38D7h], 0Ch	;@00AB5
 	jne	@@3	;@00ABA
@@ -3164,7 +3182,8 @@ L00AAD:	test	byte ptr es:[7], 3Fh	;@00AAD
 	mov	byte ptr es:[0Eh], dh	;@00AE5
 	mov	word ptr es:[10h], ax	;@00AEA
 	ret	;@00AEE
-L00AEF:	push	es	;@00AEF
+; RECORD_FIELD_SHIFT: DX:AX = the field ES's shift within its record.
+RECORD_FIELD_SHIFT:	push	es	;@00AEF
 	mov	es, word ptr es:[10h]	;@00AF0
 	mov	al, byte ptr es:[8]	;@00AF5
 	pop	es	;@00AF9
@@ -3259,7 +3278,8 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	call	far ptr NEW_OBJ_RECORD_FIELD	;@00BED
 	pop	si	;@00BF2
 	ret	;@00BF3
-L00BF4:	call	SYMBOL_DATA	;@00BF4
+; RECORD_DEFAULT_VALUE: DX:AX = the record's default value, its fields' defaults put together.
+RECORD_DEFAULT_VALUE:	call	SYMBOL_DATA	;@00BF4
 	mov	es, ax	;@00BF7
 	xor	ax, ax	;@00BF9
 	xor	dx, dx	;@00BFB
@@ -3299,7 +3319,8 @@ L00BF4:	call	SYMBOL_DATA	;@00BF4
 	pop	cx	;@00C42
 	jmp	@@1	;@00C43
 @@4:	ret	;@00C45
-L00C46:	call	SYMBOL_DATA	;@00C46
+; STRUC_DEFAULT_INFO: a structure's data handle (AX), kind BL and size BP, if it has data.
+STRUC_DEFAULT_INFO:	call	SYMBOL_DATA	;@00C46
 	mov	es, ax	;@00C49
 	test	byte ptr es:[6], 1	;@00C4B
 	je	@@1	;@00C51
@@ -3357,7 +3378,9 @@ STRUC_TYPE_INDEX:	call	SYMBOL_DATA	;@00CD9
 	test	byte ptr es:[6], 1	;@00CDE
 	mov	ax, word ptr es:[8]	;@00CE4
 	ret	;@00CE8
-L00CE9:	push	cx	;@00CE9
+; ADD_RECORD_FIELD, ADD_STRUC_MEMBER: the field (or member) linked into its record's (structure's)
+; data list.
+ADD_RECORD_FIELD:	push	cx	;@00CE9
 	push	di	;@00CEA
 	mov	dx, ax	;@00CEB
 	mov	di, 0Ah	;@00CED
@@ -3387,7 +3410,7 @@ L00CE9:	push	cx	;@00CE9
 	ret	;@00D36
 @@4:	mov	cx, 1017h	;@00D37
 	jmp	ERROR_REPORT	;@00D3A
-L00D3D:	or	bl, 20h	;@00D3D
+ADD_STRUC_MEMBER:	or	bl, 20h	;@00D3D
 	push	ax	;@00D40
 	push	bx	;@00D41
 	push	dx	;@00D42
@@ -3434,7 +3457,8 @@ L00D3D:	or	bl, 20h	;@00D3D
 	ret	;@00DB5
 @@3:	mov	cx, 1017h	;@00DB6
 	jmp	ERROR_REPORT	;@00DB9
-L00DBC:	push	ax	;@00DBC
+; FIND_STRUC_MEMBER: the member DI of the structure AX, if it has one.
+FIND_STRUC_MEMBER:	push	ax	;@00DBC
 	call	SYMBOL_DATA	;@00DBD
 	pop	di	;@00DC0
 	mov	es, ax	;@00DC1
@@ -3459,7 +3483,10 @@ L00DBC:	push	ax	;@00DBC
 	xor	dx, dx	;@00E00
 	and	bl, bl	;@00E02
 @@3:	ret	;@00E04
-L00E05:	call	SYMBOL_DATA	;@00E05
+; FOR_EACH_STRUC_MEMBER, FOR_EACH_RECORD_FIELD: the routine SI called for each member of the
+; structure ES (its offset DX:AX, kind BL, size CX), or each field of the record ES (its shift CL
+; and width CH).
+FOR_EACH_STRUC_MEMBER:	call	SYMBOL_DATA	;@00E05
 	mov	es, ax	;@00E08
 	mov	cx, word ptr es:[0Ah]	;@00E0A
 @@1:	jcxz	@@2	;@00E0F
@@ -3476,7 +3503,7 @@ L00E05:	call	SYMBOL_DATA	;@00E05
 	pop	cx	;@00E34
 	jmp	@@1	;@00E35
 @@2:	ret	;@00E37
-L00E38:	call	SYMBOL_DATA	;@00E38
+FOR_EACH_RECORD_FIELD:	call	SYMBOL_DATA	;@00E38
 	mov	es, ax	;@00E3B
 	mov	bl, byte ptr es:[8]	;@00E3D
 	mov	cx, word ptr es:[0Ah]	;@00E42
@@ -3614,7 +3641,9 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	pop	es	;@00FC0
 	mov	word ptr es:[0Eh], ax	;@00FC1
 	ret	;@00FC5
-L00FC6:	test	byte ptr ds:[38D7h], 0Fh	;@00FC6
+; LABEL_DEFINED_HERE: in a later pass, whether the label ES was defined at this very place in the
+; source (zero flag), comparing its recorded source positions with the current one.
+LABEL_DEFINED_HERE:	test	byte ptr ds:[38D7h], 0Fh	;@00FC6
 	jne	@@2	;@00FCB
 	mov	ax, word ptr es:[10h]	;@00FCD
 	push	es	;@00FD1
@@ -3830,7 +3859,8 @@ SET_SYMBOL_LOCATION:	mov	word ptr es:[0Eh], cx	;@011FB
 	call	L05363	;@01234
 	pop	es	;@01237
 	jne	ERROR_CS_UNREACHABLE	;@01238
-L0123A:	mov	word ptr es:[14h], ax	;@0123A
+; SET_SYMBOL_FRAME: the symbol ES's frame fields (+14h, +16h) := AX, BX.
+SET_SYMBOL_FRAME:	mov	word ptr es:[14h], ax	;@0123A
 	mov	word ptr es:[16h], bx	;@0123E
 ; DEFINE_HERE_RET: return: a jump island placed after DEFINE_HERE.
 DEFINE_HERE_RET:	ret	;@01243
@@ -3841,11 +3871,13 @@ ERROR_CS_UNREACHABLE:	test	byte ptr es:[7], 10h	;@01244
 	mov	cx, 5Dh	;@0124D
 	call	ERROR_REPORT	;@01250
 	pop	bx	;@01253
-	jmp	L0123A	;@01254
+	jmp	SET_SYMBOL_FRAME	;@01254
 @@1:	xor	ax, ax	;@01256
 	xor	bx, bx	;@01258
-	jmp	L0123A	;@0125A
-L0125C:	mov	bl, byte ptr es:[7]	;@0125C
+	jmp	SET_SYMBOL_FRAME	;@0125A
+; SET_SYMBOL_TYPE: the symbol ES's address (+14h) and type (+18h) set (the address only for kinds
+; below 7 or from 0Ah).
+SET_SYMBOL_TYPE:	mov	bl, byte ptr es:[7]	;@0125C
 	and	bl, 0Fh	;@01261
 	cmp	bl, 7	;@01264
 	jb	@@1	;@01267
@@ -3856,7 +3888,9 @@ L0125C:	mov	bl, byte ptr es:[7]	;@0125C
 @@2:	mov	word ptr es:[18h], cx	;@01277
 	mov	word ptr es:[1Ah], di	;@0127C
 	ret	;@01281
-L01282:	test	byte ptr es:[7], 10h	;@01282
+; LABEL_LOCATION: the label ES's segment SI, frame DI (its group in MASM mode), offset DX:AX and
+; type BH.
+LABEL_LOCATION:	test	byte ptr es:[7], 10h	;@01282
 	jne	@@7	;@01288
 	mov	si, word ptr es:[0Eh]	;@0128A
 	mov	di, si	;@0128F
@@ -4109,7 +4143,8 @@ OUTERMOST_SEGMENT:	mov	al, byte ptr es:[7]	;@0150E
 	jmp	OUTERMOST_SEGMENT	;@0152A
 @@1:	mov	ax, es	;@0152C
 	ret	;@0152E
-L0152F:	mov	ax, es	;@0152F
+; SEGMENT_FRAME: CX = the frame of the segment ES: its group in MASM mode, else itself.
+SEGMENT_FRAME:	mov	ax, es	;@0152F
 	test	word ptr ds:[5160h], 1000h	;@01531
 	jne	@@1	;@01537
 	test	byte ptr ds:[516Bh], 1	;@01539
@@ -4260,7 +4295,9 @@ DEFINE_EQU:	mov	di, es	;@01665
 @@L016A9:	or	byte ptr es:[6], 1	;@016A9
 @@L016AF:	mov	word ptr es:[8], bx	;@016AF
 @@L016B4:	ret	;@016B4
-L016B5:	call	SYMBOL_DATA	;@016B5
+; ALIAS_TARGET, TEXT_MACRO_VALUE: an alias's target (AX), and a text macro's text (AX handle, CX
+; length), from the symbol's data block.
+ALIAS_TARGET:	call	SYMBOL_DATA	;@016B5
 	mov	es, ax	;@016B8
 	test	byte ptr es:[6], 1	;@016BA
 	mov	ax, word ptr es:[8]	;@016C0
@@ -4414,7 +4451,7 @@ DEFINE_TEXT_SYMBOL:	push	ax	;@017DC
 	mov	word ptr es:[0Ch], ax	;@01869
 	mov	word ptr es:[0Eh], cx	;@0186D
 @@6:	ret	;@01872
-L01873:	call	SYMBOL_DATA	;@01873
+TEXT_MACRO_VALUE:	call	SYMBOL_DATA	;@01873
 	mov	es, ax	;@01876
 	test	byte ptr es:[6], 1	;@01878
 	je	@@1	;@0187E
@@ -4529,7 +4566,8 @@ L0192E:	push	ax	;@0192E
 @@6:	or	byte ptr es:[6], 1	;@01991
 	mov	di, 8	;@01997
 	jmp	STORE_VALUE	;@0199A
-L0199D:	mov	al, byte ptr es:[7]	;@0199D
+; FRAME_INDEX: AX = the symbol ES's object index (a segment's, a group's, an external's).
+FRAME_INDEX:	mov	al, byte ptr es:[7]	;@0199D
 	test	al, 20h	;@019A1
 	jne	@@3	;@019A3
 	and	al, 1Fh	;@019A5
@@ -4892,7 +4930,7 @@ TEXT_ARGUMENT:	push	si	;@01C52
 	pop	si	;@01CDF
 	mov	di, 420Ch	;@01CE0
 	push	di	;@01CE3
-	call	L0251E	;@01CE4
+	call	MACRO_TEXT_ARGUMENT	;@01CE4
 	pop	bx	;@01CE7
 	mov	cx, di	;@01CE8
 	sub	cx, bx	;@01CEA
@@ -4979,7 +5017,9 @@ NEXT_TOKEN_4:	mov	byte ptr ds:[39B8h], 4	;@01D8D
 	call	NEXT_TOKEN	;@01D92
 	mov	byte ptr ds:[39B8h], 0	;@01D95
 	ret	;@01D9A
-L01D9B:	test	byte ptr ds:[38D7h], 3	;@01D9B
+; DECORATE_PUBLIC_NAME: in the last pass, a public name made in its language's form (a C name gets
+; a leading underscore), as a new handle.
+DECORATE_PUBLIC_NAME:	test	byte ptr ds:[38D7h], 3	;@01D9B
 	jne	@@1	;@01DA0
 	test	word ptr ds:[38C4h], 1	;@01DA2
 	jne	@@2	;@01DA8
@@ -5898,10 +5938,12 @@ MACRO_ARGUMENT:	call	@@7	;@0245C
 	inc	si	;@0250F
 	mov	word ptr ds:[3E0Ah], si	;@02510
 	mov	si, ax	;@02514
-	call	L0251E	;@02516
+	call	MACRO_TEXT_ARGUMENT	;@02516
 	mov	si, word ptr ds:[3E0Ah]	;@02519
 	ret	;@0251D
-L0251E:	push	es	;@0251E
+; MACRO_TEXT_ARGUMENT: a macro argument or text: a text macro's name gives its text, else the
+; text up to the separator.
+MACRO_TEXT_ARGUMENT:	push	es	;@0251E
 	push	bx	;@0251F
 	push	di	;@02520
 	call	NEXT_TOKEN_RAW	;@02521

@@ -60,17 +60,17 @@ DGROUP	group	DATA,BSS
 	extrn	FAR_SYMBOL_NAME:far
 	extrn	FAR_SYMBOL_NAME_TEXT:far
 	extrn	FAR_SYMBOL_KIND:far
-	extrn	L0004A:far
-	extrn	L0004E:far
-	extrn	L00052:far
-	extrn	L00056:far
-	extrn	L0005A:far
-	extrn	L0005E:far
+	extrn	FAR_LABEL_LOCATION:far
+	extrn	FAR_LABEL_DEFINED_HERE:far
+	extrn	FAR_SYMBOL_CURRENT_VALUE:far
+	extrn	FAR_LOAD_EQUATE_VALUE:far
+	extrn	FAR_TEXT_MACRO_VALUE:far
+	extrn	FAR_ALIAS_TARGET:far
 	extrn	FAR_SEGMENT_FIELDS:far
 	extrn	FAR_SEGMENT_LOCATION:far
-	extrn	L0006E:far
-	extrn	L00072:far
-	extrn	FAR_FATAL_FILE_ERROR:far
+	extrn	FAR_FOR_EACH_STRUC_MEMBER:far
+	extrn	FAR_FOR_EACH_RECORD_FIELD:far
+	extrn	FAR_FOR_EACH_SYMBOL:far
 	extrn	FAR_WRITE_OPERAND_TEXT:far
 	extrn	FAR_RESET_OPERANDS:far
 	extrn	RECLAIM_MEMORY:far
@@ -1696,7 +1696,7 @@ COMPARE_SYMBOL_NAMES:	mov	es, ax	;@10890
 	ret	;@108B7
 ; FATAL_XREF_WRITE: the cross-reference file could not be written.
 FATAL_XREF_WRITE:	mov	si, 8Eh	;@108B8
-	call	far ptr FAR_FATAL_FILE_ERROR	;@108BB
+	call	far ptr FAR_FOR_EACH_SYMBOL	;@108BB
 	ret	;@108C0
 ; XREF_NOTE_NAME: a cross-reference entry for the symbol AX (not .TYPE, registers or numbers).
 XREF_NOTE_NAME:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
@@ -1949,7 +1949,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[3996h]	;@10A45
 SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE	;@10B5F
 	mov	es, word ptr ds:[3982h]	;@10B62
 	mov	si, 82h	;@10B66
-	call	far ptr L0006E	;@10B69
+	call	far ptr FAR_FOR_EACH_STRUC_MEMBER	;@10B69
 	ret	;@10B6E
 ; SYMTAB_VALUE_LINE: a symbol-table line with a value (DX:AX), a type (BL), and a size (CX).
 SYMTAB_VALUE_LINE:	mov	word ptr ds:[3976h], ax	;@10B6F
@@ -1969,7 +1969,7 @@ SYMTAB_VALUE_LINE:	mov	word ptr ds:[3976h], ax	;@10B6F
 SYMTAB_RECORD_LINE:	call	SYMTAB_FINISH_LINE	;@10B9A
 	mov	es, word ptr ds:[3982h]	;@10B9D
 	mov	si, 88h	;@10BA1
-	call	far ptr L00072	;@10BA4
+	call	far ptr FAR_FOR_EACH_RECORD_FIELD	;@10BA4
 	ret	;@10BA9
 ; SYMTAB_FIELD_LINE: a record field's line in the symbol table: its width and shift as hex.
 SYMTAB_FIELD_LINE:	mov	word ptr ds:[3976h], cx	;@10BAA
@@ -2018,7 +2018,7 @@ L10BDA:	mov	es, cx	;@10BDA
 @@3:	ret	;@10C1F
 @@4:	mov	word ptr ds:[3986h], di	;@10C20
 	mov	es, word ptr ds:[3982h]	;@10C24
-	call	far ptr L0004A	;@10C28
+	call	far ptr FAR_LABEL_LOCATION	;@10C28
 	mov	word ptr ds:[3976h], ax	;@10C2D
 	mov	word ptr ds:[3978h], dx	;@10C30
 	mov	word ptr ds:[3988h], di	;@10C34
@@ -2184,7 +2184,7 @@ SYMTAB_SEGMENT:	mov	ax, word ptr ds:[3982h]	;@10D5B
 ; "Alias" and its target, "Text" and the text macro's text, "Abs ---- Extern", "Number" and
 ; its value.
 SYMTAB_NEAR:	mov	es, word ptr ds:[3982h]	;@10D77
-	call	far ptr L0004E	;@10D7B
+	call	far ptr FAR_LABEL_DEFINED_HERE	;@10D7B
 	mov	word ptr ds:[3976h], ax	;@10D80
 	mov	word ptr ds:[3978h], dx	;@10D83
 	mov	word ptr ds:[3988h], di	;@10D87
@@ -2199,7 +2199,7 @@ SYMTAB_ALIAS:	mov	si, 597h	;@10DA0
 	call	COPY_STRING	;@10DA3
 	call	BUFFER_ADVANCE	;@10DA6
 	mov	es, word ptr ds:[3982h]	;@10DA9
-	call	far ptr L0005E	;@10DAD
+	call	far ptr FAR_ALIAS_TARGET	;@10DAD
 	mov	es, ax	;@10DB2
 	call	far ptr FAR_SYMBOL_NAME	;@10DB4
 	mov	si, di	;@10DB9
@@ -2215,7 +2215,7 @@ SYMTAB_TEXT:	mov	si, 58Fh	;@10DCC
 	call	COPY_STRING	;@10DCF
 	call	BUFFER_ADVANCE	;@10DD2
 	mov	es, word ptr ds:[3982h]	;@10DD5
-	call	far ptr L0005A	;@10DD9
+	call	far ptr FAR_TEXT_MACRO_VALUE	;@10DD9
 	push	cs	;@10DDE
 	call	HANDLE_ADDRESS	;@10DDF
 	mov	si, di	;@10DE2
@@ -2240,7 +2240,7 @@ SYMTAB_NUMBER:	mov	si, 5FFh	;@10E09
 	call	COPY_STRING	;@10E0C
 	call	BUFFER_ADVANCE	;@10E0F
 	mov	es, word ptr ds:[3982h]	;@10E12
-	call	far ptr L00052	;@10E16
+	call	far ptr FAR_SYMBOL_CURRENT_VALUE	;@10E16
 	je	@@1	;@10E1B
 	mov	es, ax	;@10E1D
 	call	far ptr FAR_WRITE_OPERAND_TEXT	;@10E1F
@@ -2250,7 +2250,7 @@ SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
 	call	COPY_STRING	;@10E2D
 	call	BUFFER_ADVANCE	;@10E30
 	mov	es, word ptr ds:[3982h]	;@10E33
-	call	far ptr L00056	;@10E37
+	call	far ptr FAR_LOAD_EQUATE_VALUE	;@10E37
 	mov	es, ax	;@10E3C
 	call	far ptr FAR_WRITE_OPERAND_TEXT	;@10E3E
 	call	far ptr FAR_RESET_OPERANDS	;@10E43
