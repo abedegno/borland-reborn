@@ -2722,8 +2722,8 @@ CHECK_SIZE_LIMIT:	clc	;@03C14
 	je	@@1	;@03C1D
 	jmp	@@3	;@03C1F
 @@1:	jmp	@@4	;@03C22
-	db	0EBh, 6, 90h	;@03C25
-@@2:	db	3Dh, 0, 0	; cmp ax, 0	;@03C28
+	jmp	@@3	;@03C25	(a forward jmp: TASM writes it short, then a nop)
+@@2:	cmp	ax, 0	;@03C28
 	je	@@4	;@03C2B
 @@3:	stc	;@03C2D
 @@4:	ret	;@03C2E
@@ -4014,8 +4014,8 @@ LOAD_YO_PROGRAM:	push	bx	;@0481E
 	cmp	ax, 0FFFFh	;@048BA
 	jne	@@8	;@048BD
 	jmp	@@11	;@048BF
-	db	0EBh, 9, 90h	;@048C2
-@@8:	db	3Dh, 0, 0	; cmp ax, 0	;@048C5
+	jmp	@@9	;@048C2	(a forward jmp: TASM writes it short, then a nop)
+@@8:	cmp	ax, 0	;@048C5
 	je	@@9	;@048C8
 	jmp	@@19	;@048CA
 @@9:	mov	bx, word ptr es:[111h]	;@048CD

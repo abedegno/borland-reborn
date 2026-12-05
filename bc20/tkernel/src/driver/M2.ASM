@@ -6880,17 +6880,15 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	bx, 1	;@0B0FA
 	push	di	;@0B0FD
 	mov	di, 1163h	;@0B0FE
-	jmp	short @@161+1	;@0B101
-	pop	cx	;@0B103
-	inc	bp	;@0B104
-	push	bx	;@0B105
-@@161:	db	0, 0E8h	; add al, ch	;@0B106
-	push	5FFEh	;@0B108
+	jmp	short	@@161	;@0B101
+	db	'YES', 0	;@0B103
+@@161:	call	@@133	;@0B107
+	pop	di	;@0B10A
 	jne	@@162	;@0B10B
 	jmp	@@181	;@0B10D
 @@162:	push	di	;@0B110
 	mov	di, 1176h	;@0B111
-	jmp	short @@163	;@0B114
+	jmp	short	@@163	;@0B114
 	db	'TRUE', 0	;@0B116
 @@163:	call	@@133	;@0B11B
 	pop	di	;@0B11E
@@ -6898,27 +6896,24 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	jmp	@@181	;@0B121
 @@164:	push	di	;@0B124
 	mov	di, 118Ah	;@0B125
-	jmp	short @@165+1	;@0B128
-	dec	di	;@0B12A
-	dec	si	;@0B12B
-@@165:	db	0, 0E8h	; add al, ch	;@0B12C
-	inc	dx	;@0B12E
-	db	0FEh	;@0B12F
+	jmp	short	@@165	;@0B128
+	db	'ON', 0	;@0B12A
+@@165:	call	@@133	;@0B12D
 	pop	di	;@0B130
 	jne	@@166	;@0B131
 	jmp	@@181	;@0B133
 @@166:	push	di	;@0B136
 	mov	di, 119Ch	;@0B137
-	jmp	short @@167	;@0B13A
-	xor	word ptr [bx+si], ax	;@0B13C
+	jmp	short	@@167	;@0B13A
+	db	'1', 0	;@0B13C
 @@167:	call	@@133	;@0B13E
 	pop	di	;@0B141
 	jne	@@168	;@0B142
 	jmp	@@181	;@0B144
 @@168:	push	di	;@0B147
 	mov	di, 11ADh	;@0B148
-	jmp	short @@169	;@0B14B
-	db	59h, 0	;@0B14D
+	jmp	short	@@169	;@0B14B
+	db	'Y', 0	;@0B14D
 @@169:	call	@@133	;@0B14F
 	pop	di	;@0B152
 	jne	@@170	;@0B153
@@ -6926,17 +6921,15 @@ CHECK_VCACHE:	push	es	;@0A7E4
 @@170:	mov	bx, 0	;@0B158
 	push	di	;@0B15B
 	mov	di, 11C1h	;@0B15C
-	jmp	short @@171+1	;@0B15F
-	dec	si	;@0B161
-	dec	di	;@0B162
-@@171:	db	0, 0E8h	; add al, ch	;@0B163
-	or	di, si	;@0B165
+	jmp	short	@@171	;@0B15F
+	db	'NO', 0	;@0B161
+@@171:	call	@@133	;@0B164
 	pop	di	;@0B167
 	jne	@@172	;@0B168
 	jmp	@@181	;@0B16A
 @@172:	push	di	;@0B16D
 	mov	di, 11D3h	;@0B16E
-	jmp	short @@173	;@0B171
+	jmp	short	@@173	;@0B171
 	db	'FALSE', 0	;@0B173
 @@173:	call	@@133	;@0B179
 	pop	di	;@0B17C
@@ -6944,29 +6937,26 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	jmp	@@181	;@0B17F
 @@174:	push	di	;@0B182
 	mov	di, 11E8h	;@0B183
-	jmp	short @@175+1	;@0B186
-	dec	di	;@0B188
-	inc	si	;@0B189
-	inc	si	;@0B18A
-@@175:	db	0, 0E8h	; add al, ch	;@0B18B
-	jcxz	@@175+1	;@0B18D
+	jmp	short	@@175	;@0B186
+	db	'OFF', 0	;@0B188
+@@175:	call	@@133	;@0B18C
 	pop	di	;@0B18F
 	jne	@@176	;@0B190
 	jmp	@@181	;@0B192
 @@176:	push	di	;@0B195
 	mov	di, 11FBh	;@0B196
-	jmp	short @@177	;@0B199
-	xor	byte ptr [bx+si], al	;@0B19B
+	jmp	short	@@177	;@0B199
+	db	'0', 0	;@0B19B
 @@177:	call	@@133	;@0B19D
 	pop	di	;@0B1A0
 	jne	@@178	;@0B1A1
 	jmp	@@181	;@0B1A3
 @@178:	push	di	;@0B1A6
 	mov	di, 120Ch	;@0B1A7
-	jmp	short @@179+1	;@0B1AA
-	dec	si	;@0B1AC
-@@179:	db	0, 0E8h	; add al, ch	;@0B1AD
-	sar	bp, 5Fh	;@0B1AF
+	jmp	short	@@179	;@0B1AA
+	db	'N', 0	;@0B1AC
+@@179:	call	@@133	;@0B1AE
+	pop	di	;@0B1B1
 	jne	@@180	;@0B1B2
 	jmp	@@181	;@0B1B4
 @@180:	push	ax	;@0B1B7
