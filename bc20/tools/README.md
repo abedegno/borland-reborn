@@ -23,6 +23,12 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
 - [libscan.py](libscan.py): finds the library modules an executable was linked with, and
   their public names by address.
 - [fbcheck.py](fbcheck.py): checks that every instruction left as bytes is one TASM cannot write (see below).
+- [rawdecode.py](rawdecode.py), [rawfix.py](rawfix.py), [lstcheck.py](lstcheck.py): decode a
+  hand-edited draft's remaining bytes in place, from entry points found in its tables (an IDT,
+  jump tables, far entry tables), with LLVM's llvm-mc instead of capstone; rawfix.py puts back
+  as bytes every decoded line TASM rejects or writes differently, by lstcheck.py's comparison of
+  the listing with the original. Used on TKERNEL, whose sources the generator can no longer
+  regenerate.
 - [matchstarts.py](matchstarts.py): carries a decoded draft's instruction starts, with its names,
   over to another build of the same program (TASM.EXE to TASMX, TLINK.EXE to TLINKX.OVY).
 
