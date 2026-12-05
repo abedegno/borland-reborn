@@ -8299,7 +8299,7 @@ L04BDE:	mov	byte ptr ds:[55EDh], ah	;@04BDE
 @@7:	cmp	al, 52h	;@04C26
 	jne	@@8	;@04C28
 	mov	bl, 14h	;@04C2A
-	call	L04F84	;@04C2C
+	call	CHECK_HEX_LENGTH_LONG	;@04C2C
 	jmp	short @@10	;@04C2F
 @@8:	inc	cx	;@04C31
 	call	FIND_DOT	;@04C32
@@ -8343,7 +8343,7 @@ L04C43:	mov	byte ptr ds:[55EDh], ah	;@04C43
 @@8:	cmp	al, 52h	;@04C8B
 	jne	@@9	;@04C8D
 	mov	bl, 10h	;@04C8F
-	call	L04F84	;@04C91
+	call	CHECK_HEX_LENGTH_LONG	;@04C91
 	jmp	short @@10	;@04C94
 @@9:	inc	cx	;@04C96
 	call	FIND_DOT	;@04C97
@@ -8418,7 +8418,7 @@ L04CF2:	mov	byte ptr ds:[55EDh], ah	;@04CF2
 	jmp	short @@10	;@04D35
 @@8:	cmp	al, 52h	;@04D37
 	jne	@@9	;@04D39
-	call	L0525D	;@04D3B
+	call	CHECK_HEX_LENGTH	;@04D3B
 	jmp	short @@10	;@04D3E
 @@9:	inc	cx	;@04D40
 	call	FIND_DOT	;@04D41
@@ -8686,7 +8686,7 @@ L04F31:	add	di, cx	;@04F31
 	je	@@7	;@04F7F
 	jmp	@@5	;@04F81
 @@10:	ret	;@04F83
-L04F84:	mov	al, byte ptr es:[di]	;@04F84
+CHECK_HEX_LENGTH_LONG:	mov	al, byte ptr es:[di]	;@04F84
 	cmp	al, 30h	;@04F87
 	jne	@@1	;@04F89
 	inc	bl	;@04F8B
@@ -8815,7 +8815,7 @@ REAL_TO_DOUBLE:	call	L0511E	;@050B6
 	mov	si, bx	;@050BA
 	mov	cx, 4	;@050BC
 	mov	ax, 200h	;@050BF
-	call	L055FF	;@050C2
+	call	REAL_ROUND	;@050C2
 	pop	si	;@050C5
 	mov	ax, word ptr [bx+1]	;@050C6
 	mov	word ptr [bx], ax	;@050C9
@@ -8950,7 +8950,7 @@ L0511E:	mov	dx, 4	;@0511E
 	sub	dx, 403Eh	;@051F7
 	push	dx	;@051FB
 	mov	bx, 53DEh	;@051FC
-	call	L05577	;@051FF
+	call	REAL_NORMALIZE	;@051FF
 	pop	dx	;@05202
 	jb	@@15	;@05203
 	cmp	byte ptr ds:[55EDh], 0	;@05205
@@ -8991,7 +8991,7 @@ L0522B:	mov	bx, 53DEh	;@0522B
 	call	L0352C	;@05256
 	pop	dx	;@05259
 @@4:	jmp	L05469	;@0525A
-L0525D:	mov	bl, 8	;@0525D
+CHECK_HEX_LENGTH:	mov	bl, 8	;@0525D
 	mov	al, byte ptr es:[di]	;@0525F
 	cmp	al, 30h	;@05262
 	jne	@@1	;@05264
@@ -9065,7 +9065,7 @@ REAL_TO_FLOAT:	call	L0511E	;@052F4
 	add	si, 4	;@052FA
 	mov	cx, 2	;@052FD
 	mov	ax, 80h	;@05300
-	call	L055FF	;@05303
+	call	REAL_ROUND	;@05303
 	pop	si	;@05306
 	mov	ax, word ptr [bx+6]	;@05307
 	mov	word ptr [bx+1], ax	;@0530A
@@ -9354,7 +9354,7 @@ L05530:	test	dh, 80h	;@05530
 	loop	@@2	;@05573
 	clc	;@05575
 @@4:	ret	;@05576
-L05577:	mov	dx, 4	;@05577
+REAL_NORMALIZE:	mov	dx, 4	;@05577
 	mov	cx, 40h	;@0557A
 @@1:	test	byte ptr [bx+7], 80h	;@0557D
 	jne	@@2	;@05581
@@ -9410,7 +9410,7 @@ REAL_MULTIPLY:	push	bx	;@0559A
 	push	si	;@055E7
 	push	di	;@055E8
 	mov	bx, di	;@055E9
-	call	L05577	;@055EB
+	call	REAL_NORMALIZE	;@055EB
 	pop	di	;@055EE
 	pop	si	;@055EF
 	pop	bx	;@055F0
@@ -9420,7 +9420,7 @@ REAL_MULTIPLY:	push	bx	;@0559A
 	and	al, 80h	;@055F9
 	or	byte ptr [di+9], al	;@055FB
 @@2:	ret	;@055FE
-L055FF:	add	word ptr [si], ax	;@055FF
+REAL_ROUND:	add	word ptr [si], ax	;@055FF
 @@1:	jae	@@3	;@05601
 	dec	cx	;@05603
 	jcxz	@@2	;@05604
