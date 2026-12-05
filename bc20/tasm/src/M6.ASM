@@ -250,7 +250,7 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_STRUC_MEMBER:far
 	extrn	NEW_OBJ_STRUC_TYPE:far
 	extrn	NEW_OBJ_UNION_TYPE:far
-	extrn	L1238A:far
+	extrn	STREAM_NOTE_LINE:far
 	extrn	OBJ_DATA_FIXUP:far
 	extrn	OBJ_DATA_FIXUP_6:far
 	extrn	OBJ_DATA_FIXUP_7:far
@@ -258,18 +258,18 @@ DGROUP	group	DATA,BSS
 	extrn	OBJ_DATA_FIXUP_4:far
 	extrn	OBJ_DATA_FIXUP_5:far
 	extrn	OBJ_DATA_ENTRY_1:far
-	extrn	L12502:far
+	extrn	STREAM_NOTE_QDEBUG_LINE:far
 	extrn	NEW_OBJ_DOSSEG:far
 	extrn	NEW_OBJ_INCLUDELIB:far
 	extrn	NEW_OBJ_DEPENDENCY:far
 	extrn	NEW_OBJ_MODULE:far
 	extrn	NEW_OBJ_EXTERN:far
-	extrn	L12708:far
-	extrn	L1272B:far
-	extrn	L12744:far
+	extrn	NEW_OBJ_LOCALS:far
+	extrn	NEW_OBJ_LOCALS_2:far
+	extrn	NEW_OBJ_LOCALS_3:far
 	extrn	NEW_OBJ_MODEND:far
-	extrn	L12778:far
-	extrn	L12787:far
+	extrn	FLUSH_ALL_SEGMENTS:far
+	extrn	FLUSH_ALL_SEGMENTS_2:far
 	extrn	L12790:far
 	extrn	L127BF:far
 	extrn	L1281F:far
@@ -283,7 +283,7 @@ DGROUP	group	DATA,BSS
 	extrn	OBJ_NEXT_PASS:far
 	extrn	OBJ_FREE_POOL:far
 	extrn	WRITE_OBJECT_MODULE:far
-	extrn	L12E56:far
+	extrn	FAR_OBJ_FILE_DONE:far
 	extrn	DATA_START:byte
 	extrn	IS_TEXT_MACRO:near
 	extrn	NOTE_UNDEFINED_REF:near
@@ -442,7 +442,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	call	far ptr ADDRESS_HANDLE	;@0354A
 	pop	bp	;@0354F
 	pop	di	;@03550
-	call	far ptr L12708	;@03551
+	call	far ptr NEW_OBJ_LOCALS	;@03551
 	pop	si	;@03556
 	ret	;@03557
 L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
@@ -474,7 +474,7 @@ L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
 	call	far ptr ADDRESS_HANDLE	;@0359D
 	pop	di	;@035A2
 	mov	bp, bx	;@035A3
-	call	far ptr L1272B	;@035A5
+	call	far ptr NEW_OBJ_LOCALS_2	;@035A5
 	pop	si	;@035AA
 	ret	;@035AB
 XREF_DEF_IF_LISTING:	test	byte ptr ds:[38D7h], 10h	;@035AC
@@ -505,7 +505,7 @@ L035C9:	mov	ax, es	;@035C9
 @@1:	call	SYMBOL_NAME	;@035E0
 	call	far ptr ADDRESS_HANDLE	;@035E3
 	mov	bp, bx	;@035E8
-	call	far ptr L12744	;@035EA
+	call	far ptr NEW_OBJ_LOCALS_3	;@035EA
 	ret	;@035EF
 ; XREF_NOTE_USE, XREF_NOTE_DEF, XREF_DEF_IF_LISTING: in the listing pass, note a use (or the
 ; definition) of the symbol ES for the cross-reference.
@@ -689,7 +689,7 @@ L03747:	test	byte ptr ds:[38D7h], 3	;@03747
 	mov	bx, word ptr ds:[5154h]	;@03785
 	mov	dx, word ptr ds:[5156h]	;@03789
 	push	si	;@0378D
-	call	far ptr L1238A	;@0378E
+	call	far ptr STREAM_NOTE_LINE	;@0378E
 	pop	si	;@03793
 	mov	ax, word ptr ds:[5188h]	;@03794
 	jmp	STORE_EMITTED	;@03797
@@ -1112,7 +1112,7 @@ NOTE_QDEBUG_LINE:	test	byte ptr ds:[38D7h], 3	;@03BA4
 	mov	bx, word ptr ds:[5154h]	;@03BBE
 	mov	dx, word ptr ds:[5156h]	;@03BC2
 	push	si	;@03BC6
-	call	far ptr L12502	;@03BC7
+	call	far ptr STREAM_NOTE_QDEBUG_LINE	;@03BC7
 	pop	si	;@03BCC
 @@1:	ret	;@03BCD
 ; NOTE_DEPENDENCY, NOTE_MODULE: in the last pass, the object items for a source file's
@@ -19035,7 +19035,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	ret	;@0F104
 @@1:	cmp	byte ptr ds:[58B8h], 0	;@0F105
 	je	@@2	;@0F10A
-	call	far ptr L12E56	;@0F10C
+	call	far ptr FAR_OBJ_FILE_DONE	;@0F10C
 @@2:	cmp	byte ptr ds:[58B7h], 0	;@0F111
 	je	@@3	;@0F116
 	call	far ptr LIST_CLOSE	;@0F118
@@ -19089,7 +19089,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	call	CHECK_OPEN_BLOCKS	;@0F1B3
 @@8:	or	byte ptr ds:[38D7h], 2	;@0F1B6
 	call	near ptr L00351	;@0F1BB
-	call	far ptr L12778	;@0F1BE
+	call	far ptr FLUSH_ALL_SEGMENTS	;@0F1BE
 	call	far ptr ERRORS_REWIND	;@0F1C3
 	mov	byte ptr ds:[38D8h], 0	;@0F1C8
 	cmp	byte ptr ds:[38DEh], 0	;@0F1CD
@@ -19100,7 +19100,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	call	L04304	;@0F1DF
 	pop	word ptr ds:[515Eh]	;@0F1E2
 	pop	word ptr ds:[5152h]	;@0F1E6
-	call	far ptr L12787	;@0F1EA
+	call	far ptr FLUSH_ALL_SEGMENTS_2	;@0F1EA
 	cmp	byte ptr ds:[38DDh], 0	;@0F1EF
 	je	@@10	;@0F1F4
 	call	far ptr OBJ_NEXT_PASS	;@0F1F6
@@ -19122,7 +19122,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	call	XREF_WRITE_FAILED	;@0F232
 	and	byte ptr ds:[38D7h], 0FDh	;@0F235
 	jmp	@@16	;@0F23A
-@@11:	call	far ptr L12787	;@0F23D
+@@11:	call	far ptr FLUSH_ALL_SEGMENTS_2	;@0F23D
 	test	word ptr ds:[5166h], 80h	;@0F242
 	je	@@12	;@0F248
 	mov	cx, 808Bh	;@0F24A
@@ -19149,9 +19149,9 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 @@14:	mov	dx, word ptr ds:[58A8h]	;@0F298
 	call	L044CB	;@0F29C
 	or	byte ptr ds:[38D7h], 2	;@0F29F
-	call	far ptr L12778	;@0F2A4
+	call	far ptr FLUSH_ALL_SEGMENTS	;@0F2A4
 	mov	byte ptr ds:[38D8h], 0	;@0F2A9
-	call	far ptr L12787	;@0F2AE
+	call	far ptr FLUSH_ALL_SEGMENTS_2	;@0F2AE
 	test	byte ptr ds:[38D7h], 10h	;@0F2B3
 	je	@@15	;@0F2B8
 	call	far ptr LIST_TABLES	;@0F2BA

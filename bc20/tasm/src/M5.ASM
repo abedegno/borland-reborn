@@ -52,15 +52,15 @@ DGROUP	group	DATA,BSS
 	public	WRITE_PUBDEF
 	public	WRITE_LPUBDEF
 	public	WRITE_LIDATA_BEGIN
-	public	L14315
-	public	L14330
-	public	L14358
-	public	L1437B
+	public	WRITE_LIDATA_REPEAT
+	public	WRITE_LIDATA_BYTES
+	public	WRITE_LIDATA_ZEROS
+	public	END_LIDATA_RECORD
 	public	WRITE_LEDATA_BEGIN
 	public	LEDATA_PUT_BYTES
 	public	WRITE_LEDATA_END
-	public	L143BF
-	public	L143D4
+	public	LIDATA_HEADER_SIZES
+	public	WRITE_FIXUP
 	public	WRITE_MODEND
 	extrn	MUL_32_RESULT:near
 	extrn	RECLAIM_MEMORY:far
@@ -1235,7 +1235,7 @@ L142FE:	call	OMF_PUT_INDEX	;@142FE
 	mov	word ptr ds:[5026h], di	;@1430F
 	pop	es	;@14313
 	ret	;@14314
-L14315:	mov	bx, es	;@14315
+WRITE_LIDATA_REPEAT:	mov	bx, es	;@14315
 	les	di, dword ptr ds:[5026h]	;@14317
 	stosw	;@1431B
 	cmp	byte ptr ds:[5044h], 0	;@1431C
@@ -1247,7 +1247,10 @@ L14315:	mov	bx, es	;@14315
 	mov	word ptr ds:[5026h], di	;@14329
 	mov	es, bx	;@1432D
 	ret	;@1432F
-L14330:	mov	dx, ds	;@14330
+; WRITE_LIDATA_BYTES, WRITE_LIDATA_ZEROS, WRITE_LIDATA_REPEAT, END_LIDATA_RECORD: an LIDATA record's
+; parts: a block of CL data bytes (repeated once), of CL zeros, a repeat count DX:AX over CX
+; blocks, and the record's end.
+WRITE_LIDATA_BYTES:	mov	dx, ds	;@14330
 	mov	bx, es	;@14332
 	les	di, dword ptr ds:[5026h]	;@14334
 	mov	ds, bx	;@14338
@@ -1265,7 +1268,7 @@ L14330:	mov	dx, ds	;@14330
 	mov	word ptr ds:[5026h], di	;@14351
 	mov	es, bx	;@14355
 	ret	;@14357
-L14358:	mov	bx, es	;@14358
+WRITE_LIDATA_ZEROS:	mov	bx, es	;@14358
 	les	di, dword ptr ds:[5026h]	;@1435A
 	mov	ax, 1	;@1435E
 	stosw	;@14361
@@ -1281,7 +1284,7 @@ L14358:	mov	bx, es	;@14358
 	mov	word ptr ds:[5026h], di	;@14374
 	mov	es, bx	;@14378
 	ret	;@1437A
-L1437B:	push	es	;@1437B
+END_LIDATA_RECORD:	push	es	;@1437B
 	les	di, dword ptr ds:[5026h]	;@1437C
 	call	OMF_END_RECORD	;@14380
 	pop	es	;@14383
@@ -1312,7 +1315,9 @@ LEDATA_PUT_BYTES:	add	di, word ptr ss:[503Eh]	;@143B0
 	ret	;@143B7
 WRITE_LEDATA_END:	add	di, word ptr ds:[503Eh]	;@143B8
 	jmp	OMF_END_RECORD	;@143BC
-L143BF:	cmp	byte ptr ds:[5044h], 0	;@143BF
+; LIDATA_HEADER_SIZES: BX, AX = a repeat block's header sizes (5 and 4, or 7 and 6 with 32-bit
+; counts).
+LIDATA_HEADER_SIZES:	cmp	byte ptr ds:[5044h], 0	;@143BF
 	jne	@@1	;@143C4
 	mov	bx, 5	;@143C6
 	mov	ax, 4	;@143C9
@@ -1320,7 +1325,8 @@ L143BF:	cmp	byte ptr ds:[5044h], 0	;@143BF
 @@1:	mov	bx, 7	;@143CD
 	mov	ax, 6	;@143D0
 	ret	;@143D3
-L143D4:	push	di	;@143D4
+; WRITE_FIXUP: one fixup subrecord of the pending FIXUPP record (a new record when it does not fit).
+WRITE_FIXUP:	push	di	;@143D4
 	cmp	byte ptr ds:[5021h], 0	;@143D5
 	je	@@11	;@143DA
 	mov	al, dl	;@143DC

@@ -250,7 +250,7 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_GROUP:far
 	extrn	NEW_OBJ_SEGMENT:far
 	extrn	NEW_OBJ_EXTERN:far
-	extrn	L126A5:far
+	extrn	NEW_OBJ_COMM:far
 	extrn	NEW_OBJ_PUBLIC:far
 	extrn	NEW_OBJ_PUBLIC_REF:far
 	extrn	NEW_OBJ_PUBLICDLL:far
@@ -260,8 +260,8 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_NEAR32_PTR_TYPE:far
 	extrn	NEW_OBJ_FAR32_PTR_TYPE:far
 	extrn	NEW_TYPE_INDEXES:far
-	extrn	L12C89:far
-	extrn	L12CC4:far
+	extrn	GROUP_ADD_SEGMENT:far
+	extrn	FAR_FREE_OBJ_CHILDREN:far
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
@@ -3319,7 +3319,7 @@ STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 	je	@@1	;@00CB9
 	push	es	;@00CBB
 	push	ax	;@00CBC
-	call	far ptr L12CC4	;@00CBD
+	call	far ptr FAR_FREE_OBJ_CHILDREN	;@00CBD
 	pop	ax	;@00CC2
 	pop	es	;@00CC3
 @@1:	ret	;@00CC4
@@ -3712,7 +3712,7 @@ DEFINE_COMM_SYMBOL:	mov	word ptr es:[18h], cx	;@010C7
 	mov	bx, word ptr es:[18h]	;@01109
 	mov	dx, word ptr es:[1Ah]	;@0110E
 	pop	bp	;@01113
-	call	far ptr L126A5	;@01114
+	call	far ptr NEW_OBJ_COMM	;@01114
 	pop	es	;@01119
 	mov	cx, word ptr ds:[5162h]	;@0111A
 	and	cx, cx	;@0111E
@@ -4012,7 +4012,7 @@ DEFINE_SEGMENT:	test	bl, 2	;@01374
 	push	si	;@01465
 	mov	es, ax	;@01466
 	mov	ax, word ptr es:[0Eh]	;@01468
-	call	far ptr L12C89	;@0146C
+	call	far ptr GROUP_ADD_SEGMENT	;@0146C
 	pop	si	;@01471
 	pop	es	;@01472
 @@10:	mov	ax, word ptr ds:[515Eh]	;@01473
@@ -4057,7 +4057,7 @@ ADD_TO_GROUP:	mov	bh, byte ptr es:[7]	;@0148E
 	mov	es, word ptr es:[10h]	;@014E2
 	mov	ax, word ptr es:[0Eh]	;@014E7
 	push	si	;@014EB
-	call	far ptr L12C89	;@014EC
+	call	far ptr GROUP_ADD_SEGMENT	;@014EC
 	pop	si	;@014F1
 	pop	es	;@014F2
 	xor	al, al	;@014F3

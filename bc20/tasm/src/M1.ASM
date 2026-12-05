@@ -67,7 +67,7 @@ DGROUP	group	DATA,BSS
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-L00000:	call	far ptr L14BEF	;@00000
+L00000:	call	far ptr WRITE_OUT_LINE	;@00000
 	ret	;@00005
 ; FAR_HEAP_INIT, FAR_ASSEMBLE, FAR_ADD_INCLUDE_PATH, FAR_ASSEMBLE_LINE: far entries for M1's start-up
 ; code (each keeps the stack at [38BAh] for a fatal error's return).
@@ -154,7 +154,7 @@ FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
 	call	REPORT_ERRORS	;@0F9BE
 	clc	;@0F9C1
 	retf	;@0F9C2
-	call	far ptr L148D1	;@0F9C3
+	call	far ptr PRINT_MESSAGE_LINE	;@0F9C3
 	ret
 	db	0
 ; HEAP_INIT: TASM's heap: one free block (AX, CX paragraphs), no handle tables yet.
@@ -293,8 +293,9 @@ PRINT_TOTALS:	call	L1460B	;@1459C
 	ret	;@145F4
 ; FATAL_OUT_OF_MEMORY: "**Fatal** Out of memory", and stop.
 FATAL_OUT_OF_MEMORY:	mov	dx, 322h	;@145F5
-L145F8:	call	PRINT	;@145F8
-L145FB:	mov	byte ptr ds:[1Dh], 2	;@145FB
+; PRINT_AND_FAIL, EXIT_FAILURE: the message DX printed; exit code 2, and the exit.
+PRINT_AND_FAIL:	call	PRINT	;@145F8
+EXIT_FAILURE:	mov	byte ptr ds:[1Dh], 2	;@145FB
 ; EXIT_PROGRAM: give back the vectors TASM took, and exit with the worst error level ([1Dh]).
 EXIT_PROGRAM:	call	RESTORE_INT18	;@14600
 	mov	al, byte ptr ds:[1Dh]	;@14603
@@ -333,7 +334,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	pop	es	;@14665
 	pop	di	;@14666
 	push	si	;@14667
-	call	L14A0C	;@14668
+	call	FATAL_EXIT_MESSAGE	;@14668
 	mov	al, 2	;@1466B
 	call	NOTE_EXIT_CODE	;@1466D
 	stc	;@14670
@@ -402,7 +403,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	pop	es	;@1471A
 	mov	byte ptr ds:[36DBh], 1	;@1471B
 	jae	@@10	;@14720
-	call	L14A0C	;@14722
+	call	FATAL_EXIT_MESSAGE	;@14722
 	mov	al, 2	;@14725
 	call	NOTE_EXIT_CODE	;@14727
 	stc	;@1472A
@@ -463,7 +464,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	call	PRINT	;@147A2
 	mov	dx, 1BAh	;@147A5
 	call	PRINT	;@147A8
-	call	L14A0C	;@147AB
+	call	FATAL_EXIT_MESSAGE	;@147AB
 	mov	dx, 0F2h	;@147AE
 	call	PRINT	;@147B1
 	stc	;@147B4
@@ -488,7 +489,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	cmp	byte ptr ds:[36DAh], 1	;@147ED
 	jne	@@18	;@147F2
 	call	PRINT_BANNER	;@147F4
-	call	L14A0C	;@147F7
+	call	FATAL_EXIT_MESSAGE	;@147F7
 	inc	word ptr ds:[9Eh]	;@147FA
 @@18:	test	word ptr ds:[96h], 2	;@147FE
 	je	@@19	;@14804
@@ -564,7 +565,8 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 @@28:	mov	dx, 1B5h	;@148CA
 	call	PRINT	;@148CD
 	ret	;@148D0
-L148D1:	push	es	;@148D1
+; PRINT_MESSAGE_LINE: the banner (once), the message BX expanded, a new line.
+PRINT_MESSAGE_LINE:	push	es	;@148D1
 	push	ds	;@148D2
 	pop	es	;@148D3
 	push	cx	;@148D4
@@ -747,7 +749,8 @@ NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[1Dh]	;@14A02
 	jbe	@@1	;@14A06
 	mov	byte ptr ds:[1Dh], al	;@14A08
 @@1:	ret	;@14A0B
-L14A0C:	push	ss	;@14A0C
+; FATAL_EXIT_MESSAGE: the fatal error [38D6h]'s message (the table at 1BEh); exit code 2.
+FATAL_EXIT_MESSAGE:	push	ss	;@14A0C
 	pop	es	;@14A0D
 	mov	al, byte ptr ss:[38D6h]	;@14A0E
 	cmp	al, 0Eh	;@14A12
@@ -841,7 +844,8 @@ BREAK_EXIT:	push	ax	;@14BD4
 	call	far ptr FAR_ASSEMBLE_DONE	;@14BE2
 @@L14BE7:	mov	byte ptr ds:[1Dh], 3	;@14BE7
 	jmp	EXIT_PROGRAM	;@14BEC
-L14BEF:	mov	dx, bx	;@14BEF
+; WRITE_OUT_LINE: DI-1 characters at BX written to the standard output, then a new line (%OUT).
+WRITE_OUT_LINE:	mov	dx, bx	;@14BEF
 	mov	bx, 1	;@14BF1
 	mov	ax, ds	;@14BF4
 	mov	cx, di	;@14BF6
@@ -968,7 +972,7 @@ start:	cld	;@15217
 @@6:	call	PRINT_BANNER	;@152F6
 	mov	dx, 6A0h	;@152F9
 	call	PRINT_CS	;@152FC
-	jmp	L145FB	;@152FF
+	jmp	EXIT_FAILURE	;@152FF
 ; TO_LOWER: AL in lower case.
 TO_LOWER:	cmp	al, 41h	;@15302
 	jb	@@1	;@15304
@@ -1832,7 +1836,7 @@ ERROR_RESPONSE_FILE:	push	ds	;@15AB9
 	mov	dx, 370Dh	;@15AC1
 	call	PRINT	;@15AC4
 	mov	dx, 0F2h	;@15AC7
-	jmp	L145F8	;@15ACA
+	jmp	PRINT_AND_FAIL	;@15ACA
 ; READ_RESPONSE_BLOCK, END_RESPONSE_FILE: the next 200h bytes of the @file read; at its end the
 ; file closed and the command line taken up again.
 READ_RESPONSE_BLOCK:	mov	dx, 460Eh	;@15ACD
