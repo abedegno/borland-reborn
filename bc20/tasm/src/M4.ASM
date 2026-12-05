@@ -93,7 +93,7 @@ DGROUP	group	DATA,BSS
 	extrn	CLEAR_PENDING_RECORD:near
 	extrn	L13C9F:near
 	extrn	FLUSH_PENDING_RECORD:near
-	extrn	L13D39:near
+	extrn	WRITE_HEX_BYTES:near
 	extrn	WRITE_BEGIN_SCOPE:near
 	extrn	WRITE_END_SCOPE_3:near
 	extrn	WRITE_LOCALS:near
@@ -1342,7 +1342,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	jne	@@4	;@12E1C
 	call	WRITE_PASS_SEPARATOR	;@12E1E
 @@4:	call	OBJ_WRITE_DEBUG	;@12E21
-	call	L13173	;@12E24
+	call	WRITE_DEBUG_STREAMS	;@12E24
 	call	L1306E	;@12E27
 	mov	al, 15h	;@12E2A
 	mov	bx, 3B3Eh	;@12E2C
@@ -1653,13 +1653,15 @@ L130D0:	mov	byte ptr ds:[5009h], 0FFh	;@130D0
 	mov	ax, word ptr es:[si+0Ah]	;@1315D
 	mov	word ptr ds:[5004h], ax	;@13161
 	add	si, 0Ch	;@13164
-@@5:	call	L13375	;@13167
+@@5:	call	WRITE_LINE_ENTRY	;@13167
 	pop	cx	;@1316A
 	cmp	si, cx	;@1316B
 	je	@@6	;@1316D
 	jmp	@@1	;@1316F
 @@6:	ret	;@13172
-L13173:	call	CLEAR_PENDING_RECORD	;@13173
+; WRITE_DEBUG_STREAMS: the debug entries the ?DEBUG directives recorded (object items of kind 5),
+; each written by its handler in the table at DGROUP:1A70h.
+WRITE_DEBUG_STREAMS:	call	CLEAR_PENDING_RECORD	;@13173
 	mov	byte ptr ds:[5006h], 0	;@13176
 	mov	cx, word ptr ds:[4FE8h]	;@1317B
 @@1:	jcxz	@@3	;@1317F
@@ -1668,7 +1670,7 @@ L13173:	call	CLEAR_PENDING_RECORD	;@13173
 	je	@@4	;@13189
 @@2:	mov	cx, word ptr es:[2]	;@1318B
 	jmp	@@1	;@13190
-@@3:	jmp	L13333	;@13192
+@@3:	jmp	END_LINE_RECORD	;@13192
 @@4:	mov	si, 8	;@13195
 @@5:	mov	cx, word ptr es:[6]	;@13198
 	cmp	si, cx	;@1319D
@@ -1678,24 +1680,28 @@ L13173:	call	CLEAR_PENDING_RECORD	;@13173
 	shl	bx, 1	;@131A6
 	call	word ptr [bx+1A70h]	;@131A8
 	jmp	@@5	;@131AC
-L131AE:	call	L13347	;@131AE
+; STREAM_COMMENT, STREAM_COMMENT_END: entries 0 and 1: a ?DEBUG C record's bytes (given in hex
+; text) added to the pending record; the record ended.
+STREAM_COMMENT:	call	END_LINES	;@131AE
 	mov	ax, word ptr es:[si+1]	;@131B1
 	mov	cl, byte ptr es:[si+3]	;@131B5
 	add	si, 4	;@131B9
 	push	si	;@131BC
 	push	es	;@131BD
-	call	L13D39	;@131BE
+	call	WRITE_HEX_BYTES	;@131BE
 	pop	es	;@131C1
 	pop	si	;@131C2
 	ret	;@131C3
-L131C4:	push	si	;@131C4
+STREAM_COMMENT_END:	push	si	;@131C4
 	push	es	;@131C5
 	call	FLUSH_PENDING_RECORD	;@131C6
 	pop	es	;@131C9
 	pop	si	;@131CA
 	add	si, 1	;@131CB
 	jmp	CLEAR_PENDING_RECORD	;@131CE
-L131D1:	push	es	;@131D1
+; STREAM_BEGIN_SCOPE, STREAM_END_SCOPE: entries 4 and 5: a scope's begin (its end found ahead, past
+; nested scopes) and end records.
+STREAM_BEGIN_SCOPE:	push	es	;@131D1
 	push	si	;@131D2
 	xor	cx, cx	;@131D3
 @@1:	mov	al, byte ptr es:[si]	;@131D5
@@ -1705,7 +1711,7 @@ L131D1:	push	es	;@131D1
 	je	@@4	;@131DE
 @@2:	pop	si	;@131E0
 	pop	es	;@131E1
-	call	L13333	;@131E2
+	call	END_LINE_RECORD	;@131E2
 	mov	ax, word ptr es:[si+1]	;@131E5
 	mov	bx, word ptr es:[si+3]	;@131E9
 	mov	dx, word ptr es:[si+5]	;@131ED
@@ -1739,7 +1745,7 @@ L131D1:	push	es	;@131D1
 	jne	@@6	;@13230
 	mov	si, 8	;@13232
 	jmp	@@1	;@13235
-L13237:	call	L13333	;@13237
+STREAM_END_SCOPE:	call	END_LINE_RECORD	;@13237
 	mov	bx, word ptr es:[si+1]	;@1323A
 	mov	dx, word ptr es:[si+3]	;@1323E
 	add	si, 5	;@13242
@@ -1750,7 +1756,8 @@ L13237:	call	L13333	;@13237
 	pop	es	;@1324B
 	mov	byte ptr ds:[5006h], 0	;@1324C
 	jmp	CLEAR_PENDING_RECORD	;@13251
-L13254:	call	L13333	;@13254
+; STREAM_LOCALS, STREAM_LOCALS_2, STREAM_LOCALS_3: entries 6, 7 and 8: local symbols records.
+STREAM_LOCALS:	call	END_LINE_RECORD	;@13254
 	xor	di, di	;@13257
 	mov	cx, word ptr es:[si+7]	;@13259
 	cmp	cx, word ptr es:[si+9]	;@1325D
@@ -1775,7 +1782,7 @@ L13254:	call	L13333	;@13254
 	add	si, 0Fh	;@13294
 	mov	byte ptr ds:[5006h], 0	;@13297
 	jmp	CLEAR_PENDING_RECORD	;@1329C
-L1329F:	call	L13333	;@1329F
+STREAM_LOCALS_2:	call	END_LINE_RECORD	;@1329F
 	push	es	;@132A2
 	mov	bx, word ptr es:[si+6]	;@132A3
 	mov	dx, word ptr es:[si+8]	;@132A7
@@ -1789,7 +1796,7 @@ L1329F:	call	L13333	;@1329F
 	pop	es	;@132BF
 	mov	byte ptr ds:[5006h], 0	;@132C0
 	jmp	CLEAR_PENDING_RECORD	;@132C5
-L132C8:	call	L13333	;@132C8
+STREAM_LOCALS_3:	call	END_LINE_RECORD	;@132C8
 	push	es	;@132CB
 	mov	bp, word ptr es:[si+4]	;@132CC
 	mov	ax, word ptr es:[si+1]	;@132D0
@@ -1801,7 +1808,9 @@ L132C8:	call	L13333	;@132C8
 	pop	es	;@132E0
 	mov	byte ptr ds:[5006h], 0	;@132E1
 	jmp	CLEAR_PENDING_RECORD	;@132E6
-L132E9:	call	L1335E	;@132E9
+; STREAM_LINE, STREAM_LINE_STEP: entries 2 and 3: a line number and its offset (with the file and
+; segment), or a step to the next (line and offset increments), written as a line entry.
+STREAM_LINE:	call	START_LINES	;@132E9
 	mov	ax, word ptr es:[si+1]	;@132EC
 	mov	word ptr ds:[4FFEh], ax	;@132F0
 	mov	ax, word ptr es:[si+3]	;@132F3
@@ -1813,8 +1822,8 @@ L132E9:	call	L1335E	;@132E9
 	mov	ax, word ptr es:[si+9]	;@13308
 	mov	word ptr ds:[5002h], ax	;@1330C
 	add	si, 0Bh	;@1330F
-	jmp	short L13375	;@13312
-L13314:	call	L1335E	;@13314
+	jmp	short WRITE_LINE_ENTRY	;@13312
+STREAM_LINE_STEP:	call	START_LINES	;@13314
 	mov	al, byte ptr es:[si+1]	;@13317
 	xor	ah, ah	;@1331B
 	add	word ptr ds:[5004h], ax	;@1331D
@@ -1822,8 +1831,10 @@ L13314:	call	L1335E	;@13314
 	add	word ptr ds:[5000h], ax	;@13325
 	adc	word ptr ds:[5002h], 0	;@13329
 	add	si, 3	;@1332E
-	jmp	short L13375	;@13331
-L13333:	push	si	;@13333
+	jmp	short WRITE_LINE_ENTRY	;@13331
+; END_LINE_RECORD, END_LINES, START_LINES: the pending record flushed before another kind of
+; record; or ended if it holds line numbers ([5006h]); or a line-number record begun.
+END_LINE_RECORD:	push	si	;@13333
 	push	es	;@13334
 	cmp	byte ptr ds:[5006h], 0	;@13335
 	je	@@1	;@1333A
@@ -1833,7 +1844,7 @@ L13333:	push	si	;@13333
 @@2:	pop	es	;@13344
 	pop	si	;@13345
 	ret	;@13346
-L13347:	cmp	byte ptr ds:[5006h], 0	;@13347
+END_LINES:	cmp	byte ptr ds:[5006h], 0	;@13347
 	je	@@1	;@1334C
 	push	si	;@1334E
 	push	es	;@1334F
@@ -1843,7 +1854,7 @@ L13347:	cmp	byte ptr ds:[5006h], 0	;@13347
 	mov	byte ptr ds:[5006h], 0	;@13355
 	jmp	CLEAR_PENDING_RECORD	;@1335A
 @@1:	ret	;@1335D
-L1335E:	cmp	byte ptr ds:[5006h], 0	;@1335E
+START_LINES:	cmp	byte ptr ds:[5006h], 0	;@1335E
 	jne	@@1	;@13363
 	push	si	;@13365
 	push	es	;@13366
@@ -1853,7 +1864,9 @@ L1335E:	cmp	byte ptr ds:[5006h], 0	;@1335E
 	mov	byte ptr ds:[5006h], 0FFh	;@1336C
 	jmp	CLEAR_PENDING_RECORD	;@13371
 @@1:	ret	;@13374
-L13375:	push	es	;@13375
+; WRITE_LINE_ENTRY: the current line ([5000h] offset, [5004h] line) in the line-number record of
+; segment [4FFCh] (group [4FFEh]).
+WRITE_LINE_ENTRY:	push	es	;@13375
 	push	si	;@13376
 	mov	bx, word ptr ds:[5000h]	;@13377
 	mov	dx, word ptr ds:[5002h]	;@1337B

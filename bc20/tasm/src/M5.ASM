@@ -29,7 +29,7 @@ DGROUP	group	DATA,BSS
 	public	CLEAR_PENDING_RECORD
 	public	L13C9F
 	public	FLUSH_PENDING_RECORD
-	public	L13D39
+	public	WRITE_HEX_BYTES
 	public	WRITE_BEGIN_SCOPE
 	public	WRITE_END_SCOPE_3
 	public	WRITE_LOCALS
@@ -512,14 +512,16 @@ FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[5021h], 0	;@13D2A
 	les	di, dword ptr ds:[5026h]	;@13D31
 	jmp	OMF_END_RECORD	;@13D35
 @@1:	ret	;@13D38
-L13D39:	call	L13D6B	;@13D39
-@@1:	call	L13D5A	;@13D3C
+; WRITE_HEX_BYTES, HEX_DIGIT: hex text (CX characters at AX) as bytes into the pending record;
+; one hex digit's value.
+WRITE_HEX_BYTES:	call	L13D6B	;@13D39
+@@1:	call	HEX_DIGIT	;@13D3C
 	shl	al, 1	;@13D3F
 	shl	al, 1	;@13D41
 	shl	al, 1	;@13D43
 	shl	al, 1	;@13D45
 	mov	ah, al	;@13D47
-	call	L13D5A	;@13D49
+	call	HEX_DIGIT	;@13D49
 	or	al, ah	;@13D4C
 	stosb	;@13D4E
 	loop	@@1	;@13D4F
@@ -527,7 +529,7 @@ L13D39:	call	L13D6B	;@13D39
 	mov	ds, ax	;@13D53
 	mov	word ptr ds:[5026h], di	;@13D55
 	ret	;@13D59
-L13D5A:	lodsb	;@13D5A
+HEX_DIGIT:	lodsb	;@13D5A
 	cmp	al, 39h	;@13D5B
 	ja	@@1	;@13D5D
 	sub	al, 30h	;@13D5F
