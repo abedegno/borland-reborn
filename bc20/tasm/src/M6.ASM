@@ -4150,7 +4150,7 @@ L0594A:	cmp	byte ptr ds:[38D9h], 0	;@0594A
 	and	byte ptr es:[5], 0EFh	;@05962
 	test	byte ptr es:[0], 80h	;@05968
 	jne	@@3	;@0596E
-	call	L07052	;@05970
+	call	INHERIT_OVERRIDE_CHECK	;@05970
 	mov	es, word ptr ds:[55D6h]	;@05973
 	mov	cx, word ptr es:[4]	;@05977
 	and	cx, 8040h	;@0597C
@@ -4181,7 +4181,7 @@ L0594A:	cmp	byte ptr ds:[38D9h], 0	;@0594A
 	mov	word ptr es:[22h], ax	;@059D7
 	mov	word ptr es:[1Eh], ax	;@059DB
 	mov	word ptr es:[20h], ax	;@059DF
-@@4:	call	L07052	;@059E3
+@@4:	call	INHERIT_OVERRIDE_CHECK	;@059E3
 	mov	es, word ptr ds:[55D2h]	;@059E6
 	mov	ax, word ptr es:[0Ah]	;@059EA
 	call	SIZE_FROM_TYPE	;@059EE
@@ -4648,16 +4648,16 @@ EXPR_ADD:	call	SET_OPERANDS	;@05F2B
 	mov	es, word ptr ds:[55D6h]	;@05F79
 	mov	byte ptr es:[0], al	;@05F7D
 	mov	word ptr es:[2], dx	;@05F81
-	call	L0705F	;@05F86
-	call	L07029	;@05F89
+	call	INHERIT_OVERRIDE	;@05F86
+	call	INHERIT_TYPE	;@05F89
 	jmp	short @@6	;@05F8C
 @@3:	test	word ptr ds:[5160h], 1000h	;@05F8E
 	jne	@@2	;@05F94
 	jmp	short @@5	;@05F96
 @@4:	call	ERROR_IF_MEMORY	;@05F98
-@@5:	call	L07052	;@05F9B
-	call	L07014	;@05F9E
-@@6:	call	L06F22	;@05FA1
+@@5:	call	INHERIT_OVERRIDE_CHECK	;@05F9B
+	call	INHERIT_TYPE_CHECK	;@05F9E
+@@6:	call	ADD_REGISTERS	;@05FA1
 	mov	es, word ptr ds:[55D6h]	;@05FA4
 	test	byte ptr es:[4], 4	;@05FA8
 	mov	es, word ptr ds:[55D2h]	;@05FAE
@@ -4707,8 +4707,8 @@ EXPR_SUB:	call	SET_OPERANDS	;@06031
 	call	NEED_SCALAR	;@06040
 	call	CHECK_OPERAND_SIZE	;@06043
 	call	ERROR_IF_MEMORY	;@06046
-	call	L07052	;@06049
-	call	L07014	;@0604C
+	call	INHERIT_OVERRIDE_CHECK	;@06049
+	call	INHERIT_TYPE_CHECK	;@0604C
 	mov	es, word ptr ds:[55D6h]	;@0604F
 	test	word ptr ds:[5160h], 1000h	;@06053
 	jne	@@1	;@06059
@@ -4731,8 +4731,8 @@ EXPR_SUB:	call	SET_OPERANDS	;@06031
 	test	word ptr ds:[5160h], 1000h	;@06091
 	je	@@4	;@06097
 	call	CHECK_NO_REGISTERS_2	;@06099
-@@4:	call	L0705F	;@0609C
-	call	L07029	;@0609F
+@@4:	call	INHERIT_OVERRIDE	;@0609C
+	call	INHERIT_TYPE	;@0609F
 	mov	es, word ptr ds:[55D2h]	;@060A2
 	mov	al, byte ptr es:[0]	;@060A6
 	mov	dx, word ptr es:[2]	;@060AA
@@ -4753,7 +4753,7 @@ EXPR_SUB:	call	SET_OPERANDS	;@06031
 	mov	word ptr es:[1Eh], ax	;@060E5
 	mov	word ptr es:[2], ax	;@060E9
 	mov	byte ptr es:[0], 0	;@060ED
-@@7:	call	L06F22	;@060F3
+@@7:	call	ADD_REGISTERS	;@060F3
 	mov	es, word ptr ds:[55D6h]	;@060F6
 	mov	al, byte ptr es:[1]	;@060FA
 	and	al, 7	;@060FE
@@ -4872,7 +4872,7 @@ EXPR_SUB:	call	SET_OPERANDS	;@06031
 ; EXPR_MUL, EXPR_DIV, EXPR_MOD: the product, quotient or remainder of the operands at [55D2h]
 ; and [55D6h] (plain numbers only).
 EXPR_MUL:	call	SET_OPERANDS	;@06280
-	call	L07052	;@06283
+	call	INHERIT_OVERRIDE_CHECK	;@06283
 	mov	es, word ptr ds:[55D2h]	;@06286
 	call	NEED_SCALAR	;@0628A
 	mov	es, word ptr ds:[55D6h]	;@0628D
@@ -5704,14 +5704,14 @@ SET_OPERANDS:	mov	word ptr ds:[55D2h], ax	;@06CA1
 	je	@@1	;@06CC4
 	mov	word ptr es:[6], ax	;@06CC6
 @@1:	jmp	RESOLVE_OPERAND	;@06CCA
-L06CCD:	call	L07014	;@06CCD
+L06CCD:	call	INHERIT_TYPE_CHECK	;@06CCD
 RIGHT_OPERAND_OK:	mov	es, word ptr ds:[55D6h]	;@06CD0
 	xor	al, al	;@06CD4
 	ret	;@06CD6
 ; SCALAR_OPERANDS, SCALAR_LEFT, SCALAR_LEFT_2: both operands (or the left one) must be plain
 ; numbers of a word or less.
 SCALAR_OPERANDS:	call	SET_OPERANDS	;@06CD7
-	call	L07052	;@06CDA
+	call	INHERIT_OVERRIDE_CHECK	;@06CDA
 	mov	es, word ptr ds:[55D2h]	;@06CDD
 	call	NEED_SCALAR	;@06CE1
 	call	CHECK_OPERAND_SIZE	;@06CE4
@@ -5912,7 +5912,9 @@ NOTE_UNDEFINED:	test	byte ptr ds:[38D7h], 0Bh	;@06EE3
 	mov	cx, 102Bh	;@06F17
 	mov	di, word ptr es:[6]	;@06F1A
 	jmp	ERROR_REPORT_IF	;@06F1F
-L06F22:	mov	es, word ptr ds:[55D2h]	;@06F22
+; ADD_REGISTERS: the registers of two operands added together (base and index): "Too many
+; registers in expression", "Too many register multipliers in expression".
+ADD_REGISTERS:	mov	es, word ptr ds:[55D2h]	;@06F22
 	mov	al, byte ptr es:[4]	;@06F26
 	mov	es, word ptr ds:[55D6h]	;@06F2A
 	mov	ah, byte ptr es:[4]	;@06F2E
@@ -5979,13 +5981,15 @@ L06F22:	mov	es, word ptr ds:[55D2h]	;@06F22
 @@7:	mov	ax, ss	;@0700F
 	mov	ds, ax	;@07011
 	ret	;@07013
-L07014:	mov	es, word ptr ds:[55D6h]	;@07014
+; INHERIT_TYPE_CHECK, INHERIT_TYPE: a binary operator's result takes the left operand's type
+; (+1Ch, +25h) when the right one has none.
+INHERIT_TYPE_CHECK:	mov	es, word ptr ds:[55D6h]	;@07014
 	test	byte ptr es:[0], 80h	;@07018
 	jne	NOTE_UNDEFINED_RET	;@0701E
 	test	byte ptr es:[5], 40h	;@07020
-	je	L07029	;@07026
+	je	INHERIT_TYPE	;@07026
 	ret	;@07028
-L07029:	mov	es, word ptr ds:[55D2h]	;@07029
+INHERIT_TYPE:	mov	es, word ptr ds:[55D2h]	;@07029
 	test	byte ptr es:[5], 40h	;@0702D
 	je	NOTE_UNDEFINED_RET	;@07033
 	mov	bl, byte ptr es:[25h]	;@07035
@@ -5996,11 +6000,12 @@ L07029:	mov	es, word ptr ds:[55D2h]	;@07029
 	or	byte ptr es:[5], 40h	;@0704B
 ; NOTE_UNDEFINED_RET: return: a jump island placed after NOTE_UNDEFINED.
 NOTE_UNDEFINED_RET:	ret	;@07051
-L07052:	mov	es, word ptr ds:[55D6h]	;@07052
+; INHERIT_OVERRIDE_CHECK, INHERIT_OVERRIDE: the same for a segment override (+1Eh to +22h).
+INHERIT_OVERRIDE_CHECK:	mov	es, word ptr ds:[55D6h]	;@07052
 	test	byte ptr es:[5], 20h	;@07056
-	je	L0705F	;@0705C
+	je	INHERIT_OVERRIDE	;@0705C
 	ret	;@0705E
-L0705F:	mov	es, word ptr ds:[55D2h]	;@0705F
+INHERIT_OVERRIDE:	mov	es, word ptr ds:[55D2h]	;@0705F
 	test	byte ptr es:[5], 20h	;@07063
 	je	@@1	;@07069
 	mov	ax, word ptr es:[1Eh]	;@0706B
