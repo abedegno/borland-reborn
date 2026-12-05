@@ -161,7 +161,7 @@ DGROUP	group	DATA,BSS
 	public	DOS_DELETE
 	public	FIND_FIRST
 	public	FIND_NEXT
-	public	L11344
+	public	INCLUDE_PATHS_INIT
 	public	ADD_INCLUDE_PATH
 	public	FIND_INCLUDE
 	public	SOURCE_INIT
@@ -172,8 +172,8 @@ DGROUP	group	DATA,BSS
 	public	L115E0
 	public	L1160D
 	public	L11631
-	public	L1164A
-	public	L1168C
+	public	CLOSE_ALL_SOURCES
+	public	FAR_SOURCE_DEPTH
 	public	L11694
 	public	SOURCE_FILE_LINE
 	public	SOURCE_CONTEXT_NAME
@@ -494,7 +494,8 @@ FIND_COMMON:	int	21h	;@1132C
 	rep movsw	;@11340
 	popf	;@11342
 	retf	;@11343
-L11344:	xor	ax, ax	;@11344
+; INCLUDE_PATHS_INIT: no include paths yet ([4E3Ah], [4E3Ch]).
+INCLUDE_PATHS_INIT:	xor	ax, ax	;@11344
 	mov	word ptr ds:[4E3Ah], ax	;@11346
 	mov	word ptr ds:[4E3Ch], ax	;@11349
 	retf	;@1134C
@@ -836,10 +837,11 @@ L11631:	mov	dx, word ptr ds:[4ED4h]	;@11631
 	retf	;@11647
 @@1:	stc	;@11648
 	retf	;@11649
-L1164A:	cmp	word ptr ds:[4EC2h], 0	;@1164A
+; CLOSE_ALL_SOURCES: every open source file closed (CLOSE_LRU_FILE until none is left).
+CLOSE_ALL_SOURCES:	cmp	word ptr ds:[4EC2h], 0	;@1164A
 	je	@@1	;@1164F
 	call	CLOSE_LRU_FILE	;@11651
-	jmp	L1164A	;@11654
+	jmp	CLOSE_ALL_SOURCES	;@11654
 @@1:	mov	cx, word ptr ds:[4EBAh]	;@11656
 @@2:	jcxz	@@3	;@1165A
 	mov	es, cx	;@1165C
@@ -847,10 +849,11 @@ L1164A:	cmp	word ptr ds:[4EC2h], 0	;@1164A
 	mov	cx, word ptr es:[0Ah]	;@11661
 	jmp	@@2	;@11666
 @@3:	retf	;@11668
-L11669:	mov	es, word ptr ds:[4EB6h]	;@11669
+; FAR_READ_CURRENT_LINE: the current source's next line read (READ_LINE, again while it asks).
+FAR_READ_CURRENT_LINE:	mov	es, word ptr ds:[4EB6h]	;@11669
 	mov	ax, word ptr es:[0Eh]	;@1166D
 	call	READ_LINE	;@11671
-	jb	L11669	;@11674
+	jb	FAR_READ_CURRENT_LINE	;@11674
 	retf	;@11676
 L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
 	mov	es, ax	;@1167A
@@ -860,7 +863,8 @@ L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
 	call	READ_LINE	;@11686
 	jb	L11677	;@11689
 	retf	;@1168B
-L1168C:	mov	es, word ptr ds:[4EB6h]	;@1168C
+; FAR_SOURCE_DEPTH: a far entry for SOURCE_DEPTH on the current source.
+FAR_SOURCE_DEPTH:	mov	es, word ptr ds:[4EB6h]	;@1168C
 	call	SOURCE_DEPTH	;@11690
 	retf	;@11693
 L11694:	mov	word ptr es:[16h], ax	;@11694
@@ -916,7 +920,7 @@ L116DD:	mov	es, dx	;@116DD
 	jcxz	@@3	;@1171D
 	push	dx	;@1171F
 @@2:	push	cx	;@11720
-	call	L11938	;@11721
+	call	FIND_LINE_END	;@11721
 	pop	cx	;@11724
 	loop	@@2	;@11725
 	pop	dx	;@11727
@@ -1085,7 +1089,7 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	je	@@3	;@1188E
 @@10:	push	cx	;@11890
 	push	dx	;@11891
-	call	L1194F	;@11892
+	call	NEXT_TEXT_BLOCK	;@11892
 	pop	dx	;@11895
 	pop	cx	;@11896
 	jb	@@13	;@11897
@@ -1156,7 +1160,9 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	pop	es	;@11935
 	pop	si	;@11936
 	pop	ds	;@11937
-L11938:	mov	cx, word ptr ds:[4]	;@11938
+; FIND_LINE_END, NEXT_TEXT_BLOCK: the end of the line at DS:SI in a text block (its line feed);
+; or the next block of a chained text.
+FIND_LINE_END:	mov	cx, word ptr ds:[4]	;@11938
 	sub	cx, si	;@1193C
 	je	@@2	;@1193E
 	mov	ah, 0Ah	;@11940
@@ -1164,10 +1170,10 @@ L11938:	mov	cx, word ptr ds:[4]	;@11938
 	cmp	al, ah	;@11943
 	loopne	@@1	;@11945
 	je	@@3	;@11947
-@@2:	call	L1194F	;@11949
-	jae	L11938	;@1194C
+@@2:	call	NEXT_TEXT_BLOCK	;@11949
+	jae	FIND_LINE_END	;@1194C
 @@3:	ret	;@1194E
-L1194F:	mov	cx, word ptr ds:[0]	;@1194F
+NEXT_TEXT_BLOCK:	mov	cx, word ptr ds:[0]	;@1194F
 	jcxz	@@1	;@11953
 	mov	ds, cx	;@11955
 	mov	si, 6	;@11957
@@ -6038,7 +6044,7 @@ CONTINUE_LINE:	mov	di, si	;@02697
 	mov	cx, 3E0Ah	;@0269E
 	sub	cx, di	;@026A1
 	push	di	;@026A3
-	call	far ptr L11669	;@026A4
+	call	far ptr FAR_READ_CURRENT_LINE	;@026A4
 	pop	bx	;@026A9
 	test	byte ptr ds:[38D7h], 1	;@026AA
 	jne	@@1	;@026AF

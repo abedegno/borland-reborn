@@ -646,7 +646,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	call	SET_BUFFER_WIDTHS	;@0FF91
 	mov	si, 56Fh	;@0FF94
 	call	@@4	;@0FF97
-	call	L10F66	;@0FF9A
+	call	LIST_ERROR_COUNTS	;@0FF9A
 	cmp	byte ptr ds:[399Ah], 0	;@0FF9D
 	je	@@3	;@0FFA2
 	call	LIST_TOP_OF_PAGE	;@0FFA4
@@ -2346,12 +2346,14 @@ SYMTAB_START:	mov	es, word ptr ds:[3962h]	;@10EFB
 	mov	bx, 391Ah	;@10F5F
 	call	BUFFER_CLEAR	;@10F62
 	ret	;@10F65
-L10F66:	mov	byte ptr ds:[399Ah], 0	;@10F66
+; LIST_ERROR_COUNTS: the error and warning counts written to the listing.
+LIST_ERROR_COUNTS:	mov	byte ptr ds:[399Ah], 0	;@10F66
 	mov	si, 15C3h	;@10F6B
 	push	cs	;@10F6E
 	call	REPORT_ERRORS	;@10F6F
 	ret	;@10F72
-L10F73:	mov	byte ptr ds:[399Ah], 1	;@10F73
+; LIST_MESSAGE_LINE: the message BX expanded on a line of its own in the listing.
+LIST_MESSAGE_LINE:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	mov	si, bx	;@10F78
 	mov	bx, 391Ah	;@10F7A
 	call	BUFFER_POINTER	;@10F7D

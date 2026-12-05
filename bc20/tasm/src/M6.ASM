@@ -225,7 +225,7 @@ DGROUP	group	DATA,BSS
 	extrn	GET_TIME:far
 	extrn	GET_DATE:far
 	extrn	DOS_DELETE:far
-	extrn	L11344:far
+	extrn	INCLUDE_PATHS_INIT:far
 	extrn	ADD_INCLUDE_PATH:far
 	extrn	FIND_INCLUDE:far
 	extrn	SOURCE_INIT:far
@@ -236,8 +236,8 @@ DGROUP	group	DATA,BSS
 	extrn	L115E0:far
 	extrn	L1160D:far
 	extrn	L11631:far
-	extrn	L1164A:far
-	extrn	L1168C:far
+	extrn	CLOSE_ALL_SOURCES:far
+	extrn	FAR_SOURCE_DEPTH:far
 	extrn	SOURCE_FILE_LINE:far
 	extrn	SOURCE_CONTEXT_NAME:far
 	extrn	L11751:far
@@ -18854,7 +18854,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	L0F435	;@0F016
 	mov	si, 20A0h	;@0F019
 	call	L0F435	;@0F01C
-@@1:	call	far ptr L11344	;@0F01F
+@@1:	call	far ptr INCLUDE_PATHS_INIT	;@0F01F
 	call	far ptr SOURCE_INIT	;@0F024
 	call	far ptr SYMBOLS_INIT	;@0F029
 	call	L042BC	;@0F02E
@@ -18892,7 +18892,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 ; ASSEMBLE_DONE: after assembling: the divide hook given back, the tables freed.
 ASSEMBLE_DONE:	call	UNHOOK_DIVIDE	;@0F093
 	call	far ptr FREE_HASH_TABLE	;@0F096
-	call	far ptr L1164A	;@0F09B
+	call	far ptr CLOSE_ALL_SOURCES	;@0F09B
 	ret	;@0F0A0
 ; RECLAIM_MEMORY, FREE_ALL_POOLS: when the heap runs out, give back the pools' unused space (one
 ; at a time, or all).
@@ -19326,14 +19326,14 @@ NEXT_LINE:	test	byte ptr ds:[38D7h], 10h	;@0F557
 	cmp	dl, 1	;@0F5A2
 	jne	@@4	;@0F5A5
 	call	far ptr LIST_TEXT	;@0F5A7
-	call	far ptr L1168C	;@0F5AC
+	call	far ptr FAR_SOURCE_DEPTH	;@0F5AC
 	call	far ptr LIST_DEPTH	;@0F5B1
 	test	word ptr ds:[5198h], 8	;@0F5B6
 	jne	@@5	;@0F5BC
 	call	far ptr UNLIST_LINE	;@0F5BE
 	ret	;@0F5C3
 @@4:	call	far ptr LIST_TEXT	;@0F5C4
-	call	far ptr L1168C	;@0F5C9
+	call	far ptr FAR_SOURCE_DEPTH	;@0F5C9
 	and	ax, ax	;@0F5CE
 	je	@@5	;@0F5D0
 	call	far ptr LIST_DEPTH	;@0F5D2
