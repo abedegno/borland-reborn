@@ -68,27 +68,27 @@ DGROUP	group	DATA,BSS
 	extrn	L00575:near
 	extrn	L005B9:near
 	extrn	L005FD:near
-	extrn	L0065F:near
+	extrn	NOTE_UNDEFINED_REF_3:near
 	extrn	NOT_A_NAME:near
 	extrn	NOT_A_NAME_2:near
 	extrn	NAME_SYMBOL:near
-	extrn	L006C2:near
+	extrn	SYMBOL_IS_GLOBAL:near
 	extrn	L006CE:near
 	extrn	MARK_SEGMENT_USED:near
 	extrn	SEGMENT_USED:near
-	extrn	L006EC:near
-	extrn	L006F5:near
-	extrn	L00713:near
+	extrn	SEGMENT_BYTE_ALIGNED:near
+	extrn	SEGMENT_WORD_ALIGNED:near
+	extrn	SEGMENT_PARA_ALIGNED:near
 	extrn	L0072A:near
 	extrn	SEGMENT_USE32_FLAG:near
 	extrn	IS_SEGMENT:near
 	extrn	L0076E:near
 	extrn	L007A1:near
 	extrn	L007F7:near
-	extrn	L0080F:near
+	extrn	IS_REGISTER_SYMBOL:near
 	extrn	IS_RECORD:near
 	extrn	IS_RECORD_OR_STRUC:near
-	extrn	L00877:near
+	extrn	PURGE_IF_MACRO:near
 	extrn	L008AD:near
 	extrn	L008C4:near
 	extrn	CHECK_MACRO_NAME:near
@@ -286,15 +286,15 @@ DGROUP	group	DATA,BSS
 	extrn	L12E56:far
 	extrn	DATA_START:byte
 	extrn	IS_TEXT_MACRO:near
-	extrn	L00641:near
+	extrn	NOTE_UNDEFINED_REF:near
 	extrn	STRUCTURE_SIZE:near
 	extrn	NEXT_TOKEN_4:near
 	extrn	DEFINE_EQU:near
 	extrn	CHECK_ALIAS_NAME:near
 	extrn	DEFINE_NUMERIC_EQUATE:near
 	extrn	CHECK_EQUATE_NAME:near
-	extrn	L00803:near
-	extrn	L00702:near
+	extrn	SYMBOL_REDEFINABLE:near
+	extrn	SEGMENT_DWORD_ALIGNED:near
 	extrn	L010C7:near
 	extrn	L00E38:near
 
@@ -4416,7 +4416,7 @@ L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	test	byte ptr es:[4], 40h	;@05C6C
 	je	@@8	;@05C72
 	mov	ax, word ptr es:[0Eh]	;@05C74
-	call	L0080F	;@05C78
+	call	IS_REGISTER_SYMBOL	;@05C78
 	je	@@9	;@05C7B
 	mov	es, word ptr ds:[55D6h]	;@05C7D
 	mov	word ptr es:[14h], 0	;@05C81
@@ -5920,7 +5920,7 @@ NOTE_UNDEFINED:	test	byte ptr ds:[38D7h], 0Bh	;@06EE3
 @@1:	ret	;@06EF6
 @@2:	push	es	;@06EF7
 	mov	es, word ptr es:[6]	;@06EF8
-	call	L0065F	;@06EFD
+	call	NOTE_UNDEFINED_REF_3	;@06EFD
 	pop	es	;@06F00
 	ret	;@06F01
 @@3:	test	byte ptr ds:[38D7h], 8	;@06F02
@@ -6133,7 +6133,7 @@ L07176:	test	byte ptr es:[0], 80h	;@07176
 ASSUME_NOTHING_FS_GS:	mov	ax, word ptr ds:[55DCh]	;@071B7
 	add	ax, 54h	;@071BA
 	mov	cx, 2	;@071BD
-@@1:	call	L0080F	;@071C0
+@@1:	call	IS_REGISTER_SYMBOL	;@071C0
 	je	@@2	;@071C3
 	call	ASSUME_NOTHING_REG	;@071C5
 @@2:	add	ax, 2	;@071C8
@@ -10493,7 +10493,7 @@ L0A021:	push	cx	;@0A021
 	mov	cx, 4	;@0A08D
 @@4:	mov	bx, 5642h	;@0A090
 @@5:	mov	ax, word ptr [bx]	;@0A093
-	call	L0080F	;@0A095
+	call	IS_REGISTER_SYMBOL	;@0A095
 	jne	@@8	;@0A098
 	push	bx	;@0A09A
 	push	cx	;@0A09B
@@ -10545,7 +10545,7 @@ L0A021:	push	cx	;@0A021
 	mov	cx, 4	;@0A10D
 @@12:	mov	bx, 5642h	;@0A110
 @@13:	mov	ax, word ptr [bx]	;@0A113
-	call	L0080F	;@0A115
+	call	IS_REGISTER_SYMBOL	;@0A115
 	jne	@@17	;@0A118
 	push	bx	;@0A11A
 	push	cx	;@0A11B
@@ -15771,13 +15771,13 @@ L0D1E0:	call	ERROR_REPORT	;@0D1E0
 L0D1E6:	jmp	TOKENIZE_REST	;@0D1E6
 	pop	cx	;@0D1E9
 L0D1EA:	jmp	END_OF_STATEMENT	;@0D1EA
-L0D1ED:	call	L006EC	;@0D1ED
+L0D1ED:	call	SEGMENT_BYTE_ALIGNED	;@0D1ED
 	jmp	short L0D1FF	;@0D1F0
-L0D1F2:	call	L006F5	;@0D1F2
+L0D1F2:	call	SEGMENT_WORD_ALIGNED	;@0D1F2
 	jmp	short L0D1FF	;@0D1F5
-	call	L00702	;@0D1F7
+	call	SEGMENT_DWORD_ALIGNED	;@0D1F7
 	jmp	short L0D1FF	;@0D1FA
-L0D1FC:	call	L00713	;@0D1FC
+L0D1FC:	call	SEGMENT_PARA_ALIGNED	;@0D1FC
 L0D1FF:	jne	@@1	;@0D1FF
 	call	WARN_ALIGNMENT	;@0D201
 @@1:	pop	cx	;@0D204
@@ -16908,7 +16908,7 @@ GLOBAL_ITEM:	call	L0EDD5	;@0DC46
 	xor	al, al	;@0DC7C
 @@2:	ret	;@0DC7E
 @@3:	mov	ax, word ptr ds:[56C6h]	;@0DC7F
-	call	L006C2	;@0DC82
+	call	SYMBOL_IS_GLOBAL	;@0DC82
 	je	@@10	;@0DC85
 @@4:	jmp	EXTRN_ITEM	;@0DC87
 @@5:	test	bh, 20h	;@0DC8A
@@ -17028,7 +17028,7 @@ ASSUME_ITEM:	call	NEXT_TOKEN	;@0DD5D
 	push	ax	;@0DDA5
 	call	NEW_OPERAND	;@0DDA6
 	pop	ax	;@0DDA9
-@@5:	call	L0080F	;@0DDAA
+@@5:	call	IS_REGISTER_SYMBOL	;@0DDAA
 	je	@@6	;@0DDAD
 	mov	cx, 63h	;@0DDAF
 	call	ERROR_REPORT	;@0DDB2
@@ -17059,7 +17059,7 @@ DIR_PURGE:	call	DIRECTIVE_START	;@0DDBE
 	add	si, 2	;@0DDEE
 	mov	es, ax	;@0DDF1
 	push	es	;@0DDF3
-	call	L00877	;@0DDF4
+	call	PURGE_IF_MACRO	;@0DDF4
 	pop	es	;@0DDF7
 	jne	@@6	;@0DDF8
 	call	CHECK_MACRO_NAME	;@0DDFA
@@ -17686,7 +17686,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E410
 	je	@@L0E460	;@0E43F
 	test	word ptr ds:[5160h], 4000h	;@0E441
 	jne	@@L0E44E	;@0E447
-	call	L00803	;@0E449
+	call	SYMBOL_REDEFINABLE	;@0E449
 	jne	@@L0E469	;@0E44C
 @@L0E44E:	add	si, 2	;@0E44E
 	pop	dx	;@0E451
@@ -19409,7 +19409,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	jmp	near ptr RECORD_INIT_VALUE+4Dh	;@0F68D
 @@L0F690:	jmp	near ptr RECORD_INIT_VALUE+4Bh	;@0F690
 @@L0F693:	mov	ax, dx	;@0F693
-	call	L00877	;@0F695
+	call	PURGE_IF_MACRO	;@0F695
 	je	@@L0F6EC	;@0F698
 @@L0F69A:	mov	ax, dx	;@0F69A
 	call	IS_RECORD_OR_STRUC	;@0F69C
@@ -19421,11 +19421,11 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	jae	@@L0F710	;@0F6AC
 @@L0F6AE:	mov	di, ax	;@0F6AE
 	mov	es, bx	;@0F6B0
-	call	L00641	;@0F6B2
+	call	NOTE_UNDEFINED_REF	;@0F6B2
 	jmp	word ptr [di+2144h]	;@0F6B5
 	ret	;@0F6B9
 @@L0F6BA:	mov	ax, dx	;@0F6BA
-	call	L00877	;@0F6BC
+	call	PURGE_IF_MACRO	;@0F6BC
 	je	@@L0F6EC	;@0F6BF
 @@L0F6C1:	mov	ax, di	;@0F6C1
 	and	ah, ah	;@0F6C3
@@ -19493,7 +19493,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	call	NEXT_TOKEN_RAW_8	;@0F760
 	pop	cx	;@0F763
 	mov	ax, dx	;@0F764
-	call	L00877	;@0F766
+	call	PURGE_IF_MACRO	;@0F766
 	je	@@L0F6EC	;@0F769
 	mov	es, ax	;@0F76B
 	jmp	@@L0F819	;@0F76D
@@ -19510,7 +19510,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	je	@@L0F773	;@0F789
 	mov	bx, ax	;@0F78B
 	mov	ax, dx	;@0F78D
-	call	L00877	;@0F78F
+	call	PURGE_IF_MACRO	;@0F78F
 	je	@@L0F7AF	;@0F792
 	mov	ax, bx	;@0F794
 	sub	ax, word ptr ds:[572Ch]	;@0F796
@@ -19520,7 +19520,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	add	si, 2	;@0F7A1
 	mov	di, ax	;@0F7A4
 	mov	es, dx	;@0F7A6
-	call	L00641	;@0F7A8
+	call	NOTE_UNDEFINED_REF	;@0F7A8
 	jmp	word ptr [di+2166h]	;@0F7AB
 @@L0F7AF:	mov	bx, dx	;@0F7AF
 	call	DIRECTIVE_START	;@0F7B1
@@ -19568,7 +19568,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@L0F812:	call	DIRECTIVE_START	;@0F812
 	jne	@@L0F828	;@0F815
 	mov	es, dx	;@0F817
-@@L0F819:	call	L00641	;@0F819
+@@L0F819:	call	NOTE_UNDEFINED_REF	;@0F819
 	test	byte ptr ds:[38D7h], 0Bh	;@0F81C
 	jne	@@L0F82B	;@0F821
 	or	byte ptr ds:[38D8h], 3	;@0F823

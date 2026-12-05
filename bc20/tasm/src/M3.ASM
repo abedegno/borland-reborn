@@ -39,27 +39,27 @@ DGROUP	group	DATA,BSS
 	public	L00575
 	public	L005B9
 	public	L005FD
-	public	L0065F
+	public	NOTE_UNDEFINED_REF_3
 	public	NOT_A_NAME
 	public	NOT_A_NAME_2
 	public	NAME_SYMBOL
-	public	L006C2
+	public	SYMBOL_IS_GLOBAL
 	public	L006CE
 	public	MARK_SEGMENT_USED
 	public	SEGMENT_USED
-	public	L006EC
-	public	L006F5
-	public	L00713
+	public	SEGMENT_BYTE_ALIGNED
+	public	SEGMENT_WORD_ALIGNED
+	public	SEGMENT_PARA_ALIGNED
 	public	L0072A
 	public	SEGMENT_USE32_FLAG
 	public	IS_SEGMENT
 	public	L0076E
 	public	L007A1
 	public	L007F7
-	public	L0080F
+	public	IS_REGISTER_SYMBOL
 	public	IS_RECORD
 	public	IS_RECORD_OR_STRUC
-	public	L00877
+	public	PURGE_IF_MACRO
 	public	L008AD
 	public	L008C4
 	public	CHECK_MACRO_NAME
@@ -189,14 +189,14 @@ DGROUP	group	DATA,BSS
 	public	ERROR_SOURCE_LINE
 	public	FORMAT_ERROR
 	public	IS_TEXT_MACRO
-	public	L00641
+	public	NOTE_UNDEFINED_REF
 	public	NEXT_TOKEN_4
 	public	DEFINE_EQU
 	public	CHECK_ALIAS_NAME
 	public	DEFINE_NUMERIC_EQUATE
 	public	CHECK_EQUATE_NAME
-	public	L00803
-	public	L00702
+	public	SYMBOL_REDEFINABLE
+	public	SEGMENT_DWORD_ALIGNED
 	public	L010C7
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
@@ -2622,15 +2622,17 @@ L00608:	xor	di, di	;@00608
 	call	FAR32_PTR_TYPE	;@0063C
 	pop	si	;@0063F
 	ret	;@00640
-L00641:	test	byte ptr es:[7], 3Fh	;@00641
+; NOTE_UNDEFINED_REF, NOTE_UNDEFINED_REF_2, NOTE_UNDEFINED_REF_3: an undefined symbol's reference
+; flags (+10h) given 0Ah, 6 or 1, for the error reported at the end.
+NOTE_UNDEFINED_REF:	test	byte ptr es:[7], 3Fh	;@00641
 	jne	@@1	;@00647
 	or	byte ptr es:[10h], 0Ah	;@00649
 @@1:	ret	;@0064F
-L00650:	test	byte ptr es:[7], 3Fh	;@00650
+NOTE_UNDEFINED_REF_2:	test	byte ptr es:[7], 3Fh	;@00650
 	jne	@@1	;@00656
 	or	byte ptr es:[10h], 6	;@00658
 @@1:	ret	;@0065E
-L0065F:	test	byte ptr es:[7], 3Fh	;@0065F
+NOTE_UNDEFINED_REF_3:	test	byte ptr es:[7], 3Fh	;@0065F
 	jne	@@1	;@00665
 	or	byte ptr es:[10h], 1	;@00667
 @@1:	ret	;@0066D
@@ -2674,7 +2676,8 @@ NAME_SYMBOL:	mov	es, dx	;@00692
 	call	far ptr HANDLE_ADDRESS	;@006B8
 	mov	dx, word ptr es:[di]	;@006BD
 	jmp	@@1	;@006C0
-L006C2:	mov	bp, ds	;@006C2
+; SYMBOL_IS_GLOBAL: zero flag clear when the symbol AX is declared GLOBAL (+10h bit 7).
+SYMBOL_IS_GLOBAL:	mov	bp, ds	;@006C2
 	mov	ds, ax	;@006C4
 	test	byte ptr ds:[10h], 80h	;@006C6
 	mov	ds, bp	;@006CB
@@ -2692,17 +2695,20 @@ MARK_SEGMENT_USED:	mov	byte ptr es:[19h], 1	;@006DE
 	ret	;@006E4
 SEGMENT_USED:	cmp	byte ptr es:[19h], 0	;@006E5
 	ret	;@006EB
-L006EC:	mov	al, byte ptr es:[18h]	;@006EC
+; SEGMENT_BYTE_ALIGNED, SEGMENT_WORD_ALIGNED, SEGMENT_DWORD_ALIGNED, SEGMENT_PARA_ALIGNED: zero
+; flag when the segment ES's alignment (+18h, as in SEGDEF: 0 absolute, 20h byte, 40h word, A0h
+; dword, 60h para) is no coarser than byte, word, dword or paragraph.
+SEGMENT_BYTE_ALIGNED:	mov	al, byte ptr es:[18h]	;@006EC
 	and	al, 0E0h	;@006F0
 	cmp	al, 20h	;@006F2
 	ret	;@006F4
-L006F5:	mov	al, byte ptr es:[18h]	;@006F5
+SEGMENT_WORD_ALIGNED:	mov	al, byte ptr es:[18h]	;@006F5
 	and	al, 0E0h	;@006F9
 	cmp	al, 20h	;@006FB
 	je	@@1	;@006FD
 	cmp	al, 40h	;@006FF
 @@1:	ret	;@00701
-L00702:	mov	al, byte ptr es:[18h]	;@00702
+SEGMENT_DWORD_ALIGNED:	mov	al, byte ptr es:[18h]	;@00702
 	and	al, 0E0h	;@00706
 	cmp	al, 20h	;@00708
 	je	@@1	;@0070A
@@ -2710,7 +2716,7 @@ L00702:	mov	al, byte ptr es:[18h]	;@00702
 	je	@@1	;@0070E
 	cmp	al, 0A0h	;@00710
 @@1:	ret	;@00712
-L00713:	mov	al, byte ptr es:[18h]	;@00713
+SEGMENT_PARA_ALIGNED:	mov	al, byte ptr es:[18h]	;@00713
 	and	al, 0E0h	;@00717
 	je	@@1	;@00719
 	cmp	al, 20h	;@0071B
@@ -2831,12 +2837,14 @@ L007F7:	mov	bp, ds	;@007F7
 	cmp	word ptr ds:[0Ah], 0	;@007FB
 	mov	ds, bp	;@00800
 	ret	;@00802
-L00803:	mov	bp, ds	;@00803
+; SYMBOL_REDEFINABLE: zero flag clear when the symbol AX may be defined again (+7 bit 6, an = equate).
+SYMBOL_REDEFINABLE:	mov	bp, ds	;@00803
 	mov	ds, ax	;@00805
 	test	byte ptr ds:[7], 40h	;@00807
 	mov	ds, bp	;@0080C
 	ret	;@0080E
-L0080F:	mov	bp, ds	;@0080F
+; IS_REGISTER_SYMBOL: zero flag when the symbol AX is a register (kind 7).
+IS_REGISTER_SYMBOL:	mov	bp, ds	;@0080F
 	mov	ds, ax	;@00811
 	mov	al, byte ptr ds:[7]	;@00813
 	and	al, 3Fh	;@00816
@@ -2889,7 +2897,8 @@ IS_RECORD_OR_STRUC:	mov	bp, ds	;@00853
 	mov	ax, ds	;@00872
 	mov	ds, bp	;@00874
 	ret	;@00876
-L00877:	mov	bp, ds	;@00877
+; PURGE_IF_MACRO: the symbol AX's macro body freed, if it is a macro.
+PURGE_IF_MACRO:	mov	bp, ds	;@00877
 	mov	ds, ax	;@00879
 	mov	al, byte ptr ds:[7]	;@0087B
 	and	al, 3Fh	;@0087E
