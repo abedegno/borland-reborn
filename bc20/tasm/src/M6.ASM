@@ -11161,11 +11161,12 @@ RESOLVE_OPERAND:	test	byte ptr es:[4], 1	;@0A736
 	mov	word ptr es:[8], 0	;@0A767
 	and	byte ptr es:[4], 0FEh	;@0A76E
 @@1:	ret	;@0A774
-	db	0, 0C6h	;@0A775
-	push	es	;@0A777
-	fnstcw	word ptr [bx+si]	;@0A778
-	call	word ptr [bp-18h]	;@0A77A
-	sub	al, byte ptr [bx+si]	;@0A77D
+	db	0	;@0A775
+; TRY_EXPRESSION: parse an expression on trial ([38D9h] set): an error on the way returns at once
+; with carry (the stack restored from [38BCh]) instead of being reported.
+TRY_EXPRESSION:	mov	byte ptr ds:[38D9h], 0FFh	;@0A776
+	push	si	;@0A77B
+	call	@@L0A7A9	;@0A77C
 	jb	@@L0A79B	;@0A77F
 	jne	@@L0A79B	;@0A781
 	call	near ptr REGISTER_INDEX+26h	;@0A783
@@ -11184,7 +11185,7 @@ RESOLVE_OPERAND:	test	byte ptr es:[4], 1	;@0A736
 	mov	byte ptr ds:[38D9h], al	;@0A7A3
 	dec	al	;@0A7A6
 	ret	;@0A7A8
-	mov	word ptr ds:[38BCh], sp	;@0A7A9
+@@L0A7A9:	mov	word ptr ds:[38BCh], sp	;@0A7A9
 	jmp	PARSE_EXPR_MASM	;@0A7AD
 PARSE_OPERAND_2:	test	word ptr ds:[5160h], 1000h	;@0A7B0
 	jne	PARSE_EXPR_IDEAL	;@0A7B6
@@ -12919,8 +12920,10 @@ L0B8C9:	mov	si, 1FE4h	;@0B8C9
 	ret	;@0B8D0
 	clc	;@0B8D1
 	ret	;@0B8D2
-	add	byte ptr [bx+si-1468h], dh	;@0B8D3
-	db	36h	;@0B8D7
+	db	0	;@0B8D3
+; INS_CWDE: the CWDE instruction.
+INS_CWDE:	mov	al, 98h	;@0B8D4
+	jmp	short ENC_386_NO_OPERANDS	;@0B8D6
 ; INS_CMPSD: the CMPSD instruction.
 INS_CMPSD:	mov	al, 0A7h	;@0B8D8
 	jmp	short ENC_386_NO_OPERANDS	;@0B8DA
@@ -15750,7 +15753,7 @@ L0D1DD:	mov	cx, 49h	;@0D1DD
 L0D1E0:	call	ERROR_REPORT	;@0D1E0
 	jmp	END_OF_STATEMENT	;@0D1E3
 L0D1E6:	jmp	TOKENIZE_REST	;@0D1E6
-	db	59h	;@0D1E9
+	pop	cx	;@0D1E9
 L0D1EA:	jmp	END_OF_STATEMENT	;@0D1EA
 L0D1ED:	call	L006EC	;@0D1ED
 	jmp	short L0D1FF	;@0D1F0
@@ -17677,7 +17680,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E410
 	call	XREF_DEF_IF_LISTING	;@0E459
 	jmp	DEFINE_EQU	;@0E45C
 @@L0E45F:	ret	;@0E45F
-@@L0E460:	db	0E8h, 13h, 0C3h	; call 0xa776	;@0E460
+@@L0E460:	call	TRY_EXPRESSION	;@0E460
 	jne	@@L0E469	;@0E463
 	pop	cx	;@0E465
 	jmp	near ptr EQUALS_VALUE+21h	;@0E466

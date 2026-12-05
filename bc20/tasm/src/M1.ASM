@@ -154,7 +154,8 @@ FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
 	clc	;@0F9C1
 	retf	;@0F9C2
 	call	far ptr L148D1	;@0F9C3
-	db	0C3h, 0
+	ret
+	db	0
 ; HEAP_INIT: TASM's heap: one free block (AX, CX paragraphs), no handle tables yet.
 HEAP_INIT:	mov	word ptr ds:[38E0h], ax	;@0F9CA
 	mov	es, ax	;@0F9CD
@@ -204,7 +205,7 @@ C0F9B	ends
 
 C1455	segment byte public 'CODE'
 	assume	cs:C1455
-	db	0C3h	;@14550
+	ret	;@14550
 ; OMF_BEGIN_RECORD: start an object record of type AL in the record buffer ([5028h]:[502Ah]),
 ; leaving room for its length.
 OMF_BEGIN_RECORD:	mov	es, word ptr ds:[5028h]	;@14551
@@ -2203,7 +2204,7 @@ OPT_O:	call	PEEK_ARG_CHAR	;@15DBD
 OPT_P:	mov	bx, 51h	;@15DD4
 	mov	si, 5Eh	;@15DD7
 	mov	cx, 3	;@15DDA
-	db	0E9h, 6Fh, 1	;@15DDD
+	jmp	L15F4F	;@15DDD
 ; OPT_Q: the option /q: only the records needed for linking.
 OPT_Q:	mov	ax, 4	;@15DE0
 	jmp	short L15E4A	;@15DE3
@@ -2327,14 +2328,14 @@ L15EF9:	call	PEEK_ARG_CHAR	;@15EF9
 	call	IS_ARG_SEPARATOR	;@15F07
 	je	@@L15F15	;@15F0A
 	call	PARSE_ARG_NUMBER	;@15F0C
-	db	72h, 35h	;@15F0F
+	jb	@@L15F46	;@15F0F
 	and	ax, ax	;@15F11
 	je	@@L15F2A	;@15F13
 @@L15F15:	add	si, 2	;@15F15
 	mov	bx, si	;@15F18
 	mov	si, 5Bh	;@15F1A
 	mov	cx, 3	;@15F1D
-	db	0EBh, 2Dh	;@15F20
+	jmp	short L15F4F	;@15F20
 @@L15F22:	add	si, 2	;@15F22
 @@L15F25:	push	si	;@15F25
 	call	NEXT_ARG_CHAR	;@15F26
@@ -2343,14 +2344,14 @@ L15EF9:	call	PEEK_ARG_CHAR	;@15EF9
 @@L15F2D:	push	si	;@15F2D
 	call	PEEK_ARG_CHAR	;@15F2E
 	call	IS_ARG_SEPARATOR	;@15F31
-	db	74h, 0Dh	;@15F34
+	je	@@L15F43	;@15F34
 	call	NEXT_ARG_CHAR	;@15F36
 	pop	si	;@15F39
-	db	81h, 0FFh, 59h, 0	;@15F3A
+	db	81h, 0FFh, 59h, 0	; cmp di, 59h (the word-immediate form, which TASM would shorten)	;@15F3A
 	je	@@L15F46	;@15F3E
 	stosb	;@15F40
 	jmp	@@L15F2D	;@15F41
-	pop	si	;@15F43
+@@L15F43:	pop	si	;@15F43
 	jmp	short L15F56	;@15F44
 @@L15F46:	mov	dx, 720h	;@15F46
 	mov	si, 3708h	;@15F49

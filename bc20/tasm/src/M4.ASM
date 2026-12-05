@@ -856,7 +856,7 @@ L1293A:	mov	word ptr es:[16h], bx	;@1293A
 L1294D:	call	NEW_OBJ_ITEM	;@1294D
 	mov	byte ptr es:[4], 1Ch	;@12950
 	jmp	L1293A	;@12956
-	db	0CBh	;@12958
+	retf	;@12958
 L12959:	call	NEW_OBJ_ITEM	;@12959
 	mov	byte ptr es:[4], 1Dh	;@1295C
 	jmp	L1293A	;@12962
