@@ -7,7 +7,7 @@ Besides SEGS, SEGNAME and ENTRIES, a spec may give: NAMES and COMMENTS (by addre
 followed by a counted string; INT_DATA, interrupt number -> the data after `int N` (a byte count,
 or field sizes: 2 a dw, 1 a db), as in an overlay stub; NORETURN, routines a call never comes
 back from; SWITCHES, to follow BCC's switch tables; TRACE_ONLY, to decode only what is traced;
-SELECTORS, selector -> base for far calls without relocations; DERIVED_NAMES, to name an address
+CSGROUP, segments that run with CS at one base; SELECTORS, selector -> base for far calls without relocations; DERIVED_NAMES, to name an address
 label inside a named routine after it."""
 import capstone, sys, struct, re, os, bisect
 from capstone import x86
@@ -19,6 +19,21 @@ _e = open(spec['EXE'], 'rb').read(); _h = struct.unpack_from('<H', _e, 8)[0] * 1
 _n = struct.unpack_from('<H', _e, 6)[0]; _ro = struct.unpack_from('<H', _e, 0x18)[0]
 RELOCS = set(sg * 16 + o for o, sg in (struct.unpack_from('<HH', _e, _ro + 4 * k) for k in range(_n)))
 SEGS = spec['SEGS']            # (name, start, end, kind, decl, frame)
+# CSGROUP: (group name, [segment names]): code that runs with CS at the group's base (the first
+# segment's start): its cs: references are counted from there and it assumes cs: the group
+CSGROUP = spec.get('CSGROUP') or ('', (), 0)
+if CSGROUP[1]:
+    CSGROUP = (CSGROUP[0], set(CSGROUP[1]), min(x[1] for x in SEGS if x[0] in CSGROUP[1]))
+def CSB(seg):
+    # the linear address CS points at while the segment's code runs
+    return CSGROUP[2] if seg[0] in CSGROUP[1] else seg[5] * 16
+def csnumber(seg, t):
+    # a cs: word written as the number it is, not a label: one from code whose CS base is not
+    # known (CS_UNKNOWN segments); and, with CS_CODE_NUMBERS, one that lands on an instruction or
+    # past the end of the segment its code runs in
+    if seg[0] in spec.get('CS_UNKNOWN', ()): return True
+    if not spec.get('CS_CODE_NUMBERS'): return False
+    return t in traced or CSB(seg) == seg[5] * 16 and not seg[1] <= t < seg[2]
 SEGNAME = spec['SEGNAME']      # relocated value -> text (a segment name, or "seg sym")
 NAMES = spec.get('NAMES', {}); COMMENTS = spec.get('COMMENTS', {}); DATA = spec.get('DATA', {})
 INLINE = set(spec.get('INLINE', ()))
@@ -41,7 +56,7 @@ def hx(v):
     if v < 10: return str(v)
     s = '%Xh' % v; return ('0' + s) if s[0] in 'ABCDEF' else s
 def dec(a, seg):
-    return next(md.disasm(B(a, 16), a - seg[5] * 16), None)
+    return next(md.disasm(B(a, 16), a - CSB(seg)), None)
 def isbr(i): return i.mnemonic in ('call', 'jmp', 'loop', 'loope', 'loopne', 'jcxz') or i.mnemonic.startswith('j')
 # ---- code: trace from entries, then sweep
 codeseg = [x for x in SEGS if x[3] == 'code']
@@ -59,11 +74,11 @@ while todo:
             if B(a, 2) != i.bytes: break
             continue
         if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
-            todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
+            todo.append(CSB(seg) + (i.operands[0].imm & 0xFFFF))
         if i.mnemonic in ('ret', 'retf', 'jmp', 'ljmp', 'iret'): break
-        if i.bytes[0] == 0xE8 and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in spec.get('NORETURN', ()): break
+        if i.bytes[0] == 0xE8 and (CSB(seg) + (i.operands[0].imm & 0xFFFF)) in spec.get('NORETURN', ()): break
         a += i.size
-        if i.bytes[0] == 0xE8 and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
+        if i.bytes[0] == 0xE8 and (CSB(seg) + (i.operands[0].imm & 0xFFFF)) in INLINE:
             a += 1 + B(a)[0]
 if spec.get('TRACE_ONLY'):
     # also: far call targets, and near call/jump targets seen in traced code, until nothing new
@@ -88,13 +103,13 @@ if spec.get('TRACE_ONLY'):
                     if B(a, 2) != i.bytes: break
                     continue
                 if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
-                    todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
+                    todo.append(CSB(seg) + (i.operands[0].imm & 0xFFFF))
                 if i.bytes[0] in (0x9a, 0xea) and a + 3 in RELOCS:
                     o_, s_ = struct.unpack_from('<HH', i.bytes, 1); todo.append(s_ * 16 + o_)
                 if i.mnemonic in ('ret', 'retf', 'jmp', 'ljmp', 'iret'): break
-                if i.bytes[0] == 0xE8 and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in spec.get('NORETURN', ()): break
+                if i.bytes[0] == 0xE8 and (CSB(seg) + (i.operands[0].imm & 0xFFFF)) in spec.get('NORETURN', ()): break
                 a += i.size
-                if i.bytes[0] == 0xE8 and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
+                if i.bytes[0] == 0xE8 and (CSB(seg) + (i.operands[0].imm & 0xFFFF)) in INLINE:
                     a += 1 + B(a)[0]
 def _trace(todo):
     while todo:
@@ -109,7 +124,7 @@ def _trace(todo):
                 if B(a, 2) != i.bytes: break
                 continue
             if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
-                todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
+                todo.append(CSB(seg) + (i.operands[0].imm & 0xFFFF))
             if i.bytes[0] in (0x9a, 0xea) and a + 3 in RELOCS:
                 o_, s_ = struct.unpack_from('<HH', i.bytes, 1); todo.append(s_ * 16 + o_)
             if i.mnemonic in ('ret', 'retf', 'jmp', 'ljmp', 'iret'): break
@@ -124,7 +139,7 @@ if spec.get('SWITCHES'):
         new = []
         for a, i in sorted(traced.items()):
             if a in _seen or not (i.bytes[:2] == b'\x2e\xff' and i.bytes[2] == 0xA7 and len(i.bytes) == 5): continue
-            _seen.add(a); seg = segof(a); base = seg[5] * 16
+            _seen.add(a); seg = segof(a); base = CSB(seg)
             disp = struct.unpack_from('<H', i.bytes, 3)[0]
             back = []; b = a
             for _k in range(14):
@@ -209,7 +224,7 @@ for seg in SEGS:
                         txt.append('\tdw\t' + hx(v[0] | v[1] << 8) if w == 2 else '\tdb\t' + hx(v[0]))
                     DATA[a] = ('raw', None, '\n'.join(txt))
                 a += n; continue
-            if i.bytes[0] == 0xE8 and i.operands and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
+            if i.bytes[0] == 0xE8 and i.operands and (CSB(seg) + (i.operands[0].imm & 0xFFFF)) in INLINE:
                 n = 1 + B(a)[0]; items.append((a, n, 'data', None)); a += n
     elif kind == 'data':
         cuts = sorted({s0, e0} | {x for x in DATA if s0 < x < e0} | {x for x in NAMES if s0 < x < e0} | {x for x in spec.get('DSPLIT', ()) if s0 < x < e0})
@@ -231,13 +246,14 @@ for a, n, kd, i in items:
     if i is None: continue
     seg = segof(a)
     if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
-        t = seg[5] * 16 + (i.operands[0].imm & 0xFFFF); want(t); refs.setdefault(containing(t), set()).add(a)
+        t = CSB(seg) + (i.operands[0].imm & 0xFFFF); want(t); refs.setdefault(containing(t), set()).add(a)
     if i.bytes[0] in (0x9a, 0xea) and a + 3 in RELOCS:
         o, sg = struct.unpack_from('<HH', i.bytes, 1); t = sg * 16 + o
         if segof(t): want(t); refs.setdefault(containing(t), set()).add(a)
     for op in i.operands:
         if op.type == x86.X86_OP_MEM and op.mem.segment == x86.X86_REG_CS and op.mem.base == 0 and op.mem.index == 0:
-            t = seg[5] * 16 + (op.mem.disp & 0xFFFF); want(t); refs.setdefault(containing(t), set()).add(a)
+            t = CSB(seg) + (op.mem.disp & 0xFFFF)
+            if not csnumber(seg, t): want(t); refs.setdefault(containing(t), set()).add(a)
 for a in spec.get('EXTRA_LABELS', ()): want(a)
 for r in RELOCS:
     sg = segof(r)
@@ -251,7 +267,8 @@ for r in RELOCS:
         if segof(t) and segof(t)[3] == 'code' and t in starts: want(t); refs.setdefault(containing(t), set()).add(r)
 # locals: a code label referenced only from inside its scope (scopes start at named labels)
 codeitems = {a for a, n, kd, i in items if kd != 'data' and kd != 'bss'}
-GL = set(a for a in lab if a in NAMES and a in codeitems) | {x[1] for x in codeseg}
+SEGSTARTS = {x[1] for x in codeseg}
+GL = set(a for a in lab if a in NAMES and a in codeitems) | SEGSTARTS
 while True:
     gls = sorted(GL)
     def scope(a): return gls[bisect.bisect_right(gls, a) - 1] if gls and a >= gls[0] else 0
@@ -284,9 +301,23 @@ if spec.get('DERIVED_NAMES'):
         if a in NAMES or a in loc or a not in codeitems or not re.match(r'L[0-9A-F]{5}$', lab[a]): continue
         isjump = lambda r: r in traced and (B(r)[0] in (0xEB, 0xE9) or 0x70 <= B(r)[0] <= 0x7F or 0xE0 <= B(r)[0] <= 0xE3
                                             or B(r, 2)[0] == 0x0F and 0x80 <= B(r, 2)[1] <= 0x8F)
-        if not refs.get(a) or not all(isjump(r) for r in refs[a]): continue   # a routine: needs a name
+        if not refs.get(a):
+            # nothing names it (an entry the trace began at): no label, unless it starts a segment
+            # (TASM's local labels run across segments: the label ends the scope before it), which
+            # is named after the routine it continues
+            if a not in SEGSTARTS: del lab[a]; continue
+            k = bisect.bisect_right(named, a) - 1
+            if k < 0: continue
+            base = NAMES[named[k]]
+            while True:
+                dcnt[base] = dcnt.get(base, 0) + 1
+                nm = '%s_%d' % (base, dcnt[base])
+                if nm not in taken: break
+            lab[a] = nm; taken.add(nm); continue
+        if not all(isjump(r) for r in refs[a]): continue   # a routine: needs a name
         k = bisect.bisect_right(named, a) - 1
-        if k < 0 or segof(named[k]) is not segof(a): continue
+        if k < 0 or segof(named[k]) is not segof(a) and not (segof(named[k])[0] in CSGROUP[1] and segof(a)[0] in CSGROUP[1]):
+            continue
         base = NAMES[named[k]]
         while True:
             dcnt[base] = dcnt.get(base, 0) + 1
@@ -334,7 +365,9 @@ def mem(op, i, a, size):
     disp = m.disp & 0xFFFF
     if not regs:
         if m.segment == x86.X86_REG_CS:
-            r = ref(seg[5] * 16 + disp)
+            t = CSB(seg) + disp
+            if csnumber(seg, t): return sz + 'cs:[%s]' % hx(disp)
+            r = ref(t)
             if r: return sz + 'cs:' + r
         DSD = spec.get('DSDEFAULT')
         if DSD and m.segment in (0, x86.X86_REG_DS) and a not in spec.get('DSOTHER', set()):
@@ -378,7 +411,7 @@ def conv(a, i):
         if segof(t) is seg: return 'nosmart\n\t%s\tfar ptr %s\n\tsmart' % (kw, L)
         return '%s\tfar ptr %s' % (kw, L)
     if isbr(i) and ops and ops[0].type == x86.X86_OP_IMM:
-        t = seg[5] * 16 + (ops[0].imm & 0xFFFF); L = ref(t) or hx(ops[0].imm & 0xFFFF)
+        t = CSB(seg) + (ops[0].imm & 0xFFFF); L = ref(t) or hx(ops[0].imm & 0xFFFF)
         if m == 'jmp':
             if i.bytes[0] == 0xEB:
                 if t > a: return ('jmp\t' + L, True) if (B(a + 2) == b'\x90' and containing(a + 2) not in lab) else 'jmp\tshort ' + L
@@ -454,7 +487,7 @@ def emit(segs):
       nm, s0, e0, kind, decl, fr = seg[:6]
       en = seg[6] if len(seg) > 6 else nm
       out.append(''); out.append('%s\t%s' % (en, decl))
-      if kind == 'code': out.append('\tassume\tcs:%s' % en)
+      if kind == 'code': out.append('\tassume\tcs:%s' % (CSGROUP[0] if nm in CSGROUP[1] else en))
       for a, n, kd, i in items:
           if not (s0 <= a < e0) or a in skip: continue
           if a in COMMENTS: out.append(''); out += ['; ' + l for l in COMMENTS[a].split('\n')]

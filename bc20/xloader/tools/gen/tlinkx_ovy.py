@@ -47,7 +47,7 @@ if os.path.exists(_map):
 
 # and the start of each raw run an earlier draft left in the code (../../../tools/rawstarts.py),
 # less those that tlink's source shows as data and those that look like switch tables
-ENTRIES += json.load(open(os.path.join(SPEC_DIR, 'tlinkx_raw.json')))
+ENTRIES += json.load(open(os.path.join(SPEC_DIR, 'tlinkx_raw.json')))   # (less those inside code traced without them)
 
 # never decode what tlink's source shows as data: each run of its data lines, found here by its
 # bytes (where they occur exactly once), becomes a range the tracer leaves alone
@@ -234,6 +234,57 @@ for _a, (_nm, _cm) in sorted(_cy.items()):
 
 # its C parts (the demangler, the library) have BCC's switch tables
 SWITCHES = True
+
+# and every function of tlink's C parts (the heap, the library, statics too), from its targets
+# (org: the image address), by the shape of their code
+import glob as _glob
+_tn = {}
+for _f in sorted(_glob.glob(os.path.join(R, '..', 'tlink', 'targets', '*.tsv'))):
+    _L = open(_f).read().split('\n')
+    _m = re.search(r'org (0x[0-9A-Fa-f]+)', _L[0])
+    for _l in _L[1:]:
+        _p = _l.split('\t')
+        if _m and len(_p) >= 4 and _p[0].isidentifier() and len(_p[0]) <= 32:
+            _tn.setdefault(int(_m.group(1), 16) + int(_p[2], 16), _p[0])
+for _a, (_nm, _c) in matchstarts.carry_names_by_shape(_tn, os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN', 'TLINK.EXE'),
+                                                      libscan.load_image(EXE)[:_isz],
+                                                      os.path.join(R, 'build', 'gen', 'tlinkx_targets_shapes.json')).items():
+    if _cd(_a): continue
+    ENTRIES.append(_a)
+    if _nm not in set(NAMES.values()):
+        NAMES[_a] = _nm
+
+# (and, for those not matched, shorter shapes of 6 instructions)
+for _a, (_nm, _c) in matchstarts.carry_names_by_shape(_tn, os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN', 'TLINK.EXE'),
+                                                      libscan.load_image(EXE)[:_isz],
+                                                      os.path.join(R, 'build', 'gen', 'tlinkx_targets_shapes6.json'), n=6).items():
+    if _cd(_a) or _a in NAMES or _nm in set(NAMES.values()): continue
+    ENTRIES.append(_a); NAMES[_a] = _nm
+
+for _l in open(os.path.join(SPEC_DIR, 'tlinkx_ovy_names.tsv')):
+    _p = _l.rstrip('\n').split('\t')
+    if len(_p) < 2 or _p[0].startswith('#'): continue
+    _a = int(_p[0], 16)
+    if _p[2:3] != ['data']: ENTRIES.append(_a)
+    elif len(_p) > 3: CODEDATA.append((_a, int(_p[3], 16)))   # (data with its end)
+    for _k in [k for k, v in NAMES.items() if v == _p[1] and k != _a]: del NAMES[_k]
+    NAMES[_a] = _p[1]
+ENTRIES = [a for a in ENTRIES if not _cd(a)]
+
+# tlink's core (the header and the code to 0BDA0h) runs with CS at the image's start: its cs:
+# tables and variables are at their image addresses (the option table at 8DFh, DATA_SEGMENT at
+# 10h). The C parts after it, to 0FCF0h, are cut into pieces whose near jumps cross from one to
+# the next, so they share a CS too: all of it is one group. (The C parts' CS base is not known:
+# their descriptors overlap and the heap's cs: words fit none of them, so their cs: words are
+# written as numbers.)
+# The pieces from 0BDA0h are byte-aligned modules whose descriptors start at the paragraph below
+# (instructions run across their starts): one segment here.
+_m = [x for x in SEGS if x[3] == 'code' and 0xBDA0 <= x[1] and x[2] <= 0xFCF0]
+SEGS = [x for x in SEGS if x not in _m[1:]]
+SEGS[SEGS.index(_m[0])] = (_m[0][0], 0xBDA0, 0xFCF0) + tuple(_m[0][3:])
+CSGROUP = ('CGROUP', ['Y00000', 'Y00100', 'Y0BDA0'])
+CS_UNKNOWN = ['Y0BDA0']
+HEAD += '\nCGROUP\tgroup\t' + ', '.join(CSGROUP[1])
 
 # address labels inside named routines are named after them (exegen DERIVED_NAMES)
 DERIVED_NAMES = True
