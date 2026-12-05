@@ -150,9 +150,9 @@ DGROUP	group	DATA,BSS
 	extrn	TOKENS_RESET:near
 	extrn	MAKE_NUMBERED_NAME:near
 	extrn	REST_OF_LINE:near
-	extrn	L01C23:near
+	extrn	COMMENT_DELIMITER:near
 	extrn	TEXT_ARGUMENT:near
-	extrn	L01D39:near
+	extrn	FILE_NAME_TEXT:near
 	extrn	TOKEN_POSITION:near
 	extrn	NEXT_TOKEN_RAW_8:near
 	extrn	NEXT_TOKEN_RAW:near
@@ -288,7 +288,7 @@ DGROUP	group	DATA,BSS
 	extrn	DATA_START:byte
 	extrn	IS_TEXT_MACRO:near
 	extrn	L00641:near
-	extrn	L03212:near
+	extrn	STRUCTURE_SIZE:near
 	extrn	NEXT_TOKEN_4:near
 	extrn	DEFINE_EQU:near
 	extrn	CHECK_ALIAS_NAME:near
@@ -1060,7 +1060,9 @@ QDEBUG_E:	test	byte ptr ds:[38D7h], 3	;@03B5D
 	call	far ptr OBJ_DATA_FIXUP_5	;@03B6D
 	pop	si	;@03B72
 @@1:	ret	;@03B73
-L03B74:	test	byte ptr ds:[38D7h], 3	;@03B74
+; NOTE_QDEBUG_FILE, NOTE_QDEBUG_LINE: in the last pass, the debug records ?DEBUG F (a source file)
+; and ?DEBUG L (a line number) ask for.
+NOTE_QDEBUG_FILE:	test	byte ptr ds:[38D7h], 3	;@03B74
 	jne	@@1	;@03B79
 	push	si	;@03B7B
 	push	ax	;@03B7C
@@ -1086,7 +1088,7 @@ L03B74:	test	byte ptr ds:[38D7h], 3	;@03B74
 	call	far ptr OBJ_DATA_FIXUP_6	;@03B9D
 	pop	si	;@03BA2
 @@1:	ret	;@03BA3
-L03BA4:	test	byte ptr ds:[38D7h], 3	;@03BA4
+NOTE_QDEBUG_LINE:	test	byte ptr ds:[38D7h], 3	;@03BA4
 	jne	@@1	;@03BA9
 	mov	cx, word ptr ds:[5162h]	;@03BAB
 	jcxz	@@1	;@03BAF
@@ -1281,7 +1283,8 @@ OPEN_PROCEDURE:	mov	bx, ax	;@03D0E
 	mov	byte ptr ds:[51A3h], al	;@03DA1
 	or	byte ptr ds:[516Ah], 20h	;@03DA4
 	mov	ax, bx	;@03DA9
-L03DAB:	mov	word ptr ds:[5196h], ax	;@03DAB
+; SET_CURRENT_PROC: make AX the open procedure ([5196h]), noting whether it is far.
+SET_CURRENT_PROC:	mov	word ptr ds:[5196h], ax	;@03DAB
 	and	byte ptr ds:[516Ah], 0EFh	;@03DAE
 	call	L006CE	;@03DB3
 	jne	@@1	;@03DB6
@@ -12293,7 +12296,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	jmp	word ptr [bx+1F72h]	;@0B348
 	mov	es, word ptr ds:[5694h]	;@0B34C
 	call	STRUC_TYPE_INDEX	;@0B350
-	call	L03212	;@0B353
+	call	STRUCTURE_SIZE	;@0B353
 	mov	cx, dx	;@0B356
 	push	ax	;@0B358
 	push	cx	;@0B359
@@ -15589,7 +15592,7 @@ DIR_RADIX:	call	DIRECTIVE_START	;@0D120
 	jmp	END_OF_STATEMENT	;@0D155
 ; DIR_COMMENT: the COMMENT directive.
 DIR_COMMENT:	call	RESTART_STATEMENT	;@0D158
-	call	L01C23	;@0D15B
+	call	COMMENT_DELIMITER	;@0D15B
 	jcxz	@@3	;@0D15E
 	mov	al, byte ptr [bx]	;@0D160
 	inc	bx	;@0D162
@@ -15600,7 +15603,7 @@ DIR_COMMENT:	call	RESTART_STATEMENT	;@0D158
 	call	NEXT_LINE	;@0D169
 	pop	ax	;@0D16C
 	push	ax	;@0D16D
-	call	L01C23	;@0D16E
+	call	COMMENT_DELIMITER	;@0D16E
 	pop	ax	;@0D171
 	jmp	@@1	;@0D172
 @@2:	cmp	al, byte ptr [bx]	;@0D174
@@ -16165,7 +16168,7 @@ DIR_INCLUDELIB:	db	0E8h, 8Ah, 22h	; call DIRECTIVE_START	;@0D64A
 PARSE_FILE_NAME:	test	word ptr ds:[5160h], 1000h	;@0D65A
 	jne	@@1	;@0D660
 	db	0E8h, 0F1h, 21h	; call RESTART_STATEMENT	;@0D662
-	call	L01D39	;@0D665
+	call	FILE_NAME_TEXT	;@0D665
 	jne	@@2	;@0D668
 	ret	;@0D66A
 @@1:	call	NEXT_TOKEN	;@0D66B
@@ -16227,7 +16230,7 @@ QDEBUG_L:	call	PARSE_OPERAND	;@0D6F1
 	jne	DIR_QDEBUG_SKIP	;@0D6F4
 	call	OPERAND_VALUE	;@0D6F6
 	dec	ax	;@0D6F9
-	jmp	L03BA4	;@0D6FA
+	jmp	NOTE_QDEBUG_LINE	;@0D6FA
 ; QDEBUG_S: the ?DEBUG option S.
 QDEBUG_S:	call	NEXT_TOKEN	;@0D6FD
 	jne	DIR_QDEBUG_SKIP	;@0D700
@@ -16269,7 +16272,7 @@ QDEBUG_F:	call	NEXT_TOKEN	;@0D71F
 	pop	si	;@0D750
 	pop	cx	;@0D751
 	pop	bx	;@0D752
-	jmp	L03B74	;@0D753
+	jmp	NOTE_QDEBUG_FILE	;@0D753
 @@1:	pop	bx	;@0D756
 @@2:	pop	dx	;@0D757
 	ret	;@0D758

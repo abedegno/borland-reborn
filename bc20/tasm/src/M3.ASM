@@ -125,9 +125,9 @@ DGROUP	group	DATA,BSS
 	public	TOKENS_RESET
 	public	MAKE_NUMBERED_NAME
 	public	REST_OF_LINE
-	public	L01C23
+	public	COMMENT_DELIMITER
 	public	TEXT_ARGUMENT
-	public	L01D39
+	public	FILE_NAME_TEXT
 	public	TOKEN_POSITION
 	public	NEXT_TOKEN_RAW_8
 	public	NEXT_TOKEN_RAW
@@ -198,7 +198,7 @@ DGROUP	group	DATA,BSS
 	public	L00803
 	public	L00702
 	extrn	ERROR_REPORT:near
-	extrn	L03212:near
+	extrn	STRUCTURE_SIZE:near
 	extrn	L0321E:near
 	extrn	L03226:near
 	extrn	L03244:near
@@ -2014,7 +2014,7 @@ TYPE_SIZE:	and	bl, 0Fh	;@00094
 	push	si	;@000A8
 	mov	es, cx	;@000A9
 	call	STRUC_TYPE_INDEX	;@000AB
-	call	L03212	;@000AE
+	call	STRUCTURE_SIZE	;@000AE
 	pop	si	;@000B1
 	pop	es	;@000B2
 	ret	;@000B3
@@ -4612,7 +4612,8 @@ REST_OF_LINE:	push	si	;@01BE5
 	sub	cx, bx	;@01C1E
 	xor	al, al	;@01C20
 	ret	;@01C22
-L01C23:	push	si	;@01C23
+; COMMENT_DELIMITER: COMMENT's delimiter: the first character after the blanks.
+COMMENT_DELIMITER:	push	si	;@01C23
 	mov	bx, 742h	;@01C24
 	mov	si, word ptr ds:[3E0Ah]	;@01C27
 @@1:	mov	al, byte ptr [si]	;@01C2B
@@ -4747,7 +4748,8 @@ TEXT_ARGUMENT:	push	si	;@01C52
 	xor	al, al	;@01D35
 @@13:	pop	es	;@01D37
 	ret	;@01D38
-L01D39:	push	si	;@01D39
+; FILE_NAME_TEXT: a file name in the line: the characters up to a blank or the end.
+FILE_NAME_TEXT:	push	si	;@01D39
 	mov	bx, 742h	;@01D3A
 	mov	si, word ptr ds:[3E0Ah]	;@01D3D
 @@1:	mov	al, byte ptr [si]	;@01D41
@@ -5237,7 +5239,8 @@ EXPAND_IRPC:	call	MACRO_CALL_START	;@020DB
 	jmp	@@4	;@0212B
 @@7:	call	far ptr START_QUEUED_TEXT	;@0212D
 	ret	;@02132
-L02133:	mov	di, 420Ch	;@02133
+; MACRO_CALL_ARGS: a macro call's argument text gathered at 420Ch.
+MACRO_CALL_ARGS:	mov	di, 420Ch	;@02133
 	mov	si, word ptr ds:[3E0Ah]	;@02136
 	mov	bx, 742h	;@0213A
 @@1:	lodsb	;@0213D
@@ -5302,7 +5305,7 @@ L0218C:	mov	es, word ptr ds:[4E10h]	;@0218C
 	jmp	short @@6	;@021E4
 @@4:	ret	;@021E6
 @@5:	push	es	;@021E7
-	call	L02133	;@021E8
+	call	MACRO_CALL_ARGS	;@021E8
 	pop	es	;@021EB
 	mov	cx, word ptr ds:[460Ch]	;@021EC
 	mov	si, 420Ch	;@021F0
@@ -6254,30 +6257,31 @@ LEX_LETTER_A:	test	word ptr ds:[38C4h], 2	;@02969
 	mov	cx, si	;@029D7
 	lodsb	;@029D9
 	cmp	al, 58h	;@029DA
-	je	L02A17	;@029DC
+	je	LEX_BX	;@029DC
 	cmp	al, 50h	;@029DE
-	je	L02A10	;@029E0
+	je	LEX_BP	;@029E0
 	cmp	al, 4Ch	;@029E2
-	je	L02A09	;@029E4
+	je	LEX_BL	;@029E4
 	cmp	al, 48h	;@029E6
 	je	LEX_BH	;@029E8
 	test	word ptr ds:[38C4h], 2	;@029EA
 	jne	@@7	;@029F0
 	cmp	al, 78h	;@029F2
-	je	L02A17	;@029F4
+	je	LEX_BX	;@029F4
 	cmp	al, 70h	;@029F6
-	je	L02A10	;@029F8
+	je	LEX_BP	;@029F8
 	cmp	al, 6Ch	;@029FA
-	je	L02A09	;@029FC
+	je	LEX_BL	;@029FC
 	cmp	al, 68h	;@029FE
 	jne	@@7	;@02A00
 LEX_BH:	mov	dx, word ptr ds:[55F8h]	; "BH"	;@02A02
 	jmp	LEX_REGISTER	;@02A06
-L02A09:	mov	dx, word ptr ds:[55F0h]	; "BL"	;@02A09
+; LEX_BL, LEX_BP, LEX_BX: the lexer's fast paths for BL, BP and BX.
+LEX_BL:	mov	dx, word ptr ds:[55F0h]	; "BL"	;@02A09
 	jmp	LEX_REGISTER	;@02A0D
-L02A10:	mov	dx, word ptr ds:[5630h]	; "BP"	;@02A10
+LEX_BP:	mov	dx, word ptr ds:[5630h]	; "BP"	;@02A10
 	jmp	LEX_REGISTER	;@02A14
-L02A17:	mov	dx, word ptr ds:[562Ch]	; "BX"	;@02A17
+LEX_BX:	mov	dx, word ptr ds:[562Ch]	; "BX"	;@02A17
 	jmp	LEX_REGISTER	;@02A1B
 LEX_CMP:	lodsb	;@02A1E
 	cmp	al, 50h	;@02A1F

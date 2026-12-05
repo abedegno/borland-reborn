@@ -8,7 +8,7 @@ BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
 	public	ERROR_REPORT
-	public	L03212
+	public	STRUCTURE_SIZE
 	public	L0321E
 	public	APPEND_SOURCE_PLACE
 	public	APPEND_HEX_WORD
@@ -136,7 +136,8 @@ ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@03208
 ; FAR_MUL_32_RESULT: a far entry (call and RETF) to MUL_32_RESULT.
 FAR_MUL_32_RESULT:	call	MUL_32_RESULT	;@0320E
 	retf	;@03211
-L03212:	mov	es, ax	;@03212
+; STRUCTURE_SIZE: DX:AX = the size of the structure AX.
+STRUCTURE_SIZE:	mov	es, ax	;@03212
 	mov	ax, word ptr es:[10h]	;@03214
 	mov	dx, word ptr es:[12h]	;@03218
 	ret	;@0321D
