@@ -8,7 +8,7 @@ BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
 	public	CHECK_OPEN_BLOCKS
-	public	L035C9
+	public	NOTE_STRUC_DEBUG_NAME
 	public	XREF_NOTE_USE
 	public	NOTE_DEPENDENCY
 	public	MUL_CHECKED
@@ -168,8 +168,8 @@ DGROUP	group	DATA,BSS
 	extrn	READ_SOURCE_LINE:near
 	extrn	TOKENIZE_REST:near
 	extrn	NEXT_TOKEN:near
-	extrn	L02F73:near
-	extrn	L02FA3:near
+	extrn	SAVE_LINE_TEXT:near
+	extrn	RESTORE_LINE_TEXT:near
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_TYPE:near
 	extrn	FOR_EACH_MEMBER:near
@@ -337,7 +337,7 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[5196h]	;@03424
 	call	ERROR_REPORT	;@03437
 @@1:	call	CLOSE_PROCEDURE	;@0343A
 	jmp	CHECK_OPEN_BLOCKS	;@0343D
-@@2:	call	L03E95	;@0343F
+@@2:	call	NOTE_PROC_START_FIXUP	;@0343F
 @@3:	mov	di, word ptr ds:[5162h]	;@03442
 	and	di, di	;@03446
 	je	@@6	;@03448
@@ -386,7 +386,7 @@ L03493:	test	byte ptr ds:[38D7h], 3	;@03493
 @@L034C4:	test	word ptr ds:[38C4h], 4000h	;@034C4
 	jne	@@L034D8	;@034CA
 	ret	;@034CC
-@@L034CD:	call	L035B4	;@034CD
+@@L034CD:	call	LIST_LOCATION_KEEP_ES	;@034CD
 	test	byte ptr ds:[38D7h], 1	;@034D0
 	je	@@L034C4	;@034D5
 @@L034D7:	ret	;@034D7
@@ -396,13 +396,16 @@ L03493:	test	byte ptr ds:[38D7h], 3	;@03493
 	push	si	;@034E2
 	mov	si, ax	;@034E3
 	push	dx	;@034E5
-	jmp	short L034E8+36h	;@034E6
-L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
+	jmp	short NOTE_LABEL_DEFINED+36h	;@034E6
+; NOTE_LABEL_DEFINED, NOTE_FRAME_ITEM_DEFINED: a label's (or a frame item's) definition: its
+; listing location and cross-reference, and with debug information its symbol number and local
+; symbol record.
+NOTE_LABEL_DEFINED:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	jne	@@2	;@034ED
 @@1:	test	word ptr ds:[38C4h], 4000h	;@034EF
 	jne	@@4	;@034F5
 	ret	;@034F7
-@@2:	call	L035B4	;@034F8
+@@2:	call	LIST_LOCATION_KEEP_ES	;@034F8
 	test	byte ptr ds:[38D7h], 1	;@034FB
 	je	@@1	;@03500
 @@3:	ret	;@03502
@@ -445,7 +448,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	call	far ptr NEW_OBJ_LOCALS	;@03551
 	pop	si	;@03556
 	ret	;@03557
-L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
+NOTE_FRAME_ITEM_DEFINED:	test	byte ptr ds:[38D7h], 10h	;@03558
 	jne	@@2	;@0355D
 @@1:	test	word ptr ds:[38C4h], 4000h	;@0355F
 	jne	@@4	;@03565
@@ -480,7 +483,8 @@ L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
 XREF_DEF_IF_LISTING:	test	byte ptr ds:[38D7h], 10h	;@035AC
 	jne	XREF_NOTE_DEF	;@035B1
 	ret	;@035B3
-L035B4:	push	es	;@035B4
+; LIST_LOCATION_KEEP_ES: LIST_LINE_LOCATION with ES kept, then XREF_NOTE_DEF.
+LIST_LOCATION_KEEP_ES:	push	es	;@035B4
 	call	LIST_LINE_LOCATION	;@035B5
 	pop	es	;@035B8
 XREF_NOTE_DEF:	push	si	;@035B9
@@ -494,7 +498,9 @@ XREF_NOTE_DEF:	push	si	;@035B9
 	pop	es	;@035C6
 	pop	si	;@035C7
 	ret	;@035C8
-L035C9:	mov	ax, es	;@035C9
+; NOTE_STRUC_DEBUG_NAME: a structure's or record's name for the debug information: a data
+; fixup entry when it has members, else a local symbols item.
+NOTE_STRUC_DEBUG_NAME:	mov	ax, es	;@035C9
 	call	HAS_DATA_LIST	;@035CB
 	je	@@1	;@035CE
 	call	SYMBOL_NAME	;@035D0
@@ -522,7 +528,8 @@ XREF_NOTE_USE:	test	byte ptr ds:[38D7h], 10h	;@035F0
 	pop	es	;@03603
 	pop	si	;@03604
 	ret	;@03605
-L03606:	test	byte ptr ds:[38D7h], 1	;@03606
+; NOTE_ARRAY_TYPE: with debug information, an array type (DUP: the count times the element size).
+NOTE_ARRAY_TYPE:	test	byte ptr ds:[38D7h], 1	;@03606
 	jne	@@1	;@0360B
 	test	word ptr ds:[38C4h], 4000h	;@0360D
 	jne	@@2	;@03613
@@ -538,7 +545,8 @@ L03606:	test	byte ptr ds:[38D7h], 1	;@03606
 	call	far ptr NEW_OBJ_ARRAY_TYPE	;@03626
 	pop	si	;@0362B
 	ret	;@0362C
-L0362D:	test	byte ptr ds:[38D7h], 10h	;@0362D
+; LIST_EQUATE_IF: LIST_EQUATE when listing.
+LIST_EQUATE_IF:	test	byte ptr ds:[38D7h], 10h	;@0362D
 	jne	LIST_EQUATE	;@03632
 	ret	;@03634
 ; LIST_EQUATE, LIST_EQUATE_2: "= " and an equate's value in the listing's code field.
@@ -720,7 +728,9 @@ INIT_COPY_VALUE:	push	es	;@037B1
 	mov	ax, cx	;@037CD
 	call	LIST_CODE_BYTES	;@037CF
 @@1:	jmp	FLUSH_EMITTED_ANY	;@037D2
-L037D5:	cmp	word ptr ds:[5188h], 0	;@037D5
+; NOTE_ADDRESS_FIXUP: an address in a structure's default value noted as a fixup (or, when
+; listing, its kind as the listing's fixup letter).
+NOTE_ADDRESS_FIXUP:	cmp	word ptr ds:[5188h], 0	;@037D5
 	je	@@4	;@037DA
 	test	byte ptr ds:[38D7h], 10h	;@037DC
 	jne	@@2	;@037E1
@@ -792,7 +802,7 @@ L03866:	test	byte ptr ds:[38D7h], 1	;@03866
 	mov	si, ax	;@03871
 	mov	di, ax	;@03873
 	xor	ch, ch	;@03875
-	jmp	short L038B0	;@03877
+	jmp	short NOTE_FIXUP_AT	;@03877
 @@1:	ret	;@03879
 L0387A:	test	byte ptr ds:[38D7h], 10h	;@0387A
 	jne	L038D5	;@0387F
@@ -800,7 +810,9 @@ L03881:	push	cx	;@03881
 	push	si	;@03882
 	mov	cl, al	;@03883
 	mov	es, bx	;@03885
-L03887:	call	FRAME_INDEX	;@03887
+; NOTE_FIXUP_ITEMS, NOTE_FIXUP_AT: a fixup's frame and target indexes and its location type (the
+; table at 1AD6h), stored at the emitted bytes' place.
+NOTE_FIXUP_ITEMS:	call	FRAME_INDEX	;@03887
 	mov	si, ax	;@0388A
 	mov	es, di	;@0388C
 	call	FRAME_INDEX	;@0388E
@@ -815,7 +827,7 @@ L03887:	call	FRAME_INDEX	;@03887
 	je	@@1	;@038A7
 	add	bx, 40h	;@038A9
 @@1:	mov	cx, word ptr [bx+1AD6h]	;@038AC
-L038B0:	xor	ax, ax	;@038B0
+NOTE_FIXUP_AT:	xor	ax, ax	;@038B0
 	mov	bx, word ptr ds:[5154h]	;@038B2
 	mov	dx, word ptr ds:[5156h]	;@038B6
 	add	bx, word ptr ds:[504Eh]	;@038BA
@@ -948,7 +960,7 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[504Ch]	;@0397B
 @@3:	call	far ptr NEW_OBJ_STRUC_TYPE	;@03A16
 @@4:	pop	es	;@03A1B
 	pop	bx	;@03A1C
-	call	L035C9	;@03A1D
+	call	NOTE_STRUC_DEBUG_NAME	;@03A1D
 	pop	si	;@03A20
 	pop	es	;@03A21
 	xor	ax, ax	;@03A22
@@ -990,7 +1002,9 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	mov	ax, es	;@03A9A
 	mov	dx, 1	;@03A9C
 	call	far ptr FREE_BLOCK	;@03A9F
-L03AA4:	mov	ax, word ptr ds:[5154h]	;@03AA4
+; END_DATA_STRUCTURE: in a structure, the largest member size kept (and a union's location put
+; back to its start).
+END_DATA_STRUCTURE:	mov	ax, word ptr ds:[5154h]	;@03AA4
 	mov	dx, word ptr ds:[5156h]	;@03AA7
 	sub	ax, word ptr ds:[518Ah]	;@03AAB
 	sbb	dx, word ptr ds:[518Ch]	;@03AAF
@@ -1123,7 +1137,9 @@ NOTE_DEPENDENCY:	test	byte ptr ds:[38D7h], 3	;@03BCE
 	call	far ptr NEW_OBJ_DEPENDENCY	;@03BD6
 	pop	si	;@03BDB
 @@1:	ret	;@03BDC
-L03BDD:	push	si	;@03BDD
+; NOTE_DUP_START, NOTE_DUP_END: a DUP block's start (its count, listed) and end in the segment's
+; data stream ("Code or data emission to undeclared segment" outside one).
+NOTE_DUP_START:	push	si	;@03BDD
 	mov	si, ax	;@03BDE
 	mov	di, cx	;@03BE0
 	mov	bx, word ptr ds:[5154h]	;@03BE2
@@ -1183,7 +1199,7 @@ L03BDD:	push	si	;@03BDD
 	mov	word ptr ds:[5156h], ax	;@03C6D
 @@4:	pop	si	;@03C70
 	ret	;@03C71
-L03C72:	push	si	;@03C72
+NOTE_DUP_END:	push	si	;@03C72
 	cmp	word ptr ds:[5188h], 0	;@03C73
 	jne	@@1	;@03C78
 	mov	cx, 30h	;@03C7A
@@ -1279,7 +1295,7 @@ OPEN_PROCEDURE:	mov	bx, ax	;@03D0E
 	mov	byte ptr es:[0Eh], al	;@03D7C
 	jmp	short @@2	;@03D80
 @@1:	push	bx	;@03D82
-	call	L03E95	;@03D83
+	call	NOTE_PROC_START_FIXUP	;@03D83
 	pop	bx	;@03D86
 @@2:	xor	ax, ax	;@03D87
 	mov	byte ptr ds:[519Eh], al	;@03D89
@@ -1316,9 +1332,9 @@ SET_CURRENT_PROC:	mov	word ptr ds:[5196h], ax	;@03DAB
 	pop	es	;@03DE9
 	pop	si	;@03DEA
 	ret	;@03DEB
-CLOSE_PROCEDURE:	call	L03E95	;@03DEC
+CLOSE_PROCEDURE:	call	NOTE_PROC_START_FIXUP	;@03DEC
 	push	si	;@03DEF
-	call	L03EE0	;@03DF0
+	call	NOTE_PROC_LABEL	;@03DF0
 	pop	si	;@03DF3
 	mov	cx, word ptr ds:[504Ah]	;@03DF4
 	jcxz	@@2	;@03DF8
@@ -1380,7 +1396,9 @@ CLOSE_PROCEDURE:	call	L03E95	;@03DEC
 	mov	byte ptr ds:[51A3h], al	;@03E8C
 	and	byte ptr ds:[516Ah], 0CFh	;@03E8F
 	ret	;@03E94
-L03E95:	cmp	word ptr ds:[515Ch], 0	;@03E95
+; NOTE_PROC_START_FIXUP: with debug information, the open procedure's start address as a data
+; fixup entry ([515Ch] then cleared).
+NOTE_PROC_START_FIXUP:	cmp	word ptr ds:[515Ch], 0	;@03E95
 	je	@@3	;@03E9A
 	test	word ptr ds:[38C4h], 4000h	;@03E9C
 	je	@@3	;@03EA2
@@ -1408,7 +1426,9 @@ L03E95:	cmp	word ptr ds:[515Ch], 0	;@03E95
 	pop	si	;@03ED8
 @@3:	mov	word ptr ds:[515Ch], 0	;@03ED9
 	ret	;@03EDF
-L03EE0:	test	byte ptr ds:[38D7h], 10h	;@03EE0
+; NOTE_PROC_LABEL: a procedure's label: listed, its type (with its frame) and location, then
+; NOTE_LABEL_DEFINED.
+NOTE_PROC_LABEL:	test	byte ptr ds:[38D7h], 10h	;@03EE0
 	je	@@1	;@03EE5
 	call	LIST_LINE_LOCATION	;@03EE7
 @@1:	test	byte ptr ds:[38D7h], 3	;@03EEA
@@ -1435,7 +1455,7 @@ L03EE0:	test	byte ptr ds:[38D7h], 10h	;@03EE0
 @@5:	push	bx	;@03F25
 	call	LABEL_LOCATION	;@03F26
 	pop	bx	;@03F29
-	jmp	L034E8	;@03F2A
+	jmp	NOTE_LABEL_DEFINED	;@03F2A
 NOTE_MODULE:	test	byte ptr ds:[38D7h], 1	;@03F2D
 	jne	@@1	;@03F32
 	push	si	;@03F34
@@ -1841,7 +1861,7 @@ L04304:	cmp	word ptr ds:[52ACh], 0	;@04304
 	and	cx, 1FFFh	;@0432B
 	and	dl, 40h	;@0432F
 	mov	ax, word ptr es:[2]	;@04332
-	call	L02FA3	;@04336
+	call	RESTORE_LINE_TEXT	;@04336
 	mov	si, bx	;@04339
 	call	word ptr ds:[52B2h]	;@0433B
 	pop	es	;@0433F
@@ -2175,7 +2195,7 @@ L046E0:	cmp	word ptr ds:[52B0h], bp	;@046E0
 	xor	ax, ax	;@04723
 @@3:	push	ax	;@04725
 	push	es	;@04726
-	call	L02F73	;@04727
+	call	SAVE_LINE_TEXT	;@04727
 	pop	es	;@0472A
 	mov	word ptr es:[2], ax	;@0472B
 	pop	ax	;@0472F
@@ -6600,7 +6620,7 @@ EQUALS_VALUE:	call	EVAL_OPERAND	;@075FE
 	call	XREF_DEF_IF_LISTING	;@0760F
 	call	L0192E	;@07612
 @@1:	mov	es, word ptr ds:[55D2h]	;@07615
-	call	L0362D	;@07619
+	call	LIST_EQUATE_IF	;@07619
 	xor	al, al	;@0761C
 	ret	;@0761E
 	mov	word ptr ds:[55D2h], es	;@0761F
@@ -6614,7 +6634,7 @@ EQUALS_VALUE:	call	EVAL_OPERAND	;@075FE
 	call	XREF_DEF_IF_LISTING	;@07631
 	call	DEFINE_NUMERIC_EQUATE	;@07634
 @@L07637:	mov	es, word ptr ds:[55D2h]	;@07637
-	call	L0362D	;@0763B
+	call	LIST_EQUATE_IF	;@0763B
 	xor	al, al	;@0763E
 	ret	;@07640
 @@2:	test	word ptr ds:[5160h], 2000h	;@07641
@@ -12263,7 +12283,7 @@ DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	mov	es, word ptr ds:[5692h]	;@0B0ED
 	pop	dx	;@0B0F1
 	pop	ax	;@0B0F2
-	call	L034E8	;@0B0F3
+	call	NOTE_LABEL_DEFINED	;@0B0F3
 	jmp	END_OF_STATEMENT	;@0B0F6
 @@2:	mov	word ptr ds:[5692h], 0	;@0B0F9
 @@3:	call	@@8	;@0B0FF
@@ -12289,10 +12309,10 @@ DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	push	word ptr ds:[5156h]	;@0B144
 	mov	ax, 1	;@0B148
 	xor	cx, cx	;@0B14B
-	call	L03BDD	;@0B14D
+	call	NOTE_DUP_START	;@0B14D
 	call	@@8	;@0B150
-	call	L03C72	;@0B153
-	call	L03AA4	;@0B156
+	call	NOTE_DUP_END	;@0B153
+	call	END_DATA_STRUCTURE	;@0B156
 	call	DATA_VALUE	;@0B159
 	mov	cx, word ptr ds:[5692h]	;@0B15C
 	pop	dx	;@0B160
@@ -12371,7 +12391,7 @@ DATA_DUP_COUNT:	mov	word ptr ds:[569Ah], 1	;@0B226
 	call	OPERAND_COUNT	;@0B23C
 	mov	word ptr ds:[569Ah], ax	;@0B23F
 	mov	word ptr ds:[569Ch], cx	;@0B242
-	call	L03BDD	;@0B246
+	call	NOTE_DUP_START	;@0B246
 	call	NEXT_TOKEN	;@0B249
 	jne	@@L0B25F	;@0B24C
 	cmp	ax, word ptr ds:[589Ch]	; "("	;@0B24E
@@ -12399,7 +12419,7 @@ DATA_DUP_COUNT:	mov	word ptr ds:[569Ah], 1	;@0B226
 	mov	word ptr ds:[5696h], ax	;@0B291
 	mov	ax, word ptr ds:[5156h]	;@0B294
 	mov	word ptr ds:[5698h], ax	;@0B297
-	call	L03C72	;@0B29A
+	call	NOTE_DUP_END	;@0B29A
 	xor	al, al	;@0B29D
 	ret	;@0B29F
 ; DATA_VALUE: one value of a data definition, by its kind ([56B3h], the table at 1F94h).
@@ -12424,7 +12444,7 @@ DATA_VALUE:	mov	bl, byte ptr ds:[56B3h]	;@0B2A0
 DATA_VALUE_RET:	ret	;@0B2D2
 L0B2D3:	mov	bp, word ptr ds:[5696h]	;@0B2D3
 	mov	cx, word ptr ds:[5698h]	;@0B2D7
-	jmp	L03606	;@0B2DB
+	jmp	NOTE_ARRAY_TYPE	;@0B2DB
 ; DATA_DEBUG_TYPE, DATA_DEBUG_NEAR_PTR, DATA_DEBUG_FAR_PTR, DATA_DEBUG_NEAR32_PTR,
 ; DATA_DEBUG_FAR32_PTR: DATA_VALUE's table at 1F94h: the data's debug type, by its pointer kind.
 DATA_DEBUG_TYPE:	mov	bx, word ptr ds:[56B4h]	;@0B2DE
@@ -12473,10 +12493,10 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	mov	cx, dx	;@0B356
 	push	ax	;@0B358
 	push	cx	;@0B359
-	call	L03BDD	;@0B35A
+	call	NOTE_DUP_START	;@0B35A
 	mov	ax, 1	;@0B35D
 	call	RESERVE_BYTES	;@0B360
-	call	L03C72	;@0B363
+	call	NOTE_DUP_END	;@0B363
 	pop	cx	;@0B366
 	pop	ax	;@0B367
 	ret	;@0B368
@@ -12629,10 +12649,10 @@ STRUC_FILL_GAP:	add	ax, word ptr ds:[569Ah]	;@0B4E4
 	jne	@@1	;@0B4F8
 	ret	;@0B4FA
 @@1:	mov	cx, dx	;@0B4FB
-	call	L03BDD	;@0B4FD
+	call	NOTE_DUP_START	;@0B4FD
 	mov	ax, 1	;@0B500
 	call	RESERVE_BYTES	;@0B503
-	jmp	L03C72	;@0B506
+	jmp	NOTE_DUP_END	;@0B506
 STRUC_FILL_GAP_2:	mov	ax, word ptr ds:[5696h]	;@0B509
 	mov	cx, word ptr ds:[5698h]	;@0B50C
 	sub	ax, word ptr ds:[5154h]	;@0B510
@@ -12643,10 +12663,10 @@ STRUC_FILL_GAP_2:	mov	ax, word ptr ds:[5696h]	;@0B509
 	jne	@@1	;@0B51E
 	ret	;@0B520
 @@1:	push	es	;@0B521
-	call	L03BDD	;@0B522
+	call	NOTE_DUP_START	;@0B522
 	mov	ax, 1	;@0B525
 	call	RESERVE_BYTES	;@0B528
-	call	L03C72	;@0B52B
+	call	NOTE_DUP_END	;@0B52B
 	pop	es	;@0B52E
 	xor	al, al	;@0B52F
 	ret	;@0B531
@@ -12895,11 +12915,11 @@ INIT_ADDRESS_VALUE:	cmp	word ptr ds:[56A0h], 0	;@0B796
 ; EMIT_STRUC_DEFAULTS, EMIT_STRUC_MEMBER, EMIT_UNION_MEMBER: the tables at 1FBCh and 1FC6h: a nested
 ; structure's members emitted with their defaults, or as given.
 EMIT_STRUC_DEFAULTS:	push	es	;@0B79E
-	call	L03BDD	;@0B79F
+	call	NOTE_DUP_START	;@0B79F
 	pop	es	;@0B7A2
 	mov	si, 1FBCh	;@0B7A3
 	call	FOR_EACH_MEMBER	;@0B7A6
-	call	L03C72	;@0B7A9
+	call	NOTE_DUP_END	;@0B7A9
 	clc	;@0B7AC
 	ret	;@0B7AD
 INIT_RESERVED:	mov	ax, cx	;@0B7AE
@@ -12908,7 +12928,7 @@ INIT_RESERVED:	mov	ax, cx	;@0B7AE
 	ret	;@0B7B4
 INIT_ADDRESS:	add	bx, word ptr ds:[569Ah]	;@0B7B5
 	adc	dx, word ptr ds:[569Ch]	;@0B7B9
-	call	L037D5	;@0B7BD
+	call	NOTE_ADDRESS_FIXUP	;@0B7BD
 	clc	;@0B7C0
 	ret	;@0B7C1
 EMIT_UNION_MEMBER:	add	bx, word ptr ds:[569Ah]	;@0B7C2
@@ -17534,7 +17554,7 @@ PROC_DEFINE_LABEL:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	je	PROC_BODY	;@0E1D2
 	mov	ax, word ptr ds:[5154h]	;@0E1D4
 	mov	dx, word ptr ds:[5156h]	;@0E1D7
-	call	L034E8	;@0E1DB
+	call	NOTE_LABEL_DEFINED	;@0E1DB
 ; PROC_BODY: a PROC's attributes taken: the procedure opened, its language and prolog type set.
 PROC_BODY:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 	call	OPEN_PROCEDURE	;@0E1E1
@@ -17744,7 +17764,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	test	byte ptr ds:[516Ah], 20h	;@0E3E0
 	jne	@@L0E3EF	;@0E3E5
 	push	ax	;@0E3E7
-	call	L03E95	;@0E3E8
+	call	NOTE_PROC_START_FIXUP	;@0E3E8
 	pop	ax	;@0E3EB
 	call	near ptr SET_CURRENT_PROC+12h	;@0E3EC
 @@L0E3EF:	mov	bl, 28h	;@0E3EF
@@ -17757,7 +17777,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	call	DEBUG_TYPE	;@0E3FF
 	mov	ax, word ptr ds:[5154h]	;@0E402
 	mov	dx, word ptr ds:[5156h]	;@0E405
-	call	L034E8	;@0E409
+	call	NOTE_LABEL_DEFINED	;@0E409
 @@L0E40C:	jmp	word ptr ds:[5734h]	;@0E40C
 NAMED_EQU:	call	DIRECTIVE_START	;@0E410
 	jne	@@L0E45F	;@0E413
@@ -18059,7 +18079,7 @@ LABEL_STATEMENT:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	call	DEBUG_TYPE	;@0E70F
 	mov	ax, word ptr ds:[5154h]	;@0E712
 	mov	dx, word ptr ds:[5156h]	;@0E715
-	call	L034E8	;@0E719
+	call	NOTE_LABEL_DEFINED	;@0E719
 @@2:	jmp	END_OF_STATEMENT	;@0E71C
 @@3:	mov	cx, 42h	;@0E71F
 	call	ERROR_REPORT	;@0E722
@@ -18684,7 +18704,7 @@ DEFINE_FRAME_ITEM:	call	@@1	;@0ED2E
 	push	ax	;@0ED3E
 	mov	es, ax	;@0ED3F
 	mov	ax, cx	;@0ED41
-	call	L03558	;@0ED43
+	call	NOTE_FRAME_ITEM_DEFINED	;@0ED43
 	pop	cx	;@0ED46
 	pop	dx	;@0ED47
 	pop	ax	;@0ED48
@@ -18712,7 +18732,7 @@ DEFINE_FRAME_ITEM:	call	@@1	;@0ED2E
 	pop	cx	;@0ED82
 	pop	bx	;@0ED83
 	pop	bp	;@0ED84
-	jmp	L03606	;@0ED85
+	jmp	NOTE_ARRAY_TYPE	;@0ED85
 ; NAMED_DEBUG_TYPE, NAMED_DEBUG_NEAR_PTR, NAMED_DEBUG_FAR_PTR, NAMED_DEBUG_NEAR32_PTR,
 ; NAMED_DEBUG_FAR32_PTR: the same for a name's type (EXTRN, GLOBAL, COMM: the table at 1FFAh).
 NAMED_DEBUG_TYPE:	mov	bl, byte ptr ds:[56DCh]	;@0ED88

@@ -143,8 +143,8 @@ DGROUP	group	DATA,BSS
 	public	READ_SOURCE_LINE
 	public	TOKENIZE_REST
 	public	NEXT_TOKEN
-	public	L02F73
-	public	L02FA3
+	public	SAVE_LINE_TEXT
+	public	RESTORE_LINE_TEXT
 	public	FREE_HASH_TABLE
 	public	SET_HASH_SIZE
 	public	RECLAIM_XREF_POOL
@@ -206,7 +206,7 @@ DGROUP	group	DATA,BSS
 	extrn	NEAR32_PTR_TYPE:near
 	extrn	FAR32_PTR_TYPE:near
 	extrn	CHECK_OPEN_BLOCKS:near
-	extrn	L035C9:near
+	extrn	NOTE_STRUC_DEBUG_NAME:near
 	extrn	XREF_NOTE_USE:near
 	extrn	NOTE_DEPENDENCY:near
 	extrn	MUL_CHECKED:near
@@ -3258,7 +3258,7 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	call	far ptr NEW_OBJ_STRUC_TYPE	;@00BB8
 	pop	bx	;@00BBD
 	pop	es	;@00BBE
-	call	L035C9	;@00BBF
+	call	NOTE_STRUC_DEBUG_NAME	;@00BBF
 	pop	si	;@00BC2
 @@3:	ret	;@00BC3
 @@4:	jcxz	@@3	;@00BC4
@@ -5097,9 +5097,9 @@ RESTART_LINE:	test	byte ptr ds:[38D7h], 2	;@01E4F
 	mov	byte ptr ds:[4E16h], 0	;@01E5D
 @@1:	ret	;@01E62
 	call	MACRO_CALL_START	;@01E63
-	call	L0218C	;@01E66
+	call	MAKE_LOCAL_NAMES	;@01E66
 	call	SUBSTITUTE_LINE	;@01E69
-	call	L02213	;@01E6C
+	call	FREE_LOCAL_NAMES	;@01E6C
 	call	far ptr START_QUEUED_TEXT	;@01E6F
 	ret
 ; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
@@ -5120,9 +5120,9 @@ EXPAND_REPT:	push	bx	;@01E8D
 	je	@@2	;@01E98
 	push	bx	;@01E9A
 	push	dx	;@01E9B
-	call	L0218C	;@01E9C
+	call	MAKE_LOCAL_NAMES	;@01E9C
 	call	SUBSTITUTE_LINE	;@01E9F
-	call	L02213	;@01EA2
+	call	FREE_LOCAL_NAMES	;@01EA2
 	pop	dx	;@01EA5
 	pop	bx	;@01EA6
 	sub	bx, 1	;@01EA7
@@ -5325,9 +5325,9 @@ EXPAND_IRP:	call	MACRO_CALL_START	;@01FCE
 	test	al, 1	;@02020
 	jne	@@3	;@02022
 	dec	si	;@02024
-	call	L0218C	;@02025
+	call	MAKE_LOCAL_NAMES	;@02025
 	call	SUBSTITUTE_LINE	;@02028
-	call	L02213	;@0202B
+	call	FREE_LOCAL_NAMES	;@0202B
 	jmp	@@8	;@0202E
 @@10:	jcxz	@@11	;@02030
 	xor	dl, dl	;@02032
@@ -5461,9 +5461,9 @@ EXPAND_IRPC:	call	MACRO_CALL_START	;@020DB
 	jmp	@@5	;@0211C
 @@6:	test	al, 1	;@0211E
 	jne	@@7	;@02120
-	call	L0218C	;@02122
+	call	MAKE_LOCAL_NAMES	;@02122
 	call	SUBSTITUTE_LINE	;@02125
-	call	L02213	;@02128
+	call	FREE_LOCAL_NAMES	;@02128
 	jmp	@@4	;@0212B
 @@7:	call	far ptr START_QUEUED_TEXT	;@0212D
 	ret	;@02132
@@ -5502,7 +5502,9 @@ MACRO_CALL_START:	mov	word ptr ds:[4E12h], 2397h	;@02168
 	les	di, dword ptr es:[0]	;@02181
 	call	far ptr PUSH_SOURCE	;@02186
 	ret	;@0218B
-L0218C:	mov	es, word ptr ds:[4E10h]	;@0218C
+; MAKE_LOCAL_NAMES, FREE_LOCAL_NAMES: an expansion's LOCAL names given their unique "??nnnn" text
+; ([5192h] counts them), and those texts freed again.
+MAKE_LOCAL_NAMES:	mov	es, word ptr ds:[4E10h]	;@0218C
 	mov	cx, word ptr es:[0Ah]	;@02190
 @@1:	jcxz	@@4	;@02195
 	mov	es, cx	;@02197
@@ -5549,7 +5551,7 @@ L0218C:	mov	es, word ptr ds:[4E10h]	;@0218C
 	mov	word ptr es:[4], ax	;@02208
 @@7:	mov	cx, word ptr es:[0]	;@0220C
 	jmp	@@1	;@02211
-L02213:	mov	es, word ptr ds:[4E10h]	;@02213
+FREE_LOCAL_NAMES:	mov	es, word ptr ds:[4E10h]	;@02213
 	mov	cx, word ptr es:[0Ah]	;@02217
 @@1:	jcxz	@@2	;@0221C
 	mov	es, cx	;@0221E
@@ -7095,7 +7097,9 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[38D7h], 2	;@02E94
 	push	ss	;@02F70
 	pop	ds	;@02F71
 	ret	;@02F72
-L02F73:	and	ax, ax	;@02F73
+; SAVE_LINE_TEXT, RESTORE_LINE_TEXT: the current line's text (or its tokens, AX 0) kept in a new
+; handle, and put back.
+SAVE_LINE_TEXT:	and	ax, ax	;@02F73
 	jne	@@1	;@02F75
 	mov	si, 460Eh	;@02F77
 	mov	ax, word ptr ds:[4E0Eh]	;@02F7A
@@ -7118,7 +7122,7 @@ L02F73:	and	ax, ax	;@02F73
 	rep movsw	;@02F9F
 	pop	cx	;@02FA1
 	ret	;@02FA2
-L02FA3:	push	dx	;@02FA3
+RESTORE_LINE_TEXT:	push	dx	;@02FA3
 	call	far ptr HANDLE_ADDRESS	;@02FA4
 	pop	dx	;@02FA9
 	push	es	;@02FAA
