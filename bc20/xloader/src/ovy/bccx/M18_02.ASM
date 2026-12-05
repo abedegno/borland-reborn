@@ -5,12 +5,14 @@ O086	segment byte public 'CODE'
 	assume	cs:O086
 O086	ends
 
+; the relocation table of overlay O086: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G36293	segment byte public 'CODE'
-	db	0DEh, 3, 0D9h, 3, 0CFh, 3, 0B8h, 3, 0A9h, 3, 93h, 3, 8Ah, 3, 4Bh	;@36293
-	db	3, 0FCh, 2, 30h, 2, 2Bh, 2, 1Fh, 2, 13h, 2, 0FDh, 1, 0EBh, 1, 0AFh
-	db	1, 9Ah, 1, 91h, 1, 8Ch, 1, 80h, 1, 66h, 1, 49h, 1, 40h, 1, 2Ch
-	db	1, 23h, 1, 19h, 1, 0D4h, 0, 0C8h, 0, 0BCh, 0, 52h, 0, 0Fh, 0, 7
-	db	4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	03DEh, 03D9h, 03CFh, 03B8h, 03A9h, 0393h, 038Ah, 034Bh	;@36293
+	dw	02FCh, 0230h, 022Bh, 021Fh, 0213h, 01FDh, 01EBh, 01AFh
+	dw	019Ah, 0191h, 018Ch, 0180h, 0166h, 0149h, 0140h, 012Ch
+	dw	0123h, 0119h, 00D4h, 00C8h, 00BCh, 0052h, 000Fh, 0407h
 G36293	ends
 
 O087	segment para public 'CODE'

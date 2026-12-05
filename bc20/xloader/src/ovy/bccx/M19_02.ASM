@@ -5,22 +5,23 @@ O092	segment byte public 'CODE'
 	assume	cs:O092
 O092	ends
 
+; the relocation table of overlay O092: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G3B575	segment byte public 'CODE'
-	db	0FEh, 3, 0F3h, 3, 0E4h, 3, 0DEh, 3, 0C1h, 3, 0BBh, 3, 9Bh, 3, 95h	;@3B575
-	db	3, 61h, 3, 5Bh, 3, 41h, 3, 3Bh, 3, 35h, 3, 29h, 3, 23h, 3, 18h
-	db	3, 8, 3, 0F9h, 2, 0F0h, 2, 0DFh, 2, 0D9h, 2, 0BCh, 2, 0B6h, 2
-	db	0B0h, 2, 0A0h, 2, 9Ah, 2, 0EFh, 1, 0E6h, 1, 0DAh, 1, 0D4h, 1, 0CDh
-	db	1, 0C7h, 1, 0B4h, 1, 0A3h, 1, 4Fh, 1, 78h, 0, 4Ch, 0, 32h, 0, 26h
-	db	0, 4Dh, 7, 10h, 7, 0Bh, 7, 0E6h, 6, 0DAh, 6, 9Ah, 6, 86h, 6, 50h
-	db	6, 22h, 6, 12h, 6, 64h, 5, 55h, 5, 48h, 5, 3Ch, 5, 7, 5, 0F3h
-	db	4, 0ACh, 4, 80h, 4, 78h, 4, 70h, 4, 6Ah, 4, 5Bh, 4, 55h, 4, 46h
-	db	4, 40h, 4, 2Fh, 4, 29h, 4, 4, 4, 0FBh, 0Bh, 0DDh, 0Bh, 0BFh, 0Bh
-	db	8Eh, 0Bh, 7Eh, 0Bh, 1Bh, 0Bh, 0, 0Bh, 0CEh, 0Ah, 86h, 0Ah, 67h
-	db	0Ah, 97h, 9, 8Ch, 9, 78h, 9, 39h, 9, 0E2h, 8, 0D0h, 8, 30h, 8
-	db	20h, 8, 49h, 0Fh, 37h, 0Fh, 7, 0Fh, 0ECh, 0Eh, 0BCh, 0Eh, 0A5h
-	db	0Eh, 9Dh, 0Eh, 8Ch, 0Eh, 55h, 0Eh, 4Dh, 0Eh, 1Eh, 0Eh, 0AFh, 0Dh
-	db	64h, 0Dh, 0C6h, 0Ch, 0A0h, 0Ch, 5Dh, 0Ch, 3Eh, 0Ch, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	03FEh, 03F3h, 03E4h, 03DEh, 03C1h, 03BBh, 039Bh, 0395h	;@3B575
+	dw	0361h, 035Bh, 0341h, 033Bh, 0335h, 0329h, 0323h, 0318h
+	dw	0308h, 02F9h, 02F0h, 02DFh, 02D9h, 02BCh, 02B6h, 02B0h
+	dw	02A0h, 029Ah, 01EFh, 01E6h, 01DAh, 01D4h, 01CDh, 01C7h
+	dw	01B4h, 01A3h, 014Fh, 0078h, 004Ch, 0032h, 0026h, 074Dh
+	dw	0710h, 070Bh, 06E6h, 06DAh, 069Ah, 0686h, 0650h, 0622h
+	dw	0612h, 0564h, 0555h, 0548h, 053Ch, 0507h, 04F3h, 04ACh
+	dw	0480h, 0478h, 0470h, 046Ah, 045Bh, 0455h, 0446h, 0440h
+	dw	042Fh, 0429h, 0404h, 0BFBh, 0BDDh, 0BBFh, 0B8Eh, 0B7Eh
+	dw	0B1Bh, 0B00h, 0ACEh, 0A86h, 0A67h, 0997h, 098Ch, 0978h
+	dw	0939h, 08E2h, 08D0h, 0830h, 0820h, 0F49h, 0F37h, 0F07h
+	dw	0EECh, 0EBCh, 0EA5h, 0E9Dh, 0E8Ch, 0E55h, 0E4Dh, 0E1Eh
+	dw	0DAFh, 0D64h, 0CC6h, 0CA0h, 0C5Dh, 0C3Eh
 G3B575	ends
 
 O093	segment para public 'CODE'

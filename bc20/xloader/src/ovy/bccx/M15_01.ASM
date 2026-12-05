@@ -5,21 +5,24 @@ O067	segment byte public 'CODE'
 	assume	cs:O067
 O067	ends
 
+; the relocation table of overlay O067: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G275B7	segment byte public 'CODE'
-	db	0B5h, 3, 0A3h, 3, 85h, 3, 79h, 3, 61h, 3, 44h, 3, 0FFh, 2, 91h	;@275B7
-	db	2, 7Eh, 2, 77h, 2, 68h, 2, 61h, 2, 3Fh, 2, 33h, 2, 27h, 2, 13h
-	db	2, 0E9h, 1, 0C4h, 1, 5Ch, 1, 51h, 1, 47h, 1, 31h, 1, 2Bh, 1, 24h
-	db	1, 4, 1, 0E4h, 0, 1Dh, 0, 17h, 0, 0F1h, 7, 0E3h, 7, 0DDh, 7, 0D1h
-	db	7, 0C5h, 7, 8Dh, 7, 85h, 7, 76h, 7, 56h, 7, 41h, 7, 2Bh, 7, 20h
-	db	7, 17h, 7, 0Eh, 7, 0F6h, 6, 0F1h, 6, 0E3h, 6, 0DAh, 6, 0D1h, 6
-	db	0CBh, 6, 0B2h, 6, 0ADh, 6, 97h, 6, 8Fh, 6, 87h, 6, 7Fh, 6, 67h
-	db	6, 62h, 6, 54h, 6, 48h, 6, 43h, 6, 32h, 6, 27h, 6, 21h, 6, 15h
-	db	6, 10h, 6, 0, 6, 0F7h, 5, 0EDh, 5, 0DDh, 5, 0D8h, 5, 0C6h, 5, 0B7h
-	db	5, 0AFh, 5, 0A7h, 5, 9Fh, 5, 96h, 5, 88h, 5, 81h, 5, 78h, 5, 6Ah
-	db	5, 48h, 5, 30h, 5, 1, 5, 0D4h, 4, 0CEh, 4, 0C3h, 4, 0BDh, 4, 0ADh
-	db	4, 0A7h, 4, 98h, 4, 79h, 4, 5Eh, 4, 1Bh, 4, 14h, 4, 9, 4, 6Ah
-	db	8, 65h, 8, 5Fh, 8, 59h, 8, 45h, 8, 3Fh, 8, 26h, 8, 1Dh, 8, 18h
-	db	8, 12h, 8, 5, 8, 0, 8, 0, 0, 0, 0, 0
+	dw	03B5h, 03A3h, 0385h, 0379h, 0361h, 0344h, 02FFh, 0291h	;@275B7
+	dw	027Eh, 0277h, 0268h, 0261h, 023Fh, 0233h, 0227h, 0213h
+	dw	01E9h, 01C4h, 015Ch, 0151h, 0147h, 0131h, 012Bh, 0124h
+	dw	0104h, 00E4h, 001Dh, 0017h, 07F1h, 07E3h, 07DDh, 07D1h
+	dw	07C5h, 078Dh, 0785h, 0776h, 0756h, 0741h, 072Bh, 0720h
+	dw	0717h, 070Eh, 06F6h, 06F1h, 06E3h, 06DAh, 06D1h, 06CBh
+	dw	06B2h, 06ADh, 0697h, 068Fh, 0687h, 067Fh, 0667h, 0662h
+	dw	0654h, 0648h, 0643h, 0632h, 0627h, 0621h, 0615h, 0610h
+	dw	0600h, 05F7h, 05EDh, 05DDh, 05D8h, 05C6h, 05B7h, 05AFh
+	dw	05A7h, 059Fh, 0596h, 0588h, 0581h, 0578h, 056Ah, 0548h
+	dw	0530h, 0501h, 04D4h, 04CEh, 04C3h, 04BDh, 04ADh, 04A7h
+	dw	0498h, 0479h, 045Eh, 041Bh, 0414h, 0409h, 086Ah, 0865h
+	dw	085Fh, 0859h, 0845h, 083Fh, 0826h, 081Dh, 0818h, 0812h
+	dw	0805h, 0800h
 G275B7	ends
 
 O068	segment para public 'CODE'

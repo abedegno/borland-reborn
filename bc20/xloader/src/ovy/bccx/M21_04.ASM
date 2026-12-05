@@ -5,10 +5,12 @@ O108	segment byte public 'CODE'
 	assume	cs:O108
 O108	ends
 
+; the relocation table of overlay O108: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G48EF2	segment byte public 'CODE'
-	db	0CFh, 2, 81h, 2, 5Ch, 2, 2Ah, 2, 0Ch, 2, 0E6h, 1, 0CCh, 1, 0C1h	;@48EF2
-	db	1, 9Ah, 1, 88h, 1, 56h, 1, 36h, 1, 10h, 1, 0E2h, 0, 90h, 0, 23h
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	02CFh, 0281h, 025Ch, 022Ah, 020Ch, 01E6h, 01CCh, 01C1h	;@48EF2
+	dw	019Ah, 0188h, 0156h, 0136h, 0110h, 00E2h, 0090h, 0023h
 G48EF2	ends
 
 O109	segment para public 'CODE'

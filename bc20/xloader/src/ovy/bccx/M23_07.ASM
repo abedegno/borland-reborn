@@ -5,48 +5,43 @@ O122	segment byte public 'CODE'
 	assume	cs:O122
 O122	ends
 
+; the relocation table of overlay O122: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G535D9	segment byte public 'CODE'
-	db	0C1h, 3, 0B8h, 3, 0A4h, 3, 0E0h, 2, 0D7h, 2, 0C1h, 2, 0C2h, 1	;@535D9
-	db	0B9h, 1, 7Bh, 0, 20h, 0, 18h, 0, 13h, 0, 6, 0, 5Bh, 7, 55h, 7
-	db	0E6h, 6, 9Eh, 6, 7Dh, 6, 3Eh, 6, 36h, 6, 2Eh, 6, 27h, 6, 0C3h
-	db	5, 5Eh, 5, 4Ch, 5, 3Bh, 5, 31h, 5, 23h, 5, 1Bh, 5, 14h, 5, 8Fh
-	db	4, 0E8h, 0Bh, 0E2h, 0Bh, 0D5h, 0Bh, 0CDh, 0Bh, 0C7h, 0Bh, 0C1h
-	db	0Bh, 0B7h, 0Bh, 0B1h, 0Bh, 0ABh, 0Bh, 0A2h, 0Bh, 98h, 0Bh, 7Ah
-	db	0Bh, 2Eh, 0Bh, 26h, 0Bh, 0Fh, 0Bh, 6, 0Bh, 0, 0Bh, 0F3h, 0Ah, 0CAh
-	db	0Ah, 0C4h, 0Ah, 0B7h, 0Ah, 89h, 0Ah, 83h, 0Ah, 76h, 0Ah, 6Bh, 0Ah
-	db	5Ah, 0Ah, 30h, 0Ah, 29h, 0Ah, 0Dh, 0Ah, 7, 0Ah, 0FAh, 9, 0AEh
-	db	9, 0A1h, 9, 96h, 9, 55h, 9, 4Ch, 9, 43h, 9, 3Bh, 9, 1Ah, 9, 14h
-	db	9, 0Eh, 9, 0, 9, 0DCh, 8, 0D6h, 8, 0D0h, 8, 0C7h, 8, 0E6h, 0Fh
-	db	9Eh, 0Fh, 96h, 0Fh, 48h, 0Fh, 3Eh, 0Fh, 25h, 0Fh, 1Dh, 0Fh, 14h
-	db	0Fh, 0Fh, 0Fh, 7, 0Fh, 0EEh, 0Eh, 0C3h, 0Eh, 0AFh, 0Eh, 9Bh, 0Eh
-	db	8Eh, 0Eh, 87h, 0Eh, 5Bh, 0Eh, 0Ch, 0Eh, 0FFh, 0Dh, 0F8h, 0Dh, 0F2h
-	db	0Dh, 0BAh, 0Dh, 0B1h, 0Dh, 9Bh, 0Dh, 93h, 0Dh, 83h, 0Dh, 61h, 0Dh
-	db	5Bh, 0Dh, 44h, 0Dh, 0F0h, 0Ch, 0CAh, 0Ch, 0C4h, 0Ch, 0B7h, 0Ch
-	db	0AFh, 0Ch, 0A9h, 0Ch, 0A3h, 0Ch, 99h, 0Ch, 93h, 0Ch, 8Dh, 0Ch
-	db	84h, 0Ch, 7Ah, 0Ch, 5Ah, 0Ch, 39h, 0Ch, 31h, 0Ch, 29h, 0Ch, 23h
-	db	0Ch, 16h, 0Ch, 0Eh, 0Ch, 0FAh, 13h, 0E5h, 13h, 0DEh, 13h, 0D1h
-	db	13h, 0B0h, 13h, 0A8h, 13h, 0A1h, 13h, 99h, 13h, 8Ah, 13h, 1Ah
-	db	13h, 0E3h, 12h, 0DCh, 12h, 0A8h, 12h, 9Bh, 12h, 82h, 12h, 5Dh
-	db	12h, 55h, 12h, 4Dh, 12h, 1Bh, 12h, 13h, 12h, 0Bh, 12h, 0EEh, 11h
-	db	0E6h, 11h, 0DEh, 11h, 0D1h, 11h, 0C6h, 11h, 0C0h, 10h, 0B7h, 10h
-	db	0F8h, 17h, 0D5h, 17h, 0C5h, 17h, 0BFh, 17h, 93h, 17h, 8Dh, 17h
-	db	80h, 17h, 72h, 17h, 2Ah, 17h, 78h, 16h, 6Fh, 16h, 42h, 16h, 6Ch
-	db	15h, 64h, 15h, 5Ch, 15h, 53h, 15h, 4Ah, 15h, 39h, 15h, 2Ch, 15h
-	db	1Fh, 15h, 0, 15h, 0F3h, 14h, 0EAh, 14h, 0E4h, 14h, 0D7h, 14h, 77h
-	db	14h, 51h, 14h, 49h, 14h, 41h, 14h, 39h, 14h, 2Ch, 14h, 21h, 14h
-	db	16h, 14h, 0, 14h, 44h, 1Bh, 0EDh, 1Ah, 0E5h, 1Ah, 0DDh, 1Ah, 0D4h
-	db	1Ah, 0B7h, 1Ah, 92h, 1Ah, 89h, 1Ah, 5Ch, 1Ah, 54h, 1Ah, 48h, 1Ah
-	db	3Fh, 1Ah, 23h, 1Ah, 18h, 1Ah, 0Dh, 1Ah, 0F4h, 19h, 0D3h, 19h, 0CDh
-	db	19h, 0BEh, 19h, 91h, 19h, 83h, 19h, 3, 19h, 0E7h, 18h, 0D9h, 18h
-	db	0CCh, 18h, 0B5h, 18h, 89h, 18h, 81h, 18h, 74h, 18h, 6Ah, 18h, 5Dh
-	db	18h, 50h, 18h, 45h, 18h, 31h, 18h, 20h, 18h, 15h, 18h, 8, 18h
-	db	0BBh, 1Fh, 0B3h, 1Fh, 90h, 1Fh, 8Ah, 1Fh, 82h, 1Fh, 7Ch, 1Fh, 74h
-	db	1Fh, 69h, 1Fh, 60h, 1Fh, 4Bh, 1Fh, 18h, 1Fh, 0Fh, 1Fh, 0FAh, 1Eh
-	db	18h, 1Eh, 0Fh, 1Eh, 0FCh, 1Dh, 86h, 1Dh, 7Dh, 1Dh, 0Ch, 1Dh, 4
-	db	1Dh, 0DCh, 1Ch, 0D6h, 1Ch, 0BEh, 1Ch, 0B8h, 1Ch, 0ABh, 1Ch, 0A2h
-	db	1Ch, 99h, 1Ch, 6Ch, 1Ch, 66h, 1Ch, 52h, 1Ch, 4Ah, 1Ch, 44h, 1Ch
-	db	37h, 1Ch, 2Eh, 1Ch, 25h, 1Ch, 11h, 22h, 0D2h, 21h, 0CAh, 21h, 0C2h
-	db	21h, 0BBh, '!V!', 0F7h, 20h, 0EFh, 20h, 0E7h, 20h, 0E0h, 20h, 82h
-	db	20h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	03C1h, 03B8h, 03A4h, 02E0h, 02D7h, 02C1h, 01C2h, 01B9h	;@535D9
+	dw	007Bh, 0020h, 0018h, 0013h, 0006h, 075Bh, 0755h, 06E6h
+	dw	069Eh, 067Dh, 063Eh, 0636h, 062Eh, 0627h, 05C3h, 055Eh
+	dw	054Ch, 053Bh, 0531h, 0523h, 051Bh, 0514h, 048Fh, 0BE8h
+	dw	0BE2h, 0BD5h, 0BCDh, 0BC7h, 0BC1h, 0BB7h, 0BB1h, 0BABh
+	dw	0BA2h, 0B98h, 0B7Ah, 0B2Eh, 0B26h, 0B0Fh, 0B06h, 0B00h
+	dw	0AF3h, 0ACAh, 0AC4h, 0AB7h, 0A89h, 0A83h, 0A76h, 0A6Bh
+	dw	0A5Ah, 0A30h, 0A29h, 0A0Dh, 0A07h, 09FAh, 09AEh, 09A1h
+	dw	0996h, 0955h, 094Ch, 0943h, 093Bh, 091Ah, 0914h, 090Eh
+	dw	0900h, 08DCh, 08D6h, 08D0h, 08C7h, 0FE6h, 0F9Eh, 0F96h
+	dw	0F48h, 0F3Eh, 0F25h, 0F1Dh, 0F14h, 0F0Fh, 0F07h, 0EEEh
+	dw	0EC3h, 0EAFh, 0E9Bh, 0E8Eh, 0E87h, 0E5Bh, 0E0Ch, 0DFFh
+	dw	0DF8h, 0DF2h, 0DBAh, 0DB1h, 0D9Bh, 0D93h, 0D83h, 0D61h
+	dw	0D5Bh, 0D44h, 0CF0h, 0CCAh, 0CC4h, 0CB7h, 0CAFh, 0CA9h
+	dw	0CA3h, 0C99h, 0C93h, 0C8Dh, 0C84h, 0C7Ah, 0C5Ah, 0C39h
+	dw	0C31h, 0C29h, 0C23h, 0C16h, 0C0Eh, 13FAh, 13E5h, 13DEh
+	dw	13D1h, 13B0h, 13A8h, 13A1h, 1399h, 138Ah, 131Ah, 12E3h
+	dw	12DCh, 12A8h, 129Bh, 1282h, 125Dh, 1255h, 124Dh, 121Bh
+	dw	1213h, 120Bh, 11EEh, 11E6h, 11DEh, 11D1h, 11C6h, 10C0h
+	dw	10B7h, 17F8h, 17D5h, 17C5h, 17BFh, 1793h, 178Dh, 1780h
+	dw	1772h, 172Ah, 1678h, 166Fh, 1642h, 156Ch, 1564h, 155Ch
+	dw	1553h, 154Ah, 1539h, 152Ch, 151Fh, 1500h, 14F3h, 14EAh
+	dw	14E4h, 14D7h, 1477h, 1451h, 1449h, 1441h, 1439h, 142Ch
+	dw	1421h, 1416h, 1400h, 1B44h, 1AEDh, 1AE5h, 1ADDh, 1AD4h
+	dw	1AB7h, 1A92h, 1A89h, 1A5Ch, 1A54h, 1A48h, 1A3Fh, 1A23h
+	dw	1A18h, 1A0Dh, 19F4h, 19D3h, 19CDh, 19BEh, 1991h, 1983h
+	dw	1903h, 18E7h, 18D9h, 18CCh, 18B5h, 1889h, 1881h, 1874h
+	dw	186Ah, 185Dh, 1850h, 1845h, 1831h, 1820h, 1815h, 1808h
+	dw	1FBBh, 1FB3h, 1F90h, 1F8Ah, 1F82h, 1F7Ch, 1F74h, 1F69h
+	dw	1F60h, 1F4Bh, 1F18h, 1F0Fh, 1EFAh, 1E18h, 1E0Fh, 1DFCh
+	dw	1D86h, 1D7Dh, 1D0Ch, 1D04h, 1CDCh, 1CD6h, 1CBEh, 1CB8h
+	dw	1CABh, 1CA2h, 1C99h, 1C6Ch, 1C66h, 1C52h, 1C4Ah, 1C44h
+	dw	1C37h, 1C2Eh, 1C25h, 2211h, 21D2h, 21CAh, 21C2h, 21BBh
+	dw	2156h, 20F7h, 20EFh, 20E7h, 20E0h, 2082h
 G535D9	ends
 	end

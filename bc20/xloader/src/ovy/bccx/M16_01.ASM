@@ -5,10 +5,12 @@ O073	segment byte public 'CODE'
 	assume	cs:O073
 O073	ends
 
+; the relocation table of overlay O073: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G2E974	segment byte public 'CODE'
-	db	16h, 3, 0EAh, 2, 0D6h, 2, 0BCh, 2, 0A6h, 2, 95h, 2, 50h, 2, 5Bh	;@2E974
-	db	1, 1Fh, 1, 15h, 1, 0D6h, 0, 0B0h, 0, 89h, 0, 60h, 0, 49h, 0, 2Bh
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	0316h, 02EAh, 02D6h, 02BCh, 02A6h, 0295h, 0250h, 015Bh	;@2E974
+	dw	011Fh, 0115h, 00D6h, 00B0h, 0089h, 0060h, 0049h, 002Bh
 G2E974	ends
 
 O074	segment para public 'CODE'

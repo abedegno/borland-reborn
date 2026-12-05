@@ -5,13 +5,15 @@ O177	segment byte public 'CODE'
 	assume	cs:O177
 O177	ends
 
+; the relocation table of overlay O177: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G77465	segment byte public 'CODE'
-	db	0E1h, 3, 0C2h, 3, 0B1h, 3, 6Ah, 3, 44h, 3, 1Eh, 3, 1, 3, 0E6h	;@77465
-	db	2, 0D2h, 2, 99h, 2, 85h, 2, 71h, 2, 5Dh, 2, 57h, 2, 38h, 2, 1Eh
-	db	2, 6, 2, 0F2h, 1, 0DCh, 1, 0A9h, 1, 0FEh, 0, 0E9h, 0, 5Dh, 0, 0EDh
-	db	5, 0E7h, 5, 60h, 5, 5Ah, 5, 0F7h, 4, 0DFh, 4, 0D3h, 4, 0CDh, 4
-	db	0ABh, 4, 9Ch, 4, 96h, 4, 7Ah, 4, 74h, 4, 3Dh, 4, 18h, 4, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	03E1h, 03C2h, 03B1h, 036Ah, 0344h, 031Eh, 0301h, 02E6h	;@77465
+	dw	02D2h, 0299h, 0285h, 0271h, 025Dh, 0257h, 0238h, 021Eh
+	dw	0206h, 01F2h, 01DCh, 01A9h, 00FEh, 00E9h, 005Dh, 05EDh
+	dw	05E7h, 0560h, 055Ah, 04F7h, 04DFh, 04D3h, 04CDh, 04ABh
+	dw	049Ch, 0496h, 047Ah, 0474h, 043Dh, 0418h
 G77465	ends
 
 O178	segment para public 'CODE'

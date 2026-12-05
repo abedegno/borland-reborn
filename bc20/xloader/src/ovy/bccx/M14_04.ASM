@@ -5,60 +5,56 @@ O064	segment byte public 'CODE'
 	assume	cs:O064
 O064	ends
 
+; the relocation table of overlay O064: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G25350	segment byte public 'CODE'
-	db	0FEh, 3, 0E8h, 3, 0E1h, 3, 0D1h, 3, 0C3h, 3, 0BCh, 3, 0B6h, 3	;@25350
-	db	0AAh, 3, 0A2h, 3, 9Ah, 3, 94h, 3, 88h, 3, 7Dh, 3, 56h, 3, 4Fh
-	db	3, 41h, 3, 36h, 3, 26h, 3, 20h, 3, 17h, 3, 0Bh, 3, 0F9h, 2, 0E7h
-	db	2, 0C4h, 2, 0ACh, 2, 9Eh, 2, 95h, 2, 57h, 2, 2Bh, 2, 16h, 2, 2
-	db	2, 0EAh, 1, 0C8h, 1, 0A2h, 1, 97h, 1, 88h, 1, 69h, 1, 44h, 1, 39h
-	db	1, 16h, 1, 0Ah, 1, 0F9h, 0, 0F4h, 0, 0E3h, 0, 93h, 0, 68h, 0, 52h
-	db	0, 42h, 0, 3Ch, 0, 0FCh, 7, 0E1h, 7, 0CEh, 7, 0AEh, 7, 0A6h, 7
-	db	87h, 7, 6Ch, 7, 43h, 7, 2Bh, 7, 0F1h, 6, 0E5h, 6, 0D8h, 6, 0B4h
-	db	6, 6Ah, 6, 54h, 6, 36h, 6, 0BEh, 5, 0B1h, 5, 46h, 5, 25h, 5, 0E3h
-	db	4, 0BFh, 4, 7Dh, 4, 72h, 4, 69h, 4, 4Ah, 4, 3Eh, 4, 38h, 4, 25h
-	db	4, 0Eh, 4, 0E9h, 0Bh, 0E0h, 0Bh, 0CEh, 0Bh, 0C5h, 0Bh, 0AEh, 0Bh
-	db	0A2h, 0Bh, 8Bh, 0Bh, 76h, 0Bh, 56h, 0Bh, 3Fh, 0Bh, 3Ah, 0Bh, 2Ah
-	db	0Bh, 21h, 0Bh, 5, 0Bh, 0EFh, 0Ah, 0E2h, 0Ah, 0CBh, 0Ah, 0C6h, 0Ah
-	db	0B6h, 0Ah, 0ADh, 0Ah, 7Ah, 0Ah, 62h, 0Ah, 5Dh, 0Ah, 4Dh, 0Ah, 44h
-	db	0Ah, 0Dh, 0Ah, 8, 0Ah, 0EAh, 9, 0CFh, 9, 88h, 9, 83h, 9, 45h, 9
-	db	40h, 9, 0Dh, 9, 0, 9, 0E9h, 8, 0E4h, 8, 4, 8, 0F2h, 0Fh, 0E4h
-	db	0Fh, 0AFh, 0Fh, 59h, 0Fh, 4Ch, 0Fh, 47h, 0Fh, 0F7h, 0Eh, 0D9h
-	db	0Eh, 0C7h, 0Eh, 6Eh, 0Eh, 39h, 0Eh, 2Ch, 0Eh, 0ECh, 0Dh, 0ABh
-	db	0Dh, 0A6h, 0Dh, 96h, 0Dh, 8Bh, 0Dh, 72h, 0Dh, 57h, 0Dh, 52h, 0Dh
-	db	0D7h, 0Ch, 43h, 0Ch, 2Dh, 0Ch, 11h, 0Ch, 0F5h, 13h, 0E9h, 13h
-	db	0DFh, 13h, 0ABh, 13h, 95h, 13h, 89h, 13h, 84h, 13h, 7Fh, 13h, 6Fh
-	db	13h, 69h, 13h, 49h, 13h, 5, 13h, 0B0h, 12h, 76h, 12h, 6Fh, 12h
-	db	33h, 12h, 1Eh, 12h, 0D5h, 11h, 0BAh, 11h, 81h, 11h, 7Ch, 11h, 5Dh
-	db	11h, 50h, 11h, 4Bh, 11h, 3Fh, 11h, 37h, 11h, 15h, 11h, 0E2h, 10h
-	db	8Eh, 10h, 7Dh, 10h, 64h, 10h, 56h, 10h, 0F6h, 17h, 0EDh, 17h, 0DDh
-	db	17h, 0D1h, 17h, 9Dh, 17h, 88h, 17h, 83h, 17h, 1Ah, 17h, 0D8h, 16h
-	db	0C4h, 16h, 0BAh, 16h, 60h, 16h, 4Eh, 16h, 44h, 16h, 25h, 16h, 13h
-	db	16h, 0E2h, 15h, 0DDh, 15h, 0BFh, 15h, 70h, 15h, 65h, 15h, 5Dh
-	db	15h, 58h, 15h, 45h, 15h, 11h, 15h, 0FFh, 14h, 0FAh, 14h, 0E6h
-	db	14h, 0B4h, 14h, 0ACh, 14h, 98h, 14h, 7Ch, 14h, 6Ah, 14h, 3Bh, 14h
-	db	2Eh, 14h, 29h, 14h, 19h, 14h, 10h, 14h, 0FAh, 1Bh, 0F5h, 1Bh, 0E3h
-	db	1Bh, 0D1h, 1Bh, 9Ch, 1Bh, 8Ah, 1Bh, 74h, 1Bh, 68h, 1Bh, 5Ah, 1Bh
-	db	4Fh, 1Bh, 3Dh, 1Bh, 38h, 1Bh, 1Ah, 1Bh, 15h, 1Bh, 0FBh, 1Ah, 0F3h
-	db	1Ah, 0DDh, 1Ah, 0BEh, 1Ah, 0ACh, 1Ah, 7Ch, 1Ah, 6Dh, 1Ah, 68h
-	db	1Ah, 60h, 1Ah, 36h, 1Ah, 2Eh, 1Ah, 29h, 1Ah, 0D0h, 19h, 0BEh, 19h
-	db	0B5h, 19h, 9Eh, 19h, 99h, 19h, 7Bh, 19h, 4Fh, 19h, 3Dh, 19h, 31h
-	db	19h, 2Ch, 19h, 0Fh, 19h, 0Ah, 19h, 0F2h, 18h, 0D4h, 18h, 0BEh
-	db	18h, 9Fh, 18h, 8Dh, 18h, 85h, 18h, 78h, 18h, 70h, 18h, 6Bh, 18h
-	db	8, 18h, 0FAh, 1Fh, 0DFh, 1Fh, 0D9h, 1Fh, 8Eh, 1Fh, 89h, 1Fh, 78h
-	db	1Fh, 72h, 1Fh, 3Ah, 1Fh, 2Dh, 1Fh, 23h, 1Fh, 1Eh, 1Fh, 0Dh, 1Fh
-	db	7, 1Fh, 0D7h, 1Eh, 0A3h, 1Eh, 91h, 1Eh, 88h, 1Eh, 71h, 1Eh, 6Ch
-	db	1Eh, 4Eh, 1Eh, 46h, 1Eh, 3Eh, 1Eh, 0F5h, 1Dh, 0E9h, 1Dh, 0E4h
-	db	1Dh, 0CCh, 1Dh, 0BBh, 1Dh, 0A6h, 1Dh, 0A1h, 1Dh, 89h, 1Dh, 80h
-	db	1Dh, 65h, 1Dh, 59h, 1Dh, 47h, 1Dh, 3Dh, 1Dh, 1, 1Dh, 0EBh, 1Ch
-	db	0D8h, 1Ch, 0D3h, 1Ch, 0BBh, 1Ch, 0A9h, 1Ch, 0A2h, 1Ch, 8Ch, 1Ch
-	db	29h, 1Ch, 16h, 1Ch, 2, 1Ch, 0F2h, 23h, 0E9h, 23h, 0DFh, '#t#i#7#'
-	db	0F1h, 22h, 0E7h, 22h, 0E2h, 22h, 0DDh, 22h, 0CDh, 22h, 0ABh, 22h
-	db	86h, '"y"t"d"["Q"K")"$"', 13h, 22h, 0Dh, 22h, 0E2h, 21h, 0A3h
-	db	21h, 8Fh, '!~!g!a!P!G!7!1!', 27h, 21h, 14h, 21h, 0EDh, 20h, 0DAh
-	db	20h, 0AFh, 20h, 93h, 20h, 86h, ' I ! ', 0Fh, 20h, 0Ah, 20h, 0FFh
-	db	1Fh, 93h, 26h, 86h, '&k&', 5, 26h, 0F9h, 25h, 0F0h, 25h, 0E0h
-	db	25h, 0C6h, 25h, 0B9h, 25h, 0B1h, 25h, 80h, '%I%;%!%', 0, 0, 0
-	db	0, 0, 0, 0, 0
+	dw	03FEh, 03E8h, 03E1h, 03D1h, 03C3h, 03BCh, 03B6h, 03AAh	;@25350
+	dw	03A2h, 039Ah, 0394h, 0388h, 037Dh, 0356h, 034Fh, 0341h
+	dw	0336h, 0326h, 0320h, 0317h, 030Bh, 02F9h, 02E7h, 02C4h
+	dw	02ACh, 029Eh, 0295h, 0257h, 022Bh, 0216h, 0202h, 01EAh
+	dw	01C8h, 01A2h, 0197h, 0188h, 0169h, 0144h, 0139h, 0116h
+	dw	010Ah, 00F9h, 00F4h, 00E3h, 0093h, 0068h, 0052h, 0042h
+	dw	003Ch, 07FCh, 07E1h, 07CEh, 07AEh, 07A6h, 0787h, 076Ch
+	dw	0743h, 072Bh, 06F1h, 06E5h, 06D8h, 06B4h, 066Ah, 0654h
+	dw	0636h, 05BEh, 05B1h, 0546h, 0525h, 04E3h, 04BFh, 047Dh
+	dw	0472h, 0469h, 044Ah, 043Eh, 0438h, 0425h, 040Eh, 0BE9h
+	dw	0BE0h, 0BCEh, 0BC5h, 0BAEh, 0BA2h, 0B8Bh, 0B76h, 0B56h
+	dw	0B3Fh, 0B3Ah, 0B2Ah, 0B21h, 0B05h, 0AEFh, 0AE2h, 0ACBh
+	dw	0AC6h, 0AB6h, 0AADh, 0A7Ah, 0A62h, 0A5Dh, 0A4Dh, 0A44h
+	dw	0A0Dh, 0A08h, 09EAh, 09CFh, 0988h, 0983h, 0945h, 0940h
+	dw	090Dh, 0900h, 08E9h, 08E4h, 0804h, 0FF2h, 0FE4h, 0FAFh
+	dw	0F59h, 0F4Ch, 0F47h, 0EF7h, 0ED9h, 0EC7h, 0E6Eh, 0E39h
+	dw	0E2Ch, 0DECh, 0DABh, 0DA6h, 0D96h, 0D8Bh, 0D72h, 0D57h
+	dw	0D52h, 0CD7h, 0C43h, 0C2Dh, 0C11h, 13F5h, 13E9h, 13DFh
+	dw	13ABh, 1395h, 1389h, 1384h, 137Fh, 136Fh, 1369h, 1349h
+	dw	1305h, 12B0h, 1276h, 126Fh, 1233h, 121Eh, 11D5h, 11BAh
+	dw	1181h, 117Ch, 115Dh, 1150h, 114Bh, 113Fh, 1137h, 1115h
+	dw	10E2h, 108Eh, 107Dh, 1064h, 1056h, 17F6h, 17EDh, 17DDh
+	dw	17D1h, 179Dh, 1788h, 1783h, 171Ah, 16D8h, 16C4h, 16BAh
+	dw	1660h, 164Eh, 1644h, 1625h, 1613h, 15E2h, 15DDh, 15BFh
+	dw	1570h, 1565h, 155Dh, 1558h, 1545h, 1511h, 14FFh, 14FAh
+	dw	14E6h, 14B4h, 14ACh, 1498h, 147Ch, 146Ah, 143Bh, 142Eh
+	dw	1429h, 1419h, 1410h, 1BFAh, 1BF5h, 1BE3h, 1BD1h, 1B9Ch
+	dw	1B8Ah, 1B74h, 1B68h, 1B5Ah, 1B4Fh, 1B3Dh, 1B38h, 1B1Ah
+	dw	1B15h, 1AFBh, 1AF3h, 1ADDh, 1ABEh, 1AACh, 1A7Ch, 1A6Dh
+	dw	1A68h, 1A60h, 1A36h, 1A2Eh, 1A29h, 19D0h, 19BEh, 19B5h
+	dw	199Eh, 1999h, 197Bh, 194Fh, 193Dh, 1931h, 192Ch, 190Fh
+	dw	190Ah, 18F2h, 18D4h, 18BEh, 189Fh, 188Dh, 1885h, 1878h
+	dw	1870h, 186Bh, 1808h, 1FFAh, 1FDFh, 1FD9h, 1F8Eh, 1F89h
+	dw	1F78h, 1F72h, 1F3Ah, 1F2Dh, 1F23h, 1F1Eh, 1F0Dh, 1F07h
+	dw	1ED7h, 1EA3h, 1E91h, 1E88h, 1E71h, 1E6Ch, 1E4Eh, 1E46h
+	dw	1E3Eh, 1DF5h, 1DE9h, 1DE4h, 1DCCh, 1DBBh, 1DA6h, 1DA1h
+	dw	1D89h, 1D80h, 1D65h, 1D59h, 1D47h, 1D3Dh, 1D01h, 1CEBh
+	dw	1CD8h, 1CD3h, 1CBBh, 1CA9h, 1CA2h, 1C8Ch, 1C29h, 1C16h
+	dw	1C02h, 23F2h, 23E9h, 23DFh, 2374h, 2369h, 2337h, 22F1h
+	dw	22E7h, 22E2h, 22DDh, 22CDh, 22ABh, 2286h, 2279h, 2274h
+	dw	2264h, 225Bh, 2251h, 224Bh, 2229h, 2224h, 2213h, 220Dh
+	dw	21E2h, 21A3h, 218Fh, 217Eh, 2167h, 2161h, 2150h, 2147h
+	dw	2137h, 2131h, 2127h, 2114h, 20EDh, 20DAh, 20AFh, 2093h
+	dw	2086h, 2049h, 2021h, 200Fh, 200Ah, 1FFFh, 2693h, 2686h
+	dw	266Bh, 2605h, 25F9h, 25F0h, 25E0h, 25C6h, 25B9h, 25B1h
+	dw	2580h, 2549h, 253Bh, 2521h
 G25350	ends
 
 O065	segment para public 'CODE'

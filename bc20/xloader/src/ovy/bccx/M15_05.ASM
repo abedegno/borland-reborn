@@ -5,39 +5,38 @@ O071	segment byte public 'CODE'
 	assume	cs:O071
 O071	ends
 
+; the relocation table of overlay O071: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G2C301	segment byte public 'CODE'
-	db	0F4h, 3, 0C3h, 3, 0B7h, 3, 97h, 3, 8Eh, 3, 7Ch, 3, 61h, 3, 4Fh	;@2C301
-	db	3, 0D9h, 2, 0D0h, 2, 0B1h, 2, 0ABh, 2, 0A4h, 2, 8Fh, 2, 7Fh, 2
-	db	79h, 2, 63h, 2, 5Dh, 2, 3Fh, 2, 39h, 2, 2Ch, 2, 26h, 2, 10h, 2
-	db	0Ah, 2, 0F8h, 1, 0E3h, 1, 0B6h, 1, 87h, 1, 61h, 1, 3Fh, 1, 2Bh
-	db	1, 0Ah, 1, 1, 1, 0FBh, 0, 0F4h, 0, 20h, 0, 58h, 7, 52h, 7, 10h
-	db	7, 2, 7, 0FAh, 6, 0F1h, 6, 0B5h, 6, 9Ah, 6, 49h, 6, 32h, 6, 15h
-	db	6, 0F8h, 5, 0D8h, 5, 0D2h, 5, 0C9h, 5, 76h, 5, 5Ah, 5, 9, 5, 3
-	db	5, 0F9h, 4, 0F3h, 4, 0EDh, 4, 0D8h, 4, 0A9h, 4, 0A2h, 4, 97h, 4
-	db	91h, 4, 80h, 4, 5Dh, 4, 50h, 4, 31h, 4, 22h, 4, 16h, 4, 10h, 4
-	db	0ECh, 0Bh, 96h, 0Bh, 68h, 0Bh, 3Fh, 0Bh, 29h, 0Bh, 23h, 0Bh, 7
-	db	0Bh, 0E4h, 0Ah, 0D6h, 0Ah, 0D0h, 0Ah, 0B4h, 0Ah, 0AEh, 0Ah, 9Dh
-	db	0Ah, 8Eh, 0Ah, 7Fh, 0Ah, 78h, 0Ah, 3Bh, 0Ah, 0F2h, 9, 0E0h, 9
-	db	0D1h, 9, 0C6h, 9, 0C0h, 9, 0A6h, 9, 0A0h, 9, 8Fh, 9, 68h, 9, 3Ah
-	db	9, 0Ah, 9, 0CBh, 8, 0C4h, 8, 88h, 8, 73h, 8, 6Ch, 8, 5Eh, 8, 3Fh
-	db	8, 2Ch, 8, 1Ah, 8, 0Dh, 8, 6, 8, 0E9h, 0Fh, 0AEh, 0Fh, 96h, 0Fh
-	db	42h, 0Eh, 32h, 0Eh, 23h, 0Eh, 1, 0Eh, 0F0h, 0Dh, 0DAh, 0Dh, 4Ch
-	db	0Dh, 45h, 0Dh, 0, 0Dh, 0F9h, 0Ch, 0B4h, 0Ch, 0A2h, 0Ch, 9Ch, 0Ch
-	db	38h, 0Ch, 22h, 0Ch, 59h, 13h, 34h, 13h, 8, 13h, 8, 12h, 0A0h, 11h
-	db	8Ch, 11h, 0FDh, 10h, 0D6h, 17h, 0E5h, 16h, 0D1h, 16h, 26h, 16h
-	db	5Dh, 15h, 9Fh, 14h, 71h, 14h, 46h, 14h, 3Ah, 14h, 0B8h, 1Bh, 0B2h
-	db	1Bh, 0ACh, 1Bh, 82h, 1Bh, 62h, 1Bh, 0EAh, 1Ah, 0DDh, 1Ah, 0A8h
-	db	1Ah, 90h, 1Ah, 87h, 1Ah, 50h, 1Ah, 44h, 1Ah, 32h, 1Ah, 6, 1Ah
-	db	75h, 19h, 41h, 19h, 2Eh, 19h, 4, 19h, 0B0h, 18h, 0A9h, 18h, 0A1h
-	db	18h, 85h, 18h, 69h, 18h, 63h, 18h, 5Ch, 18h, 37h, 18h, 31h, 18h
-	db	1Dh, 18h, 17h, 18h, 10h, 18h, 0F6h, 1Fh, 0DCh, 1Fh, 0C8h, 1Fh
-	db	7Ah, 1Fh, 36h, 1Fh, 0DBh, 1Eh, 0C9h, 1Eh, 0C3h, 1Eh, 0BDh, 1Eh
-	db	0AAh, 1Eh, 97h, 1Eh, 91h, 1Eh, 76h, 1Eh, 5Fh, 1Eh, 4Eh, 1Eh, 2Fh
-	db	1Eh, 25h, 1Eh, 8Eh, 1Dh, 87h, 1Dh, 77h, 1Dh, 57h, 1Dh, 3Dh, 1Dh
-	db	30h, 1Dh, 1, 1Dh, 0E0h, 1Ch, 0D5h, 1Ch, 0C3h, 1Ch, 9Ah, 1Ch, 3Ch
-	db	1Ch, 8, 21h, 0F7h, 20h, 0C6h, 20h, 0B2h, ' U J ; $ ', 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0
+	dw	03F4h, 03C3h, 03B7h, 0397h, 038Eh, 037Ch, 0361h, 034Fh	;@2C301
+	dw	02D9h, 02D0h, 02B1h, 02ABh, 02A4h, 028Fh, 027Fh, 0279h
+	dw	0263h, 025Dh, 023Fh, 0239h, 022Ch, 0226h, 0210h, 020Ah
+	dw	01F8h, 01E3h, 01B6h, 0187h, 0161h, 013Fh, 012Bh, 010Ah
+	dw	0101h, 00FBh, 00F4h, 0020h, 0758h, 0752h, 0710h, 0702h
+	dw	06FAh, 06F1h, 06B5h, 069Ah, 0649h, 0632h, 0615h, 05F8h
+	dw	05D8h, 05D2h, 05C9h, 0576h, 055Ah, 0509h, 0503h, 04F9h
+	dw	04F3h, 04EDh, 04D8h, 04A9h, 04A2h, 0497h, 0491h, 0480h
+	dw	045Dh, 0450h, 0431h, 0422h, 0416h, 0410h, 0BECh, 0B96h
+	dw	0B68h, 0B3Fh, 0B29h, 0B23h, 0B07h, 0AE4h, 0AD6h, 0AD0h
+	dw	0AB4h, 0AAEh, 0A9Dh, 0A8Eh, 0A7Fh, 0A78h, 0A3Bh, 09F2h
+	dw	09E0h, 09D1h, 09C6h, 09C0h, 09A6h, 09A0h, 098Fh, 0968h
+	dw	093Ah, 090Ah, 08CBh, 08C4h, 0888h, 0873h, 086Ch, 085Eh
+	dw	083Fh, 082Ch, 081Ah, 080Dh, 0806h, 0FE9h, 0FAEh, 0F96h
+	dw	0E42h, 0E32h, 0E23h, 0E01h, 0DF0h, 0DDAh, 0D4Ch, 0D45h
+	dw	0D00h, 0CF9h, 0CB4h, 0CA2h, 0C9Ch, 0C38h, 0C22h, 1359h
+	dw	1334h, 1308h, 1208h, 11A0h, 118Ch, 10FDh, 17D6h, 16E5h
+	dw	16D1h, 1626h, 155Dh, 149Fh, 1471h, 1446h, 143Ah, 1BB8h
+	dw	1BB2h, 1BACh, 1B82h, 1B62h, 1AEAh, 1ADDh, 1AA8h, 1A90h
+	dw	1A87h, 1A50h, 1A44h, 1A32h, 1A06h, 1975h, 1941h, 192Eh
+	dw	1904h, 18B0h, 18A9h, 18A1h, 1885h, 1869h, 1863h, 185Ch
+	dw	1837h, 1831h, 181Dh, 1817h, 1810h, 1FF6h, 1FDCh, 1FC8h
+	dw	1F7Ah, 1F36h, 1EDBh, 1EC9h, 1EC3h, 1EBDh, 1EAAh, 1E97h
+	dw	1E91h, 1E76h, 1E5Fh, 1E4Eh, 1E2Fh, 1E25h, 1D8Eh, 1D87h
+	dw	1D77h, 1D57h, 1D3Dh, 1D30h, 1D01h, 1CE0h, 1CD5h, 1CC3h
+	dw	1C9Ah, 1C3Ch, 2108h, 20F7h, 20C6h, 20B2h, 2055h, 204Ah
+	dw	203Bh, 2024h
+	db	27 dup (0)		; zeros up to the next overlay
 G2C301	ends
 
 O072	segment para public 'CODE'

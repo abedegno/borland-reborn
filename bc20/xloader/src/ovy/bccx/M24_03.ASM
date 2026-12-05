@@ -5,39 +5,38 @@ O127	segment byte public 'CODE'
 	assume	cs:O127
 O127	ends
 
+; the relocation table of overlay O127: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G56EFF	segment byte public 'CODE'
-	db	0E1h, 3, 7Fh, 3, 54h, 3, 2Ch, 3, 0FFh, 2, 0EAh, 2, 0D5h, 2, 0A0h	;@56EFF
-	db	2, 8Bh, 2, 74h, 2, 5Ah, 2, 3Fh, 2, 24h, 2, 9, 2, 0EEh, 1, 0D3h
-	db	1, 0ADh, 1, 0A0h, 1, 9Bh, 1, 10h, 1, 0CAh, 0, 7Dh, 0, 6Ah, 0, 40h
-	db	0, 39h, 0, 1Eh, 0, 0EBh, 7, 0C7h, 7, 9Bh, 7, 7Eh, 7, 6Bh, 7, 60h
-	db	7, 12h, 7, 0F5h, 6, 0E3h, 6, 97h, 6, 8Ch, 6, 51h, 6, 2Eh, 6, 1Ch
-	db	6, 0Bh, 6, 0DBh, 5, 0BAh, 5, 77h, 5, 4Eh, 5, 8Bh, 4, 69h, 4, 13h
-	db	4, 0F4h, 0Bh, 0B5h, 0Bh, 71h, 0Bh, 51h, 0Bh, 0CBh, 0Ah, 5Fh, 0Ah
-	db	0F8h, 9, 0D2h, 9, 8Ch, 9, 73h, 9, 57h, 9, 4Eh, 9, 2Ch, 9, 0Fh
-	db	9, 4, 9, 39h, 8, 20h, 8, 17h, 8, 0B5h, 0Fh, 9Fh, 0Fh, 90h, 0Fh
-	db	63h, 0Fh, 2Ch, 0Fh, 0Ah, 0Fh, 0B5h, 0Eh, 9Ah, 0Eh, 90h, 0Eh, 76h
-	db	0Eh, 35h, 0Eh, 0F9h, 0Dh, 0B5h, 0Dh, 96h, 0Dh, 7Bh, 0Dh, 5Dh, 0Dh
-	db	54h, 0Dh, 37h, 0Dh, 0, 0Dh, 0D4h, 0Ch, 0B9h, 0Ch, 0A8h, 0Ch, 84h
-	db	0Ch, 65h, 0Ch, 28h, 0Ch, 0E4h, 13h, 97h, 13h, 8Ch, 13h, 63h, 13h
-	db	18h, 13h, 11h, 13h, 0EDh, 11h, 0D0h, 11h, 0B1h, 11h, 83h, 11h
-	db	58h, 11h, 99h, 10h, 80h, 10h, 73h, 10h, 40h, 10h, 0F3h, 17h, 8Eh
-	db	17h, 5Bh, 17h, 30h, 17h, 29h, 17h, 0FFh, 16h, 97h, 16h, 7Ah, 16h
-	db	33h, 16h, 28h, 16h, 0ABh, 15h, 0A0h, 15h, 4Ch, 15h, 0E0h, 14h
-	db	7Eh, 14h, 56h, 14h, 2Eh, 14h, 0D8h, 1Bh, 0AAh, 1Bh, 8Dh, 1Bh, 72h
-	db	1Bh, 59h, 1Bh, 2Dh, 1Bh, 22h, 1Bh, 0FFh, 1Ah, 0F4h, 1Ah, 0AAh
-	db	1Ah, 9Fh, 1Ah, 88h, 1Ah, 70h, 1Ah, 65h, 1Ah, 3Ah, 1Ah, 0ADh, 19h
-	db	96h, 19h, 8Ch, 19h, 7Dh, 19h, 3Ch, 19h, 0D3h, 18h, 0C6h, 18h, 57h
-	db	18h, 0BCh, 1Fh, 7Dh, 1Fh, 72h, 1Fh, 39h, 1Fh, 2Eh, 1Fh, 0F6h, 1Eh
-	db	0D5h, 1Eh, 0A4h, 1Eh, 76h, 1Eh, 64h, 1Eh, 44h, 1Eh, 0EAh, 1Dh
-	db	64h, 1Dh, 0EDh, 1Ch, 0E2h, 1Ch, 0B1h, 1Ch, 53h, 1Ch, 2Dh, 1Ch
-	db	18h, 1Ch, 39h, 23h, 0Ah, 23h, 0CBh, 22h, 0B2h, 22h, 90h, 22h, 81h
-	db	'"`"C"', 0E2h, 21h, 0B0h, 21h, 8Eh, 21h, 0FFh, 20h, 0BCh, 20h
-	db	97h, 20h, 83h, ' Q 7 ', 0F6h, 27h, 0ADh, 27h, 69h, 27h, 57h, 27h
-	db	4Fh, 27h, 44h, 27h, 2Ch, 27h, 1Bh, 27h, 0CEh, 26h, 0BFh, '&b&M%'
-	db	0Fh, 24h, 90h, '+i+b+U+', 0E9h, 2Ah, 0D6h, 2Ah, 0C2h, 2Ah, 0B1h
-	db	'*k*]*+*', 1Fh, '*X)', 0B8h, '(P((("(', 9, 28h, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	03E1h, 037Fh, 0354h, 032Ch, 02FFh, 02EAh, 02D5h, 02A0h	;@56EFF
+	dw	028Bh, 0274h, 025Ah, 023Fh, 0224h, 0209h, 01EEh, 01D3h
+	dw	01ADh, 01A0h, 019Bh, 0110h, 00CAh, 007Dh, 006Ah, 0040h
+	dw	0039h, 001Eh, 07EBh, 07C7h, 079Bh, 077Eh, 076Bh, 0760h
+	dw	0712h, 06F5h, 06E3h, 0697h, 068Ch, 0651h, 062Eh, 061Ch
+	dw	060Bh, 05DBh, 05BAh, 0577h, 054Eh, 048Bh, 0469h, 0413h
+	dw	0BF4h, 0BB5h, 0B71h, 0B51h, 0ACBh, 0A5Fh, 09F8h, 09D2h
+	dw	098Ch, 0973h, 0957h, 094Eh, 092Ch, 090Fh, 0904h, 0839h
+	dw	0820h, 0817h, 0FB5h, 0F9Fh, 0F90h, 0F63h, 0F2Ch, 0F0Ah
+	dw	0EB5h, 0E9Ah, 0E90h, 0E76h, 0E35h, 0DF9h, 0DB5h, 0D96h
+	dw	0D7Bh, 0D5Dh, 0D54h, 0D37h, 0D00h, 0CD4h, 0CB9h, 0CA8h
+	dw	0C84h, 0C65h, 0C28h, 13E4h, 1397h, 138Ch, 1363h, 1318h
+	dw	1311h, 11EDh, 11D0h, 11B1h, 1183h, 1158h, 1099h, 1080h
+	dw	1073h, 1040h, 17F3h, 178Eh, 175Bh, 1730h, 1729h, 16FFh
+	dw	1697h, 167Ah, 1633h, 1628h, 15ABh, 15A0h, 154Ch, 14E0h
+	dw	147Eh, 1456h, 142Eh, 1BD8h, 1BAAh, 1B8Dh, 1B72h, 1B59h
+	dw	1B2Dh, 1B22h, 1AFFh, 1AF4h, 1AAAh, 1A9Fh, 1A88h, 1A70h
+	dw	1A65h, 1A3Ah, 19ADh, 1996h, 198Ch, 197Dh, 193Ch, 18D3h
+	dw	18C6h, 1857h, 1FBCh, 1F7Dh, 1F72h, 1F39h, 1F2Eh, 1EF6h
+	dw	1ED5h, 1EA4h, 1E76h, 1E64h, 1E44h, 1DEAh, 1D64h, 1CEDh
+	dw	1CE2h, 1CB1h, 1C53h, 1C2Dh, 1C18h, 2339h, 230Ah, 22CBh
+	dw	22B2h, 2290h, 2281h, 2260h, 2243h, 21E2h, 21B0h, 218Eh
+	dw	20FFh, 20BCh, 2097h, 2083h, 2051h, 2037h, 27F6h, 27ADh
+	dw	2769h, 2757h, 274Fh, 2744h, 272Ch, 271Bh, 26CEh, 26BFh
+	dw	2662h, 254Dh, 240Fh, 2B90h, 2B69h, 2B62h, 2B55h, 2AE9h
+	dw	2AD6h, 2AC2h, 2AB1h, 2A6Bh, 2A5Dh, 2A2Bh, 2A1Fh, 2958h
+	dw	28B8h, 2850h, 2828h, 2822h, 2809h
+	db	39 dup (0)		; zeros up to the next overlay
 G56EFF	ends
 
 O128	segment para public 'CODE'

@@ -5,31 +5,29 @@ O056	segment byte public 'CODE'
 	assume	cs:O056
 O056	ends
 
+; the relocation table of overlay O056: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G1CEC9	segment byte public 'CODE'
-	db	0E8h, 2, 74h, 2, 31h, 2, 0B6h, 1, 4Ch, 1, 3Bh, 1, 6, 1, 0FBh, 0	;@1CEC9
-	db	0BAh, 0, 0D1h, 7, 0BFh, 7, 9Eh, 7, 39h, 7, 0C1h, 6, 7Dh, 6, 6Ah
-	db	6, 53h, 6, 19h, 6, 99h, 5, 6Ah, 5, 2Ah, 5, 0CBh, 4, 0BEh, 4, 85h
-	db	4, 2Dh, 4, 1Eh, 4, 0EAh, 0Bh, 2Ch, 0Bh, 0D8h, 0Ah, 8Fh, 0Ah, 82h
-	db	0Ah, 34h, 0Ah, 26h, 0Ah, 0F8h, 9, 0C5h, 9, 0A1h, 9, 9Bh, 9, 1Fh
-	db	9, 15h, 9, 0E6h, 8, 0DAh, 8, 0B6h, 8, 88h, 8, 76h, 8, 0EBh, 0Fh
-	db	0B7h, 0Fh, 0ABh, 0Fh, 91h, 0Fh, 6Dh, 0Fh, 61h, 0Fh, 50h, 0Fh, 45h
-	db	0Fh, 10h, 0Fh, 0D3h, 0Eh, 0C1h, 0Eh, 0A1h, 0Eh, 94h, 0Eh, 7Fh
-	db	0Eh, 45h, 0Eh, 34h, 0Eh, 0FAh, 0Dh, 0DBh, 0Dh, 0D4h, 0Dh, 92h
-	db	0Dh, 86h, 0Dh, 33h, 0Dh, 0FEh, 0Ch, 0D8h, 0Ch, 0CEh, 0Ch, 0C1h
-	db	0Ch, 0BAh, 0Ch, 85h, 0Ch, 75h, 0Ch, 39h, 0Ch, 0E7h, 13h, 0DBh
-	db	13h, 0A4h, 13h, 5Bh, 13h, 4Eh, 13h, 0Ah, 13h, 0DDh, 12h, 0CAh
-	db	12h, 0C0h, 12h, 9Ch, 12h, 93h, 12h, 89h, 12h, 6Fh, 12h, 64h, 12h
-	db	42h, 12h, 35h, 12h, 1Fh, 12h, 0Ch, 12h, 0E8h, 11h, 0D6h, 11h, 0ADh
-	db	11h, 87h, 11h, 78h, 11h, 59h, 11h, 52h, 11h, 9, 11h, 0E4h, 10h
-	db	0D4h, 10h, 0CEh, 10h, 0ADh, 10h, 0A0h, 10h, 8Bh, 10h, 5Eh, 10h
-	db	45h, 10h, 3Bh, 10h, 2Eh, 10h, 0ECh, 17h, 0E4h, 17h, 0C5h, 17h
-	db	0B9h, 17h, 97h, 17h, 7Bh, 17h, 76h, 17h, 5Bh, 17h, 40h, 17h, 22h
-	db	17h, 0E3h, 16h, 0C4h, 16h, 0A6h, 16h, 94h, 16h, 87h, 16h, 4Fh
-	db	16h, 1Ch, 16h, 0B6h, 15h, 8Dh, 15h, 88h, 15h, 74h, 15h, 40h, 15h
-	db	29h, 15h, 0E6h, 14h, 98h, 14h, 80h, 14h, 6Eh, 14h, 56h, 14h, 47h
-	db	14h, 4, 14h, 0A5h, 18h, 0A0h, 18h, 8Ah, 18h, 81h, 18h, 77h, 18h
-	db	59h, 18h, 32h, 18h, 23h, 18h, 17h, 18h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0
+	dw	02E8h, 0274h, 0231h, 01B6h, 014Ch, 013Bh, 0106h, 00FBh	;@1CEC9
+	dw	00BAh, 07D1h, 07BFh, 079Eh, 0739h, 06C1h, 067Dh, 066Ah
+	dw	0653h, 0619h, 0599h, 056Ah, 052Ah, 04CBh, 04BEh, 0485h
+	dw	042Dh, 041Eh, 0BEAh, 0B2Ch, 0AD8h, 0A8Fh, 0A82h, 0A34h
+	dw	0A26h, 09F8h, 09C5h, 09A1h, 099Bh, 091Fh, 0915h, 08E6h
+	dw	08DAh, 08B6h, 0888h, 0876h, 0FEBh, 0FB7h, 0FABh, 0F91h
+	dw	0F6Dh, 0F61h, 0F50h, 0F45h, 0F10h, 0ED3h, 0EC1h, 0EA1h
+	dw	0E94h, 0E7Fh, 0E45h, 0E34h, 0DFAh, 0DDBh, 0DD4h, 0D92h
+	dw	0D86h, 0D33h, 0CFEh, 0CD8h, 0CCEh, 0CC1h, 0CBAh, 0C85h
+	dw	0C75h, 0C39h, 13E7h, 13DBh, 13A4h, 135Bh, 134Eh, 130Ah
+	dw	12DDh, 12CAh, 12C0h, 129Ch, 1293h, 1289h, 126Fh, 1264h
+	dw	1242h, 1235h, 121Fh, 120Ch, 11E8h, 11D6h, 11ADh, 1187h
+	dw	1178h, 1159h, 1152h, 1109h, 10E4h, 10D4h, 10CEh, 10ADh
+	dw	10A0h, 108Bh, 105Eh, 1045h, 103Bh, 102Eh, 17ECh, 17E4h
+	dw	17C5h, 17B9h, 1797h, 177Bh, 1776h, 175Bh, 1740h, 1722h
+	dw	16E3h, 16C4h, 16A6h, 1694h, 1687h, 164Fh, 161Ch, 15B6h
+	dw	158Dh, 1588h, 1574h, 1540h, 1529h, 14E6h, 1498h, 1480h
+	dw	146Eh, 1456h, 1447h, 1404h, 18A5h, 18A0h, 188Ah, 1881h
+	dw	1877h, 1859h, 1832h, 1823h, 1817h
 G1CEC9	ends
 
 O057	segment para public 'CODE'

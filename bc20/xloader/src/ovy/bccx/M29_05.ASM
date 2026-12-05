@@ -5,23 +5,30 @@ O162	segment byte public 'CODE'
 	assume	cs:O162
 O162	ends
 
+; the relocation table of overlay O162: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G70999	segment byte public 'CODE'
-	db	0FBh, 3, 0DFh, 3, 0D3h, 3, 0C7h, 3, 0A5h, 3, 5Bh, 3, 37h, 1, 4Fh	;@70999
-	db	0, 2Ch, 0, 0DAh, 7, 0B2h, 7, 98h, 7, 76h, 7, 42h, 7, 20h, 7, 0FBh
-	db	6, 0D7h, 6, 0B2h, 6, 98h, 6, 7Fh, 6, 65h, 6, 28h, 6, 0E7h, 5, 55h
-	db	5, 24h, 5, 0Ah, 5, 0CFh, 4, 9Eh, 4, 72h, 4, 47h, 4, 30h, 4, 1Eh
-	db	4, 7, 4, 0E4h, 0Bh, 0BCh, 0Bh, 0AAh, 0Bh, 89h, 0Bh, 4Ah, 0Bh, 30h
-	db	0Bh, 8, 0Bh, 0A9h, 0Ah, 95h, 0Ah, 84h, 0Ah, 6Ch, 0Ah, 39h, 0Ah
-	db	20h, 0Ah, 0D5h, 9, 9Ah, 9, 6Bh, 9, 41h, 9, 0DAh, 8, 0ABh, 8, 8Fh
-	db	8, 7Fh, 8, 6Ah, 8, 34h, 8, 0C7h, 0Fh, 91h, 0Fh, 6Eh, 0Fh, 4Ah
-	db	0Fh, 26h, 0Fh, 5, 0Fh, 0D8h, 0Eh, 9Ch, 0Eh, 8Dh, 0Eh, 5Eh, 0Eh
-	db	40h, 0Eh, 20h, 0Eh, 26h, 0Dh, 0D0h, 0Ch, 0BFh, 0Ch, 9Dh, 0Ch, 6Bh
-	db	0Ch, 5Ah, 0Ch, 19h, 0Ch, 7, 0Ch, 0CBh, 11h, 0B4h, 11h, 92h, 11h
-	db	66h, 11h, 4Bh, 11h, 0Fh, 11h, 94h, 10h, 7Bh, 10h, 45h, 10h, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0
+	dw	03FBh, 03DFh, 03D3h, 03C7h, 03A5h, 035Bh, 0137h, 004Fh	;@70999
+	dw	002Ch, 07DAh, 07B2h, 0798h, 0776h, 0742h, 0720h, 06FBh
+	dw	06D7h, 06B2h, 0698h, 067Fh, 0665h, 0628h, 05E7h, 0555h
+	dw	0524h, 050Ah, 04CFh, 049Eh, 0472h, 0447h, 0430h, 041Eh
+	dw	0407h, 0BE4h, 0BBCh, 0BAAh, 0B89h, 0B4Ah, 0B30h, 0B08h
+	dw	0AA9h, 0A95h, 0A84h, 0A6Ch, 0A39h, 0A20h, 09D5h, 099Ah
+	dw	096Bh, 0941h, 08DAh, 08ABh, 088Fh, 087Fh, 086Ah, 0834h
+	dw	0FC7h, 0F91h, 0F6Eh, 0F4Ah, 0F26h, 0F05h, 0ED8h, 0E9Ch
+	dw	0E8Dh, 0E5Eh, 0E40h, 0E20h, 0D26h, 0CD0h, 0CBFh, 0C9Dh
+	dw	0C6Bh, 0C5Ah, 0C19h, 0C07h, 11CBh, 11B4h, 1192h, 1166h
+	dw	114Bh, 110Fh, 1094h, 107Bh, 1045h
 G70999	ends
+
+MARK_70A50	segment para public 'CODE'
+	db	0			; an overlay of one byte: a mark (bcc's OPTIONS.C)	;@70A50
+MARK_70A50	ends
+
+MARK_70A60	segment para public 'CODE'
+	db	0			; an overlay of one byte: a mark (bcc's OPTIONS.C)	;@70A60
+MARK_70A60	ends
 
 O165	segment para public 'CODE'
 	assume	cs:O165

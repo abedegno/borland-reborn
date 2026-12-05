@@ -5,13 +5,16 @@ O142	segment byte public 'CODE'
 	assume	cs:O142
 O142	ends
 
+; the relocation table of overlay O142: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G63734	segment byte public 'CODE'
-	db	74h, 3, 94h, 2, 89h, 2, 74h, 2, 61h, 2, 57h, 2, 40h, 2, 2Eh, 2	;@63734
-	db	10h, 2, 8, 2, 0, 2, 0F6h, 1, 0ECh, 1, 0E3h, 1, 0D7h, 1, 0C5h, 1
-	db	0B0h, 1, 0A7h, 1, 96h, 1, 8Dh, 1, 70h, 1, 58h, 1, 50h, 1, 48h
-	db	1, 30h, 1, 0D3h, 0, 0BEh, 0, 6Dh, 0, 18h, 0, 9Dh, 7, 85h, 4, 75h
-	db	4, 9Fh, 0Ah, 2Ch, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	0374h, 0294h, 0289h, 0274h, 0261h, 0257h, 0240h, 022Eh	;@63734
+	dw	0210h, 0208h, 0200h, 01F6h, 01ECh, 01E3h, 01D7h, 01C5h
+	dw	01B0h, 01A7h, 0196h, 018Dh, 0170h, 0158h, 0150h, 0148h
+	dw	0130h, 00D3h, 00BEh, 006Dh, 0018h, 079Dh, 0485h, 0475h
+	dw	0A9Fh, 092Ch
+	db	24 dup (0)		; zeros up to the next overlay
 G63734	ends
 
 O144	segment para public 'CODE'

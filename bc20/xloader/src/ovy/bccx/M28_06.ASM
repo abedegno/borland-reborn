@@ -5,10 +5,13 @@ O157	segment byte public 'CODE'
 	assume	cs:O157
 O157	ends
 
+; the relocation table of overlay O157: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G6CE69	segment byte public 'CODE'
-	db	0C0h, 3, 0C8h, 2, 88h, 2, 2, 2, 0CEh, 0, 0A6h, 0, 86h, 0, 53h	;@6CE69
-	db	0, 0DDh, 6, 0A7h, 6, 1Bh, 6, 4, 6, 80h, 5, 62h, 5, 1Fh, 5, 0C4h
-	db	4, 5Bh, 0Bh, 13h, 0Fh, 0BEh, 0Eh, 1Eh, 0Eh, 0F5h, 0Ch, 0E0h, 0Ch
-	db	56h, 11h, 7Fh, 10h, 74h, 15h, 6Dh, 14h, 0, 0, 0
+	dw	03C0h, 02C8h, 0288h, 0202h, 00CEh, 00A6h, 0086h, 0053h	;@6CE69
+	dw	06DDh, 06A7h, 061Bh, 0604h, 0580h, 0562h, 051Fh, 04C4h
+	dw	0B5Bh, 0F13h, 0EBEh, 0E1Eh, 0CF5h, 0CE0h, 1156h, 107Fh
+	dw	1574h, 146Dh
 G6CE69	ends
 	end

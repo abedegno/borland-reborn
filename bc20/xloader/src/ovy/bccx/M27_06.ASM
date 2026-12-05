@@ -5,10 +5,13 @@ O151	segment byte public 'CODE'
 	assume	cs:O151
 O151	ends
 
+; the relocation table of overlay O151: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G68554	segment byte public 'CODE'
-	db	17h, 1, 12h, 1, 0Dh, 1, 8, 1, 3, 1, 0F8h, 0, 0F3h, 0, 0EEh, 0	;@68554
-	db	0E5h, 0, 0D2h, 0, 81h, 0, 7Ch, 0, 70h, 0, 6Bh, 0, 5Fh, 0, 56h
-	db	0, 51h, 0, 49h, 0, 41h, 0, 35h, 0, 30h, 0, 1Fh, 0, 1Ah, 0, 15h
-	db	0, 48h, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	0117h, 0112h, 010Dh, 0108h, 0103h, 00F8h, 00F3h, 00EEh	;@68554
+	dw	00E5h, 00D2h, 0081h, 007Ch, 0070h, 006Bh, 005Fh, 0056h
+	dw	0051h, 0049h, 0041h, 0035h, 0030h, 001Fh, 001Ah, 0015h
+	dw	0148h
 G68554	ends
 	end

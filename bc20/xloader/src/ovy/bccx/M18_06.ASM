@@ -5,22 +5,23 @@ O090	segment byte public 'CODE'
 	assume	cs:O090
 O090	ends
 
+; the relocation table of overlay O090: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G38D73	segment byte public 'CODE'
-	db	66h, 3, 0D8h, 2, 0C3h, 2, 0B2h, 2, 34h, 2, 2Dh, 2, 0BDh, 1, 7Fh	;@38D73
-	db	1, 5, 1, 0CCh, 0, 0B0h, 0, 92h, 0, 6Eh, 0, 31h, 0, 22h, 0, 16h
-	db	0, 0E8h, 7, 0D6h, 7, 62h, 7, 35h, 7, 28h, 7, 0C1h, 6, 0BAh, 6
-	db	0ACh, 6, 97h, 6, 8Ah, 6, 83h, 6, 5Dh, 5, 4Ah, 5, 38h, 5, 1Bh, 5
-	db	0Fh, 5, 43h, 4, 0F8h, 0Bh, 0C9h, 0Bh, 0BAh, 0Bh, 0A2h, 0Bh, 98h
-	db	0Bh, 8Bh, 0Bh, 62h, 0Bh, 59h, 0Bh, 48h, 0Bh, 43h, 0Bh, 31h, 0Bh
-	db	21h, 0Bh, 10h, 0Bh, 0, 0Bh, 0DFh, 0Ah, 0D5h, 0Ah, 0BBh, 0Ah, 0ABh
-	db	0Ah, 8Ah, 0Ah, 66h, 0Ah, 59h, 0Ah, 1Ah, 0Ah, 0CEh, 9, 0A7h, 9
-	db	9Eh, 9, 8Dh, 9, 5Fh, 9, 0FAh, 8, 0E3h, 8, 0CEh, 8, 0B7h, 8, 0A2h
-	db	8, 97h, 8, 74h, 8, 5Dh, 8, 53h, 8, 45h, 8, 2Fh, 8, 74h, 0Fh, 12h
-	db	0Fh, 74h, 0Eh, 0A9h, 0Dh, 9Fh, 0Dh, 89h, 0Dh, 7Fh, 0Dh, 72h, 0Dh
-	db	3Eh, 0Dh, 30h, 0Dh, 29h, 0Dh, 1Eh, 0Dh, 0F8h, 0Ch, 0D0h, 0Ch, 0C4h
-	db	0Ch, 0B5h, 0Ch, 0A9h, 0Ch, 0A2h, 0Ch, 9Bh, 0Ch, 8Eh, 0Ch, 89h
-	db	0Ch, 6Eh, 0Ch, 62h, 0Ch, 5Dh, 13h, 37h, 13h, 2, 13h, 0EFh, 12h
-	db	0E4h, 12h, 0CAh, 12h, 0A0h, 11h, 4Dh, 11h, 1Eh, 11h, 0EDh, 10h
-	db	0DCh, 10h, 0B9h, 10h, 47h, 10h, 3Dh, 10h, 0, 0, 0, 0, 0
+	dw	0366h, 02D8h, 02C3h, 02B2h, 0234h, 022Dh, 01BDh, 017Fh	;@38D73
+	dw	0105h, 00CCh, 00B0h, 0092h, 006Eh, 0031h, 0022h, 0016h
+	dw	07E8h, 07D6h, 0762h, 0735h, 0728h, 06C1h, 06BAh, 06ACh
+	dw	0697h, 068Ah, 0683h, 055Dh, 054Ah, 0538h, 051Bh, 050Fh
+	dw	0443h, 0BF8h, 0BC9h, 0BBAh, 0BA2h, 0B98h, 0B8Bh, 0B62h
+	dw	0B59h, 0B48h, 0B43h, 0B31h, 0B21h, 0B10h, 0B00h, 0ADFh
+	dw	0AD5h, 0ABBh, 0AABh, 0A8Ah, 0A66h, 0A59h, 0A1Ah, 09CEh
+	dw	09A7h, 099Eh, 098Dh, 095Fh, 08FAh, 08E3h, 08CEh, 08B7h
+	dw	08A2h, 0897h, 0874h, 085Dh, 0853h, 0845h, 082Fh, 0F74h
+	dw	0F12h, 0E74h, 0DA9h, 0D9Fh, 0D89h, 0D7Fh, 0D72h, 0D3Eh
+	dw	0D30h, 0D29h, 0D1Eh, 0CF8h, 0CD0h, 0CC4h, 0CB5h, 0CA9h
+	dw	0CA2h, 0C9Bh, 0C8Eh, 0C89h, 0C6Eh, 0C62h, 135Dh, 1337h
+	dw	1302h, 12EFh, 12E4h, 12CAh, 11A0h, 114Dh, 111Eh, 10EDh
+	dw	10DCh, 10B9h, 1047h, 103Dh
 G38D73	ends
 	end

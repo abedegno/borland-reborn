@@ -5,20 +5,22 @@ O166	segment byte public 'CODE'
 	assume	cs:O166
 O166	ends
 
+; the relocation table of overlay O166: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G735FE	segment byte public 'CODE'
-	db	0F2h, 3, 44h, 2, 3Eh, 2, 22h, 2, 5, 2, 0FFh, 1, 0EDh, 1, 0E1h	;@735FE
-	db	1, 0C3h, 1, 0B8h, 1, 2Fh, 1, 0B6h, 0, 56h, 0, 0F9h, 7, 0E3h, 7
-	db	6Fh, 7, 61h, 7, 17h, 7, 0Dh, 7, 7, 7, 0FCh, 6, 0F3h, 6, 0E3h, 6
-	db	0DDh, 6, 0CDh, 6, 0BDh, 6, 0AFh, 6, 0A9h, 6, 8Eh, 6, 84h, 6, 6Bh
-	db	6, 60h, 6, 56h, 6, 50h, 6, 42h, 6, 0D7h, 5, 0C9h, 5, 8Bh, 5, 85h
-	db	5, 7Ch, 5, 5Ah, 5, 4Bh, 5, 45h, 5, 3Eh, 5, 2Dh, 5, 27h, 5, 21h
-	db	5, 13h, 5, 0ECh, 4, 91h, 4, 8Bh, 4, 82h, 4, 60h, 4, 51h, 4, 4Bh
-	db	4, 42h, 4, 30h, 4, 2Ah, 4, 24h, 4, 14h, 4, 0B4h, 0Bh, 0AAh, 0Bh
-	db	95h, 0Bh, 8Fh, 0Bh, 89h, 0Bh, 80h, 0Bh, 6Ch, 0Bh, 60h, 0Bh, 37h
-	db	0Bh, 21h, 0Bh, 0FAh, 0Ah, 0CEh, 0Ah, 2Ah, 0Ah, 9, 0Ah, 0DBh, 9
-	db	85h, 9, 6Fh, 9, 5Ah, 9, 50h, 9, 40h, 9, 39h, 9, 29h, 9, 19h, 9
-	db	0Eh, 9, 6, 9, 0, 9, 0ECh, 8, 0E0h, 8, 0AFh, 8, 73h, 8, 6Bh, 8
-	db	14h, 8, 8, 8, 0FFh, 7, 0, 0, 0, 0, 0, 0
+	dw	03F2h, 0244h, 023Eh, 0222h, 0205h, 01FFh, 01EDh, 01E1h	;@735FE
+	dw	01C3h, 01B8h, 012Fh, 00B6h, 0056h, 07F9h, 07E3h, 076Fh
+	dw	0761h, 0717h, 070Dh, 0707h, 06FCh, 06F3h, 06E3h, 06DDh
+	dw	06CDh, 06BDh, 06AFh, 06A9h, 068Eh, 0684h, 066Bh, 0660h
+	dw	0656h, 0650h, 0642h, 05D7h, 05C9h, 058Bh, 0585h, 057Ch
+	dw	055Ah, 054Bh, 0545h, 053Eh, 052Dh, 0527h, 0521h, 0513h
+	dw	04ECh, 0491h, 048Bh, 0482h, 0460h, 0451h, 044Bh, 0442h
+	dw	0430h, 042Ah, 0424h, 0414h, 0BB4h, 0BAAh, 0B95h, 0B8Fh
+	dw	0B89h, 0B80h, 0B6Ch, 0B60h, 0B37h, 0B21h, 0AFAh, 0ACEh
+	dw	0A2Ah, 0A09h, 09DBh, 0985h, 096Fh, 095Ah, 0950h, 0940h
+	dw	0939h, 0929h, 0919h, 090Eh, 0906h, 0900h, 08ECh, 08E0h
+	dw	08AFh, 0873h, 086Bh, 0814h, 0808h, 07FFh
 G735FE	ends
 
 O167	segment para public 'CODE'

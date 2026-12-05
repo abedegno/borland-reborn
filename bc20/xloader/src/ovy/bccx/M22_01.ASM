@@ -5,12 +5,15 @@ O111	segment byte public 'CODE'
 	assume	cs:O111
 O111	ends
 
+; the relocation table of overlay O111: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G4B092	segment byte public 'CODE'
-	db	0FBh, 3, 0C6h, 3, 0B2h, 3, 9Eh, 3, 8Ah, 3, 6Fh, 3, 5Bh, 3, 0EEh	;@4B092
-	db	2, 0C7h, 2, 0A9h, 2, 72h, 2, 6Ch, 2, 56h, 2, 47h, 2, 37h, 2, 1Eh
-	db	2, 10h, 2, 0E2h, 1, 0D9h, 1, 0D1h, 1, 0AFh, 1, 5Eh, 1, 42h, 1
-	db	22h, 1, 1Ch, 1, 0E5h, 0, 0CCh, 0, 0C5h, 0, 0BBh, 0, 7Ah, 0, 26h
-	db	0, 0Fh, 0, 1Bh, 5, 12h, 5, 0Ah, 5, 0DAh, 4, 0, 0, 0, 0, 0, 0
+	dw	03FBh, 03C6h, 03B2h, 039Eh, 038Ah, 036Fh, 035Bh, 02EEh	;@4B092
+	dw	02C7h, 02A9h, 0272h, 026Ch, 0256h, 0247h, 0237h, 021Eh
+	dw	0210h, 01E2h, 01D9h, 01D1h, 01AFh, 015Eh, 0142h, 0122h
+	dw	011Ch, 00E5h, 00CCh, 00C5h, 00BBh, 007Ah, 0026h, 000Fh
+	dw	051Bh, 0512h, 050Ah, 04DAh
 G4B092	ends
 
 O112	segment para public 'CODE'

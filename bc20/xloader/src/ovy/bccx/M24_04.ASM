@@ -5,37 +5,34 @@ O128	segment byte public 'CODE'
 	assume	cs:O128
 O128	ends
 
+; the relocation table of overlay O128: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G59FA3	segment byte public 'CODE'
-	db	0C6h, 3, 8Ch, 3, 52h, 3, 18h, 3, 0DEh, 1, 83h, 1, 65h, 1, 33h	;@59FA3
-	db	1, 0F6h, 0, 2Eh, 0, 0EDh, 7, 0DCh, 7, 0A9h, 7, 8Bh, 7, 4Eh, 7
-	db	34h, 7, 0, 7, 0FAh, 6, 0ABh, 6, 7Ch, 6, 54h, 6, 0FDh, 5, 0DFh
-	db	5, 7Bh, 5, 45h, 5, 3Fh, 5, 21h, 5, 0D8h, 4, 8Fh, 4, 55h, 4, 1Bh
-	db	4, 0EDh, 0Bh, 0D9h, 0Bh, 0B6h, 0Bh, 0ABh, 0Bh, 6Bh, 0Bh, 1Dh, 0Bh
-	db	0E7h, 0Ah, 0B7h, 0Ah, 0A3h, 0Ah, 75h, 0Ah, 3Ah, 0Ah, 12h, 0Ah
-	db	0E6h, 9, 64h, 9, 25h, 9, 0Eh, 9, 0FFh, 8, 0ECh, 8, 0D0h, 8, 0C0h
-	db	8, 0B8h, 8, 0A0h, 8, 84h, 8, 64h, 8, 33h, 8, 14h, 8, 0ECh, 0Fh
-	db	0CCh, 0Fh, 0C1h, 0Fh, 98h, 0Fh, 56h, 0Fh, 23h, 0Fh, 0Dh, 0Fh, 0D6h
-	db	0Eh, 0ADh, 0Eh, 8Ah, 0Eh, 4Bh, 0Eh, 11h, 0Eh, 0F3h, 0Dh, 0B9h
-	db	0Dh, 0AAh, 0Dh, 0A3h, 0Dh, 86h, 0Dh, 66h, 0Dh, 56h, 0Dh, 39h, 0Dh
-	db	28h, 0Dh, 0DCh, 0Ch, 0D1h, 0Ch, 0BAh, 0Ch, 91h, 0Ch, 6Bh, 0Ch
-	db	60h, 0Ch, 34h, 0Ch, 0EBh, 13h, 0D2h, 13h, 0C5h, 13h, 0AEh, 13h
-	db	0A1h, 13h, 72h, 13h, 33h, 13h, 8, 13h, 64h, 12h, 58h, 12h, 0ECh
-	db	11h, 0ACh, 11h, 54h, 11h, 36h, 11h, 0FBh, 17h, 5Ah, 17h, 87h, 16h
-	db	6Ch, 16h, 60h, 16h, 52h, 16h, 47h, 16h, 0F6h, 15h, 0CFh, 15h, 5
-	db	15h, 7Ch, 14h, 0FFh, 13h, 0DDh, 1Bh, 27h, 1Bh, 4, 1Ah, 0C5h, 19h
-	db	0BDh, 19h, 6Eh, 19h, 58h, 19h, 3Bh, 19h, 1Fh, 19h, 0FDh, 18h, 0EEh
-	db	18h, 0Fh, 18h, 0BEh, 1Fh, 69h, 1Fh, 0F3h, 1Eh, 0B4h, 1Eh, 30h
-	db	1Eh, 34h, 1Dh, 0C3h, 1Ch, 0A4h, 1Ch, 5Ah, 1Ch, 4Eh, 1Ch, 0D7h
-	db	23h, 0CAh, '#g#', 0DDh, 21h, 94h, '!h!R!', 8Dh, ' $ ', 0E5h, 27h
-	db	0CEh, 27h, 0C6h, 27h, 86h, 27h, 79h, 27h, 3Fh, 27h, 0Eh, 27h, 0B3h
-	db	26h, 96h, 26h, 8Bh, 26h, 1Eh, 26h, 0E6h, 25h, 0A7h, '%[%', 0FFh
-	db	24h, 0DDh, 24h, 9Ch, 24h, 8Fh, '$@$', 18h, 24h, 0D5h, 2Bh, 98h
-	db	'+v+', 0D7h, 2Ah, 0BFh, 29h, 94h, 29h, 9Eh, 28h, 83h, '.q.a.9.#.'
-	db	0Ah, 2Eh, 15h, 2Dh, 0Ah, 2Dh, 8Eh, ',[,', 27h, 2Ch, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	03C6h, 038Ch, 0352h, 0318h, 01DEh, 0183h, 0165h, 0133h	;@59FA3
+	dw	00F6h, 002Eh, 07EDh, 07DCh, 07A9h, 078Bh, 074Eh, 0734h
+	dw	0700h, 06FAh, 06ABh, 067Ch, 0654h, 05FDh, 05DFh, 057Bh
+	dw	0545h, 053Fh, 0521h, 04D8h, 048Fh, 0455h, 041Bh, 0BEDh
+	dw	0BD9h, 0BB6h, 0BABh, 0B6Bh, 0B1Dh, 0AE7h, 0AB7h, 0AA3h
+	dw	0A75h, 0A3Ah, 0A12h, 09E6h, 0964h, 0925h, 090Eh, 08FFh
+	dw	08ECh, 08D0h, 08C0h, 08B8h, 08A0h, 0884h, 0864h, 0833h
+	dw	0814h, 0FECh, 0FCCh, 0FC1h, 0F98h, 0F56h, 0F23h, 0F0Dh
+	dw	0ED6h, 0EADh, 0E8Ah, 0E4Bh, 0E11h, 0DF3h, 0DB9h, 0DAAh
+	dw	0DA3h, 0D86h, 0D66h, 0D56h, 0D39h, 0D28h, 0CDCh, 0CD1h
+	dw	0CBAh, 0C91h, 0C6Bh, 0C60h, 0C34h, 13EBh, 13D2h, 13C5h
+	dw	13AEh, 13A1h, 1372h, 1333h, 1308h, 1264h, 1258h, 11ECh
+	dw	11ACh, 1154h, 1136h, 17FBh, 175Ah, 1687h, 166Ch, 1660h
+	dw	1652h, 1647h, 15F6h, 15CFh, 1505h, 147Ch, 13FFh, 1BDDh
+	dw	1B27h, 1A04h, 19C5h, 19BDh, 196Eh, 1958h, 193Bh, 191Fh
+	dw	18FDh, 18EEh, 180Fh, 1FBEh, 1F69h, 1EF3h, 1EB4h, 1E30h
+	dw	1D34h, 1CC3h, 1CA4h, 1C5Ah, 1C4Eh, 23D7h, 23CAh, 2367h
+	dw	21DDh, 2194h, 2168h, 2152h, 208Dh, 2024h, 27E5h, 27CEh
+	dw	27C6h, 2786h, 2779h, 273Fh, 270Eh, 26B3h, 2696h, 268Bh
+	dw	261Eh, 25E6h, 25A7h, 255Bh, 24FFh, 24DDh, 249Ch, 248Fh
+	dw	2440h, 2418h, 2BD5h, 2B98h, 2B76h, 2AD7h, 29BFh, 2994h
+	dw	289Eh, 2E83h, 2E71h, 2E61h, 2E39h, 2E23h, 2E0Ah, 2D15h
+	dw	2D0Ah, 2C8Eh, 2C5Bh, 2C27h
+	db	85 dup (0)		; zeros up to the next overlay
 G59FA3	ends
 
 O129	segment para public 'CODE'

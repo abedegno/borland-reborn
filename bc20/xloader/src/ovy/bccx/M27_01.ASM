@@ -5,11 +5,14 @@ O145	segment byte public 'CODE'
 	assume	cs:O145
 O145	ends
 
+; the relocation table of overlay O145: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G64CB3	segment byte public 'CODE'
-	db	73h, 3, 0A7h, 2, 7Ch, 2, 25h, 2, 12h, 2, 0FFh, 0, 0ECh, 0, 0C5h	;@64CB3
-	db	0, 0A3h, 0, 48h, 0, 27h, 0, 0C5h, 6, 0C0h, 6, 5Eh, 6, 1Dh, 6, 0B9h
-	db	5, 81h, 5, 22h, 5, 0C8h, 4, 39h, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw	0373h, 02A7h, 027Ch, 0225h, 0212h, 00FFh, 00ECh, 00C5h	;@64CB3
+	dw	00A3h, 0048h, 0027h, 06C5h, 06C0h, 065Eh, 061Dh, 05B9h
+	dw	0581h, 0522h, 04C8h, 0439h
+	db	21 dup (0)		; zeros up to the next overlay
 G64CB3	ends
 
 O146	segment para public 'CODE'

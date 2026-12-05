@@ -5,27 +5,27 @@ O159	segment byte public 'CODE'
 	assume	cs:O159
 O159	ends
 
+; the relocation table of overlay O159: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G6EAD5	segment byte public 'CODE'
-	db	0FCh, 3, 0E3h, 3, 30h, 3, 20h, 3, 9, 3, 0FAh, 2, 0DCh, 2, 0D0h	;@6EAD5
-	db	2, 0C4h, 2, 0B8h, 2, 0ACh, 2, 0A0h, 2, 94h, 2, 88h, 2, 7Ch, 2
-	db	70h, 2, 2Ch, 2, 24h, 2, 0Ah, 2, 2, 2, 0C2h, 1, 0A9h, 1, 87h, 1
-	db	6Eh, 1, 53h, 1, 41h, 1, 26h, 1, 0Eh, 1, 0D3h, 0, 0BFh, 0, 78h
-	db	0, 69h, 0, 5Dh, 0, 0F0h, 7, 0D2h, 7, 0C6h, 7, 0BAh, 7, 0AEh, 7
-	db	0A2h, 7, 96h, 7, 8Ah, 7, 7Eh, 7, 72h, 7, 66h, 7, 2Ah, 7, 13h, 7
-	db	0E8h, 6, 0D2h, 6, 0C6h, 6, 0BAh, 6, 0AEh, 6, 0A2h, 6, 96h, 6, 8Ah
-	db	6, 7Eh, 6, 72h, 6, 0C4h, 5, 0BCh, 5, 9Ah, 5, 83h, 5, 62h, 5, 56h
-	db	5, 4, 5, 0F0h, 4, 0C7h, 4, 0BEh, 4, 8Ah, 4, 7Eh, 4, 72h, 4, 66h
-	db	4, 5Ah, 4, 4Eh, 4, 42h, 4, 36h, 4, 2Ah, 4, 1Eh, 4, 12h, 4, 0F1h
-	db	0Bh, 0E5h, 0Bh, 0D9h, 0Bh, 0CDh, 0Bh, 0C1h, 0Bh, 0B5h, 0Bh, 0A9h
-	db	0Bh, 9Dh, 0Bh, 91h, 0Bh, 85h, 0Bh, 79h, 0Bh, 63h, 0Bh, 4Ah, 0Bh
-	db	0D4h, 0Ah, 0C8h, 0Ah, 0BCh, 0Ah, 0B0h, 0Ah, 0A4h, 0Ah, 98h, 0Ah
-	db	8Ch, 0Ah, 80h, 0Ah, 71h, 0Ah, 11h, 0Ah, 0FBh, 9, 0EFh, 9, 0DEh
-	db	9, 90h, 9, 8Bh, 9, 73h, 9, 67h, 9, 51h, 9, 38h, 9, 18h, 9, 0FFh
-	db	8, 0DDh, 8, 0C6h, 8, 0B7h, 8, 0ABh, 8, 16h, 8, 0FFh, 7, 7, 0Dh
-	db	0FFh, 0Ch, 0CBh, 0Ch, 8Fh, 0Ch, 74h, 0Ch, 60h, 0Ch, 4Ch, 0Ch, 2Eh
-	db	0Ch, 25h, 0Ch, 97h, 11h, 78h, 11h, 41h, 11h, 22h, 11h, 13h, 11h
-	db	0B6h, 10h, 0ADh, 10h, 0A3h, 10h, 86h, 10h, 5Dh, 10h, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0
+	dw	03FCh, 03E3h, 0330h, 0320h, 0309h, 02FAh, 02DCh, 02D0h	;@6EAD5
+	dw	02C4h, 02B8h, 02ACh, 02A0h, 0294h, 0288h, 027Ch, 0270h
+	dw	022Ch, 0224h, 020Ah, 0202h, 01C2h, 01A9h, 0187h, 016Eh
+	dw	0153h, 0141h, 0126h, 010Eh, 00D3h, 00BFh, 0078h, 0069h
+	dw	005Dh, 07F0h, 07D2h, 07C6h, 07BAh, 07AEh, 07A2h, 0796h
+	dw	078Ah, 077Eh, 0772h, 0766h, 072Ah, 0713h, 06E8h, 06D2h
+	dw	06C6h, 06BAh, 06AEh, 06A2h, 0696h, 068Ah, 067Eh, 0672h
+	dw	05C4h, 05BCh, 059Ah, 0583h, 0562h, 0556h, 0504h, 04F0h
+	dw	04C7h, 04BEh, 048Ah, 047Eh, 0472h, 0466h, 045Ah, 044Eh
+	dw	0442h, 0436h, 042Ah, 041Eh, 0412h, 0BF1h, 0BE5h, 0BD9h
+	dw	0BCDh, 0BC1h, 0BB5h, 0BA9h, 0B9Dh, 0B91h, 0B85h, 0B79h
+	dw	0B63h, 0B4Ah, 0AD4h, 0AC8h, 0ABCh, 0AB0h, 0AA4h, 0A98h
+	dw	0A8Ch, 0A80h, 0A71h, 0A11h, 09FBh, 09EFh, 09DEh, 0990h
+	dw	098Bh, 0973h, 0967h, 0951h, 0938h, 0918h, 08FFh, 08DDh
+	dw	08C6h, 08B7h, 08ABh, 0816h, 07FFh, 0D07h, 0CFFh, 0CCBh
+	dw	0C8Fh, 0C74h, 0C60h, 0C4Ch, 0C2Eh, 0C25h, 1197h, 1178h
+	dw	1141h, 1122h, 1113h, 10B6h, 10ADh, 10A3h, 1086h, 105Dh
 G6EAD5	ends
 
 O160	segment para public 'CODE'

@@ -113,8 +113,9 @@ The sources are a first draft, thinner than the loaders':
   not in Borland's entry order (see ../bcc/docs/MODDING.md).
 - The assembler left in [src/ovy/bccx/](src/ovy/bccx/) (191 modules, in
   [LINK.LST](src/ovy/bccx/LINK.LST) order): the protected-mode overlay manager, swap and
-  EMS/XMS code (bcc's OVRMGR, OVREXMEM, OVRLOAD and HPDOSIO, rewritten) and its data, the
-  overlays' relocation tables, and a few gaps between objects.
-- Next: the overlay manager as TASM source from bcc's, and the relocation tables as tables.
+  EMS/XMS code (bcc's OVRMGR, OVREXMEM, OVRLOAD and HPDOSIO, rewritten) and its data, each
+  overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
+  one-byte mark overlays, and a few gaps between objects.
+- Next: the overlay manager as TASM source from bcc's.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ is no longer the generated draft: bccx_ovy.py is kept for the record.

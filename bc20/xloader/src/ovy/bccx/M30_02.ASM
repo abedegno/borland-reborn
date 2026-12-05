@@ -5,22 +5,24 @@ O167	segment byte public 'CODE'
 	assume	cs:O167
 O167	ends
 
+; the relocation table of overlay O167: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G74310	segment byte public 'CODE'
-	db	0D7h, 3, 90h, 3, 59h, 3, 53h, 3, 4Dh, 3, 42h, 3, 3Ah, 3, 2Eh, 3	;@74310
-	db	1Eh, 3, 17h, 3, 0Ch, 3, 6, 3, 0F5h, 2, 0DFh, 2, 0D1h, 2, 61h, 2
-	db	25h, 2, 0F2h, 1, 0ECh, 1, 0E3h, 1, 0ACh, 1, 66h, 1, 0Fh, 1, 0C9h
-	db	0, 8Eh, 0, 7Eh, 0, 61h, 0, 54h, 0, 0FDh, 7, 0F7h, 7, 0EAh, 7, 0CEh
-	db	7, 0C8h, 7, 0B4h, 7, 0AEh, 7, 81h, 7, 7Bh, 7, 64h, 7, 0BCh, 6
-	db	0B6h, 6, 9Fh, 6, 99h, 6, 93h, 6, 68h, 6, 56h, 6, 4Bh, 6, 39h, 6
-	db	2Fh, 6, 20h, 6, 0Eh, 6, 3, 6, 0F4h, 5, 0E2h, 5, 0ACh, 5, 8Ah, 5
-	db	3Dh, 5, 2Ch, 5, 15h, 5, 0Fh, 5, 9, 5, 0FEh, 4, 0F6h, 4, 0EAh, 4
-	db	0DAh, 4, 0D3h, 4, 0C8h, 4, 0C2h, 4, 0B1h, 4, 0ABh, 4, 98h, 4, 8Ah
-	db	4, 62h, 4, 0B9h, 0Bh, 0A5h, 0Bh, 86h, 0Bh, 51h, 0Bh, 4Bh, 0Bh
-	db	45h, 0Bh, 36h, 0Bh, 30h, 0Bh, 22h, 0Bh, 1Ch, 0Bh, 11h, 0Bh, 0Bh
-	db	0Bh, 0FDh, 0Ah, 0F6h, 0Ah, 0E6h, 0Ah, 0D4h, 0Ah, 0BFh, 0Ah, 89h
-	db	0Ah, 53h, 0Ah, 4Dh, 0Ah, 47h, 0Ah, 38h, 0Ah, 32h, 0Ah, 0Eh, 0Ah
-	db	8, 0Ah, 0FEh, 9, 60h, 9, 54h, 9, 48h, 9, 2Fh, 9, 1Dh, 9, 12h, 9
-	db	0, 9, 0F6h, 8, 0B6h, 8, 0A1h, 8, 65h, 8, 3Dh, 8, 3, 8, 3, 0Ch
+	dw	03D7h, 0390h, 0359h, 0353h, 034Dh, 0342h, 033Ah, 032Eh	;@74310
+	dw	031Eh, 0317h, 030Ch, 0306h, 02F5h, 02DFh, 02D1h, 0261h
+	dw	0225h, 01F2h, 01ECh, 01E3h, 01ACh, 0166h, 010Fh, 00C9h
+	dw	008Eh, 007Eh, 0061h, 0054h, 07FDh, 07F7h, 07EAh, 07CEh
+	dw	07C8h, 07B4h, 07AEh, 0781h, 077Bh, 0764h, 06BCh, 06B6h
+	dw	069Fh, 0699h, 0693h, 0668h, 0656h, 064Bh, 0639h, 062Fh
+	dw	0620h, 060Eh, 0603h, 05F4h, 05E2h, 05ACh, 058Ah, 053Dh
+	dw	052Ch, 0515h, 050Fh, 0509h, 04FEh, 04F6h, 04EAh, 04DAh
+	dw	04D3h, 04C8h, 04C2h, 04B1h, 04ABh, 0498h, 048Ah, 0462h
+	dw	0BB9h, 0BA5h, 0B86h, 0B51h, 0B4Bh, 0B45h, 0B36h, 0B30h
+	dw	0B22h, 0B1Ch, 0B11h, 0B0Bh, 0AFDh, 0AF6h, 0AE6h, 0AD4h
+	dw	0ABFh, 0A89h, 0A53h, 0A4Dh, 0A47h, 0A38h, 0A32h, 0A0Eh
+	dw	0A08h, 09FEh, 0960h, 0954h, 0948h, 092Fh, 091Dh, 0912h
+	dw	0900h, 08F6h, 08B6h, 08A1h, 0865h, 083Dh, 0803h, 0C03h
 G74310	ends
 
 O168	segment para public 'CODE'

@@ -268,8 +268,10 @@ O123	segment para public 'CODE'
 	db	0	;@53800
 O123	ends
 
+; the relocation table of overlay O123: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G53801	segment byte public 'CODE'
-	db	0Fh dup (0)	;@53801
 G53801	ends
 
 O124	segment para public 'CODE'

@@ -5,11 +5,13 @@ O118	segment byte public 'CODE'
 	assume	cs:O118
 O118	ends
 
+; the relocation table of overlay O118: the offsets of the segment words in its code,
+; for the overlay manager to fix when it loads it (as TLINK's /o wrote them, one 1 KB data
+; record after another, each in descending order)
 G4D42D	segment byte public 'CODE'
-	db	56h, 2, 50h, 2, 2Bh, 2, 9, 2, 0, 2, 0F4h, 1, 0DAh, 1, 0C1h, 1	;@4D42D
-	db	0A2h, 1, 95h, 1, 8Ch, 1, 6Fh, 1, 58h, 1, 42h, 1, 2Eh, 1, 24h, 1
-	db	4, 1, 0B2h, 0, 9Eh, 0, 87h, 0, 20h, 0, 0Dh, 0, 0, 0, 0, 0, 0, 0
-	db	0
+	dw	0256h, 0250h, 022Bh, 0209h, 0200h, 01F4h, 01DAh, 01C1h	;@4D42D
+	dw	01A2h, 0195h, 018Ch, 016Fh, 0158h, 0142h, 012Eh, 0124h
+	dw	0104h, 00B2h, 009Eh, 0087h, 0020h, 000Dh
 G4D42D	ends
 
 O119	segment para public 'CODE'
