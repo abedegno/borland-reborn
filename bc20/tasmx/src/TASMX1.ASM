@@ -223,6 +223,7 @@
 	public	L05C6A
 	public	L05C72
 	public	L05CCB
+	public	L05CD9
 	public	L05CE8
 	public	L05D06
 	public	L05D1D
@@ -366,6 +367,7 @@
 	extrn	L0AB17:near
 	extrn	L0AB34:near
 	extrn	L0ABC2:near
+	extrn	L0B3B8:near
 	extrn	L0F5A0:near
 	extrn	L0F635:near
 	extrn	L0F67B:near
@@ -11750,11 +11752,24 @@ L06D52:	mov	ax, dx	;@06D52
 	mov	word ptr es:[bp+1Ah], bx	;@07051
 	xor	al, al	;@07055
 	ret	;@07057
-	db	0E8h, 0E4h, 0C8h, 8Bh, 0C3h, 6, 55h, 53h, 0E8h, 55h, 43h, 5Bh, 74h, 0Ah, 8Bh, 0C3h	;@07058
-	db	9Ah
-	dd	L101E0
-	db	0E8h, 52h, 91h, 5Dh, 7, 26h, 89h, 46h, 0Ah, 26h, 89h, 56h, 0Ch, 32h, 0C0h, 0C3h
-	db	0E8h, 0BFh, 0C8h, 6, 55h, 8Bh, 0C3h, 9Ah
+	call	L0393F	;@07058
+	mov	ax, bx	;@0705B
+	push	es	;@0705D
+	push	bp	;@0705E
+	push	bx	;@0705F
+	call	L0B3B8	;@07060
+	pop	bx	;@07063
+	je	@@25	;@07064
+	mov	ax, bx	;@07066
+	call	far ptr L101E0	;@07068
+	call	L001C2	;@0706D
+@@25:	pop	bp	;@07070
+	pop	es	;@07071
+	mov	word ptr es:[bp+0Ah], ax	;@07072
+	mov	word ptr es:[bp+0Ch], dx	;@07076
+	xor	al, al	;@0707A
+	ret	;@0707C
+	db	0E8h, 0BFh, 0C8h, 6, 55h, 8Bh, 0C3h, 9Ah	;@0707D
 	dd	L101E0
 	db	0E8h, 1, 9Bh, 5Dh, 7, 26h, 89h, 46h, 0Ah, 26h, 89h, 56h, 0Ch, 32h, 0C0h, 0C3h
 	db	26h, 0C6h, 46h, 4, 1, 26h, 89h, 5Eh, 8, 32h, 0C0h, 0C3h
