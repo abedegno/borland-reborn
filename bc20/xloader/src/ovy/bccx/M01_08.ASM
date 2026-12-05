@@ -8,7 +8,6 @@ C0B6C0	group	Y0B6C0
 C0B6D0	group	Y0B6D0
 C0B6E0	group	Y0B6E0
 C0B730	group	Y0B730
-C0BD20	group	Y0BD20
 
 F0B350	segment byte public 'CODE'
 	assume	cs:F0B350
@@ -109,183 +108,86 @@ Y0B6E0	ends
 
 Y0B730	segment byte public 'CODE'
 	assume	cs:C0B730
-	db	1Fh, 2, 22h, 0, 1, 0, 2, 0, 2Fh, 2, 89h, 0, 1, 0, 2, 0, 3Fh, 2	;@0B730
-	db	2Ah, 0, 1, 0, 9, 0, 4Fh, 2, 74h, 0, 1, 0, 0Ah, 0, 5Fh, 2, 1Fh
-	db	0, 1, 0, 4, 0, 6Fh, 2, 57h, 0, 1, 0, 0Fh, 0, 7Fh, 2, 2Dh, 0, 1
-	db	0, 7, 0, 8Fh, 2, 2Dh, 0, 1, 0, 0Dh, 0, 9Fh, 2, 93h, 2, 1, 0, 0Dh
-	db	0, 0AFh, 2, 0E5h, 0, 1, 0, 3, 0, 0BFh, 2, 33h, 0, 1, 0, 5, 0, 0CFh
-	db	2, 24h, 1, 1, 0, 3, 0, 0DFh, 2, 83h, 0, 1, 0, 4, 0, 0EFh, 2, 58h
-	db	0, 1, 0, 3, 0, 0FFh, 2, 98h, 0, 1, 0, 8, 0, 17h, 3, 0, 0, 0, 0
-	db	0, 0, 17h, 3, 30h, 8, 0, 0, 0, 0, 27h, 3, 0FFh, 0FFh, 4, 0, 0
-	db	0, 37h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 47h, 3, 0FFh, 0FFh, 4, 0, 0
-	db	0, 67h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 67h, 3, 0FFh, 0FFh, 4, 0, 0
-	db	0, 77h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 8Fh, 3, 10h, 0, 1, 0, 0, 0
-	db	9Fh, 3, 43h, 0, 3, 0, 0, 0, 0AFh, 3, 9Dh, 0, 3, 0, 0, 0, 0BFh
-	db	3, 9Dh, 0, 3, 0, 0, 0, 0CFh, 3, 2Fh, 0, 3, 0, 0, 0, 0DFh, 3, 6Bh
-	db	0, 3, 0, 0, 0, 0EFh, 3, 2Fh, 0, 3, 0, 0, 0, 0FFh, 3, 3Eh, 0, 3
-	db	0, 0, 0, 0Fh, 4, 66h, 0, 3, 0, 0, 0, 1Fh, 4, 39h, 0, 3, 0, 0, 0
-	db	2Fh, 4, 25h, 0, 3, 0, 0, 0, 3Fh, 4, 34h, 0, 3, 0, 0, 0, 4Fh, 4
-	db	2Fh, 0, 3, 0, 0, 0, 5Fh, 4, 25h, 0, 3, 0, 0, 0, 6Fh, 4, 2Ah, 0
-	db	3, 0, 0, 0, 7Fh, 4, 39h, 0, 3, 0, 0, 0, 8Fh, 4, 0F7h, 0, 3, 0
-	db	0, 0, 9Fh, 4, 48h, 0, 3, 0, 0, 0, 0AFh, 4, 39h, 0, 3, 0, 0, 0
-	db	0BFh, 4, 48h, 0, 3, 0, 0, 0, 0CFh, 4, 34h, 0, 3, 0, 0, 0, 0DFh
-	db	4, 39h, 0, 3, 0, 0, 0, 0EFh, 4, 48h, 0, 3, 0, 0, 0, 0FFh, 4, 25h
-	db	0, 3, 0, 0, 0, 0Fh, 5, 2Ah, 0, 3, 0, 0, 0, 1Fh, 5, 2Ah, 0, 3, 0
-	db	0, 0, 2Fh, 5, 57h, 0, 3, 0, 0, 0, 3Fh, 5, 2Ah, 0, 3, 0, 0, 0, 4Fh
-	db	5, 39h, 0, 3, 0, 0, 0, 5Fh, 5, 5Ch, 0, 3, 0, 0, 0, 6Fh, 5, 43h
-	db	0, 3, 0, 0, 0, 7Fh, 5, 39h, 0, 3, 0, 0, 0, 8Fh, 5, 2Fh, 0, 3, 0
-	db	0, 0, 9Fh, 5, 34h, 0, 3, 0, 0, 0, 0AFh, 5, 52h, 0, 3, 0, 0, 0
-	db	0BFh, 5, 3Eh, 0, 3, 0, 0, 0, 0CFh, 5, 0D9h, 0, 3, 0, 0, 0, 0DFh
-	db	5, 39h, 0, 3, 0, 0, 0, 0EFh, 5, 39h, 0, 3, 0, 0, 0, 0FFh, 5, 20h
-	db	0, 3, 0, 0, 0, 0Fh, 6, 20h, 0, 3, 0, 0, 0, 1Fh, 6, 2Fh, 0, 3, 0
-	db	0, 0, 2Fh, 6, 34h, 0, 3, 0, 0, 0, 3Fh, 6, 25h, 0, 3, 0, 0, 0, 4Fh
-	db	6, 7Ah, 0, 3, 0, 0, 0, 5Fh, 6, 34h, 0, 3, 0, 0, 0, 6Fh, 6, 0E3h
-	db	0, 3, 0, 0, 0, 7Fh, 6, 2Fh, 0, 3, 0, 0, 0, 8Fh, 6, 57h, 0, 3, 0
-	db	0, 0, 9Fh, 6, 25h, 0, 3, 0, 0, 0, 0AFh, 6, 57h, 0, 3, 0, 0, 0
-	db	0BFh, 6, 6Bh, 0, 3, 0, 0, 0, 0CFh, 6, 5Ch, 0, 3, 0, 0, 0, 0DFh
-	db	6, 39h, 0, 3, 0, 0, 0, 0EFh, 6, 48h, 0, 3, 0, 0, 0, 0FFh, 6, 4Dh
-	db	0, 3, 0, 0, 0, 0Fh, 7, 25h, 0, 3, 0, 0, 0, 1Fh, 7, 25h, 0, 3, 0
-	db	0, 0, 2Fh, 7, 25h, 0, 3, 0, 0, 0, 3Fh, 7, 2Fh, 0, 3, 0, 0, 0, 4Fh
-	db	7, 2Ah, 0, 3, 0, 0, 0, 5Fh, 7, 48h, 0, 3, 0, 0, 0, 6Fh, 7, 39h
-	db	0, 3, 0, 0, 0, 7Fh, 7, 43h, 0, 3, 0, 0, 0, 8Fh, 7, 48h, 0, 3, 0
-	db	0, 0, 9Fh, 7, 84h, 0, 3, 0, 0, 0, 0AFh, 7, 39h, 0, 3, 0, 0, 0
-	db	0BFh, 7, 48h, 0, 3, 0, 0, 0, 0CFh, 7, 25h, 0, 3, 0, 0, 0, 0DFh
-	db	7, 39h, 0, 3, 0, 0, 0, 0EFh, 7, 2Ah, 0, 3, 0, 0, 0, 0FFh, 7, 2Fh
-	db	0, 3, 0, 0, 0, 0Fh, 8, 57h, 0, 3, 0, 0, 0, 1Fh, 8, 66h, 0, 3, 0
-	db	0, 0, 2Fh, 8, 2Ah, 0, 3, 0, 0, 0, 3Fh, 8, 39h, 0, 3, 0, 0, 0, 4Fh
-	db	8, 93h, 0, 3, 0, 0, 0, 5Fh, 8, 2Fh, 0, 3, 0, 0, 0, 6Fh, 8, 6Bh
-	db	0, 3, 0, 0, 0, 7Fh, 8, 4Dh, 0, 3, 0, 0, 0, 8Fh, 8, 25h, 0, 3, 0
-	db	0, 0, 9Fh, 8, 84h, 0, 3, 0, 0, 0, 0AFh, 8, 3Eh, 0, 3, 0, 0, 0
-	db	0BFh, 8, 25h, 0, 3, 0, 0, 0, 0CFh, 8, 2Fh, 0, 3, 0, 0, 0, 0DFh
-	db	8, 25h, 0, 3, 0, 0, 0, 0EFh, 8, 20h, 0, 3, 0, 0, 0, 0FFh, 8, 61h
-	db	0, 3, 0, 0, 0, 0Fh, 9, 20h, 0, 3, 0, 0, 0, 1Fh, 9, 6Bh, 0, 3, 0
-	db	0, 0, 2Fh, 9, 6Bh, 0, 3, 0, 0, 0, 3Fh, 9, 84h, 0, 3, 0, 0, 0, 4Fh
-	db	9, 39h, 0, 3, 0, 0, 0, 5Fh, 9, 57h, 0, 3, 0, 0, 0, 6Fh, 9, 2Fh
-	db	0, 3, 0, 0, 0, 7Fh, 9, 20h, 0, 3, 0, 0, 0, 8Fh, 9, 2Fh, 0, 3, 0
-	db	0, 0, 9Fh, 9, 2Ah, 0, 3, 0, 0, 0, 0AFh, 9, 6Bh, 0, 3, 0, 0, 0
-	db	0BFh, 9, 25h, 0, 3, 0, 0, 0, 0CFh, 9, 61h, 0, 3, 0, 0, 0, 0DFh
-	db	9, 2Fh, 0, 3, 0, 0, 0, 0EFh, 9, 34h, 0, 3, 0, 0, 0, 0FFh, 9, 84h
-	db	0, 3, 0, 0, 0, 0Fh, 0Ah, 3Eh, 0, 3, 0, 0, 0, 1Fh, 0Ah, 34h, 0
-	db	3, 0, 0, 0, 2Fh, 0Ah, 61h, 0, 3, 0, 0, 0, 3Fh, 0Ah, 25h, 0, 3
-	db	0, 0, 0, 4Fh, 0Ah, 25h, 0, 3, 0, 0, 0, 5Fh, 0Ah, 25h, 0, 3, 0
-	db	0, 0, 6Fh, 0Ah, 43h, 0, 3, 0, 0, 0, 7Fh, 0Ah, 52h, 0, 3, 0, 0
-	db	0, 8Fh, 0Ah, 2Ah, 0, 3, 0, 0, 0, 9Fh, 0Ah, 48h, 0, 3, 0, 0, 0
-	db	0AFh, 0Ah, 2Fh, 0, 3, 0, 0, 0, 0BFh, 0Ah, 2Fh, 0, 3, 0, 0, 0, 0CFh
-	db	0Ah, 39h, 0, 3, 0, 0, 0, 0DFh, 0Ah, 25h, 0, 3, 0, 0, 0, 0EFh, 0Ah
-	db	25h, 0, 3, 0, 0, 0, 0FFh, 0Ah, 20h, 0, 3, 0, 0, 0, 0Fh, 0Bh, 25h
-	db	0, 3, 0, 0, 0, 1Fh, 0Bh, 2Ah, 0, 3, 0, 0, 0, 2Fh, 0Bh, 39h, 0
-	db	3, 0, 0, 0, 3Fh, 0Bh, 25h, 0, 3, 0, 0, 0, 4Fh, 0Bh, 84h, 0, 3
-	db	0, 0, 0, 5Fh, 0Bh, 61h, 0, 3, 0, 0, 0, 6Fh, 0Bh, 2Ah, 0, 3, 0
-	db	0, 0, 7Fh, 0Bh, 3Eh, 0, 3, 0, 0, 0, 87h, 0Bh, 4, 0A0h, 0, 0, 0
-	db	0, 97h, 0Bh, 5, 0, 4, 0, 6, 0, 0A7h, 0Bh, 9, 0, 4, 0, 0Ah, 0, 0B7h
-	db	0Bh, 0FFh, 0FFh, 4, 0, 0, 0, 0CFh, 0Bh, 4, 0, 1, 0, 4, 0, 'bccx.exe'
-	db	0, 0, 0, 62h, 1Eh, 1, 0C7h, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 70h, 34h, 0, 0, 0A9h, 18h, 2Ah
-	db	1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-DECLARE_VARIABLE:	int	3Fh	;@0BC50
-	dw	930h	;@0BC52
-	db	0
-DECLARE_FUNCTION:	int	3Fh	;@0BC55
-	dw	687h	;@0BC57
-	db	0
-SET_FUNCTION_SYMBOL_TYPE:	int	3Fh	;@0BC5A
-	dw	31Eh	;@0BC5C
-	db	0
-PARSE_EXTERNAL_DECLARATIONS:	int	3Fh	;@0BC5F
-	dw	17BFh	;@0BC61
-	db	0
-PARSE_DECL_INITIALIZER:	int	3Fh	;@0BC64
-	dw	1125h	;@0BC66
-	db	0
-MERGE_FUNCTION_DECLARATION:	int	3Fh	;@0BC69
-	dw	435h	;@0BC6B
-	db	0
-DECLARE_TYPEDEF:	int	3Fh	;@0BC6E
-	dw	784h	;@0BC70
-	db	0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 50h, 4Eh	;@0BC73
-	db	0, 0, 33h, 5, 20h, 0, 19h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0
-IS_BASED_NEAR_PTR:	int	3Fh	;@0BCA0
-	dw	271h	;@0BCA2
-	db	0
-STRING_LITERAL_STORAGE:	int	3Fh	;@0BCA5
-	dw	3B9h	;@0BCA7
-	db	0
-STORAGE_INTRINSIC_NUMBER:	int	3Fh	;@0BCAA
-	dw	0	;@0BCAC
-	db	0
-SET_STORAGE_SEGMENT_FLAG_8:	int	3Fh	;@0BCAF
-	dw	203h	;@0BCB1
-	db	0
-STORAGE_SEGMENT:	int	3Fh	;@0BCB4
-	dw	2Ah	;@0BCB6
-	db	0
-STORAGE_TYPE_CLASS:	int	3Fh	;@0BCB9
-	dw	0D7h	;@0BCBB
-	db	0
-DECLARE_RUNTIME_SYMBOL:	int	3Fh	;@0BCBE
-	dw	31Bh	;@0BCC0
-	db	0
-BASIC_TYPE_FOR_KIND:	int	3Fh	;@0BCC3
-	dw	2EBh	;@0BCC5
-	db	0
-TEMP_STORAGE_FOR_TYPE:	int	3Fh	;@0BCC8
-	dw	514h	;@0BCCA
-	db	0
-STORAGE_IDENTITY:	int	3Fh	;@0BCCD
-	dw	529h	;@0BCCF
-	db	0
-SET_STORAGE_FLAG_20:	int	3Fh	;@0BCD2
-	dw	177h	;@0BCD4
-	db	0
-TYPE_CLASS_BYTE:	int	3Fh	;@0BCD7
-	dw	75h	;@0BCD9
-	db	0
-STORAGE_FIRST_WORD:	int	3Fh	;@0BCDC
-	dw	14Fh	;@0BCDE
-	db	0
-TYPE_ATTR_BYTE_0B:	int	3Fh	;@0BCE1
-	dw	2C8h	;@0BCE3
-	db	0
-SET_STORAGE_ARG_COUNT:	int	3Fh	;@0BCE6
-	dw	1A5h	;@0BCE8
-	db	0
-NEAR_PTR_SUBKIND:	int	3Fh	;@0BCEB
-	dw	295h	;@0BCED
-	db	0
-TYPE_ATTR_BYTE_0C:	int	3Fh	;@0BCF0
-	dw	2B4h	;@0BCF2
-	db	0
-PARAMETER_COUNT:	int	3Fh	;@0BCF5
-	dw	3C7h	;@0BCF7
-	db	0
-IS_STRING_LITERAL_STORAGE:	int	3Fh	;@0BCFA
-	dw	39Dh	;@0BCFC
-	db	0
-SET_STORAGE_SEGMENT:	int	3Fh	;@0BCFF
-	dw	1D4h	;@0BD01
-	db	0
-SET_STORAGE_FIRST_WORD:	int	3Fh	;@0BD04
-	dw	244h	;@0BD06
-	db	0
-SYMBOL_CATEGORY:	int	3Fh	;@0BD09
-	dw	54h	;@0BD0B
-	db	0
-SYMBOL_TYPE_OF_STORAGE:	int	3Fh	;@0BD0E
-	dw	302h	;@0BD10
-	db	0
-STORAGE_TYPE_SIZE:	int	3Fh	;@0BD13
-	dw	2DCh	;@0BD15
-	db	0
-MAKE_ADDRESS_OF_TYPED:	int	3Fh	;@0BD18
-	dw	45Fh	;@0BD1A
-	db	0
-	db	0, 0, 0	;@0BD1D
+	db	01Fh, 2, 022h, 0, 1, 0, 2, 0, 02Fh, 2, 089h, 0, 1, 0, 2, 0	;@0B730
+	db	03Fh, 2, 02Ah, 0, 1, 0, 9, 0, 04Fh, 2, 074h, 0, 1, 0, 00Ah, 0
+	db	05Fh, 2, 01Fh, 0, 1, 0, 4, 0, 06Fh, 2, 057h, 0, 1, 0, 00Fh, 0
+	db	07Fh, 2, 02Dh, 0, 1, 0, 7, 0, 08Fh, 2, 02Dh, 0, 1, 0, 00Dh, 0
+	db	09Fh, 2, 093h, 2, 1, 0, 00Dh, 0, 0AFh, 2, 0E5h, 0, 1, 0, 3, 0
+	db	0BFh, 2, 033h, 0, 1, 0, 5, 0, 0CFh, 2, 024h, 1, 1, 0, 3, 0
+	db	0DFh, 2, 083h, 0, 1, 0, 4, 0, 0EFh, 2, 058h, 0, 1, 0, 3, 0
+	db	0FFh, 2, 098h, 0, 1, 0, 8, 0, 017h, 3, 0, 0, 0, 0, 0, 0
+	db	017h, 3, 030h, 8, 0, 0, 0, 0, 027h, 3, 0FFh, 0FFh, 4, 0, 0, 0
+	db	037h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 047h, 3, 0FFh, 0FFh, 4, 0, 0, 0
+	db	067h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 067h, 3, 0FFh, 0FFh, 4, 0, 0, 0
+	db	077h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 08Fh, 3, 010h, 0, 1, 0, 0, 0
+	db	09Fh, 3, 043h, 0, 3, 0, 0, 0, 0AFh, 3, 09Dh, 0, 3, 0, 0, 0
+	db	0BFh, 3, 09Dh, 0, 3, 0, 0, 0, 0CFh, 3, 02Fh, 0, 3, 0, 0, 0
+	db	0DFh, 3, 06Bh, 0, 3, 0, 0, 0, 0EFh, 3, 02Fh, 0, 3, 0, 0, 0
+	db	0FFh, 3, 03Eh, 0, 3, 0, 0, 0, 00Fh, 4, 066h, 0, 3, 0, 0, 0
+	db	01Fh, 4, 039h, 0, 3, 0, 0, 0, 02Fh, 4, 025h, 0, 3, 0, 0, 0
+	db	03Fh, 4, 034h, 0, 3, 0, 0, 0, 04Fh, 4, 02Fh, 0, 3, 0, 0, 0
+	db	05Fh, 4, 025h, 0, 3, 0, 0, 0, 06Fh, 4, 02Ah, 0, 3, 0, 0, 0
+	db	07Fh, 4, 039h, 0, 3, 0, 0, 0, 08Fh, 4, 0F7h, 0, 3, 0, 0, 0
+	db	09Fh, 4, 048h, 0, 3, 0, 0, 0, 0AFh, 4, 039h, 0, 3, 0, 0, 0
+	db	0BFh, 4, 048h, 0, 3, 0, 0, 0, 0CFh, 4, 034h, 0, 3, 0, 0, 0
+	db	0DFh, 4, 039h, 0, 3, 0, 0, 0, 0EFh, 4, 048h, 0, 3, 0, 0, 0
+	db	0FFh, 4, 025h, 0, 3, 0, 0, 0, 00Fh, 5, 02Ah, 0, 3, 0, 0, 0
+	db	01Fh, 5, 02Ah, 0, 3, 0, 0, 0, 02Fh, 5, 057h, 0, 3, 0, 0, 0
+	db	03Fh, 5, 02Ah, 0, 3, 0, 0, 0, 04Fh, 5, 039h, 0, 3, 0, 0, 0
+	db	05Fh, 5, 05Ch, 0, 3, 0, 0, 0, 06Fh, 5, 043h, 0, 3, 0, 0, 0
+	db	07Fh, 5, 039h, 0, 3, 0, 0, 0, 08Fh, 5, 02Fh, 0, 3, 0, 0, 0
+	db	09Fh, 5, 034h, 0, 3, 0, 0, 0, 0AFh, 5, 052h, 0, 3, 0, 0, 0
+	db	0BFh, 5, 03Eh, 0, 3, 0, 0, 0, 0CFh, 5, 0D9h, 0, 3, 0, 0, 0
+	db	0DFh, 5, 039h, 0, 3, 0, 0, 0, 0EFh, 5, 039h, 0, 3, 0, 0, 0
+	db	0FFh, 5, 020h, 0, 3, 0, 0, 0, 00Fh, 6, 020h, 0, 3, 0, 0, 0
+	db	01Fh, 6, 02Fh, 0, 3, 0, 0, 0, 02Fh, 6, 034h, 0, 3, 0, 0, 0
+	db	03Fh, 6, 025h, 0, 3, 0, 0, 0, 04Fh, 6, 07Ah, 0, 3, 0, 0, 0
+	db	05Fh, 6, 034h, 0, 3, 0, 0, 0, 06Fh, 6, 0E3h, 0, 3, 0, 0, 0
+	db	07Fh, 6, 02Fh, 0, 3, 0, 0, 0, 08Fh, 6, 057h, 0, 3, 0, 0, 0
+	db	09Fh, 6, 025h, 0, 3, 0, 0, 0, 0AFh, 6, 057h, 0, 3, 0, 0, 0
+	db	0BFh, 6, 06Bh, 0, 3, 0, 0, 0, 0CFh, 6, 05Ch, 0, 3, 0, 0, 0
+	db	0DFh, 6, 039h, 0, 3, 0, 0, 0, 0EFh, 6, 048h, 0, 3, 0, 0, 0
+	db	0FFh, 6, 04Dh, 0, 3, 0, 0, 0, 00Fh, 7, 025h, 0, 3, 0, 0, 0
+	db	01Fh, 7, 025h, 0, 3, 0, 0, 0, 02Fh, 7, 025h, 0, 3, 0, 0, 0
+	db	03Fh, 7, 02Fh, 0, 3, 0, 0, 0, 04Fh, 7, 02Ah, 0, 3, 0, 0, 0
+	db	05Fh, 7, 048h, 0, 3, 0, 0, 0, 06Fh, 7, 039h, 0, 3, 0, 0, 0
+	db	07Fh, 7, 043h, 0, 3, 0, 0, 0, 08Fh, 7, 048h, 0, 3, 0, 0, 0
+	db	09Fh, 7, 084h, 0, 3, 0, 0, 0, 0AFh, 7, 039h, 0, 3, 0, 0, 0
+	db	0BFh, 7, 048h, 0, 3, 0, 0, 0, 0CFh, 7, 025h, 0, 3, 0, 0, 0
+	db	0DFh, 7, 039h, 0, 3, 0, 0, 0, 0EFh, 7, 02Ah, 0, 3, 0, 0, 0
+	db	0FFh, 7, 02Fh, 0, 3, 0, 0, 0, 00Fh, 8, 057h, 0, 3, 0, 0, 0
+	db	01Fh, 8, 066h, 0, 3, 0, 0, 0, 02Fh, 8, 02Ah, 0, 3, 0, 0, 0
+	db	03Fh, 8, 039h, 0, 3, 0, 0, 0, 04Fh, 8, 093h, 0, 3, 0, 0, 0
+	db	05Fh, 8, 02Fh, 0, 3, 0, 0, 0, 06Fh, 8, 06Bh, 0, 3, 0, 0, 0
+	db	07Fh, 8, 04Dh, 0, 3, 0, 0, 0, 08Fh, 8, 025h, 0, 3, 0, 0, 0
+	db	09Fh, 8, 084h, 0, 3, 0, 0, 0, 0AFh, 8, 03Eh, 0, 3, 0, 0, 0
+	db	0BFh, 8, 025h, 0, 3, 0, 0, 0, 0CFh, 8, 02Fh, 0, 3, 0, 0, 0
+	db	0DFh, 8, 025h, 0, 3, 0, 0, 0, 0EFh, 8, 020h, 0, 3, 0, 0, 0
+	db	0FFh, 8, 061h, 0, 3, 0, 0, 0, 00Fh, 9, 020h, 0, 3, 0, 0, 0
+	db	01Fh, 9, 06Bh, 0, 3, 0, 0, 0, 02Fh, 9, 06Bh, 0, 3, 0, 0, 0
+	db	03Fh, 9, 084h, 0, 3, 0, 0, 0, 04Fh, 9, 039h, 0, 3, 0, 0, 0
+	db	05Fh, 9, 057h, 0, 3, 0, 0, 0, 06Fh, 9, 02Fh, 0, 3, 0, 0, 0
+	db	07Fh, 9, 020h, 0, 3, 0, 0, 0, 08Fh, 9, 02Fh, 0, 3, 0, 0, 0
+	db	09Fh, 9, 02Ah, 0, 3, 0, 0, 0, 0AFh, 9, 06Bh, 0, 3, 0, 0, 0
+	db	0BFh, 9, 025h, 0, 3, 0, 0, 0, 0CFh, 9, 061h, 0, 3, 0, 0, 0
+	db	0DFh, 9, 02Fh, 0, 3, 0, 0, 0, 0EFh, 9, 034h, 0, 3, 0, 0, 0
+	db	0FFh, 9, 084h, 0, 3, 0, 0, 0, 00Fh, 00Ah, 03Eh, 0, 3, 0, 0, 0
+	db	01Fh, 00Ah, 034h, 0, 3, 0, 0, 0, 02Fh, 00Ah, 061h, 0, 3, 0, 0, 0
+	db	03Fh, 00Ah, 025h, 0, 3, 0, 0, 0, 04Fh, 00Ah, 025h, 0, 3, 0, 0, 0
+	db	05Fh, 00Ah, 025h, 0, 3, 0, 0, 0, 06Fh, 00Ah, 043h, 0, 3, 0, 0, 0
+	db	07Fh, 00Ah, 052h, 0, 3, 0, 0, 0, 08Fh, 00Ah, 02Ah, 0, 3, 0, 0, 0
+	db	09Fh, 00Ah, 048h, 0, 3, 0, 0, 0, 0AFh, 00Ah, 02Fh, 0, 3, 0, 0, 0
+	db	0BFh, 00Ah, 02Fh, 0, 3, 0, 0, 0, 0CFh, 00Ah, 039h, 0, 3, 0, 0, 0
+	db	0DFh, 00Ah, 025h, 0, 3, 0, 0, 0, 0EFh, 00Ah, 025h, 0, 3, 0, 0, 0
+	db	0FFh, 00Ah, 020h, 0, 3, 0, 0, 0, 00Fh, 00Bh, 025h, 0, 3, 0, 0, 0
+	db	01Fh, 00Bh, 02Ah, 0, 3, 0, 0, 0, 02Fh, 00Bh, 039h, 0, 3, 0, 0, 0
+	db	03Fh, 00Bh, 025h, 0, 3, 0, 0, 0, 04Fh, 00Bh, 084h, 0, 3, 0, 0, 0
+	db	05Fh, 00Bh, 061h, 0, 3, 0, 0, 0, 06Fh, 00Bh, 02Ah, 0, 3, 0, 0, 0
+	db	07Fh, 00Bh, 03Eh, 0, 3, 0, 0, 0, 087h, 00Bh, 4, 0A0h, 0, 0, 0, 0
+	db	097h, 00Bh, 5, 0, 4, 0, 6, 0, 0A7h, 00Bh, 9, 0, 4, 0, 00Ah, 0
+	db	0B7h, 00Bh, 0FFh, 0FFh, 4, 0, 0, 0, 0CFh, 00Bh, 4, 0, 1, 0, 4, 0
+	db	062h, 063h, 063h, 078h, 02Eh, 065h, 078h, 065h, 0, 0, 0, 062h, 01Eh, 1, 0C7h, 7
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0B730	ends
 
-Y0BD20	segment byte public 'CODE'
-	assume	cs:C0BD20
-	db	0CDh, 3Fh, 0, 0, 0B0h, 53h, 0, 0, 2Ch, 6, 80h, 0, 19h, 0, 0, 0	;@0BD20
-Y0BD20	ends
 	end
