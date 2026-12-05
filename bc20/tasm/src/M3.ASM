@@ -649,15 +649,15 @@ SOURCE_INIT:	xor	ax, ax	;@1143C
 	sub	ax, 6	;@11486
 	mov	word ptr ds:[4ECAh], ax	;@11489
 	retf	;@1148C
-OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
+OPEN_MAIN_SOURCE:	call	L11DD4	;@1148D
 	jb	@@1	;@11490
 	mov	word ptr ds:[4EB6h], cx	;@11492
 	mov	word ptr ds:[4EBCh], cx	;@11496
 	xor	ax, ax	;@1149A
 	mov	cx, ax	;@1149C
 	mov	dx, ax	;@1149E
-	db	0E8h, 6Bh, 7	; call L11C0E	;@114A0
-	db	0EBh, 5Ah	; jmp short @@2	;@114A3
+	call	L11C0E	;@114A0
+	jmp	short short @@2	;@114A3
 @@1:	mov	di, bx	;@114A5
 	push	ds	;@114A7
 	pop	es	;@114A8
@@ -668,20 +668,20 @@ OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	add	cx, 100h	;@114B2
 	mov	ax, cx	;@114B6
 	push	cs	;@114B8
-	db	0E8h, 0D1h, 0E6h	; call ALLOC_HANDLE	;@114B9
-	db	8Bh, 0D1h	; mov dx, cx	;@114BC
+	call	near ptr ALLOC_HANDLE	;@114B9
+	mov	dx, cx	;@114BC
 	mov	si, bx	;@114BE
 	rep movsb	;@114C0
 	mov	di, ax	;@114C2
 	mov	bp, 3	;@114C4
-	db	0E8h, 0D1h, 8	; call L11D9B	;@114C7
+	call	L11D9B	;@114C7
 	xor	bl, bl	;@114CA
-	db	0E8h, 0A6h, 6	; call L11B75	;@114CC
+	call	L11B75	;@114CC
 	mov	word ptr ds:[4EB6h], dx	;@114CF
 	xor	ax, ax	;@114D3
 	mov	cx, ax	;@114D5
 	mov	dx, ax	;@114D7
-	db	0E8h, 32h, 7	; call L11C0E	;@114D9
+	call	L11C0E	;@114D9
 	mov	bx, word ptr es:[26h]	;@114DC
 	push	cs	;@114E1
 	call	FILE_GET_TIME	;@114E2
@@ -694,7 +694,7 @@ OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 	call	far ptr FAR_NOTE_DEPENDENCY	;@114F5
 	pop	es	;@114FA
 	mov	word ptr es:[16h], ax	;@114FB
-@@2:	db	0E8h, 0D6h, 6	; call L11BD8	;@114FF
+@@2:	call	L11BD8	;@114FF
 	mov	ax, es	;@11502
 	retf	;@11504
 @@3:	mov	byte ptr ds:[38D6h], 5	;@11505
@@ -705,34 +705,34 @@ OPEN_MAIN_SOURCE:	db	0E8h, 44h, 9	; call L11DD4	;@1148D
 ; the current one kept to return to.
 PUSH_SOURCE:	mov	bx, es	;@11510
 	mov	si, cx	;@11512
-	db	0E8h, 0BDh, 8	; call L11DD4	;@11514
+	call	L11DD4	;@11514
 	jb	@@1	;@11517
 	mov	word ptr ds:[4EB8h], cx	;@11519
 	mov	word ptr ds:[4EBCh], cx	;@1151D
-	db	0E8h, 5, 5	; call L11A29	;@11521
+	call	L11A29	;@11521
 	mov	byte ptr es:[3], 1	;@11524
 	mov	word ptr es:[0Eh], 0	;@1152A
-	db	0EBh, 28h	; jmp short @@2	;@11531
+	jmp	short short @@2	;@11531
 @@1:	mov	ax, si	;@11533
 	mov	cx, ax	;@11535
 	mov	si, di	;@11537
 	inc	ax	;@11539
 	mov	dx, ax	;@1153A
 	push	cs	;@1153C
-	db	0E8h, 4Dh, 0E6h	; call ALLOC_HANDLE	;@1153D
-	db	1Eh	; push ds	;@11540
+	call	near ptr ALLOC_HANDLE	;@1153D
+	push	ds	;@11540
 	mov	ds, bx	;@11541
 	rep movsb	;@11543
 	pop	ds	;@11545
 	mov	byte ptr es:[di], 0	;@11546
 	mov	di, ax	;@1154A
 	mov	bp, 2	;@1154C
-	db	0E8h, 49h, 8	; call L11D9B	;@1154F
+	call	L11D9B	;@1154F
 	mov	bl, 1	;@11552
-	db	0E8h, 1Eh, 6	; call L11B75	;@11554
+	call	L11B75	;@11554
 	mov	word ptr ds:[4EB8h], dx	;@11557
-@@2:	db	0E8h, 31h, 4	; call L1198F	;@1155B
-	db	0E8h, 77h, 6	; call L11BD8	;@1155E
+@@2:	call	L1198F	;@1155B
+	call	L11BD8	;@1155E
 	mov	al, byte ptr ds:[51A6h]	;@11561
 	mov	byte ptr es:[16h], al	;@11564
 	mov	al, byte ptr ds:[51A8h]	;@11568
@@ -768,13 +768,13 @@ QUEUE_TEXT_LINE:	mov	cx, 0FFFFh	;@11570
 	pop	cx	;@115A9
 	push	cx	;@115AA
 	push	si	;@115AB
-	db	0E8h, 0F1h, 3	; call L119A0	;@115AC
+	call	L119A0	;@115AC
 	pop	si	;@115AF
 	pop	cx	;@115B0
 @@2:	push	cx	;@115B1
 	push	si	;@115B2
 	mov	ax, 800h	;@115B3
-	db	0E8h, 38h, 4	; call L119F1	;@115B6
+	call	L119F1	;@115B6
 	pop	si	;@115B9
 	pop	cx	;@115BA
 	jmp	@@1	;@115BB
@@ -792,9 +792,9 @@ START_QUEUED_TEXT:	mov	ax, word ptr ds:[4EB8h]	;@115CF
 	mov	word ptr ds:[4EB6h], ax	;@115D2
 	mov	es, ax	;@115D5
 	push	es	;@115D7
-	db	0E8h, 0DDh, 3	; call L119B8	;@115D8
+	call	L119B8	;@115D8
 	pop	es	;@115DB
-	db	0E8h, 73h, 4	; call L11A52	;@115DC
+	call	L11A52	;@115DC
 	retf	;@115DF
 L115E0:	mov	es, word ptr ds:[4EB6h]	;@115E0
 	test	byte ptr es:[3], 1	;@115E4
@@ -803,18 +803,18 @@ L115E0:	mov	es, word ptr ds:[4EB6h]	;@115E0
 	mov	byte ptr ds:[51A6h], al	;@115F0
 	mov	al, byte ptr es:[17h]	;@115F3
 	mov	byte ptr ds:[51A8h], al	;@115F7
-	db	0E8h, 2Ch, 4	; call L11A29	;@115FA
+	call	L11A29	;@115FA
 	mov	cx, word ptr es:[0Ch]	;@115FD
 	mov	word ptr ds:[4EB6h], cx	;@11602
 	retf	;@11606
 @@1:	mov	cx, 28h	;@11607
-	db	0E9h, 92h, 8	; jmp ERROR_REPORT_FAR	;@1160A
+	jmp	ERROR_REPORT_FAR	;@1160A
 L1160D:	mov	cx, word ptr ds:[4EBEh]	;@1160D
 	jcxz	@@3	;@11611
 	mov	es, cx	;@11613
 	cmp	cx, word ptr ds:[4EB6h]	;@11615
 	je	@@2	;@11619
-@@1:	db	0E8h, 0B3h, 4	; call L11AD1	;@1161B
+@@1:	call	L11AD1	;@1161B
 	clc	;@1161E
 	retf	;@1161F
 @@2:	push	es	;@11620
@@ -826,29 +826,29 @@ L1160D:	mov	cx, word ptr ds:[4EBEh]	;@1160D
 	retf	;@11630
 L11631:	mov	dx, word ptr ds:[4ED4h]	;@11631
 	and	dx, dx	;@11635
-	db	74h, 0Fh	; je @@1	;@11637
+	je	@@1	;@11637
 	mov	word ptr ds:[4ED4h], 0	;@11639
 	mov	ax, word ptr ds:[4ED2h]	;@1163F
 	push	cs	;@11642
-	db	0E8h, 60h, 0E4h	; call FREE_BLOCK	;@11643
-	db	0F8h	; clc	;@11646
+	call	near ptr FREE_BLOCK	;@11643
+	clc	;@11646
 	retf	;@11647
 @@1:	stc	;@11648
 	retf	;@11649
 L1164A:	cmp	word ptr ds:[4EC2h], 0	;@1164A
 	je	@@1	;@1164F
-	db	0E8h, 0DDh, 4	; call CLOSE_LRU_FILE	;@11651
+	call	CLOSE_LRU_FILE	;@11651
 	jmp	L1164A	;@11654
 @@1:	mov	cx, word ptr ds:[4EBAh]	;@11656
 @@2:	jcxz	@@3	;@1165A
 	mov	es, cx	;@1165C
-	db	0E8h, 0C8h, 3	; call L11A29	;@1165E
+	call	L11A29	;@1165E
 	mov	cx, word ptr es:[0Ah]	;@11661
 	jmp	@@2	;@11666
 @@3:	retf	;@11668
 L11669:	mov	es, word ptr ds:[4EB6h]	;@11669
 	mov	ax, word ptr es:[0Eh]	;@1166D
-	db	0E8h, 91h, 1	; call READ_LINE	;@11671
+	call	READ_LINE	;@11671
 	jb	L11669	;@11674
 	retf	;@11676
 L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
@@ -856,11 +856,11 @@ L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
 	mov	word ptr ds:[515Eh], ax	;@1167C
 	mov	ax, word ptr es:[0Eh]	;@1167F
 	mov	word ptr ds:[5152h], ax	;@11683
-	db	0E8h, 7Ch, 1	; call READ_LINE	;@11686
+	call	READ_LINE	;@11686
 	jb	L11677	;@11689
 	retf	;@1168B
 L1168C:	mov	es, word ptr ds:[4EB6h]	;@1168C
-	db	0E8h, 0EBh, 2	; call SOURCE_DEPTH	;@11690
+	call	SOURCE_DEPTH	;@11690
 	retf	;@11693
 L11694:	mov	word ptr es:[16h], ax	;@11694
 	retf	;@11698
@@ -880,15 +880,15 @@ SOURCE_FILE_LINE:	mov	es, dx	;@11699
 ; SOURCE_CONTEXT_NAME: the name of the source context DX (a file's or macro's), as an address
 ; and length; "Command line" for none.
 SOURCE_CONTEXT_NAME:	mov	cx, dx	;@116B9
-	db	0E3h, 18h	; jcxz @@1	;@116BB
+	jcxz	@@1	;@116BB
 	mov	es, cx	;@116BD
 	mov	ax, word ptr es:[0]	;@116BF
 	mov	cl, byte ptr es:[2]	;@116C3
 	xor	ch, ch	;@116C8
 	mov	dl, byte ptr es:[3]	;@116CA
 	and	dl, 1	;@116CF
-	db	0E9h, 0Bh, 0E6h	; jmp HANDLE_ADDRESS	;@116D2
-@@1:	db	16h	; push ss	;@116D5
+	jmp	near ptr HANDLE_ADDRESS	;@116D2
+@@1:	push	ss	;@116D5
 	pop	es	;@116D6
 	mov	di, 0A46h	;@116D7
 	xor	dl, dl	;@116DA
@@ -903,7 +903,7 @@ L116DD:	mov	es, dx	;@116DD
 	mov	cx, word ptr es:[1Ch]	;@116F5
 	add	dx, word ptr es:[12h]	;@116FA
 	adc	cx, 0	;@116FF
-@@1:	db	0E8h, 9, 5	; call L11C0E	;@11702
+@@1:	call	L11C0E	;@11702
 	pop	cx	;@11705
 	mov	ax, es	;@11706
 	mov	word ptr ds:[4EB6h], ax	;@11708
@@ -937,7 +937,7 @@ L116DD:	mov	es, dx	;@116DD
 L11751:	mov	es, dx	;@11751
 	mov	dx, cx	;@11753
 	mov	cx, di	;@11755
-	db	0E8h, 0B4h, 4	; call L11C0E	;@11757
+	call	L11C0E	;@11757
 	mov	ax, es	;@1175A
 	mov	word ptr ds:[4EB6h], ax	;@1175C
 	mov	word ptr ds:[4EBCh], ax	;@1175F
@@ -1058,7 +1058,7 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	ret	;@1185D
 @@5:	push	cx	;@1185E
 	push	di	;@1185F
-	db	0E8h, 0F6h, 3	; call L11C59	;@11860
+	call	L11C59	;@11860
 	pop	di	;@11863
 	pop	cx	;@11864
 	jae	READ_LINE	;@11865
@@ -1108,9 +1108,9 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	mov	es, word ptr ds:[4EB6h]	;@118BA
 	test	byte ptr es:[3], 1	;@118BE
 	je	@@15	;@118C4
-	db	0E8h, 60h, 1	; call L11A29	;@118C6
+	call	L11A29	;@118C6
 	jmp	short @@17	;@118C9
-@@15:	db	0E8h, 36h, 2	; call L11B04	;@118CB
+@@15:	call	L11B04	;@118CB
 	mov	cx, word ptr ds:[4EBEh]	;@118CE
 	mov	dx, es	;@118D2
 	mov	word ptr ds:[4EBEh], dx	;@118D4
@@ -1131,14 +1131,14 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	mov	cx, word ptr es:[8]	;@11906
 	mov	word ptr ds:[4EB6h], bx	;@1190B
 	mov	es, bx	;@1190F
-	db	0E8h, 0FAh, 2	; call L11C0E	;@11911
+	call	L11C0E	;@11911
 	pop	di	;@11914
 	pop	cx	;@11915
 	stc	;@11916
 	ret	;@11917
 @@18:	call	far ptr FAR_CHECK_OPEN_BLOCKS	;@11918
 	mov	cx, 4026h	;@1191D
-	db	0E9h, 7Ch, 5	; jmp ERROR_REPORT_FAR	;@11920
+	jmp	ERROR_REPORT_FAR	;@11920
 @@19:	mov	al, 0Ah	;@11923
 	dec	di	;@11925
 	stosb	;@11926
@@ -1150,7 +1150,7 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	push	ss	;@1192E
 	pop	ds	;@1192F
 	push	cs	;@11930
-	db	0E8h, 6Bh, 5	; call ERROR_REPORT_FAR	;@11931
+	call	ERROR_REPORT_FAR	;@11931
 	pop	di	;@11934
 	pop	es	;@11935
 	pop	si	;@11936
@@ -1179,7 +1179,7 @@ L1194F:	mov	cx, word ptr ds:[0]	;@1194F
 	push	di	;@11962
 	mov	es, word ptr ss:[4EB6h]	;@11963
 	mov	word ptr es:[12h], si	;@11968
-	db	0E8h, 0E9h, 2	; call L11C59	;@1196D
+	call	L11C59	;@1196D
 	jb	@@2	;@11970
 	mov	ds, word ptr es:[10h]	;@11972
 	mov	si, 6	;@11977
@@ -1209,7 +1209,7 @@ L119A0:	les	di, dword ptr ds:[4ECEh]	;@119A0
 	ret	;@119B7
 L119B8:	mov	ax, word ptr ds:[4ECCh]	;@119B8
 	and	ax, ax	;@119BB
-	db	74h, 2Ah	; je @@2	;@119BD
+	je	@@2	;@119BD
 	mov	es, ax	;@119BF
 	mov	ax, word ptr es:[4]	;@119C1
 	add	ax, 0Fh	;@119C5
@@ -1218,11 +1218,11 @@ L119B8:	mov	ax, word ptr ds:[4ECCh]	;@119B8
 	mov	dx, word ptr es:[2]	;@119CC
 	shr	dx, cl	;@119D1
 	sub	dx, ax	;@119D3
-	db	74h, 0Fh	; je @@1	;@119D5
+	je	@@1	;@119D5
 	add	ax, word ptr ds:[4ECCh]	;@119D7
 	push	cs	;@119DB
-	db	0E8h, 0C7h, 0E0h	; call FREE_BLOCK	;@119DC
-	db	0D3h, 0E2h	; shl dx, cl	;@119DF
+	call	near ptr FREE_BLOCK	;@119DC
+	shl	dx, cl	;@119DF
 	sub	word ptr es:[2], dx	;@119E1
 @@1:	call	L119A0	;@119E6
 @@2:	les	di, dword ptr ds:[4ECEh]	;@119E9
@@ -1244,8 +1244,8 @@ L119F1:	add	ax, 15h	;@119F1
 	mov	ax, 2	;@11A09
 @@2:	mov	cx, ax	;@11A0C
 	push	cs	;@11A0E
-	db	0E8h, 6, 0E1h	; call ALLOC_BLOCK	;@11A0F
-	db	0A3h, 0CCh, 4Eh	; mov word ptr ds:[4ECCh], ax	;@11A12
+	call	near ptr ALLOC_BLOCK	;@11A0F
+	mov	word ptr ds:[4ECCh], ax	;@11A12
 	mov	es, ax	;@11A15
 	mov	ax, cx	;@11A17
 	mov	cl, 4	;@11A19
@@ -1258,15 +1258,15 @@ L11A29:	xor	ax, ax	;@11A29
 	xchg	word ptr es:[10h], ax	;@11A2F
 	push	es	;@11A34
 @@1:	and	ax, ax	;@11A35
-	db	74h, 17h	; je @@2	;@11A37
+	je	@@2	;@11A37
 	mov	es, ax	;@11A39
 	push	word ptr es:[0]	;@11A3B
 	mov	dx, word ptr es:[2]	;@11A40
 	mov	cl, 4	;@11A45
 	shr	dx, cl	;@11A47
 	push	cs	;@11A49
-	db	0E8h, 59h, 0E0h	; call FREE_BLOCK	;@11A4A
-	db	58h	; pop ax	;@11A4D
+	call	near ptr FREE_BLOCK	;@11A4A
+	pop	ax	;@11A4D
 	jmp	@@1	;@11A4E
 @@2:	pop	es	;@11A50
 	ret	;@11A51
@@ -1277,17 +1277,17 @@ L11A52:	mov	ax, word ptr es:[10h]	;@11A52
 ; OPEN_SOURCE_FILE: (re)open the source context ES's file, closing another when too many are
 ; open: "Can't locate file".
 OPEN_SOURCE_FILE:	test	byte ptr es:[3], 80h	;@11A62
-	db	75h, 35h	; jne @@2	;@11A68
+	jne	@@2	;@11A68
 	cmp	word ptr ds:[4EC8h], 0	;@11A6A
 	jne	@@1	;@11A6F
 	push	es	;@11A71
-	db	0E8h, 0BCh, 0	; call CLOSE_LRU_FILE	;@11A72
+	call	CLOSE_LRU_FILE	;@11A72
 	pop	es	;@11A75
 @@1:	push	es	;@11A76
 	mov	ax, word ptr es:[0]	;@11A77
 	push	cs	;@11A7B
-	db	0E8h, 61h, 0E2h	; call HANDLE_ADDRESS	;@11A7C
-	db	1Eh	; push ds	;@11A7F
+	call	near ptr HANDLE_ADDRESS	;@11A7C
+	push	ds	;@11A7F
 	push	es	;@11A80
 	pop	ds	;@11A81
 	mov	dx, di	;@11A82
@@ -1317,7 +1317,7 @@ OPEN_SOURCE_FILE:	test	byte ptr es:[3], 80h	;@11A62
 @@5:	ret	;@11AC8
 @@6:	mov	di, es	;@11AC9
 	mov	cx, 6024h	;@11ACB
-	db	0E9h, 0CEh, 3	; jmp ERROR_REPORT_FAR	;@11ACE
+	jmp	ERROR_REPORT_FAR	;@11ACE
 L11AD1:	mov	ax, word ptr es:[12h]	;@11AD1
 	add	word ptr es:[1Ah], ax	;@11AD5
 	adc	word ptr es:[1Ch], 0	;@11ADA
@@ -1563,21 +1563,21 @@ L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 	pop	ax	;@11D98
 	jmp	@@9	;@11D99
 L11D9B:	cmp	word ptr ds:[4ED4h], bp	;@11D9B
-	db	73h, 27h	; jae @@2	;@11D9F
+	jae	@@2	;@11D9F
 	push	dx	;@11DA1
 	mov	dx, word ptr ds:[4ED4h]	;@11DA2
 	and	dx, dx	;@11DA6
-	db	74h, 0Dh	; je @@1	;@11DA8
+	je	@@1	;@11DA8
 	mov	word ptr ds:[4ED4h], 0	;@11DAA
 	mov	ax, word ptr ds:[4ED2h]	;@11DB0
 	push	cs	;@11DB3
-	db	0E8h, 0EFh, 0DCh	; call FREE_BLOCK	;@11DB4
-@@1:	db	5Ah	; pop dx	;@11DB7
+	call	near ptr FREE_BLOCK	;@11DB4
+@@1:	pop	dx	;@11DB7
 	mov	ax, bp	;@11DB8
 	mov	cx, 200h	;@11DBA
 	push	cs	;@11DBD
-	db	0E8h, 57h, 0DDh	; call ALLOC_BLOCK	;@11DBE
-	db	89h, 0Eh, 0D4h, 4Eh	; mov word ptr ds:[4ED4h], cx	;@11DC1
+	call	near ptr ALLOC_BLOCK	;@11DBE
+	mov	word ptr ds:[4ED4h], cx	;@11DC1
 	mov	word ptr ds:[4ED2h], ax	;@11DC5
 @@2:	mov	ax, word ptr ds:[4ED2h]	;@11DC8
 	add	word ptr ds:[4ED2h], bp	;@11DCB
@@ -1613,27 +1613,27 @@ ERRORS_INIT:	xor	ax, ax	;@11E07
 L11E1C:	mov	ax, word ptr ds:[4EDAh]	;@11E1C
 @@1:	and	ax, ax	;@11E1F
 	jne	@@2	;@11E21
-	db	0E9h, 0E8h, 1	; jmp ERRORS_REWIND	;@11E23
+	jmp	ERRORS_REWIND	;@11E23
 @@2:	mov	es, ax	;@11E26
 	push	word ptr es:[0]	;@11E28
 	mov	cx, word ptr es:[4]	;@11E2D
 	test	cx, 4000h	;@11E32
-	db	75h, 64h	; jne @@7	;@11E36
+	jne	@@7	;@11E36
 	and	cx, 7FFh	;@11E38
 	cmp	cx, 8Bh	;@11E3C
-	db	74h, 5Ah	; je @@7	;@11E40
+	je	@@7	;@11E40
 	cmp	cx, 73h	;@11E42
-	db	74h, 55h	; je @@7	;@11E45
+	je	@@7	;@11E45
 	cmp	cx, 79h	;@11E47
-	db	74h, 50h	; je @@7	;@11E4A
+	je	@@7	;@11E4A
 	cmp	cx, 2Ah	;@11E4C
-	db	74h, 4Bh	; je @@7	;@11E4F
+	je	@@7	;@11E4F
 	cmp	cx, 17h	;@11E51
-	db	74h, 46h	; je @@7	;@11E54
+	je	@@7	;@11E54
 	cmp	cx, 3Bh	;@11E56
-	db	74h, 41h	; je @@7	;@11E59
+	je	@@7	;@11E59
 	cmp	word ptr es:[6], 0	;@11E5B
-	db	74h, 39h	; je @@7	;@11E61
+	je	@@7	;@11E61
 	push	ax	;@11E63
 	mov	dx, word ptr es:[2]	;@11E64
 	mov	cx, word ptr es:[0]	;@11E69
@@ -1655,8 +1655,8 @@ L11E1C:	mov	ax, word ptr ds:[4EDAh]	;@11E1C
 @@6:	pop	ax	;@11E90
 	mov	dx, 1	;@11E91
 	push	cs	;@11E94
-	db	0E8h, 0Eh, 0DCh	; call FREE_BLOCK	;@11E95
-	db	0FFh, 0Eh, 0BEh, 38h	; dec word ptr ds:[38BEh]	;@11E98
+	call	near ptr FREE_BLOCK	;@11E95
+	dec	word ptr ds:[38BEh]	;@11E98
 @@7:	pop	ax	;@11E9C
 	jmp	@@1	;@11E9D
 ; ERROR_REPORT_FAR: record the error CX for the current line (DI, DX its operands): an error
@@ -1684,8 +1684,8 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	push	cx	;@11ED4
 	mov	cx, ax	;@11ED5
 	push	cs	;@11ED7
-	db	0E8h, 3Dh, 0DCh	; call ALLOC_BLOCK	;@11ED8
-	db	59h	; pop cx	;@11EDB
+	call	near ptr ALLOC_BLOCK	;@11ED8
+	pop	cx	;@11EDB
 	mov	es, ax	;@11EDC
 	mov	word ptr es:[4], cx	;@11EDE
 	mov	word ptr es:[0Ah], di	;@11EE3
@@ -1708,12 +1708,12 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	pop	ds	;@11F21
 	jmp	short @@5	;@11F22
 @@4:	mov	word ptr ds:[4EDAh], dx	;@11F24
-@@5:	db	0E8h, 81h, 3	; call COUNT_ERROR	;@11F28
-	db	0E9h, 0C2h, 0	; jmp @@19	;@11F2B
+@@5:	call	COUNT_ERROR	;@11F28
+	jmp	@@19	;@11F2B
 @@6:	mov	bx, es	;@11F2E
 @@7:	mov	ax, word ptr ds:[4EDEh]	;@11F30
 @@8:	and	ax, ax	;@11F33
-	db	74h, 7Dh	; je @@14	;@11F35
+	je	@@14	;@11F35
 	mov	es, bx	;@11F37
 	mov	cx, word ptr es:[8]	;@11F39
 	mov	di, word ptr es:[6]	;@11F3E
@@ -1722,7 +1722,7 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	mov	dx, word ptr es:[6]	;@11F49
 	push	cs	;@11F4E
 	call	COMPARE_SOURCE_POSITIONS	;@11F4F
-	db	77h, 60h	; ja @@14	;@11F52
+	ja	@@14	;@11F52
 	mov	ax, word ptr es:[0]	;@11F54
 	mov	word ptr ds:[4EDEh], ax	;@11F58
 	jne	@@8	;@11F5B
@@ -1757,8 +1757,8 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 @@13:	mov	ax, es	;@11FAB
 	mov	dx, 1	;@11FAD
 	push	cs	;@11FB0
-	db	0E8h, 0F2h, 0DAh	; call FREE_BLOCK	;@11FB1
-@@14:	db	8Bh, 0Eh, 0DEh, 4Eh	; mov cx, word ptr ds:[4EDEh]	;@11FB4
+	call	near ptr FREE_BLOCK	;@11FB1
+@@14:	mov	cx, word ptr ds:[4EDEh]	;@11FB4
 	mov	es, bx	;@11FB8
 	mov	dx, es	;@11FBA
 	jcxz	@@15	;@11FBC
@@ -1780,7 +1780,7 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 @@17:	mov	word ptr ds:[4EDAh], dx	;@11FE0
 @@18:	mov	word ptr es:[2], ax	;@11FE4
 	mov	word ptr es:[0], cx	;@11FE8
-	db	0E8h, 0BCh, 2	; call COUNT_ERROR	;@11FED
+	call	COUNT_ERROR	;@11FED
 @@19:	mov	ax, word ptr ds:[4EDAh]	;@11FF0
 	mov	word ptr ds:[4EE0h], ax	;@11FF3
 	test	word ptr es:[4], 4000h	;@11FF6
@@ -1811,7 +1811,7 @@ REPORT_ERRORS_HERE:	mov	cx, word ptr ds:[4EE0h]	;@12018
 	jb	@@3	;@12035
 	jne	@@2	;@12037
 	push	es	;@12039
-	db	0E8h, 0E7h, 0	; call FORMAT_ERROR	;@1203A
+	call	FORMAT_ERROR	;@1203A
 	mov	si, 4EE8h	;@1203D
 	push	cs	;@12040
 	call	L100A6	;@12041
@@ -1838,7 +1838,7 @@ REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 	dec	word ptr ds:[4EE6h]	;@12080
 @@2:	dec	word ptr ds:[4EE4h]	;@12084
 	push	es	;@12088
-	db	0E8h, 4Ah, 2	; call PRINT_ERROR	;@12089
+	call	PRINT_ERROR	;@12089
 	pop	es	;@1208C
 	mov	cx, word ptr es:[0]	;@1208D
 	jmp	@@1	;@12092
@@ -1847,8 +1847,8 @@ REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 	mov	ax, 1	;@12096
 	mov	cx, ax	;@12099
 	push	cs	;@1209B
-	db	0E8h, 79h, 0DAh	; call ALLOC_BLOCK	;@1209C
-	db	8Eh, 0C0h	; mov es, ax	;@1209F
+	call	near ptr ALLOC_BLOCK	;@1209C
+	mov	es, ax	;@1209F
 	mov	word ptr es:[4], 56h	;@120A1
 	pop	ds	;@120A8
 	mov	ax, word ptr ds:[8]	;@120A9
@@ -1859,13 +1859,13 @@ REPORT_ERRORS:	mov	word ptr ds:[4EE2h], si	;@12051
 	push	ss	;@120B8
 	pop	ds	;@120B9
 	push	es	;@120BA
-	db	0E8h, 18h, 2	; call PRINT_ERROR	;@120BB
+	call	PRINT_ERROR	;@120BB
 	pop	es	;@120BE
 	mov	ax, es	;@120BF
 	mov	dx, 1	;@120C1
 	push	cs	;@120C4
-	db	0E8h, 0DEh, 0D9h	; call FREE_BLOCK	;@120C5
-	db	7	; pop es	;@120C8
+	call	near ptr FREE_BLOCK	;@120C5
+	pop	es	;@120C8
 @@5:	test	word ptr es:[4], 4000h	;@120C9
 	je	@@6	;@120D0
 	push	es	;@120D2
@@ -1953,14 +1953,14 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	mov	word ptr [bx], si	;@12188
 	add	bx, 2	;@1218A
 	test	word ptr es:[4], 1000h	;@1218D
-	db	74h, 17h	; je @@3	;@12194
+	je	@@3	;@12194
 	mov	si, 1A5Fh	;@12196
 	call	APPEND_STRING_BX	;@12199
 	push	es	;@1219C
 	mov	es, word ptr es:[0Ah]	;@1219D
 	call	far ptr FAR_SYMBOL_NAME_2	;@121A2
-	db	0E8h, 0E5h, 0	; call APPEND_TRIMMED	;@121A7
-	db	7	; pop es	;@121AA
+	call	near ptr APPEND_TRIMMED	;@121A7
+	pop	es	;@121AA
 	jmp	short @@6	;@121AB
 @@3:	test	word ptr es:[4], 2000h	;@121AD
 	je	@@4	;@121B4
