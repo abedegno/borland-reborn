@@ -296,7 +296,7 @@ FATAL_OUT_OF_MEMORY:	mov	dx, 322h	;@145F5
 L145F8:	call	PRINT	;@145F8
 L145FB:	mov	byte ptr ds:[1Dh], 2	;@145FB
 ; EXIT_PROGRAM: give back the vectors TASM took, and exit with the worst error level ([1Dh]).
-EXIT_PROGRAM:	call	L14A96	;@14600
+EXIT_PROGRAM:	call	RESTORE_INT18	;@14600
 	mov	al, byte ptr ds:[1Dh]	;@14603
 	jmp	far ptr DOS_EXIT	;@14606
 L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
@@ -797,7 +797,7 @@ PRINT_BANNER:	push	ds	;@14A2C
 @@2:	mov	dx, 0F2h	;@14A8F
 	call	PRINT	;@14A92
 @@3:	ret	;@14A95
-L14A96:	push	ds	;@14A96
+RESTORE_INT18:	push	ds	;@14A96
 	lds	dx, dword ptr ds:[36AAh]	;@14A97
 	mov	al, 18h	;@14A9B
 	mov	ah, 25h	;@14A9D
@@ -805,9 +805,9 @@ L14A96:	push	ds	;@14A96
 	cld	;@14AA1
 	pop	ds	;@14AA2
 	ret	;@14AA3
-; (unreferenced) a dispatcher: the byte after the caller's far return address picks a near
-; routine from the table that ends at CS:642h, which becomes the return address.
-	sti	;@14AA4
+; INT18_HANDLER: TASM's INT 18h handler (HOOK_INT18): `int 18h` and a byte n call the near
+; routine n of the table that ends at CS:642h (it becomes the return address).
+INT18_HANDLER:	sti	;@14AA4
 	push	bx	;@14AA5
 	push	bp	;@14AA6
 	mov	bp, sp	;@14AA7
@@ -830,8 +830,8 @@ L14A96:	push	ds	;@14A96
 	popf	;@14AD2
 	ret	;@14AD3
 	db	256 dup (90h)	;@14AD4
-; BREAK_EXIT: (unreferenced) DS set to DGROUP; the assembly finished if one is under way; exit
-; code 3.
+; BREAK_EXIT: TASM's Ctrl-C handler (HOOK_CTRL_C): DS set to DGROUP, the assembly finished if one
+; is under way, then exit with code 3.
 BREAK_EXIT:	push	ax	;@14BD4
 	push	ds	;@14BD5
 	mov	ax, seg DATA_START	;@14BD6
@@ -926,8 +926,8 @@ start:	cld	;@15217
 	pop	es	;@15289
 	jb	@@3	;@1528A
 	call	L159D5	;@1528C
-	call	L15BF4	;@1528F
-	call	L15C11	;@15292
+	call	HOOK_INT18	;@1528F
+	call	HOOK_CTRL_C	;@15292
 	call	L1559D	;@15295
 	jmp	short @@4	;@15298
 @@3:	push	word ptr ds:[36A4h]	;@1529A
@@ -1156,7 +1156,8 @@ IS_NAME_END:	cmp	al, 20h	;@15434
 	ret	;@15444
 @@1:	cmp	al, al	;@15445
 	ret	;@15447
-L15448:	mov	di, word ptr ds:[36FEh]	;@15448
+; COPY_ARG_TEXT: the argument's text up to its end, copied to [36FEh].
+COPY_ARG_TEXT:	mov	di, word ptr ds:[36FEh]	;@15448
 @@1:	call	PEEK_ARG_CHAR	;@1544C
 	call	IS_NAME_END	;@1544F
 	je	@@2	;@15452
@@ -1198,7 +1199,7 @@ SKIP_TO_ARG:	call	PEEK_ARG_CHAR	;@15493
 	jmp	SKIP_TO_ARG	;@154A1
 @@1:	call	IS_SWITCH_CHAR	;@154A3
 	je	@@3	;@154A6
-	call	L15448	;@154A8
+	call	COPY_ARG_TEXT	;@154A8
 	je	@@4	;@154AB
 	call	NEXT_ARG_CHAR	;@154AD
 	mov	byte ptr ds:[36FDh], al	;@154B0
@@ -1787,7 +1788,7 @@ READ_CONFIG:	push	ds	;@159F9
 @@2:	ret	;@15A4D
 ; OPEN_RESPONSE_FILE: open an @file: "**Fatal** Can't find @file" when missing.
 OPEN_RESPONSE_FILE:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
-	je	L15AB9	;@15A54
+	je	ERROR_RESPONSE_FILE	;@15A54
 	mov	dx, 370Dh	;@15A56
 	xor	al, al	;@15A59
 	call	far ptr DOS_OPEN	;@15A5B
@@ -1818,12 +1819,13 @@ OPEN_RESPONSE_FILE:	cmp	word ptr ds:[36F8h], 38B9h	;@15A4E
 	mov	word ptr [si+4], ax	;@15AA1
 @@2:	mov	word ptr ds:[36F6h], bx	;@15AA4
 	mov	word ptr ds:[36F4h], ds	;@15AA8
-	call	L15ACD	;@15AAC
+	call	READ_RESPONSE_BLOCK	;@15AAC
 	xor	al, al	;@15AAF
 @@3:	ret	;@15AB1
 @@4:	cmp	byte ptr ds:[36h], 0	;@15AB2
 	jne	@@3	;@15AB7
-L15AB9:	push	ds	;@15AB9
+; ERROR_RESPONSE_FILE: "Can't find @file" with the file's name, then the exit.
+ERROR_RESPONSE_FILE:	push	ds	;@15AB9
 	pop	es	;@15ABA
 	mov	dx, 742h	;@15ABB
 	call	PRINT_CS	;@15ABE
@@ -1831,7 +1833,9 @@ L15AB9:	push	ds	;@15AB9
 	call	PRINT	;@15AC4
 	mov	dx, 0F2h	;@15AC7
 	jmp	L145F8	;@15ACA
-L15ACD:	mov	dx, 460Eh	;@15ACD
+; READ_RESPONSE_BLOCK, END_RESPONSE_FILE: the next 200h bytes of the @file read; at its end the
+; file closed and the command line taken up again.
+READ_RESPONSE_BLOCK:	mov	dx, 460Eh	;@15ACD
 	mov	word ptr ds:[36F2h], dx	;@15AD0
 	mov	bx, word ptr ds:[36F6h]	;@15AD4
 	mov	cx, 200h	;@15AD8
@@ -1846,8 +1850,8 @@ L15ACD:	mov	dx, 460Eh	;@15ACD
 	mov	byte ptr [bx], 0	;@15AF0
 @@1:	ret	;@15AF3
 @@2:	call	far ptr DOS_CLOSE	;@15AF4
-	jmp	L15AB9	;@15AF9
-L15AFB:	mov	bx, word ptr ds:[36F6h]	;@15AFB
+	jmp	ERROR_RESPONSE_FILE	;@15AF9
+END_RESPONSE_FILE:	mov	bx, word ptr ds:[36F6h]	;@15AFB
 	and	bx, bx	;@15AFF
 	je	@@2	;@15B01
 	call	far ptr DOS_CLOSE	;@15B03
@@ -1864,7 +1868,7 @@ L15AFB:	mov	bx, word ptr ds:[36F6h]	;@15AFB
 	mov	bx, ax	;@15B27
 	xor	al, al	;@15B29
 	call	far ptr DOS_SEEK	;@15B2B
-	jmp	L15ACD	;@15B30
+	jmp	READ_RESPONSE_BLOCK	;@15B30
 @@1:	mov	word ptr ds:[36F2h], dx	;@15B32
 	mov	word ptr ds:[36F4h], cx	;@15B36
 	and	cx, cx	;@15B3A
@@ -1884,7 +1888,7 @@ L15B3D:	push	di	;@15B3D
 	movsb	;@15B56
 	jmp	@@2	;@15B57
 @@3:	pop	ds	;@15B59
-	call	L15ACD	;@15B5A
+	call	READ_RESPONSE_BLOCK	;@15B5A
 	jmp	@@1	;@15B5D
 @@4:	xor	al, al	;@15B5F
 	stosb	;@15B61
@@ -1915,7 +1919,7 @@ NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 @@3:	push	bx	;@15B91
 	push	cx	;@15B92
 	push	dx	;@15B93
-	call	L15AFB	;@15B94
+	call	END_RESPONSE_FILE	;@15B94
 	pop	dx	;@15B97
 	pop	cx	;@15B98
 	pop	bx	;@15B99
@@ -1935,7 +1939,7 @@ NEXT_ARG_CHAR:	mov	al, byte ptr ds:[36FCh]	;@15B6A
 	push	bx	;@15BAE
 	push	cx	;@15BAF
 	push	dx	;@15BB0
-	call	L15ACD	;@15BB1
+	call	READ_RESPONSE_BLOCK	;@15BB1
 	pop	dx	;@15BB4
 	pop	cx	;@15BB5
 	pop	bx	;@15BB6
@@ -1961,7 +1965,8 @@ FIND_OPTION:	mov	bx, word ptr cs:[si]	;@15BC8
 @@2:	mov	bx, word ptr cs:[si+1]	;@15BDD
 	clc	;@15BE1
 	jmp	bx	;@15BE2
-L15BE4:	push	si	;@15BE4
+; ARG_ERROR: a command-line error: the message SI, the argument DX, a new line; carry set.
+ARG_ERROR:	push	si	;@15BE4
 	call	PRINT_CS	;@15BE5
 	pop	dx	;@15BE8
 	call	PRINT	;@15BE9
@@ -1969,7 +1974,9 @@ L15BE4:	push	si	;@15BE4
 	call	PRINT	;@15BEF
 	stc	;@15BF2
 	ret	;@15BF3
-L15BF4:	push	es	;@15BF4
+; HOOK_INT18, HOOK_CTRL_C, RESTORE_INT18: the INT 18h vector saved ([36AAh]) and pointed at
+; INT18_HANDLER; INT 23h pointed at BREAK_EXIT; INT 18h given back at the exit.
+HOOK_INT18:	push	es	;@15BF4
 	mov	ax, 3518h	;@15BF5
 	int	21h	;@15BF8
 	mov	word ptr ds:[36AAh], bx	;@15BFA
@@ -1984,7 +1991,7 @@ L15BF4:	push	es	;@15BF4
 	pop	ds	;@15C0E
 	pop	es	;@15C0F
 	ret	;@15C10
-L15C11:	push	ds	;@15C11
+HOOK_CTRL_C:	push	ds	;@15C11
 	push	cs	;@15C12
 	pop	ds	;@15C13
 	mov	dx, 644h	;@15C14
@@ -2065,7 +2072,7 @@ OPTIONS	dw	OPT_BAD_SWITCH	;@15C46
 OPT_BAD_SWITCH:	mov	byte ptr ds:[370Ah], 0	;@15C91
 	mov	dx, 6C1h	;@15C96
 	mov	si, 3708h	;@15C99
-	jmp	L15BE4	;@15C9C
+	jmp	ARG_ERROR	;@15C9C
 ; OPT_NO_LETTER: a switch character with nothing after it: "**Fatal** Missing switch character".
 OPT_NO_LETTER:	mov	dx, 6DBh	;@15C9F
 	call	PRINT_CS	;@15CA2
@@ -2073,7 +2080,7 @@ OPT_NO_LETTER:	mov	dx, 6DBh	;@15C9F
 	ret	;@15CA6
 ; OPT_A: the option /a: alphabetic segment order.
 OPT_A:	mov	ax, 10h	;@15CA7
-	jmp	L15E4A	;@15CAA
+	jmp	SET_OPTION_FLAGS	;@15CAA
 ; OPT_B: the option /b: not in the help screen.
 OPT_B:	mov	word ptr ds:[36FEh], 37ADh	;@15CAD
 	call	PARSE_ARG_NUMBER	;@15CB3
@@ -2082,13 +2089,13 @@ OPT_B:	mov	word ptr ds:[36FEh], 37ADh	;@15CAD
 @@L15CB9:	jmp	near ptr L15E10+28h	;@15CB9
 ; OPT_C: the option /c: cross-reference in the listing.
 OPT_C:	mov	ax, 20h	;@15CBC
-	jmp	L15E4A	;@15CBF
+	jmp	SET_OPTION_FLAGS	;@15CBF
 ; OPT_D: the option /d: define a symbol.
 OPT_D:	mov	al, 1	;@15CC2
 	jmp	L15E94	;@15CC4
 ; OPT_E: the option /e: emulated floating point.
 OPT_E:	mov	ax, 240h	;@15CC7
-	jmp	L15E4A	;@15CCA
+	jmp	SET_OPTION_FLAGS	;@15CCA
 ; OPT_HELP: the option /h, /?: help.
 OPT_HELP:	call	PRINT_BANNER	;@15CCD
 	mov	dx, 75Eh	;@15CD0
@@ -2135,7 +2142,7 @@ OPT_L:	call	PEEK_ARG_CHAR	;@15D27
 	jne	@@L15D3E	;@15D2F
 	call	NEXT_ARG_CHAR	;@15D31
 	mov	ax, 8000h	;@15D34
-	call	L15E4A	;@15D37
+	call	SET_OPTION_FLAGS	;@15D37
 	mov	ax, ds	;@15D3A
 	mov	es, ax	;@15D3C
 @@L15D3E:	mov	si, 61h	;@15D3E
@@ -2168,18 +2175,18 @@ OPT_M:	call	PEEK_ARG_CHAR	;@15D49
 	xor	ah, ah	;@15D79
 	mov	word ptr ds:[370Ah], ax	;@15D7B
 	mov	ax, 2	;@15D7E
-	jmp	L15E4A	;@15D81
+	jmp	SET_OPTION_FLAGS	;@15D81
 @@4:	call	NEXT_ARG_CHAR	;@15D84
 	xor	ah, ah	;@15D87
 	mov	word ptr ds:[370Ah], ax	;@15D89
 	mov	bx, 0FFFCh	;@15D8C
 	xor	ax, ax	;@15D8F
-	jmp	L15E4D	;@15D91
+	jmp	MERGE_OPTION_FLAGS	;@15D91
 @@5:	call	NEXT_ARG_CHAR	;@15D94
 	xor	ah, ah	;@15D97
 	mov	word ptr ds:[370Ah], ax	;@15D99
 	mov	ax, 1	;@15D9C
-	jmp	L15E4A	;@15D9F
+	jmp	SET_OPTION_FLAGS	;@15D9F
 @@6:	call	NEXT_ARG_CHAR	;@15DA2
 	call	PARSE_ARG_NUMBER	;@15DA5
 	jae	@@7	;@15DA8
@@ -2190,17 +2197,17 @@ OPT_M:	call	PEEK_ARG_CHAR	;@15D49
 	ret	;@15DB6
 ; OPT_N: the option /n: no symbol tables in the listing.
 OPT_N:	mov	ax, 80h	;@15DB7
-	jmp	L15E4A	;@15DBA
+	jmp	SET_OPTION_FLAGS	;@15DBA
 ; OPT_O: the option /o: overlay object code (/op Phar Lap fixups).
 OPT_O:	call	PEEK_ARG_CHAR	;@15DBD
 	call	TO_LOWER	;@15DC0
 	cmp	al, 70h	;@15DC3
 	je	@@L15DCC	;@15DC5
 	mov	ax, 800h	;@15DC7
-	jmp	short L15E4A	;@15DCA
+	jmp	short SET_OPTION_FLAGS	;@15DCA
 @@L15DCC:	call	NEXT_ARG_CHAR	;@15DCC
 	mov	ax, 100h	;@15DCF
-	jmp	short L15E4A	;@15DD2
+	jmp	short SET_OPTION_FLAGS	;@15DD2
 ; OPT_P: the option /p: the protected-mode CS override check.
 OPT_P:	mov	bx, 51h	;@15DD4
 	mov	si, 5Eh	;@15DD7
@@ -2208,18 +2215,18 @@ OPT_P:	mov	bx, 51h	;@15DD4
 	jmp	L15F4F	;@15DDD
 ; OPT_Q: the option /q: only the records needed for linking.
 OPT_Q:	mov	ax, 4	;@15DE0
-	jmp	short L15E4A	;@15DE3
+	jmp	short SET_OPTION_FLAGS	;@15DE3
 ; OPT_R: the option /r: real floating point.
 OPT_R:	mov	bx, 0FDFFh	;@15DE5
 	mov	ax, 40h	;@15DE8
-	jmp	short L15E4D	;@15DEB
+	jmp	short MERGE_OPTION_FLAGS	;@15DEB
 ; OPT_S: the option /s: source segment order.
 OPT_S:	mov	bx, 0FFEFh	;@15DED
 	xor	ax, ax	;@15DF0
-	jmp	short L15E4D	;@15DF2
+	jmp	short MERGE_OPTION_FLAGS	;@15DF2
 ; OPT_T: the option /t: terse: no messages on success.
 OPT_T:	mov	ax, 400h	;@15DF4
-	jmp	short L15E4A	;@15DF7
+	jmp	short SET_OPTION_FLAGS	;@15DF7
 ; OPT_V: the option /v: not in the help screen.
 OPT_V:	clc	;@15DF9
 	ret	;@15DFA
@@ -2227,13 +2234,13 @@ OPT_V:	clc	;@15DF9
 OPT_W:	jmp	L15EF9	;@15DFB
 ; OPT_X: the option /x: false conditionals in the listing.
 OPT_X:	mov	ax, 1000h	;@15DFE
-	jmp	short L15E4A	;@15E01
+	jmp	short SET_OPTION_FLAGS	;@15E01
 ; OPT_Z: the option /z: the source line with error messages.
 OPT_Z:	call	PEEK_ARG_CHAR	;@15E03
 	call	IS_ARG_SEPARATOR	;@15E06
 	jne	L15E10	;@15E09
 	mov	ax, 2000h	;@15E0B
-	jmp	short L15E4A	;@15E0E
+	jmp	short SET_OPTION_FLAGS	;@15E0E
 L15E10:	call	NEXT_ARG_CHAR	;@15E10
 	xor	ah, ah	;@15E13
 	mov	word ptr ds:[370Ah], ax	;@15E15
@@ -2246,26 +2253,28 @@ L15E10:	call	NEXT_ARG_CHAR	;@15E10
 	je	@@3	;@15E25
 	jmp	short @@4	;@15E27
 @@1:	mov	ax, 8	;@15E29
-	jmp	short L15E4A	;@15E2C
+	jmp	short SET_OPTION_FLAGS	;@15E2C
 @@2:	mov	ax, 4008h	;@15E2E
-	jmp	short L15E4A	;@15E31
+	jmp	short SET_OPTION_FLAGS	;@15E31
 @@3:	mov	ax, 4000h	;@15E33
-	jmp	short L15E4A	;@15E36
+	jmp	short SET_OPTION_FLAGS	;@15E36
 	mov	dx, 700h	;@15E38
 	mov	si, 3708h	;@15E3B
-	jmp	L15BE4	;@15E3E
+	jmp	ARG_ERROR	;@15E3E
 @@4:	mov	dx, 6C1h	;@15E41
 	mov	si, 3708h	;@15E44
-	jmp	L15BE4	;@15E47
-L15E4A:	mov	bx, 0FFFFh	;@15E4A
-L15E4D:	les	di, dword ptr ds:[36E4h]	;@15E4D
+	jmp	ARG_ERROR	;@15E47
+; SET_OPTION_FLAGS, MERGE_OPTION_FLAGS: the current option set's flags ([36E4h]+2) given the
+; bits AX (or kept under the mask BX, then given AX).
+SET_OPTION_FLAGS:	mov	bx, 0FFFFh	;@15E4A
+MERGE_OPTION_FLAGS:	les	di, dword ptr ds:[36E4h]	;@15E4D
 	and	word ptr es:[di+2], bx	;@15E51
 	or	word ptr es:[di+2], ax	;@15E55
 	clc	;@15E59
 	ret	;@15E5A
 L15E5B:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
 	push	word ptr ds:[36h]	;@15E61
-	call	L15448	;@15E65
+	call	COPY_ARG_TEXT	;@15E65
 	xor	al, al	;@15E68
 	mov	si, 37ADh	;@15E6A
 	call	FIND_CHAR	;@15E6D
@@ -2286,7 +2295,7 @@ L15E5B:	mov	word ptr ds:[36FEh], 37ADh	;@15E5B
 L15E94:	push	ax	;@15E94
 	mov	byte ptr ds:[37ADh], 0	;@15E95
 	mov	word ptr ds:[36FEh], 37ADh	;@15E9A
-	call	L15448	;@15EA0
+	call	COPY_ARG_TEXT	;@15EA0
 	pop	ax	;@15EA3
 	or	al, al	;@15EA4
 	je	L15EE4	;@15EA6
@@ -2303,7 +2312,7 @@ L15E94:	push	ax	;@15E94
 	mov	si, di	;@15EC4
 	call	FIND_CHAR	;@15EC6
 	mov	word ptr ds:[36FEh], si	;@15EC9
-	call	near ptr L15448+24h	;@15ECD
+	call	near ptr COPY_ARG_TEXT+24h	;@15ECD
 	mov	si, 8Ch	;@15ED0
 	mov	di, 37ADh	;@15ED3
 	call	L15318	;@15ED6
@@ -2356,7 +2365,7 @@ L15EF9:	call	PEEK_ARG_CHAR	;@15EF9
 	jmp	short L15F56	;@15F44
 @@L15F46:	mov	dx, 720h	;@15F46
 	mov	si, 3708h	;@15F49
-	jmp	L15BE4	;@15F4C
+	jmp	ARG_ERROR	;@15F4C
 L15F4F:	mov	di, 56h	;@15F4F
 	rep movsb	;@15F52
 	mov	si, bx	;@15F54
