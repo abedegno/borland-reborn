@@ -1632,7 +1632,7 @@ FOLD_CONSTANT_NODE_O130:	push	bp	;@5AC16
 	xor	dx, dx	;@5B2C7
 	mov	bx, word ptr [bp-0Ch]	;@5B2C9
 	db	81h, 0E3h, 0FFh, 0FFh	; and bx, 0FFFFh	;@5B2CC
-	db	2Bh, 0C3h	; sub ax, bx	;@5B2D0
+	sub	ax, bx	;@5B2D0
 	sbb	dx, 0	;@5B2D2
 	mov	word ptr [bp-4], dx	;@5B2D5
 	mov	word ptr [bp-6], ax	;@5B2D8
@@ -2535,7 +2535,7 @@ DECLARE_SYMBOL_O131:	push	bp	;@5BD0B
 	mov	al, byte ptr [bp+0Ch]	;@5BE1D
 	mov	byte ptr es:[si+5], al	;@5BE20
 	db	26h, 81h, 4Ch, 6, 40h, 0	; or word ptr es:[si+6], 40h	;@5BE24
-	db	83h, 7Eh, 0Ch, 1	; cmp word ptr [bp+0Ch], 1	;@5BE2A
+	cmp	word ptr [bp+0Ch], 1	;@5BE2A
 	jne	@@15	;@5BE2E
 	or	word ptr es:[si+6], 80h	;@5BE30
 @@15:	test	word ptr [bp+6], 20h	;@5BE36
@@ -2788,7 +2788,7 @@ DECLARE_SYMBOL_O131:	push	bp	;@5BD0B
 	or	word ptr es:[si+6], 80h	;@5C129
 @@40:	mov	es, word ptr ds:[65DEh]	;@5C12F
 	db	26h, 81h, 4Ch, 6, 40h, 0	; or word ptr es:[si+6], 40h	;@5C133
-@@41:	db	8Bh, 0C6h	; mov ax, si	;@5C139
+@@41:	mov	ax, si	;@5C139
 	pop	di	;@5C13B
 	pop	si	;@5C13C
 	mov	sp, bp	;@5C13D
@@ -3456,7 +3456,7 @@ DECLARE_NAMED_GLOBAL_O131:	push	bp	;@5C824
 	or	ax, ax	;@5C862
 	jne	@@2	;@5C864
 	db	81h, 0CFh, 10h, 0	; or di, 10h	;@5C866
-@@2:	db	83h, 7Eh, 6, 0	; cmp word ptr [bp+6], 0	;@5C86A
+@@2:	cmp	word ptr [bp+6], 0	;@5C86A
 	je	@@3	;@5C86E
 	or	di, 400h	;@5C870
 @@3:	push	ds	;@5C874
@@ -5202,7 +5202,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@162:	mov	bx, word ptr [bp-20h]	;@5DCEA
 	mov	es, word ptr ds:[65DEh]	;@5DCED
 	db	26h, 81h, 4Fh, 6, 40h, 0	; or word ptr es:[bx+6], 40h	;@5DCF1
-@@163:	db	0FFh, 36h, 0F8h, 60h	; push word ptr ds:[60F8h]	;@5DCF7
+@@163:	push	word ptr ds:[60F8h]	;@5DCF7
 	mov	bx, word ptr [bp-20h]	;@5DCFB
 	mov	es, word ptr ds:[65DEh]	;@5DCFE
 	push	word ptr es:[bx+0Eh]	;@5DD02
@@ -8145,7 +8145,7 @@ BCC_STMT_BIND_TYPE_O134:	push	bp	;@5FD83
 @@15:	db	81h, 4Eh, 0FCh, 1, 0	; or word ptr [bp-4], 1	;@5FEC7
 	jmp	short @@17	;@5FECC
 @@16:	db	81h, 4Eh, 0FCh, 3, 0	; or word ptr [bp-4], 3	;@5FECE
-@@17:	db	0FFh, 76h, 6	; push word ptr [bp+6]	;@5FED3
+@@17:	push	word ptr [bp+6]	;@5FED3
 	mov	es, word ptr ds:[839Ah]	;@5FED6
 	push	word ptr es:[si+9]	;@5FEDA
 	mov	al, byte ptr [bp-6]	;@5FEDE

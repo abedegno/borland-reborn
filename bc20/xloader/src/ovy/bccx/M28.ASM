@@ -1876,7 +1876,7 @@ SHRINK_JUMPS_AND_EMIT_O153:	push	bp	;@699B7
 	je	@@4	;@699FB
 	mov	bx, word ptr es:[si+0Ah]	;@699FD
 	db	26h, 81h, 4Fh, 16h, 1, 0	; or word ptr es:[bx+16h], 1	;@69A01
-@@4:	db	0F7h, 46h, 0F8h, 0, 7	; test word ptr [bp-8], 700h	;@69A07
+@@4:	test	word ptr [bp-8], 700h	;@69A07
 	jne	@@10	;@69A0C
 	mov	es, word ptr ds:[8A60h]	;@69A0E
 	mov	ax, word ptr es:[si+6]	;@69A12
@@ -1954,7 +1954,7 @@ SHRINK_JUMPS_AND_EMIT_O153:	push	bp	;@699B7
 @@18:	or	si, si	;@69AE3
 	jne	@@14	;@69AE5
 	db	81h, 26h, 0EEh, 88h, 0FBh, 0FFh	; and word ptr ds:[88EEh], 0FFFBh	;@69AE7
-	db	80h, 3Eh, 34h, 17h, 0	; cmp byte ptr ds:[1734h], 0	;@69AED
+	cmp	byte ptr ds:[1734h], 0	;@69AED
 	je	@@19	;@69AF2
 	call	WRITE_ASM_LISTING	;@69AF4
 	jmp	short @@20	;@69AF7

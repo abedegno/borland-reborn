@@ -2890,7 +2890,7 @@ BCC_STMT_PARSE_NEXT:	inc	bp	;@5535E
 	cmp	byte ptr es:[bx], 13h	;@55561
 	jne	@@26	;@55565
 	db	81h, 66h, 0F6h, 0F7h, 0FFh	; and word ptr [bp-0Ah], 0FFF7h	;@55567
-@@26:	db	8Bh, 5Eh, 0FCh	; mov bx, word ptr [bp-4]	;@5556C
+@@26:	mov	bx, word ptr [bp-4]	;@5556C
 	dec	bx	;@5556F
 	cmp	bx, 4	;@55570
 	jbe	@@27	;@55573
@@ -2918,7 +2918,7 @@ BCC_STMT_PARSE_NEXT:	inc	bp	;@5535E
 	cmp	word ptr ds:[8502h], 0	;@555BD
 	je	@@33	;@555C2
 @@32:	db	81h, 0CFh, 10h, 0	; or di, 10h	;@555C4
-	db	0C7h, 46h, 0F4h, 0FFh, 0FFh	; mov word ptr [bp-0Ch], 0FFFFh	;@555C8
+	mov	word ptr [bp-0Ch], 0FFFFh	;@555C8
 	jmp	@@49	;@555CD
 @@33:	db	81h, 0CFh, 4, 0	; or di, 4	;@555D0
 	jmp	@@49	;@555D4
@@ -2948,7 +2948,7 @@ BCC_STMT_PARSE_NEXT:	inc	bp	;@5535E
 	cmp	ax, word ptr ds:[8810h]	;@55616
 	je	@@39	;@5561A
 	db	81h, 0CFh, 20h, 0	; or di, 20h	;@5561C
-	db	0C7h, 46h, 0FCh, 4, 0	; mov word ptr [bp-4], 4	;@55620
+	mov	word ptr [bp-4], 4	;@55620
 @@39:	cmp	word ptr ds:[883Ch], 9	;@55625
 	jne	@@44	;@5562A
 	cmp	byte ptr ds:[1799h], 0	;@5562C
@@ -2979,7 +2979,7 @@ BCC_STMT_PARSE_NEXT:	inc	bp	;@5535E
 	db	81h, 0CFh, 10h, 0	; or di, 10h	;@55681
 	jmp	short @@46	;@55685
 @@45:	db	81h, 0CFh, 4, 0	; or di, 4	;@55687
-	db	83h, 3Eh, 7Ch, 84h, 0Bh	; cmp word ptr ds:[847Ch], 0Bh	;@5568B
+	cmp	word ptr ds:[847Ch], 0Bh	;@5568B
 	jne	@@46	;@55690
 	mov	ax, word ptr ds:[88E4h]	;@55692
 	mov	word ptr [bp-0Ch], ax	;@55695
@@ -8383,7 +8383,7 @@ TYPECHECK_OPERATOR_O128:	push	bp	;@58F12
 	mov	es, word ptr ds:[83A2h]	;@5917E
 	mov	word ptr es:[si+2], ax	;@59182
 	db	26h, 81h, 64h, 4, 0FCh, 0FFh	; and word ptr es:[si+4], 0FFFCh	;@59186
-	db	8Bh, 5Eh, 0FAh	; mov bx, word ptr [bp-6]	;@5918C
+	mov	bx, word ptr [bp-6]	;@5918C
 	mov	es, word ptr ds:[65B6h]	;@5918F
 	mov	al, byte ptr es:[bx+7]	;@59193
 	cbw	;@59197

@@ -2888,7 +2888,7 @@ STORAGE_INTRINSIC_NUMBER_O057:	push	bp	;@1D000
 	je	@@1	;@1D00B
 	mov	bx, si	;@1D00D
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D00F
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D013
+	mov	es, word ptr ds:[64A6h]	;@1D013
 	mov	ax, word ptr es:[bx+4]	;@1D017
 	jmp	short @@2	;@1D01B
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D01D
@@ -2904,7 +2904,7 @@ STORAGE_SEGMENT_O057:	push	bp	;@1D02A
 	je	@@1	;@1D035
 	mov	bx, si	;@1D037
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D039
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D03D
+	mov	es, word ptr ds:[64A6h]	;@1D03D
 	mov	ax, word ptr es:[bx+2]	;@1D041
 	jmp	short @@2	;@1D045
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D047
@@ -3006,7 +3006,7 @@ STORAGE_FIRST_WORD_O057:	push	bp	;@1D14F
 	je	@@1	;@1D15A
 	mov	bx, si	;@1D15C
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D15E
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D162
+	mov	es, word ptr ds:[64A6h]	;@1D162
 	mov	ax, word ptr es:[bx]	;@1D166
 	jmp	short @@2	;@1D169
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D16B
@@ -3022,7 +3022,7 @@ SET_STORAGE_FLAG_20_O057:	push	bp	;@1D177
 	je	@@1	;@1D182
 	mov	bx, si	;@1D184
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D186
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D18A
+	mov	es, word ptr ds:[64A6h]	;@1D18A
 	db	26h, 81h, 4Fh, 8, 20h, 0	; or word ptr es:[bx+8], 20h	;@1D18E
 	jmp	short @@2	;@1D194
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D196
@@ -3040,7 +3040,7 @@ SET_STORAGE_ARG_COUNT_O057:	push	bp	;@1D1A5
 	je	@@1	;@1D1B4
 	mov	bx, si	;@1D1B6
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D1B8
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D1BC
+	mov	es, word ptr ds:[64A6h]	;@1D1BC
 	mov	word ptr es:[bx+4], di	;@1D1C0
 	jmp	short @@2	;@1D1C4
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D1C6
@@ -3059,7 +3059,7 @@ SET_STORAGE_SEGMENT_O057:	push	bp	;@1D1D4
 	je	@@1	;@1D1E3
 	mov	bx, si	;@1D1E5
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D1E7
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D1EB
+	mov	es, word ptr ds:[64A6h]	;@1D1EB
 	mov	word ptr es:[bx+2], di	;@1D1EF
 	jmp	short @@2	;@1D1F3
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D1F5
@@ -3078,15 +3078,15 @@ SET_STORAGE_SEGMENT_FLAG_8_O057:	push	bp	;@1D203
 	je	@@1	;@1D212
 	mov	bx, si	;@1D214
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D216
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D21A
+	mov	es, word ptr ds:[64A6h]	;@1D21A
 	db	26h, 81h, 4Fh, 8, 8, 0	; or word ptr es:[bx+8], 8	;@1D21E
-	db	8Bh, 0DEh	; mov bx, si	;@1D224
+	mov	bx, si	;@1D224
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D226
-	db	26h, 89h, 7Fh, 2	; mov word ptr es:[bx+2], di	;@1D22A
+	mov	word ptr es:[bx+2], di	;@1D22A
 	jmp	short @@2	;@1D22E
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D230
 	db	26h, 81h, 4Ch, 8, 8, 0	; or word ptr es:[si+8], 8	;@1D234
-	db	26h, 89h, 7Ch, 2	; mov word ptr es:[si+2], di	;@1D23A
+	mov	word ptr es:[si+2], di	;@1D23A
 @@2:	pop	di	;@1D23E
 	pop	si	;@1D23F
 	pop	bp	;@1D240
@@ -3101,7 +3101,7 @@ SET_STORAGE_FIRST_WORD_O057:	push	bp	;@1D244
 	je	@@1	;@1D253
 	mov	bx, si	;@1D255
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1D257
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1D25B
+	mov	es, word ptr ds:[64A6h]	;@1D25B
 	mov	word ptr es:[bx], di	;@1D25F
 	jmp	short @@2	;@1D262
 @@1:	mov	es, word ptr ds:[65DEh]	;@1D264
@@ -3870,7 +3870,7 @@ REGISTER_SYMBOL_VARIABLE_O058:	push	bp	;@1DA5C
 	push	ax	;@1DA84
 	mov	bx, di	;@1DA85
 	db	81h, 0E3h, 0FEh, 0FFh	; and bx, 0FFFEh	;@1DA87
-	db	8Eh, 6, 0A6h, 64h	; mov es, word ptr ds:[64A6h]	;@1DA8B
+	mov	es, word ptr ds:[64A6h]	;@1DA8B
 	mov	al, byte ptr es:[bx+8]	;@1DA8F
 	push	ax	;@1DA93
 	call	far ptr PM_0C44A	;@1DA94

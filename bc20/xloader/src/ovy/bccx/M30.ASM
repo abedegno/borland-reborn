@@ -4364,7 +4364,7 @@ FIND_REAL_TARGET:	inc	bp	;@75911
 @@5:	mov	es, word ptr ds:[8870h]	;@7595F
 	inc	word ptr es:[si+2]	;@75963
 	db	26h, 81h, 4Ch, 1Ch, 10h, 0	; or word ptr es:[si+1Ch], 10h	;@75967
-	db	8Bh, 0C6h	; mov ax, si	;@7596D
+	mov	ax, si	;@7596D
 	pop	si	;@7596F
 	pop	bp	;@75970
 	dec	bp	;@75971

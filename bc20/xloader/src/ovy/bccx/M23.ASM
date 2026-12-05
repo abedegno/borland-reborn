@@ -1685,7 +1685,7 @@ BCC_TYPE_COMPARE_O119:	push	bp	;@4D7AD
 	mov	dl, byte ptr es:[bx+0Ch]	;@4D8D2
 	mov	dh, 0	;@4D8D6
 	db	81h, 0E2h, 4, 0	; and dx, 4	;@4D8D8
-	db	3Bh, 0C2h	; cmp ax, dx	;@4D8DC
+	cmp	ax, dx	;@4D8DC
 	je	@@12	;@4D8DE
 @@11:	mov	ax, 1	;@4D8E0
 	jmp	short @@13	;@4D8E3
@@ -1878,7 +1878,7 @@ BCC_TYPE_VALIDATE_O119:	push	bp	;@4DAC1
 	cmp	word ptr es:[bx+0Fh], 2	;@4DADC
 	je	@@1	;@4DAE1
 	db	26h, 81h, 4Fh, 0Ah, 1, 0	; or word ptr es:[bx+0Ah], 1	;@4DAE3
-@@1:	db	0C7h, 46h, 0FEh, 0, 0	; mov word ptr [bp-2], 0	;@4DAE9
+@@1:	mov	word ptr [bp-2], 0	;@4DAE9
 	mov	es, word ptr ds:[65B6h]	;@4DAEE
 	mov	si, word ptr es:[di+9]	;@4DAF2
 	jmp	short @@3	;@4DAF6
@@ -2395,7 +2395,7 @@ TYPE_BUILD_O119:	push	bp	;@4DF80
 	mov	word ptr es:[bx], ax	;@4E199
 	or	byte ptr es:[bx+6], 10h	;@4E19C
 	db	26h, 81h, 4Fh, 0Ah, 1, 0	; or word ptr es:[bx+0Ah], 1	;@4E1A1
-@@17:	db	8Bh, 46h, 0FCh	; mov ax, word ptr [bp-4]	;@4E1A7
+@@17:	mov	ax, word ptr [bp-4]	;@4E1A7
 	pop	di	;@4E1AA
 	pop	si	;@4E1AB
 	mov	sp, bp	;@4E1AC
@@ -3273,7 +3273,7 @@ LIST_FINISH:	inc	bp	;@4EB2E
 	mov	bx, word ptr es:[bx+5]	;@4EBC8
 	mov	es, word ptr ds:[615Ah]	;@4EBCC
 	db	26h, 81h, 4Fh, 18h, 1, 0	; or word ptr es:[bx+18h], 1	;@4EBD0
-	db	8Bh, 5Eh, 0FAh	; mov bx, word ptr [bp-6]	;@4EBD6
+	mov	bx, word ptr [bp-6]	;@4EBD6
 	mov	es, word ptr ds:[65B6h]	;@4EBD9
 	mov	bx, word ptr es:[bx+5]	;@4EBDD
 	mov	es, word ptr ds:[615Ah]	;@4EBE1
@@ -3412,7 +3412,7 @@ LIST_FINISH:	inc	bp	;@4EB2E
 	mov	bx, word ptr es:[di+5]	;@4EDA5
 	mov	es, word ptr ds:[615Ah]	;@4EDA9
 	db	26h, 81h, 4Fh, 18h, 4, 0	; or word ptr es:[bx+18h], 4	;@4EDAD
-@@27:	db	8Ah, 46h, 0F8h	; mov al, byte ptr [bp-8]	;@4EDB3
+@@27:	mov	al, byte ptr [bp-8]	;@4EDB3
 	mov	ah, 0	;@4EDB6
 	or	ax, ax	;@4EDB8
 	jne	@@29	;@4EDBA
@@ -4332,7 +4332,7 @@ TYPE_DEFINE:	push	bp	;@4F7AB
 	cmp	word ptr es:[di+0Fh], 2	;@4F85B
 	je	@@8	;@4F860
 	db	26h, 81h, 4Dh, 0Ah, 1, 0	; or word ptr es:[di+0Ah], 1	;@4F862
-@@8:	db	89h, 7Eh, 0FCh	; mov word ptr [bp-4], di	;@4F868
+@@8:	mov	word ptr [bp-4], di	;@4F868
 	mov	es, word ptr ds:[662Ch]	;@4F86B
 	mov	ax, word ptr ds:[651Ah]	;@4F86F
 	mov	word ptr es:[4], ax	;@4F872
@@ -4412,17 +4412,17 @@ TYPE_DEFINE:	push	bp	;@4F7AB
 	cmp	word ptr ds:[6516h], 2	;@4F94B
 	je	@@14	;@4F950
 	db	26h, 81h, 4Fh, 0Ah, 1, 0	; or word ptr es:[bx+0Ah], 1	;@4F952
-@@14:	db	83h, 3Eh, 16h, 65h, 3	; cmp word ptr ds:[6516h], 3	;@4F958
+@@14:	cmp	word ptr ds:[6516h], 3	;@4F958
 	jne	@@15	;@4F95D
 	mov	bx, word ptr [bp-2]	;@4F95F
 	mov	es, word ptr ds:[662Ch]	;@4F962
 	db	26h, 81h, 4Fh, 0Ah, 10h, 0	; or word ptr es:[bx+0Ah], 10h	;@4F966
-@@15:	db	80h, 3Eh, 20h, 65h, 0	; cmp byte ptr ds:[6520h], 0	;@4F96C
+@@15:	cmp	byte ptr ds:[6520h], 0	;@4F96C
 	je	@@16	;@4F971
 	mov	bx, word ptr [bp-2]	;@4F973
 	mov	es, word ptr ds:[662Ch]	;@4F976
 	db	26h, 81h, 4Fh, 0Ah, 40h, 0	; or word ptr es:[bx+0Ah], 40h	;@4F97A
-@@16:	db	80h, 3Eh, 2Fh, 65h, 0	; cmp byte ptr ds:[652Fh], 0	;@4F980
+@@16:	cmp	byte ptr ds:[652Fh], 0	;@4F980
 	je	@@17	;@4F985
 	mov	bx, word ptr ds:[651Ah]	;@4F987
 	mov	es, word ptr ds:[65B6h]	;@4F98B
@@ -4505,7 +4505,7 @@ TYPE_DEFINE:	push	bp	;@4F7AB
 @@24:	mov	bx, word ptr [bp-2]	;@4FA7E
 	mov	es, word ptr ds:[662Ch]	;@4FA81
 	db	26h, 81h, 4Fh, 0Ah, 20h, 0	; or word ptr es:[bx+0Ah], 20h	;@4FA85
-	db	8Bh, 1Eh, 4, 65h	; mov bx, word ptr ds:[6504h]	;@4FA8B
+	mov	bx, word ptr ds:[6504h]	;@4FA8B
 	mov	es, word ptr ds:[65B6h]	;@4FA8F
 	mov	bx, word ptr es:[bx+5]	;@4FA93
 	mov	es, word ptr ds:[615Ah]	;@4FA97
@@ -7420,7 +7420,7 @@ X041_04:	push	bp	;@51A45
 	test	byte ptr es:[si+0Ch], 1	;@51EA1
 	je	@@41	;@51EA6
 	db	81h, 4Eh, 0FEh, 4, 0	; or word ptr [bp-2], 4	;@51EA8
-@@41:	db	0B0h, 23h	; mov al, 23h	;@51EAD
+@@41:	mov	al, 23h	;@51EAD
 	push	ax	;@51EAF
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@51EB0
 	mov	es, word ptr ds:[65B6h]	;@51EB5
@@ -7511,7 +7511,7 @@ TYPE_EMIT2:	push	bp	;@51F1C
 	test	byte ptr es:[si+0Ch], 1	;@51FBB
 	je	@@2	;@51FC0
 	db	81h, 4Eh, 0FEh, 4, 0	; or word ptr [bp-2], 4	;@51FC2
-@@2:	db	8Ah, 46h, 0FEh	; mov al, byte ptr [bp-2]	;@51FC7
+@@2:	mov	al, byte ptr [bp-2]	;@51FC7
 	push	ax	;@51FCA
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@51FCB
 	mov	al, 9	;@51FD0
@@ -7588,7 +7588,7 @@ EMIT_DEBUG_METHOD_TYPE_O122:	push	bp	;@52003
 	test	byte ptr es:[di+0Ch], 1	;@5209D
 	je	@@2	;@520A2
 	db	81h, 4Eh, 0FEh, 4, 0	; or word ptr [bp-2], 4	;@520A4
-@@2:	db	8Ah, 46h, 0FEh	; mov al, byte ptr [bp-2]	;@520A9
+@@2:	mov	al, byte ptr [bp-2]	;@520A9
 	push	ax	;@520AC
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@520AD
 	mov	word ptr [bp-2], 0	;@520B2
@@ -7596,7 +7596,7 @@ EMIT_DEBUG_METHOD_TYPE_O122:	push	bp	;@52003
 	test	byte ptr es:[si+6], 10h	;@520BB
 	je	@@3	;@520C0
 	db	81h, 4Eh, 0FEh, 1, 0	; or word ptr [bp-2], 1	;@520C2
-@@3:	db	8Eh, 6, 2Ch, 66h	; mov es, word ptr ds:[662Ch]	;@520C7
+@@3:	mov	es, word ptr ds:[662Ch]	;@520C7
 	mov	al, byte ptr es:[si+0Ch]	;@520CB
 	mov	ah, 0	;@520CF
 	and	ax, 3	;@520D1
@@ -7607,11 +7607,11 @@ EMIT_DEBUG_METHOD_TYPE_O122:	push	bp	;@52003
 	test	word ptr es:[si+0Ah], 2	;@520E0
 	jne	@@5	;@520E6
 @@4:	db	81h, 4Eh, 0FEh, 8, 0	; or word ptr [bp-2], 8	;@520E8
-@@5:	db	8Eh, 6, 2Ch, 66h	; mov es, word ptr ds:[662Ch]	;@520ED
+@@5:	mov	es, word ptr ds:[662Ch]	;@520ED
 	cmp	word ptr es:[si+0Fh], 1	;@520F1
 	jne	@@6	;@520F6
 	db	81h, 4Eh, 0FEh, 4, 0	; or word ptr [bp-2], 4	;@520F8
-@@6:	db	8Ah, 46h, 0FEh	; mov al, byte ptr [bp-2]	;@520FD
+@@6:	mov	al, byte ptr [bp-2]	;@520FD
 	push	ax	;@52100
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@52101
 	mov	es, word ptr ds:[662Ch]	;@52106
@@ -7817,7 +7817,7 @@ EMIT_DEBUG_CLASS:	inc	bp	;@5229D
 	test	word ptr es:[bx+18h], 100h	;@52342
 	je	@@4	;@52348
 @@3:	db	81h, 4Eh, 0FEh, 2, 0	; or word ptr [bp-2], 2	;@5234A
-@@4:	db	8Ah, 46h, 0FEh	; mov al, byte ptr [bp-2]	;@5234F
+@@4:	mov	al, byte ptr [bp-2]	;@5234F
 	push	ax	;@52352
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@52353
 	push	word ptr [bp+4]	;@52358
@@ -8139,11 +8139,11 @@ EMIT_DEBUG_STRUCT_MEMBERS:	inc	bp	;@523BC
 @@36:	db	81h, 4Eh, 0F0h, 49h, 0	; or word ptr [bp-10h], 49h	;@52727
 	jmp	short @@38	;@5272C
 @@37:	db	81h, 4Eh, 0F0h, 48h, 0	; or word ptr [bp-10h], 48h	;@5272E
-@@38:	db	8Eh, 6, 2Ch, 66h	; mov es, word ptr ds:[662Ch]	;@52733
+@@38:	mov	es, word ptr ds:[662Ch]	;@52733
 	cmp	word ptr es:[di+15h], 0	;@52737
 	je	@@39	;@5273C
 	db	81h, 4Eh, 0F0h, 4, 0	; or word ptr [bp-10h], 4	;@5273E
-@@39:	db	8Ah, 46h, 0F0h	; mov al, byte ptr [bp-10h]	;@52743
+@@39:	mov	al, byte ptr [bp-10h]	;@52743
 	push	ax	;@52746
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@52747
 	cmp	byte ptr [bp-11h], 0	;@5274C

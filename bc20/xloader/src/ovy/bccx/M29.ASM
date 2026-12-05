@@ -1891,7 +1891,7 @@ EMIT_PROLOGUE_O159:	push	bp	;@6DF07
 	je	@@5	;@6DF71
 	jmp	@@9	;@6DF73
 @@5:	db	81h, 0Eh, 0Fh, 89h, 1, 0	; or word ptr ds:[890Fh], 1	;@6DF76
-	db	0C7h, 6, 6, 89h, 12h, 0	; mov word ptr ds:[8906h], 12h	;@6DF7C
+	mov	word ptr ds:[8906h], 12h	;@6DF7C
 	or	word ptr ds:[8917h], 300h	;@6DF82
 	mov	ax, 94h	;@6DF88
 	push	ax	;@6DF8B
@@ -2600,7 +2600,7 @@ ASSIGN_LOCAL_OFFSETS_O159:	push	bp	;@6E683
 	cmp	byte ptr es:[si+6], 2	;@6E734
 	jbe	@@11	;@6E739
 	db	26h, 81h, 64h, 0Fh, 0FEh, 0FFh	; and word ptr es:[si+0Fh], 0FFFEh	;@6E73B
-@@11:	db	8Eh, 6, 8Ah, 88h	; mov es, word ptr ds:[888Ah]	;@6E741
+@@11:	mov	es, word ptr ds:[888Ah]	;@6E741
 	cmp	word ptr es:[si], 0	;@6E745
 	je	@@12	;@6E749
 	push	word ptr es:[si]	;@6E74B

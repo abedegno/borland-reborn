@@ -867,7 +867,7 @@ RECORD_INLINE_BODY_O082:	push	bp	;@33F20
 	or	al, 18h	;@33F59
 	mov	byte ptr es:[si+7], al	;@33F5B
 	db	26h, 81h, 4Ch, 0Ah, 4, 0	; or word ptr es:[si+0Ah], 4	;@33F5F
-	db	26h, 8Bh, 5Ch, 4	; mov bx, word ptr es:[si+4]	;@33F65
+	mov	bx, word ptr es:[si+4]	;@33F65
 	mov	es, word ptr ds:[65B6h]	;@33F69
 	test	byte ptr es:[bx+0Ch], 4	;@33F6D
 	jne	@@5	;@33F72
@@ -970,7 +970,7 @@ RECORD_INLINE_BODY_O082:	push	bp	;@33F20
 	jne	@@18	;@34097
 	mov	es, word ptr ds:[662Ch]	;@34099
 	db	26h, 81h, 64h, 0Ah, 0FBh, 0FFh	; and word ptr es:[si+0Ah], 0FFFBh	;@3409D
-@@18:	db	0FFh, 36h, 9Ch, 63h	; push word ptr ds:[639Ch]	;@340A3
+@@18:	push	word ptr ds:[639Ch]	;@340A3
 	push	ds	;@340A7
 	mov	ax, 659Eh	;@340A8
 	push	ax	;@340AB

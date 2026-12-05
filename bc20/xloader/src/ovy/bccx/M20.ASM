@@ -4196,7 +4196,7 @@ SIMPLIFY_NODE:	inc	bp	;@4146F
 	cmp	word ptr es:[bx], 12h	;@4151F
 	jne	@@8	;@41523
 	db	81h, 66h, 6, 0FDh, 0FFh	; and word ptr [bp+6], 0FFFDh	;@41525
-@@8:	db	8Eh, 6, 0A2h, 83h	; mov es, word ptr ds:[83A2h]	;@4152A
+@@8:	mov	es, word ptr ds:[83A2h]	;@4152A
 	mov	bx, word ptr es:[si+0Ah]	;@4152E
 	mov	es, word ptr ds:[662Ch]	;@41532
 	mov	al, byte ptr [bp+6]	;@41536

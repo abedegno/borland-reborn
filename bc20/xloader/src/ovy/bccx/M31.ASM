@@ -2644,7 +2644,7 @@ PUSH_ARGUMENT:	inc	bp	;@77889
 	test	byte ptr [bx+9EAh], 2	;@778A6
 	je	@@1	;@778AB
 	db	81h, 0Eh, 0EEh, 88h, 2, 0	; or word ptr ds:[88EEh], 2	;@778AD
-@@1:	db	8Eh, 6, 0A2h, 83h	; mov es, word ptr ds:[83A2h]	;@778B3
+@@1:	mov	es, word ptr ds:[83A2h]	;@778B3
 	mov	bx, word ptr es:[si+2]	;@778B7
 	dec	bx	;@778BB
 	cmp	bx, 13h	;@778BC

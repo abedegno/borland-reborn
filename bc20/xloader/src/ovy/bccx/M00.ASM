@@ -13914,7 +13914,7 @@ RTL_GETENV:	push	bp	;@0AAF8
 	mov	byte ptr [si], 0	;@0AB5B
 	mov	ax, 8D6Ah	;@0AB5E
 	mov	dx, ds	;@0AB61
-	db	0EBh, 1Fh	; jmp short @@10	;@0AB63
+	jmp	short @@10	;@0AB63
 @@6:	inc	word ptr [bp-8]	;@0AB65
 @@7:	les	bx, dword ptr [bp-8]	;@0AB68
 	cmp	byte ptr es:[bx], 0	;@0AB6B

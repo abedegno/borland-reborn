@@ -5866,7 +5866,7 @@ INPUT_REFILL_O107:	push	bp	;@484C6
 	db	0, 89h, 46h, 0FEh, 47h, 0EBh, 73h, 8Eh, 6, 90h, 84h, 26h, 83h
 	db	7Ch, 10h, 0, 75h, 68h, 0C7h, 46h, 0FEh, 0, 0, 0EBh, 61h
 @@14:	db	81h, 66h, 0FEh, 7Fh, 0	; and word ptr [bp-2], 7Fh	;@48742
-	db	8Eh, 6, 90h, 84h	; mov es, word ptr ds:[8490h]	;@48747
+	mov	es, word ptr ds:[8490h]	;@48747
 	mov	ax, word ptr es:[si+0Ch]	;@4874B
 	mov	word ptr [bp-4], ax	;@4874F
 	db	81h, 66h, 0FEh, 7Fh, 0	; and word ptr [bp-2], 7Fh	;@48752

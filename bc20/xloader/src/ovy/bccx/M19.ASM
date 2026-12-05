@@ -261,14 +261,14 @@ TOKEN_TO_OPERATOR:	push	bp	;@38E50
 	mov	ah, 0	;@38E63
 	or	ax, ax	;@38E65
 	jne	@@1	;@38E67
-	db	0EBh, 2Ah	; jmp short @@2	;@38E69
+	jmp	short @@2	;@38E69
 @@1:	mov	bx, si	;@38E6B
 	sub	bx, 8	;@38E6D
 	cmp	bx, 9	;@38E70
 	ja	@@2	;@38E73
 	shl	bx, 1	;@38E75
 	db	2Eh, 0FFh, 0A7h, 4Dh, 0	; jmp word ptr cs:[bx+4Dh]	;@38E77
-	db	0B8h, 49h, 0	; mov ax, 49h	;@38E7C
+	mov	ax, 49h	;@38E7C
 	jmp	short @@3	;@38E7F
 	mov	ax, 2Eh	;@38E81
 	jmp	short @@3	;@38E84
@@ -1312,7 +1312,7 @@ IS_CONSTANT_EXPR_O091:	push	bp	;@3977B
 	mov	dl, byte ptr es:[di+2]	;@3996B
 	mov	dh, 0	;@3996F
 	db	81h, 0E2h, 20h, 0	; and dx, 20h	;@39971
-	db	3Bh, 0C2h	; cmp ax, dx	;@39975
+	cmp	ax, dx	;@39975
 	je	@@20	;@39977
 	jmp	@@30	;@39979
 @@20:	mov	ax, word ptr es:[si+7]	;@3997C
@@ -1327,7 +1327,7 @@ IS_CONSTANT_EXPR_O091:	push	bp	;@3977B
 	mov	dl, byte ptr es:[bx+2]	;@39999
 	mov	dh, 0	;@3999D
 	db	81h, 0E2h, 1, 0	; and dx, 1	;@3999F
-	db	3Bh, 0C2h	; cmp ax, dx	;@399A3
+	cmp	ax, dx	;@399A3
 	jl	@@21	;@399A5
 	mov	bx, word ptr [bp-4]	;@399A7
 	mov	al, byte ptr es:[bx+2]	;@399AA
@@ -1337,7 +1337,7 @@ IS_CONSTANT_EXPR_O091:	push	bp	;@3977B
 	mov	dl, byte ptr es:[bx+2]	;@399B6
 	mov	dh, 0	;@399BA
 	db	81h, 0E2h, 2, 0	; and dx, 2	;@399BC
-	db	3Bh, 0C2h	; cmp ax, dx	;@399C0
+	cmp	ax, dx	;@399C0
 	jge	@@22	;@399C2
 @@21:	jmp	@@30	;@399C4
 @@22:	mov	es, word ptr ds:[65B6h]	;@399C7
@@ -6025,7 +6025,7 @@ NEEDS_REFERENCE_TEMP:	inc	bp	;@3D205
 	mov	dl, byte ptr es:[di+2]	;@3D283
 	mov	dh, 0	;@3D287
 	db	81h, 0E2h, 1, 0	; and dx, 1	;@3D289
-	db	3Bh, 0C2h	; cmp ax, dx	;@3D28D
+	cmp	ax, dx	;@3D28D
 	jl	@@4	;@3D28F
 	mov	al, byte ptr es:[si+2]	;@3D291
 	mov	ah, 0	;@3D295
@@ -6033,7 +6033,7 @@ NEEDS_REFERENCE_TEMP:	inc	bp	;@3D205
 	mov	dl, byte ptr es:[di+2]	;@3D29A
 	mov	dh, 0	;@3D29E
 	db	81h, 0E2h, 2, 0	; and dx, 2	;@3D2A0
-	db	3Bh, 0C2h	; cmp ax, dx	;@3D2A4
+	cmp	ax, dx	;@3D2A4
 	jge	@@5	;@3D2A6
 @@4:	jmp	short @@7	;@3D2A8
 @@5:	push	si	;@3D2AA

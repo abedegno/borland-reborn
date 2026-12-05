@@ -56,3 +56,5 @@
 78704	STAOV183	data	7876A
 7876A	EMIT_ASM_OPERAND_KIND_O179	hand
 00957	RH_GROW_DESCRIPTORS	hand
+# (BCC_SEG_50 is data: a name table with "VDISK" and the words after it, to 0B6A0h)
+0B5E0	BCC_SEG_50	data	0B6A0

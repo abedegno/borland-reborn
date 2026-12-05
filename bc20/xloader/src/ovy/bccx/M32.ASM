@@ -376,7 +376,7 @@ EMIT_ASM_HEADER:	push	bp	;@77E30
 	push	si	;@77E33
 	push	di	;@77E34
 	db	81h, 0Eh, 0C8h, 8Ah, 1, 0	; or word ptr ds:[8AC8h], 1	;@77E35
-	db	0FFh, 36h, 80h, 88h	; push word ptr ds:[8880h]	;@77E3B
+	push	word ptr ds:[8880h]	;@77E3B
 	call	far ptr PM_0C76E	;@77E3F
 	xor	ax, ax	;@77E44
 	push	ax	;@77E46

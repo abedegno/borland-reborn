@@ -1895,7 +1895,7 @@ EMIT_TYPE_DEBUG_INFO:	inc	bp	;@61362
 	test	byte ptr es:[si+8], 1	;@615FE
 	je	@@14	;@61603
 	db	81h, 4Eh, 0FCh, 4, 0	; or word ptr [bp-4], 4	;@61605
-@@14:	db	0B0h, 23h	; mov al, 23h	;@6160A
+@@14:	mov	al, 23h	;@6160A
 	push	ax	;@6160C
 	call	far ptr PM_PARSE_DECL_SPECIFIERS	;@6160D
 	mov	es, word ptr ds:[65B6h]	;@61612
@@ -3152,7 +3152,7 @@ INIT_CODEGEN_POOLS:	push	bp	;@62440
 	cmp	byte ptr ds:[1735h], 0	;@6260B
 	jne	@@2	;@62610
 @@1:	db	81h, 0Eh, 0EEh, 88h, 1, 0	; or word ptr ds:[88EEh], 1	;@62612
-@@2:	db	80h, 3Eh, 34h, 17h, 0	; cmp byte ptr ds:[1734h], 0	;@62618
+@@2:	cmp	byte ptr ds:[1734h], 0	;@62618
 	je	@@3	;@6261D
 	push	word ptr [bp+8]	;@6261F
 	push	word ptr [bp+6]	;@62622
@@ -4796,18 +4796,18 @@ EMIT_MODRM:	inc	bp	;@63661
 	cmp	byte ptr [si+3], 9	;@636CB
 	jne	@@8	;@636CF
 	db	81h, 4Eh, 4, 1, 0	; or word ptr [bp+4], 1	;@636D1
-@@8:	db	80h, 7Ch, 4, 0Ah	; cmp byte ptr [si+4], 0Ah	;@636D6
+@@8:	cmp	byte ptr [si+4], 0Ah	;@636D6
 	jne	@@9	;@636DA
 	db	81h, 4Eh, 4, 2, 0	; or word ptr [bp+4], 2	;@636DC
-@@9:	db	80h, 7Ch, 3, 0FFh	; cmp byte ptr [si+3], 0FFh	;@636E1
+@@9:	cmp	byte ptr [si+3], 0FFh	;@636E1
 	je	@@10	;@636E5
 	cmp	byte ptr [si+4], 0FFh	;@636E7
 	jne	@@11	;@636EB
 @@10:	db	81h, 4Eh, 4, 4, 0	; or word ptr [bp+4], 4	;@636ED
-	db	80h, 7Ch, 4, 4	; cmp byte ptr [si+4], 4	;@636F2
+	cmp	byte ptr [si+4], 4	;@636F2
 	jne	@@11	;@636F6
 	db	81h, 4Eh, 4, 3, 0	; or word ptr [bp+4], 3	;@636F8
-@@11:	db	8Ah, 46h, 4	; mov al, byte ptr [bp+4]	;@636FD
+@@11:	mov	al, byte ptr [bp+4]	;@636FD
 	push	ax	;@63700
 	push	cs	;@63701
 	call	EMIT_CODE_BYTE_O142	;@63702

@@ -87,7 +87,7 @@ RTL_DVPRINTF:	push	bp	;@0ADF3
 	sub	sp, 1Ah	;@0ADF6
 	push	si	;@0ADF9
 	jmp	@@36	;@0ADFA
-@@1:	db	0C4h, 5Eh, 0Ah	; les bx, dword ptr [bp+0Ah]	;@0ADFD
+@@1:	les	bx, dword ptr [bp+0Ah]	;@0ADFD
 	cmp	byte ptr es:[bx], 25h	;@0AE00
 	je	@@3	;@0AE04
 	cmp	byte ptr es:[bx], 0Ah	;@0AE06
@@ -762,97 +762,18 @@ Y0B4F0	segment byte public 'CODE'
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-BCC_SEG_50:	add	byte ptr [bx+si], al	;@0B5E0
-	add	byte ptr [bx+si], al	;@0B5E2
-	add	byte ptr [bx+si], al	;@0B5E4
-	add	byte ptr [bx+si], al	;@0B5E6
-	add	byte ptr [bx+si], al	;@0B5E8
-	add	byte ptr [bx+si], al	;@0B5EA
-	add	byte ptr [bx+si], al	;@0B5EC
-	add	byte ptr [bx+si], al	;@0B5EE
-	add	byte ptr [bx+si], al	;@0B5F0
-	push	si	;@0B5F2
-	inc	sp	;@0B5F3
-	dec	cx	;@0B5F4
-	push	bx	;@0B5F5
-	dec	bx	;@0B5F6
-	and	byte ptr [bp+41h], al	;@0B5F7
-	dec	bx	;@0B5FA
-	inc	bp	;@0B5FB
-	add	byte ptr [bx+si], al	;@0B5FC
-	add	byte ptr [bx+si], al	;@0B5FE
-	add	byte ptr [bx+si], al	;@0B600
-	add	byte ptr [bx+si], al	;@0B602
-	add	byte ptr [bx+si], al	;@0B604
-	add	byte ptr [bx+si], al	;@0B606
-	add	byte ptr [bx+si], al	;@0B608
-	add	byte ptr [bx+si], al	;@0B60A
-	add	byte ptr [bx+si], al	;@0B60C
-	add	byte ptr [bx+si], al	;@0B60E
-	add	byte ptr [bx+si], al	;@0B610
-	add	byte ptr [bx+si], al	;@0B612
-	add	byte ptr [bx+si], al	;@0B614
-	add	byte ptr [bx+di], al	;@0B616
-	add	byte ptr [bx+si], al	;@0B618
-	add	byte ptr [bx+si], al	;@0B61A
-	add	byte ptr [bx+si], al	;@0B61C
-	add	byte ptr ds:[2EFFh], ch	;@0B61E
-	das	;@0B622
-	add	byte ptr [bx+si], al	;@0B623
-	add	byte ptr [bx+si], al	;@0B625
-	add	byte ptr [bx+si], al	;@0B627
-	add	byte ptr [bx+si], al	;@0B629
-	add	byte ptr [bx+si], al	;@0B62B
-	add	byte ptr [bx+si], al	;@0B62D
-	add	byte ptr [bx], bl	;@0B62F
-	add	byte ptr [bx+si], bl	;@0B631
-	add	al, 1	;@0B633
-	add	byte ptr [bx+si], al	;@0B635
-	add	byte ptr [bx], ch	;@0B637
-	add	byte ptr [bx], bh	;@0B639
-	add	ax, 1	;@0B63B
-	or	byte ptr [bx+si], al	;@0B63E
-	aas	;@0B640
-	add	byte ptr [bp+52h], dh	;@0B641
-	add	word ptr [bx+si], ax	;@0B644
-	db	0Fh, 0, 4Fh, 0	; str word ptr [bx]	;@0B646
-	loopne	@@1	;@0B64A
-@@1:	add	word ptr [bx+si], ax	;@0B64C
-	push	es	;@0B64E
-	db	0, 5Fh, 0	; add byte ptr [bx], bl	;@0B64F
-	fild	word ptr [bx+di]	;@0B652
-	add	word ptr [bx+si], ax	;@0B654
-	add	byte ptr [bx+si], al	;@0B656
-	outsw	;@0B658
-	db	0, 0D4h	; add ah, dl	;@0B659
-	add	word ptr [bx+di], ax	;@0B65B
-	add	byte ptr [bx], cl	;@0B65D
-	db	0, 7Fh, 0	; add byte ptr [bx], bh	;@0B65F
-	pop	bx	;@0B662
-	add	word ptr [bx+di], ax	;@0B663
-	add	byte ptr [si], al	;@0B665
-	add	byte ptr [bx-1A00h], cl	;@0B667
-	pop	ss	;@0B66B
-	add	word ptr [bx+si], ax	;@0B66C
-	or	ax, word ptr [bx+si]	;@0B66E
-	lahf	;@0B670
-	add	byte ptr [di+11Fh], bh	;@0B671
-	add	byte ptr ds:[0AF00h], al	;@0B675
-	add	byte ptr [bp+106h], ah	;@0B679
-	add	byte ptr [di], cl	;@0B67D
-	add	byte ptr [bx+7800h], bh	;@0B67F
-	add	byte ptr [bx+di], al	;@0B683
-	add	byte ptr ds:[0CF00h], al	;@0B685
-	db	0, 0D8h	; add al, bl	;@0B689
-	add	word ptr [bx+di], ax	;@0B68B
-	add	byte ptr [bx+si], cl	;@0B68D
-	db	0, 0DFh	; add bh, bl	;@0B68F
-	db	0, 0CEh	; add dh, cl	;@0B691
-	add	word ptr [bx+di], ax	;@0B693
-	add	byte ptr [bx+si], cl	;@0B695
-	db	0, 0EFh	; add bh, ch	;@0B697
-	add	byte ptr [bp+si+100h], cl	;@0B699
-	add	byte ptr ds:[0FF00h], cl	;@0B69D
+BCC_SEG_50	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'VDISK FAKE'	;@0B5E0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2Eh, 0FFh, 2Eh, 2Fh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1Fh, 0, 18h, 4, 1, 0, 0
+	db	0, 2Fh, 0, 3Fh, 5, 1, 0, 8, 0, 3Fh, 0, 76h, 52h, 1, 0, 0Fh, 0
+	db	4Fh, 0, 0E0h, 0, 1, 0, 6, 0, 5Fh, 0, 0DFh, 1, 1, 0, 0, 0, 6Fh
+	db	0, 0D4h, 1, 1, 0, 0Fh, 0, 7Fh, 0, 5Bh, 1, 1, 0, 4, 0, 8Fh, 0, 0E6h
+	db	17h, 1, 0, 0Bh, 0, 9Fh, 0, 0BDh, 1Fh, 1, 0, 6, 0, 0AFh, 0, 0A6h
+	db	6, 1, 0, 0Dh, 0, 0BFh, 0, 78h, 0, 1, 0, 6, 0, 0CFh, 0, 0D8h, 1
+	db	1, 0, 8, 0, 0DFh, 0, 0CEh, 1, 1, 0, 8, 0, 0EFh, 0, 8Ah, 0, 1, 0
+	db	0Eh, 0
+	db	0FFh	;@0B6A0
 Y0B4F0	ends
 
 Y0B6A0	segment byte public 'CODE'

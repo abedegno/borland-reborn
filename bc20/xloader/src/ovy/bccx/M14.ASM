@@ -1960,7 +1960,7 @@ BUILD_ADDRESS_OF_O062:	push	bp	;@2121D
 	jne	@@28	;@21580
 	mov	es, word ptr ds:[662Ch]	;@21582
 	db	26h, 81h, 4Dh, 0Ah, 8, 0	; or word ptr es:[di+0Ah], 8	;@21586
-	db	80h, 3Eh, 0BCh, 64h, 0	; cmp byte ptr ds:[64BCh], 0	;@2158C
+	cmp	byte ptr ds:[64BCh], 0	;@2158C
 	je	@@26	;@21591
 	push	word ptr [bp+0Ah]	;@21593
 	mov	al, byte ptr [bp-2]	;@21596
@@ -2092,7 +2092,7 @@ BUILD_ADDRESS_OF_O062:	push	bp	;@2121D
 	mov	bx, word ptr es:[bx+0Ah]	;@21728
 	mov	es, word ptr ds:[662Ch]	;@2172C
 	db	26h, 81h, 4Fh, 0Ah, 8, 0	; or word ptr es:[bx+0Ah], 8	;@21730
-	db	0FFh, 76h, 0Ah	; push word ptr [bp+0Ah]	;@21736
+	push	word ptr [bp+0Ah]	;@21736
 	mov	al, byte ptr [bp-2]	;@21739
 	push	ax	;@2173C
 	call	far ptr PM_0AEA0_278	;@2173D
@@ -2941,7 +2941,7 @@ DECAY_TO_POINTER_O063:	push	bp	;@2203E
 	mov	bx, word ptr es:[si+0Ah]	;@22122
 	mov	es, word ptr ds:[662Ch]	;@22126
 	db	26h, 81h, 4Fh, 0Ah, 8, 0	; or word ptr es:[bx+0Ah], 8	;@2212A
-@@7:	db	8Eh, 6, 0A2h, 83h	; mov es, word ptr ds:[83A2h]	;@22130
+@@7:	mov	es, word ptr ds:[83A2h]	;@22130
 	mov	bx, word ptr es:[si+8]	;@22134
 	mov	es, word ptr ds:[65B6h]	;@22138
 	cmp	word ptr es:[bx+3], 0	;@2213C
@@ -4473,7 +4473,7 @@ PARSE_DECLARATION_O064:	push	bp	;@23146
 	mov	bx, word ptr ds:[60F8h]	;@231F8
 	mov	es, word ptr ds:[662Ch]	;@231FC
 	db	26h, 81h, 67h, 0Ah, 0FBh, 0FFh	; and word ptr es:[bx+0Ah], 0FFFBh	;@23200
-@@3:	db	80h, 7Eh, 0DBh, 0	; cmp byte ptr [bp-25h], 0	;@23206
+@@3:	cmp	byte ptr [bp-25h], 0	;@23206
 	jne	@@4	;@2320A
 	cmp	byte ptr [bp-26h], 0	;@2320C
 	jne	@@4	;@23210
@@ -7881,7 +7881,7 @@ C9CLASS:	inc	bp	;@25BC3
 	mov	bx, word ptr es:[si+5]	;@25BE7
 	mov	es, word ptr ds:[615Ah]	;@25BEB
 	db	26h, 81h, 4Fh, 18h, 2, 0	; or word ptr es:[bx+18h], 2	;@25BEF
-	db	80h, 3Eh, 0EEh, 79h, 0	; cmp byte ptr ds:[79EEh], 0	;@25BF5
+	cmp	byte ptr ds:[79EEh], 0	;@25BF5
 	je	@@1	;@25BFA
 	mov	ax, 8	;@25BFC
 	jmp	short @@2	;@25BFF
@@ -8984,7 +8984,7 @@ TYPES_COMPATIBLE_O066:	push	bp	;@26856
 	mov	dl, byte ptr es:[di+2]	;@26894
 	mov	dh, 0	;@26898
 	db	81h, 0E2h, 3, 0	; and dx, 3	;@2689A
-	db	3Bh, 0C2h	; cmp ax, dx	;@2689E
+	cmp	ax, dx	;@2689E
 	jne	@@4	;@268A0
 @@3:	mov	ax, 1	;@268A2
 	jmp	short @@5	;@268A5
@@ -9113,7 +9113,7 @@ TYPES_COMPATIBLE_O066:	push	bp	;@26856
 	mov	dl, byte ptr es:[di+2]	;@26A28
 	mov	dh, 0	;@26A2C
 	db	81h, 0E2h, 20h, 0	; and dx, 20h	;@26A2E
-	db	3Bh, 0C2h	; cmp ax, dx	;@26A32
+	cmp	ax, dx	;@26A32
 	jne	@@24	;@26A34
 	push	word ptr es:[si+7]	;@26A36
 	push	word ptr es:[di+7]	;@26A3A
@@ -9142,7 +9142,7 @@ TYPES_COMPATIBLE_O066:	push	bp	;@26856
 	mov	dl, byte ptr es:[di+0Ch]	;@26A7B
 	mov	dh, 0	;@26A7F
 	db	81h, 0E2h, 41h, 0	; and dx, 41h	;@26A81
-	db	3Bh, 0C2h	; cmp ax, dx	;@26A85
+	cmp	ax, dx	;@26A85
 	jne	@@26	;@26A87
 	mov	al, byte ptr es:[si+0Bh]	;@26A89
 	cmp	al, byte ptr es:[di+0Bh]	;@26A8D
@@ -9186,7 +9186,7 @@ TYPES_COMPATIBLE_O066:	push	bp	;@26856
 	mov	dl, byte ptr es:[di+0Ch]	;@26B01
 	mov	dh, 0	;@26B05
 	db	81h, 0E2h, 4, 0	; and dx, 4	;@26B07
-	db	3Bh, 0C2h	; cmp ax, dx	;@26B0B
+	cmp	ax, dx	;@26B0B
 	je	@@35	;@26B0D
 	jmp	@@49	;@26B0F
 @@35:	mov	es, word ptr ds:[65B6h]	;@26B12

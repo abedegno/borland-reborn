@@ -2875,7 +2875,7 @@ GENERATE_EXPRESSION_O148:	push	bp	;@65F50
 	test	byte ptr [bx+9EAh], 2	;@662B0
 	je	@@28	;@662B5
 	db	81h, 0Eh, 0EEh, 88h, 2, 0	; or word ptr ds:[88EEh], 2	;@662B7
-@@28:	db	8Eh, 6, 0A2h, 83h	; mov es, word ptr ds:[83A2h]	;@662BD
+@@28:	mov	es, word ptr ds:[83A2h]	;@662BD
 	push	word ptr es:[si+0Ah]	;@662C1
 	mov	al, byte ptr es:[si+2]	;@662C5
 	push	ax	;@662C9
@@ -3860,7 +3860,7 @@ EMIT_COMPARE_O148:	push	bp	;@66C2D
 	mov	bx, word ptr ds:[8913h]	;@66D6A
 	mov	es, word ptr ds:[8870h]	;@66D6E
 	db	26h, 81h, 4Fh, 1Ch, 8, 0	; or word ptr es:[bx+1Ch], 8	;@66D72
-	db	8Bh, 5Eh, 0EEh	; mov bx, word ptr [bp-12h]	;@66D78
+	mov	bx, word ptr [bp-12h]	;@66D78
 	sub	bx, 1Dh	;@66D7B
 	cmp	bx, 5	;@66D7E
 	jbe	@@8	;@66D81
@@ -4385,7 +4385,7 @@ EMIT_STACK_CHECK_O148:	push	bp	;@672DA
 	or	ax, ax	;@67307
 	jne	@@1	;@67309
 	db	81h, 0Eh, 0C8h, 8Ah, 8, 0	; or word ptr ds:[8AC8h], 8	;@6730B
-@@1:	db	80h, 3Eh, 96h, 17h, 0	; cmp byte ptr ds:[1796h], 0	;@67311
+@@1:	cmp	byte ptr ds:[1796h], 0	;@67311
 	je	@@2	;@67316
 	jmp	@@12	;@67318
 @@2:	cmp	byte ptr ds:[171Fh], 0	;@6731B
