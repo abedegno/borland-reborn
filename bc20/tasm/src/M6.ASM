@@ -16326,7 +16326,10 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 @@6:	call	far ptr START_QUEUED_TEXT	;@0D808
 	pop	si	;@0D80D
 	db	0E9h, 29h, 20h	; jmp END_OF_STATEMENT	;@0D80E
-L0D811:	mov	bx, 0D845h	;@0D811
+; CALL_ARGUMENTS, CALL_PUSH_ARGUMENT: the extended CALL's argument list (CALL proc language,
+; arg, ...): a "PUSH arg" line queued for each (in the language's order), and ADD SP,n after for
+; the C conventions.
+CALL_ARGUMENTS:	mov	bx, 0D845h	;@0D811
 	jmp	PARSE_LIST	;@0D814
 L0D817:	push	si	;@0D817
 	call	NEXT_TOKEN	;@0D818
@@ -16344,10 +16347,10 @@ L0D817:	push	si	;@0D817
 	jmp	short @@3	;@0D837
 @@2:	call	L0D817	;@0D839
 @@3:	pop	si	;@0D83C
-	call	L0D845	;@0D83D
+	call	CALL_PUSH_ARGUMENT	;@0D83D
 	mov	si, word ptr ds:[56CCh]	;@0D840
 	ret	;@0D844
-L0D845:	push	si	;@0D845
+CALL_PUSH_ARGUMENT:	push	si	;@0D845
 	push	ss	;@0D846
 	pop	es	;@0D847
 	mov	di, 52C2h	;@0D848
@@ -16662,7 +16665,8 @@ DIR_EXTRN:	db	0E8h, 88h, 1Dh	; call DIRECTIVE_START	;@0DB4C
 @@1:	jmp	TOKENIZE_REST	;@0DB5D
 L0DB60:	call	L0EDD5	;@0DB60
 	jne	DIR_EXTRN_RET	;@0DB63
-L0DB65:	cmp	word ptr ds:[56CAh], 0	;@0DB65
+; EXTRN_ITEM: one name of an EXTRN list: made an external of its type.
+EXTRN_ITEM:	cmp	word ptr ds:[56CAh], 0	;@0DB65
 	jne	@@1	;@0DB6A
 	mov	es, word ptr ds:[56C6h]	;@0DB6C
 	mov	bl, byte ptr ds:[56DCh]	;@0DB70
@@ -16738,7 +16742,7 @@ GLOBAL_ITEM:	call	L0EDD5	;@0DC46
 @@3:	mov	ax, word ptr ds:[56C6h]	;@0DC7F
 	call	L006C2	;@0DC82
 	je	@@10	;@0DC85
-@@4:	jmp	L0DB65	;@0DC87
+@@4:	jmp	EXTRN_ITEM	;@0DC87
 @@5:	test	bh, 20h	;@0DC8A
 	je	@@6	;@0DC8D
 	test	bh, 10h	;@0DC8F
@@ -17047,19 +17051,21 @@ ERROR_MACRO_ID:	mov	cx, 45h	;@0DF93
 ; ERROR_MACRO_ID_TO_MACRO_READ_BODY: go on at MACRO_READ_BODY: a jump island placed after ERROR_MACRO_ID.
 ERROR_MACRO_ID_TO_MACRO_READ_BODY:	jmp	MACRO_READ_BODY	;@0DF99
 L0DF9C:	mov	word ptr ds:[56EEh], 1	;@0DF9C
-L0DFA2:	db	0E8h, 0B2h, 15h	; call NEXT_LINE	;@0DFA2
+; MACRO_BODY_LINE, MACRO_KEEP_LINE: read a macro's body: its LOCAL lines first (each name added),
+; then each line kept until the ENDM that closes it (a nested MACRO counted).
+MACRO_BODY_LINE:	db	0E8h, 0B2h, 15h	; call NEXT_LINE	;@0DFA2
 	mov	word ptr ds:[56F4h], si	;@0DFA5
 	xor	si, si	;@0DFA9
 	call	TOKEN_POSITION	;@0DFAB
 	push	cx	;@0DFAE
 	call	NEXT_TOKEN_RAW_8	;@0DFAF
 	pop	cx	;@0DFB2
-	jne	L0DFE8	;@0DFB3
+	jne	MACRO_KEEP_LINE	;@0DFB3
 	cmp	ax, word ptr ds:[5750h]	; "LOCAL"	;@0DFB5
 	jne	L0E006	;@0DFB9
 L0DFBB:	add	si, 2	;@0DFBB
 	call	NEXT_TOKEN_RAW	;@0DFBE
-	jne	L0DFA2	;@0DFC1
+	jne	MACRO_BODY_LINE	;@0DFC1
 	mov	ax, dx	;@0DFC3
 L0DFC5:	call	NOT_A_NAME	;@0DFC5
 	je	@@1	;@0DFC8
@@ -17067,15 +17073,15 @@ L0DFC5:	call	NOT_A_NAME	;@0DFC5
 	mov	es, word ptr ds:[56BCh]	;@0DFCD
 	call	ADD_MACRO_LOCAL	;@0DFD1
 	call	NEXT_TOKEN_RAW	;@0DFD4
-	jne	L0DFA2	;@0DFD7
+	jne	MACRO_BODY_LINE	;@0DFD7
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0DFD9
 	je	L0DFBB	;@0DFDD
 @@1:	mov	cx, 44h	;@0DFDF
 	call	ERROR_REPORT	;@0DFE2
-	jmp	L0DFA2	;@0DFE5
+	jmp	MACRO_BODY_LINE	;@0DFE5
 ; ERROR_MACRO_ID_RET: return: a jump island placed after ERROR_MACRO_ID.
 ERROR_MACRO_ID_RET:	ret	;@0DFE7
-L0DFE8:	mov	es, word ptr ds:[56BCh]	;@0DFE8
+MACRO_KEEP_LINE:	mov	es, word ptr ds:[56BCh]	;@0DFE8
 	mov	si, word ptr ds:[56F4h]	;@0DFEC
 	call	MACRO_STORE_LINE	;@0DFF0
 	db	0E8h, 61h, 15h	; call NEXT_LINE	;@0DFF3
@@ -17085,7 +17091,7 @@ L0DFFC:	call	TOKEN_POSITION	;@0DFFC
 	push	cx	;@0DFFF
 	call	NEXT_TOKEN_RAW_8	;@0E000
 	pop	cx	;@0E003
-	jne	L0DFE8	;@0E004
+	jne	MACRO_KEEP_LINE	;@0E004
 L0E006:	mov	word ptr ds:[56F6h], cx	;@0E006
 	test	word ptr ds:[5160h], 1000h	;@0E00A
 	jne	@@1	;@0E010
@@ -17113,9 +17119,9 @@ L0E006:	mov	word ptr ds:[56F6h], cx	;@0E006
 	cmp	ax, word ptr ds:[574Ah]	; "IRPC"	;@0E049
 	je	@@3	;@0E04D
 	cmp	ax, word ptr ds:[574Eh]	; "ENDM"	;@0E04F
-	jne	L0DFE8	;@0E053
+	jne	MACRO_KEEP_LINE	;@0E053
 	dec	word ptr ds:[56EEh]	;@0E055
-	jne	L0DFE8	;@0E059
+	jne	MACRO_KEEP_LINE	;@0E059
 	mov	si, word ptr ds:[56F4h]	;@0E05B
 	mov	bx, word ptr ds:[56F6h]	;@0E05F
 	cmp	si, bx	;@0E063
@@ -17131,7 +17137,7 @@ L0E006:	mov	word ptr ds:[56F6h], cx	;@0E006
 	mov	byte ptr [bx], al	;@0E077
 	jmp	ERROR_MACRO_ID_RET	;@0E079
 @@3:	inc	word ptr ds:[56EEh]	;@0E07C
-	jmp	L0DFE8	;@0E080
+	jmp	MACRO_KEEP_LINE	;@0E080
 ; MACRO_READ_BODY: read a macro's body lines up to its ENDM (nested MACRO, REPT and IRP blocks
 ; counted), keeping them.
 MACRO_READ_BODY:	mov	word ptr ds:[56EEh], 1	;@0E083
@@ -17196,12 +17202,13 @@ DIR_PROC:	call	DIRECTIVE_START	;@0E117
 	call	L0A8B8	;@0E124
 	je	@@1	;@0E127
 	call	TYPE_PROC	;@0E129
-@@1:	jmp	short L0E1AC	;@0E12C
+@@1:	jmp	short PROC_DEFINE_LABEL	;@0E12C
 @@2:	mov	cx, 4Ah	;@0E12E
 	call	ERROR_REPORT	;@0E131
 	jmp	END_OF_STATEMENT	;@0E134
 @@3:	jmp	TOKENIZE_REST	;@0E137
-L0E13A:	call	DIRECTIVE_START	;@0E13A
+; NAMED_PROC: name PROC (MASM's order): its language, distance and prolog type, then PROC_BODY.
+NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	jne	@@4	;@0E13D
 	push	dx	;@0E13F
 	call	L0EC22	;@0E140
@@ -17239,12 +17246,14 @@ L0E13A:	call	DIRECTIVE_START	;@0E13A
 	pop	es	;@0E197
 	mov	word ptr ds:[56C6h], dx	;@0E198
 	mov	word ptr ds:[56C8h], ax	;@0E19C
-	jmp	short L0E1AC	;@0E19F
+	jmp	short PROC_DEFINE_LABEL	;@0E19F
 @@4:	jmp	TOKENIZE_REST	;@0E1A1
 L0E1A4:	mov	cx, 42h	;@0E1A4
 	call	ERROR_REPORT	;@0E1A7
 	jmp	short PROC_BODY	;@0E1AA
-L0E1AC:	cmp	word ptr ds:[5194h], 0	;@0E1AC
+; PROC_DEFINE_LABEL: a procedure's name defined as a label at the location counter, its distance
+; from the PROC statement or the model.
+PROC_DEFINE_LABEL:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	jne	PROC_BODY_ERROR	;@0E1B1
 	call	L07745	;@0E1B3
 	and	ax, ax	;@0E1B6
