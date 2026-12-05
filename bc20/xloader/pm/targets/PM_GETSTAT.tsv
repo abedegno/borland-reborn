@@ -1,0 +1,2 @@
+# segment PM_GETSTAT base 0x4543 size 0xF
+BCC_READ_STATUS	BCC_READ_STATUS	0x0	0xF

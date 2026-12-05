@@ -1,0 +1,2 @@
+# segment PM_HPINITBK base 0x2F20 size 0x164
+INIT_BANK	INIT_BANK	0x0	0x164

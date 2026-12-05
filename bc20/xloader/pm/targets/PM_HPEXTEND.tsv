@@ -1,0 +1,2 @@
+# segment PM_HPEXTEND base 0x2E8F size 0x91
+EXTEND_HEAP	EXTEND_HEAP	0x0	0x91
