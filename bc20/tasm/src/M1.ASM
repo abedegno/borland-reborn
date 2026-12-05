@@ -826,7 +826,8 @@ L14A96:	push	ds	;@14A96
 	dw	seg DATA_START
 	db	8Eh, 0D8h, 80h, 3Eh, 0DBh, 36h, 1, 75h, 5
 	call	far ptr FAR_ASSEMBLE_DONE	;@14BE2
-	db	0C6h, 6, 1Dh, 0, 3, 0E9h, 11h, 0FAh	;@14BE7
+	mov	byte ptr ds:[1Dh], 3	;@14BE7
+	jmp	EXIT_PROGRAM	;@14BEC
 L14BEF:	mov	dx, bx	;@14BEF
 	mov	bx, 1	;@14BF1
 	mov	ax, ds	;@14BF4
