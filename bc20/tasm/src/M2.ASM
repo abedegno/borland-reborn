@@ -33,7 +33,7 @@ DGROUP	group	DATA,BSS
 	public	LIST_DEPTH
 	public	UNLIST_LINE
 	public	UNLIST_LINE_ALWAYS
-	public	L100DE
+	public	LIST_HEX_WITH_SUFFIX
 	public	LIST_UNKNOWN_BYTES
 	public	LIST_SEGMENT_PART
 	public	LIST_WORD_BAR
@@ -53,9 +53,9 @@ DGROUP	group	DATA,BSS
 	public	SET_BIN_WIDTH
 	public	SET_TEXT_WIDTH
 	public	SET_TAB_SIZE
-	public	L108C1
+	public	XREF_NOTE_NAME
 	public	SYMTAB_VALUE_LINE
-	public	L10BAA
+	public	SYMTAB_FIELD_LINE
 	public	SYMBOLS_INIT
 	extrn	FAR_SYMBOL_NAME:far
 	extrn	FAR_SYMBOL_NAME_TEXT:far
@@ -79,10 +79,10 @@ DGROUP	group	DATA,BSS
 	extrn	DOS_CREATE:near
 	extrn	DOS_CLOSE:near
 	extrn	DOS_WRITE:near
-	extrn	L11694:near
+	extrn	SET_SOURCE_INDEX:near
 	extrn	SOURCE_FILE_LINE:near
 	extrn	SOURCE_CONTEXT_NAME:near
-	extrn	L11763:near
+	extrn	FOR_EACH_SOURCE_FILE:near
 	extrn	REPORT_ERRORS:near
 	extrn	EXPAND_MESSAGE:far
 
@@ -508,7 +508,7 @@ LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	al, 20h	;@0FE34
 	mov	cx, 8	;@0FE36
 	rep stosb	;@0FE39
-	call	L10347	;@0FE3B
+	call	LIST_GET_DATE	;@0FE3B
 	mov	al, 20h	;@0FE3E
 	stosb	;@0FE40
 	call	PUT_TIME	;@0FE41
@@ -740,7 +740,8 @@ LIST_TEXT:	mov	si, bx	;@10060
 	call	BUFFER_POINTER	;@10068
 	call	EXPAND_TABS	;@1006B
 	call	BUFFER_SET_LENGTH	;@1006E
-L10071:	mov	ax, word ptr es:[0]	;@10071
+; ENSURE_TEXT_BUFFER: the listing text buffer BX given a block if it has none.
+ENSURE_TEXT_BUFFER:	mov	ax, word ptr es:[0]	;@10071
 	and	ax, ax	;@10075
 	jne	@@1	;@10077
 	push	es	;@10079
@@ -769,7 +770,7 @@ LIST_ERROR_TEXT:	mov	bx, 3956h	;@100A6
 	call	far ptr EXPAND_MESSAGE	;@100AD
 	pop	es	;@100B2
 	call	BUFFER_SET_LENGTH	;@100B3
-	jmp	L10071	;@100B6
+	jmp	ENSURE_TEXT_BUFFER	;@100B6
 ; LIST_DEPTH: the nesting depth AX into its field (a blank for 0).
 LIST_DEPTH:	mov	bx, 38F2h	;@100B8
 	call	BUFFER_POINTER	;@100BB
@@ -789,7 +790,8 @@ UNLIST_LINE:	test	word ptr ds:[38C4h], 8000h	;@100D0
 UNLIST_LINE_ALWAYS:	mov	byte ptr ds:[3998h], 1	;@100D8
 ; UNLIST_LINE_ALWAYS_RETF: return (far): a jump island placed after UNLIST_LINE_ALWAYS.
 UNLIST_LINE_ALWAYS_RETF:	retf	;@100DD
-L100DE:	mov	bx, 3910h	;@100DE
+; LIST_HEX_WITH_SUFFIX: a number as hex in the code field, then the DL-th suffix of the table at 3A8h.
+LIST_HEX_WITH_SUFFIX:	mov	bx, 3910h	;@100DE
 	call	BUFFER_POINTER	;@100E1
 	call	PUT_HEX	;@100E4
 	call	@@1	;@100E7
@@ -1069,7 +1071,8 @@ EXPAND_TABS:	push	bx	;@10303
 	jmp	@@1	;@10343
 @@4:	pop	bx	;@10345
 	ret	;@10346
-L10347:	push	es	;@10347
+; LIST_GET_DATE: the date for the listing's page heading.
+LIST_GET_DATE:	push	es	;@10347
 	push	di	;@10348
 	push	cs	;@10349
 	call	GET_DATE	;@1034A
@@ -1208,7 +1211,7 @@ PUT_FIELD:	mov	ax, word ptr [bx+2]	;@1047B
 	ja	@@3	;@10495
 	sub	dx, cx	;@10497
 	rep movsb	;@10499
-@@1:	call	L10560	;@1049B
+@@1:	call	BUFFER_LAST_BLOCK	;@1049B
 @@2:	push	ss	;@1049E
 	pop	ds	;@1049F
 	ret	;@104A0
@@ -1291,7 +1294,7 @@ L10510:	call	@@2	;@10510
 	mov	cx, dx	;@10547
 	rep movsb	;@10549
 @@3:	xor	dx, dx	;@1054B
-	call	L10560	;@1054D
+	call	BUFFER_LAST_BLOCK	;@1054D
 @@4:	push	ss	;@10550
 	pop	ds	;@10551
 	ret	;@10552
@@ -1301,12 +1304,13 @@ L10510:	call	@@2	;@10510
 	mov	cx, dx	;@1055A
 	rep movsb	;@1055C
 	jmp	@@3	;@1055E
-L10560:	mov	ax, word ptr ds:[0]	;@10560
+; BUFFER_LAST_BLOCK: the last block of a chained text buffer (noting that it has more than one).
+BUFFER_LAST_BLOCK:	mov	ax, word ptr ds:[0]	;@10560
 	and	ax, ax	;@10563
 	je	@@1	;@10565
 	mov	ds, ax	;@10567
 	cmp	word ptr ds:[2], 0	;@10569
-	je	L10560	;@1056E
+	je	BUFFER_LAST_BLOCK	;@1056E
 	mov	byte ptr ss:[3999h], 1	;@10570
 @@1:	mov	word ptr ss:[bx+2], ax	;@10576
 	ret	;@1057A
@@ -1630,7 +1634,7 @@ XREF_ADD:	mov	bx, es	;@10811
 	je	@@5	;@1082C
 	push	es	;@1082E
 	push	bx	;@1082F
-	call	L10890	;@10830
+	call	COMPARE_SYMBOL_NAMES	;@10830
 	pop	bx	;@10833
 	pop	es	;@10834
 	ja	@@3	;@10835
@@ -1668,7 +1672,8 @@ XREF_ADD:	mov	bx, es	;@10811
 	ret	;@1088A
 @@9:	mov	word ptr ds:[3994h], bx	;@1088B
 	ret	;@1088F
-L10890:	mov	es, ax	;@10890
+; COMPARE_SYMBOL_NAMES: the names of the symbols AX and DX compared (for sorting).
+COMPARE_SYMBOL_NAMES:	mov	es, ax	;@10890
 	call	far ptr FAR_SYMBOL_NAME	;@10892
 	push	es	;@10897
 	mov	si, di	;@10898
@@ -1689,10 +1694,12 @@ L10890:	mov	es, ax	;@10890
 	push	ss	;@108B5
 	pop	ds	;@108B6
 	ret	;@108B7
-L108B8:	mov	si, 8Eh	;@108B8
+; FATAL_XREF_WRITE: the cross-reference file could not be written.
+FATAL_XREF_WRITE:	mov	si, 8Eh	;@108B8
 	call	far ptr FAR_FATAL_FILE_ERROR	;@108BB
 	ret	;@108C0
-L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
+; XREF_NOTE_NAME: a cross-reference entry for the symbol AX (not .TYPE, registers or numbers).
+XREF_NOTE_NAME:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	je	@@2	;@108C5
 	mov	bx, ax	;@108C7
 	call	far ptr FAR_SYMBOL_KIND	;@108C9
@@ -1719,7 +1726,7 @@ L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	je	@@8	;@10901
 	push	es	;@10903
 	push	bx	;@10904
-	call	L10890	;@10905
+	call	COMPARE_SYMBOL_NAMES	;@10905
 	pop	bx	;@10908
 	pop	es	;@10909
 	ja	@@6	;@1090A
@@ -1746,7 +1753,7 @@ L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 @@9:	mov	word ptr ds:[3994h], bx	;@10939
 	ret	;@1093D
 ; LIST_SYMBOLS: the symbol table's "Symbol Name" part: every symbol, sorted, a line each.
-LIST_SYMBOLS:	call	L108B8	;@1093E
+LIST_SYMBOLS:	call	FATAL_XREF_WRITE	;@1093E
 	call	HEADING_SYMBOLS	;@10941
 	call	SYMTAB_START	;@10944
 	call	@@11	;@10947
@@ -1880,7 +1887,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[3996h]	;@10A45
 	call	SYMTAB_NAME	;@10ABE
 	pop	es	;@10AC1
 	call	@@9	;@10AC2
-	call	L10C63	;@10AC5
+	call	SYMTAB_XREF_FIELD	;@10AC5
 @@7:	pop	es	;@10AC8
 	jmp	@@5	;@10AC9
 @@8:	ret	;@10ACB
@@ -1964,7 +1971,8 @@ SYMTAB_RECORD_LINE:	call	SYMTAB_FINISH_LINE	;@10B9A
 	mov	si, 88h	;@10BA1
 	call	far ptr L00072	;@10BA4
 	ret	;@10BA9
-L10BAA:	mov	word ptr ds:[3976h], cx	;@10BAA
+; SYMTAB_FIELD_LINE: a record field's line in the symbol table: its width and shift as hex.
+SYMTAB_FIELD_LINE:	mov	word ptr ds:[3976h], cx	;@10BAA
 	mov	ax, 1	;@10BAE
 	call	SYMTAB_NAME	;@10BB1
 	mov	bx, 3910h	;@10BB4
@@ -2028,8 +2036,9 @@ L10BDA:	mov	es, cx	;@10BDA
 	call	BUFFER_ADVANCE	;@10C59
 ; SYMTAB_FINISH_LINE: end a symbol-table line and write it.
 SYMTAB_FINISH_LINE:	mov	es, word ptr ds:[3982h]	;@10C5C
-	call	L10CE9	;@10C60
-L10C63:	test	word ptr ds:[5198h], 800h	;@10C63
+	call	SYMTAB_BLANK_NAME	;@10C60
+; SYMTAB_XREF_FIELD: the line numbers of a symbol's cross-references, in the table's last column.
+SYMTAB_XREF_FIELD:	test	word ptr ds:[5198h], 800h	;@10C63
 	je	@@4	;@10C69
 	mov	bx, 394Ch	;@10C6B
 	call	BUFFER_POINTER	;@10C6E
@@ -2085,7 +2094,8 @@ L10CD9:	mov	al, byte ptr ds:[3996h]	;@10CD9
 	ret	;@10CE2
 @@1:	mov	cx, word ptr ds:[3986h]	;@10CE3
 	jmp	short L10D45	;@10CE7
-L10CE9:	xor	ax, ax	;@10CE9
+; SYMTAB_BLANK_NAME: SYMTAB_NAME with no name.
+SYMTAB_BLANK_NAME:	xor	ax, ax	;@10CE9
 ; SYMTAB_NAME: the symbol's name at the start of the line, padded to AX columns.
 SYMTAB_NAME:	push	es	;@10CEB
 	push	ax	;@10CEC
@@ -2302,7 +2312,8 @@ SYMTAB_LINE_OUT:	mov	ax, word ptr ds:[3910h]	;@10EB5
 	mov	bx, 394Ch	;@10ED6
 	call	BUFFER_CLEAR	;@10ED9
 	ret	;@10EDC
-L10EDD:	call	FIELDS_WIDTH_ALL	;@10EDD
+; SYMTAB_WRITE_LINE, LIST_WRITE_FIELD_LINE: a symbol table line of three fields, or of one, written.
+SYMTAB_WRITE_LINE:	call	FIELDS_WIDTH_ALL	;@10EDD
 	call	LIST_ROOM	;@10EE0
 	mov	bx, 391Ah	;@10EE3
 	call	PUT_FIELD_PADDED	;@10EE6
@@ -2367,7 +2378,7 @@ LIST_MESSAGE_LINE:	mov	byte ptr ds:[399Ah], 1	;@10F73
 	call	LIST_LINE_OUT	;@10F8D
 	mov	bx, 391Ah	;@10F90
 	jmp	BUFFER_CLEAR	;@10F93
-L10F96:	mov	cx, word ptr ds:[397Ch]	;@10F96
+LIST_WRITE_FIELD_LINE:	mov	cx, word ptr ds:[397Ch]	;@10F96
 	call	LIST_ROOM	;@10F9A
 	mov	bx, 391Ah	;@10F9D
 	call	PUT_FIELD	;@10FA0
@@ -2391,23 +2402,25 @@ XREF_FILE_RECORD:	mov	ax, ds	;@10FA6
 	mov	si, 1633h	;@10FCB
 	mov	ax, cs	;@10FCE
 	push	cs	;@10FD0
-	call	L11763	;@10FD1
-	call	L10FF8	;@10FD4
+	call	FOR_EACH_SOURCE_FILE	;@10FD1
+	call	XREF_WRITE_ENTRIES	;@10FD4
 	mov	al, 1	;@10FD7
 	call	XREF_BEGIN_RECORD	;@10FD9
 	call	XREF_END_RECORD	;@10FDC
 	call	XREF_FLUSH_LAST	;@10FDF
 	ret	;@10FE2
-L10FE3:	mov	ax, word ptr ds:[3980h]	;@10FE3
+; XREF_SOURCE_RECORD: a source file's record in the cross-reference file (its number noted).
+XREF_SOURCE_RECORD:	mov	ax, word ptr ds:[3980h]	;@10FE3
 	push	cs	;@10FE6
-	call	L11694	;@10FE7
+	call	SET_SOURCE_INDEX	;@10FE7
 	mov	dx, es	;@10FEA
 	push	cs	;@10FEC
 	call	SOURCE_CONTEXT_NAME	;@10FED
 	call	XREF_NAME_RECORD	;@10FF0
 	inc	word ptr ds:[3980h]	;@10FF3
 	retf	;@10FF7
-L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
+; XREF_WRITE_ENTRIES: every symbol's cross-reference entries written.
+XREF_WRITE_ENTRIES:	mov	ax, word ptr ds:[3992h]	;@10FF8
 @@1:	or	ax, ax	;@10FFB
 	je	@@2	;@10FFD
 	mov	es, ax	;@10FFF

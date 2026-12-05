@@ -27,7 +27,7 @@ DGROUP	group	DATA,BSS
 	public	WRITE_EXTERNAL_TYPE
 	public	WRITE_PUBLIC_TYPE
 	public	CLEAR_PENDING_RECORD
-	public	L13C9F
+	public	WRITE_LINNUM_ENTRY
 	public	FLUSH_PENDING_RECORD
 	public	WRITE_HEX_BYTES
 	public	WRITE_BEGIN_SCOPE
@@ -42,7 +42,7 @@ DGROUP	group	DATA,BSS
 	public	WRITE_STRUCT_MEMBER
 	public	WRITE_GRPDEF
 	public	WRITE_GROUP_MEMBER
-	public	L140CF
+	public	END_GROUP_RECORD
 	public	WRITE_SEGMENT_LNAMES
 	public	END_EXTDEF
 	public	WRITE_EXTDEF
@@ -457,7 +457,8 @@ WRITE_PUBLIC_TYPE:	mov	dx, ax	;@13C77
 	jmp	OMF_END_RECORD	;@13C96
 CLEAR_PENDING_RECORD:	mov	byte ptr ds:[5021h], 0	;@13C99
 	ret	;@13C9E
-L13C9F:	inc	ax	;@13C9F
+; WRITE_LINNUM_ENTRY: one line-number entry, in the pending LINNUM record or a new one.
+WRITE_LINNUM_ENTRY:	inc	ax	;@13C9F
 	cmp	byte ptr ds:[5021h], 0	;@13CA0
 	je	WRITE_LINNUM_3	;@13CA5
 	cmp	si, word ptr ds:[5022h]	;@13CA7
@@ -975,7 +976,8 @@ WRITE_GROUP_MEMBER:	les	di, dword ptr ds:[5026h]	;@140BC
 	call	OMF_PUT_INDEX	;@140C7
 	mov	word ptr ds:[5026h], di	;@140CA
 	ret	;@140CE
-L140CF:	les	di, dword ptr ds:[5026h]	;@140CF
+; END_GROUP_RECORD: the GRPDEF record ended.
+END_GROUP_RECORD:	les	di, dword ptr ds:[5026h]	;@140CF
 	jmp	OMF_END_RECORD	;@140D3
 ; WRITE_SEGMENT_LNAMES: the LNAMES record of a segment's name (and class), their indexes noted.
 WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
@@ -1187,7 +1189,8 @@ WRITE_EXPDEF:	push	ax	;@1429B
 WRITE_PUBDEF:	push	ax	;@142B5
 	push	di	;@142B6
 	mov	al, 90h	;@142B7
-L142B9:	or	dx, dx	;@142B9
+; WRITE_PUBDEF_RECORD: a PUBDEF-shaped record of type AL (+1 for 32-bit offsets).
+WRITE_PUBDEF_RECORD:	or	dx, dx	;@142B9
 	je	@@1	;@142BB
 	or	al, 1	;@142BD
 @@1:	call	OMF_BEGIN_RECORD	;@142BF
@@ -1213,7 +1216,7 @@ L142B9:	or	dx, dx	;@142B9
 WRITE_LPUBDEF:	push	ax	;@142E4
 	push	di	;@142E5
 	mov	al, 0B6h	;@142E6
-	jmp	L142B9	;@142E8
+	jmp	WRITE_PUBDEF_RECORD	;@142E8
 ; WRITE_LIDATA_BEGIN: an LIDATA record (A2h, A3h with 32-bit offsets) begun: segment index DX,
 ; offset BX (SI the high word).
 WRITE_LIDATA_BEGIN:	mov	byte ptr ds:[5044h], cl	;@142EA

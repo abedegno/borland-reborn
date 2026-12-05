@@ -48,18 +48,18 @@ DGROUP	group	DATA,BSS
 	public	NEW_OBJ_MODEND
 	public	FLUSH_ALL_SEGMENTS
 	public	FLUSH_ALL_SEGMENTS_2
-	public	L12790
-	public	L127BF
+	public	SEGMENT_MOVE_TO
+	public	SEGMENT_ORG_ENTRY
 	public	L1281F
-	public	L128AB
+	public	NEW_DATA_ENTRY
 	public	NEW_OBJ_ARRAY_TYPE
 	public	NEW_OBJ_NEAR_PTR_TYPE
 	public	NEW_OBJ_FAR_PTR_TYPE
 	public	NEW_OBJ_NEAR32_PTR_TYPE
 	public	NEW_OBJ_FAR32_PTR_TYPE
 	public	NEW_TYPE_INDEXES
-	public	L12979
-	public	L12A16
+	public	RESERVE_ENTRY
+	public	STORE_DATA_BYTES
 	public	L12AB6
 	public	L12BD6
 	public	GROUP_ADD_SEGMENT
@@ -91,7 +91,7 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_EXTERNAL_TYPE:near
 	extrn	WRITE_PUBLIC_TYPE:near
 	extrn	CLEAR_PENDING_RECORD:near
-	extrn	L13C9F:near
+	extrn	WRITE_LINNUM_ENTRY:near
 	extrn	FLUSH_PENDING_RECORD:near
 	extrn	WRITE_HEX_BYTES:near
 	extrn	WRITE_BEGIN_SCOPE:near
@@ -106,7 +106,7 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_STRUCT_MEMBER:near
 	extrn	WRITE_GRPDEF:near
 	extrn	WRITE_GROUP_MEMBER:near
-	extrn	L140CF:near
+	extrn	END_GROUP_RECORD:near
 	extrn	WRITE_SEGMENT_LNAMES:near
 	extrn	END_EXTDEF:near
 	extrn	WRITE_EXTDEF:near
@@ -385,13 +385,13 @@ STREAM_NOTE_LINE:	cmp	word ptr ds:[4FF8h], 0	;@1238A
 	stosw	;@12434
 	jmp	@@3	;@12435
 @@10:	push	ax	;@12437
-	call	L125C6	;@12438
+	call	OBJ_DATA_CLOSE_2	;@12438
 	call	@@12	;@1243B
 	pop	ax	;@1243E
 	jmp	@@2	;@1243F
 @@11:	push	cx	;@12441
 	push	dx	;@12442
-	call	L125C6	;@12443
+	call	OBJ_DATA_CLOSE_2	;@12443
 	pop	dx	;@12446
 	pop	cx	;@12447
 	call	@@12	;@12448
@@ -572,7 +572,7 @@ OBJ_DATA_ROOM:	mov	ax, word ptr ds:[4FF6h]	;@12580
 	ret	;@1259A
 @@1:	push	cx	;@1259B
 	push	dx	;@1259C
-	call	L125D4	;@1259D
+	call	OBJ_DATA_CLOSE	;@1259D
 	pop	dx	;@125A0
 	pop	cx	;@125A1
 @@2:	push	cx	;@125A2
@@ -587,14 +587,16 @@ OBJ_DATA_ROOM:	mov	ax, word ptr ds:[4FF6h]	;@12580
 	mov	byte ptr es:[5], 40h	;@125B7
 	mov	word ptr es:[6], 8	;@125BD
 	jmp	OBJ_DATA_ROOM	;@125C4
-L125C6:	mov	cx, word ptr ds:[4FF8h]	;@125C6
+OBJ_DATA_CLOSE_2:	mov	cx, word ptr ds:[4FF8h]	;@125C6
 	jcxz	OBJ_DATA_ROOM_RET	;@125CA
 	mov	word ptr ds:[4FF8h], 0	;@125CC
-	jmp	short L125E0	;@125D2
-L125D4:	mov	cx, word ptr ds:[4FF6h]	;@125D4
+	jmp	short OBJ_DATA_LINK	;@125D2
+; OBJ_DATA_CLOSE, OBJ_DATA_CLOSE_2, OBJ_DATA_LINK: the open data block ([4FF6h], or [4FF8h]) closed
+; and linked into the item list.
+OBJ_DATA_CLOSE:	mov	cx, word ptr ds:[4FF6h]	;@125D4
 	jcxz	OBJ_DATA_ROOM_RET	;@125D8
 	mov	word ptr ds:[4FF6h], 0	;@125DA
-L125E0:	mov	es, cx	;@125E0
+OBJ_DATA_LINK:	mov	es, cx	;@125E0
 	mov	cx, word ptr ds:[4FEAh]	;@125E2
 	mov	dx, es	;@125E6
 	mov	word ptr ds:[4FEAh], dx	;@125E8
@@ -670,7 +672,8 @@ NEW_OBJ_COMM:	call	NEW_OBJ_ITEM	;@126A5
 ; offset.
 NEW_OBJ_PUBLIC:	call	NEW_OBJ_ITEM	;@126CF
 	mov	byte ptr es:[4], 0Bh	;@126D2
-L126D8:	mov	word ptr es:[10h], dx	;@126D8
+; NEW_OBJ_PUBLIC_FIELDS: a public item's fields.
+NEW_OBJ_PUBLIC_FIELDS:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[0Ah], bx	;@126DD
 	mov	word ptr es:[0Ch], si	;@126E2
 	mov	word ptr es:[0Eh], di	;@126E7
@@ -678,10 +681,10 @@ L126D8:	mov	word ptr es:[10h], dx	;@126D8
 	retf	;@126F1
 NEW_OBJ_PUBLIC_REF:	call	NEW_OBJ_ITEM	;@126F2
 	mov	byte ptr es:[4], 13h	;@126F5
-	jmp	L126D8	;@126FB
+	jmp	NEW_OBJ_PUBLIC_FIELDS	;@126FB
 NEW_OBJ_PUBLICDLL:	call	NEW_OBJ_ITEM	;@126FD
 	mov	byte ptr es:[4], 12h	;@12700
-	jmp	L126D8	;@12706
+	jmp	NEW_OBJ_PUBLIC_FIELDS	;@12706
 ; NEW_OBJ_LOCALS, NEW_OBJ_LOCALS_2, NEW_OBJ_LOCALS_3, OBJ_WRITE_LOCALS_SEG: object items for Turbo
 ; Debugger's local symbols (kinds 14h, 15h, 16h), and the writer of kind 14h's.
 NEW_OBJ_LOCALS:	call	NEW_OBJ_ITEM	;@12708
@@ -714,8 +717,8 @@ NEW_OBJ_MODEND:	mov	cx, ax	;@12753
 	retf	;@12777
 ; FLUSH_ALL_SEGMENTS, FLUSH_ALL_SEGMENTS_2: every segment's pending data entries (after the open data
 ; blocks are closed), or its pending fixups, moved into its stream.
-FLUSH_ALL_SEGMENTS:	call	L125D4	;@12778
-	call	L125C6	;@1277B
+FLUSH_ALL_SEGMENTS:	call	OBJ_DATA_CLOSE	;@12778
+	call	OBJ_DATA_CLOSE_2	;@1277B
 	mov	al, 0	;@1277E
 	mov	bx, 3612h	;@12780
 	call	FOR_EACH_OF_KIND_2	;@12783
@@ -724,7 +727,9 @@ FLUSH_ALL_SEGMENTS_2:	mov	al, 0	;@12787
 	mov	bx, 35D5h	;@12789
 	call	FOR_EACH_OF_KIND_2	;@1278C
 	retf	;@1278F
-L12790:	mov	es, ax	;@12790
+; SEGMENT_MOVE_TO, SEGMENT_ORG_ENTRY: the segment's location moved (ORG, closing): its stream
+; given an entry (kind 0Fh) for the new place.
+SEGMENT_MOVE_TO:	mov	es, ax	;@12790
 	test	byte ptr ds:[38D7h], 2	;@12792
 	jne	@@2	;@12797
 	cmp	dx, di	;@12799
@@ -742,7 +747,7 @@ L12790:	mov	es, ax	;@12790
 	mov	word ptr es:[10h], si	;@127B4
 	mov	word ptr es:[12h], di	;@127B9
 @@3:	retf	;@127BE
-L127BF:	mov	es, ax	;@127BF
+SEGMENT_ORG_ENTRY:	mov	es, ax	;@127BF
 	test	byte ptr ds:[38D7h], 2	;@127C1
 	jne	@@1	;@127C6
 	call	SEGMENT_FLUSH_PENDING	;@127C8
@@ -752,7 +757,7 @@ L127BF:	mov	es, ax	;@127BF
 	mov	word ptr es:[8], dx	;@127D9
 	retf	;@127DE
 @@1:	push	es	;@127DF
-	call	L12F85	;@127E0
+	call	SEGMENT_FLUSH_FIXUPS	;@127E0
 	mov	ax, word ptr es:[1Ch]	;@127E3
 	or	ax, ax	;@127E7
 	jne	@@2	;@127E9
@@ -797,7 +802,7 @@ L1281F:	mov	es, ax	;@1281F
 	mov	ax, es	;@12868
 	retf	;@1286A
 @@1:	push	es	;@1286B
-	call	L12F85	;@1286C
+	call	SEGMENT_FLUSH_FIXUPS	;@1286C
 	mov	ax, word ptr es:[1Ch]	;@1286F
 	or	ax, ax	;@12873
 	jne	@@4	;@12875
@@ -820,7 +825,9 @@ L1281F:	mov	es, ax	;@1281F
 	retf	;@128A8
 @@5:	pop	es	;@128A9
 	retf	;@128AA
-L128AB:	or	ax, ax	;@128AB
+; NEW_DATA_ENTRY, RESERVE_ENTRY, NEW_FIXUP_ENTRY: segment stream entries: data (kind 1), room
+; reserved (7), a fixup (6).
+NEW_DATA_ENTRY:	or	ax, ax	;@128AB
 	je	@@1	;@128AD
 	mov	es, ax	;@128AF
 	call	SEGMENT_NEW_ENTRY	;@128B1
@@ -885,7 +892,7 @@ NEW_OBJ_FAR32_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12964
 NEW_TYPE_INDEXES:	mov	bx, word ptr ds:[4FF0h]	;@1296F
 	add	word ptr ds:[4FF0h], 2	;@12973
 	retf	;@12978
-L12979:	test	byte ptr ds:[38D7h], 2	;@12979
+RESERVE_ENTRY:	test	byte ptr ds:[38D7h], 2	;@12979
 	jne	@@1	;@1297E
 	mov	es, ax	;@12980
 	push	es	;@12982
@@ -945,7 +952,8 @@ L129B7:	mov	ax, word ptr es:[1Ch]	;@129B7
 	je	@@3	;@12A0E
 	mov	word ptr es:[1Ch], ax	;@12A10
 	jmp	@@1	;@12A14
-L12A16:	mov	es, ax	;@12A16
+; STORE_DATA_BYTES: emitted bytes stored in the segment's data stream.
+STORE_DATA_BYTES:	mov	es, ax	;@12A16
 	test	byte ptr ds:[38D7h], 2	;@12A18
 	jne	L129B7	;@12A1D
 	cmp	byte ptr es:[4], 0	;@12A1F
@@ -1043,12 +1051,12 @@ L12AE5:	pop	es	;@12AE5
 	jmp	L12C1B	;@12B08
 @@1:	mov	ax, dx	;@12B0B
 	mov	dx, 2	;@12B0D
-	call	L12C51	;@12B10
-	call	L12F85	;@12B13
+	call	NEW_FIXUP_ENTRY	;@12B10
+	call	SEGMENT_FLUSH_FIXUPS	;@12B13
 	retf	;@12B16
 @@2:	pop	di	;@12B17
 	pop	es	;@12B18
-	call	L12F85	;@12B19
+	call	SEGMENT_FLUSH_FIXUPS	;@12B19
 @@3:	jmp	L12C48	;@12B1C
 L12B1F:	push	di	;@12B1F
 	mov	di, word ptr es:[6]	;@12B20
@@ -1115,7 +1123,7 @@ L12B9C:	sub	bx, word ptr es:[8]	;@12B9C
 	mov	ax, es	;@12BC8
 	pop	es	;@12BCA
 	push	ax	;@12BCB
-	call	L12F85	;@12BCC
+	call	SEGMENT_FLUSH_FIXUPS	;@12BCC
 	pop	ax	;@12BCF
 	push	es	;@12BD0
 	mov	es, ax	;@12BD1
@@ -1163,7 +1171,7 @@ L12C1B:	mov	word ptr es:[6], ax	;@12C1B
 	retf	;@12C2E
 L12C2F:	mov	ax, dx	;@12C2F
 	mov	dx, 2	;@12C31
-	call	L12C51	;@12C34
+	call	NEW_FIXUP_ENTRY	;@12C34
 	mov	di, 1Eh	;@12C37
 	call	SEGMENT_FLUSH_LIST	;@12C3A
 	retf	;@12C3D
@@ -1175,9 +1183,9 @@ L12C3E:	pop	ax	;@12C3E
 	pop	di	;@12C47
 L12C48:	mov	ax, dx	;@12C48
 	mov	dx, 0Dh	;@12C4A
-	call	L12C51	;@12C4D
+	call	NEW_FIXUP_ENTRY	;@12C4D
 	retf	;@12C50
-L12C51:	push	es	;@12C51
+NEW_FIXUP_ENTRY:	push	es	;@12C51
 	push	ax	;@12C52
 	push	cx	;@12C53
 	call	OBJ_ALLOC	;@12C54
@@ -1508,7 +1516,8 @@ OBJ_ALLOC:	cmp	word ptr ds:[4FF4h], dx	;@12F4C
 	add	word ptr ds:[4FF2h], dx	;@12F7C
 	sub	word ptr ds:[4FF4h], dx	;@12F80
 	ret	;@12F84
-L12F85:	xor	ax, ax	;@12F85
+; SEGMENT_FLUSH_FIXUPS: the segment ES's pending fixups (+1Eh) moved into its stream.
+SEGMENT_FLUSH_FIXUPS:	xor	ax, ax	;@12F85
 	xchg	word ptr es:[1Eh], ax	;@12F87
 	or	ax, ax	;@12F8C
 	je	@@3	;@12F8E
@@ -1910,7 +1919,7 @@ WRITE_LINE_ENTRY:	push	es	;@13375
 @@1:	xor	di, di	;@13397
 @@2:	mov	es, si	;@13399
 	mov	si, word ptr es:[8]	;@1339B
-	call	L13C9F	;@133A0
+	call	WRITE_LINNUM_ENTRY	;@133A0
 	pop	si	;@133A3
 	pop	es	;@133A4
 	ret	;@133A5
@@ -2178,7 +2187,7 @@ OBJ_WRITE_GROUP:	push	es	;@13662
 	pop	es	;@13685
 	mov	cx, word ptr es:[0Ah]	;@13686
 	jmp	@@1	;@1368B
-@@2:	jmp	L140CF	;@1368D
+@@2:	jmp	END_GROUP_RECORD	;@1368D
 OBJ_WRITE_COMM:	push	es	;@13690
 	mov	ax, word ptr es:[6]	;@13691
 	mov	cl, byte ptr es:[5]	;@13695
@@ -2368,7 +2377,7 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
 	sub	ax, word ptr ds:[500Eh]	;@138B2
 	push	es	;@138B6
 	push	di	;@138B7
-	call	L13A8A	;@138B8
+	call	FIXUP_TARGET_METHODS	;@138B8
 	pop	di	;@138BB
 	pop	es	;@138BC
 	add	di, 9	;@138BD
@@ -2533,7 +2542,7 @@ L13A01:	add	dx, word ptr ds:[5016h]	;@13A01
 	add	ax, dx	;@13A78
 	add	ax, word ptr ds:[5018h]	;@13A7A
 	push	es	;@13A7E
-	call	L13A8A	;@13A7F
+	call	FIXUP_TARGET_METHODS	;@13A7F
 	pop	es	;@13A82
 	pop	dx	;@13A83
 	pop	cx	;@13A84
@@ -2541,7 +2550,9 @@ L13A01:	add	dx, word ptr ds:[5016h]	;@13A01
 	jmp	@@1	;@13A86
 @@6:	pop	es	;@13A88
 	ret	;@13A89
-L13A8A:	push	ax	;@13A8A
+; FIXUP_TARGET_METHODS: a fixup's frame and target methods from its items' kinds (the table at
+; 1A82h).
+FIXUP_TARGET_METHODS:	push	ax	;@13A8A
 	mov	ax, word ptr es:[di+5]	;@13A8B
 	mov	dx, word ptr es:[di+7]	;@13A8F
 	mov	ch, byte ptr es:[di]	;@13A93

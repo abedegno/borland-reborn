@@ -198,7 +198,7 @@ DGROUP	group	DATA,BSS
 	extrn	LIST_DEPTH:far
 	extrn	UNLIST_LINE:far
 	extrn	UNLIST_LINE_ALWAYS:far
-	extrn	L100DE:far
+	extrn	LIST_HEX_WITH_SUFFIX:far
 	extrn	LIST_UNKNOWN_BYTES:far
 	extrn	LIST_SEGMENT_PART:far
 	extrn	LIST_WORD_BAR:far
@@ -221,7 +221,7 @@ DGROUP	group	DATA,BSS
 	extrn	SYMBOLS_INIT:far
 	extrn	FREE_HASH_TABLE:far
 	extrn	SET_HASH_SIZE:far
-	extrn	L111FB:far
+	extrn	RECLAIM_XREF_POOL:far
 	extrn	GET_TIME:far
 	extrn	GET_DATE:far
 	extrn	DOS_DELETE:far
@@ -233,14 +233,14 @@ DGROUP	group	DATA,BSS
 	extrn	PUSH_SOURCE:far
 	extrn	QUEUE_TEXT_LINE:far
 	extrn	START_QUEUED_TEXT:far
-	extrn	L115E0:far
-	extrn	L1160D:far
-	extrn	L11631:far
+	extrn	END_MACRO_SOURCE:far
+	extrn	RECLAIM_SOURCE_BLOCK:far
+	extrn	RECLAIM_SOURCE_BUFFER:far
 	extrn	CLOSE_ALL_SOURCES:far
 	extrn	FAR_SOURCE_DEPTH:far
 	extrn	SOURCE_FILE_LINE:far
 	extrn	SOURCE_CONTEXT_NAME:far
-	extrn	L11751:far
+	extrn	FAR_SET_SOURCE:far
 	extrn	COMPARE_SOURCE_POSITIONS:far
 	extrn	ERRORS_INIT:far
 	extrn	L11E1C:far
@@ -270,13 +270,13 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_MODEND:far
 	extrn	FLUSH_ALL_SEGMENTS:far
 	extrn	FLUSH_ALL_SEGMENTS_2:far
-	extrn	L12790:far
-	extrn	L127BF:far
+	extrn	SEGMENT_MOVE_TO:far
+	extrn	SEGMENT_ORG_ENTRY:far
 	extrn	L1281F:far
-	extrn	L128AB:far
+	extrn	NEW_DATA_ENTRY:far
 	extrn	NEW_OBJ_ARRAY_TYPE:far
-	extrn	L12979:far
-	extrn	L12A16:far
+	extrn	RESERVE_ENTRY:far
+	extrn	STORE_DATA_BYTES:far
 	extrn	L12AB6:far
 	extrn	L12BD6:far
 	extrn	OBJ_FREE_ALL:far
@@ -640,7 +640,7 @@ STORE_EMITTED:	push	si	;@03708
 	mov	cx, word ptr ds:[504Eh]	;@0370C
 	mov	bx, word ptr ds:[5154h]	;@03710
 	mov	dx, word ptr ds:[5156h]	;@03714
-	call	far ptr L12A16	;@03718
+	call	far ptr STORE_DATA_BYTES	;@03718
 	pop	si	;@0371D
 ; ADVANCE_LOCATION: move the location counter past the line's code bytes; beyond 64K it is
 ; "Location counter overflow" in a 16-bit segment.
@@ -852,7 +852,7 @@ L038F9:	push	si	;@038F9
 	mov	ax, word ptr ds:[5188h]	;@038FB
 	mov	bx, word ptr ds:[5154h]	;@038FE
 	mov	dx, word ptr ds:[5156h]	;@03902
-	call	far ptr L128AB	;@03906
+	call	far ptr NEW_DATA_ENTRY	;@03906
 	pop	bx	;@0390B
 	pop	si	;@0390C
 ; PUSH_STRUCTURE: a block saving the state of the structure being defined (the chain at [504Ch]),
@@ -917,7 +917,7 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	push	si	;@039BB
 	mov	si, bx	;@039BC
 	mov	di, dx	;@039BE
-	call	far ptr L12790	;@039C0
+	call	far ptr SEGMENT_MOVE_TO	;@039C0
 	pop	si	;@039C5
 	mov	es, word ptr ds:[504Ch]	;@039C6
 	mov	ax, word ptr es:[0]	;@039CA
@@ -1012,7 +1012,7 @@ L03AA4:	mov	ax, word ptr ds:[5154h]	;@03AA4
 	push	si	;@03AE2
 	mov	si, bx	;@03AE3
 	mov	di, dx	;@03AE5
-	call	far ptr L12790	;@03AE7
+	call	far ptr SEGMENT_MOVE_TO	;@03AE7
 	pop	si	;@03AEC
 	mov	ax, word ptr ds:[518Ah]	;@03AED
 	mov	word ptr ds:[5154h], ax	;@03AF0
@@ -1456,7 +1456,7 @@ SET_LOCATION:	mov	cx, word ptr ds:[5188h]	;@03F41
 	push	dx	;@03F57
 	mov	bx, ax	;@03F58
 	mov	ax, cx	;@03F5A
-	call	far ptr L127BF	;@03F5C
+	call	far ptr SEGMENT_ORG_ENTRY	;@03F5C
 	pop	dx	;@03F61
 	pop	ax	;@03F62
 	pop	si	;@03F63
@@ -1482,7 +1482,7 @@ SET_LOCATION:	mov	cx, word ptr ds:[5188h]	;@03F41
 	jne	@@3	;@03F9A
 	mov	bx, ax	;@03F9C
 	mov	ax, word ptr ds:[5188h]	;@03F9E
-	call	far ptr L12790	;@03FA1
+	call	far ptr SEGMENT_MOVE_TO	;@03FA1
 @@3:	pop	si	;@03FA6
 	ret	;@03FA7
 @@4:	test	word ptr ds:[5160h], 1000h	;@03FA8
@@ -1539,7 +1539,7 @@ CLOSE_SEGMENT:	mov	cx, word ptr ds:[5162h]	;@0400B
 	mov	ax, cx	;@0403F
 	mov	si, bx	;@04041
 	mov	di, dx	;@04043
-	call	far ptr L12790	;@04045
+	call	far ptr SEGMENT_MOVE_TO	;@04045
 	pop	si	;@0404A
 @@2:	mov	cx, word ptr ds:[5046h]	;@0404B
 	jcxz	@@4	;@0404F
@@ -1745,7 +1745,7 @@ RESERVE_BYTES:	mov	cx, ax	;@0420A
 	pop	ax	;@04239
 	test	byte ptr ds:[38D7h], 1	;@0423A
 	jne	@@3	;@0423F
-@@2:	call	far ptr L12979	;@04241
+@@2:	call	far ptr RESERVE_ENTRY	;@04241
 @@3:	pop	si	;@04246
 	pop	cx	;@04247
 	add	word ptr ds:[5154h], cx	;@04248
@@ -1778,7 +1778,7 @@ LIST_CODE_BYTES:	push	es	;@0427E
 	mov	si, bx	;@04283
 	mov	dl, byte ptr ds:[5150h]	;@04285
 	mov	byte ptr ds:[5150h], 0	;@04289
-	call	far ptr L100DE	;@0428E
+	call	far ptr LIST_HEX_WITH_SUFFIX	;@0428E
 	pop	cx	;@04293
 	pop	si	;@04294
 	pop	es	;@04295
@@ -1854,7 +1854,7 @@ L0434B:	mov	word ptr ds:[52B2h], si	;@0434B
 	xor	ax, ax	;@04353
 	mov	cx, ax	;@04355
 	mov	di, ax	;@04357
-	call	far ptr L11751	;@04359
+	call	far ptr FAR_SET_SOURCE	;@04359
 	call	L04676	;@0435E
 	xor	ax, ax	;@04361
 	mov	word ptr ds:[52BAh], ax	;@04363
@@ -1974,7 +1974,7 @@ L044CB:	mov	word ptr ds:[52B2h], si	;@044CB
 	xor	ax, ax	;@044D3
 	mov	cx, ax	;@044D5
 	mov	di, ax	;@044D7
-	call	far ptr L11751	;@044D9
+	call	far ptr FAR_SET_SOURCE	;@044D9
 	call	L04676	;@044DE
 	mov	ax, word ptr ds:[52ACh]	;@044E1
 	mov	word ptr ds:[52B6h], ax	;@044E4
@@ -15921,7 +15921,7 @@ DIR_EVENDATA:	call	DIRECTIVE_START	;@0D251
 DIR_EXITM:	call	DIRECTIVE_START	;@0D276
 	jne	DIR_NAME_SKIP	;@0D279
 	push	si	;@0D27B
-	call	far ptr L115E0	;@0D27C
+	call	far ptr END_MACRO_SOURCE	;@0D27C
 	pop	si	;@0D281
 	jmp	END_OF_STATEMENT	;@0D282
 ; DIR_ENDM: the ENDM directive.
@@ -18997,11 +18997,11 @@ RECLAIM_MEMORY:	push	ax	;@0F0A1
 	push	si	;@0F0A3
 	push	di	;@0F0A4
 	push	bp	;@0F0A5
-	call	far ptr L1160D	;@0F0A6
+	call	far ptr RECLAIM_SOURCE_BLOCK	;@0F0A6
 	jae	@@1	;@0F0AB
-	call	far ptr L11631	;@0F0AD
+	call	far ptr RECLAIM_SOURCE_BUFFER	;@0F0AD
 	jae	@@1	;@0F0B2
-	call	far ptr L111FB	;@0F0B4
+	call	far ptr RECLAIM_XREF_POOL	;@0F0B4
 	jae	@@1	;@0F0B9
 	call	L042D2	;@0F0BB
 	jae	@@1	;@0F0BE
@@ -19222,11 +19222,11 @@ ASSEMBLE_LINE:	call	SET_SOURCE_LINE	;@0F37A
 	call	far ptr SOURCE_FILE_LINE	;@0F38E
 	call	far ptr SOURCE_CONTEXT_NAME
 	ret
-FREE_ALL_POOLS:	call	far ptr L1160D	;@0F399
+FREE_ALL_POOLS:	call	far ptr RECLAIM_SOURCE_BLOCK	;@0F399
 	jae	FREE_ALL_POOLS	;@0F39E
-@@1:	call	far ptr L11631	;@0F3A0
+@@1:	call	far ptr RECLAIM_SOURCE_BUFFER	;@0F3A0
 	jae	@@1	;@0F3A5
-@@2:	call	far ptr L111FB	;@0F3A7
+@@2:	call	far ptr RECLAIM_XREF_POOL	;@0F3A7
 	jae	@@2	;@0F3AC
 @@3:	call	L042D2	;@0F3AE
 	jae	@@3	;@0F3B1

@@ -147,7 +147,7 @@ DGROUP	group	DATA,BSS
 	public	L02FA3
 	public	FREE_HASH_TABLE
 	public	SET_HASH_SIZE
-	public	L111FB
+	public	RECLAIM_XREF_POOL
 	public	DOS_INIT
 	public	DOS_EXIT
 	public	GET_TIME
@@ -169,16 +169,16 @@ DGROUP	group	DATA,BSS
 	public	PUSH_SOURCE
 	public	QUEUE_TEXT_LINE
 	public	START_QUEUED_TEXT
-	public	L115E0
-	public	L1160D
-	public	L11631
+	public	END_MACRO_SOURCE
+	public	RECLAIM_SOURCE_BLOCK
+	public	RECLAIM_SOURCE_BUFFER
 	public	CLOSE_ALL_SOURCES
 	public	FAR_SOURCE_DEPTH
-	public	L11694
+	public	SET_SOURCE_INDEX
 	public	SOURCE_FILE_LINE
 	public	SOURCE_CONTEXT_NAME
-	public	L11751
-	public	L11763
+	public	FAR_SET_SOURCE
+	public	FOR_EACH_SOURCE_FILE
 	public	COMPARE_SOURCE_POSITIONS
 	public	ERRORS_INIT
 	public	L11E1C
@@ -235,9 +235,9 @@ DGROUP	group	DATA,BSS
 	extrn	ADDRESS_HANDLE:far
 	extrn	LIST_TEXT:far
 	extrn	LIST_ERROR_TEXT:near
-	extrn	L108C1:far
+	extrn	XREF_NOTE_NAME:far
 	extrn	SYMTAB_VALUE_LINE:far
-	extrn	L10BAA:far
+	extrn	SYMTAB_FIELD_LINE:far
 	extrn	APPEND_SOURCE_PLACE:near
 	extrn	APPEND_HEX_WORD:near
 	extrn	APPEND_ES_STRING:near
@@ -254,7 +254,7 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_PUBLIC:far
 	extrn	NEW_OBJ_PUBLIC_REF:far
 	extrn	NEW_OBJ_PUBLICDLL:far
-	extrn	L128AB:far
+	extrn	NEW_DATA_ENTRY:far
 	extrn	NEW_OBJ_NEAR_PTR_TYPE:far
 	extrn	NEW_OBJ_FAR_PTR_TYPE:far
 	extrn	NEW_OBJ_NEAR32_PTR_TYPE:far
@@ -310,7 +310,9 @@ SET_HASH_SIZE:	cmp	ax, 3E8h	;@111AB
 	inc	bx	;@111F7
 	loop	@@4	;@111F8
 	retf	;@111FA
-L111FB:	mov	dx, word ptr ds:[39AEh]	;@111FB
+; RECLAIM_XREF_POOL, RECLAIM_SOURCE_BLOCK, RECLAIM_SOURCE_BUFFER: RECLAIM_MEMORY's steps: a block
+; given back (carry when there is none).
+RECLAIM_XREF_POOL:	mov	dx, word ptr ds:[39AEh]	;@111FB
 	and	dx, dx	;@111FF
 	je	@@1	;@11201
 	mov	word ptr ds:[39AEh], 0	;@11203
@@ -658,7 +660,7 @@ OPEN_MAIN_SOURCE:	call	L11DD4	;@1148D
 	xor	ax, ax	;@1149A
 	mov	cx, ax	;@1149C
 	mov	dx, ax	;@1149E
-	call	L11C0E	;@114A0
+	call	SOURCE_SEEK_LINE	;@114A0
 	jmp	short short @@2	;@114A3
 @@1:	mov	di, bx	;@114A5
 	push	ds	;@114A7
@@ -676,14 +678,14 @@ OPEN_MAIN_SOURCE:	call	L11DD4	;@1148D
 	rep movsb	;@114C0
 	mov	di, ax	;@114C2
 	mov	bp, 3	;@114C4
-	call	L11D9B	;@114C7
+	call	SOURCE_BUFFER_ALLOC	;@114C7
 	xor	bl, bl	;@114CA
-	call	L11B75	;@114CC
+	call	INIT_SOURCE_RECORD	;@114CC
 	mov	word ptr ds:[4EB6h], dx	;@114CF
 	xor	ax, ax	;@114D3
 	mov	cx, ax	;@114D5
 	mov	dx, ax	;@114D7
-	call	L11C0E	;@114D9
+	call	SOURCE_SEEK_LINE	;@114D9
 	mov	bx, word ptr es:[26h]	;@114DC
 	push	cs	;@114E1
 	call	FILE_GET_TIME	;@114E2
@@ -711,7 +713,7 @@ PUSH_SOURCE:	mov	bx, es	;@11510
 	jb	@@1	;@11517
 	mov	word ptr ds:[4EB8h], cx	;@11519
 	mov	word ptr ds:[4EBCh], cx	;@1151D
-	call	L11A29	;@11521
+	call	FREE_SOURCE_BLOCKS	;@11521
 	mov	byte ptr es:[3], 1	;@11524
 	mov	word ptr es:[0Eh], 0	;@1152A
 	jmp	short short @@2	;@11531
@@ -729,11 +731,11 @@ PUSH_SOURCE:	mov	bx, es	;@11510
 	mov	byte ptr es:[di], 0	;@11546
 	mov	di, ax	;@1154A
 	mov	bp, 2	;@1154C
-	call	L11D9B	;@1154F
+	call	SOURCE_BUFFER_ALLOC	;@1154F
 	mov	bl, 1	;@11552
-	call	L11B75	;@11554
+	call	INIT_SOURCE_RECORD	;@11554
 	mov	word ptr ds:[4EB8h], dx	;@11557
-@@2:	call	L1198F	;@1155B
+@@2:	call	TEXT_QUEUE_RESET	;@1155B
 	call	L11BD8	;@1155E
 	mov	al, byte ptr ds:[51A6h]	;@11561
 	mov	byte ptr es:[16h], al	;@11564
@@ -770,13 +772,13 @@ QUEUE_TEXT_LINE:	mov	cx, 0FFFFh	;@11570
 	pop	cx	;@115A9
 	push	cx	;@115AA
 	push	si	;@115AB
-	call	L119A0	;@115AC
+	call	TEXT_QUEUE_CLOSE	;@115AC
 	pop	si	;@115AF
 	pop	cx	;@115B0
 @@2:	push	cx	;@115B1
 	push	si	;@115B2
 	mov	ax, 800h	;@115B3
-	call	L119F1	;@115B6
+	call	TEXT_QUEUE_BLOCK	;@115B6
 	pop	si	;@115B9
 	pop	cx	;@115BA
 	jmp	@@1	;@115BB
@@ -794,29 +796,31 @@ START_QUEUED_TEXT:	mov	ax, word ptr ds:[4EB8h]	;@115CF
 	mov	word ptr ds:[4EB6h], ax	;@115D2
 	mov	es, ax	;@115D5
 	push	es	;@115D7
-	call	L119B8	;@115D8
+	call	TEXT_QUEUE_TRIM	;@115D8
 	pop	es	;@115DB
-	call	L11A52	;@115DC
+	call	SOURCE_RESET_BUFFER	;@115DC
 	retf	;@115DF
-L115E0:	mov	es, word ptr ds:[4EB6h]	;@115E0
+; END_MACRO_SOURCE: the current macro expansion ended (EXITM): its saved state restored and its
+; blocks freed.
+END_MACRO_SOURCE:	mov	es, word ptr ds:[4EB6h]	;@115E0
 	test	byte ptr es:[3], 1	;@115E4
 	je	@@1	;@115EA
 	mov	al, byte ptr es:[16h]	;@115EC
 	mov	byte ptr ds:[51A6h], al	;@115F0
 	mov	al, byte ptr es:[17h]	;@115F3
 	mov	byte ptr ds:[51A8h], al	;@115F7
-	call	L11A29	;@115FA
+	call	FREE_SOURCE_BLOCKS	;@115FA
 	mov	cx, word ptr es:[0Ch]	;@115FD
 	mov	word ptr ds:[4EB6h], cx	;@11602
 	retf	;@11606
 @@1:	mov	cx, 28h	;@11607
 	jmp	ERROR_REPORT_FAR	;@1160A
-L1160D:	mov	cx, word ptr ds:[4EBEh]	;@1160D
+RECLAIM_SOURCE_BLOCK:	mov	cx, word ptr ds:[4EBEh]	;@1160D
 	jcxz	@@3	;@11611
 	mov	es, cx	;@11613
 	cmp	cx, word ptr ds:[4EB6h]	;@11615
 	je	@@2	;@11619
-@@1:	call	L11AD1	;@1161B
+@@1:	call	SOURCE_ADVANCE_POSITION	;@1161B
 	clc	;@1161E
 	retf	;@1161F
 @@2:	push	es	;@11620
@@ -826,7 +830,7 @@ L1160D:	mov	cx, word ptr ds:[4EBEh]	;@1160D
 	ja	@@1	;@1162D
 @@3:	stc	;@1162F
 	retf	;@11630
-L11631:	mov	dx, word ptr ds:[4ED4h]	;@11631
+RECLAIM_SOURCE_BUFFER:	mov	dx, word ptr ds:[4ED4h]	;@11631
 	and	dx, dx	;@11635
 	je	@@1	;@11637
 	mov	word ptr ds:[4ED4h], 0	;@11639
@@ -845,7 +849,7 @@ CLOSE_ALL_SOURCES:	cmp	word ptr ds:[4EC2h], 0	;@1164A
 @@1:	mov	cx, word ptr ds:[4EBAh]	;@11656
 @@2:	jcxz	@@3	;@1165A
 	mov	es, cx	;@1165C
-	call	L11A29	;@1165E
+	call	FREE_SOURCE_BLOCKS	;@1165E
 	mov	cx, word ptr es:[0Ah]	;@11661
 	jmp	@@2	;@11666
 @@3:	retf	;@11668
@@ -855,19 +859,21 @@ FAR_READ_CURRENT_LINE:	mov	es, word ptr ds:[4EB6h]	;@11669
 	call	READ_LINE	;@11671
 	jb	FAR_READ_CURRENT_LINE	;@11674
 	retf	;@11676
-L11677:	mov	ax, word ptr ds:[4EB6h]	;@11677
+; FAR_READ_SOURCE_LINE: the current source's place noted ([515Eh], [5152h]) and its next line read.
+FAR_READ_SOURCE_LINE:	mov	ax, word ptr ds:[4EB6h]	;@11677
 	mov	es, ax	;@1167A
 	mov	word ptr ds:[515Eh], ax	;@1167C
 	mov	ax, word ptr es:[0Eh]	;@1167F
 	mov	word ptr ds:[5152h], ax	;@11683
 	call	READ_LINE	;@11686
-	jb	L11677	;@11689
+	jb	FAR_READ_SOURCE_LINE	;@11689
 	retf	;@1168B
 ; FAR_SOURCE_DEPTH: a far entry for SOURCE_DEPTH on the current source.
 FAR_SOURCE_DEPTH:	mov	es, word ptr ds:[4EB6h]	;@1168C
 	call	SOURCE_DEPTH	;@11690
 	retf	;@11693
-L11694:	mov	word ptr es:[16h], ax	;@11694
+; SET_SOURCE_INDEX: the source ES's file number (+16h) := AX.
+SET_SOURCE_INDEX:	mov	word ptr es:[16h], ax	;@11694
 	retf	;@11698
 ; SOURCE_FILE_LINE: CX = the line in the file the source context DX comes from (through the
 ; macro expansions it is inside).
@@ -898,7 +904,8 @@ SOURCE_CONTEXT_NAME:	mov	cx, dx	;@116B9
 	mov	di, 0A46h	;@116D7
 	xor	dl, dl	;@116DA
 	retf	;@116DC
-L116DD:	mov	es, dx	;@116DD
+; SOURCE_LINE_TEXT: the text of line AX of the source DX, read again for an error message.
+SOURCE_LINE_TEXT:	mov	es, dx	;@116DD
 	cmp	ax, word ptr es:[0Eh]	;@116DF
 	jb	@@4	;@116E4
 	sub	ax, word ptr es:[0Eh]	;@116E6
@@ -908,7 +915,7 @@ L116DD:	mov	es, dx	;@116DD
 	mov	cx, word ptr es:[1Ch]	;@116F5
 	add	dx, word ptr es:[12h]	;@116FA
 	adc	cx, 0	;@116FF
-@@1:	call	L11C0E	;@11702
+@@1:	call	SOURCE_SEEK_LINE	;@11702
 	pop	cx	;@11705
 	mov	ax, es	;@11706
 	mov	word ptr ds:[4EB6h], ax	;@11708
@@ -939,15 +946,17 @@ L116DD:	mov	es, dx	;@116DD
 	mov	cx, ax	;@1174B
 	mov	dx, ax	;@1174D
 	jmp	@@1	;@1174F
-L11751:	mov	es, dx	;@11751
+; FAR_SET_SOURCE: the source DX made current, at the line given.
+FAR_SET_SOURCE:	mov	es, dx	;@11751
 	mov	dx, cx	;@11753
 	mov	cx, di	;@11755
-	call	L11C0E	;@11757
+	call	SOURCE_SEEK_LINE	;@11757
 	mov	ax, es	;@1175A
 	mov	word ptr ds:[4EB6h], ax	;@1175C
 	mov	word ptr ds:[4EBCh], ax	;@1175F
 	retf	;@11762
-L11763:	mov	word ptr ds:[4ED6h], si	;@11763
+; FOR_EACH_SOURCE_FILE: the far routine at AX:SI called for every source file.
+FOR_EACH_SOURCE_FILE:	mov	word ptr ds:[4ED6h], si	;@11763
 	mov	word ptr ds:[4ED8h], ax	;@11767
 	mov	cx, word ptr ds:[4EBAh]	;@1176A
 @@1:	jcxz	@@3	;@1176E
@@ -1063,7 +1072,7 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	ret	;@1185D
 @@5:	push	cx	;@1185E
 	push	di	;@1185F
-	call	L11C59	;@11860
+	call	SOURCE_NEXT_BLOCK	;@11860
 	pop	di	;@11863
 	pop	cx	;@11864
 	jae	READ_LINE	;@11865
@@ -1113,9 +1122,9 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	mov	es, word ptr ds:[4EB6h]	;@118BA
 	test	byte ptr es:[3], 1	;@118BE
 	je	@@15	;@118C4
-	call	L11A29	;@118C6
+	call	FREE_SOURCE_BLOCKS	;@118C6
 	jmp	short @@17	;@118C9
-@@15:	call	L11B04	;@118CB
+@@15:	call	UNLINK_SOURCE_BLOCK	;@118CB
 	mov	cx, word ptr ds:[4EBEh]	;@118CE
 	mov	dx, es	;@118D2
 	mov	word ptr ds:[4EBEh], dx	;@118D4
@@ -1136,7 +1145,7 @@ READ_LINE:	mov	ax, word ptr es:[14h]	;@11805
 	mov	cx, word ptr es:[8]	;@11906
 	mov	word ptr ds:[4EB6h], bx	;@1190B
 	mov	es, bx	;@1190F
-	call	L11C0E	;@11911
+	call	SOURCE_SEEK_LINE	;@11911
 	pop	di	;@11914
 	pop	cx	;@11915
 	stc	;@11916
@@ -1186,7 +1195,7 @@ NEXT_TEXT_BLOCK:	mov	cx, word ptr ds:[0]	;@1194F
 	push	di	;@11962
 	mov	es, word ptr ss:[4EB6h]	;@11963
 	mov	word ptr es:[12h], si	;@11968
-	call	L11C59	;@1196D
+	call	SOURCE_NEXT_BLOCK	;@1196D
 	jb	@@2	;@11970
 	mov	ds, word ptr es:[10h]	;@11972
 	mov	si, 6	;@11977
@@ -1203,18 +1212,21 @@ SOURCE_DEPTH:	xor	ax, ax	;@1197E
 	inc	ax	;@1198B
 	jmp	@@1	;@1198C
 @@2:	ret	;@1198E
-L1198F:	mov	word ptr ds:[4ECCh], 0	;@1198F
+; TEXT_QUEUE_RESET, TEXT_QUEUE_CLOSE, TEXT_QUEUE_TRIM, TEXT_QUEUE_BLOCK: the queue of text lines at
+; [4ECCh] (macro bodies, jammed lines): emptied, its last block closed, its unused end freed, a
+; block allocated.
+TEXT_QUEUE_RESET:	mov	word ptr ds:[4ECCh], 0	;@1198F
 	mov	word ptr ds:[4ECEh], 10h	;@11995
 	mov	word ptr ds:[4ED0h], es	;@1199B
 	ret	;@1199F
-L119A0:	les	di, dword ptr ds:[4ECEh]	;@119A0
+TEXT_QUEUE_CLOSE:	les	di, dword ptr ds:[4ECEh]	;@119A0
 	mov	ax, word ptr ds:[4ECCh]	;@119A4
 	stosw	;@119A7
 	mov	word ptr ds:[4ED0h], ax	;@119A8
 	mov	word ptr ds:[4ECEh], 0	;@119AB
 	mov	word ptr ds:[4ECCh], 0	;@119B1
 	ret	;@119B7
-L119B8:	mov	ax, word ptr ds:[4ECCh]	;@119B8
+TEXT_QUEUE_TRIM:	mov	ax, word ptr ds:[4ECCh]	;@119B8
 	and	ax, ax	;@119BB
 	je	@@2	;@119BD
 	mov	es, ax	;@119BF
@@ -1231,12 +1243,12 @@ L119B8:	mov	ax, word ptr ds:[4ECCh]	;@119B8
 	call	near ptr FREE_BLOCK	;@119DC
 	shl	dx, cl	;@119DF
 	sub	word ptr es:[2], dx	;@119E1
-@@1:	call	L119A0	;@119E6
+@@1:	call	TEXT_QUEUE_CLOSE	;@119E6
 @@2:	les	di, dword ptr ds:[4ECEh]	;@119E9
 	xor	ax, ax	;@119ED
 	stosw	;@119EF
 	ret	;@119F0
-L119F1:	add	ax, 15h	;@119F1
+TEXT_QUEUE_BLOCK:	add	ax, 15h	;@119F1
 	mov	cl, 4	;@119F4
 	shr	ax, cl	;@119F6
 	push	ax	;@119F8
@@ -1260,7 +1272,8 @@ L119F1:	add	ax, 15h	;@119F1
 	mov	word ptr es:[2], ax	;@11A1D
 	mov	word ptr es:[4], 6	;@11A21
 	ret	;@11A28
-L11A29:	xor	ax, ax	;@11A29
+; FREE_SOURCE_BLOCKS, SOURCE_RESET_BUFFER: the source ES's text blocks freed, or its buffer emptied.
+FREE_SOURCE_BLOCKS:	xor	ax, ax	;@11A29
 	mov	word ptr es:[14h], ax	;@11A2B
 	xchg	word ptr es:[10h], ax	;@11A2F
 	push	es	;@11A34
@@ -1277,7 +1290,7 @@ L11A29:	xor	ax, ax	;@11A29
 	jmp	@@1	;@11A4E
 @@2:	pop	es	;@11A50
 	ret	;@11A51
-L11A52:	mov	ax, word ptr es:[10h]	;@11A52
+SOURCE_RESET_BUFFER:	mov	ax, word ptr es:[10h]	;@11A52
 	mov	word ptr es:[14h], ax	;@11A56
 	mov	word ptr es:[12h], 0	;@11A5A
 	ret	;@11A61
@@ -1308,7 +1321,7 @@ OPEN_SOURCE_FILE:	test	byte ptr es:[3], 80h	;@11A62
 	or	byte ptr es:[3], 80h	;@11A93
 	dec	word ptr ds:[4EC8h]	;@11A99
 	jmp	short @@3	;@11A9D
-@@2:	call	L11B48	;@11A9F
+@@2:	call	UNLINK_OPEN_FILE	;@11A9F
 @@3:	mov	cx, word ptr ds:[4EC4h]	;@11AA2
 	mov	dx, es	;@11AA6
 	mov	word ptr ds:[4EC4h], dx	;@11AA8
@@ -1325,7 +1338,8 @@ OPEN_SOURCE_FILE:	test	byte ptr es:[3], 80h	;@11A62
 @@6:	mov	di, es	;@11AC9
 	mov	cx, 6024h	;@11ACB
 	jmp	ERROR_REPORT_FAR	;@11ACE
-L11AD1:	mov	ax, word ptr es:[12h]	;@11AD1
+; SOURCE_ADVANCE_POSITION: the file position moved past what the buffer held.
+SOURCE_ADVANCE_POSITION:	mov	ax, word ptr es:[12h]	;@11AD1
 	add	word ptr es:[1Ah], ax	;@11AD5
 	adc	word ptr es:[1Ch], 0	;@11ADA
 	mov	word ptr es:[12h], 0	;@11AE0
@@ -1337,8 +1351,10 @@ L11AD1:	mov	ax, word ptr es:[12h]	;@11AD1
 	mov	cl, 4	;@11AF9
 	shr	dx, cl	;@11AFB
 	add	word ptr ds:[4EC6h], dx	;@11AFD
-	call	L11A29	;@11B01
-L11B04:	mov	dx, word ptr es:[1Eh]	;@11B04
+	call	FREE_SOURCE_BLOCKS	;@11B01
+; UNLINK_SOURCE_BLOCK, UNLINK_OPEN_FILE: the source ES taken out of the list of buffered sources
+; (+1Eh), or of open files (+22h).
+UNLINK_SOURCE_BLOCK:	mov	dx, word ptr es:[1Eh]	;@11B04
 	mov	cx, word ptr es:[20h]	;@11B09
 	jcxz	@@1	;@11B0E
 	push	ds	;@11B10
@@ -1363,7 +1379,7 @@ CLOSE_LRU_FILE:	mov	es, word ptr ds:[4EC2h]	;@11B31
 	mov	bx, word ptr es:[26h]	;@11B3F
 	push	cs	;@11B44
 	call	DOS_CLOSE	;@11B45
-L11B48:	mov	dx, word ptr es:[22h]	;@11B48
+UNLINK_OPEN_FILE:	mov	dx, word ptr es:[22h]	;@11B48
 	mov	cx, word ptr es:[24h]	;@11B4D
 	jcxz	@@1	;@11B52
 	push	ds	;@11B54
@@ -1381,7 +1397,8 @@ L11B48:	mov	dx, word ptr es:[22h]	;@11B48
 	jmp	short @@4	;@11B6E
 @@3:	mov	word ptr ds:[4EC2h], cx	;@11B70
 @@4:	ret	;@11B74
-L11B75:	mov	ds, ax	;@11B75
+; INIT_SOURCE_RECORD: a new source record at AX: its name DI, kind BL and flags DL.
+INIT_SOURCE_RECORD:	mov	ds, ax	;@11B75
 	mov	byte ptr ds:[2], dl	;@11B77
 	mov	word ptr ds:[0], di	;@11B7B
 	mov	byte ptr ds:[3], bl	;@11B7F
@@ -1433,31 +1450,33 @@ L11BD8:	mov	cx, word ptr es:[0Ch]	;@11BD8
 @@3:	mov	word ptr es:[6], ax	;@11C04
 	mov	word ptr es:[8], cx	;@11C08
 	ret	;@11C0D
-L11C0E:	mov	word ptr es:[0Eh], ax	;@11C0E
+; SOURCE_SEEK_LINE, SOURCE_NEXT_BLOCK, SOURCE_REOPEN_AT, SOURCE_REOPEN: the source ES positioned at
+; line AX (the buffer refilled, the file reopened and sought when it was closed).
+SOURCE_SEEK_LINE:	mov	word ptr es:[0Eh], ax	;@11C0E
 	test	byte ptr es:[3], 1	;@11C12
 	jne	@@1	;@11C18
 	cmp	word ptr es:[10h], 0	;@11C1A
-	je	L11C89	;@11C20
+	je	SOURCE_REOPEN	;@11C20
 	mov	si, dx	;@11C22
 	mov	di, cx	;@11C24
 	sub	si, word ptr es:[1Ah]	;@11C26
 	sbb	di, word ptr es:[1Ch]	;@11C2B
-	jb	L11C82	;@11C30
+	jb	SOURCE_REOPEN_AT	;@11C30
 	and	di, di	;@11C32
-	jne	L11C82	;@11C34
+	jne	SOURCE_REOPEN_AT	;@11C34
 	push	es	;@11C36
 	mov	es, word ptr es:[10h]	;@11C37
 	mov	ax, word ptr es:[4]	;@11C3C
 	sub	ax, 6	;@11C40
 	cmp	si, ax	;@11C43
 	pop	es	;@11C45
-	jae	L11C82	;@11C46
+	jae	SOURCE_REOPEN_AT	;@11C46
 	mov	word ptr es:[12h], si	;@11C48
 	ret	;@11C4D
 @@1:	mov	word ptr es:[14h], cx	;@11C4E
 	mov	word ptr es:[12h], dx	;@11C53
 	ret	;@11C58
-L11C59:	test	byte ptr es:[3], 41h	;@11C59
+SOURCE_NEXT_BLOCK:	test	byte ptr es:[3], 41h	;@11C59
 	jne	@@1	;@11C5F
 	mov	dx, word ptr es:[1Ah]	;@11C61
 	mov	cx, word ptr es:[1Ch]	;@11C66
@@ -1469,15 +1488,15 @@ L11C59:	test	byte ptr es:[3], 41h	;@11C59
 @@1:	stc	;@11C78
 	ret	;@11C79
 @@2:	cmp	word ptr es:[10h], 0	;@11C7A
-	je	L11C89	;@11C80
-L11C82:	push	cx	;@11C82
+	je	SOURCE_REOPEN	;@11C80
+SOURCE_REOPEN_AT:	push	cx	;@11C82
 	push	dx	;@11C83
-	call	L11AD1	;@11C84
+	call	SOURCE_ADVANCE_POSITION	;@11C84
 	pop	dx	;@11C87
 	pop	cx	;@11C88
-L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
+SOURCE_REOPEN:	mov	word ptr es:[1Ah], dx	;@11C89
 	mov	word ptr es:[1Ch], cx	;@11C8E
-	call	L1198F	;@11C93
+	call	TEXT_QUEUE_RESET	;@11C93
 	call	OPEN_SOURCE_FILE	;@11C96
 	xor	al, al	;@11C99
 	mov	bx, word ptr es:[26h]	;@11C9B
@@ -1492,7 +1511,7 @@ L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 	mov	ax, word ptr ds:[4ECAh]	;@11CBB
 	push	bx	;@11CBE
 	push	si	;@11CBF
-	call	L119F1	;@11CC0
+	call	TEXT_QUEUE_BLOCK	;@11CC0
 	pop	si	;@11CC3
 	pop	bx	;@11CC4
 	mov	es, word ptr ds:[4ECCh]	;@11CC5
@@ -1522,7 +1541,7 @@ L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 	inc	word ptr es:[4]	;@11D0A
 	pop	es	;@11D0F
 	or	byte ptr es:[3], 40h	;@11D10
-	call	L11B48	;@11D16
+	call	UNLINK_OPEN_FILE	;@11D16
 	mov	cx, word ptr ds:[4EC2h]	;@11D19
 	mov	dx, es	;@11D1D
 	mov	word ptr ds:[4EC2h], dx	;@11D1F
@@ -1539,9 +1558,9 @@ L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 @@7:	pop	es	;@11D41
 	and	byte ptr es:[3], 0BFh	;@11D42
 @@8:	push	es	;@11D48
-	call	L119B8	;@11D49
+	call	TEXT_QUEUE_TRIM	;@11D49
 	pop	es	;@11D4C
-	call	L11A52	;@11D4D
+	call	SOURCE_RESET_BUFFER	;@11D4D
 	push	es	;@11D50
 	mov	es, word ptr es:[10h]	;@11D51
 	mov	ax, word ptr es:[2]	;@11D56
@@ -1566,10 +1585,11 @@ L11C89:	mov	word ptr es:[1Ah], dx	;@11C89
 @@11:	ret	;@11D8F
 @@12:	push	ax	;@11D90
 	mov	es, word ptr ds:[4EBEh]	;@11D91
-	call	L11AD1	;@11D95
+	call	SOURCE_ADVANCE_POSITION	;@11D95
 	pop	ax	;@11D98
 	jmp	@@9	;@11D99
-L11D9B:	cmp	word ptr ds:[4ED4h], bp	;@11D9B
+; SOURCE_BUFFER_ALLOC: a source buffer of BP paragraphs.
+SOURCE_BUFFER_ALLOC:	cmp	word ptr ds:[4ED4h], bp	;@11D9B
 	jae	@@2	;@11D9F
 	push	dx	;@11DA1
 	mov	dx, word ptr ds:[4ED4h]	;@11DA2
@@ -1892,11 +1912,11 @@ ERROR_SOURCE_LINE:	push	es	;@120E3
 	and	dx, dx	;@120F1
 	je	@@3	;@120F3
 	push	cs	;@120F5
-	call	L116DD	;@120F6
+	call	SOURCE_LINE_TEXT	;@120F6
 	mov	di, 4EE8h	;@120F9
 	mov	cx, 100h	;@120FC
 	push	cs	;@120FF
-	call	L11677	;@12100
+	call	FAR_READ_SOURCE_LINE	;@12100
 	push	ds	;@12103
 	pop	es	;@12104
 	mov	si, 4EE8h	;@12105
@@ -2003,9 +2023,9 @@ CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 	call	far ptr SYMTAB_VALUE_LINE	;@00082
 	ret
-	call	far ptr L10BAA
+	call	far ptr SYMTAB_FIELD_LINE
 	ret
-	call	far ptr L108C1
+	call	far ptr XREF_NOTE_NAME
 	ret
 ; TYPE_SIZE: DX:AX = the size of the type BL (the table at 608h; a structure's own size).
 TYPE_SIZE:	and	bl, 0Fh	;@00094
@@ -3325,7 +3345,7 @@ STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 @@1:	ret	;@00CC4
 @@2:	push	es	;@00CC5
 	xor	ax, ax	;@00CC6
-	call	far ptr L128AB	;@00CC8
+	call	far ptr NEW_DATA_ENTRY	;@00CC8
 	pop	es	;@00CCD
 	mov	word ptr es:[8], ax	;@00CCE
 	or	byte ptr es:[6], 1	;@00CD2
@@ -6014,7 +6034,7 @@ SET_SOURCE_LINE:	mov	si, 3A0Ah	;@02622
 ; READ_SOURCE_LINE: the next source line into the line buffer at 3A0Ah, and start tokenizing it.
 READ_SOURCE_LINE:	mov	di, 3A0Ah	;@02640
 	mov	cx, 400h	;@02643
-	call	far ptr L11677	;@02646
+	call	far ptr FAR_READ_SOURCE_LINE	;@02646
 	mov	si, 3A0Ah	;@0264B
 	mov	word ptr ds:[3E0Ah], si	;@0264E
 	xor	ax, ax	;@02652
