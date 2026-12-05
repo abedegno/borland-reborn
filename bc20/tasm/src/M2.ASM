@@ -1834,7 +1834,7 @@ LIST_SYMBOLS:	call	L108B8	;@1093E
 	jmp	@@14	;@10A40
 ; LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE: go on at SYMTAB_FINISH_LINE: a jump island placed after LIST_SYMBOLS.
 LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:	jmp	SYMTAB_FINISH_LINE	;@10A42
-L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
+SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[3996h]	;@10A45
 	and	al, 1Fh	;@10A48
 	cmp	al, 6	;@10A4A
 	je	@@1	;@10A4C
@@ -1937,7 +1937,9 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	word ptr ds:[3978h], cx	;@10B55
 	call	SYMTAB_HEX_VALUE	;@10B59
 @@13:	jmp	BUFFER_SET_LENGTH	;@10B5C
-L10B5F:	call	SYMTAB_FINISH_LINE	;@10B5F
+; SYMTAB_STRUCTURE_LINE, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT_LINE: the symbol table's lines for a
+; structure, a record, and a segment or group (the table at 3E4h: kind, heading, writer).
+SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE	;@10B5F
 	mov	es, word ptr ds:[3982h]	;@10B62
 	mov	si, 82h	;@10B66
 	call	far ptr L0006E	;@10B69
@@ -1957,7 +1959,7 @@ SYMTAB_VALUE_LINE:	mov	word ptr ds:[3976h], ax	;@10B6F
 	call	BUFFER_ADVANCE	;@10B93
 	call	SYMTAB_LINE_OUT	;@10B96
 	retf	;@10B99
-L10B9A:	call	SYMTAB_FINISH_LINE	;@10B9A
+SYMTAB_RECORD_LINE:	call	SYMTAB_FINISH_LINE	;@10B9A
 	mov	es, word ptr ds:[3982h]	;@10B9D
 	mov	si, 88h	;@10BA1
 	call	far ptr L00072	;@10BA4
