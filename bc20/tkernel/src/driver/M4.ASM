@@ -1,5 +1,13 @@
 	.286p
 	locals
+; The data this module names, by offset in the segment DS holds at each use (the segment
+; is the second word of each comment). Uses where DS is not known still write numbers.
+ALLOC_TABLE_COUNT	equ	0Eh	; ALLOC_TABLE: Number of 16 byte entries in the allocation table that starts at 10h.
+EMS_PT_HANDLE	equ	140h	; DRIVER_DATA: EMS handle whose page holds the VCPI page tables.
+EMS_MEM_HANDLE	equ	142h	; DRIVER_DATA: Second EMS handle, the memory taken from EMS, freed on exit.
+VCPI_PAGE_TABLE_SEG	equ	14Ah	; DRIVER_DATA: Segment of the page table buffer passed to VCPI and filled by SWITCH_STACK.
+IVT_INT67_SEGMENT	equ	19Eh	; LOW_MEMORY: Segment word of the INT 67h vector.
+
 S000	segment byte public 'CODE'
 S000	ends
 S50A	segment para public 'CODE'
@@ -104,7 +112,7 @@ HOOK_INT67:	push	dx	;@04F70
 	push	es	;@04F72
 	xor	ax, ax	;@04F73
 	mov	ds, ax	;@04F75
-	cmp	word ptr ds:[19Eh], seg DRIVER_HEADER	;@04F77
+	cmp	word ptr ds:[IVT_INT67_SEGMENT], seg DRIVER_HEADER	;@04F77
 	je	@@1	;@04F7D
 	mov	ax, 1	;@04F7F
 	jmp	@@2	;@04F82
@@ -119,10 +127,10 @@ HOOK_INT67:	push	dx	;@04F70
 	jmp	@@4	;@04F9E
 @@3:	mov	ax, S589	;@04FA1
 	mov	ds, ax	;@04FA4
-	mov	dx, word ptr ds:[140h]	;@04FA6
+	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@04FA6
 	mov	ah, 45h	;@04FAA
 	int	67h	;@04FAC
-	mov	dx, word ptr ds:[142h]	;@04FAE
+	mov	dx, word ptr ds:[EMS_MEM_HANDLE]	;@04FAE
 	mov	ah, 45h	;@04FB2
 	int	67h	;@04FB4
 	xor	ax, ax	;@04FB6
@@ -145,7 +153,7 @@ SWITCH_STACK:	push	ax	;@04FBC
 	mov	ax, S589	;@04FC9
 	mov	ds, ax	;@04FCC
 	mov	bx, 10h	;@04FCE
-	mov	cx, word ptr ds:[14Ah]	;@04FD1
+	mov	cx, word ptr ds:[VCPI_PAGE_TABLE_SEG]	;@04FD1
 	shr	cx, 8	;@04FD5
 	xor	di, di	;@04FD8
 @@1:	mov	ax, 0DE06h	;@04FDA
@@ -159,17 +167,17 @@ SWITCH_STACK:	push	ax	;@04FBC
 	dec	bx	;@04FE9
 	cmp	bx, 0	;@04FEA
 	jne	@@1	;@04FED
-	mov	dx, word ptr ds:[140h]	;@04FEF
+	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@04FEF
 	mov	ah, 47h	;@04FF3
 	int	67h	;@04FF5
 	mov	di, cx	;@04FF7
 	sub	di, 10h	;@04FF9
 	shl	di, 2	;@04FFC
 	add	di, 1000h	;@04FFF
-	mov	es, word ptr ds:[14Ah]	;@05003
+	mov	es, word ptr ds:[VCPI_PAGE_TABLE_SEG]	;@05003
 	push	cx	;@05007
 	push	bx	;@05008
-	mov	dx, word ptr ds:[140h]	;@05009
+	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@05009
 	mov	bx, 0	;@0500D
 	mov	al, 0	;@05010
 	mov	ah, 44h	;@05012
@@ -184,7 +192,7 @@ SWITCH_STACK:	push	ax	;@04FBC
 	rep movsw	;@05020
 	mov	ax, S589	;@05022
 	mov	ds, ax	;@05025
-	mov	dx, word ptr ds:[140h]	;@05027
+	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@05027
 	mov	ah, 48h	;@0502B
 	int	67h	;@0502D
 	mov	byte ptr cs:DRIVER_HEADER+4, 0	;@0502F
@@ -217,7 +225,7 @@ FIND_ALLOCATION:	push	ax	;@09CF0
 	push	di	;@09CF5
 	mov	ax, SBB9	;@09CF6
 	mov	ds, ax	;@09CF9
-	mov	cx, word ptr ds:[0Eh]	;@09CFB
+	mov	cx, word ptr ds:[ALLOC_TABLE_COUNT]	;@09CFB
 	jcxz	@@3	;@09CFF
 	mov	si, 10h	;@09D01
 @@1:	cmp	word ptr [si+7], dx	;@09D04

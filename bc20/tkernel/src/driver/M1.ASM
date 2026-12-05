@@ -1,5 +1,13 @@
 	.286p
 	locals
+; The data this module names, by offset in the segment DS holds at each use (the segment
+; is the second word of each comment). Uses where DS is not known still write numbers.
+DEVICE_LINK	equ	50h	; DRIVER_DATA: Next device pointer offset of the driver's DOS device header at 50h, taken from the NUL device.
+DRIVER_PSP	equ	21Fh	; DRIVER_DATA: The driver program's own PSP segment saved at start.
+SAVED_INT2F	equ	297h	; DRIVER_DATA: Offset of the previous INT 2Fh vector.
+RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The AIHB reply word at existing label RESIDENT_REPLY.
+EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
+
 S000	segment byte public 'CODE'
 S000	ends
 S50A	segment para public 'CODE'
@@ -56,11 +64,11 @@ start:	db	0B8h	;@09FA9
 	int	21h	;@09FBB
 	mov	ax, seg S589_START	;@09FBD
 	mov	ds, ax	;@09FC0
-	mov	byte ptr ds:[4Ch], 0	;@09FC2
+	mov	byte ptr ds:[EXIT_CLEANUP_FLAG], 0	;@09FC2
 	mov	ax, seg DRIVER_HEADER	;@09FC7
 	mov	ds, ax	;@09FCA
 	mov	ax, es	;@09FCC
-	mov	word ptr ds:[21Fh], ax	;@09FCE
+	mov	word ptr ds:[DRIVER_PSP], ax	;@09FCE
 	call	IS_KERNEL_INSTALLED	;@09FD1
 	jae	@@1	;@09FD4
 	mov	ax, 1	;@09FD6
@@ -379,9 +387,9 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	mov	ah, 44h	;@0A27A
 	int	21h	;@0A27C
 	pop	dx	;@0A27E
-	cmp	word ptr ds:[323h], 4149h	;@0A27F
+	cmp	word ptr ds:[RESIDENT_SIGNATURE], 4149h	;@0A27F
 	jne	@@3	;@0A285
-	cmp	word ptr ds:[325h], 4842h	;@0A287
+	cmp	word ptr ds:[RESIDENT_SIGNATURE+2], 4842h	;@0A287
 	jne	@@3	;@0A28D
 	jmp	@@4	;@0A28F
 @@3:	stc	;@0A292
@@ -425,9 +433,9 @@ SAVE_DEVICE_LINK:	push	es	;@0A2DB
 	mov	ax, seg DRIVER_HEADER	;@0A2DF
 	mov	ds, ax	;@0A2E2
 	mov	ax, word ptr es:[bx]	;@0A2E4
-	mov	word ptr ds:[50h], ax	;@0A2E7
+	mov	word ptr ds:[DEVICE_LINK], ax	;@0A2E7
 	mov	ax, word ptr es:[bx+2]	;@0A2EA
-	mov	word ptr ds:[52h], ax	;@0A2EE
+	mov	word ptr ds:[DEVICE_LINK+2], ax	;@0A2EE
 	mov	ax, 0	;@0A2F1
 	mov	word ptr es:[bx], ax	;@0A2F4
 	mov	ds, ax	;@0A2F7
@@ -482,8 +490,8 @@ HOOK_INT2F:	push	es	;@0A34C
 	int	21h	;@0A356
 	mov	ax, seg DRIVER_HEADER	;@0A358
 	mov	ds, ax	;@0A35B
-	mov	word ptr ds:[297h], bx	;@0A35D
-	mov	word ptr ds:[299h], es	;@0A361
+	mov	word ptr ds:[SAVED_INT2F], bx	;@0A35D
+	mov	word ptr ds:[SAVED_INT2F+2], es	;@0A361
 	mov	dx, 29Bh	;@0A365
 	mov	ax, 252Fh	;@0A368
 	int	21h	;@0A36B

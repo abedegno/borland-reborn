@@ -1,5 +1,42 @@
 	.286p
 	locals
+; The data this module names, by offset in the segment DS holds at each use (the segment
+; is the second word of each comment). Uses where DS is not known still write numbers.
+BIOS_RESET_JMP_OFFSET	equ	0FFF1h	; BIOS_ROM: Offset operand of the far jump at F000:FFF0, used to find and patch the BIOS reset code.
+COMM_AREA_SEG	equ	90h	; DRIVER_DATA: Segment of the communication area shared with the base.
+KERNEL_IMAGE_SEG	equ	0B8h	; DRIVER_DATA: DOS segment holding the loaded kernel image before it is moved.
+SAVED_INT67	equ	0h	; DRIVER_HEADER: Previous INT 67h vector, kept in the device header's link field.
+VCPI_ENTRY_SELECTOR	equ	4Dh	; DRIVER_PM_DATA: Selector half of the VCPI far entry at 49h in S5FD, nonzero when the driver runs under VCPI.
+SAVED_GDTR	equ	16Fh	; DRIVER_PM_DATA: GDT register saved with sgdt in S5FD before leaving protected mode.
+KERNEL_START_OFF	equ	0B4h	; DRIVER_VARS: Offset of the kernel image's entry, used as the protected-mode jump target.
+KERNEL_IMAGE_SIZE	equ	0BAh	; DRIVER_VARS: Size of the kernel image in paragraphs, a dword.
+EXT_KERNEL_SIZE	equ	0FCh	; DRIVER_VARS: Size in bytes of the kernel's extended memory area, low word or whole dword.
+VCPI_PT_HANDLE	equ	140h	; DRIVER_VARS: EMS handle of the pages holding the page directory and tables.
+VCPI_MEM_HANDLE	equ	142h	; DRIVER_VARS: EMS handle of the pages taken as the kernel's memory under VCPI.
+VCPI_CR3	equ	144h	; DRIVER_VARS: Physical address of the page directory, the CR3 value for VCPI.
+VCPI_PT_START	equ	148h	; DRIVER_VARS: Offset in the page frame of the first page table entry for kernel memory.
+VCPI_FRAME_SEG	equ	14Ah	; DRIVER_VARS: EMS page frame segment where the page tables are mapped.
+VCPI_PT_FREE	equ	14Ch	; DRIVER_VARS: First page table entry left free by the VCPI server (DE01h).
+VCPI_MEM_PAGES	equ	152h	; DRIVER_VARS: Number of 16K EMS pages taken for kernel memory.
+VCPI_MASTER_BASE	equ	154h	; DRIVER_VARS: Master PIC vector base reported by VCPI DE0Ah.
+VCPI_SLAVE_BASE	equ	156h	; DRIVER_VARS: Slave PIC vector base reported by VCPI DE0Ah.
+GDT_ALIAS_DESC	equ	8h	; GDT: GDT entry 8, the GDT alias, whose first six bytes serve as the LGDT operand.
+GDT_SEL30_LIMIT	equ	30h	; GDT: Limit word of GDT entry 30h, set to FFFFh for a flat data segment before the VCPI switch.
+GDT_SEL30_BASE_LO	equ	32h	; GDT: Low base word of GDT entry 30h, set to zero.
+GDT_SEL30_BASE_ACCESS	equ	34h	; GDT: Base bits 16 to 23 and access byte 92h of GDT entry 30h.
+GDT_SEL30_LIMIT_HI	equ	36h	; GDT: Granularity and high limit byte 8Fh plus top base byte of GDT entry 30h, giving a 4 GB segment.
+IDT_ALIAS_DESC	equ	60h	; GDT: GDT entry 60h, the IDT alias, whose first six bytes serve as the LIDT operand.
+IVT_INT_FF_SEGMENT	equ	3FEh	; LOW_MEMORY: Segment word of the INT FFh vector, saved before the reset and restored after it.
+PC98_RESET_SP	equ	404h	; LOW_MEMORY: Stack pointer the PC-98 BIOS resumes with after a CPU reset through port F0h.
+PC98_RESET_SS	equ	406h	; LOW_MEMORY: Stack segment the PC-98 BIOS resumes with after a CPU reset.
+BIOS_RESET_VECTOR_OFF	equ	467h	; LOW_MEMORY: Offset of the BIOS resume address at 0040:0067 used after a CMOS shutdown reset.
+BIOS_RESET_VECTOR_SEG	equ	469h	; LOW_MEMORY: Segment of the BIOS resume address at 0040:0069 used after a CMOS shutdown reset.
+MD_RESET_SP	equ	43Ch	; MACHINE_DATA: Stack pointer kept across the processor reset, read back as MACHINE_DATA+50.
+MD_RESET_CODE_0	equ	440h	; MACHINE_DATA: First word of the BIOS reset code saved before patching, restored from MACHINE_DATA+54.
+MD_RESET_CODE_2	equ	442h	; MACHINE_DATA: Second word of the saved BIOS reset code, MACHINE_DATA+56.
+MD_RESET_CODE_4	equ	444h	; MACHINE_DATA: Third word of the saved BIOS reset code, MACHINE_DATA+58.
+MD_SAVED_IRQ_MASKS	equ	446h	; MACHINE_DATA: Both interrupt controller masks saved by SAVE_IRQ_MASKS, MACHINE_DATA+60.
+
 S000	segment byte public 'CODE'
 S000	ends
 S50A	segment para public 'CODE'
@@ -180,7 +217,7 @@ LINEAR_TO_BUFFER:	push	es	;@04992
 	push	bp	;@04997
 	mov	bp, sp	;@04998
 	sub	sp, 8	;@0499A
-	mov	es, word ptr ds:[90h]	;@0499D
+	mov	es, word ptr ds:[COMM_AREA_SEG]	;@0499D
 	push	ax	;@049A1
 	push	bx	;@049A2
 	push	ds	;@049A3
@@ -450,8 +487,8 @@ CALL_PROTECTED:	pusha	;@04B8F
 	je	@@3	;@04BD5
 	mov	al, 30h	;@04BD7
 	out	20h, al	;@04BD9
-@@3:	lgdt	fword ptr ds:[8]	;@04BDB
-	lidt	fword ptr ds:[60h]	;@04BE0
+@@3:	lgdt	fword ptr ds:[GDT_ALIAS_DESC]	;@04BDB
+	lidt	fword ptr ds:[IDT_ALIAS_DESC]	;@04BE0
 	smsw	ax	;@04BE5
 	or	ax, 3	;@04BE8
 	lmsw	ax	;@04BEB
@@ -475,7 +512,7 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	je	@@1	;@04C16
 	call	near ptr $+3A4h	; to SWITCH_STACK	;@04C18
 @@1:	.386p	;@04C1B
-	mov	eax, dword ptr ds:[144h]
+	mov	eax, dword ptr ds:[VCPI_CR3]
 	.286p
 	.386p
 	mov	dword ptr [bp], eax	;@04C1F
@@ -574,7 +611,7 @@ A20_INIT:	push	ax	;@04CAF
 	mov	di, 4C9Bh	;@04CBF
 	cld	;@04CC2
 	rep movsb	;@04CC3
-	mov	es, word ptr ds:[90h]	;@04CC5
+	mov	es, word ptr ds:[COMM_AREA_SEG]	;@04CC5
 	cmp	word ptr es:[4Dh], 0	;@04CC9
 	je	@@1	;@04CCF
 	mov	byte ptr cs:A20_METHODS, 7	;@04CD1
@@ -901,7 +938,7 @@ BUILD_DESCRIPTORS:	push	ax	;@050D8
 	mov	word ptr es:[41h], bx	;@05121
 	mov	word ptr es:[43h], ax	;@05126
 	xor	ax, ax	;@0512A
-	mov	bx, word ptr ds:[0B8h]	;@0512C
+	mov	bx, word ptr ds:[KERNEL_IMAGE_SEG]	;@0512C
 	push	cx	;@05130
 	mov	cl, 4	;@05131
 	call	SHL_32_C	;@05133
@@ -1324,8 +1361,8 @@ MACHINE_INIT:	push	ax	;@054E8
 	.286p
 	mov	bx, 23Dh	;@055D7
 	sidt	fword ptr [bx]	;@055DA
-	sgdt	fword ptr ds:[16Fh]	;@055DD
-	cmp	word ptr ds:[4Dh], 0	;@055E2
+	sgdt	fword ptr ds:[SAVED_GDTR]	;@055DD
+	cmp	word ptr ds:[VCPI_ENTRY_SELECTOR], 0	;@055E2
 	je	@@12	;@055E7
 	jmp	SHUTDOWN_RESET	;@055E9
 @@12:	test	word ptr cs:MACHINE_DATA+37, 60h	;@055EC
@@ -1362,15 +1399,15 @@ LOAD_GDT:	nop	;@05610
 SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	mov	ds, ax	;@0562F
 	.386p
-	push	dword ptr ds:[30h]	;@05631
+	push	dword ptr ds:[GDT_SEL30_LIMIT]	;@05631
 	.286p
 	.386p
-	push	dword ptr ds:[34h]	;@05636
+	push	dword ptr ds:[GDT_SEL30_BASE_ACCESS]	;@05636
 	.286p
-	mov	word ptr ds:[30h], 0FFFFh	;@0563B
-	mov	word ptr ds:[32h], 0	;@05641
-	mov	word ptr ds:[34h], 9200h	;@05647
-	mov	word ptr ds:[36h], 8Fh	;@0564D
+	mov	word ptr ds:[GDT_SEL30_LIMIT], 0FFFFh	;@0563B
+	mov	word ptr ds:[GDT_SEL30_BASE_LO], 0	;@05641
+	mov	word ptr ds:[GDT_SEL30_BASE_ACCESS], 9200h	;@05647
+	mov	word ptr ds:[GDT_SEL30_LIMIT_HI], 8Fh	;@0564D
 	mov	ax, 30h	;@05653
 	mov	ds, ax	;@05656
 	mov	ax, sp	;@05658
@@ -1398,10 +1435,10 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	mov	ax, 0DE0Ch	;@05686
 	db	66h, 26h, 0FFh, 1Eh, 49h, 0	; .386p  call word ptr es:[49h]  .286p	;@05689
 	.386p
-	pop	dword ptr ds:[34h]	;@0568F
+	pop	dword ptr ds:[GDT_SEL30_BASE_ACCESS]	;@0568F
 	.286p
 	.386p
-	pop	dword ptr ds:[30h]	;@05694
+	pop	dword ptr ds:[GDT_SEL30_LIMIT]	;@05694
 	.286p
 	db	0B8h	;@05699
 	dw	seg S5FD_START
@@ -1418,8 +1455,8 @@ SHUTDOWN_RETURN:	in	al, 35h	;@0569F
 	mov	ax, 98h	;@056B1
 	mov	ds, ax	;@056B4
 	mov	ax, seg S8EF_START	;@056B6
-	mov	word ptr ds:[406h], ax	;@056B9
-	mov	word ptr ds:[404h], sp	;@056BC
+	mov	word ptr ds:[PC98_RESET_SS], ax	;@056B9
+	mov	word ptr ds:[PC98_RESET_SP], sp	;@056BC
 	cli	;@056C0
 	out	50h, al	;@056C1
 	mov	al, 0	;@056C3
@@ -1434,14 +1471,14 @@ SHUTDOWN_RESET_2:	pusha	;@056CF
 	mov	ax, 120h	;@056D0
 	mov	ds, ax	;@056D3
 	mov	es, ax	;@056D5
-	mov	word ptr ds:[43Ch], sp	;@056D7
+	mov	word ptr ds:[MD_RESET_SP], sp	;@056D7
 	mov	ax, 98h	;@056DB
 	mov	ds, ax	;@056DE
-	mov	ax, word ptr ds:[3FEh]	;@056E0
+	mov	ax, word ptr ds:[IVT_INT_FF_SEGMENT]	;@056E0
 	mov	word ptr es:[43Eh], ax	;@056E3
 	mov	ax, seg SHL_32_C	;@056E7
-	mov	word ptr ds:[469h], ax	;@056EA
-	mov	word ptr ds:[467h], 672h	;@056ED
+	mov	word ptr ds:[BIOS_RESET_VECTOR_SEG], ax	;@056EA
+	mov	word ptr ds:[BIOS_RESET_VECTOR_OFF], 672h	;@056ED
 	mov	al, 8Fh	;@056F3
 	out	70h, al	;@056F5
 	jmp	short @@1	;@056F7
@@ -1465,7 +1502,7 @@ SHUTDOWN_RESET_2:	pusha	;@056CF
 	xor	ax, ax	;@0571E
 	mov	ds, ax	;@05720
 	mov	ax, word ptr cs:MACHINE_DATA+52	;@05722
-	mov	word ptr ds:[3FEh], ax	;@05726
+	mov	word ptr ds:[IVT_INT_FF_SEGMENT], ax	;@05726
 	popa	;@05729
 	ret	;@0572A
 SHUTDOWN_RESET_3:	pushf	;@0572B
@@ -1477,8 +1514,8 @@ SHUTDOWN_RESET_3:	pushf	;@0572B
 	mov	ax, 98h	;@05737
 	mov	ds, ax	;@0573A
 	mov	ax, seg S8EF_START	;@0573C
-	mov	word ptr ds:[469h], ax	;@0573F
-	mov	word ptr ds:[467h], sp	;@05742
+	mov	word ptr ds:[BIOS_RESET_VECTOR_SEG], ax	;@0573F
+	mov	word ptr ds:[BIOS_RESET_VECTOR_OFF], sp	;@05742
 	mov	al, 8Fh	;@05746
 	out	70h, al	;@05748
 	jmp	short @@1	;@0574A
@@ -1507,8 +1544,8 @@ SHUTDOWN_RESET_4:	pushf	;@05768
 	mov	ax, 98h	;@05775
 	mov	ds, ax	;@05778
 	mov	ax, seg S8EF_START	;@0577A
-	mov	word ptr ds:[469h], ax	;@0577D
-	mov	word ptr ds:[467h], sp	;@05780
+	mov	word ptr ds:[BIOS_RESET_VECTOR_SEG], ax	;@0577D
+	mov	word ptr ds:[BIOS_RESET_VECTOR_OFF], sp	;@05780
 	mov	al, 8Fh	;@05784
 	out	70h, al	;@05786
 	jmp	short @@1	;@05788
@@ -1537,15 +1574,15 @@ CMOS_SHUTDOWN:	cli	;@057A6
 	mov	ds, ax	;@057B4
 	mov	ax, 0C8h	;@057B6
 	mov	es, ax	;@057B9
-	mov	di, word ptr ds:[0FFF1h]	;@057BB
+	mov	di, word ptr ds:[BIOS_RESET_JMP_OFFSET]	;@057BB
 	mov	ax, 120h	;@057BF
 	mov	ds, ax	;@057C2
 	mov	ax, word ptr es:[di]	;@057C4
-	mov	word ptr ds:[440h], ax	;@057C7
+	mov	word ptr ds:[MD_RESET_CODE_0], ax	;@057C7
 	mov	ax, word ptr es:[di+2]	;@057CA
-	mov	word ptr ds:[442h], ax	;@057CE
+	mov	word ptr ds:[MD_RESET_CODE_2], ax	;@057CE
 	mov	ax, word ptr es:[di+4]	;@057D1
-	mov	word ptr ds:[444h], ax	;@057D5
+	mov	word ptr ds:[MD_RESET_CODE_4], ax	;@057D5
 	mov	ax, 0C0h	;@057D8
 	mov	ds, ax	;@057DB
 	mov	byte ptr es:[di], 0EAh	;@057DD
@@ -1558,7 +1595,7 @@ CMOS_SHUTDOWN:	cli	;@057A6
 	mov	ax, word ptr ds:[0E000h]	;@057F7
 	mov	ax, 120h	;@057FA
 	mov	ds, ax	;@057FD
-	mov	word ptr ds:[43Ch], sp	;@057FF
+	mov	word ptr ds:[MD_RESET_SP], sp	;@057FF
 	mov	bx, 420h	;@05803
 	lidt	fword ptr cs:[bx]	;@05806
 	int	3	;@0580A
@@ -1572,7 +1609,7 @@ CMOS_SHUTDOWN:	cli	;@057A6
 	mov	ds, ax	;@0581C
 	mov	ax, 7000h	;@0581E
 	mov	es, ax	;@05821
-	mov	di, word ptr ds:[0FFF1h]	;@05823
+	mov	di, word ptr ds:[BIOS_RESET_JMP_OFFSET]	;@05823
 	mov	ax, word ptr cs:MACHINE_DATA+58	;@05827
 	mov	word ptr es:[di+4], ax	;@0582B
 	mov	ax, word ptr cs:MACHINE_DATA+56	;@0582F
@@ -1593,7 +1630,7 @@ SAVE_IRQ_MASKS:	push	bx	;@05849
 	mov	bx, 120h	;@0584B
 	mov	ds, bx	;@0584E
 	call	GET_IRQ_MASKS	;@05850
-	mov	word ptr ds:[446h], bx	;@05853
+	mov	word ptr ds:[MD_SAVED_IRQ_MASKS], bx	;@05853
 	pop	ds	;@05857
 	pop	bx	;@05858
 	ret	;@05859
@@ -1639,10 +1676,10 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	mov	ds, ax	;@0B753
 	mov	ax, 0DE0Ah	;@0B755
 	int	67h	;@0B758
-	mov	word ptr ds:[154h], bx	;@0B75A
-	mov	word ptr ds:[156h], cx	;@0B75E
+	mov	word ptr ds:[VCPI_MASTER_BASE], bx	;@0B75A
+	mov	word ptr ds:[VCPI_SLAVE_BASE], cx	;@0B75E
 	.386p
-	mov	eax, dword ptr ds:[144h]	;@0B762
+	mov	eax, dword ptr ds:[VCPI_CR3]	;@0B762
 	.286p
 	.386p
 	mov	dword ptr cs:VCPI_DATA, eax	;@0B766
@@ -1675,7 +1712,7 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	mov	word ptr cs:VCPI_DATA+14, 140h	;@0B79E
 	mov	ax, seg S589_START	;@0B7A5
 	mov	ds, ax	;@0B7A8
-	mov	ax, word ptr ds:[0B4h]	;@0B7AA
+	mov	ax, word ptr ds:[KERNEL_START_OFF]	;@0B7AA
 	mov	word ptr cs:VCPI_DATA+16, ax	;@0B7AD
 	mov	word ptr cs:VCPI_DATA+18, 0	;@0B7B1
 	mov	ax, 20h	;@0B7B8
@@ -1763,7 +1800,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	mov	al, 1	;@0B85F
 	mov	ah, 4Ch	;@0B861
 	int	21h	;@0B863
-@@2:	mov	word ptr ds:[140h], dx	;@0B865
+@@2:	mov	word ptr ds:[VCPI_PT_HANDLE], dx	;@0B865
 	xor	al, al	;@0B869
 	xor	bx, bx	;@0B86B
 @@3:	cmp	cx, 0	;@0B86D
@@ -1791,7 +1828,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	int	67h	;@0B897
 	and	dx, 0F000h	;@0B899
 	.386p
-	mov	dword ptr ds:[144h], edx	;@0B89D
+	mov	dword ptr ds:[VCPI_CR3], edx	;@0B89D
 	.286p
 	inc	cx	;@0B8A2
 	mov	si, 0	;@0B8A3
@@ -1809,8 +1846,8 @@ VCPI_INIT:	push	si	;@0B7DD
 	inc	cx	;@0B8C2
 	jmp	@@5	;@0B8C3
 @@6:	mov	di, 1000h	;@0B8C5
-	mov	word ptr ds:[14Ah], es	;@0B8C8
-	mov	word ptr ds:[148h], di	;@0B8CC
+	mov	word ptr ds:[VCPI_FRAME_SEG], es	;@0B8C8
+	mov	word ptr ds:[VCPI_PT_START], di	;@0B8CC
 	mov	ax, seg S5AD_START	;@0B8D0
 	mov	ds, ax	;@0B8D3
 	mov	si, 128h	;@0B8D5
@@ -1823,9 +1860,9 @@ VCPI_INIT:	push	si	;@0B7DD
 	.286p
 	mov	ax, seg S589_START	;@0B8E8
 	mov	ds, ax	;@0B8EB
-	mov	word ptr ds:[14Ch], di	;@0B8ED
+	mov	word ptr ds:[VCPI_PT_FREE], di	;@0B8ED
 	.386p
-	mov	eax, dword ptr ds:[144h]	;@0B8F1
+	mov	eax, dword ptr ds:[VCPI_CR3]	;@0B8F1
 	.286p
 	.386p
 	mov	dword ptr es:[16Bh], eax	;@0B8F5
@@ -1835,7 +1872,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	push	dx	;@0B8FE
 	push	cx	;@0B8FF
 	push	bx	;@0B900
-	mov	dx, word ptr ds:[142h]	;@0B901
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0B901
 	mov	bx, 0FFFFh	;@0B905
 	mov	al, 0	;@0B908
 	mov	ah, 44h	;@0B90A
@@ -1844,7 +1881,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	pop	cx	;@0B90F
 	push	cx	;@0B910
 	push	bx	;@0B911
-	mov	dx, word ptr ds:[142h]	;@0B912
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0B912
 	mov	bx, 0FFFFh	;@0B916
 	mov	al, 1	;@0B919
 	mov	ah, 44h	;@0B91B
@@ -1853,7 +1890,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	pop	cx	;@0B920
 	push	cx	;@0B921
 	push	bx	;@0B922
-	mov	dx, word ptr ds:[142h]	;@0B923
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0B923
 	mov	bx, 0FFFFh	;@0B927
 	mov	al, 2	;@0B92A
 	mov	ah, 44h	;@0B92C
@@ -1862,7 +1899,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	pop	cx	;@0B931
 	push	cx	;@0B932
 	push	bx	;@0B933
-	mov	dx, word ptr ds:[142h]	;@0B934
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0B934
 	mov	bx, 0FFFFh	;@0B938
 	mov	al, 3	;@0B93B
 	mov	ah, 44h	;@0B93D
@@ -1895,7 +1932,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	xor	ebx, ebx	;@0B963
 	.286p
 	mov	bx, di	;@0B966
-	sub	bx, word ptr ds:[148h]	;@0B968
+	sub	bx, word ptr ds:[VCPI_PT_START]	;@0B968
 	.386p
 	shl	ebx, 0Ah	;@0B96C
 	.286p
@@ -1903,7 +1940,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	mov	dword ptr [bp-4], ebx	;@0B970
 	.286p
 	.386p
-	mov	ebx, dword ptr ds:[0FCh]	;@0B974
+	mov	ebx, dword ptr ds:[EXT_KERNEL_SIZE]	;@0B974
 	.286p
 	.386p
 	shr	ebx, 0Eh	;@0B979
@@ -1945,12 +1982,12 @@ VCPI_INIT:	push	si	;@0B7DD
 	int	67h	;@0B9D0
 	cmp	ah, 0	;@0B9D2
 	jne	@@10	;@0B9D5
-	mov	word ptr ds:[142h], dx	;@0B9D7
-	mov	es, word ptr ds:[14Ah]	;@0B9DB
+	mov	word ptr ds:[VCPI_MEM_HANDLE], dx	;@0B9D7
+	mov	es, word ptr ds:[VCPI_FRAME_SEG]	;@0B9DB
 	mov	ax, es	;@0B9DF
 	add	ah, 8	;@0B9E1
 	mov	byte ptr [bp-0Ah], ah	;@0B9E4
-	mov	word ptr ds:[152h], cx	;@0B9E7
+	mov	word ptr ds:[VCPI_MEM_PAGES], cx	;@0B9E7
 	.386p
 	shl	ecx, 0Eh	;@0B9EB
 	.286p
@@ -1961,19 +1998,19 @@ VCPI_INIT:	push	si	;@0B7DD
 	xor	si, si	;@0B9F5
 	push	cx	;@0B9F7
 	push	bx	;@0B9F8
-	mov	dx, word ptr ds:[140h]	;@0B9F9
+	mov	dx, word ptr ds:[VCPI_PT_HANDLE]	;@0B9F9
 	mov	bx, cx	;@0B9FD
 	mov	al, 0	;@0B9FF
 	mov	ah, 44h	;@0BA01
 	int	67h	;@0BA03
 	pop	bx	;@0BA05
 	pop	cx	;@0BA06
-@@12:	cmp	si, word ptr ds:[152h]	;@0BA07
+@@12:	cmp	si, word ptr ds:[VCPI_MEM_PAGES]	;@0BA07
 	jae	@@15	;@0BA0B
 	push	ax	;@0BA0D
 	push	cx	;@0BA0E
 	push	bx	;@0BA0F
-	mov	dx, word ptr ds:[142h]	;@0BA10
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BA10
 	mov	bx, si	;@0BA14
 	mov	al, 2	;@0BA16
 	mov	ah, 44h	;@0BA18
@@ -2002,7 +2039,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	inc	cx	;@0BA45
 	push	cx	;@0BA46
 	push	bx	;@0BA47
-	mov	dx, word ptr ds:[140h]	;@0BA48
+	mov	dx, word ptr ds:[VCPI_PT_HANDLE]	;@0BA48
 	mov	bx, cx	;@0BA4C
 	mov	al, 0	;@0BA4E
 	mov	ah, 44h	;@0BA50
@@ -2038,14 +2075,14 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	sub	sp, 2	;@0BA7D
 	mov	ax, seg S589_START	;@0BA80
 	mov	ds, ax	;@0BA83
-	mov	es, word ptr ds:[14Ah]	;@0BA85
+	mov	es, word ptr ds:[VCPI_FRAME_SEG]	;@0BA85
 	.386p
-	mov	eax, dword ptr ds:[0BAh]	;@0BA89
+	mov	eax, dword ptr ds:[KERNEL_IMAGE_SIZE]	;@0BA89
 	.286p
 	.386p
 	shl	eax, 3	;@0BA8D
 	.286p
-	mov	bx, word ptr ds:[0B8h]	;@0BA91
+	mov	bx, word ptr ds:[KERNEL_IMAGE_SEG]	;@0BA91
 	mov	word ptr [bp-2], bx	;@0BA95
 	.386p
 	xor	ecx, ecx	;@0BA98
@@ -2060,7 +2097,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	push	ax	;@0BAA3
 	push	cx	;@0BAA4
 	push	bx	;@0BAA5
-	mov	dx, word ptr ds:[142h]	;@0BAA6
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BAA6
 	mov	bx, cx	;@0BAAA
 	mov	al, 0	;@0BAAC
 	mov	ah, 44h	;@0BAAE
@@ -2070,7 +2107,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	inc	cx	;@0BAB4
 	push	cx	;@0BAB5
 	push	bx	;@0BAB6
-	mov	dx, word ptr ds:[142h]	;@0BAB7
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BAB7
 	mov	bx, cx	;@0BABB
 	mov	al, 1	;@0BABD
 	mov	ah, 44h	;@0BABF
@@ -2080,7 +2117,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	inc	cx	;@0BAC5
 	push	cx	;@0BAC6
 	push	bx	;@0BAC7
-	mov	dx, word ptr ds:[142h]	;@0BAC8
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BAC8
 	mov	bx, cx	;@0BACC
 	mov	al, 2	;@0BACE
 	mov	ah, 44h	;@0BAD0
@@ -2090,7 +2127,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	inc	cx	;@0BAD6
 	push	cx	;@0BAD7
 	push	bx	;@0BAD8
-	mov	dx, word ptr ds:[142h]	;@0BAD9
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BAD9
 	mov	bx, cx	;@0BADD
 	mov	al, 3	;@0BADF
 	mov	ah, 44h	;@0BAE1
@@ -2123,7 +2160,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	jmp	@@1	;@0BB0E
 @@4:	push	cx	;@0BB10
 	push	bx	;@0BB11
-	mov	dx, word ptr ds:[142h]	;@0BB12
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BB12
 	mov	bx, 0FFFFh	;@0BB16
 	mov	al, 0	;@0BB19
 	mov	ah, 44h	;@0BB1B
@@ -2132,7 +2169,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	pop	cx	;@0BB20
 	push	cx	;@0BB21
 	push	bx	;@0BB22
-	mov	dx, word ptr ds:[142h]	;@0BB23
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BB23
 	mov	bx, 0FFFFh	;@0BB27
 	mov	al, 1	;@0BB2A
 	mov	ah, 44h	;@0BB2C
@@ -2141,7 +2178,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	pop	cx	;@0BB31
 	push	cx	;@0BB32
 	push	bx	;@0BB33
-	mov	dx, word ptr ds:[142h]	;@0BB34
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BB34
 	mov	bx, 0FFFFh	;@0BB38
 	mov	al, 2	;@0BB3B
 	mov	ah, 44h	;@0BB3D
@@ -2150,7 +2187,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	pop	cx	;@0BB42
 	push	cx	;@0BB43
 	push	bx	;@0BB44
-	mov	dx, word ptr ds:[142h]	;@0BB45
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@0BB45
 	mov	bx, 0FFFFh	;@0BB49
 	mov	al, 3	;@0BB4C
 	mov	ah, 44h	;@0BB4E
@@ -2181,7 +2218,7 @@ HOOK_EMM_VECTOR:	push	ax	;@0BB60
 	int	21h	;@0BB6A
 	mov	ax, seg DRIVER_HEADER	;@0BB6C
 	mov	ds, ax	;@0BB6F
-	mov	word ptr ds:[0], bx	;@0BB71
+	mov	word ptr ds:[SAVED_INT67], bx	;@0BB71
 	mov	word ptr ds:[2], es	;@0BB75
 	mov	ax, seg DRIVER_HEADER	;@0BB79
 	mov	ds, ax	;@0BB7C
