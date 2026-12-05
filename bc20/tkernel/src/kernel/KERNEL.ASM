@@ -152,133 +152,271 @@ K000	ends
 
 K001	segment para public 'CODE'
 	assume	cs:K001
-	db	84h, 3Ah, 20h, 0, 0, 0E6h, 0, 0, 92h, 3Ah, 20h, 0, 0, 0E6h, 0, 0	;@00010
-	db	0D0h, 39h, 20h, 0, 0, 0E6h, 0, 0, 0AEh, 3Ah, 20h, 0, 0, 0E6h, 0, 0
-	db	0BCh, 3Ah, 20h, 0, 0, 0E6h, 0, 0, 0CAh, 3Ah, 20h, 0, 0, 0E6h, 0, 0
-	db	1Dh, 3Bh, 20h, 0, 0, 0E6h, 0, 0, 0F0h, 38h, 20h, 0, 0, 0E6h, 0, 0
-	db	'9; ', 0, 0, 0E6h, 0, 0, 'X; ', 0, 0, 0E6h, 0, 0, 0AAh, 3Bh, 20h, 0
-	db	0, 0E6h, 0, 0, 0C9h, 3Bh, 20h, 0, 0, 0E6h, 0, 0, 0E8h, 3Bh, 20h, 0
-	db	0, 0E6h, 0, 0, '`W ', 0, 0, 0E6h, 0, 0, 7, 3Ch, 20h, 0, 0, 0E6h
-	db	0, 0, 3Ch, 0, 0, 1, 0, 0E6h, 0, 0, ']5 ', 0, 0, 0E6h, 0, 0
-	db	1Bh, 86h, 20h, 0, 0, 0E6h, 0, 0, 60h, 85h, 20h, 0, 0, 0E6h, 0, 0
-	db	0A0h, 89h, 20h, 0, 0, 0E6h, 0, 0, 60h, 86h, 20h, 0, 0, 0E6h, 0, 0
-	db	30h, 90h, 20h, 0, 0, 0E6h, 0, 0, 7Ah, 85h, 20h, 0, 0, 0E6h, 0, 0
-	db	0Bh, 86h, 20h, 0, 0, 0E6h, 0, 0, 60h, 0, 0, 1, 0, 0E6h, 0, 0
-	db	64h, 0, 0, 1, 0, 0E6h, 0, 0, 80h, 86h, 20h, 0, 0, 0E6h, 0, 0
-	db	0A0h, 3Ah, 20h, 0, 0, 0E6h, 0, 0, 94h, 88h, 20h, 0, 0, 0E6h, 0, 0
-	db	74h, 0, 0, 1, 0, 0E6h, 0, 0, 78h, 0, 0, 1, 0, 0E6h, 0, 0
-	db	7Ch, 0, 0, 1, 0, 0E6h, 0, 0, 60h, 3Ch, 0A0h, 0, 0, 0E6h, 0, 0
-	db	0D1h, 3Ch, 20h, 0, 0, 0E6h, 0, 0, 88h, 0, 0, 1, 0, 0E6h, 0, 0
-	db	'`< ', 0, 0, 0E6h, 0, 0, 90h, 0, 0, 1, 0, 0E6h, 0, 0, 0EFh, 8Bh
-	db	20h, 0, 0, 0E6h, 0, 0, 98h, 0, 0, 1, 0, 0E6h, 0, 0, 9Ch, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0A0h, 0, 0, 1, 0, 0E6h, 0, 0, 0A4h, 0
-	db	0, 1, 0, 0E6h, 0, 0, 70h, 86h, 20h, 0, 0, 0E6h, 0, 0, 0ACh, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0B0h, 0, 0, 1, 0, 0E6h, 0, 0, 0B4h, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0B8h, 0, 0, 1, 0, 0E6h, 0, 0, 6Eh, 89h
-	db	20h, 0, 0, 0E6h, 0, 0, 0C0h, 0, 0, 1, 0, 0E6h, 0, 0, 0C4h, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0C8h, 0, 0, 1, 0, 0E6h, 0, 0, 0Ah, 87h
-	db	20h, 0, 0, 0E6h, 0, 0, 0D0h, 0, 0, 1, 0, 0E6h, 0, 0, 0D4h, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0D8h, 0, 0, 1, 0, 0E6h, 0, 0, 0DCh, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0E0h, 0, 0, 1, 0, 0E6h, 0, 0, 0E4h, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0E8h, 0, 0, 1, 0, 0E6h, 0, 0, 0ECh, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0F0h, 0, 0, 1, 0, 0E6h, 0, 0, 0F4h, 0
-	db	0, 1, 0, 0E6h, 0, 0, 0F8h, 0, 0, 1, 0, 0E6h, 0, 0, 0FCh, 0
-	db	0, 1, 0, 0E6h, 0, 0, '4< ', 0, 0, 0E6h, 0, 0, 'C< ', 0, 0, 0E6h
-	db	0, 0, 'G5 ', 0, 0, 0E6h, 0, 0, 0Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	10h, 1, 0, 1, 0, 0E6h, 0, 0, 14h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	18h, 1, 0, 1, 0, 0E6h, 0, 0, 1Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	20h, 1, 0, 1, 0, 0E6h, 0, 0, 24h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	28h, 1, 0, 1, 0, 0E6h, 0, 0, 2Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	30h, 1, 0, 1, 0, 0E6h, 0, 0, 34h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	38h, 1, 0, 1, 0, 0E6h, 0, 0, 3Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	40h, 1, 0, 1, 0, 0E6h, 0, 0, 44h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	48h, 1, 0, 1, 0, 0E6h, 0, 0, 4Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	50h, 1, 0, 1, 0, 0E6h, 0, 0, 54h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	58h, 1, 0, 1, 0, 0E6h, 0, 0, 5Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	60h, 1, 0, 1, 0, 0E6h, 0, 0, 64h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	68h, 1, 0, 1, 0, 0E6h, 0, 0, 6Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	70h, 1, 0, 1, 0, 0E6h, 0, 0, 74h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	78h, 1, 0, 1, 0, 0E6h, 0, 0, 7Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	80h, 1, 0, 1, 0, 0E6h, 0, 0, 84h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	88h, 1, 0, 1, 0, 0E6h, 0, 0, 8Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	90h, 1, 0, 1, 0, 0E6h, 0, 0, 94h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	98h, 1, 0, 1, 0, 0E6h, 0, 0, 9Ch, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0A0h, 1, 0, 1, 0, 0E6h, 0, 0, 0A4h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0A8h, 1, 0, 1, 0, 0E6h, 0, 0, 0ACh, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0B0h, 1, 0, 1, 0, 0E6h, 0, 0, 0B4h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0B8h, 1, 0, 1, 0, 0E6h, 0, 0, 0BCh, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0C0h, 1, 0, 1, 0, 0E6h, 0, 0, 0C4h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0C8h, 1, 0, 1, 0, 0E6h, 0, 0, 0CCh, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0D0h, 1, 0, 1, 0, 0E6h, 0, 0, 0D4h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0D8h, 1, 0, 1, 0, 0E6h, 0, 0, 0DCh, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0E0h, 1, 0, 1, 0, 0E6h, 0, 0, 0E4h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0E8h, 1, 0, 1, 0, 0E6h, 0, 0, 0ECh, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0F0h, 1, 0, 1, 0, 0E6h, 0, 0, 0F4h, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0F8h, 1, 0, 1, 0, 0E6h, 0, 0, 0FCh, 1, 0, 1, 0, 0E6h, 0, 0
-	db	0, 2, 0, 1, 0, 0E6h, 0, 0, 4, 2, 0, 1, 0, 0E6h, 0, 0
-	db	8, 2, 0, 1, 0, 0E6h, 0, 0, 0Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	10h, 2, 0, 1, 0, 0E6h, 0, 0, 14h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	18h, 2, 0, 1, 0, 0E6h, 0, 0, 1Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	20h, 2, 0, 1, 0, 0E6h, 0, 0, 24h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	28h, 2, 0, 1, 0, 0E6h, 0, 0, 2Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	30h, 2, 0, 1, 0, 0E6h, 0, 0, 34h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	38h, 2, 0, 1, 0, 0E6h, 0, 0, 3Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	40h, 2, 0, 1, 0, 0E6h, 0, 0, 44h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	48h, 2, 0, 1, 0, 0E6h, 0, 0, 4Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	50h, 2, 0, 1, 0, 0E6h, 0, 0, 54h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	58h, 2, 0, 1, 0, 0E6h, 0, 0, 5Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	60h, 2, 0, 1, 0, 0E6h, 0, 0, 64h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	68h, 2, 0, 1, 0, 0E6h, 0, 0, 6Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	70h, 2, 0, 1, 0, 0E6h, 0, 0, 74h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	78h, 2, 0, 1, 0, 0E6h, 0, 0, 7Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	80h, 2, 0, 1, 0, 0E6h, 0, 0, 84h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	88h, 2, 0, 1, 0, 0E6h, 0, 0, 8Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	90h, 2, 0, 1, 0, 0E6h, 0, 0, 94h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	98h, 2, 0, 1, 0, 0E6h, 0, 0, 9Ch, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0A0h, 2, 0, 1, 0, 0E6h, 0, 0, 0A4h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0A8h, 2, 0, 1, 0, 0E6h, 0, 0, 0ACh, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0B0h, 2, 0, 1, 0, 0E6h, 0, 0, 0B4h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0B8h, 2, 0, 1, 0, 0E6h, 0, 0, 0BCh, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0C0h, 2, 0, 1, 0, 0E6h, 0, 0, 0C4h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0C8h, 2, 0, 1, 0, 0E6h, 0, 0, 0CCh, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0D0h, 2, 0, 1, 0, 0E6h, 0, 0, 0D4h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0D8h, 2, 0, 1, 0, 0E6h, 0, 0, 0DCh, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0E0h, 2, 0, 1, 0, 0E6h, 0, 0, 0E4h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0E8h, 2, 0, 1, 0, 0E6h, 0, 0, 0ECh, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0F0h, 2, 0, 1, 0, 0E6h, 0, 0, 0F4h, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0F8h, 2, 0, 1, 0, 0E6h, 0, 0, 0FCh, 2, 0, 1, 0, 0E6h, 0, 0
-	db	0, 3, 0, 1, 0, 0E6h, 0, 0, 4, 3, 0, 1, 0, 0E6h, 0, 0
-	db	8, 3, 0, 1, 0, 0E6h, 0, 0, 0Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	10h, 3, 0, 1, 0, 0E6h, 0, 0, 14h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	18h, 3, 0, 1, 0, 0E6h, 0, 0, 1Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	20h, 3, 0, 1, 0, 0E6h, 0, 0, 24h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	28h, 3, 0, 1, 0, 0E6h, 0, 0, 2Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	30h, 3, 0, 1, 0, 0E6h, 0, 0, 34h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	38h, 3, 0, 1, 0, 0E6h, 0, 0, 3Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	40h, 3, 0, 1, 0, 0E6h, 0, 0, 44h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	48h, 3, 0, 1, 0, 0E6h, 0, 0, 4Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	50h, 3, 0, 1, 0, 0E6h, 0, 0, 54h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	58h, 3, 0, 1, 0, 0E6h, 0, 0, 5Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	60h, 3, 0, 1, 0, 0E6h, 0, 0, 64h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	68h, 3, 0, 1, 0, 0E6h, 0, 0, 6Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	70h, 3, 0, 1, 0, 0E6h, 0, 0, 74h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	78h, 3, 0, 1, 0, 0E6h, 0, 0, 7Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	80h, 3, 0, 1, 0, 0E6h, 0, 0, 84h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	88h, 3, 0, 1, 0, 0E6h, 0, 0, 8Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	90h, 3, 0, 1, 0, 0E6h, 0, 0, 94h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	98h, 3, 0, 1, 0, 0E6h, 0, 0, 9Ch, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0A0h, 3, 0, 1, 0, 0E6h, 0, 0, 0A4h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0A8h, 3, 0, 1, 0, 0E6h, 0, 0, 0ACh, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0B0h, 3, 0, 1, 0, 0E6h, 0, 0, 0B4h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0B8h, 3, 0, 1, 0, 0E6h, 0, 0, 0BCh, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0C0h, 3, 0, 1, 0, 0E6h, 0, 0, 0C4h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0C8h, 3, 0, 1, 0, 0E6h, 0, 0, 0CCh, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0D0h, 3, 0, 1, 0, 0E6h, 0, 0, 0D4h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0D8h, 3, 0, 1, 0, 0E6h, 0, 0, 0DCh, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0E0h, 3, 0, 1, 0, 0E6h, 0, 0, 0E4h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0E8h, 3, 0, 1, 0, 0E6h, 0, 0, 0ECh, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0F0h, 3, 0, 1, 0, 0E6h, 0, 0, 0F4h, 3, 0, 1, 0, 0E6h, 0, 0
-	db	0F8h, 3, 0, 1, 0, 0E6h, 0, 0, 0FCh, 3, 0, 1, 0, 0E6h, 0, 0
+; The interrupt descriptor table: a gate for each interrupt (access E6h: a present 286
+; interrupt gate, DPL 3), to a handler in the kernel's code (selector 20h) or to its entry in
+; INT_STUBS (selector 100h).
+GATE	macro	offs, sel
+	dw	offs, sel
+	db	0, 0E6h
+	dw	0
+	endm
+IDT	label	word
+	GATE	<offset L062C4>, 20h	; 00h	;@00010
+	GATE	<offset L062D2>, 20h	; 01h
+	GATE	<offset L06210>, 20h	; 02h
+	GATE	<offset L062EE>, 20h	; 03h
+	GATE	<offset L062FC>, 20h	; 04h
+	GATE	<offset L0630A>, 20h	; 05h
+	GATE	<offset L0635D>, 20h	; 06h
+	GATE	<offset L06130>, 20h	; 07h
+	GATE	<offset L06379>, 20h	; 08h
+	GATE	<offset L06398>, 20h	; 09h
+	GATE	<offset L063EA>, 20h	; 0Ah
+	GATE	<offset L06409>, 20h	; 0Bh
+	GATE	<offset L06428>, 20h	; 0Ch
+	GATE	<offset L07FA0>, 20h	; 0Dh
+	GATE	<offset L06447>, 20h	; 0Eh
+	GATE	<offset INT_STUBS+3Ch>, 100h	; 0Fh
+	GATE	<offset L05D9D>, 20h	; 10h
+	GATE	<offset L0AE5B>, 20h	; 11h
+	GATE	<offset L0ADA0>, 20h	; 12h
+	GATE	<offset L0B1E0>, 20h	; 13h
+	GATE	<offset L0AEA0>, 20h	; 14h
+	GATE	<offset L0B870>, 20h	; 15h
+	GATE	<offset L0ADBA>, 20h	; 16h
+	GATE	<offset L0AE4B>, 20h	; 17h
+	GATE	<offset INT_STUBS+60h>, 100h	; 18h
+	GATE	<offset INT_STUBS+64h>, 100h	; 19h
+	GATE	<offset L0AEC0>, 20h	; 1Ah
+	GATE	<offset L062E0>, 20h	; 1Bh
+	GATE	<offset L0B0D4>, 20h	; 1Ch
+	GATE	<offset INT_STUBS+74h>, 100h	; 1Dh
+	GATE	<offset INT_STUBS+78h>, 100h	; 1Eh
+	GATE	<offset INT_STUBS+7Ch>, 100h	; 1Fh
+	GATE	3C60h, 0A0h	; 20h
+	GATE	<offset L06511>, 20h	; 21h
+	GATE	<offset INT_STUBS+88h>, 100h	; 22h
+	GATE	<offset L064A0>, 20h	; 23h
+	GATE	<offset INT_STUBS+90h>, 100h	; 24h
+	GATE	<offset L0B42F>, 20h	; 25h
+	GATE	<offset INT_STUBS+98h>, 100h	; 26h
+	GATE	<offset INT_STUBS+9Ch>, 100h	; 27h
+	GATE	<offset INT_STUBS+0A0h>, 100h	; 28h
+	GATE	<offset INT_STUBS+0A4h>, 100h	; 29h
+	GATE	<offset L0AEB0>, 20h	; 2Ah
+	GATE	<offset INT_STUBS+0ACh>, 100h	; 2Bh
+	GATE	<offset INT_STUBS+0B0h>, 100h	; 2Ch
+	GATE	<offset INT_STUBS+0B4h>, 100h	; 2Dh
+	GATE	<offset INT_STUBS+0B8h>, 100h	; 2Eh
+	GATE	<offset L0B1AE>, 20h	; 2Fh
+	GATE	<offset INT_STUBS+0C0h>, 100h	; 30h
+	GATE	<offset INT_STUBS+0C4h>, 100h	; 31h
+	GATE	<offset INT_STUBS+0C8h>, 100h	; 32h
+	GATE	<offset L0AF4A>, 20h	; 33h
+	GATE	<offset INT_STUBS+0D0h>, 100h	; 34h
+	GATE	<offset INT_STUBS+0D4h>, 100h	; 35h
+	GATE	<offset INT_STUBS+0D8h>, 100h	; 36h
+	GATE	<offset INT_STUBS+0DCh>, 100h	; 37h
+	GATE	<offset INT_STUBS+0E0h>, 100h	; 38h
+	GATE	<offset INT_STUBS+0E4h>, 100h	; 39h
+	GATE	<offset INT_STUBS+0E8h>, 100h	; 3Ah
+	GATE	<offset INT_STUBS+0ECh>, 100h	; 3Bh
+	GATE	<offset INT_STUBS+0F0h>, 100h	; 3Ch
+	GATE	<offset INT_STUBS+0F4h>, 100h	; 3Dh
+	GATE	<offset INT_STUBS+0F8h>, 100h	; 3Eh
+	GATE	<offset INT_STUBS+0FCh>, 100h	; 3Fh
+	GATE	<offset L06474>, 20h	; 40h
+	GATE	<offset L06483>, 20h	; 41h
+	GATE	<offset L05D87>, 20h	; 42h
+	GATE	<offset INT_STUBS+10Ch>, 100h	; 43h
+	GATE	<offset INT_STUBS+110h>, 100h	; 44h
+	GATE	<offset INT_STUBS+114h>, 100h	; 45h
+	GATE	<offset INT_STUBS+118h>, 100h	; 46h
+	GATE	<offset INT_STUBS+11Ch>, 100h	; 47h
+	GATE	<offset INT_STUBS+120h>, 100h	; 48h
+	GATE	<offset INT_STUBS+124h>, 100h	; 49h
+	GATE	<offset INT_STUBS+128h>, 100h	; 4Ah
+	GATE	<offset INT_STUBS+12Ch>, 100h	; 4Bh
+	GATE	<offset INT_STUBS+130h>, 100h	; 4Ch
+	GATE	<offset INT_STUBS+134h>, 100h	; 4Dh
+	GATE	<offset INT_STUBS+138h>, 100h	; 4Eh
+	GATE	<offset INT_STUBS+13Ch>, 100h	; 4Fh
+	GATE	<offset INT_STUBS+140h>, 100h	; 50h
+	GATE	<offset INT_STUBS+144h>, 100h	; 51h
+	GATE	<offset INT_STUBS+148h>, 100h	; 52h
+	GATE	<offset INT_STUBS+14Ch>, 100h	; 53h
+	GATE	<offset INT_STUBS+150h>, 100h	; 54h
+	GATE	<offset INT_STUBS+154h>, 100h	; 55h
+	GATE	<offset INT_STUBS+158h>, 100h	; 56h
+	GATE	<offset INT_STUBS+15Ch>, 100h	; 57h
+	GATE	<offset INT_STUBS+160h>, 100h	; 58h
+	GATE	<offset INT_STUBS+164h>, 100h	; 59h
+	GATE	<offset INT_STUBS+168h>, 100h	; 5Ah
+	GATE	<offset INT_STUBS+16Ch>, 100h	; 5Bh
+	GATE	<offset INT_STUBS+170h>, 100h	; 5Ch
+	GATE	<offset INT_STUBS+174h>, 100h	; 5Dh
+	GATE	<offset INT_STUBS+178h>, 100h	; 5Eh
+	GATE	<offset INT_STUBS+17Ch>, 100h	; 5Fh
+	GATE	<offset INT_STUBS+180h>, 100h	; 60h
+	GATE	<offset INT_STUBS+184h>, 100h	; 61h
+	GATE	<offset INT_STUBS+188h>, 100h	; 62h
+	GATE	<offset INT_STUBS+18Ch>, 100h	; 63h
+	GATE	<offset INT_STUBS+190h>, 100h	; 64h
+	GATE	<offset INT_STUBS+194h>, 100h	; 65h
+	GATE	<offset INT_STUBS+198h>, 100h	; 66h
+	GATE	<offset INT_STUBS+19Ch>, 100h	; 67h
+	GATE	<offset INT_STUBS+1A0h>, 100h	; 68h
+	GATE	<offset INT_STUBS+1A4h>, 100h	; 69h
+	GATE	<offset INT_STUBS+1A8h>, 100h	; 6Ah
+	GATE	<offset INT_STUBS+1ACh>, 100h	; 6Bh
+	GATE	<offset INT_STUBS+1B0h>, 100h	; 6Ch
+	GATE	<offset INT_STUBS+1B4h>, 100h	; 6Dh
+	GATE	<offset INT_STUBS+1B8h>, 100h	; 6Eh
+	GATE	<offset INT_STUBS+1BCh>, 100h	; 6Fh
+	GATE	<offset INT_STUBS+1C0h>, 100h	; 70h
+	GATE	<offset INT_STUBS+1C4h>, 100h	; 71h
+	GATE	<offset INT_STUBS+1C8h>, 100h	; 72h
+	GATE	<offset INT_STUBS+1CCh>, 100h	; 73h
+	GATE	<offset INT_STUBS+1D0h>, 100h	; 74h
+	GATE	<offset INT_STUBS+1D4h>, 100h	; 75h
+	GATE	<offset INT_STUBS+1D8h>, 100h	; 76h
+	GATE	<offset INT_STUBS+1DCh>, 100h	; 77h
+	GATE	<offset INT_STUBS+1E0h>, 100h	; 78h
+	GATE	<offset INT_STUBS+1E4h>, 100h	; 79h
+	GATE	<offset INT_STUBS+1E8h>, 100h	; 7Ah
+	GATE	<offset INT_STUBS+1ECh>, 100h	; 7Bh
+	GATE	<offset INT_STUBS+1F0h>, 100h	; 7Ch
+	GATE	<offset INT_STUBS+1F4h>, 100h	; 7Dh
+	GATE	<offset INT_STUBS+1F8h>, 100h	; 7Eh
+	GATE	<offset INT_STUBS+1FCh>, 100h	; 7Fh
+	GATE	<offset INT_STUBS+200h>, 100h	; 80h
+	GATE	<offset INT_STUBS+204h>, 100h	; 81h
+	GATE	<offset INT_STUBS+208h>, 100h	; 82h
+	GATE	<offset INT_STUBS+20Ch>, 100h	; 83h
+	GATE	<offset INT_STUBS+210h>, 100h	; 84h
+	GATE	<offset INT_STUBS+214h>, 100h	; 85h
+	GATE	<offset INT_STUBS+218h>, 100h	; 86h
+	GATE	<offset INT_STUBS+21Ch>, 100h	; 87h
+	GATE	<offset INT_STUBS+220h>, 100h	; 88h
+	GATE	<offset INT_STUBS+224h>, 100h	; 89h
+	GATE	<offset INT_STUBS+228h>, 100h	; 8Ah
+	GATE	<offset INT_STUBS+22Ch>, 100h	; 8Bh
+	GATE	<offset INT_STUBS+230h>, 100h	; 8Ch
+	GATE	<offset INT_STUBS+234h>, 100h	; 8Dh
+	GATE	<offset INT_STUBS+238h>, 100h	; 8Eh
+	GATE	<offset INT_STUBS+23Ch>, 100h	; 8Fh
+	GATE	<offset INT_STUBS+240h>, 100h	; 90h
+	GATE	<offset INT_STUBS+244h>, 100h	; 91h
+	GATE	<offset INT_STUBS+248h>, 100h	; 92h
+	GATE	<offset INT_STUBS+24Ch>, 100h	; 93h
+	GATE	<offset INT_STUBS+250h>, 100h	; 94h
+	GATE	<offset INT_STUBS+254h>, 100h	; 95h
+	GATE	<offset INT_STUBS+258h>, 100h	; 96h
+	GATE	<offset INT_STUBS+25Ch>, 100h	; 97h
+	GATE	<offset INT_STUBS+260h>, 100h	; 98h
+	GATE	<offset INT_STUBS+264h>, 100h	; 99h
+	GATE	<offset INT_STUBS+268h>, 100h	; 9Ah
+	GATE	<offset INT_STUBS+26Ch>, 100h	; 9Bh
+	GATE	<offset INT_STUBS+270h>, 100h	; 9Ch
+	GATE	<offset INT_STUBS+274h>, 100h	; 9Dh
+	GATE	<offset INT_STUBS+278h>, 100h	; 9Eh
+	GATE	<offset INT_STUBS+27Ch>, 100h	; 9Fh
+	GATE	<offset INT_STUBS+280h>, 100h	; A0h
+	GATE	<offset INT_STUBS+284h>, 100h	; A1h
+	GATE	<offset INT_STUBS+288h>, 100h	; A2h
+	GATE	<offset INT_STUBS+28Ch>, 100h	; A3h
+	GATE	<offset INT_STUBS+290h>, 100h	; A4h
+	GATE	<offset INT_STUBS+294h>, 100h	; A5h
+	GATE	<offset INT_STUBS+298h>, 100h	; A6h
+	GATE	<offset INT_STUBS+29Ch>, 100h	; A7h
+	GATE	<offset INT_STUBS+2A0h>, 100h	; A8h
+	GATE	<offset INT_STUBS+2A4h>, 100h	; A9h
+	GATE	<offset INT_STUBS+2A8h>, 100h	; AAh
+	GATE	<offset INT_STUBS+2ACh>, 100h	; ABh
+	GATE	<offset INT_STUBS+2B0h>, 100h	; ACh
+	GATE	<offset INT_STUBS+2B4h>, 100h	; ADh
+	GATE	<offset INT_STUBS+2B8h>, 100h	; AEh
+	GATE	<offset INT_STUBS+2BCh>, 100h	; AFh
+	GATE	<offset INT_STUBS+2C0h>, 100h	; B0h
+	GATE	<offset INT_STUBS+2C4h>, 100h	; B1h
+	GATE	<offset INT_STUBS+2C8h>, 100h	; B2h
+	GATE	<offset INT_STUBS+2CCh>, 100h	; B3h
+	GATE	<offset INT_STUBS+2D0h>, 100h	; B4h
+	GATE	<offset INT_STUBS+2D4h>, 100h	; B5h
+	GATE	<offset INT_STUBS+2D8h>, 100h	; B6h
+	GATE	<offset INT_STUBS+2DCh>, 100h	; B7h
+	GATE	<offset INT_STUBS+2E0h>, 100h	; B8h
+	GATE	<offset INT_STUBS+2E4h>, 100h	; B9h
+	GATE	<offset INT_STUBS+2E8h>, 100h	; BAh
+	GATE	<offset INT_STUBS+2ECh>, 100h	; BBh
+	GATE	<offset INT_STUBS+2F0h>, 100h	; BCh
+	GATE	<offset INT_STUBS+2F4h>, 100h	; BDh
+	GATE	<offset INT_STUBS+2F8h>, 100h	; BEh
+	GATE	<offset INT_STUBS+2FCh>, 100h	; BFh
+	GATE	<offset INT_STUBS+300h>, 100h	; C0h
+	GATE	<offset INT_STUBS+304h>, 100h	; C1h
+	GATE	<offset INT_STUBS+308h>, 100h	; C2h
+	GATE	<offset INT_STUBS+30Ch>, 100h	; C3h
+	GATE	<offset INT_STUBS+310h>, 100h	; C4h
+	GATE	<offset INT_STUBS+314h>, 100h	; C5h
+	GATE	<offset INT_STUBS+318h>, 100h	; C6h
+	GATE	<offset INT_STUBS+31Ch>, 100h	; C7h
+	GATE	<offset INT_STUBS+320h>, 100h	; C8h
+	GATE	<offset INT_STUBS+324h>, 100h	; C9h
+	GATE	<offset INT_STUBS+328h>, 100h	; CAh
+	GATE	<offset INT_STUBS+32Ch>, 100h	; CBh
+	GATE	<offset INT_STUBS+330h>, 100h	; CCh
+	GATE	<offset INT_STUBS+334h>, 100h	; CDh
+	GATE	<offset INT_STUBS+338h>, 100h	; CEh
+	GATE	<offset INT_STUBS+33Ch>, 100h	; CFh
+	GATE	<offset INT_STUBS+340h>, 100h	; D0h
+	GATE	<offset INT_STUBS+344h>, 100h	; D1h
+	GATE	<offset INT_STUBS+348h>, 100h	; D2h
+	GATE	<offset INT_STUBS+34Ch>, 100h	; D3h
+	GATE	<offset INT_STUBS+350h>, 100h	; D4h
+	GATE	<offset INT_STUBS+354h>, 100h	; D5h
+	GATE	<offset INT_STUBS+358h>, 100h	; D6h
+	GATE	<offset INT_STUBS+35Ch>, 100h	; D7h
+	GATE	<offset INT_STUBS+360h>, 100h	; D8h
+	GATE	<offset INT_STUBS+364h>, 100h	; D9h
+	GATE	<offset INT_STUBS+368h>, 100h	; DAh
+	GATE	<offset INT_STUBS+36Ch>, 100h	; DBh
+	GATE	<offset INT_STUBS+370h>, 100h	; DCh
+	GATE	<offset INT_STUBS+374h>, 100h	; DDh
+	GATE	<offset INT_STUBS+378h>, 100h	; DEh
+	GATE	<offset INT_STUBS+37Ch>, 100h	; DFh
+	GATE	<offset INT_STUBS+380h>, 100h	; E0h
+	GATE	<offset INT_STUBS+384h>, 100h	; E1h
+	GATE	<offset INT_STUBS+388h>, 100h	; E2h
+	GATE	<offset INT_STUBS+38Ch>, 100h	; E3h
+	GATE	<offset INT_STUBS+390h>, 100h	; E4h
+	GATE	<offset INT_STUBS+394h>, 100h	; E5h
+	GATE	<offset INT_STUBS+398h>, 100h	; E6h
+	GATE	<offset INT_STUBS+39Ch>, 100h	; E7h
+	GATE	<offset INT_STUBS+3A0h>, 100h	; E8h
+	GATE	<offset INT_STUBS+3A4h>, 100h	; E9h
+	GATE	<offset INT_STUBS+3A8h>, 100h	; EAh
+	GATE	<offset INT_STUBS+3ACh>, 100h	; EBh
+	GATE	<offset INT_STUBS+3B0h>, 100h	; ECh
+	GATE	<offset INT_STUBS+3B4h>, 100h	; EDh
+	GATE	<offset INT_STUBS+3B8h>, 100h	; EEh
+	GATE	<offset INT_STUBS+3BCh>, 100h	; EFh
+	GATE	<offset INT_STUBS+3C0h>, 100h	; F0h
+	GATE	<offset INT_STUBS+3C4h>, 100h	; F1h
+	GATE	<offset INT_STUBS+3C8h>, 100h	; F2h
+	GATE	<offset INT_STUBS+3CCh>, 100h	; F3h
+	GATE	<offset INT_STUBS+3D0h>, 100h	; F4h
+	GATE	<offset INT_STUBS+3D4h>, 100h	; F5h
+	GATE	<offset INT_STUBS+3D8h>, 100h	; F6h
+	GATE	<offset INT_STUBS+3DCh>, 100h	; F7h
+	GATE	<offset INT_STUBS+3E0h>, 100h	; F8h
+	GATE	<offset INT_STUBS+3E4h>, 100h	; F9h
+	GATE	<offset INT_STUBS+3E8h>, 100h	; FAh
+	GATE	<offset INT_STUBS+3ECh>, 100h	; FBh
+	GATE	<offset INT_STUBS+3F0h>, 100h	; FCh
+	GATE	<offset INT_STUBS+3F4h>, 100h	; FDh
+	GATE	<offset INT_STUBS+3F8h>, 100h	; FEh
+	GATE	<offset INT_STUBS+3FCh>, 100h	; FFh
 K001	ends
 
 K081	segment para public 'CODE'
@@ -685,100 +823,201 @@ K081	ends
 
 K226	segment para public 'CODE'
 	assume	cs:K226
-	db	90h, 0E8h, 0FCh, 3, 90h, 0E8h, 0F8h, 3, 90h, 0E8h, 0F4h, 3, 90h, 0E8h, 0F0h, 3	;@02260
-	db	90h, 0E8h, 0ECh, 3, 90h, 0E8h, 0E8h, 3, 90h, 0E8h, 0E4h, 3, 90h, 0E8h, 0E0h, 3
-	db	90h, 0E8h, 0DCh, 3, 90h, 0E8h, 0D8h, 3, 90h, 0E8h, 0D4h, 3, 90h, 0E8h, 0D0h, 3
-	db	90h, 0E8h, 0CCh, 3, 90h, 0E8h, 0C8h, 3, 90h, 0E8h, 0C4h, 3, 90h, 0E8h, 0C0h, 3
-	db	90h, 0E8h, 0BCh, 3, 90h, 0E8h, 0B8h, 3, 90h, 0E8h, 0B4h, 3, 90h, 0E8h, 0B0h, 3
-	db	90h, 0E8h, 0ACh, 3, 90h, 0E8h, 0A8h, 3, 90h, 0E8h, 0A4h, 3, 90h, 0E8h, 0A0h, 3
-	db	90h, 0E8h, 9Ch, 3, 90h, 0E8h, 98h, 3, 90h, 0E8h, 94h, 3, 90h, 0E8h, 90h, 3
-	db	90h, 0E8h, 8Ch, 3, 90h, 0E8h, 88h, 3, 90h, 0E8h, 84h, 3, 90h, 0E8h, 80h, 3
-	db	90h, 0E8h, 7Ch, 3, 90h, 0E8h, 78h, 3, 90h, 0E8h, 74h, 3, 90h, 0E8h, 70h, 3
-	db	90h, 0E8h, 6Ch, 3, 90h, 0E8h, 68h, 3, 90h, 0E8h, 64h, 3, 90h, 0E8h, 60h, 3
-	db	90h, 0E8h, 5Ch, 3, 90h, 0E8h, 58h, 3, 90h, 0E8h, 54h, 3, 90h, 0E8h, 50h, 3
-	db	90h, 0E8h, 4Ch, 3, 90h, 0E8h, 48h, 3, 90h, 0E8h, 44h, 3, 90h, 0E8h, 40h, 3
-	db	90h, 0E8h, 3Ch, 3, 90h, 0E8h, 38h, 3, 90h, 0E8h, 34h, 3, 90h, 0E8h, 30h, 3
-	db	90h, 0E8h, 2Ch, 3, 90h, 0E8h, 28h, 3, 90h, 0E8h, 24h, 3, 90h, 0E8h, 20h, 3
-	db	90h, 0E8h, 1Ch, 3, 90h, 0E8h, 18h, 3, 90h, 0E8h, 14h, 3, 90h, 0E8h, 10h, 3
-	db	90h, 0E8h, 0Ch, 3, 90h, 0E8h, 8, 3, 90h, 0E8h, 4, 3, 90h, 0E8h, 0, 3
-	db	90h, 0E8h, 0FCh, 2, 90h, 0E8h, 0F8h, 2, 90h, 0E8h, 0F4h, 2, 90h, 0E8h, 0F0h, 2
-	db	90h, 0E8h, 0ECh, 2, 90h, 0E8h, 0E8h, 2, 90h, 0E8h, 0E4h, 2, 90h, 0E8h, 0E0h, 2
-	db	90h, 0E8h, 0DCh, 2, 90h, 0E8h, 0D8h, 2, 90h, 0E8h, 0D4h, 2, 90h, 0E8h, 0D0h, 2
-	db	90h, 0E8h, 0CCh, 2, 90h, 0E8h, 0C8h, 2, 90h, 0E8h, 0C4h, 2, 90h, 0E8h, 0C0h, 2
-	db	90h, 0E8h, 0BCh, 2, 90h, 0E8h, 0B8h, 2, 90h, 0E8h, 0B4h, 2, 90h, 0E8h, 0B0h, 2
-	db	90h, 0E8h, 0ACh, 2, 90h, 0E8h, 0A8h, 2, 90h, 0E8h, 0A4h, 2, 90h, 0E8h, 0A0h, 2
-	db	90h, 0E8h, 9Ch, 2, 90h, 0E8h, 98h, 2, 90h, 0E8h, 94h, 2, 90h, 0E8h, 90h, 2
-	db	90h, 0E8h, 8Ch, 2, 90h, 0E8h, 88h, 2, 90h, 0E8h, 84h, 2, 90h, 0E8h, 80h, 2
-	db	90h, 0E8h, 7Ch, 2, 90h, 0E8h, 78h, 2, 90h, 0E8h, 74h, 2, 90h, 0E8h, 70h, 2
-	db	90h, 0E8h, 6Ch, 2, 90h, 0E8h, 68h, 2, 90h, 0E8h, 64h, 2, 90h, 0E8h, 60h, 2
-	db	90h, 0E8h, 5Ch, 2, 90h, 0E8h, 58h, 2, 90h, 0E8h, 54h, 2, 90h, 0E8h, 50h, 2
-	db	90h, 0E8h, 4Ch, 2, 90h, 0E8h, 48h, 2, 90h, 0E8h, 44h, 2, 90h, 0E8h, 40h, 2
-	db	90h, 0E8h, 3Ch, 2, 90h, 0E8h, 38h, 2, 90h, 0E8h, 34h, 2, 90h, 0E8h, 30h, 2
-	db	90h, 0E8h, 2Ch, 2, 90h, 0E8h, 28h, 2, 90h, 0E8h, 24h, 2, 90h, 0E8h, 20h, 2
-	db	90h, 0E8h, 1Ch, 2, 90h, 0E8h, 18h, 2, 90h, 0E8h, 14h, 2, 90h, 0E8h, 10h, 2
-	db	90h, 0E8h, 0Ch, 2, 90h, 0E8h, 8, 2, 90h, 0E8h, 4, 2, 90h, 0E8h, 0, 2
-	db	90h, 0E8h, 0FCh, 1, 90h, 0E8h, 0F8h, 1, 90h, 0E8h, 0F4h, 1, 90h, 0E8h, 0F0h, 1
-	db	90h, 0E8h, 0ECh, 1, 90h, 0E8h, 0E8h, 1, 90h, 0E8h, 0E4h, 1, 90h, 0E8h, 0E0h, 1
-	db	90h, 0E8h, 0DCh, 1, 90h, 0E8h, 0D8h, 1, 90h, 0E8h, 0D4h, 1, 90h, 0E8h, 0D0h, 1
-	db	90h, 0E8h, 0CCh, 1, 90h, 0E8h, 0C8h, 1, 90h, 0E8h, 0C4h, 1, 90h, 0E8h, 0C0h, 1
-	db	90h, 0E8h, 0BCh, 1, 90h, 0E8h, 0B8h, 1, 90h, 0E8h, 0B4h, 1, 90h, 0E8h, 0B0h, 1
-	db	90h, 0E8h, 0ACh, 1, 90h, 0E8h, 0A8h, 1, 90h, 0E8h, 0A4h, 1, 90h, 0E8h, 0A0h, 1
-	db	90h, 0E8h, 9Ch, 1, 90h, 0E8h, 98h, 1, 90h, 0E8h, 94h, 1, 90h, 0E8h, 90h, 1
-	db	90h, 0E8h, 8Ch, 1, 90h, 0E8h, 88h, 1, 90h, 0E8h, 84h, 1, 90h, 0E8h, 80h, 1
-	db	90h, 0E8h, 7Ch, 1, 90h, 0E8h, 78h, 1, 90h, 0E8h, 74h, 1, 90h, 0E8h, 70h, 1
-	db	90h, 0E8h, 6Ch, 1, 90h, 0E8h, 68h, 1, 90h, 0E8h, 64h, 1, 90h, 0E8h, 60h, 1
-	db	90h, 0E8h, 5Ch, 1, 90h, 0E8h, 58h, 1, 90h, 0E8h, 54h, 1, 90h, 0E8h, 50h, 1
-	db	90h, 0E8h, 4Ch, 1, 90h, 0E8h, 48h, 1, 90h, 0E8h, 44h, 1, 90h, 0E8h, 40h, 1
-	db	90h, 0E8h, 3Ch, 1, 90h, 0E8h, 38h, 1, 90h, 0E8h, 34h, 1, 90h, 0E8h, 30h, 1
-	db	90h, 0E8h, 2Ch, 1, 90h, 0E8h, 28h, 1, 90h, 0E8h, 24h, 1, 90h, 0E8h, 20h, 1
-	db	90h, 0E8h, 1Ch, 1, 90h, 0E8h, 18h, 1, 90h, 0E8h, 14h, 1, 90h, 0E8h, 10h, 1
-	db	90h, 0E8h, 0Ch, 1, 90h, 0E8h, 8, 1, 90h, 0E8h, 4, 1, 90h, 0E8h, 0, 1
-	db	90h, 0E8h, 0FCh, 0, 90h, 0E8h, 0F8h, 0, 90h, 0E8h, 0F4h, 0, 90h, 0E8h, 0F0h, 0
-	db	90h, 0E8h, 0ECh, 0, 90h, 0E8h, 0E8h, 0, 90h, 0E8h, 0E4h, 0, 90h, 0E8h, 0E0h, 0
-	db	90h, 0E8h, 0DCh, 0, 90h, 0E8h, 0D8h, 0, 90h, 0E8h, 0D4h, 0, 90h, 0E8h, 0D0h, 0
-	db	90h, 0E8h, 0CCh, 0, 90h, 0E8h, 0C8h, 0, 90h, 0E8h, 0C4h, 0, 90h, 0E8h, 0C0h, 0
-	db	90h, 0E8h, 0BCh, 0, 90h, 0E8h, 0B8h, 0, 90h, 0E8h, 0B4h, 0, 90h, 0E8h, 0B0h, 0
-	db	90h, 0E8h, 0ACh, 0, 90h, 0E8h, 0A8h, 0, 90h, 0E8h, 0A4h, 0, 90h, 0E8h, 0A0h, 0
-	db	90h, 0E8h, 9Ch, 0, 90h, 0E8h, 98h, 0, 90h, 0E8h, 94h, 0, 90h, 0E8h, 90h, 0
-	db	90h, 0E8h, 8Ch, 0, 90h, 0E8h, 88h, 0, 90h, 0E8h, 84h, 0, 90h, 0E8h, 80h, 0
-	db	90h, 0E8h, 7Ch, 0, 90h, 0E8h, 78h, 0, 90h, 0E8h, 74h, 0, 90h, 0E8h, 70h, 0
-	db	90h, 0E8h, 6Ch, 0, 90h, 0E8h, 68h, 0, 90h, 0E8h, 64h, 0, 90h, 0E8h, 60h, 0
-	db	90h, 0E8h, 5Ch, 0, 90h, 0E8h, 58h, 0, 90h, 0E8h, 54h, 0, 90h, 0E8h, 50h, 0
-	db	90h, 0E8h, 4Ch, 0, 90h, 0E8h, 48h, 0, 90h, 0E8h, 44h, 0, 90h, 0E8h, 40h, 0
-	db	90h, 0E8h, 3Ch, 0, 90h, 0E8h, 38h, 0, 90h, 0E8h, 34h, 0, 90h, 0E8h, 30h, 0
-	db	90h, 0E8h, 2Ch, 0, 90h, 0E8h, 28h, 0, 90h, 0E8h, 24h, 0, 90h, 0E8h, 20h, 0
-	db	90h, 0E8h, 1Ch, 0, 90h, 0E8h, 18h, 0, 90h, 0E8h, 14h, 0, 90h, 0E8h, 10h, 0
-	db	90h, 0E8h, 0Ch, 0, 90h, 0E8h, 8, 0, 90h, 0E8h, 4, 0, 90h, 0E8h, 0, 0
-	db	0EAh, 5, 4, 0, 1, 55h, 8Bh, 0ECh, 87h, 5Eh, 2, 81h, 0EBh, 4, 0, 5Dh
-	db	0EAh, 95h, 77h, 20h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	6, 1Eh, 8Bh, 76h, 8, 0B8h, 38h, 0, 8Eh, 0C0h, 0BFh, 40h, 19h, 8Dh, 7Dh, 1
-	db	33h, 0C9h, 0FCh, 0ACh, 90h, 0AAh, 41h, 83h, 0F9h, 8, 74h, 4, 3Ch, 0, 75h, 0F3h
-	db	6, 1Fh, 0BEh, 40h, 19h, 8Dh, 74h, 1, 8Bh, 46h, 1Ch, 3Ch, 0, 75h, 8, 0E8h
-	db	0ACh, 0, 72h, 3Dh, 0EBh, 34h, 90h, 3Ch, 1, 75h, 0Eh, 8Bh, 46h, 14h, 8Bh, 5Eh
-	db	10h, 0E8h, 0C3h, 0, 72h, 2Bh, 0EBh, 22h, 90h, 3Ch, 2, 75h, 0Eh, 0E8h, 0CAh, 0
-	db	72h, 1Fh, 89h, 46h, 14h, 89h, 5Eh, 10h, 0EBh, 10h, 90h, 3Ch, 3, 75h, 8, 0E8h
-	db	0CBh, 0, 72h, 0Dh, 0EBh, 4, 90h, 0EBh, 8, 90h, 83h, 66h, 22h, 0FEh, 0EBh, 7
-	db	90h, 83h, 4Eh, 22h, 1, 0EBh, 0, 1Fh, 7, 0CBh, 6, 57h, 1Eh, 'VPSQR', 6, 1Fh
-	db	26h, 8Bh, 45h, 8, 3Dh, 0, 0, 75h, 6, 0E8h, 4Eh, 0, 0EBh, 32h, 90h, 3Dh
-	db	1, 0, 75h, 0Eh, 26h, 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 0E8h, 64h, 0, 0EBh
-	db	1Fh, 90h, 3Dh, 2, 0, 75h, 11h, 0E8h, 6Ch, 0, 72h, 9, 26h, 89h, 45h, 0Eh
-	db	26h, 89h, 5Dh, 10h, 0F8h, 0EBh, 9, 90h, 3Dh, 3, 0, 75h, 3, 0E8h, 69h, 0
-	db	73h, 9, 26h, 0C7h, 45h, 0Ah, 3Ch, 0, 0EBh, 7, 90h, 26h, 0C7h, 45h, 0Ah, 0
-	db	0, 'ZY[X^', 1Fh, 5Fh, 7, 0CBh, 6, 57h, 0E8h, 59h, 0, 72h, 3, 0F9h, 0EBh, 1Ch
-	db	0E8h, 0A7h, 0, 72h, 17h, 26h, 0C6h, 5, 1, 8Dh, 7Dh, 1, 33h, 0C9h, 0FCh, 0ACh
-	db	0AAh, 41h, 83h, 0F9h, 8, 74h, 4, 3Ch, 0, 75h, 0F4h, 0F8h, 5Fh, 7, 0C3h, 6
-	db	57h, 0E8h, 30h, 0, 72h, 9, 26h, 89h, 5Dh, 9, 26h, 89h, 45h, 0Bh, 0F8h, 5Fh
-	db	7, 0C3h, 6, 57h, 0E8h, 1Dh, 0, 72h, 9, 26h, 8Bh, 45h, 0Bh, 26h, 8Bh, 5Dh
-	db	9, 0F8h, 5Fh, 7, 0C3h, 6, 57h, 0E8h, 0Ah, 0, 72h, 5, 26h, 0C6h, 5, 0
-	db	0F8h, 5Fh, 7, 0C3h, 'PSQ', 1Eh, 56h, 0FCh, 0B8h, 38h, 0, 8Eh, 0C0h, 0BFh, 0A0h
-	db	17h, 33h, 0DBh, 43h, 83h, 0FBh, 8, 74h, 6, 80h, 78h, 0FFh, 0, 75h, 0F4h, 8Bh
-	db	0CBh, 83h, 0F9h, 0, 75h, 4, 0F9h, 0EBh, 2Ah, 90h, 81h, 0FFh, 40h, 19h, 's"&'
-	db	80h, 3Dh, 0, 74h, 17h, 'VWQ', 8Dh, 7Dh, 1, 0F3h, 0A6h, 83h, 0F9h, 0, 75h, 7
-	db	0F8h, 'Y_^', 0EBh, 0Ah, 90h, 'Y_^', 83h, 0C7h, 0Dh, 0EBh, 0D8h, 0F9h, 5Eh, 1Fh
-	db	'Y[X', 0C3h, 50h, 53h, 0B8h, 38h, 0, 8Eh, 0C0h, 0BFh, 0A0h, 17h, 33h, 0DBh, 81h
-	db	0FBh, 0A0h, 1, 73h, 0Bh, 26h, 80h, 39h, 0, 74h, 8, 83h, 0C3h, 0Dh, 0EBh, 0EFh
-	db	0F9h, 0EBh, 3, 3, 0FBh, 0F8h, 5Bh, 58h, 0C3h, 0, 0, 0, 0, 0, 0, 0
-	db	0
+; INT_STUBS: an entry for each of the 256 interrupts (the IDT's gates of selector 100h point
+; here): each calls INT_COMMON, which tells the interrupt by the return address.
+INT_STUBS:
+	rept	256
+	nop
+	call	INT_COMMON
+	endm
+INT_COMMON:	db	0EAh	; jmp far 100h:L02665	;@02660
+	dw	offset L02665, 100h
+L02665:	push	bp	;@02665
+	mov	bp, sp	;@02666
+	xchg	word ptr [bp+2], bx	;@02668
+	db	81h, 0EBh, 4, 0	;@0266B
+	pop	bp	;@0266F
+	db	0EAh	; jmp far 20h:SET_TASK_STACK_1	;@02670
+	dw	offset SET_TASK_STACK_1, 20h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@02675
+L02680:	push	es	;@02680
+	push	ds	;@02681
+	mov	si, word ptr [bp+8]	;@02682
+	mov	ax, 38h	;@02685
+	mov	es, ax	;@02688
+	mov	di, 1940h	;@0268A
+	lea	di, [di+1]	;@0268D
+	xor	cx, cx	;@02690
+	cld	;@02692
+L02693:	lodsb	;@02693
+	nop	;@02694
+	stosb	;@02695
+	inc	cx	;@02696
+	cmp	cx, 8	;@02697
+	je	L026A0	;@0269A
+	cmp	al, 0	;@0269C
+	jne	L02693	;@0269E
+L026A0:	push	es	;@026A0
+	pop	ds	;@026A1
+	mov	si, 1940h	;@026A2
+	lea	si, [si+1]	;@026A5
+	mov	ax, word ptr [bp+1Ch]	;@026A8
+	cmp	al, 0	;@026AB
+	jne	L026B7	;@026AD
+	call	L0275E	;@026AF
+	jb	L026F1	;@026B2
+	jmp	short L026EA	;@026B4
+	db	90h	;@026B6
+L026B7:	cmp	al, 1	;@026B7
+	jne	L026C9	;@026B9
+	mov	ax, word ptr [bp+14h]	;@026BB
+	mov	bx, word ptr [bp+10h]	;@026BE
+	call	L02787	;@026C1
+	jb	L026F1	;@026C4
+	jmp	short L026EA	;@026C6
+	db	90h	;@026C8
+L026C9:	cmp	al, 2	;@026C9
+	jne	L026DB	;@026CB
+	call	L0279A	;@026CD
+	jb	L026F1	;@026D0
+	mov	word ptr [bp+14h], ax	;@026D2
+	mov	word ptr [bp+10h], bx	;@026D5
+	jmp	short L026EA	;@026D8
+	db	90h	;@026DA
+L026DB:	cmp	al, 3	;@026DB
+	jne	L026E7	;@026DD
+	call	L027AD	;@026DF
+	jb	L026F1	;@026E2
+	jmp	short L026EA	;@026E4
+	db	90h	;@026E6
+L026E7:	jmp	short L026F1	;@026E7
+	db	90h	;@026E9
+L026EA:	and	word ptr [bp+22h], -2	;@026EA
+	jmp	short L026F7	;@026EE
+	db	90h	;@026F0
+L026F1:	or	word ptr [bp+22h], 1	;@026F1
+	jmp	short L026F7	;@026F5
+L026F7:	pop	ds	;@026F7
+	pop	es	;@026F8
+	retf	;@026F9
+	db	6, 57h, 1Eh, 56h, 50h, 53h, 51h, 52h, 6, 1Fh, 26h, 8Bh, 45h, 8, 3Dh, 0	;@026FA
+	db	0, 75h, 6, 0E8h, 4Eh, 0, 0EBh, 32h, 90h, 3Dh, 1, 0, 75h, 0Eh, 26h, 8Bh
+	db	45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 0E8h, 64h, 0, 0EBh, 1Fh, 90h, 3Dh, 2, 0, 75h
+	db	11h, 0E8h, 6Ch, 0, 72h, 9, 26h, 89h, 45h, 0Eh, 26h, 89h, 5Dh, 10h, 0F8h, 0EBh
+	db	9, 90h, 3Dh, 3, 0, 75h, 3, 0E8h, 69h, 0, 73h, 9, 26h, 0C7h, 45h, 0Ah
+	db	3Ch, 0, 0EBh, 7, 90h, 26h, 0C7h, 45h, 0Ah, 0, 0, 5Ah, 59h, 5Bh, 58h, 5Eh
+	db	1Fh, 5Fh, 7, 0CBh
+L0275E:	push	es	;@0275E
+	push	di	;@0275F
+	call	L027BC	;@02760
+	jb	L02768	;@02763
+	stc	;@02765
+	jmp	short L02784	;@02766
+L02768:	call	L02812	;@02768
+	jb	L02784	;@0276B
+	mov	byte ptr es:[di], 1	;@0276D
+	lea	di, [di+1]	;@02771
+	xor	cx, cx	;@02774
+	cld	;@02776
+L02777:	lodsb	;@02777
+	stosb	;@02778
+	inc	cx	;@02779
+	cmp	cx, 8	;@0277A
+	je	L02783	;@0277D
+	cmp	al, 0	;@0277F
+	jne	L02777	;@02781
+L02783:	clc	;@02783
+L02784:	pop	di	;@02784
+	pop	es	;@02785
+	ret	;@02786
+L02787:	push	es	;@02787
+	push	di	;@02788
+	call	L027BC	;@02789
+	jb	L02797	;@0278C
+	mov	word ptr es:[di+9], bx	;@0278E
+	mov	word ptr es:[di+0Bh], ax	;@02792
+	clc	;@02796
+L02797:	pop	di	;@02797
+	pop	es	;@02798
+	ret	;@02799
+L0279A:	push	es	;@0279A
+	push	di	;@0279B
+	call	L027BC	;@0279C
+	jb	L027AA	;@0279F
+	mov	ax, word ptr es:[di+0Bh]	;@027A1
+	mov	bx, word ptr es:[di+9]	;@027A5
+	clc	;@027A9
+L027AA:	pop	di	;@027AA
+	pop	es	;@027AB
+	ret	;@027AC
+L027AD:	push	es	;@027AD
+	push	di	;@027AE
+	call	L027BC	;@027AF
+	jb	L027B9	;@027B2
+	mov	byte ptr es:[di], 0	;@027B4
+	clc	;@027B8
+L027B9:	pop	di	;@027B9
+	pop	es	;@027BA
+	ret	;@027BB
+L027BC:	push	ax	;@027BC
+	push	bx	;@027BD
+	push	cx	;@027BE
+	push	ds	;@027BF
+	push	si	;@027C0
+	cld	;@027C1
+	mov	ax, 38h	;@027C2
+	mov	es, ax	;@027C5
+	mov	di, 17A0h	;@027C7
+	xor	bx, bx	;@027CA
+L027CC:	inc	bx	;@027CC
+	cmp	bx, 8	;@027CD
+	je	L027D8	;@027D0
+	cmp	byte ptr [bx+si-1], 0	;@027D2
+	jne	L027CC	;@027D6
+L027D8:	mov	cx, bx	;@027D8
+	cmp	cx, 0	;@027DA
+	jne	L027E3	;@027DD
+	stc	;@027DF
+	jmp	short L0280C	;@027E0
+	db	90h	;@027E2
+L027E3:	cmp	di, 1940h	;@027E3
+	jae	L0280B	;@027E7
+	cmp	byte ptr es:[di], 0	;@027E9
+	je	L02806	;@027ED
+	push	si	;@027EF
+	push	di	;@027F0
+	push	cx	;@027F1
+	lea	di, [di+1]	;@027F2
+	db	0F3h, 0A6h, 83h, 0F9h, 0, 75h, 7, 0F8h, 59h, 5Fh, 5Eh, 0EBh, 0Ah, 90h, 59h, 5Fh, 5Eh	;@027F5
+L02806:	add	di, 0Dh	;@02806
+	jmp	short L027E3	;@02809
+L0280B:	stc	;@0280B
+L0280C:	pop	si	;@0280C
+	pop	ds	;@0280D
+	pop	cx	;@0280E
+	pop	bx	;@0280F
+	pop	ax	;@02810
+	ret	;@02811
+L02812:	push	ax	;@02812
+	push	bx	;@02813
+	mov	ax, 38h	;@02814
+	mov	es, ax	;@02817
+	mov	di, 17A0h	;@02819
+	xor	bx, bx	;@0281C
+L0281E:	cmp	bx, 1A0h	;@0281E
+	jae	L0282F	;@02822
+	cmp	byte ptr es:[bx+di], 0	;@02824
+	je	L02832	;@02828
+	add	bx, 0Dh	;@0282A
+	jmp	short L0281E	;@0282D
+L0282F:	stc	;@0282F
+	jmp	short L02835	;@02830
+L02832:	add	di, bx	;@02832
+	clc	;@02834
+L02835:	pop	bx	;@02835
+	pop	ax	;@02836
+	ret	;@02837
+	db	0, 0, 0, 0, 0, 0, 0, 0	;@02838
 K226	ends
 
 K284	segment para public 'CODE'
