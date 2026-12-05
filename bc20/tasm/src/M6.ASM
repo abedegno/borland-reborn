@@ -247,9 +247,9 @@ DGROUP	group	DATA,BSS
 	extrn	ERRORS_REWIND:far
 	extrn	REPORT_ERRORS_HERE:far
 	extrn	OBJ_INIT:far
-	extrn	L1233F:far
-	extrn	L12358:far
-	extrn	L12371:far
+	extrn	NEW_OBJ_STRUC_MEMBER:far
+	extrn	NEW_OBJ_STRUC_TYPE:far
+	extrn	NEW_OBJ_UNION_TYPE:far
 	extrn	L1238A:far
 	extrn	OBJ_DATA_FIXUP:far
 	extrn	OBJ_DATA_FIXUP_6:far
@@ -274,7 +274,7 @@ DGROUP	group	DATA,BSS
 	extrn	L127BF:far
 	extrn	L1281F:far
 	extrn	L128AB:far
-	extrn	L12907:far
+	extrn	NEW_OBJ_ARRAY_TYPE:far
 	extrn	L12979:far
 	extrn	L12A16:far
 	extrn	L12AB6:far
@@ -377,7 +377,7 @@ L03493:	test	byte ptr ds:[38D7h], 3	;@03493
 	call	far ptr ADDRESS_HANDLE	;@034AD
 @@3:	mov	di, dx	;@034B2
 	mov	bp, bx	;@034B4
-	call	far ptr L1233F	;@034B6
+	call	far ptr NEW_OBJ_STRUC_MEMBER	;@034B6
 	pop	si	;@034BB
 	ret	;@034BC
 	test	byte ptr ds:[38D7h], 10h	;@034BD
@@ -534,7 +534,7 @@ L03606:	test	byte ptr ds:[38D7h], 1	;@03606
 	mov	ax, bx	;@03620
 	mov	dx, cx	;@03622
 	mov	bx, bp	;@03624
-	call	far ptr L12907	;@03626
+	call	far ptr NEW_OBJ_ARRAY_TYPE	;@03626
 	pop	si	;@0362B
 	ret	;@0362C
 L0362D:	test	byte ptr ds:[38D7h], 10h	;@0362D
@@ -934,9 +934,9 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	mov	di, word ptr ds:[5190h]	;@03A04
 	cmp	byte ptr ds:[51A1h], 0	;@03A08
 	je	@@3	;@03A0D
-	call	far ptr L12371	;@03A0F
+	call	far ptr NEW_OBJ_UNION_TYPE	;@03A0F
 	jmp	short @@4	;@03A14
-@@3:	call	far ptr L12358	;@03A16
+@@3:	call	far ptr NEW_OBJ_STRUC_TYPE	;@03A16
 @@4:	pop	es	;@03A1B
 	pop	bx	;@03A1C
 	call	L035C9	;@03A1D

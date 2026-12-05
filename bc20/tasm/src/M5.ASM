@@ -7,10 +7,10 @@ DATA	ends
 BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
-	public	L03226
-	public	L03244
-	public	L03262
-	public	L03280
+	public	NEAR_PTR_TYPE
+	public	FAR_PTR_TYPE
+	public	NEAR32_PTR_TYPE
+	public	FAR32_PTR_TYPE
 	public	FOR_EACH_MEMBER
 	public	EMIT_INIT
 	public	L13ADA
@@ -37,8 +37,8 @@ DGROUP	group	DATA,BSS
 	public	WRITE_LOCALS_3
 	public	WRITE_COMPILE_PARAMS
 	public	WRITE_TYPEDEF_8
-	public	L13FAF
-	public	L14004
+	public	WRITE_RECORD_FIELD
+	public	WRITE_STRUC_MEMBER
 	public	WRITE_STRUCT_MEMBER
 	public	WRITE_GRPDEF
 	public	WRITE_GROUP_MEMBER
@@ -72,55 +72,57 @@ DGROUP	group	DATA,BSS
 	extrn	DOS_CREATE:near
 	extrn	DOS_CLOSE:near
 	extrn	DOS_WRITE:near
-	extrn	L12931:far
-	extrn	L1294D:far
-	extrn	L12959:far
-	extrn	L12964:far
+	extrn	NEW_OBJ_NEAR_PTR_TYPE:far
+	extrn	NEW_OBJ_FAR_PTR_TYPE:far
+	extrn	NEW_OBJ_NEAR32_PTR_TYPE:far
+	extrn	NEW_OBJ_FAR32_PTR_TYPE:far
 	extrn	OMF_BEGIN_RECORD:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-L03226:	mov	es, ax	;@03226
+; NEAR_PTR_TYPE, FAR_PTR_TYPE, NEAR32_PTR_TYPE, FAR32_PTR_TYPE: BX = the type index of a pointer
+; to the structure AX, made the first time it is asked for.
+NEAR_PTR_TYPE:	mov	es, ax	;@03226
 	mov	bx, word ptr es:[16h]	;@03228
 	and	bx, bx	;@0322D
 	je	@@1	;@0322F
 	ret	;@03231
 @@1:	mov	bx, word ptr es:[14h]	;@03232
 	push	es	;@03237
-	call	far ptr L12931	;@03238
+	call	far ptr NEW_OBJ_NEAR_PTR_TYPE	;@03238
 	pop	es	;@0323D
 	mov	word ptr es:[16h], bx	;@0323E
 	ret	;@03243
-L03244:	mov	es, ax	;@03244
+FAR_PTR_TYPE:	mov	es, ax	;@03244
 	mov	bx, word ptr es:[18h]	;@03246
 	and	bx, bx	;@0324B
 	je	L03250	;@0324D
 	ret	;@0324F
 L03250:	mov	bx, word ptr es:[14h]	;@03250
 	push	es	;@03255
-	call	far ptr L1294D	;@03256
+	call	far ptr NEW_OBJ_FAR_PTR_TYPE	;@03256
 	pop	es	;@0325B
 	mov	word ptr es:[18h], bx	;@0325C
 	ret	;@03261
-L03262:	mov	es, ax	;@03262
+NEAR32_PTR_TYPE:	mov	es, ax	;@03262
 	mov	bx, word ptr es:[0Ah]	;@03264
 	and	bx, bx	;@03269
 	je	@@1	;@0326B
 	ret	;@0326D
 @@1:	mov	bx, word ptr es:[14h]	;@0326E
 	push	es	;@03273
-	call	far ptr L12959	;@03274
+	call	far ptr NEW_OBJ_NEAR32_PTR_TYPE	;@03274
 	pop	es	;@03279
 	mov	word ptr es:[0Ah], bx	;@0327A
 	ret	;@0327F
-L03280:	mov	es, ax	;@03280
+FAR32_PTR_TYPE:	mov	es, ax	;@03280
 	mov	bx, word ptr es:[1Ah]	;@03282
 	and	bx, bx	;@03287
 	je	@@1	;@03289
 	ret	;@0328B
 @@1:	mov	bx, word ptr es:[14h]	;@0328C
 	push	es	;@03291
-	call	far ptr L12964	;@03292
+	call	far ptr NEW_OBJ_FAR32_PTR_TYPE	;@03292
 	pop	es	;@03297
 	mov	word ptr es:[1Ah], bx	;@03298
 	ret	;@0329D
@@ -838,7 +840,9 @@ WRITE_TYPEDEF_8:	push	ax	;@13F76
 	and	ah, 0Fh	;@13FA6
 	call	OMF_PUT_INDEX	;@13FA9
 	jmp	OMF_END_RECORD	;@13FAC
-L13FAF:	cmp	byte ptr ds:[5021h], 0	;@13FAF
+; WRITE_RECORD_FIELD, WRITE_STRUC_MEMBER: a record's field, or a structure's member, in the
+; structure-member records being built (COMENT E2h).
+WRITE_RECORD_FIELD:	cmp	byte ptr ds:[5021h], 0	;@13FAF
 	je	@@3	;@13FB4
 @@1:	les	di, dword ptr ds:[5026h]	;@13FB6
 	mov	si, word ptr ds:[502Ah]	;@13FBA
@@ -875,7 +879,7 @@ L13FAF:	cmp	byte ptr ds:[5021h], 0	;@13FAF
 	pop	ax	;@13FFD
 	mov	word ptr ds:[5026h], di	;@13FFE
 	jmp	@@1	;@14002
-L14004:	cmp	byte ptr ds:[5021h], 0	;@14004
+WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14004
 	je	@@3	;@14009
 @@1:	les	di, dword ptr ds:[5026h]	;@1400B
 	mov	si, word ptr ds:[502Ah]	;@1400F

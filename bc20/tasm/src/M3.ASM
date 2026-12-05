@@ -201,10 +201,10 @@ DGROUP	group	DATA,BSS
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
 	extrn	L0321E:near
-	extrn	L03226:near
-	extrn	L03244:near
-	extrn	L03262:near
-	extrn	L03280:near
+	extrn	NEAR_PTR_TYPE:near
+	extrn	FAR_PTR_TYPE:near
+	extrn	NEAR32_PTR_TYPE:near
+	extrn	FAR32_PTR_TYPE:near
 	extrn	CHECK_OPEN_BLOCKS:near
 	extrn	L035C9:near
 	extrn	XREF_NOTE_USE:near
@@ -245,8 +245,8 @@ DGROUP	group	DATA,BSS
 	extrn	APPEND_TRIMMED:far
 	extrn	COUNT_ERROR:near
 	extrn	PRINT_ERROR:near
-	extrn	L1232B:far
-	extrn	L12358:far
+	extrn	NEW_OBJ_RECORD_FIELD:far
+	extrn	NEW_OBJ_STRUC_TYPE:far
 	extrn	NEW_OBJ_GROUP:far
 	extrn	NEW_OBJ_SEGMENT:far
 	extrn	NEW_OBJ_EXTERN:far
@@ -255,11 +255,11 @@ DGROUP	group	DATA,BSS
 	extrn	NEW_OBJ_PUBLIC_REF:far
 	extrn	NEW_OBJ_PUBLICDLL:far
 	extrn	L128AB:far
-	extrn	L12931:far
-	extrn	L1294D:far
-	extrn	L12959:far
-	extrn	L12964:far
-	extrn	L1296F:far
+	extrn	NEW_OBJ_NEAR_PTR_TYPE:far
+	extrn	NEW_OBJ_FAR_PTR_TYPE:far
+	extrn	NEW_OBJ_NEAR32_PTR_TYPE:far
+	extrn	NEW_OBJ_FAR32_PTR_TYPE:far
+	extrn	NEW_TYPE_INDEXES:far
 	extrn	L12C89:far
 	extrn	L12CC4:far
 
@@ -2521,7 +2521,7 @@ L00531:	test	word ptr ds:[38C4h], 4000h	;@00531
 L00558:	push	si	;@00558
 	push	di	;@00559
 	mov	bx, word ptr [di+612h]	;@0055A
-	call	far ptr L12931	;@0055E
+	call	far ptr NEW_OBJ_NEAR_PTR_TYPE	;@0055E
 	pop	di	;@00563
 	mov	word ptr [di+39B9h], bx	;@00564
 	pop	si	;@00568
@@ -2529,7 +2529,7 @@ L00558:	push	si	;@00558
 L0056A:	push	si	;@0056A
 	mov	es, ax	;@0056B
 	call	STRUC_TYPE_INDEX	;@0056D
-	call	L03226	;@00570
+	call	NEAR_PTR_TYPE	;@00570
 	pop	si	;@00573
 	ret	;@00574
 L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
@@ -2551,7 +2551,7 @@ L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
 @@3:	push	si	;@0059C
 	push	di	;@0059D
 	mov	bx, word ptr [di+612h]	;@0059E
-	call	far ptr L1294D	;@005A2
+	call	far ptr NEW_OBJ_FAR_PTR_TYPE	;@005A2
 	pop	di	;@005A7
 	mov	word ptr [di+39CDh], bx	;@005A8
 	pop	si	;@005AC
@@ -2559,7 +2559,7 @@ L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
 @@4:	push	si	;@005AE
 	mov	es, ax	;@005AF
 	call	STRUC_TYPE_INDEX	;@005B1
-	call	L03244	;@005B4
+	call	FAR_PTR_TYPE	;@005B4
 	pop	si	;@005B7
 	ret	;@005B8
 L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
@@ -2581,7 +2581,7 @@ L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
 @@3:	push	si	;@005E0
 	push	di	;@005E1
 	mov	bx, word ptr [di+612h]	;@005E2
-	call	far ptr L12959	;@005E6
+	call	far ptr NEW_OBJ_NEAR32_PTR_TYPE	;@005E6
 	pop	di	;@005EB
 	mov	word ptr [di+39E1h], bx	;@005EC
 	pop	si	;@005F0
@@ -2589,7 +2589,7 @@ L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
 @@4:	push	si	;@005F2
 	mov	es, ax	;@005F3
 	call	STRUC_TYPE_INDEX	;@005F5
-	call	L03262	;@005F8
+	call	NEAR32_PTR_TYPE	;@005F8
 	pop	si	;@005FB
 	ret	;@005FC
 L005FD:	test	word ptr ds:[38C4h], 4000h	;@005FD
@@ -2611,7 +2611,7 @@ L00608:	xor	di, di	;@00608
 @@2:	push	si	;@00624
 	push	di	;@00625
 	mov	bx, word ptr [di+612h]	;@00626
-	call	far ptr L12964	;@0062A
+	call	far ptr NEW_OBJ_FAR32_PTR_TYPE	;@0062A
 	pop	di	;@0062F
 	mov	word ptr [di+39F5h], bx	;@00630
 	pop	si	;@00634
@@ -2619,7 +2619,7 @@ L00608:	xor	di, di	;@00608
 @@3:	push	si	;@00636
 	mov	es, ax	;@00637
 	call	STRUC_TYPE_INDEX	;@00639
-	call	L03280	;@0063C
+	call	FAR32_PTR_TYPE	;@0063C
 	pop	si	;@0063F
 	ret	;@00640
 L00641:	test	byte ptr es:[7], 3Fh	;@00641
@@ -3177,7 +3177,7 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	push	dx	;@00B84
 	push	es	;@00B85
 	call	@@4	;@00B86
-	call	far ptr L1296F	;@00B89
+	call	far ptr NEW_TYPE_INDEXES	;@00B89
 	pop	es	;@00B8E
 	mov	dx, bx	;@00B8F
 	mov	word ptr es:[0Eh], dx	;@00B91
@@ -3196,7 +3196,7 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	xor	di, di	;@00BB4
 	pop	bp	;@00BB6
 	push	bp	;@00BB7
-	call	far ptr L12358	;@00BB8
+	call	far ptr NEW_OBJ_STRUC_TYPE	;@00BB8
 	pop	bx	;@00BBD
 	pop	es	;@00BBE
 	call	L035C9	;@00BBF
@@ -3216,7 +3216,7 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	call	SYMBOL_NAME	;@00BE1
 	call	far ptr ADDRESS_HANDLE	;@00BE4
 	mov	bp, word ptr ds:[618h]	;@00BE9
-	call	far ptr L1232B	;@00BED
+	call	far ptr NEW_OBJ_RECORD_FIELD	;@00BED
 	pop	si	;@00BF2
 	ret	;@00BF3
 L00BF4:	call	SYMBOL_DATA	;@00BF4

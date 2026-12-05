@@ -18,10 +18,10 @@ DGROUP	group	DATA,BSS
 	public	COUNT_ERROR
 	public	PRINT_ERROR
 	public	OBJ_INIT
-	public	L1232B
-	public	L1233F
-	public	L12358
-	public	L12371
+	public	NEW_OBJ_RECORD_FIELD
+	public	NEW_OBJ_STRUC_MEMBER
+	public	NEW_OBJ_STRUC_TYPE
+	public	NEW_OBJ_UNION_TYPE
 	public	L1238A
 	public	OBJ_DATA_FIXUP
 	public	OBJ_DATA_FIXUP_6
@@ -52,12 +52,12 @@ DGROUP	group	DATA,BSS
 	public	L127BF
 	public	L1281F
 	public	L128AB
-	public	L12907
-	public	L12931
-	public	L1294D
-	public	L12959
-	public	L12964
-	public	L1296F
+	public	NEW_OBJ_ARRAY_TYPE
+	public	NEW_OBJ_NEAR_PTR_TYPE
+	public	NEW_OBJ_FAR_PTR_TYPE
+	public	NEW_OBJ_NEAR32_PTR_TYPE
+	public	NEW_OBJ_FAR32_PTR_TYPE
+	public	NEW_TYPE_INDEXES
 	public	L12979
 	public	L12A16
 	public	L12AB6
@@ -101,8 +101,8 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_LOCALS_3:near
 	extrn	WRITE_COMPILE_PARAMS:near
 	extrn	WRITE_TYPEDEF_8:near
-	extrn	L13FAF:near
-	extrn	L14004:near
+	extrn	WRITE_RECORD_FIELD:near
+	extrn	WRITE_STRUC_MEMBER:near
 	extrn	WRITE_STRUCT_MEMBER:near
 	extrn	WRITE_GRPDEF:near
 	extrn	WRITE_GROUP_MEMBER:near
@@ -290,24 +290,27 @@ OBJ_INIT:	xor	ax, ax	;@12310
 	mov	word ptr ds:[4FFCh], ax	;@12321
 	mov	word ptr ds:[4FF0h], 1Fh	;@12324
 	retf	;@1232A
-L1232B:	call	NEW_OBJ_ITEM	;@1232B
+; NEW_OBJ_RECORD_FIELD, NEW_OBJ_STRUC_MEMBER, NEW_OBJ_STRUC_TYPE, NEW_OBJ_UNION_TYPE: object items
+; for Turbo Debugger's type information: a record's field (kind 18h), a structure's member (17h), a
+; structure or record type (19h), a union type (1Ah).
+NEW_OBJ_RECORD_FIELD:	call	NEW_OBJ_ITEM	;@1232B
 	mov	byte ptr es:[4], 18h	;@1232E
 	mov	byte ptr es:[0Ch], bl	;@12334
 	mov	word ptr es:[8], bp	;@12339
 	retf	;@1233E
-L1233F:	call	NEW_OBJ_ITEM	;@1233F
+NEW_OBJ_STRUC_MEMBER:	call	NEW_OBJ_ITEM	;@1233F
 	mov	byte ptr es:[4], 17h	;@12342
 	mov	word ptr es:[0Ch], si	;@12348
 	mov	word ptr es:[0Eh], di	;@1234D
 	mov	word ptr es:[8], bp	;@12352
 	retf	;@12357
-L12358:	call	NEW_OBJ_ITEM	;@12358
+NEW_OBJ_STRUC_TYPE:	call	NEW_OBJ_ITEM	;@12358
 	mov	byte ptr es:[4], 19h	;@1235B
 	mov	word ptr es:[0Ch], si	;@12361
 	mov	word ptr es:[0Eh], di	;@12366
 	mov	word ptr es:[8], bp	;@1236B
 	retf	;@12370
-L12371:	call	NEW_OBJ_ITEM	;@12371
+NEW_OBJ_UNION_TYPE:	call	NEW_OBJ_ITEM	;@12371
 	mov	byte ptr es:[4], 1Ah	;@12374
 	mov	word ptr es:[0Ch], si	;@1237A
 	mov	word ptr es:[0Eh], di	;@1237F
@@ -835,35 +838,42 @@ L128AB:	or	ax, ax	;@128AB
 	mov	word ptr es:[14h], ax	;@12900
 	mov	ax, es	;@12904
 	retf	;@12906
-L12907:	call	NEW_OBJ_ITEM	;@12907
+; NEW_OBJ_ARRAY_TYPE: an object item (kind 1Fh) for an array type (DUP): its count DX:AX and
+; element type BX.
+NEW_OBJ_ARRAY_TYPE:	call	NEW_OBJ_ITEM	;@12907
 	mov	byte ptr es:[4], 1Fh	;@1290A
 	mov	word ptr es:[6], ax	;@12910
 	mov	word ptr es:[8], dx	;@12914
 	and	dx, dx	;@12919
-	je	L1293A	;@1291B
+	je	SET_TYPE_INDEX	;@1291B
 	mov	word ptr es:[16h], bx	;@1291D
 	mov	bx, word ptr ds:[4FF0h]	;@12922
 	mov	word ptr es:[14h], bx	;@12926
 	add	word ptr ds:[4FF0h], 2	;@1292B
 	retf	;@12930
-L12931:	call	NEW_OBJ_ITEM	;@12931
+; NEW_OBJ_NEAR_PTR_TYPE, NEW_OBJ_FAR_PTR_TYPE, NEW_OBJ_NEAR32_PTR_TYPE, NEW_OBJ_FAR32_PTR_TYPE:
+; object items (kinds 1Bh-1Eh) for a pointer type to the type BX (TD's types 15h, 16h, 18h, 19h),
+; each given the next type index.
+NEW_OBJ_NEAR_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12931
 	mov	byte ptr es:[4], 1Bh	;@12934
-L1293A:	mov	word ptr es:[16h], bx	;@1293A
+; SET_TYPE_INDEX: the item ES gets the next type index ([4FF0h]); BX its element type.
+SET_TYPE_INDEX:	mov	word ptr es:[16h], bx	;@1293A
 	mov	bx, word ptr ds:[4FF0h]	;@1293F
 	mov	word ptr es:[14h], bx	;@12943
 	inc	word ptr ds:[4FF0h]	;@12948
 	retf	;@1294C
-L1294D:	call	NEW_OBJ_ITEM	;@1294D
+NEW_OBJ_FAR_PTR_TYPE:	call	NEW_OBJ_ITEM	;@1294D
 	mov	byte ptr es:[4], 1Ch	;@12950
-	jmp	L1293A	;@12956
+	jmp	SET_TYPE_INDEX	;@12956
 	retf	;@12958
-L12959:	call	NEW_OBJ_ITEM	;@12959
+NEW_OBJ_NEAR32_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12959
 	mov	byte ptr es:[4], 1Dh	;@1295C
-	jmp	L1293A	;@12962
-L12964:	call	NEW_OBJ_ITEM	;@12964
+	jmp	SET_TYPE_INDEX	;@12962
+NEW_OBJ_FAR32_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12964
 	mov	byte ptr es:[4], 1Eh	;@12967
-	jmp	L1293A	;@1296D
-L1296F:	mov	bx, word ptr ds:[4FF0h]	;@1296F
+	jmp	SET_TYPE_INDEX	;@1296D
+; NEW_TYPE_INDEXES: BX = two new type indexes (the second for its pointer).
+NEW_TYPE_INDEXES:	mov	bx, word ptr ds:[4FF0h]	;@1296F
 	add	word ptr ds:[4FF0h], 2	;@12973
 	retf	;@12978
 L12979:	test	byte ptr ds:[38D7h], 2	;@12979
@@ -1950,7 +1960,7 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	mov	cl, byte ptr es:[5]	;@1344D
 	mov	bl, byte ptr es:[0Ch]	;@13452
 	mov	bp, word ptr es:[8]	;@13457
-	call	L13FAF	;@1345C
+	call	WRITE_RECORD_FIELD	;@1345C
 	pop	ax	;@1345F
 	jmp	@@14	;@13460
 @@15:	cmp	byte ptr es:[4], 17h	;@13462
@@ -1961,7 +1971,7 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	mov	bx, word ptr es:[0Ch]	;@13474
 	mov	dx, word ptr es:[0Eh]	;@13479
 	mov	bp, word ptr es:[8]	;@1347E
-	call	L14004	;@13483
+	call	WRITE_STRUC_MEMBER	;@13483
 	pop	ax	;@13486
 	jmp	@@14	;@13487
 @@16:	push	ax	;@13489
