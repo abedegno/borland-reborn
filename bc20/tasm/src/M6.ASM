@@ -61,13 +61,13 @@ DGROUP	group	DATA,BSS
 	extrn	SET_SYMBOL_NUMBER:near
 	extrn	SYMBOL_NAME:near
 	extrn	SYMBOL_KIND:near
-	extrn	L004D3:near
+	extrn	DEBUG_TYPE:near
 	extrn	L004FF:near
 	extrn	L00529:near
-	extrn	L00531:near
-	extrn	L00575:near
-	extrn	L005B9:near
-	extrn	L005FD:near
+	extrn	DEBUG_NEAR_PTR_TYPE:near
+	extrn	DEBUG_FAR_PTR_TYPE:near
+	extrn	DEBUG_NEAR32_PTR_TYPE:near
+	extrn	DEBUG_FAR32_PTR_TYPE:near
 	extrn	NOTE_UNDEFINED_REF_3:near
 	extrn	NOT_A_NAME:near
 	extrn	NOT_A_NAME_2:near
@@ -12376,24 +12376,26 @@ DATA_VALUE_RET:	ret	;@0B2D2
 L0B2D3:	mov	bp, word ptr ds:[5696h]	;@0B2D3
 	mov	cx, word ptr ds:[5698h]	;@0B2D7
 	jmp	L03606	;@0B2DB
-L0B2DE:	mov	bx, word ptr ds:[56B4h]	;@0B2DE
+; DATA_DEBUG_TYPE, DATA_DEBUG_NEAR_PTR, DATA_DEBUG_FAR_PTR, DATA_DEBUG_NEAR32_PTR,
+; DATA_DEBUG_FAR32_PTR: DATA_VALUE's table at 1F94h: the data's debug type, by its pointer kind.
+DATA_DEBUG_TYPE:	mov	bx, word ptr ds:[56B4h]	;@0B2DE
 	and	bx, bx	;@0B2E2
 	jne	DATA_VALUE_RET	;@0B2E4
 	mov	bl, byte ptr ds:[56B6h]	;@0B2E6
 	mov	ax, word ptr ds:[56A8h]	;@0B2EA
-	jmp	L004D3	;@0B2ED
-L0B2F0:	mov	bl, byte ptr ds:[56B2h]	;@0B2F0
+	jmp	DEBUG_TYPE	;@0B2ED
+DATA_DEBUG_NEAR_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B2F0
 	mov	ax, word ptr ds:[56B0h]	;@0B2F4
-	jmp	L00531	;@0B2F7
-L0B2FA:	mov	bl, byte ptr ds:[56B2h]	;@0B2FA
+	jmp	DEBUG_NEAR_PTR_TYPE	;@0B2F7
+DATA_DEBUG_FAR_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B2FA
 	mov	ax, word ptr ds:[56B0h]	;@0B2FE
-	jmp	L00575	;@0B301
-L0B304:	mov	bl, byte ptr ds:[56B2h]	;@0B304
+	jmp	DEBUG_FAR_PTR_TYPE	;@0B301
+DATA_DEBUG_NEAR32_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B304
 	mov	ax, word ptr ds:[56B0h]	;@0B308
-	jmp	L005B9	;@0B30B
-L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
+	jmp	DEBUG_NEAR32_PTR_TYPE	;@0B30B
+DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	mov	ax, word ptr ds:[56B0h]	;@0B312
-	jmp	L005FD	;@0B315
+	jmp	DEBUG_FAR32_PTR_TYPE	;@0B315
 	test	word ptr ds:[5160h], 1000h	;@0B318
 	je	@@L0B323	;@0B31E
 	jmp	NEXT_TOKEN	;@0B320
@@ -17662,7 +17664,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	pop	es	;@0E3AD
 	xor	ax, ax	;@0E3AE
 	mov	bl, 28h	;@0E3B0
-	call	L004D3	;@0E3B2
+	call	DEBUG_TYPE	;@0E3B2
 	mov	ax, word ptr ds:[5154h]	;@0E3B5
 	mov	dx, word ptr ds:[5156h]	;@0E3B8
 	call	near ptr L03493+2Ah	;@0E3BC
@@ -17691,7 +17693,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	call	DEFINE_HERE	;@0E3F8
 	mov	bl, 28h	;@0E3FB
 	xor	ax, ax	;@0E3FD
-	call	L004D3	;@0E3FF
+	call	DEBUG_TYPE	;@0E3FF
 	mov	ax, word ptr ds:[5154h]	;@0E402
 	mov	dx, word ptr ds:[5156h]	;@0E405
 	call	L034E8	;@0E409
@@ -17993,7 +17995,7 @@ LABEL_STATEMENT:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	call	DEFINE_HERE	;@0E70A
 	pop	bx	;@0E70D
 	pop	ax	;@0E70E
-	call	L004D3	;@0E70F
+	call	DEBUG_TYPE	;@0E70F
 	mov	ax, word ptr ds:[5154h]	;@0E712
 	mov	dx, word ptr ds:[5156h]	;@0E715
 	call	L034E8	;@0E719
@@ -18650,21 +18652,23 @@ DEFINE_FRAME_ITEM:	call	@@1	;@0ED2E
 	pop	bx	;@0ED83
 	pop	bp	;@0ED84
 	jmp	L03606	;@0ED85
-L0ED88:	mov	bl, byte ptr ds:[56DCh]	;@0ED88
+; NAMED_DEBUG_TYPE, NAMED_DEBUG_NEAR_PTR, NAMED_DEBUG_FAR_PTR, NAMED_DEBUG_NEAR32_PTR,
+; NAMED_DEBUG_FAR32_PTR: the same for a name's type (EXTRN, GLOBAL, COMM: the table at 1FFAh).
+NAMED_DEBUG_TYPE:	mov	bl, byte ptr ds:[56DCh]	;@0ED88
 	mov	ax, word ptr ds:[56CCh]	;@0ED8C
-	jmp	L004D3	;@0ED8F
-L0ED92:	mov	bl, byte ptr ds:[56CEh]	;@0ED92
+	jmp	DEBUG_TYPE	;@0ED8F
+NAMED_DEBUG_NEAR_PTR:	mov	bl, byte ptr ds:[56CEh]	;@0ED92
 	mov	ax, word ptr ds:[56D0h]	;@0ED96
-	jmp	L00531	;@0ED99
-L0ED9C:	mov	bl, byte ptr ds:[56CEh]	;@0ED9C
+	jmp	DEBUG_NEAR_PTR_TYPE	;@0ED99
+NAMED_DEBUG_FAR_PTR:	mov	bl, byte ptr ds:[56CEh]	;@0ED9C
 	mov	ax, word ptr ds:[56D0h]	;@0EDA0
-	jmp	L00575	;@0EDA3
-L0EDA6:	mov	bl, byte ptr ds:[56CEh]	;@0EDA6
+	jmp	DEBUG_FAR_PTR_TYPE	;@0EDA3
+NAMED_DEBUG_NEAR32_PTR:	mov	bl, byte ptr ds:[56CEh]	;@0EDA6
 	mov	ax, word ptr ds:[56D0h]	;@0EDAA
-	jmp	L005B9	;@0EDAD
-L0EDB0:	mov	bl, byte ptr ds:[56CEh]	;@0EDB0
+	jmp	DEBUG_NEAR32_PTR_TYPE	;@0EDAD
+NAMED_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56CEh]	;@0EDB0
 	mov	ax, word ptr ds:[56D0h]	;@0EDB4
-	jmp	L005FD	;@0EDB7
+	jmp	DEBUG_FAR32_PTR_TYPE	;@0EDB7
 ; PARSE_NAME_TYPE, PARSE_COUNT_TYPE: an ARG, LOCAL, EXTRN or COMM item: its name, then [count]
 ; and :type (count 1 by default; the counts multiplied).
 PARSE_NAME_TYPE:	call	NEXT_TOKEN_RAW	;@0EDBA

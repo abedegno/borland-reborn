@@ -32,13 +32,13 @@ DGROUP	group	DATA,BSS
 	public	SYMBOL_NAME
 	public	SYMBOL_NAME_TEXT
 	public	SYMBOL_KIND
-	public	L004D3
+	public	DEBUG_TYPE
 	public	L004FF
 	public	L00529
-	public	L00531
-	public	L00575
-	public	L005B9
-	public	L005FD
+	public	DEBUG_NEAR_PTR_TYPE
+	public	DEBUG_FAR_PTR_TYPE
+	public	DEBUG_NEAR32_PTR_TYPE
+	public	DEBUG_FAR32_PTR_TYPE
 	public	NOTE_UNDEFINED_REF_3
 	public	NOT_A_NAME
 	public	NOT_A_NAME_2
@@ -2469,7 +2469,11 @@ SYMBOL_KIND:	mov	es, ax	;@004C7
 	mov	al, byte ptr es:[7]	;@004C9
 	mov	di, word ptr es:[1Ch]	;@004CD
 	ret	;@004D2
-L004D3:	test	word ptr ds:[38C4h], 4000h	;@004D3
+; DEBUG_TYPE, DEBUG_NEAR_PTR_TYPE, DEBUG_FAR_PTR_TYPE, DEBUG_NEAR32_PTR_TYPE,
+; DEBUG_FAR32_PTR_TYPE: with debug information (/zi), BX = the type index of the type BL (AX the
+; structure for a structure type), or of a near, far, near 32-bit or far 48-bit pointer to it
+; (made the first time it is asked for); 0 without.
+DEBUG_TYPE:	test	word ptr ds:[38C4h], 4000h	;@004D3
 	jne	@@2	;@004D9
 @@1:	xor	bx, bx	;@004DB
 	ret	;@004DD
@@ -2477,11 +2481,12 @@ L004D3:	test	word ptr ds:[38C4h], 4000h	;@004D3
 	je	@@1	;@004E1
 	and	bx, 0Fh	;@004E3
 	cmp	bx, 0Ah	;@004E6
-	je	L004F2	;@004E9
+	je	DEBUG_STRUC_TYPE	;@004E9
 	shl	bx, 1	;@004EB
 	mov	bx, word ptr [bx+612h]	;@004ED
 	ret	;@004F1
-L004F2:	push	es	;@004F2
+; DEBUG_STRUC_TYPE: the type index of the structure AX.
+DEBUG_STRUC_TYPE:	push	es	;@004F2
 	push	si	;@004F3
 	mov	es, ax	;@004F4
 	call	STRUC_TYPE_INDEX	;@004F6
@@ -2497,7 +2502,7 @@ L004FF:	test	word ptr ds:[38C4h], 4000h	;@004FF
 	je	@@1	;@0050D
 	and	bx, 0Fh	;@0050F
 	cmp	bx, 0Ah	;@00512
-	je	L004F2	;@00515
+	je	DEBUG_STRUC_TYPE	;@00515
 	shl	bx, 1	;@00517
 	mov	di, 626h	;@00519
 	test	byte ptr ds:[51A3h], 20h	;@0051C
@@ -2508,7 +2513,7 @@ L004FF:	test	word ptr ds:[38C4h], 4000h	;@004FF
 L00529:	call	L004FF	;@00529
 	or	bx, 1000h	;@0052C
 	ret	;@00530
-L00531:	test	word ptr ds:[38C4h], 4000h	;@00531
+DEBUG_NEAR_PTR_TYPE:	test	word ptr ds:[38C4h], 4000h	;@00531
 	jne	@@1	;@00537
 	xor	bx, bx	;@00539
 	ret	;@0053B
@@ -2538,7 +2543,7 @@ L00531:	test	word ptr ds:[38C4h], 4000h	;@00531
 	call	NEAR_PTR_TYPE	;@00570
 	pop	si	;@00573
 	ret	;@00574
-L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
+DEBUG_FAR_PTR_TYPE:	test	word ptr ds:[38C4h], 4000h	;@00575
 	jne	@@1	;@0057B
 	xor	bx, bx	;@0057D
 	ret	;@0057F
@@ -2568,7 +2573,7 @@ L00575:	test	word ptr ds:[38C4h], 4000h	;@00575
 	call	FAR_PTR_TYPE	;@005B4
 	pop	si	;@005B7
 	ret	;@005B8
-L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
+DEBUG_NEAR32_PTR_TYPE:	test	word ptr ds:[38C4h], 4000h	;@005B9
 	jne	@@1	;@005BF
 	xor	bx, bx	;@005C1
 	ret	;@005C3
@@ -2598,7 +2603,7 @@ L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
 	call	NEAR32_PTR_TYPE	;@005F8
 	pop	si	;@005FB
 	ret	;@005FC
-L005FD:	test	word ptr ds:[38C4h], 4000h	;@005FD
+DEBUG_FAR32_PTR_TYPE:	test	word ptr ds:[38C4h], 4000h	;@005FD
 	jne	@@4	;@00603
 	xor	bx, bx	;@00605
 	ret	;@00607
@@ -3692,7 +3697,7 @@ DEFINE_COMM_SYMBOL:	mov	word ptr es:[18h], cx	;@010C7
 	push	dx	;@010E6
 	push	si	;@010E7
 	mov	ax, word ptr es:[1Ch]	;@010E8
-	call	L004D3	;@010EC
+	call	DEBUG_TYPE	;@010EC
 	pop	di	;@010EF
 	pop	ax	;@010F0
 	pop	cx	;@010F1
@@ -3735,7 +3740,7 @@ DEFINE_EXTRN_LABEL:	mov	di, word ptr ds:[5162h]	;@01151
 	jne	@@2	;@01164
 	or	byte ptr es:[7], bl	;@01166
 	push	cx	;@0116B
-	call	L004D3	;@0116C
+	call	DEBUG_TYPE	;@0116C
 	mov	cl, byte ptr es:[9]	;@0116F
 	rol	cl, 1	;@01174
 	and	cl, 1	;@01176
