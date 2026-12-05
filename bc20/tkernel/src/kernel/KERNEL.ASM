@@ -161,58 +161,58 @@ GATE	macro	offs, sel
 	dw	0
 	endm
 IDT	label	word
-	GATE	<offset L062C4>, 20h	; 00h	;@00010
-	GATE	<offset L062D2>, 20h	; 01h
-	GATE	<offset L06210>, 20h	; 02h
-	GATE	<offset L062EE>, 20h	; 03h
-	GATE	<offset L062FC>, 20h	; 04h
-	GATE	<offset L0630A>, 20h	; 05h
-	GATE	<offset L0635D>, 20h	; 06h
-	GATE	<offset L06130>, 20h	; 07h
-	GATE	<offset L06379>, 20h	; 08h
-	GATE	<offset L06398>, 20h	; 09h
-	GATE	<offset L063EA>, 20h	; 0Ah
-	GATE	<offset L06409>, 20h	; 0Bh
-	GATE	<offset L06428>, 20h	; 0Ch
-	GATE	<offset L07FA0>, 20h	; 0Dh
-	GATE	<offset L06447>, 20h	; 0Eh
+	GATE	<offset INT00_DIVIDE_ERROR>, 20h	; 00h	;@00010
+	GATE	<offset EXCEPTION_01_HANDLER>, 20h	; 01h
+	GATE	<offset EXCEPTION_02_HANDLER>, 20h	; 02h
+	GATE	<offset INT03_BREAKPOINT_HANDLER>, 20h	; 03h
+	GATE	<offset INT04_OVERFLOW_FAULT>, 20h	; 04h
+	GATE	<offset INT05_BOUND_OR_PRTSC>, 20h	; 05h
+	GATE	<offset INT06_INVALID_OPCODE_TRAP>, 20h	; 06h
+	GATE	<offset INT07_FPU_SWITCH_HANDLER>, 20h	; 07h
+	GATE	<offset EXCEPTION_08_HANDLER>, 20h	; 08h
+	GATE	<offset INT09_KEYBOARD_HANDLER>, 20h	; 09h
+	GATE	<offset INT0A_HANDLER>, 20h	; 0Ah
+	GATE	<offset EXCEPTION_0B_HANDLER>, 20h	; 0Bh
+	GATE	<offset INT0C_STACK_FAULT_HANDLER>, 20h	; 0Ch
+	GATE	<offset GP_FAULT_HANDLER>, 20h	; 0Dh
+	GATE	<offset INT0E_IRQ6_OR_FAULT>, 20h	; 0Eh
 	GATE	<offset INT_STUBS+3Ch>, 100h	; 0Fh
-	GATE	<offset L05D9D>, 20h	; 10h
-	GATE	<offset L0AE5B>, 20h	; 11h
-	GATE	<offset L0ADA0>, 20h	; 12h
-	GATE	<offset L0B1E0>, 20h	; 13h
-	GATE	<offset L0AEA0>, 20h	; 14h
-	GATE	<offset L0B870>, 20h	; 15h
-	GATE	<offset L0ADBA>, 20h	; 16h
-	GATE	<offset L0AE4B>, 20h	; 17h
+	GATE	<offset INT10_VIDEO_HANDLER>, 20h	; 10h
+	GATE	<offset INT11_EQUIPMENT_HANDLER>, 20h	; 11h
+	GATE	<offset INT12_MEMORY_SIZE>, 20h	; 12h
+	GATE	<offset INT13_DISK_HANDLER>, 20h	; 13h
+	GATE	<offset INT14_SERIAL_HANDLER>, 20h	; 14h
+	GATE	<offset INT15_PM_HANDLER>, 20h	; 15h
+	GATE	<offset INT16_KEYBOARD_HANDLER>, 20h	; 16h
+	GATE	<offset INT17_PRINTER_HANDLER>, 20h	; 17h
 	GATE	<offset INT_STUBS+60h>, 100h	; 18h
 	GATE	<offset INT_STUBS+64h>, 100h	; 19h
-	GATE	<offset L0AEC0>, 20h	; 1Ah
-	GATE	<offset L062E0>, 20h	; 1Bh
-	GATE	<offset L0B0D4>, 20h	; 1Ch
+	GATE	<offset INT1A_HANDLER>, 20h	; 1Ah
+	GATE	<offset INT1B_BREAK_HANDLER>, 20h	; 1Bh
+	GATE	<offset INT1C_TIMER_TICK>, 20h	; 1Ch
 	GATE	<offset INT_STUBS+74h>, 100h	; 1Dh
 	GATE	<offset INT_STUBS+78h>, 100h	; 1Eh
 	GATE	<offset INT_STUBS+7Ch>, 100h	; 1Fh
 	GATE	3C60h, 0A0h	; 20h
-	GATE	<offset L06511>, 20h	; 21h
+	GATE	<offset INT21_PM_HANDLER>, 20h	; 21h
 	GATE	<offset INT_STUBS+88h>, 100h	; 22h
-	GATE	<offset L064A0>, 20h	; 23h
+	GATE	<offset INT23_CTRL_BREAK_EXIT>, 20h	; 23h
 	GATE	<offset INT_STUBS+90h>, 100h	; 24h
-	GATE	<offset L0B42F>, 20h	; 25h
+	GATE	<offset INT25_NOT_SUPPORTED>, 20h	; 25h
 	GATE	<offset INT_STUBS+98h>, 100h	; 26h
 	GATE	<offset INT_STUBS+9Ch>, 100h	; 27h
 	GATE	<offset INT_STUBS+0A0h>, 100h	; 28h
 	GATE	<offset INT_STUBS+0A4h>, 100h	; 29h
-	GATE	<offset L0AEB0>, 20h	; 2Ah
+	GATE	<offset INT2A_REFLECT_HANDLER>, 20h	; 2Ah
 	GATE	<offset INT_STUBS+0ACh>, 100h	; 2Bh
 	GATE	<offset INT_STUBS+0B0h>, 100h	; 2Ch
 	GATE	<offset INT_STUBS+0B4h>, 100h	; 2Dh
 	GATE	<offset INT_STUBS+0B8h>, 100h	; 2Eh
-	GATE	<offset L0B1AE>, 20h	; 2Fh
+	GATE	<offset INT2F_IGNORED>, 20h	; 2Fh
 	GATE	<offset INT_STUBS+0C0h>, 100h	; 30h
 	GATE	<offset INT_STUBS+0C4h>, 100h	; 31h
 	GATE	<offset INT_STUBS+0C8h>, 100h	; 32h
-	GATE	<offset L0AF4A>, 20h	; 33h
+	GATE	<offset INT33_MOUSE_HANDLER>, 20h	; 33h
 	GATE	<offset INT_STUBS+0D0h>, 100h	; 34h
 	GATE	<offset INT_STUBS+0D4h>, 100h	; 35h
 	GATE	<offset INT_STUBS+0D8h>, 100h	; 36h
@@ -225,9 +225,9 @@ IDT	label	word
 	GATE	<offset INT_STUBS+0F4h>, 100h	; 3Dh
 	GATE	<offset INT_STUBS+0F8h>, 100h	; 3Eh
 	GATE	<offset INT_STUBS+0FCh>, 100h	; 3Fh
-	GATE	<offset L06474>, 20h	; 40h
-	GATE	<offset L06483>, 20h	; 41h
-	GATE	<offset L05D87>, 20h	; 42h
+	GATE	<offset INT40_FAULT_HANDLER>, 20h	; 40h
+	GATE	<offset INT41_EXCEPTION_TRAP>, 20h	; 41h
+	GATE	<offset INT42_VIDEO_HANDLER>, 20h	; 42h
 	GATE	<offset INT_STUBS+10Ch>, 100h	; 43h
 	GATE	<offset INT_STUBS+110h>, 100h	; 44h
 	GATE	<offset INT_STUBS+114h>, 100h	; 45h
@@ -830,9 +830,12 @@ INT_STUBS:
 	nop
 	call	INT_COMMON
 	endm
-INT_COMMON:	db	0EAh	; jmp far 100h:L02665	;@02660
-	dw	offset L02665, 100h
-L02665:	push	bp	;@02665
+INT_COMMON:	db	0EAh	; jmp far 100h:INT_STUB_REFLECT	;@02660
+	dw	offset INT_STUB_REFLECT, 100h
+; INT_STUB_REFLECT: Common tail of the 256 INT_STUBS entries. It turns the stub's return address
+; into BX = interrupt number times 4, then jumps far to SET_TASK_STACK_1, which hands the
+; interrupt to NOTIFY_SELECTOR and returns with iret.
+INT_STUB_REFLECT:	push	bp	;@02665
 	mov	bp, sp	;@02666
 	xchg	word ptr [bp+2], bx	;@02668
 	db	81h, 0EBh, 4, 0	;@0266B
@@ -840,7 +843,11 @@ L02665:	push	bp	;@02665
 	db	0EAh	; jmp far 20h:SET_TASK_STACK_1	;@02670
 	dw	offset SET_TASK_STACK_1, 20h
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@02675
-L02680:	push	es	;@02680
+; NAME_TABLE_REQUEST: Far entry to the kernel's table of named 32 bit values (13 byte entries at
+; 17A0h in kernel data). It copies the caller's name of up to 8 characters from [bp+8] to 1941h,
+; then the caller's AL picks the action: 0 adds the name, 1 sets its value from DX:CX, 2 returns
+; the value in DX:CX, 3 removes it. Carry in the frame's flags reports failure.
+NAME_TABLE_REQUEST:	push	es	;@02680
 	push	ds	;@02681
 	mov	si, word ptr [bp+8]	;@02682
 	mov	ax, 38h	;@02685
@@ -849,58 +856,62 @@ L02680:	push	es	;@02680
 	lea	di, [di+1]	;@0268D
 	xor	cx, cx	;@02690
 	cld	;@02692
-L02693:	lodsb	;@02693
+@@1:	lodsb	;@02693
 	nop	;@02694
 	stosb	;@02695
 	inc	cx	;@02696
 	cmp	cx, 8	;@02697
-	je	L026A0	;@0269A
+	je	@@2	;@0269A
 	cmp	al, 0	;@0269C
-	jne	L02693	;@0269E
-L026A0:	push	es	;@026A0
+	jne	@@1	;@0269E
+@@2:	push	es	;@026A0
 	pop	ds	;@026A1
 	mov	si, 1940h	;@026A2
 	lea	si, [si+1]	;@026A5
 	mov	ax, word ptr [bp+1Ch]	;@026A8
 	cmp	al, 0	;@026AB
-	jne	L026B7	;@026AD
-	call	L0275E	;@026AF
-	jb	L026F1	;@026B2
-	jmp	short L026EA	;@026B4
+	jne	@@3	;@026AD
+	call	ADD_NAMED_ENTRY	;@026AF
+	jb	@@8	;@026B2
+	jmp	short @@7	;@026B4
 	db	90h	;@026B6
-L026B7:	cmp	al, 1	;@026B7
-	jne	L026C9	;@026B9
+@@3:	cmp	al, 1	;@026B7
+	jne	@@4	;@026B9
 	mov	ax, word ptr [bp+14h]	;@026BB
 	mov	bx, word ptr [bp+10h]	;@026BE
-	call	L02787	;@026C1
-	jb	L026F1	;@026C4
-	jmp	short L026EA	;@026C6
+	call	NAME_TABLE_SET_VALUE	;@026C1
+	jb	@@8	;@026C4
+	jmp	short @@7	;@026C6
 	db	90h	;@026C8
-L026C9:	cmp	al, 2	;@026C9
-	jne	L026DB	;@026CB
-	call	L0279A	;@026CD
-	jb	L026F1	;@026D0
+@@4:	cmp	al, 2	;@026C9
+	jne	@@5	;@026CB
+	call	GET_NAMED_ENTRY_VALUE	;@026CD
+	jb	@@8	;@026D0
 	mov	word ptr [bp+14h], ax	;@026D2
 	mov	word ptr [bp+10h], bx	;@026D5
-	jmp	short L026EA	;@026D8
+	jmp	short @@7	;@026D8
 	db	90h	;@026DA
-L026DB:	cmp	al, 3	;@026DB
-	jne	L026E7	;@026DD
-	call	L027AD	;@026DF
-	jb	L026F1	;@026E2
-	jmp	short L026EA	;@026E4
+@@5:	cmp	al, 3	;@026DB
+	jne	@@6	;@026DD
+	call	DELETE_NAME_ENTRY	;@026DF
+	jb	@@8	;@026E2
+	jmp	short @@7	;@026E4
 	db	90h	;@026E6
-L026E7:	jmp	short L026F1	;@026E7
+@@6:	jmp	short @@8	;@026E7
 	db	90h	;@026E9
-L026EA:	and	word ptr [bp+22h], -2	;@026EA
-	jmp	short L026F7	;@026EE
+@@7:	and	word ptr [bp+22h], -2	;@026EA
+	jmp	short @@9	;@026EE
 	db	90h	;@026F0
-L026F1:	or	word ptr [bp+22h], 1	;@026F1
-	jmp	short L026F7	;@026F5
-L026F7:	pop	ds	;@026F7
+@@8:	or	word ptr [bp+22h], 1	;@026F1
+	jmp	short @@9	;@026F5
+@@9:	pop	ds	;@026F7
 	pop	es	;@026F8
 	retf	;@026F9
-L026FA:	push	es	;@026FA
+; NAMED_SLOT_PACKET_SERVICE: Far packet version of the named slot service on the table of 8
+; character names at selector 38h. ES:DI packet word 8 picks add (0), set value from words 0Eh
+; and 10h (1), get value into them (2) or remove (3). Packet word 0Ah gets 0 on success or 3Ch
+; on failure.
+NAMED_SLOT_PACKET_SERVICE:	push	es	;@026FA
 	push	di	;@026FB
 	push	ds	;@026FC
 	push	si	;@026FD
@@ -912,35 +923,35 @@ L026FA:	push	es	;@026FA
 	pop	ds	;@02703
 	mov	ax, word ptr es:[di+8]	;@02704
 	cmp	ax, 0	;@02708
-	jne	L02713	;@0270B
-	call	L0275E	;@0270D
-	jmp	short L02744	;@02710
+	jne	@@1	;@0270B
+	call	ADD_NAMED_ENTRY	;@0270D
+	jmp	short @@5	;@02710
 	db	90h	;@02712
-L02713:	cmp	ax, 1	;@02713
-	jne	L02726	;@02716
+@@1:	cmp	ax, 1	;@02713
+	jne	@@2	;@02716
 	mov	ax, word ptr es:[di+0Eh]	;@02718
 	mov	bx, word ptr es:[di+10h]	;@0271C
-	call	L02787	;@02720
-	jmp	short L02744	;@02723
+	call	NAME_TABLE_SET_VALUE	;@02720
+	jmp	short @@5	;@02723
 	db	90h	;@02725
-L02726:	cmp	ax, 2	;@02726
-	jne	L0273C	;@02729
-	call	L0279A	;@0272B
-	jb	L02739	;@0272E
+@@2:	cmp	ax, 2	;@02726
+	jne	@@4	;@02729
+	call	GET_NAMED_ENTRY_VALUE	;@0272B
+	jb	@@3	;@0272E
 	mov	word ptr es:[di+0Eh], ax	;@02730
 	mov	word ptr es:[di+10h], bx	;@02734
 	clc	;@02738
-L02739:	jmp	short L02744	;@02739
+@@3:	jmp	short @@5	;@02739
 	db	90h	;@0273B
-L0273C:	cmp	ax, 3	;@0273C
-	jne	L02744	;@0273F
-	call	L027AD	;@02741
-L02744:	jae	L0274F	;@02744
+@@4:	cmp	ax, 3	;@0273C
+	jne	@@5	;@0273F
+	call	DELETE_NAME_ENTRY	;@02741
+@@5:	jae	@@6	;@02744
 	mov	word ptr es:[di+0Ah], 3Ch	;@02746
-	jmp	short L02755	;@0274C
+	jmp	short @@7	;@0274C
 	db	90h	;@0274E
-L0274F:	mov	word ptr es:[di+0Ah], 0	;@0274F
-L02755:	pop	dx	;@02755
+@@6:	mov	word ptr es:[di+0Ah], 0	;@0274F
+@@7:	pop	dx	;@02755
 	pop	cx	;@02756
 	pop	bx	;@02757
 	pop	ax	;@02758
@@ -949,59 +960,74 @@ L02755:	pop	dx	;@02755
 	pop	di	;@0275B
 	pop	es	;@0275C
 	retf	;@0275D
-L0275E:	push	es	;@0275E
+; ADD_NAMED_ENTRY: Adds the name at DS:SI (up to 8 bytes) to the 13 byte name table at
+; 38h:17A0h. Fails with carry set if the name is already there or no slot is free. Otherwise
+; marks a free slot used and copies the name into it.
+ADD_NAMED_ENTRY:	push	es	;@0275E
 	push	di	;@0275F
-	call	L027BC	;@02760
-	jb	L02768	;@02763
+	call	FIND_NAME_ENTRY	;@02760
+	jb	@@1	;@02763
 	stc	;@02765
-	jmp	short L02784	;@02766
-L02768:	call	L02812	;@02768
-	jb	L02784	;@0276B
+	jmp	short @@4	;@02766
+@@1:	call	FIND_FREE_NAME_SLOT	;@02768
+	jb	@@4	;@0276B
 	mov	byte ptr es:[di], 1	;@0276D
 	lea	di, [di+1]	;@02771
 	xor	cx, cx	;@02774
 	cld	;@02776
-L02777:	lodsb	;@02777
+@@2:	lodsb	;@02777
 	stosb	;@02778
 	inc	cx	;@02779
 	cmp	cx, 8	;@0277A
-	je	L02783	;@0277D
+	je	@@3	;@0277D
 	cmp	al, 0	;@0277F
-	jne	L02777	;@02781
-L02783:	clc	;@02783
-L02784:	pop	di	;@02784
+	jne	@@2	;@02781
+@@3:	clc	;@02783
+@@4:	pop	di	;@02784
 	pop	es	;@02785
 	ret	;@02786
-L02787:	push	es	;@02787
+; NAME_TABLE_SET_VALUE: Finds the named entry for the name at DS:SI in the 8 character name
+; table (38h:17A0h) and stores the far value AX:BX in it (offset BX at +9, segment AX at +0Bh).
+; Carry set if the name is not found. Subfunction 1 of the name table service.
+NAME_TABLE_SET_VALUE:	push	es	;@02787
 	push	di	;@02788
-	call	L027BC	;@02789
-	jb	L02797	;@0278C
+	call	FIND_NAME_ENTRY	;@02789
+	jb	@@1	;@0278C
 	mov	word ptr es:[di+9], bx	;@0278E
 	mov	word ptr es:[di+0Bh], ax	;@02792
 	clc	;@02796
-L02797:	pop	di	;@02797
+@@1:	pop	di	;@02797
 	pop	es	;@02798
 	ret	;@02799
-L0279A:	push	es	;@0279A
+; GET_NAMED_ENTRY_VALUE: Finds the entry named at DS:SI in the name table at 38h:17A0h (via
+; FIND_NAME_ENTRY) and returns its stored doubleword: AX from offset 0Bh and BX from offset 9. Carry set
+; if the name is not found.
+GET_NAMED_ENTRY_VALUE:	push	es	;@0279A
 	push	di	;@0279B
-	call	L027BC	;@0279C
-	jb	L027AA	;@0279F
+	call	FIND_NAME_ENTRY	;@0279C
+	jb	@@1	;@0279F
 	mov	ax, word ptr es:[di+0Bh]	;@027A1
 	mov	bx, word ptr es:[di+9]	;@027A5
 	clc	;@027A9
-L027AA:	pop	di	;@027AA
+@@1:	pop	di	;@027AA
 	pop	es	;@027AB
 	ret	;@027AC
-L027AD:	push	es	;@027AD
+; DELETE_NAME_ENTRY: Subfunction 3 of the named entry service. Looks up the name at DS:SI in the
+; 13 byte entry table at 38h:17A0h and clears the entry's first byte. Carry set if the name is
+; not found.
+DELETE_NAME_ENTRY:	push	es	;@027AD
 	push	di	;@027AE
-	call	L027BC	;@027AF
-	jb	L027B9	;@027B2
+	call	FIND_NAME_ENTRY	;@027AF
+	jb	@@1	;@027B2
 	mov	byte ptr es:[di], 0	;@027B4
 	clc	;@027B8
-L027B9:	pop	di	;@027B9
+@@1:	pop	di	;@027B9
 	pop	es	;@027BA
 	ret	;@027BB
-L027BC:	push	ax	;@027BC
+; FIND_NAME_ENTRY: Looks up the name at DS:SI (up to 8 bytes) in the kernel's name table at
+; 38h:17A0h, whose 13 byte entries hold an in use byte, the name and a dword value. Returns
+; ES:DI at the matching entry with CF clear, or CF set when the name is empty or not found.
+FIND_NAME_ENTRY:	push	ax	;@027BC
 	push	bx	;@027BD
 	push	cx	;@027BE
 	push	ds	;@027BF
@@ -1011,52 +1037,55 @@ L027BC:	push	ax	;@027BC
 	mov	es, ax	;@027C5
 	mov	di, 17A0h	;@027C7
 	xor	bx, bx	;@027CA
-L027CC:	inc	bx	;@027CC
+@@1:	inc	bx	;@027CC
 	cmp	bx, 8	;@027CD
-	je	L027D8	;@027D0
+	je	@@2	;@027D0
 	cmp	byte ptr [bx+si-1], 0	;@027D2
-	jne	L027CC	;@027D6
-L027D8:	mov	cx, bx	;@027D8
+	jne	@@1	;@027D6
+@@2:	mov	cx, bx	;@027D8
 	cmp	cx, 0	;@027DA
 	jne	L027E3	;@027DD
 	stc	;@027DF
 	jmp	short L0280C	;@027E0
 	db	90h	;@027E2
 L027E3:	cmp	di, 1940h	;@027E3
-	jae	L0280B	;@027E7
+	jae	@@4	;@027E7
 	cmp	byte ptr es:[di], 0	;@027E9
-	je	L02806	;@027ED
+	je	@@3	;@027ED
 	push	si	;@027EF
 	push	di	;@027F0
 	push	cx	;@027F1
 	lea	di, [di+1]	;@027F2
 	db	0F3h, 0A6h, 83h, 0F9h, 0, 75h, 7, 0F8h, 59h, 5Fh, 5Eh, 0EBh, 0Ah, 90h, 59h, 5Fh, 5Eh	;@027F5
-L02806:	add	di, 0Dh	;@02806
+@@3:	add	di, 0Dh	;@02806
 	jmp	short L027E3	;@02809
-L0280B:	stc	;@0280B
+@@4:	stc	;@0280B
 L0280C:	pop	si	;@0280C
 	pop	ds	;@0280D
 	pop	cx	;@0280E
 	pop	bx	;@0280F
 	pop	ax	;@02810
 	ret	;@02811
-L02812:	push	ax	;@02812
+; FIND_FREE_NAME_SLOT: Scans the 32 entries of 13 bytes at 38h:17A0h for one whose first byte is
+; zero. On success it returns ES:DI pointing at the free entry with CF clear. It sets CF if the
+; table is full.
+FIND_FREE_NAME_SLOT:	push	ax	;@02812
 	push	bx	;@02813
 	mov	ax, 38h	;@02814
 	mov	es, ax	;@02817
 	mov	di, 17A0h	;@02819
 	xor	bx, bx	;@0281C
-L0281E:	cmp	bx, 1A0h	;@0281E
-	jae	L0282F	;@02822
+@@1:	cmp	bx, 1A0h	;@0281E
+	jae	@@2	;@02822
 	cmp	byte ptr es:[bx+di], 0	;@02824
-	je	L02832	;@02828
+	je	@@3	;@02828
 	add	bx, 0Dh	;@0282A
-	jmp	short L0281E	;@0282D
-L0282F:	stc	;@0282F
-	jmp	short L02835	;@02830
-L02832:	add	di, bx	;@02832
+	jmp	short @@1	;@0282D
+@@2:	stc	;@0282F
+	jmp	short @@4	;@02830
+@@3:	add	di, bx	;@02832
 	clc	;@02834
-L02835:	pop	bx	;@02835
+@@4:	pop	bx	;@02835
 	pop	ax	;@02836
 	ret	;@02837
 	db	0, 0, 0, 0, 0, 0, 0, 0	;@02838
@@ -2979,7 +3008,11 @@ MAP_PHYSICAL:	mov	bx, word ptr [bp+18h]	;@039AF
 	pop	cx	;@039CD
 	pop	ax	;@039CE
 @@1:	ret	;@039CF
-L039D0	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; RESIZE_SEGMENT: Resizes the memory behind selector CX to the byte size AX:BX, growing or
+; shrinking its linear block and descriptor limit. Returns AX = 0 on success, or an error code
+; (8 no memory, 9 or 1Ah invalid), with CX:DX the size or largest available. MAP_PHYSICAL also
+; calls it as its @@2.
+RESIZE_SEGMENT	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@2:	push	ds	;@039D0
 	push	es	;@039D1
 	push	si	;@039D2
@@ -4126,7 +4159,10 @@ GET_DESCRIPTOR:	push	ds	;@040F4
 	mov	sp, bp	;@0449F
 	pop	bp	;@044A1
 	ret	;@044A2
-L044A3	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; SET_ALIAS_BASE: Selector service function 6: moves the alias descriptor at SI to the base
+; AX:BX after checking that it still fits inside its parent segment. Returns AX 9 if SI is not
+; an alias, 1Ah if it would pass the parent's end, else adjusts the base by the difference.
+SET_ALIAS_BASE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	bp	;@044A3
 	mov	bp, sp	;@044A4
 	sub	sp, 4	;@044A6
@@ -4173,23 +4209,27 @@ L044A3	equ	$	; (an equate: a label here would end the routine's @@ scope)
 @@43:	mov	sp, bp	;@04509
 	pop	bp	;@0450B
 	ret	;@0450C
-L0450D:	push	ds	;@0450D
+; SET_SELECTOR_ATTRIBUTES: Changes an LDT selector (caller BX) according to the subfunction in
+; caller AL. 1 makes it code, 2 makes it data, 3 and 4 clear or set the big bit, and 5 and 6
+; call helpers with the caller's CX and DX. Bad selectors give error 9 or 17h in caller AX with
+; carry set.
+SET_SELECTOR_ATTRIBUTES:	push	ds	;@0450D
 	push	es	;@0450E
 	push	si	;@0450F
 	push	di	;@04510
 	mov	bx, word ptr [bp+18h]	;@04511
 	cmp	bx, 0	;@04514
-	jne	L0451F	;@04517
+	jne	@@1	;@04517
 	mov	ax, 9	;@04519
-	jmp	near ptr L045ED	;@0451C
-L0451F:	mov	ax, bx	;@0451F
+	jmp	near ptr @@12	;@0451C
+@@1:	mov	ax, bx	;@0451F
 	shr	ax, 2	;@04521
 	and	ax, 1	;@04524
 	cmp	ax, 0	;@04527
-	jne	L04532	;@0452A
+	jne	@@2	;@0452A
 	mov	ax, 17h	;@0452C
-	jmp	near ptr L045ED	;@0452F
-L04532:	mov	ax, bx	;@04532
+	jmp	near ptr @@12	;@0452F
+@@2:	mov	ax, bx	;@04532
 	shr	ax, 3	;@04534
 	push	cx	;@04537
 	push	ds	;@04538
@@ -4198,10 +4238,10 @@ L04532:	mov	ax, bx	;@04532
 	cmp	ax, cx	;@04542
 	pop	ds	;@04544
 	pop	cx	;@04545
-	jle	L0454E	;@04546
+	jle	@@3	;@04546
 	mov	ax, 9	;@04548
-	jmp	near ptr L045ED	;@0454B
-L0454E:	push	cx	;@0454E
+	jmp	near ptr @@12	;@0454B
+@@3:	push	cx	;@0454E
 	mov	cx, bx	;@0454F
 	call	DESCRIPTOR_ADDRESS	;@04551
 	pop	cx	;@04554
@@ -4210,24 +4250,24 @@ L0454E:	push	cx	;@0454E
 	rol	ax, 1	;@0455B
 	and	ax, 1	;@0455D
 	cmp	ax, 0	;@04560
-	jne	L0456B	;@04563
+	jne	@@4	;@04563
 	mov	ax, 9	;@04565
-	jmp	near ptr L045ED	;@04568
-L0456B:	mov	ax, word ptr [bp+1Ch]	;@0456B
+	jmp	near ptr @@12	;@04568
+@@4:	mov	ax, word ptr [bp+1Ch]	;@0456B
 	cmp	al, 1	;@0456E
-	jne	L0457B	;@04570
+	jne	@@5	;@04570
 	mov	byte ptr [si+5], -6	;@04572
 	xor	ax, ax	;@04576
-	jmp	short L045ED	;@04578
+	jmp	short @@12	;@04578
 	db	90h	;@0457A
-L0457B:	cmp	al, 2	;@0457B
-	jne	L04588	;@0457D
+@@5:	cmp	al, 2	;@0457B
+	jne	@@6	;@0457D
 	mov	byte ptr [si+5], -0Eh	;@0457F
 	xor	ax, ax	;@04583
-	jmp	short L045ED	;@04585
+	jmp	short @@12	;@04585
 	db	90h	;@04587
-L04588:	cmp	al, 3	;@04588
-	jne	L045A2	;@0458A
+@@6:	cmp	al, 3	;@04588
+	jne	@@7	;@0458A
 	push	cx	;@0458C
 	mov	cl, 0	;@0458D
 	and	cl, 1	;@0458F
@@ -4236,10 +4276,10 @@ L04588:	cmp	al, 3	;@04588
 	or	byte ptr [si+6], cl	;@04599
 	pop	cx	;@0459C
 	xor	ax, ax	;@0459D
-	jmp	short L045ED	;@0459F
+	jmp	short @@12	;@0459F
 	db	90h	;@045A1
-L045A2:	cmp	al, 4	;@045A2
-	jne	L045BC	;@045A4
+@@7:	cmp	al, 4	;@045A2
+	jne	@@8	;@045A4
 	push	cx	;@045A6
 	mov	cl, 1	;@045A7
 	and	cl, 1	;@045A9
@@ -4248,36 +4288,36 @@ L045A2:	cmp	al, 4	;@045A2
 	or	byte ptr [si+6], cl	;@045B3
 	pop	cx	;@045B6
 	xor	ax, ax	;@045B7
-	jmp	short L045ED	;@045B9
+	jmp	short @@12	;@045B9
 	db	90h	;@045BB
-L045BC:	cmp	al, 5	;@045BC
-	jne	L045DA	;@045BE
+@@8:	cmp	al, 5	;@045BC
+	jne	@@10	;@045BE
 	mov	cx, word ptr [bp+18h]	;@045C0
 	mov	ax, word ptr [bp+14h]	;@045C3
 	mov	bx, word ptr [bp+10h]	;@045C6
-	call	L039D0	;@045C9
+	call	RESIZE_SEGMENT	;@045C9
 	cmp	ax, 0	;@045CC
-	je	L045D7	;@045CF
+	je	@@9	;@045CF
 	mov	word ptr [bp+14h], cx	;@045D1
 	mov	word ptr [bp+10h], dx	;@045D4
-L045D7:	jmp	short L045ED	;@045D7
+@@9:	jmp	short @@12	;@045D7
 	db	90h	;@045D9
-L045DA:	cmp	al, 6	;@045DA
-	jne	L045EA	;@045DC
+@@10:	cmp	al, 6	;@045DA
+	jne	@@11	;@045DC
 	mov	ax, word ptr [bp+14h]	;@045DE
 	mov	bx, word ptr [bp+10h]	;@045E1
-	call	L044A3	;@045E4
-	jmp	short L045ED	;@045E7
+	call	SET_ALIAS_BASE	;@045E4
+	jmp	short @@12	;@045E7
 	db	90h	;@045E9
-L045EA:	mov	ax, 14h	;@045EA
-L045ED:	cmp	ax, 0	;@045ED
-	je	L045FC	;@045F0
+@@11:	mov	ax, 14h	;@045EA
+@@12:	cmp	ax, 0	;@045ED
+	je	@@13	;@045F0
 	mov	word ptr [bp+1Ch], ax	;@045F2
 	or	word ptr [bp+22h], 1	;@045F5
-	jmp	short L04600	;@045F9
+	jmp	short @@14	;@045F9
 	db	90h	;@045FB
-L045FC:	and	word ptr [bp+22h], -2	;@045FC
-L04600:	pop	di	;@04600
+@@13:	and	word ptr [bp+22h], -2	;@045FC
+@@14:	pop	di	;@04600
 	pop	si	;@04601
 	pop	es	;@04602
 	pop	ds	;@04603
@@ -5168,7 +5208,10 @@ WRITE_BLOCK_SMALL:	cmp	cx, 0	;@04CF5
 	mov	sp, bp	;@04E00
 	pop	bp	;@04E02
 	ret	;@04E03
-L04E04	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; BASE_LINEAR_COPY: Sends request 13h asking the base to move SI bytes between the linear
+; addresses AX:BX and CX:DX, with the mode word from DI, and waits for it. Used when a selector
+; of a copy is not directly reachable.
+BASE_LINEAR_COPY	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	bp	;@04E04
 	mov	bp, sp	;@04E05
 	push	di	;@04E07
@@ -5189,7 +5232,10 @@ L04E04	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	sp, bp	;@04E32
 	pop	bp	;@04E34
 	ret	;@04E35
-L04E36:	push	word ptr [bp+18h]	;@04E36
+; MOVE_BLOCK_SI_DI: Runs the overlap safe block move MOVE_MEMORY_BY_KIND with the caller's SI and DI used as
+; source and destination offsets in place of DX and BX. The frame's BX and DX words are saved
+; first and restored after.
+MOVE_BLOCK_SI_DI:	push	word ptr [bp+18h]	;@04E36
 	push	word ptr [bp+1Ah]	;@04E39
 	push	word ptr [bp+10h]	;@04E3C
 	push	word ptr [bp+12h]	;@04E3F
@@ -5197,43 +5243,50 @@ L04E36:	push	word ptr [bp+18h]	;@04E36
 	mov	word ptr [bp+10h], ax	;@04E45
 	mov	ax, word ptr [bp+4]	;@04E48
 	mov	word ptr [bp+18h], ax	;@04E4B
-	call	L04E5E	;@04E4E
+	call	MOVE_MEMORY_BY_KIND	;@04E4E
 	pop	word ptr [bp+12h]	;@04E51
 	pop	word ptr [bp+10h]	;@04E54
 	pop	word ptr [bp+1Ah]	;@04E57
 	pop	word ptr [bp+18h]	;@04E5A
 	ret	;@04E5D
-L04E5E:	push	di	;@04E5E
+; MOVE_MEMORY_BY_KIND: Memory move helper. Tests the source DS and the destination selector at
+; [bp+20h] with SELECTOR_IS_SPECIAL, then calls one of four copy routines depending on which of
+; them are special.
+MOVE_MEMORY_BY_KIND:	push	di	;@04E5E
 	xor	di, di	;@04E5F
 	mov	ax, ds	;@04E61
-	call	L05612	;@04E63
-	jae	L04E6B	;@04E66
+	call	SELECTOR_IS_SPECIAL	;@04E63
+	jae	@@1	;@04E66
 	or	di, 2	;@04E68
-L04E6B:	mov	ax, word ptr [bp+20h]	;@04E6B
-	call	L05612	;@04E6E
-	jae	L04E76	;@04E71
+@@1:	mov	ax, word ptr [bp+20h]	;@04E6B
+	call	SELECTOR_IS_SPECIAL	;@04E6E
+	jae	@@2	;@04E71
 	or	di, 1	;@04E73
-L04E76:	cmp	di, 0	;@04E76
-	jne	L04E81	;@04E79
-	call	L04EA1	;@04E7B
-	jmp	short L04E9F	;@04E7E
+@@2:	cmp	di, 0	;@04E76
+	jne	@@3	;@04E79
+	call	MOVE_PM_TO_PM_OVERLAP	;@04E7B
+	jmp	short @@6	;@04E7E
 	db	90h	;@04E80
-L04E81:	cmp	di, 1	;@04E81
-	jne	L04E8C	;@04E84
-	call	L04FA5	;@04E86
-	jmp	short L04E9F	;@04E89
+@@3:	cmp	di, 1	;@04E81
+	jne	@@4	;@04E84
+	call	COPY_CHECK_DS_LIMIT	;@04E86
+	jmp	short @@6	;@04E89
 	db	90h	;@04E8B
-L04E8C:	cmp	di, 2	;@04E8C
-	jne	L04E97	;@04E8F
-	call	L04F5E	;@04E91
-	jmp	short L04E9F	;@04E94
+@@4:	cmp	di, 2	;@04E8C
+	jne	@@5	;@04E8F
+	call	COPY_CHECKED_DEST	;@04E91
+	jmp	short @@6	;@04E94
 	db	90h	;@04E96
-L04E97:	cmp	di, 3	;@04E97
-	jne	L04E9F	;@04E9A
-	call	L04F12	;@04E9C
-L04E9F:	pop	di	;@04E9F
+@@5:	cmp	di, 3	;@04E97
+	jne	@@6	;@04E9A
+	call	MOVE_BLOCK_VIA_BASE	;@04E9C
+@@6:	pop	di	;@04E9F
 	ret	;@04EA0
-L04EA1:	push	es	;@04EA1
+; MOVE_PM_TO_PM_OVERLAP: Copies [bp+14h] bytes from DS:[bp+10h] to ES:[bp+18h] (ES from the
+; frame at [bp+20h]) when both selectors are protected mode memory. Compares the linear
+; addresses and copies backward when the target lies above the source, so overlapping blocks
+; move safely. Clears the caller's carry.
+MOVE_PM_TO_PM_OVERLAP:	push	es	;@04EA1
 	push	ds	;@04EA2
 	mov	cx, word ptr [bp+20h]	;@04EA3
 	mov	es, cx	;@04EA6
@@ -5263,15 +5316,15 @@ L04EA1:	push	es	;@04EA1
 	pop	dx	;@04ED9
 	pop	cx	;@04EDA
 	cmp	ax, cx	;@04EDB
-	jne	L04EE1	;@04EDD
+	jne	@@1	;@04EDD
 	cmp	bx, dx	;@04EDF
-L04EE1:	pushf	;@04EE1
+@@1:	pushf	;@04EE1
 	xor	cx, cx	;@04EE2
 	mov	cx, word ptr [bp+14h]	;@04EE4
 	mov	si, word ptr [bp+10h]	;@04EE7
 	mov	di, word ptr [bp+18h]	;@04EEA
 	popf	;@04EED
-	jae	L04F09	;@04EEE
+	jae	@@2	;@04EEE
 	add	si, cx	;@04EF0
 	add	di, cx	;@04EF2
 	dec	si	;@04EF4
@@ -5280,11 +5333,14 @@ L04EE1:	pushf	;@04EE1
 	and	cx, 1	;@04EF7
 	std	;@04EFA
 	db	0F3h, 0A4h, 59h, 4Eh, 4Fh, 0D1h, 0E9h, 0F3h, 0A5h, 90h, 0FCh, 0EBh, 4, 90h	;@04EFB
-L04F09:	call	COPY_BYTES	;@04F09
+@@2:	call	COPY_BYTES	;@04F09
 	and	word ptr [bp+22h], -2	;@04F0C
 	pop	es	;@04F10
 	ret	;@04F11
-L04F12:	push	ds	;@04F12
+; MOVE_BLOCK_VIA_BASE: Block copy for the case where neither the caller's DS nor its ES can be
+; reached directly. It works out the linear addresses of DS:DX (source) and ES:BX (destination),
+; then calls BASE_LINEAR_COPY to have the base copy CX bytes with request 13h. It clears the caller's CF.
+MOVE_BLOCK_VIA_BASE:	push	ds	;@04F12
 	push	es	;@04F13
 	mov	es, word ptr cs:[1Fh]	;@04F14
 	push	cx	;@04F19
@@ -5313,12 +5369,15 @@ L04F12:	push	ds	;@04F12
 	pop	ax	;@04F4D
 	mov	si, word ptr [bp+14h]	;@04F4E
 	mov	di, 0	;@04F51
-	call	L04E04	;@04F54
+	call	BASE_LINEAR_COPY	;@04F54
 	and	word ptr [bp+22h], -2	;@04F57
 	pop	es	;@04F5B
 	pop	ds	;@04F5C
 	ret	;@04F5D
-L04F5E:	push	ds	;@04F5E
+; COPY_CHECKED_DEST: One case of a block copy request: checks with LSL that the destination
+; ES:BX of the frame can hold CX bytes, then copies CX bytes from DS:DX to it. Sets carry in the
+; frame's flags if the destination is too small.
+COPY_CHECKED_DEST:	push	ds	;@04F5E
 	push	es	;@04F5F
 	mov	es, word ptr cs:[1Fh]	;@04F60
 	xor	ax, ax	;@04F65
@@ -5333,12 +5392,12 @@ L04F5E:	push	ds	;@04F5E
 	sbb	ax, 0	;@04F7D
 	sub	bx, word ptr [bp+14h]	;@04F80
 	sbb	ax, 0	;@04F83
-	jge	L04F8F	;@04F86
+	jge	@@1	;@04F86
 	or	word ptr [bp+22h], 1	;@04F88
 	pop	es	;@04F8C
 	pop	ds	;@04F8D
 	ret	;@04F8E
-L04F8F:	mov	cx, word ptr [bp+14h]	;@04F8F
+@@1:	mov	cx, word ptr [bp+14h]	;@04F8F
 	mov	es, word ptr [bp+20h]	;@04F92
 	mov	di, word ptr [bp+18h]	;@04F95
 	mov	si, word ptr [bp+10h]	;@04F98
@@ -5347,7 +5406,10 @@ L04F8F:	mov	cx, word ptr [bp+14h]	;@04F8F
 	pop	es	;@04FA2
 	pop	ds	;@04FA3
 	ret	;@04FA4
-L04FA5:	push	es	;@04FA5
+; COPY_CHECK_DS_LIMIT: Block copy case where only DS is a checked selector. Sets carry in the
+; frame if DX plus CX passes the DS limit, else copies CX bytes from DS:DX to ES:BX and clears
+; carry.
+COPY_CHECK_DS_LIMIT:	push	es	;@04FA5
 	push	ds	;@04FA6
 	mov	es, word ptr cs:[1Fh]	;@04FA7
 	xor	ax, ax	;@04FAC
@@ -5362,17 +5424,17 @@ L04FA5:	push	es	;@04FA5
 	sbb	ax, 0	;@04FC3
 	sub	bx, word ptr [bp+14h]	;@04FC6
 	sbb	ax, 0	;@04FC9
-	jge	L04FD5	;@04FCC
+	jge	@@1	;@04FCC
 	or	word ptr [bp+22h], 1	;@04FCE
-	jmp	short L04FE8	;@04FD2
+	jmp	short @@2	;@04FD2
 	db	90h	;@04FD4
-L04FD5:	mov	cx, word ptr [bp+14h]	;@04FD5
+@@1:	mov	cx, word ptr [bp+14h]	;@04FD5
 	mov	es, word ptr [bp+20h]	;@04FD8
 	mov	di, word ptr [bp+18h]	;@04FDB
 	mov	si, word ptr [bp+10h]	;@04FDE
 	call	COPY_BYTES	;@04FE1
 	and	word ptr [bp+22h], -2	;@04FE4
-L04FE8:	pop	ds	;@04FE8
+@@2:	pop	ds	;@04FE8
 	pop	es	;@04FE9
 	ret	;@04FEA
 	db	0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0	;@04FEB
@@ -5429,7 +5491,10 @@ CLEAR_HANDLE_TABLE:	push	es	;@050B8
 	pop	ax	;@050CE
 	pop	es	;@050CF
 	ret	;@050D0
-L050D1	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; REFLECT_TO_TASK_HANDLER: Pushes the faulting IP, CS and flags onto the task's own stack, in 16
+; or 32 bit form depending on the target segment. Then points the return frame at the handler
+; CX:DX and clears IF and TF. The FPU fault handler uses it to enter the task's emulator.
+REFLECT_TO_TASK_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@050D1
 	push	ax	;@050D2
 	push	bx	;@050D3
@@ -5724,11 +5789,15 @@ CLEAR_HANDLE_TABLE_1:	mov	bx, word ptr [bp+14h]	;@05134
 	pop	es	;@05390
 	ret	;@05391
 	db	0C3h, 0C3h	;@05392
-L05394	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; DOS_GET_PM_VECTOR: Get interrupt vector (INT 21h AH=35h) for the interrupt in the caller's AL:
+; returns the IDT gate's offset in the frame's BX and selector in ES. INT 0Dh reports a hooked
+; handler from the kernel's table if one is set, and kernel selectors are mapped to their user
+; visible aliases (20h to 0A3h, 100h to 5Bh, a bad LDT selector to 0).
+DOS_GET_PM_VECTOR	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@05394
 	mov	bx, word ptr [bp+1Ch]	;@05395
 	xor	bh, bh	;@05398
-	call	L05432	;@0539A
+	call	TRACE_BIOS_TABLE_VECTOR	;@0539A
 	mov	ds, word ptr cs:[19h]	;@0539D
 	shl	bx, 3	;@053A2
 	cmp	bx, 68h	;@053A5
@@ -5745,9 +5814,9 @@ L05394	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	ds	;@053C6
 	jmp	short L05412	;@053C7
 	db	90h	;@053C9
-L053CA	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L053CA	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	ds	;@053CA
-L053CB	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L053CB	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	si, bx	;@053CB
 	mov	bx, word ptr [si]	;@053CD
 	mov	ax, word ptr [si+6]	;@053CF
@@ -5766,25 +5835,28 @@ L053CB	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	cmp	ax, 0	;@053ED
 	je	L053F7	;@053F0
 	mov	word ptr [bp+20h], 0	;@053F2
-L053F7	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L053F7	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	di	;@053F7
 	pop	si	;@053F8
 	pop	es	;@053F9
 	pop	ds	;@053FA
-L053FB	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L053FB	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	word ptr [bp+20h], 20h	;@053FB
 	jne	L05406	;@053FF
 	mov	word ptr [bp+20h], 0A3h	;@05401
-L05406	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L05406	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	word ptr [bp+20h], 100h	;@05406
 	jne	L05412	;@0540B
 	mov	word ptr [bp+20h], 5Bh	;@0540D
-L05412	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L05412	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	ds	;@05412
 	ret	;@05413
 	db	1Eh, 8Bh, 46h, 1Ch, 0B4h, 35h, 0E8h, 0BFh, 12h, 8Eh, 5Eh, 10h, 8Bh, 56h, 18h	;@05414
 	db	8Ch, 46h, 10h, 89h, 5Eh, 18h, 0B4h, 25h, 0E8h, 0AEh, 12h, 1Fh, 0C3h, 0C3h, 0C3h
-L05432	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; TRACE_BIOS_TABLE_VECTOR: Called by the get vector handler with the vector number in BL. For
+; vectors 1Dh to 1Fh (BIOS table pointers, not code) it sends trace 15h with the vector. Always
+; returns with carry clear.
+TRACE_BIOS_TABLE_VECTOR	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@35:	cmp	bl, 1Dh	;@05432
 	jb	@@36	;@05435
 	cmp	bl, 1Fh	;@05437
@@ -5889,7 +5961,10 @@ GDT_ALIAS_ADDRESS:	push	si	;@055E9
 	pop	ds	;@0560F
 	pop	si	;@05610
 	ret	;@05611
-L05612	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; SELECTOR_IS_SPECIAL: Tests the descriptor of the selector in AX. For a GDT selector carry is
+; set when the limit is zero. For an LDT selector carry is set when bit 13 of the task GDT alias
+; entry is set. All registers are kept.
+SELECTOR_IS_SPECIAL	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	es	;@05612
 	push	ds	;@05613
 	push	si	;@05614
@@ -6160,7 +6235,10 @@ FREE_TASK_SELECTOR:	cmp	cx, 0	;@05792
 	pop	bx	;@0582F
 	pop	ax	;@05830
 	ret	;@05831
-L05832	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; IS_INSTRUCTION_PREFIX: Sets ZF when AL is an instruction prefix byte (segment override,
+; operand or address size, LOCK and a few others). Used by the INT 05h handler to skip prefixes
+; before testing for a BOUND opcode.
+IS_INSTRUCTION_PREFIX	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	al, 67h	;@05832
 	je	@@12	;@05834
 	cmp	al, 0F0h	;@05836
@@ -6779,34 +6857,37 @@ SET_REAL_VECTOR:	push	ds	;@05D32
 	pop	ds	;@05D41
 	ret	;@05D42
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@05D43
-	dw	offset L05EC2	;@05D51
-	dw	offset L05EC2	;@05D53
-	dw	offset L05EC2	;@05D55
-	dw	offset L05E52	;@05D57
-	dw	offset L05E52	;@05D59
-	dw	offset L05EC2	;@05D5B
-	dw	offset L05EC2	;@05D5D
-	dw	offset L05EC2	;@05D5F
-	dw	offset L05E52	;@05D61
-	dw	offset L05EC2	;@05D63
-	dw	offset L05EC2	;@05D65
-	dw	offset L05EC2	;@05D67
-	dw	offset L05EC2	;@05D69
-	dw	offset L05E52	;@05D6B
-	dw	offset L05EC2	;@05D6D
-	dw	offset L05E52	;@05D6F
-	dw	offset L05F58	;@05D71
-	dw	offset L060BA	;@05D73
-	dw	offset L06116	;@05D75
-	dw	offset L05EFE	;@05D77
-	dw	offset L05E24	;@05D79
-	dw	offset L05E24	;@05D7B
-	dw	offset L05E24	;@05D7D
-	dw	offset L05E24	;@05D7F
-	dw	offset L05E24	;@05D81
-	dw	offset L05E24	;@05D83
-	dw	offset L05E52	;@05D85
-L05D87:	push	dx	;@05D87
+	dw	offset VIDEO_INT_NO_RESULT	;@05D51
+	dw	offset VIDEO_INT_NO_RESULT	;@05D53
+	dw	offset VIDEO_INT_NO_RESULT	;@05D55
+	dw	offset REFLECT_VIDEO_INT	;@05D57
+	dw	offset REFLECT_VIDEO_INT	;@05D59
+	dw	offset VIDEO_INT_NO_RESULT	;@05D5B
+	dw	offset VIDEO_INT_NO_RESULT	;@05D5D
+	dw	offset VIDEO_INT_NO_RESULT	;@05D5F
+	dw	offset REFLECT_VIDEO_INT	;@05D61
+	dw	offset VIDEO_INT_NO_RESULT	;@05D63
+	dw	offset VIDEO_INT_NO_RESULT	;@05D65
+	dw	offset VIDEO_INT_NO_RESULT	;@05D67
+	dw	offset VIDEO_INT_NO_RESULT	;@05D69
+	dw	offset REFLECT_VIDEO_INT	;@05D6B
+	dw	offset VIDEO_INT_NO_RESULT	;@05D6D
+	dw	offset REFLECT_VIDEO_INT	;@05D6F
+	dw	offset VIDEO_FN10_PALETTE	;@05D71
+	dw	offset INT10_FONT_FUNCTIONS	;@05D73
+	dw	offset VIDEO_FUNC_12_HANDLER	;@05D75
+	dw	offset INT10_WRITE_STRING	;@05D77
+	dw	offset INT10_BAD_FUNCTION	;@05D79
+	dw	offset INT10_BAD_FUNCTION	;@05D7B
+	dw	offset INT10_BAD_FUNCTION	;@05D7D
+	dw	offset INT10_BAD_FUNCTION	;@05D7F
+	dw	offset INT10_BAD_FUNCTION	;@05D81
+	dw	offset INT10_BAD_FUNCTION	;@05D83
+	dw	offset REFLECT_VIDEO_INT	;@05D85
+; INT42_VIDEO_HANDLER: Protected mode handler for INT 42h, the relocated video BIOS. It saves
+; registers, records 42h as the interrupt number at [3510h], and joins the INT 10h dispatcher at
+; L05DB0.
+INT42_VIDEO_HANDLER:	push	dx	;@05D87
 	push	cx	;@05D88
 	push	bx	;@05D89
 	push	ax	;@05D8A
@@ -6817,7 +6898,11 @@ L05D87:	push	dx	;@05D87
 	mov	byte ptr es:[3510h], 42h	;@05D94
 	jmp	short L05DB0	;@05D9A
 	db	90h	;@05D9C
-L05D9D:	push	dx	;@05D9D
+; INT10_VIDEO_HANDLER: Protected mode INT 10h handler. Records 10h as the current interrupt and
+; dispatches on AH through the table at 3511h, ignoring AH 30h, 70h, F0h and FEh and up. On
+; return, if the caller ran at ring above 0 with a certain IOPL, it traces S and O and breaks to
+; the debugger.
+INT10_VIDEO_HANDLER:	push	dx	;@05D9D
 	push	cx	;@05D9E
 	push	bx	;@05D9F
 	push	ax	;@05DA0
@@ -6828,28 +6913,28 @@ L05D9D:	push	dx	;@05D9D
 	mov	byte ptr es:[3510h], 10h	;@05DAA
 L05DB0:	mov	es, word ptr cs:[1Fh]	;@05DB0
 	cmp	ah, 30h	;@05DB5
-	jne	L05DBD	;@05DB8
+	jne	@@1	;@05DB8
 	jmp	short L05DE8	;@05DBA
 	db	90h	;@05DBC
-L05DBD:	cmp	ah, -2	;@05DBD
-	jb	L05DC5	;@05DC0
+@@1:	cmp	ah, -2	;@05DBD
+	jb	@@2	;@05DC0
 	jmp	short L05DE8	;@05DC2
 	db	90h	;@05DC4
-L05DC5:	cmp	ah, 70h	;@05DC5
-	jne	L05DCD	;@05DC8
+@@2:	cmp	ah, 70h	;@05DC5
+	jne	@@3	;@05DC8
 	jmp	short L05DE8	;@05DCA
 	db	90h	;@05DCC
-L05DCD:	cmp	ah, -10h	;@05DCD
-	jne	L05DD5	;@05DD0
+@@3:	cmp	ah, -10h	;@05DCD
+	jne	@@4	;@05DD0
 	jmp	short L05DE8	;@05DD2
 	db	90h	;@05DD4
-L05DD5:	mov	bl, ah	;@05DD5
+@@4:	mov	bl, ah	;@05DD5
 	xor	bh, bh	;@05DD7
 	shl	bx, 1	;@05DD9
 	cmp	bx, 36h	;@05DDB
-	jl	L05DE3	;@05DDE
-	call	L05E25	;@05DE0
-L05DE3:	call	word ptr cs:[bx+3511h]	;@05DE3
+	jl	@@5	;@05DDE
+	call	VIDEO_CALL_UNSUPPORTED	;@05DE0
+@@5:	call	word ptr cs:[bx+3511h]	;@05DE3
 L05DE8:	pop	bp	;@05DE8
 	pop	es	;@05DE9
 	pop	ax	;@05DEA
@@ -6862,10 +6947,10 @@ L05DE8:	pop	bp	;@05DE8
 	mov	ax, word ptr [bp+6]	;@05DF2
 	and	ax, 7000h	;@05DF5
 	cmp	ax, 3000h	;@05DF8
-	je	L05E21	;@05DFB
+	je	@@6	;@05DFB
 	mov	ax, word ptr [bp+4]	;@05DFD
 	test	ax, 3	;@05E00
-	je	L05E21	;@05E03
+	je	@@6	;@05E03
 	push	cx	;@05E05
 	mov	cx, ax	;@05E06
 	push	ax	;@05E08
@@ -6883,13 +6968,19 @@ L05DE8:	pop	bp	;@05DE8
 	pop	ax	;@05E1E
 	pop	bp	;@05E1F
 	int	3	;@05E20
-L05E21:	pop	ax	;@05E21
+@@6:	pop	ax	;@05E21
 	pop	bp	;@05E22
 	iret	;@05E23
-L05E24:	pop	ax	;@05E24
-L05E25:	mov	ds, word ptr cs:[1Bh]	;@05E25
+; INT10_BAD_FUNCTION: Jump table entry for unsupported INT 10h functions 14h to 19h. Drops the
+; dispatch return address, then falls into the code that traces the call and sets carry in the
+; caller's flags.
+INT10_BAD_FUNCTION:	pop	ax	;@05E24
+; VIDEO_CALL_UNSUPPORTED: Fails a video interrupt call that the kernel cannot pass on. Unless
+; tracing is quiet it sends trace 29h with AX and the caller's CS:IP and sets the trap flag. It
+; sets carry in the caller's flags and leaves through the common video exit.
+VIDEO_CALL_UNSUPPORTED:	mov	ds, word ptr cs:[1Bh]	;@05E25
 	cmp	byte ptr ds:[54h], 0	;@05E2A
-	jne	L05E4B	;@05E2F
+	jne	@@1	;@05E2F
 	push	10h	;@05E31
 	push	word ptr [bp+4]	;@05E33
 	push	word ptr [bp+0Eh]	;@05E36
@@ -6899,10 +6990,13 @@ L05E25:	mov	ds, word ptr cs:[1Bh]	;@05E25
 	call	SEND_TRACE	;@05E40
 	add	sp, 0Ch	;@05E43
 	or	word ptr [bp+10h], 100h	;@05E46
-L05E4B:	or	word ptr [bp+10h], 1	;@05E4B
+@@1:	or	word ptr [bp+10h], 1	;@05E4B
 	pop	ax	;@05E4F
 	jmp	short L05DE8	;@05E50
-L05E52:	push	di	;@05E52
+; REFLECT_VIDEO_INT: Passes a video BIOS call (INT 10h or 42h, number in [3510h]) to the base as
+; request 0Dh with the caller's AX, BX, CX, DX and flags, then copies the returned registers and
+; flags back into the frame.
+REFLECT_VIDEO_INT:	push	di	;@05E52
 	mov	al, 5	;@05E53
 	call	GET_PACKET	;@05E55
 	mov	word ptr es:[di+6], 0Dh	;@05E58
@@ -6932,13 +7026,19 @@ L05E52:	push	di	;@05E52
 	call	RELEASE_PACKET	;@05EAF
 	pop	di	;@05EB2
 	ret	;@05EB3
-L05EB4:	push	0	;@05EB4
+; VIDEO_FONT_INFO_UNSUPPORTED: INT 10h function 11h subfunction 30h (get font information) is
+; not supported. Sends trace 58h, drops its return address and fails the call through the bad
+; function path VIDEO_CALL_UNSUPPORTED, which sets carry in the frame.
+VIDEO_FONT_INFO_UNSUPPORTED:	push	0	;@05EB4
 	push	58h	;@05EB6
 	call	SEND_TRACE	;@05EB8
 	add	sp, 4	;@05EBB
 	pop	ax	;@05EBE
-	jmp	near ptr L05E25	;@05EBF
-L05EC2:	push	di	;@05EC2
+	jmp	near ptr VIDEO_CALL_UNSUPPORTED	;@05EBF
+; VIDEO_INT_NO_RESULT: Video BIOS function handler for calls that return nothing. Sends a kind 1
+; request 0Eh carrying the interrupt number and the caller's AX, BX, CX, DX and flags to the
+; base. Does not wait for any registers to come back.
+VIDEO_INT_NO_RESULT:	push	di	;@05EC2
 	mov	al, 1	;@05EC3
 	call	GET_PACKET	;@05EC5
 	mov	word ptr es:[di+6], 0Eh	;@05EC8
@@ -6957,7 +7057,11 @@ L05EC2:	push	di	;@05EC2
 	call	SEND_AND_WAIT	;@05EF9
 	pop	di	;@05EFC
 	ret	;@05EFD
-L05EFE:	push	ds	;@05EFE
+; INT10_WRITE_STRING: Video BIOS function 13h (write string) for INT 10h and INT 42h. Builds a
+; 1Eh packet with the caller's registers, copies the string from the caller's ES:BP into the
+; packet buffer (doubled length when AL bit 1 asks for attribute pairs) and sends it to the
+; base.
+INT10_WRITE_STRING:	push	ds	;@05EFE
 	push	si	;@05EFF
 	push	di	;@05F00
 	mov	al, 1	;@05F01
@@ -6976,9 +7080,9 @@ L05EFE:	push	ds	;@05EFE
 	mov	dx, word ptr [bp+0Ah]	;@05F30
 	mov	word ptr es:[di+10h], dx	;@05F33
 	test	ax, 2	;@05F37
-	je	L05F3E	;@05F3A
+	je	@@1	;@05F3A
 	shl	cx, 1	;@05F3C
-L05F3E:	push	di	;@05F3E
+@@1:	push	di	;@05F3E
 	call	ATTACH_BUFFER	;@05F3F
 	mov	di, si	;@05F42
 	mov	si, word ptr [bp]	;@05F44
@@ -6991,86 +7095,93 @@ L05F3E:	push	di	;@05F3E
 	pop	si	;@05F55
 	pop	ds	;@05F56
 	ret	;@05F57
-L05F58:	mov	al, byte ptr [bp+4]	;@05F58
+; VIDEO_FN10_PALETTE: Handles video function AH=10h, selected by the subfunction in the caller's
+; AL. Single register calls are passed to the base in a packet. Calls that set or read the 17
+; palette bytes or a block of CX times 3 DAC bytes copy the table through a buffer. Unknown
+; subfunctions go to the unsupported path at VIDEO_CALL_UNSUPPORTED.
+VIDEO_FN10_PALETTE:	mov	al, byte ptr [bp+4]	;@05F58
 	cmp	al, 0	;@05F5B
-	jb	L05F69	;@05F5D
+	jb	@@1	;@05F5D
 	cmp	al, 1	;@05F5F
-	ja	L05F69	;@05F61
-	call	L05EC2	;@05F63
-	jmp	near ptr L05FFE	;@05F66
-L05F69:	cmp	al, 2	;@05F69
-	jne	L05F78	;@05F6B
+	ja	@@1	;@05F61
+	call	VIDEO_INT_NO_RESULT	;@05F63
+	jmp	near ptr @@13	;@05F66
+@@1:	cmp	al, 2	;@05F69
+	jne	@@2	;@05F6B
 	xor	cx, cx	;@05F6D
 	mov	cx, 11h	;@05F6F
-	call	L05FFF	;@05F72
-	jmp	near ptr L05FFE	;@05F75
-L05F78:	cmp	al, 3	;@05F78
-	jne	L05F82	;@05F7A
-	call	L05EC2	;@05F7C
-	jmp	short L05FFE	;@05F7F
+	call	INT10_PASS_BUFFER	;@05F72
+	jmp	near ptr @@13	;@05F75
+@@2:	cmp	al, 3	;@05F78
+	jne	@@3	;@05F7A
+	call	VIDEO_INT_NO_RESULT	;@05F7C
+	jmp	short @@13	;@05F7F
 	db	90h	;@05F81
-L05F82:	cmp	al, 7	;@05F82
-	jb	L05F90	;@05F84
+@@3:	cmp	al, 7	;@05F82
+	jb	@@4	;@05F84
 	cmp	al, 8	;@05F86
-	ja	L05F90	;@05F88
-	call	L05E52	;@05F8A
-	jmp	short L05FFE	;@05F8D
+	ja	@@4	;@05F88
+	call	REFLECT_VIDEO_INT	;@05F8A
+	jmp	short @@13	;@05F8D
 	db	90h	;@05F8F
-L05F90:	cmp	al, 9	;@05F90
-	jne	L05F9F	;@05F92
+@@4:	cmp	al, 9	;@05F90
+	jne	@@5	;@05F92
 	xor	cx, cx	;@05F94
 	mov	cx, 11h	;@05F96
-	call	L0604A	;@05F99
-	jmp	short L05FFE	;@05F9C
+	call	INT10_READ_PALETTE_ABORT	;@05F99
+	jmp	short @@13	;@05F9C
 	db	90h	;@05F9E
-L05F9F:	cmp	al, 10h	;@05F9F
-	jne	L05FA9	;@05FA1
-	call	L05EC2	;@05FA3
-	jmp	short L05FFE	;@05FA6
+@@5:	cmp	al, 10h	;@05F9F
+	jne	@@6	;@05FA1
+	call	VIDEO_INT_NO_RESULT	;@05FA3
+	jmp	short @@13	;@05FA6
 	db	90h	;@05FA8
-L05FA9:	cmp	al, 12h	;@05FA9
-	jne	L05FBE	;@05FAB
+@@6:	cmp	al, 12h	;@05FA9
+	jne	@@7	;@05FAB
 	xor	cx, cx	;@05FAD
 	mov	cx, word ptr [bp+8]	;@05FAF
 	mov	ax, cx	;@05FB2
 	shl	cx, 1	;@05FB4
 	add	cx, ax	;@05FB6
-	call	L05FFF	;@05FB8
-	jmp	short L05FFE	;@05FBB
+	call	INT10_PASS_BUFFER	;@05FB8
+	jmp	short @@13	;@05FBB
 	db	90h	;@05FBD
-L05FBE:	cmp	al, 13h	;@05FBE
-	jne	L05FC8	;@05FC0
-	call	L05EC2	;@05FC2
-	jmp	short L05FFE	;@05FC5
+@@7:	cmp	al, 13h	;@05FBE
+	jne	@@8	;@05FC0
+	call	VIDEO_INT_NO_RESULT	;@05FC2
+	jmp	short @@13	;@05FC5
 	db	90h	;@05FC7
-L05FC8:	cmp	al, 15h	;@05FC8
-	jne	L05FD2	;@05FCA
-	call	L05E52	;@05FCC
-	jmp	short L05FFE	;@05FCF
+@@8:	cmp	al, 15h	;@05FC8
+	jne	@@9	;@05FCA
+	call	REFLECT_VIDEO_INT	;@05FCC
+	jmp	short @@13	;@05FCF
 	db	90h	;@05FD1
-L05FD2:	cmp	al, 17h	;@05FD2
-	jne	L05FE7	;@05FD4
+@@9:	cmp	al, 17h	;@05FD2
+	jne	@@10	;@05FD4
 	xor	cx, cx	;@05FD6
 	mov	cx, word ptr [bp+8]	;@05FD8
 	mov	ax, cx	;@05FDB
 	shl	cx, 1	;@05FDD
 	add	cx, ax	;@05FDF
-	call	L0604A	;@05FE1
-	jmp	short L05FFE	;@05FE4
+	call	INT10_READ_PALETTE_ABORT	;@05FE1
+	jmp	short @@13	;@05FE4
 	db	90h	;@05FE6
-L05FE7:	cmp	al, 1Ah	;@05FE7
-	jne	L05FF1	;@05FE9
-	call	L05E52	;@05FEB
-	jmp	short L05FFE	;@05FEE
+@@10:	cmp	al, 1Ah	;@05FE7
+	jne	@@11	;@05FE9
+	call	REFLECT_VIDEO_INT	;@05FEB
+	jmp	short @@13	;@05FEE
 	db	90h	;@05FF0
-L05FF1:	cmp	al, 1Bh	;@05FF1
-	jne	L05FFB	;@05FF3
-	call	L05EC2	;@05FF5
-	jmp	short L05FFE	;@05FF8
+@@11:	cmp	al, 1Bh	;@05FF1
+	jne	@@12	;@05FF3
+	call	VIDEO_INT_NO_RESULT	;@05FF5
+	jmp	short @@13	;@05FF8
 	db	90h	;@05FFA
-L05FFB:	jmp	near ptr L05E25	;@05FFB
-L05FFE:	ret	;@05FFE
-L05FFF:	push	ds	;@05FFF
+@@12:	jmp	near ptr VIDEO_CALL_UNSUPPORTED	;@05FFB
+@@13:	ret	;@05FFE
+; INT10_PASS_BUFFER: Passes a video BIOS call that takes a table to the base: copies CX bytes
+; from the caller's ES:DX into a packet buffer and sends request 23h with the interrupt number
+; and the caller's AX, BX and CX. Used for INT 10h AX 1002h and 1012h (palette and DAC loads).
+INT10_PASS_BUFFER:	push	ds	;@05FFF
 	push	es	;@06000
 	push	si	;@06001
 	push	di	;@06002
@@ -7101,7 +7212,10 @@ L05FFF:	push	ds	;@05FFF
 	pop	es	;@06047
 	pop	ds	;@06048
 	ret	;@06049
-L0604A:	call	RETURN_EMPTY_2	;@0604A
+; INT10_READ_PALETTE_ABORT: INT 10h AH=10h read palette subfunctions 09h and 17h, CX bytes long.
+; Prints two messages and exits to DOS with code 1; the code after the exit, which would send
+; request 23h and copy the answer to ES:DX, is never reached.
+INT10_READ_PALETTE_ABORT:	call	RETURN_EMPTY_2	;@0604A
 	push	cx	;@0604D
 	push	dx	;@0604E
 	mov	dx, 14A0h	;@0604F
@@ -7146,58 +7260,68 @@ L0604A:	call	RETURN_EMPTY_2	;@0604A
 	pop	es	;@060B7
 	pop	ds	;@060B8
 	ret	;@060B9
-L060BA:	mov	al, byte ptr [bp+4]	;@060BA
+; INT10_FONT_FUNCTIONS: Handles INT 10h AH=11h, the character generator calls. It passes
+; subfunctions 1 to 4, 11h to 12h, 14h and 22h to 24h to the base. Subfunction 30h and anything
+; else is refused as unsupported.
+INT10_FONT_FUNCTIONS:	mov	al, byte ptr [bp+4]	;@060BA
 	cmp	al, 1	;@060BD
-	jb	L060CB	;@060BF
+	jb	@@1	;@060BF
 	cmp	al, 4	;@060C1
-	ja	L060CB	;@060C3
-	call	L05EC2	;@060C5
-	jmp	short L06115	;@060C8
+	ja	@@1	;@060C3
+	call	VIDEO_INT_NO_RESULT	;@060C5
+	jmp	short @@7	;@060C8
 	db	90h	;@060CA
-L060CB:	cmp	al, 11h	;@060CB
-	jb	L060D9	;@060CD
+@@1:	cmp	al, 11h	;@060CB
+	jb	@@2	;@060CD
 	cmp	al, 12h	;@060CF
-	ja	L060D9	;@060D1
-	call	L05EC2	;@060D3
-	jmp	short L06115	;@060D6
+	ja	@@2	;@060D1
+	call	VIDEO_INT_NO_RESULT	;@060D3
+	jmp	short @@7	;@060D6
 	db	90h	;@060D8
-L060D9:	cmp	al, 14h	;@060D9
-	jne	L060E3	;@060DB
-	call	L05EC2	;@060DD
-	jmp	short L06115	;@060E0
+@@2:	cmp	al, 14h	;@060D9
+	jne	@@3	;@060DB
+	call	VIDEO_INT_NO_RESULT	;@060DD
+	jmp	short @@7	;@060E0
 	db	90h	;@060E2
-L060E3:	cmp	al, 22h	;@060E3
-	jb	L060F1	;@060E5
+@@3:	cmp	al, 22h	;@060E3
+	jb	@@4	;@060E5
 	cmp	al, 24h	;@060E7
-	ja	L060F1	;@060E9
-	call	L05EC2	;@060EB
-	jmp	short L06115	;@060EE
+	ja	@@4	;@060E9
+	call	VIDEO_INT_NO_RESULT	;@060EB
+	jmp	short @@7	;@060EE
 	db	90h	;@060F0
-L060F1:	cmp	al, 30h	;@060F1
-	jne	L06112	;@060F3
-	call	L05EB4	;@060F5
-	jb	L0610F	;@060F8
+@@4:	cmp	al, 30h	;@060F1
+	jne	@@6	;@060F3
+	call	VIDEO_FONT_INFO_UNSUPPORTED	;@060F5
+	jb	@@5	;@060F8
 	mov	dx, word ptr [bp+0Ah]	;@060FA
 	cmp	dl, 0	;@060FD
-	je	L0610F	;@06100
+	je	@@5	;@06100
 	push	0	;@06102
 	push	58h	;@06104
 	call	SEND_TRACE	;@06106
 	add	sp, 4	;@06109
-	jmp	near ptr L05E25	;@0610C
-L0610F:	jmp	short L06115	;@0610F
+	jmp	near ptr VIDEO_CALL_UNSUPPORTED	;@0610C
+@@5:	jmp	short @@7	;@0610F
 	db	90h	;@06111
-L06112:	jmp	near ptr L05E25	;@06112
-L06115:	ret	;@06115
-L06116:	mov	bx, word ptr [bp+6]	;@06116
+@@6:	jmp	near ptr VIDEO_CALL_UNSUPPORTED	;@06112
+@@7:	ret	;@06115
+; VIDEO_FUNC_12_HANDLER: INT 10h AH=12h (alternate select). Subfunction BL=35h (display switch,
+; which needs a real mode buffer) is refused as unsupported; every other subfunction is
+; reflected to real mode.
+VIDEO_FUNC_12_HANDLER:	mov	bx, word ptr [bp+6]	;@06116
 	cmp	bl, 35h	;@06119
-	jne	L06124	;@0611C
-	jmp	near ptr L05E25	;@0611E
+	jne	@@1	;@0611C
+	jmp	near ptr VIDEO_CALL_UNSUPPORTED	;@0611E
 	db	0EBh, 4, 90h	;@06121
-L06124:	call	L05E52	;@06124
+@@1:	call	REFLECT_VIDEO_INT	;@06124
 	ret	;@06127
 	db	0, 0, 0, 0, 0, 0, 0, 0	;@06128
-L06130:	push	bp	;@06130
+; INT07_FPU_SWITCH_HANDLER: Interrupt 07h (coprocessor not available) handler. With the EM bit
+; set it hands off to the task's emulator; otherwise it saves the previous FPU owner's state
+; with FNSAVE and restores or first initializes the current task's state, then records the
+; current task as owner.
+INT07_FPU_SWITCH_HANDLER:	push	bp	;@06130
 	mov	bp, sp	;@06131
 	push	ax	;@06133
 	push	bx	;@06134
@@ -7209,43 +7333,43 @@ L06130:	push	bp	;@06130
 	clts	;@0613C
 	smsw	ax	;@0613E
 	test	ax, 4	;@06141
-	je	L06157	;@06144
+	je	@@1	;@06144
 	call	TASK_DATA	;@06146
 	mov	cx, word ptr ds:[16Ah]	;@06149
 	mov	dx, word ptr ds:[16Ch]	;@0614D
-	call	L050D1	;@06151
-	jmp	short L061A8	;@06154
+	call	REFLECT_TO_TASK_HANDLER	;@06151
+	jmp	short @@7	;@06154
 	db	90h	;@06156
-L06157:	mov	es, word ptr cs:[1Fh]	;@06157
+@@1:	mov	es, word ptr cs:[1Fh]	;@06157
 	cmp	word ptr es:[189h], 0	;@0615C
-	jne	L06167	;@06162
-	jmp	short L061A8	;@06164
+	jne	@@2	;@06162
+	jmp	short @@7	;@06164
 	db	90h	;@06166
-L06167:	str	bx	;@06167
+@@2:	str	bx	;@06167
 	mov	ax, word ptr es:[185h]	;@0616A
 	cmp	ax, bx	;@0616E
-	jne	L06175	;@06170
-	jmp	short L061A8	;@06172
+	jne	@@3	;@06170
+	jmp	short @@7	;@06172
 	db	90h	;@06174
-L06175:	cmp	ax, 0	;@06175
-	je	L06188	;@06178
+@@3:	cmp	ax, 0	;@06175
+	je	@@4	;@06178
 	call	TASK_DATA_OF	;@0617A
 	mov	word ptr es:[185h], 0	;@0617D
 	fnsave	ds:[34h]	;@06184
-L06188:	push	ds	;@06188
+@@4:	push	ds	;@06188
 	call	TASK_DATA	;@06189
 	mov	ax, word ptr ds:[156h]	;@0618C
 	test	ax, 1	;@0618F
-	je	L0619C	;@06192
+	je	@@5	;@06192
 	wait	;@06194
 	frstor	ds:[34h]	;@06195
-	jmp	short L061A2	;@06199
+	jmp	short @@6	;@06199
 	db	90h	;@0619B
-L0619C:	or	ax, 1	;@0619C
+@@5:	or	ax, 1	;@0619C
 	mov	word ptr ds:[156h], ax	;@0619F
-L061A2:	pop	ds	;@061A2
+@@6:	pop	ds	;@061A2
 	mov	word ptr es:[185h], bx	;@061A3
-L061A8:	pop	es	;@061A8
+@@7:	pop	es	;@061A8
 	pop	ds	;@061A9
 	pop	dx	;@061AA
 	pop	cx	;@061AB
@@ -7294,7 +7418,10 @@ DETECT_FPU:	push	es	;@061B0
 	pop	es	;@06205
 	ret	;@06206
 	db	9 dup (0)	;@06207
-L06210	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; EXCEPTION_02_HANDLER: IDT handler for interrupt 02h. At the task's outermost stack level it
+; sets the task stack with BX 8. Otherwise it saves the task state, stores fault code 102h and
+; ends the task.
+EXCEPTION_02_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cld	;@06210
 	push	ds	;@06211
 	call	TASK_DATA	;@06212
@@ -7361,27 +7488,41 @@ SAVE_TASK_STATE:	push	ds	;@06231
 @@4:	ret	;@062C1
 @@5:	ret	;@062C2
 	db	0C3h	;@062C3
-L062C4:	push	ax	;@062C4
+; INT00_DIVIDE_ERROR: IDT handler for interrupt 00h, the divide error. Saves the task state,
+; records 100h as the interrupt to reflect and goes to the common reflection path.
+INT00_DIVIDE_ERROR:	push	ax	;@062C4
 	call	SAVE_TASK_STATE	;@062C5
 	mov	word ptr es:[7Dh], 100h	;@062C8
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@062CF
-L062D2:	push	ax	;@062D2
+; EXCEPTION_01_HANDLER: IDT handler for interrupt 01h, the debug or single step trap. It saves
+; the task state, stores fault code 101h at [7Dh] in the comm area, and joins the common fault
+; path FREE_RESERVED_SELECTORS_5.
+EXCEPTION_01_HANDLER:	push	ax	;@062D2
 	call	SAVE_TASK_STATE	;@062D3
 	mov	word ptr es:[7Dh], 101h	;@062D6
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@062DD
-L062E0:	push	ax	;@062E0
+; INT1B_BREAK_HANDLER: Handler for interrupt 1Bh (Ctrl-Break). Saves the task's state, records
+; exception code 11Bh at [7Dh] of the communication area and goes to the common exception exit.
+INT1B_BREAK_HANDLER:	push	ax	;@062E0
 	call	SAVE_TASK_STATE	;@062E1
 	mov	word ptr es:[7Dh], 11Bh	;@062E4
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@062EB
-L062EE:	push	ax	;@062EE
+; INT03_BREAKPOINT_HANDLER: IDT handler for interrupt 3. Saves the task state, records exception
+; code 103h and leaves through the exception exit.
+INT03_BREAKPOINT_HANDLER:	push	ax	;@062EE
 	call	SAVE_TASK_STATE	;@062EF
 	mov	word ptr es:[7Dh], 103h	;@062F2
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@062F9
-L062FC:	push	ax	;@062FC
+; INT04_OVERFLOW_FAULT: Handles exception 4, the overflow trap. Saves the task state, records
+; fault code 104h and ends the task.
+INT04_OVERFLOW_FAULT:	push	ax	;@062FC
 	call	SAVE_TASK_STATE	;@062FD
 	mov	word ptr es:[7Dh], 104h	;@06300
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06307
-L0630A:	push	ax	;@0630A
+; INT05_BOUND_OR_PRTSC: INT 05h handler. Skips prefix bytes at the return address; if the
+; instruction is BOUND (62h) it is treated as the bound range fault (code 105h), otherwise INT
+; 05h (print screen) is reflected to real mode through request 0Dh.
+INT05_BOUND_OR_PRTSC:	push	ax	;@0630A
 	push	bx	;@0630B
 	push	si	;@0630C
 	push	es	;@0630D
@@ -7392,12 +7533,12 @@ L0630A:	push	ax	;@0630A
 	mov	ds, ax	;@06315
 	mov	si, word ptr [bp+0Ch]	;@06317
 	cld	;@0631A
-L0631B:	lodsb	;@0631B
+@@1:	lodsb	;@0631B
 	nop	;@0631C
-	call	L05832	;@0631D
-	je	L0631B	;@06320
+	call	IS_INSTRUCTION_PREFIX	;@0631D
+	je	@@1	;@06320
 	cmp	al, 62h	;@06322
-	je	L06348	;@06324
+	je	@@2	;@06324
 	mov	es, word ptr cs:[1Fh]	;@06326
 	push	di	;@0632B
 	mov	al, 1	;@0632C
@@ -7413,7 +7554,7 @@ L0631B:	lodsb	;@0631B
 	pop	bx	;@06345
 	pop	ax	;@06346
 	iret	;@06347
-L06348:	pop	bp	;@06348
+@@2:	pop	bp	;@06348
 	pop	ds	;@06349
 	pop	es	;@0634A
 	pop	si	;@0634B
@@ -7424,27 +7565,35 @@ L06348:	pop	bp	;@06348
 	call	SAVE_TASK_STATE	;@06350
 	mov	word ptr es:[7Dh], 105h	;@06353
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@0635A
-L0635D:	push	ax	;@0635D
+; INT06_INVALID_OPCODE_TRAP: Interrupt 06h (invalid opcode) handler. Saves the task state,
+; records exception code 106h and goes to the common exception path.
+INT06_INVALID_OPCODE_TRAP:	push	ax	;@0635D
 	call	SAVE_TASK_STATE	;@0635E
 	mov	word ptr es:[7Dh], 106h	;@06361
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06368
 	db	50h, 0E8h, 0C2h, 0FEh, 26h, 0C7h, 6, 7Dh, 0, 7, 1, 0E9h, 0E2h, 1Eh	;@0636B
-L06379:	push	ds	;@06379
+; EXCEPTION_08_HANDLER: IDT handler for interrupt 08h, the double fault. At the task's outermost
+; stack level it sets the task stack with BX 20h. Otherwise it saves the task state, stores
+; fault code 108h and ends the task.
+EXCEPTION_08_HANDLER:	push	ds	;@06379
 	call	TASK_DATA	;@0637A
 	cmp	sp, word ptr ds:[13Eh]	;@0637D
 	pop	ds	;@06381
-	jne	L0638B	;@06382
+	jne	@@1	;@06382
 	push	bx	;@06384
 	mov	bx, 20h	;@06385
 	jmp	near ptr SET_TASK_STACK_1	;@06388
-L0638B:	call	SAVE_TASK_STATE	;@0638B
+@@1:	call	SAVE_TASK_STATE	;@0638B
 	mov	word ptr es:[7Dh], 108h	;@0638E
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06395
-L06398:	push	ds	;@06398
+; INT09_KEYBOARD_HANDLER: IDT handler for interrupt 09h, the keyboard. On the task's own stack
+; it notifies selector 24h and peeks at the last key in the BIOS keyboard buffer before
+; returning. Otherwise it saves the task state and reflects interrupt 09h to real mode.
+INT09_KEYBOARD_HANDLER:	push	ds	;@06398
 	call	TASK_DATA	;@06399
 	cmp	sp, word ptr ds:[13Eh]	;@0639C
 	pop	ds	;@063A0
-	jne	L063DC	;@063A1
+	jne	@@3	;@063A1
 	push	bx	;@063A3
 	mov	bx, 24h	;@063A4
 	call	NOTIFY_SELECTOR	;@063A7
@@ -7455,80 +7604,102 @@ L06398:	push	ds	;@06398
 	mov	ax, word ptr ds:[1Ah]	;@063B1
 	mov	bx, word ptr ds:[1Ch]	;@063B4
 	cmp	bx, ax	;@063B8
-	je	L063D8	;@063BA
+	je	@@2	;@063BA
 	cmp	bx, word ptr ds:[80h]	;@063BC
-	jne	L063C6	;@063C0
+	jne	@@1	;@063C0
 	mov	bx, word ptr ds:[82h]	;@063C2
-L063C6:	sub	bx, 2	;@063C6
+@@1:	sub	bx, 2	;@063C6
 	mov	ax, word ptr [bx]	;@063C9
 	cmp	al, 60h	;@063CB
-	jmp	short L063D8	;@063CD
+	jmp	short @@2	;@063CD
 	db	89h, 1Eh, 1Ch, 0, 58h, 1Fh, 5Bh, 0EBh, 4	;@063CF
-L063D8:	pop	ax	;@063D8
+@@2:	pop	ax	;@063D8
 	pop	ds	;@063D9
 	pop	bx	;@063DA
 	iret	;@063DB
-L063DC:	push	ax	;@063DC
+@@3:	push	ax	;@063DC
 	call	SAVE_TASK_STATE	;@063DD
 	mov	word ptr es:[7Dh], 109h	;@063E0
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@063E7
-L063EA:	push	ds	;@063EA
+; INT0A_HANDLER: IDT handler for interrupt 0Ah. If SP equals the task's saved stack top, no
+; error code was pushed, so it is treated as hardware IRQ 2 and reflected with BX=28h. Otherwise
+; it is an invalid TSS fault: the task state is saved and fault code 10Ah is raised.
+INT0A_HANDLER:	push	ds	;@063EA
 	call	TASK_DATA	;@063EB
 	cmp	sp, word ptr ds:[13Eh]	;@063EE
 	pop	ds	;@063F2
-	jne	L063FC	;@063F3
+	jne	@@1	;@063F3
 	push	bx	;@063F5
 	mov	bx, 28h	;@063F6
 	jmp	near ptr SET_TASK_STACK_1	;@063F9
-L063FC:	call	SAVE_TASK_STATE	;@063FC
+@@1:	call	SAVE_TASK_STATE	;@063FC
 	mov	word ptr es:[7Dh], 10Ah	;@063FF
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06406
-L06409:	push	ds	;@06409
+; EXCEPTION_0B_HANDLER: Handler for interrupt 0Bh. If the stack is at the task's base (no error
+; code, so hardware IRQ 3) it reflects the interrupt through SET_TASK_STACK_1 with vector offset
+; 2Ch. Otherwise it is a segment not present fault: saves the task's state, records code 10Bh
+; and goes to the common exception exit.
+EXCEPTION_0B_HANDLER:	push	ds	;@06409
 	call	TASK_DATA	;@0640A
 	cmp	sp, word ptr ds:[13Eh]	;@0640D
 	pop	ds	;@06411
-	jne	L0641B	;@06412
+	jne	@@1	;@06412
 	push	bx	;@06414
 	mov	bx, 2Ch	;@06415
 	jmp	near ptr SET_TASK_STACK_1	;@06418
-L0641B:	call	SAVE_TASK_STATE	;@0641B
+@@1:	call	SAVE_TASK_STATE	;@0641B
 	mov	word ptr es:[7Dh], 10Bh	;@0641E
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06425
-L06428:	push	ds	;@06428
+; INT0C_STACK_FAULT_HANDLER: IDT handler for interrupt 0Ch. If SP shows no error code was pushed
+; it is hardware IRQ 4 and is reflected with BX 30h; otherwise it is a stack fault, saved as
+; exception code 10Ch.
+INT0C_STACK_FAULT_HANDLER:	push	ds	;@06428
 	call	TASK_DATA	;@06429
 	cmp	sp, word ptr ds:[13Eh]	;@0642C
 	pop	ds	;@06430
-	jne	L0643A	;@06431
+	jne	@@1	;@06431
 	push	bx	;@06433
 	mov	bx, 30h	;@06434
 	jmp	near ptr SET_TASK_STACK_1	;@06437
-L0643A:	call	SAVE_TASK_STATE	;@0643A
+@@1:	call	SAVE_TASK_STATE	;@0643A
 	mov	word ptr es:[7Dh], 10Ch	;@0643D
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06444
-L06447:	push	ds	;@06447
+; INT0E_IRQ6_OR_FAULT: Handles vector 0Eh. If the stack shows a hardware interrupt it reflects
+; IRQ 6 to real mode through vector slot 38h. Otherwise it saves the task state, records fault
+; code 10Eh and ends the task.
+INT0E_IRQ6_OR_FAULT:	push	ds	;@06447
 	call	TASK_DATA	;@06448
 	cmp	sp, word ptr ds:[13Eh]	;@0644B
 	pop	ds	;@0644F
-	jne	L06459	;@06450
+	jne	@@1	;@06450
 	push	bx	;@06452
 	mov	bx, 38h	;@06453
 	jmp	near ptr SET_TASK_STACK_1	;@06456
-L06459:	call	SAVE_TASK_STATE	;@06459
+@@1:	call	SAVE_TASK_STATE	;@06459
 	mov	word ptr es:[7Dh], 10Eh	;@0645C
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06463
 	db	50h, 0E8h, 0C7h, 0FDh, 26h, 0C7h, 6, 7Dh, 0, 0Fh, 1, 0E9h, 0E7h, 1Dh	;@06466
-L06474:	push	0	;@06474
+; INT40_FAULT_HANDLER: INT 40h handler: saves the task state and ends the task with fault code
+; 140h.
+INT40_FAULT_HANDLER:	push	0	;@06474
 	call	SAVE_TASK_STATE	;@06476
 	mov	word ptr es:[7Dh], 140h	;@06479
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@06480
-L06483:	push	0	;@06483
+; INT41_EXCEPTION_TRAP: Interrupt 41h handler. Pushes a zero error code, saves the task state,
+; records exception code 141h and goes to the common exception path.
+INT41_EXCEPTION_TRAP:	push	0	;@06483
 	call	SAVE_TASK_STATE	;@06485
 	mov	word ptr es:[7Dh], 141h	;@06488
 	jmp	near ptr FREE_RESERVED_SELECTORS_5	;@0648F
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@06492
-L064A0:	mov	ax, 4C00h	;@064A0
+; INT23_CTRL_BREAK_EXIT: IDT handler for interrupt 23h, Ctrl Break. Ends the program through DOS
+; function 4Ch with return code 0.
+INT23_CTRL_BREAK_EXIT:	mov	ax, 4C00h	;@064A0
 	int	21h	;@064A3
-L064A5:	mov	es, word ptr cs:[1Fh]	;@064A5
+; INT21_DISPATCH: Dispatches a protected mode INT 21h call by AH. Functions 00h to 94h go
+; through the table at 14E1h, E0h to F6h through the table at 1609h, and anything else is passed
+; to real mode DOS.
+INT21_DISPATCH:	mov	es, word ptr cs:[1Fh]	;@064A5
 	mov	ax, word ptr [bp+1Ch]	;@064AA
 	mov	byte ptr es:[14Ch], 21h	;@064AD
 	mov	bl, ah	;@064B3
@@ -7538,30 +7709,33 @@ L064A5:	mov	es, word ptr cs:[1Fh]	;@064A5
 	mov	ds, word ptr cs:[1Bh]	;@064BA
 	mov	byte ptr ds:[14E0h], 0	;@064BF
 	cmp	bx, 0	;@064C4
-	jb	L064D9	;@064C7
+	jb	@@1	;@064C7
 	cmp	bx, 128h	;@064C9
-	ja	L064D9	;@064CD
+	ja	@@1	;@064CD
 	mov	ax, word ptr [bx+14E1h]	;@064CF
 	pop	ds	;@064D3
 	call	ax	;@064D4
-	jmp	short L064F7	;@064D6
+	jmp	short @@3	;@064D6
 	db	90h	;@064D8
-L064D9:	cmp	bx, 1C0h	;@064D9
-	jb	L064F3	;@064DD
+@@1:	cmp	bx, 1C0h	;@064D9
+	jb	@@2	;@064DD
 	cmp	bx, 1ECh	;@064DF
-	ja	L064F3	;@064E3
+	ja	@@2	;@064E3
 	sub	bx, 1C0h	;@064E5
 	mov	bx, word ptr [bx+1609h]	;@064E9
 	pop	ds	;@064ED
 	call	bx	;@064EE
-	jmp	short L064F7	;@064F0
+	jmp	short @@3	;@064F0
 	db	90h	;@064F2
-L064F3:	pop	ds	;@064F3
+@@2:	pop	ds	;@064F3
 	call	DOS_INT21_1	;@064F4
-L064F7:	ret	;@064F7
+@@3:	ret	;@064F7
 	db	26h, 0A0h, 4Dh, 1, 32h, 0E4h, 89h, 46h, 1Ch, 3Ch, 0, 75h, 7, 83h, 66h, 22h	;@064F8
 	db	0FEh, 0EBh, 5, 90h, 83h, 4Eh, 22h, 1, 0C3h
-L06511:	push	ax	;@06511
+; INT21_PM_HANDLER: Protected mode INT 21h entry. On a one shot flag at [61h] it may run a
+; pending exit or switch first. It then builds the register frame, optionally traces the
+; function and caller, dispatches through INT21_DISPATCH, and restores the frame before iret.
+INT21_PM_HANDLER:	push	ax	;@06511
 	push	es	;@06512
 	xor	ax, ax	;@06513
 	mov	es, word ptr cs:[1Fh]	;@06515
@@ -7569,20 +7743,20 @@ L06511:	push	ax	;@06511
 	pop	es	;@0651F
 	cmp	ax, 0	;@06520
 	pop	ax	;@06523
-	jne	L06529	;@06524
-	jmp	short L065A5	;@06526
+	jne	@@1	;@06524
+	jmp	short @@3	;@06526
 	db	90h	;@06528
-L06529:	push	ds	;@06529
+@@1:	push	ds	;@06529
 	push	ax	;@0652A
 	mov	ax, 60h	;@0652B
 	mov	ds, ax	;@0652E
 	pop	ax	;@06530
 	test	byte ptr ds:[11Ah], 3	;@06531
-	jne	L06541	;@06536
+	jne	@@2	;@06536
 	pop	ds	;@06538
 	mov	ax, 4C00h	;@06539
 	db	0EAh, 0D1h, 3Ch, 88h, 0	;@0653C
-L06541:	pop	ds	;@06541
+@@2:	pop	ds	;@06541
 	pushf	;@06542
 	push	es	;@06543
 	push	0	;@06544
@@ -7636,7 +7810,7 @@ L06541:	pop	ds	;@06541
 	add	sp, 2	;@0659E
 	pop	es	;@065A1
 	add	sp, 2	;@065A2
-L065A5:	pushf	;@065A5
+@@3:	pushf	;@065A5
 	push	es	;@065A6
 	push	0	;@065A7
 	push	ax	;@065A9
@@ -7658,16 +7832,16 @@ L065A5:	pushf	;@065A5
 	push	ds	;@065C2
 	mov	ds, word ptr cs:[1Bh]	;@065C3
 	test	word ptr ds:[27h], 1	;@065C8
-	jne	L065D4	;@065CE
+	jne	@@4	;@065CE
 	pop	ds	;@065D0
-	jmp	short L06648	;@065D1
+	jmp	short @@6	;@065D1
 	db	90h	;@065D3
-L065D4:	pop	ds	;@065D4
+@@4:	pop	ds	;@065D4
 	test	word ptr [bp+26h], 3	;@065D5
-	jne	L065DF	;@065DA
-	jmp	short L06648	;@065DC
+	jne	@@5	;@065DA
+	jmp	short @@6	;@065DC
 	db	90h	;@065DE
-L065DF:	mov	ax, word ptr [bp+1Ch]	;@065DF
+@@5:	mov	ax, word ptr [bp+1Ch]	;@065DF
 	mov	bx, word ptr [bp+24h]	;@065E2
 	mov	cx, word ptr [bp+26h]	;@065E5
 	push	cx	;@065E8
@@ -7716,7 +7890,7 @@ L065DF:	mov	ax, word ptr [bp+1Ch]	;@065DF
 	call	PRINT_DOLLAR	;@06643
 	pop	dx	;@06646
 	pop	cx	;@06647
-L06648:	mov	ax, word ptr [bp+28h]	;@06648
+@@6:	mov	ax, word ptr [bp+28h]	;@06648
 	mov	word ptr [bp+22h], ax	;@0664B
 	mov	ax, ds	;@0664E
 	call	TASK_DATA	;@06650
@@ -7724,7 +7898,7 @@ L06648:	mov	ax, word ptr [bp+28h]	;@06648
 	mov	word ptr ds:[17Ch], bp	;@06657
 	mov	ds, ax	;@0665B
 	mov	es, word ptr cs:[1Fh]	;@0665D
-	call	L064A5	;@06662
+	call	INT21_DISPATCH	;@06662
 	mov	ax, ds	;@06665
 	call	TASK_DATA	;@06667
 	pop	word ptr ds:[17Ch]	;@0666A
@@ -7732,15 +7906,15 @@ L06648:	mov	ax, word ptr [bp+28h]	;@06648
 	push	ds	;@06670
 	mov	ds, word ptr cs:[1Bh]	;@06671
 	cmp	byte ptr ds:[14E0h], 0	;@06676
-	jne	L06686	;@0667B
+	jne	@@7	;@0667B
 	mov	ax, word ptr [bp+22h]	;@0667D
 	mov	word ptr [bp+28h], ax	;@06680
-	jmp	short L0668F	;@06683
+	jmp	short @@8	;@06683
 	db	90h	;@06685
-L06686:	mov	ax, word ptr [bp+24h]	;@06686
+@@7:	mov	ax, word ptr [bp+24h]	;@06686
 	sub	ax, 2	;@06689
 	mov	word ptr [bp+24h], ax	;@0668C
-L0668F:	pop	ds	;@0668F
+@@8:	pop	ds	;@0668F
 	pop	ax	;@06690
 	pop	ax	;@06691
 	pop	di	;@06692
@@ -7765,10 +7939,10 @@ L0668F:	pop	ds	;@0668F
 	mov	ax, word ptr [bp+6]	;@066AA
 	and	ax, 7000h	;@066AD
 	cmp	ax, 3000h	;@066B0
-	je	L066D9	;@066B3
+	je	@@9	;@066B3
 	mov	ax, word ptr [bp+4]	;@066B5
 	test	ax, 3	;@066B8
-	je	L066D9	;@066BB
+	je	@@9	;@066BB
 	push	cx	;@066BD
 	mov	cx, ax	;@066BE
 	push	ax	;@066C0
@@ -7786,7 +7960,7 @@ L0668F:	pop	ds	;@0668F
 	pop	ax	;@066D6
 	pop	bp	;@066D7
 	int	3	;@066D8
-L066D9:	pop	ax	;@066D9
+@@9:	pop	ax	;@066D9
 	pop	bp	;@066DA
 	iret	;@066DB
 
@@ -8100,7 +8274,9 @@ COPY_PATH_ARG:	push	cx	;@06981
 	pop	es	;@0699E
 	pop	cx	;@0699F
 	ret	;@069A0
-L069A1	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; COPY_PACKET_STRING: Copies the zero ended string in the packet's data area to the caller's
+; DS:DX (frame [bp+10h]). Used to return the machine name for INT 21h AX 5E00h.
+COPY_PACKET_STRING	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	cx	;@069A1
 	push	ds	;@069A2
 	push	es	;@069A3
@@ -8126,28 +8302,31 @@ L069A1	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	ds	;@069C3
 	pop	cx	;@069C4
 	ret	;@069C5
-L069C6:	cmp	word ptr [bp+14h], 4149h	;@069C6
-	je	L069D0	;@069CB
+; INT21_2B_KERNEL_QUERY: INT 21h AH=2Bh hook: when CX:DX hold the signature 4149h:413Fh it
+; answers AX 4149h, BX the kernel word at [4Bh], CH and CL mode values, and clears carry. Any
+; other call is passed to DOS.
+INT21_2B_KERNEL_QUERY:	cmp	word ptr [bp+14h], 4149h	;@069C6
+	je	@@1	;@069CB
 	jmp	near ptr PASS_TO_DOS	;@069CD
-L069D0:	cmp	word ptr [bp+10h], 413Fh	;@069D0
-	je	L069DA	;@069D5
+@@1:	cmp	word ptr [bp+10h], 413Fh	;@069D0
+	je	@@2	;@069D5
 	jmp	near ptr PASS_TO_DOS	;@069D7
-L069DA:	push	ds	;@069DA
+@@2:	push	ds	;@069DA
 	mov	ds, word ptr cs:[1Bh]	;@069DB
 	mov	bx, word ptr ds:[4Bh]	;@069E0
 	cmp	byte ptr ds:[22h], 0	;@069E4
-	jne	L069F0	;@069E9
+	jne	@@3	;@069E9
 	mov	ch, 1	;@069EB
-	jmp	short L069F2	;@069ED
+	jmp	short @@4	;@069ED
 	db	90h	;@069EF
-L069F0:	mov	ch, 2	;@069F0
-L069F2:	cmp	word ptr [bp], 3	;@069F2
-	jne	L069FD	;@069F6
+@@3:	mov	ch, 2	;@069F0
+@@4:	cmp	word ptr [bp], 3	;@069F2
+	jne	@@5	;@069F6
 	mov	cl, 1	;@069F8
-	jmp	short L069FF	;@069FA
+	jmp	short @@6	;@069FA
 	db	90h	;@069FC
-L069FD:	mov	cl, 2	;@069FD
-L069FF:	mov	word ptr [bp+1Ch], 4149h	;@069FF
+@@5:	mov	cl, 2	;@069FD
+@@6:	mov	word ptr [bp+1Ch], 4149h	;@069FF
 	mov	word ptr [bp+18h], bx	;@06A04
 	mov	word ptr [bp+14h], cx	;@06A07
 	and	word ptr [bp+22h], -2	;@06A0A
@@ -8813,7 +8992,10 @@ MARK_CRITICAL:	or	byte ptr es:[di+1], 8	;@06B2B
 @@85:	call	RELEASE_PACKET	;@071D3
 	pop	ds	;@071D6
 	ret	;@071D7
-L071D8	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; DOS_BUFFERED_INPUT: Handles DOS function 0Ah, buffered keyboard input, for the buffer at the
+; caller's DS:DX. Sends the buffer to the base in a packet (request 4, kind 9) and copies the
+; result back into the caller's buffer.
+DOS_BUFFERED_INPUT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	al, 5	;@071D8
 	call	GET_PACKET	;@071DA
 	mov	si, word ptr [bp+10h]	;@071DD
@@ -8850,19 +9032,21 @@ L071D8	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	di	;@07225
 @@87:	call	RELEASE_PACKET	;@07226
 	ret	;@07229
-L0722A:	mov	ax, word ptr [bp+1Ch]	;@0722A
+; DOS_FLUSH_AND_INPUT: Dispatches on the caller's AL like DOS function 0Ch: AL=0Ah goes to
+; buffered input, AL=6 to direct console I/O, anything else to the plain console request.
+DOS_FLUSH_AND_INPUT:	mov	ax, word ptr [bp+1Ch]	;@0722A
 	cmp	al, 0Ah	;@0722D
-	jne	L07237	;@0722F
-	call	L071D8	;@07231
-	jmp	short L07244	;@07234
+	jne	@@1	;@0722F
+	call	DOS_BUFFERED_INPUT	;@07231
+	jmp	short @@3	;@07234
 	db	90h	;@07236
-L07237:	cmp	al, 6	;@07237
-	jne	L07241	;@07239
-	call	L074AF	;@0723B
-	jmp	short L07244	;@0723E
+@@1:	cmp	al, 6	;@07237
+	jne	@@2	;@07239
+	call	DOS_DIRECT_CONSOLE_IO	;@0723B
+	jmp	short @@3	;@0723E
 	db	90h	;@07240
-L07241:	call	L073C7	;@07241
-L07244:	ret	;@07244
+@@2:	call	PASS_TO_DOS_CRITICAL	;@07241
+@@3:	ret	;@07244
 	db	0B0h, 5, 0E8h, 0D9h, 43h, 26h, 0C7h, 45h, 6, 4, 0, 26h, 0C7h, 45h, 8, 0Dh	;@07245
 	db	0, 0E8h, 0DAh, 0, 0E8h, 5Fh, 43h, 0E8h, 0FAh, 0, 0E8h, 66h, 44h, 0C3h, 1Eh, 6
 	db	0B0h, 5, 0E8h, 0B9h, 43h, 0B9h, 80h, 0, 0E8h, 0A8h, 44h, 57h, 8Bh, 0FEh, 8Bh
@@ -8934,7 +9118,10 @@ PASS_TO_DOS:	mov	al, 5	;@073A9
 	call	PACKET_TO_FRAME	;@073C0
 	call	RELEASE_PACKET	;@073C3
 	ret	;@073C6
-L073C7	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; PASS_TO_DOS_CRITICAL: Passes a DOS call to the base (request 4, kind 3) with the caller's
+; registers, marked critical. The answer is copied back into the frame only when no critical
+; error occurred.
+PASS_TO_DOS_CRITICAL	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	al, 5	;@073C7
 	call	GET_PACKET	;@073C9
 	mov	word ptr es:[di+6], 4	;@073CC
@@ -9033,7 +9220,10 @@ L073C7	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	FRAME_TO_PACKET	;@074A8
 	call	SEND_AND_WAIT	;@074AB
 	ret	;@074AE
-L074AF	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; DOS_DIRECT_CONSOLE_IO: DOS function 06h, direct console I/O. When DL is FFh (input) the call
+; goes through PASS_TO_DOS so the result comes back. Otherwise the output request is sent
+; without waiting for an answer.
+DOS_DIRECT_CONSOLE_IO	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	dx, word ptr [bp+10h]	;@074AF
 	cmp	dl, 0FFh	;@074B2
 	jne	@@6	;@074B5
@@ -9042,7 +9232,10 @@ L074AF	equ	$	; (an equate: a label here would end the routine's @@ scope)
 @@6:	call	@@5	;@074BD
 @@7:	ret	;@074C0
 	db	0C3h	;@074C1
-L074C2:	mov	al, 5	;@074C2
+; INT21_FUNC_5E_HANDLER: INT 21h function 5Eh (network machine name and printer setup). AL 0
+; gets the machine name and copies it to DS:DX when CH is nonzero, AL 2 sends the setup string
+; from DS:SI, AL 3 copies the setup string back to ES:DI.
+INT21_FUNC_5E_HANDLER:	mov	al, 5	;@074C2
 	call	GET_PACKET	;@074C4
 	mov	word ptr es:[di+6], 4	;@074C7
 	call	FRAME_TO_PACKET	;@074CD
@@ -9051,12 +9244,12 @@ L074C2:	mov	al, 5	;@074C2
 	mov	ax, word ptr [bp+1Ch]	;@074D6
 	push	ax	;@074D9
 	cmp	al, 0	;@074DA
-	jne	L074E7	;@074DC
+	jne	@@1	;@074DC
 	mov	word ptr es:[di+8], 9	;@074DE
-	jmp	short L0750F	;@074E4
+	jmp	short @@3	;@074E4
 	db	90h	;@074E6
-L074E7:	cmp	al, 2	;@074E7
-	jne	L07505	;@074E9
+@@1:	cmp	al, 2	;@074E7
+	jne	@@2	;@074E9
 	mov	word ptr es:[di+8], 0Eh	;@074EB
 	push	di	;@074F1
 	push	si	;@074F2
@@ -9067,28 +9260,28 @@ L074E7:	cmp	al, 2	;@074E7
 	call	COPY_BYTES	;@074FD
 	pop	si	;@07500
 	pop	di	;@07501
-	jmp	short L0750F	;@07502
+	jmp	short @@3	;@07502
 	db	90h	;@07504
-L07505:	cmp	al, 3	;@07505
-	jne	L0750F	;@07507
+@@2:	cmp	al, 3	;@07505
+	jne	@@3	;@07507
 	mov	word ptr es:[di+8], 0Fh	;@07509
-L0750F:	call	SEND_AND_WAIT	;@0750F
+@@3:	call	SEND_AND_WAIT	;@0750F
 	call	PACKET_TO_FRAME	;@07512
 	pop	ax	;@07515
 	cmp	al, 0	;@07516
-	je	L07521	;@07518
+	je	@@4	;@07518
 	cmp	al, 3	;@0751A
-	je	L07531	;@0751C
-	jmp	short L0754F	;@0751E
+	je	@@6	;@0751C
+	jmp	short @@7	;@0751E
 	db	90h	;@07520
-L07521:	mov	cx, word ptr [bp+14h]	;@07521
+@@4:	mov	cx, word ptr [bp+14h]	;@07521
 	cmp	ch, 0	;@07524
-	je	L0752E	;@07527
+	je	@@5	;@07527
 	mov	al, 0	;@07529
-	call	L069A1	;@0752B
-L0752E:	jmp	short L0754F	;@0752E
+	call	COPY_PACKET_STRING	;@0752B
+@@5:	jmp	short @@7	;@0752E
 	db	90h	;@07530
-L07531:	push	di	;@07531
+@@6:	push	di	;@07531
 	push	si	;@07532
 	mov	al, byte ptr es:[di+4]	;@07533
 	call	PACKET_DATA_AREA	;@07537
@@ -9106,7 +9299,7 @@ L07531:	push	di	;@07531
 	pop	es	;@0754C
 	pop	si	;@0754D
 	pop	di	;@0754E
-L0754F:	call	RELEASE_PACKET	;@0754F
+@@7:	call	RELEASE_PACKET	;@0754F
 	ret	;@07552
 	db	0B0h, 5, 0E8h, 0CBh, 40h, 26h, 0C7h, 45h, 6, 4, 0, 26h, 0C7h, 45h, 8, 10h	;@07553
 	db	0, 0E8h, 0CCh, 0FDh, 8Bh, 46h, 1Ch, 50h, 57h, 33h, 0C9h, 0B9h, 80h, 0, 0E8h
@@ -9137,7 +9330,9 @@ NOP_ROUTINE:	push	ax	;@075E8
 	jmp	@@1	;@07609
 @@2:	call	RELEASE_PACKET	;@0760B
 	ret	;@0760E
-L0760F:	smsw	ax	;@0760F
+; SET_MSW_FPU_BITS: Loads the machine status word with its MP and EM bits (bits 1 and 2) taken
+; from the caller's AX and the other bits kept. It clears the caller's CF.
+SET_MSW_FPU_BITS:	smsw	ax	;@0760F
 	mov	bx, word ptr [bp+1Ch]	;@07612
 	and	ax, 0FFF9h	;@07615
 	and	bx, 6	;@07618
@@ -10191,7 +10386,11 @@ FREE_RESERVED_SELECTORS:	push	ds	;@07D72
 @@30:	pop	ds	;@07F90
 	ret	;@07F91
 	db	0Eh dup (0)	;@07F92
-L07FA0	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; GP_FAULT_HANDLER: Handler for interrupt 0Dh. With the stack at the task's base it reflects
+; hardware IRQ 5 (vector offset 34h). Otherwise, for a general protection fault, it runs a user
+; handler if one is installed in the handle table, or prints GP at CS:IP and the error code,
+; traces it and records exception code 10Dh.
+GP_FAULT_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cld	;@07FA0
 	push	ds	;@07FA1
 	call	TASK_DATA	;@07FA2
@@ -10283,7 +10482,11 @@ L07FA0	equ	$	; (an equate: a label here would end the routine's @@ scope)
 FREE_RESERVED_SELECTORS_1:	call	EXCEPTION_TABLE_INIT	;@08080
 @@1:	call	WAIT_ANSWER	;@08083
 	jmp	@@1	;@08086
-L08088	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; RUN_TASK_REQUEST: Request handler that runs the client task: packet word 8 picks the
+; subfunction (3 starts a loaded program, 5 single steps, 6 and 7 rebuild an exception frame, 9
+; switches task). With option flag 40h it prints the subfunction in hex and waits. The result
+; code goes back in packet word 0Ah.
+RUN_TASK_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	byte ptr es:[64h], 0	;@08088
 	mov	ax, word ptr es:[181h]	;@0808E
 	mov	word ptr es:[7Dh], 0	;@08092
@@ -10531,7 +10734,10 @@ SET_IOPL:	mov	bx, word ptr ds:[TSS_FLAGS]	;@08339
 	or	bx, 3000h	;@08341
 	mov	word ptr ds:[TSS_FLAGS], bx	;@08345
 	ret	;@08349
-L0834A	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; BASE_REQUEST_1C: Handles base request 1Ch from the answer dispatch table. If the packet names
+; another task it switches to that task. If not, it puts the task's PSP selector and a zero into
+; the frame at stack offset 5C4h.
+BASE_REQUEST_1C	equ	$	; (an equate: a label would end the routine's @@ scope)
 	str	ax	;@0834A
 	cmp	ax, word ptr es:[di+0Ah]	;@0834D
 	je	@@1	;@08351
@@ -12757,7 +12963,7 @@ EXEC_PROGRAM_4:	push	bp	;@095E2
 	jmp	@@42	;@09AC6
 @@25:	push	es	;@09AC9
 	push	ds	;@09ACA
-L09ACB	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09ACB	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	al, 5	;@09ACB
 	call	GET_PACKET	;@09ACD
 	call	ATTACH_BUFFER_2	;@09AD0
@@ -12943,7 +13149,10 @@ L09ACB	equ	$	; (an equate: a label here would end the routine's @@ scope)
 @@41:	pop	es	;@09C8C
 	pop	ds	;@09C8D
 	ret	;@09C8E
-L09C8F	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; FCB_RANDOM_BLOCK_WRITE: DOS random block write (AX=2800h) on the FCB at DS:DX with CX records.
+; Small transfers go out in one packet; larger ones are sent from the DTA in 4K chunks, the FCB
+; copied back each time, and CX and AL set from the result.
+FCB_RANDOM_BLOCK_WRITE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	xchg	ax, cx	;@09C8F
 	push	ax	;@09C90
 	mov	al, 46h	;@09C91
@@ -12967,33 +13176,33 @@ L09C8F	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	ax, 7	;@09CB3
 	add	si, ax	;@09CB6
 	pop	ax	;@09CB8
-L09CB9	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09CB9	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	cx, word ptr [bp+14h]	;@09CB9
 	mov	ax, word ptr [si+0Eh]	;@09CBC
 	cmp	ax, 1000h	;@09CBF
 	jbe	L09CC7	;@09CC2
 	jmp	near ptr L09E94	;@09CC4
-L09CC7	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09CC7	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mul	cx	;@09CC7
 	jno	L09CCE	;@09CC9
 	jmp	short L09CE5	;@09CCB
 	db	90h	;@09CCD
-L09CCE	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09CCE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	dx, 0	;@09CCE
 	je	L09CD6	;@09CD1
 	jmp	short L09CE5	;@09CD3
 	db	90h	;@09CD5
-L09CD6	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09CD6	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	ax, 1000h	;@09CD6
 	jbe	L09CDE	;@09CD9
 	jmp	short L09CE5	;@09CDB
 	db	90h	;@09CDD
-L09CDE	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09CDE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	es	;@09CDE
 	push	ds	;@09CDF
 	mov	cx, ax	;@09CE0
 	jmp	near ptr L09ACB	;@09CE2
-L09CE5	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09CE5	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@09CE5
 	push	es	;@09CE6
 	mov	al, 5	;@09CE7
@@ -13027,9 +13236,9 @@ L09CE5	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	cx, 2Ch	;@09D32
 	jmp	short L09D3B	;@09D35
 	db	90h	;@09D37
-L09D38	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09D38	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	cx, 25h	;@09D38
-L09D3B	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09D3B	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr [bp-0Eh], cx	;@09D3B
 	push	di	;@09D3E
 	push	si	;@09D3F
@@ -13043,16 +13252,16 @@ L09D3B	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	word ptr [bp-10h], ds	;@09D4E
 	mov	word ptr [bp-14h], si	;@09D51
 	pop	ds	;@09D54
-L09D55	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09D55	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	cx, word ptr [bp-8]	;@09D55
 	cmp	cx, 0	;@09D58
 	jne	L09D60	;@09D5B
 	jmp	near ptr L09DEA	;@09D5D
-L09D60	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09D60	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	cx, word ptr [bp-2]	;@09D60
 	jbe	L09D68	;@09D63
 	mov	cx, word ptr [bp-2]	;@09D65
-L09D68	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09D68	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	cx	;@09D68
 	push	di	;@09D69
 	push	ds	;@09D6A
@@ -13101,17 +13310,17 @@ L09D68	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	jne	L09DD8	;@09DD3
 	jmp	short L09DEA	;@09DD5
 	db	90h	;@09DD7
-L09DD8	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09DD8	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	al, 2	;@09DD8
 	jne	L09DDF	;@09DDA
 	jmp	short L09DEA	;@09DDC
 	db	90h	;@09DDE
-L09DDF	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09DDF	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, cx	;@09DDF
 	add	word ptr [bp-6], ax	;@09DE1
 	sub	word ptr [bp-8], ax	;@09DE4
 	jmp	near ptr L09D55	;@09DE7
-L09DEA	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09DEA	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	cx, word ptr [bp-6]	;@09DEA
 	mov	bl, byte ptr [bp-0Ch]	;@09DED
 	mov	sp, bp	;@09DF0
@@ -13127,9 +13336,9 @@ L09DEA	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	and	word ptr [bp+22h], -2	;@09E0A
 	jmp	short L09E15	;@09E0E
 	db	90h	;@09E10
-L09E11	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09E11	equ	$	; (an equate: a label would end the routine's @@ scope)
 	or	word ptr [bp+22h], 1	;@09E11
-L09E15	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09E15	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	es	;@09E15
 	pop	ds	;@09E16
 	ret	;@09E17
@@ -13141,7 +13350,7 @@ L09E15	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	db	15h, 0, 0E8h, 48h, 0, 26h, 8Ah, 45h, 4, 0E8h, 8Ch, 18h, 57h, 8Eh, 5Eh, 20h
 	db	8Bh, 7Eh, 4, 1Eh, 6, 1Fh, 7, 0E8h, 73h, 1Dh, 1Eh, 6, 1Fh, 7, 5Fh, 26h
 	db	8Bh, 4Dh, 12h, 1, 4Eh, 8, 0E8h, 37h, 18h, 7, 1Fh, 0C3h
-L09E94	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L09E94	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@42:	call	RETURN_EMPTY_2	;@09E94
 	push	0	;@09E97
 	push	2Ah	;@09E99
@@ -13873,7 +14082,10 @@ IS_CODE_SELECTOR:	mov	ax, si	;@0A2CC
 @@27:	pop	es	;@0A509
 	pop	ds	;@0A50A
 	ret	;@0A50B
-L0A50C:	push	word ptr [bp+20h]	;@0A50C
+; SEGMENT_TO_DESCRIPTOR_DX: Gets a selector for the real mode segment held in the caller's DX by
+; putting DX in the frame's DS slot for SEGMENT_TO_DESCRIPTOR. The original frame value is put
+; back afterward.
+SEGMENT_TO_DESCRIPTOR_DX:	push	word ptr [bp+20h]	;@0A50C
 	mov	ax, word ptr [bp+10h]	;@0A50F
 	mov	word ptr [bp+20h], ax	;@0A512
 	call	SEGMENT_TO_DESCRIPTOR	;@0A515
@@ -14328,7 +14540,10 @@ CLEAR_EXCEPTION_OWNER:	push	ds	;@0A918
 	and	word ptr [bp+22h], -2	;@0A99C
 @@5:	pop	ds	;@0A9A0
 	ret	;@0A9A1
-L0A9A2	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; REQUEST_10_SWITCH_TASK: Base request 10h. Takes the selector at packet +8. If its RPL bits are
+; nonzero, it uses the selector to index a kernel data table at 1950h and switches to the task
+; stored there, unless that entry is the kernel itself.
+REQUEST_10_SWITCH_TASK	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	bx, word ptr es:[di+8]	;@0A9A2
 	test	bx, 3	;@0A9A6
 	jne	@@6	;@0A9AA
@@ -14573,45 +14788,54 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	popa	;@0AC86
 	ret	;@0AC87
 	db	0, 0, 0, 0, 0, 0, 0, 0	;@0AC88
-	dw	offset L0ACC9	;@0AC90
-	dw	offset L0ACC9	;@0AC92
-	dw	offset L0ACE8	;@0AC94
-	dw	offset L0AD38	;@0AC96
-	dw	offset L0ACE8	;@0AC98
-	dw	offset L0AD38	;@0AC9A
-	dw	offset L0ACC9	;@0AC9C
-	dw	offset L0ACC9	;@0AC9E
-	dw	offset L0ACC9	;@0ACA0
-	dw	offset L0ACC9	;@0ACA2
-	dw	offset L0ACC9	;@0ACA4
-	dw	offset L0ACC9	;@0ACA6
-L0ACA8:	mov	bx, word ptr [bp+1Ch]	;@0ACA8
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0AC90
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0AC92
+	dw	offset IOCTL_READ_CONTROL_DATA	;@0AC94
+	dw	offset IOCTL_WRITE_CONTROL_DATA	;@0AC96
+	dw	offset IOCTL_READ_CONTROL_DATA	;@0AC98
+	dw	offset IOCTL_WRITE_CONTROL_DATA	;@0AC9A
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0AC9C
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0AC9E
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0ACA0
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0ACA2
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0ACA4
+	dw	offset IOCTL_SIMPLE_SUBFUNC	;@0ACA6
+; INT21_FUNC_44_IOCTL: INT 21h function 44h (IOCTL) dispatcher. Jumps through a table by the
+; subfunction in AL for subfunctions 00h to 0Bh. Larger subfunctions return AX = 1 with carry
+; set.
+INT21_FUNC_44_IOCTL:	mov	bx, word ptr [bp+1Ch]	;@0ACA8
 	xor	bh, bh	;@0ACAB
 	shl	bx, 1	;@0ACAD
 	cmp	bx, 18h	;@0ACAF
-	jge	L0ACB9	;@0ACB2
+	jge	@@1	;@0ACB2
 	jmp	word ptr cs:[bx-7BB0h]	;@0ACB4
-L0ACB9:	mov	ax, 1	;@0ACB9
+@@1:	mov	ax, 1	;@0ACB9
 	mov	word ptr [bp+1Ch], ax	;@0ACBC
 	mov	ax, word ptr [bp+22h]	;@0ACBF
 	or	ax, 1	;@0ACC2
 	mov	word ptr [bp+22h], ax	;@0ACC5
 	ret	;@0ACC8
-L0ACC9:	mov	ax, word ptr [bp+1Ch]	;@0ACC9
+; IOCTL_SIMPLE_SUBFUNC: INT 21h AH=44h handler for the IOCTL subfunctions that need no buffer
+; translation. For AX=4407h with BX=4000h it returns AL=0FFh (ready) with CF clear. Every other
+; call is passed straight to DOS.
+IOCTL_SIMPLE_SUBFUNC:	mov	ax, word ptr [bp+1Ch]	;@0ACC9
 	cmp	word ptr [bp+1Ch], 4407h	;@0ACCC
-	jne	L0ACE4	;@0ACD1
+	jne	@@1	;@0ACD1
 	cmp	word ptr [bp+18h], 4000h	;@0ACD3
-	jne	L0ACE4	;@0ACD8
+	jne	@@1	;@0ACD8
 	and	word ptr [bp+22h], -2	;@0ACDA
 	mov	word ptr [bp+1Ch], 44FFh	;@0ACDE
 	ret	;@0ACE3
-L0ACE4:	call	PASS_TO_DOS	;@0ACE4
+@@1:	call	PASS_TO_DOS	;@0ACE4
 	ret	;@0ACE7
-L0ACE8:	mov	cx, word ptr [bp+14h]	;@0ACE8
+; IOCTL_READ_CONTROL_DATA: INT 21h AH 44h, AL 2 and 4: reads CX control bytes from a device. For
+; CX up to 1000h it passes the call to the base (request 4, kind 9) and copies the returned data
+; to the caller's DS:DX; larger counts go to L0AD78.
+IOCTL_READ_CONTROL_DATA:	mov	cx, word ptr [bp+14h]	;@0ACE8
 	cmp	cx, 1000h	;@0ACEB
-	jbe	L0ACF4	;@0ACEF
+	jbe	@@1	;@0ACEF
 	jmp	near ptr L0AD78	;@0ACF1
-L0ACF4:	mov	al, 5	;@0ACF4
+@@1:	mov	al, 5	;@0ACF4
 	call	GET_PACKET	;@0ACF6
 	call	ATTACH_BUFFER	;@0ACF9
 	call	FRAME_TO_PACKET	;@0ACFC
@@ -14620,7 +14844,7 @@ L0ACF4:	mov	al, 5	;@0ACF4
 	call	SEND_AND_WAIT	;@0AD0B
 	call	PACKET_TO_FRAME	;@0AD0E
 	test	word ptr [bp+22h], 1	;@0AD11
-	jne	L0AD34	;@0AD16
+	jne	@@2	;@0AD16
 	push	ds	;@0AD18
 	push	es	;@0AD19
 	push	di	;@0AD1A
@@ -14637,14 +14861,17 @@ L0ACF4:	mov	al, 5	;@0ACF4
 	pop	di	;@0AD31
 	pop	es	;@0AD32
 	pop	ds	;@0AD33
-L0AD34:	call	RELEASE_PACKET	;@0AD34
+@@2:	call	RELEASE_PACKET	;@0AD34
 	ret	;@0AD37
-L0AD38:	mov	cx, word ptr [bp+14h]	;@0AD38
+; IOCTL_WRITE_CONTROL_DATA: INT 21h AH=44h subfunctions 3 and 5: copies CX bytes from DS:DX into
+; a packet and passes the call to DOS (request 4, kind 9), then copies the registers back. More
+; than 1000h bytes is traced as an error.
+IOCTL_WRITE_CONTROL_DATA:	mov	cx, word ptr [bp+14h]	;@0AD38
 	cmp	cx, 1000h	;@0AD3B
-	jbe	L0AD44	;@0AD3F
+	jbe	@@1	;@0AD3F
 	jmp	short L0AD78	;@0AD41
 	db	90h	;@0AD43
-L0AD44:	mov	al, 5	;@0AD44
+@@1:	mov	al, 5	;@0AD44
 	call	GET_PACKET	;@0AD46
 	call	ATTACH_BUFFER	;@0AD49
 	call	FRAME_TO_PACKET	;@0AD4C
@@ -14668,16 +14895,18 @@ L0AD78:	push	0	;@0AD78
 	call	SEND_TRACE	;@0AD7C
 	add	sp, 4	;@0AD7F
 	call	TRACE_ENABLED	;@0AD82
-	jb	L0AD94	;@0AD85
+	jb	@@2	;@0AD85
 	push	0	;@0AD87
 	push	53h	;@0AD89
 	call	SEND_TRACE	;@0AD8B
 	add	sp, 4	;@0AD8E
 	jmp	near ptr FREE_RESERVED_SELECTORS_4	;@0AD91
-L0AD94:	int	3	;@0AD94
+@@2:	int	3	;@0AD94
 	ret	;@0AD95
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0AD96
-L0ADA0:	push	bx	;@0ADA0
+; INT12_MEMORY_SIZE: Handles INT 12h. Returns in AX the task's memory size in kilobytes, taken
+; from the 32 bit byte count at offset 178h of the task data.
+INT12_MEMORY_SIZE:	push	bx	;@0ADA0
 	push	cx	;@0ADA1
 	push	ds	;@0ADA2
 	call	TASK_DATA	;@0ADA3
@@ -14692,7 +14921,11 @@ L0ADA0:	push	bx	;@0ADA0
 	pop	cx	;@0ADB7
 	pop	bx	;@0ADB8
 	iret	;@0ADB9
-L0ADBA:	push	di	;@0ADBA
+; INT16_KEYBOARD_HANDLER: INT 16h handler: sends the caller's AX, BX, CX, DX and flags to the
+; base as request 12h and returns the answer's registers and flags. It then runs the usual
+; return check, which traces S and O and breaks if the return is to an unexpected privilege
+; level.
+INT16_KEYBOARD_HANDLER:	push	di	;@0ADBA
 	push	bx	;@0ADBB
 	push	es	;@0ADBC
 	push	bp	;@0ADBD
@@ -14730,10 +14963,10 @@ L0ADBA:	push	di	;@0ADBA
 	mov	ax, word ptr [bp+6]	;@0AE19
 	and	ax, 7000h	;@0AE1C
 	cmp	ax, 3000h	;@0AE1F
-	je	L0AE48	;@0AE22
+	je	@@1	;@0AE22
 	mov	ax, word ptr [bp+4]	;@0AE24
 	test	ax, 3	;@0AE27
-	je	L0AE48	;@0AE2A
+	je	@@1	;@0AE2A
 	push	cx	;@0AE2C
 	mov	cx, ax	;@0AE2D
 	push	ax	;@0AE2F
@@ -14751,28 +14984,33 @@ L0ADBA:	push	di	;@0ADBA
 	pop	ax	;@0AE45
 	pop	bp	;@0AE46
 	int	3	;@0AE47
-L0AE48:	pop	ax	;@0AE48
+@@1:	pop	ax	;@0AE48
 	pop	bp	;@0AE49
 	iret	;@0AE4A
-L0AE4B:	push	di	;@0AE4B
+; INT17_PRINTER_HANDLER: Interrupt 17h (BIOS printer) handler. Passes the call to the real mode
+; interrupt through REFLECT_INTERRUPT with BL set to 17h, so the results come back in the registers.
+INT17_PRINTER_HANDLER:	push	di	;@0AE4B
 	push	bx	;@0AE4C
 	push	es	;@0AE4D
 	push	bp	;@0AE4E
 	mov	bp, sp	;@0AE4F
 	mov	bl, 17h	;@0AE51
-	call	L0B0F3	;@0AE53
+	call	REFLECT_INTERRUPT	;@0AE53
 	pop	bp	;@0AE56
 	pop	es	;@0AE57
 	pop	bx	;@0AE58
 	pop	di	;@0AE59
 	iret	;@0AE5A
-L0AE5B:	push	di	;@0AE5B
+; INT11_EQUIPMENT_HANDLER: IDT handler for interrupt 11h, the BIOS equipment list. Reflects the
+; call to real mode through the base and returns the result in AX. If the caller's privilege
+; bits are set and the task flag test fails, it traces the caller and breaks with INT 3.
+INT11_EQUIPMENT_HANDLER:	push	di	;@0AE5B
 	push	bx	;@0AE5C
 	push	es	;@0AE5D
 	push	bp	;@0AE5E
 	mov	bp, sp	;@0AE5F
 	mov	bl, 11h	;@0AE61
-	call	L0B0F3	;@0AE63
+	call	REFLECT_INTERRUPT	;@0AE63
 	pop	bp	;@0AE66
 	pop	es	;@0AE67
 	pop	bx	;@0AE68
@@ -14783,10 +15021,10 @@ L0AE5B:	push	di	;@0AE5B
 	mov	ax, word ptr [bp+6]	;@0AE6E
 	and	ax, 7000h	;@0AE71
 	cmp	ax, 3000h	;@0AE74
-	je	L0AE9D	;@0AE77
+	je	@@1	;@0AE77
 	mov	ax, word ptr [bp+4]	;@0AE79
 	test	ax, 3	;@0AE7C
-	je	L0AE9D	;@0AE7F
+	je	@@1	;@0AE7F
 	push	cx	;@0AE81
 	mov	cx, ax	;@0AE82
 	push	ax	;@0AE84
@@ -14804,46 +15042,56 @@ L0AE5B:	push	di	;@0AE5B
 	pop	ax	;@0AE9A
 	pop	bp	;@0AE9B
 	int	3	;@0AE9C
-L0AE9D:	pop	ax	;@0AE9D
+@@1:	pop	ax	;@0AE9D
 	pop	bp	;@0AE9E
 	iret	;@0AE9F
-L0AEA0:	push	di	;@0AEA0
+; INT14_SERIAL_HANDLER: IDT handler for interrupt 14h, the serial port BIOS. Reflects the call
+; to real mode through a register packet and returns the results in the registers.
+INT14_SERIAL_HANDLER:	push	di	;@0AEA0
 	push	bx	;@0AEA1
 	push	es	;@0AEA2
 	push	bp	;@0AEA3
 	mov	bp, sp	;@0AEA4
 	mov	bl, 14h	;@0AEA6
-	call	L0B0F3	;@0AEA8
+	call	REFLECT_INTERRUPT	;@0AEA8
 	pop	bp	;@0AEAB
 	pop	es	;@0AEAC
 	pop	bx	;@0AEAD
 	pop	di	;@0AEAE
 	iret	;@0AEAF
-L0AEB0:	push	di	;@0AEB0
+; INT2A_REFLECT_HANDLER: Protected mode handler for INT 2Ah. It passes the interrupt to the base
+; with BL=2Ah through REFLECT_INTERRUPT (request 0Dh), copies the returned registers back, and returns with
+; iret.
+INT2A_REFLECT_HANDLER:	push	di	;@0AEB0
 	push	bx	;@0AEB1
 	push	es	;@0AEB2
 	push	bp	;@0AEB3
 	mov	bp, sp	;@0AEB4
 	mov	bl, 2Ah	;@0AEB6
-	call	L0B0F3	;@0AEB8
+	call	REFLECT_INTERRUPT	;@0AEB8
 	pop	bp	;@0AEBB
 	pop	es	;@0AEBC
 	pop	bx	;@0AEBD
 	pop	di	;@0AEBE
 	iret	;@0AEBF
-L0AEC0:	push	di	;@0AEC0
+; INT1A_HANDLER: Protected mode INT 1Ah handler. Reflects the call to the real mode BIOS time
+; services through REFLECT_INTERRUPT (request 0Dh) with the caller's registers and returns their results.
+INT1A_HANDLER:	push	di	;@0AEC0
 	push	bx	;@0AEC1
 	push	es	;@0AEC2
 	push	bp	;@0AEC3
 	mov	bp, sp	;@0AEC4
 	mov	bl, 1Ah	;@0AEC6
-	call	L0B0F3	;@0AEC8
+	call	REFLECT_INTERRUPT	;@0AEC8
 	pop	bp	;@0AECB
 	pop	es	;@0AECC
 	pop	bx	;@0AECD
 	pop	di	;@0AECE
 	iret	;@0AECF
-L0AED0:	push	di	;@0AED0
+; INTERRUPT_PACKET_0F_HANDLER: Interrupt handler not in the IDT table that sends request 0Fh
+; with AX, DX and the caller's BX. When AH is 0 it waits and returns the new BX; otherwise the
+; packet is left to the base.
+INTERRUPT_PACKET_0F_HANDLER:	push	di	;@0AED0
 	push	bx	;@0AED1
 	push	es	;@0AED2
 	push	bp	;@0AED3
@@ -14852,12 +15100,12 @@ L0AED0:	push	di	;@0AED0
 	mov	es, word ptr cs:[1Fh]	;@0AED7
 	push	ax	;@0AEDC
 	cmp	ah, 0	;@0AEDD
-	jne	L0AEE7	;@0AEE0
+	jne	@@1	;@0AEE0
 	mov	al, 5	;@0AEE2
-	jmp	short L0AEE9	;@0AEE4
+	jmp	short @@2	;@0AEE4
 	db	90h	;@0AEE6
-L0AEE7:	mov	al, 1	;@0AEE7
-L0AEE9:	call	GET_PACKET	;@0AEE9
+@@1:	mov	al, 1	;@0AEE7
+@@2:	call	GET_PACKET	;@0AEE9
 	pop	ax	;@0AEEC
 	mov	word ptr es:[di+6], 0Fh	;@0AEED
 	mov	word ptr es:[di+0Ah], ax	;@0AEF3
@@ -14866,72 +15114,77 @@ L0AEE9:	call	GET_PACKET	;@0AEE9
 	mov	word ptr es:[di+0Ch], bx	;@0AEFE
 	call	SEND_AND_WAIT	;@0AF02
 	cmp	ah, 0	;@0AF05
-	jne	L0AF14	;@0AF08
+	jne	@@3	;@0AF08
 	mov	bx, word ptr es:[di+0Ch]	;@0AF0A
 	mov	word ptr [bp+4], bx	;@0AF0E
 	call	RELEASE_PACKET	;@0AF11
-L0AF14:	pop	di	;@0AF14
+@@3:	pop	di	;@0AF14
 	pop	bp	;@0AF15
 	pop	es	;@0AF16
 	pop	bx	;@0AF17
 	pop	di	;@0AF18
 	iret	;@0AF19
-	dw	offset L0B0F3	;@0AF1A
-	dw	offset L0B118	;@0AF1C
-	dw	offset L0B118	;@0AF1E
-	dw	offset L0B0F3	;@0AF20
-	dw	offset L0B118	;@0AF22
-	dw	offset L0B0F3	;@0AF24
-	dw	offset L0B0F3	;@0AF26
-	dw	offset L0B118	;@0AF28
-	dw	offset L0B118	;@0AF2A
-	dw	offset L0AF87	;@0AF2C
-	dw	offset L0B118	;@0AF2E
-	dw	offset L0B0F3	;@0AF30
-	dw	offset L0B014	;@0AF32
-	dw	offset L0B118	;@0AF34
-	dw	offset L0B118	;@0AF36
-	dw	offset L0B118	;@0AF38
-	dw	offset L0AFE8	;@0AF3A
-	dw	offset L0AFE7	;@0AF3C
-	dw	offset L0AF9E	;@0AF3E
-	dw	offset L0B118	;@0AF40
-	dw	offset L0B014	;@0AF42
-	dw	offset L0B0F3	;@0AF44
-	dw	offset L0B077	;@0AF46
-	dw	offset L0B077	;@0AF48
-L0AF4A:	push	di	;@0AF4A
+	dw	offset REFLECT_INTERRUPT	;@0AF1A
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF1C
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF1E
+	dw	offset REFLECT_INTERRUPT	;@0AF20
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF22
+	dw	offset REFLECT_INTERRUPT	;@0AF24
+	dw	offset REFLECT_INTERRUPT	;@0AF26
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF28
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF2A
+	dw	offset MOUSE_SET_GRAPHICS_CURSOR	;@0AF2C
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF2E
+	dw	offset REFLECT_INTERRUPT	;@0AF30
+	dw	offset MOUSE_SET_EVENT_HANDLER	;@0AF32
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF34
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF36
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF38
+	dw	offset MOUSE_FN10_COND_OFF	;@0AF3A
+	dw	offset MOUSE_FUNC_11_IGNORED	;@0AF3C
+	dw	offset INT33_SET_LARGE_CURSOR	;@0AF3E
+	dw	offset REFLECT_INT_NO_RESULT	;@0AF40
+	dw	offset MOUSE_SET_EVENT_HANDLER	;@0AF42
+	dw	offset REFLECT_INTERRUPT	;@0AF44
+	dw	offset MOUSE_SAVE_RESTORE_STATE	;@0AF46
+	dw	offset MOUSE_SAVE_RESTORE_STATE	;@0AF48
+; INT33_MOUSE_HANDLER: Handles INT 33h, the mouse calls. Functions 42h, 50h and 52h get their
+; own handlers. Functions below 18h are dispatched through a word table and higher ones are
+; ignored.
+INT33_MOUSE_HANDLER:	push	di	;@0AF4A
 	push	bx	;@0AF4B
 	push	es	;@0AF4C
 	push	bp	;@0AF4D
 	mov	bp, sp	;@0AF4E
 	mov	bx, 33h	;@0AF50
 	cmp	ax, 42h	;@0AF53
-	jne	L0AF5E	;@0AF56
-	call	L0B0F3	;@0AF58
-	jmp	short L0AF82	;@0AF5B
+	jne	@@1	;@0AF56
+	call	REFLECT_INTERRUPT	;@0AF58
+	jmp	short @@4	;@0AF5B
 	db	90h	;@0AF5D
-L0AF5E:	cmp	ax, 50h	;@0AF5E
-	jne	L0AF69	;@0AF61
-	call	L0B077	;@0AF63
-	jmp	short L0AF82	;@0AF66
+@@1:	cmp	ax, 50h	;@0AF5E
+	jne	@@2	;@0AF61
+	call	MOUSE_SAVE_RESTORE_STATE	;@0AF63
+	jmp	short @@4	;@0AF66
 	db	90h	;@0AF68
-L0AF69:	cmp	ax, 52h	;@0AF69
-	jne	L0AF74	;@0AF6C
-	call	L0B077	;@0AF6E
-	jmp	short L0AF82	;@0AF71
+@@2:	cmp	ax, 52h	;@0AF69
+	jne	@@3	;@0AF6C
+	call	MOUSE_SAVE_RESTORE_STATE	;@0AF6E
+	jmp	short @@4	;@0AF71
 	db	90h	;@0AF73
-L0AF74:	mov	di, ax	;@0AF74
+@@3:	mov	di, ax	;@0AF74
 	shl	di, 1	;@0AF76
 	cmp	di, 30h	;@0AF78
-	jae	L0AF82	;@0AF7B
+	jae	@@4	;@0AF7B
 	call	word ptr cs:[di-7926h]	;@0AF7D
-L0AF82:	pop	bp	;@0AF82
+@@4:	pop	bp	;@0AF82
 	pop	es	;@0AF83
 	pop	bx	;@0AF84
 	pop	di	;@0AF85
 	iret	;@0AF86
-L0AF87:	mov	es, word ptr cs:[1Fh]	;@0AF87
+; MOUSE_SET_GRAPHICS_CURSOR: INT 33h function 9: sends the 40h byte cursor mask block at the
+; caller's ES:DX to the base (request 21h, kind 1) along with the hot spot registers.
+MOUSE_SET_GRAPHICS_CURSOR:	mov	es, word ptr cs:[1Fh]	;@0AF87
 	push	ds	;@0AF8C
 	push	di	;@0AF8D
 	push	ax	;@0AF8E
@@ -14939,11 +15192,14 @@ L0AF87:	mov	es, word ptr cs:[1Fh]	;@0AF87
 	call	GET_PACKET	;@0AF91
 	pop	ax	;@0AF94
 	mov	bx, 40h	;@0AF95
-	call	L0AFC7	;@0AF98
+	call	MOUSE_CALL_WITH_BUFFER	;@0AF98
 	pop	di	;@0AF9B
 	pop	ds	;@0AF9C
 	ret	;@0AF9D
-L0AF9E:	mov	es, word ptr cs:[1Fh]	;@0AF9E
+; INT33_SET_LARGE_CURSOR: Mouse INT 33h function 12h (set large graphics cursor). Works out the
+; bitmap size from the width in the caller's BH and the rows in CH, sends the call with that
+; buffer through MOUSE_CALL_WITH_BUFFER, and returns the answer AX.
+INT33_SET_LARGE_CURSOR:	mov	es, word ptr cs:[1Fh]	;@0AF9E
 	push	ds	;@0AFA3
 	push	di	;@0AFA4
 	push	ax	;@0AFA5
@@ -14957,24 +15213,32 @@ L0AF9E:	mov	es, word ptr cs:[1Fh]	;@0AF9E
 	mov	al, 5	;@0AFB4
 	call	GET_PACKET	;@0AFB6
 	pop	ax	;@0AFB9
-	call	L0AFC7	;@0AFBA
+	call	MOUSE_CALL_WITH_BUFFER	;@0AFBA
 	mov	ax, word ptr es:[di+0Ah]	;@0AFBD
 	call	RELEASE_PACKET	;@0AFC1
 	pop	di	;@0AFC4
 	pop	ds	;@0AFC5
 	ret	;@0AFC6
-L0AFC7:	push	cx	;@0AFC7
+; MOUSE_CALL_WITH_BUFFER: Sends mouse request 21h kind 1 using the packet at ES:DI. Copies BX
+; bytes from the caller's ES:DX into an attached shared buffer, then waits for the answer. Used
+; for the cursor shape functions.
+MOUSE_CALL_WITH_BUFFER:	push	cx	;@0AFC7
 	mov	word ptr es:[di+6], 21h	;@0AFC8
 	mov	word ptr es:[di+8], 1	;@0AFCE
-	call	L0B137	;@0AFD4
+	call	FILL_INT_PACKET_REGS	;@0AFD4
 	mov	cx, bx	;@0AFD7
-	call	L0B171	;@0AFD9
+	call	MOUSE_COPY_ES_DX_BUFFER	;@0AFD9
 	mov	word ptr es:[di+0Eh], cx	;@0AFDC
 	call	SEND_AND_WAIT	;@0AFE0
-	call	L0B1AB	;@0AFE3
+	call	MOUSE_AFTER_SEND_STUB	;@0AFE3
 	pop	cx	;@0AFE6
-L0AFE7:	ret	;@0AFE7
-L0AFE8:	push	di	;@0AFE8
+; MOUSE_FUNC_11_IGNORED: Entry 11h of the INT 33h mouse function table. Does nothing and
+; returns.
+MOUSE_FUNC_11_IGNORED:	ret	;@0AFE7
+; MOUSE_FN10_COND_OFF: INT 33h function 10h (conditional hide region). It sends request 21h
+; subfunction 3 to the base with the caller's AX, BX, CX, DX, SI and DI, so the base can define
+; the screen region.
+MOUSE_FN10_COND_OFF:	push	di	;@0AFE8
 	mov	es, word ptr cs:[1Fh]	;@0AFE9
 	push	ax	;@0AFEE
 	mov	al, 1	;@0AFEF
@@ -14982,14 +15246,17 @@ L0AFE8:	push	di	;@0AFE8
 	mov	word ptr es:[di+6], 21h	;@0AFF4
 	mov	word ptr es:[di+8], 3	;@0AFFA
 	pop	ax	;@0B000
-	call	L0B137	;@0B001
+	call	FILL_INT_PACKET_REGS	;@0B001
 	mov	word ptr es:[di+12h], si	;@0B004
 	mov	bx, word ptr [bp+6]	;@0B008
 	mov	word ptr es:[di+14h], bx	;@0B00B
 	call	SEND_AND_WAIT	;@0B00F
 	pop	di	;@0B012
 	ret	;@0B013
-L0B014:	push	ds	;@0B014
+; MOUSE_SET_EVENT_HANDLER: INT 33h functions 0Ch and 14h: installs the caller's event handler
+; ES:DX with mask CX. It saves the handler, returns the previous ES:DX for function 14h, marks
+; the task as having a pending callback and sends request 21h kind 0 to the base.
+MOUSE_SET_EVENT_HANDLER:	push	ds	;@0B014
 	push	di	;@0B015
 	push	ax	;@0B016
 	push	dx	;@0B017
@@ -15014,18 +15281,21 @@ L0B014:	push	ds	;@0B014
 	mov	word ptr es:[di+8], 0	;@0B05E
 	pop	ax	;@0B064
 	mov	dx, 3	;@0B065
-	call	L0B137	;@0B068
+	call	FILL_INT_PACKET_REGS	;@0B068
 	call	SEND_AND_WAIT	;@0B06B
-	call	L0B154	;@0B06E
+	call	REFLECT_RESULT_TO_REGS	;@0B06E
 	call	RELEASE_PACKET	;@0B071
 	pop	di	;@0B074
 	pop	ds	;@0B075
 	ret	;@0B076
-L0B077:	push	ds	;@0B077
+; MOUSE_SAVE_RESTORE_STATE: INT 33h functions 16h and 17h, save and restore the mouse driver
+; state. Asks the real driver for the state size (function 15h), then sends request 21h kind 4
+; with the caller's ES:DX buffer copied in and copied back out.
+MOUSE_SAVE_RESTORE_STATE:	push	ds	;@0B077
 	push	di	;@0B078
 	pusha	;@0B079
 	mov	ax, 15h	;@0B07A
-	call	L0B0F3	;@0B07D
+	call	REFLECT_INTERRUPT	;@0B07D
 	popa	;@0B080
 	mov	es, word ptr cs:[1Fh]	;@0B081
 	push	ax	;@0B086
@@ -15034,12 +15304,12 @@ L0B077:	push	ds	;@0B077
 	mov	word ptr es:[di+6], 21h	;@0B08C
 	mov	word ptr es:[di+8], 4	;@0B092
 	pop	ax	;@0B098
-	call	L0B137	;@0B099
+	call	FILL_INT_PACKET_REGS	;@0B099
 	mov	cx, word ptr [bp+4]	;@0B09C
-	call	L0B171	;@0B09F
+	call	MOUSE_COPY_ES_DX_BUFFER	;@0B09F
 	call	SEND_AND_WAIT	;@0B0A2
-	call	L0B189	;@0B0A5
-	call	L0B154	;@0B0A8
+	call	MOUSE_COPY_STATE_OUT	;@0B0A5
+	call	REFLECT_RESULT_TO_REGS	;@0B0A8
 	call	RELEASE_PACKET	;@0B0AB
 	pop	di	;@0B0AE
 	pop	ds	;@0B0AF
@@ -15057,7 +15327,9 @@ FLUSH_PENDING_REQUEST:	mov	ax, word ptr ds:[TASK_FLAGS]	;@0B0B1
 	call	SEND_AND_WAIT	;@0B0CB
 	and	word ptr ds:[TASK_FLAGS], -3	;@0B0CE
 	ret	;@0B0D3
-L0B0D4	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; INT1C_TIMER_TICK: Handles INT 1Ch, the user timer tick. Clears the flag byte at 39F0h in the
+; kernel code and passes the tick on with NOTIFY_SELECTOR for vector slot 70h.
+INT1C_TIMER_TICK	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	di	;@0B0D4
 	push	bx	;@0B0D5
 	push	es	;@0B0D6
@@ -15073,8 +15345,10 @@ L0B0D4	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	bx	;@0B0F0
 	pop	di	;@0B0F1
 	iret	;@0B0F2
-L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
-L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
+REFLECT_INTERRUPT	equ	$	; (an equate: a label would end the routine's @@ scope)
+; REFLECT_INTERRUPT: Reflects interrupt BL to real mode as request 0Dh with the caller's AX, BX,
+; CX, DX and flags, waits, and copies the returned registers and flags back to the frame.
+REFLECT_INTERRUPT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0B0F3
 	push	ax	;@0B0F8
 	mov	al, 5	;@0B0F9
@@ -15088,7 +15362,10 @@ L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	@@4	;@0B111
 	call	RELEASE_PACKET	;@0B114
 	ret	;@0B117
-L0B118	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; REFLECT_INT_NO_RESULT: Sends a real mode interrupt request (kind 0Eh) for the interrupt in BL,
+; with AX, CX, DX and the caller's DI and flags in the packet. Does not wait for result
+; registers.
+REFLECT_INT_NO_RESULT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0B118
 	push	ax	;@0B11D
 	mov	al, 1	;@0B11E
@@ -15100,8 +15377,10 @@ L0B118	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	@@3	;@0B130
 	call	SEND_AND_WAIT	;@0B133
 	ret	;@0B136
-L0B137	equ	$	; (an equate: a label here would end the routine's @@ scope)
-L0B137	equ	$	; (an equate: a label here would end the routine's @@ scope)
+FILL_INT_PACKET_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
+; FILL_INT_PACKET_REGS: Stores AX, CX and DX in the packet at ES:DI (+0Ah, +0Eh, +10h). Also
+; stores the caller's BX from [bp+4] at +0Ch and the caller's flags from [bp+0Ch] at +16h.
+FILL_INT_PACKET_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@3:	push	bx	;@0B137
 	mov	word ptr es:[di+0Ah], ax	;@0B138
 	mov	word ptr es:[di+0Eh], cx	;@0B13C
@@ -15112,8 +15391,11 @@ L0B137	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	word ptr es:[di+16h], bx	;@0B14E
 	pop	bx	;@0B152
 	ret	;@0B153
-L0B154	equ	$	; (an equate: a label here would end the routine's @@ scope)
-L0B154	equ	$	; (an equate: a label here would end the routine's @@ scope)
+REFLECT_RESULT_TO_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
+; REFLECT_RESULT_TO_REGS: After a reflected BIOS call, copies the answer packet at ES:DI back to
+; the caller. Puts the flags byte into [bp+0Ch] and BX into [bp+4], and returns AX, CX and DX
+; from the packet.
+REFLECT_RESULT_TO_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@4:	push	bx	;@0B154
 	mov	bl, byte ptr es:[di+16h]	;@0B155
 	mov	byte ptr [bp+0Ch], bl	;@0B159
@@ -15124,8 +15406,11 @@ L0B154	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	dx, word ptr es:[di+10h]	;@0B16B
 	pop	bx	;@0B16F
 	ret	;@0B170
-L0B171	equ	$	; (an equate: a label here would end the routine's @@ scope)
-L0B171	equ	$	; (an equate: a label here would end the routine's @@ scope)
+MOUSE_COPY_ES_DX_BUFFER	equ	$	; (an equate: a label would end the routine's @@ scope)
+; MOUSE_COPY_ES_DX_BUFFER: Attaches a buffer to the current packet and copies CX bytes into it
+; from the caller's ES:DX (the ES taken from the frame at [bp+2]). It returns BX = the caller's
+; ES selector.
+MOUSE_COPY_ES_DX_BUFFER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@0B171
 	pusha	;@0B172
 	push	cx	;@0B173
@@ -15141,7 +15426,10 @@ L0B171	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	bx, ds	;@0B185
 	pop	ds	;@0B187
 	ret	;@0B188
-L0B189	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; MOUSE_COPY_STATE_OUT: Copies [bp+4] bytes (the caller's BX) from the packet's data area to
+; BX:DX. Used by INT 33h functions 16h and 17h to return the mouse driver's state buffer to the
+; caller.
+MOUSE_COPY_STATE_OUT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	bx	;@0B189
 	push	ds	;@0B18A
 	push	es	;@0B18B
@@ -15164,37 +15452,44 @@ L0B189	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	ds	;@0B1A8
 	pop	bx	;@0B1A9
 	ret	;@0B1AA
-L0B1AB	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; MOUSE_AFTER_SEND_STUB: Empty helper that only saves and restores CX. It is called after a
+; mouse request with a buffer is sent, where a copy back would go.
+MOUSE_AFTER_SEND_STUB	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	cx	;@0B1AB
 	pop	cx	;@0B1AC
 	ret	;@0B1AD
-L0B1AE:	iret	;@0B1AE
+; INT2F_IGNORED: Handles INT 2Fh by returning at once. A dispatch table of handler offsets
+; follows it.
+INT2F_IGNORED:	iret	;@0B1AE
 	db	0	;@0B1AF
-	dw	offset L0B28D	;@0B1B0
-	dw	offset L0B28D	;@0B1B2
-	dw	offset L0B2ED	;@0B1B4
-	dw	offset L0B3DD	;@0B1B6
-	dw	offset L0B28D	;@0B1B8
-	dw	offset L0B27B	;@0B1BA
-	dw	offset L0B27B	;@0B1BC
-	dw	offset L0B27B	;@0B1BE
-	dw	offset L0B28D	;@0B1C0
-	dw	offset L0B27B	;@0B1C2
-	dw	offset L0B27B	;@0B1C4
-	dw	offset L0B27B	;@0B1C6
-	dw	offset L0B27B	;@0B1C8
-	dw	offset L0B27B	;@0B1CA
-	dw	offset L0B27B	;@0B1CC
-	dw	offset L0B27B	;@0B1CE
-	dw	offset L0B27B	;@0B1D0
-	dw	offset L0B27B	;@0B1D2
-	dw	offset L0B27B	;@0B1D4
-	dw	offset L0B27B	;@0B1D6
-	dw	offset L0B27B	;@0B1D8
-	dw	offset L0B28D	;@0B1DA
-	dw	offset L0B28D	;@0B1DC
-	dw	offset L0B28D	;@0B1DE
-L0B1E0:	pushf	;@0B1E0
+	dw	offset INT13_REFLECT_REGS	;@0B1B0
+	dw	offset INT13_REFLECT_REGS	;@0B1B2
+	dw	offset INT13_READ_SECTORS	;@0B1B4
+	dw	offset DISK_WRITE_SECTORS	;@0B1B6
+	dw	offset INT13_REFLECT_REGS	;@0B1B8
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1BA
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1BC
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1BE
+	dw	offset INT13_REFLECT_REGS	;@0B1C0
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1C2
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1C4
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1C6
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1C8
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1CA
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1CC
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1CE
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1D0
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1D2
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1D4
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1D6
+	dw	offset INT13_UNSUPPORTED_FUNC	;@0B1D8
+	dw	offset INT13_REFLECT_REGS	;@0B1DA
+	dw	offset INT13_REFLECT_REGS	;@0B1DC
+	dw	offset INT13_REFLECT_REGS	;@0B1DE
+; INT13_DISK_HANDLER: INT 13h (disk BIOS) handler: builds a register frame, dispatches on AH
+; through its function table (unknown functions traced and failed with carry), then writes the
+; result flags back and returns.
+INT13_DISK_HANDLER:	pushf	;@0B1E0
 	push	es	;@0B1E1
 	push	0	;@0B1E2
 	push	ax	;@0B1E4
@@ -15221,14 +15516,14 @@ L0B1E0:	pushf	;@0B1E0
 	xor	bh, bh	;@0B210
 	shl	bx, 1	;@0B212
 	cmp	bx, 0	;@0B214
-	jb	L0B226	;@0B217
+	jb	@@1	;@0B217
 	cmp	bx, 30h	;@0B219
-	ja	L0B226	;@0B21C
+	ja	@@1	;@0B21C
 	call	word ptr cs:[bx-7690h]	;@0B21E
-	jmp	short L0B229	;@0B223
+	jmp	short @@2	;@0B223
 	db	90h	;@0B225
-L0B226:	call	L0B27B	;@0B226
-L0B229:	mov	ax, word ptr [bp+22h]	;@0B229
+@@1:	call	INT13_UNSUPPORTED_FUNC	;@0B226
+@@2:	mov	ax, word ptr [bp+22h]	;@0B229
 	mov	word ptr [bp+28h], ax	;@0B22C
 	pop	ax	;@0B22F
 	pop	ax	;@0B230
@@ -15254,10 +15549,10 @@ L0B229:	mov	ax, word ptr [bp+22h]	;@0B229
 	mov	ax, word ptr [bp+6]	;@0B249
 	and	ax, 7000h	;@0B24C
 	cmp	ax, 3000h	;@0B24F
-	je	L0B278	;@0B252
+	je	@@3	;@0B252
 	mov	ax, word ptr [bp+4]	;@0B254
 	test	ax, 3	;@0B257
-	je	L0B278	;@0B25A
+	je	@@3	;@0B25A
 	push	cx	;@0B25C
 	mov	cx, ax	;@0B25D
 	push	ax	;@0B25F
@@ -15275,10 +15570,12 @@ L0B229:	mov	ax, word ptr [bp+22h]	;@0B229
 	pop	ax	;@0B275
 	pop	bp	;@0B276
 	int	3	;@0B277
-L0B278:	pop	ax	;@0B278
+@@3:	pop	ax	;@0B278
 	pop	bp	;@0B279
 	iret	;@0B27A
-L0B27B:	shr	bx, 1	;@0B27B
+; INT13_UNSUPPORTED_FUNC: Handles INT 13h disk functions that are not supported. Sends trace 2Dh
+; with the function number (BX/2) and sets carry in the caller's flags.
+INT13_UNSUPPORTED_FUNC:	shr	bx, 1	;@0B27B
 	push	bx	;@0B27D
 	push	2	;@0B27E
 	push	2Dh	;@0B280
@@ -15286,14 +15583,20 @@ L0B27B:	shr	bx, 1	;@0B27B
 	add	sp, 6	;@0B285
 	or	word ptr [bp+22h], 1	;@0B288
 	ret	;@0B28C
-L0B28D:	mov	al, 5	;@0B28D
+; INT13_REFLECT_REGS: INT 13h disk function handler for functions that need no buffer, such as
+; reset, status, verify and get parameters. Copies the whole register frame into request 26h,
+; waits for the answer and puts the registers and flags back into the frame.
+INT13_REFLECT_REGS:	mov	al, 5	;@0B28D
 	call	GET_PACKET	;@0B28F
 	mov	cx, 1	;@0B292
 	call	ATTACH_BUFFER	;@0B295
-	call	L0B29F	;@0B298
+	call	DISK_BIOS_SEND_REQUEST	;@0B298
 	call	RELEASE_PACKET	;@0B29B
 	ret	;@0B29E
-L0B29F:	call	FRAME_TO_PACKET	;@0B29F
+; DISK_BIOS_SEND_REQUEST: Sends an INT 13h disk BIOS call to the base as a 26h packet that
+; carries the caller's registers and flags from [bp+28h]. Stores the returned flags in [bp+22h]
+; and the returned registers in the frame.
+DISK_BIOS_SEND_REQUEST:	call	FRAME_TO_PACKET	;@0B29F
 	mov	word ptr es:[di+6], 26h	;@0B2A2
 	mov	ax, word ptr [bp+28h]	;@0B2A8
 	mov	word ptr es:[di+16h], ax	;@0B2AB
@@ -15302,7 +15605,10 @@ L0B29F:	call	FRAME_TO_PACKET	;@0B29F
 	mov	word ptr [bp+22h], ax	;@0B2B6
 	call	PACKET_TO_FRAME	;@0B2B9
 	ret	;@0B2BC
-L0B2BD:	push	es	;@0B2BD
+; QUERY_DRIVE_SECTOR_SIZE: Sends request 29h to the base with the drive number from AX. It
+; returns AX and BX from the packet, AX probably being the bytes per sector. It sets CF if the
+; base answers BL=0FFh.
+QUERY_DRIVE_SECTOR_SIZE:	push	es	;@0B2BD
 	push	di	;@0B2BE
 	push	bx	;@0B2BF
 	mov	bx, ax	;@0B2C0
@@ -15315,31 +15621,35 @@ L0B2BD:	push	es	;@0B2BD
 	mov	ax, word ptr es:[di+0Ch]	;@0B2D8
 	call	RELEASE_PACKET	;@0B2DC
 	cmp	bl, -1	;@0B2DF
-	jne	L0B2E8	;@0B2E2
+	jne	@@1	;@0B2E2
 	stc	;@0B2E4
-	jmp	short L0B2E9	;@0B2E5
+	jmp	short @@2	;@0B2E5
 	db	90h	;@0B2E7
-L0B2E8:	clc	;@0B2E8
-L0B2E9:	pop	bx	;@0B2E9
+@@1:	clc	;@0B2E8
+@@2:	pop	bx	;@0B2E9
 	pop	di	;@0B2EA
 	pop	es	;@0B2EB
 	ret	;@0B2EC
-L0B2ED:	push	es	;@0B2ED
+; INT13_READ_SECTORS: INT 13h AH 2: reads AL sectors into the caller's ES:BX. Uses 512 byte
+; sectors for floppies (DL below 2), or asks the base for the sector size (QUERY_DRIVE_SECTOR_SIZE), then reads
+; in chunks of up to 1000h bytes through request 26h. On error it sets carry and returns the
+; status in AH and the sectors read in AL.
+INT13_READ_SECTORS:	push	es	;@0B2ED
 	push	ds	;@0B2EE
 	mov	bx, word ptr [bp+18h]	;@0B2EF
 	push	bx	;@0B2F2
 	mov	ax, word ptr [bp+10h]	;@0B2F3
 	cmp	dl, 2	;@0B2F6
-	jae	L0B301	;@0B2F9
+	jae	@@1	;@0B2F9
 	mov	ax, 200h	;@0B2FB
-	jmp	short L0B311	;@0B2FE
+	jmp	short @@2	;@0B2FE
 	db	90h	;@0B300
-L0B301:	call	L0B2BD	;@0B301
-	jae	L0B311	;@0B304
+@@1:	call	QUERY_DRIVE_SECTOR_SIZE	;@0B301
+	jae	@@2	;@0B304
 	or	word ptr [bp+22h], 1	;@0B306
 	mov	byte ptr [bp+1Dh], 1	;@0B30A
 	jmp	near ptr L0B3D6	;@0B30E
-L0B311:	mov	cx, ax	;@0B311
+@@2:	mov	cx, ax	;@0B311
 	mov	ax, 1000h	;@0B313
 	div	cx	;@0B316
 	mov	bx, word ptr [bp+1Ch]	;@0B318
@@ -15352,30 +15662,30 @@ L0B311:	mov	cx, ax	;@0B311
 	mul	cx	;@0B326
 	push	cx	;@0B328
 	cmp	dx, 0	;@0B329
-	je	L0B334	;@0B32C
+	je	@@3	;@0B32C
 	mov	cx, 1000h	;@0B32E
-	jmp	short L0B33E	;@0B331
+	jmp	short @@5	;@0B331
 	db	90h	;@0B333
-L0B334:	cmp	ax, 1000h	;@0B334
-	jbe	L0B33C	;@0B337
+@@3:	cmp	ax, 1000h	;@0B334
+	jbe	@@4	;@0B337
 	mov	ax, 1000h	;@0B339
-L0B33C:	mov	cx, ax	;@0B33C
-L0B33E:	call	ATTACH_BUFFER	;@0B33E
+@@4:	mov	cx, ax	;@0B33C
+@@5:	call	ATTACH_BUFFER	;@0B33E
 	pop	cx	;@0B341
 	pop	bx	;@0B342
 	pop	ax	;@0B343
 	mov	dx, word ptr [bp+14h]	;@0B344
 L0B347:	cmp	bx, 0	;@0B347
-	jne	L0B34F	;@0B34A
-	jmp	short L0B3C3	;@0B34C
+	jne	@@6	;@0B34A
+	jmp	short @@10	;@0B34C
 	db	90h	;@0B34E
-L0B34F:	mov	byte ptr es:[di+1], 5	;@0B34F
+@@6:	mov	byte ptr es:[di+1], 5	;@0B34F
 	mov	word ptr es:[di+6], 26h	;@0B354
 	push	ax	;@0B35A
 	cmp	ax, bx	;@0B35B
-	jbe	L0B361	;@0B35D
+	jbe	@@7	;@0B35D
 	mov	ax, bx	;@0B35F
-L0B361:	mov	ah, 2	;@0B361
+@@7:	mov	ah, 2	;@0B361
 	mov	word ptr es:[di+0Ah], ax	;@0B363
 	mov	word ptr es:[di+0Eh], dx	;@0B367
 	add	dl, al	;@0B36B
@@ -15384,7 +15694,7 @@ L0B361:	mov	ah, 2	;@0B361
 	call	SEND_AND_WAIT	;@0B374
 	pop	ax	;@0B377
 	test	word ptr es:[di+16h], 1	;@0B378
-	je	L0B396	;@0B37E
+	je	@@8	;@0B37E
 	call	RELEASE_PACKET	;@0B380
 	or	word ptr [bp+22h], 1	;@0B383
 	mov	al, byte ptr [bp+1Ch]	;@0B387
@@ -15393,11 +15703,11 @@ L0B361:	mov	ah, 2	;@0B361
 	mov	word ptr [bp+1Ch], ax	;@0B390
 	jmp	short L0B3D6	;@0B393
 	db	90h	;@0B395
-L0B396:	push	ax	;@0B396
+@@8:	push	ax	;@0B396
 	cmp	ax, bx	;@0B397
-	jbe	L0B39D	;@0B399
+	jbe	@@9	;@0B399
 	mov	ax, bx	;@0B39B
-L0B39D:	sub	bx, ax	;@0B39D
+@@9:	sub	bx, ax	;@0B39D
 	push	di	;@0B39F
 	push	dx	;@0B3A0
 	push	cx	;@0B3A1
@@ -15418,7 +15728,7 @@ L0B39D:	sub	bx, ax	;@0B39D
 	pop	di	;@0B3BF
 	pop	ax	;@0B3C0
 	jmp	short L0B347	;@0B3C1
-L0B3C3:	and	word ptr [bp+22h], -2	;@0B3C3
+@@10:	and	word ptr [bp+22h], -2	;@0B3C3
 	mov	ax, word ptr [bp+1Ch]	;@0B3C7
 	mov	bx, word ptr es:[di+0Ah]	;@0B3CA
 	mov	ah, bh	;@0B3CE
@@ -15429,23 +15739,25 @@ L0B3D6:	pop	bx	;@0B3D6
 	pop	ds	;@0B3DA
 	pop	es	;@0B3DB
 	ret	;@0B3DC
-L0B3DD:	push	es	;@0B3DD
+; DISK_WRITE_SECTORS: INT 13h AH=03h write sectors: copies AL times 512 bytes from ES:BX into a
+; packet and sends the disk request. More than 8 sectors is traced as an error.
+DISK_WRITE_SECTORS:	push	es	;@0B3DD
 	push	ds	;@0B3DE
 	cmp	word ptr [bp+1Ch], 8	;@0B3DF
-	jbe	L0B402	;@0B3E3
+	jbe	@@2	;@0B3E3
 	push	0	;@0B3E5
 	push	2Fh	;@0B3E7
 	call	SEND_TRACE	;@0B3E9
 	add	sp, 4	;@0B3EC
 	call	TRACE_ENABLED	;@0B3EF
-	jb	L0B401	;@0B3F2
+	jb	@@1	;@0B3F2
 	push	0	;@0B3F4
 	push	53h	;@0B3F6
 	call	SEND_TRACE	;@0B3F8
 	add	sp, 4	;@0B3FB
 	jmp	near ptr FREE_RESERVED_SELECTORS_4	;@0B3FE
-L0B401:	int	3	;@0B401
-L0B402:	mov	al, 5	;@0B402
+@@1:	int	3	;@0B401
+@@2:	mov	al, 5	;@0B402
 	call	GET_PACKET	;@0B404
 	mov	cx, 1000h	;@0B407
 	call	ATTACH_BUFFER	;@0B40A
@@ -15461,12 +15773,15 @@ L0B402:	mov	al, 5	;@0B402
 	call	COPY_BYTES	;@0B421
 	pop	di	;@0B424
 	pop	es	;@0B425
-	call	L0B29F	;@0B426
+	call	DISK_BIOS_SEND_REQUEST	;@0B426
 	call	RELEASE_PACKET	;@0B429
 	pop	ds	;@0B42C
 	pop	es	;@0B42D
 	ret	;@0B42E
-L0B42F:	push	dx	;@0B42F
+; INT25_NOT_SUPPORTED: Handles INT 25h, absolute disk read, which the kernel does not support.
+; Prints the message at 1A20h and stops at a breakpoint. The base request dispatch table follows
+; it.
+INT25_NOT_SUPPORTED:	push	dx	;@0B42F
 	mov	dx, 1A20h	;@0B430
 	call	PRINT_DOLLAR	;@0B433
 	pop	dx	;@0B436
@@ -15478,37 +15793,37 @@ L0B42F:	push	dx	;@0B42F
 	mov	di, 148Ch	;@0B440
 	lea	di, [bx-2574h]	;@0B443
 	db	8Ch	;@0B447
-	dw	offset L0B4FF	;@0B448
-	dw	offset L0B51B	;@0B44A
-	dw	offset L0B4FF	;@0B44C
-	dw	offset L0B4FF	;@0B44E
-	dw	offset L0B582	;@0B450
-	dw	offset L0B4FF	;@0B452
-	dw	offset L0B4FF	;@0B454
-	dw	offset L0B4FF	;@0B456
-	dw	offset L0B4FF	;@0B458
-	dw	offset L0B4FF	;@0B45A
-	dw	offset L0B4FF	;@0B45C
-	dw	offset L0B4FF	;@0B45E
-	dw	offset L0B4FF	;@0B460
-	dw	offset L0B4FF	;@0B462
-	dw	offset L0B4FF	;@0B464
-	dw	offset L0B4FF	;@0B466
-	dw	offset L0B4FF	;@0B468
-	dw	offset L0B4FF	;@0B46A
-	dw	offset L0B4FF	;@0B46C
-	dw	offset L0B4FF	;@0B46E
-	dw	offset L0B4FF	;@0B470
-	dw	offset L0B4FF	;@0B472
-	dw	offset L08088	;@0B474
-	dw	offset L0B4FF	;@0B476
-	dw	offset L0834A	;@0B478
-	dw	offset L0B55F	;@0B47A
-	dw	offset L0B4FF	;@0B47C
-	dw	offset L0B4FF	;@0B47E
-	dw	offset L0B4FF	;@0B480
-	dw	offset L0B4FF	;@0B482
-	dw	offset L0A9A2	;@0B484
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B448
+	dw	offset DELIVER_INT_TO_TASK	;@0B44A
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B44C
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B44E
+	dw	offset BASE_REQ_08_NAME_TABLE	;@0B450
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B452
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B454
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B456
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B458
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B45A
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B45C
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B45E
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B460
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B462
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B464
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B466
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B468
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B46A
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B46C
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B46E
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B470
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B472
+	dw	offset RUN_TASK_REQUEST	;@0B474
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B476
+	dw	offset BASE_REQUEST_1C	;@0B478
+	dw	offset REQUEST_0B_PROGRAM_COUNT	;@0B47A
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B47C
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B47E
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B480
+	dw	offset UNKNOWN_BASE_REQUEST	;@0B482
+	dw	offset REQUEST_10_SWITCH_TASK	;@0B484
 
 ; WAIT_ANSWER: the base's answers taken until the one waited for comes (17h traced on an error).
 WAIT_ANSWER:	call	@@1	;@0B486
@@ -15566,7 +15881,9 @@ WAIT_ANSWER:	call	@@1	;@0B486
 	pop	ds	;@0B4FC
 	pop	es	;@0B4FD
 	ret	;@0B4FE
-L0B4FF	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; UNKNOWN_BASE_REQUEST: Handler for a request from the base that the kernel does not support:
+; traces 19h with the request number, returns the packet empty and marks it function 3.
+UNKNOWN_BASE_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+2]	;@0B4FF
 	shr	bx, 1	;@0B503
 	push	bx	;@0B505
@@ -15578,7 +15895,10 @@ L0B4FF	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	word ptr es:[di+6], 3	;@0B513
 	ret	;@0B519
 	ret	;@0B51A
-L0B51B	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; DELIVER_INT_TO_TASK: Base request handler (kind 1). Reads the IDT gate for the interrupt given
+; in the packet's word 8 and switches to the current task to run that protected mode handler,
+; with CX as the interrupt number.
+DELIVER_INT_TO_TASK	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@0B51B
 	push	ax	;@0B51C
 	push	bx	;@0B51D
@@ -15613,7 +15933,9 @@ L0B51B	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	SEND_TRACE	;@0B558
 	add	sp, 4	;@0B55B
 	ret	;@0B55E
-L0B55F	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; REQUEST_0B_PROGRAM_COUNT: Base request 0Bh. For subfunction 1 at packet +8 it returns
+; RUNNING_PROGRAM_COUNT at packet +0Ah. Any other subfunction sends trace 19h.
+REQUEST_0B_PROGRAM_COUNT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+8]	;@0B55F
 	cmp	al, 1	;@0B563
 	jne	@@12	;@0B565
@@ -15627,7 +15949,9 @@ L0B55F	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	SEND_TRACE	;@0B57B
 	add	sp, 6	;@0B57E
 @@13:	ret	;@0B581
-L0B582	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; BASE_REQ_08_NAME_TABLE: Handler for base request 08h. Points DS:SI at the packet data and far
+; calls the kernel's name table service, which adds, sets, gets or deletes a named value.
+BASE_REQ_08_NAME_TABLE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	al, byte ptr es:[di+4]	;@0B582
 	call	PACKET_DATA_AREA	;@0B586
 	call	far ptr GATE_100_ENTRY	;@0B589
@@ -15924,7 +16248,9 @@ COMM_AREA_INIT:	push	si	;@0B7C3
 ; RETURN_EMPTY: an empty routine, then the real-mode callback's entry (its registers pushed).
 RETURN_EMPTY:	ret	;@0B866
 	db	9 dup (0)	;@0B867
-L0B870	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; INT15_PM_HANDLER: Protected mode INT 15h handler. AH=88h returns AX=0 with CF clear, so no
+; extended memory is reported. Every other function returns AH=86h with CF set.
+INT15_PM_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pushf	;@0B870
 	push	es	;@0B871
 	push	0	;@0B872

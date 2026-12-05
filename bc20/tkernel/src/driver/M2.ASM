@@ -1016,222 +1016,284 @@ KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_LINK+2, 0	;@00A77
 	call	ERROR_NO_KERNEL	;@00ACE
 @@4:	mov	ax, 3	;@00AD1
 	jmp	dword ptr cs:KERNEL_LINK+77	;@00AD4
-L00AD9:	cmp	byte ptr cs:[310h], 0	;@00AD9
-	je	L00AE9	;@00ADF
+; KERNEL_FUNC_04_STUB: Driver stub for kernel function 4. Makes sure the kernel is loaded if
+; needed, then sets AX to 4 and jumps to the kernel's far entry.
+KERNEL_FUNC_04_STUB:	cmp	byte ptr cs:[310h], 0	;@00AD9
+	je	@@1	;@00ADF
 	call	ENSURE_KERNEL_LOADED	;@00AE1
-	jae	L00AE9	;@00AE4
+	jae	@@1	;@00AE4
 	call	ERROR_NO_KERNEL	;@00AE6
-L00AE9:	mov	ax, 4	;@00AE9
+@@1:	mov	ax, 4	;@00AE9
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00AEC
-L00AF1:	cmp	byte ptr cs:[310h], 0	;@00AF1
-	je	L00B01	;@00AF7
+; KERNEL_CALL_05_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
+; then jumps to the kernel's far entry with AX 5.
+KERNEL_CALL_05_STUB:	cmp	byte ptr cs:[310h], 0	;@00AF1
+	je	@@1	;@00AF7
 	call	ENSURE_KERNEL_LOADED	;@00AF9
-	jae	L00B01	;@00AFC
+	jae	@@1	;@00AFC
 	call	ERROR_NO_KERNEL	;@00AFE
-L00B01:	mov	ax, 5	;@00B01
+@@1:	mov	ax, 5	;@00B01
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B04
-L00B09:	cmp	byte ptr cs:[310h], 0	;@00B09
-	je	L00B19	;@00B0F
+; KERNEL_FUNC_06_STUB: Driver entry stub for kernel function 6. Loads the kernel first if
+; needed, then jumps to the kernel with AX set to 6.
+KERNEL_FUNC_06_STUB:	cmp	byte ptr cs:[310h], 0	;@00B09
+	je	@@1	;@00B0F
 	call	ENSURE_KERNEL_LOADED	;@00B11
-	jae	L00B19	;@00B14
+	jae	@@1	;@00B14
 	call	ERROR_NO_KERNEL	;@00B16
-L00B19:	mov	ax, 6	;@00B19
+@@1:	mov	ax, 6	;@00B19
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B1C
-L00B21:	cmp	byte ptr cs:[310h], 0	;@00B21
-	je	L00B31	;@00B27
+; KERNEL_CALL_08_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
+; error) and jumps to the kernel entry with AX=8.
+KERNEL_CALL_08_STUB:	cmp	byte ptr cs:[310h], 0	;@00B21
+	je	@@1	;@00B27
 	call	ENSURE_KERNEL_LOADED	;@00B29
-	jae	L00B31	;@00B2C
+	jae	@@1	;@00B2C
 	call	ERROR_NO_KERNEL	;@00B2E
-L00B31:	mov	ax, 8	;@00B31
+@@1:	mov	ax, 8	;@00B31
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B34
-L00B39:	cmp	byte ptr cs:[310h], 0	;@00B39
-	je	L00B49	;@00B3F
+; KERNEL_CALL_09_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 9
+; (AX = 9).
+KERNEL_CALL_09_STUB:	cmp	byte ptr cs:[310h], 0	;@00B39
+	je	@@1	;@00B3F
 	call	ENSURE_KERNEL_LOADED	;@00B41
-	jae	L00B49	;@00B44
+	jae	@@1	;@00B44
 	call	ERROR_NO_KERNEL	;@00B46
-L00B49:	mov	ax, 9	;@00B49
+@@1:	mov	ax, 9	;@00B49
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B4C
-L00B51:	cmp	byte ptr cs:[310h], 0	;@00B51
-	je	L00B61	;@00B57
+; KERNEL_CALL_0A_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
+; if it cannot. Then calls kernel function 0Ah with AX set to 0Ah.
+KERNEL_CALL_0A_STUB:	cmp	byte ptr cs:[310h], 0	;@00B51
+	je	@@1	;@00B57
 	call	ENSURE_KERNEL_LOADED	;@00B59
-	jae	L00B61	;@00B5C
+	jae	@@1	;@00B5C
 	call	ERROR_NO_KERNEL	;@00B5E
-L00B61:	mov	ax, 0Ah	;@00B61
+@@1:	mov	ax, 0Ah	;@00B61
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B64
-L00B69:	cmp	byte ptr cs:[310h], 0	;@00B69
-	je	L00B79	;@00B6F
+; KERNEL_REQUEST_0B_STUB: Driver entry stub for kernel request 0Bh. Makes sure the kernel is
+; loaded if needed, sets AX = 0Bh and jumps to the kernel entry.
+KERNEL_REQUEST_0B_STUB:	cmp	byte ptr cs:[310h], 0	;@00B69
+	je	@@1	;@00B6F
 	call	ENSURE_KERNEL_LOADED	;@00B71
-	jae	L00B79	;@00B74
+	jae	@@1	;@00B74
 	call	ERROR_NO_KERNEL	;@00B76
-L00B79:	mov	ax, 0Bh	;@00B79
+@@1:	mov	ax, 0Bh	;@00B79
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B7C
-L00B81:	cmp	byte ptr cs:[310h], 0	;@00B81
-	je	L00B91	;@00B87
+; KERNEL_CALL_0C_STUB: Driver far entry for kernel function 0Ch. It makes sure the kernel is
+; loaded if need be, sets AX=0Ch, and jumps through the kernel's far entry at cs:[35Bh].
+KERNEL_CALL_0C_STUB:	cmp	byte ptr cs:[310h], 0	;@00B81
+	je	@@1	;@00B87
 	call	ENSURE_KERNEL_LOADED	;@00B89
-	jae	L00B91	;@00B8C
+	jae	@@1	;@00B8C
 	call	ERROR_NO_KERNEL	;@00B8E
-L00B91:	mov	ax, 0Ch	;@00B91
+@@1:	mov	ax, 0Ch	;@00B91
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B94
-L00B99:	cmp	byte ptr cs:[310h], 0	;@00B99
-	je	L00BA9	;@00B9F
+; KERNEL_FUNC_0D_STUB: Driver stub for kernel function 0Dh. Makes sure the kernel is loaded if
+; needed, then sets AX to 0Dh and jumps to the kernel's far entry.
+KERNEL_FUNC_0D_STUB:	cmp	byte ptr cs:[310h], 0	;@00B99
+	je	@@1	;@00B9F
 	call	ENSURE_KERNEL_LOADED	;@00BA1
-	jae	L00BA9	;@00BA4
+	jae	@@1	;@00BA4
 	call	ERROR_NO_KERNEL	;@00BA6
-L00BA9:	mov	ax, 0Dh	;@00BA9
+@@1:	mov	ax, 0Dh	;@00BA9
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BAC
-L00BB1:	cmp	byte ptr cs:[310h], 0	;@00BB1
-	je	L00BC1	;@00BB7
+; KERNEL_CALL_0E_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
+; then jumps to the kernel's far entry with AX 0Eh.
+KERNEL_CALL_0E_STUB:	cmp	byte ptr cs:[310h], 0	;@00BB1
+	je	@@1	;@00BB7
 	call	ENSURE_KERNEL_LOADED	;@00BB9
-	jae	L00BC1	;@00BBC
+	jae	@@1	;@00BBC
 	call	ERROR_NO_KERNEL	;@00BBE
-L00BC1:	mov	ax, 0Eh	;@00BC1
+@@1:	mov	ax, 0Eh	;@00BC1
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BC4
-L00BC9:	cmp	byte ptr cs:[310h], 0	;@00BC9
-	je	L00BD9	;@00BCF
+; KERNEL_FUNC_0F_STUB: Driver entry stub for kernel function 0Fh. Loads the kernel first if
+; needed, then jumps to the kernel with AX set to 0Fh.
+KERNEL_FUNC_0F_STUB:	cmp	byte ptr cs:[310h], 0	;@00BC9
+	je	@@1	;@00BCF
 	call	ENSURE_KERNEL_LOADED	;@00BD1
-	jae	L00BD9	;@00BD4
+	jae	@@1	;@00BD4
 	call	ERROR_NO_KERNEL	;@00BD6
-L00BD9:	mov	ax, 0Fh	;@00BD9
+@@1:	mov	ax, 0Fh	;@00BD9
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BDC
-L00BE1:	cmp	byte ptr cs:[310h], 0	;@00BE1
-	je	L00BF1	;@00BE7
+; KERNEL_CALL_10_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
+; error) and jumps to the kernel entry with AX=10h.
+KERNEL_CALL_10_STUB:	cmp	byte ptr cs:[310h], 0	;@00BE1
+	je	@@1	;@00BE7
 	call	ENSURE_KERNEL_LOADED	;@00BE9
-	jae	L00BF1	;@00BEC
+	jae	@@1	;@00BEC
 	call	ERROR_NO_KERNEL	;@00BEE
-L00BF1:	mov	ax, 10h	;@00BF1
+@@1:	mov	ax, 10h	;@00BF1
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BF4
-L00BF9:	cmp	byte ptr cs:[310h], 0	;@00BF9
-	je	L00C09	;@00BFF
+; KERNEL_CALL_11_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 11h
+; (AX = 11h).
+KERNEL_CALL_11_STUB:	cmp	byte ptr cs:[310h], 0	;@00BF9
+	je	@@1	;@00BFF
 	call	ENSURE_KERNEL_LOADED	;@00C01
-	jae	L00C09	;@00C04
+	jae	@@1	;@00C04
 	call	ERROR_NO_KERNEL	;@00C06
-L00C09:	mov	ax, 11h	;@00C09
+@@1:	mov	ax, 11h	;@00C09
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C0C
-L00C11:	cmp	byte ptr cs:[310h], 0	;@00C11
-	je	L00C21	;@00C17
+; KERNEL_CALL_12_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
+; if it cannot. Then calls kernel function 12h with AX set to 12h.
+KERNEL_CALL_12_STUB:	cmp	byte ptr cs:[310h], 0	;@00C11
+	je	@@1	;@00C17
 	call	ENSURE_KERNEL_LOADED	;@00C19
-	jae	L00C21	;@00C1C
+	jae	@@1	;@00C1C
 	call	ERROR_NO_KERNEL	;@00C1E
-L00C21:	mov	ax, 12h	;@00C21
+@@1:	mov	ax, 12h	;@00C21
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C24
-L00C29:	cmp	byte ptr cs:[310h], 0	;@00C29
-	je	L00C39	;@00C2F
+; KERNEL_REQUEST_13_STUB: Driver entry stub for kernel request 13h. Makes sure the kernel is
+; loaded if needed, sets AX = 13h and jumps to the kernel entry.
+KERNEL_REQUEST_13_STUB:	cmp	byte ptr cs:[310h], 0	;@00C29
+	je	@@1	;@00C2F
 	call	ENSURE_KERNEL_LOADED	;@00C31
-	jae	L00C39	;@00C34
+	jae	@@1	;@00C34
 	call	ERROR_NO_KERNEL	;@00C36
-L00C39:	mov	ax, 13h	;@00C39
+@@1:	mov	ax, 13h	;@00C39
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C3C
-L00C41:	cmp	byte ptr cs:[310h], 0	;@00C41
-	je	L00C51	;@00C47
+; KERNEL_CALL_14_STUB: Driver far entry for kernel function 14h. It makes sure the kernel is
+; loaded if need be, sets AX=14h, and jumps through the kernel's far entry at cs:[35Bh].
+KERNEL_CALL_14_STUB:	cmp	byte ptr cs:[310h], 0	;@00C41
+	je	@@1	;@00C47
 	call	ENSURE_KERNEL_LOADED	;@00C49
-	jae	L00C51	;@00C4C
+	jae	@@1	;@00C4C
 	call	ERROR_NO_KERNEL	;@00C4E
-L00C51:	mov	ax, 14h	;@00C51
+@@1:	mov	ax, 14h	;@00C51
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C54
-L00C59:	cmp	byte ptr cs:[310h], 0	;@00C59
-	je	L00C69	;@00C5F
+; KERNEL_FUNC_15_STUB: Driver stub for kernel function 15h. Makes sure the kernel is loaded if
+; needed, then sets AX to 15h and jumps to the kernel's far entry.
+KERNEL_FUNC_15_STUB:	cmp	byte ptr cs:[310h], 0	;@00C59
+	je	@@1	;@00C5F
 	call	ENSURE_KERNEL_LOADED	;@00C61
-	jae	L00C69	;@00C64
+	jae	@@1	;@00C64
 	call	ERROR_NO_KERNEL	;@00C66
-L00C69:	mov	ax, 15h	;@00C69
+@@1:	mov	ax, 15h	;@00C69
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C6C
-L00C71:	cmp	byte ptr cs:[310h], 0	;@00C71
-	je	L00C81	;@00C77
+; KERNEL_CALL_16_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
+; then jumps to the kernel's far entry with AX 16h.
+KERNEL_CALL_16_STUB:	cmp	byte ptr cs:[310h], 0	;@00C71
+	je	@@1	;@00C77
 	call	ENSURE_KERNEL_LOADED	;@00C79
-	jae	L00C81	;@00C7C
+	jae	@@1	;@00C7C
 	call	ERROR_NO_KERNEL	;@00C7E
-L00C81:	mov	ax, 16h	;@00C81
+@@1:	mov	ax, 16h	;@00C81
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C84
-L00C89:	cmp	byte ptr cs:[310h], 0	;@00C89
-	je	L00C99	;@00C8F
+; KERNEL_FUNC_17_STUB: Driver entry stub for kernel function 17h. Loads the kernel first if
+; needed, then jumps to the kernel with AX set to 17h.
+KERNEL_FUNC_17_STUB:	cmp	byte ptr cs:[310h], 0	;@00C89
+	je	@@1	;@00C8F
 	call	ENSURE_KERNEL_LOADED	;@00C91
-	jae	L00C99	;@00C94
+	jae	@@1	;@00C94
 	call	ERROR_NO_KERNEL	;@00C96
-L00C99:	mov	ax, 17h	;@00C99
+@@1:	mov	ax, 17h	;@00C99
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C9C
-L00CA1:	cmp	byte ptr cs:[310h], 0	;@00CA1
-	je	L00CB1	;@00CA7
+; KERNEL_CALL_1A_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
+; error) and jumps to the kernel entry with AX=1Ah.
+KERNEL_CALL_1A_STUB:	cmp	byte ptr cs:[310h], 0	;@00CA1
+	je	@@1	;@00CA7
 	call	ENSURE_KERNEL_LOADED	;@00CA9
-	jae	L00CB1	;@00CAC
+	jae	@@1	;@00CAC
 	call	ERROR_NO_KERNEL	;@00CAE
-L00CB1:	mov	ax, 1Ah	;@00CB1
+@@1:	mov	ax, 1Ah	;@00CB1
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CB4
-L00CB9:	cmp	byte ptr cs:[310h], 0	;@00CB9
-	je	L00CC9	;@00CBF
+; KERNEL_CALL_1B_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 1Bh
+; (AX = 1Bh).
+KERNEL_CALL_1B_STUB:	cmp	byte ptr cs:[310h], 0	;@00CB9
+	je	@@1	;@00CBF
 	call	ENSURE_KERNEL_LOADED	;@00CC1
-	jae	L00CC9	;@00CC4
+	jae	@@1	;@00CC4
 	call	ERROR_NO_KERNEL	;@00CC6
-L00CC9:	mov	ax, 1Bh	;@00CC9
+@@1:	mov	ax, 1Bh	;@00CC9
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CCC
-L00CD1:	cmp	byte ptr cs:[310h], 0	;@00CD1
-	je	L00CE1	;@00CD7
+; KERNEL_CALL_1C_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
+; if it cannot. Then calls kernel function 1Ch with AX set to 1Ch.
+KERNEL_CALL_1C_STUB:	cmp	byte ptr cs:[310h], 0	;@00CD1
+	je	@@1	;@00CD7
 	call	ENSURE_KERNEL_LOADED	;@00CD9
-	jae	L00CE1	;@00CDC
+	jae	@@1	;@00CDC
 	call	ERROR_NO_KERNEL	;@00CDE
-L00CE1:	mov	ax, 1Ch	;@00CE1
+@@1:	mov	ax, 1Ch	;@00CE1
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CE4
-L00CE9:	cmp	byte ptr cs:[310h], 0	;@00CE9
-	je	L00CF9	;@00CEF
+; KERNEL_REQUEST_1D_STUB: Driver entry stub for kernel request 1Dh. Makes sure the kernel is
+; loaded if needed, sets AX = 1Dh and jumps to the kernel entry.
+KERNEL_REQUEST_1D_STUB:	cmp	byte ptr cs:[310h], 0	;@00CE9
+	je	@@1	;@00CEF
 	call	ENSURE_KERNEL_LOADED	;@00CF1
-	jae	L00CF9	;@00CF4
+	jae	@@1	;@00CF4
 	call	ERROR_NO_KERNEL	;@00CF6
-L00CF9:	mov	ax, 1Dh	;@00CF9
+@@1:	mov	ax, 1Dh	;@00CF9
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CFC
-L00D01:	cmp	byte ptr cs:[310h], 0	;@00D01
-	je	L00D11	;@00D07
+; KERNEL_CALL_1E_STUB: Driver far entry for kernel function 1Eh. It makes sure the kernel is
+; loaded if need be, sets AX=1Eh, and jumps through the kernel's far entry at cs:[35Bh].
+KERNEL_CALL_1E_STUB:	cmp	byte ptr cs:[310h], 0	;@00D01
+	je	@@1	;@00D07
 	call	ENSURE_KERNEL_LOADED	;@00D09
-	jae	L00D11	;@00D0C
+	jae	@@1	;@00D0C
 	call	ERROR_NO_KERNEL	;@00D0E
-L00D11:	mov	ax, 1Eh	;@00D11
+@@1:	mov	ax, 1Eh	;@00D11
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D14
-L00D19:	cmp	byte ptr cs:[310h], 0	;@00D19
-	je	L00D29	;@00D1F
+; KERNEL_FUNC_1F_STUB: Driver stub for kernel function 1Fh. Makes sure the kernel is loaded if
+; needed, then sets AX to 1Fh and jumps to the kernel's far entry.
+KERNEL_FUNC_1F_STUB:	cmp	byte ptr cs:[310h], 0	;@00D19
+	je	@@1	;@00D1F
 	call	ENSURE_KERNEL_LOADED	;@00D21
-	jae	L00D29	;@00D24
+	jae	@@1	;@00D24
 	call	ERROR_NO_KERNEL	;@00D26
-L00D29:	mov	ax, 1Fh	;@00D29
+@@1:	mov	ax, 1Fh	;@00D29
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D2C
-L00D31:	cmp	byte ptr cs:[310h], 0	;@00D31
-	je	L00D41	;@00D37
+; KERNEL_CALL_20_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
+; then jumps to the kernel's far entry with AX 20h.
+KERNEL_CALL_20_STUB:	cmp	byte ptr cs:[310h], 0	;@00D31
+	je	@@1	;@00D37
 	call	ENSURE_KERNEL_LOADED	;@00D39
-	jae	L00D41	;@00D3C
+	jae	@@1	;@00D3C
 	call	ERROR_NO_KERNEL	;@00D3E
-L00D41:	mov	ax, 20h	;@00D41
+@@1:	mov	ax, 20h	;@00D41
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D44
-L00D49:	cmp	byte ptr cs:[310h], 0	;@00D49
-	je	L00D59	;@00D4F
+; KERNEL_FUNC_21_STUB: Driver entry stub for kernel function 21h. Loads the kernel first if
+; needed, then jumps to the kernel with AX set to 21h.
+KERNEL_FUNC_21_STUB:	cmp	byte ptr cs:[310h], 0	;@00D49
+	je	@@1	;@00D4F
 	call	ENSURE_KERNEL_LOADED	;@00D51
-	jae	L00D59	;@00D54
+	jae	@@1	;@00D54
 	call	ERROR_NO_KERNEL	;@00D56
-L00D59:	mov	ax, 21h	;@00D59
+@@1:	mov	ax, 21h	;@00D59
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D5C
-L00D61:	cmp	byte ptr cs:[310h], 0	;@00D61
-	je	L00D71	;@00D67
+; KERNEL_CALL_22_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
+; error) and jumps to the kernel entry with AX=22h.
+KERNEL_CALL_22_STUB:	cmp	byte ptr cs:[310h], 0	;@00D61
+	je	@@1	;@00D67
 	call	ENSURE_KERNEL_LOADED	;@00D69
-	jae	L00D71	;@00D6C
+	jae	@@1	;@00D6C
 	call	ERROR_NO_KERNEL	;@00D6E
-L00D71:	mov	ax, 22h	;@00D71
+@@1:	mov	ax, 22h	;@00D71
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D74
-L00D79:	cmp	byte ptr cs:[310h], 0	;@00D79
-	je	L00D89	;@00D7F
+; KERNEL_CALL_23_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 23h
+; (AX = 23h).
+KERNEL_CALL_23_STUB:	cmp	byte ptr cs:[310h], 0	;@00D79
+	je	@@1	;@00D7F
 	call	ENSURE_KERNEL_LOADED	;@00D81
-	jae	L00D89	;@00D84
+	jae	@@1	;@00D84
 	call	ERROR_NO_KERNEL	;@00D86
-L00D89:	mov	ax, 23h	;@00D89
+@@1:	mov	ax, 23h	;@00D89
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D8C
-L00D91:	cmp	byte ptr cs:[310h], 0	;@00D91
-	je	L00DA1	;@00D97
+; KERNEL_CALL_24_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
+; if it cannot. Then calls kernel function 24h with AX set to 24h.
+KERNEL_CALL_24_STUB:	cmp	byte ptr cs:[310h], 0	;@00D91
+	je	@@1	;@00D97
 	call	ENSURE_KERNEL_LOADED	;@00D99
-	jae	L00DA1	;@00D9C
+	jae	@@1	;@00D9C
 	call	ERROR_NO_KERNEL	;@00D9E
-L00DA1:	mov	ax, 24h	;@00DA1
+@@1:	mov	ax, 24h	;@00DA1
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00DA4
-L00DA9:	cmp	byte ptr cs:[310h], 0	;@00DA9
-	je	L00DB9	;@00DAF
+; KERNEL_REQUEST_25_STUB: Driver entry stub for kernel request 25h. Makes sure the kernel is
+; loaded if needed, sets AX = 25h and jumps to the kernel entry.
+KERNEL_REQUEST_25_STUB:	cmp	byte ptr cs:[310h], 0	;@00DA9
+	je	@@1	;@00DAF
 	call	ENSURE_KERNEL_LOADED	;@00DB1
-	jae	L00DB9	;@00DB4
+	jae	@@1	;@00DB4
 	call	ERROR_NO_KERNEL	;@00DB6
-L00DB9:	mov	ax, 25h	;@00DB9
+@@1:	mov	ax, 25h	;@00DB9
 	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00DBC
 
 ; SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
@@ -2582,19 +2644,22 @@ OPEN_SLOT:	push	bp	;@01E07
 	mov	word ptr cs:[bx+2], ax	;@01E9E
 	pop	bx	;@01EA2
 	ret	;@01EA3
-L01EA4:	mov	ax, word ptr es:[di+8]	;@01EA4
+; SLOT_REQUEST_HANDLER: Request handler for module slots, selected by the packet's subfunction
+; at ES:DI+8. Subfunction 1 calls the slot through CALL_SLOT_FROM_PACKET. Subfunction 2 closes the slot given
+; at DI+0Ah. Any other value prints two trace messages and exits to DOS with code 1.
+SLOT_REQUEST_HANDLER:	mov	ax, word ptr es:[di+8]	;@01EA4
 	cmp	ax, 1	;@01EA8
-	jne	L01EB3	;@01EAB
-	call	L01EFB	;@01EAD
+	jne	@@1	;@01EAB
+	call	CALL_SLOT_FROM_PACKET	;@01EAD
 	jmp	short L01EFA	;@01EB0
 	db	90h	;@01EB2
-L01EB3:	cmp	ax, 2	;@01EB3
-	jne	L01EC2	;@01EB6
+@@1:	cmp	ax, 2	;@01EB3
+	jne	@@2	;@01EB6
 	mov	ax, word ptr es:[di+0Ah]	;@01EB8
 	call	CLOSE_SLOT	;@01EBC
 	jmp	short L01EFA	;@01EBF
 	db	90h	;@01EC1
-L01EC2:	sub	sp, 4	;@01EC2
+@@2:	sub	sp, 4	;@01EC2
 	push	bp	;@01EC5
 	mov	bp, sp	;@01EC6
 	mov	word ptr [bp+4], 0	;@01EC8
@@ -2613,22 +2678,26 @@ L01EC2:	sub	sp, 4	;@01EC2
 	mov	al, 1	;@01EF4
 	mov	ah, 4Ch	;@01EF6
 	int	21h	;@01EF8
-L01EFA	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L01EFA	equ	$	; (an equate: a label would end the routine's @@ scope)
 	ret	;@01EFA
-L01EFB:	mov	ax, word ptr es:[di+0Ah]	;@01EFB
+; CALL_SLOT_FROM_PACKET: Handles a kernel packet asking to call a loaded module slot's far
+; entry. Checks that slot [di+0Ah] is valid and open, then calls it with the packet's BX, CX and
+; data area, switching to the slot's DS and ES if it has them. Puts the result AX in [di+0Ch]
+; and status 0 in [di+0Ah], or status 6 for a bad slot.
+CALL_SLOT_FROM_PACKET:	mov	ax, word ptr es:[di+0Ah]	;@01EFB
 	xor	ah, ah	;@01EFF
 	cmp	ax, 20h	;@01F01
-	jle	L01F0F	;@01F04
+	jle	@@1	;@01F04
 	mov	word ptr es:[di+0Ah], 6	;@01F06
-	jmp	short L01F6F	;@01F0C
+	jmp	short @@4	;@01F0C
 	db	90h	;@01F0E
-L01F0F:	call	SLOT_ADDRESS	;@01F0F
+@@1:	call	SLOT_ADDRESS	;@01F0F
 	test	byte ptr cs:[bx+14h], 1	;@01F12
-	jne	L01F22	;@01F17
+	jne	@@2	;@01F17
 	mov	word ptr es:[di+0Ah], 6	;@01F19
-	jmp	short L01F6F	;@01F1F
+	jmp	short @@4	;@01F1F
 	db	90h	;@01F21
-L01F22:	mov	al, byte ptr es:[di+4]	;@01F22
+@@2:	mov	al, byte ptr es:[di+4]	;@01F22
 	call	PACKET_DATA	;@01F26
 	mov	ax, word ptr es:[di+0Ch]	;@01F29
 	mov	bx, ax	;@01F2D
@@ -2650,13 +2719,13 @@ L01F22:	mov	al, byte ptr es:[di+4]	;@01F22
 	mov	di, bx	;@01F47
 	pop	bx	;@01F49
 	test	byte ptr cs:[di+14h], 4	;@01F4A
-	je	L01F59	;@01F4F
+	je	@@3	;@01F4F
 	mov	es, word ptr cs:[di+0Ch]	;@01F51
 	mov	ds, word ptr cs:[di+0Eh]	;@01F55
-L01F59:	mov	ax, bx	;@01F59
+@@3:	mov	ax, bx	;@01F59
 	cld	;@01F5B
 	db	2Eh, 0FFh, 1Dh, 83h, 0C4h, 8, 9Dh, 7, 5Fh, 26h, 89h, 45h, 0Ch, 26h, 0C7h, 45h, 0Ah, 0, 0	;@01F5C
-L01F6F:	ret	;@01F6F
+@@4:	ret	;@01F6F
 CALL_SLOT_HANDLER:	push	ds	;@01F70
 	push	es	;@01F71
 	push	si	;@01F72
@@ -5255,7 +5324,10 @@ FAR_CALL_STUB:	call	far ptr PATCHED_FAR_TARGET	;@039A0
 	shr	cx, 1	;@039F3
 	rep movsw	;@039F5
 	ret	;@039F7
-L039F8	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; PORT_IO_PACKET_SERVICE: Packet service for port and interrupt flag access. Packet word 0Ah BH
+; picks the action: 0 reads port DX into word 0Ch, 1 writes word 0Ch to port DX (BL 0 for a
+; byte, else a word), 2 returns IF and disables interrupts, 3 enables them.
+PORT_IO_PACKET_SERVICE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	bx, word ptr es:[di+0Ah]	;@039F8
 	cmp	bh, 2	;@039FC
 	jne	L03A11	;@039FF
@@ -5266,13 +5338,13 @@ L039F8	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	cli	;@03A0A
 	jmp	short L03A41	;@03A0B
 	db	90h, 0EBh, 0Ah, 90h	;@03A0D
-L03A11	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A11	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	bh, 3	;@03A11
 	jne	L03A1A	;@03A14
 	sti	;@03A16
 	jmp	short L03A41	;@03A17
 	db	90h	;@03A19
-L03A1A	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A1A	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+0Ch]	;@03A1A
 	mov	dx, word ptr es:[di+10h]	;@03A1E
 	cmp	bh, 0	;@03A22
@@ -5282,20 +5354,20 @@ L03A1A	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	in	al, dx	;@03A2C
 	jmp	short L03A31	;@03A2D
 	db	90h	;@03A2F
-L03A30	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A30	equ	$	; (an equate: a label would end the routine's @@ scope)
 	in	ax, dx	;@03A30
-L03A31	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A31	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr es:[di+0Ch], ax	;@03A31
 	jmp	short L03A41	;@03A35
-L03A37	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A37	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cmp	bl, 0	;@03A37
 	jne	L03A40	;@03A3A
 	out	dx, al	;@03A3C
 	jmp	short L03A41	;@03A3D
 	db	90h	;@03A3F
-L03A40	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A40	equ	$	; (an equate: a label would end the routine's @@ scope)
 	out	dx, ax	;@03A40
-L03A41	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L03A41	equ	$	; (an equate: a label would end the routine's @@ scope)
 	ret	;@03A41
 	db	50h, 53h, 51h, 52h, 26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 0E8h, 0E5h, 0Dh, 50h	;@03A42
 	db	53h, 26h, 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 0E8h, 0D8h, 0Dh, 8Eh, 0C0h, 8Bh
@@ -5330,16 +5402,19 @@ L03A41	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	ah, 4Ch	;@03BAB
 	int	21h	;@03BAD
 	ret	;@03BAF
-L03BB0	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; PACKET_REAL_INTERRUPT: Runs a real mode interrupt for a packet at ES:DI. The interrupt number
+; at offset 8 is patched into an INT instruction. AX to DX and the flags are loaded from the
+; packet, and after the call they are stored back into it.
+PACKET_REAL_INTERRUPT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	es	;@03BB0
 	push	di	;@03BB1
 	mov	ax, word ptr es:[di+8]	;@03BB2
 	mov	byte ptr cs:[3BBEh], al	;@03BB6
-	call	L03C8A	;@03BBA
+	call	LOAD_PACKET_REGS	;@03BBA
 	int	7Fh	;@03BBD
 	pop	di	;@03BBF
 	pop	es	;@03BC0
-	call	L03CA0	;@03BC1
+	call	STORE_REGS_TO_PACKET	;@03BC1
 	ret	;@03BC4
 	db	26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0D1h, 3Bh, 0E8h, 0BAh, 0, 0CDh, 7Fh, 0C3h, 26h, 8Bh	;@03BC5
 	db	45h, 8, 2Eh, 0A2h, 0E8h, 3Bh, 26h, 8Ah, 45h, 4, 0E8h, 1Fh, 9, 0E8h, 0A5h, 0
@@ -5362,7 +5437,9 @@ L03BB0	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	jmp	@@1	;@03C81
 	db	2Eh, 0FFh, 97h, 29h, 37h	;@03C84
 @@1:	ret	;@03C89
-L03C8A	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; LOAD_PACKET_REGS: Loads the flags and AX, BX, CX, DX from the request packet at ES:DI (+16h,
+; +0Ah to +10h) before an interrupt is issued for the kernel.
+LOAD_PACKET_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@2:	mov	ah, byte ptr es:[di+16h]	;@03C8A
 	sahf	;@03C8E
 	mov	ax, word ptr es:[di+0Ah]	;@03C8F
@@ -5370,7 +5447,9 @@ L03C8A	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	cx, word ptr es:[di+0Eh]	;@03C97
 	mov	dx, word ptr es:[di+10h]	;@03C9B
 	ret	;@03C9F
-L03CA0	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; STORE_REGS_TO_PACKET: Stores AX, BX, CX and DX at offsets 0Ah to 10h of the packet at ES:DI
+; and the flags (from LAHF) at offset 16h. This is the reverse of LOAD_PACKET_REGS.
+STORE_REGS_TO_PACKET	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@3:	mov	word ptr es:[di+0Ah], ax	;@03CA0
 	mov	word ptr es:[di+0Ch], bx	;@03CA4
 	mov	word ptr es:[di+0Eh], cx	;@03CA8
@@ -5378,7 +5457,10 @@ L03CA0	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	lahf	;@03CB0
 	mov	byte ptr es:[di+16h], ah	;@03CB1
 	ret	;@03CB5
-L03CB6	equ	$	; (an equate: a label here would end the routine's @@ scope)
+; MARK_PACKET_UNSUPPORTED: Sets the request word at packet +6 to 3 and returns. The other
+; request handlers use this same step after tracing an unknown subfunction, so it marks the
+; packet's request as failed.
+MARK_PACKET_UNSUPPORTED	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr es:[di+6], 3	;@03CB6
 	ret	;@03CBC
 	db	26h, 8Ah, 45h, 4, 0E8h, 3Dh, 8, 6, 1Fh, 8Bh, 0D6h, 0B4h, 9, 0E8h, 56h, 5	;@03CBD
@@ -5489,14 +5571,16 @@ CALL_INT7F:	int	7Fh	;@03FF7
 	mov	sp, bp	;@04026
 	pop	bp	;@04028
 	ret	;@04029
-L0402A:	mov	ax, word ptr es:[di+8]	;@0402A
+; VECTORS_HOOK_OR_RESTORE: Kernel request handler in the driver. Hooks all the driver's
+; interrupt vectors when the packet word at ES:DI+8 is zero, and restores them otherwise.
+VECTORS_HOOK_OR_RESTORE:	mov	ax, word ptr es:[di+8]	;@0402A
 	cmp	ax, 0	;@0402E
-	jne	L04039	;@04031
+	jne	@@1	;@04031
 	call	VECTOR_HOOK_ALL	;@04033
-	jmp	short L0403C	;@04036
+	jmp	short @@2	;@04036
 	db	90h	;@04038
-L04039:	call	VECTOR_RESTORE_ALL	;@04039
-L0403C:	ret	;@0403C
+@@1:	call	VECTOR_RESTORE_ALL	;@04039
+@@2:	ret	;@0403C
 	db	26h, 8Bh, 4Dh, 0Ah, 8Bh, 0D1h, 83h, 0F9h, 0, 74h, 16h, 26h, 8Ah, 45h, 4, 0E8h	;@0403D
 	db	0B2h, 4, 3, 0F1h, 83h, 0EEh, 2, 0D1h, 0E9h, 26h, 0FFh, 34h, 83h, 0EEh, 2, 0E2h
 	db	0F8h, 52h, 26h, 0FFh, 75h, 8, 9Ah
@@ -6092,7 +6176,9 @@ PRINT_STRING:	push	ds	;@046D3
 	pop	bx	;@04730
 	pop	ax	;@04731
 	ret	;@04732
-L04733:	push	ax	;@04733
+; PRINT_HEX_WORD_SPACE: Prints CX as four hex digits followed by a space. All registers are
+; kept.
+PRINT_HEX_WORD_SPACE:	push	ax	;@04733
 	push	bx	;@04734
 	push	cx	;@04735
 	push	dx	;@04736
@@ -6102,17 +6188,17 @@ L04733:	push	ax	;@04733
 	shr	al, 1	;@0473C
 	shr	al, 1	;@0473E
 	shr	al, 1	;@04740
-	call	L04767	;@04742
+	call	PRINT_HEX_DIGIT	;@04742
 	mov	al, ch	;@04745
-	call	L04767	;@04747
+	call	PRINT_HEX_DIGIT	;@04747
 	mov	al, cl	;@0474A
 	shr	al, 1	;@0474C
 	shr	al, 1	;@0474E
 	shr	al, 1	;@04750
 	shr	al, 1	;@04752
-	call	L04767	;@04754
+	call	PRINT_HEX_DIGIT	;@04754
 	mov	al, cl	;@04757
-	call	L04767	;@04759
+	call	PRINT_HEX_DIGIT	;@04759
 	mov	al, 20h	;@0475C
 	db	0E8h, 33h, 0	;@0475E
 	pop	ds	;@04761
@@ -6121,17 +6207,19 @@ L04733:	push	ax	;@04733
 	pop	bx	;@04764
 	pop	ax	;@04765
 	ret	;@04766
-L04767:	push	cx	;@04767
+; PRINT_HEX_DIGIT: Prints the low nibble of AL as one hex digit through the trace character
+; output. Used to print CX as four hex digits.
+PRINT_HEX_DIGIT:	push	cx	;@04767
 	push	ax	;@04768
 	and	al, 0Fh	;@04769
 	cmp	al, 9	;@0476B
-	jg	L04774	;@0476D
+	jg	@@1	;@0476D
 	add	al, 30h	;@0476F
-	jmp	short L04778	;@04771
+	jmp	short @@2	;@04771
 	db	90h	;@04773
-L04774:	sub	al, 0Ah	;@04774
+@@1:	sub	al, 0Ah	;@04774
 	add	al, 41h	;@04776
-L04778:	db	0E8h, 19h, 0	;@04778
+@@2:	db	0E8h, 19h, 0	;@04778
 	pop	ax	;@0477B
 	pop	cx	;@0477C
 	ret	;@0477D
