@@ -14,9 +14,8 @@ images with Borland's tools and our own YO writer.
 | TLINKX.EXE | 31,568 bytes, SHA-256 `cbe244063f5ca3687b6e0235c7a79b8ed40a755ca995137b4af3dbc67a8c14f6`: **byte-identical** |
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
 | Source | `main` is C again, one file for both programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`). The rest is the generated first draft, four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/) with comments on each routine; each line carries its image address (`;@nnnnn`) and code the generator did not reach is still bytes. |
-| TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, with our YO writer |
+| TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
-| TLINKX.OVY's heap | 51 C files matched byte for byte in [tlpm/](tlpm/), not yet linked into the build |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
 
 ## Building
@@ -81,18 +80,36 @@ How they are built:
 The sources are a first draft, thinner than the loaders':
 - The selectors are plain numbers, because the binding tool left no relocation table to show
   where they are.
-- **TLINKX.OVY:** decoded from the entry point, 214 routine starts found by matching
+- **TLINKX.OVY is built from source past its core.** After the core (TLINKX.ASM) come the
+  objects TLINK.EXE has after its own, in the same order, and
+  [tools/tlinkx_link.py](tools/tlinkx_link.py) compiles and links them:
+  - _TEXT: TLINKX's own two-instruction exit (in TLINKX.ASM), then F_LXMUL (CL.LIB), OVRHP
+    (OVERLAY.LIB) and [../tlink/](../tlink/)'s STUB40.ASM;
+  - tlink's SETJMP.ASM, UNMANGLE.C, the seven run-time routines and CHARCASE.C, exactly as
+    TLINK.EXE has them;
+  - the heap (CODE2): the 51 files of [tlpm/](tlpm/), TLINK's heap compiled for protected mode,
+    with its assembler, [OVREXMEM.ASM](src/ovy/tlinkx/OVREXMEM.ASM), linked after EXTBANK.
+
+  Each object sits in its own segment at its address, so TLINK gives it the frame the
+  original's descriptor shows. A segment value becomes a selector, as Borland's binding tool
+  made it: the tables are [tlinkx/objects.csv](tlinkx/objects.csv) (address and segment of each
+  object) and [tlinkx/symbols.tsv](tlinkx/symbols.tsv) (data offsets, selectors, and the
+  addresses of heap functions other objects call, which are static in their sources). A far
+  call keeps its offset as a fixup for TLINK, so the link itself places every function a far
+  call names. Link order: [LINK.LST](src/ovy/tlinkx/LINK.LST).
+- **TLINKX.ASM, the core:** decoded from the entry point, 214 routine starts found by matching
   [../tlink/](../tlink/)'s core (tools/gen/ovy_entries.json), and every instruction start of the
   core whose bytes occur exactly once in the image
-  ([../tools/matchstarts.py](../tools/matchstarts.py)), with the core's names; and tlink's functions
-  past the core (the demangler, the heap, the library routines) found through its link map; and
-  the start of each stretch an earlier draft left as bytes, less those tlink's source shows as
-  data and those shaped like switch tables (tools/gen/tlinkx_raw.json, from
-  [../tools/rawstarts.py](../tools/rawstarts.py)). About 150 raw-byte lines are left. Its main segment is the TLINK core rebuilt for protected mode, close to
-  [../tlink/](../tlink/)'s source but not the same bytes. The core's routines, the variables of its tables
-  (equates, matched to TLINK.EXE's routine by routine: most sit 2 bytes higher) and its messages (`M_`
-  numbers, and the texts in the TLDATA segment with MESSAGE_TABLE) have TLINK.EXE's names. This source
-  is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py --check` no longer matches it.
+  ([../tools/matchstarts.py](../tools/matchstarts.py)), with the core's names; and the start of
+  each stretch an earlier draft left as bytes, less those tlink's source shows as data and those
+  shaped like switch tables (tools/gen/tlinkx_raw.json, from
+  [../tools/rawstarts.py](../tools/rawstarts.py)). It is the TLINK core rebuilt for protected
+  mode, close to [../tlink/](../tlink/)'s source but not the same bytes. The core's routines, the
+  variables of its tables (equates, matched to TLINK.EXE's routine by routine: most sit 2 bytes
+  higher) and its messages (`M_` numbers, and the texts in the TLDATA segment with
+  MESSAGE_TABLE) have TLINK.EXE's names. Its data segment (DGROUP, selector 1A7h) is still bytes
+  there. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
+  --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
   the assembler that is left:

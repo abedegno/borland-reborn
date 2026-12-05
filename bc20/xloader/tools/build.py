@@ -104,9 +104,10 @@ def build_ovy(prog):
     for f in sorted(os.listdir(src)):
         if f.upper().endswith('.INC'): args += ['-f', os.path.join(src, f)]
     if os.path.exists(os.path.join(src, 'LINK.LST')):
-        # C objects compiled from source and converted (tools/bccx_link.py) with the assembler
-        import bccx_link
-        order = bccx_link.prepare(os.path.join(B, name + '_objects'))
+        # C objects compiled from source and converted (tools/bccx_link.py, tools/tlinkx_link.py)
+        # with the assembler
+        link = __import__(name + '_link')
+        order = link.prepare(os.path.join(B, name + '_objects'))
         mods = []
         for kind, m, path in order:
             if kind == 'ASM': args += ['-f', path, '-c', 'TASM /ml %s.ASM' % m]
