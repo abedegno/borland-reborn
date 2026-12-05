@@ -211,12 +211,12 @@ DGROUP	group	DATA,BSS
 	extrn	MUL_CHECKED:near
 	extrn	L05363:near
 	extrn	NEW_OPERAND:near
-	extrn	L055AC:near
+	extrn	SAME_VALUE:near
 	extrn	L05609:near
-	extrn	L05625:near
-	extrn	L0563B:near
-	extrn	L05656:near
-	extrn	L056C3:near
+	extrn	VALUE_SYMBOL:near
+	extrn	CLEAR_VALUE_SYMBOL:near
+	extrn	STORE_VALUE:near
+	extrn	LOAD_VALUE:near
 	extrn	REGISTER_INDEX:near
 	extrn	L0752A:near
 	extrn	L07533:near
@@ -2308,10 +2308,10 @@ L00356:	mov	es, ax	;@00356
 	push	es	;@00389
 	mov	es, cx	;@0038A
 	mov	di, 8	;@0038C
-	call	L05625	;@0038F
+	call	VALUE_SYMBOL	;@0038F
 	cmp	ax, dx	;@00392
 	jne	@@3	;@00394
-	call	L0563B	;@00396
+	call	CLEAR_VALUE_SYMBOL	;@00396
 	pop	es	;@00399
 	call	NOTE_PASS_DEPENDENT	;@0039A
 	jmp	short @@4	;@0039D
@@ -4010,7 +4010,7 @@ DEFINE_NUMERIC_EQUATE:	mov	bl, byte ptr es:[7]	;@015EF
 	mov	es, ax	;@0160C
 	mov	di, 8	;@0160E
 	mov	ax, bx	;@01611
-	call	L055AC	;@01613
+	call	SAME_VALUE	;@01613
 	pop	es	;@01616
 	jne	ERROR_ALREADY_DEFINED	;@01617
 	ret	;@01619
@@ -4019,7 +4019,7 @@ DEFINE_NUMERIC_EQUATE:	mov	bl, byte ptr es:[7]	;@015EF
 	push	es	;@01621
 	push	ax	;@01622
 	mov	di, 0Eh	;@01623
-	call	L055AC	;@01626
+	call	SAME_VALUE	;@01626
 	pop	ax	;@01629
 	pop	es	;@0162A
 	jne	ERROR_ALREADY_DEFINED	;@0162B
@@ -4031,9 +4031,9 @@ ERROR_ALREADY_DEFINED:	mov	di, es	;@01633
 	jmp	ERROR_REPORT	;@01638
 L0163B:	or	byte ptr es:[7], 0Ch	;@0163B
 	mov	di, 0Eh	;@01641
-	jmp	L05656	;@01644
+	jmp	STORE_VALUE	;@01644
 L01647:	mov	di, 0Eh	;@01647
-	jmp	L056C3	;@0164A
+	jmp	LOAD_VALUE	;@0164A
 CHECK_ALIAS_NAME:	mov	bh, byte ptr es:[7]	;@0164D
 	and	bh, 3Fh	;@01652
 	je	@@L0165D	;@01655
@@ -4260,7 +4260,7 @@ L018A8:	push	ax	;@018A8
 	push	ax	;@018D4
 	push	di	;@018D5
 	mov	di, 8	;@018D6
-	call	L055AC	;@018D9
+	call	SAME_VALUE	;@018D9
 	pop	di	;@018DC
 	pop	ax	;@018DD
 	pop	es	;@018DE
@@ -4271,13 +4271,13 @@ L018A8:	push	ax	;@018A8
 	jmp	L05609	;@018EA
 @@3:	or	byte ptr es:[6], 1	;@018ED
 	mov	di, 8	;@018F3
-	jmp	L05656	;@018F6
+	jmp	STORE_VALUE	;@018F6
 L018F9:	call	SYMBOL_DATA	;@018F9
 	mov	es, ax	;@018FC
 	test	byte ptr es:[6], 1	;@018FE
 	je	@@1	;@01904
 	mov	di, 8	;@01906
-	call	L056C3	;@01909
+	call	LOAD_VALUE	;@01909
 	xor	bl, bl	;@0190C
 	dec	bl	;@0190E
 @@1:	ret	;@01910
@@ -4305,7 +4305,7 @@ L0192E:	push	ax	;@0192E
 	push	es	;@01947
 	mov	di, 0Eh	;@01948
 	mov	ax, bx	;@0194B
-	call	L055AC	;@0194D
+	call	SAME_VALUE	;@0194D
 	pop	es	;@01950
 	jne	@@1	;@01951
 	ret	;@01953
@@ -4325,7 +4325,7 @@ L0192E:	push	ax	;@0192E
 	push	ax	;@01978
 	push	di	;@01979
 	mov	di, 8	;@0197A
-	call	L055AC	;@0197D
+	call	SAME_VALUE	;@0197D
 	pop	di	;@01980
 	pop	ax	;@01981
 	pop	es	;@01982
@@ -4336,7 +4336,7 @@ L0192E:	push	ax	;@0192E
 	jmp	L05609	;@0198E
 @@6:	or	byte ptr es:[6], 1	;@01991
 	mov	di, 8	;@01997
-	jmp	L05656	;@0199A
+	jmp	STORE_VALUE	;@0199A
 L0199D:	mov	al, byte ptr es:[7]	;@0199D
 	test	al, 20h	;@019A1
 	jne	@@3	;@019A3

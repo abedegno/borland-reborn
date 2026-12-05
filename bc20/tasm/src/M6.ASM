@@ -17,12 +17,12 @@ DGROUP	group	DATA,BSS
 	public	L05363
 	public	L053C0
 	public	NEW_OPERAND
-	public	L055AC
+	public	SAME_VALUE
 	public	L05609
-	public	L05625
-	public	L0563B
-	public	L05656
-	public	L056C3
+	public	VALUE_SYMBOL
+	public	CLEAR_VALUE_SYMBOL
+	public	STORE_VALUE
+	public	LOAD_VALUE
 	public	REGISTER_INDEX
 	public	L0752A
 	public	L07533
@@ -3805,7 +3805,9 @@ L05590:	call	NEW_OPERAND	;@05590
 	mov	word ptr es:[0Ah], bx	;@055A1
 	mov	word ptr es:[0Ch], dx	;@055A6
 	ret	;@055AB
-L055AC:	mov	dx, si	;@055AC
+; SAME_VALUE: zero flag when the operand AX has the value of the record at ES:DI (an EQU's value
+; checked again in a later pass).
+SAME_VALUE:	mov	dx, si	;@055AC
 	mov	ds, ax	;@055AE
 	cmp	word ptr ds:[6], 0	;@055B0
 	jne	@@2	;@055B5
@@ -3841,9 +3843,10 @@ L055AC:	mov	dx, si	;@055AC
 	pop	ds	;@05607
 	ret	;@05608
 L05609:	cmp	byte ptr es:[di], 0	;@05609
-	jne	L05656	;@0560D
+	jne	STORE_VALUE	;@0560D
 	mov	es, word ptr es:[di+2]	;@0560F
-L05613:	mov	dx, si	;@05613
+; COPY_OPERAND: copy the operand AX (14h words) to ES:0.
+COPY_OPERAND:	mov	dx, si	;@05613
 	mov	ds, ax	;@05615
 	xor	si, si	;@05617
 	xor	di, di	;@05619
@@ -3853,7 +3856,9 @@ L05613:	mov	dx, si	;@05613
 	push	ss	;@05622
 	pop	ds	;@05623
 	ret	;@05624
-L05625:	cmp	byte ptr es:[di], 0	;@05625
+; VALUE_SYMBOL, CLEAR_VALUE_SYMBOL: a value record's symbol (+6, or its operand's), and clearing
+; it.
+VALUE_SYMBOL:	cmp	byte ptr es:[di], 0	;@05625
 	je	@@1	;@05629
 	mov	ax, word ptr es:[di+6]	;@0562B
 	ret	;@0562F
@@ -3862,7 +3867,7 @@ L05625:	cmp	byte ptr es:[di], 0	;@05625
 	mov	ax, word ptr es:[6]	;@05635
 	pop	es	;@05639
 	ret	;@0563A
-L0563B:	cmp	byte ptr es:[di], 0	;@0563B
+CLEAR_VALUE_SYMBOL:	cmp	byte ptr es:[di], 0	;@0563B
 	je	@@1	;@0563F
 	mov	word ptr es:[di+6], 0	;@05641
 	ret	;@05647
@@ -3871,7 +3876,10 @@ L0563B:	cmp	byte ptr es:[di], 0	;@0563B
 	mov	word ptr es:[6], 0	;@0564D
 	pop	es	;@05654
 	ret	;@05655
-L05656:	mov	ds, ax	;@05656
+; STORE_VALUE, LOAD_VALUE: an operand's value kept in a symbol's data as a short record at ES:DI
+; (a flag, the overflow byte, the value, its symbol), or a new operand made from one; a
+; record with flag 0 points at a whole operand instead.
+STORE_VALUE:	mov	ds, ax	;@05656
 	cmp	word ptr ds:[4], 0	;@05658
 	jne	@@1	;@0565D
 	mov	ax, word ptr ds:[6]	;@0565F
@@ -3904,14 +3912,14 @@ L05656:	mov	ds, ax	;@05656
 	add	word ptr ds:[55E0h], ax	;@056A9
 	sub	word ptr ds:[55E2h], ax	;@056AD
 	mov	ax, dx	;@056B1
-	call	L05613	;@056B3
+	call	COPY_OPERAND	;@056B3
 	mov	ax, es	;@056B6
 	pop	di	;@056B8
 	pop	es	;@056B9
 	mov	word ptr es:[di+2], ax	;@056BA
 	mov	byte ptr es:[di], 0	;@056BE
 	ret	;@056C2
-L056C3:	mov	dx, si	;@056C3
+LOAD_VALUE:	mov	dx, si	;@056C3
 	push	es	;@056C5
 	push	di	;@056C6
 	call	NEW_OPERAND	;@056C7
@@ -4021,7 +4029,7 @@ L057E0:	mov	al, byte ptr es:[5]	;@057E0
 @@2:	and	ax, 8040h	;@057F0
 	cmp	ax, 8040h	;@057F3
 	jne	@@3	;@057F6
-	call	L0584B	;@057F8
+	call	CONVERT_TO_MEMORY	;@057F8
 	test	byte ptr es:[5], 40h	;@057FB
 	je	@@4	;@05801
 	and	byte ptr es:[5], 0BFh	;@05803
@@ -4047,12 +4055,14 @@ L0583C:	test	byte ptr es:[5], 20h	;@0583C
 L05845:	call	L07092	;@05845
 	xor	al, al	;@05848
 	ret	;@0584A
-L0584B:	call	SET_LEFT_OPERAND	;@0584B
+CONVERT_TO_MEMORY:	call	SET_LEFT_OPERAND	;@0584B
 	call	CHECK_POINTER_KIND	;@0584E
 	call	L06E14	;@05851
-	call	L0585A	;@05854
+	call	MAKE_MEMORY_OPERAND	;@05854
 	jmp	LEFT_OPERAND_OK	;@05857
-L0585A:	and	byte ptr es:[0], 7Fh	;@0585A
+; MAKE_MEMORY_OPERAND, CONVERT_TO_MEMORY: make the operand ES a memory operand, its distance kept in
+; its type.
+MAKE_MEMORY_OPERAND:	and	byte ptr es:[0], 7Fh	;@0585A
 	or	byte ptr es:[4], 80h	;@05860
 	mov	al, byte ptr es:[5]	;@05866
 	and	al, 3	;@0586A
@@ -4061,16 +4071,18 @@ L0585A:	and	byte ptr es:[0], 7Fh	;@0585A
 	and	byte ptr es:[5], 0F0h	;@05870
 	or	byte ptr es:[5], al	;@05876
 	ret	;@0587B
-L0587C:	test	byte ptr es:[5], 80h	;@0587C
+; OPERAND_NEAR, OPERAND_FAR: give the operand ES the distance NEAR (1) or FAR (2), making it a
+; memory operand first when needed.
+OPERAND_NEAR:	test	byte ptr es:[5], 80h	;@0587C
 	je	@@1	;@05882
-	call	L0584B	;@05884
+	call	CONVERT_TO_MEMORY	;@05884
 @@1:	and	byte ptr es:[5], 0FCh	;@05887
 	or	byte ptr es:[5], 1	;@0588D
 	xor	al, al	;@05893
 	ret	;@05895
-L05896:	test	byte ptr es:[5], 80h	;@05896
+OPERAND_FAR:	test	byte ptr es:[5], 80h	;@05896
 	je	@@1	;@0589C
-	call	L0584B	;@0589E
+	call	CONVERT_TO_MEMORY	;@0589E
 @@1:	and	byte ptr es:[5], 0FCh	;@058A1
 	or	byte ptr es:[5], 2	;@058A7
 	xor	al, al	;@058AD
@@ -8957,7 +8969,7 @@ ERROR_NOT_SCALAR:	test	byte ptr es:[0], 80h	;@09087
 WARN_NEEDS_BRACKETS:	test	byte ptr es:[0], 80h	;@0909B
 	jne	@@1	;@090A1
 	ret	;@090A3
-@@1:	call	L0585A	;@090A4
+@@1:	call	MAKE_MEMORY_OPERAND	;@090A4
 	test	word ptr ds:[5160h], 1000h	;@090A7
 	jne	@@3	;@090AD
 @@2:	ret	;@090AF
@@ -11177,12 +11189,12 @@ PARSE_EXPR_IDEAL:	call	NEXT_TOKEN	;@0A7D1
 	call	PARSE_EXPR_IDEAL	;@0A822
 	je	@@6	;@0A825
 	call	ERROR_NEED_EXPRESSION	;@0A827
-@@6:	jmp	L0587C	;@0A82A
+@@6:	jmp	OPERAND_NEAR	;@0A82A
 @@7:	add	si, 2	;@0A82D
 	call	PARSE_EXPR_IDEAL	;@0A830
 	je	@@8	;@0A833
 	call	ERROR_NEED_EXPRESSION	;@0A835
-@@8:	jmp	L05896	;@0A838
+@@8:	jmp	OPERAND_FAR	;@0A838
 @@9:	ret	;@0A83B
 @@10:	call	NEXT_TOKEN	;@0A83C
 	jne	@@11	;@0A83F
@@ -11674,7 +11686,7 @@ TERM_THIS:	call	L0A8B8	;@0AC6B
 	add	si, 2	;@0AC95
 	jmp	short @@L0AC9D	;@0AC98
 @@L0AC9A:	call	L0AF61	;@0AC9A
-@@L0AC9D:	jmp	L0584B	;@0AC9D
+@@L0AC9D:	jmp	CONVERT_TO_MEMORY	;@0AC9D
 	cmp	sp, word ptr ds:[38D4h]	;@0ACA0
 	jb	@@L0ACC4	;@0ACA4
 	call	PARSE_EXPR_IDEAL	;@0ACA6
@@ -11744,12 +11756,12 @@ PARSE_EXPR_MASM:	call	NEXT_TOKEN	;@0ACCA
 	call	PARSE_EXPR_MASM	;@0AD4E
 	je	@@11	;@0AD51
 	call	ERROR_NEED_EXPRESSION	;@0AD53
-@@11:	jmp	L0587C	;@0AD56
+@@11:	jmp	OPERAND_NEAR	;@0AD56
 @@12:	add	si, 2	;@0AD59
 	call	PARSE_EXPR_MASM	;@0AD5C
 	je	@@13	;@0AD5F
 	call	ERROR_NEED_EXPRESSION	;@0AD61
-@@13:	jmp	L05896	;@0AD64
+@@13:	jmp	OPERAND_FAR	;@0AD64
 ; EXPR_UNARY_OPS, EXPR_UNARY_OPS_2: the unary operators TYPE, HIGH, LOW, OFFSET, SEG and THIS
 ; (the keywords at 588Eh, the handlers in the table at 1F16h).
 EXPR_UNARY_OPS:	call	NEXT_TOKEN	;@0AD67
