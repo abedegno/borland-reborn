@@ -210,10 +210,10 @@ DGROUP	group	DATA,BSS
 	extrn	XREF_NOTE_USE:near
 	extrn	NOTE_DEPENDENCY:near
 	extrn	MUL_CHECKED:near
-	extrn	L05363:near
+	extrn	CS_ASSUMED_SEGMENT:near
 	extrn	NEW_OPERAND:near
 	extrn	SAME_VALUE:near
-	extrn	L05609:near
+	extrn	STORE_VALUE_INDIRECT:near
 	extrn	VALUE_SYMBOL:near
 	extrn	CLEAR_VALUE_SYMBOL:near
 	extrn	STORE_VALUE:near
@@ -3562,7 +3562,7 @@ FOR_EACH_RECORD_FIELD:	call	SYMBOL_DATA	;@00E38
 	mov	ax, word ptr ds:[5156h]	;@00EC3
 	mov	word ptr es:[12h], ax	;@00EC6
 	push	es	;@00ECA
-	call	L05363	;@00ECB
+	call	CS_ASSUMED_SEGMENT	;@00ECB
 	pop	es	;@00ECE
 	je	@@L00ED9	;@00ECF
 	push	bx	;@00ED1
@@ -3867,7 +3867,7 @@ SET_SYMBOL_LOCATION:	mov	word ptr es:[0Eh], cx	;@011FB
 	cmp	bl, 0Ah	;@0122E
 	jae	DEFINE_HERE_RET	;@01231
 	push	es	;@01233
-	call	L05363	;@01234
+	call	CS_ASSUMED_SEGMENT	;@01234
 	pop	es	;@01237
 	jne	ERROR_CS_UNREACHABLE	;@01238
 ; SET_SYMBOL_FRAME: the symbol ES's frame fields (+14h, +16h) := AX, BX.
@@ -4258,7 +4258,7 @@ DEFINE_NUMERIC_EQUATE:	mov	bl, byte ptr es:[7]	;@015EF
 	pop	es	;@0162A
 	jne	ERROR_ALREADY_DEFINED	;@0162B
 @@L0162D:	mov	di, 0Eh	;@0162D
-	jmp	L05609	;@01630
+	jmp	STORE_VALUE_INDIRECT	;@01630
 ; ERROR_ALREADY_DEFINED: "Symbol already defined elsewhere" (the symbol ES).
 ERROR_ALREADY_DEFINED:	mov	di, es	;@01633
 	mov	cx, 1017h	;@01635
@@ -4508,7 +4508,7 @@ DEFINE_SEGREG_ASSUME:	push	ax	;@018A8
 	mov	cx, 1017h	;@018E1
 	call	ERROR_REPORT	;@018E4
 @@2:	mov	di, 8	;@018E7
-	jmp	L05609	;@018EA
+	jmp	STORE_VALUE_INDIRECT	;@018EA
 @@3:	or	byte ptr es:[6], 1	;@018ED
 	mov	di, 8	;@018F3
 	jmp	STORE_VALUE	;@018F6
@@ -4576,7 +4576,7 @@ DEFINE_EQUALS_VALUE:	push	ax	;@0192E
 @@4:	mov	cx, 1017h	;@01985
 	jmp	ERROR_REPORT	;@01988
 @@5:	mov	di, 8	;@0198B
-	jmp	L05609	;@0198E
+	jmp	STORE_VALUE_INDIRECT	;@0198E
 @@6:	or	byte ptr es:[6], 1	;@01991
 	mov	di, 8	;@01997
 	jmp	STORE_VALUE	;@0199A
