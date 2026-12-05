@@ -265,7 +265,10 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	0BFh, 1Ah, 7, 0, 0C6h, 1Ah, 7, 0, 0CDh, 1Ah, 7, 0, 0, 6, 0, 2Ah
 	db	0, 0, 0, 24h, 0, 0, 0, 0, 24h, 1, 0, 0, 0, 23h, 0, 0
 	db	0, 0, 0, 0, 23h, 0, 4, 0, 0, 0, 0, 23h, 0, 1, 0, 0
-	db	0, 0, 23h, 0, 5, 0, 0, 0, 44h, 0, 48h, 2, 4Ch, 0, 48h, 0
+	db	0, 0, 23h, 0, 5, 0
+
+; FIXUP_LOCATION_TYPES (DGROUP:1AD4h): The fixup location type and frame codes by kind of fixup.
+	db	0, 0, 44h, 0, 48h, 2, 4Ch, 0, 48h, 0
 	db	40h, 0, 50h, 0, 0, 0, 0, 0, 4, 0, 8, 2, 0Ch, 0, 8, 0
 	db	0, 0, 10h, 0, 0, 0, 0, 0, 54h, 0, 48h, 2, 4Ch, 0, 48h, 0
 	db	40h, 0, 50h, 0, 0, 0, 0, 0, 4, 0, 8, 2, 0Ch, 0, 8, 0
@@ -348,16 +351,33 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	8Ah, 'wCwawjw'	;@18610
 
 ; MEMBER_CHAIN_HANDLERS (DGROUP:1F08h): The handlers for the member and index parts after a term.
-	db	0DCh, 0B2h, 6, 0B3h, 2Ah, 0B3h, 5Ah, 0B3h, 6Ch, 0B3h, 48h, 0B3h, 0Dh, 0B2h, 0D6h, 0B1h	;@18618
+	db	0DCh, 0B2h, 6, 0B3h, 2Ah, 0B3h, 5Ah, 0B3h, 6Ch, 0B3h, 48h, 0B3h	;@18618
+
+; UNARY_OP_HANDLERS (DGROUP:1F14h): The handler of each unary operator.
+	db	0Dh, 0B2h, 0D6h, 0B1h
 	db	0E1h, 0B1h, 0ECh, 0B1h, 0F7h, 0B1h, 2, 0B2h
 
 ; TERM_OP_HANDLERS (DGROUP:1F20h): The handler of each keyword operator in a term.
 	db	2Ch, 0B0h, 37h, 0B0h, 96h, 0B0h, 0A7h, 0B0h, 0CBh, 0B0h, 54h, 0B0h, 42h, 0B0h, 72h, 0B0h	;@18630
-	db	84h, 0B0h, 21h, 0AFh, 32h, 0AFh, 44h, 0AFh, 66h, 0AFh, 55h, 0AFh, 44h, 0AEh, 55h, 0AEh
+	db	84h, 0B0h
+
+; MUL_OP_HANDLERS (DGROUP:1F32h): The handler of each multiplying operator.
+	db	21h, 0AFh, 32h, 0AFh, 44h, 0AFh, 66h, 0AFh, 55h, 0AFh
+
+; RELATIONAL_OP_HANDLERS (DGROUP:1F3Ch): The handler of each relational operator.
+	db	44h, 0AEh, 55h, 0AEh
 	db	66h, 0AEh, 77h, 0AEh, 88h, 0AEh, 99h, 0AEh
 
 ; TYPE_PREFIX_HANDLERS (DGROUP:1F48h): The handler of each type keyword before an operand.
-	db	'6_:_N_R_V_Z_Z_^_b_m_q_f_G_>_', 0D4h, '{3|t|', 15h, 7Dh, 5Ch, 7Dh, 0D4h, '}3~A~O~k~]~y~'	;@18658
+	db	'6_:_N_R_V_Z_Z_^_b_m_q_f_G_>_'	;@18658
+
+; DATA_ITEM_HANDLERS (DGROUP:1F64h): The routine that assembles one value of each data size, DB to DT, by the type code less 21h.
+	db	0D4h, '{3|t|', 15h, 7Dh, 5Ch, 7Dh, 0D4h, '}'
+
+; DATA_RESERVE_HANDLERS (DGROUP:1F70h): The routine that reserves one uninitialized item of each data size, DB to DT, by the type code less 21h.
+	db	'3~A~O~k~]~y~'
+
+; INIT_VALUE_HANDLERS (DGROUP:1F7Ch): The data value routine for a structure member of each size 0 to 10, ERROR_STRUCT_OVERRIDE for sizes no data item has.
 	db	0DCh, 0BBh, 0D4h, 7Bh, 33h, 7Ch, 0DCh, 0BBh, 74h, 7Ch, 0DCh, 0BBh, 5Ch, 7Dh, 0DCh, 0BBh
 	db	15h, 7Dh, 0DCh, 0BBh, 0D4h, 7Dh
 
@@ -378,6 +398,8 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 ; WARNING_CLASS_BITS (DGROUP:2002h): The bit of each warning class name.
 	db	1, 0, 4, 0, 8, 0, 10h, 0, 40h, 0, 0, 1, 0, 2, 0, 4	;@18712
 	db	0, 8, 0, 10h, 0, 20h, 0, 40h, 0, 80h, 2, 0, 20h, 0, 80h, 0
+
+; SEGMENT_ATTR_HANDLERS (DGROUP:2022h): The handler of each SEGMENT attribute.
 	db	0C3h, 0EDh, 0C7h, 0EDh, 0CBh, 0EDh, 0CFh, 0EDh, 0D3h, 0EDh, 0F0h, 0EDh, 1, 0EEh, 0Ch, 0EEh
 	db	17h, 0EEh, 0F6h, 0EDh, 22h, 0EEh, 43h, 0EEh, 4Eh, 0EEh, 7Eh, 0EEh, 0D7h, 0EDh, 8Ah, 0EEh
 	db	8Eh, 0EEh, 92h, 0EEh, 96h, 0EEh
@@ -387,7 +409,10 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 
 ; MODEL_WORD_HANDLERS (DGROUP:2054h): The handler of each MODEL model and stack option.
 	db	0, 0CEh, 7, 0CEh, 0Eh, 0CEh, 25h, 0CEh, 3Bh, 0CEh, 51h, 0CEh, 67h, 0CEh, 7Dh, 0CEh	;@18764
-	db	93h, 0CEh, 0C2h, 0CFh, 58h, 0CFh, 51h, 0CFh
+	db	93h, 0CEh, 0C2h, 0CFh
+
+; MODEL_DGROUP_HANDLERS (DGROUP:2068h): The DGROUP setup handlers chosen after MODEL.
+	db	58h, 0CFh, 51h, 0CFh
 
 ; LANGUAGE_CODES (DGROUP:206Ch): The language code bits for each language name.
 	db	'P000', 0, 10h, 'CALLPROC', 9, 'CALL', 9, 0, 9, 'PUSH', 9, 0, 9, 41h, 44h, 44h	;@1877C

@@ -23,6 +23,7 @@ MESSAGE_FRAGMENTS	equ	0A52h	; The shared fragments that messages put in by numbe
 ERROR_KIND_PREFIXES	equ	0A70h	; The prefixes of error message lines by their kind.
 DEBUG_STREAM_HANDLERS	equ	1A6Eh	; The writer of each kind of debug entry recorded by ?DEBUG.
 COMPILE_PARAM_TEXTS	equ	1A8Eh	; Address and length pairs of the compile parameter texts.
+FIXUP_LOCATION_TYPES	equ	1AD4h	; The fixup location type and frame codes by kind of fixup.
 SIZE_CODES_BY_TYPE	equ	1CA9h	; The size code for each type.
 SIZE_CODES_SPECIAL	equ	1CB4h	; The size code for the special negative type values.
 REGISTER_VALUES	equ	1CB6h	; The value of each register symbol as a term.
@@ -34,14 +35,22 @@ TERM_KIND_HANDLERS	equ	1D2Ah	; The term handler for each kind of symbol.
 PROLOG_HANDLERS	equ	1EF8h	; The entry code handler for each prolog type.
 EPILOG_HANDLERS	equ	1F00h	; The exit code handler for each prolog type.
 MEMBER_CHAIN_HANDLERS	equ	1F08h	; The handlers for the member and index parts after a term.
+UNARY_OP_HANDLERS	equ	1F14h	; The handler of each unary operator.
 TERM_OP_HANDLERS	equ	1F20h	; The handler of each keyword operator in a term.
+MUL_OP_HANDLERS	equ	1F32h	; The handler of each multiplying operator.
+RELATIONAL_OP_HANDLERS	equ	1F3Ch	; The handler of each relational operator.
 TYPE_PREFIX_HANDLERS	equ	1F48h	; The handler of each type keyword before an operand.
+DATA_ITEM_HANDLERS	equ	1F64h	; The routine that assembles one value of each data size, DB to DT, by the type code less 21h.
+DATA_RESERVE_HANDLERS	equ	1F70h	; The routine that reserves one uninitialized item of each data size, DB to DT, by the type code less 21h.
+INIT_VALUE_HANDLERS	equ	1F7Ch	; The data value routine for a structure member of each size 0 to 10, ERROR_STRUCT_OVERRIDE for sizes no data item has.
 DATA_VALUE_HANDLERS	equ	1F92h	; The handler of each kind of data definition value.
 ALIGN_CHECK_HANDLERS	equ	1FEEh	; The alignment check for each segment alignment.
 FRAME_ITEM_HANDLERS	equ	1FF8h	; The handlers that define an ARG or LOCAL name by its kind.
 WARNING_CLASS_BITS	equ	2002h	; The bit of each warning class name.
+SEGMENT_ATTR_HANDLERS	equ	2022h	; The handler of each SEGMENT attribute.
 QDEBUG_HANDLERS	equ	2048h	; The handler of each ?DEBUG directive word.
 MODEL_WORD_HANDLERS	equ	2054h	; The handler of each MODEL model and stack option.
+MODEL_DGROUP_HANDLERS	equ	2068h	; The DGROUP setup handlers chosen after MODEL.
 LANGUAGE_CODES	equ	206Ch	; The language code bits for each language name.
 DATE_TEXT	equ	20BAh	; The text of ??date, its month digits written first.
 DATE_EQU_SEPARATOR1	equ	20BCh	; First date separator character in the ??date equate text, from the country settings.
@@ -108,28 +117,31 @@ USED_386	equ	38CDh	; Set once a P386 or P486 directive is seen, which widens the
 QDEBUG_MODULE_SET	equ	38CEh	; Set by the ?DEBUG M option, which changes the object records written.
 LOCATION_CHANGED	equ	38CFh	; Set when a location differs from the last pass, so another pass is run.
 ANOTHER_PASS_NEEDED	equ	38D0h	; Set when a pass dependent construct asks for another pass in a multipass assembly.
-FREE_LIST	equ	38F2h	; Head of the free list of heap blocks set up by HEAP_INIT.
-FIRST_HANDLE_TABLE	equ	38FCh	; Segment of the first handle table in the chain of handle tables.
-HANDLE_FREE_LIST	equ	3900h	; Head of the free lists of small blocks in the handle tables.
+HEAP_SEGMENTS	equ	38D2h	; Selectors of the heap's 64K blocks, 16 words indexed by a handle's top 4 bits (the low 12 bits a paragraph in the block); entry 0 is zero for the null handle.
+SMALL_HEAP_SEGMENTS	equ	38F2h	; Selectors of the small block heap's 64K blocks, 4 words indexed by a small handle's top 2 bits (the low 14 bits a 4 byte unit in the block).
+HEAP_FREE_CHAIN	equ	38FAh	; Handle of the first free heap block; each free block holds the next free handle and its size in paragraphs.
+SMALL_HEAP_FREE_CHAIN	equ	38FCh	; Small handle of the first free small heap block; each holds the next free small handle and its size in 4 byte units.
+HEAP_SEGMENT_COUNT	equ	38FEh	; Entries of HEAP_SEGMENTS in use, entry 0 included; at 16 ALLOC_BLOCK must reclaim memory instead.
+SMALL_HEAP_SEGMENT_COUNT	equ	3900h	; Entries of SMALL_HEAP_SEGMENTS in use; at 4 ALLOC_HANDLE stops with a fatal error.
 XREF_POOL_NEXT	equ	3902h	; Next free paragraph in the cross-reference entry pool.
 XREF_POOL_LEFT	equ	3904h	; Paragraphs left in the cross-reference entry pool.
 LIST_BANNER_PTR	equ	3906h	; Pointer to the banner text LIST_INIT puts on the first page heading line.
 LIST_SOURCE_NAME_PTR	equ	3908h	; Pointer to the source file name LIST_INIT puts on the second page heading line.
-SYMTAB_SECTION_PTR	equ	390Ah	; Current entry in the table at 3E6h of symbol table sections (kind, heading, writer).
-DEPTH_FIELD_GAP	equ	3910h	; Blanks after the nesting depth field (field descriptor at 38F2h, offset 4).
-DEPTH_FIELD_WIDTH	equ	3912h	; Width of the nesting depth field set by %DEPTH (field descriptor at 38F2h, offset 6).
+SYMTAB_SECTION_PTR	equ	390Ah	; Current entry in the table at 3E4h of symbol table sections (kind, heading, writer).
+DEPTH_FIELD_GAP	equ	3910h	; Blanks after the nesting depth field (field descriptor at 390Ch, offset 4).
+DEPTH_FIELD_WIDTH	equ	3912h	; Width of the nesting depth field set by %DEPTH (field descriptor at 390Ch, offset 6).
 LINUM_FIELD	equ	3916h	; Line number field descriptor, its first word the first text buffer segment.
-PCNT_FIELD_GAP	equ	3924h	; Blanks after the location counter field (field descriptor at 3906h, offset 4).
-PCNT_FIELD_WIDTH	equ	3926h	; Width of the location counter field set by %PCNT (field descriptor at 3906h, offset 6).
+PCNT_FIELD_GAP	equ	3924h	; Blanks after the location counter field (field descriptor at 3920h, offset 4).
+PCNT_FIELD_WIDTH	equ	3926h	; Width of the location counter field set by %PCNT (field descriptor at 3920h, offset 6).
 LIST_CODE_FIELD	equ	392Ah	; Code bytes field descriptor (%BIN), also the type and value column of the symbol table.
 LIST_TEXT_FIELD	equ	3934h	; Source text field descriptor (%TEXT), also the name column of the symbol table.
-BANNER_FIELD_BUFFER	equ	3940h	; Text buffer segment of the first page heading line with banner, date and time (descriptor at 3924h).
-BANNER_FIELD_WIDTH	equ	3944h	; Width of the first page heading line field (descriptor at 3924h).
-SOURCE_FIELD_BUFFER	equ	394Ah	; Text buffer segment of the page heading line with the source file name (descriptor at 392Eh).
-SOURCE_FIELD_WIDTH	equ	394Eh	; Width of the source file name heading field (descriptor at 392Eh).
-TITLE_FIELD_WIDTH	equ	3958h	; Width of the TITLE heading field, the page width (descriptor at 3938h).
-SUBTITLE_FIELD_WIDTH	equ	3962h	; Width of the SUBTTL heading field, the page width (descriptor at 3942h).
-XREF_FIELD_WIDTH	equ	396Ch	; Width of the symbol table's cross reference column (descriptor at 394Ch).
+BANNER_FIELD_BUFFER	equ	3940h	; Text buffer segment of the first page heading line with banner, date and time (descriptor at 393Eh).
+BANNER_FIELD_WIDTH	equ	3944h	; Width of the first page heading line field (descriptor at 393Eh).
+SOURCE_FIELD_BUFFER	equ	394Ah	; Text buffer segment of the page heading line with the source file name (descriptor at 3948h).
+SOURCE_FIELD_WIDTH	equ	394Eh	; Width of the source file name heading field (descriptor at 3948h).
+TITLE_FIELD_WIDTH	equ	3958h	; Width of the TITLE heading field, the page width (descriptor at 3952h).
+SUBTITLE_FIELD_WIDTH	equ	3962h	; Width of the SUBTTL heading field, the page width (descriptor at 395Ch).
+XREF_FIELD_WIDTH	equ	396Ch	; Width of the symbol table's cross reference column (descriptor at 3966h).
 LIST_ERROR_FIELD	equ	3970h	; Error message field descriptor, the listing's error buffer and the heading line text.
 LIST_OUT_POS	equ	397Ah	; Offset of the end of the text in the listing output buffer, a far pointer with the buffer segment.
 LIST_BUFFER_BYTES	equ	397Eh	; Size in bytes of the listing output buffer.
@@ -171,7 +183,7 @@ SYMBOL_POOL_LEFT	equ	39C4h	; Paragraphs left in the symbol block pool.
 SYMBOL_DATA_POOL_NEXT	equ	39C6h	; Next free paragraph in the symbol data pool.
 SYMBOL_DATA_POOL_LEFT	equ	39C8h	; Paragraphs left in the symbol data pool.
 FOR_EACH_SYMBOL_ROUTINE	equ	39CEh	; Routine FOR_EACH_SYMBOL calls for every symbol.
-SIGNIFICANT_NAME_END	equ	39D0h	; End of the significant part of the name at 3E0Ch, by the /mv length.
+SIGNIFICANT_NAME_END	equ	39D0h	; End of the significant part of the name at NAME_BUFFER, by the /mv length.
 LEXER_FLAGS	equ	39D2h	; Lexer flag bits set for one token, such as no text macro expansion.
 NEAR_PTR_TYPE_CACHE	equ	39D3h	; Ten word table of debug type indexes for near pointers to each basic type, cleared each pass.
 FAR_PTR_TYPE_CACHE	equ	39E7h	; Ten word table of debug type indexes for far pointers to each basic type.
@@ -180,10 +192,10 @@ FAR32_PTR_TYPE_CACHE	equ	3A0Fh	; Ten word table of debug type indexes for 32 bit
 LINE_BUFFER	equ	3A24h	; Buffer holding the current source line, also used for the source file name on the command line.
 LINE_SCAN_POS	equ	3E24h	; Pointer to where tokenizing of the current line continues.
 NAME_BUFFER	equ	3E26h	; Buffer for the current name, string or number text, also the object file name on the command line.
-MACRO_ARGS_LENGTH	equ	4626h	; Length of the macro or IRP argument text gathered at 420Ch.
+MACRO_ARGS_LENGTH	equ	4626h	; Length of the macro or IRP argument text gathered at 4226h.
 TOKEN_TABLE	equ	4628h	; Array of the current line's tokens indexed by SI.
 TOKENS_END	equ	4E28h	; Offset just past the last stored token of the line.
-CURRENT_MACRO_BLOCK	equ	4E2Ch	; Segment of the macro, REPT or IRP block being expanded, with its parameter and LOCAL lists.
+CURRENT_MACRO_BLOCK	equ	4E2Ah	; Far pointer to the macro, REPT or IRP block being expanded, with its parameter and LOCAL lists; the selector at +2.
 SUBST_FIND_ROUTINE	equ	4E2Eh	; Near routine SUBSTITUTE_LINE calls to look up a dummy argument name.
 SUBST_TEXT_ROUTINE	equ	4E30h	; Near routine SUBSTITUTE_LINE calls to get a dummy argument's replacement text.
 LINE_FULLY_TOKENIZED	equ	4E32h	; Set when the whole line has been tokenized so TOKENIZE_REST does nothing.
@@ -233,7 +245,7 @@ THEADR_TEXT_PTR	equ	5023h	; Module title text given to WRITE_OBJECT_MODULE for t
 KIND_ITEM_WRITTEN	equ	5025h	; Set when an item of the kind being walked wrote its record, such as the module header.
 LIDATA_RECORD_OPEN	equ	5026h	; Set when a DUP block began a repeat record that must be ended.
 DATA_SEGMENT_INDEX	equ	5028h	; Index of the segment whose data records are being written.
-DATA_OFFSET	equ	502Ah	; Offset of the data record being written, low word.
+DATA_OFFSET	equ	502Ah	; Offset of the data record being written, a doubleword.
 DATA_RUN_START	equ	502Eh	; First stream entry of the run written as one LEDATA record.
 DATA_RUN_END	equ	5030h	; Stream entry where the current data run stops.
 LIDATA_BLOCK_HEADER	equ	5032h	; Size of a repeat block header, 4 or 6 bytes with 32 bit counts.
@@ -291,7 +303,7 @@ CURRENT_STRUCTURE	equ	51B0h	; Symbol of the structure being defined, zero outsid
 CURRENT_PROC	equ	51B2h	; Symbol of the open procedure.
 LISTING_FLAGS	equ	51B4h	; Listing control flags set by the percent listing directives such as TRUNC, SYMS, CREF, TOC and MACS.
 ANON_LABEL_COUNTER	equ	51B6h	; Number of the next anonymous @@ label, used for @B and @F references.
-TITLE_LENGTH	equ	51B8h	; Length of the listing title text kept at 51ABh.
+TITLE_LENGTH	equ	51B8h	; Length of the listing title text kept at 51C7h.
 USES_COUNT	equ	51BAh	; Number of registers in the procedure's USES list.
 LOCATION_LISTED	equ	51BBh	; Set when the line's location has already been put in the listing line.
 END_SEEN	equ	51BCh	; Set when the END directive has been assembled, stopping the pass.
@@ -318,9 +330,9 @@ NUMBER_BUFFER	equ	53DEh	; Buffer of up to ten bytes holding a parsed number, quo
 OLD_DIVIDE_VECTOR	equ	55DEh	; Saved offset of the divide overflow interrupt vector while assembling.
 DIVIDE_OVERFLOW_FLAG	equ	55ECh	; Set by the divide overflow interrupt handler when a DIV overflowed.
 NUMBER_NEGATIVE	equ	55EDh	; Nonzero when the number being converted carries a minus sign.
-LEFT_OPERAND	equ	55F0h	; Segment of the first or left operand record of the instruction or expression.
-MIDDLE_OPERAND	equ	55F2h	; Segment of the middle operand of a three operand instruction, also a member name temporary.
-RIGHT_OPERAND	equ	55F8h	; Segment of the last or right operand record of the instruction or expression.
+LEFT_OPERAND	equ	55EEh	; Far pointer to the first or left operand record of the instruction or expression; the selector at +2.
+MIDDLE_OPERAND	equ	55F2h	; Far pointer to the middle operand of a three operand instruction, its offset word also a member name temporary; the selector at +2.
+RIGHT_OPERAND	equ	55F6h	; Far pointer to the last or right operand record of the instruction or expression; the selector at +2.
 DEST_WRITTEN_FLAG	equ	55FAh	; Nonzero when the encoder writes its destination operand, as in INC, shifts or arithmetic other than CMP.
 DEFAULT_SEGMENT_REG	equ	55FCh	; Register symbol of the default segment register for the memory operand, DS or ES.
 FIRST_REGISTER_SYMBOL	equ	55FEh	; First register keyword symbol, the base for register numbers.
@@ -330,15 +342,16 @@ KEPT_OPERAND_LEFT	equ	5604h	; Paragraphs left in the kept operand pool.
 OPERAND_BLOCK_LIST	equ	5606h	; Segment of the newest operand pool block, the head of the block chain.
 OPERAND_POOL_NEXT	equ	5608h	; Next free paragraph in the current operand pool block.
 OPERAND_POOL_LEFT	equ	560Ah	; Paragraphs left in the current operand pool block.
+LABEL_LOCATION_BP	equ	560Ch	; The BP LABEL_LOCATION returns (a kind 7 to 9 label's word at +16h), held while BP points at the term again, then put at the term's +20h.
 REGISTER_SYMBOLS	equ	560Eh	; Table of register symbols in keyword order, starting with AL.
-SYMBOL_ADD	equ	568Ch	; Instruction symbol ADD in the keyword symbol table at 5642h.
-SYMBOL_SUB	equ	568Eh	; Instruction symbol SUB in the keyword symbol table at 5642h.
-SYMBOL_CMP	equ	5690h	; Instruction symbol CMP in the keyword symbol table at 5642h.
-SYMBOL_MOV	equ	5692h	; Instruction symbol MOV in the keyword symbol table at 5642h.
-SYMBOL_JMP	equ	5694h	; Instruction symbol JMP in the keyword symbol table at 5642h.
-SYMBOL_CALL	equ	5696h	; Instruction symbol CALL in the keyword symbol table at 5642h.
-SYMBOL_PUSH	equ	5698h	; Instruction symbol PUSH in the keyword symbol table at 5642h.
-SYMBOL_POP	equ	569Ah	; Instruction symbol POP in the keyword symbol table at 5642h.
+SYMBOL_ADD	equ	568Ch	; Instruction symbol ADD in the keyword symbol table at 5666h.
+SYMBOL_SUB	equ	568Eh	; Instruction symbol SUB in the keyword symbol table at 5666h.
+SYMBOL_CMP	equ	5690h	; Instruction symbol CMP in the keyword symbol table at 5666h.
+SYMBOL_MOV	equ	5692h	; Instruction symbol MOV in the keyword symbol table at 5666h.
+SYMBOL_JMP	equ	5694h	; Instruction symbol JMP in the keyword symbol table at 5666h.
+SYMBOL_CALL	equ	5696h	; Instruction symbol CALL in the keyword symbol table at 5666h.
+SYMBOL_PUSH	equ	5698h	; Instruction symbol PUSH in the keyword symbol table at 5666h.
+SYMBOL_POP	equ	569Ah	; Instruction symbol POP in the keyword symbol table at 5666h.
 DATA_NAME_SYMBOL	equ	56B6h	; Symbol of the name being defined by DB to DT, or 0 when there is none.
 INIT_STRUC_TYPE	equ	56B8h	; Structure or record type whose instance is being initialized.
 DATA_ITEM_COUNT	equ	56BAh	; Element count or size of the data item just defined, used for its debug type.
@@ -346,19 +359,19 @@ DUP_REPEAT_COUNT	equ	56BEh	; Repeat count before DUP, reused as the start locati
 INIT_TOKEN_POS	equ	56C2h	; Token position inside the angle bracket initializer of a structure or record.
 INIT_MEMBER_COUNT	equ	56C4h	; Number of members given a value in the current structure initializer.
 INIT_VALUE_LEFT	equ	56C6h	; Bytes of an initializer value not yet used by members, an error when nonzero.
-INIT_MEMBER_SIZE	equ	56C8h	; Size accumulated over a member's fields while initializing a structure.
+INIT_MEMBER_SIZE	equ	56C8h	; Size accumulated over a member's fields while initializing a structure, a doubleword.
 DATA_TYPE_SYMBOL	equ	56CCh	; Type symbol of the data being defined, 0 for plain DB to DT.
 DATA_VALUE_HANDLER	equ	56CEh	; Routine that parses one ordinary value of a data definition.
 DATA_FIRST_TOKEN_HANDLER	equ	56D0h	; Routine that fetches the first token of each data item.
 DATA_UNINIT_HANDLER	equ	56D2h	; Routine that handles an uninitialized question mark data item.
 DATA_PTR_TARGET	equ	56D4h	; Target type of a pointer data value, used for its debug pointer type.
 DATA_PTR_TARGET_CODE	equ	56D6h	; Type code of what a pointer data item points to, passed in BL to the debug pointer type routines.
-DATA_VALUE_KIND	equ	56D7h	; Pointer kind of the current data value, the index into DATA_VALUE's table at 1F94h.
+DATA_VALUE_KIND	equ	56D7h	; Pointer kind of the current data value, the index into DATA_VALUE's table DATA_VALUE_HANDLERS.
 DATA_DEBUG_TYPE_INDEX	equ	56D8h	; Debug type index already known for structure data, zero when DATA_DEBUG_TYPE must compute it.
 DATA_TYPE_CODE	equ	56DAh	; Type code of the data being defined, the DB to DT size code with bit 20h set.
 ENCODER_CODE	equ	56DCh	; Code word the instruction keyword passes in AX, saved by the encoder for its body routine.
 STATEMENT_NAME_SYMBOL	equ	56DEh	; Symbol of the name a statement defines, such as a text macro or a simplified segment.
-MACRO_BLOCK	equ	56E2h	; Segment of the macro, repeat block or record being defined.
+MACRO_BLOCK	equ	56E0h	; Far pointer to the macro, repeat block or record being defined; the selector at +2.
 EQU_START_POS	equ	56E4h	; Token position after EQU, where the line is tokenized again in MASM mode.
 LIST_ITEM_ROUTINE	equ	56E6h	; Routine PARSE_LIST calls for each item of a comma separated list.
 CODESIZE_TEXT	equ	56E8h	; Text digit of @CodeSize set by the MODEL directive.
@@ -370,7 +383,7 @@ ITEM_NAME_TOKEN	equ	56EEh	; Token of the current item's name, also used to spot 
 ITEM_TYPE_SYMBOL	equ	56F0h	; Symbol of the type given to the current item, checked for an illegal forward reference.
 ITEM_TYPE_STRUC	equ	56F2h	; Structure of the type given to the current item.
 ITEM_PTR_TARGET_TYPE	equ	56F4h	; Type code that a pointer type of the current item points to.
-ITEM_PTR_KIND	equ	56F5h	; Pointer kind of the current item's type, the index into the table at 1FFAh.
+ITEM_PTR_KIND	equ	56F5h	; Pointer kind of the current item's type, the index into FRAME_ITEM_HANDLERS.
 ITEM_PTR_TARGET_STRUC	equ	56F6h	; Structure that a pointer type of the current item points to.
 ITEM_COUNT	equ	56F8h	; Element count of the current item as a dword, the counts multiplied.
 ITEM_BRACKET_COUNT	equ	56FCh	; Count in brackets after the item's name as a dword, 1 by default.
@@ -405,9 +418,9 @@ FIRST_KEYWORD_SYMBOL	equ	5754h	; Symbol of the first keyword loaded, the base fo
 STATEMENT_NAME_POS	equ	5756h	; Token position of the statement's first name, used to decorate a procedure name.
 STATEMENT_RESTART_POS	equ	5758h	; Saved token position from which a MASM statement is tokenized again.
 STATEMENT_DISPATCHER	equ	575Ah	; Statement dispatcher for the mode, STATEMENT_MASM or STATEMENT_IDEAL.
-NAMED_KEYWORD_TABLE	equ	575Ch	; Table of keyword symbols that may follow a name, 5800h or 5808h by mode.
+NAMED_KEYWORD_TABLE	equ	575Ch	; Table of keyword symbols that may follow a name, 5826h or 582Eh by mode.
 NAMED_KEYWORD_COUNT	equ	575Eh	; Number of entries searched in the named statement keyword table.
-NAMED_HANDLER_BASE	equ	5760h	; Index base used to pick a named statement's handler from the table at 2114h.
+NAMED_HANDLER_BASE	equ	5760h	; Index base used to pick a named statement's handler from NAMED_STATEMENT_TABLE.
 MASM_KEYWORD_LIMIT	equ	5762h	; Twice the number of keywords that may start a MASM statement before a name.
 SYM_LT	equ	5764h	; Symbol of the less than sign, first entry of the keyword symbols ASSEMBLE_INIT loads.
 SYM_GT	equ	5766h	; Symbol of the greater than sign.
