@@ -5677,7 +5677,7 @@ TERM_RECORD:	call	XREF_NOTE_USE	;@06C50
 	mov	ax, bx	;@06C53
 	push	es	;@06C55
 	push	bx	;@06C56
-	call	L0AF7E	;@06C57
+	call	RECORD_INIT_VALUE	;@06C57
 	pop	bx	;@06C5A
 	je	@@1	;@06C5B
 	mov	es, bx	;@06C5D
@@ -11296,7 +11296,8 @@ L0A89D:	call	NEXT_TOKEN	;@0A89D
 	dec	al	;@0A8B5
 ; PARSE_ST_RET: return: a jump island placed after PARSE_ST.
 PARSE_ST_RET:	ret	;@0A8B7
-L0A8B8:	call	NEXT_TOKEN	;@0A8B8
+; TYPE_PREFIX_TOKEN: EXPR_TYPE_PREFIX on the next token.
+TYPE_PREFIX_TOKEN:	call	NEXT_TOKEN	;@0A8B8
 	jne	PARSE_ST_RET	;@0A8BB
 ; EXPR_TYPE_PREFIX: a type keyword before an operand (BYTE, WORD, ... the table at 1F4Ah).
 EXPR_TYPE_PREFIX:	push	ss	;@0A8BD
@@ -11603,25 +11604,26 @@ OP_SHL:	push	es	;@0AB3D
 	jmp	EXPR_MUL_LEVEL	;@0AB4A
 ; EXPR_UNARY, EXPR_UNARY_2: a term with any unary + or - in front.
 EXPR_UNARY:	test	word ptr ds:[5160h], 1000h	;@0AB4C
-	jne	L0AB62	;@0AB52
+	jne	EXPR_SIGNED	;@0AB52
 	jmp	EXPR_UNARY_OPS	;@0AB54
 EXPR_UNARY_2:	test	word ptr ds:[5160h], 1000h	;@0AB57
-	jne	L0AB67	;@0AB5D
+	jne	EXPR_UNARY_PLUS	;@0AB5D
 	jmp	EXPR_UNARY_OPS_2	;@0AB5F
-L0AB62:	call	NEXT_TOKEN	;@0AB62
+; EXPR_SIGNED, EXPR_UNARY_PLUS, EXPR_UNARY_MINUS: a term with any leading unary + and - signs.
+EXPR_SIGNED:	call	NEXT_TOKEN	;@0AB62
 	jne	EXPR_UNARY_2_RET	;@0AB65
-L0AB67:	cmp	ax, word ptr ds:[5880h]	; "+"	;@0AB67
-	jne	L0AB79	;@0AB6B
+EXPR_UNARY_PLUS:	cmp	ax, word ptr ds:[5880h]	; "+"	;@0AB67
+	jne	EXPR_UNARY_MINUS	;@0AB6B
 	add	si, 2	;@0AB6D
-	call	L0AB62	;@0AB70
+	call	EXPR_SIGNED	;@0AB70
 	je	EXPR_UNARY_2_RET	;@0AB73
 	jmp	ERROR_NEED_EXPRESSION	;@0AB75
 ; EXPR_UNARY_2_RET: return: a jump island placed after EXPR_UNARY_2.
 EXPR_UNARY_2_RET:	ret	;@0AB78
-L0AB79:	cmp	ax, word ptr ds:[5882h]	; "-"	;@0AB79
+EXPR_UNARY_MINUS:	cmp	ax, word ptr ds:[5882h]	; "-"	;@0AB79
 	jne	@@2	;@0AB7D
 	add	si, 2	;@0AB7F
-	call	L0AB62	;@0AB82
+	call	EXPR_SIGNED	;@0AB82
 	je	@@1	;@0AB85
 	call	ERROR_NEED_EXPRESSION	;@0AB87
 @@1:	jmp	L0653B	;@0AB8A
@@ -11714,7 +11716,7 @@ TERM_WIDTH:	call	NEXT_TOKEN	;@0AC59
 	je	TERM_RETRY_SYMBOL	;@0AC63
 	add	si, 2	;@0AC65
 	jmp	EVAL_WIDTH	;@0AC68
-TERM_THIS:	call	L0A8B8	;@0AC6B
+TERM_THIS:	call	TYPE_PREFIX_TOKEN	;@0AC6B
 	je	@@1	;@0AC6E
 	mov	cx, 7	;@0AC70
 	call	PARSE_ERROR	;@0AC73
@@ -11731,7 +11733,7 @@ TERM_THIS:	call	L0A8B8	;@0AC6B
 	jne	@@L0AC9A	;@0AC93
 	add	si, 2	;@0AC95
 	jmp	short @@L0AC9D	;@0AC98
-@@L0AC9A:	call	L0AF61	;@0AC9A
+@@L0AC9A:	call	ERROR_NEED_BRACKET	;@0AC9A
 @@L0AC9D:	jmp	CONVERT_TO_MEMORY	;@0AC9D
 	cmp	sp, word ptr ds:[38D4h]	;@0ACA0
 	jb	@@L0ACC4	;@0ACA4
@@ -11744,7 +11746,7 @@ TERM_THIS:	call	L0A8B8	;@0AC6B
 	jne	@@L0ACBE	;@0ACB7
 	add	si, 2	;@0ACB9
 	jmp	short @@L0ACC1	;@0ACBC
-@@L0ACBE:	call	L0AF66	;@0ACBE
+@@L0ACBE:	call	ERROR_NEED_PAREN	;@0ACBE
 @@L0ACC1:	xor	al, al	;@0ACC1
 	ret	;@0ACC3
 @@L0ACC4:	mov	cx, 4075h	;@0ACC4
@@ -11889,7 +11891,7 @@ L0ADEB:	call	NEXT_TOKEN	;@0ADEB
 	pop	ax	;@0AE1C
 @@3:	jmp	EXPR_UNARY_OPS_2	;@0AE1D
 @@4:	ret	;@0AE20
-L0AE21:	call	L0AB67	;@0AE21
+L0AE21:	call	EXPR_UNARY_PLUS	;@0AE21
 	jne	@@5	;@0AE24
 @@1:	call	NEXT_TOKEN	;@0AE26
 	jne	@@2	;@0AE29
@@ -11899,7 +11901,7 @@ L0AE21:	call	L0AB67	;@0AE21
 	ret	;@0AE33
 @@3:	add	si, 2	;@0AE34
 	push	es	;@0AE37
-	call	L0AB62	;@0AE38
+	call	EXPR_SIGNED	;@0AE38
 	pop	ax	;@0AE3B
 	je	@@4	;@0AE3C
 	call	ERROR_NEED_EXPRESSION	;@0AE3E
@@ -11958,7 +11960,7 @@ L0AE47:	call	@@8	;@0AE47
 	jne	@@L0AEC5	;@0AEBE
 	add	si, 2	;@0AEC0
 	jmp	short @@L0AEC8	;@0AEC3
-@@L0AEC5:	call	L0AF61	;@0AEC5
+@@L0AEC5:	call	ERROR_NEED_BRACKET	;@0AEC5
 @@L0AEC8:	jmp	L057D7	;@0AEC8
 @@L0AECB:	mov	cx, 4075h	;@0AECB
 	jmp	ERROR_REPORT	;@0AECE
@@ -11973,7 +11975,7 @@ L0AE47:	call	@@8	;@0AE47
 	jne	@@L0AEEF	;@0AEE8
 	add	si, 2	;@0AEEA
 	jmp	short @@L0AEF2	;@0AEED
-@@L0AEEF:	call	L0AF66	;@0AEEF
+@@L0AEEF:	call	ERROR_NEED_PAREN	;@0AEEF
 @@L0AEF2:	xor	al, al	;@0AEF2
 	ret	;@0AEF4
 ; OP_LENGTH: the operator LENGTH.
@@ -12026,9 +12028,11 @@ ERROR_NEED_POINTER_EXPR:	mov	cx, 3	;@0AF55
 	call	L05590	;@0AF5C
 	pop	ax	;@0AF5F
 	ret	;@0AF60
-L0AF61:	mov	cx, 1	;@0AF61
+; ERROR_NEED_BRACKET, ERROR_NEED_PAREN: "Need right square bracket", "Need right parenthesis"
+; (quietly failing an expression parsed on trial).
+ERROR_NEED_BRACKET:	mov	cx, 1	;@0AF61
 	jmp	short PARSE_ERROR	;@0AF64
-L0AF66:	mov	cx, 0	;@0AF66
+ERROR_NEED_PAREN:	mov	cx, 0	;@0AF66
 ; PARSE_ERROR: the expression error CX: reported, or (in a trial parse, [38D9h]) the parse given up
 ; back to its start.
 PARSE_ERROR:	cmp	byte ptr ds:[38D9h], 0	;@0AF69
@@ -12038,7 +12042,8 @@ PARSE_ERROR:	cmp	byte ptr ds:[38D9h], 0	;@0AF69
 	stc	;@0AF78
 	mov	sp, word ptr ds:[38BCh]	;@0AF79
 	ret	;@0AF7D
-L0AF7E:	mov	es, ax	;@0AF7E
+; RECORD_INIT_VALUE: a record's initial value "<...>": its fields' values packed together.
+RECORD_INIT_VALUE:	mov	es, ax	;@0AF7E
 	call	NEXT_TOKEN	;@0AF80
 	jne	@@1	;@0AF83
 	cmp	ax, word ptr ds:[573Eh]	; "<"	;@0AF85
@@ -14754,9 +14759,9 @@ DIR_PCT_CREF:	call	DIRECTIVE_START_MACRO	;@0C79B
 DIR_PCT_NOCREF:	call	DIRECTIVE_START_MACRO	;@0C7A9
 	jne	DIR_PCT_CREFUREF_SKIP	;@0C7AC
 	call	NEXT_TOKEN_RAW	;@0C7AE
-	jne	L0C7CD	;@0C7B1
+	jne	NOCREF_ALL	;@0C7B1
 	call	NOT_A_NAME	;@0C7B3
-	je	L0C7CD	;@0C7B6
+	je	NOCREF_ALL	;@0C7B6
 	test	byte ptr ds:[38D7h], 1	;@0C7B8
 	je	DIR_PCT_CREFUREF_SKIP	;@0C7BD
 	mov	bx, 0C7D6h	;@0C7BF
@@ -14766,9 +14771,10 @@ L0C7C8:	xor	al, al	;@0C7C8
 	dec	al	;@0C7CA
 ; DIR_PCT_NOCREF_RET: return: a jump island placed after DIR_PCT_NOCREF.
 DIR_PCT_NOCREF_RET:	ret	;@0C7CC
-L0C7CD:	and	word ptr ds:[5198h], 0FBFFh	;@0C7CD
+; NOCREF_ALL, NOCREF_NAME: %NOCREF without names (cross-referencing stopped), and with a name.
+NOCREF_ALL:	and	word ptr ds:[5198h], 0FBFFh	;@0C7CD
 	jmp	END_OF_STATEMENT	;@0C7D3
-L0C7D6:	call	NEXT_TOKEN_RAW	;@0C7D6
+NOCREF_NAME:	call	NEXT_TOKEN_RAW	;@0C7D6
 	jne	DIR_PCT_NOCREF_RET	;@0C7D9
 	mov	ax, dx	;@0C7DB
 	call	NOT_A_NAME	;@0C7DD
@@ -15433,7 +15439,7 @@ PROCESSOR_386:	mov	dx, ax	;@0CEE7
 	push	dx	;@0CEF3
 	call	ASSUME_NOTHING_FS_GS	;@0CEF4
 	pop	dx	;@0CEF7
-	jmp	short L0CF29	;@0CEF8
+	jmp	short SET_CPU	;@0CEF8
 ; SELECT_COPROCESSOR: P8087/P287/P387 and the like: the coprocessor must suit the processor
 ; (else "Auxiliary processor incompatible with main processor").
 SELECT_COPROCESSOR:	mov	dx, ax	;@0CEFA
@@ -15442,22 +15448,24 @@ SELECT_COPROCESSOR:	mov	dx, ax	;@0CEFA
 	pop	bx	;@0CF00
 	jne	L0CF58	;@0CF01
 	test	word ptr ds:[5160h], bx	;@0CF03
-	jne	L0CF1A	;@0CF07
+	jne	SET_COPROCESSOR	;@0CF07
 	push	dx	;@0CF09
 	mov	cx, 808Dh	;@0CF0A
 	call	ERROR_REPORT	;@0CF0D
 	pop	dx	;@0CF10
-	jmp	short L0CF1A	;@0CF11
+	jmp	short SET_COPROCESSOR	;@0CF11
 PROCESSOR_87:	mov	dx, ax	;@0CF13
 	call	DIRECTIVE_START	;@0CF15
 	jne	L0CF58	;@0CF18
-L0CF1A:	mov	ax, word ptr ds:[5160h]	;@0CF1A
+; SET_COPROCESSOR, SET_CPU: the processor flags at [5160h] given DX: the coprocessor's bits
+; replaced (8087, 287, 387), or the processor's (86 to 386, protected mode).
+SET_COPROCESSOR:	mov	ax, word ptr ds:[5160h]	;@0CF1A
 	and	ax, 0F2FFh	;@0CF1D
 	jmp	short SET_PROCESSOR	;@0CF20
 PROCESSOR_86:	mov	dx, ax	;@0CF22
 	call	DIRECTIVE_START	;@0CF24
 	jne	L0CF58	;@0CF27
-L0CF29:	mov	ax, word ptr ds:[5160h]	;@0CF29
+SET_CPU:	mov	ax, word ptr ds:[5160h]	;@0CF29
 	and	ax, 0F261h	;@0CF2C
 ; SET_PROCESSOR: the processor directives' common end: the processor flags ([5160h]) set, @Cpu
 ; updated, the default segment size chosen.
@@ -17352,7 +17360,7 @@ DIR_PROC:	call	DIRECTIVE_START	;@0E117
 	call	RESTART_STATEMENT	;@0E11C
 	call	PARSE_LANG_MODIFIERS	;@0E11F
 	jne	@@2	;@0E122
-	call	L0A8B8	;@0E124
+	call	TYPE_PREFIX_TOKEN	;@0E124
 	je	@@1	;@0E127
 	call	TYPE_PROC	;@0E129
 @@1:	jmp	short PROC_DEFINE_LABEL	;@0E12C
@@ -17366,7 +17374,7 @@ NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	push	dx	;@0E13F
 	call	PARSE_PROLOG_TYPE_TOKEN	;@0E140
 	call	PARSE_LANGUAGE_TOKEN	;@0E143
-	call	L0A8B8	;@0E146
+	call	TYPE_PREFIX_TOKEN	;@0E146
 	jne	@@1	;@0E149
 	test	word ptr ds:[5160h], 6000h	;@0E14B
 	jne	@@2	;@0E151
@@ -19388,8 +19396,8 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@L0F684:	jmp	@@L0F773	;@0F684
 @@L0F687:	jmp	DIRECTIVE_START	;@0F687
 @@L0F68A:	add	si, 2	;@0F68A
-	jmp	near ptr L0AF7E+4Dh	;@0F68D
-@@L0F690:	jmp	near ptr L0AF7E+4Bh	;@0F690
+	jmp	near ptr RECORD_INIT_VALUE+4Dh	;@0F68D
+@@L0F690:	jmp	near ptr RECORD_INIT_VALUE+4Bh	;@0F690
 @@L0F693:	mov	ax, dx	;@0F693
 	call	L00877	;@0F695
 	je	@@L0F6EC	;@0F698
@@ -19540,13 +19548,13 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	shl	di, 1	;@0F7F7
 	jmp	word ptr [di+2114h]	;@0F7F9
 @@L0F7FD:	add	si, 2	;@0F7FD
-	jmp	near ptr L0AF7E+4Bh	;@0F800
+	jmp	near ptr RECORD_INIT_VALUE+4Bh	;@0F800
 @@L0F803:	and	ah, ah	;@0F803
 	je	@@L0F812	;@0F805
 	call	IS_RECORD_OR_STRUC	;@0F807
 	jne	@@L0F812	;@0F80A
 	add	si, 2	;@0F80C
-	jmp	near ptr L0AF7E+4Dh	;@0F80F
+	jmp	near ptr RECORD_INIT_VALUE+4Dh	;@0F80F
 @@L0F812:	call	DIRECTIVE_START	;@0F812
 	jne	@@L0F828	;@0F815
 	mov	es, dx	;@0F817
