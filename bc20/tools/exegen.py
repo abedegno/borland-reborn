@@ -674,6 +674,9 @@ else:
                 mysegs = set(MODS[k][1])
                 rs = [r for r in refs.get(c, ()) if segof(r) and segof(r)[0] in mysegs]
                 if rs and not any(B(r)[0] in (0x9a, 0xea) or r in RELOCS or (r - 2) in RELOCS for r in rs): typ = 'near'
+                # (near too when this module also calls or jumps to it near: its far calls are
+                # written `call far ptr`, which a near extern allows)
+                elif any(B(r)[0] in (0xE8, 0xE9, 0xEB) or 0x70 <= B(r)[0] <= 0x7F for r in rs): typ = 'near'
             if c in SEGSTART: typ = 'byte'
             head.append('\textrn\t%s:%s' % (lab[c], typ))
         has_start = [any(l.startswith('start:') for l in b[0]) for b in bodies]

@@ -172,31 +172,31 @@
 	extrn	FAR_WRITE_OPERAND_TEXT:far
 	extrn	FAR_RESET_OPERANDS:far
 	extrn	TYPE_SIZE:near
-	extrn	SYMBOL_LENGTH:far
-	extrn	MARK_PUBLIC:far
+	extrn	SYMBOL_LENGTH:near
+	extrn	MARK_PUBLIC:near
 	extrn	MARK_REFERENCED:near
 	extrn	FOR_EACH_PUBLIC:near
 	extrn	XREF_WRITE_FAILED:near
-	extrn	FOR_EACH_REFERENCED:far
-	extrn	FOR_EACH_UNDEFINED:far
+	extrn	FOR_EACH_REFERENCED:near
+	extrn	FOR_EACH_UNDEFINED:near
 	extrn	FIND_SYMBOL_OR_NUMBER:near
 	extrn	ADD_SYMBOL_KIND_0B:near
 	extrn	FIND_OR_ADD_SYMBOL:near
 	extrn	LOAD_KEYWORDS:near
 	extrn	FIND_KEYWORDS:near
-	extrn	SYMBOL_NAME:far
+	extrn	SYMBOL_NAME:near
 	extrn	SYMBOL_KIND:near
 	extrn	DEBUG_TYPE:near
 	extrn	DEBUG_TYPE_FAR_1:near
 	extrn	DEBUG_TYPE_FAR_2:near
 	extrn	DEBUG_TYPE_FAR_3:near
 	extrn	DEBUG_TYPE_FAR_4:near
-	extrn	NOTE_UNDEFINED_REF:far
+	extrn	NOTE_UNDEFINED_REF:near
 	extrn	NOT_A_NAME:near
 	extrn	NOT_A_NAME_2:near
 	extrn	NAME_SYMBOL:near
 	extrn	SYMBOL_IS_GLOBAL:near
-	extrn	SEGMENT_USED:far
+	extrn	SEGMENT_USED:near
 	extrn	SEGMENT_BYTE_ALIGNED:near
 	extrn	SEGMENT_WORD_ALIGNED:near
 	extrn	SEGMENT_DWORD_ALIGNED:near
@@ -206,7 +206,7 @@
 	extrn	IS_SEGMENT:near
 	extrn	IS_ADDRESS_SYMBOL:near
 	extrn	IS_ADDRESS_SYMBOL_1:near
-	extrn	HAS_DATA_LIST:far
+	extrn	HAS_DATA_LIST:near
 	extrn	SYMBOL_REDEFINABLE:near
 	extrn	IS_REGISTER_SYMBOL:near
 	extrn	IS_RECORD:near
@@ -215,7 +215,7 @@
 	extrn	IS_RECORD_OR_STRUC:near
 	extrn	IS_MACRO_WITH_BODY:near
 	extrn	MAKE_GLOBAL:near
-	extrn	CHECK_MACRO_NAME:far
+	extrn	CHECK_MACRO_NAME:near
 	extrn	NEW_REPEAT_BLOCK:near
 	extrn	NEW_REPEAT_BLOCK_1:near
 	extrn	DEFINE_MACRO_SYMBOL:near
@@ -223,18 +223,18 @@
 	extrn	ADD_MACRO_ARG:near
 	extrn	ADD_MACRO_LOCAL:near
 	extrn	MACRO_STORE_LINE:near
-	extrn	CHECK_STRUC_MEMBER_NAME:far
+	extrn	CHECK_STRUC_MEMBER_NAME:near
 	extrn	DEFINE_STRUC_MEMBER:near
-	extrn	CHECK_FIELD_NAME:far
+	extrn	CHECK_FIELD_NAME:near
 	extrn	DEFINE_RECORD_FIELD_2:near
-	extrn	CHECK_RECORD_NAME:far
+	extrn	CHECK_RECORD_NAME:near
 	extrn	DEFINE_RECORD_SYMBOL_2:near
 	extrn	SET_RECORD_WIDTH:near
-	extrn	RECORD_DEFAULT_VALUE:far
+	extrn	RECORD_DEFAULT_VALUE:near
 	extrn	STRUC_DEFAULT_INFO:near
-	extrn	CHECK_STRUC_NAME:far
+	extrn	CHECK_STRUC_NAME:near
 	extrn	STRUC_TYPE_ITEM:near
-	extrn	STRUC_TYPE_INDEX:far
+	extrn	STRUC_TYPE_INDEX:near
 	extrn	ADD_RECORD_FIELD:near
 	extrn	ADD_STRUC_MEMBER:near
 	extrn	CHECK_KIND_0F_NAME:near
@@ -245,22 +245,22 @@
 	extrn	DEFINE_HERE:near
 	extrn	SET_SYMBOL_TYPE:near
 	extrn	LABEL_LOCATION:near
-	extrn	CHECK_GROUP_NAME:far
+	extrn	CHECK_GROUP_NAME:near
 	extrn	DEFINE_GROUP_SYMBOL:near
-	extrn	CHECK_SEGMENT_NAME:far
+	extrn	CHECK_SEGMENT_NAME:near
 	extrn	DEFINE_SEGMENT:near
 	extrn	ADD_TO_GROUP:near
-	extrn	SEGMENT_FRAME_SYMBOL:far
-	extrn	OUTERMOST_SEGMENT:far
-	extrn	SEGMENT_FIELDS:far
+	extrn	SEGMENT_FRAME_SYMBOL:near
+	extrn	OUTERMOST_SEGMENT:near
+	extrn	SEGMENT_FIELDS:near
 	extrn	CHECK_EXTERN_NAME:near
 	extrn	DEFINE_EXTERN_SYMBOL:near
 	extrn	CHECK_ALIAS_NAME:near
 	extrn	CHECK_ALIAS_NAME_1:near
-	extrn	CHECK_TEXT_NAME:far
+	extrn	CHECK_TEXT_NAME:near
 	extrn	CHECK_TEXT_NAME_1:near
 	extrn	CHECK_TEXT_NAME_2:near
-	extrn	SYMBOL_CURRENT_VALUE:far
+	extrn	SYMBOL_CURRENT_VALUE:near
 	extrn	TOKENS_RESET:near
 	extrn	MAKE_NUMBERED_NAME:near
 	extrn	REST_OF_LINE:near
@@ -283,14 +283,14 @@
 	extrn	SET_SOURCE_LINE:near
 	extrn	READ_SOURCE_LINE:near
 	extrn	TOKENIZE_REST:near
-	extrn	NEXT_TOKEN:far
+	extrn	NEXT_TOKEN:near
 	extrn	FAR_CHECK_OPEN_BLOCKS:far
 	extrn	FAR_NOTE_DEPENDENCY:far
 	extrn	FAR_SYMBOL_NAME_2:far
 	extrn	ERROR_REPORT:near
 	extrn	FAR_MUL_32_RESULT:far
 	extrn	STRUCTURE_SIZE:near
-	extrn	FOR_EACH_MEMBER:far
+	extrn	FOR_EACH_MEMBER:near
 	extrn	FAR_MUL_32_RESULT_2:far
 	extrn	EMIT_INIT:near
 	extrn	FREE_PENDING_LISTS:near
@@ -316,7 +316,7 @@
 	extrn	END_DATA_STRUCTURE:near
 	extrn	NOTE_DOSSEG:near
 	extrn	NOTE_INCLUDELIB:near
-	extrn	QDEBUG_DATA_FIXUP:far
+	extrn	QDEBUG_DATA_FIXUP:near
 	extrn	QDEBUG_DATA_ENTRY:near
 	extrn	NOTE_QDEBUG_FILE:near
 	extrn	NOTE_QDEBUG_FILE_1:near
@@ -340,13 +340,13 @@
 	extrn	EMIT_BYTES:near
 	extrn	EMIT_LONG_VALUE:near
 	extrn	RESERVE_BYTES:near
-	extrn	PASS_LIST_INIT:far
+	extrn	PASS_LIST_INIT:near
 	extrn	RECLAIM_PASS_BLOCK:near
 	extrn	PASS_NOTE_LINE:near
 	extrn	PASS_REPLAY_LIST:near
 	extrn	PASS_RUN:near
 	extrn	PASS_RUN_2:near
-	extrn	HOOK_DIVIDE:far
+	extrn	HOOK_DIVIDE:near
 	extrn	UNHOOK_DIVIDE:near
 	extrn	NUMBER_VALUE_BUFFER:near
 	extrn	NUMBER_VALUE:near
@@ -465,18 +465,18 @@
 SEG1	segment byte public 'CODE'
 	assume	cs:SEG1
 FPU_INTEGER_LOAD_STORE_1:	push	ss	;@08000
-	db	0E8h, 20h, 1Ch	; call ERROR_IMMEDIATE	;@08001
+	call	ERROR_IMMEDIATE	;@08001
 	cmp	byte ptr es:[bp], 4	;@08004
 	jne	@@1	;@08009
 	mov	ch, 0DBh	;@0800B
-	db	0E8h, 0C9h, 12h	; call EMIT_FPU_SIZED	;@0800D
+	call	EMIT_FPU_SIZED	;@0800D
 	jmp	FLUSH_EMITTED	;@08010
 @@1:	mov	cl, ch	;@08013
 	mov	ch, 0DBh	;@08015
-	db	0E8h, 0BFh, 12h	; call EMIT_FPU_SIZED	;@08017
+	call	EMIT_FPU_SIZED	;@08017
 	jmp	FLUSH_EMITTED	;@0801A
-FPU_INTEGER_OPERAND:	db	0E8h, 0A9h, 13h	; call START_ONE_OPERAND	;@0801D
-	db	0E8h, 0D6h, 14h	; call WARN_NEEDS_BRACKETS	;@08020
+FPU_INTEGER_OPERAND:	call	START_ONE_OPERAND	;@0801D
+	call	WARN_NEEDS_BRACKETS	;@08020
 	call	NEED_WORD_OR_DWORD	;@08023
 	call	ERROR_IMMEDIATE	;@08026
 	call	EMIT_FPU_SIZED	;@08029
@@ -488,7 +488,7 @@ FPU_NO_OPERANDS_BODY:	call	CLEAR_EMITTED	;@0802F
 	test	word ptr ds:[517Ch], 40h	;@08032
 	je	@@1	;@08038
 	mov	di, 5674h	;@0803A
-	db	0E8h, 10h, 29h	; call EMULATOR_FIXUP	;@0803D
+	call	EMULATOR_FIXUP	;@0803D
 	jmp	short @@2	;@08040
 @@1:	cmp	ch, 0DBh	;@08042
 	je	@@2	;@08045
@@ -577,11 +577,11 @@ ENC_LOOP_BODY:	call	START_ONE_OPERAND	;@08116
 	jmp	short ENC_LOOP_32_BODY_1	;@0811C
 ENC_LOOP_16_BODY:	call	START_ONE_OPERAND	;@0811E
 	call	NEED_CODE_TARGET	;@08121
-	db	0E8h, 2, 22h	; call EMIT_ADSIZE_16	;@08124
+	call	EMIT_ADSIZE_16	;@08124
 	jmp	short ENC_LOOP_32_BODY_1	;@08127
 ENC_LOOP_32_BODY:	call	START_ONE_OPERAND	;@08129
 	call	NEED_CODE_TARGET	;@0812C
-	db	0E8h, 9, 22h	; call EMIT_ADSIZE_32	;@0812F
+	call	EMIT_ADSIZE_32	;@0812F
 ENC_LOOP_32_BODY_1:	test	word ptr ds:[517Ch], 1	;@08132
 	je	@@2	;@08138
 	mov	al, byte ptr es:[bp]	;@0813A
@@ -597,13 +597,13 @@ ENC_LOOP_32_BODY_1:	test	word ptr ds:[517Ch], 1	;@08132
 	call	EMIT_BYTE	;@08152
 	mov	al, 0EBh	;@08155
 	call	EMIT_BYTE	;@08157
-	db	0E8h, 26h, 21h	; call OPERAND_ADDRESS_SIZE	;@0815A
+	call	OPERAND_ADDRESS_SIZE	;@0815A
 	add	al, 3	;@0815D
 	call	EMIT_BYTE	;@0815F
 	mov	cl, 0EAh	;@08162
 	call	EMIT_FAR_DIRECT	;@08164
 	jmp	FLUSH_EMITTED	;@08167
-@@1:	db	0E8h, 54h, 20h	; call JUMP_TARGET_HERE	;@0816A
+@@1:	call	JUMP_TARGET_HERE	;@0816A
 	jae	@@2	;@0816D
 	mov	al, cl	;@0816F
 	call	EMIT_BYTE	;@08171
@@ -611,7 +611,7 @@ ENC_LOOP_32_BODY_1:	test	word ptr ds:[517Ch], 1	;@08132
 	call	EMIT_BYTE	;@08176
 	mov	al, 0EBh	;@08179
 	call	EMIT_BYTE	;@0817B
-	db	0E8h, 2, 21h	; call OPERAND_ADDRESS_SIZE	;@0817E
+	call	OPERAND_ADDRESS_SIZE	;@0817E
 	inc	al	;@08181
 	call	EMIT_BYTE	;@08183
 	mov	cl, 0E9h	;@08186
@@ -746,7 +746,7 @@ ENC_IN_OUT:	call	START_TWO_OPERANDS	;@0829E
 	call	EMIT_OPERAND_SIZE	;@082F5
 	call	EMIT_SIZED_OPCODE	;@082F8
 	les	bp, dword ptr ds:[55F6h]	;@082FB
-	db	0E8h, 98h, 22h	; call EMIT_IMM8	;@082FF
+	call	EMIT_IMM8	;@082FF
 	jmp	FLUSH_EMITTED	;@08302
 @@2:	mov	ax, 64h	;@08305
 	jmp	short @@4	;@08308
@@ -860,7 +860,7 @@ ENC_LEA:	call	START_TWO_OPERANDS	;@083E7
 	shr	al, cl	;@08447
 	or	al, 0B8h	;@08449
 	call	EMIT_BYTE	;@0844B
-	db	0E8h, 55h, 21h	; call CHECK_INDEXING	;@0844E
+	call	CHECK_INDEXING	;@0844E
 	jmp	FLUSH_EMITTED	;@08451
 
 ; RET_OPERAND: RET's optional pop count.
@@ -872,7 +872,7 @@ RET_OPERAND:	call	START_ONE_OPERAND	;@08454
 	jae	@@1	;@08462
 	mov	al, cl	;@08464
 	call	EMIT_BYTE	;@08466
-	db	0E8h, 50h, 21h	; call EMIT_IMM16	;@08469
+	call	EMIT_IMM16	;@08469
 	jmp	FLUSH_EMITTED	;@0846C
 @@1:	mov	al, cl	;@0846F
 	or	al, 1	;@08471
@@ -885,7 +885,7 @@ ENC_ASCII_ADJUST_BODY:	call	START_ONE_OPERAND	;@08479
 	call	BYTE_VALUE	;@0847F
 	mov	al, cl	;@08482
 	call	EMIT_BYTE	;@08484
-	db	0E8h, 10h, 21h	; call EMIT_IMM8	;@08487
+	call	EMIT_IMM8	;@08487
 	jmp	FLUSH_EMITTED	;@0848A
 
 ; ENC_ONE_OPERAND_BODY: the body of ENC_ONE_OPERAND.
@@ -2100,7 +2100,7 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[517Eh]	;@09253
 	mov	ax, word ptr ds:[565Ch]	;@09260
 	call	far ptr HANDLE_ADDRESS	;@09263
 	push	cx	;@09268
-	db	0E8h, 18h, 88h	; call SYMBOL_CURRENT_VALUE	;@09269
+	call	SYMBOL_CURRENT_VALUE	;@09269
 	db	59h	; pop cx	;@0926C
 	call	far ptr HANDLE_ADDRESS	;@0926D
 	cmp	word ptr es:[bp+6], 0	;@09272
@@ -2119,12 +2119,12 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[517Eh]	;@09253
 	push	es	;@09294
 	push	bp	;@09295
 	call	far ptr HANDLE_ADDRESS	;@09296
-	db	0E8h, 0BBh, 83h	; call OUTERMOST_SEGMENT	;@0929B
-	db	0E8h, 9Fh, 83h	; call SEGMENT_FRAME_SYMBOL	;@0929E
+	call	OUTERMOST_SEGMENT	;@0929B
+	call	SEGMENT_FRAME_SYMBOL	;@0929E
 	xchg	ax, dx	;@092A1
 	call	far ptr HANDLE_ADDRESS	;@092A2
-	db	0E8h, 0AFh, 83h	; call OUTERMOST_SEGMENT	;@092A7
-	db	0E8h, 93h, 83h	; call SEGMENT_FRAME_SYMBOL	;@092AA
+	call	OUTERMOST_SEGMENT	;@092A7
+	call	SEGMENT_FRAME_SYMBOL	;@092AA
 	pop	bp	;@092AD
 	pop	es	;@092AE
 	cmp	ax, dx	;@092AF
@@ -2165,7 +2165,7 @@ EMIT_FPU_OPCODE:	test	word ptr ds:[517Ch], 40h	;@092E3
 	and	di, di	;@09305
 	je	@@1	;@09307
 	push	bx	;@09309
-	db	0E8h, 43h, 16h	; call EMULATOR_FIXUP	;@0930A
+	call	EMULATOR_FIXUP	;@0930A
 	pop	bx	;@0930D
 @@1:	push	bx	;@0930E
 	mov	al, 9Bh	;@0930F
@@ -2175,7 +2175,7 @@ EMIT_FPU_OPCODE:	test	word ptr ds:[517Ch], 40h	;@092E3
 	and	di, di	;@09319
 	je	@@2	;@0931B
 	push	bx	;@0931D
-	db	0E8h, 2Fh, 16h	; call EMULATOR_FIXUP	;@0931E
+	call	EMULATOR_FIXUP	;@0931E
 	pop	bx	;@09321
 @@2:	mov	al, bl	;@09322
 	shr	al, 1	;@09324
@@ -2187,7 +2187,7 @@ EMIT_FPU_OPCODE:	test	word ptr ds:[517Ch], 40h	;@092E3
 	call	EMIT_BYTE	;@09332
 	jmp	EMIT_10_BYTES_1	;@09335
 @@3:	mov	di, 5674h	;@09338
-	db	0E8h, 12h, 16h	; call EMULATOR_FIXUP	;@0933B
+	call	EMULATOR_FIXUP	;@0933B
 	mov	al, 9Bh	;@0933E
 	call	EMIT_BYTE	;@09340
 	call	EMIT_ADSIZE	;@09343
@@ -2248,7 +2248,7 @@ START_ONE_OPERAND:	mov	byte ptr ds:[55FAh], 0	;@093C9
 	call	CLEAR_EMITTED	;@093D6
 	les	bp, dword ptr ds:[55EEh]	;@093D9
 	push	cx	;@093DD
-	db	0E8h, 53h, 17h	; call RESOLVE_OPERAND	;@093DE
+	call	RESOLVE_OPERAND	;@093DE
 	pop	cx	;@093E1
 	ret	;@093E2
 START_TWO_OPERANDS:	mov	byte ptr ds:[55FAh], 0	;@093E3
@@ -2259,9 +2259,9 @@ START_TWO_OPERANDS:	mov	byte ptr ds:[55FAh], 0	;@093E3
 	call	CLEAR_EMITTED	;@093F7
 	les	bp, dword ptr ds:[55EEh]	;@093FA
 	push	cx	;@093FE
-	db	0E8h, 32h, 17h	; call RESOLVE_OPERAND	;@093FF
+	call	RESOLVE_OPERAND	;@093FF
 	les	bp, dword ptr ds:[55F6h]	;@09402
-	db	0E8h, 2Bh, 17h	; call RESOLVE_OPERAND	;@09406
+	call	RESOLVE_OPERAND	;@09406
 	pop	cx	;@09409
 	ret	;@0940A
 START_THREE_OPERANDS:	mov	byte ptr ds:[55FAh], 0	;@0940B
@@ -3350,7 +3350,7 @@ CHECK_CS_ASSUME:	push	cx	;@09FE2
 	push	bp	;@09FE4
 	mov	ax, word ptr ds:[565Ch]	;@09FE5
 	call	far ptr HANDLE_ADDRESS	;@09FE8
-	db	0E8h, 94h, 7Ah	; call SYMBOL_CURRENT_VALUE	;@09FED
+	call	SYMBOL_CURRENT_VALUE	;@09FED
 	db	9Ah, 60h, 2	;@09FF0
 	dw	SEG2
 	mov	bx, word ptr es:[bp+6]	;@09FF5
@@ -3487,7 +3487,7 @@ JUMP_WITHIN_SEGMENT:	test	word ptr ds:[517Ch], 20h	;@0A140
 	push	cx	;@0A163
 	mov	ax, word ptr ds:[565Ch]	;@0A164
 	call	far ptr HANDLE_ADDRESS	;@0A167
-	db	0E8h, 15h, 79h	; call SYMBOL_CURRENT_VALUE	;@0A16C
+	call	SYMBOL_CURRENT_VALUE	;@0A16C
 	db	9Ah, 60h, 2	;@0A16F
 	dw	SEG2
 	mov	ax, word ptr es:[bp+1Ah]	;@0A174
@@ -3514,12 +3514,12 @@ JUMP_WITHIN_SEGMENT:	test	word ptr ds:[517Ch], 20h	;@0A140
 	push	es	;@0A1A1
 	push	bp	;@0A1A2
 	call	far ptr HANDLE_ADDRESS	;@0A1A3
-	db	0E8h, 0AEh, 74h	; call OUTERMOST_SEGMENT	;@0A1A8
-	db	0E8h, 92h, 74h	; call SEGMENT_FRAME_SYMBOL	;@0A1AB
+	call	OUTERMOST_SEGMENT	;@0A1A8
+	call	SEGMENT_FRAME_SYMBOL	;@0A1AB
 	xchg	ax, dx	;@0A1AE
 	call	far ptr HANDLE_ADDRESS	;@0A1AF
-	db	0E8h, 0A2h, 74h	; call OUTERMOST_SEGMENT	;@0A1B4
-	db	0E8h, 86h, 74h	; call SEGMENT_FRAME_SYMBOL	;@0A1B7
+	call	OUTERMOST_SEGMENT	;@0A1B4
+	call	SEGMENT_FRAME_SYMBOL	;@0A1B7
 	pop	bp	;@0A1BA
 	pop	es	;@0A1BB
 	cmp	ax, dx	;@0A1BC
@@ -3764,7 +3764,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	push	bp	;@0A401
 	mov	ax, bx	;@0A402
 	call	far ptr HANDLE_ADDRESS	;@0A404
-	db	0E8h, 78h, 76h	; call SYMBOL_CURRENT_VALUE	;@0A409
+	call	SYMBOL_CURRENT_VALUE	;@0A409
 	db	9Ah, 60h, 2	;@0A40C
 	dw	SEG2
 	cmp	word ptr es:[bp+6], 0	;@0A411
@@ -3786,7 +3786,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	push	es	;@0A43C
 	push	bp	;@0A43D
 	call	far ptr HANDLE_ADDRESS	;@0A43E
-	db	0E8h, 3Eh, 76h	; call SYMBOL_CURRENT_VALUE	;@0A443
+	call	SYMBOL_CURRENT_VALUE	;@0A443
 	db	8Bh, 0F8h	; mov di, ax	;@0A446
 	call	far ptr HANDLE_ADDRESS	;@0A448
 	mov	bx, word ptr es:[bp+6]	;@0A44D
@@ -3814,7 +3814,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	push	es	;@0A483
 	push	bp	;@0A484
 	call	far ptr HANDLE_ADDRESS	;@0A485
-	db	0E8h, 0F7h, 75h	; call SYMBOL_CURRENT_VALUE	;@0A48A
+	call	SYMBOL_CURRENT_VALUE	;@0A48A
 	db	50h	; push ax	;@0A48D
 	call	far ptr ADDRESS_HANDLE	;@0A48E
 	mov	di, ax	;@0A493
@@ -3871,7 +3871,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	push	es	;@0A511
 	push	bp	;@0A512
 	call	far ptr HANDLE_ADDRESS	;@0A513
-	db	0E8h, 69h, 75h	; call SYMBOL_CURRENT_VALUE	;@0A518
+	call	SYMBOL_CURRENT_VALUE	;@0A518
 	db	9Ah, 60h, 2	;@0A51B
 	dw	SEG2
 	mov	bx, word ptr es:[bp+6]	;@0A520
@@ -4248,7 +4248,7 @@ OVERRIDE_DEFAULT_SEGMENT:	push	di	;@0A8AA
 	push	es	;@0A8E5
 	push	bp	;@0A8E6
 	call	far ptr HANDLE_ADDRESS	;@0A8E7
-	db	0E8h, 6Ah, 6Dh	; call OUTERMOST_SEGMENT	;@0A8EC
+	call	OUTERMOST_SEGMENT	;@0A8EC
 	db	5Dh	; pop bp	;@0A8EF
 	pop	es	;@0A8F0
 	cmp	ax, word ptr [di+1Ah]	;@0A8F1
@@ -4256,7 +4256,7 @@ OVERRIDE_DEFAULT_SEGMENT:	push	di	;@0A8AA
 	push	es	;@0A8F6
 	push	bp	;@0A8F7
 	call	far ptr HANDLE_ADDRESS	;@0A8F8
-	db	0E8h, 40h, 6Dh	; call SEGMENT_FRAME_SYMBOL	;@0A8FD
+	call	SEGMENT_FRAME_SYMBOL	;@0A8FD
 	db	5Dh	; pop bp	;@0A900
 	pop	es	;@0A901
 	cmp	ax, word ptr [di+1Ah]	;@0A902
@@ -4269,7 +4269,7 @@ OVERRIDE_DEFAULT_SEGMENT:	push	di	;@0A8AA
 	push	es	;@0A91B
 	push	bp	;@0A91C
 	call	far ptr HANDLE_ADDRESS	;@0A91D
-	db	0E8h, 1Bh, 6Dh	; call SEGMENT_FRAME_SYMBOL	;@0A922
+	call	SEGMENT_FRAME_SYMBOL	;@0A922
 	db	5Dh	; pop bp	;@0A925
 	pop	es	;@0A926
 	cmp	ax, word ptr es:[bp+18h]	;@0A927
@@ -4301,7 +4301,7 @@ EMULATOR_FIXUP:	mov	ax, word ptr [di+2Ah]	;@0A950
 	push	di	;@0A95B
 	mov	ax, word ptr [di]	;@0A95C
 	call	far ptr HANDLE_ADDRESS	;@0A95E
-	db	0E8h, 6Bh, 5Bh	; call SYMBOL_NAME	;@0A963
+	call	SYMBOL_NAME	;@0A963
 	db	9Ah, 0F5h, 3	;@0A966
 	dw	SEG2
 	xor	bp, bp	;@0A96B
@@ -4382,7 +4382,7 @@ OPERAND_FRAME:	test	byte ptr es:[bp+4], 4	;@0A9EE
 	push	es	;@0AA14
 	push	bp	;@0AA15
 	call	far ptr HANDLE_ADDRESS	;@0AA16
-	db	0E8h, 3Bh, 6Ch	; call OUTERMOST_SEGMENT	;@0AA1B
+	call	OUTERMOST_SEGMENT	;@0AA1B
 	db	5Dh	; pop bp	;@0AA1E
 	pop	es	;@0AA1F
 	cmp	ax, bx	;@0AA20
@@ -4390,7 +4390,7 @@ OPERAND_FRAME:	test	byte ptr es:[bp+4], 4	;@0A9EE
 	push	es	;@0AA24
 	push	bp	;@0AA25
 	call	far ptr HANDLE_ADDRESS	;@0AA26
-	db	0E8h, 12h, 6Ch	; call SEGMENT_FRAME_SYMBOL	;@0AA2B
+	call	SEGMENT_FRAME_SYMBOL	;@0AA2B
 	db	5Dh	; pop bp	;@0AA2E
 	pop	es	;@0AA2F
 	cmp	ax, bx	;@0AA30
@@ -4495,7 +4495,7 @@ RESOLVE_OPERAND:	test	byte ptr es:[bp+4], 1	;@0AB34
 	mov	ax, word ptr es:[bp+8]	;@0AB45
 	call	far ptr HANDLE_ADDRESS	;@0AB49
 	pop	ax	;@0AB4E
-	db	0E8h, 7Fh, 59h	; call SYMBOL_NAME	;@0AB4F
+	call	SYMBOL_NAME	;@0AB4F
 	call	NUMBER_VALUE_BUFFER	;@0AB52
 	pop	bp	;@0AB55
 	pop	es	;@0AB56
@@ -4514,13 +4514,13 @@ RESOLVE_OPERAND:	test	byte ptr es:[bp+4], 1	;@0AB34
 ; with carry (the stack restored from [38BCh]) instead of being reported.
 TRY_EXPRESSION:	mov	byte ptr ds:[38CBh], 0FFh	;@0AB78
 	push	si	;@0AB7D
-	db	0E8h, 2Ah, 0	; call @@2	;@0AB7E
+	call	@@2	;@0AB7E
 	jb	@@1	;@0AB81
 	jne	@@1	;@0AB83
 	call	RESOLVE_OPERAND_KIND	;@0AB85
 	jb	@@1	;@0AB88
 	jne	@@1	;@0AB8A
-	db	0E8h, 95h, 7Dh	; call NEXT_TOKEN	;@0AB8C
+	call	NEXT_TOKEN	;@0AB8C
 	je	@@1	;@0AB8F
 	mov	byte ptr ds:[38CBh], 0	;@0AB91
 	call	NOTE_UNDEFINED_IF_SYMBOL	;@0AB96
@@ -4534,10 +4534,10 @@ TRY_EXPRESSION:	mov	byte ptr ds:[38CBh], 0FFh	;@0AB78
 	dec	al	;@0ABA8
 	ret	;@0ABAA
 @@2:	mov	word ptr ds:[38AEh], sp	;@0ABAB
-	db	0E9h, 43h, 5	; jmp PARSE_EXPR_MASM	;@0ABAF
+	jmp	PARSE_EXPR_MASM	;@0ABAF
 PARSE_OPERAND_2:	test	word ptr ds:[517Ch], 1000h	;@0ABB2
 	jne	PARSE_EXPR_IDEAL	;@0ABB8
-	db	0E8h, 38h, 5	; call PARSE_EXPR_MASM	;@0ABBA
+	call	PARSE_EXPR_MASM	;@0ABBA
 	jne	PARSE_OPERAND_1	;@0ABBD
 	jmp	NOTE_UNDEFINED_IF_SYMBOL_4	;@0ABBF
 
@@ -4545,18 +4545,18 @@ PARSE_OPERAND_2:	test	word ptr ds:[517Ch], 1000h	;@0ABB2
 ; Ideal's or MASM's rules, PARSE_EXPR_IDEAL or PARSE_EXPR_MASM), then made an operand.
 PARSE_OPERAND:	test	word ptr ds:[517Ch], 1000h	;@0ABC2
 	jne	PARSE_EXPR_IDEAL	;@0ABC8
-	db	0E8h, 28h, 5	; call PARSE_EXPR_MASM	;@0ABCA
+	call	PARSE_EXPR_MASM	;@0ABCA
 	jne	PARSE_OPERAND_1	;@0ABCD
 	jmp	NOTE_UNDEFINED_IF_SYMBOL_3	;@0ABCF
 PARSE_OPERAND_1:	ret	;@0ABD2
-PARSE_EXPR_IDEAL:	db	0E8h, 4Eh, 7Dh	; call NEXT_TOKEN	;@0ABD3
+PARSE_EXPR_IDEAL:	call	NEXT_TOKEN	;@0ABD3
 	jne	@@9	;@0ABD6
 	and	ah, ah	;@0ABD8
 	je	@@3	;@0ABDA
 	add	si, 2	;@0ABDC
 	push	ax	;@0ABDF
 	push	dx	;@0ABE0
-	db	0E8h, 40h, 7Dh	; call NEXT_TOKEN	;@0ABE1
+	call	NEXT_TOKEN	;@0ABE1
 	jne	@@1	;@0ABE4
 	cmp	ax, word ptr ds:[585Eh]	;@0ABE6
 	je	@@1	;@0ABEA
@@ -4567,7 +4567,7 @@ PARSE_EXPR_IDEAL:	db	0E8h, 4Eh, 7Dh	; call NEXT_TOKEN	;@0ABD3
 @@1:	sub	si, 2	;@0ABF8
 	pop	dx	;@0ABFB
 	pop	ax	;@0ABFC
-	db	0E9h, 0FDh, 3	; jmp EXPR_TERM	;@0ABFD
+	jmp	EXPR_TERM	;@0ABFD
 @@2:	sub	si, 2	;@0AC00
 	pop	dx	;@0AC03
 	pop	ax	;@0AC04
@@ -4577,21 +4577,21 @@ PARSE_EXPR_IDEAL:	db	0E8h, 4Eh, 7Dh	; call NEXT_TOKEN	;@0ABD3
 	je	@@5	;@0AC11
 	cmp	ax, word ptr ds:[588Eh]	;@0AC13
 	je	@@7	;@0AC17
-@@4:	db	0E8h, 0A9h, 0	; call EXPR_TYPE_PREFIX	;@0AC19
+@@4:	call	EXPR_TYPE_PREFIX	;@0AC19
 	je	@@10	;@0AC1C
-	db	0E9h, 0F8h, 0	; jmp EXPR_DOT_CHAIN	;@0AC1E
+	jmp	EXPR_DOT_CHAIN	;@0AC1E
 @@5:	add	si, 2	;@0AC21
 	call	PARSE_EXPR_IDEAL	;@0AC24
 	je	@@6	;@0AC27
-	db	0E8h, 52h, 7	; call ERROR_NEED_EXPRESSION	;@0AC29
+	call	ERROR_NEED_EXPRESSION	;@0AC29
 @@6:	jmp	MAKE_MEMORY_OPERAND_1	;@0AC2C
 @@7:	add	si, 2	;@0AC2F
 	call	PARSE_EXPR_IDEAL	;@0AC32
 	je	@@8	;@0AC35
-	db	0E8h, 44h, 7	; call ERROR_NEED_EXPRESSION	;@0AC37
+	call	ERROR_NEED_EXPRESSION	;@0AC37
 @@8:	jmp	MAKE_MEMORY_OPERAND_2	;@0AC3A
 @@9:	ret	;@0AC3D
-@@10:	db	0E8h, 0E3h, 7Ch	; call NEXT_TOKEN	;@0AC3E
+@@10:	call	NEXT_TOKEN	;@0AC3E
 	jne	@@11	;@0AC41
 	cmp	ax, word ptr ds:[586Ah]	;@0AC43
 	jne	@@13	;@0AC47
@@ -4602,7 +4602,7 @@ PARSE_EXPR_IDEAL:	db	0E8h, 4Eh, 7Dh	; call NEXT_TOKEN	;@0ABD3
 	pop	di	;@0AC51
 	pop	ax	;@0AC52
 	je	@@12	;@0AC53
-	db	0E8h, 34h, 7	; call ERROR_NEED_POINTER_EXPR	;@0AC55
+	call	ERROR_NEED_POINTER_EXPR	;@0AC55
 @@12:	jmp	OPERAND_TYPE_KIND_2	;@0AC58
 @@13:	cmp	ax, word ptr ds:[58B6h]	;@0AC5B
 	jne	@@15	;@0AC5F
@@ -4613,7 +4613,7 @@ PARSE_EXPR_IDEAL:	db	0E8h, 4Eh, 7Dh	; call NEXT_TOKEN	;@0ABD3
 	pop	di	;@0AC69
 	pop	ax	;@0AC6A
 	je	@@14	;@0AC6B
-	db	0E8h, 1Ch, 7	; call ERROR_NEED_POINTER_EXPR	;@0AC6D
+	call	ERROR_NEED_POINTER_EXPR	;@0AC6D
 @@14:	jmp	OPERAND_TYPE_KIND_4	;@0AC70
 @@15:	cmp	ax, word ptr ds:[58B8h]	;@0AC73
 	jne	@@11	;@0AC77
@@ -4624,11 +4624,11 @@ PARSE_EXPR_IDEAL:	db	0E8h, 4Eh, 7Dh	; call NEXT_TOKEN	;@0ABD3
 	pop	di	;@0AC81
 	pop	ax	;@0AC82
 	je	@@16	;@0AC83
-	db	0E8h, 4, 7	; call ERROR_NEED_POINTER_EXPR	;@0AC85
+	call	ERROR_NEED_POINTER_EXPR	;@0AC85
 @@16:	jmp	OPERAND_TYPE_KIND_5	;@0AC88
 
 ; PARSE_ST: a coprocessor stack operand: ST or ST(i).
-PARSE_ST:	db	0E8h, 96h, 7Ch	; call NEXT_TOKEN	;@0AC8B
+PARSE_ST:	call	NEXT_TOKEN	;@0AC8B
 	jne	@@1	;@0AC8E
 	cmp	ax, word ptr ds:[5866h]	;@0AC90
 	jne	@@1	;@0AC94
@@ -4641,7 +4641,7 @@ PARSE_ST:	db	0E8h, 96h, 7Ch	; call NEXT_TOKEN	;@0AC8B
 	ret	;@0ACA4
 
 ; TYPE_OR_NAME: a type prefix, or a name as a structure type.
-TYPE_OR_NAME:	db	0E8h, 7Ch, 7Ch	; call NEXT_TOKEN	;@0ACA5
+TYPE_OR_NAME:	call	NEXT_TOKEN	;@0ACA5
 	jne	TYPE_OR_NAME_1	;@0ACA8
 	call	EXPR_TYPE_PREFIX	;@0ACAA
 	jne	@@1	;@0ACAD
@@ -4653,7 +4653,7 @@ TYPE_OR_NAME:	db	0E8h, 7Ch, 7Ch	; call NEXT_TOKEN	;@0ACA5
 @@2:	xor	al, al	;@0ACBB
 	dec	al	;@0ACBD
 TYPE_OR_NAME_1:	ret	;@0ACBF
-TYPE_PREFIX_TOKEN:	db	0E8h, 61h, 7Ch	; call NEXT_TOKEN	;@0ACC0
+TYPE_PREFIX_TOKEN:	call	NEXT_TOKEN	;@0ACC0
 	jne	TYPE_OR_NAME_1	;@0ACC3
 EXPR_TYPE_PREFIX:	push	ss	;@0ACC5
 	pop	es	;@0ACC6
@@ -4673,7 +4673,7 @@ EXPR_TYPE_PREFIX:	push	ss	;@0ACC5
 	add	si, 2	;@0ACED
 	call	PARSE_EXPR_IDEAL	;@0ACF0
 	je	@@2	;@0ACF3
-	db	0E8h, 94h, 6	; call ERROR_NEED_POINTER_EXPR	;@0ACF5
+	call	ERROR_NEED_POINTER_EXPR	;@0ACF5
 @@2:	xor	al, al	;@0ACF8
 	ret	;@0ACFA
 @@3:	and	dh, dh	;@0ACFB
@@ -4691,16 +4691,16 @@ EXPR_TYPE_PREFIX:	push	ss	;@0ACC5
 @@6:	ret	;@0AD18
 
 ; EXPR_DOT_CHAIN: Ideal mode's term followed by ".member" names ("Need structure member name").
-EXPR_DOT_CHAIN:	db	0E8h, 8, 7Ch	; call NEXT_TOKEN	;@0AD19
+EXPR_DOT_CHAIN:	call	NEXT_TOKEN	;@0AD19
 	jne	@@4	;@0AD1C
 	call	@@6	;@0AD1E
 	jne	@@4	;@0AD21
-@@1:	db	0E8h, 0FEh, 7Bh	; call NEXT_TOKEN	;@0AD23
+@@1:	call	NEXT_TOKEN	;@0AD23
 	jne	@@3	;@0AD26
 	cmp	ax, word ptr ds:[585Ah]	;@0AD28
 	jne	@@3	;@0AD2C
 	add	si, 2	;@0AD2E
-	db	0E8h, 0F0h, 7Bh	; call NEXT_TOKEN	;@0AD31
+	call	NEXT_TOKEN	;@0AD31
 	jne	@@2	;@0AD34
 	mov	ax, dx	;@0AD36
 	call	NOT_A_NAME	;@0AD38
@@ -4712,11 +4712,11 @@ EXPR_DOT_CHAIN:	db	0E8h, 8, 7Ch	; call NEXT_TOKEN	;@0AD19
 	call	ERROR_REPORT	;@0AD48
 @@3:	xor	al, al	;@0AD4B
 @@4:	ret	;@0AD4D
-@@5:	db	0E8h, 0D3h, 7Bh	; call NEXT_TOKEN	;@0AD4E
+@@5:	call	NEXT_TOKEN	;@0AD4E
 	jne	@@9	;@0AD51
 @@6:	call	@@11	;@0AD53
 	jne	@@9	;@0AD56
-	db	0E8h, 0C9h, 7Bh	; call NEXT_TOKEN	;@0AD58
+	call	NEXT_TOKEN	;@0AD58
 	jne	@@8	;@0AD5B
 	cmp	ax, word ptr ds:[582Eh]	;@0AD5D
 	jne	@@8	;@0AD61
@@ -4727,23 +4727,23 @@ EXPR_DOT_CHAIN:	db	0E8h, 8, 7Ch	; call NEXT_TOKEN	;@0AD19
 	pop	di	;@0AD6B
 	pop	ax	;@0AD6C
 	je	@@7	;@0AD6D
-	db	0E8h, 1Ah, 6	; call ERROR_NEED_POINTER_EXPR	;@0AD6F
+	call	ERROR_NEED_POINTER_EXPR	;@0AD6F
 @@7:	jmp	TRIAL_FAIL_OR_COLON	;@0AD72
 @@8:	xor	al, al	;@0AD75
 @@9:	ret	;@0AD77
-@@10:	db	0E8h, 0A9h, 7Bh	; call NEXT_TOKEN	;@0AD78
+@@10:	call	NEXT_TOKEN	;@0AD78
 	jne	@@13	;@0AD7B
 @@11:	cmp	ax, word ptr ds:[5890h]	;@0AD7D
 	jne	EXPR_DOT_CHAIN_1	;@0AD81
 	add	si, 2	;@0AD83
 	call	@@10	;@0AD86
 	je	@@12	;@0AD89
-	db	0E8h, 0F0h, 5	; call ERROR_NEED_EXPRESSION	;@0AD8B
+	call	ERROR_NEED_EXPRESSION	;@0AD8B
 @@12:	jmp	TRIAL_FAIL_OR_COLON_1	;@0AD8E
 @@13:	ret	;@0AD91
 EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	jne	@@6	;@0AD95
-@@1:	db	0E8h, 8Ah, 7Bh	; call NEXT_TOKEN	;@0AD97
+@@1:	call	NEXT_TOKEN	;@0AD97
 	jne	@@5	;@0AD9A
 	cmp	ax, word ptr ds:[5892h]	;@0AD9C
 	jne	@@3	;@0ADA0
@@ -4754,7 +4754,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0ADAA
 	pop	ax	;@0ADAB
 	je	@@2	;@0ADAC
-	db	0E8h, 0CDh, 5	; call ERROR_NEED_EXPRESSION	;@0ADAE
+	call	ERROR_NEED_EXPRESSION	;@0ADAE
 @@2:	call	EXPR_OR	;@0ADB1
 	jmp	@@1	;@0ADB4
 @@3:	cmp	ax, word ptr ds:[5894h]	;@0ADB6
@@ -4766,16 +4766,16 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0ADC4
 	pop	ax	;@0ADC5
 	je	@@4	;@0ADC6
-	db	0E8h, 0B3h, 5	; call ERROR_NEED_EXPRESSION	;@0ADC8
+	call	ERROR_NEED_EXPRESSION	;@0ADC8
 @@4:	call	EXPR_XOR	;@0ADCB
 	jmp	@@1	;@0ADCE
 @@5:	xor	al, al	;@0ADD0
 @@6:	ret	;@0ADD2
-@@7:	db	0E8h, 4Eh, 7Bh	; call NEXT_TOKEN	;@0ADD3
+@@7:	call	NEXT_TOKEN	;@0ADD3
 	jne	@@12	;@0ADD6
 @@8:	call	@@14	;@0ADD8
 	jne	@@12	;@0ADDB
-@@9:	db	0E8h, 44h, 7Bh	; call NEXT_TOKEN	;@0ADDD
+@@9:	call	NEXT_TOKEN	;@0ADDD
 	jne	@@11	;@0ADE0
 	cmp	ax, word ptr ds:[5896h]	;@0ADE2
 	jne	@@11	;@0ADE6
@@ -4786,24 +4786,24 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0ADF0
 	pop	ax	;@0ADF1
 	je	@@10	;@0ADF2
-	db	0E8h, 87h, 5	; call ERROR_NEED_EXPRESSION	;@0ADF4
+	call	ERROR_NEED_EXPRESSION	;@0ADF4
 @@10:	call	EXPR_AND	;@0ADF7
 	jmp	@@9	;@0ADFA
 @@11:	xor	al, al	;@0ADFC
 @@12:	ret	;@0ADFE
-@@13:	db	0E8h, 22h, 7Bh	; call NEXT_TOKEN	;@0ADFF
+@@13:	call	NEXT_TOKEN	;@0ADFF
 	jne	@@16	;@0AE02
 @@14:	cmp	ax, word ptr ds:[5898h]	;@0AE04
 	jne	@@17	;@0AE08
 	add	si, 2	;@0AE0A
 	call	@@13	;@0AE0D
 	je	@@15	;@0AE10
-	db	0E8h, 69h, 5	; call ERROR_NEED_EXPRESSION	;@0AE12
+	call	ERROR_NEED_EXPRESSION	;@0AE12
 @@15:	jmp	EXPR_AND_1	;@0AE15
 @@16:	ret	;@0AE18
 @@17:	call	@@29	;@0AE19
 	jne	@@20	;@0AE1C
-@@18:	db	0E8h, 3, 7Bh	; call NEXT_TOKEN	;@0AE1E
+@@18:	call	NEXT_TOKEN	;@0AE1E
 	jne	@@19	;@0AE21
 	mov	bx, es	;@0AE23
 	push	ss	;@0AE25
@@ -4826,7 +4826,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AE49
 	pop	ax	;@0AE4A
 	je	@@22	;@0AE4B
-	db	0E8h, 2Eh, 5	; call ERROR_NEED_EXPRESSION	;@0AE4D
+	call	ERROR_NEED_EXPRESSION	;@0AE4D
 @@22:	call	EXPR_EQ	;@0AE50
 	jmp	@@18	;@0AE53
 	push	es	;@0AE55
@@ -4835,7 +4835,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AE5A
 	pop	ax	;@0AE5B
 	je	@@23	;@0AE5C
-	db	0E8h, 1Dh, 5	; call ERROR_NEED_EXPRESSION	;@0AE5E
+	call	ERROR_NEED_EXPRESSION	;@0AE5E
 @@23:	call	EXPR_NE	;@0AE61
 	jmp	@@18	;@0AE64
 	push	es	;@0AE66
@@ -4844,7 +4844,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AE6B
 	pop	ax	;@0AE6C
 	je	@@24	;@0AE6D
-	db	0E8h, 0Ch, 5	; call ERROR_NEED_EXPRESSION	;@0AE6F
+	call	ERROR_NEED_EXPRESSION	;@0AE6F
 @@24:	call	EXPR_LT	;@0AE72
 	jmp	@@18	;@0AE75
 	push	es	;@0AE77
@@ -4853,7 +4853,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AE7C
 	pop	ax	;@0AE7D
 	je	@@25	;@0AE7E
-	db	0E8h, 0FBh, 4	; call ERROR_NEED_EXPRESSION	;@0AE80
+	call	ERROR_NEED_EXPRESSION	;@0AE80
 @@25:	call	EXPR_LE	;@0AE83
 	jmp	@@18	;@0AE86
 	push	es	;@0AE88
@@ -4862,7 +4862,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AE8D
 	pop	ax	;@0AE8E
 	je	@@26	;@0AE8F
-	db	0E8h, 0EAh, 4	; call ERROR_NEED_EXPRESSION	;@0AE91
+	call	ERROR_NEED_EXPRESSION	;@0AE91
 @@26:	call	EXPR_GT	;@0AE94
 	jmp	@@18	;@0AE97
 	push	es	;@0AE99
@@ -4871,14 +4871,14 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AE9E
 	pop	ax	;@0AE9F
 	je	@@27	;@0AEA0
-	db	0E8h, 0D9h, 4	; call ERROR_NEED_EXPRESSION	;@0AEA2
+	call	ERROR_NEED_EXPRESSION	;@0AEA2
 @@27:	call	EXPR_GE	;@0AEA5
 	jmp	@@18	;@0AEA8
-@@28:	db	0E8h, 76h, 7Ah	; call NEXT_TOKEN	;@0AEAB
+@@28:	call	NEXT_TOKEN	;@0AEAB
 	jne	@@35	;@0AEAE
 @@29:	call	EXPR_MUL_TERM	;@0AEB0
 	jne	@@35	;@0AEB3
-@@30:	db	0E8h, 6Ch, 7Ah	; call NEXT_TOKEN	;@0AEB5
+@@30:	call	NEXT_TOKEN	;@0AEB5
 	jne	@@34	;@0AEB8
 	cmp	ax, word ptr ds:[58A6h]	;@0AEBA
 	jne	@@32	;@0AEBE
@@ -4889,7 +4889,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AEC8
 	pop	ax	;@0AEC9
 	je	@@31	;@0AECA
-	db	0E8h, 0AFh, 4	; call ERROR_NEED_EXPRESSION	;@0AECC
+	call	ERROR_NEED_EXPRESSION	;@0AECC
 @@31:	call	EXPR_ADD	;@0AECF
 	jmp	@@30	;@0AED2
 @@32:	cmp	ax, word ptr ds:[58A8h]	;@0AED4
@@ -4901,7 +4901,7 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 	pop	di	;@0AEE2
 	pop	ax	;@0AEE3
 	je	@@33	;@0AEE4
-	db	0E8h, 95h, 4	; call ERROR_NEED_EXPRESSION	;@0AEE6
+	call	ERROR_NEED_EXPRESSION	;@0AEE6
 @@33:	call	EXPR_SUB	;@0AEE9
 	jmp	@@30	;@0AEEC
 @@34:	xor	al, al	;@0AEEE
@@ -4909,11 +4909,11 @@ EXPR_DOT_CHAIN_1:	call	@@8	;@0AD92
 
 ; EXPR_MUL_NEXT, EXPR_MUL_TERM: EXPR_ADD_LOOP's next operand: a token, then a term at the
 ; multiplication level.
-EXPR_MUL_NEXT:	db	0E8h, 30h, 7Ah	; call NEXT_TOKEN	;@0AEF1
+EXPR_MUL_NEXT:	call	NEXT_TOKEN	;@0AEF1
 	jne	EXPR_MUL_TERM_2	;@0AEF4
 EXPR_MUL_TERM:	call	EXPR_UNARY_2	;@0AEF6
 	jne	EXPR_MUL_TERM_4	;@0AEF9
-EXPR_MUL_TERM_1:	db	0E8h, 26h, 7Ah	; call NEXT_TOKEN	;@0AEFB
+EXPR_MUL_TERM_1:	call	NEXT_TOKEN	;@0AEFB
 	jne	@@1	;@0AEFE
 	mov	bx, es	;@0AF00
 	push	ss	;@0AF02
@@ -4936,7 +4936,7 @@ EXPR_MUL_TERM_3:	add	si, 2	;@0AF13
 	pop	di	;@0AF26
 	pop	ax	;@0AF27
 	je	@@1	;@0AF28
-	db	0E8h, 51h, 4	; call ERROR_NEED_EXPRESSION	;@0AF2A
+	call	ERROR_NEED_EXPRESSION	;@0AF2A
 @@1:	call	EXPR_MUL	;@0AF2D
 	jmp	EXPR_MUL_TERM_1	;@0AF30
 	push	es	;@0AF32
@@ -4945,7 +4945,7 @@ EXPR_MUL_TERM_3:	add	si, 2	;@0AF13
 	pop	di	;@0AF37
 	pop	ax	;@0AF38
 	je	@@2	;@0AF39
-	db	0E8h, 40h, 4	; call ERROR_NEED_EXPRESSION	;@0AF3B
+	call	ERROR_NEED_EXPRESSION	;@0AF3B
 @@2:	call	EXPR_DIV	;@0AF3E
 	jmp	EXPR_MUL_TERM_1	;@0AF41
 EXPR_MUL_TERM_4:	ret	;@0AF43
@@ -4955,7 +4955,7 @@ EXPR_MUL_TERM_4:	ret	;@0AF43
 	pop	di	;@0AF49
 	pop	ax	;@0AF4A
 	je	@@1	;@0AF4B
-	db	0E8h, 2Eh, 4	; call ERROR_NEED_EXPRESSION	;@0AF4D
+	call	ERROR_NEED_EXPRESSION	;@0AF4D
 @@1:	call	EXPR_MOD	;@0AF50
 	jmp	EXPR_MUL_TERM_1	;@0AF53
 	push	es	;@0AF55
@@ -4964,7 +4964,7 @@ EXPR_MUL_TERM_4:	ret	;@0AF43
 	pop	di	;@0AF5A
 	pop	ax	;@0AF5B
 	je	@@2	;@0AF5C
-	db	0E8h, 1Dh, 4	; call ERROR_NEED_EXPRESSION	;@0AF5E
+	call	ERROR_NEED_EXPRESSION	;@0AF5E
 @@2:	call	EXPR_SHR	;@0AF61
 	jmp	EXPR_MUL_TERM_1	;@0AF64
 	push	es	;@0AF66
@@ -4973,53 +4973,53 @@ EXPR_MUL_TERM_4:	ret	;@0AF43
 	pop	di	;@0AF6B
 	pop	ax	;@0AF6C
 	je	@@3	;@0AF6D
-	db	0E8h, 0Ch, 4	; call ERROR_NEED_EXPRESSION	;@0AF6F
+	call	ERROR_NEED_EXPRESSION	;@0AF6F
 @@3:	call	EXPR_SHL	;@0AF72
 	jmp	EXPR_MUL_TERM_1	;@0AF75
 
 ; EXPR_UNARY, EXPR_UNARY_2: a term with any unary + or - in front.
 EXPR_UNARY:	test	word ptr ds:[517Ch], 1000h	;@0AF77
 	jne	EXPR_SIGNED	;@0AF7D
-	db	0E9h, 10h, 2	; jmp EXPR_UNARY_OPS	;@0AF7F
+	jmp	EXPR_UNARY_OPS	;@0AF7F
 EXPR_UNARY_2:	test	word ptr ds:[517Ch], 1000h	;@0AF82
 	jne	EXPR_UNARY_PLUS	;@0AF88
-	db	0E9h, 0Ah, 2	; jmp EXPR_UNARY_OPS_2	;@0AF8A
+	jmp	EXPR_UNARY_OPS_2	;@0AF8A
 
 ; EXPR_SIGNED, EXPR_UNARY_PLUS, EXPR_UNARY_MINUS: a term with any leading unary + and - signs.
-EXPR_SIGNED:	db	0E8h, 94h, 79h	; call NEXT_TOKEN	;@0AF8D
+EXPR_SIGNED:	call	NEXT_TOKEN	;@0AF8D
 	jne	EXPR_UNARY_PLUS_1	;@0AF90
 EXPR_UNARY_PLUS:	cmp	ax, word ptr ds:[58A6h]	;@0AF92
 	jne	EXPR_UNARY_MINUS	;@0AF96
 	add	si, 2	;@0AF98
 	call	EXPR_SIGNED	;@0AF9B
 	je	EXPR_UNARY_PLUS_1	;@0AF9E
-	db	0E9h, 0DBh, 3	; jmp ERROR_NEED_EXPRESSION	;@0AFA0
+	jmp	ERROR_NEED_EXPRESSION	;@0AFA0
 EXPR_UNARY_PLUS_1:	ret	;@0AFA3
 EXPR_UNARY_MINUS:	cmp	ax, word ptr ds:[58A8h]	;@0AFA4
 	jne	@@2	;@0AFA8
 	add	si, 2	;@0AFAA
 	call	EXPR_SIGNED	;@0AFAD
 	je	@@1	;@0AFB0
-	db	0E8h, 0C9h, 3	; call ERROR_NEED_EXPRESSION	;@0AFB2
+	call	ERROR_NEED_EXPRESSION	;@0AFB2
 @@1:	jmp	EXPR_SHL_2	;@0AFB5
 @@2:	test	word ptr ds:[517Ch], 1000h	;@0AFB8
 	jne	@@4	;@0AFBE
-	db	0E9h, 0B3h, 2	; jmp EXPR_MEMBER_CHAIN	;@0AFC0
-@@3:	db	0E8h, 5Eh, 79h	; call NEXT_TOKEN	;@0AFC3
+	jmp	EXPR_MEMBER_CHAIN	;@0AFC0
+@@3:	call	NEXT_TOKEN	;@0AFC3
 	jne	@@8	;@0AFC6
 @@4:	cmp	ax, word ptr ds:[58B6h]	;@0AFC8
 	jne	@@6	;@0AFCC
 	add	si, 2	;@0AFCE
 	call	@@3	;@0AFD1
 	je	@@5	;@0AFD4
-	db	0E8h, 0A5h, 3	; call ERROR_NEED_EXPRESSION	;@0AFD6
+	call	ERROR_NEED_EXPRESSION	;@0AFD6
 @@5:	jmp	EXPR_SHL_4	;@0AFD9
 @@6:	cmp	ax, word ptr ds:[58B8h]	;@0AFDC
 	jne	@@9	;@0AFE0
 	add	si, 2	;@0AFE2
 	call	@@3	;@0AFE5
 	je	@@7	;@0AFE8
-	db	0E8h, 91h, 3	; call ERROR_NEED_EXPRESSION	;@0AFEA
+	call	ERROR_NEED_EXPRESSION	;@0AFEA
 @@7:	jmp	EXPR_SHL_6	;@0AFED
 @@8:	ret	;@0AFF0
 @@9:	push	ss	;@0AFF1
@@ -5055,20 +5055,20 @@ EXPR_TERM_OP:	add	si, 2	;@0B01E
 ; operator (the table at 1F22h, by the keywords at 5894h): its operand parsed, then its value.
 TERM_OFFSET:	call	PARSE_EXPR_IDEAL	;@0B02C
 	je	@@1	;@0B02F
-	db	0E8h, 58h, 3	; call ERROR_NEED_POINTER_EXPR	;@0B031
+	call	ERROR_NEED_POINTER_EXPR	;@0B031
 @@1:	jmp	EXPR_SHL_7	;@0B034
 TERM_SEG:	call	PARSE_EXPR_IDEAL	;@0B037
 	je	@@1	;@0B03A
-	db	0E8h, 4Dh, 3	; call ERROR_NEED_POINTER_EXPR	;@0B03C
+	call	ERROR_NEED_POINTER_EXPR	;@0B03C
 @@1:	jmp	OFFSET_BODY_2	;@0B03F
-TERM_SIZE:	db	0E8h, 0DFh, 78h	; call NEXT_TOKEN	;@0B042
+TERM_SIZE:	call	NEXT_TOKEN	;@0B042
 	jne	TERM_RETRY_SYMBOL	;@0B045
 	mov	ax, dx	;@0B047
 	call	NOT_A_NAME	;@0B049
 	je	TERM_RETRY_SYMBOL	;@0B04C
 	add	si, 2	;@0B04E
 	jmp	OFFSET_BODY_3	;@0B051
-TERM_LENGTH:	db	0E8h, 0CDh, 78h	; call NEXT_TOKEN	;@0B054
+TERM_LENGTH:	call	NEXT_TOKEN	;@0B054
 	jne	TERM_RETRY_SYMBOL	;@0B057
 	mov	ax, dx	;@0B059
 	call	NOT_A_NAME	;@0B05B
@@ -5078,17 +5078,17 @@ TERM_LENGTH:	db	0E8h, 0CDh, 78h	; call NEXT_TOKEN	;@0B054
 
 ; TERM_RETRY_SYMBOL, TERM_RETRY_SYMBOL_2: back up a token and take it as a plain symbol term.
 TERM_RETRY_SYMBOL:	sub	si, 2	;@0B066
-	db	0E8h, 0B8h, 78h	; call NEXT_TOKEN	;@0B069
+	call	NEXT_TOKEN	;@0B069
 	db	83h, 0C6h, 2	; add si, 2	;@0B06C
 	jmp	TERM_SYMBOL	;@0B06F
-TERM_MASK:	db	0E8h, 0AFh, 78h	; call NEXT_TOKEN	;@0B072
+TERM_MASK:	call	NEXT_TOKEN	;@0B072
 	jne	TERM_RETRY_SYMBOL	;@0B075
 	mov	ax, dx	;@0B077
 	call	NOT_A_NAME	;@0B079
 	je	TERM_RETRY_SYMBOL	;@0B07C
 	add	si, 2	;@0B07E
 	jmp	OFFSET_BODY_5	;@0B081
-TERM_WIDTH:	db	0E8h, 9Dh, 78h	; call NEXT_TOKEN	;@0B084
+TERM_WIDTH:	call	NEXT_TOKEN	;@0B084
 	jne	TERM_RETRY_SYMBOL	;@0B087
 	mov	ax, dx	;@0B089
 	call	NOT_A_NAME	;@0B08B
@@ -5098,46 +5098,46 @@ TERM_WIDTH:	db	0E8h, 9Dh, 78h	; call NEXT_TOKEN	;@0B084
 TERM_THIS:	call	TYPE_PREFIX_TOKEN	;@0B096
 	je	@@1	;@0B099
 	mov	cx, 7	;@0B09B
-	db	0E8h, 1, 3	; call PARSE_ERROR	;@0B09E
+	call	PARSE_ERROR	;@0B09E
 	call	NEW_MEMORY_OPERAND	;@0B0A1
 @@1:	jmp	OFFSET_BODY_9	;@0B0A4
 	cmp	sp, word ptr ds:[38C6h]	;@0B0A7
 	jb	@@8	;@0B0AB
 	call	PARSE_EXPR_IDEAL	;@0B0AD
 	je	@@2	;@0B0B0
-	db	0E8h, 0D7h, 2	; call ERROR_NEED_POINTER_EXPR	;@0B0B2
-@@2:	db	0E8h, 6Ch, 78h	; call NEXT_TOKEN	;@0B0B5
+	call	ERROR_NEED_POINTER_EXPR	;@0B0B2
+@@2:	call	NEXT_TOKEN	;@0B0B5
 	jne	@@3	;@0B0B8
 	cmp	ax, word ptr ds:[5856h]	;@0B0BA
 	jne	@@3	;@0B0BE
 	add	si, 2	;@0B0C0
 	jmp	short @@4	;@0B0C3
-@@3:	db	0E8h, 0D2h, 2	; call ERROR_NEED_BRACKET	;@0B0C5
+@@3:	call	ERROR_NEED_BRACKET	;@0B0C5
 @@4:	jmp	CONVERT_TO_MEMORY	;@0B0C8
 	cmp	sp, word ptr ds:[38C6h]	;@0B0CB
 	jb	@@8	;@0B0CF
 	call	PARSE_EXPR_IDEAL	;@0B0D1
 	je	@@5	;@0B0D4
-	db	0E8h, 0A5h, 2	; call ERROR_NEED_EXPRESSION	;@0B0D6
-@@5:	db	0E8h, 48h, 78h	; call NEXT_TOKEN	;@0B0D9
+	call	ERROR_NEED_EXPRESSION	;@0B0D6
+@@5:	call	NEXT_TOKEN	;@0B0D9
 	jne	@@6	;@0B0DC
 	cmp	ax, word ptr ds:[585Ch]	;@0B0DE
 	jne	@@6	;@0B0E2
 	add	si, 2	;@0B0E4
 	jmp	short @@7	;@0B0E7
-@@6:	db	0E8h, 0B3h, 2	; call ERROR_NEED_PAREN	;@0B0E9
+@@6:	call	ERROR_NEED_PAREN	;@0B0E9
 @@7:	xor	al, al	;@0B0EC
 	ret	;@0B0EE
 @@8:	mov	cx, 4075h	;@0B0EF
 	jmp	ERROR_REPORT	;@0B0F2
-PARSE_EXPR_MASM:	db	0E8h, 2Ch, 78h	; call NEXT_TOKEN	;@0B0F5
+PARSE_EXPR_MASM:	call	NEXT_TOKEN	;@0B0F5
 	jne	@@5	;@0B0F8
 	and	ah, ah	;@0B0FA
 	je	@@3	;@0B0FC
 	add	si, 2	;@0B0FE
 	push	ax	;@0B101
 	push	dx	;@0B102
-	db	0E8h, 1Eh, 78h	; call NEXT_TOKEN	;@0B103
+	call	NEXT_TOKEN	;@0B103
 	jne	@@1	;@0B106
 	cmp	ax, word ptr ds:[585Eh]	;@0B108
 	je	@@1	;@0B10C
@@ -5192,7 +5192,7 @@ PARSE_EXPR_MASM:	db	0E8h, 2Ch, 78h	; call NEXT_TOKEN	;@0B0F5
 
 ; EXPR_UNARY_OPS, EXPR_UNARY_OPS_2: the unary operators TYPE, HIGH, LOW, OFFSET, SEG and THIS
 ; (the keywords at 588Eh, the handlers in the table at 1F16h).
-EXPR_UNARY_OPS:	db	0E8h, 8Fh, 77h	; call NEXT_TOKEN	;@0B192
+EXPR_UNARY_OPS:	call	NEXT_TOKEN	;@0B192
 	jne	EXPR_UNARY_OPS_2_1	;@0B195
 EXPR_UNARY_OPS_2:	push	ss	;@0B197
 	pop	es	;@0B198
@@ -5202,7 +5202,7 @@ EXPR_UNARY_OPS_2:	push	ss	;@0B197
 	je	EXPR_UNARY_OPS_2_2	;@0B1A1
 	call	EXPR_COLON_CHAIN	;@0B1A3
 	jne	EXPR_UNARY_OPS_2_1	;@0B1A6
-	db	0E8h, 79h, 77h	; call NEXT_TOKEN	;@0B1A8
+	call	NEXT_TOKEN	;@0B1A8
 	jne	@@1	;@0B1AB
 	cmp	ax, word ptr ds:[586Ah]	;@0B1AD
 	je	EXPR_UNARY_OPS_2_3	;@0B1B1
@@ -5249,14 +5249,14 @@ UNARY_TYPE:	call	UNARY_OPERAND	;@0B20D
 	je	@@1	;@0B210
 	call	ERROR_NEED_EXPRESSION	;@0B212
 @@1:	jmp	NOTE_UNDEFINED_IF_SYMBOL_1	;@0B215
-UNARY_OPERAND:	db	0E8h, 9, 77h	; call NEXT_TOKEN	;@0B218
+UNARY_OPERAND:	call	NEXT_TOKEN	;@0B218
 	jne	@@4	;@0B21B
 	and	ah, ah	;@0B21D
 	je	@@3	;@0B21F
 	add	si, 2	;@0B221
 	push	ax	;@0B224
 	push	dx	;@0B225
-	db	0E8h, 0FBh, 76h	; call NEXT_TOKEN	;@0B226
+	call	NEXT_TOKEN	;@0B226
 	jne	@@1	;@0B229
 	cmp	ax, word ptr ds:[585Eh]	;@0B22B
 	je	@@1	;@0B22F
@@ -5277,7 +5277,7 @@ UNARY_OPERAND:	db	0E8h, 9, 77h	; call NEXT_TOKEN	;@0B218
 ; EXPR_COLON_CHAIN: a term and any "segment:" overrides after it.
 EXPR_COLON_CHAIN:	call	EXPR_UNARY_PLUS	;@0B24E
 	jne	@@5	;@0B251
-@@1:	db	0E8h, 0CEh, 76h	; call NEXT_TOKEN	;@0B253
+@@1:	call	NEXT_TOKEN	;@0B253
 	jne	@@2	;@0B256
 	cmp	ax, word ptr ds:[582Eh]	;@0B258
 	je	@@3	;@0B25C
@@ -5298,7 +5298,7 @@ EXPR_COLON_CHAIN:	call	EXPR_UNARY_PLUS	;@0B24E
 ; EXPR_MEMBER_CHAIN: a term and any "." members or "[...]" indexes after it.
 EXPR_MEMBER_CHAIN:	call	@@8	;@0B276
 	jne	@@7	;@0B279
-@@1:	db	0E8h, 0A6h, 76h	; call NEXT_TOKEN	;@0B27B
+@@1:	call	NEXT_TOKEN	;@0B27B
 	jne	@@2	;@0B27E
 	cmp	ax, word ptr ds:[585Ah]	;@0B280
 	je	@@5	;@0B284
@@ -5347,7 +5347,7 @@ EXPR_MEMBER_CHAIN:	call	@@8	;@0B276
 	call	PARSE_EXPR_MASM	;@0B2E2
 	je	@@10	;@0B2E5
 	call	ERROR_NEED_EXPRESSION	;@0B2E7
-@@10:	db	0E8h, 37h, 76h	; call NEXT_TOKEN	;@0B2EA
+@@10:	call	NEXT_TOKEN	;@0B2EA
 	jne	@@11	;@0B2ED
 	cmp	ax, word ptr ds:[5856h]	;@0B2EF
 	jne	@@11	;@0B2F3
@@ -5362,7 +5362,7 @@ EXPR_MEMBER_CHAIN:	call	@@8	;@0B276
 	call	PARSE_EXPR_MASM	;@0B30C
 	je	@@14	;@0B30F
 	call	ERROR_NEED_EXPRESSION	;@0B311
-@@14:	db	0E8h, 0Dh, 76h	; call NEXT_TOKEN	;@0B314
+@@14:	call	NEXT_TOKEN	;@0B314
 	jne	@@15	;@0B317
 	cmp	ax, word ptr ds:[585Ch]	;@0B319
 	jne	@@15	;@0B31D
@@ -5371,7 +5371,7 @@ EXPR_MEMBER_CHAIN:	call	@@8	;@0B276
 @@15:	call	ERROR_NEED_PAREN	;@0B324
 @@16:	xor	al, al	;@0B327
 	ret	;@0B329
-	db	0E8h, 0F7h, 75h	; call NEXT_TOKEN	;@0B32A
+	call	NEXT_TOKEN	;@0B32A
 	jne	EXPR_MEMBER_CHAIN_1	;@0B32D
 	mov	ax, dx	;@0B32F
 	call	NOT_A_NAME	;@0B331
@@ -5379,17 +5379,17 @@ EXPR_MEMBER_CHAIN:	call	@@8	;@0B276
 	add	si, 2	;@0B336
 	jmp	OFFSET_BODY_4	;@0B339
 EXPR_MEMBER_CHAIN_1:	sub	si, 2	;@0B33C
-	db	0E8h, 0E2h, 75h	; call NEXT_TOKEN	;@0B33F
+	call	NEXT_TOKEN	;@0B33F
 	db	83h, 0C6h, 2	; add si, 2	;@0B342
 	jmp	TERM_SYMBOL	;@0B345
-	db	0E8h, 0D9h, 75h	; call NEXT_TOKEN	;@0B348
+	call	NEXT_TOKEN	;@0B348
 	jne	EXPR_MEMBER_CHAIN_1	;@0B34B
 	mov	ax, dx	;@0B34D
 	call	NOT_A_NAME	;@0B34F
 	je	EXPR_MEMBER_CHAIN_1	;@0B352
 	add	si, 2	;@0B354
 	jmp	OFFSET_BODY_6	;@0B357
-	db	0E8h, 0C7h, 75h	; call NEXT_TOKEN	;@0B35A
+	call	NEXT_TOKEN	;@0B35A
 	jne	EXPR_MEMBER_CHAIN_1	;@0B35D
 	mov	ax, dx	;@0B35F
 	call	NOT_A_NAME	;@0B361
@@ -5398,7 +5398,7 @@ EXPR_MEMBER_CHAIN_1:	sub	si, 2	;@0B33C
 	jmp	OFFSET_BODY_3	;@0B369
 
 ; OP_MASK: the operator MASK.
-OP_MASK:	db	0E8h, 0B5h, 75h	; call NEXT_TOKEN	;@0B36C
+OP_MASK:	call	NEXT_TOKEN	;@0B36C
 	jne	EXPR_MEMBER_CHAIN_1	;@0B36F
 	mov	ax, dx	;@0B371
 	call	NOT_A_NAME	;@0B373
@@ -5433,7 +5433,7 @@ PARSE_ERROR:	cmp	byte ptr ds:[38CBh], 0	;@0B3A2
 	ret	;@0B3B6
 	db	0	;@0B3B7
 RECORD_INIT_VALUE:	call	far ptr HANDLE_ADDRESS	;@0B3B8
-	db	0E8h, 64h, 75h	; call NEXT_TOKEN	;@0B3BD
+	call	NEXT_TOKEN	;@0B3BD
 	jne	@@1	;@0B3C0
 	cmp	ax, word ptr ds:[5764h]	;@0B3C2
 	je	@@2	;@0B3C6
@@ -5442,12 +5442,12 @@ RECORD_INIT_VALUE:	call	far ptr HANDLE_ADDRESS	;@0B3B8
 	push	word ptr ds:[56C2h]	;@0B3CC
 	mov	word ptr ds:[56C2h], si	;@0B3D0
 	mov	si, 0B8FFh	;@0B3D4
-	db	0E8h, 0C6h, 58h	; call RECORD_DEFAULT_VALUE	;@0B3D7
+	call	RECORD_DEFAULT_VALUE	;@0B3D7
 	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0B3DA
 	pop	word ptr ds:[56C2h]	;@0B3DE
 	push	ax	;@0B3E2
 	push	dx	;@0B3E3
-	db	0E8h, 3Dh, 75h	; call NEXT_TOKEN	;@0B3E4
+	call	NEXT_TOKEN	;@0B3E4
 	jne	@@4	;@0B3E7
 	cmp	ax, word ptr ds:[5766h]	;@0B3E9
 	jne	@@5	;@0B3ED
@@ -5466,7 +5466,7 @@ RECORD_INIT_VALUE_1:	xor	dx, dx	;@0B406
 RECORD_INIT_VALUE_2:	mov	word ptr ds:[56CCh], ax	;@0B408
 	mov	word ptr ds:[56B8h], ax	;@0B40B
 	push	ax	;@0B40E
-	db	0E8h, 67h, 4Ah	; call DIRECTIVE_START	;@0B40F
+	call	DIRECTIVE_START	;@0B40F
 	pop	bx	;@0B412
 	jne	@@2	;@0B413
 	call	XREF_NOTE_USE	;@0B415
@@ -5548,7 +5548,7 @@ DEFINE_DATA_REAL:	xor	cx, cx	;@0B4B7
 	test	word ptr ds:[517Ch], 1000h	;@0B4C5
 	jne	@@1	;@0B4CB
 	push	ax	;@0B4CD
-	db	0E8h, 27h, 49h	; call RESTART_STATEMENT	;@0B4CE
+	call	RESTART_STATEMENT	;@0B4CE
 	pop	ax	;@0B4D1
 @@1:	mov	word ptr ds:[56D0h], 0B76Bh	;@0B4D2
 	mov	word ptr ds:[56CEh], 0B7C0h	;@0B4D8
@@ -5563,7 +5563,7 @@ DEFINE_DATA:	or	byte ptr ds:[38CAh], 8	;@0B4E4
 	je	@@1	;@0B4F0
 	call	NAME_SYMBOL	;@0B4F2
 @@1:	mov	word ptr ds:[56B6h], dx	;@0B4F5
-	db	0E8h, 7Dh, 49h	; call DIRECTIVE_START	;@0B4F9
+	call	DIRECTIVE_START	;@0B4F9
 	jne	@@4	;@0B4FC
 	cmp	word ptr ds:[51B0h], 0	;@0B4FE
 	jne	@@5	;@0B503
@@ -5579,16 +5579,16 @@ DEFINE_DATA:	or	byte ptr ds:[38CAh], 8	;@0B4E4
 	push	word ptr ds:[5170h]	;@0B523
 	push	word ptr ds:[5172h]	;@0B527
 	call	@@8	;@0B52B
-	db	0E8h, 0C2h, 1	; call DATA_VALUE	;@0B52E
+	call	DATA_VALUE	;@0B52E
 	mov	ax, word ptr ds:[56B6h]	;@0B531
 	call	far ptr HANDLE_ADDRESS	;@0B534
 	pop	dx	;@0B539
 	pop	ax	;@0B53A
 	call	NOTE_LABEL_DEFINED_2	;@0B53B
-	db	0E9h, 9Bh, 48h	; jmp END_OF_STATEMENT	;@0B53E
+	jmp	END_OF_STATEMENT	;@0B53E
 @@2:	mov	word ptr ds:[56B6h], 0	;@0B541
 @@3:	call	@@8	;@0B547
-	db	0E9h, 8Fh, 48h	; jmp END_OF_STATEMENT	;@0B54A
+	jmp	END_OF_STATEMENT	;@0B54A
 @@4:	jmp	TOKENIZE_REST	;@0B54D
 @@5:	cmp	word ptr ds:[56B6h], 0	;@0B550
 	je	@@6	;@0B555
@@ -5602,7 +5602,7 @@ DEFINE_DATA:	or	byte ptr ds:[38CAh], 8	;@0B4E4
 	jne	@@6	;@0B573
 	mov	ax, word ptr ds:[56B6h]	;@0B575
 	call	far ptr HANDLE_ADDRESS	;@0B578
-	db	0E8h, 3Ah, 55h	; call CHECK_STRUC_MEMBER_NAME	;@0B57D
+	call	CHECK_STRUC_MEMBER_NAME	;@0B57D
 	jne	@@6	;@0B580
 	call	XREF_DEF_IF_LISTING	;@0B582
 	mov	bl, byte ptr ds:[56DAh]	;@0B585
@@ -5627,7 +5627,7 @@ DEFINE_DATA:	or	byte ptr ds:[38CAh], 8	;@0B4E4
 	and	byte ptr ds:[38CAh], 0FEh	;@0B5BC
 	mov	cx, 2Dh	;@0B5C1
 	call	ERROR_REPORT	;@0B5C4
-@@7:	db	0E9h, 12h, 48h	; jmp END_OF_STATEMENT	;@0B5C7
+@@7:	jmp	END_OF_STATEMENT	;@0B5C7
 @@8:	call	DATA_ITEM_LIST	;@0B5CA
 	mov	ax, word ptr ds:[56B6h]	;@0B5CD
 	and	ax, ax	;@0B5D0
@@ -5646,7 +5646,7 @@ DATA_ITEM_LIST:	call	@@3	;@0B5EC
 	push	word ptr ds:[56C0h]	;@0B5FB
 	push	word ptr ds:[56D6h]	;@0B5FF
 	push	word ptr ds:[56D4h]	;@0B603
-@@1:	db	0E8h, 1Ah, 73h	; call NEXT_TOKEN	;@0B607
+@@1:	call	NEXT_TOKEN	;@0B607
 	jne	@@2	;@0B60A
 	cmp	ax, word ptr ds:[585Eh]	;@0B60C
 	jne	@@2	;@0B610
@@ -5666,7 +5666,7 @@ DATA_ITEM_LIST:	call	@@3	;@0B5EC
 	cmp	ax, word ptr ds:[5768h]	;@0B63B
 	jne	DATA_ITEM_VALUE	;@0B63F
 	add	si, 2	;@0B641
-	db	0E8h, 0DDh, 72h	; call NEXT_TOKEN	;@0B644
+	call	NEXT_TOKEN	;@0B644
 	jne	DATA_ITEM_NEXT	;@0B647
 	cmp	ax, word ptr ds:[585Eh]	;@0B649
 	je	DATA_ITEM_NEXT	;@0B64D
@@ -5699,7 +5699,7 @@ DATA_DUP_COUNT_1:	cmp	sp, word ptr ds:[38C6h]	;@0B686
 	mov	word ptr ds:[56BEh], ax	;@0B692
 	mov	word ptr ds:[56C0h], cx	;@0B695
 	call	NOTE_DUP_START	;@0B699
-	db	0E8h, 85h, 72h	; call NEXT_TOKEN	;@0B69C
+	call	NEXT_TOKEN	;@0B69C
 	jne	@@2	;@0B69F
 	cmp	ax, word ptr ds:[58C2h]	;@0B6A1
 	jne	@@2	;@0B6A5
@@ -5714,7 +5714,7 @@ DATA_DUP_COUNT_1:	cmp	sp, word ptr ds:[38C6h]	;@0B686
 	call	DATA_ITEM_LIST	;@0B6C0
 	pop	word ptr ds:[56C0h]	;@0B6C3
 	pop	word ptr ds:[56BEh]	;@0B6C7
-	db	0E8h, 56h, 72h	; call NEXT_TOKEN	;@0B6CB
+	call	NEXT_TOKEN	;@0B6CB
 	jne	@@4	;@0B6CE
 	cmp	ax, word ptr ds:[585Ch]	;@0B6D0
 	jne	@@4	;@0B6D4
@@ -5779,7 +5779,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	jmp	DEBUG_TYPE_FAR_4	;@0B768
 	test	word ptr ds:[517Ch], 1000h	;@0B76B
 	je	@@1	;@0B771
-	db	0E9h, 0AEh, 71h	; jmp NEXT_TOKEN	;@0B773
+	jmp	NEXT_TOKEN	;@0B773
 @@1:	call	NEXT_TOKEN_4	;@0B776
 	jne	@@5	;@0B779
 	push	si	;@0B77B
@@ -5801,7 +5801,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	jmp	word ptr [bx+1F70h]	;@0B79B
 	mov	ax, word ptr ds:[56B8h]	;@0B79F
 	call	far ptr HANDLE_ADDRESS	;@0B7A2
-	db	0E8h, 0E2h, 55h	; call STRUC_TYPE_INDEX	;@0B7A7
+	call	STRUC_TYPE_INDEX	;@0B7A7
 	call	STRUCTURE_SIZE	;@0B7AA
 	mov	cx, dx	;@0B7AD
 	push	ax	;@0B7AF
@@ -5817,8 +5817,8 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	or	word ptr ds:[517Ch], 8	;@0B7C4
 	call	PARSE_OPERAND_2	;@0B7C9
 	pop	word ptr ds:[517Ch]	;@0B7CC
-	db	75h, 2Eh	; jne @@8	;@0B7D0
-	db	0E8h, 4Fh, 71h	; call NEXT_TOKEN	;@0B7D2
+	jne	@@8	;@0B7D0
+	call	NEXT_TOKEN	;@0B7D2
 	jne	@@6	;@0B7D5
 	cmp	ax, word ptr ds:[5858h]	;@0B7D7
 	je	@@10	;@0B7DB
@@ -5846,19 +5846,19 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	jmp	@@7	;@0B81F
 @@10:	jmp	DATA_DUP_COUNT_1	;@0B821
 	mov	byte ptr ds:[56D7h], 0	;@0B824
-	db	0E8h, 0F8h, 70h	; call NEXT_TOKEN	;@0B829
-	db	75h, 35h	; jne @@12	;@0B82C
+	call	NEXT_TOKEN	;@0B829
+	jne	@@12	;@0B82C
 	cmp	ax, word ptr ds:[5764h]	;@0B82E
-	db	75h, 3Dh	; jne @@16	;@0B832
+	jne	@@16	;@0B832
 	add	si, 2	;@0B834
 	mov	word ptr ds:[56C2h], si	;@0B837
 	mov	si, 0B8FFh	;@0B83B
 	mov	ax, word ptr ds:[56B8h]	;@0B83E
 	call	far ptr HANDLE_ADDRESS	;@0B841
-	db	0E8h, 57h, 54h	; call RECORD_DEFAULT_VALUE	;@0B846
+	call	RECORD_DEFAULT_VALUE	;@0B846
 	call	NEW_VALUE_OPERAND	;@0B849
 	mov	si, word ptr ds:[56C2h]	;@0B84C
-	db	0E8h, 0D1h, 70h	; call NEXT_TOKEN	;@0B850
+	call	NEXT_TOKEN	;@0B850
 	jne	@@14	;@0B853
 	cmp	ax, word ptr ds:[5766h]	;@0B855
 	jne	@@13	;@0B859
@@ -5873,7 +5873,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	jmp	@@11	;@0B86F
 @@16:	call	PARSE_OPERAND_2	;@0B871
 	jne	@@12	;@0B874
-	db	0E8h, 0ABh, 70h	; call NEXT_TOKEN	;@0B876
+	call	NEXT_TOKEN	;@0B876
 	jne	@@17	;@0B879
 	cmp	ax, word ptr ds:[5858h]	;@0B87B
 	jne	@@17	;@0B87F
@@ -5884,8 +5884,8 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	xor	cx, cx	;@0B88C
 	jmp	DATA_ITEM_DONE	;@0B88E
 	mov	byte ptr ds:[56D7h], 0	;@0B891
-	db	0E8h, 8Bh, 70h	; call NEXT_TOKEN	;@0B896
-	db	75h, 63h	; jne @@21	;@0B899
+	call	NEXT_TOKEN	;@0B896
+	jne	@@21	;@0B899
 	cmp	ax, word ptr ds:[5764h]	;@0B89B
 	jne	@@16	;@0B89F
 	add	si, 2	;@0B8A1
@@ -5897,15 +5897,15 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 	mov	ax, word ptr ds:[5172h]	;@0B8B6
 	mov	word ptr ds:[56C0h], ax	;@0B8B9
 	call	CLEAR_EMITTED	;@0B8BC
-	db	0E8h, 0CAh, 54h	; call STRUC_TYPE_INDEX	;@0B8BF
+	call	STRUC_TYPE_INDEX	;@0B8BF
 	db	0BEh, 9Ch, 1Fh	; mov si, 1F9Ch	;@0B8C2
 	call	far ptr HANDLE_ADDRESS	;@0B8C5
-	db	0E8h, 1, 7Dh	; call FOR_EACH_MEMBER	;@0B8CA
+	call	FOR_EACH_MEMBER	;@0B8CA
 	db	0A3h, 0BAh, 56h	; mov word ptr ds:[56BAh], ax	;@0B8CD
 	mov	word ptr ds:[56BCh], dx	;@0B8D0
-	db	0E8h, 6Fh, 0	; call STRUC_FILL_GAP	;@0B8D4
+	call	STRUC_FILL_GAP	;@0B8D4
 	mov	si, word ptr ds:[56C2h]	;@0B8D7
-	db	0E8h, 46h, 70h	; call NEXT_TOKEN	;@0B8DB
+	call	NEXT_TOKEN	;@0B8DB
 	jne	@@19	;@0B8DE
 	cmp	ax, word ptr ds:[5766h]	;@0B8E0
 	jne	@@18	;@0B8E4
@@ -5925,8 +5925,8 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56D6h]	;@0B761
 INIT_NEXT_FIELD:	push	ax	;@0B8FF
 	push	dx	;@0B900
 	mov	si, word ptr ds:[56C2h]	;@0B901
-	db	0E8h, 1Ch, 70h	; call NEXT_TOKEN	;@0B905
-	db	75h, 2Eh	; jne INIT_FIELD_DONE	;@0B908
+	call	NEXT_TOKEN	;@0B905
+	jne	INIT_FIELD_DONE	;@0B908
 	cmp	ax, word ptr ds:[5766h]	;@0B90A
 	je	INIT_FIELD_DONE	;@0B90E
 	cmp	ax, word ptr ds:[585Eh]	;@0B910
@@ -5941,7 +5941,7 @@ INIT_NEXT_FIELD:	push	ax	;@0B8FF
 	pop	cx	;@0B927
 INIT_SKIP_COMMA:	push	ax	;@0B928
 	push	dx	;@0B929
-	db	0E8h, 0F7h, 6Fh	; call NEXT_TOKEN	;@0B92A
+	call	NEXT_TOKEN	;@0B92A
 	jne	INIT_FIELD_DONE	;@0B92D
 	cmp	ax, word ptr ds:[585Eh]	;@0B92F
 	jne	INIT_FIELD_DONE	;@0B933
@@ -6017,12 +6017,12 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	mov	word ptr ds:[56BAh], bx	;@0B9C6
 	mov	word ptr ds:[56BCh], dx	;@0B9CA
 	mov	si, word ptr ds:[56C2h]	;@0B9CE
-	db	0E8h, 4Fh, 6Fh	; call NEXT_TOKEN	;@0B9D2
-	db	75h, 63h	; jne @@10	;@0B9D5
+	call	NEXT_TOKEN	;@0B9D2
+	jne	@@10	;@0B9D5
 	cmp	ax, word ptr ds:[5766h]	;@0B9D7
-	db	74h, 5Dh	; je @@10	;@0B9DB
+	je	@@10	;@0B9DB
 	cmp	ax, word ptr ds:[585Eh]	;@0B9DD
-	db	74h, 57h	; je @@10	;@0B9E1
+	je	@@10	;@0B9E1
 	cmp	ax, word ptr ds:[5768h]	;@0B9E3
 	je	@@9	;@0B9E7
 	cmp	ax, word ptr ds:[5764h]	;@0B9E9
@@ -6035,42 +6035,42 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 @@3:	call	STRUC_FILL_GAP_2	;@0B9FE
 	jne	@@4	;@0BA01
 	mov	si, 1F9Ch	;@0BA03
-	db	0E8h, 0C5h, 7Bh	; call FOR_EACH_MEMBER	;@0BA06
+	call	FOR_EACH_MEMBER	;@0BA06
 	call	STRUC_FILL_GAP	;@0BA09
 	jmp	short @@5	;@0BA0C
 @@4:	mov	si, 1FD8h	;@0BA0E
-	db	0E8h, 0BAh, 7Bh	; call FOR_EACH_MEMBER	;@0BA11
+	call	FOR_EACH_MEMBER	;@0BA11
 @@5:	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BA14
-	db	0E8h, 9, 6Fh	; call NEXT_TOKEN	;@0BA18
+	call	NEXT_TOKEN	;@0BA18
 	jne	@@7	;@0BA1B
 	cmp	ax, word ptr ds:[5766h]	;@0BA1D
 	jne	@@6	;@0BA21
 	add	si, 2	;@0BA23
-	db	0EBh, 38h	; jmp short @@13	;@0BA26
+	jmp	short @@13	;@0BA26
 @@6:	mov	cx, 52h	;@0BA28
 	jmp	short @@8	;@0BA2B
 @@7:	mov	cx, 9	;@0BA2D
 @@8:	call	ERROR_REPORT	;@0BA30
-	db	0EBh, 2Bh	; jmp short @@13	;@0BA33
+	jmp	short @@13	;@0BA33
 @@9:	add	si, 2	;@0BA35
-	db	0EBh, 26h	; jmp short @@13	;@0BA38
+	jmp	short @@13	;@0BA38
 @@10:	push	es	;@0BA3A
 	push	bp	;@0BA3B
 	mov	si, 1FE2h	;@0BA3C
-	db	0E8h, 8Ch, 7Bh	; call FOR_EACH_MEMBER	;@0BA3F
+	call	FOR_EACH_MEMBER	;@0BA3F
 	db	5Dh	; pop bp	;@0BA42
 	pop	es	;@0BA43
 	jae	@@12	;@0BA44
 	call	STRUC_FILL_GAP_2	;@0BA46
 	jne	@@11	;@0BA49
 	mov	si, 1FC4h	;@0BA4B
-	db	0E8h, 7Dh, 7Bh	; call FOR_EACH_MEMBER	;@0BA4E
+	call	FOR_EACH_MEMBER	;@0BA4E
 	call	STRUC_FILL_GAP	;@0BA51
 	jmp	short @@12	;@0BA54
 @@11:	mov	si, 1FD8h	;@0BA56
-	db	0E8h, 72h, 7Bh	; call FOR_EACH_MEMBER	;@0BA59
+	call	FOR_EACH_MEMBER	;@0BA59
 @@12:	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BA5C
-@@13:	db	0E8h, 0C1h, 6Eh	; call NEXT_TOKEN	;@0BA60
+@@13:	call	NEXT_TOKEN	;@0BA60
 	jne	@@14	;@0BA63
 	cmp	ax, word ptr ds:[585Eh]	;@0BA65
 	jne	@@14	;@0BA69
@@ -6083,10 +6083,10 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	mov	word ptr ds:[56BAh], bx	;@0BA7C
 	mov	word ptr ds:[56BCh], dx	;@0BA80
 	mov	si, word ptr ds:[56C2h]	;@0BA84
-	db	0E8h, 99h, 6Eh	; call NEXT_TOKEN	;@0BA88
-	db	75h, 55h	; jne @@18	;@0BA8B
+	call	NEXT_TOKEN	;@0BA88
+	jne	@@18	;@0BA8B
 	cmp	ax, word ptr ds:[5766h]	;@0BA8D
-	db	74h, 4Fh	; je @@18	;@0BA91
+	je	@@18	;@0BA91
 	cmp	ax, word ptr ds:[585Eh]	;@0BA93
 	je	@@18	;@0BA97
 	cmp	ax, word ptr ds:[5768h]	;@0BA99
@@ -6098,32 +6098,32 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	mov	word ptr ds:[56C4h], 0	;@0BAAC
 	mov	word ptr ds:[56C6h], 0	;@0BAB2
 	mov	si, 1FA6h	;@0BAB8
-	db	0E8h, 10h, 7Bh	; call FOR_EACH_MEMBER	;@0BABB
+	call	FOR_EACH_MEMBER	;@0BABB
 	db	83h, 3Eh, 0C6h, 56h, 0	; cmp word ptr ds:[56C6h], 0	;@0BABE
 	je	@@15	;@0BAC3
 	mov	cx, 50h	;@0BAC5
 	call	ERROR_REPORT	;@0BAC8
 @@15:	pop	word ptr ds:[56C6h]	;@0BACB
 	pop	word ptr ds:[56C4h]	;@0BACF
-	db	0EBh, 24h	; jmp short @@19	;@0BAD3
+	jmp	short @@19	;@0BAD3
 @@16:	mov	si, 1FCEh	;@0BAD5
-	db	0E8h, 0F3h, 7Ah	; call FOR_EACH_MEMBER	;@0BAD8
-	db	0EBh, 1Ch	; jmp short @@19	;@0BADB
+	call	FOR_EACH_MEMBER	;@0BAD8
+	jmp	short @@19	;@0BADB
 @@17:	add	si, 2	;@0BADD
 	jmp	short @@20	;@0BAE0
 @@18:	push	es	;@0BAE2
 	push	bp	;@0BAE3
 	mov	si, 1FE2h	;@0BAE4
-	db	0E8h, 0E4h, 7Ah	; call FOR_EACH_MEMBER	;@0BAE7
+	call	FOR_EACH_MEMBER	;@0BAE7
 	db	5Dh	; pop bp	;@0BAEA
 	pop	es	;@0BAEB
 	jae	@@19	;@0BAEC
 	call	STRUC_FILL_GAP_2	;@0BAEE
-	db	75h, 1Dh	; jne @@22	;@0BAF1
+	jne	@@22	;@0BAF1
 	mov	si, 1FBAh	;@0BAF3
-	db	0E8h, 0D5h, 7Ah	; call FOR_EACH_MEMBER	;@0BAF6
+	call	FOR_EACH_MEMBER	;@0BAF6
 @@19:	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BAF9
-@@20:	db	0E8h, 24h, 6Eh	; call NEXT_TOKEN	;@0BAFD
+@@20:	call	NEXT_TOKEN	;@0BAFD
 	jne	@@21	;@0BB00
 	cmp	ax, word ptr ds:[585Eh]	;@0BB02
 	jne	@@21	;@0BB06
@@ -6139,7 +6139,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	mov	word ptr ds:[56C8h], ax	;@0BB1D
 	mov	word ptr ds:[56CAh], ax	;@0BB20
 	mov	si, 1FB0h	;@0BB23
-	db	0E8h, 0A5h, 7Ah	; call FOR_EACH_MEMBER	;@0BB26
+	call	FOR_EACH_MEMBER	;@0BB26
 	db	5Fh	; pop di	;@0BB29
 	pop	si	;@0BB2A
 	mov	bx, word ptr ds:[56C8h]	;@0BB2B
@@ -6156,7 +6156,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	adc	word ptr ds:[56C8h], 0	;@0BB48
 	ret	;@0BB4D
 	cmp	word ptr ds:[56C6h], 0	;@0BB4E
-	db	75h, 49h	; jne @@24	;@0BB53
+	jne	@@24	;@0BB53
 	cmp	word ptr ds:[56C4h], 0	;@0BB55
 	jne	@@25	;@0BB5A
 	push	ax	;@0BB5C
@@ -6167,7 +6167,7 @@ NEED_EXPRESSION:	push	ax	;@0B9A1
 	mov	word ptr ds:[56C8h], ax	;@0BB62
 	mov	word ptr ds:[56CAh], ax	;@0BB65
 	mov	si, 1FB0h	;@0BB68
-	db	0E8h, 60h, 7Ah	; call FOR_EACH_MEMBER	;@0BB6B
+	call	FOR_EACH_MEMBER	;@0BB6B
 	call	NEED_EXPRESSION	;@0BB6E
 	cmp	word ptr ds:[56CAh], 0	;@0BB71
 	jne	@@23	;@0BB76
@@ -6236,7 +6236,7 @@ INIT_DATA_TEXT:	inc	word ptr ds:[56C4h]	;@0BBE4
 	mov	di, 1FECh	;@0BBFC
 	jmp	@@1	;@0BBFF
 	cmp	word ptr ds:[56C4h], 0	;@0BC01
-	db	75h, 1Ah	; jne INIT_ADDRESS	;@0BC06
+	jne	INIT_ADDRESS	;@0BC06
 	ret	;@0BC08
 INIT_DATA_TEXT_1:	push	es	;@0BC09
 	push	bp	;@0BC0A
@@ -6244,7 +6244,7 @@ INIT_DATA_TEXT_1:	push	es	;@0BC09
 	pop	bp	;@0BC0E
 	pop	es	;@0BC0F
 	mov	si, 1FBAh	;@0BC10
-	db	0E8h, 0B8h, 79h	; call FOR_EACH_MEMBER	;@0BC13
+	call	FOR_EACH_MEMBER	;@0BC13
 	call	NOTE_DUP_END	;@0BC16
 	clc	;@0BC19
 	ret	;@0BC1A
@@ -6264,14 +6264,14 @@ INIT_ADDRESS:	add	bx, word ptr ds:[56BEh]	;@0BC22
 	push	es	;@0BC3F
 	push	bp	;@0BC40
 	mov	si, 1FE2h	;@0BC41
-	db	0E8h, 87h, 79h	; call FOR_EACH_MEMBER	;@0BC44
+	call	FOR_EACH_MEMBER	;@0BC44
 	db	5Dh	; pop bp	;@0BC47
 	pop	es	;@0BC48
-	db	73h, 38h	; jae @@1	;@0BC49
+	jae	@@1	;@0BC49
 	call	STRUC_FILL_GAP_2	;@0BC4B
-	db	75h, 33h	; jne @@1	;@0BC4E
+	jne	@@1	;@0BC4E
 	mov	si, 1FBAh	;@0BC50
-	db	0E8h, 78h, 79h	; call FOR_EACH_MEMBER	;@0BC53
+	call	FOR_EACH_MEMBER	;@0BC53
 	call	STRUC_FILL_GAP	;@0BC56
 	clc	;@0BC59
 	ret	;@0BC5A
@@ -6282,14 +6282,14 @@ INIT_ADDRESS:	add	bx, word ptr ds:[56BEh]	;@0BC22
 	push	es	;@0BC6B
 	push	bp	;@0BC6C
 	mov	si, 1FE2h	;@0BC6D
-	db	0E8h, 5Bh, 79h	; call FOR_EACH_MEMBER	;@0BC70
+	call	FOR_EACH_MEMBER	;@0BC70
 	db	5Dh	; pop bp	;@0BC73
 	pop	es	;@0BC74
-	db	73h, 0Ch	; jae @@1	;@0BC75
+	jae	@@1	;@0BC75
 	call	STRUC_FILL_GAP_2	;@0BC77
 	jne	@@1	;@0BC7A
 	mov	si, 1FBAh	;@0BC7C
-	db	0E8h, 4Ch, 79h	; call FOR_EACH_MEMBER	;@0BC7F
+	call	FOR_EACH_MEMBER	;@0BC7F
 	db	0F8h	; clc	;@0BC82
 @@1:	ret	;@0BC83
 
@@ -6301,10 +6301,10 @@ SKIP_INIT_VALUE:	mov	si, word ptr ds:[56C2h]	;@0BC84
 	mov	word ptr ds:[56C2h], si	;@0BC8D
 @@1:	ret	;@0BC91
 	mov	si, word ptr ds:[56C2h]	;@0BC92
-	db	0E8h, 8Bh, 6Ch	; call NEXT_TOKEN	;@0BC96
-	db	75h, 4Dh	; jne @@8	;@0BC99
+	call	NEXT_TOKEN	;@0BC96
+	jne	@@8	;@0BC99
 	cmp	ax, word ptr ds:[5766h]	;@0BC9B
-	db	74h, 47h	; je @@8	;@0BC9F
+	je	@@8	;@0BC9F
 	cmp	ax, word ptr ds:[585Eh]	;@0BCA1
 	je	@@8	;@0BCA5
 	cmp	ax, word ptr ds:[5768h]	;@0BCA7
@@ -6316,9 +6316,9 @@ SKIP_INIT_VALUE:	mov	si, word ptr ds:[56C2h]	;@0BC84
 @@2:	mov	cx, 4Dh	;@0BCB8
 	call	ERROR_REPORT	;@0BCBB
 @@3:	mov	si, 1FCEh	;@0BCBE
-	db	0E8h, 0Ah, 79h	; call FOR_EACH_MEMBER	;@0BCC1
+	call	FOR_EACH_MEMBER	;@0BCC1
 	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BCC4
-	db	0E8h, 59h, 6Ch	; call NEXT_TOKEN	;@0BCC8
+	call	NEXT_TOKEN	;@0BCC8
 	jne	@@5	;@0BCCB
 	cmp	ax, word ptr ds:[5766h]	;@0BCCD
 	jne	@@4	;@0BCD1
@@ -6330,7 +6330,7 @@ SKIP_INIT_VALUE:	mov	si, word ptr ds:[56C2h]	;@0BC84
 @@6:	call	ERROR_REPORT	;@0BCE0
 	jmp	short @@8	;@0BCE3
 @@7:	add	si, 2	;@0BCE5
-@@8:	db	0E8h, 39h, 6Ch	; call NEXT_TOKEN	;@0BCE8
+@@8:	call	NEXT_TOKEN	;@0BCE8
 	jne	@@9	;@0BCEB
 	cmp	ax, word ptr ds:[585Eh]	;@0BCED
 	jne	@@9	;@0BCF1
@@ -6339,20 +6339,20 @@ SKIP_INIT_VALUE:	mov	si, word ptr ds:[56C2h]	;@0BC84
 	clc	;@0BCFA
 	ret	;@0BCFB
 SKIP_INIT_STRUC:	mov	si, word ptr ds:[56C2h]	;@0BCFC
-	db	0E8h, 21h, 6Ch	; call NEXT_TOKEN	;@0BD00
-	db	75h, 34h	; jne @@4	;@0BD03
+	call	NEXT_TOKEN	;@0BD00
+	jne	@@4	;@0BD03
 	cmp	ax, word ptr ds:[5766h]	;@0BD05
-	db	74h, 2Eh	; je @@4	;@0BD09
+	je	@@4	;@0BD09
 	cmp	ax, word ptr ds:[585Eh]	;@0BD0B
 	je	@@4	;@0BD0F
 	cmp	ax, word ptr ds:[5768h]	;@0BD11
 	je	@@1	;@0BD15
 	mov	si, 1FCEh	;@0BD17
-	db	0E8h, 0B1h, 78h	; call FOR_EACH_MEMBER	;@0BD1A
+	call	FOR_EACH_MEMBER	;@0BD1A
 	db	8Bh, 36h, 0C2h, 56h	; mov si, word ptr ds:[56C2h]	;@0BD1D
 	jmp	short @@2	;@0BD21
 @@1:	add	si, 2	;@0BD23
-@@2:	db	0E8h, 0FBh, 6Bh	; call NEXT_TOKEN	;@0BD26
+@@2:	call	NEXT_TOKEN	;@0BD26
 	jne	@@3	;@0BD29
 	cmp	ax, word ptr ds:[585Eh]	;@0BD2B
 	jne	@@3	;@0BD2F
@@ -6361,7 +6361,7 @@ SKIP_INIT_STRUC:	mov	si, word ptr ds:[56C2h]	;@0BCFC
 	clc	;@0BD38
 @@4:	ret	;@0BD39
 	mov	si, 1FE2h	;@0BD3A
-	db	0E9h, 8Eh, 78h	; jmp FOR_EACH_MEMBER	;@0BD3D
+	jmp	FOR_EACH_MEMBER	;@0BD3D
 	db	0F9h	; stc	;@0BD40
 	ret	;@0BD41
 	clc	;@0BD42
@@ -6429,19 +6429,19 @@ INS_STOSD:	mov	al, 0ABh	;@0BD7C
 ; ENC_386_NO_OPERANDS: the encoder of the 386 instructions without operands: CDQ, CMPSD, INSD,
 ; IRETD, LEAVED, LODSD, MOVSD, OUTSD, POPAD, POPFD, PUSHAD, PUSHFD, SCASD and STOSD.
 ENC_386_NO_OPERANDS:	mov	byte ptr ds:[56DCh], al	;@0BD7E
-	db	0E8h, 83h, 40h	; call EMIT_PENDING_PROLOG	;@0BD81
+	call	EMIT_PENDING_PROLOG	;@0BD81
 	jne	ENC_386_NO_OPERANDS_SKIP	;@0BD84
 	test	word ptr ds:[517Ch], 8	;@0BD86
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0BD8C
 	mov	cl, byte ptr ds:[56DCh]	;@0BD8E
 	call	ENC_386_NO_OPERANDS_BODY	;@0BD92
-	db	0E9h, 44h, 40h	; jmp END_OF_STATEMENT	;@0BD95
+	jmp	END_OF_STATEMENT	;@0BD95
 
 ; ENC_386_NO_OPERANDS_SKIP: skip the rest of the line: a jump island placed after ENC_386_NO_OPERANDS.
 ENC_386_NO_OPERANDS_SKIP:	jmp	TOKENIZE_REST	;@0BD98
 
 ; ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR: go on at ERROR_PROCESSOR: a jump island placed after ENC_386_NO_OPERANDS.
-ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR:	db	0E9h, 38h, 40h	; jmp FINISH_LINE_1	;@0BD9B
+ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR:	jmp	FINISH_LINE_1	;@0BD9B
 
 ; INS_LSS: the LSS instruction.
 INS_LSS:	mov	al, 0B2h	;@0BD9E
@@ -6457,14 +6457,14 @@ INS_LGS:	mov	al, 0B5h	;@0BDA6
 ; ENC_LOAD_FAR_386: the encoder of the loads of a far pointer into FS, GS or SS: LFS, LGS and
 ; LSS.
 ENC_LOAD_FAR_386:	mov	byte ptr ds:[56DCh], al	;@0BDA8
-	db	0E8h, 59h, 40h	; call EMIT_PENDING_PROLOG	;@0BDAB
+	call	EMIT_PENDING_PROLOG	;@0BDAB
 	jne	ENC_386_NO_OPERANDS_SKIP	;@0BDAE
 	test	word ptr ds:[517Ch], 8	;@0BDB0
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0BDB6
-	db	0E8h, 2, 41h	; call ENC_REG_RM	;@0BDB8
+	call	ENC_REG_RM	;@0BDB8
 	mov	cl, byte ptr ds:[56DCh]	;@0BDBB
 	call	ENC_LOAD_FAR_386_BODY	;@0BDBF
-	db	0E9h, 17h, 40h	; jmp END_OF_STATEMENT	;@0BDC2
+	jmp	END_OF_STATEMENT	;@0BDC2
 
 ; INS_BT: the BT instruction.
 INS_BT:	mov	al, 20h	;@0BDC5
@@ -6483,14 +6483,14 @@ INS_BTS:	mov	al, 28h	;@0BDD1
 
 ; ENC_BIT_TEST: the encoder of the bit tests: BT, BTC, BTR and BTS.
 ENC_BIT_TEST:	mov	byte ptr ds:[56DCh], al	;@0BDD3
-	db	0E8h, 2Eh, 40h	; call EMIT_PENDING_PROLOG	;@0BDD6
+	call	EMIT_PENDING_PROLOG	;@0BDD6
 	jne	ENC_386_NO_OPERANDS_SKIP	;@0BDD9
 	test	word ptr ds:[517Ch], 8	;@0BDDB
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0BDE1
-	db	0E8h, 0D7h, 40h	; call ENC_REG_RM	;@0BDE3
+	call	ENC_REG_RM	;@0BDE3
 	mov	cl, byte ptr ds:[56DCh]	;@0BDE6
 	call	ENC_BIT_TEST_BODY	;@0BDEA
-	db	0E9h, 0ECh, 3Fh	; jmp END_OF_STATEMENT	;@0BDED
+	jmp	END_OF_STATEMENT	;@0BDED
 
 ; INS_BSF: the BSF instruction.
 INS_BSF:	mov	al, 0BCh	;@0BDF0
@@ -6501,14 +6501,14 @@ INS_BSR:	mov	al, 0BDh	;@0BDF4
 
 ; ENC_BIT_SCAN: the encoder of the bit scans: BSF and BSR.
 ENC_BIT_SCAN:	mov	byte ptr ds:[56DCh], al	;@0BDF6
-	db	0E8h, 0Bh, 40h	; call EMIT_PENDING_PROLOG	;@0BDF9
+	call	EMIT_PENDING_PROLOG	;@0BDF9
 	jne	ENC_386_NO_OPERANDS_SKIP	;@0BDFC
 	test	word ptr ds:[517Ch], 8	;@0BDFE
 	je	ENC_386_NO_OPERANDS_TO_ERROR_PROCESSOR	;@0BE04
-	db	0E8h, 0B4h, 40h	; call ENC_REG_RM	;@0BE06
+	call	ENC_REG_RM	;@0BE06
 	mov	cl, byte ptr ds:[56DCh]	;@0BE09
 	call	ENC_BIT_SCAN_BODY	;@0BE0D
-	db	0E9h, 0C9h, 3Fh	; jmp END_OF_STATEMENT	;@0BE10
+	jmp	END_OF_STATEMENT	;@0BE10
 
 ; INS_MOVSX: the MOVSX instruction.
 INS_MOVSX:	mov	al, 0BEh	;@0BE13
@@ -6519,14 +6519,14 @@ INS_MOVZX:	mov	al, 0B6h	;@0BE17
 
 ; ENC_MOVE_EXTEND: the encoder of the moves with sign or zero extension: MOVSX and MOVZX.
 ENC_MOVE_EXTEND:	mov	byte ptr ds:[56DCh], al	;@0BE19
-	db	0E8h, 0E8h, 3Fh	; call EMIT_PENDING_PROLOG	;@0BE1C
+	call	EMIT_PENDING_PROLOG	;@0BE1C
 	jne	ENC_DOUBLE_SHIFT_SKIP	;@0BE1F
 	test	word ptr ds:[517Ch], 8	;@0BE21
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0BE27
-	db	0E8h, 91h, 40h	; call ENC_REG_RM	;@0BE29
+	call	ENC_REG_RM	;@0BE29
 	mov	cl, byte ptr ds:[56DCh]	;@0BE2C
 	call	ENC_MOVE_EXTEND_BODY	;@0BE30
-	db	0E9h, 0A6h, 3Fh	; jmp END_OF_STATEMENT	;@0BE33
+	jmp	END_OF_STATEMENT	;@0BE33
 
 ; INS_SHLD: the SHLD instruction.
 INS_SHLD:	mov	al, 0A4h	;@0BE36
@@ -6537,20 +6537,20 @@ INS_SHRD:	mov	al, 0ACh	;@0BE3A
 
 ; ENC_DOUBLE_SHIFT: the encoder of the double-precision shifts: SHLD and SHRD.
 ENC_DOUBLE_SHIFT:	mov	byte ptr ds:[56DCh], al	;@0BE3C
-	db	0E8h, 0C5h, 3Fh	; call EMIT_PENDING_PROLOG	;@0BE3F
+	call	EMIT_PENDING_PROLOG	;@0BE3F
 	jne	ENC_DOUBLE_SHIFT_SKIP	;@0BE42
 	test	word ptr ds:[517Ch], 8	;@0BE44
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0BE4A
-	db	0E8h, 0B7h, 40h	; call ENC_DOUBLE_SHIFT_BODY	;@0BE4C
+	call	ENC_DOUBLE_SHIFT_BODY	;@0BE4C
 	mov	cl, byte ptr ds:[56DCh]	;@0BE4F
 	call	ENC_DOUBLE_SHIFT_BODY_2	;@0BE53
-	db	0E9h, 83h, 3Fh	; jmp END_OF_STATEMENT	;@0BE56
+	jmp	END_OF_STATEMENT	;@0BE56
 
 ; ENC_DOUBLE_SHIFT_SKIP: skip the rest of the line: a jump island placed after ENC_DOUBLE_SHIFT.
 ENC_DOUBLE_SHIFT_SKIP:	jmp	TOKENIZE_REST	;@0BE59
 
 ; ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR: go on at ERROR_PROCESSOR: a jump island placed after ENC_DOUBLE_SHIFT.
-ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR:	db	0E9h, 77h, 3Fh	; jmp FINISH_LINE_1	;@0BE5C
+ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR:	jmp	FINISH_LINE_1	;@0BE5C
 
 ; INS_SETA: the SETA and SETNBE instructions.
 INS_SETA:	mov	al, 97h	;@0BE5F
@@ -6607,14 +6607,14 @@ INS_SETP:	mov	al, 9Ah	;@0BE97
 	jmp	short INS_SETS_1	;@0BE99
 INS_SETS:	mov	al, 98h	;@0BE9B
 INS_SETS_1:	mov	byte ptr ds:[56DCh], al	;@0BE9D
-	db	0E8h, 64h, 3Fh	; call EMIT_PENDING_PROLOG	;@0BEA0
+	call	EMIT_PENDING_PROLOG	;@0BEA0
 	jne	ENC_DOUBLE_SHIFT_SKIP	;@0BEA3
 	test	word ptr ds:[517Ch], 8	;@0BEA5
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0BEAB
-	db	0E8h, 0FEh, 3Fh	; call NEED_OPERAND	;@0BEAD
+	call	NEED_OPERAND	;@0BEAD
 	mov	cl, byte ptr ds:[56DCh]	;@0BEB0
 	call	ENC_SETCC_BODY	;@0BEB4
-	db	0E9h, 22h, 3Fh	; jmp END_OF_STATEMENT	;@0BEB7
+	jmp	END_OF_STATEMENT	;@0BEB7
 INS_JECXZ:	mov	al, 0E3h	;@0BEBA
 	jmp	short INS_LOOPDNE_1	;@0BEBC
 INS_LOOPD:	mov	al, 0E2h	;@0BEBE
@@ -6623,40 +6623,40 @@ INS_LOOPDE:	mov	al, 0E1h	;@0BEC2
 	jmp	short INS_LOOPDNE_1	;@0BEC4
 INS_LOOPDNE:	mov	al, 0E0h	;@0BEC6
 INS_LOOPDNE_1:	mov	byte ptr ds:[56DCh], al	;@0BEC8
-	db	0E8h, 39h, 3Fh	; call EMIT_PENDING_PROLOG	;@0BECB
+	call	EMIT_PENDING_PROLOG	;@0BECB
 	jne	ENC_DOUBLE_SHIFT_SKIP	;@0BECE
 	test	word ptr ds:[517Ch], 8	;@0BED0
 	je	ENC_DOUBLE_SHIFT_TO_ERROR_PROCESSOR	;@0BED6
-	db	0E8h, 0D3h, 3Fh	; call NEED_OPERAND	;@0BED8
+	call	NEED_OPERAND	;@0BED8
 	mov	cl, byte ptr ds:[56DCh]	;@0BEDB
 	call	ENC_LOOP_32_BODY	;@0BEDF
-	db	0E9h, 0F7h, 3Eh	; jmp END_OF_STATEMENT	;@0BEE2
+	jmp	END_OF_STATEMENT	;@0BEE2
 
 ; INS_BSWAP: the BSWAP instruction.
-INS_BSWAP:	db	0E8h, 1Fh, 3Fh	; call EMIT_PENDING_PROLOG	;@0BEE5
+INS_BSWAP:	call	EMIT_PENDING_PROLOG	;@0BEE5
 	jne	INS_CLTS_1	;@0BEE8
 	test	word ptr ds:[517Ch], 10h	;@0BEEA
 	je	INS_CLTS_2	;@0BEF0
-	db	0E8h, 0B9h, 3Fh	; call NEED_OPERAND	;@0BEF2
+	call	NEED_OPERAND	;@0BEF2
 	call	ENC_BSWAP	;@0BEF5
-	db	0E9h, 0E1h, 3Eh	; jmp END_OF_STATEMENT	;@0BEF8
+	jmp	END_OF_STATEMENT	;@0BEF8
 INS_XADD:	mov	al, 0C0h	;@0BEFB
 	jmp	short INS_CMPXCHG_1	;@0BEFD
 INS_CMPXCHG:	mov	al, 0A6h	;@0BEFF
 INS_CMPXCHG_1:	mov	byte ptr ds:[56DCh], al	;@0BF01
-	db	0E8h, 0, 3Fh	; call EMIT_PENDING_PROLOG	;@0BF04
+	call	EMIT_PENDING_PROLOG	;@0BF04
 	jne	INS_CLTS_1	;@0BF07
 	test	word ptr ds:[517Ch], 10h	;@0BF09
 	je	INS_CLTS_2	;@0BF0F
-	db	0E8h, 0A9h, 3Fh	; call ENC_REG_RM	;@0BF11
+	call	ENC_REG_RM	;@0BF11
 	mov	cl, byte ptr ds:[56DCh]	;@0BF14
 	call	ENC_EXCHANGE_ADD_BODY	;@0BF18
-	db	0E9h, 0BEh, 3Eh	; jmp END_OF_STATEMENT	;@0BF1B
-INS_ARPL:	db	0E8h, 0E6h, 3Eh	; call EMIT_PENDING_PROLOG	;@0BF1E
+	jmp	END_OF_STATEMENT	;@0BF1B
+INS_ARPL:	call	EMIT_PENDING_PROLOG	;@0BF1E
 	jne	INS_CLTS_1	;@0BF21
 	test	word ptr ds:[517Ch], 80h	;@0BF23
 	je	INS_CLTS_2	;@0BF29
-	db	0E8h, 8Fh, 3Fh	; call ENC_REG_RM	;@0BF2B
+	call	ENC_REG_RM	;@0BF2B
 	push	es	;@0BF2E
 	push	bp	;@0BF2F
 	mov	es, ax	;@0BF30
@@ -6665,30 +6665,30 @@ INS_ARPL:	db	0E8h, 0E6h, 3Eh	; call EMIT_PENDING_PROLOG	;@0BF1E
 	pop	ax	;@0BF35
 	mov	cl, 63h	;@0BF36
 	call	INS_ARPL_BODY	;@0BF38
-	db	0E9h, 9Eh, 3Eh	; jmp END_OF_STATEMENT	;@0BF3B
+	jmp	END_OF_STATEMENT	;@0BF3B
 
 ; INS_CLTS: the CLTS instruction.
-INS_CLTS:	db	0E8h, 0C6h, 3Eh	; call EMIT_PENDING_PROLOG	;@0BF3E
+INS_CLTS:	call	EMIT_PENDING_PROLOG	;@0BF3E
 	jne	INS_CLTS_1	;@0BF41
 	test	word ptr ds:[517Ch], 80h	;@0BF43
 	je	INS_CLTS_2	;@0BF49
 	mov	cx, 60Fh	;@0BF4B
 	call	EMIT_OPCODES_CL_CH	;@0BF4E
-	db	0E9h, 88h, 3Eh	; jmp END_OF_STATEMENT	;@0BF51
+	jmp	END_OF_STATEMENT	;@0BF51
 INS_CLTS_1:	jmp	TOKENIZE_REST	;@0BF54
-INS_CLTS_2:	db	0E9h, 7Ch, 3Eh	; jmp FINISH_LINE_1	;@0BF57
+INS_CLTS_2:	jmp	FINISH_LINE_1	;@0BF57
 INS_LAR:	mov	al, 2	;@0BF5A
 	jmp	short INS_LSL_1	;@0BF5C
 INS_LSL:	mov	al, 3	;@0BF5E
 INS_LSL_1:	mov	byte ptr ds:[56DCh], al	;@0BF60
-	db	0E8h, 0A1h, 3Eh	; call EMIT_PENDING_PROLOG	;@0BF63
+	call	EMIT_PENDING_PROLOG	;@0BF63
 	jne	INS_CLTS_1	;@0BF66
 	test	word ptr ds:[517Ch], 80h	;@0BF68
 	je	INS_CLTS_2	;@0BF6E
-	db	0E8h, 4Ah, 3Fh	; call ENC_REG_RM	;@0BF70
+	call	ENC_REG_RM	;@0BF70
 	mov	cl, byte ptr ds:[56DCh]	;@0BF73
 	call	ENC_LOAD_ACCESS_BODY	;@0BF77
-	db	0E9h, 5Fh, 3Eh	; jmp END_OF_STATEMENT	;@0BF7A
+	jmp	END_OF_STATEMENT	;@0BF7A
 
 ; INS_LGDT: the LGDT instruction.
 INS_LGDT:	mov	al, 10h	;@0BF7D
@@ -6709,14 +6709,14 @@ INS_SIDT:	mov	al, 8	;@0BF89
 ; LIDT, SGDT and SIDT.
 ENC_DESCRIPTOR_TABLE:	mov	ah, 1	;@0BF8B
 	mov	word ptr ds:[56DCh], ax	;@0BF8D
-	db	0E8h, 74h, 3Eh	; call EMIT_PENDING_PROLOG	;@0BF90
+	call	EMIT_PENDING_PROLOG	;@0BF90
 	jne	INS_CLTS_1	;@0BF93
 	test	word ptr ds:[517Ch], 80h	;@0BF95
 	je	INS_CLTS_2	;@0BF9B
-	db	0E8h, 0Eh, 3Fh	; call NEED_OPERAND	;@0BF9D
+	call	NEED_OPERAND	;@0BF9D
 	mov	cx, word ptr ds:[56DCh]	;@0BFA0
 	call	ENC_DESCRIPTOR_TABLE_BODY	;@0BFA4
-	db	0E9h, 32h, 3Eh	; jmp END_OF_STATEMENT	;@0BFA7
+	jmp	END_OF_STATEMENT	;@0BFA7
 
 ; INS_LLDT: the LLDT instruction.
 INS_LLDT:	mov	al, 10h	;@0BFAA
@@ -6750,14 +6750,14 @@ INS_VERW_1:	xor	ah, ah	;@0BFC8
 	jmp	short INS_VERW_3	;@0BFCA
 INS_VERW_2:	mov	ah, 1	;@0BFCC
 INS_VERW_3:	mov	word ptr ds:[56DCh], ax	;@0BFCE
-	db	0E8h, 33h, 3Eh	; call EMIT_PENDING_PROLOG	;@0BFD1
+	call	EMIT_PENDING_PROLOG	;@0BFD1
 	jne	INS_INVLPG_1	;@0BFD4
 	test	word ptr ds:[517Ch], 80h	;@0BFD6
 	je	INS_INVLPG_2	;@0BFDC
-	db	0E8h, 0CDh, 3Eh	; call NEED_OPERAND	;@0BFDE
+	call	NEED_OPERAND	;@0BFDE
 	mov	cx, word ptr ds:[56DCh]	;@0BFE1
 	call	ENC_SYSTEM_SEGMENT_BODY_2	;@0BFE5
-	db	0E9h, 0F1h, 3Dh	; jmp END_OF_STATEMENT	;@0BFE8
+	jmp	END_OF_STATEMENT	;@0BFE8
 INS_INVD:	mov	al, 8	;@0BFEB
 	jmp	short ENC_CACHE	;@0BFED
 
@@ -6768,7 +6768,7 @@ INS_WBINVD:	mov	al, 9	;@0BFEF
 ENC_CACHE:	mov	ah, al	;@0BFF1
 	mov	al, 0Fh	;@0BFF3
 	mov	word ptr ds:[56DCh], ax	;@0BFF5
-	db	0E8h, 0Ch, 3Eh	; call EMIT_PENDING_PROLOG	;@0BFF8
+	call	EMIT_PENDING_PROLOG	;@0BFF8
 	jne	INS_INVLPG_1	;@0BFFB
 	test	word ptr ds:[517Ch], 10h	;@0BFFD
 	je	INS_INVLPG_2	;@0C003
@@ -6776,72 +6776,72 @@ ENC_CACHE:	mov	ah, al	;@0BFF1
 	je	INS_INVLPG_2	;@0C00B
 	mov	cx, word ptr ds:[56DCh]	;@0C00D
 	call	EMIT_OPCODES_CL_CH	;@0C011
-	db	0E9h, 0C5h, 3Dh	; jmp END_OF_STATEMENT	;@0C014
+	jmp	END_OF_STATEMENT	;@0C014
 
 ; INS_INVLPG: the INVLPG instruction.
-INS_INVLPG:	db	0E8h, 0EDh, 3Dh	; call EMIT_PENDING_PROLOG	;@0C017
+INS_INVLPG:	call	EMIT_PENDING_PROLOG	;@0C017
 	jne	INS_INVLPG_1	;@0C01A
 	test	word ptr ds:[517Ch], 10h	;@0C01C
 	je	INS_INVLPG_2	;@0C022
 	test	word ptr ds:[517Ch], 80h	;@0C024
 	je	INS_INVLPG_2	;@0C02A
-	db	0E8h, 7Fh, 3Eh	; call NEED_OPERAND	;@0C02C
+	call	NEED_OPERAND	;@0C02C
 	call	ENC_INVLPG	;@0C02F
-	db	0E9h, 0A7h, 3Dh	; jmp END_OF_STATEMENT	;@0C032
+	jmp	END_OF_STATEMENT	;@0C032
 INS_INVLPG_1:	jmp	TOKENIZE_REST	;@0C035
-INS_INVLPG_2:	db	0E9h, 9Bh, 3Dh	; jmp FINISH_LINE_1	;@0C038
+INS_INVLPG_2:	jmp	FINISH_LINE_1	;@0C038
 
 ; INS_BOUND: the BOUND instruction.
-INS_BOUND:	db	0E8h, 0C9h, 3Dh	; call EMIT_PENDING_PROLOG	;@0C03B
+INS_BOUND:	call	EMIT_PENDING_PROLOG	;@0C03B
 	jne	INS_INVLPG_1	;@0C03E
 	test	word ptr ds:[517Ch], 2	;@0C040
 	je	INS_INVLPG_2	;@0C046
-	db	0E8h, 72h, 3Eh	; call ENC_REG_RM	;@0C048
+	call	ENC_REG_RM	;@0C048
 	mov	cl, 62h	;@0C04B
 	call	ENC_BOUND	;@0C04D
-	db	0E9h, 89h, 3Dh	; jmp END_OF_STATEMENT	;@0C050
+	jmp	END_OF_STATEMENT	;@0C050
 
 ; INS_ENTER: the ENTER instruction.
-INS_ENTER:	db	0E8h, 0B1h, 3Dh	; call EMIT_PENDING_PROLOG	;@0C053
+INS_ENTER:	call	EMIT_PENDING_PROLOG	;@0C053
 	jne	INS_INVLPG_1	;@0C056
 	test	word ptr ds:[517Ch], 2	;@0C058
 	je	INS_INVLPG_2	;@0C05E
-	db	0E8h, 5Ah, 3Eh	; call ENC_REG_RM	;@0C060
+	call	ENC_REG_RM	;@0C060
 	call	ENC_ENTER	;@0C063
-	db	0E9h, 73h, 3Dh	; jmp END_OF_STATEMENT	;@0C066
+	jmp	END_OF_STATEMENT	;@0C066
 
 ; INS_ENTERW: the ENTERW instruction.
-INS_ENTERW:	db	0E8h, 9Bh, 3Dh	; call EMIT_PENDING_PROLOG	;@0C069
+INS_ENTERW:	call	EMIT_PENDING_PROLOG	;@0C069
 	jne	INS_INVLPG_1	;@0C06C
-	db	0E8h, 4Ch, 3Eh	; call ENC_REG_RM	;@0C06E
+	call	ENC_REG_RM	;@0C06E
 	call	ENC_ENTERW	;@0C071
-	db	0E9h, 65h, 3Dh	; jmp END_OF_STATEMENT	;@0C074
+	jmp	END_OF_STATEMENT	;@0C074
 
 ; INS_ENTERD: the ENTERD instruction.
-INS_ENTERD:	db	0E8h, 8Dh, 3Dh	; call EMIT_PENDING_PROLOG	;@0C077
+INS_ENTERD:	call	EMIT_PENDING_PROLOG	;@0C077
 	jne	INS_INVLPG_1	;@0C07A
 	test	word ptr ds:[517Ch], 8	;@0C07C
 	je	INS_INVLPG_2	;@0C082
-	db	0E8h, 36h, 3Eh	; call ENC_REG_RM	;@0C084
+	call	ENC_REG_RM	;@0C084
 	call	ENC_ENTERD	;@0C087
-	db	0E9h, 4Fh, 3Dh	; jmp END_OF_STATEMENT	;@0C08A
+	jmp	END_OF_STATEMENT	;@0C08A
 
 ; INS_INS: the INS instruction.
-INS_INS:	db	0E8h, 77h, 3Dh	; call EMIT_PENDING_PROLOG	;@0C08D
+INS_INS:	call	EMIT_PENDING_PROLOG	;@0C08D
 	jne	INS_INVLPG_1	;@0C090
 	test	word ptr ds:[517Ch], 2	;@0C092
 	je	INS_INVLPG_2	;@0C098
 	call	DEFAULT_SEG_ES	;@0C09A
-	db	0E8h, 1Dh, 3Eh	; call ENC_REG_RM	;@0C09D
+	call	ENC_REG_RM	;@0C09D
 	mov	cl, 6Ch	;@0C0A0
 	call	ENC_INS	;@0C0A2
 	call	DEFAULT_SEG_DS	;@0C0A5
-	db	0E9h, 31h, 3Dh	; jmp END_OF_STATEMENT	;@0C0A8
-INS_OUTS:	db	0E8h, 59h, 3Dh	; call EMIT_PENDING_PROLOG	;@0C0AB
+	jmp	END_OF_STATEMENT	;@0C0A8
+INS_OUTS:	call	EMIT_PENDING_PROLOG	;@0C0AB
 	jne	INS_INVLPG_1	;@0C0AE
 	test	word ptr ds:[517Ch], 2	;@0C0B0
 	je	INS_INVLPG_2	;@0C0B6
-	db	0E8h, 2, 3Eh	; call ENC_REG_RM	;@0C0B8
+	call	ENC_REG_RM	;@0C0B8
 	push	es	;@0C0BB
 	push	bp	;@0C0BC
 	mov	es, ax	;@0C0BD
@@ -6850,20 +6850,20 @@ INS_OUTS:	db	0E8h, 59h, 3Dh	; call EMIT_PENDING_PROLOG	;@0C0AB
 	pop	ax	;@0C0C2
 	mov	cl, 6Eh	;@0C0C3
 	call	ENC_INS	;@0C0C5
-	db	0E9h, 11h, 3Dh	; jmp END_OF_STATEMENT	;@0C0C8
+	jmp	END_OF_STATEMENT	;@0C0C8
 INS_INSB:	mov	al, 6Ch	;@0C0CB
 	jmp	short INS_LEAVE_1	;@0C0CD
 INS_OUTSB:	mov	al, 6Eh	;@0C0CF
 	jmp	short INS_LEAVE_1	;@0C0D1
 INS_LEAVE:	mov	al, 0C9h	;@0C0D3
 INS_LEAVE_1:	mov	byte ptr ds:[56DCh], al	;@0C0D5
-	db	0E8h, 2Ch, 3Dh	; call EMIT_PENDING_PROLOG	;@0C0D8
+	call	EMIT_PENDING_PROLOG	;@0C0D8
 	jne	ENC_FPU_BCD_SKIP	;@0C0DB
 	test	word ptr ds:[517Ch], 2	;@0C0DD
 	je	ENC_FPU_BCD_TO_ERROR_PROCESSOR	;@0C0E3
 	mov	cl, byte ptr ds:[56DCh]	;@0C0E5
 	call	EMIT_OPCODE_CL	;@0C0E9
-	db	0E9h, 0EDh, 3Ch	; jmp END_OF_STATEMENT	;@0C0EC
+	jmp	END_OF_STATEMENT	;@0C0EC
 
 ; INS_PUSHA: the PUSHA instruction.
 INS_PUSHA:	mov	al, 60h	;@0C0EF
@@ -6883,13 +6883,13 @@ INS_OUTSW:	mov	al, 6Fh	;@0C0FB
 ; ENC_186_NO_OPERANDS_W: the encoder of the 186 instructions without operands (word forms):
 ; INSW, OUTSW, POPA and PUSHA.
 ENC_186_NO_OPERANDS_W:	mov	byte ptr ds:[56DCh], al	;@0C0FD
-	db	0E8h, 4, 3Dh	; call EMIT_PENDING_PROLOG	;@0C100
+	call	EMIT_PENDING_PROLOG	;@0C100
 	jne	ENC_FPU_BCD_SKIP	;@0C103
 	test	word ptr ds:[517Ch], 2	;@0C105
 	je	ENC_FPU_BCD_TO_ERROR_PROCESSOR	;@0C10B
 	mov	cl, byte ptr ds:[56DCh]	;@0C10D
 	call	ENC_NO_OPERANDS_W_BODY	;@0C111
-	db	0E9h, 0C5h, 3Ch	; jmp END_OF_STATEMENT	;@0C114
+	jmp	END_OF_STATEMENT	;@0C114
 
 ; INS_FBLD: the FBLD instruction.
 INS_FBLD:	mov	al, 20h	;@0C117
@@ -6900,29 +6900,29 @@ INS_FBSTP:	mov	al, 30h	;@0C11B
 
 ; ENC_FPU_BCD: the encoder of the packed-BCD loads and stores: FBLD and FBSTP.
 ENC_FPU_BCD:	mov	byte ptr ds:[56DCh], al	;@0C11D
-	db	0E8h, 0E4h, 3Ch	; call EMIT_PENDING_PROLOG	;@0C120
+	call	EMIT_PENDING_PROLOG	;@0C120
 	jne	ENC_FPU_BCD_SKIP	;@0C123
 	test	word ptr ds:[517Ch], 100h	;@0C125
 	je	ENC_FPU_BCD_TO_ERROR_PROCESSOR	;@0C12B
-	db	0E8h, 7Eh, 3Dh	; call NEED_OPERAND	;@0C12D
+	call	NEED_OPERAND	;@0C12D
 	mov	cl, byte ptr ds:[56DCh]	;@0C130
 	mov	ch, 0DFh	;@0C134
 	call	FPU_TBYTE_OPERAND	;@0C136
-	db	0E9h, 0A0h, 3Ch	; jmp END_OF_STATEMENT	;@0C139
+	jmp	END_OF_STATEMENT	;@0C139
 
 ; ENC_FPU_BCD_SKIP: skip the rest of the line: a jump island placed after ENC_FPU_BCD.
 ENC_FPU_BCD_SKIP:	jmp	TOKENIZE_REST	;@0C13C
 
 ; ENC_FPU_BCD_TO_ERROR_PROCESSOR: go on at ERROR_PROCESSOR: a jump island placed after ENC_FPU_BCD.
-ENC_FPU_BCD_TO_ERROR_PROCESSOR:	db	0E9h, 94h, 3Ch	; jmp FINISH_LINE_1	;@0C13F
+ENC_FPU_BCD_TO_ERROR_PROCESSOR:	jmp	FINISH_LINE_1	;@0C13F
 
 ; INS_FWAIT: the FWAIT instruction.
-INS_FWAIT:	db	0E8h, 0C2h, 3Ch	; call EMIT_PENDING_PROLOG	;@0C142
+INS_FWAIT:	call	EMIT_PENDING_PROLOG	;@0C142
 	jne	ENC_FPU_BCD_SKIP	;@0C145
 	test	word ptr ds:[517Ch], 100h	;@0C147
 	je	ENC_FPU_BCD_TO_ERROR_PROCESSOR	;@0C14D
 	call	EMIT_FWAIT	;@0C14F
-	db	0E9h, 87h, 3Ch	; jmp END_OF_STATEMENT	;@0C152
+	jmp	END_OF_STATEMENT	;@0C152
 
 ; INS_FLD: the FLD instruction.
 INS_FLD:	mov	ax, 28h	;@0C155
@@ -6933,7 +6933,7 @@ INS_FSTP:	mov	ax, 1838h	;@0C15A
 
 ; ENC_FPU_LOAD_STORE: the encoder of the real loads and stores: FLD and FSTP.
 ENC_FPU_LOAD_STORE:	mov	word ptr ds:[56DCh], ax	;@0C15D
-	db	0E8h, 0A4h, 3Ch	; call EMIT_PENDING_PROLOG	;@0C160
+	call	EMIT_PENDING_PROLOG	;@0C160
 	jne	ENC_FPU_BCD_SKIP	;@0C163
 	test	word ptr ds:[517Ch], 100h	;@0C165
 	je	ENC_FPU_BCD_TO_ERROR_PROCESSOR	;@0C16B
@@ -6943,14 +6943,14 @@ ENC_FPU_LOAD_STORE:	mov	word ptr ds:[56DCh], ax	;@0C15D
 	jne	@@3	;@0C175
 	mov	cx, word ptr ds:[56DCh]	;@0C177
 	call	FPU_LOAD_STORE_REAL	;@0C17B
-	db	0E9h, 5Bh, 3Ch	; jmp END_OF_STATEMENT	;@0C17E
+	jmp	END_OF_STATEMENT	;@0C17E
 @@1:	mov	ch, 0D9h	;@0C181
 	mov	cl, byte ptr ds:[56DDh]	;@0C183
 	and	cl, cl	;@0C187
 	je	@@2	;@0C189
 	or	ch, 4	;@0C18B
 @@2:	call	FPU_ONE_OPERAND	;@0C18E
-	db	0E9h, 48h, 3Ch	; jmp END_OF_STATEMENT	;@0C191
+	jmp	END_OF_STATEMENT	;@0C191
 @@3:	mov	cl, byte ptr ds:[56DDh]	;@0C194
 	mov	ch, 0D9h	;@0C198
 	and	cl, cl	;@0C19A
@@ -6958,7 +6958,7 @@ ENC_FPU_LOAD_STORE:	mov	word ptr ds:[56DCh], ax	;@0C15D
 	or	ch, 4	;@0C19E
 @@4:	or	cl, 0C1h	;@0C1A1
 	call	FPU_NO_OPERANDS_BODY	;@0C1A4
-	db	0E9h, 32h, 3Ch	; jmp END_OF_STATEMENT	;@0C1A7
+	jmp	END_OF_STATEMENT	;@0C1A7
 
 ; INS_FILD: the FILD instruction.
 INS_FILD:	mov	ax, 28h	;@0C1AA
@@ -6969,20 +6969,20 @@ INS_FISTP:	mov	ax, 1838h	;@0C1AF
 
 ; ENC_FPU_INT_LOAD_STORE: the encoder of the integer loads and stores: FILD and FISTP.
 ENC_FPU_INT_LOAD_STORE:	mov	word ptr ds:[56DCh], ax	;@0C1B2
-	db	0E8h, 4Fh, 3Ch	; call EMIT_PENDING_PROLOG	;@0C1B5
+	call	EMIT_PENDING_PROLOG	;@0C1B5
 	jne	ENC_FPU_INT_LOAD_STORE_SKIP	;@0C1B8
 	test	word ptr ds:[517Ch], 100h	;@0C1BA
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0C1C0
-	db	0E8h, 0E9h, 3Ch	; call NEED_OPERAND	;@0C1C2
+	call	NEED_OPERAND	;@0C1C2
 	mov	cx, word ptr ds:[56DCh]	;@0C1C5
 	call	FPU_INTEGER_LOAD_STORE	;@0C1C9
-	db	0E9h, 0Dh, 3Ch	; jmp END_OF_STATEMENT	;@0C1CC
+	jmp	END_OF_STATEMENT	;@0C1CC
 
 ; ENC_FPU_INT_LOAD_STORE_SKIP: skip the rest of the line: a jump island placed after ENC_FPU_INT_LOAD_STORE.
 ENC_FPU_INT_LOAD_STORE_SKIP:	jmp	TOKENIZE_REST	;@0C1CF
 
 ; ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR: go on at ERROR_PROCESSOR: a jump island placed after ENC_FPU_INT_LOAD_STORE.
-ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR:	db	0E9h, 1, 3Ch	; jmp FINISH_LINE_1	;@0C1D2
+ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR:	jmp	FINISH_LINE_1	;@0C1D2
 
 ; INS_FLDENV: the FLDENV instruction.
 INS_FLDENV:	mov	ax, 0D920h	;@0C1D5
@@ -7002,14 +7002,14 @@ INS_FSTENV:	mov	ax, 0D930h	;@0C1E4
 ; ENC_FPU_ENVIRONMENT: the encoder of the environment and state saves and restores: FLDENV,
 ; FRSTOR, FSAVE and FSTENV.
 ENC_FPU_ENVIRONMENT:	mov	word ptr ds:[56DCh], ax	;@0C1E7
-	db	0E8h, 1Ah, 3Ch	; call EMIT_PENDING_PROLOG	;@0C1EA
+	call	EMIT_PENDING_PROLOG	;@0C1EA
 	jne	ENC_FPU_INT_LOAD_STORE_SKIP	;@0C1ED
 	test	word ptr ds:[517Ch], 100h	;@0C1EF
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0C1F5
-	db	0E8h, 0B4h, 3Ch	; call NEED_OPERAND	;@0C1F7
+	call	NEED_OPERAND	;@0C1F7
 	mov	cx, word ptr ds:[56DCh]	;@0C1FA
 	call	FPU_MEMORY_OPERAND	;@0C1FE
-	db	0E9h, 0D8h, 3Bh	; jmp END_OF_STATEMENT	;@0C201
+	jmp	END_OF_STATEMENT	;@0C201
 
 ; INS_FNSAVE: the FNSAVE instruction.
 INS_FNSAVE:	mov	ax, 0DD30h	;@0C204
@@ -7021,24 +7021,24 @@ INS_FNSTENV:	mov	ax, 0D930h	;@0C209
 ; ENC_FPU_ENVIRONMENT_NW: the encoder of the no-wait environment and state saves: FNSAVE and
 ; FNSTENV.
 ENC_FPU_ENVIRONMENT_NW:	mov	word ptr ds:[56DCh], ax	;@0C20C
-	db	0E8h, 0F5h, 3Bh	; call EMIT_PENDING_PROLOG	;@0C20F
+	call	EMIT_PENDING_PROLOG	;@0C20F
 	jne	ENC_FPU_INT_LOAD_STORE_SKIP	;@0C212
 	test	word ptr ds:[517Ch], 100h	;@0C214
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0C21A
-	db	0E8h, 8Fh, 3Ch	; call NEED_OPERAND	;@0C21C
+	call	NEED_OPERAND	;@0C21C
 	mov	cx, word ptr ds:[56DCh]	;@0C21F
 	call	FPU_MEMORY_NOWAIT	;@0C223
-	db	0E9h, 0B3h, 3Bh	; jmp END_OF_STATEMENT	;@0C226
+	jmp	END_OF_STATEMENT	;@0C226
 
 ; INS_FSTSW: the FSTSW instruction.
-INS_FSTSW:	db	0E8h, 0DBh, 3Bh	; call EMIT_PENDING_PROLOG	;@0C229
+INS_FSTSW:	call	EMIT_PENDING_PROLOG	;@0C229
 	jne	ENC_FPU_INT_LOAD_STORE_SKIP	;@0C22C
 	test	word ptr ds:[517Ch], 100h	;@0C22E
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0C234
-	db	0E8h, 75h, 3Ch	; call NEED_OPERAND	;@0C236
+	call	NEED_OPERAND	;@0C236
 	mov	cx, 0DD38h	;@0C239
 	call	ENC_FSTSW	;@0C23C
-	db	0E9h, 9Ah, 3Bh	; jmp END_OF_STATEMENT	;@0C23F
+	jmp	END_OF_STATEMENT	;@0C23F
 
 ; INS_FLDCW: the FLDCW instruction.
 INS_FLDCW:	mov	ax, 0D928h	;@0C242
@@ -7049,42 +7049,42 @@ INS_FSTCW:	mov	ax, 0D938h	;@0C247
 
 ; ENC_FPU_CONTROL_WORD: the encoder of the control word loads and stores: FLDCW and FSTCW.
 ENC_FPU_CONTROL_WORD:	mov	word ptr ds:[56DCh], ax	;@0C24A
-	db	0E8h, 0B7h, 3Bh	; call EMIT_PENDING_PROLOG	;@0C24D
+	call	EMIT_PENDING_PROLOG	;@0C24D
 	jne	INS_FNSTCW_SKIP	;@0C250
 	test	word ptr ds:[517Ch], 100h	;@0C252
 	je	INS_FNSTCW_TO_ERROR_PROCESSOR	;@0C258
-	db	0E8h, 51h, 3Ch	; call NEED_OPERAND	;@0C25A
+	call	NEED_OPERAND	;@0C25A
 	mov	cx, word ptr ds:[56DCh]	;@0C25D
 	call	FPU_WORD_OPERAND	;@0C261
-	db	0E9h, 75h, 3Bh	; jmp END_OF_STATEMENT	;@0C264
+	jmp	END_OF_STATEMENT	;@0C264
 
 ; INS_FNSTSW: the FNSTSW instruction.
-INS_FNSTSW:	db	0E8h, 9Dh, 3Bh	; call EMIT_PENDING_PROLOG	;@0C267
+INS_FNSTSW:	call	EMIT_PENDING_PROLOG	;@0C267
 	jne	INS_FNSTCW_SKIP	;@0C26A
 	test	word ptr ds:[517Ch], 100h	;@0C26C
 	je	INS_FNSTCW_TO_ERROR_PROCESSOR	;@0C272
-	db	0E8h, 37h, 3Ch	; call NEED_OPERAND	;@0C274
+	call	NEED_OPERAND	;@0C274
 	mov	cx, 0DD38h	;@0C277
 	call	ENC_FNSTSW	;@0C27A
-	db	0E9h, 5Ch, 3Bh	; jmp END_OF_STATEMENT	;@0C27D
+	jmp	END_OF_STATEMENT	;@0C27D
 
 ; INS_FNSTCW: the FNSTCW instruction.
 INS_FNSTCW:	mov	ax, 0D938h	;@0C280
 	mov	word ptr ds:[56DCh], ax	;@0C283
-	db	0E8h, 7Eh, 3Bh	; call EMIT_PENDING_PROLOG	;@0C286
+	call	EMIT_PENDING_PROLOG	;@0C286
 	jne	INS_FNSTCW_SKIP	;@0C289
 	test	word ptr ds:[517Ch], 100h	;@0C28B
 	je	INS_FNSTCW_TO_ERROR_PROCESSOR	;@0C291
-	db	0E8h, 18h, 3Ch	; call NEED_OPERAND	;@0C293
+	call	NEED_OPERAND	;@0C293
 	mov	cx, word ptr ds:[56DCh]	;@0C296
 	call	FPU_WORD_NOWAIT	;@0C29A
-	db	0E9h, 3Ch, 3Bh	; jmp END_OF_STATEMENT	;@0C29D
+	jmp	END_OF_STATEMENT	;@0C29D
 
 ; INS_FNSTCW_SKIP: skip the rest of the line: a jump island placed after INS_FNSTCW.
 INS_FNSTCW_SKIP:	jmp	TOKENIZE_REST	;@0C2A0
 
 ; INS_FNSTCW_TO_ERROR_PROCESSOR: go on at ERROR_PROCESSOR: a jump island placed after INS_FNSTCW.
-INS_FNSTCW_TO_ERROR_PROCESSOR:	db	0E9h, 30h, 3Bh	; jmp FINISH_LINE_1	;@0C2A3
+INS_FNSTCW_TO_ERROR_PROCESSOR:	jmp	FINISH_LINE_1	;@0C2A3
 
 ; INS_F2XM1: the F2XM1 instruction.
 INS_F2XM1:	mov	ax, 0D9F0h	;@0C2A6
@@ -7202,7 +7202,7 @@ INS_FYL2XP1:	mov	ax, 0D9F9h	;@0C32F
 ; FLDLN2, FLDPI, FLDZ, FNOP, FPATAN, FPREM, FPTAN, FRNDINT, FSCALE, FSQRT, FTST, FXAM,
 ; FXTRACT, FYL2X and FYL2XP1.
 ENC_FPU_NO_OPERANDS:	mov	word ptr ds:[56DCh], ax	;@0C332
-	db	0E8h, 0CFh, 3Ah	; call EMIT_PENDING_PROLOG	;@0C335
+	call	EMIT_PENDING_PROLOG	;@0C335
 	jne	INS_FSETPM_SKIP	;@0C338
 	test	word ptr ds:[517Ch], 100h	;@0C33A
 
@@ -7210,7 +7210,7 @@ ENC_FPU_NO_OPERANDS:	mov	word ptr ds:[56DCh], ax	;@0C332
 ENC_FSETPM:	je	INS_FSETPM_TO_ERROR_PROCESSOR	;@0C340
 	mov	cx, word ptr ds:[56DCh]	;@0C342
 	call	FPU_NO_OPERANDS_BODY	;@0C346
-	db	0E9h, 90h, 3Ah	; jmp END_OF_STATEMENT	;@0C349
+	jmp	END_OF_STATEMENT	;@0C349
 
 ; INS_FPREM1: the FPREM1 instruction.
 INS_FPREM1:	mov	ax, 0D9F5h	;@0C34C
@@ -7234,14 +7234,14 @@ INS_FUCOMPP:	mov	ax, 0DAE9h	;@0C360
 ; ENC_387_NO_OPERANDS: the encoder of the 387 instructions without operands: FCOS, FPREM1,
 ; FSIN, FSINCOS and FUCOMPP.
 ENC_387_NO_OPERANDS:	mov	word ptr ds:[56DCh], ax	;@0C363
-	db	0E8h, 9Eh, 3Ah	; call EMIT_PENDING_PROLOG	;@0C366
+	call	EMIT_PENDING_PROLOG	;@0C366
 	jne	INS_FSETPM_SKIP	;@0C369
 	test	word ptr ds:[517Ch], 800h	;@0C36B
 	jmp	ENC_FSETPM	;@0C371
 
 ; INS_FSETPM: the FSETPM instruction.
 INS_FSETPM:	mov	word ptr ds:[56DCh], 0DBE4h	;@0C373
-	db	0E8h, 8Bh, 3Ah	; call EMIT_PENDING_PROLOG	;@0C379
+	call	EMIT_PENDING_PROLOG	;@0C379
 	jne	INS_FSETPM_SKIP	;@0C37C
 	test	word ptr ds:[517Ch], 400h	;@0C37E
 	jmp	ENC_FSETPM	;@0C384
@@ -7250,7 +7250,7 @@ INS_FSETPM:	mov	word ptr ds:[56DCh], 0DBE4h	;@0C373
 INS_FSETPM_SKIP:	jmp	TOKENIZE_REST	;@0C386
 
 ; INS_FSETPM_TO_ERROR_PROCESSOR: go on at ERROR_PROCESSOR: a jump island placed after INS_FSETPM.
-INS_FSETPM_TO_ERROR_PROCESSOR:	db	0E9h, 4Ah, 3Ah	; jmp FINISH_LINE_1	;@0C389
+INS_FSETPM_TO_ERROR_PROCESSOR:	jmp	FINISH_LINE_1	;@0C389
 
 ; INS_FNCLEX: the FNCLEX instruction.
 INS_FNCLEX:	mov	ax, 0DBE2h	;@0C38C
@@ -7270,7 +7270,7 @@ INS_FNINIT:	mov	ax, 0DBE3h	;@0C39B
 ; ENC_FPU_NO_WAIT: the encoder of the no-wait coprocessor instructions: FNCLEX, FNDISI, FNENI
 ; and FNINIT.
 ENC_FPU_NO_WAIT:	mov	word ptr ds:[56DCh], ax	;@0C39E
-	db	0E8h, 63h, 3Ah	; call EMIT_PENDING_PROLOG	;@0C3A1
+	call	EMIT_PENDING_PROLOG	;@0C3A1
 	jne	INS_FSETPM_SKIP	;@0C3A4
 	test	word ptr ds:[517Ch], 100h	;@0C3A6
 	je	INS_FSETPM_TO_ERROR_PROCESSOR	;@0C3AC
@@ -7308,7 +7308,7 @@ ENC_FPU_POP:	mov	byte ptr ds:[56DCh], al	;@0C3D2
 	je	INS_FSETPM_TO_ERROR_PROCESSOR	;@0C3E0
 	call	PARSE_ST	;@0C3E2
 	jne	@@3	;@0C3E5
-	db	0E8h, 3Ah, 65h	; call NEXT_TOKEN	;@0C3E7
+	call	NEXT_TOKEN	;@0C3E7
 	jne	@@2	;@0C3EA
 	cmp	ax, word ptr ds:[585Eh]	;@0C3EC
 	jne	@@2	;@0C3F0
@@ -7453,7 +7453,7 @@ FPU_STACK_FORM:	mov	word ptr ds:[56DCh], ax	;@0C4D8
 	mov	cl, byte ptr ds:[56DDh]	;@0C4F4
 	call	FPU_REAL_OPERAND	;@0C4F8
 	jmp	END_OF_STATEMENT	;@0C4FB
-@@1:	db	0E8h, 23h, 64h	; call NEXT_TOKEN	;@0C4FE
+@@1:	call	NEXT_TOKEN	;@0C4FE
 	jne	@@3	;@0C501
 	cmp	ax, word ptr ds:[585Eh]	;@0C503
 	jne	@@3	;@0C507
@@ -7678,7 +7678,7 @@ INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C6D1
 	call	NEED_OPERAND	;@0C6D6
 	test	word ptr ds:[517Ch], 2	;@0C6D9
 	je	@@2	;@0C6DF
-	db	0E8h, 40h, 62h	; call NEXT_TOKEN	;@0C6E1
+	call	NEXT_TOKEN	;@0C6E1
 	jne	@@2	;@0C6E4
 	cmp	ax, word ptr ds:[585Eh]	;@0C6E6
 	jne	@@2	;@0C6EA
@@ -7686,7 +7686,7 @@ INS_IMUL:	call	EMIT_PENDING_PROLOG	;@0C6D1
 	push	es	;@0C6EF
 	push	bp	;@0C6F0
 	call	NEED_OPERAND	;@0C6F1
-	db	0E8h, 2Dh, 62h	; call NEXT_TOKEN	;@0C6F4
+	call	NEXT_TOKEN	;@0C6F4
 	db	5Bh	; pop bx	;@0C6F7
 	pop	dx	;@0C6F8
 	jne	@@1	;@0C6F9
@@ -8207,12 +8207,12 @@ DIR_PCT_NEWPAGE:	call	DIRECTIVE_START_LIST	;@0CA2E
 ; DIR_PAGE: the PAGE directive.
 DIR_PAGE:	call	DIRECTIVE_START_LIST	;@0CA3D
 	jne	DIR_PAGE_1	;@0CA40
-	db	0E8h, 0DFh, 5Eh	; call NEXT_TOKEN	;@0CA42
+	call	NEXT_TOKEN	;@0CA42
 	jne	@@2	;@0CA45
 	cmp	ax, word ptr ds:[58A6h]	;@0CA47
 	jne	PAGE_SIZE	;@0CA4B
 	add	si, 2	;@0CA4D
-	db	0E8h, 0D1h, 5Eh	; call NEXT_TOKEN	;@0CA50
+	call	NEXT_TOKEN	;@0CA50
 	jne	@@1	;@0CA53
 	sub	si, 2	;@0CA55
 	jmp	short PAGE_SIZE	;@0CA58
@@ -8238,7 +8238,7 @@ PAGE_SIZE:	call	PARSE_OPERAND	;@0CA76
 	mov	cx, ax	;@0CA7F
 	call	far ptr SET_PAGE_LENGTH	;@0CA81
 	pop	si	;@0CA86
-@@1:	db	0E8h, 9Ah, 5Eh	; call NEXT_TOKEN	;@0CA87
+@@1:	call	NEXT_TOKEN	;@0CA87
 	jne	DIR_PAGE_1	;@0CA8A
 	cmp	ax, word ptr ds:[585Eh]	;@0CA8C
 	jne	@@2	;@0CA90
@@ -8260,13 +8260,13 @@ DIR_TITLE:	call	DIRECTIVE_START_MACRO	;@0CAA9
 	jmp	short TITLE_TEXT	;@0CAB8
 DIR_PCT_TITLE:	call	DIRECTIVE_START_MACRO	;@0CABA
 	jne	DIR_PAGE_1	;@0CABD
-	db	0E8h, 62h, 5Eh	; call NEXT_TOKEN	;@0CABF
+	call	NEXT_TOKEN	;@0CABF
 	jne	ERROR_NEED_QUOTED	;@0CAC2
 	call	NOT_A_NAME_2	;@0CAC4
 	jne	ERROR_NEED_QUOTED	;@0CAC7
 	add	si, 2	;@0CAC9
 	call	far ptr HANDLE_ADDRESS	;@0CACC
-	db	0E8h, 0FDh, 39h	; call SYMBOL_NAME	;@0CAD1
+	call	SYMBOL_NAME	;@0CAD1
 	db	32h, 0E4h	; xor ah, ah	;@0CAD4
 	call	NUMBER_VALUE	;@0CAD6
 
@@ -8300,13 +8300,13 @@ DIR_SUBTTL:	call	DIRECTIVE_START_LIST	;@0CAFB
 DIR_PCT_SUBTTL:	call	DIRECTIVE_START_LIST	;@0CB0C
 	je	@@1	;@0CB0F
 	jmp	DIR_PCT_BIN_1	;@0CB11
-@@1:	db	0E8h, 0Dh, 5Eh	; call NEXT_TOKEN	;@0CB14
+@@1:	call	NEXT_TOKEN	;@0CB14
 	jne	ERROR_NEED_QUOTED	;@0CB17
 	call	NOT_A_NAME_2	;@0CB19
 	jne	ERROR_NEED_QUOTED	;@0CB1C
 	add	si, 2	;@0CB1E
 	call	far ptr HANDLE_ADDRESS	;@0CB21
-	db	0E8h, 0A8h, 39h	; call SYMBOL_NAME	;@0CB26
+	call	SYMBOL_NAME	;@0CB26
 	db	32h, 0E4h	; xor ah, ah	;@0CB29
 	call	NUMBER_VALUE	;@0CB2B
 SUBTITLE_TEXT:	mov	di, bx	;@0CB2E
@@ -8594,7 +8594,7 @@ DIR_MODEL:	call	DIRECTIVE_START	;@0CDBA
 	and	byte ptr ds:[5186h], 3Fh	;@0CDD6
 
 ; MODEL_ARGUMENTS: the MODEL directive's words: the model and stack options (the table at 2056h), then the language.
-MODEL_ARGUMENTS:	db	0E8h, 46h, 5Bh	; call NEXT_TOKEN	;@0CDDB
+MODEL_ARGUMENTS:	call	NEXT_TOKEN	;@0CDDB
 	jne	@@1	;@0CDDE
 	add	si, 2	;@0CDE0
 	push	ss	;@0CDE3
@@ -8654,7 +8654,7 @@ MODEL_HUGE_1:	call	MODEL_SYMBOLS	;@0CEA7
 	jne	@@1	;@0CEAF
 	mov	ax, word ptr ds:[57AAh]	;@0CEB1
 	call	far ptr HANDLE_ADDRESS	;@0CEB4
-	db	0E8h, 94h, 45h	; call CHECK_GROUP_NAME	;@0CEB9
+	call	CHECK_GROUP_NAME	;@0CEB9
 	jne	@@2	;@0CEBC
 	call	XREF_DEF_IF_LISTING	;@0CEBE
 	call	DEFINE_GROUP_SYMBOL	;@0CEC1
@@ -8670,7 +8670,7 @@ MODEL_HUGE_1:	call	MODEL_SYMBOLS	;@0CEA7
 	call	OPEN_DATASEG	;@0CEE3
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CEE6
 	call	UPDATE_SEGMENT_EQUATES	;@0CEE9
-@@2:	db	0E8h, 35h, 5Ah	; call NEXT_TOKEN	;@0CEEC
+@@2:	call	NEXT_TOKEN	;@0CEEC
 	jne	@@5	;@0CEEF
 	cmp	ax, word ptr ds:[585Eh]	;@0CEF1
 	jne	@@5	;@0CEF5
@@ -8685,12 +8685,12 @@ MODEL_HUGE_1:	call	MODEL_SYMBOLS	;@0CEA7
 	and	al, 30h	;@0CF0F
 	or	al, byte ptr ds:[51C0h]	;@0CF11
 	mov	byte ptr ds:[51BFh], al	;@0CF15
-	db	0E8h, 9, 5Ah	; call NEXT_TOKEN	;@0CF18
+	call	NEXT_TOKEN	;@0CF18
 	jne	@@5	;@0CF1B
 	cmp	ax, word ptr ds:[585Eh]	;@0CF1D
 	jne	@@5	;@0CF21
 	add	si, 2	;@0CF23
-	db	0E8h, 0FBh, 59h	; call NEXT_TOKEN	;@0CF26
+	call	NEXT_TOKEN	;@0CF26
 	jne	@@4	;@0CF29
 	push	ss	;@0CF2B
 	pop	es	;@0CF2C
@@ -8894,7 +8894,7 @@ CLOSE_SIMPLIFIED_SEGMENT:	cmp	byte ptr ds:[51C6h], 0	;@0D13F
 OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0D14E
 	test	byte ptr ds:[5186h], 80h	;@0D151
 	jne	@@5	;@0D156
-	db	0E8h, 0C9h, 57h	; call NEXT_TOKEN	;@0D158
+	call	NEXT_TOKEN	;@0D158
 	jne	@@2	;@0D15B
 	call	NOT_A_NAME	;@0D15D
 	je	@@2	;@0D160
@@ -8992,7 +8992,7 @@ SIMPLIFIED_SEGMENT_NAME:	mov	bl, 60h	;@0D25A
 	push	bx	;@0D25D
 	push	cx	;@0D25E
 	push	di	;@0D25F
-	db	0E8h, 0C1h, 56h	; call NEXT_TOKEN	;@0D260
+	call	NEXT_TOKEN	;@0D260
 	db	5Fh	; pop di	;@0D263
 	pop	cx	;@0D264
 	pop	bx	;@0D265
@@ -9089,7 +9089,7 @@ OPEN_SIMPLIFIED_SEGMENT:	mov	word ptr ds:[56DEh], ax	;@0D341
 	call	IS_SEGMENT	;@0D348
 	jne	@@1	;@0D34B
 	call	far ptr HANDLE_ADDRESS	;@0D34D
-	db	0E8h, 4Fh, 43h	; call SEGMENT_FIELDS	;@0D352
+	call	SEGMENT_FIELDS	;@0D352
 	db	88h, 0Eh, 13h, 57h	; mov byte ptr ds:[5713h], cl	;@0D355
 	mov	word ptr ds:[5710h], ax	;@0D359
 	mov	byte ptr ds:[5712h], 0FFh	;@0D35C
@@ -9111,7 +9111,7 @@ CODE_SEGMENT_NAME:	push	ax	;@0D391
 	call	NAME_SYMBOL	;@0D396
 	mov	ax, dx	;@0D399
 	call	far ptr HANDLE_ADDRESS	;@0D39B
-	db	0E8h, 2Eh, 31h	; call SYMBOL_NAME	;@0D3A0
+	call	SYMBOL_NAME	;@0D3A0
 	db	9Ah, 0F5h, 3	;@0D3A3
 	dw	SEG2
 	call	far ptr SMALL_HANDLE_ADDRESS	;@0D3A8
@@ -9120,7 +9120,7 @@ CODE_SEGMENT_NAME:	push	ax	;@0D391
 	mov	bx, cx	;@0D3B2
 	pop	ax	;@0D3B4
 	call	far ptr HANDLE_ADDRESS	;@0D3B5
-	db	0E8h, 14h, 31h	; call SYMBOL_NAME	;@0D3BA
+	call	SYMBOL_NAME	;@0D3BA
 	call	APPEND_STRING	;@0D3BD
 	jmp	FIND_OR_ADD_SYMBOL	;@0D3C0
 
@@ -9299,14 +9299,14 @@ DIR_NOSMART:	call	DIRECTIVE_START	;@0D566
 DIR_LOCALS:	call	DIRECTIVE_START	;@0D573
 	jne	DIR_QUIRKS_1	;@0D576
 	or	word ptr ds:[517Ch], 8000h	;@0D578
-	db	0E8h, 0A3h, 53h	; call NEXT_TOKEN	;@0D57E
+	call	NEXT_TOKEN	;@0D57E
 	jne	@@2	;@0D581
 	mov	ax, dx	;@0D583
 	call	NOT_A_NAME	;@0D585
 	je	@@1	;@0D588
 	add	si, 2	;@0D58A
 	call	far ptr HANDLE_ADDRESS	;@0D58D
-	db	0E8h, 3Ch, 2Fh	; call SYMBOL_NAME	;@0D592
+	call	SYMBOL_NAME	;@0D592
 	db	80h, 0F9h, 2	; cmp cl, 2	;@0D595
 	jne	@@1	;@0D598
 	mov	ax, word ptr es:[di]	;@0D59A
@@ -9331,13 +9331,13 @@ DIR_PCT_OUT:	call	DIRECTIVE_START	;@0D5BA
 @@1:	ret	;@0D5C7
 DIR_DISPLAY:	call	DIRECTIVE_START	;@0D5C8
 	jne	ERROR_NEED_QUOTED_2_SKIP	;@0D5CB
-	db	0E8h, 54h, 53h	; call NEXT_TOKEN	;@0D5CD
+	call	NEXT_TOKEN	;@0D5CD
 	jne	ERROR_NEED_QUOTED_2	;@0D5D0
 	call	NOT_A_NAME_2	;@0D5D2
 	jne	ERROR_NEED_QUOTED_2	;@0D5D5
 	add	si, 2	;@0D5D7
 	call	far ptr HANDLE_ADDRESS	;@0D5DA
-	db	0E8h, 0EFh, 2Eh	; call SYMBOL_NAME	;@0D5DF
+	call	SYMBOL_NAME	;@0D5DF
 	db	32h, 0E4h	; xor ah, ah	;@0D5E2
 	call	NUMBER_VALUE	;@0D5E4
 
@@ -9474,7 +9474,7 @@ ERROR_ALIGN_IN_STRUC_5:	jne	@@1	;@0D6F2
 	push	ax	;@0D6FF
 	mov	ax, word ptr ds:[517Eh]	;@0D700
 	call	far ptr HANDLE_ADDRESS	;@0D703
-	db	0E8h, 2Bh, 30h	; call SEGMENT_USED	;@0D708
+	call	SEGMENT_USED	;@0D708
 	db	58h	; pop ax	;@0D70B
 	jne	@@4	;@0D70C
 	test	byte ptr ds:[38C9h], 0Bh	;@0D70E
@@ -9532,7 +9532,7 @@ DIR_ENDM:	call	DIRECTIVE_START	;@0D781
 	jmp	END_OF_STATEMENT	;@0D78C
 DIR_NAME:	call	DIRECTIVE_START	;@0D78F
 	jne	DIR_NAME_1	;@0D792
-	db	0E8h, 8Dh, 51h	; call NEXT_TOKEN	;@0D794
+	call	NEXT_TOKEN	;@0D794
 	jne	@@2	;@0D797
 	mov	ax, dx	;@0D799
 	call	NOT_A_NAME	;@0D79B
@@ -9541,7 +9541,7 @@ DIR_NAME:	call	DIRECTIVE_START	;@0D78F
 	test	word ptr ds:[517Ch], 1000h	;@0D7A3
 	je	@@1	;@0D7A9
 	call	far ptr HANDLE_ADDRESS	;@0D7AB
-	db	0E8h, 1Eh, 2Dh	; call SYMBOL_NAME	;@0D7B0
+	call	SYMBOL_NAME	;@0D7B0
 	call	NOTE_MODULE	;@0D7B3
 @@1:	jmp	END_OF_STATEMENT	;@0D7B6
 @@2:	mov	cx, 74h	;@0D7B9
@@ -9834,7 +9834,7 @@ TWO_TEXT_ARGS:	call	RESTART_STATEMENT	;@0DA24
 	jne	@@1	;@0DA2A
 	push	bx	;@0DA2C
 	push	cx	;@0DA2D
-	db	0E8h, 0F3h, 4Eh	; call NEXT_TOKEN	;@0DA2E
+	call	NEXT_TOKEN	;@0DA2E
 	db	59h	; pop cx	;@0DA31
 	pop	bx	;@0DA32
 	jne	@@1	;@0DA33
@@ -9978,13 +9978,13 @@ PARSE_FILE_NAME:	test	word ptr ds:[517Ch], 1000h	;@0DB59
 	call	FILE_NAME_TEXT	;@0DB64
 	jne	@@2	;@0DB67
 	ret	;@0DB69
-@@1:	db	0E8h, 0B7h, 4Dh	; call NEXT_TOKEN	;@0DB6A
+@@1:	call	NEXT_TOKEN	;@0DB6A
 	jne	@@2	;@0DB6D
 	call	NOT_A_NAME_2	;@0DB6F
 	jne	@@2	;@0DB72
 	add	si, 2	;@0DB74
 	call	far ptr HANDLE_ADDRESS	;@0DB77
-	db	0E8h, 52h, 29h	; call SYMBOL_NAME	;@0DB7C
+	call	SYMBOL_NAME	;@0DB7C
 	db	32h, 0E4h	; xor ah, ah	;@0DB7F
 	call	NUMBER_VALUE	;@0DB81
 	xor	al, al	;@0DB84
@@ -10019,15 +10019,15 @@ DIR_QDEBUG:	call	DIRECTIVE_START	;@0DBA1
 	shl	bx, 1	;@0DBC7
 	jmp	word ptr [bx+2048h]	;@0DBC9
 DIR_QDEBUG_1:	jmp	TOKENIZE_REST	;@0DBCD
-	db	0E8h, 51h, 4Dh	; call NEXT_TOKEN	;@0DBD0
+	call	NEXT_TOKEN	;@0DBD0
 	jne	DIR_QDEBUG_1	;@0DBD3
 	add	si, 2	;@0DBD5
 	call	far ptr HANDLE_ADDRESS	;@0DBD8
-	db	0E8h, 0F1h, 28h	; call SYMBOL_NAME	;@0DBDD
+	call	SYMBOL_NAME	;@0DBDD
 	db	9Ah, 0F5h, 3	;@0DBE0
 	dw	SEG2
-	db	0E8h, 0C6h, 62h	; call QDEBUG_DATA_FIXUP	;@0DBE5
-	db	0E8h, 39h, 4Dh	; call NEXT_TOKEN	;@0DBE8
+	call	QDEBUG_DATA_FIXUP	;@0DBE5
+	call	NEXT_TOKEN	;@0DBE8
 	jne	@@1	;@0DBEB
 	cmp	ax, word ptr ds:[58A6h]	;@0DBED
 	je	DIR_QDEBUG_1	;@0DBF1
@@ -10037,22 +10037,22 @@ DIR_QDEBUG_1:	jmp	TOKENIZE_REST	;@0DBCD
 	call	OPERAND_VALUE	;@0DBFB
 	dec	ax	;@0DBFE
 	jmp	NOTE_QDEBUG_FILE_1	;@0DBFF
-	db	0E8h, 1Fh, 4Dh	; call NEXT_TOKEN	;@0DC02
+	call	NEXT_TOKEN	;@0DC02
 	jne	DIR_QDEBUG_1	;@0DC05
 	add	si, 2	;@0DC07
 	call	far ptr HANDLE_ADDRESS	;@0DC0A
-	db	0E8h, 0BFh, 28h	; call SYMBOL_NAME	;@0DC0F
+	call	SYMBOL_NAME	;@0DC0F
 	db	32h, 0E4h	; xor ah, ah	;@0DC12
 	call	NUMBER_VALUE	;@0DC14
 	call	FIND_SYMBOL_OR_NUMBER	;@0DC17
 	mov	ax, dx	;@0DC1A
 	call	far ptr HANDLE_ADDRESS	;@0DC1C
-	db	0E8h, 0ADh, 28h	; call SYMBOL_NAME	;@0DC21
+	call	SYMBOL_NAME	;@0DC21
 	db	0C6h, 6, 0CEh, 38h, 0FFh	; mov byte ptr ds:[38CEh], 0FFh	;@0DC24
 	jmp	NOTE_MODULE	;@0DC29
 
 ; QDEBUG_F: the ?DEBUG option F.
-QDEBUG_F:	db	0E8h, 0F5h, 4Ch	; call NEXT_TOKEN	;@0DC2C
+QDEBUG_F:	call	NEXT_TOKEN	;@0DC2C
 	jne	DIR_QDEBUG_1	;@0DC2F
 	mov	ax, dx	;@0DC31
 	push	dx	;@0DC33
@@ -10091,7 +10091,7 @@ INS_CALL:	call	EMIT_PENDING_PROLOG	;@0DC69
 	call	PARSE_OPERAND	;@0DC72
 	jne	@@2	;@0DC75
 	mov	word ptr ds:[56EEh], si	;@0DC77
-	db	0E8h, 0A6h, 4Ch	; call NEXT_TOKEN	;@0DC7B
+	call	NEXT_TOKEN	;@0DC7B
 	je	@@4	;@0DC7E
 @@1:	call	ENC_CALL_INDIRECT	;@0DC80
 	jmp	END_OF_STATEMENT	;@0DC83
@@ -10104,7 +10104,7 @@ INS_CALL:	call	EMIT_PENDING_PROLOG	;@0DC69
 	call	PARSE_PROLOG_TYPE_TOKEN	;@0DC95
 	call	PARSE_LANGUAGE_TOKEN	;@0DC98
 	pop	es	;@0DC9B
-	db	0E8h, 85h, 4Ch	; call NEXT_TOKEN	;@0DC9C
+	call	NEXT_TOKEN	;@0DC9C
 	jne	@@1	;@0DC9F
 	test	byte ptr ds:[5703h], 10h	;@0DCA1
 	je	@@1	;@0DCA6
@@ -10155,7 +10155,7 @@ INS_CALL:	call	EMIT_PENDING_PROLOG	;@0DC69
 	mov	bx, 0DD55h	;@0DD21
 	jmp	PARSE_LIST	;@0DD24
 @@7:	push	si	;@0DD27
-	db	0E8h, 0F9h, 4Bh	; call NEXT_TOKEN	;@0DD28
+	call	NEXT_TOKEN	;@0DD28
 	je	@@8	;@0DD2B
 	mov	cx, 10h	;@0DD2D
 	call	ERROR_REPORT	;@0DD30
@@ -10164,7 +10164,7 @@ INS_CALL:	call	EMIT_PENDING_PROLOG	;@0DC69
 @@8:	add	si, 2	;@0DD35
 	cmp	ax, word ptr ds:[585Eh]	;@0DD38
 	je	@@9	;@0DD3C
-	db	0E8h, 0E3h, 4Bh	; call NEXT_TOKEN	;@0DD3E
+	call	NEXT_TOKEN	;@0DD3E
 	je	@@8	;@0DD41
 	mov	word ptr ds:[56F2h], si	;@0DD43
 	jmp	short @@10	;@0DD47
@@ -10219,7 +10219,7 @@ CALL_PUSH_ARGUMENT:	push	si	;@0DD55
 CALL_ARG_TEXT:	push	es	;@0DDA2
 	push	di	;@0DDA3
 	push	bx	;@0DDA4
-	db	0E8h, 7Ch, 4Bh	; call NEXT_TOKEN	;@0DDA5
+	call	NEXT_TOKEN	;@0DDA5
 	db	5Bh	; pop bx	;@0DDA8
 	mov	ax, dx	;@0DDA9
 	pop	di	;@0DDAB
@@ -10274,12 +10274,12 @@ DIR_LOCAL:	call	DIRECTIVE_START	;@0DDC6
 	sbb	dx, word ptr ds:[570Ah]	;@0DE25
 	mov	word ptr ds:[51A0h], ax	;@0DE29
 	mov	word ptr ds:[51A2h], dx	;@0DE2C
-@@5:	db	0E8h, 0F1h, 4Ah	; call NEXT_TOKEN	;@0DE30
+@@5:	call	NEXT_TOKEN	;@0DE30
 	jne	@@6	;@0DE33
 	cmp	ax, word ptr ds:[5830h]	;@0DE35
 	jne	@@6	;@0DE39
 	add	si, 2	;@0DE3B
-	db	0E8h, 0E3h, 4Ah	; call NEXT_TOKEN	;@0DE3E
+	call	NEXT_TOKEN	;@0DE3E
 	jne	@@7	;@0DE41
 	mov	ax, dx	;@0DE43
 	call	NOT_A_NAME	;@0DE45
@@ -10354,10 +10354,10 @@ ARG_LIST:	call	NOTE_FRAME_NEEDED	;@0DEB9
 	je	@@4	;@0DEFA
 	add	word ptr ds:[5708h], ax	;@0DEFC
 	adc	word ptr ds:[570Ah], cx	;@0DF00
-@@4:	db	0E8h, 1Dh, 4Ah	; call NEXT_TOKEN	;@0DF04
+@@4:	call	NEXT_TOKEN	;@0DF04
 	jne	@@5	;@0DF07
 	cmp	ax, word ptr ds:[5778h]	;@0DF09
-	db	74h, 7Ch	; je PARSE_RETURNS	;@0DF0D
+	je	PARSE_RETURNS	;@0DF0D
 @@5:	test	byte ptr ds:[51BFh], 20h	;@0DF0F
 	je	ARG_ITEMS	;@0DF14
 	push	si	;@0DF16
@@ -10386,12 +10386,12 @@ ARG_TOTALS:	test	byte ptr ds:[51BFh], 80h	;@0DF3F
 	sbb	dx, 0	;@0DF51
 	mov	word ptr ds:[519Ch], ax	;@0DF54
 	mov	word ptr ds:[519Eh], dx	;@0DF57
-@@1:	db	0E8h, 0C6h, 49h	; call NEXT_TOKEN	;@0DF5B
+@@1:	call	NEXT_TOKEN	;@0DF5B
 	jne	PARSE_RETURNS_1	;@0DF5E
 	cmp	ax, word ptr ds:[5830h]	;@0DF60
 	jne	PARSE_RETURNS	;@0DF64
 	add	si, 2	;@0DF66
-	db	0E8h, 0B8h, 49h	; call NEXT_TOKEN	;@0DF69
+	call	NEXT_TOKEN	;@0DF69
 	jne	ERROR_ARG_SIZE	;@0DF6C
 	mov	ax, dx	;@0DF6E
 	call	NOT_A_NAME	;@0DF70
@@ -10405,7 +10405,7 @@ ARG_TOTALS:	test	byte ptr ds:[51BFh], 80h	;@0DF3F
 	call	NEW_NUMBER_OPERAND	;@0DF88
 
 ; PARSE_RETURNS: ARG's RETURNS part: the arguments that stay on the stack.
-PARSE_RETURNS:	db	0E8h, 96h, 49h	; call NEXT_TOKEN	;@0DF8B
+PARSE_RETURNS:	call	NEXT_TOKEN	;@0DF8B
 	jne	PARSE_RETURNS_1	;@0DF8E
 	cmp	ax, word ptr ds:[5778h]	;@0DF90
 	jne	PARSE_RETURNS_1	;@0DF94
@@ -10473,7 +10473,7 @@ DIR_USES:	call	DIRECTIVE_START	;@0DFFD
 @@3:	jmp	TOKENIZE_REST	;@0E027
 
 ; USES_REGISTER: one register of a USES list (eight at most).
-USES_REGISTER:	db	0E8h, 0F7h, 48h	; call NEXT_TOKEN	;@0E02A
+USES_REGISTER:	call	NEXT_TOKEN	;@0E02A
 	jne	@@3	;@0E02D
 	call	NOT_A_NAME	;@0E02F
 	je	@@2	;@0E032
@@ -10629,7 +10629,7 @@ GLOBAL_ITEM:	call	NAME_TYPE_LANG	;@0E162
 	jne	@@8	;@0E1C2
 	mov	ax, word ptr ds:[56ECh]	;@0E1C4
 	call	far ptr HANDLE_ADDRESS	;@0E1C7
-	db	0E8h, 0ECh, 1Eh	; call SYMBOL_LENGTH	;@0E1CC
+	call	SYMBOL_LENGTH	;@0E1CC
 	db	3Bh, 6, 0F8h, 56h	; cmp ax, word ptr ds:[56F8h]	;@0E1CF
 	jne	@@8	;@0E1D3
 	cmp	dx, word ptr ds:[56FAh]	;@0E1D5
@@ -10653,7 +10653,7 @@ GLOBAL_ITEM:	call	NAME_TYPE_LANG	;@0E162
 	call	ERROR_REPORT	;@0E20A
 @@9:	mov	ax, word ptr ds:[56ECh]	;@0E20D
 	call	far ptr HANDLE_ADDRESS	;@0E210
-	db	0E8h, 6Eh, 20h	; call MARK_PUBLIC	;@0E215
+	call	MARK_PUBLIC	;@0E215
 @@10:	db	32h, 0C0h	; xor al, al	;@0E218
 	ret	;@0E21A
 @@11:	mov	di, word ptr ds:[56ECh]	;@0E21B
@@ -10703,7 +10703,7 @@ DIR_ASSUME:	call	DIRECTIVE_START	;@0E274
 
 ; ASSUME_ITEM: one item of an ASSUME: a segment register, a colon, and a segment, group or
 ; NOTHING.
-ASSUME_ITEM:	db	0E8h, 9Ch, 46h	; call NEXT_TOKEN	;@0E285
+ASSUME_ITEM:	call	NEXT_TOKEN	;@0E285
 	jne	@@7	;@0E288
 	cmp	ax, word ptr ds:[5868h]	;@0E28A
 	je	@@1	;@0E28E
@@ -10718,7 +10718,7 @@ ASSUME_ITEM:	db	0E8h, 9Ch, 46h	; call NEXT_TOKEN	;@0E285
 	ret	;@0E2A2
 @@2:	add	si, 2	;@0E2A3
 	push	ax	;@0E2A6
-	db	0E8h, 7Ah, 46h	; call NEXT_TOKEN	;@0E2A7
+	call	NEXT_TOKEN	;@0E2A7
 	db	5Bh	; pop bx	;@0E2AA
 	jne	@@7	;@0E2AB
 	cmp	ax, word ptr ds:[582Eh]	;@0E2AD
@@ -10754,7 +10754,7 @@ DIR_PURGE:	call	DIRECTIVE_START	;@0E2E6
 	je	@@2	;@0E2EE
 	mov	cx, 10h	;@0E2F0
 	call	ERROR_REPORT	;@0E2F3
-@@2:	db	0E8h, 2Bh, 46h	; call NEXT_TOKEN	;@0E2F6
+@@2:	call	NEXT_TOKEN	;@0E2F6
 	jne	@@3	;@0E2F9
 	cmp	ax, word ptr ds:[585Eh]	;@0E2FB
 	jne	@@3	;@0E2FF
@@ -10774,7 +10774,7 @@ DIR_PURGE:	call	DIRECTIVE_START	;@0E2E6
 	pop	bp	;@0E323
 	pop	es	;@0E324
 	jne	@@6	;@0E325
-	db	0E8h, 55h, 26h	; call CHECK_MACRO_NAME	;@0E327
+	call	CHECK_MACRO_NAME	;@0E327
 	jne	@@6	;@0E32A
 	call	DEFINE_MACRO_SYMBOL	;@0E32C
 @@6:	xor	al, al	;@0E32F
@@ -10838,7 +10838,7 @@ DIR_IRP:	call	DIRECTIVE_START	;@0E3AB
 	les	bp, dword ptr ds:[56E0h]	;@0E3C7
 	call	ADD_MACRO_ARG	;@0E3CB
 	add	si, 2	;@0E3CE
-	db	0E8h, 50h, 45h	; call NEXT_TOKEN	;@0E3D1
+	call	NEXT_TOKEN	;@0E3D1
 	jne	@@2	;@0E3D4
 	cmp	ax, word ptr ds:[585Eh]	;@0E3D6
 	jne	@@2	;@0E3DA
@@ -10870,7 +10870,7 @@ DIR_IRPC:	call	DIRECTIVE_START	;@0E409
 	les	bp, dword ptr ds:[56E0h]	;@0E425
 	call	ADD_MACRO_ARG	;@0E429
 	add	si, 2	;@0E42C
-	db	0E8h, 0F2h, 44h	; call NEXT_TOKEN	;@0E42F
+	call	NEXT_TOKEN	;@0E42F
 	jne	@@2	;@0E432
 	cmp	ax, word ptr ds:[585Eh]	;@0E434
 	jne	@@2	;@0E438
@@ -10910,7 +10910,7 @@ DIR_MACRO:	call	DIRECTIVE_START	;@0E476
 	mov	cx, 6Fh	;@0E48D
 	jmp	ERROR_REPORT	;@0E490
 DIR_MACRO_1:	call	far ptr HANDLE_ADDRESS	;@0E493
-	db	0E8h, 0E4h, 24h	; call CHECK_MACRO_NAME	;@0E498
+	call	CHECK_MACRO_NAME	;@0E498
 	jne	ERROR_MACRO_ID_1	;@0E49B
 	call	XREF_DEF_IF_LISTING	;@0E49D
 	call	DEFINE_MACRO_SYMBOL_2	;@0E4A0
@@ -11188,7 +11188,7 @@ PROC_BODY:	mov	ax, word ptr ds:[56ECh]	;@0E72B
 	mov	ax, word ptr ds:[56EEh]	;@0E752
 	mov	dx, word ptr ds:[56ECh]	;@0E755
 	call	MAKE_PUBLIC	;@0E759
-@@1:	db	0E8h, 0C5h, 41h	; call NEXT_TOKEN	;@0E75C
+@@1:	call	NEXT_TOKEN	;@0E75C
 	jne	PROC_FRAME_CHECK	;@0E75F
 	cmp	ax, word ptr ds:[5864h]	;@0E761
 	je	USES_LIST	;@0E765
@@ -11207,7 +11207,7 @@ USES_LIST:	call	NOTE_FRAME_NEEDED	;@0E775
 	call	ERROR_REPORT	;@0E785
 @@1:	call	USES_REGISTER	;@0E788
 	je	@@1	;@0E78B
-	db	0E8h, 94h, 41h	; call NEXT_TOKEN	;@0E78D
+	call	NEXT_TOKEN	;@0E78D
 	jne	PROC_FRAME_CHECK_1	;@0E790
 	cmp	ax, word ptr ds:[585Eh]	;@0E792
 	jne	PROC_FRAME_CHECK_1	;@0E796
@@ -11223,7 +11223,7 @@ DIR_ENDP:	call	DIRECTIVE_START	;@0E7AB
 	jne	CHECK_ENDP_MATCH_3	;@0E7AE
 	cmp	word ptr ds:[51B0h], 0	;@0E7B0
 	jne	PROC_BODY_1	;@0E7B5
-	db	0E8h, 6Ah, 41h	; call NEXT_TOKEN	;@0E7B7
+	call	NEXT_TOKEN	;@0E7B7
 	jne	CHECK_ENDP_MATCH_1	;@0E7BA
 	add	si, 2	;@0E7BC
 	jmp	short CHECK_ENDP_MATCH	;@0E7BF
@@ -11246,7 +11246,7 @@ CHECK_ENDP_MATCH_2:	mov	cx, 49h	;@0E7E4
 CHECK_ENDP_MATCH_3:	jmp	TOKENIZE_REST	;@0E7EA
 DIR_GROUP:	call	DIRECTIVE_START	;@0E7ED
 	jne	@@5	;@0E7F0
-	db	0E8h, 2Fh, 41h	; call NEXT_TOKEN	;@0E7F2
+	call	NEXT_TOKEN	;@0E7F2
 	jne	@@1	;@0E7F5
 	call	NOT_A_NAME	;@0E7F7
 	je	@@1	;@0E7FA
@@ -11262,7 +11262,7 @@ DIR_GROUP:	call	DIRECTIVE_START	;@0E7ED
 	jne	@@4	;@0E817
 @@3:	mov	ax, dx	;@0E819
 	call	far ptr HANDLE_ADDRESS	;@0E81B
-	db	0E8h, 2Dh, 2Ch	; call CHECK_GROUP_NAME	;@0E820
+	call	CHECK_GROUP_NAME	;@0E820
 	jne	@@5	;@0E823
 	call	XREF_DEF_IF_LISTING	;@0E825
 	call	DEFINE_GROUP_SYMBOL	;@0E828
@@ -11277,7 +11277,7 @@ DIR_GROUP:	call	DIRECTIVE_START	;@0E7ED
 	pop	dx	;@0E843
 	jmp	@@3	;@0E844
 @@5:	jmp	TOKENIZE_REST	;@0E846
-	db	0E8h, 0D8h, 40h	; call NEXT_TOKEN	;@0E849
+	call	NEXT_TOKEN	;@0E849
 	jne	@@6	;@0E84C
 	call	NOT_A_NAME	;@0E84E
 	je	RETURN_NOT_ZERO	;@0E851
@@ -11377,7 +11377,7 @@ NAMED_COLON_BODY:	test	word ptr ds:[517Ch], 6000h	;@0E89C
 	inc	word ptr ds:[51B6h]	;@0E938
 @@6:	jmp	@@2	;@0E93C
 @@7:	call	far ptr ADDRESS_HANDLE	;@0E93E
-	db	0E8h, 1Bh, 1Fh	; call HAS_DATA_LIST	;@0E943
+	call	HAS_DATA_LIST	;@0E943
 	jne	@@8	;@0E946
 	test	byte ptr ds:[5186h], 20h	;@0E948
 	jne	@@8	;@0E94D
@@ -11404,7 +11404,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E978
 	jne	@@4	;@0E984
 	call	TOKEN_POSITION	;@0E986
 	mov	word ptr ds:[56E4h], cx	;@0E989
-	db	0E8h, 94h, 3Fh	; call NEXT_TOKEN	;@0E98D
+	call	NEXT_TOKEN	;@0E98D
 	jne	@@4	;@0E990
 	call	NOT_A_NAME	;@0E992
 	je	@@3	;@0E995
@@ -11413,7 +11413,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E978
 	push	si	;@0E99D
 	push	dx	;@0E99E
 	add	si, 2	;@0E99F
-	db	0E8h, 7Fh, 3Fh	; call NEXT_TOKEN	;@0E9A2
+	call	NEXT_TOKEN	;@0E9A2
 	db	58h	; pop ax	;@0E9A5
 	pop	si	;@0E9A6
 	je	@@3	;@0E9A7
@@ -11439,7 +11439,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E978
 @@4:	pop	dx	;@0E9D8
 	mov	ax, dx	;@0E9D9
 	call	far ptr HANDLE_ADDRESS	;@0E9DB
-	db	0E8h, 55h, 2Eh	; call CHECK_TEXT_NAME	;@0E9E0
+	call	CHECK_TEXT_NAME	;@0E9E0
 	jne	@@2	;@0E9E3
 	call	XREF_DEF_IF_LISTING	;@0E9E5
 	test	byte ptr ds:[38C9h], 2	;@0E9E8
@@ -11512,7 +11512,7 @@ NAMED_CATSTR:	call	DIRECTIVE_START	;@0EA6F
 	call	APPEND_STRING	;@0EA92
 	mov	word ptr ds:[572Ch], bx	;@0EA95
 	mov	word ptr ds:[572Eh], cx	;@0EA99
-	db	0E8h, 84h, 3Eh	; call NEXT_TOKEN	;@0EA9D
+	call	NEXT_TOKEN	;@0EA9D
 	jne	NAMED_CATSTR_3	;@0EAA0
 	cmp	ax, word ptr ds:[585Eh]	;@0EAA2
 	jne	NAMED_CATSTR_3	;@0EAA6
@@ -11524,7 +11524,7 @@ NAMED_CATSTR_2:	mov	cx, 7Ah	;@0EAAE
 	mov	word ptr ds:[572Eh], 0	;@0EAB4
 NAMED_CATSTR_3:	mov	ax, word ptr ds:[56DEh]	;@0EABA
 	call	far ptr HANDLE_ADDRESS	;@0EABD
-	db	0E8h, 73h, 2Dh	; call CHECK_TEXT_NAME	;@0EAC2
+	call	CHECK_TEXT_NAME	;@0EAC2
 	jne	NAMED_CATSTR_1	;@0EAC5
 	call	XREF_DEF_IF_LISTING	;@0EAC7
 	test	byte ptr ds:[38C9h], 2	;@0EACA
@@ -11543,7 +11543,7 @@ NAMED_SUBSTR:	call	DIRECTIVE_START	;@0EADF
 	mov	word ptr ds:[572Ah], bx	;@0EAF4
 	mov	word ptr ds:[572Ch], 0	;@0EAF8
 	mov	word ptr ds:[572Eh], cx	;@0EAFE
-	db	0E8h, 1Fh, 3Eh	; call NEXT_TOKEN	;@0EB02
+	call	NEXT_TOKEN	;@0EB02
 	jne	@@4	;@0EB05
 	cmp	ax, word ptr ds:[585Eh]	;@0EB07
 	jne	@@4	;@0EB0B
@@ -11557,7 +11557,7 @@ NAMED_SUBSTR:	call	DIRECTIVE_START	;@0EADF
 @@1:	mov	ax, word ptr ds:[572Eh]	;@0EB1E
 @@2:	mov	word ptr ds:[572Ch], ax	;@0EB21
 	sub	word ptr ds:[572Eh], ax	;@0EB24
-	db	0E8h, 0F9h, 3Dh	; call NEXT_TOKEN	;@0EB28
+	call	NEXT_TOKEN	;@0EB28
 	jne	@@4	;@0EB2B
 	cmp	ax, word ptr ds:[585Eh]	;@0EB2D
 	jne	@@4	;@0EB31
@@ -11574,7 +11574,7 @@ NAMED_SUBSTR:	call	DIRECTIVE_START	;@0EADF
 	mov	word ptr ds:[572Eh], 0	;@0EB4E
 @@4:	mov	ax, word ptr ds:[56DEh]	;@0EB54
 	call	far ptr HANDLE_ADDRESS	;@0EB57
-	db	0E8h, 0D9h, 2Ch	; call CHECK_TEXT_NAME	;@0EB5C
+	call	CHECK_TEXT_NAME	;@0EB5C
 	jne	NAMED_SUBSTR_1	;@0EB5F
 	call	XREF_DEF_IF_LISTING	;@0EB61
 	test	byte ptr ds:[38C9h], 2	;@0EB64
@@ -11595,7 +11595,7 @@ NAMED_INSTR:	call	DIRECTIVE_START	;@0EB7E
 	call	PARSE_COUNT	;@0EB95
 	dec	ax	;@0EB98
 	mov	word ptr ds:[572Ch], ax	;@0EB99
-	db	0E8h, 85h, 3Dh	; call NEXT_TOKEN	;@0EB9C
+	call	NEXT_TOKEN	;@0EB9C
 	jne	@@1	;@0EB9F
 	cmp	ax, word ptr ds:[585Eh]	;@0EBA1
 	jne	@@1	;@0EBA5
@@ -11616,7 +11616,7 @@ NAMED_INSTR:	call	DIRECTIVE_START	;@0EB7E
 	inc	cx	;@0EBCF
 	mov	word ptr ds:[572Eh], cx	;@0EBD0
 	add	word ptr ds:[572Ch], bx	;@0EBD4
-	db	0E8h, 49h, 3Dh	; call NEXT_TOKEN	;@0EBD8
+	call	NEXT_TOKEN	;@0EBD8
 	jne	@@1	;@0EBDB
 	cmp	ax, word ptr ds:[585Eh]	;@0EBDD
 	jne	@@1	;@0EBE1
@@ -11653,7 +11653,7 @@ NAMED_INSTR:	call	DIRECTIVE_START	;@0EB7E
 	jmp	END_OF_STATEMENT	;@0EC29
 DIR_LABEL:	call	DIRECTIVE_START	;@0EC2C
 	jne	DIR_LABEL_1	;@0EC2F
-	db	0E8h, 0F0h, 3Ch	; call NEXT_TOKEN	;@0EC31
+	call	NEXT_TOKEN	;@0EC31
 	jne	@@1	;@0EC34
 	call	NOT_A_NAME	;@0EC36
 	je	@@1	;@0EC39
@@ -11710,7 +11710,7 @@ LABEL_STATEMENT:	cmp	word ptr ds:[51B0h], 0	;@0EC54
 	jmp	ERROR_REPORT	;@0ECAE
 DIR_SEGMENT:	call	DIRECTIVE_START	;@0ECB1
 	jne	DIR_SEGMENT_1	;@0ECB4
-	db	0E8h, 6Bh, 3Ch	; call NEXT_TOKEN	;@0ECB6
+	call	NEXT_TOKEN	;@0ECB6
 	jne	@@1	;@0ECB9
 	call	NOT_A_NAME	;@0ECBB
 	je	@@1	;@0ECBE
@@ -11746,7 +11746,7 @@ SEGMENT_STATEMENT_1:	cmp	word ptr ds:[51B0h], 0	;@0ECF2
 	jne	@@2	;@0ED08
 	mov	ax, dx	;@0ED0A
 	call	far ptr HANDLE_ADDRESS	;@0ED0C
-	db	0E8h, 90h, 29h	; call SEGMENT_FIELDS	;@0ED11
+	call	SEGMENT_FIELDS	;@0ED11
 	db	0C6h, 6, 12h, 57h, 0FFh	; mov byte ptr ds:[5712h], 0FFh	;@0ED14
 	mov	word ptr ds:[570Eh], di	;@0ED19
 	mov	byte ptr ds:[5713h], cl	;@0ED1D
@@ -11768,7 +11768,7 @@ SEGMENT_STATEMENT_1:	cmp	word ptr ds:[51B0h], 0	;@0ECF2
 	jne	@@8	;@0ED56
 	add	si, 2	;@0ED58
 	call	far ptr HANDLE_ADDRESS	;@0ED5B
-	db	0E8h, 6Eh, 17h	; call SYMBOL_NAME	;@0ED60
+	call	SYMBOL_NAME	;@0ED60
 	db	32h, 0E4h	; xor ah, ah	;@0ED63
 	call	NUMBER_VALUE	;@0ED65
 	test	word ptr ds:[517Ch], 1000h	;@0ED68
@@ -11937,7 +11937,7 @@ WARN_ASSUME_32BIT:	test	word ptr ds:[517Ch], 8	;@0EEB9
 	call	ERROR_REPORT	;@0EEDB
 @@1:	mov	ax, word ptr ds:[56DEh]	;@0EEDE
 	call	far ptr HANDLE_ADDRESS	;@0EEE1
-	db	0E8h, 0A9h, 25h	; call CHECK_SEGMENT_NAME	;@0EEE6
+	call	CHECK_SEGMENT_NAME	;@0EEE6
 	jne	@@2	;@0EEE9
 	mov	ax, word ptr ds:[570Eh]	;@0EEEB
 	call	XREF_DEF_IF_LISTING	;@0EEEE
@@ -11952,7 +11952,7 @@ WARN_ASSUME_32BIT:	test	word ptr ds:[517Ch], 8	;@0EEB9
 ; DIR_ENDS: the ENDS directive.
 DIR_ENDS:	call	DIRECTIVE_START	;@0EF07
 	jne	CHECK_ENDS_STRUCTURE_2	;@0EF0A
-	db	0E8h, 15h, 3Ah	; call NEXT_TOKEN	;@0EF0C
+	call	NEXT_TOKEN	;@0EF0C
 	jne	@@1	;@0EF0F
 	add	si, 2	;@0EF11
 	jmp	short CHECK_ENDS_MATCH	;@0EF14
@@ -11990,7 +11990,7 @@ CHECK_ENDS_STRUCTURE_2:	jmp	TOKENIZE_REST	;@0EF59
 ; DIR_RECORD: the RECORD directive.
 DIR_RECORD:	call	DIRECTIVE_START	;@0EF5C
 	jne	@@1	;@0EF5F
-	db	0E8h, 0C0h, 39h	; call NEXT_TOKEN	;@0EF61
+	call	NEXT_TOKEN	;@0EF61
 	jne	@@4	;@0EF64
 	call	NOT_A_NAME	;@0EF66
 	je	@@4	;@0EF69
@@ -12008,7 +12008,7 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0EF5C
 	push	dx	;@0EF8C
 	mov	ax, dx	;@0EF8D
 	call	far ptr HANDLE_ADDRESS	;@0EF8F
-	db	0E8h, 14h, 1Ch	; call CHECK_RECORD_NAME	;@0EF94
+	call	CHECK_RECORD_NAME	;@0EF94
 	jne	@@3	;@0EF97
 	call	XREF_DEF_IF_LISTING	;@0EF99
 	call	DEFINE_RECORD_SYMBOL_2	;@0EF9C
@@ -12033,7 +12033,7 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0EF5C
 
 ; RECORD_FIELD: one field of a RECORD: name:width[=value] ("Record field too large" past 16 bits,
 ; or 32 under .386).
-RECORD_FIELD:	db	0E8h, 55h, 39h	; call NEXT_TOKEN	;@0EFCC
+RECORD_FIELD:	call	NEXT_TOKEN	;@0EFCC
 	jne	@@2	;@0EFCF
 	mov	ax, dx	;@0EFD1
 	call	NOT_A_NAME	;@0EFD3
@@ -12042,7 +12042,7 @@ RECORD_FIELD:	db	0E8h, 55h, 39h	; call NEXT_TOKEN	;@0EFCC
 	mov	word ptr ds:[5720h], ax	;@0EFDB
 	mov	ax, word ptr ds:[571Eh]	;@0EFDE
 	mov	word ptr ds:[5722h], ax	;@0EFE1
-	db	0E8h, 3Dh, 39h	; call NEXT_TOKEN	;@0EFE4
+	call	NEXT_TOKEN	;@0EFE4
 	jne	@@3	;@0EFE7
 	cmp	ax, word ptr ds:[582Eh]	;@0EFE9
 	jne	@@3	;@0EFED
@@ -12071,7 +12071,7 @@ RECORD_FIELD:	db	0E8h, 55h, 39h	; call NEXT_TOKEN	;@0EFCC
 @@6:	xor	ax, ax	;@0F02C
 	mov	word ptr ds:[5726h], ax	;@0F02E
 	mov	word ptr ds:[5728h], ax	;@0F031
-	db	0E8h, 0EDh, 38h	; call NEXT_TOKEN	;@0F034
+	call	NEXT_TOKEN	;@0F034
 	jne	@@7	;@0F037
 	cmp	ax, word ptr ds:[5830h]	;@0F039
 	jne	@@7	;@0F03D
@@ -12081,7 +12081,7 @@ RECORD_FIELD:	db	0E8h, 55h, 39h	; call NEXT_TOKEN	;@0EFCC
 	mov	word ptr ds:[5728h], cx	;@0F048
 @@7:	mov	ax, word ptr ds:[5720h]	;@0F04C
 	call	far ptr HANDLE_ADDRESS	;@0F04F
-	db	0E8h, 0DFh, 1Ah	; call CHECK_FIELD_NAME	;@0F054
+	call	CHECK_FIELD_NAME	;@0F054
 	jne	@@8	;@0F057
 	call	XREF_DEF_IF_LISTING	;@0F059
 	mov	dl, byte ptr ds:[5722h]	;@0F05C
@@ -12118,7 +12118,7 @@ DIR_STRUC:	xor	al, al	;@0F0A7
 @@1:	mov	byte ptr ds:[570Ch], al	;@0F0AD
 	call	DIRECTIVE_START	;@0F0B0
 	jne	DIR_STRUC_2	;@0F0B3
-	db	0E8h, 6Ch, 38h	; call NEXT_TOKEN	;@0F0B5
+	call	NEXT_TOKEN	;@0F0B5
 	jne	ERROR_NEEDS_NAME	;@0F0B8
 	call	NOT_A_NAME	;@0F0BA
 	je	ERROR_NEEDS_NAME	;@0F0BD
@@ -12136,7 +12136,7 @@ DIR_STRUC_1:	cmp	word ptr ds:[51B0h], 0	;@0F0D3
 @@1:	push	dx	;@0F0E2
 	mov	ax, dx	;@0F0E3
 	call	far ptr HANDLE_ADDRESS	;@0F0E5
-	db	0E8h, 27h, 1Ch	; call CHECK_STRUC_NAME	;@0F0EA
+	call	CHECK_STRUC_NAME	;@0F0EA
 	db	58h	; pop ax	;@0F0ED
 	jne	DIR_STRUC_2	;@0F0EE
 	mov	word ptr ds:[51B0h], ax	;@0F0F0
@@ -12181,7 +12181,7 @@ PARSE_COUNT:	call	PARSE_OPERAND	;@0F13F
 
 ; WARNING_CLASS: a warning class name after /w or WARN (BRK, PRO, ICG, ...: AX its bit), "Illegal
 ; warning ID" for another.
-WARNING_CLASS:	db	0E8h, 0D1h, 37h	; call NEXT_TOKEN	;@0F150
+WARNING_CLASS:	call	NEXT_TOKEN	;@0F150
 	jne	@@1	;@0F153
 	add	si, 2	;@0F155
 	mov	cx, ss	;@0F158
@@ -12232,7 +12232,7 @@ PARSE_LIST:	mov	word ptr ds:[56E6h], bx	;@0F1B9
 	je	@@3	;@0F1C9
 	mov	cx, 10h	;@0F1CB
 	jmp	ERROR_REPORT	;@0F1CE
-@@2:	db	0E8h, 50h, 37h	; call NEXT_TOKEN	;@0F1D1
+@@2:	call	NEXT_TOKEN	;@0F1D1
 	jne	@@3	;@0F1D4
 	cmp	ax, word ptr ds:[585Eh]	;@0F1D6
 	jne	@@3	;@0F1DA
@@ -12479,7 +12479,7 @@ PARSE_COUNT_TYPE:	mov	ax, 1	;@0F3FE
 	mov	word ptr ds:[56FEh], ax	;@0F40C
 	mov	byte ptr ds:[56F5h], al	;@0F40F
 	mov	byte ptr ds:[5700h], al	;@0F412
-	db	0E8h, 0Ch, 35h	; call NEXT_TOKEN	;@0F415
+	call	NEXT_TOKEN	;@0F415
 	jne	@@5	;@0F418
 	cmp	ax, word ptr ds:[58C0h]	;@0F41A
 	jne	@@4	;@0F41E
@@ -12493,7 +12493,7 @@ PARSE_COUNT_TYPE:	mov	ax, 1	;@0F3FE
 	mov	byte ptr ds:[5700h], 0FFh	;@0F434
 	mov	word ptr ds:[56FCh], ax	;@0F439
 	mov	word ptr ds:[56FEh], cx	;@0F43C
-	db	0E8h, 0E1h, 34h	; call NEXT_TOKEN	;@0F440
+	call	NEXT_TOKEN	;@0F440
 	jne	@@2	;@0F443
 	cmp	ax, word ptr ds:[5856h]	;@0F445
 	je	@@3	;@0F449
@@ -12501,7 +12501,7 @@ PARSE_COUNT_TYPE:	mov	ax, 1	;@0F3FE
 	call	ERROR_REPORT	;@0F44E
 	jmp	short @@4	;@0F451
 @@3:	add	si, 2	;@0F453
-	db	0E8h, 0CBh, 34h	; call NEXT_TOKEN	;@0F456
+	call	NEXT_TOKEN	;@0F456
 	jne	@@5	;@0F459
 @@4:	cmp	ax, word ptr ds:[582Eh]	;@0F45B
 	jne	@@5	;@0F45F
@@ -12515,7 +12515,7 @@ PARSE_COUNT_TYPE:	mov	ax, 1	;@0F3FE
 @@6:	mov	cx, 0Bh	;@0F475
 	call	ERROR_REPORT	;@0F478
 @@7:	call	@@10	;@0F47B
-	db	0E8h, 0A3h, 34h	; call NEXT_TOKEN	;@0F47E
+	call	NEXT_TOKEN	;@0F47E
 	jne	@@9	;@0F481
 	cmp	ax, word ptr ds:[582Eh]	;@0F483
 	jne	@@9	;@0F487
@@ -12531,7 +12531,7 @@ PARSE_COUNT_TYPE:	mov	ax, 1	;@0F3FE
 	mov	byte ptr ds:[5700h], 0FFh	;@0F4A4
 @@9:	xor	al, al	;@0F4A9
 	ret	;@0F4AB
-@@10:	db	0E8h, 75h, 34h	; call NEXT_TOKEN	;@0F4AC
+@@10:	call	NEXT_TOKEN	;@0F4AC
 	jne	@@18	;@0F4AF
 	cmp	ax, word ptr ds:[587Eh]	;@0F4B1
 	je	@@12	;@0F4B5
@@ -12553,7 +12553,7 @@ PARSE_COUNT_TYPE:	mov	ax, 1	;@0F3FE
 @@13:	mov	al, 8	;@0F4E1
 @@14:	push	ax	;@0F4E3
 	add	si, 2	;@0F4E4
-	db	0E8h, 3Ah, 34h	; call NEXT_TOKEN	;@0F4E7
+	call	NEXT_TOKEN	;@0F4E7
 	jne	@@15	;@0F4EA
 	cmp	ax, word ptr ds:[586Ah]	;@0F4EC
 	jne	@@15	;@0F4F0
@@ -12642,13 +12642,13 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58D0h], ax	;@0F5A0
 	call	far ptr INCLUDE_PATHS_INIT	;@0F5CE
 	call	far ptr SOURCE_INIT	;@0F5D3
 	call	far ptr SYMBOLS_INIT	;@0F5D8
-	db	0E8h, 0BCh, 50h	; call PASS_LIST_INIT	;@0F5DD
+	call	PASS_LIST_INIT	;@0F5DD
 	call	TOKENS_RESET	;@0F5E0
 	call	EMIT_INIT	;@0F5E3
 	call	far ptr OBJ_INIT	;@0F5E6
 	call	far ptr XREF_POOL_FORGET	;@0F5EB
 	call	far ptr ERRORS_INIT	;@0F5F0
-	db	0E8h, 0BCh, 55h	; call HOOK_DIVIDE	;@0F5F5
+	call	HOOK_DIVIDE	;@0F5F5
 	call	OPERANDS_INIT	;@0F5F8
 	mov	ax, word ptr ds:[58CCh]	;@0F5FB
 	call	far ptr SET_HASH_SIZE	;@0F5FE
@@ -12776,7 +12776,7 @@ ASSEMBLE:	xor	al, al	;@0F67B
 	je	@@6	;@0F755
 	call	CHECK_OPEN_BLOCKS	;@0F757
 @@8:	or	byte ptr ds:[38C9h], 2	;@0F75A
-	db	0E8h, 9, 0Ch	; call FOR_EACH_UNDEFINED	;@0F75F
+	call	FOR_EACH_UNDEFINED	;@0F75F
 	db	9Ah, 6Ah, 30h	;@0F762
 	dw	SEG2
 	call	far ptr ERRORS_REWIND	;@0F767
@@ -12794,7 +12794,7 @@ ASSEMBLE:	xor	al, al	;@0F67B
 	je	@@10	;@0F798
 	call	far ptr OBJ_NEXT_PASS	;@0F79A
 	call	far ptr REPORT_PASS_ERRORS	;@0F79F
-	db	0E8h, 8Ah, 0Bh	; call FOR_EACH_REFERENCED	;@0F7A4
+	call	FOR_EACH_REFERENCED	;@0F7A4
 	db	80h, 26h, 0C9h, 38h, 0FDh	; and byte ptr ds:[38C9h], 0FDh	;@0F7A7
 	or	byte ptr ds:[38C9h], 4	;@0F7AC
 	mov	byte ptr ds:[38CFh], 0	;@0F7B1
@@ -12816,7 +12816,7 @@ ASSEMBLE:	xor	al, al	;@0F67B
 	je	@@12	;@0F7EC
 	mov	cx, 808Bh	;@0F7EE
 	call	ERROR_REPORT	;@0F7F1
-@@12:	db	0E8h, 3Ah, 0Bh	; call FOR_EACH_REFERENCED	;@0F7F4
+@@12:	call	FOR_EACH_REFERENCED	;@0F7F4
 	db	9Ah, 0F6h, 35h	;@0F7F7
 	dw	SEG2
 	call	far ptr REPORT_PASS_ERRORS	;@0F7FC
@@ -12871,7 +12871,7 @@ ASSEMBLE:	xor	al, al	;@0F67B
 	mov	bx, word ptr ds:[5750h]	;@0F8B6
 	mov	byte ptr ds:[58DDh], 0FFh	;@0F8BA
 	call	far ptr LIST_INIT	;@0F8BF
-	db	0E8h, 0A4h, 0Ah	; call FOR_EACH_UNDEFINED	;@0F8C4
+	call	FOR_EACH_UNDEFINED	;@0F8C4
 	db	9Ah, 0E4h, 28h	;@0F8C7
 	dw	SEG2
 	mov	dx, word ptr ds:[58CEh]	;@0F8CC
@@ -13054,7 +13054,7 @@ SET_CPU_EQUATE:	mov	ax, word ptr ds:[517Ch]	;@0FA96
 ; SET_TEXT_EQUATE: make the symbol ES a text macro of the text at BX (for @FileName, ??date and
 ; the like), unless it is already something else.
 SET_TEXT_EQUATE:	push	ax	;@0FAB9
-	db	0E8h, 7Bh, 1Dh	; call CHECK_TEXT_NAME	;@0FABA
+	call	CHECK_TEXT_NAME	;@0FABA
 	db	58h	; pop ax	;@0FABD
 	jne	@@1	;@0FABE
 	call	XREF_DEF_IF_LISTING	;@0FAC0
@@ -13201,7 +13201,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 @@10:	mov	di, ax	;@0FC3E
 	mov	ax, bx	;@0FC40
 	call	far ptr HANDLE_ADDRESS	;@0FC42
-	db	0E8h, 36h, 0Ah	; call NOTE_UNDEFINED_REF	;@0FC47
+	call	NOTE_UNDEFINED_REF	;@0FC47
 	jmp	word ptr [di+2142h]	;@0FC4A
 	ret	;@0FC4E
 @@11:	mov	ax, dx	;@0FC4F
@@ -13244,12 +13244,12 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 	jne	@@17	;@0FCAF
 	call	RESTART_STATEMENT	;@0FCB1
 	sub	si, 2	;@0FCB4
-	db	0E8h, 6Ah, 2Ch	; call NEXT_TOKEN	;@0FCB7
+	call	NEXT_TOKEN	;@0FCB7
 	jne	@@19	;@0FCBA
 	call	RESTART_FROM_LINE_START	;@0FCBC
 	call	TOKEN_POSITION	;@0FCBF
 	push	cx	;@0FCC2
-	db	0E8h, 5Eh, 2Ch	; call NEXT_TOKEN	;@0FCC3
+	call	NEXT_TOKEN	;@0FCC3
 	db	59h	; pop cx	;@0FCC6
 	jmp	@@3	;@0FCC7
 @@17:	call	NEXT_TOKEN_RAW_8	;@0FCCA
@@ -13260,7 +13260,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 	call	IS_TEXT_MACRO	;@0FCD5
 	jne	@@18	;@0FCD8
 	call	RESTART_STATEMENT	;@0FCDA
-	db	0E8h, 44h, 2Ch	; call NEXT_TOKEN	;@0FCDD
+	call	NEXT_TOKEN	;@0FCDD
 	db	83h, 0EEh, 2	; sub si, 2	;@0FCE0
 	call	RESTART_FROM_LINE_START	;@0FCE3
 	call	TOKEN_POSITION	;@0FCE6
@@ -13274,7 +13274,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 	pop	cx	;@0FCF8
 	mov	ax, dx	;@0FCF9
 	call	IS_MACRO_WITH_BODY	;@0FCFB
-	db	74h, 81h	; je @@15	;@0FCFE
+	je	@@15	;@0FCFE
 	call	far ptr HANDLE_ADDRESS	;@0FD00
 	jmp	@@29	;@0FD05
 @@19:	jmp	TOKENIZE_REST	;@0FD08
@@ -13301,7 +13301,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 	mov	di, ax	;@0FD3C
 	mov	ax, dx	;@0FD3E
 	call	far ptr HANDLE_ADDRESS	;@0FD40
-	db	0E8h, 38h, 9	; call NOTE_UNDEFINED_REF	;@0FD45
+	call	NOTE_UNDEFINED_REF	;@0FD45
 	jmp	word ptr [di+2164h]	;@0FD48
 @@22:	mov	bx, dx	;@0FD4C
 	call	DIRECTIVE_START	;@0FD4E
@@ -13350,7 +13350,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0FB8F
 	jne	@@30	;@0FDB2
 	mov	ax, dx	;@0FDB4
 	call	far ptr HANDLE_ADDRESS	;@0FDB6
-@@29:	db	0E8h, 0C2h, 8	; call NOTE_UNDEFINED_REF	;@0FDBB
+@@29:	call	NOTE_UNDEFINED_REF	;@0FDBB
 	db	0F6h, 6, 0C9h, 38h, 0Bh	; test byte ptr ds:[38C9h], 0Bh	;@0FDBE
 	jne	@@31	;@0FDC3
 	or	byte ptr ds:[38CAh], 3	;@0FDC5
@@ -13362,7 +13362,7 @@ FINISH_LINE_1:	mov	cx, 68h	;@0FDD6
 	jmp	ERROR_REPORT	;@0FDD9
 
 ; END_OF_STATEMENT: anything left on the line is "Extra characters on line".
-END_OF_STATEMENT:	db	0E8h, 45h, 2Bh	; call NEXT_TOKEN	;@0FDDC
+END_OF_STATEMENT:	call	NEXT_TOKEN	;@0FDDC
 	jne	@@1	;@0FDDF
 	call	TOKENIZE_REST	;@0FDE1
 	mov	cx, 6	;@0FDE4
@@ -13456,7 +13456,7 @@ NEED_OPERAND:	call	PARSE_OPERAND	;@0FEAE
 	jmp	ERROR_REPORT	;@0FEBA
 ENC_REG_RM:	call	PARSE_OPERAND	;@0FEBD
 ENC_MOVS_CMPS:	jne	@@1	;@0FEC0
-	db	0E8h, 5Fh, 2Ah	; call NEXT_TOKEN	;@0FEC2
+	call	NEXT_TOKEN	;@0FEC2
 	jne	@@2	;@0FEC5
 	cmp	ax, word ptr ds:[585Eh]	;@0FEC7
 	jne	@@2	;@0FECB
@@ -13490,9 +13490,9 @@ REPORT_OPERAND_ERROR:	push	ax	;@0FEEA
 	pop	di	;@0FF04
 	ret	;@0FF05
 ENC_DOUBLE_SHIFT_BODY:	call	PARSE_OPERAND	;@0FF06
-	db	75h, 37h	; jne @@1	;@0FF09
-	db	0E8h, 16h, 2Ah	; call NEXT_TOKEN	;@0FF0B
-	db	75h, 35h	; jne @@2	;@0FF0E
+	jne	@@1	;@0FF09
+	call	NEXT_TOKEN	;@0FF0B
+	jne	@@2	;@0FF0E
 	cmp	ax, word ptr ds:[585Eh]	;@0FF10
 	jne	@@2	;@0FF14
 	add	si, 2	;@0FF16
@@ -13504,7 +13504,7 @@ ENC_DOUBLE_SHIFT_BODY:	call	PARSE_OPERAND	;@0FF06
 	jne	@@4	;@0FF20
 	push	ax	;@0FF22
 	push	di	;@0FF23
-	db	0E8h, 0FDh, 29h	; call NEXT_TOKEN	;@0FF24
+	call	NEXT_TOKEN	;@0FF24
 	db	5Bh	; pop bx	;@0FF27
 	pop	dx	;@0FF28
 	jne	@@3	;@0FF29
@@ -24736,7 +24736,7 @@ OPT_TEXT_COPY_1:	mov	ax, 0Dh	;@166F7
 	mov	al, 1	;@166FB
 	call	ADD_OPTION_TEXT	;@166FD
 	clc	;@16700
-	ret	;@16701
+	db	0C3h	; ret	;@16701
 SEG4	ends
 
 SEG5	segment para public 'DATA'
