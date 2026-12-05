@@ -376,7 +376,6 @@
 	extrn	L0F93D:near
 	extrn	L0F969:near
 	extrn	L0FE07:near
-	extrn	L0FF80:byte
 	extrn	L0FF94:far
 	extrn	L100B0:far
 	extrn	L1015C:far
@@ -457,14 +456,12 @@
 	extrn	L13464:far
 	extrn	L13529:far
 	extrn	L1356E:far
-	extrn	L14F60:byte
 	extrn	L15440:far
 	extrn	SEG5_START:byte
 
 SEG1	segment para public 'CODE'
 	assume	cs:SEG1
-L00000:	db	9Ah, 0E0h, 4	;@00000
-	dw	seg L14F60
+L00000:	call	far ptr L15440	;@00000
 	ret	;@00005
 L00006:	mov	word ptr ds:[38ACh], sp	;@00006
 	call	far ptr L0FF94	;@0000A
@@ -525,8 +522,7 @@ L0007A:	call	L057EE	;@0007A
 	retf	;@0007D
 L0007E:	call	L05751	;@0007E
 	retf	;@00081
-	db	9Ah, 66h, 12h	;@00082
-	dw	seg L0FF80
+	call	far ptr L111E6	;@00082
 	ret	;@00087
 	call	far ptr L11224	;@00088
 	ret	;@0008D
@@ -770,8 +766,7 @@ L002C4:	mov	di, dx	;@002C4
 	ret	;@002DD
 L002DE:	mov	si, 2E4h	;@002DE
 	jmp	L003CD	;@002E1
-	db	9Ah, 60h, 2	;@002E4
-	dw	seg L0FF80
+	call	far ptr L101E0	;@002E4
 	test	byte ptr es:[bp+7], 80h	;@002E9
 	jne	@@1	;@002EE
 	ret	;@002F0
@@ -785,8 +780,7 @@ L00305:	test	word ptr ds:[38B6h], 800h	;@00305
 	je	@@1	;@0030B
 	mov	si, 313h	;@0030D
 	jmp	L003CD	;@00310
-	db	9Ah, 60h, 2	;@00313
-	dw	seg L0FF80
+	call	far ptr L101E0	;@00313
 	test	byte ptr es:[bp+7], 90h	;@00318
 	jne	@@1	;@0031D
 	test	word ptr es:[bp+8], 2000h	;@0031F
@@ -797,8 +791,7 @@ L00305:	test	word ptr ds:[38B6h], 800h	;@00305
 	jmp	L07939	;@0032E
 L00331:	mov	si, 337h	;@00331
 	jmp	L003CD	;@00334
-	db	9Ah, 60h, 2	;@00337
-	dw	seg L0FF80
+	call	far ptr L101E0	;@00337
 	mov	al, byte ptr es:[bp+7]	;@0033C
 	test	al, 20h	;@00340
 	je	@@1	;@00342
@@ -823,8 +816,7 @@ L00331:	mov	si, 337h	;@00331
 	ret	;@0036A
 L0036B:	mov	si, 370h	;@0036B
 	jmp	short L003CD	;@0036E
-	db	9Ah, 60h, 2	;@00370
-	dw	seg L0FF80
+	call	far ptr L101E0	;@00370
 	mov	dx, ax	;@00375
 	mov	al, byte ptr es:[bp+7]	;@00377
 	test	al, 20h	;@0037B
@@ -6134,8 +6126,7 @@ L03536:	call	far ptr L101E0	;@03536
 L03544:	call	far ptr L101E0	;@03544
 	mov	bx, word ptr es:[bp+14h]	;@03549
 	ret	;@0354D
-L0354E:	db	9Ah, 60h, 2	;@0354E
-	dw	seg L0FF80
+L0354E:	call	far ptr L101E0	;@0354E
 	mov	bx, word ptr es:[bp+16h]	;@03553
 	and	bx, bx	;@03557
 	je	@@1	;@03559

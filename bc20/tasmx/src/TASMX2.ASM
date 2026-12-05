@@ -65,7 +65,6 @@
 	public	L0F93D
 	public	L0F969
 	public	L0FE07
-	public	L0FF80
 	public	L0FF94
 	public	L100B0
 	public	L1015C
@@ -146,7 +145,6 @@
 	public	L13464
 	public	L13529
 	public	L1356E
-	public	L14F60
 	public	L15440
 	public	SEG5_START
 	extrn	L00000:near
@@ -3312,8 +3310,7 @@ L09FE2:	push	cx	;@09FE2
 	mov	ax, word ptr ds:[565Ch]	;@09FE5
 	call	far ptr L101E0	;@09FE8
 	db	0E8h, 94h, 7Ah	; call L01A84	;@09FED
-	db	9Ah, 60h, 2	;@09FF0
-	dw	SEG2
+	call	far ptr L101E0	;@09FF0
 	mov	bx, word ptr es:[bp+6]	;@09FF5
 	and	bx, bx	;@09FF9
 	je	@@1	;@09FFB
@@ -3449,8 +3446,7 @@ L0A140:	test	word ptr ds:[517Ch], 20h	;@0A140
 	mov	ax, word ptr ds:[565Ch]	;@0A164
 	call	far ptr L101E0	;@0A167
 	db	0E8h, 15h, 79h	; call L01A84	;@0A16C
-	db	9Ah, 60h, 2	;@0A16F
-	dw	SEG2
+	call	far ptr L101E0	;@0A16F
 	mov	ax, word ptr es:[bp+1Ah]	;@0A174
 	test	byte ptr es:[bp+4], 4	;@0A178
 	pop	cx	;@0A17D
@@ -3726,8 +3722,7 @@ L0A3F7:	push	cx	;@0A3F7
 	mov	ax, bx	;@0A402
 	call	far ptr L101E0	;@0A404
 	db	0E8h, 78h, 76h	; call L01A84	;@0A409
-	db	9Ah, 60h, 2	;@0A40C
-	dw	SEG2
+	call	far ptr L101E0	;@0A40C
 	cmp	word ptr es:[bp+6], 0	;@0A411
 	pop	bp	;@0A416
 	pop	es	;@0A417
@@ -3833,8 +3828,7 @@ L0A3F7:	push	cx	;@0A3F7
 	push	bp	;@0A512
 	call	far ptr L101E0	;@0A513
 	db	0E8h, 69h, 75h	; call L01A84	;@0A518
-	db	9Ah, 60h, 2	;@0A51B
-	dw	SEG2
+	call	far ptr L101E0	;@0A51B
 	mov	bx, word ptr es:[bp+6]	;@0A520
 	pop	bp	;@0A524
 	pop	es	;@0A525
@@ -4263,8 +4257,7 @@ L0A950:	mov	ax, word ptr [di+2Ah]	;@0A950
 	mov	ax, word ptr [di]	;@0A95C
 	call	far ptr L101E0	;@0A95E
 	db	0E8h, 6Bh, 5Bh	; call L004D1	;@0A963
-	db	9Ah, 0F5h, 3	;@0A966
-	dw	SEG2
+	call	far ptr L10375	;@0A966
 	xor	bp, bp	;@0A96B
 	call	far ptr L12F1D	;@0A96D
 	pop	di	;@0A972
@@ -8120,8 +8113,7 @@ L0D391:	push	ax	;@0D391
 	mov	ax, dx	;@0D399
 	call	far ptr L101E0	;@0D39B
 	db	0E8h, 2Eh, 31h	; call L004D1	;@0D3A0
-	db	9Ah, 0F5h, 3	;@0D3A3
-	dw	SEG2
+	call	far ptr L10375	;@0D3A3
 	call	far ptr L1035F	;@0D3A8
 	xor	bx, bx	;@0D3AD
 	call	L04DA0	;@0D3AF
@@ -8913,8 +8905,7 @@ L0DBCD:	jmp	L028C8	;@0DBCD
 	add	si, 2	;@0DBD5
 	call	far ptr L101E0	;@0DBD8
 	db	0E8h, 0F1h, 28h	; call L004D1	;@0DBDD
-	db	9Ah, 0F5h, 3	;@0DBE0
-	dw	SEG2
+	call	far ptr L10375	;@0DBE0
 	db	0E8h, 0C6h, 62h	; call L03EAE	;@0DBE5
 	db	0E8h, 39h, 4Dh	; call L02924	;@0DBE8
 	jne	@@1	;@0DBEB
@@ -11469,8 +11460,7 @@ L0F67B:	xor	al, al	;@0F67B
 	call	L03750	;@0F757
 @@8:	or	byte ptr ds:[38C9h], 2	;@0F75A
 	db	0E8h, 9, 0Ch	; call L0036B	;@0F75F
-	db	9Ah, 6Ah, 30h	;@0F762
-	dw	SEG2
+	call	far ptr L12FEA	;@0F762
 	call	far ptr L12864	;@0F767
 	mov	byte ptr ds:[38CAh], 0	;@0F76C
 	cmp	byte ptr ds:[38D0h], 0	;@0F771
@@ -11509,8 +11499,7 @@ L0F67B:	xor	al, al	;@0F67B
 	mov	cx, 808Bh	;@0F7EE
 	call	L0352C	;@0F7F1
 @@12:	db	0E8h, 3Ah, 0Bh	; call L00331	;@0F7F4
-	db	9Ah, 0F6h, 35h	;@0F7F7
-	dw	SEG2
+	call	far ptr L13576	;@0F7F7
 	call	far ptr L12626	;@0F7FC
 	mov	byte ptr ds:[38C9h], 8	;@0F801
 	dec	word ptr ds:[38B8h]	;@0F806
@@ -11564,8 +11553,7 @@ L0F67B:	xor	al, al	;@0F67B
 	mov	byte ptr ds:[58DDh], 0FFh	;@0F8BA
 	call	far ptr L103B4	;@0F8BF
 	db	0E8h, 0A4h, 0Ah	; call L0036B	;@0F8C4
-	db	9Ah, 0E4h, 28h	;@0F8C7
-	dw	SEG2
+	call	far ptr L12864	;@0F8C7
 	mov	dx, word ptr ds:[58CEh]	;@0F8CC
 	mov	si, 0FB75h	;@0F8D0
 	mov	di, 0FB8Fh	;@0F8D3
@@ -11599,8 +11587,7 @@ L0F91E:	call	L0288E	;@0F91E
 	mov	cx, 2Dh	;@0F92B
 	jmp	L0352C	;@0F92E
 @@1:	ret	;@0F931
-	db	9Ah, 1Ch, 1Eh	;@0F932
-	dw	SEG2
+	call	far ptr L11D9C	;@0F932
 	call	far ptr L11DBF	;@0F937
 	ret	;@0F93C
 L0F93D:	call	far ptr L11CEB	;@0F93D
@@ -12229,8 +12216,7 @@ L0FF80:	mov	si, 0Dh	;@0FF80
 	call	L128AB	;@0FF88
 	clc	;@0FF8B
 	retf	;@0FF8C
-	db	9Ah, 1Bh, 3	;@0FF8D
-	dw	SEG4
+	call	far ptr L1527B	;@0FF8D
 	ret	;@0FF92
 	db	0	;@0FF93
 L0FF94:	push	ds	;@0FF94
