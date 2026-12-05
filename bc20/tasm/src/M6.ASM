@@ -6373,7 +6373,7 @@ QUEUE_TEXT_LINES:	mov	cx, word ptr [bx]	;@07454
 	pop	bx	;@07463
 	jmp	QUEUE_TEXT_LINES	;@07464
 @@1:	ret	;@07466
-L07467:	test	word ptr ds:[5160h], 1000h	;@07467
+MAKE_PUBLICDLL:	test	word ptr ds:[5160h], 1000h	;@07467
 	je	@@1	;@0746D
 	test	byte ptr ds:[38D7h], 0Bh	;@0746F
 	je	@@2	;@07474
@@ -6404,7 +6404,7 @@ L07467:	test	word ptr ds:[5160h], 1000h	;@07467
 	call	L00263	;@074B5
 	xor	al, al	;@074B8
 @@5:	ret	;@074BA
-L074BB:	test	word ptr ds:[5160h], 1000h	;@074BB
+MAKE_PUBLIC:	test	word ptr ds:[5160h], 1000h	;@074BB
 	je	@@1	;@074C1
 	test	byte ptr ds:[38D7h], 0Bh	;@074C3
 	je	@@2	;@074C8
@@ -15530,7 +15530,7 @@ DIR_PCT_OUT:	call	DIRECTIVE_START	;@0D0D1
 	jne	@@1	;@0D0D4
 	call	RESTART_STATEMENT	;@0D0D6
 	call	L01BE5	;@0D0D9
-	jmp	short L0D0FB	;@0D0DC
+	jmp	short OUT_TEXT	;@0D0DC
 @@1:	ret	;@0D0DE
 ; DIR_DISPLAY: the DISPLAY directive.
 DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call DIRECTIVE_START	;@0D0DF
@@ -15544,7 +15544,8 @@ DIR_DISPLAY:	db	0E8h, 0F5h, 27h	; call DIRECTIVE_START	;@0D0DF
 	call	SYMBOL_NAME	;@0D0F3
 	xor	ah, ah	;@0D0F6
 	call	NUMBER_VALUE	;@0D0F8
-L0D0FB:	test	byte ptr ds:[38D7h], 3	;@0D0FB
+; OUT_TEXT: %OUT's text, written to the screen in the first pass.
+OUT_TEXT:	test	byte ptr ds:[38D7h], 3	;@0D0FB
 	jne	ERROR_NEED_QUOTED_2_SKIP	;@0D100
 	push	si	;@0D102
 	mov	si, bx	;@0D103
@@ -15800,7 +15801,7 @@ DIR_ERRIF2:	call	DIRECTIVE_START	;@0D325
 ; DIR_ERRIFDEF: the .ERRDEF and ERRIFDEF directives.
 DIR_ERRIFDEF:	call	DIRECTIVE_START	;@0D350
 	jne	DIR_ERRIFDEF_SKIP	;@0D353
-	call	L0D4CB	;@0D355
+	call	IS_DEFINED_NAME	;@0D355
 	je	@@1	;@0D358
 	jmp	USER_ERROR	;@0D35A
 @@1:	jmp	END_OF_STATEMENT	;@0D35C
@@ -15809,7 +15810,7 @@ DIR_ERRIFDEF_SKIP:	jmp	TOKENIZE_REST	;@0D35F
 ; DIR_ERRIFNDEF: the .ERRNDEF and ERRIFNDEF directives.
 DIR_ERRIFNDEF:	call	DIRECTIVE_START	;@0D362
 	jne	DIR_ERRIFDEF_SKIP	;@0D365
-	call	L0D4CB	;@0D367
+	call	IS_DEFINED_NAME	;@0D367
 	jne	@@1	;@0D36A
 	jmp	USER_ERROR	;@0D36C
 @@1:	jmp	END_OF_STATEMENT	;@0D36E
@@ -15886,7 +15887,7 @@ DIR_IF2:	call	DIRECTIVE_START_COND	;@0D3FB
 ; DIR_IFDEF: the IFDEF directive.
 DIR_IFDEF:	call	DIRECTIVE_START_COND	;@0D40C
 	jne	IF_SKIPPED	;@0D40F
-	call	L0D4CB	;@0D411
+	call	IS_DEFINED_NAME	;@0D411
 	jne	IF_TRUE	;@0D414
 ; IF_FALSE, IF_SKIPPED, IF_TRUE: a conditional begins ([51A6h] the depth): false (assembly off
 ; from this level, [51A7h]), inside a false block already, or true.
@@ -15912,7 +15913,7 @@ IF_TRUE_RET:	ret	;@0D44C
 ; DIR_IFNDEF: the IFNDEF directive.
 DIR_IFNDEF:	db	0E8h, 73h, 24h	; call DIRECTIVE_START_COND	;@0D44D
 	jne	IF_SKIPPED	;@0D450
-	call	L0D4CB	;@0D452
+	call	IS_DEFINED_NAME	;@0D452
 	je	IF_TRUE	;@0D455
 	jmp	IF_FALSE	;@0D457
 ; DIR_IFDIF: the IFDIF directive.
@@ -15967,7 +15968,9 @@ IF_VALUE:	call	PARSE_OPERAND	;@0D4BD
 	ret	;@0D4C7
 @@1:	xor	ax, ax	;@0D4C8
 	ret	;@0D4CA
-L0D4CB:	call	NEXT_TOKEN_RAW	;@0D4CB
+; IS_DEFINED_NAME: IFDEF's and ERRIFDEF's test: zero flag clear when the name is a defined symbol
+; or a register.
+IS_DEFINED_NAME:	call	NEXT_TOKEN_RAW	;@0D4CB
 	jne	@@3	;@0D4CE
 	add	si, 2	;@0D4D0
 	push	dx	;@0D4D3
@@ -16478,7 +16481,10 @@ DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call DIRECTIVE_START	;@0D8B6
 @@7:	mov	cx, 5Ah	;@0D950
 	call	ERROR_REPORT	;@0D953
 	db	0E9h, 0E1h, 1Eh	; jmp END_OF_STATEMENT	;@0D956
-L0D959:	call	ITEM_SIZE	;@0D959
+; LOCAL_ITEM, LOCAL_ITEM_2, LOCAL_ITEM_3: LOCAL's routines for each name, by its form: the frame
+; offset moved down by the item's size (LOCAL_ITEM_3 defining the name), or (LOCAL_ITEM_2)
+; defining it counting up.
+LOCAL_ITEM:	call	ITEM_SIZE	;@0D959
 	jne	DIR_LOCAL_RET	;@0D95C
 	cmp	word ptr ds:[56CAh], 0	;@0D95E
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D963
@@ -16489,12 +16495,12 @@ L0D96D:	xor	al, al	;@0D96D
 DIR_LOCAL_RET:	ret	;@0D96F
 ; DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2: go on at ERROR_FORWARD_REF_2: a jump island placed after DIR_LOCAL_RET.
 DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2:	jmp	ERROR_FORWARD_REF_2	;@0D970
-L0D973:	call	ITEM_SIZE	;@0D973
+LOCAL_ITEM_2:	call	ITEM_SIZE	;@0D973
 	jne	DIR_LOCAL_RET	;@0D976
 	cmp	word ptr ds:[56CAh], 0	;@0D978
 	jne	L0D96D	;@0D97D
 	jmp	L0DAD5	;@0D97F
-L0D982:	call	ITEM_SIZE	;@0D982
+LOCAL_ITEM_3:	call	ITEM_SIZE	;@0D982
 	jne	DIR_LOCAL_RET	;@0D985
 	cmp	word ptr ds:[56CAh], 0	;@0D987
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D98C
@@ -16551,12 +16557,13 @@ ARG_LIST:	db	0E8h, 8, 16h	; call NOTE_FRAME_NEEDED	;@0D9A6
 	call	PARSE_LIST	;@0DA16
 	pop	word ptr ds:[56E4h]	;@0DA19
 	pop	word ptr ds:[56E2h]	;@0DA1D
-	jmp	short L0DA2C	;@0DA21
+	jmp	short ARG_TOTALS	;@0DA21
 ; DIR_ARG_SKIP: skip the rest of the line: a jump island placed after DIR_ARG.
 DIR_ARG_SKIP:	jmp	TOKENIZE_REST	;@0DA23
 L0DA26:	mov	bx, 0DAC9h	;@0DA26
 	call	PARSE_LIST	;@0DA29
-L0DA2C:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
+; ARG_TOTALS: after ARG: the arguments' total size, for RET n.
+ARG_TOTALS:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 	je	@@1	;@0DA31
 	mov	ax, word ptr ds:[56E2h]	;@0DA33
 	mov	dx, word ptr ds:[56E4h]	;@0DA36
@@ -16594,7 +16601,7 @@ L0DA8C:	db	0E9h, 0ABh, 1Dh	; jmp END_OF_STATEMENT	;@0DA8C
 ERROR_ARG_SIZE:	mov	cx, 5Ah	;@0DA8F
 	call	ERROR_REPORT	;@0DA92
 	db	0E9h, 0A2h, 1Dh	; jmp END_OF_STATEMENT	;@0DA95
-L0DA98:	call	ITEM_SIZE	;@0DA98
+ARG_ITEM_SKIP:	call	ITEM_SIZE	;@0DA98
 	jne	ERROR_ARG_SIZE_RET	;@0DA9B
 	cmp	word ptr ds:[56CAh], 0	;@0DA9D
 	jne	ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2	;@0DAA2
@@ -16602,7 +16609,7 @@ L0DA98:	call	ITEM_SIZE	;@0DA98
 	adc	word ptr ds:[56E4h], cx	;@0DAA8
 	xor	al, al	;@0DAAC
 	ret	;@0DAAE
-L0DAAF:	call	ITEM_SIZE	;@0DAAF
+ARG_ITEM_DOWN:	call	ITEM_SIZE	;@0DAAF
 	jne	ERROR_ARG_SIZE_RET	;@0DAB2
 	cmp	word ptr ds:[56CAh], 0	;@0DAB4
 	jne	L0DAE4	;@0DAB9
@@ -16611,7 +16618,9 @@ L0DABB:	sub	word ptr ds:[56E2h], bx	;@0DABB
 	call	DEFINE_FRAME_ITEM	;@0DAC3
 	xor	al, al	;@0DAC6
 	ret	;@0DAC8
-L0DAC9:	call	ITEM_SIZE	;@0DAC9
+; ARG_ITEM, ARG_ITEM_DOWN, ARG_ITEM_SKIP: ARG's (and RETURNS') routines for each name: defined at
+; the frame offset, which moves up (or down) by its size; or only the offset moved.
+ARG_ITEM:	call	ITEM_SIZE	;@0DAC9
 	jne	ERROR_ARG_SIZE_RET	;@0DACC
 	cmp	word ptr ds:[56CAh], 0	;@0DACE
 	jne	ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2	;@0DAD3
@@ -16673,7 +16682,8 @@ DIR_EXTRN:	db	0E8h, 88h, 1Dh	; call DIRECTIVE_START	;@0DB4C
 	call	PARSE_LIST	;@0DB57
 	db	0E9h, 0DDh, 1Ch	; jmp END_OF_STATEMENT	;@0DB5A
 @@1:	jmp	TOKENIZE_REST	;@0DB5D
-L0DB60:	call	L0EDD5	;@0DB60
+; EXTRN_PARSE_ITEM: one EXTRN item parsed (language, name, type), then EXTRN_ITEM.
+EXTRN_PARSE_ITEM:	call	L0EDD5	;@0DB60
 	jne	DIR_EXTRN_RET	;@0DB63
 ; EXTRN_ITEM: one name of an EXTRN list: made an external of its type.
 EXTRN_ITEM:	cmp	word ptr ds:[56CAh], 0	;@0DB65
@@ -16803,11 +16813,13 @@ DIR_PUBLIC:	db	0E8h, 0D4h, 1Bh	; call DIRECTIVE_START	;@0DD00
 	call	PARSE_LIST	;@0DD0B
 	db	0E9h, 29h, 1Bh	; jmp END_OF_STATEMENT	;@0DD0E
 @@1:	jmp	TOKENIZE_REST	;@0DD11
-L0DD14:	call	PARSE_LANG_MODIFIERS	;@0DD14
+; PUBLIC_ITEM, PUBLICDLL_ITEM, MAKE_PUBLIC, MAKE_PUBLICDLL: one name of a PUBLIC or PUBLICDLL list
+; (its language first), made public.
+PUBLIC_ITEM:	call	PARSE_LANG_MODIFIERS	;@0DD14
 	jne	@@1	;@0DD17
 	mov	ax, word ptr ds:[56C8h]	;@0DD19
 	mov	dx, word ptr ds:[56C6h]	;@0DD1C
-	call	L074BB	;@0DD20
+	call	MAKE_PUBLIC	;@0DD20
 	xor	al, al	;@0DD23
 @@1:	ret	;@0DD25
 ; DIR_PUBLICDLL: the PUBLICDLL directive.
@@ -16818,11 +16830,11 @@ DIR_PUBLICDLL:	db	0E8h, 0AEh, 1Bh	; call DIRECTIVE_START	;@0DD26
 	call	PARSE_LIST	;@0DD31
 	db	0E9h, 3, 1Bh	; jmp END_OF_STATEMENT	;@0DD34
 @@1:	jmp	TOKENIZE_REST	;@0DD37
-L0DD3A:	call	PARSE_LANG_MODIFIERS	;@0DD3A
+PUBLICDLL_ITEM:	call	PARSE_LANG_MODIFIERS	;@0DD3A
 	jne	@@1	;@0DD3D
 	mov	ax, word ptr ds:[56C8h]	;@0DD3F
 	mov	dx, word ptr ds:[56C6h]	;@0DD42
-	call	L07467	;@0DD46
+	call	MAKE_PUBLICDLL	;@0DD46
 	xor	al, al	;@0DD49
 @@1:	ret	;@0DD4B
 ; DIR_ASSUME: the ASSUME directive.
@@ -17014,7 +17026,8 @@ DIR_IRPC:	call	DIRECTIVE_START	;@0DED0
 	call	ERROR_REPORT	;@0DF22
 	jmp	@@1	;@0DF25
 @@4:	jmp	MACRO_READ_BODY	;@0DF27
-L0DF2A:	call	DIRECTIVE_START	;@0DF2A
+; NAMED_MACRO: name MACRO (MASM's order), into DEFINE_MACRO.
+NAMED_MACRO:	call	DIRECTIVE_START	;@0DF2A
 	jne	ERROR_MACRO_ID_TO_MACRO_READ_BODY	;@0DF2D
 	call	L00692	;@0DF2F
 	sub	si, 2	;@0DF32
@@ -17295,7 +17308,7 @@ PROC_BODY:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 	jne	@@1	;@0E203
 	mov	ax, word ptr ds:[56C8h]	;@0E205
 	mov	dx, word ptr ds:[56C6h]	;@0E208
-	call	L074BB	;@0E20C
+	call	MAKE_PUBLIC	;@0E20C
 @@1:	call	NEXT_TOKEN	;@0E20F
 	jne	L0E251	;@0E212
 	cmp	ax, word ptr ds:[583Eh]	; "USES"	;@0E214
