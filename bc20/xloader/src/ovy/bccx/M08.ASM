@@ -1,8 +1,20 @@
 	.286p
 	locals
+C0CA10	group	Y0CA10
+C0CA90	group	Y0CA90
+C0CAD0	group	Y0CAD0
+C0CBC0	group	Y0CBC0
+C0CBF0	group	Y0CBF0
+C0CC50	group	Y0CC50
+C0CC80	group	Y0CC80
+C0CCE0	group	Y0CCE0
+C0CD50	group	Y0CD50
+C0CDB0	group	Y0CDB0
+C0CDF0	group	Y0CDF0
+C0CE40	group	Y0CE40
 
-Y0CA10	segment para public 'CODE'
-	assume	cs:Y0CA10
+Y0CA10	segment byte public 'CODE'
+	assume	cs:C0CA10
 	db	0, 0, 0	;@0CA10
 ALLOC_SCOPE:	int	3Fh	;@0CA13
 	dw	9F7h	;@0CA15
@@ -81,8 +93,8 @@ FIND_EQUIVALENT_TYPE:	int	3Fh	;@0CA8B
 	db	0
 Y0CA10	ends
 
-Y0CA90	segment para public 'CODE'
-	assume	cs:Y0CA90
+Y0CA90	segment byte public 'CODE'
+	assume	cs:C0CA90
 INTERN_QUALIFIED_TYPE:	int	3Fh	;@0CA90
 	dw	117h	;@0CA92
 	db	0
@@ -108,8 +120,8 @@ ALLOC_FORMAL_RECORD:	int	3Fh	;@0CAAE
 	db	2, 0, 16h, 1, 10h, 0, 3, 0, 0, 0
 Y0CA90	ends
 
-Y0CAD0	segment para public 'CODE'
-	assume	cs:Y0CAD0
+Y0CAD0	segment byte public 'CODE'
+	assume	cs:C0CAD0
 	db	10h dup (0)	;@0CAD0
 PEEK_TOKEN:	int	3Fh	;@0CAE0
 	dw	2Dh	;@0CAE2
@@ -185,8 +197,8 @@ DIRECTIVE_START:	int	3Fh	;@0CBB9
 BCC_SCAN_FINISH_FAR:	int	3Fh	;@0CBBE
 Y0CAD0	ends
 
-Y0CBC0	segment para public 'CODE'
-	assume	cs:Y0CBC0
+Y0CBC0	segment byte public 'CODE'
+	assume	cs:C0CBC0
 	db	6Bh, 13h, 0	;@0CBC0
 COMMENT_BLOCK:	int	3Fh	;@0CBC3
 	dw	1483h	;@0CBC5
@@ -204,8 +216,8 @@ SCAN_EMIT_FAR:	int	3Fh	;@0CBD2
 	db	24h, 94h, 1, 0Fh, 0, 0, 0
 Y0CBC0	ends
 
-Y0CBF0	segment para public 'CODE'
-	assume	cs:Y0CBF0
+Y0CBF0	segment byte public 'CODE'
+	assume	cs:C0CBF0
 	db	10h dup (0)	;@0CBF0
 INIT_LEXER_STATE:	int	3Fh	;@0CC00
 	dw	0BAh	;@0CC02
@@ -255,8 +267,8 @@ LEX_NEXT_TOKEN:	int	3Fh	;@0CC46
 	db	5 dup (0)	;@0CC4B
 Y0CBF0	ends
 
-Y0CC50	segment para public 'CODE'
-	assume	cs:Y0CC50
+Y0CC50	segment byte public 'CODE'
+	assume	cs:C0CC50
 	db	0CDh, 3Fh, 0, 0, 0D0h, 0FDh, 2, 0, 8, 0Ch, 42h, 0, 0Ch, 0, 0, 0	;@0CC50
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 BCC_INPUT_BYTE:	int	3Fh	;@0CC70
@@ -268,12 +280,12 @@ INPUT_POSITION:	int	3Fh	;@0CC75
 COPY_STRING_LITERAL:	int	3Fh	;@0CC7A
 	dw	8EDh	;@0CC7C
 	db	0
-SEEK_ECHO_FILE:	db	0CDh	; int 3Fh	;@0CC7F
+SEEK_ECHO_FILE:	int	3Fh	;@0CC7F
 Y0CC50	ends
 
-Y0CC80	segment para public 'CODE'
-	assume	cs:Y0CC80
-	db	3Fh, 6Fh, 0Ah, 0	;@0CC80
+Y0CC80	segment byte public 'CODE'
+	assume	cs:C0CC80
+	db	6Fh, 0Ah, 0	;@0CC81
 POP_INPUT_CONTEXT:	int	3Fh	;@0CC84
 	dw	163h	;@0CC86
 	db	0
@@ -309,12 +321,12 @@ MACRO_REMOVE:	int	3Fh	;@0CCD5
 MACRO_DEFINE:	int	3Fh	;@0CCDA
 	dw	7Ch	;@0CCDC
 	db	0
-BCC_SYMBOL_CURRENT_TEST:	db	0CDh	; int 3Fh	;@0CCDF
+BCC_SYMBOL_CURRENT_TEST:	int	3Fh	;@0CCDF
 Y0CC80	ends
 
-Y0CCE0	segment para public 'CODE'
-	assume	cs:Y0CCE0
-	db	3Fh, 73h, 2, 0	;@0CCE0
+Y0CCE0	segment byte public 'CODE'
+	assume	cs:C0CCE0
+	db	73h, 2, 0	;@0CCE1
 MACRO_LOOKUP:	int	3Fh	;@0CCE4
 	dw	29Eh	;@0CCE6
 	db	0
@@ -349,8 +361,8 @@ FATAL_EXIT:	int	3Fh	;@0CD33
 	db	70h, 0, 9, 0, 0, 0
 Y0CCE0	ends
 
-Y0CD50	segment para public 'CODE'
-	assume	cs:Y0CD50
+Y0CD50	segment byte public 'CODE'
+	assume	cs:C0CD50
 	db	10h dup (0)	;@0CD50
 ADD_STARTUP_ENTRY:	int	3Fh	;@0CD60
 	dw	82Ch	;@0CD62
@@ -383,16 +395,16 @@ EMIT_STARTUP_EXIT_RECORD:	int	3Fh	;@0CD88
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0CD50	ends
 
-Y0CDB0	segment para public 'CODE'
-	assume	cs:Y0CDB0
+Y0CDB0	segment byte public 'CODE'
+	assume	cs:C0CDB0
 	db	0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh	;@0CDB0
 	db	0, 0, 30h, 2Fh, 3, 0, 2Fh, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0
 Y0CDB0	ends
 
-Y0CDF0	segment para public 'CODE'
-	assume	cs:Y0CDF0
+Y0CDF0	segment byte public 'CODE'
+	assume	cs:C0CDF0
 	db	0CDh, 3Fh, 0, 0, 70h, 2Fh, 3, 0, 0FCh, 0, 0, 0, 1, 0, 0, 0, 0	;@0CDF0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 80h, 30h, 3
@@ -400,8 +412,8 @@ Y0CDF0	segment para public 'CODE'
 	db	0, 0, 0, 0, 0
 Y0CDF0	ends
 
-Y0CE40	segment para public 'CODE'
-	assume	cs:Y0CE40
+Y0CE40	segment byte public 'CODE'
+	assume	cs:C0CE40
 DEBUG_NUMBERS:	int	3Fh	;@0CE40
 	dw	40h	;@0CE42
 	db	0

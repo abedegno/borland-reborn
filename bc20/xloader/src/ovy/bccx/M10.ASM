@@ -1,9 +1,21 @@
 	.286p
 	locals
+C0D1D0	group	Y0D1D0
+C0D200	group	Y0D200
+C0D240	group	Y0D240
+C0D270	group	Y0D270
+C0D2A0	group	Y0D2A0
+C0D300	group	Y0D300
+C0D370	group	Y0D370
+C0D3A0	group	Y0D3A0
+C0D3E0	group	Y0D3E0
+C0D480	group	Y0D480
+C0D4B0	group	Y0D4B0
+C0D520	group	Y0D520
 
-Y0D1D0	segment para public 'CODE'
-	assume	cs:Y0D1D0
-	db	3Fh, 3, 1Eh, 0	;@0D1D0
+Y0D1D0	segment byte public 'CODE'
+	assume	cs:C0D1D0
+	db	3, 1Eh, 0	;@0D1D1
 BCC_STMT_BUILD:	int	3Fh	;@0D1D4
 	dw	147h	;@0D1D6
 	db	0
@@ -28,8 +40,8 @@ BCC_STMT_BIND_FIELD:	int	3Fh	;@0D1F2
 	db	9 dup (0)	;@0D1F7
 Y0D1D0	ends
 
-Y0D200	segment para public 'CODE'
-	assume	cs:Y0D200
+Y0D200	segment byte public 'CODE'
+	assume	cs:C0D200
 	db	0CDh, 3Fh, 0, 0, 20h, 0EFh, 3, 0, 0D3h, 2Eh, 68h, 1, 0Eh, 0, 0	;@0D200
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 TYPECHECK_OPERATOR:	int	3Fh	;@0D220
@@ -53,8 +65,8 @@ PARSE_TYPE_NAME_PAREN:	int	3Fh	;@0D239
 IS_ADDRESSABLE_EXPR:	int	3Fh	;@0D23E
 Y0D200	ends
 
-Y0D240	segment para public 'CODE'
-	assume	cs:Y0D240
+Y0D240	segment byte public 'CODE'
+	assume	cs:C0D240
 	db	1Eh, 2Dh, 0	;@0D240
 STCVTD:	int	3Fh	;@0D243
 	dw	1DAFh	;@0D245
@@ -80,8 +92,8 @@ STCVTC:	int	3Fh	;@0D261
 	db	0Ah dup (0)	;@0D266
 Y0D240	ends
 
-Y0D270	segment para public 'CODE'
-	assume	cs:Y0D270
+Y0D270	segment byte public 'CODE'
+	assume	cs:C0D270
 	db	0CDh, 3Fh, 0, 0, 0B0h, 1Fh, 4, 0, 7Bh, 0, 8, 0, 2, 0, 0, 0, 0	;@0D270
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 PARSE_PP_IF_EXPRESSION:	int	3Fh	;@0D290
@@ -93,8 +105,8 @@ FIND_NAMED_FUNCTION:	int	3Fh	;@0D295
 	db	6 dup (0)	;@0D29A
 Y0D270	ends
 
-Y0D2A0	segment para public 'CODE'
-	assume	cs:Y0D2A0
+Y0D2A0	segment byte public 'CODE'
+	assume	cs:C0D2A0
 	db	0CDh, 3Fh, 0, 0, 40h, 20h, 4, 0, 4Ah, 19h, 4Ch, 0, 5, 0, 0, 0	;@0D2A0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 LOG2_POWER_OF_TWO:	int	3Fh	;@0D2C0
@@ -117,8 +129,8 @@ FOLD_EXPRESSION:	int	3Fh	;@0D2CF
 	db	0, 0
 Y0D2A0	ends
 
-Y0D300	segment para public 'CODE'
-	assume	cs:Y0D300
+Y0D300	segment byte public 'CODE'
+	assume	cs:C0D300
 SET_SYMBOL_FLAG_20:	int	3Fh	;@0D300
 	dw	0D95h	;@0D302
 	db	0
@@ -188,15 +200,15 @@ WARN_USE_BEFORE_ASSIGN:	int	3Fh	;@0D369
 DECLARE_UNNAMED_SYMBOL:	int	3Fh	;@0D36E
 Y0D300	ends
 
-Y0D370	segment para public 'CODE'
-	assume	cs:Y0D370
+Y0D370	segment byte public 'CODE'
+	assume	cs:C0D370
 	db	1Bh, 0Dh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh	;@0D370
 	db	0, 0, 0C0h, 48h, 4, 0, 4Fh, 18h, 52h, 1, 3, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D370	ends
 
-Y0D3A0	segment para public 'CODE'
-	assume	cs:Y0D3A0
+Y0D3A0	segment byte public 'CODE'
+	assume	cs:C0D3A0
 PARSE_BLOCK_BODY:	int	3Fh	;@0D3A0
 	dw	0	;@0D3A2
 	db	0
@@ -217,12 +229,12 @@ NEW_EXPR_LEAF:	int	3Fh	;@0D3D5
 NEW_EXPR_NODE:	int	3Fh	;@0D3DA
 	dw	24h	;@0D3DC
 	db	0
-EXPAND_COMPOUND_ASSIGN:	db	0CDh	; int 3Fh	;@0D3DF
+EXPAND_COMPOUND_ASSIGN:	int	3Fh	;@0D3DF
 Y0D3A0	ends
 
-Y0D3E0	segment para public 'CODE'
-	assume	cs:Y0D3E0
-	db	3Fh, 30h, 0Bh, 0	;@0D3E0
+Y0D3E0	segment byte public 'CODE'
+	assume	cs:C0D3E0
+	db	30h, 0Bh, 0	;@0D3E1
 NARROW_INTEGER_EXPR:	int	3Fh	;@0D3E4
 	dw	0AA4h	;@0D3E6
 	db	0
@@ -289,15 +301,15 @@ BCC_STMT_DECL_NEW:	int	3Fh	;@0D468
 	db	0
 Y0D3E0	ends
 
-Y0D480	segment para public 'CODE'
-	assume	cs:Y0D480
+Y0D480	segment byte public 'CODE'
+	assume	cs:C0D480
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0D480
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 60h, 80h
 	db	4, 0, 0Bh, 0Bh, 3Ah, 0, 14h, 0, 0, 0
 Y0D480	ends
 
-Y0D4B0	segment para public 'CODE'
-	assume	cs:Y0D4B0
+Y0D4B0	segment byte public 'CODE'
+	assume	cs:C0D4B0
 	db	10h dup (0)	;@0D4B0
 NEW_ARRAY_TYPE:	int	3Fh	;@0D4C0
 	dw	11h	;@0D4C2
@@ -356,14 +368,14 @@ ADVANCE_IF_SEGMENT_FULL:	int	3Fh	;@0D515
 KIND_TIMES_10:	int	3Fh	;@0D51A
 	dw	0	;@0D51C
 	db	0
-MAKE_ENUM_TYPE:	db	0CDh	; int 3Fh	;@0D51F
+MAKE_ENUM_TYPE:	int	3Fh	;@0D51F
 Y0D4B0	ends
 
-Y0D520	segment para public 'CODE'
-	assume	cs:Y0D520
-	db	3Fh, 0CDh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh	;@0D520
-	db	0, 0, 0B0h, 8Bh, 4, 0, 61h, 13h, 8Eh, 1, 6, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0D520	segment byte public 'CODE'
+	assume	cs:C0D520
+	db	0CDh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0D521
+	db	0B0h, 8Bh, 4, 0, 61h, 13h, 8Eh, 1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 EMIT_OBJ_SYMBOLS:	int	3Fh	;@0D550
 	dw	0	;@0D552
 	db	0

@@ -1,8 +1,20 @@
 	.286p
 	locals
+C0CE90	group	Y0CE90
+C0CEC0	group	Y0CEC0
+C0CEF0	group	Y0CEF0
+C0CF20	group	Y0CF20
+C0CF50	group	Y0CF50
+C0CF80	group	Y0CF80
+C0CFD0	group	Y0CFD0
+C0D010	group	Y0D010
+C0D060	group	Y0D060
+C0D0B0	group	Y0D0B0
+C0D140	group	Y0D140
+C0D180	group	Y0D180
 
-Y0CE90	segment para public 'CODE'
-	assume	cs:Y0CE90
+Y0CE90	segment byte public 'CODE'
+	assume	cs:C0CE90
 	db	10h dup (0)	;@0CE90
 NEW_BITFIELD_NODE_ALT:	int	3Fh	;@0CEA0
 	dw	161h	;@0CEA2
@@ -25,8 +37,8 @@ EXPAND_COMPOUND_ASSIGN_ALT:	int	3Fh	;@0CEB9
 BCC_NODE_RESET:	int	3Fh	;@0CEBE
 Y0CE90	ends
 
-Y0CEC0	segment para public 'CODE'
-	assume	cs:Y0CEC0
+Y0CEC0	segment byte public 'CODE'
+	assume	cs:C0CEC0
 	db	0, 0, 0	;@0CEC0
 BCC_NODE_INTEGER:	int	3Fh	;@0CEC3
 	dw	0F3h	;@0CEC5
@@ -36,8 +48,8 @@ BCC_NODE_INTEGER:	int	3Fh	;@0CEC3
 	db	0, 0
 Y0CEC0	ends
 
-Y0CEF0	segment para public 'CODE'
-	assume	cs:Y0CEF0
+Y0CEF0	segment byte public 'CODE'
+	assume	cs:C0CEF0
 BCC_NAME_COMPARE:	int	3Fh	;@0CEF0
 	dw	48h	;@0CEF2
 	db	0
@@ -57,8 +69,8 @@ BCC_LEX_SPECIAL:	int	3Fh	;@0CF04
 	db	0, 7, 0, 0, 0
 Y0CEF0	ends
 
-Y0CF20	segment para public 'CODE'
-	assume	cs:Y0CF20
+Y0CF20	segment byte public 'CODE'
+	assume	cs:C0CF20
 	db	10h dup (0)	;@0CF20
 C11_EXPECT:	int	3Fh	;@0CF30
 	dw	0	;@0CF32
@@ -81,15 +93,15 @@ COLLECT_STRING_LITERAL:	int	3Fh	;@0CF49
 REQUIRE_TOKEN_ELSE_ERROR:	int	3Fh	;@0CF4E
 Y0CF20	ends
 
-Y0CF50	segment para public 'CODE'
-	assume	cs:Y0CF50
+Y0CF50	segment byte public 'CODE'
+	assume	cs:C0CF50
 	db	16h, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0	;@0CF50
 	db	0, 0B0h, 52h, 3, 0, 2Fh, 0Eh, 90h, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0CF50	ends
 
-Y0CF80	segment para public 'CODE'
-	assume	cs:Y0CF80
+Y0CF80	segment byte public 'CODE'
+	assume	cs:C0CF80
 BCC_TYPE_NORMALIZE:	int	3Fh	;@0CF80
 	dw	0D52h	;@0CF82
 	db	0
@@ -119,8 +131,8 @@ BCC_TYPE_VALIDATE:	int	3Fh	;@0CFA3
 	db	0, 0, 0, 0
 Y0CF80	ends
 
-Y0CFD0	segment para public 'CODE'
-	assume	cs:Y0CFD0
+Y0CFD0	segment byte public 'CODE'
+	assume	cs:C0CFD0
 BCC_DECL_CASE0:	int	3Fh	;@0CFD0
 	dw	1BE4h	;@0CFD2
 	db	0
@@ -161,8 +173,8 @@ BCC_DECL_CASE4:	int	3Fh	;@0D00C
 	db	9Fh, 17h	;@0D00E
 Y0CFD0	ends
 
-Y0D010	segment para public 'CODE'
-	assume	cs:Y0D010
+Y0D010	segment byte public 'CODE'
+	assume	cs:C0D010
 	db	0	;@0D010
 BCC_TYPE_RESOLVE_NAME:	int	3Fh	;@0D011
 	dw	3Eh	;@0D013
@@ -190,8 +202,8 @@ TYPE_CLASSIFY_FAR:	int	3Fh	;@0D02A
 	db	0, 0, 0, 0, 0, 0, 0
 Y0D010	ends
 
-Y0D060	segment para public 'CODE'
-	assume	cs:Y0D060
+Y0D060	segment byte public 'CODE'
+	assume	cs:C0D060
 TYPE_CLOSE:	int	3Fh	;@0D060
 	dw	78Ah	;@0D062
 	db	0
@@ -219,12 +231,12 @@ EMIT_DEBUG_BEGIN_SCOPE:	int	3Fh	;@0D0A5
 EMIT_DEBUG_GLOBALS:	int	3Fh	;@0D0AA
 	dw	1AF4h	;@0D0AC
 	db	0
-EMIT_DEBUG_MEMBER_PTR_TYPE:	db	0CDh	; int 3Fh	;@0D0AF
+EMIT_DEBUG_MEMBER_PTR_TYPE:	int	3Fh	;@0D0AF
 Y0D060	ends
 
-Y0D0B0	segment para public 'CODE'
-	assume	cs:Y0D0B0
-	db	3Fh, 5Ch, 0Bh, 0	;@0D0B0
+Y0D0B0	segment byte public 'CODE'
+	assume	cs:C0D0B0
+	db	5Ch, 0Bh, 0	;@0D0B1
 EMIT_DEBUG_TYPE:	int	3Fh	;@0D0B4
 	dw	685h	;@0D0B6
 	db	0
@@ -260,16 +272,16 @@ POOL_FREE_ITEM:	int	3Fh	;@0D134
 	db	7 dup (0)	;@0D139
 Y0D0B0	ends
 
-Y0D140	segment para public 'CODE'
-	assume	cs:Y0D140
+Y0D140	segment byte public 'CODE'
+	assume	cs:C0D140
 	db	0CDh, 3Fh, 0, 0, 0C0h, 0B7h, 3, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0	;@0D140
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 0CDh
 	db	3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0D0h, 0B7h, 3
 	db	0, 3Ch, 9, 88h, 0, 3, 0, 0, 0
 Y0D140	ends
 
-Y0D180	segment para public 'CODE'
-	assume	cs:Y0D180
+Y0D180	segment byte public 'CODE'
+	assume	cs:C0D180
 	db	10h dup (0)	;@0D180
 COMPILE_C_SOURCE:	int	3Fh	;@0D190
 	dw	0	;@0D192
@@ -291,6 +303,6 @@ BCC_STMT_FUNCTION_NEAR:	int	3Fh	;@0D1C5
 BCC_STMT_DECL_PARSE:	int	3Fh	;@0D1CA
 	dw	0FDEh	;@0D1CC
 	db	0
-BCC_STMT_COUNT_NEAR:	db	0CDh	; int 3Fh	;@0D1CF
+BCC_STMT_COUNT_NEAR:	int	3Fh	;@0D1CF
 Y0D180	ends
 	end

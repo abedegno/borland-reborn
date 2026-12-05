@@ -1,15 +1,27 @@
 	.286p
 	locals
+C0D570	group	Y0D570
+C0D5A0	group	Y0D5A0
+C0D630	group	Y0D630
+C0D670	group	Y0D670
+C0D6A0	group	Y0D6A0
+C0D6D0	group	Y0D6D0
+C0D700	group	Y0D700
+C0D720	group	Y0D720
+C0D790	group	Y0D790
+C0D7B0	group	Y0D7B0
+C0D820	group	Y0D820
+C0D890	group	Y0D890
 
-Y0D570	segment para public 'CODE'
-	assume	cs:Y0D570
+Y0D570	segment byte public 'CODE'
+	assume	cs:C0D570
 	db	0CDh, 3Fh, 0, 0, 0B0h, 0A0h, 4, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0	;@0D570
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D570	ends
 
-Y0D5A0	segment para public 'CODE'
-	assume	cs:Y0D5A0
+Y0D5A0	segment byte public 'CODE'
+	assume	cs:C0D5A0
 	db	0CDh, 3Fh, 0, 0, 0C0h, 0A0h, 4, 0, 9Ch, 1, 2Ah, 0, 3, 0, 0, 0	;@0D5A0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 CLEAR_BACKEND_STATE:	int	3Fh	;@0D5C0
@@ -29,8 +41,8 @@ INIT_BACKEND:	int	3Fh	;@0D5CA
 	db	0, 0Dh, 0, 0, 0
 Y0D5A0	ends
 
-Y0D630	segment para public 'CODE'
-	assume	cs:Y0D630
+Y0D630	segment byte public 'CODE'
+	assume	cs:C0D630
 	db	10h dup (0)	;@0D630
 EMIT_CODE_BYTE:	int	3Fh	;@0D640
 	dw	0	;@0D642
@@ -63,8 +75,8 @@ EMIT_CS_JMP_BX_DISP:	int	3Fh	;@0D66D
 	db	92h	;@0D66F
 Y0D630	ends
 
-Y0D670	segment para public 'CODE'
-	assume	cs:Y0D670
+Y0D670	segment byte public 'CODE'
+	assume	cs:C0D670
 	db	3, 0	;@0D670
 EMIT_LOAD_DATA_SEGMENT:	int	3Fh	;@0D672
 	dw	2E6h	;@0D674
@@ -79,15 +91,15 @@ EMIT_CODE_WORD:	int	3Fh	;@0D67C
 	db	0B5h, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D670	ends
 
-Y0D6A0	segment para public 'CODE'
-	assume	cs:Y0D6A0
+Y0D6A0	segment byte public 'CODE'
+	assume	cs:C0D6A0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0D6A0
 	db	0E0h, 0B5h, 4, 0, 0A9h, 0Dh, 20h, 0, 0Fh, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D6A0	ends
 
-Y0D6D0	segment para public 'CODE'
-	assume	cs:Y0D6D0
+Y0D6D0	segment byte public 'CODE'
+	assume	cs:C0D6D0
 OBJ_WRITE_MODULE:	int	3Fh	;@0D6D0
 	dw	559h	;@0D6D2
 	db	0
@@ -119,8 +131,8 @@ OBJ_PUT_INDEX:	int	3Fh	;@0D6FD
 	db	1Fh	;@0D6FF
 Y0D6D0	ends
 
-Y0D700	segment para public 'CODE'
-	assume	cs:Y0D700
+Y0D700	segment byte public 'CODE'
+	assume	cs:C0D700
 	db	0, 0	;@0D700
 OBJ_RECORD_BUFFER:	int	3Fh	;@0D702
 	dw	0DA1h	;@0D704
@@ -140,8 +152,8 @@ OBJ_PUT_WORD:	int	3Fh	;@0D716
 	db	5 dup (0)	;@0D71B
 Y0D700	ends
 
-Y0D720	segment para public 'CODE'
-	assume	cs:Y0D720
+Y0D720	segment byte public 'CODE'
+	assume	cs:C0D720
 	db	0CDh, 3Fh, 0, 0, 0B0h, 0C3h, 4, 0, 53h, 7, 28h, 0, 0Fh, 0, 0, 0	;@0D720
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 ADD_RELOCATION:	int	3Fh	;@0D740
@@ -192,14 +204,14 @@ DEFINE_SEGMENT:	int	3Fh	;@0D786
 	db	5 dup (0)	;@0D78B
 Y0D720	ends
 
-Y0D790	segment para public 'CODE'
-	assume	cs:Y0D790
+Y0D790	segment byte public 'CODE'
+	assume	cs:C0D790
 	db	0CDh, 3Fh, 0, 0, 40h, 0CBh, 4, 0, 2Eh, 0Fh, 3Ch, 0, 14h, 0, 0	;@0D790
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D790	ends
 
-Y0D7B0	segment para public 'CODE'
-	assume	cs:Y0D7B0
+Y0D7B0	segment byte public 'CODE'
+	assume	cs:C0D7B0
 INIT_FUNCTION_STATE:	int	3Fh	;@0D7B0
 	dw	100h	;@0D7B2
 	db	0
@@ -263,8 +275,8 @@ FINISH_FUNCTION_BLOCKS:	int	3Fh	;@0D80F
 	db	0Ch dup (0)	;@0D814
 Y0D7B0	ends
 
-Y0D820	segment para public 'CODE'
-	assume	cs:Y0D820
+Y0D820	segment byte public 'CODE'
+	assume	cs:C0D820
 	db	0CDh, 3Fh, 0, 0, 0D0h, 0DAh, 4, 0, 0B1h, 2, 12h, 0, 5, 0, 0, 0	;@0D820
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 NEW_CONSTANT_NODE:	int	3Fh	;@0D840
@@ -294,12 +306,12 @@ EMIT_RETURN_VALUE:	int	3Fh	;@0D885
 EMIT_COMPARE:	int	3Fh	;@0D88A
 	dw	0CDDh	;@0D88C
 	db	0
-EMIT_OPERATOR_HELPER:	db	0CDh	; int 3Fh	;@0D88F
+EMIT_OPERATOR_HELPER:	int	3Fh	;@0D88F
 Y0D820	ends
 
-Y0D890	segment para public 'CODE'
-	assume	cs:Y0D890
-	db	3Fh, 31h, 18h, 0	;@0D890
+Y0D890	segment byte public 'CODE'
+	assume	cs:C0D890
+	db	31h, 18h, 0	;@0D891
 GENERATE_EXPRESSION:	int	3Fh	;@0D894
 	dw	0	;@0D896
 	db	0

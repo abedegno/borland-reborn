@@ -1,6 +1,18 @@
 	.286p
 	locals
 	public	L0B040
+C0AE30	group	Y0AE30
+C0AE80	group	Y0AE80
+C0AEA0	group	Y0AEA0
+C0AEC0	group	Y0AEC0
+C0B150	group	Y0B150
+C0B230	group	Y0B230
+C0B260	group	Y0B260
+C0B380	group	Y0B380
+C0B400	group	Y0B400
+C0B450	group	Y0B450
+C0B4F0	group	Y0B4F0
+C0B6A0	group	Y0B6A0
 S016F	segment at 16Fh
 	org	0Ch
 PM_0AAAC	label	far
@@ -13,6 +25,10 @@ S025F	segment at 25Fh
 	org	4
 PM_0AE24	label	far
 S025F	ends
+S02BF	segment at 2BFh
+	org	5
+PM_0B235	label	far
+S02BF	ends
 S02DF	segment at 2DFh
 	org	4
 PM_0B384	label	far
@@ -27,8 +43,8 @@ PM_0B458	label	far
 S02FF	ends
 	extrn	L181B0:byte
 
-Y0AE30	segment para public 'CODE'
-	assume	cs:Y0AE30
+Y0AE30	segment byte public 'CODE'
+	assume	cs:C0AE30
 	db	46h, 0FCh, 89h, 5Eh, 0FAh, 0FFh, 4Eh, 0FAh, 8Bh, 5Eh, 0FAh, 26h	;@0AE30
 	db	0C6h, 7, 0, 0C4h, 5Eh, 0Ah, 26h, 80h, '?lu', 6, 0FFh, 46h, 0Ah
 	db	0BEh, 1, 0, 0C4h, 5Eh, 0Ah, 26h, 8Ah, 7, 98h, 3Dh, 73h, 0, 75h
@@ -37,22 +53,22 @@ Y0AE30	segment para public 'CODE'
 	db	1, 1, 0E9h, 0D2h, 1, 0Bh, 0F6h, 74h, 16h, 0C4h, 5Eh
 Y0AE30	ends
 
-Y0AE80	segment para public 'CODE'
-	assume	cs:Y0AE80
+Y0AE80	segment byte public 'CODE'
+	assume	cs:C0AE80
 	db	6, 26h, 8Bh, 57h, 2, 26h, 8Bh, 7, 89h, 56h, 0ECh, 89h, 46h, 0EAh	;@0AE80
 	db	83h, 46h, 6, 4, 0EBh, 11h, 0C4h, 5Eh, 6, 26h, 8Bh, 7, 99h, 89h
 	db	56h, 0ECh, 89h, 46h
 Y0AE80	ends
 
-Y0AEA0	segment para public 'CODE'
-	assume	cs:Y0AEA0
+Y0AEA0	segment byte public 'CODE'
+	assume	cs:C0AEA0
 	db	0EAh, 83h, 46h, 6, 2, 81h, 7Eh, 0ECh, 0, 80h, 75h, 11h, 83h, 7Eh	;@0AEA0
 	db	0EAh, 0, 75h, 0Bh, 8Ch, 5Eh, 0FCh, 0C7h, 46h, 0FAh, 0A2h, 5Ch
 	db	0E9h, 84h, 0, 8Bh, 46h, 0EAh
 Y0AEA0	ends
 
-Y0AEC0	segment para public 'CODE'
-	assume	cs:Y0AEC0
+Y0AEC0	segment byte public 'CODE'
+	assume	cs:C0AEC0
 	db	0Bh, 46h, 0ECh, 75h, 0Ah, 0BAh, 30h, 0, 0B4h, 2, 0CDh, 21h, 0E9h	;@0AEC0
 	db	6Eh, 1, 83h, 7Eh, 0ECh, 0, 7Fh, 22h, 7Ch, 6, 83h, 7Eh, 0EAh, 0
 	db	73h, 1Ah, 0C7h, 46h, 0FEh, 1, 0, 8Bh, 56h, 0ECh, 8Bh, 46h, 0EAh
@@ -226,8 +242,8 @@ RTL_MEMSET:	push	bp	;@0B135
 	dec	cx	;@0B14F
 Y0AEC0	ends
 
-Y0B150	segment para public 'CODE'
-	assume	cs:Y0B150
+Y0B150	segment byte public 'CODE'
+	assume	cs:C0B150
 L0B150:	shr	cx, 1	;@0B150
 	rep stosw	;@0B152
 	jae	L0B157	;@0B154
@@ -316,12 +332,11 @@ RTL_SEARCHPATH:	push	bp	;@0B163
 	push	ds	;@0B228
 	mov	ax, 5CB3h	;@0B229
 	push	ax	;@0B22C
-	db	9Ah, 8, 0	; call far ptr PM_0B458	;@0B22D
+	call	far ptr PM_0B458	;@0B22D
 Y0B150	ends
 
-Y0B230	segment para public 'CODE'
-	assume	cs:Y0B230
-	db	0FFh, 2	;@0B230
+Y0B230	segment byte public 'CODE'
+	assume	cs:C0B230
 L0B232:	push	ds	;@0B232
 	mov	ax, 8DEAh	;@0B233
 	push	ax	;@0B236
@@ -342,8 +357,8 @@ L0B232:	push	ds	;@0B232
 	db	74h, 3	; je L0B263	;@0B25E
 Y0B230	ends
 
-Y0B260	segment para public 'CODE'
-	assume	cs:Y0B260
+Y0B260	segment byte public 'CODE'
+	assume	cs:C0B260
 	db	0E9h, 36h, 0FFh	;@0B260
 L0B263:	xor	dx, dx	;@0B263
 	mov	ax, dx	;@0B265
@@ -375,13 +390,43 @@ STRING_COPY:	push	bp	;@0B284
 	mov	ax, word ptr [bp+0Ah]	;@0B2A8
 	pop	bp	;@0B2AB
 	retf	8	;@0B2AC
-	db	55h, 8Bh, 0ECh, 56h, 57h, 8Bh, 7Eh, 6, 0FFh, 76h, 0Ah, 0FFh, 76h	;@0B2AF
-	db	8, 9Ah, 4, 0, 5Fh, 2, 8Bh, 0F0h, 3Bh, 0F7h, 76h, 2, 8Bh, 0F7h
-	db	0FFh, 76h, 0Eh, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 0FFh, 76h, 8, 56h
-	db	9Ah, 3, 0, 0EFh, 2, 3Bh, 0F7h, 73h, 17h, 8Bh, 56h, 0Eh, 8Bh, 46h
-	db	0Ch, 3, 0C6h, 'RP3', 0C0h, 50h, 8Bh, 0C7h, 2Bh, 0C6h, 50h, 9Ah
-	db	5, 0, 0BFh, 2, 8Bh, 56h, 0Eh, 8Bh, 46h, 0Ch, '_^]', 0CAh, 0Ah
-	db	0
+RTL_STRNCPY:	push	bp	;@0B2AF
+	mov	bp, sp	;@0B2B0
+	push	si	;@0B2B2
+	push	di	;@0B2B3
+	mov	di, word ptr [bp+6]	;@0B2B4
+	push	word ptr [bp+0Ah]	;@0B2B7
+	push	word ptr [bp+8]	;@0B2BA
+	call	far ptr PM_0AE24	;@0B2BD
+	mov	si, ax	;@0B2C2
+	cmp	si, di	;@0B2C4
+	jbe	@@1	;@0B2C6
+	mov	si, di	;@0B2C8
+@@1:	push	word ptr [bp+0Eh]	;@0B2CA
+	push	word ptr [bp+0Ch]	;@0B2CD
+	push	word ptr [bp+0Ah]	;@0B2D0
+	push	word ptr [bp+8]	;@0B2D3
+	push	si	;@0B2D6
+	call	far ptr PM_0B403	;@0B2D7
+	cmp	si, di	;@0B2DC
+	jae	@@2	;@0B2DE
+	mov	dx, word ptr [bp+0Eh]	;@0B2E0
+	mov	ax, word ptr [bp+0Ch]	;@0B2E3
+	add	ax, si	;@0B2E6
+	push	dx	;@0B2E8
+	push	ax	;@0B2E9
+	xor	ax, ax	;@0B2EA
+	push	ax	;@0B2EC
+	mov	ax, di	;@0B2ED
+	sub	ax, si	;@0B2EF
+	push	ax	;@0B2F1
+	call	far ptr PM_0B235	;@0B2F2
+@@2:	mov	dx, word ptr [bp+0Eh]	;@0B2F7
+	mov	ax, word ptr [bp+0Ch]	;@0B2FA
+	pop	di	;@0B2FD
+	pop	si	;@0B2FE
+	pop	bp	;@0B2FF
+	retf	0Ah	;@0B300
 RTL_MEMMOVE:	push	bp	;@0B303
 	mov	bp, sp	;@0B304
 	push	si	;@0B306
@@ -427,34 +472,86 @@ RTL_MEMMOVE:	push	bp	;@0B303
 	pop	si	;@0B353
 	pop	bp	;@0B354
 	retf	0Ah	;@0B355
-	db	55h, 8Bh, 0ECh, 0FFh, 76h, 0Ch, 0FFh, 76h, 0Ah, 9Ah, 4, 0, 5Fh	;@0B358
-	db	2, 8Bh, 4Eh, 0Ch, 8Bh, 5Eh, 0Ah, 3, 0D8h, 51h, 53h, 0FFh, 76h
-	db	8, 0FFh, 76h, 6, 0FFh, 76h, 8, 0FFh, 76h, 6, 9Ah, 4, 0, 5Fh
+STRING_APPEND:	push	bp	;@0B358
+	mov	bp, sp	;@0B359
+	push	word ptr [bp+0Ch]	;@0B35B
+	push	word ptr [bp+0Ah]	;@0B35E
+	call	far ptr PM_0AE24	;@0B361
+	mov	cx, word ptr [bp+0Ch]	;@0B366
+	mov	bx, word ptr [bp+0Ah]	;@0B369
+	add	bx, ax	;@0B36C
+	push	cx	;@0B36E
+	push	bx	;@0B36F
+	push	word ptr [bp+8]	;@0B370
+	push	word ptr [bp+6]	;@0B373
+	push	word ptr [bp+8]	;@0B376
+	push	word ptr [bp+6]	;@0B379
+	call	far ptr PM_0AE24	;@0B37C
 Y0B260	ends
 
-Y0B380	segment para public 'CODE'
-	assume	cs:Y0B380
-	db	2, 40h, 50h, 9Ah, 3, 0, 0EFh, 2, 8Bh, 56h, 0Ch, 8Bh, 46h, 0Ah	;@0B380
-	db	5Dh, 0CAh, 8, 0, 55h, 8Bh, 0ECh, 56h, 57h, 0FFh, 76h, 0Eh, 0FFh
-	db	76h, 0Ch, 9Ah, 4, 0, 5Fh, 2, 8Bh, 0F8h, 0FFh, 76h, 0Ah, 0FFh, 76h
-	db	8, 9Ah, 4, 0, 5Fh, 2, 8Bh, 0F0h, 3Bh, 76h, 6, 76h, 3, 8Bh, 76h
-	db	6, 8Bh, 56h, 0Eh, 8Bh, 46h, 0Ch, 3, 0C7h, 52h, 50h, 0FFh, 76h
-	db	0Ah, 0FFh, 76h, 8, 56h, 9Ah, 3, 0, 0EFh, 2, 8Bh, 0C7h, 3, 0C6h
-	db	0C4h, 5Eh, 0Ch, 3, 0D8h, 26h, 0C6h, 7, 0, 8Bh, 56h, 0Eh, 8Bh, 46h
-	db	0Ch, '_^]', 0CAh, 0Ah, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'VDISK', 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0B380	segment byte public 'CODE'
+	assume	cs:C0B380
+	db	40h, 50h, 9Ah, 3, 0, 0EFh, 2, 8Bh, 56h, 0Ch, 8Bh, 46h, 0Ah, 5Dh	;@0B381
+	db	0CAh, 8, 0
+STRING_APPEND_N:	push	bp	;@0B392
+	mov	bp, sp	;@0B393
+	push	si	;@0B395
+	push	di	;@0B396
+	push	word ptr [bp+0Eh]	;@0B397
+	push	word ptr [bp+0Ch]	;@0B39A
+	call	far ptr PM_0AE24	;@0B39D
+	mov	di, ax	;@0B3A2
+	push	word ptr [bp+0Ah]	;@0B3A4
+	push	word ptr [bp+8]	;@0B3A7
+	call	far ptr PM_0AE24	;@0B3AA
+	mov	si, ax	;@0B3AF
+	cmp	si, word ptr [bp+6]	;@0B3B1
+	jbe	@@1	;@0B3B4
+	mov	si, word ptr [bp+6]	;@0B3B6
+@@1:	mov	dx, word ptr [bp+0Eh]	;@0B3B9
+	mov	ax, word ptr [bp+0Ch]	;@0B3BC
+	add	ax, di	;@0B3BF
+	push	dx	;@0B3C1
+	push	ax	;@0B3C2
+	push	word ptr [bp+0Ah]	;@0B3C3
+	push	word ptr [bp+8]	;@0B3C6
+	push	si	;@0B3C9
+	call	far ptr PM_0B403	;@0B3CA
+	mov	ax, di	;@0B3CF
+	add	ax, si	;@0B3D1
+	les	bx, dword ptr [bp+0Ch]	;@0B3D3
+	add	bx, ax	;@0B3D6
+	mov	byte ptr es:[bx], 0	;@0B3D8
+	mov	dx, word ptr [bp+0Eh]	;@0B3DC
+	mov	ax, word ptr [bp+0Ch]	;@0B3DF
+	pop	di	;@0B3E2
+	pop	si	;@0B3E3
+	pop	bp	;@0B3E4
+	retf	0Ah	;@0B3E5
+	db	8 dup (0)	;@0B3E8
+BCC_SEG_46:	push	si	;@0B3F0
+	inc	sp	;@0B3F1
+	dec	cx	;@0B3F2
+	push	bx	;@0B3F3
+	dec	bx	;@0B3F4
+	add	byte ptr [bx+si], al	;@0B3F5
+	add	byte ptr [bx+si], al	;@0B3F7
+	add	byte ptr [bx+si], al	;@0B3F9
+	add	byte ptr [bx+si], al	;@0B3FB
+	add	byte ptr [bx+si], al	;@0B3FD
+	add	byte ptr [bx+si], al	;@0B3FF
 Y0B380	ends
 
-Y0B400	segment para public 'CODE'
-	assume	cs:Y0B400
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh	;@0B400
+Y0B400	segment byte public 'CODE'
+	assume	cs:C0B400
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh	;@0B401
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0B400	ends
 
-Y0B450	segment para public 'CODE'
-	assume	cs:Y0B450
+Y0B450	segment byte public 'CODE'
+	assume	cs:C0B450
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B450
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -466,8 +563,8 @@ Y0B450	segment para public 'CODE'
 	db	0
 Y0B450	ends
 
-Y0B4F0	segment para public 'CODE'
-	assume	cs:Y0B4F0
+Y0B4F0	segment byte public 'CODE'
+	assume	cs:C0B4F0
 	db	0, 0, 0E9h, 4Eh, 3Fh, 0, 16h, 52h, 84h, 'Q6R', 16h, 'R-R', 0Eh	;@0B4F0
 	db	50h, 0CFh, 4Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80h, 2, 1Fh
 	db	0, 0Ch, 0, 8Fh, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -479,23 +576,103 @@ Y0B4F0	segment para public 'CODE'
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'VDISK FAKE', 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2Eh, 0FFh, 2Eh, 2Fh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1Fh, 0, 18h, 4, 1, 0, 0, 0, 2Fh
-	db	0, 3Fh, 5, 1, 0, 8, 0, 3Fh, 0, 76h, 52h, 1, 0, 0Fh, 0, 4Fh, 0
-	db	0E0h, 0, 1, 0, 6, 0, 5Fh, 0, 0DFh, 1, 1, 0, 0, 0, 6Fh, 0, 0D4h
-	db	1, 1, 0, 0Fh, 0, 7Fh, 0, 5Bh, 1, 1, 0, 4, 0, 8Fh, 0, 0E6h, 17h
-	db	1, 0, 0Bh, 0, 9Fh, 0, 0BDh, 1Fh, 1, 0, 6, 0, 0AFh, 0, 0A6h, 6
-	db	1, 0, 0Dh, 0, 0BFh, 0, 78h, 0, 1, 0, 6, 0, 0CFh, 0, 0D8h, 1, 1
-	db	0, 8, 0, 0DFh, 0, 0CEh, 1, 1, 0, 8, 0, 0EFh, 0, 8Ah, 0, 1, 0, 0Eh
-	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+BCC_SEG_50:	add	byte ptr [bx+si], al	;@0B5E0
+	add	byte ptr [bx+si], al	;@0B5E2
+	add	byte ptr [bx+si], al	;@0B5E4
+	add	byte ptr [bx+si], al	;@0B5E6
+	add	byte ptr [bx+si], al	;@0B5E8
+	add	byte ptr [bx+si], al	;@0B5EA
+	add	byte ptr [bx+si], al	;@0B5EC
+	add	byte ptr [bx+si], al	;@0B5EE
+	add	byte ptr [bx+si], al	;@0B5F0
+	push	si	;@0B5F2
+	inc	sp	;@0B5F3
+	dec	cx	;@0B5F4
+	push	bx	;@0B5F5
+	dec	bx	;@0B5F6
+	and	byte ptr [bp+41h], al	;@0B5F7
+	dec	bx	;@0B5FA
+	inc	bp	;@0B5FB
+	add	byte ptr [bx+si], al	;@0B5FC
+	add	byte ptr [bx+si], al	;@0B5FE
+	add	byte ptr [bx+si], al	;@0B600
+	add	byte ptr [bx+si], al	;@0B602
+	add	byte ptr [bx+si], al	;@0B604
+	add	byte ptr [bx+si], al	;@0B606
+	add	byte ptr [bx+si], al	;@0B608
+	add	byte ptr [bx+si], al	;@0B60A
+	add	byte ptr [bx+si], al	;@0B60C
+	add	byte ptr [bx+si], al	;@0B60E
+	add	byte ptr [bx+si], al	;@0B610
+	add	byte ptr [bx+si], al	;@0B612
+	add	byte ptr [bx+si], al	;@0B614
+	add	byte ptr [bx+di], al	;@0B616
+	add	byte ptr [bx+si], al	;@0B618
+	add	byte ptr [bx+si], al	;@0B61A
+	add	byte ptr [bx+si], al	;@0B61C
+	add	byte ptr ds:[2EFFh], ch	;@0B61E
+	das	;@0B622
+	add	byte ptr [bx+si], al	;@0B623
+	add	byte ptr [bx+si], al	;@0B625
+	add	byte ptr [bx+si], al	;@0B627
+	add	byte ptr [bx+si], al	;@0B629
+	add	byte ptr [bx+si], al	;@0B62B
+	add	byte ptr [bx+si], al	;@0B62D
+	add	byte ptr [bx], bl	;@0B62F
+	add	byte ptr [bx+si], bl	;@0B631
+	add	al, 1	;@0B633
+	add	byte ptr [bx+si], al	;@0B635
+	add	byte ptr [bx], ch	;@0B637
+	add	byte ptr [bx], bh	;@0B639
+	add	ax, 1	;@0B63B
+	or	byte ptr [bx+si], al	;@0B63E
+	aas	;@0B640
+	add	byte ptr [bp+52h], dh	;@0B641
+	add	word ptr [bx+si], ax	;@0B644
+	db	0Fh, 0, 4Fh, 0	; str word ptr [bx]	;@0B646
+	loopne	@@1	;@0B64A
+@@1:	add	word ptr [bx+si], ax	;@0B64C
+	push	es	;@0B64E
+	db	0, 5Fh, 0	; add byte ptr [bx], bl	;@0B64F
+	fild	word ptr [bx+di]	;@0B652
+	add	word ptr [bx+si], ax	;@0B654
+	add	byte ptr [bx+si], al	;@0B656
+	outsw	;@0B658
+	db	0, 0D4h	; add ah, dl	;@0B659
+	add	word ptr [bx+di], ax	;@0B65B
+	add	byte ptr [bx], cl	;@0B65D
+	db	0, 7Fh, 0	; add byte ptr [bx], bh	;@0B65F
+	pop	bx	;@0B662
+	add	word ptr [bx+di], ax	;@0B663
+	add	byte ptr [si], al	;@0B665
+	add	byte ptr [bx-1A00h], cl	;@0B667
+	pop	ss	;@0B66B
+	add	word ptr [bx+si], ax	;@0B66C
+	or	ax, word ptr [bx+si]	;@0B66E
+	lahf	;@0B670
+	add	byte ptr [di+11Fh], bh	;@0B671
+	add	byte ptr ds:[0AF00h], al	;@0B675
+	add	byte ptr [bp+106h], ah	;@0B679
+	add	byte ptr [di], cl	;@0B67D
+	add	byte ptr [bx+7800h], bh	;@0B67F
+	add	byte ptr [bx+di], al	;@0B683
+	add	byte ptr ds:[0CF00h], al	;@0B685
+	db	0, 0D8h	; add al, bl	;@0B689
+	add	word ptr [bx+di], ax	;@0B68B
+	add	byte ptr [bx+si], cl	;@0B68D
+	db	0, 0DFh	; add bh, bl	;@0B68F
+	db	0, 0CEh	; add dh, cl	;@0B691
+	add	word ptr [bx+di], ax	;@0B693
+	add	byte ptr [bx+si], cl	;@0B695
+	db	0, 0EFh	; add bh, ch	;@0B697
+	add	byte ptr [bp+si+100h], cl	;@0B699
+	add	byte ptr ds:[0FF00h], cl	;@0B69D
 Y0B4F0	ends
 
-Y0B6A0	segment para public 'CODE'
-	assume	cs:Y0B6A0
-	db	0FFh, 0, 2Bh, 1, 1, 0, 0Ah, 0, 0Fh, 1, 0B5h, 0, 1, 0, 0Bh, 0, 1Fh	;@0B6A0
-	db	1, 61h, 0, 1, 0, 5, 0, 3Fh, 1, 0Dh, 0, 1, 0, 1, 0
+Y0B6A0	segment byte public 'CODE'
+	assume	cs:C0B6A0
+	db	0, 2Bh, 1, 1, 0, 0Ah, 0, 0Fh, 1, 0B5h, 0, 1, 0, 0Bh, 0, 1Fh, 1	;@0B6A1
+	db	61h, 0, 1, 0, 5, 0, 3Fh, 1, 0Dh, 0, 1, 0, 1, 0
 Y0B6A0	ends
 	end

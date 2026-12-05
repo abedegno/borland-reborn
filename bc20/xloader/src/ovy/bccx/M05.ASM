@@ -1,8 +1,20 @@
 	.286p
 	locals
+C0BFD0	group	Y0BFD0
+C0C040	group	Y0C040
+C0C080	group	Y0C080
+C0C0B0	group	Y0C0B0
+C0C0F0	group	Y0C0F0
+C0C120	group	Y0C120
+C0C150	group	Y0C150
+C0C180	group	Y0C180
+C0C1C0	group	Y0C1C0
+C0C2C0	group	Y0C2C0
+C0C310	group	Y0C310
+C0C350	group	Y0C350
 
-Y0BFD0	segment para public 'CODE'
-	assume	cs:Y0BFD0
+Y0BFD0	segment byte public 'CODE'
+	assume	cs:C0BFD0
 TYPES_COMPATIBLE:	int	3Fh	;@0BFD0
 	dw	156h	;@0BFD2
 	db	0
@@ -31,8 +43,8 @@ COMPILE_DESTRUCTOR:	int	3Fh	;@0C01A
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0BFD0	ends
 
-Y0C040	segment para public 'CODE'
-	assume	cs:Y0C040
+Y0C040	segment byte public 'CODE'
+	assume	cs:C0C040
 DECLARE_IMPLICIT_MEMBERS:	int	3Fh	;@0C040
 	dw	821h	;@0C042
 	db	0
@@ -48,8 +60,8 @@ PROCESS_DEFERRED_DECLS:	int	3Fh	;@0C075
 	db	6 dup (0)	;@0C07A
 Y0C040	ends
 
-Y0C080	segment para public 'CODE'
-	assume	cs:Y0C080
+Y0C080	segment byte public 'CODE'
+	assume	cs:C0C080
 	db	0CDh, 3Fh, 0, 0, 0D0h, 13h, 1, 0, 19h, 0Ch, 0Ch, 0, 5, 0, 0, 0	;@0C080
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 MANGLE_MEMBER_NAME:	int	3Fh	;@0C0A0
@@ -61,12 +73,12 @@ APPEND_DECIMAL:	int	3Fh	;@0C0A5
 MANGLE_SYMBOL_NAME:	int	3Fh	;@0C0AA
 	dw	0B69h	;@0C0AC
 	db	0
-MANGLE_FUNCTION_PREFIX:	db	0CDh	; int 3Fh	;@0C0AF
+MANGLE_FUNCTION_PREFIX:	int	3Fh	;@0C0AF
 Y0C080	ends
 
-Y0C0B0	segment para public 'CODE'
-	assume	cs:Y0C0B0
-	db	3Fh, 0DAh, 8, 0	;@0C0B0
+Y0C0B0	segment byte public 'CODE'
+	assume	cs:C0C0B0
+	db	0DAh, 8, 0	;@0C0B1
 MANGLE_PLAIN_NAME:	int	3Fh	;@0C0B4
 	dw	1BEh	;@0C0B6
 	db	0
@@ -81,12 +93,12 @@ BUILD_VBASE_ADDRESS:	int	3Fh	;@0C0E5
 COPY_PARAM_QUALIFIERS:	int	3Fh	;@0C0EA
 	dw	1271h	;@0C0EC
 	db	0
-BUILD_BASE_INITS:	db	0CDh	; int 3Fh	;@0C0EF
+BUILD_BASE_INITS:	int	3Fh	;@0C0EF
 Y0C0B0	ends
 
-Y0C0F0	segment para public 'CODE'
-	assume	cs:Y0C0F0
-	db	3Fh, 0B1h, 19h, 0	;@0C0F0
+Y0C0F0	segment byte public 'CODE'
+	assume	cs:C0C0F0
+	db	0B1h, 19h, 0	;@0C0F1
 BUILD_DESTRUCTOR_BODY:	int	3Fh	;@0C0F4
 	dw	95Ah	;@0C0F6
 	db	0
@@ -115,8 +127,8 @@ BUILD_CONSTRUCTOR_CALL:	int	3Fh	;@0C11C
 	db	0CDh, 0Ch	;@0C11E
 Y0C0F0	ends
 
-Y0C120	segment para public 'CODE'
-	assume	cs:Y0C120
+Y0C120	segment byte public 'CODE'
+	assume	cs:C0C120
 	db	0	;@0C120
 BUILD_TEMP_DESTRUCTORS:	int	3Fh	;@0C121
 	dw	71Ah	;@0C123
@@ -148,8 +160,8 @@ BCC_TYPE_PRED:	int	3Fh	;@0C149
 ADD_THIS_PARAMETER:	int	3Fh	;@0C14E
 Y0C120	ends
 
-Y0C150	segment para public 'CODE'
-	assume	cs:Y0C150
+Y0C150	segment byte public 'CODE'
+	assume	cs:C0C150
 	db	0CAh, 13h, 0	;@0C150
 BUILD_THIS_ALLOCATION:	int	3Fh	;@0C153
 	dw	7F3h	;@0C155
@@ -180,8 +192,8 @@ BUILD_THIS_NODE:	int	3Fh	;@0C17B
 	db	0
 Y0C150	ends
 
-Y0C180	segment para public 'CODE'
-	assume	cs:Y0C180
+Y0C180	segment byte public 'CODE'
+	assume	cs:C0C180
 BUILD_INIT_CALL:	int	3Fh	;@0C180
 	dw	0D7Ah	;@0C182
 	db	0
@@ -218,8 +230,8 @@ FREE_TEMP_ENTRY:	int	3Fh	;@0C1B2
 	db	9 dup (0)	;@0C1B7
 Y0C180	ends
 
-Y0C1C0	segment para public 'CODE'
-	assume	cs:Y0C1C0
+Y0C1C0	segment byte public 'CODE'
+	assume	cs:C0C1C0
 	db	0CDh, 3Fh, 0, 0, 10h, 43h, 1, 0, 9Eh, 1Fh, 72h, 1, 8, 0, 0, 0	;@0C1C0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 PARSE_FUNCTION_DECLARATOR:	int	3Fh	;@0C1E0
@@ -296,8 +308,8 @@ RESOLVE_OVERLOADED_CALL:	int	3Fh	;@0C293
 	db	0, 0, 0
 Y0C1C0	ends
 
-Y0C2C0	segment para public 'CODE'
-	assume	cs:Y0C2C0
+Y0C2C0	segment byte public 'CODE'
+	assume	cs:C0C2C0
 PARSE_NEW_EXPRESSION:	int	3Fh	;@0C2C0
 	dw	8BCh	;@0C2C2
 	db	0
@@ -322,14 +334,18 @@ CONVERT_CLASS_TO_INTEGRAL:	int	3Fh	;@0C305
 CONVERT_CLASS_TO_SCALAR:	int	3Fh	;@0C30A
 	dw	84Eh	;@0C30C
 	db	0
-CAST_EXPRESSION:	db	0CDh	; int 3Fh	;@0C30F
+CAST_EXPRESSION:	int	3Fh	;@0C30F
 Y0C2C0	ends
 
-Y0C310	segment para public 'CODE'
-	assume	cs:Y0C310
-	db	3Fh, 3Fh, 2, 0, 0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh	;@0C310
-	db	3Fh, 0, 0, 20h, 94h, 1, 0, 0BBh, 1Dh, 52h, 2, 8, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0C310	segment byte public 'CODE'
+	assume	cs:C0C310
+	db	3Fh, 2, 0	;@0C311
+	int	3Fh	;@0C314
+	dw	0	;@0C316
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 20h, 94h, 1, 0, 0BBh, 1Dh	;@0C319
+	db	52h, 2, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0
 CHECK_CPP_ASSIGNMENT:	int	3Fh	;@0C340
 	dw	0	;@0C342
 	db	0
@@ -339,12 +355,12 @@ ANALYZE_NEW_EXPRESSION:	int	3Fh	;@0C345
 ANALYZE_DELETE_EXPRESSION:	int	3Fh	;@0C34A
 	dw	1B26h	;@0C34C
 	db	0
-COMPARE_MEMBER_POINTERS:	db	0CDh	; int 3Fh	;@0C34F
+COMPARE_MEMBER_POINTERS:	int	3Fh	;@0C34F
 Y0C310	ends
 
-Y0C350	segment para public 'CODE'
-	assume	cs:Y0C350
-	db	3Fh, 81h, 13h, 0	;@0C350
+Y0C350	segment byte public 'CODE'
+	assume	cs:C0C350
+	db	81h, 13h, 0	;@0C351
 CHECK_CPP_INITIALIZATION:	int	3Fh	;@0C354
 	dw	27Eh	;@0C356
 	db	0

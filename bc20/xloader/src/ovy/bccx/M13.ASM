@@ -1,24 +1,36 @@
 	.286p
 	locals
+C0DC80	group	Y0DC80
+C0DCC0	group	Y0DCC0
+C0DD00	group	Y0DD00
+C0DD70	group	Y0DD70
+C0DDA0	group	Y0DDA0
+C0DDD0	group	Y0DDD0
+C0DE00	group	Y0DE00
+C0DE50	group	Y0DE50
+C0DEB0	group	Y0DEB0
+C0DEE0	group	Y0DEE0
+C0DF30	group	Y0DF30
+C0DF60	group	Y0DF60
 
-Y0DC80	segment para public 'CODE'
-	assume	cs:Y0DC80
+Y0DC80	segment byte public 'CODE'
+	assume	cs:C0DC80
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DC80
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0A0h, 88h
 	db	5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0
 Y0DC80	ends
 
-Y0DCC0	segment para public 'CODE'
-	assume	cs:Y0DCC0
+Y0DCC0	segment byte public 'CODE'
+	assume	cs:C0DCC0
 	db	0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh	;@0DCC0
 	db	0, 0, 0B0h, 88h, 5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0
 Y0DCC0	ends
 
-Y0DD00	segment para public 'CODE'
-	assume	cs:Y0DD00
+Y0DD00	segment byte public 'CODE'
+	assume	cs:C0DD00
 	db	0CDh, 3Fh, 0, 0, 0C0h, 88h, 5, 0, 6Dh, 1Eh, 58h, 1, 7, 0, 0, 0	;@0DD00
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 TRY_PCH_LOAD:	int	3Fh	;@0DD20
@@ -47,8 +59,8 @@ INIT_PCH_STATE:	int	3Fh	;@0DD3E
 	db	0, 0, 0, 0, 0, 0, 0, 0
 Y0DD00	ends
 
-Y0DD70	segment para public 'CODE'
-	assume	cs:Y0DD70
+Y0DD70	segment byte public 'CODE'
+	assume	cs:C0DD70
 REWRITE_FOR_REFERENCE_BIND:	int	3Fh	;@0DD70
 	dw	0A90h	;@0DD72
 	db	0
@@ -80,15 +92,15 @@ IS_OBJECT_RVALUE:	int	3Fh	;@0DD9D
 	db	8Fh	;@0DD9F
 Y0DD70	ends
 
-Y0DDA0	segment para public 'CODE'
-	assume	cs:Y0DDA0
+Y0DDA0	segment byte public 'CODE'
+	assume	cs:C0DDA0
 	db	9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DDA0
 	db	10h, 0B5h, 5, 0, 50h, 0Ch, 0E0h, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0DDA0	ends
 
-Y0DDD0	segment para public 'CODE'
-	assume	cs:Y0DDD0
+Y0DDD0	segment byte public 'CODE'
+	assume	cs:C0DDD0
 INIT_VECTOR_ELEMENTS:	int	3Fh	;@0DDD0
 	dw	1F9h	;@0DDD2
 	db	0
@@ -99,8 +111,8 @@ BUILD_SPECIAL_MEMBER_BODY:	int	3Fh	;@0DDD5
 	db	0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0DDD0	ends
 
-Y0DE00	segment para public 'CODE'
-	assume	cs:Y0DE00
+Y0DE00	segment byte public 'CODE'
+	assume	cs:C0DE00
 IS_FRIEND:	int	3Fh	;@0DE00
 	dw	2F3h	;@0DE02
 	db	0
@@ -130,8 +142,8 @@ ACCESS_MODE_VIA_BASES_FAR:	int	3Fh	;@0DE1E
 	db	0, 0
 Y0DE00	ends
 
-Y0DE50	segment para public 'CODE'
-	assume	cs:Y0DE50
+Y0DE50	segment byte public 'CODE'
+	assume	cs:C0DE50
 EMIT_ASM_EXTERNALS:	int	3Fh	;@0DE50
 	dw	63h	;@0DE52
 	db	0
@@ -156,8 +168,8 @@ ENCODE_ASM_SYMBOL:	int	3Fh	;@0DE80
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0DE50	ends
 
-Y0DEB0	segment para public 'CODE'
-	assume	cs:Y0DEB0
+Y0DEB0	segment byte public 'CODE'
+	assume	cs:C0DEB0
 UNLINK_NODE:	int	3Fh	;@0DEB0
 	dw	798h	;@0DEB2
 	db	0
@@ -177,8 +189,8 @@ OPTIMIZE_JUMPS:	int	3Fh	;@0DEC4
 	db	0, 1, 0, 0, 0
 Y0DEB0	ends
 
-Y0DEE0	segment para public 'CODE'
-	assume	cs:Y0DEE0
+Y0DEE0	segment byte public 'CODE'
+	assume	cs:C0DEE0
 	db	10h dup (0)	;@0DEE0
 CROSS_JUMP_PASS_STUB:	int	3Fh	;@0DEF0
 	dw	612h	;@0DEF2
@@ -192,15 +204,15 @@ ELIMINATE_REDUNDANT_LOADS:	int	3Fh	;@0DF20
 	db	0Bh dup (0)	;@0DF25
 Y0DEE0	ends
 
-Y0DF30	segment para public 'CODE'
-	assume	cs:Y0DF30
+Y0DF30	segment byte public 'CODE'
+	assume	cs:C0DF30
 	db	0CDh, 3Fh, 0, 0, 10h, 0E9h, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0DF30
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 20h
 	db	0E9h, 5, 0, 6Fh, 2, 14h, 0, 1, 0, 0, 0
 Y0DF30	ends
 
-Y0DF60	segment para public 'CODE'
-	assume	cs:Y0DF60
+Y0DF60	segment byte public 'CODE'
+	assume	cs:C0DF60
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DF60
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0B0h, 0EBh
 	db	5, 0, 3, 1, 0, 0, 2, 0, 0, 0

@@ -1,8 +1,20 @@
 	.286p
 	locals
+C0DF90	group	Y0DF90
+C0DFD0	group	Y0DFD0
+C0E000	group	Y0E000
+C0E030	group	Y0E030
+C0E050	group	Y0E050
+C0E080	group	Y0E080
+C0E0B0	group	Y0E0B0
+C0E0F0	group	Y0E0F0
+C0E120	group	Y0E120
+C0E1B0	group	Y0E1B0
+C0E220	group	Y0E220
+C0E250	group	Y0E250
 
-Y0DF90	segment para public 'CODE'
-	assume	cs:Y0DF90
+Y0DF90	segment byte public 'CODE'
+	assume	cs:C0DF90
 	db	10h dup (0)	;@0DF90
 REFINE_KIND_10_OPERAND_STUB:	int	3Fh	;@0DFA0
 	dw	43h	;@0DFA2
@@ -14,8 +26,8 @@ CODE_OP_FOR_NODE:	int	3Fh	;@0DFA5
 	db	0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0DF90	ends
 
-Y0DFD0	segment para public 'CODE'
-	assume	cs:Y0DFD0
+Y0DFD0	segment byte public 'CODE'
+	assume	cs:C0DFD0
 GENERATE_BITFIELD_INC_DEC:	int	3Fh	;@0DFD0
 	dw	370h	;@0DFD2
 	db	0
@@ -35,15 +47,15 @@ GENERATE_BITFIELD_OP_ASSIGN:	int	3Fh	;@0DFDF
 	db	54h, 0, 1, 0, 0, 0
 Y0DFD0	ends
 
-Y0E000	segment para public 'CODE'
-	assume	cs:Y0E000
+Y0E000	segment byte public 'CODE'
+	assume	cs:C0E000
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0E000
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 10h, 0FAh
 	db	5, 0, 57h, 10h, 4Ah, 1, 14h, 0, 0, 0
 Y0E000	ends
 
-Y0E030	segment para public 'CODE'
-	assume	cs:Y0E030
+Y0E030	segment byte public 'CODE'
+	assume	cs:C0E030
 	db	10h dup (0)	;@0E030
 EMIT_CS_JMP_BX_DISP_ASM:	int	3Fh	;@0E040
 	dw	5CDh	;@0E042
@@ -54,12 +66,12 @@ EMIT_LOAD_DATA_SEGMENT_ASM:	int	3Fh	;@0E045
 EMIT_ASM_INSTRUCTION:	int	3Fh	;@0E04A
 	dw	838h	;@0E04C
 	db	0
-EMIT_DB_LINE:	db	0CDh	; int 3Fh	;@0E04F
+EMIT_DB_LINE:	int	3Fh	;@0E04F
 Y0E030	ends
 
-Y0E050	segment para public 'CODE'
-	assume	cs:Y0E050
-	db	3Fh, 22h, 0Fh, 0	;@0E050
+Y0E050	segment byte public 'CODE'
+	assume	cs:C0E050
+	db	22h, 0Fh, 0	;@0E051
 CREATE_ASM_OUTPUT_FAR:	int	3Fh	;@0E054
 	dw	103h	;@0E056
 	db	0
@@ -88,8 +100,8 @@ EMIT_SWITCH_JUMP_ASM:	int	3Fh	;@0E07C
 	db	0A5h, 4	;@0E07E
 Y0E050	ends
 
-Y0E080	segment para public 'CODE'
-	assume	cs:Y0E080
+Y0E080	segment byte public 'CODE'
+	assume	cs:C0E080
 	db	0	;@0E080
 ADD_JUMP_ASM:	int	3Fh	;@0E081
 	dw	81h	;@0E083
@@ -115,8 +127,8 @@ EMIT_THIS_ADJUST_THUNK_ASM:	int	3Fh	;@0E09A
 	db	0Ch dup (0)	;@0E0A4
 Y0E080	ends
 
-Y0E0B0	segment para public 'CODE'
-	assume	cs:Y0E0B0
+Y0E0B0	segment byte public 'CODE'
+	assume	cs:C0E0B0
 	db	0CDh, 3Fh, 0, 0, 0C0h, 0Bh, 6, 0, 3Eh, 6, 7Ch, 0, 0Dh, 0, 0, 0	;@0E0B0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 EMIT_PROC_ENDP:	int	3Fh	;@0E0D0
@@ -140,8 +152,8 @@ EMIT_PROC_OR_LABEL:	int	3Fh	;@0E0E9
 EMIT_PROC_BEGIN:	int	3Fh	;@0E0EE
 Y0E0B0	ends
 
-Y0E0F0	segment para public 'CODE'
-	assume	cs:Y0E0F0
+Y0E0F0	segment byte public 'CODE'
+	assume	cs:C0E0F0
 	db	0, 0, 0	;@0E0F0
 EMIT_LOCAL_LABEL:	int	3Fh	;@0E0F3
 	dw	46Eh	;@0E0F5
@@ -164,8 +176,8 @@ EMIT_ASM_LINE_MARK:	int	3Fh	;@0E10C
 	db	0Fh dup (0)	;@0E111
 Y0E0F0	ends
 
-Y0E120	segment para public 'CODE'
-	assume	cs:Y0E120
+Y0E120	segment byte public 'CODE'
+	assume	cs:C0E120
 	db	0CDh, 3Fh, 0, 0, 90h, 12h, 6, 0, 0C7h, 7, 62h, 0, 2, 0, 0, 0, 0	;@0E120
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 CHECK_EMIT_ARGUMENTS:	int	3Fh	;@0E140
@@ -198,20 +210,20 @@ EMIT_ASM_FIXUP_OPERAND:	int	3Fh	;@0E184
 	db	0, 0, 0, 0, 0, 6Ah, 8Eh, 0, 0, 0, 0, 0, 0
 Y0E120	ends
 
-Y0E1B0	segment para public 'CODE'
-	assume	cs:Y0E1B0
+Y0E1B0	segment byte public 'CODE'
+	assume	cs:C0E1B0
 	db	'Borland C++  Version 2.0 Copyright (c) 1991 Borlan', 'd International'	;@0E1B0
 	db	0Dh, 0Ah, 0, 0Dh, 0Ah, 9, 'Available memory %ld', 0Dh, 0Ah, 0
 	db	'Syntax is: BCC [ o'
 Y0E1B0	ends
 
-Y0E220	segment para public 'CODE'
-	assume	cs:Y0E220
+Y0E220	segment byte public 'CODE'
+	assume	cs:C0E220
 	db	'ptions ] file[s]     * = default; -x- = turn swi'	;@0E220
 Y0E220	ends
 
-Y0E250	segment para public 'CODE'
-	assume	cs:Y0E250
+Y0E250	segment byte public 'CODE'
+	assume	cs:C0E250
 	db	'tch x off', 0Dh, 0Ah, '  -1      80186/286 Instructions    -2      80286 '	;@0E250
 	db	'Pro'
 Y0E250	ends

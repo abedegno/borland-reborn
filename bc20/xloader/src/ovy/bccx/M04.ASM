@@ -1,18 +1,30 @@
 	.286p
 	locals
+C0B6C0	group	Y0B6C0
+C0B6D0	group	Y0B6D0
+C0B6E0	group	Y0B6E0
+C0B730	group	Y0B730
+C0BD20	group	Y0BD20
+C0BD30	group	Y0BD30
+C0BD80	group	Y0BD80
+C0BE20	group	Y0BE20
+C0BEC0	group	Y0BEC0
+C0BEF0	group	Y0BEF0
+C0BF60	group	Y0BF60
+C0BF90	group	Y0BF90
 
-Y0B6C0	segment para public 'CODE'
-	assume	cs:Y0B6C0
+Y0B6C0	segment byte public 'CODE'
+	assume	cs:C0B6C0
 	db	3Fh, 1, 27h, 0, 1, 0, 0Dh, 0, 4Fh, 1, 0B9h, 2, 1, 0, 7, 0	;@0B6C0
 Y0B6C0	ends
 
-Y0B6D0	segment para public 'CODE'
-	assume	cs:Y0B6D0
+Y0B6D0	segment byte public 'CODE'
+	assume	cs:C0B6D0
 	db	5Fh, 1, 7Ch, 0, 1, 0, 9, 0, 6Fh, 1, 36h, 0, 1, 0, 0Ch, 0	;@0B6D0
 Y0B6D0	ends
 
-Y0B6E0	segment para public 'CODE'
-	assume	cs:Y0B6E0
+Y0B6E0	segment byte public 'CODE'
+	assume	cs:C0B6E0
 	db	7Fh, 1, 24h, 0, 1, 0, 6, 0, 8Fh, 1, 23h, 0, 1, 0, 4, 0, 0AFh, 1	;@0B6E0
 	db	3, 0, 1, 0, 3, 0, 0AFh, 1, 64h, 0, 1, 0, 3, 0, 0BFh, 1, 5Eh, 0
 	db	1, 0, 4, 0, 0CFh, 1, 38h, 0, 1, 0, 0Eh, 0, 0DFh, 1, 9Bh, 0, 1
@@ -20,8 +32,8 @@ Y0B6E0	segment para public 'CODE'
 	db	0, 0, 0Fh, 2, 22h, 0, 1, 0, 3, 0
 Y0B6E0	ends
 
-Y0B730	segment para public 'CODE'
-	assume	cs:Y0B730
+Y0B730	segment byte public 'CODE'
+	assume	cs:C0B730
 	db	1Fh, 2, 22h, 0, 1, 0, 2, 0, 2Fh, 2, 89h, 0, 1, 0, 2, 0, 3Fh, 2	;@0B730
 	db	2Ah, 0, 1, 0, 9, 0, 4Fh, 2, 74h, 0, 1, 0, 0Ah, 0, 5Fh, 2, 1Fh
 	db	0, 1, 0, 4, 0, 6Fh, 2, 57h, 0, 1, 0, 0Fh, 0, 7Fh, 2, 2Dh, 0, 1
@@ -197,13 +209,13 @@ MAKE_ADDRESS_OF_TYPED:	int	3Fh	;@0BD18
 	db	0, 0, 0	;@0BD1D
 Y0B730	ends
 
-Y0BD20	segment para public 'CODE'
-	assume	cs:Y0BD20
+Y0BD20	segment byte public 'CODE'
+	assume	cs:C0BD20
 	db	0CDh, 3Fh, 0, 0, 0B0h, 53h, 0, 0, 2Ch, 6, 80h, 0, 19h, 0, 0, 0	;@0BD20
 Y0BD20	ends
 
-Y0BD30	segment para public 'CODE'
-	assume	cs:Y0BD30
+Y0BD30	segment byte public 'CODE'
+	assume	cs:C0BD30
 	db	10h dup (0)	;@0BD30
 FINISH_FUNCTION_STATE:	int	3Fh	;@0BD40
 	dw	0BAh	;@0BD42
@@ -245,8 +257,8 @@ SET_SWITCH_INFO_IF_ENABLED:	int	3Fh	;@0BD7C
 	db	9Ah, 1	;@0BD7E
 Y0BD30	ends
 
-Y0BD80	segment para public 'CODE'
-	assume	cs:Y0BD80
+Y0BD80	segment byte public 'CODE'
+	assume	cs:C0BD80
 	db	0	;@0BD80
 APPEND_SWITCH_BLOCK:	int	3Fh	;@0BD81
 	dw	153h	;@0BD83
@@ -306,12 +318,12 @@ CHECK_RETURN_VALUE:	int	3Fh	;@0BE15
 CHECK_COMPARISON:	int	3Fh	;@0BE1A
 	dw	1840h	;@0BE1C
 	db	0
-CHECK_ADDITION:	db	0CDh	; int 3Fh	;@0BE1F
+CHECK_ADDITION:	int	3Fh	;@0BE1F
 Y0BD80	ends
 
-Y0BE20	segment para public 'CODE'
-	assume	cs:Y0BE20
-	db	3Fh, 24h, 13h, 0	;@0BE20
+Y0BE20	segment byte public 'CODE'
+	assume	cs:C0BE20
+	db	24h, 13h, 0	;@0BE21
 CHECK_ASSIGNMENT:	int	3Fh	;@0BE24
 	dw	4A0h	;@0BE26
 	db	0
@@ -367,12 +379,12 @@ BUILD_ADDRESS_OF:	int	3Fh	;@0BEB5
 BUILD_DEREF:	int	3Fh	;@0BEBA
 	dw	0E9h	;@0BEBC
 	db	0
-BUILD_LOGICAL_NOT:	db	0CDh	; int 3Fh	;@0BEBF
+BUILD_LOGICAL_NOT:	int	3Fh	;@0BEBF
 Y0BE20	ends
 
-Y0BEC0	segment para public 'CODE'
-	assume	cs:Y0BEC0
-	db	3Fh, 0C6h, 0Bh, 0	;@0BEC0
+Y0BEC0	segment byte public 'CODE'
+	assume	cs:C0BEC0
+	db	0C6h, 0Bh, 0	;@0BEC1
 BUILD_COMPLEMENT:	int	3Fh	;@0BEC4
 	dw	0AFAh	;@0BEC6
 	db	0
@@ -383,8 +395,8 @@ BUILD_INCDEC:	int	3Fh	;@0BEC9
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0BEC0	ends
 
-Y0BEF0	segment para public 'CODE'
-	assume	cs:Y0BEF0
+Y0BEF0	segment byte public 'CODE'
+	assume	cs:C0BEF0
 CONVERT_EXPR_TO_TYPE:	int	3Fh	;@0BEF0
 	dw	29Fh	;@0BEF2
 	db	0
@@ -432,8 +444,8 @@ MAKE_DEREF_NODE:	int	3Fh	;@0BF31
 	db	0, 0, 0
 Y0BEF0	ends
 
-Y0BF60	segment para public 'CODE'
-	assume	cs:Y0BF60
+Y0BF60	segment byte public 'CODE'
+	assume	cs:C0BF60
 RELEASE_SCOPE_OBJECTS:	int	3Fh	;@0BF60
 	dw	0	;@0BF62
 	db	0
@@ -453,8 +465,8 @@ PARSE_FUNCTION_BODY:	int	3Fh	;@0BF74
 	db	8Ah, 0, 1, 0, 0, 0
 Y0BF60	ends
 
-Y0BF90	segment para public 'CODE'
-	assume	cs:Y0BF90
+Y0BF90	segment byte public 'CODE'
+	assume	cs:C0BF90
 	db	10h dup (0)	;@0BF90
 INIT_PARSER:	int	3Fh	;@0BFA0
 	dw	0E75h	;@0BFA2

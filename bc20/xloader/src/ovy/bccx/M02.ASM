@@ -1,6 +1,18 @@
 	.286p
 	locals
 	public	L0AB74
+C0AB10	group	Y0AB10
+C0AB70	group	Y0AB70
+C0ABC0	group	Y0ABC0
+C0ABF0	group	Y0ABF0
+C0AC80	group	Y0AC80
+C0ACB0	group	Y0ACB0
+C0ACD0	group	Y0ACD0
+C0ACF0	group	Y0ACF0
+C0AD10	group	Y0AD10
+C0AD90	group	Y0AD90
+C0ADB0	group	Y0ADB0
+C0AE20	group	Y0AE20
 S025F	segment at 25Fh
 	org	4
 PM_0AE24	label	far
@@ -12,8 +24,8 @@ S029F	ends
 	extrn	L0B040:far
 	extrn	L181B0:byte
 
-Y0AB10	segment para public 'CODE'
-	assume	cs:Y0AB10
+Y0AB10	segment byte public 'CODE'
+	assume	cs:C0AB10
 	db	8Ch, 46h, 0FEh, 89h, 5Eh, 0FCh, 0EBh, 6, 0FFh, 46h, 0FCh, 0FFh	;@0AB10
 	db	46h, 0F8h, 0C4h, 5Eh, 0FCh, 26h, 8Ah, 7, 0C4h, 5Eh, 0F8h, 26h
 	db	3Ah, 7, 74h, 0ECh, 0C4h, 5Eh, 0FCh, 26h, 80h, 3Fh, 0, 75h, 33h
@@ -24,8 +36,8 @@ Y0AB10	segment para public 'CODE'
 	db	5Eh, 0F8h, 26h, 80h, 3Fh, 0, 75h
 Y0AB10	ends
 
-Y0AB70	segment para public 'CODE'
-	assume	cs:Y0AB70
+Y0AB70	segment byte public 'CODE'
+	assume	cs:C0AB70
 	db	0F4h, 0FFh, 46h, 0F8h	;@0AB70
 L0AB74:	les	bx, dword ptr [bp-8]	;@0AB74
 	cmp	byte ptr es:[bx], 0	;@0AB77
@@ -62,13 +74,13 @@ RTL_LSEEK:	push	bp	;@0ABB0
 	mov	cx, word ptr [bp+0Ah]	;@0ABB6
 	mov	dx, word ptr [bp+8]	;@0ABB9
 	mov	bx, word ptr [bp+0Ch]	;@0ABBC
-	db	0B4h	; mov ah, 42h	;@0ABBF
+	mov	ah, 42h	;@0ABBF
 Y0AB70	ends
 
-Y0ABC0	segment para public 'CODE'
-	assume	cs:Y0ABC0
-	db	42h, 0CDh, 21h, 73h, 0Ah, 0A3h, 0, 0, 0BAh, 0FFh, 0FFh, 8Bh, 0C2h	;@0ABC0
-	db	0EBh, 0, 5Dh, 0CAh, 8, 0
+Y0ABC0	segment byte public 'CODE'
+	assume	cs:C0ABC0
+	db	0CDh, 21h, 73h, 0Ah, 0A3h, 0, 0, 0BAh, 0FFh, 0FFh, 8Bh, 0C2h, 0EBh	;@0ABC1
+	db	0, 5Dh, 0CAh, 8, 0
 RTL_OPEN:	push	bp	;@0ABD3
 	mov	bp, sp	;@0ABD4
 	push	si	;@0ABD6
@@ -84,12 +96,11 @@ RTL_OPEN:	push	bp	;@0ABD3
 	jmp	short @@1	;@0ABEB
 @@1:	pop	si	;@0ABED
 	pop	bp	;@0ABEE
-	db	0CAh	; retf 6	;@0ABEF
+	retf	6	;@0ABEF
 Y0ABC0	ends
 
-Y0ABF0	segment para public 'CODE'
-	assume	cs:Y0ABF0
-	db	6, 0	;@0ABF0
+Y0ABF0	segment byte public 'CODE'
+	assume	cs:C0ABF0
 RTL_READ:	push	bp	;@0ABF2
 	mov	bp, sp	;@0ABF3
 	mov	cx, word ptr [bp+6]	;@0ABF5
@@ -132,7 +143,7 @@ RTL_STRCHR:	push	bp	;@0AC12
 @@5:	pop	si	;@0AC3C
 	pop	bp	;@0AC3D
 	retf	6	;@0AC3E
-	push	bp	;@0AC41
+STRING_FIND_CHAR:	push	bp	;@0AC41
 	mov	bp, sp	;@0AC42
 	sub	sp, 4	;@0AC44
 	push	word ptr [bp+0Ah]	;@0AC47
@@ -143,23 +154,23 @@ RTL_STRCHR:	push	bp	;@0AC12
 	dec	bx	;@0AC57
 	mov	word ptr [bp-2], es	;@0AC58
 	mov	word ptr [bp-4], bx	;@0AC5B
-	jmp	short @@8	;@0AC5E
-@@6:	les	bx, dword ptr [bp-4]	;@0AC60
+	jmp	short @@3	;@0AC5E
+@@1:	les	bx, dword ptr [bp-4]	;@0AC60
 	mov	al, byte ptr es:[bx]	;@0AC63
 	cmp	al, byte ptr [bp+6]	;@0AC66
-	jne	@@7	;@0AC69
+	jne	@@2	;@0AC69
 	mov	dx, word ptr [bp-2]	;@0AC6B
 	mov	ax, bx	;@0AC6E
 	db	0EBh, 21h	; jmp short L0AC93	;@0AC70
-@@7:	dec	word ptr [bp-4]	;@0AC72
-@@8:	mov	ax, word ptr [bp-4]	;@0AC75
+@@2:	dec	word ptr [bp-4]	;@0AC72
+@@3:	mov	ax, word ptr [bp-4]	;@0AC75
 	cmp	ax, word ptr [bp+8]	;@0AC78
-	ja	@@6	;@0AC7B
+	ja	@@1	;@0AC7B
 	les	bx, dword ptr [bp-4]	;@0AC7D
 Y0ABF0	ends
 
-Y0AC80	segment para public 'CODE'
-	assume	cs:Y0AC80
+Y0AC80	segment byte public 'CODE'
+	assume	cs:C0AC80
 	db	26h, 8Ah, 7, 3Ah, 46h, 6, 75h, 7, 8Bh, 56h, 0FEh, 8Bh, 0C3h, 0EBh	;@0AC80
 	db	4, 33h, 0D2h, 8Bh, 0C2h
 L0AC93:	mov	sp, bp	;@0AC93
@@ -178,12 +189,12 @@ COMPARE_NAME:	push	bp	;@0AC99
 	jne	@@2	;@0ACA8
 	or	al, al	;@0ACAA
 	jne	@@1	;@0ACAC
-@@2:	db	26h, 2Ah	; sub al, byte ptr es:[di-1]	;@0ACAE
+@@2:	sub	al, byte ptr es:[di-1]	;@0ACAE
 Y0AC80	ends
 
-Y0ACB0	segment para public 'CODE'
-	assume	cs:Y0ACB0
-	db	45h, 0FFh, 98h, 1Fh, '_^]', 0CAh, 8, 0	;@0ACB0
+Y0ACB0	segment byte public 'CODE'
+	assume	cs:C0ACB0
+	db	98h, 1Fh, '_^]', 0CAh, 8, 0	;@0ACB2
 STRING_COMPARE:	push	bp	;@0ACBA
 	mov	bp, sp	;@0ACBB
 	dec	sp	;@0ACBD
@@ -193,15 +204,15 @@ STRING_COMPARE:	push	bp	;@0ACBA
 	db	46h
 Y0ACB0	ends
 
-Y0ACD0	segment para public 'CODE'
-	assume	cs:Y0ACD0
+Y0ACD0	segment byte public 'CODE'
+	assume	cs:C0ACD0
 	db	0FEh, 0C4h, 5Eh, 6, 26h, 8Ah, 7, 98h, 50h, 9Ah, 0Fh, 0, 6Fh, 2	;@0ACD0
 	db	88h, 46h, 0FFh, 8Ah, 46h, 0FEh, 3Ah, 46h, 0FFh, 7Ch, 20h, 8Ah
 	db	46h, 0FEh, 3Ah, 46h, 0FFh, 7Fh
 Y0ACD0	ends
 
-Y0ACF0	segment para public 'CODE'
-	assume	cs:Y0ACF0
+Y0ACF0	segment byte public 'CODE'
+	assume	cs:C0ACF0
 	db	26h, 0FFh, 46h, 0Ah, 0FFh, 46h, 6	;@0ACF0
 L0ACF7:	les	bx, dword ptr [bp+0Ah]	;@0ACF7
 	cmp	byte ptr es:[bx], 0	;@0ACFA
@@ -211,12 +222,12 @@ L0ACF7:	les	bx, dword ptr [bp+0Ah]	;@0ACF7
 	jle	@@1	;@0AD07
 	mov	ax, 0FFFFh	;@0AD09
 	db	0EBh, 10h	; jmp short L0AD1E	;@0AD0C
-@@1:	db	0C4h, 5Eh	; les bx, dword ptr [bp+6]	;@0AD0E
+@@1:	les	bx, dword ptr [bp+6]	;@0AD0E
 Y0ACF0	ends
 
-Y0AD10	segment para public 'CODE'
-	assume	cs:Y0AD10
-	db	6, 26h, 80h, 3Fh, 0, 7Dh, 5, 0B8h, 1, 0, 0EBh, 2, 33h, 0C0h	;@0AD10
+Y0AD10	segment byte public 'CODE'
+	assume	cs:C0AD10
+	db	26h, 80h, 3Fh, 0, 7Dh, 5, 0B8h, 1, 0, 0EBh, 2, 33h, 0C0h	;@0AD11
 L0AD1E:	mov	sp, bp	;@0AD1E
 	pop	bp	;@0AD20
 	retf	8	;@0AD21
@@ -271,20 +282,19 @@ DELETE_FILE:	push	bp	;@0AD87
 	push	si	;@0AD8A
 	mov	ax, 41h	;@0AD8B
 	push	ax	;@0AD8E
-	db	0FFh	; push word ptr [bp+8]	;@0AD8F
+	push	word ptr [bp+8]	;@0AD8F
 Y0AD10	ends
 
-Y0AD90	segment para public 'CODE'
-	assume	cs:Y0AD90
-	db	76h, 8, 0FFh, 76h, 6, 33h, 0C0h, 50h, 9Ah, 0Dh, 0, 3Fh, 1, 8Bh	;@0AD90
-	db	0F0h, 83h, 0FEh, 0FFh, 74h, 2, 33h, 0F6h, 8Bh, 0C6h, 5Eh, 5Dh
-	db	0CAh, 4, 0
+Y0AD90	segment byte public 'CODE'
+	assume	cs:C0AD90
+	db	0FFh, 76h, 6, 33h, 0C0h, 50h, 9Ah, 0Dh, 0, 3Fh, 1, 8Bh, 0F0h, 83h	;@0AD92
+	db	0FEh, 0FFh, 74h, 2, 33h, 0F6h, 8Bh, 0C6h, 5Eh, 5Dh, 0CAh, 4, 0
 RTL_WRITE:	push	bp	;@0ADAD
 	mov	bp, sp	;@0ADAE
 Y0AD90	ends
 
-Y0ADB0	segment para public 'CODE'
-	assume	cs:Y0ADB0
+Y0ADB0	segment byte public 'CODE'
+	assume	cs:C0ADB0
 	db	8Bh, 4Eh, 6, 8Bh, 5Eh, 0Ch, 0B4h, 40h, 1Eh, 0C5h, 56h, 8, 0CDh	;@0ADB0
 	db	21h, 1Fh, 72h, 2, 0EBh, 6, 0A3h, 0, 0, 0B8h, 0FFh, 0FFh, 5Dh, 0CAh
 	db	8, 0
@@ -314,8 +324,8 @@ RTL_DVPRINTF:	push	bp	;@0ADF3
 	db	7, 98h, 8Bh, 0D0h, 0B4h, 2, 0CDh, 21h
 Y0ADB0	ends
 
-Y0AE20	segment para public 'CODE'
-	assume	cs:Y0AE20
+Y0AE20	segment byte public 'CODE'
+	assume	cs:C0AE20
 	db	0E9h, 1Ah, 2, 33h, 0F6h, 0FFh, 46h, 0Ah, 8Ch, 0D3h, 8Eh, 0C3h	;@0AE20
 	db	8Dh, 5Eh, 0FAh, 8Ch
 Y0AE20	ends

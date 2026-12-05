@@ -1,8 +1,20 @@
 	.286p
 	locals
+C0C3A0	group	Y0C3A0
+C0C3E0	group	Y0C3E0
+C0C420	group	Y0C420
+C0C470	group	Y0C470
+C0C4A0	group	Y0C4A0
+C0C4D0	group	Y0C4D0
+C0C500	group	Y0C500
+C0C560	group	Y0C560
+C0C590	group	Y0C590
+C0C5D0	group	Y0C5D0
+C0C630	group	Y0C630
+C0C680	group	Y0C680
 
-Y0C3A0	segment para public 'CODE'
-	assume	cs:Y0C3A0
+Y0C3A0	segment byte public 'CODE'
+	assume	cs:C0C3A0
 	db	0CDh, 3Fh, 0, 0, 0E0h, 0B6h, 1, 0, 0EBh, 1, 24h, 0, 2, 0, 0, 0	;@0C3A0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 MAKE_MEMBER_POINTER:	int	3Fh	;@0C3C0
@@ -15,8 +27,8 @@ MAKE_INITIALIZED_TEMP:	int	3Fh	;@0C3C5
 	db	0, 2, 0, 0, 0
 Y0C3A0	ends
 
-Y0C3E0	segment para public 'CODE'
-	assume	cs:Y0C3E0
+Y0C3E0	segment byte public 'CODE'
+	assume	cs:C0C3E0
 	db	10h dup (0)	;@0C3E0
 FIND_NAMED_FUNCTION_PREPARED:	int	3Fh	;@0C3F0
 	dw	0C8h	;@0C3F2
@@ -28,8 +40,8 @@ EVAL_CONSTANT_CONDITION:	int	3Fh	;@0C3F5
 	db	0, 0Bh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0C3E0	ends
 
-Y0C420	segment para public 'CODE'
-	assume	cs:Y0C420
+Y0C420	segment byte public 'CODE'
+	assume	cs:C0C420
 SKIP_TO_SYNC_TOKEN:	int	3Fh	;@0C420
 	dw	1FAh	;@0C422
 	db	0
@@ -67,8 +79,8 @@ REPORT_DIAGNOSTIC_AT:	int	3Fh	;@0C452
 	db	3, 34h, 0, 2, 0, 0, 0
 Y0C420	ends
 
-Y0C470	segment para public 'CODE'
-	assume	cs:Y0C470
+Y0C470	segment byte public 'CODE'
+	assume	cs:C0C470
 	db	10h dup (0)	;@0C470
 COMPILE_INLINE_BODY:	int	3Fh	;@0C480
 	dw	1BAh	;@0C482
@@ -80,8 +92,8 @@ RECORD_INLINE_BODY:	int	3Fh	;@0C485
 	db	0, 5, 0, 0, 0
 Y0C470	ends
 
-Y0C4A0	segment para public 'CODE'
-	assume	cs:Y0C4A0
+Y0C4A0	segment byte public 'CODE'
+	assume	cs:C0C4A0
 	db	10h dup (0)	;@0C4A0
 BEGIN_FUNCTION_BODY:	int	3Fh	;@0C4B0
 	dw	74Fh	;@0C4B2
@@ -101,8 +113,8 @@ COMPILE_FUNCTION_DEFINITION:	int	3Fh	;@0C4C4
 	db	7 dup (0)	;@0C4C9
 Y0C4A0	ends
 
-Y0C4D0	segment para public 'CODE'
-	assume	cs:Y0C4D0
+Y0C4D0	segment byte public 'CODE'
+	assume	cs:C0C4D0
 	db	0CDh, 3Fh, 0, 0, 40h, 0CBh, 1, 0, 4, 8, 16h, 0, 0Ch, 0, 0, 0, 0	;@0C4D0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 STREAM_GET_TOKEN:	int	3Fh	;@0C4F0
@@ -114,12 +126,12 @@ READ_STREAM_CHAR:	int	3Fh	;@0C4F5
 BCC_PARSE_PUSH:	int	3Fh	;@0C4FA
 	dw	70Dh	;@0C4FC
 	db	0
-STREAM_COPY_STATE:	db	0CDh	; int 3Fh	;@0C4FF
+STREAM_COPY_STATE:	int	3Fh	;@0C4FF
 Y0C4D0	ends
 
-Y0C500	segment para public 'CODE'
-	assume	cs:Y0C500
-	db	3Fh, 0Dh, 6, 0	;@0C500
+Y0C500	segment byte public 'CODE'
+	assume	cs:C0C500
+	db	0Dh, 6, 0	;@0C501
 BCC_PARSE_POP:	int	3Fh	;@0C504
 	dw	75Ah	;@0C506
 	db	0
@@ -155,12 +167,12 @@ INIT_CLASS_OBJECT:	int	3Fh	;@0C555
 PARSE_OBJECT_INIT:	int	3Fh	;@0C55A
 	dw	3B1h	;@0C55C
 	db	0
-DEFINE_SCALAR_INITIALIZER:	db	0CDh	; int 3Fh	;@0C55F
+DEFINE_SCALAR_INITIALIZER:	int	3Fh	;@0C55F
 Y0C500	ends
 
-Y0C560	segment para public 'CODE'
-	assume	cs:Y0C560
-	db	3Fh, 4Eh, 5, 0	;@0C560
+Y0C560	segment byte public 'CODE'
+	assume	cs:C0C560
+	db	4Eh, 5, 0	;@0C561
 QUEUE_INIT_EXPR:	int	3Fh	;@0C564
 	dw	0	;@0C566
 	db	0
@@ -174,8 +186,8 @@ INIT_REFERENCE:	int	3Fh	;@0C56E
 	db	1, 0, 13h, 4, 40h, 0, 5, 0, 0, 0
 Y0C560	ends
 
-Y0C590	segment para public 'CODE'
-	assume	cs:Y0C590
+Y0C590	segment byte public 'CODE'
+	assume	cs:C0C590
 	db	10h dup (0)	;@0C590
 IS_PAREN_TYPE_NAME:	int	3Fh	;@0C5A0
 	dw	3BEh	;@0C5A2
@@ -196,8 +208,8 @@ BCC_PARSE_QUERY:	int	3Fh	;@0C5B4
 	db	54h, 0, 3, 0, 0, 0
 Y0C590	ends
 
-Y0C5D0	segment para public 'CODE'
-	assume	cs:Y0C5D0
+Y0C5D0	segment byte public 'CODE'
+	assume	cs:C0C5D0
 	db	10h dup (0)	;@0C5D0
 BEGIN_SESSION:	int	3Fh	;@0C5E0
 	dw	0	;@0C5E2
@@ -225,8 +237,8 @@ ENCODE_ASM_SYMBOL_ALT:	int	3Fh	;@0C61F
 	db	0Ch dup (0)	;@0C624
 Y0C5D0	ends
 
-Y0C630	segment para public 'CODE'
-	assume	cs:Y0C630
+Y0C630	segment byte public 'CODE'
+	assume	cs:C0C630
 	db	0CDh, 3Fh, 0, 0, 30h, 0ECh, 1, 0, 17h, 0Ch, 4, 0, 0Ah, 0, 0, 0	;@0C630
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 FORMAT_SPECIAL_MEMBER:	int	3Fh	;@0C650
@@ -260,8 +272,8 @@ SPELL_SYMBOL_WITH_TYPE:	int	3Fh	;@0C67D
 	db	36h	;@0C67F
 Y0C630	ends
 
-Y0C680	segment para public 'CODE'
-	assume	cs:Y0C680
+Y0C680	segment byte public 'CODE'
+	assume	cs:C0C680
 	db	9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0C680
 	db	50h, 0F8h, 1, 0, 73h, 13h, 0D8h, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -274,6 +286,6 @@ PARSE_ASSIGNMENT_EXPR:	int	3Fh	;@0C6B5
 PARSE_ARGUMENT_LIST:	int	3Fh	;@0C6BA
 	dw	12B8h	;@0C6BC
 	db	0
-RESET_EXPR_PARSER:	db	0CDh	; int 3Fh	;@0C6BF
+RESET_EXPR_PARSER:	int	3Fh	;@0C6BF
 Y0C680	ends
 	end

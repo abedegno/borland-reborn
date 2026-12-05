@@ -1,9 +1,21 @@
 	.286p
 	locals
+C0C6C0	group	Y0C6C0
+C0C6F0	group	Y0C6F0
+C0C730	group	Y0C730
+C0C790	group	Y0C790
+C0C7D0	group	Y0C7D0
+C0C8B0	group	Y0C8B0
+C0C8F0	group	Y0C8F0
+C0C930	group	Y0C930
+C0C950	group	Y0C950
+C0C970	group	Y0C970
+C0C9A0	group	Y0C9A0
+C0C9E0	group	Y0C9E0
 
-Y0C6C0	segment para public 'CODE'
-	assume	cs:Y0C6C0
-	db	3Fh, 41h, 13h, 0	;@0C6C0
+Y0C6C0	segment byte public 'CODE'
+	assume	cs:C0C6C0
+	db	41h, 13h, 0	;@0C6C1
 BUILD_IDENTIFIER_NODE:	int	3Fh	;@0C6C4
 	dw	6D2h	;@0C6C6
 	db	0
@@ -14,8 +26,8 @@ PARSE_TYPE_NAME:	int	3Fh	;@0C6C9
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0C6C0	ends
 
-Y0C6F0	segment para public 'CODE'
-	assume	cs:Y0C6F0
+Y0C6F0	segment byte public 'CODE'
+	assume	cs:C0C6F0
 PICK_WIDER_TYPE:	int	3Fh	;@0C6F0
 	dw	0C52h	;@0C6F2
 	db	0
@@ -56,8 +68,8 @@ APPEND_TEMP_DESTRUCTORS:	int	3Fh	;@0C72C
 	db	0C8h, 16h	;@0C72E
 Y0C6F0	ends
 
-Y0C730	segment para public 'CODE'
-	assume	cs:Y0C730
+Y0C730	segment byte public 'CODE'
+	assume	cs:C0C730
 	db	0	;@0C730
 SAVE_EXPR_IN_TEMP:	int	3Fh	;@0C731
 	dw	15BDh	;@0C733
@@ -118,8 +130,8 @@ MAKE_BINARY_NODE:	int	3Fh	;@0C78B
 	db	0
 Y0C730	ends
 
-Y0C790	segment para public 'CODE'
-	assume	cs:Y0C790
+Y0C790	segment byte public 'CODE'
+	assume	cs:C0C790
 CREATE_LOCAL_TEMP:	int	3Fh	;@0C790
 	dw	66Bh	;@0C792
 	db	0
@@ -140,8 +152,8 @@ NULL_CONSTANT_TO_POINTER:	int	3Fh	;@0C7A4
 	db	0, 0
 Y0C790	ends
 
-Y0C7D0	segment para public 'CODE'
-	assume	cs:Y0C7D0
+Y0C7D0	segment byte public 'CODE'
+	assume	cs:C0C7D0
 IS_CONSTANT_INITIALIZER:	int	3Fh	;@0C7D0
 	dw	8Fh	;@0C7D2
 	db	0
@@ -197,8 +209,8 @@ MAKE_RETURN_SLOT:	int	3Fh	;@0C89A
 	db	0
 Y0C7D0	ends
 
-Y0C8B0	segment para public 'CODE'
-	assume	cs:Y0C8B0
+Y0C8B0	segment byte public 'CODE'
+	assume	cs:C0C8B0
 	db	10h dup (0)	;@0C8B0
 APPLY_CONVERSION_FUNCTION:	int	3Fh	;@0C8C0
 	dw	109Eh	;@0C8C2
@@ -216,8 +228,8 @@ SELECT_OVERLOAD:	int	3Fh	;@0C8CF
 	db	2, 0, 49h, 6, 32h, 0, 1, 0, 0, 0
 Y0C8B0	ends
 
-Y0C8F0	segment para public 'CODE'
-	assume	cs:Y0C8F0
+Y0C8F0	segment byte public 'CODE'
+	assume	cs:C0C8F0
 	db	10h dup (0)	;@0C8F0
 LOWER_EXPRESSION:	int	3Fh	;@0C900
 	dw	634h	;@0C902
@@ -227,8 +239,8 @@ LOWER_EXPRESSION:	int	3Fh	;@0C900
 	db	0, 0, 0, 0, 0, 0, 0
 Y0C8F0	ends
 
-Y0C930	segment para public 'CODE'
-	assume	cs:Y0C930
+Y0C930	segment byte public 'CODE'
+	assume	cs:C0C930
 FOLD_ADD_UNSIGNED:	int	3Fh	;@0C930
 	dw	13h	;@0C932
 	db	0
@@ -250,8 +262,8 @@ FOLD_DIV_UNSIGNED:	int	3Fh	;@0C949
 FOLD_SUB_UNSIGNED:	int	3Fh	;@0C94E
 Y0C930	ends
 
-Y0C950	segment para public 'CODE'
-	assume	cs:Y0C950
+Y0C950	segment byte public 'CODE'
+	assume	cs:C0C950
 	db	39h, 0, 0	;@0C950
 FOLD_MUL_UNSIGNED:	int	3Fh	;@0C953
 	dw	64h	;@0C955
@@ -272,8 +284,8 @@ FOLD_DIV_SIGNED:	int	3Fh	;@0C96C
 	db	7Ch, 0	;@0C96E
 Y0C950	ends
 
-Y0C970	segment para public 'CODE'
-	assume	cs:Y0C970
+Y0C970	segment byte public 'CODE'
+	assume	cs:C0C970
 	db	0	;@0C970
 SIMPLIFY_EXPRESSION:	int	3Fh	;@0C971
 	dw	2EA4h	;@0C973
@@ -294,8 +306,8 @@ CONSTANT_TRUTH_VALUE:	int	3Fh	;@0C985
 	db	0, 4, 0, 0, 0
 Y0C970	ends
 
-Y0C9A0	segment para public 'CODE'
-	assume	cs:Y0C9A0
+Y0C9A0	segment byte public 'CODE'
+	assume	cs:C0C9A0
 	db	10h dup (0)	;@0C9A0
 EXPR_BANK_MARK:	int	3Fh	;@0C9B0
 	dw	496h	;@0C9B2
@@ -313,8 +325,8 @@ UNPACK_EXPR_TREE:	int	3Fh	;@0C9BA
 	db	2, 0, 17h, 11h, 46h, 0, 27h, 0, 0, 0
 Y0C9A0	ends
 
-Y0C9E0	segment para public 'CODE'
-	assume	cs:Y0C9E0
+Y0C9E0	segment byte public 'CODE'
+	assume	cs:C0C9E0
 	db	10h dup (0)	;@0C9E0
 ALLOC_JUMP_RECORD:	int	3Fh	;@0C9F0
 	dw	0D4Fh	;@0C9F2

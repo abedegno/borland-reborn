@@ -1,6 +1,18 @@
 	.286p
 	locals
 	public	L0A12D
+C0A120	group	Y0A120
+C0A2F0	group	Y0A2F0
+C0A4B0	group	Y0A4B0
+C0A530	group	Y0A530
+C0A650	group	Y0A650
+C0A700	group	Y0A700
+C0A760	group	Y0A760
+C0A780	group	Y0A780
+C0AA30	group	Y0AA30
+C0AAA0	group	Y0AAA0
+C0AAD0	group	Y0AAD0
+C0AAF0	group	Y0AAF0
 S001F	segment at 1Fh
 	org	3A9h
 PM_004A9	label	far
@@ -38,9 +50,9 @@ S02DF	ends
 	extrn	L0AB74:far
 	extrn	L181B0:byte
 
-Y0A120	segment para public 'CODE'
-	assume	cs:Y0A120
-	db	0Ch, 0FFh, 44h, 8, 0BFh, 0FFh, 7Fh, 23h, 7Ch, 8, 47h, 70h, 0Bh	;@0A120
+Y0A120	segment byte public 'CODE'
+	assume	cs:C0A120
+	db	0FFh, 44h, 8, 0BFh, 0FFh, 7Fh, 23h, 7Ch, 8, 47h, 70h, 0Bh	;@0A121
 L0A12D:	and	al, 0F8h	;@0A12D
 	mov	byte ptr [si], 0	;@0A12F
 	mov	word ptr [si+1], ax	;@0A132
@@ -192,8 +204,8 @@ RTL_LDOUBLE_TO_INT64:	push	bp	;@0A276
 	xchg	ax, bx	;@0A2EF
 Y0A120	ends
 
-Y0A2F0	segment para public 'CODE'
-	assume	cs:Y0A2F0
+Y0A2F0	segment byte public 'CODE'
+	assume	cs:C0A2F0
 	db	0ABh, 91h, 0ABh, 92h, 0ABh, 83h, 0EFh, 8, 1Fh, '_^]', 0CAh, 8	;@0A2F0
 	db	0, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 0FFh, 76h, 8, 0FFh, 76h, 6, 16h
 	db	8Dh, 46h, 0F8h, 50h, 0Eh, 0E8h, 62h, 0FFh, 8Bh, 46h, 0FAh, 99h
@@ -202,12 +214,28 @@ Y0A2F0	segment para public 'CODE'
 	db	0, 55h, 8Bh, 0ECh, 83h, 0ECh, 8, 0FFh, 76h, 8, 0FFh, 76h, 6, 16h
 	db	8Dh, 46h, 0F8h, 50h, 0Eh, 0E8h, 2Eh, 0FFh, 8Bh, 46h, 0F8h, 8Bh
 	db	56h, 0FAh, 8Bh, 4Eh, 0FCh, 0Bh, 4Eh, 0FEh, 74h, 5, 0B8h, 0FFh
-	db	0FFh, 8Bh, 0D0h, 8Bh, 0E5h, 5Dh, 0CAh, 4, 0, 55h, 8Bh, 0ECh, 83h
-	db	0ECh, 8, 8Bh, 46h, 0Ah, 89h, 46h, 0F8h, 8Bh, 46h, 0Ch, 89h, 46h
-	db	0FAh, 99h, 89h, 56h, 0FCh, 89h, 56h, 0FEh, 16h, 8Dh, 46h, 0F8h
-	db	50h, 0FFh, 76h, 8, 0FFh, 76h, 6, 0Eh, 0E8h, 6Fh, 0FEh, 8Bh, 0E5h
-	db	5Dh, 0CAh, 8, 0
-	push	bp	;@0A38F
+	db	0FFh, 8Bh, 0D0h, 8Bh, 0E5h, 5Dh, 0CAh, 4, 0
+RTL_LONG_TO_LDOUBLE:	push	bp	;@0A361
+	mov	bp, sp	;@0A362
+	sub	sp, 8	;@0A364
+	mov	ax, word ptr [bp+0Ah]	;@0A367
+	mov	word ptr [bp-8], ax	;@0A36A
+	mov	ax, word ptr [bp+0Ch]	;@0A36D
+	mov	word ptr [bp-6], ax	;@0A370
+	cwd	;@0A373
+	mov	word ptr [bp-4], dx	;@0A374
+	mov	word ptr [bp-2], dx	;@0A377
+	push	ss	;@0A37A
+	lea	ax, [bp-8]	;@0A37B
+	push	ax	;@0A37E
+	push	word ptr [bp+8]	;@0A37F
+	push	word ptr [bp+6]	;@0A382
+	push	cs	;@0A385
+	db	0E8h, 6Fh, 0FEh	; call L181B0+8264	;@0A386
+	mov	sp, bp	;@0A389
+	pop	bp	;@0A38B
+	retf	8	;@0A38C
+RTL_ULONG_TO_LDOUBLE:	push	bp	;@0A38F
 	mov	bp, sp	;@0A390
 	sub	sp, 8	;@0A392
 	mov	ax, word ptr [bp+0Ah]	;@0A395
@@ -345,8 +373,8 @@ RTL_SCAN_LDOUBLE:	push	bp	;@0A43A
 	pop	ax	;@0A4AF
 Y0A2F0	ends
 
-Y0A4B0	segment para public 'CODE'
-	assume	cs:Y0A4B0
+Y0A4B0	segment byte public 'CODE'
+	assume	cs:C0A4B0
 	db	13h, 0C8h, 58h, 13h, 0D8h, 58h, 0EBh, 0BBh	;@0A4B0
 L0A4B8:	mov	ax, word ptr [bp-0Ah]	;@0A4B8
 	inc	ax	;@0A4BB
@@ -405,8 +433,8 @@ L0A4C1:	cmp	al, 2Eh	;@0A4C1
 	mov	ax, 0F000h	;@0A52D
 Y0A4B0	ends
 
-Y0A530	segment para public 'CODE'
-	assume	cs:Y0A530
+Y0A530	segment byte public 'CODE'
+	assume	cs:C0A530
 	db	3Bh, 0F8h, 7Dh, 0Dh, 2Bh, 0F8h, 50h, 0C4h, 46h, 6, 6, 50h, 9Ah	;@0A530
 	db	0Eh, 0, 0EFh, 0, 57h, 0C4h, 46h, 6, 6, 50h, 9Ah, 0Eh, 0, 0EFh
 	db	0, 96h, 'H+F', 0Ah, 0EBh, 0, 5Fh, 5Eh, 8Bh, 0E5h, 5Dh, 0CAh, 8
@@ -508,8 +536,8 @@ ADD_TRAILING_BACKSLASH:	push	bp	;@0A605
 	mov	byte ptr es:[bx], 5Ch	;@0A64C
 Y0A530	ends
 
-Y0A650	segment para public 'CODE'
-	assume	cs:Y0A650
+Y0A650	segment byte public 'CODE'
+	assume	cs:C0A650
 	db	0FFh, 46h, 0FCh, 8Bh, 5Eh, 0FCh, 26h, 0C6h, 7, 0	;@0A650
 L0A65A:	pop	si	;@0A65A
 	mov	sp, bp	;@0A65B
@@ -534,11 +562,11 @@ RTL_DOS_CALL_PTR:	push	bp	;@0A66D
 	mov	ax, 0FFFFh	;@0A680
 @@1:	pop	bp	;@0A683
 	retf	8	;@0A684
-	push	bp	;@0A687
+SLICE_TEXT:	push	bp	;@0A687
 	mov	bp, sp	;@0A688
 	mov	ax, word ptr [bp+0Ah]	;@0A68A
 	or	ax, word ptr [bp+0Ch]	;@0A68D
-	je	@@2	;@0A690
+	je	@@1	;@0A690
 	push	word ptr [bp+0Ch]	;@0A692
 	push	word ptr [bp+0Ah]	;@0A695
 	push	word ptr [bp+8]	;@0A698
@@ -548,7 +576,7 @@ RTL_DOS_CALL_PTR:	push	bp	;@0A66D
 	les	bx, dword ptr [bp+0Ah]	;@0A6A6
 	add	bx, word ptr [bp+4]	;@0A6A9
 	mov	byte ptr es:[bx], 0	;@0A6AC
-@@2:	les	bx, dword ptr [bp+6]	;@0A6B0
+@@1:	les	bx, dword ptr [bp+6]	;@0A6B0
 	mov	byte ptr es:[bx], 0	;@0A6B3
 	pop	bp	;@0A6B7
 	ret	0Ah	;@0A6B8
@@ -577,12 +605,11 @@ FNSPLIT:	push	bp	;@0A6BB
 	or	ax, word ptr [bp+8]	;@0A6F5
 	db	74h, 7	; je L0A701	;@0A6F8
 	les	bx, dword ptr [bp+6]	;@0A6FA
-	db	26h, 0C6h, 7	; mov byte ptr es:[bx], 0	;@0A6FD
+	mov	byte ptr es:[bx], 0	;@0A6FD
 Y0A650	ends
 
-Y0A700	segment para public 'CODE'
-	assume	cs:Y0A700
-	db	0	;@0A700
+Y0A700	segment byte public 'CODE'
+	assume	cs:C0A700
 L0A701:	mov	bx, ss	;@0A701
 	mov	es, bx	;@0A703
 	lea	bx, [bp-52h]	;@0A705
@@ -616,18 +643,17 @@ L0A701:	mov	bx, ss	;@0A701
 	xor	si, si	;@0A757
 	dec	word ptr [bp-56h]	;@0A759
 	les	bx, dword ptr [bp-56h]	;@0A75C
-	db	26h	; mov al, byte ptr es:[bx]	;@0A75F
+	mov	al, byte ptr es:[bx]	;@0A75F
 Y0A700	ends
 
-Y0A760	segment para public 'CODE'
-	assume	cs:Y0A760
-	db	8Ah, 7, 98h, 3Dh, 2Fh, 0, 75h, 3, 0E9h, 78h, 0, 7Fh, 13h, 0Bh	;@0A760
-	db	0C0h, 'tF=*', 0, 75h, 3, 0E9h, 0AAh, 0, 3Dh, 2Eh, 0, 74h, 16h
-	db	0EBh, 0D9h
+Y0A760	segment byte public 'CODE'
+	assume	cs:C0A760
+	db	98h, 3Dh, 2Fh, 0, 75h, 3, 0E9h, 78h, 0, 7Fh, 13h, 0Bh, 0C0h, 'tF=*'	;@0A762
+	db	0, 75h, 3, 0E9h, 0AAh, 0, 3Dh, 2Eh, 0, 74h, 16h, 0EBh, 0D9h
 Y0A760	ends
 
-Y0A780	segment para public 'CODE'
-	assume	cs:Y0A780
+Y0A780	segment byte public 'CODE'
+	assume	cs:C0A780
 	db	3Dh, 3Ah, 0, 't2=?', 0, 75h, 3, 0E9h, 96h, 0, 3Dh, 5Ch, 0, 74h	;@0A780
 	db	51h, 0EBh, 0C5h, 0Bh, 0F6h, 75h, 0C1h, 0F7h, 0C7h, 2, 0, 75h, 0BBh
 	db	81h, 0CFh, 2, 0, 0FFh, 76h, 8, 0FFh, 76h, 6, 0FFh, 76h, 0ACh, 0FFh
@@ -828,7 +854,7 @@ RTL_CREAT:	push	bp	;@0A9F4
 @@1:	pop	si	;@0AA0E
 	pop	bp	;@0AA0F
 	retf	6	;@0AA10
-	push	bp	;@0AA13
+RTL_EXEC:	push	bp	;@0AA13
 	mov	bp, sp	;@0AA14
 	mov	ax, sp	;@0AA16
 	mov	word ptr ds:[8D68h], ax	;@0AA18
@@ -840,17 +866,16 @@ RTL_CREAT:	push	bp	;@0A9F4
 	push	ax	;@0AA28
 	push	word ptr [bp+0Eh]	;@0AA29
 	push	word ptr [bp+0Ch]	;@0AA2C
-	db	9Ah	; call far ptr PM_0B384	;@0AA2F
+	call	far ptr PM_0B384	;@0AA2F
 Y0A780	ends
 
-Y0AA30	segment para public 'CODE'
-	assume	cs:Y0AA30
-	db	4, 0, 0DFh, 2, 0C4h, 5Eh, 6, 8Eh, 1Eh, 12h, 0, 0BAh, 80h, 0, 0B4h	;@0AA30
-	db	4Bh, 8Ah, 46h, 0Ah, 0CDh, 21h, 0BAh, 87h, 0Bh, 8Eh, 0DAh, 0FAh
-	db	8Eh, 16h, 66h, 8Dh, 8Bh, 26h, 68h, 8Dh, 0FBh, 8Bh, 0ECh, 73h, 8
-	db	0A3h, 0, 0, 0B8h, 0FFh, 0FFh, 0EBh, 10h, 80h, 7Eh, 0Ah, 0, 75h
-	db	6, 0B4h, 4Dh, 0CDh, 21h, 0EBh, 4, 33h, 0C0h, 0EBh, 0, 5Dh, 0CAh
-	db	0Ah, 0
+Y0AA30	segment byte public 'CODE'
+	assume	cs:C0AA30
+	db	0C4h, 5Eh, 6, 8Eh, 1Eh, 12h, 0, 0BAh, 80h, 0, 0B4h, 4Bh, 8Ah, 46h	;@0AA34
+	db	0Ah, 0CDh, 21h, 0BAh, 87h, 0Bh, 8Eh, 0DAh, 0FAh, 8Eh, 16h, 66h
+	db	8Dh, 8Bh, 26h, 68h, 8Dh, 0FBh, 8Bh, 0ECh, 73h, 8, 0A3h, 0, 0, 0B8h
+	db	0FFh, 0FFh, 0EBh, 10h, 80h, 7Eh, 0Ah, 0, 75h, 6, 0B4h, 4Dh, 0CDh
+	db	21h, 0EBh, 4, 33h, 0C0h, 0EBh, 0, 5Dh, 0CAh, 0Ah, 0
 FINDFIRST:	push	bp	;@0AA74
 	mov	bp, sp	;@0AA75
 	mov	ax, 1Ah	;@0AA77
@@ -870,12 +895,11 @@ FINDFIRST:	push	bp	;@0AA74
 	mov	word ptr ds:[0], ax	;@0AA97
 	mov	ax, 0FFFFh	;@0AA9A
 	db	0EBh, 2	; jmp short L0AAA1	;@0AA9D
-@@1:	db	33h	; xor ax, ax	;@0AA9F
+@@1:	xor	ax, ax	;@0AA9F
 Y0AA30	ends
 
-Y0AAA0	segment para public 'CODE'
-	assume	cs:Y0AAA0
-	db	0C0h	;@0AAA0
+Y0AAA0	segment byte public 'CODE'
+	assume	cs:C0AAA0
 L0AAA1:	pop	bp	;@0AAA1
 	retf	0Ah	;@0AAA2
 FINDNEXT:	push	bp	;@0AAA5
@@ -897,13 +921,13 @@ FINDNEXT:	push	bp	;@0AAA5
 @@2:	pop	bp	;@0AACA
 	retf	4	;@0AACB
 RTL_GETDATE:	push	bp	;@0AACE
-	db	8Bh	; mov bp, sp	;@0AACF
+	mov	bp, sp	;@0AACF
 Y0AAA0	ends
 
-Y0AAD0	segment para public 'CODE'
-	assume	cs:Y0AAD0
-	db	0ECh, 0B4h, 2Ah, 0CDh, 21h, 0C4h, 5Eh, 6, 26h, 89h, 0Fh, 26h, 89h	;@0AAD0
-	db	57h, 2, 5Dh, 0CAh, 4, 0
+Y0AAD0	segment byte public 'CODE'
+	assume	cs:C0AAD0
+	db	0B4h, 2Ah, 0CDh, 21h, 0C4h, 5Eh, 6, 26h, 89h, 0Fh, 26h, 89h, 57h	;@0AAD1
+	db	2, 5Dh, 0CAh, 4, 0
 RTL_GETTIME:	push	bp	;@0AAE3
 	mov	bp, sp	;@0AAE4
 	mov	ah, 2Ch	;@0AAE6
@@ -912,8 +936,8 @@ RTL_GETTIME:	push	bp	;@0AAE3
 	mov	word ptr es:[bx], cx	;@0AAED
 Y0AAD0	ends
 
-Y0AAF0	segment para public 'CODE'
-	assume	cs:Y0AAF0
+Y0AAF0	segment byte public 'CODE'
+	assume	cs:C0AAF0
 	db	26h, 89h, 57h, 2, 5Dh, 0CAh, 4, 0	;@0AAF0
 RTL_GETENV:	push	bp	;@0AAF8
 	mov	bp, sp	;@0AAF9

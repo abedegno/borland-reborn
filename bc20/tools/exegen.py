@@ -9,7 +9,7 @@ or field sizes: 2 a dw, 1 a db), as in an overlay stub; NORETURN, routines a cal
 back from; SWITCHES, to follow BCC's switch tables; TRACE_ONLY, to decode only what is traced;
 CSGROUP, segments that run with CS at one base; SELECTORS, selector -> base for far calls without relocations; DERIVED_NAMES, to name an address
 label inside a named routine after it."""
-import capstone, sys, struct, re, os, bisect
+import capstone, sys, struct, re, os, bisect, json
 from capstone import x86
 spec = {'SPEC_DIR': os.path.dirname(os.path.abspath(sys.argv[1])), '__file__': os.path.abspath(sys.argv[1])}
 exec(open(sys.argv[1]).read(), spec)
@@ -24,6 +24,9 @@ SEGS = spec['SEGS']            # (name, start, end, kind, decl, frame)
 CSGROUP = spec.get('CSGROUP') or ('', (), 0)
 if CSGROUP[1]:
     CSGROUP = (CSGROUP[0], set(CSGROUP[1]), min(x[1] for x in SEGS if x[0] in CSGROUP[1]))
+# SEGGROUP: {segment: group}: a byte-aligned segment alone in a group runs with CS at the paragraph
+# its first byte is in (TLINK takes a group's frame from its first segment's paragraph)
+SEGGROUP = spec.get('SEGGROUP', {})
 def CSB(seg):
     # the linear address CS points at while the segment's code runs
     return CSGROUP[2] if seg[0] in CSGROUP[1] else seg[5] * 16
@@ -265,6 +268,20 @@ for r in RELOCS:
     if tseg and (r - 2) not in starts and not any(a2 < r < a2 + i2.size for a2, i2 in [(x, traced[x]) for x in range(r - 6, r) if x in traced]):
         t = sv * 16 + o_
         if segof(t) and segof(t)[3] == 'code' and t in starts: want(t); refs.setdefault(containing(t), set()).add(r)
+# BYTE_MODULES (a file name): code segments whose pieces start at a paragraph but whose modules are
+# byte-aligned: an instruction that runs past a piece's start puts that start after it (the bytes
+# belong to the module before). The starts go to the file, and the generator runs again on them.
+if spec.get('BYTE_MODULES'):
+    _bm = spec['BYTE_MODULES']; _old = json.load(open(_bm)) if os.path.exists(_bm) else {}
+    _new = dict(_old)
+    for x in codeseg:
+        b = x[1]
+        e = max([a + traced[a].size for a in range(b - 6, b) if a in traced and a + traced[a].size > b] or [0])
+        if e and e - (x[5] * 16) < 16:
+            _new['%X' % (x[5] * 16)] = '%X' % e
+    if _new != _old:
+        json.dump(_new, open(_bm, 'w'), indent=0, sort_keys=True)
+        sys.stdout.flush(); os.execv(sys.executable, [sys.executable] + sys.argv)
 # locals: a code label referenced only from inside its scope (scopes start at named labels)
 codeitems = {a for a, n, kd, i in items if kd != 'data' and kd != 'bss'}
 SEGSTARTS = {x[1] for x in codeseg}
@@ -324,6 +341,26 @@ if spec.get('DERIVED_NAMES'):
             nm = '%s_%d' % (base, dcnt[base])
             if nm not in taken: break
         lab[a] = nm; taken.add(nm)
+if spec.get('THUNK_NAMES'):
+    # a label whose code is only `call X` and `retf` (a far entry to a near routine) is FAR_X
+    taken = set(lab.values()) | set(NAMES.values())
+    for _pass in range(3):
+        for a in sorted(lab):
+            if not re.match(r'L[0-9A-F]{5}$', lab[a]) or a not in traced: continue
+            # (at most two instructions before the call and one, clc, between it and the retf)
+            seqi = []; x = a
+            while x in traced and len(seqi) < 5:
+                seqi.append(traced[x]); x += traced[x].size
+                if seqi[-1].bytes[0] == 0xCB: break
+            calls = [k for k, i in enumerate(seqi) if i.bytes[0] == 0xE8]
+            if not seqi or seqi[-1].bytes[0] != 0xCB or len(calls) != 1 or calls[0] > 2: continue
+            if any(i.mnemonic not in ('clc',) for i in seqi[calls[0] + 1:-1]): continue
+            i = seqi[calls[0]]; ia = a + sum(j.size for j in seqi[:calls[0]])
+            t = CSB(segof(a)) + (i.operands[0].imm & 0xFFFF)
+            tn = lab.get(t) or NAMES.get(t)
+            if not tn or re.match(r'L[0-9A-F]{5}$', tn): continue
+            nm = 'FAR_' + tn
+            if nm not in taken: lab[a] = nm; taken.add(nm)
 MODS = spec.get('MODULES')     # [(file, [segment names])]
 def modof(a):
     sg = segof(a)
@@ -487,7 +524,7 @@ def emit(segs):
       nm, s0, e0, kind, decl, fr = seg[:6]
       en = seg[6] if len(seg) > 6 else nm
       out.append(''); out.append('%s\t%s' % (en, decl))
-      if kind == 'code': out.append('\tassume\tcs:%s' % (CSGROUP[0] if nm in CSGROUP[1] else en))
+      if kind == 'code': out.append('\tassume\tcs:%s' % (SEGGROUP.get(nm) or (CSGROUP[0] if nm in CSGROUP[1] else en)))
       for a, n, kd, i in items:
           if not (s0 <= a < e0) or a in skip: continue
           if a in COMMENTS: out.append(''); out += ['; ' + l for l in COMMENTS[a].split('\n')]
@@ -594,6 +631,7 @@ else:
         for c in pubs: head.append('\tpublic\t' + lab[c])
         for t in sorted({t for m_, t in EXTUSE if m_ == k}): head.append('\textrn\t%s:far' % EXTERN[t])
         head += spec.get('MODHEAD', {}).get(f, [])
+        head += ['%s\tgroup\t%s' % (SEGGROUP[n], n) for n in MODS[k][1] if n in SEGGROUP]
         head += selector_segments(k)
         for c in exts:
             kd = [it for it in items if it[0] == c][0][2]

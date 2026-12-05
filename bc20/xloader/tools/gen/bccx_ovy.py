@@ -62,13 +62,29 @@ for _k, (_a, _b) in sorted(_ov.items(), key=lambda x: x[1]):
 if _p < _end:
     SEGS.append(('G%05X' % _p, _p, _end, 'data', "segment byte public 'CODE'", _p >> 4))
 SEGS = [(n, lo, hi, k, d.replace("'OVRDATA'", "'CODE'"), f) for n, lo, hi, k, d, f in SEGS]
+# the resident code's pieces start at paragraphs, but bcc's modules are byte-aligned: each piece's
+# real start (past the instruction the module before ends with) comes from the generator
+# (BYTE_MODULES), and each piece is a byte-aligned segment alone in a group, which runs with CS at
+# its paragraph as the extender's descriptor does
+BYTE_MODULES = os.path.join(R, 'build', 'gen', 'bccx_ovy_starts.json')
+_st = {int(k, 16): int(v, 16) for k, v in json.load(open(BYTE_MODULES)).items()} if os.path.exists(BYTE_MODULES) else {}
+SEGGROUP = {}
+_y = [k for k, x in enumerate(SEGS) if x[0].startswith('Y') and x[3] == 'code']
+for _k in _y:
+    n, lo, hi, kd, d, f = SEGS[_k]
+    lo2 = _st.get(f * 16, lo)
+    hi2 = _st.get(hi, hi) if _k + 1 in _y else hi
+    SEGS[_k] = (n, lo2, hi2, kd, "segment byte public 'CODE'", f)
+    SEGGROUP[n] = 'C' + n[1:]
 SEGNAME = {s[5]: s[0] for s in SEGS}
 _names = [s[0] for s in SEGS]
 MODULES = [('M%02d.ASM' % (k // 12), _names[k:k + 12]) for k in range(0, len(_names), 12)]
 ENTRIES += sorted(_oe)
 for _a, (_n, _k) in sorted(_oe.items()):
-    if _n.isidentifier() and _n not in _seen and len(_n) <= 32:
-        NAMES[_a] = _n; _seen.add(_n)
+    if _n.isidentifier() and len(_n) <= 32:
+        if _n in _seen: _n = '%s_O%s' % (_n, _k)       # the same name in another overlay
+        if _n not in _seen:
+            NAMES[_a] = _n; _seen.add(_n)
 
 # follow BCC's switch tables (../../../tools/exegen.py: SWITCHES)
 SWITCHES = True
@@ -90,6 +106,58 @@ _zimg = libscan.load_image(EXE)
 ENTRIES = [a for a in ENTRIES if not 0xE290 <= a < 0x181A0 and _zimg[a:a + 4] != b'\0\0\0\0']
 for _a in [a for a in NAMES if 0xE290 <= a < 0x181A0 or _zimg[a:a + 4] == b'\0\0\0\0']:
     del NAMES[_a]
+
+# and bcc's names (its symbol list) by the shape of their code, for the functions not matched
+import matchstarts as _ms
+_bnames = {}
+for _l in open(os.path.join(R, '..', 'bcc', 'symbols.tsv')):
+    _p = _l.rstrip('\n').split('\t')
+    if len(_p) >= 2 and re.match(r'[0-9A-F]{4}:[0-9A-F]{4}$', _p[1]) and _p[0].isidentifier() and len(_p[0]) <= 32 \
+            and not _isdata(int(_p[1][:4], 16)) and _p[0] not in _dnames:
+        _bnames[int(_p[1][:4], 16) * 16 + int(_p[1][5:], 16)] = _p[0]
+# (every function of bcc's resident code, statics too, from its targets: file offsets past the
+# 1000h-byte header)
+for _f in sorted(glob.glob(os.path.join(R, '..', 'bcc', 'targets', 'CODE_*.tsv'))):
+    _L = open(_f).read().split('\n')
+    _m = re.search(r'base (0x[0-9A-Fa-f]+)', _L[0])
+    for _l in _L[1:]:
+        _p = _l.split('\t')
+        if len(_p) >= 4 and _p[0].isidentifier() and len(_p[0]) <= 32 and _p[0] not in _dnames:
+            _bnames.setdefault(int(_m.group(1), 16) - 0x1000 + int(_p[2], 16), _p[0])
+_bimg = libscan.load_image(EXE)
+for _a, (_nm, _c) in _ms.carry_names_by_shape(_bnames, os.path.join(TC, 'BC20', 'BIN', 'BCC.EXE'), _bimg[:_isz],
+                                               os.path.join(R, 'build', 'gen', 'bccx_shapes.json')).items():
+    if 0xE290 <= _a < 0x181A0: continue
+    ENTRIES.append(_a)
+    if _a not in NAMES and _nm not in set(NAMES.values()):
+        NAMES[_a] = _nm
+
+# and the heap library's names from tlink's link map (tlink links the same heap sources, statics
+# made public), by shape
+_tmap = os.path.join(R, '..', 'tlink', 'build', 'link', 'out', 'TLINK.MAP')
+if os.path.exists(_tmap):
+    _txt = open(_tmap).read()
+    _tn = {int(a, 16) * 16 + int(b, 16): n for a, b, n in
+           re.findall(r'^\s*([0-9A-F]{4}):([0-9A-F]{4})\s+(\S+)', _txt[_txt.index('Publics by Value'):], re.M)
+           if n.isidentifier() and len(n) <= 32}
+    for _a, (_nm, _c) in _ms.carry_names_by_shape(_tn, os.path.join(TC, 'BC20', 'BIN', 'TLINK.EXE'), _bimg[:_isz],
+                                                   os.path.join(R, 'build', 'gen', 'bccx_tlink_shapes.json')).items():
+        if 0xE290 <= _a < 0x181A0: continue
+        ENTRIES.append(_a)
+        if _a not in NAMES and _nm not in set(NAMES.values()):
+            NAMES[_a] = _nm
+
+COMMENTS = dict(globals().get('COMMENTS', {}))
+# and the protected-mode runtime and heap it shares with TLINKX.OVY: that draft's names, by shape
+_tx = os.path.join(R, 'build', 'gen', 'tlinkx_ovy.exe')
+if os.path.exists(_tx):
+    for _a, (_nm, _cm) in _ms.carry_by_shape([os.path.join(R, 'src', 'ovy', 'tlinkx', 'TLINKX.ASM')], _tx, _bimg[:_isz],
+                                             os.path.join(R, 'build', 'gen', 'bccx_tlinkx_shapes.json')).items():
+        if 0xE290 <= _a < 0x181A0 or re.match(r'(PM_|start)', _nm): continue
+        ENTRIES.append(_a)
+        if _a not in NAMES and _nm not in set(NAMES.values()):
+            NAMES[_a] = _nm
+            if _cm: COMMENTS[_a] = _cm
 
 # address labels inside named routines are named after them (exegen DERIVED_NAMES)
 DERIVED_NAMES = True

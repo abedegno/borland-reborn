@@ -1,8 +1,20 @@
 	.286p
 	locals
+C0D920	group	Y0D920
+C0D960	group	Y0D960
+C0D9C0	group	Y0D9C0
+C0D9F0	group	Y0D9F0
+C0DA10	group	Y0DA10
+C0DA40	group	Y0DA40
+C0DA70	group	Y0DA70
+C0DAE0	group	Y0DAE0
+C0DB10	group	Y0DB10
+C0DB80	group	Y0DB80
+C0DBB0	group	Y0DBB0
+C0DBF0	group	Y0DBF0
 
-Y0D920	segment para public 'CODE'
-	assume	cs:Y0D920
+Y0D920	segment byte public 'CODE'
+	assume	cs:C0D920
 	db	10h dup (0)	;@0D920
 LOWER_SWITCHES:	int	3Fh	;@0D930
 	dw	125h	;@0D932
@@ -17,8 +29,8 @@ GENERATE_FUNCTION_CODE:	int	3Fh	;@0D93A
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D920	ends
 
-Y0D960	segment para public 'CODE'
-	assume	cs:Y0D960
+Y0D960	segment byte public 'CODE'
+	assume	cs:C0D960
 EMIT_SWITCH_TABLES:	int	3Fh	;@0D960
 	dw	0BC1h	;@0D962
 	db	0
@@ -58,8 +70,8 @@ DEFINE_LABEL:	int	3Fh	;@0D9BD
 	db	6Ch	;@0D9BF
 Y0D960	ends
 
-Y0D9C0	segment para public 'CODE'
-	assume	cs:Y0D9C0
+Y0D9C0	segment byte public 'CODE'
+	assume	cs:C0D9C0
 	db	2, 0	;@0D9C0
 PUT_CODE_STRING:	int	3Fh	;@0D9C2
 	dw	0C4Ch	;@0D9C4
@@ -80,14 +92,14 @@ PUT_FAR_STRING:	int	3Fh	;@0D9D6
 	db	1, 0, 0, 0
 Y0D9C0	ends
 
-Y0D9F0	segment para public 'CODE'
-	assume	cs:Y0D9F0
+Y0D9F0	segment byte public 'CODE'
+	assume	cs:C0D9F0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0D9F0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0D9F0	ends
 
-Y0DA10	segment para public 'CODE'
-	assume	cs:Y0DA10
+Y0DA10	segment byte public 'CODE'
+	assume	cs:C0DA10
 	db	0CDh, 3Fh, 0, 0, 0D0h, 20h, 5, 0, 6Dh, 10h, 0, 0, 0Dh, 0, 0, 0	;@0DA10
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 BYTE_REGISTERS_MASK:	int	3Fh	;@0DA30
@@ -99,12 +111,12 @@ IS_MARKED_MEM_OPERAND:	int	3Fh	;@0DA35
 SIMPLIFY_ZERO_CONST_INSNS:	int	3Fh	;@0DA3A
 	dw	0	;@0DA3C
 	db	0
-RESERVE_ALL_REGISTERS:	db	0CDh	; int 3Fh	;@0DA3F
+RESERVE_ALL_REGISTERS:	int	3Fh	;@0DA3F
 Y0DA10	ends
 
-Y0DA40	segment para public 'CODE'
-	assume	cs:Y0DA40
-	db	3Fh, 3Eh, 2, 0	;@0DA40
+Y0DA40	segment byte public 'CODE'
+	assume	cs:C0DA40
+	db	3Eh, 2, 0	;@0DA41
 RESTORE_RESERVED_REGISTERS:	int	3Fh	;@0DA44
 	dw	253h	;@0DA46
 	db	0
@@ -133,8 +145,8 @@ ALL_REGISTERS_MASK:	int	3Fh	;@0DA6C
 	db	0A7h, 2	;@0DA6E
 Y0DA40	ends
 
-Y0DA70	segment para public 'CODE'
-	assume	cs:Y0DA70
+Y0DA70	segment byte public 'CODE'
+	assume	cs:C0DA70
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0	;@0DA70
 	db	50h, 31h, 5, 0, 34h, 5, 0Ah, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -156,18 +168,18 @@ GET_ASSIGNED_REGISTER:	int	3Fh	;@0DAD5
 HIGH_BIT_INDEX:	int	3Fh	;@0DADA
 	dw	1596h	;@0DADC
 	db	0
-	db	0CDh	; int 3Fh	;@0DADF
+	int	3Fh	;@0DADF
 Y0DA70	ends
 
-Y0DAE0	segment para public 'CODE'
-	assume	cs:Y0DAE0
-	db	3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0	;@0DAE0
-	db	0, 0F0h, 4Ch, 5, 0, 0Ah, 0Ah, 6Ch, 0, 14h, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0DAE0	segment byte public 'CODE'
+	assume	cs:C0DAE0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0F0h	;@0DAE1
+	db	4Ch, 5, 0, 0Ah, 0Ah, 6Ch, 0, 14h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0DAE0	ends
 
-Y0DB10	segment para public 'CODE'
-	assume	cs:Y0DB10
+Y0DB10	segment byte public 'CODE'
+	assume	cs:C0DB10
 EMIT_SAVED_REG_PUSHES:	int	3Fh	;@0DB10
 	dw	990h	;@0DB12
 	db	0
@@ -231,8 +243,8 @@ FLOAT_TEMP_NODE:	int	3Fh	;@0DB6F
 	db	0Ch dup (0)	;@0DB74
 Y0DB10	ends
 
-Y0DB80	segment para public 'CODE'
-	assume	cs:Y0DB80
+Y0DB80	segment byte public 'CODE'
+	assume	cs:C0DB80
 	db	0CDh, 3Fh, 0, 0, 70h, 57h, 5, 0, 0B5h, 11h, 10h, 1, 6, 0, 0, 0	;@0DB80
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 EMIT_PROLOGUE:	int	3Fh	;@0DBA0
@@ -244,12 +256,12 @@ EMIT_EPILOGUE:	int	3Fh	;@0DBA5
 ASSIGN_PARAM_OFFSETS:	int	3Fh	;@0DBAA
 	dw	0F0Fh	;@0DBAC
 	db	0
-ASSIGN_LOCAL_OFFSETS:	db	0CDh	; int 3Fh	;@0DBAF
+ASSIGN_LOCAL_OFFSETS:	int	3Fh	;@0DBAF
 Y0DB80	ends
 
-Y0DBB0	segment para public 'CODE'
-	assume	cs:Y0DBB0
-	db	3Fh, 63h, 0Dh, 0	;@0DBB0
+Y0DBB0	segment byte public 'CODE'
+	assume	cs:C0DBB0
+	db	63h, 0Dh, 0	;@0DBB1
 CLEAR_VARIABLE_TABLE:	int	3Fh	;@0DBB4
 	dw	0D4Dh	;@0DBB6
 	db	0
@@ -267,14 +279,14 @@ CLONE_NODE_KEEP_SERIAL:	int	3Fh	;@0DBE5
 CLONE_NODE_NEW_SERIAL:	int	3Fh	;@0DBEA
 	dw	0C5h	;@0DBEC
 	db	0
-	db	0CDh	; int 3Fh	;@0DBEF
+	int	3Fh	;@0DBEF
 Y0DBB0	ends
 
-Y0DBF0	segment para public 'CODE'
-	assume	cs:Y0DBF0
-	db	3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0	;@0DBF0
-	db	0, 0D0h, 6Bh, 5, 0, 0F3h, 9, 10h, 0, 0Dh, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+Y0DBF0	segment byte public 'CODE'
+	assume	cs:C0DBF0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0D0h	;@0DBF1
+	db	6Bh, 5, 0, 0F3h, 9, 10h, 0, 0Dh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0
 EMIT_INSN_STACK_REG:	int	3Fh	;@0DC20
 	dw	19h	;@0DC22
 	db	0
