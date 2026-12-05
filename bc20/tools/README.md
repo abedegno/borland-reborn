@@ -62,7 +62,10 @@ each one and checks it is one of these (it exits 1 on anything else):
 | size prefix before REP | `66 F3 AB` | `F3 66 AB` |
 | a jump whose address is patched at run time | `EA` or `E9` and data words | (no instruction has no operand) |
 
-The TASM column is TASM 2.51's own listing for each instruction. Everything else TASM can write
+The TASM column is TASM 2.51's own listing for each instruction, the same in its default, QUIRKS
+and MASM51 modes; an operand defined later in the file does not help either (TASM's single pass
+back-patches it into the short form and pads with NOP: `83 4D 0A 08 90`, `EB 02 90`). There is
+no TASM syntax for these encodings. Everything else TASM can write
 is written as an instruction, with these generator rules behind it (exegen.py): `assume ds:` for a
 segment's own variables; a near extern for a routine a module also calls near; the padding NOP of
 a forward jump taken off the data after it; LEA of a direct address under `nosmart`; 32-bit
