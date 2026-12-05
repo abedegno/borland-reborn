@@ -43,9 +43,9 @@ DGROUP	group	DATA,BSS
 	extrn	L000E5:near
 	extrn	SYMBOL_MASK:near
 	extrn	SYMBOL_WIDTH:near
-	extrn	L00263:near
-	extrn	L0026A:near
-	extrn	L00271:near
+	extrn	MARK_PUBLICDLL:near
+	extrn	MARK_PUBLIC:near
+	extrn	MARK_REFERENCED:near
 	extrn	L00279:near
 	extrn	L0028D:near
 	extrn	L002A1:near
@@ -58,7 +58,7 @@ DGROUP	group	DATA,BSS
 	extrn	FIND_OR_ADD_SYMBOL:near
 	extrn	LOAD_KEYWORDS:near
 	extrn	FIND_KEYWORDS:near
-	extrn	L00494:near
+	extrn	SET_SYMBOL_NUMBER:near
 	extrn	SYMBOL_NAME:near
 	extrn	SYMBOL_KIND:near
 	extrn	L004D3:near
@@ -74,8 +74,8 @@ DGROUP	group	DATA,BSS
 	extrn	NAME_SYMBOL:near
 	extrn	L006C2:near
 	extrn	L006CE:near
-	extrn	L006DE:near
-	extrn	L006E5:near
+	extrn	MARK_SEGMENT_USED:near
+	extrn	SEGMENT_USED:near
 	extrn	L006EC:near
 	extrn	L006F5:near
 	extrn	L00713:near
@@ -92,7 +92,7 @@ DGROUP	group	DATA,BSS
 	extrn	L008AD:near
 	extrn	L008C4:near
 	extrn	CHECK_MACRO_NAME:near
-	extrn	L00905:near
+	extrn	NEW_REPEAT_BLOCK:near
 	extrn	FREE_PARAGRAPH:near
 	extrn	DEFINE_MACRO_SYMBOL:near
 	extrn	DEFINE_MACRO_SYMBOL_2:near
@@ -149,7 +149,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0199D:near
 	extrn	TOKENS_RESET:near
 	extrn	MAKE_NUMBERED_NAME:near
-	extrn	L01BE5:near
+	extrn	REST_OF_LINE:near
 	extrn	L01C23:near
 	extrn	TEXT_ARGUMENT:near
 	extrn	L01D39:near
@@ -390,7 +390,7 @@ L03493:	test	byte ptr ds:[38D7h], 3	;@03493
 @@L034D7:	ret	;@034D7
 @@L034D8:	test	byte ptr ds:[38D7h], 2	;@034D8
 	jne	@@L034D7	;@034DD
-	call	L00494	;@034DF
+	call	SET_SYMBOL_NUMBER	;@034DF
 	push	si	;@034E2
 	mov	si, ax	;@034E3
 	push	dx	;@034E5
@@ -406,7 +406,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 @@3:	ret	;@03502
 @@4:	test	byte ptr ds:[38D7h], 2	;@03503
 	jne	@@3	;@03508
-	call	L00494	;@0350A
+	call	SET_SYMBOL_NUMBER	;@0350A
 	mov	cx, word ptr ds:[5162h]	;@0350D
 	jcxz	@@3	;@03511
 	push	si	;@03513
@@ -454,7 +454,7 @@ L03558:	test	byte ptr ds:[38D7h], 10h	;@03558
 @@3:	ret	;@03572
 @@4:	test	byte ptr ds:[38D7h], 2	;@03573
 	jne	@@3	;@03578
-	call	L00494	;@0357A
+	call	SET_SYMBOL_NUMBER	;@0357A
 	push	si	;@0357D
 	mov	si, ax	;@0357E
 	push	dx	;@03580
@@ -627,7 +627,7 @@ FLUSH_EMITTED:	mov	cx, word ptr ds:[504Eh]	;@036D2
 	test	byte ptr ds:[38D7h], 1	;@036F2
 	jne	ADVANCE_LOCATION	;@036F7
 @@1:	mov	es, word ptr ds:[5162h]	;@036F9
-	call	L006DE	;@036FD
+	call	MARK_SEGMENT_USED	;@036FD
 	test	word ptr ds:[38C4h], 8	;@03700
 	jne	L03747	;@03706
 ; STORE_EMITTED: give the line's code bytes (5050h, [504Eh] of them) to the segment's data at
@@ -6403,7 +6403,7 @@ MAKE_PUBLICDLL:	test	word ptr ds:[5160h], 1000h	;@07467
 	mov	dx, bx	;@074AE
 	jmp	L07533	;@074B0
 @@4:	mov	es, bx	;@074B3
-	call	L00263	;@074B5
+	call	MARK_PUBLICDLL	;@074B5
 	xor	al, al	;@074B8
 @@5:	ret	;@074BA
 MAKE_PUBLIC:	test	word ptr ds:[5160h], 1000h	;@074BB
@@ -6447,7 +6447,7 @@ L074F9:	test	al, 20h	;@074F9
 	mov	dx, bx	;@0751E
 	jmp	short L0752A	;@07520
 @@3:	mov	es, bx	;@07522
-	call	L0026A	;@07524
+	call	MARK_PUBLIC	;@07524
 	xor	al, al	;@07527
 @@4:	ret	;@07529
 L0752A:	call	L07545	;@0752A
@@ -10962,7 +10962,7 @@ NOTE_FIXUP:	test	byte ptr es:[4], 4	;@0A582
 	jne	@@3	;@0A5B6
 @@5:	push	es	;@0A5B8
 	mov	es, word ptr es:[26h]	;@0A5B9
-	call	L00271	;@0A5BE
+	call	MARK_REFERENCED	;@0A5BE
 	pop	es	;@0A5C1
 	jmp	@@3	;@0A5C2
 ; SIZE_FROM_TYPE: the size code for the type AX (the table at 1CABh).
@@ -14487,7 +14487,7 @@ PAGE_SIZE:	call	PARSE_OPERAND	;@0C5E4
 DIR_TITLE:	call	DIRECTIVE_START_MACRO	;@0C617
 	jne	ERROR_NEED_QUOTED_RET	;@0C61A
 	call	RESTART_STATEMENT	;@0C61C
-	call	L01BE5	;@0C61F
+	call	REST_OF_LINE	;@0C61F
 	je	TITLE_TEXT	;@0C622
 	xor	cx, cx	;@0C624
 	jmp	short TITLE_TEXT	;@0C626
@@ -14527,7 +14527,7 @@ ERROR_NEED_QUOTED_RET:	ret	;@0C665
 DIR_SUBTTL:	db	0E8h, 3Fh, 32h	; call DIRECTIVE_START_LIST	;@0C666
 	jne	ERROR_NEED_QUOTED_RET	;@0C669
 	db	0E8h, 0E8h, 31h	; call RESTART_STATEMENT	;@0C66B
-	call	L01BE5	;@0C66E
+	call	REST_OF_LINE	;@0C66E
 	je	SUBTITLE_TEXT	;@0C671
 	xor	cx, cx	;@0C673
 	jmp	short SUBTITLE_TEXT	;@0C675
@@ -15531,7 +15531,7 @@ DIR_NOLOCALS:	call	DIRECTIVE_START	;@0D0C3
 DIR_PCT_OUT:	call	DIRECTIVE_START	;@0D0D1
 	jne	@@1	;@0D0D4
 	call	RESTART_STATEMENT	;@0D0D6
-	call	L01BE5	;@0D0D9
+	call	REST_OF_LINE	;@0D0D9
 	jmp	short OUT_TEXT	;@0D0DC
 @@1:	ret	;@0D0DE
 ; DIR_DISPLAY: the DISPLAY directive.
@@ -15670,7 +15670,7 @@ L0D1FF:	jne	@@1	;@0D1FF
 	test	ax, cx	;@0D208
 	je	L0D1EA	;@0D20A
 	mov	es, word ptr ds:[5162h]	;@0D20C
-	call	L006E5	;@0D210
+	call	SEGMENT_USED	;@0D210
 	jne	@@4	;@0D213
 	test	byte ptr ds:[38D7h], 0Bh	;@0D215
 	jne	@@3	;@0D21A
@@ -16799,7 +16799,7 @@ GLOBAL_ITEM:	call	L0EDD5	;@0DC46
 	mov	cx, 908Ah	;@0DCE3
 	call	ERROR_REPORT	;@0DCE6
 @@9:	mov	es, word ptr ds:[56C6h]	;@0DCE9
-	call	L0026A	;@0DCED
+	call	MARK_PUBLIC	;@0DCED
 @@10:	xor	al, al	;@0DCF0
 	ret	;@0DCF2
 @@11:	mov	di, word ptr ds:[56C6h]	;@0DCF3
@@ -16926,7 +16926,7 @@ DIR_PURGE:	db	0E8h, 16h, 1Bh	; call DIRECTIVE_START	;@0DDBE
 @@8:	ret	;@0DE09
 ; DIR_PCT: the % directive.
 DIR_PCT:	db	0E8h, 49h, 1Ah	; call RESTART_STATEMENT	;@0DE0A
-	call	L00905	;@0DE0D
+	call	NEW_REPEAT_BLOCK	;@0DE0D
 	call	TOKEN_POSITION	;@0DE10
 	push	cx	;@0DE13
 	call	NEXT_TOKEN_RAW_8	;@0DE14
@@ -16953,7 +16953,7 @@ DIR_REPT:	call	DIRECTIVE_START	;@0DE28
 	mov	word ptr ds:[56F0h], ax	;@0DE46
 	mov	word ptr ds:[56F2h], cx	;@0DE49
 	call	END_OF_STATEMENT	;@0DE4D
-	call	L00905	;@0DE50
+	call	NEW_REPEAT_BLOCK	;@0DE50
 	mov	word ptr ds:[56BCh], es	;@0DE53
 	call	L0DF9C	;@0DE57
 	mov	bx, word ptr ds:[56F0h]	;@0DE5A
@@ -16967,7 +16967,7 @@ DIR_REPT:	call	DIRECTIVE_START	;@0DE28
 ; DIR_IRP: the IRP directive.
 DIR_IRP:	call	DIRECTIVE_START	;@0DE76
 	jne	@@4	;@0DE79
-	call	L00905	;@0DE7B
+	call	NEW_REPEAT_BLOCK	;@0DE7B
 	mov	word ptr ds:[56BCh], es	;@0DE7E
 	call	NEXT_TOKEN_RAW	;@0DE82
 	jne	@@3	;@0DE85
@@ -16999,7 +16999,7 @@ DIR_IRP:	call	DIRECTIVE_START	;@0DE76
 ; DIR_IRPC: the IRPC directive.
 DIR_IRPC:	call	DIRECTIVE_START	;@0DED0
 	jne	@@4	;@0DED3
-	call	L00905	;@0DED5
+	call	NEW_REPEAT_BLOCK	;@0DED5
 	mov	word ptr ds:[56BCh], es	;@0DED8
 	call	NEXT_TOKEN_RAW	;@0DEDC
 	jne	@@3	;@0DEDF
@@ -17577,7 +17577,7 @@ NAMED_EQU:	call	DIRECTIVE_START	;@0E410
 	jne	@@L0E4A8	;@0E49D
 	mov	ax, word ptr ds:[56BEh]	;@0E49F
 	call	RESTART_LINE	;@0E4A2
-@@L0E4A5:	call	L01BE5	;@0E4A5
+@@L0E4A5:	call	REST_OF_LINE	;@0E4A5
 @@L0E4A8:	call	LIST_EQUATE_2	;@0E4A8
 	jmp	TOKENIZE_TEXT	;@0E4AB
 NAMED_EQUALS:	call	DIRECTIVE_START	;@0E4AE

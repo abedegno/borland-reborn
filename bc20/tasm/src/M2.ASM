@@ -58,15 +58,15 @@ DGROUP	group	DATA,BSS
 	public	L10BAA
 	public	SYMBOLS_INIT
 	extrn	FAR_SYMBOL_NAME:far
-	extrn	L00042:far
-	extrn	L00046:far
+	extrn	FAR_SYMBOL_NAME_TEXT:far
+	extrn	FAR_SYMBOL_KIND:far
 	extrn	L0004A:far
 	extrn	L0004E:far
 	extrn	L00052:far
 	extrn	L00056:far
 	extrn	L0005A:far
 	extrn	L0005E:far
-	extrn	L00066:far
+	extrn	FAR_SEGMENT_FIELDS:far
 	extrn	FAR_SEGMENT_LOCATION:far
 	extrn	L0006E:far
 	extrn	L00072:far
@@ -1687,7 +1687,7 @@ L108B8:	mov	si, 8Eh	;@108B8
 L108C1:	cmp	ax, word ptr ds:[5862h]	; ".TYPE"	;@108C1
 	je	@@2	;@108C5
 	mov	bx, ax	;@108C7
-	call	far ptr L00046	;@108C9
+	call	far ptr FAR_SYMBOL_KIND	;@108C9
 	and	al, 3Fh	;@108CE
 	je	@@2	;@108D0
 	test	al, 20h	;@108D2
@@ -1765,7 +1765,7 @@ LIST_SYMBOLS:	call	L108B8	;@1093E
 	mov	word ptr ds:[3990h], cx	;@1098E
 	mov	ax, word ptr es:[8]	;@10992
 	mov	word ptr ds:[3982h], ax	;@10996
-	call	far ptr L00046	;@10999
+	call	far ptr FAR_SYMBOL_KIND	;@10999
 	mov	word ptr ds:[3986h], di	;@1099E
 	mov	byte ptr ds:[3996h], al	;@109A2
 	test	al, 20h	;@109A5
@@ -1831,7 +1831,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	cmp	al, 6	;@10A4A
 	je	@@1	;@10A4C
 	mov	es, word ptr ds:[3982h]	;@10A4E
-	call	far ptr L00066	;@10A52
+	call	far ptr FAR_SEGMENT_FIELDS	;@10A52
 	or	bx, bx	;@10A57
 	jne	@@2	;@10A59
 	mov	es, word ptr ds:[3982h]	;@10A5B
@@ -1852,7 +1852,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	ax, word ptr es:[8]	;@10A87
 	mov	word ptr ds:[3982h], ax	;@10A8B
 	push	es	;@10A8E
-	call	far ptr L00046	;@10A8F
+	call	far ptr FAR_SYMBOL_KIND	;@10A8F
 	pop	es	;@10A94
 	test	al, 20h	;@10A95
 	jne	@@5	;@10A97
@@ -1863,7 +1863,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	jmp	@@4	;@10AA4
 @@6:	push	es	;@10AA6
 	mov	es, word ptr ds:[3982h]	;@10AA7
-	call	far ptr L00066	;@10AAB
+	call	far ptr FAR_SEGMENT_FIELDS	;@10AAB
 	cmp	bx, word ptr ds:[3984h]	;@10AB0
 	jne	@@7	;@10AB4
 	mov	es, word ptr ds:[3982h]	;@10AB6
@@ -1879,7 +1879,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 @@9:	call	far ptr FAR_SEGMENT_LOCATION	;@10ACC
 	mov	word ptr ds:[3976h], ax	;@10AD1
 	mov	word ptr ds:[3978h], dx	;@10AD4
-	call	far ptr L00066	;@10AD8
+	call	far ptr FAR_SEGMENT_FIELDS	;@10AD8
 	mov	word ptr ds:[398Ah], cx	;@10ADD
 	push	di	;@10AE1
 	push	ax	;@10AE2
@@ -1982,7 +1982,7 @@ L10BDA:	mov	es, cx	;@10BDA
 	jne	@@3	;@10BF0
 @@2:	mov	ax, word ptr es:[8]	;@10BF2
 	mov	word ptr ds:[3982h], ax	;@10BF6
-	call	far ptr L00046	;@10BF9
+	call	far ptr FAR_SYMBOL_KIND	;@10BF9
 	mov	byte ptr ds:[3996h], al	;@10BFE
 	test	al, 20h	;@10C01
 	jne	@@4	;@10C03
@@ -2106,7 +2106,7 @@ SYMTAB_NAME:	push	es	;@10CEB
 	mov	es, ax	;@10D14
 	push	bx	;@10D16
 	push	dx	;@10D17
-	call	far ptr L00042	;@10D18
+	call	far ptr FAR_SYMBOL_NAME_TEXT	;@10D18
 	pop	dx	;@10D1D
 	pop	bx	;@10D1E
 	mov	ax, es	;@10D1F
@@ -2416,7 +2416,7 @@ L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
 	push	ax	;@11024
 	push	es	;@11025
 	push	di	;@11026
-	call	far ptr L00046	;@11027
+	call	far ptr FAR_SYMBOL_KIND	;@11027
 	pop	di	;@1102C
 	pop	es	;@1102D
 	test	al, 80h	;@1102E
@@ -2439,7 +2439,7 @@ L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
 	mov	si, di	;@11050
 	pop	ax	;@11052
 	mov	es, ax	;@11053
-	call	far ptr L00042	;@11055
+	call	far ptr FAR_SYMBOL_NAME_TEXT	;@11055
 	xchg	si, di	;@1105A
 	push	ds	;@1105C
 	push	es	;@1105D

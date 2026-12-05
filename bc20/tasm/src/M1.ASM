@@ -9,15 +9,15 @@ BSS	ends
 DGROUP	group	DATA,BSS
 	public	L00000
 	public	FAR_SYMBOL_NAME
-	public	L00042
-	public	L00046
+	public	FAR_SYMBOL_NAME_TEXT
+	public	FAR_SYMBOL_KIND
 	public	L0004A
 	public	L0004E
 	public	L00052
 	public	L00056
 	public	L0005A
 	public	L0005E
-	public	L00066
+	public	FAR_SEGMENT_FIELDS
 	public	FAR_SEGMENT_LOCATION
 	public	L0006E
 	public	L00072
@@ -30,7 +30,7 @@ DGROUP	group	DATA,BSS
 	public	EXPAND_MESSAGE
 	extrn	FATAL_FILE_ERROR:near
 	extrn	SYMBOL_NAME:near
-	extrn	L004AE:near
+	extrn	SYMBOL_NAME_TEXT:near
 	extrn	SYMBOL_KIND:near
 	extrn	L00E05:near
 	extrn	L00E38:near
@@ -70,7 +70,9 @@ CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 L00000:	call	far ptr L14BEF	;@00000
 	ret	;@00005
-L00006:	mov	word ptr ds:[38BAh], sp	;@00006
+; FAR_HEAP_INIT, FAR_ASSEMBLE, FAR_ADD_INCLUDE_PATH, FAR_ASSEMBLE_LINE: far entries for M1's start-up
+; code (each keeps the stack at [38BAh] for a fatal error's return).
+FAR_HEAP_INIT:	mov	word ptr ds:[38BAh], sp	;@00006
 	call	far ptr HEAP_INIT	;@0000A
 	clc	;@0000F
 	retf	;@00010
@@ -78,15 +80,15 @@ FAR_ASSEMBLE_INIT:	mov	word ptr ds:[38BAh], sp	;@00011
 	call	ASSEMBLE_INIT	;@00015
 	clc	;@00018
 	retf	;@00019
-L0001A:	mov	word ptr ds:[38BAh], sp	;@0001A
+FAR_ASSEMBLE:	mov	word ptr ds:[38BAh], sp	;@0001A
 	call	ASSEMBLE	;@0001E
 	clc	;@00021
 	retf	;@00022
-L00023:	mov	word ptr ds:[38BAh], sp	;@00023
+FAR_ADD_INCLUDE_PATH:	mov	word ptr ds:[38BAh], sp	;@00023
 	call	ADD_INCLUDE_PATH_DX	;@00027
 	clc	;@0002A
 	retf	;@0002B
-L0002C:	mov	word ptr ds:[38BAh], sp	;@0002C
+FAR_ASSEMBLE_LINE:	mov	word ptr ds:[38BAh], sp	;@0002C
 	call	ASSEMBLE_LINE	;@00030
 	clc	;@00033
 	retf	;@00034
@@ -101,9 +103,10 @@ FAR_FREE_ALL_POOLS:	call	FREE_ALL_POOLS	;@00039
 ; and RETF) for the other code segments; the far entries at 00006h-0007Eh are all of this kind.
 FAR_SYMBOL_NAME:	call	SYMBOL_NAME	;@0003E
 	retf	;@00041
-L00042:	call	L004AE	;@00042
+; FAR_SYMBOL_NAME_TEXT, FAR_SYMBOL_KIND, FAR_SEGMENT_FIELDS: far entries for the listing code.
+FAR_SYMBOL_NAME_TEXT:	call	SYMBOL_NAME_TEXT	;@00042
 	retf	;@00045
-L00046:	call	SYMBOL_KIND	;@00046
+FAR_SYMBOL_KIND:	call	SYMBOL_KIND	;@00046
 	retf	;@00049
 L0004A:	call	L01282	;@0004A
 	retf	;@0004D
@@ -119,7 +122,7 @@ L0005E:	call	L016B5	;@0005E
 	retf	;@00061
 	call	L0150E	;@00062
 	retf	;@00065
-L00066:	call	SEGMENT_FIELDS	;@00066
+FAR_SEGMENT_FIELDS:	call	SEGMENT_FIELDS	;@00066
 	retf	;@00069
 ; FAR_SEGMENT_LOCATION: a far entry (call and RETF) to SEGMENT_LOCATION.
 FAR_SEGMENT_LOCATION:	call	SEGMENT_LOCATION	;@0006A
@@ -322,7 +325,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	mov	ax, word ptr ds:[36EAh]	;@14652
 	mov	cx, word ptr ds:[36ECh]	;@14655
 	mov	dx, word ptr es:[di+8]	;@14659
-	call	far ptr L00006	;@1465D
+	call	far ptr FAR_HEAP_INIT	;@1465D
 	jae	@@6	;@14662
 	pop	si	;@14664
 	pop	es	;@14665
@@ -433,11 +436,11 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	cmp	al, 1	;@1475D
 	je	@@13	;@1475F
 	mov	byte ptr ds:[3709h], 49h	;@14761
-	call	far ptr L00023	;@14766
+	call	far ptr FAR_ADD_INCLUDE_PATH	;@14766
 	jmp	short @@14	;@1476B
 @@13:	mov	byte ptr ds:[3709h], 44h	;@1476D
 	mov	di, dx	;@14772
-	call	far ptr L0002C	;@14774
+	call	far ptr FAR_ASSEMBLE_LINE	;@14774
 @@14:	pop	si	;@14779
 	pop	di	;@1477A
 	pop	es	;@1477B
@@ -475,7 +478,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	jne	@@16	;@147D1
 	mov	byte ptr [di], 0	;@147D3
 @@16:	mov	cx, 384Dh	;@147D6
-	call	far ptr L0001A	;@147D9
+	call	far ptr FAR_ASSEMBLE	;@147D9
 	jae	@@17	;@147DE
 	mov	byte ptr ds:[36DAh], 1	;@147E0
 	mov	byte ptr ds:[1Eh], 1	;@147E5

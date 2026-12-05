@@ -12,9 +12,9 @@ DGROUP	group	DATA,BSS
 	public	L000E5
 	public	SYMBOL_MASK
 	public	SYMBOL_WIDTH
-	public	L00263
-	public	L0026A
-	public	L00271
+	public	MARK_PUBLICDLL
+	public	MARK_PUBLIC
+	public	MARK_REFERENCED
 	public	L00279
 	public	L0028D
 	public	L002A1
@@ -28,9 +28,9 @@ DGROUP	group	DATA,BSS
 	public	FIND_OR_ADD_SYMBOL
 	public	LOAD_KEYWORDS
 	public	FIND_KEYWORDS
-	public	L00494
+	public	SET_SYMBOL_NUMBER
 	public	SYMBOL_NAME
-	public	L004AE
+	public	SYMBOL_NAME_TEXT
 	public	SYMBOL_KIND
 	public	L004D3
 	public	L004FF
@@ -45,8 +45,8 @@ DGROUP	group	DATA,BSS
 	public	NAME_SYMBOL
 	public	L006C2
 	public	L006CE
-	public	L006DE
-	public	L006E5
+	public	MARK_SEGMENT_USED
+	public	SEGMENT_USED
 	public	L006EC
 	public	L006F5
 	public	L00713
@@ -63,7 +63,7 @@ DGROUP	group	DATA,BSS
 	public	L008AD
 	public	L008C4
 	public	CHECK_MACRO_NAME
-	public	L00905
+	public	NEW_REPEAT_BLOCK
 	public	FREE_PARAGRAPH
 	public	DEFINE_MACRO_SYMBOL
 	public	DEFINE_MACRO_SYMBOL_2
@@ -124,7 +124,7 @@ DGROUP	group	DATA,BSS
 	public	L0199D
 	public	TOKENS_RESET
 	public	MAKE_NUMBERED_NAME
-	public	L01BE5
+	public	REST_OF_LINE
 	public	L01C23
 	public	TEXT_ARGUMENT
 	public	L01D39
@@ -2192,10 +2192,12 @@ SYMBOL_WIDTH:	mov	bl, byte ptr es:[7]	;@00225
 @@3:	xor	bl, bl	;@0025E
 	dec	bl	;@00260
 @@4:	ret	;@00262
-L00263:	or	word ptr es:[8], 4000h	;@00263
-L0026A:	or	byte ptr es:[7], 80h	;@0026A
+MARK_PUBLICDLL:	or	word ptr es:[8], 4000h	;@00263
+; MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED: flag the symbol ES public (+7 bit 7), public for a
+; DLL (+8 bit 14 too), or referenced by a fixup (+8 bit 13).
+MARK_PUBLIC:	or	byte ptr es:[7], 80h	;@0026A
 	ret	;@00270
-L00271:	or	word ptr es:[8], 2000h	;@00271
+MARK_REFERENCED:	or	word ptr es:[8], 2000h	;@00271
 	ret	;@00278
 L00279:	push	si	;@00279
 	call	L002AC	;@0027A
@@ -2436,7 +2438,8 @@ FIND_KEYWORDS:	and	al, 40h	;@00462
 	inc	di	;@00490
 	loop	@@1	;@00491
 	ret	;@00493
-L00494:	and	word ptr es:[8], 0E000h	;@00494
+; SET_SYMBOL_NUMBER: the symbol ES's number in the object module (the low 13 bits of +8) := BX.
+SET_SYMBOL_NUMBER:	and	word ptr es:[8], 0E000h	;@00494
 	or	word ptr es:[8], bx	;@0049B
 	ret	;@004A0
 ; SYMBOL_NAME: the name of the symbol ES: ES:DI its characters, CX its length.
@@ -2444,7 +2447,8 @@ SYMBOL_NAME:	mov	cl, byte ptr es:[6]	;@004A1
 	les	di, dword ptr es:[0]	;@004A6
 	xor	ch, ch	;@004AB
 	ret	;@004AD
-L004AE:	mov	cl, byte ptr es:[9]	;@004AE
+; SYMBOL_NAME_TEXT: the symbol ES's name as stored (its handle +4 made an address, CX its length).
+SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[9]	;@004AE
 	rol	cl, 1	;@004B3
 	and	cx, 1	;@004B5
 	add	cl, byte ptr es:[6]	;@004B8
@@ -2680,9 +2684,10 @@ L006CE:	mov	bp, ds	;@006CE
 	mov	ax, ds	;@006D9
 	mov	ds, bp	;@006DB
 	ret	;@006DD
-L006DE:	mov	byte ptr es:[19h], 1	;@006DE
+; MARK_SEGMENT_USED, SEGMENT_USED: a segment's has-code flag (+19h): set, and tested.
+MARK_SEGMENT_USED:	mov	byte ptr es:[19h], 1	;@006DE
 	ret	;@006E4
-L006E5:	cmp	byte ptr es:[19h], 0	;@006E5
+SEGMENT_USED:	cmp	byte ptr es:[19h], 0	;@006E5
 	ret	;@006EB
 L006EC:	mov	al, byte ptr es:[18h]	;@006EC
 	and	al, 0E0h	;@006F0
@@ -2945,7 +2950,8 @@ CHECK_MACRO_NAME:	mov	bh, byte ptr es:[7]	;@008ED
 @@1:	mov	bh, 9	;@008FD
 	jmp	CHECK_RESERVED_WORD	;@008FF
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00902
-L00905:	call	ALLOC_SYMBOL_DATA	;@00905
+; NEW_REPEAT_BLOCK: a block for a REPT, IRP, IRPC or % expansion: the source place it starts at.
+NEW_REPEAT_BLOCK:	call	ALLOC_SYMBOL_DATA	;@00905
 	mov	es, ax	;@00908
 	mov	ax, word ptr ds:[515Eh]	;@0090A
 	mov	word ptr es:[0], ax	;@0090D
@@ -4572,7 +4578,9 @@ MAKE_NUMBERED_NAME:	mov	di, 3E0Ch	;@01B9D
 	stosb	;@01BE1
 	mov	ah, 0FFh	;@01BE2
 @@3:	ret	;@01BE4
-L01BE5:	push	si	;@01BE5
+; REST_OF_LINE: the rest of the line as text (blanks before and after left off): BX its start,
+; CX its length.
+REST_OF_LINE:	push	si	;@01BE5
 	mov	bx, 742h	;@01BE6
 	mov	si, word ptr ds:[3E0Ah]	;@01BE9
 @@1:	mov	al, byte ptr [si]	;@01BED
