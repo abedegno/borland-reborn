@@ -1,0 +1,190 @@
+# TKERNEL driver: address, name, comment ('|' starts a new comment line)
+A211	FIND_RESIDENT_KERNEL	FIND_RESIDENT_KERNEL: asks INT 2Fh (AX=FBA1h) for a resident kernel; carry clear and|its device handle in BX when one answers with the "AIHB" signature.
+A2AD	IS_KERNEL_INSTALLED	IS_KERNEL_INSTALLED: FIND_RESIDENT_KERNEL, its handle closed.
+A301	FIND_DRIVER_IN_CHAIN	FIND_DRIVER_IN_CHAIN: the DOS device chain searched for the driver's header (its "AI"|"HB" "PU" signature words).
+A34C	HOOK_INT2F	HOOK_INT2F: INT 2Fh's vector saved and pointed at the driver's multiplex handler.
+A374	KERNEL_DEVICE_IOCTL	KERNEL_DEVICE_IOCTL: an IOCTL write to the resident kernel's device.
+A44D	FIND_NUL_DEVICE	FIND_NUL_DEVICE: BX = the NUL device header, found in DOS's list of lists.
+001E5	UNHOOK_INT15	UNHOOK_INT15: INT 15h's vector given back, if it still points at the driver.
+003A7	BIND_KERNEL	BIND_KERNEL: the kernel's entry set up from the bind record ("hb: panic - kernel is not|bound to driver").
+0040E	ENSURE_KERNEL_LOADED	ENSURE_KERNEL_LOADED: the kernel overlay loaded if it is not yet.
+0042E	SEEK_READ_HEADER	SEEK_READ_HEADER: the kernel file sought to DX:BX and its header read ("seek error").
+004CA	FATAL_MESSAGE	FATAL_MESSAGE: the "$"-ended message DX printed, and the program ended.
+004D3	EXE_IMAGE_SIZE	EXE_IMAGE_SIZE: the size of the kernel's load image, from its EXE header.
+007CC	LOAD_KERNEL	LOAD_KERNEL: the kernel file opened and its overlay loaded.
+0084E	READ_EXE_HEADER	READ_EXE_HEADER: the kernel's EXE header read and checked ("MZ").
+008B8	SEEK_KERNEL_IMAGE	SEEK_KERNEL_IMAGE: the file positioned at the kernel image.
+008D7	PROGRAM_PATH	PROGRAM_PATH: AX:BX = the program's own path, after its environment.
+008FD	OPEN_OWN_FILE	OPEN_OWN_FILE: the program's own file opened and its kernel's header read.
+0095B	QUERY_KERNEL_RESIDENT	QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked (AH=2Bh with CX:DX = "AI?A").
+00975	FIND_KERNEL_FILE	FIND_KERNEL_FILE: carry unless the kernel is found in the program's own file.
+00984	OPEN_KERNEL	OPEN_KERNEL: the kernel file opened ("Cannot open kernel").
+009BB	CLOSE_KERNEL	CLOSE_KERNEL: the kernel file closed ("Error closing file").
+00A0E	ERROR_NO_KERNEL	ERROR_NO_KERNEL: "OS/x86: Cannot find operating system kernel".
+00A77	KERNEL_CALL_STUBS	KERNEL_CALL_STUBS: far entries that load the kernel if need be and call its function n (in AX).
+00DC1	SHIFT_RIGHT_32	SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
+00DD0	SHIFT_LEFT_32
+00ED0	DOS_CALL_FAR	DOS_CALL_FAR, DOS_CALL_FAR_2: INT 21h as a far routine.
+00ED3	DOS_CALL_FAR_2
+00EE7	DRIVER_INIT	DRIVER_INIT: the driver's set-up: its data segment, conventional memory taken, the kernel's|areas allocated.
+01690	COPY_FROM_LINEAR	COPY_FROM_LINEAR, COPY_TO_LINEAR: CX bytes copied from (or to) the linear address AX:BX.
+016F0	COPY_TO_LINEAR
+01770	PSP_RESET	PSP_RESET, PSP_SYNC: the active PSP made the driver's own again, or the one DOS has.
+01790	PSP_SYNC
+017D8	BASE_REQUEST	BASE_REQUEST, BASE_REQUEST_REPEAT, BASE_REQUEST_2: a request (function AX) to the base|through the communication area, waited for.
+0181C	BASE_REQUEST_REPEAT
+01883	BASE_REQUEST_2
+01C64	SLOT_ADDRESS	SLOT_ADDRESS, FIND_SLOT_BY_NAME, CLOSE_SLOT_BY_NAME, CLOSE_OWNER_SLOTS, CLOSE_SLOT, OPEN_SLOT,|CALL_SLOT_HANDLER, ALLOC_SLOT: the table of 32 loaded-module slots at 1920h (19h bytes each).
+01C71	FIND_SLOT_BY_NAME
+01CDD	CLOSE_SLOT_BY_NAME
+01CF0	CLOSE_OWNER_SLOTS
+01D17	CLOSE_SLOT
+01E07	OPEN_SLOT
+01F70	CALL_SLOT_HANDLER
+01F94	ALLOC_SLOT
+00132	FILL_KERNEL_INFO	FILL_KERNEL_INFO: the information block at ES:DI filled in for the kernel (its entry segment,|memory sizes, the trace flag).
+01FB8	LOAD_SLOT_FILE	LOAD_SLOT_FILE: a module file opened into a free slot and its 20h-byte header read.
+02111	SEND_DOS_REQUEST	SEND_DOS_REQUEST: a DOS call (registers AX-DI) packed into a request packet (kind 22h) for|the base.
+02181	HOOK_CTRL_C	HOOK_CTRL_C, UNHOOK_CTRL_C: INT 23h pointed at the driver's handler while a request runs, and|given back (with the PSP restored).
+021A8	UNHOOK_CTRL_C
+021BE	SVC_RETURN_1	SVC_RETURN_1: the far service that returns 1.
+021D3	SVC_DATA_AREA	SVC_DATA_AREA: DX:AX = the driver's data area (its segment, offset A1h).
+021EB	SVC_QUEUE_PENDING	SVC_QUEUE_PENDING: 1 when the communication area's queue holds entries (its two indexes differ).
+02214	SVC_DOS_CALL	SVC_DOS_CALL: the far service for a DOS call: the registers from the caller's block, through|SEND_DOS_REQUEST.
+02260	SVC_SET_CALLBACK	SVC_SET_CALLBACK: the far pointer given kept as the callback ([80h]), its flag set when non-zero.
+02292	SVC_GET_MODE	SVC_GET_MODE, SVC_SET_MODE: the driver's mode word (L02290) read, or set.
+022A8	SVC_SET_MODE
+022C1	SVC_VERSION	SVC_VERSION: AX = 200h, the interface version.
+022D6	SVC_PACKET_SIZE	SVC_PACKET_SIZE: the packet size the communication area uses (11Eh, or 182h).
+022FD	SVC_INIT	SVC_INIT: the driver initialised with the caller's argument (DRIVER_INIT); its result kept.
+02329	SVC_EXEC	SVC_EXEC: a program run through the base (request 1Dh), Ctrl-C hooked meanwhile.
+024B0	SVC_READ_BLOCK	SVC_READ_BLOCK: a block of the caller's read from the base's memory.
+024DA	SVC_TERMINATE	SVC_TERMINATE: the current program ended through the base.
+025E2	SVC_FREE_HANDLE	SVC_FREE_HANDLE: a handle given back through the base.
+0262C	SVC_OPEN_SLOT	SVC_OPEN_SLOT, SVC_CLOSE_SLOT: far services over the module slots.
+0266B	SVC_CLOSE_SLOT
+02686	SVC_SET_TARGET	SVC_SET_TARGET: the target for the next transfer ([5Eh]) set.
+026C1	SVC_GET_FIELD	SVC_GET_FIELD, SVC_PUT_FIELD: a word read from, or written to, a handle's block.
+026FC	SVC_PUT_FIELD
+02737	SVC_READ_LINEAR	SVC_READ_LINEAR, SVC_WRITE_LINEAR: a transfer from, or to, linear memory (the paging lock|suspended meanwhile).
+02787	SVC_WRITE_LINEAR
+027D7	SVC_READ_BYTES	SVC_READ_BYTES, SVC_READ_BYTES_2, SVC_WRITE_BYTES, SVC_WRITE_BYTES_2: byte transfers through the|communication area (a zero count means the area's own size).
+02828	SVC_READ_BYTES_2
+02877	SVC_WRITE_BYTES
+0291D	SVC_WRITE_BYTES_2
+029C9	SVC_GET_STATUS	SVC_GET_STATUS, SVC_GET_LAST_ERROR, SVC_GET_FUNCTION: fields of the communication area returned.
+029E3	SVC_GET_LAST_ERROR
+029FF	SVC_GET_FUNCTION
+02A19	SVC_HANDLE_INFO	SVC_HANDLE_INFO: information on a handle, from the base.
+02A41	SVC_SEND_PACKET	SVC_SEND_PACKET: a packet of the caller's sent to the base.
+02A73	SVC_SET_RETRIES	SVC_SET_RETRIES: the retry count set (at least 1).
+02A96	SVC_FILE_OP_0	SVC_FILE_OP_0, SVC_FILE_OP_1, SVC_FILE_OP_2, SVC_FILE_OP_3: file requests (kinds 0-2) on the name|given, through START_FILE_REQUEST.
+02AC1	SVC_FILE_OP_1
+02AFA	SVC_FILE_OP_2
+02B38	SVC_FILE_OP_3
+02B63	START_FILE_REQUEST	START_FILE_REQUEST: a file request packet (kind 8) begun with the name at DS:SI.
+02B98	SVC_SEND_PACKET_JUMP	SVC_SEND_PACKET_JUMP: a far jump on to SVC_SEND_PACKET.
+02B9D	ENVIRONMENT_SIZE	ENVIRONMENT_SIZE: CX = the size in bytes of the program's environment block.
+02BC3	COPY_ENVIRONMENT	COPY_ENVIRONMENT: an environment copied (up to its double zero).
+02BEC	CHECK_HANDLE	CHECK_HANDLE: carry unless the handle AX is valid (always valid when checking is off).
+A2DB	SAVE_DEVICE_LINK	SAVE_DEVICE_LINK: the device header's link at ES:BX saved ([50h]) and pointed at the driver.
+0350A	VECTOR_SAVE_CLEAR	VECTOR_SAVE_CLEAR, VECTOR_SAVE_ONE, VECTOR_RESTORE_ALL, VECTOR_HOOK_ONE, VECTOR_HOOK_ALL: the|interrupt vectors the driver takes over: their save table at 310Ah cleared, one vector saved,|all given back, one hooked (41h, 46h: the hard disk tables), all hooked again.
+03522	VECTOR_SAVE_ONE
+03555	VECTOR_RESTORE_ALL
+035D4	VECTOR_HOOK_ONE
+03624	VECTOR_HOOK_ALL
+03680	QUERY_DESQVIEW	QUERY_DESQVIEW: AX = DESQview's version (INT 21h AX=2B01h, CX:DX "DESQ"), 0 without it.
+03695	VIDEO_BUFFER	VIDEO_BUFFER: ES:DI = the text video buffer (B000h or B800h, or the shadow buffer a|multitasker gives through INT 10h AH=FEh).
+03763	WAIT_FOR_BASE	WAIT_FOR_BASE: the base's answer waited for (AL the kind of wait).
+039A0	FAR_CALL_STUB	FAR_CALL_STUB: a far call patched in at run time, then the request handlers that follow.
+03FF7	CALL_INT7F	CALL_INT7F: INT 7Fh (the kernel's entry), its registers stored back in the caller's block.
+04223	DOS_CALL_TRACKED	DOS_CALL_TRACKED: an INT 21h call with its stack saved (memory allocations, 48h and 49h,|handled apart).
+04382	SEND_PACKET_WAIT	SEND_PACKET_WAIT: a packet sent (its flags noted) and its answer waited for.
+04394	QUEUE_PACKET	QUEUE_PACKET, UNQUEUE_PACKET: a packet's number put in the base's queue (16 entries at 256h),|or the next one taken from the answer queue (268h).
+043FA	UNQUEUE_PACKET
+04437	SELECT_PACKET	SELECT_PACKET: the packet to use (one of two, alternating) for a request of kind AL.
+044C9	FREE_PACKET	FREE_PACKET: a packet given back.
+04501	PACKET_DATA	PACKET_DATA: SI = a packet's data area (its own, or a shared buffer from the table at 4360h).
+04519	PACKET_BUFFER	PACKET_BUFFER: a buffer assigned to the packet.
+04600	PACKET_TABLE_INIT	PACKET_TABLE_INIT: the table of packet buffers set up (15 of D8h bytes from 278h, two more).
+04635	PACKET_TABLE_END	PACKET_TABLE_END: an empty routine, then room for the table.
+04640	PRINT_DECIMAL	PRINT_DECIMAL, PRINT_HEX_WORD, PRINT_CHAR, PRINT_STRING: trace output: CX in decimal or hex,|the character AL, the "$"-ended string DX.
+04677	PRINT_HEX_WORD
+046C2	PRINT_CHAR
+046D3	PRINT_STRING
+047F0	SHL_32	SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL), left or right.
+04801	SHL_32_B
+04814	SHR_32
+04823	SHR_32_B
+04836	LINEAR_TO_SEGMENTED	LINEAR_TO_SEGMENTED: the linear address AX:BX as segment AX, offset BX.
+A7E4	CHECK_VCACHE	CHECK_VCACHE: a disk cache that conflicts with the driver ("Incompatible program loaded -|Vcache").
+048E0	TRACE_MESSAGE	TRACE_MESSAGE: message number n (from the table in S8F6) printed to the trace (with its|arguments).
+04992	LINEAR_TO_BUFFER	LINEAR_TO_BUFFER: a linear address made reachable (through the transfer buffer when it is high).
+049DA	MAP_LINEAR	MAP_LINEAR: the real-mode address of linear memory, or a window onto it.
+04AEF	READ_LINEAR	READ_LINEAR, WRITE_LINEAR: CX bytes from, or to, linear memory.
+04B10	WRITE_LINEAR
+04B40	SEND_SIMPLE_REQUEST	SEND_SIMPLE_REQUEST: a request of kind 1Ah with the code BX, queued.
+04B57	ENTER_PROTECTED	ENTER_PROTECTED, CALL_PROTECTED, PROTECTED_RETURN: a switch to protected mode (A20 enabled, the|stack saved in the communication area) to run the kernel, and the way back.
+04B8F	CALL_PROTECTED
+04BEE	PROTECTED_RETURN
+04C02	PROTECTED_ENTRY	PROTECTED_ENTRY: the kernel entered from real mode (its registers and stack set up).
+04CAF	A20_INIT	A20_INIT, A20_TEST, A20_SET_FLAG, A20_RESTORE, A20_ENABLE, A20_DISABLE, KBC_COMMAND, KBC_WAIT:|the A20 line: its methods chosen (keyboard controller, port 92h, BIOS), tested (the wrap of|0:0 onto FFFF:10), enabled and disabled; the keyboard controller's commands (D1h) and wait.
+04CFE	A20_TEST_LOW
+04D02	A20_TEST_HIGH
+04D06	A20_TEST
+04D28	A20_SET_FLAG
+04D3D	A20_RESTORE
+04D4F	A20_ENABLE
+04E26	A20_DISABLE
+04ECB	KBC_COMMAND
+04F07	KBC_WAIT
+04F13	PIC_REMAP	PIC_REMAP: the interrupt controllers' bases set (BH, BL).
+04F70	HOOK_INT67	HOOK_INT67: INT 67h pointed at the driver's EMS handler (when no other is there).
+04FBC	SWITCH_STACK	SWITCH_STACK: a switch between the real-mode and protected-mode stacks.
+050A0	SHL_32_C	SHL_32_C, SHR_32_C: AX:BX shifted by CL.
+050B3	SHR_32_C
+050D8	BUILD_DESCRIPTORS	BUILD_DESCRIPTORS: the descriptor tables built (the driver's segments, the kernel's).
+051E6	PROTECTED_START	PROTECTED_START: the first code in protected mode (registers cleared, the PIC reset).
+05223	PROTECTED_JUMP	PROTECTED_JUMP: a far jump patched with the kernel's entry.
+05228	DESCRIPTORS_INIT	DESCRIPTORS_INIT: BUILD_DESCRIPTORS, then each segment's descriptor written.
+054E8	MACHINE_INIT	MACHINE_INIT: the machine's data copied in (the system type), its entries set.
+05610	LOAD_GDT	LOAD_GDT: the GDT loaded and the stack switched.
+0562C	SHUTDOWN_RESET	SHUTDOWN_RESET, SHUTDOWN_RETURN, SHUTDOWN_RESET_2, SHUTDOWN_RESET_3, CMOS_SHUTDOWN: the way back|from protected mode on a 286: a processor reset through the CMOS shutdown code (8Fh at port 70h)|and the BIOS's return.
+0569F	SHUTDOWN_RETURN
+056CF	SHUTDOWN_RESET_2
+0572B	SHUTDOWN_RESET_3
+05768	SHUTDOWN_RESET_4
+057A6	CMOS_SHUTDOWN
+05849	SAVE_IRQ_MASKS	SAVE_IRQ_MASKS, RESTORE_IRQ_MASKS, MASK_ALL_IRQS, SET_IRQ_MASKS, GET_IRQ_MASKS: the interrupt|controllers' masks (ports 21h and A1h) saved, given back, all masked, set from BX, read.
+0585A	RESTORE_IRQ_MASKS
+05865	MASK_ALL_IRQS
+0586E	SET_IRQ_MASKS
+05885	GET_IRQ_MASKS
+09CF0	FIND_ALLOCATION	FIND_ALLOCATION: a memory allocation of the owner DX found in the table in SBB9.
+0B74F	VCPI_PM_ENTRY	VCPI_PM_ENTRY: VCPI's protected-mode interface fetched (INT 67h AX=DE0Ah: the master PIC|bases) and noted.
+0B7DD	VCPI_INIT	VCPI_INIT: EMS memory taken through VCPI (INT 67h 43h, DE02h: pages and their physical|addresses).
+0BA72	VCPI_PAGE_TABLES	VCPI_PAGE_TABLES: the page tables built over the VCPI server's.
+0BB60	HOOK_EMM_VECTOR	HOOK_EMM_VECTOR: INT 67h's vector saved and taken over.
+09D20	STACK_RETURN	STACK_RETURN: the registers popped and a far return; then the driver's stack (200h bytes).
+A2C3	RESIDENT_REPLY	RESIDENT_REPLY: the resident kernel's answer to FIND_RESIDENT_KERNEL (its signature words).
+A471	VCACHE_DATA	VCACHE_DATA: CHECK_VCACHE's patch area and state.
+04C9B	A20_METHODS	A20_METHODS, A20_STATE, A20_KBC_STATE, A20_PORT_STATE: the A20 methods for enabling and|disabling, and the states found.
+04C9F	A20_STATE
+04CAB	A20_KBC_STATE
+04CAD	A20_PORT_STATE
+04D04	A20_TEST_WORD	A20_TEST_WORD: the word A20_TEST compares at its two addresses.
+04D27	A20_WAS_ON	A20_WAS_ON: 1 when A20 was already enabled.
+050C6	DESCRIPTOR_TEMPLATE	DESCRIPTOR_TEMPLATE: the template BUILD_DESCRIPTORS copies.
+054AA	MACHINE_DATA	MACHINE_DATA: the system's machine data (type, IRQ masks, flags).
+00000	DRIVER_HEADER	DRIVER_HEADER: the driver's header (its name "EMMXXXX0" for the EMS emulation).
+0021F	KERNEL_ENTRY	KERNEL_ENTRY: the kernel's entry and small stubs.
+0030E	KERNEL_LINK	KERNEL_LINK: the bind record's fields: the kernel's state and its far entry.
+00ED6	INIT_STATE	INIT_STATE: DRIVER_INIT's state.
+01279	SAVED_INT15	SAVED_INT15: INT 15h's previous vector.
+01524	CONTEXT_SAVE	CONTEXT_SAVE: saved registers for a mode switch.
+0216A	CTRL_C_STATE	CTRL_C_STATE: the DOS entry and INT 23h's saved vector.
+02290	DRIVER_MODE	DRIVER_MODE: the driver's mode word.
+02BDC	PROMPT_PREFIX	PROMPT_PREFIX: "PROMPT=", for the environment given to a program.
+030E8	VECTOR_SAVE_AREA	VECTOR_SAVE_AREA: the saved interrupt vectors and the table at 310Ah.
+036B3	DOS_CALL_STATE	DOS_CALL_STATE: DOS_CALL_TRACKED's saved stack and flags.
+0B739	VCPI_DATA	VCPI_DATA: VCPI's interface data.

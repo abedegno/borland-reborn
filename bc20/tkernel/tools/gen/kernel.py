@@ -40,3 +40,14 @@ if os.path.exists(_rf):
 
 # the kernel's header block ('$*$*$*', the name PROTKERNEL), among the code: data
 CODEDATA = [(0xBAEC, 0xBB10)]
+
+# names and comments, from tools/gen/kernel_names.tsv (address, name, comment; '|' breaks a line)
+_nf = os.path.join(SPEC_DIR, 'kernel_names.tsv')
+COMMENTS = dict(globals().get('COMMENTS', {}))
+if os.path.exists(_nf):
+    for _l in open(_nf):
+        _p = _l.rstrip('\n').split('\t')
+        if len(_p) >= 2 and _p[0] and not _p[0].startswith('#'):
+            NAMES[int(_p[0], 16)] = _p[1]
+            if len(_p) > 2 and _p[2]: COMMENTS[int(_p[0], 16)] = _p[2].replace('|', '\n')
+DERIVED_NAMES = True

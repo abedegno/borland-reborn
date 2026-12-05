@@ -274,13 +274,17 @@ for a in sorted(loc):
     if not refs.get(a): del lab[a]; continue
     cnt[loc[a]] = cnt.get(loc[a], 0) + 1; lab[a] = '@@%d' % cnt[loc[a]]
 if spec.get('DERIVED_NAMES'):
-    # an address label inside a named routine (code reached from more than one routine: a shared
-    # tail, a second entry) is named after that routine: ROUTINE_1, ROUTINE_2, ...
+    # an address label inside a named routine that is only jumped to (code reached from more than
+    # one routine: a shared tail) is named after that routine: ROUTINE_1, ROUTINE_2, ... (a routine
+    # that is called, or reached through a pointer, keeps its address label: it needs a name)
     taken = set(lab.values()) | set(NAMES.values())
     named = sorted(a for a in lab if a in NAMES and a in codeitems)
     dcnt = {}
     for a in sorted(lab):
         if a in NAMES or a in loc or a not in codeitems or not re.match(r'L[0-9A-F]{5}$', lab[a]): continue
+        isjump = lambda r: r in traced and (B(r)[0] in (0xEB, 0xE9) or 0x70 <= B(r)[0] <= 0x7F or 0xE0 <= B(r)[0] <= 0xE3
+                                            or B(r, 2)[0] == 0x0F and 0x80 <= B(r, 2)[1] <= 0x8F)
+        if not refs.get(a) or not all(isjump(r) for r in refs[a]): continue   # a routine: needs a name
         k = bisect.bisect_right(named, a) - 1
         if k < 0 or segof(named[k]) is not segof(a): continue
         base = NAMES[named[k]]

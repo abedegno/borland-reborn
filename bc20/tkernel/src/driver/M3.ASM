@@ -33,31 +33,31 @@ SBB9	ends
 SD33	segment para public 'BSS'
 SD33	ends
 
-	public	L048E0
-	public	L04992
-	public	L049DA
-	public	L04AEF
-	public	L04B10
-	public	L04B40
-	public	L04B57
-	public	L04B8F
-	public	L04CAF
-	public	L04D3D
-	public	L050A0
-	public	L054E8
-	public	L0B7DD
-	public	L0BA72
-	extrn	L00000:byte
-	extrn	L01690:near
-	extrn	L016F0:near
-	extrn	L02737:far
-	extrn	L04394:near
-	extrn	L04437:near
-	extrn	L04640:near
-	extrn	L04677:near
-	extrn	L046D3:near
-	extrn	L047F0:near
-	extrn	L04FBC:near
+	public	TRACE_MESSAGE
+	public	LINEAR_TO_BUFFER
+	public	MAP_LINEAR
+	public	READ_LINEAR
+	public	WRITE_LINEAR
+	public	SEND_SIMPLE_REQUEST
+	public	ENTER_PROTECTED
+	public	CALL_PROTECTED
+	public	A20_INIT
+	public	A20_RESTORE
+	public	SHL_32_C
+	public	MACHINE_INIT
+	public	VCPI_INIT
+	public	VCPI_PAGE_TABLES
+	extrn	DRIVER_HEADER:byte
+	extrn	COPY_FROM_LINEAR:near
+	extrn	COPY_TO_LINEAR:near
+	extrn	SVC_READ_LINEAR:far
+	extrn	QUEUE_PACKET:near
+	extrn	SELECT_PACKET:near
+	extrn	PRINT_DECIMAL:near
+	extrn	PRINT_HEX_WORD:near
+	extrn	PRINT_STRING:near
+	extrn	SHL_32:near
+	extrn	SWITCH_STACK:near
 	extrn	S589_START:byte
 	extrn	S59F_START:byte
 	extrn	S5AD_START:byte
@@ -66,11 +66,14 @@ SD33	ends
 	extrn	S8EF_START:byte
 	extrn	S8F6_START:byte
 	extrn	S908_START:byte
-	extrn	L0B739:byte
+	extrn	VCPI_DATA:byte
 
 S000	segment byte public 'CODE'
 	assume	cs:S000
-L048E0:	push	bp	;@048E0
+
+; TRACE_MESSAGE: message number n (from the table in S8F6) printed to the trace (with its
+; arguments).
+TRACE_MESSAGE:	push	bp	;@048E0
 	mov	bp, sp	;@048E1
 	push	ax	;@048E3
 	push	bx	;@048E4
@@ -93,7 +96,7 @@ L048E0:	push	bp	;@048E0
 	push	cx	;@04907
 	push	dx	;@04908
 	mov	dx, 80h	;@04909
-	call	L046D3	;@0490C
+	call	PRINT_STRING	;@0490C
 	pop	dx	;@0490F
 	pop	cx	;@04910
 @@1:	mov	dl, byte ptr [bx]	;@04911
@@ -109,7 +112,7 @@ L048E0:	push	bp	;@048E0
 	sub	si, 2	;@04926
 	push	cx	;@04929
 	mov	cx, ax	;@0492A
-	call	L04677	;@0492C
+	call	PRINT_HEX_WORD	;@0492C
 	pop	cx	;@0492F
 	jmp	@@6	;@04930
 @@2:	cmp	dl, 64h	;@04933
@@ -118,7 +121,7 @@ L048E0:	push	bp	;@048E0
 	sub	si, 2	;@0493A
 	push	cx	;@0493D
 	mov	cx, ax	;@0493E
-	call	L04640	;@04940
+	call	PRINT_DECIMAL	;@04940
 	pop	cx	;@04943
 	jmp	@@6	;@04944
 @@3:	cmp	dl, 73h	;@04947
@@ -163,7 +166,9 @@ L048E0:	push	bp	;@048E0
 	retf	;@0498C
 	db	0	;@0498D
 	dd	S59F_START
-L04992:	push	es	;@04992
+
+; LINEAR_TO_BUFFER: a linear address made reachable (through the transfer buffer when it is high).
+LINEAR_TO_BUFFER:	push	es	;@04992
 	push	si	;@04993
 	push	cx	;@04994
 	push	dx	;@04995
@@ -180,7 +185,7 @@ L04992:	push	es	;@04992
 	mov	ds, ax	;@049A7
 	lea	bx, [bp-8]	;@049A9
 	mov	ax, cx	;@049AC
-	call	L049DA	;@049AE
+	call	MAP_LINEAR	;@049AE
 	pop	ax	;@049B1
 	pop	ds	;@049B2
 	jb	@@1	;@049B3
@@ -205,7 +210,9 @@ L04992:	push	es	;@04992
 	pop	si	;@049D7
 	pop	es	;@049D8
 	ret	;@049D9
-L049DA:	push	ax	;@049DA
+
+; MAP_LINEAR: the real-mode address of linear memory, or a window onto it.
+MAP_LINEAR:	push	ax	;@049DA
 	push	cx	;@049DB
 	push	dx	;@049DC
 	push	bx	;@049DD
@@ -222,7 +229,7 @@ L049DA:	push	ax	;@049DA
 	xor	ax, ax	;@049F4
 	mov	bx, si	;@049F6
 	mov	al, 4	;@049F8
-	call	L047F0	;@049FA
+	call	SHL_32	;@049FA
 	mov	si, di	;@049FD
 	mov	word ptr [si+2], bx	;@049FF
 	mov	byte ptr [si+4], al	;@04A02
@@ -298,9 +305,7 @@ L049DA:	push	ax	;@049DA
 @@4:	push	ax	;@04AA5
 	push	word ptr [bp-2]	;@04AA6
 	push	word ptr [bp-2]	;@04AA9
-	nosmart
-	call	far ptr L02737	;@04AAC
-	smart
+	call	far ptr SVC_READ_LINEAR	;@04AAC
 	add	sp, 0Eh	;@04AB1
 	push	ds	;@04AB4
 	push	di	;@04AB5
@@ -313,16 +318,14 @@ L049DA:	push	ax	;@049DA
 	push	ax	;@04AC2
 	push	word ptr [bp-4]	;@04AC3
 	push	word ptr [bp-2]	;@04AC6
-	nosmart
-	call	far ptr L02737	;@04AC9
-	smart
+	call	far ptr SVC_READ_LINEAR	;@04AC9
 	add	sp, 0Eh	;@04ACE
 	jmp	@@6	;@04AD1
 @@5:	push	es	;@04AD4
 	mov	dx, ds	;@04AD5
 	mov	es, dx	;@04AD7
 	mov	cx, 8	;@04AD9
-	call	L01690	;@04ADC
+	call	COPY_FROM_LINEAR	;@04ADC
 	pop	es	;@04ADF
 	clc	;@04AE0
 	mov	ax, 0	;@04AE1
@@ -336,7 +339,9 @@ L049DA:	push	ax	;@049DA
 	pop	cx	;@04AEC
 	pop	ax	;@04AED
 	ret	;@04AEE
-L04AEF:	push	ds	;@04AEF
+
+; READ_LINEAR, WRITE_LINEAR: CX bytes from, or to, linear memory.
+READ_LINEAR:	push	ds	;@04AEF
 	push	bx	;@04AF0
 	push	dx	;@04AF1
 	push	ax	;@04AF2
@@ -345,20 +350,20 @@ L04AEF:	push	ds	;@04AEF
 	pop	ax	;@04AF8
 	push	cx	;@04AF9
 	mov	cx, dx	;@04AFA
-	call	L04992	;@04AFC
+	call	LINEAR_TO_BUFFER	;@04AFC
 	pop	cx	;@04AFF
 	jae	@@1	;@04B00
 	pop	dx	;@04B02
 	pop	bx	;@04B03
 	pop	ds	;@04B04
 	ret	;@04B05
-@@1:	call	L01690	;@04B06
+@@1:	call	COPY_FROM_LINEAR	;@04B06
 	mov	ax, 0	;@04B09
 	pop	dx	;@04B0C
 	pop	bx	;@04B0D
 	pop	ds	;@04B0E
 	ret	;@04B0F
-L04B10:	push	ds	;@04B10
+WRITE_LINEAR:	push	ds	;@04B10
 	push	bx	;@04B11
 	push	cx	;@04B12
 	push	dx	;@04B13
@@ -368,7 +373,7 @@ L04B10:	push	ds	;@04B10
 	pop	ax	;@04B1A
 	push	cx	;@04B1B
 	mov	cx, dx	;@04B1C
-	call	L04992	;@04B1E
+	call	LINEAR_TO_BUFFER	;@04B1E
 	pop	cx	;@04B21
 	jae	@@1	;@04B22
 	pop	dx	;@04B24
@@ -376,7 +381,7 @@ L04B10:	push	ds	;@04B10
 	pop	bx	;@04B26
 	pop	ds	;@04B27
 	ret	;@04B28
-@@1:	call	L016F0	;@04B29
+@@1:	call	COPY_TO_LINEAR	;@04B29
 	mov	ax, 0	;@04B2C
 	pop	dx	;@04B2F
 	pop	cx	;@04B30
@@ -384,23 +389,28 @@ L04B10:	push	ds	;@04B10
 	pop	ds	;@04B32
 	ret	;@04B33
 	db	0Ch dup (0)	;@04B34
-L04B40:	push	ax	;@04B40
+
+; SEND_SIMPLE_REQUEST: a request of kind 1Ah with the code BX, queued.
+SEND_SIMPLE_REQUEST:	push	ax	;@04B40
 	push	di	;@04B41
 	mov	al, 1	;@04B42
-	call	L04437	;@04B44
+	call	SELECT_PACKET	;@04B44
 	mov	word ptr es:[di+6], 1Ah	;@04B47
 	mov	word ptr es:[di+8], bx	;@04B4D
-	call	L04394	;@04B51
+	call	QUEUE_PACKET	;@04B51
 	pop	di	;@04B54
 	pop	ax	;@04B55
 	ret	;@04B56
-L04B57:	mov	ax, word ptr es:[8]	;@04B57
-	mov	word ptr cs:L04BEE+1, ax	;@04B5B
+
+; ENTER_PROTECTED, CALL_PROTECTED, PROTECTED_RETURN: a switch to protected mode (A20 enabled, the
+; stack saved in the communication area) to run the kernel, and the way back.
+ENTER_PROTECTED:	mov	ax, word ptr es:[8]	;@04B57
+	mov	word ptr cs:PROTECTED_RETURN+1, ax	;@04B5B
 	pusha	;@04B5F
 	push	ds	;@04B60
 	push	es	;@04B61
 	cli	;@04B62
-	call	L04D4F	;@04B63
+	call	A20_ENABLE	;@04B63
 	push	word ptr es:[0]	;@04B66
 	push	word ptr es:[2]	;@04B6B
 	pushf	;@04B70
@@ -410,15 +420,15 @@ L04B57:	mov	ax, word ptr es:[8]	;@04B57
 	mov	word ptr es:[2], sp	;@04B7A
 	cmp	word ptr es:[4Dh], 0	;@04B7F
 	je	@@1	;@04B85
-	jmp	far ptr L0B74F	;@04B87
-@@1:	db	0E9h, 57h, 6	; jmp L051E6	;@04B8C
-L04B8F:	pusha	;@04B8F
+	jmp	far ptr VCPI_PM_ENTRY	;@04B87
+@@1:	db	0E9h, 57h, 6	; jmp PROTECTED_START	;@04B8C
+CALL_PROTECTED:	pusha	;@04B8F
 	push	ds	;@04B90
 	push	es	;@04B91
 	cli	;@04B92
 	cmp	word ptr es:[4Dh], 0	;@04B93
 	jne	@@1	;@04B99
-	call	L04D4F	;@04B9B
+	call	A20_ENABLE	;@04B9B
 @@1:	push	word ptr es:[0]	;@04B9E
 	push	word ptr es:[2]	;@04BA3
 	pushf	;@04BA8
@@ -430,9 +440,9 @@ L04B8F:	pusha	;@04B8F
 	mov	word ptr es:[50h], ax	;@04BBA
 	cmp	word ptr es:[4Dh], 0	;@04BBE
 	je	@@2	;@04BC4
-	call	L04C02	;@04BC6
+	call	PROTECTED_ENTRY	;@04BC6
 @@2:	mov	ds, word ptr es:[0Dh]	;@04BC9
-	test	word ptr cs:L04C9F+1, 60h	;@04BCE
+	test	word ptr cs:A20_STATE+1, 60h	;@04BCE
 	je	@@3	;@04BD5
 	mov	al, 30h	;@04BD7
 	out	20h, al	;@04BD9
@@ -441,7 +451,7 @@ L04B8F:	pusha	;@04B8F
 	smsw	ax	;@04BE5
 	or	ax, 3	;@04BE8
 	lmsw	ax	;@04BEB
-L04BEE:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@04BEE
+PROTECTED_RETURN:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@04BEE
 	db	90h	;@04BF3
 	pop	word ptr es:[2]	;@04BF4
 	pop	word ptr es:[0]	;@04BF9
@@ -449,15 +459,17 @@ L04BEE:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@04BEE
 	pop	ds	;@04BFF
 	popa	;@04C00
 	ret	;@04C01
-L04C02:	sub	sp, 16h	;@04C02
+
+; PROTECTED_ENTRY: the kernel entered from real mode (its registers and stack set up).
+PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	mov	bp, sp	;@04C05
 	mov	ax, seg S589_START	;@04C07
 	mov	ds, ax	;@04C0A
 	xor	dl, dl	;@04C0C
-	xchg	byte ptr cs:L00000+4, dl	;@04C0E
+	xchg	byte ptr cs:DRIVER_HEADER+4, dl	;@04C0E
 	cmp	dl, 0	;@04C13
 	je	@@1	;@04C16
-	call	L04FBC	;@04C18
+	call	SWITCH_STACK	;@04C18
 @@1:	db	66h, 0A1h, 44h, 1	; mov eax, dword ptr ds:[144h]	;@04C1B
 	db	66h, 89h, 46h, 0	; mov dword ptr [bp], eax	;@04C1F
 	db	66h, 33h, 0DBh	; xor ebx, ebx	;@04C23
@@ -501,12 +513,19 @@ L04C02:	sub	sp, 16h	;@04C02
 	db	66h, 3, 0F5h	; add esi, ebp	;@04C93
 	mov	ax, 0DE0Ch	;@04C96
 	int	67h	;@04C99
-L04C9B	db	0, 0	;@04C9B
+
+; A20_METHODS, A20_STATE, A20_KBC_STATE, A20_PORT_STATE: the A20 methods for enabling and
+; disabling, and the states found.
+A20_METHODS	db	0, 0	;@04C9B
 	db	0, 0	;@04C9D
-L04C9F	db	0Ch dup (0)	;@04C9F
-L04CAB	db	0, 0	;@04CAB
-L04CAD	db	0, 0	;@04CAD
-L04CAF:	push	ax	;@04CAF
+A20_STATE	db	0Ch dup (0)	;@04C9F
+A20_KBC_STATE	db	0, 0	;@04CAB
+A20_PORT_STATE	db	0, 0	;@04CAD
+
+; A20_INIT, A20_TEST, A20_SET_FLAG, A20_RESTORE, A20_ENABLE, A20_DISABLE, KBC_COMMAND, KBC_WAIT:
+; the A20 line: its methods chosen (keyboard controller, port 92h, BIOS), tested (the wrap of
+; 0:0 onto FFFF:10), enabled and disabled; the keyboard controller's commands (D1h) and wait.
+A20_INIT:	push	ax	;@04CAF
 	push	es	;@04CB0
 	push	bx	;@04CB1
 	push	cx	;@04CB2
@@ -522,32 +541,34 @@ L04CAF:	push	ax	;@04CAF
 	mov	es, word ptr ds:[90h]	;@04CC5
 	cmp	word ptr es:[4Dh], 0	;@04CC9
 	je	@@1	;@04CCF
-	mov	byte ptr cs:L04C9B, 7	;@04CD1
-	mov	byte ptr cs:L04C9B+1, 7	;@04CD7
+	mov	byte ptr cs:A20_METHODS, 7	;@04CD1
+	mov	byte ptr cs:A20_METHODS+1, 7	;@04CD7
 @@1:	pop	es	;@04CDD
-	call	L04D28	;@04CDE
-	test	word ptr cs:L04C9F+1, 10h	;@04CE1
+	call	A20_SET_FLAG	;@04CDE
+	test	word ptr cs:A20_STATE+1, 10h	;@04CE1
 	je	@@2	;@04CE8
 	mov	ax, 4310h	;@04CEA
 	int	2Fh	;@04CED
-	mov	word ptr cs:L04CAB, bx	;@04CEF
-	mov	word ptr cs:L04CAD, es	;@04CF4
+	mov	word ptr cs:A20_KBC_STATE, bx	;@04CEF
+	mov	word ptr cs:A20_PORT_STATE, es	;@04CF4
 @@2:	pop	cx	;@04CF9
 	pop	bx	;@04CFA
 	pop	es	;@04CFB
 	pop	ax	;@04CFC
 	ret	;@04CFD
-L04CFE:	and	byte ptr [bx+si], al	;@04CFE
+A20_TEST_LOW:	and	byte ptr [bx+si], al	;@04CFE
 	add	byte ptr [bx+si], al	;@04D00
-L04D02:	xor	byte ptr [bx+si], al	;@04D02
-L04D04	db	0FFh, 0FFh	;@04D04
-L04D06:	push	ds	;@04D06
+A20_TEST_HIGH:	xor	byte ptr [bx+si], al	;@04D02
+
+; A20_TEST_WORD: the word A20_TEST compares at its two addresses.
+A20_TEST_WORD	db	0FFh, 0FFh	;@04D04
+A20_TEST:	push	ds	;@04D06
 	push	es	;@04D07
 	push	cx	;@04D08
 	push	si	;@04D09
 	push	di	;@04D0A
-	lds	si, dword ptr cs:L04CFE	;@04D0B
-	les	di, dword ptr cs:L04D02	;@04D10
+	lds	si, dword ptr cs:A20_TEST_LOW	;@04D0B
+	les	di, dword ptr cs:A20_TEST_HIGH	;@04D10
 	mov	cx, 4	;@04D15
 	cld	;@04D18
 	repe cmpsw	;@04D19
@@ -561,38 +582,40 @@ L04D06:	push	ds	;@04D06
 	pop	es	;@04D24
 	pop	ds	;@04D25
 	ret	;@04D26
-L04D27	db	0	;@04D27
-L04D28:	call	L04D06	;@04D28
+
+; A20_WAS_ON: 1 when A20 was already enabled.
+A20_WAS_ON	db	0	;@04D27
+A20_SET_FLAG:	call	A20_TEST	;@04D28
 	jae	@@1	;@04D2B
-	mov	byte ptr cs:L04D27, 1	;@04D2D
+	mov	byte ptr cs:A20_WAS_ON, 1	;@04D2D
 	jmp	@@2	;@04D33
-@@1:	mov	byte ptr cs:L04D27, 0	;@04D36
+@@1:	mov	byte ptr cs:A20_WAS_ON, 0	;@04D36
 @@2:	ret	;@04D3C
-L04D3D:	cmp	byte ptr cs:L04D27, 0	;@04D3D
+A20_RESTORE:	cmp	byte ptr cs:A20_WAS_ON, 0	;@04D3D
 	jne	@@1	;@04D43
-	call	L04E26	;@04D45
+	call	A20_DISABLE	;@04D45
 	jmp	@@2	;@04D48
-@@1:	call	L04D4F	;@04D4B
+@@1:	call	A20_ENABLE	;@04D4B
 @@2:	ret	;@04D4E
-L04D4F:	push	ax	;@04D4F
+A20_ENABLE:	push	ax	;@04D4F
 	push	bx	;@04D50
 	push	cx	;@04D51
 	push	dx	;@04D52
-	call	L04D06	;@04D53
+	call	A20_TEST	;@04D53
 	jae	@@1	;@04D56
 	jmp	@@15	;@04D58
-@@1:	mov	al, byte ptr cs:L04C9B	;@04D5B
+@@1:	mov	al, byte ptr cs:A20_METHODS	;@04D5B
 	cmp	al, 2	;@04D5F
 	jne	@@2	;@04D61
 	mov	al, 0	;@04D63
 	mov	ah, 0DFh	;@04D65
-	call	L04ECB	;@04D67
+	call	KBC_COMMAND	;@04D67
 	jmp	@@12	;@04D6A
 @@2:	cmp	al, 1	;@04D6D
 	jne	@@3	;@04D6F
 	mov	al, 1	;@04D71
 	mov	ah, 0DFh	;@04D73
-	call	L04ECB	;@04D75
+	call	KBC_COMMAND	;@04D75
 	jmp	@@12	;@04D78
 @@3:	cmp	al, 3	;@04D7B
 	jne	@@7	;@04D7D
@@ -611,25 +634,25 @@ L04D4F:	push	ax	;@04D4F
 @@8:	cmp	al, 5	;@04D99
 	jne	@@9	;@04D9B
 	mov	ah, 4	;@04D9D
-	call	dword ptr cs:L04CAB	;@04D9F
+	call	dword ptr cs:A20_KBC_STATE	;@04D9F
 	mov	ah, 3	;@04DA4
-	call	dword ptr cs:L04CAB	;@04DA6
+	call	dword ptr cs:A20_KBC_STATE	;@04DA6
 	cmp	ax, 1	;@04DAB
 	je	@@15	;@04DAE
 	jmp	@@16	;@04DB0
 	jmp	@@12	;@04DB3
 @@9:	cmp	al, 6	;@04DB6
 	jne	@@10	;@04DB8
-	call	L04F07	;@04DBA
+	call	KBC_WAIT	;@04DBA
 	mov	al, 0B9h	;@04DBD
 	out	64h, al	;@04DBF
-	call	L04F07	;@04DC1
+	call	KBC_WAIT	;@04DC1
 	mov	al, 0A9h	;@04DC4
 	out	64h, al	;@04DC6
-	call	L04F07	;@04DC8
+	call	KBC_WAIT	;@04DC8
 	mov	al, 0AEh	;@04DCB
 	out	64h, al	;@04DCD
-	call	L04F07	;@04DCF
+	call	KBC_WAIT	;@04DCF
 	jmp	@@12	;@04DD2
 @@10:	cmp	al, 7	;@04DD5
 	jne	@@11	;@04DD7
@@ -637,13 +660,13 @@ L04D4F:	push	ax	;@04D4F
 	jmp	@@12	;@04DDC
 @@11:	push	dx	;@04DDF
 	mov	dx, 90h	;@04DE0
-	call	L046D3	;@04DE3
+	call	PRINT_STRING	;@04DE3
 	pop	dx	;@04DE6
 	mov	al, 1	;@04DE7
 	mov	ah, 4Ch	;@04DE9
 	int	21h	;@04DEB
 @@12:	xor	bx, bx	;@04DED
-@@13:	call	L04D06	;@04DEF
+@@13:	call	A20_TEST	;@04DEF
 	jb	@@15	;@04DF2
 	dec	bx	;@04DF4
 	cmp	bx, 0	;@04DF5
@@ -663,30 +686,28 @@ L04D4F:	push	ax	;@04D4F
 	mov	word ptr [bp+2], 2	;@04E12
 	pop	bp	;@04E17
 	nosmart
-	nosmart
-	call	far ptr L048E0	;@04E18
-	smart
+	call	far ptr TRACE_MESSAGE	;@04E18
 	smart
 	add	sp, 4	;@04E1D
 	mov	al, 1	;@04E20
 	mov	ah, 4Ch	;@04E22
 	int	21h	;@04E24
-L04E26:	push	ax	;@04E26
+A20_DISABLE:	push	ax	;@04E26
 	push	bx	;@04E27
 	push	cx	;@04E28
 	push	dx	;@04E29
-	mov	al, byte ptr cs:L04C9B+1	;@04E2A
+	mov	al, byte ptr cs:A20_METHODS+1	;@04E2A
 	cmp	al, 2	;@04E2E
 	jne	@@1	;@04E30
 	mov	al, 0	;@04E32
 	mov	ah, 0DDh	;@04E34
-	call	L04ECB	;@04E36
+	call	KBC_COMMAND	;@04E36
 	jmp	@@12	;@04E39
 @@1:	cmp	al, 1	;@04E3C
 	jne	@@2	;@04E3E
 	mov	al, 1	;@04E40
 	mov	ah, 0DDh	;@04E42
-	call	L04ECB	;@04E44
+	call	KBC_COMMAND	;@04E44
 	jmp	@@12	;@04E47
 @@2:	cmp	al, 3	;@04E4A
 	jne	@@6	;@04E4C
@@ -703,23 +724,23 @@ L04E26:	push	ax	;@04E26
 @@7:	cmp	al, 5	;@04E64
 	jne	@@9	;@04E66
 	mov	ah, 4	;@04E68
-	call	dword ptr cs:L04CAB	;@04E6A
+	call	dword ptr cs:A20_KBC_STATE	;@04E6A
 	cmp	bl, 80h	;@04E6F
 	jb	@@8	;@04E72
 	jmp	@@15	;@04E74
 @@8:	jmp	@@12	;@04E77
 @@9:	cmp	al, 6	;@04E7A
 	jne	@@10	;@04E7C
-	call	L04F07	;@04E7E
+	call	KBC_WAIT	;@04E7E
 	mov	al, 0B1h	;@04E81
 	out	64h, al	;@04E83
-	call	L04F07	;@04E85
+	call	KBC_WAIT	;@04E85
 	mov	al, 0A9h	;@04E88
 	out	64h, al	;@04E8A
-	call	L04F07	;@04E8C
+	call	KBC_WAIT	;@04E8C
 	mov	al, 0AEh	;@04E8F
 	out	64h, al	;@04E91
-	call	L04F07	;@04E93
+	call	KBC_WAIT	;@04E93
 	jmp	@@12	;@04E96
 @@10:	cmp	al, 7	;@04E99
 	jne	@@11	;@04E9B
@@ -727,13 +748,13 @@ L04E26:	push	ax	;@04E26
 	jmp	@@12	;@04EA0
 @@11:	push	dx	;@04EA3
 	mov	dx, 0B6h	;@04EA4
-	call	L046D3	;@04EA7
+	call	PRINT_STRING	;@04EA7
 	pop	dx	;@04EAA
 	mov	al, 1	;@04EAB
 	mov	ah, 4Ch	;@04EAD
 	int	21h	;@04EAF
 @@12:	xor	bx, bx	;@04EB1
-@@13:	call	L04D06	;@04EB3
+@@13:	call	A20_TEST	;@04EB3
 	jae	@@15	;@04EB6
 	dec	bx	;@04EB8
 	cmp	bx, 0	;@04EB9
@@ -746,10 +767,10 @@ L04E26:	push	ax	;@04E26
 	pop	bx	;@04EC8
 	pop	ax	;@04EC9
 	ret	;@04ECA
-L04ECB:	push	ax	;@04ECB
+KBC_COMMAND:	push	ax	;@04ECB
 	push	bx	;@04ECC
 	mov	bx, ax	;@04ECD
-	call	L04F07	;@04ECF
+	call	KBC_WAIT	;@04ECF
 	jne	@@10	;@04ED2
 	jmp	short @@1	;@04ED4
 @@1:	jmp	short @@2	;@04ED6
@@ -759,24 +780,24 @@ L04ECB:	push	ax	;@04ECB
 @@5:	jmp	short @@6	;@04EDE
 @@6:	mov	al, 0D1h	;@04EE0
 	out	64h, al	;@04EE2
-	call	L04F07	;@04EE4
+	call	KBC_WAIT	;@04EE4
 	jne	@@10	;@04EE7
 	jmp	short @@7	;@04EE9
 @@7:	jmp	short @@8	;@04EEB
 @@8:	jmp	short @@9	;@04EED
 @@9:	mov	al, ah	;@04EEF
 	out	60h, al	;@04EF1
-	call	L04F07	;@04EF3
+	call	KBC_WAIT	;@04EF3
 	jne	@@10	;@04EF6
 	cmp	bl, 1	;@04EF8
 	jne	@@10	;@04EFB
 	mov	al, 0FFh	;@04EFD
 	out	64h, al	;@04EFF
-	call	L04F07	;@04F01
+	call	KBC_WAIT	;@04F01
 @@10:	pop	bx	;@04F04
 	pop	ax	;@04F05
 	ret	;@04F06
-L04F07:	push	cx	;@04F07
+KBC_WAIT:	push	cx	;@04F07
 	mov	cx, 2710h	;@04F08
 @@1:	in	al, 64h	;@04F0B
 	test	al, 2	;@04F0D
@@ -787,7 +808,9 @@ S000	ends
 
 S50A	segment para public 'CODE'
 	assume	cs:S50A
-L050A0:	push	dx	;@050A0
+
+; SHL_32_C, SHR_32_C: AX:BX shifted by CL.
+SHL_32_C:	push	dx	;@050A0
 	mov	ch, cl	;@050A1
 	shl	ax, cl	;@050A3
 	mov	dx, bx	;@050A5
@@ -798,7 +821,7 @@ L050A0:	push	dx	;@050A0
 	or	ax, dx	;@050AF
 	pop	dx	;@050B1
 	ret	;@050B2
-L050B3:	push	dx	;@050B3
+SHR_32_C:	push	dx	;@050B3
 	mov	ch, cl	;@050B4
 	shr	bx, cl	;@050B6
 	mov	dx, ax	;@050B8
@@ -809,8 +832,12 @@ L050B3:	push	dx	;@050B3
 	or	bx, dx	;@050C2
 	pop	dx	;@050C4
 	ret	;@050C5
-L050C6	db	12h dup (0)	;@050C6
-L050D8:	push	ax	;@050D8
+
+; DESCRIPTOR_TEMPLATE: the template BUILD_DESCRIPTORS copies.
+DESCRIPTOR_TEMPLATE	db	12h dup (0)	;@050C6
+
+; BUILD_DESCRIPTORS: the descriptor tables built (the driver's segments, the kernel's).
+BUILD_DESCRIPTORS:	push	ax	;@050D8
 	push	bx	;@050D9
 	push	si	;@050DA
 	push	di	;@050DB
@@ -822,7 +849,7 @@ L050D8:	push	ax	;@050D8
 	mov	bx, seg S5ED_START	;@050EA
 	mov	word ptr es:[29h], bx	;@050ED
 	mov	word ptr es:[2Bh], ax	;@050F2
-	mov	bx, seg L050A0	;@050F6
+	mov	bx, seg SHL_32_C	;@050F6
 	mov	word ptr es:[19h], bx	;@050F9
 	mov	word ptr es:[1Bh], ax	;@050FE
 	mov	bx, seg S8EF_START	;@05102
@@ -833,7 +860,7 @@ L050D8:	push	ax	;@050D8
 	mov	word ptr es:[0Fh], ax	;@05116
 	push	cx	;@0511A
 	mov	cl, 4	;@0511B
-	call	L050A0	;@0511D
+	call	SHL_32_C	;@0511D
 	pop	cx	;@05120
 	mov	word ptr es:[41h], bx	;@05121
 	mov	word ptr es:[43h], ax	;@05126
@@ -841,12 +868,12 @@ L050D8:	push	ax	;@050D8
 	mov	bx, word ptr ds:[0B8h]	;@0512C
 	push	cx	;@05130
 	mov	cl, 4	;@05131
-	call	L050A0	;@05133
+	call	SHL_32_C	;@05133
 	pop	cx	;@05136
 	push	ax	;@05137
 	push	bx	;@05138
-	mov	bx, word ptr cs:L050C6	;@05139
-	mov	ax, word ptr cs:L050C6+2	;@0513E
+	mov	bx, word ptr cs:DESCRIPTOR_TEMPLATE	;@05139
+	mov	ax, word ptr cs:DESCRIPTOR_TEMPLATE+2	;@0513E
 	cmp	ax, 0	;@05142
 	jne	@@1	;@05145
 	cmp	bx, 0	;@05147
@@ -859,11 +886,11 @@ L050D8:	push	ax	;@050D8
 	sbb	ax, cx	;@05155
 	push	cx	;@05157
 	mov	cl, 4	;@05158
-	call	L050B3	;@0515A
+	call	SHR_32_C	;@0515A
 	pop	cx	;@0515D
 @@2:	push	ax	;@0515E
 	push	bx	;@0515F
-	add	bx, word ptr cs:L050C6+4	;@05160
+	add	bx, word ptr cs:DESCRIPTOR_TEMPLATE+4	;@05160
 	adc	ax, 0	;@05165
 	mov	word ptr es:[21h], bx	;@05168
 	mov	word ptr es:[23h], ax	;@0516D
@@ -871,7 +898,7 @@ L050D8:	push	ax	;@050D8
 	pop	ax	;@05172
 	push	ax	;@05173
 	push	bx	;@05174
-	add	bx, word ptr cs:L050C6+6	;@05175
+	add	bx, word ptr cs:DESCRIPTOR_TEMPLATE+6	;@05175
 	adc	ax, 0	;@0517A
 	mov	word ptr es:[25h], bx	;@0517D
 	mov	word ptr es:[27h], ax	;@05182
@@ -879,7 +906,7 @@ L050D8:	push	ax	;@050D8
 	pop	ax	;@05187
 	push	ax	;@05188
 	push	bx	;@05189
-	add	bx, word ptr cs:L050C6+8	;@0518A
+	add	bx, word ptr cs:DESCRIPTOR_TEMPLATE+8	;@0518A
 	adc	ax, 0	;@0518F
 	mov	word ptr es:[2Dh], bx	;@05192
 	mov	word ptr es:[2Fh], ax	;@05197
@@ -887,7 +914,7 @@ L050D8:	push	ax	;@050D8
 	pop	ax	;@0519C
 	push	ax	;@0519D
 	push	bx	;@0519E
-	add	bx, word ptr cs:L050C6+12	;@0519F
+	add	bx, word ptr cs:DESCRIPTOR_TEMPLATE+12	;@0519F
 	adc	ax, 0	;@051A4
 	mov	word ptr es:[31h], bx	;@051A7
 	mov	word ptr es:[33h], ax	;@051AC
@@ -895,17 +922,17 @@ L050D8:	push	ax	;@050D8
 	pop	ax	;@051B1
 	push	ax	;@051B2
 	push	bx	;@051B3
-	add	bx, word ptr cs:L050C6+14	;@051B4
+	add	bx, word ptr cs:DESCRIPTOR_TEMPLATE+14	;@051B4
 	adc	ax, 0	;@051B9
 	mov	word ptr es:[39h], bx	;@051BC
 	mov	word ptr es:[3Bh], ax	;@051C1
 	pop	bx	;@051C5
 	pop	ax	;@051C6
-	add	bx, word ptr cs:L050C6+10	;@051C7
+	add	bx, word ptr cs:DESCRIPTOR_TEMPLATE+10	;@051C7
 	adc	ax, 0	;@051CC
 	mov	word ptr es:[3Dh], bx	;@051CF
 	mov	word ptr es:[3Fh], ax	;@051D4
-	mov	ax, word ptr cs:L050C6+16	;@051D8
+	mov	ax, word ptr cs:DESCRIPTOR_TEMPLATE+16	;@051D8
 	mov	word ptr es:[8], ax	;@051DC
 	pop	ds	;@051E0
 	pop	di	;@051E1
@@ -913,14 +940,16 @@ L050D8:	push	ax	;@050D8
 	pop	bx	;@051E3
 	pop	ax	;@051E4
 	ret	;@051E5
-L051E6:	xor	ax, ax	;@051E6
+
+; PROTECTED_START: the first code in protected mode (registers cleared, the PIC reset).
+PROTECTED_START:	xor	ax, ax	;@051E6
 	xor	bx, bx	;@051E8
 	xor	cx, cx	;@051EA
 	xor	dx, dx	;@051EC
 	xor	si, si	;@051EE
 	xor	di, di	;@051F0
 	xor	bp, bp	;@051F2
-	mov	ax, seg L050A0	;@051F4
+	mov	ax, seg SHL_32_C	;@051F4
 	mov	ds, ax	;@051F7
 	test	word ptr ds:[42Fh], 60h	;@051F9
 	je	@@1	;@051FF
@@ -935,13 +964,17 @@ L051E6:	xor	ax, ax	;@051E6
 	mov	word ptr es:[50h], ax	;@05219
 	or	ax, 1	;@0521D
 	lmsw	ax	;@05220
-L05223:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@05223
-L05228:	call	L050D8	;@05228
+
+; PROTECTED_JUMP: a far jump patched with the kernel's entry.
+PROTECTED_JUMP:	db	0EAh, 0, 0, 20h, 0	; ljmp 0x20:0	;@05223
+
+; DESCRIPTORS_INIT: BUILD_DESCRIPTORS, then each segment's descriptor written.
+DESCRIPTORS_INIT:	call	BUILD_DESCRIPTORS	;@05228
 	call	@@2	;@0522B
 	ret	;@0522E
 @@1:	push	cx	;@0522F
 	mov	cl, 4	;@05230
-	call	L050A0	;@05232
+	call	SHL_32_C	;@05232
 	pop	cx	;@05235
 	mov	word ptr [si+2], bx	;@05236
 	mov	byte ptr [si+4], al	;@05239
@@ -1015,7 +1048,7 @@ L05228:	call	L050D8	;@05228
 	sbb	ax, word ptr es:[33h]	;@052F2
 	push	cx	;@052F7
 	mov	cl, 4	;@052F8
-	call	L050A0	;@052FA
+	call	SHL_32_C	;@052FA
 	pop	cx	;@052FD
 	mov	di, bx	;@052FE
 	mov	si, 48h	;@05300
@@ -1060,7 +1093,7 @@ L05228:	call	L050D8	;@05228
 	sbb	ax, word ptr es:[27h]	;@05386
 	push	cx	;@0538B
 	mov	cl, 4	;@0538C
-	call	L050A0	;@0538E
+	call	SHL_32_C	;@0538E
 	pop	cx	;@05391
 	mov	di, bx	;@05392
 	mov	si, 38h	;@05394
@@ -1087,7 +1120,7 @@ L05228:	call	L050D8	;@05228
 	sbb	ax, word ptr es:[2Fh]	;@053DE
 	push	cx	;@053E3
 	mov	cl, 4	;@053E4
-	call	L050A0	;@053E6
+	call	SHL_32_C	;@053E6
 	pop	cx	;@053E9
 	mov	di, bx	;@053EA
 	mov	si, 100h	;@053EC
@@ -1126,24 +1159,24 @@ L05228:	call	L050D8	;@05228
 	mov	dx, 0	;@05459
 	mov	cx, 1	;@0545C
 	call	@@1	;@0545F
-	mov	word ptr cs:L054AA, 3FFh	;@05462
+	mov	word ptr cs:MACHINE_DATA, 3FFh	;@05462
 	mov	bx, word ptr es:[0Dh]	;@05469
 	mov	ax, word ptr es:[0Fh]	;@0546E
 	push	cx	;@05472
 	mov	cl, 4	;@05473
-	call	L050A0	;@05475
+	call	SHL_32_C	;@05475
 	pop	cx	;@05478
-	mov	word ptr cs:L054AA+2, bx	;@05479
-	mov	word ptr cs:L054AA+4, ax	;@0547E
-	mov	word ptr cs:L054AA+6, 7FFh	;@05482
+	mov	word ptr cs:MACHINE_DATA+2, bx	;@05479
+	mov	word ptr cs:MACHINE_DATA+4, ax	;@0547E
+	mov	word ptr cs:MACHINE_DATA+6, 7FFh	;@05482
 	mov	bx, word ptr es:[21h]	;@05489
 	mov	ax, word ptr es:[23h]	;@0548E
 	push	cx	;@05492
 	mov	cl, 4	;@05493
-	call	L050A0	;@05495
+	call	SHL_32_C	;@05495
 	pop	cx	;@05498
-	mov	word ptr cs:L054AA+8, bx	;@05499
-	mov	word ptr cs:L054AA+10, ax	;@0549E
+	mov	word ptr cs:MACHINE_DATA+8, bx	;@05499
+	mov	word ptr cs:MACHINE_DATA+10, ax	;@0549E
 	pop	di	;@054A2
 	pop	dx	;@054A3
 	pop	cx	;@054A4
@@ -1152,11 +1185,15 @@ L05228:	call	L050D8	;@05228
 	pop	si	;@054A7
 	pop	ds	;@054A8
 	ret	;@054A9
-L054AA	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0, 0	;@054AA
+
+; MACHINE_DATA: the system's machine data (type, IRQ masks, flags).
+MACHINE_DATA	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0, 0	;@054AA
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0
-L054E8:	push	ax	;@054E8
+
+; MACHINE_INIT: the machine's data copied in (the system type), its entries set.
+MACHINE_INIT:	push	ax	;@054E8
 	push	bx	;@054E9
 	push	cx	;@054EA
 	push	si	;@054EB
@@ -1170,13 +1207,13 @@ L054E8:	push	ax	;@054E8
 	cld	;@054F9
 	rep movsb	;@054FA
 	pop	es	;@054FC
-	mov	word ptr cs:L054AA+48, bx	;@054FD
+	mov	word ptr cs:MACHINE_DATA+48, bx	;@054FD
 	mov	ax, 47Dh	;@05502
 	mov	word ptr es:[0Bh], ax	;@05505
 	mov	ax, word ptr ds:[0B4h]	;@05509
-	mov	word ptr cs:L05223+1, ax	;@0550C
+	mov	word ptr cs:PROTECTED_JUMP+1, ax	;@0550C
 	mov	word ptr es:[8], ax	;@05510
-	call	L05228	;@05514
+	call	DESCRIPTORS_INIT	;@05514
 	pop	di	;@05517
 	pop	si	;@05518
 	pop	cx	;@05519
@@ -1199,47 +1236,47 @@ L054E8:	push	ax	;@054E8
 	or	bx, ax	;@0554A
 	lmsw	bx	;@0554C
 	call	@@2	;@0554F
-	mov	ax, word ptr cs:L054AA+48	;@05552
+	mov	ax, word ptr cs:MACHINE_DATA+48	;@05552
 	mov	ds, ax	;@05556
 	mov	es, ax	;@05558
-	test	word ptr cs:L054AA+35, 6	;@0555A
+	test	word ptr cs:MACHINE_DATA+35, 6	;@0555A
 	je	@@1	;@05561
-	db	0E8h, 0F4h, 2	; call L0585A	;@05563
+	db	0E8h, 0F4h, 2	; call RESTORE_IRQ_MASKS	;@05563
 @@1:	mov	ss, word ptr es:[0]	;@05566
 	mov	sp, word ptr es:[2]	;@0556B
 	iret	;@05570
-@@2:	test	word ptr cs:L054AA+35, 2	;@05571
+@@2:	test	word ptr cs:MACHINE_DATA+35, 2	;@05571
 	je	@@3	;@05578
-	db	0E8h, 0CCh, 2	; call L05849	;@0557A
-@@3:	test	word ptr cs:L054AA+35, 4	;@0557D
+	db	0E8h, 0CCh, 2	; call SAVE_IRQ_MASKS	;@0557A
+@@3:	test	word ptr cs:MACHINE_DATA+35, 4	;@0557D
 	je	@@4	;@05584
-	db	0E8h, 0DCh, 2	; call L05865	;@05586
-@@4:	mov	al, byte ptr cs:L054AA+34	;@05589
+	db	0E8h, 0DCh, 2	; call MASK_ALL_IRQS	;@05586
+@@4:	mov	al, byte ptr cs:MACHINE_DATA+34	;@05589
 	cmp	al, 4	;@0558D
 	jne	@@5	;@0558F
 	jmp	@@11	;@05591
 	jmp	@@11	;@05594
 @@5:	cmp	al, 1	;@05597
 	jne	@@6	;@05599
-	db	0E9h, 8Dh, 1	; jmp L0572B	;@0559B
+	db	0E9h, 8Dh, 1	; jmp SHUTDOWN_RESET_3	;@0559B
 	jmp	@@11	;@0559E
 @@6:	cmp	al, 2	;@055A1
 	jne	@@7	;@055A3
-	db	0E9h, 27h, 1	; jmp L056CF	;@055A5
+	db	0E9h, 27h, 1	; jmp SHUTDOWN_RESET_2	;@055A5
 	jmp	@@11	;@055A8
 @@7:	cmp	al, 3	;@055AB
 	jne	@@8	;@055AD
-	db	0E9h, 0B6h, 1	; jmp L05768	;@055AF
+	db	0E9h, 0B6h, 1	; jmp SHUTDOWN_RESET_4	;@055AF
 	jmp	@@11	;@055B2
 @@8:	cmp	al, 5	;@055B5
 	jne	@@9	;@055B7
-	db	0E9h, 0EAh, 1	; jmp L057A6	;@055B9
+	db	0E9h, 0EAh, 1	; jmp CMOS_SHUTDOWN	;@055B9
 	jmp	@@11	;@055BC
 @@9:	cmp	al, 7	;@055BF
 	jne	@@10	;@055C1
-	db	0E9h, 0D9h, 0	; jmp L0569F	;@055C3
+	db	0E9h, 0D9h, 0	; jmp SHUTDOWN_RETURN	;@055C3
 	db	0EBh, 4, 90h	;@055C6
-@@10:	db	0E9h, 5Fh, 1	; jmp L0572B	;@055C9
+@@10:	db	0E9h, 5Fh, 1	; jmp SHUTDOWN_RESET_3	;@055C9
 @@11:	mov	ax, 10h	;@055CC
 	mov	ds, ax	;@055CF
 	mov	es, ax	;@055D1
@@ -1250,9 +1287,9 @@ L054E8:	push	ax	;@054E8
 	sgdt	fword ptr ds:[16Fh]	;@055DD
 	cmp	word ptr ds:[4Dh], 0	;@055E2
 	je	@@12	;@055E7
-	db	0EBh, 41h	; jmp L0562C	;@055E9
+	db	0EBh, 41h	; jmp SHUTDOWN_RESET	;@055E9
 	db	90h	;@055EB
-@@12:	test	word ptr cs:L054AA+37, 60h	;@055EC
+@@12:	test	word ptr cs:MACHINE_DATA+37, 60h	;@055EC
 	je	@@15	;@055F3
 	mov	dx, 31B0h	;@055F5
 	mov	al, 1	;@055F8
@@ -1264,22 +1301,26 @@ L054E8:	push	ax	;@054E8
 	and	al, 0F6h	;@05605
 	db	66h, 0Fh, 22h, 0C0h	; mov cr0, eax	;@05607
 	nosmart
-	nosmart
-	jmp	far ptr L05610	;@0560B
+	jmp	far ptr LOAD_GDT	;@0560B
 	smart
-	smart
-L05610:	nop	;@05610
-	db	66h, 2Eh, 0Fh, 1, 1Eh, 16h, 4	; lidt fword ptr cs:L054AA+12	;@05611
+
+; LOAD_GDT: the GDT loaded and the stack switched.
+LOAD_GDT:	nop	;@05610
+	db	66h, 2Eh, 0Fh, 1, 1Eh, 16h, 4	; lidt fword ptr cs:MACHINE_DATA+12	;@05611
 	db	0B8h	;@05618
 	dw	seg S8EF_START
 	mov	ss, ax	;@0561B
 	nop	;@0561D
-	test	word ptr cs:L054AA+37, 60h	;@0561E
+	test	word ptr cs:MACHINE_DATA+37, 60h	;@0561E
 	je	@@1	;@05625
 	xor	al, al	;@05627
 	out	20h, al	;@05629
 @@1:	ret	;@0562B
-L0562C:	mov	ax, 8	;@0562C
+
+; SHUTDOWN_RESET, SHUTDOWN_RETURN, SHUTDOWN_RESET_2, SHUTDOWN_RESET_3, CMOS_SHUTDOWN: the way back
+; from protected mode on a 286: a processor reset through the CMOS shutdown code (8Fh at port 70h)
+; and the BIOS's return.
+SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	mov	ds, ax	;@0562F
 	db	66h, 0FFh, 36h, 30h, 0	; push dword ptr ds:[30h]	;@05631
 	db	66h, 0FFh, 36h, 34h, 0	; push dword ptr ds:[34h]	;@05636
@@ -1305,7 +1346,7 @@ L0562C:	mov	ax, 8	;@0562C
 	push	2	;@05675
 	push	3002h	;@05677
 	push	0	;@0567A
-	push	seg L050A0	;@0567C
+	push	seg SHL_32_C	;@0567C
 	push	0	;@0567F
 	push	5EFh	;@05681
 	clts	;@05684
@@ -1317,13 +1358,13 @@ L0562C:	mov	ax, 8	;@0562C
 	dw	seg S5FD_START
 	mov	ds, ax	;@0569C
 	ret	;@0569E
-L0569F:	in	al, 35h	;@0569F
+SHUTDOWN_RETURN:	in	al, 35h	;@0569F
 	jmp	short @@1	;@056A1
 @@1:	jmp	short @@2	;@056A3
 @@2:	jmp	short @@3	;@056A5
 @@3:	and	al, 7Fh	;@056A7
 	out	35h, al	;@056A9
-	push	seg L050A0	;@056AB
+	push	seg SHL_32_C	;@056AB
 	push	62Ah	;@056AE
 	mov	ax, 98h	;@056B1
 	mov	ds, ax	;@056B4
@@ -1340,7 +1381,7 @@ L0569F:	in	al, 35h	;@0569F
 	out	52h, al	;@056CB
 	nop	;@056CD
 	ret	;@056CE
-L056CF:	pusha	;@056CF
+SHUTDOWN_RESET_2:	pusha	;@056CF
 	mov	ax, 120h	;@056D0
 	mov	ds, ax	;@056D3
 	mov	es, ax	;@056D5
@@ -1349,7 +1390,7 @@ L056CF:	pusha	;@056CF
 	mov	ds, ax	;@056DE
 	mov	ax, word ptr ds:[3FEh]	;@056E0
 	mov	word ptr es:[43Eh], ax	;@056E3
-	mov	ax, seg L050A0	;@056E7
+	mov	ax, seg SHL_32_C	;@056E7
 	mov	word ptr ds:[469h], ax	;@056EA
 	mov	word ptr ds:[467h], 672h	;@056ED
 	mov	al, 8Fh	;@056F3
@@ -1371,15 +1412,15 @@ L056CF:	pusha	;@056CF
 	cld	;@05713
 	mov	ax, seg S8EF_START	;@05714
 	mov	ss, ax	;@05717
-	mov	sp, word ptr cs:L054AA+50	;@05719
+	mov	sp, word ptr cs:MACHINE_DATA+50	;@05719
 	xor	ax, ax	;@0571E
 	mov	ds, ax	;@05720
-	mov	ax, word ptr cs:L054AA+52	;@05722
+	mov	ax, word ptr cs:MACHINE_DATA+52	;@05722
 	mov	word ptr ds:[3FEh], ax	;@05726
 	popa	;@05729
 	ret	;@0572A
-L0572B:	pushf	;@0572B
-	push	seg L050A0	;@0572C
+SHUTDOWN_RESET_3:	pushf	;@0572B
+	push	seg SHL_32_C	;@0572C
 	push	6C5h	;@0572F
 	pusha	;@05732
 	push	0	;@05733
@@ -1407,8 +1448,8 @@ L0572B:	pushf	;@0572B
 	cli	;@05765
 	cld	;@05766
 	ret	;@05767
-L05768:	pushf	;@05768
-	push	seg L050A0	;@05769
+SHUTDOWN_RESET_4:	pushf	;@05768
+	push	seg SHL_32_C	;@05769
 	push	703h	;@0576C
 	push	ax	;@0576F
 	push	0	;@05770
@@ -1437,7 +1478,7 @@ L05768:	pushf	;@05768
 	cli	;@057A3
 	cld	;@057A4
 	ret	;@057A5
-L057A6:	cli	;@057A6
+CMOS_SHUTDOWN:	cli	;@057A6
 	mov	al, 8Fh	;@057A7
 	out	70h, al	;@057A9
 	jmp	short @@1	;@057AB
@@ -1460,7 +1501,7 @@ L057A6:	cli	;@057A6
 	mov	ds, ax	;@057DB
 	mov	byte ptr es:[di], 0EAh	;@057DD
 	mov	word ptr es:[di+1], 76Eh	;@057E1
-	mov	ax, seg L050A0	;@057E7
+	mov	ax, seg SHL_32_C	;@057E7
 	mov	word ptr es:[di+3], ax	;@057EA
 	mov	ax, word ptr ds:[8000h]	;@057EE
 	mov	ax, word ptr ds:[0E000h]	;@057F1
@@ -1477,17 +1518,17 @@ L057A6:	cli	;@057A6
 	cli	;@0580E
 	mov	ax, seg S8EF_START	;@0580F
 	mov	ss, ax	;@05812
-	mov	sp, word ptr cs:L054AA+50	;@05814
+	mov	sp, word ptr cs:MACHINE_DATA+50	;@05814
 	mov	ax, 0F000h	;@05819
 	mov	ds, ax	;@0581C
 	mov	ax, 7000h	;@0581E
 	mov	es, ax	;@05821
 	mov	di, word ptr ds:[0FFF1h]	;@05823
-	mov	ax, word ptr cs:L054AA+58	;@05827
+	mov	ax, word ptr cs:MACHINE_DATA+58	;@05827
 	mov	word ptr es:[di+4], ax	;@0582B
-	mov	ax, word ptr cs:L054AA+56	;@0582F
+	mov	ax, word ptr cs:MACHINE_DATA+56	;@0582F
 	mov	word ptr es:[di+2], ax	;@05833
-	mov	ax, word ptr cs:L054AA+54	;@05837
+	mov	ax, word ptr cs:MACHINE_DATA+54	;@05837
 	mov	word ptr es:[di], ax	;@0583B
 	mov	al, 0Fh	;@0583E
 	out	70h, al	;@05840
@@ -1495,26 +1536,29 @@ L057A6:	cli	;@057A6
 @@5:	jmp	short @@6	;@05844
 @@6:	jmp	short @@7	;@05846
 @@7:	ret	;@05848
-L05849:	push	bx	;@05849
+
+; SAVE_IRQ_MASKS, RESTORE_IRQ_MASKS, MASK_ALL_IRQS, SET_IRQ_MASKS, GET_IRQ_MASKS: the interrupt
+; controllers' masks (ports 21h and A1h) saved, given back, all masked, set from BX, read.
+SAVE_IRQ_MASKS:	push	bx	;@05849
 	push	ds	;@0584A
 	mov	bx, 120h	;@0584B
 	mov	ds, bx	;@0584E
-	call	L05885	;@05850
+	call	GET_IRQ_MASKS	;@05850
 	mov	word ptr ds:[446h], bx	;@05853
 	pop	ds	;@05857
 	pop	bx	;@05858
 	ret	;@05859
-L0585A:	push	bx	;@0585A
-	mov	bx, word ptr cs:L054AA+60	;@0585B
-	call	L0586E	;@05860
+RESTORE_IRQ_MASKS:	push	bx	;@0585A
+	mov	bx, word ptr cs:MACHINE_DATA+60	;@0585B
+	call	SET_IRQ_MASKS	;@05860
 	pop	bx	;@05863
 	ret	;@05864
-L05865:	push	bx	;@05865
+MASK_ALL_IRQS:	push	bx	;@05865
 	mov	bx, 0FFFFh	;@05866
-	call	L0586E	;@05869
+	call	SET_IRQ_MASKS	;@05869
 	pop	bx	;@0586C
 	ret	;@0586D
-L0586E:	push	ax	;@0586E
+SET_IRQ_MASKS:	push	ax	;@0586E
 	mov	al, bh	;@0586F
 	out	21h, al	;@05871
 	jmp	short @@1	;@05873
@@ -1527,7 +1571,7 @@ L0586E:	push	ax	;@0586E
 @@5:	jmp	short @@6	;@05881
 @@6:	pop	ax	;@05883
 	ret	;@05884
-L05885:	push	ax	;@05885
+GET_IRQ_MASKS:	push	ax	;@05885
 	in	al, 21h	;@05886
 	mov	bh, al	;@05888
 	in	al, 0A1h	;@0588A
@@ -1538,7 +1582,10 @@ S50A	ends
 
 S9FA	segment byte public 'CODE'
 	assume	cs:S9FA
-L0B74F:	push	ds	;@0B74F
+
+; VCPI_PM_ENTRY: VCPI's protected-mode interface fetched (INT 67h AX=DE0Ah: the master PIC
+; bases) and noted.
+VCPI_PM_ENTRY:	push	ds	;@0B74F
 	mov	ax, seg S589_START	;@0B750
 	mov	ds, ax	;@0B753
 	mov	ax, 0DE0Ah	;@0B755
@@ -1546,26 +1593,26 @@ L0B74F:	push	ds	;@0B74F
 	mov	word ptr ds:[154h], bx	;@0B75A
 	mov	word ptr ds:[156h], cx	;@0B75E
 	db	66h, 0A1h, 44h, 1	; mov eax, dword ptr ds:[144h]	;@0B762
-	db	66h, 2Eh, 0A3h, 99h, 17h	; mov dword ptr cs:L0B739, eax	;@0B766
+	db	66h, 2Eh, 0A3h, 99h, 17h	; mov dword ptr cs:VCPI_DATA, eax	;@0B766
 	pop	ds	;@0B76B
-	mov	bx, seg L050A0	;@0B76C
+	mov	bx, seg SHL_32_C	;@0B76C
 	db	66h, 0C1h, 0E3h, 4	; shl ebx, 4	;@0B76F
 	db	66h, 81h, 0C3h, 0Ah, 4, 0, 0	; add ebx, 40Ah	;@0B773
-	db	66h, 2Eh, 89h, 1Eh, 9Dh, 17h	; mov dword ptr cs:L0B739+4, ebx	;@0B77A
+	db	66h, 2Eh, 89h, 1Eh, 9Dh, 17h	; mov dword ptr cs:VCPI_DATA+4, ebx	;@0B77A
 	db	66h, 33h, 0DBh	; xor ebx, ebx	;@0B780
-	mov	bx, seg L050A0	;@0B783
+	mov	bx, seg SHL_32_C	;@0B783
 	db	66h, 0C1h, 0E3h, 4	; shl ebx, 4	;@0B786
 	db	66h, 81h, 0C3h, 10h, 4, 0, 0	; add ebx, 410h	;@0B78A
-	db	66h, 2Eh, 89h, 1Eh, 0A1h, 17h	; mov dword ptr cs:L0B739+8, ebx	;@0B791
-	mov	word ptr cs:L0B739+12, 0	;@0B797
-	mov	word ptr cs:L0B739+14, 140h	;@0B79E
+	db	66h, 2Eh, 89h, 1Eh, 0A1h, 17h	; mov dword ptr cs:VCPI_DATA+8, ebx	;@0B791
+	mov	word ptr cs:VCPI_DATA+12, 0	;@0B797
+	mov	word ptr cs:VCPI_DATA+14, 140h	;@0B79E
 	mov	ax, seg S589_START	;@0B7A5
 	mov	ds, ax	;@0B7A8
 	mov	ax, word ptr ds:[0B4h]	;@0B7AA
-	mov	word ptr cs:L0B739+16, ax	;@0B7AD
-	mov	word ptr cs:L0B739+18, 0	;@0B7B1
+	mov	word ptr cs:VCPI_DATA+16, ax	;@0B7AD
+	mov	word ptr cs:VCPI_DATA+18, 0	;@0B7B1
 	mov	ax, 20h	;@0B7B8
-	mov	word ptr cs:L0B739+20, ax	;@0B7BB
+	mov	word ptr cs:VCPI_DATA+20, ax	;@0B7BB
 	db	66h, 33h, 0F6h	; xor esi, esi	;@0B7BF
 	mov	si, cs	;@0B7C2
 	db	66h, 0C1h, 0E6h, 4	; shl esi, 4	;@0B7C4
@@ -1580,7 +1627,10 @@ L0B74F:	push	ds	;@0B74F
 	pop	ax	;@0B7D9
 	pop	ax	;@0B7DA
 	xor	byte ptr [bx+si], al	;@0B7DB
-L0B7DD:	push	si	;@0B7DD
+
+; VCPI_INIT: EMS memory taken through VCPI (INT 67h 43h, DE02h: pages and their physical
+; addresses).
+VCPI_INIT:	push	si	;@0B7DD
 	push	di	;@0B7DE
 	push	ds	;@0B7DF
 	push	es	;@0B7E0
@@ -1623,7 +1673,7 @@ L0B7DD:	push	si	;@0B7DD
 	mov	word ptr [bp+4], 0	;@0B833
 	mov	word ptr [bp+2], 59h	;@0B838
 	pop	bp	;@0B83D
-	call	far ptr L048E0	;@0B83E
+	call	far ptr TRACE_MESSAGE	;@0B83E
 	add	sp, 4	;@0B843
 	sub	sp, 4	;@0B846
 	push	bp	;@0B849
@@ -1631,7 +1681,7 @@ L0B7DD:	push	si	;@0B7DD
 	mov	word ptr [bp+4], 0	;@0B84C
 	mov	word ptr [bp+2], 53h	;@0B851
 	pop	bp	;@0B856
-	call	far ptr L048E0	;@0B857
+	call	far ptr TRACE_MESSAGE	;@0B857
 	add	sp, 4	;@0B85C
 	mov	al, 1	;@0B85F
 	mov	ah, 4Ch	;@0B861
@@ -1732,7 +1782,7 @@ L0B7DD:	push	si	;@0B7DD
 	pop	cx	;@0B942
 	pop	dx	;@0B943
 	pop	ax	;@0B944
-	call	L0BB60	;@0B945
+	call	HOOK_EMM_VECTOR	;@0B945
 	mov	sp, bp	;@0B948
 	pop	bp	;@0B94A
 	pop	es	;@0B94B
@@ -1772,7 +1822,7 @@ L0B7DD:	push	si	;@0B7DD
 	mov	word ptr [bp+4], 0	;@0B99A
 	mov	word ptr [bp+2], 59h	;@0B99F
 	pop	bp	;@0B9A4
-	call	far ptr L048E0	;@0B9A5
+	call	far ptr TRACE_MESSAGE	;@0B9A5
 	add	sp, 4	;@0B9AA
 	sub	sp, 4	;@0B9AD
 	push	bp	;@0B9B0
@@ -1780,7 +1830,7 @@ L0B7DD:	push	si	;@0B7DD
 	mov	word ptr [bp+4], 0	;@0B9B3
 	mov	word ptr [bp+2], 53h	;@0B9B8
 	pop	bp	;@0B9BD
-	call	far ptr L048E0	;@0B9BE
+	call	far ptr TRACE_MESSAGE	;@0B9BE
 	add	sp, 4	;@0B9C3
 	mov	al, 1	;@0B9C6
 	mov	ah, 4Ch	;@0B9C8
@@ -1862,7 +1912,9 @@ L0B7DD:	push	si	;@0B7DD
 	pop	bp	;@0BA6F
 	pop	es	;@0BA70
 	ret	;@0BA71
-L0BA72:	push	ax	;@0BA72
+
+; VCPI_PAGE_TABLES: the page tables built over the VCPI server's.
+VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	push	bx	;@0BA73
 	push	cx	;@0BA74
 	push	dx	;@0BA75
@@ -1991,7 +2043,9 @@ L0BA72:	push	ax	;@0BA72
 	pop	bx	;@0BB5D
 	pop	ax	;@0BB5E
 	retf	;@0BB5F
-L0BB60:	push	ax	;@0BB60
+
+; HOOK_EMM_VECTOR: INT 67h's vector saved and taken over.
+HOOK_EMM_VECTOR:	push	ax	;@0BB60
 	push	ds	;@0BB61
 	push	es	;@0BB62
 	push	bx	;@0BB63
@@ -2000,11 +2054,11 @@ L0BB60:	push	ax	;@0BB60
 	cli	;@0BB66
 	mov	ax, 3567h	;@0BB67
 	int	21h	;@0BB6A
-	mov	ax, seg L00000	;@0BB6C
+	mov	ax, seg DRIVER_HEADER	;@0BB6C
 	mov	ds, ax	;@0BB6F
 	mov	word ptr ds:[0], bx	;@0BB71
 	mov	word ptr ds:[2], es	;@0BB75
-	mov	ax, seg L00000	;@0BB79
+	mov	ax, seg DRIVER_HEADER	;@0BB79
 	mov	ds, ax	;@0BB7C
 	mov	dx, 12h	;@0BB7E
 	mov	ax, 2567h	;@0BB81

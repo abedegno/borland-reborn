@@ -33,8 +33,8 @@ SBB9	ends
 SD33	segment para public 'BSS'
 SD33	ends
 
-	public	L04F70
-	public	L04FBC
+	public	HOOK_INT67
+	public	SWITCH_STACK
 	public	S589_START
 	public	S59F_START
 	public	S5AD_START
@@ -43,14 +43,16 @@ SD33	ends
 	public	S8EF_START
 	public	S8F6_START
 	public	S908_START
-	public	L09CF0
-	public	L09D20
+	public	FIND_ALLOCATION
+	public	STACK_RETURN
 	public	S9F3_START
-	extrn	L00000:byte
+	extrn	DRIVER_HEADER:byte
 
 S000	segment byte public 'CODE'
 	assume	cs:S000
-L04F13:	pushf	;@04F13
+
+; PIC_REMAP: the interrupt controllers' bases set (BH, BL).
+PIC_REMAP:	pushf	;@04F13
 	cli	;@04F14
 	mov	al, 11h	;@04F15
 	out	20h, al	;@04F17
@@ -95,16 +97,18 @@ L04F13:	pushf	;@04F13
 @@24:	popf	;@04F65
 	ret	;@04F66
 	db	9 dup (0)	;@04F67
-L04F70:	push	dx	;@04F70
+
+; HOOK_INT67: INT 67h pointed at the driver's EMS handler (when no other is there).
+HOOK_INT67:	push	dx	;@04F70
 	push	ds	;@04F71
 	push	es	;@04F72
 	xor	ax, ax	;@04F73
 	mov	ds, ax	;@04F75
-	cmp	word ptr ds:[19Eh], seg L00000	;@04F77
+	cmp	word ptr ds:[19Eh], seg DRIVER_HEADER	;@04F77
 	je	@@1	;@04F7D
 	mov	ax, 1	;@04F7F
 	jmp	@@2	;@04F82
-@@1:	lds	dx, dword ptr cs:L00000	;@04F85
+@@1:	lds	dx, dword ptr cs:DRIVER_HEADER	;@04F85
 	mov	ax, 2567h	;@04F8A
 	int	21h	;@04F8D
 @@2:	mov	ax, S5FD	;@04F8F
@@ -126,7 +130,9 @@ L04F70:	push	dx	;@04F70
 	pop	ds	;@04FB9
 	pop	dx	;@04FBA
 	ret	;@04FBB
-L04FBC:	push	ax	;@04FBC
+
+; SWITCH_STACK: a switch between the real-mode and protected-mode stacks.
+SWITCH_STACK:	push	ax	;@04FBC
 	push	bx	;@04FBD
 	push	cx	;@04FBE
 	push	dx	;@04FBF
@@ -179,7 +185,7 @@ L04FBC:	push	ax	;@04FBC
 	mov	dx, word ptr ds:[140h]	;@05027
 	mov	ah, 48h	;@0502B
 	int	67h	;@0502D
-	mov	byte ptr cs:L00000+4, 0	;@0502F
+	mov	byte ptr cs:DRIVER_HEADER+4, 0	;@0502F
 	add	sp, 40h	;@05035
 	pop	bp	;@05038
 	pop	di	;@05039
@@ -199,7 +205,9 @@ S000	ends
 
 S9CF	segment para public 'CODE'
 	assume	cs:S9CF
-L09CF0:	push	ax	;@09CF0
+
+; FIND_ALLOCATION: a memory allocation of the owner DX found in the table in SBB9.
+FIND_ALLOCATION:	push	ax	;@09CF0
 	push	cx	;@09CF1
 	push	ds	;@09CF2
 	push	si	;@09CF3
@@ -218,12 +226,12 @@ L09CF0:	push	ax	;@09CF0
 	cld	;@09D11
 	rep movsb	;@09D12
 	stc	;@09D14
-	db	0EBh, 9	; jmp L09D20	;@09D15
+	db	0EBh, 9	; jmp STACK_RETURN	;@09D15
 	db	90h	;@09D17
 @@2:	add	si, 10h	;@09D18
 	loop	@@1	;@09D1B
 @@3:	clc	;@09D1D
-	db	0EBh, 0	; jmp short L09D20	;@09D1E
+	db	0EBh, 0	; jmp short STACK_RETURN	;@09D1E
 S9CF	ends
 
 S589	segment para public 'CODE'
@@ -405,7 +413,9 @@ S908	ends
 
 S9D2	segment para stack 'CODE'
 	assume	cs:S9D2
-L09D20:	pop	di	;@09D20
+
+; STACK_RETURN: the registers popped and a far return; then the driver's stack (200h bytes).
+STACK_RETURN:	pop	di	;@09D20
 	pop	es	;@09D21
 	pop	si	;@09D22
 	pop	ds	;@09D23

@@ -33,11 +33,11 @@ SBB9	ends
 SD33	segment para public 'BSS'
 SD33	ends
 
-	extrn	L0A471:byte
+	extrn	VCACHE_DATA:byte
 
 S9FA	segment byte public 'CODE'
 	assume	cs:S9FA
 	db	2Eh, 0FFh, 2Eh, 5, 0	;@09FA0
-	dd	L0A471
+	dd	VCACHE_DATA
 S9FA	ends
 	end

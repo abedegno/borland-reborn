@@ -33,18 +33,18 @@ SBB9	ends
 SD33	segment para public 'BSS'
 SD33	ends
 
-	public	L0A471
-	extrn	L00000:byte
-	extrn	L003A7:far
-	extrn	L048E0:far
+	public	VCACHE_DATA
+	extrn	DRIVER_HEADER:byte
+	extrn	BIND_KERNEL:far
+	extrn	TRACE_MESSAGE:far
 	extrn	S589_START:byte
-	extrn	L09D20:byte
+	extrn	STACK_RETURN:byte
 	extrn	S9F3_START:byte
-	extrn	L0A7E4:near
+	extrn	CHECK_VCACHE:near
 
 S9FA	segment byte public 'CODE'
 	assume	cs:S9FA
-start:	mov	ax, seg L09D20	;@09FA9
+start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ss, ax	;@09FAC
 	mov	sp, 205h	;@09FAE
 	mov	bx, SD33	;@09FB1
@@ -56,24 +56,24 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	ax, seg S589_START	;@09FBD
 	mov	ds, ax	;@09FC0
 	mov	byte ptr ds:[4Ch], 0	;@09FC2
-	mov	ax, seg L00000	;@09FC7
+	mov	ax, seg DRIVER_HEADER	;@09FC7
 	mov	ds, ax	;@09FCA
 	mov	ax, es	;@09FCC
 	mov	word ptr ds:[21Fh], ax	;@09FCE
-	db	0E8h, 0D9h, 2	; call L0A2AD	;@09FD1
+	db	0E8h, 0D9h, 2	; call IS_KERNEL_INSTALLED	;@09FD1
 	jae	@@1	;@09FD4
 	mov	ax, 1	;@09FD6
 	jmp	@@2	;@09FD9
 @@1:	xor	ax, ax	;@09FDC
-@@2:	call	L0A7E4	;@09FDE
+@@2:	call	CHECK_VCACHE	;@09FDE
 	cmp	ax, 0	;@09FE1
 	jne	@@3	;@09FE4
 	jmp	@@7	;@09FE6
 @@3:	cmp	ax, 0FFFFh	;@09FE9
 	jne	@@6	;@09FEC
-	db	0E8h, 0BCh, 2	; call L0A2AD	;@09FEE
+	db	0E8h, 0BCh, 2	; call IS_KERNEL_INSTALLED	;@09FEE
 	jb	@@4	;@09FF1
-	db	0E8h, 7Eh, 3	; call L0A374	;@09FF3
+	db	0E8h, 7Eh, 3	; call KERNEL_DEVICE_IOCTL	;@09FF3
 	jmp	@@5	;@09FF6
 @@4:	sub	sp, 4	;@09FF9
 	push	bp	;@09FFC
@@ -81,7 +81,7 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	word ptr [bp+4], 0	;@09FFF
 	mov	word ptr [bp+2], 0Eh	;@0A004
 	pop	bp	;@0A009
-	call	far ptr L048E0	;@0A00A
+	call	far ptr TRACE_MESSAGE	;@0A00A
 	add	sp, 4	;@0A00F
 @@5:	jmp	@@23	;@0A012
 	jmp	@@7	;@0A015
@@ -91,10 +91,10 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	word ptr [bp+4], 0	;@0A01E
 	mov	word ptr [bp+2], 10h	;@0A023
 	pop	bp	;@0A028
-	call	far ptr L048E0	;@0A029
+	call	far ptr TRACE_MESSAGE	;@0A029
 	add	sp, 4	;@0A02E
 	jmp	@@23	;@0A031
-@@7:	cmp	byte ptr cs:L0A471+88, 0	;@0A034
+@@7:	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A034
 	je	@@8	;@0A03A
 	jmp	@@17	;@0A03C
 @@8:	push	ds	;@0A03F
@@ -275,7 +275,7 @@ start:	mov	ax, seg L09D20	;@09FA9
 	pop	ax	;@0A16C
 	pop	dx	;@0A16D
 	pop	ds	;@0A16E
-@@17:	db	0E8h, 3Bh, 1	; call L0A2AD	;@0A16F
+@@17:	db	0E8h, 3Bh, 1	; call IS_KERNEL_INSTALLED	;@0A16F
 	push	ax	;@0A172
 	jb	@@18	;@0A173
 	sub	sp, 4	;@0A175
@@ -284,10 +284,10 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	word ptr [bp+4], 0	;@0A17B
 	mov	word ptr [bp+2], 13h	;@0A180
 	pop	bp	;@0A185
-	call	far ptr L048E0	;@0A186
+	call	far ptr TRACE_MESSAGE	;@0A186
 	add	sp, 4	;@0A18B
 	jmp	@@23	;@0A18E
-@@18:	call	far ptr L003A7	;@0A191
+@@18:	call	far ptr BIND_KERNEL	;@0A191
 	jae	@@19	;@0A196
 	sub	sp, 4	;@0A198
 	push	bp	;@0A19B
@@ -295,18 +295,18 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	word ptr [bp+4], 0	;@0A19E
 	mov	word ptr [bp+2], 0Fh	;@0A1A3
 	pop	bp	;@0A1A8
-	call	far ptr L048E0	;@0A1A9
+	call	far ptr TRACE_MESSAGE	;@0A1A9
 	add	sp, 4	;@0A1AE
 	jmp	@@23	;@0A1B1
-@@19:	mov	ds, word ptr cs:L0A471+70	;@0A1B4
-	mov	si, word ptr cs:L0A471+68	;@0A1B9
+@@19:	mov	ds, word ptr cs:VCACHE_DATA+70	;@0A1B4
+	mov	si, word ptr cs:VCACHE_DATA+68	;@0A1B9
 	pop	ax	;@0A1BE
 	cmp	byte ptr [si+6Ch], 0	;@0A1BF
 	je	@@20	;@0A1C3
-	db	0E8h, 13h, 1	; call L0A2DB	;@0A1C5
+	db	0E8h, 13h, 1	; call SAVE_DEVICE_LINK	;@0A1C5
 	jmp	@@21	;@0A1C8
-@@20:	db	0E8h, 7Eh, 1	; call L0A34C	;@0A1CB
-@@21:	cmp	byte ptr cs:L0A471+88, 0	;@0A1CE
+@@20:	db	0E8h, 7Eh, 1	; call HOOK_INT2F	;@0A1CB
+@@21:	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A1CE
 	jne	@@22	;@0A1D4
 	sub	sp, 4	;@0A1D6
 	push	bp	;@0A1D9
@@ -314,14 +314,14 @@ start:	mov	ax, seg L09D20	;@09FA9
 	mov	word ptr [bp+4], 0	;@0A1DC
 	mov	word ptr [bp+2], 11h	;@0A1E1
 	pop	bp	;@0A1E6
-	call	far ptr L048E0	;@0A1E7
+	call	far ptr TRACE_MESSAGE	;@0A1E7
 	add	sp, 4	;@0A1EC
-@@22:	mov	ds, word ptr cs:L0A471+70	;@0A1EF
-	mov	si, word ptr cs:L0A471+68	;@0A1F4
+@@22:	mov	ds, word ptr cs:VCACHE_DATA+70	;@0A1EF
+	mov	si, word ptr cs:VCACHE_DATA+68	;@0A1F4
 	mov	ah, 62h	;@0A1F9
 	int	21h	;@0A1FB
 	mov	es, bx	;@0A1FD
-	mov	dx, seg L09D20	;@0A1FF
+	mov	dx, seg STACK_RETURN	;@0A1FF
 	sub	dx, bx	;@0A202
 	inc	dx	;@0A204
 	mov	al, 0	;@0A205
@@ -330,7 +330,10 @@ start:	mov	ax, seg L09D20	;@09FA9
 @@23:	mov	al, 1	;@0A20B
 	mov	ah, 4Ch	;@0A20D
 	int	21h	;@0A20F
-L0A211:	push	dx	;@0A211
+
+; FIND_RESIDENT_KERNEL: asks INT 2Fh (AX=FBA1h) for a resident kernel; carry clear and
+; its device handle in BX when one answers with the "AIHB" signature.
+FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	push	ds	;@0A212
 	push	cx	;@0A213
 	push	si	;@0A214
@@ -343,19 +346,19 @@ L0A211:	push	dx	;@0A211
 	push	cs	;@0A225
 	pop	es	;@0A226
 	mov	di, 323h	;@0A227
-	mov	word ptr cs:L0A2C3, 0	;@0A22A
-	mov	word ptr cs:L0A2C3+2, 0	;@0A231
+	mov	word ptr cs:RESIDENT_REPLY, 0	;@0A22A
+	mov	word ptr cs:RESIDENT_REPLY+2, 0	;@0A231
 	int	2Fh	;@0A238
 	jb	@@1	;@0A23A
-	cmp	word ptr cs:L0A2C3, 4149h	;@0A23C
+	cmp	word ptr cs:RESIDENT_REPLY, 4149h	;@0A23C
 	jne	@@1	;@0A243
-	cmp	word ptr cs:L0A2C3+2, 4842h	;@0A245
+	cmp	word ptr cs:RESIDENT_REPLY+2, 4842h	;@0A245
 	jne	@@1	;@0A24C
 	mov	ah, 1	;@0A24E
 	mov	bx, 0FFFFh	;@0A250
 	db	0EBh, 4Ch	; jmp @@5	;@0A253
 	db	90h	;@0A255
-@@1:	mov	ax, seg L00000	;@0A256
+@@1:	mov	ax, seg DRIVER_HEADER	;@0A256
 	mov	ds, ax	;@0A259
 	xor	ax, ax	;@0A25B
 	mov	dx, 5Ah	;@0A25D
@@ -396,11 +399,11 @@ L0A211:	push	dx	;@0A211
 	pop	ds	;@0A2AA
 	pop	dx	;@0A2AB
 	retf	;@0A2AC
-L0A2AD:	push	bx	;@0A2AD
+
+; IS_KERNEL_INSTALLED: FIND_RESIDENT_KERNEL, its handle closed.
+IS_KERNEL_INSTALLED:	push	bx	;@0A2AD
 	nosmart
-	nosmart
-	call	far ptr L0A211	;@0A2AE
-	smart
+	call	far ptr FIND_RESIDENT_KERNEL	;@0A2AE
 	smart
 	push	ax	;@0A2B3
 	jb	@@2	;@0A2B4
@@ -412,10 +415,14 @@ L0A2AD:	push	bx	;@0A2AD
 @@2:	pop	ax	;@0A2C0
 	pop	bx	;@0A2C1
 	ret	;@0A2C2
-L0A2C3	db	18h dup (0)	;@0A2C3
-L0A2DB:	push	es	;@0A2DB
-	db	0E8h, 6Eh, 1	; call L0A44D	;@0A2DC
-	mov	ax, seg L00000	;@0A2DF
+
+; RESIDENT_REPLY: the resident kernel's answer to FIND_RESIDENT_KERNEL (its signature words).
+RESIDENT_REPLY	db	18h dup (0)	;@0A2C3
+
+; SAVE_DEVICE_LINK: the device header's link at ES:BX saved ([50h]) and pointed at the driver.
+SAVE_DEVICE_LINK:	push	es	;@0A2DB
+	db	0E8h, 6Eh, 1	; call FIND_NUL_DEVICE	;@0A2DC
+	mov	ax, seg DRIVER_HEADER	;@0A2DF
 	mov	ds, ax	;@0A2E2
 	mov	ax, word ptr es:[bx]	;@0A2E4
 	mov	word ptr ds:[50h], ax	;@0A2E7
@@ -424,16 +431,19 @@ L0A2DB:	push	es	;@0A2DB
 	mov	ax, 0	;@0A2F1
 	mov	word ptr es:[bx], ax	;@0A2F4
 	mov	ds, ax	;@0A2F7
-	mov	word ptr es:[bx+2], seg L00000	;@0A2F9
+	mov	word ptr es:[bx+2], seg DRIVER_HEADER	;@0A2F9
 	pop	es	;@0A2FF
 	ret	;@0A300
-L0A301:	push	es	;@0A301
+
+; FIND_DRIVER_IN_CHAIN: the DOS device chain searched for the driver's header (its "AI"
+; "HB" "PU" signature words).
+FIND_DRIVER_IN_CHAIN:	push	es	;@0A301
 	push	ds	;@0A302
 	push	ax	;@0A303
 	push	bx	;@0A304
 	push	dx	;@0A305
 	push	si	;@0A306
-	db	0E8h, 43h, 1	; call L0A44D	;@0A307
+	db	0E8h, 43h, 1	; call FIND_NUL_DEVICE	;@0A307
 @@1:	mov	si, es	;@0A30A
 	mov	ds, si	;@0A30C
 	mov	si, bx	;@0A30E
@@ -459,7 +469,9 @@ L0A301:	push	es	;@0A301
 	pop	ds	;@0A349
 	pop	es	;@0A34A
 	ret	;@0A34B
-L0A34C:	push	es	;@0A34C
+
+; HOOK_INT2F: INT 2Fh's vector saved and pointed at the driver's multiplex handler.
+HOOK_INT2F:	push	es	;@0A34C
 	push	bx	;@0A34D
 	push	ds	;@0A34E
 	push	dx	;@0A34F
@@ -468,7 +480,7 @@ L0A34C:	push	es	;@0A34C
 	cli	;@0A352
 	mov	ax, 352Fh	;@0A353
 	int	21h	;@0A356
-	mov	ax, seg L00000	;@0A358
+	mov	ax, seg DRIVER_HEADER	;@0A358
 	mov	ds, ax	;@0A35B
 	mov	word ptr ds:[297h], bx	;@0A35D
 	mov	word ptr ds:[299h], es	;@0A361
@@ -482,7 +494,9 @@ L0A34C:	push	es	;@0A34C
 	pop	bx	;@0A371
 	pop	es	;@0A372
 	ret	;@0A373
-L0A374:	push	ax	;@0A374
+
+; KERNEL_DEVICE_IOCTL: an IOCTL write to the resident kernel's device.
+KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	push	bx	;@0A375
 	push	cx	;@0A376
 	push	dx	;@0A377
@@ -493,9 +507,7 @@ L0A374:	push	ax	;@0A374
 	mov	bp, sp	;@0A37C
 	sub	sp, 2	;@0A37E
 	nosmart
-	nosmart
-	call	far ptr L0A211	;@0A381
-	smart
+	call	far ptr FIND_RESIDENT_KERNEL	;@0A381
 	smart
 	jae	@@1	;@0A386
 	jmp	@@8	;@0A388
@@ -541,7 +553,7 @@ L0A374:	push	ax	;@0A374
 @@5:	mov	es, word ptr [si+6]	;@0A3E5
 	cmp	byte ptr [bp-2], 0	;@0A3E8
 	je	@@6	;@0A3EC
-	call	L0A301	;@0A3EE
+	call	FIND_DRIVER_IN_CHAIN	;@0A3EE
 @@6:	push	es	;@0A3F1
 	mov	es, word ptr es:[2Ch]	;@0A3F2
 	mov	ah, 49h	;@0A3F7
@@ -549,7 +561,7 @@ L0A374:	push	ax	;@0A374
 	pop	es	;@0A3FB
 	mov	ah, 49h	;@0A3FC
 	int	21h	;@0A3FE
-	cmp	byte ptr cs:L0A471+88, 0	;@0A400
+	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A400
 	jne	@@7	;@0A406
 	sub	sp, 4	;@0A408
 	push	bp	;@0A40B
@@ -557,7 +569,7 @@ L0A374:	push	ax	;@0A374
 	mov	word ptr [bp+4], 0	;@0A40E
 	mov	word ptr [bp+2], 12h	;@0A413
 	pop	bp	;@0A418
-	call	far ptr L048E0	;@0A419
+	call	far ptr TRACE_MESSAGE	;@0A419
 	add	sp, 4	;@0A41E
 @@7:	mov	al, 0	;@0A421
 	mov	ah, 4Ch	;@0A423
@@ -578,10 +590,12 @@ L0A374:	push	ax	;@0A374
 	mov	word ptr [bp+4], 0	;@0A438
 	mov	word ptr [bp+2], 57h	;@0A43D
 	pop	bp	;@0A442
-	call	far ptr L048E0	;@0A443
+	call	far ptr TRACE_MESSAGE	;@0A443
 	add	sp, 4	;@0A448
 	jmp	@@8	;@0A44B
-L0A44D:	push	cx	;@0A44D
+
+; FIND_NUL_DEVICE: BX = the NUL device header, found in DOS's list of lists.
+FIND_NUL_DEVICE:	push	cx	;@0A44D
 	push	di	;@0A44E
 	mov	ah, 52h	;@0A44F
 	int	21h	;@0A451
@@ -598,12 +612,14 @@ L0A44D:	push	cx	;@0A44D
 	pop	di	;@0A46E
 	pop	cx	;@0A46F
 	ret	;@0A470
-L0A471	db	50h, 1Eh, 0B8h	;@0A471
+
+; VCACHE_DATA: CHECK_VCACHE's patch area and state.
+VCACHE_DATA	db	50h, 1Eh, 0B8h	;@0A471
 	dw	seg S589_START
 	db	8Eh, 0D8h, 0C6h, 6, 4Ch, 0, 1, 0B8h, 2, 0, 0E8h, 61h, 3, 3Dh, 0, 0
 	db	75h, 3, 0EBh, 10h, 90h, 3Dh, 0FFh, 0FFh, 75h, 5, 0EBh, 3, 0EBh, 6, 90h, 1Fh
 	db	83h, 0C4h, 2, 0CBh, 2Eh, 0C7h, 6, 5, 0, 88h, 0Eh, 2Eh, 0C7h, 6, 7, 0
-	dw	seg L00000
+	dw	seg DRIVER_HEADER
 	db	1Fh, 58h, 2Eh, 0FFh, 2Eh, 5, 0, 0, 41h, 49h, 41h, 3Dh, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0

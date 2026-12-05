@@ -94,3 +94,14 @@ CODEDATA = [(0x4C9B, 0x4CAF)]
 DATA = dict(globals().get('DATA', {}))
 for _a in (0x4C9B, 0x4C9D, 0x4C9F, 0x4CAB, 0x4CAD):     # each variable on its own line
     DATA.setdefault(_a, ('bytes', None))
+
+# names and comments, from tools/gen/driver_names.tsv (address, name, comment; '|' breaks a line)
+_nf = os.path.join(SPEC_DIR, 'driver_names.tsv')
+COMMENTS = dict(globals().get('COMMENTS', {}))
+if os.path.exists(_nf):
+    for _l in open(_nf):
+        _p = _l.rstrip('\n').split('\t')
+        if len(_p) >= 2 and _p[0] and not _p[0].startswith('#'):
+            NAMES[int(_p[0], 16)] = _p[1]
+            if len(_p) > 2 and _p[2]: COMMENTS[int(_p[0], 16)] = _p[2].replace('|', '\n')
+DERIVED_NAMES = True
