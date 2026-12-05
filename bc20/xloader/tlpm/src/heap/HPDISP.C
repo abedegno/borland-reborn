@@ -73,7 +73,7 @@ restore:
    for the selector index*8+1007h.  The descriptor shadow table (program DS:03D0h alias) has
    an 8-byte record per selector: the bank (low bits) with 8000h set, and the node offset at
    +6. */
-extern unsigned int near pascal ALLOC_DESCRIPTOR(HeapNode near *node);
+extern unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node);
 struct HeapOutputPmView {
     unsigned char preceding_observed_fields[0x12];
     unsigned int far *output;
@@ -93,7 +93,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     unsigned int handle;
     unsigned int selector;
     if(mode&1) {
-        handle=ALLOC_DESCRIPTOR(node);
+        handle=PM_ALLOC_SELECTOR(node);
         selector=handle;
     } else {
         selector=handle=*((struct HeapOutputPmView near *)node)->output;

@@ -8,9 +8,9 @@
    RESIZE_HANDLE_BLOCK; the caller checks that the size really shrinks.
    TLINKX.OVY build: BCCX.OVY's protected-mode body (32-bit key and sizes,
    needed and remainder unsigned long, no key-range test so the tail always
-   takes the free-list path, RH_CLEAR_OUTPUT_LINK after field8) without
+   takes the free-list path, PM_SET_NODE_LIMIT after field8) without
    BCCX's tracked_size drop, which TLINK.EXE's real-mode SHRINK_NODE does
-   not have either (the bytes end at the RH_CLEAR_OUTPUT_LINK call). */
+   not have either (the bytes end at the PM_SET_NODE_LIMIT call). */
 /* Complete zero-build proposal for original resident0094:1399..1441.
    Current selected heap DS, observed node/control prefixes, no owned DATA. */
 #include "RHHEAP.H"
@@ -19,7 +19,7 @@ extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
-extern void near pascal RH_CLEAR_OUTPUT_LINK(HeapNode near *node);
+extern void near pascal PM_SET_NODE_LIMIT(HeapNode near *node);
 
 void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
 {
@@ -36,5 +36,5 @@ void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
     ADD_FREE_NODE(tail);
     RH_COALESCE_FREE(tail);
     node->field8=request;
-    RH_CLEAR_OUTPUT_LINK(node);
+    PM_SET_NODE_LIMIT(node);
 }

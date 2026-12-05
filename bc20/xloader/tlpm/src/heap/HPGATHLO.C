@@ -13,7 +13,7 @@
 #include "RHHEAP.H"
 extern void near pascal RHUNLINK(HeapNode near *node);
 struct PoolNode;
-extern void near pascal UNLINK_HEAP_NODE(struct PoolNode near *node);
+extern void near pascal RRETNDES(struct PoolNode near *node);
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
@@ -35,7 +35,7 @@ static HeapNode near * near pascal GATHER_FREE_AT_LOW_END(unsigned long needed,
             before=cursor->previous;
             if(before->flags&4) {
                 RHUNLINK(before);
-                UNLINK_HEAP_NODE((struct PoolNode near *)before);
+                RRETNDES((struct PoolNode near *)before);
             } else {
                 key-=before->size;
                 if(before->key!=key)

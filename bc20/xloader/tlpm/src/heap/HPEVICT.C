@@ -18,7 +18,7 @@
    tagged totals, no RH_CLEAR_TAG_ENTRY, bank 4 is the discard bank) built
    for protected mode as BCCX's: 186 code (-1), 24-byte nodes with 32-bit
    keys, the node's selector is rebuilt (RH_UPDATE_NODE_ADDRESS) only for the
-   copy, and RH_TRY_FLAG40 hands the block's handle word to RH_DROP_HANDLE
+   copy, and RH_TRY_FLAG40 hands the block's handle word to PM_FREE_SELECTOR
    before dropping it, as BCCX does.  Unlike TLINK's, there are no fixed
    regions, so the freed node always joins the free list (no
    RH_MARK_FREE_AND_MERGE), and RH_TRY_FLAG20 tries banks 3 down to
@@ -41,7 +41,7 @@ extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 /* protected mode only: called with the word the node's metadata pointer
    addresses, before the block is dropped (BCCX's name; real name not known) */
-extern void near pascal RH_DROP_HANDLE(unsigned int handle);
+extern void near pascal PM_FREE_SELECTOR(unsigned int handle);
 #define NODE_METADATA(n) MK_FP((unsigned int)(n)->next_free,(unsigned int)(n)->previous_free)
 
 /* Move a bank-0 node out to another bank: banks 3 down to (flags & 3) + 2
@@ -115,7 +115,7 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
         return 0x1000;      /* early-return style: these returns leave the
                                original's dead jumps */
     }
-    RH_DROP_HANDLE(*(unsigned int far *)NODE_METADATA(node));
+    PM_FREE_SELECTOR(*(unsigned int far *)NODE_METADATA(node));
     if(node->flags&0x4000) HEAP_FREE_ITEM((struct HeapItem far *)NODE_METADATA(node));
     else *(unsigned int far *)NODE_METADATA(node)=0;
     RH_RELEASE_DESCRIPTOR(node);

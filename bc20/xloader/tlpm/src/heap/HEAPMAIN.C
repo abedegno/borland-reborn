@@ -3,8 +3,8 @@
 /* Role: far-memory heap (TLINKX.OVY, protected mode): the main heap set-up
    (INIT_MAIN_HEAP), bank 0's hooks (CONV_FIND_FREE_NODE and the block moves),
    HANDLE_ITEM_POINTER, RH_ROUND_REQUEST and the LDT selector helpers
-   (SET_NODE_DESCRIPTOR, SET_SELECTOR_BASE, MAP_SCRATCH_SELECTOR(_2),
-   ALLOC_DESCRIPTOR, FREE_DESCRIPTOR).
+   (PM_SET_NODE_LIMIT, PM_SET_BASE, PM_TEMP_SELECTOR_A(_2),
+   PM_ALLOC_SELECTOR, PM_FREE_SELECTOR).
 
    TLINKX's file is BCCX.OVY's protected-mode HEAPMAIN (pm/src/heap) cut down
    to TLINK's heap (tlink/src/heap): five banks (0 conventional, 2 EMS, 3 XMS,
@@ -17,10 +17,8 @@
    - INIT_MAIN_HEAP has no second memory block for a bank 1, does not clear
      the LDT itself and keeps the LDT limit the extender reports, and calls
      INIT_BANK without BCCX's PM_BANK0_FINISH.
-   The helpers keep the names other TLINKX sources call them by; BCCX's names
-   are PM_SET_NODE_LIMIT (SET_NODE_DESCRIPTOR), PM_SET_BASE
-   (SET_SELECTOR_BASE), PM_TEMP_SELECTOR_A/B (MAP_SCRATCH_SELECTOR(_2)),
-   PM_ALLOC_SELECTOR (ALLOC_DESCRIPTOR), PM_FREE_SELECTOR (FREE_DESCRIPTOR).
+   The helpers have BCCX's names (PM_SET_NODE_LIMIT, PM_SET_BASE,
+   PM_TEMP_SELECTOR_A/B, PM_ALLOC_SELECTOR, PM_FREE_SELECTOR).
    As in BCCX the helpers and the set-up are hand assembly written as asm
    statements.  For the heap model see pm/src/heap/HEAPMAIN.C and
    tlink/src/heap/HEAPMAIN.C: keys and sizes are 32-bit linear addresses and
@@ -145,7 +143,7 @@ void near pascal PM_NOP_STUB(void)
    limit is field8-1 (FFFFh when field8 is FFFFh); a node with no size gets
    limit 0 and access F7h, others FFh.  A handle below 1000h is a raw index,
    turned into a selector first. */
-void near pascal SET_NODE_DESCRIPTOR(HeapNode near *node)
+void near pascal PM_SET_NODE_LIMIT(HeapNode near *node)
 {
     asm mov bx,node;
     asm mov cx,[bx+0Ch];
@@ -182,7 +180,7 @@ void near pascal PM_TOGGLE_SELECTOR_BIT(void)
 }
 
 /* Set the base of the selector in BX to DX:AX; BX is preserved. */
-void near pascal SET_SELECTOR_BASE(void)
+void near pascal PM_SET_BASE(void)
 {
     asm push ds;
     asm mov cx,DGROUP;
@@ -213,7 +211,7 @@ void near pascal PM_GET_BASE(void)
 }
 
 /* Point the first temporary selector at base DX:AX and return it in AX. */
-void near pascal MAP_SCRATCH_SELECTOR(void)
+void near pascal PM_TEMP_SELECTOR_A(void)
 {
     asm mov bx,DGROUP;
     asm mov es,bx;
@@ -226,8 +224,8 @@ void near pascal MAP_SCRATCH_SELECTOR(void)
     asm pop ax;
 }
 
-/* As MAP_SCRATCH_SELECTOR, for the second temporary selector. */
-void near pascal MAP_SCRATCH_SELECTOR_2(void)
+/* As PM_TEMP_SELECTOR_A, for the second temporary selector. */
+void near pascal PM_TEMP_SELECTOR_B(void)
 {
     asm mov bx,DGROUP;
     asm mov es,bx;
@@ -243,7 +241,7 @@ void near pascal MAP_SCRATCH_SELECTOR_2(void)
 /* Take a free LDT slot (breakpoint when none is left) and fill it for the
    node's block: base = the node's key, limit field8-1, access F2h (data), or
    FAh (code) when the node has flag 200h.  Returns the selector (slot | 7). */
-unsigned int near pascal ALLOC_DESCRIPTOR(HeapNode near *node)
+unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node)
 {
     asm push ds;
     asm mov ds,word ptr DGROUP:ACTIVE_HEAP.program_segment;
@@ -288,7 +286,7 @@ alloc_data:
 
 /* Give a selector back to the free LDT slots (a raw index below 1000h is
    turned into a selector first). */
-void near pascal FREE_DESCRIPTOR(unsigned int selector)
+void near pascal PM_FREE_SELECTOR(unsigned int selector)
 {
     asm mov bx,selector;
     asm cmp bx,1000h;
@@ -328,7 +326,7 @@ void near pascal RH_MOVE_BLOCK_UP(HeapNode near *node,unsigned long target)
     asm je up_own;
     asm mov ax,[di];
     asm mov dx,[di+2];
-    asm call MAP_SCRATCH_SELECTOR_2;
+    asm call PM_TEMP_SELECTOR_B;
     asm mov ds,ax;
     asm jmp short up_src;
 up_own:
@@ -337,7 +335,7 @@ up_src:
     asm jcxz up_done;
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call MAP_SCRATCH_SELECTOR;
+    asm call PM_TEMP_SELECTOR_A;
     asm mov es,ax;
     asm xor si,si;
     asm xor di,di;
@@ -368,7 +366,7 @@ up_done:
 up_sel:
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call SET_SELECTOR_BASE;
+    asm call PM_SET_BASE;
     asm pop ds;
     asm mov di,node;
     asm mov [di],ax;
@@ -385,7 +383,7 @@ up_bank:
     asm add ax,40h;
     asm adc dl,0;
     asm push cx;
-    asm call SET_SELECTOR_BASE;
+    asm call PM_SET_BASE;
     asm pop cx;
     asm loop up_bank;
 up_end: ;
@@ -404,7 +402,7 @@ void near pascal RH_MOVE_BLOCK_DOWN(HeapNode near *node,unsigned long target)
     asm je down_own;
     asm mov ax,[di];
     asm mov dx,[di+2];
-    asm call MAP_SCRATCH_SELECTOR_2;
+    asm call PM_TEMP_SELECTOR_B;
     asm mov ds,ax;
     asm jmp short down_src;
 down_own:
@@ -413,7 +411,7 @@ down_src:
     asm jcxz down_done;
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call MAP_SCRATCH_SELECTOR;
+    asm call PM_TEMP_SELECTOR_A;
     asm mov es,ax;
     asm add cx,1;
     asm dec cx;
@@ -455,7 +453,7 @@ down_done:
 down_sel:
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call SET_SELECTOR_BASE;
+    asm call PM_SET_BASE;
     asm pop ds;
     asm mov di,node;
     asm mov [di],ax;
@@ -472,7 +470,7 @@ down_bank:
     asm add ax,40h;
     asm adc dl,0;
     asm push cx;
-    asm call SET_SELECTOR_BASE;
+    asm call PM_SET_BASE;
     asm pop cx;
     asm loop down_bank;
 down_end: ;
@@ -490,7 +488,7 @@ void near pascal RH_COPY_BLOCK(HeapNode near *node,unsigned long target)
     asm je copy_own;
     asm mov ax,[di];
     asm mov dx,[di+2];
-    asm call MAP_SCRATCH_SELECTOR_2;
+    asm call PM_TEMP_SELECTOR_B;
     asm mov ds,ax;
     asm jmp short copy_src;
 copy_own:
@@ -498,7 +496,7 @@ copy_own:
 copy_src:
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call MAP_SCRATCH_SELECTOR;
+    asm call PM_TEMP_SELECTOR_A;
     asm mov es,ax;
     asm xor si,si;
     asm xor di,di;
@@ -534,11 +532,11 @@ void near pascal RH_COPY_BLOCK_BACK(HeapNode near *node,unsigned long target)
     asm jcxz back_end;
     asm mov ax,[di];
     asm mov dx,[di+2];
-    asm call MAP_SCRATCH_SELECTOR;
+    asm call PM_TEMP_SELECTOR_A;
     asm push ax;
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call MAP_SCRATCH_SELECTOR_2;
+    asm call PM_TEMP_SELECTOR_B;
     asm mov ds,ax;
     asm pop es;
     asm xor si,si;
@@ -566,7 +564,7 @@ back_end:
 }
 
 /* Protected mode: program-DS words and a code-segment word used by the
-   set-up (see ALLOC_DESCRIPTOR above). */
+   set-up (see PM_ALLOC_SELECTOR above). */
 extern void far *PM_LDT_ALIAS_POINTER;      /* program DS:03CE, alias selector at 03D0 */
 extern unsigned int PM_SEL_LIMIT;           /* program DS:05E8 */
 extern unsigned int PM_SEL_FIRST;           /* program DS:05EC */

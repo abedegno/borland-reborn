@@ -49,7 +49,7 @@ struct HeapDescriptor {
     unsigned char trailing_fields[2];
 };
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int HEAP_DESCRIPTOR_LIMIT;  /* program DS:05EA: below 10, no descriptors can be made */
+extern unsigned int PM_SEL_FREE_COUNT;      /* program DS:05EA: free LDT selectors (HEAPMAIN.C); below 10, no descriptors can be made */
 extern HeapNode near * near pascal RESIZE_NODE(HeapNode near *block,
     unsigned int end);
 
@@ -111,7 +111,7 @@ unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
     pass=0;
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-    if(HEAP_DESCRIPTOR_LIMIT<10) return 0x1005;
+    if(PM_SEL_FREE_COUNT<10) return 0x1005;
     while(pass<5) {
         asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[0];

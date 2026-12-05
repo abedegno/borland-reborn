@@ -23,7 +23,7 @@
    +10h, the far output pointer at +12h/+14h, where real mode had it at +0Eh), so
    the output pointer is read through previous_free.  Before the flag test the
    block's selector (the word the output pointer addresses) is freed with
-   FREE_DESCRIPTOR, as HPPUTITM does.  HeapOutputNodeView (RHOUT.H) is the real-mode
+   PM_FREE_SELECTOR, as HPPUTITM does.  HeapOutputNodeView (RHOUT.H) is the real-mode
    view and is not used here.
 
    Compiled through TASM (-B).  The bank switch is inline asm.  The original
@@ -37,7 +37,7 @@
 #include "DATA.H"
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
-extern void near pascal FREE_DESCRIPTOR(unsigned int selector);
+extern void near pascal PM_FREE_SELECTOR(unsigned int selector);
 
 void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
 {
@@ -60,7 +60,7 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
             if(!(node->flags&4) && node->field12==tag) {
                 /* protected mode: the word the output pointer (+12h) points at
                    is the block's selector; free it first, as HPPUTITM does */
-                FREE_DESCRIPTOR(**(unsigned int far * near *)&node->previous_free);
+                PM_FREE_SELECTOR(**(unsigned int far * near *)&node->previous_free);
                 if(node->flags&0x4000)
                     HEAP_FREE_ITEM((struct HeapItem far *)*(unsigned int far * near *)&node->previous_free);
                 else **(unsigned int far * near *)&node->previous_free=0;

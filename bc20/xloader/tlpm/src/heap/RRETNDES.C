@@ -7,7 +7,7 @@
 /* Overview: RRETNDES unlinks a node from the active bank's address chain and
    gives its descriptor back to the shared free list in bank 0's record (see
    HPDESC.C); the counterpart of RNEWNODE.  Other heap files call it as
-   UNLINK_HEAP_NODE (symbols.tsv puts that name at 0094:0266,
+   RRETNDES (symbols.tsv puts that name at 0094:0266,
    which is probably this function's address).  It clears the node's
    previous link (and previous_free) but keeps next: node walkers that may
    release nodes test previous == 0 to see that a node was released and

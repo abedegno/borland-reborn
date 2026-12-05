@@ -14,7 +14,7 @@
    pages (field8 1); the EMS record fields are those of BCCX (handle +36h,
    frame selector +38h, selector step +3Ah, field34 FFFFh); EMS calls go
    through EMS_CALL and the transfer's target or source far pointer through
-   MAP_SCRATCH_SELECTOR; INIT_EMS_BANK builds the four page-frame
+   PM_TEMP_SELECTOR_A; INIT_EMS_BANK builds the four page-frame
    descriptors as BCCX does.  What differs from BCCX's file: no EMS error is
    reported (BCCX calls the status hook with 1, E010h in the transfer, move
    and find-free paths; TLINK's real-mode file reports none either), and the
@@ -47,10 +47,10 @@ extern void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
    (AH = function, DX = handle, status in AH as for int 67h); a far pointer
    is turned into a selector by another near routine (DX:AX in, AX out). */
 extern void near EMS_CALL(void);
-extern void near MAP_SCRATCH_SELECTOR(void);
+extern void near PM_TEMP_SELECTOR_A(void);
 /* Program-segment globals the descriptor loop of INIT_EMS_BANK reads. */
-extern unsigned int near DESCRIPTOR_SELECTOR_NEXT;      /* DS:03C6h (BCCX: 070Eh) */
-extern unsigned int near DESCRIPTOR_TABLE_ALIAS;        /* DS:03CCh (BCCX: 0714h): segment of the descriptor table */
+extern unsigned int near PM_TEMP_SEL_A;      /* DS:03C6h (BCCX: 070Eh) */
+extern void far * near PM_LDT_POINTER;       /* DS:03CAh (BCCX: 0712h); its segment word at 03CCh is the descriptor table's */
 extern HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request);
 extern unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(HeapNode near *node);
 extern void near pascal BANK5_NOOP_NODE_HOOK(HeapNode near *node,unsigned long key);
@@ -108,7 +108,7 @@ void near pascal EMS_READ_NODE(HeapNode near *node,void far *target)
     asm pop ax;
     asm mov ax,word ptr target;
     asm mov dx,word ptr target+2;
-    asm call MAP_SCRATCH_SELECTOR;
+    asm call PM_TEMP_SELECTOR_A;
     asm mov word ptr target,ax;
     asm mov di,node;
     asm mov dx,word ptr DGROUP:ACTIVE_HEAP+36h;
@@ -388,7 +388,7 @@ long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
     asm push ds;
     asm pop es;
     asm mov ds,word ptr DGROUP:ACTIVE_HEAP.program_segment;
-    asm mov bx,DESCRIPTOR_SELECTOR_NEXT;
+    asm mov bx,PM_TEMP_SEL_A;
     asm add bx,10h;
     asm mov ax,word ptr es:[38h];
     asm mov word ptr es:[38h],bx;
@@ -396,7 +396,7 @@ long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
     asm and bx,0FFF8h;
     asm mov dx,10h;
     asm mul dx;
-    asm mov es,DESCRIPTOR_TABLE_ALIAS;
+    asm mov es,word ptr PM_LDT_POINTER+2;
     asm mov cx,4;
 make_selector:
     asm mov es:[bx+2],ax;

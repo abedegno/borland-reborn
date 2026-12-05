@@ -7,7 +7,7 @@
    its bank's release hook (hook_24).  Returns 0, or 1002h for a bad handle,
    which also goes to the status hook. */
 /* TLINKX.OVY (protected mode) TL_HPFREEHB, 6Fh bytes at file E570h (image
-   E32Ch).  BCCX.OVY's protected-mode source (PM_HPFREEHB: FREE_DESCRIPTOR,
+   E32Ch).  BCCX.OVY's protected-mode source (PM_HPFREEHB: PM_FREE_SELECTOR,
    hook_24 through ACTIVE_HEAP) with TLINK.EXE's variant logic: five banks
    (bank<5; BCCX tests 6) and TLINK's status hook, which is called with no
    arguments (BCCX pushes 1 and 1002h).  No direct call to it is seen in the
@@ -18,7 +18,7 @@
 #include "DATA.H"
 struct HeapItem;
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset);
-extern void near pascal FREE_DESCRIPTOR(unsigned int selector);
+extern void near pascal PM_FREE_SELECTOR(unsigned int selector);
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 #include "RHHOOK.H"
 
@@ -28,7 +28,7 @@ static unsigned int far pascal _loadds FREE_HANDLE_BLOCK(unsigned int far *handl
     int bank=(int)BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node_offset);
     if(bank<5) {
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        FREE_DESCRIPTOR(*handle);
+        PM_FREE_SELECTOR(*handle);
         if(((HeapNode near *)node_offset)->flags&0x4000)
             HEAP_FREE_ITEM((struct HeapItem far *)handle);
         else

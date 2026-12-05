@@ -24,7 +24,7 @@
 
    Protected-mode differences (PM_HPNEWPG, as against TLINK.EXE / BCC.EXE):
    - The page word is not node->key (now 32 bit).  It is the selector that
-     ALLOC_DESCRIPTOR makes for the node.
+     PM_ALLOC_SELECTOR makes for the node.
    - The output pointer is at +12h (offset) and +14h (selector), HeapNode's
      previous_free and next_free, not at +0Eh.
    - The node is locked with 8000h only; real mode also set 8h.
@@ -50,8 +50,8 @@ struct HeapOutputPmView {
 };
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 /* Protected mode: makes the selector for a node's block.  HPFREETG and HPPUTITM
-   give it back with FREE_DESCRIPTOR. */
-extern unsigned int near pascal ALLOC_DESCRIPTOR(HeapNode near *node);
+   give it back with PM_FREE_SELECTOR. */
+extern unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned int mode);
 
@@ -61,7 +61,7 @@ unsigned int near pascal RH_NEWPAGE(void)
     union HeapAddress page;
     node=HEAP_ALLOC_NODE(ACTIVE_HEAP.page_size);
     if(node) {
-        page.words.segment=ALLOC_DESCRIPTOR(node);
+        page.words.segment=PM_ALLOC_SELECTOR(node);
         node->flags|=0x8000;
         node->field12=0;
         page.words.offset=0;

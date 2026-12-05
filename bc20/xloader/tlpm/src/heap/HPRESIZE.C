@@ -20,7 +20,7 @@
    changes.
    TLINKX.OVY build: BCCX.OVY's protected-mode RESIZE_NODE (32-bit sizes and
    keys, no outside nodes so outside is always 0, no fixed-node test, the
-   handle's size updated through RH_UPDATE_HANDLE_SIZE) with TLINK.EXE's
+   handle's size updated through PM_SET_NODE_LIMIT) with TLINK.EXE's
    space check: free_size is tested directly and failing both reclaims
    returns 0.  BCCX's version asks RH_AVAILABLE_SPACE, falls back to
    reallocating a fixed node elsewhere, and grows tracked_size for a
@@ -42,12 +42,12 @@ extern void near pascal RHSWAP(HeapNode near *node);
 extern void near pascal RHSETCUR(HeapNode near *node);
 /* PM: store the node's new size (field8) through its far handle pointer; an
    assembler routine in HEAPMAIN's code (name not recovered). */
-extern void near pascal RH_UPDATE_HANDLE_SIZE(HeapNode near *node);
+extern void near pascal PM_SET_NODE_LIMIT(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RHUNLINK(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
-extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
+extern void near pascal RRETNDES(HeapNode near *node);
 
 /* Exchange a node with the free node just below it: move the block down to
    free's key (move_node_2c), swap their places in the chain (RHSWAP), then
@@ -132,7 +132,7 @@ found:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
     node->field8=size;
     RHSETCUR(node);
-    RH_UPDATE_HANDLE_SIZE(node);
+    PM_SET_NODE_LIMIT(node);
     goto done;
     } else {
     /* Compact free space next to the block: above it, else below it (then
@@ -159,7 +159,7 @@ grow:
             RHUNLINK(other);
             ACTIVE_HEAP.free_cursor=ACTIVE_HEAP.free_head->next_free;
         }
-        UNLINK_HEAP_NODE(other);
+        RRETNDES(other);
     } else {
         other->size-=delta;
         other->key+=delta;
@@ -171,7 +171,7 @@ grow:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
     node->field8=size;
     RHSETCUR(node);
-    RH_UPDATE_HANDLE_SIZE(node);
+    PM_SET_NODE_LIMIT(node);
 done:
     return node;
 }

@@ -14,7 +14,7 @@
    free_size, current and free_cursor right), and RH_MARK_FREE_AND_MERGE does
    the same for space outside the movable area, which is not on the list.
    Merged-away nodes give their descriptors back (RRETNDES, which callers
-   name UNLINK_HEAP_NODE). */
+   name RRETNDES). */
 /* CODE_2:05D5..077F: splitting and merging heap nodes.
    RHSLICE cuts a node to size bytes, putting the rest in a new free node,
    and returns that node (or the original node when nothing was left over);
@@ -42,7 +42,7 @@
 #include "RHHEAP.H"
 #include "DATA.H"
 extern HeapNode near * near pascal RNEWNODE(void);
-extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
+extern void near pascal RRETNDES(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RHUNLINK(HeapNode near *node);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
@@ -99,7 +99,7 @@ merge:
     ACTIVE_HEAP.free_size+=next->size;
     if(next==ACTIVE_HEAP.current) ACTIVE_HEAP.current=node;
     if(next==ACTIVE_HEAP.free_cursor) ACTIVE_HEAP.free_cursor=node;
-    UNLINK_HEAP_NODE(next);
+    RRETNDES(next);
 test:
     next=node->next;
     if(next->flags&4) goto merge;
