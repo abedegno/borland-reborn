@@ -104,7 +104,7 @@ DGROUP	group	DATA,BSS
 	public	SEGMENT_FRAME_SYMBOL
 	public	L0150E
 	public	L0152F
-	public	L0154B
+	public	SEGMENT_FIELDS
 	public	L0155F
 	public	SEGMENT_SAVE_LOCATION
 	public	SEGMENT_LOCATION
@@ -3927,7 +3927,8 @@ L0152F:	mov	ax, es	;@0152F
 	ret	;@01547
 @@2:	mov	cx, es	;@01548
 	ret	;@0154A
-L0154B:	mov	bx, word ptr es:[10h]	;@0154B
+; SEGMENT_FIELDS: a segment's group (BX), attributes (CL) and the words at +16h (AX) and +1Ah (DI).
+SEGMENT_FIELDS:	mov	bx, word ptr es:[10h]	;@0154B
 	mov	cl, byte ptr es:[18h]	;@01550
 	mov	ax, word ptr es:[16h]	;@01555
 	mov	di, word ptr es:[1Ah]	;@01559

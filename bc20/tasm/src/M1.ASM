@@ -36,7 +36,7 @@ DGROUP	group	DATA,BSS
 	extrn	L00E38:near
 	extrn	L00FC6:near
 	extrn	L01282:near
-	extrn	L0154B:near
+	extrn	SEGMENT_FIELDS:near
 	extrn	SEGMENT_LOCATION:near
 	extrn	L01647:near
 	extrn	L016B5:near
@@ -119,7 +119,7 @@ L0005E:	call	L016B5	;@0005E
 	retf	;@00061
 	call	L0150E	;@00062
 	retf	;@00065
-L00066:	call	L0154B	;@00066
+L00066:	call	SEGMENT_FIELDS	;@00066
 	retf	;@00069
 ; FAR_SEGMENT_LOCATION: a far entry (call and RETF) to SEGMENT_LOCATION.
 FAR_SEGMENT_LOCATION:	call	SEGMENT_LOCATION	;@0006A

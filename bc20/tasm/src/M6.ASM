@@ -131,7 +131,7 @@ DGROUP	group	DATA,BSS
 	extrn	SEGMENT_FRAME_SYMBOL:near
 	extrn	L0150E:near
 	extrn	L0152F:near
-	extrn	L0154B:near
+	extrn	SEGMENT_FIELDS:near
 	extrn	L0155F:near
 	extrn	SEGMENT_SAVE_LOCATION:near
 	extrn	SEGMENT_LOCATION:near
@@ -4892,9 +4892,9 @@ EXPR_MUL:	call	SET_OPERANDS	;@06280
 	mov	bl, byte ptr es:[24h]	;@062F9
 	jmp	short @@6	;@062FE
 @@4:	mov	es, word ptr ds:[55D6h]	;@06300
-	call	L0A6CF	;@06304
+	call	CHECK_RANGE_32	;@06304
 	mov	es, word ptr ds:[55D2h]	;@06307
-	call	L0A6CF	;@0630B
+	call	CHECK_RANGE_32	;@0630B
 	jmp	@@3	;@0630E
 @@5:	test	byte ptr es:[4], 40h	;@06310
 	je	@@10	;@06316
@@ -4940,9 +4940,9 @@ EXPR_MUL:	call	SET_OPERANDS	;@06280
 	jmp	short L063FD	;@0638F
 EXPR_DIV:	call	SCALAR_OPERANDS	;@06391
 	mov	es, word ptr ds:[55D6h]	;@06394
-	call	L0A6CF	;@06398
+	call	CHECK_RANGE_32	;@06398
 	mov	es, word ptr ds:[55D2h]	;@0639B
-	call	L0A6CF	;@0639F
+	call	CHECK_RANGE_32	;@0639F
 	mov	ax, word ptr es:[0Ah]	;@063A2
 	mov	dx, word ptr es:[0Ch]	;@063A6
 	mov	bh, byte ptr es:[24h]	;@063AB
@@ -4954,9 +4954,9 @@ EXPR_DIV:	call	SCALAR_OPERANDS	;@06391
 	jmp	short L063FD	;@063C6
 EXPR_MOD:	call	SCALAR_OPERANDS	;@063C8
 	mov	es, word ptr ds:[55D6h]	;@063CB
-	call	L0A6CF	;@063CF
+	call	CHECK_RANGE_32	;@063CF
 	mov	es, word ptr ds:[55D2h]	;@063D2
-	call	L0A6CF	;@063D6
+	call	CHECK_RANGE_32	;@063D6
 	mov	ax, word ptr es:[0Ah]	;@063D9
 	mov	dx, word ptr es:[0Ch]	;@063DD
 	mov	bh, byte ptr es:[24h]	;@063E2
@@ -11024,7 +11024,8 @@ L0A6BA:	mov	al, byte ptr es:[0Bh]	;@0A6BA
 	xor	ah, byte ptr es:[24h]	;@0A6C7
 	jne	L0A704	;@0A6CC
 	ret	;@0A6CE
-L0A6CF:	mov	al, byte ptr es:[0Dh]	;@0A6CF
+; CHECK_RANGE_32: a value's 33rd bit must match its sign: else "Value out of range".
+CHECK_RANGE_32:	mov	al, byte ptr es:[0Dh]	;@0A6CF
 	cbw	;@0A6D3
 	xor	ah, byte ptr es:[24h]	;@0A6D4
 	jne	L0A704	;@0A6D9
@@ -14790,43 +14791,44 @@ MODEL_TINY:	mov	byte ptr ds:[516Bh], 5	;@0C973
 	mov	byte ptr ds:[56C2h], 30h	;@0C978
 	mov	byte ptr ds:[56C3h], 30h	;@0C97D
 	mov	byte ptr ds:[56C5h], 31h	;@0C982
-	jmp	L0CA0C	;@0C987
+	jmp	MODEL_DGROUP	;@0C987
 ; MODEL_SMALL: the model or option SMALL of the MODEL directive.
 MODEL_SMALL:	mov	byte ptr ds:[516Bh], 1	;@0C98A
 	mov	byte ptr ds:[56C2h], 30h	;@0C98F
 	mov	byte ptr ds:[56C3h], 30h	;@0C994
 	mov	byte ptr ds:[56C5h], 32h	;@0C999
-	jmp	short L0CA0C	;@0C99E
+	jmp	short MODEL_DGROUP	;@0C99E
 ; MODEL_MEDIUM: the model or option MEDIUM of the MODEL directive.
 MODEL_MEDIUM:	mov	byte ptr ds:[516Bh], 3	;@0C9A0
 	mov	byte ptr ds:[56C2h], 31h	;@0C9A5
 	mov	byte ptr ds:[56C3h], 30h	;@0C9AA
 	mov	byte ptr ds:[56C5h], 34h	;@0C9AF
-	jmp	short L0CA0C	;@0C9B4
+	jmp	short MODEL_DGROUP	;@0C9B4
 ; MODEL_COMPACT: the model or option COMPACT of the MODEL directive.
 MODEL_COMPACT:	mov	byte ptr ds:[516Bh], 9	;@0C9B6
 	mov	byte ptr ds:[56C2h], 30h	;@0C9BB
 	mov	byte ptr ds:[56C3h], 31h	;@0C9C0
 	mov	byte ptr ds:[56C5h], 33h	;@0C9C5
-	jmp	short L0CA0C	;@0C9CA
+	jmp	short MODEL_DGROUP	;@0C9CA
 ; MODEL_LARGE: the model or option LARGE of the MODEL directive.
 MODEL_LARGE:	mov	byte ptr ds:[516Bh], 0Bh	;@0C9CC
 	mov	byte ptr ds:[56C2h], 31h	;@0C9D1
 	mov	byte ptr ds:[56C3h], 31h	;@0C9D6
 	mov	byte ptr ds:[56C5h], 35h	;@0C9DB
-	jmp	short L0CA0C	;@0C9E0
+	jmp	short MODEL_DGROUP	;@0C9E0
 ; MODEL_HUGE: the model or option HUGE of the MODEL directive.
 MODEL_HUGE:	mov	byte ptr ds:[516Bh], 0Bh	;@0C9E2
 	mov	byte ptr ds:[56C2h], 31h	;@0C9E7
 	mov	byte ptr ds:[56C3h], 32h	;@0C9EC
 	mov	byte ptr ds:[56C5h], 36h	;@0C9F1
-	jmp	short L0CA0C	;@0C9F6
+	jmp	short MODEL_DGROUP	;@0C9F6
 ; MODEL_TCHUGE: the model or option TCHUGE of the MODEL directive.
 MODEL_TCHUGE:	mov	byte ptr ds:[516Bh], 8Bh	;@0C9F8
 	mov	byte ptr ds:[56C2h], 31h	;@0C9FD
 	mov	byte ptr ds:[56C3h], 32h	;@0CA02
 	mov	byte ptr ds:[56C5h], 37h	;@0CA07
-L0CA0C:	call	MODEL_SYMBOLS	;@0CA0C
+; MODEL_DGROUP: after MODEL: the model's symbols, then DGROUP and the data segments in it.
+MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	test	byte ptr ds:[516Bh], 80h	;@0CA0F
 	jne	@@1	;@0CA14
 	mov	es, word ptr ds:[5784h]	; "DGROUP"	;@0CA16
@@ -15239,7 +15241,7 @@ OPEN_SIMPLIFIED_SEGMENT:	mov	word ptr ds:[56BAh], ax	;@0CE6E
 	call	IS_SEGMENT	;@0CE75
 	jne	@@1	;@0CE78
 	mov	es, ax	;@0CE7A
-	call	L0154B	;@0CE7C
+	call	SEGMENT_FIELDS	;@0CE7C
 	mov	byte ptr ds:[56EDh], cl	;@0CE7F
 	mov	word ptr ds:[56EAh], ax	;@0CE83
 	mov	byte ptr ds:[56ECh], 0FFh	;@0CE86
@@ -17776,7 +17778,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	call	IS_SEGMENT	;@0E782
 	jne	@@2	;@0E785
 	mov	es, dx	;@0E787
-	call	L0154B	;@0E789
+	call	SEGMENT_FIELDS	;@0E789
 	mov	byte ptr ds:[56ECh], 0FFh	;@0E78C
 	mov	word ptr ds:[56E8h], di	;@0E791
 	mov	byte ptr ds:[56EDh], cl	;@0E795
