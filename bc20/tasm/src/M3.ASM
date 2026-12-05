@@ -1994,13 +1994,12 @@ C0F9B	ends
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-	db	9Ah	;@00082
-	dd	SYMTAB_VALUE_LINE
-	db	0C3h, 9Ah
-	dd	L10BAA
-	db	0C3h, 9Ah
-	dd	L108C1
-	db	0C3h
+	call	far ptr SYMTAB_VALUE_LINE	;@00082
+	ret
+	call	far ptr L10BAA
+	ret
+	call	far ptr L108C1
+	ret
 ; TYPE_SIZE: DX:AX = the size of the type BL (the table at 608h; a structure's own size).
 TYPE_SIZE:	and	bl, 0Fh	;@00094
 	cmp	bl, 0Ah	;@00097
@@ -3472,8 +3471,7 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	dd	COMPARE_SOURCE_POSITIONS
 	db	72h, 55h, 74h, 3Dh, 26h, 8Bh, 0Eh, 4, 0, 0E3h, 0C2h, 8Ch, 0C3h, 8Eh, 0C1h, 0A1h
 	db	6Eh, 51h, 8Bh, 16h, 6Ch, 51h, 26h, 8Bh, 0Eh, 2, 0, 26h, 8Bh, 3Eh, 0, 0
-	db	9Ah
-	dd	COMPARE_SOURCE_POSITIONS
+	call	far ptr COMPARE_SOURCE_POSITIONS
 	db	73h, 0DBh, 8Ch, 0C2h, 0E8h, 9Fh, 0F4h, 7, 50h, 53h, 52h, 0E8h, 2Eh, 0FFh, 26h, 8Fh
 	db	6, 4, 0, 58h, 8Eh, 0C0h, 26h, 8Fh, 6, 4, 0, 0C3h, 0A1h, 54h, 51h, 26h
 	db	0A3h, 10h, 0, 0A1h, 56h, 51h, 26h, 0A3h, 12h, 0, 8Ch, 0C0h, 7, 26h, 0A3h, 10h
@@ -4876,7 +4874,7 @@ RESTART_LINE:	test	byte ptr ds:[38D7h], 2	;@01E4F
 @@1:	ret	;@01E62
 	db	0E8h, 2, 3, 0E8h, 23h, 3, 0E8h, 0CEh, 3, 0E8h, 0A4h, 3, 9Ah	;@01E63
 	dd	START_QUEUED_TEXT
-	db	0C3h
+	ret
 ; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
 EXPAND_MACRO:	call	MACRO_CALL_START	;@01E75
 	mov	word ptr ds:[4E12h], 23E5h	;@01E78

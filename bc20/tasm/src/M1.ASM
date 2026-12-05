@@ -153,8 +153,7 @@ FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
 	call	REPORT_ERRORS	;@0F9BE
 	clc	;@0F9C1
 	retf	;@0F9C2
-	db	9Ah	;@0F9C3
-	dd	L148D1
+	call	far ptr L148D1	;@0F9C3
 	db	0C3h, 0
 ; HEAP_INIT: TASM's heap: one free block (AX, CX paragraphs), no handle tables yet.
 HEAP_INIT:	mov	word ptr ds:[38E0h], ax	;@0F9CA

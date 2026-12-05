@@ -19015,11 +19015,9 @@ ASSEMBLE_LINE:	call	SET_SOURCE_LINE	;@0F37A
 	mov	cx, 2Dh	;@0F387
 	jmp	ERROR_REPORT	;@0F38A
 @@1:	ret	;@0F38D
-	db	9Ah	;@0F38E
-	dd	SOURCE_FILE_LINE
-	db	9Ah
-	dd	SOURCE_CONTEXT_NAME
-	db	0C3h
+	call	far ptr SOURCE_FILE_LINE	;@0F38E
+	call	far ptr SOURCE_CONTEXT_NAME
+	ret
 FREE_ALL_POOLS:	call	far ptr L1160D	;@0F399
 	jae	FREE_ALL_POOLS	;@0F39E
 @@1:	call	far ptr L11631	;@0F3A0
