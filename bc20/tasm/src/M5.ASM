@@ -61,7 +61,7 @@ DGROUP	group	DATA,BSS
 	public	WRITE_LEDATA_END
 	public	L143BF
 	public	L143D4
-	public	L14475
+	public	WRITE_MODEND
 	extrn	MUL_32_RESULT:near
 	extrn	RECLAIM_MEMORY:far
 	extrn	SELECT_DISPATCHER:near
@@ -1400,7 +1400,10 @@ WRITE_TRANSLATOR:	mov	al, 88h	;@14463
 	stosb	;@14470
 	jmp	@@1	;@14471
 @@2:	jmp	short OMF_END_RECORD	;@14473
-L14475:	push	di	;@14475
+; WRITE_MODEND: the MODEND record (8Ah, 8Bh with a 32-bit offset): AL the module type (0, or
+; a main module with its start address: frame and target methods CL, CH, indexes SI, DI, offset
+; DX:BX).
+WRITE_MODEND:	push	di	;@14475
 	push	ax	;@14476
 	mov	byte ptr ds:[5044h], 0	;@14477
 	or	al, al	;@1447C

@@ -267,7 +267,7 @@ DGROUP	group	DATA,BSS
 	extrn	L12708:far
 	extrn	L1272B:far
 	extrn	L12744:far
-	extrn	L12753:far
+	extrn	NEW_OBJ_MODEND:far
 	extrn	L12778:far
 	extrn	L12787:far
 	extrn	L12790:far
@@ -280,7 +280,7 @@ DGROUP	group	DATA,BSS
 	extrn	L12AB6:far
 	extrn	L12BD6:far
 	extrn	OBJ_FREE_ALL:far
-	extrn	L12CCA:far
+	extrn	OBJ_NEXT_PASS:far
 	extrn	OBJ_FREE_POOL:far
 	extrn	WRITE_OBJECT_MODULE:far
 	extrn	L12E56:far
@@ -756,7 +756,9 @@ L037D5:	cmp	word ptr ds:[5188h], 0	;@037D5
 	ret	;@03834
 @@4:	mov	cx, 30h	;@03835
 	jmp	ERROR_REPORT	;@03838
-L0383B:	test	byte ptr ds:[38D7h], 3	;@0383B
+; NOTE_START_ADDRESS: in the last pass, END's start address (the operand ES, CL nonzero when there
+; is one) as an object item.
+NOTE_START_ADDRESS:	test	byte ptr ds:[38D7h], 3	;@0383B
 	jne	ERROR_NO_SEGMENT_RET	;@03840
 	push	si	;@03842
 	push	cx	;@03843
@@ -773,7 +775,7 @@ L0384F:	pop	bx	;@0384F
 	call	L0199D	;@03857
 	mov	di, ax	;@0385A
 	mov	al, 0C1h	;@0385C
-L0385E:	call	far ptr L12753	;@0385E
+L0385E:	call	far ptr NEW_OBJ_MODEND	;@0385E
 	pop	cx	;@03863
 	pop	si	;@03864
 ; ERROR_NO_SEGMENT_RET: return: a jump island placed after ERROR_NO_SEGMENT.
@@ -6631,9 +6633,9 @@ END_START_ADDRESS:	call	EVAL_OPERAND	;@07682
 	mov	ax, word ptr es:[0Ah]	;@0769D
 	mov	dx, word ptr es:[0Ch]	;@076A1
 	mov	cl, 0FFh	;@076A6
-	jmp	L0383B	;@076A8
+	jmp	NOTE_START_ADDRESS	;@076A8
 L076AB:	xor	cl, cl	;@076AB
-	jmp	L0383B	;@076AD
+	jmp	NOTE_START_ADDRESS	;@076AD
 ; ORG_ADDRESS: ORG's operand: the new location ("Illegal origin address").
 ORG_ADDRESS:	call	L0663D	;@076B0
 	call	EVAL_OPERAND	;@076B3
@@ -19005,7 +19007,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	call	far ptr L12787	;@0F1EA
 	cmp	byte ptr ds:[38DDh], 0	;@0F1EF
 	je	@@10	;@0F1F4
-	call	far ptr L12CCA	;@0F1F6
+	call	far ptr OBJ_NEXT_PASS	;@0F1F6
 	call	far ptr L11E1C	;@0F1FB
 	call	near ptr L00319	;@0F200
 	and	byte ptr ds:[38D7h], 0FDh	;@0F203
@@ -19030,7 +19032,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	cx, 808Bh	;@0F24A
 	call	ERROR_REPORT	;@0F24D
 @@12:	call	near ptr L00319	;@0F250
-	call	far ptr L12CCA	;@0F253
+	call	far ptr OBJ_NEXT_PASS	;@0F253
 	call	far ptr L11E1C	;@0F258
 	mov	byte ptr ds:[38D7h], 8	;@0F25D
 	dec	word ptr ds:[38C6h]	;@0F262

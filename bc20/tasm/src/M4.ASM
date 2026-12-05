@@ -45,7 +45,7 @@ DGROUP	group	DATA,BSS
 	public	L12708
 	public	L1272B
 	public	L12744
-	public	L12753
+	public	NEW_OBJ_MODEND
 	public	L12778
 	public	L12787
 	public	L12790
@@ -65,7 +65,7 @@ DGROUP	group	DATA,BSS
 	public	L12C89
 	public	OBJ_FREE_ALL
 	public	L12CC4
-	public	L12CCA
+	public	OBJ_NEXT_PASS
 	public	OBJ_FREE_POOL
 	public	WRITE_OBJECT_MODULE
 	public	L12E56
@@ -125,7 +125,7 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_LEDATA_END:near
 	extrn	L143BF:near
 	extrn	L143D4:near
-	extrn	L14475:near
+	extrn	WRITE_MODEND:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
@@ -696,7 +696,8 @@ L12744:	call	NEW_OBJ_ITEM	;@12744
 	mov	byte ptr es:[4], 16h	;@12747
 	mov	word ptr es:[8], bp	;@1274D
 	retf	;@12752
-L12753:	mov	cx, ax	;@12753
+; NEW_OBJ_MODEND: the object item (kind 0Eh) for END's start address.
+NEW_OBJ_MODEND:	mov	cx, ax	;@12753
 	call	NEW_OBJ_ITEM	;@12755
 	mov	byte ptr es:[4], 0Eh	;@12758
 	mov	word ptr es:[6], bx	;@1275E
@@ -1219,7 +1220,9 @@ OBJ_FREE_ALL:	mov	cx, word ptr ds:[4FE8h]	;@12C9B
 L12CC4:	mov	es, ax	;@12CC4
 	call	FREE_OBJ_CHILDREN	;@12CC6
 	retf	;@12CC9
-L12CCA:	xor	ax, ax	;@12CCA
+; OBJ_NEXT_PASS: before another pass, the object items kept (segments, groups, externals, the
+; module's dependencies, pointer and array types) and the rest freed.
+OBJ_NEXT_PASS:	xor	ax, ax	;@12CCA
 	mov	word ptr ds:[4FF6h], ax	;@12CCC
 	mov	word ptr ds:[4FF8h], ax	;@12CCF
 	mov	word ptr ds:[4FFCh], ax	;@12CD2
@@ -2257,7 +2260,8 @@ OBJ_WRITE_PUBLIC_2:	xor	si, si	;@1377D
 	mov	ax, word ptr es:[6]	;@137AB
 	mov	cl, byte ptr es:[5]	;@137AF
 	jmp	WRITE_LPUBDEF	;@137B4
-L137B7:	cmp	byte ptr es:[5], 0	;@137B7
+; OBJ_WRITE_MODEND: the object item of kind 0Eh (END and its start address) as the MODEND record.
+OBJ_WRITE_MODEND:	cmp	byte ptr es:[5], 0	;@137B7
 	je	@@1	;@137BD
 	mov	bx, 1A82h	;@137BF
 	mov	ax, word ptr es:[0Ah]	;@137C2
@@ -2277,7 +2281,7 @@ L137B7:	cmp	byte ptr es:[5], 0	;@137B7
 	mov	bx, word ptr es:[6]	;@137E9
 	mov	dx, word ptr es:[8]	;@137EE
 @@1:	mov	al, byte ptr es:[5]	;@137F3
-	jmp	L14475	;@137F7
+	jmp	WRITE_MODEND	;@137F7
 ; OBJ_WRITE_SEGMENT_DATA: a segment's data stream as LEDATA records (with their fixups).
 OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	word ptr ds:[500Ch], ax	;@137FE
