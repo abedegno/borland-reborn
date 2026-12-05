@@ -2,6 +2,7 @@
 
 
 	public	dosinit, dosexit, dostime, dosdate, dosopen, doscreate, dosclose, dosread, doswrite, dosseek, dosdelete
+	locals
 DATA	segment word public 'DATA'
 	extrn	v_06B8:byte
 	extrn	v_06BA:byte
@@ -17,29 +18,29 @@ dosinit:	mov	ax, ds
 	int	21h
 	xchg	al, ah
 	cmp	ax, 200h
-	jb	L010BD
+	jb	@@5
 	mov	di, 6BAh
 	mov	si, di
 	xor	cx, cx
-L0107C:	mov	dx, 36Ch
+@@1:	mov	dx, 36Ch
 	mov	ax, 3D01h
 	int	21h
 	cld
-	jb	L0108E
+	jb	@@2
 	stosw
 	inc	cx
 	cmp	cx, 10h
-	jne	L0107C
-L0108E:	mov	word ptr v_06B8, cx
+	jne	@@1
+@@2:	mov	word ptr v_06B8, cx
 	mov	dx, si
-	jcxz	L010A0
-L01096:	lodsw
+	jcxz	@@4
+@@3:	lodsw
 	mov	bx, ax
 	mov	ah, 3Eh
 	int	21h
 	cld
-	loop	L01096
-L010A0:	mov	di, dx
+	loop	@@3
+@@4:	mov	di, dx
 	mov	ax, 3800h
 	int	21h
 	mov	ah, 30h
@@ -48,11 +49,11 @@ L010A0:	mov	di, dx
 	cld
 	cmp	ax, 20Bh
 	cmc
-	jae	L010BD
+	jae	@@5
 	mov	byte ptr [di+11], 2Fh
 	mov	byte ptr [di+13], 3Ah
 	clc
-L010BD:	retf
+@@5:	retf
 dosexit:	mov	ah, 4Ch
 	int	21h
 	mov	ax, word ptr v_06B8
@@ -70,37 +71,37 @@ dosdate:	mov	ah, 2Ah
 	cld
 	sub	cx, 76Ch
 	cmp	cx, 64h
-	jb	L010E6
+	jb	@@1
 	sub	cx, 64h
-L010E6:	mov	ch, cl
+@@1:	mov	ch, cl
 	mov	cl, dh
 	mov	dh, dl
 	mov	ax, word ptr v_06BA
 	cmp	ax, 2
-	je	L01105
+	je	@@3
 	cmp	ax, 1
-	je	L01103
+	je	@@2
 	mov	dl, ch
 	mov	ch, cl
 	mov	cl, dh
 	mov	dh, dl
-	jmp	short L01105
-L01103:	xchg	ch, dh
-L01105:	mov	al, byte ptr v_06C5
+	jmp	short @@3
+@@2:	xchg	ch, dh
+@@3:	mov	al, byte ptr v_06C5
 	retf
 dosopen:	mov	ah, 3Dh
 	int	21h
 	cld
-	jb	L01112
+	jb	@@1
 	mov	bx, ax
-L01112:	retf
+@@1:	retf
 doscreate:	xor	cx, cx
 	mov	ah, 3Ch
 	int	21h
 	cld
-	jb	L0111E
+	jb	@@1
 	mov	bx, ax
-L0111E:	retf
+@@1:	retf
 dosclose:	mov	ah, 3Eh
 	int	21h
 	cld
@@ -118,9 +119,9 @@ doswrite:	push	ds
 	int	21h
 	cld
 	pop	ds
-	jb	L0113C
+	jb	@@1
 	cmp	ax, cx
-L0113C:	retf
+@@1:	retf
 dosseek:	mov	ah, 42h
 	int	21h
 	cld

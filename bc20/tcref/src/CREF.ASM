@@ -22,6 +22,7 @@
 	extrn	L00673:near
 	extrn	L006C7:near
 	extrn	L006E6:near
+	locals
 DATA	segment word public 'DATA'
 	extrn	s_Copyright_c_1988:byte
 	extrn	v_0002:byte
@@ -67,39 +68,39 @@ L00720:	mov	word ptr v_0AE6, ax
 	retf
 L00732:	xor	ax, ax
 	mov	cx, word ptr v_0AE6
-L00738:	jcxz	L00748
+@@1:	jcxz	@@2
 	mov	es, cx
 	add	ax, word ptr es:[2]
 	mov	cx, word ptr es:[0]
-	jmp	short L00738
-L00748:	retf
+	jmp	short @@1
+@@2:	retf
 L00749:	push	bx
 	push	dx
 	push	es
 	push	ds
-L0074D:	mov	bx, 0AE6h
-L00750:	mov	dx, word ptr [bx]
+@@3:	mov	bx, 0AE6h
+@@1:	mov	dx, word ptr [bx]
 	and	dx, dx
-	je	L00768
+	je	@@2
 	mov	es, dx
 	cmp	word ptr es:[2], ax
-	je	L00779
-	jae	L00783
+	je	@@4
+	jae	@@5
 	mov	ds, dx
 	mov	bx, 0
-	jmp	short L00750
-L00768:	pop	ds
+	jmp	short @@1
+@@2:	pop	ds
 	push	ds
 	call	L00ABA
-	jae	L0074D
+	jae	@@3
 	mov	byte ptr v_0696, 1
 	mov	sp, word ptr v_068E
 	retf
-L00779:	mov	ax, word ptr es:[0]
+@@4:	mov	ax, word ptr es:[0]
 	mov	word ptr [bx], ax
 	mov	ax, es
-	jmp	short L0079F
-L00783:	add	dx, ax
+	jmp	short @@6
+@@5:	add	dx, ax
 	mov	word ptr [bx], dx
 	mov	ds, dx
 	mov	bx, word ptr es:[0]
@@ -108,7 +109,7 @@ L00783:	add	dx, ax
 	sub	bx, ax
 	mov	word ptr v_0002, bx
 	mov	ax, es
-L0079F:	pop	ds
+@@6:	pop	ds
 	pop	es
 	pop	dx
 	pop	bx
@@ -120,28 +121,28 @@ L007A4:	push	ax
 	push	es
 	add	dx, ax
 	mov	bx, 0AE6h
-L007AE:	mov	cx, word ptr [bx]
-L007B0:	mov	es, cx
-	jcxz	L007E5
+@@4:	mov	cx, word ptr [bx]
+@@3:	mov	es, cx
+	jcxz	@@5
 	cmp	dx, cx
-	jb	L007E5
-	je	L007D7
+	jb	@@5
+	je	@@2
 	add	cx, word ptr es:[2]
 	cmp	cx, ax
-	je	L007CC
+	je	@@1
 	mov	cx, es
 	mov	ds, cx
 	mov	bx, 0
-	jmp	short L007AE
-L007CC:	mov	ax, es
+	jmp	short @@4
+@@1:	mov	ax, es
 	mov	cx, word ptr es:[0]
 	mov	word ptr [bx], cx
-	jmp	short L007B0
-L007D7:	add	dx, word ptr es:[2]
+	jmp	short @@3
+@@2:	add	dx, word ptr es:[2]
 	mov	cx, word ptr es:[0]
 	mov	word ptr [bx], cx
-	jmp	short L007B0
-L007E5:	mov	word ptr [bx], ax
+	jmp	short @@3
+@@5:	mov	word ptr [bx], ax
 	sub	dx, ax
 	mov	ds, ax
 	mov	word ptr v_0002, dx
@@ -182,11 +183,11 @@ L00832:	mov	cx, word ptr es:[0]
 	jmp	short L0081A
 L00839:	sub	cx, dx
 	cmp	cx, bx
-	je	L00848
+	je	@@1
 	cmp	word ptr es:[2], ax
 	jae	L0089C
 	jmp	short L00832
-L00848:	mov	cx, dx
+@@1:	mov	cx, dx
 	add	cx, word ptr es:[2]
 	cmp	cx, ax
 	jb	L00832
@@ -214,9 +215,9 @@ L0087A:	push	ax
 	mov	es, cx
 	sub	cx, dx
 	cmp	cx, bx
-	jne	L00894
+	jne	@@1
 	add	ax, word ptr es:[2]
-L00894:	pop	es
+@@1:	pop	es
 	mov	cx, ax
 	pop	ax
 	cmp	cx, ax
@@ -259,47 +260,47 @@ L0089C:	pop	cx
 	retf
 	xor	ax, ax
 	mov	cx, word ptr v_0AE6
-L008EA:	jcxz	L00900
+@@2:	jcxz	@@3
 	mov	es, cx
 	cmp	ax, word ptr es:[2]
-	jae	L008F9
+	jae	@@1
 	mov	ax, word ptr es:[2]
-L008F9:	mov	cx, word ptr es:[0]
-	jmp	short L008EA
-L00900:	retf
+@@1:	mov	cx, word ptr es:[0]
+	jmp	short @@2
+@@3:	retf
 	nop
 L00902:	push	bx
 	push	dx
 	push	es
 	push	ds
-L00906:	mov	bx, 0AE6h
-L00909:	mov	dx, word ptr [bx]
+@@3:	mov	bx, 0AE6h
+@@1:	mov	dx, word ptr [bx]
 	and	dx, dx
-	je	L00921
+	je	@@2
 	mov	es, dx
 	cmp	word ptr es:[2], ax
-	je	L00932
+	je	@@4
 	jae	L0093E
 	mov	ds, dx
 	mov	bx, 0
-	jmp	short L00909
-L00921:	pop	ds
+	jmp	short @@1
+@@2:	pop	ds
 	push	ds
 	call	L00ABA
-	jae	L00906
+	jae	@@3
 	mov	byte ptr v_0696, 1
 	mov	sp, word ptr v_068E
 	retf
-L00932:	mov	cx, ax
+@@4:	mov	cx, ax
 L00934:	mov	ax, word ptr es:[0]
 	mov	word ptr [bx], ax
 	mov	ax, es
 	jmp	short L00965
 L0093E:	cmp	word ptr es:[2], cx
 	je	L00934
-	jae	L00949
+	jae	@@1
 	mov	cx, ax
-L00949:	add	dx, cx
+@@1:	add	dx, cx
 	mov	word ptr [bx], dx
 	mov	ds, dx
 	mov	bx, word ptr es:[0]
@@ -316,9 +317,9 @@ L00965:	pop	ds
 L0096A:	mov	word ptr v_0AF0, 0
 	mov	ax, bx
 	mov	cl, 0FFh
-L00974:	inc	cl
+@@1:	inc	cl
 	shl	ax, 1
-	jae	L00974
+	jae	@@1
 	mov	ax, 0FFFFh
 	shr	ax, cl
 	mov	word ptr v_0AEE, ax
@@ -337,13 +338,13 @@ L00974:	inc	cl
 	mov	es, ax
 	xor	bx, bx
 	xor	ax, ax
-L009A5:	mov	word ptr es:[bx], ax
+@@2:	mov	word ptr es:[bx], ax
 	add	bx, 2
-	loop	L009A5
+	loop	@@2
 	ret
 L009AE:	mov	dx, word ptr v_0AF0
 	and	dx, dx
-	je	L009C6
+	je	@@1
 	mov	ax, word ptr v_0AF2
 	nosmart
 	call	far ptr L007A4
@@ -351,86 +352,86 @@ L009AE:	mov	dx, word ptr v_0AF0
 	mov	word ptr v_0AF0, 0
 	clc
 	ret
-L009C6:	stc
+@@1:	stc
 	ret
 L009C8:	mov	bx, si
 	lodsb
 	mov	ch, al
 	xor	bp, bp
 	and	al, al
-	je	L00A03
+	je	@@4
 	mov	cl, 5
 	test	byte ptr v_0690, 1
-	jne	L009F9
+	jne	@@3
 	mov	ax, ss
 	mov	es, ax
 	mov	di, si
-L009E2:	lodsb
+@@2:	lodsb
 	cmp	al, 61h
-	jb	L009ED
+	jb	@@1
 	cmp	al, 7Bh
-	jae	L009ED
+	jae	@@1
 	sub	al, 20h
-L009ED:	stosb
+@@1:	stosb
 	cbw
 	rol	bp, cl
 	xor	bp, ax
 	dec	ch
-	jne	L009E2
-	jmp	short L00A03
-L009F9:	lodsb
+	jne	@@2
+	jmp	short @@4
+@@3:	lodsb
 	cbw
 	rol	bp, cl
 	xor	bp, ax
 	dec	ch
-	jne	L009F9
-L00A03:	mov	si, bx
+	jne	@@3
+@@4:	mov	si, bx
 	shl	bp, 1
-L00A07:	mov	es, word ptr v_0AE8
+@@9:	mov	es, word ptr v_0AE8
 	and	bp, word ptr v_0AEE
 	mov	cx, word ptr es:[bp]
-	jcxz	L00A4C
+	jcxz	@@10
 	push	bp
 	mov	es, cx
 	mov	cl, byte ptr [si]
 	cmp	cl, byte ptr es:[0]
-	jne	L00A46
+	jne	@@8
 	mov	ax, si
 	inc	si
 	xor	ch, ch
 	mov	di, 1
 	shr	cx, 1
-	jb	L00A33
+	jb	@@5
 	repe cmpsw
-	jne	L00A44
-	jmp	short L00A3A
-L00A33:	repe cmpsw
-	jne	L00A44
+	jne	@@7
+	jmp	short @@6
+@@5:	repe cmpsw
+	jne	@@7
 	cmpsb
-	jne	L00A44
-L00A3A:	pop	bp
+	jne	@@7
+@@6:	pop	bp
 	mov	es, word ptr v_0AE8
 	mov	es, word ptr es:[bp]
 	ret
-L00A44:	mov	si, ax
-L00A46:	pop	bp
+@@7:	mov	si, ax
+@@8:	pop	bp
 	add	bp, 6
-	jmp	short L00A07
-L00A4C:	mov	al, byte ptr [si]
+	jmp	short @@9
+@@10:	mov	al, byte ptr [si]
 	xor	ah, ah
 	add	ax, 10h
 	mov	cl, 4
 	shr	ax, cl
 	mov	dx, ax
 	cmp	word ptr v_0AF0, ax
-	jae	L00A6E
+	jae	@@11
 	mov	cx, 800h
 	nosmart
 	call	far ptr L00902
 	smart
 	mov	word ptr v_0AF2, ax
 	mov	word ptr v_0AF0, cx
-L00A6E:	mov	ax, word ptr v_0AF2
+@@11:	mov	ax, word ptr v_0AF2
 	add	word ptr v_0AF2, dx
 	sub	word ptr v_0AF0, dx
 	mov	word ptr es:[bp], ax
@@ -444,9 +445,9 @@ L00A6E:	mov	ax, word ptr v_0AF2
 	rcl	cx, 1
 	rep movsb
 	dec	word ptr v_0AEC
-	je	L00A96
+	je	@@12
 	ret
-L00A96:	mov	byte ptr v_0696, 4
+@@12:	mov	byte ptr v_0696, 4
 	mov	sp, word ptr v_068E
 	stc
 	retf
@@ -469,9 +470,9 @@ L00ABA:	push	ax
 	push	di
 	push	bp
 	call	L009AE
-	jae	L00AC7
+	jae	@@1
 	call	L0065B
-L00AC7:	pop	bp
+@@1:	pop	bp
 	pop	di
 	pop	si
 	pop	cx
@@ -496,20 +497,20 @@ cref:	nosmart
 	mov	bx, 0B1Ch
 	mov	ax, offset s_Copyright_c_1988
 	call	L00FE5
-	call	L00B15
+	call	@@2
 	test	byte ptr v_0690, 2
-	je	L00B0F
-	call	L00CB7
-L00B0F:	nosmart
+	je	@@1
+	call	@@21
+@@1:	nosmart
 	call	far ptr L000F5
 	smart
 	ret
-L00B15:	mov	si, 0B6Bh
+@@2:	mov	si, 0B6Bh
 	call	L0065D
 	nosmart
 	call	far ptr L000FD
 	smart
-	call	L00D30
+	call	@@26
 	nosmart
 	call	far ptr L00104
 	smart
@@ -519,7 +520,7 @@ L00B15:	mov	si, 0B6Bh
 	mov	es, word ptr v_0B00
 	mov	ax, word ptr es:[si]
 	cmp	ax, word ptr es:[di]
-	je	L00B66
+	je	@@5
 	push	si
 	push	di
 	push	cx
@@ -536,48 +537,48 @@ L00B15:	mov	si, 0B6Bh
 	lodsb
 	xor	ch, ch
 	cmp	cl, al
-	jb	L00B57
+	jb	@@3
 	mov	cl, al
-L00B57:	repe cmpsb
+@@3:	repe cmpsb
 	pop	ds
 	pop	cx
 	pop	di
 	pop	si
 	pop	es
-	je	L00B62
+	je	@@4
 	pop	ax
 	ret
-L00B62:	cmp	al, ah
+@@4:	cmp	al, ah
 	pop	ax
 	ret
-L00B66:	cmp	si, di
+@@5:	cmp	si, di
 	pop	es
 	pop	ax
 	ret
 	call	L006C7
-	jb	L00B8D
+	jb	@@7
 	mov	bx, word ptr v_0AFC
 	mov	word ptr ds:[0C26h], bx
-L00B78:	call	L006E6
-	jb	L00B8D
+@@6:	call	L006E6
+	jb	@@7
 	cmp	al, 4
-	jae	L00B8D
+	jae	@@7
 	xor	ah, ah
 	shl	ax, 1
 	mov	bx, ax
 	call	word ptr [bx+370h]
-	jmp	short L00B78
-L00B8D:	ret
+	jmp	short @@6
+@@7:	ret
 	call	L009C8
 	mov	ax, es
-L00B93:	les	di, dword ptr v_0AF4
+@@8:	les	di, dword ptr v_0AF4
 	mov	bx, di
 	add	bx, 2
-	jb	L00BBB
+	jb	@@9
 	cmp	bx, -10h
-	jae	L00BBB
+	jae	@@9
 	cmp	word ptr v_0AF8, bx
-	jae	L00BC6
+	jae	@@10
 	mov	bx, 0AF4h
 	push	ax
 	push	cx
@@ -586,38 +587,38 @@ L00B93:	les	di, dword ptr v_0AF4
 	call	L0100B
 	pop	cx
 	pop	ax
-	jmp	short L00B93
-L00BBB:	mov	byte ptr v_0696, 5
+	jmp	short @@8
+@@9:	mov	byte ptr v_0696, 5
 	stc
 	mov	sp, word ptr v_068E
 	retf
-L00BC6:	mov	word ptr v_0AF4, bx
+@@10:	mov	word ptr v_0AF4, bx
 	mov	bx, word ptr v_0AFC
 	inc	word ptr v_0AFC
 	mov	word ptr es:[di], ax
 	ret
 	add	cx, si
 	lodsb
-	jmp	short L00BE3
+	jmp	short @@11
 	add	cx, si
 	lodsb
 	and	al, al
-	jne	L00BE3
+	jne	@@11
 	ret
-L00BE3:	push	cx
+@@11:	push	cx
 	push	ax
 	call	L009C8
 	pop	dx
 	pop	cx
 	mov	ax, es
-L00BEC:	les	di, dword ptr v_0AFE
+@@12:	les	di, dword ptr v_0AFE
 	mov	bx, di
 	add	bx, 7
-	jb	L00C14
+	jb	@@13
 	cmp	bx, -10h
-	jae	L00C14
+	jae	@@13
 	cmp	word ptr v_0B02, bx
-	jae	L00C1F
+	jae	@@14
 	mov	bx, 0AFEh
 	push	ax
 	push	cx
@@ -626,12 +627,12 @@ L00BEC:	les	di, dword ptr v_0AFE
 	call	L0100B
 	pop	cx
 	pop	ax
-	jmp	short L00BEC
-L00C14:	mov	byte ptr v_0696, 5
+	jmp	short @@12
+@@13:	mov	byte ptr v_0696, 5
 	stc
 	mov	sp, word ptr v_068E
 	retf
-L00C1F:	mov	word ptr v_0AFE, bx
+@@14:	mov	word ptr v_0AFE, bx
 	mov	bx, word ptr v_0B06
 	inc	word ptr v_0B06
 	mov	byte ptr es:[di+2], dl
@@ -640,16 +641,16 @@ L00C1F:	mov	word ptr v_0AFE, bx
 	mov	word ptr es:[di+3], bx
 	push	di
 	push	es
-L00C3C:	cmp	si, cx
-	jae	L00CA0
-L00C40:	les	di, dword ptr v_0B08
+@@19:	cmp	si, cx
+	jae	@@20
+@@15:	les	di, dword ptr v_0B08
 	mov	bx, di
 	add	bx, 5
-	jb	L00C68
+	jb	@@16
 	cmp	bx, -10h
-	jae	L00C68
+	jae	@@16
 	cmp	word ptr v_0B0C, bx
-	jae	L00C73
+	jae	@@17
 	mov	bx, 0B08h
 	push	ax
 	push	cx
@@ -658,12 +659,12 @@ L00C40:	les	di, dword ptr v_0B08
 	call	L0100B
 	pop	cx
 	pop	ax
-	jmp	short L00C40
-L00C68:	mov	byte ptr v_0696, 5
+	jmp	short @@15
+@@16:	mov	byte ptr v_0696, 5
 	stc
 	mov	sp, word ptr v_068E
 	retf
-L00C73:	mov	word ptr v_0B08, bx
+@@17:	mov	word ptr v_0B08, bx
 	mov	bx, word ptr v_0B10
 	inc	word ptr v_0B10
 	lodsb
@@ -671,18 +672,18 @@ L00C73:	mov	word ptr v_0B08, bx
 	lodsb
 	xor	ah, ah
 	and	al, al
-	jns	L00C90
+	jns	@@18
 	and	al, 7Fh
 	mov	ah, al
 	lodsb
-L00C90:	add	ax, word ptr ds:[0C26h]
+@@18:	add	ax, word ptr ds:[0C26h]
 	dec	ax
 	mov	word ptr es:[di], ax
 	lodsw
 	mov	word ptr es:[di+2], ax
 	lodsw
-	jmp	short L00C3C
-L00CA0:	pop	es
+	jmp	short @@19
+@@20:	pop	es
 	pop	di
 	mov	bx, word ptr v_0B10
 	sub	bx, word ptr es:[di+3]
@@ -691,12 +692,12 @@ L00CA0:	pop	es
 	call	L009C8
 	mov	word ptr ds:[0C28h], es
 	ret
-L00CB7:	or	byte ptr v_0690, 1
+@@21:	or	byte ptr v_0690, 1
 	mov	word ptr ds:[0C26h], 0
 	mov	si, 0CC8h
 	jmp	L0065D
 	call	L006C7
-	jb	L00D2F
+	jb	@@25
 	xor	ax, ax
 	mov	word ptr v_0AF4, ax
 	mov	word ptr v_0AFC, ax
@@ -713,30 +714,30 @@ L00CB7:	or	byte ptr v_0690, 1
 	mov	word ptr v_0B1C, ax
 	mov	word ptr v_0B24, ax
 	mov	word ptr ds:[0C28h], 0
-L00CFB:	call	L006E6
-	jb	L00D10
+@@22:	call	L006E6
+	jb	@@23
 	cmp	al, 4
-	jae	L00CFB
+	jae	@@22
 	xor	ah, ah
 	shl	ax, 1
 	mov	bx, ax
 	call	word ptr [bx+378h]
-	jmp	short L00CFB
-L00D10:	mov	dx, 0B26h
+	jmp	short @@22
+@@23:	mov	dx, 0B26h
 	mov	byte ptr v_0B26, 0
 	mov	ax, word ptr ds:[0C28h]
 	and	ax, ax
-	je	L00D22
-	call	L00F22
-L00D22:	nosmart
+	je	@@24
+	call	@@46
+@@24:	nosmart
 	call	far ptr L00108
 	smart
-	call	L00D30
+	call	@@26
 	nosmart
 	call	far ptr L0010F
 	smart
-L00D2F:	ret
-L00D30:	xor	ax, ax
+@@25:	ret
+@@26:	xor	ax, ax
 	mov	word ptr v_0B12, ax
 	mov	word ptr v_0B1A, ax
 	mov	bx, word ptr v_0B06
@@ -745,16 +746,16 @@ L00D30:	xor	ax, ax
 	xor	di, di
 	mov	ax, di
 	and	cx, cx
-	jne	L00D4B
+	jne	@@29
 	ret
-L00D4B:	les	di, dword ptr v_0B12
+@@29:	les	di, dword ptr v_0B12
 	mov	bx, di
 	add	bx, 2
-	jb	L00D73
+	jb	@@27
 	cmp	bx, -10h
-	jae	L00D73
+	jae	@@27
 	cmp	word ptr v_0B16, bx
-	jae	L00D7E
+	jae	@@28
 	mov	bx, 0B12h
 	push	ax
 	push	cx
@@ -763,26 +764,26 @@ L00D4B:	les	di, dword ptr v_0B12
 	call	L0100B
 	pop	cx
 	pop	ax
-	jmp	short L00D4B
-L00D73:	mov	byte ptr v_0696, 5
+	jmp	short @@29
+@@27:	mov	byte ptr v_0696, 5
 	stc
 	mov	sp, word ptr v_068E
 	retf
-L00D7E:	mov	word ptr v_0B12, bx
+@@28:	mov	word ptr v_0B12, bx
 	mov	bx, word ptr v_0B1A
 	inc	word ptr v_0B1A
 	mov	word ptr es:[di], ax
 	add	ax, 7
-	loop	L00D4B
+	loop	@@29
 	mov	es, word ptr v_0B14
 	mov	di, word ptr v_0B12
 	mov	bp, 0B29h
-	call	L00F40
+	call	@@47
 	mov	bx, word ptr v_0B1A
 	mov	cx, bx
 	mov	es, word ptr v_0B14
 	xor	di, di
-L00DAC:	push	cx
+@@36:	push	cx
 	push	di
 	mov	di, word ptr es:[di]
 	mov	si, di
@@ -790,7 +791,7 @@ L00DAC:	push	cx
 	xor	ax, ax
 	mov	word ptr v_0B1C, ax
 	mov	word ptr v_0B24, ax
-L00DBF:	mov	cx, word ptr es:[di+5]
+@@34:	mov	cx, word ptr es:[di+5]
 	mov	bx, word ptr es:[di+3]
 	mov	es, word ptr v_0B0A
 	xor	di, di
@@ -798,16 +799,16 @@ L00DBF:	mov	cx, word ptr es:[di+5]
 	shl	bx, 1
 	shl	bx, 1
 	add	di, bx
-	jcxz	L00E20
+	jcxz	@@33
 	mov	ax, di
-L00DD9:	les	di, dword ptr v_0B1C
+@@32:	les	di, dword ptr v_0B1C
 	mov	bx, di
 	add	bx, 2
-	jb	L00E01
+	jb	@@30
 	cmp	bx, -10h
-	jae	L00E01
+	jae	@@30
 	cmp	word ptr v_0B20, bx
-	jae	L00E0C
+	jae	@@31
 	mov	bx, 0B1Ch
 	push	ax
 	push	cx
@@ -816,56 +817,56 @@ L00DD9:	les	di, dword ptr v_0B1C
 	call	L0100B
 	pop	cx
 	pop	ax
-	jmp	short L00DD9
-L00E01:	mov	byte ptr v_0696, 5
+	jmp	short @@32
+@@30:	mov	byte ptr v_0696, 5
 	stc
 	mov	sp, word ptr v_068E
 	retf
-L00E0C:	mov	word ptr v_0B1C, bx
+@@31:	mov	word ptr v_0B1C, bx
 	mov	bx, word ptr v_0B24
 	inc	word ptr v_0B24
 	mov	word ptr es:[di], ax
 	add	ax, 5
-	loop	L00DD9
-L00E20:	pop	di
+	loop	@@32
+@@33:	pop	di
 	pop	cx
 	add	di, 2
 	dec	cx
 	push	cx
 	push	di
-	je	L00E3D
+	je	@@35
 	mov	es, word ptr v_0B14
 	mov	di, word ptr es:[di]
 	mov	es, word ptr v_0B00
 	mov	dx, word ptr es:[si]
 	cmp	dx, word ptr es:[di]
-	je	L00DBF
-L00E3D:	mov	es, word ptr v_0B00
+	je	@@34
+@@35:	mov	es, word ptr v_0B00
 	mov	di, si
-	call	L00E54
+	call	@@38
 	pop	di
 	pop	cx
 	mov	es, word ptr v_0B14
 	and	cx, cx
-	je	L00E53
-	jmp	L00DAC
-L00E53:	ret
-L00E54:	mov	ax, word ptr es:[di]
-	call	L00F22
+	je	@@37
+	jmp	@@36
+@@37:	ret
+@@38:	mov	ax, word ptr es:[di]
+	call	@@46
 	nosmart
 	call	far ptr L00113
 	smart
 	mov	es, word ptr v_0B1E
 	mov	di, word ptr v_0B1C
 	mov	bp, 0F09h
-	call	L00F40
+	call	@@47
 	mov	bx, word ptr v_0B24
 	mov	cx, bx
 	mov	es, word ptr v_0B1E
 	xor	di, di
-L00E79:	mov	si, di
+@@43:	mov	si, di
 	xor	dl, dl
-L00E7D:	push	di
+@@39:	push	di
 	mov	di, word ptr es:[di]
 	mov	es, word ptr v_0B0A
 	or	dl, byte ptr es:[di+4]
@@ -873,7 +874,7 @@ L00E7D:	push	di
 	mov	es, word ptr v_0B1E
 	add	di, 2
 	dec	cx
-	je	L00EAE
+	je	@@40
 	push	di
 	push	si
 	mov	di, word ptr es:[di]
@@ -884,8 +885,8 @@ L00E7D:	push	di
 	mov	es, word ptr v_0B1E
 	pop	si
 	pop	di
-	je	L00E7D
-L00EAE:	push	cx
+	je	@@39
+@@40:	push	cx
 	push	si
 	push	di
 	mov	di, word ptr es:[si]
@@ -897,7 +898,7 @@ L00EAE:	push	cx
 	add	di, bx
 	mov	ax, word ptr es:[di]
 	push	dx
-	call	L00F22
+	call	@@46
 	pop	ax
 	nosmart
 	call	far ptr L00122
@@ -905,8 +906,8 @@ L00EAE:	push	cx
 	pop	di
 	pop	si
 	mov	es, word ptr v_0B1E
-L00ED8:	cmp	si, di
-	je	L00EFD
+@@41:	cmp	si, di
+	je	@@42
 	push	si
 	push	di
 	mov	di, word ptr es:[si]
@@ -920,11 +921,11 @@ L00ED8:	cmp	si, di
 	pop	si
 	add	si, 2
 	mov	es, word ptr v_0B1E
-	jmp	short L00ED8
-L00EFD:	pop	cx
-	jcxz	L00F03
-	jmp	L00E79
-L00F03:	nosmart
+	jmp	short @@41
+@@42:	pop	cx
+	jcxz	@@44
+	jmp	@@43
+@@44:	nosmart
 	call	far ptr L00171
 	smart
 	ret
@@ -933,13 +934,13 @@ L00F03:	nosmart
 	mov	es, word ptr v_0B0A
 	mov	ax, word ptr es:[si]
 	cmp	ax, word ptr es:[di]
-	jne	L00F1F
+	jne	@@45
 	mov	ax, word ptr es:[si+2]
 	cmp	ax, word ptr es:[di+2]
-L00F1F:	pop	es
+@@45:	pop	es
 	pop	ax
 	ret
-L00F22:	mov	ds, ax
+@@46:	mov	ds, ax
 	call	L00AA1
 	mov	ax, ss
 	mov	es, ax
@@ -954,36 +955,36 @@ L00F22:	mov	ds, ax
 	mov	ds, ax
 	mov	dx, 0B26h
 	ret
-L00F40:	mov	cx, di
+@@47:	mov	cx, di
 	cmp	cx, 2
 	jbe	L00FC0
 	mov	dx, cx
 	shr	dx, 1
 	and	dx, -2
-L00F4E:	mov	ax, dx
+@@51:	mov	ax, dx
 	mov	bx, ax
-L00F52:	shl	bx, 1
+@@49:	shl	bx, 1
 	cmp	bx, cx
-	ja	L00F84
+	ja	@@50
 	mov	si, word ptr es:[bx-2]
-	je	L00F6A
+	je	@@48
 	mov	di, word ptr es:[bx]
 	call	bp
-	jae	L00F6A
+	jae	@@48
 	add	bx, 2
 	mov	si, di
-L00F6A:	mov	di, si
+@@48:	mov	di, si
 	mov	si, ax
 	mov	si, word ptr es:[si-2]
 	call	bp
-	jae	L00F84
+	jae	@@50
 	mov	word ptr es:[bx-2], si
 	mov	si, ax
 	mov	word ptr es:[si-2], di
 	mov	ax, bx
-	jmp	short L00F52
-L00F84:	sub	dx, 2
-	jne	L00F4E
+	jmp	short @@49
+@@50:	sub	dx, 2
+	jne	@@51
 	mov	dx, cx
 	sub	dx, 2
 L00F8E:	xor	bx, bx
@@ -992,36 +993,36 @@ L00F8E:	xor	bx, bx
 	push	word ptr es:[di]
 	mov	word ptr es:[di], ax
 	sub	dx, 2
-L00F9E:	mov	ax, bx
+@@2:	mov	ax, bx
 	inc	bx
 	shl	bx, 1
 	cmp	bx, dx
 	ja	L00FC1
 	mov	si, word ptr es:[bx]
-	je	L00FB9
+	je	@@1
 	mov	di, word ptr es:[bx+2]
 	call	bp
-	jae	L00FB9
+	jae	@@1
 	mov	si, di
 	add	bx, 2
-L00FB9:	mov	di, ax
+@@1:	mov	di, ax
 	mov	word ptr es:[di], si
-	jmp	short L00F9E
+	jmp	short @@2
 L00FC0:	ret
 L00FC1:	pop	di
-L00FC2:	and	ax, ax
-	je	L00FDB
+@@1:	and	ax, ax
+	je	@@2
 	mov	bx, ax
 	shr	bx, 1
 	dec	bx
 	and	bx, -2
 	mov	si, word ptr es:[bx]
 	call	bp
-	jae	L00FDB
+	jae	@@2
 	xchg	ax, bx
 	mov	word ptr es:[bx], si
-	jmp	short L00FC2
-L00FDB:	mov	bx, ax
+	jmp	short @@1
+@@2:	mov	bx, ax
 	mov	word ptr es:[bx], di
 	and	dx, dx
 	jne	L00F8E
@@ -1055,9 +1056,9 @@ L0100B:	push	dx
 	mov	dx, word ptr [bx+6]
 	add	cx, dx
 	cmp	cx, 1000h
-	jb	L01027
+	jb	@@1
 	mov	cx, 0FFFh
-L01027:	push	bx
+@@1:	push	bx
 	mov	bx, word ptr [bx+2]
 	nosmart
 	call	far ptr L00814

@@ -1,4 +1,5 @@
-"""localize.py [--dry]: make interior address labels local.
+"""localize.py [--dry] [GLOB...]: make interior address labels local (tasm's src/*.ASM, or the
+files given).
 
 An address label (Lnnnnn) that only its own routine jumps to is an interior jump target, which
 a programmer writes as a local label. TASM's local labels (@@name) belong to the stretch between
@@ -73,7 +74,8 @@ def one_pass(files, dry):
 
 def main():
     dry = '--dry' in sys.argv
-    files = {f: open(f, encoding='latin1').read().split('\n') for f in sorted(glob.glob(os.path.join(R, 'src', '*.ASM')))}
+    pats = [a for a in sys.argv[1:] if a != '--dry'] or [os.path.join(R, 'src', '*.ASM')]
+    files = {f: open(f, encoding='latin1').read().split('\n') for p in pats for f in sorted(glob.glob(p))}
     total = 0
     while True:
         n = one_pass(files, dry)

@@ -4,6 +4,7 @@
 ; (linear in the image, or offsets in DATA).
 
 
+	locals
 CODE	segment word public 'CODE'
 CODE	ends
 DOSIO	segment byte public 'CODE'
@@ -77,16 +78,16 @@ start:	cld
 	mov	byte ptr v_0018, 0
 L01201:	mov	al, byte ptr v_0018
 	cmp	al, 2
-	jb	L01213
+	jb	@@1
 	mov	dx, 43Dh
 	call	far ptr dosdelete
 	mov	al, byte ptr v_0018
-L01213:	cmp	al, 1
-	jb	L01222
+@@1:	cmp	al, 1
+	jb	@@2
 	mov	dx, 3EDh
 	call	far ptr dosdelete
 	mov	al, byte ptr v_0018
-L01222:	jmp	far ptr dosexit
+@@2:	jmp	far ptr dosexit
 L01227:	push	ds
 	push	es
 	mov	dx, 0
@@ -94,26 +95,26 @@ L01227:	push	ds
 	lds	ax, dword ptr v_0380
 	mov	bx, ax
 	cmp	ax, 41h
-	jb	L0124D
+	jb	@@1
 	mov	dx, ax
 	sub	dx, 37h
 	mov	bx, 37h
 	mov	si, dx
 	mov	word ptr [si], 2E2Eh
 	mov	byte ptr [si+2], 2Eh
-L0124D:	mov	si, dx
+@@1:	mov	si, dx
 	mov	cx, 4Bh
-L01252:	mov	al, byte ptr [si]
+@@3:	mov	al, byte ptr [si]
 	or	al, al
-	je	L0126B
+	je	@@4
 	cmp	al, 20h
-	jae	L0125F
+	jae	@@2
 	mov	byte ptr [si], 20h
-L0125F:	inc	si
-	loop	L01252
+@@2:	inc	si
+	loop	@@3
 	mov	word ptr [si], 2E2Eh
 	mov	word ptr [si+2], 2Eh
-L0126B:	push	dx
+@@4:	push	dx
 	push	bx
 	call	putstr
 	pop	bx
@@ -153,17 +154,17 @@ L012A4:	push	ds
 	push	ss
 	pop	ds
 	cmp	byte ptr v_0386, 0
-	je	L012C4
+	je	@@1
 	call	far ptr L00021
-L012C4:	mov	byte ptr v_0018, 3
+@@1:	mov	byte ptr v_0018, 3
 	jmp	L01201
 	ret
 L012CD:	cmp	al, 61h
-	jb	L012D7
+	jb	@@1
 	cmp	al, 7Ah
-	ja	L012D7
+	ja	@@1
 	sub	al, 20h
-L012D7:	ret
+@@1:	ret
 L012D8:	push	di
 	push	di
 	xor	al, al
@@ -177,25 +178,25 @@ L012D8:	push	di
 	ret
 L012E9:	push	si
 	push	di
-L012EB:	lodsb
+@@1:	lodsb
 	stosb
 	or	al, al
-	jne	L012EB
+	jne	@@1
 	pop	di
 	pop	si
 	ret
 L012F4:	cmp	byte ptr v_0019, 2Fh
-	jne	L012FF
+	jne	@@1
 	cmp	al, 2Dh
-	je	L01303
-L012FF:	cmp	al, byte ptr v_0019
-L01303:	ret
+	je	@@2
+@@1:	cmp	al, byte ptr v_0019
+@@2:	ret
 L01304:	cmp	al, byte ptr v_0019
-	je	L0130E
+	je	@@1
 	cmp	al, 2Fh
-	je	L01310
-L0130E:	cmp	al, 5Ch
-L01310:	ret
+	je	@@2
+@@1:	cmp	al, 5Ch
+@@2:	ret
 L01311:	push	cx
 	push	di
 	push	es
@@ -208,12 +209,12 @@ L01311:	push	cx
 	dec	di
 	std
 	xchg	si, di
-L01325:	lodsb
+@@1:	lodsb
 	call	L01304
-	je	L0132F
+	je	@@2
 	cmp	si, di
-	jae	L01325
-L0132F:	inc	si
+	jae	@@1
+@@2:	inc	si
 	pop	es
 	pop	di
 	pop	cx
@@ -221,34 +222,34 @@ L0132F:	inc	si
 	ret
 L01335:	lodsb
 	or	al, al
-	je	L0133E
+	je	@@1
 	cmp	al, 2Eh
 	jne	L01335
-L0133E:	dec	si
+@@1:	dec	si
 	ret
-L01340:	lodsb
+@@6:	lodsb
 	or	al, al
-	je	L01365
+	je	@@7
 	cmp	al, 3Fh
-	je	L01350
+	je	@@5
 	cmp	al, 2Ah
-	je	L01356
+	je	@@2
 	stosb
-	jmp	short L01340
-L01350:	mov	al, byte ptr [bx]
+	jmp	short @@6
+@@5:	mov	al, byte ptr [bx]
 	inc	bx
 	stosb
-	jmp	short L01340
-L01356:	xchg	si, bx
-L01358:	lodsb
+	jmp	short @@6
+@@2:	xchg	si, bx
+@@3:	lodsb
 	or	al, al
-	je	L01360
+	je	@@4
 	stosb
-	jmp	short L01358
-L01360:	xchg	si, bx
+	jmp	short @@3
+@@4:	xchg	si, bx
 	dec	bx
-	jmp	short L01340
-L01365:	xor	al, al
+	jmp	short @@6
+@@7:	xor	al, al
 	stosb
 	ret
 L01369:	push	si
@@ -257,31 +258,31 @@ L01369:	push	si
 	call	L01311
 	call	L01335
 	cmp	byte ptr [si], 0
-	jne	L01380
+	jne	@@2
 	xchg	si, di
-L0137A:	lodsb
+@@1:	lodsb
 	stosb
 	or	al, al
-	jne	L0137A
-L01380:	pop	di
+	jne	@@1
+@@2:	pop	di
 	pop	si
 	ret
 L01383:	cmp	al, 20h
-	ja	L0138A
+	ja	@@1
 	cmp	al, al
 	ret
-L0138A:	push	cx
+@@1:	push	cx
 	push	di
 	mov	di, offset s_02F1
 	mov	cx, 7
 	repne scasb
-	je	L01399
+	je	@@2
 	call	L012F4
-L01399:	pop	di
+@@2:	pop	di
 	pop	cx
 	ret
 L0139C:	cmp	al, 20h
-	jbe	L013AD
+	jbe	@@1
 	push	cx
 	push	di
 	mov	di, 2F8h
@@ -290,57 +291,57 @@ L0139C:	cmp	al, 20h
 	pop	di
 	pop	cx
 	ret
-L013AD:	cmp	al, al
+@@1:	cmp	al, al
 	ret
 L013B0:	mov	di, word ptr v_0394
-L013B4:	call	L01892
+@@1:	call	L01892
 	call	L0139C
-	je	L013C2
+	je	@@2
 	call	L0184E
 	stosb
-	jmp	short L013B4
-L013C2:	cmp	di, word ptr v_0394
-	je	L013CF
+	jmp	short @@1
+@@2:	cmp	di, word ptr v_0394
+	je	@@3
 	mov	byte ptr es:[di], 0
 	xor	al, al
 	ret
-L013CF:	xor	al, al
+@@3:	xor	al, al
 	inc	al
 	ret
 L013D4:	call	L01892
 	or	al, al
-	je	L013F8
+	je	@@2
 	cmp	al, 20h
-	ja	L013E4
+	ja	@@1
 	call	L0184E
 	jmp	short L013D4
-L013E4:	call	L012F4
-	je	L013FC
+@@1:	call	L012F4
+	je	@@3
 	call	L013B0
-	je	L01403
+	je	@@4
 	call	L0184E
 	mov	byte ptr v_001C, al
 	mov	ax, 3
 	ret
-L013F8:	mov	ax, 0
+@@2:	mov	ax, 0
 	ret
-L013FC:	call	L0184E
+@@3:	call	L0184E
 	mov	ax, 2
 	ret
-L01403:	mov	ax, 1
+@@4:	mov	ax, 1
 	ret
 L01407:	push	word ptr v_0384
 	call	L018A6
 	push	ax
-L0140F:	call	L013D4
+@@1:	call	L013D4
 	cmp	ax, 2
-	jne	L01421
+	jne	@@2
 	call	L015DB
 	pop	ax
 	call	L018A6
 	push	ax
-	jmp	short L0140F
-L01421:	mov	bx, ax
+	jmp	short @@1
+@@2:	mov	bx, ax
 	pop	ax
 	push	bx
 	call	L018AA
@@ -349,71 +350,71 @@ L01421:	mov	bx, ax
 	ret
 L0142E:	call	L013D4
 	cmp	ax, 2
-	jne	L0143B
+	jne	@@1
 	call	L015DB
 	jmp	short L0142E
-L0143B:	ret
+@@1:	ret
 L0143C:	push	bp
 	sub	sp, 20h
 	mov	bp, sp
 	push	si
 	mov	bl, 10
 	xor	si, si
-L01447:	push	si
+@@2:	push	si
 	call	L01892
 	call	L012CD
 	call	L01383
 	pop	si
-	je	L01479
+	je	@@3
 	cmp	si, 20h
-	jae	L014B3
+	jae	@@8
 	cmp	al, 30h
-	jb	L01479
+	jb	@@3
 	cmp	al, 39h
-	jbe	L0146D
+	jbe	@@1
 	cmp	al, 41h
-	jb	L01479
+	jb	@@3
 	cmp	al, 46h
-	ja	L01479
+	ja	@@3
 	mov	bl, 10h
 	sub	al, 7
-L0146D:	sub	al, 30h
+@@1:	sub	al, 30h
 	mov	byte ptr [bp+si], al
 	push	si
 	call	L0184E
 	pop	si
 	inc	si
-	jmp	short L01447
-L01479:	mov	byte ptr [bp+si], 0FFh
+	jmp	short @@2
+@@3:	mov	byte ptr [bp+si], 0FFh
 	call	L01892
 	call	L012CD
 	cmp	al, 48h
-	jne	L0148D
+	jne	@@4
 	call	L0184E
 	mov	bl, 10h
-	jmp	short L01492
-L0148D:	cmp	bl, 10h
-	je	L014B3
-L01492:	call	L01892
+	jmp	short @@5
+@@4:	cmp	bl, 10h
+	je	@@8
+@@5:	call	L01892
 	call	L01383
-	jne	L014B3
+	jne	@@8
 	xor	si, si
 	xor	bh, bh
 	xor	ax, ax
-L014A0:	cmp	byte ptr [bp+si], 0FFh
-	je	L014AF
+@@6:	cmp	byte ptr [bp+si], 0FFh
+	je	@@7
 	mul	bx
 	add	al, byte ptr [bp+si]
 	adc	ah, 0
 	inc	si
-	jmp	short L014A0
-L014AF:	or	si, si
-	jne	L014B8
-L014B3:	xor	ax, ax
+	jmp	short @@6
+@@7:	or	si, si
+	jne	@@9
+@@8:	xor	ax, ax
 	stc
-	jmp	short L014B9
-L014B8:	clc
-L014B9:	pop	si
+	jmp	short @@10
+@@9:	clc
+@@10:	pop	si
 	pushf
 	pop	bp
 	add	sp, 20h
@@ -424,13 +425,13 @@ L014B9:	pop	si
 L014C3:	call	L01407
 	cmp	ax, 1
 	clc
-	jne	L014FE
+	jne	@@2
 	call	L0142E
 	mov	si, word ptr v_0396
 	mov	di, word ptr v_0394
 	call	L01369
 	cmp	byte ptr v_001D, 1
-	jne	L014FC
+	jne	@@1
 	mov	si, word ptr v_0394
 	call	L01311
 	mov	di, 3EDh
@@ -439,11 +440,11 @@ L014C3:	call	L01407
 	call	L01335
 	mov	byte ptr [si], 0
 	mov	byte ptr v_001D, 0
-L014FC:	xor	ax, ax
-L014FE:	ret
+@@1:	xor	ax, ax
+@@2:	ret
 L014FF:	call	L014C3
-	jb	L0151D
-	jne	L0151D
+	jb	@@1
+	jne	@@1
 	mov	dx, word ptr v_0394
 	inc	word ptr v_038C
 	push	es
@@ -452,19 +453,19 @@ L014FF:	call	L014C3
 	jae	L014FF
 	call	fatal
 	jmp	L01201
-L0151D:	xor	ax, ax
+@@1:	xor	ax, ax
 	ret
 L01520:	call	L01407
 	cmp	ax, 3
-	jne	L01535
+	jne	@@1
 	cmp	byte ptr v_001C, 2Ch
-	jne	L0153D
+	jne	@@2
 	call	L0142E
 	call	L01407
-L01535:	cmp	ax, 1
-	jne	L0153D
+@@1:	cmp	ax, 1
+	jne	@@2
 	call	L014C3
-L0153D:	xor	ax, ax
+@@2:	xor	ax, ax
 	ret
 option:	mov	al, byte ptr v_0019
 	mov	byte ptr v_0398, al
@@ -472,57 +473,57 @@ option:	mov	al, byte ptr v_0019
 	mov	byte ptr v_0399, al
 	call	L012CD
 	cmp	al, 0
-	je	L0158E
+	je	@@1
 	cmp	al, 43h
-	je	L01598
+	je	@@3
 	cmp	al, 52h
-	je	L0159E
+	je	@@4
 	cmp	al, 50h
-	je	L015A4
+	je	@@5
 	cmp	al, 57h
-	je	L015B3
+	je	@@6
 	cmp	al, 58h
-	je	L01596
+	je	@@2
 	cmp	al, 4Dh
-	je	L01596
+	je	@@2
 	cmp	al, 53h
-	je	L01596
+	je	@@2
 	cmp	al, 49h
-	je	L01596
+	je	@@2
 	cmp	al, 4Ch
-	je	L01596
+	je	@@2
 	cmp	al, 4Eh
-	je	L01596
+	je	@@2
 	cmp	al, 44h
-	je	L01596
+	je	@@2
 	cmp	al, 56h
-	je	L01596
+	je	@@2
 	mov	byte ptr v_00D5, al
 	mov	dx, offset s_Fatal_Bad_switch
 	call	putstr
 	stc
 	ret
-L0158E:	mov	dx, offset s_Fatal_Missing_switch
+@@1:	mov	dx, offset s_Fatal_Missing_switch
 	call	putstr
 	stc
 	ret
-L01596:	clc
+@@2:	clc
 	ret
-L01598:	or	byte ptr v_0016, 1
+@@3:	or	byte ptr v_0016, 1
 	ret
-L0159E:	or	byte ptr v_0016, 2
+@@4:	or	byte ptr v_0016, 2
 	ret
-L015A4:	mov	word ptr v_0394, 39Dh
+@@5:	mov	word ptr v_0394, 39Dh
 	call	L0143C
-	jb	L015C2
+	jb	@@7
 	mov	word ptr v_0692, ax
 	ret
-L015B3:	mov	word ptr v_0394, 39Dh
+@@6:	mov	word ptr v_0394, 39Dh
 	call	L0143C
-	jb	L015C2
+	jb	@@7
 	mov	word ptr v_0694, ax
 	ret
-L015C2:	mov	dx, offset s_Fatal_Invalid_number
+@@7:	mov	dx, offset s_Fatal_Invalid_number
 	call	putstr
 	mov	byte ptr v_039A, 0
 	mov	dx, 398h
@@ -534,12 +535,12 @@ L015C2:	mov	dx, offset s_Fatal_Invalid_number
 L015DB:	call	L0184E
 	call	L012CD
 	cmp	al, 50h
-	je	L015EB
+	je	@@1
 	cmp	al, 57h
-	je	L015EB
+	je	@@1
 	clc
 	ret
-L015EB:	push	word ptr v_0394
+@@1:	push	word ptr v_0394
 	mov	word ptr v_0394, 39Dh
 	call	L0143C
 	pop	word ptr v_0394
@@ -547,19 +548,19 @@ L015EB:	push	word ptr v_0394
 	ret
 L015FE:	call	L018A6
 	push	ax
-L01602:	call	L01892
+@@1:	call	L01892
 	or	al, al
-	je	L01620
+	je	@@2
 	call	L013D4
 	cmp	ax, 2
-	jne	L01602
+	jne	@@1
 	push	word ptr v_0394
 	call	option
 	pop	word ptr v_0394
-	jae	L01602
+	jae	@@1
 	pop	ax
 	ret
-L01620:	pop	ax
+@@2:	pop	ax
 	jmp	L018AA
 cmdline:	mov	byte ptr v_0385, 1
 	xor	ax, ax
@@ -569,14 +570,14 @@ cmdline:	mov	byte ptr v_0385, 1
 	mov	byte ptr v_043D, al
 	mov	word ptr v_0394, 39Dh
 	call	L015FE
-	jb	L01652
+	jb	@@1
 	push	es
 	mov	bx, word ptr v_001A
 	call	far ptr L00000
 	pop	es
 	jae	L01657
 	jmp	L0170D
-L01652:	clc
+@@1:	clc
 	ret
 L01654:	jmp	L01717
 L01657:	mov	byte ptr v_0386, 1
@@ -602,24 +603,24 @@ L01657:	mov	byte ptr v_0386, 1
 	mov	word ptr v_0396, 1Eh
 	call	L01407
 	cmp	ax, 3
-	jne	L016C3
+	jne	@@1
 	cmp	byte ptr v_001C, 2Ch
-	jne	L016CD
+	jne	@@2
 	call	L0142E
 	call	L01407
-L016C3:	cmp	ax, 1
-	jne	L016CD
+@@1:	cmp	ax, 1
+	jne	@@2
 	call	L014C3
-	jmp	short L016C3
-L016CD:	mov	byte ptr v_0385, 0
+	jmp	short @@1
+@@2:	mov	byte ptr v_0385, 0
 	call	L01407
 	cmp	ax, 3
-	jne	L016E7
+	jne	@@3
 	cmp	byte ptr v_001C, 3Bh
-	jne	L016E7
+	jne	@@3
 	call	L0142E
 	call	L01407
-L016E7:	cmp	ax, 0
+@@3:	cmp	ax, 0
 	jne	L01713
 	mov	si, offset s_REF
 	mov	di, 3EDh
@@ -676,17 +677,17 @@ L01755:	push	ds
 	mov	word ptr v_0380, di
 	mov	byte ptr v_0384, 0
 	lds	si, dword ptr v_038E
-L0176E:	lodsb
+@@2:	lodsb
 	and	al, al
-	je	L01782
+	je	@@3
 	cmp	al, 40h
-	je	L0177A
+	je	@@1
 	stosb
-	jmp	short L0176E
-L0177A:	call	L0182B
+	jmp	short @@2
+@@1:	call	L0182B
 	call	respfile
-	jmp	short L0176E
-L01782:	stosb
+	jmp	short @@2
+@@3:	stosb
 	mov	bx, di
 	add	bx, 15
 	mov	cl, 4
@@ -703,25 +704,25 @@ respfile:	push	si
 	mov	dx, 39Dh
 	mov	al, 0
 	call	far ptr dosopen
-	jb	L0180B
-L017A9:	mov	cx, 200h
+	jb	@@6
+@@3:	mov	cx, 200h
 	mov	dx, 48Dh
 	mov	ax, ds
 	call	far ptr dosread
-	jb	L01806
+	jb	@@5
 	mov	bx, ax
 	mov	byte ptr [bx+48Dh], 0
 	mov	si, 48Dh
-L017C2:	lodsb
+@@2:	lodsb
 	and	al, al
-	je	L017FE
+	je	@@4
 	cmp	al, 40h
-	je	L017D4
+	je	@@1
 	stosb
 	cmp	si, 68Dh
-	je	L017A9
-	jmp	short L017C2
-L017D4:	mov	dx, cx
+	je	@@3
+	jmp	short @@2
+@@1:	mov	dx, cx
 	neg	dx
 	mov	cx, 0FFFFh
 	mov	al, 1
@@ -734,13 +735,13 @@ L017D4:	mov	dx, cx
 	mov	byte ptr [bx+48Dh], 0
 	call	L0182B
 	call	respfile
-	jmp	short L017C2
-L017FE:	call	far ptr dosclose
+	jmp	short @@2
+@@4:	call	far ptr dosclose
 	pop	ds
 	pop	si
 	ret
-L01806:	call	far ptr dosclose
-L0180B:	mov	ax, ss
+@@5:	call	far ptr dosclose
+@@6:	mov	ax, ss
 	mov	ds, ax
 	mov	es, ax
 	mov	dx, offset s_Fatal_Can_t
@@ -756,18 +757,18 @@ L0182B:	push	di
 	mov	ax, ss
 	mov	es, ax
 	mov	di, 39Dh
-L01834:	mov	al, byte ptr [si]
+@@1:	mov	al, byte ptr [si]
 	and	al, al
-	je	L01848
+	je	@@2
 	push	ds
 	mov	dx, ss
 	mov	ds, dx
 	call	L01383
 	pop	ds
-	je	L01848
+	je	@@2
 	movsb
-	jmp	short L01834
-L01848:	xor	al, al
+	jmp	short @@1
+@@2:	xor	al, al
 	stosb
 	pop	es
 	pop	di
@@ -785,9 +786,9 @@ L0184E:	push	ds
 	je	L01877
 L01866:	mov	byte ptr v_0384, ah
 	or	al, al
-	je	L01872
+	je	@@1
 	inc	word ptr v_0380
-L01872:	ret
+@@1:	ret
 L01873:	mov	al, 20h
 	jmp	short L01866
 L01877:	mov	al, 20h
@@ -810,21 +811,21 @@ L018A6:	mov	ax, word ptr v_0380
 L018AA:	mov	word ptr v_0380, ax
 	ret
 L018AE:	cmp	al, byte ptr v_0018
-	jbe	L018B7
+	jbe	@@1
 	mov	byte ptr v_0018, al
-L018B7:	ret
+@@1:	ret
 fatal:	mov	bl, byte ptr v_0696
 	xor	bh, bh
 	shl	bx, 1
 	mov	dx, word ptr [bx+258h]
 	or	dx, dx
-	je	L018D3
+	je	@@1
 	push	dx
 	mov	dx, offset s_Fatal
 	call	putstr
 	pop	dx
 	call	putstr
-L018D3:	mov	al, 2
+@@1:	mov	al, 2
 	call	L018AE
 	stc
 	ret
