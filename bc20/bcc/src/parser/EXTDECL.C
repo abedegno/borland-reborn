@@ -12,6 +12,7 @@
    loads DS before the offset and the inversion of the jump at 12E4 requires an
    address the compiler sizes as a constant. */
 #include <dos.h>
+#include "BUILD.H"
 #include "EXTDECL.H"
 #include "MSG.H"
 #include "TOKEN.H"
@@ -589,8 +590,8 @@ static void near pascal C0DECL(void)
                 /* match: DS:0702 and DS:0709 are the strings "friend" and "virtual", but they stay numbers:
                    with a name (a fixup) BC compiles this ?: differently.  The modding build
                    keeps these two words right only while the data before 0709h keeps its size. */
-                REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,friend_flag ? (char far *)MK_FP(_DS,0x702) :
-                    virtual_flag ? (char far *)MK_FP(_DS,0x709) : NAME_TEXT_COPY(TOKEN_NAMES[token]),0L);
+                REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,friend_flag ? (char far *)MK_FP(_DS,DS_NUM(0x702)) :
+                    virtual_flag ? (char far *)MK_FP(_DS,DS_NUM(0x709)) : NAME_TEXT_COPY(TOKEN_NAMES[token]),0L);
         }
     }
     implicit=type==0;

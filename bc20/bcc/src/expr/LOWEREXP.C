@@ -25,6 +25,7 @@
 /* Lower expression forms and their saved symbol argument streams. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
+#include "BUILD.H"
 #include "LOWEREXP.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -95,7 +96,7 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
     register unsigned int result=expression;
     unsigned int node,previous,next;
     /* The native routine observes the architectural stack pointer here. */
-    if(_SP<0x8f0c) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!result) return result;
     EXPR_W(result,EXPR_QUAL_FLAGS)=0;
     if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_ENUM) EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TAG_BODY)+4);

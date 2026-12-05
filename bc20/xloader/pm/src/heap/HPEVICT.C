@@ -23,6 +23,7 @@
 #include "RHHEAP.H"
 #include "DATA.H"
 struct HeapItem;
+extern unsigned int HEAP_ACTIVE_SEGMENT;    /* DS:06D8: segment of the bank being worked on */
 extern unsigned int far HEAP_PROGRAM_DS;
 extern HeapNode near *HANDLE_RING_NODES[];
 extern unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operation,...);
@@ -92,7 +93,7 @@ unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node)
                     RH_UPDATE_NODE_ADDRESS(node,4);
                     RH_DISPATCH_NODE(node,4,NODE_METADATA(node),node->flags&0x400);
                     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-                    _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+                    _DS=HEAP_ACTIVE_SEGMENT;
                 }
                 RH_HEAP_DISPATCH(bank,2,copy,node->key);
                 break;
@@ -148,7 +149,7 @@ moved:
         }
     }
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-    _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+    _DS=HEAP_ACTIVE_SEGMENT;
     return 0;
 fail:
     return 0x1000;
@@ -191,7 +192,7 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
 
     if(node->field18) result=RH_DISPATCH_NODE(node,1,NODE_METADATA(node),0);
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-    _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+    _DS=HEAP_ACTIVE_SEGMENT;
     if(result==0) {
         if((copy=(HeapNode near *)RH_HEAP_DISPATCH(5,0,node->field8))!=0) {
             if(node->flags&0x1000) RH_CLEAR_TAG_ENTRY(node);
@@ -204,7 +205,7 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
             if(copy->flags&0x400) copy->field8=OVR_IMAGE_SIZE(NODE_METADATA(copy));
             RH_UPDATE_NODE_ADDRESS(copy,2);
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-            _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
+            _DS=HEAP_ACTIVE_SEGMENT;
             if(node->flags&0x60) {
                 _ES=ACTIVE_HEAP.program_segment;
         asm dec word ptr es:TRACKED_NODES;

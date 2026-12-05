@@ -45,7 +45,7 @@ void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
     ACTIVE_HEAP.leading_fields[0]=first_key;
     ACTIVE_HEAP.leading_fields[1]=size;
     ACTIVE_HEAP.field4=(unsigned char)bank;
-    ACTIVE_HEAP.field8=field8;
+    ACTIVE_HEAP.round_mask=field8;
     ACTIVE_HEAP.hook_22=HEAP_ALLOC_NODE;
     ACTIVE_HEAP.hook_24=RH_RELEASE_DESCRIPTOR;
     ACTIVE_HEAP.program_segment=FP_SEG(&SWAP_GROW_FILE_ALLOWED);

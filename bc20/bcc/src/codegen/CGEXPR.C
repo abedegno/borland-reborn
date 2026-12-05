@@ -29,6 +29,7 @@
    return their long result by loading _DX/_AX and falling off the end; these shapes are
    kept for byte matching. */
 #include <dos.h>
+#include "BUILD.H"
 #include "EMIT045.H"
 #include <stdlib.h>
 #include "DATA.H"
@@ -70,7 +71,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
     register unsigned int node=input;
     register unsigned int item;
 
-    if(_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     result.words.low=result.words.high=0;
     if(EXPR_W(node,EXPR_KIND)==TK_UNDEFINED) return result.value;
     if((EXPR_W(node,EXPR_KIND)==TK_STRUCT || EXPR_W(node,EXPR_KIND)==TK_UNION) && SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node,EXPR_TYPE))<=4)

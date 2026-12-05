@@ -27,7 +27,7 @@ static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
     asm mul dx;
     *(unsigned int *)&amount=_AX;
     *((unsigned int *)&amount+1)=_DX;
-    if(HEAP_SEGMENT_6E0!=PM_HEAP_SELECTOR_B)
+    if(PM_HEAP_SELECTOR_B!=HEAP_SEGMENT_6E0)
         return 0xFFFF;
     PM_HEAP_SELECTOR_A=PM_HEAP_SELECTOR_B;
     _DS=PM_HEAP_SELECTOR_A;

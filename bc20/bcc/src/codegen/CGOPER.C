@@ -27,6 +27,7 @@
    moves them with the data (found by tests/modbuild/HUGE.C with --pad-data). */
 /* Complete main emitter, including its genuine 100-byte switch suffix. */
 #include <dos.h>
+#include "BUILD.H"
 #include "EMITMAIN.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -185,7 +186,7 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
                 NEW_CODE_NODE(0xB5,0,pointer_operand.words.low,pointer_operand.words.high);
                 NEW_CODE_NODE(0xB6,0,integer_operand.words.low,integer_operand.words.high);
             }
-            EMIT_HELPER_CALL((char near *)(EXPR_W(node,EXPR_OP)==EOP_ADD?0x3F66:0x3F6C),0x1055);
+            EMIT_HELPER_CALL((char near *)(EXPR_W(node,EXPR_OP)==EOP_ADD?DS_NUM(0x3F66):DS_NUM(0x3F6C)),0x1055);
             result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
             result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
         }
@@ -293,7 +294,7 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
                 NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
                 NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
             }
-            EMIT_HELPER_CALL((char near *)(EXPR_W(node,EXPR_OP)==EOP_SUB_ASSIGN?0x3F72:0x3F78),0x1055);
+            EMIT_HELPER_CALL((char near *)(EXPR_W(node,EXPR_OP)==EOP_SUB_ASSIGN?DS_NUM(0x3F72):DS_NUM(0x3F78)),0x1055);
             result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
             result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
         }
@@ -375,7 +376,7 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
                 NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
                 NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
             }
-            EMIT_HELPER_CALL((char near *)(HUGE_PTR_AHSHIFT_MODE?0x3F7E:0x3F84),0x1055);
+            EMIT_HELPER_CALL((char near *)(HUGE_PTR_AHSHIFT_MODE?DS_NUM(0x3F7E):DS_NUM(0x3F84)),0x1055);
             result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
             result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
         } else {

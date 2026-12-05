@@ -6,6 +6,7 @@
 /* Original CO054 record142: STOVR142..STOVR167 (inline assembler encoder). */
 /* opts: -mm -G -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
+#include "BUILD.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "FIELDS.H"
@@ -265,7 +266,7 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 #define OUT(n) EMIT_CODE_BYTE(n)
 #define WORD(n) EMIT_CODE_WORD(n)
 #define TEXT(n) ((char near *)(n))
-#define COMMENT(n) ADD_NAMED_FIXUP(TEXT(n))
+#define COMMENT(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n)))
 #define FORMAT(p,n) EMIT_MODRM((p),(n))
 /* Encodes instruction number instruction with the operands LEFT and RIGHT into the code
    buffer. A memory operand's segment override becomes a prefix byte (26h + offset), and

@@ -30,6 +30,7 @@
    0x2D a _seg:offset combination, 0x49 unary plus, 0x35 cast, 0x36 call;
    INT_TYPE is the int type. */
 #include <dos.h>
+#include "BUILD.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "MSG.H"
@@ -1697,7 +1698,7 @@ extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
     unsigned int mode)
 {
-    if (_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if (_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if (expr) {
         switch (EXPR_W(expr,EXPR_OP)) {
         case 0x36:

@@ -40,6 +40,7 @@
    - LANGUAGE_MODE is the language mode (1 = strict ANSI); MACRO_MODE is set while
      parsing a #if expression. */
 #include <dos.h>
+#include "BUILD.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -81,7 +82,7 @@ static unsigned int near pascal STEVALN(int minimum,unsigned int unary,int mode,
     int associativity;
     unsigned int line;
     int op,priority;
-    if(_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     _DI=STUNARY(unary,context);
     if(_DI==0) return 0;
     _BX=minimum;

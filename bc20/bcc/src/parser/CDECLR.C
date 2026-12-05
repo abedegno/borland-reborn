@@ -24,6 +24,7 @@
    classes used here: 6 parameter, 13 register (C_DECL_STORAGE_CLASS, set
    by the specifier parser in CDECL.C). */
 #include <dos.h>
+#include "BUILD.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -151,7 +152,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
     struct Flags local;
     unsigned int second;
     unsigned int node;
-    if(_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     local=BCC_STMT_BEGIN(C_DECL_MODIFIERS);
     C_DECL_MODIFIERS.second=0;C_DECL_MODIFIERS.first=0;C_DECL_MODIFIERS.third=0;
     if(TOKEN_TYPE==0x18) {

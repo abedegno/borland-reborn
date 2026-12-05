@@ -4,6 +4,7 @@
    FOLD_CONSTANT_NODE, LOG2_POWER_OF_TWO, NARROW_FAR_POINTER. Map of all sources:
    docs/SOURCE-MAP.md. */
 #include <dos.h>
+#include "BUILD.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "MSG.H"
@@ -137,7 +138,7 @@ unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
     register unsigned int left;
     /* Documented exception (pseudo-register read): stack-depth check,
        cmp sp,8F0Ch at 02ED. */
-    if(_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(node==0 || EXPR_W(node,EXPR_KIND)==TK_UNDEFINED || EXPR_W(node,EXPR_OP)==53) return node;
     if(EXPR_W(node,EXPR_KIND)==TK_ENUM) {
         type=EXPR_W(node,EXPR_TYPE);

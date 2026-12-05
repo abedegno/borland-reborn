@@ -30,9 +30,11 @@ typedef void (near pascal *HeapMoveCallback)(HeapNode near *node,unsigned long n
 struct HeapControl {
     unsigned long leading_fields[2];    /* +00h, +04h: region base and size */
     unsigned char field4,field5;        /* +08h, +09h: bank number, bank flags */
-    unsigned int field8;                /* +0Ah: one word here (real mode had
-                                           field6 and field8); not yet checked
-                                           which one survives */
+    unsigned int round_mask;            /* +0Ah: allocation granule - 1; RH_ROUND_REQUEST
+                                           rounds a request up with it (real mode had
+                                           field6 and field8 here).  Not named field8:
+                                           inline asm finds a member by name in any
+                                           struct, and HeapNode's field8 is at +0Ch */
     unsigned int program_segment;       /* +0Ch */
     HeapNode near *current;             /* +0Eh: roving cursor */
     HeapNode near *chain_head,*chain_tail;  /* +10h/+12h: node chain sentinels */

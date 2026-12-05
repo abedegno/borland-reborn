@@ -188,7 +188,7 @@ unsigned long near pascal RH_ROUND_REQUEST(unsigned int request)
     asm add ax,0FFFFh;
     asm cmc;
     asm adc ax,1;
-    asm mov bx,word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mov bx,word ptr DGROUP:ACTIVE_HEAP.round_mask;
     asm add ax,bx;
     asm adc dx,0;
     asm not bx;

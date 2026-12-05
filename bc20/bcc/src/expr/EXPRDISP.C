@@ -22,6 +22,7 @@
    MSG_OUT_MEMORY instead of running out of stack. */
 /* Complete CO003 expression dispatch and type reconciliation. */
 #include <dos.h>
+#include "BUILD.H"
 #include "EXPRDISP.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -202,7 +203,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     unsigned int result,child,child_type;
 
     /* A genuine architectural query, not automatic -N instrumentation. */
-    if(_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!expression || ((EXPR_B(expression,EXPR_NODE_FLAGS)&1) && EXPR_W(expression,EXPR_OP)!=EOP_CONST)) return expression;
     switch(EXPR_W(expression,EXPR_OP)) {
     case EOP_DEREF:

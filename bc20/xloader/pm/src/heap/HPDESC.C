@@ -56,6 +56,7 @@ struct HeapDescriptor {
 };
 extern unsigned int far HEAP_PROGRAM_DS;
 /* Protected mode: DGROUP words used by the heap entry points. */
+extern unsigned int PM_HEAP_SELECTOR_B;     /* program DS:06DA */
 extern unsigned int HEAP_ACTIVE_SEGMENT;    /* DS:06D8: segment of the bank being worked on */
 extern unsigned int HEAP_TRACKED_NODES;     /* DS:06DC */
 extern unsigned int HEAP_DESCRIPTOR_LIMIT;  /* DS:60C0: below 10, no descriptors can be made */
@@ -145,7 +146,7 @@ static void near pascal RH_RELEASE_FLAGGED(unsigned int count)
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     saved=HEAP_ACTIVE_SEGMENT;
-    HEAP_ACTIVE_SEGMENT=HEAP_DESCRIPTOR_SEGMENTS[0];
+    HEAP_ACTIVE_SEGMENT=PM_HEAP_SELECTOR_B;
     _DS=HEAP_ACTIVE_SEGMENT;
     _ES=ACTIVE_HEAP.program_segment;
     asm mov bl,es:[offset DGROUP:HANDLE_RING_NEWEST];

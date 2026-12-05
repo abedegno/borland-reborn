@@ -4,6 +4,7 @@
    PARSE_INLINE_BLOCK, SUBSTITUTE_LVALUE_PARAM, SUBSTITUTE_PARAMETERS, EXPAND_INLINE_CALL.
    Map of all sources: docs/SOURCE-MAP.md. */
 #include <dos.h>
+#include "BUILD.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "TOKEN.H"
@@ -439,7 +440,7 @@ extern void far cdecl REPORT_FATAL(unsigned int);
    targets of assignments, ++/-- and & get SUBSTITUTE_LVALUE_PARAM. */
 unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct C25Map far *map)
 {
-    if(_SP<0x8F0C) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(node==0 || EXPR_W(node,EXPR_OP)==0)
         return node;
     if(EXPR_W(node,EXPR_OP)==1)
