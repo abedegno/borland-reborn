@@ -5,7 +5,7 @@ original tools and our NE writer, then compare it with Borland's.
 
 1. TASM 2.51 assembles src/STUB.ASM and TLINK 4.0 links it: the DOS stub (it starts
    DPMILOAD.EXE, or TASM.EXE when there is no DPMI host).
-2. TASM 2.51 assembles src/TASMX1.ASM and TASMX2.ASM and TLINK 4.0 links them as a DOS
+2. TASM 2.51 assembles src/TASMX1.ASM, TASMX2.ASM and TASMX3.ASM and TLINK 4.0 links them as a DOS
    program: the five segments of the protected-mode assembler, one after another (the first
    segment is cut between the two modules; in one, DOS TASM runs out of memory).
 3. ../tools/mz2ne.py writes the New Executable from the two, with the segments, entry point
@@ -50,7 +50,7 @@ def main():
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
     stub = link('STUB', ['STUB'])
-    prog = link('TASMX', ['TASMX1', 'TASMX2'])
+    prog = link('TASMX', ['TASMX1', 'TASMX2', 'TASMX3'])
     out = os.path.join(B, 'TASMX.EXE')
     subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2ne.py'), os.path.join(R, 'tools', 'necfg.py'),
                     prog, stub, out], check=True)
