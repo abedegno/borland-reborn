@@ -12384,8 +12384,8 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	xor	al, al	;@0B497
 	jmp	DATA_DUP_COUNT	;@0B499
 @@L0B49C:	ret	;@0B49C
-; INIT_NEXT_FIELD, INIT_SKIP_COMMA, INIT_FIELD_DONE: step through a structure's <...
-; initializer list: to the next field's value, past its comma.
+; INIT_NEXT_FIELD, INIT_SKIP_COMMA, INIT_FIELD_DONE: step through a structure's initializer list
+; (<...>): to the next field's value, past its comma.
 INIT_NEXT_FIELD:	push	ax	;@0B49D
 	push	dx	;@0B49E
 	mov	si, word ptr ds:[569Eh]	;@0B49F
