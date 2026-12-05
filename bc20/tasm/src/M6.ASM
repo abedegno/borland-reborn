@@ -143,7 +143,7 @@ DGROUP	group	DATA,BSS
 	extrn	DEFINE_TEXT_SYMBOL:near
 	extrn	CHECK_REGISTER_NAME:near
 	extrn	L018A8:near
-	extrn	L018F9:near
+	extrn	SYMBOL_CURRENT_VALUE:near
 	extrn	CHECK_EQUATE_NAME_2:near
 	extrn	L0192E:near
 	extrn	L0199D:near
@@ -3629,7 +3629,7 @@ RESET_OPERANDS:	mov	cx, word ptr ds:[55E4h]	;@05333
 	call	far ptr FREE_BLOCK	;@0535C
 	jmp	RESET_OPERANDS	;@05361
 L05363:	mov	es, word ptr ds:[5638h]	; "CS"	;@05363
-	call	L018F9	;@05367
+	call	SYMBOL_CURRENT_VALUE	;@05367
 	mov	es, ax	;@0536A
 	test	byte ptr es:[4], 4	;@0536C
 	je	@@3	;@05372
@@ -4447,7 +4447,7 @@ L05BB2:	cmp	byte ptr ds:[38D9h], 0	;@05BB2
 	mov	word ptr es:[14h], ax	;@05CA2
 	mov	word ptr es:[1Eh], ax	;@05CA6
 	mov	es, ax	;@05CAA
-	call	L018F9	;@05CAC
+	call	SYMBOL_CURRENT_VALUE	;@05CAC
 	mov	ds, ax	;@05CAF
 	mov	es, word ptr ss:[55D2h]	;@05CB1
 	mov	ax, word ptr ds:[6]	;@05CB6
@@ -5486,7 +5486,7 @@ L0696C:	push	es	;@0696C
 	sub	byte ptr es:[1], 1	;@069E7
 @@3:	xor	al, al	;@069ED
 	ret	;@069EF
-L069F0:	call	XREF_NOTE_USE	;@069F0
+TERM_NEAR_LABEL:	call	XREF_NOTE_USE	;@069F0
 	push	si	;@069F3
 	push	bx	;@069F4
 	push	es	;@069F5
@@ -5521,7 +5521,9 @@ L069F0:	call	XREF_NOTE_USE	;@069F0
 	sub	byte ptr es:[1], 1	;@06A50
 @@2:	xor	al, al	;@06A56
 	ret	;@06A58
-L06A59:	mov	ax, cx	;@06A59
+; TERM_REGISTER_KIND: TERM_BY_KIND for kinds 1, 2, 7 and 0Eh: a register's value (the table at
+; 1CB8h); a macro or other name, "Can't use macro name in expression".
+TERM_REGISTER_KIND:	mov	ax, cx	;@06A59
 	sub	ax, word ptr ds:[55DEh]	;@06A5B
 	jb	@@1	;@06A5F
 	cmp	ax, 14h	;@06A61
@@ -5633,7 +5635,10 @@ L06B71:	call	NOTE_UNDEFINED	;@06B71
 L06B88:	call	NOTE_UNDEFINED	;@06B88
 	xor	al, al	;@06B8B
 	ret	;@06B8D
-L06B8E:	call	XREF_NOTE_USE	;@06B8E
+; TERM_STRUCTURE, TERM_STRUC_MEMBER, TERM_SEGMENT_OR_GROUP, TERM_EQUALS_VALUE, TERM_EQU_VALUE,
+; TERM_EXTERNAL, TERM_DIGIT_NAME, TERM_NEAR_LABEL, TERM_SEGMENT_NAME: TERM_BY_KIND's handlers for
+; kinds 3, 4, 5 and 6, 8, 0Ch, 9, 0Bh, 0Fh and 10h.
+TERM_STRUCTURE:	call	XREF_NOTE_USE	;@06B8E
 	test	word ptr ds:[5160h], 1000h	;@06B91
 	je	@@1	;@06B97
 	mov	word ptr es:[2], bx	;@06B99
@@ -5644,7 +5649,7 @@ L06B8E:	call	XREF_NOTE_USE	;@06B8E
 	mov	word ptr es:[1Ch], bx	;@06BAD
 	mov	byte ptr es:[5], 40h	;@06BB2
 	ret	;@06BB8
-L06BB9:	call	XREF_NOTE_USE	;@06BB9
+TERM_STRUC_MEMBER:	call	XREF_NOTE_USE	;@06BB9
 	push	es	;@06BBC
 	mov	es, bx	;@06BBD
 	call	L00A81	;@06BBF
@@ -5657,7 +5662,7 @@ L06BB9:	call	XREF_NOTE_USE	;@06BB9
 	mov	byte ptr es:[5], 40h	;@06BD9
 	xor	al, al	;@06BDF
 	ret	;@06BE1
-L06BE2:	call	XREF_NOTE_USE	;@06BE2
+TERM_SEGMENT_OR_GROUP:	call	XREF_NOTE_USE	;@06BE2
 	mov	byte ptr es:[1], 4	;@06BE5
 	mov	byte ptr es:[4], 4	;@06BEB
 	mov	byte ptr es:[5], 1	;@06BF1
@@ -5665,25 +5670,25 @@ L06BE2:	call	XREF_NOTE_USE	;@06BE2
 	mov	word ptr es:[1Ah], bx	;@06BFC
 	xor	al, al	;@06C01
 	ret	;@06C03
-L06C04:	call	XREF_NOTE_USE	;@06C04
+TERM_SEGMENT_NAME:	call	XREF_NOTE_USE	;@06C04
 	mov	word ptr es:[6], bx	;@06C07
 	call	NOTE_UNDEFINED	;@06C0C
 	xor	al, al	;@06C0F
 	ret	;@06C11
-L06C12:	call	XREF_NOTE_USE	;@06C12
+TERM_EQU_VALUE:	call	XREF_NOTE_USE	;@06C12
 	mov	es, bx	;@06C15
 	call	LOAD_EQUATE_VALUE	;@06C17
-	jmp	short L06C24	;@06C1A
-L06C1C:	call	XREF_NOTE_USE	;@06C1C
+	jmp	short TERM_VALUE_DONE	;@06C1A
+TERM_EQUALS_VALUE:	call	XREF_NOTE_USE	;@06C1C
 	mov	es, bx	;@06C1F
-	call	L018F9	;@06C21
-L06C24:	mov	es, ax	;@06C24
+	call	SYMBOL_CURRENT_VALUE	;@06C21
+TERM_VALUE_DONE:	mov	es, ax	;@06C24
 	cmp	word ptr es:[6], 0	;@06C26
 	je	@@1	;@06C2C
 	call	NOTE_UNDEFINED	;@06C2E
 @@1:	xor	al, al	;@06C31
 	ret	;@06C33
-L06C34:	call	XREF_NOTE_USE	;@06C34
+TERM_EXTERNAL:	call	XREF_NOTE_USE	;@06C34
 	mov	byte ptr es:[1], 1	;@06C37
 	mov	byte ptr es:[4], 4	;@06C3D
 	mov	word ptr es:[18h], bx	;@06C43
@@ -5715,7 +5720,7 @@ L06C75:	call	L00AEF	;@06C75
 	mov	word ptr es:[0Ch], dx	;@06C7D
 	xor	al, al	;@06C82
 	ret	;@06C84
-L06C85:	mov	byte ptr es:[4], 1	;@06C85
+TERM_DIGIT_NAME:	mov	byte ptr es:[4], 1	;@06C85
 	mov	word ptr es:[8], bx	;@06C8B
 	xor	al, al	;@06C90
 	ret	;@06C92
@@ -5872,7 +5877,7 @@ CHECK_MEMORY_REFERENCE:	test	byte ptr es:[0], 80h	;@06E14
 @@3:	call	L08CE1	;@06E46
 	push	es	;@06E49
 	mov	es, ax	;@06E4A
-	call	L018F9	;@06E4C
+	call	SYMBOL_CURRENT_VALUE	;@06E4C
 	pop	es	;@06E4F
 	jmp	L070E2	;@06E50
 L06E53:	mov	al, byte ptr es:[4]	;@06E53
@@ -8770,7 +8775,7 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[5162h]	;@08E14
 	push	es	;@08E1F
 	mov	es, word ptr ds:[5638h]	; "CS"	;@08E20
 	push	cx	;@08E24
-	call	L018F9	;@08E25
+	call	SYMBOL_CURRENT_VALUE	;@08E25
 	pop	cx	;@08E28
 	mov	es, ax	;@08E29
 	cmp	word ptr es:[6], 0	;@08E2B
@@ -10057,7 +10062,7 @@ L09BBD:	call	CHECK_NO_REGISTERS	;@09BBD
 CHECK_CS_ASSUME:	push	cx	;@09BF8
 	push	es	;@09BF9
 	mov	es, word ptr ds:[5638h]	; "CS"	;@09BFA
-	call	L018F9	;@09BFE
+	call	SYMBOL_CURRENT_VALUE	;@09BFE
 	mov	es, ax	;@09C01
 	mov	bx, word ptr es:[6]	;@09C03
 	and	bx, bx	;@09C08
@@ -10196,7 +10201,7 @@ L09D68:	test	word ptr ds:[5160h], 20h	;@09D68
 	push	es	;@09D8B
 	push	cx	;@09D8C
 	mov	es, word ptr ds:[5638h]	; "CS"	;@09D8D
-	call	L018F9	;@09D91
+	call	SYMBOL_CURRENT_VALUE	;@09D91
 	mov	es, ax	;@09D94
 	mov	ax, word ptr es:[1Ah]	;@09D96
 	test	byte ptr es:[4], 4	;@09D9A
@@ -10473,7 +10478,7 @@ L0A021:	push	cx	;@0A021
 	je	@@3	;@0A029
 	push	es	;@0A02B
 	mov	es, bx	;@0A02C
-	call	L018F9	;@0A02E
+	call	SYMBOL_CURRENT_VALUE	;@0A02E
 	mov	es, ax	;@0A031
 	cmp	word ptr es:[6], 0	;@0A033
 	pop	es	;@0A039
@@ -10492,7 +10497,7 @@ L0A021:	push	cx	;@0A021
 	call	L08CE1	;@0A05C
 	push	es	;@0A05F
 	mov	es, ax	;@0A060
-	call	L018F9	;@0A062
+	call	SYMBOL_CURRENT_VALUE	;@0A062
 	mov	di, ax	;@0A065
 	mov	es, ax	;@0A067
 	mov	bx, word ptr es:[6]	;@0A069
@@ -10517,7 +10522,7 @@ L0A021:	push	cx	;@0A021
 	push	di	;@0A09C
 	push	es	;@0A09D
 	mov	es, ax	;@0A09E
-	call	L018F9	;@0A0A0
+	call	SYMBOL_CURRENT_VALUE	;@0A0A0
 	mov	di, es	;@0A0A3
 	mov	es, ax	;@0A0A5
 	cmp	word ptr es:[6], 0	;@0A0A7
@@ -10568,7 +10573,7 @@ L0A021:	push	cx	;@0A021
 	push	cx	;@0A11B
 	push	es	;@0A11C
 	mov	es, ax	;@0A11D
-	call	L018F9	;@0A11F
+	call	SYMBOL_CURRENT_VALUE	;@0A11F
 	mov	es, ax	;@0A122
 	mov	bx, word ptr es:[6]	;@0A124
 	pop	es	;@0A129

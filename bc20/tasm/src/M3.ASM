@@ -118,7 +118,7 @@ DGROUP	group	DATA,BSS
 	public	L01873
 	public	CHECK_REGISTER_NAME
 	public	L018A8
-	public	L018F9
+	public	SYMBOL_CURRENT_VALUE
 	public	CHECK_EQUATE_NAME_2
 	public	L0192E
 	public	L0199D
@@ -4437,7 +4437,9 @@ L018A8:	push	ax	;@018A8
 @@3:	or	byte ptr es:[6], 1	;@018ED
 	mov	di, 8	;@018F3
 	jmp	STORE_VALUE	;@018F6
-L018F9:	call	SYMBOL_DATA	;@018F9
+; SYMBOL_CURRENT_VALUE: the value kept in the symbol ES's data block (a = equate's, a segment
+; register's assumption): AX the operand, BL nonzero when there is one.
+SYMBOL_CURRENT_VALUE:	call	SYMBOL_DATA	;@018F9
 	mov	es, ax	;@018FC
 	test	byte ptr es:[6], 1	;@018FE
 	je	@@1	;@01904

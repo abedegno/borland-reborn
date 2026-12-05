@@ -40,7 +40,7 @@ DGROUP	group	DATA,BSS
 	extrn	LOAD_EQUATE_VALUE:near
 	extrn	L016B5:near
 	extrn	L01873:near
-	extrn	L018F9:near
+	extrn	SYMBOL_CURRENT_VALUE:near
 	extrn	RESET_OPERANDS:near
 	extrn	WRITE_OPERAND_TEXT:near
 	extrn	ASSEMBLE_INIT:near
@@ -111,7 +111,7 @@ L0004A:	call	L01282	;@0004A
 	retf	;@0004D
 L0004E:	call	L00FC6	;@0004E
 	retf	;@00051
-L00052:	call	L018F9	;@00052
+L00052:	call	SYMBOL_CURRENT_VALUE	;@00052
 	retf	;@00055
 L00056:	call	LOAD_EQUATE_VALUE	;@00056
 	retf	;@00059
