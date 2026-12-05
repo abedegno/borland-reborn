@@ -290,24 +290,24 @@ OBJ_INIT:	xor	ax, ax	;@12310
 	mov	word ptr ds:[4FFCh], ax	;@12321
 	mov	word ptr ds:[4FF0h], 1Fh	;@12324
 	retf	;@1232A
-L1232B:	db	0E8h, 6Bh, 0Bh	; call NEW_OBJ_ITEM	;@1232B
+L1232B:	call	NEW_OBJ_ITEM	;@1232B
 	mov	byte ptr es:[4], 18h	;@1232E
 	mov	byte ptr es:[0Ch], bl	;@12334
 	mov	word ptr es:[8], bp	;@12339
 	retf	;@1233E
-L1233F:	db	0E8h, 57h, 0Bh	; call NEW_OBJ_ITEM	;@1233F
+L1233F:	call	NEW_OBJ_ITEM	;@1233F
 	mov	byte ptr es:[4], 17h	;@12342
 	mov	word ptr es:[0Ch], si	;@12348
 	mov	word ptr es:[0Eh], di	;@1234D
 	mov	word ptr es:[8], bp	;@12352
 	retf	;@12357
-L12358:	db	0E8h, 3Eh, 0Bh	; call NEW_OBJ_ITEM	;@12358
+L12358:	call	NEW_OBJ_ITEM	;@12358
 	mov	byte ptr es:[4], 19h	;@1235B
 	mov	word ptr es:[0Ch], si	;@12361
 	mov	word ptr es:[0Eh], di	;@12366
 	mov	word ptr es:[8], bp	;@1236B
 	retf	;@12370
-L12371:	db	0E8h, 25h, 0Bh	; call NEW_OBJ_ITEM	;@12371
+L12371:	call	NEW_OBJ_ITEM	;@12371
 	mov	byte ptr es:[4], 1Ah	;@12374
 	mov	word ptr es:[0Ch], si	;@1237A
 	mov	word ptr es:[0Eh], di	;@1237F
@@ -395,7 +395,7 @@ L1238A:	cmp	word ptr ds:[4FF8h], 0	;@1238A
 @@12:	push	cx	;@1244F
 	push	dx	;@12450
 	mov	dx, 40h	;@12451
-	db	0E8h, 0F5h, 0Ah	; call OBJ_ALLOC	;@12454
+	call	OBJ_ALLOC	;@12454
 	pop	dx	;@12457
 	pop	cx	;@12458
 	mov	word ptr ds:[4FF8h], ax	;@12459
@@ -572,7 +572,7 @@ OBJ_DATA_ROOM:	mov	ax, word ptr ds:[4FF6h]	;@12580
 @@2:	push	cx	;@125A2
 	push	dx	;@125A3
 	mov	dx, 40h	;@125A4
-	db	0E8h, 0A2h, 9	; call OBJ_ALLOC	;@125A7
+	call	OBJ_ALLOC	;@125A7
 	pop	dx	;@125AA
 	pop	cx	;@125AB
 	mov	word ptr ds:[4FF6h], ax	;@125AC
@@ -605,28 +605,28 @@ L125E0:	mov	es, cx	;@125E0
 OBJ_DATA_ROOM_RET:	ret	;@12608
 ; NEW_OBJ_DOSSEG, NEW_OBJ_INCLUDELIB, NEW_OBJ_DEPENDENCY, NEW_OBJ_MODULE, NEW_OBJ_GROUP,
 ; NEW_OBJ_SEGMENT, NEW_OBJ_EXTERN: object items of kinds 10h, 11h, 8, 9, 0Ah, 0 and 0Ch.
-NEW_OBJ_DOSSEG:	db	0E8h, 8Dh, 8	; call NEW_OBJ_ITEM	;@12609
+NEW_OBJ_DOSSEG:	call	NEW_OBJ_ITEM	;@12609
 	mov	byte ptr es:[4], 10h	;@1260C
 	retf	;@12612
-NEW_OBJ_INCLUDELIB:	db	0E8h, 83h, 8	; call NEW_OBJ_ITEM	;@12613
+NEW_OBJ_INCLUDELIB:	call	NEW_OBJ_ITEM	;@12613
 	mov	byte ptr es:[4], 11h	;@12616
 	retf	;@1261C
-NEW_OBJ_DEPENDENCY:	db	0E8h, 79h, 8	; call NEW_OBJ_ITEM	;@1261D
+NEW_OBJ_DEPENDENCY:	call	NEW_OBJ_ITEM	;@1261D
 	mov	byte ptr es:[4], 8	;@12620
 	mov	word ptr es:[0Ah], bx	;@12626
 	mov	word ptr es:[0Ch], dx	;@1262B
 	mov	ax, es	;@12630
 	retf	;@12632
-NEW_OBJ_MODULE:	db	0E8h, 63h, 8	; call NEW_OBJ_ITEM	;@12633
+NEW_OBJ_MODULE:	call	NEW_OBJ_ITEM	;@12633
 	mov	byte ptr es:[4], 9	;@12636
 	mov	ax, es	;@1263C
 	retf	;@1263E
-NEW_OBJ_GROUP:	db	0E8h, 57h, 8	; call NEW_OBJ_ITEM	;@1263F
+NEW_OBJ_GROUP:	call	NEW_OBJ_ITEM	;@1263F
 	mov	byte ptr es:[4], 0Ah	;@12642
 	mov	word ptr es:[0Ah], 0	;@12648
 	mov	ax, es	;@1264F
 	retf	;@12651
-NEW_OBJ_SEGMENT:	db	0E8h, 44h, 8	; call NEW_OBJ_ITEM	;@12652
+NEW_OBJ_SEGMENT:	call	NEW_OBJ_ITEM	;@12652
 	mov	byte ptr es:[4], 0	;@12655
 	mov	byte ptr es:[19h], dl	;@1265B
 	mov	word ptr es:[14h], bx	;@12660
@@ -643,12 +643,12 @@ NEW_OBJ_SEGMENT:	db	0E8h, 44h, 8	; call NEW_OBJ_ITEM	;@12652
 	mov	word ptr es:[1Ah], ax	;@1268D
 	mov	ax, es	;@12691
 	retf	;@12693
-NEW_OBJ_EXTERN:	db	0E8h, 2, 8	; call NEW_OBJ_ITEM	;@12694
+NEW_OBJ_EXTERN:	call	NEW_OBJ_ITEM	;@12694
 	mov	byte ptr es:[4], 0Ch	;@12697
 	mov	word ptr es:[0Ah], bp	;@1269D
 	mov	ax, es	;@126A2
 	retf	;@126A4
-L126A5:	db	0E8h, 0F1h, 7	; call NEW_OBJ_ITEM	;@126A5
+L126A5:	call	NEW_OBJ_ITEM	;@126A5
 	mov	byte ptr es:[4], 0Dh	;@126A8
 	mov	word ptr es:[0Ah], bp	;@126AE
 	mov	word ptr es:[0Ch], bx	;@126B3
@@ -661,7 +661,7 @@ L126A5:	db	0E8h, 0F1h, 7	; call NEW_OBJ_ITEM	;@126A5
 ; NEW_OBJ_PUBLIC, NEW_OBJ_PUBLICDLL, NEW_OBJ_PUBLIC_REF: an object item (kind 0Bh, 12h or 13h) for a
 ; public symbol, a PUBLICDLL one, or one only a fixup refers to: its name, segment, group and
 ; offset.
-NEW_OBJ_PUBLIC:	db	0E8h, 0C7h, 7	; call NEW_OBJ_ITEM	;@126CF
+NEW_OBJ_PUBLIC:	call	NEW_OBJ_ITEM	;@126CF
 	mov	byte ptr es:[4], 0Bh	;@126D2
 L126D8:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[0Ah], bx	;@126DD
@@ -669,13 +669,13 @@ L126D8:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[0Eh], di	;@126E7
 	mov	word ptr es:[12h], bp	;@126EC
 	retf	;@126F1
-NEW_OBJ_PUBLIC_REF:	db	0E8h, 0A4h, 7	; call NEW_OBJ_ITEM	;@126F2
+NEW_OBJ_PUBLIC_REF:	call	NEW_OBJ_ITEM	;@126F2
 	mov	byte ptr es:[4], 13h	;@126F5
 	jmp	L126D8	;@126FB
-NEW_OBJ_PUBLICDLL:	db	0E8h, 99h, 7	; call NEW_OBJ_ITEM	;@126FD
+NEW_OBJ_PUBLICDLL:	call	NEW_OBJ_ITEM	;@126FD
 	mov	byte ptr es:[4], 12h	;@12700
 	jmp	L126D8	;@12706
-L12708:	db	0E8h, 8Eh, 7	; call NEW_OBJ_ITEM	;@12708
+L12708:	call	NEW_OBJ_ITEM	;@12708
 	mov	byte ptr es:[4], 14h	;@1270B
 	mov	word ptr es:[0Ah], bx	;@12711
 	mov	word ptr es:[10h], dx	;@12716
@@ -683,18 +683,18 @@ L12708:	db	0E8h, 8Eh, 7	; call NEW_OBJ_ITEM	;@12708
 	mov	word ptr es:[0Eh], di	;@12720
 	mov	word ptr es:[8], bp	;@12725
 	retf	;@1272A
-L1272B:	db	0E8h, 6Bh, 7	; call NEW_OBJ_ITEM	;@1272B
+L1272B:	call	NEW_OBJ_ITEM	;@1272B
 	mov	byte ptr es:[4], 15h	;@1272E
 	mov	word ptr es:[0Ch], si	;@12734
 	mov	word ptr es:[0Eh], di	;@12739
 	mov	word ptr es:[8], bp	;@1273E
 	retf	;@12743
-L12744:	db	0E8h, 52h, 7	; call NEW_OBJ_ITEM	;@12744
+L12744:	call	NEW_OBJ_ITEM	;@12744
 	mov	byte ptr es:[4], 16h	;@12747
 	mov	word ptr es:[8], bp	;@1274D
 	retf	;@12752
 L12753:	mov	cx, ax	;@12753
-	db	0E8h, 41h, 7	; call NEW_OBJ_ITEM	;@12755
+	call	NEW_OBJ_ITEM	;@12755
 	mov	byte ptr es:[4], 0Eh	;@12758
 	mov	word ptr es:[6], bx	;@1275E
 	mov	word ptr es:[8], dx	;@12763
@@ -706,11 +706,11 @@ L12778:	call	L125D4	;@12778
 	call	L125C6	;@1277B
 	mov	al, 0	;@1277E
 	mov	bx, 3612h	;@12780
-	db	0E8h, 0A1h, 8	; call FOR_EACH_OF_KIND_2	;@12783
+	call	FOR_EACH_OF_KIND_2	;@12783
 	retf	;@12786
 L12787:	mov	al, 0	;@12787
 	mov	bx, 35D5h	;@12789
-	db	0E8h, 98h, 8	; call FOR_EACH_OF_KIND_2	;@1278C
+	call	FOR_EACH_OF_KIND_2	;@1278C
 	retf	;@1278F
 L12790:	mov	es, ax	;@12790
 	test	byte ptr ds:[38D7h], 2	;@12792
@@ -720,7 +720,7 @@ L12790:	mov	es, ax	;@12790
 	cmp	bx, si	;@1279D
 	je	@@2	;@1279F
 @@1:	push	di	;@127A1
-	db	0E8h, 1Dh, 8	; call L12FC2	;@127A2
+	call	L12FC2	;@127A2
 	pop	di	;@127A5
 @@2:	mov	ax, word ptr es:[10h]	;@127A6
 	sub	ax, si	;@127AA
@@ -733,14 +733,14 @@ L12790:	mov	es, ax	;@12790
 L127BF:	mov	es, ax	;@127BF
 	test	byte ptr ds:[38D7h], 2	;@127C1
 	jne	@@1	;@127C6
-	db	0E8h, 0F7h, 7	; call L12FC2	;@127C8
-	db	0E8h, 8Ch, 6	; call L12E5A	;@127CB
+	call	L12FC2	;@127C8
+	call	L12E5A	;@127CB
 	mov	byte ptr es:[4], 0Fh	;@127CE
 	mov	word ptr es:[6], bx	;@127D4
 	mov	word ptr es:[8], dx	;@127D9
 	retf	;@127DE
 @@1:	push	es	;@127DF
-	db	0E8h, 0A2h, 7	; call L12F85	;@127E0
+	call	L12F85	;@127E0
 	mov	ax, word ptr es:[1Ch]	;@127E3
 	or	ax, ax	;@127E7
 	jne	@@2	;@127E9
@@ -766,9 +766,9 @@ L1281F:	mov	es, ax	;@1281F
 	test	byte ptr ds:[38D7h], 2	;@12821
 	jne	@@1	;@12826
 	push	di	;@12828
-	db	0E8h, 96h, 7	; call L12FC2	;@12829
+	call	L12FC2	;@12829
 	pop	di	;@1282C
-	db	0E8h, 2Ah, 6	; call L12E5A	;@1282D
+	call	L12E5A	;@1282D
 	mov	byte ptr es:[4], 2	;@12830
 	mov	word ptr es:[14h], si	;@12836
 	mov	word ptr es:[16h], di	;@1283B
@@ -785,7 +785,7 @@ L1281F:	mov	es, ax	;@1281F
 	mov	ax, es	;@12868
 	retf	;@1286A
 @@1:	push	es	;@1286B
-	db	0E8h, 16h, 7	; call L12F85	;@1286C
+	call	L12F85	;@1286C
 	mov	ax, word ptr es:[1Ch]	;@1286F
 	or	ax, ax	;@12873
 	jne	@@4	;@12875
@@ -811,10 +811,10 @@ L1281F:	mov	es, ax	;@1281F
 L128AB:	or	ax, ax	;@128AB
 	je	@@1	;@128AD
 	mov	es, ax	;@128AF
-	db	0E8h, 0A6h, 5	; call L12E5A	;@128B1
+	call	L12E5A	;@128B1
 	jmp	short @@2	;@128B4
 @@1:	mov	dx, 2	;@128B6
-	db	0E8h, 90h, 6	; call OBJ_ALLOC	;@128B9
+	call	OBJ_ALLOC	;@128B9
 	mov	es, ax	;@128BC
 @@2:	mov	byte ptr es:[4], 1	;@128BE
 	mov	word ptr es:[6], bx	;@128C4
@@ -835,7 +835,7 @@ L128AB:	or	ax, ax	;@128AB
 	mov	word ptr es:[14h], ax	;@12900
 	mov	ax, es	;@12904
 	retf	;@12906
-L12907:	db	0E8h, 8Fh, 5	; call NEW_OBJ_ITEM	;@12907
+L12907:	call	NEW_OBJ_ITEM	;@12907
 	mov	byte ptr es:[4], 1Fh	;@1290A
 	mov	word ptr es:[6], ax	;@12910
 	mov	word ptr es:[8], dx	;@12914
@@ -846,21 +846,21 @@ L12907:	db	0E8h, 8Fh, 5	; call NEW_OBJ_ITEM	;@12907
 	mov	word ptr es:[14h], bx	;@12926
 	add	word ptr ds:[4FF0h], 2	;@1292B
 	retf	;@12930
-L12931:	db	0E8h, 65h, 5	; call NEW_OBJ_ITEM	;@12931
+L12931:	call	NEW_OBJ_ITEM	;@12931
 	mov	byte ptr es:[4], 1Bh	;@12934
 L1293A:	mov	word ptr es:[16h], bx	;@1293A
 	mov	bx, word ptr ds:[4FF0h]	;@1293F
 	mov	word ptr es:[14h], bx	;@12943
 	inc	word ptr ds:[4FF0h]	;@12948
 	retf	;@1294C
-L1294D:	db	0E8h, 49h, 5	; call NEW_OBJ_ITEM	;@1294D
+L1294D:	call	NEW_OBJ_ITEM	;@1294D
 	mov	byte ptr es:[4], 1Ch	;@12950
 	jmp	L1293A	;@12956
 	db	0CBh	;@12958
-L12959:	db	0E8h, 3Dh, 5	; call NEW_OBJ_ITEM	;@12959
+L12959:	call	NEW_OBJ_ITEM	;@12959
 	mov	byte ptr es:[4], 1Dh	;@1295C
 	jmp	L1293A	;@12962
-L12964:	db	0E8h, 32h, 5	; call NEW_OBJ_ITEM	;@12964
+L12964:	call	NEW_OBJ_ITEM	;@12964
 	mov	byte ptr es:[4], 1Eh	;@12967
 	jmp	L1293A	;@1296D
 L1296F:	mov	bx, word ptr ds:[4FF0h]	;@1296F
@@ -870,11 +870,11 @@ L12979:	test	byte ptr ds:[38D7h], 2	;@12979
 	jne	@@1	;@1297E
 	mov	es, ax	;@12980
 	push	es	;@12982
-	db	0E8h, 3Ch, 6	; call L12FC2	;@12983
+	call	L12FC2	;@12983
 	push	dx	;@12986
 	mov	dx, 1	;@12987
 	push	cx	;@1298A
-	db	0E8h, 0BEh, 5	; call OBJ_ALLOC	;@1298B
+	call	OBJ_ALLOC	;@1298B
 	pop	cx	;@1298E
 	mov	es, ax	;@1298F
 	mov	byte ptr es:[4], 7	;@12991
@@ -890,7 +890,7 @@ L12979:	test	byte ptr ds:[38D7h], 2	;@12979
 	mov	ax, es	;@129AC
 	pop	es	;@129AE
 	mov	word ptr es:[1Ch], ax	;@129AF
-	db	0E8h, 0Ch, 6	; call L12FC2	;@129B3
+	call	L12FC2	;@129B3
 @@1:	retf	;@129B6
 L129B7:	mov	ax, word ptr es:[1Ch]	;@129B7
 	and	ax, ax	;@129BB
@@ -958,19 +958,19 @@ L12A16:	mov	es, ax	;@12A16
 	shr	dx, 1	;@12A63
 	shr	dx, 1	;@12A65
 	call	@@4	;@12A67
-	db	0E8h, 55h, 5	; call L12FC2	;@12A6A
+	call	L12FC2	;@12A6A
 	retf	;@12A6D
 @@2:	add	bx, word ptr es:[8]	;@12A6E
 	sub	bx, cx	;@12A73
 	pop	es	;@12A75
-	db	0E8h, 49h, 5	; call L12FC2	;@12A76
+	call	L12FC2	;@12A76
 @@3:	mov	di, dx	;@12A79
 	mov	dx, 20h	;@12A7B
 	call	@@4	;@12A7E
 	retf	;@12A81
 @@4:	push	es	;@12A82
 	push	cx	;@12A83
-	db	0E8h, 0C5h, 4	; call OBJ_ALLOC	;@12A84
+	call	OBJ_ALLOC	;@12A84
 	pop	cx	;@12A87
 	mov	es, ax	;@12A88
 	mov	byte ptr es:[4], 3	;@12A8A
@@ -1025,11 +1025,11 @@ L12AE5:	pop	es	;@12AE5
 @@1:	mov	ax, dx	;@12B0B
 	mov	dx, 2	;@12B0D
 	call	L12C51	;@12B10
-	db	0E8h, 6Fh, 4	; call L12F85	;@12B13
+	call	L12F85	;@12B13
 	retf	;@12B16
 @@2:	pop	di	;@12B17
 	pop	es	;@12B18
-	db	0E8h, 69h, 4	; call L12F85	;@12B19
+	call	L12F85	;@12B19
 @@3:	jmp	L12C48	;@12B1C
 L12B1F:	push	di	;@12B1F
 	mov	di, word ptr es:[6]	;@12B20
@@ -1096,7 +1096,7 @@ L12B9C:	sub	bx, word ptr es:[8]	;@12B9C
 	mov	ax, es	;@12BC8
 	pop	es	;@12BCA
 	push	ax	;@12BCB
-	db	0E8h, 0B6h, 3	; call L12F85	;@12BCC
+	call	L12F85	;@12BCC
 	pop	ax	;@12BCF
 	push	es	;@12BD0
 	mov	es, ax	;@12BD1
@@ -1116,7 +1116,7 @@ L12BD6:	mov	es, ax	;@12BD6
 	pop	es	;@12BF9
 	jbe	@@1	;@12BFA
 	push	di	;@12BFC
-	db	0E8h, 0C2h, 3	; call L12FC2	;@12BFD
+	call	L12FC2	;@12BFD
 	pop	di	;@12C00
 @@1:	mov	ax, word ptr es:[1Eh]	;@12C01
 	or	ax, ax	;@12C05
@@ -1146,13 +1146,13 @@ L12C2F:	mov	ax, dx	;@12C2F
 	mov	dx, 2	;@12C31
 	call	L12C51	;@12C34
 	mov	di, 1Eh	;@12C37
-	db	0E8h, 8Eh, 3	; call L12FCB	;@12C3A
+	call	L12FCB	;@12C3A
 	retf	;@12C3D
 L12C3E:	pop	ax	;@12C3E
 	pop	es	;@12C3F
 	push	ax	;@12C40
 	mov	di, 1Eh	;@12C41
-	db	0E8h, 84h, 3	; call L12FCB	;@12C44
+	call	L12FCB	;@12C44
 	pop	di	;@12C47
 L12C48:	mov	ax, dx	;@12C48
 	mov	dx, 0Dh	;@12C4A
@@ -1161,7 +1161,7 @@ L12C48:	mov	ax, dx	;@12C48
 L12C51:	push	es	;@12C51
 	push	ax	;@12C52
 	push	cx	;@12C53
-	db	0E8h, 0F5h, 2	; call OBJ_ALLOC	;@12C54
+	call	OBJ_ALLOC	;@12C54
 	pop	cx	;@12C57
 	mov	es, ax	;@12C58
 	mov	byte ptr es:[4], 6	;@12C5A
@@ -1195,19 +1195,19 @@ OBJ_FREE_ALL:	mov	cx, word ptr ds:[4FE8h]	;@12C9B
 @@1:	jcxz	@@2	;@12C9F
 	mov	es, cx	;@12CA1
 	push	word ptr es:[2]	;@12CA3
-	db	0E8h, 67h, 2	; call FREE_OBJ_ITEM	;@12CA8
+	call	FREE_OBJ_ITEM	;@12CA8
 	pop	cx	;@12CAB
 	jmp	@@1	;@12CAC
 @@2:	mov	ax, word ptr ds:[4FF2h]	;@12CAE
 	mov	dx, word ptr ds:[4FF4h]	;@12CB1
 	and	dx, dx	;@12CB5
-	db	74h, 0Ah	; je @@3	;@12CB7
+	je	@@3	;@12CB7
 	mov	word ptr ds:[4FF4h], 0	;@12CB9
 	push	cs	;@12CBF
-	db	0E8h, 0E3h, 0CDh	; call FREE_BLOCK	;@12CC0
-@@3:	db	0CBh	; retf	;@12CC3
+	call	FREE_BLOCK	;@12CC0
+@@3:	retf	;@12CC3
 L12CC4:	mov	es, ax	;@12CC4
-	db	0E8h, 18h, 2	; call FREE_OBJ_CHILDREN	;@12CC6
+	call	FREE_OBJ_CHILDREN	;@12CC6
 	retf	;@12CC9
 L12CCA:	xor	ax, ax	;@12CCA
 	mov	word ptr ds:[4FF6h], ax	;@12CCC
@@ -1255,24 +1255,24 @@ L12CCA:	xor	ax, ax	;@12CCA
 	pop	ds	;@12D33
 	jmp	short @@5	;@12D34
 @@4:	mov	word ptr ds:[4FE8h], cx	;@12D36
-@@5:	db	0E8h, 0D5h, 1	; call FREE_OBJ_ITEM	;@12D3A
+@@5:	call	FREE_OBJ_ITEM	;@12D3A
 	pop	cx	;@12D3D
 	jmp	@@1	;@12D3E
 @@6:	retf	;@12D40
 @@7:	mov	cx, word ptr es:[2]	;@12D41
 	jmp	@@1	;@12D46
-@@8:	db	0E8h, 96h, 1	; call FREE_OBJ_CHILDREN	;@12D48
+@@8:	call	FREE_OBJ_CHILDREN	;@12D48
 	mov	word ptr es:[1Ah], ax	;@12D4B
 	jmp	@@7	;@12D4F
 ; OBJ_FREE_POOL: give the item pool's unused paragraphs back to the heap.
 OBJ_FREE_POOL:	mov	dx, word ptr ds:[4FF4h]	;@12D51
 	and	dx, dx	;@12D55
-	db	74h, 0Fh	; je @@1	;@12D57
+	je	@@1	;@12D57
 	mov	word ptr ds:[4FF4h], 0	;@12D59
 	mov	ax, word ptr ds:[4FF2h]	;@12D5F
 	push	cs	;@12D62
-	db	0E8h, 40h, 0CDh	; call FREE_BLOCK	;@12D63
-	db	0F8h	; clc	;@12D66
+	call	FREE_BLOCK	;@12D63
+	clc	;@12D66
 	retf	;@12D67
 @@1:	stc	;@12D68
 	retf	;@12D69
@@ -1285,7 +1285,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	L13ADA	;@12D76
 	test	word ptr ds:[38C4h], 10h	;@12D79
 	je	@@1	;@12D7F
-	db	0E8h, 96h, 7	; call L1351A	;@12D81
+	call	L1351A	;@12D81
 @@1:	mov	byte ptr ds:[5009h], 0	;@12D84
 	mov	al, 9	;@12D89
 	mov	bx, 3C6Ah	;@12D8B
@@ -1341,9 +1341,9 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	cmp	byte ptr ds:[38DCh], 0	;@12E17
 	jne	@@4	;@12E1C
 	call	WRITE_PASS_SEPARATOR	;@12E1E
-@@4:	db	0E8h, 82h, 5	; call OBJ_WRITE_DEBUG	;@12E21
-	db	0E8h, 4Ch, 3	; call L13173	;@12E24
-	db	0E8h, 44h, 2	; call L1306E	;@12E27
+@@4:	call	OBJ_WRITE_DEBUG	;@12E21
+	call	L13173	;@12E24
+	call	L1306E	;@12E27
 	mov	al, 15h	;@12E2A
 	mov	bx, 3B3Eh	;@12E2C
 	call	FOR_EACH_OF_KIND	;@12E2F
@@ -1366,7 +1366,7 @@ L12E56:	call	L13B2C	;@12E56
 L12E5A:	push	cx	;@12E5A
 	push	dx	;@12E5B
 	mov	dx, 2	;@12E5C
-	db	0E8h, 0EAh, 0	; call OBJ_ALLOC	;@12E5F
+	call	OBJ_ALLOC	;@12E5F
 	pop	dx	;@12E62
 	mov	cx, es	;@12E63
 	mov	ds, cx	;@12E65
@@ -1395,7 +1395,7 @@ NEW_OBJ_ITEM:	push	ax	;@12E99
 	push	cx	;@12E9A
 	push	dx	;@12E9B
 	mov	dx, 2	;@12E9C
-	db	0E8h, 0AAh, 0	; call OBJ_ALLOC	;@12E9F
+	call	OBJ_ALLOC	;@12E9F
 	mov	es, ax	;@12EA2
 	mov	cx, word ptr ds:[4FEAh]	;@12EA4
 	mov	dx, es	;@12EA8
@@ -1439,20 +1439,20 @@ FREE_OBJ_CHILDREN:	mov	cx, word ptr es:[0Ch]	;@12EE1
 ; sub-items (+0Ch), or the whole list.
 FREE_OBJ_ITEM:	mov	al, byte ptr es:[4]	;@12F12
 	cmp	al, 3	;@12F16
-	db	72h, 1Ch	; jb @@3	;@12F18
+	jb	@@3	;@12F18
 	cmp	al, 8	;@12F1A
-	db	72h, 0Ah	; jb @@2	;@12F1C
+	jb	@@2	;@12F1C
 @@1:	mov	ax, es	;@12F1E
 	mov	dx, 2	;@12F20
 	push	cs	;@12F23
-	db	0E8h, 7Fh, 0CBh	; call FREE_BLOCK	;@12F24
-	db	0C3h	; ret	;@12F27
+	call	FREE_BLOCK	;@12F24
+	ret	;@12F27
 @@2:	mov	ax, es	;@12F28
 	mov	dl, byte ptr es:[5]	;@12F2A
 	xor	dh, dh	;@12F2F
 	push	cs	;@12F31
-	db	0E8h, 71h, 0CBh	; call FREE_BLOCK	;@12F32
-	db	0C3h	; ret	;@12F35
+	call	FREE_BLOCK	;@12F32
+	ret	;@12F35
 @@3:	mov	cx, word ptr es:[0Ch]	;@12F36
 @@4:	jcxz	@@1	;@12F3B
 	push	es	;@12F3D
@@ -1464,21 +1464,21 @@ FREE_OBJ_ITEM:	mov	al, byte ptr es:[4]	;@12F12
 	jmp	@@4	;@12F4A
 ; OBJ_ALLOC: DX paragraphs for an object item, from the item pool ([4FF2h], [4FF4h] left).
 OBJ_ALLOC:	cmp	word ptr ds:[4FF4h], dx	;@12F4C
-	db	73h, 27h	; jae @@2	;@12F50
+	jae	@@2	;@12F50
 	push	dx	;@12F52
 	mov	dx, word ptr ds:[4FF4h]	;@12F53
 	and	dx, dx	;@12F57
-	db	74h, 0Dh	; je @@1	;@12F59
+	je	@@1	;@12F59
 	mov	ax, word ptr ds:[4FF2h]	;@12F5B
 	push	cs	;@12F5E
-	db	0E8h, 44h, 0CBh	; call FREE_BLOCK	;@12F5F
-	db	0C7h, 6, 0F4h, 4Fh, 0, 0	; mov word ptr ds:[4FF4h], 0	;@12F62
+	call	FREE_BLOCK	;@12F5F
+	mov	word ptr ds:[4FF4h], 0	;@12F62
 @@1:	pop	dx	;@12F68
 	mov	ax, dx	;@12F69
 	mov	cx, 100h	;@12F6B
 	push	cs	;@12F6E
-	db	0E8h, 0A6h, 0CBh	; call ALLOC_BLOCK	;@12F6F
-	db	89h, 0Eh, 0F4h, 4Fh	; mov word ptr ds:[4FF4h], cx	;@12F72
+	call	ALLOC_BLOCK	;@12F6F
+	mov	word ptr ds:[4FF4h], cx	;@12F72
 	mov	word ptr ds:[4FF2h], ax	;@12F76
 @@2:	mov	ax, word ptr ds:[4FF2h]	;@12F79
 	add	word ptr ds:[4FF2h], dx	;@12F7C
@@ -1512,7 +1512,7 @@ L12FC2:	mov	di, 1Eh	;@12FC2
 L12FCB:	xor	ax, ax	;@12FCB
 	xchg	word ptr es:[di], ax	;@12FCD
 	or	ax, ax	;@12FD0
-	db	74h, 52h	; je OBJ_ALLOC_RET	;@12FD2
+	je	OBJ_ALLOC_RET	;@12FD2
 	push	cx	;@12FD4
 	mov	cx, es	;@12FD5
 	mov	ds, cx	;@12FD7
@@ -1541,11 +1541,11 @@ L12FFB:	mov	ax, word ptr es:[6]	;@12FFB
 	mov	ds, ax	;@13017
 	pop	ax	;@13019
 	sub	dx, ax	;@1301A
-	db	74h, 6	; je @@1	;@1301C
+	je	@@1	;@1301C
 	add	ax, cx	;@1301E
 	push	cs	;@13020
-	db	0E8h, 82h, 0CAh	; call FREE_BLOCK	;@13021
-@@1:	db	5Ah	; pop dx	;@13024
+	call	FREE_BLOCK	;@13021
+@@1:	pop	dx	;@13024
 	pop	cx	;@13025
 ; OBJ_ALLOC_RET: return: a jump island placed after OBJ_ALLOC.
 OBJ_ALLOC_RET:	ret	;@13026
@@ -2004,7 +2004,7 @@ L1351A:	mov	cx, word ptr ds:[4FE8h]	;@1351A
 	jmp	@@1	;@13531
 @@4:	test	byte ptr es:[19h], 2	;@13533
 	jne	@@2	;@13539
-	db	0E8h, 0AFh, 0	; call @@19	;@1353B
+	call	@@19	;@1353B
 	mov	dx, es	;@1353E
 	push	cx	;@13540
 	call	@@7	;@13541
@@ -2079,8 +2079,8 @@ L1351A:	mov	cx, word ptr ds:[4FE8h]	;@1351A
 	mov	cl, byte ptr es:[5]	;@135E1
 	mov	ch, 0	;@135E6
 	push	cs	;@135E8
-	db	0E8h, 0F4h, 0C6h	; call HANDLE_ADDRESS	;@135E9
-	db	0C3h	; ret	;@135EC
+	call	HANDLE_ADDRESS	;@135E9
+	ret	;@135EC
 @@19:	mov	dx, word ptr es:[0]	;@135ED
 	mov	cx, word ptr es:[2]	;@135F2
 	jcxz	@@20	;@135F7

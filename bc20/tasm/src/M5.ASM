@@ -299,13 +299,13 @@ L13B70:	call	OMF_END_RECORD	;@13B70
 	jmp	L14463	;@13B85
 @@1:	ret	;@13B88
 L13B89:	mov	al, 96h	;@13B89
-	db	0E8h, 0C3h, 9	; call OMF_BEGIN_RECORD	;@13B8B
+	call	OMF_BEGIN_RECORD	;@13B8B
 	xor	al, al	;@13B8E
 	stosb	;@13B90
 	inc	word ptr ds:[502Eh]	;@13B91
 	jmp	OMF_END_RECORD	;@13B95
 L13B98:	mov	al, 80h	;@13B98
-	db	0E8h, 0B4h, 9	; call OMF_BEGIN_RECORD	;@13B9A
+	call	OMF_BEGIN_RECORD	;@13B9A
 	mov	bx, di	;@13B9D
 	inc	di	;@13B9F
 @@1:	lodsb	;@13BA0
@@ -321,14 +321,14 @@ L13B98:	mov	al, 80h	;@13B98
 ; WRITE_DEBUG_VERSION, WRITE_PASS_SEPARATOR: COMENT records of class A1h (the debug information's
 ; style and version) and A2h (the link pass separator).
 WRITE_DEBUG_VERSION:	mov	al, 88h	;@13BB2
-	db	0E8h, 9Ah, 9	; call OMF_BEGIN_RECORD	;@13BB4
+	call	OMF_BEGIN_RECORD	;@13BB4
 	mov	al, 40h	;@13BB7
 	stosb	;@13BB9
 	mov	al, 0A1h	;@13BBA
 	stosb	;@13BBC
 	jmp	OMF_END_RECORD	;@13BBD
 WRITE_PASS_SEPARATOR:	mov	al, 88h	;@13BC0
-	db	0E8h, 8Ch, 9	; call OMF_BEGIN_RECORD	;@13BC2
+	call	OMF_BEGIN_RECORD	;@13BC2
 	mov	al, 40h	;@13BC5
 	stosb	;@13BC7
 	mov	al, 0A2h	;@13BC8
@@ -373,7 +373,7 @@ WRITE_DEPENDENCY:	test	word ptr ds:[38C4h], 4	;@13C07
 	jne	@@2	;@13C0D
 	push	ax	;@13C0F
 	mov	al, 88h	;@13C10
-	db	0E8h, 3Ch, 9	; call OMF_BEGIN_RECORD	;@13C12
+	call	OMF_BEGIN_RECORD	;@13C12
 	mov	al, 40h	;@13C15
 	stosb	;@13C17
 	mov	al, 0E9h	;@13C18
@@ -396,7 +396,7 @@ WRITE_DEPENDENCY:	test	word ptr ds:[38C4h], 4	;@13C07
 ; begins), EAh (the compile parameters).
 WRITE_SOURCE_FILE:	push	ax	;@13C2F
 	mov	al, 88h	;@13C30
-	db	0E8h, 1Ch, 9	; call OMF_BEGIN_RECORD	;@13C32
+	call	OMF_BEGIN_RECORD	;@13C32
 	mov	al, 40h	;@13C35
 	stosb	;@13C37
 	mov	al, 0E8h	;@13C38
@@ -659,7 +659,7 @@ WRITE_LOCALS_3:	push	ax	;@13E35
 	stosb	;@13E4F
 	jmp	OMF_END_RECORD	;@13E50
 WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
-	db	0E8h, 0F9h, 6	; call OMF_BEGIN_RECORD	;@13E55
+	call	OMF_BEGIN_RECORD	;@13E55
 	mov	al, 40h	;@13E58
 	stosb	;@13E5A
 	mov	al, 0EAh	;@13E5B
@@ -669,7 +669,7 @@ WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
 	call	OMF_END_RECORD	;@13E62
 	xor	bx, bx	;@13E65
 @@1:	mov	al, 88h	;@13E67
-	db	0E8h, 0E5h, 6	; call OMF_BEGIN_RECORD	;@13E69
+	call	OMF_BEGIN_RECORD	;@13E69
 	mov	al, 40h	;@13E6C
 	stosb	;@13E6E
 	mov	al, 0E3h	;@13E6F
@@ -809,7 +809,7 @@ WRITE_TYPEDEF_7:	mov	al, 88h	;@13F4E
 	jmp	OMF_END_RECORD	;@13F73
 WRITE_TYPEDEF_8:	push	ax	;@13F76
 	mov	al, 88h	;@13F77
-	db	0E8h, 0D5h, 5	; call OMF_BEGIN_RECORD	;@13F79
+	call	OMF_BEGIN_RECORD	;@13F79
 	mov	al, 40h	;@13F7C
 	stosb	;@13F7E
 	mov	al, 0E3h	;@13F7F
@@ -864,7 +864,7 @@ L13FAF:	cmp	byte ptr ds:[5021h], 0	;@13FAF
 	pop	ax	;@13FED
 @@3:	push	ax	;@13FEE
 	mov	al, 88h	;@13FEF
-	db	0E8h, 5Dh, 5	; call OMF_BEGIN_RECORD	;@13FF1
+	call	OMF_BEGIN_RECORD	;@13FF1
 	mov	al, 40h	;@13FF4
 	stosb	;@13FF6
 	mov	al, 0E2h	;@13FF7
@@ -907,7 +907,7 @@ L14004:	cmp	byte ptr ds:[5021h], 0	;@14004
 	pop	ax	;@1404B
 @@3:	push	ax	;@1404C
 	mov	al, 88h	;@1404D
-	db	0E8h, 0FFh, 4	; call OMF_BEGIN_RECORD	;@1404F
+	call	OMF_BEGIN_RECORD	;@1404F
 	mov	al, 40h	;@14052
 	stosb	;@14054
 	mov	al, 0E2h	;@14055
@@ -923,7 +923,7 @@ WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[5021h], 0	;@14062
 	or	byte ptr es:[si], 80h	;@14071
 	jmp	OMF_END_RECORD	;@14075
 @@2:	mov	al, 88h	;@14078
-	db	0E8h, 0D4h, 4	; call OMF_BEGIN_RECORD	;@1407A
+	call	OMF_BEGIN_RECORD	;@1407A
 	mov	al, 40h	;@1407D
 	stosb	;@1407F
 	mov	al, 0E2h	;@14080
@@ -1371,7 +1371,7 @@ L143D4:	push	di	;@143D4
 	call	OMF_BEGIN_RECORD	;@1445E
 	jmp	@@1	;@14461
 L14463:	mov	al, 88h	;@14463
-	db	0E8h, 0E9h, 0	; call OMF_BEGIN_RECORD	;@14465
+	call	OMF_BEGIN_RECORD	;@14465
 	xor	ax, ax	;@14468
 	stosw	;@1446A
 @@1:	lodsb	;@1446B
