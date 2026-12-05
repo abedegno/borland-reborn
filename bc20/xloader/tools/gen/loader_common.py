@@ -85,3 +85,26 @@ def BUILD(files, work):
     exe, log2 = dosbuild.link([objs[os.path.basename(f)[:-4].upper()] for f in files], os.path.join(work, 'out'),
                               '/c /m C0L {objs},TL,TL,CLI', extra=[LIBS[0], cli])
     return libscan.load_image(exe), log + log2
+
+# the kernel finder and loader it shares with TKERNEL's driver: that draft's names and comments,
+# by the shape of their code; then this loader's own names (tools/gen/<prog>_names.tsv)
+import matchstarts as _ms
+COMMENTS = dict(globals().get('COMMENTS', {}))
+_drv = os.path.join(R, '..', 'tkernel', 'build', 'gen', 'driver.exe')
+if os.path.exists(_drv):
+    for _a, (_nm, _cm) in _ms.carry_by_shape(sorted(__import__('glob').glob(os.path.join(R, '..', 'tkernel', 'src', 'driver', '*.ASM'))),
+                                             _drv, libscan.load_image(EXE),
+                                             os.path.join(R, 'build', 'gen', PROG.lower() + '_drv_shapes.json')).items():
+        if _a < ENTRY or _nm == 'start': continue
+        ENTRIES.append(_a)
+        if _a not in NAMES and _nm not in set(NAMES.values()):
+            NAMES[_a] = _nm
+            if _cm: COMMENTS[_a] = _cm
+_nf = os.path.join(SPEC_DIR, PROG.lower() + '_names.tsv')
+if os.path.exists(_nf):
+    for _l in open(_nf):
+        _p = _l.rstrip('\n').split('\t')
+        if len(_p) >= 2 and _p[0] and not _p[0].startswith('#'):
+            NAMES[int(_p[0], 16)] = _p[1]
+            if len(_p) > 2 and _p[2]: COMMENTS[int(_p[0], 16)] = _p[2].replace('|', '\n')
+DERIVED_NAMES = True

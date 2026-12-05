@@ -1,0 +1,45 @@
+# TLINKX.EXE's loader: its own routines (address, name, comment with | for a new line)
+02F21	PRINT_BANNER	PRINT_BANNER: the sign-on line printed (printf of the program and version strings).
+03E60	SAVE_REGS_TO_PACKET	SAVE_REGS_TO_PACKET, LOAD_REGS_FROM_PACKET: the register block at 692h copied to ES:DI,|and back.
+03EC5	LOAD_REGS_FROM_PACKET
+03F2A	FILL_KERNEL_PARAMS	FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
+03FCD	KERNEL_REQUEST	KERNEL_REQUEST: a request (the packet at ES:DI) made of the protected-mode program, the|loader's stack saved for its return.
+04460	KERNEL_STATE	KERNEL_STATE: the kernel stubs' state: present and loaded flags, the switches, the kernel's|entry (+75).
+0451A	FIND_KERNEL	FIND_KERNEL: a resident OS/x86 kernel looked for (the EMM, Hummingboard and AIA_OS|signatures).
+04C92	KERNEL_START	KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
+04CE0	KERNEL_INFO	KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes|its request number (AX) to the kernel's entry. KERNEL_INFO is request 19h.
+04D4B	KERNEL_CALL_03	KERNEL_CALL_03: kernel request 3.
+04D91	KERNEL_CALL_05	KERNEL_CALL_05: kernel request 5.
+04EEF	KERNEL_CALL_10	KERNEL_CALL_10: kernel request 10h.
+04F12	KERNEL_CALL_11	KERNEL_CALL_11: kernel request 11h.
+04F7B	KERNEL_CALL_14	KERNEL_CALL_14: kernel request 14h.
+04F9E	KERNEL_CALL_15	KERNEL_CALL_15: kernel request 15h.
+05165	KERNEL_CALL_24	KERNEL_CALL_24: kernel request 24h.
+05188	KERNEL_CALL_25	KERNEL_CALL_25: kernel request 25h.
+051BA	SHL_32_BY_AL	SHL_32_BY_AL: AX:BX shifted left by AL.
+051CB	DOS_HOOK_STATE	DOS_HOOK_STATE: the DOS memory hooks' state (the first allocation answered once).
+051D2	DOS_ALLOC_HOOK	DOS_ALLOC_HOOK, DOS_FREE_HOOK: INT 21h allocate and free, the loader's own block answered|without DOS.
+051EC	DOS_FREE_HOOK
+051F9	LOADER_DATA_SEG	LOADER_DATA_SEG: the loader's data segment.
+05347	LOAD_PROGRAM	LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
+05757	SEND_REG_PACKET	SEND_REG_PACKET: the register packet at 64Eh sent with kernel request 15h.
+05A54	GET_RESULT	GET_RESULT, RETURN_RESULT: the call's result (DX:AX, CX) returned.
+05A5B	RETURN_RESULT
+05D25	FOLLOW_ALIAS	FOLLOW_ALIAS: ES moved to the real block when it is an alias (signature 3FCDh); carry when|it has none.
+05DD3	RESTORE_BREAKPOINTS	RESTORE_BREAKPOINTS, CLEAR_BREAKPOINTS: the debugger's INT 3 breakpoints (the table at 0AF0h)|put back to their original bytes.
+06059	CLEAR_BREAKPOINTS
+06079	RETURN_TO_DEBUGGER	RETURN_TO_DEBUGGER: the debugger's stack and data restored and control given back.
+06177	REMOVE_BREAKPOINTS	REMOVE_BREAKPOINTS: the breakpoints of the caller's list taken out.
+0637A	STEP_INSTRUCTION	STEP_INSTRUCTION: the instruction at the stop point looked at (INT 3, IRET, PUSHF, POPF,|INT) before a single step.
+0650A	SAVE_VECTOR_TABLE	SAVE_VECTOR_TABLE: the real-mode interrupt vectors saved.
+06548	SAVE_DEBUG_VECTORS	SAVE_DEBUG_VECTORS, CHECK_DEBUG_VECTORS: the five debugger vectors saved, and checked.
+06573	CHECK_DEBUG_VECTORS
+065AF	ENTER_FROM_PACKET	ENTER_FROM_PACKET, SAVE_TO_PACKET: the registers loaded from the packet at 64Eh, and saved|into it.
+065EA	SAVE_TO_PACKET
+06770	HOOK_INT1	HOOK_INT1, UNHOOK_INT1: the single-step vector taken over, and given back.
+06795	UNHOOK_INT1
+067B5	REQUEST_READ	REQUEST_READ, REQUEST_WRITE: kernel memory requests 1 and 3 through the block at 400h.
+06807	REQUEST_WRITE
+06832	CALL_USER_HOOK	CALL_USER_HOOK: the debugger's address hook (0AE4h) called when one is set.
+06849	REQUEST_REGISTERS	REQUEST_REGISTERS: the registers sent with kernel request 5.
+068C5	DEBUG_ATTACH	DEBUG_ATTACH: the debugger attached to the loaded program.

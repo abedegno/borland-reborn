@@ -2,12 +2,12 @@
 	locals
 	public	S434_START
 	extrn	S2F4_START:byte
-	extrn	L04F7B:far
-	extrn	L05757:far
-	extrn	L06079:far
-	extrn	L06849:far
+	extrn	KERNEL_CALL_14:far
+	extrn	SEND_REG_PACKET:far
+	extrn	RETURN_TO_DEBUGGER:far
+	extrn	REQUEST_REGISTERS:far
 	extrn	S686_START:byte
-	extrn	L068C5:far
+	extrn	DEBUG_ATTACH:far
 
 S434	segment para public 'CODE'
 	assume	cs:S434
@@ -24,7 +24,7 @@ S400	segment byte public 'CODE'
 	db	0D1h, 0E3h, 0FFh, 97h, 82h, 0Dh, 0CBh, 0BEh, 12h, 0, 1Eh, 0B8h, 18h, 0Fh, 50h, 0B8h	;@04008
 	db	8, 0, 50h, 33h, 0C0h, 50h, 0FFh, 74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 0Ah, 0
 	db	9Ah
-	dd	L04F7B
+	dd	KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 0C4h, 6, 1Ch, 0Fh, 0A3h, 10h, 0Fh, 8Ch, 6, 12h, 0Fh, 0C7h, 6
 	db	12h, 0, 0, 0, 0C7h, 6, 1Eh, 0
 	dw	S444
@@ -34,15 +34,15 @@ S400	segment byte public 'CODE'
 	dw	seg S2F4_START
 	db	0C3h, 0BEh, 12h, 0, 1Eh, 0B8h, 90h, 0Dh, 50h, 0FFh, 74h, 8, 33h, 0C0h, 50h, 0FFh
 	db	74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 0Ah, 0, 9Ah
-	dd	L04F7B
+	dd	KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 0BEh, 12h, 0, 68h
 	dw	S434
 	db	0B8h, 80h, 0, 50h, 0FFh, 74h, 0Ch, 33h, 0DBh, 53h, 50h, 0FFh, 74h, 18h, 0FFh, 36h
 	db	0Ah, 0, 9Ah
-	dd	L04F7B
+	dd	KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 1Eh, 0B8h, 90h, 0Dh, 50h, 0Eh, 0E8h, 0AFh, 0, 90h, 0A3h, 12h, 0
 	db	0C3h, 0Eh, 0E8h, 0ABh, 1, 90h, 0A3h, 12h, 0, 9Ah
-	dd	L05757
+	dd	SEND_REG_PACKET
 	db	0C3h, 0Eh, 0E8h, 4Bh, 1, 90h, 0A3h, 12h, 0, 0C3h, 0Eh, 0E8h, 14h, 2, 90h, 0C3h
 	db	0C7h, 6, 12h, 0, 0E4h, 0, 0C7h, 6, 1Eh, 0
 	dw	seg S686_START
@@ -81,13 +81,13 @@ S400	segment byte public 'CODE'
 	db	0B9h, 7, 0, 0F3h, 0ABh, 8Bh, 0C3h, 0ABh, 0ABh, 0A1h, 76h, 0Dh, 0ABh, 0A1h, 78h, 0Dh
 	db	0ABh, 9Ch, 58h, 0ABh, 0A1h, 72h, 0Dh, 0ABh, 0A1h, 74h, 0Dh, 0ABh, 8Eh, 0C3h, 26h, 0C7h
 	db	6, 0Ah, 0, 0B9h, 2, 26h, 8Ch, 0Eh, 0Ch, 0, 53h, 9Ah
-	dd	L068C5
+	dd	DEBUG_ATTACH
 	db	8Bh, 1Eh, 0Eh, 0, 0B4h, 50h, 0CDh, 21h, 0C7h, 6, 14h, 0Fh, 2, 0, 0A1h, 62h
 	db	0Dh, 5, 10h, 0, 5Fh, 5Eh, 5Dh, 0CBh, 0B8h
 	dw	seg S2F4_START
 	db	8Eh, 0D8h, 0FAh, 8Eh, 0D0h, 8Bh, 26h, 10h, 0Fh, 0FBh, 8Bh, 1Eh, 0Eh, 0, 0B4h, 50h
 	db	0CDh, 21h, 0B4h, 4Dh, 0CDh, 21h, 50h, 33h, 0C0h, 0A3h, 62h, 0Dh, 9Ah
-	dd	L06079
+	dd	RETURN_TO_DEBUGGER
 	db	55h, 8Bh, 0ECh, 56h, 57h, 8Bh, 1Eh, 62h, 0Dh, 0Bh, 0DBh, 74h, 45h, 0E8h, 58h, 0FEh
 	db	55h, 8Ch, 16h, 7Ch, 0Dh, 89h, 26h, 7Ah, 0Dh, 8Eh, 0C3h, 26h, 0C7h, 6, 0Ah, 0
 	db	0Dh, 3, 26h, 8Ch, 0Eh, 0Ch, 0, 0B4h, 50h, 0CDh, 21h, 0B8h, 0, 4Ch, 0CDh, 21h
@@ -95,7 +95,7 @@ S400	segment byte public 'CODE'
 	dw	seg S2F4_START
 	db	8Eh, 0D8h, 0FAh, 8Eh, 16h, 7Ch, 0Dh, 8Bh, 26h, 7Ah, 0Dh, 0FBh, 8Bh, 1Eh, 0Eh, 0
 	db	0B4h, 50h, 0CDh, 21h, 5Dh, 9Ah
-	dd	L06849
+	dd	REQUEST_REGISTERS
 	db	33h, 0C0h, 0A3h, 62h, 0Dh, 0C7h, 6, 14h, 0Fh, 3, 0, 5Fh, 5Eh, 5Dh, 0CBh, 0
 	db	0, 0, 0, 0, 0, 0
 S400	ends

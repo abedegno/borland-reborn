@@ -1,15 +1,15 @@
 	.286p
 	locals
 	public	S2F4_START
-	public	L05757
-	public	L06079
-	public	L06849
+	public	SEND_REG_PACKET
+	public	RETURN_TO_DEBUGGER
+	public	REQUEST_REGISTERS
 	public	S686_START
-	public	L068C5
+	public	DEBUG_ATTACH
 	public	S6FEa_START
-	extrn	L03FCD:far
-	extrn	L04F7B:far
-	extrn	L04F9E:far
+	extrn	KERNEL_REQUEST:far
+	extrn	KERNEL_CALL_14:far
+	extrn	KERNEL_CALL_15:far
 	extrn	S6BA_START:byte
 
 S2F4	segment byte public 'CODE'
@@ -264,7 +264,9 @@ S2F4	ends
 S575	segment para public 'CODE'
 	assume	cs:S575
 	db	0D1h, 0E3h, 0FFh, 97h, 0DEh, 0Ah, 0CBh	;@05750
-L05757:	mov	ax, S2F4	;@05757
+
+; SEND_REG_PACKET: the register packet at 64Eh sent with kernel request 15h.
+SEND_REG_PACKET:	mov	ax, S2F4	;@05757
 	push	ax	;@0575A
 	mov	ax, 64Eh	;@0575B
 	push	ax	;@0575E
@@ -275,7 +277,7 @@ L05757:	mov	ax, S2F4	;@05757
 	push	word ptr ds:[0F10h]	;@05766
 	push	word ptr ds:[0F12h]	;@0576A
 	push	word ptr ds:[0Ah]	;@0576E
-	call	far ptr L04F9E	;@05772
+	call	far ptr KERNEL_CALL_15	;@05772
 	add	sp, 0Eh	;@05777
 	retf	;@0577A
 	db	0BEh, 12h, 0, 1Eh, 7, 0BFh, 0, 4, 0B9h, 19h, 0, 0F3h, 0A5h, 0BEh, 12h, 0	;@0577B
@@ -283,7 +285,7 @@ L05757:	mov	ax, S2F4	;@05757
 	dw	seg S6BA_START
 	db	50h, 0B8h, 0, 0, 50h, 0B8h, 6, 0, 0F7h, 64h, 8, 50h, 33h, 0C0h, 50h, 0FFh
 	db	74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 0Ah, 0, 9Ah
-	dd	L04F7B
+	dd	KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 0BEh, 12h, 0, 0FFh, 74h, 8, 0B8h
 	dw	seg S6BA_START
 	db	50h, 0B8h, 0, 0, 50h, 0FFh, 34h, 0Eh, 0E8h, 2Ah, 0, 90h, 0A3h, 12h, 0, 0C7h
@@ -329,9 +331,11 @@ L05757:	mov	ax, S2F4	;@05757
 	db	0C6h, 5, 0CCh, 0E9h, 0C1h, 0FEh, 0A3h, 0A8h, 0Ah, 89h, 16h, 0AAh, 0Ah, 0E8h, 79h, 6
 	db	0A1h, 0ACh, 0Ah, 3Bh, 6, 60h, 6, 75h, 9, 0A1h, 0AEh, 0Ah, 3Bh, 6, 62h, 6
 	db	74h, 3, 0E9h, 11h, 0FEh, 0E8h, 26h, 7, 0E8h, 7Fh, 3
-L05A54:	mov	ax, word ptr ds:[0AA8h]	;@05A54
+
+; GET_RESULT, RETURN_RESULT: the call's result (DX:AX, CX) returned.
+GET_RESULT:	mov	ax, word ptr ds:[0AA8h]	;@05A54
 	mov	dx, word ptr ds:[0AAAh]	;@05A57
-L05A5B:	mov	cx, word ptr ds:[0ADAh]	;@05A5B
+RETURN_RESULT:	mov	cx, word ptr ds:[0ADAh]	;@05A5B
 	pop	di	;@05A5F
 	pop	si	;@05A60
 	pop	bp	;@05A61
@@ -390,7 +394,10 @@ L05A5B:	mov	cx, word ptr ds:[0ADAh]	;@05A5B
 	db	5Ah, 0FEh, 2Bh, 36h, 0FCh, 0Ah, 8Bh, 0DEh, 0B1h, 4, 0D3h, 0EBh
 	db	0D1h, 0E3h, 3, 1Eh, 0EAh, 0Ah, 83h, 0E6h, 0Fh, 0D1h, 0E6h, 0D1h
 	db	0E6h, 8Bh, 94h, 32h, 0Bh, 8Bh, 8Ch, 34h, 0Bh, 0C3h
-L05D25:	cmp	word ptr es:[0], 3FCDh	;@05D25
+
+; FOLLOW_ALIAS: ES moved to the real block when it is an alias (signature 3FCDh); carry when
+; it has none.
+FOLLOW_ALIAS:	cmp	word ptr es:[0], 3FCDh	;@05D25
 	jne	@@1	;@05D2C
 	cmp	word ptr es:[10h], 0	;@05D2E
 	je	@@2	;@05D34
@@ -411,12 +418,15 @@ L05D25:	cmp	word ptr es:[0], 3FCDh	;@05D25
 	db	5, 9, 1Fh, 3Ch, 9, 74h, 0D9h, 0A2h, 0E9h, 0Ah, 0C3h, 83h, 0C6h
 	db	6, 0E2h, 0E2h, 1Fh, 0C3h, 0E8h, 6, 0, 0E8h, 0A7h, 3, 0E9h, 0C9h
 	db	0FAh
-L05DD3:	mov	cx, word ptr ds:[0AF8h]	;@05DD3
+
+; RESTORE_BREAKPOINTS, CLEAR_BREAKPOINTS: the debugger's INT 3 breakpoints (the table at 0AF0h)
+; put back to their original bytes.
+RESTORE_BREAKPOINTS:	mov	cx, word ptr ds:[0AF8h]	;@05DD3
 	jcxz	@@3	;@05DD7
 	push	ds	;@05DD9
 	lds	si, dword ptr ds:[0AF0h]	;@05DDA
 @@1:	les	di, dword ptr [si]	;@05DDE
-	call	L05D25	;@05DE0
+	call	FOLLOW_ALIAS	;@05DE0
 	jb	@@2	;@05DE3
 	cmp	byte ptr es:[di], 0CCh	;@05DE5
 	jne	@@2	;@05DE9
@@ -473,7 +483,7 @@ L05DD3:	mov	cx, word ptr ds:[0AF8h]	;@05DD3
 	db	0C5h, 36h, 0F0h, 0Ah, 80h, 7Ch, 5, 4, 77h, 0Eh, 0C4h, 3Ch, 26h
 	db	80h, 3Dh, 0CCh, 75h, 6, 8Ah, 44h, 4, 26h, 88h, 5, 83h, 0C6h, 6
 	db	0E2h, 0E7h, 1Fh, 32h, 0C0h, 0C3h
-L06059:	mov	cx, word ptr ds:[0AF8h]	;@06059
+CLEAR_BREAKPOINTS:	mov	cx, word ptr ds:[0AF8h]	;@06059
 	jcxz	@@3	;@0605D
 	push	ds	;@0605F
 	lds	si, dword ptr ds:[0AF0h]	;@06060
@@ -486,7 +496,9 @@ L06059:	mov	cx, word ptr ds:[0AF8h]	;@06059
 	loop	@@1	;@06075
 	pop	ds	;@06077
 @@3:	ret	;@06078
-L06079:	push	bp	;@06079
+
+; RETURN_TO_DEBUGGER: the debugger's stack and data restored and control given back.
+RETURN_TO_DEBUGGER:	push	bp	;@06079
 	mov	bp, sp	;@0607A
 	push	si	;@0607C
 	push	di	;@0607D
@@ -498,10 +510,10 @@ L06079:	push	bp	;@06079
 	mov	bp, word ptr ds:[0AC6h]	;@0608B
 	mov	ds, word ptr ds:[0AA0h]	;@0608F
 	push	dx	;@06093
-	call	L06573	;@06094
-	call	L0650A	;@06097
-	call	L06177	;@0609A
-	call	L05DD3	;@0609D
+	call	CHECK_DEBUG_VECTORS	;@06094
+	call	SAVE_VECTOR_TABLE	;@06097
+	call	REMOVE_BREAKPOINTS	;@0609A
+	call	RESTORE_BREAKPOINTS	;@0609D
 	xor	ax, ax	;@060A0
 	pop	dx	;@060A2
 	xor	dh, dh	;@060A3
@@ -509,7 +521,7 @@ L06079:	push	bp	;@06079
 	je	@@1	;@060AA
 	mov	dx, ax	;@060AC
 	dec	ax	;@060AE
-@@1:	jmp	L05A5B	;@060AF
+@@1:	jmp	RETURN_RESULT	;@060AF
 	db	0C4h, 6, 0C0h, 0Ah, 0A3h, 0ACh, 0Ah, 8Ch, 6, 0AEh, 0Ah, 8Ch, 6	;@060B2
 	db	0CCh, 0Ah, 0E8h, 61h, 0FCh, 72h, 4, 8Ch, 6, 0AEh, 0Ah, 0A1h, 0C4h
 	db	0Ah, 0A3h, 0B0h, 0Ah, 0C3h, 0, 0, 0, 0, 0C7h, 6, 0BAh, 0Ah, 0
@@ -525,7 +537,9 @@ L06079:	push	bp	;@06079
 	db	26h, 0C6h, 5, 0CCh, 7, 0B0h, 1, 8Ch, 0C2h, 7, 5Bh, 26h, 88h, 47h
 	db	5, 26h, 88h, 67h, 4, 59h, 83h, 0C3h, 6, 49h, 74h, 3, 0E9h, 79h
 	db	0FFh, 0C3h
-L06177:	mov	cx, word ptr [bp+0Ch]	;@06177
+
+; REMOVE_BREAKPOINTS: the breakpoints of the caller's list taken out.
+REMOVE_BREAKPOINTS:	mov	cx, word ptr [bp+0Ch]	;@06177
 	jcxz	@@3	;@0617A
 	push	ds	;@0617C
 	lds	si, dword ptr [bp+8]	;@0617D
@@ -533,7 +547,7 @@ L06177:	mov	cx, word ptr [bp+0Ch]	;@06177
 	je	@@2	;@06184
 	mov	di, word ptr [si]	;@06186
 	mov	es, word ptr [si+2]	;@06188
-	call	L05D25	;@0618B
+	call	FOLLOW_ALIAS	;@0618B
 	cmp	byte ptr es:[di], 0CCh	;@0618E
 	jne	@@2	;@06192
 	mov	al, byte ptr [si+4]	;@06194
@@ -577,7 +591,10 @@ L06177:	mov	cx, word ptr [bp+0Ch]	;@06177
 	db	6, 3, 0F9h, 26h, 0FFh, 35h, 6, 57h, 26h, 0C6h, 5, 0CCh, 0E8h, 8Fh
 	db	4, 0E8h, 53h, 1, 0Eh, 0E8h, 40h, 2, 90h, 0E8h, 79h, 1, 5Fh, 7
 	db	58h, 26h, 88h, 5, 0C3h
-L0637A:	les	di, dword ptr ds:[660h]	;@0637A
+
+; STEP_INSTRUCTION: the instruction at the stop point looked at (INT 3, IRET, PUSHF, POPF,
+; INT) before a single step.
+STEP_INSTRUCTION:	les	di, dword ptr ds:[660h]	;@0637A
 	mov	al, byte ptr es:[di]	;@0637E
 	cmp	al, 0CCh	;@06381
 	je	@@2	;@06383
@@ -593,7 +610,7 @@ L0637A:	les	di, dword ptr ds:[660h]	;@0637A
 	push	word ptr ds:[0AA4h]	;@0639B
 	mov	word ptr ds:[0AA4h], 1	;@0639F
 	push	cs	;@063A5
-	db	0E8h, 6, 2	; call L065AF	;@063A6
+	db	0E8h, 6, 2	; call ENTER_FROM_PACKET	;@063A6
 	nop	;@063A9
 	pop	word ptr ds:[0AA4h]	;@063AA
 	inc	word ptr ds:[660h]	;@063AE
@@ -656,7 +673,7 @@ L0637A:	les	di, dword ptr ds:[660h]	;@0637A
 	cmp	word ptr es:[0], 3FCDh	;@06461
 	je	@@9	;@06468
 	mov	ax, es	;@0646A
-	db	0E8h, 0C3h, 3	; call L06832	;@0646C
+	db	0E8h, 0C3h, 3	; call CALL_USER_HOOK	;@0646C
 	mov	word ptr ds:[0A9Eh], ax	;@0646F
 	ret	;@06472
 @@9:	test	byte ptr ds:[0AA7h], 80h	;@06473
@@ -670,13 +687,13 @@ L0637A:	les	di, dword ptr ds:[660h]	;@0637A
 	mov	word ptr ds:[660h], ax	;@0648F
 	mov	word ptr ds:[662h], es	;@06492
 	ret	;@06496
-@@10:	db	0E8h, 0FBh, 2	; call L06795	;@06497
+@@10:	db	0E8h, 0FBh, 2	; call UNHOOK_INT1	;@06497
 	call	@@12	;@0649A
 	push	cs	;@0649D
-	db	0E8h, 0Eh, 1	; call L065AF	;@0649E
+	db	0E8h, 0Eh, 1	; call ENTER_FROM_PACKET	;@0649E
 	nop	;@064A1
 	call	@@13	;@064A2
-	db	0E8h, 0C8h, 2	; call L06770	;@064A5
+	db	0E8h, 0C8h, 2	; call HOOK_INT1	;@064A5
 	cmp	word ptr ds:[0A90h], -1	;@064A8
 	je	@@11	;@064AD
 	les	di, dword ptr ds:[0A92h]	;@064AF
@@ -697,12 +714,12 @@ L0637A:	les	di, dword ptr ds:[660h]	;@0637A
 	mov	ah, 50h	;@064DA
 	int	21h	;@064DC
 	cli	;@064DE
-	call	L0650A	;@064DF
-	call	L06548	;@064E2
+	call	SAVE_VECTOR_TABLE	;@064DF
+	call	SAVE_DEBUG_VECTORS	;@064E2
 	mov	word ptr ds:[0AA4h], 3	;@064E5
 	ret	;@064EB
-@@13:	call	L06573	;@064EC
-	call	L0650A	;@064EF
+@@13:	call	CHECK_DEBUG_VECTORS	;@064EC
+	call	SAVE_VECTOR_TABLE	;@064EF
 	mov	word ptr ds:[0AA4h], 0	;@064F2
 	sti	;@064F8
 	mov	ah, 51h	;@064F9
@@ -712,7 +729,9 @@ L0637A:	les	di, dword ptr ds:[660h]	;@0637A
 	mov	ah, 50h	;@06505
 	int	21h	;@06507
 	ret	;@06509
-L0650A:	mov	dx, ds	;@0650A
+
+; SAVE_VECTOR_TABLE: the real-mode interrupt vectors saved.
+SAVE_VECTOR_TABLE:	mov	dx, ds	;@0650A
 	xor	ax, ax	;@0650C
 	mov	bx, sp	;@0650E
 	sub	sp, 401h	;@06510
@@ -742,7 +761,9 @@ L0650A:	mov	dx, ds	;@0650A
 	mov	ds, dx	;@06543
 	mov	sp, bx	;@06545
 	ret	;@06547
-L06548:	push	ds	;@06548
+
+; SAVE_DEBUG_VECTORS, CHECK_DEBUG_VECTORS: the five debugger vectors saved, and checked.
+SAVE_DEBUG_VECTORS:	push	ds	;@06548
 	mov	ax, S686	;@06549
 	mov	ds, ax	;@0654C
 	xor	ax, ax	;@0654E
@@ -762,7 +783,7 @@ L06548:	push	ds	;@06548
 	loop	@@1	;@0656F
 	pop	ds	;@06571
 	ret	;@06572
-L06573:	mov	bx, word ptr ds:[68Ch]	;@06573
+CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:[68Ch]	;@06573
 	push	ds	;@06577
 	db	0BAh	;@06578
 	dw	S686
@@ -792,7 +813,10 @@ L06573:	mov	bx, word ptr ds:[68Ch]	;@06573
 	loop	@@1	;@065AB
 	pop	ds	;@065AD
 	ret	;@065AE
-L065AF:	cli	;@065AF
+
+; ENTER_FROM_PACKET, SAVE_TO_PACKET: the registers loaded from the packet at 64Eh, and saved
+; into it.
+ENTER_FROM_PACKET:	cli	;@065AF
 	mov	word ptr ds:[0D5Ch], sp	;@065B0
 	mov	word ptr ds:[0D5Eh], ss	;@065B4
 	mov	word ptr ds:[0D60h], bp	;@065B8
@@ -812,7 +836,7 @@ L065AF:	cli	;@065AF
 	mov	bx, word ptr [bx+2]	;@065E2
 	mov	ds, word ptr ds:[65Ch]	;@065E5
 	iret	;@065E9
-L065EA:	mov	bx, 64Eh	;@065EA
+SAVE_TO_PACKET:	mov	bx, 64Eh	;@065EA
 	mov	word ptr [bx], ax	;@065ED
 	pop	word ptr [bx+2]	;@065EF
 	mov	word ptr [bx+4], cx	;@065F2
@@ -836,14 +860,14 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	jne	@@5	;@06629
 	mov	byte ptr ds:[0AA7h], 82h	;@0662B
 	sti	;@06630
-	call	L06177	;@06631
-	call	L06059	;@06634
+	call	REMOVE_BREAKPOINTS	;@06631
+	call	CLEAR_BREAKPOINTS	;@06634
 	mov	word ptr ds:[0AA8h], 1	;@06637
 	mov	word ptr ds:[0AAAh], 0	;@0663D
 @@1:	mov	ax, word ptr ds:[662h]	;@06643
-	db	0E8h, 0E9h, 1	; call L06832	;@06646
+	db	0E8h, 0E9h, 1	; call CALL_USER_HOOK	;@06646
 	mov	word ptr ds:[0ACCh], ax	;@06649
-	db	0E8h, 0B8h, 1	; call L06807	;@0664C
+	db	0E8h, 0B8h, 1	; call REQUEST_WRITE	;@0664C
 	or	ax, ax	;@0664F
 	jne	@@3	;@06651
 	mov	ax, word ptr ds:[662h]	;@06653
@@ -862,7 +886,7 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	push	ds	;@06672
 	mov	ax, 0AC4h	;@06673
 	push	ax	;@06676
-	db	0E8h, 3Bh, 1	; call L067B5	;@06677
+	db	0E8h, 3Bh, 1	; call REQUEST_READ	;@06677
 	mov	bx, ax	;@0667A
 	or	bx, dx	;@0667C
 	jne	@@6	;@0667E
@@ -891,11 +915,11 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	mov	bx, word ptr ds:[68Eh]	;@066BE
 	mov	ah, 50h	;@066C2
 	int	21h	;@066C4
-	call	L06573	;@066C6
-	call	L0650A	;@066C9
+	call	CHECK_DEBUG_VECTORS	;@066C6
+	call	SAVE_VECTOR_TABLE	;@066C9
 	sti	;@066CC
 	neg	word ptr ds:[0AA8h]	;@066CD
-	jmp	L05A54	;@066D1
+	jmp	GET_RESULT	;@066D1
 @@8:	mov	di, word ptr ds:[660h]	;@066D4
 	mov	es, word ptr ds:[662h]	;@066D8
 	cmp	word ptr es:[di], 21CDh	;@066DC
@@ -906,7 +930,7 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	je	@@11	;@066EF
 	push	word ptr ds:[0AA4h]	;@066F1
 	mov	word ptr ds:[0AA4h], 1	;@066F5
-	call	L0637A	;@066FB
+	call	STEP_INSTRUCTION	;@066FB
 	pop	word ptr ds:[0AA4h]	;@066FE
 	cmp	word ptr ds:[660h], 1FBh	;@06702
 	je	@@10	;@06708
@@ -918,7 +942,7 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	push	word ptr ds:[0AA4h]	;@06718
 	mov	word ptr ds:[0AA4h], 1	;@0671C
 	push	cs	;@06722
-	call	L065AF	;@06723
+	call	ENTER_FROM_PACKET	;@06723
 	pop	word ptr ds:[0AA4h]	;@06726
 	jmp	@@9	;@0672A
 @@11:	mov	word ptr ds:[0AA2h], 1	;@0672C
@@ -932,7 +956,7 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	push	word ptr ds:[0AA4h]	;@0673E
 	mov	word ptr ds:[0AA4h], 3	;@06742
 	push	cs	;@06748
-	call	L065AF	;@06749
+	call	ENTER_FROM_PACKET	;@06749
 	pop	word ptr ds:[0AA4h]	;@0674C
 	pop	di	;@06750
 	pop	es	;@06751
@@ -946,7 +970,9 @@ L065EA:	mov	bx, 64Eh	;@065EA
 	mov	word ptr ds:[0AA2h], 0	;@06764
 	test	byte ptr ds:[0AA7h], 1	;@0676A
 	ret	;@0676F
-L06770:	mov	si, 4	;@06770
+
+; HOOK_INT1, UNHOOK_INT1: the single-step vector taken over, and given back.
+HOOK_INT1:	mov	si, 4	;@06770
 	mov	di, 1Ch	;@06773
 	mov	ax, 197h	;@06776
 	push	ds	;@06779
@@ -968,7 +994,7 @@ L06770:	mov	si, 4	;@06770
 	push	ds	;@06792
 	pop	es	;@06793
 	ret	;@06794
-L06795:	mov	di, 4	;@06795
+UNHOOK_INT1:	mov	di, 4	;@06795
 	mov	si, 1Ch	;@06798
 	mov	ax, 197h	;@0679B
 	push	ds	;@0679E
@@ -986,7 +1012,9 @@ L06795:	mov	di, 4	;@06795
 	push	ds	;@067B2
 	pop	es	;@067B3
 	ret	;@067B4
-L067B5:	push	bp	;@067B5
+
+; REQUEST_READ, REQUEST_WRITE: kernel memory requests 1 and 3 through the block at 400h.
+REQUEST_READ:	push	bp	;@067B5
 	mov	bp, sp	;@067B6
 	push	ds	;@067B8
 	pop	es	;@067B9
@@ -994,10 +1022,10 @@ L067B5:	push	bp	;@067B5
 	mov	ax, word ptr [bp+0Ch]	;@067BD
 	mov	word ptr [di], ax	;@067C0
 	mov	ax, word ptr [bp+0Eh]	;@067C2
-	call	L06832	;@067C5
+	call	CALL_USER_HOOK	;@067C5
 	mov	word ptr [di+0Ch], ax	;@067C8
 	mov	word ptr [di+4], 1	;@067CB
-	call	far ptr L03FCD	;@067D0
+	call	far ptr KERNEL_REQUEST	;@067D0
 	les	bx, dword ptr [bp+4]	;@067D5
 	mov	ax, word ptr [di+8]	;@067D8
 	mov	word ptr es:[bx], ax	;@067DB
@@ -1011,20 +1039,22 @@ L067B5:	push	bp	;@067B5
 	pop	bp	;@067F3
 	ret	0Ch	;@067F4
 	db	1Eh, 7, 0BFh, 0, 4, 0C7h, 45h, 4, 2, 0, 9Ah	;@067F7
-	dd	L03FCD
+	dd	KERNEL_REQUEST
 	db	0C3h
-L06807:	push	ds	;@06807
+REQUEST_WRITE:	push	ds	;@06807
 	pop	es	;@06808
 	mov	di, 400h	;@06809
 	mov	word ptr [di+4], 3	;@0680C
 	mov	word ptr [di], ax	;@06811
-	call	far ptr L03FCD	;@06813
+	call	far ptr KERNEL_REQUEST	;@06813
 	mov	ax, word ptr [di]	;@06818
 	ret	;@0681A
 	db	1Eh, 7, 0BFh, 0, 4, 0C7h, 45h, 4, 4, 0, 89h, 5, 89h, 55h, 0Ch, 9Ah	;@0681B
-	dd	L03FCD
+	dd	KERNEL_REQUEST
 	db	8Bh, 5, 0C3h
-L06832:	cmp	byte ptr ds:[0AE3h], 0	;@06832
+
+; CALL_USER_HOOK: the debugger's address hook (0AE4h) called when one is set.
+CALL_USER_HOOK:	cmp	byte ptr ds:[0AE3h], 0	;@06832
 	je	@@1	;@06837
 	push	si	;@06839
 	push	di	;@0683A
@@ -1037,7 +1067,9 @@ L06832:	cmp	byte ptr ds:[0AE3h], 0	;@06832
 	jne	@@1	;@06845
 	xchg	ax, bx	;@06847
 @@1:	ret	;@06848
-L06849:	mov	si, 12h	;@06849
+
+; REQUEST_REGISTERS: the registers sent with kernel request 5.
+REQUEST_REGISTERS:	mov	si, 12h	;@06849
 	push	ds	;@0684C
 	pop	es	;@0684D
 	mov	di, 400h	;@0684E
@@ -1047,7 +1079,7 @@ L06849:	mov	si, 12h	;@06849
 	pop	es	;@06857
 	mov	di, 400h	;@06858
 	mov	word ptr [di+4], 5	;@0685B
-	call	far ptr L03FCD	;@06860
+	call	far ptr KERNEL_REQUEST	;@06860
 	retf	;@06865
 S575	ends
 
@@ -1060,7 +1092,9 @@ S686_START	dw	S2F4	;@06866
 	db	0B6h, 2, 4Ch, 0, 0, 0, 0, 0, 0A3h, 2, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 26h, 81h, 3Eh, 0, 0, 0CDh, 3Fh, 75h, 0Dh, 26h, 83h, 3Eh, 10h
 	db	0, 0, 74h, 7, 26h, 8Eh, 6, 10h, 0, 0F8h, 0CBh, 0F9h, 0CBh
-L068C5:	push	bp	;@068C5
+
+; DEBUG_ATTACH: the debugger attached to the loaded program.
+DEBUG_ATTACH:	push	bp	;@068C5
 	mov	bp, sp	;@068C6
 	push	si	;@068C8
 	push	di	;@068C9
@@ -1132,7 +1166,7 @@ L068C5:	push	bp	;@068C5
 	db	1Fh, 2Eh, 0FFh, 2Eh, 42h, 0, 80h, 0Eh, 0A7h, 0Ah, 2, 83h, 3Eh, 0A2h, 0Ah, 0
 	db	75h, 0C1h, 53h, 0F6h, 6, 0A7h, 0Ah, 80h, 75h, 10h, 83h, 3Eh, 6Eh, 6, 0, 75h
 	db	9, 0C6h, 6, 0A7h, 0Ah, 82h, 5Bh, 90h, 0EBh, 0A9h, 0EAh
-	dd	L065EA
+	dd	SAVE_TO_PACKET
 	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 0A2h, 0Ah, 1Fh, 9Ch, 2Eh, 0FFh, 1Eh, 3Ch
 	db	0, 0EBh, 38h, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 0A2h, 0Ah, 1Fh, 9Ch, 2Eh
 	db	0FFh, 1Eh, 34h, 0, 0EBh, 25h, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 3Eh, 0A6h, 0Ah

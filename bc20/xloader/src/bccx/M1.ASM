@@ -48,18 +48,18 @@ S73F	ends
 	public	_main
 	extrn	__setargv__:far
 	extrn	__setenvp__:far
-	extrn	L042A6:far
-	extrn	L05012:far
-	extrn	L05060:far
-	extrn	L050CB:far
-	extrn	L05111:far
-	extrn	L0526F:far
-	extrn	L05292:far
-	extrn	L052FB:far
-	extrn	L0531E:far
-	extrn	L054E5:far
-	extrn	L05508:far
-	extrn	L056C7:far
+	extrn	FILL_KERNEL_PARAMS:far
+	extrn	KERNEL_START:far
+	extrn	KERNEL_INFO:far
+	extrn	KERNEL_CALL_03:far
+	extrn	KERNEL_CALL_05:far
+	extrn	KERNEL_CALL_10:far
+	extrn	KERNEL_CALL_11:far
+	extrn	KERNEL_CALL_14:far
+	extrn	KERNEL_CALL_15:far
+	extrn	KERNEL_CALL_24:far
+	extrn	KERNEL_CALL_25:far
+	extrn	LOAD_PROGRAM:far
 
 S2BF	segment byte public 'CODE'
 	assume	cs:S2BF
@@ -69,7 +69,7 @@ _main:	push	bp	;@02BFD
 	cmp	word ptr ds:[718h], sp	;@02C03
 	ja	@@1	;@02C07
 	call	far ptr OVERFLOW@	;@02C09
-@@1:	call	far ptr L05060	;@02C0E
+@@1:	call	far ptr KERNEL_INFO	;@02C0E
 	mov	word ptr ds:[0AD8h], dx	;@02C13
 	mov	word ptr ds:[0AD6h], ax	;@02C17
 	or	ax, dx	;@02C1A
@@ -110,7 +110,7 @@ _main:	push	bp	;@02BFD
 	call	far ptr _exit	;@02C78
 	pop	cx	;@02C7D
 	jmp	short @@8	;@02C7E
-@@6:	call	far ptr L056C7	;@02C80
+@@6:	call	far ptr LOAD_PROGRAM	;@02C80
 	mov	word ptr ds:[0AD4h], dx	;@02C85
 	mov	word ptr ds:[0AD2h], ax	;@02C89
 	cmp	word ptr ds:[0AD4h], 7	;@02C8C
@@ -484,7 +484,7 @@ _main:	push	bp	;@02BFD
 	push	ax	;@03059
 	call	far ptr _exit	;@0305A
 	pop	cx	;@0305F
-@@27:	call	far ptr L05508	;@03060
+@@27:	call	far ptr KERNEL_CALL_25	;@03060
 	or	ax, ax	;@03065
 	je	@@28	;@03067
 	push	ds	;@03069
@@ -504,11 +504,11 @@ _main:	push	bp	;@02BFD
 	jmp	short @@29	;@03089
 @@28:	mov	ax, 2	;@0308B
 	push	ax	;@0308E
-	call	far ptr L054E5	;@0308F
+	call	far ptr KERNEL_CALL_24	;@0308F
 @@29:	pop	cx	;@03094
 	mov	ax, 1	;@03095
 	push	ax	;@03098
-	call	far ptr L05012	;@03099
+	call	far ptr KERNEL_START	;@03099
 	pop	cx	;@0309E
 	or	ax, ax	;@0309F
 	je	@@30	;@030A1
@@ -547,7 +547,7 @@ _main:	push	bp	;@02BFD
 	push	dx	;@030E8
 	push	word ptr ds:[9C2h]	;@030E9
 	push	word ptr ds:[9C0h]	;@030ED
-	call	far ptr L050CB	;@030F1
+	call	far ptr KERNEL_CALL_03	;@030F1
 	add	sp, 14h	;@030F6
 	mov	word ptr ds:[0ADAh], ax	;@030F9
 	or	ax, ax	;@030FC
@@ -583,17 +583,17 @@ _main:	push	bp	;@02BFD
 	push	ax	;@0313E
 	push	dx	;@0313F
 	push	word ptr ds:[0A1h]	;@03140
-	call	far ptr L05292	;@03144
+	call	far ptr KERNEL_CALL_11	;@03144
 	pop	cx	;@03149
 	mov	word ptr ds:[9BEh], ax	;@0314A
 	push	ax	;@0314D
 	push	word ptr ds:[0A1h]	;@0314E
-	call	far ptr L052FB	;@03152
+	call	far ptr KERNEL_CALL_14	;@03152
 @@34:	add	sp, 0Eh	;@03157
 @@35:	xor	ax, ax	;@0315A
 	push	ax	;@0315C
 	push	word ptr ds:[0A1h]	;@0315D
-	call	far ptr L05111	;@03161
+	call	far ptr KERNEL_CALL_05	;@03161
 	pop	cx	;@03166
 	pop	cx	;@03167
 	mov	word ptr [bp-2], ax	;@03168
@@ -607,16 +607,16 @@ _main:	push	bp	;@02BFD
 	push	ax	;@03178
 	push	dx	;@03179
 	push	word ptr ds:[0A1h]	;@0317A
-	call	far ptr L05292	;@0317E
+	call	far ptr KERNEL_CALL_11	;@0317E
 	pop	cx	;@03183
 	mov	word ptr ds:[9BEh], ax	;@03184
 	push	ax	;@03187
 	push	word ptr ds:[0A1h]	;@03188
-	call	far ptr L052FB	;@0318C
+	call	far ptr KERNEL_CALL_14	;@0318C
 	add	sp, 0Eh	;@03191
 	cmp	word ptr [bp-2], 141h	;@03194
 	jne	@@37	;@03199
-	call	far ptr L042A6	;@0319B
+	call	far ptr FILL_KERNEL_PARAMS	;@0319B
 	or	ax, ax	;@031A0
 	jne	@@36	;@031A2
 	push	ds	;@031A4
@@ -629,12 +629,12 @@ _main:	push	bp	;@02BFD
 	push	ax	;@031B1
 	push	dx	;@031B2
 	push	word ptr ds:[0A1h]	;@031B3
-	call	far ptr L05292	;@031B7
+	call	far ptr KERNEL_CALL_11	;@031B7
 	pop	cx	;@031BC
 	mov	word ptr ds:[9BEh], ax	;@031BD
 	push	ax	;@031C0
 	push	word ptr ds:[0A1h]	;@031C1
-	call	far ptr L0531E	;@031C5
+	call	far ptr KERNEL_CALL_15	;@031C5
 	jmp	@@34	;@031CA
 @@36:	push	word ptr ds:[82Ch]	;@031CC
 	push	ds	;@031D0
@@ -665,11 +665,9 @@ _main:	push	bp	;@02BFD
 	call	far ptr _printf	;@0320F
 	add	sp, 6	;@03214
 	nosmart
-	nosmart
-	call	far ptr L0329C	;@03217
+	call	far ptr PRINT_BANNER	;@03217
 	smart
-	smart
-@@41:	call	far ptr L0526F	;@0321C
+@@41:	call	far ptr KERNEL_CALL_10	;@0321C
 	mov	word ptr ds:[0ADAh], ax	;@03221
 	cmp	word ptr ds:[9BCh], 0	;@03224
 	jne	@@44	;@03229
@@ -716,13 +714,15 @@ _main:	push	bp	;@02BFD
 	add	sp, 8	;@03289
 @@44:	xor	ax, ax	;@0328C
 	push	ax	;@0328E
-	call	far ptr L054E5	;@0328F
+	call	far ptr KERNEL_CALL_24	;@0328F
 	pop	cx	;@03294
 	mov	ax, word ptr ds:[0ADAh]	;@03295
 	mov	sp, bp	;@03298
 	pop	bp	;@0329A
 	retf	;@0329B
-L0329C:	push	bp	;@0329C
+
+; PRINT_BANNER: the sign-on line printed (printf of the program and version strings).
+PRINT_BANNER:	push	bp	;@0329C
 	mov	bp, sp	;@0329D
 	cmp	word ptr ds:[718h], sp	;@0329F
 	ja	@@1	;@032A3
@@ -735,6 +735,8 @@ L0329C:	push	bp	;@0329C
 	call	far ptr _printf	;@032B7
 	add	sp, 8	;@032BC
 	pop	bp	;@032BF
-L032C0:	retf	;@032C0
+
+; RETURN_FAR: an empty far routine.
+RETURN_FAR:	retf	;@032C0
 S2BF	ends
 	end

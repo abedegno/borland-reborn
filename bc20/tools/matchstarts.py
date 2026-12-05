@@ -134,3 +134,28 @@ def carry_by_shape(src_files, exe, target, cache, n=10):
     out = {v[0]: labels[want[s]] for s, v in seen.items() if len(v) == 1}
     json.dump({'key': key, 'map': {str(k): list(v) for k, v in out.items()}}, open(cache, 'w'))
     return out
+
+
+def carry_names_by_shape(names, exe, target, cache, n=10):
+    """the same as carry_by_shape for a program without assembler source: NAMES maps its image
+    addresses to names (from a symbol list); {target address: (name, None)}."""
+    import capstone, hashlib, json, os
+    key = hashlib.sha1(repr(sorted(names.items())).encode() + target).hexdigest()
+    if os.path.exists(cache):
+        c = json.load(open(cache))
+        if c.get('key') == key:
+            return {int(k): tuple(v) for k, v in c['map'].items()}
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)
+    img, rel = image_and_relocs(exe)
+    want = {}
+    for a, nm in names.items():
+        s = _shape(md, img, a, n)
+        if s: want.setdefault(s, []).append(a)
+    want = {s: v[0] for s, v in want.items() if len(v) == 1}
+    seen = {}
+    for t in range(len(target)):
+        s = _shape(md, target, t, n)
+        if s in want: seen.setdefault(s, []).append(t)
+    out = {v[0]: (names[want[s]], None) for s, v in seen.items() if len(v) == 1}
+    json.dump({'key': key, 'map': {str(k): list(v) for k, v in out.items()}}, open(cache, 'w'))
+    return out

@@ -1,16 +1,16 @@
 	.286p
 	locals
-	public	L04C92
-	public	L04CE0
-	public	L04D4B
-	public	L04D91
-	public	L04EEF
-	public	L04F12
-	public	L04F7B
-	public	L04F9E
-	public	L05165
-	public	L05188
-	public	L05347
+	public	KERNEL_START
+	public	KERNEL_INFO
+	public	KERNEL_CALL_03
+	public	KERNEL_CALL_05
+	public	KERNEL_CALL_10
+	public	KERNEL_CALL_11
+	public	KERNEL_CALL_14
+	public	KERNEL_CALL_15
+	public	KERNEL_CALL_24
+	public	KERNEL_CALL_25
+	public	LOAD_PROGRAM
 	public	S6BA_START
 	public	_DATA_START
 DGROUP	group	_DATA,_BSS
@@ -70,7 +70,10 @@ _BSS	ends
 
 S446	segment para public 'CODE'
 	assume	cs:S446
-L04460	db	0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@04460
+
+; KERNEL_STATE: the kernel stubs' state: present and loaded flags, the switches, the kernel's
+; entry (+75).
+KERNEL_STATE	db	0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@04460
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0
@@ -79,27 +82,30 @@ L04460	db	0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@04460
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 'EMMXXXX0', 0, 'HUMMINGB'
 	db	0, 'AIA_OS  ', 0, 0, 0, 0, 0, 0, 0, 0, 0
-L0451A:	push	dx	;@0451A
+
+; FIND_KERNEL: a resident OS/x86 kernel looked for (the EMM, Hummingboard and AIA_OS
+; signatures).
+FIND_KERNEL:	push	dx	;@0451A
 	push	ds	;@0451B
-	db	0E8h, 52h, 6	; call L04B71	;@0451C
+	db	0E8h, 52h, 6	; call QUERY_KERNEL_RESIDENT	;@0451C
 	push	cs	;@0451F
 	pop	ds	;@04520
-	test	word ptr cs:L04460+2, 1	;@04521
+	test	word ptr cs:KERNEL_STATE+2, 1	;@04521
 	je	@@1	;@04528
 	mov	ax, 0FBA1h	;@0452A
 	call	@@11	;@0452D
 	jb	@@4	;@04530
-@@1:	test	word ptr cs:L04460+2, 2	;@04532
+@@1:	test	word ptr cs:KERNEL_STATE+2, 2	;@04532
 	je	@@2	;@04539
 	mov	dx, 97h	;@0453B
 	call	@@5	;@0453E
 	jb	@@4	;@04541
-@@2:	test	word ptr cs:L04460+2, 2	;@04543
+@@2:	test	word ptr cs:KERNEL_STATE+2, 2	;@04543
 	je	@@3	;@0454A
 	mov	dx, 0A0h	;@0454C
 	call	@@5	;@0454F
 	jb	@@4	;@04552
-@@3:	test	word ptr cs:L04460+2, 1	;@04554
+@@3:	test	word ptr cs:KERNEL_STATE+2, 1	;@04554
 	je	@@4	;@0455B
 	mov	dx, 0A9h	;@0455D
 	call	@@5	;@04560
@@ -136,8 +142,8 @@ L0451A:	push	dx	;@0451A
 	mov	word ptr ds:[4Bh], ax	;@045A1
 	mov	ax, word ptr ds:[0B8h]	;@045A4
 	mov	word ptr ds:[4Dh], ax	;@045A7
-	mov	byte ptr cs:L04460, 0	;@045AA
-	mov	byte ptr cs:L04460+1, 0	;@045B0
+	mov	byte ptr cs:KERNEL_STATE, 0	;@045AA
+	mov	byte ptr cs:KERNEL_STATE+1, 0	;@045B0
 	mov	cx, 0FFFFh	;@045B6
 @@7:	mov	ah, 3Eh	;@045B9
 	int	21h	;@045BB
@@ -174,36 +180,40 @@ L0451A:	push	dx	;@0451A
 	mov	word ptr ds:[4Bh], ax	;@045FF
 	mov	ax, word ptr ds:[0B8h]	;@04602
 	mov	word ptr ds:[4Dh], ax	;@04605
-	mov	byte ptr cs:L04460, 0	;@04608
-	mov	byte ptr cs:L04460+1, 0	;@0460E
+	mov	byte ptr cs:KERNEL_STATE, 0	;@04608
+	mov	byte ptr cs:KERNEL_STATE+1, 0	;@0460E
 	stc	;@04614
 @@14:	pop	di	;@04615
 	pop	es	;@04616
 	pop	bx	;@04617
 	ret	;@04618
-L04619:	push	ds	;@04619
+
+; ENSURE_KERNEL_LOADED: the kernel overlay loaded if it is not yet.
+ENSURE_KERNEL_LOADED:	push	ds	;@04619
 	push	es	;@0461A
 	push	si	;@0461B
 	push	di	;@0461C
 	push	cs	;@0461D
 	pop	ds	;@0461E
-	db	0E8h, 69h, 5	; call L04B8B	;@0461F
+	db	0E8h, 69h, 5	; call FIND_KERNEL_FILE	;@0461F
 	jae	@@1	;@04622
 	pop	di	;@04624
 	pop	si	;@04625
 	pop	es	;@04626
 	pop	ds	;@04627
 	ret	;@04628
-@@1:	db	0E8h, 93h, 4	; call L04ABF	;@04629
+@@1:	db	0E8h, 93h, 4	; call SEEK_KERNEL_IMAGE	;@04629
 	mov	ax, word ptr ds:[8Dh]	;@0462C
-	mov	word ptr cs:L04460+12, ax	;@0462F
+	mov	word ptr cs:KERNEL_STATE+12, ax	;@0462F
 	clc	;@04633
 	pop	di	;@04634
 	pop	si	;@04635
 	pop	es	;@04636
 	pop	ds	;@04637
 	ret	;@04638
-L04639:	push	es	;@04639
+
+; SEEK_READ_HEADER: the kernel file sought to DX:BX and its header read ("seek error").
+SEEK_READ_HEADER:	push	es	;@04639
 	push	ds	;@0463A
 	push	si	;@0463B
 	mov	word ptr ds:[53h], bx	;@0463C
@@ -220,7 +230,7 @@ L04639:	push	es	;@04639
 	db	0EBh, 0Ch	; jmp @@1	;@04655
 	db	90h, 'seek error$'	;@04657
 @@1:	db	0BAh, 0F8h, 1	; mov dx, 1F8h	;@04663
-	db	0EBh, 6Dh	; jmp L046D5	;@04666
+	db	0EBh, 6Dh	; jmp FATAL_MESSAGE	;@04666
 	db	90h	;@04668
 @@2:	mov	cx, 24h	;@04669
 	mov	dx, 67h	;@0466C
@@ -232,7 +242,7 @@ L04639:	push	es	;@04639
 	db	0EBh, 17h	; jmp @@3	;@04677
 	db	90h, 'Failed reading header$'	;@04679
 @@3:	db	0BAh, 1Ah, 2	; mov dx, 21Ah	;@04690
-	db	0EBh, 40h	; jmp L046D5	;@04693
+	db	0EBh, 40h	; jmp FATAL_MESSAGE	;@04693
 	db	90h	;@04695
 @@4:	mov	ax, word ptr ds:[67h]	;@04696
 	cmp	ax, 5A4Dh	;@04699
@@ -242,8 +252,8 @@ L04639:	push	es	;@04639
 	db	0EBh, 1Bh	; jmp @@5	;@046A0
 	db	90h, 'Not an exe file signature$'	;@046A2
 @@5:	db	0BAh, 43h, 2	; mov dx, 243h	;@046BD
-	jmp	L046D5	;@046C0
-@@6:	call	L046DE	;@046C3
+	jmp	FATAL_MESSAGE	;@046C0
+@@6:	call	EXE_IMAGE_SIZE	;@046C3
 	mov	ax, word ptr ds:[7Dh]	;@046C6
 	add	ax, word ptr ds:[8Dh]	;@046C9
 	mov	bx, word ptr ds:[7Bh]	;@046CD
@@ -251,29 +261,33 @@ L04639:	push	es	;@04639
 	pop	ds	;@046D2
 	pop	es	;@046D3
 	ret	;@046D4
-L046D5:	mov	ah, 9	;@046D5
+
+; FATAL_MESSAGE: the "$"-ended message DX printed, and the program ended.
+FATAL_MESSAGE:	mov	ah, 9	;@046D5
 	int	21h	;@046D7
 	mov	ah, 4Ch	;@046D9
 	int	21h	;@046DB
 	hlt	;@046DD
-L046DE:	call	@@4	;@046DE
+
+; EXE_IMAGE_SIZE: the size of the kernel's load image, from its EXE header.
+EXE_IMAGE_SIZE:	call	@@4	;@046DE
 	db	0E8h, 0Bh, 1	; call @@13	;@046E1
 	db	0E8h, 25h, 2	; call @@24	;@046E4
 	ret	;@046E7
 @@1:	mov	bx, word ptr ds:[6Fh]	;@046E8
 	mov	al, 4	;@046EC
-	db	0E8h, 0C9h, 0Ah	; call L051BA	;@046EE
+	db	0E8h, 0C9h, 0Ah	; call SHL_32_BY_AL	;@046EE
 	push	ax	;@046F1
 	push	bx	;@046F2
 	mov	bx, word ptr ds:[6Bh]	;@046F3
 	cmp	word ptr ds:[69h], 0	;@046F7
 	jne	@@2	;@046FC
 	mov	al, 9	;@046FE
-	db	0E8h, 0B7h, 0Ah	; call L051BA	;@04700
+	db	0E8h, 0B7h, 0Ah	; call SHL_32_BY_AL	;@04700
 	jmp	@@3	;@04703
 @@2:	dec	bx	;@04706
 	mov	al, 9	;@04707
-	db	0E8h, 0AEh, 0Ah	; call L051BA	;@04709
+	db	0E8h, 0AEh, 0Ah	; call SHL_32_BY_AL	;@04709
 	add	bx, word ptr ds:[69h]	;@0470C
 	adc	ax, 0	;@04710
 @@3:	pop	dx	;@04713
@@ -289,7 +303,7 @@ L046DE:	call	@@4	;@046DE
 	push	bx	;@04726
 	mov	bx, word ptr ds:[71h]	;@04727
 	mov	al, 4	;@0472B
-	db	0E8h, 8Ah, 0Ah	; call L051BA	;@0472D
+	db	0E8h, 8Ah, 0Ah	; call SHL_32_BY_AL	;@0472D
 	pop	dx	;@04730
 	pop	cx	;@04731
 	add	bx, dx	;@04732
@@ -298,7 +312,7 @@ L046DE:	call	@@4	;@046DE
 	adc	ax, 0	;@04739
 	push	cx	;@0473C
 	mov	cl, 4	;@0473D
-	db	0E8h, 69h, 0Ah	; call L051AB	;@0473F
+	db	0E8h, 69h, 0Ah	; call SHIFT_RIGHT_32	;@0473F
 	pop	cx	;@04742
 	mov	word ptr ds:[8Fh], bx	;@04743
 	add	bx, word ptr ds:[8Bh]	;@04747
@@ -321,9 +335,7 @@ L046DE:	call	@@4	;@046DE
 	mov	es, ax	;@04772
 	mov	ah, 49h	;@04774
 	nosmart
-	nosmart
-	call	far ptr L051EC	;@04776
-	smart
+	call	far ptr DOS_FREE_HOOK	;@04776
 	smart
 	db	73h, 24h	; jae @@9	;@0477B
 	push	cs	;@0477D
@@ -331,12 +343,10 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 1Ah	; jmp @@8	;@0477F
 	db	90h, 'Problem releasing memory$'	;@04781
 @@8:	db	0BAh, 22h, 3	; mov dx, 322h	;@0479B
-	jmp	L046D5	;@0479E
+	jmp	FATAL_MESSAGE	;@0479E
 @@9:	mov	ah, 48h	;@047A1
 	nosmart
-	nosmart
-	call	far ptr L051D2	;@047A3
-	smart
+	call	far ptr DOS_ALLOC_HOOK	;@047A3
 	smart
 	db	73h, 2Fh	; jae @@11	;@047A8
 	push	cs	;@047AA
@@ -344,7 +354,7 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 25h	; jmp @@10	;@047AC
 	db	90h, 'Insufficient memory to load overlay$'	;@047AE
 @@10:	db	0BAh, 4Fh, 3	; mov dx, 34Fh	;@047D3
-	jmp	L046D5	;@047D6
+	jmp	FATAL_MESSAGE	;@047D6
 @@11:	cmp	byte ptr ds:[4Ah], 0	;@047D9
 	je	@@12	;@047DE
 	mov	word ptr ds:[46h], ax	;@047E0
@@ -361,7 +371,7 @@ L046DE:	call	@@4	;@046DE
 	mov	bx, word ptr ds:[6Fh]	;@047F9
 	xor	ax, ax	;@047FD
 	mov	al, 4	;@047FF
-	db	0E8h, 0B6h, 9	; call L051BA	;@04801
+	db	0E8h, 0B6h, 9	; call SHL_32_BY_AL	;@04801
 	pop	dx	;@04804
 	pop	cx	;@04805
 	add	bx, dx	;@04806
@@ -378,15 +388,15 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 1Ch	; jmp @@14	;@0481C
 	db	90h, 'Cannot load kernel overlay$'	;@0481E
 @@14:	db	0BAh, 0BFh, 3	; mov dx, 3BFh	;@0483A
-	jmp	L046D5	;@0483D
+	jmp	FATAL_MESSAGE	;@0483D
 @@15:	mov	ax, word ptr ds:[8Dh]	;@04840
 	mov	ds, ax	;@04843
-	mov	bx, word ptr cs:L04460+60	;@04845
-	mov	ax, word ptr cs:L04460+62	;@0484A
-	mov	word ptr cs:L04460+56, bx	;@0484E
-	mov	word ptr cs:L04460+58, ax	;@04853
-@@16:	mov	bx, word ptr cs:L04460+56	;@04857
-	mov	ax, word ptr cs:L04460+58	;@0485C
+	mov	bx, word ptr cs:KERNEL_STATE+60	;@04845
+	mov	ax, word ptr cs:KERNEL_STATE+62	;@0484A
+	mov	word ptr cs:KERNEL_STATE+56, bx	;@0484E
+	mov	word ptr cs:KERNEL_STATE+58, ax	;@04853
+@@16:	mov	bx, word ptr cs:KERNEL_STATE+56	;@04857
+	mov	ax, word ptr cs:KERNEL_STATE+58	;@0485C
 	push	ax	;@04860
 	push	bx	;@04861
 	mov	bx, 2000h	;@04862
@@ -404,7 +414,7 @@ L046DE:	call	@@4	;@046DE
 	mov	bx, dx	;@04879
 @@18:	xor	cx, cx	;@0487B
 	mov	cx, bx	;@0487D
-	mov	bx, word ptr cs:L04460+149	;@0487F
+	mov	bx, word ptr cs:KERNEL_STATE+149	;@0487F
 	xor	dx, dx	;@04884
 	mov	ah, 3Fh	;@04886
 	int	21h	;@04888
@@ -414,7 +424,7 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 1Ch	; jmp @@19	;@0488E
 	db	90h, 'Cannot read kernel overlay$'	;@04890
 @@19:	db	0BAh, 31h, 4	; mov dx, 431h	;@048AC
-	jmp	L046D5	;@048AF
+	jmp	FATAL_MESSAGE	;@048AF
 @@20:	cmp	ax, cx	;@048B2
 	db	74h, 28h	; je @@22	;@048B4
 	push	cs	;@048B6
@@ -422,7 +432,7 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 1Eh	; jmp @@21	;@048B8
 	db	90h, 'Error reading kernel overlay$'	;@048BA
 @@21:	db	0BAh, 5Bh, 4	; mov dx, 45Bh	;@048D8
-	jmp	L046D5	;@048DB
+	jmp	FATAL_MESSAGE	;@048DB
 @@22:	mov	bx, cx	;@048DE
 	xor	ax, ax	;@048E0
 	push	ax	;@048E2
@@ -430,14 +440,14 @@ L046DE:	call	@@4	;@046DE
 	mov	ax, ds	;@048E4
 	add	ax, 200h	;@048E6
 	mov	ds, ax	;@048E9
-	mov	bx, word ptr cs:L04460+56	;@048EB
-	mov	ax, word ptr cs:L04460+58	;@048F0
+	mov	bx, word ptr cs:KERNEL_STATE+56	;@048EB
+	mov	ax, word ptr cs:KERNEL_STATE+58	;@048F0
 	pop	dx	;@048F4
 	pop	cx	;@048F5
 	sub	bx, dx	;@048F6
 	sbb	ax, cx	;@048F8
-	mov	word ptr cs:L04460+56, bx	;@048FA
-	mov	word ptr cs:L04460+58, ax	;@048FF
+	mov	word ptr cs:KERNEL_STATE+56, bx	;@048FA
+	mov	word ptr cs:KERNEL_STATE+58, ax	;@048FF
 	or	ax, bx	;@04903
 	je	@@23	;@04905
 	jmp	@@16	;@04907
@@ -481,7 +491,7 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 1Fh	; jmp @@28	;@0495B
 	db	90h, 'Error reading relocation data$'	;@0495D
 @@28:	db	0BAh, 0FEh, 4	; mov dx, 4FEh	;@0497C
-	jmp	L046D5	;@0497F
+	jmp	FATAL_MESSAGE	;@0497F
 @@29:	cmp	ax, cx	;@04982
 	db	7Dh, 29h	; jge @@31	;@04984
 	push	cs	;@04986
@@ -489,7 +499,7 @@ L046DE:	call	@@4	;@046DE
 	db	0EBh, 1Fh	; jmp @@30	;@04988
 	db	90h, 'Error reading relocation data$'	;@0498A
 @@30:	db	0BAh, 2Bh, 5	; mov dx, 52Bh	;@049A9
-	jmp	L046D5	;@049AC
+	jmp	FATAL_MESSAGE	;@049AC
 @@31:	shr	cx, 1	;@049AF
 	shr	cx, 1	;@049B1
 	xor	bx, bx	;@049B3
@@ -503,23 +513,25 @@ L046DE:	call	@@4	;@046DE
 	sub	cx, 1	;@049CB
 	jne	@@32	;@049CE
 	jmp	@@25	;@049D0
-L049D3:	push	ds	;@049D3
+
+; LOAD_KERNEL: the kernel file opened and its overlay loaded.
+LOAD_KERNEL:	push	ds	;@049D3
 	push	es	;@049D4
 	push	si	;@049D5
 	push	cs	;@049D6
 	pop	ds	;@049D7
 	cmp	word ptr ds:[95h], -1	;@049D8
 	jne	@@1	;@049DD
-	call	L04B9A	;@049DF
+	call	OPEN_KERNEL	;@049DF
 @@1:	nosmart	;@049E2
-	call	far ptr L04CE0
+	call	far ptr KERNEL_INFO
 	smart
 	mov	si, ax	;@049E7
 	mov	es, dx	;@049E9
 	cmp	byte ptr es:[si+35h], 0	;@049EB
 	jne	@@2	;@049F0
 	call	@@4	;@049F2
-	db	0E8h, 0D9h, 1	; call L04BD1	;@049F5
+	db	0E8h, 0D9h, 1	; call CLOSE_KERNEL	;@049F5
 	jmp	@@3	;@049F8
 @@2:	mov	ax, word ptr ds:[95h]	;@049FB
 	mov	word ptr es:[si+1Bh], ax	;@049FE
@@ -534,20 +546,22 @@ L049D3:	push	ds	;@049D3
 	ret	;@04A1A
 @@4:	mov	bx, word ptr ds:[5Bh]	;@04A1B
 	mov	ax, word ptr ds:[5Dh]	;@04A1F
-	mov	byte ptr cs:L04460+74, 1	;@04A22
-	call	L04639	;@04A28
-	mov	byte ptr cs:L04460+74, 0	;@04A2B
+	mov	byte ptr cs:KERNEL_STATE+74, 1	;@04A22
+	call	SEEK_READ_HEADER	;@04A28
+	mov	byte ptr cs:KERNEL_STATE+74, 0	;@04A2B
 	mov	word ptr ds:[4Fh], bx	;@04A31
 	mov	word ptr ds:[51h], ax	;@04A35
 	mov	word ptr es:[si+13h], bx	;@04A38
 	mov	word ptr es:[si+15h], ax	;@04A3C
-	mov	ax, word ptr cs:L04460+141	;@04A40
+	mov	ax, word ptr cs:KERNEL_STATE+141	;@04A40
 	mov	word ptr es:[si+17h], ax	;@04A44
-	mov	word ptr cs:L04460+14, ax	;@04A48
-	mov	ax, word ptr cs:L04460+143	;@04A4C
+	mov	word ptr cs:KERNEL_STATE+14, ax	;@04A48
+	mov	ax, word ptr cs:KERNEL_STATE+143	;@04A4C
 	mov	word ptr es:[si+19h], ax	;@04A50
 	ret	;@04A54
-L04A55:	mov	dx, 14h	;@04A55
+
+; READ_EXE_HEADER: the kernel's EXE header read and checked ("MZ").
+READ_EXE_HEADER:	mov	dx, 14h	;@04A55
 	mov	cx, 24h	;@04A58
 	mov	bx, word ptr ds:[95h]	;@04A5B
 	mov	ah, 3Fh	;@04A5F
@@ -565,7 +579,7 @@ L04A55:	mov	dx, 14h	;@04A55
 	jmp	@@7	;@04A7D
 @@3:	sub	bx, 20h	;@04A80
 	mov	al, 4	;@04A83
-	db	0E8h, 32h, 7	; call L051BA	;@04A85
+	db	0E8h, 32h, 7	; call SHL_32_BY_AL	;@04A85
 	mov	cx, ax	;@04A88
 	mov	dx, bx	;@04A8A
 	xor	al, al	;@04A8C
@@ -587,16 +601,20 @@ L04A55:	mov	dx, 14h	;@04A55
 	jmp	@@8	;@04AB8
 @@7:	mov	ax, 0FFFFh	;@04ABB
 @@8:	ret	;@04ABE
-L04ABF:	mov	word ptr ds:[8Bh], 0	;@04ABF
+
+; SEEK_KERNEL_IMAGE: the file positioned at the kernel image.
+SEEK_KERNEL_IMAGE:	mov	word ptr ds:[8Bh], 0	;@04ABF
 	mov	bx, word ptr ds:[5Fh]	;@04AC5
 	mov	ax, word ptr ds:[61h]	;@04AC9
-	call	L04639	;@04ACC
+	call	SEEK_READ_HEADER	;@04ACC
 	xor	bx, bx	;@04ACF
 	mov	word ptr ds:[4Bh], bx	;@04AD1
 	mov	word ptr ds:[4Dh], ax	;@04AD5
 	mov	byte ptr ds:[0], 0	;@04AD8
 	ret	;@04ADD
-L04ADE:	push	es	;@04ADE
+
+; PROGRAM_PATH: AX:BX = the program's own path, after its environment.
+PROGRAM_PATH:	push	es	;@04ADE
 	mov	ah, 62h	;@04ADF
 	int	21h	;@04AE1
 	mov	es, bx	;@04AE3
@@ -614,7 +632,9 @@ L04ADE:	push	es	;@04ADE
 	mov	bx, di	;@04B00
 	pop	es	;@04B02
 	ret	;@04B03
-L04B04:	call	L04ADE	;@04B04
+
+; OPEN_OWN_FILE: the program's own file opened and its kernel's header read.
+OPEN_OWN_FILE:	call	PROGRAM_PATH	;@04B04
 	mov	word ptr ds:[91h], bx	;@04B07
 	mov	word ptr ds:[93h], ax	;@04B0B
 	call	@@1	;@04B0E
@@ -633,7 +653,7 @@ L04B04:	call	L04ADE	;@04B04
 	jmp	@@8	;@04B2A
 @@2:	mov	word ptr ds:[95h], ax	;@04B2D
 	mov	bx, ax	;@04B30
-	call	L04A55	;@04B32
+	call	READ_EXE_HEADER	;@04B32
 	cmp	ax, 0FFFFh	;@04B35
 	jne	@@3	;@04B38
 	jmp	@@6	;@04B3A
@@ -656,7 +676,9 @@ L04B04:	call	L04ADE	;@04B04
 @@7:	mov	ax, word ptr ds:[95h]	;@04B6C
 @@8:	pop	es	;@04B6F
 	ret	;@04B70
-L04B71:	push	ax	;@04B71
+
+; QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked (AH=2Bh with CX:DX = "AI?A").
+QUERY_KERNEL_RESIDENT:	push	ax	;@04B71
 	push	bx	;@04B72
 	push	cx	;@04B73
 	push	dx	;@04B74
@@ -672,15 +694,19 @@ L04B71:	push	ax	;@04B71
 	pop	bx	;@04B88
 	pop	ax	;@04B89
 	ret	;@04B8A
-L04B8B:	call	L04B71	;@04B8B
-	call	L04B04	;@04B8E
+
+; FIND_KERNEL_FILE: carry unless the kernel is found in the program's own file.
+FIND_KERNEL_FILE:	call	QUERY_KERNEL_RESIDENT	;@04B8B
+	call	OPEN_OWN_FILE	;@04B8E
 	cmp	ax, 0FFFFh	;@04B91
 	je	@@1	;@04B94
 	clc	;@04B96
 	ret	;@04B97
 @@1:	stc	;@04B98
 	ret	;@04B99
-L04B9A:	mov	bx, word ptr ds:[91h]	;@04B9A
+
+; OPEN_KERNEL: the kernel file opened ("Cannot open kernel").
+OPEN_KERNEL:	mov	bx, word ptr ds:[91h]	;@04B9A
 	mov	ax, word ptr ds:[93h]	;@04B9E
 	push	ds	;@04BA1
 	mov	ds, ax	;@04BA2
@@ -694,11 +720,13 @@ L04B9A:	mov	bx, word ptr ds:[91h]	;@04B9A
 	db	0EBh, 14h	; jmp @@1	;@04BB0
 	db	90h, 'Cannot open kernel$'	;@04BB2
 @@1:	db	0BAh, 53h, 7	; mov dx, 753h	;@04BC6
-	jmp	L046D5	;@04BC9
+	jmp	FATAL_MESSAGE	;@04BC9
 @@2:	pop	ds	;@04BCC
 	mov	word ptr ds:[95h], ax	;@04BCD
 	ret	;@04BD0
-L04BD1:	mov	bx, word ptr ds:[95h]	;@04BD1
+
+; CLOSE_KERNEL: the kernel file closed ("Error closing file").
+CLOSE_KERNEL:	mov	bx, word ptr ds:[95h]	;@04BD1
 	cmp	bx, -1	;@04BD5
 	db	74h, 2Ah	; je @@3	;@04BD8
 	mov	ah, 3Eh	;@04BDA
@@ -709,86 +737,99 @@ L04BD1:	mov	bx, word ptr ds:[95h]	;@04BD1
 	db	0EBh, 14h	; jmp @@1	;@04BE2
 	db	90h, 'Error closing file$'	;@04BE4
 @@1:	db	0BAh, 85h, 7	; mov dx, 785h	;@04BF8
-	jmp	L046D5	;@04BFB
+	jmp	FATAL_MESSAGE	;@04BFB
 @@2:	mov	word ptr ds:[95h], 0FFFFh	;@04BFE
 @@3:	ret	;@04C04
 	db	'VQP', 0FCh, 83h, 0F9h, 0, 7Eh, 12h, 8Ah, 4, '<ar', 6, '<zw', 2	;@04C05
 	db	2Ch, 20h, 88h, 4, 46h, 49h, 0EBh, 0E9h, 'XY^', 0C3h
-L04C24:	push	cs	;@04C24
+
+; ERROR_NO_KERNEL: "OS/x86: Cannot find operating system kernel".
+ERROR_NO_KERNEL:	push	cs	;@04C24
 	pop	ds	;@04C25
 	db	0EBh, 2Dh	; jmp @@1	;@04C26
 	db	90h, 'OS/x86: Cannot find operating system kernel$'	;@04C28
 @@1:	db	0BAh, 0C9h, 7	; mov dx, 7C9h	;@04C55
-	jmp	L046D5	;@04C58
+	jmp	FATAL_MESSAGE	;@04C58
 	db	55h, 8Bh, 0ECh, 8Bh, 46h, 6, 2Eh, 0A3h, 2, 0, 5Dh, 0CBh, 55h, 8Bh	;@04C5B
 	db	0ECh, 8Bh, 46h, 6, 2Eh, 0A3h, 2, 0, 2Eh, 0C6h, 6, 0, 0, 0FFh, 2Eh
 	db	0C6h, 6, 1, 0, 0FFh, 0E8h, 9Ah, 0F8h, 2Eh, 80h, 3Eh, 0, 0, 0, 75h
 	db	5, 0B8h, 1, 0, 0EBh, 3, 0B8h, 0, 0, 5Dh, 0CBh
-L04C92:	cmp	byte ptr cs:L04460, 0	;@04C92
+
+; KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
+KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04C92
 	je	@@1	;@04C98
-	call	L0451A	;@04C9A
-	cmp	byte ptr cs:L04460, 0	;@04C9D
+	call	FIND_KERNEL	;@04C9A
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04C9D
 	je	@@1	;@04CA3
-	call	L04619	;@04CA5
+	call	ENSURE_KERNEL_LOADED	;@04CA5
 	jae	@@1	;@04CA8
 	mov	ax, 0Bh	;@04CAA
 	retf	;@04CAD
-@@1:	cmp	byte ptr cs:L04460+1, 0	;@04CAE
+@@1:	cmp	byte ptr cs:KERNEL_STATE+1, 0	;@04CAE
 	jne	@@2	;@04CB4
 	call	@@3	;@04CB6
 	mov	ax, 0	;@04CB9
 	retf	;@04CBC
-@@2:	call	L049D3	;@04CBD
+@@2:	call	LOAD_KERNEL	;@04CBD
 	call	@@3	;@04CC0
 	mov	ax, 0	;@04CC3
-	jmp	dword ptr cs:L04460+75	;@04CC6
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04CC6
 @@3:	mov	bx, S446	;@04CCB
 	mov	cx, S446	;@04CCE
 	mov	si, 0D72h	;@04CD1
 	mov	di, 0D8Ch	;@04CD4
 	mov	ax, 0FFFFh	;@04CD7
-	call	dword ptr cs:L04460+75	;@04CDA
+	call	dword ptr cs:KERNEL_STATE+75	;@04CDA
 	ret	;@04CDF
-L04CE0:	cmp	byte ptr cs:L04460, 0	;@04CE0
-	je	@@1	;@04CE6
-	call	L0451A	;@04CE8
-	cmp	byte ptr cs:L04460, 0	;@04CEB
-	je	@@1	;@04CF1
-	call	L04619	;@04CF3
-	jae	@@1	;@04CF6
+
+; KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes
+; its request number (AX) to the kernel's entry. KERNEL_INFO is request 19h.
+KERNEL_INFO:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04CE0
+	je	KERNEL_CALL_STUBS_1	;@04CE6
+	call	FIND_KERNEL	;@04CE8
+
+; KERNEL_CALL_STUBS: far entries that load the kernel if need be and call its function n (in AX).
+KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04CEB
+	je	KERNEL_CALL_STUBS_1	;@04CF1
+	call	ENSURE_KERNEL_LOADED	;@04CF3
+	jae	KERNEL_CALL_STUBS_1	;@04CF6
 	xor	dx, dx	;@04CF8
 	xor	ax, ax	;@04CFA
 	retf	;@04CFC
-@@1:	mov	ax, 19h	;@04CFD
-	jmp	dword ptr cs:L04460+75	;@04D00
+KERNEL_CALL_STUBS_1:	mov	ax, 19h	;@04CFD
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04D00
 	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0Ah, 0F8h, 2Eh, 80h, 3Eh	;@04D05
 	db	0, 0, 0, 74h, 8, 0E8h, 0FEh, 0F8h, 73h, 3, 0E8h, 4, 0FFh, 0B8h
 	db	1, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
 	db	0E8h, 0E7h, 0F7h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0DBh, 0F8h
 	db	73h, 3, 0E8h, 0E1h, 0FEh, 0B8h, 2, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-L04D4B:	cmp	byte ptr cs:L04460, 0	;@04D4B
+
+; KERNEL_CALL_03: kernel request 3.
+KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D4B
 	je	@@1	;@04D51
-	call	L0451A	;@04D53
-	cmp	byte ptr cs:L04460, 0	;@04D56
+	call	FIND_KERNEL	;@04D53
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D56
 	je	@@1	;@04D5C
-	call	L04619	;@04D5E
+	call	ENSURE_KERNEL_LOADED	;@04D5E
 	jae	@@1	;@04D61
-	call	L04C24	;@04D63
+	call	ERROR_NO_KERNEL	;@04D63
 @@1:	mov	ax, 3	;@04D66
-	jmp	dword ptr cs:L04460+75	;@04D69
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04D69
 	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0A1h, 0F7h, 2Eh, 80h, 3Eh	;@04D6E
 	db	0, 0, 0, 74h, 8, 0E8h, 95h, 0F8h, 73h, 3, 0E8h, 9Bh, 0FEh, 0B8h
 	db	4, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-L04D91:	cmp	byte ptr cs:L04460, 0	;@04D91
+
+; KERNEL_CALL_05: kernel request 5.
+KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D91
 	je	@@1	;@04D97
-	call	L0451A	;@04D99
-	cmp	byte ptr cs:L04460, 0	;@04D9C
+	call	FIND_KERNEL	;@04D99
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D9C
 	je	@@1	;@04DA2
-	call	L04619	;@04DA4
+	call	ENSURE_KERNEL_LOADED	;@04DA4
 	jae	@@1	;@04DA7
-	call	L04C24	;@04DA9
+	call	ERROR_NO_KERNEL	;@04DA9
 @@1:	mov	ax, 5	;@04DAC
-	jmp	dword ptr cs:L04460+75	;@04DAF
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04DAF
 	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 5Bh, 0F7h, 2Eh, 80h, 3Eh	;@04DB4
 	db	0, 0, 0, 74h, 8, 0E8h, 4Fh, 0F8h, 73h, 3, 0E8h, 55h, 0FEh, 0B8h
 	db	6, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
@@ -812,51 +853,59 @@ L04D91:	cmp	byte ptr cs:L04460, 0	;@04D91
 	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 43h, 0F6h, 2Eh, 80h, 3Eh
 	db	0, 0, 0, 74h, 8, 0E8h, 37h, 0F7h, 73h, 3, 0E8h, 3Dh, 0FDh, 0B8h
 	db	0Fh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-L04EEF:	cmp	byte ptr cs:L04460, 0	;@04EEF
+
+; KERNEL_CALL_10: kernel request 10h.
+KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04EEF
 	je	@@1	;@04EF5
-	call	L0451A	;@04EF7
-	cmp	byte ptr cs:L04460, 0	;@04EFA
+	call	FIND_KERNEL	;@04EF7
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04EFA
 	je	@@1	;@04F00
-	call	L04619	;@04F02
+	call	ENSURE_KERNEL_LOADED	;@04F02
 	jae	@@1	;@04F05
-	call	L04C24	;@04F07
+	call	ERROR_NO_KERNEL	;@04F07
 @@1:	mov	ax, 10h	;@04F0A
-	jmp	dword ptr cs:L04460+75	;@04F0D
-L04F12:	cmp	byte ptr cs:L04460, 0	;@04F12
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04F0D
+
+; KERNEL_CALL_11: kernel request 11h.
+KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F12
 	je	@@1	;@04F18
-	call	L0451A	;@04F1A
-	cmp	byte ptr cs:L04460, 0	;@04F1D
+	call	FIND_KERNEL	;@04F1A
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F1D
 	je	@@1	;@04F23
-	call	L04619	;@04F25
+	call	ENSURE_KERNEL_LOADED	;@04F25
 	jae	@@1	;@04F28
-	call	L04C24	;@04F2A
+	call	ERROR_NO_KERNEL	;@04F2A
 @@1:	mov	ax, 11h	;@04F2D
-	jmp	dword ptr cs:L04460+75	;@04F30
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04F30
 	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0DAh, 0F5h, 2Eh, 80h, 3Eh	;@04F35
 	db	0, 0, 0, 74h, 8, 0E8h, 0CEh, 0F6h, 73h, 3, 0E8h, 0D4h, 0FCh, 0B8h
 	db	12h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
 	db	0E8h, 0B7h, 0F5h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0ABh, 0F6h
 	db	73h, 3, 0E8h, 0B1h, 0FCh, 0B8h, 13h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-L04F7B:	cmp	byte ptr cs:L04460, 0	;@04F7B
+
+; KERNEL_CALL_14: kernel request 14h.
+KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F7B
 	je	@@1	;@04F81
-	call	L0451A	;@04F83
-	cmp	byte ptr cs:L04460, 0	;@04F86
+	call	FIND_KERNEL	;@04F83
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F86
 	je	@@1	;@04F8C
-	call	L04619	;@04F8E
+	call	ENSURE_KERNEL_LOADED	;@04F8E
 	jae	@@1	;@04F91
-	call	L04C24	;@04F93
+	call	ERROR_NO_KERNEL	;@04F93
 @@1:	mov	ax, 14h	;@04F96
-	jmp	dword ptr cs:L04460+75	;@04F99
-L04F9E:	cmp	byte ptr cs:L04460, 0	;@04F9E
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04F99
+
+; KERNEL_CALL_15: kernel request 15h.
+KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F9E
 	je	@@1	;@04FA4
-	call	L0451A	;@04FA6
-	cmp	byte ptr cs:L04460, 0	;@04FA9
+	call	FIND_KERNEL	;@04FA6
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@04FA9
 	je	@@1	;@04FAF
-	call	L04619	;@04FB1
+	call	ENSURE_KERNEL_LOADED	;@04FB1
 	jae	@@1	;@04FB4
-	call	L04C24	;@04FB6
+	call	ERROR_NO_KERNEL	;@04FB6
 @@1:	mov	ax, 15h	;@04FB9
-	jmp	dword ptr cs:L04460+75	;@04FBC
+	jmp	dword ptr cs:KERNEL_STATE+75	;@04FBC
 	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 4Eh, 0F5h, 2Eh, 80h, 3Eh	;@04FC1
 	db	0, 0, 0, 74h, 8, 0E8h, 42h, 0F6h, 73h, 3, 0E8h, 48h, 0FCh, 0B8h
 	db	16h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
@@ -887,27 +936,33 @@ L04F9E:	cmp	byte ptr cs:L04460, 0	;@04F9E
 	db	22h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
 	db	0E8h, 0CDh, 0F3h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0C1h, 0F4h
 	db	73h, 3, 0E8h, 0C7h, 0FAh, 0B8h, 23h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-L05165:	cmp	byte ptr cs:L04460, 0	;@05165
+
+; KERNEL_CALL_24: kernel request 24h.
+KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05165
 	je	@@1	;@0516B
-	call	L0451A	;@0516D
-	cmp	byte ptr cs:L04460, 0	;@05170
+	call	FIND_KERNEL	;@0516D
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@05170
 	je	@@1	;@05176
-	call	L04619	;@05178
+	call	ENSURE_KERNEL_LOADED	;@05178
 	jae	@@1	;@0517B
-	call	L04C24	;@0517D
+	call	ERROR_NO_KERNEL	;@0517D
 @@1:	mov	ax, 24h	;@05180
-	jmp	dword ptr cs:L04460+75	;@05183
-L05188:	cmp	byte ptr cs:L04460, 0	;@05188
+	jmp	dword ptr cs:KERNEL_STATE+75	;@05183
+
+; KERNEL_CALL_25: kernel request 25h.
+KERNEL_CALL_25:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05188
 	je	@@1	;@0518E
-	call	L0451A	;@05190
-	cmp	byte ptr cs:L04460, 0	;@05193
+	call	FIND_KERNEL	;@05190
+	cmp	byte ptr cs:KERNEL_STATE, 0	;@05193
 	je	@@1	;@05199
-	call	L04619	;@0519B
+	call	ENSURE_KERNEL_LOADED	;@0519B
 	jae	@@1	;@0519E
-	call	L04C24	;@051A0
+	call	ERROR_NO_KERNEL	;@051A0
 @@1:	mov	ax, 25h	;@051A3
-	jmp	dword ptr cs:L04460+75	;@051A6
-L051AB:	mov	ch, cl	;@051AB
+	jmp	dword ptr cs:KERNEL_STATE+75	;@051A6
+
+; SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
+SHIFT_RIGHT_32:	mov	ch, cl	;@051AB
 	shr	bx, cl	;@051AD
 	mov	cl, 10h	;@051AF
 	sub	cl, ch	;@051B1
@@ -915,7 +970,9 @@ L051AB:	mov	ch, cl	;@051AB
 	or	bx, ax	;@051B5
 	xor	ax, ax	;@051B7
 	ret	;@051B9
-L051BA:	push	cx	;@051BA
+
+; SHL_32_BY_AL: AX:BX shifted left by AL.
+SHL_32_BY_AL:	push	cx	;@051BA
 	mov	cl, al	;@051BB
 	mov	ch, al	;@051BD
 	mov	ax, bx	;@051BF
@@ -925,18 +982,23 @@ L051BA:	push	cx	;@051BA
 	shr	ax, cl	;@051C7
 	pop	cx	;@051C9
 	ret	;@051CA
-L051CB	db	7 dup (0)	;@051CB
-L051D2:	cmp	word ptr cs:L051CB+5, 0	;@051D2
+
+; DOS_HOOK_STATE: the DOS memory hooks' state (the first allocation answered once).
+DOS_HOOK_STATE	db	7 dup (0)	;@051CB
+
+; DOS_ALLOC_HOOK, DOS_FREE_HOOK: INT 21h allocate and free, the loader's own block answered
+; without DOS.
+DOS_ALLOC_HOOK:	cmp	word ptr cs:DOS_HOOK_STATE+5, 0	;@051D2
 	jne	@@1	;@051D8
 	cmp	bx, 10h	;@051DA
 	jne	@@1	;@051DD
-	inc	word ptr cs:L051CB+5	;@051DF
+	inc	word ptr cs:DOS_HOOK_STATE+5	;@051DF
 	mov	ax, seg S434_START	;@051E4
 	clc	;@051E7
 	retf	;@051E8
 @@1:	int	21h	;@051E9
 	retf	;@051EB
-L051EC:	mov	ax, es	;@051EC
+DOS_FREE_HOOK:	mov	ax, es	;@051EC
 	db	3Dh	;@051EE
 	dw	seg S434_START
 	db	0B4h, 49h	; mov ah, 49h	;@051F1
@@ -948,7 +1010,9 @@ S446	ends
 
 S51F	segment byte public 'CODE'
 	assume	cs:S51F
-L051F9	dw	S6FF	;@051F9
+
+; LOADER_DATA_SEG: the loader's data segment.
+LOADER_DATA_SEG	dw	S6FF	;@051F9
 	dw	DGROUP
 	db	45h, 4Dh, 4Dh, 58h, 58h, 58h, 58h, 30h, 0, 55h, 8Bh, 0ECh, 81h, 0ECh, 2, 1
 	db	1Eh, 2Eh, 8Eh, 1Eh, 9, 0, 56h, 57h, 0F6h, 6, 18h, 0, 1, 74h, 10h, 0F6h
@@ -971,11 +1035,13 @@ L051F9	dw	S6FF	;@051F9
 	db	55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 9, 0, 0F6h, 6, 18h, 0, 4, 74h, 17h
 	db	8Bh, 16h, 12h, 0, 0Bh, 0D2h, 78h, 0Fh, 0B4h, 45h, 0CDh, 67h, 0C7h, 6, 12h, 0
 	db	0FFh, 0FFh, 0C6h, 6, 18h, 0, 0, 1Fh, 5Dh, 0CBh
-L05347:	push	bp	;@05347
+
+; LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
+LOAD_PROGRAM:	push	bp	;@05347
 	mov	bp, sp	;@05348
 	sub	sp, 22h	;@0534A
 	push	ds	;@0534D
-	mov	ds, word ptr cs:L051F9	;@0534E
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@0534E
 	push	si	;@05353
 	push	di	;@05354
 	test	byte ptr ds:[22h], 1	;@05355
@@ -1213,7 +1279,7 @@ L05347:	push	bp	;@05347
 	adc	di, 0	;@056A7
 	and	si, -2	;@056AA
 	cld	;@056AD
-	mov	ds, word ptr cs:L051F9	;@056AE
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@056AE
 	cmp	word ptr ds:[27h], 0	;@056B3
 	db	74h, 6Ah	; je @@27	;@056B8
 	mov	word ptr ds:[2Dh], si	;@056BA

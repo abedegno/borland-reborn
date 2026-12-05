@@ -1,14 +1,17 @@
 	.286p
 	locals
-	public	L042A6
-	public	L04349
+	public	FILL_KERNEL_PARAMS
+	public	KERNEL_REQUEST
 	extrn	S32C_START:byte
 	extrn	S736a_START:byte
 	extrn	_DATA_START:byte
 
 S41D	segment byte public 'CODE'
 	assume	cs:S41D
-L041DC:	mov	si, 814h	;@041DC
+
+; SAVE_REGS_TO_PACKET, LOAD_REGS_FROM_PACKET: the register block at 692h copied to ES:DI,
+; and back.
+SAVE_REGS_TO_PACKET:	mov	si, 814h	;@041DC
 	push	ds	;@041DF
 	mov	ax, seg _DATA_START	;@041E0
 	mov	ds, ax	;@041E3
@@ -40,7 +43,7 @@ L041DC:	mov	si, 814h	;@041DC
 	mov	word ptr es:[di+2Ch], ax	;@0423B
 	pop	ds	;@0423F
 	ret	;@04240
-L04241:	mov	si, 814h	;@04241
+LOAD_REGS_FROM_PACKET:	mov	si, 814h	;@04241
 	push	ds	;@04244
 	mov	ax, seg _DATA_START	;@04245
 	mov	ds, ax	;@04248
@@ -72,7 +75,9 @@ L04241:	mov	si, 814h	;@04241
 	mov	word ptr [si+22h], ax	;@042A1
 	pop	ds	;@042A4
 	ret	;@042A5
-L042A6:	push	ds	;@042A6
+
+; FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
+FILL_KERNEL_PARAMS:	push	ds	;@042A6
 	mov	bx, seg S32C_START	;@042A7
 	mov	es, bx	;@042AA
 	mov	ax, word ptr ds:[9BEh]	;@042AC
@@ -95,7 +100,7 @@ L042A6:	push	ds	;@042A6
 	mov	di, 0Eh	;@042E3
 	push	ds	;@042E6
 	pop	es	;@042E7
-	call	L041DC	;@042E8
+	call	SAVE_REGS_TO_PACKET	;@042E8
 	mov	dx, 10h	;@042EB
 	and	dx, dx	;@042EE
 	je	@@3	;@042F0
@@ -118,7 +123,7 @@ L042A6:	push	ds	;@042A6
 	mov	di, 0Eh	;@0431A
 	push	ds	;@0431D
 	pop	es	;@0431E
-	call	L04241	;@0431F
+	call	LOAD_REGS_FROM_PACKET	;@0431F
 	xor	ax, ax	;@04322
 	pop	ds	;@04324
 	retf	;@04325
@@ -130,13 +135,16 @@ L042A6:	push	ds	;@042A6
 	mov	si, 40h	;@04334
 	rep movsw	;@04337
 	les	di, dword ptr ds:[446h]	;@04339
-	call	L041DC	;@0433D
+	call	SAVE_REGS_TO_PACKET	;@0433D
 	mov	bp, word ptr ds:[442h]	;@04340
 	mov	di, word ptr ds:[446h]	;@04344
 	retf	;@04348
-L04349:	mov	word ptr ds:[446h], di	;@04349
+
+; KERNEL_REQUEST: a request (the packet at ES:DI) made of the protected-mode program, the
+; loader's stack saved for its return.
+KERNEL_REQUEST:	mov	word ptr ds:[446h], di	;@04349
 	mov	word ptr ds:[448h], es	;@0434D
-	call	L04241	;@04351
+	call	LOAD_REGS_FROM_PACKET	;@04351
 	mov	word ptr ds:[440h], sp	;@04354
 	mov	word ptr ds:[442h], bp	;@04358
 	mov	si, sp	;@0435C

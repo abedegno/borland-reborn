@@ -1,14 +1,17 @@
 	.286p
 	locals
-	public	L03F2A
-	public	L03FCD
+	public	FILL_KERNEL_PARAMS
+	public	KERNEL_REQUEST
 	extrn	S2F4_START:byte
 	extrn	S6FEa_START:byte
 	extrn	_DATA_START:byte
 
 S3E6	segment para public 'CODE'
 	assume	cs:S3E6
-L03E60:	mov	si, 692h	;@03E60
+
+; SAVE_REGS_TO_PACKET, LOAD_REGS_FROM_PACKET: the register block at 692h copied to ES:DI,
+; and back.
+SAVE_REGS_TO_PACKET:	mov	si, 692h	;@03E60
 	push	ds	;@03E63
 	mov	ax, seg _DATA_START	;@03E64
 	mov	ds, ax	;@03E67
@@ -40,7 +43,7 @@ L03E60:	mov	si, 692h	;@03E60
 	mov	word ptr es:[di+2Ch], ax	;@03EBF
 	pop	ds	;@03EC3
 	ret	;@03EC4
-L03EC5:	mov	si, 692h	;@03EC5
+LOAD_REGS_FROM_PACKET:	mov	si, 692h	;@03EC5
 	push	ds	;@03EC8
 	mov	ax, seg _DATA_START	;@03EC9
 	mov	ds, ax	;@03ECC
@@ -72,7 +75,9 @@ L03EC5:	mov	si, 692h	;@03EC5
 	mov	word ptr [si+22h], ax	;@03F25
 	pop	ds	;@03F28
 	ret	;@03F29
-L03F2A:	push	ds	;@03F2A
+
+; FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
+FILL_KERNEL_PARAMS:	push	ds	;@03F2A
 	db	0BBh	;@03F2B
 	dw	seg S2F4_START
 	db	8Eh, 0C3h	; mov es, bx	;@03F2E
@@ -96,7 +101,7 @@ L03F2A:	push	ds	;@03F2A
 	mov	di, 12h	;@03F67
 	push	ds	;@03F6A
 	pop	es	;@03F6B
-	call	L03E60	;@03F6C
+	call	SAVE_REGS_TO_PACKET	;@03F6C
 	mov	dx, 10h	;@03F6F
 	and	dx, dx	;@03F72
 	je	@@3	;@03F74
@@ -119,7 +124,7 @@ L03F2A:	push	ds	;@03F2A
 	mov	di, 12h	;@03F9E
 	push	ds	;@03FA1
 	pop	es	;@03FA2
-	call	L03EC5	;@03FA3
+	call	LOAD_REGS_FROM_PACKET	;@03FA3
 	xor	ax, ax	;@03FA6
 	pop	ds	;@03FA8
 	retf	;@03FA9
@@ -131,13 +136,16 @@ L03F2A:	push	ds	;@03F2A
 	mov	si, 44h	;@03FB8
 	rep movsw	;@03FBB
 	les	di, dword ptr ds:[44Ah]	;@03FBD
-	call	L03E60	;@03FC1
+	call	SAVE_REGS_TO_PACKET	;@03FC1
 	mov	bp, word ptr ds:[446h]	;@03FC4
 	mov	di, word ptr ds:[44Ah]	;@03FC8
 	retf	;@03FCC
-L03FCD:	mov	word ptr ds:[44Ah], di	;@03FCD
+
+; KERNEL_REQUEST: a request (the packet at ES:DI) made of the protected-mode program, the
+; loader's stack saved for its return.
+KERNEL_REQUEST:	mov	word ptr ds:[44Ah], di	;@03FCD
 	mov	word ptr ds:[44Ch], es	;@03FD1
-	call	L03EC5	;@03FD5
+	call	LOAD_REGS_FROM_PACKET	;@03FD5
 	mov	word ptr ds:[444h], sp	;@03FD8
 	mov	word ptr ds:[446h], bp	;@03FDC
 	mov	si, sp	;@03FE0
