@@ -6189,11 +6189,34 @@ SET_REAL_VECTOR:	push	ds	;@05D32
 	pop	ax	;@05D40
 	pop	ds	;@05D41
 	ret	;@05D42
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82h, 36h	;@05D43
-	db	82h, 36h, 82h, 36h, 12h, 36h, 12h, 36h, 82h, 36h, 82h, 36h, 82h, 36h, 12h, 36h
-	db	82h, 36h, 82h, 36h, 82h, 36h, 82h, 36h, 12h, 36h, 82h, 36h, 12h, 36h, 18h, 37h
-	db	7Ah, 38h, 0D6h, 38h, 0BEh, 36h, 0E4h, 35h, 0E4h, 35h, 0E4h, 35h, 0E4h, 35h, 0E4h
-	db	35h, 0E4h, 35h, 12h, 36h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@05D43
+	dw	offset L05EC2	;@05D51
+	dw	offset L05EC2	;@05D53
+	dw	offset L05EC2	;@05D55
+	dw	offset L05E52	;@05D57
+	dw	offset L05E52	;@05D59
+	dw	offset L05EC2	;@05D5B
+	dw	offset L05EC2	;@05D5D
+	dw	offset L05EC2	;@05D5F
+	dw	offset L05E52	;@05D61
+	dw	offset L05EC2	;@05D63
+	dw	offset L05EC2	;@05D65
+	dw	offset L05EC2	;@05D67
+	dw	offset L05EC2	;@05D69
+	dw	offset L05E52	;@05D6B
+	dw	offset L05EC2	;@05D6D
+	dw	offset L05E52	;@05D6F
+	dw	offset L05F58	;@05D71
+	dw	offset L060BA	;@05D73
+	dw	offset L06116	;@05D75
+	dw	offset L05EFE	;@05D77
+	dw	offset L05E24	;@05D79
+	dw	offset L05E24	;@05D7B
+	dw	offset L05E24	;@05D7D
+	dw	offset L05E24	;@05D7F
+	dw	offset L05E24	;@05D81
+	dw	offset L05E24	;@05D83
+	dw	offset L05E52	;@05D85
 L05D87:	push	dx	;@05D87
 	push	cx	;@05D88
 	push	bx	;@05D89
@@ -6274,7 +6297,7 @@ L05DE8:	pop	bp	;@05DE8
 L05E21:	pop	ax	;@05E21
 	pop	bp	;@05E22
 	iret	;@05E23
-	db	58h	;@05E24
+L05E24:	pop	ax	;@05E24
 L05E25:	mov	ds, word ptr cs:[1Bh]	;@05E25
 	cmp	byte ptr ds:[54h], 0	;@05E2A
 	jne	L05E4B	;@05E2F
@@ -6290,53 +6313,301 @@ L05E25:	mov	ds, word ptr cs:[1Bh]	;@05E25
 L05E4B:	or	word ptr [bp+10h], 1	;@05E4B
 	pop	ax	;@05E4F
 	jmp	short L05DE8	;@05E50
-	db	57h, 0B0h, 5, 0E8h, 0CBh, 57h, 26h, 0C7h, 45h, 6, 0Dh, 0, 2Eh, 0A0h, 10h, 35h	;@05E52
-	db	26h, 89h, 45h, 8, 8Bh, 46h, 4, 26h, 89h, 45h, 0Ah, 8Bh, 46h, 6, 26h, 89h
-	db	45h, 0Ch, 8Bh, 46h, 8, 26h, 89h, 45h, 0Eh, 8Bh, 46h, 0Ah, 26h, 89h, 45h, 10h
-	db	8Bh, 46h, 10h, 26h, 89h, 45h, 16h, 0E8h, 2Fh, 57h, 26h, 8Bh, 45h, 0Ah, 89h, 46h
-	db	4, 26h, 8Bh, 45h, 0Ch, 89h, 46h, 6, 26h, 8Bh, 45h, 0Eh, 89h, 46h, 8, 26h
-	db	8Bh, 45h, 10h, 89h, 46h, 0Ah, 26h, 8Ah, 45h, 16h, 88h, 46h, 10h, 0E8h, 16h, 58h
-	db	5Fh, 0C3h, 6Ah, 0, 6Ah, 58h, 0E8h, 75h, 40h, 83h, 0C4h, 4, 58h, 0E9h, 63h, 0FFh
-	db	57h, 0B0h, 1, 0E8h, 5Bh, 57h, 26h, 0C7h, 45h, 6, 0Eh, 0, 2Eh, 0A0h, 10h, 35h
-	db	26h, 89h, 45h, 8, 8Bh, 46h, 4, 26h, 89h, 45h, 0Ah, 8Bh, 46h, 6, 26h, 89h
-	db	45h, 0Ch, 8Bh, 46h, 8, 26h, 89h, 45h, 0Eh, 8Bh, 46h, 0Ah, 26h, 89h, 45h, 10h
-	db	8Bh, 46h, 10h, 26h, 89h, 45h, 16h, 0E8h, 0BFh, 56h, 5Fh, 0C3h, 1Eh, 56h, 57h
-	db	0B0h, 1, 0E8h, 1Dh, 57h, 26h, 0C7h, 45h, 6, 1Eh, 0, 2Eh, 0A0h, 10h, 35h, 26h
-	db	89h, 45h, 8, 8Bh, 46h, 10h, 26h, 89h, 45h, 16h, 8Bh, 46h, 4, 26h, 89h, 45h
-	db	0Ah, 8Bh, 5Eh, 6, 26h, 89h, 5Dh, 0Ch, 8Bh, 4Eh, 8, 26h, 89h, 4Dh, 0Eh, 8Bh
-	db	56h, 0Ah, 26h, 89h, 55h, 10h, 0A9h, 2, 0, 74h, 2, 0D1h, 0E1h, 57h, 0E8h, 0D6h
-	db	57h, 8Bh, 0FEh, 8Bh, 76h, 0, 8Eh, 5Eh, 2, 8Bh, 76h, 0, 0E8h, 0A5h, 5Ch, 5Fh
-	db	0E8h, 67h, 56h, 5Fh, 5Eh, 1Fh, 0C3h, 8Ah, 46h, 4, 3Ch, 0, 72h, 0Ah, 3Ch, 1
-	db	77h, 6, 0E8h, 5Ch, 0FFh, 0E9h, 95h, 0, 3Ch, 2, 75h, 0Bh, 33h, 0C9h, 0B9h, 11h
-	db	0, 0E8h, 8Ah, 0, 0E9h, 86h, 0, 3Ch, 3, 75h, 6, 0E8h, 43h, 0FFh, 0EBh, 7Dh
-	db	90h, 3Ch, 7, 72h, 0Ah, 3Ch, 8, 77h, 6, 0E8h, 0C5h, 0FEh, 0EBh, 6Fh, 90h, 3Ch
-	db	9, 75h, 0Bh, 33h, 0C9h, 0B9h, 11h, 0, 0E8h, 0AEh, 0, 0EBh, 60h, 90h, 3Ch, 10h
-	db	75h, 6, 0E8h, 1Ch, 0FFh, 0EBh, 56h, 90h, 3Ch, 12h, 75h, 11h, 33h, 0C9h, 8Bh, 4Eh
-	db	8, 8Bh, 0C1h, 0D1h, 0E1h, 3, 0C8h, 0E8h, 44h, 0, 0EBh, 41h, 90h, 3Ch, 13h, 75h
-	db	6, 0E8h, 0FDh, 0FEh, 0EBh, 37h, 90h, 3Ch, 15h, 75h, 6, 0E8h, 83h, 0FEh, 0EBh
-	db	2Dh, 90h, 3Ch, 17h, 75h, 11h, 33h, 0C9h, 8Bh, 4Eh, 8, 8Bh, 0C1h, 0D1h, 0E1h, 3
-	db	0C8h, 0E8h, 66h, 0, 0EBh, 18h, 90h, 3Ch, 1Ah, 75h, 6, 0E8h, 64h, 0FEh, 0EBh, 0Eh
-	db	90h, 3Ch, 1Bh, 75h, 6, 0E8h, 0CAh, 0FEh, 0EBh, 4, 90h, 0E9h, 27h, 0FEh, 0C3h
-	db	1Eh, 6, 56h, 57h, 8Eh, 5Eh, 2, 8Bh, 76h, 0Ah, 2Eh, 8Eh, 6, 1Fh, 0, 0B0h
-	db	1, 0E8h, 10h, 56h, 57h, 56h, 0E8h, 0, 57h, 8Bh, 0FEh, 5Eh, 0E8h, 0D7h, 5Bh, 5Fh
-	db	26h, 0C7h, 45h, 6, 23h, 0, 2Eh, 0A0h, 10h, 35h, 26h, 89h, 45h, 8, 8Bh, 46h
-	db	4, 26h, 89h, 45h, 0Ah, 8Bh, 5Eh, 6, 26h, 89h, 5Dh, 0Ch, 8Bh, 4Eh, 8, 26h
-	db	89h, 4Dh, 0Eh, 0E8h, 76h, 55h, 5Fh, 5Eh, 7, 1Fh, 0C3h, 0E8h, 1Ch, 5Bh, 51h, 52h
-	db	0BAh, 0A0h, 14h, 0E8h, 88h, 5Ah, 5Ah, 52h, 0BAh, 0CFh, 14h, 0E8h, 80h, 5Ah, 5Ah
-	db	59h, 0B0h, 1, 0B4h, 4Ch, 0E8h, 76h, 6, 1Eh, 6, 56h, 57h, 2Eh, 8Eh, 6, 1Fh
-	db	0, 0B0h, 5, 0E8h, 0AFh, 55h, 0E8h, 0A1h, 56h, 26h, 0C7h, 45h, 6, 23h, 0, 2Eh
-	db	0A0h, 10h, 35h, 26h, 89h, 45h, 8, 8Bh, 46h, 4, 26h, 89h, 45h, 0Ah, 8Bh, 5Eh
-	db	6, 26h, 89h, 5Dh, 0Ch, 8Bh, 4Eh, 8, 26h, 89h, 4Dh, 0Eh, 0E8h, 1Eh, 55h, 57h
-	db	8Eh, 46h, 2, 8Bh, 7Eh, 0Ah, 2Eh, 8Eh, 1Eh, 1Fh, 0, 0E8h, 49h, 5Bh, 2Eh, 8Eh
-	db	6, 1Fh, 0, 5Fh, 0E8h, 13h, 56h, 5Fh, 5Eh, 7, 1Fh, 0C3h, 8Ah, 46h, 4, 3Ch
-	db	1, 72h, 0Ah, 3Ch, 4, 77h, 6, 0E8h, 0FAh, 0FDh, 0EBh, 4Bh, 90h, 3Ch, 11h, 72h
-	db	0Ah, 3Ch, 12h, 77h, 6, 0E8h, 0ECh, 0FDh, 0EBh, 3Dh, 90h, 3Ch, 14h, 75h, 6, 0E8h
-	db	0E2h, 0FDh, 0EBh, 33h, 90h, 3Ch, 22h, 72h, 0Ah, 3Ch, 24h, 77h, 6, 0E8h, 0D4h
-	db	0FDh, 0EBh, 25h, 90h, 3Ch, 30h, 75h, 1Dh, 0E8h, 0BCh, 0FDh, 72h, 15h, 8Bh, 56h
-	db	0Ah, 80h, 0FAh, 0, 74h, 0Dh, 6Ah, 0, 6Ah, 58h, 0E8h, 27h, 3Eh, 83h, 0C4h, 4
-	db	0E9h, 16h, 0FDh, 0EBh, 4, 90h, 0E9h, 10h, 0FDh, 0C3h, 8Bh, 5Eh, 6, 80h, 0FBh
-	db	35h, 75h, 6, 0E9h, 4, 0FDh, 0EBh, 4, 90h, 0E8h, 2Bh, 0FDh, 0C3h, 0, 0, 0
-	db	0, 0, 0, 0, 0
+L05E52:	push	di	;@05E52
+	mov	al, 5	;@05E53
+	call	GET_PACKET	;@05E55
+	mov	word ptr es:[di+6], 0Dh	;@05E58
+	mov	al, byte ptr cs:[3510h]	;@05E5E
+	mov	word ptr es:[di+8], ax	;@05E62
+	mov	ax, word ptr [bp+4]	;@05E66
+	mov	word ptr es:[di+0Ah], ax	;@05E69
+	mov	ax, word ptr [bp+6]	;@05E6D
+	mov	word ptr es:[di+0Ch], ax	;@05E70
+	mov	ax, word ptr [bp+8]	;@05E74
+	mov	word ptr es:[di+0Eh], ax	;@05E77
+	mov	ax, word ptr [bp+0Ah]	;@05E7B
+	mov	word ptr es:[di+10h], ax	;@05E7E
+	mov	ax, word ptr [bp+10h]	;@05E82
+	mov	word ptr es:[di+16h], ax	;@05E85
+	call	SEND_AND_WAIT	;@05E89
+	mov	ax, word ptr es:[di+0Ah]	;@05E8C
+	mov	word ptr [bp+4], ax	;@05E90
+	mov	ax, word ptr es:[di+0Ch]	;@05E93
+	mov	word ptr [bp+6], ax	;@05E97
+	mov	ax, word ptr es:[di+0Eh]	;@05E9A
+	mov	word ptr [bp+8], ax	;@05E9E
+	mov	ax, word ptr es:[di+10h]	;@05EA1
+	mov	word ptr [bp+0Ah], ax	;@05EA5
+	mov	al, byte ptr es:[di+16h]	;@05EA8
+	mov	byte ptr [bp+10h], al	;@05EAC
+	call	RELEASE_PACKET	;@05EAF
+	pop	di	;@05EB2
+	ret	;@05EB3
+L05EB4:	push	0	;@05EB4
+	push	58h	;@05EB6
+	call	SEND_TRACE	;@05EB8
+	add	sp, 4	;@05EBB
+	pop	ax	;@05EBE
+	jmp	near ptr L05E25	;@05EBF
+L05EC2:	push	di	;@05EC2
+	mov	al, 1	;@05EC3
+	call	GET_PACKET	;@05EC5
+	mov	word ptr es:[di+6], 0Eh	;@05EC8
+	mov	al, byte ptr cs:[3510h]	;@05ECE
+	mov	word ptr es:[di+8], ax	;@05ED2
+	mov	ax, word ptr [bp+4]	;@05ED6
+	mov	word ptr es:[di+0Ah], ax	;@05ED9
+	mov	ax, word ptr [bp+6]	;@05EDD
+	mov	word ptr es:[di+0Ch], ax	;@05EE0
+	mov	ax, word ptr [bp+8]	;@05EE4
+	mov	word ptr es:[di+0Eh], ax	;@05EE7
+	mov	ax, word ptr [bp+0Ah]	;@05EEB
+	mov	word ptr es:[di+10h], ax	;@05EEE
+	mov	ax, word ptr [bp+10h]	;@05EF2
+	mov	word ptr es:[di+16h], ax	;@05EF5
+	call	SEND_AND_WAIT	;@05EF9
+	pop	di	;@05EFC
+	ret	;@05EFD
+L05EFE:	push	ds	;@05EFE
+	push	si	;@05EFF
+	push	di	;@05F00
+	mov	al, 1	;@05F01
+	call	GET_PACKET	;@05F03
+	mov	word ptr es:[di+6], 1Eh	;@05F06
+	mov	al, byte ptr cs:[3510h]	;@05F0C
+	mov	word ptr es:[di+8], ax	;@05F10
+	mov	ax, word ptr [bp+10h]	;@05F14
+	mov	word ptr es:[di+16h], ax	;@05F17
+	mov	ax, word ptr [bp+4]	;@05F1B
+	mov	word ptr es:[di+0Ah], ax	;@05F1E
+	mov	bx, word ptr [bp+6]	;@05F22
+	mov	word ptr es:[di+0Ch], bx	;@05F25
+	mov	cx, word ptr [bp+8]	;@05F29
+	mov	word ptr es:[di+0Eh], cx	;@05F2C
+	mov	dx, word ptr [bp+0Ah]	;@05F30
+	mov	word ptr es:[di+10h], dx	;@05F33
+	test	ax, 2	;@05F37
+	je	L05F3E	;@05F3A
+	shl	cx, 1	;@05F3C
+L05F3E:	push	di	;@05F3E
+	call	ATTACH_BUFFER	;@05F3F
+	mov	di, si	;@05F42
+	mov	si, word ptr [bp]	;@05F44
+	mov	ds, word ptr [bp+2]	;@05F47
+	mov	si, word ptr [bp]	;@05F4A
+	call	COPY_BYTES	;@05F4D
+	pop	di	;@05F50
+	call	SEND_AND_WAIT	;@05F51
+	pop	di	;@05F54
+	pop	si	;@05F55
+	pop	ds	;@05F56
+	ret	;@05F57
+L05F58:	mov	al, byte ptr [bp+4]	;@05F58
+	cmp	al, 0	;@05F5B
+	jb	L05F69	;@05F5D
+	cmp	al, 1	;@05F5F
+	ja	L05F69	;@05F61
+	call	L05EC2	;@05F63
+	jmp	near ptr L05FFE	;@05F66
+L05F69:	cmp	al, 2	;@05F69
+	jne	L05F78	;@05F6B
+	xor	cx, cx	;@05F6D
+	mov	cx, 11h	;@05F6F
+	call	L05FFF	;@05F72
+	jmp	near ptr L05FFE	;@05F75
+L05F78:	cmp	al, 3	;@05F78
+	jne	L05F82	;@05F7A
+	call	L05EC2	;@05F7C
+	jmp	short L05FFE	;@05F7F
+	db	90h	;@05F81
+L05F82:	cmp	al, 7	;@05F82
+	jb	L05F90	;@05F84
+	cmp	al, 8	;@05F86
+	ja	L05F90	;@05F88
+	call	L05E52	;@05F8A
+	jmp	short L05FFE	;@05F8D
+	db	90h	;@05F8F
+L05F90:	cmp	al, 9	;@05F90
+	jne	L05F9F	;@05F92
+	xor	cx, cx	;@05F94
+	mov	cx, 11h	;@05F96
+	call	L0604A	;@05F99
+	jmp	short L05FFE	;@05F9C
+	db	90h	;@05F9E
+L05F9F:	cmp	al, 10h	;@05F9F
+	jne	L05FA9	;@05FA1
+	call	L05EC2	;@05FA3
+	jmp	short L05FFE	;@05FA6
+	db	90h	;@05FA8
+L05FA9:	cmp	al, 12h	;@05FA9
+	jne	L05FBE	;@05FAB
+	xor	cx, cx	;@05FAD
+	mov	cx, word ptr [bp+8]	;@05FAF
+	mov	ax, cx	;@05FB2
+	shl	cx, 1	;@05FB4
+	add	cx, ax	;@05FB6
+	call	L05FFF	;@05FB8
+	jmp	short L05FFE	;@05FBB
+	db	90h	;@05FBD
+L05FBE:	cmp	al, 13h	;@05FBE
+	jne	L05FC8	;@05FC0
+	call	L05EC2	;@05FC2
+	jmp	short L05FFE	;@05FC5
+	db	90h	;@05FC7
+L05FC8:	cmp	al, 15h	;@05FC8
+	jne	L05FD2	;@05FCA
+	call	L05E52	;@05FCC
+	jmp	short L05FFE	;@05FCF
+	db	90h	;@05FD1
+L05FD2:	cmp	al, 17h	;@05FD2
+	jne	L05FE7	;@05FD4
+	xor	cx, cx	;@05FD6
+	mov	cx, word ptr [bp+8]	;@05FD8
+	mov	ax, cx	;@05FDB
+	shl	cx, 1	;@05FDD
+	add	cx, ax	;@05FDF
+	call	L0604A	;@05FE1
+	jmp	short L05FFE	;@05FE4
+	db	90h	;@05FE6
+L05FE7:	cmp	al, 1Ah	;@05FE7
+	jne	L05FF1	;@05FE9
+	call	L05E52	;@05FEB
+	jmp	short L05FFE	;@05FEE
+	db	90h	;@05FF0
+L05FF1:	cmp	al, 1Bh	;@05FF1
+	jne	L05FFB	;@05FF3
+	call	L05EC2	;@05FF5
+	jmp	short L05FFE	;@05FF8
+	db	90h	;@05FFA
+L05FFB:	jmp	near ptr L05E25	;@05FFB
+L05FFE:	ret	;@05FFE
+L05FFF:	push	ds	;@05FFF
+	push	es	;@06000
+	push	si	;@06001
+	push	di	;@06002
+	mov	ds, word ptr [bp+2]	;@06003
+	mov	si, word ptr [bp+0Ah]	;@06006
+	mov	es, word ptr cs:[1Fh]	;@06009
+	mov	al, 1	;@0600E
+	call	GET_PACKET	;@06010
+	push	di	;@06013
+	push	si	;@06014
+	call	ATTACH_BUFFER	;@06015
+	mov	di, si	;@06018
+	pop	si	;@0601A
+	call	COPY_BYTES	;@0601B
+	pop	di	;@0601E
+	mov	word ptr es:[di+6], 23h	;@0601F
+	mov	al, byte ptr cs:[3510h]	;@06025
+	mov	word ptr es:[di+8], ax	;@06029
+	mov	ax, word ptr [bp+4]	;@0602D
+	mov	word ptr es:[di+0Ah], ax	;@06030
+	mov	bx, word ptr [bp+6]	;@06034
+	mov	word ptr es:[di+0Ch], bx	;@06037
+	mov	cx, word ptr [bp+8]	;@0603B
+	mov	word ptr es:[di+0Eh], cx	;@0603E
+	call	SEND_AND_WAIT	;@06042
+	pop	di	;@06045
+	pop	si	;@06046
+	pop	es	;@06047
+	pop	ds	;@06048
+	ret	;@06049
+L0604A:	call	RETURN_EMPTY_2	;@0604A
+	push	cx	;@0604D
+	push	dx	;@0604E
+	mov	dx, 14A0h	;@0604F
+	call	PRINT_DOLLAR	;@06052
+	pop	dx	;@06055
+	push	dx	;@06056
+	mov	dx, 14CFh	;@06057
+	call	PRINT_DOLLAR	;@0605A
+	pop	dx	;@0605D
+	pop	cx	;@0605E
+	mov	al, 1	;@0605F
+	mov	ah, 4Ch	;@06061
+	call	DOS_INT21	;@06063
+	push	ds	;@06066
+	push	es	;@06067
+	push	si	;@06068
+	push	di	;@06069
+	mov	es, word ptr cs:[1Fh]	;@0606A
+	mov	al, 5	;@0606F
+	call	GET_PACKET	;@06071
+	call	ATTACH_BUFFER	;@06074
+	mov	word ptr es:[di+6], 23h	;@06077
+	mov	al, byte ptr cs:[3510h]	;@0607D
+	mov	word ptr es:[di+8], ax	;@06081
+	mov	ax, word ptr [bp+4]	;@06085
+	mov	word ptr es:[di+0Ah], ax	;@06088
+	mov	bx, word ptr [bp+6]	;@0608C
+	mov	word ptr es:[di+0Ch], bx	;@0608F
+	mov	cx, word ptr [bp+8]	;@06093
+	mov	word ptr es:[di+0Eh], cx	;@06096
+	call	SEND_AND_WAIT	;@0609A
+	push	di	;@0609D
+	mov	es, word ptr [bp+2]	;@0609E
+	mov	di, word ptr [bp+0Ah]	;@060A1
+	mov	ds, word ptr cs:[1Fh]	;@060A4
+	call	COPY_BYTES	;@060A9
+	mov	es, word ptr cs:[1Fh]	;@060AC
+	pop	di	;@060B1
+	call	RELEASE_PACKET	;@060B2
+	pop	di	;@060B5
+	pop	si	;@060B6
+	pop	es	;@060B7
+	pop	ds	;@060B8
+	ret	;@060B9
+L060BA:	mov	al, byte ptr [bp+4]	;@060BA
+	cmp	al, 1	;@060BD
+	jb	L060CB	;@060BF
+	cmp	al, 4	;@060C1
+	ja	L060CB	;@060C3
+	call	L05EC2	;@060C5
+	jmp	short L06115	;@060C8
+	db	90h	;@060CA
+L060CB:	cmp	al, 11h	;@060CB
+	jb	L060D9	;@060CD
+	cmp	al, 12h	;@060CF
+	ja	L060D9	;@060D1
+	call	L05EC2	;@060D3
+	jmp	short L06115	;@060D6
+	db	90h	;@060D8
+L060D9:	cmp	al, 14h	;@060D9
+	jne	L060E3	;@060DB
+	call	L05EC2	;@060DD
+	jmp	short L06115	;@060E0
+	db	90h	;@060E2
+L060E3:	cmp	al, 22h	;@060E3
+	jb	L060F1	;@060E5
+	cmp	al, 24h	;@060E7
+	ja	L060F1	;@060E9
+	call	L05EC2	;@060EB
+	jmp	short L06115	;@060EE
+	db	90h	;@060F0
+L060F1:	cmp	al, 30h	;@060F1
+	jne	L06112	;@060F3
+	call	L05EB4	;@060F5
+	jb	L0610F	;@060F8
+	mov	dx, word ptr [bp+0Ah]	;@060FA
+	cmp	dl, 0	;@060FD
+	je	L0610F	;@06100
+	push	0	;@06102
+	push	58h	;@06104
+	call	SEND_TRACE	;@06106
+	add	sp, 4	;@06109
+	jmp	near ptr L05E25	;@0610C
+L0610F:	jmp	short L06115	;@0610F
+	db	90h	;@06111
+L06112:	jmp	near ptr L05E25	;@06112
+L06115:	ret	;@06115
+L06116:	mov	bx, word ptr [bp+6]	;@06116
+	cmp	bl, 35h	;@06119
+	jne	L06124	;@0611C
+	jmp	near ptr L05E25	;@0611E
+	db	0EBh, 4, 90h	;@06121
+L06124:	call	L05E52	;@06124
+	ret	;@06127
+	db	0, 0, 0, 0, 0, 0, 0, 0	;@06128
 L06130:	push	bp	;@06130
 	mov	bp, sp	;@06131
 	push	ax	;@06133
@@ -9320,6 +9591,7 @@ L07FA0	equ	$	; (an equate: a label here would end the routine's @@ scope)
 FREE_RESERVED_SELECTORS_1:	call	EXCEPTION_TABLE_INIT	;@08080
 @@1:	call	WAIT_ANSWER	;@08083
 	jmp	@@1	;@08086
+L08088	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	byte ptr es:[64h], 0	;@08088
 	mov	ax, word ptr es:[181h]	;@0808E
 	mov	word ptr es:[7Dh], 0	;@08092
@@ -9567,6 +9839,7 @@ SET_IOPL:	mov	bx, word ptr ds:[TSS_FLAGS]	;@08339
 	or	bx, 3000h	;@08341
 	mov	word ptr ds:[TSS_FLAGS], bx	;@08345
 	ret	;@08349
+L0834A	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	str	ax	;@0834A
 	cmp	ax, word ptr es:[di+0Ah]	;@0834D
 	je	@@1	;@08351
@@ -13191,6 +13464,7 @@ CLEAR_EXCEPTION_OWNER:	push	ds	;@0A918
 	and	word ptr [bp+22h], -2	;@0A99C
 @@5:	pop	ds	;@0A9A0
 	ret	;@0A9A1
+L0A9A2	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	bx, word ptr es:[di+8]	;@0A9A2
 	test	bx, 3	;@0A9A6
 	jne	@@6	;@0A9AA
@@ -13434,24 +13708,102 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	pop	ds	;@0AC85
 	popa	;@0AC86
 	ret	;@0AC87
-	db	0, 0, 0, 0, 0, 0, 0, 0, 89h, 84h, 89h, 84h, 0A8h, 84h, 0F8h, 84h	;@0AC88
-	db	0A8h, 84h, 0F8h, 84h, 89h, 84h, 89h, 84h, 89h, 84h, 89h, 84h, 89h, 84h, 89h, 84h
-	db	8Bh, 5Eh, 1Ch, 32h, 0FFh, 0D1h, 0E3h, 83h, 0FBh, 18h, 7Dh, 5, 2Eh, 0FFh, 0A7h
+	db	0, 0, 0, 0, 0, 0, 0, 0	;@0AC88
+	dw	offset L0ACC9	;@0AC90
+	dw	offset L0ACC9	;@0AC92
+	dw	offset L0ACE8	;@0AC94
+	dw	offset L0AD38	;@0AC96
+	dw	offset L0ACE8	;@0AC98
+	dw	offset L0AD38	;@0AC9A
+	dw	offset L0ACC9	;@0AC9C
+	dw	offset L0ACC9	;@0AC9E
+	dw	offset L0ACC9	;@0ACA0
+	dw	offset L0ACC9	;@0ACA2
+	dw	offset L0ACC9	;@0ACA4
+	dw	offset L0ACC9	;@0ACA6
+	db	8Bh, 5Eh, 1Ch, 32h, 0FFh, 0D1h, 0E3h, 83h, 0FBh, 18h, 7Dh, 5, 2Eh, 0FFh, 0A7h	;@0ACA8
 	db	50h, 84h, 0B8h, 1, 0, 89h, 46h, 1Ch, 8Bh, 46h, 22h, 0Dh, 1, 0, 89h, 46h
-	db	22h, 0C3h, 8Bh, 46h, 1Ch, 81h, 7Eh, 1Ch, 7, 44h, 75h, 11h, 81h, 7Eh, 18h, 0
-	db	40h, 75h, 0Ah, 83h, 66h, 22h, 0FEh, 0C7h, 46h, 1Ch, 0FFh, 44h, 0C3h, 0E8h, 0C2h
-	db	0C6h, 0C3h, 8Bh, 4Eh, 14h, 81h, 0F9h, 0, 10h, 76h, 3, 0E9h, 84h, 0, 0B0h, 5
-	db	0E8h, 2Ah, 9, 0E8h, 1Ch, 0Ah, 0E8h, 34h, 0C6h, 26h, 0C7h, 45h, 6, 4, 0, 26h
-	db	0C7h, 45h, 8, 9, 0, 0E8h, 0ADh, 8, 0E8h, 48h, 0C6h, 0F7h, 46h, 22h, 1, 0
-	db	75h, 1Ch, 1Eh, 6, 57h, 26h, 8Ah, 45h, 4, 0E8h, 0DEh, 9, 33h, 0C9h, 8Bh, 4Eh
-	db	14h, 8Bh, 7Eh, 10h, 1Eh, 6, 1Fh, 7, 0E8h, 0C4h, 0Eh, 5Fh, 7, 1Fh, 0E8h, 91h
-	db	9, 0C3h, 8Bh, 4Eh, 14h, 81h, 0F9h, 0, 10h, 76h, 3, 0EBh, 35h, 90h, 0B0h, 5
-	db	0E8h, 0DAh, 8, 0E8h, 0CCh, 9, 0E8h, 0E4h, 0C5h, 6, 57h, 26h, 8Ah, 45h, 4, 0E8h
-	db	0A8h, 9, 8Bh, 0FEh, 8Bh, 76h, 10h, 0E8h, 95h, 0Eh, 5Fh, 7, 26h, 0C7h, 45h, 6
-	db	4, 0, 26h, 0C7h, 45h, 8, 9, 0, 0E8h, 4Ah, 8, 0E8h, 0E5h, 0C5h, 0E8h, 51h
-	db	9, 0C3h, 6Ah, 0, 6Ah, 3Bh, 0E8h, 0B1h, 0F1h, 83h, 0C4h, 4, 0E8h, 0F8h, 0F1h, 72h
-	db	0Dh, 6Ah, 0, 6Ah, 53h, 0E8h, 0A2h, 0F1h, 83h, 0C4h, 4, 0E9h, 0A1h, 0D4h, 0CCh
-	db	0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	22h, 0C3h
+L0ACC9:	mov	ax, word ptr [bp+1Ch]	;@0ACC9
+	cmp	word ptr [bp+1Ch], 4407h	;@0ACCC
+	jne	L0ACE4	;@0ACD1
+	cmp	word ptr [bp+18h], 4000h	;@0ACD3
+	jne	L0ACE4	;@0ACD8
+	and	word ptr [bp+22h], -2	;@0ACDA
+	mov	word ptr [bp+1Ch], 44FFh	;@0ACDE
+	ret	;@0ACE3
+L0ACE4:	call	PASS_TO_DOS	;@0ACE4
+	ret	;@0ACE7
+L0ACE8:	mov	cx, word ptr [bp+14h]	;@0ACE8
+	cmp	cx, 1000h	;@0ACEB
+	jbe	L0ACF4	;@0ACEF
+	jmp	near ptr L0AD78	;@0ACF1
+L0ACF4:	mov	al, 5	;@0ACF4
+	call	GET_PACKET	;@0ACF6
+	call	ATTACH_BUFFER	;@0ACF9
+	call	FRAME_TO_PACKET	;@0ACFC
+	mov	word ptr es:[di+6], 4	;@0ACFF
+	mov	word ptr es:[di+8], 9	;@0AD05
+	call	SEND_AND_WAIT	;@0AD0B
+	call	PACKET_TO_FRAME	;@0AD0E
+	test	word ptr [bp+22h], 1	;@0AD11
+	jne	L0AD34	;@0AD16
+	push	ds	;@0AD18
+	push	es	;@0AD19
+	push	di	;@0AD1A
+	mov	al, byte ptr es:[di+4]	;@0AD1B
+	call	PACKET_DATA_AREA	;@0AD1F
+	xor	cx, cx	;@0AD22
+	mov	cx, word ptr [bp+14h]	;@0AD24
+	mov	di, word ptr [bp+10h]	;@0AD27
+	push	ds	;@0AD2A
+	push	es	;@0AD2B
+	pop	ds	;@0AD2C
+	pop	es	;@0AD2D
+	call	COPY_BYTES	;@0AD2E
+	pop	di	;@0AD31
+	pop	es	;@0AD32
+	pop	ds	;@0AD33
+L0AD34:	call	RELEASE_PACKET	;@0AD34
+	ret	;@0AD37
+L0AD38:	mov	cx, word ptr [bp+14h]	;@0AD38
+	cmp	cx, 1000h	;@0AD3B
+	jbe	L0AD44	;@0AD3F
+	jmp	short L0AD78	;@0AD41
+	db	90h	;@0AD43
+L0AD44:	mov	al, 5	;@0AD44
+	call	GET_PACKET	;@0AD46
+	call	ATTACH_BUFFER	;@0AD49
+	call	FRAME_TO_PACKET	;@0AD4C
+	push	es	;@0AD4F
+	push	di	;@0AD50
+	mov	al, byte ptr es:[di+4]	;@0AD51
+	call	PACKET_DATA_AREA	;@0AD55
+	mov	di, si	;@0AD58
+	mov	si, word ptr [bp+10h]	;@0AD5A
+	call	COPY_BYTES	;@0AD5D
+	pop	di	;@0AD60
+	pop	es	;@0AD61
+	mov	word ptr es:[di+6], 4	;@0AD62
+	mov	word ptr es:[di+8], 9	;@0AD68
+	call	SEND_AND_WAIT	;@0AD6E
+	call	PACKET_TO_FRAME	;@0AD71
+	call	RELEASE_PACKET	;@0AD74
+	ret	;@0AD77
+L0AD78:	push	0	;@0AD78
+	push	3Bh	;@0AD7A
+	call	SEND_TRACE	;@0AD7C
+	add	sp, 4	;@0AD7F
+	call	TRACE_ENABLED	;@0AD82
+	jb	L0AD94	;@0AD85
+	push	0	;@0AD87
+	push	53h	;@0AD89
+	call	SEND_TRACE	;@0AD8B
+	add	sp, 4	;@0AD8E
+	jmp	near ptr FREE_RESERVED_SELECTORS_4	;@0AD91
+L0AD94:	int	3	;@0AD94
+	ret	;@0AD95
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0AD96
 L0ADA0:	push	bx	;@0ADA0
 	push	cx	;@0ADA1
 	push	ds	;@0ADA2
@@ -13622,10 +13974,31 @@ L0AEC0:	push	di	;@0AEC0
 	db	75h, 5, 0B0h, 5, 0EBh, 3, 90h, 0B0h, 1, 0E8h, 37h, 7, 58h, 26h, 0C7h, 45h
 	db	6, 0Fh, 0, 26h, 89h, 45h, 0Ah, 26h, 89h, 55h, 10h, 8Bh, 5Eh, 4, 26h, 89h
 	db	5Dh, 0Ch, 0E8h, 0B6h, 6, 80h, 0FCh, 0, 75h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 89h, 5Eh
-	db	4, 0E8h, 0B4h, 7, 5Fh, 5Dh, 7, 5Bh, 5Fh, 0CFh, 0B3h, 88h, 0D8h, 88h, 0D8h, 88h
-	db	0B3h, 88h, 0D8h, 88h, 0B3h, 88h, 0B3h, 88h, 0D8h, 88h, 0D8h, 88h, 47h, 87h, 0D8h
-	db	88h, 0B3h, 88h, 0D4h, 87h, 0D8h, 88h, 0D8h, 88h, 0D8h, 88h, 0A8h, 87h, 0A7h, 87h
-	db	5Eh, 87h, 0D8h, 88h, 0D4h, 87h, 0B3h, 88h, 37h, 88h, 37h, 88h
+	db	4, 0E8h, 0B4h, 7, 5Fh, 5Dh, 7, 5Bh, 5Fh, 0CFh
+	dw	offset L0B0F3	;@0AF1A
+	dw	offset L0B118	;@0AF1C
+	dw	offset L0B118	;@0AF1E
+	dw	offset L0B0F3	;@0AF20
+	dw	offset L0B118	;@0AF22
+	dw	offset L0B0F3	;@0AF24
+	dw	offset L0B0F3	;@0AF26
+	dw	offset L0B118	;@0AF28
+	dw	offset L0B118	;@0AF2A
+	dw	offset L0AF87	;@0AF2C
+	dw	offset L0B118	;@0AF2E
+	dw	offset L0B0F3	;@0AF30
+	dw	offset L0B014	;@0AF32
+	dw	offset L0B118	;@0AF34
+	dw	offset L0B118	;@0AF36
+	dw	offset L0B118	;@0AF38
+	dw	offset L0AFE8	;@0AF3A
+	dw	offset L0AFE7	;@0AF3C
+	dw	offset L0AF9E	;@0AF3E
+	dw	offset L0B118	;@0AF40
+	dw	offset L0B014	;@0AF42
+	dw	offset L0B0F3	;@0AF44
+	dw	offset L0B077	;@0AF46
+	dw	offset L0B077	;@0AF48
 L0AF4A:	push	di	;@0AF4A
 	push	bx	;@0AF4B
 	push	es	;@0AF4C
@@ -13657,22 +14030,96 @@ L0AF82:	pop	bp	;@0AF82
 	pop	bx	;@0AF84
 	pop	di	;@0AF85
 	iret	;@0AF86
-	db	2Eh, 8Eh, 6, 1Fh, 0, 1Eh, 57h, 50h, 0B0h, 1, 0E8h, 8Fh, 6, 58h, 0BBh, 40h	;@0AF87
-	db	0, 0E8h, 2Ch, 0, 5Fh, 1Fh, 0C3h, 2Eh, 8Eh, 6, 1Fh, 0, 1Eh, 57h, 50h, 8Bh
-	db	46h, 4, 0C1h, 0E8h, 8, 0F6h, 0E5h, 8Bh, 0D8h, 0D1h, 0E3h, 58h, 50h, 0B0h, 5
-	db	0E8h, 6Ah, 6, 58h, 0E8h, 0Ah, 0, 26h, 8Bh, 45h, 0Ah, 0E8h, 4, 7, 5Fh, 1Fh
-	db	0C3h, 51h, 26h, 0C7h, 45h, 6, 21h, 0, 26h, 0C7h, 45h, 8, 1, 0, 0E8h, 60h
-	db	1, 8Bh, 0CBh, 0E8h, 95h, 1, 26h, 89h, 4Dh, 0Eh, 0E8h, 0D8h, 5, 0E8h, 0C5h, 1
-	db	59h, 0C3h, 57h, 2Eh, 8Eh, 6, 1Fh, 0, 50h, 0B0h, 1, 0E8h, 2Fh, 6, 26h, 0C7h
-	db	45h, 6, 21h, 0, 26h, 0C7h, 45h, 8, 3, 0, 58h, 0E8h, 33h, 1, 26h, 89h
-	db	75h, 12h, 8Bh, 5Eh, 6, 26h, 89h, 5Dh, 14h, 0E8h, 0A9h, 5, 5Fh, 0C3h, 1Eh, 57h
-	db	50h, 52h, 2Eh, 8Eh, 6, 1Bh, 0, 8Bh, 46h, 2, 8Bh, 0D8h, 81h, 0EBh, 0A3h, 0
-	db	89h, 5Eh, 4, 26h, 8Bh, 1Eh, 54h, 19h, 26h, 0A3h, 54h, 19h, 89h, 5Eh, 2, 5Bh
-	db	26h, 8Bh, 16h, 50h, 19h, 26h, 89h, 1Eh, 50h, 19h, 26h, 0Fh, 0, 0Eh, 56h, 19h
-	db	0E8h, 0EDh, 0C6h, 83h, 0Eh, 56h, 1, 2, 2Eh, 8Eh, 6, 1Fh, 0, 0B0h, 5, 0E8h
-	db	0CBh, 5, 26h, 0C7h, 45h, 6, 21h, 0, 26h, 0C7h, 45h, 8, 0, 0, 58h, 0BAh
-	db	3, 0, 0E8h, 0CCh, 0, 0E8h, 4Dh, 5, 0E8h, 0E3h, 0, 0E8h, 54h, 6, 5Fh, 1Fh
-	db	0C3h
+L0AF87:	mov	es, word ptr cs:[1Fh]	;@0AF87
+	push	ds	;@0AF8C
+	push	di	;@0AF8D
+	push	ax	;@0AF8E
+	mov	al, 1	;@0AF8F
+	call	GET_PACKET	;@0AF91
+	pop	ax	;@0AF94
+	mov	bx, 40h	;@0AF95
+	call	L0AFC7	;@0AF98
+	pop	di	;@0AF9B
+	pop	ds	;@0AF9C
+	ret	;@0AF9D
+L0AF9E:	mov	es, word ptr cs:[1Fh]	;@0AF9E
+	push	ds	;@0AFA3
+	push	di	;@0AFA4
+	push	ax	;@0AFA5
+	mov	ax, word ptr [bp+4]	;@0AFA6
+	shr	ax, 8	;@0AFA9
+	mul	ch	;@0AFAC
+	mov	bx, ax	;@0AFAE
+	shl	bx, 1	;@0AFB0
+	pop	ax	;@0AFB2
+	push	ax	;@0AFB3
+	mov	al, 5	;@0AFB4
+	call	GET_PACKET	;@0AFB6
+	pop	ax	;@0AFB9
+	call	L0AFC7	;@0AFBA
+	mov	ax, word ptr es:[di+0Ah]	;@0AFBD
+	call	RELEASE_PACKET	;@0AFC1
+	pop	di	;@0AFC4
+	pop	ds	;@0AFC5
+	ret	;@0AFC6
+L0AFC7:	push	cx	;@0AFC7
+	mov	word ptr es:[di+6], 21h	;@0AFC8
+	mov	word ptr es:[di+8], 1	;@0AFCE
+	call	L0B137	;@0AFD4
+	mov	cx, bx	;@0AFD7
+	call	L0B171	;@0AFD9
+	mov	word ptr es:[di+0Eh], cx	;@0AFDC
+	call	SEND_AND_WAIT	;@0AFE0
+	call	L0B1AB	;@0AFE3
+	pop	cx	;@0AFE6
+L0AFE7:	ret	;@0AFE7
+L0AFE8:	push	di	;@0AFE8
+	mov	es, word ptr cs:[1Fh]	;@0AFE9
+	push	ax	;@0AFEE
+	mov	al, 1	;@0AFEF
+	call	GET_PACKET	;@0AFF1
+	mov	word ptr es:[di+6], 21h	;@0AFF4
+	mov	word ptr es:[di+8], 3	;@0AFFA
+	pop	ax	;@0B000
+	call	L0B137	;@0B001
+	mov	word ptr es:[di+12h], si	;@0B004
+	mov	bx, word ptr [bp+6]	;@0B008
+	mov	word ptr es:[di+14h], bx	;@0B00B
+	call	SEND_AND_WAIT	;@0B00F
+	pop	di	;@0B012
+	ret	;@0B013
+L0B014:	push	ds	;@0B014
+	push	di	;@0B015
+	push	ax	;@0B016
+	push	dx	;@0B017
+	mov	es, word ptr cs:[1Bh]	;@0B018
+	mov	ax, word ptr [bp+2]	;@0B01D
+	mov	bx, ax	;@0B020
+	sub	bx, 0A3h	;@0B022
+	mov	word ptr [bp+4], bx	;@0B026
+	mov	bx, word ptr es:[1954h]	;@0B029
+	mov	word ptr es:[1954h], ax	;@0B02E
+	mov	word ptr [bp+2], bx	;@0B032
+	pop	bx	;@0B035
+	mov	dx, word ptr es:[1950h]	;@0B036
+	mov	word ptr es:[1950h], bx	;@0B03B
+	str	word ptr es:[1956h]	;@0B040
+	call	TASK_DATA	;@0B046
+	or	word ptr ds:[156h], 2	;@0B049
+	mov	es, word ptr cs:[1Fh]	;@0B04E
+	mov	al, 5	;@0B053
+	call	GET_PACKET	;@0B055
+	mov	word ptr es:[di+6], 21h	;@0B058
+	mov	word ptr es:[di+8], 0	;@0B05E
+	pop	ax	;@0B064
+	mov	dx, 3	;@0B065
+	call	L0B137	;@0B068
+	call	SEND_AND_WAIT	;@0B06B
+	call	L0B154	;@0B06E
+	call	RELEASE_PACKET	;@0B071
+	pop	di	;@0B074
+	pop	ds	;@0B075
+	ret	;@0B076
 L0B077:	push	ds	;@0B077
 	push	di	;@0B078
 	pusha	;@0B079
@@ -13726,6 +14173,7 @@ L0B0D4	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	di	;@0B0F1
 	iret	;@0B0F2
 L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0B0F3
 	push	ax	;@0B0F8
 	mov	al, 5	;@0B0F9
@@ -13739,6 +14187,7 @@ L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	@@4	;@0B111
 	call	RELEASE_PACKET	;@0B114
 	ret	;@0B117
+L0B118	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0B118
 	push	ax	;@0B11D
 	mov	al, 1	;@0B11E
@@ -13751,6 +14200,7 @@ L0B0F3	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	call	SEND_AND_WAIT	;@0B133
 	ret	;@0B136
 L0B137	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L0B137	equ	$	; (an equate: a label here would end the routine's @@ scope)
 @@3:	push	bx	;@0B137
 	mov	word ptr es:[di+0Ah], ax	;@0B138
 	mov	word ptr es:[di+0Eh], cx	;@0B13C
@@ -13762,6 +14212,7 @@ L0B137	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	bx	;@0B152
 	ret	;@0B153
 L0B154	equ	$	; (an equate: a label here would end the routine's @@ scope)
+L0B154	equ	$	; (an equate: a label here would end the routine's @@ scope)
 @@4:	push	bx	;@0B154
 	mov	bl, byte ptr es:[di+16h]	;@0B155
 	mov	byte ptr [bp+0Ch], bl	;@0B159
@@ -13772,6 +14223,7 @@ L0B154	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	dx, word ptr es:[di+10h]	;@0B16B
 	pop	bx	;@0B16F
 	ret	;@0B170
+L0B171	equ	$	; (an equate: a label here would end the routine's @@ scope)
 L0B171	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	push	ds	;@0B171
 	pusha	;@0B172
@@ -13811,14 +14263,36 @@ L0B189	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	pop	ds	;@0B1A8
 	pop	bx	;@0B1A9
 	ret	;@0B1AA
+L0B1AB	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	push	cx	;@0B1AB
 	pop	cx	;@0B1AC
 	ret	;@0B1AD
 L0B1AE:	iret	;@0B1AE
-	db	0, 4Dh, 8Ah, 4Dh, 8Ah, 0ADh, 8Ah, 9Dh, 8Bh, 4Dh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh	;@0B1AF
-	db	8Ah, 4Dh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh
-	db	8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 3Bh, 8Ah, 4Dh, 8Ah, 4Dh, 8Ah, 4Dh
-	db	8Ah
+	db	0	;@0B1AF
+	dw	offset L0B28D	;@0B1B0
+	dw	offset L0B28D	;@0B1B2
+	dw	offset L0B2ED	;@0B1B4
+	dw	offset L0B3DD	;@0B1B6
+	dw	offset L0B28D	;@0B1B8
+	dw	offset L0B27B	;@0B1BA
+	dw	offset L0B27B	;@0B1BC
+	dw	offset L0B27B	;@0B1BE
+	dw	offset L0B28D	;@0B1C0
+	dw	offset L0B27B	;@0B1C2
+	dw	offset L0B27B	;@0B1C4
+	dw	offset L0B27B	;@0B1C6
+	dw	offset L0B27B	;@0B1C8
+	dw	offset L0B27B	;@0B1CA
+	dw	offset L0B27B	;@0B1CC
+	dw	offset L0B27B	;@0B1CE
+	dw	offset L0B27B	;@0B1D0
+	dw	offset L0B27B	;@0B1D2
+	dw	offset L0B27B	;@0B1D4
+	dw	offset L0B27B	;@0B1D6
+	dw	offset L0B27B	;@0B1D8
+	dw	offset L0B28D	;@0B1DA
+	dw	offset L0B28D	;@0B1DC
+	dw	offset L0B28D	;@0B1DE
 L0B1E0:	pushf	;@0B1E0
 	push	es	;@0B1E1
 	push	0	;@0B1E2
@@ -13911,33 +14385,186 @@ L0B27B:	shr	bx, 1	;@0B27B
 	add	sp, 6	;@0B285
 	or	word ptr [bp+22h], 1	;@0B288
 	ret	;@0B28C
-	db	0B0h, 5, 0E8h, 91h, 3, 0B9h, 1, 0, 0E8h, 80h, 4, 0E8h, 4, 0, 0E8h, 2Ah	;@0B28D
-	db	4, 0C3h, 0E8h, 91h, 0C0h, 26h, 0C7h, 45h, 6, 26h, 0, 8Bh, 46h, 28h, 26h, 89h
-	db	45h, 16h, 0E8h, 9, 3, 26h, 8Bh, 45h, 16h, 89h, 46h, 22h, 0E8h, 9Dh, 0C0h, 0C3h
-	db	6, 57h, 53h, 8Bh, 0D8h, 0B0h, 5, 0E8h, 5Ch, 3, 26h, 0C7h, 45h, 6, 29h, 0
-	db	26h, 89h, 5Dh, 0Ah, 0E8h, 0E7h, 2, 26h, 8Bh, 5Dh, 0Ah, 26h, 8Bh, 45h, 0Ch, 0E8h
-	db	0E9h, 3, 80h, 0FBh, 0FFh, 75h, 4, 0F9h, 0EBh, 2, 90h, 0F8h, 5Bh, 5Fh, 7, 0C3h
-	db	6, 1Eh, 8Bh, 5Eh, 18h, 53h, 8Bh, 46h, 10h, 80h, 0FAh, 2, 73h, 6, 0B8h, 0
-	db	2, 0EBh, 11h, 90h, 0E8h, 0B9h, 0FFh, 73h, 0Bh, 83h, 4Eh, 22h, 1, 0C6h, 46h, 1Dh
-	db	1, 0E9h, 0C5h, 0, 8Bh, 0C8h, 0B8h, 0, 10h, 0F7h, 0F1h, 8Bh, 5Eh, 1Ch, 32h, 0FFh
-	db	50h, 53h, 0B0h, 5, 0E8h, 0FFh, 2, 8Bh, 0C3h, 0F7h, 0E1h, 51h, 83h, 0FAh, 0, 74h
-	db	6, 0B9h, 0, 10h, 0EBh, 0Bh, 90h, 3Dh, 0, 10h, 76h, 3, 0B8h, 0, 10h, 8Bh
-	db	0C8h, 0E8h, 0D7h, 3, 59h, 5Bh, 58h, 8Bh, 56h, 14h, 83h, 0FBh, 0, 75h, 3, 0EBh
-	db	75h, 90h, 26h, 0C6h, 45h, 1, 5, 26h, 0C7h, 45h, 6, 26h, 0, 50h, 3Bh, 0C3h
-	db	76h, 2, 8Bh, 0C3h, 0B4h, 2, 26h, 89h, 45h, 0Ah, 26h, 89h, 55h, 0Eh, 2, 0D0h
-	db	8Bh, 46h, 10h, 26h, 89h, 45h, 10h, 0E8h, 44h, 2, 58h, 26h, 0F7h, 45h, 16h, 1
-	db	0, 74h, 16h, 0E8h, 45h, 3, 83h, 4Eh, 22h, 1, 8Ah, 46h, 1Ch, 2Ah, 0C3h, 26h
-	db	8Ah, 65h, 0Bh, 89h, 46h, 1Ch, 0EBh, 41h, 90h, 50h, 3Bh, 0C3h, 76h, 2, 8Bh, 0C3h
-	db	2Bh, 0D8h, 57h, 52h, 51h, 1Eh, 6, 8Bh, 7Eh, 18h, 2Eh, 8Eh, 1Eh, 1Fh, 0, 8Eh
-	db	46h, 20h, 0F7h, 0E1h, 33h, 0C9h, 8Bh, 0C8h, 0E8h, 3Dh, 8, 89h, 7Eh, 18h, 7, 1Fh
-	db	59h, 5Ah, 5Fh, 58h, 0EBh, 84h, 83h, 66h, 22h, 0FEh, 8Bh, 46h, 1Ch, 26h, 8Bh, 5Dh
-	db	0Ah, 8Ah, 0E7h, 89h, 46h, 1Ch, 0E8h, 0F2h, 2, 5Bh, 89h, 5Eh, 18h, 1Fh, 7, 0C3h
-	db	6, 1Eh, 83h, 7Eh, 1Ch, 8, 76h, 1Dh, 6Ah, 0, 6Ah, 2Fh, 0E8h, 44h, 0EBh, 83h
-	db	0C4h, 4, 0E8h, 8Bh, 0EBh, 72h, 0Dh, 6Ah, 0, 6Ah, 53h, 0E8h, 35h, 0EBh, 83h, 0C4h
-	db	4, 0E9h, 34h, 0CEh, 0CCh, 0B0h, 5, 0E8h, 1Ch, 2, 0B9h, 0, 10h, 0E8h, 0Bh, 3
-	db	6, 57h, 8Bh, 0FEh, 33h, 0C9h, 8Bh, 4Eh, 1Ch, 32h, 0EDh, 0C1h, 0E1h, 9, 8Eh, 5Eh
-	db	20h, 8Bh, 76h, 18h, 0E8h, 0D1h, 7, 5Fh, 7, 0E8h, 76h, 0FEh, 0E8h, 9Ch, 2, 1Fh
-	db	7, 0C3h
+L0B28D:	mov	al, 5	;@0B28D
+	call	GET_PACKET	;@0B28F
+	mov	cx, 1	;@0B292
+	call	ATTACH_BUFFER	;@0B295
+	call	L0B29F	;@0B298
+	call	RELEASE_PACKET	;@0B29B
+	ret	;@0B29E
+L0B29F:	call	FRAME_TO_PACKET	;@0B29F
+	mov	word ptr es:[di+6], 26h	;@0B2A2
+	mov	ax, word ptr [bp+28h]	;@0B2A8
+	mov	word ptr es:[di+16h], ax	;@0B2AB
+	call	SEND_AND_WAIT	;@0B2AF
+	mov	ax, word ptr es:[di+16h]	;@0B2B2
+	mov	word ptr [bp+22h], ax	;@0B2B6
+	call	PACKET_TO_FRAME	;@0B2B9
+	ret	;@0B2BC
+L0B2BD:	push	es	;@0B2BD
+	push	di	;@0B2BE
+	push	bx	;@0B2BF
+	mov	bx, ax	;@0B2C0
+	mov	al, 5	;@0B2C2
+	call	GET_PACKET	;@0B2C4
+	mov	word ptr es:[di+6], 29h	;@0B2C7
+	mov	word ptr es:[di+0Ah], bx	;@0B2CD
+	call	SEND_AND_WAIT	;@0B2D1
+	mov	bx, word ptr es:[di+0Ah]	;@0B2D4
+	mov	ax, word ptr es:[di+0Ch]	;@0B2D8
+	call	RELEASE_PACKET	;@0B2DC
+	cmp	bl, -1	;@0B2DF
+	jne	L0B2E8	;@0B2E2
+	stc	;@0B2E4
+	jmp	short L0B2E9	;@0B2E5
+	db	90h	;@0B2E7
+L0B2E8:	clc	;@0B2E8
+L0B2E9:	pop	bx	;@0B2E9
+	pop	di	;@0B2EA
+	pop	es	;@0B2EB
+	ret	;@0B2EC
+L0B2ED:	push	es	;@0B2ED
+	push	ds	;@0B2EE
+	mov	bx, word ptr [bp+18h]	;@0B2EF
+	push	bx	;@0B2F2
+	mov	ax, word ptr [bp+10h]	;@0B2F3
+	cmp	dl, 2	;@0B2F6
+	jae	L0B301	;@0B2F9
+	mov	ax, 200h	;@0B2FB
+	jmp	short L0B311	;@0B2FE
+	db	90h	;@0B300
+L0B301:	call	L0B2BD	;@0B301
+	jae	L0B311	;@0B304
+	or	word ptr [bp+22h], 1	;@0B306
+	mov	byte ptr [bp+1Dh], 1	;@0B30A
+	jmp	near ptr L0B3D6	;@0B30E
+L0B311:	mov	cx, ax	;@0B311
+	mov	ax, 1000h	;@0B313
+	div	cx	;@0B316
+	mov	bx, word ptr [bp+1Ch]	;@0B318
+	xor	bh, bh	;@0B31B
+	push	ax	;@0B31D
+	push	bx	;@0B31E
+	mov	al, 5	;@0B31F
+	call	GET_PACKET	;@0B321
+	mov	ax, bx	;@0B324
+	mul	cx	;@0B326
+	push	cx	;@0B328
+	cmp	dx, 0	;@0B329
+	je	L0B334	;@0B32C
+	mov	cx, 1000h	;@0B32E
+	jmp	short L0B33E	;@0B331
+	db	90h	;@0B333
+L0B334:	cmp	ax, 1000h	;@0B334
+	jbe	L0B33C	;@0B337
+	mov	ax, 1000h	;@0B339
+L0B33C:	mov	cx, ax	;@0B33C
+L0B33E:	call	ATTACH_BUFFER	;@0B33E
+	pop	cx	;@0B341
+	pop	bx	;@0B342
+	pop	ax	;@0B343
+	mov	dx, word ptr [bp+14h]	;@0B344
+L0B347:	cmp	bx, 0	;@0B347
+	jne	L0B34F	;@0B34A
+	jmp	short L0B3C3	;@0B34C
+	db	90h	;@0B34E
+L0B34F:	mov	byte ptr es:[di+1], 5	;@0B34F
+	mov	word ptr es:[di+6], 26h	;@0B354
+	push	ax	;@0B35A
+	cmp	ax, bx	;@0B35B
+	jbe	L0B361	;@0B35D
+	mov	ax, bx	;@0B35F
+L0B361:	mov	ah, 2	;@0B361
+	mov	word ptr es:[di+0Ah], ax	;@0B363
+	mov	word ptr es:[di+0Eh], dx	;@0B367
+	add	dl, al	;@0B36B
+	mov	ax, word ptr [bp+10h]	;@0B36D
+	mov	word ptr es:[di+10h], ax	;@0B370
+	call	SEND_AND_WAIT	;@0B374
+	pop	ax	;@0B377
+	test	word ptr es:[di+16h], 1	;@0B378
+	je	L0B396	;@0B37E
+	call	RELEASE_PACKET	;@0B380
+	or	word ptr [bp+22h], 1	;@0B383
+	mov	al, byte ptr [bp+1Ch]	;@0B387
+	sub	al, bl	;@0B38A
+	mov	ah, byte ptr es:[di+0Bh]	;@0B38C
+	mov	word ptr [bp+1Ch], ax	;@0B390
+	jmp	short L0B3D6	;@0B393
+	db	90h	;@0B395
+L0B396:	push	ax	;@0B396
+	cmp	ax, bx	;@0B397
+	jbe	L0B39D	;@0B399
+	mov	ax, bx	;@0B39B
+L0B39D:	sub	bx, ax	;@0B39D
+	push	di	;@0B39F
+	push	dx	;@0B3A0
+	push	cx	;@0B3A1
+	push	ds	;@0B3A2
+	push	es	;@0B3A3
+	mov	di, word ptr [bp+18h]	;@0B3A4
+	mov	ds, word ptr cs:[1Fh]	;@0B3A7
+	mov	es, word ptr [bp+20h]	;@0B3AC
+	mul	cx	;@0B3AF
+	xor	cx, cx	;@0B3B1
+	mov	cx, ax	;@0B3B3
+	call	COPY_BYTES	;@0B3B5
+	mov	word ptr [bp+18h], di	;@0B3B8
+	pop	es	;@0B3BB
+	pop	ds	;@0B3BC
+	pop	cx	;@0B3BD
+	pop	dx	;@0B3BE
+	pop	di	;@0B3BF
+	pop	ax	;@0B3C0
+	jmp	short L0B347	;@0B3C1
+L0B3C3:	and	word ptr [bp+22h], -2	;@0B3C3
+	mov	ax, word ptr [bp+1Ch]	;@0B3C7
+	mov	bx, word ptr es:[di+0Ah]	;@0B3CA
+	mov	ah, bh	;@0B3CE
+	mov	word ptr [bp+1Ch], ax	;@0B3D0
+	call	RELEASE_PACKET	;@0B3D3
+L0B3D6:	pop	bx	;@0B3D6
+	mov	word ptr [bp+18h], bx	;@0B3D7
+	pop	ds	;@0B3DA
+	pop	es	;@0B3DB
+	ret	;@0B3DC
+L0B3DD:	push	es	;@0B3DD
+	push	ds	;@0B3DE
+	cmp	word ptr [bp+1Ch], 8	;@0B3DF
+	jbe	L0B402	;@0B3E3
+	push	0	;@0B3E5
+	push	2Fh	;@0B3E7
+	call	SEND_TRACE	;@0B3E9
+	add	sp, 4	;@0B3EC
+	call	TRACE_ENABLED	;@0B3EF
+	jb	L0B401	;@0B3F2
+	push	0	;@0B3F4
+	push	53h	;@0B3F6
+	call	SEND_TRACE	;@0B3F8
+	add	sp, 4	;@0B3FB
+	jmp	near ptr FREE_RESERVED_SELECTORS_4	;@0B3FE
+L0B401:	int	3	;@0B401
+L0B402:	mov	al, 5	;@0B402
+	call	GET_PACKET	;@0B404
+	mov	cx, 1000h	;@0B407
+	call	ATTACH_BUFFER	;@0B40A
+	push	es	;@0B40D
+	push	di	;@0B40E
+	mov	di, si	;@0B40F
+	xor	cx, cx	;@0B411
+	mov	cx, word ptr [bp+1Ch]	;@0B413
+	xor	ch, ch	;@0B416
+	shl	cx, 9	;@0B418
+	mov	ds, word ptr [bp+20h]	;@0B41B
+	mov	si, word ptr [bp+18h]	;@0B41E
+	call	COPY_BYTES	;@0B421
+	pop	di	;@0B424
+	pop	es	;@0B425
+	call	L0B29F	;@0B426
+	call	RELEASE_PACKET	;@0B429
+	pop	ds	;@0B42C
+	pop	es	;@0B42D
+	ret	;@0B42E
 L0B42F:	push	dx	;@0B42F
 	mov	dx, 1A20h	;@0B430
 	call	PRINT_DOLLAR	;@0B433
@@ -13949,11 +14576,38 @@ L0B42F:	push	dx	;@0B42F
 	add	byte ptr [bx+si], al	;@0B43E
 	mov	di, 148Ch	;@0B440
 	lea	di, [bx-2574h]	;@0B443
-	db	8Ch, 0BFh, 8Ch	;@0B447
-	db	0DBh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 42h, 8Dh, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh	;@0B44A
-	db	8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch
-	db	0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 48h, 58h, 0BFh
-	db	8Ch, 0Ah, 5Bh, 1Fh, 8Dh, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 0BFh, 8Ch, 62h, 81h
+	db	8Ch	;@0B447
+	dw	offset L0B4FF	;@0B448
+	dw	offset L0B51B	;@0B44A
+	dw	offset L0B4FF	;@0B44C
+	dw	offset L0B4FF	;@0B44E
+	dw	offset L0B582	;@0B450
+	dw	offset L0B4FF	;@0B452
+	dw	offset L0B4FF	;@0B454
+	dw	offset L0B4FF	;@0B456
+	dw	offset L0B4FF	;@0B458
+	dw	offset L0B4FF	;@0B45A
+	dw	offset L0B4FF	;@0B45C
+	dw	offset L0B4FF	;@0B45E
+	dw	offset L0B4FF	;@0B460
+	dw	offset L0B4FF	;@0B462
+	dw	offset L0B4FF	;@0B464
+	dw	offset L0B4FF	;@0B466
+	dw	offset L0B4FF	;@0B468
+	dw	offset L0B4FF	;@0B46A
+	dw	offset L0B4FF	;@0B46C
+	dw	offset L0B4FF	;@0B46E
+	dw	offset L0B4FF	;@0B470
+	dw	offset L0B4FF	;@0B472
+	dw	offset L08088	;@0B474
+	dw	offset L0B4FF	;@0B476
+	dw	offset L0834A	;@0B478
+	dw	offset L0B55F	;@0B47A
+	dw	offset L0B4FF	;@0B47C
+	dw	offset L0B4FF	;@0B47E
+	dw	offset L0B4FF	;@0B480
+	dw	offset L0B4FF	;@0B482
+	dw	offset L0A9A2	;@0B484
 
 ; WAIT_ANSWER: the base's answers taken until the one waited for comes (17h traced on an error).
 WAIT_ANSWER:	call	@@1	;@0B486
@@ -14011,6 +14665,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 	pop	ds	;@0B4FC
 	pop	es	;@0B4FD
 	ret	;@0B4FE
+L0B4FF	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+2]	;@0B4FF
 	shr	bx, 1	;@0B503
 	push	bx	;@0B505
@@ -14022,6 +14677,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 	mov	word ptr es:[di+6], 3	;@0B513
 	ret	;@0B519
 	ret	;@0B51A
+L0B51B	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	push	ds	;@0B51B
 	push	ax	;@0B51C
 	push	bx	;@0B51D
@@ -14056,6 +14712,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 	call	SEND_TRACE	;@0B558
 	add	sp, 4	;@0B55B
 	ret	;@0B55E
+L0B55F	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+8]	;@0B55F
 	cmp	al, 1	;@0B563
 	jne	@@12	;@0B565
@@ -14069,6 +14726,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 	call	SEND_TRACE	;@0B57B
 	add	sp, 6	;@0B57E
 @@13:	ret	;@0B581
+L0B582	equ	$	; (an equate: a label here would end the routine's @@ scope)
 	mov	al, byte ptr es:[di+4]	;@0B582
 	call	PACKET_DATA_AREA	;@0B586
 	call	far ptr GATE_100_ENTRY	;@0B589
