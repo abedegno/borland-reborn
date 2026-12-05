@@ -3467,9 +3467,9 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	db	6Ch, 51h, 26h, 3Bh, 6, 0, 0, 74h, 0Ah, 0E8h, 0FBh, 0F4h, 26h, 0A3h, 4, 0
 	db	7, 0EBh, 8Ah, 7, 8Ch, 0C7h, 0B9h, 17h, 10h, 0E9h, 0EFh, 22h, 0F6h, 6, 0D7h, 38h
 	db	3, 75h, 59h, 6, 8Eh, 0C1h, 0A1h, 6Eh, 51h, 8Bh, 16h, 6Ch, 51h, 26h, 8Bh, 0Eh
-	db	2, 0, 26h, 8Bh, 3Eh, 0, 0, 9Ah
-	dd	COMPARE_SOURCE_POSITIONS
-	db	72h, 55h, 74h, 3Dh, 26h, 8Bh, 0Eh, 4, 0, 0E3h, 0C2h, 8Ch, 0C3h, 8Eh, 0C1h, 0A1h
+	db	2, 0, 26h, 8Bh, 3Eh, 0, 0
+	call	far ptr COMPARE_SOURCE_POSITIONS	;@00F34
+	db	72h, 55h, 74h, 3Dh, 26h, 8Bh, 0Eh, 4, 0, 0E3h, 0C2h, 8Ch, 0C3h, 8Eh, 0C1h, 0A1h	;@00F39
 	db	6Eh, 51h, 8Bh, 16h, 6Ch, 51h, 26h, 8Bh, 0Eh, 2, 0, 26h, 8Bh, 3Eh, 0, 0
 	call	far ptr COMPARE_SOURCE_POSITIONS
 	db	73h, 0DBh, 8Ch, 0C2h, 0E8h, 9Fh, 0F4h, 7, 50h, 53h, 52h, 0E8h, 2Eh, 0FFh, 26h, 8Fh
@@ -3572,9 +3572,9 @@ L0109C:	mov	bh, byte ptr es:[7]	;@0109C
 	db	20h, 26h, 0F6h, 6, 7, 0, 3Fh, 75h, 5Eh, 26h, 8, 1Eh, 7, 0, 53h, 52h
 	db	56h, 26h, 0A1h, 1Ch, 0, 0E8h, 0E4h, 0F3h, 5Fh, 58h, 59h, 6, 8Bh, 0F0h, 26h, 8Ah
 	db	0Eh, 9, 0, 0D0h, 0C1h, 80h, 0E1h, 1, 26h, 2, 0Eh, 6, 0, 26h, 0A1h, 4
-	db	0, 53h, 26h, 8Bh, 1Eh, 18h, 0, 26h, 8Bh, 16h, 1Ah, 0, 5Dh, 9Ah
-	dd	L126A5
-	db	7, 8Bh, 0Eh, 62h, 51h, 23h, 0C9h, 75h, 2, 8Ch, 0C1h, 33h, 0D2h, 26h, 0FFh, 36h
+	db	0, 53h, 26h, 8Bh, 1Eh, 18h, 0, 26h, 8Bh, 16h, 1Ah, 0, 5Dh
+	call	far ptr L126A5	;@01114
+	db	7, 8Bh, 0Eh, 62h, 51h, 23h, 0C9h, 75h, 2, 8Ch, 0C1h, 33h, 0D2h, 26h, 0FFh, 36h	;@01119
 	db	18h, 0, 26h, 0FFh, 36h, 1Ah, 0, 0E8h, 0C8h, 0, 26h, 8Fh, 6, 1Ah, 0, 26h
 	db	8Fh, 6, 18h, 0, 0C3h, 8Bh, 0Eh, 62h, 51h, 23h, 0C9h, 75h, 2, 8Ch, 0C1h, 26h
 	db	3Bh, 0Eh, 0Eh, 0, 74h, 0EEh, 0EBh, 55h
@@ -4872,8 +4872,8 @@ RESTART_LINE:	test	byte ptr ds:[38D7h], 2	;@01E4F
 	mov	word ptr ds:[4E0Eh], si	;@01E59
 	mov	byte ptr ds:[4E16h], 0	;@01E5D
 @@1:	ret	;@01E62
-	db	0E8h, 2, 3, 0E8h, 23h, 3, 0E8h, 0CEh, 3, 0E8h, 0A4h, 3, 9Ah	;@01E63
-	dd	START_QUEUED_TEXT
+	db	0E8h, 2, 3, 0E8h, 23h, 3, 0E8h, 0CEh, 3, 0E8h, 0A4h, 3	;@01E63
+	call	far ptr START_QUEUED_TEXT	;@01E6F
 	ret
 ; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
 EXPAND_MACRO:	call	MACRO_CALL_START	;@01E75
@@ -5572,12 +5572,12 @@ L02400:	cmp	al, 1	;@02400
 	ret	;@02404
 @@1:	mov	cx, dx	;@02405
 	ret	;@02407
-	db	26h, 0A1h, 4, 0, 26h, 8Bh, 0Eh, 6, 0, 9Ah	;@02408
-	dd	HANDLE_ADDRESS
-	db	0C3h, 53h, 0E8h, 0D1h, 0F6h, 5Bh, 8Eh, 0C0h, 26h, 0F6h, 6, 6, 0, 1, 74h, 0Fh
-	db	26h, 0A1h, 0Ch, 0, 26h, 8Bh, 0Eh, 0Eh, 0, 9Ah
-	dd	HANDLE_ADDRESS
-	db	0C3h, 33h, 0C9h, 0C3h
+	db	26h, 0A1h, 4, 0, 26h, 8Bh, 0Eh, 6, 0	;@02408
+	call	far ptr HANDLE_ADDRESS	;@02411
+	db	0C3h, 53h, 0E8h, 0D1h, 0F6h, 5Bh, 8Eh, 0C0h, 26h, 0F6h, 6, 6, 0, 1, 74h, 0Fh	;@02416
+	db	26h, 0A1h, 0Ch, 0, 26h, 8Bh, 0Eh, 0Eh, 0
+	call	far ptr HANDLE_ADDRESS	;@0242F
+	db	0C3h, 33h, 0C9h, 0C3h	;@02434
 ; PUT_HEX_WORD_3: AX in four hex digits (another copy).
 PUT_HEX_WORD_3:	push	ax	;@02438
 	mov	al, ah	;@02439
