@@ -58,3 +58,7 @@ SWITCHES = True
 # A few near A328h and B3B9h are left out: exegen counts a segment start as a local-label
 # scope, TASM does not, and their @@ labels would clash.
 ENTRIES += json.load(open(os.path.join(SPEC_DIR, 'bccx_raw.json')))
+
+# the overlay stubs: `int 3Fh`, then for the overlay manager the routine's offset in its overlay
+# (a word) and a zero byte: data, not instructions
+INT_DATA = {0x3F: (2, 1)}

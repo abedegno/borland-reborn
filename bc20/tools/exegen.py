@@ -13,8 +13,12 @@ SEGS = spec['SEGS']            # (name, start, end, kind, decl, frame)
 SEGNAME = spec['SEGNAME']      # relocated value -> text (a segment name, or "seg sym")
 NAMES = spec.get('NAMES', {}); COMMENTS = spec.get('COMMENTS', {}); DATA = spec.get('DATA', {})
 INLINE = set(spec.get('INLINE', ()))
-INT_DATA = spec.get('INT_DATA', {})     # interrupt number -> bytes of data after `int N` (overlay stubs)
-def intdata(i): return INT_DATA.get(i.bytes[1]) if i.bytes[0] == 0xCD and len(i.bytes) == 2 else None
+INT_DATA = spec.get('INT_DATA', {})     # interrupt number -> the data after `int N` (overlay stubs):
+                                        # its byte count, or its fields' sizes (2 a dw, 1 a db)
+def intdata(i):
+    if i.bytes[0] != 0xCD or len(i.bytes) != 2 or i.bytes[1] not in INT_DATA: return None
+    f = INT_DATA[i.bytes[1]]
+    return f if isinstance(f, int) else sum(f)
 CODEDATA = spec.get('CODEDATA', [])
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16); md.detail = True
 B = lambda a, n=1: IMG[a:a + n]
@@ -161,13 +165,14 @@ for seg in SEGS:
     nm, s0, e0, kind, decl, fr = seg[:6]
     if kind == 'code':
         a = s0
-        cd = sorted(x for x in CODEDATA if s0 <= x[0] < e0)
+        cd = sorted(x for x in CODEDATA if x[0] < e0 and x[1] > s0)
         while a < e0:
             hit = [x for x in cd if x[0] <= a < x[1]]
             if hit:
-                cuts = sorted({a, hit[0][1]} | {x for x in DATA if a < x < hit[0][1]} | {x for x in NAMES if a < x < hit[0][1]})
+                he = min(hit[0][1], e0)       # a range may run on past the segment's end
+                cuts = sorted({a, he} | {x for x in DATA if a < x < he} | {x for x in NAMES if a < x < he})
                 for x, y in zip(cuts, cuts[1:]): items.append((x, y - x, 'data', None))
-                a = hit[0][1]; continue
+                a = he; continue
             if spec.get('TRACE_ONLY') and a not in traced:
                 b = a
                 while b < e0 and b not in traced and not any(x[0] <= b < x[1] for x in cd): b += 1
@@ -183,7 +188,15 @@ for seg in SEGS:
                 items.append((a, e0 - a, 'db', i)); a = e0; continue
             items.append((a, i.size, 'ins', i)); a += i.size
             if intdata(i):
-                n = min(intdata(i), e0 - a); items.append((a, n, 'data', None)); a += n; continue
+                n = min(intdata(i), e0 - a); items.append((a, n, 'data', None))
+                f = INT_DATA[i.bytes[1]]
+                if not isinstance(f, int) and n == sum(f) and a not in DATA:
+                    txt = []; o = a
+                    for w in f:
+                        v = B(o, w); o += w
+                        txt.append('\tdw\t' + hx(v[0] | v[1] << 8) if w == 2 else '\tdb\t' + hx(v[0]))
+                    DATA[a] = ('raw', None, '\n'.join(txt))
+                a += n; continue
             if i.bytes[0] == 0xE8 and i.operands and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
                 n = 1 + B(a)[0]; items.append((a, n, 'data', None)); a += n
     elif kind == 'data':
