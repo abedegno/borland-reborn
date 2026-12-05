@@ -83,7 +83,7 @@ def new_fallbacks(files, work, spec, original, log, image=None):
         lst = os.path.join(work, 'obj', os.path.basename(f).rsplit('.', 1)[0].upper() + '.LST')
         if not os.path.exists(lst):
             continue
-        prev = None
+        prev = None; seen_diff = False
         for a, off, bs, wild, text in dosbuild.listing(lst):
             s = start(a)
             if s is None:
@@ -95,7 +95,13 @@ def new_fallbacks(files, work, spec, original, log, image=None):
             prev = a
             o = original[a:a + len(bs)]
             if len(o) < len(bs) or any(o[j] != bs[j] and not wild[j] for j in range(len(bs))):
-                new.add(a)
+                # a relative jump or call whose displacement differs is most often the victim of a
+                # change of size elsewhere: blamed only when it is the module's first difference
+                rel = bs and (bs[0] in (0xE8, 0xE9, 0xEB) or 0x70 <= bs[0] <= 0x7F or 0xE0 <= bs[0] <= 0xE3
+                              or bs[0] == 0x0F and len(bs) > 1 and 0x80 <= bs[1] <= 0x8F)
+                if not rel or not seen_diff:
+                    new.add(a)
+                seen_diff = True
     # none: a difference under a fixup (a short jump to another module's label lands a byte
     # off): the listed line holding each differing byte of the built image
     if not new and image is not None and len(image) == len(original):

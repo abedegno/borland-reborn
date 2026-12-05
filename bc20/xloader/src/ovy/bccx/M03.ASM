@@ -1,6 +1,30 @@
 	.286p
 	locals
 	public	L0B040
+S016F	segment at 16Fh
+	org	0Ch
+PM_0AAAC	label	far
+S016F	ends
+S01DF	segment at 1DFh
+	org	8
+PM_0ABF8	label	far
+S01DF	ends
+S025F	segment at 25Fh
+	org	4
+PM_0AE24	label	far
+S025F	ends
+S02DF	segment at 2DFh
+	org	4
+PM_0B384	label	far
+S02DF	ends
+S02EF	segment at 2EFh
+	org	3
+PM_0B403	label	far
+S02EF	ends
+S02FF	segment at 2FFh
+	org	8
+PM_0B458	label	far
+S02FF	ends
 	extrn	L181B0:byte
 
 Y0AE30	segment para public 'CODE'
@@ -221,7 +245,7 @@ RTL_SEARCHPATH:	push	bp	;@0B163
 	push	ax	;@0B16B
 	push	word ptr [bp+8]	;@0B16C
 	push	word ptr [bp+6]	;@0B16F
-	db	9Ah, 0Ch, 0, 6Fh, 1	; lcall 0x16f, 0xc	;@0B172
+	call	far ptr PM_0AAAC	;@0B172
 	add	sp, 6	;@0B177
 	cmp	ax, 0FFFFh	;@0B17A
 	je	@@1	;@0B17D
@@ -229,7 +253,7 @@ RTL_SEARCHPATH:	push	bp	;@0B163
 @@1:	push	ds	;@0B182
 	mov	ax, 5CAEh	;@0B183
 	push	ax	;@0B186
-	db	9Ah, 8, 0, 0DFh, 1	; lcall 0x1df, 8	;@0B187
+	call	far ptr PM_0ABF8	;@0B187
 	mov	word ptr [bp-2], dx	;@0B18C
 	mov	word ptr [bp-4], ax	;@0B18F
 	or	ax, dx	;@0B192
@@ -255,7 +279,7 @@ RTL_SEARCHPATH:	push	bp	;@0B163
 	sub	ax, word ptr [bp-4]	;@0B1C6
 	sbb	dx, 0	;@0B1C9
 	push	ax	;@0B1CC
-	db	9Ah, 3, 0, 0EFh, 2	; lcall 0x2ef, 3	;@0B1CD
+	call	far ptr PM_0B403	;@0B1CD
 	mov	ax, word ptr [bp-8]	;@0B1D2
 	xor	dx, dx	;@0B1D5
 	sub	ax, word ptr [bp-4]	;@0B1D7
@@ -269,7 +293,7 @@ RTL_SEARCHPATH:	push	bp	;@0B163
 	push	ds	;@0B1EE
 	mov	ax, 8DEAh	;@0B1EF
 	push	ax	;@0B1F2
-	db	9Ah, 4, 0, 5Fh, 2	; lcall 0x25f, 4	;@0B1F3
+	call	far ptr PM_0AE24	;@0B1F3
 	mov	bx, ax	;@0B1F8
 	add	bx, 8DE9h	;@0B1FA
 	mov	ax, ds	;@0B1FE
@@ -292,7 +316,7 @@ RTL_SEARCHPATH:	push	bp	;@0B163
 	push	ds	;@0B228
 	mov	ax, 5CB3h	;@0B229
 	push	ax	;@0B22C
-	db	9Ah, 8, 0	; lcall 0x2ff, 8	;@0B22D
+	db	9Ah, 8, 0	; call far ptr PM_0B458	;@0B22D
 Y0B150	ends
 
 Y0B230	segment para public 'CODE'
@@ -303,13 +327,13 @@ L0B232:	push	ds	;@0B232
 	push	ax	;@0B236
 	push	word ptr [bp+8]	;@0B237
 	push	word ptr [bp+6]	;@0B23A
-	db	9Ah, 8, 0, 0FFh, 2	; lcall 0x2ff, 8	;@0B23D
+	call	far ptr PM_0B458	;@0B23D
 	xor	ax, ax	;@0B242
 	push	ax	;@0B244
 	push	ds	;@0B245
 	mov	ax, 8DEAh	;@0B246
 	push	ax	;@0B249
-	db	9Ah, 0Ch, 0, 6Fh, 1	; lcall 0x16f, 0xc	;@0B24A
+	call	far ptr PM_0AAAC	;@0B24A
 	add	sp, 6	;@0B24F
 	cmp	ax, 0FFFFh	;@0B252
 	db	75h, 22h	; jne L0B279	;@0B255
@@ -329,7 +353,7 @@ L0B269:	push	ds	;@0B269
 	push	ax	;@0B26D
 	push	word ptr [bp+8]	;@0B26E
 	push	word ptr [bp+6]	;@0B271
-	db	9Ah, 4, 0, 0DFh, 2	; lcall 0x2df, 4	;@0B274
+	call	far ptr PM_0B384	;@0B274
 L0B279:	mov	ax, 8DEAh	;@0B279
 	mov	dx, ds	;@0B27C
 L0B27E:	mov	sp, bp	;@0B27E
@@ -343,10 +367,10 @@ STRING_COPY:	push	bp	;@0B284
 	push	word ptr [bp+6]	;@0B290
 	push	word ptr [bp+8]	;@0B293
 	push	word ptr [bp+6]	;@0B296
-	db	9Ah, 4, 0, 5Fh, 2	; lcall 0x25f, 4	;@0B299
+	call	far ptr PM_0AE24	;@0B299
 	inc	ax	;@0B29E
 	push	ax	;@0B29F
-	db	9Ah, 3, 0, 0EFh, 2	; lcall 0x2ef, 3	;@0B2A0
+	call	far ptr PM_0B403	;@0B2A0
 	mov	dx, word ptr [bp+0Ch]	;@0B2A5
 	mov	ax, word ptr [bp+0Ah]	;@0B2A8
 	pop	bp	;@0B2AB

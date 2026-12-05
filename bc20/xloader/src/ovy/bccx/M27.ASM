@@ -1,5 +1,241 @@
 	.286p
 	locals
+S0000	segment at 0
+	org	2C9h
+PM_002C9	label	far
+	org	2CDh
+PM_002CD	label	far
+	org	2D2h
+PM_002D2	label	far
+	org	2D7h
+PM_002D7	label	far
+	org	36Ch
+PM_0036C	label	far
+	org	38Bh
+PM_0038B	label	far
+	org	3A9h
+PM_003A9	label	far
+	org	3E3h
+PM_003E3	label	far
+	org	402h
+PM_BCC_RUNTIME_COPY	label	far
+S0000	ends
+S0020	segment at 20h
+	org	0C6h
+PM_005D6	label	far
+	org	10Dh
+PM_0061D	label	far
+	org	16Fh
+PM_0067F	label	far
+S0020	ends
+S0048	segment at 48h
+	org	231h
+PM_05EE1	label	far
+	org	24Bh
+PM_05EFB	label	far
+	org	265h
+PM_05F15	label	far
+	org	450h
+PM_06100	label	far
+S0048	ends
+S0050	segment at 50h
+	org	6
+PM_05D96	label	far
+S0050	ends
+S0058	segment at 58h
+	org	8
+PM_05D98	label	far
+	org	0D7h
+PM_05E67	label	far
+S0058	ends
+S0060	segment at 60h
+	org	10Fh
+PM_0606F	label	far
+	org	143h
+PM_060A3	label	far
+	org	171h
+PM_060D1	label	far
+	org	19Fh
+PM_060FF	label	far
+S0060	ends
+S0110	segment at 110h
+	org	9
+PM_0A709	label	far
+S0110	ends
+S0150	segment at 150h
+	org	5
+PM_0AA35	label	far
+S0150	ends
+S0168	segment at 168h
+	org	3
+PM_0AAA3	label	far
+S0168	ends
+S0288	segment at 288h
+	org	2Ah
+PM_0AECA	label	far
+S0288	ends
+S0340	segment at 340h
+	org	20h
+PM_0B6F0	label	far
+S0340	ends
+S0348	segment at 348h
+	org	2Fh
+PM_0B6FF	label	far
+S0348	ends
+S0350	segment at 350h
+	org	3Eh
+PM_0B71E_350	label	far
+	org	57h
+PM_0B737_350	label	far
+	org	66h
+PM_0B746	label	far
+S0350	ends
+S0358	segment at 358h
+	org	34h
+PM_0B714	label	far
+	org	4Dh
+PM_0B72D	label	far
+S0358	ends
+S0368	segment at 368h
+	org	20h
+PM_0B700_368	label	far
+S0368	ends
+S0370	segment at 370h
+	org	2Fh
+PM_0B75F	label	far
+S0370	ends
+S03A8	segment at 3A8h
+	org	2Fh
+PM_0BDAF	label	far
+S03A8	ends
+S03E0	segment at 3E0h
+	org	25h
+PM_0BF85	label	far
+	org	2Fh
+PM_0BF8F	label	far
+S03E0	ends
+S03F8	segment at 3F8h
+	org	20h
+PM_0BFB0_3F8	label	far
+	org	2Ah
+PM_0BFBA	label	far
+	org	34h
+PM_0BFC4	label	far
+	org	48h
+PM_0BFD8	label	far
+S03F8	ends
+S0400	segment at 400h
+	org	25h
+PM_0BFF5	label	far
+	org	2Ah
+PM_0BFFA	label	far
+	org	2Fh
+PM_0BFFF	label	far
+	org	4Dh
+PM_0C01D	label	far
+	org	52h
+PM_0C022	label	far
+	org	5Ch
+PM_0C02C	label	far
+S0400	ends
+S0410	segment at 410h
+	org	25h
+PM_0C065_410	label	far
+	org	2Fh
+PM_0C06F	label	far
+	org	34h
+PM_0C074_410	label	far
+S0410	ends
+S0418	segment at 418h
+	org	25h
+PM_0C065	label	far
+	org	2Ah
+PM_0C06A	label	far
+	org	34h
+PM_0C074	label	far
+	org	3Eh
+PM_0C07E	label	far
+	org	7Ah
+PM_0C0BA	label	far
+	org	84h
+PM_0C0C4	label	far
+	org	89h
+PM_0C0C9	label	far
+S0418	ends
+S0428	segment at 428h
+	org	20h
+PM_MANGLE_MEMBER_NAME_428	label	far
+	org	25h
+PM_APPEND_DECIMAL	label	far
+	org	34h
+PM_MANGLE_PLAIN_NAME	label	far
+	org	3Eh
+PM_0C0BE	label	far
+	org	43h
+PM_0C0C3	label	far
+	org	61h
+PM_0C0E1	label	far
+S0428	ends
+S0430	segment at 430h
+	org	25h
+PM_0C0D5	label	far
+	org	34h
+PM_0C0E4	label	far
+	org	39h
+PM_0C0E9	label	far
+S0430	ends
+S0438	segment at 438h
+	org	20h
+PM_0C0D0_438	label	far
+S0438	ends
+S0440	segment at 440h
+	org	20h
+PM_0C110	label	far
+	org	2Ah
+PM_0C11A	label	far
+	org	66h
+PM_0C156	label	far
+S0440	ends
+S0490	segment at 490h
+	org	25h
+PM_0C2E5	label	far
+	org	2Ah
+PM_0C2EA	label	far
+	org	34h
+PM_0C2F4	label	far
+	org	39h
+PM_0C2F9	label	far
+	org	43h
+PM_0C303	label	far
+	org	48h
+PM_0C308	label	far
+	org	52h
+PM_0C312	label	far
+	org	5Ch
+PM_0C31C	label	far
+	org	66h
+PM_0C326	label	far
+	org	6Bh
+PM_0C32B	label	far
+	org	70h
+PM_0C330	label	far
+	org	75h
+PM_0C335	label	far
+	org	7Ah
+PM_0C33A	label	far
+S0490	ends
+S04A8	segment at 4A8h
+	org	20h
+PM_0C330_4A8	label	far
+	org	25h
+PM_0C335_4A8	label	far
+	org	2Ah
+PM_0C33A_4A8	label	far
+S04A8	ends
+S05A8	segment at 5A8h
+	org	20h
+PM_0C750	label	far
+S05A8	ends
 
 G56EFF	segment byte public 'CODE'
 	db	0E1h, 3, 7Fh, 3, 54h, 3, 2Ch, 3, 0FFh, 2, 0EAh, 2, 0D5h, 2, 0A0h	;@56EFF
@@ -60,7 +296,7 @@ STEVALN:	inc	bp	;@570E8
 	jae	@@1	;@570F5
 	mov	ax, 6	;@570F7
 	push	ax	;@570FA
-	db	9Ah, 0C6h, 0, 20h, 0	; lcall 0x20, 0xc6	;@570FB
+	call	far ptr PM_005D6	;@570FB
 	inc	sp	;@57100
 	inc	sp	;@57101
 @@1:	push	word ptr [bp+0Ah]	;@57102
@@ -129,7 +365,7 @@ STEVALN:	inc	bp	;@570E8
 	jne	@@12	;@571BD
 @@11:	mov	ax, 161h	;@571BF
 	push	ax	;@571C2
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@571C3
+	call	far ptr PM_0067F	;@571C3
 	inc	sp	;@571C8
 	inc	sp	;@571C9
 @@12:	mov	ax, word ptr [bp+0Ch]	;@571CA
@@ -150,7 +386,7 @@ STEVALN:	inc	bp	;@570E8
 	mov	byte ptr ds:[7A19h], 0	;@571F6
 	mov	ax, word ptr ds:[847Ch]	;@571FB
 	jmp	short @@17	;@571FE
-@@16:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57200
+@@16:	call	far ptr PM_0B746	;@57200
 @@17:	xor	ax, ax	;@57205
 	push	ax	;@57207
 	push	ax	;@57208
@@ -173,7 +409,7 @@ STEVALN:	inc	bp	;@570E8
 	push	dx	;@5722D
 	mov	ax, 2Bh	;@5722E
 	push	ax	;@57231
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57232
+	call	far ptr PM_0BFD8	;@57232
 	add	sp, 6	;@57237
 	xor	ax, ax	;@5723A
 	jmp	@@30	;@5723C
@@ -182,7 +418,7 @@ STEVALN:	inc	bp	;@570E8
 	mov	byte ptr ds:[7A19h], 0	;@57246
 	mov	ax, word ptr ds:[847Ch]	;@5724B
 	jmp	short @@21	;@5724E
-@@20:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57250
+@@20:	call	far ptr PM_0B746	;@57250
 @@21:	mov	al, byte ptr ds:[3522h]	;@57255
 	cbw	;@57258
 	push	ax	;@57259
@@ -221,7 +457,7 @@ STEVALN:	inc	bp	;@570E8
 	mov	byte ptr ds:[7A19h], 0	;@572A1
 	mov	ax, word ptr ds:[847Ch]	;@572A6
 	jmp	short @@25	;@572A9
-@@24:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@572AB
+@@24:	call	far ptr PM_0B746	;@572AB
 @@25:	push	word ptr [bp-0Ah]	;@572B0
 	xor	ax, ax	;@572B3
 	push	ax	;@572B5
@@ -346,7 +582,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@573DB
 	mov	ax, word ptr ds:[847Ch]	;@573E0
 	jmp	short @@24	;@573E3
-@@23:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@573E5
+@@23:	call	far ptr PM_0B746	;@573E5
 @@24:	xor	ax, ax	;@573EA
 	push	ax	;@573EC
 	push	word ptr [bp+4]	;@573ED
@@ -370,7 +606,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57415
 	mov	ax, word ptr ds:[847Ch]	;@5741A
 	jmp	short @@28	;@5741D
-@@27:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5741F
+@@27:	call	far ptr PM_0B746	;@5741F
 @@28:	xor	ax, ax	;@57424
 	push	ax	;@57426
 	push	word ptr [bp+4]	;@57427
@@ -394,7 +630,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@5744F
 	mov	ax, word ptr ds:[847Ch]	;@57454
 	jmp	short @@32	;@57457
-@@31:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57459
+@@31:	call	far ptr PM_0B746	;@57459
 @@32:	xor	ax, ax	;@5745E
 	push	ax	;@57460
 	push	word ptr [bp+4]	;@57461
@@ -418,7 +654,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57489
 	mov	ax, word ptr ds:[847Ch]	;@5748E
 	jmp	short @@36	;@57491
-@@35:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57493
+@@35:	call	far ptr PM_0B746	;@57493
 @@36:	xor	ax, ax	;@57498
 	push	ax	;@5749A
 	push	word ptr [bp+4]	;@5749B
@@ -451,7 +687,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@574DE
 	mov	ax, word ptr ds:[847Ch]	;@574E3
 	jmp	short @@42	;@574E6
-@@41:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@574E8
+@@41:	call	far ptr PM_0B746	;@574E8
 @@42:	xor	ax, ax	;@574ED
 	push	ax	;@574EF
 	push	word ptr [bp+4]	;@574F0
@@ -475,7 +711,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57518
 	mov	ax, word ptr ds:[847Ch]	;@5751D
 	jmp	short @@46	;@57520
-@@45:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57522
+@@45:	call	far ptr PM_0B746	;@57522
 @@46:	xor	ax, ax	;@57527
 	push	ax	;@57529
 	push	word ptr [bp+4]	;@5752A
@@ -499,7 +735,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57552
 	mov	ax, word ptr ds:[847Ch]	;@57557
 	jmp	short @@50	;@5755A
-@@49:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5755C
+@@49:	call	far ptr PM_0B746	;@5755C
 @@50:	xor	ax, ax	;@57561
 	push	ax	;@57563
 	push	word ptr [bp+4]	;@57564
@@ -529,7 +765,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@5759B
 	mov	ax, word ptr ds:[847Ch]	;@575A0
 	jmp	short @@54	;@575A3
-@@53:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@575A5
+@@53:	call	far ptr PM_0B746	;@575A5
 @@54:	xor	ax, ax	;@575AA
 	push	ax	;@575AC
 	push	word ptr [bp+4]	;@575AD
@@ -559,7 +795,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@575E4
 	mov	ax, word ptr ds:[847Ch]	;@575E9
 	jmp	short @@58	;@575EC
-@@57:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@575EE
+@@57:	call	far ptr PM_0B746	;@575EE
 @@58:	cmp	ax, 1	;@575F3
 	je	@@59	;@575F6
 	jmp	@@71	;@575F8
@@ -568,9 +804,9 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57602
 	mov	ax, word ptr ds:[847Ch]	;@57607
 	jmp	short @@61	;@5760A
-@@60:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5760C
+@@60:	call	far ptr PM_0B746	;@5760C
 @@61:	push	ax	;@57611
-	db	9Ah, 20h, 0, 0F8h, 3	; lcall 0x3f8, 0x20	;@57612
+	call	far ptr PM_0BFB0_3F8	;@57612
 	or	ax, ax	;@57617
 	je	@@66	;@57619
 	nop	;@5761B
@@ -589,7 +825,7 @@ STUNARY:	inc	bp	;@57322
 	jne	@@63	;@57642
 	mov	ax, 14h	;@57644
 	push	ax	;@57647
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57648
+	call	far ptr PM_0061D	;@57648
 	inc	sp	;@5764D
 	inc	sp	;@5764E
 @@63:	mov	es, word ptr ds:[65B6h]	;@5764F
@@ -628,7 +864,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@576A7
 	mov	ax, 2Bh	;@576A8
 	push	ax	;@576AB
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@576AC
+	call	far ptr PM_0BFD8	;@576AC
 	add	sp, 6	;@576B1
 	xor	ax, ax	;@576B4
 	jmp	@@154	;@576B6
@@ -637,7 +873,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@576C0
 	mov	ax, word ptr ds:[847Ch]	;@576C5
 	jmp	short @@70	;@576C8
-@@69:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@576CA
+@@69:	call	far ptr PM_0B746	;@576CA
 @@70:	jmp	short @@72	;@576CF
 @@71:	xor	ax, ax	;@576D1
 	push	ax	;@576D3
@@ -666,7 +902,7 @@ STUNARY:	inc	bp	;@57322
 	jne	@@75	;@5771B
 	mov	ax, 100h	;@5771D
 	push	ax	;@57720
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57721
+	call	far ptr PM_0061D	;@57721
 	inc	sp	;@57726
 	inc	sp	;@57727
 	mov	ax, word ptr ds:[79FEh]	;@57728
@@ -680,7 +916,7 @@ STUNARY:	inc	bp	;@57322
 	jne	@@77	;@57743
 	mov	ax, 101h	;@57745
 	push	ax	;@57748
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57749
+	call	far ptr PM_0061D	;@57749
 	inc	sp	;@5774E
 	inc	sp	;@5774F
 	mov	word ptr ds:[8487h], 0	;@57750
@@ -694,7 +930,7 @@ STUNARY:	inc	bp	;@57322
 	jne	@@78	;@57772
 	mov	ax, 14h	;@57774
 	push	ax	;@57777
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57778
+	call	far ptr PM_0061D	;@57778
 	inc	sp	;@5777D
 	inc	sp	;@5777E
 @@78:	mov	es, word ptr ds:[65B6h]	;@5777F
@@ -718,9 +954,9 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@577BD
 	mov	ax, word ptr ds:[847Ch]	;@577C2
 	jmp	short @@83	;@577C5
-@@82:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@577C7
+@@82:	call	far ptr PM_0B746	;@577C7
 @@83:	push	ax	;@577CC
-	db	9Ah, 20h, 0, 0F8h, 3	; lcall 0x3f8, 0x20	;@577CD
+	call	far ptr PM_0BFB0_3F8	;@577CD
 	or	ax, ax	;@577D2
 	je	@@88	;@577D4
 	nop	;@577D6
@@ -742,7 +978,7 @@ STUNARY:	inc	bp	;@57322
 	jmp	@@154	;@577FA
 @@85:	push	si	;@577FD
 	push	word ptr [bp-6]	;@577FE
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@57801
+	call	far ptr PM_0C0E1	;@57801
 	mov	di, ax	;@57806
 	or	di, di	;@57808
 	jne	@@87	;@5780A
@@ -751,7 +987,7 @@ STUNARY:	inc	bp	;@57322
 	jne	@@86	;@57815
 	mov	ax, 14h	;@57817
 	push	ax	;@5781A
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5781B
+	call	far ptr PM_0061D	;@5781B
 	inc	sp	;@57820
 	inc	sp	;@57821
 	jmp	@@116	;@57822
@@ -779,7 +1015,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@57853
 	mov	ax, 2Bh	;@57854
 	push	ax	;@57857
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57858
+	call	far ptr PM_0BFD8	;@57858
 	add	sp, 6	;@5785D
 	xor	ax, ax	;@57860
 	jmp	@@154	;@57862
@@ -788,7 +1024,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@5786C
 	mov	ax, word ptr ds:[847Ch]	;@57871
 	jmp	short @@92	;@57874
-@@91:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57876
+@@91:	call	far ptr PM_0B746	;@57876
 @@92:	jmp	@@116	;@5787B
 @@93:	cmp	byte ptr ds:[1715h], 1	;@5787E
 	je	@@94	;@57883
@@ -803,7 +1039,7 @@ STUNARY:	inc	bp	;@57322
 	jne	@@95	;@578A3
 @@94:	mov	ax, 2Bh	;@578A5
 	push	ax	;@578A8
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@578A9
+	call	far ptr PM_0061D	;@578A9
 	inc	sp	;@578AE
 	inc	sp	;@578AF
 @@95:	mov	al, 7	;@578B0
@@ -811,7 +1047,7 @@ STUNARY:	inc	bp	;@57322
 	push	word ptr ds:[79FEh]	;@578B3
 	xor	ax, ax	;@578B7
 	push	ax	;@578B9
-	db	9Ah, 25h, 0, 28h, 4	; lcall 0x428, 0x25	;@578BA
+	call	far ptr PM_APPEND_DECIMAL	;@578BA
 	mov	si, ax	;@578BF
 	mov	ax, 32h	;@578C1
 	push	ax	;@578C4
@@ -827,7 +1063,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@578D7
 	mov	ax, word ptr ds:[847Ch]	;@578DC
 	jmp	short @@97	;@578DF
-@@96:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@578E1
+@@96:	call	far ptr PM_0B746	;@578E1
 @@97:	jmp	@@116	;@578E6
 @@98:	mov	ax, word ptr ds:[8485h]	;@578E9
 	mov	word ptr [bp+6], ax	;@578EC
@@ -836,7 +1072,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@578F6
 	mov	ax, word ptr ds:[847Ch]	;@578FB
 	jmp	short @@100	;@578FE
-@@99:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57900
+@@99:	call	far ptr PM_0B746	;@57900
 @@100:	jmp	@@114	;@57905
 @@101:	mov	al, byte ptr ds:[847Eh]	;@57908
 	cbw	;@5790B
@@ -852,7 +1088,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57927
 	mov	ax, word ptr ds:[847Ch]	;@5792C
 	jmp	short @@103	;@5792F
-@@102:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57931
+@@102:	call	far ptr PM_0B746	;@57931
 @@103:	jmp	@@116	;@57936
 @@104:	cmp	byte ptr ds:[79ECh], 0	;@57939
 	je	@@105	;@5793E
@@ -864,7 +1100,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@5794C
 	mov	ax, 2Fh	;@5794D
 	push	ax	;@57950
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57951
+	call	far ptr PM_0BFD8	;@57951
 	add	sp, 6	;@57956
 	xor	ax, ax	;@57959
 	jmp	@@154	;@5795B
@@ -876,20 +1112,20 @@ STUNARY:	inc	bp	;@57322
 	push	ax	;@57967
 	call	dword ptr ds:[8324h]	;@57968
 	push	ax	;@5796C
-	db	9Ah, 20h, 0, 28h, 4	; lcall 0x428, 0x20	;@5796D
+	call	far ptr PM_MANGLE_MEMBER_NAME_428	;@5796D
 	mov	si, ax	;@57972
 	cmp	byte ptr ds:[7A19h], 0	;@57974
 	je	@@106	;@57979
 	mov	byte ptr ds:[7A19h], 0	;@5797B
 	mov	ax, word ptr ds:[847Ch]	;@57980
 	jmp	short @@107	;@57983
-@@106:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57985
+@@106:	call	far ptr PM_0B746	;@57985
 @@107:	jmp	@@116	;@5798A
-@@108:	db	9Ah, 25h, 0, 0A8h, 4	; lcall 0x4a8, 0x25	;@5798D
+@@108:	call	far ptr PM_0C335_4A8	;@5798D
 	mov	word ptr [bp-2], ax	;@57992
 	mov	word ptr [bp-4], 0	;@57995
 @@109:	push	word ptr [bp+4]	;@5799A
-	db	9Ah, 57h, 0, 50h, 3	; lcall 0x350, 0x57	;@5799D
+	call	far ptr PM_0B737_350	;@5799D
 	mov	ax, word ptr ds:[8485h]	;@579A2
 	add	word ptr [bp-4], ax	;@579A5
 	cmp	byte ptr ds:[7A19h], 0	;@579A8
@@ -897,18 +1133,18 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@579AF
 	mov	ax, word ptr ds:[847Ch]	;@579B4
 	jmp	short @@111	;@579B7
-@@110:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@579B9
+@@110:	call	far ptr PM_0B746	;@579B9
 @@111:	cmp	ax, 34h	;@579BE
 	je	@@109	;@579C1
 	cmp	word ptr [bp+4], 0	;@579C3
 	je	@@112	;@579C7
 	mov	al, 0	;@579C9
 	push	ax	;@579CB
-	db	9Ah, 2Ah, 0, 0A8h, 4	; lcall 0x4a8, 0x2a	;@579CC
+	call	far ptr PM_0C33A_4A8	;@579CC
 	cmp	byte ptr ds:[1728h], 0	;@579D1
 	je	@@112	;@579D6
 	push	word ptr [bp-2]	;@579D8
-	db	9Ah, 20h, 0, 0A8h, 4	; lcall 0x4a8, 0x20	;@579DB
+	call	far ptr PM_0C330_4A8	;@579DB
 	mov	word ptr [bp-2], ax	;@579E0
 @@112:	mov	ax, word ptr [bp-4]	;@579E3
 	inc	ax	;@579E6
@@ -918,7 +1154,7 @@ STUNARY:	inc	bp	;@57322
 	push	word ptr ds:[7A00h]	;@579EB
 	xor	ax, ax	;@579EF
 	push	ax	;@579F1
-	db	9Ah, 20h, 0, 40h, 4	; lcall 0x440, 0x20	;@579F2
+	call	far ptr PM_0C110	;@579F2
 	mov	word ptr [bp-6], ax	;@579F7
 	mov	ax, 1	;@579FA
 	push	ax	;@579FD
@@ -943,7 +1179,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@57A2C
 	mov	ax, 2Bh	;@57A2D
 	push	ax	;@57A30
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57A31
+	call	far ptr PM_0BFD8	;@57A31
 	add	sp, 6	;@57A36
 	xor	ax, ax	;@57A39
 	jmp	@@154	;@57A3B
@@ -996,7 +1232,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57AA9
 	mov	ax, word ptr ds:[847Ch]	;@57AAE
 	jmp	short @@125	;@57AB1
-@@124:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57AB3
+@@124:	call	far ptr PM_0B746	;@57AB3
 @@125:	xor	ax, ax	;@57AB8
 	push	ax	;@57ABA
 	push	ax	;@57ABB
@@ -1016,7 +1252,7 @@ STUNARY:	inc	bp	;@57322
 	push	ax	;@57ADA
 	mov	ax, 0E5h	;@57ADB
 	push	ax	;@57ADE
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57ADF
+	call	far ptr PM_0BFD8	;@57ADF
 	add	sp, 6	;@57AE4
 	xor	ax, ax	;@57AE7
 	jmp	@@154	;@57AE9
@@ -1030,7 +1266,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57AFD
 	mov	ax, word ptr ds:[847Ch]	;@57B02
 	jmp	short @@130	;@57B05
-@@129:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57B07
+@@129:	call	far ptr PM_0B746	;@57B07
 @@130:	cmp	ax, 2	;@57B0C
 	jne	@@131	;@57B0F
 	xor	di, di	;@57B11
@@ -1057,7 +1293,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@57B3D
 	mov	ax, 1Ah	;@57B3E
 	push	ax	;@57B41
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57B42
+	call	far ptr PM_0BFD8	;@57B42
 	add	sp, 6	;@57B47
 	xor	ax, ax	;@57B4A
 	jmp	@@154	;@57B4C
@@ -1073,7 +1309,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57B66
 	mov	ax, word ptr ds:[847Ch]	;@57B6B
 	jmp	short @@136	;@57B6E
-@@135:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57B70
+@@135:	call	far ptr PM_0B746	;@57B70
 @@136:	cmp	ax, 31h	;@57B75
 	je	@@137	;@57B78
 	xor	ax, ax	;@57B7A
@@ -1082,7 +1318,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@57B7F
 	mov	ax, 18h	;@57B80
 	push	ax	;@57B83
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57B84
+	call	far ptr PM_0BFD8	;@57B84
 	add	sp, 6	;@57B89
 	xor	ax, ax	;@57B8C
 	jmp	@@154	;@57B8E
@@ -1097,7 +1333,7 @@ STUNARY:	inc	bp	;@57322
 	je	@@139	;@57BAE
 	mov	ax, 54h	;@57BB0
 	push	ax	;@57BB3
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57BB4
+	call	far ptr PM_0061D	;@57BB4
 	inc	sp	;@57BB9
 	inc	sp	;@57BBA
 	nop	;@57BBB
@@ -1123,7 +1359,7 @@ STUNARY:	inc	bp	;@57322
 	push	ax	;@57BE6
 	mov	al, 0	;@57BE7
 	push	ax	;@57BE9
-	db	9Ah, 39h, 0, 30h, 4	; lcall 0x430, 0x39	;@57BEA
+	call	far ptr PM_0C0E9	;@57BEA
 	push	ax	;@57BEF
 	mov	es, word ptr ds:[83A2h]	;@57BF0
 	push	word ptr es:[si+0Ch]	;@57BF4
@@ -1150,7 +1386,7 @@ STUNARY:	inc	bp	;@57322
 	push	ax	;@57C33
 	mov	ax, 3	;@57C34
 	push	ax	;@57C37
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@57C38
+	call	far ptr PM_0C11A	;@57C38
 	push	ax	;@57C3D
 	push	si	;@57C3E
 	xor	ax, ax	;@57C3F
@@ -1177,12 +1413,12 @@ STUNARY:	inc	bp	;@57322
 	jmp	@@151	;@57C6B
 @@143:	mov	word ptr ds:[616Ah], 0	;@57C6E
 	push	word ptr ds:[8485h]	;@57C74
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@57C78
+	call	far ptr PM_0AECA	;@57C78
 	push	dx	;@57C7D
 	push	ax	;@57C7E
 	mov	ax, 5Ah	;@57C7F
 	push	ax	;@57C82
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57C83
+	call	far ptr PM_0061D	;@57C83
 	add	sp, 6	;@57C88
 	nop	;@57C8B
 	push	cs	;@57C8C
@@ -1194,7 +1430,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57C9C
 	mov	ax, word ptr ds:[847Ch]	;@57CA1
 	jmp	short @@146	;@57CA4
-@@145:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57CA6
+@@145:	call	far ptr PM_0B746	;@57CA6
 @@146:	cmp	ax, 31h	;@57CAB
 	je	@@147	;@57CAE
 	xor	ax, ax	;@57CB0
@@ -1203,7 +1439,7 @@ STUNARY:	inc	bp	;@57322
 	push	dx	;@57CB5
 	mov	ax, 0D0h	;@57CB6
 	push	ax	;@57CB9
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57CBA
+	call	far ptr PM_0BFD8	;@57CBA
 	add	sp, 6	;@57CBF
 	xor	ax, ax	;@57CC2
 	jmp	@@154	;@57CC4
@@ -1225,7 +1461,7 @@ STUNARY:	inc	bp	;@57322
 	je	@@149	;@57CFB
 @@148:	mov	ax, 51h	;@57CFD
 	push	ax	;@57D00
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57D01
+	call	far ptr PM_0061D	;@57D01
 	inc	sp	;@57D06
 	inc	sp	;@57D07
 	nop	;@57D08
@@ -1242,12 +1478,12 @@ STUNARY:	inc	bp	;@57322
 	jne	@@151	;@57D21
 	mov	word ptr ds:[616Ah], 0	;@57D23
 	push	word ptr ds:[8485h]	;@57D29
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@57D2D
+	call	far ptr PM_0AECA	;@57D2D
 	push	dx	;@57D32
 	push	ax	;@57D33
 	mov	ax, 5Ah	;@57D34
 	push	ax	;@57D37
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57D38
+	call	far ptr PM_0061D	;@57D38
 	add	sp, 6	;@57D3D
 	nop	;@57D40
 	push	cs	;@57D41
@@ -1261,7 +1497,7 @@ STUNARY:	inc	bp	;@57322
 	mov	byte ptr ds:[7A19h], 0	;@57D54
 	mov	ax, word ptr ds:[847Ch]	;@57D59
 	jmp	short @@153	;@57D5C
-@@152:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57D5E
+@@152:	call	far ptr PM_0B746	;@57D5E
 @@153:	jmp	@@116	;@57D63
 @@154:	pop	di	;@57D66
 	pop	si	;@57D67
@@ -1281,19 +1517,19 @@ STDEFARG:	inc	bp	;@57D6F
 	push	word ptr ds:[69B8h]	;@57D80
 	mov	al, 0	;@57D84
 	push	ax	;@57D86
-	db	9Ah, 2Ah, 0, 18h, 4	; lcall 0x418, 0x2a	;@57D87
+	call	far ptr PM_0C06A	;@57D87
 	or	ax, ax	;@57D8C
 	db	75h, 6Ah	; jne @@7	;@57D8E
 	cmp	byte ptr ds:[6670h], 0	;@57D90
 	jne	@@1	;@57D95
 	mov	word ptr ds:[616Ah], 0	;@57D97
 	push	di	;@57D9D
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@57D9E
+	call	far ptr PM_0AECA	;@57D9E
 	push	dx	;@57DA3
 	push	ax	;@57DA4
 	mov	ax, 171h	;@57DA5
 	push	ax	;@57DA8
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@57DA9
+	call	far ptr PM_0067F	;@57DA9
 	add	sp, 6	;@57DAE
 @@1:	xor	si, si	;@57DB1
 	cmp	byte ptr ds:[1725h], 1	;@57DB3
@@ -1320,7 +1556,7 @@ STDEFARG:	inc	bp	;@57D6F
 @@5:	mov	ax, word ptr ds:[8880h]	;@57DF0
 @@6:	push	ax	;@57DF3
 	push	si	;@57DF4
-	db	9Ah, 7Ah, 0, 18h, 4	; lcall 0x418, 0x7a	;@57DF5
+	call	far ptr PM_0C0BA	;@57DF5
 @@7:	pop	di	;@57DFA
 	pop	si	;@57DFB
 	pop	bp	;@57DFC
@@ -1330,7 +1566,7 @@ L57E01:	push	bp	;@57E01
 	mov	bp, sp	;@57E02
 	push	si	;@57E04
 	push	di	;@57E05
-	db	9Ah, 34h, 0, 0F8h, 3	; lcall 0x3f8, 0x34	;@57E06
+	call	far ptr PM_0BFC4	;@57E06
 	mov	si, ax	;@57E0B
 	cmp	word ptr ds:[8840h], 0	;@57E0D
 	je	@@1	;@57E12
@@ -1340,13 +1576,13 @@ L57E01:	push	bp	;@57E01
 	push	word ptr [bx+37FAh]	;@57E1B
 	mov	ax, 102h	;@57E1F
 	push	ax	;@57E22
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57E23
+	call	far ptr PM_0061D	;@57E23
 	add	sp, 6	;@57E28
 @@1:	or	si, si	;@57E2B
 	jne	@@2	;@57E2D
 	xor	ax, ax	;@57E2F
 	jmp	short @@7	;@57E31
-@@2:	db	9Ah, 34h, 0, 30h, 4	; lcall 0x430, 0x34	;@57E33
+@@2:	call	far ptr PM_0C0E4	;@57E33
 	mov	di, ax	;@57E38
 	or	di, di	;@57E3A
 	jne	@@3	;@57E3C
@@ -1360,7 +1596,7 @@ L57E01:	push	bp	;@57E01
 	push	dx	;@57E4E
 	mov	ax, 2Bh	;@57E4F
 	push	ax	;@57E52
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57E53
+	call	far ptr PM_0BFD8	;@57E53
 	add	sp, 6	;@57E58
 	xor	ax, ax	;@57E5B
 	jmp	short @@7	;@57E5D
@@ -1369,10 +1605,10 @@ L57E01:	push	bp	;@57E01
 	mov	byte ptr ds:[7A19h], 0	;@57E66
 	mov	ax, word ptr ds:[847Ch]	;@57E6B
 	jmp	short @@6	;@57E6E
-@@5:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57E70
+@@5:	call	far ptr PM_0B746	;@57E70
 @@6:	push	di	;@57E75
 	push	si	;@57E76
-	db	9Ah, 25h, 0, 30h, 4	; lcall 0x430, 0x25	;@57E77
+	call	far ptr PM_0C0D5	;@57E77
 @@7:	pop	di	;@57E7C
 	pop	si	;@57E7D
 	pop	bp	;@57E7E
@@ -1382,7 +1618,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	dec	sp	;@57E83
 	dec	sp	;@57E84
 	push	si	;@57E85
-	db	9Ah, 43h, 0, 28h, 4	; lcall 0x428, 0x43	;@57E86
+	call	far ptr PM_0C0C3	;@57E86
 	mov	word ptr [bp-2], ax	;@57E8B
 	mov	bx, word ptr [bp+6]	;@57E8E
 	dec	bx	;@57E91
@@ -1407,7 +1643,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	push	ax	;@57EBB
 	mov	ax, 0E5h	;@57EBC
 	push	ax	;@57EBF
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57EC0
+	call	far ptr PM_0BFD8	;@57EC0
 	add	sp, 6	;@57EC5
 	xor	ax, ax	;@57EC8
 	jmp	@@17	;@57ECA
@@ -1416,7 +1652,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	mov	byte ptr ds:[7A19h], 0	;@57ED4
 	mov	ax, word ptr ds:[847Ch]	;@57ED9
 	jmp	short @@4	;@57EDC
-@@3:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57EDE
+@@3:	call	far ptr PM_0B746	;@57EDE
 @@4:	jmp	@@11	;@57EE3
 	xor	ax, ax	;@57EE6
 	push	ax	;@57EE8
@@ -1441,7 +1677,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	push	dx	;@57F13
 	mov	ax, 2Bh	;@57F14
 	push	ax	;@57F17
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57F18
+	call	far ptr PM_0BFD8	;@57F18
 	add	sp, 6	;@57F1D
 	xor	ax, ax	;@57F20
 	jmp	@@17	;@57F22
@@ -1468,7 +1704,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	push	dx	;@57F52
 	mov	ax, 28h	;@57F53
 	push	ax	;@57F56
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@57F57
+	call	far ptr PM_0BFD8	;@57F57
 	add	sp, 6	;@57F5C
 	xor	ax, ax	;@57F5F
 	jmp	@@17	;@57F61
@@ -1478,7 +1714,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	mov	byte ptr ds:[7A19h], 0	;@57F70
 	mov	ax, word ptr ds:[847Ch]	;@57F75
 	jmp	short @@10	;@57F78
-@@9:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@57F7A
+@@9:	call	far ptr PM_0B746	;@57F7A
 @@10:	xor	ax, ax	;@57F7F
 	push	ax	;@57F81
 	push	ax	;@57F82
@@ -1495,7 +1731,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	je	@@11	;@57F9D
 	mov	ax, 2Bh	;@57F9F
 	push	ax	;@57FA2
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57FA3
+	call	far ptr PM_0061D	;@57FA3
 	inc	sp	;@57FA8
 	inc	sp	;@57FA9
 	mov	word ptr ds:[8487h], 0	;@57FAA
@@ -1517,14 +1753,14 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	je	@@11	;@57FD4
 	mov	ax, 1Bh	;@57FD6
 	push	ax	;@57FD9
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@57FDA
+	call	far ptr PM_0061D	;@57FDA
 	inc	sp	;@57FDF
 	inc	sp	;@57FE0
 	mov	word ptr ds:[8487h], 0	;@57FE1
 	mov	word ptr ds:[8485h], 0	;@57FE7
 	jmp	short @@16	;@57FED
 @@11:	push	si	;@57FEF
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@57FF0
+	call	far ptr PM_0C06F	;@57FF0
 	mov	si, ax	;@57FF5
 	mov	es, word ptr ds:[83A2h]	;@57FF7
 	cmp	word ptr es:[si+2], 0	;@57FFB
@@ -1540,7 +1776,7 @@ BCC_NEAR_3960:	push	bp	;@57E80
 	jmp	short @@15	;@5801D
 @@13:	mov	ax, 0F1h	;@5801F
 	push	ax	;@58022
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58023
+	call	far ptr PM_0061D	;@58023
 	inc	sp	;@58028
 	inc	sp	;@58029
 @@14:	mov	word ptr ds:[8487h], 0	;@5802A
@@ -1564,7 +1800,7 @@ RESOLVE_IDENTIFIER:	inc	bp	;@58054
 	push	word ptr ds:[69B8h]	;@5805E
 	xor	ax, ax	;@58062
 	push	ax	;@58064
-	db	9Ah, 25h, 0, 18h, 4	; lcall 0x418, 0x25	;@58065
+	call	far ptr PM_0C065	;@58065
 	mov	di, ax	;@5806A
 	or	di, di	;@5806C
 	jne	@@2	;@5806E
@@ -1579,12 +1815,12 @@ RESOLVE_IDENTIFIER:	inc	bp	;@58054
 	jmp	short @@3	;@58085
 @@1:	mov	word ptr ds:[616Ah], 0	;@58087
 	push	si	;@5808D
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5808E
+	call	far ptr PM_0AECA	;@5808E
 	push	dx	;@58093
 	push	ax	;@58094
 	mov	ax, 5Ah	;@58095
 	push	ax	;@58098
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58099
+	call	far ptr PM_0061D	;@58099
 	add	sp, 6	;@5809E
 	push	si	;@580A1
 	push	word ptr ds:[69B8h]	;@580A2
@@ -1599,7 +1835,7 @@ RESOLVE_IDENTIFIER:	inc	bp	;@58054
 	xor	ax, ax	;@580B5
 	push	ax	;@580B7
 	push	ax	;@580B8
-	db	9Ah, 7Ah, 0, 18h, 4	; lcall 0x418, 0x7a	;@580B9
+	call	far ptr PM_0C0BA	;@580B9
 	nop	;@580BE
 	push	cs	;@580BF
 	db	0E8h, 0B9h, 0Bh	; call L58C7C	;@580C0
@@ -1748,7 +1984,7 @@ PROMOTE_CALL_ARGS:	inc	bp	;@581C2
 	jne	@@4	;@581FD
 	mov	ax, 178h	;@581FF
 	push	ax	;@58202
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@58203
+	call	far ptr PM_0067F	;@58203
 	inc	sp	;@58208
 	inc	sp	;@58209
 	jmp	short @@8	;@5820A
@@ -1760,7 +1996,7 @@ PROMOTE_CALL_ARGS:	inc	bp	;@581C2
 	push	ax	;@5821B
 	call	dword ptr ds:[8324h]	;@5821C
 	push	ax	;@58220
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@58221
+	call	far ptr PM_0C0E1	;@58221
 	jmp	short @@6	;@58226
 @@5:	push	di	;@58228
 	db	0E8h, 7Bh, 8	; call STCVT6	;@58229
@@ -1796,7 +2032,7 @@ L58249:	push	bp	;@58249
 	mov	ax, si	;@58273
 	db	0E9h, 59h, 2	; jmp @@26	;@58275
 @@2:	push	si	;@58278
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@58279
+	call	far ptr PM_0C06F	;@58279
 	mov	si, ax	;@5827E
 	mov	es, word ptr ds:[83A2h]	;@58280
 	mov	ax, word ptr es:[si+2]	;@58284
@@ -1818,7 +2054,7 @@ L58249:	push	bp	;@58249
 	mov	ax, si	;@582B3
 	db	0E9h, 19h, 2	; jmp @@26	;@582B5
 	push	si	;@582B8
-	db	9Ah, 25h, 0, 10h, 4	; lcall 0x410, 0x25	;@582B9
+	call	far ptr PM_0C065_410	;@582B9
 	mov	si, ax	;@582BE
 	mov	es, word ptr ds:[83A2h]	;@582C0
 	mov	ax, word ptr es:[si+2]	;@582C4
@@ -1853,11 +2089,11 @@ L58249:	push	bp	;@58249
 	jne	@@7	;@5831F
 @@6:	mov	ax, 5Eh	;@58321
 	push	ax	;@58324
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58325
+	call	far ptr PM_0061D	;@58325
 	db	0E9h, 0ADh, 0	; jmp @@14	;@5832A
 @@7:	mov	ax, 177h	;@5832D
 	push	ax	;@58330
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@58331
+	call	far ptr PM_0067F	;@58331
 	inc	sp	;@58336
 	inc	sp	;@58337
 	db	0E9h, 0A1h, 0	; jmp @@15	;@58338
@@ -1914,7 +2150,7 @@ L58249:	push	bp	;@58249
 	jmp	short @@13	;@583CF
 @@12:	mov	ax, 175h	;@583D1
 @@13:	push	ax	;@583D4
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@583D5
+	call	far ptr PM_0067F	;@583D5
 @@14:	inc	sp	;@583DA
 	inc	sp	;@583DB
 @@15:	mov	es, word ptr ds:[83A2h]	;@583DC
@@ -1929,7 +2165,7 @@ L58249:	push	bp	;@58249
 	push	word ptr es:[bx+3]	;@583F9
 	mov	al, 1	;@583FD
 	push	ax	;@583FF
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@58400
+	call	far ptr PM_0C156	;@58400
 	or	ax, ax	;@58405
 	je	@@16	;@58407
 	mov	es, word ptr ds:[83A2h]	;@58409
@@ -1951,7 +2187,7 @@ L58249:	push	bp	;@58249
 	jmp	@@25	;@58438
 @@18:	mov	ax, 170h	;@5843B
 	push	ax	;@5843E
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5843F
+	call	far ptr PM_0067F	;@5843F
 	inc	sp	;@58444
 	inc	sp	;@58445
 	jmp	@@25	;@58446
@@ -1968,13 +2204,13 @@ L58249:	push	bp	;@58249
 	jne	@@21	;@58468
 @@20:	mov	ax, 177h	;@5846A
 	push	ax	;@5846D
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5846E
+	call	far ptr PM_0067F	;@5846E
 	inc	sp	;@58473
 	inc	sp	;@58474
 	jmp	short @@25	;@58475
 @@21:	mov	ax, 5Eh	;@58477
 	push	ax	;@5847A
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5847B
+	call	far ptr PM_0061D	;@5847B
 	inc	sp	;@58480
 	inc	sp	;@58481
 	jmp	short @@25	;@58482
@@ -1984,13 +2220,13 @@ L58249:	push	bp	;@58249
 	jne	@@24	;@5848C
 @@23:	mov	ax, 5Eh	;@5848E
 	push	ax	;@58491
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58492
+	call	far ptr PM_0061D	;@58492
 	inc	sp	;@58497
 	inc	sp	;@58498
 	jmp	short @@25	;@58499
 @@24:	mov	ax, 177h	;@5849B
 	push	ax	;@5849E
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5849F
+	call	far ptr PM_0067F	;@5849F
 	inc	sp	;@584A4
 	inc	sp	;@584A5
 	jmp	short @@25	;@584A6
@@ -2000,7 +2236,7 @@ L58249:	push	bp	;@58249
 	jmp	short @@25	;@584B2
 	mov	ax, 14h	;@584B4
 	push	ax	;@584B7
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@584B8
+	call	far ptr PM_0061D	;@584B8
 	inc	sp	;@584BD
 	inc	sp	;@584BE
 	jmp	short @@25	;@584BF
@@ -2009,7 +2245,7 @@ L58249:	push	bp	;@58249
 	jmp	short @@26	;@584C6
 @@25:	push	si	;@584C8
 	push	word ptr [bp+6]	;@584C9
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@584CC
+	call	far ptr PM_0C0E1	;@584CC
 @@26:	pop	di	;@584D1
 	pop	si	;@584D2
 	mov	sp, bp	;@584D3
@@ -2048,7 +2284,7 @@ POINTER_TARGETS_COMPATIBLE:	inc	bp	;@58503
 	push	word ptr es:[di+3]	;@58541
 	mov	al, byte ptr [bp+4]	;@58545
 	push	ax	;@58548
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@58549
+	call	far ptr PM_0C156	;@58549
 @@4:	pop	di	;@5854E
 	pop	si	;@5854F
 	pop	bp	;@58550
@@ -2102,7 +2338,7 @@ POINTER_KIND_COMPATIBLE:	inc	bp	;@58555
 	db	0D2h, 14h, 0ABh, 14h, 0C1h, 14h, 0BCh, 14h	;@585C6
 REPORT_INCOMPATIBLE_TYPE:	mov	ax, 15h	;@585CE
 	push	ax	;@585D1
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@585D2
+	call	far ptr PM_0061D	;@585D2
 	inc	sp	;@585D7
 	inc	sp	;@585D8
 	ret	;@585D9
@@ -2171,7 +2407,7 @@ BUILD_FUNCTION_CALL:	inc	bp	;@585DA
 	jmp	short @@6	;@58696
 @@5:	mov	ax, 0F4h	;@58698
 	push	ax	;@5869B
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5869C
+	call	far ptr PM_0061D	;@5869C
 	inc	sp	;@586A1
 	inc	sp	;@586A2
 	nop	;@586A3
@@ -2184,7 +2420,7 @@ BUILD_FUNCTION_CALL:	inc	bp	;@585DA
 	mov	word ptr ds:[880Ah], 1	;@586B6
 	mov	word ptr ds:[880Ch], di	;@586BC
 	push	word ptr [bp+4]	;@586C0
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@586C3
+	call	far ptr PM_0C06F	;@586C3
 	mov	word ptr [bp+4], ax	;@586C8
 	mov	es, word ptr ds:[65B6h]	;@586CB
 	test	byte ptr es:[si+8], 8	;@586CF
@@ -2210,29 +2446,29 @@ BUILD_FUNCTION_CALL:	inc	bp	;@585DA
 	jne	@@8	;@58709
 	mov	word ptr ds:[616Ah], 0	;@5870B
 	push	word ptr [bp-2]	;@58711
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@58714
+	call	far ptr PM_0AECA	;@58714
 	push	dx	;@58719
 	push	ax	;@5871A
 	mov	ax, 167h	;@5871B
 	push	ax	;@5871E
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5871F
+	call	far ptr PM_0067F	;@5871F
 	add	sp, 6	;@58724
 	jmp	short @@10	;@58727
 @@8:	mov	ax, 168h	;@58729
 	push	ax	;@5872C
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5872D
+	call	far ptr PM_0067F	;@5872D
 	inc	sp	;@58732
 	inc	sp	;@58733
 	jmp	short @@10	;@58734
 @@9:	push	word ptr [bp+4]	;@58736
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@58739
+	call	far ptr PM_0C06F	;@58739
 	mov	word ptr [bp+4], ax	;@5873E
 	mov	es, word ptr ds:[83A2h]	;@58741
 	mov	bx, word ptr es:[di+0Ah]	;@58745
 	mov	es, word ptr ds:[65DEh]	;@58749
 	push	word ptr es:[bx+0Eh]	;@5874D
 	push	word ptr [bp+4]	;@58751
-	db	9Ah, 20h, 0, 0A8h, 5	; lcall 0x5a8, 0x20	;@58754
+	call	far ptr PM_0C750	;@58754
 @@10:	mov	es, word ptr ds:[65B6h]	;@58759
 	mov	si, word ptr es:[si+3]	;@5875D
 	cmp	byte ptr es:[si], 15h	;@58761
@@ -2321,7 +2557,7 @@ ADD_HIDDEN_RETURN_ARG:	inc	bp	;@587F8
 	push	ax	;@58824
 	push	ax	;@58825
 	push	ax	;@58826
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@58827
+	call	far ptr PM_0C11A	;@58827
 	push	ax	;@5882C
 	push	word ptr [bp-2]	;@5882D
 	xor	ax, ax	;@58830
@@ -2386,7 +2622,7 @@ STCVT3:	inc	bp	;@5889F
 	je	@@3	;@588BF
 	mov	word ptr ds:[616Ah], 0	;@588C1
 	push	di	;@588C7
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@588C8
+	call	far ptr PM_0AECA	;@588C8
 	push	dx	;@588CD
 	push	ax	;@588CE
 	or	di, di	;@588CF
@@ -2395,7 +2631,7 @@ STCVT3:	inc	bp	;@5889F
 	jmp	short @@2	;@588D6
 @@1:	mov	ax, 2Dh	;@588D8
 @@2:	push	ax	;@588DB
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@588DC
+	call	far ptr PM_0061D	;@588DC
 	add	sp, 6	;@588E1
 @@3:	mov	ax, si	;@588E4
 	pop	di	;@588E6
@@ -2477,12 +2713,12 @@ STCVT4:	inc	bp	;@588ED
 	je	@@9	;@589B0
 	mov	word ptr ds:[616Ah], 0	;@589B2
 	push	word ptr [bp+4]	;@589B8
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@589BB
+	call	far ptr PM_0AECA	;@589BB
 	push	dx	;@589C0
 	push	ax	;@589C1
 	mov	es, word ptr ds:[83B2h]	;@589C2
 	push	word ptr es:[di+4]	;@589C6
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@589CA
+	call	far ptr PM_0AECA	;@589CA
 	push	dx	;@589CF
 	push	ax	;@589D0
 	cmp	word ptr [bp+4], 0	;@589D1
@@ -2494,7 +2730,7 @@ STCVT4:	inc	bp	;@588ED
 	db	0EBh, 24h	;@589E1
 @@9:	mov	word ptr ds:[616Ah], 0	;@589E3
 	push	word ptr [bp+4]	;@589E9
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@589EC
+	call	far ptr PM_0AECA	;@589EC
 	push	dx	;@589F1
 	push	ax	;@589F2
 	mov	ax, word ptr ds:[880Ah]	;@589F3
@@ -2507,7 +2743,7 @@ STCVT4:	inc	bp	;@588ED
 	jmp	short @@11	;@58A02
 @@10:	mov	ax, 4Fh	;@58A04
 @@11:	push	ax	;@58A07
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58A08
+	call	far ptr PM_0061D	;@58A08
 	add	sp, 0Ah	;@58A0D
 @@12:	inc	word ptr ds:[880Ah]	;@58A10
 	jmp	short @@16	;@58A14
@@ -2515,7 +2751,7 @@ STCVT4:	inc	bp	;@588ED
 	je	@@16	;@58A1A
 	mov	word ptr ds:[616Ah], 0	;@58A1C
 	push	word ptr [bp+4]	;@58A22
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@58A25
+	call	far ptr PM_0AECA	;@58A25
 	push	dx	;@58A2A
 	push	ax	;@58A2B
 	cmp	word ptr [bp+4], 0	;@58A2C
@@ -2524,7 +2760,7 @@ STCVT4:	inc	bp	;@588ED
 	jmp	short @@15	;@58A35
 @@14:	mov	ax, 60h	;@58A37
 @@15:	push	ax	;@58A3A
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58A3B
+	call	far ptr PM_0061D	;@58A3B
 	add	sp, 6	;@58A40
 @@16:	mov	ax, si	;@58A43
 @@17:	pop	di	;@58A45
@@ -2555,11 +2791,11 @@ STCVT5:	inc	bp	;@58A4E
 	jne	@@3	;@58A84
 	mov	ax, 10Ah	;@58A86
 	push	ax	;@58A89
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58A8A
+	call	far ptr PM_0061D	;@58A8A
 	inc	sp	;@58A8F
 	inc	sp	;@58A90
 @@3:	push	si	;@58A91
-	db	9Ah, 2Fh, 0, 70h, 3	; lcall 0x370, 0x2f	;@58A92
+	call	far ptr PM_0B75F	;@58A92
 	push	ax	;@58A97
 	xor	ax, ax	;@58A98
 	push	ax	;@58A9A
@@ -2588,7 +2824,7 @@ STCVT6:	inc	bp	;@58AA7
 	push	word ptr [bx+2786h]	;@58AC8
 	call	dword ptr ds:[8324h]	;@58ACC
 	push	ax	;@58AD0
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@58AD1
+	call	far ptr PM_0C0E1	;@58AD1
 	mov	si, ax	;@58AD6
 	jmp	short @@4	;@58AD8
 @@1:	cmp	di, 15h	;@58ADA
@@ -2692,7 +2928,7 @@ STCVT7:	inc	bp	;@58B2D
 	push	word ptr es:[bx+3]	;@58BED
 	mov	al, 3	;@58BF1
 	push	ax	;@58BF3
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@58BF4
+	call	far ptr PM_0C156	;@58BF4
 	or	ax, ax	;@58BF9
 	jne	@@11	;@58BFB
 	xor	ax, ax	;@58BFD
@@ -2754,7 +2990,7 @@ STCVT9:	inc	bp	;@58C8B
 	mov	bx, word ptr es:[si+8]	;@58C9E
 	mov	es, word ptr ds:[65B6h]	;@58CA2
 	push	word ptr es:[bx+3]	;@58CA6
-	db	9Ah, 34h, 0, 18h, 4	; lcall 0x418, 0x34	;@58CAA
+	call	far ptr PM_0C074	;@58CAA
 	mov	di, ax	;@58CAF
 	or	di, di	;@58CB1
 	jne	@@1	;@58CB3
@@ -2800,11 +3036,11 @@ STCVT9:	inc	bp	;@58C8B
 	mov	al, byte ptr es:[bx+8]	;@58D15
 	cbw	;@58D19
 	push	ax	;@58D1A
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@58D1B
+	call	far ptr PM_0C11A	;@58D1B
 	mov	word ptr [bp-2], ax	;@58D20
 	push	si	;@58D23
 	push	word ptr [bp-2]	;@58D24
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@58D27
+	call	far ptr PM_0C0E1	;@58D27
 	mov	si, ax	;@58D2C
 	mov	es, word ptr ds:[7AC0h]	;@58D2E
 	cmp	word ptr es:[di+4], 0	;@58D32
@@ -2832,7 +3068,7 @@ STCVT9:	inc	bp	;@58C8B
 	xor	ax, ax	;@58D6D
 	push	ax	;@58D6F
 	push	ax	;@58D70
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@58D71
+	call	far ptr PM_0C11A	;@58D71
 	mov	word ptr [bp-2], ax	;@58D76
 	mov	ax, 2Dh	;@58D79
 	jmp	short @@6	;@58D7C
@@ -2844,7 +3080,7 @@ STCVT9:	inc	bp	;@58C8B
 	call	dword ptr ds:[82D4h]	;@58D89
 	mov	si, ax	;@58D8D
 	push	si	;@58D8F
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@58D90
+	call	far ptr PM_0C06F	;@58D90
 	mov	si, ax	;@58D95
 @@7:	mov	ax, 31h	;@58D97
 	push	ax	;@58D9A
@@ -2892,7 +3128,7 @@ STCVTB:	inc	bp	;@58DCF
 	mov	bx, si	;@58DF9
 	shl	bx, 1	;@58DFB
 	push	word ptr [bx+35B8h]	;@58DFD
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58E01
+	call	far ptr PM_0061D	;@58E01
 	inc	sp	;@58E06
 	inc	sp	;@58E07
 	mov	ax, 1	;@58E08
@@ -2982,7 +3218,7 @@ L58E16:	push	bp	;@58E16
 	push	ax	;@58EF8
 	mov	al, byte ptr [bp-2]	;@58EF9
 	push	ax	;@58EFC
-	db	9Ah, 39h, 0, 30h, 4	; lcall 0x430, 0x39	;@58EFD
+	call	far ptr PM_0C0E9	;@58EFD
 	push	ax	;@58F02
 	push	si	;@58F03
 	xor	ax, ax	;@58F04
@@ -3035,7 +3271,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@7	;@58F7B
 	mov	ax, 3Ch	;@58F7D
 	push	ax	;@58F80
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58F81
+	call	far ptr PM_0061D	;@58F81
 	inc	sp	;@58F86
 	inc	sp	;@58F87
 	push	cs	;@58F88
@@ -3057,7 +3293,7 @@ L58F12:	push	bp	;@58F12
 	je	@@10	;@58FBA
 @@9:	mov	ax, 1Eh	;@58FBC
 	push	ax	;@58FBF
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@58FC0
+	call	far ptr PM_0061D	;@58FC0
 	inc	sp	;@58FC5
 	inc	sp	;@58FC6
 	push	cs	;@58FC7
@@ -3099,7 +3335,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@16	;@59030
 	mov	ax, 12h	;@59032
 	push	ax	;@59035
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@59036
+	call	far ptr PM_0061D	;@59036
 	inc	sp	;@5903B
 	inc	sp	;@5903C
 	push	cs	;@5903D
@@ -3129,7 +3365,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@18	;@59085
 	mov	ax, 14h	;@59087
 	push	ax	;@5908A
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5908B
+	call	far ptr PM_0061D	;@5908B
 	inc	sp	;@59090
 	inc	sp	;@59091
 	push	cs	;@59092
@@ -3168,7 +3404,7 @@ L58F12:	push	bp	;@58F12
 	mov	al, byte ptr es:[bx+8]	;@590EB
 	cbw	;@590EF
 	push	ax	;@590F0
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@590F1
+	call	far ptr PM_0C11A	;@590F1
 	push	ax	;@590F6
 	push	si	;@590F7
 	xor	ax, ax	;@590F8
@@ -3207,7 +3443,7 @@ L58F12:	push	bp	;@58F12
 	cmp	word ptr es:[si], 32h	;@59150
 	db	75h, 4Fh	; jne @@21	;@59154
 	push	word ptr es:[si+0Ah]	;@59156
-	db	9Ah, 3Eh, 0, 28h, 4	; lcall 0x428, 0x3e	;@5915A
+	call	far ptr PM_0C0BE	;@5915A
 	or	ax, ax	;@5915F
 	db	74h, 42h	; je @@21	;@59161
 	mov	es, word ptr ds:[83A2h]	;@59163
@@ -3269,14 +3505,14 @@ L58F12:	push	bp	;@58F12
 	mov	al, byte ptr es:[bx+8]	;@59219
 	cbw	;@5921D
 	push	ax	;@5921E
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@5921F
+	call	far ptr PM_0C11A	;@5921F
 	mov	es, word ptr ds:[83A2h]	;@59224
 	mov	word ptr es:[si+8], ax	;@59228
 	mov	ax, si	;@5922C
 	jmp	@@91	;@5922E
 @@23:	mov	ax, 162h	;@59231
 	push	ax	;@59234
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59235
+	call	far ptr PM_0067F	;@59235
 	inc	sp	;@5923A
 	inc	sp	;@5923B
 	mov	ax, si	;@5923C
@@ -3296,7 +3532,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@26	;@5925B
 @@25:	mov	ax, 0E7h	;@5925D
 	push	ax	;@59260
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@59261
+	call	far ptr PM_0061D	;@59261
 	inc	sp	;@59266
 	inc	sp	;@59267
 	push	cs	;@59268
@@ -3322,7 +3558,7 @@ L58F12:	push	bp	;@58F12
 	mov	al, byte ptr es:[bx+8]	;@592A4
 	cbw	;@592A8
 	push	ax	;@592A9
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@592AA
+	call	far ptr PM_0C11A	;@592AA
 	mov	word ptr [bp-4], ax	;@592AF
 	mov	bx, word ptr [bp-2]	;@592B2
 	mov	es, word ptr ds:[83A2h]	;@592B5
@@ -3454,7 +3690,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@36	;@5942E
 @@35:	mov	ax, 52h	;@59430
 	push	ax	;@59433
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@59434
+	call	far ptr PM_0061D	;@59434
 	inc	sp	;@59439
 	inc	sp	;@5943A
 	push	cs	;@5943B
@@ -3487,12 +3723,12 @@ L58F12:	push	bp	;@58F12
 	push	word ptr es:[bx+3]	;@59490
 	mov	al, 0	;@59494
 	push	ax	;@59496
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@59497
+	call	far ptr PM_0C156	;@59497
 	or	ax, ax	;@5949C
 	jne	@@38	;@5949E
 	mov	ax, 13h	;@594A0
 	push	ax	;@594A3
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@594A4
+	call	far ptr PM_0061D	;@594A4
 	inc	sp	;@594A9
 	inc	sp	;@594AA
 	push	cs	;@594AB
@@ -3517,7 +3753,7 @@ L58F12:	push	bp	;@58F12
 	push	ax	;@594E2
 	push	ax	;@594E3
 	push	ax	;@594E4
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@594E5
+	call	far ptr PM_0C11A	;@594E5
 	push	ax	;@594EA
 	push	si	;@594EB
 	push	di	;@594EC
@@ -3531,7 +3767,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@42	;@59507
 	mov	ax, 52h	;@59509
 	push	ax	;@5950C
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5950D
+	call	far ptr PM_0061D	;@5950D
 	inc	sp	;@59512
 	inc	sp	;@59513
 	push	cs	;@59514
@@ -3556,12 +3792,12 @@ L58F12:	push	bp	;@58F12
 	push	word ptr es:[bx+3]	;@59555
 	mov	al, 0	;@59559
 	push	ax	;@5955B
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@5955C
+	call	far ptr PM_0C156	;@5955C
 	or	ax, ax	;@59561
 	jne	@@43	;@59563
 	mov	ax, 13h	;@59565
 	push	ax	;@59568
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@59569
+	call	far ptr PM_0061D	;@59569
 	inc	sp	;@5956E
 	inc	sp	;@5956F
 	push	cs	;@59570
@@ -3586,7 +3822,7 @@ L58F12:	push	bp	;@58F12
 	push	ax	;@595A7
 	push	ax	;@595A8
 	push	ax	;@595A9
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@595AA
+	call	far ptr PM_0C11A	;@595AA
 	push	ax	;@595AF
 	push	di	;@595B0
 	push	si	;@595B1
@@ -3598,7 +3834,7 @@ L58F12:	push	bp	;@58F12
 	je	@@46	;@595C6
 	mov	ax, 52h	;@595C8
 	push	ax	;@595CB
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@595CC
+	call	far ptr PM_0061D	;@595CC
 	inc	sp	;@595D1
 	inc	sp	;@595D2
 	push	cs	;@595D3
@@ -3637,7 +3873,7 @@ L58F12:	push	bp	;@58F12
 	push	ax	;@59625
 	push	ax	;@59626
 	push	ax	;@59627
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@59628
+	call	far ptr PM_0C11A	;@59628
 	push	ax	;@5962D
 	push	di	;@5962E
 	push	si	;@5962F
@@ -3665,7 +3901,7 @@ L58F12:	push	bp	;@58F12
 	je	@@51	;@5966E
 	mov	ax, 52h	;@59670
 	push	ax	;@59673
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@59674
+	call	far ptr PM_0061D	;@59674
 	inc	sp	;@59679
 	inc	sp	;@5967A
 	push	cs	;@5967B
@@ -3689,7 +3925,7 @@ L58F12:	push	bp	;@58F12
 	jmp	@@72	;@596AC
 @@53:	mov	ax, 13h	;@596AF
 	push	ax	;@596B2
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@596B3
+	call	far ptr PM_0061D	;@596B3
 	inc	sp	;@596B8
 	inc	sp	;@596B9
 	push	cs	;@596BA
@@ -3708,7 +3944,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@56	;@596E5
 	mov	ax, 53h	;@596E7
 	push	ax	;@596EA
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@596EB
+	call	far ptr PM_0061D	;@596EB
 	inc	sp	;@596F0
 	inc	sp	;@596F1
 	push	cs	;@596F2
@@ -3747,11 +3983,11 @@ L58F12:	push	bp	;@58F12
 	mov	word ptr [bp-0Ch], ax	;@59751
 	push	si	;@59754
 	push	word ptr [bp-0Ch]	;@59755
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@59758
+	call	far ptr PM_0C0E1	;@59758
 	mov	si, ax	;@5975D
 	push	di	;@5975F
 	push	word ptr [bp-0Ch]	;@59760
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@59763
+	call	far ptr PM_0C0E1	;@59763
 	mov	di, ax	;@59768
 @@60:	mov	ax, 2Ch	;@5976A
 	push	ax	;@5976D
@@ -3762,7 +3998,7 @@ L58F12:	push	bp	;@58F12
 	mov	word ptr [bp-2], ax	;@59777
 	push	word ptr [bp-0Eh]	;@5977A
 	push	word ptr [bp-4]	;@5977D
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@59780
+	call	far ptr PM_0C0E1	;@59780
 	mov	word ptr [bp-0Eh], ax	;@59785
 	mov	ax, 0Bh	;@59788
 	push	ax	;@5978B
@@ -3793,7 +4029,7 @@ L58F12:	push	bp	;@58F12
 	jmp	@@72	;@597D4
 @@63:	mov	ax, 53h	;@597D7
 	push	ax	;@597DA
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@597DB
+	call	far ptr PM_0061D	;@597DB
 	inc	sp	;@597E0
 	inc	sp	;@597E1
 	push	cs	;@597E2
@@ -3813,7 +4049,7 @@ L58F12:	push	bp	;@58F12
 	je	@@65	;@59806
 	mov	ax, 2Bh	;@59808
 	push	ax	;@5980B
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5980C
+	call	far ptr PM_0061D	;@5980C
 	inc	sp	;@59811
 	inc	sp	;@59812
 @@65:	mov	ax, 25h	;@59813
@@ -3832,12 +4068,12 @@ L58F12:	push	bp	;@58F12
 	push	word ptr es:[di+8]	;@5983F
 	mov	al, 1	;@59843
 	push	ax	;@59845
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@59846
+	call	far ptr PM_0C156	;@59846
 	or	ax, ax	;@5984B
 	jne	@@67	;@5984D
 	mov	ax, 54h	;@5984F
 	push	ax	;@59852
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@59853
+	call	far ptr PM_0061D	;@59853
 	inc	sp	;@59858
 	inc	sp	;@59859
 	push	cs	;@5985A
@@ -3860,17 +4096,17 @@ L58F12:	push	bp	;@58F12
 	test	ax, 14h	;@5988D
 	jne	@@70	;@59890
 	push	si	;@59892
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@59893
+	call	far ptr PM_0C06F	;@59893
 	mov	si, ax	;@59898
 	push	di	;@5989A
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5989B
+	call	far ptr PM_0C06F	;@5989B
 	mov	di, ax	;@598A0
 	mov	es, word ptr ds:[83A2h]	;@598A2
 	cmp	word ptr es:[di], 2	;@598A6
 	je	@@68	;@598AA
 	mov	bx, word ptr [bp-2]	;@598AC
 	push	word ptr es:[bx]	;@598AF
-	db	9Ah, 2Ah, 0, 90h, 4	; lcall 0x490, 0x2a	;@598B2
+	call	far ptr PM_0C2EA	;@598B2
 	push	ax	;@598B7
 	push	si	;@598B8
 	mov	es, word ptr ds:[83A2h]	;@598B9
@@ -3940,7 +4176,7 @@ L58F12:	push	bp	;@58F12
 	push	ax	;@59965
 	call	dword ptr ds:[8324h]	;@59966
 	push	ax	;@5996A
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@5996B
+	call	far ptr PM_0C0E1	;@5996B
 	mov	di, ax	;@59970
 	jmp	@@86	;@59972
 @@74:	cmp	word ptr [bp-0Ah], 1	;@59975
@@ -4021,7 +4257,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@81	;@59A5A
 	push	di	;@59A5C
 	push	word ptr es:[si+8]	;@59A5D
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@59A61
+	call	far ptr PM_0C0E1	;@59A61
 	jmp	short @@84	;@59A66
 @@81:	mov	es, word ptr ds:[83A2h]	;@59A68
 	mov	bx, word ptr es:[di+2]	;@59A6C
@@ -4034,7 +4270,7 @@ L58F12:	push	bp	;@58F12
 	jne	@@82	;@59A85
 	push	si	;@59A87
 	push	word ptr es:[di+8]	;@59A88
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@59A8C
+	call	far ptr PM_0C0E1	;@59A8C
 	mov	si, ax	;@59A91
 	jmp	short @@85	;@59A93
 @@82:	mov	es, word ptr ds:[83A2h]	;@59A95
@@ -4112,7 +4348,7 @@ L59B8F:	push	bp	;@59B8F
 	jne	@@1	;@59B9E
 	mov	ax, 16Eh	;@59BA0
 	push	ax	;@59BA3
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59BA4
+	call	far ptr PM_0067F	;@59BA4
 	inc	sp	;@59BA9
 	inc	sp	;@59BAA
 @@1:	mov	es, word ptr ds:[83A2h]	;@59BAB
@@ -4175,7 +4411,7 @@ STBIN4:	inc	bp	;@59BF2
 	jbe	@@5	;@59C3D
 @@4:	mov	ax, 16Ch	;@59C3F
 	push	ax	;@59C42
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59C43
+	call	far ptr PM_0067F	;@59C43
 	inc	sp	;@59C48
 	inc	sp	;@59C49
 	jmp	@@16	;@59C4A
@@ -4187,7 +4423,7 @@ STBIN4:	inc	bp	;@59BF2
 	jne	@@6	;@59C5F
 	mov	ax, 16Ch	;@59C61
 	push	ax	;@59C64
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59C65
+	call	far ptr PM_0067F	;@59C65
 	inc	sp	;@59C6A
 	inc	sp	;@59C6B
 	jmp	@@16	;@59C6C
@@ -4209,7 +4445,7 @@ STBIN4:	inc	bp	;@59BF2
 	jmp	@@15	;@59C9B
 @@9:	mov	ax, 16Ch	;@59C9E
 	push	ax	;@59CA1
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59CA2
+	call	far ptr PM_0067F	;@59CA2
 	inc	sp	;@59CA7
 	inc	sp	;@59CA8
 	jmp	@@16	;@59CA9
@@ -4239,7 +4475,7 @@ STBIN4:	inc	bp	;@59BF2
 	jbe	@@13	;@59CEE
 @@12:	mov	ax, 16Ch	;@59CF0
 	push	ax	;@59CF3
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59CF4
+	call	far ptr PM_0067F	;@59CF4
 	inc	sp	;@59CF9
 	inc	sp	;@59CFA
 	jmp	@@16	;@59CFB
@@ -4258,7 +4494,7 @@ STBIN4:	inc	bp	;@59BF2
 	jne	@@14	;@59D22
 	mov	ax, 16Ch	;@59D24
 	push	ax	;@59D27
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59D28
+	call	far ptr PM_0067F	;@59D28
 	inc	sp	;@59D2D
 	inc	sp	;@59D2E
 	jmp	short @@16	;@59D2F
@@ -4277,7 +4513,7 @@ STBIN4:	inc	bp	;@59BF2
 	jne	@@15	;@59D55
 	mov	ax, 16Ch	;@59D57
 	push	ax	;@59D5A
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59D5B
+	call	far ptr PM_0067F	;@59D5B
 	inc	sp	;@59D60
 	inc	sp	;@59D61
 	jmp	short @@16	;@59D62
@@ -4327,12 +4563,12 @@ STBIN5:	inc	bp	;@59D8C
 	jmp	short @@2	;@59DD1
 @@1:	mov	ax, 175h	;@59DD3
 @@2:	push	ax	;@59DD6
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@59DD7
+	call	far ptr PM_0067F	;@59DD7
 	inc	sp	;@59DDC
 	inc	sp	;@59DDD
 @@3:	push	word ptr [bp+6]	;@59DDE
 	push	si	;@59DE1
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@59DE2
+	call	far ptr PM_0C0E1	;@59DE2
 	pop	di	;@59DE7
 	pop	si	;@59DE8
 	pop	bp	;@59DE9
@@ -4433,20 +4669,20 @@ L59EBF:	push	bp	;@59EBF
 	push	ds	;@59ED2
 	push	ax	;@59ED3
 	mov	cx, 13h	;@59ED4
-	db	9Ah, 2, 4, 0, 0	; lcall 0, 0x402	;@59ED7
+	call	far ptr PM_BCC_RUNTIME_COPY	;@59ED7
 	mov	ax, 7AB8h	;@59EDC
 	push	ax	;@59EDF
 	mov	es, word ptr ds:[83A2h]	;@59EE0
 	mov	bx, word ptr es:[si+8]	;@59EE4
 	mov	es, word ptr ds:[65B6h]	;@59EE8
 	push	word ptr es:[bx+5]	;@59EEC
-	db	9Ah, 4Dh, 0, 58h, 3	; lcall 0x358, 0x4d	;@59EF0
+	call	far ptr PM_0B72D	;@59EF0
 	cmp	byte ptr ds:[7A19h], 0	;@59EF5
 	je	@@1	;@59EFA
 	mov	byte ptr ds:[7A19h], 0	;@59EFC
 	mov	ax, word ptr ds:[847Ch]	;@59F01
 	jmp	short @@2	;@59F04
-@@1:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@59F06
+@@1:	call	far ptr PM_0B746	;@59F06
 @@2:	xor	ax, ax	;@59F0B
 	push	ax	;@59F0D
 	push	ax	;@59F0E
@@ -4465,13 +4701,13 @@ L59EBF:	push	bp	;@59EBF
 	push	dx	;@59F29
 	mov	ax, 2Bh	;@59F2A
 	push	ax	;@59F2D
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@59F2E
+	call	far ptr PM_0BFD8	;@59F2E
 	add	sp, 6	;@59F33
 	mov	ax, si	;@59F36
 	jmp	short @@5	;@59F38
 @@4:	mov	ax, 1	;@59F3A
 	push	ax	;@59F3D
-	db	9Ah, 34h, 0, 58h, 3	; lcall 0x358, 0x34	;@59F3E
+	call	far ptr PM_0B714	;@59F3E
 	mov	ax, 847Ch	;@59F43
 	push	ds	;@59F46
 	push	ax	;@59F47
@@ -4479,7 +4715,7 @@ L59EBF:	push	bp	;@59EBF
 	push	ss	;@59F4B
 	push	ax	;@59F4C
 	mov	cx, 13h	;@59F4D
-	db	9Ah, 2, 4, 0, 0	; lcall 0, 0x402	;@59F50
+	call	far ptr PM_BCC_RUNTIME_COPY	;@59F50
 	mov	ax, 8	;@59F55
 	push	ax	;@59F58
 	push	di	;@59F59
@@ -4557,7 +4793,7 @@ L5A160:	push	bp	;@5A160
 	mov	bp, sp	;@5A161
 	mov	ax, 5	;@5A163
 	push	ax	;@5A166
-	db	9Ah, 25h, 0, 0, 4	; lcall 0x400, 0x25	;@5A167
+	call	far ptr PM_0BFF5	;@5A167
 	pop	bp	;@5A16C
 	retf	;@5A16D
 	push	bp	;@5A16E
@@ -4568,12 +4804,12 @@ L5A160:	push	bp	;@5A160
 	push	ax	;@5A176
 	xor	ax, ax	;@5A177
 	push	ax	;@5A179
-	db	9Ah, 20h, 0, 40h, 3	; lcall 0x340, 0x20	;@5A17A
+	call	far ptr PM_0B6F0	;@5A17A
 	push	ax	;@5A17F
 	push	word ptr ds:[69B8h]	;@5A180
 	mov	al, 0	;@5A184
 	push	ax	;@5A186
-	db	9Ah, 2Ah, 0, 18h, 4	; lcall 0x418, 0x2a	;@5A187
+	call	far ptr PM_0C06A	;@5A187
 	mov	si, ax	;@5A18C
 	or	si, si	;@5A18E
 	jne	@@1	;@5A190
@@ -4582,7 +4818,7 @@ L5A160:	push	bp	;@5A160
 	push	ds	;@5A196
 	mov	ax, 79BAh	;@5A197
 	push	ax	;@5A19A
-	db	9Ah, 2Fh, 0, 48h, 3	; lcall 0x348, 0x2f	;@5A19B
+	call	far ptr PM_0B6FF	;@5A19B
 	mov	ax, 0FFFFh	;@5A1A0
 	jmp	short @@4	;@5A1A3
 @@1:	mov	es, word ptr ds:[65DEh]	;@5A1A5
@@ -4688,7 +4924,7 @@ HOIST_SIDE_EFFECTS:	inc	bp	;@5A229
 	push	ax	;@5A2B0
 	mov	ax, 14h	;@5A2B1
 	push	ax	;@5A2B4
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5A2B5
+	call	far ptr PM_0BF8F	;@5A2B5
 	les	bx, dword ptr [bp+8]	;@5A2BA
 	mov	word ptr es:[bx], ax	;@5A2BD
 	push	word ptr ds:[83A2h]	;@5A2C0
@@ -4696,7 +4932,7 @@ HOIST_SIDE_EFFECTS:	inc	bp	;@5A229
 	push	word ptr ds:[83A2h]	;@5A2C7
 	push	word ptr [bp-2]	;@5A2CB
 	mov	cx, 14h	;@5A2CE
-	db	9Ah, 2, 4, 0, 0	; lcall 0, 0x402	;@5A2D1
+	call	far ptr PM_BCC_RUNTIME_COPY	;@5A2D1
 	mov	ax, 2Ah	;@5A2D6
 	push	ax	;@5A2D9
 	les	bx, dword ptr [bp+0Ch]	;@5A2DA
@@ -4737,7 +4973,7 @@ HOIST_SIDE_EFFECTS:	inc	bp	;@5A229
 	push	ax	;@5A345
 	mov	ax, 14h	;@5A346
 	push	ax	;@5A349
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5A34A
+	call	far ptr PM_0BF8F	;@5A34A
 	les	bx, dword ptr [bp+8]	;@5A34F
 	mov	word ptr es:[bx], ax	;@5A352
 	push	word ptr ds:[83A2h]	;@5A355
@@ -4745,7 +4981,7 @@ HOIST_SIDE_EFFECTS:	inc	bp	;@5A229
 	push	word ptr ds:[83A2h]	;@5A35C
 	push	word ptr [bp-2]	;@5A360
 	mov	cx, 14h	;@5A363
-	db	9Ah, 2, 4, 0, 0	; lcall 0, 0x402	;@5A366
+	call	far ptr PM_BCC_RUNTIME_COPY	;@5A366
 	mov	ax, 29h	;@5A36B
 	push	ax	;@5A36E
 	les	bx, dword ptr [bp+0Ch]	;@5A36F
@@ -4861,7 +5097,7 @@ L5A4D2:	push	bp	;@5A4D2
 	jae	@@1	;@5A4E1
 	mov	ax, 6	;@5A4E3
 	push	ax	;@5A4E6
-	db	9Ah, 0C6h, 0, 20h, 0	; lcall 0x20, 0xc6	;@5A4E7
+	call	far ptr PM_005D6	;@5A4E7
 	inc	sp	;@5A4EC
 	inc	sp	;@5A4ED
 @@1:	or	si, si	;@5A4EE
@@ -5093,7 +5329,7 @@ L5A4D2:	push	bp	;@5A4D2
 	cmp	word ptr es:[di], 32h	;@5A7B4
 	jne	@@32	;@5A7B8
 	push	word ptr es:[di+0Ah]	;@5A7BA
-	db	9Ah, 3Eh, 0, 28h, 4	; lcall 0x428, 0x3e	;@5A7BE
+	call	far ptr PM_0C0BE	;@5A7BE
 	or	ax, ax	;@5A7C3
 	je	@@32	;@5A7C5
 	mov	es, word ptr ds:[83A2h]	;@5A7C7
@@ -5113,7 +5349,7 @@ L5A4D2:	push	bp	;@5A4D2
 	jne	@@33	;@5A7F9
 	push	word ptr es:[di+0Ah]	;@5A7FB
 	push	word ptr es:[si+8]	;@5A7FF
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@5A803
+	call	far ptr PM_0C0E1	;@5A803
 	jmp	@@67	;@5A808
 @@33:	mov	ax, si	;@5A80B
 	jmp	@@67	;@5A80D
@@ -5128,7 +5364,7 @@ L5A4D2:	push	bp	;@5A4D2
 	jne	@@34	;@5A82C
 	push	di	;@5A82E
 	push	word ptr [bp-8]	;@5A82F
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@5A832
+	call	far ptr PM_0C0E1	;@5A832
 	jmp	@@67	;@5A837
 @@34:	mov	es, word ptr ds:[83A2h]	;@5A83A
 	cmp	word ptr es:[di], 32h	;@5A83E
@@ -5207,7 +5443,7 @@ L5A4D2:	push	bp	;@5A4D2
 	je	@@46	;@5A919
 	push	di	;@5A91B
 	push	word ptr es:[si+8]	;@5A91C
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@5A920
+	call	far ptr PM_0C0E1	;@5A920
 	mov	di, ax	;@5A925
 @@46:	mov	ax, di	;@5A927
 	jmp	@@67	;@5A929
@@ -5354,7 +5590,7 @@ L5A4D2:	push	bp	;@5A4D2
 	mov	es, word ptr ds:[83A2h]	;@5AAD8
 	mov	si, word ptr es:[si+0Ah]	;@5AADC
 	push	word ptr es:[si]	;@5AAE0
-	db	9Ah, 25h, 0, 90h, 4	; lcall 0x490, 0x25	;@5AAE3
+	call	far ptr PM_0C2E5	;@5AAE3
 	mov	es, word ptr ds:[83A2h]	;@5AAE8
 	mov	word ptr es:[si], ax	;@5AAEC
 	mov	ax, si	;@5AAEF
@@ -5369,12 +5605,12 @@ L5A4D2:	push	bp	;@5A4D2
 	mov	word ptr [bp-0Ah], ax	;@5AB0A
 	push	di	;@5AB0D
 	push	word ptr [bp-0Ah]	;@5AB0E
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@5AB11
+	call	far ptr PM_0C0E1	;@5AB11
 	mov	es, word ptr ds:[83A2h]	;@5AB16
 	mov	word ptr es:[si+0Ah], ax	;@5AB1A
 	push	word ptr [bp-4]	;@5AB1E
 	push	word ptr [bp-0Ah]	;@5AB21
-	db	9Ah, 61h, 0, 28h, 4	; lcall 0x428, 0x61	;@5AB24
+	call	far ptr PM_0C0E1	;@5AB24
 	mov	es, word ptr ds:[83A2h]	;@5AB29
 	mov	word ptr es:[si+0Ch], ax	;@5AB2D
 	mov	ax, word ptr [bp-0Ah]	;@5AB31
@@ -5389,7 +5625,7 @@ L5A4D2:	push	bp	;@5A4D2
 	or	ax, word ptr es:[bx+0Ch]	;@5AB51
 	jne	@@65	;@5AB55
 	push	di	;@5AB57
-	db	9Ah, 34h, 0, 28h, 4	; lcall 0x428, 0x34	;@5AB58
+	call	far ptr PM_MANGLE_PLAIN_NAME	;@5AB58
 	mov	di, ax	;@5AB5D
 	mov	es, word ptr ds:[83A2h]	;@5AB5F
 	mov	word ptr es:[si+0Ah], ax	;@5AB63
@@ -5404,7 +5640,7 @@ L5A4D2:	push	bp	;@5A4D2
 	or	ax, word ptr es:[di+0Ch]	;@5AB82
 	jne	@@66	;@5AB86
 	push	word ptr [bp-4]	;@5AB88
-	db	9Ah, 34h, 0, 28h, 4	; lcall 0x428, 0x34	;@5AB8B
+	call	far ptr PM_MANGLE_PLAIN_NAME	;@5AB8B
 	mov	word ptr [bp-4], ax	;@5AB90
 	mov	es, word ptr ds:[83A2h]	;@5AB93
 	mov	word ptr es:[si+0Ch], ax	;@5AB97
@@ -5455,7 +5691,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ax	;@5AC59
 	mov	ax, 0Ah	;@5AC5A
 	push	ax	;@5AC5D
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5AC5E
+	call	far ptr PM_0AAA3	;@5AC5E
 	cmp	word ptr [bp-2], 0	;@5AC63
 	je	@@71	;@5AC67
 	push	ss	;@5AC69
@@ -5467,7 +5703,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ax	;@5AC78
 	mov	ax, 0Ah	;@5AC79
 	push	ax	;@5AC7C
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5AC7D
+	call	far ptr PM_0AAA3	;@5AC7D
 @@71:	mov	es, word ptr ds:[83A2h]	;@5AC82
 	mov	bx, word ptr es:[si]	;@5AC86
 	cmp	bx, 1Eh	;@5AC89
@@ -5502,7 +5738,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ss	;@5ACD4
 	lea	ax, [bp-20h]	;@5ACD5
 	push	ax	;@5ACD8
-	db	9Ah, 6, 0, 50h, 0	; lcall 0x50, 6	;@5ACD9
+	call	far ptr PM_05D96	;@5ACD9
 	mov	word ptr [bp-8], ax	;@5ACDE
 	mov	es, word ptr ds:[83A2h]	;@5ACE1
 	mov	bx, word ptr es:[si]	;@5ACE5
@@ -5564,7 +5800,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ss	;@5AD6F
 	lea	ax, [bp-20h]	;@5AD70
 	push	ax	;@5AD73
-	db	9Ah, 31h, 2, 48h, 0	; lcall 0x48, 0x231	;@5AD74
+	call	far ptr PM_05EE1	;@5AD74
 	jmp	short @@93	;@5AD79
 @@89:	push	ss	;@5AD7B
 	lea	ax, [bp-16h]	;@5AD7C
@@ -5572,7 +5808,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ss	;@5AD80
 	lea	ax, [bp-20h]	;@5AD81
 	push	ax	;@5AD84
-	db	9Ah, 4Bh, 2, 48h, 0	; lcall 0x48, 0x24b	;@5AD85
+	call	far ptr PM_05EFB	;@5AD85
 	jmp	short @@93	;@5AD8A
 @@90:	push	ss	;@5AD8C
 	lea	ax, [bp-16h]	;@5AD8D
@@ -5580,7 +5816,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ss	;@5AD91
 	lea	ax, [bp-20h]	;@5AD92
 	push	ax	;@5AD95
-	db	9Ah, 65h, 2, 48h, 0	; lcall 0x48, 0x265	;@5AD96
+	call	far ptr PM_05F15	;@5AD96
 	jmp	short @@93	;@5AD9B
 @@91:	push	ss	;@5AD9D
 	lea	ax, [bp-16h]	;@5AD9E
@@ -5588,7 +5824,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ss	;@5ADA2
 	lea	ax, [bp-20h]	;@5ADA3
 	push	ax	;@5ADA6
-	db	9Ah, 50h, 4, 48h, 0	; lcall 0x48, 0x450	;@5ADA7
+	call	far ptr PM_06100	;@5ADA7
 	jmp	short @@93	;@5ADAC
 	xor	word ptr [bp-0Eh], 8000h	;@5ADAE
 	jmp	short @@93	;@5ADB3
@@ -5603,7 +5839,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	ax	;@5ADC8
 	mov	ax, 0Ah	;@5ADC9
 	push	ax	;@5ADCC
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5ADCD
+	call	far ptr PM_0AAA3	;@5ADCD
 	db	0E9h, 3Ah, 5	; jmp @@153	;@5ADD2
 @@94:	mov	es, word ptr ds:[83A2h]	;@5ADD5
 	cmp	word ptr es:[di], 2	;@5ADD9
@@ -5696,7 +5932,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	word ptr [bp-6]	;@5AEEC
 	push	word ptr [bp-0Ah]	;@5AEEF
 	push	word ptr [bp-0Ch]	;@5AEF2
-	db	9Ah, 20h, 0, 38h, 4	; lcall 0x438, 0x20	;@5AEF5
+	call	far ptr PM_0C0D0_438	;@5AEF5
 	mov	word ptr [bp-4], dx	;@5AEFA
 	mov	word ptr [bp-6], ax	;@5AEFD
 	jo	@@104	;@5AF00
@@ -5709,7 +5945,7 @@ L5A4D2:	push	bp	;@5A4D2
 	mov	bx, word ptr [bp-0Ch]	;@5AF18
 	mov	dx, word ptr [bp-4]	;@5AF1B
 	mov	ax, word ptr [bp-6]	;@5AF1E
-	db	9Ah, 0A9h, 3, 0, 0	; lcall 0, 0x3a9	;@5AF21
+	call	far ptr PM_003A9	;@5AF21
 	mov	word ptr [bp-4], dx	;@5AF26
 	mov	word ptr [bp-6], ax	;@5AF29
 	db	0E9h, 0B2h, 3	; jmp @@152	;@5AF2C
@@ -5718,7 +5954,7 @@ L5A4D2:	push	bp	;@5A4D2
 	jne	@@106	;@5AF35
 	mov	ax, 17Dh	;@5AF37
 	push	ax	;@5AF3A
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5AF3B
+	call	far ptr PM_0067F	;@5AF3B
 	inc	sp	;@5AF40
 	inc	sp	;@5AF41
 	db	0E9h, 9Ch, 3	; jmp @@152	;@5AF42
@@ -5730,7 +5966,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	word ptr [bp-0Ch]	;@5AF57
 	push	word ptr [bp-4]	;@5AF5A
 	push	word ptr [bp-6]	;@5AF5D
-	db	9Ah, 0CDh, 2, 0, 0	; lcall 0, 0x2cd	;@5AF60
+	call	far ptr PM_002CD	;@5AF60
 	mov	word ptr [bp-4], dx	;@5AF65
 	mov	word ptr [bp-6], ax	;@5AF68
 	db	0E9h, 73h, 3	; jmp @@152	;@5AF6B
@@ -5738,7 +5974,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	word ptr [bp-0Ch]	;@5AF71
 	push	word ptr [bp-4]	;@5AF74
 	push	word ptr [bp-6]	;@5AF77
-	db	9Ah, 0C9h, 2, 0, 0	; lcall 0, 0x2c9	;@5AF7A
+	call	far ptr PM_002C9	;@5AF7A
 	mov	word ptr [bp-4], dx	;@5AF7F
 	mov	word ptr [bp-6], ax	;@5AF82
 	db	0E9h, 59h, 3	; jmp @@152	;@5AF85
@@ -5747,7 +5983,7 @@ L5A4D2:	push	bp	;@5A4D2
 	jne	@@108	;@5AF8E
 	mov	ax, 17Dh	;@5AF90
 	push	ax	;@5AF93
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5AF94
+	call	far ptr PM_0067F	;@5AF94
 	inc	sp	;@5AF99
 	inc	sp	;@5AF9A
 	db	0E9h, 43h, 3	; jmp @@152	;@5AF9B
@@ -5759,7 +5995,7 @@ L5A4D2:	push	bp	;@5A4D2
 	push	word ptr [bp-0Ch]	;@5AFB0
 	push	word ptr [bp-4]	;@5AFB3
 	push	word ptr [bp-6]	;@5AFB6
-	db	9Ah, 0D7h, 2, 0, 0	; lcall 0, 0x2d7	;@5AFB9
+	call	far ptr PM_002D7	;@5AFB9
 	mov	word ptr [bp-4], dx	;@5AFBE
 	mov	word ptr [bp-6], ax	;@5AFC1
 	db	0E9h, 1Ah, 3	; jmp @@152	;@5AFC4
@@ -5767,14 +6003,14 @@ L5A4D2:	push	bp	;@5A4D2
 	push	word ptr [bp-0Ch]	;@5AFCA
 	push	word ptr [bp-4]	;@5AFCD
 	push	word ptr [bp-6]	;@5AFD0
-	db	9Ah, 0D2h, 2, 0, 0	; lcall 0, 0x2d2	;@5AFD3
+	call	far ptr PM_002D2	;@5AFD3
 	mov	word ptr [bp-4], dx	;@5AFD8
 	mov	word ptr [bp-6], ax	;@5AFDB
 	db	0E9h, 0, 3	; jmp @@152	;@5AFDE
 	mov	cl, byte ptr [bp-0Ch]	;@5AFE1
 	mov	dx, word ptr [bp-4]	;@5AFE4
 	mov	ax, word ptr [bp-6]	;@5AFE7
-	db	9Ah, 6Ch, 3, 0, 0	; lcall 0, 0x36c	;@5AFEA
+	call	far ptr PM_0036C	;@5AFEA
 	mov	word ptr [bp-4], dx	;@5AFEF
 	mov	word ptr [bp-6], ax	;@5AFF2
 	db	0E9h, 0E9h, 2	; jmp @@152	;@5AFF5
@@ -5785,14 +6021,14 @@ L5A4D2:	push	bp	;@5A4D2
 	mov	dx, word ptr [bp-4]	;@5B007
 	mov	ax, word ptr [bp-6]	;@5B00A
 	mov	cl, byte ptr [bp-0Ch]	;@5B00D
-	db	9Ah, 0E3h, 3, 0, 0	; lcall 0, 0x3e3	;@5B010
+	call	far ptr PM_003E3	;@5B010
 	mov	word ptr [bp-4], dx	;@5B015
 	mov	word ptr [bp-6], ax	;@5B018
 	db	0E9h, 0C3h, 2	; jmp @@152	;@5B01B
 @@110:	mov	cl, byte ptr [bp-0Ch]	;@5B01E
 	mov	dx, word ptr [bp-4]	;@5B021
 	mov	ax, word ptr [bp-6]	;@5B024
-	db	9Ah, 8Bh, 3, 0, 0	; lcall 0, 0x38b	;@5B027
+	call	far ptr PM_0038B	;@5B027
 	mov	word ptr [bp-4], dx	;@5B02C
 	mov	word ptr [bp-6], ax	;@5B02F
 	db	0E9h, 0ACh, 2	; jmp @@152	;@5B032
@@ -6081,7 +6317,7 @@ L5A4D2:	push	bp	;@5A4D2
 	db	0C5h, 0Bh, 0C5h, 0Bh, 0C5h, 0Bh, 0BEh, 0Bh
 REPORT_CONSTANT_TOO_LARGE:	mov	ax, 4Bh	;@5B397
 	push	ax	;@5B39A
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5B39B
+	call	far ptr PM_0061D	;@5B39B
 	inc	sp	;@5B3A0
 	inc	sp	;@5B3A1
 	ret	;@5B3A2
@@ -6433,7 +6669,7 @@ FOLD_ADDRESS_OFFSET:	inc	bp	;@5B6F1
 	mov	bx, word ptr es:[bx+0Ah]	;@5B802
 	mov	dx, word ptr [bp-2]	;@5B806
 	mov	ax, word ptr [bp-4]	;@5B809
-	db	9Ah, 0A9h, 3, 0, 0	; lcall 0, 0x3a9	;@5B80C
+	call	far ptr PM_003A9	;@5B80C
 	mov	es, word ptr ds:[83A2h]	;@5B811
 	mov	bx, word ptr es:[di+0Ah]	;@5B815
 	mov	dx, word ptr es:[bx+0Ch]	;@5B819
@@ -6510,7 +6746,7 @@ L5B890:	push	bp	;@5B890
 	push	ax	;@5B8C3
 	push	ax	;@5B8C4
 	push	word ptr [bp-2]	;@5B8C5
-	db	9Ah, 2Ah, 0, 40h, 4	; lcall 0x440, 0x2a	;@5B8C8
+	call	far ptr PM_0C11A	;@5B8C8
 	push	ax	;@5B8CD
 	call	RETYPE_POINTER_TREE	;@5B8CE
 	push	si	;@5B8D1
@@ -6566,7 +6802,7 @@ RETYPE_POINTER_TREE:	inc	bp	;@5B8E1
 	push	word ptr ds:[83A2h]	;@5B955
 	push	word ptr es:[si+0Ah]	;@5B959
 	mov	cx, 14h	;@5B95D
-	db	9Ah, 2, 4, 0, 0	; lcall 0, 0x402	;@5B960
+	call	far ptr PM_BCC_RUNTIME_COPY	;@5B960
 	mov	es, word ptr ds:[83A2h]	;@5B965
 	mov	word ptr es:[si+8], di	;@5B969
 	jmp	short @@6	;@5B96D
@@ -6627,7 +6863,7 @@ FAR_POINTER_NARROW_MASK:	inc	bp	;@5B9B4
 	cmp	word ptr es:[bx], 1	;@5BA1D
 	jne	@@7	;@5BA21
 	push	word ptr es:[si+0Ah]	;@5BA23
-	db	9Ah, 2Fh, 0, 0, 4	; lcall 0x400, 0x2f	;@5BA27
+	call	far ptr PM_0BFFF	;@5BA27
 	or	ax, ax	;@5BA2C
 	jne	@@6	;@5BA2E
 	mov	es, word ptr ds:[83A2h]	;@5BA30
@@ -6721,7 +6957,7 @@ L5BBA0:	push	bp	;@5BBA0
 	push	ax	;@5BBAC
 	mov	ax, 8	;@5BBAD
 	push	ax	;@5BBB0
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5BBB1
+	call	far ptr PM_0BF85	;@5BBB1
 	mov	si, ax	;@5BBB6
 	push	word ptr ds:[7A46h]	;@5BBB8
 	push	si	;@5BBBC
@@ -6729,7 +6965,7 @@ L5BBA0:	push	bp	;@5BBA0
 	push	ax	;@5BBBF
 	mov	ax, 8	;@5BBC0
 	push	ax	;@5BBC3
-	db	9Ah, 5, 0, 50h, 1	; lcall 0x150, 5	;@5BBC4
+	call	far ptr PM_0AA35	;@5BBC4
 	mov	es, word ptr ds:[7A46h]	;@5BBC9
 	mov	word ptr es:[si+4], di	;@5BBCD
 	mov	ax, word ptr es:[di]	;@5BBD1
@@ -6965,17 +7201,17 @@ L5BD0B:	push	bp	;@5BD0B
 	push	word ptr [bp+0Ah]	;@5BE60
 	mov	al, 0	;@5BE63
 	push	ax	;@5BE65
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@5BE66
+	call	far ptr PM_0C156	;@5BE66
 	or	ax, ax	;@5BE6B
 	jne	@@18	;@5BE6D
 	mov	word ptr ds:[616Ah], 0	;@5BE6F
 	push	di	;@5BE75
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5BE76
+	call	far ptr PM_0AECA	;@5BE76
 	push	dx	;@5BE7B
 	push	ax	;@5BE7C
 	mov	ax, 41h	;@5BE7D
 	push	ax	;@5BE80
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5BE81
+	call	far ptr PM_0061D	;@5BE81
 	add	sp, 6	;@5BE86
 	jmp	short @@19	;@5BE89
 @@18:	push	word ptr [bp+0Ah]	;@5BE8B
@@ -7015,17 +7251,17 @@ L5BD0B:	push	bp	;@5BD0B
 	push	word ptr [bp+0Ah]	;@5BEF7
 	mov	al, 0	;@5BEFA
 	push	ax	;@5BEFC
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@5BEFD
+	call	far ptr PM_0C156	;@5BEFD
 	or	ax, ax	;@5BF02
 	jne	@@27	;@5BF04
 	mov	word ptr ds:[616Ah], 0	;@5BF06
 	push	di	;@5BF0C
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5BF0D
+	call	far ptr PM_0AECA	;@5BF0D
 	push	dx	;@5BF12
 	push	ax	;@5BF13
 	mov	ax, 41h	;@5BF14
 	push	ax	;@5BF17
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5BF18
+	call	far ptr PM_0061D	;@5BF18
 	add	sp, 6	;@5BF1D
 	jmp	@@29	;@5BF20
 @@27:	push	word ptr [bp+0Ah]	;@5BF23
@@ -7050,7 +7286,7 @@ L5BD0B:	push	bp	;@5BD0B
 	push	ax	;@5BF59
 	mov	ax, 10h	;@5BF5A
 	push	ax	;@5BF5D
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5BF5E
+	call	far ptr PM_0BF85	;@5BF5E
 	mov	word ptr [bp-2], ax	;@5BF63
 	push	word ptr ds:[65DEh]	;@5BF66
 	push	word ptr [bp-2]	;@5BF6A
@@ -7058,7 +7294,7 @@ L5BD0B:	push	bp	;@5BD0B
 	push	ax	;@5BF6F
 	mov	ax, 10h	;@5BF70
 	push	ax	;@5BF73
-	db	9Ah, 5, 0, 50h, 1	; lcall 0x150, 5	;@5BF74
+	call	far ptr PM_0AA35	;@5BF74
 	mov	bx, word ptr [bp-2]	;@5BF79
 	mov	es, word ptr ds:[65DEh]	;@5BF7C
 	mov	word ptr es:[bx+8], si	;@5BF80
@@ -7091,7 +7327,7 @@ L5BD0B:	push	bp	;@5BD0B
 	push	ax	;@5BFD6
 	mov	ax, 10h	;@5BFD7
 	push	ax	;@5BFDA
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5BFDB
+	call	far ptr PM_0BF85	;@5BFDB
 	mov	si, ax	;@5BFE0
 	push	word ptr ds:[65DEh]	;@5BFE2
 	push	si	;@5BFE6
@@ -7099,7 +7335,7 @@ L5BD0B:	push	bp	;@5BD0B
 	push	ax	;@5BFE9
 	mov	ax, 10h	;@5BFEA
 	push	ax	;@5BFED
-	db	9Ah, 5, 0, 50h, 1	; lcall 0x150, 5	;@5BFEE
+	call	far ptr PM_0AA35	;@5BFEE
 	or	di, di	;@5BFF3
 	je	@@33	;@5BFF5
 	mov	es, word ptr ds:[7A4Eh]	;@5BFF7
@@ -7159,7 +7395,7 @@ L5BD0B:	push	bp	;@5BD0B
 	push	ax	;@5C0AF
 	mov	ax, 10h	;@5C0B0
 	push	ax	;@5C0B3
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5C0B4
+	call	far ptr PM_0BF85	;@5C0B4
 	mov	si, ax	;@5C0B9
 	push	word ptr ds:[65DEh]	;@5C0BB
 	push	si	;@5C0BF
@@ -7167,7 +7403,7 @@ L5BD0B:	push	bp	;@5BD0B
 	push	ax	;@5C0C2
 	mov	ax, 10h	;@5C0C3
 	push	ax	;@5C0C6
-	db	9Ah, 5, 0, 50h, 1	; lcall 0x150, 5	;@5C0C7
+	call	far ptr PM_0AA35	;@5C0C7
 	mov	bx, word ptr [bp+10h]	;@5C0CC
 	mov	es, word ptr ds:[7A46h]	;@5C0CF
 	mov	ax, word ptr es:[bx+6]	;@5C0D3
@@ -7268,17 +7504,17 @@ DECLARE_GLOBAL_VARIABLE:	inc	bp	;@5C157
 	push	word ptr [bp+8]	;@5C209
 	mov	al, 0	;@5C20C
 	push	ax	;@5C20E
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@5C20F
+	call	far ptr PM_0C156	;@5C20F
 	or	ax, ax	;@5C214
 	jne	@@10	;@5C216
 	mov	word ptr ds:[616Ah], 0	;@5C218
 	push	di	;@5C21E
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C21F
+	call	far ptr PM_0AECA	;@5C21F
 	push	dx	;@5C224
 	push	ax	;@5C225
 	mov	ax, 41h	;@5C226
 	push	ax	;@5C229
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5C22A
+	call	far ptr PM_0061D	;@5C22A
 	add	sp, 6	;@5C22F
 	jmp	@@17	;@5C232
 @@10:	push	word ptr [bp+8]	;@5C235
@@ -7294,7 +7530,7 @@ DECLARE_GLOBAL_VARIABLE:	inc	bp	;@5C157
 	push	ax	;@5C255
 	mov	ax, 10h	;@5C256
 	push	ax	;@5C259
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5C25A
+	call	far ptr PM_0BF85	;@5C25A
 	mov	si, ax	;@5C25F
 	push	word ptr ds:[65DEh]	;@5C261
 	push	si	;@5C265
@@ -7302,7 +7538,7 @@ DECLARE_GLOBAL_VARIABLE:	inc	bp	;@5C157
 	push	ax	;@5C268
 	mov	ax, 10h	;@5C269
 	push	ax	;@5C26C
-	db	9Ah, 5, 0, 50h, 1	; lcall 0x150, 5	;@5C26D
+	call	far ptr PM_0AA35	;@5C26D
 	cmp	word ptr [bp-2], 0	;@5C272
 	jne	@@12	;@5C276
 	mov	es, word ptr ds:[7A4Eh]	;@5C278
@@ -7347,12 +7583,12 @@ REPORT_MULTIPLE_DECLARATION:	inc	bp	;@5C2EC
 	mov	bp, sp	;@5C2EE
 	mov	word ptr ds:[616Ah], 0	;@5C2F0
 	push	word ptr [bp+4]	;@5C2F6
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C2F9
+	call	far ptr PM_0AECA	;@5C2F9
 	push	dx	;@5C2FE
 	push	ax	;@5C2FF
 	mov	ax, 0ADh	;@5C300
 	push	ax	;@5C303
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5C304
+	call	far ptr PM_0061D	;@5C304
 	add	sp, 6	;@5C309
 	pop	bp	;@5C30C
 	dec	bp	;@5C30D
@@ -7386,12 +7622,12 @@ REPORT_MULTIPLE_DECLARATION:	inc	bp	;@5C2EC
 @@4:	mov	word ptr ds:[616Ah], 0	;@5C364
 	mov	es, word ptr ds:[65DEh]	;@5C36A
 	push	word ptr es:[si+2]	;@5C36E
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C372
+	call	far ptr PM_0AECA	;@5C372
 	push	dx	;@5C377
 	push	ax	;@5C378
 	mov	ax, 17Fh	;@5C379
 	push	ax	;@5C37C
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5C37D
+	call	far ptr PM_0067F	;@5C37D
 	add	sp, 6	;@5C382
 	jmp	@@10	;@5C385
 @@5:	mov	es, word ptr ds:[65DEh]	;@5C388
@@ -7413,12 +7649,12 @@ REPORT_MULTIPLE_DECLARATION:	inc	bp	;@5C2EC
 	jne	@@10	;@5C3B9
 	mov	word ptr ds:[616Ah], 0	;@5C3BB
 	push	word ptr es:[si+2]	;@5C3C1
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C3C5
+	call	far ptr PM_0AECA	;@5C3C5
 	push	dx	;@5C3CA
 	push	ax	;@5C3CB
 	mov	ax, 163h	;@5C3CC
 	push	ax	;@5C3CF
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5C3D0
+	call	far ptr PM_0067F	;@5C3D0
 	add	sp, 6	;@5C3D5
 	jmp	short @@10	;@5C3D8
 @@8:	mov	es, word ptr ds:[65DEh]	;@5C3DA
@@ -7426,12 +7662,12 @@ REPORT_MULTIPLE_DECLARATION:	inc	bp	;@5C2EC
 	je	@@10	;@5C3E3
 	mov	word ptr ds:[616Ah], 0	;@5C3E5
 	push	word ptr es:[si+2]	;@5C3EB
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C3EF
+	call	far ptr PM_0AECA	;@5C3EF
 	push	dx	;@5C3F4
 	push	ax	;@5C3F5
 	mov	ax, 173h	;@5C3F6
 	push	ax	;@5C3F9
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5C3FA
+	call	far ptr PM_0067F	;@5C3FA
 	add	sp, 6	;@5C3FF
 	jmp	short @@10	;@5C402
 @@9:	mov	es, word ptr ds:[65DEh]	;@5C404
@@ -7439,12 +7675,12 @@ REPORT_MULTIPLE_DECLARATION:	inc	bp	;@5C2EC
 	jne	@@10	;@5C40E
 	mov	word ptr ds:[616Ah], 0	;@5C410
 	push	word ptr es:[si+2]	;@5C416
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C41A
+	call	far ptr PM_0AECA	;@5C41A
 	push	dx	;@5C41F
 	push	ax	;@5C420
 	mov	ax, 17Ch	;@5C421
 	push	ax	;@5C424
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5C425
+	call	far ptr PM_0067F	;@5C425
 	add	sp, 6	;@5C42A
 @@10:	mov	es, word ptr ds:[65DEh]	;@5C42D
 	mov	si, word ptr es:[si]	;@5C431
@@ -7575,7 +7811,7 @@ FIND_MEMBER_IN_STRUCT:	inc	bp	;@5C513
 	push	word ptr es:[si+9]	;@5C56B
 	mov	al, 0	;@5C56F
 	push	ax	;@5C571
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@5C572
+	call	far ptr PM_0C156	;@5C572
 	or	ax, ax	;@5C577
 	jne	@@4	;@5C579
 @@3:	xor	ax, ax	;@5C57B
@@ -7710,7 +7946,7 @@ FIND_MEMBER_IN_SCOPE:	inc	bp	;@5C594
 	push	ax	;@5C6CF
 	mov	ax, 0Bh	;@5C6D0
 	push	ax	;@5C6D3
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5C6D4
+	call	far ptr PM_0BF85	;@5C6D4
 	mov	di, ax	;@5C6D9
 	or	si, si	;@5C6DB
 	je	@@21	;@5C6DD
@@ -7781,7 +8017,7 @@ FIND_MEMBER_IN_SCOPE:	inc	bp	;@5C594
 	jne	@@26	;@5C790
 	mov	ax, 3	;@5C792
 	push	ax	;@5C795
-	db	9Ah, 0C6h, 0, 20h, 0	; lcall 0x20, 0xc6	;@5C796
+	call	far ptr PM_005D6	;@5C796
 	inc	sp	;@5C79B
 	inc	sp	;@5C79C
 @@26:	mov	ax, 1	;@5C79D
@@ -7820,7 +8056,7 @@ FIND_MEMBER_IN_SCOPE:	inc	bp	;@5C594
 	jmp	short @@28	;@5C7ED
 @@27:	mov	ax, 10h	;@5C7EF
 	push	ax	;@5C7F2
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5C7F3
+	call	far ptr PM_0061D	;@5C7F3
 	inc	sp	;@5C7F8
 	inc	sp	;@5C7F9
 	xor	ax, ax	;@5C7FA
@@ -7847,7 +8083,7 @@ FIND_MEMBER_IN_SCOPE:	inc	bp	;@5C594
 	push	word ptr [bp+8]	;@5C82D
 	xor	ax, ax	;@5C830
 	push	ax	;@5C832
-	db	9Ah, 20h, 0, 40h, 3	; lcall 0x340, 0x20	;@5C833
+	call	far ptr PM_0B6F0	;@5C833
 	mov	word ptr [bp-2], ax	;@5C838
 	push	word ptr [bp-2]	;@5C83B
 	push	word ptr ds:[8810h]	;@5C83E
@@ -7875,7 +8111,7 @@ FIND_MEMBER_IN_SCOPE:	inc	bp	;@5C594
 	push	ds	;@5C878
 	mov	ax, 35FEh	;@5C879
 	push	ax	;@5C87C
-	db	9Ah, 9, 0, 10h, 1	; lcall 0x110, 9	;@5C87D
+	call	far ptr PM_0A709	;@5C87D
 	or	ax, ax	;@5C882
 	je	@@33	;@5C884
 	mov	ax, word ptr ds:[7A04h]	;@5C886
@@ -7927,12 +8163,12 @@ FIND_MEMBER_IN_SCOPE:	inc	bp	;@5C594
 	mov	word ptr ds:[616Ah], 0	;@5C8E2
 	mov	es, word ptr ds:[65DEh]	;@5C8E8
 	push	word ptr es:[si+2]	;@5C8EC
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5C8F0
+	call	far ptr PM_0AECA	;@5C8F0
 	push	dx	;@5C8F5
 	push	ax	;@5C8F6
 	mov	ax, 16Bh	;@5C8F7
 	push	ax	;@5C8FA
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5C8FB
+	call	far ptr PM_0067F	;@5C8FB
 	add	sp, 6	;@5C900
 	pop	si	;@5C903
 	pop	bp	;@5C904
@@ -8084,29 +8320,29 @@ L5CA70:	push	bp	;@5CA70
 	mov	byte ptr ds:[7A19h], 0	;@5CA8A
 	mov	ax, word ptr ds:[847Ch]	;@5CA8F
 	jmp	short @@2	;@5CA92
-@@1:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CA94
+@@1:	call	far ptr PM_0B746	;@5CA94
 @@2:	push	ax	;@5CA99
-	db	9Ah, 20h, 0, 0F8h, 3	; lcall 0x3f8, 0x20	;@5CA9A
+	call	far ptr PM_0BFB0_3F8	;@5CA9A
 	or	ax, ax	;@5CA9F
 	je	@@7	;@5CAA1
 	cmp	word ptr [bp+8], 0	;@5CAA3
 	jne	@@3	;@5CAA7
 	push	word ptr ds:[69B8h]	;@5CAA9
-	db	9Ah, 84h, 0, 18h, 4	; lcall 0x418, 0x84	;@5CAAD
+	call	far ptr PM_0C0C4	;@5CAAD
 	mov	word ptr ds:[69B8h], ax	;@5CAB2
 	mov	word ptr ds:[65B4h], ax	;@5CAB5
 	mov	di, ax	;@5CAB8
 	mov	word ptr [bp+8], 1	;@5CABA
 	push	word ptr ds:[69B8h]	;@5CABF
 	push	word ptr ds:[60FDh]	;@5CAC3
-	db	9Ah, 7Ah, 0, 90h, 4	; lcall 0x490, 0x7a	;@5CAC7
+	call	far ptr PM_0C33A	;@5CAC7
 	mov	si, ax	;@5CACC
 	mov	word ptr ds:[60FDh], si	;@5CACE
 	push	word ptr ds:[60F8h]	;@5CAD2
 	push	si	;@5CAD6
 	push	word ptr ds:[7A08h]	;@5CAD7
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CADB
-@@3:	db	9Ah, 2Ah, 0, 0F8h, 3	; lcall 0x3f8, 0x2a	;@5CAE0
+	call	far ptr PM_0C303	;@5CADB
+@@3:	call	far ptr PM_0BFBA	;@5CAE0
 	cmp	word ptr ds:[847Ch], 7	;@5CAE5
 	je	@@4	;@5CAEA
 	xor	ax, ax	;@5CAEC
@@ -8115,16 +8351,16 @@ L5CA70:	push	bp	;@5CA70
 	push	dx	;@5CAF1
 	mov	ax, 1Fh	;@5CAF2
 	push	ax	;@5CAF5
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5CAF6
+	call	far ptr PM_0BFD8	;@5CAF6
 	add	sp, 6	;@5CAFB
 @@4:	cmp	byte ptr ds:[7A19h], 0	;@5CAFE
 	je	@@5	;@5CB03
 	mov	byte ptr ds:[7A19h], 0	;@5CB05
 	mov	ax, word ptr ds:[847Ch]	;@5CB0A
 	jmp	short @@6	;@5CB0D
-@@5:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CB0F
+@@5:	call	far ptr PM_0B746	;@5CB0F
 @@6:	push	ax	;@5CB14
-	db	9Ah, 20h, 0, 0F8h, 3	; lcall 0x3f8, 0x20	;@5CB15
+	call	far ptr PM_0BFB0_3F8	;@5CB15
 	or	ax, ax	;@5CB1A
 	jne	@@3	;@5CB1C
 @@7:	mov	ax, word ptr ds:[65BAh]	;@5CB1E
@@ -8143,7 +8379,7 @@ L5CA70:	push	bp	;@5CA70
 	mov	byte ptr ds:[7A19h], 0	;@5CB46
 	mov	ax, word ptr ds:[847Ch]	;@5CB4B
 	jmp	short @@10	;@5CB4E
-@@9:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CB50
+@@9:	call	far ptr PM_0B746	;@5CB50
 @@10:	cmp	word ptr ds:[847Ch], 6	;@5CB55
 	je	@@11	;@5CB5A
 	cmp	word ptr ds:[847Ch], 0	;@5CB5C
@@ -8154,7 +8390,7 @@ L5CA70:	push	bp	;@5CA70
 	je	@@12	;@5CB6E
 	mov	ax, 1Dh	;@5CB70
 	push	ax	;@5CB73
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CB74
+	call	far ptr PM_0061D	;@5CB74
 	inc	sp	;@5CB79
 	inc	sp	;@5CB7A
 @@12:	cmp	word ptr [bp+8], 0	;@5CB7B
@@ -8164,15 +8400,15 @@ L5CA70:	push	bp	;@5CA70
 	mov	word ptr ds:[69B8h], ax	;@5CB89
 	mov	word ptr ds:[65B4h], ax	;@5CB8C
 	push	di	;@5CB8F
-	db	9Ah, 3Eh, 0, 18h, 4	; lcall 0x418, 0x3e	;@5CB90
+	call	far ptr PM_0C07E	;@5CB90
 	or	si, si	;@5CB95
 	je	@@13	;@5CB97
 	push	word ptr ds:[60F8h]	;@5CB99
 	push	si	;@5CB9D
-	db	9Ah, 6Bh, 0, 90h, 4	; lcall 0x490, 0x6b	;@5CB9E
+	call	far ptr PM_0C32B	;@5CB9E
 	push	ax	;@5CBA3
 	push	word ptr ds:[7A08h]	;@5CBA4
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CBA8
+	call	far ptr PM_0C303	;@5CBA8
 @@13:	mov	ax, word ptr [bp-2]	;@5CBAD
 	mov	word ptr ds:[60FDh], ax	;@5CBB0
 @@14:	mov	ax, word ptr [bp+6]	;@5CBB3
@@ -8206,7 +8442,7 @@ WARN_IF_UNREACHABLE:	inc	bp	;@5CBED
 	jne	@@1	;@5CBF8
 	mov	ax, 176h	;@5CBFA
 	push	ax	;@5CBFD
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5CBFE
+	call	far ptr PM_0067F	;@5CBFE
 	inc	sp	;@5CC03
 	inc	sp	;@5CC04
 @@1:	pop	bp	;@5CC05
@@ -8218,14 +8454,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	sub	sp, 40h	;@5CC0E
 	push	si	;@5CC11
 	push	di	;@5CC12
-@@1:	db	9Ah, 20h, 0, 68h, 3	; lcall 0x368, 0x20	;@5CC13
+@@1:	call	far ptr PM_0B700_368	;@5CC13
 	mov	word ptr [bp-0Eh], 0	;@5CC18
 	cmp	byte ptr ds:[7A19h], 0	;@5CC1D
 	je	@@2	;@5CC22
 	mov	byte ptr ds:[7A19h], 0	;@5CC24
 	mov	ax, word ptr ds:[847Ch]	;@5CC29
 	jmp	short @@3	;@5CC2C
-@@2:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CC2E
+@@2:	call	far ptr PM_0B746	;@5CC2E
 @@3:	mov	ax, word ptr ds:[79EFh]	;@5CC33
 	mov	word ptr ds:[68DAh], ax	;@5CC36
 	mov	ax, word ptr ds:[847Fh]	;@5CC39
@@ -8271,10 +8507,10 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5CCB1
 	mov	ax, word ptr ds:[847Ch]	;@5CCB6
 	jmp	short @@12	;@5CCB9
-@@11:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CCBB
+@@11:	call	far ptr PM_0B746	;@5CCBB
 @@12:	mov	ax, 3	;@5CCC0
 	push	ax	;@5CCC3
-	db	9Ah, 25h, 0, 0, 4	; lcall 0x400, 0x25	;@5CCC4
+	call	far ptr PM_0BFF5	;@5CCC4
 	or	ax, ax	;@5CCC9
 	jne	@@13	;@5CCCB
 	db	0E9h, 0B2h, 10h	; jmp @@166	;@5CCCD
@@ -8283,7 +8519,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@14	;@5CCD7
 	mov	ax, 0F5h	;@5CCD9
 	push	ax	;@5CCDC
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CCDD
+	call	far ptr PM_0061D	;@5CCDD
 	inc	sp	;@5CCE2
 	inc	sp	;@5CCE3
 	jmp	@@1	;@5CCE4
@@ -8299,7 +8535,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@16	;@5CD08
 	mov	ax, 0ABh	;@5CD0A
 	push	ax	;@5CD0D
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CD0E
+	call	far ptr PM_0061D	;@5CD0E
 	inc	sp	;@5CD13
 	inc	sp	;@5CD14
 	jmp	short @@20	;@5CD15
@@ -8321,14 +8557,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@20:	or	di, di	;@5CD43
 	je	@@21	;@5CD45
 	jmp	@@1	;@5CD47
-@@21:	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5CD4A
+@@21:	call	far ptr PM_0C2F9	;@5CD4A
 	mov	word ptr [bp-4], ax	;@5CD4F
 	push	ds	;@5CD52
 	mov	ax, 88A4h	;@5CD53
 	push	ax	;@5CD56
 	mov	ax, 8	;@5CD57
 	push	ax	;@5CD5A
-	db	9Ah, 25h, 0, 0E0h, 3	; lcall 0x3e0, 0x25	;@5CD5B
+	call	far ptr PM_0BF85	;@5CD5B
 	mov	di, ax	;@5CD60
 	cmp	word ptr [bp-10h], 0	;@5CD62
 	jne	@@22	;@5CD66
@@ -8352,7 +8588,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5CDA2
 	push	word ptr [bp-4]	;@5CDA6
 	push	word ptr ds:[7A08h]	;@5CDA9
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CDAD
+	call	far ptr PM_0C303	;@5CDAD
 	jmp	@@1	;@5CDB2
 	les	bx, dword ptr [bp+4]	;@5CDB5
 	mov	word ptr es:[bx], 1	;@5CDB8
@@ -8361,12 +8597,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5CDC4
 	mov	ax, word ptr ds:[847Ch]	;@5CDC9
 	jmp	short @@25	;@5CDCC
-@@24:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CDCE
+@@24:	call	far ptr PM_0B746	;@5CDCE
 @@25:	cmp	ax, 21h	;@5CDD3
 	je	@@26	;@5CDD6
 	mov	ax, 17h	;@5CDD8
 	push	ax	;@5CDDB
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CDDC
+	call	far ptr PM_0061D	;@5CDDC
 	inc	sp	;@5CDE1
 	inc	sp	;@5CDE2
 	mov	byte ptr ds:[7A19h], 1	;@5CDE3
@@ -8376,7 +8612,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@27	;@5CDF2
 	mov	ax, 42h	;@5CDF4
 	push	ax	;@5CDF7
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CDF8
+	call	far ptr PM_0061D	;@5CDF8
 	inc	sp	;@5CDFD
 	inc	sp	;@5CDFE
 	jmp	@@1	;@5CDFF
@@ -8384,32 +8620,32 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	je	@@28	;@5CE07
 	mov	ax, 0A8h	;@5CE09
 	push	ax	;@5CE0C
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CE0D
+	call	far ptr PM_0061D	;@5CE0D
 	inc	sp	;@5CE12
 	inc	sp	;@5CE13
 	jmp	@@1	;@5CE14
-@@28:	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5CE17
+@@28:	call	far ptr PM_0C2F9	;@5CE17
 	mov	word ptr ds:[7A14h], ax	;@5CE1C
 	push	word ptr ds:[60F8h]	;@5CE1F
 	push	word ptr ds:[7A14h]	;@5CE23
 	push	word ptr ds:[7A08h]	;@5CE27
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CE2B
+	call	far ptr PM_0C303	;@5CE2B
 	jmp	@@1	;@5CE30
 	mov	byte ptr ds:[7A19h], 1	;@5CE33
 	mov	ax, 0EAh	;@5CE38
 	push	ax	;@5CE3B
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CE3C
+	call	far ptr PM_0061D	;@5CE3C
 	inc	sp	;@5CE41
 	inc	sp	;@5CE42
 	db	0E9h, 3Ch, 0Fh	; jmp @@166	;@5CE43
 	push	word ptr [bp+6]	;@5CE46
 	push	word ptr [bp+4]	;@5CE49
 	call	WARN_IF_UNREACHABLE	;@5CE4C
-	db	9Ah, 2Fh, 0, 0A8h, 3	; lcall 0x3a8, 0x2f	;@5CE4F
+	call	far ptr PM_0BDAF	;@5CE4F
 	db	0E9h, 2Bh, 0Fh	; jmp @@166	;@5CE54
 	mov	ax, 7Fh	;@5CE57
 	push	ax	;@5CE5A
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CE5B
+	call	far ptr PM_0061D	;@5CE5B
 	inc	sp	;@5CE60
 	inc	sp	;@5CE61
 	jmp	@@1	;@5CE62
@@ -8423,14 +8659,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5CE7D
 	mov	ax, word ptr ds:[847Ch]	;@5CE82
 	jmp	short @@30	;@5CE85
-@@29:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CE87
+@@29:	call	far ptr PM_0B746	;@5CE87
 @@30:	cmp	ax, 1	;@5CE8C
 	je	@@31	;@5CE8F
 	push	word ptr [bp-1Ch]	;@5CE91
 	push	word ptr [bp-1Eh]	;@5CE94
 	mov	ax, 3Eh	;@5CE97
 	push	ax	;@5CE9A
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5CE9B
+	call	far ptr PM_0BFD8	;@5CE9B
 	add	sp, 6	;@5CEA0
 	db	0E9h, 0DCh, 0Eh	; jmp @@166	;@5CEA3
 @@31:	cmp	byte ptr ds:[7A19h], 0	;@5CEA6
@@ -8438,19 +8674,19 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5CEAD
 	mov	ax, word ptr ds:[847Ch]	;@5CEB2
 	jmp	short @@33	;@5CEB5
-@@32:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CEB7
-@@33:	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5CEBC
+@@32:	call	far ptr PM_0B746	;@5CEB7
+@@33:	call	far ptr PM_0C2F9	;@5CEBC
 	mov	word ptr [bp-4], ax	;@5CEC1
 	xor	ax, ax	;@5CEC4
 	push	ax	;@5CEC6
 	push	ax	;@5CEC7
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5CEC8
+	call	far ptr PM_0BFFA	;@5CEC8
 	mov	si, ax	;@5CECD
 	or	si, si	;@5CECF
 	jne	@@34	;@5CED1
 	db	0E9h, 0ACh, 0Eh	; jmp @@166	;@5CED3
 @@34:	push	si	;@5CED6
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5CED7
+	call	far ptr PM_0C06F	;@5CED7
 	mov	si, ax	;@5CEDC
 	push	si	;@5CEDE
 	nop	;@5CEDF
@@ -8477,7 +8713,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-1Eh]	;@5CF19
 	mov	ax, 3Fh	;@5CF1C
 	push	ax	;@5CF1F
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5CF20
+	call	far ptr PM_0BFD8	;@5CF20
 	add	sp, 6	;@5CF25
 	db	0E9h, 57h, 0Eh	; jmp @@166	;@5CF28
 @@37:	push	word ptr [bp+6]	;@5CF2B
@@ -8492,7 +8728,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5CF47
 	mov	ax, word ptr ds:[847Ch]	;@5CF4C
 	jmp	short @@39	;@5CF4F
-@@38:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5CF51
+@@38:	call	far ptr PM_0B746	;@5CF51
 @@39:	cmp	ax, 5Ah	;@5CF56
 	jne	@@43	;@5CF59
 	les	bx, dword ptr [bp+4]	;@5CF5B
@@ -8504,7 +8740,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jmp	short @@41	;@5CF6F
 @@40:	les	bx, dword ptr [bp+4]	;@5CF71
 	mov	word ptr es:[bx], 1	;@5CF74
-@@41:	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5CF79
+@@41:	call	far ptr PM_0C2F9	;@5CF79
 	mov	word ptr [bp-6], ax	;@5CF7E
 	push	word ptr [bp-6]	;@5CF81
 	push	word ptr [bp-22h]	;@5CF84
@@ -8516,14 +8752,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5CF91
 	push	word ptr [bp-4]	;@5CF95
 	push	word ptr ds:[7A08h]	;@5CF98
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CF9C
+	call	far ptr PM_0C303	;@5CF9C
 	push	word ptr [bp+6]	;@5CFA1
 	push	word ptr [bp+4]	;@5CFA4
 	call	PARSE_STATEMENT_C	;@5CFA7
 	push	word ptr ds:[60F8h]	;@5CFAA
 	push	word ptr [bp-6]	;@5CFAE
 	push	word ptr ds:[7A08h]	;@5CFB1
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CFB5
+	call	far ptr PM_0C303	;@5CFB5
 	cmp	word ptr [bp-2Eh], 0	;@5CFBA
 	jle	@@42	;@5CFBE
 	les	bx, dword ptr [bp+4]	;@5CFC0
@@ -8542,7 +8778,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5CFEB
 	push	word ptr [bp-4]	;@5CFEF
 	push	word ptr ds:[7A08h]	;@5CFF2
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CFF6
+	call	far ptr PM_0C303	;@5CFF6
 	db	0E9h, 84h, 0Dh	; jmp @@166	;@5CFFB
 @@45:	push	word ptr [bp+6]	;@5CFFE
 	push	word ptr [bp+4]	;@5D001
@@ -8553,27 +8789,27 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	dx, word ptr ds:[7A0Ah]	;@5D012
 	mov	word ptr [bp-3Eh], ax	;@5D016
 	mov	word ptr [bp-40h], dx	;@5D019
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D01C
+	call	far ptr PM_0C2F9	;@5D01C
 	mov	word ptr [bp-38h], ax	;@5D021
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D024
+	call	far ptr PM_0C2F9	;@5D024
 	mov	word ptr [bp-36h], ax	;@5D029
 	mov	byte ptr [bp-34h], 5Bh	;@5D02C
 	mov	byte ptr [bp-33h], 0	;@5D030
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D034
+	call	far ptr PM_0C2F9	;@5D034
 	mov	word ptr [bp-6], ax	;@5D039
 	cmp	byte ptr ds:[7A19h], 0	;@5D03C
 	je	@@46	;@5D041
 	mov	byte ptr ds:[7A19h], 0	;@5D043
 	mov	ax, word ptr ds:[847Ch]	;@5D048
 	jmp	short @@47	;@5D04B
-@@46:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D04D
+@@46:	call	far ptr PM_0B746	;@5D04D
 @@47:	cmp	ax, 1	;@5D052
 	je	@@48	;@5D055
 	push	word ptr [bp-1Ch]	;@5D057
 	push	word ptr [bp-1Eh]	;@5D05A
 	mov	ax, 3Eh	;@5D05D
 	push	ax	;@5D060
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D061
+	call	far ptr PM_0BFD8	;@5D061
 	add	sp, 6	;@5D066
 	db	0E9h, 16h, 0Dh	; jmp @@166	;@5D069
 @@48:	cmp	byte ptr ds:[7A19h], 0	;@5D06C
@@ -8581,13 +8817,13 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D073
 	mov	ax, word ptr ds:[847Ch]	;@5D078
 	jmp	short @@50	;@5D07B
-@@49:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D07D
+@@49:	call	far ptr PM_0B746	;@5D07D
 @@50:	cmp	ax, 7	;@5D082
 	je	@@52	;@5D085
 	xor	ax, ax	;@5D087
 	push	ax	;@5D089
 	push	ax	;@5D08A
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5D08B
+	call	far ptr PM_0BFFA	;@5D08B
 	mov	si, ax	;@5D090
 	or	si, si	;@5D092
 	jne	@@51	;@5D094
@@ -8597,19 +8833,19 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	cs	;@5D09B
 	db	0E8h, 94h, 0Eh	; call L5DF33	;@5D09C
 	push	si	;@5D09F
-	db	9Ah, 34h, 0, 10h, 4	; lcall 0x410, 0x34	;@5D0A0
+	call	far ptr PM_0C074_410	;@5D0A0
 	mov	si, ax	;@5D0A5
 	push	si	;@5D0A7
 	push	word ptr [bp-22h]	;@5D0A8
 	push	word ptr [bp-24h]	;@5D0AB
 	push	word ptr ds:[847Fh]	;@5D0AE
 	push	word ptr ds:[8481h]	;@5D0B2
-	db	9Ah, 75h, 0, 90h, 4	; lcall 0x490, 0x75	;@5D0B6
+	call	far ptr PM_0C335	;@5D0B6
 	mov	word ptr [bp-4], ax	;@5D0BB
 	push	word ptr ds:[60F8h]	;@5D0BE
 	push	word ptr [bp-4]	;@5D0C2
 	push	word ptr ds:[7A08h]	;@5D0C5
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D0C9
+	call	far ptr PM_0C303	;@5D0C9
 	mov	ax, word ptr ds:[847Fh]	;@5D0CE
 	mov	word ptr [bp-22h], ax	;@5D0D1
 	mov	ax, word ptr ds:[8481h]	;@5D0D4
@@ -8620,7 +8856,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-1Eh]	;@5D0E4
 	mov	ax, 40h	;@5D0E7
 	push	ax	;@5D0EA
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D0EB
+	call	far ptr PM_0BFD8	;@5D0EB
 	add	sp, 6	;@5D0F0
 	db	0E9h, 8Ch, 0Ch	; jmp @@166	;@5D0F3
 @@52:	mov	word ptr [bp-22h], 0	;@5D0F6
@@ -8630,7 +8866,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D105
 	mov	ax, word ptr ds:[847Ch]	;@5D10A
 	jmp	short @@55	;@5D10D
-@@54:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D10F
+@@54:	call	far ptr PM_0B746	;@5D10F
 @@55:	cmp	ax, 7	;@5D114
 	jne	@@56	;@5D117
 	jmp	@@63	;@5D119
@@ -8648,7 +8884,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@57:	xor	ax, ax	;@5D13D
 	push	ax	;@5D13F
 	push	ax	;@5D140
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5D141
+	call	far ptr PM_0BFFA	;@5D141
 	mov	si, ax	;@5D146
 	or	si, si	;@5D148
 	jne	@@58	;@5D14A
@@ -8659,7 +8895,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-1Eh]	;@5D159
 	mov	ax, 40h	;@5D15C
 	push	ax	;@5D15F
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D160
+	call	far ptr PM_0BFD8	;@5D160
 	add	sp, 6	;@5D165
 	db	0E9h, 17h, 0Ch	; jmp @@166	;@5D168
 @@59:	cmp	word ptr [bp-26h], 0	;@5D16B
@@ -8671,7 +8907,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jmp	short @@61	;@5D17D
 @@60:	mov	word ptr [bp-2Ah], 0	;@5D17F
 @@61:	push	si	;@5D184
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D185
+	call	far ptr PM_0C06F	;@5D185
 	mov	si, ax	;@5D18A
 	push	si	;@5D18C
 	db	0E8h, 23h, 0Ch	; call CLASSIFY_CONDITION	;@5D18D
@@ -8690,7 +8926,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-28h]	;@5D1AA
 	push	word ptr [bp-2Ah]	;@5D1AD
 	push	word ptr [bp-2Ch]	;@5D1B0
-	db	9Ah, 48h, 0, 90h, 4	; lcall 0x490, 0x48	;@5D1B3
+	call	far ptr PM_0C308	;@5D1B3
 	mov	word ptr [bp-8], ax	;@5D1B8
 	jmp	short @@64	;@5D1BB
 @@62:	mov	word ptr [bp-8], 0	;@5D1BD
@@ -8702,7 +8938,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D1D5
 	mov	ax, word ptr ds:[847Ch]	;@5D1DA
 	jmp	short @@66	;@5D1DD
-@@65:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D1DF
+@@65:	call	far ptr PM_0B746	;@5D1DF
 @@66:	cmp	ax, 2	;@5D1E4
 	jne	@@67	;@5D1E7
 	jmp	@@73	;@5D1E9
@@ -8721,7 +8957,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@70:	xor	ax, ax	;@5D211
 	push	ax	;@5D213
 	push	ax	;@5D214
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5D215
+	call	far ptr PM_0BFFA	;@5D215
 	mov	word ptr [bp-0Ch], ax	;@5D21A
 	cmp	word ptr [bp-0Ch], 0	;@5D21D
 	jne	@@71	;@5D221
@@ -8732,11 +8968,11 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-1Eh]	;@5D230
 	mov	ax, 3Fh	;@5D233
 	push	ax	;@5D236
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D237
+	call	far ptr PM_0BFD8	;@5D237
 	add	sp, 6	;@5D23C
 	db	0E9h, 40h, 0Bh	; jmp @@166	;@5D23F
 @@72:	push	word ptr [bp-0Ch]	;@5D242
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D245
+	call	far ptr PM_0C06F	;@5D245
 	mov	word ptr [bp-0Ch], ax	;@5D24A
 	mov	al, byte ptr ds:[6674h]	;@5D24D
 	cbw	;@5D250
@@ -8753,7 +8989,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-24h]	;@5D26D
 	push	word ptr ds:[847Fh]	;@5D270
 	push	word ptr ds:[8481h]	;@5D274
-	db	9Ah, 75h, 0, 90h, 4	; lcall 0x490, 0x75	;@5D278
+	call	far ptr PM_0C335	;@5D278
 	mov	word ptr [bp-0Ah], ax	;@5D27D
 	jmp	short @@74	;@5D280
 @@73:	mov	word ptr [bp-0Ah], 0	;@5D282
@@ -8767,7 +9003,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jmp	short @@77	;@5D29F
 @@75:	cmp	word ptr [bp-2], 0	;@5D2A1
 	jne	@@76	;@5D2A5
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D2A7
+	call	far ptr PM_0C2F9	;@5D2A7
 	mov	word ptr [bp-4], ax	;@5D2AC
 	push	word ptr [bp-4]	;@5D2AF
 	xor	ax, ax	;@5D2B2
@@ -8779,7 +9015,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@76:	push	word ptr ds:[60F8h]	;@5D2BB
 	push	word ptr [bp-6]	;@5D2BF
 	push	word ptr ds:[7A08h]	;@5D2C2
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D2C6
+	call	far ptr PM_0C303	;@5D2C6
 @@77:	mov	word ptr ds:[7A16h], 0	;@5D2CB
 	push	word ptr [bp+6]	;@5D2D1
 	push	word ptr [bp+4]	;@5D2D4
@@ -8795,29 +9031,29 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	cmp	ax, word ptr ds:[7A14h]	;@5D2F3
 	jne	@@78	;@5D2F7
 	push	word ptr [bp-6]	;@5D2F9
-	db	9Ah, 52h, 0, 90h, 4	; lcall 0x490, 0x52	;@5D2FC
+	call	far ptr PM_0C312	;@5D2FC
 @@78:	mov	ax, word ptr [bp-1Ah]	;@5D301
 	or	word ptr ds:[7A16h], ax	;@5D304
 	push	word ptr ds:[60F8h]	;@5D308
 	push	word ptr [bp-36h]	;@5D30C
 	push	word ptr ds:[7A08h]	;@5D30F
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D313
+	call	far ptr PM_0C303	;@5D313
 	cmp	word ptr [bp-0Ah], 0	;@5D318
 	je	@@79	;@5D31C
 	push	word ptr ds:[60F8h]	;@5D31E
 	push	word ptr [bp-0Ah]	;@5D322
 	push	word ptr ds:[7A08h]	;@5D325
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D329
+	call	far ptr PM_0C303	;@5D329
 @@79:	cmp	word ptr [bp-2], 0	;@5D32E
 	jne	@@80	;@5D332
 	push	word ptr ds:[60F8h]	;@5D334
 	push	word ptr [bp-4]	;@5D338
 	push	word ptr ds:[7A08h]	;@5D33B
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D33F
+	call	far ptr PM_0C303	;@5D33F
 	push	word ptr ds:[60F8h]	;@5D344
 	push	word ptr [bp-8]	;@5D348
 	push	word ptr ds:[7A08h]	;@5D34B
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D34F
+	call	far ptr PM_0C303	;@5D34F
 	jmp	short @@81	;@5D354
 @@80:	cmp	word ptr [bp-2], 0	;@5D356
 	jle	@@81	;@5D35A
@@ -8842,7 +9078,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5D388
 	push	word ptr [bp-38h]	;@5D38C
 	push	word ptr ds:[7A08h]	;@5D38F
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D393
+	call	far ptr PM_0C303	;@5D393
 	db	0E9h, 0E7h, 9	; jmp @@166	;@5D398
 	push	word ptr [bp+6]	;@5D39B
 	push	word ptr [bp+4]	;@5D39E
@@ -8857,17 +9093,17 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	lea	ax, [bp-40h]	;@5D3BD
 	mov	word ptr ds:[7A0Ch], ss	;@5D3C0
 	mov	word ptr ds:[7A0Ah], ax	;@5D3C4
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D3C7
+	call	far ptr PM_0C2F9	;@5D3C7
 	mov	word ptr [bp-36h], ax	;@5D3CC
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D3CF
+	call	far ptr PM_0C2F9	;@5D3CF
 	mov	word ptr [bp-38h], ax	;@5D3D4
 	mov	byte ptr [bp-33h], 0	;@5D3D7
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D3DB
+	call	far ptr PM_0C2F9	;@5D3DB
 	mov	word ptr [bp-4], ax	;@5D3E0
 	push	word ptr ds:[60F8h]	;@5D3E3
 	push	word ptr [bp-4]	;@5D3E7
 	push	word ptr ds:[7A08h]	;@5D3EA
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D3EE
+	call	far ptr PM_0C303	;@5D3EE
 	call	ENTER_LOOP_WEIGHT	;@5D3F3
 	les	bx, dword ptr [bp+4]	;@5D3F6
 	mov	word ptr es:[bx], 1	;@5D3F9
@@ -8884,7 +9120,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	cmp	ax, word ptr ds:[7A14h]	;@5D420
 	jne	@@83	;@5D424
 	push	word ptr [bp-4]	;@5D426
-	db	9Ah, 52h, 0, 90h, 4	; lcall 0x490, 0x52	;@5D429
+	call	far ptr PM_0C312	;@5D429
 @@83:	mov	ax, word ptr [bp-1Ah]	;@5D42E
 	or	word ptr ds:[7A16h], ax	;@5D431
 	cmp	byte ptr ds:[7A19h], 0	;@5D435
@@ -8892,7 +9128,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D43C
 	mov	ax, word ptr ds:[847Ch]	;@5D441
 	jmp	short @@85	;@5D444
-@@84:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D446
+@@84:	call	far ptr PM_0B746	;@5D446
 @@85:	cmp	ax, 5Ch	;@5D44B
 	je	@@86	;@5D44E
 	xor	ax, ax	;@5D450
@@ -8901,7 +9137,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	dx	;@5D455
 	mov	ax, 0FBh	;@5D456
 	push	ax	;@5D459
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D45A
+	call	far ptr PM_0BFD8	;@5D45A
 	add	sp, 6	;@5D45F
 	db	0E9h, 1Dh, 9	; jmp @@166	;@5D462
 @@86:	mov	ax, word ptr ds:[847Fh]	;@5D465
@@ -8913,14 +9149,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D478
 	mov	ax, word ptr ds:[847Ch]	;@5D47D
 	jmp	short @@88	;@5D480
-@@87:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D482
+@@87:	call	far ptr PM_0B746	;@5D482
 @@88:	cmp	ax, 1	;@5D487
 	je	@@89	;@5D48A
 	push	word ptr [bp-1Ch]	;@5D48C
 	push	word ptr [bp-1Eh]	;@5D48F
 	mov	ax, 3Eh	;@5D492
 	push	ax	;@5D495
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D496
+	call	far ptr PM_0BFD8	;@5D496
 	add	sp, 6	;@5D49B
 	db	0E9h, 0E1h, 8	; jmp @@166	;@5D49E
 @@89:	cmp	byte ptr ds:[7A19h], 0	;@5D4A1
@@ -8928,7 +9164,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D4A8
 	mov	ax, word ptr ds:[847Ch]	;@5D4AD
 	jmp	short @@91	;@5D4B0
-@@90:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D4B2
+@@90:	call	far ptr PM_0B746	;@5D4B2
 @@91:	mov	ax, word ptr [bp-3Eh]	;@5D4B7
 	mov	dx, word ptr [bp-40h]	;@5D4BA
 	mov	word ptr ds:[7A0Ch], ax	;@5D4BD
@@ -8936,17 +9172,17 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5D4C4
 	push	word ptr [bp-36h]	;@5D4C8
 	push	word ptr ds:[7A08h]	;@5D4CB
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D4CF
+	call	far ptr PM_0C303	;@5D4CF
 	xor	ax, ax	;@5D4D4
 	push	ax	;@5D4D6
 	push	ax	;@5D4D7
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5D4D8
+	call	far ptr PM_0BFFA	;@5D4D8
 	mov	si, ax	;@5D4DD
 	or	si, si	;@5D4DF
 	jne	@@92	;@5D4E1
 	db	0E9h, 9Ch, 8	; jmp @@166	;@5D4E3
 @@92:	push	si	;@5D4E6
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D4E7
+	call	far ptr PM_0C06F	;@5D4E7
 	mov	si, ax	;@5D4EC
 	push	si	;@5D4EE
 	nop	;@5D4EF
@@ -8970,14 +9206,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5D51E
 	push	word ptr [bp-38h]	;@5D522
 	push	word ptr ds:[7A08h]	;@5D525
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D529
+	call	far ptr PM_0C303	;@5D529
 	cmp	word ptr ds:[847Ch], 2	;@5D52E
 	je	@@94	;@5D533
 	push	word ptr [bp-1Ch]	;@5D535
 	push	word ptr [bp-1Eh]	;@5D538
 	mov	ax, 3Fh	;@5D53B
 	push	ax	;@5D53E
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D53F
+	call	far ptr PM_0BFD8	;@5D53F
 	add	sp, 6	;@5D544
 	db	0E9h, 38h, 8	; jmp @@166	;@5D547
 @@94:	cmp	byte ptr ds:[7A19h], 0	;@5D54A
@@ -8985,7 +9221,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D551
 	mov	ax, word ptr ds:[847Ch]	;@5D556
 	jmp	short @@96	;@5D559
-@@95:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D55B
+@@95:	call	far ptr PM_0B746	;@5D55B
 @@96:	cmp	ax, 7	;@5D560
 	jne	@@97	;@5D563
 	db	0E9h, 1Ah, 8	; jmp @@166	;@5D565
@@ -8993,7 +9229,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-1Eh]	;@5D56B
 	mov	ax, 40h	;@5D56E
 	push	ax	;@5D571
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D572
+	call	far ptr PM_0BFD8	;@5D572
 	add	sp, 6	;@5D577
 	db	0E9h, 5, 8	; jmp @@166	;@5D57A
 	push	word ptr [bp+6]	;@5D57D
@@ -9006,14 +9242,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D595
 	mov	ax, word ptr ds:[847Ch]	;@5D59A
 	jmp	short @@99	;@5D59D
-@@98:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D59F
+@@98:	call	far ptr PM_0B746	;@5D59F
 @@99:	cmp	ax, 1	;@5D5A4
 	je	@@100	;@5D5A7
 	push	word ptr [bp-1Ch]	;@5D5A9
 	push	word ptr [bp-1Eh]	;@5D5AC
 	mov	ax, 3Eh	;@5D5AF
 	push	ax	;@5D5B2
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D5B3
+	call	far ptr PM_0BFD8	;@5D5B3
 	add	sp, 6	;@5D5B8
 	db	0E9h, 0C4h, 7	; jmp @@166	;@5D5BB
 @@100:	cmp	byte ptr ds:[7A19h], 0	;@5D5BE
@@ -9021,7 +9257,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D5C5
 	mov	ax, word ptr ds:[847Ch]	;@5D5CA
 	jmp	short @@102	;@5D5CD
-@@101:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D5CF
+@@101:	call	far ptr PM_0B746	;@5D5CF
 @@102:	mov	ax, word ptr ds:[7A0Ch]	;@5D5D4
 	mov	dx, word ptr ds:[7A0Ah]	;@5D5D7
 	mov	word ptr [bp-3Eh], ax	;@5D5DB
@@ -9030,9 +9266,9 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	lea	ax, [bp-40h]	;@5D5E5
 	mov	word ptr ds:[7A0Ch], ss	;@5D5E8
 	mov	word ptr ds:[7A0Ah], ax	;@5D5EC
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D5EF
+	call	far ptr PM_0C2F9	;@5D5EF
 	mov	word ptr [bp-36h], ax	;@5D5F4
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D5F7
+	call	far ptr PM_0C2F9	;@5D5F7
 	mov	word ptr [bp-38h], ax	;@5D5FC
 	mov	byte ptr [bp-33h], 0	;@5D5FF
 	les	bx, dword ptr [bp+4]	;@5D603
@@ -9040,7 +9276,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	xor	ax, ax	;@5D60B
 	push	ax	;@5D60D
 	push	ax	;@5D60E
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5D60F
+	call	far ptr PM_0BFFA	;@5D60F
 	mov	si, ax	;@5D614
 	or	si, si	;@5D616
 	jne	@@103	;@5D618
@@ -9051,12 +9287,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-1Eh]	;@5D627
 	mov	ax, 3Fh	;@5D62A
 	push	ax	;@5D62D
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D62E
+	call	far ptr PM_0BFD8	;@5D62E
 	add	sp, 6	;@5D633
 	db	0E9h, 49h, 7	; jmp @@166	;@5D636
 @@104:	call	ENTER_LOOP_WEIGHT	;@5D639
 	push	si	;@5D63C
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D63D
+	call	far ptr PM_0C06F	;@5D63D
 	mov	si, ax	;@5D642
 	push	si	;@5D644
 	db	0E8h, 6Bh, 7	; call CLASSIFY_CONDITION	;@5D645
@@ -9072,12 +9308,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	db	0E8h, 0ABh, 8	; call EMIT_JUMP	;@5D65A
 @@105:	cmp	word ptr [bp-2], 0	;@5D65D
 	jl	@@106	;@5D661
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D663
+	call	far ptr PM_0C2F9	;@5D663
 	mov	word ptr [bp-4], ax	;@5D668
 	push	word ptr ds:[60F8h]	;@5D66B
 	push	word ptr [bp-4]	;@5D66F
 	push	word ptr ds:[7A08h]	;@5D672
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D676
+	call	far ptr PM_0C303	;@5D676
 @@106:	push	si	;@5D67B
 	nop	;@5D67C
 	push	cs	;@5D67D
@@ -9092,7 +9328,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-24h]	;@5D692
 	push	word ptr ds:[847Fh]	;@5D695
 	push	word ptr ds:[8481h]	;@5D699
-	db	9Ah, 48h, 0, 90h, 4	; lcall 0x490, 0x48	;@5D69D
+	call	far ptr PM_0C308	;@5D69D
 	mov	word ptr [bp-8], ax	;@5D6A2
 	jmp	short @@108	;@5D6A5
 @@107:	mov	word ptr [bp-8], 0	;@5D6A7
@@ -9114,7 +9350,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	cmp	ax, word ptr ds:[7A14h]	;@5D6E0
 	jne	@@110	;@5D6E4
 	push	word ptr [bp-36h]	;@5D6E6
-	db	9Ah, 52h, 0, 90h, 4	; lcall 0x490, 0x52	;@5D6E9
+	call	far ptr PM_0C312	;@5D6E9
 @@110:	mov	ax, word ptr [bp-1Ah]	;@5D6EE
 	or	word ptr ds:[7A16h], ax	;@5D6F1
 	call	LEAVE_LOOP_WEIGHT	;@5D6F5
@@ -9125,13 +9361,13 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5D705
 	push	word ptr [bp-36h]	;@5D709
 	push	word ptr ds:[7A08h]	;@5D70C
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D710
+	call	far ptr PM_0C303	;@5D710
 	cmp	word ptr [bp-2], 0	;@5D715
 	jne	@@111	;@5D719
 	push	word ptr ds:[60F8h]	;@5D71B
 	push	word ptr [bp-8]	;@5D71F
 	push	word ptr ds:[7A08h]	;@5D722
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D726
+	call	far ptr PM_0C303	;@5D726
 	mov	byte ptr [bp-33h], 1	;@5D72B
 	jmp	short @@112	;@5D72F
 @@111:	cmp	word ptr [bp-2], 0	;@5D731
@@ -9150,7 +9386,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5D74D
 	push	word ptr [bp-38h]	;@5D751
 	push	word ptr ds:[7A08h]	;@5D754
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D758
+	call	far ptr PM_0C303	;@5D758
 	db	0E9h, 22h, 6	; jmp @@166	;@5D75D
 	push	word ptr [bp+6]	;@5D760
 	push	word ptr [bp+4]	;@5D763
@@ -9162,14 +9398,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D778
 	mov	ax, word ptr ds:[847Ch]	;@5D77D
 	jmp	short @@114	;@5D780
-@@113:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D782
+@@113:	call	far ptr PM_0B746	;@5D782
 @@114:	cmp	ax, 1	;@5D787
 	je	@@115	;@5D78A
 	push	word ptr [bp-1Ch]	;@5D78C
 	push	word ptr [bp-1Eh]	;@5D78F
 	mov	ax, 3Eh	;@5D792
 	push	ax	;@5D795
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D796
+	call	far ptr PM_0BFD8	;@5D796
 	add	sp, 6	;@5D79B
 	db	0E9h, 0E1h, 5	; jmp @@166	;@5D79E
 @@115:	cmp	byte ptr ds:[7A19h], 0	;@5D7A1
@@ -9177,11 +9413,11 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D7A8
 	mov	ax, word ptr ds:[847Ch]	;@5D7AD
 	jmp	short @@117	;@5D7B0
-@@116:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D7B2
+@@116:	call	far ptr PM_0B746	;@5D7B2
 @@117:	xor	ax, ax	;@5D7B7
 	push	ax	;@5D7B9
 	push	ax	;@5D7BA
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5D7BB
+	call	far ptr PM_0BFFA	;@5D7BB
 	mov	si, ax	;@5D7C0
 	or	si, si	;@5D7C2
 	jne	@@118	;@5D7C4
@@ -9195,7 +9431,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	je	@@119	;@5D7E0
 	push	si	;@5D7E2
 	push	word ptr ds:[79FEh]	;@5D7E3
-	db	9Ah, 52h, 0, 0, 4	; lcall 0x400, 0x52	;@5D7E7
+	call	far ptr PM_0C022	;@5D7E7
 	mov	si, ax	;@5D7EC
 @@119:	mov	ax, word ptr ds:[7A12h]	;@5D7EE
 	mov	word ptr [bp-14h], ax	;@5D7F1
@@ -9208,29 +9444,29 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	cs	;@5D808
 	db	0E8h, 30h, 8	; call L5E03C	;@5D809
 	push	si	;@5D80C
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D80D
+	call	far ptr PM_0C06F	;@5D80D
 	mov	si, ax	;@5D812
 	push	si	;@5D814
 	push	word ptr [bp-22h]	;@5D815
 	push	word ptr [bp-24h]	;@5D818
 	push	word ptr ds:[847Fh]	;@5D81B
 	push	word ptr ds:[8481h]	;@5D81F
-	db	9Ah, 70h, 0, 90h, 4	; lcall 0x490, 0x70	;@5D823
+	call	far ptr PM_0C330	;@5D823
 	mov	word ptr [bp-4], ax	;@5D828
 	push	word ptr ds:[60F8h]	;@5D82B
 	push	word ptr [bp-4]	;@5D82F
 	push	word ptr ds:[7A08h]	;@5D832
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D836
+	call	far ptr PM_0C303	;@5D836
 	cmp	word ptr ds:[847Ch], 2	;@5D83B
 	je	@@120	;@5D840
 	push	word ptr [bp-1Ch]	;@5D842
 	push	word ptr [bp-1Eh]	;@5D845
 	mov	ax, 3Fh	;@5D848
 	push	ax	;@5D84B
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D84C
+	call	far ptr PM_0BFD8	;@5D84C
 	add	sp, 6	;@5D851
 	db	0E9h, 2Bh, 5	; jmp @@166	;@5D854
-@@120:	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D857
+@@120:	call	far ptr PM_0C2F9	;@5D857
 	mov	word ptr [bp-38h], ax	;@5D85C
 	mov	ax, word ptr ds:[7A0Ah]	;@5D85F
 	or	ax, word ptr ds:[7A0Ch]	;@5D862
@@ -9263,12 +9499,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	call	PARSE_STATEMENT_C	;@5D8BE
 	cmp	word ptr ds:[7A14h], 0	;@5D8C1
 	jne	@@123	;@5D8C6
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D8C8
+	call	far ptr PM_0C2F9	;@5D8C8
 	mov	word ptr ds:[7A14h], ax	;@5D8CD
 	push	word ptr ds:[60F8h]	;@5D8D0
 	push	word ptr ds:[7A14h]	;@5D8D4
 	push	word ptr ds:[7A08h]	;@5D8D8
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D8DC
+	call	far ptr PM_0C303	;@5D8DC
 	jmp	short @@124	;@5D8E1
 @@123:	cmp	byte ptr [bp-33h], 0	;@5D8E3
 	je	@@125	;@5D8E7
@@ -9277,7 +9513,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@125:	push	word ptr [bp-4]	;@5D8F1
 	push	word ptr ds:[7A14h]	;@5D8F4
 	push	word ptr ds:[7A12h]	;@5D8F8
-	db	9Ah, 66h, 0, 90h, 4	; lcall 0x490, 0x66	;@5D8FC
+	call	far ptr PM_0C326	;@5D8FC
 	mov	ax, word ptr [bp-14h]	;@5D901
 	mov	word ptr ds:[7A12h], ax	;@5D904
 	mov	ax, word ptr [bp-18h]	;@5D907
@@ -9285,7 +9521,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[60F8h]	;@5D90D
 	push	word ptr [bp-38h]	;@5D911
 	push	word ptr ds:[7A08h]	;@5D914
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D918
+	call	far ptr PM_0C303	;@5D918
 	mov	ax, word ptr [bp-3Eh]	;@5D91D
 	mov	dx, word ptr [bp-40h]	;@5D920
 	mov	word ptr ds:[7A0Ch], ax	;@5D923
@@ -9303,7 +9539,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D94A
 	mov	ax, word ptr ds:[847Ch]	;@5D94F
 	jmp	short @@127	;@5D952
-@@126:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D954
+@@126:	call	far ptr PM_0B746	;@5D954
 @@127:	cmp	ax, 7	;@5D959
 	je	@@128	;@5D95C
 	push	ds	;@5D95E
@@ -9311,7 +9547,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D962
 	mov	ax, 40h	;@5D963
 	push	ax	;@5D966
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D967
+	call	far ptr PM_0BFD8	;@5D967
 	add	sp, 6	;@5D96C
 	db	0E9h, 10h, 4	; jmp @@166	;@5D96F
 @@128:	mov	ax, word ptr ds:[7A0Ah]	;@5D972
@@ -9322,7 +9558,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@130	;@5D984
 @@129:	mov	ax, 71h	;@5D986
 	push	ax	;@5D989
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5D98A
+	call	far ptr PM_0061D	;@5D98A
 	inc	sp	;@5D98F
 	inc	sp	;@5D990
 	jmp	short @@131	;@5D991
@@ -9346,7 +9582,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5D9D0
 	mov	ax, word ptr ds:[847Ch]	;@5D9D5
 	jmp	short @@133	;@5D9D8
-@@132:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D9DA
+@@132:	call	far ptr PM_0B746	;@5D9DA
 @@133:	cmp	ax, 7	;@5D9DF
 	je	@@134	;@5D9E2
 	push	ds	;@5D9E4
@@ -9354,7 +9590,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D9E8
 	mov	ax, 40h	;@5D9E9
 	push	ax	;@5D9EC
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D9ED
+	call	far ptr PM_0BFD8	;@5D9ED
 	add	sp, 6	;@5D9F2
 	db	0E9h, 8Ah, 3	; jmp @@166	;@5D9F5
 @@134:	mov	ax, word ptr ds:[7A0Ah]	;@5D9F8
@@ -9365,7 +9601,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@136	;@5DA0A
 @@135:	mov	ax, 77h	;@5DA0C
 	push	ax	;@5DA0F
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5DA10
+	call	far ptr PM_0061D	;@5DA10
 	inc	sp	;@5DA15
 	inc	sp	;@5DA16
 	jmp	short @@137	;@5DA17
@@ -9389,13 +9625,13 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5DA55
 	mov	ax, word ptr ds:[847Ch]	;@5DA5A
 	jmp	short @@139	;@5DA5D
-@@138:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5DA5F
+@@138:	call	far ptr PM_0B746	;@5DA5F
 @@139:	cmp	ax, 7	;@5DA64
 	je	@@144	;@5DA67
 	xor	ax, ax	;@5DA69
 	push	ax	;@5DA6B
 	push	ax	;@5DA6C
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5DA6D
+	call	far ptr PM_0BFFA	;@5DA6D
 	mov	si, ax	;@5DA72
 	or	si, si	;@5DA74
 	jne	@@140	;@5DA76
@@ -9406,19 +9642,19 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@141	;@5DA87
 	mov	ax, 179h	;@5DA89
 	push	ax	;@5DA8C
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5DA8D
+	call	far ptr PM_0067F	;@5DA8D
 	inc	sp	;@5DA92
 	inc	sp	;@5DA93
 	jmp	short @@142	;@5DA94
 @@141:	push	si	;@5DA96
 	push	word ptr ds:[60FAh]	;@5DA97
-	db	9Ah, 52h, 0, 0, 4	; lcall 0x400, 0x52	;@5DA9B
+	call	far ptr PM_0C022	;@5DA9B
 	mov	si, ax	;@5DAA0
 @@142:	cmp	byte ptr ds:[60FCh], 1	;@5DAA2
 	jne	@@143	;@5DAA7
 	mov	ax, 157h	;@5DAA9
 	push	ax	;@5DAAC
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5DAAD
+	call	far ptr PM_0067F	;@5DAAD
 	inc	sp	;@5DAB2
 	inc	sp	;@5DAB3
 @@143:	mov	byte ptr ds:[60FCh], 2	;@5DAB4
@@ -9429,7 +9665,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5DAC4
 	mov	ax, 40h	;@5DAC5
 	push	ax	;@5DAC8
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5DAC9
+	call	far ptr PM_0BFD8	;@5DAC9
 	add	sp, 6	;@5DACE
 	jmp	short @@148	;@5DAD1
 @@144:	mov	ax, word ptr ds:[60FAh]	;@5DAD3
@@ -9445,7 +9681,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	jne	@@147	;@5DAF4
 	mov	ax, 157h	;@5DAF6
 @@146:	push	ax	;@5DAF9
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5DAFA
+	call	far ptr PM_0067F	;@5DAFA
 	inc	sp	;@5DAFF
 	inc	sp	;@5DB00
 @@147:	mov	byte ptr ds:[60FCh], 1	;@5DB01
@@ -9455,7 +9691,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	cs	;@5DB0A
 	db	0E8h, 2Eh, 5	; call L5E03C	;@5DB0B
 	push	si	;@5DB0E
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5DB0F
+	call	far ptr PM_0C06F	;@5DB0F
 	mov	si, ax	;@5DB14
 	mov	es, word ptr ds:[65B6h]	;@5DB16
 	mov	bx, word ptr ds:[60FAh]	;@5DB1A
@@ -9469,12 +9705,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-24h]	;@5DB2E
 	push	word ptr ds:[847Fh]	;@5DB31
 	push	word ptr ds:[8481h]	;@5DB35
-	db	9Ah, 5Ch, 0, 90h, 4	; lcall 0x490, 0x5c	;@5DB39
+	call	far ptr PM_0C31C	;@5DB39
 	mov	word ptr [bp-4], ax	;@5DB3E
 	push	word ptr ds:[60F8h]	;@5DB41
 	push	word ptr [bp-4]	;@5DB45
 	push	word ptr ds:[7A08h]	;@5DB48
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DB4C
+	call	far ptr PM_0C303	;@5DB4C
 	db	0E9h, 2Eh, 2	; jmp @@166	;@5DB51
 	xor	ax, ax	;@5DB54
 	push	ax	;@5DB56
@@ -9493,7 +9729,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5DB7A
 	mov	ax, word ptr ds:[847Ch]	;@5DB7F
 	jmp	short @@151	;@5DB82
-@@150:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5DB84
+@@150:	call	far ptr PM_0B746	;@5DB84
 @@151:	cmp	ax, 31h	;@5DB89
 	je	@@152	;@5DB8C
 	xor	ax, ax	;@5DB8E
@@ -9502,14 +9738,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	dx	;@5DB93
 	mov	ax, 33h	;@5DB94
 	push	ax	;@5DB97
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5DB98
+	call	far ptr PM_0BFD8	;@5DB98
 	add	sp, 6	;@5DB9D
 	db	0E9h, 0DFh, 1	; jmp @@166	;@5DBA0
 @@152:	push	word ptr ds:[8485h]	;@5DBA3
 	push	word ptr ds:[8834h]	;@5DBA7
 	mov	al, 1	;@5DBAB
 	push	ax	;@5DBAD
-	db	9Ah, 2Ah, 0, 18h, 4	; lcall 0x418, 0x2a	;@5DBAE
+	call	far ptr PM_0C06A	;@5DBAE
 	mov	word ptr [bp-20h], ax	;@5DBB3
 	cmp	word ptr [bp-20h], 0	;@5DBB6
 	jne	@@153	;@5DBBA
@@ -9523,9 +9759,9 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5DBCD
 	push	ax	;@5DBCE
 	push	ax	;@5DBCF
-	db	9Ah, 7Ah, 0, 18h, 4	; lcall 0x418, 0x7a	;@5DBD0
+	call	far ptr PM_0C0BA	;@5DBD0
 	mov	word ptr [bp-20h], ax	;@5DBD5
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5DBD8
+	call	far ptr PM_0C2F9	;@5DBD8
 	mov	bx, word ptr [bp-20h]	;@5DBDD
 	mov	es, word ptr ds:[65DEh]	;@5DBE0
 	mov	word ptr es:[bx+0Eh], ax	;@5DBE4
@@ -9543,7 +9779,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5DC11
 	mov	ax, word ptr ds:[847Ch]	;@5DC16
 	jmp	short @@155	;@5DC19
-@@154:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5DC1B
+@@154:	call	far ptr PM_0B746	;@5DC1B
 @@155:	cmp	ax, 7	;@5DC20
 	je	@@156	;@5DC23
 	push	ds	;@5DC25
@@ -9551,7 +9787,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5DC29
 	mov	ax, 40h	;@5DC2A
 	push	ax	;@5DC2D
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5DC2E
+	call	far ptr PM_0BFD8	;@5DC2E
 	add	sp, 6	;@5DC33
 @@156:	les	bx, dword ptr [bp+4]	;@5DC36
 	mov	word ptr es:[bx], 0	;@5DC39
@@ -9563,7 +9799,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	byte ptr ds:[7A19h], 0	;@5DC4E
 	mov	ax, word ptr ds:[847Ch]	;@5DC53
 	jmp	short @@159	;@5DC56
-@@158:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5DC58
+@@158:	call	far ptr PM_0B746	;@5DC58
 @@159:	cmp	ax, 21h	;@5DC5D
 	je	@@160	;@5DC60
 	db	0E9h, 0ADh, 0	; jmp @@164	;@5DC62
@@ -9571,7 +9807,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr ds:[8834h]	;@5DC68
 	mov	al, 1	;@5DC6C
 	push	ax	;@5DC6E
-	db	9Ah, 2Ah, 0, 18h, 4	; lcall 0x418, 0x2a	;@5DC6F
+	call	far ptr PM_0C06A	;@5DC6F
 	mov	word ptr [bp-20h], ax	;@5DC74
 	les	bx, dword ptr [bp+4]	;@5DC77
 	mov	word ptr es:[bx], 1	;@5DC7A
@@ -9589,9 +9825,9 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5DC9C
 	mov	ax, 40h	;@5DC9D
 	push	ax	;@5DCA0
-	db	9Ah, 7Ah, 0, 18h, 4	; lcall 0x418, 0x7a	;@5DCA1
+	call	far ptr PM_0C0BA	;@5DCA1
 	mov	word ptr [bp-20h], ax	;@5DCA6
-	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5DCA9
+	call	far ptr PM_0C2F9	;@5DCA9
 	mov	bx, word ptr [bp-20h]	;@5DCAE
 	mov	es, word ptr ds:[65DEh]	;@5DCB1
 	mov	word ptr es:[bx+0Eh], ax	;@5DCB5
@@ -9602,12 +9838,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	je	@@162	;@5DCC8
 	mov	word ptr ds:[616Ah], 0	;@5DCCA
 	push	word ptr es:[bx+2]	;@5DCD0
-	db	9Ah, 2Ah, 0, 88h, 2	; lcall 0x288, 0x2a	;@5DCD4
+	call	far ptr PM_0AECA	;@5DCD4
 	push	dx	;@5DCD9
 	push	ax	;@5DCDA
 	mov	ax, 0ADh	;@5DCDB
 	push	ax	;@5DCDE
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5DCDF
+	call	far ptr PM_0061D	;@5DCDF
 	add	sp, 6	;@5DCE4
 	jmp	@@1	;@5DCE7
 @@162:	mov	bx, word ptr [bp-20h]	;@5DCEA
@@ -9618,7 +9854,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	es, word ptr ds:[65DEh]	;@5DCFE
 	push	word ptr es:[bx+0Eh]	;@5DD02
 	push	word ptr ds:[7A08h]	;@5DD06
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DD0A
+	call	far ptr PM_0C303	;@5DD0A
 	jmp	@@1	;@5DD0F
 @@164:	push	word ptr [bp+6]	;@5DD12
 	push	word ptr [bp+4]	;@5DD15
@@ -9626,7 +9862,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-0Eh]	;@5DD1B
 	xor	ax, ax	;@5DD1E
 	push	ax	;@5DD20
-	db	9Ah, 2Ah, 0, 0, 4	; lcall 0x400, 0x2a	;@5DD21
+	call	far ptr PM_0BFFA	;@5DD21
 	mov	si, ax	;@5DD26
 	or	si, si	;@5DD28
 	je	@@166	;@5DD2A
@@ -9635,19 +9871,19 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	cs	;@5DD2E
 	call	L5DF33	;@5DD2F
 	push	si	;@5DD32
-	db	9Ah, 34h, 0, 10h, 4	; lcall 0x410, 0x34	;@5DD33
+	call	far ptr PM_0C074_410	;@5DD33
 	mov	si, ax	;@5DD38
 	push	si	;@5DD3A
 	push	word ptr [bp-22h]	;@5DD3B
 	push	word ptr [bp-24h]	;@5DD3E
 	push	word ptr ds:[847Fh]	;@5DD41
 	push	word ptr ds:[8481h]	;@5DD45
-	db	9Ah, 75h, 0, 90h, 4	; lcall 0x490, 0x75	;@5DD49
+	call	far ptr PM_0C335	;@5DD49
 	mov	word ptr [bp-4], ax	;@5DD4E
 	push	word ptr ds:[60F8h]	;@5DD51
 	push	word ptr [bp-4]	;@5DD55
 	push	word ptr ds:[7A08h]	;@5DD58
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DD5C
+	call	far ptr PM_0C303	;@5DD5C
 	cmp	word ptr ds:[847Ch], 7	;@5DD61
 	je	@@165	;@5DD66
 	xor	ax, ax	;@5DD68
@@ -9656,7 +9892,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	dx	;@5DD6D
 	mov	ax, 0EAh	;@5DD6E
 	push	ax	;@5DD71
-	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5DD72
+	call	far ptr PM_0BFD8	;@5DD72
 	add	sp, 6	;@5DD77
 @@165:	les	bx, dword ptr [bp+4]	;@5DD7A
 	mov	word ptr es:[bx], 1	;@5DD7D
@@ -9681,7 +9917,7 @@ CLASSIFY_CONDITION:	inc	bp	;@5DDB3
 	jne	@@1	;@5DDC4
 	mov	ax, 54h	;@5DDC6
 	push	ax	;@5DDC9
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5DDCA
+	call	far ptr PM_0061D	;@5DDCA
 	inc	sp	;@5DDCF
 	inc	sp	;@5DDD0
 @@1:	mov	es, word ptr ds:[83A2h]	;@5DDD1
@@ -9705,7 +9941,7 @@ CLASSIFY_CONDITION:	inc	bp	;@5DDB3
 	jmp	short @@7	;@5DE04
 @@5:	mov	ax, 16Eh	;@5DE06
 	push	ax	;@5DE09
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5DE0A
+	call	far ptr PM_0067F	;@5DE0A
 	inc	sp	;@5DE0F
 	inc	sp	;@5DE10
 	jmp	short @@6	;@5DE11
@@ -9723,10 +9959,10 @@ BRANCH_IF_FALSE:	inc	bp	;@5DE1B
 	push	di	;@5DE22
 	mov	si, word ptr [bp+0Eh]	;@5DE23
 	push	si	;@5DE26
-	db	9Ah, 5Ch, 0, 0, 4	; lcall 0x400, 0x5c	;@5DE27
+	call	far ptr PM_0C02C	;@5DE27
 	mov	si, ax	;@5DE2C
 	push	si	;@5DE2E
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5DE2F
+	call	far ptr PM_0C06F	;@5DE2F
 	mov	si, ax	;@5DE34
 	push	si	;@5DE36
 	call	CLASSIFY_CONDITION	;@5DE37
@@ -9754,12 +9990,12 @@ BRANCH_IF_FALSE:	inc	bp	;@5DE1B
 	push	word ptr [bp+8]	;@5DE68
 	push	word ptr [bp+6]	;@5DE6B
 	push	word ptr [bp+4]	;@5DE6E
-	db	9Ah, 48h, 0, 90h, 4	; lcall 0x490, 0x48	;@5DE71
+	call	far ptr PM_0C308	;@5DE71
 	mov	word ptr [bp-2], ax	;@5DE76
 	push	word ptr ds:[60F8h]	;@5DE79
 	push	word ptr [bp-2]	;@5DE7D
 	push	word ptr ds:[7A08h]	;@5DE80
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DE84
+	call	far ptr PM_0C303	;@5DE84
 @@2:	mov	ax, di	;@5DE89
 	pop	di	;@5DE8B
 	pop	si	;@5DE8C
@@ -9776,10 +10012,10 @@ BRANCH_IF_TRUE:	inc	bp	;@5DE94
 	push	di	;@5DE9B
 	mov	si, word ptr [bp+0Eh]	;@5DE9C
 	push	si	;@5DE9F
-	db	9Ah, 5Ch, 0, 0, 4	; lcall 0x400, 0x5c	;@5DEA0
+	call	far ptr PM_0C02C	;@5DEA0
 	mov	si, ax	;@5DEA5
 	push	si	;@5DEA7
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5DEA8
+	call	far ptr PM_0C06F	;@5DEA8
 	mov	si, ax	;@5DEAD
 	push	si	;@5DEAF
 	call	CLASSIFY_CONDITION	;@5DEB0
@@ -9803,12 +10039,12 @@ BRANCH_IF_TRUE:	inc	bp	;@5DE94
 	push	word ptr [bp+8]	;@5DEDC
 	push	word ptr [bp+6]	;@5DEDF
 	push	word ptr [bp+4]	;@5DEE2
-	db	9Ah, 48h, 0, 90h, 4	; lcall 0x490, 0x48	;@5DEE5
+	call	far ptr PM_0C308	;@5DEE5
 	mov	word ptr [bp-2], ax	;@5DEEA
 	push	word ptr ds:[60F8h]	;@5DEED
 	push	word ptr [bp-2]	;@5DEF1
 	push	word ptr ds:[7A08h]	;@5DEF4
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DEF8
+	call	far ptr PM_0C303	;@5DEF8
 @@2:	mov	ax, di	;@5DEFD
 	pop	di	;@5DEFF
 	pop	si	;@5DF00
@@ -9825,10 +10061,10 @@ EMIT_JUMP:	inc	bp	;@5DF08
 	push	word ptr [bp+8]	;@5DF16
 	push	word ptr [bp+6]	;@5DF19
 	push	word ptr [bp+4]	;@5DF1C
-	db	9Ah, 34h, 0, 90h, 4	; lcall 0x490, 0x34	;@5DF1F
+	call	far ptr PM_0C2F4	;@5DF1F
 	push	ax	;@5DF24
 	push	word ptr ds:[7A08h]	;@5DF25
-	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DF29
+	call	far ptr PM_0C303	;@5DF29
 	pop	bp	;@5DF2E
 	dec	bp	;@5DF2F
 	ret	0Ah	;@5DF30
@@ -9913,7 +10149,7 @@ L5DF33:	push	bp	;@5DF33
 	jne	@@11	;@5E023
 	mov	ax, 172h	;@5E025
 	push	ax	;@5E028
-	db	9Ah, 6Fh, 1, 20h, 0	; lcall 0x20, 0x16f	;@5E029
+	call	far ptr PM_0067F	;@5E029
 	inc	sp	;@5E02E
 	inc	sp	;@5E02F
 @@11:	push	si	;@5E030
@@ -9971,7 +10207,7 @@ L5E03C:	push	bp	;@5E03C
 	jne	@@12	;@5E0B6
 	mov	es, word ptr ds:[83A2h]	;@5E0B8
 	push	word ptr es:[di+0Ah]	;@5E0BC
-	db	9Ah, 89h, 0, 18h, 4	; lcall 0x418, 0x89	;@5E0C0
+	call	far ptr PM_0C0C9	;@5E0C0
 @@12:	mov	es, word ptr ds:[83A2h]	;@5E0C5
 	mov	bx, word ptr es:[di+0Ah]	;@5E0C9
 	mov	es, word ptr ds:[65DEh]	;@5E0CD
@@ -10199,7 +10435,7 @@ L5E430:	push	bp	;@5E430
 	push	ax	;@5E460
 	mov	ax, 14h	;@5E461
 	push	ax	;@5E464
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5E465
+	call	far ptr PM_0BF8F	;@5E465
 	mov	si, ax	;@5E46A
 	mov	es, word ptr ds:[83A2h]	;@5E46C
 	mov	word ptr es:[si+8], di	;@5E470
@@ -10239,7 +10475,7 @@ L5E430:	push	bp	;@5E430
 	push	ax	;@5E4D0
 	mov	ax, 14h	;@5E4D1
 	push	ax	;@5E4D4
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5E4D5
+	call	far ptr PM_0BF8F	;@5E4D5
 	mov	si, ax	;@5E4DA
 	mov	es, word ptr ds:[83A2h]	;@5E4DC
 	mov	word ptr es:[si+8], di	;@5E4E0
@@ -10278,7 +10514,7 @@ L5E430:	push	bp	;@5E430
 	push	ax	;@5E53F
 	mov	ax, 14h	;@5E540
 	push	ax	;@5E543
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5E544
+	call	far ptr PM_0BF8F	;@5E544
 	mov	si, ax	;@5E549
 	mov	es, word ptr ds:[83A2h]	;@5E54B
 	mov	word ptr es:[si+8], di	;@5E54F
@@ -10320,7 +10556,7 @@ L5E430:	push	bp	;@5E430
 	push	ax	;@5E5B1
 	mov	ax, 14h	;@5E5B2
 	push	ax	;@5E5B5
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5E5B6
+	call	far ptr PM_0BF8F	;@5E5B6
 	mov	si, ax	;@5E5BB
 	mov	es, word ptr ds:[83A2h]	;@5E5BD
 	mov	word ptr es:[si+8], di	;@5E5C1
@@ -10358,7 +10594,7 @@ L5E613:	push	bp	;@5E613
 	push	ax	;@5E61F
 	mov	ax, 14h	;@5E620
 	push	ax	;@5E623
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5E624
+	call	far ptr PM_0BF8F	;@5E624
 	mov	si, ax	;@5E629
 	mov	es, word ptr ds:[83A2h]	;@5E62B
 	mov	word ptr es:[si+8], di	;@5E62F
@@ -10379,7 +10615,7 @@ L5E613:	push	bp	;@5E613
 	push	word ptr [bp+8]	;@5E664
 	mov	ax, 0Ah	;@5E667
 	push	ax	;@5E66A
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5E66B
+	call	far ptr PM_0AAA3	;@5E66B
 	mov	ax, si	;@5E670
 	pop	di	;@5E672
 	pop	si	;@5E673
@@ -10395,7 +10631,7 @@ L5E613:	push	bp	;@5E613
 	push	ax	;@5E684
 	mov	ax, 14h	;@5E685
 	push	ax	;@5E688
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5E689
+	call	far ptr PM_0BF8F	;@5E689
 	mov	si, ax	;@5E68E
 	mov	es, word ptr ds:[83A2h]	;@5E690
 	mov	word ptr es:[si+8], di	;@5E694
@@ -10431,7 +10667,7 @@ L5E6D9:	push	bp	;@5E6D9
 	mov	ax, si	;@5E6EE
 	jmp	@@36	;@5E6F0
 @@1:	push	si	;@5E6F3
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5E6F4
+	call	far ptr PM_0C06F	;@5E6F4
 	mov	si, ax	;@5E6F9
 	mov	es, word ptr ds:[65B6h]	;@5E6FB
 	mov	bx, word ptr [bp+6]	;@5E6FF
@@ -10476,7 +10712,7 @@ L5E6D9:	push	bp	;@5E6D9
 	push	word ptr [bp+6]	;@5E773
 	mov	al, 1	;@5E776
 	push	ax	;@5E778
-	db	9Ah, 66h, 0, 40h, 4	; lcall 0x440, 0x66	;@5E779
+	call	far ptr PM_0C156	;@5E779
 	or	ax, ax	;@5E77E
 	je	@@6	;@5E780
 	mov	es, word ptr ds:[83A2h]	;@5E782
@@ -10503,7 +10739,7 @@ L5E6D9:	push	bp	;@5E6D9
 	cmp	di, 0Fh	;@5E7C3
 	jne	@@9	;@5E7C6
 	push	si	;@5E7C8
-	db	9Ah, 4Dh, 0, 0, 4	; lcall 0x400, 0x4d	;@5E7C9
+	call	far ptr PM_0C01D	;@5E7C9
 	mov	si, ax	;@5E7CE
 @@9:	mov	es, word ptr ds:[83A2h]	;@5E7D0
 	cmp	word ptr es:[si], 2	;@5E7D4
@@ -10624,7 +10860,7 @@ L5E6D9:	push	bp	;@5E6D9
 	push	ss	;@5E924
 	lea	ax, [bp-10h]	;@5E925
 	push	ax	;@5E928
-	db	9Ah, 9Fh, 1, 60h, 0	; lcall 0x60, 0x19f	;@5E929
+	call	far ptr PM_060FF	;@5E929
 	jmp	short @@19	;@5E92E
 @@18:	mov	es, word ptr ds:[83A2h]	;@5E930
 	push	word ptr es:[si+0Ch]	;@5E934
@@ -10632,31 +10868,31 @@ L5E6D9:	push	bp	;@5E6D9
 	push	ss	;@5E93C
 	lea	ax, [bp-10h]	;@5E93D
 	push	ax	;@5E940
-	db	9Ah, 71h, 1, 60h, 0	; lcall 0x60, 0x171	;@5E941
+	call	far ptr PM_060D1	;@5E941
 @@19:	cmp	di, 9	;@5E946
 	jne	@@20	;@5E949
 	push	ss	;@5E94B
 	lea	ax, [bp-10h]	;@5E94C
 	push	ax	;@5E94F
-	db	9Ah, 8, 0, 58h, 0	; lcall 0x58, 8	;@5E950
+	call	far ptr PM_05D98	;@5E950
 	jmp	short @@21	;@5E955
 @@20:	cmp	di, 0Ah	;@5E957
 	jne	@@21	;@5E95A
 	push	ss	;@5E95C
 	lea	ax, [bp-10h]	;@5E95D
 	push	ax	;@5E960
-	db	9Ah, 0D7h, 0, 58h, 0	; lcall 0x58, 0xd7	;@5E961
+	call	far ptr PM_05E67	;@5E961
 @@21:	cmp	byte ptr ds:[1715h], 1	;@5E966
 	jne	@@22	;@5E96B
 	push	ss	;@5E96D
 	lea	ax, [bp-10h]	;@5E96E
 	push	ax	;@5E971
-	db	9Ah, 3Eh, 0, 50h, 3	; lcall 0x350, 0x3e	;@5E972
+	call	far ptr PM_0B71E_350	;@5E972
 	or	ax, ax	;@5E977
 	je	@@22	;@5E979
 	mov	ax, 4Bh	;@5E97B
 	push	ax	;@5E97E
-	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5E97F
+	call	far ptr PM_0061D	;@5E97F
 	inc	sp	;@5E984
 	inc	sp	;@5E985
 @@22:	push	ss	;@5E986
@@ -10704,13 +10940,13 @@ L5E6D9:	push	bp	;@5E6D9
 	push	ax	;@5EA07
 	mov	ax, 0Ah	;@5EA08
 	push	ax	;@5EA0B
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5EA0C
+	call	far ptr PM_0AAA3	;@5EA0C
 	cmp	di, 9	;@5EA11
 	jne	@@27	;@5EA14
 	push	ss	;@5EA16
 	lea	ax, [bp-10h]	;@5EA17
 	push	ax	;@5EA1A
-	db	9Ah, 8, 0, 58h, 0	; lcall 0x58, 8	;@5EA1B
+	call	far ptr PM_05D98	;@5EA1B
 	push	word ptr ds:[83A2h]	;@5EA20
 	mov	ax, si	;@5EA24
 	add	ax, 0Ah	;@5EA26
@@ -10720,14 +10956,14 @@ L5E6D9:	push	bp	;@5E6D9
 	push	ax	;@5EA2E
 	mov	ax, 0Ah	;@5EA2F
 	push	ax	;@5EA32
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5EA33
+	call	far ptr PM_0AAA3	;@5EA33
 	jmp	short @@31	;@5EA38
 @@27:	cmp	di, 0Ah	;@5EA3A
 	jne	@@28	;@5EA3D
 	push	ss	;@5EA3F
 	lea	ax, [bp-10h]	;@5EA40
 	push	ax	;@5EA43
-	db	9Ah, 0D7h, 0, 58h, 0	; lcall 0x58, 0xd7	;@5EA44
+	call	far ptr PM_05E67	;@5EA44
 	push	word ptr ds:[83A2h]	;@5EA49
 	mov	ax, si	;@5EA4D
 	add	ax, 0Ah	;@5EA4F
@@ -10737,7 +10973,7 @@ L5E6D9:	push	bp	;@5E6D9
 	push	ax	;@5EA57
 	mov	ax, 0Ah	;@5EA58
 	push	ax	;@5EA5B
-	db	9Ah, 3, 0, 68h, 1	; lcall 0x168, 3	;@5EA5C
+	call	far ptr PM_0AAA3	;@5EA5C
 	jmp	short @@31	;@5EA61
 @@28:	cmp	di, 0Bh	;@5EA63
 	je	@@31	;@5EA66
@@ -10746,12 +10982,12 @@ L5E6D9:	push	bp	;@5E6D9
 	push	ss	;@5EA6F
 	lea	ax, [bp-10h]	;@5EA70
 	push	ax	;@5EA73
-	db	9Ah, 43h, 1, 60h, 0	; lcall 0x60, 0x143	;@5EA74
+	call	far ptr PM_060A3	;@5EA74
 	jmp	short @@30	;@5EA79
 @@29:	push	ss	;@5EA7B
 	lea	ax, [bp-10h]	;@5EA7C
 	push	ax	;@5EA7F
-	db	9Ah, 0Fh, 1, 60h, 0	; lcall 0x60, 0x10f	;@5EA80
+	call	far ptr PM_0606F	;@5EA80
 @@30:	mov	es, word ptr ds:[83A2h]	;@5EA85
 	mov	word ptr es:[si+0Ch], dx	;@5EA89
 	mov	word ptr es:[si+0Ah], ax	;@5EA8D
@@ -11393,14 +11629,14 @@ DUPLICATE_EXPR_NODE:	inc	bp	;@5F16B
 	push	ax	;@5F174
 	mov	ax, 14h	;@5F175
 	push	ax	;@5F178
-	db	9Ah, 2Fh, 0, 0E0h, 3	; lcall 0x3e0, 0x2f	;@5F179
+	call	far ptr PM_0BF8F	;@5F179
 	mov	si, ax	;@5F17E
 	push	word ptr ds:[83A2h]	;@5F180
 	push	si	;@5F184
 	push	word ptr ds:[83A2h]	;@5F185
 	push	word ptr [bp+4]	;@5F189
 	mov	cx, 14h	;@5F18C
-	db	9Ah, 2, 4, 0, 0	; lcall 0, 0x402	;@5F18F
+	call	far ptr PM_BCC_RUNTIME_COPY	;@5F18F
 	mov	ax, si	;@5F194
 	pop	si	;@5F196
 	pop	bp	;@5F197
@@ -11572,7 +11808,7 @@ L5F32E:	push	bp	;@5F32E
 	call	dword ptr ds:[82D4h]	;@5F39F
 	mov	di, ax	;@5F3A3
 	push	di	;@5F3A5
-	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5F3A6
+	call	far ptr PM_0C06F	;@5F3A6
 	mov	es, word ptr ds:[83A2h]	;@5F3AB
 	mov	word ptr es:[si+0Ah], ax	;@5F3AF
 @@5:	pop	di	;@5F3B3

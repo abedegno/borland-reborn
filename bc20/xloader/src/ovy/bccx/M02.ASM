@@ -1,6 +1,14 @@
 	.286p
 	locals
 	public	L0AB74
+S025F	segment at 25Fh
+	org	4
+PM_0AE24	label	far
+S025F	ends
+S029F	segment at 29Fh
+	org	33h
+PM_0AEF3	label	far
+S029F	ends
 	extrn	L0B040:far
 	extrn	L181B0:byte
 
@@ -129,7 +137,7 @@ RTL_STRCHR:	push	bp	;@0AC12
 	sub	sp, 4	;@0AC44
 	push	word ptr [bp+0Ah]	;@0AC47
 	push	word ptr [bp+8]	;@0AC4A
-	db	9Ah, 4, 0, 5Fh, 2	; lcall 0x25f, 4	;@0AC4D
+	call	far ptr PM_0AE24	;@0AC4D
 	les	bx, dword ptr [bp+8]	;@0AC52
 	add	bx, ax	;@0AC55
 	dec	bx	;@0AC57
@@ -292,7 +300,7 @@ _RTL_DPRINTF:	push	bp	;@0ADCD
 	push	word ptr [bp+6]	;@0ADE3
 	push	word ptr [bp-2]	;@0ADE6
 	push	bx	;@0ADE9
-	db	9Ah, 33h, 0, 9Fh, 2	; lcall 0x29f, 0x33	;@0ADEA
+	call	far ptr PM_0AEF3	;@0ADEA
 	mov	sp, bp	;@0ADEF
 	pop	bp	;@0ADF1
 	retf	;@0ADF2
