@@ -1628,9 +1628,9 @@ EMIT_WORD:	mov	bx, word ptr ds:[504Eh]	;@0412E
 	mov	word ptr [bx+5050h], ax	;@04132
 	add	word ptr ds:[504Eh], 2	;@04136
 	test	byte ptr ds:[38D7h], 10h	;@0413B
-	jne	L04143	;@04140
+	jne	@@1	;@04140
 	ret	;@04142
-L04143:	mov	ax, 2	;@04143
+@@1:	mov	ax, 2	;@04143
 	jmp	LIST_EMITTED	;@04146
 	db	90h	;@04149
 EMIT_DWORD:	mov	bx, word ptr ds:[504Eh]	;@0414A
@@ -1706,9 +1706,9 @@ EMIT_LONG_VALUE:	push	es	;@041B2
 	loop	@@L041F6	;@041F7
 	pop	es	;@041F9
 	test	byte ptr ds:[38D7h], 10h	;@041FA
-	jne	L04202	;@041FF
+	jne	@@4	;@041FF
 	ret	;@04201
-L04202:	mov	ax, dx	;@04202
+@@4:	mov	ax, dx	;@04202
 L04204:	mov	bx, di	;@04204
 	sub	bx, ax	;@04206
 	jmp	short LIST_CODE_BYTES	;@04208
@@ -2901,7 +2901,7 @@ PARSE_REAL:	mov	dx, 4	;@04D09
 	mov	dh, 0FFh	;@04D83
 @@6:	inc	word ptr ds:[53CAh]	;@04D85
 	jmp	@@4	;@04D89
-@@7:	jmp	L04E10	;@04D8B
+@@7:	jmp	@@16	;@04D8B
 @@8:	inc	di	;@04D8E
 	dec	cx	;@04D8F
 	je	@@13	;@04D90
@@ -2918,21 +2918,21 @@ PARSE_REAL:	mov	dx, 4	;@04D09
 @@10:	xor	bx, bx	;@04DA5
 @@11:	mov	al, byte ptr es:[di]	;@04DA7
 	sub	al, 30h	;@04DAA
-	jb	L04E10	;@04DAC
+	jb	@@16	;@04DAC
 	cmp	al, 0Ah	;@04DAE
-	jae	L04E10	;@04DB0
+	jae	@@16	;@04DB0
 	mov	bp, bx	;@04DB2
 	shl	bx, 1	;@04DB4
-	jb	L04E0A	;@04DB6
+	jb	@@15	;@04DB6
 	shl	bx, 1	;@04DB8
-	jb	L04E0A	;@04DBA
+	jb	@@15	;@04DBA
 	add	bx, bp	;@04DBC
-	jb	L04E0A	;@04DBE
+	jb	@@15	;@04DBE
 	shl	bx, 1	;@04DC0
-	jb	L04E0A	;@04DC2
+	jb	@@15	;@04DC2
 	xor	ah, ah	;@04DC4
 	add	bx, ax	;@04DC6
-	jb	L04E0A	;@04DC8
+	jb	@@15	;@04DC8
 	inc	di	;@04DCA
 	loop	@@11	;@04DCB
 	and	dl, dl	;@04DCD
@@ -2940,14 +2940,14 @@ PARSE_REAL:	mov	dx, 4	;@04D09
 	neg	bx	;@04DD1
 @@12:	add	word ptr ds:[53CAh], bx	;@04DD3
 	test	byte ptr ds:[53CBh], 80h	;@04DD7
-	jne	L04E0A	;@04DDC
+	jne	@@15	;@04DDC
 @@13:	mov	dx, word ptr ds:[53CAh]	;@04DDE
 	sub	dx, 403Eh	;@04DE2
 	push	dx	;@04DE6
 	mov	bx, 53C2h	;@04DE7
 	call	L05162	;@04DEA
 	pop	dx	;@04DED
-	jb	L04E0A	;@04DEE
+	jb	@@15	;@04DEE
 	cmp	byte ptr ds:[55D1h], 0	;@04DF0
 	je	@@14	;@04DF5
 	or	byte ptr ds:[53CBh], 80h	;@04DF7
@@ -2955,12 +2955,12 @@ PARSE_REAL:	mov	dx, 4	;@04D09
 	mov	bx, 53C2h	;@04DFD
 	call	L0511B	;@04E00
 	pop	si	;@04E03
-	jb	L04E0A	;@04E04
+	jb	@@15	;@04E04
 	mov	bx, 53C2h	;@04E06
 	ret	;@04E09
-L04E0A:	mov	dx, 5	;@04E0A
+@@15:	mov	dx, 5	;@04E0A
 	jmp	NUMBER_RANGE_ERROR	;@04E0D
-L04E10:	mov	dx, 5	;@04E10
+@@16:	mov	dx, 5	;@04E10
 	jmp	NUMBER_ILLEGAL	;@04E13
 ; QUOTED_VALUE_LONG: a quoted string's characters as a DX-word number at 53C2h.
 QUOTED_VALUE_LONG:	mov	bx, 53C2h	;@04E16
@@ -4071,9 +4071,9 @@ L057E0:	mov	al, byte ptr es:[5]	;@057E0
 @@6:	call	L07092	;@05837
 	jmp	@@1	;@0583A
 L0583C:	test	byte ptr es:[5], 20h	;@0583C
-	jne	L05845	;@05842
+	jne	@@1	;@05842
 	ret	;@05844
-L05845:	call	L07092	;@05845
+@@1:	call	L07092	;@05845
 	xor	al, al	;@05848
 	ret	;@0584A
 CONVERT_TO_MEMORY:	call	SET_LEFT_OPERAND	;@0584B
@@ -4621,25 +4621,25 @@ DIFFERENCE_FLAGS:	mov	ax, word ptr es:[0Ah]	;@05EE6
 	and	ax, ax	;@05EF2
 	jmp	short @@2	;@05EF4
 @@1:	or	ax, word ptr es:[0Ch]	;@05EF6
-@@2:	je	L05F04	;@05EFB
+@@2:	je	@@5	;@05EFB
 	mov	al, byte ptr es:[24h]	;@05EFD
 	rcr	al, 1	;@05F01
 	ret	;@05F03
-L05F04:	mov	al, byte ptr es:[4]	;@05F04
+@@5:	mov	al, byte ptr es:[4]	;@05F04
 	and	byte ptr es:[4], 8Fh	;@05F08
 	test	al, 20h	;@05F0E
-	jne	@@2	;@05F10
+	jne	@@4	;@05F10
 	test	al, 40h	;@05F12
-	je	@@2	;@05F14
+	je	@@4	;@05F14
 	test	al, 10h	;@05F16
-	je	@@1	;@05F18
+	je	@@3	;@05F18
 	mov	ax, word ptr es:[0Eh]	;@05F1A
 	cmp	ax, word ptr es:[12h]	;@05F1E
 	clc	;@05F23
 	ret	;@05F24
-@@1:	xor	al, al	;@05F25
+@@3:	xor	al, al	;@05F25
 	dec	al	;@05F27
-@@2:	clc	;@05F29
+@@4:	clc	;@05F29
 	ret	;@05F2A
 ; EXPR_ADD: the sum of the operands at [55D2h] and [55D6h]: two relocatable quantities cannot
 ; be added.
@@ -9406,7 +9406,7 @@ MATCH_WIDER_RIGHT:	mov	es, word ptr ds:[55D2h]	;@09455
 	ret	;@09486
 @@2:	mov	es, word ptr ds:[55D6h]	;@09487
 	call	OPERAND_TYPE_SIZE	;@0948B
-	jb	L094BE	;@0948E
+	jb	@@7	;@0948E
 	mov	al, byte ptr es:[0]	;@09490
 	cmp	al, 3	;@09494
 	jb	@@5	;@09496
@@ -9425,11 +9425,11 @@ MATCH_WIDER_RIGHT:	mov	es, word ptr ds:[55D2h]	;@09455
 	jmp	short ERROR_WIDER_DEFAULT	;@094B7
 @@5:	mov	ax, 16h	;@094B9
 	jmp	short ERROR_WIDER_DEFAULT	;@094BC
-L094BE:	test	word ptr ds:[5160h], 8	;@094BE
-	je	@@1	;@094C4
+@@7:	test	word ptr ds:[5160h], 8	;@094BE
+	je	@@6	;@094C4
 	mov	ax, 8020h	;@094C6
 	jmp	short ERROR_WIDER_DEFAULT	;@094C9
-@@1:	mov	es, word ptr ds:[55D2h]	;@094CB
+@@6:	mov	es, word ptr ds:[55D2h]	;@094CB
 	mov	byte ptr es:[0], 2	;@094CF
 	mov	es, word ptr ds:[55D6h]	;@094D5
 	mov	byte ptr es:[0], 3	;@094D9
@@ -16468,7 +16468,7 @@ INS_CALL:	call	EMIT_PENDING_PROLOG	;@0D759
 ; the C conventions.
 CALL_ARGUMENTS:	mov	bx, 0D845h	;@0D811
 	jmp	PARSE_LIST	;@0D814
-L0D817:	push	si	;@0D817
+@@4:	push	si	;@0D817
 	call	NEXT_TOKEN	;@0D818
 	je	@@1	;@0D81B
 	mov	cx, 10h	;@0D81D
@@ -16482,7 +16482,7 @@ L0D817:	push	si	;@0D817
 	je	@@1	;@0D831
 	mov	word ptr ds:[56CCh], si	;@0D833
 	jmp	short @@3	;@0D837
-@@2:	call	L0D817	;@0D839
+@@2:	call	@@4	;@0D839
 @@3:	pop	si	;@0D83C
 	call	CALL_PUSH_ARGUMENT	;@0D83D
 	mov	si, word ptr ds:[56CCh]	;@0D840

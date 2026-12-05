@@ -96,9 +96,9 @@ NEAR_PTR_TYPE:	mov	es, ax	;@03226
 FAR_PTR_TYPE:	mov	es, ax	;@03244
 	mov	bx, word ptr es:[18h]	;@03246
 	and	bx, bx	;@0324B
-	je	L03250	;@0324D
+	je	@@1	;@0324D
 	ret	;@0324F
-L03250:	mov	bx, word ptr es:[14h]	;@03250
+@@1:	mov	bx, word ptr es:[14h]	;@03250
 	push	es	;@03255
 	call	far ptr NEW_OBJ_FAR_PTR_TYPE	;@03256
 	pop	es	;@0325B

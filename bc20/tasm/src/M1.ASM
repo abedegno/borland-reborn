@@ -2298,12 +2298,12 @@ L15E94:	push	ax	;@15E94
 	call	COPY_ARG_TEXT	;@15EA0
 	pop	ax	;@15EA3
 	or	al, al	;@15EA4
-	je	L15EE4	;@15EA6
+	je	@@2	;@15EA6
 	cmp	byte ptr ds:[37ADh], 0	;@15EA8
 	je	OPT_Z_RET	;@15EAD
 	call	PEEK_ARG_CHAR	;@15EAF
 	cmp	al, 3Dh	;@15EB2
-	jne	L15EDB	;@15EB4
+	jne	@@1	;@15EB4
 	call	NEXT_ARG_CHAR	;@15EB6
 	mov	si, 85h	;@15EB9
 	mov	di, 37ADh	;@15EBC
@@ -2316,11 +2316,11 @@ L15E94:	push	ax	;@15E94
 	mov	si, 8Ch	;@15ED0
 	mov	di, 37ADh	;@15ED3
 	call	L15318	;@15ED6
-	jmp	short L15EE4	;@15ED9
-L15EDB:	mov	si, 8Eh	;@15EDB
+	jmp	short @@2	;@15ED9
+@@1:	mov	si, 8Eh	;@15EDB
 	mov	di, 37ADh	;@15EDE
 	call	L15318	;@15EE1
-L15EE4:	mov	si, 37ADh	;@15EE4
+@@2:	mov	si, 37ADh	;@15EE4
 	xor	al, al	;@15EE7
 	call	FIND_CHAR	;@15EE9
 	mov	word ptr [si], 0Dh	;@15EEC

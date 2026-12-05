@@ -2430,20 +2430,20 @@ L1399A:	mov	ax, word ptr es:[2]	;@1399A
 	mov	es, ax	;@139A2
 L139A4:	mov	al, byte ptr es:[4]	;@139A4
 	cmp	al, 3	;@139A8
-	je	L139B6	;@139AA
+	je	@@1	;@139AA
 	cmp	al, 7	;@139AC
-	je	L139C3	;@139AE
+	je	@@2	;@139AE
 	cmp	al, 2	;@139B0
-	je	L139CD	;@139B2
+	je	@@3	;@139B2
 	jmp	L1399A	;@139B4
-L139B6:	mov	cx, word ptr es:[0Ch]	;@139B6
+@@1:	mov	cx, word ptr es:[0Ch]	;@139B6
 	mov	si, 0Eh	;@139BB
 	call	L14330	;@139BE
 	jmp	L1399A	;@139C1
-L139C3:	mov	cx, word ptr es:[0Ch]	;@139C3
+@@2:	mov	cx, word ptr es:[0Ch]	;@139C3
 	call	L14358	;@139C8
 	jmp	L1399A	;@139CB
-L139CD:	call	L1397A	;@139CD
+@@3:	call	L1397A	;@139CD
 	jmp	L1399A	;@139D0
 L139D2:	pop	es	;@139D2
 	ret	;@139D3

@@ -2274,21 +2274,21 @@ L0031F:	mov	es, ax	;@0031F
 	ret	;@00329
 @@1:	and	al, 3Fh	;@0032A
 	cmp	al, 1	;@0032C
-	je	L00349	;@0032E
+	je	@@2	;@0032E
 	cmp	al, 2	;@00330
-	je	L00349	;@00332
+	je	@@2	;@00332
 	cmp	al, 3	;@00334
-	je	L00349	;@00336
+	je	@@2	;@00336
 	cmp	al, 0Dh	;@00338
-	je	L00349	;@0033A
+	je	@@2	;@0033A
 	cmp	al, 7	;@0033C
-	je	L00349	;@0033E
+	je	@@2	;@0033E
 	cmp	al, 8	;@00340
-	je	L00349	;@00342
+	je	@@2	;@00342
 	cmp	al, 0Eh	;@00344
-	je	L00349	;@00346
+	je	@@2	;@00346
 	ret	;@00348
-L00349:	mov	word ptr es:[0Eh], 0	;@00349
+@@2:	mov	word ptr es:[0Eh], 0	;@00349
 	ret	;@00350
 L00351:	mov	si, 356h	;@00351
 	jmp	short FATAL_FILE_ERROR	;@00354
@@ -2518,13 +2518,13 @@ L00531:	test	word ptr ds:[38C4h], 4000h	;@00531
 	mov	di, bx	;@00543
 	and	di, 0Fh	;@00545
 	cmp	di, 0Ah	;@00548
-	je	L0056A	;@0054B
+	je	@@4	;@0054B
 	shl	di, 1	;@0054D
 @@2:	mov	cx, word ptr [di+39B9h]	;@0054F
-	jcxz	L00558	;@00553
+	jcxz	@@3	;@00553
 	mov	bx, cx	;@00555
 	ret	;@00557
-L00558:	push	si	;@00558
+@@3:	push	si	;@00558
 	push	di	;@00559
 	mov	bx, word ptr [di+612h]	;@0055A
 	call	far ptr NEW_OBJ_NEAR_PTR_TYPE	;@0055E
@@ -2532,7 +2532,7 @@ L00558:	push	si	;@00558
 	mov	word ptr [di+39B9h], bx	;@00564
 	pop	si	;@00568
 	ret	;@00569
-L0056A:	push	si	;@0056A
+@@4:	push	si	;@0056A
 	mov	es, ax	;@0056B
 	call	STRUC_TYPE_INDEX	;@0056D
 	call	NEAR_PTR_TYPE	;@00570
@@ -2599,10 +2599,10 @@ L005B9:	test	word ptr ds:[38C4h], 4000h	;@005B9
 	pop	si	;@005FB
 	ret	;@005FC
 L005FD:	test	word ptr ds:[38C4h], 4000h	;@005FD
-	jne	L00608	;@00603
+	jne	@@4	;@00603
 	xor	bx, bx	;@00605
 	ret	;@00607
-L00608:	xor	di, di	;@00608
+@@4:	xor	di, di	;@00608
 	test	bl, 20h	;@0060A
 	je	@@1	;@0060D
 	mov	di, bx	;@0060F
@@ -3308,7 +3308,7 @@ DEFINE_STRUC_SYMBOL:	mov	bx, 1A55h	;@00C7A
 ; it has none.
 STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 	test	byte ptr es:[6], 1	;@00CA8
-	je	L00CC5	;@00CAE
+	je	@@2	;@00CAE
 	mov	ax, word ptr es:[8]	;@00CB0
 	test	byte ptr ds:[38D7h], 0Ch	;@00CB4
 	je	@@1	;@00CB9
@@ -3318,7 +3318,7 @@ STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 	pop	ax	;@00CC2
 	pop	es	;@00CC3
 @@1:	ret	;@00CC4
-L00CC5:	push	es	;@00CC5
+@@2:	push	es	;@00CC5
 	xor	ax, ax	;@00CC6
 	call	far ptr L128AB	;@00CC8
 	pop	es	;@00CCD
@@ -3375,13 +3375,13 @@ L00D3D:	or	bl, 20h	;@00D3D
 	mov	dx, ax	;@00D4C
 	mov	di, 0Ah	;@00D4E
 @@1:	mov	cx, word ptr es:[di]	;@00D51
-	jcxz	L00D64	;@00D54
+	jcxz	@@2	;@00D54
 	mov	es, cx	;@00D56
 	cmp	word ptr es:[2], dx	;@00D58
-	je	L00D90	;@00D5D
+	je	@@4	;@00D5D
 	mov	di, 0	;@00D5F
 	jmp	@@1	;@00D62
-L00D64:	call	ALLOC_SYMBOL_DATA	;@00D64
+@@2:	call	ALLOC_SYMBOL_DATA	;@00D64
 	mov	word ptr es:[di], ax	;@00D67
 	mov	es, ax	;@00D6A
 	xor	ax, ax	;@00D6C
@@ -3394,20 +3394,20 @@ L00D64:	call	ALLOC_SYMBOL_DATA	;@00D64
 	mov	ax, word ptr ds:[5156h]	;@00D88
 	mov	word ptr es:[6], ax	;@00D8B
 	ret	;@00D8F
-L00D90:	mov	di, dx	;@00D90
+@@4:	mov	di, dx	;@00D90
 	pop	dx	;@00D92
 	mov	ax, word ptr ds:[5154h]	;@00D93
 	cmp	ax, word ptr es:[4]	;@00D96
-	jne	@@1	;@00D9B
+	jne	@@3	;@00D9B
 	mov	ax, word ptr ds:[5156h]	;@00D9D
 	cmp	ax, word ptr es:[6]	;@00DA0
-	jne	@@1	;@00DA5
+	jne	@@3	;@00DA5
 	cmp	bl, byte ptr es:[0Ah]	;@00DA7
-	jne	@@1	;@00DAC
+	jne	@@3	;@00DAC
 	cmp	dx, word ptr es:[8]	;@00DAE
-	jne	@@1	;@00DB3
+	jne	@@3	;@00DB3
 	ret	;@00DB5
-@@1:	mov	cx, 1017h	;@00DB6
+@@3:	mov	cx, 1017h	;@00DB6
 	jmp	ERROR_REPORT	;@00DB9
 L00DBC:	push	ax	;@00DBC
 	call	SYMBOL_DATA	;@00DBD
@@ -5712,10 +5712,10 @@ L023E4:	ret	;@023E4
 	xor	cx, cx	;@023EF
 	mov	al, byte ptr es:[7]	;@023F1
 	and	al, 3Fh	;@023F5
-	jne	L02400	;@023F7
+	jne	@@2	;@023F7
 	or	byte ptr es:[10h], 2	;@023F9
 	ret	;@023FF
-L02400:	cmp	al, 1	;@02400
+@@2:	cmp	al, 1	;@02400
 	je	@@1	;@02402
 	ret	;@02404
 @@1:	mov	cx, dx	;@02405
