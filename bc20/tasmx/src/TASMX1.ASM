@@ -10033,7 +10033,7 @@ L05BCF:	cmp	word ptr es:[bp+6], 0	;@05BCF
 	jne	@@1	;@05BD4
 	ret	;@05BD6
 @@1:	jmp	L072F9	;@05BD7
-L05BDA	db	0FFh, 0FFh, 0FEh	;@05BDA
+TYPE_OF_DISTANCE	db	0FFh, 0FFh, 0FEh	;@05BDA
 L05BDD:	call	L070A5	;@05BDD
 	call	L07196	;@05BE0
 	call	L07225	;@05BE3

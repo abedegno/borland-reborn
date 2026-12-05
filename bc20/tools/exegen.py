@@ -13,6 +13,8 @@ SEGS = spec['SEGS']            # (name, start, end, kind, decl, frame)
 SEGNAME = spec['SEGNAME']      # relocated value -> text (a segment name, or "seg sym")
 NAMES = spec.get('NAMES', {}); COMMENTS = spec.get('COMMENTS', {}); DATA = spec.get('DATA', {})
 INLINE = set(spec.get('INLINE', ()))
+INT_DATA = spec.get('INT_DATA', {})     # interrupt number -> bytes of data after `int N` (overlay stubs)
+def intdata(i): return INT_DATA.get(i.bytes[1]) if i.bytes[0] == 0xCD and len(i.bytes) == 2 else None
 CODEDATA = spec.get('CODEDATA', [])
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16); md.detail = True
 B = lambda a, n=1: IMG[a:a + n]
@@ -32,9 +34,14 @@ todo = list(spec['ENTRIES'])
 while todo:
     a = todo.pop(); seg = segof(a)
     while seg and seg[3] == 'code' and seg[1] <= a < seg[2] and a not in traced:
+        if any(x[0] <= a < x[1] for x in CODEDATA): break
         i = dec(a, seg)
         if i is None: break
         traced[a] = i
+        if intdata(i):   # its data, then on only into another such stub
+            a += i.size + intdata(i)
+            if B(a, 2) != i.bytes: break
+            continue
         if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
             todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
         if i.mnemonic in ('ret', 'retf', 'jmp', 'ljmp', 'iret'): break
@@ -56,9 +63,14 @@ if spec.get('TRACE_ONLY'):
         while todo:
             a = todo.pop(); seg = segof(a)
             while seg and seg[3] == 'code' and seg[1] <= a < seg[2] and a not in traced:
+                if any(x[0] <= a < x[1] for x in CODEDATA): break
                 i = dec(a, seg)
                 if i is None: break
                 traced[a] = i
+                if intdata(i):   # its data, then on only into another such stub
+                    a += i.size + intdata(i)
+                    if B(a, 2) != i.bytes: break
+                    continue
                 if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
                     todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
                 if i.bytes[0] in (0x9a, 0xea) and a + 3 in RELOCS:
@@ -76,6 +88,10 @@ def _trace(todo):
             i = dec(a, seg)
             if i is None: break
             traced[a] = i
+            if intdata(i):   # its data, then on only into another such stub
+                a += i.size + intdata(i)
+                if B(a, 2) != i.bytes: break
+                continue
             if isbr(i) and i.bytes[0] not in (0x9a, 0xea) and i.operands and i.operands[0].type == x86.X86_OP_IMM:
                 todo.append(seg[5] * 16 + (i.operands[0].imm & 0xFFFF))
             if i.bytes[0] in (0x9a, 0xea) and a + 3 in RELOCS:
@@ -166,6 +182,8 @@ for seg in SEGS:
             if a + i.size > e0:
                 items.append((a, e0 - a, 'db', i)); a = e0; continue
             items.append((a, i.size, 'ins', i)); a += i.size
+            if intdata(i):
+                n = min(intdata(i), e0 - a); items.append((a, n, 'data', None)); a += n; continue
             if i.bytes[0] == 0xE8 and i.operands and (seg[5] * 16 + (i.operands[0].imm & 0xFFFF)) in INLINE:
                 n = 1 + B(a)[0]; items.append((a, n, 'data', None)); a += n
     elif kind == 'data':

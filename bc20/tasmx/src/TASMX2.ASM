@@ -8606,7 +8606,7 @@ L0D6D0:	mov	cx, 49h	;@0D6D0
 L0D6D3:	call	L0352C	;@0D6D3
 	db	0E9h, 3, 27h	; jmp L0FDDC	;@0D6D6
 L0D6D9:	jmp	L028C8	;@0D6D9
-	db	59h	;@0D6DC
+	pop	cx	;@0D6DC
 L0D6DD:	db	0E9h, 0FCh, 26h	; jmp L0FDDC	;@0D6DD
 	call	L0073C	;@0D6E0
 	jmp	short L0D6F2	;@0D6E3
@@ -12061,7 +12061,7 @@ L0FB8F:	call	far ptr L1286E	;@0FB8F
 	call	far ptr L101E0	;@0FC42
 	db	0E8h, 36h, 0Ah	; call L00680	;@0FC47
 	db	0FFh, 0A5h, 42h, 21h	; jmp word ptr [di+2142h]	;@0FC4A
-	db	0C3h	;@0FC4E
+	ret	;@0FC4E
 @@11:	mov	ax, dx	;@0FC4F
 	call	L008FF	;@0FC51
 	je	@@15	;@0FC54
@@ -17907,7 +17907,7 @@ L131B1:	mov	word ptr es:[bp+16h], bx	;@131B1
 L131C2:	call	L1375C	;@131C2
 	mov	byte ptr es:[bp+4], 1Ch	;@131C5
 	jmp	L131B1	;@131CA
-	db	0CBh	;@131CC
+	retf	;@131CC
 L131CD:	call	L1375C	;@131CD
 	mov	byte ptr es:[bp+4], 1Dh	;@131D0
 	jmp	L131B1	;@131D5
