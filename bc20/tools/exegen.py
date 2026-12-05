@@ -7,7 +7,7 @@ Besides SEGS, SEGNAME and ENTRIES, a spec may give: NAMES and COMMENTS (by addre
 followed by a counted string; INT_DATA, interrupt number -> the data after `int N` (a byte count,
 or field sizes: 2 a dw, 1 a db), as in an overlay stub; NORETURN, routines a call never comes
 back from; SWITCHES, to follow BCC's switch tables; TRACE_ONLY, to decode only what is traced;
-CSGROUP, segments that run with CS at one base; SELECTORS, selector -> base for far calls without relocations; DERIVED_NAMES, to name an address
+ASSUMES, {segment: 'ds:X'} for assumes beyond cs; CSGROUP, segments that run with CS at one base; SELECTORS, selector -> base for far calls without relocations; DERIVED_NAMES, to name an address
 label inside a named routine after it."""
 import capstone, sys, struct, re, os, bisect, json
 from capstone import x86
@@ -558,6 +558,7 @@ def emit(segs):
       en = seg[6] if len(seg) > 6 else nm
       out.append(''); out.append('%s\t%s' % (en, decl))
       if kind == 'code': out.append('\tassume\tcs:%s' % (SEGGROUP.get(nm) or (CSGROUP[0] if nm in CSGROUP[1] else en)))
+      if nm in spec.get('ASSUMES', {}): out.append('\tassume\t' + spec['ASSUMES'][nm])   # (other registers)
       for a, n, kd, i in items:
           if not (s0 <= a < e0) or a in skip: continue
           if a in COMMENTS: out.append(''); out += ['; ' + l for l in COMMENTS[a].split('\n')]
