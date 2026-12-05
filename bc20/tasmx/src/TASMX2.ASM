@@ -20841,7 +20841,7 @@ WRITE_EXPDEF:	push	ax	;@14C4F
 WRITE_PUBDEF:	push	ax	;@14C69
 	push	di	;@14C6A
 	mov	al, 90h	;@14C6B
-L14C6D:	or	dx, dx	;@14C6D
+WRITE_PUBDEF_RECORD:	or	dx, dx	;@14C6D
 	je	@@1	;@14C6F
 	or	al, 1	;@14C71
 @@1:	call	L14F05	;@14C73
@@ -20866,7 +20866,7 @@ L14C6D:	or	dx, dx	;@14C6D
 L14C98:	push	ax	;@14C98
 	push	di	;@14C99
 	mov	al, 0B6h	;@14C9A
-	jmp	L14C6D	;@14C9C
+	jmp	WRITE_PUBDEF_RECORD	;@14C9C
 L14C9E:	mov	byte ptr ds:[5060h], cl	;@14C9E
 	mov	si, ax	;@14CA2
 	push	es	;@14CA4
@@ -20875,7 +20875,7 @@ L14C9E:	mov	byte ptr ds:[5060h], cl	;@14C9E
 	or	al, cl	;@14CAB
 	call	L14F05	;@14CAD
 	mov	ax, dx	;@14CB0
-	call	OMF_PUT_INDEX	;@14CB2
+LIDATA_HEADER:	call	OMF_PUT_INDEX	;@14CB2
 	mov	ax, bx	;@14CB5
 	stosw	;@14CB7
 	and	cl, cl	;@14CB8
@@ -21574,7 +21574,7 @@ FIND_CHAR:	push	ax	;@152E9
 	pop	ax	;@152FA
 	pop	ax	;@152FB
 	ret	;@152FC
-L152FD:	mov	ah, al	;@152FD
+MATCH_PREFIX:	mov	ah, al	;@152FD
 @@1:	lodsb	;@152FF
 	or	al, al	;@15300
 	je	@@2	;@15302
@@ -21715,7 +21715,7 @@ L153D6:	push	ds	;@153D6
 	mov	si, word ptr ds:[9Eh]	;@15418
 	mov	di, 374Fh	;@1541C
 	mov	al, 2Eh	;@1541F
-	call	L152FD	;@15421
+	call	MATCH_PREFIX	;@15421
 	je	@@2	;@15424
 	cmp	byte ptr ds:[374Fh], 0	;@15426
 	je	@@2	;@1542B
@@ -21872,7 +21872,7 @@ HAS_WILDCARD:	push	si	;@15B13
 @@3:	inc	al	;@15B23
 	pop	si	;@15B25
 	ret	;@15B26
-L15B27:	cmp	byte ptr [si], 0	;@15B27
+SPLIT_FILE_LIST:	cmp	byte ptr [si], 0	;@15B27
 	je	@@4	;@15B2A
 	push	dx	;@15B2C
 	push	si	;@15B2D
@@ -21897,7 +21897,7 @@ L15B27:	cmp	byte ptr [si], 0	;@15B27
 	inc	al	;@15B53
 	stc	;@15B55
 	ret	;@15B56
-L15B57:	cmp	byte ptr [si], 0	;@15B57
+WILDCARD_SCAN:	cmp	byte ptr [si], 0	;@15B57
 	je	@@1	;@15B5A
 	cmp	byte ptr [si+1], 3Ah	;@15B5C
 	jne	@@1	;@15B60
@@ -21950,7 +21950,7 @@ L15B97:	push	si	;@15B97
 	call	FILE_NAME_PART	;@15BAE
 	mov	bx, si	;@15BB1
 	pop	si	;@15BB3
-	call	L15B57	;@15BB4
+	call	WILDCARD_SCAN	;@15BB4
 	ret	;@15BB7
 L15BB8:	cmp	byte ptr [di], 0	;@15BB8
 	je	@@3	;@15BBB
@@ -22541,7 +22541,7 @@ L15EF5:	mov	byte ptr ds:[3A24h], 0	;@15EF5
 	mov	byte ptr ds:[37EFh], 0	;@16165
 @@34:	ret	;@1616A
 @@35:	push	si	;@1616B
-	call	L15B27	;@1616C
+	call	SPLIT_FILE_LIST	;@1616C
 	pop	si	;@1616F
 	jne	@@37	;@16170
 	xor	al, al	;@16172

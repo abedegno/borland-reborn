@@ -4013,46 +4013,46 @@ L0220C:	call	L023A6	;@0220C
 	jmp	@@8	;@0226C
 @@10:	jcxz	@@11	;@0226E
 	xor	dl, dl	;@02270
-	call	L02278	;@02272
+	call	ARG_COPY_TEXT	;@02272
 	jb	@@10	;@02275
 @@11:	ret	;@02277
-L02278:	and	dl, dl	;@02278
+ARG_COPY_TEXT:	and	dl, dl	;@02278
 	jne	@@1	;@0227A
 	cmp	byte ptr [si], 2Ch	;@0227C
-	je	L02299	;@0227F
+	je	ARG_COPY_DONE	;@0227F
 @@1:	lodsb	;@02281
 	cmp	al, 22h	;@02282
-	je	L022B2	;@02284
+	je	ARG_COPY_QUOTED	;@02284
 	cmp	al, 27h	;@02286
-	je	L022B2	;@02288
+	je	ARG_COPY_QUOTED	;@02288
 	cmp	al, 21h	;@0228A
-	je	L0229B	;@0228C
+	je	ARG_COPY_CHAR	;@0228C
 	cmp	al, 3Ch	;@0228E
-	je	L022A2	;@02290
+	je	ARG_COPY_OPEN	;@02290
 	cmp	al, 3Eh	;@02292
-	je	L022A6	;@02294
+	je	ARG_COPY_CLOSE	;@02294
 ARG_COPY_LOOP:	stosb	;@02296
-	loop	L02278	;@02297
-L02299:	clc	;@02299
+	loop	ARG_COPY_TEXT	;@02297
+ARG_COPY_DONE:	clc	;@02299
 	ret	;@0229A
-L0229B:	stosb	;@0229B
+ARG_COPY_CHAR:	stosb	;@0229B
 	dec	cx	;@0229C
-	je	L02299	;@0229D
+	je	ARG_COPY_DONE	;@0229D
 	lodsb	;@0229F
 	jmp	ARG_COPY_LOOP	;@022A0
-L022A2:	inc	dl	;@022A2
+ARG_COPY_OPEN:	inc	dl	;@022A2
 EXPAND_IRP_TO_ARG_COPY_LOOP:	jmp	ARG_COPY_LOOP	;@022A4
-L022A6:	and	dl, dl	;@022A6
+ARG_COPY_CLOSE:	and	dl, dl	;@022A6
 	je	ARG_COPY_LOOP	;@022A8
 	dec	dl	;@022AA
-	jne	ARG_COPY_LOOP	;@022AC
+ARG_COPY_CLOSED:	jne	ARG_COPY_LOOP	;@022AC
 	stosb	;@022AE
 	dec	cx	;@022AF
 	stc	;@022B0
 	ret	;@022B1
-L022B2:	stosb	;@022B2
+ARG_COPY_QUOTED:	stosb	;@022B2
 	dec	cx	;@022B3
-	je	L02299	;@022B4
+	je	ARG_COPY_DONE	;@022B4
 	mov	ah, al	;@022B6
 @@1:	lodsb	;@022B8
 	cmp	al, ah	;@022B9
@@ -4063,9 +4063,9 @@ L022B2:	stosb	;@022B2
 	ret	;@022C1
 @@2:	stosb	;@022C2
 	dec	cx	;@022C3
-	je	L02299	;@022C4
+	je	ARG_COPY_DONE	;@022C4
 	cmp	byte ptr [si], al	;@022C6
-	jne	L02278	;@022C8
+	jne	ARG_COPY_TEXT	;@022C8
 	jmp	@@1	;@022CA
 COPY_ARGUMENT_TEXT:	jcxz	@@4	;@022CC
 @@1:	cmp	byte ptr [si], 2Ch	;@022CE
@@ -4092,7 +4092,7 @@ COPY_ARGUMENT_TEXT:	jcxz	@@4	;@022CC
 @@6:	dec	cx	;@022F3
 	jcxz	@@4	;@022F4
 	mov	dl, 1	;@022F6
-	call	L02278	;@022F8
+	call	ARG_COPY_TEXT	;@022F8
 	jae	COPY_ARGUMENT_TEXT	;@022FB
 	dec	di	;@022FD
 	jmp	COPY_ARGUMENT_TEXT	;@022FE
@@ -8997,7 +8997,7 @@ CHECK_HEX_LENGTH:	mov	bl, 8	;@0525D
 	jne	@@1	;@05264
 	inc	bl	;@05266
 @@1:	cmp	cl, bl	;@05268
-	jne	PARSE_HEX_TO_NUMBER_ILLEGAL_2	;@0526A
+PARSE_HEX_LENGTH_FAIL:	jne	PARSE_HEX_TO_NUMBER_ILLEGAL_2	;@0526A
 PARSE_HEX:	xor	dx, dx	;@0526C
 	xor	bx, bx	;@0526E
 @@1:	mov	al, byte ptr es:[di]	;@05270
@@ -12493,7 +12493,7 @@ L078B3:	test	word ptr ds:[517Ch], 1000h	;@078B3
 	call	L004F3	;@078CB
 	and	al, 3Fh	;@078CE
 	cmp	al, 0	;@078D0
-	jne	L078F1	;@078D2
+	jne	MAKE_PUBLIC_BODY	;@078D2
 	test	byte ptr ds:[38C9h], 0Bh	;@078D4
 	jne	L078E1	;@078D9
 @@2:	or	byte ptr ds:[38CAh], 1	;@078DB
@@ -12504,7 +12504,7 @@ L078E1:	mov	cx, 102Bh	;@078E1
 L078E9:	mov	di, bx	;@078E9
 	mov	cx, 1013h	;@078EB
 	jmp	L0352C	;@078EE
-L078F1:	test	al, 20h	;@078F1
+MAKE_PUBLIC_BODY:	test	al, 20h	;@078F1
 	je	@@1	;@078F3
 	test	al, 10h	;@078F5
 	jne	L078E9	;@078F7
