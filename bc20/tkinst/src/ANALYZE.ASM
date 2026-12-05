@@ -5,8 +5,7 @@
 ;
 ; Its own data is in four paragraph-aligned DATA segments in DGROUP: variables, the
 ; descriptor tables, a buffer, and the $-terminated messages. It runs its tests on its
-; own stack (ANALYZE_STACK). Data names are descriptive or give the offset (v_XX); routines
-; whose job is not clear are named by address.
+; own stack (ANALYZE_STACK).
 	.286p
 	locals
 	public	_analyze, _checkcpu, _bioschecksum, _quiet, _switchtime, _romname
@@ -14,70 +13,70 @@
 DGROUP	group	ANALYZE_DATA, ANALYZE_GDT, ANALYZE_BUF, ANALYZE_MSG
 
 ANALYZE_DATA	segment para public 'DATA'
-v_00	db	0FFh
-v_01	db	0FFh
-v_02	db	0FFh
-v_03	db	0, 0, 0, 0
-v_07	db	0, 0
-v_09	db	7 dup (0)
-v_10	db	0FFh
-v_11	db	0FFh
-v_12	db	0FFh
-v_13	db	0Dh dup (0)
-v_20	db	0, 0
-v_22	db	0, 0
-v_24	db	0FFh
-v_25	db	0FFh
-v_26	db	0FFh
-v_27	db	0FFh
-v_28	db	0FFh
-v_29	db	0FFh
-v_2A	db	0FFh
-v_2B	db	0FFh
-v_2C	db	0FFh
-v_2D	db	0FFh
-v_2E	db	0FFh
-v_2F	db	0FFh
-v_30	db	0FFh
-v_31	db	0FFh
-v_32	db	0FFh
-v_33	db	0FFh
-v_34	db	0FFh
-v_35	db	0FFh
-v_36	db	0FFh
-v_37	db	0FFh
-v_38	db	0FFh
-v_39	db	0FFh
-v_3A	db	0, 0
-v_3C	db	0, 0
-v_3E	db	0, 0
-v_40	db	0, 0
-v_42	db	0, 0
-v_44	db	0FFh
+A20_ENABLE_METHOD	db	0FFh
+A20_DISABLE_METHOD	db	0FFh
+RETURN_METHOD	db	0FFh
+RETURN_FLAGS	db	0, 0, 0, 0
+ROM_CHECKSUM	db	0, 0
+ROM_CHECKSUM_2	db	7 dup (0)
+ENABLE_IN_USE	db	0FFh
+DISABLE_IN_USE	db	0FFh
+METHOD_IN_USE	db	0FFh
+FLAGS_IN_USE	db	0Dh dup (0)
+CHECKPOINT_COUNT	db	0, 0
+CHECKPOINT_RESUME	db	0, 0
+CODE9_WORKS	db	0FFh
+CODEA_WORKS	db	0FFh
+CODE9P_WORKS	db	0FFh
+TOUCHDOWN_WORKS	db	0FFh
+SWITCH386_WORKS	db	0FFh
+KBC1_ENABLE_WORKS	db	0FFh
+KBC0_ENABLE_WORKS	db	0FFh
+PORT92_ENABLE_WORKS	db	0FFh
+PORTF2_ENABLE_WORKS	db	0FFh
+KBC1_DISABLE_WORKS	db	0FFh
+KBC0_DISABLE_WORKS	db	0FFh
+PORT92_DISABLE_WORKS	db	0FFh
+PORTF2_DISABLE_WORKS	db	0FFh
+CODE9_SAVE_PIC	db	0FFh
+CODE9_MASK_PIC	db	0FFh
+CODE9_SAVE_NPX	db	0FFh
+CODEA_SAVE_PIC	db	0FFh
+CODEA_MASK_PIC	db	0FFh
+CODEA_SAVE_NPX	db	0FFh
+CODE9P_SAVE_PIC	db	0FFh
+CODE9P_MASK_PIC	db	0FFh
+CODE9P_SAVE_NPX	db	0FFh
+CODEA_TIME	db	0, 0
+CODE9_TIME	db	0, 0
+CODE9P_TIME	db	0, 0
+TOUCHDOWN_TIME	db	0, 0
+SWITCH386_TIME	db	0, 0
+FASTEST_METHOD	db	0FFh
 _switchtime	db	0, 0
-v_47	db	0, 0
-v_49	db	0Bh dup (0)
+TIMER_TICKS	db	0, 0
+SHADOW_ROM	db	0Bh dup (0)
 idtr	db	5 dup (0)
-v_59	db	0, 0, 0, 51h, 0
+IDTR_TOP	db	0, 0, 0, 51h, 0
 _romname	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '  VCPI present '
-v_BE	db	0, 0
-v_C0	db	0, 0
-v_C2	db	0, 0
-v_C4	db	0, 0
-v_C6	db	0, 0, 0
-v_C9	db	0, 0
-v_CB	db	0, 2
-v_CD	db	50h, 0
-v_CF	db	0, 0B8h
-v_D1	db	0, 0, '__CFGCK.DAT', 0, 'EMMXXXX0', 0
-v_E8	db	0, 0
+SAVED_RESET_JUMP	db	0, 0
+SAVED_RESET_JUMP_2	db	0, 0
+SAVED_RESET_JUMP_3	db	0, 0
+SAVED_SP	db	0, 0
+SAVED_PIC_MASKS	db	0, 0, 0
+DEBUG_CURSOR	db	0, 0
+DEBUG_LINE	db	0, 2
+DEBUG_SEGMENT	db	50h, 0
+DEBUG_VIDEO_SEGMENT	db	0, 0B8h
+ORIGINAL_PIC_MASKS	db	0, 0, '__CFGCK.DAT', 0, 'EMMXXXX0', 0
+VCPI_PRESENT	db	0, 0
 dbptr	db	0, 0
-v_EC	db	0, 0
+DBPTR_SEGMENT	db	0, 0
 dbcount	db	0, 0
-v_F0	db	0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+REAL_MODE_IDT	db	0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 ANALYZE_DATA	ends
 
 ANALYZE_GDT	segment para public 'DATA'
@@ -270,7 +269,7 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, word ptr [bp+0Ch]
-	mov	word ptr v_EC, ax
+	mov	word ptr DBPTR_SEGMENT, ax
 	mov	ax, word ptr [bp+0Ah]
 	mov	word ptr dbptr, ax
 	mov	ax, word ptr [bp+0Eh]
@@ -283,8 +282,8 @@ _analyze:	push	bp
 	call	setupgdt
 	call	readcheckpoint
 	call	get8259
-	mov	word ptr v_D1, bx
-	mov	ax, word ptr v_20
+	mov	word ptr ORIGINAL_PIC_MASKS, bx
+	mov	ax, word ptr CHECKPOINT_COUNT
 	cmp	ax, 0
 	je	@@1
 	push	cx
@@ -300,15 +299,15 @@ _analyze:	push	bp
 	pop	dx
 	pop	cx
 	call	pressspace2
-@@1:	cmp	word ptr v_22, 0
+@@1:	cmp	word ptr CHECKPOINT_RESUME, 0
 	je	@@2
-	jmp	word ptr v_22
+	jmp	word ptr CHECKPOINT_RESUME
 @@2:	mov	ax, ANALYZE_DATA
 	mov	es, ax
 	mov	di, 0
 	call	romsum
-	mov	word ptr v_07, dx
-	mov	word ptr v_09, bx
+	mov	word ptr ROM_CHECKSUM, dx
+	mov	word ptr ROM_CHECKSUM_2, bx
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -330,7 +329,7 @@ _analyze:	push	bp
 	pop	ds
 	mov	word ptr cs:cleared, 1
 	jmp	@@32
-@@3:	call	L04101
+@@3:	call	EMS_PRESENT
 	cmp	ah, 0
 	jne	@@4
 	call	vcpimsg
@@ -351,7 +350,7 @@ _analyze:	push	bp
 	call	emsmsg
 	mov	word ptr cs:cleared, 2
 	jmp	@@32
-@@5:	call	L04058
+@@5:	call	DEFAULT_METHODS
 	jae	@@6
 	push	dx
 	mov	dx, offset m_known_machine_vectra
@@ -361,8 +360,8 @@ _analyze:	push	bp
 	jmp	@@32
 @@6:	call	warnuser
 	call	getcomment
-	call	L050B6
-	cmp	byte ptr v_00, 0FFh
+	call	SHADOW_ROM_TEST
+	cmp	byte ptr A20_ENABLE_METHOD, 0FFh
 	jne	@@9
 	cmp	sp, 200h
 	je	@@7
@@ -376,12 +375,12 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, 134h
-	mov	word ptr v_22, ax
+	mov	word ptr CHECKPOINT_RESUME, ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
 @@8:	call	findenable
-@@9:	mov	al, byte ptr v_00
+@@9:	mov	al, byte ptr A20_ENABLE_METHOD
 	cmp	al, 0FFh
 	jne	@@10
 	push	dx
@@ -389,8 +388,8 @@ _analyze:	push	bp
 	call	print
 	pop	dx
 	jmp	@@33
-@@10:	mov	byte ptr v_10, al
-	cmp	byte ptr v_01, 0FFh
+@@10:	mov	byte ptr ENABLE_IN_USE, al
+	cmp	byte ptr A20_DISABLE_METHOD, 0FFh
 	jne	@@13
 	cmp	sp, 200h
 	je	@@11
@@ -404,12 +403,12 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, 176h
-	mov	word ptr v_22, ax
+	mov	word ptr CHECKPOINT_RESUME, ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
 @@12:	call	finddisable
-@@13:	mov	al, byte ptr v_01
+@@13:	mov	al, byte ptr A20_DISABLE_METHOD
 	cmp	al, 0FFh
 	jne	@@14
 	push	dx
@@ -417,8 +416,8 @@ _analyze:	push	bp
 	call	print
 	pop	dx
 	jmp	@@33
-@@14:	mov	byte ptr v_11, al
-	cmp	byte ptr v_02, 0FFh
+@@14:	mov	byte ptr DISABLE_IN_USE, al
+	cmp	byte ptr RETURN_METHOD, 0FFh
 	je	@@15
 	jmp	@@26
 @@15:	cmp	sp, 200h
@@ -433,7 +432,7 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, 1BBh
-	mov	word ptr v_22, ax
+	mov	word ptr CHECKPOINT_RESUME, ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
@@ -460,7 +459,7 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, 1F8h
-	mov	word ptr v_22, ax
+	mov	word ptr CHECKPOINT_RESUME, ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
@@ -486,7 +485,7 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, 232h
-	mov	word ptr v_22, ax
+	mov	word ptr CHECKPOINT_RESUME, ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
@@ -500,7 +499,7 @@ _analyze:	push	bp
 @@25:	popf
 	call	timeswitch
 	jb	@@26
-	call	L043D7
+	call	CHOOSE_RETURN_METHOD
 @@26:	cmp	sp, 200h
 	je	@@27
 	push	dx
@@ -513,21 +512,21 @@ _analyze:	push	bp
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	mov	ax, 26Fh
-	mov	word ptr v_22, ax
+	mov	word ptr CHECKPOINT_RESUME, ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-@@28:	cmp	byte ptr v_00, 0FFh
+@@28:	cmp	byte ptr A20_ENABLE_METHOD, 0FFh
 	jne	@@29
 	jmp	@@33
-@@29:	cmp	byte ptr v_01, 0FFh
+@@29:	cmp	byte ptr A20_DISABLE_METHOD, 0FFh
 	jne	@@30
 	jmp	@@33
-@@30:	cmp	byte ptr v_02, 0FFh
+@@30:	cmp	byte ptr RETURN_METHOD, 0FFh
 	jne	@@31
 	jmp	@@33
 @@31:	mov	word ptr cs:cleared, 0
-@@32:	mov	bx, word ptr v_D1
+@@32:	mov	bx, word ptr ORIGINAL_PIC_MASKS
 	call	set8259
 	cli
 	mov	ss, word ptr cs:savess
@@ -618,7 +617,7 @@ warnuser:	push	dx
 	call	print
 	pop	dx
 	ret
-L04022:	mov	ah, 4Ch
+EXIT_TO_DOS:	mov	ah, 4Ch
 	int	21h
 findentry:	push	ax
 	push	cx
@@ -646,7 +645,7 @@ findentry:	push	ax
 	pop	cx
 	pop	ax
 	ret
-L04058:	call	L04156
+DEFAULT_METHODS:	call	IS_PS2
 	jae	@@3
 	mov	byte ptr es:[di], 3
 	mov	byte ptr es:[di+1], 3
@@ -656,14 +655,14 @@ L04058:	call	L04156
 	jmp	@@2
 @@1:	mov	byte ptr es:[di+2], 2
 @@2:	jmp	@@6
-@@3:	call	L04184
+@@3:	call	HP_BIOS_A
 	jae	@@4
 	mov	byte ptr es:[di], 2
 	mov	byte ptr es:[di+1], 2
 	mov	byte ptr es:[di+2], 3
 	or	word ptr es:[di+5], 8
 	jmp	@@8
-@@4:	call	L04160
+@@4:	call	HP_BIOS_ABOVE_A
 	jae	@@5
 	mov	byte ptr es:[di], 1
 	mov	byte ptr es:[di+1], 1
@@ -693,7 +692,7 @@ _checkcpu:	call	is286
 ; carry set on an 8086/8088: SIDT stores a limit whose top byte is FFh there
 is286:	push	ax
 	sidt	fword ptr idtr
-	mov	al, byte ptr v_59
+	mov	al, byte ptr IDTR_TOP
 	cbw
 	cmp	ax, 0
 	jne	@@1
@@ -705,7 +704,7 @@ is286:	push	ax
 @@3:	clc
 @@4:	pop	ax
 	ret
-L040F5:	push	sp
+IS_8086:	push	sp
 	pop	ax
 	cmp	ax, sp
 	je	@@1
@@ -713,7 +712,7 @@ L040F5:	push	sp
 	jmp	@@2
 @@1:	clc
 @@2:	ret
-L04101:	push	bx
+EMS_PRESENT:	push	bx
 	push	cx
 	push	dx
 	push	es
@@ -758,14 +757,14 @@ L04101:	push	bx
 	int	21h
 	mov	ah, 0FFh
 	jmp	@@2
-L04156:	push	ax
+IS_PS2:	push	ax
 	mov	ax, 0C300h
 	stc
 	int	15h
 	cmc
 	pop	ax
 	ret
-L04160:	push	es
+HP_BIOS_ABOVE_A:	push	es
 	push	ax
 	mov	ax, 0F000h
 	mov	es, ax
@@ -783,7 +782,7 @@ L04160:	push	es
 @@3:	pop	ax
 	pop	es
 	ret
-L04184:	push	es
+HP_BIOS_A:	push	es
 	push	ax
 	mov	ax, 0F000h
 	mov	es, ax
@@ -823,7 +822,7 @@ readcheckpoint:	push	bx
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@2:	cmp	ax, cx
 	je	@@3
 	push	dx
@@ -831,17 +830,17 @@ readcheckpoint:	push	bx
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@3:	pop	bx
 	mov	ah, 3Eh
 	int	21h
 	call	romsum
-	cmp	bx, word ptr v_09
+	cmp	bx, word ptr ROM_CHECKSUM_2
 	je	@@4
-	mov	word ptr v_22, 0
-@@4:	cmp	dx, word ptr v_07
+	mov	word ptr CHECKPOINT_RESUME, 0
+@@4:	cmp	dx, word ptr ROM_CHECKSUM
 	je	@@5
-	mov	word ptr v_22, 0
+	mov	word ptr CHECKPOINT_RESUME, 0
 @@5:	pop	dx
 	pop	cx
 	pop	bx
@@ -851,7 +850,7 @@ readcheckpoint:	push	bx
 writecheckpoint:	push	bx
 	push	cx
 	push	dx
-	inc	word ptr v_20
+	inc	word ptr CHECKPOINT_COUNT
 	mov	ah, 3Ch
 	xor	cx, cx
 	mov	dx, 0D3h
@@ -862,7 +861,7 @@ writecheckpoint:	push	bx
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@1:	mov	bx, ax
 	mov	ah, 40h
 	mov	cx, 0C9h
@@ -874,7 +873,7 @@ writecheckpoint:	push	bx
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@2:	cmp	ax, cx
 	je	@@3
 	push	dx
@@ -882,16 +881,16 @@ writecheckpoint:	push	bx
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@3:	mov	ah, 3Eh
 	int	21h
 	pop	dx
 	pop	cx
 	pop	bx
 	ret
-findenable:	cmp	byte ptr v_2A, 0FFh
+findenable:	cmp	byte ptr KBC0_ENABLE_WORKS, 0FFh
 	jne	@@1
-	mov	byte ptr v_2A, 0
+	mov	byte ptr KBC0_ENABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -899,15 +898,15 @@ findenable:	cmp	byte ptr v_2A, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_10, 2
+	mov	byte ptr ENABLE_IN_USE, 2
 	call	testenable
 	jae	@@1
-	mov	byte ptr v_2A, 1
-	mov	byte ptr v_00, 2
+	mov	byte ptr KBC0_ENABLE_WORKS, 1
+	mov	byte ptr A20_ENABLE_METHOD, 2
 	jmp	@@4
-@@1:	cmp	byte ptr v_29, 0FFh
+@@1:	cmp	byte ptr KBC1_ENABLE_WORKS, 0FFh
 	jne	@@2
-	mov	byte ptr v_29, 0
+	mov	byte ptr KBC1_ENABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -915,15 +914,15 @@ findenable:	cmp	byte ptr v_2A, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_10, 1
+	mov	byte ptr ENABLE_IN_USE, 1
 	call	testenable
 	jae	@@2
-	mov	byte ptr v_29, 1
-	mov	byte ptr v_00, 1
+	mov	byte ptr KBC1_ENABLE_WORKS, 1
+	mov	byte ptr A20_ENABLE_METHOD, 1
 	jmp	@@4
-@@2:	cmp	byte ptr v_2B, 0FFh
+@@2:	cmp	byte ptr PORT92_ENABLE_WORKS, 0FFh
 	jne	@@3
-	mov	byte ptr v_2B, 0
+	mov	byte ptr PORT92_ENABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -931,15 +930,15 @@ findenable:	cmp	byte ptr v_2A, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_10, 3
+	mov	byte ptr ENABLE_IN_USE, 3
 	call	testenable
 	jae	@@3
-	mov	byte ptr v_2B, 1
-	mov	byte ptr v_00, 3
+	mov	byte ptr PORT92_ENABLE_WORKS, 1
+	mov	byte ptr A20_ENABLE_METHOD, 3
 	jmp	@@4
-@@3:	cmp	byte ptr v_2C, 0FFh
+@@3:	cmp	byte ptr PORTF2_ENABLE_WORKS, 0FFh
 	jne	@@4
-	mov	byte ptr v_2C, 0
+	mov	byte ptr PORTF2_ENABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -947,16 +946,16 @@ findenable:	cmp	byte ptr v_2A, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_10, 4
+	mov	byte ptr ENABLE_IN_USE, 4
 	call	testenable
 	jae	@@4
-	mov	byte ptr v_2C, 1
-	mov	byte ptr v_00, 4
+	mov	byte ptr PORTF2_ENABLE_WORKS, 1
+	mov	byte ptr A20_ENABLE_METHOD, 4
 	jmp	@@4
 @@4:	ret
-finddisable:	cmp	byte ptr v_2E, 0FFh
+finddisable:	cmp	byte ptr KBC0_DISABLE_WORKS, 0FFh
 	jne	@@1
-	mov	byte ptr v_2E, 0
+	mov	byte ptr KBC0_DISABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -964,15 +963,15 @@ finddisable:	cmp	byte ptr v_2E, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_11, 2
+	mov	byte ptr DISABLE_IN_USE, 2
 	call	testdisable
 	jae	@@1
-	mov	byte ptr v_2E, 1
-	mov	byte ptr v_01, 2
+	mov	byte ptr KBC0_DISABLE_WORKS, 1
+	mov	byte ptr A20_DISABLE_METHOD, 2
 	jmp	@@4
-@@1:	cmp	byte ptr v_2D, 0FFh
+@@1:	cmp	byte ptr KBC1_DISABLE_WORKS, 0FFh
 	jne	@@2
-	mov	byte ptr v_2D, 0
+	mov	byte ptr KBC1_DISABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -980,15 +979,15 @@ finddisable:	cmp	byte ptr v_2E, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_11, 1
+	mov	byte ptr DISABLE_IN_USE, 1
 	call	testdisable
 	jae	@@2
-	mov	byte ptr v_2D, 1
-	mov	byte ptr v_01, 1
+	mov	byte ptr KBC1_DISABLE_WORKS, 1
+	mov	byte ptr A20_DISABLE_METHOD, 1
 	jmp	@@4
-@@2:	cmp	byte ptr v_2F, 0FFh
+@@2:	cmp	byte ptr PORT92_DISABLE_WORKS, 0FFh
 	jne	@@3
-	mov	byte ptr v_2F, 0
+	mov	byte ptr PORT92_DISABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -996,15 +995,15 @@ finddisable:	cmp	byte ptr v_2E, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_11, 3
+	mov	byte ptr DISABLE_IN_USE, 3
 	call	testdisable
 	jae	@@3
-	mov	byte ptr v_2F, 1
-	mov	byte ptr v_01, 3
+	mov	byte ptr PORT92_DISABLE_WORKS, 1
+	mov	byte ptr A20_DISABLE_METHOD, 3
 	jmp	@@4
-@@3:	cmp	byte ptr v_30, 0FFh
+@@3:	cmp	byte ptr PORTF2_DISABLE_WORKS, 0FFh
 	jne	@@4
-	mov	byte ptr v_30, 0
+	mov	byte ptr PORTF2_DISABLE_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1012,87 +1011,87 @@ finddisable:	cmp	byte ptr v_2E, 0FFh
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-	mov	byte ptr v_11, 4
+	mov	byte ptr DISABLE_IN_USE, 4
 	call	testdisable
 	jae	@@4
-	mov	byte ptr v_30, 1
-	mov	byte ptr v_01, 4
+	mov	byte ptr PORTF2_DISABLE_WORKS, 1
+	mov	byte ptr A20_DISABLE_METHOD, 4
 	jmp	@@4
 @@4:	ret
 	ret
-L043D7:	mov	byte ptr v_44, 0FFh
+CHOOSE_RETURN_METHOD:	mov	byte ptr FASTEST_METHOD, 0FFh
 	mov	word ptr _switchtime, 0FFFFh
-	cmp	byte ptr v_25, 1
+	cmp	byte ptr CODEA_WORKS, 1
 	jne	@@1
-	mov	byte ptr v_44, 2
-	mov	ax, word ptr v_3A
+	mov	byte ptr FASTEST_METHOD, 2
+	mov	ax, word ptr CODEA_TIME
 	mov	word ptr _switchtime, ax
-@@1:	cmp	byte ptr v_24, 1
+@@1:	cmp	byte ptr CODE9_WORKS, 1
 	jne	@@2
-	mov	ax, word ptr v_3C
+	mov	ax, word ptr CODE9_TIME
 	cmp	ax, word ptr _switchtime
 	jae	@@2
-	mov	byte ptr v_44, 1
+	mov	byte ptr FASTEST_METHOD, 1
 	mov	word ptr _switchtime, ax
-@@2:	cmp	byte ptr v_26, 1
+@@2:	cmp	byte ptr CODE9P_WORKS, 1
 	jne	@@3
-	mov	ax, word ptr v_3E
+	mov	ax, word ptr CODE9P_TIME
 	cmp	ax, word ptr _switchtime
 	jae	@@3
-	mov	byte ptr v_44, 3
+	mov	byte ptr FASTEST_METHOD, 3
 	mov	word ptr _switchtime, ax
-@@3:	cmp	byte ptr v_28, 1
+@@3:	cmp	byte ptr SWITCH386_WORKS, 1
 	jne	@@4
-	mov	byte ptr v_44, 4
-@@4:	mov	al, byte ptr v_44
+	mov	byte ptr FASTEST_METHOD, 4
+@@4:	mov	al, byte ptr FASTEST_METHOD
 	cmp	al, 2
 	jne	@@8
-	mov	byte ptr v_02, 2
-	cmp	byte ptr v_35, 1
+	mov	byte ptr RETURN_METHOD, 2
+	cmp	byte ptr CODEA_MASK_PIC, 1
 	jne	@@5
-	or	word ptr v_03, 4
-@@5:	cmp	byte ptr v_34, 1
+	or	word ptr RETURN_FLAGS, 4
+@@5:	cmp	byte ptr CODEA_SAVE_PIC, 1
 	jne	@@6
-	or	word ptr v_03, 2
-@@6:	cmp	byte ptr v_36, 1
+	or	word ptr RETURN_FLAGS, 2
+@@6:	cmp	byte ptr CODEA_SAVE_NPX, 1
 	jne	@@7
-	or	word ptr v_03, 8
+	or	word ptr RETURN_FLAGS, 8
 @@7:	jmp	@@18
 @@8:	cmp	al, 1
 	jne	@@12
-	mov	byte ptr v_02, 1
-	cmp	byte ptr v_32, 1
+	mov	byte ptr RETURN_METHOD, 1
+	cmp	byte ptr CODE9_MASK_PIC, 1
 	jne	@@9
-	or	word ptr v_03, 4
-@@9:	cmp	byte ptr v_31, 1
+	or	word ptr RETURN_FLAGS, 4
+@@9:	cmp	byte ptr CODE9_SAVE_PIC, 1
 	jne	@@10
-	or	word ptr v_03, 2
-@@10:	cmp	byte ptr v_33, 1
+	or	word ptr RETURN_FLAGS, 2
+@@10:	cmp	byte ptr CODE9_SAVE_NPX, 1
 	jne	@@11
-	or	word ptr v_03, 8
+	or	word ptr RETURN_FLAGS, 8
 @@11:	jmp	@@18
 @@12:	cmp	al, 3
 	jne	@@16
-	mov	byte ptr v_02, 3
-	cmp	byte ptr v_38, 1
+	mov	byte ptr RETURN_METHOD, 3
+	cmp	byte ptr CODE9P_MASK_PIC, 1
 	jne	@@13
-	or	word ptr v_03, 4
-@@13:	cmp	byte ptr v_37, 1
+	or	word ptr RETURN_FLAGS, 4
+@@13:	cmp	byte ptr CODE9P_SAVE_PIC, 1
 	jne	@@14
-	or	word ptr v_03, 2
-@@14:	cmp	byte ptr v_39, 1
+	or	word ptr RETURN_FLAGS, 2
+@@14:	cmp	byte ptr CODE9P_SAVE_NPX, 1
 	jne	@@15
-	or	word ptr v_03, 8
+	or	word ptr RETURN_FLAGS, 8
 @@15:	jmp	@@18
 @@16:	cmp	al, 4
 	jne	@@17
-	mov	ax, word ptr v_42
+	mov	ax, word ptr SWITCH386_TIME
 	mov	word ptr _switchtime, ax
-	mov	byte ptr v_02, 4
+	mov	byte ptr RETURN_METHOD, 4
 	jmp	@@18
-@@17:	mov	byte ptr v_02, 0FFh
+@@17:	mov	byte ptr RETURN_METHOD, 0FFh
 @@18:	ret
-testenable:	call	L04685
+testenable:	call	A20_IS_ON
 	jae	@@1
 	push	dx
 	mov	dx, offset m_a20_was_already
@@ -1125,11 +1124,11 @@ testdisable:	call	enablea20
 @@2:	stc
 @@3:	ret
 enablea20:	push	ax
-	call	L04685
+	call	A20_IS_ON
 	jae	@@1
 	jmp	@@2
-@@1:	mov	al, byte ptr v_00
-	mov	byte ptr v_10, al
+@@1:	mov	al, byte ptr A20_ENABLE_METHOD
+	mov	byte ptr ENABLE_IN_USE, al
 	call	doenable
 	jb	@@2
 	push	dx
@@ -1148,7 +1147,7 @@ doenable:	push	ax
 	push	dx
 	pushf
 	cli
-	mov	al, byte ptr v_10
+	mov	al, byte ptr ENABLE_IN_USE
 	cmp	al, 1
 	jne	@@1
 	mov	al, 1
@@ -1180,9 +1179,9 @@ doenable:	push	ax
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@8:	xor	bx, bx
-@@9:	call	L04685
+@@9:	call	A20_IS_ON
 	jb	@@11
 	dec	bx
 	cmp	bx, 0
@@ -1206,7 +1205,7 @@ dodisable:	push	ax
 	push	dx
 	pushf
 	cli
-	mov	al, byte ptr v_11
+	mov	al, byte ptr DISABLE_IN_USE
 	cmp	al, 2
 	jne	@@1
 	mov	al, 0
@@ -1239,9 +1238,9 @@ dodisable:	push	ax
 	call	print
 	pop	dx
 	mov	al, 1
-	call	L04022
+	call	EXIT_TO_DOS
 @@9:	xor	bx, bx
-@@10:	call	L04685
+@@10:	call	A20_IS_ON
 	jae	@@12
 	dec	bx
 	cmp	bx, 0
@@ -1298,18 +1297,17 @@ kbca20:	push	ax
 	loopne	@@12
 	pop	cx
 	ret
-L0467D:	and	byte ptr [bx+si], al
-	add	byte ptr [bx+si], al
-L04681:	xor	byte ptr [bx+si], al
-	db	0FFh
-	db	0FFh
-L04685:	push	ds
+; A20_TEST_LOW, A20_TEST_HIGH: 0000:0020 and FFFF:0030, the same byte when A20 is off (the
+; address wraps): A20_IS_ON compares the 16 bytes at each.
+A20_TEST_LOW	dd	00000020h
+A20_TEST_HIGH	dd	0FFFF0030h
+A20_IS_ON:	push	ds
 	push	es
 	push	cx
 	push	si
 	push	di
-	lds	si, dword ptr cs:L0467D
-	les	di, dword ptr cs:L04681
+	lds	si, dword ptr cs:A20_TEST_LOW
+	les	di, dword ptr cs:A20_TEST_HIGH
 	mov	cx, 8
 	cld
 	repe cmpsw
@@ -1356,15 +1354,15 @@ switchtests:	push	ax
 	push	ds
 	push	si
 	push	di
-	call	L04101
+	call	EMS_PRESENT
 	cmp	ah, 0
 	jne	@@2
-	cmp	word ptr v_E8, 0
+	cmp	word ptr VCPI_PRESENT, 0
 	je	@@1
-	mov	byte ptr v_28, 1
-	mov	byte ptr v_24, 0
-	mov	byte ptr v_26, 0
-	mov	byte ptr v_25, 0
+	mov	byte ptr SWITCH386_WORKS, 1
+	mov	byte ptr CODE9_WORKS, 0
+	mov	byte ptr CODE9P_WORKS, 0
+	mov	byte ptr CODEA_WORKS, 0
 	jmp	@@16
 	jmp	@@2
 @@1:	push	dx
@@ -1376,7 +1374,7 @@ switchtests:	push	ax
 	call	print
 	pop	dx
 	jmp	@@18
-@@2:	call	L040F5
+@@2:	call	IS_8086
 	jae	@@3
 	push	dx
 	mov	dx, offset m_56d
@@ -1387,10 +1385,10 @@ switchtests:	push	ax
 	call	print
 	pop	dx
 	mov	al, 1
-	jmp	L04022
+	jmp	EXIT_TO_DOS
 @@3:	call	is286
 	jae	@@5
-	mov	byte ptr v_12, 4
+	mov	byte ptr METHOD_IN_USE, 4
 	pushf
 	cmp	word ptr cs:_quiet, 0
 	jne	@@4
@@ -1400,15 +1398,15 @@ switchtests:	push	ax
 	pop	dx
 @@4:	popf
 	call	@@19
-	mov	byte ptr v_28, 1
-	mov	byte ptr v_24, 0
-	mov	byte ptr v_26, 0
-	mov	byte ptr v_25, 0
-@@5:	cmp	byte ptr v_49, 1
+	mov	byte ptr SWITCH386_WORKS, 1
+	mov	byte ptr CODE9_WORKS, 0
+	mov	byte ptr CODE9P_WORKS, 0
+	mov	byte ptr CODEA_WORKS, 0
+@@5:	cmp	byte ptr SHADOW_ROM, 1
 	jne	@@7
-	mov	byte ptr v_12, 5
-	mov	word ptr v_13, 0
-	mov	byte ptr v_27, 0
+	mov	byte ptr METHOD_IN_USE, 5
+	mov	word ptr FLAGS_IN_USE, 0
+	mov	byte ptr TOUCHDOWN_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1425,7 +1423,7 @@ switchtests:	push	ax
 	pop	dx
 @@6:	popf
 	call	@@19
-	mov	byte ptr v_27, 1
+	mov	byte ptr TOUCHDOWN_WORKS, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1433,11 +1431,11 @@ switchtests:	push	ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-@@7:	cmp	byte ptr v_24, 0FFh
+@@7:	cmp	byte ptr CODE9_WORKS, 0FFh
 	jne	@@9
-	mov	byte ptr v_12, 1
-	mov	word ptr v_13, 6
-	mov	byte ptr v_24, 0
+	mov	byte ptr METHOD_IN_USE, 1
+	mov	word ptr FLAGS_IN_USE, 6
+	mov	byte ptr CODE9_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1454,8 +1452,8 @@ switchtests:	push	ax
 	pop	dx
 @@8:	popf
 	call	@@19
-	mov	byte ptr v_24, 1
-	mov	byte ptr v_26, 0
+	mov	byte ptr CODE9_WORKS, 1
+	mov	byte ptr CODE9P_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1463,12 +1461,12 @@ switchtests:	push	ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-@@9:	cmp	byte ptr v_25, 0FFh
+@@9:	cmp	byte ptr CODEA_WORKS, 0FFh
 	je	@@10
 	jmp	@@14
-@@10:	mov	byte ptr v_12, 2
-	mov	word ptr v_13, 6
-	mov	byte ptr v_25, 0
+@@10:	mov	byte ptr METHOD_IN_USE, 2
+	mov	word ptr FLAGS_IN_USE, 6
+	mov	byte ptr CODEA_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1494,10 +1492,10 @@ switchtests:	push	ax
 	mov	dx, offset m_proceeding4
 	call	print
 	pop	dx
-	mov	byte ptr v_12, 2
-	mov	word ptr v_13, 6
+	mov	byte ptr METHOD_IN_USE, 2
+	mov	word ptr FLAGS_IN_USE, 6
 	mov	cx, 4000h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_you_may_release
 	call	print
@@ -1516,8 +1514,8 @@ switchtests:	push	ax
 	call	print
 	pop	dx
 	call	pressspace
-	mov	byte ptr v_25, 1
-	mov	byte ptr v_26, 0
+	mov	byte ptr CODEA_WORKS, 1
+	mov	byte ptr CODE9P_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1525,11 +1523,11 @@ switchtests:	push	ax
 	call	writecheckpoint
 	pop	ds
 	pop	ax
-@@14:	cmp	byte ptr v_26, 0FFh
+@@14:	cmp	byte ptr CODE9P_WORKS, 0FFh
 	jne	@@16
-	mov	byte ptr v_12, 3
-	mov	word ptr v_13, 6
-	mov	byte ptr v_26, 0
+	mov	byte ptr METHOD_IN_USE, 3
+	mov	word ptr FLAGS_IN_USE, 6
+	mov	byte ptr CODE9P_WORKS, 0
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1546,7 +1544,7 @@ switchtests:	push	ax
 	pop	dx
 @@15:	popf
 	call	@@19
-	mov	byte ptr v_26, 1
+	mov	byte ptr CODE9P_WORKS, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1575,7 +1573,7 @@ switchtests:	push	ax
 	pop	dx
 @@20:	popf
 	mov	cx, 1
-	call	L05082
+	call	REPEAT_SWITCH
 	pushf
 	cmp	word ptr cs:_quiet, 0
 	jne	@@21
@@ -1683,7 +1681,7 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@1:	popf
-	cmp	byte ptr v_24, 1
+	cmp	byte ptr CODE9_WORKS, 1
 	je	@@2
 	jmp	@@9
 @@2:	pushf
@@ -1694,10 +1692,10 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@3:	popf
-	mov	byte ptr v_12, 1
-	cmp	byte ptr v_32, 0FFh
+	mov	byte ptr METHOD_IN_USE, 1
+	cmp	byte ptr CODE9_MASK_PIC, 0FFh
 	jne	@@6
-	mov	byte ptr v_32, 1
+	mov	byte ptr CODE9_MASK_PIC, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1716,11 +1714,11 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@4:	popf
-	mov	byte ptr v_31, 1
-@@5:	mov	byte ptr v_32, al
-@@6:	cmp	byte ptr v_31, 0FFh
+	mov	byte ptr CODE9_SAVE_PIC, 1
+@@5:	mov	byte ptr CODE9_MASK_PIC, al
+@@6:	cmp	byte ptr CODE9_SAVE_PIC, 0FFh
 	jne	@@8
-	mov	byte ptr v_31, 1
+	mov	byte ptr CODE9_SAVE_PIC, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1729,7 +1727,7 @@ checksafety:	push	ax
 	pop	ds
 	pop	ax
 	call	@@26
-	mov	byte ptr v_31, al
+	mov	byte ptr CODE9_SAVE_PIC, al
 	cmp	al, 1
 	jne	@@8
 	pushf
@@ -1740,10 +1738,10 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@7:	popf
-@@8:	mov	byte ptr v_33, 0
+@@8:	mov	byte ptr CODE9_SAVE_NPX, 0
 	call	@@39
-	mov	byte ptr v_33, al
-@@9:	cmp	byte ptr v_25, 1
+	mov	byte ptr CODE9_SAVE_NPX, al
+@@9:	cmp	byte ptr CODEA_WORKS, 1
 	je	@@10
 	jmp	@@17
 @@10:	pushf
@@ -1754,10 +1752,10 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@11:	popf
-	mov	byte ptr v_12, 2
-	cmp	byte ptr v_35, 0FFh
+	mov	byte ptr METHOD_IN_USE, 2
+	cmp	byte ptr CODEA_MASK_PIC, 0FFh
 	jne	@@14
-	mov	byte ptr v_35, 1
+	mov	byte ptr CODEA_MASK_PIC, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1776,11 +1774,11 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@12:	popf
-	mov	byte ptr v_31, 1
-@@13:	mov	byte ptr v_35, al
-@@14:	cmp	byte ptr v_34, 0FFh
+	mov	byte ptr CODE9_SAVE_PIC, 1
+@@13:	mov	byte ptr CODEA_MASK_PIC, al
+@@14:	cmp	byte ptr CODEA_SAVE_PIC, 0FFh
 	jne	@@16
-	mov	byte ptr v_34, 1
+	mov	byte ptr CODEA_SAVE_PIC, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1789,7 +1787,7 @@ checksafety:	push	ax
 	pop	ds
 	pop	ax
 	call	@@26
-	mov	byte ptr v_34, al
+	mov	byte ptr CODEA_SAVE_PIC, al
 	cmp	al, 1
 	jne	@@16
 	pushf
@@ -1800,10 +1798,10 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@15:	popf
-@@16:	mov	byte ptr v_36, 0
+@@16:	mov	byte ptr CODEA_SAVE_NPX, 0
 	call	@@39
-	mov	byte ptr v_36, al
-@@17:	cmp	byte ptr v_26, 1
+	mov	byte ptr CODEA_SAVE_NPX, al
+@@17:	cmp	byte ptr CODE9P_WORKS, 1
 	je	@@18
 	jmp	@@25
 @@18:	pushf
@@ -1814,10 +1812,10 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@19:	popf
-	mov	byte ptr v_12, 3
-	cmp	byte ptr v_38, 0FFh
+	mov	byte ptr METHOD_IN_USE, 3
+	cmp	byte ptr CODE9P_MASK_PIC, 0FFh
 	jne	@@22
-	mov	byte ptr v_38, 1
+	mov	byte ptr CODE9P_MASK_PIC, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1836,11 +1834,11 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@20:	popf
-	mov	byte ptr v_31, 1
-@@21:	mov	byte ptr v_38, al
-@@22:	cmp	byte ptr v_37, 0FFh
+	mov	byte ptr CODE9_SAVE_PIC, 1
+@@21:	mov	byte ptr CODE9P_MASK_PIC, al
+@@22:	cmp	byte ptr CODE9P_SAVE_PIC, 0FFh
 	jne	@@24
-	mov	byte ptr v_37, 1
+	mov	byte ptr CODE9P_SAVE_PIC, 1
 	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
@@ -1849,7 +1847,7 @@ checksafety:	push	ax
 	pop	ds
 	pop	ax
 	call	@@26
-	mov	byte ptr v_37, al
+	mov	byte ptr CODE9P_SAVE_PIC, al
 	cmp	al, 1
 	jne	@@24
 	pushf
@@ -1860,9 +1858,9 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@23:	popf
-@@24:	mov	byte ptr v_39, 0
+@@24:	mov	byte ptr CODE9P_SAVE_NPX, 0
 	call	@@39
-	mov	byte ptr v_39, al
+	mov	byte ptr CODE9P_SAVE_NPX, al
 @@25:	clc
 	pop	ax
 	ret
@@ -1901,14 +1899,14 @@ checksafety:	push	ax
 	push	bx
 	push	cx
 	push	dx
-	and	word ptr v_13, -7
+	and	word ptr FLAGS_IN_USE, -7
 	mov	ax, bx
 	call	get8259
 	mov	dx, bx
 	mov	bx, ax
 	call	set8259
 	mov	cx, 10h
-	call	L05082
+	call	REPEAT_SWITCH
 	call	get8259
 	mov	cx, bx
 	mov	bx, dx
@@ -1932,22 +1930,22 @@ checksafety:	push	ax
 	call	print
 	pop	dx
 @@35:	popf
-	and	word ptr v_13, -7
+	and	word ptr FLAGS_IN_USE, -7
 	pushf
 	cli
-	call	L0535C
+	call	HOOK_TIMER
 	mov	cx, 10h
-	call	L05082
-	cmp	word ptr v_47, 0
+	call	REPEAT_SWITCH
+	cmp	word ptr TIMER_TICKS, 0
 	jne	@@36
 	mov	cx, 800h
-	call	L05082
-@@36:	cmp	word ptr v_47, 0
+	call	REPEAT_SWITCH
+@@36:	cmp	word ptr TIMER_TICKS, 0
 	jne	@@37
 	mov	al, 0
 	jmp	@@38
 @@37:	mov	al, 1
-@@38:	call	L0538D
+@@38:	call	UNHOOK_TIMER
 	popf
 	call	pressspace2
 	pop	cx
@@ -1964,41 +1962,41 @@ checksafety:	push	ax
 	mov	al, 0
 	pop	cx
 	ret
-L04CC1:	mov	byte ptr v_12, 1
-	mov	word ptr v_13, 0
-	cmp	byte ptr v_32, 1
+SELECT_CODE9:	mov	byte ptr METHOD_IN_USE, 1
+	mov	word ptr FLAGS_IN_USE, 0
+	cmp	byte ptr CODE9_MASK_PIC, 1
 	jne	@@1
-	or	word ptr v_13, 4
-@@1:	cmp	byte ptr v_31, 1
+	or	word ptr FLAGS_IN_USE, 4
+@@1:	cmp	byte ptr CODE9_SAVE_PIC, 1
 	jne	@@2
-	or	word ptr v_13, 2
-@@2:	cmp	byte ptr v_33, 1
+	or	word ptr FLAGS_IN_USE, 2
+@@2:	cmp	byte ptr CODE9_SAVE_NPX, 1
 	jne	@@3
-	or	word ptr v_13, 8
+	or	word ptr FLAGS_IN_USE, 8
 @@3:	ret
-L04CF1:	mov	byte ptr v_12, 2
-	mov	word ptr v_13, 0
-	cmp	byte ptr v_35, 1
+SELECT_CODEA:	mov	byte ptr METHOD_IN_USE, 2
+	mov	word ptr FLAGS_IN_USE, 0
+	cmp	byte ptr CODEA_MASK_PIC, 1
 	jne	@@1
-	or	word ptr v_13, 4
-@@1:	cmp	byte ptr v_34, 1
+	or	word ptr FLAGS_IN_USE, 4
+@@1:	cmp	byte ptr CODEA_SAVE_PIC, 1
 	jne	@@2
-	or	word ptr v_13, 2
-@@2:	cmp	byte ptr v_36, 1
+	or	word ptr FLAGS_IN_USE, 2
+@@2:	cmp	byte ptr CODEA_SAVE_NPX, 1
 	jne	@@3
-	or	word ptr v_13, 8
+	or	word ptr FLAGS_IN_USE, 8
 @@3:	ret
-L04D21:	mov	byte ptr v_12, 3
-	mov	word ptr v_13, 0
-	cmp	byte ptr v_38, 1
+SELECT_CODE9P:	mov	byte ptr METHOD_IN_USE, 3
+	mov	word ptr FLAGS_IN_USE, 0
+	cmp	byte ptr CODE9P_MASK_PIC, 1
 	jne	@@1
-	or	word ptr v_13, 4
-@@1:	cmp	byte ptr v_37, 1
+	or	word ptr FLAGS_IN_USE, 4
+@@1:	cmp	byte ptr CODE9P_SAVE_PIC, 1
 	jne	@@2
-	or	word ptr v_13, 2
-@@2:	cmp	byte ptr v_39, 1
+	or	word ptr FLAGS_IN_USE, 2
+@@2:	cmp	byte ptr CODE9P_SAVE_NPX, 1
 	jne	@@3
-	or	word ptr v_13, 8
+	or	word ptr FLAGS_IN_USE, 8
 @@3:	ret
 showprogress:	push	bx
 	push	cx
@@ -2014,193 +2012,193 @@ showprogress:	push	bx
 	mov	al, 0Dh
 	call	putch
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8c4
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8c6
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8c8
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8ca
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8cc
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8ce
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8d0
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8d2
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8d4
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8d6
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8d8
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8da
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8dc
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8de
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8e0
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8e2
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8e4
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8e6
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8e8
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8ea
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8ec
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8ee
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8f0
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8f2
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8f4
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8f6
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8f8
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8fa
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8fc
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_8fe
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_900
 	call	print
 	pop	dx
 	mov	cx, 3E8h
-	call	L05082
+	call	REPEAT_SWITCH
 	push	dx
 	mov	dx, offset m_902
 	call	print
@@ -2213,27 +2211,27 @@ showprogress:	push	bx
 	int	1Ah
 	pop	bx
 	pop	ax
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	al, ah
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	ah, al
 	xchg	al, bh
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	bh, al
 	xchg	al, bl
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	bl, al
 	xchg	al, ch
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	ch, al
 	xchg	al, cl
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	cl, al
 	xchg	al, dh
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	dh, al
 	xchg	al, dl
-	call	L05099
+	call	BCD_TO_BINARY
 	xchg	dl, al
 	cmp	ch, ah
 	jbe	@@1
@@ -2253,7 +2251,7 @@ showprogress:	push	bx
 	pop	cx
 	pop	bx
 	ret
-timeswitch:	cmp	byte ptr v_28, 1
+timeswitch:	cmp	byte ptr SWITCH386_WORKS, 1
 	je	@@2
 	pushf
 	cmp	word ptr cs:_quiet, 0
@@ -2263,7 +2261,7 @@ timeswitch:	cmp	byte ptr v_28, 1
 	call	print
 	pop	dx
 @@1:	popf
-@@2:	cmp	byte ptr v_24, 1
+@@2:	cmp	byte ptr CODE9_WORKS, 1
 	jne	@@4
 	pushf
 	cmp	word ptr cs:_quiet, 0
@@ -2273,10 +2271,10 @@ timeswitch:	cmp	byte ptr v_28, 1
 	call	print
 	pop	dx
 @@3:	popf
-	call	L04CC1
+	call	SELECT_CODE9
 	call	showprogress
-	mov	word ptr v_3C, ax
-@@4:	cmp	byte ptr v_25, 1
+	mov	word ptr CODE9_TIME, ax
+@@4:	cmp	byte ptr CODEA_WORKS, 1
 	jne	@@6
 	pushf
 	cmp	word ptr cs:_quiet, 0
@@ -2286,10 +2284,10 @@ timeswitch:	cmp	byte ptr v_28, 1
 	call	print
 	pop	dx
 @@5:	popf
-	call	L04CF1
+	call	SELECT_CODEA
 	call	showprogress
-	mov	word ptr v_3A, ax
-@@6:	cmp	byte ptr v_26, 1
+	mov	word ptr CODEA_TIME, ax
+@@6:	cmp	byte ptr CODE9P_WORKS, 1
 	jne	@@8
 	pushf
 	cmp	word ptr cs:_quiet, 0
@@ -2299,10 +2297,10 @@ timeswitch:	cmp	byte ptr v_28, 1
 	call	print
 	pop	dx
 @@7:	popf
-	call	L04D21
+	call	SELECT_CODE9P
 	call	showprogress
-	mov	word ptr v_3E, ax
-@@8:	cmp	byte ptr v_27, 1
+	mov	word ptr CODE9P_TIME, ax
+@@8:	cmp	byte ptr TOUCHDOWN_WORKS, 1
 	jne	@@10
 	pushf
 	cmp	word ptr cs:_quiet, 0
@@ -2312,11 +2310,11 @@ timeswitch:	cmp	byte ptr v_28, 1
 	call	print
 	pop	dx
 @@9:	popf
-	mov	byte ptr v_12, 5
-	mov	word ptr v_13, 0
+	mov	byte ptr METHOD_IN_USE, 5
+	mov	word ptr FLAGS_IN_USE, 0
 	call	showprogress
-	mov	word ptr v_40, ax
-@@10:	cmp	byte ptr v_28, 1
+	mov	word ptr TOUCHDOWN_TIME, ax
+@@10:	cmp	byte ptr SWITCH386_WORKS, 1
 	jne	@@12
 	push	es
 	push	di
@@ -2327,7 +2325,7 @@ timeswitch:	cmp	byte ptr v_28, 1
 	pop	di
 	pop	es
 	je	@@12
-	call	L04101
+	call	EMS_PRESENT
 	cmp	ah, 0
 	je	@@12
 	push	dx
@@ -2342,19 +2340,19 @@ timeswitch:	cmp	byte ptr v_28, 1
 	call	print
 	pop	dx
 @@11:	popf
-	mov	byte ptr v_12, 4
-	mov	word ptr v_13, 0
+	mov	byte ptr METHOD_IN_USE, 4
+	mov	word ptr FLAGS_IN_USE, 0
 	call	showprogress
-	mov	word ptr v_42, ax
+	mov	word ptr SWITCH386_TIME, ax
 @@12:	clc
 	ret
-L05082:	push	es
+REPEAT_SWITCH:	push	es
 	push	ds
 	pusha
 @@1:	push	cx
 	call	enablea20
 	call	protmode
-	call	L050EF
+	call	RETURN_TO_REAL
 	pop	cx
 	loop	@@1
 	call	dodisable
@@ -2362,7 +2360,7 @@ L05082:	push	es
 	pop	ds
 	pop	es
 	ret
-L05099:	push	bx
+BCD_TO_BINARY:	push	bx
 	push	cx
 	xor	cx, cx
 	mov	cx, ax
@@ -2377,7 +2375,7 @@ L05099:	push	bx
 	pop	cx
 	pop	bx
 	ret
-L050B6:	push	es
+SHADOW_ROM_TEST:	push	es
 	push	ax
 	push	bx
 	pushf
@@ -2392,44 +2390,44 @@ L050B6:	push	es
 	mov	ax, word ptr es:[0FFF4h]
 	cmp	ax, bx
 	je	@@1
-	mov	byte ptr v_49, 1
+	mov	byte ptr SHADOW_ROM, 1
 	jmp	@@2
-@@1:	mov	byte ptr v_49, 0
+@@1:	mov	byte ptr SHADOW_ROM, 0
 @@2:	popf
 	pop	bx
 	pop	ax
 	pop	es
 	ret
-L050EF:	test	word ptr v_13, 6
+RETURN_TO_REAL:	test	word ptr FLAGS_IN_USE, 6
 	je	@@1
-	call	L0531B
-@@1:	test	word ptr v_13, 4
+	call	SAVE_PIC_MASKS
+@@1:	test	word ptr FLAGS_IN_USE, 4
 	je	@@2
-	call	L0533D
-@@2:	mov	al, byte ptr v_12
+	call	MASK_ALL_IRQS
+@@2:	mov	al, byte ptr METHOD_IN_USE
 	cmp	al, 4
 	jne	@@3
 	call	@@9
 	jmp	@@7
 @@3:	cmp	al, 1
 	jne	@@4
-	call	L051B5
+	call	RESET_CODE9
 	jmp	@@7
 @@4:	cmp	al, 2
 	jne	@@5
-	call	L05166
+	call	RESET_CODEA
 	jmp	@@7
 @@5:	cmp	al, 3
 	jne	@@6
-	call	L051FF
+	call	RESET_CODE9P
 	jmp	@@7
 @@6:	cmp	al, 5
 	jne	@@7
-	call	L0524A
+	call	RESET_TOUCHDOWN
 	jmp	@@7
-@@7:	test	word ptr v_13, 6
+@@7:	test	word ptr FLAGS_IN_USE, 6
 	je	@@8
-	call	L05331
+	call	RESTORE_PIC_MASKS
 @@8:	ret
 @@9:	inc	dx
 	.386p
@@ -2442,15 +2440,15 @@ L050EF:	test	word ptr v_13, 6
 	.286p
 	db	0EAh			; jmp far ptr to the next instruction (clears the prefetch queue)
 	dw	$+4, ANALYZE_TEXT
-L05155:	mov	ax, ANALYZE_STACK
+REAL_MODE_RESUME:	mov	ax, ANALYZE_STACK
 	mov	ss, ax
 	nop
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
-	lidt	fword ptr v_F0
+	lidt	fword ptr REAL_MODE_IDT
 	ret
-L05166:	pusha
-	mov	word ptr v_C4, sp
+RESET_CODEA:	pusha
+	mov	word ptr SAVED_SP, sp
 	mov	ax, 38h
 	mov	es, ax
 	mov	ax, ANALYZE_TEXT
@@ -2477,10 +2475,10 @@ L05166:	pusha
 	mov	ds, ax
 	mov	ax, ANALYZE_STACK
 	mov	ss, ax
-	mov	sp, word ptr v_C4
+	mov	sp, word ptr SAVED_SP
 	popa
 	ret
-L051B5:	pushf
+RESET_CODE9:	pushf
 	push	ANALYZE_TEXT
 	push	1517h
 	pusha
@@ -2511,7 +2509,7 @@ L051B5:	pushf
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	ret
-L051FF:	pushf
+RESET_CODE9P:	pushf
 	push	ANALYZE_TEXT
 	push	1562h
 	push	ax
@@ -2543,7 +2541,7 @@ L051FF:	pushf
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
 	ret
-L0524A:	cli
+RESET_TOUCHDOWN:	cli
 	mov	al, 8Fh
 	out	70h, al
 	jmp	@@1
@@ -2555,23 +2553,23 @@ L0524A:	cli
 	mov	ax, 48h
 	mov	es, ax
 	mov	ax, word ptr es:[di]
-	mov	word ptr v_BE, ax
+	mov	word ptr SAVED_RESET_JUMP, ax
 	mov	ax, word ptr es:[di+2]
-	mov	word ptr v_C0, ax
+	mov	word ptr SAVED_RESET_JUMP_2, ax
 	mov	ax, word ptr es:[di+4]
-	mov	word ptr v_C2, ax
+	mov	word ptr SAVED_RESET_JUMP_3, ax
 	mov	byte ptr es:[di], 0EAh
 	mov	word ptr es:[di+1], 15D3h
 	mov	ax, ANALYZE_TEXT
 	mov	word ptr es:[di+3], ax
-	mov	word ptr v_C4, sp
+	mov	word ptr SAVED_SP, sp
 	mov	ax, 40h
 	mov	es, ax
 	mov	ax, word ptr es:[8000h]
 	mov	ax, word ptr es:[0E000h]
 	mov	ax, word ptr es:[8000h]
 	mov	ax, word ptr es:[0E000h]
-	mov	word ptr v_C4, sp
+	mov	word ptr SAVED_SP, sp
 	mov	bx, 4Ah
 	lidt	fword ptr [bx]
 	int	3
@@ -2582,17 +2580,17 @@ L0524A:	cli
 	mov	ds, ax
 	mov	ax, ANALYZE_STACK
 	mov	ss, ax
-	mov	sp, word ptr v_C4
+	mov	sp, word ptr SAVED_SP
 	mov	ax, 0F000h
 	mov	es, ax
 	mov	di, word ptr es:[0FFF1h]
 	mov	ax, 7000h
 	mov	es, ax
-	mov	ax, word ptr v_C2
+	mov	ax, word ptr SAVED_RESET_JUMP_3
 	mov	word ptr es:[di+4], ax
-	mov	ax, word ptr v_C0
+	mov	ax, word ptr SAVED_RESET_JUMP_2
 	mov	word ptr es:[di+2], ax
-	mov	ax, word ptr v_BE
+	mov	ax, word ptr SAVED_RESET_JUMP
 	mov	word ptr es:[di], ax
 	mov	al, 0Fh
 	out	70h, al
@@ -2622,26 +2620,26 @@ set8259:	push	ax
 @@5:	jmp	@@6
 @@6:	pop	ax
 	ret
-L0531B:	push	ax
+SAVE_PIC_MASKS:	push	ax
 	push	bx
 	call	get8259
-	mov	word ptr v_C6, bx
+	mov	word ptr SAVED_PIC_MASKS, bx
 	pop	bx
 	pop	ax
 	ret
 	push	bx
-	mov	bx, word ptr v_D1
+	mov	bx, word ptr ORIGINAL_PIC_MASKS
 	call	set8259
 	pop	bx
 	ret
-L05331:	push	ax
+RESTORE_PIC_MASKS:	push	ax
 	push	bx
-	mov	bx, word ptr v_C6
+	mov	bx, word ptr SAVED_PIC_MASKS
 	call	set8259
 	pop	bx
 	pop	ax
 	ret
-L0533D:	push	ax
+MASK_ALL_IRQS:	push	ax
 	mov	al, 0FFh
 	out	21h, al
 	jmp	@@1
@@ -2653,9 +2651,10 @@ L0533D:	push	ax
 @@5:	jmp	@@6
 @@6:	pop	ax
 	ret
-L05358:	add	byte ptr [bx+si], al
-L0535A:	add	byte ptr [bx+si], al
-L0535C:	push	ax
+; OLD_TIMER_VECTOR, OLD_TIMER_SEGMENT: INT 8 as it was before HOOK_TIMER.
+OLD_TIMER_VECTOR	dw	0
+OLD_TIMER_SEGMENT	dw	0
+HOOK_TIMER:	push	ax
 	push	bx
 	push	dx
 	push	ds
@@ -2663,10 +2662,10 @@ L0535C:	push	ax
 	mov	ah, 35h
 	mov	al, 8
 	int	21h
-	mov	word ptr cs:L05358, bx
+	mov	word ptr cs:OLD_TIMER_VECTOR, bx
 	mov	bx, es
-	mov	word ptr cs:L0535A, bx
-	mov	word ptr v_47, 0
+	mov	word ptr cs:OLD_TIMER_SEGMENT, bx
+	mov	word ptr TIMER_TICKS, 0
 	mov	ax, ANALYZE_TEXT
 	mov	ds, ax
 	mov	dx, 16BFh
@@ -2679,12 +2678,12 @@ L0535C:	push	ax
 	pop	bx
 	pop	ax
 	ret
-L0538D:	push	ax
+UNHOOK_TIMER:	push	ax
 	push	dx
 	push	ds
 	mov	ah, 25h
 	mov	al, 8
-	lds	dx, dword ptr cs:L05358
+	lds	dx, dword ptr cs:OLD_TIMER_VECTOR
 	int	21h
 	pop	ds
 	pop	dx
@@ -2694,12 +2693,12 @@ L0538D:	push	ax
 	push	ds
 	mov	ax, ANALYZE_DATA
 	mov	ds, ax
-	cmp	word ptr v_47, -1
+	cmp	word ptr TIMER_TICKS, -1
 	je	@@1
-	inc	word ptr v_47
+	inc	word ptr TIMER_TICKS
 @@1:	pop	ds
 	pop	ax
-	jmp	dword ptr cs:L05358
+	jmp	dword ptr cs:OLD_TIMER_VECTOR
 getcomment:	push	si
 	push	dx
 	push	es
@@ -2975,9 +2974,9 @@ print:	push	ds
 	push	es
 	push	di
 	push	bx
-	mov	di, word ptr v_C9
-	mov	bx, word ptr v_CB
-	mov	es, word ptr v_CD
+	mov	di, word ptr DEBUG_CURSOR
+	mov	bx, word ptr DEBUG_LINE
+	mov	es, word ptr DEBUG_SEGMENT
 	push	ax
 	mov	ah, 78h
 	mov	word ptr es:[di], ax
@@ -2985,12 +2984,12 @@ print:	push	ds
 	cmp	di, bx
 	jbe	@@7
 	xor	di, di
-@@7:	mov	word ptr v_C9, di
+@@7:	mov	word ptr DEBUG_CURSOR, di
 	pop	ax
 	cmp	ah, 1
 	jne	@@8
 	call	@@1
-	mov	di, word ptr v_C9
+	mov	di, word ptr DEBUG_CURSOR
 @@8:	mov	word ptr es:[di], 7DBh
 	pop	bx
 	pop	di
@@ -3001,9 +3000,9 @@ print:	push	ds
 	push	es
 	push	di
 	push	bx
-	mov	es, word ptr v_CF
-	mov	bx, word ptr v_CB
-	mov	di, word ptr v_C9
+	mov	es, word ptr DEBUG_VIDEO_SEGMENT
+	mov	bx, word ptr DEBUG_LINE
+	mov	di, word ptr DEBUG_CURSOR
 	push	ax
 	mov	ah, 7
 	mov	word ptr es:[di], ax
@@ -3011,12 +3010,12 @@ print:	push	ds
 	cmp	di, bx
 	jbe	@@10
 	xor	di, di
-@@10:	mov	word ptr v_C9, di
+@@10:	mov	word ptr DEBUG_CURSOR, di
 	pop	ax
 	cmp	ah, 1
 	jne	@@11
 	call	@@2
-	mov	di, word ptr v_C9
+	mov	di, word ptr DEBUG_CURSOR
 @@11:	mov	word ptr [di], 7DBh
 	pop	bx
 	pop	di
