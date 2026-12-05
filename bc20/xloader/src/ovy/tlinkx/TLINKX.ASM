@@ -19673,10 +19673,15 @@ L0BE22:	push	bp	;@0BE22
 	mov	word ptr [bp-2], ds	;@0BF4C
 	mov	word ptr [bp-4], 1FFh	;@0BF4F
 	jmp	short @@12	;@0BF54
-	db	8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 3, 2, 0EBh, 2Ah, 8Ch, 5Eh, 0FEh	;@0BF56
-	db	0C7h, 46h, 0FCh, 8, 2, 0EBh, 20h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh
-	db	0Eh, 2, 0EBh, 16h, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 15h, 2, 0EBh
-	db	0Ch, 8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 21h, 2, 0EBh, 2
+	mov	word ptr [bp-2], ds	;@0BF56
+	mov	word ptr [bp-4], 203h	;@0BF59
+	jmp	short @@12	;@0BF5E
+	mov	word ptr [bp-2], ds	;@0BF60
+	mov	word ptr [bp-4], 208h	;@0BF63
+	jmp	short @@12	;@0BF68
+	db	8Ch, 5Eh, 0FEh, 0C7h, 46h, 0FCh, 0Eh, 2, 0EBh, 16h, 8Ch, 5Eh, 0FEh	;@0BF6A
+	db	0C7h, 46h, 0FCh, 15h, 2, 0EBh, 0Ch, 8Ch, 5Eh, 0FEh, 0C7h, 46h
+	db	0FCh, 21h, 2, 0EBh, 2
 @@11:	jmp	short @@15	;@0BF88
 @@12:	push	word ptr [bp-2]	;@0BF8A
 	push	word ptr [bp-4]	;@0BF8D
@@ -22780,30 +22785,119 @@ L0DEF2:	push	bp	;@0DEF2
 	pop	ds	;@0E0AA
 	pop	bp	;@0E0AB
 	retf	;@0E0AC
-	db	55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 6Ah, 0FFh, 9Ah	;@0E0AD
-	db	90h, 13h, 0DFh, 0, 1Fh, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 83h, 0ECh, 6
-	db	1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Bh, 46h, 6, 0BAh, 10h, 0, 0F7h
-	db	0E2h, 89h, 46h, 0FAh, 89h, 56h, 0FCh, 8Eh, 1Eh, 96h, 3, 8Eh, 6
-	db	0Ch, 0, 8Bh, 1Eh, 12h, 0, 8Bh, 7, 26h, 0A3h, 92h, 3, 8Bh, 47h
-	db	2, 26h, 0A3h, 94h, 3, 0A1h, 18h, 0, 3Bh, 6, 12h, 0, 74h, 3, 0E9h
-	db	0C4h, 0, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch, 0, 3Bh, 46h, 0FCh, 'w-r'
-	db	5, 3Bh, 56h, 0FAh, 73h, 26h, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh
-	db	0FFh, 36h, 0Eh, 0, 0FFh, 36h, 16h, 0, 0FFh, 36h, 18h, 0, 0E8h
-	db	0A4h, 0F4h, 0Bh, 0C0h, 74h, 0Dh, 0A1h, 1Eh, 0, 8Bh, 16h, 1Ch, 0
-	db	89h, 46h, 0FCh, 89h, 56h, 0FAh, 0FFh, 76h, 0FCh, 0FFh, 76h, 0FAh
-	db	0FFh, 36h, 16h, 0, 0FFh, 36h, 18h, 0, 0E8h, 7, 0F5h, 8Bh, 1Eh
-	db	12h, 0, 8Bh, 47h, 8, 89h, 46h, 0FEh, 8Bh, 5Eh, 0FEh, 0F7h, 47h
-	db	0Eh, 4, 0, 74h, 66h, 8Bh, 47h, 6, 8Bh, 57h, 4, 3Bh, 46h, 0FCh
-	db	77h, 1Ch, 75h, 5, 3Bh, 56h, 0FAh, 77h, 15h, 8Bh, 5Eh, 0FEh, 8Bh
-	db	47h, 6, 8Bh, 57h, 4, 83h, 0EAh, 10h, 1Dh, 0, 0, 89h, 46h, 0FCh
-	db	89h, 56h, 0FAh, 8Bh, 46h, 0FCh, 8Bh, 56h, 0FAh, 29h, 16h, 1Ch
-	db	0, 19h, 6, 1Eh, 0, 8Bh, 5Eh, 0FEh, 29h, 57h, 4, 19h, 47h, 6, 8Bh
-	db	47h, 2, 8Bh, 17h, 3, 57h, 4, 13h, 47h, 6, 8Bh, 1Eh, 12h, 0, 89h
-	db	47h, 2, 89h, 17h, 8Bh, 47h, 2, 8Bh, 17h, 2Bh, 16h, 0, 0, 1Bh, 6
-	db	2, 0, 0A3h, 6, 0, 89h, 16h, 4, 0, 0A1h, 0, 0, 8Bh, 16h, 2, 0, 3
-	db	6, 4, 0, 13h, 16h, 6, 0, 5, 0Fh, 0, 83h, 0D2h, 0, 0D1h, 0EAh, 0D1h
-	db	0D8h, 0D1h, 0EAh, 0D1h, 0D8h, 0D1h, 0EAh, 0D1h, 0D8h, 0D1h, 0EAh
-	db	0D1h, 0D8h, 1Fh, 0C9h, 0CAh, 2, 0
+	push	bp	;@0E0AD
+	mov	bp, sp	;@0E0AE
+	push	ds	;@0E0B0
+	mov	ax, 1A7h	;@0E0B1
+	mov	ds, ax	;@0E0B4
+	push	0FFFFh	;@0E0B6
+	db	9Ah, 90h, 13h, 0DFh, 0	; lcall 0xdf, 0x1390	;@0E0B8
+	pop	ds	;@0E0BD
+	pop	bp	;@0E0BE
+	retf	;@0E0BF
+	push	bp	;@0E0C0
+	mov	bp, sp	;@0E0C1
+	sub	sp, 6	;@0E0C3
+	push	ds	;@0E0C6
+	mov	ax, 1A7h	;@0E0C7
+	mov	ds, ax	;@0E0CA
+	mov	ax, word ptr [bp+6]	;@0E0CC
+	mov	dx, 10h	;@0E0CF
+	mul	dx	;@0E0D2
+	mov	word ptr [bp-6], ax	;@0E0D4
+	mov	word ptr [bp-4], dx	;@0E0D7
+	mov	ds, word ptr ds:[396h]	;@0E0DA
+	mov	es, word ptr ds:[0Ch]	;@0E0DE
+	mov	bx, word ptr ds:[12h]	;@0E0E2
+	mov	ax, word ptr [bx]	;@0E0E6
+	mov	word ptr es:[392h], ax	;@0E0E8
+	mov	ax, word ptr [bx+2]	;@0E0EC
+	mov	word ptr es:[394h], ax	;@0E0EF
+	mov	ax, word ptr ds:[18h]	;@0E0F3
+	cmp	ax, word ptr ds:[12h]	;@0E0F6
+	je	@@2	;@0E0FA
+	jmp	@@7	;@0E0FC
+@@2:	mov	ax, word ptr ds:[1Eh]	;@0E0FF
+	mov	dx, word ptr ds:[1Ch]	;@0E102
+	cmp	ax, word ptr [bp-4]	;@0E106
+	ja	@@4	;@0E109
+	jb	@@3	;@0E10B
+	cmp	dx, word ptr [bp-6]	;@0E10D
+	jae	@@4	;@0E110
+@@3:	push	word ptr [bp-4]	;@0E112
+	push	word ptr [bp-6]	;@0E115
+	push	word ptr ds:[0Eh]	;@0E118
+	push	word ptr ds:[16h]	;@0E11C
+	push	word ptr ds:[18h]	;@0E120
+	call	RECLAIM_FOR_SPACE	;@0E124
+	or	ax, ax	;@0E127
+	je	@@4	;@0E129
+	mov	ax, word ptr ds:[1Eh]	;@0E12B
+	mov	dx, word ptr ds:[1Ch]	;@0E12E
+	mov	word ptr [bp-4], ax	;@0E132
+	mov	word ptr [bp-6], dx	;@0E135
+@@4:	push	word ptr [bp-4]	;@0E138
+	push	word ptr [bp-6]	;@0E13B
+	push	word ptr ds:[16h]	;@0E13E
+	push	word ptr ds:[18h]	;@0E142
+	call	L0D650	;@0E146
+	mov	bx, word ptr ds:[12h]	;@0E149
+	mov	ax, word ptr [bx+8]	;@0E14D
+	mov	word ptr [bp-2], ax	;@0E150
+	mov	bx, word ptr [bp-2]	;@0E153
+	test	word ptr [bx+0Eh], 4	;@0E156
+	je	@@7	;@0E15B
+	mov	ax, word ptr [bx+6]	;@0E15D
+	mov	dx, word ptr [bx+4]	;@0E160
+	cmp	ax, word ptr [bp-4]	;@0E163
+	ja	@@6	;@0E166
+	jne	@@5	;@0E168
+	cmp	dx, word ptr [bp-6]	;@0E16A
+	ja	@@6	;@0E16D
+@@5:	mov	bx, word ptr [bp-2]	;@0E16F
+	mov	ax, word ptr [bx+6]	;@0E172
+	mov	dx, word ptr [bx+4]	;@0E175
+	sub	dx, 10h	;@0E178
+	sbb	ax, 0	;@0E17B
+	mov	word ptr [bp-4], ax	;@0E17E
+	mov	word ptr [bp-6], dx	;@0E181
+@@6:	mov	ax, word ptr [bp-4]	;@0E184
+	mov	dx, word ptr [bp-6]	;@0E187
+	sub	word ptr ds:[1Ch], dx	;@0E18A
+	sbb	word ptr ds:[1Eh], ax	;@0E18E
+	mov	bx, word ptr [bp-2]	;@0E192
+	sub	word ptr [bx+4], dx	;@0E195
+	sbb	word ptr [bx+6], ax	;@0E198
+	mov	ax, word ptr [bx+2]	;@0E19B
+	mov	dx, word ptr [bx]	;@0E19E
+	add	dx, word ptr [bx+4]	;@0E1A0
+	adc	ax, word ptr [bx+6]	;@0E1A3
+	mov	bx, word ptr ds:[12h]	;@0E1A6
+	mov	word ptr [bx+2], ax	;@0E1AA
+	mov	word ptr [bx], dx	;@0E1AD
+	mov	ax, word ptr [bx+2]	;@0E1AF
+	mov	dx, word ptr [bx]	;@0E1B2
+	sub	dx, word ptr ds:[0]	;@0E1B4
+	sbb	ax, word ptr ds:[2]	;@0E1B8
+	mov	word ptr ds:[6], ax	;@0E1BC
+	mov	word ptr ds:[4], dx	;@0E1BF
+@@7:	mov	ax, word ptr ds:[0]	;@0E1C3
+	mov	dx, word ptr ds:[2]	;@0E1C6
+	add	ax, word ptr ds:[4]	;@0E1CA
+	adc	dx, word ptr ds:[6]	;@0E1CE
+	add	ax, 0Fh	;@0E1D2
+	adc	dx, 0	;@0E1D5
+	shr	dx, 1	;@0E1D8
+	rcr	ax, 1	;@0E1DA
+	shr	dx, 1	;@0E1DC
+	rcr	ax, 1	;@0E1DE
+	shr	dx, 1	;@0E1E0
+	rcr	ax, 1	;@0E1E2
+	shr	dx, 1	;@0E1E4
+	rcr	ax, 1	;@0E1E6
+	pop	ds	;@0E1E8
+	leave	;@0E1E9
+	retf	2	;@0E1EA
 SHRINK_HEAP_TO:	push	bp	;@0E1ED
 	mov	bp, sp	;@0E1EE
 	sub	sp, 4	;@0E1F0
@@ -23414,15 +23508,31 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	call	@@32	;@0E892
 	pop	bp	;@0E895
 	ret	;@0E896
-	db	55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Ah, 46h, 6, 0A2h	;@0E897
-	db	8Eh, 3, 1Fh, 5Dh, 0CAh, 2, 0, 55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h
-	db	1, 8Eh, 0D8h, 0A0h, 8Eh, 3, 1Fh, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 56h
-	db	1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0FCh, 8Dh, 16h, 0C6h, 3, 8Dh, 36h
-	db	0A6h, 3, 0ADh, 3Dh, 0FFh, 0FFh, 74h, 9, 0B9h, 10h, 0, 0D1h, 0C8h
-	db	73h, 0Ah, 0E2h, 0FAh, 3Bh, 0F2h, 72h, 0EDh, 0B0h, 0, 0EBh, 1Ah
-	db	0Dh, 0, 80h, 8Bh, 0D9h, 49h, 0D3h, 0C8h, 89h, 44h, 0FEh, 81h, 0EEh
-	db	0A8h, 3, 0B1h, 3, 0D3h, 0E6h, 8Bh, 0C6h, 5, 10h, 0, 2Bh, 0C3h
-	db	1Fh, 5Eh, 5Dh, 0CBh
+	push	bp	;@0E897
+	mov	bp, sp	;@0E898
+	push	ds	;@0E89A
+	mov	ax, 1A7h	;@0E89B
+	mov	ds, ax	;@0E89E
+	mov	al, byte ptr [bp+6]	;@0E8A0
+	mov	byte ptr ds:[38Eh], al	;@0E8A3
+	pop	ds	;@0E8A6
+	pop	bp	;@0E8A7
+	retf	2	;@0E8A8
+	push	bp	;@0E8AB
+	mov	bp, sp	;@0E8AC
+	push	ds	;@0E8AE
+	mov	ax, 1A7h	;@0E8AF
+	mov	ds, ax	;@0E8B2
+	mov	al, byte ptr ds:[38Eh]	;@0E8B4
+	pop	ds	;@0E8B7
+	pop	bp	;@0E8B8
+	retf	;@0E8B9
+	db	55h, 8Bh, 0ECh, 56h, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0FCh, 8Dh	;@0E8BA
+	db	16h, 0C6h, 3, 8Dh, 36h, 0A6h, 3, 0ADh, 3Dh, 0FFh, 0FFh, 74h, 9
+	db	0B9h, 10h, 0, 0D1h, 0C8h, 73h, 0Ah, 0E2h, 0FAh, 3Bh, 0F2h, 72h
+	db	0EDh, 0B0h, 0, 0EBh, 1Ah, 0Dh, 0, 80h, 8Bh, 0D9h, 49h, 0D3h, 0C8h
+	db	89h, 44h, 0FEh, 81h, 0EEh, 0A8h, 3, 0B1h, 3, 0D3h, 0E6h, 8Bh, 0C6h
+	db	5, 10h, 0, 2Bh, 0C3h, 1Fh, 5Eh, 5Dh, 0CBh
 FREE_OWNER_TAG:	push	bp	;@0E902
 	mov	bp, sp	;@0E903
 	push	ds	;@0E905
@@ -23566,8 +23676,17 @@ HANDLE_IN_BANK_5:	push	bp	;@0E960
 	pop	ds	;@0EA3F
 	pop	bp	;@0EA40
 	retf	;@0EA41
-	db	55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Eh, 1Eh, 96h, 3	;@0EA42
-	db	8Bh, 16h, 1Eh, 0, 0A1h, 1Ch, 0, 1Fh, 5Dh, 0CBh
+	push	bp	;@0EA42
+	mov	bp, sp	;@0EA43
+	push	ds	;@0EA45
+	mov	ax, 1A7h	;@0EA46
+	mov	ds, ax	;@0EA49
+	mov	ds, word ptr ds:[396h]	;@0EA4B
+	mov	dx, word ptr ds:[1Eh]	;@0EA4F
+	mov	ax, word ptr ds:[1Ch]	;@0EA53
+	pop	ds	;@0EA56
+	pop	bp	;@0EA57
+	retf	;@0EA58
 _RH_HEAP_DISPATCH:	push	bp	;@0EA59
 	mov	bp, sp	;@0EA5A
 	sub	sp, 4	;@0EA5C
@@ -24387,8 +24506,14 @@ L0F061:	push	bp	;@0F061
 	call	@@13	;@0F29F
 	pop	bp	;@0F2A2
 	ret	;@0F2A3
-	db	55h, 8Bh, 0ECh, 5Dh, 0C2h, 6, 0, 55h, 8Bh, 0ECh, 5Dh, 0C2h, 4	;@0F2A4
-	db	0
+	push	bp	;@0F2A4
+	mov	bp, sp	;@0F2A5
+	pop	bp	;@0F2A7
+	ret	6	;@0F2A8
+	push	bp	;@0F2AB
+	mov	bp, sp	;@0F2AC
+	pop	bp	;@0F2AE
+	ret	4	;@0F2AF
 L0F2B2:	push	bp	;@0F2B2
 	mov	bp, sp	;@0F2B3
 	push	ds	;@0F2B5
@@ -24776,10 +24901,24 @@ L0F651:	push	bp	;@0F651
 	call	@@1	;@0F65E
 	pop	bp	;@0F661
 	ret	;@0F662
-	db	55h, 8Bh, 0ECh, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 8Bh, 46h, 0Ch, 8Bh	;@0F663
-	db	56h, 0Ah, 89h, 46h, 0Ch, 89h, 56h, 0Ah, 8Bh, 46h, 8, 8Bh, 56h
-	db	6, 89h, 46h, 8, 89h, 56h, 6, 33h, 0D2h, 33h, 0C0h, 1Fh, 5Dh, 0CAh
-	db	8, 0
+	push	bp	;@0F663
+	mov	bp, sp	;@0F664
+	push	ds	;@0F666
+	mov	ax, 1A7h	;@0F667
+	mov	ds, ax	;@0F66A
+	mov	ax, word ptr [bp+0Ch]	;@0F66C
+	mov	dx, word ptr [bp+0Ah]	;@0F66F
+	mov	word ptr [bp+0Ch], ax	;@0F672
+	mov	word ptr [bp+0Ah], dx	;@0F675
+	mov	ax, word ptr [bp+8]	;@0F678
+	mov	dx, word ptr [bp+6]	;@0F67B
+	mov	word ptr [bp+8], ax	;@0F67E
+	mov	word ptr [bp+6], dx	;@0F681
+	xor	dx, dx	;@0F684
+	xor	ax, ax	;@0F686
+	pop	ds	;@0F688
+	pop	bp	;@0F689
+	retf	8	;@0F68A
 __OVRGROUP:	aaa	;@0F68D
 	add	word ptr [bx+4501h], sp	;@0F68E
 	dec	bp	;@0F692
@@ -25250,8 +25389,12 @@ FIX_HEAP_NODE_LOW:	mov	dx, 8	;@0FB16
 	mov	dx, 810h	;@0FB32
 	mov	ax, dx	;@0FB35
 	jmp	L0FACB	;@0FB37
-	db	0BAh, 8, 20h, 8Bh, 0C2h, 0EBh, 0A2h, 0BAh, 40h, 0, 8Bh, 0C2h, 0EBh	;@0FB39
-	db	9Bh
+	mov	dx, 2008h	;@0FB39
+	mov	ax, dx	;@0FB3C
+	jmp	L0FAE2	;@0FB3E
+	mov	dx, 40h	;@0FB40
+	mov	ax, dx	;@0FB43
+	jmp	L0FAE2	;@0FB45
 HEAP_MODE_SET_BITS56:	mov	dx, 60h	;@0FB47
 	mov	ax, dx	;@0FB4A
 	jmp	L0FAE2	;@0FB4C
