@@ -13953,11 +13953,11 @@ PUT_HEX_NZ:	add	si, cx	;@10DBF
 	loope	@@1	;@10DC6
 	inc	cx	;@10DC8
 	inc	si	;@10DC9
-	jmp	short L10DD0	;@10DCA
+	jmp	short PUT_HEX_BYTE	;@10DCA
 PUT_HEX:	add	si, cx	;@10DCC
 	dec	si	;@10DCE
-L10DCF:	std	;@10DCF
-L10DD0:	lodsb	;@10DD0
+PUT_HEX_BACKWARD:	std	;@10DCF
+PUT_HEX_BYTE:	lodsb	;@10DD0
 	cld	;@10DD1
 	push	ax	;@10DD2
 	shr	al, 1	;@10DD3
@@ -13967,7 +13967,7 @@ L10DD0:	lodsb	;@10DD0
 	call	@@1	;@10DDB
 	pop	ax	;@10DDE
 	call	@@1	;@10DDF
-	loop	L10DCF	;@10DE2
+	loop	PUT_HEX_BACKWARD	;@10DE2
 	ret	;@10DE4
 @@1:	and	al, 0Fh	;@10DE5
 	cmp	al, 0Ah	;@10DE7
