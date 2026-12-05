@@ -297,6 +297,7 @@ DGROUP	group	DATA,BSS
 	extrn	L00803:near
 	extrn	L00702:near
 	extrn	L010C7:near
+	extrn	L00E38:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
@@ -17603,17 +17604,17 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	je	@@L0E3D9	;@0E39B
 	test	byte ptr ds:[516Ah], 20h	;@0E39D
 	je	@@L0E3D9	;@0E3A2
-	db	0E8h, 0C6h, 2Ah	; call 0x10e6d	;@0E3A4
+	call	near ptr L00E38+35h	;@0E3A4
 	jne	@@L0E40C	;@0E3A7
 	push	es	;@0E3A9
-	db	0E8h, 0D8h, 2Ah	; call 0x10e85	;@0E3AA
+	call	near ptr L00E38+4Dh	;@0E3AA
 	pop	es	;@0E3AD
 	xor	ax, ax	;@0E3AE
 	mov	bl, 28h	;@0E3B0
 	call	L004D3	;@0E3B2
 	mov	ax, word ptr ds:[5154h]	;@0E3B5
 	mov	dx, word ptr ds:[5156h]	;@0E3B8
-	db	0E8h, 0FEh, 50h	; call 0x134bd	;@0E3BC
+	call	near ptr L03493+2Ah	;@0E3BC
 	jmp	word ptr ds:[5734h]	;@0E3BF
 @@L0E3C3:	test	word ptr ds:[5160h], 6000h	;@0E3C3
 	jne	@@L0E3D7	;@0E3C9
@@ -17631,7 +17632,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	push	ax	;@0E3E7
 	call	L03E95	;@0E3E8
 	pop	ax	;@0E3EB
-	db	0E8h, 0CEh, 59h	; call 0x13dbd	;@0E3EC
+	call	near ptr SET_CURRENT_PROC+12h	;@0E3EC
 @@L0E3EF:	mov	bl, 28h	;@0E3EF
 	xor	ax, ax	;@0E3F1
 	call	L0109C	;@0E3F3
@@ -19439,11 +19440,11 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	call	RESTART_STATEMENT	;@0F703
 	mov	byte ptr ds:[519Fh], 0FFh	;@0F706
 	mov	ax, dx	;@0F70B
-	db	0E9h, 53h, 27h	; jmp 0x11e63	;@0F70D
+	jmp	near ptr RESTART_LINE+14h	;@0F70D
 @@L0F710:	call	DIRECTIVE_START	;@0F710
 	jne	@@L0F770	;@0F713
 	mov	ax, dx	;@0F715
-	db	0E8h, 15h, 11h	; call 0x1082f	;@0F717
+	call	near ptr IS_RECORD+10h	;@0F717
 	jne	@@L0F735	;@0F71A
 	call	RESTART_STATEMENT	;@0F71C
 	sub	si, 2	;@0F71F
@@ -19513,7 +19514,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	jne	@@L0F7CB	;@0F7BE
 	call	XREF_NOTE_USE	;@0F7C0
 	mov	ax, dx	;@0F7C3
-	db	0E9h, 9Bh, 26h	; jmp 0x11e63	;@0F7C5
+	jmp	near ptr RESTART_LINE+14h	;@0F7C5
 @@L0F7C8:	jmp	DIRECTIVE_START	;@0F7C8
 @@L0F7CB:	ret	;@0F7CB
 @@L0F7CC:	mov	ax, dx	;@0F7CC
