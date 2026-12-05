@@ -1,6 +1,6 @@
 	.286p
 	locals
-	public	FILL_KERNEL_PARAMS
+	public	_FILL_KERNEL_PARAMS
 	public	KERNEL_REQUEST
 	extrn	S2F4_START:byte
 	extrn	S6FEa_START:byte
@@ -76,8 +76,8 @@ LOAD_REGS_FROM_PACKET:	mov	si, 692h	;@03EC5
 	pop	ds	;@03F28
 	ret	;@03F29
 
-; FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
-FILL_KERNEL_PARAMS:	push	ds	;@03F2A
+; _FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
+_FILL_KERNEL_PARAMS:	push	ds	;@03F2A
 	db	0BBh	;@03F2B
 	dw	seg S2F4_START
 	mov	es, bx	;@03F2E

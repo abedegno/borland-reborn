@@ -8,8 +8,8 @@
 	public	DEBUG_ATTACH
 	public	S6FEa_START
 	extrn	KERNEL_REQUEST:far
-	extrn	KERNEL_CALL_14:far
-	extrn	KERNEL_CALL_15:far
+	extrn	_KERNEL_CALL_14:far
+	extrn	_KERNEL_CALL_15:far
 	extrn	S6BA_START:byte
 
 S2F4	segment byte public 'CODE'
@@ -277,7 +277,7 @@ SEND_REG_PACKET:	mov	ax, S2F4	;@05757
 	push	word ptr ds:[0F10h]	;@05766
 	push	word ptr ds:[0F12h]	;@0576A
 	push	word ptr ds:[0Ah]	;@0576E
-	call	far ptr KERNEL_CALL_15	;@05772
+	call	far ptr _KERNEL_CALL_15	;@05772
 	add	sp, 0Eh	;@05777
 	retf	;@0577A
 	db	0BEh, 12h, 0, 1Eh, 7, 0BFh, 0, 4, 0B9h, 19h, 0, 0F3h, 0A5h, 0BEh, 12h, 0	;@0577B
@@ -285,7 +285,7 @@ SEND_REG_PACKET:	mov	ax, S2F4	;@05757
 	dw	seg S6BA_START
 	db	50h, 0B8h, 0, 0, 50h, 0B8h, 6, 0, 0F7h, 64h, 8, 50h, 33h, 0C0h, 50h, 0FFh
 	db	74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 0Ah, 0, 9Ah
-	dd	KERNEL_CALL_14
+	dd	_KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 0BEh, 12h, 0, 0FFh, 74h, 8, 0B8h
 	dw	seg S6BA_START
 	db	50h, 0B8h, 0, 0, 50h, 0FFh, 34h, 0Eh, 0E8h, 2Ah, 0, 90h, 0A3h, 12h, 0, 0C7h

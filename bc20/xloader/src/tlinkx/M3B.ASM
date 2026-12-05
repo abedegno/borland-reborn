@@ -1,16 +1,16 @@
 	.286p
 	locals
-	public	KERNEL_START
-	public	KERNEL_INFO
-	public	KERNEL_CALL_03
-	public	KERNEL_CALL_05
-	public	KERNEL_CALL_10
-	public	KERNEL_CALL_11
-	public	KERNEL_CALL_14
-	public	KERNEL_CALL_15
-	public	KERNEL_CALL_24
-	public	KERNEL_CALL_25
-	public	LOAD_PROGRAM
+	public	_KERNEL_START
+	public	_KERNEL_INFO
+	public	_KERNEL_CALL_03
+	public	_KERNEL_CALL_05
+	public	_KERNEL_CALL_10
+	public	_KERNEL_CALL_11
+	public	_KERNEL_CALL_14
+	public	_KERNEL_CALL_15
+	public	_KERNEL_CALL_24
+	public	_KERNEL_CALL_25
+	public	_LOAD_PROGRAM
 	public	S6BA_START
 	public	_DATA_START
 DGROUP	group	_DATA,_BSS
@@ -41,31 +41,11 @@ S6BA_START	db	440h dup (0)	;@06BA0
 S6BA	ends
 
 _DATA	segment byte public 'DATA'
-_DATA_START	db	0, '$*$*$*', 1, 0, 0, 2, 'TLINKX', 0, 13h, 13h, 'TKERNEL.EXE'	;@07151
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 'TLINKX.EXE', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'TLINKX.OVY'
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 'Error:  %s is allocated %lu KB but requires %u KB.'
-	db	0Ah, 0, 'Error:  %lu KB of extended memory is available, bu', 't %u KB is required.'
-	db	0Ah, 0, 'PATH=%s%s', 0, 'PATH', 0, 'Error:  Cannot locate %s in PATH.'
-	db	0Ah, 0, ' HI=YES q 1', 0, 'Error:  Cannot install %s.', 0Ah, 0
-	db	'Error:  Cannot load %s because %s is already in us', 65h, 2Eh
-	db	0Ah, 0, 'Error:  Could not initialize %s.', 0Ah, 0, 'Error:  Could not create task because %s is alread'
-	db	'y in use.', 0Ah, 0, 'Error:  Cannot create task.', 0Ah, 0, 'Internal error:  unhandled server function %04X.'
-	db	0, 0Ah, 'Unexpected interrupt/exception %02X', 0, 0Ah, 'Unknown task exit code %04X'
-	db	0, 'q 1 REM', 0, 'Error:  Cannot remove %s.', 0Ah, 0, ' at %04X:%04X.'
-	db	0Ah, 0, 0, 0, 0, 0, 0
+_DATA_START	db	5 dup (0)	; after M1.C's data	;@073C3
 _DATA	ends
 
 _BSS	segment word public 'BSS'
-	db	2CEh dup (?)	;@07752
+	db	4 dup (?)	; after M1.C's _BSS	;@07A9C
 _BSS	ends
 
 S446	segment para public 'CODE'
@@ -520,7 +500,7 @@ LOAD_KERNEL:	push	ds	;@049D3
 	jne	@@1	;@049DD
 	call	OPEN_KERNEL	;@049DF
 @@1:	nosmart	;@049E2
-	call	far ptr KERNEL_INFO
+	call	far ptr _KERNEL_INFO
 	smart
 	mov	si, ax	;@049E7
 	mov	es, dx	;@049E9
@@ -751,8 +731,8 @@ ERROR_NO_KERNEL:	push	cs	;@04C24
 	db	0C6h, 6, 1, 0, 0FFh, 0E8h, 9Ah, 0F8h, 2Eh, 80h, 3Eh, 0, 0, 0, 75h
 	db	5, 0B8h, 1, 0, 0EBh, 3, 0B8h, 0, 0, 5Dh, 0CBh
 
-; KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
-KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04C92
+; _KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
+_KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04C92
 	je	@@1	;@04C98
 	call	FIND_KERNEL	;@04C9A
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04C9D
@@ -778,9 +758,9 @@ KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04C92
 	call	dword ptr cs:KERNEL_STATE+75	;@04CDA
 	ret	;@04CDF
 
-; KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes
-; its request number (AX) to the kernel's entry. KERNEL_INFO is request 19h.
-KERNEL_INFO:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04CE0
+; _KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes
+; its request number (AX) to the kernel's entry. _KERNEL_INFO is request 19h.
+_KERNEL_INFO:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04CE0
 	je	KERNEL_CALL_STUBS_1	;@04CE6
 	call	FIND_KERNEL	;@04CE8
 
@@ -800,8 +780,8 @@ KERNEL_CALL_STUBS_1:	mov	ax, 19h	;@04CFD
 	db	0E8h, 0E7h, 0F7h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0DBh, 0F8h
 	db	73h, 3, 0E8h, 0E1h, 0FEh, 0B8h, 2, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_03: kernel request 3.
-KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D4B
+; _KERNEL_CALL_03: kernel request 3.
+_KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D4B
 	je	@@1	;@04D51
 	call	FIND_KERNEL	;@04D53
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D56
@@ -815,8 +795,8 @@ KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D4B
 	db	0, 0, 0, 74h, 8, 0E8h, 95h, 0F8h, 73h, 3, 0E8h, 9Bh, 0FEh, 0B8h
 	db	4, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_05: kernel request 5.
-KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D91
+; _KERNEL_CALL_05: kernel request 5.
+_KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D91
 	je	@@1	;@04D97
 	call	FIND_KERNEL	;@04D99
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D9C
@@ -850,8 +830,8 @@ KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04D91
 	db	0, 0, 0, 74h, 8, 0E8h, 37h, 0F7h, 73h, 3, 0E8h, 3Dh, 0FDh, 0B8h
 	db	0Fh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_10: kernel request 10h.
-KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04EEF
+; _KERNEL_CALL_10: kernel request 10h.
+_KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04EEF
 	je	@@1	;@04EF5
 	call	FIND_KERNEL	;@04EF7
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04EFA
@@ -862,8 +842,8 @@ KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04EEF
 @@1:	mov	ax, 10h	;@04F0A
 	jmp	dword ptr cs:KERNEL_STATE+75	;@04F0D
 
-; KERNEL_CALL_11: kernel request 11h.
-KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F12
+; _KERNEL_CALL_11: kernel request 11h.
+_KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F12
 	je	@@1	;@04F18
 	call	FIND_KERNEL	;@04F1A
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F1D
@@ -879,8 +859,8 @@ KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F12
 	db	0E8h, 0B7h, 0F5h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0ABh, 0F6h
 	db	73h, 3, 0E8h, 0B1h, 0FCh, 0B8h, 13h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_14: kernel request 14h.
-KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F7B
+; _KERNEL_CALL_14: kernel request 14h.
+_KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F7B
 	je	@@1	;@04F81
 	call	FIND_KERNEL	;@04F83
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F86
@@ -891,8 +871,8 @@ KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F7B
 @@1:	mov	ax, 14h	;@04F96
 	jmp	dword ptr cs:KERNEL_STATE+75	;@04F99
 
-; KERNEL_CALL_15: kernel request 15h.
-KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F9E
+; _KERNEL_CALL_15: kernel request 15h.
+_KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F9E
 	je	@@1	;@04FA4
 	call	FIND_KERNEL	;@04FA6
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@04FA9
@@ -933,8 +913,8 @@ KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@04F9E
 	db	0E8h, 0CDh, 0F3h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0C1h, 0F4h
 	db	73h, 3, 0E8h, 0C7h, 0FAh, 0B8h, 23h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_24: kernel request 24h.
-KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05165
+; _KERNEL_CALL_24: kernel request 24h.
+_KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05165
 	je	@@1	;@0516B
 	call	FIND_KERNEL	;@0516D
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@05170
@@ -945,8 +925,8 @@ KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05165
 @@1:	mov	ax, 24h	;@05180
 	jmp	dword ptr cs:KERNEL_STATE+75	;@05183
 
-; KERNEL_CALL_25: kernel request 25h.
-KERNEL_CALL_25:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05188
+; _KERNEL_CALL_25: kernel request 25h.
+_KERNEL_CALL_25:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05188
 	je	@@1	;@0518E
 	call	FIND_KERNEL	;@05190
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@05193
@@ -1032,8 +1012,8 @@ LOADER_DATA_SEG	dw	S6FF	;@051F9
 	db	8Bh, 16h, 12h, 0, 0Bh, 0D2h, 78h, 0Fh, 0B4h, 45h, 0CDh, 67h, 0C7h, 6, 12h, 0
 	db	0FFh, 0FFh, 0C6h, 6, 18h, 0, 0, 1Fh, 5Dh, 0CBh
 
-; LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
-LOAD_PROGRAM:	push	bp	;@05347
+; _LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
+_LOAD_PROGRAM:	push	bp	;@05347
 	mov	bp, sp	;@05348
 	sub	sp, 22h	;@0534A
 	push	ds	;@0534D

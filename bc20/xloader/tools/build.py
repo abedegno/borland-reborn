@@ -64,19 +64,29 @@ def build(prog, cli):
     name = prog.upper()
     src = os.path.join(R, 'src', prog)
     w = os.path.join(B, prog)
+    # M1 is C (M1.C, with ORDER.ASM after it to fix the code segments' order) where it has
+    # been written, else the draft's assembler
+    c = os.path.exists(os.path.join(src, 'M1.C'))
+    modules = ['M1', 'ORDER'] + MODULES[1:] if c else MODULES
     args = ['-f', os.path.join(BIN, 'TASM.EXE')]
-    for m in MODULES:
+    if c:
+        opts = re.search(r'/\* opts: (.*?) \*/', open(os.path.join(src, 'M1.C'), encoding='latin1').read()).group(1)
+        args = ['--stage', BIN, '-f', os.path.join(TC, 'BC20', 'INCLUDE') + '=INCLUDE',
+                '-f', os.path.join(src, 'M1.C'), '-c', 'BCC %s -IINCLUDE M1.C' % opts, '-o', 'M1.OBJ']
+    for m in modules:
+        if m == 'M1' and c: continue
         args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m, '-o', m + '.OBJ']
     r, log = run(os.path.join(w, 'obj'), args)
-    objs = [os.path.join(w, 'obj', m + '.OBJ') for m in MODULES]
+    objs = [os.path.join(w, 'obj', m + '.OBJ') for m in modules]
     if not all(os.path.exists(o) for o in objs):
         print(log)
         sys.exit('bc20/xloader: assembling %s failed' % prog)
-    subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'revfix.py'), objs[0]] + CUTS[prog], check=True)
+    if not c:
+        subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'revfix.py'), objs[0]] + CUTS[prog], check=True)
     args = ['-f', os.path.join(BIN, 'TLINK.EXE'), '-f', os.path.join(TC, 'BC20', 'LIB', 'C0L.OBJ'), '-f', cli]
     for o in objs:
         args += ['-f', o]
-    args += ['-c', 'TLINK /c /m C0L %s,%s,%s,CLI' % (' '.join(MODULES), name, name), '-o', name + '.EXE', '-o', name + '.MAP']
+    args += ['-c', 'TLINK /c /m C0L %s,%s,%s,CLI' % (' '.join(modules), name, name), '-o', name + '.EXE', '-o', name + '.MAP']
     r, log = run(os.path.join(w, 'out'), args)
     exe = os.path.join(w, 'out', name + '.EXE')
     if not os.path.exists(exe):

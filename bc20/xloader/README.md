@@ -13,7 +13,7 @@ images with Borland's tools and our own YO writer.
 |---|---|
 | TLINKX.EXE | 31,568 bytes, SHA-256 `cbe244063f5ca3687b6e0235c7a79b8ed40a755ca995137b4af3dbc67a8c14f6`: **byte-identical** |
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
-| Source | the generated first draft, five TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/). Labels are addresses, each line carries its image address (`;@nnnnn`), code the generator did not reach is still bytes, and there are no comments. M1 was C in the original and is still assembler here. |
+| Source | the generated first draft, five TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/). Labels are addresses, each line carries its image address (`;@nnnnn`), code the generator did not reach is still bytes, and there are no comments. M1 was C in the original: TLINKX's is C again ([src/tlinkx/M1.C](src/tlinkx/M1.C), byte for byte), BCCX's is still assembler. |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, with our YO writer |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
@@ -44,7 +44,10 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
   - M3 and M3B are the rest.
   M1 declares all the code segments, empty, in image order. That is a draft device: it
   fixes the segment order, which the original got some other way.
-- **The fixups of M1** need [../tools/revfix.py](../tools/revfix.py), because M1 is still
+- **M1 as C.** TLINKX's M1.C compiles with BCC 2.0 (-ml -N -O -y -d -r-); ORDER.ASM after it
+  declares the other code segments in image order. Its data are all of the loader's _DATA and
+  _BSS, and its _BSS names are chosen for the layout BC 2.0 gives them (see its header).
+- **The fixups of BCCX's M1** need [../tools/revfix.py](../tools/revfix.py), because it is still
   assembler: it re-cuts M1.OBJ's data records where BCC cut them and sorts each record's
   fixups in descending order, as BCC writes them. It goes away when M1 is written as C.
 - **Data.** C0's `_DATA` is 91h bytes; the loader's own data follows it, byte-aligned, before
