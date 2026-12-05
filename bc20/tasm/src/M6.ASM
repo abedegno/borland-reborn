@@ -11994,11 +11994,11 @@ L0AF7E:	mov	es, ax	;@0AF7E
 ; DIR_DB: the DB directive.
 DIR_DB:	xor	dx, dx	;@0B035
 	mov	al, 1	;@0B037
-	jmp	short L0B059	;@0B039
+	jmp	short DATA_DIRECTIVE	;@0B039
 ; DIR_DW: the DW directive.
 DIR_DW:	xor	dx, dx	;@0B03B
 	mov	al, 2	;@0B03D
-	jmp	short L0B059	;@0B03F
+	jmp	short DATA_DIRECTIVE	;@0B03F
 ; DIR_DD: the DD directive.
 DIR_DD:	xor	dx, dx	;@0B041
 	mov	al, 3	;@0B043
@@ -12010,12 +12010,14 @@ DIR_DQ:	xor	dx, dx	;@0B047
 ; DIR_DP: the DP and DF directives.
 DIR_DP:	xor	dx, dx	;@0B04D
 	mov	al, 5	;@0B04F
-	jmp	short L0B059	;@0B051
+	jmp	short DATA_DIRECTIVE	;@0B051
 ; DIR_DT: the DT directive.
 DIR_DT:	xor	dx, dx	;@0B053
 	mov	al, 6	;@0B055
 	jmp	short L0B077	;@0B057
-L0B059:	xor	cx, cx	;@0B059
+; DATA_DIRECTIVE: the common start of DB ... DT: the value routines for plain data set, then
+; DEFINE_DATA.
+DATA_DIRECTIVE:	xor	cx, cx	;@0B059
 	mov	word ptr ds:[56A8h], cx	;@0B05B
 	mov	word ptr ds:[56B4h], cx	;@0B05F
 	mov	word ptr ds:[56ACh], 26B8h	;@0B063
@@ -12161,7 +12163,8 @@ L0B218:	call	word ptr ds:[56AAh]	;@0B218
 	ret	;@0B21E
 L0B21F:	mov	word ptr ds:[5696h], ax	;@0B21F
 	mov	word ptr ds:[5698h], cx	;@0B222
-L0B226:	mov	word ptr ds:[569Ah], 1	;@0B226
+; DATA_DUP_COUNT: a value's repeat count: 1, or the count before DUP.
+DATA_DUP_COUNT:	mov	word ptr ds:[569Ah], 1	;@0B226
 	mov	word ptr ds:[569Ch], 0	;@0B22C
 	ret	;@0B232
 	cmp	sp, word ptr ds:[38D4h]	;@0B233
@@ -12365,7 +12368,7 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	call	FOR_EACH_MEMBER	;@0B468
 	mov	word ptr ds:[5696h], ax	;@0B46B
 	mov	word ptr ds:[5698h], dx	;@0B46E
-	call	L0B4E4	;@0B472
+	call	STRUC_FILL_GAP	;@0B472
 	mov	si, word ptr ds:[569Eh]	;@0B475
 	call	NEXT_TOKEN	;@0B479
 	jne	@@L0B491	;@0B47C
@@ -12373,47 +12376,51 @@ L0B30E:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	jne	@@L0B48C	;@0B482
 	add	si, 2	;@0B484
 	xor	al, al	;@0B487
-	jmp	L0B226	;@0B489
+	jmp	DATA_DUP_COUNT	;@0B489
 @@L0B48C:	mov	cx, 52h	;@0B48C
 	jmp	short @@L0B494	;@0B48F
 @@L0B491:	mov	cx, 9	;@0B491
 @@L0B494:	call	ERROR_REPORT	;@0B494
 	xor	al, al	;@0B497
-	jmp	L0B226	;@0B499
+	jmp	DATA_DUP_COUNT	;@0B499
 @@L0B49C:	ret	;@0B49C
-L0B49D:	push	ax	;@0B49D
+; INIT_NEXT_FIELD, INIT_SKIP_COMMA, INIT_FIELD_DONE: step through a structure's <...
+; initializer list: to the next field's value, past its comma.
+INIT_NEXT_FIELD:	push	ax	;@0B49D
 	push	dx	;@0B49E
 	mov	si, word ptr ds:[569Eh]	;@0B49F
 	call	NEXT_TOKEN	;@0B4A3
-	jne	L0B4D6	;@0B4A6
+	jne	INIT_FIELD_DONE	;@0B4A6
 	cmp	ax, word ptr ds:[5740h]	; ">"	;@0B4A8
-	je	L0B4D6	;@0B4AC
+	je	INIT_FIELD_DONE	;@0B4AC
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0B4AE
 	je	L0B4E0	;@0B4B2
 	cmp	ax, word ptr ds:[5742h]	; "?"	;@0B4B4
 	je	L0B4DD	;@0B4B8
 	call	PARSE_OPERAND_2	;@0B4BA
-	jne	L0B4D6	;@0B4BD
+	jne	INIT_FIELD_DONE	;@0B4BD
 	call	OPERAND_VALUE	;@0B4BF
 	mov	dx, cx	;@0B4C2
 	pop	cx	;@0B4C4
 	pop	cx	;@0B4C5
-L0B4C6:	push	ax	;@0B4C6
+INIT_SKIP_COMMA:	push	ax	;@0B4C6
 	push	dx	;@0B4C7
 	call	NEXT_TOKEN	;@0B4C8
-	jne	L0B4D6	;@0B4CB
+	jne	INIT_FIELD_DONE	;@0B4CB
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0B4CD
-	jne	L0B4D6	;@0B4D1
+	jne	INIT_FIELD_DONE	;@0B4D1
 	add	si, 2	;@0B4D3
-L0B4D6:	pop	dx	;@0B4D6
+INIT_FIELD_DONE:	pop	dx	;@0B4D6
 	pop	ax	;@0B4D7
 	mov	word ptr ds:[569Eh], si	;@0B4D8
 	ret	;@0B4DC
 L0B4DD:	add	si, 2	;@0B4DD
 L0B4E0:	pop	dx	;@0B4E0
 	pop	ax	;@0B4E1
-	jmp	L0B4C6	;@0B4E2
-L0B4E4:	add	ax, word ptr ds:[569Ah]	;@0B4E4
+	jmp	INIT_SKIP_COMMA	;@0B4E2
+; STRUC_FILL_GAP, STRUC_FILL_GAP_2: a structure instance: fill from the location counter to the
+; next member's offset.
+STRUC_FILL_GAP:	add	ax, word ptr ds:[569Ah]	;@0B4E4
 	add	dx, word ptr ds:[569Ch]	;@0B4E8
 	sub	ax, word ptr ds:[5154h]	;@0B4EC
 	sbb	dx, word ptr ds:[5156h]	;@0B4F0
@@ -12426,7 +12433,7 @@ L0B4E4:	add	ax, word ptr ds:[569Ah]	;@0B4E4
 	mov	ax, 1	;@0B500
 	call	RESERVE_BYTES	;@0B503
 	jmp	L03C72	;@0B506
-L0B509:	mov	ax, word ptr ds:[5696h]	;@0B509
+STRUC_FILL_GAP_2:	mov	ax, word ptr ds:[5696h]	;@0B509
 	mov	cx, word ptr ds:[5698h]	;@0B50C
 	sub	ax, word ptr ds:[5154h]	;@0B510
 	sbb	cx, word ptr ds:[5156h]	;@0B514
@@ -12483,11 +12490,11 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 	jmp	short @@2	;@0B592
 @@1:	mov	cx, 4Dh	;@0B594
 	call	ERROR_REPORT	;@0B597
-@@2:	call	L0B509	;@0B59A
+@@2:	call	STRUC_FILL_GAP_2	;@0B59A
 	jne	@@3	;@0B59D
 	mov	si, 1F9Eh	;@0B59F
 	call	FOR_EACH_MEMBER	;@0B5A2
-	call	L0B4E4	;@0B5A5
+	call	STRUC_FILL_GAP	;@0B5A5
 	jmp	short @@4	;@0B5A8
 @@3:	mov	si, 1FDAh	;@0B5AA
 	call	FOR_EACH_MEMBER	;@0B5AD
@@ -12510,11 +12517,11 @@ L0B55A:	add	bx, word ptr ds:[569Ah]	;@0B55A
 	call	FOR_EACH_MEMBER	;@0B5DA
 	pop	es	;@0B5DD
 	jae	@@11	;@0B5DE
-	call	L0B509	;@0B5E0
+	call	STRUC_FILL_GAP_2	;@0B5E0
 	jne	@@10	;@0B5E3
 	mov	si, 1FC6h	;@0B5E5
 	call	FOR_EACH_MEMBER	;@0B5E8
-	call	L0B4E4	;@0B5EB
+	call	STRUC_FILL_GAP	;@0B5EB
 	jmp	short @@11	;@0B5EE
 @@10:	mov	si, 1FDAh	;@0B5F0
 	call	FOR_EACH_MEMBER	;@0B5F3
@@ -12540,7 +12547,7 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	je	@@4	;@0B631
 	cmp	ax, word ptr ds:[5742h]	; "?"	;@0B633
 	je	@@3	;@0B637
-	call	L0B509	;@0B639
+	call	STRUC_FILL_GAP_2	;@0B639
 	jne	@@2	;@0B63C
 	push	word ptr ds:[56A0h]	;@0B63E
 	push	word ptr ds:[56A2h]	;@0B642
@@ -12565,7 +12572,7 @@ L0B60E:	add	bx, word ptr ds:[569Ah]	;@0B60E
 	call	FOR_EACH_MEMBER	;@0B680
 	pop	es	;@0B683
 	jae	@@5	;@0B684
-	call	L0B509	;@0B686
+	call	STRUC_FILL_GAP_2	;@0B686
 	jne	@@8	;@0B689
 	mov	si, 1FBCh	;@0B68B
 	call	FOR_EACH_MEMBER	;@0B68E
@@ -12705,11 +12712,11 @@ L0B7C2:	add	bx, word ptr ds:[569Ah]	;@0B7C2
 	call	FOR_EACH_MEMBER	;@0B7D6
 	pop	es	;@0B7D9
 	jae	ERROR_STRUCT_OVERRIDE_RET	;@0B7DA
-	call	L0B509	;@0B7DC
+	call	STRUC_FILL_GAP_2	;@0B7DC
 	jne	ERROR_STRUCT_OVERRIDE_RET	;@0B7DF
 	mov	si, 1FBCh	;@0B7E1
 	call	FOR_EACH_MEMBER	;@0B7E4
-	call	L0B4E4	;@0B7E7
+	call	STRUC_FILL_GAP	;@0B7E7
 	clc	;@0B7EA
 	ret	;@0B7EB
 L0B7EC:	add	bx, word ptr ds:[569Ah]	;@0B7EC
@@ -12721,7 +12728,7 @@ L0B7EC:	add	bx, word ptr ds:[569Ah]	;@0B7EC
 	call	FOR_EACH_MEMBER	;@0B800
 	pop	es	;@0B803
 	jae	ERROR_STRUCT_OVERRIDE_RET	;@0B804
-	call	L0B509	;@0B806
+	call	STRUC_FILL_GAP_2	;@0B806
 	jne	ERROR_STRUCT_OVERRIDE_RET	;@0B809
 	mov	si, 1FBCh	;@0B80B
 	call	FOR_EACH_MEMBER	;@0B80E
