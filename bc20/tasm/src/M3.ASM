@@ -42,7 +42,7 @@ DGROUP	group	DATA,BSS
 	public	L0065F
 	public	NOT_A_NAME
 	public	NOT_A_NAME_2
-	public	L00692
+	public	NAME_SYMBOL
 	public	L006C2
 	public	L006CE
 	public	L006DE
@@ -2647,7 +2647,9 @@ NOT_A_NAME_2:	and	ah, ah	;@0067F
 	ret	;@0068E
 @@1:	and	al, al	;@0068F
 	ret	;@00691
-L00692:	mov	es, dx	;@00692
+; NAME_SYMBOL: AX = the symbol the name DX stands for (a text macro whose text is a symbol's name
+; gives that symbol).
+NAME_SYMBOL:	mov	es, dx	;@00692
 	mov	al, byte ptr es:[7]	;@00694
 	and	al, 3Fh	;@00698
 	cmp	al, 1	;@0069A

@@ -71,7 +71,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0065F:near
 	extrn	NOT_A_NAME:near
 	extrn	NOT_A_NAME_2:near
-	extrn	L00692:near
+	extrn	NAME_SYMBOL:near
 	extrn	L006C2:near
 	extrn	L006CE:near
 	extrn	L006DE:near
@@ -360,7 +360,7 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[5196h]	;@03424
 	je	@@8	;@03485
 	mov	cx, 104Bh	;@03487
 	call	ERROR_REPORT	;@0348A
-	call	L0397B	;@0348D
+	call	FINISH_STRUCTURE	;@0348D
 	jmp	@@7	;@03490
 @@8:	ret	;@03492
 L03493:	test	byte ptr ds:[38D7h], 3	;@03493
@@ -884,7 +884,9 @@ L0390D:	push	si	;@0390D
 @@1:	jmp	LIST_LINE_LOCATION	;@03977
 ; ERROR_NO_SEGMENT_RET_2: return: a jump island placed after ERROR_NO_SEGMENT.
 ERROR_NO_SEGMENT_RET_2:	ret	;@0397A
-L0397B:	mov	cx, word ptr ds:[504Ch]	;@0397B
+; FINISH_STRUCTURE: a structure's definition ends: its size and members fixed, its data given back
+; ("Location counter overflow" for one too large).
+FINISH_STRUCTURE:	mov	cx, word ptr ds:[504Ch]	;@0397B
 	jcxz	ERROR_NO_SEGMENT_RET_2	;@0397F
 	test	byte ptr ds:[38D7h], 1	;@03981
 	je	@@2	;@03986
@@ -12066,7 +12068,7 @@ DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	mov	byte ptr ds:[56B6h], al	;@0B0AB
 	and	dx, dx	;@0B0AE
 	je	@@1	;@0B0B0
-	call	L00692	;@0B0B2
+	call	NAME_SYMBOL	;@0B0B2
 @@1:	mov	word ptr ds:[5692h], dx	;@0B0B5
 	call	DIRECTIVE_START	;@0B0B9
 	jne	@@4	;@0B0BC
@@ -14897,8 +14899,8 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0CA4A
 	jne	MODEL_ASSUMES	;@0CA4E
 	add	si, 2	;@0CA50
-	call	L0EC22	;@0CA53
-	db	0E8h, 0F3h, 21h	; call L0EC4C	;@0CA56
+	call	PARSE_PROLOG_TYPE_TOKEN	;@0CA53
+	db	0E8h, 0F3h, 21h	; call PARSE_LANGUAGE_TOKEN	;@0CA56
 	jne	@@3	;@0CA59
 	mov	al, byte ptr ds:[56DEh]	;@0CA5B
 	mov	byte ptr ds:[51A4h], al	;@0CA5E
@@ -15312,7 +15314,7 @@ OPEN_SIMPLIFIED_SEGMENT:	mov	word ptr ds:[56BAh], ax	;@0CE6E
 ; CODE_SEGMENT_NAME: name_TEXT from @FileName, for the models with far code.
 CODE_SEGMENT_NAME:	push	ax	;@0CEBB
 	mov	dx, word ptr ds:[575Eh]	; "@FileName"	;@0CEBC
-	call	L00692	;@0CEC0
+	call	NAME_SYMBOL	;@0CEC0
 	mov	ax, dx	;@0CEC3
 	mov	es, ax	;@0CEC5
 	call	SYMBOL_NAME	;@0CEC7
@@ -16288,8 +16290,8 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	jmp	@@1	;@0D77F
 @@3:	jmp	TOKENIZE_REST	;@0D781
 @@4:	push	es	;@0D784
-	call	L0EC22	;@0D785
-	db	0E8h, 0C1h, 14h	; call L0EC4C	;@0D788
+	call	PARSE_PROLOG_TYPE_TOKEN	;@0D785
+	db	0E8h, 0C1h, 14h	; call PARSE_LANGUAGE_TOKEN	;@0D788
 	pop	es	;@0D78B
 	call	NEXT_TOKEN	;@0D78C
 	jne	@@1	;@0D78F
@@ -17029,7 +17031,7 @@ DIR_IRPC:	call	DIRECTIVE_START	;@0DED0
 ; NAMED_MACRO: name MACRO (MASM's order), into DEFINE_MACRO.
 NAMED_MACRO:	call	DIRECTIVE_START	;@0DF2A
 	jne	ERROR_MACRO_ID_TO_MACRO_READ_BODY	;@0DF2D
-	call	L00692	;@0DF2F
+	call	NAME_SYMBOL	;@0DF2F
 	sub	si, 2	;@0DF32
 	mov	ax, dx	;@0DF35
 	jmp	short DEFINE_MACRO	;@0DF37
@@ -17234,8 +17236,8 @@ DIR_PROC:	call	DIRECTIVE_START	;@0E117
 NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	jne	@@4	;@0E13D
 	push	dx	;@0E13F
-	call	L0EC22	;@0E140
-	call	L0EC4C	;@0E143
+	call	PARSE_PROLOG_TYPE_TOKEN	;@0E140
+	call	PARSE_LANGUAGE_TOKEN	;@0E143
 	call	L0A8B8	;@0E146
 	jne	@@1	;@0E149
 	test	word ptr ds:[5160h], 6000h	;@0E14B
@@ -17243,7 +17245,7 @@ NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	push	es	;@0E153
 	mov	al, byte ptr ds:[56DDh]	;@0E154
 	push	ax	;@0E157
-	call	L0EC4C	;@0E158
+	call	PARSE_LANGUAGE_TOKEN	;@0E158
 	pop	ax	;@0E15B
 	pop	es	;@0E15C
 	xchg	byte ptr ds:[56DDh], al	;@0E15D
@@ -17265,7 +17267,7 @@ NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	call	L0F849	;@0E18D
 	pop	ax	;@0E190
 	mov	byte ptr ds:[516Bh], al	;@0E191
-@@3:	call	L00692	;@0E194
+@@3:	call	NAME_SYMBOL	;@0E194
 	pop	es	;@0E197
 	mov	word ptr ds:[56C6h], dx	;@0E198
 	mov	word ptr ds:[56C8h], ax	;@0E19C
@@ -17346,21 +17348,24 @@ DIR_ENDP:	call	DIRECTIVE_START	;@0E25E
 	cmp	word ptr ds:[5194h], 0	;@0E263
 	jne	PROC_BODY_ERROR	;@0E268
 	call	NEXT_TOKEN	;@0E26A
-	jne	L0E291	;@0E26D
+	jne	ENDP_CLOSE	;@0E26D
 	add	si, 2	;@0E26F
 	jmp	short CHECK_ENDP_MATCH	;@0E272
-L0E274:	call	DIRECTIVE_START	;@0E274
+; NAMED_ENDP, NAMED_GROUP, NAMED_LABEL, NAMED_SEGMENT: name ENDP, name GROUP, name LABEL and name
+; SEGMENT (MASM's order): the name resolved, then the statement.
+NAMED_ENDP:	call	DIRECTIVE_START	;@0E274
 	jne	CHECK_ENDP_MATCH_SKIP	;@0E277
-	call	L00692	;@0E279
+	call	NAME_SYMBOL	;@0E279
 	cmp	word ptr ds:[5194h], 0	;@0E27C
 	jne	CHECK_ENDP_MATCH_ERROR	;@0E281
 ; CHECK_ENDP_MATCH: ENDP's name must be the open procedure's: else "Unmatched ENDP".
 CHECK_ENDP_MATCH:	cmp	dx, word ptr ds:[5196h]	;@0E283
-	je	L0E291	;@0E287
+	je	ENDP_CLOSE	;@0E287
 	mov	cx, 1039h	;@0E289
 	mov	di, dx	;@0E28C
 	call	ERROR_REPORT	;@0E28E
-L0E291:	call	CLOSE_PROCEDURE	;@0E291
+; ENDP_CLOSE: ENDP's end: the procedure closed.
+ENDP_CLOSE:	call	CLOSE_PROCEDURE	;@0E291
 	jmp	END_OF_STATEMENT	;@0E294
 ; CHECK_ENDP_MATCH_ERROR: report the error 49h: a jump island placed after CHECK_ENDP_MATCH.
 CHECK_ENDP_MATCH_ERROR:	mov	cx, 49h	;@0E297
@@ -17379,9 +17384,9 @@ DIR_GROUP:	call	DIRECTIVE_START	;@0E2A0
 @@1:	mov	cx, 4Ah	;@0E2B4
 	call	ERROR_REPORT	;@0E2B7
 	jmp	END_OF_STATEMENT	;@0E2BA
-L0E2BD:	call	DIRECTIVE_START	;@0E2BD
+NAMED_GROUP:	call	DIRECTIVE_START	;@0E2BD
 	jne	GROUP_STATEMENT_SKIP	;@0E2C0
-	call	L00692	;@0E2C2
+	call	NAME_SYMBOL	;@0E2C2
 ; GROUP_STATEMENT, GROUP_MEMBER: name GROUP seg, ...: the group, and each segment added to it.
 GROUP_STATEMENT:	test	byte ptr ds:[516Ah], 80h	;@0E2C5
 	jne	@@2	;@0E2CA
@@ -17451,7 +17456,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	jne	NOTE_UNDEFINED_2_ERROR	;@0E362
 	db	0E8h, 3, 15h	; call 0xf86a	;@0E364
 	jne	NOTE_UNDEFINED_2_RET	;@0E367
-	call	L00692	;@0E369
+	call	NAME_SYMBOL	;@0E369
 	cmp	ax, word ptr ds:[5754h]	; "@@"	;@0E36C
 	je	@@L0E3C3	;@0E370
 @@L0E372:	mov	es, dx	;@0E372
@@ -17595,7 +17600,7 @@ NAMED_EQUALS:	call	DIRECTIVE_START	;@0E4AE
 ; keyword's place in the table at 5800h.
 NAMED_SIZESTR:	call	DIRECTIVE_START	;@0E4D0
 	jne	L0E4F5	;@0E4D3
-	call	L00692	;@0E4D5
+	call	NAME_SYMBOL	;@0E4D5
 	mov	word ptr ds:[56BAh], dx	;@0E4D8
 	call	TEXT_ARGUMENT	;@0E4DC
 	jne	ERROR_TEXT_MACRO	;@0E4DF
@@ -17700,7 +17705,7 @@ NAMED_SUBSTR:	call	DIRECTIVE_START	;@0E567
 NAMED_SUBSTR_RET:	ret	;@0E601
 NAMED_INSTR:	db	0E8h, 0D2h, 12h	; call DIRECTIVE_START	;@0E602
 	jne	NAMED_SUBSTR_RET	;@0E605
-	call	L00692	;@0E607
+	call	NAME_SYMBOL	;@0E607
 	mov	word ptr ds:[56BAh], dx	;@0E60A
 	mov	word ptr ds:[5706h], 0	;@0E60E
 	call	TEXT_ARGUMENT	;@0E614
@@ -17778,9 +17783,9 @@ DIR_LABEL:	call	DIRECTIVE_START	;@0E6B0
 	jmp	END_OF_STATEMENT	;@0E6CA
 ; DIR_LABEL_SKIP: skip the rest of the line: a jump island placed after DIR_LABEL.
 DIR_LABEL_SKIP:	jmp	TOKENIZE_REST	;@0E6CD
-L0E6D0:	call	DIRECTIVE_START	;@0E6D0
+NAMED_LABEL:	call	DIRECTIVE_START	;@0E6D0
 	jne	DIR_LABEL_SKIP	;@0E6D3
-	call	L00692	;@0E6D5
+	call	NAME_SYMBOL	;@0E6D5
 ; LABEL_STATEMENT: name LABEL type: "Missing or illegal type specifier" without a type.
 LABEL_STATEMENT:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	jne	@@4	;@0E6DD
@@ -17840,9 +17845,9 @@ L0E74E:	test	word ptr ds:[5166h], 4000h	;@0E74E
 	call	ERROR_REPORT	;@0E75A
 	pop	dx	;@0E75D
 	jmp	short SEGMENT_ATTRIBUTES	;@0E75E
-L0E760:	call	DIRECTIVE_START	;@0E760
+NAMED_SEGMENT:	call	DIRECTIVE_START	;@0E760
 	jne	DIR_SEGMENT_SKIP	;@0E763
-	call	L00692	;@0E765
+	call	NAME_SYMBOL	;@0E765
 ; SEGMENT_STATEMENT, ENDS_STATEMENT: name SEGMENT attributes, and name ENDS.
 SEGMENT_STATEMENT:	test	byte ptr ds:[516Ah], 80h	;@0E768
 	jne	L0E74E	;@0E76D
@@ -17892,7 +17897,7 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 @@5:	sub	bx, cx	;@0E7F2
 @@6:	jcxz	@@7	;@0E7F4
 	call	L003D0	;@0E7F6
-	call	L00692	;@0E7F9
+	call	NAME_SYMBOL	;@0E7F9
 	mov	word ptr ds:[56E8h], dx	;@0E7FC
 	jmp	@@3	;@0E800
 @@7:	mov	word ptr ds:[56E8h], cx	;@0E802
@@ -18048,29 +18053,31 @@ DIR_ENDS:	db	0E8h, 5Ch, 0Fh	; call DIRECTIVE_START	;@0E978
 	add	si, 2	;@0E982
 	jmp	short CHECK_ENDS_MATCH	;@0E985
 @@1:	cmp	word ptr ds:[5194h], 0	;@0E987
-	je	L0E9AD	;@0E98C
-	jmp	short L0E9C4	;@0E98E
+	je	ENDS_CLOSE_SEGMENT	;@0E98C
+	jmp	short ENDS_CLOSE_STRUCTURE	;@0E98E
 ENDS_STATEMENT:	call	DIRECTIVE_START	;@0E990
 	jne	CHECK_ENDS_STRUCTURE_SKIP	;@0E993
-	call	L00692	;@0E995
+	call	NAME_SYMBOL	;@0E995
 ; CHECK_ENDS_MATCH, CHECK_ENDS_STRUCTURE: ENDS's name must be the open segment's (or
 ; structure's): else "Unmatched ENDS".
 CHECK_ENDS_MATCH:	cmp	word ptr ds:[5194h], 0	;@0E998
 	jne	CHECK_ENDS_STRUCTURE	;@0E99D
 	cmp	dx, word ptr ds:[5162h]	;@0E99F
-	je	L0E9AD	;@0E9A3
+	je	ENDS_CLOSE_SEGMENT	;@0E9A3
 	mov	cx, 902Eh	;@0E9A5
 	mov	di, dx	;@0E9A8
 	call	ERROR_REPORT	;@0E9AA
-L0E9AD:	call	CLOSE_SEGMENT	;@0E9AD
+; ENDS_CLOSE_SEGMENT, ENDS_CLOSE_STRUCTURE: ENDS's end: the segment closed, or the structure's
+; definition finished.
+ENDS_CLOSE_SEGMENT:	call	CLOSE_SEGMENT	;@0E9AD
 	call	UPDATE_SEGMENT_EQUATES	;@0E9B0
 	db	0E9h, 84h, 0Eh	; jmp END_OF_STATEMENT	;@0E9B3
 CHECK_ENDS_STRUCTURE:	cmp	dx, word ptr ds:[5194h]	;@0E9B6
-	je	L0E9C4	;@0E9BA
+	je	ENDS_CLOSE_STRUCTURE	;@0E9BA
 	mov	cx, 902Eh	;@0E9BC
 	mov	di, dx	;@0E9BF
 	call	ERROR_REPORT	;@0E9C1
-L0E9C4:	call	L0397B	;@0E9C4
+ENDS_CLOSE_STRUCTURE:	call	FINISH_STRUCTURE	;@0E9C4
 	db	0E9h, 70h, 0Eh	; jmp END_OF_STATEMENT	;@0E9C7
 ; CHECK_ENDS_STRUCTURE_SKIP: skip the rest of the line: a jump island placed after CHECK_ENDS_STRUCTURE.
 CHECK_ENDS_STRUCTURE_SKIP:	jmp	TOKENIZE_REST	;@0E9CA
@@ -18091,7 +18098,7 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0E9CD
 @@1:	jmp	TOKENIZE_REST	;@0E9F2
 	call	DIRECTIVE_START	;@0E9F5
 	jne	@@1	;@0E9F8
-@@2:	call	L00692	;@0E9FA
+@@2:	call	NAME_SYMBOL	;@0E9FA
 	push	dx	;@0E9FD
 	mov	es, dx	;@0E9FE
 	call	CHECK_RECORD_NAME	;@0EA00
@@ -18184,7 +18191,7 @@ NAMED_STRUC:	xor	al, al	;@0EAE5
 @@1:	mov	byte ptr ds:[56E6h], al	;@0EAEB
 	db	0E8h, 0E6h, 0Dh	; call DIRECTIVE_START	;@0EAEE
 	jne	DIR_STRUC_SKIP	;@0EAF1
-	call	L00692	;@0EAF3
+	call	NAME_SYMBOL	;@0EAF3
 	jmp	short OPEN_STRUCTURE	;@0EAF6
 ; DIR_STRUC: the STRUC directive.
 DIR_STRUC:	xor	al, al	;@0EAF8
@@ -18306,7 +18313,9 @@ PARSE_LIST:	mov	word ptr ds:[56C0h], bx	;@0EBF9
 	add	si, 2	;@0EC1C
 	jmp	@@1	;@0EC1F
 @@3:	ret	;@0EC21
-L0EC22:	mov	di, 26B8h	;@0EC22
+; PARSE_PROLOG_TYPE_TOKEN, PARSE_LANGUAGE_TOKEN: PARSE_PROLOG_TYPE and PARSE_LANGUAGE on the next
+; token.
+PARSE_PROLOG_TYPE_TOKEN:	mov	di, 26B8h	;@0EC22
 ; PARSE_PROLOG_TYPE, PARSE_LANGUAGE, PARSE_LANG_MODIFIERS: an optional prolog type (NORMAL,
 ; WINDOWS, ODDNEAR, ODDFAR: [56DEh]) and language (C, BASIC, FORTRAN, PASCAL, NOLANGUAGE,
 ; PROLOG: [56DDh]) before a name, then the routine DI for the rest.
@@ -18327,7 +18336,7 @@ PARSE_PROLOG_TYPE:	mov	al, byte ptr ds:[51A4h]	;@0EC25
 	add	si, 2	;@0EC46
 	xor	al, al	;@0EC49
 @@1:	ret	;@0EC4B
-L0EC4C:	mov	di, 26B8h	;@0EC4C
+PARSE_LANGUAGE_TOKEN:	mov	di, 26B8h	;@0EC4C
 PARSE_LANGUAGE:	mov	al, byte ptr ds:[516Bh]	;@0EC4F
 	and	al, 70h	;@0EC52
 	mov	byte ptr ds:[56DDh], al	;@0EC54
