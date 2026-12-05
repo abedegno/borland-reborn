@@ -73,7 +73,7 @@ DGROUP	group	DATA,BSS
 	extrn	FREE_BLOCK:near
 	extrn	ALLOC_BLOCK:near
 	extrn	HANDLE_ADDRESS:near
-	extrn	L11699:near
+	extrn	SOURCE_FILE_LINE:near
 	extrn	ERROR_REPORT_FAR:far
 	extrn	ERROR_SOURCE_LINE:near
 	extrn	FORMAT_ERROR:near
@@ -273,7 +273,7 @@ PRINT_ERROR:	test	word ptr ds:[38C4h], 2000h	;@122D6
 	mov	ax, word ptr es:[8]	;@122F8
 	mov	dx, word ptr es:[6]	;@122FC
 	push	cs	;@12301
-	call	L11699	;@12302
+	call	SOURCE_FILE_LINE	;@12302
 	pop	cx	;@12305
 	pop	di	;@12306
 	mov	bx, 4EE8h	;@12307

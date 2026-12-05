@@ -175,8 +175,8 @@ DGROUP	group	DATA,BSS
 	public	L1164A
 	public	L1168C
 	public	L11694
-	public	L11699
-	public	L116B9
+	public	SOURCE_FILE_LINE
+	public	SOURCE_CONTEXT_NAME
 	public	L11751
 	public	L11763
 	public	COMPARE_SOURCE_POSITIONS
@@ -864,7 +864,9 @@ L1168C:	mov	es, word ptr ds:[4EB6h]	;@1168C
 	retf	;@11693
 L11694:	mov	word ptr es:[16h], ax	;@11694
 	retf	;@11698
-L11699:	mov	es, dx	;@11699
+; SOURCE_FILE_LINE: CX = the line in the file the source context DX comes from (through the
+; macro expansions it is inside).
+SOURCE_FILE_LINE:	mov	es, dx	;@11699
 	mov	cx, dx	;@1169B
 	jcxz	@@1	;@1169D
 	test	byte ptr es:[3], 1	;@1169F
@@ -874,8 +876,10 @@ L11699:	mov	es, dx	;@11699
 @@2:	mov	ax, word ptr es:[18h]	;@116AD
 	dec	ax	;@116B1
 	mov	dx, word ptr es:[0Ch]	;@116B2
-	jmp	L11699	;@116B7
-L116B9:	mov	cx, dx	;@116B9
+	jmp	SOURCE_FILE_LINE	;@116B7
+; SOURCE_CONTEXT_NAME: the name of the source context DX (a file's or macro's), as an address
+; and length; "Command line" for none.
+SOURCE_CONTEXT_NAME:	mov	cx, dx	;@116B9
 	db	0E3h, 18h	; jcxz @@1	;@116BB
 	mov	es, cx	;@116BD
 	mov	ax, word ptr es:[0]	;@116BF
@@ -1877,7 +1881,7 @@ ERROR_SOURCE_LINE:	push	es	;@120E3
 	mov	dx, word ptr es:[6]	;@120E4
 	mov	ax, word ptr es:[8]	;@120E9
 	push	cs	;@120ED
-	call	L11699	;@120EE
+	call	SOURCE_FILE_LINE	;@120EE
 	and	dx, dx	;@120F1
 	je	@@3	;@120F3
 	push	cs	;@120F5
@@ -1921,10 +1925,10 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	mov	ax, word ptr es:[8]	;@12146
 	mov	dx, word ptr es:[6]	;@1214A
 	push	cs	;@1214F
-	call	L11699	;@12150
+	call	SOURCE_FILE_LINE	;@12150
 	push	ax	;@12153
 	push	cs	;@12154
-	call	L116B9	;@12155
+	call	SOURCE_CONTEXT_NAME	;@12155
 	pop	ax	;@12158
 	call	APPEND_SOURCE_PLACE	;@12159
 	pop	es	;@1215C
@@ -1933,7 +1937,7 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	mov	dx, word ptr es:[6]	;@12162
 	push	ax	;@12167
 	push	cs	;@12168
-	call	L116B9	;@12169
+	call	SOURCE_CONTEXT_NAME	;@12169
 	pop	ax	;@1216C
 	and	dl, dl	;@1216D
 	je	@@2	;@1216F
@@ -1965,7 +1969,7 @@ FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	push	es	;@121BC
 	mov	dx, word ptr es:[0Ah]	;@121BD
 	push	cs	;@121C2
-	call	L116B9	;@121C3
+	call	SOURCE_CONTEXT_NAME	;@121C3
 	mov	si, di	;@121C6
 	call	APPEND_ES_STRING	;@121C8
 	pop	es	;@121CB

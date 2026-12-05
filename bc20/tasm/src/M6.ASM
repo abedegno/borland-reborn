@@ -239,8 +239,8 @@ DGROUP	group	DATA,BSS
 	extrn	L11631:far
 	extrn	L1164A:far
 	extrn	L1168C:far
-	extrn	L11699:far
-	extrn	L116B9:far
+	extrn	SOURCE_FILE_LINE:far
+	extrn	SOURCE_CONTEXT_NAME:far
 	extrn	L11751:far
 	extrn	COMPARE_SOURCE_POSITIONS:far
 	extrn	ERRORS_INIT:far
@@ -671,7 +671,7 @@ L03747:	test	byte ptr ds:[38D7h], 3	;@03747
 	mov	dx, word ptr ds:[515Eh]	;@03766
 	mov	ax, word ptr ds:[5152h]	;@0376A
 	push	si	;@0376D
-	call	far ptr L11699	;@0376E
+	call	far ptr SOURCE_FILE_LINE	;@0376E
 	pop	si	;@03773
 	mov	dx, cx	;@03774
 	push	ax	;@03776
@@ -18899,9 +18899,9 @@ ASSEMBLE_LINE:	call	SET_SOURCE_LINE	;@0F37A
 	jmp	ERROR_REPORT	;@0F38A
 @@1:	ret	;@0F38D
 	db	9Ah	;@0F38E
-	dd	L11699
+	dd	SOURCE_FILE_LINE
 	db	9Ah
-	dd	L116B9
+	dd	SOURCE_CONTEXT_NAME
 	db	0C3h
 FREE_ALL_POOLS:	call	far ptr L1160D	;@0F399
 	jae	FREE_ALL_POOLS	;@0F39E
@@ -19090,13 +19090,13 @@ NEXT_LINE:	test	byte ptr ds:[38D7h], 10h	;@0F557
 	push	si	;@0F57F
 	mov	ax, word ptr ds:[5152h]	;@0F580
 	mov	dx, word ptr ds:[515Eh]	;@0F583
-	call	far ptr L11699	;@0F587
+	call	far ptr SOURCE_FILE_LINE	;@0F587
 	push	ax	;@0F58C
-	call	far ptr L116B9	;@0F58D
+	call	far ptr SOURCE_CONTEXT_NAME	;@0F58D
 	pop	ax	;@0F592
 	call	far ptr LIST_LOCATION_RETF	;@0F593
 	mov	dx, word ptr ds:[515Eh]	;@0F598
-	call	far ptr L116B9	;@0F59C
+	call	far ptr SOURCE_CONTEXT_NAME	;@0F59C
 	pop	bx	;@0F5A1
 	cmp	dl, 1	;@0F5A2
 	jne	@@4	;@0F5A5
@@ -19137,7 +19137,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@2:	test	word ptr ds:[5198h], 20h	;@0F616
 	jne	@@1	;@0F61C
 	mov	dx, word ptr ds:[515Eh]	;@0F61E
-	call	far ptr L116B9	;@0F622
+	call	far ptr SOURCE_CONTEXT_NAME	;@0F622
 	test	dl, 1	;@0F627
 	je	@@1	;@0F62A
 	call	far ptr UNLIST_LINE	;@0F62C

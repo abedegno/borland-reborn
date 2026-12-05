@@ -80,8 +80,8 @@ DGROUP	group	DATA,BSS
 	extrn	DOS_CLOSE:near
 	extrn	DOS_WRITE:near
 	extrn	L11694:near
-	extrn	L11699:near
-	extrn	L116B9:near
+	extrn	SOURCE_FILE_LINE:near
+	extrn	SOURCE_CONTEXT_NAME:near
 	extrn	L11763:near
 	extrn	REPORT_ERRORS:near
 	extrn	EXPAND_MESSAGE:far
@@ -2377,7 +2377,7 @@ L10FE3:	mov	ax, word ptr ds:[3980h]	;@10FE3
 	call	L11694	;@10FE7
 	mov	dx, es	;@10FEA
 	push	cs	;@10FEC
-	call	L116B9	;@10FED
+	call	SOURCE_CONTEXT_NAME	;@10FED
 	call	XREF_NAME_RECORD	;@10FF0
 	inc	word ptr ds:[3980h]	;@10FF3
 	retf	;@10FF7
@@ -2451,7 +2451,7 @@ L10FF8:	mov	ax, word ptr ds:[3992h]	;@10FF8
 	pop	ds	;@1108B
 	push	di	;@1108C
 	push	cs	;@1108D
-	call	L11699	;@1108E
+	call	SOURCE_FILE_LINE	;@1108E
 	pop	di	;@11091
 	xchg	ax, cx	;@11092
 	mov	es, word ptr ds:[3962h]	;@11093
