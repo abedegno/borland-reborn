@@ -6955,31 +6955,31 @@ EMIT_FWAIT:	call	CLEAR_EMITTED	;@07A67
 	mov	al, 9Bh	;@07A85
 	call	EMIT_BYTE	;@07A87
 	jmp	FLUSH_EMITTED	;@07A8A
-L07A8D:	call	START_ONE_OPERAND	;@07A8D
+FPU_TBYTE_OPERAND:	call	START_ONE_OPERAND	;@07A8D
 	call	WARN_NEEDS_BRACKETS	;@07A90
 	call	SIZE_TBYTE	;@07A93
 	call	ERROR_IMMEDIATE	;@07A96
 	call	EMIT_FPU_OPCODE	;@07A99
 	jmp	FLUSH_EMITTED	;@07A9C
-L07A9F:	call	START_ONE_OPERAND	;@07A9F
+FPU_MEMORY_OPERAND:	call	START_ONE_OPERAND	;@07A9F
 	call	WARN_NEEDS_BRACKETS	;@07AA2
 	call	ERROR_IMMEDIATE	;@07AA5
 	test	cl, 10h	;@07AA8
 	je	@@1	;@07AAB
-	call	L07CDB	;@07AAD
+	call	EMIT_FWAIT_IF	;@07AAD
 @@1:	call	EMIT_FPU_OPCODE	;@07AB0
 	jmp	FLUSH_EMITTED	;@07AB3
-L07AB6:	call	START_ONE_OPERAND	;@07AB6
+FPU_MEMORY_NOWAIT:	call	START_ONE_OPERAND	;@07AB6
 	call	WARN_NEEDS_BRACKETS	;@07AB9
 	call	ERROR_IMMEDIATE	;@07ABC
-	call	L07CCC	;@07ABF
+	call	ERROR_CANT_EMULATE	;@07ABF
 	call	EMIT_OPCODE_CH	;@07AC2
 	jmp	FLUSH_EMITTED	;@07AC5
 ; ENC_FNSTSW: the encoder of FNSTSW.
 ENC_FNSTSW:	call	START_ONE_OPERAND	;@07AC8
 	call	WARN_NEEDS_BRACKETS	;@07ACB
 	call	SIZE_WORD	;@07ACE
-	call	L07CCC	;@07AD1
+	call	ERROR_CANT_EMULATE	;@07AD1
 	test	word ptr ds:[5160h], 400h	;@07AD4
 	je	@@1	;@07ADA
 	mov	al, byte ptr es:[4]	;@07ADC
@@ -7030,29 +7030,35 @@ ENC_FSTSW:	call	START_ONE_OPERAND	;@07B09
 @@4:	call	ERROR_IMMEDIATE	;@07B5E
 	call	EMIT_FPU_OPCODE	;@07B61
 	jmp	FLUSH_EMITTED	;@07B64
-L07B67:	call	START_ONE_OPERAND	;@07B67
+FPU_WORD_OPERAND:	call	START_ONE_OPERAND	;@07B67
 	call	WARN_NEEDS_BRACKETS	;@07B6A
 	call	SIZE_WORD	;@07B6D
 	call	ERROR_IMMEDIATE	;@07B70
 	test	cl, 10h	;@07B73
 	je	@@1	;@07B76
-	call	L07CDB	;@07B78
+	call	EMIT_FWAIT_IF	;@07B78
 @@1:	call	EMIT_FPU_OPCODE	;@07B7B
 	jmp	FLUSH_EMITTED	;@07B7E
-L07B81:	call	START_ONE_OPERAND	;@07B81
+FPU_WORD_NOWAIT:	call	START_ONE_OPERAND	;@07B81
 	call	WARN_NEEDS_BRACKETS	;@07B84
 	call	SIZE_WORD	;@07B87
 	call	ERROR_IMMEDIATE	;@07B8A
-	call	L07CCC	;@07B8D
+	call	ERROR_CANT_EMULATE	;@07B8D
 	call	EMIT_OPCODE_CH	;@07B90
 	jmp	FLUSH_EMITTED	;@07B93
-L07B96:	call	START_ONE_OPERAND	;@07B96
+; FPU_REAL_OPERAND, FPU_LOAD_STORE_REAL, FPU_INTEGER_LOAD_STORE, FPU_INTEGER_OPERAND,
+; FPU_TBYTE_OPERAND, FPU_WORD_OPERAND, FPU_WORD_NOWAIT, FPU_MEMORY_OPERAND, FPU_MEMORY_NOWAIT: the
+; coprocessor encoders' operand forms: a doubleword or quadword real; a real or ten bytes (FLD,
+; FSTP; ten bytes use opcode DBh); an integer of a word to a quadword (FILD, FISTP); a word or
+; doubleword integer; ten bytes (FBLD, FBSTP); a word (control/status word), with or without the
+; wait; a memory block (environment, state), with or without the wait.
+FPU_REAL_OPERAND:	call	START_ONE_OPERAND	;@07B96
 	call	WARN_NEEDS_BRACKETS	;@07B99
 	call	NEED_REAL_SIZE	;@07B9C
 	call	ERROR_IMMEDIATE	;@07B9F
 	call	EMIT_FPU_SIZED	;@07BA2
 	jmp	FLUSH_EMITTED	;@07BA5
-L07BA8:	call	START_ONE_OPERAND	;@07BA8
+FPU_LOAD_STORE_REAL:	call	START_ONE_OPERAND	;@07BA8
 	call	WARN_NEEDS_BRACKETS	;@07BAB
 	call	NEED_REAL_OR_TBYTE	;@07BAE
 	call	ERROR_IMMEDIATE	;@07BB1
@@ -7065,7 +7071,7 @@ L07BA8:	call	START_ONE_OPERAND	;@07BA8
 	mov	ch, 0D9h	;@07BC6
 	call	EMIT_FPU_SIZED	;@07BC8
 	jmp	FLUSH_EMITTED	;@07BCB
-L07BCE:	call	START_ONE_OPERAND	;@07BCE
+FPU_INTEGER_LOAD_STORE:	call	START_ONE_OPERAND	;@07BCE
 	call	WARN_NEEDS_BRACKETS	;@07BD1
 	call	NEED_INTEGER_SIZE	;@07BD4
 	call	ERROR_IMMEDIATE	;@07BD7
@@ -7078,13 +7084,15 @@ L07BCE:	call	START_ONE_OPERAND	;@07BCE
 	mov	ch, 0DBh	;@07BEC
 	call	EMIT_FPU_SIZED	;@07BEE
 	jmp	FLUSH_EMITTED	;@07BF1
-L07BF4:	call	START_ONE_OPERAND	;@07BF4
+FPU_INTEGER_OPERAND:	call	START_ONE_OPERAND	;@07BF4
 	call	WARN_NEEDS_BRACKETS	;@07BF7
 	call	NEED_WORD_OR_DWORD	;@07BFA
 	call	ERROR_IMMEDIATE	;@07BFD
 	call	EMIT_FPU_SIZED	;@07C00
 	jmp	FLUSH_EMITTED	;@07C03
-L07C06:	call	CLEAR_EMITTED	;@07C06
+; FPU_NO_OPERANDS_BODY: a coprocessor instruction without operands: its FWAIT or emulator fixup,
+; then its two opcode bytes.
+FPU_NO_OPERANDS_BODY:	call	CLEAR_EMITTED	;@07C06
 	test	word ptr ds:[5160h], 40h	;@07C09
 	je	@@1	;@07C0F
 	mov	di, 5650h	;@07C11
@@ -7101,7 +7109,8 @@ L07C06:	call	CLEAR_EMITTED	;@07C06
 	mov	al, cl	;@07C30
 	call	EMIT_BYTE	;@07C32
 	jmp	FLUSH_EMITTED	;@07C35
-L07C38:	call	CLEAR_EMITTED	;@07C38
+; EMIT_CH_CL: the opcode bytes CH, CL on a line of their own.
+EMIT_CH_CL:	call	CLEAR_EMITTED	;@07C38
 	mov	al, ch	;@07C3B
 	call	EMIT_BYTE	;@07C3D
 	mov	al, cl	;@07C40
@@ -7149,12 +7158,14 @@ L07C83:	mov	es, word ptr ds:[55D2h]	;@07C83
 @@2:	mov	ax, 22h	;@07CC3
 	call	ERROR_REPORT_AX	;@07CC6
 	jmp	FLUSH_EMITTED	;@07CC9
-L07CCC:	test	word ptr ds:[5160h], 40h	;@07CCC
+; ERROR_CANT_EMULATE: under /e, "Can't emulate 8087 instruction".
+ERROR_CANT_EMULATE:	test	word ptr ds:[5160h], 40h	;@07CCC
 	jne	@@1	;@07CD2
 	ret	;@07CD4
 @@1:	mov	ax, 55h	;@07CD5
 	jmp	ERROR_REPORT_AX	;@07CD8
-L07CDB:	test	word ptr ds:[5160h], 400h	;@07CDB
+; EMIT_FWAIT_IF: an FWAIT before the instruction when the processor needs one (not under /e).
+EMIT_FWAIT_IF:	test	word ptr ds:[5160h], 400h	;@07CDB
 	je	@@1	;@07CE1
 	test	word ptr ds:[5160h], 40h	;@07CE3
 	jne	@@1	;@07CE9
@@ -7283,7 +7294,9 @@ ENC_JMP:	call	START_ONE_OPERAND	;@07DDD
 @@5:	mov	cl, 0EBh	;@07E31
 	call	EMIT_SHORT_JUMP	;@07E33
 	jmp	FLUSH_EMITTED	;@07E36
-L07E39:	call	START_ONE_OPERAND	;@07E39
+; ENC_CALL_INDIRECT: an indirect CALL through a register or memory (a word, doubleword or six
+; bytes).
+ENC_CALL_INDIRECT:	call	START_ONE_OPERAND	;@07E39
 	test	byte ptr es:[4], 80h	;@07E3C
 	jne	@@1	;@07E42
 	call	L09048	;@07E44
@@ -7400,7 +7413,8 @@ ENC_STRING_LOAD_BODY:	call	START_ONE_OPERAND	;@07F6D
 	call	EMIT_OPERAND_SIZE	;@07F79
 	call	L08E78	;@07F7C
 	jmp	FLUSH_EMITTED	;@07F7F
-L07F82:	call	START_ONE_OPERAND	;@07F82
+; ENC_XLAT_OPERAND: XLAT with a byte memory operand (D7h, its segment override kept).
+ENC_XLAT_OPERAND:	call	START_ONE_OPERAND	;@07F82
 	call	WARN_NEEDS_BRACKETS	;@07F85
 	call	SIZE_BYTE	;@07F88
 	call	ERROR_IMMEDIATE	;@07F8B
@@ -13269,7 +13283,7 @@ ENC_FPU_BCD:	mov	byte ptr ds:[56B8h], al	;@0BCA5
 	call	NEED_OPERAND	;@0BCB5
 	mov	cl, byte ptr ds:[56B8h]	;@0BCB8
 	mov	ch, 0DFh	;@0BCBC
-	call	L07A8D	;@0BCBE
+	call	FPU_TBYTE_OPERAND	;@0BCBE
 	jmp	END_OF_STATEMENT	;@0BCC1
 ; ENC_FPU_BCD_SKIP: skip the rest of the line: a jump island placed after ENC_FPU_BCD.
 ENC_FPU_BCD_SKIP:	jmp	TOKENIZE_REST	;@0BCC4
@@ -13298,7 +13312,7 @@ ENC_FPU_LOAD_STORE:	mov	word ptr ds:[56B8h], ax	;@0BCE5
 	call	PARSE_OPERAND	;@0BCFA
 	jne	@@3	;@0BCFD
 	mov	cx, word ptr ds:[56B8h]	;@0BCFF
-	call	L07BA8	;@0BD03
+	call	FPU_LOAD_STORE_REAL	;@0BD03
 	jmp	END_OF_STATEMENT	;@0BD06
 @@1:	mov	ch, 0D9h	;@0BD09
 	mov	cl, byte ptr ds:[56B9h]	;@0BD0B
@@ -13313,7 +13327,7 @@ ENC_FPU_LOAD_STORE:	mov	word ptr ds:[56B8h], ax	;@0BCE5
 	je	@@4	;@0BD24
 	or	ch, 4	;@0BD26
 @@4:	or	cl, 0C1h	;@0BD29
-	call	L07C06	;@0BD2C
+	call	FPU_NO_OPERANDS_BODY	;@0BD2C
 	jmp	END_OF_STATEMENT	;@0BD2F
 ; INS_FILD: the FILD instruction.
 INS_FILD:	mov	ax, 28h	;@0BD32
@@ -13328,7 +13342,7 @@ ENC_FPU_INT_LOAD_STORE:	mov	word ptr ds:[56B8h], ax	;@0BD3A
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0BD48
 	call	NEED_OPERAND	;@0BD4A
 	mov	cx, word ptr ds:[56B8h]	;@0BD4D
-	call	L07BCE	;@0BD51
+	call	FPU_INTEGER_LOAD_STORE	;@0BD51
 	jmp	END_OF_STATEMENT	;@0BD54
 ; ENC_FPU_INT_LOAD_STORE_SKIP: skip the rest of the line: a jump island placed after ENC_FPU_INT_LOAD_STORE.
 ENC_FPU_INT_LOAD_STORE_SKIP:	jmp	TOKENIZE_REST	;@0BD57
@@ -13354,7 +13368,7 @@ ENC_FPU_ENVIRONMENT:	mov	word ptr ds:[56B8h], ax	;@0BD6F
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0BD7D
 	call	NEED_OPERAND	;@0BD7F
 	mov	cx, word ptr ds:[56B8h]	;@0BD82
-	call	L07A9F	;@0BD86
+	call	FPU_MEMORY_OPERAND	;@0BD86
 	jmp	END_OF_STATEMENT	;@0BD89
 ; INS_FNSAVE: the FNSAVE instruction.
 INS_FNSAVE:	mov	ax, 0DD30h	;@0BD8C
@@ -13370,7 +13384,7 @@ ENC_FPU_ENVIRONMENT_NW:	mov	word ptr ds:[56B8h], ax	;@0BD94
 	je	ENC_FPU_INT_LOAD_STORE_TO_ERROR_PROCESSOR	;@0BDA2
 	call	NEED_OPERAND	;@0BDA4
 	mov	cx, word ptr ds:[56B8h]	;@0BDA7
-	call	L07AB6	;@0BDAB
+	call	FPU_MEMORY_NOWAIT	;@0BDAB
 	jmp	END_OF_STATEMENT	;@0BDAE
 ; INS_FSTSW: the FSTSW instruction.
 INS_FSTSW:	call	EMIT_PENDING_PROLOG	;@0BDB1
@@ -13394,7 +13408,7 @@ ENC_FPU_CONTROL_WORD:	mov	word ptr ds:[56B8h], ax	;@0BDD2
 	je	INS_FNSTCW_TO_ERROR_PROCESSOR	;@0BDE0
 	call	NEED_OPERAND	;@0BDE2
 	mov	cx, word ptr ds:[56B8h]	;@0BDE5
-	call	L07B67	;@0BDE9
+	call	FPU_WORD_OPERAND	;@0BDE9
 	jmp	END_OF_STATEMENT	;@0BDEC
 ; INS_FNSTSW: the FNSTSW instruction.
 INS_FNSTSW:	call	EMIT_PENDING_PROLOG	;@0BDEF
@@ -13414,7 +13428,7 @@ INS_FNSTCW:	mov	ax, 0D938h	;@0BE08
 	je	INS_FNSTCW_TO_ERROR_PROCESSOR	;@0BE19
 	call	NEED_OPERAND	;@0BE1B
 	mov	cx, word ptr ds:[56B8h]	;@0BE1E
-	call	L07B81	;@0BE22
+	call	FPU_WORD_NOWAIT	;@0BE22
 	jmp	END_OF_STATEMENT	;@0BE25
 ; INS_FNSTCW_SKIP: skip the rest of the line: a jump island placed after INS_FNSTCW.
 INS_FNSTCW_SKIP:	jmp	TOKENIZE_REST	;@0BE28
@@ -13514,7 +13528,7 @@ ENC_FPU_NO_OPERANDS:	mov	word ptr ds:[56B8h], ax	;@0BEBA
 ; ENC_FSETPM: the encoder of the 287 instruction: FSETPM.
 ENC_FSETPM:	je	INS_FSETPM_TO_ERROR_PROCESSOR	;@0BEC8
 	mov	cx, word ptr ds:[56B8h]	;@0BECA
-	call	L07C06	;@0BECE
+	call	FPU_NO_OPERANDS_BODY	;@0BECE
 	jmp	END_OF_STATEMENT	;@0BED1
 ; INS_FPREM1: the FPREM1 instruction.
 INS_FPREM1:	mov	ax, 0D9F5h	;@0BED4
@@ -13566,7 +13580,7 @@ ENC_FPU_NO_WAIT:	mov	word ptr ds:[56B8h], ax	;@0BF26
 	test	word ptr ds:[5160h], 100h	;@0BF2E
 	je	INS_FSETPM_TO_ERROR_PROCESSOR	;@0BF34
 	mov	cx, word ptr ds:[56B8h]	;@0BF36
-	call	L07C38	;@0BF3A
+	call	EMIT_CH_CL	;@0BF3A
 	jmp	END_OF_STATEMENT	;@0BF3D
 ; INS_FADDP: the FADDP instruction.
 INS_FADDP:	mov	al, 0	;@0BF40
@@ -13616,7 +13630,7 @@ ENC_FPU_POP:	mov	byte ptr ds:[56B8h], al	;@0BF5A
 @@3:	mov	ch, 0DEh	;@0BF95
 	mov	cl, byte ptr ds:[56B8h]	;@0BF97
 	or	cl, 0C1h	;@0BF9B
-	call	L07C06	;@0BF9E
+	call	FPU_NO_OPERANDS_BODY	;@0BF9E
 	jmp	END_OF_STATEMENT	;@0BFA1
 ; INS_FUCOM: the FUCOM instruction.
 INS_FUCOM:	mov	ax, 0DD20h	;@0BFA4
@@ -13646,7 +13660,7 @@ ENC_FPU_UNORDERED_BODY:	je	ENC_FPU_UNORDERED_BODY_TO_ERROR_PROCESSOR	;@0BFD2
 	je	@@1	;@0BFD7
 	mov	cx, word ptr ds:[56B8h]	;@0BFD9
 	or	cl, 0C1h	;@0BFDD
-	call	L07C06	;@0BFE0
+	call	FPU_NO_OPERANDS_BODY	;@0BFE0
 	jmp	END_OF_STATEMENT	;@0BFE3
 @@1:	mov	cx, word ptr ds:[56B8h]	;@0BFE6
 	call	L07C48	;@0BFEA
@@ -13690,7 +13704,7 @@ ENC_FPU_INTEGER:	mov	word ptr ds:[56B8h], ax	;@0C021
 	je	ENC_FPU_UNORDERED_BODY_TO_ERROR_PROCESSOR	;@0C02F
 L0C031:	db	0E8h, 0D8h, 38h	; call NEED_OPERAND	;@0C031
 	mov	cx, word ptr ds:[56B8h]	;@0C034
-	call	L07BF4	;@0C038
+	call	FPU_INTEGER_OPERAND	;@0C038
 	db	0E9h, 0FCh, 37h	; jmp END_OF_STATEMENT	;@0C03B
 ; INS_FADD: the FADD instruction.
 INS_FADD:	mov	ax, 0	;@0C03E
@@ -13722,7 +13736,7 @@ FPU_STACK_FORM:	mov	word ptr ds:[56B8h], ax	;@0C05C
 	jne	@@4	;@0C074
 	mov	ch, 0D8h	;@0C076
 	mov	cl, byte ptr ds:[56B9h]	;@0C078
-	call	L07B96	;@0C07C
+	call	FPU_REAL_OPERAND	;@0C07C
 	jmp	END_OF_STATEMENT	;@0C07F
 @@1:	call	NEXT_TOKEN	;@0C082
 	jne	@@3	;@0C085
@@ -13752,7 +13766,7 @@ FPU_STACK_FORM:	mov	word ptr ds:[56B8h], ax	;@0C05C
 @@4:	mov	ch, 0DEh	;@0C0BD
 	mov	cl, byte ptr ds:[56B8h]	;@0C0BF
 	or	cl, 0C1h	;@0C0C3
-	call	L07C06	;@0C0C6
+	call	FPU_NO_OPERANDS_BODY	;@0C0C6
 	jmp	END_OF_STATEMENT	;@0C0C9
 ; INS_FST: the FST instruction.
 INS_FST:	mov	ax, 0D910h	;@0C0CC
@@ -13772,7 +13786,7 @@ ENC_FPU_COMPARE_STORE:	mov	word ptr ds:[56B8h], ax	;@0C0D9
 	call	PARSE_OPERAND	;@0C0EE
 	jne	@@3	;@0C0F1
 	mov	cx, word ptr ds:[56B8h]	;@0C0F3
-	call	L07B96	;@0C0F7
+	call	FPU_REAL_OPERAND	;@0C0F7
 	jmp	END_OF_STATEMENT	;@0C0FA
 @@1:	mov	cx, word ptr ds:[56B8h]	;@0C0FD
 	test	ch, 1	;@0C101
@@ -13785,7 +13799,7 @@ ENC_FPU_COMPARE_STORE:	mov	word ptr ds:[56B8h], ax	;@0C0D9
 	je	@@4	;@0C116
 	or	ch, 4	;@0C118
 @@4:	or	cl, 0C1h	;@0C11B
-	call	L07C06	;@0C11E
+	call	FPU_NO_OPERANDS_BODY	;@0C11E
 	jmp	END_OF_STATEMENT	;@0C121
 ; ENC_FPU_COMPARE_STORE_SKIP: skip the rest of the line: a jump island placed after ENC_FPU_COMPARE_STORE.
 ENC_FPU_COMPARE_STORE_SKIP:	jmp	TOKENIZE_REST	;@0C124
@@ -14044,7 +14058,7 @@ INS_XLAT:	call	EMIT_PENDING_PROLOG	;@0C319
 	mov	cl, 0D7h	;@0C323
 	call	EMIT_OPCODE_CL	;@0C325
 	jmp	END_OF_STATEMENT	;@0C328
-@@1:	call	L07F82	;@0C32B
+@@1:	call	ENC_XLAT_OPERAND	;@0C32B
 	jmp	END_OF_STATEMENT	;@0C32E
 ; INS_MOVS: the MOVS instruction.
 INS_MOVS:	call	EMIT_PENDING_PROLOG	;@0C331
@@ -16224,7 +16238,7 @@ INS_CALL:	db	0E8h, 9, 21h	; call EMIT_PENDING_PROLOG	;@0D759
 	mov	word ptr ds:[56C8h], si	;@0D767
 	call	NEXT_TOKEN	;@0D76B
 	je	@@4	;@0D76E
-@@1:	call	L07E39	;@0D770
+@@1:	call	ENC_CALL_INDIRECT	;@0D770
 	db	0E9h, 0C4h, 20h	; jmp END_OF_STATEMENT	;@0D773
 @@2:	mov	cx, 0Dh	;@0D776
 	call	ERROR_REPORT	;@0D779
