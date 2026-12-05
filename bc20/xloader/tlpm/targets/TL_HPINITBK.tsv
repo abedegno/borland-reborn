@@ -1,0 +1,2 @@
+# segment TL_HPINITBK base 0xE136 size 0x160
+INIT_BANK	INIT_BANK	0x0	0x160

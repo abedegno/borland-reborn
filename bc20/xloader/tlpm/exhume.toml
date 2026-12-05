@@ -1,0 +1,25 @@
+[project]
+name = "Borland C++ 2.0 TLINKX.OVY protected-mode C (borland-reborn)"
+root = "."
+src = "src"
+include = "src/include"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build"
+queue = "queue"
+
+[binary]
+# Targets' bases are file offsets in TLINKX.OVY (image address + 0244h, the YO header and
+# descriptor table).
+exe = "toolchain/BC20/BIN/TLINKX.OVY"
+
+[toolchain]
+profile = "borland-bc20"
+home = "toolchain/BC20"
+stage = ["toolchain/BC20/BIN", "toolchain/BC20/INCLUDE"]
+c_opts = "-mm -G -O -Z -p"
+asm_opts = "/ml"
+dos = "dosbox-x"
+sessions = 4

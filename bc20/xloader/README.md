@@ -16,6 +16,7 @@ images with Borland's tools and our own YO writer.
 | Source | `main` is C again, one file for both programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`). The rest is the generated first draft, four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/) with comments on each routine; each line carries its image address (`;@nnnnn`) and code the generator did not reach is still bytes. |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, with our YO writer |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
+| TLINKX.OVY's heap | 51 C files matched byte for byte in [tlpm/](tlpm/), not yet linked into the build |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
 
 ## Building
