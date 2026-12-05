@@ -15406,13 +15406,13 @@ DIR_P387:	mov	ax, 0D00h	;@0CF99
 ; DIR_WARN: the WARN directive.
 DIR_WARN:	call	DIRECTIVE_START	;@0CFA2
 	jne	L0CF58	;@0CFA5
-	call	L0EB9C	;@0CFA7
+	call	WARNING_CLASS	;@0CFA7
 	or	word ptr ds:[5166h], ax	;@0CFAA
 	jmp	END_OF_STATEMENT	;@0CFAE
 ; DIR_NOWARN: the NOWARN directive.
 DIR_NOWARN:	call	DIRECTIVE_START	;@0CFB1
 	jne	L0CF58	;@0CFB4
-	call	L0EB9C	;@0CFB6
+	call	WARNING_CLASS	;@0CFB6
 	not	ax	;@0CFB9
 	and	word ptr ds:[5166h], ax	;@0CFBB
 	jmp	END_OF_STATEMENT	;@0CFBF
@@ -16414,7 +16414,7 @@ L0D892:	push	es	;@0D892
 ; DIR_LOCAL: the LOCAL directive.
 DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call DIRECTIVE_START	;@0D8B6
 	jne	@@2	;@0D8B9
-	db	0E8h, 0F3h, 16h	; call L0EFB1	;@0D8BB
+	db	0E8h, 0F3h, 16h	; call NOTE_FRAME_NEEDED	;@0D8BB
 	call	L0D991	;@0D8BE
 	test	byte ptr ds:[51A3h], 80h	;@0D8C1
 	je	@@1	;@0D8C6
@@ -16465,7 +16465,7 @@ DIR_LOCAL:	db	0E8h, 1Eh, 20h	; call DIRECTIVE_START	;@0D8B6
 @@7:	mov	cx, 5Ah	;@0D950
 	call	ERROR_REPORT	;@0D953
 	db	0E9h, 0E1h, 1Eh	; jmp END_OF_STATEMENT	;@0D956
-L0D959:	call	L0ECF6	;@0D959
+L0D959:	call	ITEM_SIZE	;@0D959
 	jne	DIR_LOCAL_RET	;@0D95C
 	cmp	word ptr ds:[56CAh], 0	;@0D95E
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D963
@@ -16476,12 +16476,12 @@ L0D96D:	xor	al, al	;@0D96D
 DIR_LOCAL_RET:	ret	;@0D96F
 ; DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2: go on at ERROR_FORWARD_REF_2: a jump island placed after DIR_LOCAL_RET.
 DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2:	jmp	ERROR_FORWARD_REF_2	;@0D970
-L0D973:	call	L0ECF6	;@0D973
+L0D973:	call	ITEM_SIZE	;@0D973
 	jne	DIR_LOCAL_RET	;@0D976
 	cmp	word ptr ds:[56CAh], 0	;@0D978
 	jne	L0D96D	;@0D97D
 	jmp	L0DAD5	;@0D97F
-L0D982:	call	L0ECF6	;@0D982
+L0D982:	call	ITEM_SIZE	;@0D982
 	jne	DIR_LOCAL_RET	;@0D985
 	cmp	word ptr ds:[56CAh], 0	;@0D987
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D98C
@@ -16497,7 +16497,7 @@ L0D991:	xor	ax, ax	;@0D991
 DIR_ARG:	db	0E8h, 33h, 1Fh	; call DIRECTIVE_START	;@0D9A1
 	jne	DIR_ARG_SKIP	;@0D9A4
 ; ARG_LIST: ARG's and LOCAL's items: each name, its type and count, placed on the frame.
-ARG_LIST:	db	0E8h, 8, 16h	; call L0EFB1	;@0D9A6
+ARG_LIST:	db	0E8h, 8, 16h	; call NOTE_FRAME_NEEDED	;@0D9A6
 	mov	dx, 2	;@0D9A9
 	mov	ax, word ptr ds:[5162h]	;@0D9AC
 	and	ax, ax	;@0D9AF
@@ -16581,7 +16581,7 @@ L0DA8C:	db	0E9h, 0ABh, 1Dh	; jmp END_OF_STATEMENT	;@0DA8C
 ERROR_ARG_SIZE:	mov	cx, 5Ah	;@0DA8F
 	call	ERROR_REPORT	;@0DA92
 	db	0E9h, 0A2h, 1Dh	; jmp END_OF_STATEMENT	;@0DA95
-L0DA98:	call	L0ECF6	;@0DA98
+L0DA98:	call	ITEM_SIZE	;@0DA98
 	jne	ERROR_ARG_SIZE_RET	;@0DA9B
 	cmp	word ptr ds:[56CAh], 0	;@0DA9D
 	jne	ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2	;@0DAA2
@@ -16589,22 +16589,22 @@ L0DA98:	call	L0ECF6	;@0DA98
 	adc	word ptr ds:[56E4h], cx	;@0DAA8
 	xor	al, al	;@0DAAC
 	ret	;@0DAAE
-L0DAAF:	call	L0ECF6	;@0DAAF
+L0DAAF:	call	ITEM_SIZE	;@0DAAF
 	jne	ERROR_ARG_SIZE_RET	;@0DAB2
 	cmp	word ptr ds:[56CAh], 0	;@0DAB4
 	jne	L0DAE4	;@0DAB9
 L0DABB:	sub	word ptr ds:[56E2h], bx	;@0DABB
 	sbb	word ptr ds:[56E4h], cx	;@0DABF
-	call	L0ED2E	;@0DAC3
+	call	DEFINE_FRAME_ITEM	;@0DAC3
 	xor	al, al	;@0DAC6
 	ret	;@0DAC8
-L0DAC9:	call	L0ECF6	;@0DAC9
+L0DAC9:	call	ITEM_SIZE	;@0DAC9
 	jne	ERROR_ARG_SIZE_RET	;@0DACC
 	cmp	word ptr ds:[56CAh], 0	;@0DACE
 	jne	ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2	;@0DAD3
 L0DAD5:	push	bx	;@0DAD5
 	push	cx	;@0DAD6
-	call	L0ED2E	;@0DAD7
+	call	DEFINE_FRAME_ITEM	;@0DAD7
 	pop	cx	;@0DADA
 	pop	bx	;@0DADB
 	add	word ptr ds:[56E2h], bx	;@0DADC
@@ -16617,7 +16617,7 @@ ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2:	jmp	ERROR_FORWARD_REF_2	;@0DAE7
 ; DIR_USES: the USES directive.
 DIR_USES:	call	DIRECTIVE_START	;@0DAEA
 	jne	@@3	;@0DAED
-	call	L0EFB1	;@0DAEF
+	call	NOTE_FRAME_NEEDED	;@0DAEF
 	test	byte ptr ds:[51A3h], 10h	;@0DAF2
 	jne	@@1	;@0DAF7
 	mov	cx, 8085h	;@0DAF9
@@ -16789,7 +16789,7 @@ DIR_PUBLIC:	db	0E8h, 0D4h, 1Bh	; call DIRECTIVE_START	;@0DD00
 	call	PARSE_LIST	;@0DD0B
 	db	0E9h, 29h, 1Bh	; jmp END_OF_STATEMENT	;@0DD0E
 @@1:	jmp	TOKENIZE_REST	;@0DD11
-L0DD14:	call	L0EC83	;@0DD14
+L0DD14:	call	PARSE_LANG_MODIFIERS	;@0DD14
 	jne	@@1	;@0DD17
 	mov	ax, word ptr ds:[56C8h]	;@0DD19
 	mov	dx, word ptr ds:[56C6h]	;@0DD1C
@@ -16804,7 +16804,7 @@ DIR_PUBLICDLL:	db	0E8h, 0AEh, 1Bh	; call DIRECTIVE_START	;@0DD26
 	call	PARSE_LIST	;@0DD31
 	db	0E9h, 3, 1Bh	; jmp END_OF_STATEMENT	;@0DD34
 @@1:	jmp	TOKENIZE_REST	;@0DD37
-L0DD3A:	call	L0EC83	;@0DD3A
+L0DD3A:	call	PARSE_LANG_MODIFIERS	;@0DD3A
 	jne	@@1	;@0DD3D
 	mov	ax, word ptr ds:[56C8h]	;@0DD3F
 	mov	dx, word ptr ds:[56C6h]	;@0DD42
@@ -17191,7 +17191,7 @@ DIR_END:	db	0E8h, 0E6h, 17h	; call DIRECTIVE_START	;@0E0EE
 DIR_PROC:	call	DIRECTIVE_START	;@0E117
 	jne	@@3	;@0E11A
 	call	RESTART_STATEMENT	;@0E11C
-	call	L0EC83	;@0E11F
+	call	PARSE_LANG_MODIFIERS	;@0E11F
 	jne	@@2	;@0E122
 	call	L0A8B8	;@0E124
 	je	@@1	;@0E127
@@ -17288,7 +17288,7 @@ PROC_BODY:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 PROC_BODY_ERROR:	mov	cx, 49h	;@0E222
 	jmp	ERROR_REPORT	;@0E225
 ; USES_LIST: the registers of a USES list (which need a language to take effect).
-USES_LIST:	call	L0EFB1	;@0E228
+USES_LIST:	call	NOTE_FRAME_NEEDED	;@0E228
 	add	si, 2	;@0E22B
 	test	byte ptr ds:[51A3h], 10h	;@0E22E
 	jne	@@1	;@0E233
@@ -17305,7 +17305,7 @@ L0E24B:	add	si, 2	;@0E24B
 USES_LIST_TO_ARG_LIST:	jmp	ARG_LIST	;@0E24E
 L0E251:	test	byte ptr ds:[51A3h], 7	;@0E251
 	je	USES_LIST_DONE	;@0E256
-	call	L0EFB1	;@0E258
+	call	NOTE_FRAME_NEEDED	;@0E258
 ; USES_LIST_DONE: end the statement: a jump island placed after USES_LIST.
 USES_LIST_DONE:	jmp	END_OF_STATEMENT	;@0E25B
 ; DIR_ENDP: the ENDP directive.
@@ -18211,7 +18211,9 @@ PARSE_COUNT:	call	PARSE_OPERAND	;@0EB8B
 	call	ERROR_REPORT	;@0EB93
 	call	NEW_OPERAND	;@0EB96
 @@1:	jmp	OPERAND_COUNT	;@0EB99
-L0EB9C:	call	NEXT_TOKEN	;@0EB9C
+; WARNING_CLASS: a warning class name after /w or WARN (BRK, PRO, ICG, ...: AX its bit), "Illegal
+; warning ID" for another.
+WARNING_CLASS:	call	NEXT_TOKEN	;@0EB9C
 	jne	@@1	;@0EB9F
 	add	si, 2	;@0EBA1
 	mov	cx, ss	;@0EBA4
@@ -18265,7 +18267,10 @@ PARSE_LIST:	mov	word ptr ds:[56C0h], bx	;@0EBF9
 	jmp	@@1	;@0EC1F
 @@3:	ret	;@0EC21
 L0EC22:	mov	di, 26B8h	;@0EC22
-L0EC25:	mov	al, byte ptr ds:[51A4h]	;@0EC25
+; PARSE_PROLOG_TYPE, PARSE_LANGUAGE, PARSE_LANG_MODIFIERS: an optional prolog type (NORMAL,
+; WINDOWS, ODDNEAR, ODDFAR: [56DEh]) and language (C, BASIC, FORTRAN, PASCAL, NOLANGUAGE,
+; PROLOG: [56DDh]) before a name, then the routine DI for the rest.
+PARSE_PROLOG_TYPE:	mov	al, byte ptr ds:[51A4h]	;@0EC25
 	mov	byte ptr ds:[56DEh], al	;@0EC28
 	call	di	;@0EC2B
 	db	75h, 1Ch	; jne @@1	;@0EC2D
@@ -18283,7 +18288,7 @@ L0EC25:	mov	al, byte ptr ds:[51A4h]	;@0EC25
 	xor	al, al	;@0EC49
 @@1:	ret	;@0EC4B
 L0EC4C:	mov	di, 26B8h	;@0EC4C
-L0EC4F:	mov	al, byte ptr ds:[516Bh]	;@0EC4F
+PARSE_LANGUAGE:	mov	al, byte ptr ds:[516Bh]	;@0EC4F
 	and	al, 70h	;@0EC52
 	mov	byte ptr ds:[56DDh], al	;@0EC54
 	call	di	;@0EC57
@@ -18304,19 +18309,19 @@ L0EC4F:	mov	al, byte ptr ds:[516Bh]	;@0EC4F
 	add	si, 2	;@0EC7D
 	xor	al, al	;@0EC80
 @@1:	ret	;@0EC82
-L0EC83:	push	si	;@0EC83
+PARSE_LANG_MODIFIERS:	push	si	;@0EC83
 	mov	di, 1D7Fh	;@0EC84
 	call	TOKEN_POSITION	;@0EC87
 	push	cx	;@0EC8A
 	push	di	;@0EC8B
-	call	L0EC25	;@0EC8C
+	call	PARSE_PROLOG_TYPE	;@0EC8C
 	pop	di	;@0EC8F
 	pop	cx	;@0EC90
 	jne	@@1	;@0EC91
 	call	TOKEN_POSITION	;@0EC93
 @@1:	push	cx	;@0EC96
 	push	di	;@0EC97
-	call	L0EC4F	;@0EC98
+	call	PARSE_LANGUAGE	;@0EC98
 	pop	di	;@0EC9B
 	pop	cx	;@0EC9C
 	jne	@@2	;@0EC9D
@@ -18355,7 +18360,9 @@ ERROR_FORWARD_REF_2:	mov	byte ptr ds:[38D8h], 0	;@0ECE4
 	call	ERROR_REPORT	;@0ECF0
 	xor	al, al	;@0ECF3
 	ret	;@0ECF5
-L0ECF6:	call	L0EDBA	;@0ECF6
+; ITEM_SIZE: an ARG or LOCAL item's size: its count times its type's size (a byte argument takes a
+; word).
+ITEM_SIZE:	call	PARSE_NAME_TYPE	;@0ECF6
 	jne	@@2	;@0ECF9
 	mov	bl, byte ptr ds:[56DCh]	;@0ECFB
 	mov	cx, word ptr ds:[56CCh]	;@0ECFF
@@ -18376,7 +18383,8 @@ L0ECF6:	call	L0EDBA	;@0ECF6
 	pop	si	;@0ED2A
 	xor	al, al	;@0ED2B
 @@2:	ret	;@0ED2D
-L0ED2E:	call	@@1	;@0ED2E
+; DEFINE_FRAME_ITEM: define an ARG or LOCAL name at its frame offset ([56E2h]) from BP.
+DEFINE_FRAME_ITEM:	call	@@1	;@0ED2E
 	mov	cx, word ptr ds:[56E2h]	;@0ED31
 	mov	dx, word ptr ds:[56E4h]	;@0ED35
 	push	cx	;@0ED39
@@ -18429,7 +18437,9 @@ L0EDA6:	mov	bl, byte ptr ds:[56CEh]	;@0EDA6
 L0EDB0:	mov	bl, byte ptr ds:[56CEh]	;@0EDB0
 	mov	ax, word ptr ds:[56D0h]	;@0EDB4
 	jmp	L005FD	;@0EDB7
-L0EDBA:	call	NEXT_TOKEN_RAW	;@0EDBA
+; PARSE_NAME_TYPE, PARSE_COUNT_TYPE: an ARG, LOCAL, EXTRN or COMM item: its name, then [count]
+; and :type (count 1 by default; the counts multiplied).
+PARSE_NAME_TYPE:	call	NEXT_TOKEN_RAW	;@0EDBA
 	jne	L0EDFE	;@0EDBD
 	call	NOT_A_NAME	;@0EDBF
 	je	@@1	;@0EDC2
@@ -18440,9 +18450,9 @@ L0EDBA:	call	NEXT_TOKEN_RAW	;@0EDBA
 @@1:	xor	al, al	;@0EDD0
 	dec	al	;@0EDD2
 	ret	;@0EDD4
-L0EDD5:	call	L0EC83	;@0EDD5
+L0EDD5:	call	PARSE_LANG_MODIFIERS	;@0EDD5
 	jne	L0EDFE	;@0EDD8
-L0EDDA:	call	L0EE3B	;@0EDDA
+L0EDDA:	call	PARSE_COUNT_TYPE	;@0EDDA
 	jne	L0EDFE	;@0EDDD
 	mov	cx, word ptr ds:[56D6h]	;@0EDDF
 	mov	di, word ptr ds:[56D8h]	;@0EDE3
@@ -18457,7 +18467,7 @@ L0EDDA:	call	L0EE3B	;@0EDDA
 L0EDFE:	ret	;@0EDFE
 	xor	al, al	;@0EDFF
 	mov	byte ptr ds:[56DBh], al	;@0EE01
-	call	L0EC83	;@0EE04
+	call	PARSE_LANG_MODIFIERS	;@0EE04
 	jne	L0EDFE	;@0EE07
 	mov	ax, word ptr ds:[56C8h]	;@0EE09
 	cmp	ax, word ptr ds:[5858h]	; "NEAR"	;@0EE0C
@@ -18468,13 +18478,13 @@ L0EDFE:	ret	;@0EDFE
 	mov	bl, byte ptr ds:[516Bh]	;@0EE1D
 	and	bl, 8	;@0EE21
 	mov	byte ptr ds:[56DBh], bl	;@0EE24
-	jmp	short L0EE3B	;@0EE28
-@@L0EE2A:	call	L0EC83	;@0EE2A
-	je	L0EE3B	;@0EE2D
+	jmp	short PARSE_COUNT_TYPE	;@0EE28
+@@L0EE2A:	call	PARSE_LANG_MODIFIERS	;@0EE2A
+	je	PARSE_COUNT_TYPE	;@0EE2D
 	mov	cx, 0Eh	;@0EE2F
 	call	ERROR_REPORT	;@0EE32
 	mov	word ptr ds:[56C6h], 0	;@0EE35
-L0EE3B:	mov	ax, 1	;@0EE3B
+PARSE_COUNT_TYPE:	mov	ax, 1	;@0EE3B
 	mov	word ptr ds:[56D2h], ax	;@0EE3E
 	mov	word ptr ds:[56D6h], ax	;@0EE41
 	xor	ax, ax	;@0EE44
@@ -18609,7 +18619,9 @@ L0EE3B:	mov	ax, 1	;@0EE3B
 	mov	word ptr ds:[56CAh], ax	;@0EFAA
 	mov	word ptr ds:[56CCh], ax	;@0EFAD
 	ret	;@0EFB0
-L0EFB1:	test	byte ptr ds:[51A3h], 10h	;@0EFB1
+; NOTE_FRAME_NEEDED: a procedure with a language and arguments, locals or USES needs its entry and
+; exit code ([51A3h] bit 7).
+NOTE_FRAME_NEEDED:	test	byte ptr ds:[51A3h], 10h	;@0EFB1
 	je	@@1	;@0EFB6
 	test	byte ptr ds:[516Ah], 20h	;@0EFB8
 	je	@@1	;@0EFBD
