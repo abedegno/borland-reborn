@@ -41,11 +41,11 @@ S6BA_START	db	440h dup (0)	;@06BA0
 S6BA	ends
 
 _DATA	segment byte public 'DATA'
-_DATA_START	db	5 dup (0)	; after M1.C's data	;@073C3
+_DATA_START	db	5 dup (0)	; after MAIN.C's data	;@073C3
 _DATA	ends
 
 _BSS	segment word public 'BSS'
-	db	4 dup (?)	; after M1.C's _BSS	;@07A9C
+	db	4 dup (?)	; after MAIN.C's _BSS	;@07A9C
 _BSS	ends
 
 S446	segment para public 'CODE'

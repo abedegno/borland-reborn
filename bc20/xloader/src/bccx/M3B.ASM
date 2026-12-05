@@ -1,16 +1,16 @@
 	.286p
 	locals
-	public	KERNEL_START
-	public	KERNEL_INFO
-	public	KERNEL_CALL_03
-	public	KERNEL_CALL_05
-	public	KERNEL_CALL_10
-	public	KERNEL_CALL_11
-	public	KERNEL_CALL_14
-	public	KERNEL_CALL_15
-	public	KERNEL_CALL_24
-	public	KERNEL_CALL_25
-	public	LOAD_PROGRAM
+	public	_KERNEL_START
+	public	_KERNEL_INFO
+	public	_KERNEL_CALL_03
+	public	_KERNEL_CALL_05
+	public	_KERNEL_CALL_10
+	public	_KERNEL_CALL_11
+	public	_KERNEL_CALL_14
+	public	_KERNEL_CALL_15
+	public	_KERNEL_CALL_24
+	public	_KERNEL_CALL_25
+	public	_LOAD_PROGRAM
 	public	S6F2_START
 	public	_DATA_START
 DGROUP	group	_DATA,_BSS
@@ -41,33 +41,11 @@ S6F2_START	db	440h dup (0)	;@06F20
 S6F2	ends
 
 _DATA	segment byte public 'DATA'
-_DATA_START	db	0, '$*$*$*', 1, 0, 0, 2, 'BCCX', 0, 13h, 13h, 'TKERNEL.EXE', 0	;@074D1
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 'BCCX.EXE', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'BCCX.OVY'
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 'Error:  %s is allocated %lu KB but requires %u KB.'
-	db	0Ah, 0, 'Error:  %lu KB of extended memory is available, bu', 't %u KB is required.'
-	db	0Ah, 0, 'PATH=%s%s', 0, 'PATH', 0, 'Error:  Cannot locate %s in PATH.'
-	db	0Ah, 0, '/Qx', 0, '-Qx', 0, 'Warning:  %s is already loaded; -Qx ignored.'
-	db	0Ah, 0, ' STARTKILO=', 0, 'Error:  Application requires %u KB of extended mem'
-	db	'ory.', 0Ah, 0, ' KILOS=', 0, ' HI=YES q 1', 0, 'Error:  Cannot install %s.'
-	db	0Ah, 0, 'Error:  Cannot load %s because %s is already in us', 65h
-	db	2Eh, 0Ah, 0, 'Error:  Could not initialize %s.', 0Ah, 0, 'Error:  Could not create task because %s is alread'
-	db	'y in use.', 0Ah, 0, 'Error:  Cannot create task.', 0Ah, 0, 'Internal error:  unhandled server function %04X.'
-	db	0, 0Ah, 'Unexpected interrupt/exception %02X', 0, 0Ah, 'Unknown task exit code %04X'
-	db	0, 'q 1 REM', 0, 'Error:  Cannot remove %s.', 0Ah, 0, ' at %04X:%04X.'
-	db	0Ah, 0, 0, 0, 0, 0, 0
+_DATA_START	db	5 dup (0)	; after MAIN.C's data	;@07883
 _DATA	ends
 
 _BSS	segment word public 'BSS'
-	db	2CEh dup (?)	;@07AD2
+	db	4 dup (?)	; after MAIN.C's _BSS	;@07D9E
 _BSS	ends
 
 S47E	segment para public 'CODE'
@@ -522,7 +500,7 @@ LOAD_KERNEL:	push	ds	;@04D53
 	jne	@@1	;@04D5D
 	call	OPEN_KERNEL	;@04D5F
 @@1:	nosmart	;@04D62
-	call	far ptr KERNEL_INFO
+	call	far ptr _KERNEL_INFO
 	smart
 	mov	si, ax	;@04D67
 	mov	es, dx	;@04D69
@@ -753,8 +731,8 @@ ERROR_NO_KERNEL:	push	cs	;@04FA4
 	db	0C6h, 6, 1, 0, 0FFh, 0E8h, 9Ah, 0F8h, 2Eh, 80h, 3Eh, 0, 0, 0, 75h
 	db	5, 0B8h, 1, 0, 0EBh, 3, 0B8h, 0, 0, 5Dh, 0CBh
 
-; KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
-KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05012
+; _KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
+_KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05012
 	je	@@1	;@05018
 	call	FIND_KERNEL	;@0501A
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@0501D
@@ -780,9 +758,9 @@ KERNEL_START:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05012
 	call	dword ptr cs:KERNEL_STATE+75	;@0505A
 	ret	;@0505F
 
-; KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes
-; its request number (AX) to the kernel's entry. KERNEL_INFO is request 19h.
-KERNEL_INFO:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05060
+; _KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes
+; its request number (AX) to the kernel's entry. _KERNEL_INFO is request 19h.
+_KERNEL_INFO:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05060
 	je	KERNEL_CALL_STUBS_1	;@05066
 	call	FIND_KERNEL	;@05068
 
@@ -802,8 +780,8 @@ KERNEL_CALL_STUBS_1:	mov	ax, 19h	;@0507D
 	db	0E8h, 0E7h, 0F7h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0DBh, 0F8h
 	db	73h, 3, 0E8h, 0E1h, 0FEh, 0B8h, 2, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_03: kernel request 3.
-KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@050CB
+; _KERNEL_CALL_03: kernel request 3.
+_KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@050CB
 	je	@@1	;@050D1
 	call	FIND_KERNEL	;@050D3
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@050D6
@@ -817,8 +795,8 @@ KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_STATE, 0	;@050CB
 	db	0, 0, 0, 74h, 8, 0E8h, 95h, 0F8h, 73h, 3, 0E8h, 9Bh, 0FEh, 0B8h
 	db	4, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_05: kernel request 5.
-KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05111
+; _KERNEL_CALL_05: kernel request 5.
+_KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05111
 	je	@@1	;@05117
 	call	FIND_KERNEL	;@05119
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@0511C
@@ -852,8 +830,8 @@ KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05111
 	db	0, 0, 0, 74h, 8, 0E8h, 37h, 0F7h, 73h, 3, 0E8h, 3Dh, 0FDh, 0B8h
 	db	0Fh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_10: kernel request 10h.
-KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@0526F
+; _KERNEL_CALL_10: kernel request 10h.
+_KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@0526F
 	je	@@1	;@05275
 	call	FIND_KERNEL	;@05277
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@0527A
@@ -864,8 +842,8 @@ KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_STATE, 0	;@0526F
 @@1:	mov	ax, 10h	;@0528A
 	jmp	dword ptr cs:KERNEL_STATE+75	;@0528D
 
-; KERNEL_CALL_11: kernel request 11h.
-KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05292
+; _KERNEL_CALL_11: kernel request 11h.
+_KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05292
 	je	@@1	;@05298
 	call	FIND_KERNEL	;@0529A
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@0529D
@@ -881,8 +859,8 @@ KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05292
 	db	0E8h, 0B7h, 0F5h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0ABh, 0F6h
 	db	73h, 3, 0E8h, 0B1h, 0FCh, 0B8h, 13h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_14: kernel request 14h.
-KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@052FB
+; _KERNEL_CALL_14: kernel request 14h.
+_KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@052FB
 	je	@@1	;@05301
 	call	FIND_KERNEL	;@05303
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@05306
@@ -893,8 +871,8 @@ KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_STATE, 0	;@052FB
 @@1:	mov	ax, 14h	;@05316
 	jmp	dword ptr cs:KERNEL_STATE+75	;@05319
 
-; KERNEL_CALL_15: kernel request 15h.
-KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@0531E
+; _KERNEL_CALL_15: kernel request 15h.
+_KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@0531E
 	je	@@1	;@05324
 	call	FIND_KERNEL	;@05326
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@05329
@@ -935,8 +913,8 @@ KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_STATE, 0	;@0531E
 	db	0E8h, 0CDh, 0F3h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0C1h, 0F4h
 	db	73h, 3, 0E8h, 0C7h, 0FAh, 0B8h, 23h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
 
-; KERNEL_CALL_24: kernel request 24h.
-KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@054E5
+; _KERNEL_CALL_24: kernel request 24h.
+_KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@054E5
 	je	@@1	;@054EB
 	call	FIND_KERNEL	;@054ED
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@054F0
@@ -947,8 +925,8 @@ KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_STATE, 0	;@054E5
 @@1:	mov	ax, 24h	;@05500
 	jmp	dword ptr cs:KERNEL_STATE+75	;@05503
 
-; KERNEL_CALL_25: kernel request 25h.
-KERNEL_CALL_25:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05508
+; _KERNEL_CALL_25: kernel request 25h.
+_KERNEL_CALL_25:	cmp	byte ptr cs:KERNEL_STATE, 0	;@05508
 	je	@@1	;@0550E
 	call	FIND_KERNEL	;@05510
 	cmp	byte ptr cs:KERNEL_STATE, 0	;@05513
@@ -1033,8 +1011,8 @@ LOADER_DATA_SEG	dw	S737	;@05579
 	db	8Bh, 16h, 12h, 0, 0Bh, 0D2h, 78h, 0Fh, 0B4h, 45h, 0CDh, 67h, 0C7h, 6, 12h, 0
 	db	0FFh, 0FFh, 0C6h, 6, 18h, 0, 0, 1Fh, 5Dh, 0CBh
 
-; LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
-LOAD_PROGRAM:	push	bp	;@056C7
+; _LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
+_LOAD_PROGRAM:	push	bp	;@056C7
 	mov	bp, sp	;@056C8
 	sub	sp, 22h	;@056CA
 	push	ds	;@056CD

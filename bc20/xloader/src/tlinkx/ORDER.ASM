@@ -1,5 +1,5 @@
 ; ORDER.ASM: the loader's code segments, declared empty in image order, so that TLINK lays
-; them out as the original has them (M1.C's code comes before them).
+; them out as the original has them (MAIN.C's code comes before them).
 	.286p
 S2F4	segment byte public 'CODE'
 S2F4	ends

@@ -13,7 +13,7 @@ images with Borland's tools and our own YO writer.
 |---|---|
 | TLINKX.EXE | 31,568 bytes, SHA-256 `cbe244063f5ca3687b6e0235c7a79b8ed40a755ca995137b4af3dbc67a8c14f6`: **byte-identical** |
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
-| Source | the generated first draft, five TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/). Labels are addresses, each line carries its image address (`;@nnnnn`), code the generator did not reach is still bytes, and there are no comments. M1 was C in the original: TLINKX's is C again ([src/tlinkx/M1.C](src/tlinkx/M1.C), byte for byte), BCCX's is still assembler. |
+| Source | `main` is C again, one file for both programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`). The rest is the generated first draft, four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/) with comments on each routine; each line carries its image address (`;@nnnnn`) and code the generator did not reach is still bytes. |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, with our YO writer |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
@@ -27,7 +27,7 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
 ## How Borland built them
 
 - **A large-model Borland C++ 2.0 program**: C0L.OBJ, Borland's CL.LIB, and the loader's
-  own code, which is mostly assembler. Its own fputc is the same one TRANCOPY.EXE has.
+  own code: `main` in C, the rest assembler. Its own fputc is the same one TRANCOPY.EXE has.
   BCCX.EXE's loader is TLINKX.EXE's, with three more library routines (`atol`, `movmem`,
   `strstr`) and a longer `main`. The rest is the same code at other addresses.
 - **What the loader does**, from its messages: it checks for enough extended memory, finds
@@ -42,14 +42,15 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
   - M2B has three segments and the first entry of a two-entry table that both of the
     following modules extend;
   - M3 and M3B are the rest.
-  M1 declares all the code segments, empty, in image order. That is a draft device: it
-  fixes the segment order, which the original got some other way.
-- **M1 as C.** TLINKX's M1.C compiles with BCC 2.0 (-ml -N -O -y -d -r-); ORDER.ASM after it
-  declares the other code segments in image order. Its data are all of the loader's _DATA and
-  _BSS, and its _BSS names are chosen for the layout BC 2.0 gives them (see its header).
-- **The fixups of BCCX's M1** need [../tools/revfix.py](../tools/revfix.py), because it is still
-  assembler: it re-cuts M1.OBJ's data records where BCC cut them and sorts each record's
-  fixups in descending order, as BCC writes them. It goes away when M1 is written as C.
+- **M1 is [src/MAIN.C](src/MAIN.C)**, compiled by BCC 2.0 with `-ml -N -O -y -d -r-`: large
+  model, stack checking, jump optimisation, line numbers, merged strings, no register
+  variables. The line numbers matter: with them BCC merges common code only within a
+  statement, as the original does. One source gives both programs; BCCX's has the -Qx option
+  (`#ifdef BCCX`), and both have the same _BSS. Its data are all of the loader's _DATA and
+  _BSS; BC 2.0 lays out _BSS by a hash of each name, so the variables' names are chosen for
+  their places (see its header).
+- **ORDER.ASM** declares the other code segments, empty, in image order, linked after M1: a
+  device of ours, as the original got the order some other way.
 - **Data.** C0's `_DATA` is 91h bytes; the loader's own data follows it, byte-aligned, before
   the library's.
 
@@ -127,4 +128,4 @@ The sources are a first draft, thinner than the loaders':
   overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
   one-byte mark overlays, and a few gaps between objects.
 
-[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record.
+[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The loaders' sources are no longer exactly the generated drafts (M1 is C, the kernel routines are named for C), so `genloop.py --check` no longer matches them. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record.

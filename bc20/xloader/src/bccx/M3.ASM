@@ -2,7 +2,7 @@
 	locals
 	public	S46C_START
 	extrn	S32C_START:byte
-	extrn	KERNEL_CALL_14:far
+	extrn	_KERNEL_CALL_14:far
 	extrn	SEND_REG_PACKET:far
 	extrn	RETURN_TO_DEBUGGER:far
 	extrn	REQUEST_REGISTERS:far
@@ -23,7 +23,7 @@ S438	segment byte public 'CODE'
 	assume	cs:S438
 	db	0Eh, 0, 1Eh, 0B8h, 14h, 0Fh, 50h, 0B8h, 8, 0, 50h, 33h, 0C0h, 50h, 0FFh, 74h	;@0438C
 	db	1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 6, 0, 9Ah
-	dd	KERNEL_CALL_14
+	dd	_KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 0C4h, 6, 18h, 0Fh, 0A3h, 0Ch, 0Fh, 8Ch, 6, 0Eh, 0Fh, 0C7h, 6
 	db	0Eh, 0, 0, 0, 0C7h, 6, 1Ah, 0
 	dw	S47C
@@ -33,12 +33,12 @@ S438	segment byte public 'CODE'
 	dw	seg S32C_START
 	db	0C3h, 0BEh, 0Eh, 0, 1Eh, 0B8h, 8Ch, 0Dh, 50h, 0FFh, 74h, 8, 33h, 0C0h, 50h, 0FFh
 	db	74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 6, 0, 9Ah
-	dd	KERNEL_CALL_14
+	dd	_KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 0BEh, 0Eh, 0, 68h
 	dw	S46C
 	db	0B8h, 80h, 0, 50h, 0FFh, 74h, 0Ch, 33h, 0DBh, 53h, 50h, 0FFh, 74h, 18h, 0FFh, 36h
 	db	6, 0, 9Ah
-	dd	KERNEL_CALL_14
+	dd	_KERNEL_CALL_14
 	db	83h, 0C4h, 0Eh, 1Eh, 0B8h, 8Ch, 0Dh, 50h, 0Eh, 0E8h, 0AFh, 0, 90h, 0A3h, 0Eh, 0
 	db	0C3h, 0Eh, 0E8h, 0ABh, 1, 90h, 0A3h, 0Eh, 0, 9Ah
 	dd	SEND_REG_PACKET

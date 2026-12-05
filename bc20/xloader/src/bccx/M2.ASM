@@ -1,6 +1,6 @@
 	.286p
 	locals
-	public	FILL_KERNEL_PARAMS
+	public	_FILL_KERNEL_PARAMS
 	public	KERNEL_REQUEST
 	extrn	S32C_START:byte
 	extrn	S736a_START:byte
@@ -76,8 +76,8 @@ LOAD_REGS_FROM_PACKET:	mov	si, 814h	;@04241
 	pop	ds	;@042A4
 	ret	;@042A5
 
-; FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
-FILL_KERNEL_PARAMS:	push	ds	;@042A6
+; _FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
+_FILL_KERNEL_PARAMS:	push	ds	;@042A6
 	mov	bx, seg S32C_START	;@042A7
 	mov	es, bx	;@042AA
 	mov	ax, word ptr ds:[9BEh]	;@042AC

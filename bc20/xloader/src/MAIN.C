@@ -1,14 +1,16 @@
-/* M1.C: TLINKX.EXE's main: the real-mode loader that checks for extended memory, finds and
-   installs TKERNEL.EXE, has it run TLINKX.OVY as a protected-mode task, serves the task's
+/* MAIN.C: the main of TLINKX.EXE and BCCX.EXE (compiled with -DBCCX): the real-mode loader
+   that checks for extended memory, finds and installs TKERNEL.EXE, has it run the .OVY as a
+   protected-mode task, serves the task's
    requests until it ends, and removes the kernel again if it put it there.
    Borland C++ 2.0, large model, no register variables (-r-), stack checking (-N), jump
    optimisation (-O) with line numbers (-y: BCC then merges code only within a statement, as
    the original shows), duplicate strings merged (-d).
    The data are the loader's: _DATA from DGROUP:92h (Borland's version stamp, the task
    handle, the file names, then the strings) and all of the loader's _BSS (692h..95Bh); the
-   assembler modules (M2..M3B) use some of it by address.  BCCX.EXE's main is the same
-   source with more in it, and its _BSS has the same layout: the variables TLINKX does not
-   use (xopt, unused_val, count, scan_at, number, the_copy_ptr) are BCCX's.  BC 2.0 lays out
+   assembler modules (M2..M3B) use some of it by address.  BCCX's main has more in it (the
+   -Qx option, which sizes the kernel's memory), so the variables only it uses (xopt, count,
+   scan_at, number, the_copy_ptr) are in TLINKX.EXE's _BSS too, unused; unused_val neither
+   uses.  BC 2.0 lays out
    _BSS by a hash of each name (../../../../exhume/profiles/borland-tc101/bssorder.py), so
    the names are chosen for where they must go; the prefixes (our_, the_) are for that. */
 /* opts: -c -ml -N -O -y -d -r- */
@@ -47,11 +49,16 @@ extern int KERNEL_CALL_24(int);
 extern int KERNEL_CALL_25(void);
 extern int FILL_KERNEL_PARAMS(void);
 
-char stamp[] = "$*$*$*\1\0\0\2TLINKX";
+#ifdef BCCX
+#define PROGRAM "BCCX"
+#else
+#define PROGRAM "TLINKX"
+#endif
+char stamp[] = "$*$*$*\1\0\0\2" PROGRAM;      /* Borland's version stamp */
 int task = 0x1313;
 char kernel_name[80] = "TKERNEL.EXE";
-char exe_name[80] = "TLINKX.EXE";
-char ovy_name[80] = "TLINKX.OVY";
+char exe_name[80] = PROGRAM ".EXE";
+char ovy_name[80] = PROGRAM ".OVY";
 
 struct task_regs our_task_regs;
 char spawn_args_text[42];
@@ -106,6 +113,64 @@ int main(int argc, char *argv[], char *envp[])
     memcpy(cmdline + 2, MK_FP(_psp, 0x81), task_cmd_len);
     cmdline[task_cmd_len + 2] = 0;
     spawn_args_text[0] = 0;
+#ifdef BCCX
+    /* -Qx=start,minimum: the kernel's memory in KB (STARTKILO, 1024 more than given) and the
+       least the program needs (KILOS); taken out of the command line */
+    if ((xopt = strstr(cmdline + 2, "/Qx")) != NULL || (xopt = strstr(cmdline + 2, "-Qx")) != NULL) {
+        scan_at = xopt + 3;
+        task_cmd_len -= 3;
+        if (kernel_present)
+            printf("Warning:  %s is already loaded; -Qx ignored.\n", kernel_name);
+        if (*scan_at == '=') {
+            the_copy_ptr = number;
+            count = 0;
+            scan_at++;
+            task_cmd_len--;
+            while (count < 5) {
+                if (*scan_at >= '0' && *scan_at <= '9') {
+                    *the_copy_ptr = *scan_at;
+                    scan_at++;
+                    the_copy_ptr++;
+                    task_cmd_len--;
+                    count++;
+                } else
+                    break;
+            }
+            *the_copy_ptr = 0;
+            if (number[0] != 0 && !kernel_present) {
+                count = atol(number);
+                count += 1024;
+                itoa(count, number, 10);
+                strcat(strcat(spawn_args_text, " STARTKILO="), number);
+            }
+            if (*scan_at++ == ',') {
+                task_cmd_len--;
+                the_copy_ptr = number;
+                count = 0;
+                while (count < 5) {
+                    if (*scan_at >= '0' && *scan_at <= '9') {
+                        *the_copy_ptr = *scan_at;
+                        scan_at++;
+                        the_copy_ptr++;
+                        task_cmd_len--;
+                        count++;
+                    } else
+                        break;
+                }
+                *the_copy_ptr = 0;
+                if (number[0] != 0 && !kernel_present) {
+                    if ((int)atol(number) < 320) {
+                        printf("Error:  Application requires %u KB of extended memory.\n", 320);
+                        exit(1);
+                    }
+                    strcat(strcat(spawn_args_text, " KILOS="), number);
+                }
+            }
+        }
+        memmove(xopt, scan_at, strlen(scan_at) + 1);
+        *(unsigned *)cmdline = task_cmd_len;
+    }
+#endif
     if (!kernel_present) {
         char far *path = searchpath(kernel_name);
         if (path == NULL) {
@@ -122,7 +187,11 @@ int main(int argc, char *argv[], char *envp[])
         printf("Error:  Cannot load %s because %s is already in use.\n", ovy_name, kernel_name);
         exit(1);
     } else
+#ifdef BCCX
+        KERNEL_CALL_24(2);
+#else
         KERNEL_CALL_24(3);
+#endif
     if (KERNEL_START(1)) {
         printf("Error:  Could not initialize %s.\n", kernel_name);
         exit(1);
