@@ -3974,7 +3974,8 @@ REGISTER_INDEX:	sub	ax, word ptr ds:[55DCh]	;@05702
 	db	0FFh	;@0573E
 	db	0FFh	;@0573F
 	db	0FEh	;@05740
-L05741:	call	SET_LEFT_OPERAND	;@05741
+; EVAL_TYPE: the value of TYPE: the operand's size (or its distance code for a code label).
+EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05741
 	call	CHECK_POINTER_KIND	;@05744
 	call	L06E14	;@05747
 	mov	bl, byte ptr es:[0]	;@0574A
@@ -11818,7 +11819,7 @@ UNARY_THIS:	call	L0ADEB	;@0ADD5
 UNARY_TYPE:	call	L0ADEB	;@0ADE0
 	je	@@1	;@0ADE3
 	call	ERROR_NEED_EXPRESSION	;@0ADE5
-@@1:	jmp	L05741	;@0ADE8
+@@1:	jmp	EVAL_TYPE	;@0ADE8
 L0ADEB:	call	NEXT_TOKEN	;@0ADEB
 	jne	@@4	;@0ADEE
 	and	ah, ah	;@0ADF0
