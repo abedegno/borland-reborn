@@ -15740,9 +15740,9 @@ DIR_ALIGN:	call	DIRECTIVE_START	;@0D17D
 ; ALIGN_TO: ALIGN and EVEN: pad the location counter to a multiple of AX (NOPs in code, zeros in
 ; data); in a segment aligned less strictly, "Segment alignment not strict enough".
 ALIGN_TO:	cmp	word ptr ds:[5194h], 0	;@0D19A
-	jne	L0D1DD	;@0D19F
+	jne	ERROR_ALIGN_IN_STRUC	;@0D19F
 	mov	cx, word ptr ds:[5162h]	;@0D1A1
-	jcxz	L0D1D8	;@0D1A5
+	jcxz	ERROR_NO_SEGMENT_ALIGN	;@0D1A5
 	mov	es, cx	;@0D1A7
 	mov	cx, ax	;@0D1A9
 	dec	cx	;@0D1AB
@@ -15762,25 +15762,29 @@ ALIGN_BY_SEGMENT:	and	ax, ax	;@0D1C8
 	jne	WARN_ALIGNMENT	;@0D1CA
 	push	cx	;@0D1CC
 	cmp	bl, 5	;@0D1CD
-	jae	L0D1FC	;@0D1D0
+	jae	ALIGN_CHECK_PARA	;@0D1D0
 	shl	bx, 1	;@0D1D2
 	jmp	word ptr [bx+1FF0h]	;@0D1D4
-L0D1D8:	mov	cx, 30h	;@0D1D8
-	jmp	short L0D1E0	;@0D1DB
-L0D1DD:	mov	cx, 49h	;@0D1DD
-L0D1E0:	call	ERROR_REPORT	;@0D1E0
+; ERROR_NO_SEGMENT_ALIGN, ERROR_ALIGN_IN_STRUC, ERROR_REPORT_END: ALIGN and EVEN's errors "Code or
+; data emission to undeclared segment" and "Directive not allowed inside structure definition".
+ERROR_NO_SEGMENT_ALIGN:	mov	cx, 30h	;@0D1D8
+	jmp	short ERROR_REPORT_END	;@0D1DB
+ERROR_ALIGN_IN_STRUC:	mov	cx, 49h	;@0D1DD
+ERROR_REPORT_END:	call	ERROR_REPORT	;@0D1E0
 	jmp	END_OF_STATEMENT	;@0D1E3
 L0D1E6:	jmp	TOKENIZE_REST	;@0D1E6
 	pop	cx	;@0D1E9
 L0D1EA:	jmp	END_OF_STATEMENT	;@0D1EA
-L0D1ED:	call	SEGMENT_BYTE_ALIGNED	;@0D1ED
-	jmp	short L0D1FF	;@0D1F0
-L0D1F2:	call	SEGMENT_WORD_ALIGNED	;@0D1F2
-	jmp	short L0D1FF	;@0D1F5
+; ALIGN_CHECK_BYTE, ALIGN_CHECK_WORD, ALIGN_CHECK_PARA, ALIGN_CHECK: ALIGN's warning when the
+; segment's own alignment is coarser than asked for; then the location moved up (CX the mask).
+ALIGN_CHECK_BYTE:	call	SEGMENT_BYTE_ALIGNED	;@0D1ED
+	jmp	short ALIGN_CHECK	;@0D1F0
+ALIGN_CHECK_WORD:	call	SEGMENT_WORD_ALIGNED	;@0D1F2
+	jmp	short ALIGN_CHECK	;@0D1F5
 	call	SEGMENT_DWORD_ALIGNED	;@0D1F7
-	jmp	short L0D1FF	;@0D1FA
-L0D1FC:	call	SEGMENT_PARA_ALIGNED	;@0D1FC
-L0D1FF:	jne	@@1	;@0D1FF
+	jmp	short ALIGN_CHECK	;@0D1FA
+ALIGN_CHECK_PARA:	call	SEGMENT_PARA_ALIGNED	;@0D1FC
+ALIGN_CHECK:	jne	@@1	;@0D1FF
 	call	WARN_ALIGNMENT	;@0D201
 @@1:	pop	cx	;@0D204
 @@2:	mov	ax, word ptr ds:[5154h]	;@0D205
@@ -15821,7 +15825,7 @@ DIR_EVEN:	call	DIRECTIVE_START	;@0D246
 DIR_EVENDATA:	call	DIRECTIVE_START	;@0D251
 	jne	L0D1E6	;@0D254
 	cmp	word ptr ds:[5194h], 0	;@0D256
-	jne	L0D1DD	;@0D25B
+	jne	ERROR_ALIGN_IN_STRUC	;@0D25B
 	mov	cx, word ptr ds:[5162h]	;@0D25D
 	jcxz	@@2	;@0D261
 	test	byte ptr ds:[5154h], 1	;@0D263
@@ -15829,7 +15833,7 @@ DIR_EVENDATA:	call	DIRECTIVE_START	;@0D251
 	mov	ax, 1	;@0D26A
 	call	RESERVE_BYTES	;@0D26D
 @@1:	jmp	END_OF_STATEMENT	;@0D270
-@@2:	jmp	L0D1D8	;@0D273
+@@2:	jmp	ERROR_NO_SEGMENT_ALIGN	;@0D273
 ; DIR_EXITM: the EXITM directive.
 DIR_EXITM:	call	DIRECTIVE_START	;@0D276
 	jne	DIR_NAME_SKIP	;@0D279
@@ -16255,7 +16259,7 @@ DIR_ENDIF:	call	DIRECTIVE_START_COND	;@0D5F9
 @@2:	jmp	END_OF_STATEMENT	;@0D61F
 ; DIR_INCLUDE: the INCLUDE directive.
 DIR_INCLUDE:	call	DIRECTIVE_START	;@0D622
-	jne	L0D63B	;@0D625
+	jne	INCLUDE_FILE_NAME	;@0D625
 	call	PARSE_FILE_NAME	;@0D627
 	jne	ERROR_NEED_FILE_NAME	;@0D62A
 	push	si	;@0D62C
@@ -16263,7 +16267,8 @@ DIR_INCLUDE:	call	DIRECTIVE_START	;@0D622
 	call	far ptr OPEN_MAIN_SOURCE	;@0D632
 	pop	si	;@0D637
 	jmp	END_OF_STATEMENT	;@0D638
-L0D63B:	call	PARSE_FILE_NAME	;@0D63B
+; INCLUDE_FILE_NAME: INCLUDE's and INCLUDELIB's file name, or "Need file name".
+INCLUDE_FILE_NAME:	call	PARSE_FILE_NAME	;@0D63B
 	jne	ERROR_NEED_FILE_NAME_RET	;@0D63E
 	jmp	TOKENIZE_REST	;@0D640
 ERROR_NEED_FILE_NAME:	mov	cx, 11h	;@0D643
@@ -16272,7 +16277,7 @@ ERROR_NEED_FILE_NAME:	mov	cx, 11h	;@0D643
 ERROR_NEED_FILE_NAME_RET:	ret	;@0D649
 ; DIR_INCLUDELIB: the INCLUDELIB directive.
 DIR_INCLUDELIB:	call	DIRECTIVE_START	;@0D64A
-	jne	L0D63B	;@0D64D
+	jne	INCLUDE_FILE_NAME	;@0D64D
 	call	PARSE_FILE_NAME	;@0D64F
 	jne	ERROR_NEED_FILE_NAME	;@0D652
 	call	NOTE_INCLUDELIB	;@0D654
@@ -16550,7 +16555,7 @@ L0D892:	push	es	;@0D892
 DIR_LOCAL:	call	DIRECTIVE_START	;@0D8B6
 	jne	@@2	;@0D8B9
 	call	NOTE_FRAME_NEEDED	;@0D8BB
-	call	L0D991	;@0D8BE
+	call	LOCAL_START_OFFSET	;@0D8BE
 	test	byte ptr ds:[51A3h], 80h	;@0D8C1
 	je	@@1	;@0D8C6
 	sub	ax, word ptr ds:[5184h]	;@0D8C8
@@ -16575,7 +16580,7 @@ DIR_LOCAL:	call	DIRECTIVE_START	;@0D8B6
 	call	PARSE_LIST	;@0D904
 @@4:	test	byte ptr ds:[51A3h], 80h	;@0D907
 	je	@@5	;@0D90C
-	call	L0D991	;@0D90E
+	call	LOCAL_START_OFFSET	;@0D90E
 	sub	ax, word ptr ds:[56E2h]	;@0D911
 	sbb	dx, word ptr ds:[56E4h]	;@0D915
 	mov	word ptr ds:[5184h], ax	;@0D919
@@ -16592,7 +16597,7 @@ DIR_LOCAL:	call	DIRECTIVE_START	;@0D8B6
 	je	@@7	;@0D938
 	add	si, 2	;@0D93A
 	mov	cx, ax	;@0D93D
-	call	L0D991	;@0D93F
+	call	LOCAL_START_OFFSET	;@0D93F
 	sub	ax, word ptr ds:[56E2h]	;@0D942
 	sbb	dx, word ptr ds:[56E4h]	;@0D946
 	call	NEW_NUMBER_OPERAND	;@0D94A
@@ -16624,7 +16629,9 @@ LOCAL_ITEM_3:	call	ITEM_SIZE	;@0D982
 	cmp	word ptr ds:[56CAh], 0	;@0D987
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D98C
 	jmp	L0DABB	;@0D98E
-L0D991:	xor	ax, ax	;@0D991
+; LOCAL_START_OFFSET: DX:AX = where LOCAL's frame items start: 0, or -2 for the procedure type
+; at [51A4h] = 1.
+LOCAL_START_OFFSET:	xor	ax, ax	;@0D991
 	mov	dx, ax	;@0D993
 	cmp	byte ptr ds:[51A4h], 1	;@0D995
 	jne	@@1	;@0D99A
@@ -17103,7 +17110,7 @@ DIR_REPT:	call	DIRECTIVE_START	;@0DE28
 	call	END_OF_STATEMENT	;@0DE4D
 	call	NEW_REPEAT_BLOCK	;@0DE50
 	mov	word ptr ds:[56BCh], es	;@0DE53
-	call	L0DF9C	;@0DE57
+	call	MACRO_BODY_START	;@0DE57
 	mov	bx, word ptr ds:[56F0h]	;@0DE5A
 	mov	dx, word ptr ds:[56F2h]	;@0DE5E
 	mov	ax, word ptr ds:[5746h]	; "REPT"	;@0DE62
@@ -17131,7 +17138,7 @@ DIR_IRP:	call	DIRECTIVE_START	;@0DE76
 	jne	@@2	;@0DEA1
 	add	si, 2	;@0DEA3
 	call	PARSE_IRP	;@0DEA6
-	call	L0DF9C	;@0DEA9
+	call	MACRO_BODY_START	;@0DEA9
 	mov	es, word ptr ds:[56BCh]	;@0DEAC
 	mov	ax, word ptr ds:[5748h]	; "IRP"	;@0DEB0
 	call	EXPAND_IRP	;@0DEB3
@@ -17163,7 +17170,7 @@ DIR_IRPC:	call	DIRECTIVE_START	;@0DED0
 	jne	@@2	;@0DEFB
 	add	si, 2	;@0DEFD
 	call	PARSE_IRPC	;@0DF00
-	call	L0DF9C	;@0DF03
+	call	MACRO_BODY_START	;@0DF03
 	mov	es, word ptr ds:[56BCh]	;@0DF06
 	mov	ax, word ptr ds:[574Ah]	; "IRPC"	;@0DF0A
 	call	EXPAND_IRPC	;@0DF0D
@@ -17204,7 +17211,7 @@ DEFINE_MACRO:	mov	es, ax	;@0DF56
 	mov	word ptr ds:[56BCh], es	;@0DF63
 @@1:	add	si, 2	;@0DF67
 	call	NEXT_TOKEN_RAW	;@0DF6A
-	jne	L0DF9C	;@0DF6D
+	jne	MACRO_BODY_START	;@0DF6D
 	mov	ax, dx	;@0DF6F
 	call	NOT_A_NAME	;@0DF71
 	je	@@2	;@0DF74
@@ -17212,18 +17219,19 @@ DEFINE_MACRO:	mov	es, ax	;@0DF56
 	mov	es, word ptr ds:[56BCh]	;@0DF79
 	call	ADD_MACRO_ARG	;@0DF7D
 	call	NEXT_TOKEN_RAW	;@0DF80
-	jne	L0DF9C	;@0DF83
+	jne	MACRO_BODY_START	;@0DF83
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0DF85
 	je	@@1	;@0DF89
 @@2:	mov	cx, 43h	;@0DF8B
 	call	ERROR_REPORT	;@0DF8E
-	jmp	short L0DF9C	;@0DF91
+	jmp	short MACRO_BODY_START	;@0DF91
 ; ERROR_MACRO_ID: "Missing macro ID".
 ERROR_MACRO_ID:	mov	cx, 45h	;@0DF93
 	call	ERROR_REPORT	;@0DF96
 ; ERROR_MACRO_ID_TO_MACRO_READ_BODY: go on at MACRO_READ_BODY: a jump island placed after ERROR_MACRO_ID.
 ERROR_MACRO_ID_TO_MACRO_READ_BODY:	jmp	MACRO_READ_BODY	;@0DF99
-L0DF9C:	mov	word ptr ds:[56EEh], 1	;@0DF9C
+; MACRO_BODY_START: a macro's body begins (nesting 1), then its lines are read.
+MACRO_BODY_START:	mov	word ptr ds:[56EEh], 1	;@0DF9C
 ; MACRO_BODY_LINE, MACRO_KEEP_LINE: read a macro's body: its LOCAL lines first (each name added),
 ; then each line kept until the ENDM that closes it (a nested MACRO counted).
 MACRO_BODY_LINE:	call	NEXT_LINE	;@0DFA2
@@ -17421,7 +17429,8 @@ NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	mov	word ptr ds:[56C8h], ax	;@0E19C
 	jmp	short PROC_DEFINE_LABEL	;@0E19F
 @@4:	jmp	TOKENIZE_REST	;@0E1A1
-L0E1A4:	mov	cx, 42h	;@0E1A4
+; ERROR_NEED_POINTER_TYPE: "Expecting pointer type" for PROC's distance.
+ERROR_NEED_POINTER_TYPE:	mov	cx, 42h	;@0E1A4
 	call	ERROR_REPORT	;@0E1A7
 	jmp	short PROC_BODY	;@0E1AA
 ; PROC_DEFINE_LABEL: a procedure's name defined as a label at the location counter, its distance
@@ -17432,7 +17441,7 @@ PROC_DEFINE_LABEL:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	and	ax, ax	;@0E1B6
 	jne	PROC_BODY	;@0E1B8
 	test	bl, 20h	;@0E1BA
-	je	L0E1A4	;@0E1BD
+	je	ERROR_NEED_POINTER_TYPE	;@0E1BD
 	mov	es, word ptr ds:[56C6h]	;@0E1BF
 	mov	ax, di	;@0E1C3
 	call	L0109C	;@0E1C5
@@ -17558,7 +17567,7 @@ GROUP_STATEMENT_SKIP:	jmp	TOKENIZE_REST	;@0E2F4
 GROUP_MEMBER:	call	NEXT_TOKEN	;@0E2F7
 	jne	@@1	;@0E2FA
 	call	NOT_A_NAME	;@0E2FC
-	je	L0E319	;@0E2FF
+	je	RETURN_NOT_ZERO	;@0E2FF
 	add	si, 2	;@0E301
 	mov	bx, dx	;@0E304
 	call	XREF_NOTE_USE	;@0E306
@@ -17572,7 +17581,8 @@ GROUP_MEMBER:	call	NEXT_TOKEN	;@0E2F7
 	je	NOTE_UNDEFINED_2	;@0E314
 	xor	al, al	;@0E316
 @@1:	ret	;@0E318
-L0E319:	xor	al, al	;@0E319
+; RETURN_NOT_ZERO: return with the zero flag clear.
+RETURN_NOT_ZERO:	xor	al, al	;@0E319
 	dec	al	;@0E31B
 	ret	;@0E31D
 NOTE_UNDEFINED_2:	test	byte ptr ds:[38D7h], 0Bh	;@0E31E
@@ -17769,7 +17779,7 @@ NAMED_CATSTR:	call	DIRECTIVE_START	;@0E4FB
 	jne	DEFINE_TEXT_MACRO	;@0E509
 	mov	word ptr ds:[5708h], 0	;@0E50B
 @@1:	call	TEXT_ARGUMENT	;@0E511
-	jne	L0E53A	;@0E514
+	jne	ERROR_NEED_TEXT_MACRO	;@0E514
 	mov	di, bx	;@0E516
 	push	ss	;@0E518
 	pop	es	;@0E519
@@ -17785,7 +17795,8 @@ NAMED_CATSTR:	call	DIRECTIVE_START	;@0E4FB
 	jmp	@@1	;@0E537
 ; NAMED_CATSTR_RET: return: a jump island placed after NAMED_CATSTR.
 NAMED_CATSTR_RET:	ret	;@0E539
-L0E53A:	mov	cx, 7Ah	;@0E53A
+; ERROR_NEED_TEXT_MACRO: CATSTR's "Missing text macro" (the text emptied).
+ERROR_NEED_TEXT_MACRO:	mov	cx, 7Ah	;@0E53A
 	call	ERROR_REPORT	;@0E53D
 	mov	word ptr ds:[5708h], 0	;@0E540
 ; DEFINE_TEXT_MACRO: make the name a text macro of the text built (EQU <text>, CATSTR, SUBSTR).
