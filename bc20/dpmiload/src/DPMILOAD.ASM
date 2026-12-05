@@ -1,8 +1,10 @@
 ; DPMILOAD.ASM: the DPMI Loader 1.000 of Borland C++ 2.0 (DPMILOAD.EXE). It runs under a
 ; DPMI host and loads a protected-mode program linked by TLINK /2 (BCCX, TLINKX), loading its
 ; segments on demand through the segment-not-present exception (exc0bhandler), and hooks
-; INT 21h (to catch the program's exit) and INT 2Fh. DPMILOAD.EXE keeps no symbols: names
-; like L00894 are linear addresses in the image, v_0016 offsets in _DATA.
+; INT 21h (to catch the program's exit) and INT 2Fh. DPMILOAD.EXE keeps no symbols: the
+; names are descriptive. The program is a TLINK /2 New Executable: the NE header is read at
+; NE_HEADER, and each module's header block in memory keeps the NE header's fields at their
+; NE offsets (segment count +1Ch, alignment shift +32h, ...) and the loader's own past +40h.
 ;
 ; It refers to __SEGTABLE__, so TLINK writes the segment table (FBOV) into the program.
 ; The two far jumps at int2fhook and int21hook hold the old vectors, saved through a data
@@ -42,8 +44,8 @@ start:	int	3
 @@1:	call	dpmiinit
 	jae	@@2
 	jmp	@@7
-@@2:	mov	word ptr v_0002, cx
-	mov	word ptr v_0004, dx
+@@2:	mov	word ptr DPMI_PROCESSOR, cx
+	mov	word ptr DPMI_VERSION, dx
 	mov	ax, 3
 	int	31h
 	jae	@@3
@@ -94,7 +96,7 @@ start:	int	3
 	int	31h
 	jb	@@6
 	pop	es
-	jmp	L002FF
+	jmp	LOADER_MAIN
 @@5:	pop	ds
 @@6:	pop	es
 @@7:	mov	dx, offset s_INITIAL_Error_in
@@ -121,11 +123,11 @@ exc0bhandler:	push	bp
 	mov	ax, cs
 	and	ax, 3
 	or	bx, ax
-	call	L009F5
+	call	SELECTOR_ADDRESS
 	jb	@@5
 	test	word ptr es:[si+4], 4
 	je	@@1
-	call	L0119B
+	call	EXC0B_FIX_CALL
 	jb	@@2
 	add	sp, 4
 	jmp	@@4
@@ -139,15 +141,15 @@ exc0bhandler:	push	bp
 	jb	@@5
 	mov	word ptr es:[56h], ax
 	mov	dx, word ptr es:[si]
-	call	L00BA6
+	call	SECTOR_OFFSET
 	mov	word ptr es:[si+1Ah], cx
 	mov	word ptr es:[si+1Ch], dx
-	call	L00A19
+	call	LOAD_SEGMENT
 	jb	@@5
-	call	L00FC2
+	call	CALL_LIBRARY_INIT
 	jae	@@3
 	mov	ax, offset s_DLL_Initialization_E
-@@2:	call	L006C3
+@@2:	call	REPORT_ERROR
 	add	sp, 12h
 	mov	ax, 4C00h
 	int	21h
@@ -182,29 +184,29 @@ int2fhook:	cmp	ax, 0FB42h
 	int	31h
 	pop	bx
 	jae	@@2
-	jmp	L002AD
+	jmp	INT2F_RETURN_POP
 @@2:	mov	ds, ax
 	pop	ax
 	cmp	bx, 1
 	jne	@@3
 	mov	ax, 1
 	mov	cx, word ptr ds:[0]
-	mov	dx, word ptr v_0004
-	mov	es, word ptr v_0444
-	mov	bx, word ptr v_0446
-	jmp	L002AB
+	mov	dx, word ptr DPMI_VERSION
+	mov	es, word ptr DATA_SELECTOR
+	mov	bx, word ptr MODULE_TABLE
+	jmp	INT2F_RETURN
 @@3:	cmp	bx, 2
 	jne	@@5
 	push	es
 	mov	ax, si
 	mov	bx, di
-	call	L007AA
+	call	ALLOC_SEGMENT_MEMORY
 	pop	es
 	jb	@@4
-	jmp	L002AB
-@@4:	call	L006C3
+	jmp	INT2F_RETURN
+@@4:	call	REPORT_ERROR
 	sub	ax, ax
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@5:	cmp	bx, 3
 	jne	@@7
 	push	di
@@ -227,7 +229,7 @@ int2fhook:	cmp	ax, 0FB42h
 	rcr	ax, 1
 	shr	dx, 1
 	rcr	ax, 1
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@6:	mov	dx, offset s_INTERRUPT_2F_HOOKx
 	mov	ax, 900h
 	int	21h
@@ -240,19 +242,19 @@ int2fhook:	cmp	ax, 0FB42h
 	push	ax
 	push	es
 	pusha
-	call	L0043E
+	call	LOAD_MODULE
 	jb	@@8
 	popa
 	mov	cx, es
 	pop	es
 	mov	ax, 0FB42h
-	jmp	L002AB
-@@8:	call	L006C3
+	jmp	INT2F_RETURN
+@@8:	call	REPORT_ERROR
 	popa
 	pop	es
 	mov	ax, 0FB42h
 	xor	cx, cx
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@9:	cmp	bx, 5
 	jne	@@11
 	pop	ax
@@ -263,11 +265,11 @@ int2fhook:	cmp	ax, 0FB42h
 	mov	ds, ax
 	mov	si, dx
 	mov	es, cx
-	call	L0110C
+	call	FIND_RESIDENT_NAME
 	pop	ds
 	jb	@@10
 	push	bx
-	call	L01138
+	call	FIND_ENTRY
 	mov	dx, bx
 	pop	bx
 	pop	si
@@ -275,67 +277,67 @@ int2fhook:	cmp	ax, 0FB42h
 	pop	ds
 	push	ax
 	mov	ax, 0FB42h
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@10:	pop	si
 	pop	es
 	mov	dx, 0FFFFh
 	mov	ax, 0FB42h
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@11:	cmp	bx, 6
 	jne	@@12
 	push	es
 	push	bx
 	mov	ax, dx
 	mov	es, cx
-	call	L01138
+	call	FIND_ENTRY
 	mov	dx, bx
 	pop	bx
 	pop	es
 	pop	ds
 	push	ax
 	mov	ax, 0FB42h
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@12:	cmp	bx, 7
 	jne	@@13
 	push	es
 	mov	es, cx
 	pusha
-	call	L010E0
-	call	L00BB6
+	call	CALL_WEP
+	call	UNLOAD_SEGMENTS
 	popa
 	pop	es
-	jmp	L002AB
+	jmp	INT2F_RETURN
 @@13:	cmp	bx, 8
 	jne	@@15
 	push	ax
 	push	dx
 	mov	ax, dx
 	mov	dx, cx
-	call	L00817
+	call	FREE_SEGMENT_MEMORY
 	pop	dx
 	pop	ax
 	jb	@@14
-	jmp	L002AB
-@@14:	call	L006C3
+	jmp	INT2F_RETURN
+@@14:	call	REPORT_ERROR
 	sub	dx, dx
-	jmp	L002AB
-@@15:	jmp	L002B0
-L002AB:	pop	ds
+	jmp	INT2F_RETURN
+@@15:	jmp	INT2F_REPORT
+INT2F_RETURN:	pop	ds
 	iret
-L002AD:	pop	ax
+INT2F_RETURN_POP:	pop	ax
 	pop	ds
 	iret
-L002B0:	pusha
+INT2F_REPORT:	pusha
 	mov	dx, offset s_INTERRUPT_2F_HOOK
 	mov	ax, 900h
 	int	21h
 	popa
-	jmp	short L002AB
+	jmp	short INT2F_RETURN
 int21hook:	cmp	ah, 4Ch
-	je	L002C6
-L002C1:	db	0EAh	; jmp far 0000:0000, patched at run time
+	je	INT21_EXIT
+INT21_CHAIN:	db	0EAh	; jmp far 0000:0000, patched at run time
 	dd	0
-L002C6:	push	ds
+INT21_EXIT:	push	ds
 	push	es
 	pusha
 	mov	bx, _DATA
@@ -343,7 +345,7 @@ L002C6:	push	ds
 	int	31h
 	jb	@@1
 	mov	ds, ax
-	call	L010BF
+	call	CALL_ALL_WEPS
 @@1:	mov	bl, 2Fh
 	mov	cx, word ptr cs:[180h]
 	mov	dx, word ptr cs:[17Eh]
@@ -357,26 +359,26 @@ L002C6:	push	ds
 	popa
 	pop	es
 	pop	ds
-	jmp	short L002C1
-L002FF:	mov	word ptr v_0442, es
+	jmp	short INT21_CHAIN
+LOADER_MAIN:	mov	word ptr PSP_SEGMENT, es
 	mov	dx, offset s_DPMI_Loader_Version
 	mov	ax, 900h
 	int	21h
-	mov	word ptr v_0444, ds
+	mov	word ptr DATA_SELECTOR, ds
 	mov	ax, 477h
-	mov	word ptr v_0446, ax
-	mov	word ptr v_0475, ax
-	call	L00378
+	mov	word ptr MODULE_TABLE, ax
+	mov	word ptr MODULE_TABLE_END, ax
+	call	PARSE_COMMAND_LINE
 	jb	@@2
-	call	L0043E
+	call	LOAD_MODULE
 	jb	@@2
 	push	es
-	call	L003E6
+	call	SET_COMMAND_TAIL
 	pop	es
 	mov	ax, word ptr es:[16h]
-	call	L00C36
+	call	SEGMENT_HANDLE
 	mov	word ptr es:[16h], ax
-	call	L0040B
+	call	RESOLVE_ENTRY_SEGMENTS
 	jb	@@1
 	push	ds
 	mov	ds, ax
@@ -389,24 +391,24 @@ L002FF:	mov	word ptr v_0442, es
 	push	ax
 	mov	ax, word ptr es:[14h]
 	push	ax
-	mov	ax, word ptr v_0442
+	mov	ax, word ptr PSP_SEGMENT
 	mov	ds, ax
 	mov	es, ax
 	retf
 	sub	ax, ax
-@@2:	call	L006C3
+@@2:	call	REPORT_ERROR
 	mov	dx, offset s_Error_loading_proces
 	mov	ax, 900h
 	int	21h
 	mov	ax, 4C00h
 	int	21h
-L00365:	mov	si, word ptr v_0475
+ADD_MODULE:	mov	si, word ptr MODULE_TABLE_END
 	mov	word ptr [si], es
-	inc	word ptr v_0475
-	inc	word ptr v_0475
-	inc	word ptr v_0473
+	inc	word ptr MODULE_TABLE_END
+	inc	word ptr MODULE_TABLE_END
+	inc	word ptr MODULE_COUNT
 	ret
-L00378:	mov	es, word ptr v_0442
+PARSE_COMMAND_LINE:	mov	es, word ptr PSP_SEGMENT
 	mov	si, 81h
 	mov	di, 418h
 	sub	cx, cx
@@ -426,12 +428,12 @@ L00378:	mov	es, word ptr v_0442
 	je	@@4
 	cmp	al, 2Eh
 	jne	@@2
-	inc	word ptr v_044E
+	inc	word ptr NAME_FOUND
 @@2:	mov	byte ptr [di], al
 	inc	di
 	inc	si
 	loop	@@3
-@@4:	cmp	word ptr v_044E, 0
+@@4:	cmp	word ptr NAME_FOUND, 0
 	jne	@@5
 	mov	byte ptr [di], 2Eh
 	inc	di
@@ -444,8 +446,8 @@ L00378:	mov	es, word ptr v_0442
 @@5:	mov	byte ptr [di], 0
 	cmp	cx, 0
 	je	@@6
-	mov	word ptr v_044A, si
-	mov	word ptr v_044C, cx
+	mov	word ptr ARGS_START, si
+	mov	word ptr ARGS_LENGTH, cx
 @@6:	mov	ax, ds
 	mov	dx, 418h
 	clc
@@ -453,10 +455,10 @@ L00378:	mov	es, word ptr v_0442
 @@7:	mov	ax, offset s_Missing_filename
 	stc
 	ret
-L003E6:	mov	es, word ptr v_0442
-	mov	si, word ptr v_044A
+SET_COMMAND_TAIL:	mov	es, word ptr PSP_SEGMENT
+	mov	si, word ptr ARGS_START
 	mov	di, 81h
-	mov	cx, word ptr v_044C
+	mov	cx, word ptr ARGS_LENGTH
 	push	ds
 	mov	ax, es
 	mov	ds, ax
@@ -467,17 +469,17 @@ L003E6:	mov	es, word ptr v_0442
 	mov	byte ptr [di], 13
 @@1:	pop	ds
 	ret
-L0040B:	mov	ax, word ptr es:[1Ah]
+RESOLVE_ENTRY_SEGMENTS:	mov	ax, word ptr es:[1Ah]
 	test	ax, ax
 	je	@@3
 	push	ax
-	call	L00C36
+	call	SEGMENT_HANDLE
 	mov	word ptr es:[1Ah], ax
 	pop	ax
 	mov	bx, word ptr es:[18h]
 	test	bx, bx
 	jne	@@2
-	call	L00C91
+	call	SEGMENT_SIZE
 	mov	bx, word ptr es:[12h]
 	test	bx, bx
 	jne	@@1
@@ -488,7 +490,7 @@ L0040B:	mov	ax, word ptr es:[1Ah]
 	ret
 @@3:	stc
 	ret
-L0043E:	push	ax
+LOAD_MODULE:	push	ax
 	push	dx
 	push	ds
 	mov	ds, ax
@@ -511,9 +513,9 @@ L0043E:	push	ax
 	call	@@12
 	pop	bx
 	jb	@@5
-	call	L00365
+	call	ADD_MODULE
 	mov	word ptr es:[56h], bx
-	mov	ax, word ptr v_126A
+	mov	ax, word ptr MODULE_NUMBER
 	mov	word ptr es:[43h], ax
 	pop	dx
 	pop	ax
@@ -528,11 +530,11 @@ L0043E:	push	ax
 	jb	@@4
 	call	@@30
 	jb	@@4
-	call	L0105D
+	call	LOAD_REFERENCED_MODULES
 	jb	@@4
-	call	L00B3F
+	call	SETUP_SEGMENTS
 	jb	@@4
-	call	L00FC2
+	call	CALL_LIBRARY_INIT
 	jae	@@3
 	mov	bx, word ptr es:[56h]
 	mov	word ptr es:[56h], 0FFFFh
@@ -561,9 +563,9 @@ L0043E:	push	ax
 	int	21h
 	ret
 @@9:	push	bx
-	mov	cx, word ptr v_01AE
-	mov	dx, word ptr v_01AC
-	mov	word ptr v_0440, dx
+	mov	cx, word ptr MZ_NEW_HEADER_HIGH
+	mov	dx, word ptr MZ_NEW_HEADER
+	mov	word ptr NE_FILE_OFFSET, dx
 	mov	ax, 4200h
 	int	21h
 	pop	bx
@@ -573,7 +575,7 @@ L0043E:	push	ax
 	mov	ax, 3F00h
 	int	21h
 	jb	@@10
-	mov	ax, word ptr v_00F0
+	mov	ax, word ptr NE_HEADER
 	cmp	ax, 454Eh
 	jne	@@11
 	clc
@@ -581,23 +583,23 @@ L0043E:	push	ax
 @@11:	mov	ax, offset s_Invalid_format_tlink
 	stc
 	ret
-@@12:	mov	bx, word ptr v_010C
+@@12:	mov	bx, word ptr NE_SEGMENT_COUNT
 	cmp	bx, 0
 	je	@@13
-	mov	ax, word ptr v_010C
+	mov	ax, word ptr NE_SEGMENT_COUNT
 	mov	bx, 1Eh
 	mul	bl
-	mov	dx, word ptr v_0440
-	add	dx, word ptr v_0114
-	mov	cx, word ptr v_011C
+	mov	dx, word ptr NE_FILE_OFFSET
+	add	dx, word ptr NE_RESOURCE_TABLE
+	mov	cx, word ptr NE_NONRESIDENT_OFFSET
 	sub	cx, dx
-	add	cx, word ptr v_0110
+	add	cx, word ptr NE_NONRESIDENT_SIZE
 	add	cx, 80h
 	add	cx, ax
-	mov	word ptr v_0448, cx
+	mov	word ptr MODULE_BLOCK_SIZE, cx
 	push	cx
 	mov	bx, 1
-	call	L00712
+	call	ALLOC_DESCRIPTORS
 	pop	cx
 	jb	@@14
 	mov	si, ax
@@ -607,7 +609,7 @@ L0043E:	push	ax
 	int	2Fh
 	cmp	ax, 0
 	je	@@15
-	call	L00911
+	call	MARK_PRESENT
 	mov	es, ax
 	clc
 	ret
@@ -642,17 +644,17 @@ L0043E:	push	ax
 	mov	word ptr es:[46h], 0
 	mov	word ptr es:[48h], 80h
 	ret
-@@20:	cmp	word ptr v_010C, 0
+@@20:	cmp	word ptr NE_SEGMENT_COUNT, 0
 	je	@@22
 	mov	bx, word ptr es:[56h]
 	sub	cx, cx
-	mov	dx, word ptr v_0440
+	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[22h]
 	adc	cx, cx
 	mov	ax, 4200h
 	int	21h
 	jb	@@21
-	mov	ax, word ptr v_010C
+	mov	ax, word ptr NE_SEGMENT_COUNT
 	mov	bx, 8
 	mul	bl
 	cmp	ax, 2A8h
@@ -678,7 +680,7 @@ L0043E:	push	ax
 	mov	bx, word ptr es:[1Ch]
 @@27:	push	bx
 	mov	bx, word ptr [si+4]
-	call	L00712
+	call	ALLOC_DESCRIPTORS
 	jae	@@25
 	jmp	@@29
 @@25:	mov	dx, word ptr [si]
@@ -697,7 +699,7 @@ L0043E:	push	ax
 	push	si
 	push	di
 	pop	si
-	call	L00A8E
+	call	ALLOC_SEGMENT_2F
 	pop	si
 	jb	@@29
 @@26:	add	si, 8
@@ -719,31 +721,31 @@ L0043E:	push	ax
 @@29:	stc
 	ret
 @@30:	mov	di, word ptr es:[4Ah]
-	call	L00E1C
+	call	READ_RESOURCE_TABLE
 	jb	@@31
 	mov	word ptr es:[4Ch], di
-	call	L00E64
+	call	READ_RESIDENT_NAMES
 	jb	@@31
 	mov	word ptr es:[4Eh], di
-	call	L00EAD
+	call	READ_MODULE_REFS
 	jb	@@31
 	mov	word ptr es:[50h], di
-	call	L00EF6
+	call	READ_IMPORTED_NAMES
 	jb	@@31
 	mov	word ptr es:[52h], di
-	call	L00F80
+	call	READ_ENTRY_TABLE
 	jb	@@31
 	mov	word ptr es:[54h], di
-	call	L00F41
+	call	READ_NONRESIDENT_NAMES
 	jb	@@31
-	cmp	di, word ptr v_0448
+	cmp	di, word ptr MODULE_BLOCK_SIZE
 	jne	@@32
 	clc
 @@31:	ret
 @@32:	mov	ax, offset s_JLOADER_Inconsistent
 	stc
 	ret
-L006C3:	cmp	ax, 0
+REPORT_ERROR:	cmp	ax, 0
 	je	@@1
 	mov	dx, ax
 	jmp	@@2
@@ -775,7 +777,7 @@ L006C3:	cmp	ax, 0
 	ret
 @@4:	mov	word ptr [di], 3939h
 	ret
-L00712:	test	bx, 1
+ALLOC_DESCRIPTORS:	test	bx, 1
 	jne	@@4
 	test	bx, 4
 	je	@@1
@@ -823,7 +825,7 @@ L00712:	test	bx, 1
 @@7:	push	cx
 	push	ax
 	mov	bx, ax
-	mov	cx, word ptr v_0AEA
+	mov	cx, word ptr CODE_RIGHTS
 	mov	ax, cs
 	and	ax, 3
 	shl	ax, 5
@@ -836,7 +838,7 @@ L00712:	test	bx, 1
 @@8:	push	cx
 	push	ax
 	mov	bx, ax
-	mov	cx, word ptr v_0AE8
+	mov	cx, word ptr DATA_RIGHTS
 	mov	ax, cs
 	and	ax, 3
 	shl	ax, 5
@@ -846,28 +848,28 @@ L00712:	test	bx, 1
 	pop	ax
 	pop	cx
 	ret
-L007AA:	push	ax
+ALLOC_SEGMENT_MEMORY:	push	ax
 	push	bx
 	sub	bx, bx
-	mov	word ptr v_0AE0, bx
-	mov	word ptr v_0AE2, cx
+	mov	word ptr MEMORY_SIZE_HIGH, bx
+	mov	word ptr MEMORY_SIZE, cx
 	test	dx, 4
 	jne	@@1
 	mov	ax, 501h
 	int	31h
 	jb	@@3
-	mov	word ptr v_0AE4, bx
-	mov	word ptr v_0AE6, cx
+	mov	word ptr MEMORY_HANDLE_HIGH, bx
+	mov	word ptr MEMORY_HANDLE, cx
 	pop	bx
 	pop	ax
 	push	si
 	push	di
-	call	L00834
+	call	SET_SEGMENT_DESCRIPTORS
 	pop	di
 	pop	si
 	jb	@@2
-	mov	cx, word ptr v_0AE4
-	mov	dx, word ptr v_0AE6
+	mov	cx, word ptr MEMORY_HANDLE_HIGH
+	mov	dx, word ptr MEMORY_HANDLE
 	clc
 	ret
 @@1:	mov	ax, 100h
@@ -880,13 +882,13 @@ L007AA:	push	ax
 	mov	di, dx
 	mov	bx, 4
 	mul	bx
-	mov	word ptr v_0AE4, dx
-	mov	word ptr v_0AE6, ax
+	mov	word ptr MEMORY_HANDLE_HIGH, dx
+	mov	word ptr MEMORY_HANDLE, ax
 	pop	bx
 	pop	ax
 	push	cx
 	push	di
-	call	L00834
+	call	SET_SEGMENT_DESCRIPTORS
 	pop	dx
 	pop	cx
 	jb	@@2
@@ -898,7 +900,7 @@ L007AA:	push	ax
 	mov	ax, offset s_xxxALLOC_AllocateMem
 	stc
 	ret
-L00817:	test	dx, 4
+FREE_SEGMENT_MEMORY:	test	dx, 4
 	jne	@@1
 	mov	ax, 502h
 	int	31h
@@ -912,17 +914,17 @@ L00817:	test	dx, 4
 @@2:	mov	ax, offset s_xxxALLOC_DeallocateM
 	stc
 	ret
-L00834:	push	bx
+SET_SEGMENT_DESCRIPTORS:	push	bx
 	push	ax
-	mov	cx, word ptr v_0AE4
-	mov	dx, word ptr v_0AE6
+	mov	cx, word ptr MEMORY_HANDLE_HIGH
+	mov	dx, word ptr MEMORY_HANDLE
 	mov	bx, ax
 	mov	ax, 7
 	int	31h
 	pop	bx
 	jb	@@3
-	mov	cx, word ptr v_0AE0
-	mov	dx, word ptr v_0AE2
+	mov	cx, word ptr MEMORY_SIZE_HIGH
+	mov	dx, word ptr MEMORY_SIZE
 	mov	ax, 8
 	push	bx
 	int	31h
@@ -932,16 +934,16 @@ L00834:	push	bx
 	pop	bx
 	cmp	ax, bx
 	je	@@1
-	mov	cx, word ptr v_0AE4
-	mov	dx, word ptr v_0AE6
+	mov	cx, word ptr MEMORY_HANDLE_HIGH
+	mov	dx, word ptr MEMORY_HANDLE
 	push	ax
 	push	bx
 	mov	ax, 7
 	int	31h
 	pop	bx
 	jb	@@3
-	mov	cx, word ptr v_0AE0
-	mov	dx, word ptr v_0AE2
+	mov	cx, word ptr MEMORY_SIZE_HIGH
+	mov	dx, word ptr MEMORY_SIZE
 	mov	ax, 8
 	push	bx
 	int	31h
@@ -960,8 +962,8 @@ dpmiinit:	mov	ax, 1687h
 	int	2Fh
 	cmp	ax, 0
 	jne	@@2
-	mov	word ptr v_0AEE, es
-	mov	word ptr v_0AEC, di
+	mov	word ptr DPMI_ENTRY_SEGMENT, es
+	mov	word ptr DPMI_ENTRY, di
 	test	si, si
 	je	@@1
 	push	bx
@@ -976,7 +978,7 @@ dpmiinit:	mov	ax, 1687h
 	jb	@@3
 	mov	es, ax
 @@1:	xor	ax, ax
-	call	dword ptr v_0AEC
+	call	dword ptr DPMI_ENTRY
 	jb	@@4
 	ret
 @@2:	mov	dx, offset s_Error_getting_protec
@@ -997,8 +999,8 @@ dpmiinit:	mov	ax, 1687h
 	db	13, 10, 44h, 50h, 4Dh, 49h, 4Ch, 44h, 54h, 3Ah, 47h, 65h, 74h, 53h, 65h, 67h
 	db	6Dh, 65h, 6Eh, 74h, 49h, 6Eh, 66h, 6Fh, 3Ah, 44h, 50h, 4Dh, 49h, 47h, 65h, 74h
 	db	41h, 64h, 64h, 72h, 65h, 73h, 73h, 20h, 46h, 61h, 69h, 6Ch, 65h, 64h, 24h
-L00911:	mov	word ptr v_0B78, ax
-	mov	word ptr v_0B7A, bx
+MARK_PRESENT:	mov	word ptr SELECTOR_1, ax
+	mov	word ptr SELECTOR_2, bx
 	push	es
 	push	si
 	mov	bx, ax
@@ -1007,43 +1009,43 @@ L00911:	mov	word ptr v_0B78, ax
 	mov	di, 0B70h
 	mov	ax, 11
 	int	31h
-	jb	L00973
-	mov	cx, word ptr v_0B75
+	jb	GET_DESCRIPTOR_FAILED
+	mov	cx, word ptr DESCRIPTOR_ACCESS
 	or	cx, 80h
-	mov	bx, word ptr v_0B78
+	mov	bx, word ptr SELECTOR_1
 	mov	ax, 9
 	int	31h
-	jb	L00979
-	mov	bx, word ptr v_0B7A
-	cmp	bx, word ptr v_0B78
+	jb	SET_DESCRIPTOR_FAILED
+	mov	bx, word ptr SELECTOR_2
+	cmp	bx, word ptr SELECTOR_1
 	je	@@1
 	mov	ax, ds
 	mov	es, ax
 	mov	di, 0B70h
 	mov	ax, 11
 	int	31h
-	jb	L00973
-	mov	cx, word ptr v_0B75
+	jb	GET_DESCRIPTOR_FAILED
+	mov	cx, word ptr DESCRIPTOR_ACCESS
 	or	cx, 80h
 	mov	ax, 9
-	mov	bx, word ptr v_0B7A
+	mov	bx, word ptr SELECTOR_2
 	int	31h
-	jb	L00979
+	jb	SET_DESCRIPTOR_FAILED
 @@1:	pop	si
 	pop	es
-	mov	ax, word ptr v_0B78
-	mov	bx, word ptr v_0B7A
+	mov	ax, word ptr SELECTOR_1
+	mov	bx, word ptr SELECTOR_2
 	clc
 	ret
-L00973:	mov	ax, offset s_DPMISETP_Cannot_get
-	jmp	L0097C
-L00979:	mov	ax, offset s_DPMISETP_Cannot_set
-L0097C:	pop	si
+GET_DESCRIPTOR_FAILED:	mov	ax, offset s_DPMISETP_Cannot_get
+	jmp	DESCRIPTOR_FAILED
+SET_DESCRIPTOR_FAILED:	mov	ax, offset s_DPMISETP_Cannot_set
+DESCRIPTOR_FAILED:	pop	si
 	pop	es
 	stc
 	ret
-L00980:	mov	word ptr v_0B78, ax
-	mov	word ptr v_0B7A, bx
+TOGGLE_PRESENT:	mov	word ptr SELECTOR_1, ax
+	mov	word ptr SELECTOR_2, bx
 	push	es
 	push	si
 	mov	bx, ax
@@ -1052,35 +1054,35 @@ L00980:	mov	word ptr v_0B78, ax
 	mov	di, 0B70h
 	mov	ax, 11
 	int	31h
-	jb	L00973
-	mov	cx, word ptr v_0B75
+	jb	GET_DESCRIPTOR_FAILED
+	mov	cx, word ptr DESCRIPTOR_ACCESS
 	xor	cx, 80h
-	mov	bx, word ptr v_0B78
+	mov	bx, word ptr SELECTOR_1
 	mov	ax, 9
 	int	31h
-	jb	L00979
-	mov	bx, word ptr v_0B7A
-	cmp	bx, word ptr v_0B78
+	jb	SET_DESCRIPTOR_FAILED
+	mov	bx, word ptr SELECTOR_2
+	cmp	bx, word ptr SELECTOR_1
 	je	@@1
 	mov	ax, ds
 	mov	es, ax
 	mov	di, 0B70h
 	mov	ax, 11
 	int	31h
-	jb	L00973
-	mov	cx, word ptr v_0B75
+	jb	GET_DESCRIPTOR_FAILED
+	mov	cx, word ptr DESCRIPTOR_ACCESS
 	xor	cx, 80h
 	mov	ax, 9
-	mov	bx, word ptr v_0B7A
+	mov	bx, word ptr SELECTOR_2
 	int	31h
-	jb	L00979
+	jb	SET_DESCRIPTOR_FAILED
 @@1:	pop	si
 	pop	es
-	mov	ax, word ptr v_0B78
-	mov	bx, word ptr v_0B7A
+	mov	ax, word ptr SELECTOR_1
+	mov	bx, word ptr SELECTOR_2
 	clc
 	ret
-L009E2:	push	bx
+SET_SELECTOR_BASE:	push	bx
 	mov	cx, es
 	mov	dx, si
 	mov	ax, 7
@@ -1091,7 +1093,7 @@ L009E2:	push	bx
 @@1:	mov	ax, offset s_DPMILDT_SaveSegmentI
 	stc
 	ret
-L009F5:	mov	ax, 6
+SELECTOR_ADDRESS:	mov	ax, 6
 	push	bx
 	int	31h
 	pop	bx
@@ -1108,9 +1110,9 @@ L009F5:	mov	ax, 6
 	mov	ax, offset s_DPMILDT_GetSegmentIn
 	stc
 	ret
-L00A19:	test	byte ptr es:[si+4], 4
+LOAD_SEGMENT:	test	byte ptr es:[si+4], 4
 	jne	@@1
-	call	L00A8E
+	call	ALLOC_SEGMENT_2F
 	jae	@@1
 	jmp	@@5
 @@1:	cmp	word ptr es:[si+2], 0
@@ -1134,13 +1136,13 @@ L00A19:	test	byte ptr es:[si+4], 4
 	int	21h
 	pop	ds
 	jb	@@4
-	call	L00B1C
+	call	CLEAR_SEGMENT_TAIL
 	mov	ax, word ptr es:[si+4]
 	and	ax, 100h
 	je	@@3
 	push	si
 	mov	bx, word ptr es:[56h]
-	call	L00CA6
+	call	APPLY_RELOCATIONS
 	pop	si
 	jb	@@5
 @@3:	inc	byte ptr es:[45h]
@@ -1152,7 +1154,7 @@ L00A19:	test	byte ptr es:[si+4], 4
 @@5:	pop	si
 	pop	di
 	ret
-L00A8E:	push	di
+ALLOC_SEGMENT_2F:	push	di
 	push	si
 	push	es
 	mov	dx, word ptr es:[si+4]
@@ -1187,7 +1189,7 @@ L00A8E:	push	di
 	mov	word ptr es:[si+12h], 0FFFFh
 @@2:	pop	bp
 	add	sp, 4
-	call	L00911
+	call	MARK_PRESENT
 	pop	di
 	ret
 @@3:	pop	si
@@ -1200,7 +1202,7 @@ L00A8E:	push	di
 	loop	@@4
 	mov	cx, ax
 	ret
-L00B1C:	mov	cx, word ptr es:[si+6]
+CLEAR_SEGMENT_TAIL:	mov	cx, word ptr es:[si+6]
 	sub	cx, word ptr es:[si+2]
 	je	@@3
 	push	es
@@ -1217,14 +1219,14 @@ L00B1C:	mov	cx, word ptr es:[si+6]
 @@2:	pop	si
 	pop	es
 @@3:	ret
-L00B3F:	mov	bx, word ptr es:[1Ch]
+SETUP_SEGMENTS:	mov	bx, word ptr es:[1Ch]
 	cmp	bx, 0
 	jne	@@1
 	jmp	@@9
 @@1:	mov	si, 80h
 @@6:	push	bx
 	mov	dx, word ptr es:[si]
-	call	L00BA6
+	call	SECTOR_OFFSET
 	mov	word ptr es:[si+1Ah], cx
 	mov	word ptr es:[si+1Ch], dx
 	test	word ptr es:[si+4], 4
@@ -1232,15 +1234,15 @@ L00B3F:	mov	bx, word ptr es:[1Ch]
 	test	word ptr es:[si+4], 1
 	jne	@@2
 	mov	bx, word ptr es:[si+8]
-	call	L009E2
+	call	SET_SELECTOR_BASE
 	jmp	@@2
 @@5:	test	word ptr es:[si+4], 40h
 	je	@@3
-@@2:	call	L00A19
+@@2:	call	LOAD_SEGMENT
 	jb	@@10
 	jmp	@@4
 @@3:	mov	bx, word ptr es:[si+10]
-	call	L009E2
+	call	SET_SELECTOR_BASE
 	jb	@@8
 @@4:	add	si, 1Eh
 	pop	bx
@@ -1255,14 +1257,14 @@ L00B3F:	mov	bx, word ptr es:[1Ch]
 @@10:	mov	ax, offset s_JLOADER_Error_while
 	stc
 	ret
-L00BA6:	sub	ax, ax
+SECTOR_OFFSET:	sub	ax, ax
 	mov	cx, word ptr es:[32h]
 @@1:	shl	dx, 1
 	rcl	ax, 1
 	loop	@@1
 	mov	cx, ax
 	ret
-L00BB6:	xor	cx, cx
+UNLOAD_SEGMENTS:	xor	cx, cx
 	mov	cl, byte ptr es:[45h]
 	cmp	cx, 0
 	je	@@2
@@ -1276,7 +1278,7 @@ L00BB6:	xor	cx, cx
 	ret
 @@3:	mov	ax, word ptr es:[si+10]
 	mov	bx, word ptr es:[si+12]
-	call	L00980
+	call	TOGGLE_PRESENT
 	jb	@@4
 	push	dx
 	push	cx
@@ -1311,7 +1313,7 @@ L00BB6:	xor	cx, cx
 	mov	ax, offset s_xxxALLOC_DeallocateM
 	stc
 	ret
-L00C36:	dec	ax
+SEGMENT_HANDLE:	dec	ax
 	push	bx
 	mov	bx, 1Eh
 	imul	bl
@@ -1347,7 +1349,7 @@ L00C36:	dec	ax
 	mov	ax, word ptr es:[si+12h]
 @@3:	pop	si
 	ret
-L00C91:	dec	ax
+SEGMENT_SIZE:	dec	ax
 	push	bx
 	mov	bx, 1Eh
 	imul	bl
@@ -1358,18 +1360,18 @@ L00C91:	dec	ax
 	mov	ax, word ptr es:[si+6]
 	pop	si
 	ret
-L00CA6:	mov	word ptr v_123C, bx
+APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 	mov	cx, 2
 	mov	dx, 1238h
 	mov	ax, 3F00h
 	int	21h
 	jb	@@4
-	mov	cx, word ptr v_1238
+	mov	cx, word ptr RELOCATION_COUNT
 	cmp	cx, 0
 	je	@@3
 	mov	ax, 0F90h
 	add	ax, 2A8h
-	mov	word ptr v_123A, ax
+	mov	word ptr RELOCATION_POINTER, ax
 @@1:	push	cx
 	call	@@5
 	jb	@@4
@@ -1383,20 +1385,20 @@ L00CA6:	mov	word ptr v_123C, bx
 	ret
 @@4:	pop	cx
 	ret
-@@5:	mov	di, word ptr v_123A
+@@5:	mov	di, word ptr RELOCATION_POINTER
 	add	di, 8
 	mov	dx, 0F90h
 	add	dx, 2A8h
 	cmp	di, dx
 	jl	@@6
-	mov	bx, word ptr v_123C
+	mov	bx, word ptr RELOCATION_FILE
 	mov	cx, 2A8h
 	mov	dx, 0F90h
 	mov	ax, 3F00h
 	int	21h
 	jb	@@7
 	mov	di, 0F90h
-@@6:	mov	word ptr v_123A, di
+@@6:	mov	word ptr RELOCATION_POINTER, di
 	clc
 @@7:	ret
 @@8:	mov	cl, byte ptr [di+1]
@@ -1426,11 +1428,11 @@ L00CA6:	mov	word ptr v_123C, bx
 	mov	ax, word ptr [di+4]
 	add	ax, word ptr es:[43h]
 	shl	ax, 1
-	mov	si, word ptr v_123E
+	mov	si, word ptr MODULE_TABLE_PTR
 	add	si, ax
 	mov	es, word ptr [si]
 	mov	ax, word ptr [di+6]
-	call	L01138
+	call	FIND_ENTRY
 	jb	@@14
 	mov	dx, ax
 	mov	cx, bx
@@ -1449,17 +1451,17 @@ L00CA6:	mov	word ptr v_123C, bx
 	add	ax, word ptr es:[43h]
 	shl	ax, 1
 	push	di
-	mov	di, word ptr v_123E
+	mov	di, word ptr MODULE_TABLE_PTR
 	add	di, ax
 	push	ds
 	mov	ax, es
 	mov	es, word ptr [di]
 	mov	ds, ax
-	call	L0110C
+	call	FIND_RESIDENT_NAME
 	pop	ds
 	pop	di
 	jb	@@16
-	call	L01138
+	call	FIND_ENTRY
 	mov	dx, ax
 	mov	cx, bx
 	pop	si
@@ -1474,11 +1476,11 @@ L00CA6:	mov	word ptr v_123C, bx
 	cmp	ax, 0FFh
 	jne	@@18
 	mov	ax, word ptr [di+6]
-	call	L01138
+	call	FIND_ENTRY
 	mov	dx, ax
 	mov	cx, bx
 	jmp	@@19
-@@18:	call	L00C36
+@@18:	call	SEGMENT_HANDLE
 	mov	dx, ax
 	mov	cx, word ptr [di+6]
 @@19:	mov	ax, word ptr es:[si+12]
@@ -1520,12 +1522,12 @@ L00CA6:	mov	word ptr v_123C, bx
 	pop	di
 	clc
 	ret
-L00E1C:	mov	cx, word ptr es:[26h]
+READ_RESOURCE_TABLE:	mov	cx, word ptr es:[26h]
 	cmp	cx, word ptr es:[24h]
 	je	@@1
 	mov	bx, word ptr es:[56h]
 	sub	cx, cx
-	mov	dx, word ptr v_0440
+	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[24h]
 	adc	cx, cx
 	mov	ax, 4200h
@@ -1546,12 +1548,12 @@ L00E1C:	mov	cx, word ptr es:[26h]
 @@1:	clc
 	ret
 @@2:	ret
-L00E64:	mov	cx, word ptr es:[28h]
+READ_RESIDENT_NAMES:	mov	cx, word ptr es:[28h]
 	cmp	cx, word ptr es:[26h]
 	je	@@1
 	mov	bx, word ptr es:[56h]
 	sub	cx, cx
-	mov	dx, word ptr v_0440
+	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[26h]
 	adc	cx, cx
 	mov	ax, 4200h
@@ -1573,12 +1575,12 @@ L00E64:	mov	cx, word ptr es:[28h]
 	ret
 @@2:	stc
 	ret
-L00EAD:	mov	cx, word ptr es:[2Ah]
+READ_MODULE_REFS:	mov	cx, word ptr es:[2Ah]
 	cmp	cx, word ptr es:[28h]
 	je	@@1
 	mov	bx, word ptr es:[56h]
 	sub	cx, cx
-	mov	dx, word ptr v_0440
+	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[28h]
 	adc	cx, cx
 	mov	ax, 4200h
@@ -1600,9 +1602,9 @@ L00EAD:	mov	cx, word ptr es:[2Ah]
 	ret
 @@2:	stc
 	ret
-L00EF6:	mov	bx, word ptr es:[56h]
+READ_IMPORTED_NAMES:	mov	bx, word ptr es:[56h]
 	sub	cx, cx
-	mov	dx, word ptr v_0440
+	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[2Ah]
 	adc	cx, cx
 	cmp	dx, word ptr es:[2Ch]
@@ -1628,7 +1630,7 @@ L00EF6:	mov	bx, word ptr es:[56h]
 	ret
 @@3:	stc
 	ret
-L00F41:	mov	cx, word ptr es:[20h]
+READ_NONRESIDENT_NAMES:	mov	cx, word ptr es:[20h]
 	cmp	cx, 0
 	je	@@1
 	mov	bx, word ptr es:[56h]
@@ -1652,12 +1654,12 @@ L00F41:	mov	cx, word ptr es:[20h]
 	ret
 @@2:	stc
 	ret
-L00F80:	mov	cx, word ptr es:[6]
+READ_ENTRY_TABLE:	mov	cx, word ptr es:[6]
 	cmp	cx, 0
 	je	@@1
 	mov	bx, word ptr es:[56h]
 	sub	cx, cx
-	mov	dx, word ptr v_0440
+	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[4]
 	adc	cx, cx
 	mov	ax, 4200h
@@ -1678,7 +1680,7 @@ L00F80:	mov	cx, word ptr es:[6]
 	ret
 @@2:	stc
 	ret
-L00FC2:	test	word ptr es:[12], 8000h
+CALL_LIBRARY_INIT:	test	word ptr es:[12], 8000h
 	je	@@1
 	cmp	byte ptr es:[42h], 0
 	jne	@@1
@@ -1690,7 +1692,7 @@ L00FC2:	test	word ptr es:[12], 8000h
 	push	ds
 	push	es
 	push	si
-	call	L00C36
+	call	SEGMENT_HANDLE
 	inc	byte ptr es:[42h]
 	push	ax
 	push	word ptr es:[14h]
@@ -1718,16 +1720,16 @@ L00FC2:	test	word ptr es:[12], 8000h
 	jmp	short @@3
 @@4:	mov	byte ptr [di], 24h
 	mov	ax, offset s_Error_code
-	call	L006C3
+	call	REPORT_ERROR
 	popa
 	mov	ax, offset s_DLL_Initialization_E
 	stc
 	ret
 @@5:	pusha
-	mov	word ptr v_12A6, ax
+	mov	word ptr LIBRARY_INIT_RESULT, ax
 	mov	di, 1279h
 	mov	cx, 4
-@@7:	mov	ax, word ptr v_12A6
+@@7:	mov	ax, word ptr LIBRARY_INIT_RESULT
 	and	ax, 15
 	add	ax, 30h
 	cmp	ax, 39h
@@ -1735,18 +1737,18 @@ L00FC2:	test	word ptr es:[12], 8000h
 	add	ax, 7
 @@6:	mov	dx, ax
 	mov	byte ptr [di+3], dl
-	shr	word ptr v_12A6, 4
+	shr	word ptr LIBRARY_INIT_RESULT, 4
 	dec	di
 	loop	@@7
 	popa
 	ret
-L0105D:	mov	cx, word ptr es:[2Ah]
+LOAD_REFERENCED_MODULES:	mov	cx, word ptr es:[2Ah]
 	sub	cx, word ptr es:[28h]
 	cmp	cx, 0
 	je	@@3
 	shr	cx, 1
 	mov	si, word ptr es:[4Eh]
-	inc	word ptr v_126A
+	inc	word ptr MODULE_NUMBER
 @@2:	push	cx
 	push	si
 	mov	ax, word ptr es:[si]
@@ -1771,7 +1773,7 @@ L0105D:	mov	cx, word ptr es:[2Ah]
 	push	es
 	mov	ax, ds
 	mov	dx, 418h
-	call	L0043E
+	call	LOAD_MODULE
 	pop	es
 	jb	@@4
 	pop	si
@@ -1779,34 +1781,34 @@ L0105D:	mov	cx, word ptr es:[2Ah]
 	inc	si
 	pop	cx
 	loop	@@2
-	dec	word ptr v_126A
+	dec	word ptr MODULE_NUMBER
 @@3:	clc
 	ret
 @@4:	pop	si
 	pop	cx
 	stc
 	ret
-L010BF:	mov	cx, word ptr v_0473
+CALL_ALL_WEPS:	mov	cx, word ptr MODULE_COUNT
 	cmp	cx, 0
 	je	@@3
-	mov	si, word ptr v_1268
+	mov	si, word ptr MODULE_TABLE_PTR_2
 @@2:	mov	es, word ptr [si]
 	test	word ptr es:[12], 8000h
 	je	@@1
-	call	L010E0
+	call	CALL_WEP
 @@1:	inc	si
 	inc	si
 	loop	@@2
 @@3:	clc
 	ret
-L010E0:	cmp	byte ptr es:[42h], 0
+CALL_WEP:	cmp	byte ptr es:[42h], 0
 	je	@@2
 	push	si
 	push	cx
 	mov	si, offset s_WEP_DLL
-	call	L0110C
+	call	FIND_RESIDENT_NAME
 	jb	@@1
-	call	L01138
+	call	FIND_ENTRY
 	push	es
 	push	ds
 	push	ax
@@ -1820,7 +1822,7 @@ L010E0:	cmp	byte ptr es:[42h], 0
 @@1:	pop	cx
 	pop	si
 @@2:	ret
-L0110C:	push	di
+FIND_RESIDENT_NAME:	push	di
 	push	cx
 	mov	di, word ptr es:[4Ch]
 @@1:	push	si
@@ -1846,7 +1848,7 @@ L0110C:	push	di
 	pop	di
 	stc
 	ret
-L01138:	push	cx
+FIND_ENTRY:	push	cx
 	push	dx
 	push	si
 	push	di
@@ -1879,7 +1881,7 @@ L01138:	push	cx
 	jne	@@4
 	mov	al, byte ptr es:[si+3]
 	mov	bx, word ptr es:[si+4]
-@@4:	call	L00C36
+@@4:	call	SEGMENT_HANDLE
 	pop	di
 	pop	si
 	pop	dx
@@ -1894,7 +1896,7 @@ L01138:	push	cx
 	mov	ax, offset s_EXETABLES_ConvertOrd
 	stc
 	ret
-L0119B:	mov	ax, word ptr es:[si+14h]
+EXC0B_FIX_CALL:	mov	ax, word ptr es:[si+14h]
 	push	es
 	push	di
 	push	si
@@ -1905,7 +1907,7 @@ L0119B:	mov	ax, word ptr es:[si+14h]
 	mov	word ptr es:[di+2Ch], ax
 	lds	si, dword ptr [bp+8]
 	cmp	byte ptr [si], 9Ah
-	jne	L01201
+	jne	EXC0B_NOT_CALL
 	pop	ds
 	pop	si
 	push	bp
@@ -1918,35 +1920,35 @@ L0119B:	mov	ax, word ptr es:[si+14h]
 	mov	ss, ax
 	pop	bp
 	push	cx
-	call	L01207
+	call	SELECTOR_PARAGRAPH
 	pop	cx
-	jb	L011F2
+	jb	EXC0B_NO_SEGMENT
 	push	bx
 	push	cx
 	mov	cx, 2
 	xor	bx, bx
 	mov	ax, 301h
 	int	31h
-	jb	L011F8
+	jb	EXC0B_BAD_SEGMENT
 	add	sp, 4
 	mov	ax, word ptr es:[di+1Ch]
 	mov	dx, word ptr es:[di+14h]
 	add	word ptr [bp+8], 5
 	clc
-L011EF:	pop	di
+EXC0B_RETURN:	pop	di
 	pop	es
 	ret
-L011F2:	mov	ax, offset s_EXCEPTION_11_HANDLER
+EXC0B_NO_SEGMENT:	mov	ax, offset s_EXCEPTION_11_HANDLER
 	stc
-	jmp	short L011EF
-L011F8:	mov	ax, offset s_EXCEPTION_11_HANDLERx
+	jmp	short EXC0B_RETURN
+EXC0B_BAD_SEGMENT:	mov	ax, offset s_EXCEPTION_11_HANDLERx
 	add	sp, 4
 	stc
-	jmp	short L011EF
-L01201:	mov	ax, offset s_EXCEPTION_11_HANDER
+	jmp	short EXC0B_RETURN
+EXC0B_NOT_CALL:	mov	ax, offset s_EXCEPTION_11_HANDER
 	stc
-	jmp	short L011EF
-L01207:	mov	ax, 6
+	jmp	short EXC0B_RETURN
+SELECTOR_PARAGRAPH:	mov	ax, 6
 	int	31h
 	jb	@@1
 	mov	ax, dx
@@ -1963,30 +1965,30 @@ _TEXT	ends
 _DATA	segment byte public 'DATA'
 	assume	cs:_DATA,ds:_DATA
 	db	0, 0
-v_0002	db	0, 0
-v_0004	db	50 dup (0)
+DPMI_PROCESSOR	db	0, 0
+DPMI_VERSION	db	50 dup (0)
 s_INITIAL_Error_in	db	13, 10, 'INITIAL: Error in loader initialization -- loading process terminated$'
 s_INTERRUPT_2F_HOOK	db	13, 10, 'INTERRUPT_2F_HOOK: Invalid request code$'
 s_INTERRUPT_2F_HOOKx	db	13, 10, 'INTERRUPT_2F_HOOK: Get Available Memory Error$'
 s_INITIAL_Shrink_Error	db	13, 10, 'INITIAL: Shrink Error$'
-v_00F0	db	28 dup (0)
-v_010C	db	0, 0, 0, 0
-v_0110	db	0, 0, 0, 0
-v_0114	db	8 dup (0)
-v_011C	db	144 dup (0)
-v_01AC	db	0, 0
-v_01AE	db	658 dup (0)
-v_0440	db	0, 0
-v_0442	db	0, 0
-v_0444	db	0, 0
-v_0446	db	0, 0
-v_0448	db	0, 0
-v_044A	db	0, 0
-v_044C	db	0, 0
-v_044E	db	0, 0
+NE_HEADER	db	28 dup (0)
+NE_SEGMENT_COUNT	db	0, 0, 0, 0
+NE_NONRESIDENT_SIZE	db	0, 0, 0, 0
+NE_RESOURCE_TABLE	db	8 dup (0)
+NE_NONRESIDENT_OFFSET	db	144 dup (0)
+MZ_NEW_HEADER	db	0, 0
+MZ_NEW_HEADER_HIGH	db	658 dup (0)
+NE_FILE_OFFSET	db	0, 0
+PSP_SEGMENT	db	0, 0
+DATA_SELECTOR	db	0, 0
+MODULE_TABLE	db	0, 0
+MODULE_BLOCK_SIZE	db	0, 0
+ARGS_START	db	0, 0
+ARGS_LENGTH	db	0, 0
+NAME_FOUND	db	0, 0
 s_Error_loading_proces	db	13, 10, 'Error: loading process aborted', 13, 10, '$'
-v_0473	db	0, 0
-v_0475	db	82 dup (0)
+MODULE_COUNT	db	0, 0
+MODULE_TABLE_END	db	82 dup (0)
 s_DPMI_Loader_Version	db	13, 10, 'DPMI Loader Version 1.000 Copyright (c) 1991 Borland International', 13, 10, '$'
 	db	20h, 24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 5, 2, 0, 0
 s_DPMI_LOADER	db	'DPMI LOADER', 0, 0
@@ -2022,39 +2024,39 @@ s_Error_Class	db	13, 10, '  Error Class ', 0, 0
 s_Suggested_Action	db	13, 10, '  Suggested Action ', 0, 0
 s_Locus	db	13, 10, '  Locus ', 0
 	db	0, 13, 10, 24h, 0, 0, 0, 0, 0, 0, 0
-v_0AE0	db	0, 0
-v_0AE2	db	0, 0
-v_0AE4	db	0, 0
-v_0AE6	db	0, 0
-v_0AE8	db	12h, 0
-v_0AEA	db	1Ah, 0
-v_0AEC	db	0, 0
-v_0AEE	db	0, 0
+MEMORY_SIZE_HIGH	db	0, 0
+MEMORY_SIZE	db	0, 0
+MEMORY_HANDLE_HIGH	db	0, 0
+MEMORY_HANDLE	db	0, 0
+DATA_RIGHTS	db	12h, 0
+CODE_RIGHTS	db	1Ah, 0
+DPMI_ENTRY	db	0, 0
+DPMI_ENTRY_SEGMENT	db	0, 0
 s_Error_getting_protec	db	13, 10, 'Error getting protected mode entry point$'
 s_Error_allocating_mem	db	13, 10, 'Error allocating memory for DOS extender$'
 s_Error_switching_to	db	13, 10, 'Error switching to protected mode$'
 	db	11 dup (0)
-v_0B75	db	0, 0, 0
-v_0B78	db	0, 0
-v_0B7A	db	822 dup (0)
+DESCRIPTOR_ACCESS	db	0, 0, 0
+SELECTOR_1	db	0, 0
+SELECTOR_2	db	822 dup (0)
 s_LOADMODULE_DemandLoa	db	13, 10, 'LOADMODULE:DemandLoad Segment$'
 s_LOADMODULE_Begin_Loa	db	13, 10, 'LOADMODULE:Begin Loading$'
 s_LOADMODULE_Segment	db	13, 10, 'LOADMODULE:Segment ', 0
 	db	0, 24h
 	db	821 dup (0)
-v_1238	db	0, 0
-v_123A	db	0, 0
-v_123C	db	0, 0
-v_123E	db	77h, 4, 32h, 0FEh, 32h, 6, 32h, 14, 32h, 16h, 32h, 5Ch, 3Dh, 0A2h, 0, 40h
+RELOCATION_COUNT	db	0, 0
+RELOCATION_POINTER	db	0, 0
+RELOCATION_FILE	db	0, 0
+MODULE_TABLE_PTR	db	77h, 4, 32h, 0FEh, 32h, 6, 32h, 14, 32h, 16h, 32h, 5Ch, 3Dh, 0A2h, 0, 40h
 	db	0, 80h, 0, 0C0h
 	db	14 dup (0)
 s_WEP_DLL	db	'WEP.DLL', 0
-v_1268	db	77h, 4
-v_126A	db	0, 0
+MODULE_TABLE_PTR_2	db	77h, 4
+MODULE_NUMBER	db	0, 0
 s_Error_code	db	13, 10, 'Error code:', 0
 	db	0, 0, 0, 20h
 	db	40 dup (0)
-v_12A6	db	60 dup (0)
+LIBRARY_INIT_RESULT	db	60 dup (0)
 _DATA	ends
 
 _STACK	segment byte stack 'STACK'
