@@ -37,7 +37,7 @@ DGROUP	group	DATA,BSS
 	extrn	L01282:near
 	extrn	SEGMENT_FIELDS:near
 	extrn	SEGMENT_LOCATION:near
-	extrn	L01647:near
+	extrn	LOAD_EQUATE_VALUE:near
 	extrn	L016B5:near
 	extrn	L01873:near
 	extrn	L018F9:near
@@ -63,7 +63,7 @@ DGROUP	group	DATA,BSS
 	extrn	REPORT_ERRORS:near
 	extrn	DATA_START:byte
 	extrn	L1B810:byte
-	extrn	L0150E:near
+	extrn	OUTERMOST_SEGMENT:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
@@ -113,13 +113,13 @@ L0004E:	call	L00FC6	;@0004E
 	retf	;@00051
 L00052:	call	L018F9	;@00052
 	retf	;@00055
-L00056:	call	L01647	;@00056
+L00056:	call	LOAD_EQUATE_VALUE	;@00056
 	retf	;@00059
 L0005A:	call	L01873	;@0005A
 	retf	;@0005D
 L0005E:	call	L016B5	;@0005E
 	retf	;@00061
-	call	L0150E	;@00062
+	call	OUTERMOST_SEGMENT	;@00062
 	retf	;@00065
 FAR_SEGMENT_FIELDS:	call	SEGMENT_FIELDS	;@00066
 	retf	;@00069

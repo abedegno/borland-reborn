@@ -90,33 +90,33 @@ DGROUP	group	DATA,BSS
 	public	L00E05
 	public	L00E38
 	public	L00FC6
-	public	L0109C
+	public	CHECK_LABEL_NAME
 	public	L01151
 	public	DEFINE_HERE
 	public	L0125C
 	public	L01282
-	public	L0130D
+	public	SYMBOL_SEGMENT
 	public	CHECK_GROUP_NAME
 	public	DEFINE_GROUP_SYMBOL
 	public	CHECK_SEGMENT_NAME
 	public	DEFINE_SEGMENT
 	public	ADD_TO_GROUP
 	public	SEGMENT_FRAME_SYMBOL
-	public	L0150E
+	public	OUTERMOST_SEGMENT
 	public	L0152F
 	public	SEGMENT_FIELDS
-	public	L0155F
+	public	SEGMENT_AND_GROUP
 	public	SEGMENT_SAVE_LOCATION
 	public	SEGMENT_LOCATION
 	public	CHECK_EXTERN_NAME
 	public	DEFINE_EXTERN_SYMBOL
-	public	L01647
+	public	LOAD_EQUATE_VALUE
 	public	L016B5
 	public	CHECK_TEXT_NAME
 	public	TOKENIZE_TEXT
 	public	DEFINE_TEXT_SYMBOL
 	public	L01873
-	public	L0188A
+	public	CHECK_REGISTER_NAME
 	public	L018A8
 	public	L018F9
 	public	CHECK_EQUATE_NAME_2
@@ -197,7 +197,7 @@ DGROUP	group	DATA,BSS
 	public	CHECK_EQUATE_NAME
 	public	SYMBOL_REDEFINABLE
 	public	SEGMENT_DWORD_ALIGNED
-	public	L010C7
+	public	DEFINE_COMM_SYMBOL
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
 	extrn	L0321E:near
@@ -2976,7 +2976,7 @@ NEW_REPEAT_BLOCK:	call	ALLOC_SYMBOL_DATA	;@00905
 	mov	ax, word ptr ds:[5152h]	;@00911
 	mov	word ptr es:[2], ax	;@00914
 	mov	byte ptr es:[6], 0	;@00918
-	call	L019C3	;@0091E
+	call	FREE_MACRO_BODY	;@0091E
 	or	byte ptr es:[6], 1	;@00921
 	ret	;@00927
 ; FREE_PARAGRAPH: free the one-paragraph block ES.
@@ -2993,7 +2993,7 @@ DEFINE_MACRO_SYMBOL:	mov	bx, 1A55h	;@00933
 	mov	bx, 1A2Fh	;@00944
 @@1:	call	bx	;@00947
 	mov	es, ax	;@00949
-	jmp	L019C3	;@0094B
+	jmp	FREE_MACRO_BODY	;@0094B
 DEFINE_MACRO_SYMBOL_2:	call	DEFINE_MACRO_SYMBOL	;@0094E
 	or	byte ptr es:[6], 1	;@00951
 	ret	;@00957
@@ -3660,7 +3660,9 @@ L00FC6:	test	byte ptr ds:[38D7h], 0Fh	;@00FC6
 	jcxz	@@5	;@01096
 	mov	es, cx	;@01098
 	jmp	@@9	;@0109A
-L0109C:	mov	bh, byte ptr es:[7]	;@0109C
+; CHECK_LABEL_NAME: a label's name must be new, or already a label of the kind BL (and, for 2Ah,
+; of the same type AX); BH 0 when it is new.
+CHECK_LABEL_NAME:	mov	bh, byte ptr es:[7]	;@0109C
 	and	bh, 3Fh	;@010A1
 	je	@@2	;@010A4
 	mov	cx, word ptr es:[1Ch]	;@010A6
@@ -3677,7 +3679,9 @@ L0109C:	mov	bh, byte ptr es:[7]	;@0109C
 @@2:	mov	bh, 1	;@010BF
 	jmp	CHECK_RESERVED_WORD	;@010C1
 @@3:	jmp	ERROR_SYMBOL_KIND	;@010C4
-L010C7:	mov	word ptr es:[18h], cx	;@010C7
+; DEFINE_COMM_SYMBOL, DEFINE_EXTERN_SYMBOL: make the symbol ES a communal variable, or an external,
+; of the kind BL and type AX.
+DEFINE_COMM_SYMBOL:	mov	word ptr es:[18h], cx	;@010C7
 	mov	word ptr es:[1Ah], di	;@010CC
 	mov	word ptr es:[1Ch], ax	;@010D1
 	or	bl, 20h	;@010D5
@@ -3712,7 +3716,7 @@ L010C7:	mov	word ptr es:[18h], cx	;@010C7
 @@L01124:	xor	dx, dx	;@01124
 	push	word ptr es:[18h]	;@01126
 	push	word ptr es:[1Ah]	;@0112B
-	call	L011FB	;@01130
+	call	SET_SYMBOL_LOCATION	;@01130
 	pop	word ptr es:[1Ah]	;@01133
 	pop	word ptr es:[18h]	;@01138
 @@L0113D:	ret	;@0113D
@@ -3748,7 +3752,7 @@ L01151:	mov	di, word ptr ds:[5162h]	;@01151
 	jne	@@1	;@01190
 	mov	cx, es	;@01192
 @@1:	xor	dx, dx	;@01194
-	jmp	short L011FB	;@01196
+	jmp	short SET_SYMBOL_LOCATION	;@01196
 @@2:	and	cx, cx	;@01198
 	jne	@@3	;@0119A
 	mov	cx, es	;@0119C
@@ -3768,7 +3772,7 @@ DEFINE_HERE:	mov	word ptr es:[1Ch], ax	;@011AE
 	test	byte ptr es:[7], 3Fh	;@011C0
 	je	@@3	;@011C6
 	test	byte ptr ds:[38D7h], 4	;@011C8
-	jne	L011FB	;@011CD
+	jne	SET_SYMBOL_LOCATION	;@011CD
 	cmp	ax, word ptr es:[10h]	;@011CF
 	jne	@@1	;@011D4
 	cmp	dx, word ptr es:[12h]	;@011D6
@@ -3782,7 +3786,8 @@ DEFINE_HERE:	mov	word ptr es:[1Ch], ax	;@011AE
 @@2:	mov	di, es	;@011F1
 	jmp	ERROR_REPORT	;@011F3
 @@3:	or	byte ptr es:[7], bl	;@011F6
-L011FB:	mov	word ptr es:[0Eh], cx	;@011FB
+; SET_SYMBOL_LOCATION: the symbol ES defined at segment CX, offset DX:AX.
+SET_SYMBOL_LOCATION:	mov	word ptr es:[0Eh], cx	;@011FB
 	mov	word ptr es:[10h], ax	;@01200
 	mov	word ptr es:[12h], dx	;@01204
 	xor	ax, ax	;@01209
@@ -3799,12 +3804,13 @@ L011FB:	mov	word ptr es:[0Eh], cx	;@011FB
 	push	es	;@01233
 	call	L05363	;@01234
 	pop	es	;@01237
-	jne	L01244	;@01238
+	jne	ERROR_CS_UNREACHABLE	;@01238
 L0123A:	mov	word ptr es:[14h], ax	;@0123A
 	mov	word ptr es:[16h], bx	;@0123E
 ; DEFINE_HERE_RET: return: a jump island placed after DEFINE_HERE.
 DEFINE_HERE_RET:	ret	;@01243
-L01244:	test	byte ptr es:[7], 10h	;@01244
+; ERROR_CS_UNREACHABLE: "CS unreachable from current segment".
+ERROR_CS_UNREACHABLE:	test	byte ptr es:[7], 10h	;@01244
 	jne	@@1	;@0124A
 	push	bx	;@0124C
 	mov	cx, 5Dh	;@0124D
@@ -3874,7 +3880,8 @@ L01282:	test	byte ptr es:[7], 10h	;@01282
 	jne	@@1	;@01307
 	xor	bl, bl	;@01309
 	jmp	@@6	;@0130B
-L0130D:	mov	ax, word ptr es:[0Eh]	;@0130D
+; SYMBOL_SEGMENT: AX = the segment of the symbol ES.
+SYMBOL_SEGMENT:	mov	ax, word ptr es:[0Eh]	;@0130D
 	ret	;@01311
 ; CHECK_GROUP_NAME, DEFINE_GROUP_SYMBOL: a GROUP's name must be new or a group (kind 6); make it
 ; one.
@@ -4063,7 +4070,8 @@ SEGMENT_FRAME_SYMBOL:	mov	al, byte ptr es:[7]	;@014F8
 	ret	;@0150A
 @@1:	mov	ax, es	;@0150B
 	ret	;@0150D
-L0150E:	mov	al, byte ptr es:[7]	;@0150E
+; OUTERMOST_SEGMENT: AX = the segment ES, or the segment it lies in (+16h) when it is nested.
+OUTERMOST_SEGMENT:	mov	al, byte ptr es:[7]	;@0150E
 	and	al, 3Fh	;@01512
 	cmp	al, 5	;@01514
 	jne	@@1	;@01516
@@ -4073,7 +4081,7 @@ L0150E:	mov	al, byte ptr es:[7]	;@0150E
 	and	ax, ax	;@01524
 	je	@@1	;@01526
 	mov	es, ax	;@01528
-	jmp	L0150E	;@0152A
+	jmp	OUTERMOST_SEGMENT	;@0152A
 @@1:	mov	ax, es	;@0152C
 	ret	;@0152E
 L0152F:	mov	ax, es	;@0152F
@@ -4092,7 +4100,8 @@ SEGMENT_FIELDS:	mov	bx, word ptr es:[10h]	;@0154B
 	mov	ax, word ptr es:[16h]	;@01555
 	mov	di, word ptr es:[1Ah]	;@01559
 	ret	;@0155E
-L0155F:	mov	ax, word ptr es:[0Eh]	;@0155F
+; SEGMENT_AND_GROUP: AX = the symbol ES's segment, CX its group (or the segment when it has none).
+SEGMENT_AND_GROUP:	mov	ax, word ptr es:[0Eh]	;@0155F
 	mov	cx, word ptr es:[10h]	;@01563
 	jcxz	@@1	;@01568
 	mov	es, cx	;@0156A
@@ -4152,7 +4161,7 @@ CHECK_EQUATE_NAME:	mov	bh, byte ptr es:[7]	;@015D2
 @@L015EC:	jmp	ERROR_SYMBOL_KIND	;@015EC
 DEFINE_NUMERIC_EQUATE:	mov	bl, byte ptr es:[7]	;@015EF
 	and	bl, 3Fh	;@015F4
-	je	L0163B	;@015F7
+	je	STORE_EQUATE_VALUE	;@015F7
 	cmp	bl, 8	;@015F9
 	jne	@@L0161A	;@015FC
 	test	word ptr ds:[5160h], 1000h	;@015FE
@@ -4183,10 +4192,11 @@ DEFINE_NUMERIC_EQUATE:	mov	bl, byte ptr es:[7]	;@015EF
 ERROR_ALREADY_DEFINED:	mov	di, es	;@01633
 	mov	cx, 1017h	;@01635
 	jmp	ERROR_REPORT	;@01638
-L0163B:	or	byte ptr es:[7], 0Ch	;@0163B
+; STORE_EQUATE_VALUE, LOAD_EQUATE_VALUE: a numeric equate's value (+0Eh) stored, or loaded.
+STORE_EQUATE_VALUE:	or	byte ptr es:[7], 0Ch	;@0163B
 	mov	di, 0Eh	;@01641
 	jmp	STORE_VALUE	;@01644
-L01647:	mov	di, 0Eh	;@01647
+LOAD_EQUATE_VALUE:	mov	di, 0Eh	;@01647
 	jmp	LOAD_VALUE	;@0164A
 CHECK_ALIAS_NAME:	mov	bh, byte ptr es:[7]	;@0164D
 	and	bh, 3Fh	;@01652
@@ -4386,7 +4396,8 @@ L01873:	call	SYMBOL_DATA	;@01873
 	mov	ax, word ptr es:[0Ch]	;@01880
 	mov	cx, word ptr es:[0Eh]	;@01884
 @@1:	ret	;@01889
-L0188A:	and	byte ptr es:[7], 0BFh	;@0188A
+; CHECK_REGISTER_NAME: a name used as a register must be new or a register (kind 7).
+CHECK_REGISTER_NAME:	and	byte ptr es:[7], 0BFh	;@0188A
 	mov	bh, byte ptr es:[7]	;@01890
 	and	bh, 3Fh	;@01895
 	je	@@1	;@01898
@@ -4507,7 +4518,8 @@ L0199D:	mov	al, byte ptr es:[7]	;@0199D
 	ret	;@019BD
 @@3:	mov	ax, word ptr es:[10h]	;@019BE
 	ret	;@019C2
-L019C3:	test	byte ptr es:[6], 1	;@019C3
+; FREE_MACRO_BODY: the blocks of the macro ES's body freed.
+FREE_MACRO_BODY:	test	byte ptr es:[6], 1	;@019C3
 	je	@@6	;@019C9
 	push	es	;@019CB
 	mov	cx, word ptr es:[0Ah]	;@019CC

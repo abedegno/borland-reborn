@@ -117,31 +117,31 @@ DGROUP	group	DATA,BSS
 	extrn	L00D3D:near
 	extrn	L00DBC:near
 	extrn	L00FC6:near
-	extrn	L0109C:near
+	extrn	CHECK_LABEL_NAME:near
 	extrn	L01151:near
 	extrn	DEFINE_HERE:near
 	extrn	L0125C:near
 	extrn	L01282:near
-	extrn	L0130D:near
+	extrn	SYMBOL_SEGMENT:near
 	extrn	CHECK_GROUP_NAME:near
 	extrn	DEFINE_GROUP_SYMBOL:near
 	extrn	CHECK_SEGMENT_NAME:near
 	extrn	DEFINE_SEGMENT:near
 	extrn	ADD_TO_GROUP:near
 	extrn	SEGMENT_FRAME_SYMBOL:near
-	extrn	L0150E:near
+	extrn	OUTERMOST_SEGMENT:near
 	extrn	L0152F:near
 	extrn	SEGMENT_FIELDS:near
-	extrn	L0155F:near
+	extrn	SEGMENT_AND_GROUP:near
 	extrn	SEGMENT_SAVE_LOCATION:near
 	extrn	SEGMENT_LOCATION:near
 	extrn	CHECK_EXTERN_NAME:near
 	extrn	DEFINE_EXTERN_SYMBOL:near
-	extrn	L01647:near
+	extrn	LOAD_EQUATE_VALUE:near
 	extrn	CHECK_TEXT_NAME:near
 	extrn	TOKENIZE_TEXT:near
 	extrn	DEFINE_TEXT_SYMBOL:near
-	extrn	L0188A:near
+	extrn	CHECK_REGISTER_NAME:near
 	extrn	L018A8:near
 	extrn	L018F9:near
 	extrn	CHECK_EQUATE_NAME_2:near
@@ -295,7 +295,7 @@ DGROUP	group	DATA,BSS
 	extrn	CHECK_EQUATE_NAME:near
 	extrn	SYMBOL_REDEFINABLE:near
 	extrn	SEGMENT_DWORD_ALIGNED:near
-	extrn	L010C7:near
+	extrn	DEFINE_COMM_SYMBOL:near
 	extrn	L00E38:near
 
 CODE0	segment byte public 'CODE'
@@ -418,7 +418,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	je	@@5	;@0351C
 	push	es	;@0351E
 	mov	es, cx	;@0351F
-	call	L0155F	;@03521
+	call	SEGMENT_AND_GROUP	;@03521
 	pop	es	;@03524
 	push	bx	;@03525
 	mov	bx, ax	;@03526
@@ -432,7 +432,7 @@ L034E8:	test	byte ptr ds:[38D7h], 10h	;@034E8
 	ret	;@0353A
 @@5:	push	es	;@0353B
 	mov	es, cx	;@0353C
-	call	L0155F	;@0353E
+	call	SEGMENT_AND_GROUP	;@0353E
 	pop	es	;@03541
 	push	bx	;@03542
 	mov	bx, ax	;@03543
@@ -677,7 +677,7 @@ L03747:	test	byte ptr ds:[38D7h], 3	;@03747
 	mov	dx, cx	;@03774
 	push	ax	;@03776
 	mov	es, word ptr ds:[5162h]	;@03777
-	call	L0155F	;@0377B
+	call	SEGMENT_AND_GROUP	;@0377B
 	mov	bp, cx	;@0377E
 	mov	cx, ax	;@03780
 	pop	di	;@03782
@@ -1081,7 +1081,7 @@ NOTE_QDEBUG_FILE:	test	byte ptr ds:[38D7h], 3	;@03B74
 	push	ax	;@03B8E
 	push	cx	;@03B8F
 	mov	es, di	;@03B90
-	call	L0155F	;@03B92
+	call	SEGMENT_AND_GROUP	;@03B92
 	mov	dx, cx	;@03B95
 	mov	bx, ax	;@03B97
 	pop	cx	;@03B99
@@ -1097,7 +1097,7 @@ NOTE_QDEBUG_LINE:	test	byte ptr ds:[38D7h], 3	;@03BA4
 	jcxz	@@1	;@03BAF
 	push	ax	;@03BB1
 	mov	es, cx	;@03BB2
-	call	L0155F	;@03BB4
+	call	SEGMENT_AND_GROUP	;@03BB4
 	mov	bp, cx	;@03BB7
 	mov	cx, ax	;@03BB9
 	pop	di	;@03BBB
@@ -1382,12 +1382,12 @@ L03E95:	cmp	word ptr ds:[515Ch], 0	;@03E95
 	push	si	;@03EAB
 	push	es	;@03EAC
 	mov	es, word ptr ds:[515Ch]	;@03EAD
-	call	L0130D	;@03EB1
+	call	SYMBOL_SEGMENT	;@03EB1
 	cmp	ax, word ptr ds:[5162h]	;@03EB4
 	je	@@1	;@03EB8
 	mov	es, ax	;@03EBA
 	push	es	;@03EBC
-	call	L0155F	;@03EBD
+	call	SEGMENT_AND_GROUP	;@03EBD
 	pop	es	;@03EC0
 	push	ax	;@03EC1
 	call	SEGMENT_LOCATION	;@03EC2
@@ -1505,7 +1505,7 @@ SWITCH_SEGMENT:	mov	bx, ax	;@03FB7
 	call	SEGMENT_LOCATION	;@03FF0
 	mov	word ptr ds:[5154h], ax	;@03FF3
 	mov	word ptr ds:[5156h], dx	;@03FF6
-	call	L0155F	;@03FFA
+	call	SEGMENT_AND_GROUP	;@03FFA
 	mov	word ptr ds:[5188h], ax	;@03FFD
 	test	byte ptr ds:[38D7h], 10h	;@04000
 	jne	SWITCH_SEGMENT_TO_LIST_LINE_LOCATION	;@04005
@@ -1548,7 +1548,7 @@ CLOSE_SEGMENT:	mov	cx, word ptr ds:[5162h]	;@0400B
 	call	SEGMENT_LOCATION	;@0406F
 	mov	word ptr ds:[5154h], ax	;@04072
 	mov	word ptr ds:[5156h], dx	;@04075
-	call	L0155F	;@04079
+	call	SEGMENT_AND_GROUP	;@04079
 	mov	word ptr ds:[5188h], ax	;@0407C
 @@3:	ret	;@0407F
 @@4:	mov	ax, cx	;@04080
@@ -3631,7 +3631,7 @@ L05363:	mov	es, word ptr ds:[5638h]	; "CS"	;@05363
 	je	@@2	;@05390
 	push	es	;@05392
 	mov	es, ax	;@05393
-	call	L0150E	;@05395
+	call	OUTERMOST_SEGMENT	;@05395
 	pop	es	;@05398
 	cmp	ax, word ptr es:[1Ah]	;@05399
 	je	@@2	;@0539E
@@ -5657,7 +5657,7 @@ L06C04:	call	XREF_NOTE_USE	;@06C04
 	ret	;@06C11
 L06C12:	call	XREF_NOTE_USE	;@06C12
 	mov	es, bx	;@06C15
-	call	L01647	;@06C17
+	call	LOAD_EQUATE_VALUE	;@06C17
 	jmp	short L06C24	;@06C1A
 L06C1C:	call	XREF_NOTE_USE	;@06C1C
 	mov	es, bx	;@06C1F
@@ -6161,7 +6161,7 @@ ASSUME_NOTHING_REG:	push	cx	;@071EB
 	push	ax	;@071F3
 	mov	es, ax	;@071F4
 	mov	ax, cx	;@071F6
-	call	L0188A	;@071F8
+	call	CHECK_REGISTER_NAME	;@071F8
 	jne	@@1	;@071FB
 	call	L018A8	;@071FD
 @@1:	pop	ax	;@07200
@@ -6503,7 +6503,7 @@ SYMBOL_ADDRESS:	push	dx	;@07545
 	and	ax, ax	;@07565
 	je	@@1	;@07567
 	mov	es, ax	;@07569
-	call	L0155F	;@0756B
+	call	SEGMENT_AND_GROUP	;@0756B
 @@1:	mov	bx, cx	;@0756E
 	mov	cx, ax	;@07570
 	mov	es, word ptr ds:[55D2h]	;@07572
@@ -6612,7 +6612,7 @@ EQUALS_VALUE:	call	EVAL_OPERAND	;@075FE
 ; quantity").
 ASSUME_ITEM_VALUE:	call	EVAL_OPERAND	;@07667
 	mov	es, cx	;@0766A
-	call	L0188A	;@0766C
+	call	CHECK_REGISTER_NAME	;@0766C
 	jne	@@1	;@0766F
 	push	es	;@07671
 	mov	es, word ptr ds:[55D2h]	;@07672
@@ -8772,11 +8772,11 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[5162h]	;@08E14
 	je	@@4	;@08E4C
 	push	es	;@08E4E
 	mov	es, ax	;@08E4F
-	call	L0150E	;@08E51
+	call	OUTERMOST_SEGMENT	;@08E51
 	call	SEGMENT_FRAME_SYMBOL	;@08E54
 	xchg	ax, dx	;@08E57
 	mov	es, ax	;@08E58
-	call	L0150E	;@08E5A
+	call	OUTERMOST_SEGMENT	;@08E5A
 	call	SEGMENT_FRAME_SYMBOL	;@08E5D
 	pop	es	;@08E60
 	cmp	ax, dx	;@08E61
@@ -10205,11 +10205,11 @@ L09D68:	test	word ptr ds:[5160h], 20h	;@09D68
 	je	@@1	;@09DC1
 	push	es	;@09DC3
 	mov	es, ax	;@09DC4
-	call	L0150E	;@09DC6
+	call	OUTERMOST_SEGMENT	;@09DC6
 	call	SEGMENT_FRAME_SYMBOL	;@09DC9
 	xchg	ax, dx	;@09DCC
 	mov	es, ax	;@09DCD
-	call	L0150E	;@09DCF
+	call	OUTERMOST_SEGMENT	;@09DCF
 	call	SEGMENT_FRAME_SYMBOL	;@09DD2
 	pop	es	;@09DD5
 	cmp	ax, dx	;@09DD6
@@ -10927,7 +10927,7 @@ L0A4C8:	mov	ds, ax	;@0A4C8
 @@1:	mov	ax, word ptr es:[18h]	;@0A4F7
 	push	es	;@0A4FB
 	mov	es, ax	;@0A4FC
-	call	L0150E	;@0A4FE
+	call	OUTERMOST_SEGMENT	;@0A4FE
 	pop	es	;@0A501
 	cmp	ax, word ptr ds:[1Ah]	;@0A502
 	je	@@4	;@0A506
@@ -11041,7 +11041,7 @@ L0A5E6:	test	byte ptr es:[4], 4	;@0A5E6
 L0A60F:	je	L0A62F	;@0A60F
 	push	es	;@0A611
 	mov	es, ax	;@0A612
-	call	L0150E	;@0A614
+	call	OUTERMOST_SEGMENT	;@0A614
 	pop	es	;@0A617
 	cmp	ax, bx	;@0A618
 	je	L0A62F	;@0A61A
@@ -12184,7 +12184,7 @@ DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	mov	es, word ptr ds:[5692h]	;@0B0CC
 	mov	ax, word ptr ds:[56A8h]	;@0B0D0
 	mov	bl, byte ptr ds:[56B6h]	;@0B0D3
-	call	L0109C	;@0B0D7
+	call	CHECK_LABEL_NAME	;@0B0D7
 	jne	@@2	;@0B0DA
 	call	DEFINE_HERE	;@0B0DC
 	push	word ptr ds:[5154h]	;@0B0DF
@@ -16827,7 +16827,7 @@ EXTRN_ITEM:	cmp	word ptr ds:[56CAh], 0	;@0DB65
 	ret	;@0DB8A
 @@2:	mov	ax, di	;@0DB8B
 	or	bl, 10h	;@0DB8D
-	call	L0109C	;@0DB90
+	call	CHECK_LABEL_NAME	;@0DB90
 	jne	@@1	;@0DB93
 	call	XREF_DEF_IF_LISTING	;@0DB95
 	call	L01151	;@0DB98
@@ -16865,7 +16865,7 @@ DIR_COMM:	call	DIRECTIVE_START	;@0DBB4
 	jmp	short EXTRN_ITEM+18h	;@0DBF6
 @@L0DBF8:	mov	ax, di	;@0DBF8
 	or	bl, 10h	;@0DBFA
-	call	L0109C	;@0DBFD
+	call	CHECK_LABEL_NAME	;@0DBFD
 	jne	@@L0DC2F	;@0DC00
 	call	XREF_DEF_IF_LISTING	;@0DC02
 	push	si	;@0DC05
@@ -16883,7 +16883,7 @@ DIR_COMM:	call	DIRECTIVE_START	;@0DBB4
 	mov	cx, word ptr ds:[56D2h]	;@0DC1F
 	mov	di, word ptr ds:[56D4h]	;@0DC23
 	mov	bh, byte ptr ds:[56DBh]	;@0DC27
-	call	L010C7	;@0DC2B
+	call	DEFINE_COMM_SYMBOL	;@0DC2B
 	pop	si	;@0DC2E
 @@L0DC2F:	xor	al, al	;@0DC2F
 @@L0DC31:	ret	;@0DC31
@@ -17444,7 +17444,7 @@ PROC_DEFINE_LABEL:	cmp	word ptr ds:[5194h], 0	;@0E1AC
 	je	ERROR_NEED_POINTER_TYPE	;@0E1BD
 	mov	es, word ptr ds:[56C6h]	;@0E1BF
 	mov	ax, di	;@0E1C3
-	call	L0109C	;@0E1C5
+	call	CHECK_LABEL_NAME	;@0E1C5
 	jne	PROC_BODY	;@0E1C8
 	call	DEFINE_HERE	;@0E1CA
 	test	byte ptr ds:[38D7h], 1	;@0E1CD
@@ -17666,7 +17666,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	call	near ptr SET_CURRENT_PROC+12h	;@0E3EC
 @@L0E3EF:	mov	bl, 28h	;@0E3EF
 	xor	ax, ax	;@0E3F1
-	call	L0109C	;@0E3F3
+	call	CHECK_LABEL_NAME	;@0E3F3
 	jne	@@L0E40C	;@0E3F6
 	call	DEFINE_HERE	;@0E3F8
 	mov	bl, 28h	;@0E3FB
@@ -17966,7 +17966,7 @@ LABEL_STATEMENT:	cmp	word ptr ds:[5194h], 0	;@0E6D8
 	test	bl, 20h	;@0E6FC
 	je	@@3	;@0E6FF
 	mov	ax, di	;@0E701
-	call	L0109C	;@0E703
+	call	CHECK_LABEL_NAME	;@0E703
 	jne	@@2	;@0E706
 	push	ax	;@0E708
 	push	bx	;@0E709
