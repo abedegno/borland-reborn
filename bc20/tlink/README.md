@@ -12,7 +12,7 @@ byte with Borland's own tools and a plain TLINK link.
 |---|---|
 | The original | `BIN/TLINK.EXE` of Borland C++ 2.0, 72,585 bytes, SHA-256 `81701462d0c3f59d774dd7b0f193eb9945ef9568dfec14b5abacf5a4d02c837c` |
 | Build | **byte-identical** to the original |
-| The core | [core/TLINK.ASM](src/core/TLINK.ASM) (0000h..BF90h of the image) and its data [core/TLDATA.ASM](src/core/TLDATA.ASM) assemble to the original bytes. All of the core is decoded as instructions and tables (the object-record and COMENT dispatch tables, the fixup methods, the .DEF lexer and keywords); the output routines are named and commented. Most labels are still addresses (`L05606`) and every line carries its address (`;@05606`): naming and commenting the rest of the core is the work still to do. |
+| The core | [core/TLINK.ASM](src/core/TLINK.ASM) (0000h..BF90h of the image) and its data [core/TLDATA.ASM](src/core/TLDATA.ASM) assemble to the original bytes. All of the core is decoded as instructions and tables (the object-record and COMENT dispatch tables, the fixup methods, the .DEF lexer and keywords), every routine is named and has a comment, and the messages are named (`M_` numbers in TLINK.ASM, `MSG_` texts and `MESSAGE_TABLE` in TLDATA.ASM). Every line still carries its address (`;@05606`), and the variables in TLINK's tables (DS) are still numbers (`ds:[164h]`): naming them is the work still to do. |
 | The rest | written as source: the demangler, the heap, the library routines and the data, with comments |
 
 ## Building

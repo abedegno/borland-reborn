@@ -28,6 +28,75 @@
 
 	.286
 	locals
+; Message numbers: FATAL, ERROR and WARNING take one of these (their texts are in TLDATA).
+M_INTERNAL_UNDEFINED	equ	0	; Internal undefined error
+M_CANT_OPEN_FILE	equ	1	; Unable to open file '%s'
+M_WRITE_FAILED	equ	2	; Write failed, disk full?
+M_OUT_OF_MEMORY	equ	3	; Out of memory
+M_DOS_ERROR	equ	4	; DOS error, ax = %d
+M_BAD_OBJECT_FILE	equ	5	; Bad object file %s
+M_BAD_SEGMENT_DEF	equ	6	; Invalid segment definition
+M_BAD_GROUP_DEF	equ	7	; Illegal group definition: %s
+M_TABLE_LIMIT	equ	8	; Table limit exceeded
+M_GROUP_OVER_64K	equ	9	; Group %s exceeds 64K
+M_SEGMENT_OVER_64K	equ	10	; Segment %s exceeds 64K
+M_BAD_STACK_OFFSET	equ	11	; Invalid initial stack offset
+M_BAD_PARAM_VERSION	equ	12	; Bad version number in parameter block
+M_DEF_SYNTAX	equ	13	; %s (%d) : Syntax error
+M_DEF_READ_ERROR	equ	14	; %s (%d) : File read error
+M_DEF_NO_INTERNAL_NAME	equ	15	; %s (%d) : Missing internal name
+M_DEF_BAD_ATTRIBUTE	equ	16	; %s (%d) : Incompatible attribute
+M_ALIGNMENT_TOO_SMALL	equ	17	; Segment alignment factor too small
+M_SEGMENT_TABLE_SIZE	equ	18	; Segment too large for segment table
+M_COM_STACK_SEGMENT	equ	19	; Cannot generate COM file : stack segment present
+M_COM_OVER_64K	equ	20	; Cannot generate COM file : program exceeds 64K
+M_COM_BAD_ENTRY	equ	21	; Cannot generate COM file : invalid initial entry point address
+M_COM_RELOCATIONS	equ	22	; Cannot generate COM file : segment-relocatable items present
+M_COM_DATA_BELOW_IP	equ	23	; Cannot generate COM file : data below initial CS:IP defined
+M_RELOC_OFFSET_OVERFLOW	equ	24	; Relocation offset overflow
+M_NOT_ENOUGH_MEMORY	equ	25	; Not enough memory
+M_UNKNOWN_OPTION	equ	26	; Unknown option
+M_BAD_PARAM_CHAR	equ	27	; Bad character in parameters
+M_RELOC_TABLE_OVERFLOW	equ	28	; Relocation table overflow
+M_RECORD_32BIT	equ	29	; 32-bit record encountered
+M_INTERNAL_ERROR	equ	30	; Internal linker error %d
+M_DEBUG_OVERFLOW	equ	31	; Debugging information overflow; try fewer modules with debug info
+M_NE_SEGMENT_LIMIT	equ	32	; Limit of 254 segments for new executable file exceeded
+M_STUB_OVER_64K	equ	33	; Stub program exceeds 64K
+M_RELOC_OVER_1MEG	equ	34	; Relocation item exceeds 1Meg DOS limit
+M_FIXUP_OVERFLOW	equ	35	; Fixup overflow at %s, target = %s
+M_DUPLICATE	equ	36	; %s is duplicated
+M_DUPLICATE_IN_MODULE	equ	37	; %s defined in module %s is duplicated
+M_UNDEFINED_SYMBOL	equ	38	; Undefined symbol %s
+M_ENTRY_IN_OVERLAY	equ	39	; Program entry point may not reside in an overlay
+M_TOO_MANY_MESSAGES	equ	40	; Too many error or warning messages
+M_BAD_ENTRY_OFFSET	equ	41	; Invalid entry point offset
+M_COMMON_OVER_64K	equ	42	; Common segment exceeds 64K
+M_BAD_PACK_SIZE	equ	43	; Invalid size specified for segment packing
+M_AUTO_DATA_OVER_64K	equ	44	; Automatic data segment exceeds 64K
+M_BAD_ALIGN_SIZE	equ	45	; Invalid size specified for segment alignment
+M_VIRDEF_IMPORT	equ	46	; Imported references from VIRDEFs not supported
+M_USER_BREAK	equ	47	; User Break
+M_W_DUPLICATE	equ	48	; %s is duplicated
+M_W_DUPLICATE_IN_MODULE	equ	49	; %s defined in module %s is duplicated
+M_NO_STACK	equ	50	; No stack
+M_CONFLICTS_WITH_MODULE	equ	51	; %s conflicts with module %s
+M_NO_STUB_FOR_FIXUP	equ	52	; No stub for fixup at %s:%s
+M_SEGMENT_IN_TWO_GROUPS	equ	53	; Segment %s is in two groups: %s
+M_GROUPS_OVERLAP	equ	54	; Group %s overlaps group %s
+M_NO_OVERLAY_MANAGER	equ	55	; Overlays generated and no overlay manager included
+M_NO_AUTO_DATA	equ	56	; No automatic data segment
+M_REAL_MODE_ENTRY	equ	57	; Invalid entry at %x:%x; application may not work in real mode
+M_EXPORT_NOT_PUBLIC	equ	58	; Attempt to export non-public symbol %s
+M_NO_START_ADDRESS	equ	59	; No program starting address defined
+M_OVERLAYS_IGNORED	equ	60	; Overlays ignored in new executable images
+M_DUPLICATE_ORDINAL	equ	61	; Duplicate ordinal (%d) in exports
+M_DEF_DUP_EXPORT_EXTERNAL	equ	62	; %s (%d) : Duplicate external name in exports
+M_DEF_DUP_EXPORT_INTERNAL	equ	63	; %s (%d) : Duplicate internal name in exports
+M_DEF_DUP_IMPORT_INTERNAL	equ	64	; %s (%d) : Duplicate internal name in imports
+M_COM_DEBUG_IGNORED	equ	65	; Debug info switch ignored for COM files
+M_NO_DEF_FILE	equ	66	; No module definition file specified: using defaults
+
 	extrn	UNMANGLE:far
 	extrn	F_LXMUL@:far
 	extrn	STRING_LENGTH:far
@@ -46,7 +115,7 @@
 	extrn	RESIZE_POOL_BLOCK:far
 	extrn	HEAP_MODE_SET_BIT13:far
 	extrn	HEAP_MODE_SET_BITS56:far
-	extrn	D1019_START:byte
+	extrn	MESSAGE_TABLE:word
 	extrn	B117E_START:byte
 
 DGROUP	group	_DATA
@@ -97,9 +166,9 @@ RUN:	call	SET_DEFAULTS	;@00054
 	mov	byte ptr ds:[124h], 0	;@000C3
 	xor	ax, ax	;@000C8
 	push	ax	;@000CA
-	mov	ax, 41h	;@000CB
+	mov	ax, M_COM_DEBUG_IGNORED	;@000CB
 	push	ax	;@000CE
-	call WARNING	; "Debug info switch ignored for COM files"	;@000CF
+	call WARNING	;@000CF
 @@1:	mov	al, byte ptr ds:[124h]	;@000D2
 	mov	byte ptr ds:[14h], al	;@000D5
 	mov	byte ptr ds:[15h], al	;@000D8
@@ -203,9 +272,9 @@ INIT_MEMORY:	mov	ax, word ptr ds:[0Ch]	;@0017E
 ; UNUSED_FATAL_19: nothing calls this (fatal message 19h).
 UNUSED_FATAL_19:	xor	ax, ax	;@001D5
 	push	ax	;@001D7
-	mov	ax, 19h	;@001D8
+	mov	ax, M_NOT_ENOUGH_MEMORY	;@001D8
 	push	ax	;@001DB
-	call	FATAL	; "Not enough memory"	;@001DC
+	call	FATAL	;@001DC
 ; STARTUP: keep the environment segment (DGROUP:0) and the PSP, set DS to TLINK's
 ; tables, install CTRL_BREAK_HANDLER.
 STARTUP:	mov	ax, DGROUP	;@001DF
@@ -308,9 +377,9 @@ OUT_OF_MEMORY:	mov	ds, word ptr cs:DATA_SEGMENT	;@002C0
 	call DATA_OVERFLOW	;@002C5
 	xor	ax, ax	;@002C8
 	push	ax	;@002CA
-	mov	ax, 3	;@002CB
+	mov	ax, M_OUT_OF_MEMORY	;@002CB
 	push	ax	;@002CE
-	call FATAL	; "Out of memory"	;@002CF
+	call FATAL	;@002CF
 ; DOS_CALL: int 21h; on an error, fatal message 4 (DOS error) with the code.
 DOS_CALL:	push	bx	;@002D2
 	int	21h	;@002D3
@@ -321,9 +390,9 @@ DOS_CALL:	push	bx	;@002D2
 @@1:	push	ax	;@002DA
 	mov	cx, 2	;@002DB
 	push	cx	;@002DE
-	mov	ax, 4	;@002DF
+	mov	ax, M_DOS_ERROR	;@002DF
 	push	ax	;@002E2
-	call FATAL	; "DOS error, ax = %d"	;@002E3
+	call FATAL	;@002E3
 ; CLOSE_FILE: close handle BX unless it is 0 or FFFFh.
 CLOSE_FILE:	or	bx, bx	;@002E6
 	je	@@1	;@002E8
@@ -341,9 +410,9 @@ DOS_CALL_FULL:	cmp	ah, 40h	;@002F5
 	je	@@1	;@002FF
 	xor	cx, cx	;@00301
 	push	cx	;@00303
-	mov	ax, 2	;@00304
+	mov	ax, M_WRITE_FAILED	;@00304
 	push	ax	;@00307
-	call FATAL	; "Write failed, disk full?"	;@00308
+	call FATAL	;@00308
 @@1:	ret	;@0030B
 ; OPEN_FILE: int 21h open/create; when DOS is out of handles (error 4), close a cached
 ; input file (CLOSE_CACHED_FILE) and try again; other errors are fatal 1 (can't open).
@@ -372,9 +441,9 @@ OPEN_FILE:	push	ax	;@0030C
 	push	dx	;@0032E
 	mov	ax, 4	;@0032F
 	push	ax	;@00332
-	mov	ax, 1	;@00333
+	mov	ax, M_CANT_OPEN_FILE	;@00333
 	push	ax	;@00336
-	call FATAL	; "Unable to open file '%s'"	;@00337
+	call FATAL	;@00337
 ; FILE_SIZE: the size of file DS:DX (find first) in DX:AX.
 FILE_SIZE:	push	bx	;@0033A
 	push	cx	;@0033B
@@ -797,14 +866,14 @@ PARSE_OPTION:	push	bx	;@00433
 	jmp	@@63	;@007A3
 @@80:	xor	ax, ax	;@007A6
 	push	ax	;@007A8
-	mov	ax, 1Ah	;@007A9
+	mov	ax, M_UNKNOWN_OPTION	;@007A9
 	push	ax	;@007AC
-	call FATAL	; "Unknown option"	;@007AD
+	call FATAL	;@007AD
 @@81:	xor	ax, ax	;@007B0
 	push	ax	;@007B2
-	mov	ax, 1Bh	;@007B3
+	mov	ax, M_BAD_PARAM_CHAR	;@007B3
 	push	ax	;@007B6
-	call FATAL	; "Bad character in parameters"	;@007B7
+	call FATAL	;@007B7
 @@82:	call	GET_CHAR	;@007BA
 	cmp	al, 2Dh	;@007BD
 	je	@@84	;@007BF
@@ -913,9 +982,9 @@ PARSE_OPTION:	push	bx	;@00433
 	jmp	@@1	;@008D4
 @@104:	xor	ax, ax	;@008D7
 	push	ax	;@008D9
-	mov	ax, 2Bh	;@008DA
+	mov	ax, M_BAD_PACK_SIZE	;@008DA
 	push	ax	;@008DD
-	call ERROR	; "Invalid size specified for segment packing"	;@008DE
+	call ERROR	;@008DE
 	mov	byte ptr ds:[126h], 0	;@008E1
 	jmp	@@1	;@008E6
 @@105:	pop	cx	;@008E9
@@ -928,9 +997,9 @@ PARSE_OPTION:	push	bx	;@00433
 	jmp	@@1	;@008FA
 @@106:	xor	ax, ax	;@008FD
 	push	ax	;@008FF
-	mov	ax, 2Dh	;@00900
+	mov	ax, M_BAD_ALIGN_SIZE	;@00900
 	push	ax	;@00903
-	call ERROR	; "Invalid size specified for segment alignment"	;@00904
+	call ERROR	;@00904
 	jmp	@@1	;@00907
 @@107:	jmp	SHOW_SYNTAX	;@0090A
 ; OPTION_CHAR_CLASS: a class for each character of the command line and TLINK.CFG (0: ends a
@@ -1340,9 +1409,9 @@ P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0118D
 @@1:	ret	;@011A8
 @@2:	xor	ax, ax	;@011A9
 	push	ax	;@011AB
-	mov	ax, 1Fh	;@011AC
+	mov	ax, M_DEBUG_OVERFLOW	;@011AC
 	push	ax	;@011AF
-	call	ERROR	; "Debugging information overflow; try fewer modules with debug info"	;@011B0
+	call	ERROR	;@011B0
 	or	byte ptr ds:[410h], 4	;@011B3
 	jmp	@@1	;@011B8
 ; P1_COMENT_E4: pass 1, Borland COMENT class E4h (debug information).
@@ -2245,13 +2314,13 @@ DEFINE_PUBLIC:	cmp	word ptr es:[bx], -1	;@01902
 	push	cx	;@01A2A
 	cmp	byte ptr ds:[3D2h], 2	;@01A2B
 	je	@@12	;@01A30
-	mov	ax, 25h	;@01A32
+	mov	ax, M_DUPLICATE_IN_MODULE	;@01A32
 	push	ax	;@01A35
-	call	ERROR	; "%s defined in module %s is duplicated"	;@01A36
+	call	ERROR	;@01A36
 	jmp	short @@15	;@01A39
-@@12:	mov	ax, 31h	;@01A3B
+@@12:	mov	ax, M_W_DUPLICATE_IN_MODULE	;@01A3B
 	push	ax	;@01A3E
-	call	WARNING	; "%s defined in module %s is duplicated"	;@01A3F
+	call	WARNING	;@01A3F
 	jmp	short @@15	;@01A42
 @@13:	push	ds	;@01A44
 	mov	ax, 26h	;@01A45
@@ -2260,13 +2329,13 @@ DEFINE_PUBLIC:	cmp	word ptr es:[bx], -1	;@01902
 	push	cx	;@01A4C
 	cmp	byte ptr ds:[3D2h], 2	;@01A4D
 	je	@@14	;@01A52
-	mov	ax, 24h	;@01A54
+	mov	ax, M_DUPLICATE	;@01A54
 	push	ax	;@01A57
-	call	ERROR	; "%s is duplicated"	;@01A58
+	call	ERROR	;@01A58
 	jmp	short @@15	;@01A5B
-@@14:	mov	ax, 30h	;@01A5D
+@@14:	mov	ax, M_W_DUPLICATE	;@01A5D
 	push	ax	;@01A60
-	call	WARNING	; "%s is duplicated"	;@01A61
+	call	WARNING	;@01A61
 @@15:	pop	dx	;@01A64
 	pop	ax	;@01A65
 	pop	di	;@01A66
@@ -2545,9 +2614,9 @@ P1_SEGDEF:	call	ALLOC_SEGMENT_ENTRY	;@01C2B
 @@13:	mov	word ptr ds:[422h], 1	;@01D1E
 	xor	ax, ax	;@01D24
 	push	ax	;@01D26
-	mov	ax, 6	;@01D27
+	mov	ax, M_BAD_SEGMENT_DEF	;@01D27
 	push	ax	;@01D2A
-	call	FATAL	; "Invalid segment definition"	;@01D2B
+	call	FATAL	;@01D2B
 ; GROUP_ADD_SEGMENT: a GRPDEF member; a bad one is fatal ("Illegal group definition").
 GROUP_ADD_SEGMENT:	or	bx, bx	;@01D2E
 	je	@@2	;@01D30
@@ -2574,9 +2643,9 @@ GROUP_ADD_SEGMENT:	or	bx, bx	;@01D2E
 	push	ax	;@01D64
 	mov	cx, 4	;@01D65
 	push	cx	;@01D68
-	mov	ax, 7	;@01D69
+	mov	ax, M_BAD_GROUP_DEF	;@01D69
 	push	ax	;@01D6C
-	call	FATAL	; "Illegal group definition: %s"	;@01D6D
+	call	FATAL	;@01D6D
 ; P1_GRPDEF: pass 1, GRPDEF (9Ah).
 P1_GRPDEF:	mov	byte ptr ds:[160h], 1	;@01D70
 	sub	bx, bx	;@01D75
@@ -2676,9 +2745,9 @@ P1_SCAN_FIXUPS:	push	cx	;@01DE1
 ; COUNT_RELOCATION: one more relocation for the EXE header, or "Relocation table overflow".
 COUNT_RELOCATION:	xor	ax, ax	;@01E2F
 	push	ax	;@01E31
-	mov	ax, 1Ch	;@01E32
+	mov	ax, M_RELOC_TABLE_OVERFLOW	;@01E32
 	push	ax	;@01E35
-	call	FATAL	; "Relocation table overflow"	;@01E36
+	call	FATAL	;@01E36
 ; P1_FIXUPP: pass 1, FIXUPP (9Ch).
 P1_FIXUPP:	cmp	byte ptr ds:[17h], 0	;@01E39
 	je	@@1	;@01E3E
@@ -3361,9 +3430,9 @@ CHECK_CONFLICT_1:	push	bp	;@022C4
 	push	ax	;@024B1
 	mov	cx, 8	;@024B2
 	push	cx	;@024B5
-	mov	ax, 33h	;@024B6
+	mov	ax, M_CONFLICTS_WITH_MODULE	;@024B6
 	push	ax	;@024B9
-	call WARNING	; "%s conflicts with module %s"	;@024BA
+	call WARNING	;@024BA
 	pop	di	;@024BD
 	pop	si	;@024BE
 	jmp	@@2	;@024BF
@@ -4941,9 +5010,9 @@ FIXUP_OVERLAY_STUB:	push	si	;@03282
 	push	ax	;@032C2
 	mov	cx, 8	;@032C3
 	push	cx	;@032C6
-	mov	ax, 34h	;@032C7
+	mov	ax, M_NO_STUB_FOR_FIXUP	;@032C7
 	push	ax	;@032CA
-	call	WARNING	; "No stub for fixup at %s:%s"	;@032CB
+	call	WARNING	;@032CB
 	pop	si	;@032CE
 	jmp	FIX_LOBYTE	;@032CF
 ; FIND_LOCATION_KIND: look up a fixup's kind in the 9-entry table at 460h.
@@ -5619,10 +5688,10 @@ FIXUP_OVERFLOW:	push	dx	;@0391A
 	push	ax	;@039D2
 	mov	ax, 8	;@039D3
 	push	ax	;@039D6
-	mov	ax, 23h	;@039D7
+	mov	ax, M_FIXUP_OVERFLOW	;@039D7
 	push	ax	;@039DA
 	mov	word ptr ds:[422h], 1	;@039DB
-	call	ERROR	; "Fixup overflow at %s, target = %s"	;@039E1
+	call	ERROR	;@039E1
 	pop	si	;@039E4
 	pop	dx	;@039E5
 	jmp	short RETURN_CARRY	;@039E6
@@ -5652,9 +5721,9 @@ UNDEFINED_SYMBOL:	test	byte ptr es:[bx+0Eh], 40h	;@039E8
 @@2:	mov	word ptr ds:[422h], 1	;@03A1F
 	mov	cx, 4	;@03A25
 	push	cx	;@03A28
-	mov	ax, 26h	;@03A29
+	mov	ax, M_UNDEFINED_SYMBOL	;@03A29
 	push	ax	;@03A2C
-	call	ERROR	; "Undefined symbol %s"	;@03A2D
+	call	ERROR	;@03A2D
 	pop	si	;@03A30
 	pop	bx	;@03A31
 ; RETURN_CARRY: return with carry set (after "Undefined symbol").
@@ -5887,9 +5956,9 @@ P2_MODEND:	inc	byte ptr ds:[492h]	;@03C2A
 	jl	@@3	;@03C58
 	xor	cx, cx	;@03C5A
 	push	cx	;@03C5C
-	mov	ax, 27h	;@03C5D
+	mov	ax, M_ENTRY_IN_OVERLAY	;@03C5D
 	push	ax	;@03C60
-	call	ERROR	; "Program entry point may not reside in an overlay"	;@03C61
+	call	ERROR	;@03C61
 @@3:	mov	es, word ptr ds:[77Eh]	;@03C64
 	mov	ax, word ptr es:[bx+6]	;@03C68
 	mov	bx, word ptr es:[bx]	;@03C6C
@@ -5921,17 +5990,17 @@ P2_MODEND:	inc	byte ptr ds:[492h]	;@03C2A
 ; COM_BAD_ENTRY: a COM file's entry point must be 100h in the first segment.
 COM_BAD_ENTRY:	xor	ax, ax	;@03CB9
 	push	ax	;@03CBB
-	mov	ax, 15h	;@03CBC
+	mov	ax, M_COM_BAD_ENTRY	;@03CBC
 	push	ax	;@03CBF
-	call FATAL	; "Cannot generate COM file : invalid initial entry point address"	;@03CC0
+	call FATAL	;@03CC0
 ; BAD_ENTRY_OFFSET: the start address is outside its segment.
 BAD_ENTRY_OFFSET:	cmp	word ptr ds:[420h], 0	;@03CC3
 	je	MODEND_DEBUG	;@03CC8
 	xor	ax, ax	;@03CCA
 	push	ax	;@03CCC
-	mov	ax, 29h	;@03CCD
+	mov	ax, M_BAD_ENTRY_OFFSET	;@03CCD
 	push	ax	;@03CD0
-	call ERROR	; "Invalid entry point offset"	;@03CD1
+	call ERROR	;@03CD1
 	or	byte ptr ds:[410h], 1	;@03CD4
 ; MODEND_DEBUG: (pass 2, MODEND) finish the module's debug information when it has any (14h).
 MODEND_DEBUG:	cmp	byte ptr ds:[14h], 0	;@03CD9
@@ -6315,9 +6384,9 @@ ADD_RELOCATION:	test	byte ptr ds:[215h], 1	;@0405D
 	ret	;@04064
 @@1:	xor	ax, ax	;@04065
 	push	ax	;@04067
-	mov	ax, 16h	;@04068
+	mov	ax, M_COM_RELOCATIONS	;@04068
 	push	ax	;@0406B
-	call	FATAL	; "Cannot generate COM file : segment-relocatable items present"	;@0406C
+	call	FATAL	;@0406C
 @@2:	cmp	byte ptr ds:[129h], 1	;@0406F
 	je	@@1	;@04074
 	inc	word ptr ds:[4A0h]	;@04076
@@ -6337,9 +6406,9 @@ ADD_RELOCATION:	test	byte ptr ds:[215h], 1	;@0405D
 	mov	word ptr ds:[422h], 1	;@04094
 	xor	ax, ax	;@0409A
 	push	ax	;@0409C
-	mov	ax, 18h	;@0409D
+	mov	ax, M_RELOC_OFFSET_OVERFLOW	;@0409D
 	push	ax	;@040A0
-	call	FATAL	; "Relocation offset overflow"	;@040A1
+	call	FATAL	;@040A1
 @@3:	add	di, word ptr ds:[3E8h]	;@040A4
 @@4:	mov	word ptr ds:[496h], di	;@040A8
 	mov	di, word ptr ds:[3EEh]	;@040AC
@@ -6552,9 +6621,9 @@ P2_FIXUPP:	jmp	@@16	;@040D5
 	jmp	@@16	;@042E2
 @@34:	xor	ax, ax	;@042E5
 	push	ax	;@042E7
-	mov	ax, 22h	;@042E8
+	mov	ax, M_RELOC_OVER_1MEG	;@042E8
 	push	ax	;@042EB
-	call	FATAL	; "Relocation item exceeds 1Meg DOS limit"	;@042EC
+	call	FATAL	;@042EC
 @@35:	pop	si	;@042EF
 	jmp	@@33	;@042F0
 @@36:	call	APPLY_FIXUPS	;@042F2
@@ -7296,9 +7365,9 @@ POOL_INIT_OR_DIE:	push	ds	;@04A2E
 ; DEBUG_OVERFLOW: too much debug information ("try fewer modules with debug info").
 DEBUG_OVERFLOW:	xor	ax, ax	;@04A3E
 	push	ax	;@04A40
-	mov	ax, 1Fh	;@04A41
+	mov	ax, M_DEBUG_OVERFLOW	;@04A41
 	push	ax	;@04A44
-	call FATAL	; "Debugging information overflow; try fewer modules with debug info"	;@04A45
+	call FATAL	;@04A45
 ; SUM_DEBUG_COUNTS: number the modules with debug information, and add each one's counts to
 ; the debug header's totals (4D8h on).
 SUM_DEBUG_COUNTS:	push	bp	;@04A48
@@ -8415,9 +8484,9 @@ WRITE_DEBUG_SEGMENTS:	mov	ax, 10h	;@05457
 TABLE_OVERFLOW:	call	DATA_OVERFLOW	;@054E0
 	xor	ax, ax	;@054E3
 	push	ax	;@054E5
-	mov	ax, 8	;@054E6
+	mov	ax, M_TABLE_LIMIT	;@054E6
 	push	ax	;@054E9
-	call FATAL	; "Table limit exceeded"	;@054EA
+	call FATAL	;@054EA
 ; POOL_ALLOC: [bp+4] bytes in the far-heap pool whose list head is at DI: in the current
 ; 80h-byte page when it has room, else in a new page; ES:DI the space, carry set when none.
 POOL_ALLOC:	push	bp	;@054ED
@@ -8787,9 +8856,9 @@ RECORD_TOO_LONG:	mov	word ptr ds:[41Eh], 1	;@059F3
 	mov	word ptr ds:[422h], 1	;@05A05
 	xor	cx, cx	;@05A0B
 	push	cx	;@05A0D
-	mov	ax, 1Dh	;@05A0E
+	mov	ax, M_RECORD_32BIT	;@05A0E
 	push	ax	;@05A11
-	call FATAL	; "32-bit record encountered"	;@05A12
+	call FATAL	;@05A12
 ; IGNORE_RECORD: a record type ignored without a word (A6h..AAh).
 IGNORE_RECORD:	ret	;@05A15
 
@@ -9318,9 +9387,9 @@ CHECK_CONFLICT:	push	bp	;@05E38
 	push	ax	;@060F5
 	mov	cx, 8	;@060F6
 	push	cx	;@060F9
-	mov	ax, 33h	;@060FA
+	mov	ax, M_CONFLICTS_WITH_MODULE	;@060FA
 	push	ax	;@060FD
-	call WARNING	; "%s conflicts with module %s"	;@060FE
+	call WARNING	;@060FE
 	pop	bx	;@06101
 	pop	di	;@06102
 	pop	di	;@06103
@@ -9480,9 +9549,9 @@ COMMON_TOO_BIG:	push	bp	;@0610A
 	push	di	;@0627A
 	xor	ax, ax	;@0627B
 	push	ax	;@0627D
-	mov	ax, 2Ah	;@0627E
+	mov	ax, M_COMMON_OVER_64K	;@0627E
 	push	ax	;@06281
-	call ERROR	; "Common segment exceeds 64K"	;@06282
+	call ERROR	;@06282
 	pop	di	;@06285
 	pop	si	;@06286
 	pop	dx	;@06287
@@ -10343,9 +10412,9 @@ SEGMENT_IN_TWO_GROUPS:	push	bp	;@069D0
 	push	ax	;@06AB5
 	mov	cx, 8	;@06AB6
 	push	cx	;@06AB9
-	mov	ax, 35h	;@06ABA
+	mov	ax, M_SEGMENT_IN_TWO_GROUPS	;@06ABA
 	push	ax	;@06ABD
-	call WARNING	; "Segment %s is in two groups: %s"	;@06ABE
+	call WARNING	;@06ABE
 	pop	di	;@06AC1
 	pop	si	;@06AC2
 	pop	bx	;@06AC3
@@ -10499,9 +10568,9 @@ CHECK_SEGMENT_SIZE:	push	bp	;@06ACA
 	push	bx	;@06C4C
 	mov	cx, 4	;@06C4D
 	push	cx	;@06C50
-	mov	ax, 0Ah	;@06C51
+	mov	ax, M_SEGMENT_OVER_64K	;@06C51
 	push	ax	;@06C54
-	call ERROR	; "Segment %s exceeds 64K"	;@06C55
+	call ERROR	;@06C55
 	or	byte ptr ds:[410h], 4	;@06C58
 	pop	di	;@06C5D
 	pop	si	;@06C5E
@@ -10761,9 +10830,9 @@ CHECK_GROUPS:	push	bp	;@06DA9
 	mov	word ptr ds:[422h], 1	;@06ED1
 	mov	cx, 8	;@06ED7
 	push	cx	;@06EDA
-	mov	ax, 36h	;@06EDB
+	mov	ax, M_GROUPS_OVERLAP	;@06EDB
 	push	ax	;@06EDE
-	call WARNING	; "Group %s overlaps group %s"	;@06EDF
+	call WARNING	;@06EDF
 	pop	si	;@06EE2
 @@9:	mov	es, word ptr ds:[77Eh]	;@06EE3
 	mov	ax, word ptr [bp-14h]	;@06EE7
@@ -10992,9 +11061,9 @@ CHECK_GROUPS:	push	bp	;@06DA9
 	push	bx	;@07171
 	mov	cx, 4	;@07172
 	push	cx	;@07175
-	mov	ax, 9	;@07176
+	mov	ax, M_GROUP_OVER_64K	;@07176
 	push	ax	;@07179
-	call ERROR	; "Group %s exceeds 64K"	;@0717A
+	call ERROR	;@0717A
 	or	byte ptr ds:[410h], 4	;@0717D
 	pop	di	;@07182
 	pop	si	;@07183
@@ -11182,9 +11251,9 @@ CHECK_STACK:	push	bp	;@0718B
 	ret	;@0736B
 @@25:	xor	ax, ax	;@0736C
 	push	ax	;@0736E
-	mov	ax, 13h	;@0736F
+	mov	ax, M_COM_STACK_SEGMENT	;@0736F
 	push	ax	;@07372
-	call FATAL	; "Cannot generate COM file : stack segment present"	;@07373
+	call FATAL	;@07373
 @@26:	push	ax	;@07376
 	push	bx	;@07377
 	push	cx	;@07378
@@ -11193,9 +11262,9 @@ CHECK_STACK:	push	bp	;@0718B
 	push	di	;@0737B
 	xor	cx, cx	;@0737C
 	push	cx	;@0737E
-	mov	ax, 0Bh	;@0737F
+	mov	ax, M_BAD_STACK_OFFSET	;@0737F
 	push	ax	;@07382
-	call ERROR	; "Invalid initial stack offset"	;@07383
+	call ERROR	;@07383
 	or	byte ptr ds:[410h], 2	;@07386
 	pop	di	;@0738B
 	pop	si	;@0738C
@@ -11214,9 +11283,9 @@ CHECK_STACK:	push	bp	;@0718B
 @@28:	jmp	@@24	;@073A1
 @@29:	xor	ax, ax	;@073A3
 	push	ax	;@073A5
-	mov	ax, 14h	;@073A6
+	mov	ax, M_COM_OVER_64K	;@073A6
 	push	ax	;@073A9
-	call FATAL	; "Cannot generate COM file : program exceeds 64K"	;@073AA
+	call FATAL	;@073AA
 ; ADD_FRAME_BASES: (a phase of LINK) for each segment in a group or overlay (flags E0h), add
 ; its frame's base (+0Bh of the frame record) to the segment's offset (+6, carry into +8).
 ADD_FRAME_BASES:	push	ax	;@073AD
@@ -11444,9 +11513,9 @@ ENTRY_POINT_ADDRESS:	push	bp	;@074A5
 ; WARN_NO_STACK: an EXE without a stack segment.
 WARN_NO_STACK:	xor	ax, ax	;@075D0
 	push	ax	;@075D2
-	mov	ax, 32h	;@075D3
+	mov	ax, M_NO_STACK	;@075D3
 	push	ax	;@075D6
-	call WARNING	; "No stack"	;@075D7
+	call WARNING	;@075D7
 	ret	;@075DA
 ; MAP_ENTRY_POINT: "Program entry point at" in the map.
 MAP_ENTRY_POINT:	mov	ax, word ptr ds:[482h]	;@075DB
@@ -11630,9 +11699,9 @@ CHECK_OVERLAY_MANAGER:	mov	si, 582Ah	;@077D3
 	je	@@2	;@0780D
 	xor	cx, cx	;@0780F
 	push	cx	;@07811
-	mov	ax, 37h	;@07812
+	mov	ax, M_NO_OVERLAY_MANAGER	;@07812
 	push	ax	;@07815
-	call WARNING	; "Overlays generated and no overlay manager included"	;@07816
+	call WARNING	;@07816
 @@2:	stc	;@07819
 	ret	;@0781A
 @@3:	mov	ax, word ptr es:[bx+4]	;@0781B
@@ -13173,9 +13242,9 @@ BAD_OBJECT:	push	ds	;@0885D
 	push	ax	;@08861
 	mov	ax, 4	;@08862
 	push	ax	;@08865
-	mov	ax, 5	;@08866
+	mov	ax, M_BAD_OBJECT_FILE	;@08866
 	push	ax	;@08869
-	call FATAL	; "Bad object file %s"	;@0886A
+	call FATAL	;@0886A
 ; SWAP_IMAGE_PAGE: read or write (AH) the 8 KB page BX of the image in the swap file ([22h]):
 ; a COM file's image is kept in pages (their segments at 832h) that the heap may discard.
 SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
@@ -13335,9 +13404,9 @@ ADDRESS_TO_COM_OFFSET:	push	ax	;@0899E
 ; COM_DATA_BELOW_ENTRY: a COM file may have no data below 100h.
 COM_DATA_BELOW_ENTRY:	xor	ax, ax	;@089B3
 	push	ax	;@089B5
-	mov	ax, 17h	;@089B6
+	mov	ax, M_COM_DATA_BELOW_IP	;@089B6
 	push	ax	;@089B9
-	call FATAL	; "Cannot generate COM file : data below initial CS:IP defined"	;@089BA
+	call FATAL	;@089BA
 ; COM_OFFSET_KEEP: COM_OFFSET, keeping AX, CX and DX (it pops them before returning).
 COM_OFFSET_KEEP:	push	ax	;@089BD
 	push	cx	;@089BE
@@ -13649,9 +13718,9 @@ NE_IGNORE_OVERLAYS:	push	bx	;@08C0F
 	push	si	;@08C52
 	xor	ax, ax	;@08C53
 	push	ax	;@08C55
-	mov	ax, 3Ch	;@08C56
+	mov	ax, M_OVERLAYS_IGNORED	;@08C56
 	push	ax	;@08C59
-	call WARNING	; "Overlays ignored in new executable images"	;@08C5A
+	call WARNING	;@08C5A
 	mov	es, word ptr cs:DATA_SEGMENT	;@08C5D
 	lds	bx, dword ptr es:[132h]	;@08C62
 	mov	ds, word ptr [bx]	;@08C67
@@ -14747,9 +14816,9 @@ TERMINATE:	push	ds	;@095DA
 INTERNAL_ERROR:	push	ax	;@0961E
 	mov	ax, 2	;@0961F
 	push	ax	;@09622
-	mov	ax, 1Eh	;@09623
+	mov	ax, M_INTERNAL_ERROR	;@09623
 	push	ax	;@09626
-	call FATAL	; "Internal linker error %d"	;@09627
+	call FATAL	;@09627
 ; SET_OUTPUT_EXTENSION: give the output name the extension of its kind (.com with /t).
 SET_OUTPUT_EXTENSION:	cmp	byte ptr ds:[11Dh], 1	;@0962A
 	jne	@@1	;@0962F
@@ -14907,9 +14976,9 @@ SET_ALIGNMENT:	cmp	byte ptr ds:[17h], 0	;@09751
 	jmp	short @@5	;@09764
 @@1:	xor	ax, ax	;@09766
 	push	ax	;@09768
-	mov	ax, 2Dh	;@09769
+	mov	ax, M_BAD_ALIGN_SIZE	;@09769
 	push	ax	;@0976C
-	call ERROR	; "Invalid size specified for segment alignment"	;@0976D
+	call ERROR	;@0976D
 	jmp	short @@5	;@09770
 @@2:	mov	cx, word ptr ds:[144h]	;@09772
 	jcxz	@@1	;@09776
@@ -15561,9 +15630,9 @@ NE_BAD_ENTRY:	push	si	;@09BDC
 	push	bx	;@09CAD
 	mov	cx, 4	;@09CAE
 	push	cx	;@09CB1
-	mov	ax, 39h	;@09CB2
+	mov	ax, M_REAL_MODE_ENTRY	;@09CB2
 	push	ax	;@09CB5
-	call	WARNING	; "Invalid entry at %x:%x; application may not work in real mode"	;@09CB6
+	call	WARNING	;@09CB6
 	pop	di	;@09CB9
 	pop	si	;@09CBA
 	pop	dx	;@09CBB
@@ -15837,15 +15906,15 @@ READ_STUB:	push	bp	;@09DCF
 	push	ax	;@09F35
 	mov	ax, 4	;@09F36
 	push	ax	;@09F39
-	mov	ax, 1	;@09F3A
+	mov	ax, M_CANT_OPEN_FILE	;@09F3A
 	push	ax	;@09F3D
-	call FATAL	; "Unable to open file '%s'"	;@09F3E
+	call FATAL	;@09F3E
 @@13:	call	@@14	;@09F41
 	xor	ax, ax	;@09F44
 	push	ax	;@09F46
-	mov	ax, 21h	;@09F47
+	mov	ax, M_STUB_OVER_64K	;@09F47
 	push	ax	;@09F4A
-	call FATAL	; "Stub program exceeds 64K"	;@09F4B
+	call FATAL	;@09F4B
 @@14:	mov	bx, word ptr [bp-2]	;@09F4E
 	call	CLOSE_FILE	;@09F51
 	ret	;@09F54
@@ -15915,15 +15984,15 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 	jne	@@4	;@0A006
 	xor	cx, cx	;@0A008
 	push	cx	;@0A00A
-	mov	ax, 38h	;@0A00B
+	mov	ax, M_NO_AUTO_DATA	;@0A00B
 	push	ax	;@0A00E
-	call WARNING	; "No automatic data segment"	;@0A00F
+	call WARNING	;@0A00F
 	jmp	short @@7	;@0A012
 @@3:	xor	cx, cx	;@0A014
 	push	cx	;@0A016
-	mov	ax, 2Ch	;@0A017
+	mov	ax, M_AUTO_DATA_OVER_64K	;@0A017
 	push	ax	;@0A01A
-	call ERROR	; "Automatic data segment exceeds 64K"	;@0A01B
+	call ERROR	;@0A01B
 	jmp	short @@5	;@0A01E
 @@4:	mov	es, word ptr ds:[79Eh]	;@0A020
 	mov	ax, word ptr es:[bx+6]	;@0A024
@@ -16022,9 +16091,9 @@ NE_CHECK_DATA:	mov	word ptr ds:[69Dh], 454Eh	;@09FBD
 	ret	;@0A12C
 @@13:	xor	ax, ax	;@0A12D
 	push	ax	;@0A12F
-	mov	ax, 20h	;@0A130
+	mov	ax, M_NE_SEGMENT_LIMIT	;@0A130
 	push	ax	;@0A133
-	call FATAL	; "Limit of 254 segments for new executable file exceeded"	;@0A134
+	call FATAL	;@0A134
 ; WARN_NO_START: "No program starting address defined".
 WARN_NO_START:	mov	ax, word ptr ds:[6B1h]	;@0A137
 	or	ax, word ptr ds:[6B3h]	;@0A13A
@@ -16033,9 +16102,9 @@ WARN_NO_START:	mov	ax, word ptr ds:[6B1h]	;@0A137
 	je	@@1	;@0A145
 	xor	ax, ax	;@0A147
 	push	ax	;@0A149
-	mov	ax, 3Bh	;@0A14A
+	mov	ax, M_NO_START_ADDRESS	;@0A14A
 	push	ax	;@0A14D
-	call WARNING	; "No program starting address defined"	;@0A14E
+	call WARNING	;@0A14E
 @@1:	call	STUB_HEADER_ROOM	;@0A151
 	mov	ax, word ptr ds:[3FEh]	;@0A154
 	call	ENTRY_POINT_ADDRESS	;@0A157
@@ -16164,14 +16233,14 @@ NE_ALIGNMENT:	push	bp	;@0A176
 	ret	;@0A2A5
 @@20:	xor	ax, ax	;@0A2A6
 	push	ax	;@0A2A8
-	mov	ax, 11h	;@0A2A9
+	mov	ax, M_ALIGNMENT_TOO_SMALL	;@0A2A9
 	push	ax	;@0A2AC
-	call FATAL	; "Segment alignment factor too small"	;@0A2AD
+	call FATAL	;@0A2AD
 @@21:	xor	ax, ax	;@0A2B0
 	push	ax	;@0A2B2
-	mov	ax, 12h	;@0A2B3
+	mov	ax, M_SEGMENT_TABLE_SIZE	;@0A2B3
 	push	ax	;@0A2B6
-	call FATAL	; "Segment too large for segment table"	;@0A2B7
+	call FATAL	;@0A2B7
 ; WRITE_NE_SEGMENT_TABLE: (Windows output) the NE segment table, 8 bytes a segment, at the
 ; header's segment-table offset (6BFh, from the header's place 7652h).
 WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[7652h]	;@0A2BA
@@ -16307,9 +16376,9 @@ NE_VIRDEF_IMPORT:	push	si	;@0A3CE
 @@1:	push	si	;@0A3D8
 	xor	ax, ax	;@0A3D9
 	push	ax	;@0A3DB
-	mov	ax, 2Eh	;@0A3DC
+	mov	ax, M_VIRDEF_IMPORT	;@0A3DC
 	push	ax	;@0A3DF
-	call ERROR	; "Imported references from VIRDEFs not supported"	;@0A3E0
+	call ERROR	;@0A3E0
 	pop	si	;@0A3E3
 	jmp	short @@3	;@0A3E4
 @@2:	push	bx	;@0A3E6
@@ -18304,9 +18373,9 @@ DUPLICATE_ORDINAL:	push	bp	;@0B8B6
 	push	word ptr [bp+4]	;@0B8BF
 	mov	ax, 2	;@0B8C2
 	push	ax	;@0B8C5
-	mov	ax, 3Dh	;@0B8C6
+	mov	ax, M_DUPLICATE_ORDINAL	;@0B8C6
 	push	ax	;@0B8C9
-	call WARNING	; "Duplicate ordinal (%d) in exports"	;@0B8CA
+	call WARNING	;@0B8CA
 	pop	di	;@0B8CD
 	pop	si	;@0B8CE
 	pop	dx	;@0B8CF
@@ -18718,9 +18787,9 @@ DEF_DEFAULTS:	push	ds	;@0BC1F
 	mov	word ptr ds:[7698h], 1400h	;@0BC6B
 	xor	ax, ax	;@0BC71
 	push	ax	;@0BC73
-	mov	ax, 42h	;@0BC74
+	mov	ax, M_NO_DEF_FILE	;@0BC74
 	push	ax	;@0BC77
-	call WARNING	; "No module definition file specified: using defaults"	;@0BC78
+	call WARNING	;@0BC78
 	jmp	short @@4	;@0BC7B
 @@3:	cmp	word ptr ds:[13Eh], 0	;@0BC7D
 	je	@@6	;@0BC82
@@ -18856,9 +18925,9 @@ EXPORT_NON_PUBLIC:	mov	di, word ptr ds:[76A0h]	;@0BCEA
 	push	si	;@0BDC2
 	mov	ax, 4	;@0BDC3
 	push	ax	;@0BDC6
-	mov	ax, 3Ah	;@0BDC7
+	mov	ax, M_EXPORT_NOT_PUBLIC	;@0BDC7
 	push	ax	;@0BDCA
-	call WARNING	; "Attempt to export non-public symbol %s"	;@0BDCB
+	call WARNING	;@0BDCB
 	pop	di	;@0BDCE
 	pop	si	;@0BDCF
 	pop	dx	;@0BDD0
@@ -18954,9 +19023,8 @@ MESSAGE_TEXT:	push	bp	;@0BE74
 	mov	bp, sp	;@0BE75
 	push	es	;@0BE77
 	push	bx	;@0BE78
-	db	0BAh	;@0BE79
-	dw	seg D1019_START
-	mov ax, 8CDh	;@0BE7C
+	mov	dx, seg MESSAGE_TABLE	;@0BE79
+	mov	ax, offset MESSAGE_TABLE	;@0BE7C
 	mov	es, dx	;@0BE7F
 	mov	bx, word ptr [bp+4]	;@0BE81
 	shl	bx, 1	;@0BE84

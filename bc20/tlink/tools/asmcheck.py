@@ -19,6 +19,7 @@ def listing(path):
             if re.fullmatch(r'[0-9A-F]{2}',tok): bs.append(int(tok,16)); wild.append(w)
             elif re.fullmatch(r'[0-9A-F]{4}',tok): v=int(tok,16); bs+=bytes([v&255,v>>8]); wild+=[w,w]
             elif re.fullmatch(r'[0-9A-F]{8}',tok): v=int(tok,16); bs+=v.to_bytes(4,'little'); wild+=[w]*4
+            elif re.fullmatch(r'[0-9A-F]{2,4}\*\([0-9A-F]{2}\)',tok): k,v=tok[:-1].split('*('); bs+=bytes([int(v,16)])*int(k,16); wild+=[w]*int(k,16)
             else: break
         mk=re.search(r';@([0-9A-F]{5})',l)
         if re.fullmatch(r'[0-9A-F]{4}',adr) and mk: ents.append([int(mk.group(1),16),bytes(bs),l,int(adr,16),wild])
