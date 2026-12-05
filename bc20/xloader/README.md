@@ -84,7 +84,10 @@ The sources are a first draft, thinner than the loaders':
   the start of each stretch an earlier draft left as bytes, less those tlink's source shows as
   data and those shaped like switch tables (tools/gen/tlinkx_raw.json, from
   [../tools/rawstarts.py](../tools/rawstarts.py)). About 150 raw-byte lines are left. Its main segment is the TLINK core rebuilt for protected mode, close to
-  [../tlink/](../tlink/)'s source but not the same bytes.
+  [../tlink/](../tlink/)'s source but not the same bytes. The core's routines, the variables of its tables
+  (equates, matched to TLINK.EXE's routine by routine: most sit 2 bytes higher) and its messages (`M_`
+  numbers, and the texts in the TLDATA segment with MESSAGE_TABLE) have TLINK.EXE's names. This source
+  is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 279 objects and links them with
   the assembler that is left:
@@ -123,4 +126,4 @@ The sources are a first draft, thinner than the loaders':
   one-byte mark overlays, and a few gaps between objects.
 - Next: the overlay manager's data (M01_08.ASM) as named data, and OOMHAND as C.
 
-[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ is no longer the generated draft: bccx_ovy.py is kept for the record.
+[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record.
