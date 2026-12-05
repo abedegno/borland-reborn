@@ -142,7 +142,9 @@ CODE0	ends
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-L0F9B0:	db	0E8h, 91h, 0FFh	; call L1B810+16692	;@0F9B0
+; (never run) a near call whose target, CS:0FF94h, lies past the end of the program; the
+; segment's name for it is used only as the segment's frame (seg L0F9B0).
+L0F9B0:	db	0E8h, 91h, 0FFh	; call CS:0FF94h	;@0F9B0
 	pop	dx	;@0F9B3
 	ret	;@0F9B4
 	db	0	;@0F9B5

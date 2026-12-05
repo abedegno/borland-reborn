@@ -5714,12 +5714,12 @@ L02400:	cmp	al, 1	;@02400
 	pop	bx	;@0241B
 	mov	es, ax	;@0241C
 	test	byte ptr es:[6], 1	;@0241E
-	je	L02400+35h	;@02424
+	je	@@L02435	;@02424
 	mov	ax, word ptr es:[0Ch]	;@02426
 	mov	cx, word ptr es:[0Eh]	;@0242A
 	call	far ptr HANDLE_ADDRESS	;@0242F
 	ret	;@02434
-	xor	cx, cx	;@02435
+@@L02435:	xor	cx, cx	;@02435
 	ret	;@02437
 ; PUT_HEX_WORD_3: AX in four hex digits (another copy).
 PUT_HEX_WORD_3:	push	ax	;@02438
