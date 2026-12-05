@@ -359,8 +359,9 @@ if spec.get('THUNK_NAMES'):
             t = CSB(segof(a)) + (i.operands[0].imm & 0xFFFF)
             tn = lab.get(t) or NAMES.get(t)
             if not tn or re.match(r'L[0-9A-F]{5}$', tn): continue
-            nm = 'FAR_' + tn
-            if nm not in taken: lab[a] = nm; taken.add(nm)
+            nm = 'FAR_' + tn; k = 1
+            while nm in taken: k += 1; nm = 'FAR_%s_%d' % (tn, k)
+            lab[a] = nm; taken.add(nm)
 MODS = spec.get('MODULES')     # [(file, [segment names])]
 def modof(a):
     sg = segof(a)

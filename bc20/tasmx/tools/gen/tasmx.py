@@ -144,10 +144,18 @@ DATA[_OPT] = ('raw', 'OPTIONS: the command-line options: the handler for an unkn
 NAMES.setdefault(0x5BDA, 'TYPE_OF_DISTANCE')     # tasm's cs: table of TYPE's distance values
 
 # and the routines the shapes miss, matched by their whole sequence of instructions (tasmx_names.tsv)
+# ("hand" rows are chosen by reading both: they move a name, and its comment, that the shapes put
+# at the wrong address)
 for _l in open(os.path.join(SPEC_DIR, 'tasmx_names.tsv')):
     _p = _l.rstrip('\n').split('\t')
-    if len(_p) < 2 or _p[0].startswith('#') or _p[1] in set(NAMES.values()): continue
-    ENTRIES.append(int(_p[0], 16)); NAMES[int(_p[0], 16)] = _p[1]
+    if len(_p) < 2 or _p[0].startswith('#'): continue
+    _a = int(_p[0], 16)
+    if _p[2:3] == ['hand']:
+        for _k in [k for k, v in NAMES.items() if v == _p[1] and k != _a]:
+            del NAMES[_k]
+            if _k in COMMENTS and _a not in COMMENTS: COMMENTS[_a] = COMMENTS.pop(_k)
+    elif _p[1] in set(NAMES.values()): continue
+    ENTRIES.append(_a); NAMES[_a] = _p[1]
 # far entries (call X, retf) named FAR_X (exegen THUNK_NAMES)
 THUNK_NAMES = True
 
