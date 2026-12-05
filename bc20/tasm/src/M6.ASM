@@ -17887,22 +17887,24 @@ SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	jmp	UPDATE_SEGMENT_EQUATES	;@0E835
 ; SEGATTR_BYTE: the SEGMENT attribute BYTE.
 SEGATTR_BYTE:	mov	al, 20h	;@0E838
-	jmp	short L0E84E	;@0E83A
+	jmp	short SET_SEGMENT_ACCESS	;@0E83A
 ; SEGATTR_WORD: the SEGMENT attribute WORD.
 SEGATTR_WORD:	mov	al, 40h	;@0E83C
-	jmp	short L0E84E	;@0E83E
+	jmp	short SET_SEGMENT_ACCESS	;@0E83E
 ; SEGATTR_DWORD: the SEGMENT attribute DWORD.
 SEGATTR_DWORD:	mov	al, 0A0h	;@0E840
-	jmp	short L0E84E	;@0E842
+	jmp	short SET_SEGMENT_ACCESS	;@0E842
 ; SEGATTR_PARA: the SEGMENT attribute PARA.
 SEGATTR_PARA:	mov	al, 60h	;@0E844
-	jmp	short L0E84E	;@0E846
+	jmp	short SET_SEGMENT_ACCESS	;@0E846
 ; SEGATTR_PAGE: the SEGMENT attribute PAGE.
 SEGATTR_PAGE:	mov	al, 80h	;@0E848
-	jmp	short L0E84E	;@0E84A
+	jmp	short SET_SEGMENT_ACCESS	;@0E84A
 ; SEGATTR_MEMPAGE: the SEGMENT attribute MEMPAGE.
 SEGATTR_MEMPAGE:	mov	al, 0C0h	;@0E84C
-L0E84E:	test	byte ptr ds:[56EDh], 0E0h	;@0E84E
+; SET_SEGMENT_ACCESS: a segment attribute that sets the access bits (AL: READONLY, EXECONLY,
+; EXECREAD, READWRITE, MEMPAGE).
+SET_SEGMENT_ACCESS:	test	byte ptr ds:[56EDh], 0E0h	;@0E84E
 	jne	@@1	;@0E853
 	mov	word ptr ds:[56EAh], 0	;@0E855
 @@1:	and	byte ptr ds:[56EDh], 1Fh	;@0E85B
@@ -17964,15 +17966,16 @@ SEGATTR_VIRTUAL:	mov	ax, word ptr ds:[5162h]	;@0E8F3
 	ret	;@0E8FE
 ; SEGATTR_READONLY: the SEGMENT attribute READONLY.
 SEGATTR_READONLY:	mov	al, 0	;@0E8FF
-	jmp	short L0E90D	;@0E901
+	jmp	short SET_SEGMENT_ALIGNMENT	;@0E901
 ; SEGATTR_EXECONLY: the SEGMENT attribute EXECONLY.
 SEGATTR_EXECONLY:	mov	al, 1	;@0E903
-	jmp	short L0E90D	;@0E905
+	jmp	short SET_SEGMENT_ALIGNMENT	;@0E905
 ; SEGATTR_EXECREAD: the SEGMENT attribute EXECREAD.
 SEGATTR_EXECREAD:	mov	al, 2	;@0E907
-	jmp	short L0E90D	;@0E909
+	jmp	short SET_SEGMENT_ALIGNMENT	;@0E909
 	mov	al, 3	;@0E90B
-L0E90D:	test	byte ptr ds:[56EDh], 0E0h	;@0E90D
+; SET_SEGMENT_ALIGNMENT: a segment attribute that sets the alignment (AL: BYTE ... PAGE).
+SET_SEGMENT_ALIGNMENT:	test	byte ptr ds:[56EDh], 0E0h	;@0E90D
 	jne	@@1	;@0E912
 	or	byte ptr ds:[56EDh], 60h	;@0E914
 	mov	word ptr ds:[56EAh], 0	;@0E919
@@ -18078,7 +18081,9 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0E9CD
 @@4:	mov	cx, 4Ah	;@0EA29
 	call	ERROR_REPORT	;@0EA2C
 	jmp	END_OF_STATEMENT	;@0EA2F
-L0EA32:	call	NEXT_TOKEN	;@0EA32
+; RECORD_FIELD: one field of a RECORD: name:width[=value] ("Record field too large" past 16 bits,
+; or 32 under .386).
+RECORD_FIELD:	call	NEXT_TOKEN	;@0EA32
 	jne	@@2	;@0EA35
 	mov	ax, dx	;@0EA37
 	call	NOT_A_NAME	;@0EA39
@@ -18140,14 +18145,15 @@ L0EA32:	call	NEXT_TOKEN	;@0EA32
 	call	L00CE9	;@0EADF
 @@8:	xor	al, al	;@0EAE2
 	ret	;@0EAE4
-L0EAE5:	xor	al, al	;@0EAE5
+; NAMED_STRUC: name STRUC and name UNION (MASM's order; AL 1 for UNION), into OPEN_STRUCTURE.
+NAMED_STRUC:	xor	al, al	;@0EAE5
 	jmp	short @@1	;@0EAE7
 	mov	al, 1	;@0EAE9
 @@1:	mov	byte ptr ds:[56E6h], al	;@0EAEB
 	db	0E8h, 0E6h, 0Dh	; call DIRECTIVE_START	;@0EAEE
 	jne	DIR_STRUC_SKIP	;@0EAF1
 	call	L00692	;@0EAF3
-	jmp	short L0EB24	;@0EAF6
+	jmp	short OPEN_STRUCTURE	;@0EAF6
 ; DIR_STRUC: the STRUC directive.
 DIR_STRUC:	xor	al, al	;@0EAF8
 	jmp	short @@1	;@0EAFA
@@ -18161,11 +18167,13 @@ DIR_STRUC:	xor	al, al	;@0EAF8
 	je	ERROR_NEEDS_NAME	;@0EB0E
 	add	si, 2	;@0EB10
 	test	word ptr ds:[5160h], 1000h	;@0EB13
-	jne	L0EB24	;@0EB19
+	jne	OPEN_STRUCTURE	;@0EB19
 	mov	cx, 6Fh	;@0EB1B
 	call	ERROR_REPORT	;@0EB1E
 	jmp	END_OF_STATEMENT	;@0EB21
-L0EB24:	cmp	word ptr ds:[5194h], 0	;@0EB24
+; OPEN_STRUCTURE: begin a structure or union definition (inside another one it is an error): its
+; symbol, its debug type, its member list.
+OPEN_STRUCTURE:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	je	@@1	;@0EB29
 	mov	cx, 49h	;@0EB2B
 	call	ERROR_REPORT	;@0EB2E
