@@ -6875,7 +6875,7 @@ L66BFC:	push	bp	;@66BFC
 	push	ax	;@67041
 	nop	;@67042
 	push	cs	;@67043
-	call	L6770E	;@67044
+	db	0E8h, 0C7h, 6	; call L6770E	;@67044
 @@23:	mov	bx, word ptr ds:[8913h]	;@67047
 	mov	es, word ptr ds:[8870h]	;@6704B
 	mov	ax, word ptr ds:[8915h]	;@6704F

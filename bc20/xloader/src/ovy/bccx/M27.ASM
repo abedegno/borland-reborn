@@ -7149,10 +7149,10 @@ L5BD0B:	push	bp	;@5BD0B
 	je	@@37	;@5C08C
 	mov	es, word ptr ds:[65DEh]	;@5C08E
 	mov	word ptr es:[si+0Ch], 0FFFFh	;@5C092
-	jmp	@@41	;@5C098
+	db	0E9h, 9Eh, 0	; jmp @@41	;@5C098
 @@36:	mov	es, word ptr ds:[65DEh]	;@5C09B
 	or	word ptr es:[si+6], 0C0h	;@5C09F
-	jmp	@@41	;@5C0A5
+	db	0E9h, 91h, 0	; jmp @@41	;@5C0A5
 @@37:	db	0E9h, 8Eh, 0	; jmp @@41	;@5C0A8
 @@38:	push	ds	;@5C0AB
 	mov	ax, 65DEh	;@5C0AC
@@ -8277,7 +8277,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	db	9Ah, 25h, 0, 0, 4	; lcall 0x400, 0x25	;@5CCC4
 	or	ax, ax	;@5CCC9
 	jne	@@13	;@5CCCB
-	jmp	@@166	;@5CCCD
+	db	0E9h, 0B2h, 10h	; jmp @@166	;@5CCCD
 @@13:	mov	ax, word ptr ds:[7A0Eh]	;@5CCD0
 	or	ax, word ptr ds:[7A10h]	;@5CCD3
 	jne	@@14	;@5CCD7
@@ -8401,12 +8401,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CE3C
 	inc	sp	;@5CE41
 	inc	sp	;@5CE42
-	jmp	@@166	;@5CE43
+	db	0E9h, 3Ch, 0Fh	; jmp @@166	;@5CE43
 	push	word ptr [bp+6]	;@5CE46
 	push	word ptr [bp+4]	;@5CE49
 	call	WARN_IF_UNREACHABLE	;@5CE4C
 	db	9Ah, 2Fh, 0, 0A8h, 3	; lcall 0x3a8, 0x2f	;@5CE4F
-	jmp	@@166	;@5CE54
+	db	0E9h, 2Bh, 0Fh	; jmp @@166	;@5CE54
 	mov	ax, 7Fh	;@5CE57
 	push	ax	;@5CE5A
 	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@5CE5B
@@ -8432,7 +8432,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5CE9A
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5CE9B
 	add	sp, 6	;@5CEA0
-	jmp	@@166	;@5CEA3
+	db	0E9h, 0DCh, 0Eh	; jmp @@166	;@5CEA3
 @@31:	cmp	byte ptr ds:[7A19h], 0	;@5CEA6
 	je	@@32	;@5CEAB
 	mov	byte ptr ds:[7A19h], 0	;@5CEAD
@@ -8448,21 +8448,21 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	si, ax	;@5CECD
 	or	si, si	;@5CECF
 	jne	@@34	;@5CED1
-	jmp	@@166	;@5CED3
+	db	0E9h, 0ACh, 0Eh	; jmp @@166	;@5CED3
 @@34:	push	si	;@5CED6
 	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5CED7
 	mov	si, ax	;@5CEDC
 	push	si	;@5CEDE
 	nop	;@5CEDF
 	push	cs	;@5CEE0
-	call	L5E03C	;@5CEE1
+	db	0E8h, 58h, 11h	; call L5E03C	;@5CEE1
 	push	si	;@5CEE4
 	push	word ptr [bp-4]	;@5CEE5
 	push	word ptr [bp-22h]	;@5CEE8
 	push	word ptr [bp-24h]	;@5CEEB
 	push	word ptr ds:[847Fh]	;@5CEEE
 	push	word ptr ds:[8481h]	;@5CEF2
-	call	BRANCH_IF_FALSE	;@5CEF6
+	db	0E8h, 22h, 0Fh	; call BRANCH_IF_FALSE	;@5CEF6
 	mov	word ptr [bp-2Eh], ax	;@5CEF9
 	cmp	word ptr [bp-2Eh], 0	;@5CEFC
 	jl	@@35	;@5CF00
@@ -8479,7 +8479,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5CF1F
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5CF20
 	add	sp, 6	;@5CF25
-	jmp	@@166	;@5CF28
+	db	0E9h, 57h, 0Eh	; jmp @@166	;@5CF28
 @@37:	push	word ptr [bp+6]	;@5CF2B
 	push	word ptr [bp+4]	;@5CF2E
 	call	PARSE_STATEMENT_C	;@5CF31
@@ -8512,7 +8512,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	xor	ax, ax	;@5CF8A
 	push	ax	;@5CF8C
 	push	ax	;@5CF8D
-	call	EMIT_JUMP	;@5CF8E
+	db	0E8h, 77h, 0Fh	; call EMIT_JUMP	;@5CF8E
 	push	word ptr ds:[60F8h]	;@5CF91
 	push	word ptr [bp-4]	;@5CF95
 	push	word ptr ds:[7A08h]	;@5CF98
@@ -8529,11 +8529,11 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	les	bx, dword ptr [bp+4]	;@5CFC0
 	mov	ax, word ptr [bp-30h]	;@5CFC3
 	mov	word ptr es:[bx], ax	;@5CFC6
-	jmp	@@166	;@5CFC9
+	db	0E9h, 0B6h, 0Dh	; jmp @@166	;@5CFC9
 @@42:	les	bx, dword ptr [bp+4]	;@5CFCC
 	mov	ax, word ptr [bp-30h]	;@5CFCF
 	or	word ptr es:[bx], ax	;@5CFD2
-	jmp	@@166	;@5CFD5
+	db	0E9h, 0AAh, 0Dh	; jmp @@166	;@5CFD5
 @@43:	cmp	word ptr [bp-2Eh], 0	;@5CFD8
 	jg	@@44	;@5CFDC
 	les	bx, dword ptr [bp+4]	;@5CFDE
@@ -8543,7 +8543,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-4]	;@5CFEF
 	push	word ptr ds:[7A08h]	;@5CFF2
 	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5CFF6
-	jmp	@@166	;@5CFFB
+	db	0E9h, 84h, 0Dh	; jmp @@166	;@5CFFB
 @@45:	push	word ptr [bp+6]	;@5CFFE
 	push	word ptr [bp+4]	;@5D001
 	call	WARN_IF_UNREACHABLE	;@5D004
@@ -8903,7 +8903,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D459
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D45A
 	add	sp, 6	;@5D45F
-	jmp	@@166	;@5D462
+	db	0E9h, 1Dh, 9	; jmp @@166	;@5D462
 @@86:	mov	ax, word ptr ds:[847Fh]	;@5D465
 	mov	word ptr [bp-22h], ax	;@5D468
 	mov	ax, word ptr ds:[8481h]	;@5D46B
@@ -8922,7 +8922,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D495
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D496
 	add	sp, 6	;@5D49B
-	jmp	@@166	;@5D49E
+	db	0E9h, 0E1h, 8	; jmp @@166	;@5D49E
 @@89:	cmp	byte ptr ds:[7A19h], 0	;@5D4A1
 	je	@@90	;@5D4A6
 	mov	byte ptr ds:[7A19h], 0	;@5D4A8
@@ -8944,21 +8944,21 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	si, ax	;@5D4DD
 	or	si, si	;@5D4DF
 	jne	@@92	;@5D4E1
-	jmp	@@166	;@5D4E3
+	db	0E9h, 9Ch, 8	; jmp @@166	;@5D4E3
 @@92:	push	si	;@5D4E6
 	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D4E7
 	mov	si, ax	;@5D4EC
 	push	si	;@5D4EE
 	nop	;@5D4EF
 	push	cs	;@5D4F0
-	call	L5E03C	;@5D4F1
+	db	0E8h, 48h, 0Bh	; call L5E03C	;@5D4F1
 	push	si	;@5D4F4
 	push	word ptr [bp-4]	;@5D4F5
 	push	word ptr [bp-22h]	;@5D4F8
 	push	word ptr [bp-24h]	;@5D4FB
 	push	word ptr ds:[847Fh]	;@5D4FE
 	push	word ptr ds:[8481h]	;@5D502
-	call	BRANCH_IF_TRUE	;@5D506
+	db	0E8h, 8Bh, 9	; call BRANCH_IF_TRUE	;@5D506
 	or	ax, ax	;@5D509
 	jg	@@93	;@5D50B
 	mov	byte ptr [bp-33h], 1	;@5D50D
@@ -8979,7 +8979,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D53E
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D53F
 	add	sp, 6	;@5D544
-	jmp	@@166	;@5D547
+	db	0E9h, 38h, 8	; jmp @@166	;@5D547
 @@94:	cmp	byte ptr ds:[7A19h], 0	;@5D54A
 	je	@@95	;@5D54F
 	mov	byte ptr ds:[7A19h], 0	;@5D551
@@ -8988,14 +8988,14 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@95:	db	9Ah, 66h, 0, 50h, 3	; lcall 0x350, 0x66	;@5D55B
 @@96:	cmp	ax, 7	;@5D560
 	jne	@@97	;@5D563
-	jmp	@@166	;@5D565
+	db	0E9h, 1Ah, 8	; jmp @@166	;@5D565
 @@97:	push	word ptr [bp-1Ch]	;@5D568
 	push	word ptr [bp-1Eh]	;@5D56B
 	mov	ax, 40h	;@5D56E
 	push	ax	;@5D571
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D572
 	add	sp, 6	;@5D577
-	jmp	@@166	;@5D57A
+	db	0E9h, 5, 8	; jmp @@166	;@5D57A
 	push	word ptr [bp+6]	;@5D57D
 	push	word ptr [bp+4]	;@5D580
 	call	WARN_IF_UNREACHABLE	;@5D583
@@ -9015,7 +9015,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D5B2
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D5B3
 	add	sp, 6	;@5D5B8
-	jmp	@@166	;@5D5BB
+	db	0E9h, 0C4h, 7	; jmp @@166	;@5D5BB
 @@100:	cmp	byte ptr ds:[7A19h], 0	;@5D5BE
 	je	@@101	;@5D5C3
 	mov	byte ptr ds:[7A19h], 0	;@5D5C5
@@ -9044,7 +9044,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	si, ax	;@5D614
 	or	si, si	;@5D616
 	jne	@@103	;@5D618
-	jmp	@@166	;@5D61A
+	db	0E9h, 65h, 7	; jmp @@166	;@5D61A
 @@103:	cmp	word ptr ds:[847Ch], 2	;@5D61D
 	je	@@104	;@5D622
 	push	word ptr [bp-1Ch]	;@5D624
@@ -9053,13 +9053,13 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D62D
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D62E
 	add	sp, 6	;@5D633
-	jmp	@@166	;@5D636
+	db	0E9h, 49h, 7	; jmp @@166	;@5D636
 @@104:	call	ENTER_LOOP_WEIGHT	;@5D639
 	push	si	;@5D63C
 	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D63D
 	mov	si, ax	;@5D642
 	push	si	;@5D644
-	call	CLASSIFY_CONDITION	;@5D645
+	db	0E8h, 6Bh, 7	; call CLASSIFY_CONDITION	;@5D645
 	mov	word ptr [bp-2], ax	;@5D648
 	cmp	word ptr [bp-2], 0	;@5D64B
 	jg	@@105	;@5D64F
@@ -9069,7 +9069,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D657
 	push	ax	;@5D658
 	push	ax	;@5D659
-	call	EMIT_JUMP	;@5D65A
+	db	0E8h, 0ABh, 8	; call EMIT_JUMP	;@5D65A
 @@105:	cmp	word ptr [bp-2], 0	;@5D65D
 	jl	@@106	;@5D661
 	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D663
@@ -9081,7 +9081,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@106:	push	si	;@5D67B
 	nop	;@5D67C
 	push	cs	;@5D67D
-	call	L5E03C	;@5D67E
+	db	0E8h, 0BBh, 9	; call L5E03C	;@5D67E
 	cmp	word ptr [bp-2], 0	;@5D681
 	jne	@@107	;@5D685
 	mov	ax, 1	;@5D687
@@ -9142,7 +9142,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D73D
 	push	ax	;@5D73E
 	push	ax	;@5D73F
-	call	EMIT_JUMP	;@5D740
+	db	0E8h, 0C5h, 7	; call EMIT_JUMP	;@5D740
 @@112:	mov	al, byte ptr [bp-33h]	;@5D743
 	cbw	;@5D746
 	les	bx, dword ptr [bp+4]	;@5D747
@@ -9151,7 +9151,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-38h]	;@5D751
 	push	word ptr ds:[7A08h]	;@5D754
 	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5D758
-	jmp	@@166	;@5D75D
+	db	0E9h, 22h, 6	; jmp @@166	;@5D75D
 	push	word ptr [bp+6]	;@5D760
 	push	word ptr [bp+4]	;@5D763
 	call	WARN_IF_UNREACHABLE	;@5D766
@@ -9171,7 +9171,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D795
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D796
 	add	sp, 6	;@5D79B
-	jmp	@@166	;@5D79E
+	db	0E9h, 0E1h, 5	; jmp @@166	;@5D79E
 @@115:	cmp	byte ptr ds:[7A19h], 0	;@5D7A1
 	je	@@116	;@5D7A6
 	mov	byte ptr ds:[7A19h], 0	;@5D7A8
@@ -9185,7 +9185,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	si, ax	;@5D7C0
 	or	si, si	;@5D7C2
 	jne	@@118	;@5D7C4
-	jmp	@@166	;@5D7C6
+	db	0E9h, 0B9h, 5	; jmp @@166	;@5D7C6
 @@118:	mov	es, word ptr ds:[83A2h]	;@5D7C9
 	cmp	word ptr es:[si+2], 7	;@5D7CD
 	je	@@119	;@5D7D2
@@ -9206,7 +9206,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	si	;@5D806
 	nop	;@5D807
 	push	cs	;@5D808
-	call	L5E03C	;@5D809
+	db	0E8h, 30h, 8	; call L5E03C	;@5D809
 	push	si	;@5D80C
 	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5D80D
 	mov	si, ax	;@5D812
@@ -9229,7 +9229,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D84B
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D84C
 	add	sp, 6	;@5D851
-	jmp	@@166	;@5D854
+	db	0E9h, 2Bh, 5	; jmp @@166	;@5D854
 @@120:	db	9Ah, 39h, 0, 90h, 4	; lcall 0x490, 0x39	;@5D857
 	mov	word ptr [bp-38h], ax	;@5D85C
 	mov	ax, word ptr ds:[7A0Ah]	;@5D85F
@@ -9294,7 +9294,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	dx, word ptr [bp-3Ch]	;@5D92D
 	mov	word ptr ds:[7A10h], ax	;@5D930
 	mov	word ptr ds:[7A0Eh], dx	;@5D933
-	jmp	@@166	;@5D937
+	db	0E9h, 48h, 4	; jmp @@166	;@5D937
 	push	word ptr [bp+6]	;@5D93A
 	push	word ptr [bp+4]	;@5D93D
 	call	WARN_IF_UNREACHABLE	;@5D940
@@ -9313,7 +9313,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D966
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D967
 	add	sp, 6	;@5D96C
-	jmp	@@166	;@5D96F
+	db	0E9h, 10h, 4	; jmp @@166	;@5D96F
 @@128:	mov	ax, word ptr ds:[7A0Ah]	;@5D972
 	or	ax, word ptr ds:[7A0Ch]	;@5D975
 	je	@@129	;@5D979
@@ -9332,12 +9332,12 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-24h]	;@5D99E
 	push	word ptr ds:[847Fh]	;@5D9A1
 	push	word ptr ds:[8481h]	;@5D9A5
-	call	EMIT_JUMP	;@5D9A9
+	db	0E8h, 5Ch, 5	; call EMIT_JUMP	;@5D9A9
 	les	bx, dword ptr ds:[7A0Ah]	;@5D9AC
 	mov	byte ptr es:[bx+0Dh], 1	;@5D9B0
 @@131:	les	bx, dword ptr [bp+4]	;@5D9B5
 	mov	word ptr es:[bx], 0	;@5D9B8
-	jmp	@@166	;@5D9BD
+	db	0E9h, 0C2h, 3	; jmp @@166	;@5D9BD
 	push	word ptr [bp+6]	;@5D9C0
 	push	word ptr [bp+4]	;@5D9C3
 	call	WARN_IF_UNREACHABLE	;@5D9C6
@@ -9356,7 +9356,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5D9EC
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5D9ED
 	add	sp, 6	;@5D9F2
-	jmp	@@166	;@5D9F5
+	db	0E9h, 8Ah, 3	; jmp @@166	;@5D9F5
 @@134:	mov	ax, word ptr ds:[7A0Ah]	;@5D9F8
 	or	ax, word ptr ds:[7A0Ch]	;@5D9FB
 	je	@@135	;@5D9FF
@@ -9375,10 +9375,10 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-24h]	;@5DA24
 	push	word ptr ds:[847Fh]	;@5DA27
 	push	word ptr ds:[8481h]	;@5DA2B
-	call	EMIT_JUMP	;@5DA2F
+	db	0E8h, 0D6h, 4	; call EMIT_JUMP	;@5DA2F
 @@137:	les	bx, dword ptr [bp+4]	;@5DA32
 	mov	word ptr es:[bx], 0	;@5DA35
-	jmp	@@166	;@5DA3A
+	db	0E9h, 45h, 3	; jmp @@166	;@5DA3A
 	push	word ptr [bp+6]	;@5DA3D
 	push	word ptr [bp+4]	;@5DA40
 	call	WARN_IF_UNREACHABLE	;@5DA43
@@ -9399,7 +9399,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	mov	si, ax	;@5DA72
 	or	si, si	;@5DA74
 	jne	@@140	;@5DA76
-	jmp	@@166	;@5DA78
+	db	0E9h, 7, 3	; jmp @@166	;@5DA78
 @@140:	mov	es, word ptr ds:[65B6h]	;@5DA7B
 	mov	bx, word ptr ds:[60FAh]	;@5DA7F
 	cmp	byte ptr es:[bx], 0Ch	;@5DA83
@@ -9453,7 +9453,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 @@148:	push	si	;@5DB08
 	nop	;@5DB09
 	push	cs	;@5DB0A
-	call	L5E03C	;@5DB0B
+	db	0E8h, 2Eh, 5	; call L5E03C	;@5DB0B
 	push	si	;@5DB0E
 	db	9Ah, 2Fh, 0, 10h, 4	; lcall 0x410, 0x2f	;@5DB0F
 	mov	si, ax	;@5DB14
@@ -9462,7 +9462,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	cmp	byte ptr es:[bx], 13h	;@5DB1E
 	jne	@@149	;@5DB22
 	push	si	;@5DB24
-	call	COPY_STRUCT_RETURN	;@5DB25
+	db	0E8h, 0CCh, 6	; call COPY_STRUCT_RETURN	;@5DB25
 	mov	si, ax	;@5DB28
 @@149:	push	si	;@5DB2A
 	push	word ptr [bp-22h]	;@5DB2B
@@ -9475,7 +9475,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-4]	;@5DB45
 	push	word ptr ds:[7A08h]	;@5DB48
 	db	9Ah, 43h, 0, 90h, 4	; lcall 0x490, 0x43	;@5DB4C
-	jmp	@@166	;@5DB51
+	db	0E9h, 2Eh, 2	; jmp @@166	;@5DB51
 	xor	ax, ax	;@5DB54
 	push	ax	;@5DB56
 	les	bx, dword ptr [bp+4]	;@5DB57
@@ -9484,7 +9484,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	call	L5CA70	;@5DB5E
 	les	bx, dword ptr [bp+4]	;@5DB61
 	mov	word ptr es:[bx], ax	;@5DB64
-	jmp	@@166	;@5DB67
+	db	0E9h, 18h, 2	; jmp @@166	;@5DB67
 	push	word ptr [bp+6]	;@5DB6A
 	push	word ptr [bp+4]	;@5DB6D
 	call	WARN_IF_UNREACHABLE	;@5DB70
@@ -9504,7 +9504,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	ax	;@5DB97
 	db	9Ah, 48h, 0, 0F8h, 3	; lcall 0x3f8, 0x48	;@5DB98
 	add	sp, 6	;@5DB9D
-	jmp	@@166	;@5DBA0
+	db	0E9h, 0DFh, 1	; jmp @@166	;@5DBA0
 @@152:	push	word ptr ds:[8485h]	;@5DBA3
 	push	word ptr ds:[8834h]	;@5DBA7
 	mov	al, 1	;@5DBAB
@@ -9537,7 +9537,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	push	word ptr [bp-24h]	;@5DBFC
 	push	word ptr ds:[847Fh]	;@5DBFF
 	push	word ptr ds:[8481h]	;@5DC03
-	call	EMIT_JUMP	;@5DC07
+	db	0E8h, 0FEh, 2	; call EMIT_JUMP	;@5DC07
 	cmp	byte ptr ds:[7A19h], 0	;@5DC0A
 	je	@@154	;@5DC0F
 	mov	byte ptr ds:[7A19h], 0	;@5DC11
@@ -9555,7 +9555,7 @@ PARSE_STATEMENT_C:	inc	bp	;@5CC0A
 	add	sp, 6	;@5DC33
 @@156:	les	bx, dword ptr [bp+4]	;@5DC36
 	mov	word ptr es:[bx], 0	;@5DC39
-	jmp	@@166	;@5DC3E
+	db	0E9h, 41h, 1	; jmp @@166	;@5DC3E
 @@157:	mov	ax, word ptr ds:[8485h]	;@5DC41
 	mov	word ptr [bp-0Eh], ax	;@5DC44
 	cmp	byte ptr ds:[7A19h], 0	;@5DC47

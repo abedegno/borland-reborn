@@ -423,12 +423,10 @@ Y0B380	ends
 
 Y0B400	segment para public 'CODE'
 	assume	cs:Y0B400
-	db	10h dup (0)	;@0B400
-OVR_EMS_FRAME_SEG:	add	byte ptr [bx+si], al	;@0B410
-OVR_EMS_HANDLE	db	0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B412
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh	;@0B400
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0B400	ends
 
 Y0B450	segment para public 'CODE'

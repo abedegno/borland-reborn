@@ -58,7 +58,7 @@ def piece_start(spec):
     return start
 
 
-def new_fallbacks(files, work, spec, original, log):
+def new_fallbacks(files, work, spec, original, log, image=None):
     new = set()
     # assembler errors: the marked line at or before the error
     for f in files:
@@ -93,6 +93,18 @@ def new_fallbacks(files, work, spec, original, log):
             o = original[a:a + len(bs)]
             if len(o) < len(bs) or any(o[j] != bs[j] and not wild[j] for j in range(len(bs))):
                 new.add(a)
+    # none: a difference under a fixup (a short jump to another module's label lands a byte
+    # off): the listed line holding each differing byte of the built image
+    if not new and image is not None and len(image) == len(original):
+        diff = [k for k in range(len(image)) if image[k] != original[k]]
+        if diff:
+            for f in files:
+                lst = os.path.join(work, 'obj', os.path.basename(f).rsplit('.', 1)[0].upper() + '.LST')
+                if not os.path.exists(lst):
+                    continue
+                for a, off, bs, wild, text in dosbuild.listing(lst):
+                    if any(a <= k < a + len(bs) for k in diff):
+                        new.add(a)
     return new
 
 
@@ -134,7 +146,7 @@ def main():
         if image is not None and image[lo:hi] == original[lo:hi]:
             print('pass %d: the image is identical (%d fallbacks)' % (it, len(have)))
             return 0
-        new = {'%X' % a for a in new_fallbacks(files, work, spec, original, log or '')} - have
+        new = {'%X' % a for a in new_fallbacks(files, work, spec, original, log or '', image)} - have
         print('pass %d: %d new fallbacks' % (it, len(new)), flush=True)
         if not new:
             print('no progress; the log ends:\n' + (log or '')[-1500:])

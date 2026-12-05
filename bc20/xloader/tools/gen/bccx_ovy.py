@@ -6,6 +6,26 @@ PROG, ENTRY_FILE = 'BCCX', 'bccx_entries.json'
 exec(open(os.path.join(SPEC_DIR, 'ovy_common.py')).read())
 _names = [s[0] for s in SEGS]
 MODULES = [('M%02d.ASM' % (k // 12), _names[k:k + 12]) for k in range(0, len(_names), 12)]
+# less bcc's data: the names its symbol list puts in a data segment (flags 0 or 4 in its
+# segment table), and __OVRGROUP
+import csv as _csv
+_rows = sorted(((int(r['segment'], 16), r['flags']) for r in _csv.DictReader(open(os.path.join(R, '..', 'bcc', 'original-exeinfo.csv')))))
+def _isdata(p):
+    f = None
+    for s_, fl in _rows:
+        if s_ <= p: f = fl
+    return f in ('0', '4')
+_dnames = {'__OVRGROUP'}
+for _l in open(os.path.join(R, '..', 'bcc', 'symbols.tsv')):
+    _p = _l.rstrip('\n').split('\t')
+    if len(_p) >= 2 and re.match(r'[0-9A-F]{4}:[0-9A-F]{4}$', _p[1]) and _isdata(int(_p[1][:4], 16)):
+        _dnames.add(_p[0])
+# and the tables bcc's assembler sources keep among their code (`NAME label byte`, `NAME db ...`)
+import glob as _gl
+for _f in _gl.glob(os.path.join(R, '..', 'bcc', 'src', '**', '*.ASM'), recursive=True):
+    _dnames |= set(re.findall(r'^([A-Za-z_?$@][\w?$@]*)\s+(?:label\s+(?:byte|word|dword)|d[bwd])\b',
+                              open(_f, encoding='latin1').read(), re.M | re.I))
+_e = {a: n for a, n in _e.items() if n not in _dnames}
 ENTRIES = sorted(_e)
 NAMES = {}
 _seen = set()
@@ -62,3 +82,11 @@ ENTRIES += json.load(open(os.path.join(SPEC_DIR, 'bccx_raw.json')))
 # the overlay stubs: `int 3Fh`, then for the overlay manager the routine's offset in its overlay
 # (a word) and a zero byte: data, not instructions
 INT_DATA = {0x3F: (2, 1)}
+
+# Y0E290 to G181A0 is bcc's DGROUP (its strings, variables and BSS): data. And no routine starts
+# on zeros (such a match lies in zero-filled data).
+CODEDATA = [(0xE290, 0x181A0)]
+_zimg = libscan.load_image(EXE)
+ENTRIES = [a for a in ENTRIES if not 0xE290 <= a < 0x181A0 and _zimg[a:a + 4] != b'\0\0\0\0']
+for _a in [a for a in NAMES if 0xE290 <= a < 0x181A0 or _zimg[a:a + 4] == b'\0\0\0\0']:
+    del NAMES[_a]

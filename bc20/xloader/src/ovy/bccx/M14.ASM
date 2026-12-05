@@ -5,59 +5,34 @@ Y0DF90	segment para public 'CODE'
 	assume	cs:Y0DF90
 	db	10h dup (0)	;@0DF90
 REFINE_KIND_10_OPERAND_STUB:	int	3Fh	;@0DFA0
-	inc	bx	;@0DFA2
-	add	byte ptr [bx+si], al	;@0DFA3
+	dw	43h	;@0DFA2
+	db	0
 CODE_OP_FOR_NODE:	int	3Fh	;@0DFA5
-	add	byte ptr [bx+si], al	;@0DFA7
-	add	byte ptr [bx+si], al	;@0DFA9
-	add	byte ptr [bx+si], al	;@0DFAB
-	add	byte ptr [bx+si], al	;@0DFAD
-	db	0, 0CDh	; add ch, cl	;@0DFAF
-	aas	;@0DFB1
-	add	byte ptr [bx+si], al	;@0DFB2
-	shr	ah, 5	;@0DFB4
-	db	0, 0F5h	; add ch, dh	;@0DFB7
-	add	ax, 4Ch	;@0DFB9
-	add	ax, 0	;@0DFBC
-	add	byte ptr [bx+si], al	;@0DFBF
-	add	byte ptr [bx+si], al	;@0DFC1
-	add	byte ptr [bx+si], al	;@0DFC3
-	add	byte ptr [bx+si], al	;@0DFC5
-	add	byte ptr [bx+si], al	;@0DFC7
-	add	byte ptr [bx+si], al	;@0DFC9
-	add	byte ptr [bx+si], al	;@0DFCB
-	add	byte ptr [bx+si], al	;@0DFCD
-	db	0	; add ch, cl	;@0DFCF
+	dw	0	;@0DFA7
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0C0h, 0ECh, 5, 0, 0F5h, 5, 4Ch	;@0DFAA
+	db	0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 Y0DF90	ends
 
 Y0DFD0	segment para public 'CODE'
 	assume	cs:Y0DFD0
 GENERATE_BITFIELD_INC_DEC:	int	3Fh	;@0DFD0
-	jo	@@1	;@0DFD2
-	db	0, 0CDh	; add ch, cl	;@0DFD4
-	aas	;@0DFD6
-@@1:	adc	word ptr [bx+di], ax	;@0DFD7
-	db	0, 0CDh	; add ch, cl	;@0DFD9
-	aas	;@0DFDB
-	rol	word ptr [di], 0	;@0DFDC
+	dw	370h	;@0DFD2
+	db	0
+GENERATE_BITFIELD_STORE:	int	3Fh	;@0DFD5
+	dw	111h	;@0DFD7
+	db	0
+NEW_SHIFT_NODE:	int	3Fh	;@0DFDA
+	dw	5C1h	;@0DFDC
+	db	0
 GENERATE_BITFIELD_OP_ASSIGN:	int	3Fh	;@0DFDF
-	pop	cx	;@0DFE1
-	add	ax, word ptr [bx+si]	;@0DFE2
+	dw	359h	;@0DFE1
+	db	0
 	int	3Fh	;@0DFE4
-	add	byte ptr [bx+si], al	;@0DFE6
-	add	byte ptr [bx+si], al	;@0DFE8
-	add	byte ptr [bx+si], al	;@0DFEA
-	add	byte ptr [bx+si], al	;@0DFEC
-	add	byte ptr [bx+si], al	;@0DFEE
-	int	3Fh	;@0DFF0
-	add	byte ptr [bx+si], al	;@0DFF2
-	db	10h, 0F3h	; adc bl, dh	;@0DFF4
-	add	ax, 9D00h	;@0DFF6
-	push	es	;@0DFF9
-	push	sp	;@0DFFA
-	add	byte ptr [bx+di], al	;@0DFFB
-	add	byte ptr [bx+si], al	;@0DFFD
-	db	0	; add byte ptr [bx+si], al	;@0DFFF
+	dw	0	;@0DFE6
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 10h, 0F3h, 5, 0, 9Dh, 6	;@0DFE9
+	db	54h, 0, 1, 0, 0, 0
 Y0DFD0	ends
 
 Y0E000	segment para public 'CODE'
@@ -71,76 +46,73 @@ Y0E030	segment para public 'CODE'
 	assume	cs:Y0E030
 	db	10h dup (0)	;@0E030
 EMIT_CS_JMP_BX_DISP_ASM:	int	3Fh	;@0E040
-	int	5	;@0E042
-	db	0, 0CDh	; add ch, cl	;@0E044
-	aas	;@0E046
-	sub	al, 5	;@0E047
-	db	0, 0CDh	; add ch, cl	;@0E049
-	aas	;@0E04B
-	cmp	byte ptr [bx+si], cl	;@0E04C
-	db	0, 0CDh	; add ch, cl	;@0E04E
+	dw	5CDh	;@0E042
+	db	0
+EMIT_LOAD_DATA_SEGMENT_ASM:	int	3Fh	;@0E045
+	dw	52Ch	;@0E047
+	db	0
+EMIT_ASM_INSTRUCTION:	int	3Fh	;@0E04A
+	dw	838h	;@0E04C
+	db	0
+EMIT_DB_LINE:	db	0CDh	; int 3Fh	;@0E04F
 Y0E030	ends
 
 Y0E050	segment para public 'CODE'
 	assume	cs:Y0E050
 	db	3Fh, 22h, 0Fh, 0	;@0E050
 CREATE_ASM_OUTPUT_FAR:	int	3Fh	;@0E054
-	add	ax, word ptr [bx+di]	;@0E056
-	db	0, 0CDh	; add ch, cl	;@0E058
-	aas	;@0E05A
-	add	byte ptr [bx+si], al	;@0E05B
-	db	0, 0CDh	; add ch, cl	;@0E05D
-	aas	;@0E05F
-	dec	ax	;@0E060
-	str	bp	;@0E061
-	aas	;@0E064
-	fimul	dword ptr ds:[0CD00h]	;@0E065
-	aas	;@0E069
-	pop	bp	;@0E06A
-	add	ax, word ptr [bx+si]	;@0E06B
+	dw	103h	;@0E056
+	db	0
+EMIT_HEX_BYTE:	int	3Fh	;@0E059
+	dw	0	;@0E05B
+	db	0
+EMIT_COMM_DECLARATION:	int	3Fh	;@0E05E
+	dw	0F48h	;@0E060
+	db	0
+EMIT_GROUP_PREFIX:	int	3Fh	;@0E063
+	dw	0EDAh	;@0E065
+	db	0
+EMIT_ASM_TRAILER:	int	3Fh	;@0E068
+	dw	35Dh	;@0E06A
+	db	0
 	int	3Fh	;@0E06D
-	out	6, al	;@0E06F
-	db	0, 0CDh	; add ch, cl	;@0E071
-	aas	;@0E073
-	pop	cx	;@0E074
-	add	byte ptr [bx+si], al	;@0E075
+	dw	6E6h	;@0E06F
+	db	0
+EMIT_DEBUG_E_DIRECTIVE:	int	3Fh	;@0E072
+	dw	59h	;@0E074
+	db	0
 EMIT_DEBUG_B_DIRECTIVE:	int	3Fh	;@0E077
-	dec	dx	;@0E079
-	add	byte ptr [bx+si], al	;@0E07A
+	dw	4Ah	;@0E079
+	db	0
 EMIT_SWITCH_JUMP_ASM:	int	3Fh	;@0E07C
-	movsw	;@0E07E
-	db	4	; add al, 0	;@0E07F
+	db	0A5h, 4	;@0E07E
 Y0E050	ends
 
 Y0E080	segment para public 'CODE'
 	assume	cs:Y0E080
 	db	0	;@0E080
 ADD_JUMP_ASM:	int	3Fh	;@0E081
-	add	word ptr [bx+si], 0CD00h	;@0E083
-	aas	;@0E087
-	jb	@@1	;@0E088
-@@1:	db	0, 0CDh	; add ch, cl	;@0E08A
-	aas	;@0E08C
-	in	ax, dx	;@0E08D
-	add	al, 0	;@0E08E
+	dw	81h	;@0E083
+	db	0
+DEFINE_LABEL_ASM:	int	3Fh	;@0E086
+	dw	72h	;@0E088
+	db	0
+EMIT_SWITCH_TABLE_LOAD_ASM:	int	3Fh	;@0E08B
+	dw	4EDh	;@0E08D
+	db	0
 EMIT_ASM_HEADER_FAR:	int	3Fh	;@0E090
-	jo	@@1	;@0E092
-	db	0, 0CDh	; add ch, cl	;@0E094
-@@1:	aas	;@0E096
-	add	al, byte ptr ds:[0CD00h]	;@0E097
-	aas	;@0E09B
-	xchg	ax, si	;@0E09C
-	add	byte ptr [bx+si], al	;@0E09D
+	dw	270h	;@0E092
+	db	0
+EMIT_PUSH_RETURN_ADDRESS_ASM:	int	3Fh	;@0E095
+	dw	602h	;@0E097
+	db	0
+EMIT_THIS_ADJUST_THUNK_ASM:	int	3Fh	;@0E09A
+	dw	96h	;@0E09C
+	db	0
 	int	3Fh	;@0E09F
-	push	ds	;@0E0A1
-	push	es	;@0E0A2
-	add	byte ptr [bx+si], al	;@0E0A3
-	add	byte ptr [bx+si], al	;@0E0A5
-	add	byte ptr [bx+si], al	;@0E0A7
-	add	byte ptr [bx+si], al	;@0E0A9
-	add	byte ptr [bx+si], al	;@0E0AB
-	add	byte ptr [bx+si], al	;@0E0AD
-	db	0	; add ch, cl	;@0E0AF
+	dw	61Eh	;@0E0A1
+	db	0
+	db	0Ch dup (0)	;@0E0A4
 Y0E080	ends
 
 Y0E0B0	segment para public 'CODE'
@@ -148,21 +120,23 @@ Y0E0B0	segment para public 'CODE'
 	db	0CDh, 3Fh, 0, 0, 0C0h, 0Bh, 6, 0, 3Eh, 6, 7Ch, 0, 0Dh, 0, 0, 0	;@0E0B0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 EMIT_PROC_ENDP:	int	3Fh	;@0E0D0
-	inc	cx	;@0E0D2
-	add	ax, word ptr [bx+si]	;@0E0D3
+	dw	341h	;@0E0D2
+	db	0
 EMIT_SIGNED_DECIMAL:	int	3Fh	;@0E0D5
-	jcxz	@@1+2	;@0E0D7
-	db	0, 0CDh	; add ch, cl	;@0E0D9
-	aas	;@0E0DB
-@@1:	mov	cx, 1	;@0E0DC
+	dw	5E3h	;@0E0D7
+	db	0
+ALIGN_ASM_DATA_EVEN:	int	3Fh	;@0E0DA
+	dw	1B9h	;@0E0DC
+	db	0
 EMIT_DB_DATA:	int	3Fh	;@0E0DF
-	loop	@@1+1	;@0E0E1
-@@1:	db	0, 0CDh	; add ch, cl	;@0E0E3
-	aas	;@0E0E5
-	or	byte ptr ds:[0CD00h], al	;@0E0E6
-	aas	;@0E0EA
-	dec	dx	;@0E0EB
-	add	al, byte ptr [bx+si]	;@0E0EC
+	dw	1E2h	;@0E0E1
+	db	0
+EMIT_DECIMAL:	int	3Fh	;@0E0E4
+	dw	608h	;@0E0E6
+	db	0
+EMIT_PROC_OR_LABEL:	int	3Fh	;@0E0E9
+	dw	24Ah	;@0E0EB
+	db	0
 EMIT_PROC_BEGIN:	int	3Fh	;@0E0EE
 Y0E0B0	ends
 
@@ -170,20 +144,23 @@ Y0E0F0	segment para public 'CODE'
 	assume	cs:Y0E0F0
 	db	0, 0, 0	;@0E0F0
 EMIT_LOCAL_LABEL:	int	3Fh	;@0E0F3
-	outsb	;@0E0F5
-	add	al, 0	;@0E0F6
+	dw	46Eh	;@0E0F5
+	db	0
 ADD_JUMP_18_NEXT_FRAGMENT:	int	3Fh	;@0E0F8
-	mov	word ptr ds:[4], ax	;@0E0FA
+	dw	4A3h	;@0E0FA
+	db	0
 	int	3Fh	;@0E0FD
-	pop	ax	;@0E0FF
-	add	ax, word ptr [bx+si]	;@0E100
+	dw	358h	;@0E0FF
+	db	0
 	int	3Fh	;@0E102
-	sub	ax, 1	;@0E104
+	dw	12Dh	;@0E104
+	db	0
 	int	3Fh	;@0E107
-	jcxz	@@1	;@0E109
-	db	0, 0CDh	; add ch, cl	;@0E10B
-	aas	;@0E10D
-@@1:	retf	4	;@0E10E
+	dw	3E3h	;@0E109
+	db	0
+EMIT_ASM_LINE_MARK:	int	3Fh	;@0E10C
+	dw	4CAh	;@0E10E
+	db	0
 	db	0Fh dup (0)	;@0E111
 Y0E0F0	ends
 
@@ -192,59 +169,33 @@ Y0E120	segment para public 'CODE'
 	db	0CDh, 3Fh, 0, 0, 90h, 12h, 6, 0, 0C7h, 7, 62h, 0, 2, 0, 0, 0, 0	;@0E120
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 CHECK_EMIT_ARGUMENTS:	int	3Fh	;@0E140
-	cmp	ax, 7	;@0E142
+	dw	73Dh	;@0E142
+	db	0
 GENERATE_INTRINSIC_CALL_STUB:	int	3Fh	;@0E145
-	db	0F2h, 0, 0	; add byte ptr [bx+si], al	;@0E147
-	db	0, 0	; add byte ptr [bx+si], al	;@0E14A
-	add	byte ptr [bx+si], al	;@0E14C
-	add	byte ptr [bx+si], al	;@0E14E
-	int	3Fh	;@0E150
-	add	byte ptr [bx+si], al	;@0E152
-	rcr	byte ptr [bp+si], 6	;@0E154
-	db	0, 0C0h	; add al, al	;@0E157
-	add	ch, byte ptr [bx+si]	;@0E159
-	add	byte ptr ds:[0], al	;@0E15B
-	add	byte ptr [bx+si], al	;@0E15F
-	add	byte ptr [bx+si], al	;@0E161
-	add	byte ptr [bx+si], al	;@0E163
-	add	byte ptr [bx+si], al	;@0E165
-	add	byte ptr [bx+si], al	;@0E167
-	add	byte ptr [bx+si], al	;@0E169
-	add	byte ptr [bx+si], al	;@0E16B
-	add	byte ptr [bx+si], al	;@0E16D
-	db	0, 0CDh	; add ch, cl	;@0E16F
-	aas	;@0E171
-	lock add	word ptr [bx+si], ax	;@0E172
+	dw	0F2h	;@0E147
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0, 0C0h, 1Ah, 6, 0, 0C0h, 2, 28h	;@0E14A
+	db	0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+EMIT_SEGMENT_PREFIX:	int	3Fh	;@0E170
+	dw	1F0h	;@0E172
+	db	0
 ASM_COLON_LABEL_STUB:	int	3Fh	;@0E175
-	pop	si	;@0E177
-	add	word ptr [bx+si], ax	;@0E178
+	dw	15Eh	;@0E177
+	db	0
 ASM_FLUSH_KIND2_STUB:	int	3Fh	;@0E17A
-	out	1, ax	;@0E17C
-	db	0, 0CDh	; add ch, cl	;@0E17E
-	aas	;@0E180
-	db	67h, 1, 0	; add word ptr [eax], ax	;@0E181
+	dw	1E7h	;@0E17C
+	db	0
+EMIT_ASM_BYTE:	int	3Fh	;@0E17F
+	dw	167h	;@0E181
+	db	0
 EMIT_ASM_FIXUP_OPERAND:	int	3Fh	;@0E184
-	xchg	ax, dx	;@0E186
-	add	word ptr [bx+si], ax	;@0E187
+	dw	192h	;@0E186
+	db	0
 	int	3Fh	;@0E189
-	add	byte ptr [bx+si], al	;@0E18B
-	add	byte ptr [bx+si], al	;@0E18D
-	add	byte ptr [bx+si], al	;@0E18F
-	add	byte ptr [bx+si], al	;@0E191
-	add	byte ptr [bx+si], al	;@0E193
-	add	byte ptr [bx+si], al	;@0E195
-	add	byte ptr [bx+si], al	;@0E197
-	add	byte ptr [bx+si], al	;@0E199
-	add	byte ptr [bx+si], al	;@0E19B
-	add	byte ptr [bx+si], al	;@0E19D
-	add	byte ptr [bx+si], al	;@0E19F
-	add	byte ptr [bx+si], al	;@0E1A1
-	add	byte ptr [bx+si], al	;@0E1A3
-	add	byte ptr [bx+si], al	;@0E1A5
-	add	byte ptr [bp+si-72h], ch	;@0E1A7
-	add	byte ptr [bx+si], al	;@0E1AA
-	add	byte ptr [bx+si], al	;@0E1AC
-	add	byte ptr [bx+si], al	;@0E1AE
+	dw	0	;@0E18B
+	db	0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0E18E
+	db	0, 0, 0, 0, 0, 6Ah, 8Eh, 0, 0, 0, 0, 0, 0
 Y0E120	ends
 
 Y0E1B0	segment para public 'CODE'

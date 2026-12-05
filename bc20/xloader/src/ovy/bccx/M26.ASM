@@ -4026,7 +4026,7 @@ G535D9	ends
 
 O123	segment para public 'CODE'
 	assume	cs:O123
-INIT_REGION_START_MARK:	db	0	; add byte ptr [bx+si], al	;@53800
+	db	0	;@53800
 O123	ends
 
 G53801	segment byte public 'CODE'
@@ -5308,7 +5308,7 @@ L54497:	push	bp	;@54497
 	db	9Ah, 0Dh, 1, 20h, 0	; lcall 0x20, 0x10d	;@54679
 	inc	sp	;@5467E
 	inc	sp	;@5467F
-@@16:	call	BCC_STMT_LOOKUP	;@54680
+@@16:	db	0E8h, 15h, 9	; call BCC_STMT_LOOKUP	;@54680
 	mov	di, ax	;@54683
 	or	di, di	;@54685
 	jne	@@17	;@54687
