@@ -15,7 +15,7 @@ images with Borland's tools and our own YO writer.
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
 | Source | the generated first draft, five TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/). Labels are addresses, each line carries its image address (`;@nnnnn`), code the generator did not reach is still bytes, and there are no comments. M1 was C in the original and is still assembler here. |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, with our YO writer |
-| BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, with our YO writer |
+| BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
 
 ## Building
@@ -85,16 +85,29 @@ The sources are a first draft, thinner than the loaders':
   data and those shaped like switch tables (tools/gen/tlinkx_raw.json, from
   [../tools/rawstarts.py](../tools/rawstarts.py)). About 150 raw-byte lines are left. Its main segment is the TLINK core rebuilt for protected mode, close to
   [../tlink/](../tlink/)'s source but not the same bytes.
-- **BCCX.OVY:** in 36 modules, because one file is too big for TASM. Its code is the C
-  compiler. The image is decoded from the 1,150 of [../bcc/](../bcc/)'s functions that match it
-  exactly once (tools/gen/bccx_entries.json). The overlay block is BCC.EXE's, rebound: the same
-  size and layout, so its 118 overlays come from bcc's target tables, and it is decoded from
-  bcc's 1,562 overlay functions; overlay 095 is the compiler's messages, data. Both carry bcc's
-  names. The generator also follows BCC's switch statements (exegen.py's `SWITCHES`): each
-  table of case addresses becomes data and its cases are traced; and functions reached only
-  through pointers, the raw runs an earlier draft left that begin with a C prologue
-  (tools/gen/bccx_raw.json). About 4,700 raw-byte lines are left, 2,600 of them data and the
-  rest overlay stubs, other tables and unreached code.
-- Next: decode both against the real-mode sources they were built from.
+- **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
+  again. [tools/bccx_link.py](tools/bccx_link.py) compiles 279 objects and links them with
+  the assembler that is left:
+  - 207 of [../bcc/](../bcc/)'s sources (C, and the run-time's assembler) exactly as BCC.EXE
+    has them;
+  - 11 of them again with BCCX's values of STACK_FLOOR and DS_NUM
+    ([../bcc/src/include/BUILD.H](../bcc/src/include/BUILD.H)): a larger stack, and a data
+    segment 20h higher where the source names addresses as numbers;
+  - the 61 files of [pm/](pm/), the far heap compiled for protected mode.
 
-[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py, tlinkx_ovy.py and bccx_ovy.py: the others) and compares it with the committed source.
+  Each object is converted for BCCX's link from committed tables: [bccx/objects.csv](bccx/objects.csv)
+  (address, segment, frame), [bccx/symbols.tsv](bccx/symbols.tsv) (the DGROUP offset of every
+  data name, the address of every code label an object names) and
+  [bccx/externs.tsv](bccx/externs.tsv) (far references made through a numbered entry point).
+  Far calls go through [src/ovy/bccx/STUBS.ASM](src/ovy/bccx/STUBS.ASM), the entry points by
+  selector and offset; a call into another overlay goes to its thunk, `OV@name`, as TLINK's
+  /o arranges it in BCC.EXE. The resident code is in the segments the descriptors show (one
+  per code descriptor, so each has its own frame), not the draft's one big segment.
+- The assembler left in [src/ovy/bccx/](src/ovy/bccx/) (200 modules, in
+  [LINK.LST](src/ovy/bccx/LINK.LST) order): the protected-mode overlay manager, swap and
+  EMS/XMS code (bcc's OVRMGR, OVREXMEM, OVRLOAD and HPDOSIO, rewritten), the data segment,
+  the overlays' relocation tables and entry thunks, and a few gaps between objects. About
+  3,600 lines, most of them data.
+- Next: the overlay manager as TASM source from bcc's, and the data as named data.
+
+[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ is no longer the generated draft: bccx_ovy.py is kept for the record.

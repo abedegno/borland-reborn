@@ -99,11 +99,21 @@ def build_ovy(prog):
     file with the descriptors and header values of tools/<program>_ovy.py"""
     name = OVY[prog]
     src = os.path.join(R, 'src', 'ovy', name)
-    mods = sorted(f[:-4] for f in os.listdir(src) if f.upper().endswith('.ASM'))
     w = os.path.join(B, name + '_ovy')
     args = ['-f', os.path.join(BIN, 'TASM.EXE'), '-f', os.path.join(BIN, 'TLINK.EXE')]
-    for m in mods:
-        args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m]
+    if os.path.exists(os.path.join(src, 'LINK.LST')):
+        # C objects compiled from source and converted (tools/bccx_link.py) with the assembler
+        import bccx_link
+        order = bccx_link.prepare(os.path.join(B, name + '_objects'))
+        mods = []
+        for kind, m, path in order:
+            if kind == 'ASM': args += ['-f', path, '-c', 'TASM /ml %s.ASM' % m]
+            else: args += ['-f', path]
+            mods.append(m)
+    else:
+        mods = sorted(f[:-4] for f in os.listdir(src) if f.upper().endswith('.ASM'))
+        for m in mods:
+            args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m]
     open(os.path.join(B, name + '_ovy.rsp'), 'w', newline='\r\n').write(' +\n'.join(mods) + ',IMAGE,IMAGE\n')
     args += ['-f', os.path.join(B, name + '_ovy.rsp') + '=IMAGE.RSP', '-c', 'TLINK @IMAGE.RSP', '-o', 'IMAGE.EXE']
     r, log = run(w, args)
