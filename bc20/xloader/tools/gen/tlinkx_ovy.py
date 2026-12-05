@@ -215,5 +215,22 @@ for _r in _tlink_between():
 ENTRIES = [a for a in ENTRIES if not _cd(a)]
 for _a in [a for a in NAMES if _cd(a)]:
     del NAMES[_a]
+# tlink's named labels and their comments, between matched starts at the same distance or by the
+# shape of their code (numbers masked)
+_tsrc = [os.path.join(R, '..', 'tlink', 'src', 'core', 'TLINK.ASM')]
+_texe = os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN', 'TLINK.EXE')
+_timg = libscan.load_image(EXE)[:_isz]
+_cy = matchstarts.carry(_tsrc, _texe, _timg)
+for _a, _v in matchstarts.carry_by_shape(_tsrc, _texe, _timg, os.path.join(R, 'build', 'gen', 'tlinkx_shapes.json')).items():
+    _cy.setdefault(_a, _v)
+COMMENTS = dict(globals().get('COMMENTS', {}))
+for _a, (_nm, _cm) in sorted(_cy.items()):
+    if _cd(_a): continue
+    ENTRIES.append(_a)
+    if _a not in NAMES and _nm not in set(NAMES.values()):
+        NAMES[_a] = _nm
+    if _cm and NAMES.get(_a) == _nm:
+        COMMENTS.setdefault(_a, _cm)
+
 # its C parts (the demangler, the library) have BCC's switch tables
 SWITCHES = True
