@@ -77,12 +77,12 @@ DGROUP	group	DATA,BSS
 	extrn	ERROR_REPORT_FAR:far
 	extrn	ERROR_SOURCE_LINE:near
 	extrn	FORMAT_ERROR:near
-	extrn	L13ADA:near
-	extrn	L13B2C:near
-	extrn	L13B4E:near
+	extrn	OBJ_FILE_INIT:near
+	extrn	OBJ_FILE_DONE:near
+	extrn	OBJ_FILE_CLOSE:near
 	extrn	WRITE_THEADR:near
-	extrn	L13B89:near
-	extrn	L13B98:near
+	extrn	WRITE_EMPTY_LNAMES:near
+	extrn	WRITE_THEADR_TEXT:near
 	extrn	WRITE_DEBUG_VERSION:near
 	extrn	WRITE_PASS_SEPARATOR:near
 	extrn	WRITE_INCLUDELIB:near
@@ -107,15 +107,15 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_GRPDEF:near
 	extrn	WRITE_GROUP_MEMBER:near
 	extrn	L140CF:near
-	extrn	L140D6:near
-	extrn	L14188:near
+	extrn	WRITE_SEGMENT_LNAMES:near
+	extrn	END_EXTDEF:near
 	extrn	WRITE_EXTDEF:near
-	extrn	L141D2:near
+	extrn	END_SEGDEF:near
 	extrn	WRITE_SEGDEF:near
 	extrn	WRITE_EXPDEF:near
 	extrn	WRITE_PUBDEF:near
-	extrn	L142E4:near
-	extrn	L142EA:near
+	extrn	WRITE_LPUBDEF:near
+	extrn	WRITE_LIDATA_BEGIN:near
 	extrn	L14315:near
 	extrn	L14330:near
 	extrn	L14358:near
@@ -1292,7 +1292,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	mov	word ptr ds:[4FECh], ax	;@12D6C
 	mov	word ptr ds:[4FEEh], ax	;@12D6F
 	mov	word ptr ds:[5007h], si	;@12D72
-	call	L13ADA	;@12D76
+	call	OBJ_FILE_INIT	;@12D76
 	test	word ptr ds:[38C4h], 10h	;@12D79
 	je	@@1	;@12D7F
 	call	L1351A	;@12D81
@@ -1303,7 +1303,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	cmp	byte ptr ds:[5009h], 0	;@12D91
 	jne	@@2	;@12D96
 	mov	si, word ptr ds:[5007h]	;@12D98
-	call	L13B98	;@12D9C
+	call	WRITE_THEADR_TEXT	;@12D9C
 @@2:	cmp	byte ptr ds:[38DCh], 0	;@12D9F
 	jne	@@3	;@12DA4
 	mov	al, 8	;@12DA6
@@ -1312,7 +1312,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 @@3:	xor	ax, ax	;@12DAE
 	xor	cl, cl	;@12DB0
 	call	WRITE_DEPENDENCY	;@12DB2
-	call	L13B89	;@12DB5
+	call	WRITE_EMPTY_LNAMES	;@12DB5
 	call	WRITE_DEBUG_VERSION	;@12DB8
 	mov	al, 10h	;@12DBB
 	mov	bx, 4221h	;@12DBD
@@ -1326,12 +1326,12 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	mov	al, 0Ah	;@12DD3
 	mov	bx, 3CB2h	;@12DD5
 	call	FOR_EACH_OF_KIND	;@12DD8
-	call	L14188	;@12DDB
+	call	END_EXTDEF	;@12DDB
 	mov	al, 0Ch	;@12DDE
 	mov	bx, 3D46h	;@12DE0
 	call	FOR_EACH_OF_KIND	;@12DE3
 	call	FLUSH_PENDING_RECORD	;@12DE6
-	call	L141D2	;@12DE9
+	call	END_SEGDEF	;@12DE9
 	mov	al, 0	;@12DEC
 	mov	bx, 3D12h	;@12DEE
 	call	FOR_EACH_OF_KIND	;@12DF1
@@ -1369,9 +1369,9 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	mov	al, 0Eh	;@12E4A
 	mov	bx, 3E07h	;@12E4C
 	call	FOR_EACH_OF_KIND	;@12E4F
-	call	L13B4E	;@12E52
+	call	OBJ_FILE_CLOSE	;@12E52
 	retf	;@12E55
-L12E56:	call	L13B2C	;@12E56
+L12E56:	call	OBJ_FILE_DONE	;@12E56
 	retf	;@12E59
 L12E5A:	push	cx	;@12E5A
 	push	dx	;@12E5B
@@ -2140,7 +2140,7 @@ OBJ_WRITE_SEGMENT:	mov	dl, byte ptr es:[19h]	;@1362C
 	mov	dh, byte ptr es:[18h]	;@1364A
 	mov	di, word ptr es:[10h]	;@1364F
 	mov	bp, word ptr es:[12h]	;@13654
-	call	L140D6	;@13659
+	call	WRITE_SEGMENT_LNAMES	;@13659
 	pop	es	;@1365C
 	mov	word ptr es:[8], ax	;@1365D
 @@1:	ret	;@13661
@@ -2204,7 +2204,7 @@ OBJ_WRITE_EXTERN:	push	es	;@136F6
 	pop	es	;@13715
 	mov	ax, word ptr es:[0Ah]	;@13716
 	call	WRITE_EXTERNAL_TYPE	;@1371A
-	jmp	L14188	;@1371D
+	jmp	END_EXTDEF	;@1371D
 ; OBJ_WRITE_PUBLICDLL, OBJ_WRITE_PUBLIC_2: object items of kind 12h (a PUBLICDLL: PUBDEF and
 ; EXPDEF) and 13h (a public: PUBDEF); kind 0Bh, also a public, is written by the local @@1
 ; just after.
@@ -2256,7 +2256,7 @@ OBJ_WRITE_PUBLIC_2:	xor	si, si	;@1377D
 	mov	dx, word ptr es:[0Eh]	;@137A6
 	mov	ax, word ptr es:[6]	;@137AB
 	mov	cl, byte ptr es:[5]	;@137AF
-	jmp	L142E4	;@137B4
+	jmp	WRITE_LPUBDEF	;@137B4
 L137B7:	cmp	byte ptr es:[5], 0	;@137B7
 	je	@@1	;@137BD
 	mov	bx, 1A82h	;@137BF
@@ -2368,7 +2368,7 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	ax, word ptr es:[8]	;@138EF
 	mov	word ptr ds:[500Eh], bx	;@138F3
 	mov	word ptr ds:[5010h], ax	;@138F7
-	call	L142EA	;@138FA
+	call	WRITE_LIDATA_BEGIN	;@138FA
 	mov	byte ptr ds:[500Ah], 0	;@138FD
 	call	L1397A	;@13902
 	cmp	byte ptr ds:[500Ah], 0	;@13905

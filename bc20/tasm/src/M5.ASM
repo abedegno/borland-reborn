@@ -13,12 +13,12 @@ DGROUP	group	DATA,BSS
 	public	FAR32_PTR_TYPE
 	public	FOR_EACH_MEMBER
 	public	EMIT_INIT
-	public	L13ADA
-	public	L13B2C
-	public	L13B4E
+	public	OBJ_FILE_INIT
+	public	OBJ_FILE_DONE
+	public	OBJ_FILE_CLOSE
 	public	WRITE_THEADR
-	public	L13B89
-	public	L13B98
+	public	WRITE_EMPTY_LNAMES
+	public	WRITE_THEADR_TEXT
 	public	WRITE_DEBUG_VERSION
 	public	WRITE_PASS_SEPARATOR
 	public	WRITE_INCLUDELIB
@@ -43,15 +43,15 @@ DGROUP	group	DATA,BSS
 	public	WRITE_GRPDEF
 	public	WRITE_GROUP_MEMBER
 	public	L140CF
-	public	L140D6
-	public	L14188
+	public	WRITE_SEGMENT_LNAMES
+	public	END_EXTDEF
 	public	WRITE_EXTDEF
-	public	L141D2
+	public	END_SEGDEF
 	public	WRITE_SEGDEF
 	public	WRITE_EXPDEF
 	public	WRITE_PUBDEF
-	public	L142E4
-	public	L142EA
+	public	WRITE_LPUBDEF
+	public	WRITE_LIDATA_BEGIN
 	public	L14315
 	public	L14330
 	public	L14358
@@ -229,7 +229,9 @@ CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
 	db	0	;@13AD9
-L13ADA:	xor	ax, ax	;@13ADA
+; OBJ_FILE_INIT: the record buffer's state cleared and its block allocated (as much as 400h
+; paragraphs, memory reclaimed first if need be).
+OBJ_FILE_INIT:	xor	ax, ax	;@13ADA
 	mov	cx, 1Fh	;@13ADC
 	push	ss	;@13ADF
 	pop	es	;@13AE0
@@ -261,10 +263,12 @@ L13ADA:	xor	ax, ax	;@13ADA
 	push	cs	;@13B1E
 	call	DOS_CREATE	;@13B1F
 	jae	@@4	;@13B22
-	jmp	L144BC	;@13B24
+	jmp	FATAL_OBJ_WRITE	;@13B24
 @@4:	mov	word ptr ds:[5040h], bx	;@13B27
 	ret	;@13B2B
-L13B2C:	mov	ax, word ptr ds:[5028h]	;@13B2C
+; OBJ_FILE_DONE, OBJ_FILE_CLOSE: the record buffer freed and the object file closed; or the
+; buffer flushed first.
+OBJ_FILE_DONE:	mov	ax, word ptr ds:[5028h]	;@13B2C
 	mov	dx, word ptr ds:[501Ah]	;@13B2F
 	mov	cl, 4	;@13B33
 	shr	dx, cl	;@13B35
@@ -277,36 +281,40 @@ L13B2C:	mov	ax, word ptr ds:[5028h]	;@13B2C
 	call	DOS_CLOSE	;@13B44
 	mov	word ptr ds:[5040h], 0	;@13B47
 @@1:	ret	;@13B4D
-L13B4E:	mov	di, word ptr ds:[502Ah]	;@13B4E
+OBJ_FILE_CLOSE:	mov	di, word ptr ds:[502Ah]	;@13B4E
 	and	di, di	;@13B52
 	je	@@1	;@13B54
 	mov	es, word ptr ds:[5028h]	;@13B56
-	call	L14505	;@13B5A
-@@1:	call	L13B2C	;@13B5D
+	call	FLUSH_OBJ_BUFFER	;@13B5A
+@@1:	call	OBJ_FILE_DONE	;@13B5D
 	jb	@@2	;@13B60
 	ret	;@13B62
-@@2:	jmp	L144BC	;@13B63
+@@2:	jmp	FATAL_OBJ_WRITE	;@13B63
 ; WRITE_THEADR: the THEADR record (the module's name), then the first LNAMES.
 WRITE_THEADR:	mov	al, 80h	;@13B66
 	call	OMF_BEGIN_RECORD	;@13B68
 	mov	ax, dx	;@13B6B
 	call	OMF_PUT_NAME	;@13B6D
-L13B70:	call	OMF_END_RECORD	;@13B70
+; END_THEADR: the THEADR record ended; unless /q, a COMENT with the text at [502Ch] (the
+; "Turbo Assembler" translator record) follows.
+END_THEADR:	call	OMF_END_RECORD	;@13B70
 	test	word ptr ds:[38C4h], 4	;@13B73
 	jne	@@1	;@13B79
 	mov	si, word ptr ds:[502Ch]	;@13B7B
 	mov	al, byte ptr [si]	;@13B7F
 	or	al, al	;@13B81
 	je	@@1	;@13B83
-	jmp	L14463	;@13B85
+	jmp	WRITE_TRANSLATOR	;@13B85
 @@1:	ret	;@13B88
-L13B89:	mov	al, 96h	;@13B89
+; WRITE_EMPTY_LNAMES: an LNAMES record of one empty name (name index 1).
+WRITE_EMPTY_LNAMES:	mov	al, 96h	;@13B89
 	call	OMF_BEGIN_RECORD	;@13B8B
 	xor	al, al	;@13B8E
 	stosb	;@13B90
 	inc	word ptr ds:[502Eh]	;@13B91
 	jmp	OMF_END_RECORD	;@13B95
-L13B98:	mov	al, 80h	;@13B98
+; WRITE_THEADR_TEXT: a THEADR record of the zero-ended name at SI.
+WRITE_THEADR_TEXT:	mov	al, 80h	;@13B98
 	call	OMF_BEGIN_RECORD	;@13B9A
 	mov	bx, di	;@13B9D
 	inc	di	;@13B9F
@@ -319,7 +327,7 @@ L13B98:	mov	al, 80h	;@13B98
 	sub	ax, bx	;@13BAA
 	dec	ax	;@13BAC
 	mov	byte ptr es:[bx], al	;@13BAD
-	jmp	L13B70	;@13BB0
+	jmp	END_THEADR	;@13BB0
 ; WRITE_DEBUG_VERSION, WRITE_PASS_SEPARATOR: COMENT records of class A1h (the debug information's
 ; style and version) and A2h (the link pass separator).
 WRITE_DEBUG_VERSION:	mov	al, 88h	;@13BB2
@@ -969,7 +977,8 @@ WRITE_GROUP_MEMBER:	les	di, dword ptr ds:[5026h]	;@140BC
 	ret	;@140CE
 L140CF:	les	di, dword ptr ds:[5026h]	;@140CF
 	jmp	OMF_END_RECORD	;@140D3
-L140D6:	mov	word ptr ds:[5042h], di	;@140D6
+; WRITE_SEGMENT_LNAMES: the LNAMES record of a segment's name (and class), their indexes noted.
+WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[5042h], di	;@140D6
 	push	ax	;@140DA
 	mov	al, 96h	;@140DB
 	call	OMF_BEGIN_RECORD	;@140DD
@@ -1043,7 +1052,8 @@ L140D6:	mov	word ptr ds:[5042h], di	;@140D6
 	inc	word ptr ds:[5032h]	;@14180
 	mov	ax, word ptr ds:[5032h]	;@14184
 	ret	;@14187
-L14188:	mov	byte ptr ds:[5021h], 0	;@14188
+; END_EXTDEF, END_SEGDEF: no record pending ([5021h] cleared).
+END_EXTDEF:	mov	byte ptr ds:[5021h], 0	;@14188
 	ret	;@1418D
 ; WRITE_EXTDEF: an external's EXTDEF record.
 WRITE_EXTDEF:	cmp	byte ptr ds:[5021h], 0	;@1418E
@@ -1074,7 +1084,7 @@ WRITE_EXTDEF:	cmp	byte ptr ds:[5021h], 0	;@1418E
 	pop	ax	;@141CB
 	mov	word ptr ds:[5026h], di	;@141CC
 	jmp	@@1	;@141D0
-L141D2:	mov	byte ptr ds:[5021h], 0	;@141D2
+END_SEGDEF:	mov	byte ptr ds:[5021h], 0	;@141D2
 	ret	;@141D7
 ; WRITE_SEGDEF: a segment's names (LNAMES) and its SEGDEF record.
 WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
@@ -1199,11 +1209,14 @@ L142B9:	or	dx, dx	;@142B9
 @@3:	xor	al, al	;@142DE
 	stosb	;@142E0
 	jmp	OMF_END_RECORD	;@142E1
-L142E4:	push	ax	;@142E4
+; WRITE_LPUBDEF: WRITE_PUBDEF's body as record B6h.
+WRITE_LPUBDEF:	push	ax	;@142E4
 	push	di	;@142E5
 	mov	al, 0B6h	;@142E6
 	jmp	L142B9	;@142E8
-L142EA:	mov	byte ptr ds:[5044h], cl	;@142EA
+; WRITE_LIDATA_BEGIN: an LIDATA record (A2h, A3h with 32-bit offsets) begun: segment index DX,
+; offset BX (SI the high word).
+WRITE_LIDATA_BEGIN:	mov	byte ptr ds:[5044h], cl	;@142EA
 	mov	si, ax	;@142EE
 	push	es	;@142F0
 	mov	word ptr ds:[503Ch], dx	;@142F1
@@ -1376,7 +1389,8 @@ L143D4:	push	di	;@143D4
 	mov	byte ptr ds:[5021h], al	;@1445B
 	call	OMF_BEGIN_RECORD	;@1445E
 	jmp	@@1	;@14461
-L14463:	mov	al, 88h	;@14463
+; WRITE_TRANSLATOR: a COMENT record (class 0) of the zero-ended text at SI.
+WRITE_TRANSLATOR:	mov	al, 88h	;@14463
 	call	OMF_BEGIN_RECORD	;@14465
 	xor	ax, ax	;@14468
 	stosw	;@1446A
@@ -1419,7 +1433,8 @@ L14475:	push	di	;@14475
 	jmp	short @@3	;@144B7
 @@2:	pop	ax	;@144B9
 @@3:	jmp	short OMF_END_RECORD	;@144BA
-L144BC:	mov	byte ptr ds:[38D6h], 6	;@144BC
+; FATAL_OBJ_WRITE: the object file could not be written (fatal 6).
+FATAL_OBJ_WRITE:	mov	byte ptr ds:[38D6h], 6	;@144BC
 	stc	;@144C1
 	mov	sp, word ptr ds:[38BAh]	;@144C2
 	retf	;@144C6
@@ -1450,10 +1465,11 @@ OMF_END_RECORD:	push	bx	;@144C7
 	mov	ax, word ptr ds:[501Ah]	;@144F6
 	sub	ax, 404h	;@144F9
 	cmp	di, ax	;@144FC
-	ja	L14505	;@144FE
+	ja	FLUSH_OBJ_BUFFER	;@144FE
 	mov	word ptr ds:[502Ah], di	;@14500
 	ret	;@14504
-L14505:	push	bx	;@14505
+; FLUSH_OBJ_BUFFER: the record buffer (DI bytes at ES) written to the object file.
+FLUSH_OBJ_BUFFER:	push	bx	;@14505
 	push	si	;@14506
 	push	dx	;@14507
 	mov	cx, di	;@14508
@@ -1466,7 +1482,7 @@ L14505:	push	bx	;@14505
 	pop	si	;@14517
 	pop	bx	;@14518
 	jae	@@1	;@14519
-	jmp	L144BC	;@1451B
+	jmp	FATAL_OBJ_WRITE	;@1451B
 @@1:	mov	word ptr ds:[502Ah], 0	;@1451D
 	ret	;@14523
 ; OMF_PUT_INDEX: an OMF index AX at ES:DI: one byte below 80h, else two with 80h set.
