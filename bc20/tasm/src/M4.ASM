@@ -112,17 +112,17 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_EXTDEF:near
 	extrn	L141D2:near
 	extrn	WRITE_SEGDEF:near
-	extrn	L1429B:near
-	extrn	L142B5:near
+	extrn	WRITE_EXPDEF:near
+	extrn	WRITE_PUBDEF:near
 	extrn	L142E4:near
 	extrn	L142EA:near
 	extrn	L14315:near
 	extrn	L14330:near
 	extrn	L14358:near
 	extrn	L1437B:near
-	extrn	L14385:near
-	extrn	L143B0:near
-	extrn	L143B8:near
+	extrn	WRITE_LEDATA_BEGIN:near
+	extrn	LEDATA_PUT_BYTES:near
+	extrn	WRITE_LEDATA_END:near
 	extrn	L143BF:near
 	extrn	L143D4:near
 	extrn	L14475:near
@@ -2173,12 +2173,12 @@ OBJ_WRITE_EXTERN:	push	es	;@136F6
 	mov	ax, word ptr es:[0Ah]	;@13716
 	call	WRITE_EXTERNAL_TYPE	;@1371A
 	jmp	L14188	;@1371D
-L13720:	push	es	;@13720
+OBJ_WRITE_PUBLICDLL:	push	es	;@13720
 	call	@@1	;@13721
 	pop	es	;@13724
 	mov	ax, word ptr es:[6]	;@13725
 	mov	cl, byte ptr es:[5]	;@13729
-	jmp	L1429B	;@1372E
+	jmp	WRITE_EXPDEF	;@1372E
 @@1:	xor	si, si	;@13731
 	xor	di, di	;@13733
 	mov	cx, word ptr es:[0Ah]	;@13735
@@ -2197,14 +2197,14 @@ L13720:	push	es	;@13720
 	mov	ax, word ptr es:[6]	;@1375F
 	mov	cl, byte ptr es:[5]	;@13763
 	push	es	;@13768
-	call	L142B5	;@13769
+	call	WRITE_PUBDEF	;@13769
 	pop	es	;@1376C
 	test	word ptr ds:[38C4h], 4000h	;@1376D
 	jne	@@4	;@13773
 	ret	;@13775
 @@4:	mov	ax, word ptr es:[12h]	;@13776
 	jmp	WRITE_PUBLIC_TYPE	;@1377A
-L1377D:	xor	si, si	;@1377D
+OBJ_WRITE_PUBLIC_2:	xor	si, si	;@1377D
 	xor	di, di	;@1377F
 	mov	cx, word ptr es:[0Ah]	;@13781
 	jcxz	@@2	;@13786
@@ -2243,7 +2243,8 @@ L137B7:	cmp	byte ptr es:[5], 0	;@137B7
 	mov	dx, word ptr es:[8]	;@137EE
 @@1:	mov	al, byte ptr es:[5]	;@137F3
 	jmp	L14475	;@137F7
-L137FA:	mov	ax, word ptr es:[8]	;@137FA
+; OBJ_WRITE_SEGMENT_DATA: a segment's data stream as LEDATA records (with their fixups).
+OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	word ptr ds:[500Ch], ax	;@137FE
 	mov	ax, word ptr es:[0Ch]	;@13801
 	and	ax, ax	;@13805
@@ -2272,14 +2273,14 @@ L137FA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	word ptr ds:[5010h], ax	;@13847
 	mov	dx, word ptr ds:[500Ch]	;@1384A
 	push	es	;@1384E
-	call	L14385	;@1384F
+	call	WRITE_LEDATA_BEGIN	;@1384F
 	pop	ds	;@13852
 	xor	dx, dx	;@13853
 @@7:	mov	si, 0Eh	;@13855
 	mov	cx, word ptr ds:[0Ch]	;@13858
 	mov	di, dx	;@1385C
 	add	dx, cx	;@1385E
-	call	L143B0	;@13860
+	call	LEDATA_PUT_BYTES	;@13860
 	mov	word ptr ss:[5014h], ds	;@13863
 @@8:	mov	ax, word ptr ds:[2]	;@13868
 	and	ax, ax	;@1386B
@@ -2297,7 +2298,7 @@ L137FA:	mov	ax, word ptr es:[8]	;@137FA
 @@9:	mov	di, dx	;@13886
 	mov	ax, ss	;@13888
 	mov	ds, ax	;@1388A
-	call	L143B8	;@1388C
+	call	WRITE_LEDATA_END	;@1388C
 	call	CLEAR_PENDING_RECORD	;@1388F
 	mov	ax, word ptr ds:[5012h]	;@13892
 @@10:	cmp	ax, word ptr ds:[5014h]	;@13895

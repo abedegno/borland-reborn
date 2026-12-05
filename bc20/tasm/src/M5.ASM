@@ -48,17 +48,17 @@ DGROUP	group	DATA,BSS
 	public	WRITE_EXTDEF
 	public	L141D2
 	public	WRITE_SEGDEF
-	public	L1429B
-	public	L142B5
+	public	WRITE_EXPDEF
+	public	WRITE_PUBDEF
 	public	L142E4
 	public	L142EA
 	public	L14315
 	public	L14330
 	public	L14358
 	public	L1437B
-	public	L14385
-	public	L143B0
-	public	L143B8
+	public	WRITE_LEDATA_BEGIN
+	public	LEDATA_PUT_BYTES
+	public	WRITE_LEDATA_END
 	public	L143BF
 	public	L143D4
 	public	L14475
@@ -1152,7 +1152,8 @@ WRITE_SEGDEF:	mov	byte ptr ds:[5020h], ch	;@141D8
 	mov	ax, dx	;@14297
 	stosw	;@14299
 	ret	;@1429A
-L1429B:	push	ax	;@1429B
+; WRITE_EXPDEF: a COMENT of class A0h, subtype 2 (EXPDEF): an export, for PUBLICDLL.
+WRITE_EXPDEF:	push	ax	;@1429B
 	mov	al, 88h	;@1429C
 	call	OMF_BEGIN_RECORD	;@1429E
 	mov	al, 40h	;@142A1
@@ -1166,7 +1167,8 @@ L1429B:	push	ax	;@1429B
 	xor	al, al	;@142AF
 	stosb	;@142B1
 	jmp	OMF_END_RECORD	;@142B2
-L142B5:	push	ax	;@142B5
+; WRITE_PUBDEF: a public's PUBDEF record.
+WRITE_PUBDEF:	push	ax	;@142B5
 	push	di	;@142B6
 	mov	al, 90h	;@142B7
 L142B9:	or	dx, dx	;@142B9
@@ -1265,7 +1267,9 @@ L1437B:	push	es	;@1437B
 	call	OMF_END_RECORD	;@14380
 	pop	es	;@14383
 	ret	;@14384
-L14385:	mov	word ptr ds:[503Ch], dx	;@14385
+; WRITE_LEDATA_BEGIN, LEDATA_PUT_BYTES, WRITE_LEDATA_END: an LEDATA record (A0h, A1h for a 32-bit
+; offset): the segment index and offset, the CX data bytes, its end.
+WRITE_LEDATA_BEGIN:	mov	word ptr ds:[503Ch], dx	;@14385
 	mov	si, ax	;@14389
 	xor	cl, cl	;@1438B
 	and	si, si	;@1438D
@@ -1284,10 +1288,10 @@ L14385:	mov	word ptr ds:[503Ch], dx	;@14385
 	stosw	;@143AA
 @@2:	mov	word ptr ds:[503Eh], di	;@143AB
 	ret	;@143AF
-L143B0:	add	di, word ptr ss:[503Eh]	;@143B0
+LEDATA_PUT_BYTES:	add	di, word ptr ss:[503Eh]	;@143B0
 	rep movsb	;@143B5
 	ret	;@143B7
-L143B8:	add	di, word ptr ds:[503Eh]	;@143B8
+WRITE_LEDATA_END:	add	di, word ptr ds:[503Eh]	;@143B8
 	jmp	OMF_END_RECORD	;@143BC
 L143BF:	cmp	byte ptr ds:[5044h], 0	;@143BF
 	jne	@@1	;@143C4
