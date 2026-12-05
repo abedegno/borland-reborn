@@ -14441,12 +14441,12 @@ DIR_PAGE:	call	DIRECTIVE_START_LIST	;@0C5AB
 	call	NEXT_TOKEN	;@0C5B0
 	jne	@@2	;@0C5B3
 	cmp	ax, word ptr ds:[5880h]	; "+"	;@0C5B5
-	jne	L0C5E4	;@0C5B9
+	jne	PAGE_SIZE	;@0C5B9
 	add	si, 2	;@0C5BB
 	call	NEXT_TOKEN	;@0C5BE
 	jne	@@1	;@0C5C1
 	sub	si, 2	;@0C5C3
-	jmp	short L0C5E4	;@0C5C6
+	jmp	short PAGE_SIZE	;@0C5C6
 @@1:	push	si	;@0C5C8
 	call	far ptr LIST_NEXT_SECTION	;@0C5C9
 	pop	si	;@0C5CE
@@ -14460,7 +14460,8 @@ DIR_PAGE_SKIP:	jmp	TOKENIZE_REST	;@0C5DC
 ; DIR_PCT_PAGESIZE: the %PAGESIZE directive.
 DIR_PCT_PAGESIZE:	call	DIRECTIVE_START_LIST	;@0C5DF
 	jne	DIR_PAGE_SKIP	;@0C5E2
-L0C5E4:	call	PARSE_OPERAND	;@0C5E4
+; PAGE_SIZE: PAGE's operands: the page length, then (after a comma) its width.
+PAGE_SIZE:	call	PARSE_OPERAND	;@0C5E4
 	jne	@@1	;@0C5E7
 	call	OPERAND_VALUE	;@0C5E9
 	push	si	;@0C5EC
@@ -14485,9 +14486,9 @@ DIR_TITLE:	call	DIRECTIVE_START_MACRO	;@0C617
 	jne	ERROR_NEED_QUOTED_RET	;@0C61A
 	call	RESTART_STATEMENT	;@0C61C
 	call	L01BE5	;@0C61F
-	je	L0C644	;@0C622
+	je	TITLE_TEXT	;@0C622
 	xor	cx, cx	;@0C624
-	jmp	short L0C644	;@0C626
+	jmp	short TITLE_TEXT	;@0C626
 ; DIR_PCT_TITLE: the %TITLE directive.
 DIR_PCT_TITLE:	call	DIRECTIVE_START_MACRO	;@0C628
 	jne	DIR_PAGE_SKIP	;@0C62B
@@ -14500,7 +14501,9 @@ DIR_PCT_TITLE:	call	DIRECTIVE_START_MACRO	;@0C628
 	call	SYMBOL_NAME	;@0C63C
 	xor	ah, ah	;@0C63F
 	call	NUMBER_VALUE	;@0C641
-L0C644:	push	si	;@0C644
+; TITLE_TEXT, SUBTITLE_TEXT: TITLE's and SUBTTL's text: kept (the title at 51ABh) and given to
+; the listing.
+TITLE_TEXT:	push	si	;@0C644
 	mov	si, bx	;@0C645
 	push	ss	;@0C647
 	pop	es	;@0C648
@@ -14523,9 +14526,9 @@ DIR_SUBTTL:	db	0E8h, 3Fh, 32h	; call DIRECTIVE_START_LIST	;@0C666
 	jne	ERROR_NEED_QUOTED_RET	;@0C669
 	db	0E8h, 0E8h, 31h	; call RESTART_STATEMENT	;@0C66B
 	call	L01BE5	;@0C66E
-	je	L0C693	;@0C671
+	je	SUBTITLE_TEXT	;@0C671
 	xor	cx, cx	;@0C673
-	jmp	short L0C693	;@0C675
+	jmp	short SUBTITLE_TEXT	;@0C675
 ; DIR_PCT_SUBTTL: the %SUBTTL directive.
 DIR_PCT_SUBTTL:	call	DIRECTIVE_START_LIST	;@0C677
 	jne	DIR_PCT_BIN_SKIP	;@0C67A
@@ -14538,7 +14541,7 @@ DIR_PCT_SUBTTL:	call	DIRECTIVE_START_LIST	;@0C677
 	call	SYMBOL_NAME	;@0C68B
 	xor	ah, ah	;@0C68E
 	call	NUMBER_VALUE	;@0C690
-L0C693:	mov	di, bx	;@0C693
+SUBTITLE_TEXT:	mov	di, bx	;@0C693
 	push	ss	;@0C695
 	pop	es	;@0C696
 	call	far ptr SET_SUBTITLE	;@0C697
@@ -14890,9 +14893,9 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CA3F
 	call	UPDATE_SEGMENT_EQUATES	;@0CA42
 @@2:	call	NEXT_TOKEN	;@0CA45
-	jne	L0CAB6	;@0CA48
+	jne	MODEL_ASSUMES	;@0CA48
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0CA4A
-	jne	L0CAB6	;@0CA4E
+	jne	MODEL_ASSUMES	;@0CA4E
 	add	si, 2	;@0CA50
 	call	L0EC22	;@0CA53
 	db	0E8h, 0F3h, 21h	; call L0EC4C	;@0CA56
@@ -14905,9 +14908,9 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	or	al, byte ptr ds:[51A4h]	;@0CA6A
 	mov	byte ptr ds:[51A3h], al	;@0CA6E
 	call	NEXT_TOKEN	;@0CA71
-	jne	L0CAB6	;@0CA74
+	jne	MODEL_ASSUMES	;@0CA74
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0CA76
-	jne	L0CAB6	;@0CA7A
+	jne	MODEL_ASSUMES	;@0CA7A
 	add	si, 2	;@0CA7C
 	call	NEXT_TOKEN	;@0CA7F
 	jne	@@4	;@0CA82
@@ -14928,9 +14931,10 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	jmp	ERROR_REPORT	;@0CAA7
 ; STACKOPT_NEARSTACK: the stack option NEARSTACK.
 STACKOPT_NEARSTACK:	and	byte ptr ds:[516Ah], 0BFh	;@0CAAA
-	jmp	short L0CAB6	;@0CAAF
+	jmp	short MODEL_ASSUMES	;@0CAAF
 	or	byte ptr ds:[516Ah], 40h	;@0CAB1
-L0CAB6:	test	byte ptr ds:[516Bh], 80h	;@0CAB6
+; MODEL_ASSUMES: after MODEL: ASSUME DS (and SS, unless FARSTACK) to DGROUP.
+MODEL_ASSUMES:	test	byte ptr ds:[516Bh], 80h	;@0CAB6
 	jne	@@4	;@0CABB
 	mov	ax, word ptr ds:[5784h]	; "DGROUP"	;@0CABD
 	mov	dx, ax	;@0CAC0
@@ -15124,7 +15128,7 @@ OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CC89
 	je	@@6	;@0CCD9
 	mov	ax, dx	;@0CCDB
 	mov	di, 2	;@0CCDD
-	jmp	L0CE5E	;@0CCE0
+	jmp	OPEN_IN_GROUP	;@0CCE0
 @@5:	mov	ax, word ptr ds:[5770h]	; "CODE"	;@0CCE3
 	mov	dx, ax	;@0CCE6
 	xor	cx, cx	;@0CCE8
@@ -15180,14 +15184,16 @@ OPEN_FARDATA:	test	byte ptr ds:[516Ah], 80h	;@0CD69
 	mov	ax, word ptr ds:[577Ah]	; "FAR_DATA"	;@0CD73
 	mov	cx, ax	;@0CD76
 	mov	di, word ptr ds:[576Ch]	; "@fardata"	;@0CD78
-	jmp	short L0CD91	;@0CD7C
+	jmp	short SIMPLIFIED_SEGMENT_NAME	;@0CD7C
 OPEN_UFARDATA:	test	byte ptr ds:[516Ah], 80h	;@0CD7E
 	jne	WARN_TPASCAL_IGNORED	;@0CD83
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CD85
 	mov	ax, word ptr ds:[577Ch]	; "FAR_BSS"	;@0CD88
 	mov	cx, ax	;@0CD8B
 	mov	di, word ptr ds:[576Eh]	; "@fardata?"	;@0CD8D
-L0CD91:	mov	bl, 60h	;@0CD91
+; SIMPLIFIED_SEGMENT_NAME: a simplified segment directive's optional name (FARDATA name,
+; CONST ...).
+SIMPLIFIED_SEGMENT_NAME:	mov	bl, 60h	;@0CD91
 	push	ax	;@0CD93
 	push	bx	;@0CD94
 	push	cx	;@0CD95
@@ -15225,10 +15231,10 @@ OPEN_DATASEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CDCE
 	test	byte ptr ds:[516Ah], 80h	;@0CDD1
 	jne	@@1	;@0CDD6
 	test	byte ptr ds:[516Bh], 80h	;@0CDD8
-	jne	L0CE38	;@0CDDD
+	jne	OPEN_DATA_GROUP_SEGMENT	;@0CDDD
 	mov	ax, word ptr ds:[5780h]	; "_DATA"	;@0CDDF
 	mov	cx, word ptr ds:[5772h]	; "DATA"	;@0CDE2
-	jmp	short L0CE4B	;@0CDE6
+	jmp	short OPEN_IN_DGROUP	;@0CDE6
 @@1:	mov	bl, 48h	;@0CDE8
 	mov	ax, word ptr ds:[5772h]	; "DATA"	;@0CDEA
 	xor	cx, cx	;@0CDED
@@ -15238,35 +15244,37 @@ OPEN_UDATASEG:	test	byte ptr ds:[516Ah], 80h	;@0CDF4
 	jne	WARN_TPASCAL_IGNORED	;@0CDF9
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CDFB
 	test	byte ptr ds:[516Bh], 80h	;@0CDFE
-	jne	L0CE38	;@0CE03
+	jne	OPEN_DATA_GROUP_SEGMENT	;@0CE03
 	mov	ax, word ptr ds:[5782h]	; "_BSS"	;@0CE05
 	mov	cx, word ptr ds:[5776h]	; "BSS"	;@0CE08
-	jmp	short L0CE4B	;@0CE0C
+	jmp	short OPEN_IN_DGROUP	;@0CE0C
 OPEN_CONST:	test	byte ptr ds:[516Ah], 80h	;@0CE0E
 	jne	WARN_TPASCAL_IGNORED	;@0CE13
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CE15
 	test	byte ptr ds:[516Bh], 80h	;@0CE18
-	jne	L0CE38	;@0CE1D
+	jne	OPEN_DATA_GROUP_SEGMENT	;@0CE1D
 	push	word ptr ds:[5166h]	;@0CE1F
 	and	word ptr ds:[5166h], 0DFFFh	;@0CE23
 	mov	ax, word ptr ds:[5774h]	; "CONST"	;@0CE29
 	mov	cx, word ptr ds:[5772h]	; "DATA"	;@0CE2C
-	call	L0CE4B	;@0CE30
+	call	OPEN_IN_DGROUP	;@0CE30
 	pop	word ptr ds:[5166h]	;@0CE33
 	ret	;@0CE37
-L0CE38:	mov	ax, word ptr ds:[5780h]	; "_DATA"	;@0CE38
+; OPEN_DATA_GROUP_SEGMENT, OPEN_IN_DGROUP, OPEN_IN_GROUP: open a simplified segment and add it to
+; DGROUP (word aligned, or doubleword under .386).
+OPEN_DATA_GROUP_SEGMENT:	mov	ax, word ptr ds:[5780h]	; "_DATA"	;@0CE38
 	call	CODE_SEGMENT_NAME	;@0CE3B
 	mov	ax, dx	;@0CE3E
 	mov	cx, word ptr ds:[5772h]	; "DATA"	;@0CE40
 	mov	di, word ptr ds:[576Ah]	; "@data"	;@0CE44
-	jmp	L0CD91	;@0CE48
-L0CE4B:	mov	bl, 48h	;@0CE4B
+	jmp	SIMPLIFIED_SEGMENT_NAME	;@0CE48
+OPEN_IN_DGROUP:	mov	bl, 48h	;@0CE4B
 	test	word ptr ds:[5160h], 8	;@0CE4D
 	je	@@1	;@0CE53
 	and	bl, 1Fh	;@0CE55
 	or	bl, 0A0h	;@0CE58
 @@1:	mov	di, 3	;@0CE5B
-L0CE5E:	mov	es, ax	;@0CE5E
+OPEN_IN_GROUP:	mov	es, ax	;@0CE5E
 	push	ax	;@0CE60
 	push	bx	;@0CE61
 	push	cx	;@0CE62
@@ -15318,7 +15326,9 @@ CODE_SEGMENT_NAME:	push	ax	;@0CEBB
 	call	SYMBOL_NAME	;@0CEDE
 	call	APPEND_STRING	;@0CEE1
 	jmp	FIND_OR_ADD_SYMBOL	;@0CEE4
-L0CEE7:	mov	dx, ax	;@0CEE7
+; PROCESSOR_386, PROCESSOR_87, PROCESSOR_86: the P386/P486 (with their 32-bit registers made
+; known), P8087/PNO87, and P186/P286 directives' common parts, into SET_PROCESSOR.
+PROCESSOR_386:	mov	dx, ax	;@0CEE7
 	call	DIRECTIVE_START	;@0CEE9
 	jne	L0CF58	;@0CEEC
 	mov	byte ptr ds:[38DBh], 0FFh	;@0CEEE
@@ -15340,13 +15350,13 @@ SELECT_COPROCESSOR:	mov	dx, ax	;@0CEFA
 	call	ERROR_REPORT	;@0CF0D
 	pop	dx	;@0CF10
 	jmp	short L0CF1A	;@0CF11
-L0CF13:	mov	dx, ax	;@0CF13
+PROCESSOR_87:	mov	dx, ax	;@0CF13
 	call	DIRECTIVE_START	;@0CF15
 	jne	L0CF58	;@0CF18
 L0CF1A:	mov	ax, word ptr ds:[5160h]	;@0CF1A
 	and	ax, 0F2FFh	;@0CF1D
 	jmp	short SET_PROCESSOR	;@0CF20
-L0CF22:	mov	dx, ax	;@0CF22
+PROCESSOR_86:	mov	dx, ax	;@0CF22
 	db	0E8h, 0B0h, 29h	; call DIRECTIVE_START	;@0CF24
 	jne	L0CF58	;@0CF27
 L0CF29:	mov	ax, word ptr ds:[5160h]	;@0CF29
@@ -15370,31 +15380,31 @@ L0CF58:	jmp	TOKENIZE_REST	;@0CF58
 	db	0B8h, 0, 1, 0EBh, 0C2h	;@0CF5B
 ; DIR_P186: the P186 and .186 directives.
 DIR_P186:	mov	ax, 102h	;@0CF60
-	jmp	L0CF22	;@0CF63
+	jmp	PROCESSOR_86	;@0CF63
 ; DIR_P286N: the P286N, .286 and .286C directives.
 DIR_P286N:	mov	ax, 506h	;@0CF65
-	jmp	L0CF22	;@0CF68
+	jmp	PROCESSOR_86	;@0CF68
 ; DIR_P286: the P286 and .286P directives.
 DIR_P286:	mov	ax, 586h	;@0CF6A
-	jmp	L0CF22	;@0CF6D
+	jmp	PROCESSOR_86	;@0CF6D
 ; DIR_P386N: the P386N, .386 and .386C directives.
 DIR_P386N:	mov	ax, 0D0Eh	;@0CF6F
-	jmp	L0CEE7	;@0CF72
+	jmp	PROCESSOR_386	;@0CF72
 ; DIR_P386: the P386 and .386P directives.
 DIR_P386:	mov	ax, 0D8Eh	;@0CF75
-	jmp	L0CEE7	;@0CF78
+	jmp	PROCESSOR_386	;@0CF78
 ; DIR_P486N: the P486N, .486 and .486C directives.
 DIR_P486N:	mov	ax, 0D1Eh	;@0CF7B
-	jmp	L0CEE7	;@0CF7E
+	jmp	PROCESSOR_386	;@0CF7E
 ; DIR_P486: the P486 and .486P directives.
 DIR_P486:	mov	ax, 0D9Eh	;@0CF81
-	jmp	L0CEE7	;@0CF84
+	jmp	PROCESSOR_386	;@0CF84
 ; DIR_PNO87: the PNO87 directive.
 DIR_PNO87:	xor	ax, ax	;@0CF87
-	jmp	L0CF13	;@0CF89
+	jmp	PROCESSOR_87	;@0CF89
 ; DIR_P8087: the P8087 and .8087 directives.
 DIR_P8087:	mov	ax, 100h	;@0CF8B
-	jmp	L0CF13	;@0CF8E
+	jmp	PROCESSOR_87	;@0CF8E
 ; DIR_P287: the P287 and .287 directives.
 DIR_P287:	mov	ax, 500h	;@0CF90
 	mov	bx, 4	;@0CF93
