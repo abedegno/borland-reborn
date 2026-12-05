@@ -18,3 +18,13 @@ static unsigned int far pascal _loadds HANDLE_IN_BANK_5(unsigned int far *handle
     HeapNode near *node;
     return BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node)==5;
 }
+
+/* Protected mode only (no real-mode counterpart).  A near relay that sits between
+   HANDLE_IN_BANK_5 and INIT_HEAP.  BCCX.OVY's call in it goes to its own entry (the
+   displacement is -6, back to the routine's start), so the build compiled it as a
+   call to itself.  Nothing in the program is found to reach it; kept as the image
+   has it. */
+static void near pascal RELAY_IN_BANK_5(void)
+{
+    RELAY_IN_BANK_5();
+}

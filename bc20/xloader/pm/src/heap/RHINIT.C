@@ -47,6 +47,9 @@ extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
 extern void near pascal INIT_NULL_BANK(void);
+extern void near pascal DISCARD_SWAP_BANK(unsigned int bank);
+extern void near pascal RELEASE_EMS_BANK(void);
+extern void far pascal OVR_SHUTDOWN(void);
 extern void near pascal INIT_SWAP_BANK(unsigned int bank,unsigned long size,
     void far *area);
 extern unsigned int far pascal __OVRINIT(unsigned int start_seg,
@@ -95,4 +98,27 @@ probed:
     if(extra) INIT_SWAP_BANK(2,0x20000UL,extra);                      /* bank 1 in real mode */
     if(__OVRINIT(start_seg,end_seg,(void far *)0)) return 0x1002;
     return 0;
+}
+
+/* Protected mode only: the start-up's counterpart at exit, after HPSHUTDN.C's
+   SHUTDOWN_HEAP_BANKS in real mode.  The bank records sit at DS:06E2 (bank 2, the swap
+   file), DS:06E4 (bank 3) and DS:06E6 (bank 4, released through RELEASE_EMS_BANK).  The
+   protected-mode build numbers the swap banks 2 and 3 (INIT_HEAP gives the swap file to
+   bank 2).  The far call to OVR_SHUTDOWN and the call to HOOK_IRQ3_VECTOR are in the
+   image; neither is recovered yet, so they are declared here by their real-mode names. */
+extern unsigned int HEAP_SEGMENT_6E2;   /* program DS:06E2 */
+extern unsigned int HEAP_SEGMENT_6E4;   /* program DS:06E4 */
+extern unsigned int HEAP_SEGMENT_6E6;   /* program DS:06E6 */
+extern void near pascal HOOK_IRQ3_VECTOR(void);
+
+static void far pascal _loadds SHUTDOWN_HEAP_BANKS(void)
+{
+    if(HEAP_SEGMENT_6E2)
+        DISCARD_SWAP_BANK(2);
+    if(HEAP_SEGMENT_6E4)
+        DISCARD_SWAP_BANK(3);
+    if(HEAP_SEGMENT_6E6)
+        RELEASE_EMS_BANK();
+    OVR_SHUTDOWN();
+    HOOK_IRQ3_VECTOR();
 }

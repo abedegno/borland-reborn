@@ -325,9 +325,10 @@ HeapNode near * near pascal EMS_FIND_FREE_NODE(unsigned long size)
         if(node->size>=size) return node;
         return 0;
     }
-    asm mov es,word ptr DGROUP:ACTIVE_HEAP.program_segment;
-    asm mov dx,word ptr DGROUP:ACTIVE_HEAP+36h;
-    asm mov ah,47h;
+    /* Pseudo-registers, as the real-mode original had them (int 67h AH=47h, save map). */
+    _ES=ACTIVE_HEAP.program_segment;
+    _DX=((struct EmsControl near *)&ACTIVE_HEAP)->handle;
+    _AH=0x47;
     asm call EMS_CALL;
     asm shl ah,1;
     asm jb map_error;

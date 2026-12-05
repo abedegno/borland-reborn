@@ -48,9 +48,9 @@ extern unsigned int near pascal OVR_IMAGE_SIZE(void far *metadata);
 extern unsigned int near TRACKED_NODES;
 #define TRACKED_SIZE (ACTIVE_HEAP.tracked_size)
 #define PROGRAM_TRACKED_NODES(seg) (*(unsigned int far *)MK_FP(seg,(unsigned int)&TRACKED_NODES))
-/* protected mode: a quarter, as two one-bit shifts (a >>2 on a long calls the shift helper under -1;
-   the original is inline, with the pair in DX:AX - the register pair still differs) */
-#define QUARTER(v) (((v)>>1)>>1)
+/* protected mode: "tracked_size/4 > tagged_size" is written out in asm at the two places that
+   test it.  The compiler would call its shift helper for >>2, and for >>1>>1 it keeps the pair
+   in AX:DX; the original has the pair in DX:AX (hi:lo) with the shifts inline. */
 #define NODE_METADATA(n) MK_FP((unsigned int)(n)->next_free,(unsigned int)(n)->previous_free)
 
 void near pascal RH_CLEAR_TAG_ENTRY(HeapNode near *node);
@@ -106,7 +106,22 @@ moved:
         asm dec word ptr es:TRACKED_NODES;
         TRACKED_SIZE-=node->size;
     }
-    if((ACTIVE_HEAP.field5&2) && QUARTER(TRACKED_SIZE)>ACTIVE_HEAP.tagged_size) RING_ADVANCE_CURSOR();
+    if(ACTIVE_HEAP.field5&2) {
+        asm mov dx,word ptr ACTIVE_HEAP.tracked_size+2;
+        asm mov ax,word ptr ACTIVE_HEAP.tracked_size;
+        asm shr dx,1;
+        asm rcr ax,1;
+        asm shr dx,1;
+        asm rcr ax,1;
+        asm cmp dx,word ptr ACTIVE_HEAP.tagged_size+2;
+        asm jb quarter_ok1;
+        asm ja quarter_adv1;
+        asm cmp ax,word ptr ACTIVE_HEAP.tagged_size;
+        asm jbe quarter_ok1;
+    quarter_adv1:
+        RING_ADVANCE_CURSOR();
+    quarter_ok1: ;
+    }
 
     if(node->flags&0x1000) RH_CLEAR_TAG_ENTRY(node);
     RH_COPY_DESCRIPTOR(ACTIVE_HEAP.field4,bank,node,copy);
@@ -157,7 +172,22 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
             ((struct HeapReleaseNode near *)node)->bank_handle);
         node->flags&=~0x2000;
     }
-    if((ACTIVE_HEAP.field5&2) && QUARTER(TRACKED_SIZE)>ACTIVE_HEAP.tagged_size) RING_ADVANCE_CURSOR();
+    if(ACTIVE_HEAP.field5&2) {
+        asm mov dx,word ptr ACTIVE_HEAP.tracked_size+2;
+        asm mov ax,word ptr ACTIVE_HEAP.tracked_size;
+        asm shr dx,1;
+        asm rcr ax,1;
+        asm shr dx,1;
+        asm rcr ax,1;
+        asm cmp dx,word ptr ACTIVE_HEAP.tagged_size+2;
+        asm jb quarter_ok2;
+        asm ja quarter_adv2;
+        asm cmp ax,word ptr ACTIVE_HEAP.tagged_size;
+        asm jbe quarter_ok2;
+    quarter_adv2:
+        RING_ADVANCE_CURSOR();
+    quarter_ok2: ;
+    }
 
     if(node->field18) result=RH_DISPATCH_NODE(node,1,NODE_METADATA(node),0);
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;

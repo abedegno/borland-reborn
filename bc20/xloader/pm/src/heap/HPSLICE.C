@@ -1,8 +1,7 @@
 /* target: PM_HPSLICE */
 /* opts: -mm -G -O -Z -p -r- -1 -B */
 /* Role: far-memory heap: RHSLICE splits a free node to a requested size; RH_COALESCE_FREE
-   and RH_MARK_FREE_AND_MERGE merge free neighbours. Entry points: RHSLICE,
-   RH_COALESCE_FREE, RH_MARK_FREE_AND_MERGE. Map of all sources: docs/SOURCE-MAP.md. */
+   merges free neighbours. Entry points: RHSLICE, RH_COALESCE_FREE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: cutting and merging nodes within the active bank (see
    HEAPMAIN.C's overview for nodes, the address-ordered chain and the free
    list).  Every allocator ends in RHSLICE: it takes a free node, cuts it to
@@ -26,18 +25,15 @@
    free_cursor stores in RHSLICE).  Protected mode: key and size are 32-bit,
    so RHSLICE's size argument and remaining are unsigned long; the -1 switch
    gives the 186 "leave" and push-immediate forms.
-   Reading HEAP_DEFAULT_OWNER_TAG through ES is an _es cast from HPSHRINK
-   (no inline asm).  The target reloads BX from node after that read
-   (mov bx,[bp+0Ah] before mov [bx+10h],al) and BCC does not: the pure-C
-   form keeps BX from the flags store, so RHSLICE is 3 bytes short (the
-   reload is the only real difference found; the first differing offset is
-   the one that shifts RH_COALESCE_FREE).  A label between the read and the
-   store does not make BCC reload BX either.
+   The owner tag is read from the program segment with two inline asm
+   lines (mov es / mov al,es:tag): inline asm makes BCC forget its cached BX,
+   so node is reloaded before the store, as in the target.  Pure C (_es cast,
+   peekb, _AL) keeps BX and comes out 3 bytes short.
+   RH_MARK_FREE_AND_MERGE (BCC.EXE only) is not in the BCCX.OVY bytes, so it
+   is not here; its callers were dropped in the PM build (see HPSHRNKN.C).
    Documented exceptions:
-   - _ES=ACTIVE_HEAP.program_segment before the owner tag read: segment set-up,
-     as in HPALLOCH.
-   - In both merge functions, "else (void)0;" (dummy statement) keeps the
-     then-arm's jmp at 06A3/0738 ahead of the goto's own jmp (06A5/073A).
+   - In RH_COALESCE_FREE, "else (void)0;" (dummy statement) keeps the
+     then-arm's jmp ahead of the goto's own jmp.
    - Shape gotos: the loop test is written as statements after a label
      (goto test / goto merge) because the original stores next and reloads
      it before the test.  A while condition gives "mov bx,ax"; the comma
@@ -77,8 +73,10 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned long size,
     } else if(!mode)
         ACTIVE_HEAP.free_cursor=ACTIVE_HEAP.free_head->next_free;
     node->flags=0;
-    _ES=ACTIVE_HEAP.program_segment;
-    node->field12=*(unsigned char _es *)(unsigned int)&HEAP_DEFAULT_OWNER_TAG;
+    /* owner tag lives in the program segment: asm read, as the PM code did */
+    asm mov es,word ptr ACTIVE_HEAP.program_segment;
+    asm mov al,byte ptr es:HEAP_DEFAULT_OWNER_TAG;
+    node->field12=_AL;
     node->field19=ACTIVE_HEAP.field4;
     node->field18=0;
     return rest;
@@ -101,26 +99,6 @@ merge:
     ACTIVE_HEAP.free_size+=next->size;
     if(next==ACTIVE_HEAP.current) ACTIVE_HEAP.current=node;
     if(next==ACTIVE_HEAP.free_cursor) ACTIVE_HEAP.free_cursor=node;
-    UNLINK_HEAP_NODE(next);
-test:
-    next=node->next;
-    if(next->flags&4) goto merge;
-}
-
-/* Mark node free and merge it with free neighbours, without touching the
-   free list or free_size: for space outside the movable area (fixed
-   regions), which the allocators do not search. */
-void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node)
-{
-    HeapNode near *next;
-    node->flags=4;
-    if(node->previous->flags&4) node=node->previous;
-    else (void)0;
-    goto test;              /* shape goto: test at the bottom, see header */
-merge:
-    node->next=next->next;
-    next->next->previous=node;
-    node->size+=next->size;
     UNLINK_HEAP_NODE(next);
 test:
     next=node->next;

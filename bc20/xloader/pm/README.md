@@ -9,7 +9,7 @@ byte against BCCX.OVY with exhume's tools.
 |---|---|
 | Sources | [src/heap/](src/heap/): bcc's heap sources, changed for protected mode |
 | Header | [src/include/RHHEAP.H](src/include/RHHEAP.H): the protected-mode heap layouts (32-bit node keys and sizes, the free links at +12h/+14h, the control block's offsets) |
-| Status | 41 files; 36 match the whole of their target |
+| Status | 61 files, all matching the whole of their target |
 | Targets | [targets/](targets/): `PM_<FILE>`; bases are file offsets in BCCX.OVY (image address + 0C34h) |
 
 The protected-mode build:
@@ -30,16 +30,22 @@ Check one file:
 
 `tools/pmdiff.py` diffs the whole code segment, statics included, which match.py does not.
 
+Where the protected-mode build needed it, the sources say so in comments: inline asm where
+BCC's register choice could not be had from C (HPEVICT's 32-bit shifts, HPSLICE's BX reload),
+pseudo-registers in place of asm lines so that BCC's jump-size estimate comes out as the
+original's (EMSBANK), and one empty `asm ;` statement in HPRCLSPC for the same reason.
+
+Functions the real-mode build has and this one does not: RH_MARK_FREE_AND_MERGE (HPSLICE.C;
+its calls are gone from HPEXTEND, HPSHRNKN and HPRESIZE too). Functions only this build has:
+RH_FORGET_NODE_SPACE (RHFORGET.C), RH_BANK_FREE_SPACE (HPBNKFRE.C), GATHER_BANK0_HIGH
+(HPGATHB0.C), ALLOC_BLOCK_AT (HPALLOCB.C), BANK5_RELEASE_NODE, RELAY_IN_BANK_5,
+SHUTDOWN_HEAP_BANKS and BCC_TOTAL_FREE_SPACE (added to the files they follow).
+
 ## Still open
 
-- Not yet matching: EMSBANK and HPRCLSPC (one jump each: BCC emitted a near jump that TASM
-  shortened, adding a `nop`, in the original but not here), HPEVICT (two shifts of a 32-bit
-  value use swapped registers), HPSLICE (the original reloads BX from `node` after an ES read).
-- Protected-mode functions with no real-mode counterpart, not yet in any source: after
-  BCC_READ_STATUS (98 bytes), HANDLE_IN_BANK_5 (8), NEW_BANK5_NODE (about 960),
-  RELEASE_EMS_BANK (about 240), INIT_HEAP (54), and RH_HEAP_DISPATCH's two neighbours
-  (RH_UPDATE_NODE_ADDRESS and BCC_POOL_RESOLVE_WORD, rewritten for selectors).
-- The rest of the resident segment (swap file, EMS and XMS banks, the overlay manager) is
-  still the TASM draft in [../src/ovy/bccx/](../src/ovy/bccx/).
+- The rest of the resident segment is assembler, still the TASM draft in
+  [../src/ovy/bccx/](../src/ovy/bccx/): bcc's HPDOSIO.ASM, OVREXMEM.ASM, OVRMGR.ASM and
+  OVRLOAD.ASM, rewritten for protected mode (EMS and XMS banks, the swap file, the overlay
+  manager). EXECMEM.C between them is BCC.EXE's object unchanged.
 - BCCX.OVY's build still assembles the draft. Linking these objects, and bcc's, into it is
   the next stage.

@@ -11,6 +11,8 @@
 #include "RHHEAP.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
+extern void near pascal RRETNDES(HeapNode near *node);
+extern void near pascal RRETNDES(HeapNode near *node);
 
 HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request)
 {
@@ -20,4 +22,13 @@ HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request)
     node->field19=5;
     node->field12=0;
     return node;
+}
+
+
+/* Bank 5's release hook (hook_24): the block is only a descriptor, so releasing
+   it just gives the descriptor back (RRETNDES). */
+static unsigned int near pascal BANK5_RELEASE_NODE(HeapNode near *node)
+{
+    RRETNDES(node);
+    return 0;
 }

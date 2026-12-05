@@ -27,11 +27,11 @@
      first); the dispatcher also saves DGROUP's HEAP_SAVED_TOP_KEY at entry,
      stores HEAP_DESCRIPTOR_SEGMENTS[bank] there for banks 0 and 1, and puts
      the saved word back at restore; the epilogue is `leave` (186 code, -1).
-   RH_UPDATE_NODE_ADDRESS(node, mode), pascal: stores the node's handle at
+   In BCC.EXE, RH_UPDATE_NODE_ADDRESS(node, mode), pascal: stores the node's handle at
      its output pointer: with mode & 2 the descriptor index
      (node - ACTIVE_HEAP.field30) / 22, else the node's segment (its key),
      and then the node's offset at +0Eh of the paragraph below that segment.
-   BCC_POOL_RESOLVE_WORD(handle, far *offset), pascal: the reverse.  A handle
+   In BCC.EXE, BCC_POOL_RESOLVE_WORD(handle, far *offset), pascal: the reverse.  A handle
      of 1000h or more is a segment: its node offset is at +0Eh of the
      paragraph below, in bank 0.  A smaller handle indexes the 22-byte
      descriptors of bank 0 from 1E0h; byte +13h of the descriptor gives the
@@ -88,51 +88,90 @@ restore:
     return result;
 }
 
-/* Store node's current handle through its output pointer: its descriptor
-   index when mode & 2, else its segment (key) plus the node offset at +0Eh
-   of the paragraph below.  Callers pass 0, 1 or 4 for the segment form
-   and 2 or 3 for the index form. */
+/* Protected mode: the last two functions were rewritten for LDT selectors.  A handle is a
+   selector (1000h or more: LDT offset, low bits 7) or a raw index (below 1000h) that stands
+   for the selector index*8+1007h.  The descriptor shadow table (program DS:0718h alias) has
+   an 8-byte record per selector: the bank (low bits) with 8000h set, and the node offset at
+   +6. */
+extern unsigned int near pascal ALLOC_DESCRIPTOR(HeapNode near *node);
+struct HeapOutputPmView {
+    unsigned char preceding_observed_fields[0x12];
+    unsigned int far *output;
+};
+extern unsigned int near DESCRIPTOR_SHADOW_ALIAS;   /* program DS:0718h: descriptor shadow table
+                                                       (0714h is the LDT alias, read through ES) */
+
+/* Under -B (TASM) BCC counts about 6 bytes per asm statement when it picks short or long
+   jumps; the mode & 4 body is written as asm (a descriptor fill, in the run-time's style) so
+   that its test is the original's `jne +3; jmp short; nop'.
+   mode & 1: make the node's selector; mode & 2: release the selector's "in use" mark and
+   hand back the raw index; mode & 4: fill in the selector's descriptor from the node.
+   Stores the handle through the node's output pointer and notes bank and node in the
+   shadow table. */
 void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
 {
-    if(mode&2)
-    {
-        _AX=(unsigned int)node;
-        _BX=_AX;
-        _AX-=ACTIVE_HEAP.field30;
-        _CX=22;
-        _AX/=_CX;
-        *((struct HeapOutputNodeView near *)_BX)->output=_AX;
+    unsigned int handle;
+    unsigned int selector;
+    if(mode&1) {
+        handle=ALLOC_DESCRIPTOR(node);
+        selector=handle;
+    } else {
+        selector=handle=*((struct HeapOutputPmView near *)node)->output;
+        if(handle<0x1000) selector=handle*8+0x1007;
     }
-    else {
-        *((struct HeapOutputNodeView near *)node)->output=node->key;
-        _CX=_AX;
-        _ES=--_CX;
-        *(unsigned int far *)MK_FP(_ES,0x0E)=(unsigned int)node;
+    if(mode&2) {
+        _ES=ACTIVE_HEAP.program_segment;
+        _ES=*(unsigned int far *)MK_FP(_ES,0x714);
+        *(unsigned char far *)MK_FP(_ES,(selector&0xFFF8)+5)&=0x7F;
+        if(!(node->flags&0x400)) handle=(selector-0x1007)>>3;
+    } else if(mode&4) {
+        handle=selector;
+        asm mov es,word ptr DGROUP:ACTIVE_HEAP.program_segment;
+        asm mov es,word ptr es:[714h];
+        asm mov bx,word ptr selector;
+        asm and bx,0FFF8h;
+        asm or byte ptr es:[bx+5],80h;
+        asm push si;
+        asm mov si,word ptr node;
+        asm mov ax,word ptr [si];
+        asm mov dx,word ptr [si+2];
+        asm mov word ptr es:[bx+2],ax;
+        asm mov byte ptr es:[bx+4],dl;
+        asm mov cx,word ptr [si+0Ch];
+        asm mov al,0F7h;
+        asm jcxz no_size;
+        asm add cx,1;
+        asm cmc;
+        asm sbb cx,1;
+        asm mov al,0FFh;
+    no_size:
+        asm and byte ptr es:[bx+5],al;
+        asm mov word ptr es:[bx],cx;
+        asm pop si;
     }
+    *((struct HeapOutputPmView near *)node)->output=handle;
+    _ES=ACTIVE_HEAP.program_segment;
+    _ES=*(unsigned int far *)MK_FP(_ES,0x718);
+    _BX=selector;
+    _BX&=0xFFF8;
+    _AL=ACTIVE_HEAP.field4;
+    _AH^=_AH;
+    _AX|=0x8000;
+    *(unsigned int far *)MK_FP(_ES,_BX)=_AX;
+    *(unsigned int far *)MK_FP(_ES,_BX+6)=(unsigned int)node;
 }
 
-/* Resolve a handle: store the node's offset (valid with DS = that bank's
-   HEAP_DESCRIPTOR_SEGMENTS entry) through offset and return the bank. */
+/* Documented exception: the bank is left in AX (_AX&=7) and the function falls off its end.
+   Resolve a handle: store the node's offset through offset and return the bank (the
+   low bits of its shadow record). */
 unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset)
 {
-    if(handle>=0x1000) {
-        _CX=*(unsigned int far *)MK_FP(handle-1,0x0E);
-        asm mov ax,0
-    } else {
-        _AX=handle;
-        _DX=22;
-        asm mul dx
-        _AX+=0x1E0;
-        _BX=_AX;
-        _ES=HEAP_DESCRIPTOR_SEGMENTS[0];
-        asm mov al,es:[bx+13h]
-        _AX&=7;
-        _CX=_AX;
-        _DX=0x50;
-        asm mul dx
-        _BX-=_AX;
-        _AX=_BX;
-        asm xchg cx,ax
-    }
+    if(handle<0x1000) handle=handle*8+0x1007;
+    _ES=DESCRIPTOR_SHADOW_ALIAS;
+    _BX=handle;
+    _BX&=0xFFF8;
+    _CX=*(unsigned int far *)MK_FP(_ES,_BX+6);
+    _AX=*(unsigned int far *)MK_FP(_ES,_BX);
+    _AX&=7;
     *offset=_CX;
 }

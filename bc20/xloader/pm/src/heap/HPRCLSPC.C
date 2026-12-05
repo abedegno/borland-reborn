@@ -74,15 +74,18 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,HeapNode near *f
     }
     /* Protected mode: the handle-ring walk below runs only when field5 has 2
        set (the bit's meaning is not yet recorded); otherwise the call returns
-       1000h.  BCC.EXE's source has no such test.  The then-branch is empty:
-       the walk is the rest of the function, and this shape gives the
-       jne-over-jmp to the final return that BCC.EXE's build has in PM. */
-    if(ACTIVE_HEAP.field5&2) { } else return 0x1000;
+       1000h.  BCC.EXE's source has no such test.  BCC sizes inline asm at 6
+       bytes a statement when it decides whether the jump over the walk is
+       short; the walk is then too long for a short jump, so BCC writes
+       "jne over jmp" and TASM shortens the jmp, leaving a nop.  The empty
+       asm statement after the ring head counts for that size (no bytes). */
+    if(ACTIVE_HEAP.field5&2) {
     _ES=ACTIVE_HEAP.program_segment;
     /* Last walk: every slot of the handle ring, newest first going back
        round, now including the recent ones. */
     asm mov bl,es:[offset DGROUP:HANDLE_RING_NEWEST];
     asm xor bh,bh;
+    asm ;                       /* ring head loaded: no code */
     again:
     asm dec bl;
     asm shl bx,1;
@@ -102,5 +105,6 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,HeapNode near *f
     skip:
     asm cmp bl,es:[offset DGROUP:HANDLE_RING_NEWEST];
     asm jne again;
+    }
     return 0x1000;
 }
