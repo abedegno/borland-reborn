@@ -1,0 +1,2 @@
+# Turbo C 2.01 needs CRLF sources (with LF it silently writes empty objects): keep the bytes
+bc20/cpp/src/** -text
