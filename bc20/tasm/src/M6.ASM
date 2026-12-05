@@ -39,8 +39,8 @@ DGROUP	group	DATA,BSS
 	public	SELECT_DISPATCHER
 	extrn	WRITE_OUT_LINE_NEAR:near
 	extrn	TYPE_SIZE:near
-	extrn	L000B4:near
-	extrn	L000E5:near
+	extrn	SYMBOL_LENGTH:near
+	extrn	SYMBOL_SIZE:near
 	extrn	SYMBOL_MASK:near
 	extrn	SYMBOL_WIDTH:near
 	extrn	MARK_PUBLICDLL:near
@@ -62,8 +62,8 @@ DGROUP	group	DATA,BSS
 	extrn	SYMBOL_NAME:near
 	extrn	SYMBOL_KIND:near
 	extrn	DEBUG_TYPE:near
-	extrn	L004FF:near
-	extrn	L00529:near
+	extrn	DEBUG_TYPE_2:near
+	extrn	DEBUG_TYPE_FAR:near
 	extrn	DEBUG_NEAR_PTR_TYPE:near
 	extrn	DEBUG_FAR_PTR_TYPE:near
 	extrn	DEBUG_NEAR32_PTR_TYPE:near
@@ -82,8 +82,8 @@ DGROUP	group	DATA,BSS
 	extrn	IS_SEGMENT_OR_GROUP:near
 	extrn	SEGMENT_USE32_FLAG:near
 	extrn	IS_SEGMENT:near
-	extrn	L0076E:near
-	extrn	L007A1:near
+	extrn	IS_ADDRESS_SYMBOL:near
+	extrn	IS_DEFINED_BODY:near
 	extrn	HAS_DATA_LIST:near
 	extrn	IS_REGISTER_SYMBOL:near
 	extrn	IS_RECORD:near
@@ -142,10 +142,10 @@ DGROUP	group	DATA,BSS
 	extrn	TOKENIZE_TEXT:near
 	extrn	DEFINE_TEXT_SYMBOL:near
 	extrn	CHECK_REGISTER_NAME:near
-	extrn	L018A8:near
+	extrn	DEFINE_SEGREG_ASSUME:near
 	extrn	SYMBOL_CURRENT_VALUE:near
 	extrn	CHECK_EQUATE_NAME_2:near
-	extrn	L0192E:near
+	extrn	DEFINE_EQUALS_VALUE:near
 	extrn	FRAME_INDEX:near
 	extrn	TOKENS_RESET:near
 	extrn	MAKE_NUMBERED_NAME:near
@@ -243,7 +243,7 @@ DGROUP	group	DATA,BSS
 	extrn	FAR_SET_SOURCE:far
 	extrn	COMPARE_SOURCE_POSITIONS:far
 	extrn	ERRORS_INIT:far
-	extrn	L11E1C:far
+	extrn	REPORT_PASS_ERRORS:far
 	extrn	ERRORS_REWIND:far
 	extrn	REPORT_ERRORS_HERE:far
 	extrn	OBJ_INIT:far
@@ -1449,9 +1449,9 @@ NOTE_PROC_LABEL:	test	byte ptr ds:[38D7h], 10h	;@03EE0
 	or	cx, word ptr ds:[5184h]	;@03F13
 	or	cx, word ptr ds:[5186h]	;@03F17
 	je	@@4	;@03F1B
-	call	L00529	;@03F1D
+	call	DEBUG_TYPE_FAR	;@03F1D
 	jmp	short @@5	;@03F20
-@@4:	call	L004FF	;@03F22
+@@4:	call	DEBUG_TYPE_2	;@03F22
 @@5:	push	bx	;@03F25
 	call	LABEL_LOCATION	;@03F26
 	pop	bx	;@03F29
@@ -3610,7 +3610,7 @@ REGISTERS_INIT:	xor	ax, ax	;@05298
 	mov	es, dx	;@05306
 	push	si	;@05308
 	push	bx	;@05309
-	call	L0192E	;@0530A
+	call	DEFINE_EQUALS_VALUE	;@0530A
 	pop	bx	;@0530D
 	pop	si	;@0530E
 	pop	cx	;@0530F
@@ -5279,7 +5279,7 @@ EVAL_SIZE:	mov	bx, ax	;@0675E
 	push	es	;@06766
 	mov	es, bx	;@06767
 L06769:	push	bx	;@06769
-	call	L000E5	;@0676A
+	call	SYMBOL_SIZE	;@0676A
 	pop	bx	;@0676D
 	pop	es	;@0676E
 	je	@@2	;@0676F
@@ -5296,7 +5296,7 @@ EVAL_LENGTH:	mov	bx, ax	;@06787
 	push	es	;@0678F
 	mov	es, bx	;@06790
 	push	bx	;@06792
-	call	L000B4	;@06793
+	call	SYMBOL_LENGTH	;@06793
 	pop	bx	;@06796
 	pop	es	;@06797
 	je	@@2	;@06798
@@ -5390,7 +5390,7 @@ TERM_LOCATION:	push	es	;@0683F
 	cmp	ax, cx	;@0688C
 	jne	@@4	;@0688E
 	mov	ax, cx	;@06890
-	call	L0076E	;@06892
+	call	IS_ADDRESS_SYMBOL	;@06892
 	jne	@@4	;@06895
 	sub	byte ptr es:[1], 1	;@06897
 @@4:	xor	al, al	;@0689D
@@ -5501,7 +5501,7 @@ L0696C:	push	es	;@0696C
 	jne	@@3	;@069DC
 	and	ax, ax	;@069DE
 	je	@@3	;@069E0
-	call	L0076E	;@069E2
+	call	IS_ADDRESS_SYMBOL	;@069E2
 	jne	@@3	;@069E5
 	sub	byte ptr es:[1], 1	;@069E7
 @@3:	xor	al, al	;@069ED
@@ -5536,7 +5536,7 @@ TERM_NEAR_LABEL:	call	XREF_NOTE_USE	;@069F0
 	jne	@@2	;@06A45
 	and	ax, ax	;@06A47
 	je	@@2	;@06A49
-	call	L0076E	;@06A4B
+	call	IS_ADDRESS_SYMBOL	;@06A4B
 	jne	@@2	;@06A4E
 	sub	byte ptr es:[1], 1	;@06A50
 @@2:	xor	al, al	;@06A56
@@ -6203,7 +6203,7 @@ ASSUME_NOTHING_REG:	push	cx	;@071EB
 	mov	ax, cx	;@071F6
 	call	CHECK_REGISTER_NAME	;@071F8
 	jne	@@1	;@071FB
-	call	L018A8	;@071FD
+	call	DEFINE_SEGREG_ASSUME	;@071FD
 @@1:	pop	ax	;@07200
 	pop	cx	;@07201
 	ret	;@07202
@@ -6595,7 +6595,7 @@ L07590:	push	ax	;@07590
 	call	CHECK_EQUATE_NAME_2	;@075E0
 	pop	ax	;@075E3
 	jne	@@2	;@075E4
-	call	L0192E	;@075E6
+	call	DEFINE_EQUALS_VALUE	;@075E6
 @@2:	xor	al, al	;@075E9
 	ret	;@075EB
 ; NEW_NUMBER_OPERAND: a new operand holding the number DX:AX.
@@ -6618,7 +6618,7 @@ EQUALS_VALUE:	call	EVAL_OPERAND	;@075FE
 	pop	ax	;@0760C
 	jne	@@1	;@0760D
 	call	XREF_DEF_IF_LISTING	;@0760F
-	call	L0192E	;@07612
+	call	DEFINE_EQUALS_VALUE	;@07612
 @@1:	mov	es, word ptr ds:[55D2h]	;@07615
 	call	LIST_EQUATE_IF	;@07619
 	xor	al, al	;@0761C
@@ -6659,7 +6659,7 @@ ASSUME_ITEM_VALUE:	call	EVAL_OPERAND	;@07667
 	call	CHECK_SEGMENT_QUANTITY	;@07676
 	mov	ax, es	;@07679
 	pop	es	;@0767B
-	call	L018A8	;@0767C
+	call	DEFINE_SEGREG_ASSUME	;@0767C
 @@1:	xor	al, al	;@0767F
 	ret	;@07681
 ; END_START_ADDRESS: END's operand, the program's start address.
@@ -11146,7 +11146,7 @@ L0A62F:	mov	al, byte ptr es:[1]	;@0A62F
 	cmp	al, 3	;@0A641
 	jne	SIZE_FROM_TYPE_RET_2	;@0A643
 @@1:	mov	ax, bx	;@0A645
-	call	L0076E	;@0A647
+	call	IS_ADDRESS_SYMBOL	;@0A647
 	je	@@2	;@0A64A
 	test	byte ptr es:[1], 8	;@0A64C
 	je	SIZE_FROM_TYPE_RET_2	;@0A652
@@ -16203,7 +16203,7 @@ IS_DEFINED_NAME:	call	NEXT_TOKEN_RAW	;@0D4CB
 	call	REGISTER_INDEX	;@0D4D4
 	pop	ax	;@0D4D7
 	jae	@@1	;@0D4D8
-	jmp	L007A1	;@0D4DA
+	jmp	IS_DEFINED_BODY	;@0D4DA
 @@1:	xor	al, al	;@0D4DD
 	dec	al	;@0D4DF
 @@2:	ret	;@0D4E1
@@ -17034,7 +17034,7 @@ GLOBAL_ITEM:	call	L0EDD5	;@0DC46
 	cmp	di, word ptr ds:[56CCh]	;@0DC9E
 	jne	@@8	;@0DCA2
 	mov	es, word ptr ds:[56C6h]	;@0DCA4
-	call	L000B4	;@0DCA8
+	call	SYMBOL_LENGTH	;@0DCA8
 	cmp	ax, word ptr ds:[56D2h]	;@0DCAB
 	jne	@@8	;@0DCAF
 	cmp	dx, word ptr ds:[56D4h]	;@0DCB1
@@ -19124,7 +19124,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	cmp	byte ptr ds:[38DDh], 0	;@0F1EF
 	je	@@10	;@0F1F4
 	call	far ptr OBJ_NEXT_PASS	;@0F1F6
-	call	far ptr L11E1C	;@0F1FB
+	call	far ptr REPORT_PASS_ERRORS	;@0F1FB
 	call	near ptr FOR_EACH_UNDEFINED	;@0F200
 	and	byte ptr ds:[38D7h], 0FDh	;@0F203
 	or	byte ptr ds:[38D7h], 4	;@0F208
@@ -19149,7 +19149,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	call	ERROR_REPORT	;@0F24D
 @@12:	call	near ptr FOR_EACH_UNDEFINED	;@0F250
 	call	far ptr OBJ_NEXT_PASS	;@0F253
-	call	far ptr L11E1C	;@0F258
+	call	far ptr REPORT_PASS_ERRORS	;@0F258
 	mov	byte ptr ds:[38D7h], 8	;@0F25D
 	dec	word ptr ds:[38C6h]	;@0F262
 	mov	si, word ptr ds:[58B2h]	;@0F266

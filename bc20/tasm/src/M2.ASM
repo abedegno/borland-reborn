@@ -726,7 +726,7 @@ LIST_FORM_FEED:	mov	cx, 2	;@10041
 	call	LIST_ROOM_FLUSH	;@10044
 	mov	al, 0Ch	;@10047
 	stosb	;@10049
-	call	L106C5	;@1004A
+	call	SET_TITLE_END	;@1004A
 	mov	byte ptr ds:[3997h], 1	;@1004D
 	ret	;@10052
 LIST_TOP_OF_PAGE:	cmp	byte ptr ds:[3997h], 0	;@10053
@@ -1177,11 +1177,11 @@ LIST_FIELDS_LINE:	mov	ax, word ptr ds:[38FCh]	;@10424
 	call	FIELDS_WIDTH_TEXT	;@1043E
 	call	LIST_ROOM	;@10441
 	mov	bx, 38F2h	;@10444
-	call	L10510	;@10447
+	call	FIELD_TEXT_END	;@10447
 	mov	bx, 38FCh	;@1044A
-	call	L10510	;@1044D
+	call	FIELD_TEXT_END	;@1044D
 	mov	bx, 3906h	;@10450
-	call	L10510	;@10453
+	call	FIELD_TEXT_END	;@10453
 	mov	bx, 3910h	;@10456
 	call	PUT_FIELD_PADDED	;@10459
 	mov	bx, 391Ah	;@1045C
@@ -1268,7 +1268,8 @@ PUT_FIELD:	mov	ax, word ptr [bx+2]	;@1047B
 	rep movsb	;@1050A
 	xor	dx, dx	;@1050C
 	jmp	@@8	;@1050E
-L10510:	call	@@2	;@10510
+; FIELD_TEXT_END: the end of a field's text (padded with blanks to its width).
+FIELD_TEXT_END:	call	@@2	;@10510
 	cmp	word ptr [bx+6], 0	;@10513
 	je	@@1	;@10517
 	mov	cx, dx	;@10519
@@ -1462,7 +1463,8 @@ LIST_WRITE_LINE:	push	si	;@10683
 	pop	ds	;@106C0
 	mov	ax, 0A0Dh	;@106C1
 	stosw	;@106C4
-L106C5:	mov	word ptr ds:[3960h], di	;@106C5
+; SET_TITLE_END: the title text's end ([3960h]) := DI.
+SET_TITLE_END:	mov	word ptr ds:[3960h], di	;@106C5
 	ret	;@106C9
 ; LIST_ROOM, LIST_ROOM_FLUSH, LIST_FLUSH: make room for CX bytes in the listing's output buffer,
 ; writing it to the file when full.
@@ -1760,13 +1762,13 @@ LIST_SYMBOLS:	call	FATAL_XREF_WRITE	;@1093E
 	jcxz	@@2	;@1094A
 	mov	word ptr ds:[3992h], cx	;@1094C
 	mov	word ptr ds:[3990h], cx	;@10950
-	call	L10BDA	;@10954
+	call	XREF_WANTED	;@10954
 @@1:	call	@@11	;@10957
 	jcxz	@@2	;@1095A
 	mov	es, word ptr ds:[3990h]	;@1095C
 	mov	word ptr es:[0], cx	;@10960
 	mov	word ptr ds:[3990h], cx	;@10965
-	call	L10BDA	;@10969
+	call	XREF_WANTED	;@10969
 	jmp	@@1	;@1096C
 @@2:	mov	word ptr ds:[38F0h], 3E6h	;@1096E
 @@3:	cmp	word ptr ds:[38F0h], 3FEh	;@10974
@@ -1962,7 +1964,7 @@ SYMTAB_VALUE_LINE:	mov	word ptr ds:[3976h], ax	;@10B6F
 	call	BUFFER_POINTER	;@10B87
 	call	SYMTAB_TYPE_NAME	;@10B8A
 	call	SYMTAB_HEX_VALUE	;@10B8D
-	call	L10CD9	;@10B90
+	call	SYMTAB_FIELD_RECORD	;@10B90
 	call	BUFFER_ADVANCE	;@10B93
 	call	SYMTAB_LINE_OUT	;@10B96
 	retf	;@10B99
@@ -1989,7 +1991,8 @@ SYMTAB_FIELD_LINE:	mov	word ptr ds:[3976h], cx	;@10BAA
 	call	BUFFER_ADVANCE	;@10BD3
 	call	SYMTAB_LINE_OUT	;@10BD6
 	retf	;@10BD9
-L10BDA:	mov	es, cx	;@10BDA
+; XREF_WANTED: whether the symbol's cross-references are listed (by /c and %CREF settings).
+XREF_WANTED:	mov	es, cx	;@10BDA
 	mov	ax, word ptr ds:[5198h]	;@10BDC
 	cmp	word ptr es:[4], 0	;@10BDF
 	je	@@1	;@10BE5
@@ -2032,7 +2035,7 @@ L10BDA:	mov	es, cx	;@10BDA
 	call	COPY_STRING	;@10C4E
 	jmp	short @@6	;@10C51
 @@5:	call	SYMTAB_HEX_VALUE	;@10C53
-@@6:	call	L10CD9	;@10C56
+@@6:	call	SYMTAB_FIELD_RECORD	;@10C56
 	call	BUFFER_ADVANCE	;@10C59
 ; SYMTAB_FINISH_LINE: end a symbol-table line and write it.
 SYMTAB_FINISH_LINE:	mov	es, word ptr ds:[3982h]	;@10C5C
@@ -2087,7 +2090,8 @@ SYMTAB_TYPE_NAME:	mov	al, byte ptr ds:[3996h]	;@10CC7
 	add	si, ax	;@10CD2
 	mov	si, word ptr [si]	;@10CD4
 	jmp	COPY_STRING	;@10CD6
-L10CD9:	mov	al, byte ptr ds:[3996h]	;@10CD9
+; SYMTAB_FIELD_RECORD: a record field's record name in its symbol table line.
+SYMTAB_FIELD_RECORD:	mov	al, byte ptr ds:[3996h]	;@10CD9
 	and	al, 0Fh	;@10CDC
 	cmp	al, 0Ah	;@10CDE
 	je	@@1	;@10CE0
