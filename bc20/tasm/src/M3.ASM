@@ -59,7 +59,7 @@ DGROUP	group	DATA,BSS
 	public	IS_REGISTER_SYMBOL
 	public	IS_RECORD
 	public	IS_RECORD_OR_STRUC
-	public	PURGE_IF_MACRO
+	public	IS_MACRO_WITH_BODY
 	public	L008AD
 	public	L008C4
 	public	CHECK_MACRO_NAME
@@ -2897,8 +2897,8 @@ IS_RECORD_OR_STRUC:	mov	bp, ds	;@00853
 	mov	ax, ds	;@00872
 	mov	ds, bp	;@00874
 	ret	;@00876
-; PURGE_IF_MACRO: the symbol AX's macro body freed, if it is a macro.
-PURGE_IF_MACRO:	mov	bp, ds	;@00877
+; IS_MACRO_WITH_BODY: zero flag when the symbol AX is a macro whose data has its body (+6 bit 0).
+IS_MACRO_WITH_BODY:	mov	bp, ds	;@00877
 	mov	ds, ax	;@00879
 	mov	al, byte ptr ds:[7]	;@0087B
 	and	al, 3Fh	;@0087E

@@ -88,7 +88,7 @@ DGROUP	group	DATA,BSS
 	extrn	IS_REGISTER_SYMBOL:near
 	extrn	IS_RECORD:near
 	extrn	IS_RECORD_OR_STRUC:near
-	extrn	PURGE_IF_MACRO:near
+	extrn	IS_MACRO_WITH_BODY:near
 	extrn	L008AD:near
 	extrn	L008C4:near
 	extrn	CHECK_MACRO_NAME:near
@@ -17059,7 +17059,7 @@ DIR_PURGE:	call	DIRECTIVE_START	;@0DDBE
 	add	si, 2	;@0DDEE
 	mov	es, ax	;@0DDF1
 	push	es	;@0DDF3
-	call	PURGE_IF_MACRO	;@0DDF4
+	call	IS_MACRO_WITH_BODY	;@0DDF4
 	pop	es	;@0DDF7
 	jne	@@6	;@0DDF8
 	call	CHECK_MACRO_NAME	;@0DDFA
@@ -19409,7 +19409,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	jmp	near ptr RECORD_INIT_VALUE+4Dh	;@0F68D
 @@L0F690:	jmp	near ptr RECORD_INIT_VALUE+4Bh	;@0F690
 @@L0F693:	mov	ax, dx	;@0F693
-	call	PURGE_IF_MACRO	;@0F695
+	call	IS_MACRO_WITH_BODY	;@0F695
 	je	@@L0F6EC	;@0F698
 @@L0F69A:	mov	ax, dx	;@0F69A
 	call	IS_RECORD_OR_STRUC	;@0F69C
@@ -19425,7 +19425,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	jmp	word ptr [di+2144h]	;@0F6B5
 	ret	;@0F6B9
 @@L0F6BA:	mov	ax, dx	;@0F6BA
-	call	PURGE_IF_MACRO	;@0F6BC
+	call	IS_MACRO_WITH_BODY	;@0F6BC
 	je	@@L0F6EC	;@0F6BF
 @@L0F6C1:	mov	ax, di	;@0F6C1
 	and	ah, ah	;@0F6C3
@@ -19493,7 +19493,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	call	NEXT_TOKEN_RAW_8	;@0F760
 	pop	cx	;@0F763
 	mov	ax, dx	;@0F764
-	call	PURGE_IF_MACRO	;@0F766
+	call	IS_MACRO_WITH_BODY	;@0F766
 	je	@@L0F6EC	;@0F769
 	mov	es, ax	;@0F76B
 	jmp	@@L0F819	;@0F76D
@@ -19510,7 +19510,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	je	@@L0F773	;@0F789
 	mov	bx, ax	;@0F78B
 	mov	ax, dx	;@0F78D
-	call	PURGE_IF_MACRO	;@0F78F
+	call	IS_MACRO_WITH_BODY	;@0F78F
 	je	@@L0F7AF	;@0F792
 	mov	ax, bx	;@0F794
 	sub	ax, word ptr ds:[572Ch]	;@0F796
