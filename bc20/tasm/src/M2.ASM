@@ -1910,7 +1910,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[3996h]	;@10A45
 	pop	cx	;@10B00
 	pop	ax	;@10B01
 	jcxz	@@13	;@10B02
-	call	L10D45	;@10B04
+	call	COPY_NAME_TO_LINE	;@10B04
 	jmp	short @@13	;@10B07
 @@10:	test	word ptr ds:[398Ah], 1	;@10B09
 	mov	si, 467h	;@10B0F
@@ -1937,7 +1937,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[3996h]	;@10A45
 	call	COPY_STRING	;@10B46
 	pop	cx	;@10B49
 	jcxz	@@13	;@10B4A
-	call	L10D45	;@10B4C
+	call	COPY_NAME_TO_LINE	;@10B4C
 	jmp	short @@13	;@10B4F
 @@12:	pop	si	;@10B51
 	mov	word ptr ds:[3976h], ax	;@10B52
@@ -2093,7 +2093,7 @@ L10CD9:	mov	al, byte ptr ds:[3996h]	;@10CD9
 	je	@@1	;@10CE0
 	ret	;@10CE2
 @@1:	mov	cx, word ptr ds:[3986h]	;@10CE3
-	jmp	short L10D45	;@10CE7
+	jmp	short COPY_NAME_TO_LINE	;@10CE7
 ; SYMTAB_BLANK_NAME: SYMTAB_NAME with no name.
 SYMTAB_BLANK_NAME:	xor	ax, ax	;@10CE9
 ; SYMTAB_NAME: the symbol's name at the start of the line, padded to AX columns.
@@ -2150,7 +2150,8 @@ SYMTAB_NAME:	push	es	;@10CEB
 	pop	ds	;@10D3D
 @@2:	mov	es, word ptr ds:[391Ch]	;@10D3E
 	jmp	BUFFER_SET_LENGTH	;@10D42
-L10D45:	push	bx	;@10D45
+; COPY_NAME_TO_LINE: the name of the symbol CX copied to ES:DI (a listing line).
+COPY_NAME_TO_LINE:	push	bx	;@10D45
 	push	es	;@10D46
 	push	di	;@10D47
 	mov	es, cx	;@10D48
@@ -2171,7 +2172,7 @@ SYMTAB_SEGMENT:	mov	ax, word ptr ds:[3982h]	;@10D5B
 	jcxz	@@2	;@10D62
 	cmp	ax, cx	;@10D64
 	je	@@2	;@10D66
-	call	L10D45	;@10D68
+	call	COPY_NAME_TO_LINE	;@10D68
 @@1:	mov	al, 3Ah	;@10D6B
 	stosb	;@10D6D
 	ret	;@10D6E
