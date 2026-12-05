@@ -118,7 +118,7 @@ DGROUP	group	DATA,BSS
 	extrn	L00DBC:near
 	extrn	L00FC6:near
 	extrn	CHECK_LABEL_NAME:near
-	extrn	L01151:near
+	extrn	DEFINE_EXTRN_LABEL:near
 	extrn	DEFINE_HERE:near
 	extrn	L0125C:near
 	extrn	L01282:near
@@ -16830,7 +16830,7 @@ EXTRN_ITEM:	cmp	word ptr ds:[56CAh], 0	;@0DB65
 	call	CHECK_LABEL_NAME	;@0DB90
 	jne	@@1	;@0DB93
 	call	XREF_DEF_IF_LISTING	;@0DB95
-	call	L01151	;@0DB98
+	call	DEFINE_EXTRN_LABEL	;@0DB98
 	mov	bl, byte ptr ds:[56DCh]	;@0DB9B
 	mov	cx, word ptr ds:[56CCh]	;@0DB9F
 	call	TYPE_SIZE	;@0DBA3

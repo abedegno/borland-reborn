@@ -91,7 +91,7 @@ DGROUP	group	DATA,BSS
 	public	L00E38
 	public	L00FC6
 	public	CHECK_LABEL_NAME
-	public	L01151
+	public	DEFINE_EXTRN_LABEL
 	public	DEFINE_HERE
 	public	L0125C
 	public	L01282
@@ -3679,8 +3679,8 @@ CHECK_LABEL_NAME:	mov	bh, byte ptr es:[7]	;@0109C
 @@2:	mov	bh, 1	;@010BF
 	jmp	CHECK_RESERVED_WORD	;@010C1
 @@3:	jmp	ERROR_SYMBOL_KIND	;@010C4
-; DEFINE_COMM_SYMBOL, DEFINE_EXTERN_SYMBOL: make the symbol ES a communal variable, or an external,
-; of the kind BL and type AX.
+; DEFINE_COMM_SYMBOL, DEFINE_EXTRN_LABEL: make the symbol ES a communal variable, or an EXTRN
+; item's external label, of the kind BL and type AX.
 DEFINE_COMM_SYMBOL:	mov	word ptr es:[18h], cx	;@010C7
 	mov	word ptr es:[1Ah], di	;@010CC
 	mov	word ptr es:[1Ch], ax	;@010D1
@@ -3726,8 +3726,8 @@ DEFINE_COMM_SYMBOL:	mov	word ptr es:[18h], cx	;@010C7
 	mov	cx, es	;@01146
 @@L01148:	cmp	cx, word ptr es:[0Eh]	;@01148
 	je	@@L0113D	;@0114D
-	jmp	short L01151+55h	;@0114F
-L01151:	mov	di, word ptr ds:[5162h]	;@01151
+	jmp	short DEFINE_EXTRN_LABEL+55h	;@0114F
+DEFINE_EXTRN_LABEL:	mov	di, word ptr ds:[5162h]	;@01151
 	mov	cx, di	;@01155
 	mov	word ptr es:[1Ch], ax	;@01157
 	or	bl, 20h	;@0115B
