@@ -702,11 +702,11 @@ L12778:	call	L125D4	;@12778
 	call	L125C6	;@1277B
 	mov	al, 0	;@1277E
 	mov	bx, 3612h	;@12780
-	db	0E8h, 0A1h, 8	; call L13027	;@12783
+	db	0E8h, 0A1h, 8	; call FOR_EACH_OF_KIND_2	;@12783
 	retf	;@12786
 L12787:	mov	al, 0	;@12787
 	mov	bx, 35D5h	;@12789
-	db	0E8h, 98h, 8	; call L13027	;@1278C
+	db	0E8h, 98h, 8	; call FOR_EACH_OF_KIND_2	;@1278C
 	retf	;@1278F
 L12790:	mov	es, ax	;@12790
 	test	byte ptr ds:[38D7h], 2	;@12792
@@ -1337,7 +1337,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	cmp	byte ptr ds:[38DCh], 0	;@12E17
 	jne	@@4	;@12E1C
 	call	WRITE_PASS_SEPARATOR	;@12E1E
-@@4:	db	0E8h, 82h, 5	; call L133A6	;@12E21
+@@4:	db	0E8h, 82h, 5	; call OBJ_WRITE_DEBUG	;@12E21
 	db	0E8h, 4Ch, 3	; call L13173	;@12E24
 	db	0E8h, 44h, 2	; call L1306E	;@12E27
 	mov	al, 15h	;@12E2A
@@ -1545,7 +1545,8 @@ L12FFB:	mov	ax, word ptr es:[6]	;@12FFB
 	pop	cx	;@13025
 ; OBJ_ALLOC_RET: return: a jump island placed after OBJ_ALLOC.
 OBJ_ALLOC_RET:	ret	;@13026
-L13027:	mov	cx, word ptr ds:[4FE8h]	;@13027
+; FOR_EACH_OF_KIND_2: FOR_EACH_OF_KIND again (another copy in this module).
+FOR_EACH_OF_KIND_2:	mov	cx, word ptr ds:[4FE8h]	;@13027
 @@1:	jcxz	@@3	;@1302B
 	mov	es, cx	;@1302D
 	push	word ptr es:[2]	;@1302F
@@ -1867,7 +1868,9 @@ L13375:	push	es	;@13375
 	pop	si	;@133A3
 	pop	es	;@133A4
 	ret	;@133A5
-L133A6:	test	word ptr ds:[38C4h], 4000h	;@133A6
+; OBJ_WRITE_DEBUG: with debug information (/zi), the compile-parameters record and the debug
+; records of every item, in order.
+OBJ_WRITE_DEBUG:	test	word ptr ds:[38C4h], 4000h	;@133A6
 	je	@@1	;@133AC
 	call	WRITE_COMPILE_PARAMS	;@133AE
 @@1:	mov	cx, word ptr ds:[4FE8h]	;@133B1
@@ -1975,13 +1978,15 @@ L134AE:	xor	di, di	;@134AE
 	xor	ch, ch	;@134E4
 	mov	bp, word ptr es:[8]	;@134E6
 	jmp	WRITE_LOCALS	;@134EB
-L134EE:	mov	bx, word ptr es:[0Ch]	;@134EE
+; OBJ_WRITE_LOCALS, OBJ_WRITE_LOCALS_2: object items of kinds 15h and 16h: Turbo Debugger's local
+; symbol records.
+OBJ_WRITE_LOCALS:	mov	bx, word ptr es:[0Ch]	;@134EE
 	mov	dx, word ptr es:[0Eh]	;@134F3
 	mov	ax, word ptr es:[6]	;@134F8
 	mov	cl, byte ptr es:[5]	;@134FC
 	mov	bp, word ptr es:[8]	;@13501
 	jmp	WRITE_LOCALS_2	;@13506
-L13509:	mov	ax, word ptr es:[6]	;@13509
+OBJ_WRITE_LOCALS_2:	mov	ax, word ptr es:[6]	;@13509
 	mov	cl, byte ptr es:[5]	;@1350D
 	mov	bp, word ptr es:[8]	;@13512
 	jmp	WRITE_LOCALS_3	;@13517
