@@ -5104,7 +5104,7 @@ L0203A:	and	dl, dl	;@0203A
 	je	L02064	;@02052
 	cmp	al, 3Eh	;@02054
 	je	L02068	;@02056
-L02058:	stosb	;@02058
+ARG_COPY_LOOP:	stosb	;@02058
 	loop	L0203A	;@02059
 L0205B:	clc	;@0205B
 	ret	;@0205C
@@ -5112,14 +5112,14 @@ L0205D:	stosb	;@0205D
 	dec	cx	;@0205E
 	je	L0205B	;@0205F
 	lodsb	;@02061
-	jmp	L02058	;@02062
+	jmp	ARG_COPY_LOOP	;@02062
 L02064:	inc	dl	;@02064
-; EXPAND_IRP_TO_L02058: go on at L02058: a jump island placed after EXPAND_IRP.
-EXPAND_IRP_TO_L02058:	jmp	L02058	;@02066
+; EXPAND_IRP_TO_ARG_COPY_LOOP: go on at ARG_COPY_LOOP: a jump island placed after EXPAND_IRP.
+EXPAND_IRP_TO_ARG_COPY_LOOP:	jmp	ARG_COPY_LOOP	;@02066
 L02068:	and	dl, dl	;@02068
-	je	L02058	;@0206A
+	je	ARG_COPY_LOOP	;@0206A
 	dec	dl	;@0206C
-L0206E:	jne	L02058	;@0206E
+L0206E:	jne	ARG_COPY_LOOP	;@0206E
 	stosb	;@02070
 	dec	cx	;@02071
 	stc	;@02072

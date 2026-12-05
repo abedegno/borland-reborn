@@ -1810,8 +1810,8 @@ LIST_SYMBOLS:	call	L108B8	;@1093E
 	mov	word ptr ds:[3994h], ax	;@10A3A
 	mov	word ptr ds:[398Eh], ax	;@10A3D
 	jmp	@@14	;@10A40
-; LIST_SYMBOLS_TO_L10C5C: go on at L10C5C: a jump island placed after LIST_SYMBOLS.
-LIST_SYMBOLS_TO_L10C5C:	jmp	L10C5C	;@10A42
+; LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE: go on at SYMTAB_FINISH_LINE: a jump island placed after LIST_SYMBOLS.
+LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:	jmp	SYMTAB_FINISH_LINE	;@10A42
 L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	and	al, 1Fh	;@10A48
 	cmp	al, 6	;@10A4A
@@ -1822,13 +1822,13 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	jne	@@2	;@10A59
 	mov	es, word ptr ds:[3982h]	;@10A5B
 	call	@@9	;@10A5F
-	jmp	L10C5C	;@10A62
+	jmp	SYMTAB_FINISH_LINE	;@10A62
 @@1:	mov	ax, word ptr ds:[3982h]	;@10A65
 	mov	word ptr ds:[3984h], ax	;@10A68
 	mov	bx, 3910h	;@10A6B
 	mov	si, 4C0h	;@10A6E
 	call	PUT_HEADING	;@10A71
-	call	L10C5C	;@10A74
+	call	SYMTAB_FINISH_LINE	;@10A74
 	call	@@3	;@10A77
 @@2:	ret	;@10A7A
 @@3:	mov	cx, word ptr ds:[3992h]	;@10A7B
@@ -1915,7 +1915,7 @@ L10A45:	mov	al, byte ptr ds:[3996h]	;@10A45
 	mov	word ptr ds:[3978h], cx	;@10B55
 	call	SYMTAB_HEX_VALUE	;@10B59
 @@13:	jmp	BUFFER_SET_LENGTH	;@10B5C
-L10B5F:	call	L10C5C	;@10B5F
+L10B5F:	call	SYMTAB_FINISH_LINE	;@10B5F
 	mov	es, word ptr ds:[3982h]	;@10B62
 	mov	si, 82h	;@10B66
 	call	far ptr L0006E	;@10B69
@@ -1935,7 +1935,7 @@ SYMTAB_VALUE_LINE:	mov	word ptr ds:[3976h], ax	;@10B6F
 	call	BUFFER_ADVANCE	;@10B93
 	call	SYMTAB_LINE_OUT	;@10B96
 	retf	;@10B99
-L10B9A:	call	L10C5C	;@10B9A
+L10B9A:	call	SYMTAB_FINISH_LINE	;@10B9A
 	mov	es, word ptr ds:[3982h]	;@10B9D
 	mov	si, 88h	;@10BA1
 	call	far ptr L00072	;@10BA4
@@ -1982,7 +1982,7 @@ L10BDA:	mov	es, cx	;@10BDA
 	cmp	word ptr [si], 0	;@10C16
 	je	@@3	;@10C19
 	call	word ptr [si]	;@10C1B
-	jmp	short L10C5C	;@10C1D
+	jmp	short SYMTAB_FINISH_LINE	;@10C1D
 @@3:	ret	;@10C1F
 @@4:	mov	word ptr ds:[3986h], di	;@10C20
 	mov	es, word ptr ds:[3982h]	;@10C24
@@ -2002,7 +2002,8 @@ L10BDA:	mov	es, cx	;@10BDA
 @@5:	call	SYMTAB_HEX_VALUE	;@10C53
 @@6:	call	L10CD9	;@10C56
 	call	BUFFER_ADVANCE	;@10C59
-L10C5C:	mov	es, word ptr ds:[3982h]	;@10C5C
+; SYMTAB_FINISH_LINE: end a symbol-table line and write it.
+SYMTAB_FINISH_LINE:	mov	es, word ptr ds:[3982h]	;@10C5C
 	call	L10CE9	;@10C60
 L10C63:	test	word ptr ds:[5198h], 800h	;@10C63
 	je	@@4	;@10C69
