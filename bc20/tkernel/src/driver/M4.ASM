@@ -33,6 +33,7 @@ SBB9	ends
 SD33	segment para public 'BSS'
 SD33	ends
 
+	public	L04F70
 	public	L04FBC
 	public	S589_START
 	public	S59F_START
@@ -94,25 +95,25 @@ L04F13:	pushf	;@04F13
 @@24:	popf	;@04F65
 	ret	;@04F66
 	db	9 dup (0)	;@04F67
-	push	dx	;@04F70
+L04F70:	push	dx	;@04F70
 	push	ds	;@04F71
 	push	es	;@04F72
 	xor	ax, ax	;@04F73
 	mov	ds, ax	;@04F75
 	cmp	word ptr ds:[19Eh], seg L00000	;@04F77
-	je	@@25	;@04F7D
+	je	@@1	;@04F7D
 	mov	ax, 1	;@04F7F
-	jmp	@@26	;@04F82
-@@25:	lds	dx, dword ptr cs:L00000	;@04F85
+	jmp	@@2	;@04F82
+@@1:	lds	dx, dword ptr cs:L00000	;@04F85
 	mov	ax, 2567h	;@04F8A
 	int	21h	;@04F8D
-@@26:	mov	ax, S5FD	;@04F8F
+@@2:	mov	ax, S5FD	;@04F8F
 	mov	es, ax	;@04F92
 	cmp	word ptr es:[4Dh], 0	;@04F94
-	jne	@@27	;@04F9A
+	jne	@@3	;@04F9A
 	xor	ax, ax	;@04F9C
-	jmp	@@28	;@04F9E
-@@27:	mov	ax, S589	;@04FA1
+	jmp	@@4	;@04F9E
+@@3:	mov	ax, S589	;@04FA1
 	mov	ds, ax	;@04FA4
 	mov	dx, word ptr ds:[140h]	;@04FA6
 	mov	ah, 45h	;@04FAA
@@ -121,7 +122,7 @@ L04F13:	pushf	;@04F13
 	mov	ah, 45h	;@04FB2
 	int	67h	;@04FB4
 	xor	ax, ax	;@04FB6
-@@28:	pop	es	;@04FB8
+@@4:	pop	es	;@04FB8
 	pop	ds	;@04FB9
 	pop	dx	;@04FBA
 	ret	;@04FBB

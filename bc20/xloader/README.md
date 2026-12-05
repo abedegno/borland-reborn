@@ -83,7 +83,7 @@ The sources are a first draft, thinner than the loaders':
   past the core (the demangler, the heap, the library routines) found through its link map; and
   the start of each stretch an earlier draft left as bytes, less those tlink's source shows as
   data and those shaped like switch tables (tools/gen/tlinkx_raw.json, from
-  [../tools/rawstarts.py](../tools/rawstarts.py)). About 160 raw-byte lines are left. Its main segment is the TLINK core rebuilt for protected mode, close to
+  [../tools/rawstarts.py](../tools/rawstarts.py)). About 150 raw-byte lines are left. Its main segment is the TLINK core rebuilt for protected mode, close to
   [../tlink/](../tlink/)'s source but not the same bytes.
 - **BCCX.OVY:** in 36 modules, because one file is too big for TASM. Its code is the C
   compiler. The image is decoded from the 1,150 of [../bcc/](../bcc/)'s functions that match it

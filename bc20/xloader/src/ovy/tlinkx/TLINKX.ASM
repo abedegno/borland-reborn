@@ -21200,7 +21200,7 @@ L0CF0F:	push	bp	;@0CF0F
 	jne	@@1	;@0CF24
 	jmp	@@3	;@0CF26
 @@1:	push	word ptr [bp-2]	;@0CF29
-	call	L0EDDB	;@0CF2C
+	db	0E8h, 0ACh, 1Eh	; call L0EDDB	;@0CF2C
 	mov	word ptr [bp-4], ax	;@0CF2F
 	mov	bx, word ptr [bp-2]	;@0CF32
 	or	word ptr [bx+0Eh], 8000h	;@0CF35
@@ -21218,7 +21218,7 @@ L0CF0F:	push	bp	;@0CF0F
 	mov	word ptr [bx+12h], dx	;@0CF5B
 	push	word ptr [bp-2]	;@0CF5E
 	push	0	;@0CF61
-	call	L0EAFF	;@0CF63
+	db	0E8h, 99h, 1Bh	; call L0EAFF	;@0CF63
 	les	bx, dword ptr [bp-6]	;@0CF66
 	mov	word ptr es:[bx+4], 0	;@0CF69
 	mov	ax, word ptr ds:[34h]	;@0CF6F
@@ -21327,12 +21327,12 @@ L0D013:	push	bp	;@0D013
 	push	ss	;@0D084
 	lea	ax, [bp-6]	;@0D085
 	push	ax	;@0D088
-	call	L0EBED	;@0D089
+	db	0E8h, 61h, 1Bh	; call L0EBED	;@0D089
 	pop	ds	;@0D08C
 	mov	bx, word ptr [bp-6]	;@0D08D
 	les	bx, dword ptr [bx+12h]	;@0D090
 	push	word ptr es:[bx]	;@0D093
-	call	L0EE47	;@0D096
+	db	0E8h, 0AEh, 1Dh	; call L0EE47	;@0D096
 	push	word ptr [bp-6]	;@0D099
 	call	L0D3D8	;@0D09C
 	jmp	short @@6	;@0D09F
@@ -21658,7 +21658,7 @@ L0D3ED:	push	bp	;@0D3ED
 	push	word ptr [bx+0Ch]	;@0D40B
 	push	0	;@0D40E
 	push	word ptr [bp-2]	;@0D410
-	call	_RH_HEAP_DISPATCH	;@0D413
+	db	0E8h, 43h, 16h	; call _RH_HEAP_DISPATCH	;@0D413
 	add	sp, 6	;@0D416
 	mov	word ptr [bp-6], ax	;@0D419
 	or	ax, ax	;@0D41C
@@ -21682,7 +21682,7 @@ L0D3ED:	push	bp	;@0D3ED
 	push	word ptr [bp-6]	;@0D44F
 	push	2	;@0D452
 	push	word ptr [bp-2]	;@0D454
-	call	_RH_HEAP_DISPATCH	;@0D457
+	db	0E8h, 0FFh, 15h	; call _RH_HEAP_DISPATCH	;@0D457
 	add	sp, 0Ah	;@0D45A
 	jmp	short @@5	;@0D45D
 @@3:	dec	word ptr [bp-2]	;@0D45F
@@ -21711,7 +21711,7 @@ L0D3ED:	push	bp	;@0D3ED
 	or	word ptr [bx+0Eh], 80h	;@0D4A3
 	push	word ptr [bp-6]	;@0D4A8
 	push	2	;@0D4AB
-	call	L0EAFF	;@0D4AD
+	db	0E8h, 4Fh, 16h	; call L0EAFF	;@0D4AD
 	mov	ds, word ptr cs:L0F78F	;@0D4B0
 	mov	ds, word ptr ds:[396h]	;@0D4B5
 	xor	ax, ax	;@0D4B9
@@ -21741,7 +21741,7 @@ RH_TRY_FLAG40:	push	bp	;@0D4C4
 	push	word ptr [bx+0Ch]	;@0D4FD
 	push	0	;@0D500
 	push	4	;@0D502
-	call	_RH_HEAP_DISPATCH	;@0D504
+	db	0E8h, 52h, 15h	; call _RH_HEAP_DISPATCH	;@0D504
 	add	sp, 6	;@0D507
 	mov	word ptr [bp-2], ax	;@0D50A
 	or	ax, ax	;@0D50D
@@ -21759,7 +21759,7 @@ RH_TRY_FLAG40:	push	bp	;@0D4C4
 	mov	byte ptr [bx+17h], al	;@0D532
 	push	word ptr [bp-2]	;@0D535
 	push	2	;@0D538
-	call	L0EAFF	;@0D53A
+	db	0E8h, 0C2h, 15h	; call L0EAFF	;@0D53A
 	mov	ds, word ptr cs:L0F78F	;@0D53D
 	mov	ds, word ptr ds:[396h]	;@0D542
 	push	word ptr [bp+4]	;@0D546
@@ -21772,7 +21772,7 @@ RH_TRY_FLAG40:	push	bp	;@0D4C4
 @@3:	mov	bx, word ptr [bp+4]	;@0D559
 	les	bx, dword ptr [bx+12h]	;@0D55C
 	push	word ptr es:[bx]	;@0D55F
-	call	L0EE47	;@0D562
+	db	0E8h, 0E2h, 18h	; call L0EE47	;@0D562
 	mov	bx, word ptr [bp+4]	;@0D565
 	test	word ptr [bx+0Eh], 4000h	;@0D568
 	je	@@4	;@0D56D
@@ -22091,7 +22091,7 @@ L0D8D7:	push	bp	;@0D8D7
 	sub	sp, 6	;@0D8DA
 	mov	word ptr [bp-2], 0	;@0D8DD
 	push	word ptr [bp+4]	;@0D8E2
-	call	L0ECC1	;@0D8E5
+	db	0E8h, 0D9h, 13h	; call L0ECC1	;@0D8E5
 	mov	word ptr [bp-4], dx	;@0D8E8
 	mov	word ptr [bp-6], ax	;@0D8EB
 	test	byte ptr ds:[9], 4	;@0D8EE
@@ -22197,7 +22197,7 @@ L0DA01:	push	bp	;@0DA01
 	mov	bp, sp	;@0DA02
 	sub	sp, 0Ah	;@0DA04
 	push	word ptr [bp+4]	;@0DA07
-	call	L0ECC1	;@0DA0A
+	db	0E8h, 0B4h, 12h	; call L0ECC1	;@0DA0A
 	mov	word ptr [bp-2], dx	;@0DA0D
 	mov	word ptr [bp-4], ax	;@0DA10
 	mov	bx, word ptr [bp+6]	;@0DA13
@@ -22244,7 +22244,7 @@ L0DA01:	push	bp	;@0DA01
 	mov	ax, word ptr [bp+4]	;@0DA8E
 	mov	word ptr [bx+0Ch], ax	;@0DA91
 	push	word ptr [bp+6]	;@0DA94
-	call	L0ED01	;@0DA97
+	db	0E8h, 67h, 12h	; call L0ED01	;@0DA97
 	leave	;@0DA9A
 	ret	4	;@0DA9B
 SWAP_WITH_FREE_NODE:	push	bp	;@0DA9E
@@ -22271,7 +22271,7 @@ L0DAD4:	push	bp	;@0DAD4
 	mov	bp, sp	;@0DAD5
 	sub	sp, 14h	;@0DAD7
 	push	word ptr [bp+4]	;@0DADA
-	call	L0ECC1	;@0DADD
+	db	0E8h, 0E1h, 11h	; call L0ECC1	;@0DADD
 	mov	word ptr [bp-2], dx	;@0DAE0
 	mov	word ptr [bp-4], ax	;@0DAE3
 	mov	bx, word ptr [bp+6]	;@0DAE6
@@ -22582,7 +22582,7 @@ L0DAD4:	push	bp	;@0DAD4
 	push	word ptr [bp+6]	;@0DE4E
 	call	L0D220	;@0DE51
 	push	word ptr [bp+6]	;@0DE54
-	call	L0ED01	;@0DE57
+	db	0E8h, 0A7h, 0Eh	; call L0ED01	;@0DE57
 	mov	ax, word ptr [bp+6]	;@0DE5A
 @@30:	leave	;@0DE5D
 	ret	4	;@0DE5E
@@ -22957,7 +22957,7 @@ SHRINK_HEAP_TO:	push	bp	;@0E1ED
 	mov	word ptr [bx+12h], dx	;@0E27D
 	push	word ptr [bp-2]	;@0E280
 	push	1	;@0E283
-	call	L0EAFF	;@0E285
+	db	0E8h, 77h, 8	; call L0EAFF	;@0E285
 	xor	ax, ax	;@0E288
 	jmp	short @@5	;@0E28A
 @@4:	mov	ax, 1A7h	;@0E28C
@@ -22996,7 +22996,7 @@ SHRINK_HEAP_TO:	push	bp	;@0E1ED
 	mov	word ptr [bx+12h], dx	;@0E2E7
 	push	word ptr [bp-2]	;@0E2EA
 	push	1	;@0E2ED
-	call	L0EAFF	;@0E2EF
+	db	0E8h, 0Dh, 8	; call L0EAFF	;@0E2EF
 	mov	bx, word ptr [bp-2]	;@0E2F2
 	or	word ptr [bx+0Eh], 4000h	;@0E2F5
 	mov	dx, word ptr [bp-4]	;@0E2FA
@@ -23027,7 +23027,7 @@ SHRINK_HEAP_TO:	push	bp	;@0E1ED
 	push	ss	;@0E33E
 	lea	ax, [bp-2]	;@0E33F
 	push	ax	;@0E342
-	call	L0EBED	;@0E343
+	db	0E8h, 0A7h, 8	; call L0EBED	;@0E343
 	mov	word ptr [bp-4], ax	;@0E346
 	cmp	word ptr [bp-4], 5	;@0E349
 	jge	@@11	;@0E34D
@@ -23036,7 +23036,7 @@ SHRINK_HEAP_TO:	push	bp	;@0E1ED
 	mov	ds, word ptr [bx+396h]	;@0E354
 	les	bx, dword ptr [bp+6]	;@0E358
 	push	word ptr es:[bx]	;@0E35B
-	call	L0EE47	;@0E35E
+	db	0E8h, 0E6h, 0Ah	; call L0EE47	;@0E35E
 	mov	bx, word ptr [bp-2]	;@0E361
 	test	word ptr [bx+0Eh], 4000h	;@0E364
 	je	@@9	;@0E369
@@ -23087,7 +23087,7 @@ FREE_TAG_NODES:	push	bp	;@0E39B
 	jne	@@11	;@0E3E8
 	les	bx, dword ptr [bx+12h]	;@0E3EA
 	push	word ptr es:[bx]	;@0E3ED
-	call	L0EE47	;@0E3F0
+	db	0E8h, 54h, 0Ah	; call L0EE47	;@0E3F0
 	mov	bx, word ptr [bp-6]	;@0E3F3
 	test	word ptr [bx+0Eh], 4000h	;@0E3F6
 	je	@@7	;@0E3FB
@@ -23138,7 +23138,7 @@ FREE_TAG_NODES:	push	bp	;@0E39B
 	push	ss	;@0E477
 	lea	ax, [bp-2]	;@0E478
 	push	ax	;@0E47B
-	call	L0EBED	;@0E47C
+	db	0E8h, 6Eh, 7	; call L0EBED	;@0E47C
 	mov	word ptr [bp-4], ax	;@0E47F
 	cmp	word ptr [bp-4], 5	;@0E482
 	jge	@@16	;@0E486
@@ -23148,7 +23148,7 @@ FREE_TAG_NODES:	push	bp	;@0E39B
 	mov	ds, word ptr [bx+396h]	;@0E493
 	push	word ptr [bp+8]	;@0E497
 	push	word ptr [bp+6]	;@0E49A
-	call	L0FA00	;@0E49D
+	db	0E8h, 60h, 15h	; call L0FA00	;@0E49D
 	mov	bx, word ptr [bp-2]	;@0E4A0
 	mov	byte ptr [bx+16h], al	;@0E4A3
 	or	al, al	;@0E4A6
@@ -23171,7 +23171,7 @@ FREE_TAG_NODES:	push	bp	;@0E39B
 	push	ss	;@0E4CE
 	lea	ax, [bp-2]	;@0E4CF
 	push	ax	;@0E4D2
-	call	L0EBED	;@0E4D3
+	db	0E8h, 17h, 7	; call L0EBED	;@0E4D3
 	mov	word ptr [bp-4], ax	;@0E4D6
 	cmp	word ptr [bp-4], 0	;@0E4D9
 	jne	@@18	;@0E4DD
@@ -23204,7 +23204,7 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	push	ss	;@0E521
 	lea	ax, [bp-2]	;@0E522
 	push	ax	;@0E525
-	call	L0EBED	;@0E526
+	db	0E8h, 0C4h, 6	; call L0EBED	;@0E526
 	mov	word ptr [bp-4], ax	;@0E529
 	mov	word ptr [bp-6], 1000h	;@0E52C
 	cmp	word ptr [bp-4], 0	;@0E531
@@ -23242,7 +23242,7 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	push	ss	;@0E582
 	lea	ax, [bp-2]	;@0E583
 	push	ax	;@0E586
-	call	L0EBED	;@0E587
+	db	0E8h, 63h, 6	; call L0EBED	;@0E587
 	mov	word ptr [bp-4], ax	;@0E58A
 	mov	bx, word ptr [bp-4]	;@0E58D
 	shl	bx, 1	;@0E590
@@ -23307,11 +23307,11 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	and	word ptr [bx+0Eh], 0FE7Fh	;@0E63A
 	push	word ptr [bp-2]	;@0E63F
 	push	4	;@0E642
-	call	L0EAFF	;@0E644
+	db	0E8h, 0B8h, 4	; call L0EAFF	;@0E644
 	jmp	short @@8	;@0E647
 @@7:	push	word ptr [bp-2]	;@0E649
 	push	1	;@0E64C
-	call	L0EAFF	;@0E64E
+	db	0E8h, 0AEh, 4	; call L0EAFF	;@0E64E
 @@8:	mov	ax, word ptr [bp-2]	;@0E651
 	leave	;@0E654
 	ret	0Ch	;@0E655
@@ -23350,7 +23350,7 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	push	ss	;@0E6C0
 	lea	ax, [bp-2]	;@0E6C1
 	push	ax	;@0E6C4
-	call	L0EBED	;@0E6C5
+	db	0E8h, 25h, 5	; call L0EBED	;@0E6C5
 	mov	word ptr [bp-6], ax	;@0E6C8
 	cmp	word ptr [bp-6], 5	;@0E6CB
 	jl	@@12	;@0E6CF
@@ -23373,7 +23373,7 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	je	@@16	;@0E702
 	les	bx, dword ptr [bp+8]	;@0E704
 	push	word ptr es:[bx]	;@0E707
-	call	L0EE47	;@0E70A
+	db	0E8h, 3Ah, 7	; call L0EE47	;@0E70A
 	mov	bx, word ptr [bp-2]	;@0E70D
 	test	word ptr [bx+0Eh], 4000h	;@0E710
 	je	@@14	;@0E715
@@ -23439,13 +23439,13 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	push	word ptr [bp+8]	;@0E7C6
 	les	bx, dword ptr [bp+8]	;@0E7C9
 	push	word ptr es:[bx]	;@0E7CC
-	call	L0F9E5	;@0E7CF
+	db	0E8h, 13h, 12h	; call L0F9E5	;@0E7CF
 	mov	ds, word ptr cs:L0F78F	;@0E7D2
 	mov	ds, word ptr ds:[396h]	;@0E7D7
 @@23:	test	word ptr [bp+0Eh], 1000h	;@0E7DB
 	je	@@29	;@0E7E0
 	push	word ptr [bp+6]	;@0E7E2
-	call	L0ECC1	;@0E7E5
+	db	0E8h, 0D9h, 4	; call L0ECC1	;@0E7E5
 	mov	bx, word ptr [bp-2]	;@0E7E8
 	sub	ax, word ptr [bx+4]	;@0E7EB
 	sbb	dx, word ptr [bx+6]	;@0E7EE
@@ -23485,7 +23485,7 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	mov	ax, word ptr [bp+6]	;@0E854
 	mov	word ptr [bx+0Ch], ax	;@0E857
 	push	word ptr [bp-2]	;@0E85A
-	call	L0ED01	;@0E85D
+	db	0E8h, 0A1h, 4	; call L0ED01	;@0E85D
 @@29:	mov	bx, word ptr [bp-2]	;@0E860
 	mov	ax, word ptr [bx+0Eh]	;@0E863
 	xor	word ptr [bp+0Eh], ax	;@0E866
@@ -23527,12 +23527,41 @@ RH_HANDLE_TRY_FLAG20:	push	bp	;@0E50F
 	pop	ds	;@0E8B7
 	pop	bp	;@0E8B8
 	retf	;@0E8B9
-	db	55h, 8Bh, 0ECh, 56h, 1Eh, 0B8h, 0A7h, 1, 8Eh, 0D8h, 0FCh, 8Dh	;@0E8BA
-	db	16h, 0C6h, 3, 8Dh, 36h, 0A6h, 3, 0ADh, 3Dh, 0FFh, 0FFh, 74h, 9
-	db	0B9h, 10h, 0, 0D1h, 0C8h, 73h, 0Ah, 0E2h, 0FAh, 3Bh, 0F2h, 72h
-	db	0EDh, 0B0h, 0, 0EBh, 1Ah, 0Dh, 0, 80h, 8Bh, 0D9h, 49h, 0D3h, 0C8h
-	db	89h, 44h, 0FEh, 81h, 0EEh, 0A8h, 3, 0B1h, 3, 0D3h, 0E6h, 8Bh, 0C6h
-	db	5, 10h, 0, 2Bh, 0C3h, 1Fh, 5Eh, 5Dh, 0CBh
+	push	bp	;@0E8BA
+	mov	bp, sp	;@0E8BB
+	push	si	;@0E8BD
+	push	ds	;@0E8BE
+	mov	ax, 1A7h	;@0E8BF
+	mov	ds, ax	;@0E8C2
+	cld	;@0E8C4
+	db	8Dh, 16h, 0C6h, 3	; lea dx, ds:[3C6h]	;@0E8C5
+	db	8Dh, 36h, 0A6h, 3	; lea si, ds:[3A6h]	;@0E8C9
+@@33:	lodsw	;@0E8CD
+	cmp	ax, 0FFFFh	;@0E8CE
+	je	@@35	;@0E8D1
+	mov	cx, 10h	;@0E8D3
+@@34:	ror	ax, 1	;@0E8D6
+	jae	@@36	;@0E8D8
+	loop	@@34	;@0E8DA
+@@35:	cmp	si, dx	;@0E8DC
+	jb	@@33	;@0E8DE
+	mov	al, 0	;@0E8E0
+	jmp	short @@37	;@0E8E2
+@@36:	or	ax, 8000h	;@0E8E4
+	mov	bx, cx	;@0E8E7
+	dec	cx	;@0E8E9
+	ror	ax, cl	;@0E8EA
+	mov	word ptr [si-2], ax	;@0E8EC
+	sub	si, 3A8h	;@0E8EF
+	mov	cl, 3	;@0E8F3
+	shl	si, cl	;@0E8F5
+	mov	ax, si	;@0E8F7
+	add	ax, 10h	;@0E8F9
+	sub	ax, bx	;@0E8FC
+@@37:	pop	ds	;@0E8FE
+	pop	si	;@0E8FF
+	pop	bp	;@0E900
+	retf	;@0E901
 FREE_OWNER_TAG:	push	bp	;@0E902
 	mov	bp, sp	;@0E903
 	push	ds	;@0E905
