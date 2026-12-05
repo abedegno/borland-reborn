@@ -2623,7 +2623,7 @@ L00608:	xor	di, di	;@00608
 	pop	si	;@0063F
 	ret	;@00640
 ; NOTE_UNDEFINED_REF, NOTE_UNDEFINED_REF_2, NOTE_UNDEFINED_REF_3: an undefined symbol's reference
-; flags (+10h) given 0Ah, 6 or 1, for the error reported at the end.
+; flags (+10h) given 0Ah, 6 or 1 (how it was used), if it is still undefined.
 NOTE_UNDEFINED_REF:	test	byte ptr es:[7], 3Fh	;@00641
 	jne	@@1	;@00647
 	or	byte ptr es:[10h], 0Ah	;@00649
