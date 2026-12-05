@@ -470,22 +470,46 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	cmp	dl, 0	;@04C13
 	je	@@1	;@04C16
 	call	SWITCH_STACK	;@04C18
-@@1:	db	66h, 0A1h, 44h, 1	; mov eax, dword ptr ds:[144h]	;@04C1B
-	db	66h, 89h, 46h, 0	; mov dword ptr [bp], eax	;@04C1F
-	db	66h, 33h, 0DBh	; xor ebx, ebx	;@04C23
+@@1:	.386p	;@04C1B
+	mov	eax, dword ptr ds:[144h]
+	.286p
+	.386p
+	mov	dword ptr [bp], eax	;@04C1F
+	.286p
+	.386p
+	xor	ebx, ebx	;@04C23
+	.286p
 	mov	bx, S50A	;@04C26
-	db	66h, 0C1h, 0E3h, 4	; shl ebx, 4	;@04C29
-	db	66h, 33h, 0C0h	; xor eax, eax	;@04C2D
+	.386p
+	shl	ebx, 4	;@04C29
+	.286p
+	.386p
+	xor	eax, eax	;@04C2D
+	.286p
 	mov	ax, 40Ah	;@04C30
-	db	66h, 3, 0D8h	; add ebx, eax	;@04C33
-	db	66h, 89h, 5Eh, 4	; mov dword ptr [bp+4], ebx	;@04C36
-	db	66h, 33h, 0DBh	; xor ebx, ebx	;@04C3A
+	.386p
+	add	ebx, eax	;@04C33
+	.286p
+	.386p
+	mov	dword ptr [bp+4], ebx	;@04C36
+	.286p
+	.386p
+	xor	ebx, ebx	;@04C3A
+	.286p
 	mov	bx, S50A	;@04C3D
-	db	66h, 0C1h, 0E3h, 4	; shl ebx, 4	;@04C40
-	db	66h, 33h, 0C0h	; xor eax, eax	;@04C44
+	.386p
+	shl	ebx, 4	;@04C40
+	.286p
+	.386p
+	xor	eax, eax	;@04C44
+	.286p
 	mov	ax, 410h	;@04C47
-	db	66h, 3, 0D8h	; add ebx, eax	;@04C4A
-	db	66h, 89h, 5Eh, 8	; mov dword ptr [bp+8], ebx	;@04C4D
+	.386p
+	add	ebx, eax	;@04C4A
+	.286p
+	.386p
+	mov	dword ptr [bp+8], ebx	;@04C4D
+	.286p
 	mov	word ptr [bp+0Ch], 0	;@04C51
 	mov	ax, word ptr es:[183h]	;@04C56
 	cmp	ax, 0	;@04C5A
@@ -504,13 +528,21 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	mov	word ptr [bp+12h], ax	;@04C7C
 	mov	ax, 20h	;@04C7F
 	mov	word ptr [bp+14h], ax	;@04C82
-	db	66h, 33h, 0F6h	; xor esi, esi	;@04C85
+	.386p
+	xor	esi, esi	;@04C85
+	.286p
 	push	bp	;@04C88
-	db	66h, 33h, 0EDh	; xor ebp, ebp	;@04C89
+	.386p
+	xor	ebp, ebp	;@04C89
+	.286p
 	pop	bp	;@04C8C
 	mov	si, ss	;@04C8D
-	db	66h, 0C1h, 0E6h, 4	; shl esi, 4	;@04C8F
-	db	66h, 3, 0F5h	; add esi, ebp	;@04C93
+	.386p
+	shl	esi, 4	;@04C8F
+	.286p
+	.386p
+	add	esi, ebp	;@04C93
+	.286p
 	mov	ax, 0DE0Ch	;@04C96
 	int	67h	;@04C99
 
@@ -1247,10 +1279,10 @@ MACHINE_INIT:	push	ax	;@054E8
 	iret	;@05570
 @@2:	test	word ptr cs:MACHINE_DATA+35, 2	;@05571
 	je	@@3	;@05578
-	call	SAVE_IRQ_MASKS	;@0557A
+	db	0E8h, 0CCh, 2	; call SAVE_IRQ_MASKS	;@0557A
 @@3:	test	word ptr cs:MACHINE_DATA+35, 4	;@0557D
 	je	@@4	;@05584
-	call	MASK_ALL_IRQS	;@05586
+	db	0E8h, 0DCh, 2	; call MASK_ALL_IRQS	;@05586
 @@4:	mov	al, byte ptr cs:MACHINE_DATA+34	;@05589
 	cmp	al, 4	;@0558D
 	jne	@@5	;@0558F
@@ -1258,19 +1290,19 @@ MACHINE_INIT:	push	ax	;@054E8
 	jmp	@@11	;@05594
 @@5:	cmp	al, 1	;@05597
 	jne	@@6	;@05599
-	jmp	SHUTDOWN_RESET_3	;@0559B
+	db	0E9h, 8Dh, 1	; jmp SHUTDOWN_RESET_3	;@0559B
 	jmp	@@11	;@0559E
 @@6:	cmp	al, 2	;@055A1
 	jne	@@7	;@055A3
-	jmp	SHUTDOWN_RESET_2	;@055A5
+	db	0E9h, 27h, 1	; jmp SHUTDOWN_RESET_2	;@055A5
 	jmp	@@11	;@055A8
 @@7:	cmp	al, 3	;@055AB
 	jne	@@8	;@055AD
-	jmp	SHUTDOWN_RESET_4	;@055AF
+	db	0E9h, 0B6h, 1	; jmp SHUTDOWN_RESET_4	;@055AF
 	jmp	@@11	;@055B2
 @@8:	cmp	al, 5	;@055B5
 	jne	@@9	;@055B7
-	jmp	CMOS_SHUTDOWN	;@055B9
+	db	0E9h, 0EAh, 1	; jmp CMOS_SHUTDOWN	;@055B9
 	jmp	@@11	;@055BC
 @@9:	cmp	al, 7	;@055BF
 	jne	@@10	;@055C1
@@ -1296,16 +1328,16 @@ MACHINE_INIT:	push	ax	;@054E8
 	jmp	short @@13	;@055FB
 @@13:	jmp	short @@14	;@055FD
 @@14:	jmp	short @@15	;@055FF
-@@15:	db	66h, 0Fh, 20h, 0C0h	; mov eax, cr0	;@05601
+@@15:	db	66h, 0Fh, 20h, 0C0h	; .386p  mov eax, cr0  .286p	;@05601
 	and	al, 0F6h	;@05605
-	db	66h, 0Fh, 22h, 0C0h	; mov cr0, eax	;@05607
+	db	66h, 0Fh, 22h, 0C0h	; .386p  mov cr0, eax  .286p	;@05607
 	nosmart
 	jmp	far ptr LOAD_GDT	;@0560B
 	smart
 
 ; LOAD_GDT: the GDT loaded and the stack switched.
 LOAD_GDT:	nop	;@05610
-	db	66h, 2Eh, 0Fh, 1, 1Eh, 16h, 4	; lidt fword ptr cs:MACHINE_DATA+12	;@05611
+	db	66h, 2Eh, 0Fh, 1, 1Eh, 16h, 4	; .386p  lidt fword ptr cs:MACHINE_DATA+12  .286p	;@05611
 	db	0B8h	;@05618
 	dw	seg S8EF_START
 	mov	ss, ax	;@0561B
@@ -1321,8 +1353,12 @@ LOAD_GDT:	nop	;@05610
 ; and the BIOS's return.
 SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	mov	ds, ax	;@0562F
-	db	66h, 0FFh, 36h, 30h, 0	; push dword ptr ds:[30h]	;@05631
-	db	66h, 0FFh, 36h, 34h, 0	; push dword ptr ds:[34h]	;@05636
+	.386p
+	push	dword ptr ds:[30h]	;@05631
+	.286p
+	.386p
+	push	dword ptr ds:[34h]	;@05636
+	.286p
 	mov	word ptr ds:[30h], 0FFFFh	;@0563B
 	mov	word ptr ds:[32h], 0	;@05641
 	mov	word ptr ds:[34h], 9200h	;@05647
@@ -1330,7 +1366,9 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	mov	ax, 30h	;@05653
 	mov	ds, ax	;@05656
 	mov	ax, sp	;@05658
-	db	66h, 33h, 0E4h	; xor esp, esp	;@0565A
+	.386p
+	xor	esp, esp	;@0565A
+	.286p
 	mov	sp, ax	;@0565D
 	push	0	;@0565F
 	push	0	;@05661
@@ -1350,9 +1388,13 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	push	5EFh	;@05681
 	clts	;@05684
 	mov	ax, 0DE0Ch	;@05686
-	db	66h, 26h, 0FFh, 1Eh, 49h, 0	; call word ptr es:[49h]	;@05689
-	db	66h, 8Fh, 6, 34h, 0	; pop dword ptr ds:[34h]	;@0568F
-	db	66h, 8Fh, 6, 30h, 0	; pop dword ptr ds:[30h]	;@05694
+	db	66h, 26h, 0FFh, 1Eh, 49h, 0	; .386p  call word ptr es:[49h]  .286p	;@05689
+	.386p
+	pop	dword ptr ds:[34h]	;@0568F
+	.286p
+	.386p
+	pop	dword ptr ds:[30h]	;@05694
+	.286p
 	db	0B8h	;@05699
 	dw	seg S5FD_START
 	mov	ds, ax	;@0569C
@@ -1591,18 +1633,36 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	int	67h	;@0B758
 	mov	word ptr ds:[154h], bx	;@0B75A
 	mov	word ptr ds:[156h], cx	;@0B75E
-	db	66h, 0A1h, 44h, 1	; mov eax, dword ptr ds:[144h]	;@0B762
-	db	66h, 2Eh, 0A3h, 99h, 17h	; mov dword ptr cs:VCPI_DATA, eax	;@0B766
+	.386p
+	mov	eax, dword ptr ds:[144h]	;@0B762
+	.286p
+	.386p
+	mov	dword ptr cs:VCPI_DATA, eax	;@0B766
+	.286p
 	pop	ds	;@0B76B
 	mov	bx, seg SHL_32_C	;@0B76C
-	db	66h, 0C1h, 0E3h, 4	; shl ebx, 4	;@0B76F
-	db	66h, 81h, 0C3h, 0Ah, 4, 0, 0	; add ebx, 40Ah	;@0B773
-	db	66h, 2Eh, 89h, 1Eh, 9Dh, 17h	; mov dword ptr cs:VCPI_DATA+4, ebx	;@0B77A
-	db	66h, 33h, 0DBh	; xor ebx, ebx	;@0B780
+	.386p
+	shl	ebx, 4	;@0B76F
+	.286p
+	.386p
+	add	ebx, 40Ah	;@0B773
+	.286p
+	.386p
+	mov	dword ptr cs:VCPI_DATA+4, ebx	;@0B77A
+	.286p
+	.386p
+	xor	ebx, ebx	;@0B780
+	.286p
 	mov	bx, seg SHL_32_C	;@0B783
-	db	66h, 0C1h, 0E3h, 4	; shl ebx, 4	;@0B786
-	db	66h, 81h, 0C3h, 10h, 4, 0, 0	; add ebx, 410h	;@0B78A
-	db	66h, 2Eh, 89h, 1Eh, 0A1h, 17h	; mov dword ptr cs:VCPI_DATA+8, ebx	;@0B791
+	.386p
+	shl	ebx, 4	;@0B786
+	.286p
+	.386p
+	add	ebx, 410h	;@0B78A
+	.286p
+	.386p
+	mov	dword ptr cs:VCPI_DATA+8, ebx	;@0B791
+	.286p
 	mov	word ptr cs:VCPI_DATA+12, 0	;@0B797
 	mov	word ptr cs:VCPI_DATA+14, 140h	;@0B79E
 	mov	ax, seg S589_START	;@0B7A5
@@ -1612,10 +1672,16 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	mov	word ptr cs:VCPI_DATA+18, 0	;@0B7B1
 	mov	ax, 20h	;@0B7B8
 	mov	word ptr cs:VCPI_DATA+20, ax	;@0B7BB
-	db	66h, 33h, 0F6h	; xor esi, esi	;@0B7BF
+	.386p
+	xor	esi, esi	;@0B7BF
+	.286p
 	mov	si, cs	;@0B7C2
-	db	66h, 0C1h, 0E6h, 4	; shl esi, 4	;@0B7C4
-	db	66h, 81h, 0C6h, 99h, 17h, 0, 0	; add esi, 1799h	;@0B7C8
+	.386p
+	shl	esi, 4	;@0B7C4
+	.286p
+	.386p
+	add	esi, 1799h	;@0B7C8
+	.286p
 	mov	ax, 0DE0Ch	;@0B7CF
 	int	67h	;@0B7D2
 	inc	bp	;@0B7D4
@@ -1648,8 +1714,12 @@ VCPI_INIT:	push	si	;@0B7DD
 	mov	ah, 45h	;@0B7FC
 	int	67h	;@0B7FE
 	xchg	dx, cx	;@0B800
-	db	66h, 81h, 0C2h, 0, 10h, 0, 0	; add edx, 1000h	;@0B802
-	db	66h, 0C1h, 0EAh, 16h	; shr edx, 16h	;@0B809
+	.386p
+	add	edx, 1000h	;@0B802
+	.286p
+	.386p
+	shr	edx, 16h	;@0B809
+	.286p
 	inc	dx	;@0B80D
 	inc	dx	;@0B80E
 	cmp	dx, 4	;@0B80F
@@ -1700,17 +1770,21 @@ VCPI_INIT:	push	si	;@0B7DD
 	int	67h	;@0B87E
 	mov	es, bx	;@0B880
 	xor	di, di	;@0B882
-	db	66h, 33h, 0C0h	; xor eax, eax	;@0B884
+	.386p
+	xor	eax, eax	;@0B884
+	.286p
 	mov	cx, 400h	;@0B887
 	cld	;@0B88A
-	db	66h, 0F3h, 0ABh	; rep stosd	;@0B88B
+	db	66h, 0F3h, 0ABh	; rep stosd dword ptr es:[di], eax	;@0B88B
 	mov	cx, es	;@0B88E
 	mov	cl, ch	;@0B890
 	xor	ch, ch	;@0B892
 	mov	ax, 0DE06h	;@0B894
 	int	67h	;@0B897
 	and	dx, 0F000h	;@0B899
-	db	66h, 89h, 16h, 44h, 1	; mov dword ptr ds:[144h], edx	;@0B89D
+	.386p
+	mov	dword ptr ds:[144h], edx	;@0B89D
+	.286p
 	inc	cx	;@0B8A2
 	mov	si, 0	;@0B8A3
 @@5:	cmp	word ptr [bp-2], 0	;@0B8A6
@@ -1719,7 +1793,9 @@ VCPI_INIT:	push	si	;@0B7DD
 	int	67h	;@0B8AF
 	and	dx, 0F000h	;@0B8B1
 	or	dx, 7	;@0B8B5
-	db	66h, 26h, 89h, 14h	; mov dword ptr es:[si], edx	;@0B8B8
+	.386p
+	mov	dword ptr es:[si], edx	;@0B8B8
+	.286p
 	add	si, 4	;@0B8BC
 	dec	word ptr [bp-2]	;@0B8BF
 	inc	cx	;@0B8C2
@@ -1734,12 +1810,18 @@ VCPI_INIT:	push	si	;@0B7DD
 	int	67h	;@0B8DB
 	mov	ax, seg S5FD_START	;@0B8DD
 	mov	es, ax	;@0B8E0
-	db	66h, 26h, 89h, 1Eh, 49h, 0	; mov dword ptr es:[49h], ebx	;@0B8E2
+	.386p
+	mov	dword ptr es:[49h], ebx	;@0B8E2
+	.286p
 	mov	ax, seg S589_START	;@0B8E8
 	mov	ds, ax	;@0B8EB
 	mov	word ptr ds:[14Ch], di	;@0B8ED
-	db	66h, 0A1h, 44h, 1	; mov eax, dword ptr ds:[144h]	;@0B8F1
-	db	66h, 26h, 0A3h, 6Bh, 1	; mov dword ptr es:[16Bh], eax	;@0B8F5
+	.386p
+	mov	eax, dword ptr ds:[144h]	;@0B8F1
+	.286p
+	.386p
+	mov	dword ptr es:[16Bh], eax	;@0B8F5
+	.286p
 	call	@@7	;@0B8FA
 	push	ax	;@0B8FD
 	push	dx	;@0B8FE
@@ -1793,18 +1875,34 @@ VCPI_INIT:	push	si	;@0B7DD
 	push	bp	;@0B951
 	mov	bp, sp	;@0B952
 	sub	sp, 0Ah	;@0B954
-	db	66h, 33h, 0C0h	; xor eax, eax	;@0B957
-	db	66h, 89h, 46h, 0F8h	; mov dword ptr [bp-8], eax	;@0B95A
+	.386p
+	xor	eax, eax	;@0B957
+	.286p
+	.386p
+	mov	dword ptr [bp-8], eax	;@0B95A
+	.286p
 	mov	ax, seg S589_START	;@0B95E
 	mov	ds, ax	;@0B961
-	db	66h, 33h, 0DBh	; xor ebx, ebx	;@0B963
+	.386p
+	xor	ebx, ebx	;@0B963
+	.286p
 	mov	bx, di	;@0B966
 	sub	bx, word ptr ds:[148h]	;@0B968
-	db	66h, 0C1h, 0E3h, 0Ah	; shl ebx, 0Ah	;@0B96C
-	db	66h, 89h, 5Eh, 0FCh	; mov dword ptr [bp-4], ebx	;@0B970
-	db	66h, 8Bh, 1Eh, 0FCh, 0	; mov ebx, dword ptr ds:[0FCh]	;@0B974
-	db	66h, 0C1h, 0EBh, 0Eh	; shr ebx, 0Eh	;@0B979
-	db	66h, 8Bh, 0CBh	; mov ecx, ebx	;@0B97D
+	.386p
+	shl	ebx, 0Ah	;@0B96C
+	.286p
+	.386p
+	mov	dword ptr [bp-4], ebx	;@0B970
+	.286p
+	.386p
+	mov	ebx, dword ptr ds:[0FCh]	;@0B974
+	.286p
+	.386p
+	shr	ebx, 0Eh	;@0B979
+	.286p
+	.386p
+	mov	ecx, ebx	;@0B97D
+	.286p
 	mov	ah, 42h	;@0B980
 	int	67h	;@0B982
 	or	cx, cx	;@0B984
@@ -1845,8 +1943,12 @@ VCPI_INIT:	push	si	;@0B7DD
 	add	ah, 8	;@0B9E1
 	mov	byte ptr [bp-0Ah], ah	;@0B9E4
 	mov	word ptr ds:[152h], cx	;@0B9E7
-	db	66h, 0C1h, 0E1h, 0Eh	; shl ecx, 0Eh	;@0B9EB
-	db	66h, 89h, 4Eh, 0F8h	; mov dword ptr [bp-8], ecx	;@0B9EF
+	.386p
+	shl	ecx, 0Eh	;@0B9EB
+	.286p
+	.386p
+	mov	dword ptr [bp-8], ecx	;@0B9EF
+	.286p
 	xor	cx, cx	;@0B9F3
 	xor	si, si	;@0B9F5
 	push	cx	;@0B9F7
@@ -1883,7 +1985,9 @@ VCPI_INIT:	push	si	;@0B7DD
 	pop	ax	;@0BA33
 	pop	cx	;@0BA34
 	or	dx, 7	;@0BA35
-	db	66h, 26h, 89h, 15h	; mov dword ptr es:[di], edx	;@0BA38
+	.386p
+	mov	dword ptr es:[di], edx	;@0BA38
+	.286p
 	add	di, 4	;@0BA3C
 	cmp	di, 3FFFh	;@0BA3F
 	jbe	@@14	;@0BA43
@@ -1927,13 +2031,23 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	mov	ax, seg S589_START	;@0BA80
 	mov	ds, ax	;@0BA83
 	mov	es, word ptr ds:[14Ah]	;@0BA85
-	db	66h, 0A1h, 0BAh, 0	; mov eax, dword ptr ds:[0BAh]	;@0BA89
-	db	66h, 0C1h, 0E0h, 3	; shl eax, 3	;@0BA8D
+	.386p
+	mov	eax, dword ptr ds:[0BAh]	;@0BA89
+	.286p
+	.386p
+	shl	eax, 3	;@0BA8D
+	.286p
 	mov	bx, word ptr ds:[0B8h]	;@0BA91
 	mov	word ptr [bp-2], bx	;@0BA95
-	db	66h, 33h, 0C9h	; xor ecx, ecx	;@0BA98
-	db	66h, 33h, 0D2h	; xor edx, edx	;@0BA9B
-@@1:	db	66h, 0Bh, 0C0h	; or eax, eax	;@0BA9E
+	.386p
+	xor	ecx, ecx	;@0BA98
+	.286p
+	.386p
+	xor	edx, edx	;@0BA9B
+	.286p
+@@1:	.386p	;@0BA9E
+	or	eax, eax
+	.286p
 	je	@@4	;@0BAA1
 	push	ax	;@0BAA3
 	push	cx	;@0BAA4
@@ -1979,12 +2093,16 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	pop	ax	;@0BAE8
 	push	cx	;@0BAE9
 	mov	dx, 8000h	;@0BAEA
-	db	66h, 3Bh, 0C2h	; cmp eax, edx	;@0BAED
+	.386p
+	cmp	eax, edx	;@0BAED
+	.286p
 	jbe	@@2	;@0BAF0
 	mov	cx, dx	;@0BAF2
 	jmp	@@3	;@0BAF4
 @@2:	mov	cx, ax	;@0BAF7
-@@3:	db	66h, 2Bh, 0C1h	; sub eax, ecx	;@0BAF9
+@@3:	.386p	;@0BAF9
+	sub	eax, ecx
+	.286p
 	push	ds	;@0BAFC
 	mov	ds, word ptr [bp-2]	;@0BAFD
 	xor	si, si	;@0BB00

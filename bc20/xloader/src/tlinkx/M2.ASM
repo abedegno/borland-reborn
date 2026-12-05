@@ -80,7 +80,7 @@ LOAD_REGS_FROM_PACKET:	mov	si, 692h	;@03EC5
 FILL_KERNEL_PARAMS:	push	ds	;@03F2A
 	db	0BBh	;@03F2B
 	dw	seg S2F4_START
-	db	8Eh, 0C3h	; mov es, bx	;@03F2E
+	mov	es, bx	;@03F2E
 	mov	ax, word ptr ds:[83Ch]	;@03F30
 	mov	word ptr es:[0Ch], ax	;@03F33
 	mov	ax, word ptr ds:[0A3h]	;@03F37

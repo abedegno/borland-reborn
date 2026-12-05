@@ -457,6 +457,25 @@ CURINS = [0]
 def conv(a, i):
     CURINS[0] = a
     if a in spec.get('INSTEXT', {}): return spec['INSTEXT'][a]
+    if i.bytes[0] in (0x66, 0x67) and len(i.bytes) > 1 and i.bytes[1] in (0xF2, 0xF3):
+        return None     # (the size prefix before REP: TASM writes them the other way round)
+    if i.bytes[0] in (0x66, 0x67) and not getattr(conv, '_in386', False):
+        # (a 32-bit operand or address in a 16-bit module: the original switched to .386 for it)
+        cpu = (re.findall(r'^\s*(\.[1-3]86p?)\s*$', spec.get('HEAD', ''), re.M) or ['.286'])[-1]
+        if cpu.startswith('.386'): pass
+        else:
+            conv._in386 = True
+            try: r = conv(a, i)
+            finally: conv._in386 = False
+            if r is None: return None
+            return '.386p\n\t%s\n\t%s' % (r[0] if isinstance(r, tuple) else r, cpu)
+    if i.mnemonic == 'lea' and i.operands and i.operands[1].type == x86.X86_OP_MEM and \
+            not i.operands[1].mem.base and not i.operands[1].mem.index and not getattr(conv, '_inner', False):
+        # (TASM's smart mode makes LEA of a direct address a MOV: the original said nosmart)
+        conv._inner = True
+        try: r = conv(a, i)
+        finally: conv._inner = False
+        return None if r is None else 'nosmart\n\t%s\n\tsmart' % (r[0] if isinstance(r, tuple) else r)
     m = i.mnemonic; ops = i.operands; seg = segof(a)
     m = {'cwde': 'cbw', 'cdq': 'cwd', 'popaw': 'popa', 'pushaw': 'pusha', 'int3': 'int 3'}.get(m, m)
     if m == 'int 3': return 'int\t3'
@@ -552,7 +571,7 @@ def strlines(b):
 def emit(segs):
   global out, first
   out = []
-  linemap = {}; skip = set()
+  linemap = {}; skip = set(); trim = set()
   for seg in segs:
       nm, s0, e0, kind, decl, fr = seg[:6]
       en = seg[6] if len(seg) > 6 else nm
@@ -561,6 +580,10 @@ def emit(segs):
       if nm in spec.get('ASSUMES', {}): out.append('\tassume\t' + spec['ASSUMES'][nm])   # (other registers)
       for a, n, kd, i in items:
           if not (s0 <= a < e0) or a in skip: continue
+          if a in trim:
+              # (its first byte is the NOP TASM pads a forward jump with: the jump before has it)
+              a, n = a + 1, n - 1
+              if n <= 0: continue
           if a in COMMENTS: out.append(''); out += ['; ' + l for l in COMMENTS[a].split('\n')]
           linemap[a] = len(out)
           L = lab.get(a)
@@ -568,7 +591,10 @@ def emit(segs):
               r = conv(a, i)
               if isinstance(r, tuple):
                   r, pad = r
-                  if pad: skip.add(a + 2)
+                  if pad:
+                      nx = [items[itemat[a + 2]]] if a + 2 in itemat else []
+                      if nx and nx[0][2] != 'ins' and nx[0][1] > 1: trim.add(a + 2)
+                      else: skip.add(a + 2)
               if r is not None and a not in FB:
                   out.append('%s\t%s' % ((L + ':') if L else '', r)); continue
               kd = 'db'

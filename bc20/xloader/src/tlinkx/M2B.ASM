@@ -610,7 +610,7 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:[660h]	;@0637A
 	push	word ptr ds:[0AA4h]	;@0639B
 	mov	word ptr ds:[0AA4h], 1	;@0639F
 	push	cs	;@063A5
-	db	0E8h, 6, 2	; call ENTER_FROM_PACKET	;@063A6
+	call	ENTER_FROM_PACKET	;@063A6
 	nop	;@063A9
 	pop	word ptr ds:[0AA4h]	;@063AA
 	inc	word ptr ds:[660h]	;@063AE
@@ -673,7 +673,7 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:[660h]	;@0637A
 	cmp	word ptr es:[0], 3FCDh	;@06461
 	je	@@9	;@06468
 	mov	ax, es	;@0646A
-	db	0E8h, 0C3h, 3	; call CALL_USER_HOOK	;@0646C
+	call	CALL_USER_HOOK	;@0646C
 	mov	word ptr ds:[0A9Eh], ax	;@0646F
 	ret	;@06472
 @@9:	test	byte ptr ds:[0AA7h], 80h	;@06473
@@ -687,13 +687,13 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:[660h]	;@0637A
 	mov	word ptr ds:[660h], ax	;@0648F
 	mov	word ptr ds:[662h], es	;@06492
 	ret	;@06496
-@@10:	db	0E8h, 0FBh, 2	; call UNHOOK_INT1	;@06497
+@@10:	call	UNHOOK_INT1	;@06497
 	call	@@12	;@0649A
 	push	cs	;@0649D
-	db	0E8h, 0Eh, 1	; call ENTER_FROM_PACKET	;@0649E
+	call	ENTER_FROM_PACKET	;@0649E
 	nop	;@064A1
 	call	@@13	;@064A2
-	db	0E8h, 0C8h, 2	; call HOOK_INT1	;@064A5
+	call	HOOK_INT1	;@064A5
 	cmp	word ptr ds:[0A90h], -1	;@064A8
 	je	@@11	;@064AD
 	les	di, dword ptr ds:[0A92h]	;@064AF
@@ -787,7 +787,7 @@ CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:[68Ch]	;@06573
 	push	ds	;@06577
 	db	0BAh	;@06578
 	dw	S686
-	db	8Eh, 0DAh	; mov ds, dx	;@0657B
+	mov	ds, dx	;@0657B
 	xor	ax, ax	;@0657D
 	mov	es, ax	;@0657F
 	mov	si, 1Ah	;@06581
@@ -865,9 +865,9 @@ SAVE_TO_PACKET:	mov	bx, 64Eh	;@065EA
 	mov	word ptr ds:[0AA8h], 1	;@06637
 	mov	word ptr ds:[0AAAh], 0	;@0663D
 @@1:	mov	ax, word ptr ds:[662h]	;@06643
-	db	0E8h, 0E9h, 1	; call CALL_USER_HOOK	;@06646
+	call	CALL_USER_HOOK	;@06646
 	mov	word ptr ds:[0ACCh], ax	;@06649
-	db	0E8h, 0B8h, 1	; call REQUEST_WRITE	;@0664C
+	call	REQUEST_WRITE	;@0664C
 	or	ax, ax	;@0664F
 	jne	@@3	;@06651
 	mov	ax, word ptr ds:[662h]	;@06653
@@ -886,7 +886,7 @@ SAVE_TO_PACKET:	mov	bx, 64Eh	;@065EA
 	push	ds	;@06672
 	mov	ax, 0AC4h	;@06673
 	push	ax	;@06676
-	db	0E8h, 3Bh, 1	; call REQUEST_READ	;@06677
+	call	REQUEST_READ	;@06677
 	mov	bx, ax	;@0667A
 	or	bx, dx	;@0667C
 	jne	@@6	;@0667E
@@ -980,7 +980,7 @@ HOOK_INT1:	mov	si, 4	;@06770
 	mov	ds, bx	;@0677C
 	db	0BAh	;@0677E
 	dw	S686
-	db	8Eh, 0C2h	; mov es, dx	;@06781
+	mov	es, dx	;@06781
 	movsw	;@06783
 	movsw	;@06784
 	pop	ds	;@06785

@@ -260,15 +260,15 @@ BIND_KERNEL:	mov	ax, seg DRIVER_HEADER	;@003A7
 	mov	word ptr cs:KERNEL_LINK+79, ax	;@003B2
 	mov	byte ptr cs:KERNEL_LINK+2, 0	;@003B6
 	mov	ds, ax	;@003BC
-	db	0E8h, 0B4h, 5	; call FIND_KERNEL_FILE	;@003BE
+	call	FIND_KERNEL_FILE	;@003BE
 	jae	@@2	;@003C1
 	push	cs	;@003C3
 	pop	ds	;@003C4
-	db	0EBh, 2Bh	; jmp @@1	;@003C5
-	db	90h, 'hb: panic - kernel is not bound to driver$'	;@003C7
-@@1:	db	0BAh, 0C8h, 3	; mov dx, 3C8h	;@003F2
-	db	0E9h, 0D2h, 0	; jmp FATAL_MESSAGE	;@003F5
-@@2:	db	0E8h, 0D1h, 3	; call LOAD_KERNEL	;@003F8
+	jmp	@@1	;@003C5
+	db	'hb: panic - kernel is not bound to driver$'	;@003C8
+@@1:	mov	dx, 3C8h	;@003F2
+	jmp	FATAL_MESSAGE	;@003F5
+@@2:	call	LOAD_KERNEL	;@003F8
 	mov	ax, 2	;@003FB
 	push	ax	;@003FE
 	mov	ax, 0	;@003FF
@@ -284,14 +284,14 @@ ENSURE_KERNEL_LOADED:	push	ds	;@0040E
 	push	di	;@00411
 	push	cs	;@00412
 	pop	ds	;@00413
-	db	0E8h, 5Eh, 5	; call FIND_KERNEL_FILE	;@00414
+	call	FIND_KERNEL_FILE	;@00414
 	jae	@@1	;@00417
 	pop	di	;@00419
 	pop	si	;@0041A
 	pop	es	;@0041B
 	pop	ds	;@0041C
 	ret	;@0041D
-@@1:	db	0E8h, 97h, 4	; call SEEK_KERNEL_IMAGE	;@0041E
+@@1:	call	SEEK_KERNEL_IMAGE	;@0041E
 	mov	ax, word ptr ds:[39Dh]	;@00421
 	mov	word ptr cs:KERNEL_LINK+14, ax	;@00424
 	clc	;@00428
@@ -316,9 +316,9 @@ SEEK_READ_HEADER:	push	es	;@0042E
 	jae	@@2	;@00446
 	push	cs	;@00448
 	pop	ds	;@00449
-	db	0EBh, 0Ch	; jmp @@1	;@0044A
-	db	90h, 'seek error$'	;@0044C
-@@1:	db	0BAh, 4Dh, 4	; mov dx, 44Dh	;@00458
+	jmp	@@1	;@0044A
+	db	'seek error$'	;@0044D
+@@1:	mov	dx, 44Dh	;@00458
 	jmp	FATAL_MESSAGE	;@0045B
 @@2:	mov	cx, 24h	;@0045E
 	mov	dx, 377h	;@00461
@@ -327,18 +327,18 @@ SEEK_READ_HEADER:	push	es	;@0042E
 	jae	@@4	;@00468
 	push	cs	;@0046A
 	pop	ds	;@0046B
-	db	0EBh, 17h	; jmp @@3	;@0046C
-	db	90h, 'Failed reading header$'	;@0046E
-@@3:	db	0BAh, 6Fh, 4	; mov dx, 46Fh	;@00485
+	jmp	@@3	;@0046C
+	db	'Failed reading header$'	;@0046F
+@@3:	mov	dx, 46Fh	;@00485
 	jmp	FATAL_MESSAGE	;@00488
 @@4:	mov	ax, word ptr ds:[377h]	;@0048B
 	cmp	ax, 5A4Dh	;@0048E
 	je	@@6	;@00491
 	push	cs	;@00493
 	pop	ds	;@00494
-	db	0EBh, 1Bh	; jmp @@5	;@00495
-	db	90h, 'Not an exe file signature$'	;@00497
-@@5:	db	0BAh, 98h, 4	; mov dx, 498h	;@004B2
+	jmp	@@5	;@00495
+	db	'Not an exe file signature$'	;@00498
+@@5:	mov	dx, 498h	;@004B2
 	jmp	FATAL_MESSAGE	;@004B5
 @@6:	call	EXE_IMAGE_SIZE	;@004B8
 	mov	ax, word ptr ds:[38Dh]	;@004BB
@@ -358,23 +358,23 @@ FATAL_MESSAGE:	mov	ah, 9	;@004CA
 
 ; EXE_IMAGE_SIZE: the size of the kernel's load image, from its EXE header.
 EXE_IMAGE_SIZE:	call	@@4	;@004D3
-	db	0E8h, 0Fh, 1	; call @@14	;@004D6
-	db	0E8h, 29h, 2	; call @@25	;@004D9
+	call	@@14	;@004D6
+	call	@@25	;@004D9
 	ret	;@004DC
 @@1:	mov	bx, word ptr ds:[37Fh]	;@004DD
 	mov	al, 4	;@004E1
-	db	0E8h, 0EAh, 8	; call SHIFT_LEFT_32	;@004E3
+	call	SHIFT_LEFT_32	;@004E3
 	push	ax	;@004E6
 	push	bx	;@004E7
 	mov	bx, word ptr ds:[37Bh]	;@004E8
 	cmp	word ptr ds:[379h], 0	;@004EC
 	jne	@@2	;@004F1
 	mov	al, 9	;@004F3
-	db	0E8h, 0D8h, 8	; call SHIFT_LEFT_32	;@004F5
+	call	SHIFT_LEFT_32	;@004F5
 	jmp	@@3	;@004F8
 @@2:	dec	bx	;@004FB
 	mov	al, 9	;@004FC
-	db	0E8h, 0CFh, 8	; call SHIFT_LEFT_32	;@004FE
+	call	SHIFT_LEFT_32	;@004FE
 	add	bx, word ptr ds:[379h]	;@00501
 	adc	ax, 0	;@00505
 @@3:	pop	dx	;@00508
@@ -390,7 +390,7 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	push	bx	;@0051B
 	mov	bx, word ptr ds:[381h]	;@0051C
 	mov	al, 4	;@00520
-	db	0E8h, 0ABh, 8	; call SHIFT_LEFT_32	;@00522
+	call	SHIFT_LEFT_32	;@00522
 	pop	dx	;@00525
 	pop	cx	;@00526
 	add	bx, dx	;@00527
@@ -399,7 +399,7 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	adc	ax, 0	;@0052E
 	push	cx	;@00531
 	mov	cl, 4	;@00532
-	db	0E8h, 8Ah, 8	; call SHIFT_RIGHT_32	;@00534
+	call	SHIFT_RIGHT_32	;@00534
 	pop	cx	;@00537
 	mov	word ptr ds:[39Fh], bx	;@00538
 	add	bx, word ptr ds:[39Bh]	;@0053C
@@ -425,9 +425,9 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	jae	@@9	;@00570
 	push	cs	;@00572
 	pop	ds	;@00573
-	db	0EBh, 1Ah	; jmp @@8	;@00574
-	db	90h, 'Problem releasing memory$'	;@00576
-@@8:	db	0BAh, 77h, 5	; mov dx, 577h	;@00590
+	jmp	@@8	;@00574
+	db	'Problem releasing memory$'	;@00577
+@@8:	mov	dx, 577h	;@00590
 	jmp	FATAL_MESSAGE	;@00593
 @@9:	mov	ah, 48h	;@00596
 	nosmart
@@ -436,9 +436,9 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	jae	@@11	;@0059D
 	push	cs	;@0059F
 	pop	ds	;@005A0
-	db	0EBh, 25h	; jmp @@10	;@005A1
-	db	90h, 'Insufficient memory to load overlay$'	;@005A3
-@@10:	db	0BAh, 0A4h, 5	; mov dx, 5A4h	;@005C8
+	jmp	@@10	;@005A1
+	db	'Insufficient memory to load overlay$'	;@005A4
+@@10:	mov	dx, 5A4h	;@005C8
 	jmp	FATAL_MESSAGE	;@005CB
 @@11:	mov	word ptr cs:KERNEL_ENTRY+2, ax	;@005CE
 @@12:	cmp	byte ptr ds:[35Ah], 0	;@005D2
@@ -457,7 +457,7 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	mov	bx, word ptr ds:[37Fh]	;@005F2
 	xor	ax, ax	;@005F6
 	mov	al, 4	;@005F8
-	db	0E8h, 0D3h, 7	; call SHIFT_LEFT_32	;@005FA
+	call	SHIFT_LEFT_32	;@005FA
 	pop	dx	;@005FD
 	pop	cx	;@005FE
 	add	bx, dx	;@005FF
@@ -471,9 +471,9 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	jae	@@16	;@00611
 	push	cs	;@00613
 	pop	ds	;@00614
-	db	0EBh, 1Ch	; jmp @@15	;@00615
-	db	90h, 'Cannot load kernel overlay$'	;@00617
-@@15:	db	0BAh, 18h, 6	; mov dx, 618h	;@00633
+	jmp	@@15	;@00615
+	db	'Cannot load kernel overlay$'	;@00618
+@@15:	mov	dx, 618h	;@00633
 	jmp	FATAL_MESSAGE	;@00636
 @@16:	mov	ax, word ptr ds:[39Dh]	;@00639
 	mov	ds, ax	;@0063C
@@ -507,17 +507,17 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	jae	@@21	;@00683
 	push	cs	;@00685
 	pop	ds	;@00686
-	db	0EBh, 1Ch	; jmp @@20	;@00687
-	db	90h, 'Cannot read kernel overlay$'	;@00689
-@@20:	db	0BAh, 8Ah, 6	; mov dx, 68Ah	;@006A5
+	jmp	@@20	;@00687
+	db	'Cannot read kernel overlay$'	;@0068A
+@@20:	mov	dx, 68Ah	;@006A5
 	jmp	FATAL_MESSAGE	;@006A8
 @@21:	cmp	ax, cx	;@006AB
 	je	@@23	;@006AD
 	push	cs	;@006AF
 	pop	ds	;@006B0
-	db	0EBh, 1Eh	; jmp @@22	;@006B1
-	db	90h, 'Error reading kernel overlay$'	;@006B3
-@@22:	db	0BAh, 0B4h, 6	; mov dx, 6B4h	;@006D1
+	jmp	@@22	;@006B1
+	db	'Error reading kernel overlay$'	;@006B4
+@@22:	mov	dx, 6B4h	;@006D1
 	jmp	FATAL_MESSAGE	;@006D4
 @@23:	mov	bx, cx	;@006D7
 	xor	ax, ax	;@006D9
@@ -574,17 +574,17 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	jae	@@30	;@00750
 	push	cs	;@00752
 	pop	ds	;@00753
-	db	0EBh, 1Fh	; jmp @@29	;@00754
-	db	90h, 'Error reading relocation data$'	;@00756
-@@29:	db	0BAh, 57h, 7	; mov dx, 757h	;@00775
+	jmp	@@29	;@00754
+	db	'Error reading relocation data$'	;@00757
+@@29:	mov	dx, 757h	;@00775
 	jmp	FATAL_MESSAGE	;@00778
 @@30:	cmp	ax, cx	;@0077B
 	jge	@@32	;@0077D
 	push	cs	;@0077F
 	pop	ds	;@00780
-	db	0EBh, 1Fh	; jmp @@31	;@00781
-	db	90h, 'Error reading relocation data$'	;@00783
-@@31:	db	0BAh, 84h, 7	; mov dx, 784h	;@007A2
+	jmp	@@31	;@00781
+	db	'Error reading relocation data$'	;@00784
+@@31:	mov	dx, 784h	;@007A2
 	jmp	FATAL_MESSAGE	;@007A5
 @@32:	shr	cx, 1	;@007A8
 	shr	cx, 1	;@007AA
@@ -665,7 +665,7 @@ READ_EXE_HEADER:	mov	dx, 324h	;@0084E
 	jmp	@@7	;@00876
 @@3:	sub	bx, 20h	;@00879
 	mov	al, 4	;@0087C
-	db	0E8h, 4Fh, 5	; call SHIFT_LEFT_32	;@0087E
+	call	SHIFT_LEFT_32	;@0087E
 	mov	cx, ax	;@00881
 	mov	dx, bx	;@00883
 	xor	al, al	;@00885
@@ -798,9 +798,9 @@ OPEN_KERNEL:	mov	bx, word ptr ds:[3A1h]	;@00984
 	jae	@@2	;@00996
 	push	cs	;@00998
 	pop	ds	;@00999
-	db	0EBh, 14h	; jmp @@1	;@0099A
-	db	90h, 'Cannot open kernel$'	;@0099C
-@@1:	db	0BAh, 9Dh, 9	; mov dx, 99Dh	;@009B0
+	jmp	@@1	;@0099A
+	db	'Cannot open kernel$'	;@0099D
+@@1:	mov	dx, 99Dh	;@009B0
 	jmp	FATAL_MESSAGE	;@009B3
 @@2:	pop	ds	;@009B6
 	mov	word ptr ds:[3A5h], ax	;@009B7
@@ -815,9 +815,9 @@ CLOSE_KERNEL:	mov	bx, word ptr ds:[3A5h]	;@009BB
 	jae	@@2	;@009C8
 	push	cs	;@009CA
 	pop	ds	;@009CB
-	db	0EBh, 14h	; jmp @@1	;@009CC
-	db	90h, 'Error closing file$'	;@009CE
-@@1:	db	0BAh, 0CFh, 9	; mov dx, 9CFh	;@009E2
+	jmp	@@1	;@009CC
+	db	'Error closing file$'	;@009CF
+@@1:	mov	dx, 9CFh	;@009E2
 	jmp	FATAL_MESSAGE	;@009E5
 @@2:	mov	word ptr ds:[3A5h], 0FFFFh	;@009E8
 @@3:	ret	;@009EE
@@ -845,9 +845,9 @@ CLOSE_KERNEL:	mov	bx, word ptr ds:[3A5h]	;@009BB
 ; ERROR_NO_KERNEL: "OS/x86: Cannot find operating system kernel".
 ERROR_NO_KERNEL:	push	cs	;@00A0E
 	pop	ds	;@00A0F
-	db	0EBh, 2Dh	; jmp @@1	;@00A10
-	db	90h, 'OS/x86: Cannot find operating system kernel$'	;@00A12
-@@1:	db	0BAh, 13h, 0Ah	; mov dx, 0A13h	;@00A3F
+	jmp	@@1	;@00A10
+	db	'OS/x86: Cannot find operating system kernel$'	;@00A13
+@@1:	mov	dx, 0A13h	;@00A3F
 	jmp	FATAL_MESSAGE	;@00A42
 	cmp	byte ptr cs:KERNEL_LINK+3, 0	;@00A45
 	jne	@@2	;@00A4B
@@ -1085,7 +1085,7 @@ DRIVER_INIT:	mov	bx, seg S5FD_START	;@00EE7
 	call	dword ptr cs:CTRL_C_STATE+8	;@00F11
 	mov	bx, ax	;@00F16
 	mov	al, 4	;@00F18
-	db	0E8h, 0D3h, 38h	; call SHL_32	;@00F1A
+	call	SHL_32	;@00F1A
 	mov	word ptr ds:[0F8h], bx	;@00F1D
 	mov	word ptr ds:[0FAh], ax	;@00F21
 	mov	word ptr ds:[0E7h], bx	;@00F24
@@ -5031,8 +5031,8 @@ FAR_CALL_STUB:	db	9Ah, 0, 0, 0, 0	; lcall 0, 0	;@039A0
 	pop	bp	;@03C78
 	call	far ptr TRACE_MESSAGE	;@03C79
 	add	sp, 6	;@03C7E
-	db	0EBh, 6	; jmp @@1	;@03C81
-	db	90h, 2Eh, 0FFh, 97h, 29h, 37h	;@03C83
+	jmp	@@1	;@03C81
+	db	2Eh, 0FFh, 97h, 29h, 37h	;@03C84
 @@1:	db	0C3h	; ret	;@03C89
 @@2:	mov	ah, byte ptr es:[di+16h]	;@03C8A
 	sahf	;@03C8E
@@ -5919,8 +5919,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	byte ptr cs:VCACHE_DATA+79, al	;@0A7F7
 	cmp	al, 0	;@0A7FB
 	jne	@@1	;@0A7FD
-	db	0EBh, 7Dh	; jmp @@8	;@0A7FF
-	db	90h	;@0A801
+	jmp	@@8	;@0A7FF
 @@1:	les	si, dword ptr cs:VCACHE_DATA+68	;@0A802
 	call	@@25	;@0A807
 	jae	@@2	;@0A80A
@@ -5930,11 +5929,11 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	test	word ptr [si+7], 64h	;@0A817
 	jne	@@3	;@0A81C
 	call	@@66	;@0A81E
-@@3:	db	0E8h, 7Dh, 0Ch	; call @@233	;@0A821
+@@3:	call	@@233	;@0A821
 	jb	@@5	;@0A824
-	db	0EBh, 28h	; jmp @@4	;@0A826
-	db	90h, 'Incompatible program loaded - Vcache', 0Dh, 0Ah, 24h	;@0A828
-@@4:	db	1Eh	; push ds	;@0A850
+	jmp	@@4	;@0A826
+	db	'Incompatible program loaded - Vcache', 0Dh, 0Ah, 24h	;@0A829
+@@4:	push	ds	;@0A850
 	push	dx	;@0A851
 	push	ax	;@0A852
 	mov	dx, 889h	;@0A853
@@ -6015,7 +6014,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	cmp	ax, sp	;@0A8FB
 	je	@@19	;@0A8FD
 	jmp	@@23	;@0A8FF
-@@19:	db	0E8h, 0DBh, 0Dh	; call @@272	;@0A902
+@@19:	call	@@272	;@0A902
 	cmp	ah, 0	;@0A905
 	jne	@@20	;@0A908
 	mov	byte ptr es:[si+22h], 1	;@0A90A
@@ -6061,7 +6060,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	call	far ptr FIND_ALLOCATION	;@0A972
 	cmc	;@0A977
 	jae	@@30	;@0A978
-	db	0E8h, 63h, 0Dh	; call @@272	;@0A97A
+	call	@@272	;@0A97A
 	cmp	ah, 0	;@0A97D
 	jne	@@29	;@0A980
 	mov	byte ptr es:[si], 7	;@0A982
@@ -6406,8 +6405,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	dx, 0D02h	;@0AC8F
 	mov	ah, 3Dh	;@0AC92
 	int	21h	;@0AC94
-	db	0EBh, 2	; jmp @@88	;@0AC96
-	db	90h, 0F8h	;@0AC98
+	jmp	@@88	;@0AC96
+	db	0F8h	;@0AC99
 @@88:	db	5Ah	; pop dx	;@0AC9A
 	pop	cx	;@0AC9B
 	pop	bx	;@0AC9C
@@ -7170,8 +7169,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	push	si	;@0B3A4
 	call	@@219	;@0B3A5
 	pop	si	;@0B3A8
-	db	0EBh, 15h	; jmp @@216	;@0B3A9
-	db	90h, 0EBh, 7, 90h	;@0B3AB
+	jmp	@@216	;@0B3A9
+	db	0EBh, 7, 90h	;@0B3AC
 @@214:	db	83h, 0EEh, 6	; sub si, 6	;@0B3AF
 	jmp	@@218	;@0B3B2
 @@215:	cmp	si, 844h	;@0B3B5
@@ -7446,9 +7445,9 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	pop	ax	;@0B5A7
 	pop	di	;@0B5A8
 	ret	;@0B5A9
-@@252:	db	0EBh, 26h	; jmp @@253	;@0B5AA
-	db	90h, 'The current settings are as follows:$'	;@0B5AC
-@@253:	db	1Eh	; push ds	;@0B5D2
+@@252:	jmp	@@253	;@0B5AA
+	db	'The current settings are as follows:$'	;@0B5AD
+@@253:	push	ds	;@0B5D2
 	push	dx	;@0B5D3
 	push	ax	;@0B5D4
 	mov	dx, 160Dh	;@0B5D5

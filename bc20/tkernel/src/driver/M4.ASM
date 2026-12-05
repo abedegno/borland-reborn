@@ -151,7 +151,9 @@ SWITCH_STACK:	push	ax	;@04FBC
 @@1:	mov	ax, 0DE06h	;@04FDA
 	int	67h	;@04FDD
 	or	dx, 7	;@04FDF
-	db	66h, 89h, 13h	; mov dword ptr [bp+di], edx	;@04FE2
+	.386p
+	mov	dword ptr [bp+di], edx	;@04FE2
+	.286p
 	add	di, 4	;@04FE5
 	inc	cx	;@04FE8
 	dec	bx	;@04FE9
