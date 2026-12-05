@@ -223,8 +223,8 @@ DGROUP	group	DATA,BSS
 	extrn	L0753C:near
 	extrn	OPERAND_VALUE:near
 	extrn	PARSE_OPERAND:near
-	extrn	L0F9E5:near
-	extrn	L0FA44:far
+	extrn	HEAP_USED:near
+	extrn	ALLOC_EXACT:far
 	extrn	FREE_BLOCK:far
 	extrn	LARGEST_FREE_BLOCK:near
 	extrn	ALLOC_BLOCK:far
@@ -297,7 +297,7 @@ SET_HASH_SIZE:	cmp	ax, 3E8h	;@111AB
 	shr	ax, 1	;@111DA
 	mov	word ptr ds:[39A0h], ax	;@111DC
 	nosmart
-	call	far ptr L0FA44	;@111DF
+	call	far ptr ALLOC_EXACT	;@111DF
 	smart
 	mov	word ptr ds:[399Eh], ax	;@111E4
 	mov	cx, word ptr ds:[39A2h]	;@111E7
@@ -634,7 +634,7 @@ SOURCE_INIT:	xor	ax, ax	;@1143C
 	sub	ax, 2	;@11461
 	mov	word ptr ds:[4EC8h], ax	;@11464
 	push	cs	;@11467
-	call	L0F9E5	;@11468
+	call	HEAP_USED	;@11468
 	shr	ax, 1	;@1146B
 	shr	ax, 1	;@1146D
 	cmp	ax, 1200h	;@1146F

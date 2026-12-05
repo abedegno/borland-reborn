@@ -25,7 +25,7 @@ DGROUP	group	DATA,BSS
 	public	L0007A
 	public	FAR_RESET_OPERANDS
 	public	L0F9B0
-	public	L0F9E5
+	public	HEAP_USED
 	public	OMF_BEGIN_RECORD
 	public	EXPAND_MESSAGE
 	extrn	FATAL_FILE_ERROR:near
@@ -47,7 +47,7 @@ DGROUP	group	DATA,BSS
 	extrn	ASSEMBLE_INIT:near
 	extrn	ASSEMBLE_DONE:near
 	extrn	ASSEMBLE:near
-	extrn	L0F372:near
+	extrn	ADD_INCLUDE_PATH_DX:near
 	extrn	ASSEMBLE_LINE:near
 	extrn	FREE_ALL_POOLS:near
 	extrn	FREE_BLOCK:far
@@ -71,7 +71,7 @@ CODE0	segment byte public 'CODE'
 L00000:	call	far ptr L14BEF	;@00000
 	ret	;@00005
 L00006:	mov	word ptr ds:[38BAh], sp	;@00006
-	call	far ptr L0F9CA	;@0000A
+	call	far ptr HEAP_INIT	;@0000A
 	clc	;@0000F
 	retf	;@00010
 FAR_ASSEMBLE_INIT:	mov	word ptr ds:[38BAh], sp	;@00011
@@ -83,7 +83,7 @@ L0001A:	mov	word ptr ds:[38BAh], sp	;@0001A
 	clc	;@00021
 	retf	;@00022
 L00023:	mov	word ptr ds:[38BAh], sp	;@00023
-	call	L0F372	;@00027
+	call	ADD_INCLUDE_PATH_DX	;@00027
 	clc	;@0002A
 	retf	;@0002B
 L0002C:	mov	word ptr ds:[38BAh], sp	;@0002C
@@ -142,7 +142,8 @@ L0F9B0:	db	0E8h, 91h, 0FFh	; call L1B810+16692	;@0F9B0
 	pop	dx	;@0F9B3
 	ret	;@0F9B4
 	db	0	;@0F9B5
-L0F9B6:	mov	si, 13h	;@0F9B6
+; FAR_REPORT_ERRORS: a far entry reporting the recorded errors (to the screen).
+FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
 	mov	word ptr ds:[38BAh], sp	;@0F9B9
 	push	cs	;@0F9BD
 	call	REPORT_ERRORS	;@0F9BE
@@ -151,7 +152,8 @@ L0F9B6:	mov	si, 13h	;@0F9B6
 	db	9Ah	;@0F9C3
 	dd	L148D1
 	db	0C3h, 0
-L0F9CA:	mov	word ptr ds:[38E0h], ax	;@0F9CA
+; HEAP_INIT: TASM's heap: one free block (AX, CX paragraphs), no handle tables yet.
+HEAP_INIT:	mov	word ptr ds:[38E0h], ax	;@0F9CA
 	mov	es, ax	;@0F9CD
 	xor	ax, ax	;@0F9CF
 	mov	word ptr es:[0], ax	;@0F9D1
@@ -162,7 +164,8 @@ L0F9CA:	mov	word ptr ds:[38E0h], ax	;@0F9CA
 	retf	;@0F9E3
 ; FAR_RESET_OPERANDS_RETF: return (far): a jump island placed after FAR_RESET_OPERANDS.
 FAR_RESET_OPERANDS_RETF:	retf	;@0F9E4
-L0F9E5:	xor	ax, ax	;@0F9E5
+; HEAP_USED: AX = the paragraphs the small-block handle tables hold.
+HEAP_USED:	xor	ax, ax	;@0F9E5
 	mov	cx, word ptr ds:[38E2h]	;@0F9E7
 @@1:	jcxz	@@4	;@0F9EB
 	mov	di, cx	;@0F9ED
@@ -506,7 +509,7 @@ L1460B:	les	di, dword ptr ds:[36E0h]	;@1460B
 	pop	di	;@14841
 	mov	word ptr ds:[0A0h], 0	;@14842
 	ret	;@14848
-@@23:	call	far ptr L0F9B6	;@14849
+@@23:	call	far ptr FAR_REPORT_ERRORS	;@14849
 	test	word ptr ds:[96h], 2	;@1484E
 	je	@@26	;@14854
 	mov	dx, 152h	;@14856

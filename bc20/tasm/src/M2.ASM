@@ -7,7 +7,7 @@ DATA	ends
 BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
-	public	L0FA44
+	public	ALLOC_EXACT
 	public	FREE_BLOCK
 	public	LARGEST_FREE_BLOCK
 	public	ALLOC_BLOCK
@@ -15,12 +15,12 @@ DGROUP	group	DATA,BSS
 	public	FREE_HANDLE
 	public	HANDLE_ADDRESS
 	public	ADDRESS_HANDLE
-	public	L0FD9E
-	public	L0FDA5
+	public	XREF_POOL_FORGET
+	public	XREF_POOL_FREE
 	public	LIST_INIT
 	public	LIST_CLOSE
 	public	LIST_TABLES
-	public	L0FFD1
+	public	OPEN_LISTING
 	public	SET_PAGE_WIDTH
 	public	SET_PAGE_LENGTH
 	public	SET_SUBTITLE
@@ -88,7 +88,9 @@ DGROUP	group	DATA,BSS
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-L0FA44:	push	bx	;@0FA44
+; ALLOC_EXACT: a block of exactly AX paragraphs from the free list (38E0h), split from a larger one
+; when needed; carry when there is none.
+ALLOC_EXACT:	push	bx	;@0FA44
 	push	cx	;@0FA45
 	push	dx	;@0FA46
 	push	es	;@0FA47
@@ -108,7 +110,7 @@ L0FA44:	push	bx	;@0FA44
 	call	far ptr RECLAIM_MEMORY	;@0FA64
 	jae	@@1	;@0FA69
 	push	ax	;@0FA6B
-	call	L0FD6D	;@0FA6C
+	call	TRIM_HANDLE_TABLE	;@0FA6C
 	pop	ax	;@0FA6F
 	jae	@@1	;@0FA70
 	mov	byte ptr ds:[38D6h], 1	;@0FA72
@@ -210,7 +212,7 @@ ALLOC_BLOCK:	push	bx	;@0FB18
 	jae	@@1	;@0FB3F
 	push	ax	;@0FB41
 	push	si	;@0FB42
-	call	L0FD6D	;@0FB43
+	call	TRIM_HANDLE_TABLE	;@0FB43
 	pop	si	;@0FB46
 	pop	ax	;@0FB47
 	jae	@@1	;@0FB48
@@ -282,10 +284,10 @@ ALLOC_HANDLE:	add	ax, 3	;@0FB8D
 	cmp	cx, ax	;@0FBE6
 	jae	@@7	;@0FBE8
 	push	ax	;@0FBEA
-	call	L0FD6D	;@0FBEB
+	call	TRIM_HANDLE_TABLE	;@0FBEB
 	pop	ax	;@0FBEE
 @@6:	push	ax	;@0FBEF
-	call	L0FD0A	;@0FBF0
+	call	ALLOC_HANDLE_SPACE	;@0FBF0
 	pop	ax	;@0FBF3
 	jmp	@@5	;@0FBF4
 @@7:	add	ax, word ptr es:[4]	;@0FBF6
@@ -398,7 +400,8 @@ ADDRESS_HANDLE:	mov	ax, di	;@0FCFE
 	shr	ax, 1	;@0FD02
 	add	ax, word ptr es:[0]	;@0FD04
 	retf	;@0FD09
-L0FD0A:	add	ax, 5	;@0FD0A
+; ALLOC_HANDLE_SPACE: room for a new handle table, reclaiming memory (RECLAIM_MEMORY) until it fits.
+ALLOC_HANDLE_SPACE:	add	ax, 5	;@0FD0A
 	shr	ax, 1	;@0FD0D
 	shr	ax, 1	;@0FD0F
 	mov	dx, ax	;@0FD11
@@ -415,7 +418,7 @@ L0FD0A:	add	ax, 5	;@0FD0A
 	mov	ax, 1000h	;@0FD29
 @@3:	mov	dx, ax	;@0FD2C
 	push	cs	;@0FD2E
-	call	L0FA44	;@0FD2F
+	call	ALLOC_EXACT	;@0FD2F
 	mov	cx, word ptr ds:[38E6h]	;@0FD32
 	jcxz	@@4	;@0FD36
 	mov	es, cx	;@0FD38
@@ -432,7 +435,8 @@ L0FD0A:	add	ax, 5	;@0FD0A
 	mov	word ptr es:[6], dx	;@0FD60
 	mov	word ptr es:[4], 2	;@0FD65
 	ret	;@0FD6C
-L0FD6D:	mov	cx, word ptr ds:[38E6h]	;@0FD6D
+; TRIM_HANDLE_TABLE: give back the unused end of the last handle table.
+TRIM_HANDLE_TABLE:	mov	cx, word ptr ds:[38E6h]	;@0FD6D
 	jcxz	@@1	;@0FD71
 	mov	es, cx	;@0FD73
 	mov	ax, word ptr es:[4]	;@0FD75
@@ -452,9 +456,11 @@ L0FD6D:	mov	cx, word ptr ds:[38E6h]	;@0FD6D
 	ret	;@0FD9B
 @@1:	stc	;@0FD9C
 	ret	;@0FD9D
-L0FD9E:	mov	word ptr ds:[38EAh], 0	;@0FD9E
+; XREF_POOL_FORGET, XREF_POOL_FREE: the cross-reference entry pool forgotten (before a pass), or its
+; unused part freed.
+XREF_POOL_FORGET:	mov	word ptr ds:[38EAh], 0	;@0FD9E
 	retf	;@0FDA4
-L0FDA5:	mov	dx, word ptr ds:[38EAh]	;@0FDA5
+XREF_POOL_FREE:	mov	dx, word ptr ds:[38EAh]	;@0FDA5
 	and	dx, dx	;@0FDA9
 	je	@@1	;@0FDAB
 	mov	word ptr ds:[38EAh], 0	;@0FDAD
@@ -478,11 +484,11 @@ LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	mov	word ptr ds:[397Ch], 84h	;@0FDD8
 	mov	byte ptr ds:[3997h], 1	;@0FDDE
 	mov	word ptr ds:[399Bh], 8	;@0FDE3
-	call	L0FE63	;@0FDE9
+	call	LIST_BUFFER	;@0FDE9
 	push	cs	;@0FDEC
 	call	DOS_CREATE	;@0FDED
 	jae	@@1	;@0FDF0
-	jmp	L0FFC6	;@0FDF2
+	jmp	FATAL_LIST_WRITE	;@0FDF2
 @@1:	mov	word ptr ds:[396Ch], bx	;@0FDF5
 	mov	word ptr ds:[3960h], 0	;@0FDF9
 	mov	byte ptr ds:[376h], 4	;@0FDFF
@@ -492,9 +498,9 @@ LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	add	byte ptr ds:[376h], 4	;@0FE10
 	sub	byte ptr ds:[382h], 4	;@0FE15
 @@2:	mov	si, 34Ch	;@0FE1A
-	call	L0FE9D	;@0FE1D
+	call	SET_BUFFER_WIDTHS	;@0FE1D
 	mov	si, 366h	;@0FE20
-	call	L0FE9D	;@0FE23
+	call	SET_BUFFER_WIDTHS	;@0FE23
 	mov	es, word ptr ds:[3926h]	;@0FE26
 	mov	di, 6	;@0FE2A
 	mov	si, word ptr ds:[38ECh]	;@0FE2D
@@ -515,7 +521,9 @@ LIST_INIT:	mov	word ptr ds:[38EEh], di	;@0FDBE
 	sub	di, 6	;@0FE5A
 	mov	word ptr es:[2], di	;@0FE5D
 	retf	;@0FE62
-L0FE63:	push	cs	;@0FE63
+; LIST_BUFFER: the listing's output buffer: as much memory as there is, between 40h and 800h
+; paragraphs.
+LIST_BUFFER:	push	cs	;@0FE63
 	call	LARGEST_FREE_BLOCK	;@0FE64
 	cmp	ax, 800h	;@0FE67
 	jae	@@1	;@0FE6A
@@ -526,7 +534,7 @@ L0FE63:	push	cs	;@0FE63
 @@1:	mov	ax, 800h	;@0FE76
 @@2:	mov	cx, ax	;@0FE79
 	push	cs	;@0FE7B
-	call	L0FA44	;@0FE7C
+	call	ALLOC_EXACT	;@0FE7C
 	mov	word ptr ds:[3962h], ax	;@0FE7F
 	mov	es, ax	;@0FE82
 	xor	ax, ax	;@0FE84
@@ -541,7 +549,9 @@ L0FE63:	push	cs	;@0FE63
 	pop	cx	;@0FE99
 	rep stosw	;@0FE9A
 	ret	;@0FE9C
-L0FE9D:	mov	bx, word ptr [si]	;@0FE9D
+; SET_BUFFER_WIDTHS, CLEAR_BUFFERS: the listing's text buffers from the table at SI: their widths
+; set and blocks made, or emptied.
+SET_BUFFER_WIDTHS:	mov	bx, word ptr [si]	;@0FE9D
 	cmp	bx, -1	;@0FE9F
 	je	@@1	;@0FEA2
 	xor	ah, ah	;@0FEA4
@@ -552,14 +562,14 @@ L0FE9D:	mov	bx, word ptr [si]	;@0FE9D
 	mov	ax, word ptr [si+2]	;@0FEB2
 	mov	word ptr [bx+8], ax	;@0FEB5
 	push	si	;@0FEB8
-	call	L0FEF3	;@0FEB9
+	call	NEW_TEXT_BUFFER	;@0FEB9
 	pop	si	;@0FEBC
 	mov	word ptr [bx], ax	;@0FEBD
 	mov	word ptr [bx+2], ax	;@0FEBF
 	add	si, 6	;@0FEC2
-	jmp	L0FE9D	;@0FEC5
+	jmp	SET_BUFFER_WIDTHS	;@0FEC5
 @@1:	ret	;@0FEC7
-L0FEC8:	mov	bx, word ptr [si]	;@0FEC8
+CLEAR_BUFFERS:	mov	bx, word ptr [si]	;@0FEC8
 	cmp	bx, -1	;@0FECA
 	je	@@3	;@0FECD
 	mov	cx, word ptr [bx]	;@0FECF
@@ -576,9 +586,10 @@ L0FEC8:	mov	bx, word ptr [si]	;@0FEC8
 	pop	cx	;@0FEEA
 	jmp	@@1	;@0FEEB
 @@2:	add	si, 6	;@0FEED
-	jmp	L0FEC8	;@0FEF0
+	jmp	CLEAR_BUFFERS	;@0FEF0
 @@3:	ret	;@0FEF2
-L0FEF3:	mov	ax, word ptr [bx+8]	;@0FEF3
+; NEW_TEXT_BUFFER: a listing text buffer block for the buffer BX's width.
+NEW_TEXT_BUFFER:	mov	ax, word ptr [bx+8]	;@0FEF3
 	add	ax, 15h	;@0FEF6
 	mov	cl, 4	;@0FEF9
 	shr	ax, cl	;@0FEFB
@@ -611,13 +622,13 @@ LIST_CLOSE:	mov	ax, word ptr ds:[3962h]	;@0FF1A
 ; LIST_TABLES: the tables at the end of the listing: the symbol table, then the error summary.
 LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	mov	si, 366h	;@0FF46
-	call	L0FEC8	;@0FF49
+	call	CLEAR_BUFFERS	;@0FF49
 	mov	bx, 3942h	;@0FF4C
 	call	BUFFER_CLEAR	;@0FF4F
 	test	word ptr ds:[5198h], 80h	;@0FF52
 	je	@@2	;@0FF58
 	mov	si, 38Ch	;@0FF5A
-	call	L0FE9D	;@0FF5D
+	call	SET_BUFFER_WIDTHS	;@0FF5D
 	call	L105E3	;@0FF60
 	mov	si, 562h	;@0FF63
 	call	@@4	;@0FF66
@@ -628,11 +639,11 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	call	LIST_SYMBOLS	;@0FF7C
 	call	LIST_TOP_OF_PAGE	;@0FF7F
 	mov	si, 38Ch	;@0FF82
-	call	L0FEC8	;@0FF85
+	call	CLEAR_BUFFERS	;@0FF85
 @@2:	mov	ax, word ptr ds:[397Ch]	;@0FF88
 	mov	byte ptr ds:[3A4h], al	;@0FF8B
 	mov	si, 3A0h	;@0FF8E
-	call	L0FE9D	;@0FF91
+	call	SET_BUFFER_WIDTHS	;@0FF91
 	mov	si, 56Fh	;@0FF94
 	call	@@4	;@0FF97
 	call	L10F66	;@0FF9A
@@ -640,29 +651,32 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	je	@@3	;@0FFA2
 	call	LIST_TOP_OF_PAGE	;@0FFA4
 @@3:	mov	si, 3A0h	;@0FFA7
-	call	L0FEC8	;@0FFAA
+	call	CLEAR_BUFFERS	;@0FFAA
 	mov	si, 34Ch	;@0FFAD
-	call	L0FEC8	;@0FFB0
+	call	CLEAR_BUFFERS	;@0FFB0
 	push	cs	;@0FFB3
 	call	LIST_CLOSE	;@0FFB4
-	jb	L0FFC6	;@0FFB7
+	jb	FATAL_LIST_WRITE	;@0FFB7
 	retf	;@0FFB9
 @@4:	mov	bx, 392Eh	;@0FFBA
 	call	BUFFER_POINTER	;@0FFBD
 	call	COPY_STRING	;@0FFC0
 	jmp	BUFFER_SET_LENGTH	;@0FFC3
-L0FFC6:	mov	byte ptr ds:[38D6h], 7	;@0FFC6
+; FATAL_LIST_WRITE, FATAL_LIST_CREATE: the listing file could not be written (fatal 7) or created
+; (fatal 0Dh).
+FATAL_LIST_WRITE:	mov	byte ptr ds:[38D6h], 7	;@0FFC6
 	stc	;@0FFCB
 	mov	sp, word ptr ds:[38BAh]	;@0FFCC
 	retf	;@0FFD0
-L0FFD1:	push	si	;@0FFD1
+; OPEN_LISTING: create the listing file DX and start it.
+OPEN_LISTING:	push	si	;@0FFD1
 	push	dx	;@0FFD2
-	call	L0FE63	;@0FFD3
+	call	LIST_BUFFER	;@0FFD3
 	pop	dx	;@0FFD6
 	push	cs	;@0FFD7
 	call	DOS_CREATE	;@0FFD8
 	pop	si	;@0FFDB
-	jb	L0FFF4	;@0FFDC
+	jb	FATAL_LIST_CREATE	;@0FFDC
 	mov	word ptr ds:[396Ch], bx	;@0FFDE
 	xor	ax, ax	;@0FFE2
 	mov	word ptr ds:[3960h], ax	;@0FFE4
@@ -670,9 +684,9 @@ L0FFD1:	push	si	;@0FFD1
 	call	XREF_FILE_RECORD	;@0FFEA
 	push	cs	;@0FFED
 	call	LIST_CLOSE	;@0FFEE
-	jb	L0FFF4	;@0FFF1
+	jb	FATAL_LIST_CREATE	;@0FFF1
 	retf	;@0FFF3
-L0FFF4:	mov	byte ptr ds:[38D6h], 0Dh	;@0FFF4
+FATAL_LIST_CREATE:	mov	byte ptr ds:[38D6h], 0Dh	;@0FFF4
 	stc	;@0FFF9
 	mov	sp, word ptr ds:[38BAh]	;@0FFFA
 	retf	;@0FFFE
@@ -730,7 +744,7 @@ L10071:	mov	ax, word ptr es:[0]	;@10071
 	and	ax, ax	;@10075
 	jne	@@1	;@10077
 	push	es	;@10079
-	call	L0FEF3	;@1007A
+	call	NEW_TEXT_BUFFER	;@1007A
 	pop	es	;@1007D
 	mov	word ptr es:[0], ax	;@1007E
 @@1:	mov	word ptr [bx+2], ax	;@10082
@@ -1477,7 +1491,7 @@ LIST_ROOM_FLUSH:	les	di, dword ptr ds:[3960h]	;@106D5
 	pop	ds	;@10714
 	mov	word ptr ds:[3960h], di	;@10715
 	ret	;@10719
-@@2:	jmp	L0FFC6	;@1071A
+@@2:	jmp	FATAL_LIST_WRITE	;@1071A
 LIST_FLUSH:	mov	cx, word ptr ds:[3960h]	;@1071D
 	mov	ax, word ptr ds:[3962h]	;@10721
 	xor	dx, dx	;@10724
@@ -1489,7 +1503,7 @@ LIST_FLUSH:	mov	cx, word ptr ds:[3960h]	;@1071D
 	xor	di, di	;@10734
 	mov	word ptr ds:[3960h], di	;@10736
 	ret	;@1073A
-@@1:	jmp	L0FFC6	;@1073B
+@@1:	jmp	FATAL_LIST_WRITE	;@1073B
 ; PUT_DECIMAL, PUT_DIGIT, PUT_DECIMAL_99: CX in decimal at ES:DI, without leading zeros (or the
 ; two digits of a number to 99).
 PUT_DECIMAL:	push	ax	;@1073E
@@ -2513,7 +2527,7 @@ XREF_FLUSH:	push	bx	;@110F7
 	pop	si	;@1110B
 	pop	bx	;@1110C
 	jae	@@1	;@1110D
-	jmp	L0FFF4	;@1110F
+	jmp	FATAL_LIST_CREATE	;@1110F
 @@1:	mov	word ptr ds:[396Ah], 0	;@11112
 	ret	;@11118
 XREF_FLUSH_LAST:	mov	di, word ptr ds:[396Ah]	;@11119

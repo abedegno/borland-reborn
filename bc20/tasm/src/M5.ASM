@@ -65,7 +65,7 @@ DGROUP	group	DATA,BSS
 	extrn	MUL_32_RESULT:near
 	extrn	RECLAIM_MEMORY:far
 	extrn	SELECT_DISPATCHER:near
-	extrn	L0FA44:near
+	extrn	ALLOC_EXACT:near
 	extrn	FREE_BLOCK:near
 	extrn	LARGEST_FREE_BLOCK:near
 	extrn	HANDLE_ADDRESS:near
@@ -249,7 +249,7 @@ L13ADA:	xor	ax, ax	;@13ADA
 @@3:	pop	dx	;@13B08
 	mov	cx, ax	;@13B09
 	push	cs	;@13B0B
-	call	L0FA44	;@13B0C
+	call	ALLOC_EXACT	;@13B0C
 	mov	word ptr ds:[5028h], ax	;@13B0F
 	shl	cx, 1	;@13B12
 	shl	cx, 1	;@13B14

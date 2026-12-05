@@ -33,7 +33,7 @@ DGROUP	group	DATA,BSS
 	public	ASSEMBLE_DONE
 	public	RECLAIM_MEMORY
 	public	ASSEMBLE
-	public	L0F372
+	public	ADD_INCLUDE_PATH_DX
 	public	ASSEMBLE_LINE
 	public	FREE_ALL_POOLS
 	public	SELECT_DISPATCHER
@@ -175,19 +175,19 @@ DGROUP	group	DATA,BSS
 	extrn	FOR_EACH_MEMBER:near
 	extrn	EMIT_INIT:near
 	extrn	L0F9B0:byte
-	extrn	L0F9E5:far
+	extrn	HEAP_USED:far
 	extrn	FREE_BLOCK:far
 	extrn	ALLOC_BLOCK:far
 	extrn	ALLOC_HANDLE:far
 	extrn	FREE_HANDLE:far
 	extrn	HANDLE_ADDRESS:far
 	extrn	ADDRESS_HANDLE:far
-	extrn	L0FD9E:far
-	extrn	L0FDA5:far
+	extrn	XREF_POOL_FORGET:far
+	extrn	XREF_POOL_FREE:far
 	extrn	LIST_INIT:far
 	extrn	LIST_CLOSE:far
 	extrn	LIST_TABLES:far
-	extrn	L0FFD1:far
+	extrn	OPEN_LISTING:far
 	extrn	SET_PAGE_WIDTH:far
 	extrn	SET_PAGE_LENGTH:far
 	extrn	SET_SUBTITLE:far
@@ -14886,10 +14886,10 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 	call	DEFINE_GROUP_SYMBOL	;@0CA22
 	mov	es, word ptr ds:[576Ah]	; "@data"	;@0CA25
 	mov	ax, word ptr ds:[5784h]	; "DGROUP"	;@0CA29
-	db	0E8h, 0FAh, 2Ah	; call L0F529	;@0CA2C
+	db	0E8h, 0FAh, 2Ah	; call SET_TEXT_EQUATE	;@0CA2C
 @@1:	mov	es, word ptr ds:[5768h]	; "@code"	;@0CA2F
 	mov	ax, word ptr ds:[5784h]	; "DGROUP"	;@0CA33
-	db	0E8h, 0F0h, 2Ah	; call L0F529	;@0CA36
+	db	0E8h, 0F0h, 2Ah	; call SET_TEXT_EQUATE	;@0CA36
 	call	OPEN_CODESEG	;@0CA39
 	call	OPEN_DATASEG	;@0CA3C
 	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CA3F
@@ -14985,7 +14985,7 @@ MODEL_TPASCAL:	mov	byte ptr ds:[516Bh], 33h	;@0CB13
 	call	UPDATE_SEGMENT_EQUATES	;@0CB42
 	mov	es, word ptr ds:[576Ah]	; "@data"	;@0CB45
 	mov	ax, word ptr ds:[5772h]	; "DATA"	;@0CB49
-	call	L0F529	;@0CB4C
+	call	SET_TEXT_EQUATE	;@0CB4C
 	mov	ax, word ptr ds:[5772h]	; "DATA"	;@0CB4F
 	mov	dx, ax	;@0CB52
 	call	TERM_SYMBOL	;@0CB54
@@ -14997,17 +14997,17 @@ MODEL_SYMBOLS:	mov	bx, 56C2h	;@0CB61
 	mov	cx, 1	;@0CB64
 	call	ADD_SYMBOL_KIND_0B	;@0CB67
 	mov	es, word ptr ds:[575Ah]	; "@CodeSize"	;@0CB6A
-	db	0E8h, 0B8h, 29h	; call L0F529	;@0CB6E
+	db	0E8h, 0B8h, 29h	; call SET_TEXT_EQUATE	;@0CB6E
 	mov	bx, 56C3h	;@0CB71
 	mov	cx, 1	;@0CB74
 	call	ADD_SYMBOL_KIND_0B	;@0CB77
 	mov	es, word ptr ds:[575Ch]	; "@DataSize"	;@0CB7A
-	db	0E8h, 0A8h, 29h	; call L0F529	;@0CB7E
+	db	0E8h, 0A8h, 29h	; call SET_TEXT_EQUATE	;@0CB7E
 	mov	bx, 56C5h	;@0CB81
 	mov	cx, 1	;@0CB84
 	call	ADD_SYMBOL_KIND_0B	;@0CB87
 	mov	es, word ptr ds:[5764h]	; "@Model"	;@0CB8A
-	db	0E9h, 98h, 29h	; jmp L0F529	;@0CB8E
+	db	0E9h, 98h, 29h	; jmp SET_TEXT_EQUATE	;@0CB8E
 ; DIR_CODESEG: the CODESEG and .CODE directives.
 DIR_CODESEG:	call	DIRECTIVE_START	;@0CB91
 	jne	DIR_FARDATA_SKIP	;@0CB94
@@ -15143,7 +15143,7 @@ OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT	;@0CC89
 	mov	es, word ptr ds:[5768h]	; "@code"	;@0CCF6
 	pop	ax	;@0CCFA
 	push	ax	;@0CCFB
-	db	0E8h, 2Ah, 28h	; call L0F529	;@0CCFC
+	db	0E8h, 2Ah, 28h	; call SET_TEXT_EQUATE	;@0CCFC
 	pop	dx	;@0CCFF
 	pop	ax	;@0CD00
 	call	TERM_SYMBOL	;@0CD01
@@ -15217,7 +15217,7 @@ SIMPLIFIED_SEGMENT_NAME:	mov	bl, 60h	;@0CD91
 	push	bx	;@0CDAF
 	push	cx	;@0CDB0
 	mov	es, di	;@0CDB1
-	db	0E8h, 73h, 27h	; call L0F529	;@0CDB3
+	db	0E8h, 73h, 27h	; call SET_TEXT_EQUATE	;@0CDB3
 	pop	cx	;@0CDB6
 	pop	bx	;@0CDB7
 	pop	ax	;@0CDB8
@@ -15376,7 +15376,7 @@ SET_PROCESSOR:	or	ax, dx	;@0CF2F
 @@1:	mov	cx, 1	;@0CF48
 	call	ADD_SYMBOL_KIND_0B	;@0CF4B
 	mov	es, word ptr ds:[5762h]	; "@WordSize"	;@0CF4E
-	db	0E8h, 0D4h, 25h	; call L0F529	;@0CF52
+	db	0E8h, 0D4h, 25h	; call SET_TEXT_EQUATE	;@0CF52
 	db	0E9h, 0E2h, 28h	; jmp END_OF_STATEMENT	;@0CF55
 L0CF58:	jmp	TOKENIZE_REST	;@0CF58
 	db	0B8h, 0, 1, 0EBh, 0C2h	;@0CF5B
@@ -18290,12 +18290,12 @@ UPDATE_SEGMENT_EQUATES:	mov	ax, word ptr ds:[5162h]	;@0EBCB
 	je	@@1	;@0EBDA
 	mov	byte ptr ds:[56C4h], 34h	;@0EBDC
 @@1:	mov	es, word ptr ds:[5766h]	; "@curseg"	;@0EBE1
-	db	0E8h, 41h, 9	; call L0F529	;@0EBE5
+	db	0E8h, 41h, 9	; call SET_TEXT_EQUATE	;@0EBE5
 	mov	bx, 56C4h	;@0EBE8
 	mov	cx, 1	;@0EBEB
 	call	ADD_SYMBOL_KIND_0B	;@0EBEE
 	mov	es, word ptr ds:[5762h]	; "@WordSize"	;@0EBF1
-	db	0E9h, 31h, 9	; jmp L0F529	;@0EBF5
+	db	0E9h, 31h, 9	; jmp SET_TEXT_EQUATE	;@0EBF5
 @@2:	ret	;@0EBF8
 ; PARSE_LIST: call the routine BX for each item of a comma-separated list; a missing item is
 ; "Missing term in list" in Ideal mode.
@@ -18713,7 +18713,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	call	TOKENS_RESET	;@0F031
 	call	EMIT_INIT	;@0F034
 	call	far ptr OBJ_INIT	;@0F037
-	call	far ptr L0FD9E	;@0F03C
+	call	far ptr XREF_POOL_FORGET	;@0F03C
 	call	far ptr ERRORS_INIT	;@0F041
 	call	HOOK_DIVIDE	;@0F046
 	call	OPERANDS_INIT	;@0F049
@@ -18765,7 +18765,7 @@ RECLAIM_MEMORY:	push	ax	;@0F0A1
 	jae	@@1	;@0F0C3
 	call	far ptr OBJ_FREE_POOL	;@0F0C5
 	jae	@@1	;@0F0CA
-	call	far ptr L0FDA5	;@0F0CC
+	call	far ptr XREF_POOL_FREE	;@0F0CC
 @@1:	pop	bp	;@0F0D1
 	pop	di	;@0F0D2
 	pop	si	;@0F0D3
@@ -18957,7 +18957,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	si, word ptr ds:[58ACh]	;@0F34D
 	mov	bx, word ptr ds:[572Ah]	;@0F351
 	mov	byte ptr ds:[58B7h], 0FFh	;@0F355
-	call	far ptr L0FFD1	;@0F35A
+	call	far ptr OPEN_LISTING	;@0F35A
 	mov	byte ptr ds:[58B7h], 0	;@0F35F
 @@19:	clc	;@0F364
 	retf	;@0F365
@@ -18965,7 +18965,8 @@ L0F366:	xor	si, si	;@0F366
 	jmp	word ptr ds:[5734h]	;@0F368
 L0F36C:	cmp	byte ptr ds:[51A0h], 0	;@0F36C
 	ret	;@0F371
-L0F372:	mov	bx, dx	;@0F372
+; ADD_INCLUDE_PATH_DX: ADD_INCLUDE_PATH for the name at DX.
+ADD_INCLUDE_PATH_DX:	mov	bx, dx	;@0F372
 	call	far ptr ADD_INCLUDE_PATH	;@0F374
 	ret	;@0F379
 ; ASSEMBLE_LINE: tokenize and assemble one line; a forward reference left unresolved is
@@ -18994,7 +18995,7 @@ FREE_ALL_POOLS:	call	far ptr L1160D	;@0F399
 	jae	@@4	;@0F3B6
 @@5:	call	far ptr OBJ_FREE_POOL	;@0F3B8
 	jae	@@5	;@0F3BD
-	call	far ptr L0F9E5	;@0F3BF
+	call	far ptr HEAP_USED	;@0F3BF
 	ret	;@0F3C4
 ; SELECT_DISPATCHER: the statement dispatcher for the mode ([5734h]: STATEMENT_MASM at 0F633h or
 ; STATEMENT_IDEAL at 0F77Fh, and their QUIRKS forms).
@@ -19085,7 +19086,7 @@ SET_DATE_TIME_EQUATES:	call	far ptr GET_DATE	;@0F453
 	call	L003D0	;@0F4BE
 	mov	es, word ptr ds:[575Eh]	; "@FileName"	;@0F4C1
 	mov	ax, dx	;@0F4C5
-	call	L0F529	;@0F4C7
+	call	SET_TEXT_EQUATE	;@0F4C7
 @@4:	call	SET_CPU_EQUATE	;@0F4CA
 	mov	al, byte ptr ds:[58AAh]	;@0F4CD
 	call	@@5	;@0F4D0
@@ -19127,7 +19128,9 @@ SET_CPU_EQUATE:	mov	ax, word ptr ds:[5160h]	;@0F50C
 	mov	cx, 5	;@0F51F
 	call	ADD_SYMBOL_KIND_0B	;@0F522
 	mov	es, word ptr ds:[5760h]	; "@Cpu"	;@0F525
-L0F529:	push	ax	;@0F529
+; SET_TEXT_EQUATE: make the symbol ES a text macro of the text at BX (for @FileName, ??date and
+; the like), unless it is already something else.
+SET_TEXT_EQUATE:	push	ax	;@0F529
 	call	CHECK_TEXT_NAME	;@0F52A
 	pop	ax	;@0F52D
 	jne	@@1	;@0F52E
