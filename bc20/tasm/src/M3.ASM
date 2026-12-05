@@ -3522,17 +3522,58 @@ L00E38:	call	SYMBOL_DATA	;@00E38
 	mov	cx, word ptr es:[2]	;@00F2A
 	mov	di, word ptr es:[0]	;@00F2F
 	call	far ptr COMPARE_SOURCE_POSITIONS	;@00F34
-	db	72h, 55h, 74h, 3Dh, 26h, 8Bh, 0Eh, 4, 0, 0E3h, 0C2h, 8Ch, 0C3h, 8Eh, 0C1h, 0A1h	;@00F39
-	db	6Eh, 51h, 8Bh, 16h, 6Ch, 51h, 26h, 8Bh, 0Eh, 2, 0, 26h, 8Bh, 3Eh, 0, 0
-	call	far ptr COMPARE_SOURCE_POSITIONS
-	db	73h, 0DBh, 8Ch, 0C2h, 0E8h, 9Fh, 0F4h, 7, 50h, 53h, 52h, 0E8h, 2Eh, 0FFh, 26h, 8Fh
-	db	6, 4, 0, 58h, 8Eh, 0C0h, 26h, 8Fh, 6, 4, 0, 0C3h, 0A1h, 54h, 51h, 26h
-	db	0A3h, 10h, 0, 0A1h, 56h, 51h, 26h, 0A3h, 12h, 0, 8Ch, 0C0h, 7, 26h, 0A3h, 10h
-	db	0, 0C3h, 7, 26h, 0A1h, 0Eh, 0, 6, 8Eh, 0C0h, 0A1h, 6Eh, 51h, 8Bh, 16h, 6Ch
-	db	51h, 26h, 8Bh, 0Eh, 2, 0, 26h, 8Bh, 3Eh, 0, 0, 9Ah
-	dd	COMPARE_SOURCE_POSITIONS
-	db	73h, 98h, 8Ch, 0C2h, 0E8h, 4Fh, 0F4h, 50h, 52h, 0E8h, 0E0h, 0FEh, 26h, 8Fh, 6, 4
-	db	0, 58h, 7, 26h, 0A3h, 0Eh, 0, 0C3h
+	jb	@@L00F90	;@00F39
+	je	@@L00F7A	;@00F3B
+	mov	cx, word ptr es:[4]	;@00F3D
+	jcxz	@@L00F06	;@00F42
+	mov	bx, es	;@00F44
+	mov	es, cx	;@00F46
+	mov	ax, word ptr ds:[516Eh]	;@00F48
+	mov	dx, word ptr ds:[516Ch]	;@00F4B
+	mov	cx, word ptr es:[2]	;@00F4F
+	mov	di, word ptr es:[0]	;@00F54
+	call	far ptr COMPARE_SOURCE_POSITIONS	;@00F59
+	db	73h, 0DBh	; jae 0xf3b	;@00F5E
+	mov	dx, es	;@00F60
+	db	0E8h, 9Fh, 0F4h	; call 0x404	;@00F62
+	pop	es	;@00F65
+	push	ax	;@00F66
+	push	bx	;@00F67
+	push	dx	;@00F68
+	call	@@L00E9A	;@00F69
+	pop	word ptr es:[4]	;@00F6C
+	pop	ax	;@00F71
+	mov	es, ax	;@00F72
+	pop	word ptr es:[4]	;@00F74
+	ret	;@00F79
+@@L00F7A:	mov	ax, word ptr ds:[5154h]	;@00F7A
+	mov	word ptr es:[10h], ax	;@00F7D
+	mov	ax, word ptr ds:[5156h]	;@00F81
+	mov	word ptr es:[12h], ax	;@00F84
+	mov	ax, es	;@00F88
+	pop	es	;@00F8A
+	mov	word ptr es:[10h], ax	;@00F8B
+	ret	;@00F8F
+@@L00F90:	pop	es	;@00F90
+	mov	ax, word ptr es:[0Eh]	;@00F91
+	push	es	;@00F95
+	mov	es, ax	;@00F96
+	mov	ax, word ptr ds:[516Eh]	;@00F98
+	mov	dx, word ptr ds:[516Ch]	;@00F9B
+	mov	cx, word ptr es:[2]	;@00F9F
+	mov	di, word ptr es:[0]	;@00FA4
+	call	far ptr COMPARE_SOURCE_POSITIONS	;@00FA9
+	db	73h, 98h	; jae 0xf48	;@00FAE
+	mov	dx, es	;@00FB0
+	db	0E8h, 4Fh, 0F4h	; call 0x404	;@00FB2
+	push	ax	;@00FB5
+	push	dx	;@00FB6
+	call	@@L00E9A	;@00FB7
+	pop	word ptr es:[4]	;@00FBA
+	pop	ax	;@00FBF
+	pop	es	;@00FC0
+	mov	word ptr es:[0Eh], ax	;@00FC1
+	ret	;@00FC5
 L00FC6:	test	byte ptr ds:[38D7h], 0Fh	;@00FC6
 	jne	@@2	;@00FCB
 	mov	ax, word ptr es:[10h]	;@00FCD
