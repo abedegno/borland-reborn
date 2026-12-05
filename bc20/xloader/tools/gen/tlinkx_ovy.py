@@ -234,3 +234,6 @@ for _a, (_nm, _cm) in sorted(_cy.items()):
 
 # its C parts (the demangler, the library) have BCC's switch tables
 SWITCHES = True
+
+# address labels inside named routines are named after them (exegen DERIVED_NAMES)
+DERIVED_NAMES = True

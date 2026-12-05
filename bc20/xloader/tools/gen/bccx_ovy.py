@@ -90,3 +90,6 @@ _zimg = libscan.load_image(EXE)
 ENTRIES = [a for a in ENTRIES if not 0xE290 <= a < 0x181A0 and _zimg[a:a + 4] != b'\0\0\0\0']
 for _a in [a for a in NAMES if 0xE290 <= a < 0x181A0 or _zimg[a:a + 4] == b'\0\0\0\0']:
     del NAMES[_a]
+
+# address labels inside named routines are named after them (exegen DERIVED_NAMES)
+DERIVED_NAMES = True

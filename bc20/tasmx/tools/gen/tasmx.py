@@ -50,6 +50,8 @@ def POST(name, text):
         t = None
         if m:
             t = int(m.group(2)[1:], 16) if re.match(r'L[0-9A-F]{5}$', m.group(2)) else _LABADDR.get(m.group(2))
+            dm = re.match(r'(\w+)_\d+$', m.group(2))
+            if t is None and dm: t = _LABADDR.get(dm.group(1))    # a derived name: its routine's segment
         if t is not None and mk and _segname(t) == _segname(int(mk.group(1), 16)):
             out += ['\tnosmart', l, '\tsmart']
         else:
@@ -140,3 +142,6 @@ DATA = dict(DATA) if 'DATA' in dir() else {}
 DATA[_OPT] = ('raw', 'OPTIONS: the command-line options: the handler for an unknown one, the count, then each\n'
               "option's letter and handler.", '\n'.join(_txt))
 NAMES.setdefault(0x5BDA, 'TYPE_OF_DISTANCE')     # tasm's cs: table of TYPE's distance values
+
+# address labels inside named routines are named after them (exegen DERIVED_NAMES)
+DERIVED_NAMES = True

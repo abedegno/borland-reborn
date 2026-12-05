@@ -6,7 +6,9 @@ Besides SEGS, SEGNAME and ENTRIES, a spec may give: NAMES and COMMENTS (by addre
 (lo, hi) ranges in code segments that are data, never traced; INLINE, routines whose call is
 followed by a counted string; INT_DATA, interrupt number -> the data after `int N` (a byte count,
 or field sizes: 2 a dw, 1 a db), as in an overlay stub; NORETURN, routines a call never comes
-back from; SWITCHES, to follow BCC's switch tables; TRACE_ONLY, to decode only what is traced."""
+back from; SWITCHES, to follow BCC's switch tables; TRACE_ONLY, to decode only what is traced;
+SELECTORS, selector -> base for far calls without relocations; DERIVED_NAMES, to name an address
+label inside a named routine after it."""
 import capstone, sys, struct, re, os, bisect
 from capstone import x86
 spec = {'SPEC_DIR': os.path.dirname(os.path.abspath(sys.argv[1])), '__file__': os.path.abspath(sys.argv[1])}
@@ -20,6 +22,9 @@ SEGS = spec['SEGS']            # (name, start, end, kind, decl, frame)
 SEGNAME = spec['SEGNAME']      # relocated value -> text (a segment name, or "seg sym")
 NAMES = spec.get('NAMES', {}); COMMENTS = spec.get('COMMENTS', {}); DATA = spec.get('DATA', {})
 INLINE = set(spec.get('INLINE', ()))
+SELECTORS = spec.get('SELECTORS', {})   # selector -> linear base: far calls through it, no relocation
+SELUSE = set()                          # (module, selector, offset, name) of the far labels used
+SELNAME = {}                            # (selector, offset) -> its far label's name
 INT_DATA = spec.get('INT_DATA', {})     # interrupt number -> the data after `int N` (overlay stubs):
                                         # its byte count, or its fields' sizes (2 a dw, 1 a db)
 def intdata(i):
@@ -268,6 +273,22 @@ cnt = {}
 for a in sorted(loc):
     if not refs.get(a): del lab[a]; continue
     cnt[loc[a]] = cnt.get(loc[a], 0) + 1; lab[a] = '@@%d' % cnt[loc[a]]
+if spec.get('DERIVED_NAMES'):
+    # an address label inside a named routine (code reached from more than one routine: a shared
+    # tail, a second entry) is named after that routine: ROUTINE_1, ROUTINE_2, ...
+    taken = set(lab.values()) | set(NAMES.values())
+    named = sorted(a for a in lab if a in NAMES and a in codeitems)
+    dcnt = {}
+    for a in sorted(lab):
+        if a in NAMES or a in loc or a not in codeitems or not re.match(r'L[0-9A-F]{5}$', lab[a]): continue
+        k = bisect.bisect_right(named, a) - 1
+        if k < 0 or segof(named[k]) is not segof(a): continue
+        base = NAMES[named[k]]
+        while True:
+            dcnt[base] = dcnt.get(base, 0) + 1
+            nm = '%s_%d' % (base, dcnt[base])
+            if nm not in taken: break
+        lab[a] = nm; taken.add(nm)
 MODS = spec.get('MODULES')     # [(file, [segment names])]
 def modof(a):
     sg = segof(a)
@@ -334,6 +355,17 @@ def conv(a, i):
     if m == 'int 3': return 'int\t3'
     if i.bytes[0] in (0x9a, 0xea):
         o, sg = struct.unpack_from('<HH', i.bytes, 1)
+        if a + 3 not in RELOCS and sg in SELECTORS:
+            # through a protected-mode selector: a far label at that offset of an absolute
+            # segment at the selector, named after the code it reaches
+            t = SELECTORS[sg] + o
+            nm = SELNAME.get((sg, o))
+            if nm is None:
+                nm = 'PM_' + (NAMES.get(t) or ('%05X' % t))
+                if nm in SELNAME.values(): nm += '_%X' % sg     # the same code through another selector
+                SELNAME[(sg, o)] = nm
+            SELUSE.add((CURMOD[0], sg, o, nm))
+            return '%s\tfar ptr %s' % ('call' if i.bytes[0] == 0x9a else 'jmp', nm)
         if a + 3 not in RELOCS: return None
         t = sg * 16 + o; L = ref(t)
         if L is None: return None
@@ -490,9 +522,21 @@ def mark(out, linemap):
             ls[j] += '\t;@%05X' % a
             out[k] = '\n'.join(ls)
     return out
+def selector_segments(k):
+    """the absolute segments at the selectors module K calls through, with their far labels"""
+    out = []; bysel = {}
+    for m_, sg, o, nm in SELUSE:
+        if m_ == k: bysel.setdefault(sg, set()).add((o, nm))
+    for sg in sorted(bysel):
+        out.append('S%04X\tsegment at %s' % (sg, hx(sg)))
+        for o, nm in sorted(bysel[sg]):
+            out += ['\torg\t%s' % hx(o), '%s\tlabel\tfar' % nm]
+        out.append('S%04X\tends' % sg)
+    return out
 if not MODS:
     o, lm = emit(SEGS)
     ex_ = ['\textrn\t%s:far' % EXTERN[t] for t in sorted({t for m_, t in EXTUSE})]
+    ex_ += selector_segments(0)
     out = mark([spec.get('HEAD', '')] + ex_ + o + [spec.get('TAIL', '\tend')], {a: k + 1 + len(ex_) for a, k in lm.items()})
     open(OUT, 'w', newline='\r\n').write('\n'.join(out) + '\n')
 else:
@@ -513,6 +557,7 @@ else:
         for c in pubs: head.append('\tpublic\t' + lab[c])
         for t in sorted({t for m_, t in EXTUSE if m_ == k}): head.append('\textrn\t%s:far' % EXTERN[t])
         head += spec.get('MODHEAD', {}).get(f, [])
+        head += selector_segments(k)
         for c in exts:
             kd = [it for it in items if it[0] == c][0][2]
             typ = 'byte' if kd in ('data', 'bss') else 'far'

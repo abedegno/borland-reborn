@@ -83,13 +83,16 @@ def new_fallbacks(files, work, spec, original, log, image=None):
         lst = os.path.join(work, 'obj', os.path.basename(f).rsplit('.', 1)[0].upper() + '.LST')
         if not os.path.exists(lst):
             continue
+        prev = None
         for a, off, bs, wild, text in dosbuild.listing(lst):
             s = start(a)
             if s is None:
                 continue
             if off != a - s:
-                new.add(a)
+                # the line before changed size (or, failing one, this line)
+                new.add(prev if prev is not None else a)
                 break
+            prev = a
             o = original[a:a + len(bs)]
             if len(o) < len(bs) or any(o[j] != bs[j] and not wild[j] for j in range(len(bs))):
                 new.add(a)

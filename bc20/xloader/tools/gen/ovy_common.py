@@ -25,3 +25,10 @@ def BUILD(files, work):
     objs, log = dosbuild.assemble(files, os.path.join(work, 'obj'))
     exe, log2 = dosbuild.link([objs[os.path.basename(f)[:-4].upper()] for f in files], os.path.join(work, 'out'), '{objs},TL,TL')
     return libscan.load_image(exe), log + log2
+
+# the far calls go through the image's descriptors (no relocations): selector -> base, for every
+# selector form (table bit, privilege level) of each descriptor's index
+SELECTORS = {}
+for _k, (_lim, _bl, _bh, _ac, _z) in enumerate(_info['desc']):
+    for _low in range(8):
+        SELECTORS[_k << 3 | _low] = _bl | _bh << 16
