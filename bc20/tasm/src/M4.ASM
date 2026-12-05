@@ -50,7 +50,7 @@ DGROUP	group	DATA,BSS
 	public	FLUSH_ALL_SEGMENTS_2
 	public	SEGMENT_MOVE_TO
 	public	SEGMENT_ORG_ENTRY
-	public	L1281F
+	public	NEW_DUP_ENTRY
 	public	NEW_DATA_ENTRY
 	public	NEW_OBJ_ARRAY_TYPE
 	public	NEW_OBJ_NEAR_PTR_TYPE
@@ -60,8 +60,8 @@ DGROUP	group	DATA,BSS
 	public	NEW_TYPE_INDEXES
 	public	RESERVE_ENTRY
 	public	STORE_DATA_BYTES
-	public	L12AB6
-	public	L12BD6
+	public	SET_STRUC_DATA_END
+	public	NOTE_DATA_FIXUP
 	public	GROUP_ADD_SEGMENT
 	public	OBJ_FREE_ALL
 	public	FAR_FREE_OBJ_CHILDREN
@@ -779,7 +779,8 @@ SEGMENT_ORG_ENTRY:	mov	es, ax	;@127BF
 	mov	word ptr es:[1Ch], ax	;@12816
 	mov	word ptr es:[1Ah], ax	;@1281A
 @@5:	retf	;@1281E
-L1281F:	mov	es, ax	;@1281F
+; NEW_DUP_ENTRY: a DUP block's entry (kind 2) in the segment's data stream: its count DI:SI.
+NEW_DUP_ENTRY:	mov	es, ax	;@1281F
 	test	byte ptr ds:[38D7h], 2	;@12821
 	jne	@@1	;@12826
 	push	di	;@12828
@@ -918,7 +919,9 @@ RESERVE_ENTRY:	test	byte ptr ds:[38D7h], 2	;@12979
 	mov	word ptr es:[1Ch], ax	;@129AF
 	call	SEGMENT_FLUSH_PENDING	;@129B3
 @@1:	retf	;@129B6
-L129B7:	mov	ax, word ptr es:[1Ch]	;@129B7
+; STORE_IN_STRUCTURE, STORE_DATA_PLACE, STORE_DATA_RECORD: STORE_DATA_BYTES's parts: the bytes of a
+; structure's default value, the entry where they go found, a small data record added.
+STORE_IN_STRUCTURE:	mov	ax, word ptr es:[1Ch]	;@129B7
 	and	ax, ax	;@129BB
 	jne	@@1	;@129BD
 	mov	ax, word ptr es:[0Ch]	;@129BF
@@ -955,7 +958,7 @@ L129B7:	mov	ax, word ptr es:[1Ch]	;@129B7
 ; STORE_DATA_BYTES: emitted bytes stored in the segment's data stream.
 STORE_DATA_BYTES:	mov	es, ax	;@12A16
 	test	byte ptr ds:[38D7h], 2	;@12A18
-	jne	L129B7	;@12A1D
+	jne	STORE_IN_STRUCTURE	;@12A1D
 	cmp	byte ptr es:[4], 0	;@12A1F
 	jne	@@1	;@12A25
 	mov	ax, word ptr es:[1Ch]	;@12A27
@@ -1019,7 +1022,8 @@ STORE_DATA_BYTES:	mov	es, ax	;@12A16
 	pop	es	;@12AB0
 	mov	word ptr es:[1Ch], ax	;@12AB1
 	ret	;@12AB5
-L12AB6:	mov	es, ax	;@12AB6
+; SET_STRUC_DATA_END: a structure's data block's end set at the location BX.
+SET_STRUC_DATA_END:	mov	es, ax	;@12AB6
 	cmp	byte ptr es:[4], 0	;@12AB8
 	jne	@@1	;@12ABE
 	mov	ax, word ptr es:[1Ch]	;@12AC0
@@ -1032,9 +1036,13 @@ L12AB6:	mov	es, ax	;@12AB6
 	mov	word ptr es:[0Ch], bx	;@12AD4
 	mov	word ptr es:[6], di	;@12AD9
 @@1:	retf	;@12ADE
-L12ADF:	mov	word ptr es:[8], di	;@12ADF
+STORE_DATA_PLACE:	mov	word ptr es:[8], di	;@12ADF
 	pop	di	;@12AE4
-L12AE5:	pop	es	;@12AE5
+; FIXUP_ADD_SMALL, FIXUP_FIND_BLOCK, FIXUP_FIND_DONE, FIXUP_STRUCTURE, FIXUP_NEXT_ITEM,
+; FIXUP_ITEM_DONE, FIXUP_LINK_NEXT, FIXUP_IN_DATA, NOTE_DATA_FIXUP, FIXUP_NEW_ENTRY, FIXUP_FLUSH,
+; FIXUP_NEW_ENTRY_2: a fixup's place in the segment's data stream: found among the data entries
+; and their fixup blocks (a small one added in place, else a new fixup entry).
+FIXUP_ADD_SMALL:	pop	es	;@12AE5
 	cmp	byte ptr es:[4], 0	;@12AE6
 	jne	@@1	;@12AEC
 	mov	ax, word ptr es:[1Eh]	;@12AEE
@@ -1048,7 +1056,7 @@ L12AE5:	pop	es	;@12AE5
 	add	ax, 9	;@12B00
 	cmp	ax, 0D0h	;@12B03
 	ja	@@2	;@12B06
-	jmp	L12C1B	;@12B08
+	jmp	STORE_DATA_RECORD	;@12B08
 @@1:	mov	ax, dx	;@12B0B
 	mov	dx, 2	;@12B0D
 	call	NEW_FIXUP_ENTRY	;@12B10
@@ -1057,8 +1065,8 @@ L12AE5:	pop	es	;@12AE5
 @@2:	pop	di	;@12B17
 	pop	es	;@12B18
 	call	SEGMENT_FLUSH_FIXUPS	;@12B19
-@@3:	jmp	L12C48	;@12B1C
-L12B1F:	push	di	;@12B1F
+@@3:	jmp	FIXUP_NEW_ENTRY_2	;@12B1C
+FIXUP_FIND_BLOCK:	push	di	;@12B1F
 	mov	di, word ptr es:[6]	;@12B20
 	sub	di, 9	;@12B25
 	mov	ax, word ptr es:[di+1]	;@12B28
@@ -1070,14 +1078,14 @@ L12B1F:	push	di	;@12B1F
 @@1:	cmp	bx, word ptr es:[di+1]	;@12B3B
 	mov	ax, dx	;@12B3F
 	sbb	ax, word ptr es:[di+3]	;@12B41
-	jb	L12ADF	;@12B45
+	jb	STORE_DATA_PLACE	;@12B45
 	jne	@@2	;@12B47
 	cmp	bx, word ptr es:[di+1]	;@12B49
 	je	@@4	;@12B4D
 @@2:	add	di, 9	;@12B4F
 	jmp	@@1	;@12B52
 @@3:	pop	di	;@12B54
-	jmp	short L12B8D	;@12B55
+	jmp	short FIXUP_ITEM_DONE	;@12B55
 @@4:	mov	word ptr es:[8], di	;@12B57
 	mov	al, cl	;@12B5C
 	stosb	;@12B5E
@@ -1089,35 +1097,35 @@ L12B1F:	push	di	;@12B1F
 	stosw	;@12B67
 	pop	ax	;@12B68
 	stosw	;@12B69
-L12B6A:	pop	es	;@12B6A
+FIXUP_FIND_DONE:	pop	es	;@12B6A
 ; NEW_OBJ_EXTERN_RETF: return (far): a jump island placed after NEW_OBJ_EXTERN.
 NEW_OBJ_EXTERN_RETF:	retf	;@12B6B
-L12B6C:	mov	ax, word ptr es:[1Ah]	;@12B6C
+FIXUP_STRUCTURE:	mov	ax, word ptr es:[1Ah]	;@12B6C
 	and	ax, ax	;@12B70
-	jne	L12B7A	;@12B72
+	jne	FIXUP_NEXT_ITEM	;@12B72
 	mov	ax, word ptr es:[0Ch]	;@12B74
-	jmp	short L12B92	;@12B78
-L12B7A:	push	es	;@12B7A
+	jmp	short FIXUP_LINK_NEXT	;@12B78
+FIXUP_NEXT_ITEM:	push	es	;@12B7A
 	mov	es, ax	;@12B7B
 	cmp	byte ptr es:[4], 6	;@12B7D
-	je	L12B1F	;@12B83
+	je	FIXUP_FIND_BLOCK	;@12B83
 	cmp	byte ptr es:[4], 3	;@12B85
-	je	L12B9C	;@12B8B
-L12B8D:	mov	ax, word ptr es:[2]	;@12B8D
+	je	FIXUP_IN_DATA	;@12B8B
+FIXUP_ITEM_DONE:	mov	ax, word ptr es:[2]	;@12B8D
 	pop	es	;@12B91
-L12B92:	and	ax, ax	;@12B92
+FIXUP_LINK_NEXT:	and	ax, ax	;@12B92
 	je	NEW_OBJ_EXTERN_RETF	;@12B94
 	mov	word ptr es:[1Ah], ax	;@12B96
-	jmp	L12B7A	;@12B9A
-L12B9C:	sub	bx, word ptr es:[8]	;@12B9C
+	jmp	FIXUP_NEXT_ITEM	;@12B9A
+FIXUP_IN_DATA:	sub	bx, word ptr es:[8]	;@12B9C
 	sbb	dx, word ptr es:[0Ah]	;@12BA1
-	jb	L12B6A	;@12BA6
+	jb	FIXUP_FIND_DONE	;@12BA6
 	jne	@@1	;@12BA8
 	cmp	bx, word ptr es:[0Ch]	;@12BAA
 	jae	@@1	;@12BAF
 	add	bx, word ptr es:[8]	;@12BB1
 	adc	dx, word ptr es:[0Ah]	;@12BB6
-	jmp	L12AE5	;@12BBB
+	jmp	FIXUP_ADD_SMALL	;@12BBB
 @@1:	add	bx, word ptr es:[8]	;@12BBE
 	adc	dx, word ptr es:[0Ah]	;@12BC3
 	mov	ax, es	;@12BC8
@@ -1127,13 +1135,13 @@ L12B9C:	sub	bx, word ptr es:[8]	;@12B9C
 	pop	ax	;@12BCF
 	push	es	;@12BD0
 	mov	es, ax	;@12BD1
-	jmp	L12B8D	;@12BD3
+	jmp	FIXUP_ITEM_DONE	;@12BD3
 	db	90h	;@12BD5
-L12BD6:	mov	es, ax	;@12BD6
+NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	test	byte ptr ds:[38D7h], 2	;@12BD8
-	jne	L12B6C	;@12BDD
+	jne	FIXUP_STRUCTURE	;@12BDD
 	cmp	byte ptr es:[4], 0	;@12BDF
-	jne	L12C2F	;@12BE5
+	jne	FIXUP_NEW_ENTRY	;@12BE5
 	mov	ax, word ptr es:[1Ch]	;@12BE7
 	or	ax, ax	;@12BEB
 	je	@@1	;@12BED
@@ -1147,7 +1155,7 @@ L12BD6:	mov	es, ax	;@12BD6
 	pop	di	;@12C00
 @@1:	mov	ax, word ptr es:[1Eh]	;@12C01
 	or	ax, ax	;@12C05
-	je	L12C48	;@12C07
+	je	FIXUP_NEW_ENTRY_2	;@12C07
 	push	es	;@12C09
 	mov	es, ax	;@12C0A
 	mov	ax, word ptr es:[6]	;@12C0C
@@ -1155,8 +1163,8 @@ L12BD6:	mov	es, ax	;@12BD6
 	mov	di, ax	;@12C11
 	add	ax, 9	;@12C13
 	cmp	ax, 0D0h	;@12C16
-	ja	L12C3E	;@12C19
-L12C1B:	mov	word ptr es:[6], ax	;@12C1B
+	ja	FIXUP_FLUSH	;@12C19
+STORE_DATA_RECORD:	mov	word ptr es:[6], ax	;@12C1B
 	mov	al, cl	;@12C1F
 	stosb	;@12C21
 	mov	ax, bx	;@12C22
@@ -1169,19 +1177,19 @@ L12C1B:	mov	word ptr es:[6], ax	;@12C1B
 	stosw	;@12C2C
 	pop	es	;@12C2D
 	retf	;@12C2E
-L12C2F:	mov	ax, dx	;@12C2F
+FIXUP_NEW_ENTRY:	mov	ax, dx	;@12C2F
 	mov	dx, 2	;@12C31
 	call	NEW_FIXUP_ENTRY	;@12C34
 	mov	di, 1Eh	;@12C37
 	call	SEGMENT_FLUSH_LIST	;@12C3A
 	retf	;@12C3D
-L12C3E:	pop	ax	;@12C3E
+FIXUP_FLUSH:	pop	ax	;@12C3E
 	pop	es	;@12C3F
 	push	ax	;@12C40
 	mov	di, 1Eh	;@12C41
 	call	SEGMENT_FLUSH_LIST	;@12C44
 	pop	di	;@12C47
-L12C48:	mov	ax, dx	;@12C48
+FIXUP_NEW_ENTRY_2:	mov	ax, dx	;@12C48
 	mov	dx, 0Dh	;@12C4A
 	call	NEW_FIXUP_ENTRY	;@12C4D
 	retf	;@12C50
@@ -1316,7 +1324,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	OBJ_FILE_INIT	;@12D76
 	test	word ptr ds:[38C4h], 10h	;@12D79
 	je	@@1	;@12D7F
-	call	L1351A	;@12D81
+	call	ORDER_SEGMENTS	;@12D81
 @@1:	mov	byte ptr ds:[5009h], 0	;@12D84
 	mov	al, 9	;@12D89
 	mov	bx, 3C6Ah	;@12D8B
@@ -2045,7 +2053,8 @@ OBJ_WRITE_LOCALS_2:	mov	ax, word ptr es:[6]	;@13509
 	mov	cl, byte ptr es:[5]	;@1350D
 	mov	bp, word ptr es:[8]	;@13512
 	jmp	WRITE_LOCALS_3	;@13517
-L1351A:	mov	cx, word ptr ds:[4FE8h]	;@1351A
+; ORDER_SEGMENTS: with /a (alphabetic segment order), the segment items sorted by name.
+ORDER_SEGMENTS:	mov	cx, word ptr ds:[4FE8h]	;@1351A
 	jcxz	@@6	;@1351E
 @@1:	mov	es, cx	;@13520
 	cmp	byte ptr es:[4], 0	;@13522
@@ -2412,7 +2421,7 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	word ptr ds:[5016h], ax	;@13925
 	mov	word ptr ds:[5018h], bx	;@13928
 	xor	dx, dx	;@1392C
-	call	L13A01	;@1392E
+	call	DUP_BLOCK_FIXUPS	;@1392E
 	call	FLUSH_PENDING_RECORD	;@13931
 	mov	es, word ptr ds:[5014h]	;@13934
 	jmp	@@2	;@13938
@@ -2496,7 +2505,8 @@ COUNT_DUP_ITEMS:	push	es	;@139D4
 	jne	@@1	;@139FD
 @@4:	pop	es	;@139FF
 	ret	;@13A00
-L13A01:	add	dx, word ptr ds:[5016h]	;@13A01
+; DUP_BLOCK_FIXUPS: the fixups inside a DUP block written (their places relative to the block).
+DUP_BLOCK_FIXUPS:	add	dx, word ptr ds:[5016h]	;@13A01
 	xor	cx, cx	;@13A05
 	xor	bx, bx	;@13A07
 	push	es	;@13A09
@@ -2522,7 +2532,7 @@ L13A01:	add	dx, word ptr ds:[5016h]	;@13A01
 	add	bx, ax	;@13A3B
 	adc	cx, 0	;@13A3D
 	jmp	@@1	;@13A40
-@@4:	call	L13A01	;@13A42
+@@4:	call	DUP_BLOCK_FIXUPS	;@13A42
 	push	dx	;@13A45
 	mov	si, word ptr es:[10h]	;@13A46
 	mov	di, word ptr es:[12h]	;@13A4B

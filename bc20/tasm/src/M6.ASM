@@ -272,13 +272,13 @@ DGROUP	group	DATA,BSS
 	extrn	FLUSH_ALL_SEGMENTS_2:far
 	extrn	SEGMENT_MOVE_TO:far
 	extrn	SEGMENT_ORG_ENTRY:far
-	extrn	L1281F:far
+	extrn	NEW_DUP_ENTRY:far
 	extrn	NEW_DATA_ENTRY:far
 	extrn	NEW_OBJ_ARRAY_TYPE:far
 	extrn	RESERVE_ENTRY:far
 	extrn	STORE_DATA_BYTES:far
-	extrn	L12AB6:far
-	extrn	L12BD6:far
+	extrn	SET_STRUC_DATA_END:far
+	extrn	NOTE_DATA_FIXUP:far
 	extrn	OBJ_FREE_ALL:far
 	extrn	OBJ_NEXT_PASS:far
 	extrn	OBJ_FREE_POOL:far
@@ -365,7 +365,8 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[5196h]	;@03424
 	call	FINISH_STRUCTURE	;@0348D
 	jmp	@@7	;@03490
 @@8:	ret	;@03492
-L03493:	test	byte ptr ds:[38D7h], 3	;@03493
+; NOTE_DATA_DEBUG: with debug information, a data definition's local symbol record.
+NOTE_DATA_DEBUG:	test	byte ptr ds:[38D7h], 3	;@03493
 	jne	@@1	;@03498
 	test	word ptr ds:[38C4h], 4000h	;@0349A
 	jne	@@2	;@034A0
@@ -640,7 +641,7 @@ FLUSH_EMITTED:	mov	cx, word ptr ds:[504Eh]	;@036D2
 @@1:	mov	es, word ptr ds:[5162h]	;@036F9
 	call	MARK_SEGMENT_USED	;@036FD
 	test	word ptr ds:[38C4h], 8	;@03700
-	jne	L03747	;@03706
+	jne	FLUSH_ANYWHERE	;@03706
 ; STORE_EMITTED: give the line's code bytes (5050h, [504Eh] of them) to the segment's data at
 ; the location counter.
 STORE_EMITTED:	push	si	;@03708
@@ -671,7 +672,8 @@ ADVANCE_LOCATION_HIGH:	inc	word ptr ds:[5156h]	;@03739
 	call	SEGMENT_IS_32	;@0373F
 	jne	ADVANCE_LOCATION_RET	;@03742
 @@1:	jmp	WARN_LOCATION_OVERFLOW	;@03744
-L03747:	test	byte ptr ds:[38D7h], 3	;@03747
+; FLUSH_ANYWHERE: FLUSH_EMITTED's check for emission outside a segment or structure.
+FLUSH_ANYWHERE:	test	byte ptr ds:[38D7h], 3	;@03747
 	jne	STORE_EMITTED	;@0374C
 	xor	cx, cx	;@0374E
 	cmp	word ptr ds:[5194h], cx	;@03750
@@ -701,13 +703,14 @@ L03747:	test	byte ptr ds:[38D7h], 3	;@03747
 	pop	si	;@03793
 	mov	ax, word ptr ds:[5188h]	;@03794
 	jmp	STORE_EMITTED	;@03797
-L0379A:	mov	ax, word ptr ds:[5188h]	;@0379A
+; SET_STRUC_END_HERE: SET_STRUC_DATA_END at the location counter.
+SET_STRUC_END_HERE:	mov	ax, word ptr ds:[5188h]	;@0379A
 	and	ax, ax	;@0379D
 	je	@@1	;@0379F
 	mov	bx, word ptr ds:[5154h]	;@037A1
 	mov	dx, word ptr ds:[5156h]	;@037A5
 	push	si	;@037A9
-	call	far ptr L12AB6	;@037AA
+	call	far ptr SET_STRUC_DATA_END	;@037AA
 	pop	si	;@037AF
 @@1:	ret	;@037B0
 INIT_COPY_VALUE:	push	es	;@037B1
@@ -737,7 +740,7 @@ NOTE_ADDRESS_FIXUP:	cmp	word ptr ds:[5188h], 0	;@037D5
 @@1:	push	si	;@037E3
 	mov	si, ax	;@037E4
 	mov	ax, word ptr ds:[5188h]	;@037E6
-	call	far ptr L12BD6	;@037E9
+	call	far ptr NOTE_DATA_FIXUP	;@037E9
 	pop	si	;@037EE
 	ret	;@037EF
 @@2:	sub	bx, word ptr ds:[5154h]	;@037F0
@@ -779,22 +782,25 @@ NOTE_START_ADDRESS:	test	byte ptr ds:[38D7h], 3	;@0383B
 	and	cl, cl	;@03844
 	jne	@@1	;@03846
 	xor	al, al	;@03848
-	jmp	short L0385E	;@0384A
+	jmp	short START_ADDRESS_DONE	;@0384A
 @@1:	push	ax	;@0384C
 	mov	es, bx	;@0384D
-L0384F:	pop	bx	;@0384F
+; START_ADDRESS_ITEM, START_ADDRESS_DONE: END's start address: its frame and target indexes, the
+; MODEND item.
+START_ADDRESS_ITEM:	pop	bx	;@0384F
 	call	FRAME_INDEX	;@03850
 	mov	si, ax	;@03853
 	mov	es, di	;@03855
 	call	FRAME_INDEX	;@03857
 	mov	di, ax	;@0385A
 	mov	al, 0C1h	;@0385C
-L0385E:	call	far ptr NEW_OBJ_MODEND	;@0385E
+START_ADDRESS_DONE:	call	far ptr NEW_OBJ_MODEND	;@0385E
 	pop	cx	;@03863
 	pop	si	;@03864
 ; ERROR_NO_SEGMENT_RET: return: a jump island placed after ERROR_NO_SEGMENT.
 ERROR_NO_SEGMENT_RET:	ret	;@03865
-L03866:	test	byte ptr ds:[38D7h], 1	;@03866
+; NOTE_EMULATOR_FIXUP: an FPU emulator fixup (location kind 44h).
+NOTE_EMULATOR_FIXUP:	test	byte ptr ds:[38D7h], 1	;@03866
 	jne	@@1	;@0386B
 	push	cx	;@0386D
 	push	si	;@0386E
@@ -804,9 +810,11 @@ L03866:	test	byte ptr ds:[38D7h], 1	;@03866
 	xor	ch, ch	;@03875
 	jmp	short NOTE_FIXUP_AT	;@03877
 @@1:	ret	;@03879
-L0387A:	test	byte ptr ds:[38D7h], 10h	;@0387A
-	jne	L038D5	;@0387F
-L03881:	push	cx	;@03881
+; NOTE_FIXUP_KIND, NOTE_FIXUP_ITEMS_2, NOTE_FIXUP_LISTED: a fixup's location kind; when listing,
+; its kind noted for the listing's fixup letter.
+NOTE_FIXUP_KIND:	test	byte ptr ds:[38D7h], 10h	;@0387A
+	jne	NOTE_FIXUP_LISTED	;@0387F
+NOTE_FIXUP_ITEMS_2:	push	cx	;@03881
 	push	si	;@03882
 	mov	cl, al	;@03883
 	mov	es, bx	;@03885
@@ -838,11 +846,11 @@ NOTE_FIXUP_AT:	xor	ax, ax	;@038B0
 	mov	ax, word ptr ds:[5188h]	;@038C6
 	and	ax, ax	;@038C9
 	je	ERROR_EMIT_NO_SEGMENT	;@038CB
-	call	far ptr L12BD6	;@038CD
+	call	far ptr NOTE_DATA_FIXUP	;@038CD
 	pop	si	;@038D2
 	pop	cx	;@038D3
 	ret	;@038D4
-L038D5:	push	ax	;@038D5
+NOTE_FIXUP_LISTED:	push	ax	;@038D5
 	and	al, 7	;@038D6
 	mov	byte ptr ds:[5150h], al	;@038D8
 	mov	ax, di	;@038DB
@@ -851,7 +859,7 @@ L038D5:	push	ax	;@038D5
 	je	@@1	;@038E1
 	or	byte ptr ds:[5150h], 8	;@038E3
 @@1:	test	byte ptr ds:[38D7h], 1	;@038E8
-	je	L03881	;@038ED
+	je	NOTE_FIXUP_ITEMS_2	;@038ED
 	ret	;@038EF
 ; ERROR_EMIT_NO_SEGMENT: "Code or data emission to undeclared segment" for a fixup.
 ERROR_EMIT_NO_SEGMENT:	mov	cx, 30h	;@038F0
@@ -859,7 +867,8 @@ ERROR_EMIT_NO_SEGMENT:	mov	cx, 30h	;@038F0
 	pop	si	;@038F6
 	pop	cx	;@038F7
 	ret	;@038F8
-L038F9:	push	si	;@038F9
+; NEW_DATA_HERE: a data entry for the current structure at the location counter.
+NEW_DATA_HERE:	push	si	;@038F9
 	push	bx	;@038FA
 	mov	ax, word ptr ds:[5188h]	;@038FB
 	mov	bx, word ptr ds:[5154h]	;@038FE
@@ -1053,13 +1062,14 @@ NOTE_INCLUDELIB:	test	byte ptr ds:[38D7h], 3	;@03B09
 	call	far ptr NEW_OBJ_INCLUDELIB	;@03B1E
 	pop	si	;@03B23
 @@1:	ret	;@03B24
-L03B25:	test	byte ptr ds:[38D7h], 3	;@03B25
+; QDEBUG_DATA_FIXUP, QDEBUG_DATA_ENTRY: ?DEBUG's data entries (not in the first pass).
+QDEBUG_DATA_FIXUP:	test	byte ptr ds:[38D7h], 3	;@03B25
 	jne	@@1	;@03B2A
 	push	si	;@03B2C
 	call	far ptr OBJ_DATA_FIXUP	;@03B2D
 	pop	si	;@03B32
 @@1:	ret	;@03B33
-L03B34:	test	byte ptr ds:[38D7h], 3	;@03B34
+QDEBUG_DATA_ENTRY:	test	byte ptr ds:[38D7h], 3	;@03B34
 	jne	@@1	;@03B39
 	push	si	;@03B3B
 	call	far ptr OBJ_DATA_ENTRY_1	;@03B3C
@@ -1174,7 +1184,7 @@ NOTE_DUP_START:	push	si	;@03BDD
 	test	byte ptr ds:[38D7h], 1	;@03C1B
 	jne	@@3	;@03C20
 	mov	ax, cx	;@03C22
-@@2:	call	far ptr L1281F	;@03C24
+@@2:	call	far ptr NEW_DUP_ENTRY	;@03C24
 @@3:	pop	di	;@03C29
 	pop	si	;@03C2A
 	mov	bx, ax	;@03C2B
@@ -1987,7 +1997,7 @@ PASS_RUN:	mov	word ptr ds:[52B2h], si	;@0434B
 	mov	word ptr ds:[52BAh], es	;@044A7
 @@16:	mov	byte ptr ds:[38D8h], 0	;@044AB
 	push	es	;@044B0
-	call	L0379A	;@044B1
+	call	SET_STRUC_END_HERE	;@044B1
 	call	word ptr ds:[52B4h]	;@044B4
 	pop	es	;@044B8
 	jne	@@17	;@044B9
@@ -11147,7 +11157,7 @@ EMULATOR_FIXUP:	mov	ax, word ptr [di+2Ah]	;@0A559
 	pop	es	;@0A578
 	mov	word ptr [di+2Ah], ax	;@0A579
 @@1:	push	es	;@0A57C
-	call	L03866	;@0A57D
+	call	NOTE_EMULATOR_FIXUP	;@0A57D
 	pop	es	;@0A580
 	ret	;@0A581
 ; NOTE_FIXUP: a relocatable operand's fixup recorded for the bytes about to be emitted (DH of them).
@@ -11163,7 +11173,7 @@ NOTE_FIXUP:	test	byte ptr es:[4], 4	;@0A582
 	jne	@@4	;@0A5A6
 	and	al, 0EFh	;@0A5A8
 @@3:	push	es	;@0A5AA
-	call	L0387A	;@0A5AB
+	call	NOTE_FIXUP_KIND	;@0A5AB
 	pop	es	;@0A5AE
 	ret	;@0A5AF
 @@4:	cmp	al, 11h	;@0A5B0
@@ -12406,7 +12416,7 @@ DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	mov	cx, word ptr ds:[5692h]	;@0B15C
 	pop	dx	;@0B160
 	pop	ax	;@0B161
-	call	L03493	;@0B162
+	call	NOTE_DATA_DEBUG	;@0B162
 	mov	al, byte ptr ds:[38D8h]	;@0B165
 	test	al, 1	;@0B168
 	je	@@7	;@0B16A
@@ -12448,27 +12458,29 @@ DEFINE_DATA:	or	byte ptr ds:[38D8h], 8	;@0B0A4
 	pop	word ptr ds:[5696h]	;@0B1DD
 	ret	;@0B1E1
 @@13:	call	word ptr ds:[56ACh]	;@0B1E2
-	jne	L0B20D	;@0B1E6
+	jne	ERROR_DATA_ITEM	;@0B1E6
 	cmp	ax, word ptr ds:[5742h]	; "?"	;@0B1E8
-	jne	L0B218	;@0B1EC
+	jne	DATA_ITEM_VALUE	;@0B1EC
 	add	si, 2	;@0B1EE
 	call	NEXT_TOKEN	;@0B1F1
-	jne	L0B202	;@0B1F4
+	jne	DATA_ITEM_NEXT	;@0B1F4
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0B1F6
-	je	L0B202	;@0B1FA
+	je	DATA_ITEM_NEXT	;@0B1FA
 	cmp	ax, word ptr ds:[5836h]	; ")"	;@0B1FC
-	jne	L0B215	;@0B200
-L0B202:	call	word ptr ds:[56AEh]	;@0B202
+	jne	DATA_ITEM_BACK	;@0B200
+; DATA_ITEM_NEXT, ERROR_DATA_ITEM, DATA_ITEM_BACK, DATA_ITEM_VALUE, DATA_ITEM_DONE: DEFINE_DATA's
+; loop over the items: each value through its handler ([56AEh], [56AAh]), the count kept.
+DATA_ITEM_NEXT:	call	word ptr ds:[56AEh]	;@0B202
 	mov	byte ptr ds:[56B3h], 0	;@0B206
-	jmp	short L0B21F	;@0B20B
-L0B20D:	mov	cx, 8084h	;@0B20D
+	jmp	short DATA_ITEM_DONE	;@0B20B
+ERROR_DATA_ITEM:	mov	cx, 8084h	;@0B20D
 	call	ERROR_REPORT	;@0B210
-	jmp	L0B202	;@0B213
-L0B215:	sub	si, 2	;@0B215
-L0B218:	call	word ptr ds:[56AAh]	;@0B218
-	jne	L0B202	;@0B21C
+	jmp	DATA_ITEM_NEXT	;@0B213
+DATA_ITEM_BACK:	sub	si, 2	;@0B215
+DATA_ITEM_VALUE:	call	word ptr ds:[56AAh]	;@0B218
+	jne	DATA_ITEM_NEXT	;@0B21C
 	ret	;@0B21E
-L0B21F:	mov	word ptr ds:[5696h], ax	;@0B21F
+DATA_ITEM_DONE:	mov	word ptr ds:[5696h], ax	;@0B21F
 	mov	word ptr ds:[5698h], cx	;@0B222
 ; DATA_DUP_COUNT: a value's repeat count: 1, or the count before DUP.
 DATA_DUP_COUNT:	mov	word ptr ds:[569Ah], 1	;@0B226
@@ -12519,19 +12531,20 @@ DATA_VALUE:	mov	bl, byte ptr ds:[56B3h]	;@0B2A0
 	mov	ax, word ptr ds:[569Ah]	;@0B2AC
 	mov	dx, word ptr ds:[569Ch]	;@0B2AF
 	cmp	ax, 1	;@0B2B3
-	jne	L0B2D3	;@0B2B6
+	jne	DATA_ARRAY_TYPE	;@0B2B6
 	and	dx, dx	;@0B2B8
-	jne	L0B2D3	;@0B2BA
+	jne	DATA_ARRAY_TYPE	;@0B2BA
 	cmp	byte ptr ds:[56B6h], 21h	;@0B2BC
 	je	@@1	;@0B2C1
 	ret	;@0B2C3
 @@1:	cmp	word ptr ds:[5696h], 1	;@0B2C4
-	jne	L0B2D3	;@0B2C9
+	jne	DATA_ARRAY_TYPE	;@0B2C9
 	cmp	word ptr ds:[5698h], 0	;@0B2CB
-	jne	L0B2D3	;@0B2D0
+	jne	DATA_ARRAY_TYPE	;@0B2D0
 ; DATA_VALUE_RET: return: a jump island placed after DATA_VALUE.
 DATA_VALUE_RET:	ret	;@0B2D2
-L0B2D3:	mov	bp, word ptr ds:[5696h]	;@0B2D3
+; DATA_ARRAY_TYPE: a DUP's array type for the debug information.
+DATA_ARRAY_TYPE:	mov	bp, word ptr ds:[5696h]	;@0B2D3
 	mov	cx, word ptr ds:[5698h]	;@0B2D7
 	jmp	NOTE_ARRAY_TYPE	;@0B2DB
 ; DATA_DEBUG_TYPE, DATA_DEBUG_NEAR_PTR, DATA_DEBUG_FAR_PTR, DATA_DEBUG_NEAR32_PTR,
@@ -12608,7 +12621,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	xor	cx, cx	;@0B39C
 	mov	word ptr ds:[56B2h], bx	;@0B39E
 	mov	word ptr ds:[56B0h], di	;@0B3A2
-	jmp	L0B21F	;@0B3A6
+	jmp	DATA_ITEM_DONE	;@0B3A6
 @@L0B3A9:	ret	;@0B3A9
 @@L0B3AA:	cmp	word ptr ds:[5194h], 0	;@0B3AA
 	jne	@@L0B38D	;@0B3AF
@@ -12657,7 +12670,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56B2h]	;@0B30E
 	call	ERROR_REPORT	;@0B42C
 	xor	ax, ax	;@0B42F
 	xor	cx, cx	;@0B431
-	jmp	L0B21F	;@0B433
+	jmp	DATA_ITEM_DONE	;@0B433
 	mov	byte ptr ds:[56B3h], 0	;@0B436
 	call	NEXT_TOKEN	;@0B43B
 	jne	@@L0B49C	;@0B43E
@@ -12703,9 +12716,9 @@ INIT_NEXT_FIELD:	push	ax	;@0B49D
 	cmp	ax, word ptr ds:[5740h]	; ">"	;@0B4A8
 	je	INIT_FIELD_DONE	;@0B4AC
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0B4AE
-	je	L0B4E0	;@0B4B2
+	je	INIT_FIELD_POP	;@0B4B2
 	cmp	ax, word ptr ds:[5742h]	; "?"	;@0B4B4
-	je	L0B4DD	;@0B4B8
+	je	INIT_SKIP_TOKEN	;@0B4B8
 	call	PARSE_OPERAND_2	;@0B4BA
 	jne	INIT_FIELD_DONE	;@0B4BD
 	call	OPERAND_VALUE	;@0B4BF
@@ -12723,8 +12736,9 @@ INIT_FIELD_DONE:	pop	dx	;@0B4D6
 	pop	ax	;@0B4D7
 	mov	word ptr ds:[569Eh], si	;@0B4D8
 	ret	;@0B4DC
-L0B4DD:	add	si, 2	;@0B4DD
-L0B4E0:	pop	dx	;@0B4E0
+; INIT_SKIP_TOKEN, INIT_FIELD_POP: INIT_NEXT_FIELD's token skipped; its saved place popped.
+INIT_SKIP_TOKEN:	add	si, 2	;@0B4DD
+INIT_FIELD_POP:	pop	dx	;@0B4E0
 	pop	ax	;@0B4E1
 	jmp	INIT_SKIP_COMMA	;@0B4E2
 ; STRUC_FILL_GAP, STRUC_FILL_GAP_2: a structure instance: fill from the location counter to the
@@ -12968,7 +12982,7 @@ INIT_DATA_VALUE:	mov	ax, word ptr ds:[56A2h]	;@0B747
 	and	ax, ax	;@0B74A
 	jne	@@1	;@0B74C
 	cmp	word ptr ds:[56A0h], 0	;@0B74E
-	jne	L0B779	;@0B753
+	jne	INIT_DATA_TEXT	;@0B753
 	call	NEED_EXPRESSION	;@0B755
 	inc	word ptr ds:[56A0h]	;@0B758
 	cmp	cx, 0Bh	;@0B75C
@@ -12986,7 +13000,8 @@ ERROR_STRUCT_OVERRIDE:	push	cx	;@0B771
 	mov	cx, 50h	;@0B772
 	call	ERROR_REPORT	;@0B775
 	pop	cx	;@0B778
-L0B779:	inc	word ptr ds:[56A0h]	;@0B779
+; INIT_DATA_TEXT: a data member's value given as text (copied, or a string for a byte array).
+INIT_DATA_TEXT:	inc	word ptr ds:[56A0h]	;@0B779
 	cmp	cx, 1	;@0B77D
 	jne	@@1	;@0B780
 	test	word ptr ds:[5160h], 1000h	;@0B782
@@ -14037,7 +14052,8 @@ ENC_FPU_INTEGER:	mov	word ptr ds:[56B8h], ax	;@0C021
 	jne	ENC_FPU_UNORDERED_BODY_SKIP	;@0C027
 	test	word ptr ds:[5160h], 100h	;@0C029
 	je	ENC_FPU_UNORDERED_BODY_TO_ERROR_PROCESSOR	;@0C02F
-L0C031:	call	NEED_OPERAND	;@0C031
+; FPU_INTEGER_STATEMENT: an FPU integer instruction's statement (its keyword's handler).
+FPU_INTEGER_STATEMENT:	call	NEED_OPERAND	;@0C031
 	mov	cx, word ptr ds:[56B8h]	;@0C034
 	call	FPU_INTEGER_OPERAND	;@0C038
 	jmp	END_OF_STATEMENT	;@0C03B
@@ -14971,7 +14987,8 @@ DIR_PCT_NOCREF:	call	DIRECTIVE_START_MACRO	;@0C7A9
 	mov	bx, 0C7D6h	;@0C7BF
 	call	PARSE_LIST	;@0C7C2
 	jmp	END_OF_STATEMENT	;@0C7C5
-L0C7C8:	xor	al, al	;@0C7C8
+; RETURN_NOT_ZERO_2: return with the zero flag clear.
+RETURN_NOT_ZERO_2:	xor	al, al	;@0C7C8
 	dec	al	;@0C7CA
 ; DIR_PCT_NOCREF_RET: return: a jump island placed after DIR_PCT_NOCREF.
 DIR_PCT_NOCREF_RET:	ret	;@0C7CC
@@ -14982,7 +14999,7 @@ NOCREF_NAME:	call	NEXT_TOKEN_RAW	;@0C7D6
 	jne	DIR_PCT_NOCREF_RET	;@0C7D9
 	mov	ax, dx	;@0C7DB
 	call	NOT_A_NAME	;@0C7DD
-	je	L0C7C8	;@0C7E0
+	je	RETURN_NOT_ZERO_2	;@0C7E0
 	add	si, 2	;@0C7E2
 	push	si	;@0C7E5
 	call	far ptr FAR_XREF_NOTE_KIND_2	;@0C7E6
@@ -15638,7 +15655,7 @@ CODE_SEGMENT_NAME:	push	ax	;@0CEBB
 ; known), P8087/PNO87, and P186/P286 directives' common parts, into SET_PROCESSOR.
 PROCESSOR_386:	mov	dx, ax	;@0CEE7
 	call	DIRECTIVE_START	;@0CEE9
-	jne	L0CF58	;@0CEEC
+	jne	TOKENIZE_REST_JUMP	;@0CEEC
 	mov	byte ptr ds:[38DBh], 0FFh	;@0CEEE
 	push	dx	;@0CEF3
 	call	ASSUME_NOTHING_FS_GS	;@0CEF4
@@ -15650,7 +15667,7 @@ SELECT_COPROCESSOR:	mov	dx, ax	;@0CEFA
 	push	bx	;@0CEFC
 	call	DIRECTIVE_START	;@0CEFD
 	pop	bx	;@0CF00
-	jne	L0CF58	;@0CF01
+	jne	TOKENIZE_REST_JUMP	;@0CF01
 	test	word ptr ds:[5160h], bx	;@0CF03
 	jne	SET_COPROCESSOR	;@0CF07
 	push	dx	;@0CF09
@@ -15660,7 +15677,7 @@ SELECT_COPROCESSOR:	mov	dx, ax	;@0CEFA
 	jmp	short SET_COPROCESSOR	;@0CF11
 PROCESSOR_87:	mov	dx, ax	;@0CF13
 	call	DIRECTIVE_START	;@0CF15
-	jne	L0CF58	;@0CF18
+	jne	TOKENIZE_REST_JUMP	;@0CF18
 ; SET_COPROCESSOR, SET_CPU: the processor flags at [5160h] given DX: the coprocessor's bits
 ; replaced (8087, 287, 387), or the processor's (86 to 386, protected mode).
 SET_COPROCESSOR:	mov	ax, word ptr ds:[5160h]	;@0CF1A
@@ -15668,7 +15685,7 @@ SET_COPROCESSOR:	mov	ax, word ptr ds:[5160h]	;@0CF1A
 	jmp	short SET_PROCESSOR	;@0CF20
 PROCESSOR_86:	mov	dx, ax	;@0CF22
 	call	DIRECTIVE_START	;@0CF24
-	jne	L0CF58	;@0CF27
+	jne	TOKENIZE_REST_JUMP	;@0CF27
 SET_CPU:	mov	ax, word ptr ds:[5160h]	;@0CF29
 	and	ax, 0F261h	;@0CF2C
 ; SET_PROCESSOR: the processor directives' common end: the processor flags ([5160h]) set, @Cpu
@@ -15686,7 +15703,9 @@ SET_PROCESSOR:	or	ax, dx	;@0CF2F
 	mov	es, word ptr ds:[5762h]	; "@WordSize"	;@0CF4E
 	call	SET_TEXT_EQUATE	;@0CF52
 	jmp	END_OF_STATEMENT	;@0CF55
-L0CF58:	jmp	TOKENIZE_REST	;@0CF58
+; TOKENIZE_REST_JUMP, TOKENIZE_REST_JUMP_2, END_STATEMENT_JUMP, END_STATEMENT_JUMP_2: jump islands
+; on to TOKENIZE_REST and END_OF_STATEMENT.
+TOKENIZE_REST_JUMP:	jmp	TOKENIZE_REST	;@0CF58
 	mov	ax, 100h	;@0CF5B
 	jmp	PROCESSOR_86	;@0CF5E
 ; DIR_P186: the P186 and .186 directives.
@@ -15726,26 +15745,26 @@ DIR_P387:	mov	ax, 0D00h	;@0CF99
 	jmp	SELECT_COPROCESSOR	;@0CF9F
 ; DIR_WARN: the WARN directive.
 DIR_WARN:	call	DIRECTIVE_START	;@0CFA2
-	jne	L0CF58	;@0CFA5
+	jne	TOKENIZE_REST_JUMP	;@0CFA5
 	call	WARNING_CLASS	;@0CFA7
 	or	word ptr ds:[5166h], ax	;@0CFAA
 	jmp	END_OF_STATEMENT	;@0CFAE
 ; DIR_NOWARN: the NOWARN directive.
 DIR_NOWARN:	call	DIRECTIVE_START	;@0CFB1
-	jne	L0CF58	;@0CFB4
+	jne	TOKENIZE_REST_JUMP	;@0CFB4
 	call	WARNING_CLASS	;@0CFB6
 	not	ax	;@0CFB9
 	and	word ptr ds:[5166h], ax	;@0CFBB
 	jmp	END_OF_STATEMENT	;@0CFBF
 ; DIR_MASM51: the MASM51 directive.
 DIR_MASM51:	call	DIRECTIVE_START	;@0CFC2
-	jne	L0CF58	;@0CFC5
+	jne	TOKENIZE_REST_JUMP	;@0CFC5
 	and	word ptr ds:[5160h], 0BFFFh	;@0CFC7
 	call	SELECT_DISPATCHER	;@0CFCD
 	jmp	END_OF_STATEMENT	;@0CFD0
 ; DIR_NOMASM51: the NOMASM51 directive.
 DIR_NOMASM51:	call	DIRECTIVE_START	;@0CFD3
-	jne	L0CF58	;@0CFD6
+	jne	TOKENIZE_REST_JUMP	;@0CFD6
 	or	word ptr ds:[5160h], 4000h	;@0CFD8
 	call	SELECT_DISPATCHER	;@0CFDE
 	jmp	END_OF_STATEMENT	;@0CFE1
@@ -15920,7 +15939,7 @@ DIR_COMMENT:	call	RESTART_STATEMENT	;@0D158
 @@3:	ret	;@0D17C
 ; DIR_ALIGN: the ALIGN directive.
 DIR_ALIGN:	call	DIRECTIVE_START	;@0D17D
-	jne	L0D1E6	;@0D180
+	jne	TOKENIZE_REST_JUMP_2	;@0D180
 	call	PARSE_OPERAND	;@0D182
 	jne	@@1	;@0D185
 	call	OPERAND_VALUE	;@0D187
@@ -15964,9 +15983,9 @@ ERROR_NO_SEGMENT_ALIGN:	mov	cx, 30h	;@0D1D8
 ERROR_ALIGN_IN_STRUC:	mov	cx, 49h	;@0D1DD
 ERROR_REPORT_END:	call	ERROR_REPORT	;@0D1E0
 	jmp	END_OF_STATEMENT	;@0D1E3
-L0D1E6:	jmp	TOKENIZE_REST	;@0D1E6
+TOKENIZE_REST_JUMP_2:	jmp	TOKENIZE_REST	;@0D1E6
 	pop	cx	;@0D1E9
-L0D1EA:	jmp	END_OF_STATEMENT	;@0D1EA
+END_STATEMENT_JUMP:	jmp	END_OF_STATEMENT	;@0D1EA
 ; ALIGN_CHECK_BYTE, ALIGN_CHECK_WORD, ALIGN_CHECK_PARA, ALIGN_CHECK: ALIGN's warning when the
 ; segment's own alignment is coarser than asked for; then the location moved up (CX the mask).
 ALIGN_CHECK_BYTE:	call	SEGMENT_BYTE_ALIGNED	;@0D1ED
@@ -15981,7 +16000,7 @@ ALIGN_CHECK:	jne	@@1	;@0D1FF
 @@1:	pop	cx	;@0D204
 @@2:	mov	ax, word ptr ds:[5154h]	;@0D205
 	test	ax, cx	;@0D208
-	je	L0D1EA	;@0D20A
+	je	END_STATEMENT_JUMP	;@0D20A
 	mov	es, word ptr ds:[5162h]	;@0D20C
 	call	SEGMENT_USED	;@0D210
 	jne	@@4	;@0D213
@@ -16010,12 +16029,12 @@ ALIGN_CHECK:	jne	@@1	;@0D1FF
 	jmp	@@2	;@0D244
 ; DIR_EVEN: the EVEN directive.
 DIR_EVEN:	call	DIRECTIVE_START	;@0D246
-	jne	L0D1E6	;@0D249
+	jne	TOKENIZE_REST_JUMP_2	;@0D249
 	mov	ax, 2	;@0D24B
 	jmp	ALIGN_TO	;@0D24E
 ; DIR_EVENDATA: the EVENDATA directive.
 DIR_EVENDATA:	call	DIRECTIVE_START	;@0D251
-	jne	L0D1E6	;@0D254
+	jne	TOKENIZE_REST_JUMP_2	;@0D254
 	cmp	word ptr ds:[5194h], 0	;@0D256
 	jne	ERROR_ALIGN_IN_STRUC	;@0D25B
 	mov	cx, word ptr ds:[5162h]	;@0D25D
@@ -16411,7 +16430,7 @@ ELSE_CHECK:	push	bx	;@0D5AA
 	and	al, al	;@0D5B2
 	je	ERROR_NO_IF	;@0D5B4
 	cmp	al, byte ptr ds:[51A8h]	;@0D5B6
-	je	L0D5EF	;@0D5BA
+	je	SET_IF_STATE	;@0D5BA
 	cmp	al, byte ptr ds:[51A7h]	;@0D5BC
 	jne	DIR_ELSE_RET	;@0D5C0
 	mov	byte ptr ds:[51A7h], 0	;@0D5C2
@@ -16423,14 +16442,15 @@ DIR_ELSE:	call	DIRECTIVE_START_COND	;@0D5CD
 	and	al, al	;@0D5D3
 	je	ERROR_NO_IF	;@0D5D5
 	cmp	al, byte ptr ds:[51A8h]	;@0D5D7
-	je	L0D5EF	;@0D5DB
+	je	SET_IF_STATE	;@0D5DB
 	cmp	al, byte ptr ds:[51A7h]	;@0D5DD
 	je	@@1	;@0D5E1
 	ret	;@0D5E3
 @@1:	mov	byte ptr ds:[51A8h], al	;@0D5E4
 	mov	byte ptr ds:[51A7h], 0	;@0D5E7
 	jmp	END_OF_STATEMENT	;@0D5EC
-L0D5EF:	mov	byte ptr ds:[51A7h], al	;@0D5EF
+; SET_IF_STATE: the conditional state [51A7h] := AL.
+SET_IF_STATE:	mov	byte ptr ds:[51A7h], al	;@0D5EF
 ; DIR_ELSE_RET: return: a jump island placed after DIR_ELSE.
 DIR_ELSE_RET:	ret	;@0D5F2
 ERROR_NO_IF:	mov	cx, 37h	;@0D5F3
@@ -16530,12 +16550,12 @@ QDEBUG_C:	call	NEXT_TOKEN	;@0D6CE
 	mov	es, ax	;@0D6D6
 	call	SYMBOL_NAME	;@0D6D8
 	call	far ptr ADDRESS_HANDLE	;@0D6DB
-	call	L03B25	;@0D6E0
+	call	QDEBUG_DATA_FIXUP	;@0D6E0
 	call	NEXT_TOKEN	;@0D6E3
 	jne	@@1	;@0D6E6
 	cmp	ax, word ptr ds:[5880h]	; "+"	;@0D6E8
 	je	DIR_QDEBUG_SKIP	;@0D6EC
-@@1:	jmp	L03B34	;@0D6EE
+@@1:	jmp	QDEBUG_DATA_ENTRY	;@0D6EE
 ; QDEBUG_L: the ?DEBUG option L.
 QDEBUG_L:	call	PARSE_OPERAND	;@0D6F1
 	jne	DIR_QDEBUG_SKIP	;@0D6F4
@@ -16636,7 +16656,7 @@ INS_CALL:	call	EMIT_PENDING_PROLOG	;@0D759
 	call	COPY_STRING_2	;@0D7D1
 	mov	si, word ptr ds:[56C6h]	;@0D7D4
 	mov	bx, word ptr ds:[56C8h]	;@0D7D8
-	call	L0D892	;@0D7DC
+	call	CALL_ARG_TEXT	;@0D7DC
 	mov	al, 0Dh	;@0D7DF
 	stosb	;@0D7E1
 	mov	bx, 52C2h	;@0D7E2
@@ -16703,7 +16723,7 @@ CALL_PUSH_ARGUMENT:	push	si	;@0D845
 	pop	si	;@0D871
 	pop	di	;@0D872
 	pop	es	;@0D873
-	call	L0D892	;@0D874
+	call	CALL_ARG_TEXT	;@0D874
 	push	es	;@0D877
 	push	di	;@0D878
 	push	si	;@0D879
@@ -16720,7 +16740,8 @@ CALL_PUSH_ARGUMENT:	push	si	;@0D845
 	pop	si	;@0D88E
 	xor	al, al	;@0D88F
 	ret	;@0D891
-L0D892:	push	es	;@0D892
+; CALL_ARG_TEXT: a CALL argument's text (a name's text copied).
+CALL_ARG_TEXT:	push	es	;@0D892
 	push	di	;@0D893
 	push	bx	;@0D894
 	call	NEXT_TOKEN	;@0D895
@@ -16741,7 +16762,7 @@ L0D892:	push	es	;@0D892
 @@1:	stosb	;@0D8AD
 @@2:	add	si, 2	;@0D8AE
 	cmp	si, bx	;@0D8B1
-	jne	L0D892	;@0D8B3
+	jne	CALL_ARG_TEXT	;@0D8B3
 	ret	;@0D8B5
 ; DIR_LOCAL: the LOCAL directive.
 DIR_LOCAL:	call	DIRECTIVE_START	;@0D8B6
@@ -16806,7 +16827,8 @@ LOCAL_ITEM:	call	ITEM_SIZE	;@0D959
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D963
 	sub	word ptr ds:[56E2h], bx	;@0D965
 	sbb	word ptr ds:[56E4h], cx	;@0D969
-L0D96D:	xor	al, al	;@0D96D
+; RETURN_ZERO, RETURN_ZERO_2: return with the zero flag set.
+RETURN_ZERO:	xor	al, al	;@0D96D
 ; DIR_LOCAL_RET: return: a jump island placed after DIR_LOCAL.
 DIR_LOCAL_RET:	ret	;@0D96F
 ; DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2: go on at ERROR_FORWARD_REF_2: a jump island placed after DIR_LOCAL_RET.
@@ -16814,13 +16836,13 @@ DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2:	jmp	ERROR_FORWARD_REF_2	;@0D970
 LOCAL_ITEM_2:	call	ITEM_SIZE	;@0D973
 	jne	DIR_LOCAL_RET	;@0D976
 	cmp	word ptr ds:[56CAh], 0	;@0D978
-	jne	L0D96D	;@0D97D
-	jmp	L0DAD5	;@0D97F
+	jne	RETURN_ZERO	;@0D97D
+	jmp	FRAME_ITEM_UP	;@0D97F
 LOCAL_ITEM_3:	call	ITEM_SIZE	;@0D982
 	jne	DIR_LOCAL_RET	;@0D985
 	cmp	word ptr ds:[56CAh], 0	;@0D987
 	jne	DIR_LOCAL_RET_TO_ERROR_FORWARD_REF_2	;@0D98C
-	jmp	L0DABB	;@0D98E
+	jmp	FRAME_ITEM_DOWN	;@0D98E
 ; LOCAL_START_OFFSET: DX:AX = where LOCAL's frame items start: 0, or -2 for the procedure type
 ; at [51A4h] = 1.
 LOCAL_START_OFFSET:	xor	ax, ax	;@0D991
@@ -16864,7 +16886,7 @@ ARG_LIST:	call	NOTE_FRAME_NEEDED	;@0D9A6
 	cmp	ax, word ptr ds:[5752h]	; "RETURNS"	;@0D9F6
 	je	PARSE_RETURNS	;@0D9FA
 @@5:	test	byte ptr ds:[51A3h], 20h	;@0D9FC
-	je	L0DA26	;@0DA01
+	je	ARG_ITEMS	;@0DA01
 	push	si	;@0DA03
 	mov	bx, 0DA98h	;@0DA04
 	call	PARSE_LIST	;@0DA07
@@ -16878,7 +16900,8 @@ ARG_LIST:	call	NOTE_FRAME_NEEDED	;@0D9A6
 	jmp	short ARG_TOTALS	;@0DA21
 ; DIR_ARG_SKIP: skip the rest of the line: a jump island placed after DIR_ARG.
 DIR_ARG_SKIP:	jmp	TOKENIZE_REST	;@0DA23
-L0DA26:	mov	bx, 0DAC9h	;@0DA26
+; ARG_ITEMS: ARG's list, each item through ARG_ITEM.
+ARG_ITEMS:	mov	bx, 0DAC9h	;@0DA26
 	call	PARSE_LIST	;@0DA29
 ; ARG_TOTALS: after ARG: the arguments' total size, for RET n.
 ARG_TOTALS:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
@@ -16890,7 +16913,7 @@ ARG_TOTALS:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 	mov	word ptr ds:[5180h], ax	;@0DA41
 	mov	word ptr ds:[5182h], dx	;@0DA44
 @@1:	call	NEXT_TOKEN	;@0DA48
-	jne	L0DA8C	;@0DA4B
+	jne	END_STATEMENT_JUMP_2	;@0DA4B
 	cmp	ax, word ptr ds:[580Ah]	; "="	;@0DA4D
 	jne	PARSE_RETURNS	;@0DA51
 	add	si, 2	;@0DA53
@@ -16908,13 +16931,13 @@ ARG_TOTALS:	test	byte ptr ds:[51A3h], 80h	;@0DA2C
 	call	NEW_NUMBER_OPERAND	;@0DA75
 ; PARSE_RETURNS: ARG's RETURNS part: the arguments that stay on the stack.
 PARSE_RETURNS:	call	NEXT_TOKEN	;@0DA78
-	jne	L0DA8C	;@0DA7B
+	jne	END_STATEMENT_JUMP_2	;@0DA7B
 	cmp	ax, word ptr ds:[5752h]	; "RETURNS"	;@0DA7D
-	jne	L0DA8C	;@0DA81
+	jne	END_STATEMENT_JUMP_2	;@0DA81
 	add	si, 2	;@0DA83
 	mov	bx, 0DAC9h	;@0DA86
 	call	PARSE_LIST	;@0DA89
-L0DA8C:	jmp	END_OF_STATEMENT	;@0DA8C
+END_STATEMENT_JUMP_2:	jmp	END_OF_STATEMENT	;@0DA8C
 ; ERROR_ARG_SIZE: "Missing argument size variable".
 ERROR_ARG_SIZE:	mov	cx, 5Ah	;@0DA8F
 	call	ERROR_REPORT	;@0DA92
@@ -16930,8 +16953,10 @@ ARG_ITEM_SKIP:	call	ITEM_SIZE	;@0DA98
 ARG_ITEM_DOWN:	call	ITEM_SIZE	;@0DAAF
 	jne	ERROR_ARG_SIZE_RET	;@0DAB2
 	cmp	word ptr ds:[56CAh], 0	;@0DAB4
-	jne	L0DAE4	;@0DAB9
-L0DABB:	sub	word ptr ds:[56E2h], bx	;@0DABB
+	jne	RETURN_ZERO_2	;@0DAB9
+; FRAME_ITEM_DOWN, FRAME_ITEM_UP: a frame item defined below the offset (which moves down first),
+; or at it (which then moves up).
+FRAME_ITEM_DOWN:	sub	word ptr ds:[56E2h], bx	;@0DABB
 	sbb	word ptr ds:[56E4h], cx	;@0DABF
 	call	DEFINE_FRAME_ITEM	;@0DAC3
 	xor	al, al	;@0DAC6
@@ -16942,14 +16967,14 @@ ARG_ITEM:	call	ITEM_SIZE	;@0DAC9
 	jne	ERROR_ARG_SIZE_RET	;@0DACC
 	cmp	word ptr ds:[56CAh], 0	;@0DACE
 	jne	ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2	;@0DAD3
-L0DAD5:	push	bx	;@0DAD5
+FRAME_ITEM_UP:	push	bx	;@0DAD5
 	push	cx	;@0DAD6
 	call	DEFINE_FRAME_ITEM	;@0DAD7
 	pop	cx	;@0DADA
 	pop	bx	;@0DADB
 	add	word ptr ds:[56E2h], bx	;@0DADC
 	adc	word ptr ds:[56E4h], cx	;@0DAE0
-L0DAE4:	xor	al, al	;@0DAE4
+RETURN_ZERO_2:	xor	al, al	;@0DAE4
 ; ERROR_ARG_SIZE_RET: return: a jump island placed after ERROR_ARG_SIZE.
 ERROR_ARG_SIZE_RET:	ret	;@0DAE6
 ; ERROR_ARG_SIZE_RET_TO_ERROR_FORWARD_REF_2: go on at ERROR_FORWARD_REF_2: a jump island placed after ERROR_ARG_SIZE_RET.
@@ -17001,7 +17026,7 @@ DIR_EXTRN:	call	DIRECTIVE_START	;@0DB4C
 	jmp	END_OF_STATEMENT	;@0DB5A
 @@1:	jmp	TOKENIZE_REST	;@0DB5D
 ; EXTRN_PARSE_ITEM: one EXTRN item parsed (language, name, type), then EXTRN_ITEM.
-EXTRN_PARSE_ITEM:	call	L0EDD5	;@0DB60
+EXTRN_PARSE_ITEM:	call	NAME_TYPE_LANG	;@0DB60
 	jne	DIR_EXTRN_RET	;@0DB63
 ; EXTRN_ITEM: one name of an EXTRN list: made an external of its type.
 EXTRN_ITEM:	cmp	word ptr ds:[56CAh], 0	;@0DB65
@@ -17042,7 +17067,7 @@ DIR_COMM:	call	DIRECTIVE_START	;@0DBB4
 @@1:	jmp	TOKENIZE_REST	;@0DBC5
 	push	word ptr ds:[5160h]	;@0DBC8
 	or	word ptr ds:[5160h], 8	;@0DBCC
-	call	L0EDFF	;@0DBD1
+	call	COMM_ITEM_TYPE	;@0DBD1
 	pop	word ptr ds:[5160h]	;@0DBD4
 	jne	@@L0DC31	;@0DBD8
 	cmp	word ptr ds:[56CAh], 0	;@0DBDA
@@ -17089,7 +17114,7 @@ DIR_GLOBAL:	call	DIRECTIVE_START	;@0DC32
 @@1:	jmp	TOKENIZE_REST	;@0DC43
 ; GLOBAL_ITEM: one name of a GLOBAL (or PUBLIC) list: made public, its type checked against an
 ; earlier declaration.
-GLOBAL_ITEM:	call	L0EDD5	;@0DC46
+GLOBAL_ITEM:	call	NAME_TYPE_LANG	;@0DC46
 	jne	@@2	;@0DC49
 	mov	ax, word ptr ds:[56C6h]	;@0DC4B
 	call	SYMBOL_KIND	;@0DC4E
@@ -17435,12 +17460,13 @@ MACRO_BODY_LINE:	call	NEXT_LINE	;@0DFA2
 	pop	cx	;@0DFB2
 	jne	MACRO_KEEP_LINE	;@0DFB3
 	cmp	ax, word ptr ds:[5750h]	; "LOCAL"	;@0DFB5
-	jne	L0E006	;@0DFB9
-L0DFBB:	add	si, 2	;@0DFBB
+	jne	MACRO_LINE_KIND	;@0DFB9
+; MACRO_LOCAL_NEXT, MACRO_LOCAL_NAME: a macro body's LOCAL line: each name added as a local.
+MACRO_LOCAL_NEXT:	add	si, 2	;@0DFBB
 	call	NEXT_TOKEN_RAW	;@0DFBE
 	jne	MACRO_BODY_LINE	;@0DFC1
 	mov	ax, dx	;@0DFC3
-L0DFC5:	call	NOT_A_NAME	;@0DFC5
+MACRO_LOCAL_NAME:	call	NOT_A_NAME	;@0DFC5
 	je	@@1	;@0DFC8
 	add	si, 2	;@0DFCA
 	mov	es, word ptr ds:[56BCh]	;@0DFCD
@@ -17448,7 +17474,7 @@ L0DFC5:	call	NOT_A_NAME	;@0DFC5
 	call	NEXT_TOKEN_RAW	;@0DFD4
 	jne	MACRO_BODY_LINE	;@0DFD7
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0DFD9
-	je	L0DFBB	;@0DFDD
+	je	MACRO_LOCAL_NEXT	;@0DFDD
 @@1:	mov	cx, 44h	;@0DFDF
 	call	ERROR_REPORT	;@0DFE2
 	jmp	MACRO_BODY_LINE	;@0DFE5
@@ -17460,12 +17486,14 @@ MACRO_KEEP_LINE:	mov	es, word ptr ds:[56BCh]	;@0DFE8
 	call	NEXT_LINE	;@0DFF3
 	mov	word ptr ds:[56F4h], si	;@0DFF6
 	xor	si, si	;@0DFFA
-L0DFFC:	call	TOKEN_POSITION	;@0DFFC
+; MACRO_KEEP_TOKEN, MACRO_LINE_KIND: a macro body line kept; its first word checked for nested
+; MACRO/REPT/IRP/ENDM.
+MACRO_KEEP_TOKEN:	call	TOKEN_POSITION	;@0DFFC
 	push	cx	;@0DFFF
 	call	NEXT_TOKEN_RAW_8	;@0E000
 	pop	cx	;@0E003
 	jne	MACRO_KEEP_LINE	;@0E004
-L0E006:	mov	word ptr ds:[56F6h], cx	;@0E006
+MACRO_LINE_KIND:	mov	word ptr ds:[56F6h], cx	;@0E006
 	test	word ptr ds:[5160h], 1000h	;@0E00A
 	jne	@@1	;@0E010
 	push	ax	;@0E012
@@ -17479,7 +17507,7 @@ L0E006:	mov	word ptr ds:[56F6h], cx	;@0E006
 	cmp	dx, word ptr ds:[5808h]	; ":"	;@0E024
 	jne	@@1	;@0E028
 	add	si, 2	;@0E02A
-	jmp	L0DFFC	;@0E02D
+	jmp	MACRO_KEEP_TOKEN	;@0E02D
 @@1:	cmp	ax, word ptr ds:[574Ch]	; "%"	;@0E02F
 	jne	@@2	;@0E033
 	mov	ax, dx	;@0E035
@@ -17612,7 +17640,7 @@ NAMED_PROC:	call	DIRECTIVE_START	;@0E13A
 	and	byte ptr ds:[516Bh], 8Fh	;@0E181
 	mov	al, byte ptr ds:[56DDh]	;@0E186
 	or	byte ptr ds:[516Bh], al	;@0E189
-	call	L0F849	;@0E18D
+	call	DECORATE_PROC_NAME	;@0E18D
 	pop	ax	;@0E190
 	mov	byte ptr ds:[516Bh], al	;@0E191
 @@3:	call	NAME_SYMBOL	;@0E194
@@ -17661,12 +17689,12 @@ PROC_BODY:	mov	ax, word ptr ds:[56C6h]	;@0E1DE
 	mov	dx, word ptr ds:[56C6h]	;@0E208
 	call	MAKE_PUBLIC	;@0E20C
 @@1:	call	NEXT_TOKEN	;@0E20F
-	jne	L0E251	;@0E212
+	jne	PROC_FRAME_CHECK	;@0E212
 	cmp	ax, word ptr ds:[583Eh]	; "USES"	;@0E214
 	je	USES_LIST	;@0E218
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E21A
 	jne	USES_LIST_TO_ARG_LIST	;@0E21E
-	jmp	short L0E24B	;@0E220
+	jmp	short PROC_USES_LIST	;@0E220
 ; PROC_BODY_ERROR: report the error 49h: a jump island placed after PROC_BODY.
 PROC_BODY_ERROR:	mov	cx, 49h	;@0E222
 	jmp	ERROR_REPORT	;@0E225
@@ -17683,10 +17711,11 @@ USES_LIST:	call	NOTE_FRAME_NEEDED	;@0E228
 	jne	USES_LIST_DONE	;@0E243
 	cmp	ax, word ptr ds:[5838h]	; ","	;@0E245
 	jne	USES_LIST_DONE	;@0E249
-L0E24B:	add	si, 2	;@0E24B
+; PROC_USES_LIST, PROC_FRAME_CHECK: PROC's USES list, and its frame noted when it has arguments.
+PROC_USES_LIST:	add	si, 2	;@0E24B
 ; USES_LIST_TO_ARG_LIST: go on at ARG_LIST: a jump island placed after USES_LIST.
 USES_LIST_TO_ARG_LIST:	jmp	ARG_LIST	;@0E24E
-L0E251:	test	byte ptr ds:[51A3h], 7	;@0E251
+PROC_FRAME_CHECK:	test	byte ptr ds:[51A3h], 7	;@0E251
 	je	USES_LIST_DONE	;@0E256
 	call	NOTE_FRAME_NEEDED	;@0E258
 ; USES_LIST_DONE: end the statement: a jump island placed after USES_LIST.
@@ -17791,7 +17820,8 @@ NOTE_UNDEFINED_2_RET:	ret	;@0E337
 ; NOTE_UNDEFINED_2_ERROR: report the error 49h: a jump island placed after NOTE_UNDEFINED_2.
 NOTE_UNDEFINED_2_ERROR:	mov	cx, 49h	;@0E338
 	jmp	ERROR_REPORT	;@0E33B
-L0E33E:	test	word ptr ds:[5160h], 6000h	;@0E33E
+; NAMED_COLON_BODY: a "name:" label's optional "::" (MASM 5.1 global label).
+NAMED_COLON_BODY:	test	word ptr ds:[5160h], 6000h	;@0E33E
 	jne	@@L0E354	;@0E344
 	call	NEXT_TOKEN_RAW	;@0E346
 	jne	@@L0E354	;@0E349
@@ -17801,7 +17831,7 @@ L0E33E:	test	word ptr ds:[5160h], 6000h	;@0E33E
 @@L0E354:	jmp	word ptr ds:[5734h]	;@0E354
 ; NAMED_COLON, NAMED_EQU: the "name:" and "name EQU ..." statements (the table at 2114h).
 NAMED_COLON:	call	DIRECTIVE_START	;@0E358
-	jne	L0E33E	;@0E35B
+	jne	NAMED_COLON_BODY	;@0E35B
 	cmp	word ptr ds:[5194h], 0	;@0E35D
 	jne	NOTE_UNDEFINED_2_ERROR	;@0E362
 	call	near ptr EMIT_PENDING_PROLOG+5	;@0E364
@@ -17837,7 +17867,7 @@ NAMED_COLON:	call	DIRECTIVE_START	;@0E358
 	call	DEBUG_TYPE	;@0E3B2
 	mov	ax, word ptr ds:[5154h]	;@0E3B5
 	mov	dx, word ptr ds:[5156h]	;@0E3B8
-	call	near ptr L03493+2Ah	;@0E3BC
+	call	near ptr NOTE_DATA_DEBUG+2Ah	;@0E3BC
 	jmp	word ptr ds:[5734h]	;@0E3BF
 @@L0E3C3:	test	word ptr ds:[5160h], 6000h	;@0E3C3
 	jne	@@L0E3D7	;@0E3C9
@@ -17949,7 +17979,7 @@ NAMED_EQUALS:	call	DIRECTIVE_START	;@0E4AE
 ; name comes first (name SIZESTR ..., name = ...), picked from the table at 2114h by the
 ; keyword's place in the table at 5800h.
 NAMED_SIZESTR:	call	DIRECTIVE_START	;@0E4D0
-	jne	L0E4F5	;@0E4D3
+	jne	SIZESTR_TEXT	;@0E4D3
 	call	NAME_SYMBOL	;@0E4D5
 	mov	word ptr ds:[56BAh], dx	;@0E4D8
 	call	TEXT_ARGUMENT	;@0E4DC
@@ -17962,7 +17992,8 @@ NAMED_SIZESTR:	call	DIRECTIVE_START	;@0E4D0
 ; ERROR_TEXT_MACRO: "Missing text macro".
 ERROR_TEXT_MACRO:	mov	cx, 7Ah	;@0E4EF
 	jmp	ERROR_REPORT	;@0E4F2
-L0E4F5:	call	TEXT_ARGUMENT	;@0E4F5
+; SIZESTR_TEXT: SIZESTR's text argument.
+SIZESTR_TEXT:	call	TEXT_ARGUMENT	;@0E4F5
 	jmp	TOKENIZE_REST	;@0E4F8
 NAMED_CATSTR:	call	DIRECTIVE_START	;@0E4FB
 	jne	NAMED_CATSTR_RET	;@0E4FE
@@ -18189,7 +18220,8 @@ DIR_SEGMENT:	call	DIRECTIVE_START	;@0E72E
 	jmp	END_OF_STATEMENT	;@0E748
 ; DIR_SEGMENT_SKIP: skip the rest of the line: a jump island placed after DIR_SEGMENT.
 DIR_SEGMENT_SKIP:	jmp	TOKENIZE_REST	;@0E74B
-L0E74E:	test	word ptr ds:[5166h], 4000h	;@0E74E
+; SEGMENT_IN_STRUC: SEGMENT inside a structure's definition: an error, then its attributes.
+SEGMENT_IN_STRUC:	test	word ptr ds:[5166h], 4000h	;@0E74E
 	je	SEGMENT_ATTRIBUTES	;@0E754
 	mov	cx, 807Fh	;@0E756
 	push	dx	;@0E759
@@ -18201,7 +18233,7 @@ NAMED_SEGMENT:	call	DIRECTIVE_START	;@0E760
 	call	NAME_SYMBOL	;@0E765
 ; SEGMENT_STATEMENT, ENDS_STATEMENT: name SEGMENT attributes, and name ENDS.
 SEGMENT_STATEMENT:	test	byte ptr ds:[516Ah], 80h	;@0E768
-	jne	L0E74E	;@0E76D
+	jne	SEGMENT_IN_STRUC	;@0E76D
 ; SEGMENT_ATTRIBUTES: a SEGMENT statement's attributes, each through the table at 2024h.
 SEGMENT_ATTRIBUTES:	cmp	word ptr ds:[5194h], 0	;@0E76F
 	je	@@1	;@0E774
@@ -18567,7 +18599,7 @@ OPEN_STRUCTURE:	cmp	word ptr ds:[5194h], 0	;@0EB24
 	je	@@1	;@0EB29
 	mov	cx, 49h	;@0EB2B
 	call	ERROR_REPORT	;@0EB2E
-	jmp	short L0EB70	;@0EB31
+	jmp	short STRUC_START_DATA	;@0EB31
 @@1:	push	dx	;@0EB33
 	mov	es, dx	;@0EB34
 	call	CHECK_STRUC_NAME	;@0EB36
@@ -18588,12 +18620,13 @@ OPEN_STRUCTURE:	cmp	word ptr ds:[5194h], 0	;@0EB24
 DIR_STRUC_SKIP:	jmp	TOKENIZE_REST	;@0EB5D
 ; ERROR_NEEDS_NAME: "Declaration needs name", outside a structure definition.
 ERROR_NEEDS_NAME:	cmp	word ptr ds:[5194h], 0	;@0EB60
-	jne	L0EB70	;@0EB65
+	jne	STRUC_START_DATA	;@0EB65
 	mov	cx, 4Ah	;@0EB67
 	call	ERROR_REPORT	;@0EB6A
 	jmp	END_OF_STATEMENT	;@0EB6D
-L0EB70:	mov	bl, byte ptr ds:[56E6h]	;@0EB70
-	call	L038F9	;@0EB74
+; STRUC_START_DATA: a structure's first data entry, of its kind ([56E6h]).
+STRUC_START_DATA:	mov	bl, byte ptr ds:[56E6h]	;@0EB70
+	call	NEW_DATA_HERE	;@0EB74
 	jmp	END_OF_STATEMENT	;@0EB77
 ; PARSE_VALUE, PARSE_COUNT: an operand that must be a number (or a positive count): "Need
 ; expression" when missing.
@@ -18842,20 +18875,22 @@ NAMED_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[56CEh]	;@0EDB0
 ; PARSE_NAME_TYPE, PARSE_COUNT_TYPE: an ARG, LOCAL, EXTRN or COMM item: its name, then [count]
 ; and :type (count 1 by default; the counts multiplied).
 PARSE_NAME_TYPE:	call	NEXT_TOKEN_RAW	;@0EDBA
-	jne	L0EDFE	;@0EDBD
+	jne	NAME_TYPE_DONE	;@0EDBD
 	call	NOT_A_NAME	;@0EDBF
 	je	@@1	;@0EDC2
 	add	si, 2	;@0EDC4
 	mov	word ptr ds:[56C8h], ax	;@0EDC7
 	mov	word ptr ds:[56C6h], dx	;@0EDCA
-	jmp	short L0EDDA	;@0EDCE
+	jmp	short NAME_TYPE_COUNT	;@0EDCE
 @@1:	xor	al, al	;@0EDD0
 	dec	al	;@0EDD2
 	ret	;@0EDD4
-L0EDD5:	call	PARSE_LANG_MODIFIERS	;@0EDD5
-	jne	L0EDFE	;@0EDD8
-L0EDDA:	call	PARSE_COUNT_TYPE	;@0EDDA
-	jne	L0EDFE	;@0EDDD
+; NAME_TYPE_LANG, NAME_TYPE_COUNT, NAME_TYPE_DONE: PARSE_NAME_TYPE's parts: the language, the
+; count and type, the end.
+NAME_TYPE_LANG:	call	PARSE_LANG_MODIFIERS	;@0EDD5
+	jne	NAME_TYPE_DONE	;@0EDD8
+NAME_TYPE_COUNT:	call	PARSE_COUNT_TYPE	;@0EDDA
+	jne	NAME_TYPE_DONE	;@0EDDD
 	mov	cx, word ptr ds:[56D6h]	;@0EDDF
 	mov	di, word ptr ds:[56D8h]	;@0EDE3
 	mov	ax, word ptr ds:[56D2h]	;@0EDE7
@@ -18866,11 +18901,12 @@ L0EDDA:	call	PARSE_COUNT_TYPE	;@0EDDA
 	mov	ax, word ptr [bx+2]	;@0EDF6
 	mov	word ptr ds:[56D4h], ax	;@0EDF9
 	xor	al, al	;@0EDFC
-L0EDFE:	ret	;@0EDFE
-L0EDFF:	xor	al, al	;@0EDFF
+NAME_TYPE_DONE:	ret	;@0EDFE
+; COMM_ITEM_TYPE: a COMM item's language, NEAR or FAR, size and count.
+COMM_ITEM_TYPE:	xor	al, al	;@0EDFF
 	mov	byte ptr ds:[56DBh], al	;@0EE01
 	call	PARSE_LANG_MODIFIERS	;@0EE04
-	jne	L0EDFE	;@0EE07
+	jne	NAME_TYPE_DONE	;@0EE07
 	mov	ax, word ptr ds:[56C8h]	;@0EE09
 	cmp	ax, word ptr ds:[5858h]	; "NEAR"	;@0EE0C
 	je	@@L0EE2A	;@0EE10
@@ -19056,9 +19092,9 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	test	byte ptr ds:[58B6h], 1	;@0F00C
 	je	@@1	;@0F011
 	mov	si, 2098h	;@0F013
-	call	L0F435	;@0F016
+	call	MEMORY_PARAGRAPHS	;@0F016
 	mov	si, 20A0h	;@0F019
-	call	L0F435	;@0F01C
+	call	MEMORY_PARAGRAPHS	;@0F01C
 @@1:	call	far ptr INCLUDE_PATHS_INIT	;@0F01F
 	call	far ptr SOURCE_INIT	;@0F024
 	call	far ptr SYMBOLS_INIT	;@0F029
@@ -19092,7 +19128,7 @@ ASSEMBLE_INIT:	mov	word ptr ds:[58AAh], ax	;@0EFDE
 	test	byte ptr ds:[58B6h], 2	;@0F085
 	je	@@2	;@0F08A
 	mov	si, 20A8h	;@0F08C
-	jmp	L0F435	;@0F08F
+	jmp	MEMORY_PARAGRAPHS	;@0F08F
 @@2:	ret	;@0F092
 ; ASSEMBLE_DONE: after assembling: the divide hook given back, the tables freed.
 ASSEMBLE_DONE:	call	UNHOOK_DIVIDE	;@0F093
@@ -19377,7 +19413,8 @@ SELECT_DISPATCHER:	mov	ax, word ptr ds:[5160h]	;@0F3C5
 	ret	;@0F42D
 @@4:	mov	word ptr ds:[5734h], 0F77Fh	;@0F42E
 	ret	;@0F434
-L0F435:	mov	cl, 4	;@0F435
+; MEMORY_PARAGRAPHS: the paragraphs between two far pointers at SI (for the heap's size).
+MEMORY_PARAGRAPHS:	mov	cl, 4	;@0F435
 	mov	ax, word ptr [si]	;@0F437
 	add	ax, 0Fh	;@0F439
 	shr	ax, cl	;@0F43C
@@ -19675,7 +19712,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	sub	si, 2	;@0F71F
 	call	NEXT_TOKEN	;@0F722
 	jne	@@L0F770	;@0F725
-	call	near ptr L0F849+7	;@0F727
+	call	near ptr DECORATE_PROC_NAME+7	;@0F727
 	call	TOKEN_POSITION	;@0F72A
 	push	cx	;@0F72D
 	call	NEXT_TOKEN	;@0F72E
@@ -19691,7 +19728,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 	call	RESTART_STATEMENT	;@0F745
 	call	NEXT_TOKEN	;@0F748
 	sub	si, 2	;@0F74B
-	call	near ptr L0F849+7	;@0F74E
+	call	near ptr DECORATE_PROC_NAME+7	;@0F74E
 	call	TOKEN_POSITION	;@0F751
 	push	cx	;@0F754
 	call	NEXT_TOKEN_RAW	;@0F755
@@ -19795,7 +19832,8 @@ END_OF_STATEMENT:	call	NEXT_TOKEN	;@0F83A
 	mov	cx, 6	;@0F842
 	jmp	ERROR_REPORT	;@0F845
 @@1:	ret	;@0F848
-L0F849:	mov	cx, word ptr ds:[5730h]	;@0F849
+; DECORATE_PROC_NAME: DECORATE_PUBLIC_NAME for the procedure's name ([5730h]).
+DECORATE_PROC_NAME:	mov	cx, word ptr ds:[5730h]	;@0F849
 	jmp	DECORATE_PUBLIC_NAME	;@0F84D
 	mov	ax, word ptr ds:[5730h]	;@0F850
 	jmp	RESTART_LINE	;@0F853

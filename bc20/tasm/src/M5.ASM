@@ -465,7 +465,8 @@ WRITE_LINNUM_ENTRY:	inc	ax	;@13C9F
 	jne	WRITE_LINNUM_2	;@13CAB
 	cmp	di, word ptr ds:[5024h]	;@13CAD
 	jne	WRITE_LINNUM_2	;@13CB1
-L13CB3:	mov	cx, word ptr ds:[502Ah]	;@13CB3
+; LINNUM_ENTRY_32: a line-number entry with a 32-bit offset.
+LINNUM_ENTRY_32:	mov	cx, word ptr ds:[502Ah]	;@13CB3
 	and	dx, dx	;@13CB7
 	je	@@1	;@13CB9
 	test	byte ptr ds:[5021h], 1	;@13CBB
@@ -515,7 +516,7 @@ WRITE_LINNUM_3:	mov	word ptr ds:[5022h], si	;@13D01
 	call	OMF_PUT_INDEX	;@13D20
 	mov	word ptr ds:[5026h], di	;@13D23
 	pop	ax	;@13D27
-	jmp	L13CB3	;@13D28
+	jmp	LINNUM_ENTRY_32	;@13D28
 ; FLUSH_PENDING_RECORD, CLEAR_PENDING_RECORD: the object record being built ([5021h] set,
 ; its end at [5026h]) is finished, or forgotten.
 FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[5021h], 0	;@13D2A
@@ -525,7 +526,7 @@ FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[5021h], 0	;@13D2A
 @@1:	ret	;@13D38
 ; WRITE_HEX_BYTES, HEX_DIGIT: hex text (CX characters at AX) as bytes into the pending record;
 ; one hex digit's value.
-WRITE_HEX_BYTES:	call	L13D6B	;@13D39
+WRITE_HEX_BYTES:	call	HEX_TO_RECORD	;@13D39
 @@1:	call	HEX_DIGIT	;@13D3C
 	shl	al, 1	;@13D3F
 	shl	al, 1	;@13D41
@@ -550,7 +551,8 @@ HEX_DIGIT:	lodsb	;@13D5A
 	sub	al, 20h	;@13D66
 @@2:	sub	al, 37h	;@13D68
 	ret	;@13D6A
-L13D6B:	xor	ch, ch	;@13D6B
+; HEX_TO_RECORD: WRITE_HEX_BYTES's body: the hex text read through its handle into the record.
+HEX_TO_RECORD:	xor	ch, ch	;@13D6B
 	shr	cx, 1	;@13D6D
 	jcxz	@@2	;@13D6F
 	cmp	byte ptr ds:[5021h], 0	;@13D71
@@ -1227,7 +1229,8 @@ WRITE_LIDATA_BEGIN:	mov	byte ptr ds:[5044h], cl	;@142EA
 	or	al, cl	;@142F7
 	call	OMF_BEGIN_RECORD	;@142F9
 	mov	ax, dx	;@142FC
-L142FE:	call	OMF_PUT_INDEX	;@142FE
+; LIDATA_HEADER: an LIDATA record's segment index and offset (32-bit with CL).
+LIDATA_HEADER:	call	OMF_PUT_INDEX	;@142FE
 	mov	ax, bx	;@14301
 	stosw	;@14303
 	and	cl, cl	;@14304

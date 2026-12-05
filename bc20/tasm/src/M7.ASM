@@ -8,7 +8,7 @@ BSS	segment byte public 'BSS'
 BSS	ends
 DGROUP	group	DATA,BSS
 	public	DATA_START
-	public	L1B810
+	public	STACK_AREA
 	extrn	LIST_INIT:far
 	extrn	SYMBOLS_INIT:far
 
@@ -936,6 +936,7 @@ BSS	segment byte public 'BSS'
 BSS	ends
 
 STK	segment para stack 'STACK'
-L1B810	db	40Ah dup (?)	;@1B810
+; STACK_AREA: the program's stack.
+STACK_AREA	db	40Ah dup (?)	;@1B810
 STK	ends
 	end
