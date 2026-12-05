@@ -11,7 +11,7 @@ byte with TASM 2.51 and TLINK 2.0.
 |---|---|
 | The original | `BIN/TKERNEL.EXE` of Borland C++ 2.0, 104,771 bytes, SHA-256 `ffe579ec98d0c25776a725c57aab6574ca88690c33c0251c66aad44b864d688b` |
 | Build | **byte-identical** to the original |
-| Source | the generated first draft: the driver [src/driver/M0..M4.ASM](src/driver/) and the kernel [src/kernel/KERNEL.ASM](src/kernel/KERNEL.ASM). Labels are addresses, each line carries its image address (`;@nnnnn`), code the generator did not reach is still bytes, and there are no comments. Both are traced from their entry points and also from the start of each stretch an earlier draft left as bytes, less what looks like a table (tools/gen/kernel_raw.json, driver_raw.json, from [../tools/rawstarts.py](../tools/rawstarts.py)); the driver also follows switch tables. About 1,200 of the driver's and 1,100 of the kernel's lines are still bytes (the kernel's mostly its descriptor and call tables). |
+| Source | the generated first draft: the driver [src/driver/M0..M4.ASM](src/driver/) and the kernel [src/kernel/KERNEL.ASM](src/kernel/KERNEL.ASM). Labels are addresses, each line carries its image address (`;@nnnnn`), code the generator did not reach is still bytes, and there are no comments. Both are traced from their entry points and also from the start of each stretch an earlier draft left as bytes, less what looks like a table (tools/gen/kernel_raw.json, driver_raw.json, from [../tools/rawstarts.py](../tools/rawstarts.py)); the driver also follows switch tables. About 1,060 of the driver's and 1,100 of the kernel's lines are still bytes (the kernel's mostly its descriptor and call tables). |
 
 ## Building
 

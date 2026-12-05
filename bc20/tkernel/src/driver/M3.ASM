@@ -1717,11 +1717,11 @@ L0B7DD:	push	si	;@0B7DD
 	mov	word ptr ds:[14Ch], di	;@0B8ED
 	db	66h, 0A1h, 44h, 1	; mov eax, dword ptr ds:[144h]	;@0B8F1
 	db	66h, 26h, 0A3h, 6Bh, 1	; mov dword ptr es:[16Bh], eax	;@0B8F5
-	call	L0B950	;@0B8FA
+	call	@@7	;@0B8FA
 	push	ax	;@0B8FD
 	push	dx	;@0B8FE
 	push	cx	;@0B8FF
-L0B900:	push	bx	;@0B900
+	push	bx	;@0B900
 	mov	dx, word ptr ds:[142h]	;@0B901
 	mov	bx, 0FFFFh	;@0B905
 	mov	al, 0	;@0B908
@@ -1766,7 +1766,7 @@ L0B900:	push	bx	;@0B900
 	pop	di	;@0B94D
 	pop	si	;@0B94E
 	retf	;@0B94F
-L0B950:	push	es	;@0B950
+@@7:	push	es	;@0B950
 	push	bp	;@0B951
 	mov	bp, sp	;@0B952
 	sub	sp, 0Ah	;@0B954
@@ -1785,14 +1785,14 @@ L0B950:	push	es	;@0B950
 	mov	ah, 42h	;@0B980
 	int	67h	;@0B982
 	or	cx, cx	;@0B984
-	jne	@@1	;@0B986
+	jne	@@8	;@0B986
 	mov	cx, bx	;@0B988
-@@1:	cmp	bx, cx	;@0B98A
-	jge	@@2	;@0B98C
+@@8:	cmp	bx, cx	;@0B98A
+	jge	@@9	;@0B98C
 	mov	cx, bx	;@0B98E
-@@2:	or	cx, cx	;@0B990
-	jne	@@4	;@0B992
-@@3:	sub	sp, 4	;@0B994
+@@9:	or	cx, cx	;@0B990
+	jne	@@11	;@0B992
+@@10:	sub	sp, 4	;@0B994
 	push	bp	;@0B997
 	mov	bp, sp	;@0B998
 	mov	word ptr [bp+4], 0	;@0B99A
@@ -1811,11 +1811,11 @@ L0B950:	push	es	;@0B950
 	mov	al, 1	;@0B9C6
 	mov	ah, 4Ch	;@0B9C8
 	int	21h	;@0B9CA
-@@4:	mov	bx, cx	;@0B9CC
+@@11:	mov	bx, cx	;@0B9CC
 	mov	ah, 43h	;@0B9CE
 	int	67h	;@0B9D0
 	cmp	ah, 0	;@0B9D2
-	jne	@@3	;@0B9D5
+	jne	@@10	;@0B9D5
 	mov	word ptr ds:[142h], dx	;@0B9D7
 	mov	es, word ptr ds:[14Ah]	;@0B9DB
 	mov	ax, es	;@0B9DF
@@ -1835,8 +1835,8 @@ L0B950:	push	es	;@0B950
 	int	67h	;@0BA03
 	pop	bx	;@0BA05
 	pop	cx	;@0BA06
-@@5:	cmp	si, word ptr ds:[152h]	;@0BA07
-	jae	@@8	;@0BA0B
+@@12:	cmp	si, word ptr ds:[152h]	;@0BA07
+	jae	@@15	;@0BA0B
 	push	ax	;@0BA0D
 	push	cx	;@0BA0E
 	push	bx	;@0BA0F
@@ -1849,7 +1849,7 @@ L0B950:	push	es	;@0B950
 	pop	cx	;@0BA1D
 	pop	ax	;@0BA1E
 	xor	bx, bx	;@0BA1F
-@@6:	push	cx	;@0BA21
+@@13:	push	cx	;@0BA21
 	xor	cx, cx	;@0BA22
 	mov	cl, byte ptr [bp-0Ah]	;@0BA24
 	add	cx, bx	;@0BA27
@@ -1863,7 +1863,7 @@ L0B950:	push	es	;@0B950
 	db	66h, 26h, 89h, 15h	; mov dword ptr es:[di], edx	;@0BA38
 	add	di, 4	;@0BA3C
 	cmp	di, 3FFFh	;@0BA3F
-	jbe	@@7	;@0BA43
+	jbe	@@14	;@0BA43
 	inc	cx	;@0BA45
 	push	cx	;@0BA46
 	push	bx	;@0BA47
@@ -1875,12 +1875,12 @@ L0B950:	push	es	;@0B950
 	pop	bx	;@0BA54
 	pop	cx	;@0BA55
 	xor	di, di	;@0BA56
-@@7:	inc	bx	;@0BA58
+@@14:	inc	bx	;@0BA58
 	cmp	bx, 4	;@0BA59
-	jl	@@6	;@0BA5C
+	jl	@@13	;@0BA5C
 	inc	si	;@0BA5E
-	jmp	@@5	;@0BA5F
-@@8:	mov	bx, word ptr [bp-4]	;@0BA61
+	jmp	@@12	;@0BA5F
+@@15:	mov	bx, word ptr [bp-4]	;@0BA61
 	mov	ax, word ptr [bp-2]	;@0BA64
 	mov	cx, word ptr [bp-6]	;@0BA67
 	mov	dx, word ptr [bp-8]	;@0BA6A
