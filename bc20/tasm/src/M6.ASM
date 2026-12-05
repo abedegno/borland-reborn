@@ -575,7 +575,8 @@ LIST_EQUATE_2:	test	byte ptr ds:[38D7h], 10h	;@0364B
 	pop	es	;@03672
 	pop	si	;@03673
 	ret	;@03674
-L03675:	mov	cx, word ptr ds:[5048h]	;@03675
+; INNER_LOCATION: DX:AX = the location counter: in the innermost open structure, or the segment's.
+INNER_LOCATION:	mov	cx, word ptr ds:[5048h]	;@03675
 	jcxz	@@2	;@03679
 @@1:	mov	es, cx	;@0367B
 	mov	cx, word ptr es:[0]	;@0367D
@@ -5335,7 +5336,7 @@ L0680F:	call	NEED_SCALAR	;@0680F
 TERM_DOLLAR:	call	NEW_OPERAND	;@06836
 	mov	byte ptr es:[0], 88h	;@06839
 TERM_LOCATION:	push	es	;@0683F
-	call	L03675	;@06840
+	call	INNER_LOCATION	;@06840
 	pop	es	;@06843
 	mov	word ptr es:[0Ah], ax	;@06844
 	mov	word ptr es:[0Ch], dx	;@06848
