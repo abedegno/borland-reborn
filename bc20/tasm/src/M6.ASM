@@ -15,7 +15,7 @@ DGROUP	group	DATA,BSS
 	public	MUL_32_RESULT
 	public	RESET_OPERANDS
 	public	L05363
-	public	L053C0
+	public	WRITE_OPERAND_TEXT
 	public	NEW_OPERAND
 	public	SAME_VALUE
 	public	L05609
@@ -547,7 +547,7 @@ LIST_EQUATE:	push	si	;@03635
 	mov	al, 20h	;@0363E
 	call	far ptr PUT_CHAR_3910	;@03640
 	pop	es	;@03645
-	call	L053C0	;@03646
+	call	WRITE_OPERAND_TEXT	;@03646
 	pop	si	;@03649
 	ret	;@0364A
 LIST_EQUATE_2:	test	byte ptr ds:[38D7h], 10h	;@0364B
@@ -2231,7 +2231,9 @@ UNHOOK_DIVIDE:	push	ds	;@047BC
 	int	21h	;@047C8
 	pop	ds	;@047CA
 	ret	;@047CB
-L047CC:	mov	byte ptr ds:[55D1h], ah	;@047CC
+; NUMBER_VALUE_TBYTE, NUMBER_VALUE_QWORD, NUMBER_VALUE_PWORD: the number (or quoted characters)
+; at ES:DI, CX long, as a 5-, 4- or 3-word value at 53C2h (DT, DQ, DF), by its radix suffix.
+NUMBER_VALUE_TBYTE:	mov	byte ptr ds:[55D1h], ah	;@047CC
 	mov	dx, 5	;@047D0
 	mov	al, byte ptr es:[di]	;@047D3
 	cmp	al, 30h	;@047D6
@@ -2275,7 +2277,7 @@ L047CC:	mov	byte ptr ds:[55D1h], ah	;@047CC
 @@9:	call	L04C0D	;@0482A
 @@10:	mov	bx, 53C2h	;@0482D
 	ret	;@04830
-L04831:	mov	byte ptr ds:[55D1h], ah	;@04831
+NUMBER_VALUE_QWORD:	mov	byte ptr ds:[55D1h], ah	;@04831
 	mov	dx, 4	;@04835
 	mov	al, byte ptr es:[di]	;@04838
 	cmp	al, 30h	;@0483B
@@ -2317,7 +2319,7 @@ L04831:	mov	byte ptr ds:[55D1h], ah	;@04831
 	call	REAL_TO_DOUBLE	;@0488A
 @@10:	mov	bx, 53C2h	;@0488D
 	ret	;@04890
-L04891:	mov	byte ptr ds:[55D1h], ah	;@04891
+NUMBER_VALUE_PWORD:	mov	byte ptr ds:[55D1h], ah	;@04891
 	mov	dx, 3	;@04895
 	mov	al, byte ptr es:[di]	;@04898
 	cmp	al, 30h	;@0489B
@@ -2352,7 +2354,8 @@ L04891:	mov	byte ptr ds:[55D1h], ah	;@04891
 	jmp	@@6	;@048DA
 @@9:	mov	bx, 53C2h	;@048DC
 	ret	;@048DF
-L048E0:	mov	byte ptr ds:[55D1h], ah	;@048E0
+; NUMBER_VALUE_DWORD: the same as a two-word value (DD).
+NUMBER_VALUE_DWORD:	mov	byte ptr ds:[55D1h], ah	;@048E0
 	mov	al, byte ptr es:[di]	;@048E4
 	cmp	al, 30h	;@048E7
 	jb	@@1	;@048E9
@@ -2392,7 +2395,8 @@ L048E0:	mov	byte ptr ds:[55D1h], ah	;@048E0
 	call	REAL_TO_FLOAT	;@04934
 @@10:	mov	bx, 53C2h	;@04937
 	ret	;@0493A
-L0493B:	mov	byte ptr ds:[55D1h], ah	;@0493B
+; NUMBER_VALUE_BUFFER: the number at ES:DI parsed into the buffer at 53C2h; BX its address.
+NUMBER_VALUE_BUFFER:	mov	byte ptr ds:[55D1h], ah	;@0493B
 	mov	al, byte ptr es:[di]	;@0493F
 	cmp	al, 30h	;@04942
 	jb	@@1	;@04944
@@ -2969,7 +2973,7 @@ QUOTED_VALUE_LONG:	mov	bx, 53C2h	;@04E16
 	inc	di	;@04E2E
 	dec	cx	;@04E2F
 @@2:	mov	bx, 53C2h	;@04E30
-	call	L05095	;@04E33
+	call	SWAP_BYTES_MULTIWORD	;@04E33
 	and	al, al	;@04E36
 	je	@@1	;@04E38
 	jmp	NUMBER_RANGE_ERROR	;@04E3A
@@ -3245,7 +3249,8 @@ CLEAR_MULTIWORD:	push	cx	;@05085
 	mov	byte ptr [bx], al	;@05091
 	pop	cx	;@05093
 	ret	;@05094
-L05095:	push	cx	;@05095
+; SWAP_BYTES_MULTIWORD: the DX-word number at BX moved up a byte (AL shifted in), for quoted characters.
+SWAP_BYTES_MULTIWORD:	push	cx	;@05095
 	mov	cx, dx	;@05096
 @@1:	xchg	byte ptr [bx], al	;@05098
 	inc	bx	;@0509A
@@ -3347,7 +3352,7 @@ L0511B:	test	dh, 80h	;@0511B
 	pop	di	;@0514D
 	mov	bx, 55C6h	;@0514E
 	push	cx	;@05151
-	call	L05185	;@05152
+	call	REAL_MULTIPLY	;@05152
 	pop	cx	;@05155
 	pop	dx	;@05156
 	mov	bx, di	;@05157
@@ -3370,11 +3375,13 @@ L05162:	mov	dx, 4	;@05162
 	je	@@3	;@05181
 	stc	;@05183
 @@3:	ret	;@05184
-L05185:	push	bx	;@05185
+; REAL_MULTIPLY: multiply two extended reals (the exponents added, less the bias 3FFEh), for a
+; real number's power of ten.
+REAL_MULTIPLY:	push	bx	;@05185
 	push	si	;@05186
 	push	di	;@05187
 	mov	cx, 4	;@05188
-	call	L0520C	;@0518B
+	call	MULTIPLY_MULTIWORD	;@0518B
 	pop	di	;@0518E
 	pop	si	;@0518F
 	pop	bx	;@05190
@@ -3436,7 +3443,8 @@ L051EA:	add	word ptr [si], ax	;@051EA
 	or	byte ptr [bx+7], 80h	;@05204
 	inc	word ptr [bx+8]	;@05208
 @@3:	ret	;@0520B
-L0520C:	mov	dx, cx	;@0520C
+; MULTIPLY_MULTIWORD: the CX-word product at DI of the numbers at SI and BX.
+MULTIPLY_MULTIWORD:	mov	dx, cx	;@0520C
 	push	di	;@0520E
 	xor	ax, ax	;@0520F
 @@1:	mov	word ptr [di], ax	;@05211
@@ -3635,7 +3643,9 @@ L05363:	mov	es, word ptr ds:[5638h]	; "CS"	;@05363
 @@3:	mov	ax, word ptr ds:[5162h]	;@053BA
 	xor	bx, bx	;@053BD
 	ret	;@053BF
-L053C0:	test	byte ptr es:[5], 10h	;@053C0
+; WRITE_OPERAND_TEXT: the operand ES written as text to the listing (OFFSET, a [ ] address,
+; names and offsets).
+WRITE_OPERAND_TEXT:	test	byte ptr es:[5], 10h	;@053C0
 	je	@@1	;@053C6
 	push	es	;@053C8
 	mov	es, word ptr ds:[5894h]	; "OFFSET"	;@053C9
@@ -3695,7 +3705,8 @@ L0540C:	call	L054FC	;@0540C
 	call	far ptr LIST_CODE_TEXT	;@0546B
 	pop	es	;@05470
 	ret	;@05471
-L05472:	mov	ax, word ptr es:[18h]	;@05472
+; WRITE_NAME_PLUS_OFFSET: the operand's symbol name and "+n" for its offset, written as text.
+WRITE_NAME_PLUS_OFFSET:	mov	ax, word ptr es:[18h]	;@05472
 	push	es	;@05476
 	mov	es, ax	;@05477
 	call	SYMBOL_NAME	;@05479
@@ -6783,7 +6794,7 @@ L07859:	call	START_OPERAND_ONLY	;@07859
 	and	ah, 2	;@0787F
 	mov	es, word ptr es:[8]	;@07882
 	call	SYMBOL_NAME	;@07887
-	call	L048E0	;@0788A
+	call	NUMBER_VALUE_DWORD	;@0788A
 	mov	es, word ptr ds:[55D2h]	;@0788D
 	call	L0A254	;@07891
 	call	FLUSH_EMITTED_ANY	;@07894
@@ -6834,7 +6845,7 @@ L078F3:	call	START_OPERAND_ONLY	;@078F3
 	and	ah, 2	;@07909
 	mov	es, word ptr es:[8]	;@0790C
 	call	SYMBOL_NAME	;@07911
-	call	L04831	;@07914
+	call	NUMBER_VALUE_QWORD	;@07914
 	mov	es, word ptr ds:[55D2h]	;@07917
 	call	L0A260	;@0791B
 	call	FLUSH_EMITTED_ANY	;@0791E
@@ -6860,7 +6871,7 @@ L07936:	call	START_OPERAND_ONLY	;@07936
 	and	ah, 2	;@0795C
 	mov	es, word ptr es:[8]	;@0795F
 	call	SYMBOL_NAME	;@07964
-	call	L04891	;@07967
+	call	NUMBER_VALUE_PWORD	;@07967
 	mov	es, word ptr ds:[55D2h]	;@0796A
 	call	L0A25A	;@0796E
 	call	FLUSH_EMITTED_ANY	;@07971
@@ -6896,7 +6907,7 @@ L079A9:	call	START_OPERAND_ONLY	;@079A9
 	and	ah, 2	;@079BF
 	mov	es, word ptr es:[8]	;@079C2
 	call	SYMBOL_NAME	;@079C7
-	call	L047CC	;@079CA
+	call	NUMBER_VALUE_TBYTE	;@079CA
 	mov	es, word ptr ds:[55D2h]	;@079CD
 	call	L0A266	;@079D1
 	call	FLUSH_EMITTED_ANY	;@079D4
@@ -11114,7 +11125,7 @@ RESOLVE_OPERAND:	test	byte ptr es:[4], 1	;@0A736
 	push	es	;@0A746
 	mov	es, word ptr es:[8]	;@0A747
 	call	SYMBOL_NAME	;@0A74C
-	call	L0493B	;@0A74F
+	call	NUMBER_VALUE_BUFFER	;@0A74F
 	pop	es	;@0A752
 	mov	ax, word ptr [bx]	;@0A753
 	mov	word ptr es:[0Ah], ax	;@0A755

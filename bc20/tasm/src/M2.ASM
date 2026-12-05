@@ -71,7 +71,7 @@ DGROUP	group	DATA,BSS
 	extrn	L0006E:far
 	extrn	L00072:far
 	extrn	FAR_FATAL_FILE_ERROR:far
-	extrn	L0007A:far
+	extrn	FAR_WRITE_OPERAND_TEXT:far
 	extrn	FAR_RESET_OPERANDS:far
 	extrn	RECLAIM_MEMORY:far
 	extrn	GET_TIME:near
@@ -2222,7 +2222,7 @@ SYMTAB_NUMBER:	mov	si, 5FFh	;@10E09
 	call	far ptr L00052	;@10E16
 	je	@@1	;@10E1B
 	mov	es, ax	;@10E1D
-	call	far ptr L0007A	;@10E1F
+	call	far ptr FAR_WRITE_OPERAND_TEXT	;@10E1F
 	call	far ptr FAR_RESET_OPERANDS	;@10E24
 @@1:	ret	;@10E29
 SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
@@ -2231,7 +2231,7 @@ SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
 	mov	es, word ptr ds:[3982h]	;@10E33
 	call	far ptr L00056	;@10E37
 	mov	es, ax	;@10E3C
-	call	far ptr L0007A	;@10E3E
+	call	far ptr FAR_WRITE_OPERAND_TEXT	;@10E3E
 	call	far ptr FAR_RESET_OPERANDS	;@10E43
 	ret	;@10E48
 ; PUT_HEADING: the heading text SI into the listing text buffer BX.
