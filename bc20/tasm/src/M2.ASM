@@ -918,7 +918,7 @@ LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
 ; FAR_LIST_SOURCE_LINE: a far entry (call and RETF) to LIST_SOURCE_LINE.
 FAR_LIST_SOURCE_LINE:	call	LIST_SOURCE_LINE	;@101EC
 	retf	;@101EF
-; FAR_XREF_NOTE_DEF, FAR_XREF_NOTE_USE, FAR_XREF_NOTE_PUBLIC: with cross-referencing on ([5198h]
+; FAR_XREF_NOTE_DEF, FAR_XREF_NOTE_USE, FAR_XREF_NOTE_KIND_2: with cross-referencing on ([5198h]
 ; bit 10), a cross-reference entry for the symbol: its definition (kind 1), a use, or a %NOCREF
 ; name (kind 2).
 FAR_XREF_NOTE_DEF:	test	word ptr ds:[5198h], 400h	;@101F0
