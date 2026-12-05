@@ -129,9 +129,10 @@ def runs(src, only):
                 n = j
                 while n < len(L) and info[n][1] is None: n += 1
                 end = info[n][1] if n < len(L) else None
-                # whole runs only (no relocated dw line inside), and not the data kept in code
+                # whole runs only (no relocated dw line inside; comments may follow), and not the data kept in code
                 # segments: text, the 1-byte pads, the table at 15C46h
-                if end and end > a and n == j and end - a > 1 and a not in DATA_IN_CODE:
+                quiet = all(re.match(r'^\s*(;.*)?$', L[x]) for x in range(j, n))   # comments only
+                if end and end > a and quiet and end - a > 1 and a not in DATA_IN_CODE:
                     text = sum(32 <= c < 127 for c in IMG[a:end]) / (end - a)
                     if text < 0.8: out.append((f, k, j, a, end))
                 k = j

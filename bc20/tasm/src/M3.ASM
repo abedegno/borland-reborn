@@ -197,6 +197,7 @@ DGROUP	group	DATA,BSS
 	public	CHECK_EQUATE_NAME
 	public	L00803
 	public	L00702
+	public	L010C7
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
 	extrn	L0321E:near
@@ -3620,7 +3621,7 @@ L0109C:	mov	bh, byte ptr es:[7]	;@0109C
 @@2:	mov	bh, 1	;@010BF
 	jmp	CHECK_RESERVED_WORD	;@010C1
 @@3:	jmp	ERROR_SYMBOL_KIND	;@010C4
-	mov	word ptr es:[18h], cx	;@010C7
+L010C7:	mov	word ptr es:[18h], cx	;@010C7
 	mov	word ptr es:[1Ah], di	;@010CC
 	mov	word ptr es:[1Ch], ax	;@010D1
 	or	bl, 20h	;@010D5
@@ -5676,7 +5677,9 @@ L02400:	cmp	al, 1	;@02400
 	mov	ax, word ptr es:[0Ch]	;@02426
 	mov	cx, word ptr es:[0Eh]	;@0242A
 	call	far ptr HANDLE_ADDRESS	;@0242F
-	db	0C3h, 33h, 0C9h, 0C3h	;@02434
+	ret	;@02434
+	xor	cx, cx	;@02435
+	ret	;@02437
 ; PUT_HEX_WORD_3: AX in four hex digits (another copy).
 PUT_HEX_WORD_3:	push	ax	;@02438
 	mov	al, ah	;@02439

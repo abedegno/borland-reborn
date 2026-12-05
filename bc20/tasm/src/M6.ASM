@@ -296,6 +296,7 @@ DGROUP	group	DATA,BSS
 	extrn	CHECK_EQUATE_NAME:near
 	extrn	L00803:near
 	extrn	L00702:near
+	extrn	L010C7:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
@@ -4034,7 +4035,7 @@ EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05741
 	mov	byte ptr es:[25h], al	;@057CC
 	mov	word ptr es:[1Ch], ax	;@057D0
 	jmp	LEFT_OPERAND_OK	;@057D4
-	or	byte ptr es:[5], 80h	;@057D7
+L057D7:	or	byte ptr es:[5], 80h	;@057D7
 	xor	al, al	;@057DD
 	ret	;@057DF
 L057E0:	mov	al, byte ptr es:[5]	;@057E0
@@ -11946,12 +11947,35 @@ L0AE47:	call	@@8	;@0AE47
 	sub	bx, cx	;@0AE9F
 	shl	bx, 1	;@0AEA1
 	jmp	word ptr [bx+1F0Ah]	;@0AEA3
-	db	3Bh, 26h, 0D4h, 38h, 72h, 1Eh, 0E8h, 1Ah, 0FEh, 74h, 3, 0E8h, 94h	;@0AEA7
-	db	0, 0E8h, 0, 78h, 75h, 0Bh, 3Bh, 6, '0Xu', 5, 83h, 0C6h, 2, 0EBh
-	db	3, 0E8h, 99h, 0, 0E9h, 0Ch, 0A9h, 0B9h, 75h, 40h, 0E9h, 37h, 83h
-	db	3Bh, 26h, 0D4h, 38h, 72h, 0F4h, 0E8h, 0F0h, 0FDh, 74h, 3, 0E8h
-	db	6Ah, 0, 0E8h, 0D6h, 77h, 75h, 0Bh, 3Bh, 6, '6Xu', 5, 83h, 0C6h
-	db	2, 0EBh, 3, 0E8h, 74h, 0, 32h, 0C0h, 0C3h
+	cmp	sp, word ptr ds:[38D4h]	;@0AEA7
+	jb	@@L0AECB	;@0AEAB
+	call	PARSE_EXPR_MASM	;@0AEAD
+	je	@@L0AEB5	;@0AEB0
+	call	ERROR_NEED_EXPRESSION	;@0AEB2
+@@L0AEB5:	call	NEXT_TOKEN	;@0AEB5
+	jne	@@L0AEC5	;@0AEB8
+	cmp	ax, word ptr ds:[5830h]	;@0AEBA
+	jne	@@L0AEC5	;@0AEBE
+	add	si, 2	;@0AEC0
+	jmp	short @@L0AEC8	;@0AEC3
+@@L0AEC5:	call	L0AF61	;@0AEC5
+@@L0AEC8:	jmp	L057D7	;@0AEC8
+@@L0AECB:	mov	cx, 4075h	;@0AECB
+	jmp	ERROR_REPORT	;@0AECE
+	cmp	sp, word ptr ds:[38D4h]	;@0AED1
+	jb	@@L0AECB	;@0AED5
+	call	PARSE_EXPR_MASM	;@0AED7
+	je	@@L0AEDF	;@0AEDA
+	call	ERROR_NEED_EXPRESSION	;@0AEDC
+@@L0AEDF:	call	NEXT_TOKEN	;@0AEDF
+	jne	@@L0AEEF	;@0AEE2
+	cmp	ax, word ptr ds:[5836h]	;@0AEE4
+	jne	@@L0AEEF	;@0AEE8
+	add	si, 2	;@0AEEA
+	jmp	short @@L0AEF2	;@0AEED
+@@L0AEEF:	call	L0AF66	;@0AEEF
+@@L0AEF2:	xor	al, al	;@0AEF2
+	ret	;@0AEF4
 ; OP_LENGTH: the operator LENGTH.
 OP_LENGTH:	call	NEXT_TOKEN	;@0AEF5
 	jne	TERM_RETRY_SYMBOL_2	;@0AEF8
@@ -12044,14 +12068,41 @@ L0AF7E:	mov	es, ax	;@0AF7E
 @@6:	call	ERROR_REPORT	;@0AFC2
 	xor	al, al	;@0AFC5
 	jmp	@@3	;@0AFC7
-	db	33h, 0D2h, 0A3h, 0A8h, 56h, 0A3h, 94h, 56h, 50h, 0E8h, 2, 'I[u7'	;@0AFC9
-	db	0E8h, 15h, 86h, 8Bh, 0C3h, 0C7h, 6, 0ACh, 56h, 0B8h, 26h, 0E8h
-	db	'9Xt*;', 6, 94h, 51h, 75h, 0Ah, 23h, 0C0h, 74h, 6, 0B9h, 49h, 0
-	db	0E9h, 10h, 82h, 0C7h, 6, 0AAh, 56h, 36h, 0B4h, 0C7h, 6, 0AEh, 56h
-	db	4Ch, 0B3h, 0C7h, 6, 0B4h, 56h, 0, 0, 0B0h, 0Ah, 0E9h, 95h, 0, 0E9h
-	db	4Ah, 76h, 0C7h, 6, 0A8h, 56h, 0, 0, 8Eh, 0C0h, 52h, 0E8h, '(\Z'
-	db	89h, 2Eh, 0B4h, 56h, 0C7h, 6, 0AAh, 56h, 0CDh, 0B3h, 0C7h, 6, 0AEh
-	db	56h, 3Dh, 0B3h, 8Ah, 0C3h, 24h, 0Fh, 0EBh, 6Fh
+	xor	dx, dx	;@0AFC9
+	mov	word ptr ds:[56A8h], ax	;@0AFCB
+	mov	word ptr ds:[5694h], ax	;@0AFCE
+	push	ax	;@0AFD1
+	call	DIRECTIVE_START	;@0AFD2
+	pop	bx	;@0AFD5
+	jne	@@L0B00F	;@0AFD6
+	call	XREF_NOTE_USE	;@0AFD8
+	mov	ax, bx	;@0AFDB
+	mov	word ptr ds:[56ACh], 26B8h	;@0AFDD
+	call	IS_RECORD	;@0AFE3
+	je	@@L0B012	;@0AFE6
+	cmp	ax, word ptr ds:[5194h]	;@0AFE8
+	jne	@@L0AFF8	;@0AFEC
+	and	ax, ax	;@0AFEE
+	je	@@L0AFF8	;@0AFF0
+	mov	cx, 49h	;@0AFF2
+	jmp	ERROR_REPORT	;@0AFF5
+@@L0AFF8:	mov	word ptr ds:[56AAh], 0B436h	;@0AFF8
+	mov	word ptr ds:[56AEh], 0B34Ch	;@0AFFE
+	mov	word ptr ds:[56B4h], 0	;@0B004
+	mov	al, 0Ah	;@0B00A
+	jmp	DEFINE_DATA	;@0B00C
+@@L0B00F:	jmp	TOKENIZE_REST	;@0B00F
+@@L0B012:	mov	word ptr ds:[56A8h], 0	;@0B012
+	mov	es, ax	;@0B018
+	push	dx	;@0B01A
+	call	L00C46	;@0B01B
+	pop	dx	;@0B01E
+	mov	word ptr ds:[56B4h], bp	;@0B01F
+	mov	word ptr ds:[56AAh], 0B3CDh	;@0B023
+	mov	word ptr ds:[56AEh], 0B33Dh	;@0B029
+	mov	al, bl	;@0B02F
+	and	al, 0Fh	;@0B031
+	jmp	short DEFINE_DATA	;@0B033
 ; DIR_DB: the DB directive.
 DIR_DB:	xor	dx, dx	;@0B035
 	mov	al, 1	;@0B037
@@ -12863,7 +12914,12 @@ L0B88B:	mov	si, word ptr ds:[569Eh]	;@0B88B
 @@4:	ret	;@0B8C8
 L0B8C9:	mov	si, 1FE4h	;@0B8C9
 	jmp	FOR_EACH_MEMBER	;@0B8CC
-	db	0F9h, 0C3h, 0F8h, 0C3h, 0, 0B0h, 98h, 0EBh, 36h	;@0B8CF
+	stc	;@0B8CF
+	ret	;@0B8D0
+	clc	;@0B8D1
+	ret	;@0B8D2
+	add	byte ptr [bx+si-1468h], dh	;@0B8D3
+	db	36h	;@0B8D7
 ; INS_CMPSD: the CMPSD instruction.
 INS_CMPSD:	mov	al, 0A7h	;@0B8D8
 	jmp	short ENC_386_NO_OPERANDS	;@0B8DA
@@ -14290,7 +14346,8 @@ ENC_PREFIX:	mov	byte ptr ds:[56B8h], al	;@0C42A
 	call	ENC_PREFIX_BODY	;@0C436
 	mov	byte ptr ds:[51A9h], 0FFh	;@0C439
 @@1:	jmp	word ptr ds:[5734h]	;@0C43E
-	db	0B0h, 2Eh, 0EBh, 12h	;@0C442
+	mov	al, 2Eh	;@0C442
+	jmp	short ENC_SEGMENT_PREFIX	;@0C444
 ; INS_SEGDS: the SEGDS instruction.
 INS_SEGDS:	mov	al, 3Eh	;@0C446
 	jmp	short ENC_SEGMENT_PREFIX	;@0C448
@@ -15416,7 +15473,8 @@ SET_PROCESSOR:	or	ax, dx	;@0CF2F
 	call	SET_TEXT_EQUATE	;@0CF52
 	jmp	END_OF_STATEMENT	;@0CF55
 L0CF58:	jmp	TOKENIZE_REST	;@0CF58
-	db	0B8h, 0, 1, 0EBh, 0C2h	;@0CF5B
+	mov	ax, 100h	;@0CF5B
+	jmp	PROCESSOR_86	;@0CF5E
 ; DIR_P186: the P186 and .186 directives.
 DIR_P186:	mov	ax, 102h	;@0CF60
 	jmp	PROCESSOR_86	;@0CF63
@@ -15503,7 +15561,7 @@ DIR_IDEAL:	call	DIRECTIVE_START	;@0D01A
 	or	word ptr ds:[5160h], 0B000h	;@0D01F
 	call	SELECT_DISPATCHER	;@0D025
 	jmp	END_OF_STATEMENT	;@0D028
-	db	0E9h, 2Eh, 56h	;@0D02B
+	jmp	TOKENIZE_REST	;@0D02B
 ; DIR_MASM: the MASM directive.
 DIR_MASM:	call	DIRECTIVE_START	;@0D02E
 	jne	DIR_QUIRKS_SKIP	;@0D031
@@ -16761,14 +16819,45 @@ DIR_COMM:	call	DIRECTIVE_START	;@0DBB4
 	call	PARSE_LIST	;@0DBBF
 	jmp	END_OF_STATEMENT	;@0DBC2
 @@1:	jmp	TOKENIZE_REST	;@0DBC5
-	db	0FFh, '6`Q', 83h, 0Eh, 60h, 51h, 8, 0E8h, 2Bh, 12h, 8Fh, 6, '`QuW'	;@0DBC8
-	db	83h, 3Eh, 0CAh, 56h, 0, 75h, 4Eh, 8Bh, 0Eh, 0C6h, 56h, 0E3h, 48h
-	db	8Eh, 0C1h, 8Ah, 1Eh, 0DCh, 56h, 8Bh, 3Eh, 0CCh, 56h, 0F6h, 0C3h
-	db	20h, 75h, 2, 0EBh, 85h, 8Bh, 0C7h, 80h, 0CBh, 10h, 0E8h, 9Ch, '4u-'
-	db	0E8h, 0A7h, 'YVPS', 8Bh, 0C8h, 0E8h, 87h, 24h, 8Bh, 0Eh, 0D6h
-	db	56h, 8Bh, 3Eh, 0D8h, 56h, 0E8h, 69h, 6Eh, 8Bh, 17h, 8Bh, 77h, 2
-	db	5Bh, 58h, 8Bh, 0Eh, 0D2h, 56h, 8Bh, 3Eh, 0D4h, 56h, 8Ah, 3Eh, 0DBh
-	db	56h, 0E8h, 99h, '4^2', 0C0h, 0C3h
+	push	word ptr ds:[5160h]	;@0DBC8
+	or	word ptr ds:[5160h], 8	;@0DBCC
+	call	L0EDFF	;@0DBD1
+	pop	word ptr ds:[5160h]	;@0DBD4
+	jne	@@L0DC31	;@0DBD8
+	cmp	word ptr ds:[56CAh], 0	;@0DBDA
+	jne	@@L0DC2F	;@0DBDF
+	mov	cx, word ptr ds:[56C6h]	;@0DBE1
+	jcxz	@@L0DC2F	;@0DBE5
+	mov	es, cx	;@0DBE7
+	mov	bl, byte ptr ds:[56DCh]	;@0DBE9
+	mov	di, word ptr ds:[56CCh]	;@0DBED
+	test	bl, 20h	;@0DBF1
+	jne	@@L0DBF8	;@0DBF4
+	db	0EBh, 85h	; jmp 0xdb7d	;@0DBF6
+@@L0DBF8:	mov	ax, di	;@0DBF8
+	or	bl, 10h	;@0DBFA
+	call	L0109C	;@0DBFD
+	jne	@@L0DC2F	;@0DC00
+	call	XREF_DEF_IF_LISTING	;@0DC02
+	push	si	;@0DC05
+	push	ax	;@0DC06
+	push	bx	;@0DC07
+	mov	cx, ax	;@0DC08
+	call	TYPE_SIZE	;@0DC0A
+	mov	cx, word ptr ds:[56D6h]	;@0DC0D
+	mov	di, word ptr ds:[56D8h]	;@0DC11
+	call	MUL_CHECKED	;@0DC15
+	mov	dx, word ptr [bx]	;@0DC18
+	mov	si, word ptr [bx+2]	;@0DC1A
+	pop	bx	;@0DC1D
+	pop	ax	;@0DC1E
+	mov	cx, word ptr ds:[56D2h]	;@0DC1F
+	mov	di, word ptr ds:[56D4h]	;@0DC23
+	mov	bh, byte ptr ds:[56DBh]	;@0DC27
+	call	L010C7	;@0DC2B
+	pop	si	;@0DC2E
+@@L0DC2F:	xor	al, al	;@0DC2F
+@@L0DC31:	ret	;@0DC31
 ; DIR_GLOBAL: the GLOBAL directive.
 DIR_GLOBAL:	call	DIRECTIVE_START	;@0DC32
 	jne	@@1	;@0DC35
@@ -18551,7 +18640,7 @@ L0EDDA:	call	PARSE_COUNT_TYPE	;@0EDDA
 	mov	word ptr ds:[56D4h], ax	;@0EDF9
 	xor	al, al	;@0EDFC
 L0EDFE:	ret	;@0EDFE
-	xor	al, al	;@0EDFF
+L0EDFF:	xor	al, al	;@0EDFF
 	mov	byte ptr ds:[56DBh], al	;@0EE01
 	call	PARSE_LANG_MODIFIERS	;@0EE04
 	jne	L0EDFE	;@0EE07
