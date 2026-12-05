@@ -5961,7 +5961,7 @@ L0B4E4:	or	byte ptr ds:[38CAh], 8	;@0B4E4
 	ret	;@0BD41
 	clc	;@0BD42
 	ret	;@0BD43
-	mov	al, 98h	;@0BD44
+INS_CWDE:	mov	al, 98h	;@0BD44
 	jmp	short L0BD7E	;@0BD46
 INS_CMPSD:	mov	al, 0A7h	;@0BD48
 	jmp	short L0BD7E	;@0BD4A
@@ -12542,9 +12542,9 @@ L103B4:	mov	word ptr ds:[3908h], di	;@103B4
 	add	byte ptr ds:[374h], 4	;@10406
 	sub	byte ptr ds:[380h], 4	;@1040B
 @@2:	mov	si, 34Ah	;@10410
-	call	L1049F	;@10413
+	call	SET_BUFFER_WIDTHS	;@10413
 	mov	si, 364h	;@10416
-	call	L1049F	;@10419
+	call	SET_BUFFER_WIDTHS	;@10419
 	mov	ax, word ptr ds:[3940h]	;@1041C
 	push	cs	;@1041F
 	call	L101E0	;@10420
@@ -12599,7 +12599,7 @@ L10465:	push	cs	;@10465
 	pop	cx	;@1049B
 	rep stosw	;@1049C
 	ret	;@1049E
-L1049F:	mov	bx, word ptr [si]	;@1049F
+SET_BUFFER_WIDTHS:	mov	bx, word ptr [si]	;@1049F
 	cmp	bx, -1	;@104A1
 	je	@@1	;@104A4
 	xor	ah, ah	;@104A6
@@ -12610,12 +12610,12 @@ L1049F:	mov	bx, word ptr [si]	;@1049F
 	mov	ax, word ptr [si+2]	;@104B4
 	mov	word ptr [bx+8], ax	;@104B7
 	push	si	;@104BA
-	call	L104F6	;@104BB
+	call	NEW_TEXT_BUFFER	;@104BB
 	pop	si	;@104BE
 	mov	word ptr [bx], ax	;@104BF
 	mov	word ptr [bx+2], ax	;@104C1
 	add	si, 6	;@104C4
-	jmp	L1049F	;@104C7
+	jmp	SET_BUFFER_WIDTHS	;@104C7
 @@1:	ret	;@104C9
 L104CA:	mov	bx, word ptr [si]	;@104CA
 	cmp	bx, -1	;@104CC
@@ -12637,7 +12637,7 @@ L104CA:	mov	bx, word ptr [si]	;@104CA
 @@2:	add	si, 6	;@104F0
 	jmp	L104CA	;@104F3
 @@3:	ret	;@104F5
-L104F6:	mov	ax, word ptr [bx+8]	;@104F6
+NEW_TEXT_BUFFER:	mov	ax, word ptr [bx+8]	;@104F6
 	add	ax, 15h	;@104F9
 	mov	cl, 4	;@104FC
 	shr	ax, cl	;@104FE
@@ -12676,7 +12676,7 @@ L10547:	call	L10657	;@10547
 	test	word ptr ds:[51B4h], 80h	;@10556
 	je	@@2	;@1055C
 	mov	si, 38Ah	;@1055E
-	call	L1049F	;@10561
+	call	SET_BUFFER_WIDTHS	;@10561
 	call	L10C0E	;@10564
 	mov	si, 560h	;@10567
 	call	@@4	;@1056A
@@ -12691,7 +12691,7 @@ L10547:	call	L10657	;@10547
 @@2:	mov	ax, word ptr ds:[3996h]	;@1058C
 	mov	byte ptr ds:[3A2h], al	;@1058F
 	mov	si, 39Eh	;@10592
-	call	L1049F	;@10595
+	call	SET_BUFFER_WIDTHS	;@10595
 	mov	si, 56Dh	;@10598
 	call	@@4	;@1059B
 	call	L11614	;@1059E
@@ -12783,7 +12783,7 @@ L10675:	mov	ax, word ptr es:[bp]	;@10675
 	jne	@@1	;@1067B
 	push	es	;@1067D
 	push	bp	;@1067E
-	call	L104F6	;@1067F
+	call	NEW_TEXT_BUFFER	;@1067F
 	pop	bp	;@10682
 	pop	es	;@10683
 	mov	word ptr es:[bp], ax	;@10684

@@ -855,7 +855,7 @@ L0036B:	mov	si, 370h	;@0036B
 	call	L05A98	;@003B3
 	cmp	ax, dx	;@003B6
 	jne	@@3	;@003B8
-	call	L05AB5	;@003BA
+	call	CLEAR_VALUE_SYMBOL	;@003BA
 	pop	bp	;@003BD
 	pop	es	;@003BE
 	call	L034EA	;@003BF
@@ -8986,7 +8986,7 @@ L0522B:	mov	bx, 53DEh	;@0522B
 	inc	di	;@05243
 	dec	cx	;@05244
 @@2:	mov	bx, 53DEh	;@05245
-	call	L054AA	;@05248
+	call	SWAP_BYTES_MULTIWORD	;@05248
 	and	al, al	;@0524B
 	je	@@1	;@0524D
 	jmp	L05441	;@0524F
@@ -9250,7 +9250,7 @@ CLEAR_MULTIWORD:	push	cx	;@0549A
 	mov	byte ptr [bx], al	;@054A6
 	pop	cx	;@054A8
 	ret	;@054A9
-L054AA:	push	cx	;@054AA
+SWAP_BYTES_MULTIWORD:	push	cx	;@054AA
 	mov	cx, dx	;@054AB
 @@1:	xchg	byte ptr [bx], al	;@054AD
 	inc	bx	;@054AF
@@ -9349,7 +9349,7 @@ L05530:	test	dh, 80h	;@05530
 	pop	di	;@05562
 	mov	bx, 55E2h	;@05563
 	push	cx	;@05566
-	call	L0559A	;@05567
+	call	REAL_MULTIPLY	;@05567
 	pop	cx	;@0556A
 	pop	dx	;@0556B
 	mov	bx, di	;@0556C
@@ -9372,11 +9372,11 @@ L05577:	mov	dx, 4	;@05577
 	je	@@3	;@05596
 	stc	;@05598
 @@3:	ret	;@05599
-L0559A:	push	bx	;@0559A
+REAL_MULTIPLY:	push	bx	;@0559A
 	push	si	;@0559B
 	push	di	;@0559C
 	mov	cx, 4	;@0559D
-	call	L05621	;@055A0
+	call	MULTIPLY_MULTIWORD	;@055A0
 	pop	di	;@055A3
 	pop	si	;@055A4
 	pop	bx	;@055A5
@@ -9438,7 +9438,7 @@ L055FF:	add	word ptr [si], ax	;@055FF
 	or	byte ptr [bx+7], 80h	;@05619
 	inc	word ptr [bx+8]	;@0561D
 @@3:	ret	;@05620
-L05621:	mov	dx, cx	;@05621
+MULTIPLY_MULTIWORD:	mov	dx, cx	;@05621
 	push	di	;@05623
 	xor	ax, ax	;@05624
 @@1:	mov	word ptr [di], ax	;@05626
@@ -9922,7 +9922,7 @@ L05A98:	cmp	byte ptr es:[di], 0	;@05A98
 	pop	bp	;@05AB2
 	pop	es	;@05AB3
 	ret	;@05AB4
-L05AB5:	cmp	byte ptr es:[di], 0	;@05AB5
+CLEAR_VALUE_SYMBOL:	cmp	byte ptr es:[di], 0	;@05AB5
 	je	@@1	;@05AB9
 	mov	word ptr es:[di+6], 0	;@05ABB
 	ret	;@05AC1
@@ -11839,9 +11839,9 @@ L07170:	call	L070A5	;@07170
 	jmp	L0AA98	;@07193
 L07196:	mov	al, byte ptr es:[bp]	;@07196
 	test	al, 80h	;@0719A
-	je	L0719F	;@0719C
+	je	CHECK_POINTER_CONVERT	;@0719C
 	ret	;@0719E
-L0719F:	cmp	al, 2	;@0719F
+CHECK_POINTER_CONVERT:	cmp	al, 2	;@0719F
 	je	@@1	;@071A1
 	cmp	al, 3	;@071A3
 	je	@@1	;@071A5
@@ -11857,7 +11857,7 @@ L071B7:	mov	al, byte ptr es:[bp]	;@071B7
 @@1:	cmp	al, 8Ah	;@071BF
 	jne	@@3	;@071C1
 	ret	;@071C3
-@@2:	call	L0719F	;@071C4
+@@2:	call	CHECK_POINTER_CONVERT	;@071C4
 	jmp	@@1	;@071C7
 @@3:	mov	byte ptr es:[bp], 80h	;@071C9
 	mov	cx, 16h	;@071CE
@@ -11868,7 +11868,7 @@ L071D4:	mov	al, byte ptr es:[bp]	;@071D4
 @@1:	cmp	al, 87h	;@071DC
 	jae	@@3	;@071DE
 	ret	;@071E0
-@@2:	call	L0719F	;@071E1
+@@2:	call	CHECK_POINTER_CONVERT	;@071E1
 	jmp	@@1	;@071E4
 @@3:	mov	byte ptr es:[bp], 80h	;@071E6
 	mov	cx, 16h	;@071EB
