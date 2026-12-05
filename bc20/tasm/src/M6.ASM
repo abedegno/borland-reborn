@@ -18972,8 +18972,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	call	CHECK_OPEN_BLOCKS	;@0F1B3
 @@8:	or	byte ptr ds:[38D7h], 2	;@0F1B6
 	call	near ptr L00351	;@0F1BB
-	db	9Ah, 0C8h, 2Dh	;@0F1BE
-	dw	seg L0F9B0
+	call	far ptr L12778	;@0F1BE
 	call	far ptr ERRORS_REWIND	;@0F1C3
 	mov	byte ptr ds:[38D8h], 0	;@0F1C8
 	cmp	byte ptr ds:[38DEh], 0	;@0F1CD
@@ -19012,8 +19011,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	cx, 808Bh	;@0F24A
 	call	ERROR_REPORT	;@0F24D
 @@12:	call	near ptr L00319	;@0F250
-	db	9Ah, 1Ah, 33h	;@0F253
-	dw	seg L0F9B0
+	call	far ptr L12CCA	;@0F253
 	call	far ptr L11E1C	;@0F258
 	mov	byte ptr ds:[38D7h], 8	;@0F25D
 	dec	word ptr ds:[38C6h]	;@0F262
@@ -19067,8 +19065,7 @@ ASSEMBLE:	xor	al, al	;@0F0D7
 	mov	byte ptr ds:[58B7h], 0FFh	;@0F316
 	call	far ptr LIST_INIT	;@0F31B
 	call	near ptr L00351	;@0F320
-	db	9Ah, 5Eh, 26h	;@0F323
-	dw	seg L0F9B0
+	call	far ptr ERRORS_REWIND	;@0F323
 	mov	dx, word ptr ds:[58A8h]	;@0F328
 	mov	si, 0F5E5h	;@0F32C
 	mov	di, 0F5FFh	;@0F32F

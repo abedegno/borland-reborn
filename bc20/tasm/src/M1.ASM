@@ -803,30 +803,41 @@ L14A96:	push	ds	;@14A96
 	cld	;@14AA1
 	pop	ds	;@14AA2
 	ret	;@14AA3
-	db	0FBh, 53h, 55h, 8Bh, 0ECh, 6, 8Bh, 5Eh, 4, 87h, 5Eh, 6, 87h, 5Eh, 8, 87h	;@14AA4
-	db	5Eh, 2, 89h, 5Eh, 4, 0C4h, 5Eh, 6, 0FFh, 46h, 6, 26h, 8Ah, 1Fh, 0B7h, 0
-	db	0D1h, 0E3h, 0F7h, 0DBh, 2Eh, 8Bh, 9Fh, 42h, 6, 87h, 5Eh, 4, 7, 5Dh, 9Dh, 0C3h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h, 90h
-	db	50h, 1Eh, 0B8h
-	dw	seg DATA_START
-	db	8Eh, 0D8h, 80h, 3Eh, 0DBh, 36h, 1, 75h, 5
+; (unreferenced) a dispatcher: the byte after the caller's far return address picks a near
+; routine from the table that ends at CS:642h, which becomes the return address.
+	sti	;@14AA4
+	push	bx	;@14AA5
+	push	bp	;@14AA6
+	mov	bp, sp	;@14AA7
+	push	es	;@14AA9
+	mov	bx, word ptr [bp+4]	;@14AAA
+	xchg	bx, word ptr [bp+6]	;@14AAD
+	xchg	bx, word ptr [bp+8]	;@14AB0
+	xchg	bx, word ptr [bp+2]	;@14AB3
+	mov	word ptr [bp+4], bx	;@14AB6
+	les	bx, dword ptr [bp+6]	;@14AB9
+	inc	word ptr [bp+6]	;@14ABC
+	mov	bl, byte ptr es:[bx]	;@14ABF
+	mov	bh, 0	;@14AC2
+	shl	bx, 1	;@14AC4
+	neg	bx	;@14AC6
+	mov	bx, word ptr cs:[bx+642h]	;@14AC8
+	xchg	bx, word ptr [bp+4]	;@14ACD
+	pop	es	;@14AD0
+	pop	bp	;@14AD1
+	popf	;@14AD2
+	ret	;@14AD3
+	db	256 dup (90h)	;@14AD4
+; BREAK_EXIT: (unreferenced) DS set to DGROUP; the assembly finished if one is under way; exit
+; code 3.
+BREAK_EXIT:	push	ax	;@14BD4
+	push	ds	;@14BD5
+	mov	ax, seg DATA_START	;@14BD6
+	mov	ds, ax	;@14BD9
+	cmp	byte ptr ds:[36DBh], 1	;@14BDB
+	jne	@@L14BE7	;@14BE0
 	call	far ptr FAR_ASSEMBLE_DONE	;@14BE2
-	mov	byte ptr ds:[1Dh], 3	;@14BE7
+@@L14BE7:	mov	byte ptr ds:[1Dh], 3	;@14BE7
 	jmp	EXIT_PROGRAM	;@14BEC
 L14BEF:	mov	dx, bx	;@14BEF
 	mov	bx, 1	;@14BF1
