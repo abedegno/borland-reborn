@@ -282,7 +282,11 @@ ENTRIES = [a for a in ENTRIES if not _cd(a)]
 _m = [x for x in SEGS if x[3] == 'code' and 0xBDA0 <= x[1] and x[2] <= 0xFCF0]
 SEGS = [x for x in SEGS if x not in _m[1:]]
 SEGS[SEGS.index(_m[0])] = (_m[0][0], 0xBDA0, 0xFCF0) + tuple(_m[0][3:])
-CSGROUP = ('CGROUP', ['Y00000', 'Y00100', 'Y0BDA0'])
+# (and the header's piece is one with the core's: a call runs across 100h)
+_h = [x for x in SEGS if x[0] in ('Y00000', 'Y00100')]
+SEGS = [x for x in SEGS if x[0] != 'Y00100']
+SEGS[SEGS.index(_h[0])] = (_h[0][0], _h[0][1], _h[1][2]) + tuple(_h[0][3:])
+CSGROUP = ('CGROUP', ['Y00000', 'Y0BDA0'])
 CS_UNKNOWN = ['Y0BDA0']
 HEAD += '\nCGROUP\tgroup\t' + ', '.join(CSGROUP[1])
 

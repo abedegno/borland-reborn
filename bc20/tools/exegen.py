@@ -459,7 +459,8 @@ def conv(a, i):
     if a in spec.get('INSTEXT', {}): return spec['INSTEXT'][a]
     if i.bytes[0] in (0x66, 0x67) and len(i.bytes) > 1 and i.bytes[1] in (0xF2, 0xF3):
         return None     # (the size prefix before REP: TASM writes them the other way round)
-    if i.bytes[0] in (0x66, 0x67) and not getattr(conv, '_in386', False):
+    if (i.bytes[0] in (0x66, 0x67) or i.bytes[0] in (0xF2, 0xF3) and len(i.bytes) > 1 and i.bytes[1] in (0x66, 0x67)) \
+            and not getattr(conv, '_in386', False):
         # (a 32-bit operand or address in a 16-bit module: the original switched to .386 for it)
         cpu = (re.findall(r'^\s*(\.[1-3]86p?)\s*$', spec.get('HEAD', ''), re.M) or ['.286'])[-1]
         if cpu.startswith('.386'): pass

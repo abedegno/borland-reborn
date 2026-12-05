@@ -1,6 +1,6 @@
 	.286p
 	locals
-CGROUP	group	Y00000, Y00100, Y0BDA0
+CGROUP	group	Y00000, Y0BDA0
 S002F	segment at 2Fh
 	org	5
 PM_0BDA5	label	far
@@ -148,25 +148,20 @@ RUN:	call	SET_DEFAULTS	;@0004E
 	inc	ax	;@000F8
 @@3:	mov	byte ptr ds:[19h], al	;@000F9
 	call	ALLOC_FILE_TABLE	;@000FC
-	db	0E8h	; call INIT_MEMORY	;@000FF
-Y00000	ends
-
-Y00100	segment para public 'CODE'
-	assume	cs:CGROUP
-RUN_1:	jbe	@@1	;@00100
-@@1:	db	0E8h, 2Ah, 0B8h	; call DEF_DEFAULTS	;@00102
+	call	INIT_MEMORY	;@000FF
+	call	DEF_DEFAULTS	;@00102
 	cmp	byte ptr ds:[12Bh], 0	;@00105
-	jne	@@2	;@0010A
+	jne	@@4	;@0010A
 	mov	byte ptr ds:[12Bh], 2	;@0010C
-@@2:	xor	ax, ax	;@00111
+@@4:	xor	ax, ax	;@00111
 	cmp	byte ptr ds:[12Ah], 2	;@00113
-	jb	@@3	;@00118
+	jb	@@5	;@00118
 	inc	ax	;@0011A
-@@3:	mov	byte ptr ds:[19h], al	;@0011B
+@@5:	mov	byte ptr ds:[19h], al	;@0011B
 	cmp	byte ptr ds:[19h], 1	;@0011E
-	je	@@4	;@00123
+	je	@@6	;@00123
 	mov	byte ptr ds:[128h], 0	;@00125
-@@4:	db	0E8h, 19h, 81h	; call LINK	;@0012A
+@@6:	call	LINK	;@0012A
 	ret	;@0012D
 
 ; SHUTDOWN: give back the EMS and extended memory the heap took.
@@ -188,7 +183,7 @@ CTRL_BREAK_HANDLER:	push	ax	;@0014F
 	mov	bx, word ptr ds:[24h]	;@0015F
 	call	CLOSE_FILE	;@00163
 	mov	word ptr ds:[24h], 0FFFFh	;@00166
-	db	0E8h, 0EFh, 8Eh	; call DELETE_OUTPUT	;@0016C
+	call	DELETE_OUTPUT	;@0016C
 	call	SHUTDOWN	;@0016F
 @@1:	pop	ds	;@00172
 	pop	dx	;@00173
@@ -249,7 +244,7 @@ UNUSED_FATAL_19:	xor	ax, ax	;@001E5
 	push	ax	;@001E7
 	mov	ax, 19h	;@001E8
 	push	ax	;@001EB
-	db	0E8h, 0B2h, 0B9h	; call FATAL	;@001EC
+	call	FATAL	;@001EC
 
 ; STARTUP: keep the environment segment (DGROUP:0) and the PSP, set DS to TLINK's
 ; tables, install CTRL_BREAK_HANDLER.
@@ -337,7 +332,7 @@ OUT_OF_MEMORY:	mov	ds, word ptr cs:DATA_SEGMENT	;@002A0
 	push	ax	;@002AA
 	mov	ax, 3	;@002AB
 	push	ax	;@002AE
-	db	0E8h, 0EFh, 0B8h	; call FATAL	;@002AF
+	call	FATAL	;@002AF
 
 ; DOS_CALL: int 21h; on an error, fatal message 4 (DOS error) with the code.
 DOS_CALL:	push	bx	;@002B2
@@ -19411,7 +19406,7 @@ read_length:	push	bp	;@0BD87
 	mov	word ptr [bp-2], ax	;@0BD98
 	mov	word ptr [bp-4], dx	;@0BD9B
 	xor	si, si	;@0BD9E
-Y00100	ends
+Y00000	ends
 
 Y0BDA0	segment para public 'CODE'
 	assume	cs:CGROUP
@@ -21055,7 +21050,7 @@ RH_NEWPAGE:	push	bp	;@0CF0F
 	jne	@@1	;@0CF24
 	jmp	@@3	;@0CF26
 @@1:	push	word ptr [bp-2]	;@0CF29
-	db	0E8h, 0ACh, 1Eh	; call ALLOC_DESCRIPTOR	;@0CF2C
+	call	ALLOC_DESCRIPTOR	;@0CF2C
 	mov	word ptr [bp-4], ax	;@0CF2F
 	mov	bx, word ptr [bp-2]	;@0CF32
 	or	word ptr [bx+0Eh], 8000h	;@0CF35
@@ -21528,7 +21523,7 @@ RH_TRY_FLAG20:	push	bp	;@0D3ED
 	mov	ax, word ptr [bx+0Eh]	;@0D434
 	and	ax, 400h	;@0D437
 	push	ax	;@0D43A
-	db	0E8h, 0A7h, 25h	; call CALL_BANK_HANDLER	;@0D43B
+	call	CALL_BANK_HANDLER	;@0D43B
 	mov	ds, word ptr cs:[295Fh]	;@0D43E
 	mov	ds, word ptr ds:[396h]	;@0D443
 @@2:	mov	bx, word ptr [bp+4]	;@0D447
@@ -21586,7 +21581,7 @@ RH_TRY_FLAG40:	push	bp	;@0D4C4
 	push	word ptr [bx+14h]	;@0D4DD
 	push	word ptr [bx+12h]	;@0D4E0
 	push	0	;@0D4E3
-	db	0E8h, 0FDh, 24h	; call CALL_BANK_HANDLER	;@0D4E5
+	call	CALL_BANK_HANDLER	;@0D4E5
 	mov	word ptr [bp-4], ax	;@0D4E8
 @@1:	mov	ds, word ptr cs:[295Fh]	;@0D4EB
 	mov	ds, word ptr ds:[396h]	;@0D4F0
@@ -23389,8 +23384,12 @@ ALLOCATE_OWNER_TAG:	push	bp	;@0E8BA
 	mov	ax, 1A7h	;@0E8BF
 	mov	ds, ax	;@0E8C2
 	cld	;@0E8C4
-	db	8Dh, 16h, 0C6h, 3	; lea dx, ds:[3C6h]	;@0E8C5
-	db	8Dh, 36h, 0A6h, 3	; lea si, ds:[3A6h]	;@0E8C9
+	nosmart
+	lea	dx, ds:[3C6h]	;@0E8C5
+	smart
+	nosmart
+	lea	si, ds:[3A6h]	;@0E8C9
+	smart
 @@1:	lodsw	;@0E8CD
 	cmp	ax, 0FFFFh	;@0E8CE
 	je	@@3	;@0E8D1
@@ -23512,7 +23511,9 @@ INIT_HEAP:	push	bp	;@0E992
 	mov	ax, 2506h	;@0E9CA
 	int	21h	;@0E9CD
 	pushf	;@0E9CF
-	db	66h, 8Bh, 0C3h	; mov eax, ebx	;@0E9D0
+	.386p
+	mov	eax, ebx	;@0E9D0
+	.286p
 	mov	ds, word ptr cs:[295Fh]	;@0E9D3
 	inc	byte ptr ds:[3D2h]	;@0E9D8
 	sub	sp, 6	;@0E9DC
@@ -24001,7 +24002,9 @@ FREE_DESCRIPTOR:	push	bp	;@0EE47
 	jmp	short @@4	;@0EEBD
 	pushf	;@0EEBF
 	shr	cx, 1	;@0EEC0
-	db	0F3h, 66h, 0A5h	; rep movsd	;@0EEC2
+	.386p
+	rep movsd	;@0EEC2
+	.286p
 	rcl	cx, 1	;@0EEC5
 	popf	;@0EEC7
 @@4:	rep movsw	;@0EEC8
@@ -24078,7 +24081,9 @@ FREE_DESCRIPTOR:	push	bp	;@0EE47
 @@12:	dec	si	;@0EF69
 	dec	si	;@0EF6A
 	mov	di, si	;@0EF6B
-	db	0F3h, 66h, 0A5h	; rep movsd	;@0EF6D
+	.386p
+	rep movsd	;@0EF6D
+	.286p
 	jmp	short @@14	;@0EF70
 @@13:	mov	di, si	;@0EF72
 	rep movsw	;@0EF74
@@ -24144,7 +24149,9 @@ FREE_DESCRIPTOR:	push	bp	;@0EE47
 	jmp	short @@21	;@0F002
 	pushf	;@0F004
 	shr	cx, 1	;@0F005
-	db	0F3h, 66h, 0A5h	; rep movsd	;@0F007
+	.386p
+	rep movsd	;@0F007
+	.286p
 	rcl	cx, 1	;@0F00A
 	popf	;@0F00C
 @@21:	rep movsw	;@0F00D
@@ -25113,7 +25120,9 @@ MOVE_EXTENDED_MEMORY:	push	ds	;@0F934
 @@4:	mov	word ptr ds:[49h], bx	;@0F99D
 	mov	word ptr ds:[4Bh], cx	;@0F9A1
 	mov	ah, 0Bh	;@0F9A5
-	db	8Dh, 36h, 3Dh, 0	; lea si, ds:[3Dh]	;@0F9A7
+	nosmart
+	lea	si, ds:[3Dh]	;@0F9A7
+	smart
 	call	dword ptr ds:[33h]	;@0F9AB
 	or	ax, ax	;@0F9AF
 	jne	@@7	;@0F9B1
@@ -25126,7 +25135,9 @@ MOVE_EXTENDED_MEMORY:	push	ds	;@0F934
 	mov	word ptr ds:[57h], bx	;@0F9C1
 	mov	byte ptr ds:[59h], cl	;@0F9C5
 	mov	cx, si	;@0F9C9
-	db	8Dh, 36h, 3Dh, 0	; lea si, ds:[3Dh]	;@0F9CB
+	nosmart
+	lea	si, ds:[3Dh]	;@0F9CB
+	smart
 	push	ds	;@0F9CF
 	pop	es	;@0F9D0
 	mov	ah, 87h	;@0F9D1
