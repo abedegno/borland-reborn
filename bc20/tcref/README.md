@@ -32,9 +32,8 @@ make check          # or: ../../.venv/bin/python tools/build.py
 | [src/CREF.ASM](src/CREF.ASM) | reading the XRF files into the tables, and driving the reports |
 | [src/DOSIO.ASM](src/DOSIO.ASM) | the DOS calls, as far procedures (some never called) |
 
-TCREF.EXE keeps no symbols. Routines and strings whose job is clear have descriptive
-names; the rest are named by address (`L01624` is linear address 1624h in the image,
-`v_0380` offset 380h in DATA).
+TCREF.EXE keeps no symbols: every routine, variable and string has a descriptive name, read
+from what the code does (interior jump targets are local labels).
 
 ## How Borland built it
 

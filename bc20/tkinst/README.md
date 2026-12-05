@@ -63,5 +63,6 @@ original with Exhume.
 - `writedb()` tests `fopen`'s result with `< 0`, which compares only the offset, as
   unsigned, and so can never catch a failure.
 - An undocumented option `-3` makes TKINST stop on a machine without protected mode.
-- TKINST.EXE keeps no symbols. Names are descriptive; ANALYZE.ASM names its routines where
-  their job is clear and gives the address otherwise.
+- TKINST.EXE keeps no symbols. Names are descriptive, ANALYZE.ASM's too: its return-to-real
+  methods (CMOS shutdown codes 9, 0Ah and 9 with a pushed frame, the 386 switch, the
+  reset-vector "touchdown"), the A20 methods, and each method's test results and times.

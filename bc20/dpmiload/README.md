@@ -39,5 +39,5 @@ tools/build.py`).
 - The two far jumps at the ends of the INT 2Fh and INT 21h hooks hold the old vectors,
   written through a data alias of the code segment.
 - The code segment holds two messages of its own.
-- DPMILOAD.EXE keeps no symbols: routines whose job is clear have names, the rest are
-  named by address.
+- DPMILOAD.EXE keeps no symbols: every routine and variable has a descriptive name, read
+  from what the code does (the NE loader's tables, the DPMI calls, the hooks).
