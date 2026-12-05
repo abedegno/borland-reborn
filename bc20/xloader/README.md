@@ -117,13 +117,13 @@ The sources are a first draft, thinner than the loaders':
 - The overlay manager is commented TASM source with bcc's names: M00_05.ASM (bcc's OVREXMEM:
   EMS and extended memory, the callback table, the segment-not-present handler) and
   M00_06.ASM (bcc's OVRMGR: opening the overlay file, loading, relocating, trapping), with
-  the data names of [OVRDATA.INC](src/ovy/bccx/OVRDATA.INC); M00_09.ASM is the
+  the data names of [OVRDATA.INC](src/ovy/bccx/OVRDATA.INC); M01_08.ASM is their data, laid out field by field under OVRDATA.INC's names (with the
+  fake VDISK header, TLINK's segment table of 188 entries and the event handlers by name); M00_09.ASM is the
   out-of-memory handler (C in bcc, OOMHAND.C, still assembler here).
 - The rest of the assembler in [src/ovy/bccx/](src/ovy/bccx/) (192 files, in
-  [LINK.LST](src/ovy/bccx/LINK.LST) order): the overlay manager's data (M01_08.ASM, still
-  mostly bytes), each
+  [LINK.LST](src/ovy/bccx/LINK.LST) order): each
   overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
   one-byte mark overlays, and a few gaps between objects.
-- Next: the overlay manager's data (M01_08.ASM) as named data, and OOMHAND as C.
+- Next: OOMHAND as C.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tlinkx.py --check` regenerates src/tlinkx/ (bccx.py and tlinkx_ovy.py: the others) and compares it with the committed source. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record.

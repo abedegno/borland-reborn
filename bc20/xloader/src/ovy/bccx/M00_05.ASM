@@ -369,17 +369,17 @@ CLAIM_EXTENDED_MEMORY:
 	mov	bx, VDISK_HEADER_SEL
 	mov	ds, bx
 	mov	bx, word ptr es:[19h*4]		; save int 19h
-	mov	word ptr ds:[2Fh], bx
+	mov	word ptr ds:[VDISK_SAVED_INT19], bx
 	mov	bx, word ptr es:[19h*4+2]
-	mov	word ptr ds:[31h], bx
-	mov	word ptr es:[19h*4], 3Fh	; point it at the VDISK header
+	mov	word ptr ds:[VDISK_SAVED_INT19+2], bx
+	mov	word ptr es:[19h*4], VDISK_INT19_HANDLER	; point it at the VDISK header
 	mov	word ptr es:[19h*4+2], VDISK_HEADER_SEL
-	mov	word ptr ds:[3Ah], ax		; the header's start of free memory
-	mov	byte ptr ds:[3Ch], dl
+	mov	word ptr ds:[VDISK_FREE_START], ax		; the header's start of free memory
+	mov	byte ptr ds:[VDISK_FREE_START+2], dl
 	add	ax, si
 	adc	dx, di
-	mov	word ptr ds:[2Ch], ax		; and its end
-	mov	byte ptr ds:[2Eh], dl
+	mov	word ptr ds:[VDISK_MEMORY_END], ax		; and its end
+	mov	byte ptr ds:[VDISK_MEMORY_END+2], dl
 	pop	ds
 @@set_end:
 	mov	word ptr ds:[OVR_EXT_MEMORY_END], ax
@@ -423,9 +423,9 @@ OVR_RELEASE_EXT_MEMORY:
 	jne	@@done
 	push	ds
 	mov	ds, ax
-	mov	ax, word ptr ds:[2Fh]		; the saved int 19h
+	mov	ax, word ptr ds:[VDISK_SAVED_INT19]		; the saved int 19h
 	mov	word ptr es:[19h*4], ax
-	mov	ax, word ptr ds:[31h]
+	mov	ax, word ptr ds:[VDISK_SAVED_INT19+2]
 	mov	word ptr es:[19h*4+2], ax
 	pop	ds
 	mov	byte ptr ds:[OVR_EXT_FLAGS], 0

@@ -22,6 +22,11 @@ DGROUP_SEL		equ	0B87h	; the program's data segment (DGROUP)
 SEGTABLE_OVR_NAME	equ	05E0h	; SEGTABLE_SEL:05E0h, the overlay file name __OVRINIT
 					; uses when it is given none (bcc: __SEGTABLE__:5E0h)
 
+; ---- the fake VDISK header (VDISK_HEADER_SEL, __OVRGROUP:1F0h in M01_08) ----
+VDISK_MEMORY_END	equ	002Ch	; 3 bytes: the end of the memory claimed
+VDISK_SAVED_INT19	equ	002Fh	; dword: the int 19h vector before ours
+VDISK_FREE_START	equ	003Ah	; 3 bytes: the start of the free memory
+VDISK_INT19_HANDLER	equ	003Fh	; our int 19h handler: on to VDISK_SAVED_INT19
 ; ---- __OVRGROUP: the callback table (REGISTER_FAR_CALLBACK) ----
 OVR_CALLBACK_CAPACITY	equ	0010h	; word: bytes the table can hold
 OVR_CALLBACK_USED	equ	0012h	; word: bytes in use, 4 per far pointer

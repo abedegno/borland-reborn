@@ -1,193 +1,281 @@
+; M01_08.ASM: the data of BCCX's overlay manager: __OVRGROUP's segment (selector 317h, image
+; 0B3F0h; bcc's BCC_SEG_46). The code reaches it through DS with the offsets OVRDATA.INC names;
+; each field below is under its name. Inside it are two more segments the descriptor table
+; gives selectors of their own: the fake VDISK header (VDISK_HEADER_SEL, at 1F0h) and
+; TLINK's segment table (SEGTABLE_SEL, at OVR_SEGMENT_TABLE).
 	.286p
 	locals
-C0B400	group	Y0B400
-C0B450	group	Y0B450
-C0B4F0	group	Y0B4F0
-C0B6A0	group	Y0B6A0
-C0B6C0	group	Y0B6C0
-C0B6D0	group	Y0B6D0
-C0B6E0	group	Y0B6E0
-C0B730	group	Y0B730
+	include	OVRDATA.INC
+	extrn	OVR_TRAP_HANDLER:near, OVR_EVENT_LOAD:near, OVR_EVENT_DISCARD:near
+	extrn	OVR_EVENT_MOVED:near, OVR_EVENT_SET_ADDRESS:near, OVR_PATCH_TRAPS:near, OVR_UNPATCH_TRAPS:near
 
 F0B350	segment byte public 'CODE'
-	assume	cs:F0B350
-F0B350	ends
-
-F0B350	segment byte public 'CODE'
-	assume	cs:F0B350
 F0B350	ends
 F0B3E0	segment byte public 'CODE'
-	assume	cs:F0B3E0
-	db	8 dup (0)	;@0B3E8
-BCC_SEG_46:	push	si	;@0B3F0
-	inc	sp	;@0B3F1
-	dec	cx	;@0B3F2
-	push	bx	;@0B3F3
-	dec	bx	;@0B3F4
-	add	byte ptr [bx+si], al	;@0B3F5
-	add	byte ptr [bx+si], al	;@0B3F7
-	add	byte ptr [bx+si], al	;@0B3F9
-	add	byte ptr [bx+si], al	;@0B3FB
-	add	byte ptr [bx+si], al	;@0B3FD
-	add	byte ptr [bx+si], al	;@0B3FF
+	db	8 dup (0)	; up to the paragraph
 F0B3E0	ends
 
-Y0B400	segment byte public 'CODE'
-	assume	cs:C0B400
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh	;@0B401
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-Y0B400	ends
-
-Y0B450	segment byte public 'CODE'
-	assume	cs:C0B450
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0B450
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0A0h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0, 0, 93h
-	db	0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h
-	db	0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0
-	db	0
-Y0B450	ends
-
-Y0B4F0	segment byte public 'CODE'
-	assume	cs:C0B4F0
-	db	0, 0, 0E9h, 4Eh, 3Fh, 0, 16h, 52h, 84h, 'Q6R', 16h, 'R-R', 0Eh	;@0B4F0
-	db	50h, 0CFh, 4Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80h, 2, 1Fh
-	db	0, 0Ch, 0, 8Fh, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0CDh, 3Fh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-BCC_SEG_50	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'VDISK FAKE'	;@0B5E0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2Eh, 0FFh, 2Eh, 2Fh
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1Fh, 0, 18h, 4, 1, 0, 0
-	db	0, 2Fh, 0, 3Fh, 5, 1, 0, 8, 0, 3Fh, 0, 76h, 52h, 1, 0, 0Fh, 0
-	db	4Fh, 0, 0E0h, 0, 1, 0, 6, 0, 5Fh, 0, 0DFh, 1, 1, 0, 0, 0, 6Fh
-	db	0, 0D4h, 1, 1, 0, 0Fh, 0, 7Fh, 0, 5Bh, 1, 1, 0, 4, 0, 8Fh, 0, 0E6h
-	db	17h, 1, 0, 0Bh, 0, 9Fh, 0, 0BDh, 1Fh, 1, 0, 6, 0, 0AFh, 0, 0A6h
-	db	6, 1, 0, 0Dh, 0, 0BFh, 0, 78h, 0, 1, 0, 6, 0, 0CFh, 0, 0D8h, 1
-	db	1, 0, 8, 0, 0DFh, 0, 0CEh, 1, 1, 0, 8, 0, 0EFh, 0, 8Ah, 0, 1, 0
-	db	0Eh, 0
-	db	0FFh	;@0B6A0
-Y0B4F0	ends
-
-Y0B6A0	segment byte public 'CODE'
-	assume	cs:C0B6A0
-	db	0, 2Bh, 1, 1, 0, 0Ah, 0, 0Fh, 1, 0B5h, 0, 1, 0, 0Bh, 0, 1Fh, 1	;@0B6A1
-	db	61h, 0, 1, 0, 5, 0, 3Fh, 1, 0Dh, 0, 1, 0, 1, 0
-Y0B6A0	ends
-
-Y0B6C0	segment byte public 'CODE'
-	assume	cs:C0B6C0
-	db	3Fh, 1, 27h, 0, 1, 0, 0Dh, 0, 4Fh, 1, 0B9h, 2, 1, 0, 7, 0	;@0B6C0
-Y0B6C0	ends
-
-Y0B6D0	segment byte public 'CODE'
-	assume	cs:C0B6D0
-	db	5Fh, 1, 7Ch, 0, 1, 0, 9, 0, 6Fh, 1, 36h, 0, 1, 0, 0Ch, 0	;@0B6D0
-Y0B6D0	ends
-
-Y0B6E0	segment byte public 'CODE'
-	assume	cs:C0B6E0
-	db	7Fh, 1, 24h, 0, 1, 0, 6, 0, 8Fh, 1, 23h, 0, 1, 0, 4, 0, 0AFh, 1	;@0B6E0
-	db	3, 0, 1, 0, 3, 0, 0AFh, 1, 64h, 0, 1, 0, 3, 0, 0BFh, 1, 5Eh, 0
-	db	1, 0, 4, 0, 0CFh, 1, 38h, 0, 1, 0, 0Eh, 0, 0DFh, 1, 9Bh, 0, 1
-	db	0, 8, 0, 0EFh, 1, 30h, 0, 1, 0, 0Bh, 0, 0FFh, 1, 23h, 0, 1, 0
-	db	0, 0, 0Fh, 2, 22h, 0, 1, 0, 3, 0
-Y0B6E0	ends
-
-Y0B730	segment byte public 'CODE'
-	assume	cs:C0B730
-	db	01Fh, 2, 022h, 0, 1, 0, 2, 0, 02Fh, 2, 089h, 0, 1, 0, 2, 0	;@0B730
-	db	03Fh, 2, 02Ah, 0, 1, 0, 9, 0, 04Fh, 2, 074h, 0, 1, 0, 00Ah, 0
-	db	05Fh, 2, 01Fh, 0, 1, 0, 4, 0, 06Fh, 2, 057h, 0, 1, 0, 00Fh, 0
-	db	07Fh, 2, 02Dh, 0, 1, 0, 7, 0, 08Fh, 2, 02Dh, 0, 1, 0, 00Dh, 0
-	db	09Fh, 2, 093h, 2, 1, 0, 00Dh, 0, 0AFh, 2, 0E5h, 0, 1, 0, 3, 0
-	db	0BFh, 2, 033h, 0, 1, 0, 5, 0, 0CFh, 2, 024h, 1, 1, 0, 3, 0
-	db	0DFh, 2, 083h, 0, 1, 0, 4, 0, 0EFh, 2, 058h, 0, 1, 0, 3, 0
-	db	0FFh, 2, 098h, 0, 1, 0, 8, 0, 017h, 3, 0, 0, 0, 0, 0, 0
-	db	017h, 3, 030h, 8, 0, 0, 0, 0, 027h, 3, 0FFh, 0FFh, 4, 0, 0, 0
-	db	037h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 047h, 3, 0FFh, 0FFh, 4, 0, 0, 0
-	db	067h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 067h, 3, 0FFh, 0FFh, 4, 0, 0, 0
-	db	077h, 3, 0FFh, 0FFh, 4, 0, 0, 0, 08Fh, 3, 010h, 0, 1, 0, 0, 0
-	db	09Fh, 3, 043h, 0, 3, 0, 0, 0, 0AFh, 3, 09Dh, 0, 3, 0, 0, 0
-	db	0BFh, 3, 09Dh, 0, 3, 0, 0, 0, 0CFh, 3, 02Fh, 0, 3, 0, 0, 0
-	db	0DFh, 3, 06Bh, 0, 3, 0, 0, 0, 0EFh, 3, 02Fh, 0, 3, 0, 0, 0
-	db	0FFh, 3, 03Eh, 0, 3, 0, 0, 0, 00Fh, 4, 066h, 0, 3, 0, 0, 0
-	db	01Fh, 4, 039h, 0, 3, 0, 0, 0, 02Fh, 4, 025h, 0, 3, 0, 0, 0
-	db	03Fh, 4, 034h, 0, 3, 0, 0, 0, 04Fh, 4, 02Fh, 0, 3, 0, 0, 0
-	db	05Fh, 4, 025h, 0, 3, 0, 0, 0, 06Fh, 4, 02Ah, 0, 3, 0, 0, 0
-	db	07Fh, 4, 039h, 0, 3, 0, 0, 0, 08Fh, 4, 0F7h, 0, 3, 0, 0, 0
-	db	09Fh, 4, 048h, 0, 3, 0, 0, 0, 0AFh, 4, 039h, 0, 3, 0, 0, 0
-	db	0BFh, 4, 048h, 0, 3, 0, 0, 0, 0CFh, 4, 034h, 0, 3, 0, 0, 0
-	db	0DFh, 4, 039h, 0, 3, 0, 0, 0, 0EFh, 4, 048h, 0, 3, 0, 0, 0
-	db	0FFh, 4, 025h, 0, 3, 0, 0, 0, 00Fh, 5, 02Ah, 0, 3, 0, 0, 0
-	db	01Fh, 5, 02Ah, 0, 3, 0, 0, 0, 02Fh, 5, 057h, 0, 3, 0, 0, 0
-	db	03Fh, 5, 02Ah, 0, 3, 0, 0, 0, 04Fh, 5, 039h, 0, 3, 0, 0, 0
-	db	05Fh, 5, 05Ch, 0, 3, 0, 0, 0, 06Fh, 5, 043h, 0, 3, 0, 0, 0
-	db	07Fh, 5, 039h, 0, 3, 0, 0, 0, 08Fh, 5, 02Fh, 0, 3, 0, 0, 0
-	db	09Fh, 5, 034h, 0, 3, 0, 0, 0, 0AFh, 5, 052h, 0, 3, 0, 0, 0
-	db	0BFh, 5, 03Eh, 0, 3, 0, 0, 0, 0CFh, 5, 0D9h, 0, 3, 0, 0, 0
-	db	0DFh, 5, 039h, 0, 3, 0, 0, 0, 0EFh, 5, 039h, 0, 3, 0, 0, 0
-	db	0FFh, 5, 020h, 0, 3, 0, 0, 0, 00Fh, 6, 020h, 0, 3, 0, 0, 0
-	db	01Fh, 6, 02Fh, 0, 3, 0, 0, 0, 02Fh, 6, 034h, 0, 3, 0, 0, 0
-	db	03Fh, 6, 025h, 0, 3, 0, 0, 0, 04Fh, 6, 07Ah, 0, 3, 0, 0, 0
-	db	05Fh, 6, 034h, 0, 3, 0, 0, 0, 06Fh, 6, 0E3h, 0, 3, 0, 0, 0
-	db	07Fh, 6, 02Fh, 0, 3, 0, 0, 0, 08Fh, 6, 057h, 0, 3, 0, 0, 0
-	db	09Fh, 6, 025h, 0, 3, 0, 0, 0, 0AFh, 6, 057h, 0, 3, 0, 0, 0
-	db	0BFh, 6, 06Bh, 0, 3, 0, 0, 0, 0CFh, 6, 05Ch, 0, 3, 0, 0, 0
-	db	0DFh, 6, 039h, 0, 3, 0, 0, 0, 0EFh, 6, 048h, 0, 3, 0, 0, 0
-	db	0FFh, 6, 04Dh, 0, 3, 0, 0, 0, 00Fh, 7, 025h, 0, 3, 0, 0, 0
-	db	01Fh, 7, 025h, 0, 3, 0, 0, 0, 02Fh, 7, 025h, 0, 3, 0, 0, 0
-	db	03Fh, 7, 02Fh, 0, 3, 0, 0, 0, 04Fh, 7, 02Ah, 0, 3, 0, 0, 0
-	db	05Fh, 7, 048h, 0, 3, 0, 0, 0, 06Fh, 7, 039h, 0, 3, 0, 0, 0
-	db	07Fh, 7, 043h, 0, 3, 0, 0, 0, 08Fh, 7, 048h, 0, 3, 0, 0, 0
-	db	09Fh, 7, 084h, 0, 3, 0, 0, 0, 0AFh, 7, 039h, 0, 3, 0, 0, 0
-	db	0BFh, 7, 048h, 0, 3, 0, 0, 0, 0CFh, 7, 025h, 0, 3, 0, 0, 0
-	db	0DFh, 7, 039h, 0, 3, 0, 0, 0, 0EFh, 7, 02Ah, 0, 3, 0, 0, 0
-	db	0FFh, 7, 02Fh, 0, 3, 0, 0, 0, 00Fh, 8, 057h, 0, 3, 0, 0, 0
-	db	01Fh, 8, 066h, 0, 3, 0, 0, 0, 02Fh, 8, 02Ah, 0, 3, 0, 0, 0
-	db	03Fh, 8, 039h, 0, 3, 0, 0, 0, 04Fh, 8, 093h, 0, 3, 0, 0, 0
-	db	05Fh, 8, 02Fh, 0, 3, 0, 0, 0, 06Fh, 8, 06Bh, 0, 3, 0, 0, 0
-	db	07Fh, 8, 04Dh, 0, 3, 0, 0, 0, 08Fh, 8, 025h, 0, 3, 0, 0, 0
-	db	09Fh, 8, 084h, 0, 3, 0, 0, 0, 0AFh, 8, 03Eh, 0, 3, 0, 0, 0
-	db	0BFh, 8, 025h, 0, 3, 0, 0, 0, 0CFh, 8, 02Fh, 0, 3, 0, 0, 0
-	db	0DFh, 8, 025h, 0, 3, 0, 0, 0, 0EFh, 8, 020h, 0, 3, 0, 0, 0
-	db	0FFh, 8, 061h, 0, 3, 0, 0, 0, 00Fh, 9, 020h, 0, 3, 0, 0, 0
-	db	01Fh, 9, 06Bh, 0, 3, 0, 0, 0, 02Fh, 9, 06Bh, 0, 3, 0, 0, 0
-	db	03Fh, 9, 084h, 0, 3, 0, 0, 0, 04Fh, 9, 039h, 0, 3, 0, 0, 0
-	db	05Fh, 9, 057h, 0, 3, 0, 0, 0, 06Fh, 9, 02Fh, 0, 3, 0, 0, 0
-	db	07Fh, 9, 020h, 0, 3, 0, 0, 0, 08Fh, 9, 02Fh, 0, 3, 0, 0, 0
-	db	09Fh, 9, 02Ah, 0, 3, 0, 0, 0, 0AFh, 9, 06Bh, 0, 3, 0, 0, 0
-	db	0BFh, 9, 025h, 0, 3, 0, 0, 0, 0CFh, 9, 061h, 0, 3, 0, 0, 0
-	db	0DFh, 9, 02Fh, 0, 3, 0, 0, 0, 0EFh, 9, 034h, 0, 3, 0, 0, 0
-	db	0FFh, 9, 084h, 0, 3, 0, 0, 0, 00Fh, 00Ah, 03Eh, 0, 3, 0, 0, 0
-	db	01Fh, 00Ah, 034h, 0, 3, 0, 0, 0, 02Fh, 00Ah, 061h, 0, 3, 0, 0, 0
-	db	03Fh, 00Ah, 025h, 0, 3, 0, 0, 0, 04Fh, 00Ah, 025h, 0, 3, 0, 0, 0
-	db	05Fh, 00Ah, 025h, 0, 3, 0, 0, 0, 06Fh, 00Ah, 043h, 0, 3, 0, 0, 0
-	db	07Fh, 00Ah, 052h, 0, 3, 0, 0, 0, 08Fh, 00Ah, 02Ah, 0, 3, 0, 0, 0
-	db	09Fh, 00Ah, 048h, 0, 3, 0, 0, 0, 0AFh, 00Ah, 02Fh, 0, 3, 0, 0, 0
-	db	0BFh, 00Ah, 02Fh, 0, 3, 0, 0, 0, 0CFh, 00Ah, 039h, 0, 3, 0, 0, 0
-	db	0DFh, 00Ah, 025h, 0, 3, 0, 0, 0, 0EFh, 00Ah, 025h, 0, 3, 0, 0, 0
-	db	0FFh, 00Ah, 020h, 0, 3, 0, 0, 0, 00Fh, 00Bh, 025h, 0, 3, 0, 0, 0
-	db	01Fh, 00Bh, 02Ah, 0, 3, 0, 0, 0, 02Fh, 00Bh, 039h, 0, 3, 0, 0, 0
-	db	03Fh, 00Bh, 025h, 0, 3, 0, 0, 0, 04Fh, 00Bh, 084h, 0, 3, 0, 0, 0
-	db	05Fh, 00Bh, 061h, 0, 3, 0, 0, 0, 06Fh, 00Bh, 02Ah, 0, 3, 0, 0, 0
-	db	07Fh, 00Bh, 03Eh, 0, 3, 0, 0, 0, 087h, 00Bh, 4, 0A0h, 0, 0, 0, 0
-	db	097h, 00Bh, 5, 0, 4, 0, 6, 0, 0A7h, 00Bh, 9, 0, 4, 0, 00Ah, 0
-	db	0B7h, 00Bh, 0FFh, 0FFh, 4, 0, 0, 0, 0CFh, 00Bh, 4, 0, 1, 0, 4, 0
-	db	062h, 063h, 063h, 078h, 02Eh, 065h, 078h, 065h, 0, 0, 0, 062h, 01Eh, 1, 0C7h, 7
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-Y0B730	ends
+OVRGROUP_DATA	segment byte public 'CODE'
+	db	'VDISK', 0	; 00h: not used by M00_05 or M00_06
+	db	0Ah dup (0)
+	dw	0	; OVR_CALLBACK_CAPACITY
+	dw	0	; OVR_CALLBACK_USED
+	db	0Ch dup (0)
+	dw	0	; OVR_EMS_FRAME_SEG
+	dw	-1	; OVR_EMS_HANDLE: none
+	dw	0	; OVR_EMS_FIRST_PAGE
+	dw	0	; OVR_EMS_PAGE_COUNT
+	db	0	; OVR_EMS_FLAGS
+	db	0	; OVR_EMS_VERSION
+; 2Ah..0B9h: not named (bcc's data is 90h bytes shorter here)
+	db	82h dup (0)
+	db	0FFh, 0FFh
+	db	0Bh dup (0)
+	db	0A0h
+	dd	0	; OVR_EXT_MEMORY_START
+	dd	0	; OVR_EXT_MEMORY_END
+	db	0	; OVR_EXT_FLAGS
+	dd	0	; OVR_XMS_DRIVER
+	dw	0	; OVR_XMS_HANDLE
+	dd	0	; OVR_XMS_BASE
+	dd	0	; XMS_MOVE_LENGTH: the block move's parameters, which are also the
+			; start of the GDT int 15h function 87h takes
+	db	0, 93h, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0FFh, 0FFh, 0	; XMS_MOVE_SRC_HANDLE .. (the GDT's null and GDT alias descriptors)
+	db	0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0, 0, 93h, 0, 0, 0, 0, 0	; the source and destination descriptors (access 93h) and two more
+	dw	0	; OVR_FIXUP_BUFFER
+	dw	offset OVR_TRAP_HANDLER, RESIDENT_CODE_SEL	; OVR_TRAP_VECTOR
+	dw	offset OVR_EVENT_DISCARD	; OVR_EVENT_HANDLERS: 1, discard
+	dw	offset OVR_EVENT_LOAD	; 2, load
+	dw	offset OVR_EVENT_MOVED	; 3, moved
+	dw	offset OVR_EVENT_DISCARD	; 4, discard
+	dw	offset OVR_EVENT_SET_ADDRESS	; 5, set address
+	dw	offset OVR_UNPATCH_TRAPS	; 6, back to INT 3Fh
+	dw	offset OVR_PATCH_TRAPS	; 7, to jmp far
+	db	0Ch dup (0)
+	dw	280h, 1Fh	; OVR_HEAP_HOOK
+	dw	0Ch, 38Fh	; 124h: a far pointer M00_05 and M00_06 do not use
+	dw	0	; OVR_FIRST_HANDLE
+	db	86h dup (0)	; OVR_FILE_NAME
+	int	3Fh	; OVR_TRAP_INSN, OVR_TRAP_NUMBER
+	dw	0
+	dd	0	; OVR_DATA_OFFSET
+	dw	0	; 1B8h
+	dw	0	; OVR_MAX_SIZE
+	db	4 dup (0)
+	dw	0	; OVR_AREA_BASE
+	dw	0	; OVR_DISABLED
+	dw	0	; OVR_STUB_FIRST
+	dw	0	; OVR_STUB_LIMIT
+	dw	0	; OVR_FILE_HANDLE
+	dw	0	; 1CAh
+	dw	0	; OVR_CURRENT_HEADER
+	db	22h dup (0)
+; The fake VDISK header (VDISK_HEADER_SEL): a program that looks for a VDISK at the int 19h
+; vector finds this one, and with it the extended memory the overlays use.
+VDISK_HEADER	db	12h dup (0)
+	db	'VDISK FAKE'	; +12h: the name VDISK checks look for
+	db	10h dup (0)
+	db	0, 0, 0	; VDISK_MEMORY_END: the end of the memory claimed (24 bits)
+	dd	0	; VDISK_SAVED_INT19: the int 19h vector before ours
+	db	0, 0, 0, 0, 1, 0, 0
+	db	0, 0, 0	; VDISK_FREE_START: the start of the free memory (24 bits)
+	db	0, 0
+	jmp	dword ptr cs:[VDISK_SAVED_INT19]	; VDISK_INT19_HANDLER: our int 19h handler, on to the saved vector
+	db	0Ch dup (0)
+; OVR_SEGMENT_TABLE: TLINK's segment table (SEGTABLE_SEL), SEGTAB_SIZE bytes per segment: the
+; selector, SEGTAB_MAX_OFFSET, the kind (1 resident code, 3 an overlay's stub, 4 data) and a
+; fourth word (for resident code a small count, else 0).
+	dw	1Fh, 418h, 1, 0	; resident code
+	dw	2Fh, 53Fh, 1, 8	; resident code
+	dw	3Fh, 5276h, 1, 0Fh	; resident code
+	dw	4Fh, 0E0h, 1, 6	; resident code
+	dw	5Fh, 1DFh, 1, 0	; resident code
+	dw	6Fh, 1D4h, 1, 0Fh	; resident code
+	dw	7Fh, 15Bh, 1, 4	; resident code
+	dw	8Fh, 17E6h, 1, 0Bh	; resident code
+	dw	9Fh, 1FBDh, 1, 6	; resident code
+	dw	0AFh, 6A6h, 1, 0Dh	; resident code
+	dw	0BFh, 78h, 1, 6	; resident code
+	dw	0CFh, 1D8h, 1, 8	; resident code
+	dw	0DFh, 1CEh, 1, 8	; resident code
+	dw	0EFh, 8Ah, 1, 0Eh	; resident code
+	dw	0FFh, 12Bh, 1, 0Ah	; resident code
+	dw	10Fh, 0B5h, 1, 0Bh	; resident code
+	dw	11Fh, 61h, 1, 5	; resident code
+	dw	13Fh, 0Dh, 1, 1	; resident code
+	dw	13Fh, 27h, 1, 0Dh	; resident code
+	dw	14Fh, 2B9h, 1, 7	; resident code
+	dw	15Fh, 7Ch, 1, 9	; resident code
+	dw	16Fh, 36h, 1, 0Ch	; resident code
+	dw	17Fh, 24h, 1, 6	; resident code
+	dw	18Fh, 23h, 1, 4	; resident code
+	dw	1AFh, 3, 1, 3	; resident code
+	dw	1AFh, 64h, 1, 3	; resident code
+	dw	1BFh, 5Eh, 1, 4	; resident code
+	dw	1CFh, 38h, 1, 0Eh	; resident code
+	dw	1DFh, 9Bh, 1, 8	; resident code
+	dw	1EFh, 30h, 1, 0Bh	; resident code
+	dw	1FFh, 23h, 1, 0	; resident code
+	dw	20Fh, 22h, 1, 3	; resident code
+	dw	21Fh, 22h, 1, 2	; resident code
+	dw	22Fh, 89h, 1, 2	; resident code
+	dw	23Fh, 2Ah, 1, 9	; resident code
+	dw	24Fh, 74h, 1, 0Ah	; resident code
+	dw	25Fh, 1Fh, 1, 4	; resident code
+	dw	26Fh, 57h, 1, 0Fh	; resident code
+	dw	27Fh, 2Dh, 1, 7	; resident code
+	dw	28Fh, 2Dh, 1, 0Dh	; resident code
+	dw	29Fh, 293h, 1, 0Dh	; resident code
+	dw	2AFh, 0E5h, 1, 3	; resident code
+	dw	2BFh, 33h, 1, 5	; resident code
+	dw	2CFh, 124h, 1, 3	; resident code
+	dw	2DFh, 83h, 1, 4	; resident code
+	dw	2EFh, 58h, 1, 3	; resident code
+	dw	2FFh, 98h, 1, 8	; resident code
+	dw	317h, 0, 0, 0
+	dw	317h, 830h, 0, 0
+	dw	327h, -1, 4, 0	; data
+	dw	337h, -1, 4, 0	; data
+	dw	347h, -1, 4, 0	; data
+	dw	367h, -1, 4, 0	; data
+	dw	367h, -1, 4, 0	; data
+	dw	377h, -1, 4, 0	; data
+	dw	38Fh, 10h, 1, 0	; resident code
+	dw	39Fh, 43h, 3, 0	; overlay
+	dw	3AFh, 9Dh, 3, 0	; overlay
+	dw	3BFh, 9Dh, 3, 0	; overlay
+	dw	3CFh, 2Fh, 3, 0	; overlay
+	dw	3DFh, 6Bh, 3, 0	; overlay
+	dw	3EFh, 2Fh, 3, 0	; overlay
+	dw	3FFh, 3Eh, 3, 0	; overlay
+	dw	40Fh, 66h, 3, 0	; overlay
+	dw	41Fh, 39h, 3, 0	; overlay
+	dw	42Fh, 25h, 3, 0	; overlay
+	dw	43Fh, 34h, 3, 0	; overlay
+	dw	44Fh, 2Fh, 3, 0	; overlay
+	dw	45Fh, 25h, 3, 0	; overlay
+	dw	46Fh, 2Ah, 3, 0	; overlay
+	dw	47Fh, 39h, 3, 0	; overlay
+	dw	48Fh, 0F7h, 3, 0	; overlay
+	dw	49Fh, 48h, 3, 0	; overlay
+	dw	4AFh, 39h, 3, 0	; overlay
+	dw	4BFh, 48h, 3, 0	; overlay
+	dw	4CFh, 34h, 3, 0	; overlay
+	dw	4DFh, 39h, 3, 0	; overlay
+	dw	4EFh, 48h, 3, 0	; overlay
+	dw	4FFh, 25h, 3, 0	; overlay
+	dw	50Fh, 2Ah, 3, 0	; overlay
+	dw	51Fh, 2Ah, 3, 0	; overlay
+	dw	52Fh, 57h, 3, 0	; overlay
+	dw	53Fh, 2Ah, 3, 0	; overlay
+	dw	54Fh, 39h, 3, 0	; overlay
+	dw	55Fh, 5Ch, 3, 0	; overlay
+	dw	56Fh, 43h, 3, 0	; overlay
+	dw	57Fh, 39h, 3, 0	; overlay
+	dw	58Fh, 2Fh, 3, 0	; overlay
+	dw	59Fh, 34h, 3, 0	; overlay
+	dw	5AFh, 52h, 3, 0	; overlay
+	dw	5BFh, 3Eh, 3, 0	; overlay
+	dw	5CFh, 0D9h, 3, 0	; overlay
+	dw	5DFh, 39h, 3, 0	; overlay
+	dw	5EFh, 39h, 3, 0	; overlay
+	dw	5FFh, 20h, 3, 0	; overlay
+	dw	60Fh, 20h, 3, 0	; overlay
+	dw	61Fh, 2Fh, 3, 0	; overlay
+	dw	62Fh, 34h, 3, 0	; overlay
+	dw	63Fh, 25h, 3, 0	; overlay
+	dw	64Fh, 7Ah, 3, 0	; overlay
+	dw	65Fh, 34h, 3, 0	; overlay
+	dw	66Fh, 0E3h, 3, 0	; overlay
+	dw	67Fh, 2Fh, 3, 0	; overlay
+	dw	68Fh, 57h, 3, 0	; overlay
+	dw	69Fh, 25h, 3, 0	; overlay
+	dw	6AFh, 57h, 3, 0	; overlay
+	dw	6BFh, 6Bh, 3, 0	; overlay
+	dw	6CFh, 5Ch, 3, 0	; overlay
+	dw	6DFh, 39h, 3, 0	; overlay
+	dw	6EFh, 48h, 3, 0	; overlay
+	dw	6FFh, 4Dh, 3, 0	; overlay
+	dw	70Fh, 25h, 3, 0	; overlay
+	dw	71Fh, 25h, 3, 0	; overlay
+	dw	72Fh, 25h, 3, 0	; overlay
+	dw	73Fh, 2Fh, 3, 0	; overlay
+	dw	74Fh, 2Ah, 3, 0	; overlay
+	dw	75Fh, 48h, 3, 0	; overlay
+	dw	76Fh, 39h, 3, 0	; overlay
+	dw	77Fh, 43h, 3, 0	; overlay
+	dw	78Fh, 48h, 3, 0	; overlay
+	dw	79Fh, 84h, 3, 0	; overlay
+	dw	7AFh, 39h, 3, 0	; overlay
+	dw	7BFh, 48h, 3, 0	; overlay
+	dw	7CFh, 25h, 3, 0	; overlay
+	dw	7DFh, 39h, 3, 0	; overlay
+	dw	7EFh, 2Ah, 3, 0	; overlay
+	dw	7FFh, 2Fh, 3, 0	; overlay
+	dw	80Fh, 57h, 3, 0	; overlay
+	dw	81Fh, 66h, 3, 0	; overlay
+	dw	82Fh, 2Ah, 3, 0	; overlay
+	dw	83Fh, 39h, 3, 0	; overlay
+	dw	84Fh, 93h, 3, 0	; overlay
+	dw	85Fh, 2Fh, 3, 0	; overlay
+	dw	86Fh, 6Bh, 3, 0	; overlay
+	dw	87Fh, 4Dh, 3, 0	; overlay
+	dw	88Fh, 25h, 3, 0	; overlay
+	dw	89Fh, 84h, 3, 0	; overlay
+	dw	8AFh, 3Eh, 3, 0	; overlay
+	dw	8BFh, 25h, 3, 0	; overlay
+	dw	8CFh, 2Fh, 3, 0	; overlay
+	dw	8DFh, 25h, 3, 0	; overlay
+	dw	8EFh, 20h, 3, 0	; overlay
+	dw	8FFh, 61h, 3, 0	; overlay
+	dw	90Fh, 20h, 3, 0	; overlay
+	dw	91Fh, 6Bh, 3, 0	; overlay
+	dw	92Fh, 6Bh, 3, 0	; overlay
+	dw	93Fh, 84h, 3, 0	; overlay
+	dw	94Fh, 39h, 3, 0	; overlay
+	dw	95Fh, 57h, 3, 0	; overlay
+	dw	96Fh, 2Fh, 3, 0	; overlay
+	dw	97Fh, 20h, 3, 0	; overlay
+	dw	98Fh, 2Fh, 3, 0	; overlay
+	dw	99Fh, 2Ah, 3, 0	; overlay
+	dw	9AFh, 6Bh, 3, 0	; overlay
+	dw	9BFh, 25h, 3, 0	; overlay
+	dw	9CFh, 61h, 3, 0	; overlay
+	dw	9DFh, 2Fh, 3, 0	; overlay
+	dw	9EFh, 34h, 3, 0	; overlay
+	dw	9FFh, 84h, 3, 0	; overlay
+	dw	0A0Fh, 3Eh, 3, 0	; overlay
+	dw	0A1Fh, 34h, 3, 0	; overlay
+	dw	0A2Fh, 61h, 3, 0	; overlay
+	dw	0A3Fh, 25h, 3, 0	; overlay
+	dw	0A4Fh, 25h, 3, 0	; overlay
+	dw	0A5Fh, 25h, 3, 0	; overlay
+	dw	0A6Fh, 43h, 3, 0	; overlay
+	dw	0A7Fh, 52h, 3, 0	; overlay
+	dw	0A8Fh, 2Ah, 3, 0	; overlay
+	dw	0A9Fh, 48h, 3, 0	; overlay
+	dw	0AAFh, 2Fh, 3, 0	; overlay
+	dw	0ABFh, 2Fh, 3, 0	; overlay
+	dw	0ACFh, 39h, 3, 0	; overlay
+	dw	0ADFh, 25h, 3, 0	; overlay
+	dw	0AEFh, 25h, 3, 0	; overlay
+	dw	0AFFh, 20h, 3, 0	; overlay
+	dw	0B0Fh, 25h, 3, 0	; overlay
+	dw	0B1Fh, 2Ah, 3, 0	; overlay
+	dw	0B2Fh, 39h, 3, 0	; overlay
+	dw	0B3Fh, 25h, 3, 0	; overlay
+	dw	0B4Fh, 84h, 3, 0	; overlay
+	dw	0B5Fh, 61h, 3, 0	; overlay
+	dw	0B6Fh, 2Ah, 3, 0	; overlay
+	dw	0B7Fh, 3Eh, 3, 0	; overlay
+	dw	0B87h, 0A004h, 0, 0	; DGROUP
+	dw	0B97h, 5, 4, 6	; data
+	dw	0BA7h, 9, 4, 0Ah	; data
+	dw	0BB7h, -1, 4, 0	; data
+	dw	0BCFh, 4, 1, 4	; resident code
+	db	'bccx.exe', 0	; SEGTABLE_OVR_NAME: the overlay file __OVRINIT opens when given none
+	db	0, 0, 62h, 1Eh, 1, 0C7h, 7	; not used
+	db	10h dup (0)
+OVRGROUP_DATA	ends
 
 	end
