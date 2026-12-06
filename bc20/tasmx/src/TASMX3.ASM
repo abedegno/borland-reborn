@@ -1,8 +1,140 @@
-; TASMX3.ASM: TASMX's data segment (SEG5, DGROUP), kept apart from TASMX2.ASM, which leaves
-; DOS TASM too little memory for it.
+; TASMX3.ASM: TASMX's data segment (SEG5, DGROUP), kept apart from the code for DOS TASM's memory.
+; Every variable and table is a label here; the ones the code uses are public, and the code modules
+; declare them as `extrn NAME:abs` (see DGROUP.INC), so that DGROUP can change by any size.
 	.286p
 	locals
 	public	SEG5_START
+; the variables and tables the code modules use (as extrn NAME:abs)
+	public	ADDR_REG_CODES, ADDR_RM_CODES, ADD_SP_TEXT, ADD_SP_VALUE, ALIGN_CHECK_HANDLERS
+	public	ANON_LABEL_COUNTER, ANOTHER_PASS_NEEDED, ARG_DEFAULT_NAME, ARG_DELIMITER, ARG_FRAME_START
+	public	ARG_POINTER, ARG_SEPARATORS, ARG_TEXT_DEST, ASSEMBLING_FILE_TEXT, ASSEMBLY_ACTIVE
+	public	ASSEMBLY_FAILED, ASSEMBLY_FATAL, BANNER_FIELD, BANNER_FIELD_BUFFER, BANNER_FIELD_WIDTH
+	public	BANNER_STRING_PTR, BANNER_TEXT, BIT_MASKS_694, BIT_MASKS_6C0, BUFFERED_SOURCE_HEAD
+	public	BUFFERED_SOURCE_TAIL, BYTES_TEXT, BY_TEXT, CALLPROC_NAME, CALL_TEXT, CHAR_CLASSES
+	public	CODESIZE_TEXT, COLON_SPACE_TEXT, COLON_TEXT, COMDEF_DATA_TYPE, COMDEF_LENGTH
+	public	COMMAND_LINE_TEXT, COMMAND_TAIL_PTR, COMM_DISTANCE, COMPILE_PARAM_TEXTS, COND_DEPTH
+	public	COND_FALSE_LEVEL, COND_TRUE_LEVEL, CONSOLE_FLAGS, COPYRIGHT_TEXT, COUNTRY_INFO
+	public	CPU_EQU_VALUE_TEXT, CRLF_TEXT, CURRENT_DATA_LIST, CURRENT_MACRO_BLOCK, CURRENT_OPTION_SET
+	public	CURRENT_PROC, CURRENT_SEGMENT, CURRENT_STRUCTURE, DATASIZE_TEXT, DATA_DEBUG_TYPE_INDEX
+	public	DATA_FIRST_TOKEN_HANDLER, DATA_ITEM_COUNT, DATA_ITEM_HANDLERS, DATA_NAME_SYMBOL, DATA_OFFSET
+	public	DATA_PTR_TARGET, DATA_PTR_TARGET_CODE, DATA_RECORD_SEGMENT, DATA_RECORD_START
+	public	DATA_RESERVE_HANDLERS, DATA_RUN_END, DATA_RUN_START, DATA_SEGMENT_INDEX, DATA_TYPE_CODE
+	public	DATA_TYPE_SYMBOL, DATA_UNINIT_HANDLER, DATA_VALUE_HANDLER, DATA_VALUE_HANDLERS
+	public	DATA_VALUE_KIND, DATE_EQU_FIELD2, DATE_EQU_FIELD3, DATE_EQU_SEPARATOR1, DATE_EQU_SEPARATOR2
+	public	DATE_EQU_TEXT, DATE_TEXT, DEBUG_STREAM_BLOCK, DEBUG_STREAM_DATA, DEBUG_STREAM_HANDLERS
+	public	DEBUG_TYPE_INDEXES, DEBUG_TYPE_INDEXES_2, DEBUG_TYPE_INDEXES_3, DEFAULT_LIST_NAME
+	public	DEFAULT_SEGMENT_REG, DELETE_OBJECT_FILE, DEPTH_FIELD, DEPTH_FIELD_GAP, DEPTH_FIELD_WIDTH
+	public	DEST_WRITTEN_FLAG, DIVIDE_OVERFLOW_FLAG, DOT_TYPE_NAME, DUP_REPEAT_COUNT, DUP_STACK
+	public	EMITTED_BYTES, EMITTED_COUNT, EMPTY_TEXT, ENCODER_CODE, END_NAME, END_SEEN
+	public	ENVIRONMENT_SEGMENT, EPILOG_HANDLERS, EPILOG_LOCALS_LINES, EPILOG_RET_VALUE
+	public	EPILOG_WINDOWS_LINES, EQU_CLOSE_TEXT, EQU_EMPTY_TEXT, EQU_OPEN_TEXT, EQU_START_POS
+	public	ERRORS_HELD_OFF, ERRORS_TEXT, ERRORS_TO_REPORT, ERROR_LIST_HEAD, ERROR_LIST_TAIL
+	public	ERROR_MERGE_POS, ERROR_MESSAGES, ERROR_MESSAGES_TEXT, ERROR_PREFIX, ERROR_PRINT_ROUTINE
+	public	ERROR_SUMMARY_WIDTH, EXIT_CODE, EXPR_STACK_LIMIT, EXTERNAL_INDEX_COUNT, EXT_ASM, EXT_LST
+	public	EXT_OBJ, EXT_XRF, FAR32_PTR_TYPE_CACHE, FAR_PTR_TYPE_CACHE, FATAL_ERRORS_TEXT
+	public	FATAL_ERROR_CODE, FATAL_EXIT_SP, FATAL_MESSAGE_TABLE, FATAL_PREFIX, FILENAME_EQU_NAME
+	public	FILENAME_EQU_TEXT, FILES_ASSEMBLED, FILES_ASSEMBLED_TEXT, FILE_ERROR_COUNT
+	public	FILE_WARNING_COUNT, FIRST_KEYWORD_SYMBOL, FIRST_OPTION_SET, FIRST_REGISTER_SYMBOL
+	public	FIRST_TYPE_SYMBOL, FIXUP_LOCATION_TYPES, FIXUP_MARK_SUFFIXES, FLOAT_POWERS
+	public	FOR_EACH_SYMBOL_ROUTINE, FPU_SEG_FIXUPS_1, FPU_SEG_FIXUPS_2, FRAME_ITEM_HANDLERS
+	public	FRAME_OFFSET, GROUP_INDEX_COUNT, HASH_SLOTS_LEFT, HASH_SLOT_MASK, HASH_TABLE_PARAS
+	public	HASH_TABLE_SEG, HASH_TABLE_SIZE, HASH_TABLE_SLOTS, HEAP_FREE_CHAIN, HEAP_SEGMENTS
+	public	HEAP_SEGMENT_COUNT, H_BYTES_TEXT, IDEAL_FIRST_KEYWORD, INCLUDE_PATH_HEAD, INCLUDE_PATH_TAIL
+	public	INIT_MEMBER_COUNT, INIT_MEMBER_SIZE, INIT_MEMORY_FLAGS, INIT_STRUC_TYPE, INIT_TOKEN_POS
+	public	INIT_VALUE_HANDLERS, INIT_VALUE_LEFT, ITEM_BRACKET_COUNT, ITEM_COUNT, ITEM_COUNT_GIVEN
+	public	ITEM_NAME_SYMBOL, ITEM_NAME_TOKEN, ITEM_PTR_KIND, ITEM_PTR_TARGET_STRUC
+	public	ITEM_PTR_TARGET_TYPE, ITEM_TYPE_CODE, ITEM_TYPE_STRUC, ITEM_TYPE_SYMBOL, KB_TEXT
+	public	KEPT_OPERAND_LEFT, KEPT_OPERAND_NEXT, KIND_ITEM_WRITTEN, KW_ABS, KW_AND, KW_CODEPTR
+	public	KW_COLON, KW_COMMA, KW_DATAPTR, KW_DB, KW_DD, KW_DOLLAR, KW_DOT, KW_DOT_TYPE, KW_DUP, KW_DW
+	public	KW_EQUALS, KW_FAR, KW_HIGH, KW_LARGE, KW_LBRACKET, KW_LOW, KW_LPAREN, KW_MINUS, KW_NEAR
+	public	KW_NOT, KW_NOTHING, KW_OFFSET, KW_OR, KW_PLUS, KW_PROC, KW_PTR, KW_RBRACKET, KW_RPAREN
+	public	KW_SHORT, KW_SMALL, KW_ST, KW_SYMTYPE, KW_TYPE, KW_USES, KW_XOR, LABEL_LOCATION_BP
+	public	LANGUAGE_CODES, LAYOUT_ERROR_SUMMARY, LAYOUT_PAGE_HEADINGS, LAYOUT_SOURCE_LINE
+	public	LAYOUT_SYMBOL_TABLE, LAYOUT_SYMTAB_PLAIN, LAYOUT_SYMTAB_XREF, LEFT_OPERAND, LEXER_FLAGS
+	public	LEX_CHAR_HANDLERS, LIDATA_BLOCK_HEADER, LIDATA_LEAF_HEADER, LIDATA_RECORD_OPEN
+	public	LINES_ODD_EPILOG, LINES_RECORD_OPEN, LINE_BUFFER, LINE_FULLY_TOKENIZED, LINE_GROUP
+	public	LINE_NUMBER, LINE_OFFSET, LINE_SCAN_POS, LINE_SEGMENT, LINE_SOURCE, LINE_SOURCE_FILE
+	public	LINE_START_ANON_LABEL, LINE_START_LOCATION, LINE_STATUS_FLAGS, LINNUM_GROUP_INDEX
+	public	LINUM_FIELD, LISTCTL_DEPTH, LISTING_CONTROL_STACK, LISTING_FILE_COUNT, LISTING_FILE_OPEN
+	public	LISTING_FLAGS, LIST_AT_PAGE_TOP, LIST_BANNER_PTR, LIST_BUFFER_BYTES, LIST_BUFFER_PARAS
+	public	LIST_CODE_FIELD, LIST_ERROR_FIELD, LIST_FILE_HANDLE, LIST_FILE_NAME, LIST_FILE_NAME_PTR
+	public	LIST_FIXUP_MARK, LIST_ITEM_ROUTINE, LIST_LINE_CONTINUES, LIST_LINE_NUMBER, LIST_LINE_START
+	public	LIST_LINE_UNLISTED, LIST_OFFSET_FIELD_WIDTH, LIST_OUT_POS, LIST_PAGE_LENGTH, LIST_PAGE_LINES
+	public	LIST_PAGE_NUMBER, LIST_PAGE_WIDTH, LIST_SECTION_NUMBER, LIST_SOURCE_FIELD_WIDTH
+	public	LIST_SOURCE_NAME_PTR, LIST_TAB_SIZE, LIST_TEXT_FIELD, LIST_VALUE, LNAMES_INDEX_COUNT
+	public	LOCAL_NAME_COUNTER, LOCAL_PREFIX, LOCAL_SCOPE_PROC, LOCATION_CHANGED, LOCATION_COUNTER
+	public	LOCATION_LISTED, MACRO_ARGS_LENGTH, MACRO_BLOCK, MACRO_KEYWORDS, MACRO_LINE_START
+	public	MACRO_LINE_TOKEN_POS, MACRO_NESTING, MAIN_SOURCE_HANDLE, MASM_KEYWORD_LIMIT, MAX_PASSES
+	public	MAX_RECORDED_ERRORS, MAX_RECORDED_MESSAGES, MEMBER_CHAIN_HANDLERS, MEMBER_DATA_ROUTINES
+	public	MEMBER_EMIT_ROUTINES, MEMBER_INIT_ROUTINES, MEMBER_SIZE_ROUTINES, MEMBER_SKIP_ROUTINES
+	public	MEMBER_VALUE_ROUTINES, MESSAGES_TO_REPORT, MESSAGE_FRAGMENTS, MIDDLE_OPERAND
+	public	MODEL_AND_LANGUAGE, MODEL_PROLOG_TYPE, MODEL_STACKOPT_HANDLERS, MODEL_TEXT
+	public	MODEL_WORD_HANDLERS, MODE_FLAGS, MODULE_NAME_PTR, MOV_SPECIAL_OPCODES, MSG_ERROR_OCCURRED
+	public	MSG_FATAL_OUT_OF_MEMORY, MUL_OP_HANDLERS, NAMED_HANDLER_BASE, NAMED_KEYWORDS
+	public	NAMED_KEYWORD_COUNT, NAMED_KEYWORD_TABLE, NAMED_STATEMENT_TABLE, NAME_BUFFER, NAME_END_CHARS
+	public	NEAR32_PTR_TYPE_CACHE, NEAR_PTR_TYPE_CACHE, NESTED_SKIP_ROUTINES, NEXT_LISTED_ERROR
+	public	NEXT_SOURCE, NEXT_TYPE_INDEX, NONE_TEXT, NOWARN_TEXT, NUL_NAME, NUL_TEXT, NUMBER_BUFFER
+	public	NUMBER_NEGATIVE, OBJECT_FILE_NAME, OBJ_BUFFER_SIZE, OBJ_BUFFER_USED, OBJ_DATA_BLOCK
+	public	OBJ_FILE_HANDLE, OBJ_FILE_NAME_PTR, OBJ_FILE_OPEN, OBJ_FILE_WRITTEN, OBJ_ITEM_HEAD
+	public	OBJ_ITEM_TAIL, OBJ_POOL_LEFT, OBJ_POOL_SEG, OLD_DIVIDE_VECTOR, OMF_RECORD_32BIT
+	public	OPEN_FILES_LEFT, OPEN_FILE_HEAD, OPEN_FILE_TAIL, OPERAND_BLOCK_LIST, OPERAND_POOL_LEFT
+	public	OPERAND_POOL_NEXT, OPERAND_TEXT_HANDLERS, OPTION_BLOCK_END, OPTION_BLOCK_LIMIT, OPTION_FLAGS
+	public	OPTION_SWITCH_TEXT, PAGE_TEXT, PARSED_LANGUAGE, PARSED_PROLOG_TYPE, PASSES_LEFT, PASSES_TEXT
+	public	PASS_BLOCK_NEXT, PASS_BLOCK_PARAS_LEFT, PASS_EXPECTED_LOCATION, PASS_FLAGS
+	public	PASS_LAST_STATE_ENTRY, PASS_LINE_ROUTINE, PASS_LIST_HEAD, PASS_STATE_LINE, PASS_STOP_ROUTINE
+	public	PASS_TAIL_LINK, PCNT_FIELD, PCNT_FIELD_GAP, PCNT_FIELD_WIDTH, PEEKED_ARG_CHAR
+	public	PENDING_RECORD_END, PENDING_RECORD_KEY, PENDING_RECORD_TYPE, POWERS_OF_16, POWERS_OF_TEN
+	public	PREFIX_EMITTED, PROCBEGIN_NAME, PROCEND_NAME, PROC_ARG_SIZE, PROC_LANGUAGE_FLAGS
+	public	PROC_LOCAL_SIZE, PROC_STACK, PROGRAM_PATH_OFFSET, PROLOG_ENTERW_VALUE, PROLOG_FRAME_LINES
+	public	PROLOG_HANDLERS, PROLOG_INC_BP_LINES, PROLOG_SUB_SP_VALUE, PROLOG_WINDOWS_LINES, PSP_SEGMENT
+	public	PUSH_TEXT, QDEBUG_HANDLERS, QDEBUG_MODULE_SET, RADIX_AND_STACK_FLAGS, READING_CONFIG_FILE
+	public	READ_SOURCE_SEGMENT, REAL_POS_POWERS, RECORDED_ERROR_COUNT, RECORDED_MESSAGE_COUNT
+	public	RECORD_FIELD_BIT_POS, RECORD_FIELD_NAME, RECORD_FIELD_VALUE, RECORD_FIELD_WIDTH
+	public	RECORD_WIDTH, REGISTER_NAMES, REGISTER_SYMBOLS, RELATIONAL_OP_HANDLERS
+	public	REMAINING_MEMORY_TEXT, REPT_COUNT, RESPONSE_BUFFER_END, RESPONSE_HANDLE, RESPONSE_STACK_TOP
+	public	RIGHT_OPERAND, SCOPE_START_LINE, SCOPE_START_SOURCE, SEGDEF_CLASS_INDEX, SEGDEF_NAME_INDEX
+	public	SEGDEF_SIZE_LOW, SEGMENT_ALIGN_NAMES, SEGMENT_ATTR_FLAGS, SEGMENT_ATTR_HANDLERS
+	public	SEGMENT_CLASS_NAME, SEGMENT_COMBINE_TEXTS, SEGMENT_FRAME_ACCESS, SEGMENT_INDEX_COUNT
+	public	SEGMENT_PREFIXES, SEGMENT_STACK, SEGMENT_USE_GIVEN, SEGREG_AND_FPU_NAMES, SIGNIFICANT_LENGTH
+	public	SIGNIFICANT_NAME_END, SIMPLIFIED_SEG_DEPTH, SIZE_CODES_BY_TYPE, SIZE_CODES_SPECIAL
+	public	SMALL_HEAP_FREE_CHAIN, SMALL_HEAP_SEGMENTS, SMALL_HEAP_SEGMENT_COUNT, SORTED_SEGMENT_HEAD
+	public	SORTED_SEGMENT_TAIL, SORTED_SYMBOLS, SORTED_SYMBOLS_TAIL, SOURCE_FIELD, SOURCE_FIELD_BUFFER
+	public	SOURCE_FIELD_WIDTH, SOURCE_FILE_CALLBACK, SOURCE_FILE_COUNT, SOURCE_FILE_INDEX_COUNT
+	public	SOURCE_FILE_NAME, SOURCE_FILE_NAME_PTR, SOURCE_LINE_NUMBER, SOURCE_LIST_HEAD
+	public	SOURCE_LIST_TAIL, SOURCE_NAME_PTR, SOURCE_PARAS_LEFT, SOURCE_POOL_LEFT, SOURCE_POOL_SEG
+	public	SOURCE_READ_SIZE, SOURCE_STATE, SPARE_FILE_HANDLES, STACK_TOP, STARTUP_DS_LINES
+	public	STARTUP_LABEL_LINES, STARTUP_NAME, STARTUP_SEEN, STARTUP_SS_286_LINES, STARTUP_SS_LINES
+	public	STARTUP_TINY_LINES, START_LIST_FLAGS, START_PROCESSOR_FLAGS, START_WARNING_FLAGS, STAR_NAME
+	public	STATEMENT_DISPATCHER, STATEMENT_HANDLER_TABLE, STATEMENT_KEYWORDS, STATEMENT_NAME_POS
+	public	STATEMENT_NAME_SYMBOL, STATEMENT_RESTART_POS, STRUCTURE_STACK, STRUC_DEFAULT_ROUTINES
+	public	STRUC_IS_UNION, STRUC_KIND, STRUC_MAX_MEMBER_SIZE, SUBST_FIND_ROUTINE, SUBST_TEXT_ROUTINE
+	public	SUBTITLE_FIELD, SUBTITLE_FIELD_WIDTH, SWITCH_CHAR, SYMBOL_ADD, SYMBOL_CALL, SYMBOL_CMP
+	public	SYMBOL_DATA_POOL_LEFT, SYMBOL_DATA_POOL_NEXT, SYMBOL_JMP, SYMBOL_MOV, SYMBOL_POOL_LEFT
+	public	SYMBOL_POOL_NEXT, SYMBOL_POP, SYMBOL_PUSH, SYMBOL_SUB, SYMTAB_ENTRY, SYMTAB_GROUP
+	public	SYMTAB_SECTIONS, SYMTAB_SECTION_PTR, SYMTAB_SEGMENT_ATTRS, SYMTAB_SYMBOL, SYMTAB_SYMBOL_INFO
+	public	SYMTAB_SYMBOL_KIND, SYMTAB_SYMBOL_SEGMENT, SYMTAB_TYPE_NAMES, SYMTAB_VALUE_WRITERS
+	public	SYM_AT_AT, SYM_AT_B, SYM_AT_F, SYM_BSS_CLASS, SYM_BSS_SEGMENT, SYM_CODE, SYM_CODESIZE
+	public	SYM_CODE_CLASS, SYM_CONST, SYM_CPU, SYM_CURSEG, SYM_DATA, SYM_DATASIZE, SYM_DATA_CLASS
+	public	SYM_DATA_SEGMENT, SYM_DGROUP, SYM_ENDM, SYM_FARDATA, SYM_FARDATA_UNINIT, SYM_FAR_BSS
+	public	SYM_FAR_DATA, SYM_FILENAME, SYM_GT, SYM_IRP, SYM_IRPC, SYM_LOCAL, SYM_LT, SYM_MACRO
+	public	SYM_MODEL, SYM_PERCENT, SYM_QUESTION, SYM_REPT, SYM_RETURNS, SYM_STACK, SYM_TEXT_SEGMENT
+	public	SYM_WORDSIZE, TABLE_HEADING_PENDING, TASM_VERSION, TERM_KIND_HANDLERS, TERM_OP_HANDLERS
+	public	TEXT_QUEUE_PTR, TEXT_QUEUE_SEG, TEXT_STRING_BASE, TEXT_STRING_LENGTH, TEXT_STRING_POS
+	public	THEADR_TEXT_PTR, TIME_EQU_HOURS, TIME_EQU_MINUTES, TIME_EQU_SECONDS, TIME_EQU_SEPARATOR1
+	public	TIME_EQU_SEPARATOR2, TIME_EQU_TEXT, TITLE_FIELD, TITLE_FIELD_WIDTH, TITLE_LENGTH, TOKENS_END
+	public	TOKEN_TABLE, TOTAL_ERRORS, TOTAL_FATAL_ERRORS, TOTAL_WARNINGS, TO_TEXT, TRANSLATOR_TEXT
+	public	TRIAL_PARSE_ACTIVE, TRIAL_PARSE_SP, TXT_16, TXT_32, TXT_ABS, TXT_ALIAS
+	public	TXT_BIT_SIZE_ALIGN_COMBINE, TXT_BLANK, TXT_CREF_DEFINED_AT, TXT_DASHES, TXT_END_STARTUP
+	public	TXT_ENTERW, TXT_ERROR_SUMMARY, TXT_EXTERN, TXT_GROUP, TXT_GROUPS_SEGMENTS, TXT_LEAVEW
+	public	TXT_MACRO_NAME, TXT_MOV_SP_BP, TXT_NEAR, TXT_NUMBER, TXT_POP, TXT_POP_BP, TXT_PUSH
+	public	TXT_RECORD_NAME, TXT_RET, TXT_STRUCTURE_NAME, TXT_SUB_SP, TXT_SYMBOL_NAME, TXT_SYMBOL_TABLE
+	public	TXT_TEXT, TXT_TYPE_OFFSET, TXT_TYPE_VALUE, TXT_VIRT, TXT_WIDTH_SHIFT, TYPE_NAMES
+	public	TYPE_NAME_VALUES, TYPE_PREFIX_HANDLERS, TYPE_SIZE_TABLE, UNARY_OP_HANDLERS
+	public	UNION_START_LOCATION, USED_386, USES_COUNT, USES_REGISTERS, VERSION_EQU_MAJOR
+	public	VERSION_EQU_MINOR, VERSION_EQU_TEXT, WARNINGS_TEXT, WARNING_CLASS_BITS, WARNING_FLAGS
+	public	WARNING_MESSAGES_TEXT, WARNING_PREFIX, WARN_CLASS_ICG, WARN_CLASS_PRO, WORDSIZE_TEXT
+	public	XREF_FIELD, XREF_FIELD_WIDTH, XREF_FILE_NAME, XREF_FILE_NAME_PTR, XREF_POOL_LEFT
+	public	XREF_POOL_NEXT, XREF_RECORD_START, XREF_SOURCE_NUMBER, XREF_TREE_PARENT, XREF_TREE_ROOT
 	extrn	LIST_INIT:far, SYMBOLS_INIT:far
 	extrn	ALIGN_CHECK_BYTE:near, ALIGN_CHECK_DWORD:near, ALIGN_CHECK_NONE:near
 	extrn	ALIGN_CHECK_WORD:near, CONTINUE_MEMBER_WALK:near, DATA_DEBUG_FAR32_PTR:near
@@ -156,10 +288,10 @@
 	extrn	UNARY_TYPE:near, WRITE_NAME_PLUS_OFFSET:near, WRITE_OFFSET_OPERAND:near
 	extrn	WRITE_SEGMENT_OPERAND:near
 
-; The data: every DGROUP.INC name is a label here, at its offset (SEG5 is DGROUP, from 0), with
-; DGROUP.INC's description. Messages are one to a line and the tables that point at them are
-; written as offsets. Names that DGROUP.INC does not have are this file's own (the code reaches
-; these through immediate offsets): taken from the text they label, or "(inferred)".
+; The data (SEG5 is DGROUP, from 0): TASM's names for the variables and tables, each with its
+; description. Messages are one to a line and the tables that point at them are written as
+; offsets. Names TASM does not have are this file's own: taken from the text they label, or
+; "(inferred)".
 
 ; FRAG, n in an error message puts in MESSAGE_FRAGMENTS's entry n (0, 1, 2, 5 and 6 are empty).
 F_ERROR	equ	3	; "**Error** "
@@ -354,26 +486,50 @@ NAME_END_CHARS	db	'/+;[]|<>=,', 0	;@16A4F
 ; the blanks after it (to +4), ended by 0FFFFh; LIST_OFFSET_FIELD_WIDTH and the other widths are
 ; bytes inside them that the code adjusts. This one: the page heading lines (banner, TITLE, SUBTTL,
 ; source name).
-LAYOUT_PAGE_HEADINGS	db	3Eh, 39h, 0, 1, 3Ch, 2, 52h, 39h, 0, 1, 60h, 0, 5Ch, 39h, 0, 1, 60h, 0, 48h, 39h, 0, 1, 50h, 2	; (inferred name)	;@16A5A
+LAYOUT_PAGE_HEADINGS	dw	BANNER_FIELD	; (inferred name)	;@16A5A
+	db	0, 1, 3Ch, 2
+	dw	TITLE_FIELD
+	db	0, 1, 60h, 0
+	dw	SUBTITLE_FIELD
+	db	0, 1, 60h, 0
+	dw	SOURCE_FIELD
+	db	0, 1, 50h, 2
 	db	0FFh, 0FFh
 
 ; LAYOUT_SOURCE_LINE: The layout of a source line's columns: depth, line number, location, code,
 ; text, errors (its entries run on through LIST_OFFSET_FIELD_WIDTH and LIST_SOURCE_FIELD_WIDTH).
-LAYOUT_SOURCE_LINE	db	0Ch, 39h, 6, 0, 1, 1, 16h, 39h, 6, 0, 5, 1, 20h, 39h, 8, 0	; (inferred name)	;@16A74
+LAYOUT_SOURCE_LINE	dw	DEPTH_FIELD	; (inferred name)	;@16A74
+	db	6, 0, 1, 1
+	dw	LINUM_FIELD
+	db	6, 0, 5, 1
+	dw	PCNT_FIELD
+	db	8, 0
 
 ; LIST_OFFSET_FIELD_WIDTH: Width of the listing's offset column, 4 or 8 digits for 32 bit code.
-LIST_OFFSET_FIELD_WIDTH	db	0, 2, 2Ah, 39h, 0, 14h, 15h, 2, 34h, 39h, 80h, 2	;@16A84
+LIST_OFFSET_FIELD_WIDTH	db	0, 2	;@16A84
+	dw	LIST_CODE_FIELD
+	db	0, 14h, 15h, 2
+	dw	LIST_TEXT_FIELD
+	db	80h, 2
 
 ; LIST_SOURCE_FIELD_WIDTH: Width of the listing's source text column, made smaller with wide offsets.
-LIST_SOURCE_FIELD_WIDTH	db	0, 0, 70h, 39h, 0, 1, 60h, 0, 0FFh, 0FFh	;@16A90
+LIST_SOURCE_FIELD_WIDTH	db	0, 0	;@16A90
+	dw	LIST_ERROR_FIELD
+	db	0, 1, 60h, 0, 0FFh, 0FFh
 
 ; LAYOUT_SYMBOL_TABLE: The symbol table's layout (%SYMS, LISTING_FLAGS 80h): its type-and-value
-; (LIST_CODE_FIELD), name (LIST_TEXT_FIELD) and cross-reference (3966h) columns.
-LAYOUT_SYMBOL_TABLE	db	2Ah, 39h, 0, 14h, 15h, 2, 34h, 39h, 80h, 2, 60h, 2, 66h, 39h, 0, 4, 0, 1, 0FFh, 0FFh	; (inferred name)	;@16A9A
+; (LIST_CODE_FIELD), name (LIST_TEXT_FIELD) and cross-reference (XREF_FIELD) columns.
+LAYOUT_SYMBOL_TABLE	dw	LIST_CODE_FIELD	; (inferred name)	;@16A9A
+	db	0, 14h, 15h, 2
+	dw	LIST_TEXT_FIELD
+	db	80h, 2, 60h, 2
+	dw	XREF_FIELD
+	db	0, 4, 0, 1, 0FFh, 0FFh
 
 ; LAYOUT_ERROR_SUMMARY: The error summary's layout: one text column of the page width (its width the
 ; byte at +4, ERROR_SUMMARY_WIDTH).
-LAYOUT_ERROR_SUMMARY	db	34h, 39h, 80h, 2	; (inferred name)	;@16AAE
+LAYOUT_ERROR_SUMMARY	dw	LIST_TEXT_FIELD	; (inferred name)	;@16AAE
+	db	80h, 2
 
 ; ERROR_SUMMARY_WIDTH: Width of the error summary's text column, set to the page width (byte +4 of
 ; LAYOUT_ERROR_SUMMARY).
@@ -386,10 +542,18 @@ FIXUP_MARK_SUFFIXES	db	0, 1, 72h, 2, 73h, 6Fh, 2, 73h, 72h, 1, 73h, 1, 72h, 1, 7
 	db	65h, 1, 73h, 1, 65h, 1, 65h, 0
 
 ; LAYOUT_SYMTAB_XREF: The symbol table's columns with cross-references (LIST_TABLE_FIELDS).
-LAYOUT_SYMTAB_XREF	db	34h, 39h, 4Ch, 2, 20h, 11h, 2Ah, 39h, 90h, 1, 28h, 1Eh, 66h, 39h, 0FFh, 0FFh, 5, 14h	; (inferred name)	;@16AD6
+LAYOUT_SYMTAB_XREF	dw	LIST_TEXT_FIELD	; (inferred name)	;@16AD6
+	db	4Ch, 2, 20h, 11h
+	dw	LIST_CODE_FIELD
+	db	90h, 1, 28h, 1Eh
+	dw	XREF_FIELD
+	db	0FFh, 0FFh, 5, 14h
 
 ; LAYOUT_SYMTAB_PLAIN: The symbol table's columns without them.
-LAYOUT_SYMTAB_PLAIN	db	34h, 39h, 0FAh, 0, 20h, 14h, 2Ah, 39h, 0FFh, 0FFh, 4, 20h	; (inferred name)	;@16AE8
+LAYOUT_SYMTAB_PLAIN	dw	LIST_TEXT_FIELD	; (inferred name)	;@16AE8
+	db	0FAh, 0, 20h, 14h
+	dw	LIST_CODE_FIELD
+	db	0FFh, 0FFh, 4, 20h
 
 ; SYMTAB_SECTIONS (inferred name): The symbol table's sections, 6 bytes each: the symbol kind, the routine that writes
 ; the section's heading and the routine that writes each symbol's line.
@@ -986,10 +1150,10 @@ MOV_SPECIAL_OPCODES	dw	2000h, 2010h, 2018h, 2100h, 2108h, 2110h, 2118h, 2130h, 2
 SEGMENT_PREFIXES	db	26h, 2Eh, 36h, 3Eh, 64h, 65h	; (inferred name)	;@183F6
 
 ; FPU_SEG_FIXUPS_1: The first emulator fixup for each segment override of an FPU instruction.
-FPU_SEG_FIXUPS_1	dw	567Ah, 5678h, 567Ch, 5676h, 0, 0	;@183FC
+FPU_SEG_FIXUPS_1	dw	REGISTER_SYMBOLS+06Ch, REGISTER_SYMBOLS+06Ah, REGISTER_SYMBOLS+06Eh, REGISTER_SYMBOLS+068h, 0, 0	;@183FC
 
 ; FPU_SEG_FIXUPS_2: The second emulator fixup for each segment override of an FPU instruction.
-FPU_SEG_FIXUPS_2	dw	0, 5684h, 5686h, 5682h, 0, 0	;@18408
+FPU_SEG_FIXUPS_2	dw	0, REGISTER_SYMBOLS+076h, REGISTER_SYMBOLS+078h, REGISTER_SYMBOLS+074h, 0, 0	;@18408
 
 ; ADDR_REG_CODES: By register number AX..DI: SI 0, DI 1, BP 2, BX 3 (80h: not allowed), for XLAT;
 ; one register's r/m is its code XOR 4.
@@ -1593,8 +1757,463 @@ SEGREG_AND_FPU_NAMES	db	2, 'DS', 2, 'SS', 2, 'ES', 2, 'CS', 2, 'FS', 2, 'GS', 6,
 	db	6, 'FJSRQQ', 6, 'FJFRQQ', 6, 'FJGRQQ', 3, 'ADD', 3, 'SUB', 3, 'CMP', 3, 'MOV', 3, 'JMP', 4, 'CALL'
 	db	4, 'PUSH', 3, 'POP'
 
-; The uninitialized data and the stack (DGROUP.INC names them by offset).
-DATA_END	db	2640h dup (?)	;@19DB0
+; The uninitialized data (not in the file: TLINK leaves it out of the program image, and the
+; loader clears it). Each variable is its own item, sized up to the next one; new ones go anywhere
+; here, or above in the initialized data, and everything after them moves with them.
+DATA_END	label	byte	;@19DB0
+COMMAND_TAIL_PTR	dw	?	; Offset of the DOS command tail in the PSP, where argument reading starts.
+PSP_SEGMENT	dw	?	; Segment of the program segment prefix, also the command tail's segment.
+PROGRAM_PATH_OFFSET	dw	?	; Offset of TASM's own path in the environment block, used to find TASM.CFG.
+ENVIRONMENT_SEGMENT	db	2Dh dup (?)	; Segment of the DOS environment block, zero before DOS 3.
+SWITCH_CHAR	db	?	; The switch character last seen on the command line, a slash or a hyphen.
+ASSEMBLY_FATAL	db	?	; Set when the assembly of the current file ended in a fatal error.
+ASSEMBLY_ACTIVE	db	?	; Set while a file is being assembled, so Ctrl C can finish the assembly.
+DELETE_OBJECT_FILE	dw	?	; Set when an error other than 24h ("Can't locate file") is reported, so the object file is deleted after the file's assembly; cleared for each file.
+OPTION_BLOCK_LIMIT	dw	?	; Size in bytes of the memory block holding the option sets.
+FIRST_OPTION_SET	dd	?	; Far pointer to the first option set of the command line.
+CURRENT_OPTION_SET	dd	?	; Far pointer to the option set the options now being parsed go into.
+OPTION_BLOCK_END	dw	?	; Offset of the first free byte in the option sets block.
+ARG_POINTER	dd	?	; Far pointer to the next character of the arguments, in the command tail or a response file buffer.
+RESPONSE_HANDLE	dw	?	; DOS handle of the response file being read, zero for the command line.
+RESPONSE_STACK_TOP	dw	?	; Top of the stack of suspended argument sources for nested response files.
+RESPONSE_BUFFER_END	dw	?	; End of the data read into the response file buffer.
+PEEKED_ARG_CHAR	db	?	; Argument character read ahead by PEEK_ARG_CHAR, zero when none.
+ARG_DELIMITER	db	?	; The character that ended the last file name argument, such as a comma or semicolon.
+ARG_TEXT_DEST	dw	?	; Where COPY_ARG_TEXT puts the text of the current argument.
+FILE_ERROR_COUNT	dw	?	; Errors reported for the file being assembled, shown as Error messages.
+FILE_WARNING_COUNT	dw	?	; Warnings reported for the file being assembled, shown as Warning messages.
+MAX_PASSES	dw	?	; Number of passes allowed by the /m option, used to show the passes made.
+ARG_DEFAULT_NAME	dw	?	; Default file name used when a listing or cross reference field is left empty after a comma.
+OPTION_SWITCH_TEXT	db	5 dup (?)	; Text of the option being handled, switch character first, for error messages.
+SOURCE_FILE_NAME	db	50h dup (?)	; Name of the source file, also used for response file names.
+OBJECT_FILE_NAME	db	50h dup (?)	; Name of the object file, with .OBJ by default.
+LIST_FILE_NAME	db	50h dup (?)	; Name of the listing file, also used as a scratch text buffer.
+XREF_FILE_NAME	db	0BDh dup (?)	; Name of the cross reference file, with .XRF by default.
+FATAL_EXIT_SP	dw	?	; Stack pointer saved at each far entry, restored to unwind after a fatal error.
+TRIAL_PARSE_SP	dw	?	; Stack pointer saved for a trial expression parse, restored to give it up.
+RECORDED_ERROR_COUNT	dw	?	; Errors recorded so far, not warnings, capped at the most allowed.
+RECORDED_MESSAGE_COUNT	dw	?	; Errors and warnings recorded so far, capped at the most allowed.
+SOURCE_STATE	dw	?	; Source reader word cleared by SOURCE_INIT (once per assembly, not per pass).
+OPTION_FLAGS	dw	?	; Command line option bits of the current option set, such as /t, /x and /z.
+PASSES_LEFT	dw	?	; Passes still allowed, counted down at each pass.
+SIGNIFICANT_LENGTH	dw	?	; Number of significant characters in symbol names, from /mv.
+START_PROCESSOR_FLAGS	dw	?	; Processor flags at the start of assembly, restored at each pass.
+START_WARNING_FLAGS	dw	?	; Warning flags at the start of assembly, restored at each pass.
+START_LIST_FLAGS	dw	?	; Listing control flags at the start of assembly, restored at each pass.
+MAX_RECORDED_MESSAGES	dw	?	; Most errors and warnings to record, set to FFFFh.
+MAX_RECORDED_ERRORS	dw	?	; Most errors to record, set to 100.
+EXPR_STACK_LIMIT	dw	?	; Lowest stack pointer allowed for nested expression parsing.
+FATAL_ERROR_CODE	db	?	; Number of the fatal error whose message FATAL_EXIT_MESSAGE prints.
+PASS_FLAGS	db	?	; Bits telling which pass is running, such as the listing pass and the last pass.
+LINE_STATUS_FLAGS	db	?	; Bits for the current line, bit 0 marking a forward reference or undefined symbol.
+TRIAL_PARSE_ACTIVE	db	?	; Set while an expression is parsed on trial, so an error gives the parse up.
+ERRORS_HELD_OFF	db	?	; Set while errors are held off and not reported.
+USED_386	db	?	; Set once a P386 or P486 directive is seen, which widens the listing address columns.
+QDEBUG_MODULE_SET	db	?	; Set by the ?DEBUG S option (QDEBUG_S, which names the module), which changes the object records written.
+LOCATION_CHANGED	db	?	; Set when a location differs from the last pass, so another pass is run.
+ANOTHER_PASS_NEEDED	dw	?	; Set when a pass dependent construct asks for another pass in a multipass assembly.
+HEAP_SEGMENTS	db	20h dup (?)	; Selectors of the heap's 64K blocks, 16 words indexed by a handle's top 4 bits (the low 12 bits a paragraph in the block); entry 0 is zero for the null handle.
+SMALL_HEAP_SEGMENTS	db	8 dup (?)	; Selectors of the small block heap's 64K blocks, 4 words indexed by a small handle's top 2 bits (the low 14 bits a 4 byte unit in the block).
+HEAP_FREE_CHAIN	dw	?	; Handle of the first free heap block; each free block holds the next free handle and its size in paragraphs.
+SMALL_HEAP_FREE_CHAIN	dw	?	; Small handle of the first free small heap block; each holds the next free small handle and its size in 4 byte units.
+HEAP_SEGMENT_COUNT	dw	?	; Entries of HEAP_SEGMENTS in use, entry 0 included; at 16 ALLOC_BLOCK must reclaim memory instead.
+SMALL_HEAP_SEGMENT_COUNT	dw	?	; Entries of SMALL_HEAP_SEGMENTS in use; at 4 ALLOC_HANDLE stops with a fatal error.
+XREF_POOL_NEXT	dw	?	; Next free paragraph in the cross-reference entry pool.
+XREF_POOL_LEFT	dw	?	; Paragraphs left in the cross-reference entry pool.
+LIST_BANNER_PTR	dw	?	; Pointer to the banner text LIST_INIT puts on the first page heading line.
+LIST_SOURCE_NAME_PTR	dw	?	; Pointer to the source file name LIST_INIT puts on the second page heading line.
+SYMTAB_SECTION_PTR	dw	?	; Current entry in the table at 3E4h of symbol table sections (kind, heading, writer).
+DEPTH_FIELD	dd	?	; Nesting depth field descriptor (%DEPTH): the first column of a listed source line.
+DEPTH_FIELD_GAP	dw	?	; Blanks after the nesting depth field (descriptor DEPTH_FIELD, offset 4).
+DEPTH_FIELD_WIDTH	dd	?	; Width of the nesting depth field set by %DEPTH (descriptor DEPTH_FIELD, offset 6).
+LINUM_FIELD	db	0Ah dup (?)	; Line number field descriptor, its first word the first text buffer's handle.
+PCNT_FIELD	dd	?	; Location counter field descriptor (%PCNT).
+PCNT_FIELD_GAP	dw	?	; Blanks after the location counter field (descriptor PCNT_FIELD, offset 4).
+PCNT_FIELD_WIDTH	dd	?	; Width of the location counter field set by %PCNT (descriptor PCNT_FIELD, offset 6).
+LIST_CODE_FIELD	db	0Ah dup (?)	; Code bytes field descriptor (%BIN), also the type and value column of the symbol table.
+LIST_TEXT_FIELD	db	0Ah dup (?)	; Source text field descriptor (%TEXT), also the name column of the symbol table.
+BANNER_FIELD	dw	?	; Field descriptor of the first page heading line: banner, date and time.
+BANNER_FIELD_BUFFER	dd	?	; Text buffer handle of the first page heading line with banner, date and time (descriptor BANNER_FIELD).
+BANNER_FIELD_WIDTH	dd	?	; Width of the first page heading line field (descriptor BANNER_FIELD).
+SOURCE_FIELD	dw	?	; Field descriptor of the page heading line with the source file name.
+SOURCE_FIELD_BUFFER	dd	?	; Text buffer handle of the page heading line with the source file name (descriptor SOURCE_FIELD).
+SOURCE_FIELD_WIDTH	dd	?	; Width of the source file name heading field (descriptor SOURCE_FIELD).
+TITLE_FIELD	db	6 dup (?)	; Field descriptor of the TITLE heading line.
+TITLE_FIELD_WIDTH	dd	?	; Width of the TITLE heading field, the page width (descriptor TITLE_FIELD).
+SUBTITLE_FIELD	db	6 dup (?)	; Field descriptor of the SUBTTL heading line.
+SUBTITLE_FIELD_WIDTH	dd	?	; Width of the SUBTTL heading field, the page width (descriptor SUBTITLE_FIELD).
+XREF_FIELD	db	6 dup (?)	; Field descriptor of the symbol table's cross reference column.
+XREF_FIELD_WIDTH	dd	?	; Width of the symbol table's cross reference column (descriptor XREF_FIELD).
+LIST_ERROR_FIELD	db	0Ah dup (?)	; Error message field descriptor: the listing's error buffer, a block per message, each listed on a line of the page width below its source line (LIST_ERROR_LINE; only the first under %TRUNC).
+LIST_OUT_POS	dd	?	; Offset of the end of the text in the listing output buffer, a far pointer with the buffer segment.
+LIST_BUFFER_BYTES	dw	?	; Size in bytes of the listing output buffer.
+LIST_LINE_START	dw	?	; Offset in the output buffer where the listing line being built starts.
+LIST_BUFFER_PARAS	dw	?	; Size in paragraphs of the listing output buffer, for freeing it.
+XREF_RECORD_START	dw	?	; Offset in the output buffer of the cross reference record being built.
+LIST_FILE_HANDLE	dw	?	; DOS handle of the listing or cross reference file, 0 when closed.
+LIST_PAGE_NUMBER	dw	?	; Page number within the current listing section.
+LIST_SECTION_NUMBER	dw	?	; Listing section number advanced by PAGE +.
+LIST_PAGE_LINES	dw	?	; Lines written on the current listing page.
+LIST_LINE_NUMBER	dw	?	; Listing line number shown in the line number field and kept in cross reference entries.
+LIST_VALUE	dd	?	; Doubleword value or location to be written as hex in a listing field.
+LIST_PAGE_LENGTH	dw	?	; Lines per listing page set by %PAGESIZE, 62 by default.
+LIST_PAGE_WIDTH	dd	?	; Columns per listing page set by %PAGESIZE, 132 by default.
+XREF_SOURCE_NUMBER	dw	?	; Number of the next source file record in the cross reference file.
+SYMTAB_SYMBOL	dw	?	; Symbol whose symbol table line is being written.
+SYMTAB_GROUP	dw	?	; Group whose member segments are being listed in the segment table.
+SYMTAB_SYMBOL_INFO	dw	?	; Word at +1Ch of the listed symbol (SYMBOL_KIND's DI), or a structure member's type symbol (SMNODE_TYPE); read only for a label or member, as its type symbol, whose name is written after a Struct type (SYMTAB_STRUC_NAME).
+SYMTAB_SYMBOL_SEGMENT	dw	?	; Segment of the listed label, shown before its value or as ----.
+SYMTAB_SEGMENT_ATTRS	dw	?	; Attribute bits of the listed segment: size, alignment and combine type.
+SYMTAB_ENTRY	dw	?	; Sorted symbol list entry being listed or written to the cross reference file.
+XREF_TREE_PARENT	dw	?	; Parent node where taking symbols in name order from the cross reference tree goes on.
+SORTED_SYMBOLS_TAIL	dw	?	; Last entry of the sorted symbol list while it is being built.
+SORTED_SYMBOLS	dw	?	; First entry of the list of symbols sorted by name.
+XREF_TREE_ROOT	dw	?	; Root of the name ordered tree of symbols with cross reference entries.
+SYMTAB_SYMBOL_KIND	db	?	; Kind byte of the listed symbol from FAR_SYMBOL_KIND.
+LIST_AT_PAGE_TOP	db	?	; Set when the listing is at the top of a page and needs a heading.
+LIST_LINE_UNLISTED	db	?	; Nonzero when the current line is not listed; also holds a symbol class flag for cross reference records.
+LIST_LINE_CONTINUES	db	?	; Set when a field did not fit and a continuation line follows.
+TABLE_HEADING_PENDING	db	?	; Set when the next table section or message line still needs its heading.
+LIST_TAB_SIZE	db	3 dup (?)	; Tab width set by %TABSIZE, 8 by default.
+HASH_TABLE_SEG	dw	?	; Selector of the symbol hash table, a DOS block of its own (DOS_ALLOC_SEGMENT).
+HASH_TABLE_PARAS	dw	?	; Size in paragraphs of the symbol hash table.
+HASH_TABLE_SLOTS	dw	?	; Number of slots in the symbol hash table set by /kh.
+HASH_SLOTS_LEFT	dw	?	; Count of symbol hash table slots still free.
+HASH_SLOT_MASK	dw	?	; Mask turning a hash into a byte offset of a hash table slot.
+SYMBOL_POOL_NEXT	dw	?	; Next free symbol block in the pool of 200h paragraphs.
+SYMBOL_POOL_LEFT	dw	?	; Paragraphs left in the symbol block pool.
+SYMBOL_DATA_POOL_NEXT	dw	?	; Next free paragraph in the symbol data pool.
+SYMBOL_DATA_POOL_LEFT	db	6 dup (?)	; Paragraphs left in the symbol data pool.
+FOR_EACH_SYMBOL_ROUTINE	dw	?	; Routine FOR_EACH_SYMBOL calls for every symbol.
+SIGNIFICANT_NAME_END	dw	?	; End of the significant part of the name at NAME_BUFFER, by the /mv length.
+LEXER_FLAGS	db	?	; Lexer flag bits set for one token, such as no text macro expansion.
+NEAR_PTR_TYPE_CACHE	db	14h dup (?)	; Ten word table of debug type indexes for near pointers to each basic type, cleared each pass.
+FAR_PTR_TYPE_CACHE	db	14h dup (?)	; Ten word table of debug type indexes for far pointers to each basic type.
+NEAR32_PTR_TYPE_CACHE	db	14h dup (?)	; Ten word table of debug type indexes for 32 bit near pointers to each basic type.
+FAR32_PTR_TYPE_CACHE	db	15h dup (?)	; Ten word table of debug type indexes for 32 bit far pointers to each basic type.
+LINE_BUFFER	db	400h dup (?)	; Buffer holding the current source line, also used for the source file name on the command line.
+LINE_SCAN_POS	dw	?	; Pointer to where tokenizing of the current line continues.
+NAME_BUFFER	db	800h dup (?)	; Buffer for the current name, string or number text, also the object file name on the command line.
+MACRO_ARGS_LENGTH	dw	?	; Length of the macro or IRP argument text gathered at 4226h.
+TOKEN_TABLE	db	800h dup (?)	; Array of the current line's tokens indexed by SI.
+TOKENS_END	dw	?	; Offset just past the last stored token of the line.
+CURRENT_MACRO_BLOCK	dd	?	; Far pointer to the macro, REPT or IRP block being expanded, with its parameter and LOCAL lists; the selector at +2.
+SUBST_FIND_ROUTINE	dw	?	; Near routine SUBSTITUTE_LINE calls to look up a dummy argument name.
+SUBST_TEXT_ROUTINE	dw	?	; Near routine SUBSTITUTE_LINE calls to get a dummy argument's replacement text.
+LINE_FULLY_TOKENIZED	dw	?	; Set when the whole line has been tokenized so SKIP_REST_OF_LINE does nothing.
+SPARE_FILE_HANDLES	dw	?	; Count of file handles DOS_INIT could open, up to 16, used to limit open source files.
+COUNTRY_INFO	db	20h dup (?)	; DOS country information buffer whose first word is the date format.
+INCLUDE_PATH_HEAD	dw	?	; First block of the list of include directories.
+INCLUDE_PATH_TAIL	db	7Ah dup (?)	; Last block of the list of include directories where new ones are added.
+READ_SOURCE_SEGMENT	dw	?	; Handle of the source context being read now.
+NEXT_SOURCE	dw	?	; Source context pushed for an INCLUDE or queued text that becomes current when it starts.
+SOURCE_LIST_HEAD	dw	?	; First of all source records, linked through offset 0Ah.
+SOURCE_LIST_TAIL	dw	?	; Last source record where new ones are linked.
+BUFFERED_SOURCE_HEAD	dw	?	; Oldest source in the list of sources holding a buffer, reclaimed first.
+BUFFERED_SOURCE_TAIL	dw	?	; Newest source in the list of sources holding a buffer.
+OPEN_FILE_HEAD	dw	?	; Least recently used open source file, closed first when too many are open.
+OPEN_FILE_TAIL	dw	?	; Most recently used open source file.
+SOURCE_PARAS_LEFT	dw	?	; Paragraphs of memory still allowed for source buffers.
+OPEN_FILES_LEFT	dw	?	; How many more source files may be open at once.
+SOURCE_READ_SIZE	dw	?	; Bytes read into a source buffer at a time.
+TEXT_QUEUE_SEG	dw	?	; Block of the queue of generated text lines.
+TEXT_QUEUE_PTR	dd	?	; Far pointer to the link where the next text block of the chain being built is stored (first a source's SRC_BLOCKS, then the last block's +0).
+SOURCE_POOL_SEG	dw	?	; Next free paragraph of the source record pool (ALLOC_SOURCE_RECORD).
+SOURCE_POOL_LEFT	dw	?	; Paragraphs left in the source record pool.
+SOURCE_FILE_CALLBACK	dd	?	; Far routine FOR_EACH_SOURCE_FILE calls for every source file.
+ERROR_LIST_HEAD	dw	?	; First recorded error in the list of error records.
+ERROR_LIST_TAIL	dw	?	; Last recorded error in the list.
+ERROR_MERGE_POS	dw	?	; Place in the error list where errors of a later pass are merged by line.
+NEXT_LISTED_ERROR	dw	?	; Next recorded error to put in the listing before its line.
+ERROR_PRINT_ROUTINE	dw	?	; Routine REPORT_ERRORS uses to print each error.
+MESSAGES_TO_REPORT	dw	?	; Countdown of messages still to report, errors and warnings both.
+ERRORS_TO_REPORT	db	102h dup (?)	; Countdown of errors still to report, warnings not counted.
+OBJ_ITEM_HEAD	dw	?	; First item of the object module's item list.
+OBJ_ITEM_TAIL	dw	?	; Last item of the object module's item list.
+SORTED_SEGMENT_HEAD	dw	?	; First of the segment items sorted by name for the /a option.
+SORTED_SEGMENT_TAIL	dw	?	; Last of the segment items sorted by name for the /a option.
+NEXT_TYPE_INDEX	dw	?	; Next debug type index to give out.
+OBJ_POOL_SEG	dw	?	; Next free paragraph of the object item pool.
+OBJ_POOL_LEFT	dw	?	; Paragraphs left in the object item pool.
+OBJ_DATA_BLOCK	dw	?	; Open block (object item kind 5) of the debug entry stream: ?DEBUG records, scope begin/end, local symbols and ?DEBUG L lines (OBJ_DATA_ROOM; WRITE_DEBUG_STREAMS).
+DEBUG_STREAM_BLOCK	dw	?	; Open debug stream block where line entries are noted.
+LINE_SOURCE_FILE	dw	?	; Source file item of the last line number noted or written.
+LINE_SEGMENT	dw	?	; Segment of the current line number record.
+LINE_GROUP	dw	?	; Group of the current line number record.
+LINE_OFFSET	dd	?	; Code offset of the current line number, low word.
+LINE_NUMBER	dw	?	; Current source line number for line number records.
+LINES_RECORD_OPEN	db	?	; Set while a line number record is being built.
+THEADR_TEXT_PTR	dw	?	; Module title text given to WRITE_OBJECT_MODULE for the THEADR record.
+KIND_ITEM_WRITTEN	db	?	; Set when an item of the kind being walked wrote its record, such as the module header.
+LIDATA_RECORD_OPEN	dw	?	; Set when a DUP block began a repeat record that must be ended.
+DATA_SEGMENT_INDEX	dw	?	; Index of the segment whose data records are being written.
+DATA_OFFSET	dd	?	; Offset of the data record being written, a doubleword.
+DATA_RUN_START	dw	?	; First stream entry of the run written as one LEDATA record.
+DATA_RUN_END	dw	?	; Stream entry where the current data run stops.
+LIDATA_BLOCK_HEADER	dw	?	; Size of a repeat block header, 4 or 6 bytes with 32 bit counts.
+LIDATA_LEAF_HEADER	dw	?	; Size of a leaf repeat block header, 5 or 7 bytes with 32 bit counts.
+OBJ_BUFFER_SIZE	dw	?	; Size in bytes of the object record buffer.
+COMDEF_LENGTH	dd	?	; Length or count WRITE_COMDEF puts in the record, low word.
+COMDEF_DATA_TYPE	db	?	; Kind passed in CH to WRITE_COMDEF choosing near 62h, far 61h or another data type byte.
+PENDING_RECORD_TYPE	db	?	; Type of the object record being built, zero when none is pending.
+PENDING_RECORD_KEY	dw	?	; Base segment index of the pending LINNUM record, or the offset of the pending COMENT record's flag byte for member records.
+LINNUM_GROUP_INDEX	dw	?	; Base group index of the pending LINNUM record, compared to decide whether a line entry can join it.
+PENDING_RECORD_END	dd	?	; Far pointer to the end of the object record being built in the record buffer.
+OBJ_BUFFER_USED	dw	?	; Bytes used in the record buffer, where the current object record starts.
+TRANSLATOR_TEXT	dw	?	; Pointer to the translator text written in the COMENT after THEADR.
+LNAMES_INDEX_COUNT	dw	?	; Count of names written in LNAMES records, the last name index.
+GROUP_INDEX_COUNT	dw	?	; Count of GRPDEF records written, the last group index.
+SEGMENT_INDEX_COUNT	dw	?	; Count of SEGDEF records written, the last segment index.
+EXTERNAL_INDEX_COUNT	dw	?	; Count of externals written in EXTDEF records, the last external index.
+SOURCE_FILE_INDEX_COUNT	dw	?	; Count of source file debug records written, the last source file index.
+SEGDEF_NAME_INDEX	dw	?	; Name index of the segment's name for the SEGDEF record being written.
+SEGDEF_CLASS_INDEX	dw	?	; Name index of the segment's class for the SEGDEF record being written.
+DATA_RECORD_SEGMENT	dw	?	; Segment index of the LEDATA or LIDATA record being written.
+DATA_RECORD_START	dw	?	; Offset in the record buffer where the data bytes of the LEDATA or LIDATA record start.
+OBJ_FILE_HANDLE	dw	?	; DOS handle of the object file, zero when closed.
+SEGDEF_SIZE_LOW	dw	?	; Low word of the segment size for the SEGDEF record, used to set the big flag.
+OMF_RECORD_32BIT	dw	?	; Set when the LIDATA or MODEND record being written uses 32 bit fields.
+SEGMENT_STACK	dw	?	; Chain of blocks saving the enclosing segments of nested segment definitions.
+DUP_STACK	dw	?	; Chain of blocks for the open DUP blocks, each saving the outer data list and location.
+PROC_STACK	dw	?	; Chain of blocks saving the enclosing procedures' state for nested procedures.
+STRUCTURE_STACK	dw	?	; Chain of blocks saving the state of enclosing structures being defined.
+EMITTED_COUNT	dw	?	; Number of code bytes emitted for the current line.
+EMITTED_BYTES	db	100h dup (?)	; Buffer of the code bytes emitted for the current line.
+LIST_FIXUP_MARK	dw	?	; Kind of fixup on the emitted bytes, used for the listing's fixup letter.
+SOURCE_LINE_NUMBER	dw	?	; Line number of the current line in its source.
+LOCATION_COUNTER	dd	?	; Low word of the location counter in the current segment or structure.
+LINE_START_LOCATION	dd	?	; Location counter at the start of the current line, kept for the multipass list.
+LOCAL_SCOPE_PROC	dw	?	; Symbol (a procedure, or outside one a label) that scopes local @@ names; with /zi its debug scope begins when it is set (SET_LOCAL_SCOPE_PROC) and ends when it is cleared (END_LOCAL_SCOPE).
+LINE_SOURCE	dw	?	; Source block the current line was read from.
+MODE_FLAGS	dw	?	; Assembly mode flags set by IDEAL, MASM, QUIRKS, LOCALS, JUMPS, SMART, EMUL, MULTERRS and the processor directives.
+CURRENT_SEGMENT	dw	?	; Segment symbol of the currently open segment.
+LOCAL_PREFIX	dw	?	; Two character prefix marking local symbols, @@ by default or set by LOCALS.
+WARNING_FLAGS	dw	?	; Enabled warning classes set by WARN and NOWARN.
+LINE_START_ANON_LABEL	dw	?	; Anonymous label counter at the start of the line, restored on multipass replay.
+RADIX_AND_STACK_FLAGS	db	?	; Radix code in the low bits plus far procedure, in procedure, FARSTACK and TPASCAL flags.
+MODEL_AND_LANGUAGE	db	?	; Memory model code with the default language in bits 4 to 6.
+SCOPE_START_SOURCE	dw	?	; Source block where the current procedure scope began.
+SCOPE_START_LINE	dw	?	; Line number where the current procedure scope began.
+USES_REGISTERS	db	10h dup (?)	; Table of the registers named in the procedure's USES list.
+PROC_ARG_SIZE	dd	?	; Size of the current procedure's arguments, low word.
+PROC_LOCAL_SIZE	dd	?	; Size of the current procedure's local variables, low word.
+CURRENT_DATA_LIST	dw	?	; Data list of the current segment, structure or DUP block that emitted data goes to.
+UNION_START_LOCATION	dd	?	; Location where the current structure or union member block started.
+STRUC_MAX_MEMBER_SIZE	dd	?	; Largest member size seen in the structure or union being defined.
+LOCAL_NAME_COUNTER	dw	?	; Counter for the generated ?? names of macro LOCAL symbols.
+CURRENT_STRUCTURE	dw	?	; Symbol of the structure being defined, zero outside a structure.
+CURRENT_PROC	dw	?	; Symbol of the open procedure.
+LISTING_FLAGS	dw	?	; Listing control flags set by the percent listing directives such as TRUNC, SYMS, CREF, TOC and MACS.
+ANON_LABEL_COUNTER	dw	?	; Number of the next anonymous @@ label, used for @B and @F references.
+TITLE_LENGTH	dw	?	; Length of the listing title text kept at 51C7h.
+USES_COUNT	db	?	; Number of registers in the procedure's USES list.
+LOCATION_LISTED	db	?	; Set when the line's location has already been put in the listing line.
+END_SEEN	db	?	; Set when the END directive has been assembled, stopping the pass.
+STRUC_IS_UNION	db	?	; Kind of the structure being defined, nonzero for a union.
+LISTCTL_DEPTH	db	?	; Number of listing control words saved by PUSHLCTL.
+PROC_LANGUAGE_FLAGS	db	?	; Current procedure's language and prolog type, with a flag for a pending prolog.
+MODEL_PROLOG_TYPE	db	?	; Default prolog type given by the MODEL directive's language modifier.
+STARTUP_SEEN	db	?	; Set once STARTUPCODE has emitted the startup code.
+COND_DEPTH	db	?	; Nesting depth of open conditional blocks.
+COND_FALSE_LEVEL	db	?	; Conditional level from which assembly is turned off, zero when assembling.
+COND_TRUE_LEVEL	db	?	; Conditional level whose block was true, so a following ELSE is false.
+PREFIX_EMITTED	db	?	; Set when a prefix or segment override was emitted alone on the line.
+SIMPLIFIED_SEG_DEPTH	db	102h dup (?)	; Count of segments opened by simplified segment directives.
+PASS_LIST_HEAD	dw	?	; Head of the multipass list of source places with their location counters and states.
+PASS_BLOCK_NEXT	dw	?	; Next free paragraph in the block holding multipass list entries.
+PASS_BLOCK_PARAS_LEFT	dw	?	; Paragraphs left in the block holding multipass list entries.
+PASS_LINE_ROUTINE	dw	?	; Routine PASS_RUN calls to assemble each line.
+PASS_STOP_ROUTINE	dw	?	; Routine PASS_RUN calls after each line to test whether the pass stops.
+PASS_TAIL_LINK	dd	?	; Far pointer to the link word where the next multi pass entry is chained, also the current entry in PASS_RUN_2.
+PASS_LAST_STATE_ENTRY	dw	?	; Handle of the last pass list entry that holds a full copy of the assembly state.
+PASS_STATE_LINE	dw	?	; Source line word taken from the last state entry, compared with the current line when replaying.
+PASS_EXPECTED_LOCATION	db	104h dup (?)	; Location counter the last pass reached after this line, checked by PASS_COMPARE_LOCATION.
+NUMBER_BUFFER	db	200h dup (?)	; Buffer of up to ten bytes holding a parsed number, quoted value or 80 bit real.
+OLD_DIVIDE_VECTOR	db	0Eh dup (?)	; Saved offset of the divide overflow interrupt vector while assembling.
+DIVIDE_OVERFLOW_FLAG	db	?	; Set by the divide overflow interrupt handler when a DIV overflowed.
+NUMBER_NEGATIVE	db	?	; Nonzero when the number being converted carries a minus sign.
+LEFT_OPERAND	dd	?	; Far pointer to the first or left operand record of the instruction or expression; the selector at +2.
+MIDDLE_OPERAND	dd	?	; Far pointer to the middle operand of a three operand instruction, its offset word also a member name temporary; the selector at +2.
+RIGHT_OPERAND	dd	?	; Far pointer to the last or right operand record of the instruction or expression; the selector at +2.
+DEST_WRITTEN_FLAG	dw	?	; Nonzero when the encoder writes its destination operand, as in INC, shifts or arithmetic other than CMP.
+DEFAULT_SEGMENT_REG	dw	?	; Register symbol of the default segment register for the memory operand, DS or ES.
+FIRST_REGISTER_SYMBOL	dw	?	; First register keyword symbol, the base for register numbers.
+FIRST_TYPE_SYMBOL	dw	?	; First type keyword symbol such as BYTE or WORD, the base for the type size table.
+KEPT_OPERAND_NEXT	dw	?	; Next free paragraph of the pool for operands kept in symbol values.
+KEPT_OPERAND_LEFT	dw	?	; Paragraphs left in the kept operand pool.
+OPERAND_BLOCK_LIST	dw	?	; Handle of the newest operand pool block, the head of the block chain.
+OPERAND_POOL_NEXT	dw	?	; Next free paragraph in the current operand pool block.
+OPERAND_POOL_LEFT	dw	?	; Paragraphs left in the current operand pool block.
+LABEL_LOCATION_BP	dw	?	; The BP LABEL_LOCATION returns (a kind 7 to 9 label's word at +16h), held while BP points at the term again, then put at the term's +20h.
+REGISTER_SYMBOLS	db	7Eh dup (?)	; Table of register symbols in keyword order, starting with AL.
+SYMBOL_ADD	dw	?	; Instruction symbol ADD in the keyword symbol table at 5666h.
+SYMBOL_SUB	dw	?	; Instruction symbol SUB in the keyword symbol table at 5666h.
+SYMBOL_CMP	dw	?	; Instruction symbol CMP in the keyword symbol table at 5666h.
+SYMBOL_MOV	dw	?	; Instruction symbol MOV in the keyword symbol table at 5666h.
+SYMBOL_JMP	dw	?	; Instruction symbol JMP in the keyword symbol table at 5666h.
+SYMBOL_CALL	dw	?	; Instruction symbol CALL in the keyword symbol table at 5666h.
+SYMBOL_PUSH	dw	?	; Instruction symbol PUSH in the keyword symbol table at 5666h.
+SYMBOL_POP	db	1Ch dup (?)	; Instruction symbol POP in the keyword symbol table at 5666h.
+DATA_NAME_SYMBOL	dw	?	; Symbol of the name being defined by DB to DT, or 0 when there is none.
+INIT_STRUC_TYPE	dw	?	; Structure or record type whose instance is being initialized.
+DATA_ITEM_COUNT	dd	?	; Element count or size of the data item just defined, used for its debug type.
+DUP_REPEAT_COUNT	dd	?	; Repeat count before DUP, reused as the start location of a structure instance.
+INIT_TOKEN_POS	dw	?	; Token position inside the angle bracket initializer of a structure or record.
+INIT_MEMBER_COUNT	dw	?	; Number of members given a value in the current structure initializer.
+INIT_VALUE_LEFT	dw	?	; Bytes of an initializer value not yet used by members, an error when nonzero.
+INIT_MEMBER_SIZE	dd	?	; Size accumulated over a member's fields while initializing a structure, a doubleword.
+DATA_TYPE_SYMBOL	dw	?	; Type symbol of the data being defined, 0 for plain DB to DT.
+DATA_VALUE_HANDLER	dw	?	; Routine that parses one ordinary value of a data definition.
+DATA_FIRST_TOKEN_HANDLER	dw	?	; Routine that fetches the first token of each data item.
+DATA_UNINIT_HANDLER	dw	?	; Routine that handles an uninitialized question mark data item.
+DATA_PTR_TARGET	dw	?	; Target type of a pointer data value, used for its debug pointer type.
+DATA_PTR_TARGET_CODE	db	?	; Type code of what a pointer data item points to, passed in BL to the debug pointer type routines.
+DATA_VALUE_KIND	db	?	; Pointer kind of the current data value, the index into DATA_ITEM_DEBUG_TYPE's table DATA_VALUE_HANDLERS.
+DATA_DEBUG_TYPE_INDEX	dw	?	; Debug type index already known for structure data, zero when DATA_DEBUG_TYPE must compute it.
+DATA_TYPE_CODE	dw	?	; Type code of the data being defined, the DB to DT size code with bit 20h set.
+ENCODER_CODE	dw	?	; Code word the instruction keyword passes in AX, saved by the encoder for its body routine.
+STATEMENT_NAME_SYMBOL	dw	?	; Symbol of the name a statement defines, such as a text macro or a simplified segment.
+MACRO_BLOCK	dd	?	; Far pointer to the macro, repeat block or record being defined; the selector at +2.
+EQU_START_POS	dw	?	; Token position after EQU, where the line is tokenized again in MASM mode.
+LIST_ITEM_ROUTINE	dw	?	; Routine PARSE_LIST calls for each item of a comma separated list.
+CODESIZE_TEXT	db	?	; Text digit of @CodeSize set by the MODEL directive.
+DATASIZE_TEXT	db	?	; Text digit of @DataSize set by the MODEL directive.
+WORDSIZE_TEXT	db	?	; Text digit of @WordSize, 2 or 4 in a USE32 segment.
+MODEL_TEXT	db	?	; Text digit of @Model set by the MODEL directive.
+ITEM_NAME_SYMBOL	dw	?	; Symbol of the name of the current EXTRN, GLOBAL, ARG, LOCAL or PROC item.
+ITEM_NAME_TOKEN	dw	?	; Token of the current item's name, also used to spot NEAR or FAR in COMM.
+ITEM_TYPE_SYMBOL	dw	?	; Symbol of the type given to the current item, checked for an illegal forward reference.
+ITEM_TYPE_STRUC	dw	?	; Structure of the type given to the current item.
+ITEM_PTR_TARGET_TYPE	db	?	; Type code that a pointer type of the current item points to.
+ITEM_PTR_KIND	db	?	; Pointer kind of the current item's type, the index into FRAME_ITEM_HANDLERS.
+ITEM_PTR_TARGET_STRUC	dw	?	; Structure that a pointer type of the current item points to.
+ITEM_COUNT	dd	?	; Element count of the current item as a dword, the counts multiplied.
+ITEM_BRACKET_COUNT	dd	?	; Count in brackets after the item's name as a dword, 1 by default.
+ITEM_COUNT_GIVEN	db	?	; Set when the item had an explicit count, so a byte argument is not widened to a word.
+COMM_DISTANCE	db	?	; Distance of a COMM item, 0 for NEAR and 8 for FAR.
+ITEM_TYPE_CODE	db	?	; Type code of the type given to the current item.
+PARSED_LANGUAGE	db	?	; Language bits parsed before a name or procedure, in the model byte's form.
+PARSED_PROLOG_TYPE	dw	?	; Prolog type parsed before a name, NORMAL, WINDOWS, ODDNEAR or ODDFAR.
+ARG_FRAME_START	dw	?	; Frame offset of the first argument, subtracted to get the arguments' total size.
+FRAME_OFFSET	dd	?	; Running BP frame offset of the next ARG or LOCAL item as a dword.
+STRUC_KIND	dw	?	; Kind of the structure being opened, 1 for a union.
+SEGMENT_CLASS_NAME	dw	?	; Class name of the segment being opened.
+SEGMENT_FRAME_ACCESS	dw	?	; The frame of a SEGMENT AT, the enclosing segment for VIRTUAL, or else the access type (low 2 bits, READONLY .. READWRITE) with bit 2 (set by those attributes, by USE32 and by a 32-bit simplified segment), of the segment being opened.
+SEGMENT_USE_GIVEN	db	?	; Set when USE16 or USE32 was given or the segment already exists.
+SEGMENT_ATTR_FLAGS	db	?	; Alignment (bits 5-7), combine type (bits 2-4), VIRTUAL (bit 1) and USE32 (bit 0) of the segment being opened.
+MACRO_NESTING	dw	?	; Nesting depth of MACRO, REPT and IRP blocks while a body is read up to its ENDM.
+REPT_COUNT	dd	?	; Repeat count of a REPT block as a dword.
+MACRO_LINE_START	dw	?	; Start of the macro body line being read, kept for storing the line.
+MACRO_LINE_TOKEN_POS	dw	?	; Token position of the first word of a macro body line.
+RECORD_WIDTH	dw	?	; Total width in bits of the RECORD fields so far.
+RECORD_FIELD_NAME	dw	?	; Name symbol of the RECORD field being defined.
+RECORD_FIELD_BIT_POS	dw	?	; Bit position of the RECORD field, the width of the fields before it.
+RECORD_FIELD_WIDTH	dw	?	; Width in bits of the RECORD field being defined.
+RECORD_FIELD_VALUE	dd	?	; Default value of the RECORD field as a dword.
+TEXT_STRING_BASE	dw	?	; Start of the text string being worked on by SUBSTR or INSTR.
+TEXT_STRING_POS	dw	?	; Current position in the text string for SUBSTR, INSTR and CATSTR.
+TEXT_STRING_LENGTH	dw	?	; Length of the text left for SUBSTR, INSTR and CATSTR.
+LISTING_CONTROL_STACK	db	20h dup (?)	; Stack of 16 saved listing control words for %PUSHLCTL and %POPLCTL.
+BANNER_STRING_PTR	dw	?	; Pointer to the Turbo Assembler version string for the listing header and object file.
+IDEAL_FIRST_KEYWORD	dw	?	; Symbol of the first keyword usable in Ideal mode, past the MASM only ones.
+FIRST_KEYWORD_SYMBOL	dw	?	; Symbol of the first keyword loaded, the base for the statement dispatch tables.
+STATEMENT_NAME_POS	dw	?	; Token position of the statement's first name, used to decorate a procedure name.
+STATEMENT_RESTART_POS	dw	?	; Saved token position from which a MASM statement is tokenized again.
+STATEMENT_DISPATCHER	dw	?	; Statement dispatcher for the mode, STATEMENT_MASM or STATEMENT_IDEAL.
+NAMED_KEYWORD_TABLE	dw	?	; Table of keyword symbols that may follow a name, 5826h or 582Eh by mode.
+NAMED_KEYWORD_COUNT	dw	?	; Number of entries searched in the named statement keyword table.
+NAMED_HANDLER_BASE	dw	?	; Index base used to pick a named statement's handler from NAMED_STATEMENT_TABLE.
+MASM_KEYWORD_LIMIT	dw	?	; Twice the number of keywords that may start a MASM statement before a name.
+SYM_LT	dw	?	; Symbol of the less than sign, first entry of the keyword symbols ASSEMBLE_INIT loads.
+SYM_GT	dw	?	; Symbol of the greater than sign.
+SYM_QUESTION	dw	?	; Symbol of the question mark for uninitialized data.
+SYM_MACRO	dw	?	; Symbol of the MACRO keyword.
+SYM_REPT	dw	?	; Symbol of the REPT keyword.
+SYM_IRP	dw	?	; Symbol of the IRP keyword.
+SYM_IRPC	dw	?	; Symbol of the IRPC keyword.
+SYM_PERCENT	dw	?	; Symbol of the percent sign.
+SYM_ENDM	dw	?	; Symbol of the ENDM keyword.
+SYM_LOCAL	dw	?	; Symbol of the LOCAL keyword.
+SYM_RETURNS	dw	?	; Symbol of the RETURNS keyword of ARG.
+SYM_AT_AT	dw	?	; Symbol of the anonymous label name @@.
+SYM_AT_B	dw	?	; Symbol of @B, the previous anonymous label.
+SYM_AT_F	dw	?	; Symbol of @F, the next anonymous label.
+SYM_CODESIZE	dw	?	; Symbol handle of the model equate @CodeSize.
+SYM_DATASIZE	dw	?	; Symbol handle of the model equate @DataSize.
+SYM_FILENAME	dw	?	; Symbol handle of the text equate @FileName.
+SYM_CPU	dw	?	; Symbol handle of the equate @Cpu.
+SYM_WORDSIZE	dw	?	; Symbol handle of the equate @WordSize.
+SYM_MODEL	dw	?	; Symbol handle of the model equate @Model.
+SYM_CURSEG	dw	?	; Symbol handle of the equate @curseg.
+SYM_CODE	dw	?	; Symbol handle of the equate @code.
+SYM_DATA	dw	?	; Symbol handle of the equate @data.
+SYM_FARDATA	dw	?	; Symbol handle of the equate @fardata.
+SYM_FARDATA_UNINIT	dw	?	; Symbol handle of the equate @fardata?.
+SYM_CODE_CLASS	dw	?	; Name handle of the class CODE used by the simplified code segment.
+SYM_DATA_CLASS	dw	?	; Name handle of DATA, the data segments' class and also a keyword token.
+SYM_CONST	dw	?	; Name handle of CONST for the simplified CONST segment.
+SYM_BSS_CLASS	dw	?	; Name handle of the class BSS for the uninitialized data segment.
+SYM_STACK	dw	?	; Name handle of STACK for the simplified stack segment.
+SYM_FAR_DATA	dw	?	; Name handle of the segment name FAR_DATA.
+SYM_FAR_BSS	dw	?	; Name handle of the segment name FAR_BSS.
+SYM_TEXT_SEGMENT	dw	?	; Name handle of the code segment name _TEXT.
+SYM_DATA_SEGMENT	dw	?	; Name handle of the data segment name _DATA.
+SYM_BSS_SEGMENT	dw	?	; Name handle of the segment name _BSS.
+SYM_DGROUP	db	84h dup (?)	; Name handle of the group DGROUP.
+KW_COLON	dw	?	; Keyword token value of the colon.
+KW_EQUALS	dw	?	; Keyword token value of the equals sign.
+KW_DB	dw	?	; Keyword token value of DB.
+KW_DW	dw	?	; Keyword token value of DW.
+KW_DD	db	20h dup (?)	; Keyword token value of DD.
+KW_RBRACKET	dw	?	; Keyword token value of the closing bracket.
+KW_DUP	dw	?	; Keyword token value of DUP.
+KW_DOT	dw	?	; Keyword token value of the period member operator.
+KW_RPAREN	dw	?	; Keyword token value of the closing parenthesis.
+KW_COMMA	dw	?	; Keyword token value of the comma.
+KW_DOLLAR	dw	?	; Keyword token value of the location counter symbol $.
+KW_ABS	dw	?	; Keyword token value of ABS.
+KW_USES	dw	?	; Keyword token value of USES.
+KW_ST	dw	?	; Keyword token value of the coprocessor stack ST.
+KW_NOTHING	dw	?	; Keyword token value of NOTHING.
+KW_PTR	db	14h dup (?)	; Keyword token value of PTR.
+KW_NEAR	dw	?	; Keyword token value of NEAR.
+KW_FAR	dw	?	; Keyword token value of FAR.
+KW_PROC	dw	?	; Keyword token value of PROC.
+KW_DATAPTR	dw	?	; Keyword token value of DATAPTR.
+KW_CODEPTR	dw	?	; Keyword token value of CODEPTR.
+KW_DOT_TYPE	dw	?	; Keyword token value of the .TYPE operator.
+KW_SHORT	dw	?	; Keyword token value of SHORT.
+KW_SMALL	dw	?	; Keyword token value of SMALL.
+KW_LARGE	dw	?	; Keyword token value of LARGE.
+KW_SYMTYPE	dw	?	; Keyword token value of SYMTYPE.
+KW_OR	dw	?	; Keyword token value of OR.
+KW_XOR	dw	?	; Keyword token value of XOR.
+KW_AND	dw	?	; Keyword token value of AND.
+KW_NOT	db	0Eh dup (?)	; Keyword token value of NOT.
+KW_PLUS	dw	?	; Keyword token value of the plus sign.
+KW_MINUS	db	0Ch dup (?)	; Keyword token value of the minus sign.
+KW_TYPE	dw	?	; Keyword token value of TYPE.
+KW_HIGH	dw	?	; Keyword token value of HIGH.
+KW_LOW	dw	?	; Keyword token value of LOW.
+KW_OFFSET	db	6 dup (?)	; Keyword token value of OFFSET, written to the listing as operand text.
+KW_LBRACKET	dw	?	; Keyword token value of the opening bracket.
+KW_LPAREN	db	0Ah dup (?)	; Keyword token value of the opening parenthesis.
+HASH_TABLE_SIZE	dw	?	; Symbol hash table size passed to ASSEMBLE_INIT and given to ALLOC_HASH_TABLE.
+MAIN_SOURCE_HANDLE	dw	?	; Value returned by BEGIN_SOURCE_FILE and passed to each pass run.
+TASM_VERSION	dw	?	; Version word 0205h passed to ASSEMBLE_INIT, low byte the minor number for ??version.
+MODULE_NAME_PTR	dw	?	; Pointer to the module's base file name used for ??filename and @FileName.
+SOURCE_FILE_NAME_PTR	dw	?	; Pointer to the source file name opened for each pass.
+OBJ_FILE_NAME_PTR	dw	?	; Pointer to the object file name, empty when no object file is wanted.
+LIST_FILE_NAME_PTR	dw	?	; Pointer to the listing file name, empty when no listing is wanted.
+XREF_FILE_NAME_PTR	dw	?	; Pointer to the cross reference file name written by WRITE_XREF_FILE.
+INIT_MEMORY_FLAGS	db	?	; Start-up flags for ASSEMBLE_INIT: bit 0 no listing for this or any later file, bit 1 this is the last source file; TASM.EXE frees areas of INIT_DATA_AREAS by them, TASMX only stores them.
+LISTING_FILE_OPEN	db	?	; Set while a listing or cross reference file is open so a fatal error closes it.
+OBJ_FILE_OPEN	db	?	; Set while the object file is being written so a fatal error finishes it.
+OBJ_FILE_WRITTEN	db	?	; Set once the object file is written so a later fatal error deletes it.
+
+; The stack: 400h bytes at the end of DGROUP (STACK_TOP is where SP starts).
+STACK_BOTTOM	db	400h dup (?)
+STACK_TOP	label	word
 SEG5	ends
 
 	end

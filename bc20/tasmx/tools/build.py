@@ -5,16 +5,20 @@ original tools and our NE writer, then compare it with Borland's.
 
 1. TASM 2.51 assembles src/STUB.ASM and TLINK 4.0 links it: the DOS stub (it starts
    DPMILOAD.EXE, or TASM.EXE when there is no DPMI host).
-2. TASM 2.51 assembles src/TASMX1.ASM, TASMX2.ASM and TASMX3.ASM and TLINK 4.0 links them as a DOS
-   program: the five segments of the protected-mode assembler, one after another (the first
-   segment is cut between the two modules; in one, DOS TASM runs out of memory).
-3. ../tools/mz2ne.py writes the New Executable from the two, with the segments, entry point
-   and names of tools/necfg.py. TLINK 4.0 can write NE files itself (/Twe), but not this
-   layout: TASMX.EXE's header is what Microsoft's LINK 5.10 writes (the NE header at a
-   512-byte boundary, the stub's size field ending at the NE tables, a checksum). The NE
-   writer is our own; it is the one step of the build that is not Borland's or Microsoft's.
-4. SHA-256 against toolchains/BC20/BIN/TASMX.EXE. Exit status 0 when identical."""
-import hashlib, os, shutil, subprocess, sys
+2. TASM 2.51 assembles src/TASMX1.ASM, TASMX2.ASM, TASMX2B.ASM and TASMX3.ASM and TLINK 4.0 links
+   them as a DOS program: the five segments of the protected-mode assembler, one after another
+   (TASMX1 and TASMX2 are SEG1, cut in two, TASMX2B SEG2 to SEG4, TASMX3 the data segment; as
+   fewer modules DOS TASM runs out of memory). TASM's "Remaining memory" for each module and the
+   room left in SEG1 (a segment is at most 64K) are printed.
+3. tools/necfg.py reads the segments, entry point and stack from TLINK's map and the program, and
+   ../tools/mz2ne.py writes the New Executable from the program and the stub. TLINK 4.0 can write
+   NE files itself (/Twe), but not this layout: TASMX.EXE's header is what Microsoft's LINK 5.10
+   writes (the NE header at a 512-byte boundary, the stub's size field ending at the NE tables, a
+   checksum). The NE writer is our own; it is the one step of the build that is not Borland's or
+   Microsoft's.
+4. SHA-256 against toolchains/BC20/BIN/TASMX.EXE. Exit status 0 when identical. When the source
+   has been changed the build is still made (build/link/TASMX.EXE) and only the comparison fails."""
+import hashlib, os, re, shutil, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(R, '..', '..', 'scripts'))
@@ -23,6 +27,7 @@ TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
 BIN = os.path.join(TC, 'BC20', 'BIN')
 ORIGINAL = os.path.join(BIN, 'TASMX.EXE')
+MODULES = ['TASMX1', 'TASMX2', 'TASMX2B', 'TASMX3']   # in link order: SEG1 (two modules), SEG2-SEG4, DGROUP
 
 
 def link(name, modules):
@@ -34,14 +39,23 @@ def link(name, modules):
         if f.upper().endswith('.INC'): cmd += ['-f', os.path.join(R, 'src', f)]
     for m in modules:
         cmd += ['-f', os.path.join(R, 'src', m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m]
-    cmd += ['-c', 'TLINK %s,%s,%s' % (' '.join(modules), name, name), '-o', name + '.EXE']
+    cmd += ['-c', 'TLINK %s,%s,%s' % (' '.join(modules), name, name), '-o', name + '.EXE', '-o', name + '.MAP']
     r = subprocess.run(cmd, capture_output=True, text=True)
     exe = os.path.join(out, name + '.EXE')
     if not os.path.exists(exe):
         log = os.path.join(out, 'RUN.LOG')
         print(open(log, encoding='latin1').read() if os.path.exists(log) else r.stdout + r.stderr)
         sys.exit('bc20/tasmx: building %s failed' % name)
-    return exe
+    return out, exe
+
+
+def headroom(out, modules):
+    """TASM's remaining memory for each module, and the bytes SEG1 can still grow by."""
+    log = open(os.path.join(out, 'RUN.LOG'), encoding='latin1').read()
+    mem = re.findall(r'Assembling file:\s+(\S+)\s.*?Remaining memory:\s+(\S+(?: bytes)?)', log, re.S)
+    seg1 = re.search(r'^\s*[0-9A-F]{5}H\s+[0-9A-F]{5}H\s+([0-9A-F]{5})H\s+SEG1\s', open(os.path.join(out, 'TASMX.MAP'), encoding='latin1').read(), re.M)
+    room = 0x10000 - int(seg1[1], 16)
+    print('DOS TASM memory left: %s; SEG1 room: %d bytes' % (', '.join('%s %s' % (f.split('.')[0], m) for f, m in mem), room))
 
 
 def main():
@@ -49,11 +63,13 @@ def main():
         sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
-    stub = link('STUB', ['STUB'])
-    prog = link('TASMX', ['TASMX1', 'TASMX2', 'TASMX3'])
+    stub = link('STUB', ['STUB'])[1]
+    d, prog = link('TASMX', MODULES)
+    headroom(d, MODULES)
+    cfg = os.path.join(d, 'necfg.py')
+    subprocess.run([sys.executable, os.path.join(R, 'tools', 'necfg.py'), os.path.join(d, 'TASMX.MAP'), prog, cfg], check=True)
     out = os.path.join(B, 'TASMX.EXE')
-    subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2ne.py'), os.path.join(R, 'tools', 'necfg.py'),
-                    prog, stub, out], check=True)
+    subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2ne.py'), cfg, prog, stub, out], check=True)
     if open(out, 'rb').read() == open(ORIGINAL, 'rb').read():
         print('TASMX.EXE: byte-identical to the original (SHA-256 %s)' % hashlib.sha256(open(out, 'rb').read()).hexdigest())
         return 0

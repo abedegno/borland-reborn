@@ -4,7 +4,7 @@
 STUB	segment para public 'CODE'
 	assume	cs:STUB
 	assume	ds:STUB
-	db	40h dup (0)	;@00000
+PATH_BUFFER	db	40h dup (0)	; a program's path being built (DPMILOAD.EXE, TASM.EXE)	;@00000
 
 ; COMMAND_TAIL: the command tail for EXEC (a length, then the text): this program's own path, then
 ; the arguments it was given.
@@ -16,34 +16,41 @@ EXEC_ENVIRONMENT	db	0, 0	;@00090
 EXEC_TAIL_OFFSET	db	0, 0	;@00092
 EXEC_TAIL_SEGMENT	db	0, 0, 5Ch, 0	;@00094
 EXEC_FCB1_SEGMENT	db	0, 0, 0, 0	;@00098
-EXEC_FCB2_SEGMENT	db	0, 0, 6Ch, 0, 0, 0, 0, 0, 0, 0, 'PATH='	;@0009C
+EXEC_FCB2_SEGMENT	db	0, 0, 6Ch, 0, 0, 0, 0, 0, 0, 0	;@0009C
+PATH_PREFIX	db	'PATH='	; the start of the environment string the stub searches
 PATH_VALUE	db	0, 0	;@000AB
 PATH_CURSOR	db	0, 0, 0	;@000AD
 PROGRAM_NAME	db	0, 0	;@000B0
 PSP_SEGMENT	db	0, 0	;@000B2
-TAIL_END	db	0, 0, 'dpmiload.exe', 0, 'tasm.exe', 0, 0Dh, 0Ah, '     Shrink Error$'	;@000B4
-	db	0Dh, 0Ah, '     Load & Execute Error$', 0Dh, 0Ah, '     Failed to locate real mode assembler (TASM.EX'
-	db	'E)$', 0Dh, 0Ah, '     Failed to locate protected mode loader (DPMIL'
-	db	'OAD.EXE)$', 0Dh, 0Ah, '     DPMI services not available: real mode assemb'
-	db	'ler will be used', 0Dh, 0Ah, 24h, 0Dh, 0Ah, '     Fatal load error:  program loading aborted$'
-	db	0Dh, 0Ah, '     DPMI services resident$'
+TAIL_END	db	0, 0	;@000B4
+
+; The names of the two programs the stub can start, and its messages.
+DPMILOAD_NAME	db	'dpmiload.exe', 0
+TASM_NAME	db	'tasm.exe', 0
+SHRINK_ERROR_TEXT	db	0Dh, 0Ah, '     Shrink Error$'
+EXEC_ERROR_TEXT	db	0Dh, 0Ah, '     Load & Execute Error$'	; (not used)
+NO_TASM_TEXT	db	0Dh, 0Ah, '     Failed to locate real mode assembler (TASM.EXE)$'
+NO_DPMILOAD_TEXT	db	0Dh, 0Ah, '     Failed to locate protected mode loader (DPMILOAD.EXE)$'
+NO_DPMI_TEXT	db	0Dh, 0Ah, '     DPMI services not available: real mode assembler will be used', 0Dh, 0Ah, '$'
+LOAD_ERROR_TEXT	db	0Dh, 0Ah, '     Fatal load error:  program loading aborted$'
+DPMI_RESIDENT_TEXT	db	0Dh, 0Ah, '     DPMI services resident$'
 EXEC_PROGRAM:	mov	ax, ds	;@00207
 	mov	es, ax	;@00209
-	mov	bx, 90h	;@0020B
-	mov	dx, 0	;@0020E
+	mov	bx, offset EXEC_ENVIRONMENT	;@0020B
+	mov	dx, offset PATH_BUFFER	;@0020E
 	mov	ax, 4B00h	;@00211
 	int	21h	;@00214
 	jb	EXEC_FAILED	;@00216
 EXIT_PROGRAM:	mov	ax, 4C00h	;@00218
 	int	21h	;@0021B
-SHRINK_FAILED:	mov	dx, 0CCh	;@0021D
+SHRINK_FAILED:	mov	dx, offset SHRINK_ERROR_TEXT	;@0021D
 	mov	ax, 900h	;@00220
 	int	21h	;@00223
 	jmp	EXIT_PROGRAM	;@00225
-EXEC_FAILED:	mov	dx, 0FCh	;@00227
+EXEC_FAILED:	mov	dx, offset NO_TASM_TEXT	;@00227
 	mov	ax, 900h	;@0022A
 	int	21h	;@0022D
-	mov	dx, 1B7h	;@0022F
+	mov	dx, offset LOAD_ERROR_TEXT	;@0022F
 	mov	ax, 900h	;@00232
 	int	21h	;@00235
 	jmp	EXIT_PROGRAM	;@00237
@@ -106,7 +113,7 @@ GET_OWN_PATH:	push	es	;@002A5
 	inc	si	;@002BC
 	inc	si	;@002BD
 	sub	cx, cx	;@002BE
-	mov	di, 41h	;@002C0
+	mov	di, offset COMMAND_TAIL+1	;@002C0
 @@3:	mov	al, byte ptr es:[si]	;@002C3
 	cmp	al, 0	;@002C6
 	je	@@4	;@002C8
@@ -122,7 +129,7 @@ GET_OWN_PATH:	push	es	;@002A5
 	pop	es	;@002DE
 	ret	;@002DF
 FIND_PATH_VARIABLE:	sub	di, di	;@002E0
-@@1:	mov	si, 0A6h	;@002E2
+@@1:	mov	si, offset PATH_PREFIX	;@002E2
 	mov	cx, 5	;@002E5
 	repe cmpsb	;@002E8
 	je	@@4	;@002EA
@@ -145,30 +152,30 @@ CHOOSE_PROGRAM:	pusha	;@00300
 	pop	es	;@0030A
 	popa	;@0030B
 	jne	@@2	;@0030C
-	mov	dx, 1E9h	;@0030E
+	mov	dx, offset DPMI_RESIDENT_TEXT	;@0030E
 	mov	ax, 900h	;@00311
 	int	21h	;@00314
 	mov	ax, word ptr PATH_VALUE	;@00316
-	mov	si, 0B6h	;@00319
+	mov	si, offset DPMILOAD_NAME	;@00319
 	call	SEARCH_PATH	;@0031C
 	jae	@@1	;@0031F
-	mov	dx, 133h	;@00321
+	mov	dx, offset NO_DPMILOAD_TEXT	;@00321
 	mov	ax, 900h	;@00324
 	int	21h	;@00327
-	mov	dx, 1B7h	;@00329
+	mov	dx, offset LOAD_ERROR_TEXT	;@00329
 	mov	ax, 900h	;@0032C
 	int	21h	;@0032F
 	stc	;@00331
 @@1:	ret	;@00332
-@@2:	mov	dx, 170h	;@00333
+@@2:	mov	dx, offset NO_DPMI_TEXT	;@00333
 	mov	ax, 900h	;@00336
 	int	21h	;@00339
-	mov	word ptr TAIL_END, 41h	;@0033B
+	mov	word ptr TAIL_END, offset COMMAND_TAIL+1	;@0033B
 	mov	byte ptr COMMAND_TAIL, 0	;@00341
 	mov	es, word ptr PSP_SEGMENT	;@00346
 	inc	byte ptr es:[80h]	;@0034A
 	mov	si, 81h	;@0034F
-	mov	di, 0	;@00352
+	mov	di, offset PATH_BUFFER	;@00352
 	mov	ax, word ptr es:[2Ch]	;@00355
 	mov	es, ax	;@00359
 	sub	si, si	;@0035B
@@ -181,7 +188,7 @@ CHOOSE_PROGRAM:	pusha	;@00300
 	inc	si	;@00369
 	inc	si	;@0036A
 	inc	si	;@0036B
-	mov	di, 0	;@0036C
+	mov	di, offset PATH_BUFFER	;@0036C
 @@5:	mov	al, byte ptr es:[si]	;@0036F
 	cmp	al, 0	;@00372
 	je	@@6	;@00374
@@ -195,7 +202,7 @@ CHOOSE_PROGRAM:	pusha	;@00300
 	je	@@7	;@00381
 	jmp	@@6	;@00383
 @@7:	inc	di	;@00385
-	mov	si, 0C3h	;@00386
+	mov	si, offset TASM_NAME	;@00386
 @@8:	mov	al, byte ptr [si]	;@00389
 	cmp	al, 0	;@0038B
 	je	@@9	;@0038D
@@ -208,7 +215,7 @@ CHOOSE_PROGRAM:	pusha	;@00300
 	ret	;@00399
 SEARCH_PATH:	mov	word ptr PATH_CURSOR, ax	;@0039A
 	mov	word ptr PROGRAM_NAME, si	;@0039D
-	mov	di, 0	;@003A1
+	mov	di, offset PATH_BUFFER	;@003A1
 @@1:	mov	si, word ptr PROGRAM_NAME	;@003A4
 @@2:	mov	al, byte ptr [si]	;@003A8
 	cmp	al, 0	;@003AA
@@ -219,11 +226,11 @@ SEARCH_PATH:	mov	word ptr PATH_CURSOR, ax	;@0039A
 	jmp	@@2	;@003B2
 @@3:	mov	byte ptr [di], 0	;@003B4
 	mov	ax, 3D00h	;@003B7
-	mov	dx, 0	;@003BA
+	mov	dx, offset PATH_BUFFER	;@003BA
 	int	21h	;@003BD
 	jae	@@7	;@003BF
 	mov	si, word ptr PATH_CURSOR	;@003C1
-	mov	di, 0	;@003C5
+	mov	di, offset PATH_BUFFER	;@003C5
 @@4:	mov	al, byte ptr es:[si]	;@003C8
 	cmp	al, 3Bh	;@003CB
 	je	@@5	;@003CD
@@ -250,7 +257,7 @@ SEARCH_PATH:	mov	word ptr PATH_CURSOR, ax	;@0039A
 FILL_EXEC_PARAMS:	mov	dx, word ptr es:[2Ch]	;@003F7
 	mov	word ptr EXEC_ENVIRONMENT, dx	;@003FC
 	mov	word ptr EXEC_TAIL_SEGMENT, ds	;@00400
-	mov	ax, 40h	;@00404
+	mov	ax, offset COMMAND_TAIL	;@00404
 	mov	word ptr EXEC_TAIL_OFFSET, ax	;@00407
 	mov	word ptr EXEC_FCB1_SEGMENT, es	;@0040A
 	mov	word ptr EXEC_FCB2_SEGMENT, es	;@0040E
