@@ -1,200 +1,153 @@
 	.286p
 	locals
 	public	S32C_START
+	public	SERVER_BP, SERVER_SP, SRV_TASK, SRV_FRAME_SIZE, SRV_PSP, SRV_ENVSEG
+	public	SRV_PACKET, SAVED_STACK, SAVED_SP, SAVED_BP, SAVED_WORDS, KREQ_PTR
+	public	SERVER_TABLE, SERVER_FUNCTIONS
 	public	SEND_REG_PACKET
 	public	RETURN_TO_DEBUGGER
 	public	REQUEST_REGISTERS
 	public	S6BE_START
 	public	DEBUG_ATTACH
-	public	S736a_START
 	extrn	KERNEL_REQUEST:far
 	extrn	_KERNEL_CALL_14:far
 	extrn	_KERNEL_CALL_15:far
 	extrn	S6F2_START:byte
+; The records this module works on.
+; REQ_PACKET: the task's registers as a server function sees them (_FILL_KERNEL_PARAMS copies
+; them from MAIN.C's our_task_regs and back), and as a request made of the task through
+; KERNEL_REQUEST: eight register slots of four bytes, then the segment registers. The function
+; number is in BX (the slot MAIN.C prints as "unhandled server function"); a request's number
+; also goes in BX (REQUEST_READ, REQUEST_WRITE, REQUEST_REGISTERS).
+REQ_PACKET	struc
+RP_AX	dw	0, 0
+RP_BX	dw	0, 0
+RP_CX	dw	0, 0
+RP_DX	dw	0, 0
+RP_SP	dw	0, 0
+RP_BP	dw	0, 0
+RP_SI	dw	0, 0
+RP_DI	dw	0, 0
+RP_20	dw	0	; not copied
+RP_IP	dw	0
+RP_24	dw	0	; not copied
+RP_CS	dw	0
+RP_DS	dw	0
+RP_SS	dw	0
+RP_ES	dw	0
+RP_2E	dw	0, 0	; not copied (REQUEST_REGISTERS sends them)
+REQ_PACKET	ends
+; DBG_REGISTERS: the debugged program's registers, in the order SAVE_TO_PACKET stores them from
+; a trap (the interrupt frame's IP, CS and flags at 12h..16h).
+DBG_REGISTERS	struc
+DR_AX	dw	0
+DR_BX	dw	0
+DR_CX	dw	0
+DR_DX	dw	0
+DR_BP	dw	0
+DR_SI	dw	0
+DR_DI	dw	0
+DR_DS	dw	0
+DR_ES	dw	0
+DR_IP	dw	0
+DR_CS	dw	0
+DR_FLAGS	dw	0
+DR_SP	dw	0
+DR_SS	dw	0
+DBG_REGISTERS	ends
+; a breakpoint, in BP_TABLE and in the lists DEBUG_RUN is given (6 bytes)
+BRK_ADDR	equ	0	; where (offset, segment)
+BRK_BYTE	equ	4	; the byte the INT 3 replaced
+BRK_FLAGS	equ	5	; nonzero: in use (REMOVE_BREAKPOINTS); 2 tested by DEBUG_RUN
+BRK_SIZE	equ	6
+; VECTOR_HOOKS's entries (8 bytes): the vector's address in the IVT, the vector it had, the
+; handler in S686 put there
+VH_VECTOR	equ	0
+VH_OLD	equ	2
+VH_HANDLER	equ	6
+; a Borland overlay stub segment: it starts with INT 3Fh (3FCDh as a word); at 10h the
+; segment its code is loaded at, 0 while it is not loaded
+OVL_STUB_INT	equ	0
+OVL_STUB_BUFSEG	equ	10h
+; a PSP: the parent's PSP, the SS:SP DOS keeps for the process
+PSP_PARENT	equ	16h
+PSP_STACK	equ	2Eh
+; interrupt vectors, in segment 0
+IVT_INT1	equ	1*4
+IVT_INT1B	equ	1Bh*4
+; DEBUG_RUN's arguments, which REMOVE_BREAKPOINTS reads through DEBUG_RUN's BP
+RUN_MODE	equ	6	; how to run (2: step)
+RUN_BP_ARG	equ	8	; the caller's breakpoint list (far), and
+RUN_BP_N	equ	0Ch	; how many
 
 S32C	segment byte public 'CODE'
 	assume	cs:S32C
-S32C_START	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@032C1
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 4Ah, 6
-	dw	S32C
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0
-	dw	S32C
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2Bh, 0, 8Ah, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; S32C: the server's data (DS while a server function runs, DATA_SEG). Most of it serves the
+; debugger functions (1000h, 1001h, DEBUG_DISPATCH); the rest the server functions in M3.
+S32C_START	db	0	; (BCCX only: the data starts at an even address)
+SERVER_BP	dw	0	; the loader's BP and SP in _FILL_KERNEL_PARAMS, for KERNEL_REQUEST	;@032C1
+SERVER_SP	dw	0	; to return to while the task serves a request
+SRV_TASK	dw	0	; _FILL_KERNEL_PARAMS: MAIN.C's task,
+SRV_FRAME_SIZE	dw	0	; frame_size,
+SRV_PSP	dw	0	; C0's _psp
+SRV_ENVSEG	dw	0	; and _envseg
+SRV_PACKET	REQ_PACKET	<>	; the request being served: the task's registers (REQ_PACKET)
+SAVED_STACK	db	3C0h dup (0)	; KERNEL_REQUEST: the server routine's stack, kept while the task works
+KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_READ, REQUEST_WRITE, REQUEST_REGISTERS make (at frame offset 400h in both programs: SAVED_STACK sizes it)
+	db	0Eh dup (0)
+SAVED_SP	dw	0	; KERNEL_REQUEST: the server routine's SP,
+SAVED_BP	dw	0	; BP,
+SAVED_WORDS	dw	0	; the words of stack kept in SAVED_STACK,
+KREQ_PTR	dd	0	; and the request (ES:DI) it made
+CODE_MAP	db	100h dup (0)	; a bit for each code byte looked at (CODE_MAP_PTR)
+BREAKPOINTS	db	100h dup (0)	; the debugger's own breakpoints, BRK_SIZE bytes each (BP_TABLE)
+DBG_REGS	DBG_REGISTERS	<>	; the debugged program's registers (DBG_REGISTERS)
+DBG_REGS_PTR	dd	DBG_REGS	; their address
+; a word the INT 9 hook and DEBUG_RUN test, then the address function 1100h gives the task with DBG_REGS
+	db	1Eh dup (0)
+DEBUGGEE_PSP	dw	0	; the debugged program's PSP,
+OWN_PSP	dw	0	; and the loader's, made current in turn
+SAVED_VECTORS	db	400h dup (0)	; the other side's interrupt vectors (SAVE_VECTOR_TABLE swaps them)
+TEMP_BP_BYTE	dw	0	; a one-time breakpoint: the byte under it (FFFFh: none),
+TEMP_BP_ADDR	dd	0	; its address,
+TEMP_BP_ON	dw	0	; and set while one may be placed
+RUN_BP_COUNT	dw	0	; DEBUG_RUN's caller's breakpoints: how many,
+RUN_BP_LIST	dd	0	; and where
+CUR_SEG	dw	0	; a segment as CALL_USER_HOOK maps it, of the code being looked at
+DATA_SEG	dw	S32C	; this segment
+BIOS_DEPTH	dw	0	; INT 10h, 13h and 21h calls under way (the S686 hooks count them)
+TRAP_MODE	dw	0	; which trap stops the program: 1 INT 1 (a step), 3 INT 3, 0 neither
+IN_EXEC	db	0	; set during an INT 21h EXEC (AH=4Bh)
+STOP_FLAGS	db	0	; 1 Ctrl-Break seen, 2 a key while stepping, 80h stopped; 82h set together
+RUN_RESULT	dd	0	; what DEBUG_RUN returns in DX:AX
+STEP_RANGE	dd	0	; the code range being stepped through: start,
+STEP_RANGE_LEN	dw	0	; length,
+STEP_RANGE_END	dw	0	; end
+	db	0Ch dup (0)
+ASKED_RANGE	dd	0	; the range request 1 (REQUEST_READ) answers: start,
+ASKED_RANGE_LEN	dw	0	; length
+DBG_BP	dw	0	; DEBUG_RUN's BP, SP and SS, to come back to
+DBG_SP	dw	0
+DBG_SS	dw	0
+STOP_SEG	dw	0	; the stopped CS as CALL_USER_HOOK maps it (FFFFh: not yet)
+PARENT_STACK	dd	0	; the parent PSP's saved SS:SP, put in the program's PSP
+	db	4 dup (0)
+STEP_FROM	dd	0	; the CS:IP a step started at (IP FFFFh: none)
+RESULT_CX	dw	0	; what DEBUG_RUN returns in CX
+	db	2 dup (0)
+DEBUG_FUNCTIONS	dw	offset DEBUG_GO, offset SET_SEG_HOOK	; server functions 1000h and 1001h (DEBUG_DISPATCH)
+	db	1 dup (0)
+SEG_HOOK_ON	db	0	; set when the segment hook is to be called,
+SEG_HOOK	dd	0	; and the hook (function 1001h sets both)
+	db	2 dup (0)
+CODE_MAP_PTR	dd	0	; the code bit map,
+CODE_MAP_BITS	dw	0	; its size in bits
+BP_TABLE	dd	0	; the debugger's breakpoint table,
+BP_NEXT	dw	0	; its first free entry,
+BP_END	dw	0	; its end,
+BP_COUNT	dw	0	; and the breakpoints in it
+; the code walker's variables and tables (a jump table, an instruction table)
+	db	28h dup (0)
 	db	4Dh, 4, 54h, 4, 0A5h, 4, 30h, 5, 1Bh, 5, 9Dh, 5, 0A5h, 5, 0ADh, 5
 	db	1, 0, 10h, 0, 2, 0, 0Fh, 0, 4, 0, 0Eh, 0, 8, 0, 0Dh, 0
 	db	10h, 0, 0Ch, 0, 20h, 0, 0Bh, 0, 40h, 0, 0Ah, 0, 80h, 0, 9, 0
@@ -230,56 +183,44 @@ S32C_START	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@032C1
 	db	0F2h, 0, 0FEh, 38h, 0C6h, 0, 0EAh, 0, 0FEh, 38h, 0F6h, 0, 0EAh, 0, 0FDh, 0
 	db	69h, 0, 0E6h, 0, 0FFh, 0FFh, 0Fh, 0AFh, 0E4h, 0, 0FDh, 0, 68h, 0, 0EEh, 0
 	db	0F0h, 0, 0B0h, 0, 0ECh, 0, 0FFh, 0, 0F0h, 0, 0, 0, 0F8h, 0, 0D8h, 0
-	db	0F4h, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0Bh, 0, 5Ch, 0, 0AAh, 0, 0B8h, 0, 0C1h, 0, 0C7h, 0, 0D4h, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0F4h, 0, 0, 0, 0, 0, 1, 0, 0, 0
+ENTRY_SP	dw	0	; ENTER_FROM_PACKET: the SP, SS and BP the trap handlers return with
+ENTRY_SS	dw	0
+ENTRY_BP	dw	0
+; the variables of the server functions in M3 (still bytes)
+	db	20h dup (0)
+SERVER_FUNCTIONS	db	0Bh, 0, 5Ch, 0, 0AAh, 0, 0B8h, 0, 0C1h, 0, 0C7h, 0, 0D4h, 0	; server functions 1100h..1106h: their offsets in SERVER_DISPATCH's segment (still bytes)
+	db	180h dup (0)
+REGS_TARGET	dd	0	; where in the task SEND_REG_PACKET writes DBG_REGS (offset, frame)
+; more of M3's variables
+	db	0Ch dup (0)
 S32C	ends
 
 S5AD	segment para public 'CODE'
 	assume	cs:S5AD
-	db	0D1h, 0E3h, 0FFh, 97h, 0DAh, 0Ah, 0CBh	;@05AD0
 
-; SEND_REG_PACKET: the register packet at 64Eh sent with kernel request 15h.
+; DEBUG_DISPATCH: server functions 1000h..1001h (BX = the function less 1000h), through
+; DEBUG_FUNCTIONS.
+DEBUG_DISPATCH:	shl	bx, 1	;@05AD0
+	call	word ptr ds:DEBUG_FUNCTIONS[bx]	;@05AD2
+	retf	;@05AD6
+
+; SEND_REG_PACKET: DBG_REGS written to the task at REGS_TARGET (kernel request 15h).
 SEND_REG_PACKET:	mov	ax, S32C	;@05AD7
 	push	ax	;@05ADA
-	mov	ax, 64Ah	;@05ADB
+	mov	ax, offset DBG_REGS	;@05ADB
 	push	ax	;@05ADE
-	mov	ax, 1Ch	;@05ADF
+	mov	ax, size DBG_REGISTERS	;@05ADF
 	push	ax	;@05AE2
 	xor	ax, ax	;@05AE3
 	push	ax	;@05AE5
-	push	word ptr ds:[0F0Ch]	;@05AE6
-	push	word ptr ds:[0F0Eh]	;@05AEA
-	push	word ptr ds:[6]	;@05AEE
+	push	word ptr ds:REGS_TARGET	;@05AE6
+	push	word ptr ds:REGS_TARGET+2	;@05AEA
+	push	word ptr ds:SRV_TASK	;@05AEE
 	call	far ptr _KERNEL_CALL_15	;@05AF2
 	add	sp, 0Eh	;@05AF7
 	retf	;@05AFA
+DEBUG_GO:	; function 1000h: DEBUG_RUN with the task's breakpoint list (ES:DI, CX of them)
 	db	0BEh, 0Eh, 0, 1Eh, 7, 0BFh, 0, 4, 0B9h, 19h, 0, 0F3h, 0A5h, 0BEh, 0Eh, 0	;@05AFB
 	db	0B8h
 	dw	seg S6F2_START
@@ -290,8 +231,12 @@ SEND_REG_PACKET:	mov	ax, S32C	;@05AD7
 	dw	seg S6F2_START
 	db	50h, 0B8h, 0, 0, 50h, 0FFh, 34h, 0Eh, 0E8h, 2Ah, 0, 90h, 0A3h, 0Eh, 0, 0C7h
 	db	6, 12h, 0, 0, 0, 89h, 0Eh, 16h, 0, 89h, 16h, 1Ah, 0, 0Eh, 0E8h, 7Eh
-	db	0FFh, 0C3h, 0A1h, 0Eh, 0, 0A3h, 0E0h, 0Ah, 0A1h, 1Ah, 0, 0A3h, 0E2h, 0Ah, 0A1h, 16h
-	db	0, 0A2h, 0DFh, 0Ah, 0C3h, 55h, 8Bh, 0ECh, 56h, 57h, 0FCh, 0A1h, 9Ch, 0Ah, 8Eh, 0D8h
+	db	0FFh, 0C3h
+SET_SEG_HOOK:	; function 1001h: SEG_HOOK = DX:AX, SEG_HOOK_ON = CL
+	db	0A1h, 0Eh, 0, 0A3h, 0E0h, 0Ah, 0A1h, 1Ah, 0, 0A3h, 0E2h, 0Ah, 0A1h, 16h
+	db	0, 0A2h, 0DFh, 0Ah, 0C3h
+DEBUG_RUN:	; the program run or stepped; returns through GET_RESULT
+	db	55h, 8Bh, 0ECh, 56h, 57h, 0FCh, 0A1h, 9Ch, 0Ah, 8Eh, 0D8h
 	db	8Eh, 0C0h, 8Ch, 16h, 0C6h, 0Ah, 89h, 26h, 0C4h, 0Ah, 89h, 2Eh, 0C2h, 0Ah, 0BBh
 	dw	S32C
 	db	8Eh, 0C3h, 33h, 0C0h, 40h, 26h, 2Ah, 6, 0DEh, 0Ah, 0A3h, 6Ah, 6, 8Bh, 0D0h, 0Bh
@@ -333,9 +278,9 @@ SEND_REG_PACKET:	mov	ax, S32C	;@05AD7
 	db	74h, 3, 0E9h, 11h, 0FEh, 0E8h, 26h, 7, 0E8h, 7Fh, 3
 
 ; GET_RESULT, RETURN_RESULT: the call's result (DX:AX, CX) returned.
-GET_RESULT:	mov	ax, word ptr ds:[0AA4h]	;@05DD4
-	mov	dx, word ptr ds:[0AA6h]	;@05DD7
-RETURN_RESULT:	mov	cx, word ptr ds:[0AD6h]	;@05DDB
+GET_RESULT:	mov	ax, word ptr ds:RUN_RESULT	;@05DD4
+	mov	dx, word ptr ds:RUN_RESULT+2	;@05DD7
+RETURN_RESULT:	mov	cx, word ptr ds:RESULT_CX	;@05DDB
 	pop	di	;@05DDF
 	pop	si	;@05DE0
 	pop	bp	;@05DE1
@@ -395,13 +340,13 @@ RETURN_RESULT:	mov	cx, word ptr ds:[0AD6h]	;@05DDB
 	db	0E6h, 0Ah, 83h, 0E6h, 0Fh, 0D1h, 0E6h, 0D1h, 0E6h, 8Bh, 94h, 2Eh
 	db	0Bh, 8Bh, 8Ch, 30h, 0Bh, 0C3h
 
-; FOLLOW_ALIAS: ES moved to the real block when it is an alias (signature 3FCDh); carry when
-; it has none.
-FOLLOW_ALIAS:	cmp	word ptr es:[0], 3FCDh	;@060A5
+; FOLLOW_ALIAS: ES moved to the code of an overlay stub segment (one that starts with INT 3Fh,
+; OVL_STUB_INT); carry when the overlay is not loaded.
+FOLLOW_ALIAS:	cmp	word ptr es:[OVL_STUB_INT], 3FCDh	;@060A5
 	jne	@@1	;@060AC
-	cmp	word ptr es:[10h], 0	;@060AE
+	cmp	word ptr es:[OVL_STUB_BUFSEG], 0	;@060AE
 	je	@@2	;@060B4
-	mov	es, word ptr es:[10h]	;@060B6
+	mov	es, word ptr es:[OVL_STUB_BUFSEG]	;@060B6
 @@1:	clc	;@060BB
 	ret	;@060BC
 @@2:	stc	;@060BD
@@ -419,25 +364,25 @@ FOLLOW_ALIAS:	cmp	word ptr es:[0], 3FCDh	;@060A5
 	db	6, 0E2h, 0E2h, 1Fh, 0C3h, 0E8h, 6, 0, 0E8h, 0A7h, 3, 0E9h, 0C9h
 	db	0FAh
 
-; RESTORE_BREAKPOINTS, CLEAR_BREAKPOINTS: the debugger's INT 3 breakpoints (the table at 0AF0h)
+; RESTORE_BREAKPOINTS, CLEAR_BREAKPOINTS: the debugger's INT 3 breakpoints (BP_TABLE)
 ; put back to their original bytes.
-RESTORE_BREAKPOINTS:	mov	cx, word ptr ds:[0AF4h]	;@06153
+RESTORE_BREAKPOINTS:	mov	cx, word ptr ds:BP_COUNT	;@06153
 	jcxz	@@3	;@06157
 	push	ds	;@06159
-	lds	si, dword ptr ds:[0AECh]	;@0615A
-@@1:	les	di, dword ptr [si]	;@0615E
+	lds	si, dword ptr ds:BP_TABLE	;@0615A
+@@1:	les	di, dword ptr [si+BRK_ADDR]	;@0615E
 	call	FOLLOW_ALIAS	;@06160
 	jb	@@2	;@06163
 	cmp	byte ptr es:[di], 0CCh	;@06165
 	jne	@@2	;@06169
-	mov	al, byte ptr [si+4]	;@0616B
+	mov	al, byte ptr [si+BRK_BYTE]	;@0616B
 	mov	byte ptr es:[di], al	;@0616E
-@@2:	add	si, 6	;@06171
+@@2:	add	si, BRK_SIZE	;@06171
 	loop	@@1	;@06174
 	pop	ds	;@06176
-	mov	ax, word ptr ds:[0AECh]	;@06177
-	mov	word ptr ds:[0AF0h], ax	;@0617A
-	mov	word ptr ds:[0AF4h], 0	;@0617D
+	mov	ax, word ptr ds:BP_TABLE	;@06177
+	mov	word ptr ds:BP_NEXT, ax	;@0617A
+	mov	word ptr ds:BP_COUNT, 0	;@0617D
 @@3:	ret	;@06183
 	db	6, 1Eh, 8Ch, 0C2h, 8Bh, 0Eh, 0F4h, 0Ah, 0E3h, 12h, 0C5h, 36h, 0ECh	;@06184
 	db	0Ah, ';<u', 5, 3Bh, 54h, 2, 74h, 2Ch, 83h, 0C6h, 6, 0E2h, 0F2h
@@ -483,16 +428,16 @@ RESTORE_BREAKPOINTS:	mov	cx, word ptr ds:[0AF4h]	;@06153
 	db	36h, 0ECh, 0Ah, 80h, 7Ch, 5, 4, 77h, 0Eh, 0C4h, 3Ch, 26h, 80h
 	db	3Dh, 0CCh, 75h, 6, 8Ah, 44h, 4, 26h, 88h, 5, 83h, 0C6h, 6, 0E2h
 	db	0E7h, 1Fh, 32h, 0C0h, 0C3h
-CLEAR_BREAKPOINTS:	mov	cx, word ptr ds:[0AF4h]	;@063D9
+CLEAR_BREAKPOINTS:	mov	cx, word ptr ds:BP_COUNT	;@063D9
 	jcxz	@@3	;@063DD
 	push	ds	;@063DF
-	lds	si, dword ptr ds:[0AECh]	;@063E0
-@@1:	les	di, dword ptr [si]	;@063E4
+	lds	si, dword ptr ds:BP_TABLE	;@063E0
+@@1:	les	di, dword ptr [si+BRK_ADDR]	;@063E4
 	cmp	byte ptr es:[di], 0CCh	;@063E6
 	jne	@@2	;@063EA
-	mov	al, byte ptr [si+4]	;@063EC
+	mov	al, byte ptr [si+BRK_BYTE]	;@063EC
 	mov	byte ptr es:[di], al	;@063EF
-@@2:	add	si, 6	;@063F2
+@@2:	add	si, BRK_SIZE	;@063F2
 	loop	@@1	;@063F5
 	pop	ds	;@063F7
 @@3:	ret	;@063F8
@@ -504,11 +449,11 @@ RETURN_TO_DEBUGGER:	push	bp	;@063F9
 	push	di	;@063FD
 	mov	dx, word ptr [bp+6]	;@063FE
 	cli	;@06401
-	mov	ss, word ptr ds:[0AC6h]	;@06402
-	mov	sp, word ptr ds:[0AC4h]	;@06406
+	mov	ss, word ptr ds:DBG_SS	;@06402
+	mov	sp, word ptr ds:DBG_SP	;@06406
 	sti	;@0640A
-	mov	bp, word ptr ds:[0AC2h]	;@0640B
-	mov	ds, word ptr ds:[0A9Ch]	;@0640F
+	mov	bp, word ptr ds:DBG_BP	;@0640B
+	mov	ds, word ptr ds:DATA_SEG	;@0640F
 	push	dx	;@06413
 	call	CHECK_DEBUG_VECTORS	;@06414
 	call	SAVE_VECTOR_TABLE	;@06417
@@ -517,7 +462,7 @@ RETURN_TO_DEBUGGER:	push	bp	;@063F9
 	xor	ax, ax	;@06420
 	pop	dx	;@06422
 	xor	dh, dh	;@06423
-	cmp	byte ptr ds:[0AA3h], 0	;@06425
+	cmp	byte ptr ds:STOP_FLAGS, 0	;@06425
 	je	@@1	;@0642A
 	mov	dx, ax	;@0642C
 	dec	ax	;@0642E
@@ -539,20 +484,20 @@ RETURN_TO_DEBUGGER:	push	bp	;@063F9
 	db	0FFh, 0C3h
 
 ; REMOVE_BREAKPOINTS: the breakpoints of the caller's list taken out.
-REMOVE_BREAKPOINTS:	mov	cx, word ptr [bp+0Ch]	;@064F7
+REMOVE_BREAKPOINTS:	mov	cx, word ptr [bp+RUN_BP_N]	;@064F7
 	jcxz	@@3	;@064FA
 	push	ds	;@064FC
-	lds	si, dword ptr [bp+8]	;@064FD
-@@1:	cmp	byte ptr [si+5], 0	;@06500
+	lds	si, dword ptr [bp+RUN_BP_ARG]	;@064FD
+@@1:	cmp	byte ptr [si+BRK_FLAGS], 0	;@06500
 	je	@@2	;@06504
-	mov	di, word ptr [si]	;@06506
-	mov	es, word ptr [si+2]	;@06508
+	mov	di, word ptr [si+BRK_ADDR]	;@06506
+	mov	es, word ptr [si+BRK_ADDR+2]	;@06508
 	call	FOLLOW_ALIAS	;@0650B
 	cmp	byte ptr es:[di], 0CCh	;@0650E
 	jne	@@2	;@06512
-	mov	al, byte ptr [si+4]	;@06514
+	mov	al, byte ptr [si+BRK_BYTE]	;@06514
 	mov	byte ptr es:[di], al	;@06517
-@@2:	add	si, 6	;@0651A
+@@2:	add	si, BRK_SIZE	;@0651A
 	loop	@@1	;@0651D
 	pop	ds	;@0651F
 @@3:	ret	;@06520
@@ -594,7 +539,7 @@ REMOVE_BREAKPOINTS:	mov	cx, word ptr [bp+0Ch]	;@064F7
 
 ; STEP_INSTRUCTION: the instruction at the stop point looked at (INT 3, IRET, PUSHF, POPF,
 ; INT) before a single step.
-STEP_INSTRUCTION:	les	di, dword ptr ds:[65Ch]	;@066FA
+STEP_INSTRUCTION:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@066FA
 	mov	al, byte ptr es:[di]	;@066FE
 	cmp	al, 0CCh	;@06701
 	je	@@2	;@06703
@@ -606,86 +551,86 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:[65Ch]	;@066FA
 	je	@@5	;@0670F
 	cmp	al, 0CDh	;@06711
 	je	@@1	;@06713
-	or	word ptr ds:[660h], 100h	;@06715
-	push	word ptr ds:[0AA0h]	;@0671B
-	mov	word ptr ds:[0AA0h], 1	;@0671F
+	or	word ptr ds:DBG_REGS.DR_FLAGS, 100h	;@06715
+	push	word ptr ds:TRAP_MODE	;@0671B
+	mov	word ptr ds:TRAP_MODE, 1	;@0671F
 	push	cs	;@06725
 	call	ENTER_FROM_PACKET	;@06726
 	nop	;@06729
-	pop	word ptr ds:[0AA0h]	;@0672A
-	inc	word ptr ds:[65Ch]	;@0672E
+	pop	word ptr ds:TRAP_MODE	;@0672A
+	inc	word ptr ds:DBG_REGS.DR_IP	;@0672E
 	jmp	@@8	;@06732
 @@1:	jmp	short @@6	;@06735
-@@2:	inc	word ptr ds:[65Ch]	;@06737
+@@2:	inc	word ptr ds:DBG_REGS.DR_IP	;@06737
 	ret	;@0673B
-@@3:	mov	es, word ptr ds:[664h]	;@0673C
-	mov	bx, word ptr ds:[662h]	;@06740
+@@3:	mov	es, word ptr ds:DBG_REGS.DR_SS	;@0673C
+	mov	bx, word ptr ds:DBG_REGS.DR_SP	;@06740
 	mov	ax, word ptr es:[bx]	;@06744
 	mov	cx, word ptr es:[bx+2]	;@06747
 	mov	dx, word ptr es:[bx+4]	;@0674B
-	mov	word ptr ds:[65Ch], ax	;@0674F
-	mov	word ptr ds:[65Eh], cx	;@06752
-	mov	word ptr ds:[660h], dx	;@06756
-	add	word ptr ds:[662h], 6	;@0675A
+	mov	word ptr ds:DBG_REGS.DR_IP, ax	;@0674F
+	mov	word ptr ds:DBG_REGS.DR_CS, cx	;@06752
+	mov	word ptr ds:DBG_REGS.DR_FLAGS, dx	;@06756
+	add	word ptr ds:DBG_REGS.DR_SP, 6	;@0675A
 	jmp	short @@8	;@0675F
-@@4:	sub	word ptr ds:[662h], 2	;@06761
-	mov	bx, word ptr ds:[662h]	;@06766
-	mov	es, word ptr ds:[664h]	;@0676A
-	mov	ax, word ptr ds:[660h]	;@0676E
+@@4:	sub	word ptr ds:DBG_REGS.DR_SP, 2	;@06761
+	mov	bx, word ptr ds:DBG_REGS.DR_SP	;@06766
+	mov	es, word ptr ds:DBG_REGS.DR_SS	;@0676A
+	mov	ax, word ptr ds:DBG_REGS.DR_FLAGS	;@0676E
 	mov	word ptr es:[bx], ax	;@06771
-	inc	word ptr ds:[65Ch]	;@06774
+	inc	word ptr ds:DBG_REGS.DR_IP	;@06774
 	ret	;@06778
-@@5:	mov	bx, word ptr ds:[662h]	;@06779
-	mov	es, word ptr ds:[664h]	;@0677D
+@@5:	mov	bx, word ptr ds:DBG_REGS.DR_SP	;@06779
+	mov	es, word ptr ds:DBG_REGS.DR_SS	;@0677D
 	mov	ax, word ptr es:[bx]	;@06781
 	and	ax, 0FEFFh	;@06784
-	mov	word ptr ds:[660h], ax	;@06787
-	add	word ptr ds:[662h], 2	;@0678A
-	inc	word ptr ds:[65Ch]	;@0678F
+	mov	word ptr ds:DBG_REGS.DR_FLAGS, ax	;@06787
+	add	word ptr ds:DBG_REGS.DR_SP, 2	;@0678A
+	inc	word ptr ds:DBG_REGS.DR_IP	;@0678F
 	ret	;@06793
 @@6:	mov	bl, byte ptr es:[di+1]	;@06794
 	xor	bh, bh	;@06798
 	shl	bx, 1	;@0679A
 	shl	bx, 1	;@0679C
-	add	word ptr ds:[65Ch], 2	;@0679E
-	sub	word ptr ds:[662h], 6	;@067A3
-	mov	di, word ptr ds:[662h]	;@067A8
-	mov	es, word ptr ds:[664h]	;@067AC
-	mov	ax, word ptr ds:[65Ch]	;@067B0
+	add	word ptr ds:DBG_REGS.DR_IP, 2	;@0679E
+	sub	word ptr ds:DBG_REGS.DR_SP, 6	;@067A3
+	mov	di, word ptr ds:DBG_REGS.DR_SP	;@067A8
+	mov	es, word ptr ds:DBG_REGS.DR_SS	;@067AC
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@067B0
 	stosw	;@067B3
-	mov	ax, word ptr ds:[65Eh]	;@067B4
+	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@067B4
 	stosw	;@067B7
-	mov	ax, word ptr ds:[660h]	;@067B8
+	mov	ax, word ptr ds:DBG_REGS.DR_FLAGS	;@067B8
 	stosw	;@067BB
 	push	ds	;@067BC
-	add	bx, 68Ch	;@067BD
-	test	byte ptr ds:[0AA3h], 80h	;@067C1
+	add	bx, offset SAVED_VECTORS	;@067BD
+	test	byte ptr ds:STOP_FLAGS, 80h	;@067C1
 	je	@@7	;@067C6
 	xor	ax, ax	;@067C8
 	mov	ds, ax	;@067CA
-	sub	bx, 68Ch	;@067CC
+	sub	bx, offset SAVED_VECTORS	;@067CC
 @@7:	mov	ax, word ptr [bx]	;@067D0
 	mov	dx, word ptr [bx+2]	;@067D2
 	pop	ds	;@067D5
-	mov	word ptr ds:[65Ch], ax	;@067D6
-	mov	word ptr ds:[65Eh], dx	;@067D9
-@@8:	les	di, dword ptr ds:[65Ch]	;@067DD
-	cmp	word ptr es:[0], 3FCDh	;@067E1
+	mov	word ptr ds:DBG_REGS.DR_IP, ax	;@067D6
+	mov	word ptr ds:DBG_REGS.DR_CS, dx	;@067D9
+@@8:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@067DD
+	cmp	word ptr es:[OVL_STUB_INT], 3FCDh	;@067E1
 	je	@@9	;@067E8
 	mov	ax, es	;@067EA
 	call	CALL_USER_HOOK	;@067EC
-	mov	word ptr ds:[0A9Ah], ax	;@067EF
+	mov	word ptr ds:CUR_SEG, ax	;@067EF
 	ret	;@067F2
-@@9:	test	byte ptr ds:[0AA3h], 80h	;@067F3
+@@9:	test	byte ptr ds:STOP_FLAGS, 80h	;@067F3
 	jne	@@11	;@067F8
 	cmp	word ptr es:[di], 3FCDh	;@067FA
 	je	@@10	;@067FF
 	cmp	byte ptr es:[di], 0EAh	;@06801
 	jne	@@11	;@06805
-	mov	word ptr ds:[0A9Ah], es	;@06807
+	mov	word ptr ds:CUR_SEG, es	;@06807
 	les	ax, dword ptr es:[di+1]	;@0680B
-	mov	word ptr ds:[65Ch], ax	;@0680F
-	mov	word ptr ds:[65Eh], es	;@06812
+	mov	word ptr ds:DBG_REGS.DR_IP, ax	;@0680F
+	mov	word ptr ds:DBG_REGS.DR_CS, es	;@06812
 	ret	;@06816
 @@10:	call	UNHOOK_INT1	;@06817
 	call	@@12	;@0681A
@@ -694,43 +639,43 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:[65Ch]	;@066FA
 	nop	;@06821
 	call	@@13	;@06822
 	call	HOOK_INT1	;@06825
-	cmp	word ptr ds:[0A8Ch], -1	;@06828
+	cmp	word ptr ds:TEMP_BP_BYTE, -1	;@06828
 	je	@@11	;@0682D
-	les	di, dword ptr ds:[0A8Eh]	;@0682F
+	les	di, dword ptr ds:TEMP_BP_ADDR	;@0682F
 	cmp	byte ptr es:[di], 0CCh	;@06833
 	jne	@@11	;@06837
-	mov	al, byte ptr ds:[0A8Ch]	;@06839
+	mov	al, byte ptr ds:TEMP_BP_BYTE	;@06839
 	stosb	;@0683C
 @@11:	ret	;@0683D
 @@12:	mov	ah, 51h	;@0683E
 	int	21h	;@06840
-	mov	word ptr ds:[68Ah], bx	;@06842
+	mov	word ptr ds:OWN_PSP, bx	;@06842
 	mov	es, bx	;@06846
-	mov	ax, word ptr ds:[0ACAh]	;@06848
-	mov	word ptr es:[2Eh], ax	;@0684B
-	mov	ax, word ptr ds:[0ACCh]	;@0684F
-	mov	word ptr es:[30h], ax	;@06852
-	mov	bx, word ptr ds:[688h]	;@06856
+	mov	ax, word ptr ds:PARENT_STACK	;@06848
+	mov	word ptr es:[PSP_STACK], ax	;@0684B
+	mov	ax, word ptr ds:PARENT_STACK+2	;@0684F
+	mov	word ptr es:[PSP_STACK+2], ax	;@06852
+	mov	bx, word ptr ds:DEBUGGEE_PSP	;@06856
 	mov	ah, 50h	;@0685A
 	int	21h	;@0685C
 	cli	;@0685E
 	call	SAVE_VECTOR_TABLE	;@0685F
 	call	SAVE_DEBUG_VECTORS	;@06862
-	mov	word ptr ds:[0AA0h], 3	;@06865
+	mov	word ptr ds:TRAP_MODE, 3	;@06865
 	ret	;@0686B
 @@13:	call	CHECK_DEBUG_VECTORS	;@0686C
 	call	SAVE_VECTOR_TABLE	;@0686F
-	mov	word ptr ds:[0AA0h], 0	;@06872
+	mov	word ptr ds:TRAP_MODE, 0	;@06872
 	sti	;@06878
 	mov	ah, 51h	;@06879
 	int	21h	;@0687B
-	mov	word ptr ds:[688h], bx	;@0687D
-	mov	bx, word ptr ds:[68Ah]	;@06881
+	mov	word ptr ds:DEBUGGEE_PSP, bx	;@0687D
+	mov	bx, word ptr ds:OWN_PSP	;@06881
 	mov	ah, 50h	;@06885
 	int	21h	;@06887
 	ret	;@06889
 
-; SAVE_VECTOR_TABLE: the real-mode interrupt vectors saved.
+; SAVE_VECTOR_TABLE: the real-mode interrupt vectors swapped with SAVED_VECTORS.
 SAVE_VECTOR_TABLE:	mov	dx, ds	;@0688A
 	xor	ax, ax	;@0688C
 	mov	bx, sp	;@0688E
@@ -745,7 +690,7 @@ SAVE_VECTOR_TABLE:	mov	dx, ds	;@0688A
 	rep movsw	;@068A2
 	nop	;@068A4
 	mov	ds, dx	;@068A5
-	mov	si, 68Ch	;@068A7
+	mov	si, offset SAVED_VECTORS	;@068A7
 	mov	es, ax	;@068AA
 	mov	di, ax	;@068AC
 	mov	cx, 200h	;@068AE
@@ -753,7 +698,7 @@ SAVE_VECTOR_TABLE:	mov	dx, ds	;@0688A
 	mov	si, sp	;@068B3
 	push	ss	;@068B5
 	pop	ds	;@068B6
-	mov	di, 68Ch	;@068B7
+	mov	di, offset SAVED_VECTORS	;@068B7
 	mov	es, dx	;@068BA
 	mov	cx, 200h	;@068BC
 	rep movsw	;@068BF
@@ -768,7 +713,7 @@ SAVE_DEBUG_VECTORS:	push	ds	;@068C8
 	mov	ds, ax	;@068CC
 	xor	ax, ax	;@068CE
 	mov	es, ax	;@068D0
-	mov	si, 1Ah	;@068D2
+	mov	si, offset VECTOR_HOOKS	;@068D2
 	mov	cx, 5	;@068D5
 @@1:	lodsw	;@068D8
 	mov	di, ax	;@068D9
@@ -783,20 +728,20 @@ SAVE_DEBUG_VECTORS:	push	ds	;@068C8
 	loop	@@1	;@068EF
 	pop	ds	;@068F1
 	ret	;@068F2
-CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:[688h]	;@068F3
+CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:DEBUGGEE_PSP	;@068F3
 	push	ds	;@068F7
 	db	0BAh	;@068F8
 	dw	S6BE
 	mov	ds, dx	;@068FB
 	xor	ax, ax	;@068FD
 	mov	es, ax	;@068FF
-	mov	si, 1Ah	;@06901
+	mov	si, offset VECTOR_HOOKS	;@06901
 	mov	cx, 5	;@06904
 @@1:	lodsw	;@06907
 	mov	di, ax	;@06908
 	cmp	dx, word ptr es:[di+2]	;@0690A
 	jne	@@3	;@0690E
-	mov	ax, word ptr [si+4]	;@06910
+	mov	ax, word ptr [si+VH_HANDLER-VH_OLD]	;@06910
 	cmp	ax, word ptr es:[di]	;@06913
 	jne	@@3	;@06916
 @@2:	movsw	;@06918
@@ -814,138 +759,140 @@ CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:[688h]	;@068F3
 	pop	ds	;@0692D
 	ret	;@0692E
 
-; ENTER_FROM_PACKET, SAVE_TO_PACKET: the registers loaded from the packet at 64Eh, and saved
+; ENTER_FROM_PACKET, SAVE_TO_PACKET: the registers loaded from DBG_REGS, and saved
 ; into it.
 ENTER_FROM_PACKET:	cli	;@0692F
-	mov	word ptr ds:[0D58h], sp	;@06930
-	mov	word ptr ds:[0D5Ah], ss	;@06934
-	mov	word ptr ds:[0D5Ch], bp	;@06938
-	mov	bx, 64Ah	;@0693C
-	mov	ax, word ptr [bx]	;@0693F
-	mov	cx, word ptr [bx+4]	;@06941
-	mov	dx, word ptr [bx+6]	;@06944
-	mov	si, word ptr [bx+0Ah]	;@06947
-	mov	di, word ptr [bx+0Ch]	;@0694A
-	mov	bp, word ptr [bx+8]	;@0694D
-	mov	es, word ptr [bx+10h]	;@06950
-	mov	ss, word ptr [bx+1Ah]	;@06953
-	mov	sp, word ptr [bx+18h]	;@06956
-	push	word ptr [bx+16h]	;@06959
-	push	word ptr [bx+14h]	;@0695C
-	push	word ptr [bx+12h]	;@0695F
-	mov	bx, word ptr [bx+2]	;@06962
-	mov	ds, word ptr ds:[658h]	;@06965
+	mov	word ptr ds:ENTRY_SP, sp	;@06930
+	mov	word ptr ds:ENTRY_SS, ss	;@06934
+	mov	word ptr ds:ENTRY_BP, bp	;@06938
+	mov	bx, offset DBG_REGS	;@0693C
+	mov	ax, word ptr [bx].DR_AX	;@0693F
+	mov	cx, word ptr [bx].DR_CX	;@06941
+	mov	dx, word ptr [bx].DR_DX	;@06944
+	mov	si, word ptr [bx].DR_SI	;@06947
+	mov	di, word ptr [bx].DR_DI	;@0694A
+	mov	bp, word ptr [bx].DR_BP	;@0694D
+	mov	es, word ptr [bx].DR_ES	;@06950
+	mov	ss, word ptr [bx].DR_SS	;@06953
+	mov	sp, word ptr [bx].DR_SP	;@06956
+	push	word ptr [bx].DR_FLAGS	;@06959
+	push	word ptr [bx].DR_CS	;@0695C
+	push	word ptr [bx].DR_IP	;@0695F
+	mov	bx, word ptr [bx].DR_BX	;@06962
+	mov	ds, word ptr ds:DBG_REGS.DR_DS	;@06965
 	iret	;@06969
-SAVE_TO_PACKET:	mov	bx, 64Ah	;@0696A
-	mov	word ptr [bx], ax	;@0696D
-	pop	word ptr [bx+2]	;@0696F
-	mov	word ptr [bx+4], cx	;@06972
-	mov	word ptr [bx+6], dx	;@06975
-	mov	word ptr [bx+0Ah], si	;@06978
-	mov	word ptr [bx+0Ch], di	;@0697B
-	mov	word ptr [bx+8], bp	;@0697E
-	pop	word ptr [bx+0Eh]	;@06981
-	mov	word ptr [bx+10h], es	;@06984
-	pop	word ptr [bx+12h]	;@06987
-	pop	word ptr [bx+14h]	;@0698A
-	pop	word ptr [bx+16h]	;@0698D
-	mov	word ptr [bx+1Ah], ss	;@06990
-	mov	word ptr [bx+18h], sp	;@06993
+SAVE_TO_PACKET:	mov	bx, offset DBG_REGS	;@0696A
+	mov	word ptr [bx].DR_AX, ax	;@0696D
+	pop	word ptr [bx].DR_BX	;@0696F
+	mov	word ptr [bx].DR_CX, cx	;@06972
+	mov	word ptr [bx].DR_DX, dx	;@06975
+	mov	word ptr [bx].DR_SI, si	;@06978
+	mov	word ptr [bx].DR_DI, di	;@0697B
+	mov	word ptr [bx].DR_BP, bp	;@0697E
+	pop	word ptr [bx].DR_DS	;@06981
+	mov	word ptr [bx].DR_ES, es	;@06984
+	pop	word ptr [bx].DR_IP	;@06987
+	pop	word ptr [bx].DR_CS	;@0698A
+	pop	word ptr [bx].DR_FLAGS	;@0698D
+	mov	word ptr [bx].DR_SS, ss	;@06990
+	mov	word ptr [bx].DR_SP, sp	;@06993
 	cli	;@06996
-	mov	ss, word ptr ds:[0AC6h]	;@06997
-	mov	sp, word ptr ds:[0AC4h]	;@0699B
+	mov	ss, word ptr ds:DBG_SS	;@06997
+	mov	sp, word ptr ds:DBG_SP	;@0699B
 	sti	;@0699F
-	mov	bp, word ptr ds:[0AC2h]	;@069A0
-	test	byte ptr ds:[0AA3h], 80h	;@069A4
+	mov	bp, word ptr ds:DBG_BP	;@069A0
+	test	byte ptr ds:STOP_FLAGS, 80h	;@069A4
 	jne	@@5	;@069A9
-	mov	byte ptr ds:[0AA3h], 82h	;@069AB
+	mov	byte ptr ds:STOP_FLAGS, 82h	;@069AB
 	sti	;@069B0
 	call	REMOVE_BREAKPOINTS	;@069B1
 	call	CLEAR_BREAKPOINTS	;@069B4
-	mov	word ptr ds:[0AA4h], 1	;@069B7
-	mov	word ptr ds:[0AA6h], 0	;@069BD
-@@1:	mov	ax, word ptr ds:[65Eh]	;@069C3
+	mov	word ptr ds:RUN_RESULT, 1	;@069B7
+	mov	word ptr ds:RUN_RESULT+2, 0	;@069BD
+@@1:	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@069C3
 	call	CALL_USER_HOOK	;@069C6
-	mov	word ptr ds:[0AC8h], ax	;@069C9
+	mov	word ptr ds:STOP_SEG, ax	;@069C9
 	call	REQUEST_WRITE	;@069CC
 	or	ax, ax	;@069CF
 	jne	@@3	;@069D1
-	mov	ax, word ptr ds:[65Eh]	;@069D3
+	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@069D3
 @@2:	push	ax	;@069D6
 	call	@@8	;@069D7
 	pop	ax	;@069DA
 	jne	@@5	;@069DB
-	cmp	ax, word ptr ds:[65Eh]	;@069DD
+	cmp	ax, word ptr ds:DBG_REGS.DR_CS	;@069DD
 	je	@@2	;@069E1
 	jmp	@@1	;@069E3
-@@3:	push	word ptr ds:[0AC8h]	;@069E5
-	push	word ptr ds:[65Ch]	;@069E9
+@@3:	push	word ptr ds:STOP_SEG	;@069E5
+	push	word ptr ds:DBG_REGS.DR_IP	;@069E9
 	push	ds	;@069ED
-	mov	ax, 0ABCh	;@069EE
+	mov	ax, offset ASKED_RANGE	;@069EE
 	push	ax	;@069F1
 	push	ds	;@069F2
-	mov	ax, 0AC0h	;@069F3
+	mov	ax, offset ASKED_RANGE_LEN	;@069F3
 	push	ax	;@069F6
 	call	REQUEST_READ	;@069F7
 	mov	bx, ax	;@069FA
 	or	bx, dx	;@069FC
 	jne	@@6	;@069FE
-@@4:	mov	ax, word ptr ds:[65Eh]	;@06A00
+@@4:	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@06A00
 	push	ax	;@06A03
 	call	@@8	;@06A04
 	pop	ax	;@06A07
 	jne	@@5	;@06A08
-	cmp	ax, word ptr ds:[65Eh]	;@06A0A
+	cmp	ax, word ptr ds:DBG_REGS.DR_CS	;@06A0A
 	je	@@3	;@06A0E
 	jmp	@@1	;@06A10
-@@5:	neg	word ptr ds:[0AA6h]	;@06A12
-	mov	byte ptr ds:[0AA3h], 0	;@06A16
+@@5:	neg	word ptr ds:RUN_RESULT+2	;@06A12
+	mov	byte ptr ds:STOP_FLAGS, 0	;@06A16
 	jmp	short @@7	;@06A1B
-@@6:	mov	word ptr ds:[0AA4h], ax	;@06A1D
-	mov	word ptr ds:[0AA6h], dx	;@06A20
-	mov	ax, word ptr ds:[0ABCh]	;@06A24
-	cmp	ax, word ptr ds:[65Ch]	;@06A27
+@@6:	mov	word ptr ds:RUN_RESULT, ax	;@06A1D
+	mov	word ptr ds:RUN_RESULT+2, dx	;@06A20
+	mov	ax, word ptr ds:ASKED_RANGE	;@06A24
+	cmp	ax, word ptr ds:DBG_REGS.DR_IP	;@06A27
 	jne	@@4	;@06A2B
-	mov	ax, word ptr ds:[0ABEh]	;@06A2D
-	cmp	ax, word ptr ds:[65Eh]	;@06A30
+	mov	ax, word ptr ds:ASKED_RANGE+2	;@06A2D
+	cmp	ax, word ptr ds:DBG_REGS.DR_CS	;@06A30
 	jne	@@4	;@06A34
 @@7:	mov	ah, 51h	;@06A36
 	int	21h	;@06A38
-	mov	word ptr ds:[688h], bx	;@06A3A
-	mov	bx, word ptr ds:[68Ah]	;@06A3E
+	mov	word ptr ds:DEBUGGEE_PSP, bx	;@06A3A
+	mov	bx, word ptr ds:OWN_PSP	;@06A3E
 	mov	ah, 50h	;@06A42
 	int	21h	;@06A44
 	call	CHECK_DEBUG_VECTORS	;@06A46
 	call	SAVE_VECTOR_TABLE	;@06A49
 	sti	;@06A4C
-	neg	word ptr ds:[0AA4h]	;@06A4D
+	neg	word ptr ds:RUN_RESULT	;@06A4D
 	jmp	GET_RESULT	;@06A51
-@@8:	mov	di, word ptr ds:[65Ch]	;@06A54
-	mov	es, word ptr ds:[65Eh]	;@06A58
+@@8:	mov	di, word ptr ds:DBG_REGS.DR_IP	;@06A54
+	mov	es, word ptr ds:DBG_REGS.DR_CS	;@06A58
 	cmp	word ptr es:[di], 21CDh	;@06A5C
 	je	@@11	;@06A61
 	cmp	word ptr es:[di], 13CDh	;@06A63
 	je	@@11	;@06A68
 	cmp	word ptr es:[di], 10CDh	;@06A6A
 	je	@@11	;@06A6F
-	push	word ptr ds:[0AA0h]	;@06A71
-	mov	word ptr ds:[0AA0h], 1	;@06A75
+	push	word ptr ds:TRAP_MODE	;@06A71
+	mov	word ptr ds:TRAP_MODE, 1	;@06A75
 	call	STEP_INSTRUCTION	;@06A7B
-	pop	word ptr ds:[0AA0h]	;@06A7E
-	cmp	word ptr ds:[65Ch], 1FBh	;@06A82
+	pop	word ptr ds:TRAP_MODE	;@06A7E
+; (stepped into INT9_HOOK? It is in S686, but CS is compared with this segment, so this
+; cannot match INT9_HOOK)
+	cmp	word ptr ds:DBG_REGS.DR_IP, offset INT9_HOOK	;@06A82
 	je	@@10	;@06A88
-@@9:	test	byte ptr ds:[0AA3h], 1	;@06A8A
+@@9:	test	byte ptr ds:STOP_FLAGS, 1	;@06A8A
 	ret	;@06A8F
 @@10:	mov	bx, cs	;@06A90
-	cmp	bx, word ptr ds:[65Eh]	;@06A92
+	cmp	bx, word ptr ds:DBG_REGS.DR_CS	;@06A92
 	jne	@@9	;@06A96
-	push	word ptr ds:[0AA0h]	;@06A98
-	mov	word ptr ds:[0AA0h], 1	;@06A9C
+	push	word ptr ds:TRAP_MODE	;@06A98
+	mov	word ptr ds:TRAP_MODE, 1	;@06A9C
 	push	cs	;@06AA2
 	call	ENTER_FROM_PACKET	;@06AA3
-	pop	word ptr ds:[0AA0h]	;@06AA6
+	pop	word ptr ds:TRAP_MODE	;@06AA6
 	jmp	@@9	;@06AAA
-@@11:	mov	word ptr ds:[0A9Eh], 1	;@06AAC
+@@11:	mov	word ptr ds:BIOS_DEPTH, 1	;@06AAC
 	inc	di	;@06AB2
 	inc	di	;@06AB3
 	mov	al, byte ptr es:[di]	;@06AB4
@@ -953,28 +900,28 @@ SAVE_TO_PACKET:	mov	bx, 64Ah	;@0696A
 	push	ax	;@06ABB
 @@12:	push	es	;@06ABC
 	push	di	;@06ABD
-	push	word ptr ds:[0AA0h]	;@06ABE
-	mov	word ptr ds:[0AA0h], 3	;@06AC2
+	push	word ptr ds:TRAP_MODE	;@06ABE
+	mov	word ptr ds:TRAP_MODE, 3	;@06AC2
 	push	cs	;@06AC8
 	call	ENTER_FROM_PACKET	;@06AC9
-	pop	word ptr ds:[0AA0h]	;@06ACC
+	pop	word ptr ds:TRAP_MODE	;@06ACC
 	pop	di	;@06AD0
 	pop	es	;@06AD1
 	mov	dx, es	;@06AD2
-	cmp	dx, word ptr ds:[65Eh]	;@06AD4
+	cmp	dx, word ptr ds:DBG_REGS.DR_CS	;@06AD4
 	jne	@@12	;@06AD8
-	cmp	di, word ptr ds:[65Ch]	;@06ADA
+	cmp	di, word ptr ds:DBG_REGS.DR_IP	;@06ADA
 	jne	@@12	;@06ADE
 	pop	ax	;@06AE0
 	mov	byte ptr es:[di], al	;@06AE1
-	mov	word ptr ds:[0A9Eh], 0	;@06AE4
-	test	byte ptr ds:[0AA3h], 1	;@06AEA
+	mov	word ptr ds:BIOS_DEPTH, 0	;@06AE4
+	test	byte ptr ds:STOP_FLAGS, 1	;@06AEA
 	ret	;@06AEF
 
 ; HOOK_INT1, UNHOOK_INT1: the single-step vector taken over, and given back.
-HOOK_INT1:	mov	si, 4	;@06AF0
-	mov	di, 1Ch	;@06AF3
-	mov	ax, 197h	;@06AF6
+HOOK_INT1:	mov	si, IVT_INT1	;@06AF0
+	mov	di, offset VECTOR_HOOKS+VH_OLD	;@06AF3
+	mov	ax, offset INT1_HOOK	;@06AF6
 	push	ds	;@06AF9
 	xor	bx, bx	;@06AFA
 	mov	ds, bx	;@06AFC
@@ -994,9 +941,9 @@ HOOK_INT1:	mov	si, 4	;@06AF0
 	push	ds	;@06B12
 	pop	es	;@06B13
 	ret	;@06B14
-UNHOOK_INT1:	mov	di, 4	;@06B15
-	mov	si, 1Ch	;@06B18
-	mov	ax, 197h	;@06B1B
+UNHOOK_INT1:	mov	di, IVT_INT1	;@06B15
+	mov	si, offset VECTOR_HOOKS+VH_OLD	;@06B18
+	mov	ax, offset INT1_HOOK	;@06B1B
 	push	ds	;@06B1E
 	xor	bx, bx	;@06B1F
 	mov	es, bx	;@06B21
@@ -1013,29 +960,30 @@ UNHOOK_INT1:	mov	di, 4	;@06B15
 	pop	es	;@06B33
 	ret	;@06B34
 
-; REQUEST_READ, REQUEST_WRITE: kernel memory requests 1 and 3 through the block at 400h.
+; REQUEST_READ, REQUEST_WRITE: requests 1 and 3 made of the task in KREQ_PACKET (KERNEL_REQUEST);
+; request 1 answers with a code range (ASKED_RANGE).
 REQUEST_READ:	push	bp	;@06B35
 	mov	bp, sp	;@06B36
 	push	ds	;@06B38
 	pop	es	;@06B39
-	mov	di, 400h	;@06B3A
+	mov	di, offset KREQ_PACKET	;@06B3A
 	mov	ax, word ptr [bp+0Ch]	;@06B3D
-	mov	word ptr [di], ax	;@06B40
+	mov	word ptr [di].RP_AX, ax	;@06B40
 	mov	ax, word ptr [bp+0Eh]	;@06B42
 	call	CALL_USER_HOOK	;@06B45
-	mov	word ptr [di+0Ch], ax	;@06B48
-	mov	word ptr [di+4], 1	;@06B4B
+	mov	word ptr [di].RP_DX, ax	;@06B48
+	mov	word ptr [di].RP_BX, 1	;@06B4B
 	call	far ptr KERNEL_REQUEST	;@06B50
 	les	bx, dword ptr [bp+4]	;@06B55
-	mov	ax, word ptr [di+8]	;@06B58
+	mov	ax, word ptr [di].RP_CX	;@06B58
 	mov	word ptr es:[bx], ax	;@06B5B
 	les	bx, dword ptr [bp+8]	;@06B5E
-	mov	ax, word ptr [di+18h]	;@06B61
+	mov	ax, word ptr [di].RP_SI	;@06B61
 	mov	word ptr es:[bx+2], ax	;@06B64
-	mov	ax, word ptr [di+1Ch]	;@06B68
+	mov	ax, word ptr [di].RP_DI	;@06B68
 	mov	word ptr es:[bx], ax	;@06B6B
-	mov	ax, word ptr [di]	;@06B6E
-	mov	dx, word ptr [di+0Ch]	;@06B70
+	mov	ax, word ptr [di].RP_AX	;@06B6E
+	mov	dx, word ptr [di].RP_DX	;@06B70
 	pop	bp	;@06B73
 	ret	0Ch	;@06B74
 	db	1Eh, 7, 0BFh, 0, 4, 0C7h, 45h, 4, 2, 0, 9Ah	;@06B77
@@ -1043,23 +991,24 @@ REQUEST_READ:	push	bp	;@06B35
 	db	0C3h
 REQUEST_WRITE:	push	ds	;@06B87
 	pop	es	;@06B88
-	mov	di, 400h	;@06B89
-	mov	word ptr [di+4], 3	;@06B8C
-	mov	word ptr [di], ax	;@06B91
+	mov	di, offset KREQ_PACKET	;@06B89
+	mov	word ptr [di].RP_BX, 3	;@06B8C
+	mov	word ptr [di].RP_AX, ax	;@06B91
 	call	far ptr KERNEL_REQUEST	;@06B93
-	mov	ax, word ptr [di]	;@06B98
+	mov	ax, word ptr [di].RP_AX	;@06B98
 	ret	;@06B9A
 	db	1Eh, 7, 0BFh, 0, 4, 0C7h, 45h, 4, 4, 0, 89h, 5, 89h, 55h, 0Ch, 9Ah	;@06B9B
 	dd	KERNEL_REQUEST
 	db	8Bh, 5, 0C3h
 
-; CALL_USER_HOOK: the debugger's address hook (0AE4h) called when one is set.
-CALL_USER_HOOK:	cmp	byte ptr ds:[0ADFh], 0	;@06BB2
+; CALL_USER_HOOK: the segment hook (SEG_HOOK) called when one is set: AX = a segment, answered
+; with the segment to use (0: AX as it was).
+CALL_USER_HOOK:	cmp	byte ptr ds:SEG_HOOK_ON, 0	;@06BB2
 	je	@@1	;@06BB7
 	push	si	;@06BB9
 	push	di	;@06BBA
 	push	ax	;@06BBB
-	call	dword ptr ds:[0AE0h]	;@06BBC
+	call	dword ptr ds:SEG_HOOK	;@06BBC
 	pop	bx	;@06BC0
 	pop	di	;@06BC1
 	pop	si	;@06BC2
@@ -1068,68 +1017,88 @@ CALL_USER_HOOK:	cmp	byte ptr ds:[0ADFh], 0	;@06BB2
 	xchg	ax, bx	;@06BC7
 @@1:	ret	;@06BC8
 
-; REQUEST_REGISTERS: the registers sent with kernel request 5.
-REQUEST_REGISTERS:	mov	si, 0Eh	;@06BC9
+; REQUEST_REGISTERS: the request being served (SRV_PACKET) passed to the task as request 5.
+REQUEST_REGISTERS:	mov	si, offset SRV_PACKET	;@06BC9
 	push	ds	;@06BCC
 	pop	es	;@06BCD
-	mov	di, 400h	;@06BCE
-	mov	cx, 19h	;@06BD1
+	mov	di, offset KREQ_PACKET	;@06BCE
+	mov	cx, (size REQ_PACKET)/2	;@06BD1
 	rep movsw	;@06BD4
 	push	ds	;@06BD6
 	pop	es	;@06BD7
-	mov	di, 400h	;@06BD8
-	mov	word ptr [di+4], 5	;@06BDB
+	mov	di, offset KREQ_PACKET	;@06BD8
+	mov	word ptr [di].RP_BX, 5	;@06BDB
 	call	far ptr KERNEL_REQUEST	;@06BE0
 	retf	;@06BE5
 S5AD	ends
 
 S6BE	segment byte public 'CODE'
 	assume	cs:S6BE
+; S686's data: the server data's segment for the handlers here (they load DS from it), a
+; version stamp, and the vectors the debugger hooks while the program runs.
 S6BE_START	dw	S32C	;@06BE6
-	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 0, 1, 0, 2, 44h, 45h, 42h, 55h, 47h, 0
-	db	5, 0, 4, 0, 0, 0, 0, 0, 97h, 1, 0Ch, 0, 0, 0, 0, 0
-	db	0A6h, 1, 24h, 0, 0, 0, 0, 0, 0FBh, 1, 40h, 0, 0, 0, 0, 0
-	db	0B6h, 2, 4Ch, 0, 0, 0, 0, 0, 0A3h, 2, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 26h, 81h, 3Eh, 0, 0, 0CDh, 3Fh, 75h, 0Dh, 26h, 83h, 3Eh, 10h
-	db	0, 0, 74h, 7, 26h, 8Eh, 6, 10h, 0, 0F8h, 0CBh, 0F9h, 0CBh
+DEBUG_STAMP	db	'$*$*$*', 0, 1, 0, 2, 'DEBUG', 0
+VECTOR_HOOK_COUNT	dw	5
+VECTOR_HOOKS	dw	IVT_INT1, 0, 0, offset INT1_HOOK	; VH_VECTOR, VH_OLD, VH_HANDLER
+	dw	3*4, 0, 0, offset INT3_HOOK
+	dw	9*4, 0, 0, offset INT9_HOOK
+	dw	10h*4, 0, 0, offset INT10_HOOK
+	dw	13h*4, 0, 0, offset INT13_HOOK
+OLD_INT1B	dd	0	; INT 1Bh's vector, which INT1B_HOOK jumps on to (but see DEBUG_ATTACH)
+OLD_INT21	dd	0	; INT 21h's vector, which INT21_HOOK calls
+BREAK_PENDING	db	0	; set by INT1B_HOOK: INT9_HOOK then takes the key out
 
-; DEBUG_ATTACH: the debugger attached to the loaded program.
+; FOLLOW_ALIAS_FAR: FOLLOW_ALIAS as a far routine, for the handlers here.
+FOLLOW_ALIAS_FAR:	cmp	word ptr es:[OVL_STUB_INT], 3FCDh
+	jne	@@1
+	cmp	word ptr es:[OVL_STUB_BUFSEG], 0
+	je	@@2
+	mov	es, word ptr es:[OVL_STUB_BUFSEG]
+@@1:	clc
+	retf
+@@2:	stc
+	retf
+
+; DEBUG_ATTACH: the debugger attached to the loaded program: its PSP (its DS after the load),
+; its parent's saved stack, the vectors swapped in, INT 21h hooked in SAVED_VECTORS. The
+; argument loaded into AX is not used. INT 1Bh's vector goes into OLD_INT1B with its words
+; swapped, so INT1B_HOOK's jump on to it (when STOP_FLAGS has 80h or 2) would go astray.
 DEBUG_ATTACH:	push	bp	;@06C45
 	mov	bp, sp	;@06C46
 	push	si	;@06C48
 	push	di	;@06C49
 	push	ds	;@06C4A
-	mov	ds, word ptr ds:[0A9Ch]	;@06C4B
+	mov	ds, word ptr ds:DATA_SEG	;@06C4B
 	mov	ax, word ptr [bp+6]	;@06C4F
-	mov	ax, word ptr ds:[658h]	;@06C52
-	mov	word ptr ds:[688h], ax	;@06C55
-	or	word ptr ds:[660h], 200h	;@06C58
+	mov	ax, word ptr ds:DBG_REGS.DR_DS	;@06C52
+	mov	word ptr ds:DEBUGGEE_PSP, ax	;@06C55
+	or	word ptr ds:DBG_REGS.DR_FLAGS, 200h	;@06C58
 	mov	es, ax	;@06C5E
-	mov	es, word ptr es:[16h]	;@06C60
-	les	si, dword ptr es:[2Eh]	;@06C65
-	mov	word ptr ds:[0ACAh], si	;@06C6A
-	mov	word ptr ds:[0ACCh], es	;@06C6E
-	mov	word ptr ds:[0AC8h], 0FFFFh	;@06C72
-	mov	word ptr ds:[0A92h], 0	;@06C78
-	mov	es, word ptr ds:[0A9Ch]	;@06C7E
+	mov	es, word ptr es:[PSP_PARENT]	;@06C60
+	les	si, dword ptr es:[PSP_STACK]	;@06C65
+	mov	word ptr ds:PARENT_STACK, si	;@06C6A
+	mov	word ptr ds:PARENT_STACK+2, es	;@06C6E
+	mov	word ptr ds:STOP_SEG, 0FFFFh	;@06C72
+	mov	word ptr ds:TEMP_BP_ON, 0	;@06C78
+	mov	es, word ptr ds:DATA_SEG	;@06C7E
 	xor	ax, ax	;@06C82
 	mov	ds, ax	;@06C84
 	xor	si, si	;@06C86
-	mov	di, 68Ch	;@06C88
+	mov	di, offset SAVED_VECTORS	;@06C88
 	mov	cx, 200h	;@06C8B
 	rep movsw	;@06C8E
-	push	word ptr ds:[6Eh]	;@06C90
-	push	word ptr ds:[6Ch]	;@06C94
+	push	word ptr ds:[IVT_INT1B+2]	;@06C90
+	push	word ptr ds:[IVT_INT1B]	;@06C94
 	mov	ax, S6BE	;@06C98
 	mov	ds, ax	;@06C9B
-	pop	word ptr ds:[44h]	;@06C9D
-	pop	word ptr ds:[42h]	;@06CA1
-	mov	di, 710h	;@06CA5
+	pop	word ptr ds:OLD_INT1B+2	; the offset: OLD_INT1B gets its words the wrong way round	;@06C9D
+	pop	word ptr ds:OLD_INT1B	;@06CA1
+	mov	di, offset SAVED_VECTORS+21h*4	;@06CA5
 	mov	ax, word ptr es:[di]	;@06CA8
-	mov	word ptr ds:[46h], ax	;@06CAB
+	mov	word ptr ds:OLD_INT21, ax	;@06CAB
 	mov	ax, word ptr es:[di+2]	;@06CAE
-	mov	word ptr ds:[48h], ax	;@06CB2
-	mov	ax, 2C9h	;@06CB5
+	mov	word ptr ds:OLD_INT21+2, ax	;@06CB2
+	mov	ax, offset INT21_HOOK	;@06CB5
 	stosw	;@06CB8
 	mov	ax, S6BE	;@06CB9
 	stosw	;@06CBC
@@ -1149,27 +1118,40 @@ DEBUG_ATTACH:	push	bp	;@06C45
 	db	0CCh, 75h, 4, 8Ah, 44h, 4, 0AAh, 83h, 0C6h, 6, 0E2h, 0D9h, 1Fh, 5Bh, 83h, 3Eh
 	db	92h, 0Ah, 0, 74h, 18h, 83h, 0FBh, 0FFh, 74h, 13h, 8Bh, 0FBh, 26h, 8Ah, 1Dh, 32h
 	db	0FFh, 26h, 0C6h, 5, 0CCh, 89h, 3Eh, 8Eh, 0Ah, 8Ch, 6, 90h, 0Ah, 89h, 1Eh, 8Ch
-	db	0Ah, 1Fh, 0CBh, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 83h, 3Eh, 0A0h, 0Ah, 1, 74h, 11h
-	db	1Fh, 0CFh, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 83h, 3Eh, 0A0h, 0Ah, 3, 74h, 2, 1Fh
+	db	0Ah, 1Fh, 0CBh
+INT1_HOOK:	; INT 1: a step ends (TRAP_MODE 1)
+	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 83h, 3Eh, 0A0h, 0Ah, 1, 74h, 11h
+	db	1Fh, 0CFh
+INT3_HOOK:	; INT 3: a breakpoint (TRAP_MODE 3)
+	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 83h, 3Eh, 0A0h, 0Ah, 3, 74h, 2, 1Fh
 	db	0CFh, 53h, 0BBh, 4Ah, 6, 89h, 7, 8Fh, 47h, 2, 89h, 4Fh, 4, 89h, 57h, 6
 	db	89h, 77h, 0Ah, 89h, 7Fh, 0Ch, 89h, 6Fh, 8, 8Fh, 47h, 0Eh, 8Ch, 47h, 10h, 8Fh
 	db	47h, 12h, 8Fh, 47h, 14h, 8Fh, 47h, 16h, 8Ch, 57h, 1Ah, 89h, 67h, 18h, 0FAh, 8Eh
 	db	16h, 5Ah, 0Dh, 8Bh, 26h, 58h, 0Dh, 0FBh, 8Bh, 2Eh, 5Ch, 0Dh, 81h, 67h, 16h, 0FFh
-	db	0FEh, 0FFh, 0Eh, 5Ch, 6, 0FCh, 0CBh, 1Eh, 57h, 33h, 0FFh, 8Eh, 0DFh, 0BFh, 6Ch, 0
+	db	0FEh, 0FFh, 0Eh, 5Ch, 6, 0FCh, 0CBh
+INT9_HOOK:	; INT 9: the old handler run with INT1B_HOOK in place
+	db	1Eh, 57h, 33h, 0FFh, 8Eh, 0DFh, 0BFh, 6Ch, 0
 	db	0FFh, 35h, 0FFh, 75h, 2, 0FAh, 0C7h, 5, 49h, 2, 8Ch, 4Dh, 2, 9Ch, 2Eh, 0FFh
 	db	1Eh, 2Ch, 0, 0FAh, 8Fh, 45h, 2, 8Fh, 5, 2Eh, 80h, 3Eh, 4Ah, 0, 0, 74h
 	db	15h, 80h, 26h, 71h, 4, 7Fh, 2Eh, 0C6h, 6, 4Ah, 0, 0, 50h, 53h, 56h, 32h
 	db	0E4h, 0CDh, 16h, 5Eh, 5Bh, 58h, 5Fh, 2Eh, 8Eh, 1Eh, 6, 0, 0F6h, 6, 0A3h, 0Ah
-	db	1, 75h, 33h, 1Fh, 0CFh, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 0Eh, 0A3h, 0Ah, 1
+	db	1, 75h, 33h, 1Fh, 0CFh
+INT1B_HOOK:	; INT 1Bh while INT9_HOOK runs: Ctrl-Break
+	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 0Eh, 0A3h, 0Ah, 1
 	db	0F6h, 6, 0A3h, 0Ah, 82h, 75h, 14h, 2Eh, 0C6h, 6, 4Ah, 0, 1, 0C7h, 6, 0A4h
 	db	0Ah, 1, 0, 0C7h, 6, 0A6h, 0Ah, 0, 0, 1Fh, 0CFh, 80h, 0Eh, 0A3h, 0Ah, 80h
 	db	1Fh, 2Eh, 0FFh, 2Eh, 42h, 0, 80h, 0Eh, 0A3h, 0Ah, 2, 83h, 3Eh, 9Eh, 0Ah, 0
 	db	75h, 0C1h, 53h, 0F6h, 6, 0A3h, 0Ah, 80h, 75h, 10h, 83h, 3Eh, 6Ah, 6, 0, 75h
 	db	9, 0C6h, 6, 0A3h, 0Ah, 82h, 5Bh, 90h, 0EBh, 0A9h, 0EAh
 	dd	SAVE_TO_PACKET
+INT13_HOOK:	; INT 13h: counted in BIOS_DEPTH
 	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 9Eh, 0Ah, 1Fh, 9Ch, 2Eh, 0FFh, 1Eh, 3Ch
-	db	0, 0EBh, 38h, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 9Eh, 0Ah, 1Fh, 9Ch, 2Eh
-	db	0FFh, 1Eh, 34h, 0, 0EBh, 25h, 1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 3Eh, 0A2h, 0Ah
+	db	0, 0EBh, 38h
+INT10_HOOK:	; INT 10h: counted in BIOS_DEPTH
+	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 9Eh, 0Ah, 1Fh, 9Ch, 2Eh
+	db	0FFh, 1Eh, 34h, 0, 0EBh, 25h
+INT21_HOOK:	; INT 21h: counted, EXEC noted in IN_EXEC
+	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 3Eh, 0A2h, 0Ah
 	db	0, 75h, 3Bh, 0FFh, 6, 9Eh, 0Ah, 80h, 0FCh, 4Bh, 74h, 38h, 1Fh, 55h, 8Bh, 0ECh
 	db	0FFh, 76h, 6, 9Dh, 5Dh, 9Ch, 2Eh, 0FFh, 1Eh, 46h, 0, 55h, 8Bh, 0ECh, 50h, 9Ch
 	db	58h, 81h, 66h, 6, 0, 2, 9, 46h, 6, 58h, 5Dh, 1Eh, 2Eh, 8Eh, 1Eh, 6
@@ -1181,7 +1163,10 @@ S6BE	ends
 
 S736	segment para public 'CODE'
 	assume	cs:S736
-S736a_START	db	0, 10h, 1, 10h, 0, 0	;@07360
+; SERVER_TABLE: the server functions: the first and last function number and the far
+; routine for them (SE_FIRST, SE_LAST, SE_ROUTINE in M2); M3 adds the second entry. _FILL_KERNEL_PARAMS searches it.
+SERVER_TABLE	dw	1000h, 1001h	; DEBUG_DISPATCH	;@07360
+	dw	offset DEBUG_DISPATCH
 	dw	S5AD
 S736	ends
 	end

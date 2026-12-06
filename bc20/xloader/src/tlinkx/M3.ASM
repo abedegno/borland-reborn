@@ -2,6 +2,7 @@
 	locals
 	public	S434_START
 	extrn	S2F4_START:byte
+	extrn	SERVER_FUNCTIONS:word
 	extrn	_KERNEL_CALL_14:far
 	extrn	SEND_REG_PACKET:far
 	extrn	RETURN_TO_DEBUGGER:far
@@ -11,17 +12,25 @@
 
 S434	segment para public 'CODE'
 	assume	cs:S434
+; S434_START: 100h bytes (a PSP's size) that DOS_ALLOC_HOOK (M3B) hands out for the first
+; allocation of 10h paragraphs; the server functions below make it the current PSP.
 S434_START	db	100h dup (0)	;@04340
 S434	ends
 
 S444	segment para public 'CODE'
 	assume	cs:S444
+; 20h bytes whose segment server function 1100h gives the task (in DX)
 	db	20h dup (0)	;@04440
 S444	ends
 
 S400	segment byte public 'CODE'
 	assume	cs:S400
-	db	0D1h, 0E3h, 0FFh, 97h, 82h, 0Dh, 0CBh, 0BEh, 12h, 0, 1Eh, 0B8h, 18h, 0Fh, 50h, 0B8h	;@04008
+; SERVER_DISPATCH: server functions 1100h..1106h (BX = the function less 1100h), through
+; SERVER_FUNCTIONS; the functions are still bytes.
+SERVER_DISPATCH:	shl	bx, 1	;@04008
+	call	word ptr ds:SERVER_FUNCTIONS[bx]	;@0400A
+	retf	;@0400E
+	db	0BEh, 12h, 0, 1Eh, 0B8h, 18h, 0Fh, 50h, 0B8h	;@0400F
 	db	8, 0, 50h, 33h, 0C0h, 50h, 0FFh, 74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 0Ah, 0
 	db	9Ah
 	dd	_KERNEL_CALL_14
@@ -102,7 +111,8 @@ S400	ends
 
 S6FE	segment byte public 'CODE'
 	assume	cs:S6FE
-	db	0, 11h, 6, 11h, 8, 0	;@06FE8
+; the second entry of SERVER_TABLE (M2B)
+	dw	1100h, 1106h, offset SERVER_DISPATCH	;@06FE8
 	dw	S400
 S6FE	ends
 	end

@@ -11,11 +11,14 @@
 
 S46C	segment para public 'CODE'
 	assume	cs:S46C
+; S46C_START: 100h bytes (a PSP's size) that DOS_ALLOC_HOOK (M3B) hands out for the first
+; allocation of 10h paragraphs; the server functions below make it the current PSP.
 S46C_START	db	100h dup (0)	;@046C0
 S46C	ends
 
 S47C	segment para public 'CODE'
 	assume	cs:S47C
+; 20h bytes whose segment server function 1100h gives the task (in DX)
 	db	20h dup (0)	;@047C0
 S47C	ends
 
@@ -101,7 +104,9 @@ S438	ends
 
 S736	segment byte public 'CODE'
 	assume	cs:S736
-	db	0, 11h, 6, 11h, 4, 0	;@07368
+; the second entry of SERVER_TABLE (M2B); its routine, SERVER_DISPATCH, is at the end of S41D
+; (M2), 4 from this segment's paragraph
+	dw	1100h, 1106h, 4	;@07368
 	dw	S438
 S736	ends
 	end
