@@ -56,7 +56,7 @@ DGROUP	group	DATA,BSS
 	public	IS_SEGMENT
 	public	IS_ADDRESS_SYMBOL
 	public	IS_DEFINED_BODY
-	public	HAS_DATA_LIST
+	public	IS_SCOPED_SYMBOL
 	public	IS_REGISTER_SYMBOL
 	public	IS_RECORD
 	public	IS_RECORD_OR_STRUC
@@ -114,7 +114,7 @@ DGROUP	group	DATA,BSS
 	public	LOAD_EQUATE_VALUE
 	public	ALIAS_TARGET
 	public	CHECK_TEXT_NAME
-	public	TOKENIZE_TEXT
+	public	STORE_TEXT_MACRO
 	public	DEFINE_TEXT_SYMBOL
 	public	TEXT_MACRO_VALUE
 	public	CHECK_REGISTER_NAME
@@ -148,7 +148,7 @@ DGROUP	group	DATA,BSS
 	public	RESTORE_LINE_TEXT
 	public	FREE_HASH_TABLE
 	public	SET_HASH_SIZE
-	public	RECLAIM_XREF_POOL
+	public	RECLAIM_SYMBOL_POOLS
 	public	DOS_INIT
 	public	DOS_EXIT
 	public	GET_TIME
@@ -341,9 +341,9 @@ SET_HASH_SIZE:	cmp	ax, 3E8h	;@111AB
 	inc	bx	;@111F7
 	loop	@@4	;@111F8
 	retf	;@111FA
-; RECLAIM_XREF_POOL, RECLAIM_SOURCE_BLOCK, RECLAIM_SOURCE_BUFFER: RECLAIM_MEMORY's steps: a block
-; given back (carry when there is none).
-RECLAIM_XREF_POOL:	mov	dx, word ptr ds:[SYMBOL_DATA_POOL_LEFT]	;@111FB
+; RECLAIM_SYMBOL_POOLS: RECLAIM_MEMORY's step: the unused rest of the symbol data pool given back,
+; or else the symbol block pool's (carry when neither has any left).
+RECLAIM_SYMBOL_POOLS:	mov	dx, word ptr ds:[SYMBOL_DATA_POOL_LEFT]	;@111FB
 	and	dx, dx	;@111FF
 	je	@@1	;@11201
 	mov	word ptr ds:[SYMBOL_DATA_POOL_LEFT], 0	;@11203
@@ -365,7 +365,10 @@ RECLAIM_XREF_POOL:	mov	dx, word ptr ds:[SYMBOL_DATA_POOL_LEFT]	;@111FB
 	retf	;@1122A
 @@2:	stc	;@1122B
 	retf	;@1122C
-; DOS_INIT: DOS 2 or later; note the version and the country's date format.
+; DOS_INIT: carry for DOS before 2.0; else the file handles DOS can still open counted (NUL opened
+; up to 16 times, then closed) into [SPARE_FILE_HANDLES], and the country information (date format
+; first) read into COUNTRY_INFO; from DOS 2.11 up its date and time separators are then replaced
+; by "/" and ":".
 DOS_INIT:	mov	ax, ds	;@1122D
 	mov	es, ax	;@1122F
 	mov	ah, 30h	;@11231
@@ -411,8 +414,9 @@ DOS_INIT:	mov	ax, ds	;@1122D
 ; DOS_EXIT: end the program with the exit code AL.
 DOS_EXIT:	mov	ah, 4Ch	;@11285
 	int	21h	;@11287
-; GET_DATE_FORMAT: AX = the country's date format ([4E18h]).
-GET_DATE_FORMAT:	mov	ax, word ptr ds:[SPARE_FILE_HANDLES]	;@11289
+; GET_SPARE_HANDLES: AX = [SPARE_FILE_HANDLES], the file handles DOS_INIT found DOS could still
+; open: SOURCE_INIT's limit on open source files (less 2).
+GET_SPARE_HANDLES:	mov	ax, word ptr ds:[SPARE_FILE_HANDLES]	;@11289
 	retf	;@1128C
 ; FILE_GET_TIME: the date and time of the file BX (DOS 5700h).
 FILE_GET_TIME:	mov	ax, 5700h	;@1128D
@@ -491,8 +495,8 @@ DOS_DELETE:	mov	ah, 41h	;@1130A
 	int	21h	;@1130C
 	cld	;@1130E
 	retf	;@1130F
-; FIND_FIRST, FIND_NEXT: DOS's file search (the DTA at DI), the found name copied over the DTA's
-; start.
+; FIND_FIRST, FIND_NEXT: DOS's file search (the DTA at DI), the found name (DTA+1Eh, 14 bytes)
+; copied down to the DTA's +17h (FIND_COMMON); carry when none.
 FIND_FIRST:	push	di	;@11310
 	push	dx	;@11311
 	push	ds	;@11312
@@ -667,7 +671,7 @@ SOURCE_INIT:	xor	ax, ax	;@1143C
 	mov	word ptr ds:[OPEN_FILE_HEAD], ax	;@11457
 	mov	word ptr ds:[OPEN_FILE_TAIL], ax	;@1145A
 	push	cs	;@1145D
-	call	GET_DATE_FORMAT	;@1145E
+	call	GET_SPARE_HANDLES	;@1145E
 	sub	ax, 2	;@11461
 	mov	word ptr ds:[OPEN_FILES_LEFT], ax	;@11464
 	push	cs	;@11467
@@ -945,8 +949,10 @@ SOURCE_CONTEXT_NAME:	mov	cx, dx	;@116B9
 	mov	di, COMMAND_LINE_TEXT	;@116D7
 	xor	dl, dl	;@116DA
 	retf	;@116DC
-; SOURCE_LINE_TEXT: the text of line AX of the source DX, read again for an error message.
-SOURCE_LINE_TEXT:	mov	es, dx	;@116DD
+; SOURCE_GOTO_LINE: the source DX positioned at its line AX (SOURCE_SEEK_LINE, then FIND_LINE_END
+; over the lines left), so that the next read gives that line again (for /z); DI:SI its file
+; position.
+SOURCE_GOTO_LINE:	mov	es, dx	;@116DD
 	cmp	ax, word ptr es:[SRC_LINE]	;@116DF
 	jb	@@4	;@116E4
 	sub	ax, word ptr es:[SRC_LINE]	;@116E6
@@ -1075,8 +1081,12 @@ COMPARE_SOURCE_POSITIONS:	cmp	dx, di	;@11788
 	pop	si	;@11802
 	pop	es	;@11803
 	retf	;@11804
-; READ_LINE: the next line of the source context ES into DI (CX at most), reading the next block
-; of the file when needed; "Unexpected end of file encountered" at a file's end.
+; READ_LINE: the next line of the source context ES into DI (CX at most), its line feed made a
+; carriage return, reading the next block of the file when needed. In MASM51 mode (MODE_FLAGS
+; 4000h clear) a line ending in "\" is joined to the next; a longer line gives "Line too long -
+; truncating" (25h). At the end of a nested source (an included file, a macro) carry is set and
+; its parent resumed at its place; at the end of the outermost one, "Unexpected end of file
+; encountered" (4026h).
 READ_LINE:	mov	ax, word ptr es:[SRC_BUFFER]	;@11805
 	and	ax, ax	;@11809
 	je	@@5	;@1180B
@@ -1870,7 +1880,9 @@ ERRORS_REWIND:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]	;@1200E
 	mov	word ptr ds:[ERROR_MERGE_POS], ax	;@12011
 	mov	word ptr ds:[NEXT_LISTED_ERROR], ax	;@12014
 	retf	;@12017
-; REPORT_ERRORS_HERE: report the recorded errors that belong before the current line.
+; REPORT_ERRORS_HERE: put the recorded errors of the current line into the listing (FORMAT_ERROR,
+; LIST_ERROR_TEXT), passing over those of earlier lines unlisted and stopping at the first of a
+; later line; NEXT_LISTED_ERROR moved on.
 REPORT_ERRORS_HERE:	mov	cx, word ptr ds:[NEXT_LISTED_ERROR]	;@12018
 @@1:	jcxz	@@3	;@1201C
 	mov	es, cx	;@1201E
@@ -1957,7 +1969,7 @@ ERROR_SOURCE_LINE:	push	es	;@120E3
 	and	dx, dx	;@120F1
 	je	@@3	;@120F3
 	push	cs	;@120F5
-	call	SOURCE_LINE_TEXT	;@120F6
+	call	SOURCE_GOTO_LINE	;@120F6
 	mov	di, 4EE8h	;@120F9
 	mov	cx, 100h	;@120FC
 	push	cs	;@120FF
@@ -2451,7 +2463,10 @@ FIND_OR_ADD_SYMBOL:	push	si	;@003E8
 	call	NEW_SYMBOL	;@003FF
 	pop	si	;@00402
 	ret	;@00403
-; SYMBOL_POOL_ALLOC: a new symbol block, from the pool (a new 200h-byte pool block when it is empty); AX its selector (inferred).
+; SYMBOL_POOL_ALLOC: AX = a new 2-paragraph block from the symbol block pool (a new pool of up to
+; 200h paragraphs from ALLOC_BLOCK when it is empty): a new symbol's block (FIND_OR_ADD_SYMBOL)
+; and the instance blocks of kind 0Fh labels (NEW_RECORD_FIELD); LEX_LOOKUP has the same code
+; inline.
 SYMBOL_POOL_ALLOC	label	near
 @@2:	cmp	word ptr ds:[SYMBOL_POOL_LEFT], 0	;@00404
 	jne	@@3	;@00409
@@ -2544,7 +2559,8 @@ SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[SYM_NUMBER+1]	;@004AE
 	mov	ax, word ptr es:[SYM_NAME_HANDLE]	;@004BD
 	call	far ptr HANDLE_ADDRESS	;@004C1
 	ret	;@004C6
-; SYMBOL_KIND: ES = the symbol AX, AL its kind byte, DI its link (+1Ch).
+; SYMBOL_KIND: ES = the symbol AX, AL its kind byte, DI its word at +1Ch (a label's, member's or
+; GLOBAL name's type; a segment's defining source record).
 SYMBOL_KIND:	mov	es, ax	;@004C7
 	mov	al, byte ptr es:[SYM_KIND]	;@004C9
 	mov	di, word ptr es:[LABEL_TYPE]	;@004CD
@@ -2869,8 +2885,9 @@ IS_SEGMENT:	mov	bp, ds	;@0075E
 	mov	ax, ds	;@00769
 	mov	ds, bp	;@0076B
 	ret	;@0076D
-; IS_ADDRESS_SYMBOL: zero flag clear when the symbol AX stands for an address (a segment in MASM
-; mode, a label).
+; IS_ADDRESS_SYMBOL: zero flag clear when the symbol AX stands for an address: any symbol but a
+; segment, and a segment in MASM mode; in Ideal mode (MODE_FLAGS 1000h) an AT segment (alignment
+; 0, always private) or a private or common segment aligned PARA or PAGE gives zero flag set.
 IS_ADDRESS_SYMBOL:	mov	bp, ds	;@0076E
 	mov	ds, ax	;@00770
 	mov	al, byte ptr ds:[SYM_KIND]	;@00772
@@ -2940,8 +2957,9 @@ IS_DEFINED_BODY:	push	ax	;@007A1
 @@4:	pop	es	;@007F4
 	pop	ax	;@007F5
 	ret	;@007F6
-; HAS_DATA_LIST: zero flag when the symbol AX has no data list (+0Ah).
-HAS_DATA_LIST:	mov	bp, ds	;@007F7
+; IS_SCOPED_SYMBOL: zero flag when the symbol AX has no local scope (SYM_SCOPE 0, a global name);
+; clear when it belongs to a procedure's @@ scope.
+IS_SCOPED_SYMBOL:	mov	bp, ds	;@007F7
 	mov	ds, ax	;@007F9
 	cmp	word ptr ds:[SYM_SCOPE], 0	;@007FB
 	mov	ds, bp	;@00800
@@ -3297,7 +3315,10 @@ DEFINE_RECORD_SYMBOL:	mov	bx, 1A55h	;@00B21
 DEFINE_RECORD_SYMBOL_2:	call	DEFINE_RECORD_SYMBOL	;@00B4C
 	or	byte ptr es:[DATA_FLAGS], 1	;@00B4F
 	ret	;@00B55
-; SET_RECORD_WIDTH: a record's width AX bits: its type byte, word or doubleword (21h, 22h, 23h).
+; SET_RECORD_WIDTH: a record's width AX bits (+8): its type byte, word or doubleword (21h, 22h,
+; 23h; +0Ch); with debug information (OPTION_FLAGS 4000h: /zi, or the undocumented /zz), when
+; PASS_FLAGS bits 0-1 are clear, the debug type records of its fields and of the record itself
+; (NEW_OBJ_RECORD_FIELD, NEW_OBJ_STRUC_TYPE).
 SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	cmp	ax, 8	;@00B58
 	jbe	@@1	;@00B5B
@@ -4421,9 +4442,13 @@ CHECK_TEXT_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@016C5
 @@2:	xor	al, al	;@016F0
 	ret	;@016F2
 @@3:	jmp	ERROR_SYMBOL_KIND	;@016F3
-; TOKENIZE_TEXT: make the CX characters at BX the current line (ended with a carriage return),
-; and tokenize it.
-TOKENIZE_TEXT:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@016F6
+; STORE_TEXT_MACRO: make the symbol ES a text macro (kind 1, set when it was undefined) of the CX
+; characters at BX, in its data block for this source place: when that block is already defined
+; and PASS_FLAGS 0Ch is clear, a different text is "Symbol already defined elsewhere" and the same
+; text changes nothing; when it is defined and 0Ch is set, the old text and tokens are freed; then
+; the text is kept in a handle (TEXT_HANDLE, TEXT_LENGTH) and tokenized into TEXT_TOKENS (the text
+; ended with a carriage return at BX+CX for the lexer).
+STORE_TEXT_MACRO:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@016F6
 	add	bx, cx	;@016FA
 	mov	byte ptr [bx], 0Dh	;@016FC
 	xor	ax, ax	;@016FF
@@ -4502,9 +4527,9 @@ TOKENIZE_TEXT:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@016F6
 	pop	es	;@017D6
 	mov	word ptr es:[TEXT_TOKENS], ax	;@017D7
 	ret	;@017DB
-; DEFINE_TEXT_SYMBOL: make the symbol ES a text macro (kind 1) of the text at DX (its handle and
-; length kept at
-; +0Ch, +0Eh); a different first-pass redefinition is "Symbol already defined elsewhere".
+; DEFINE_TEXT_SYMBOL: make the symbol ES a text macro (kind 1) of the one token AX (a symbol whose
+; name is the text; its handle and length kept at +0Ch, +0Eh); a different first-pass
+; redefinition is "Symbol already defined elsewhere".
 DEFINE_TEXT_SYMBOL:	push	ax	;@017DC
 	mov	bx, 1A55h	;@017DD
 	test	byte ptr es:[SYM_KIND], 3Fh	;@017E0
@@ -5211,12 +5236,13 @@ RESTART_LINE:	test	byte ptr ds:[PASS_FLAGS], 2	;@01E4F
 	mov	word ptr ds:[TOKENS_END], si	;@01E59
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], 0	;@01E5D
 @@1:	ret	;@01E62
-; START_MACRO_BODY: queue a macro body: bind the call, make its LOCAL names, substitute, start the queued text (inferred).
+; START_MACRO_BODY: queue a macro body: bind the call, bind its parameters, substitute, start the
+; queued text.
 START_MACRO_BODY	label	near
 	call	MACRO_CALL_START	;@01E63
-	call	MAKE_LOCAL_NAMES	;@01E66
+	call	BIND_MACRO_PARAMS	;@01E66
 	call	SUBSTITUTE_LINE	;@01E69
-	call	FREE_LOCAL_NAMES	;@01E6C
+	call	FREE_PARAM_TEXTS	;@01E6C
 	call	far ptr START_QUEUED_TEXT	;@01E6F
 	ret
 ; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
@@ -5237,9 +5263,9 @@ EXPAND_REPT:	push	bx	;@01E8D
 	je	@@2	;@01E98
 	push	bx	;@01E9A
 	push	dx	;@01E9B
-	call	MAKE_LOCAL_NAMES	;@01E9C
+	call	BIND_MACRO_PARAMS	;@01E9C
 	call	SUBSTITUTE_LINE	;@01E9F
-	call	FREE_LOCAL_NAMES	;@01EA2
+	call	FREE_PARAM_TEXTS	;@01EA2
 	pop	dx	;@01EA5
 	pop	bx	;@01EA6
 	sub	bx, 1	;@01EA7
@@ -5337,8 +5363,8 @@ PARSE_IRP:	push	si	;@01EB5
 	pop	es	;@01F57
 	pop	si	;@01F58
 	ret	;@01F59
-; PARSE_IRPC: IRPC's character list (in < > or up to a blank) copied to 420Ch, its length in
-; MACRO_ARGS_LENGTH, LINE_SCAN_POS past it.
+; PARSE_IRPC: IRPC's character list (in < >, nested, or up to a blank or the line's end) copied to
+; 420Ch, its length in MACRO_ARGS_LENGTH; LINE_SCAN_POS is moved past it only in the < > form.
 PARSE_IRPC:	push	si	;@01F5A
 	push	es	;@01F5B
 	push	ss	;@01F5C
@@ -5447,9 +5473,9 @@ EXPAND_IRP:	call	MACRO_CALL_START	;@01FCE
 	test	al, 1	;@02020
 	jne	@@3	;@02022
 	dec	si	;@02024
-	call	MAKE_LOCAL_NAMES	;@02025
+	call	BIND_MACRO_PARAMS	;@02025
 	call	SUBSTITUTE_LINE	;@02028
-	call	FREE_LOCAL_NAMES	;@0202B
+	call	FREE_PARAM_TEXTS	;@0202B
 	jmp	@@8	;@0202E
 @@10:	jcxz	@@11	;@02030
 	xor	dl, dl	;@02032
@@ -5590,9 +5616,9 @@ EXPAND_IRPC:	call	MACRO_CALL_START	;@020DB
 	jmp	@@5	;@0211C
 @@6:	test	al, 1	;@0211E
 	jne	@@7	;@02120
-	call	MAKE_LOCAL_NAMES	;@02122
+	call	BIND_MACRO_PARAMS	;@02122
 	call	SUBSTITUTE_LINE	;@02125
-	call	FREE_LOCAL_NAMES	;@02128
+	call	FREE_PARAM_TEXTS	;@02128
 	jmp	@@4	;@0212B
 @@7:	call	far ptr START_QUEUED_TEXT	;@0212D
 	ret	;@02132
@@ -5631,9 +5657,12 @@ MACRO_CALL_START:	mov	word ptr ds:[SUBST_FIND_ROUTINE], 2397h	;@02168
 	les	di, dword ptr es:[0]	;@02181
 	call	far ptr PUSH_SOURCE	;@02186
 	ret	;@0218B
-; MAKE_LOCAL_NAMES, FREE_LOCAL_NAMES: an expansion's LOCAL names given their unique "??nnnn" text
-; ([5192h] counts them), and those texts freed again.
-MAKE_LOCAL_NAMES:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@0218C
+; BIND_MACRO_PARAMS, FREE_PARAM_TEXTS: each parameter of the expansion (MAC_PARAMS list) given its
+; text (MPARAM_TEXT, MPARAM_TEXT_LENGTH): a dummy argument the call's next argument
+; (MACRO_CALL_ARGS), a LOCAL name a unique "??nnnn" (four hex digits; LOCAL_NAME_COUNTER counts
+; them; with LOCALS on and the name beginning with the local prefix, that prefix instead of "??");
+; and those texts freed again.
+BIND_MACRO_PARAMS:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@0218C
 	mov	cx, word ptr es:[MAC_PARAMS]	;@02190
 @@1:	jcxz	@@4	;@02195
 	mov	es, cx	;@02197
@@ -5680,7 +5709,7 @@ MAKE_LOCAL_NAMES:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@0218C
 	mov	word ptr es:[MPARAM_TEXT], ax	;@02208
 @@7:	mov	cx, word ptr es:[MPARAM_NEXT]	;@0220C
 	jmp	@@1	;@02211
-FREE_LOCAL_NAMES:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@02213
+FREE_PARAM_TEXTS:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@02213
 	mov	cx, word ptr es:[MAC_PARAMS]	;@02217
 @@1:	jcxz	@@2	;@0221C
 	mov	es, cx	;@0221E
@@ -6150,7 +6179,7 @@ MACRO_TEXT_ARGUMENT:	push	es	;@0251E
 	je	@@12	;@025BE
 	cmp	bl, 0Ah	;@025C0
 	je	@@13	;@025C3
-	mov	bx, BIT_MASKS	;@025C5
+	mov	bx, POWERS_OF_16	;@025C5
 	jmp	short @@14	;@025C8
 @@11:	mov	bx, 6C2h	;@025CA
 	jmp	short @@14	;@025CD
@@ -6266,7 +6295,8 @@ CONTINUE_LINE:	mov	di, si	;@02697
 @@1:	call	far ptr LIST_TEXT	;@026B2
 	ret	;@026B7
 ; NEXT_TOKEN: the next token of the line (SI indexes the tokens at 460Eh, up to [4E0Eh]); zero
-; flag at the end of the line; for a symbol, its value.
+; flag clear at the end of the line, else set with the token in AX (for a symbol, its value; DX
+; the symbol).
 NEXT_TOKEN:	cmp	si, word ptr ds:[TOKENS_END]	;@026B8
 	jae	@@6	;@026BC
 	mov	dx, word ptr [si+TOKEN_TABLE]	;@026BE
@@ -6456,7 +6486,9 @@ LEX_NUMBER:	push	es	;@027EF
 LEX_FRACTION:	inc	si	;@0283F
 	call	LEX_DIGITS	;@02840
 	call	LEX_EXPONENT	;@02843
-; LEX_LOOKUP: the name at 3E0Ch (its hash in BP) looked up in the symbol hash table.
+; LEX_LOOKUP: the number or quoted string at 3E0Ch (up to DI, cut at 255 bytes; its hash in BP)
+; looked up in the symbol hash table; when it is not there, a new symbol of kind 0Bh is made for
+; it (fatal error 0Bh when the table is full); on to HASH_TOKEN_DONE with DX the symbol.
 LEX_LOOKUP:	mov	word ptr ds:[LINE_SCAN_POS], si	;@02846
 	cmp	di, 3F0Bh	;@0284A
 	jae	@@3	;@0284E

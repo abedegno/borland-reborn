@@ -230,8 +230,9 @@ CODE0	ends
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
 	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)	;@13AD9
-; OBJ_FILE_INIT: the record buffer's state cleared and its block allocated (as much as 400h
-; paragraphs, memory reclaimed first if need be).
+; OBJ_FILE_INIT: the record buffer's state cleared, BX kept as the translator text, the buffer
+; allocated (up to 400h paragraphs, memory reclaimed first if need be; at least 41h), and the
+; object file DX created (FATAL_OBJ_WRITE if it cannot be).
 OBJ_FILE_INIT:	xor	ax, ax	;@13ADA
 	mov	cx, 1Fh	;@13ADC
 	push	ss	;@13ADF
@@ -673,8 +674,9 @@ WRITE_LOCALS_2:	push	ax	;@13E14
 	mov	ax, bx	;@13E2F
 	stosw	;@13E31
 	jmp	OMF_END_RECORD	;@13E32
-; WRITE_LOCALS_3: Turbo Debugger's COMENT of class E6h, a local symbol: the name AX, the type BP and
-; class 7 (inferred).
+; WRITE_LOCALS_3: Turbo Debugger's COMENT of class E6h, a structure's or record's name
+; (NOTE_STRUC_DEBUG_NAME: through entry 8 of the debug entry stream, or an object item of kind
+; 16h): the name AX, the type BP and class 7.
 WRITE_LOCALS_3:	push	ax	;@13E35
 	mov	al, 88h	;@13E36
 	call	OMF_BEGIN_RECORD	;@13E38
@@ -812,8 +814,8 @@ WRITE_TYPEDEF_5:	mov	al, 88h	;@13EFE
 	xor	al, al	;@13F20
 	stosb	;@13F22
 	jmp	OMF_END_RECORD	;@13F23
-; WRITE_TYPEDEF_6: a COMENT E3h type: index BP, size 4, code 18h, of the type BX (a pointer,
-; item kind 1Dh; called through SI by OBJ_WRITE_DEBUG at 4576h).
+; WRITE_TYPEDEF_6: a COMENT E3h type: index BP, size 4, code 18h, of the type BX (a 32-bit near
+; pointer, NEW_OBJ_NEAR32_PTR_TYPE's item kind 1Dh; called through SI by OBJ_WRITE_DEBUG at 4576h).
 WRITE_TYPEDEF_6:	mov	al, 88h	;@13F26
 	call	OMF_BEGIN_RECORD	;@13F28
 	mov	al, 40h	;@13F2B
@@ -1259,8 +1261,9 @@ WRITE_LPUBDEF:	push	ax	;@142E4
 	push	di	;@142E5
 	mov	al, 0B6h	;@142E6
 	jmp	WRITE_PUBDEF_RECORD	;@142E8
-; WRITE_LIDATA_BEGIN: an LIDATA record (A2h, A3h with 32-bit offsets) begun: segment index DX,
-; offset BX (SI the high word).
+; WRITE_LIDATA_BEGIN: an LIDATA record begun (A2h, or A3h when CL is 1, kept in OMF_RECORD_32BIT
+; for its repeat counts): segment index DX, offset BX, AX the high word (written only in an A3h
+; record).
 WRITE_LIDATA_BEGIN:	mov	byte ptr ds:[OMF_RECORD_32BIT], cl	;@142EA
 	mov	si, ax	;@142EE
 	push	es	;@142F0

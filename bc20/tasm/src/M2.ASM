@@ -35,7 +35,7 @@ DGROUP	group	DATA,BSS
 	public	UNLIST_LINE
 	public	UNLIST_LINE_ALWAYS
 	public	LIST_HEX_WITH_SUFFIX
-	public	LIST_UNKNOWN_BYTES
+	public	LIST_RESERVED_BYTES
 	public	LIST_SEGMENT_PART
 	public	LIST_WORD_BAR
 	public	LIST_WORD_GT
@@ -515,9 +515,9 @@ LIST_INIT:	mov	word ptr ds:[LIST_SOURCE_NAME_PTR], di	;@0FDBE
 	je	@@2	;@0FE0E
 	add	byte ptr ds:[LIST_OFFSET_FIELD_WIDTH], 4	;@0FE10
 	sub	byte ptr ds:[LIST_SOURCE_FIELD_WIDTH], 4	;@0FE15
-@@2:	mov	si, LAYOUT_LISTING	;@0FE1A
+@@2:	mov	si, LAYOUT_PAGE_HEADINGS	;@0FE1A
 	call	SET_BUFFER_WIDTHS	;@0FE1D
-	mov	si, LAYOUT_HEADING	;@0FE20
+	mov	si, LAYOUT_SOURCE_LINE	;@0FE20
 	call	SET_BUFFER_WIDTHS	;@0FE23
 	mov	es, word ptr ds:[BANNER_FIELD_BUFFER]	;@0FE26
 	mov	di, 6	;@0FE2A
@@ -639,13 +639,13 @@ LIST_CLOSE:	mov	ax, word ptr ds:[LIST_OUT_POS+2]	;@0FF1A
 	retf	;@0FF42
 ; LIST_TABLES: the tables at the end of the listing: the symbol table, then the error summary.
 LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
-	mov	si, LAYOUT_HEADING	;@0FF46
+	mov	si, LAYOUT_SOURCE_LINE	;@0FF46
 	call	CLEAR_BUFFERS	;@0FF49
 	mov	bx, 3942h	;@0FF4C
 	call	BUFFER_CLEAR	;@0FF4F
 	test	word ptr ds:[LISTING_FLAGS], 80h	;@0FF52
 	je	@@2	;@0FF58
-	mov	si, LAYOUT_XREF	;@0FF5A
+	mov	si, LAYOUT_SYMBOL_TABLE	;@0FF5A
 	call	SET_BUFFER_WIDTHS	;@0FF5D
 	call	LIST_TABLE_FIELDS	;@0FF60
 	mov	si, 562h	;@0FF63
@@ -656,21 +656,21 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 @@1:	and	word ptr ds:[LISTING_FLAGS], -41h	;@0FF77
 	call	LIST_SYMBOLS	;@0FF7C
 	call	LIST_TOP_OF_PAGE	;@0FF7F
-	mov	si, LAYOUT_XREF	;@0FF82
+	mov	si, LAYOUT_SYMBOL_TABLE	;@0FF82
 	call	CLEAR_BUFFERS	;@0FF85
 @@2:	mov	ax, word ptr ds:[LIST_PAGE_WIDTH]	;@0FF88
-	mov	byte ptr ds:[SYMTAB_NAME_FIELD_WIDTH], al	;@0FF8B
-	mov	si, LAYOUT_SYMTAB	;@0FF8E
+	mov	byte ptr ds:[ERROR_SUMMARY_WIDTH], al	;@0FF8B
+	mov	si, LAYOUT_ERROR_SUMMARY	;@0FF8E
 	call	SET_BUFFER_WIDTHS	;@0FF91
 	mov	si, 56Fh	;@0FF94
 	call	@@4	;@0FF97
-	call	LIST_ERROR_COUNTS	;@0FF9A
+	call	LIST_RECORDED_ERRORS	;@0FF9A
 	cmp	byte ptr ds:[TABLE_HEADING_PENDING], 0	;@0FF9D
 	je	@@3	;@0FFA2
 	call	LIST_TOP_OF_PAGE	;@0FFA4
-@@3:	mov	si, LAYOUT_SYMTAB	;@0FFA7
+@@3:	mov	si, LAYOUT_ERROR_SUMMARY	;@0FFA7
 	call	CLEAR_BUFFERS	;@0FFAA
-	mov	si, LAYOUT_LISTING	;@0FFAD
+	mov	si, LAYOUT_PAGE_HEADINGS	;@0FFAD
 	call	CLEAR_BUFFERS	;@0FFB0
 	push	cs	;@0FFB3
 	call	LIST_CLOSE	;@0FFB4
@@ -814,14 +814,15 @@ UNLIST_LINE:	test	word ptr ds:[OPTION_FLAGS], 8000h	;@100D0
 UNLIST_LINE_ALWAYS:	mov	byte ptr ds:[LIST_LINE_UNLISTED], 1	;@100D8
 ; UNLIST_LINE_ALWAYS_RETF: return (far): a jump island placed after UNLIST_LINE_ALWAYS.
 UNLIST_LINE_ALWAYS_RETF:	retf	;@100DD
-; LIST_HEX_WITH_SUFFIX: a number as hex in the code field, then the DL-th suffix of the table at 3A8h.
+; LIST_HEX_WITH_SUFFIX: the CX bytes at SI as hex in the code field, then the DL-th fixup mark
+; (FIXUP_MARK_SUFFIXES: "r", "s", "e", ...) and a blank.
 LIST_HEX_WITH_SUFFIX:	mov	bx, 3910h	;@100DE
 	call	BUFFER_POINTER	;@100E1
 	call	PUT_HEX	;@100E4
 	call	@@1	;@100E7
 	call	BUFFER_ADVANCE	;@100EA
 	retf	;@100ED
-@@1:	mov	si, SYMTAB_PLURALS	;@100EE
+@@1:	mov	si, FIXUP_MARK_SUFFIXES	;@100EE
 @@2:	cmp	dl, 0	;@100F1
 	je	@@3	;@100F4
 	mov	al, byte ptr [si]	;@100F6
@@ -837,8 +838,9 @@ LIST_HEX_WITH_SUFFIX:	mov	bx, 3910h	;@100DE
 	mov	al, 20h	;@10108
 	stosb	;@1010A
 	ret	;@1010B
-; LIST_UNKNOWN_BYTES: CX "??" pairs in the code field (bytes not known in this pass).
-LIST_UNKNOWN_BYTES:	mov	bx, 3910h	;@1010C
+; LIST_RESERVED_BYTES: CX "??" pairs and a blank in the code field: bytes reserved with no value
+; ("?"), for RESERVE_BYTES.
+LIST_RESERVED_BYTES:	mov	bx, 3910h	;@1010C
 	call	BUFFER_POINTER	;@1010F
 	mov	ax, 3F3Fh	;@10112
 	rep stosw	;@10115
@@ -1202,11 +1204,11 @@ LIST_FIELDS_LINE:	mov	ax, word ptr ds:[LINUM_FIELD]	;@10424
 	call	FIELDS_WIDTH_TEXT	;@1043E
 	call	LIST_ROOM	;@10441
 	mov	bx, 38F2h	;@10444
-	call	FIELD_TEXT_END	;@10447
+	call	PUT_FIELD_RIGHT	;@10447
 	mov	bx, LINUM_FIELD	;@1044A
-	call	FIELD_TEXT_END	;@1044D
+	call	PUT_FIELD_RIGHT	;@1044D
 	mov	bx, 3906h	;@10450
-	call	FIELD_TEXT_END	;@10453
+	call	PUT_FIELD_RIGHT	;@10453
 	mov	bx, LIST_CODE_FIELD	;@10456
 	call	PUT_FIELD_PADDED	;@10459
 	mov	bx, LIST_TEXT_FIELD	;@1045C
@@ -1293,8 +1295,12 @@ PUT_FIELD:	mov	ax, word ptr [bx+2]	;@1047B
 	rep movsb	;@1050A
 	xor	dx, dx	;@1050C
 	jmp	@@8	;@1050E
-; FIELD_TEXT_END: the end of a field's text (padded with blanks to its width).
-FIELD_TEXT_END:	call	@@2	;@10510
+; PUT_FIELD_RIGHT: the text buffer of the field BX into the listing line (ES:DI), right-aligned
+; (blanks first); a text longer than the field keeps its end, its first character shown replaced
+; by "*"; then the field's gap ([BX+4]) of blanks. A field with no buffer gives only blanks (width
+; and gap); a field of width 0 gives nothing, not even its gap. For the depth, line number and
+; location fields.
+PUT_FIELD_RIGHT:	call	@@2	;@10510
 	cmp	word ptr [bx+6], 0	;@10513
 	je	@@1	;@10517
 	mov	cx, dx	;@10519
@@ -1373,7 +1379,9 @@ FIELDS_WIDTH:	mov	cx, word ptr ds:[DEPTH_FIELD_WIDTH]	;@1059C
 	add	cx, word ptr ds:[LIST_CODE_FIELD+4]	;@105B8
 	add	cx, word ptr ds:[LIST_TEXT_FIELD+4]	;@105BC
 	ret	;@105C0
-; LIST_LAYOUT: work out the text field's width from the page width (79 below 60 columns).
+; LIST_LAYOUT: the title and subtitle fields get the page width (79 below 60 columns), the text
+; field what the other fields and the gaps (FIELDS_WIDTH, the text field's gap included) leave of
+; it, 23 at least (an unsigned compare: a negative remainder wraps and is kept).
 LIST_LAYOUT:	call	FIELDS_WIDTH	;@105C1
 	mov	ax, word ptr ds:[LIST_PAGE_WIDTH]	;@105C4
 	cmp	ax, 3Ch	;@105C7
@@ -1982,7 +1990,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 	call	SYMTAB_HEX_VALUE	;@10B59
 @@13:	jmp	BUFFER_SET_LENGTH	;@10B5C
 ; SYMTAB_STRUCTURE_LINE, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT_LINE: the symbol table's lines for a
-; structure, a record, and a segment or group (the table at 3E4h: kind, heading, writer).
+; structure, a record, and a segment or group (the table at 3E6h, SYMTAB_SECTIONS: kind, heading, writer).
 SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE	;@10B5F
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10B62
 	mov	si, 82h	;@10B66
@@ -2402,8 +2410,10 @@ SYMTAB_START:	mov	es, word ptr ds:[LIST_OUT_POS+2]	;@10EFB
 	mov	bx, LIST_TEXT_FIELD	;@10F5F
 	call	BUFFER_CLEAR	;@10F62
 	ret	;@10F65
-; LIST_ERROR_COUNTS: the error and warning counts written to the listing.
-LIST_ERROR_COUNTS:	mov	byte ptr ds:[TABLE_HEADING_PENDING], 0	;@10F66
+; LIST_RECORDED_ERRORS: the recorded errors written to the listing (REPORT_ERRORS, each line
+; through LIST_MESSAGE_LINE: its message, and under /z its source line first; past the most errors
+; allowed, message 56h and then only the records marked 4000h).
+LIST_RECORDED_ERRORS:	mov	byte ptr ds:[TABLE_HEADING_PENDING], 0	;@10F66
 	mov	si, 15C3h	;@10F6B
 	push	cs	;@10F6E
 	call	REPORT_ERRORS	;@10F6F

@@ -222,18 +222,19 @@ EXT_LST	db	'.LST', 0	;@15FA5
 ; EXT_XRF: the default extension of a cross-reference file
 EXT_XRF	db	'.XRF', 0	;@15FAA
 
-; NOWARN_TEXT: "NOWARN" and "WARN" (from 50h), padded, for the directive /w-xxx and /w+xxx jam in
+; NOWARN_TEXT: "NOWARN" and "WARN" (from 51h), padded, for the directive /w-xxx and /w+xxx jam in
 NOWARN_TEXT	db	'NOWARN    ', 0	;@15FAF
 	db	0	;@15FBA
 
-; WARN_CLASS_ICG: the warning class names the options give: ICG (inferred) and PRO (/p), 3 letters
-; each
+; WARN_CLASS_ICG: The warning class names the options give: ICG (/w, or /w with a nonzero level:
+; OPT_W_LEVEL) and PRO (/p), 3 letters each.
 WARN_CLASS_ICG	db	49h, 43h, 47h	;@15FBB
 
 ; WARN_CLASS_PRO: The warning class name PRO, 3 letters (/p).
 WARN_CLASS_PRO	db	'PRO'	;@15FBE
 
-; DEFAULT_LIST_NAME: "*.LST", the listing name given by /l (inferred)
+; DEFAULT_LIST_NAME: "*.LST", the listing name given by /l, or by an empty listing field after a
+; comma.
 DEFAULT_LIST_NAME	db	'*.LST', 0	;@15FC1
 
 ; BANNER_TEXT: the banner, also the listing's page heading
@@ -347,10 +348,11 @@ ARG_SEPARATORS	db	' ,;=+'	;@1629C
 ; NAME_END_CHARS: The text "/+;[]|<>=,".
 NAME_END_CHARS	db	'/+;[]|<>=,', 0	;@162A1
 
-; LAYOUT_LISTING: the listing's line layouts for SET_BUFFER_WIDTHS and CLEAR_BUFFERS: lists of a
-; field (a word in BSS), its widths and flags, ended by 0FFFFh (inferred). This one: the source
-; lines
-LAYOUT_LISTING	dw	3924h	;@162AC
+; LAYOUT_PAGE_HEADINGS: The listing's layouts for SET_BUFFER_WIDTHS and CLEAR_BUFFERS: 6-byte
+; entries of a field record's address, its buffer size (a word, to +8), its column width (to +6)
+; and the blanks after it (to +4), ended by 0FFFFh. This one: the page heading lines (banner,
+; TITLE, SUBTTL, source name).
+LAYOUT_PAGE_HEADINGS	dw	3924h	;@162AC
 	db	0, 1, 3Ch, 2
 	dw	3938h
 	db	0, 1, 60h, 0
@@ -360,8 +362,9 @@ LAYOUT_LISTING	dw	3924h	;@162AC
 	db	0, 1, 50h, 2
 	dw	0FFFFh
 
-; LAYOUT_HEADING: the layout of the page heading lines (inferred)
-LAYOUT_HEADING	dw	38F2h	;@162C6
+; LAYOUT_SOURCE_LINE: The layout of a source line's columns: depth, line number, location, code,
+; text, errors.
+LAYOUT_SOURCE_LINE	dw	38F2h	;@162C6
 	db	6, 0, 1, 1
 	dw	LINUM_FIELD
 	db	6, 0, 5, 1
@@ -377,8 +380,9 @@ LAYOUT_HEADING	dw	38F2h	;@162C6
 	db	0, 1, 60h, 0
 	dw	0FFFFh
 
-; LAYOUT_XREF: the layout with cross-reference columns (LISTING_FLAGS 80h) (inferred)
-LAYOUT_XREF	dw	LIST_CODE_FIELD	;@162EC
+; LAYOUT_SYMBOL_TABLE: The symbol table's layout (%SYMS, LISTING_FLAGS 80h): its type-and-value
+; (LIST_CODE_FIELD), name (LIST_TEXT_FIELD) and cross-reference (394Ch) columns.
+LAYOUT_SYMBOL_TABLE	dw	LIST_CODE_FIELD	;@162EC
 	db	0, 14h, 15h, 2
 	dw	LIST_TEXT_FIELD
 	db	80h, 2, 60h, 2
@@ -386,14 +390,16 @@ LAYOUT_XREF	dw	LIST_CODE_FIELD	;@162EC
 	db	0, 4, 0, 1
 	dw	0FFFFh
 
-; LAYOUT_SYMTAB: the symbol table's layout (inferred)
-; SYMTAB_NAME_FIELD_WIDTH (DGROUP:3A4h) is the byte at +4 of this entry
-LAYOUT_SYMTAB	dw	LIST_TEXT_FIELD	;@16300
+; LAYOUT_ERROR_SUMMARY: the error summary's layout: one text column of the page width.
+; ERROR_SUMMARY_WIDTH (DGROUP:3A4h) is the byte at +4 of this entry
+LAYOUT_ERROR_SUMMARY	dw	LIST_TEXT_FIELD	;@16300
 	db	80h, 2, 60h, 2
 	dw	0FFFFh
 
-; SYMTAB_PLURALS: (inferred) the plural endings of the symbol table's headings
-SYMTAB_PLURALS	db	0, 1, 72h, 2, 73h, 6Fh, 2, 73h, 72h, 1, 73h, 1, 72h, 1, 72h, 0, 0, 1, 65h, 2, 73h, 6Fh, 2, 73h	;@16308
+; FIXUP_MARK_SUFFIXES: the marks the listing puts after code bytes, by LIST_FIXUP_MARK: 16
+; length-prefixed strings ("", "r", "so", "sr", "s", "r", "r", "", then with 8 set "", "e", "so",
+; "se", "s", "e", "e", "")
+FIXUP_MARK_SUFFIXES	db	0, 1, 72h, 2, 73h, 6Fh, 2, 73h, 72h, 1, 73h, 1, 72h, 1, 72h, 0, 0, 1, 65h, 2, 73h, 6Fh, 2, 73h	;@16308
 	db	65h, 1, 73h, 1, 65h, 1, 65h, 0
 
 ; LAYOUT_SYMTAB_XREF: the symbol table's columns with cross-references (LIST_TABLE_FIELDS)
@@ -416,8 +422,8 @@ SYMTAB_SECTIONS	dw	2, offset HEADING_MACROS, offset LIST_SYMBOLS_TO_SYMTAB_FINIS
 	dw	offset HEADING_STRUCTURES, offset SYMTAB_STRUCTURE_LINE, 0Dh, offset HEADING_RECORDS
 	dw	offset SYMTAB_RECORD_LINE, 6, offset HEADING_SEGMENTS, offset SYMTAB_SEGMENT_LINE
 
-; SEGMENT_ALIGN_NAMES: the names of the segment alignments, combinations and other columns of the
-; segment table (inferred)
+; SEGMENT_ALIGN_NAMES: the segment table's alignment names (6, by SEG_ATTR bits 5-7) and then its
+; combine names (7, from 40Ah, by bits 2-4)
 SEGMENT_ALIGN_NAMES	dw	DGROUP:TXT_AT, DGROUP:TXT_BYTE, DGROUP:TXT_WORD, DGROUP:TXT_PARA, DGROUP:TXT_PAGE	;@1635E
 	dw	DGROUP:TXT_DWORD, DGROUP:TXT_NONE, DGROUP:TXT_MEMORY, DGROUP:TXT_PUBLIC, DGROUP:TXT_NONE
 	dw	DGROUP:TXT_NONE, DGROUP:TXT_STACK, DGROUP:TXT_COMMON
@@ -489,12 +495,13 @@ TYPE_SIZE_TABLE	db	0, 1, 2, 4, 8, 6, 0Ah, 1, 2, 4	;@16568
 DEBUG_TYPE_INDEXES	dw	1, 8, 0Ah, 0Ch, 16h, 18h, 17h, 19h, 19h, 1Ah, 1, 8, 0Ah, 0Ch, 16h, 18h, 17h, 1Bh, 1Bh, 1Ch, 1, 8	;@16572
 	dw	0Ah, 0Ch, 16h, 18h, 17h, 1Dh, 1Dh, 1Eh
 
-; POWERS_OF_TEN: 10^9 down to 1 as doublewords, for writing a number in decimal (inferred)
+; POWERS_OF_TEN: 10^9 down to 1 as doublewords, for writing a number in decimal.
 POWERS_OF_TEN	dw	0CA00h, 3B9Ah, 0E100h, 5F5h, 9680h, 98h, 4240h, 0Fh, 86A0h, 1, 2710h, 0, 3E8h, 0, 64h, 0, 0Ah, 0	;@165AE
 	dw	1, 0
 
-; BIT_MASKS: the bit masks of a doubleword, by bit number (inferred: record fields)
-BIT_MASKS	dw	0, 1000h, 0, 100h, 0, 10h, 0, 1, 1000h, 0, 100h, 0, 10h, 0, 1, 0, 0, 4000h, 0, 800h, 0, 100h, 0	;@165D6
+; POWERS_OF_16: 16^7 down to 1 as doublewords, for writing a number in hex; the octal (8^10..,
+; 696h) and binary (2^31.., 6C2h) tables follow.
+POWERS_OF_16	dw	0, 1000h, 0, 100h, 0, 10h, 0, 1, 1000h, 0, 100h, 0, 10h, 0, 1, 0, 0, 4000h, 0, 800h, 0, 100h, 0	;@165D6
 	dw	20h, 0, 4, 8000h, 0, 1000h, 0, 200h, 0, 40h, 0, 8, 0, 1, 0, 0, 8000h, 0, 4000h, 0, 2000h, 0
 	dw	1000h, 0, 800h, 0, 400h, 0, 200h, 0, 100h, 0, 80h, 0, 40h, 0, 20h, 0, 10h, 0, 8, 0, 4, 0, 2, 0
 	dw	1, 8000h, 0, 4000h, 0, 2000h, 0, 1000h, 0, 800h, 0, 400h, 0, 200h, 0, 100h, 0, 80h, 0, 40h, 0
@@ -835,7 +842,9 @@ COMPILE_PARAM_TEXTS	dw	DGROUP:COMPILE_PARAM_1, 4, DGROUP:COMPILE_PARAM_2, 5, DGR
 	dw	DGROUP:COMPILE_PARAM_4, 7, DGROUP:COMPILE_PARAM_5, 7, DGROUP:COMPILE_PARAM_6, 7
 	dw	DGROUP:COMPILE_PARAM_7, 7
 
-; COMPILE_PARAM_1: the compile parameter records COMPILE_PARAM_TEXTS points at (inferred)
+; COMPILE_PARAM_1..7: the bodies of the seven COMENT E3h records (Turbo Debugger type definitions
+; of the types 18h to 1Eh) WRITE_COMPILE_PARAMS writes after the EAh record: no name, a size word,
+; the type byte (2Ah, 24h, 23h) and any operands
 COMPILE_PARAM_1	db	0, 6, 0, 2Ah	;@17A0C
 COMPILE_PARAM_2	db	0, 0, 0, 24h, 0	;@17A10
 COMPILE_PARAM_3	db	0, 0, 0, 24h, 1	;@17A15
@@ -851,7 +860,9 @@ FIXUP_LOCATION_TYPES	dw	0, 44h, 248h, 4Ch, 48h, 40h, 50h, 0, 0, 4, 208h, 0Ch, 8,
 	dw	48h, 40h, 50h, 0, 0, 14h, 408h, 18h, 8, 0, 10h, 0, 0, 54h, 448h, 58h, 48h, 40h, 50h, 0, 0, 14h
 	dw	408h, 18h, 8, 0, 10h, 0
 
-; FLOAT_POWERS: powers of ten as 10-byte reals (0.1 first), for converting real numbers (inferred)
+; FLOAT_POWERS: Powers of five as 10-byte reals by repeated squaring: 5^-1, 5^-2, 5^-4 .. 5^-4096
+; (13), then 5^1 .. 5^8192 (14, at 1C18h); with the decimal exponent also added to the binary one
+; they scale by 10^n.
 FLOAT_POWERS	db	0CDh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0FCh, 3Fh	;@17AF6
 	db	0Bh, 0D7h, 0A3h, 70h, 3Dh, 0Ah, 0D7h, 0A3h, 0FAh, 3Fh
 	db	2Ch, 65h, 19h, 0E2h, 58h, 17h, 0B7h, 0D1h, 0F5h, 3Fh
@@ -904,12 +915,11 @@ FPU_SEG_FIXUPS_1	db	'VVTVXVRV', 0, 0, 0, 0	;@17C4E
 ; FPU_SEG_FIXUPS_2: The second emulator fixup for each segment override of an FPU instruction.
 FPU_SEG_FIXUPS_2	db	0, 0, '`VbV^V', 0, 0, 0, 0	;@17C5A
 
-; ADDR_REG_CODES: the r/m code of each 16-bit register in an address (80h: not allowed), for XLAT
-; (inferred)
+; ADDR_REG_CODES: By register number AX..DI: SI 0, DI 1, BP 2, BX 3 (80h: not allowed), for XLAT;
+; one register's r/m is its code XOR 4.
 ADDR_REG_CODES	db	80h, 80h, 80h, 3, 80h, 2, 0, 1	;@17C66
 
-; ADDR_RM_CODES: the r/m field of each pair of address registers (80h: not allowed), for XLAT
-; (inferred)
+; ADDR_RM_CODES: By index code*4 + base code: the pair's r/m XOR 4 (80h: not allowed), for XLAT.
 ADDR_RM_CODES	db	80h, 80h, 6, 4, 80h, 80h, 7, 5, 6, 7, 80h, 80h, 4, 5, 80h, 80h	;@17C6E
 
 ; OPERAND_TEXT_HANDLERS: The writer of an operand's listing text by its kind.
@@ -924,16 +934,17 @@ TERM_KIND_HANDLERS	dw	offset TERM_UNDEFINED, offset TERM_REGISTER_KIND, offset T
 	dw	offset TERM_EXTERNAL, offset TERM_RECORD_FIELD, offset TERM_DIGIT_NAME, offset TERM_EQU_VALUE
 	dw	offset TERM_RECORD, offset TERM_REGISTER_KIND, offset TERM_NEAR_LABEL, offset TERM_SEGMENT_NAME
 
-; PROCBEGIN_NAME: the macro names TASM looks for: PROCBEGIN, PROCEND, STARTUP, END (inferred)
+; PROCBEGIN_NAME: The names of the source records the generated lines are read from: PROCBEGIN
+; (entry code), PROCEND (exit code), STARTUP (STARTUPCODE), END (END @Startup).
 PROCBEGIN_NAME	db	'PROCBEGIN'	;@17CAE
 
-; PROCEND_NAME: "PROCEND", 7 letters, a macro name TASM looks for (inferred).
+; PROCEND_NAME: "PROCEND", 7 letters: the exit code's source name.
 PROCEND_NAME	db	'PROCEND'	;@17CB7
 
-; STARTUP_NAME: "STARTUP", 7 letters (inferred).
+; STARTUP_NAME: "STARTUP", 7 letters: STARTUPCODE's.
 STARTUP_NAME	db	'STARTUP'	;@17CBE
 
-; END_NAME: "END", 3 letters (inferred).
+; END_NAME: "END", 3 letters: END @Startup's.
 END_NAME	db	'END'	;@17CC5
 
 ; TXT_PUSH_BP: the lines of the entry and exit code and of STARTUPCODE that TASM queues as source
@@ -993,10 +1004,11 @@ PROLOG_WINDOWS_LINES	dw	DGROUP:TXT_PUSH_DS, DGROUP:TXT_POP_AX, DGROUP:TXT_XCHG_A
 ; PROLOG_INC_BP_LINES: INC BP, then the frame (PROLOG_INC_BP: the odd far entry codes)
 PROLOG_INC_BP_LINES	dw	DGROUP:TXT_INC_BP, DGROUP:TXT_PUSH_BP, DGROUP:TXT_MOV_BP_SP, 0	;@17E14
 
-; EPILOG_LOCALS_LINES: the exit code of a frame with locals (inferred)
+; EPILOG_LOCALS_LINES: SUB BP,2 and MOV SP,BP: the start of a far WINDOWS procedure's exit when it
+; has locals (EPILOG_WINDOWS).
 EPILOG_LOCALS_LINES	dw	DGROUP:TXT_SUB_BP_2, DGROUP:TXT_MOV_SP_BP, 0	;@17E1C
 
-; EPILOG_WINDOWS_LINES: the Windows exit code (inferred)
+; EPILOG_WINDOWS_LINES: The Windows exit code.
 EPILOG_WINDOWS_LINES	dw	DGROUP:TXT_POP_DS, DGROUP:TXT_POP_BP, DGROUP:TXT_DEC_BP, 0	;@17E22
 
 ; STARTUP_TINY_LINES: STARTUPCODE in the tiny model: ORG 100h first (MODEL_AND_LANGUAGE 4)
@@ -1128,17 +1140,20 @@ ADD_SP_TEXT	db	9, 'ADD', 9, 'SP,'	;@17FEA
 ; ADD_SP_VALUE: The hex digits of "ADD SP,0000h" after an extended CALL, filled in by PUT_HEX_WORD.
 ADD_SP_VALUE	db	'0000h', 0Dh	;@17FF2
 
-; INIT_DATA_AREAS: far pointers to the parts of DGROUP and the code that MEMORY_PARAGRAPHS measures
-; (inferred: what is freed after start-up). The offsets are written as differences from DGROUP_BASE,
-; which need no fixup, or as numbers
-INIT_DATA_AREAS	dw	LAYOUT_LISTING-DGROUP_BASE, DGROUP, LIST_TEXTS_END-DGROUP_BASE, DGROUP	;@17FF8
+; INIT_DATA_AREAS: Pairs of far pointers to areas ASSEMBLE_INIT gives to the heap
+; (MEMORY_PARAGRAPHS): with INIT_MEMORY_FLAGS bit 0 (no listing for this or any later file) the
+; listing's tables and texts and the listing code (LIST_INIT..SYMBOLS_INIT); with bit 1 (the last
+; source file) the keyword lists (2568h..36A2h) once loaded. The offsets are written as
+; differences from DGROUP_BASE, which need no fixup, or as numbers
+INIT_DATA_AREAS	dw	LAYOUT_PAGE_HEADINGS-DGROUP_BASE, DGROUP, LIST_TEXTS_END-DGROUP_BASE, DGROUP	;@17FF8
 	dd	LIST_INIT, SYMBOLS_INIT
 	dw	2568h, DGROUP, 36A2h, DGROUP	; STATEMENT_KEYWORDS, COMMAND_TAIL_PTR (forward references: a label here would move the fixups after it)
 
 ; DATE_EQU_TEXT: the predefined equates, as source lines
 DATE_EQU_TEXT	db	'??date equ "'	;@18010
 
-; DATE_TEXT: The text of ??date, its month digits written first.
+; DATE_TEXT: The first two-digit field of ??date in the country's date order (month for the USA
+; order).
 DATE_TEXT	db	'mm'	;@1801C
 
 ; DATE_EQU_SEPARATOR1: First date separator character in the ??date equate text, from the country
@@ -1188,8 +1203,9 @@ VERSION_EQU_MAJOR	db	'xx*256+'	;@18064
 ; VERSION_EQU_MINOR: Minor version digits (the yy of xx*256+yy) in the ??version equate text.
 VERSION_EQU_MINOR	db	'yy', 0Dh	;@1806B
 
-; VERSION_NUMBER_TEXT: The text "0101H" of the ??version equate, filled in by PUT_HEX_WORD_2.
-VERSION_NUMBER_TEXT	db	'0101H', 0	;@1806E
+; CPU_EQU_VALUE_TEXT: The text of @Cpu's value ("0101H" at first), written by SET_CPU_EQUATE with
+; PUT_HEX_WORD_2.
+CPU_EQU_VALUE_TEXT	db	'0101H', 0	;@1806E
 
 ; NAMED_STATEMENT_TABLE: Jump table of handlers for statements whose name comes first, such as name
 ; EQU and name SIZESTR.

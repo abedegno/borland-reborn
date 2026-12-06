@@ -102,8 +102,8 @@ FAR_ASSEMBLE_DONE:	call	ASSEMBLE_DONE	;@00035
 FAR_FREE_ALL_POOLS:	call	FREE_ALL_POOLS	;@00039
 	retf	;@0003C
 	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)	;@0003D
-; FAR_SYMBOL_NAME, FAR_ASSEMBLE_INIT, FAR_FOR_EACH_SYMBOL, FAR_RESET_OPERANDS: far entries (call
-; and RETF) for the other code segments; the far entries at 00006h-0007Eh are all of this kind.
+; FAR_SYMBOL_NAME, FAR_FOR_EACH_SYMBOL, FAR_RESET_OPERANDS: far entries (call and RETF) for the
+; listing code; the far entries at 0003Eh-0007Eh are all of this kind.
 FAR_SYMBOL_NAME:	call	SYMBOL_NAME	;@0003E
 	retf	;@00041
 ; FAR_SYMBOL_NAME_TEXT, FAR_SYMBOL_KIND, FAR_SEGMENT_FIELDS: far entries for the listing code.
@@ -1046,7 +1046,7 @@ HAS_WILDCARD:	push	si	;@15338
 @@3:	inc	al	;@15348
 	pop	si	;@1534A
 	ret	;@1534B
-; SPLIT_FILE_LIST, MAKE_FILE_NAME, DEFAULT_FILE_NAME, START_FILE_SET, START_OPTION_SET,
+; SPLIT_FILE_LIST, MAKE_FILE_NAME, DEFAULT_EXTENSION, START_FILE_SET, START_OPTION_SET,
 ; ADD_OPTION_BYTES, NOTE_RESPONSE_NAME, ADD_FILE_NAMES: PARSE_COMMAND_LINE's parts: the
 ; source/object/listing/xref list taken apart, a file name made with its default extension, a
 ; new set of files and options begun, option bytes added, the @file's name noted, the four
@@ -1135,8 +1135,8 @@ MAKE_FILE_NAME:	push	si	;@153BC
 	pop	si	;@153D8
 	call	WILDCARD_SCAN	;@153D9
 	ret	;@153DC
-; DEFAULT_FILE_NAME: the extension SI added to the file name DI when it is not empty and has none.
-DEFAULT_FILE_NAME:	cmp	byte ptr [di], 0	;@153DD
+; DEFAULT_EXTENSION: the extension SI added to the file name DI when it is not empty and has none.
+DEFAULT_EXTENSION:	cmp	byte ptr [di], 0	;@153DD
 	je	@@3	;@153E0
 	push	si	;@153E2
 	push	di	;@153E3
@@ -1209,7 +1209,9 @@ COPY_ARG_TEXT:	mov	di, word ptr ds:[ARG_TEXT_DEST]	;@15448
 @@3:	xor	al, al	;@15467
 	inc	al	;@15469
 	ret	;@1546B
-; READ_ARG_TEXT: copy the argument text to [ARG_TEXT_DEST] up to a blank or "," (inferred).
+; READ_ARG_TEXT: copy the argument text to [ARG_TEXT_DEST] (ES:DI) up to a "," or any byte 20h or
+; below; when any was copied it is zero-ended and AL = 0 (zero flag set); when none, nothing is
+; written and AL = 1.
 READ_ARG_TEXT	label	near
 	mov	di, word ptr ds:[ARG_TEXT_DEST]	;@1546C
 @@4:	call	PEEK_ARG_CHAR	;@15470
@@ -1481,7 +1483,9 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	add	word ptr es:[si+0Eh], cx	;@156C9
 	pop	es	;@156CD
 	ret	;@156CE
-; ADD_OPTION_STRING: add the zero-ended string SI to the option text (inferred).
+; ADD_OPTION_STRING: the byte AL and the zero-ended string SI inserted in the current option set
+; at [set+0Eh], after its option text (ADD_OPTION_TEXT inserts at [set+0Ch]); used for an /i path
+; read from the configuration file (READING_CONFIG_FILE set).
 ADD_OPTION_STRING	label	near
 	push	es	;@156CF
 	push	si	;@156D0
@@ -1597,7 +1601,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	SKIP_TO_ARG	;@157CC
 	mov	si, EXT_ASM	;@157CF
 	mov	di, LINE_BUFFER	;@157D2
-	call	DEFAULT_FILE_NAME	;@157D5
+	call	DEFAULT_EXTENSION	;@157D5
 	call	@@25	;@157D8
 	clc	;@157DB
 	ret	;@157DC
@@ -1727,7 +1731,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	MAKE_FILE_NAME	;@15937
 	mov	si, EXT_OBJ	;@1593A
 	mov	di, OBJECT_FILE_NAME	;@1593D
-	call	DEFAULT_FILE_NAME	;@15940
+	call	DEFAULT_EXTENSION	;@15940
 	mov	si, OBJECT_FILE_NAME	;@15943
 	call	@@38	;@15946
 	jne	@@33	;@15949
@@ -1740,7 +1744,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	MAKE_FILE_NAME	;@1595F
 	mov	si, EXT_LST	;@15962
 	mov	di, LIST_FILE_NAME	;@15965
-	call	DEFAULT_FILE_NAME	;@15968
+	call	DEFAULT_EXTENSION	;@15968
 	mov	si, LIST_FILE_NAME	;@1596B
 	call	@@38	;@1596E
 	mov	si, NUMBER_BUFFER	;@15971
@@ -1751,7 +1755,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	MAKE_FILE_NAME	;@15980
 	mov	si, EXT_XRF	;@15983
 	mov	di, XREF_FILE_NAME	;@15986
-	call	DEFAULT_FILE_NAME	;@15989
+	call	DEFAULT_EXTENSION	;@15989
 	mov	si, XREF_FILE_NAME	;@1598C
 	call	@@38	;@1598F
 	jne	@@34	;@15992
