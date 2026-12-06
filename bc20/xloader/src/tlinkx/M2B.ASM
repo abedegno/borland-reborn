@@ -4,6 +4,9 @@
 	public	SERVER_BP, SERVER_SP, SRV_TASK, SRV_FRAME_SIZE, SRV_PSP, SRV_ENVSEG
 	public	SRV_PACKET, SAVED_STACK, SAVED_SP, SAVED_BP, SAVED_WORDS, KREQ_PTR
 	public	SERVER_TABLE, SERVER_FUNCTIONS
+	public	DBG_REGS, DBG_REGS_PTR, REGS_COPY, REGS_TARGET, PROG_PSP, EXEC_BLOCK, PROG_STACK, PROG_START
+	public	LOADER_SP, LOADER_SS, PSP_STACK_SAVE, PROG_PATH, EXEC_STACK_TOP, PROG_STATE, PREV_PSP
+	public	DEBUG_INFO, DEBUG_INFO_REGS, SEGMENT_BREAKPOINTS
 	public	SEND_REG_PACKET
 	public	RETURN_TO_DEBUGGER
 	public	REQUEST_REGISTERS
@@ -13,6 +16,8 @@
 	extrn	_KERNEL_CALL_14:far
 	extrn	_KERNEL_CALL_15:far
 	extrn	S6BA_START:byte
+	extrn	SRV_DEBUG_INIT:near, SRV_LOAD:near, SRV_ATTACH:near, SRV_RUN:near
+	extrn	SRV_TERMINATE:near, SRV_BP_HOOK:near, SRV_FAR_CALL:near
 ; The records this module works on.
 ; REQ_PACKET: the task's registers as a server function sees them (_FILL_KERNEL_PARAMS copies
 ; them from MAIN.C's our_task_regs and back), and as a request made of the task through
@@ -75,10 +80,39 @@ PSP_STACK	equ	2Eh
 ; interrupt vectors, in segment 0
 IVT_INT1	equ	1*4
 IVT_INT1B	equ	1Bh*4
+BIOS_BREAK_FLAG	equ	471h	; 0:471h, the BIOS's Ctrl-Break flag (bit 7)
 ; DEBUG_RUN's arguments, which REMOVE_BREAKPOINTS reads through DEBUG_RUN's BP
 RUN_MODE	equ	6	; how to run (2: step)
 RUN_BP_ARG	equ	8	; the caller's breakpoint list (far), and
 RUN_BP_N	equ	0Ch	; how many
+; OPCODE_TABLE's entries (INSTR_LENGTH)
+OPCODE_ENTRY	struc
+OPC_MASK	dw	0	; the bits of the opcode byte (low) and the ModR/M byte (high) compared,
+OPC_VALUE	dw	0	; their value,
+OPC_LEN	db	0	; the length, or minus twice the index in LEN_HANDLERS of the routine that works it out,
+OPC_KIND	db	0	; and the kind (IK_)
+OPCODE_ENTRY	ends
+; the kinds of instruction INSTR_LENGTH tells apart (0: any other)
+IK_RETURN	equ	1	; RET, RETF, IRET
+IK_JUMP	equ	2
+IK_BRANCH	equ	3	; a conditional jump, LOOP, JCXZ
+IK_CALL	equ	4
+IK_INT	equ	5	; INT, DIV, IDIV
+IK_DS	equ	6	; a memory operand through DS (or SS, CS)
+IK_ES	equ	7	; a memory operand through ES
+IK_STRING	equ	8	; a string instruction that reads DS:SI and ES:DI
+IK_INDIRECT	equ	80h	; with IK_JUMP or IK_CALL: through a register or memory
+; the kinds of the walker's breakpoints (BRK_FLAGS in BP_TABLE), what each is put on
+BK_DS	equ	0	; an IK_DS instruction
+BK_ES	equ	1	; an IK_ES instruction
+BK_STRING	equ	2	; an IK_STRING instruction
+BK_CALL	equ	3	; a call not followed
+BK_INT	equ	4	; an IK_INT instruction
+BK_RETURN	equ	5	; a return
+BK_TARGET	equ	6	; a jump's or call's target in another code range
+BK_INDIRECT_CALL	equ	7
+BK_INDIRECT_JUMP	equ	8	; (also a jump whose target has no code range)
+BK_LOOP	equ	9	; the start of the code walked, jumped back to
 
 S2F4	segment byte public 'CODE'
 	assume	cs:S2F4
@@ -103,8 +137,8 @@ CODE_MAP	db	100h dup (0)	; a bit for each code byte looked at (CODE_MAP_PTR)
 BREAKPOINTS	db	100h dup (0)	; the debugger's own breakpoints, BRK_SIZE bytes each (BP_TABLE)
 DBG_REGS	DBG_REGISTERS	<>	; the debugged program's registers (DBG_REGISTERS)
 DBG_REGS_PTR	dd	DBG_REGS	; their address
-; a word the INT 9 hook and DEBUG_RUN test, then the address function 1100h gives the task with DBG_REGS
-	db	1Eh dup (0)
+RANGE_STEP	dw	0	; set while stepping by the task's code ranges (DEBUG_RUN: 1 less NO_RANGES)
+REGS_COPY	DBG_REGISTERS	<>	; a second register block: function 1100h gives the task its address (SI:DI); not used here
 DEBUGGEE_PSP	dw	0	; the debugged program's PSP,
 OWN_PSP	dw	0	; and the loader's, made current in turn
 SAVED_VECTORS	db	400h dup (0)	; the other side's interrupt vectors (SAVE_VECTOR_TABLE swaps them)
@@ -123,7 +157,9 @@ RUN_RESULT	dd	0	; what DEBUG_RUN returns in DX:AX
 STEP_RANGE	dd	0	; the code range being stepped through: start,
 STEP_RANGE_LEN	dw	0	; length,
 STEP_RANGE_END	dw	0	; end
-	db	0Ch dup (0)
+	db	6 dup (0)
+SKIP_BP_ON	dw	0	; set while a breakpoint of the caller's list at CS:IP is left out for a step,
+SKIP_BP_BYTE	dd	0	; and its BRK_BYTE field, where REARM_SKIPPED_BP puts the byte back
 ASKED_RANGE	dd	0	; the range request 1 (REQUEST_READ) answers: start,
 ASKED_RANGE_LEN	dw	0	; length
 DBG_BP	dw	0	; DEBUG_RUN's BP, SP and SS, to come back to
@@ -134,66 +170,151 @@ PARENT_STACK	dd	0	; the parent PSP's saved SS:SP, put in the program's PSP
 	db	4 dup (0)
 STEP_FROM	dd	0	; the CS:IP a step started at (IP FFFFh: none)
 RESULT_CX	dw	0	; what DEBUG_RUN returns in CX
-	db	2 dup (0)
+HIT_LIST_ENTRY	dw	0	; DEBUG_RUN: the entry of the caller's breakpoint list the program stopped at
 DEBUG_FUNCTIONS	dw	offset DEBUG_GO, offset SET_SEG_HOOK	; server functions 1000h and 1001h (DEBUG_DISPATCH)
-	db	1 dup (0)
+NO_RANGES	db	0	; nonzero: step by instructions, not by the task's code ranges (never set here)
 SEG_HOOK_ON	db	0	; set when the segment hook is to be called,
 SEG_HOOK	dd	0	; and the hook (function 1001h sets both)
-	db	2 dup (0)
+LOOP_PASSES	db	0	; the times the walk's loop-start breakpoint (BK_LOOP) was reached
+SHARED_KIND	db	0	; the kind of a breakpoint a BK_LOOP one took the place of (FFh: none)
 CODE_MAP_PTR	dd	0	; the code bit map,
 CODE_MAP_BITS	dw	0	; its size in bits
 BP_TABLE	dd	0	; the debugger's breakpoint table,
 BP_NEXT	dw	0	; its first free entry,
 BP_END	dw	0	; its end,
 BP_COUNT	dw	0	; and the breakpoints in it
-; the code walker's variables and tables (a jump table, an instruction table)
-	db	28h dup (0)
-	db	4Dh, 4, 54h, 4, 0A5h, 4, 30h, 5, 1Bh, 5, 9Dh, 5, 0A5h, 5, 0ADh, 5
-	db	1, 0, 10h, 0, 2, 0, 0Fh, 0, 4, 0, 0Eh, 0, 8, 0, 0Dh, 0
-	db	10h, 0, 0Ch, 0, 20h, 0, 0Bh, 0, 40h, 0, 0Ah, 0, 80h, 0, 9, 0
-	db	0, 1, 8, 0, 0, 2, 7, 0, 0, 4, 6, 0, 0, 8, 5, 0
-	db	0, 10h, 4, 0, 0, 20h, 3, 0, 0, 40h, 2, 0, 0, 80h, 1, 0
-	db	8Fh, 8, 0CEh, 8, 0C1h, 8, 0D3h, 8, 0D3h, 8, 3Eh, 8, 58h, 8, 39h, 8
-	db	6, 8, 0ABh, 7, 0FCh, 0, 88h, 0, 0F4h, 0, 0FDh, 0, 8Ch, 0, 0F4h, 0
-	db	0FEh, 0, 86h, 0, 0F4h, 0, 0FEh, 0, 0C4h, 0, 0F4h, 0, 0FEh, 0, 84h, 0
-	db	0F4h, 0, 0FCh, 0, 0D0h, 0, 0F4h, 0, 0C4h, 0, 0, 0, 0F4h, 0, 0FFh, 0
-	db	62h, 0, 0F4h, 0, 0F8h, 0, 0D8h, 0, 0F4h, 0, 0FFh, 0, 8Dh, 0, 0F4h, 0
-	db	0FFh, 38h, 0FFh, 30h, 0F4h, 0, 0FFh, 38h, 8Fh, 0, 0F4h, 0, 0FEh, 30h, 0FEh, 0
-	db	0F4h, 0, 0FEh, 30h, 0F6h, 20h, 0F4h, 0, 0FEh, 30h, 0F6h, 30h, 0F4h, 5, 0FEh, 30h
-	db	0F6h, 10h, 0F4h, 0, 0FFh, 30h, 0FFh, 10h, 0F4h, 84h, 0FFh, 30h, 0FFh, 20h, 0F4h, 82h
-	db	0FCh, 0, 80h, 0, 0E8h, 0, 0C6h, 0, 4, 0, 0F0h, 0, 0FEh, 0, 0A8h, 0
-	db	0F0h, 0, 0F8h, 0, 90h, 0, 1, 0, 0E7h, 0, 27h, 0, 1, 0, 0FFh, 0
-	db	0D7h, 0, 1, 0, 0FFh, 0, 0C8h, 0, 4, 0, 0FFh, 0, 0C9h, 0, 1, 0
-	db	0FFh, 0FCh, 0CDh, 34h, 0E4h, 5, 0FFh, 0FCh, 0CDh, 38h, 0E4h, 5, 0FFh, 0FFh, 0CDh, 3Ch
-	db	0DCh, 5, 0FFh, 0FFh, 0CDh, 3Dh, 2, 5, 0FFh, 0, 0CDh, 0, 2, 5, 0FFh, 0
-	db	0CCh, 0, 1, 0, 0FFh, 0, 0CEh, 0, 1, 0, 0FFh, 0, 9Bh, 0, 1, 0
-	db	0FFh, 0, 0EBh, 0, 0FEh, 2, 0F0h, 0, 70h, 0, 0FEh, 3, 0FCh, 0, 0E0h, 0
-	db	0FEh, 3, 0FFh, 0, 0E9h, 0, 0FCh, 2, 0FFh, 0, 0E8h, 0, 0FCh, 4, 0FFh, 0
-	db	0EAh, 0, 0FAh, 2, 0FFh, 0, 9Ah, 0, 0FAh, 4, 0E7h, 0, 26h, 0, 0, 0
-	db	0FEh, 0, 0F2h, 0, 0, 0, 0F7h, 0, 0C3h, 0, 1, 1, 0F7h, 0, 0C2h, 0
-	db	3, 1, 0FFh, 0, 0CFh, 0, 1, 1, 0FEh, 0FFh, 0D4h, 0Ah, 2, 0, 0FEh, 0
-	db	6Ch, 0, 0E2h, 0, 0FEh, 0, 6Eh, 0, 0E0h, 0, 0FEh, 0, 0A6h, 0, 0DEh, 0
-	db	0FEh, 0, 0A4h, 0, 0DEh, 0, 0FEh, 0, 0ACh, 0, 0E0h, 0, 0FEh, 0, 0AEh, 0
-	db	0E2h, 0, 0FEh, 0, 0AAh, 0, 0E2h, 0, 0FFh, 0FFh, 0Fh, 6, 2, 0, 0FFh, 0C6h
-	db	0Fh, 80h, 1, 0, 0FEh, 0, 60h, 0, 1, 0, 0FEh, 0, 0FCh, 0, 1, 0
-	db	0FEh, 0, 0F4h, 0, 1, 0, 0FEh, 0, 98h, 0, 1, 0, 0FCh, 0, 0ECh, 0
-	db	1, 0, 0FCh, 0, 0E4h, 0, 2, 0, 0FCh, 0, 0F8h, 0, 1, 0, 0FCh, 0
-	db	9Ch, 0, 1, 0, 0F0h, 0, 50h, 0, 1, 0, 0F0h, 0, 40h, 0, 1, 0
-	db	0FCh, 0, 0A0h, 0, 0DAh, 0, 0E6h, 0, 6, 0, 1, 0, 0FEh, 0, 0C0h, 0
-	db	0F2h, 0, 0FEh, 38h, 0C6h, 0, 0EAh, 0, 0FEh, 38h, 0F6h, 0, 0EAh, 0, 0FDh, 0
-	db	69h, 0, 0E6h, 0, 0FFh, 0FFh, 0Fh, 0AFh, 0E4h, 0, 0FDh, 0, 68h, 0, 0EEh, 0
-	db	0F0h, 0, 0B0h, 0, 0ECh, 0, 0FFh, 0, 0F0h, 0, 0, 0, 0F8h, 0, 0D8h, 0
-	db	0F4h, 0, 0, 0, 0, 0, 1, 0, 0, 0
+; the code walker's variables (WALK_CODE)
+WALK_SP	dw	0	; the stack of code still to walk: it grows down from BP_END towards BP_NEXT
+WALK_START	dw	0	; the code walked: its start,
+WALK_SEG	dw	0	; its segment (FOLLOW_ALIAS applied),
+WALK_CS	dw	0	; the segment as the program sees it,
+WALK_END	dw	0	; its end,
+WALK_IP	dw	0	; the instruction looked at,
+WALK_MODE	dw	0	; and WALK_CODE's AX (never read)
+HIT_BP	dw	0	; CHECK_BP_HIT: the BP_TABLE entry the program stopped at,
+HIT_KIND	dw	0	; and its kind
+MAP_WORD	dw	0	; the code map word of WALK_IP,
+MAP_BIT	dw	0	; its bit,
+MAP_BITS_LEFT	dw	0	; and the bits left in the word
+INSTR_KIND	dw	0	; INSTR_LENGTH's answer: the instruction's kind (IK_),
+INSTR_LEN	dw	0	; its length,
+INSTR_TARGET	dd	0	; and where it jumps
+TARGET_RANGE	dd	0	; the code range a jump's target is in (request 1)
+RET_BP_SET	dw	0	; set once a BK_INT breakpoint is placed in a stretch of code
+LEFT_RANGE	dw	0	; set once a BK_CALL or BK_INT breakpoint has been reached
+WALK_HANDLERS	dw	offset WALK_RETURN, offset WALK_JUMP, offset WALK_BRANCH, offset WALK_CALL	; by IK_ kind, from 1
+	dw	offset WALK_INT, offset WALK_DS, offset WALK_ES, offset WALK_STRING
+; MAP_BITS: for each bit of a code map word, its mask and the bits from it to the end of the word
+MAP_BITS	dw	1, 10h, 2, 0Fh, 4, 0Eh, 8, 0Dh
+	dw	10h, 0Ch, 20h, 0Bh, 40h, 0Ah, 80h, 9
+	dw	100h, 8, 200h, 7, 400h, 6, 800h, 5
+	dw	1000h, 4, 2000h, 3, 4000h, 2, 8000h, 1
+BP_HANDLERS	dw	offset HIT_DS_ACCESS, offset HIT_ES_ACCESS, offset HIT_STRING_ACCESS, offset HIT_CALL_OR_INT, offset HIT_CALL_OR_INT	; by breakpoint kind (BK_)
+	dw	offset HIT_RETURN, offset HIT_TARGET, offset HIT_INDIRECT_CALL, offset HIT_INDIRECT_JUMP, offset HIT_LOOP_START
+; OPCODE_TABLE: INSTR_LENGTH's instructions, OPCODE_ENTRY each
+OPCODE_TABLE	OPCODE_ENTRY	<0FCh, 88h, -0Ch, 0>
+	OPCODE_ENTRY	<0FDh, 8Ch, -0Ch, 0>
+	OPCODE_ENTRY	<0FEh, 86h, -0Ch, 0>
+	OPCODE_ENTRY	<0FEh, 0C4h, -0Ch, 0>
+	OPCODE_ENTRY	<0FEh, 84h, -0Ch, 0>
+	OPCODE_ENTRY	<0FCh, 0D0h, -0Ch, 0>
+	OPCODE_ENTRY	<0C4h, 0, -0Ch, 0>
+	OPCODE_ENTRY	<0FFh, 62h, -0Ch, 0>
+	OPCODE_ENTRY	<0F8h, 0D8h, -0Ch, 0>
+	OPCODE_ENTRY	<0FFh, 8Dh, -0Ch, 0>
+	OPCODE_ENTRY	<38FFh, 30FFh, -0Ch, 0>
+	OPCODE_ENTRY	<38FFh, 8Fh, -0Ch, 0>
+	OPCODE_ENTRY	<30FEh, 0FEh, -0Ch, 0>
+	OPCODE_ENTRY	<30FEh, 20F6h, -0Ch, 0>
+	OPCODE_ENTRY	<30FEh, 30F6h, -0Ch, IK_INT>
+	OPCODE_ENTRY	<30FEh, 10F6h, -0Ch, 0>
+	OPCODE_ENTRY	<30FFh, 10FFh, -0Ch, IK_INDIRECT+IK_CALL>
+	OPCODE_ENTRY	<30FFh, 20FFh, -0Ch, IK_INDIRECT+IK_JUMP>
+	OPCODE_ENTRY	<0FCh, 80h, -18h, 0>
+	OPCODE_ENTRY	<0C6h, 4, -10h, 0>
+	OPCODE_ENTRY	<0FEh, 0A8h, -10h, 0>
+	OPCODE_ENTRY	<0F8h, 90h, 1, 0>
+	OPCODE_ENTRY	<0E7h, 27h, 1, 0>
+	OPCODE_ENTRY	<0FFh, 0D7h, 1, 0>
+	OPCODE_ENTRY	<0FFh, 0C8h, 4, 0>
+	OPCODE_ENTRY	<0FFh, 0C9h, 1, 0>
+	OPCODE_ENTRY	<0FCFFh, 34CDh, -1Ch, IK_INT>
+	OPCODE_ENTRY	<0FCFFh, 38CDh, -1Ch, IK_INT>
+	OPCODE_ENTRY	<0FFFFh, 3CCDh, -24h, IK_INT>
+	OPCODE_ENTRY	<0FFFFh, 3DCDh, 2, IK_INT>
+	OPCODE_ENTRY	<0FFh, 0CDh, 2, IK_INT>
+	OPCODE_ENTRY	<0FFh, 0CCh, 1, 0>
+	OPCODE_ENTRY	<0FFh, 0CEh, 1, 0>
+	OPCODE_ENTRY	<0FFh, 9Bh, 1, 0>
+	OPCODE_ENTRY	<0FFh, 0EBh, -2, IK_JUMP>
+	OPCODE_ENTRY	<0F0h, 70h, -2, IK_BRANCH>
+	OPCODE_ENTRY	<0FCh, 0E0h, -2, IK_BRANCH>
+	OPCODE_ENTRY	<0FFh, 0E9h, -4, IK_JUMP>
+	OPCODE_ENTRY	<0FFh, 0E8h, -4, IK_CALL>
+	OPCODE_ENTRY	<0FFh, 0EAh, -6, IK_JUMP>
+	OPCODE_ENTRY	<0FFh, 9Ah, -6, IK_CALL>
+	OPCODE_ENTRY	<0E7h, 26h, 0, 0>
+	OPCODE_ENTRY	<0FEh, 0F2h, 0, 0>
+	OPCODE_ENTRY	<0F7h, 0C3h, 1, IK_RETURN>
+	OPCODE_ENTRY	<0F7h, 0C2h, 3, IK_RETURN>
+	OPCODE_ENTRY	<0FFh, 0CFh, 1, IK_RETURN>
+	OPCODE_ENTRY	<0FFFEh, 0AD4h, 2, 0>
+	OPCODE_ENTRY	<0FEh, 6Ch, -1Eh, 0>
+	OPCODE_ENTRY	<0FEh, 6Eh, -20h, 0>
+	OPCODE_ENTRY	<0FEh, 0A6h, -22h, 0>
+	OPCODE_ENTRY	<0FEh, 0A4h, -22h, 0>
+	OPCODE_ENTRY	<0FEh, 0ACh, -20h, 0>
+	OPCODE_ENTRY	<0FEh, 0AEh, -1Eh, 0>
+	OPCODE_ENTRY	<0FEh, 0AAh, -1Eh, 0>
+	OPCODE_ENTRY	<0FFFFh, 60Fh, 2, 0>
+	OPCODE_ENTRY	<0C6FFh, 800Fh, 1, 0>
+	OPCODE_ENTRY	<0FEh, 60h, 1, 0>
+	OPCODE_ENTRY	<0FEh, 0FCh, 1, 0>
+	OPCODE_ENTRY	<0FEh, 0F4h, 1, 0>
+	OPCODE_ENTRY	<0FEh, 98h, 1, 0>
+	OPCODE_ENTRY	<0FCh, 0ECh, 1, 0>
+	OPCODE_ENTRY	<0FCh, 0E4h, 2, 0>
+	OPCODE_ENTRY	<0FCh, 0F8h, 1, 0>
+	OPCODE_ENTRY	<0FCh, 9Ch, 1, 0>
+	OPCODE_ENTRY	<0F0h, 50h, 1, 0>
+	OPCODE_ENTRY	<0F0h, 40h, 1, 0>
+	OPCODE_ENTRY	<0FCh, 0A0h, -26h, 0>
+	OPCODE_ENTRY	<0E6h, 6, 1, 0>
+	OPCODE_ENTRY	<0FEh, 0C0h, -0Eh, 0>
+	OPCODE_ENTRY	<38FEh, 0C6h, -16h, 0>
+	OPCODE_ENTRY	<38FEh, 0F6h, -16h, 0>
+	OPCODE_ENTRY	<0FDh, 69h, -1Ah, 0>
+	OPCODE_ENTRY	<0FFFFh, 0AF0Fh, -1Ch, 0>
+	OPCODE_ENTRY	<0FDh, 68h, -12h, 0>
+	OPCODE_ENTRY	<0F0h, 0B0h, -14h, 0>
+	OPCODE_ENTRY	<0FFh, 0F0h, 0, 0>
+	OPCODE_ENTRY	<0F8h, 0D8h, -0Ch, 0>
+	OPCODE_ENTRY	<0, 0, 1, 0>
+PREFIX_KIND	dw	0	; INSTR_LENGTH: the segment prefix seen: 7 ES, FFFFh CS, 0 none
 ENTRY_SP	dw	0	; ENTER_FROM_PACKET: the SP, SS and BP the trap handlers return with
 ENTRY_SS	dw	0
 ENTRY_BP	dw	0
-; the variables of the server functions in M3 (still bytes)
-	db	20h dup (0)
-SERVER_FUNCTIONS	db	0Fh, 0, 60h, 0, 0AEh, 0, 0BCh, 0, 0C5h, 0, 0CBh, 0, 0D8h, 0	; server functions 1100h..1106h: their offsets in SERVER_DISPATCH's segment (still bytes)
-	db	180h dup (0)
+; the variables of the server functions in M3
+PROG_PSP	dw	0	; the program loaded for debugging: its PSP (0: none)
+EXEC_BLOCK	label	byte	; the parameter block of DOS EXEC (AX=4B01h): the environment,
+EXEC_ENV	dw	0
+EXEC_TAIL	dd	0	; the command tail,
+EXEC_FCB1	dd	0	; the two FCBs,
+EXEC_FCB2	dd	0
+PROG_STACK	dd	0	; and what DOS answers: the program's SS:SP
+PROG_START	dd	0	; and CS:IP
+LOADER_SP	dw	0	; the loader's SP and SS while the program loads or runs
+LOADER_SS	dw	0
+PSP_STACK_SAVE	dd	0	; the loader's PSP_STACK, kept over the program's run (SAVE_PSP_STACK)
+SERVER_FUNCTIONS	dw	offset SRV_DEBUG_INIT, offset SRV_LOAD, offset SRV_ATTACH, offset SRV_RUN	; server functions 1100h..1106h (SERVER_DISPATCH)
+	dw	offset SRV_TERMINATE, offset SRV_BP_HOOK, offset SRV_FAR_CALL
+PROG_PATH	db	180h dup (0)	; the program's path (function 1101h); below EXEC_STACK_TOP, the stack of the EXEC
+EXEC_STACK_TOP	label	word
 REGS_TARGET	dd	0	; where in the task SEND_REG_PACKET writes DBG_REGS (offset, frame)
-; more of M3's variables
-	db	0Ch dup (0)
+PROG_STATE	dw	0	; 2 once the program is attached, 3 once it has been ended
+PREV_PSP	dw	0	; LOAD_FOR_DEBUG: the PSP current before the load
+DEBUG_INFO	dd	0	; 8 bytes function 1100h reads from the task: a far pointer not used here,
+DEBUG_INFO_REGS	dd	0	; and the REGS_TARGET it gives
 S2F4	ends
 
 S575	segment para public 'CODE'
@@ -220,62 +341,281 @@ SEND_REG_PACKET:	mov	ax, S2F4	;@05757
 	call	far ptr _KERNEL_CALL_15	;@05772
 	add	sp, 0Eh	;@05777
 	retf	;@0577A
-DEBUG_GO:	; function 1000h: DEBUG_RUN with the task's breakpoint list (ES:DI, CX of them)
-	db	0BEh, 12h, 0, 1Eh, 7, 0BFh, 0, 4, 0B9h, 19h, 0, 0F3h, 0A5h, 0BEh, 12h, 0	;@0577B
-	db	0B8h
-	dw	seg S6BA_START
-	db	50h, 0B8h, 0, 0, 50h, 0B8h, 6, 0, 0F7h, 64h, 8, 50h, 33h, 0C0h, 50h, 0FFh
-	db	74h, 1Ch, 0FFh, 74h, 2Ch, 0FFh, 36h, 0Ah, 0, 9Ah
-	dd	_KERNEL_CALL_14
-	db	83h, 0C4h, 0Eh, 0BEh, 12h, 0, 0FFh, 74h, 8, 0B8h
-	dw	seg S6BA_START
-	db	50h, 0B8h, 0, 0, 50h, 0FFh, 34h, 0Eh, 0E8h, 2Ah, 0, 90h, 0A3h, 12h, 0, 0C7h
-	db	6, 16h, 0, 0, 0, 89h, 0Eh, 1Ah, 0, 89h, 16h, 1Eh, 0, 0Eh, 0E8h, 7Eh
-	db	0FFh, 0C3h
-SET_SEG_HOOK:	; function 1001h: SEG_HOOK = DX:AX, SEG_HOOK_ON = CL
-	db	0A1h, 12h, 0, 0A3h, 0E4h, 0Ah, 0A1h, 1Eh, 0, 0A3h, 0E6h, 0Ah, 0A1h, 1Ah
-	db	0, 0A2h, 0E3h, 0Ah, 0C3h
-DEBUG_RUN:	; the program run or stepped; returns through GET_RESULT
-	db	55h, 8Bh, 0ECh, 56h, 57h, 0FCh, 0A1h, 0A0h, 0Ah, 8Eh, 0D8h
-	db	8Eh, 0C0h, 8Ch, 16h, 0CAh, 0Ah, 89h, 26h, 0C8h, 0Ah, 89h, 2Eh, 0C6h, 0Ah, 0BBh
-	dw	S2F4
-	db	8Eh, 0C3h, 33h, 0C0h, 40h, 26h, 2Ah, 6, 0E2h, 0Ah, 0A3h, 6Eh, 6, 8Bh, 0D0h, 0Bh
-	db	0C0h, 74h, 1Dh, 0A1h, 0CCh, 0Ah, 3Dh, 0FFh, 0FFh, 75h, 3, 0A1h, 62h, 6, 50h, 0FFh
-	db	36h, 60h, 6, 1Eh, 0B8h, 0C0h, 0Ah, 50h, 1Eh, 0B8h, 0C4h, 0Ah, 50h, 0E8h, 7Ch, 0Fh
-	db	0A3h, 0A8h, 0Ah, 89h, 16h, 0AAh, 0Ah, 0Bh, 0C2h, 75h, 15h, 0E8h, 8Eh, 8, 0C7h, 46h
-	db	6, 2, 0, 83h, 3Eh, 6Eh, 6, 0, 74h, 3, 0E8h, 0A1h, 0Fh, 0EBh, 65h, 90h
-	db	0E8h, 56h, 8, 0E8h, 76h, 8, 8Ch, 0D8h, 8Eh, 0C0h, 0BFh, 4Eh, 4, 0B9h, 0, 1
-	db	8Ch, 0D8h, 0BBh, 4Eh, 5, 0BAh, 0, 1, 0E8h, 8, 2, 83h, 7Eh, 6, 2, 74h
-	db	0D9h, 0A1h, 0ACh, 0Ah, 3, 6, 0B0h, 0Ah, 0A3h, 0B2h, 0Ah, 0C4h, 1Eh, 0ACh, 0Ah, 8Bh
-	db	16h, 0CCh, 0Ah, 8Bh, 0Eh, 0B0h, 0Ah, 8Bh, 36h, 60h, 6, 8Bh, 46h, 6, 0E8h, 19h
-	db	2, 73h, 13h, 0E8h, 0D8h, 8, 8Bh, 26h, 0C8h, 0Ah, 8Bh, 2Eh, 0C6h, 0Ah, 33h, 0C0h
-	db	0BAh, 0FFh, 0FFh, 0E9h, 0ACh, 1, 8Bh, 3Eh, 0B2h, 0Ah, 8Eh, 6, 0CCh, 0Ah, 0B0h, 6
-	db	90h, 0E8h, 8Ah, 4, 83h, 3Eh, 0BAh, 0Ah, 0, 74h, 10h, 0C4h, 3Eh, 0ACh, 0Ah, 26h
-	db	80h, 3Dh, 0CCh, 74h, 6, 0E8h, 60h, 0Ah, 0E8h, 91h, 1, 0C7h, 6, 0A2h, 0Ah, 0
-	db	0, 0C6h, 6, 0A7h, 0Ah, 0, 0C6h, 6, 0A6h, 0Ah, 0, 0A1h, 60h, 6, 0A3h, 0D6h
-	db	0Ah, 0A1h, 62h, 6, 0A3h, 0D8h, 0Ah, 0C7h, 6, 0DAh, 0Ah, 0, 0, 0E8h, 0C5h, 0Bh
-	db	0Eh, 0E8h, 0B2h, 0Ch, 90h, 0E8h, 0EBh, 0Bh, 0A1h, 60h, 6, 8Bh, 16h, 62h, 6, 8Bh
-	db	4Eh, 0Ch, 0E3h, 2Ch, 0C4h, 7Eh, 8, 26h, 80h, 7Dh, 5, 0, 74h, 1Dh, 26h, 3Bh
-	db	5, 75h, 18h, 6, 26h, 8Eh, 45h, 2, 8Ch, 6, 9Eh, 0Ah, 0E8h, 0FDh, 3, 8Ch
-	db	0C3h, 7, 72h, 7, 3Bh, 0D3h, 75h, 3, 0E9h, 87h, 0, 83h, 0C7h, 6, 0E2h, 0D7h
-	db	0E8h, 4Eh, 5, 73h, 78h, 0B9h, 1, 0, 0A1h, 60h, 6, 3Bh, 6, 0D6h, 0Ah, 75h
-	db	1Ah, 0A1h, 62h, 6, 3Bh, 6, 0D8h, 0Ah, 75h, 11h, 0C7h, 6, 0D6h, 0Ah, 0FFh, 0FFh
-	db	0FFh, 6, 60h, 6, 49h, 83h, 7Eh, 6, 2, 74h, 4Fh, 0C7h, 6, 0D6h, 0Ah, 0FFh
-	db	0FFh, 83h, 3Eh, 6Eh, 6, 0, 74h, 3Eh, 51h, 0FFh, 36h, 62h, 6, 0FFh, 36h, 60h
-	db	6, 1Eh, 0B8h, 0C0h, 0Ah, 50h, 1Eh, 0B8h, 0C4h, 0Ah, 50h, 0E8h, 2Eh, 0Eh, 59h, 8Bh
-	db	0D8h, 0Bh, 0DAh, 74h, 21h, 51h, 0A3h, 0A8h, 0Ah, 89h, 16h, 0AAh, 0Ah, 0E8h, 19h, 7
-	db	59h, 0A1h, 0ACh, 0Ah, 3Bh, 6, 60h, 6, 75h, 0Ch, 0A1h, 0AEh, 0Ah, 3Bh, 6, 62h
-	db	6, 75h, 3, 0E9h, 9Fh, 0, 1, 0Eh, 60h, 6, 0E9h, 1Eh, 0FFh, 74h, 0FBh, 0EBh
-	db	75h, 90h, 89h, 3Eh, 0DCh, 0Ah, 33h, 0C0h, 26h, 0F6h, 45h, 5, 2, 75h, 6, 8Bh
-	db	46h, 0Ch, 2Bh, 0C1h, 40h, 0A3h, 0DAh, 0Ah, 0FFh, 36h, 9Eh, 0Ah, 0FFh, 36h, 60h, 6
-	db	1Eh, 0B8h, 0C0h, 0Ah, 50h, 1Eh, 0B8h, 0C4h, 0Ah, 50h, 0E8h, 0CFh, 0Dh, 0A3h, 0A8h, 0Ah
-	db	89h, 16h, 0AAh, 0Ah, 83h, 3Eh, 0DAh, 0Ah, 0, 74h, 42h, 8Bh, 16h, 9Eh, 0Ah, 0A1h
-	db	60h, 6, 0E8h, 1Dh, 0Eh, 0FCh, 23h, 0C0h, 75h, 33h, 8Bh, 3Eh, 0DCh, 0Ah, 8Eh, 46h
-	db	0Ah, 26h, 0FFh, 75h, 4, 26h, 0C4h, 3Dh, 0E8h, 11h, 3, 58h, 26h, 88h, 5, 0E8h
-	db	16h, 9, 8Bh, 3Eh, 0DCh, 0Ah, 8Eh, 46h, 0Ah, 26h, 0C4h, 3Dh, 0E8h, 0FDh, 2, 26h
-	db	0C6h, 5, 0CCh, 0E9h, 0C1h, 0FEh, 0A3h, 0A8h, 0Ah, 89h, 16h, 0AAh, 0Ah, 0E8h, 79h, 6
-	db	0A1h, 0ACh, 0Ah, 3Bh, 6, 60h, 6, 75h, 9, 0A1h, 0AEh, 0Ah, 3Bh, 6, 62h, 6
-	db	74h, 3, 0E9h, 11h, 0FEh, 0E8h, 26h, 7, 0E8h, 7Fh, 3
+
+; DEBUG_GO: function 1000h: the task's breakpoint list (ES:DI, CX of them) copied into
+; S6BA_START, and DEBUG_RUN with it, AX its mode; its answer goes back in AX, CX, DX (BX 0),
+; and the registers to the task (SEND_REG_PACKET).
+DEBUG_GO:	mov	si, offset SRV_PACKET	;@0577B
+	push	ds	;@0577E
+	pop	es	;@0577F
+	mov	di, offset KREQ_PACKET	;@05780
+	mov	cx, (size REQ_PACKET)/2	;@05783
+	rep movsw	;@05786
+	mov	si, offset SRV_PACKET	;@05788
+	mov	ax, seg S6BA_START	;@0578B
+	push	ax	;@0578E
+	mov	ax, offset S6BA_START	;@0578F
+	push	ax	;@05792
+	mov	ax, BRK_SIZE	;@05793
+	mul	word ptr [si].RP_CX	;@05796
+	push	ax	;@05799
+	xor	ax, ax	;@0579A
+	push	ax	;@0579C
+	push	word ptr [si].RP_DI	;@0579D
+	push	word ptr [si].RP_ES	;@057A0
+	push	word ptr ds:SRV_TASK	;@057A3
+	call	far ptr _KERNEL_CALL_14	;@057A7
+	add	sp, 0Eh	;@057AC
+	mov	si, offset SRV_PACKET	;@057AF
+	push	word ptr [si].RP_CX	;@057B2
+	mov	ax, seg S6BA_START	;@057B5
+	push	ax	;@057B8
+	mov	ax, offset S6BA_START	;@057B9
+	push	ax	;@057BC
+	push	word ptr [si].RP_AX	;@057BD
+	push	cs	;@057BF
+	call	DEBUG_RUN	;@057C0
+	nop	;@057C3
+	mov	word ptr ds:SRV_PACKET.RP_AX, ax	;@057C4
+	mov	word ptr ds:SRV_PACKET.RP_BX, 0	;@057C7
+	mov	word ptr ds:SRV_PACKET.RP_CX, cx	;@057CD
+	mov	word ptr ds:SRV_PACKET.RP_DX, dx	;@057D1
+	push	cs	;@057D5
+	call	SEND_REG_PACKET	;@057D6
+	ret	;@057D9
+
+; SET_SEG_HOOK: function 1001h: SEG_HOOK = DX:AX, SEG_HOOK_ON = CL.
+SET_SEG_HOOK:	mov	ax, word ptr ds:SRV_PACKET.RP_AX	;@057DA
+	mov	word ptr ds:SEG_HOOK, ax	;@057DD
+	mov	ax, word ptr ds:SRV_PACKET.RP_DX	;@057E0
+	mov	word ptr ds:SEG_HOOK+2, ax	;@057E3
+	mov	ax, word ptr ds:SRV_PACKET.RP_CX	;@057E6
+	mov	byte ptr ds:SEG_HOOK_ON, al	;@057E9
+	ret	;@057EC
+
+; DEBUG_RUN: the program run or stepped (RUN_MODE; the caller's breakpoints at RUN_BP_ARG,
+; RUN_BP_N of them): stepping by the task's code ranges, the code of the range walked
+; (WALK_CODE) and run to one of the walk's breakpoints; returns through GET_RESULT.
+DEBUG_RUN:	push	bp	;@057ED
+	mov	bp, sp	;@057EE
+	push	si	;@057F0
+	push	di	;@057F1
+	cld	;@057F2
+	mov	ax, word ptr ds:DATA_SEG	;@057F3
+	mov	ds, ax	;@057F6
+	mov	es, ax	;@057F8
+	mov	word ptr ds:DBG_SS, ss	;@057FA
+	mov	word ptr ds:DBG_SP, sp	;@057FE
+	mov	word ptr ds:DBG_BP, bp	;@05802
+	mov	bx, S2F4	;@05806
+	mov	es, bx	;@05809
+	xor	ax, ax	;@0580B
+	inc	ax	;@0580D
+	sub	al, byte ptr es:NO_RANGES	;@0580E
+	mov	word ptr ds:RANGE_STEP, ax	;@05813
+	mov	dx, ax	;@05816
+	or	ax, ax	;@05818
+	je	@@2	;@0581A
+	mov	ax, word ptr ds:STOP_SEG	;@0581C
+	cmp	ax, 0FFFFh	;@0581F
+	jne	@@1	;@05822
+	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@05824
+@@1:	push	ax	;@05827
+	push	word ptr ds:DBG_REGS.DR_IP	;@05828
+	push	ds	;@0582C
+	mov	ax, offset ASKED_RANGE	;@0582D
+	push	ax	;@05830
+	push	ds	;@05831
+	mov	ax, offset ASKED_RANGE_LEN	;@05832
+	push	ax	;@05835
+	call	REQUEST_READ	;@05836
+@@2:	mov	word ptr ds:RUN_RESULT, ax	;@05839
+	mov	word ptr ds:RUN_RESULT+2, dx	;@0583C
+	or	ax, dx	;@05840
+	jne	@@5	;@05842
+	call	PLANT_LIST_BPS	;@05844
+	mov	word ptr [bp+RUN_MODE], 2	;@05847
+	cmp	word ptr ds:RANGE_STEP, 0	;@0584C
+	je	@@4	;@05851
+@@3:	call	REQUEST_2	;@05853
+@@4:	jmp	@@8	;@05856
+@@5:	call	SET_STEP_RANGE	;@05859
+	call	PLANT_LIST_BPS	;@0585C
+@@6:	mov	ax, ds	;@0585F
+	mov	es, ax	;@05861
+	mov	di, offset CODE_MAP	;@05863
+	mov	cx, 100h	;@05866
+	mov	ax, ds	;@05869
+	mov	bx, offset BREAKPOINTS	;@0586B
+	mov	dx, 100h	;@0586E
+	call	INIT_WALK	;@05871
+	cmp	word ptr [bp+RUN_MODE], 2	;@05874
+	je	@@3	;@05878
+	mov	ax, word ptr ds:STEP_RANGE	;@0587A
+	add	ax, word ptr ds:STEP_RANGE_LEN	;@0587D
+	mov	word ptr ds:STEP_RANGE_END, ax	;@05881
+	les	bx, dword ptr ds:STEP_RANGE	;@05884
+	mov	dx, word ptr ds:STOP_SEG	;@05888
+	mov	cx, word ptr ds:STEP_RANGE_LEN	;@0588C
+	mov	si, word ptr ds:DBG_REGS.DR_IP	;@05890
+	mov	ax, word ptr [bp+RUN_MODE]	;@05894
+	call	WALK_CODE	;@05897
+	jae	@@7	;@0589A
+
+; the tables are full (ADD_BREAKPOINT): DX:AX = FFFF0000h
+RUN_FAILED	label	near
+	call	REMOVE_BREAKPOINTS	;@0589C
+	mov	sp, word ptr ds:DBG_SP	;@0589F
+	mov	bp, word ptr ds:DBG_BP	;@058A3
+	xor	ax, ax	;@058A7
+	mov	dx, 0FFFFh	;@058A9
+	jmp	RETURN_RESULT	;@058AC
+@@7:	mov	di, word ptr ds:STEP_RANGE_END	;@058AF
+	mov	es, word ptr ds:STOP_SEG	;@058B3
+	mov	al, BK_TARGET	;@058B7
+	nop	;@058B9
+	call	ADD_BREAKPOINT	;@058BA
+@@8:	cmp	word ptr ds:SKIP_BP_ON, 0	;@058BD
+	je	@@9	;@058C2
+	les	di, dword ptr ds:STEP_RANGE	;@058C4
+	cmp	byte ptr es:[di], 0CCh	;@058C8
+	je	@@9	;@058CC
+	call	STEP_ONE	;@058CE
+	call	REARM_SKIPPED_BP	;@058D1
+@@9:	mov	word ptr ds:BIOS_DEPTH, 0	;@058D4
+	mov	byte ptr ds:STOP_FLAGS, 0	;@058DA
+	mov	byte ptr ds:IN_EXEC, 0	;@058DF
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@058E4
+	mov	word ptr ds:STEP_FROM, ax	;@058E7
+	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@058EA
+	mov	word ptr ds:STEP_FROM+2, ax	;@058ED
+@@10:	mov	word ptr ds:RESULT_CX, 0	;@058F0
+	call	SWITCH_TO_PROGRAM	;@058F6
+	push	cs	;@058F9
+	call	ENTER_FROM_PACKET	;@058FA
+	nop	;@058FD
+	call	SWITCH_TO_LOADER	;@058FE
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@05901
+	mov	dx, word ptr ds:DBG_REGS.DR_CS	;@05904
+	mov	cx, word ptr [bp+RUN_BP_N]	;@05908
+	jcxz	@@13	;@0590B
+	les	di, dword ptr [bp+RUN_BP_ARG]	;@0590D
+@@11:	cmp	byte ptr es:[di+BRK_FLAGS], 0	;@05910
+	je	@@12	;@05915
+	cmp	ax, word ptr es:[di]	;@05917
+	jne	@@12	;@0591A
+	push	es	;@0591C
+	mov	es, word ptr es:[di+BRK_ADDR+2]	;@0591D
+	mov	word ptr ds:CUR_SEG, es	;@05921
+	call	FOLLOW_ALIAS	;@05925
+	mov	bx, es	;@05928
+	pop	es	;@0592A
+	jb	@@12	;@0592B
+	cmp	dx, bx	;@0592D
+	jne	@@12	;@0592F
+	jmp	@@18	;@05931
+@@12:	add	di, 6	;@05934
+	loop	@@11	;@05937
+@@13:	call	CHECK_BP_HIT	;@05939
+	jae	@@17	;@0593C
+	mov	cx, 1	;@0593E
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@05941
+	cmp	ax, word ptr ds:STEP_FROM	;@05944
+	jne	@@14	;@05948
+	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@0594A
+	cmp	ax, word ptr ds:STEP_FROM+2	;@0594D
+	jne	@@14	;@05951
+	mov	word ptr ds:STEP_FROM, 0FFFFh	;@05953
+	inc	word ptr ds:DBG_REGS.DR_IP	;@05959
+	dec	cx	;@0595D
+	cmp	word ptr [bp+RUN_MODE], 2	;@0595E
+	je	@@16	;@05962
+@@14:	mov	word ptr ds:STEP_FROM, 0FFFFh	;@05964
+	cmp	word ptr ds:RANGE_STEP, 0	;@0596A
+	je	@@15	;@0596F
+	push	cx	;@05971
+	push	word ptr ds:DBG_REGS.DR_CS	;@05972
+	push	word ptr ds:DBG_REGS.DR_IP	;@05976
+	push	ds	;@0597A
+	mov	ax, offset ASKED_RANGE	;@0597B
+	push	ax	;@0597E
+	push	ds	;@0597F
+	mov	ax, offset ASKED_RANGE_LEN	;@05980
+	push	ax	;@05983
+	call	REQUEST_READ	;@05984
+	pop	cx	;@05987
+	mov	bx, ax	;@05988
+	or	bx, dx	;@0598A
+	je	@@15	;@0598C
+	push	cx	;@0598E
+	mov	word ptr ds:RUN_RESULT, ax	;@0598F
+	mov	word ptr ds:RUN_RESULT+2, dx	;@05992
+	call	SET_STEP_RANGE	;@05996
+	pop	cx	;@05999
+	mov	ax, word ptr ds:STEP_RANGE	;@0599A
+	cmp	ax, word ptr ds:DBG_REGS.DR_IP	;@0599D
+	jne	@@15	;@059A1
+	mov	ax, word ptr ds:STEP_RANGE+2	;@059A3
+	cmp	ax, word ptr ds:DBG_REGS.DR_CS	;@059A6
+	jne	@@15	;@059AA
+	jmp	@@23	;@059AC
+@@15:	add	word ptr ds:DBG_REGS.DR_IP, cx	;@059AF
+@@16:	jmp	@@9	;@059B3
+@@17:	je	@@16	;@059B6
+	jmp	@@20	;@059B8
+@@18:	mov	word ptr ds:HIT_LIST_ENTRY, di	;@059BB
+	xor	ax, ax	;@059BF
+	test	byte ptr es:[di+BRK_FLAGS], 2	;@059C1
+	jne	@@19	;@059C6
+	mov	ax, word ptr [bp+RUN_BP_N]	;@059C8
+	sub	ax, cx	;@059CB
+	inc	ax	;@059CD
+@@19:	mov	word ptr ds:RESULT_CX, ax	;@059CE
+	push	word ptr ds:CUR_SEG	;@059D1
+	push	word ptr ds:DBG_REGS.DR_IP	;@059D5
+	push	ds	;@059D9
+	mov	ax, offset ASKED_RANGE	;@059DA
+	push	ax	;@059DD
+	push	ds	;@059DE
+	mov	ax, offset ASKED_RANGE_LEN	;@059DF
+	push	ax	;@059E2
+	call	REQUEST_READ	;@059E3
+	mov	word ptr ds:RUN_RESULT, ax	;@059E6
+	mov	word ptr ds:RUN_RESULT+2, dx	;@059E9
+	cmp	word ptr ds:RESULT_CX, 0	;@059ED
+	je	@@21	;@059F2
+	mov	dx, word ptr ds:CUR_SEG	;@059F4
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@059F8
+	call	REQUEST_4	;@059FB
+	cld	;@059FE
+	and	ax, ax	;@059FF
+	jne	@@21	;@05A01
+	mov	di, word ptr ds:HIT_LIST_ENTRY	;@05A03
+	mov	es, word ptr [bp+RUN_BP_ARG+2]	;@05A07
+	push	word ptr es:[di+BRK_BYTE]	;@05A0A
+	les	di, dword ptr es:[di]	;@05A0E
+	call	FOLLOW_ALIAS	;@05A11
+	pop	ax	;@05A14
+	mov	byte ptr es:[di], al	;@05A15
+	call	STEP_ONE	;@05A18
+	mov	di, word ptr ds:HIT_LIST_ENTRY	;@05A1B
+	mov	es, word ptr [bp+RUN_BP_ARG+2]	;@05A1F
+	les	di, dword ptr es:[di]	;@05A22
+	call	FOLLOW_ALIAS	;@05A25
+	mov	byte ptr es:[di], 0CCh	;@05A28
+	jmp	@@10	;@05A2C
+@@20:	mov	word ptr ds:RUN_RESULT, ax	;@05A2F
+	mov	word ptr ds:RUN_RESULT+2, dx	;@05A32
+@@21:	call	SET_STEP_RANGE	;@05A36
+	mov	ax, word ptr ds:STEP_RANGE	;@05A39
+	cmp	ax, word ptr ds:DBG_REGS.DR_IP	;@05A3C
+	jne	@@22	;@05A40
+	mov	ax, word ptr ds:STEP_RANGE+2	;@05A42
+	cmp	ax, word ptr ds:DBG_REGS.DR_CS	;@05A45
+	je	@@23	;@05A49
+@@22:	jmp	@@6	;@05A4B
+@@23:	call	REMOVE_BREAKPOINTS	;@05A4E
+	call	RESTORE_BREAKPOINTS	;@05A51
 
 ; GET_RESULT, RETURN_RESULT: the call's result (DX:AX, CX) returned.
 GET_RESULT:	mov	ax, word ptr ds:RUN_RESULT	;@05A54
@@ -285,60 +625,281 @@ RETURN_RESULT:	mov	cx, word ptr ds:RESULT_CX	;@05A5B
 	pop	si	;@05A60
 	pop	bp	;@05A61
 	retf	8	;@05A62
-	db	0C4h, 3Eh, 0ACh, 0Ah, 26h, 8Ah, 5, 26h, 0C6h, 5, 0CCh, 0C4h, 3Eh	;@05A65
-	db	0BCh, 0Ah, 0AAh, 0C7h, 6, 0BAh, 0Ah, 0, 0, 0C3h, 0A3h, 0F2h, 0Ah
-	db	89h, 1Eh, 0F0h, 0Ah, 89h, 1Eh, 0F4h, 0Ah, 0C7h, 6, 0F8h, 0Ah, 0
-	db	0, 3, 0DAh, 89h, 1Eh, 0F6h, 0Ah, 89h, 3Eh, 0EAh, 0Ah, 8Ch, 6, 0ECh
-	db	0Ah, 8Bh, 0C1h, 0D1h, 0E0h, 0D1h, 0E0h, 0D1h, 0E0h, 0A3h, 0EEh
-	db	0Ah, 0D1h, 0E9h, 33h, 0C0h, 0F3h, 0ABh, 0A3h, 20h, 0Bh, 0A2h, 0E8h
-	db	0Ah, 0C3h, 3Bh, 0Eh, 0EEh, 0Ah, 76h, 3, 0E9h, 34h, 1, 0A3h, 6
-	db	0Bh, 89h, 1Eh, 0FCh, 0Ah, 8Ch, 6, 0FEh, 0Ah, 89h, 16h, 0, 0Bh
-	db	3, 0CBh, 89h, 0Eh, 2, 0Bh, 0C7h, 6, 1Eh, 0Bh, 0, 0, 0C6h, 6, 0E9h
-	db	0Ah, 0FFh, 0A1h, 0F6h, 0Ah, 0A3h, 0FAh, 0Ah, 89h, 36h, 4, 0Bh
-	db	0E8h, 1Ch, 2, 89h, 1Eh, 0Ch, 0Bh, 89h, 16h, 0Eh, 0Bh, 89h, 0Eh
-	db	10h, 0Bh, 8Bh, 36h, 0Ch, 0Bh, 8Eh, 6, 0ECh, 0Ah, 0A1h, 0Eh, 0Bh
-	db	26h, 85h, 4, 75h, 6Ch, 8Bh, 3Eh, 4, 0Bh, 8Eh, 6, 0FEh, 0Ah, 0E8h
-	db	91h, 6, 89h, 0Eh, 14h, 0Bh, 89h, 3Eh, 16h, 0Bh, 8Ch, 6, 18h, 0Bh
-	db	0A3h, 12h, 0Bh, 8Bh, 36h, 0Ch, 0Bh, 8Eh, 6, 0ECh, 0Ah, 0A1h, 0Eh
-	db	0Bh, 8Bh, 16h, 10h, 0Bh, 26h, 9, 4, 0D1h, 0E0h, 4Ah, 75h, 0Eh
-	db	0B8h, 1, 0, 0BAh, 10h, 0, 83h, 0C6h, 2, 83h, 6, 0Ch, 0Bh, 2, 0E2h
-	db	0E8h, 0A3h, 0Eh, 0Bh, 89h, 16h, 10h, 0Bh, 0A1h, 12h, 0Bh, 3Dh
-	db	5, 0, 74h, 3Dh, 0C7h, 6, 1Eh, 0Bh, 0, 0, 23h, 0C0h, 75h, 33h, 0A1h
-	db	14h, 0Bh, 1, 6, 4, 0Bh, 0A1h, 4, 0Bh, 3Bh, 6, 2, 0Bh, 73h, 2, 0EBh
-	db	84h, 8Bh, 36h, 0FAh, 0Ah, 3Bh, 36h, 0F6h, 0Ah, 74h, 15h, 8Eh, 6
-	db	0ECh, 0Ah, 26h, 8Bh, 34h, 83h, 6, 0FAh, 0Ah, 2, 0C7h, 6, 1Eh, 0Bh
-	db	0, 0, 0E9h, 52h, 0FFh, 0F8h, 0C3h, 8Bh, 0D8h, 83h, 0E3h, 7Fh, 0D1h
-	db	0E3h, 0FFh, 0A7h, 20h, 0Bh, 0B0h, 5, 0E8h, 9Dh, 1, 0EBh, 0BBh
-	db	0A9h, 80h, 0, 74h, 4Ch, 0B0h, 8, 0E8h, 91h, 1, 0EBh, 0C1h, 83h
-	db	3Eh, 12h, 0Bh, 3, 74h, 7, 8Bh, 36h, 16h, 0Bh, 0E9h, 24h, 0FFh
-	db	8Bh, 36h, 16h, 0Bh, 0E8h, 40h, 1, 8Eh, 6, 0ECh, 0Ah, 26h, 85h
-	db	17h, 75h, 1Fh, 8Bh, 1Eh, 0Ch, 0Bh, 0A1h, 0Eh, 0Bh, 26h, 23h, 7
-	db	75h, 0DDh, 83h, 2Eh, 0FAh, 0Ah, 2, 8Bh, 3Eh, 0FAh, 0Ah, 3Bh, 3Eh
-	db	0F4h, 0Ah, 72h, 7, 0A1h, 16h, 0Bh, 0ABh, 0E9h, 6Fh, 0FFh, 0E8h
-	db	0E0h, 1, 0F9h, 0C3h, 0A1h, 18h, 0Bh, 3Bh, 6, 0FEh, 0Ah, 75h, 17h
-	db	0A1h, 0, 0Bh, 0A3h, 18h, 0Bh, 0A1h, 16h, 0Bh, 3Bh, 6, 0FCh, 0Ah
-	db	72h, 8, 't5;', 6, 2, 0Bh, 72h, 9Bh, 0FFh, 36h, 18h, 0Bh, 0FFh
-	db	36h, 16h, 0Bh, 1Eh, 0B8h, 1Ah, 0Bh, 50h, 1Eh, 0B8h, 0C4h, 0Ah
-	db	50h, 0E8h, 8Bh, 0Bh, 0Bh, 0C2h, 75h, 3, 0E9h, 78h, 0FFh, 0B0h
-	db	6, 0C4h, 3Eh, 16h, 0Bh, 0E8h, 0Dh, 1, 83h, 3Eh, 12h, 0Bh, 3, 74h
-	db	4Fh, 0E9h, 2Dh, 0FFh, 0B0h, 9, 0C4h, 3Eh, 16h, 0Bh, 0E8h, 0FAh
-	db	0, 0C6h, 6, 0E8h, 0Ah, 1, 0A1h, 60h, 6, 3Bh, 6, 0ACh, 0Ah, 75h
-	db	0Dh, 0A1h, 62h, 6, 3Bh, 6, 0AEh, 0Ah, 75h, 4, 0FEh, 0Eh, 0E8h
-	db	0Ah, 0E9h, 45h, 0FFh, 83h, 3Eh, 1Eh, 0Bh, 0, 75h, 0Bh, 0C7h, 6
-	db	1Eh, 0Bh, 1, 0, 0B0h, 4, 0E8h, 0C2h, 0, 0E9h, 0DFh, 0FEh, 83h
-	db	7Eh, 6, 0, 75h, 5Fh, 0A9h, 80h, 0, 74h, 8, 0B0h, 7, 0E8h, 0AFh
-	db	0, 0E9h, 0CCh, 0FEh, 0C4h, 3Eh, 16h, 0Bh, 26h, 81h, 3Eh, 0, 0
-	db	0CDh, 3Fh, 75h, 11h, 26h, 8Bh, 45h, 1, 26h, 80h, 3Dh, 0EAh, 74h
-	db	4, 26h, 8Bh, 45h, 2, 0A3h, 16h, 0Bh, 0A1h, 18h, 0Bh, 3Bh, 6, 0FEh
-	db	0Ah, 75h, 6, 0A1h, 0, 0Bh, 0A3h, 18h, 0Bh, 0FFh, 36h, 18h, 0Bh
-	db	0FFh, 36h, 16h, 0Bh, 1Eh, 0B8h, 1Ah, 0Bh, 50h, 1Eh, 0B8h, 0C4h
-	db	0Ah, 50h, 0E8h, 0E0h, 0Ah, 0Bh, 0C2h, 74h, 0Ch, 0B0h, 6, 0C4h
-	db	3Eh, 1Ah, 0Bh, 0E8h, 65h, 0, 0E9h, 7Ah, 0FEh, 0B0h, 3, 0E8h, 55h
-	db	0, 0E9h, 72h, 0FEh, 0B0h, 0, 0E8h, 4Dh, 0, 0E9h, 6Ah, 0FEh, 0B0h
-	db	1, 0E8h, 45h, 0, 0E9h, 62h, 0FEh, 0B0h, 2, 0E8h, 3Dh, 0, 0E9h
-	db	5Ah, 0FEh, 2Bh, 36h, 0FCh, 0Ah, 8Bh, 0DEh, 0B1h, 4, 0D3h, 0EBh
-	db	0D1h, 0E3h, 3, 1Eh, 0EAh, 0Ah, 83h, 0E6h, 0Fh, 0D1h, 0E6h, 0D1h
-	db	0E6h, 8Bh, 94h, 32h, 0Bh, 8Bh, 8Ch, 34h, 0Bh, 0C3h
+
+; REARM_SKIPPED_BP: the caller's breakpoint left out for the first step (SKIP_BP_ON) planted
+; again at STEP_RANGE's start, the byte it covers into the list entry (SKIP_BP_BYTE).
+REARM_SKIPPED_BP:	les	di, dword ptr ds:STEP_RANGE	;@05A65
+	mov	al, byte ptr es:[di]	;@05A69
+	mov	byte ptr es:[di], 0CCh	;@05A6C
+	les	di, dword ptr ds:SKIP_BP_BYTE	;@05A70
+	stosb	;@05A74
+	mov	word ptr ds:SKIP_BP_ON, 0	;@05A75
+	ret	;@05A7B
+
+; INIT_WALK: the breakpoint table (AX:BX, DX bytes) emptied and the code map (ES:DI, CX bytes)
+; cleared.
+INIT_WALK:	mov	word ptr ds:BP_TABLE+2, ax	;@05A7C
+	mov	word ptr ds:BP_TABLE, bx	;@05A7F
+	mov	word ptr ds:BP_NEXT, bx	;@05A83
+	mov	word ptr ds:BP_COUNT, 0	;@05A87
+	add	bx, dx	;@05A8D
+	mov	word ptr ds:BP_END, bx	;@05A8F
+	mov	word ptr ds:CODE_MAP_PTR, di	;@05A93
+	mov	word ptr ds:CODE_MAP_PTR+2, es	;@05A97
+	mov	ax, cx	;@05A9B
+	shl	ax, 1	;@05A9D
+	shl	ax, 1	;@05A9F
+	shl	ax, 1	;@05AA1
+	mov	word ptr ds:CODE_MAP_BITS, ax	;@05AA3
+	shr	cx, 1	;@05AA6
+	xor	ax, ax	;@05AA8
+	rep stosw	;@05AAA
+	mov	word ptr ds:LEFT_RANGE, ax	;@05AAC
+	mov	byte ptr ds:LOOP_PASSES, al	;@05AAF
+	ret	;@05AB2
+
+; WALK_CODE: the code at ES:BX, CX bytes (DX the segment the program knows it by), walked from
+; SI instruction by instruction, each one marked in the code map (CODE_MAP_PTR): the code
+; reached is followed, and a breakpoint (BP_TABLE, kind BK_) put on every way out of it.
+; Carry when the tables are full.
+WALK_CODE:	cmp	cx, word ptr ds:CODE_MAP_BITS	;@05AB3
+	jbe	@@1	;@05AB7
+	jmp	WALK_OVERFLOW	;@05AB9
+@@1:	mov	word ptr ds:WALK_MODE, ax	;@05ABC
+	mov	word ptr ds:WALK_START, bx	;@05ABF
+	mov	word ptr ds:WALK_SEG, es	;@05AC3
+	mov	word ptr ds:WALK_CS, dx	;@05AC7
+	add	cx, bx	;@05ACB
+	mov	word ptr ds:WALK_END, cx	;@05ACD
+	mov	word ptr ds:RET_BP_SET, 0	;@05AD1
+	mov	byte ptr ds:SHARED_KIND, 0FFh	;@05AD7
+
+; WALK_FROM: the walk carried on from SI (HIT_INDIRECT_JUMP).
+WALK_FROM:	mov	ax, word ptr ds:BP_END	;@05ADC
+	mov	word ptr ds:WALK_SP, ax	;@05ADF
+@@1:	mov	word ptr ds:WALK_IP, si	;@05AE2
+	call	MAP_POSITION	;@05AE6
+	mov	word ptr ds:MAP_WORD, bx	;@05AE9
+	mov	word ptr ds:MAP_BIT, dx	;@05AED
+	mov	word ptr ds:MAP_BITS_LEFT, cx	;@05AF1
+@@2:	mov	si, word ptr ds:MAP_WORD	;@05AF5
+	mov	es, word ptr ds:CODE_MAP_PTR+2	;@05AF9
+	mov	ax, word ptr ds:MAP_BIT	;@05AFD
+	test	word ptr es:[si], ax	;@05B00
+	jne	@@6	;@05B03
+	mov	di, word ptr ds:WALK_IP	;@05B05
+	mov	es, word ptr ds:WALK_SEG	;@05B09
+	call	INSTR_LENGTH	;@05B0D
+	mov	word ptr ds:INSTR_LEN, cx	;@05B10
+	mov	word ptr ds:INSTR_TARGET, di	;@05B14
+	mov	word ptr ds:INSTR_TARGET+2, es	;@05B18
+	mov	word ptr ds:INSTR_KIND, ax	;@05B1C
+	mov	si, word ptr ds:MAP_WORD	;@05B1F
+	mov	es, word ptr ds:CODE_MAP_PTR+2	;@05B23
+	mov	ax, word ptr ds:MAP_BIT	;@05B27
+	mov	dx, word ptr ds:MAP_BITS_LEFT	;@05B2A
+@@3:	or	word ptr es:[si], ax	;@05B2E
+	shl	ax, 1	;@05B31
+	dec	dx	;@05B33
+	jne	@@4	;@05B34
+	mov	ax, 1	;@05B36
+	mov	dx, 10h	;@05B39
+	add	si, 2	;@05B3C
+	add	word ptr ds:MAP_WORD, 2	;@05B3F
+@@4:	loop	@@3	;@05B44
+	mov	word ptr ds:MAP_BIT, ax	;@05B46
+	mov	word ptr ds:MAP_BITS_LEFT, dx	;@05B49
+	mov	ax, word ptr ds:INSTR_KIND	;@05B4D
+	cmp	ax, IK_INT	;@05B50
+	je	@@8	;@05B53
+	mov	word ptr ds:RET_BP_SET, 0	;@05B55
+	and	ax, ax	;@05B5B
+	jne	@@8	;@05B5D
+@@5:	mov	ax, word ptr ds:INSTR_LEN	;@05B5F
+	add	word ptr ds:WALK_IP, ax	;@05B62
+	mov	ax, word ptr ds:WALK_IP	;@05B66
+	cmp	ax, word ptr ds:WALK_END	;@05B69
+	jae	@@6	;@05B6D
+	jmp	short @@2	;@05B6F
+@@6:	mov	si, word ptr ds:WALK_SP	;@05B71
+	cmp	si, word ptr ds:BP_END	;@05B75
+	je	@@7	;@05B79
+	mov	es, word ptr ds:CODE_MAP_PTR+2	;@05B7B
+	mov	si, word ptr es:[si]	;@05B7F
+	add	word ptr ds:WALK_SP, 2	;@05B82
+	mov	word ptr ds:RET_BP_SET, 0	;@05B87
+	jmp	@@1	;@05B8D
+@@7:	clc	;@05B90
+	ret	;@05B91
+@@8:	mov	bx, ax	;@05B92
+	and	bx, 7Fh	;@05B94
+	shl	bx, 1	;@05B97
+	jmp	word ptr ds:WALK_HANDLERS[bx-2]	;@05B99
+
+; the walk's handlers by instruction kind (WALK_HANDLERS): a return gets a BK_RETURN breakpoint
+WALK_RETURN	label	near
+	mov	al, BK_RETURN	;@05B9D
+	call	ADD_BP_HERE	;@05B9F
+	jmp	short @@5	;@05BA2
+
+; a jump: an indirect one gets BK_INDIRECT_JUMP
+WALK_JUMP	label	near
+	test	ax, IK_INDIRECT	;@05BA4
+	je	WALK_BRANCH	;@05BA7
+@@9:	mov	al, BK_INDIRECT_JUMP	;@05BA9
+	call	ADD_BP_HERE	;@05BAB
+	jmp	short @@6	;@05BAE
+@@10:	cmp	word ptr ds:INSTR_KIND, IK_BRANCH	;@05BB0
+	je	@@12	;@05BB5
+@@11:	mov	si, word ptr ds:INSTR_TARGET	;@05BB7
+	jmp	@@1	;@05BBB
+@@12:	mov	si, word ptr ds:INSTR_TARGET	;@05BBE
+	call	MAP_POSITION	;@05BC2
+	mov	es, word ptr ds:CODE_MAP_PTR+2	;@05BC5
+	test	word ptr es:[bx], dx	;@05BC9
+	jne	@@13	;@05BCC
+	mov	bx, word ptr ds:MAP_WORD	;@05BCE
+	mov	ax, word ptr ds:MAP_BIT	;@05BD2
+	and	ax, word ptr es:[bx]	;@05BD5
+	jne	@@11	;@05BD8
+	sub	word ptr ds:WALK_SP, 2	;@05BDA
+	mov	di, word ptr ds:WALK_SP	;@05BDF
+	cmp	di, word ptr ds:BP_NEXT	;@05BE3
+	jb	WALK_OVERFLOW	;@05BE7
+	mov	ax, word ptr ds:INSTR_TARGET	;@05BE9
+	stosw	;@05BEC
+@@13:	jmp	@@5	;@05BED
+
+; a walk too big for the code map, or the tables full
+WALK_OVERFLOW	label	near
+	call	RESTORE_BREAKPOINTS	;@05BF0
+	stc	;@05BF3
+	ret	;@05BF4
+
+; a direct jump or a conditional one: its target followed when in the code walked (BK_LOOP
+; when it is the start), otherwise given a BK_TARGET breakpoint when it has a code range
+WALK_BRANCH	label	near
+	mov	ax, word ptr ds:INSTR_TARGET+2	;@05BF5
+	cmp	ax, word ptr ds:WALK_SEG	;@05BF8
+	jne	@@14	;@05BFC
+	mov	ax, word ptr ds:WALK_CS	;@05BFE
+	mov	word ptr ds:INSTR_TARGET+2, ax	;@05C01
+	mov	ax, word ptr ds:INSTR_TARGET	;@05C04
+	cmp	ax, word ptr ds:WALK_START	;@05C07
+	jb	@@14	;@05C0B
+	je	@@16	;@05C0D
+	cmp	ax, word ptr ds:WALK_END	;@05C0F
+	jb	@@10	;@05C13
+@@14:	push	word ptr ds:INSTR_TARGET+2	;@05C15
+	push	word ptr ds:INSTR_TARGET	;@05C19
+	push	ds	;@05C1D
+	mov	ax, offset TARGET_RANGE	;@05C1E
+	push	ax	;@05C21
+	push	ds	;@05C22
+	mov	ax, offset ASKED_RANGE_LEN	;@05C23
+	push	ax	;@05C26
+	call	REQUEST_READ	;@05C27
+	or	ax, dx	;@05C2A
+	jne	@@15	;@05C2C
+	jmp	@@9	;@05C2E
+@@15:	mov	al, BK_TARGET	;@05C31
+	les	di, dword ptr ds:INSTR_TARGET	;@05C33
+	call	ADD_BREAKPOINT	;@05C37
+	cmp	word ptr ds:INSTR_KIND, IK_BRANCH	;@05C3A
+	je	@@19	;@05C3F
+	jmp	@@6	;@05C41
+@@16:	mov	al, BK_LOOP	;@05C44
+	les	di, dword ptr ds:INSTR_TARGET	;@05C46
+	call	ADD_BREAKPOINT	;@05C4A
+	mov	byte ptr ds:LOOP_PASSES, 1	;@05C4D
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@05C52
+	cmp	ax, word ptr ds:STEP_RANGE	;@05C55
+	jne	@@17	;@05C59
+	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@05C5B
+	cmp	ax, word ptr ds:STEP_RANGE+2	;@05C5E
+	jne	@@17	;@05C62
+	dec	byte ptr ds:LOOP_PASSES	;@05C64
+@@17:	jmp	@@10	;@05C68
+
+; an interrupt: BK_INT, once
+WALK_INT	label	near
+	cmp	word ptr ds:RET_BP_SET, 0	;@05C6B
+	jne	@@18	;@05C70
+	mov	word ptr ds:RET_BP_SET, 1	;@05C72
+	mov	al, BK_INT	;@05C78
+	call	ADD_BP_HERE	;@05C7A
+@@18:	jmp	@@5	;@05C7D
+
+; a call: when stepping (RUN_MODE not 0) BK_CALL; an indirect one BK_INDIRECT_CALL; else
+; BK_TARGET at the start of its target's code range (through an overlay stub), or BK_CALL
+WALK_CALL	label	near
+	cmp	word ptr [bp+RUN_MODE], 0	;@05C80
+	jne	@@24	;@05C84
+	test	ax, IK_INDIRECT	;@05C86
+	je	@@20	;@05C89
+	mov	al, BK_INDIRECT_CALL	;@05C8B
+	call	ADD_BP_HERE	;@05C8D
+@@19:	jmp	@@5	;@05C90
+@@20:	les	di, dword ptr ds:INSTR_TARGET	;@05C93
+	cmp	word ptr es:[OVL_STUB_INT], 3FCDh	;@05C97
+	jne	@@22	;@05C9E
+	mov	ax, word ptr es:[di+1]	;@05CA0
+	cmp	byte ptr es:[di], 0EAh	;@05CA4
+	je	@@21	;@05CA8
+	mov	ax, word ptr es:[di+2]	;@05CAA
+@@21:	mov	word ptr ds:INSTR_TARGET, ax	;@05CAE
+@@22:	mov	ax, word ptr ds:INSTR_TARGET+2	;@05CB1
+	cmp	ax, word ptr ds:WALK_SEG	;@05CB4
+	jne	@@23	;@05CB8
+	mov	ax, word ptr ds:WALK_CS	;@05CBA
+	mov	word ptr ds:INSTR_TARGET+2, ax	;@05CBD
+@@23:	push	word ptr ds:INSTR_TARGET+2	;@05CC0
+	push	word ptr ds:INSTR_TARGET	;@05CC4
+	push	ds	;@05CC8
+	mov	ax, offset TARGET_RANGE	;@05CC9
+	push	ax	;@05CCC
+	push	ds	;@05CCD
+	mov	ax, offset ASKED_RANGE_LEN	;@05CCE
+	push	ax	;@05CD1
+	call	REQUEST_READ	;@05CD2
+	or	ax, dx	;@05CD5
+	je	@@24	;@05CD7
+	mov	al, BK_TARGET	;@05CD9
+	les	di, dword ptr ds:TARGET_RANGE	;@05CDB
+	call	ADD_BREAKPOINT	;@05CDF
+	jmp	@@5	;@05CE2
+@@24:	mov	al, BK_CALL	;@05CE5
+	call	ADD_BP_HERE	;@05CE7
+	jmp	@@5	;@05CEA
+
+; data accesses: BK_DS, BK_ES, BK_STRING
+WALK_DS	label	near
+	mov	al, BK_DS	;@05CED
+	call	ADD_BP_HERE	;@05CEF
+	jmp	@@5	;@05CF2
+WALK_ES	label	near
+	mov	al, BK_ES	;@05CF5
+	call	ADD_BP_HERE	;@05CF7
+	jmp	@@5	;@05CFA
+WALK_STRING	label	near
+	mov	al, BK_STRING	;@05CFD
+	call	ADD_BP_HERE	;@05CFF
+	jmp	@@5	;@05D02
+
+; MAP_POSITION: for offset SI of the code walked, its code map word (BX), bit (DX) and the
+; bits left in the word (CX).
+MAP_POSITION:	sub	si, word ptr ds:WALK_START	;@05D05
+	mov	bx, si	;@05D09
+	mov	cl, 4	;@05D0B
+	shr	bx, cl	;@05D0D
+	shl	bx, 1	;@05D0F
+	add	bx, word ptr ds:CODE_MAP_PTR	;@05D11
+	and	si, 0Fh	;@05D15
+	shl	si, 1	;@05D18
+	shl	si, 1	;@05D1A
+	mov	dx, word ptr ds:MAP_BITS[si]	;@05D1C
+	mov	cx, word ptr ds:MAP_BITS[si+BRK_ADDR+2]	;@05D20
+	ret	;@05D24
 
 ; FOLLOW_ALIAS: ES moved to the code of an overlay stub segment (one that starts with INT 3Fh,
 ; OVL_STUB_INT); carry when the overlay is not loaded.
@@ -351,18 +912,66 @@ FOLLOW_ALIAS:	cmp	word ptr es:[OVL_STUB_INT], 3FCDh	;@05D25
 	ret	;@05D3C
 @@2:	stc	;@05D3D
 	ret	;@05D3E
-	db	8Bh, 3Eh, 4, 0Bh, 8Eh, 6, 0FEh, 0Ah, 3Ch, 9, 75h, 15h, 83h, 3Eh	;@05D3F
-	db	0BAh, 0Ah, 0, 74h, 0Eh, 3Bh, 3Eh, 0ACh, 0Ah, 75h, 8, 8Ch, 0C2h
-	db	3Bh, 16h, 0AEh, 0Ah, 74h, 38h, 0E8h, 0A1h, 0, 74h, 34h, 8Bh, 1Eh
-	db	0F4h, 0Ah, 8Dh, 57h, 6, 3Bh, 16h, 0FAh, 0Ah, 77h, 58h, 1Eh, 8Eh
-	db	1Eh, 0F2h, 0Ah, 89h, 3Fh, 8Ch, 47h, 2, 88h, 47h, 5, 0E8h, 0A3h
-	db	0FFh, 72h, 0Ah, 26h, 8Ah, 5, 88h, 47h, 4, 26h, 0C6h, 5, 0CCh, 1Fh
-	db	83h, 6, 0F4h, 0Ah, 6, 0FFh, 6, 0F8h, 0Ah, 0C3h, 3Ch, 9, 75h, 0FBh
-	db	8Bh, 0Eh, 0F8h, 0Ah, 0E3h, 0F5h, 1Eh, 0C5h, 36h, 0F0h, 0Ah, 8Ch
-	db	0C2h, ';<u', 15h, 3Bh, 54h, 2, 75h, 10h, 8Ah, 44h, 5, 0C6h, 44h
-	db	5, 9, 1Fh, 3Ch, 9, 74h, 0D9h, 0A2h, 0E9h, 0Ah, 0C3h, 83h, 0C6h
-	db	6, 0E2h, 0E2h, 1Fh, 0C3h, 0E8h, 6, 0, 0E8h, 0A7h, 3, 0E9h, 0C9h
-	db	0FAh
+
+; ADD_BP_HERE, ADD_BREAKPOINT: a breakpoint of kind AL put on WALK_IP, or on ES:DI, unless
+; there is one (FIND_BREAKPOINT); a BK_LOOP one takes over the kind of one there (SHARED_KIND).
+; When the table is full, DEBUG_RUN fails.
+ADD_BP_HERE:	mov	di, word ptr ds:WALK_IP	;@05D3F
+	mov	es, word ptr ds:WALK_SEG	;@05D43
+ADD_BREAKPOINT:	cmp	al, BK_LOOP	;@05D47
+	jne	@@1	;@05D49
+	cmp	word ptr ds:SKIP_BP_ON, 0	;@05D4B
+	je	@@1	;@05D50
+	cmp	di, word ptr ds:STEP_RANGE	;@05D52
+	jne	@@1	;@05D56
+	mov	dx, es	;@05D58
+	cmp	dx, word ptr ds:STEP_RANGE+2	;@05D5A
+	je	@@3	;@05D5E
+@@1:	call	FIND_BREAKPOINT	;@05D60
+	je	@@4	;@05D63
+	mov	bx, word ptr ds:BP_NEXT	;@05D65
+	lea	dx, [bx+BRK_SIZE]	;@05D69
+	cmp	dx, word ptr ds:WALK_SP	;@05D6C
+	ja	@@7	;@05D70
+	push	ds	;@05D72
+	mov	ds, word ptr ds:BP_TABLE+2	;@05D73
+	mov	word ptr [bx], di	;@05D77
+	mov	word ptr [bx+BRK_ADDR+2], es	;@05D79
+	mov	byte ptr [bx+BRK_FLAGS], al	;@05D7C
+	call	FOLLOW_ALIAS	;@05D7F
+	jb	@@2	;@05D82
+	mov	al, byte ptr es:[di]	;@05D84
+	mov	byte ptr [bx+BRK_BYTE], al	;@05D87
+	mov	byte ptr es:[di], 0CCh	;@05D8A
+@@2:	pop	ds	;@05D8E
+	add	word ptr ds:BP_NEXT, BRK_SIZE	;@05D8F
+	inc	word ptr ds:BP_COUNT	;@05D94
+@@3:	ret	;@05D98
+@@4:	cmp	al, BK_LOOP	;@05D99
+	jne	@@3	;@05D9B
+	mov	cx, word ptr ds:BP_COUNT	;@05D9D
+	jcxz	@@3	;@05DA1
+	push	ds	;@05DA3
+	lds	si, dword ptr ds:BP_TABLE	;@05DA4
+	mov	dx, es	;@05DA8
+@@5:	cmp	di, word ptr [si]	;@05DAA
+	jne	@@6	;@05DAC
+	cmp	dx, word ptr [si+BRK_ADDR+2]	;@05DAE
+	jne	@@6	;@05DB1
+	mov	al, byte ptr [si+BRK_FLAGS]	;@05DB3
+	mov	byte ptr [si+BRK_FLAGS], BK_LOOP	;@05DB6
+	pop	ds	;@05DBA
+	cmp	al, BK_LOOP	;@05DBB
+	je	@@3	;@05DBD
+	mov	byte ptr ds:SHARED_KIND, al	;@05DBF
+	ret	;@05DC2
+@@6:	add	si, 6	;@05DC3
+	loop	@@5	;@05DC6
+	pop	ds	;@05DC8
+	ret	;@05DC9
+@@7:	call	RESTORE_BREAKPOINTS	;@05DCA
+	call	REMOVE_BREAKPOINTS	;@05DCD
+	jmp	RUN_FAILED	;@05DD0
 
 ; RESTORE_BREAKPOINTS, CLEAR_BREAKPOINTS: the debugger's INT 3 breakpoints (BP_TABLE)
 ; put back to their original bytes.
@@ -384,50 +993,274 @@ RESTORE_BREAKPOINTS:	mov	cx, word ptr ds:BP_COUNT	;@05DD3
 	mov	word ptr ds:BP_NEXT, ax	;@05DFA
 	mov	word ptr ds:BP_COUNT, 0	;@05DFD
 @@3:	ret	;@05E03
-	db	6, 1Eh, 8Ch, 0C2h, 8Bh, 0Eh, 0F8h, 0Ah, 0E3h, 12h, 0C5h, 36h, 0F0h	;@05E04
-	db	0Ah, ';<u', 5, 3Bh, 54h, 2, 74h, 2Ch, 83h, 0C6h, 6, 0E2h, 0F2h
-	db	1Fh, 1Eh, 8Bh, 4Eh, 0Ch, 0E3h, 1Dh, 0C5h, 76h, 8, 80h, 7Ch, 5
-	db	0, 74h, 0Fh, ';<u', 0Bh, 3Bh, 54h, 2, 75h, 6, 80h, 4Ch, 5, 2, 0EBh
-	db	8, 83h, 0C6h, 6, 0E2h, 0E6h, 80h, 0C9h, 1, 1Fh, 7, 0C3h, 8Bh, 36h
-	db	8, 0Bh, 8Eh, 6, 0F2h, 0Ah, 26h, 0C4h, 3Ch, 0E8h, 0CDh, 0FEh, 'r/&'
-	db	80h, 3Dh, 0CCh, 75h, 29h, 8Ah, 44h, 4, 26h, 88h, 5, 0C7h, 6, 96h
-	db	0Ah, 1, 0, 0E8h, 0C2h, 4, 0C7h, 6, 96h, 0Ah, 0, 0, 8Bh, 36h, 8
-	db	0Bh, 8Eh, 6, 0F2h, 0Ah, 0C4h, 3Ch, 26h, 8Ah, 5, 88h, 44h, 4, 26h
-	db	0C6h, 5, 0CCh, 0C3h, 8Bh, 0Eh, 0F8h, 0Ah, 0E3h, 17h, 8Bh, 3Eh
-	db	0F0h, 0Ah, 8Eh, 6, 0F2h, 0Ah, 0A1h, 60h, 6, 8Bh, 16h, 62h, 6, 0AFh
-	db	74h, 7, 83h, 0C7h, 4, 0E2h, 0F8h, 0F9h, 0C3h, 6, 26h, 8Eh, 5, 0E8h
-	db	75h, 0FEh, 8Ch, 0C3h, 7, 72h, 0EDh, 3Bh, 0D3h, 75h, 0E9h, 26h
-	db	8Bh, 5, 0A3h, 9Eh, 0Ah, 83h, 0EFh, 2, 89h, 3Eh, 8, 0Bh, 26h, 8Ah
-	db	45h, 5, 98h, 0A3h, 0Ah, 0Bh, 8Bh, 0D8h, 3Ch, 9, 't!<', 7, 74h
-	db	1Dh, 3Ch, 8, 74h, 19h, 1Eh, 6, 26h, 0C4h, 35h, 0E8h, 41h, 0FEh
-	db	6, 1Fh, 7, 72h, 0Bh, 80h, 3Ch, 0CCh, 75h, 6, 26h, 8Ah, 45h, 4
-	db	88h, 4, 1Fh, 0D1h, 0E3h, 0FFh, 0A7h, 72h, 0Bh, 0FEh, 6, 0E8h, 0Ah
-	db	0A0h, 0E9h, 0Ah, 3Ch, 0FFh, 75h, 10h, 80h, 3Eh, 0E8h, 0Ah, 2, 74h
-	db	6, 0E8h, 3Ah, 0FFh, 32h, 0C0h, 0C3h, 0E9h, 92h, 0, 98h, 8Bh, 0D8h
-	db	0FFh, 36h, 60h, 6, 0E8h, 0D5h, 0FFh, '[PR', 9Ch, 3Bh, 1Eh, 60h
-	db	6, 75h, 23h, 8Bh, 3Eh, 8, 0Bh, 8Eh, 6, 0F2h, 0Ah, 1Eh, 26h, 0C5h
-	db	35h, 80h, 3Ch, 0CCh, 74h, 9, 8Ah, 4, 0C6h, 4, 0CCh, 26h, 88h, 45h
-	db	4, 1Fh, 0E8h, 2, 0FFh, 0C6h, 6, 0E9h, 0Ah, 0FFh, 9Dh, 5Ah, 58h
-	db	0C6h, 6, 0E8h, 0Ah, 1, 0C3h, 0E8h, 0F1h, 0FEh, 8Bh, 36h, 62h, 6
-	db	3Bh, 36h, 0FEh, 0Ah, 75h, 45h, 8Bh, 36h, 60h, 6, 3Bh, 36h, 0FCh
-	db	0Ah, 'r;;6', 2, 0Bh, 73h, 35h, 0E8h, 8Fh, 0FDh, 8Eh, 6, 0ECh, 0Ah
-	db	26h, 85h, 17h, 75h, 7, 8Bh, 36h, 60h, 6, 0E8h, 56h, 0FBh, 32h
-	db	0C0h, 0C3h, 0E8h, 0BEh, 0FEh, 0EBh, 1Ah, 0C7h, 6, 96h, 0Ah, 1
-	db	0, 0E8h, 9Ah, 3, 0C7h, 6, 96h, 0Ah, 0, 0, 83h, 7Eh, 6, 1, 75h
-	db	5, 0C7h, 46h, 6, 0, 0, 0FFh, 36h, 9Eh, 0Ah, 0FFh, 36h, 60h, 6
-	db	1Eh, 0B8h, 0C0h, 0Ah, 50h, 1Eh, 0B8h, 0C4h, 0Ah, 50h, 0E8h, 0F8h
-	db	7, 83h, 3Eh, 0Ah, 0Bh, 7, 75h, 6, 8Bh, 0D8h, 0Bh, 0DAh, 'tYPR'
-	db	0E8h, 4, 0FEh, 5Ah, 58h, 8Bh, 0D8h, 0Bh, 0DAh, 75h, 7, 0E8h, 1Dh
-	db	8, 33h, 0C0h, 33h, 0D2h, 0C3h, 0A1h, 5Ch, 6, 50h, 8Bh, 3Eh, 8
-	db	0Bh, 1Eh, 8Eh, 1Eh, 0F2h, 0Ah, 0C4h, 35h, 0E8h, 34h, 0FDh, 26h
-	db	80h, 3Ch, 0CCh, 75h, 6, 8Ah, 45h, 4, 26h, 88h, 4, 1Fh, 'X=P', 0
-	db	72h, 1Fh, 3Dh, 0, 0A0h, 72h, 5, 3Dh, 0, 0C0h, 72h, 15h, 32h, 0C0h
-	db	0C3h, 0A1h, 5Ch, 6, 3Dh, 0, 0A0h, 73h, 0C9h, 3Dh, 50h, 0, 72h
-	db	0C4h, 0A1h, 5Eh, 6, 0EBh, 0BFh, 83h, 3Eh, 20h, 0Bh, 0, 75h, 2Ch
-	db	0E8h, 0CAh, 7, 0C7h, 6, 20h, 0Bh, 1, 0, 8Bh, 0Eh, 0F8h, 0Ah, 1Eh
-	db	0C5h, 36h, 0F0h, 0Ah, 80h, 7Ch, 5, 4, 77h, 0Eh, 0C4h, 3Ch, 26h
-	db	80h, 3Dh, 0CCh, 75h, 6, 8Ah, 44h, 4, 26h, 88h, 5, 83h, 0C6h, 6
-	db	0E2h, 0E7h, 1Fh, 32h, 0C0h, 0C3h
+
+; FIND_BREAKPOINT: ZF set when ES:DI has a breakpoint in BP_TABLE or in the caller's list (that
+; entry then gets 2 in BRK_FLAGS).
+FIND_BREAKPOINT:	push	es	;@05E04
+	push	ds	;@05E05
+	mov	dx, es	;@05E06
+	mov	cx, word ptr ds:BP_COUNT	;@05E08
+	jcxz	@@3	;@05E0C
+	lds	si, dword ptr ds:BP_TABLE	;@05E0E
+@@1:	cmp	di, word ptr [si]	;@05E12
+	jne	@@2	;@05E14
+	cmp	dx, word ptr [si+BRK_ADDR+2]	;@05E16
+	je	@@7	;@05E19
+@@2:	add	si, 6	;@05E1B
+	loop	@@1	;@05E1E
+@@3:	pop	ds	;@05E20
+	push	ds	;@05E21
+	mov	cx, word ptr [bp+RUN_BP_N]	;@05E22
+	jcxz	@@6	;@05E25
+	lds	si, dword ptr [bp+RUN_BP_ARG]	;@05E27
+@@4:	cmp	byte ptr [si+BRK_FLAGS], 0	;@05E2A
+	je	@@5	;@05E2E
+	cmp	di, word ptr [si]	;@05E30
+	jne	@@5	;@05E32
+	cmp	dx, word ptr [si+BRK_ADDR+2]	;@05E34
+	jne	@@5	;@05E37
+	or	byte ptr [si+BRK_FLAGS], 2	;@05E39
+	jmp	short @@7	;@05E3D
+@@5:	add	si, 6	;@05E3F
+	loop	@@4	;@05E42
+@@6:	or	cl, 1	;@05E44
+@@7:	pop	ds	;@05E47
+	pop	es	;@05E48
+	ret	;@05E49
+
+; STEP_PAST_HIT: the instruction under the breakpoint hit (HIT_BP) stepped with its own byte,
+; then the INT 3 put back.
+STEP_PAST_HIT:	mov	si, word ptr ds:HIT_BP	;@05E4A
+	mov	es, word ptr ds:BP_TABLE+2	;@05E4E
+	les	di, dword ptr es:[si]	;@05E52
+	call	FOLLOW_ALIAS	;@05E55
+	jb	@@1	;@05E58
+	cmp	byte ptr es:[di], 0CCh	;@05E5A
+	jne	@@1	;@05E5E
+	mov	al, byte ptr [si+BRK_BYTE]	;@05E60
+	mov	byte ptr es:[di], al	;@05E63
+	mov	word ptr ds:TEMP_BP_ON, 1	;@05E66
+	call	STEP_ONE	;@05E6C
+	mov	word ptr ds:TEMP_BP_ON, 0	;@05E6F
+	mov	si, word ptr ds:HIT_BP	;@05E75
+	mov	es, word ptr ds:BP_TABLE+2	;@05E79
+	les	di, dword ptr [si]	;@05E7D
+	mov	al, byte ptr es:[di]	;@05E7F
+	mov	byte ptr [si+BRK_BYTE], al	;@05E82
+	mov	byte ptr es:[di], 0CCh	;@05E85
+@@1:	ret	;@05E89
+
+; CHECK_BP_HIT: carry unless CS:IP has a breakpoint of BP_TABLE; then its byte is put back
+; (not for BK_LOOP, BK_INDIRECT_CALL, BK_INDIRECT_JUMP) and its kind's handler run.
+CHECK_BP_HIT:	mov	cx, word ptr ds:BP_COUNT	;@05E8A
+	jcxz	@@3	;@05E8E
+	mov	di, word ptr ds:BP_TABLE	;@05E90
+	mov	es, word ptr ds:BP_TABLE+2	;@05E94
+	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@05E98
+	mov	dx, word ptr ds:DBG_REGS.DR_CS	;@05E9B
+@@1:	scasw	;@05E9F
+	je	@@4	;@05EA0
+@@2:	add	di, 4	;@05EA2
+	loop	@@1	;@05EA5
+@@3:	stc	;@05EA7
+	ret	;@05EA8
+@@4:	push	es	;@05EA9
+	mov	es, word ptr es:[di]	;@05EAA
+	call	FOLLOW_ALIAS	;@05EAD
+	mov	bx, es	;@05EB0
+	pop	es	;@05EB2
+	jb	@@2	;@05EB3
+	cmp	dx, bx	;@05EB5
+	jne	@@2	;@05EB7
+	mov	ax, word ptr es:[di]	;@05EB9
+	mov	word ptr ds:CUR_SEG, ax	;@05EBC
+	sub	di, 2	;@05EBF
+	mov	word ptr ds:HIT_BP, di	;@05EC2
+	mov	al, byte ptr es:[di+BRK_FLAGS]	;@05EC6
+	cbw	;@05ECA
+	mov	word ptr ds:HIT_KIND, ax	;@05ECB
+	mov	bx, ax	;@05ECE
+	cmp	al, BK_LOOP	;@05ED0
+	je	RUN_BP_HANDLER	;@05ED2
+	cmp	al, BK_INDIRECT_CALL	;@05ED4
+	je	RUN_BP_HANDLER	;@05ED6
+	cmp	al, BK_INDIRECT_JUMP	;@05ED8
+	je	RUN_BP_HANDLER	;@05EDA
+	push	ds	;@05EDC
+	push	es	;@05EDD
+	les	si, dword ptr es:[di]	;@05EDE
+	call	FOLLOW_ALIAS	;@05EE1
+	push	es	;@05EE4
+	pop	ds	;@05EE5
+	pop	es	;@05EE6
+	jb	@@5	;@05EE7
+	cmp	byte ptr [si], 0CCh	;@05EE9
+	jne	@@5	;@05EEC
+	mov	al, byte ptr es:[di+BRK_BYTE]	;@05EEE
+	mov	byte ptr [si], al	;@05EF2
+@@5:	pop	ds	;@05EF4
+
+; RUN_BP_HANDLER: the handler of breakpoint kind BX (BP_HANDLERS). Each answers AL=0 to run
+; on, or DX:AX, the code range to stop in (0: stop here).
+RUN_BP_HANDLER:	shl	bx, 1	;@05EF5
+	jmp	word ptr ds:BP_HANDLERS[bx]	;@05EF7
+
+; the handlers by breakpoint kind (BP_HANDLERS): BK_LOOP, the start reached again
+HIT_LOOP_START	label	near
+	inc	byte ptr ds:LOOP_PASSES	;@05EFB
+	mov	al, byte ptr ds:SHARED_KIND	;@05EFF
+	cmp	al, 0FFh	;@05F02
+	jne	@@2	;@05F04
+	cmp	byte ptr ds:LOOP_PASSES, 2	;@05F06
+	je	@@1	;@05F0B
+	call	STEP_PAST_HIT	;@05F0D
+	xor	al, al	;@05F10
+	ret	;@05F12
+@@1:	jmp	HIT_TARGET	;@05F13
+@@2:	cbw	;@05F16
+	mov	bx, ax	;@05F17
+	push	word ptr ds:DBG_REGS.DR_IP	;@05F19
+	call	RUN_BP_HANDLER	;@05F1D
+	pop	bx	;@05F20
+	push	ax	;@05F21
+	push	dx	;@05F22
+	pushf	;@05F23
+	cmp	bx, word ptr ds:DBG_REGS.DR_IP	;@05F24
+	jne	@@4	;@05F28
+	mov	di, word ptr ds:HIT_BP	;@05F2A
+	mov	es, word ptr ds:BP_TABLE+2	;@05F2E
+	push	ds	;@05F32
+	lds	si, dword ptr es:[di]	;@05F33
+	cmp	byte ptr [si], 0CCh	;@05F36
+	je	@@3	;@05F39
+	mov	al, byte ptr [si]	;@05F3B
+	mov	byte ptr [si], 0CCh	;@05F3D
+	mov	byte ptr es:[di+BRK_BYTE], al	;@05F40
+@@3:	pop	ds	;@05F44
+	call	STEP_PAST_HIT	;@05F45
+	mov	byte ptr ds:SHARED_KIND, 0FFh	;@05F48
+@@4:	popf	;@05F4D
+	pop	dx	;@05F4E
+	pop	ax	;@05F4F
+	mov	byte ptr ds:LOOP_PASSES, 1	;@05F50
+	ret	;@05F55
+
+; BK_INDIRECT_JUMP: the walk carried on from where it went, when that is in the code walked
+HIT_INDIRECT_JUMP	label	near
+	call	STEP_PAST_HIT	;@05F56
+	mov	si, word ptr ds:DBG_REGS.DR_CS	;@05F59
+	cmp	si, word ptr ds:WALK_SEG	;@05F5D
+	jne	HIT_TARGET	;@05F61
+	mov	si, word ptr ds:DBG_REGS.DR_IP	;@05F63
+	cmp	si, word ptr ds:WALK_START	;@05F67
+	jb	HIT_TARGET	;@05F6B
+	cmp	si, word ptr ds:WALK_END	;@05F6D
+	jae	HIT_TARGET	;@05F71
+	call	MAP_POSITION	;@05F73
+	mov	es, word ptr ds:CODE_MAP_PTR+2	;@05F76
+	test	word ptr es:[bx], dx	;@05F7A
+	jne	@@5	;@05F7D
+	mov	si, word ptr ds:DBG_REGS.DR_IP	;@05F7F
+	call	WALK_FROM	;@05F83
+@@5:	xor	al, al	;@05F86
+	ret	;@05F88
+
+; BK_INDIRECT_CALL, BK_RETURN: stepped; then the code range of where it went asked for (HIT_TARGET)
+HIT_INDIRECT_CALL	label	near
+	call	STEP_PAST_HIT	;@05F89
+	jmp	short HIT_TARGET	;@05F8C
+HIT_RETURN	label	near
+	mov	word ptr ds:TEMP_BP_ON, 1	;@05F8E
+	call	STEP_ONE	;@05F94
+	mov	word ptr ds:TEMP_BP_ON, 0	;@05F97
+	cmp	word ptr [bp+RUN_MODE], 1	;@05F9D
+	jne	HIT_TARGET	;@05FA1
+	mov	word ptr [bp+RUN_MODE], 0	;@05FA3
+
+; BK_TARGET: the code range of CS:IP asked for (request 1): DX:AX, or 0 after REQUEST_2
+HIT_TARGET	label	near
+	push	word ptr ds:CUR_SEG	;@05FA8
+	push	word ptr ds:DBG_REGS.DR_IP	;@05FAC
+	push	ds	;@05FB0
+	mov	ax, offset ASKED_RANGE	;@05FB1
+	push	ax	;@05FB4
+	push	ds	;@05FB5
+	mov	ax, offset ASKED_RANGE_LEN	;@05FB6
+	push	ax	;@05FB9
+	call	REQUEST_READ	;@05FBA
+	cmp	word ptr ds:HIT_KIND, BK_INDIRECT_CALL	;@05FBD
+	jne	@@6	;@05FC2
+	mov	bx, ax	;@05FC4
+	or	bx, dx	;@05FC6
+	je	HIT_CALL_OR_INT	;@05FC8
+@@6:	push	ax	;@05FCA
+	push	dx	;@05FCB
+	call	RESTORE_BREAKPOINTS	;@05FCC
+	pop	dx	;@05FCF
+	pop	ax	;@05FD0
+	mov	bx, ax	;@05FD1
+	or	bx, dx	;@05FD3
+	jne	@@7	;@05FD5
+	call	REQUEST_2	;@05FD7
+	xor	ax, ax	;@05FDA
+	xor	dx, dx	;@05FDC
+@@7:	ret	;@05FDE
+
+; BK_DS, BK_STRING, BK_ES: run on unless the access is below 50h or to A000h..BFFFh
+HIT_DS_ACCESS	label	near
+	mov	ax, word ptr ds:DBG_REGS.DR_DS	;@05FDF
+@@8:	push	ax	;@05FE2
+	mov	di, word ptr ds:HIT_BP	;@05FE3
+	push	ds	;@05FE7
+	mov	ds, word ptr ds:BP_TABLE+2	;@05FE8
+	les	si, dword ptr [di]	;@05FEC
+	call	FOLLOW_ALIAS	;@05FEE
+	cmp	byte ptr es:[si], 0CCh	;@05FF1
+	jne	@@9	;@05FF5
+	mov	al, byte ptr [di+BRK_BYTE]	;@05FF7
+	mov	byte ptr es:[si], al	;@05FFA
+@@9:	pop	ds	;@05FFD
+	pop	ax	;@05FFE
+	cmp	ax, 50h	;@05FFF
+	jb	HIT_CALL_OR_INT	;@06002
+	cmp	ax, 0A000h	;@06004
+	jb	@@10	;@06007
+	cmp	ax, 0C000h	;@06009
+	jb	HIT_CALL_OR_INT	;@0600C
+@@10:	xor	al, al	;@0600E
+	ret	;@06010
+HIT_STRING_ACCESS	label	near
+	mov	ax, word ptr ds:DBG_REGS.DR_DS	;@06011
+	cmp	ax, 0A000h	;@06014
+	jae	@@8	;@06017
+	cmp	ax, 50h	;@06019
+	jb	@@8	;@0601C
+HIT_ES_ACCESS	label	near
+	mov	ax, word ptr ds:DBG_REGS.DR_ES	;@0601E
+	jmp	short @@8	;@06021
+
+; BK_CALL, BK_INT (and a data access outside): the first time, REQUEST_2 and the data
+; breakpoints and these taken out
+HIT_CALL_OR_INT	label	near
+	cmp	word ptr ds:LEFT_RANGE, 0	;@06023
+	jne	@@13	;@06028
+	call	REQUEST_2	;@0602A
+	mov	word ptr ds:LEFT_RANGE, 1	;@0602D
+	mov	cx, word ptr ds:BP_COUNT	;@06033
+	push	ds	;@06037
+	lds	si, dword ptr ds:BP_TABLE	;@06038
+@@11:	cmp	byte ptr [si+BRK_FLAGS], BK_INT	;@0603C
+	ja	@@12	;@06040
+	les	di, dword ptr [si]	;@06042
+	cmp	byte ptr es:[di], 0CCh	;@06044
+	jne	@@12	;@06048
+	mov	al, byte ptr [si+BRK_BYTE]	;@0604A
+	mov	byte ptr es:[di], al	;@0604D
+@@12:	add	si, 6	;@06050
+	loop	@@11	;@06053
+	pop	ds	;@06055
+@@13:	xor	al, al	;@06056
+	ret	;@06058
 CLEAR_BREAKPOINTS:	mov	cx, word ptr ds:BP_COUNT	;@06059
 	jcxz	@@3	;@0605D
 	push	ds	;@0605F
@@ -467,21 +1300,83 @@ RETURN_TO_DEBUGGER:	push	bp	;@06079
 	mov	dx, ax	;@060AC
 	dec	ax	;@060AE
 @@1:	jmp	RETURN_RESULT	;@060AF
-	db	0C4h, 6, 0C0h, 0Ah, 0A3h, 0ACh, 0Ah, 8Ch, 6, 0AEh, 0Ah, 8Ch, 6	;@060B2
-	db	0CCh, 0Ah, 0E8h, 61h, 0FCh, 72h, 4, 8Ch, 6, 0AEh, 0Ah, 0A1h, 0C4h
-	db	0Ah, 0A3h, 0B0h, 0Ah, 0C3h, 0, 0, 0, 0, 0C7h, 6, 0BAh, 0Ah, 0
-	db	0, 8Bh, 4Eh, 0Ch, 89h, 0Eh, 98h, 0Ah, 0E3h, 65h, 0C4h, 5Eh, 8
-	db	89h, 1Eh, 9Ah, 0Ah, 8Ch, 6, 9Ch, 0Ah, 51h, 53h, 6, 26h, 8Bh, 7
-	db	2Eh, 0A3h, 81h, 9, 26h, 8Bh, 47h, 2, 2Eh, 0A3h, 83h, 9, 2Eh, 0A1h
-	db	81h, 9, 3Bh, 6, 60h, 6, 75h, 40h, 6, 2Eh, 8Eh, 6, 83h, 9, 0E8h
-	db	11h, 0FCh, 8Ch, 0C0h, 7, 'r2;', 6, 62h, 6, 'u,2', 0C0h, 83h, 7Eh
-	db	6, 2, 75h, 3Bh, 83h, 3Eh, 0BAh, 0Ah, 0, 75h, 34h, 7, 5Bh, 53h
-	db	6, 0C7h, 6, 0BAh, 0Ah, 1, 0, 8Dh, 47h, 4, 0A3h, 0BCh, 0Ah, 8Ch
-	db	6, 0BEh, 0Ah, 2Eh, 0C4h, 3Eh, 81h, 9, 0EBh, 15h, 0EBh, 2Bh, 2Eh
-	db	0C4h, 3Eh, 81h, 9, 6, 0E8h, 0D1h, 0FBh, 72h, 7, 26h, 8Ah, 25h
-	db	26h, 0C6h, 5, 0CCh, 7, 0B0h, 1, 8Ch, 0C2h, 7, 5Bh, 26h, 88h, 47h
-	db	5, 26h, 88h, 67h, 4, 59h, 83h, 0C3h, 6, 49h, 74h, 3, 0E9h, 79h
-	db	0FFh, 0C3h
+
+; SET_STEP_RANGE: STEP_RANGE and STOP_SEG from the range request 1 answered (ASKED_RANGE).
+SET_STEP_RANGE:	les	ax, dword ptr ds:ASKED_RANGE	;@060B2
+	mov	word ptr ds:STEP_RANGE, ax	;@060B6
+	mov	word ptr ds:STEP_RANGE+2, es	;@060B9
+	mov	word ptr ds:STOP_SEG, es	;@060BD
+	call	FOLLOW_ALIAS	;@060C1
+	jb	@@1	;@060C4
+	mov	word ptr ds:STEP_RANGE+2, es	;@060C6
+@@1:	mov	ax, word ptr ds:ASKED_RANGE_LEN	;@060CA
+	mov	word ptr ds:STEP_RANGE_LEN, ax	;@060CD
+	ret	;@060D0
+LIST_BP_ADDR	dd	0	; PLANT_LIST_BPS: the breakpoint being planted	;@060D1
+
+; PLANT_LIST_BPS: the caller's breakpoints (DEBUG_RUN's list) planted, BRK_FLAGS 1 for each
+; one placed; when stepping, one at CS:IP is left out, to be put back after the first step
+; (SKIP_BP_ON, SKIP_BP_BYTE).
+PLANT_LIST_BPS:	mov	word ptr ds:SKIP_BP_ON, 0	;@060D5
+	mov	cx, word ptr [bp+RUN_BP_N]	;@060DB
+	mov	word ptr ds:RUN_BP_COUNT, cx	;@060DE
+	jcxz	@@2	;@060E2
+	les	bx, dword ptr [bp+RUN_BP_ARG]	;@060E4
+	mov	word ptr ds:RUN_BP_LIST, bx	;@060E7
+	mov	word ptr ds:RUN_BP_LIST+2, es	;@060EB
+@@1:	push	cx	;@060EF
+	push	bx	;@060F0
+	push	es	;@060F1
+	mov	ax, word ptr es:[bx+BRK_ADDR]	;@060F2
+	mov	word ptr cs:LIST_BP_ADDR, ax	;@060F5
+	mov	ax, word ptr es:[bx+BRK_ADDR+2]	;@060F9
+	mov	word ptr cs:LIST_BP_ADDR+2, ax	;@060FD
+	mov	ax, word ptr cs:LIST_BP_ADDR	;@06101
+	cmp	ax, word ptr ds:DBG_REGS.DR_IP	;@06105
+	jne	@@3	;@06109
+	push	es	;@0610B
+	mov	es, word ptr cs:LIST_BP_ADDR+2	;@0610C
+	call	FOLLOW_ALIAS	;@06111
+	mov	ax, es	;@06114
+	pop	es	;@06116
+	jb	@@3	;@06117
+	cmp	ax, word ptr ds:DBG_REGS.DR_CS	;@06119
+	jne	@@3	;@0611D
+	xor	al, al	;@0611F
+	cmp	word ptr [bp+RUN_MODE], 2	;@06121
+	jne	@@6	;@06125
+	cmp	word ptr ds:SKIP_BP_ON, 0	;@06127
+	jne	@@6	;@0612C
+	pop	es	;@0612E
+	pop	bx	;@0612F
+	push	bx	;@06130
+	push	es	;@06131
+	mov	word ptr ds:SKIP_BP_ON, 1	;@06132
+	lea	ax, [bx+BRK_BYTE]	;@06138
+	mov	word ptr ds:SKIP_BP_BYTE, ax	;@0613B
+	mov	word ptr ds:SKIP_BP_BYTE+2, es	;@0613E
+	les	di, dword ptr cs:LIST_BP_ADDR	;@06142
+	jmp	short @@5	;@06147
+@@2:	jmp	short @@7	;@06149
+@@3:	les	di, dword ptr cs:LIST_BP_ADDR	;@0614B
+	push	es	;@06150
+	call	FOLLOW_ALIAS	;@06151
+	jb	@@4	;@06154
+	mov	ah, byte ptr es:[di]	;@06156
+	mov	byte ptr es:[di], 0CCh	;@06159
+@@4:	pop	es	;@0615D
+@@5:	mov	al, 1	;@0615E
+	mov	dx, es	;@06160
+@@6:	pop	es	;@06162
+	pop	bx	;@06163
+	mov	byte ptr es:[bx+BRK_FLAGS], al	;@06164
+	mov	byte ptr es:[bx+BRK_BYTE], ah	;@06168
+	pop	cx	;@0616C
+	add	bx, 6	;@0616D
+	dec	cx	;@06170
+	je	@@7	;@06171
+	jmp	@@1	;@06173
+@@7:	ret	;@06176
 
 ; REMOVE_BREAKPOINTS: the breakpoints of the caller's list taken out.
 REMOVE_BREAKPOINTS:	mov	cx, word ptr [bp+RUN_BP_N]	;@06177
@@ -501,41 +1396,243 @@ REMOVE_BREAKPOINTS:	mov	cx, word ptr [bp+RUN_BP_N]	;@06177
 	loop	@@1	;@0619D
 	pop	ds	;@0619F
 @@3:	ret	;@061A0
-	db	33h, 0D2h, 89h, 16h, 5Ah, 0Dh, 26h, 8Bh, 1Dh, 0BEh, 86h, 0Bh, 0B9h	;@061A1
-	db	4Eh, 0, 0ADh, 23h, 0C3h, 3Bh, 4, 74h, 0Bh, 83h, 0C6h, 4, 0E2h
-	db	0F4h, 0B9h, 1, 0, 33h, 0C0h, 0C3h, 8Ah, 4Ch, 2, 32h, 0EDh, 8Ah
-	db	44h, 3, 32h, 0E4h, 22h, 0C9h, 7Eh, 3, 3, 0CAh, 0C3h, 74h, 35h
-	db	0FEh, 0CDh, 8Bh, 0F1h, 0F7h, 0DEh, 81h, 0C6h, 92h, 0Ah, 2Eh, 0FFh
-	db	24h, 0BAh, 0Ah, 0DCh, 0Ah, 0EDh, 0Ah, 0FAh, 0Ah, 82h, 0Ah, 82h
-	db	0Ah, 30h, 0Bh, 2Fh, 0Bh, 8Eh, 0Bh, 99h, 0Bh, 0A4h, 0Bh, 28h, 0Bh
-	db	22h, 0Bh, 19h, 0Bh, 16h, 0Bh, 0AFh, 0Bh, 0B6h, 0Bh, 0CFh, 0Bh
-	db	4, 0Bh, 0BBh, 0Bh, 26h, 8Ah, 5, 'GB<&t', 10h, '<.t', 4, '<&u'
-	db	8Ch, 0C7h, 6, 5Ah, 0Dh, 0FFh, 0FFh, 0EBh, 84h, 0C7h, 6, 5Ah, 0Dh
-	db	7, 0, 0E9h, 7Bh, 0FFh, 8Bh, 0D8h, 26h, 8Ah, 45h, 1, 98h, 93h, 8Dh
-	db	79h, 2, 0B9h, 2, 0, 3, 0CAh, 0C3h, 26h, 8Bh, 5Dh, 1, 8Dh, 79h
-	db	3, 0B9h, 3, 0, 3, 0CAh, 0C3h, 26h, 0C4h, 7Dh, 1, 0B9h, 5, 0, 3
-	db	0CAh, 0C3h, 'GB&', 8Ah, 5Dh, 1, 80h, 0E3h, 0F0h, 80h, 0FBh, 20h
-	db	75h, 4, 42h, 3, 0CAh, 0C3h, 47h, 0EBh, 16h, 26h, 0F6h, 5, 2, 75h
-	db	10h, 42h, 0EBh, 0Dh, 26h, 0F6h, 5, 2, 75h, 7, 42h, 26h, 0F6h, 5
-	db	1, 74h, 1, 42h, 23h, 0C0h, 75h, 34h, 8Bh, 0Eh, 5Ah, 0Dh, 23h, 0C9h
-	db	'|,&', 8Ah, 5Dh, 1, 80h, 0FBh, 0C0h, 73h, 23h, 0E3h, 4, 0Bh, 0C1h
-	db	0EBh, 1Dh, 80h, 0E3h, 0C7h, 80h, 0FBh, 6, 74h, 15h, 80h, 0E3h
-	db	7, 80h, 0FBh, 2, 74h, 0Dh, 80h, 0FBh, 3, 74h, 8, 80h, 0FBh, 6
-	db	74h, 3, 0Dh, 6, 0, 26h, 8Ah, 5Dh, 1, 80h, 0E3h, 0C7h, 0B9h, 2
-	db	0, 80h, 0FBh, 0C0h, 73h, 14h, 0B9h, 4, 0, 80h, 0FBh, 80h, 73h
-	db	0Ch, 80h, 0FBh, 6, 74h, 7, 49h, 80h, 0FBh, 40h, 73h, 1, 49h, 3
-	db	0CAh, 0C3h, 0B9h, 2, 0, 26h, 0F6h, 5, 1, 74h, 1, 41h, 0C3h, 0B9h
-	db	2, 0, 26h, 0F6h, 5, 2, 75h, 1, 41h, 0C3h, 0B9h, 2, 0, 26h, 0F6h
-	db	5, 8, 74h, 1, 41h, 0C3h, 0B8h, 7, 0, 8Bh, 0CAh, 41h, 0C3h, 0B9h
-	db	1, 0, 0EBh, 3, 0B9h, 3, 0, 0A1h, 5Ah, 0Dh, 3Dh, 7, 0, 74h, 0E9h
-	db	40h, 74h, 3, 0B8h, 6, 0, 3, 0CAh, 0C3h, 0A1h, 5Ah, 0Dh, 3Dh, 7
-	db	0, 74h, 0D8h, 40h, 74h, 0D5h, 0B8h, 8, 0, 8Bh, 0CAh, 41h, 0C3h
-	db	0C4h, 3Eh, 60h, 6, 26h, 80h, 3Dh, 0CDh, 74h, 0Ah, 0E8h, 32h, 4
-	db	0E8h, 39h, 0, 0E8h, 51h, 4, 0C3h, 26h, 80h, 7Dh, 1, 34h, 72h, 0EFh
-	db	26h, 80h, 7Dh, 1, 3Eh, 77h, 0E8h, 0E8h, 4Bh, 0FEh, 0C4h, 3Eh, 60h
-	db	6, 3, 0F9h, 26h, 0FFh, 35h, 6, 57h, 26h, 0C6h, 5, 0CCh, 0E8h, 8Fh
-	db	4, 0E8h, 53h, 1, 0Eh, 0E8h, 40h, 2, 90h, 0E8h, 79h, 1, 5Fh, 7
-	db	58h, 26h, 88h, 5, 0C3h
+
+; INSTR_LENGTH: the instruction at ES:DI looked up in OPCODE_TABLE: CX its length with its
+; prefixes, AX its kind (IK_), ES:DI where a jump or call goes.
+INSTR_LENGTH:	xor	dx, dx	;@061A1
+	mov	word ptr ds:PREFIX_KIND, dx	;@061A3
+@@1:	mov	bx, word ptr es:[di]	;@061A7
+	mov	si, offset OPCODE_TABLE	;@061AA
+	mov	cx, 78	;@061AD
+@@2:	lodsw	;@061B0
+	and	ax, bx	;@061B1
+	cmp	ax, word ptr [si]	;@061B3
+	je	@@3	;@061B5
+	add	si, size OPCODE_ENTRY-2	;@061B7
+	loop	@@2	;@061BA
+	mov	cx, 1	;@061BC
+	xor	ax, ax	;@061BF
+	ret	;@061C1
+@@3:	mov	cl, byte ptr [si+OPC_LEN-OPC_VALUE]	;@061C2
+	xor	ch, ch	;@061C5
+	mov	al, byte ptr [si+OPC_KIND-OPC_VALUE]	;@061C7
+	xor	ah, ah	;@061CA
+	and	cl, cl	;@061CC
+	jle	@@4	;@061CE
+	add	cx, dx	;@061D0
+LEN_DONE	label	near
+	ret	;@061D2
+@@4:	je	LEN_PREFIX	;@061D3
+	dec	ch	;@061D5
+	mov	si, cx	;@061D7
+	neg	si	;@061D9
+	add	si, offset LEN_HANDLERS	;@061DB
+	jmp	word ptr cs:[si]	;@061DF
+LEN_HANDLERS	dw	offset LEN_PREFIX	;@061E2
+	dw	offset LEN_REL8	;@061E4
+	dw	offset LEN_REL16	;@061E6
+	dw	offset LEN_FAR_PTR	;@061E8
+	dw	offset LEN_DONE	;@061EA
+	dw	offset LEN_DONE	;@061EC
+	dw	offset LEN_MODRM	;@061EE
+	dw	offset LEN_MODRM_IMM8	;@061F0
+	dw	offset LEN_ACC_IMM	;@061F2
+	dw	offset LEN_PUSH_IMM	;@061F4
+	dw	offset LEN_MOV_IMM	;@061F6
+	dw	offset LEN_MODRM_IMM	;@061F8
+	dw	offset LEN_GROUP1	;@061FA
+	dw	offset LEN_IMUL_IMM	;@061FC
+	dw	offset LEN_ESC_INT	;@061FE
+	dw	offset LEN_STRING_ES	;@06200
+	dw	offset LEN_STRING_DS	;@06202
+	dw	offset LEN_STRING_MOVE	;@06204
+	dw	offset LEN_ESC_SEG_INT	;@06206
+	dw	offset LEN_MOFFS	;@06208
+
+; LEN_HANDLERS' routines (CX = the prefix bytes so far in DX): a prefix (CS: and ES: noted in
+; PREFIX_KIND; the third compare tests 26h again, so it never matches)
+LEN_PREFIX	label	near
+	mov	al, byte ptr es:[di]	;@0620A
+	inc	di	;@0620D
+	inc	dx	;@0620E
+	cmp	al, 26h	;@0620F
+	je	@@6	;@06211
+	cmp	al, 2Eh	;@06213
+	je	@@5	;@06215
+	cmp	al, 26h	;@06217
+	jne	@@1	;@06219
+@@5:	mov	word ptr ds:PREFIX_KIND, 0FFFFh	;@0621B
+	jmp	short @@1	;@06221
+@@6:	mov	word ptr ds:PREFIX_KIND, IK_ES	;@06223
+	jmp	@@1	;@06229
+LEN_REL8	label	near
+	mov	bx, ax	;@0622C
+	mov	al, byte ptr es:[di+1]	;@0622E
+	cbw	;@06232
+	xchg	bx, ax	;@06233
+	lea	di, [bx+di+2]	;@06234
+	mov	cx, 2	;@06237
+	add	cx, dx	;@0623A
+	ret	;@0623C
+LEN_REL16	label	near
+	mov	bx, word ptr es:[di+1]	;@0623D
+	lea	di, [bx+di+3]	;@06241
+	mov	cx, 3	;@06244
+	add	cx, dx	;@06247
+	ret	;@06249
+LEN_FAR_PTR	label	near
+	les	di, dword ptr es:[di+1]	;@0624A
+	mov	cx, 5	;@0624E
+	add	cx, dx	;@06251
+	ret	;@06253
+LEN_ESC_SEG_INT	label	near
+	inc	di	;@06254
+	inc	dx	;@06255
+	mov	bl, byte ptr es:[di+1]	;@06256
+	and	bl, 0F0h	;@0625A
+	cmp	bl, 20h	;@0625D
+	jne	LEN_ESC_INT	;@06260
+	inc	dx	;@06262
+	add	cx, dx	;@06263
+	ret	;@06265
+LEN_ESC_INT	label	near
+	inc	di	;@06266
+	jmp	short LEN_MODRM_IMM8	;@06267
+LEN_IMUL_IMM	label	near
+	test	byte ptr es:[di], 2	;@06269
+	jne	LEN_MODRM_IMM8	;@0626D
+	inc	dx	;@0626F
+	jmp	short LEN_MODRM_IMM8	;@06270
+LEN_GROUP1	label	near
+	test	byte ptr es:[di], 2	;@06272
+	jne	LEN_MODRM_IMM8	;@06276
+LEN_MODRM_IMM	label	near
+	inc	dx	;@06278
+	test	byte ptr es:[di], 1	;@06279
+	je	LEN_MODRM	;@0627D
+LEN_MODRM_IMM8	label	near
+	inc	dx	;@0627F
+
+; the instructions with a ModR/M byte: their length, and IK_DS or IK_ES when they reach memory
+LEN_MODRM	label	near
+	and	ax, ax	;@06280
+	jne	@@8	;@06282
+	mov	cx, word ptr ds:PREFIX_KIND	;@06284
+	and	cx, cx	;@06288
+	jl	@@8	;@0628A
+	mov	bl, byte ptr es:[di+1]	;@0628C
+	cmp	bl, 0C0h	;@06290
+	jae	@@8	;@06293
+	jcxz	@@7	;@06295
+	or	ax, cx	;@06297
+	jmp	short @@8	;@06299
+@@7:	and	bl, 0C7h	;@0629B
+	cmp	bl, 6	;@0629E
+	je	@@8	;@062A1
+	and	bl, 7	;@062A3
+	cmp	bl, 2	;@062A6
+	je	@@8	;@062A9
+	cmp	bl, 3	;@062AB
+	je	@@8	;@062AE
+	cmp	bl, 6	;@062B0
+	je	@@8	;@062B3
+	or	ax, IK_DS	;@062B5
+@@8:	mov	bl, byte ptr es:[di+1]	;@062B8
+	and	bl, 0C7h	;@062BC
+	mov	cx, 2	;@062BF
+	cmp	bl, 0C0h	;@062C2
+	jae	@@9	;@062C5
+	mov	cx, 4	;@062C7
+	cmp	bl, 80h	;@062CA
+	jae	@@9	;@062CD
+	cmp	bl, 6	;@062CF
+	je	@@9	;@062D2
+	dec	cx	;@062D4
+	cmp	bl, 40h	;@062D5
+	jae	@@9	;@062D8
+	dec	cx	;@062DA
+@@9:	add	cx, dx	;@062DB
+	ret	;@062DD
+LEN_ACC_IMM	label	near
+	mov	cx, 2	;@062DE
+	test	byte ptr es:[di], 1	;@062E1
+	je	@@10	;@062E5
+	inc	cx	;@062E7
+@@10:	ret	;@062E8
+LEN_PUSH_IMM	label	near
+	mov	cx, 2	;@062E9
+	test	byte ptr es:[di], 2	;@062EC
+	jne	@@11	;@062F0
+	inc	cx	;@062F2
+@@11:	ret	;@062F3
+LEN_MOV_IMM	label	near
+	mov	cx, 2	;@062F4
+	test	byte ptr es:[di], 8	;@062F7
+	je	@@12	;@062FB
+	inc	cx	;@062FD
+@@12:	ret	;@062FE
+
+; the string instructions and MOV AL/AX with a direct address
+LEN_STRING_ES	label	near
+	mov	ax, IK_ES	;@062FF
+	mov	cx, dx	;@06302
+	inc	cx	;@06304
+	ret	;@06305
+LEN_STRING_DS	label	near
+	mov	cx, 1	;@06306
+	jmp	short @@13	;@06309
+LEN_MOFFS	label	near
+	mov	cx, 3	;@0630B
+@@13:	mov	ax, word ptr ds:PREFIX_KIND	;@0630E
+	cmp	ax, IK_ES	;@06311
+	je	LEN_STRING_ES	;@06314
+	inc	ax	;@06316
+	je	@@14	;@06317
+	mov	ax, IK_DS	;@06319
+@@14:	add	cx, dx	;@0631C
+	ret	;@0631E
+LEN_STRING_MOVE	label	near
+	mov	ax, word ptr ds:PREFIX_KIND	;@0631F
+	cmp	ax, IK_ES	;@06322
+	je	LEN_STRING_ES	;@06325
+	inc	ax	;@06327
+	je	LEN_STRING_ES	;@06328
+	mov	ax, IK_STRING	;@0632A
+	mov	cx, dx	;@0632D
+	inc	cx	;@0632F
+	ret	;@06330
+
+; STEP_ONE: one instruction of the program stepped: traced (INT 1), or for INT 34h..3Eh (the
+; 8087 emulator's) run to an INT 3 put after it.
+STEP_ONE:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@06331
+	cmp	byte ptr es:[di], 0CDh	;@06335
+	je	@@2	;@06339
+@@1:	call	HOOK_INT1	;@0633B
+	call	STEP_INSTRUCTION	;@0633E
+	call	UNHOOK_INT1	;@06341
+	ret	;@06344
+@@2:	cmp	byte ptr es:[di+1], 34h	;@06345
+	jb	@@1	;@0634A
+	cmp	byte ptr es:[di+1], 3Eh	;@0634C
+	ja	@@1	;@06351
+	call	INSTR_LENGTH	;@06353
+	les	di, dword ptr ds:DBG_REGS.DR_IP	;@06356
+	add	di, cx	;@0635A
+	push	word ptr es:[di]	;@0635C
+	push	es	;@0635F
+	push	di	;@06360
+	mov	byte ptr es:[di], 0CCh	;@06361
+	call	REQUEST_2	;@06365
+	call	SWITCH_TO_PROGRAM	;@06368
+	push	cs	;@0636B
+	call	ENTER_FROM_PACKET	;@0636C
+	nop	;@0636F
+	call	SWITCH_TO_LOADER	;@06370
+	pop	di	;@06373
+	pop	es	;@06374
+	pop	ax	;@06375
+	mov	byte ptr es:[di], al	;@06376
+	ret	;@06379
 
 ; STEP_INSTRUCTION: the instruction at the stop point looked at (INT 3, IRET, PUSHF, POPF,
 ; INT) before a single step.
@@ -633,11 +1730,11 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@0637A
 	mov	word ptr ds:DBG_REGS.DR_CS, es	;@06492
 	ret	;@06496
 @@10:	call	UNHOOK_INT1	;@06497
-	call	@@12	;@0649A
+	call	SWITCH_TO_PROGRAM	;@0649A
 	push	cs	;@0649D
 	call	ENTER_FROM_PACKET	;@0649E
 	nop	;@064A1
-	call	@@13	;@064A2
+	call	SWITCH_TO_LOADER	;@064A2
 	call	HOOK_INT1	;@064A5
 	cmp	word ptr ds:TEMP_BP_BYTE, -1	;@064A8
 	je	@@11	;@064AD
@@ -647,6 +1744,9 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@0637A
 	mov	al, byte ptr ds:TEMP_BP_BYTE	;@064B9
 	stosb	;@064BC
 @@11:	ret	;@064BD
+; SWITCH_TO_PROGRAM, SWITCH_TO_LOADER: the program's PSP made current, its vectors and the
+; debugger's swapped in, and back (DEBUG_RUN, STEP_ONE)
+SWITCH_TO_PROGRAM	label	near
 @@12:	mov	ah, 51h	;@064BE
 	int	21h	;@064C0
 	mov	word ptr ds:OWN_PSP, bx	;@064C2
@@ -663,6 +1763,7 @@ STEP_INSTRUCTION:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@0637A
 	call	SAVE_DEBUG_VECTORS	;@064E2
 	mov	word ptr ds:TRAP_MODE, 3	;@064E5
 	ret	;@064EB
+SWITCH_TO_LOADER	label	near
 @@13:	call	CHECK_DEBUG_VECTORS	;@064EC
 	call	SAVE_VECTOR_TABLE	;@064EF
 	mov	word ptr ds:TRAP_MODE, 0	;@064F2
@@ -730,7 +1831,7 @@ SAVE_DEBUG_VECTORS:	push	ds	;@06548
 	ret	;@06572
 CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:DEBUGGEE_PSP	;@06573
 	push	ds	;@06577
-	db	0BAh	;@06578
+	db	0BAh	; mov dx, S686: TASM pads this forward segment reference with a NOP	;@06578
 	dw	S686
 	mov	ds, dx	;@0657B
 	xor	ax, ax	;@0657D
@@ -925,7 +2026,7 @@ HOOK_INT1:	mov	si, IVT_INT1	;@06770
 	push	ds	;@06779
 	xor	bx, bx	;@0677A
 	mov	ds, bx	;@0677C
-	db	0BAh	;@0677E
+	db	0BAh	; mov dx, S686: TASM pads this forward segment reference with a NOP	;@0677E
 	dw	S686
 	mov	es, dx	;@06781
 	movsw	;@06783
@@ -986,9 +2087,14 @@ REQUEST_READ:	push	bp	;@067B5
 	mov	dx, word ptr [di].RP_DX	;@067F0
 	pop	bp	;@067F3
 	ret	0Ch	;@067F4
-	db	1Eh, 7, 0BFh, 0, 4, 0C7h, 45h, 4, 2, 0, 9Ah	;@067F7
-	dd	KERNEL_REQUEST
-	db	0C3h
+
+; REQUEST_2: request 2 made of the task in KREQ_PACKET (no arguments, no answer).
+REQUEST_2:	push	ds	;@067F7
+	pop	es	;@067F8
+	mov	di, offset KREQ_PACKET	;@067F9
+	mov	word ptr [di].RP_BX, 2	;@067FC
+	call	far ptr KERNEL_REQUEST	;@06801
+	ret	;@06806
 REQUEST_WRITE:	push	ds	;@06807
 	pop	es	;@06808
 	mov	di, offset KREQ_PACKET	;@06809
@@ -997,9 +2103,18 @@ REQUEST_WRITE:	push	ds	;@06807
 	call	far ptr KERNEL_REQUEST	;@06813
 	mov	ax, word ptr [di].RP_AX	;@06818
 	ret	;@0681A
-	db	1Eh, 7, 0BFh, 0, 4, 0C7h, 45h, 4, 4, 0, 89h, 5, 89h, 55h, 0Ch, 9Ah	;@0681B
-	dd	KERNEL_REQUEST
-	db	8Bh, 5, 0C3h
+
+; REQUEST_4: request 4 made of the task with AX and DX (where a breakpoint of the caller's list
+; is); AX its answer, 0 to run on.
+REQUEST_4:	push	ds	;@0681B
+	pop	es	;@0681C
+	mov	di, offset KREQ_PACKET	;@0681D
+	mov	word ptr [di].RP_BX, 4	;@06820
+	mov	word ptr [di].RP_AX, ax	;@06825
+	mov	word ptr [di].RP_DX, dx	;@06827
+	call	far ptr KERNEL_REQUEST	;@0682A
+	mov	ax, word ptr [di].RP_AX	;@0682F
+	ret	;@06831
 
 ; CALL_USER_HOOK: the segment hook (SEG_HOOK) called when one is set: AX = a segment, answered
 ; with the segment to use (0: AX as it was).
@@ -1107,58 +2222,269 @@ DEBUG_ATTACH:	push	bp	;@068C5
 	pop	si	;@0693F
 	pop	bp	;@06940
 	retf	2	;@06941
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 23h, 0C0h, 74h, 0Eh, 3Dh, 1, 0, 74h, 0Bh, 0F6h	;@06944
-	db	6, 0A7h, 0Ah, 80h, 74h, 4, 1Fh, 0CBh, 0EBh, 74h, 8Ch, 6, 9Eh, 0Ah, 53h, 50h
-	db	8Ch, 0C2h, 0Eh, 0E8h, 41h, 0FFh, 5Bh, 8Bh, 0Eh, 98h, 0Ah, 0E3h, 2Dh, 1Eh, 0C5h, 36h
-	db	9Ah, 0Ah, 3Bh, 54h, 2, 75h, 1Dh, 8Bh, 3Ch, 83h, 0FBh, 1, 74h, 0Ch, 26h, 8Ah
-	db	5, 88h, 44h, 4, 26h, 0C6h, 5, 0CCh, 0EBh, 0Ah, 26h, 80h, 3Dh, 0CCh, 75h, 4
-	db	8Ah, 44h, 4, 0AAh, 83h, 0C6h, 6, 0E2h, 0D9h, 1Fh, 8Bh, 0Eh, 0F8h, 0Ah, 0E3h, 2Dh
-	db	1Eh, 0C5h, 36h, 0F0h, 0Ah, 3Bh, 54h, 2, 75h, 1Dh, 8Bh, 3Ch, 83h, 0FBh, 1, 74h
-	db	0Ch, 26h, 8Ah, 5, 88h, 44h, 4, 26h, 0C6h, 5, 0CCh, 0EBh, 0Ah, 26h, 80h, 3Dh
-	db	0CCh, 75h, 4, 8Ah, 44h, 4, 0AAh, 83h, 0C6h, 6, 0E2h, 0D9h, 1Fh, 5Bh, 83h, 3Eh
-	db	96h, 0Ah, 0, 74h, 18h, 83h, 0FBh, 0FFh, 74h, 13h, 8Bh, 0FBh, 26h, 8Ah, 1Dh, 32h
-	db	0FFh, 26h, 0C6h, 5, 0CCh, 89h, 3Eh, 92h, 0Ah, 8Ch, 6, 94h, 0Ah, 89h, 1Eh, 90h
-	db	0Ah, 1Fh, 0CBh
-INT1_HOOK:	; INT 1: a step ends (TRAP_MODE 1)
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 83h, 3Eh, 0A4h, 0Ah, 1, 74h, 11h
-	db	1Fh, 0CFh
-INT3_HOOK:	; INT 3: a breakpoint (TRAP_MODE 3)
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 83h, 3Eh, 0A4h, 0Ah, 3, 74h, 2, 1Fh
-	db	0CFh, 53h, 0BBh, 4Eh, 6, 89h, 7, 8Fh, 47h, 2, 89h, 4Fh, 4, 89h, 57h, 6
-	db	89h, 77h, 0Ah, 89h, 7Fh, 0Ch, 89h, 6Fh, 8, 8Fh, 47h, 0Eh, 8Ch, 47h, 10h, 8Fh
-	db	47h, 12h, 8Fh, 47h, 14h, 8Fh, 47h, 16h, 8Ch, 57h, 1Ah, 89h, 67h, 18h, 0FAh, 8Eh
-	db	16h, 5Eh, 0Dh, 8Bh, 26h, 5Ch, 0Dh, 0FBh, 8Bh, 2Eh, 60h, 0Dh, 81h, 67h, 16h, 0FFh
-	db	0FEh, 0FFh, 0Eh, 60h, 6, 0FCh, 0CBh
-INT9_HOOK:	; INT 9: the old handler run with INT1B_HOOK in place
-	db	1Eh, 57h, 33h, 0FFh, 8Eh, 0DFh, 0BFh, 6Ch, 0
-	db	0FFh, 35h, 0FFh, 75h, 2, 0FAh, 0C7h, 5, 49h, 2, 8Ch, 4Dh, 2, 9Ch, 2Eh, 0FFh
-	db	1Eh, 2Ch, 0, 0FAh, 8Fh, 45h, 2, 8Fh, 5, 2Eh, 80h, 3Eh, 4Ah, 0, 0, 74h
-	db	15h, 80h, 26h, 71h, 4, 7Fh, 2Eh, 0C6h, 6, 4Ah, 0, 0, 50h, 53h, 56h, 32h
-	db	0E4h, 0CDh, 16h, 5Eh, 5Bh, 58h, 5Fh, 2Eh, 8Eh, 1Eh, 6, 0, 0F6h, 6, 0A7h, 0Ah
-	db	1, 75h, 33h, 1Fh, 0CFh
-INT1B_HOOK:	; INT 1Bh while INT9_HOOK runs: Ctrl-Break
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 0Eh, 0A7h, 0Ah, 1
-	db	0F6h, 6, 0A7h, 0Ah, 82h, 75h, 14h, 2Eh, 0C6h, 6, 4Ah, 0, 1, 0C7h, 6, 0A8h
-	db	0Ah, 1, 0, 0C7h, 6, 0AAh, 0Ah, 0, 0, 1Fh, 0CFh, 80h, 0Eh, 0A7h, 0Ah, 80h
-	db	1Fh, 2Eh, 0FFh, 2Eh, 42h, 0, 80h, 0Eh, 0A7h, 0Ah, 2, 83h, 3Eh, 0A2h, 0Ah, 0
-	db	75h, 0C1h, 53h, 0F6h, 6, 0A7h, 0Ah, 80h, 75h, 10h, 83h, 3Eh, 6Eh, 6, 0, 75h
-	db	9, 0C6h, 6, 0A7h, 0Ah, 82h, 5Bh, 90h, 0EBh, 0A9h, 0EAh
-	dd	SAVE_TO_PACKET
-INT13_HOOK:	; INT 13h: counted in BIOS_DEPTH
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 0A2h, 0Ah, 1Fh, 9Ch, 2Eh, 0FFh, 1Eh, 3Ch
-	db	0, 0EBh, 38h
-INT10_HOOK:	; INT 10h: counted in BIOS_DEPTH
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 0FFh, 6, 0A2h, 0Ah, 1Fh, 9Ch, 2Eh
-	db	0FFh, 1Eh, 34h, 0, 0EBh, 25h
-INT21_HOOK:	; INT 21h: counted, EXEC noted in IN_EXEC
-	db	1Eh, 2Eh, 8Eh, 1Eh, 6, 0, 80h, 3Eh, 0A6h, 0Ah
-	db	0, 75h, 3Bh, 0FFh, 6, 0A2h, 0Ah, 80h, 0FCh, 4Bh, 74h, 38h, 1Fh, 55h, 8Bh, 0ECh
-	db	0FFh, 76h, 6, 9Dh, 5Dh, 9Ch, 2Eh, 0FFh, 1Eh, 46h, 0, 55h, 8Bh, 0ECh, 50h, 9Ch
-	db	58h, 81h, 66h, 6, 0, 2, 9, 46h, 6, 58h, 5Dh, 1Eh, 2Eh, 8Eh, 1Eh, 6
-	db	0, 0FFh, 0Eh, 0A2h, 0Ah, 0F6h, 6, 0A7h, 0Ah, 1, 75h, 22h, 1Fh, 0CFh, 1Fh, 2Eh
-	db	0FFh, 2Eh, 46h, 0, 0FEh, 6, 0A6h, 0Ah, 1Fh, 9Ch, 2Eh, 0FFh, 1Eh, 46h, 0, 1Eh
-	db	2Eh, 8Eh, 1Eh, 6, 0, 9Ch, 0FEh, 0Eh, 0A6h, 0Ah, 9Dh, 1Fh, 0EBh, 0BDh, 83h, 3Eh
-	db	0A2h, 0Ah, 0, 75h, 0D7h, 0E9h, 4Bh, 0FFh, 0, 0, 0, 0, 0
+
+; SEGMENT_BREAKPOINTS: a far routine whose address function 1105h gives the task, for the
+; code in segment ES: AX=1 the breakpoints in it (the caller's list, BP_TABLE) taken out, any
+; other AX but 0 put in (nothing at all when STOP_FLAGS has 80h); then, while TEMP_BP_ON, a
+; one-time INT 3 at ES:BX (BX FFFFh: none).
+SEGMENT_BREAKPOINTS:	push	ds	;@06944
+	mov	ds, word ptr cs:S686_START	;@06945
+	and	ax, ax	;@0694A
+	je	@@1	;@0694C
+	cmp	ax, 1	;@0694E
+	je	@@2	;@06951
+	test	byte ptr ds:STOP_FLAGS, 80h	;@06953
+	je	@@2	;@06958
+	pop	ds	;@0695A
+	retf	;@0695B
+@@1:	jmp	short @@11	;@0695C
+@@2:	mov	word ptr ds:CUR_SEG, es	;@0695E
+	push	bx	;@06962
+	push	ax	;@06963
+	mov	dx, es	;@06964
+	push	cs	;@06966
+	call	FOLLOW_ALIAS_FAR	;@06967
+	pop	bx	;@0696A
+	mov	cx, word ptr ds:RUN_BP_COUNT	;@0696B
+	jcxz	@@6	;@0696F
+	push	ds	;@06971
+	lds	si, dword ptr ds:RUN_BP_LIST	;@06972
+@@3:	cmp	dx, word ptr [si+BRK_ADDR+2]	;@06976
+	jne	@@5	;@06979
+	mov	di, word ptr [si]	;@0697B
+	cmp	bx, 1	;@0697D
+	je	@@4	;@06980
+	mov	al, byte ptr es:[di]	;@06982
+	mov	byte ptr [si+BRK_BYTE], al	;@06985
+	mov	byte ptr es:[di], 0CCh	;@06988
+	jmp	short @@5	;@0698C
+@@4:	cmp	byte ptr es:[di], 0CCh	;@0698E
+	jne	@@5	;@06992
+	mov	al, byte ptr [si+BRK_BYTE]	;@06994
+	stosb	;@06997
+@@5:	add	si, 6	;@06998
+	loop	@@3	;@0699B
+	pop	ds	;@0699D
+@@6:	mov	cx, word ptr ds:BP_COUNT	;@0699E
+	jcxz	@@10	;@069A2
+	push	ds	;@069A4
+	lds	si, dword ptr ds:BP_TABLE	;@069A5
+@@7:	cmp	dx, word ptr [si+BRK_ADDR+2]	;@069A9
+	jne	@@9	;@069AC
+	mov	di, word ptr [si]	;@069AE
+	cmp	bx, 1	;@069B0
+	je	@@8	;@069B3
+	mov	al, byte ptr es:[di]	;@069B5
+	mov	byte ptr [si+BRK_BYTE], al	;@069B8
+	mov	byte ptr es:[di], 0CCh	;@069BB
+	jmp	short @@9	;@069BF
+@@8:	cmp	byte ptr es:[di], 0CCh	;@069C1
+	jne	@@9	;@069C5
+	mov	al, byte ptr [si+BRK_BYTE]	;@069C7
+	stosb	;@069CA
+@@9:	add	si, 6	;@069CB
+	loop	@@7	;@069CE
+	pop	ds	;@069D0
+@@10:	pop	bx	;@069D1
+@@11:	cmp	word ptr ds:TEMP_BP_ON, 0	;@069D2
+	je	@@12	;@069D7
+	cmp	bx, -1	;@069D9
+	je	@@12	;@069DC
+	mov	di, bx	;@069DE
+	mov	bl, byte ptr es:[di]	;@069E0
+	xor	bh, bh	;@069E3
+	mov	byte ptr es:[di], 0CCh	;@069E5
+	mov	word ptr ds:TEMP_BP_ADDR, di	;@069E9
+	mov	word ptr ds:TEMP_BP_ADDR+2, es	;@069ED
+@@12:	mov	word ptr ds:TEMP_BP_BYTE, bx	;@069F1
+	pop	ds	;@069F5
+	retf	;@069F6
+
+; INT1_HOOK: INT 1, a step ends (TRAP_MODE 1).
+INT1_HOOK:	push	ds	;@069F7
+	mov	ds, word ptr cs:S686_START	;@069F8
+	cmp	word ptr ds:TRAP_MODE, 1	;@069FD
+	je	TRAP_ENTRY	;@06A02
+	pop	ds	;@06A04
+	iret	;@06A05
+
+; INT3_HOOK: INT 3, a breakpoint (TRAP_MODE 3).
+INT3_HOOK:	push	ds	;@06A06
+	mov	ds, word ptr cs:S686_START	;@06A07
+	cmp	word ptr ds:TRAP_MODE, 3	;@06A0C
+	je	TRAP_ENTRY	;@06A11
+	pop	ds	;@06A13
+	iret	;@06A14
+
+; TRAP_ENTRY: INT1_HOOK's and INT3_HOOK's common part: the registers into DBG_REGS, then back
+; on ENTER_FROM_PACKET's stack to its caller, TF clear and IP back on the INT 3.
+TRAP_ENTRY	label	near
+	push	bx	;@06A15
+	mov	bx, offset DBG_REGS	;@06A16
+	mov	word ptr [bx].DR_AX, ax	;@06A19
+	pop	word ptr [bx].DR_BX	;@06A1B
+	mov	word ptr [bx].DR_CX, cx	;@06A1E
+	mov	word ptr [bx].DR_DX, dx	;@06A21
+	mov	word ptr [bx].DR_SI, si	;@06A24
+	mov	word ptr [bx].DR_DI, di	;@06A27
+	mov	word ptr [bx].DR_BP, bp	;@06A2A
+	pop	word ptr [bx].DR_DS	;@06A2D
+	mov	word ptr [bx].DR_ES, es	;@06A30
+	pop	word ptr [bx].DR_IP	;@06A33
+	pop	word ptr [bx].DR_CS	;@06A36
+	pop	word ptr [bx].DR_FLAGS	;@06A39
+	mov	word ptr [bx].DR_SS, ss	;@06A3C
+	mov	word ptr [bx].DR_SP, sp	;@06A3F
+	cli	;@06A42
+	mov	ss, word ptr ds:ENTRY_SS	;@06A43
+	mov	sp, word ptr ds:ENTRY_SP	;@06A47
+	sti	;@06A4B
+	mov	bp, word ptr ds:ENTRY_BP	;@06A4C
+	and	word ptr [bx].DR_FLAGS, 0FEFFh	;@06A50
+	dec	word ptr ds:DBG_REGS.DR_IP	;@06A55
+	cld	;@06A59
+	retf	;@06A5A
+
+; INT9_HOOK: INT 9, the old handler run with INT1B_HOOK in place; a Ctrl-Break it saw is
+; taken out of the BIOS (its flag and its key).
+INT9_HOOK:	push	ds	;@06A5B
+	push	di	;@06A5C
+	xor	di, di	;@06A5D
+	mov	ds, di	;@06A5F
+	mov	di, IVT_INT1B	;@06A61
+	push	word ptr [di]	;@06A64
+	push	word ptr [di+2]	;@06A66
+	cli	;@06A69
+	mov	word ptr [di], offset INT1B_HOOK	;@06A6A
+	mov	word ptr [di+2], cs	;@06A6E
+	pushf	;@06A71
+	call	dword ptr cs:VECTOR_HOOKS+2*8+VH_OLD	;@06A72
+	cli	;@06A77
+	pop	word ptr [di+2]	;@06A78
+	pop	word ptr [di]	;@06A7B
+	cmp	byte ptr cs:BREAK_PENDING, 0	;@06A7D
+	je	@@1	;@06A83
+	and	byte ptr ds:[BIOS_BREAK_FLAG], 7Fh	;@06A85
+	mov	byte ptr cs:BREAK_PENDING, 0	;@06A8A
+	push	ax	;@06A90
+	push	bx	;@06A91
+	push	si	;@06A92
+	xor	ah, ah	;@06A93
+	int	16h	;@06A95
+	pop	si	;@06A97
+	pop	bx	;@06A98
+	pop	ax	;@06A99
+@@1:	pop	di	;@06A9A
+	mov	ds, word ptr cs:S686_START	;@06A9B
+	test	byte ptr ds:STOP_FLAGS, 1	;@06AA0
+	jne	BREAK_KEY	;@06AA5
+HOOK_IRET	label	near
+	pop	ds	;@06AA7
+	iret	;@06AA8
+
+; INT1B_HOOK: INT 1Bh while INT9_HOOK runs: Ctrl-Break noted.
+INT1B_HOOK:	push	ds	;@06AA9
+	mov	ds, word ptr cs:S686_START	;@06AAA
+	or	byte ptr ds:STOP_FLAGS, 1	;@06AAF
+	test	byte ptr ds:STOP_FLAGS, 82h	;@06AB4
+	jne	@@1	;@06AB9
+	mov	byte ptr cs:BREAK_PENDING, 1	;@06ABB
+	mov	word ptr ds:RUN_RESULT, 1	;@06AC1
+	mov	word ptr ds:RUN_RESULT+2, 0	;@06AC7
+	pop	ds	;@06ACD
+	iret	;@06ACE
+@@1:	or	byte ptr ds:STOP_FLAGS, 80h	;@06ACF
+	pop	ds	;@06AD4
+	jmp	dword ptr cs:OLD_INT1B	;@06AD5
+
+; BREAK_KEY, BREAK_STOP: Ctrl-Break while the program runs: outside DOS and the BIOS it stops
+; the program at once (SAVE_TO_PACKET), unless it is stepping by code ranges: then it stops
+; at the next chance (STOP_FLAGS 82h).
+BREAK_KEY	label	near
+	or	byte ptr ds:STOP_FLAGS, 2	;@06ADA
+	cmp	word ptr ds:BIOS_DEPTH, 0	;@06ADF
+	jne	HOOK_IRET	;@06AE4
+BREAK_STOP	label	near
+	push	bx	;@06AE6
+	test	byte ptr ds:STOP_FLAGS, 80h	;@06AE7
+	jne	@@2	;@06AEC
+	cmp	word ptr ds:RANGE_STEP, 0	;@06AEE
+	jne	@@2	;@06AF3
+	mov	byte ptr ds:STOP_FLAGS, 82h	;@06AF5
+	pop	bx	;@06AFA
+	nop	;@06AFB
+	jmp	short HOOK_IRET	;@06AFC
+@@2:	jmp	far ptr SAVE_TO_PACKET	;@06AFE
+
+; INT13_HOOK, INT10_HOOK: INT 13h and 10h counted in BIOS_DEPTH.
+INT13_HOOK:	push	ds	;@06B03
+	mov	ds, word ptr cs:S686_START	;@06B04
+	inc	word ptr ds:BIOS_DEPTH	;@06B09
+	pop	ds	;@06B0D
+	pushf	;@06B0E
+	call	dword ptr cs:VECTOR_HOOKS+4*8+VH_OLD	;@06B0F
+	jmp	short BIOS_HOOK_RETURN	;@06B14
+INT10_HOOK:	push	ds	;@06B16
+	mov	ds, word ptr cs:S686_START	;@06B17
+	inc	word ptr ds:BIOS_DEPTH	;@06B1C
+	pop	ds	;@06B20
+	pushf	;@06B21
+	call	dword ptr cs:VECTOR_HOOKS+3*8+VH_OLD	;@06B22
+	jmp	short BIOS_HOOK_RETURN	;@06B27
+
+; INT21_HOOK: INT 21h counted in BIOS_DEPTH, an EXEC (AH=4Bh) noted in IN_EXEC.
+INT21_HOOK:	push	ds	;@06B29
+	mov	ds, word ptr cs:S686_START	;@06B2A
+	cmp	byte ptr ds:IN_EXEC, 0	;@06B2F
+	jne	@@2	;@06B34
+	inc	word ptr ds:BIOS_DEPTH	;@06B36
+	cmp	ah, 4Bh	;@06B3A
+	je	@@3	;@06B3D
+	pop	ds	;@06B3F
+	push	bp	;@06B40
+	mov	bp, sp	;@06B41
+	push	word ptr [bp+6]	;@06B43
+	popf	;@06B46
+	pop	bp	;@06B47
+	pushf	;@06B48
+	call	dword ptr cs:OLD_INT21	;@06B49
+
+; BIOS_HOOK_RETURN: the handler's flags given back (but the caller's IF), BIOS_DEPTH counted
+; down, and a Ctrl-Break seen meanwhile acted on (BREAK_STOP).
+BIOS_HOOK_RETURN	label	near
+	push	bp	;@06B4E
+	mov	bp, sp	;@06B4F
+	push	ax	;@06B51
+	pushf	;@06B52
+	pop	ax	;@06B53
+	and	word ptr [bp+6], 200h	;@06B54
+	or	word ptr [bp+6], ax	;@06B59
+	pop	ax	;@06B5C
+	pop	bp	;@06B5D
+	push	ds	;@06B5E
+	mov	ds, word ptr cs:S686_START	;@06B5F
+	dec	word ptr ds:BIOS_DEPTH	;@06B64
+	test	byte ptr ds:STOP_FLAGS, 1	;@06B68
+	jne	@@4	;@06B6D
+@@1:	pop	ds	;@06B6F
+	iret	;@06B70
+@@2:	pop	ds	;@06B71
+	jmp	dword ptr cs:OLD_INT21	;@06B72
+@@3:	inc	byte ptr ds:IN_EXEC	;@06B77
+	pop	ds	;@06B7B
+	pushf	;@06B7C
+	call	dword ptr cs:OLD_INT21	;@06B7D
+	push	ds	;@06B82
+	mov	ds, word ptr cs:S686_START	;@06B83
+	pushf	;@06B88
+	dec	byte ptr ds:IN_EXEC	;@06B89
+	popf	;@06B8D
+	pop	ds	;@06B8E
+	jmp	short BIOS_HOOK_RETURN	;@06B8F
+@@4:	cmp	word ptr ds:BIOS_DEPTH, 0	;@06B91
+	jne	@@1	;@06B96
+	jmp	BREAK_STOP	;@06B98
+	db	0, 0, 0, 0, 0	; (to the next paragraph)	;@06B9B
 S686	ends
 
 S6FE	segment para public 'CODE'

@@ -3,7 +3,7 @@
 	public	_FILL_KERNEL_PARAMS
 	public	KERNEL_REQUEST
 	extrn	S32C_START:byte
-	extrn	SERVER_TABLE:byte, SERVER_FUNCTIONS:word
+	extrn	SERVER_TABLE:byte
 	extrn	SERVER_BP:word, SERVER_SP:word, SRV_TASK:word, SRV_FRAME_SIZE:word, SRV_PSP:word
 	extrn	SRV_ENVSEG:word, SRV_PACKET:byte, SAVED_STACK:byte, SAVED_SP:word, SAVED_BP:word
 	extrn	SAVED_WORDS:word, KREQ_PTR:dword
@@ -125,7 +125,7 @@ LOAD_REGS_FROM_PACKET:	mov	si, offset DGROUP:_our_task_regs	;@04241
 
 ; _FILL_KERNEL_PARAMS: a server function (the task's BX) run: the server's parameters (SRV_TASK..
 ; SRV_ENVSEG) set from the loader's, the task's registers put in SRV_PACKET, the function found
-; in SERVER_TABLE and called with DS = S2F4, SI = SRV_PACKET; 1 when there is none. Function
+; in SERVER_TABLE and called with DS = S32C, SI = SRV_PACKET; 1 when there is none. Function
 ; FFFFh is the task's answer to a KERNEL_REQUEST: the server routine's stack is put back and it
 ; goes on.
 	assume	ds:DGROUP
@@ -220,13 +220,5 @@ KERNEL_REQUEST:	mov	word ptr ds:KREQ_PTR, di	;@04349
 	xor	ax, ax	;@04380
 	pop	ds	;@04382
 	retf	;@04383
-
-; SERVER_DISPATCH: server functions 1100h..1106h (BX = the function less 1100h), through
-; SERVER_FUNCTIONS; the functions are still bytes, in M3. SERVER_TABLE reaches this as
-; S438:0004 (M3).
-SERVER_DISPATCH:	shl	bx, 1	;@04384
-	call	word ptr ds:SERVER_FUNCTIONS[bx]	;@04386
-	retf	;@0438A
-	db	0BEh	;@0438B
 S41D	ends
 	end

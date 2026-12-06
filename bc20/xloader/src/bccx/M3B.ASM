@@ -19,6 +19,7 @@ DGROUP	group	_DATA,_BSS
 ; Fields of records outside the loader's own data.
 PSP_ENVIRONMENT	equ	2Ch	; a PSP: the environment's segment
 BIOS_MODEL	equ	0FFFEh	; F000:FFFE: the BIOS model byte
+IVT_INT19	equ	64h	; 0:64h: INT 19h's vector
 IVT_INT19_SEG	equ	66h	; 0:66h: INT 19h's segment, where a VDISK keeps its header
 VDISK_HDR_NAME	equ	12h	; the VDISK header's name, "VDISK"
 VDISK_HDR_FREE	equ	2Ch	; the VDISK header's first free extended memory address (24 bits)
@@ -74,7 +75,7 @@ S737	ends
 
 S73F	segment para public 'CODE'
 	assume	cs:S73F
-; FAKE_VDISK: a VDISK header the EMS/VDISK code after _LOAD_PROGRAM (still bytes) puts at
+; FAKE_VDISK: a VDISK header EXT_MEM_CLAIM (after _LOAD_PROGRAM) puts at
 ; INT 19h's segment to claim extended memory (VDISK_HDR_NAME, VDISK_HDR_FREE are its
 ; fields); INT 19h goes on to the old handler.
 FAKE_VDISK	db	12h dup (0)	;@073F0
@@ -403,7 +404,7 @@ EXE_IMAGE_SIZE:	call	@@4	;@04A5E
 	jne	@@7	;@04AE4
 	mov	ax, word ptr ds:KERNEL_BLOCK_SEG	;@04AE6
 	jmp	@@11	;@04AE9
-	db	0EBh, 33h, 90h	;@04AEC
+	jmp	@@9	; (not reached)	;@04AEC
 @@7:	mov	ax, word ptr ds:KERNEL_BLOCK_SEG	;@04AEF
 	mov	es, ax	;@04AF2
 	mov	ah, 49h	;@04AF4
@@ -822,8 +823,28 @@ MSG_ERROR_CLOSING_FILE	equ	$
 	jmp	FATAL_MESSAGE	;@04F7B
 @@2:	mov	word ptr ds:KERNEL_HANDLE, 0FFFFh	;@04F7E
 @@3:	ret	;@04F84
-	db	'VQP', 0FCh, 83h, 0F9h, 0, 7Eh, 12h, 8Ah, 4, '<ar', 6, '<zw', 2	;@04F85
-	db	2Ch, 20h, 88h, 4, 46h, 49h, 0EBh, 0E9h, 'XY^', 0C3h
+
+; UPPER_CASE: the CX bytes at DS:SI made upper case. Not called.
+UPPER_CASE:	push	si	;@04F85
+	push	cx	;@04F86
+	push	ax	;@04F87
+	cld	;@04F88
+@@1:	cmp	cx, 0	;@04F89
+	jle	@@3	;@04F8C
+	mov	al, byte ptr [si]	;@04F8E
+	cmp	al, 61h	;@04F90
+	jb	@@2	;@04F92
+	cmp	al, 7Ah	;@04F94
+	ja	@@2	;@04F96
+	sub	al, 20h	;@04F98
+@@2:	mov	byte ptr [si], al	;@04F9A
+	inc	si	;@04F9C
+	dec	cx	;@04F9D
+	jmp	short @@1	;@04F9E
+@@3:	pop	ax	;@04FA0
+	pop	cx	;@04FA1
+	pop	si	;@04FA2
+	ret	;@04FA3
 
 ; ERROR_NO_KERNEL: "OS/x86: Cannot find operating system kernel".
 ERROR_NO_KERNEL:	push	cs	;@04FA4
@@ -833,10 +854,31 @@ MSG_NO_OS_KERNEL	equ	$
 	db	'OS/x86: Cannot find operating system kernel$'	;@04FA9
 @@1:	mov	dx, offset MSG_NO_OS_KERNEL	;@04FD5
 	jmp	FATAL_MESSAGE	;@04FD8
-	db	55h, 8Bh, 0ECh, 8Bh, 46h, 6, 2Eh, 0A3h, 2, 0, 5Dh, 0CBh, 55h, 8Bh	;@04FDB
-	db	0ECh, 8Bh, 46h, 6, 2Eh, 0A3h, 2, 0, 2Eh, 0C6h, 6, 0, 0, 0FFh, 2Eh
-	db	0C6h, 6, 1, 0, 0FFh, 0E8h, 9Ah, 0F8h, 2Eh, 80h, 3Eh, 0, 0, 0, 75h
-	db	5, 0B8h, 1, 0, 0EBh, 3, 0B8h, 0, 0, 5Dh, 0CBh
+
+; KERNEL_SET_SEARCH: KERNEL_SEARCH set from the argument (a far C routine). Not called.
+KERNEL_SET_SEARCH:	push	bp	;@04FDB
+	mov	bp, sp	;@04FDC
+	mov	ax, word ptr [bp+6]	;@04FDE
+	mov	word ptr cs:KERNEL_SEARCH, ax	;@04FE1
+	pop	bp	;@04FE5
+	retf	;@04FE6
+
+; KERNEL_FIND: KERNEL_SEARCH set from the argument and the kernel looked for again (FIND_KERNEL);
+; AX 1 when one was found (a far C routine). Not called.
+KERNEL_FIND:	push	bp	;@04FE7
+	mov	bp, sp	;@04FE8
+	mov	ax, word ptr [bp+6]	;@04FEA
+	mov	word ptr cs:KERNEL_SEARCH, ax	;@04FED
+	mov	byte ptr cs:KERNEL_UNLOCATED, 0FFh	;@04FF1
+	mov	byte ptr cs:KERNEL_NOT_RESIDENT, 0FFh	;@04FF7
+	call	FIND_KERNEL	;@04FFD
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05000
+	jne	@@1	;@05006
+	mov	ax, 1	;@05008
+	jmp	short @@2	;@0500B
+@@1:	mov	ax, 0	;@0500D
+@@2:	pop	bp	;@05010
+	retf	;@05011
 
 ; _KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
 _KERNEL_START:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05012
@@ -881,11 +923,29 @@ KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0506B
 	retf	;@0507C
 KERNEL_CALL_STUBS_1:	mov	ax, 19h	;@0507D
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05080
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0Ah, 0F8h, 2Eh, 80h, 3Eh	;@05085
-	db	0, 0, 0, 74h, 8, 0E8h, 0FEh, 0F8h, 73h, 3, 0E8h, 4, 0FFh, 0B8h
-	db	1, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 0E7h, 0F7h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0DBh, 0F8h
-	db	73h, 3, 0E8h, 0E1h, 0FEh, 0B8h, 2, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
+
+; KERNEL_CALL_01..KERNEL_CALL_23: the request stubs nothing here calls, the same code as the
+; public ones (_KERNEL_CALL_03 and the like).
+KERNEL_CALL_01:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05085
+	je	@@1	;@0508B
+	call	FIND_KERNEL	;@0508D
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05090
+	je	@@1	;@05096
+	call	ENSURE_KERNEL_LOADED	;@05098
+	jae	@@1	;@0509B
+	call	ERROR_NO_KERNEL	;@0509D
+@@1:	mov	ax, 1	;@050A0
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@050A3
+KERNEL_CALL_02:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@050A8
+	je	@@1	;@050AE
+	call	FIND_KERNEL	;@050B0
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@050B3
+	je	@@1	;@050B9
+	call	ENSURE_KERNEL_LOADED	;@050BB
+	jae	@@1	;@050BE
+	call	ERROR_NO_KERNEL	;@050C0
+@@1:	mov	ax, 2	;@050C3
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@050C6
 
 ; _KERNEL_CALL_03: kernel request 3.
 _KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@050CB
@@ -898,9 +958,16 @@ _KERNEL_CALL_03:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@050CB
 	call	ERROR_NO_KERNEL	;@050E3
 @@1:	mov	ax, 3	;@050E6
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@050E9
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0A1h, 0F7h, 2Eh, 80h, 3Eh	;@050EE
-	db	0, 0, 0, 74h, 8, 0E8h, 95h, 0F8h, 73h, 3, 0E8h, 9Bh, 0FEh, 0B8h
-	db	4, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
+KERNEL_CALL_04:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@050EE
+	je	@@1	;@050F4
+	call	FIND_KERNEL	;@050F6
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@050F9
+	je	@@1	;@050FF
+	call	ENSURE_KERNEL_LOADED	;@05101
+	jae	@@1	;@05104
+	call	ERROR_NO_KERNEL	;@05106
+@@1:	mov	ax, 4	;@05109
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0510C
 
 ; _KERNEL_CALL_05: kernel request 5.
 _KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05111
@@ -913,29 +980,96 @@ _KERNEL_CALL_05:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05111
 	call	ERROR_NO_KERNEL	;@05129
 @@1:	mov	ax, 5	;@0512C
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0512F
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 5Bh, 0F7h, 2Eh, 80h, 3Eh	;@05134
-	db	0, 0, 0, 74h, 8, 0E8h, 4Fh, 0F8h, 73h, 3, 0E8h, 55h, 0FEh, 0B8h
-	db	6, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 38h, 0F7h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 2Ch, 0F8h
-	db	73h, 3, 0E8h, 32h, 0FEh, 0B8h, 8, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh
-	db	80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 15h, 0F7h, 2Eh, 80h, 3Eh, 0
-	db	0, 0, 74h, 8, 0E8h, 9, 0F8h, 73h, 3, 0E8h, 0Fh, 0FEh, 0B8h, 9
-	db	0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h
-	db	0F2h, 0F6h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0E6h, 0F7h, 73h
-	db	3, 0E8h, 0ECh, 0FDh, 0B8h, 0Ah, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh
-	db	80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0CFh, 0F6h, 2Eh, 80h, 3Eh, 0
-	db	0, 0, 74h, 8, 0E8h, 0C3h, 0F7h, 73h, 3, 0E8h, 0C9h, 0FDh, 0B8h
-	db	0Bh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 0ACh, 0F6h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0A0h, 0F7h
-	db	73h, 3, 0E8h, 0A6h, 0FDh, 0B8h, 0Ch, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 89h, 0F6h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 7Dh, 0F7h, 73h, 3, 0E8h, 83h, 0FDh, 0B8h
-	db	0Dh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 66h, 0F6h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 5Ah, 0F7h
-	db	73h, 3, 0E8h, 60h, 0FDh, 0B8h, 0Eh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 43h, 0F6h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 37h, 0F7h, 73h, 3, 0E8h, 3Dh, 0FDh, 0B8h
-	db	0Fh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
+KERNEL_CALL_06:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05134
+	je	@@1	;@0513A
+	call	FIND_KERNEL	;@0513C
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0513F
+	je	@@1	;@05145
+	call	ENSURE_KERNEL_LOADED	;@05147
+	jae	@@1	;@0514A
+	call	ERROR_NO_KERNEL	;@0514C
+@@1:	mov	ax, 6	;@0514F
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05152
+KERNEL_CALL_08:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05157
+	je	@@1	;@0515D
+	call	FIND_KERNEL	;@0515F
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05162
+	je	@@1	;@05168
+	call	ENSURE_KERNEL_LOADED	;@0516A
+	jae	@@1	;@0516D
+	call	ERROR_NO_KERNEL	;@0516F
+@@1:	mov	ax, 8	;@05172
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05175
+KERNEL_CALL_09:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0517A
+	je	@@1	;@05180
+	call	FIND_KERNEL	;@05182
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05185
+	je	@@1	;@0518B
+	call	ENSURE_KERNEL_LOADED	;@0518D
+	jae	@@1	;@05190
+	call	ERROR_NO_KERNEL	;@05192
+@@1:	mov	ax, 9	;@05195
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05198
+KERNEL_CALL_0A:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0519D
+	je	@@1	;@051A3
+	call	FIND_KERNEL	;@051A5
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@051A8
+	je	@@1	;@051AE
+	call	ENSURE_KERNEL_LOADED	;@051B0
+	jae	@@1	;@051B3
+	call	ERROR_NO_KERNEL	;@051B5
+@@1:	mov	ax, 0Ah	;@051B8
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@051BB
+KERNEL_CALL_0B:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@051C0
+	je	@@1	;@051C6
+	call	FIND_KERNEL	;@051C8
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@051CB
+	je	@@1	;@051D1
+	call	ENSURE_KERNEL_LOADED	;@051D3
+	jae	@@1	;@051D6
+	call	ERROR_NO_KERNEL	;@051D8
+@@1:	mov	ax, 0Bh	;@051DB
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@051DE
+KERNEL_CALL_0C:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@051E3
+	je	@@1	;@051E9
+	call	FIND_KERNEL	;@051EB
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@051EE
+	je	@@1	;@051F4
+	call	ENSURE_KERNEL_LOADED	;@051F6
+	jae	@@1	;@051F9
+	call	ERROR_NO_KERNEL	;@051FB
+@@1:	mov	ax, 0Ch	;@051FE
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05201
+KERNEL_CALL_0D:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05206
+	je	@@1	;@0520C
+	call	FIND_KERNEL	;@0520E
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05211
+	je	@@1	;@05217
+	call	ENSURE_KERNEL_LOADED	;@05219
+	jae	@@1	;@0521C
+	call	ERROR_NO_KERNEL	;@0521E
+@@1:	mov	ax, 0Dh	;@05221
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05224
+KERNEL_CALL_0E:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05229
+	je	@@1	;@0522F
+	call	FIND_KERNEL	;@05231
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05234
+	je	@@1	;@0523A
+	call	ENSURE_KERNEL_LOADED	;@0523C
+	jae	@@1	;@0523F
+	call	ERROR_NO_KERNEL	;@05241
+@@1:	mov	ax, 0Eh	;@05244
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05247
+KERNEL_CALL_0F:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0524C
+	je	@@1	;@05252
+	call	FIND_KERNEL	;@05254
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05257
+	je	@@1	;@0525D
+	call	ENSURE_KERNEL_LOADED	;@0525F
+	jae	@@1	;@05262
+	call	ERROR_NO_KERNEL	;@05264
+@@1:	mov	ax, 0Fh	;@05267
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0526A
 
 ; _KERNEL_CALL_10: kernel request 10h.
 _KERNEL_CALL_10:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0526F
@@ -960,11 +1094,26 @@ _KERNEL_CALL_11:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05292
 	call	ERROR_NO_KERNEL	;@052AA
 @@1:	mov	ax, 11h	;@052AD
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@052B0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0DAh, 0F5h, 2Eh, 80h, 3Eh	;@052B5
-	db	0, 0, 0, 74h, 8, 0E8h, 0CEh, 0F6h, 73h, 3, 0E8h, 0D4h, 0FCh, 0B8h
-	db	12h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 0B7h, 0F5h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0ABh, 0F6h
-	db	73h, 3, 0E8h, 0B1h, 0FCh, 0B8h, 13h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
+KERNEL_CALL_12:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@052B5
+	je	@@1	;@052BB
+	call	FIND_KERNEL	;@052BD
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@052C0
+	je	@@1	;@052C6
+	call	ENSURE_KERNEL_LOADED	;@052C8
+	jae	@@1	;@052CB
+	call	ERROR_NO_KERNEL	;@052CD
+@@1:	mov	ax, 12h	;@052D0
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@052D3
+KERNEL_CALL_13:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@052D8
+	je	@@1	;@052DE
+	call	FIND_KERNEL	;@052E0
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@052E3
+	je	@@1	;@052E9
+	call	ENSURE_KERNEL_LOADED	;@052EB
+	jae	@@1	;@052EE
+	call	ERROR_NO_KERNEL	;@052F0
+@@1:	mov	ax, 13h	;@052F3
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@052F6
 
 ; _KERNEL_CALL_14: kernel request 14h.
 _KERNEL_CALL_14:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@052FB
@@ -989,36 +1138,126 @@ _KERNEL_CALL_15:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0531E
 	call	ERROR_NO_KERNEL	;@05336
 @@1:	mov	ax, 15h	;@05339
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0533C
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 4Eh, 0F5h, 2Eh, 80h, 3Eh	;@05341
-	db	0, 0, 0, 74h, 8, 0E8h, 42h, 0F6h, 73h, 3, 0E8h, 48h, 0FCh, 0B8h
-	db	16h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 2Bh, 0F5h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 1Fh, 0F6h
-	db	73h, 3, 0E8h, 25h, 0FCh, 0B8h, 17h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 8, 0F5h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 0FCh, 0F5h, 73h, 3, 0E8h, 2, 0FCh, 0B8h
-	db	1Ah, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 0E5h, 0F4h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0D9h, 0F5h
-	db	73h, 3, 0E8h, 0DFh, 0FBh, 0B8h, 1Bh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0C2h, 0F4h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 0B6h, 0F5h, 73h, 3, 0E8h, 0BCh, 0FBh, 0B8h
-	db	1Ch, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 9Fh, 0F4h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 93h, 0F5h
-	db	73h, 3, 0E8h, 99h, 0FBh, 0B8h, 1Dh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 7Ch, 0F4h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 70h, 0F5h, 73h, 3, 0E8h, 76h, 0FBh, 0B8h
-	db	1Eh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 59h, 0F4h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 4Dh, 0F5h
-	db	73h, 3, 0E8h, 53h, 0FBh, 0B8h, 1Fh, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 36h, 0F4h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 2Ah, 0F5h, 73h, 3, 0E8h, 30h, 0FBh, 0B8h
-	db	20h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 13h, 0F4h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 7, 0F5h
-	db	73h, 3, 0E8h, 0Dh, 0FBh, 0B8h, 21h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
-	db	2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h, 0E8h, 0F0h, 0F3h, 2Eh, 80h, 3Eh
-	db	0, 0, 0, 74h, 8, 0E8h, 0E4h, 0F4h, 73h, 3, 0E8h, 0EAh, 0FAh, 0B8h
-	db	22h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 13h
-	db	0E8h, 0CDh, 0F3h, 2Eh, 80h, 3Eh, 0, 0, 0, 74h, 8, 0E8h, 0C1h, 0F4h
-	db	73h, 3, 0E8h, 0C7h, 0FAh, 0B8h, 23h, 0, 2Eh, 0FFh, 2Eh, 4Bh, 0
+KERNEL_CALL_16:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05341
+	je	@@1	;@05347
+	call	FIND_KERNEL	;@05349
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0534C
+	je	@@1	;@05352
+	call	ENSURE_KERNEL_LOADED	;@05354
+	jae	@@1	;@05357
+	call	ERROR_NO_KERNEL	;@05359
+@@1:	mov	ax, 16h	;@0535C
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0535F
+KERNEL_CALL_17:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05364
+	je	@@1	;@0536A
+	call	FIND_KERNEL	;@0536C
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0536F
+	je	@@1	;@05375
+	call	ENSURE_KERNEL_LOADED	;@05377
+	jae	@@1	;@0537A
+	call	ERROR_NO_KERNEL	;@0537C
+@@1:	mov	ax, 17h	;@0537F
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05382
+KERNEL_CALL_1A:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05387
+	je	@@1	;@0538D
+	call	FIND_KERNEL	;@0538F
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05392
+	je	@@1	;@05398
+	call	ENSURE_KERNEL_LOADED	;@0539A
+	jae	@@1	;@0539D
+	call	ERROR_NO_KERNEL	;@0539F
+@@1:	mov	ax, 1Ah	;@053A2
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@053A5
+KERNEL_CALL_1B:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@053AA
+	je	@@1	;@053B0
+	call	FIND_KERNEL	;@053B2
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@053B5
+	je	@@1	;@053BB
+	call	ENSURE_KERNEL_LOADED	;@053BD
+	jae	@@1	;@053C0
+	call	ERROR_NO_KERNEL	;@053C2
+@@1:	mov	ax, 1Bh	;@053C5
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@053C8
+KERNEL_CALL_1C:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@053CD
+	je	@@1	;@053D3
+	call	FIND_KERNEL	;@053D5
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@053D8
+	je	@@1	;@053DE
+	call	ENSURE_KERNEL_LOADED	;@053E0
+	jae	@@1	;@053E3
+	call	ERROR_NO_KERNEL	;@053E5
+@@1:	mov	ax, 1Ch	;@053E8
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@053EB
+KERNEL_CALL_1D:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@053F0
+	je	@@1	;@053F6
+	call	FIND_KERNEL	;@053F8
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@053FB
+	je	@@1	;@05401
+	call	ENSURE_KERNEL_LOADED	;@05403
+	jae	@@1	;@05406
+	call	ERROR_NO_KERNEL	;@05408
+@@1:	mov	ax, 1Dh	;@0540B
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0540E
+KERNEL_CALL_1E:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05413
+	je	@@1	;@05419
+	call	FIND_KERNEL	;@0541B
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0541E
+	je	@@1	;@05424
+	call	ENSURE_KERNEL_LOADED	;@05426
+	jae	@@1	;@05429
+	call	ERROR_NO_KERNEL	;@0542B
+@@1:	mov	ax, 1Eh	;@0542E
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05431
+KERNEL_CALL_1F:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05436
+	je	@@1	;@0543C
+	call	FIND_KERNEL	;@0543E
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05441
+	je	@@1	;@05447
+	call	ENSURE_KERNEL_LOADED	;@05449
+	jae	@@1	;@0544C
+	call	ERROR_NO_KERNEL	;@0544E
+@@1:	mov	ax, 1Fh	;@05451
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05454
+KERNEL_CALL_20:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05459
+	je	@@1	;@0545F
+	call	FIND_KERNEL	;@05461
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05464
+	je	@@1	;@0546A
+	call	ENSURE_KERNEL_LOADED	;@0546C
+	jae	@@1	;@0546F
+	call	ERROR_NO_KERNEL	;@05471
+@@1:	mov	ax, 20h	;@05474
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@05477
+KERNEL_CALL_21:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0547C
+	je	@@1	;@05482
+	call	FIND_KERNEL	;@05484
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05487
+	je	@@1	;@0548D
+	call	ENSURE_KERNEL_LOADED	;@0548F
+	jae	@@1	;@05492
+	call	ERROR_NO_KERNEL	;@05494
+@@1:	mov	ax, 21h	;@05497
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@0549A
+KERNEL_CALL_22:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@0549F
+	je	@@1	;@054A5
+	call	FIND_KERNEL	;@054A7
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@054AA
+	je	@@1	;@054B0
+	call	ENSURE_KERNEL_LOADED	;@054B2
+	jae	@@1	;@054B5
+	call	ERROR_NO_KERNEL	;@054B7
+@@1:	mov	ax, 22h	;@054BA
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@054BD
+KERNEL_CALL_23:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@054C2
+	je	@@1	;@054C8
+	call	FIND_KERNEL	;@054CA
+	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@054CD
+	je	@@1	;@054D3
+	call	ENSURE_KERNEL_LOADED	;@054D5
+	jae	@@1	;@054D8
+	call	ERROR_NO_KERNEL	;@054DA
+@@1:	mov	ax, 23h	;@054DD
+	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@054E0
 
 ; _KERNEL_CALL_24: kernel request 24h.
 _KERNEL_CALL_24:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@054E5
@@ -1096,28 +1335,149 @@ S557	segment byte public 'CODE'
 ; LOADER_DATA_SEG: the segment of LOADER_DATA (the routines here load DS from it), then DGROUP.
 LOADER_DATA_SEG	dw	S737	;@05579
 	dw	DGROUP
-EMS_DEVICE_NAME	db	'EMMXXXX0', 0	; the EMM's device, opened to see if there is one
-	db	55h, 8Bh, 0ECh, 81h, 0ECh, 2, 1
-	db	1Eh, 2Eh, 8Eh, 1Eh, 9, 0, 56h, 57h, 0F6h, 6, 18h, 0, 1, 74h, 10h, 0F6h
-	db	6, 18h, 0, 2, 75h, 3, 0EBh, 6Fh, 90h, 0A1h, 16h, 0, 0E9h, 85h, 0, 1Eh
-	db	0Eh, 1Fh, 0BAh, 0Dh, 0, 0B8h, 0, 3Dh, 0CDh, 21h, 1Fh, 8Bh, 0D8h, 72h, 22h, 0B8h
-	db	0, 44h, 0CDh, 21h, 72h, 17h, 0F7h, 0C2h, 80h, 0, 74h, 11h, 0B8h, 7, 44h, 0CDh
-	db	21h, 72h, 0Ah, 50h, 0B4h, 3Eh, 0CDh, 21h, 58h, 3Ch, 0FFh, 74h, 7, 0B4h, 3Eh, 0CDh
-	db	21h, 0EBh, 4Ah, 90h, 0B8h, 67h, 35h, 0CDh, 21h, 8Ch, 0C0h, 0Bh, 0C3h, 74h, 0F2h, 0B4h
-	db	40h, 0CDh, 67h, 0Ah, 0E4h, 75h, 0EAh, 0C6h, 6, 18h, 0, 1, 0B4h, 46h, 0CDh, 67h
-	db	0Ah, 0E4h, 75h, 0DDh, 3Ch, 32h, 72h, 0D9h, 0A2h, 19h, 0, 0B4h, 41h, 0CDh, 67h, 0Ah
-	db	0E4h, 75h, 0CEh, 89h, 1Eh, 10h, 0, 0B4h, 42h, 0CDh, 67h, 0Ah, 0E4h, 75h, 0Eh, 89h
-	db	1Eh, 16h, 0, 0C7h, 6, 12h, 0, 0FFh, 0FFh, 8Bh, 0C3h, 0EBh, 7, 33h, 0C0h, 0C6h
-	db	6, 18h, 0, 0, 5Fh, 5Eh, 1Fh, 8Bh, 0E5h, 5Dh, 0CBh, 55h, 8Bh, 0ECh, 1Eh, 2Eh
-	db	8Eh, 1Eh, 9, 0, 0F6h, 6, 18h, 0, 1, 75h, 3, 0EBh, 4Bh, 90h, 0F6h, 6
-	db	18h, 0, 2, 74h, 5, 33h, 0C0h, 0EBh, 42h, 90h, 80h, 0Eh, 18h, 0, 2, 8Bh
-	db	46h, 8, 0A3h, 14h, 0, 8Bh, 5Eh, 6, 89h, 1Eh, 16h, 0, 8Bh, 56h, 0Ah, 0Bh
-	db	0D2h, 75h, 0Dh, 0B4h, 43h, 0CDh, 67h, 0Ah, 0E4h, 75h, 1Dh, 80h, 0Eh, 18h, 0, 4
-	db	89h, 16h, 12h, 0, 0B4h, 47h, 0CDh, 67h, 0Ah, 0E4h, 75h, 0Ch, 8Bh, 16h, 12h, 0
-	db	0B4h, 48h, 0CDh, 67h, 8Ah, 0C4h, 0EBh, 3, 0B8h, 0FFh, 0FFh, 1Fh, 5Dh, 0CAh, 6, 0
-	db	55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 9, 0, 0F6h, 6, 18h, 0, 4, 74h, 17h
-	db	8Bh, 16h, 12h, 0, 0Bh, 0D2h, 78h, 0Fh, 0B4h, 45h, 0CDh, 67h, 0C7h, 6, 12h, 0
-	db	0FFh, 0FFh, 0C6h, 6, 18h, 0, 0, 1Fh, 5Dh, 0CBh
+EMS_DEVICE_NAME	db	'EMMXXXX0', 0	; the EMM's device, opened to see if there is one	;@0557D
+
+; EMS_FIND: the EMS driver looked for (EMMXXXX0 opened: a device, ready; INT 67h set; its status,
+; version 3.2 or later, page frame) and its unallocated pages answered in AX (0: none); once in
+; use, EMS_PAGES. Its 102h bytes of locals are not used. Not called, like the EMS routines after it.
+EMS_FIND:	push	bp	;@05586
+	mov	bp, sp	;@05587
+	sub	sp, 102h	;@05589
+	push	ds	;@0558D
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@0558E
+	push	si	;@05593
+	push	di	;@05594
+	test	byte ptr ds:EMS_FLAGS, 1	;@05595
+	je	@@2	;@0559A
+	test	byte ptr ds:EMS_FLAGS, 2	;@0559C
+	jne	@@1	;@055A1
+	jmp	@@6	;@055A3
+@@1:	mov	ax, word ptr ds:EMS_PAGES	;@055A6
+	jmp	@@8	;@055A9
+@@2:	push	ds	;@055AC
+	push	cs	;@055AD
+	pop	ds	;@055AE
+	mov	dx, offset EMS_DEVICE_NAME	;@055AF
+	mov	ax, 3D00h	;@055B2
+	int	21h	;@055B5
+	pop	ds	;@055B7
+	mov	bx, ax	;@055B8
+	jb	@@4	;@055BA
+	mov	ax, 4400h	;@055BC
+	int	21h	;@055BF
+	jb	@@3	;@055C1
+	test	dx, 80h	;@055C3
+	je	@@3	;@055C7
+	mov	ax, 4407h	;@055C9
+	int	21h	;@055CC
+	jb	@@3	;@055CE
+	push	ax	;@055D0
+	mov	ah, 3Eh	;@055D1
+	int	21h	;@055D3
+	pop	ax	;@055D5
+	cmp	al, 0FFh	;@055D6
+	je	@@5	;@055D8
+@@3:	mov	ah, 3Eh	;@055DA
+	int	21h	;@055DC
+@@4:	jmp	@@7	;@055DE
+@@5:	mov	ax, 3567h	;@055E1
+	int	21h	;@055E4
+	mov	ax, es	;@055E6
+	or	ax, bx	;@055E8
+	je	@@4	;@055EA
+	mov	ah, 40h	;@055EC
+	int	67h	;@055EE
+	or	ah, ah	;@055F0
+	jne	@@4	;@055F2
+	mov	byte ptr ds:EMS_FLAGS, 1	;@055F4
+	mov	ah, 46h	;@055F9
+	int	67h	;@055FB
+	or	ah, ah	;@055FD
+	jne	@@4	;@055FF
+	cmp	al, 32h	;@05601
+	jb	@@4	;@05603
+	mov	byte ptr ds:EMS_VERSION, al	;@05605
+	mov	ah, 41h	;@05608
+	int	67h	;@0560A
+	or	ah, ah	;@0560C
+	jne	@@4	;@0560E
+	mov	word ptr ds:EMS_FRAME_SEG, bx	;@05610
+@@6:	mov	ah, 42h	;@05614
+	int	67h	;@05616
+	or	ah, ah	;@05618
+	jne	@@7	;@0561A
+	mov	word ptr ds:EMS_PAGES, bx	;@0561C
+	mov	word ptr ds:EMS_HANDLE, 0FFFFh	;@05620
+	mov	ax, bx	;@05626
+	jmp	short @@8	;@05628
+@@7:	xor	ax, ax	;@0562A
+	mov	byte ptr ds:EMS_FLAGS, 0	;@0562C
+@@8:	pop	di	;@05631
+	pop	si	;@05632
+	pop	ds	;@05633
+	mov	sp, bp	;@05634
+	pop	bp	;@05636
+	retf	;@05637
+
+; EMS_OPEN: EMS taken into use: the arguments kept (EMS_PAGES, EMS_ARG), a handle allocated
+; (AH=43h) unless the third argument gives one, the page map saved (AH=47h) and restored
+; (AH=48h); AL the EMM's status, FFFFh when there is no EMS.
+EMS_OPEN:	push	bp	;@05638
+	mov	bp, sp	;@05639
+	push	ds	;@0563B
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@0563C
+	test	byte ptr ds:EMS_FLAGS, 1	;@05641
+	jne	@@1	;@05646
+	jmp	@@4	;@05648
+@@1:	test	byte ptr ds:EMS_FLAGS, 2	;@0564B
+	je	@@2	;@05650
+	xor	ax, ax	;@05652
+	jmp	@@5	;@05654
+@@2:	or	byte ptr ds:EMS_FLAGS, 2	;@05657
+	mov	ax, word ptr [bp+8]	;@0565C
+	mov	word ptr ds:EMS_ARG, ax	;@0565F
+	mov	bx, word ptr [bp+6]	;@05662
+	mov	word ptr ds:EMS_PAGES, bx	;@05665
+	mov	dx, word ptr [bp+0Ah]	;@05669
+	or	dx, dx	;@0566C
+	jne	@@3	;@0566E
+	mov	ah, 43h	;@05670
+	int	67h	;@05672
+	or	ah, ah	;@05674
+	jne	@@4	;@05676
+	or	byte ptr ds:EMS_FLAGS, 4	;@05678
+@@3:	mov	word ptr ds:EMS_HANDLE, dx	;@0567D
+	mov	ah, 47h	;@05681
+	int	67h	;@05683
+	or	ah, ah	;@05685
+	jne	@@4	;@05687
+	mov	dx, word ptr ds:EMS_HANDLE	;@05689
+	mov	ah, 48h	;@0568D
+	int	67h	;@0568F
+	mov	al, ah	;@05691
+	jmp	short @@5	;@05693
+@@4:	mov	ax, 0FFFFh	;@05695
+@@5:	pop	ds	;@05698
+	pop	bp	;@05699
+	retf	6	;@0569A
+
+; EMS_CLOSE: the handle EMS_OPEN allocated given back (AH=45h).
+EMS_CLOSE:	push	bp	;@0569D
+	mov	bp, sp	;@0569E
+	push	ds	;@056A0
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@056A1
+	test	byte ptr ds:EMS_FLAGS, 4	;@056A6
+	je	@@1	;@056AB
+	mov	dx, word ptr ds:EMS_HANDLE	;@056AD
+	or	dx, dx	;@056B1
+	js	@@1	;@056B3
+	mov	ah, 45h	;@056B5
+	int	67h	;@056B7
+	mov	word ptr ds:EMS_HANDLE, 0FFFFh	;@056B9
+	mov	byte ptr ds:EMS_FLAGS, 0	;@056BF
+@@1:	pop	ds	;@056C4
+	pop	bp	;@056C5
+	retf	;@056C6
 
 ; _LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
 ; Its locals: the DOS version (major in AH), and the first 20h bytes at 1 MB (a VDISK's
@@ -1292,7 +1652,7 @@ _LOAD_PROGRAM:	push	bp	;@056C7
 	mov	dx, 10h	;@05877
 	mov	si, 20h	;@0587A
 	xor	di, di	;@0587D
-	call	@@22	;@0587F
+	call	EXT_MOVE	;@0587F
 	jb	@@14	;@05882
 	lea	di, [bp+BOOT_SECTOR+BS_OEM_NAME]	;@05884
 	push	ss	;@05887
@@ -1342,29 +1702,126 @@ _LOAD_PROGRAM:	push	bp	;@056C7
 	mov	sp, bp	;@058F2
 	pop	bp	;@058F4
 	retf	;@058F5
-	db	55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 9, 0, 56h, 57h, 0F6h, 6, 22h, 0, 1	;@058F6
-	db	75h, 3, 0E9h, 0B9h, 0, 0F6h, 6, 22h, 0, 2, 74h, 5, 33h, 0C0h, 0E9h, 0B0h
-	db	0, 80h, 0Eh, 22h, 0, 2, 8Bh, 46h, 0Ah, 8Bh, 56h, 0Ch, 8Bh, 76h, 6, 8Bh
-	db	7Eh, 8, 8Bh, 1Eh, 23h, 0, 0Bh, 1Eh, 25h, 0, 74h, 43h, 8Bh, 0C6h, 8Bh, 0D7h
-	db	5, 0FFh, 3, 83h, 0D2h, 0, 0BBh, 0, 4, 0F7h, 0F3h, 92h, 0B4h, 9, 0FFh, 1Eh
-	db	23h, 0, 0Bh, 0C0h, 74h, 26h, 89h, 16h, 27h, 0, 0B4h, 0Ch, 0FFh, 1Eh, 23h, 0
-	db	0Bh, 0C0h, 74h, 18h, 89h, 1Eh, 1Ah, 0, 89h, 16h, 1Ch, 0, 89h, 1Eh, 29h, 0
-	db	89h, 16h, 2Bh, 0, 8Bh, 0C3h, 3, 0C6h, 13h, 0D7h, 0EBh, 47h, 0EBh, 50h, 90h, 0A3h
-	db	1Ah, 0, 89h, 16h, 1Ch, 0, 33h, 0DBh, 8Eh, 0C3h, 1Eh, 0BBh
-	dw	S73F
-	db	8Eh, 0DBh, 26h, 8Bh, 1Eh, 64h, 0, 89h, 1Eh, 2Fh, 0, 26h, 8Bh, 1Eh, 66h, 0
-	db	89h, 1Eh, 31h, 0, 26h, 0C7h, 6, 64h, 0, 3Fh, 0, 26h, 0C7h, 6, 66h, 0
-	dw	S73F
-	db	0A3h, 3Ah, 0, 88h, 16h, 3Ch, 0, 3, 0C6h, 13h, 0D7h, 0A3h, 2Ch, 0, 88h, 16h
-	db	2Eh, 0, 1Fh, 0A3h, 1Eh, 0, 89h, 16h, 20h, 0, 33h, 0C0h, 0EBh, 3, 0B8h, 0FFh
-	db	0FFh, 5Fh, 5Eh, 1Fh, 5Dh, 0CAh, 8, 0, 55h, 8Bh, 0ECh, 1Eh, 2Eh, 8Eh, 1Eh, 9
-	db	0, 80h, 3Eh, 22h, 0, 0, 74h, 41h, 83h, 3Eh, 27h, 0, 0, 74h, 16h, 0B4h
-	db	0Dh, 8Bh, 16h, 27h, 0, 0FFh, 1Eh, 23h, 0, 0B4h, 0Ah, 8Bh, 16h, 27h, 0, 0FFh
-	db	1Eh, 23h, 0, 0EBh, 24h, 33h, 0C0h, 8Eh, 0C0h, 26h, 0A1h, 66h, 0, 3Dh
-	dw	S73F
-	db	75h, 17h, 1Eh, 8Eh, 0D8h, 0A1h, 2Fh, 0, 26h, 0A3h, 64h, 0, 0A1h, 31h, 0, 26h
-	db	0A3h, 66h, 0, 1Fh, 0C6h, 6, 22h, 0, 0, 1Fh, 5Dh, 0CBh
-@@22:	push	ds	;@05A22
+
+; EXT_MEM_CLAIM: extended memory claimed once _LOAD_PROGRAM has looked for it: through XMS, a
+; block of the size asked (the first two arguments) allocated and locked; without XMS, the
+; memory from the address in the last two arguments claimed with FAKE_VDISK, INT 19h hooked
+; (FAKE_INT19). EXT_MEM_START, EXT_MEM_END set; AX 0, or FFFFh. Not called.
+EXT_MEM_CLAIM:	push	bp	;@058F6
+	mov	bp, sp	;@058F7
+	push	ds	;@058F9
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@058FA
+	push	si	;@058FF
+	push	di	;@05900
+	test	byte ptr ds:LOADER_FLAGS, 1	;@05901
+	jne	@@1	;@05906
+	jmp	@@6	;@05908
+@@1:	test	byte ptr ds:LOADER_FLAGS, 2	;@0590B
+	je	@@2	;@05910
+	xor	ax, ax	;@05912
+	jmp	@@7	;@05914
+@@2:	or	byte ptr ds:LOADER_FLAGS, 2	;@05917
+	mov	ax, word ptr [bp+0Ah]	;@0591C
+	mov	dx, word ptr [bp+0Ch]	;@0591F
+	mov	si, word ptr [bp+6]	;@05922
+	mov	di, word ptr [bp+8]	;@05925
+	mov	bx, word ptr ds:XMS_ENTRY	;@05928
+	or	bx, word ptr ds:XMS_ENTRY+2	;@0592C
+	je	@@4	;@05930
+	mov	ax, si	;@05932
+	mov	dx, di	;@05934
+	add	ax, 3FFh	;@05936
+	adc	dx, 0	;@05939
+	mov	bx, 400h	;@0593C
+	div	bx	;@0593F
+	xchg	dx, ax	;@05941
+	mov	ah, 9	;@05942
+	call	dword ptr ds:XMS_ENTRY	;@05944
+	or	ax, ax	;@05948
+	je	@@3	;@0594A
+	mov	word ptr ds:XMS_HANDLE, dx	;@0594C
+	mov	ah, 0Ch	;@05950
+	call	dword ptr ds:XMS_ENTRY	;@05952
+	or	ax, ax	;@05956
+	je	@@3	;@05958
+	mov	word ptr ds:EXT_MEM_START, bx	;@0595A
+	mov	word ptr ds:EXT_MEM_START+2, dx	;@0595E
+	mov	word ptr ds:XMS_BLOCK_BASE, bx	;@05962
+	mov	word ptr ds:XMS_BLOCK_BASE+2, dx	;@05966
+	mov	ax, bx	;@0596A
+	add	ax, si	;@0596C
+	adc	dx, di	;@0596E
+	jmp	short @@5	;@05970
+@@3:	jmp	@@6	;@05972
+@@4:	mov	word ptr ds:EXT_MEM_START, ax	;@05975
+	mov	word ptr ds:EXT_MEM_START+2, dx	;@05978
+	xor	bx, bx	;@0597C
+	mov	es, bx	;@0597E
+	push	ds	;@05980
+	mov	bx, S73F	;@05981
+	mov	ds, bx	;@05984
+	mov	bx, word ptr es:[IVT_INT19]	;@05986
+	mov	word ptr ds:OLD_INT19, bx	;@0598B
+	mov	bx, word ptr es:[IVT_INT19_SEG]	;@0598F
+	mov	word ptr ds:OLD_INT19+2, bx	;@05994
+	mov	word ptr es:[IVT_INT19], offset FAKE_INT19	;@05998
+	mov	word ptr es:[IVT_INT19_SEG], S73F	;@0599F
+	mov	word ptr ds:FAKE_VDISK_BASE, ax	;@059A6
+	mov	byte ptr ds:FAKE_VDISK_BASE+2, dl	;@059A9
+	add	ax, si	;@059AD
+	adc	dx, di	;@059AF
+	mov	word ptr ds:FAKE_VDISK_FREE, ax	;@059B1
+	mov	byte ptr ds:FAKE_VDISK_FREE+2, dl	;@059B4
+	pop	ds	;@059B8
+@@5:	mov	word ptr ds:EXT_MEM_END, ax	;@059B9
+	mov	word ptr ds:EXT_MEM_END+2, dx	;@059BC
+	xor	ax, ax	;@059C0
+	jmp	short @@7	;@059C2
+@@6:	mov	ax, 0FFFFh	;@059C4
+@@7:	pop	di	;@059C7
+	pop	si	;@059C8
+	pop	ds	;@059C9
+	pop	bp	;@059CA
+	retf	8	;@059CB
+
+; EXT_MEM_RELEASE: the memory EXT_MEM_CLAIM claimed given back: the XMS block unlocked and
+; freed, or INT 19h unhooked when it is still FAKE_INT19. Not called.
+EXT_MEM_RELEASE:	push	bp	;@059CE
+	mov	bp, sp	;@059CF
+	push	ds	;@059D1
+	mov	ds, word ptr cs:LOADER_DATA_SEG	;@059D2
+	cmp	byte ptr ds:LOADER_FLAGS, 0	;@059D7
+	je	@@2	;@059DC
+	cmp	word ptr ds:XMS_HANDLE, 0	;@059DE
+	je	@@1	;@059E3
+	mov	ah, 0Dh	;@059E5
+	mov	dx, word ptr ds:XMS_HANDLE	;@059E7
+	call	dword ptr ds:XMS_ENTRY	;@059EB
+	mov	ah, 0Ah	;@059EF
+	mov	dx, word ptr ds:XMS_HANDLE	;@059F1
+	call	dword ptr ds:XMS_ENTRY	;@059F5
+	jmp	short @@2	;@059F9
+@@1:	xor	ax, ax	;@059FB
+	mov	es, ax	;@059FD
+	mov	ax, word ptr es:[IVT_INT19_SEG]	;@059FF
+	cmp	ax, S73F	;@05A03
+	jne	@@2	;@05A06
+	push	ds	;@05A08
+	mov	ds, ax	;@05A09
+	mov	ax, word ptr ds:OLD_INT19	;@05A0B
+	mov	word ptr es:[IVT_INT19], ax	;@05A0E
+	mov	ax, word ptr ds:OLD_INT19+2	;@05A12
+	mov	word ptr es:[IVT_INT19_SEG], ax	;@05A15
+	pop	ds	;@05A19
+	mov	byte ptr ds:LOADER_FLAGS, 0	;@05A1A
+@@2:	pop	ds	;@05A1F
+	pop	bp	;@05A20
+	retf	;@05A21
+
+; EXT_MOVE: SI:DI bytes (made even) moved from linear address DX:AX to CX:BX: by XMS
+; (function 0Bh, addresses below 1 MB as segment:offset, others in the XMS block) when there
+; is an XMS block, otherwise by INT 15h AH=87h with the GDT in MOVE_BLOCK; carry on failure.
+EXT_MOVE:	push	ds	;@05A22
 	push	es	;@05A23
 	add	si, 1	;@05A24
 	adc	di, 0	;@05A27
@@ -1372,30 +1829,30 @@ _LOAD_PROGRAM:	push	bp	;@056C7
 	cld	;@05A2D
 	mov	ds, word ptr cs:LOADER_DATA_SEG	;@05A2E
 	cmp	word ptr ds:XMS_HANDLE, 0	;@05A33
-	je	@@27	;@05A38
+	je	@@5	;@05A38
 	mov	word ptr ds:XMS_MOVE_LENGTH, si	;@05A3A
 	mov	word ptr ds:XMS_MOVE_LENGTH+2, di	;@05A3E
 	cmp	dl, 10h	;@05A42
-	jb	@@23	;@05A45
+	jb	@@1	;@05A45
 	mov	si, word ptr ds:XMS_HANDLE	;@05A47
 	mov	word ptr ds:XMS_MOVE_SRC_HANDLE, si	;@05A4B
 	sub	ax, word ptr ds:XMS_BLOCK_BASE	;@05A4F
 	sbb	dx, word ptr ds:XMS_BLOCK_BASE+2	;@05A53
-	jmp	@@24	;@05A57
-@@23:	mov	word ptr ds:XMS_MOVE_SRC_HANDLE, 0	;@05A5A
+	jmp	@@2	;@05A57
+@@1:	mov	word ptr ds:XMS_MOVE_SRC_HANDLE, 0	;@05A5A
 	ror	dx, 4	;@05A60
-@@24:	mov	word ptr ds:XMS_MOVE_SRC_OFFSET, ax	;@05A63
+@@2:	mov	word ptr ds:XMS_MOVE_SRC_OFFSET, ax	;@05A63
 	mov	word ptr ds:XMS_MOVE_SRC_OFFSET+2, dx	;@05A66
 	cmp	cl, 10h	;@05A6A
-	jb	@@25	;@05A6D
+	jb	@@3	;@05A6D
 	mov	si, word ptr ds:XMS_HANDLE	;@05A6F
 	mov	word ptr ds:XMS_MOVE_DST_HANDLE, si	;@05A73
 	sub	bx, word ptr ds:XMS_BLOCK_BASE	;@05A77
 	sbb	cx, word ptr ds:XMS_BLOCK_BASE+2	;@05A7B
-	jmp	@@26	;@05A7F
-@@25:	mov	word ptr ds:XMS_MOVE_DST_HANDLE, 0	;@05A82
+	jmp	@@4	;@05A7F
+@@3:	mov	word ptr ds:XMS_MOVE_DST_HANDLE, 0	;@05A82
 	ror	cx, 4	;@05A88
-@@26:	mov	word ptr ds:XMS_MOVE_DST_OFFSET, bx	;@05A8B
+@@4:	mov	word ptr ds:XMS_MOVE_DST_OFFSET, bx	;@05A8B
 	mov	word ptr ds:XMS_MOVE_DST_OFFSET+2, cx	;@05A8F
 	mov	ah, 0Bh	;@05A93
 	nosmart
@@ -1403,10 +1860,10 @@ _LOAD_PROGRAM:	push	bp	;@056C7
 	smart
 	call	dword ptr ds:XMS_ENTRY	;@05A99
 	or	ax, ax	;@05A9D
-	jne	@@29	;@05A9F
+	jne	@@7	;@05A9F
 	stc	;@05AA1
-	jmp	short @@28	;@05AA2
-@@27:	shr	di, 1	;@05AA4
+	jmp	short @@6	;@05AA2
+@@5:	shr	di, 1	;@05AA4
 	rcr	si, 1	;@05AA6
 	mov	word ptr ds:MOVE_SRC_BASE, ax	;@05AA8
 	mov	byte ptr ds:MOVE_SRC_BASE_HI, dl	;@05AAB
@@ -1420,12 +1877,12 @@ _LOAD_PROGRAM:	push	bp	;@056C7
 	pop	es	;@05ABE
 	mov	ah, 87h	;@05ABF
 	int	15h	;@05AC1
-	jae	@@29	;@05AC3
-@@28:	sbb	ax, ax	;@05AC5
+	jae	@@7	;@05AC3
+@@6:	sbb	ax, ax	;@05AC5
 	stc	;@05AC7
-	jmp	short @@30	;@05AC8
-@@29:	xor	ax, ax	;@05ACA
-@@30:	pop	es	;@05ACC
+	jmp	short @@8	;@05AC8
+@@7:	xor	ax, ax	;@05ACA
+@@8:	pop	es	;@05ACC
 	pop	ds	;@05ACD
 	ret	;@05ACE
 	db	0	;@05ACF
