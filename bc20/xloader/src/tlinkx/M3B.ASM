@@ -127,16 +127,16 @@ KERNEL_RELOC_BASE	dw	0	; 44h: the segment the relocations are moved by
 KERNEL_BLOCK_SEG	dw	0FFFFh	; 46h: the DOS block kept for the overlay,
 KERNEL_BLOCK_PARAS	dw	0	; 48h: its size in paragraphs,
 KERNEL_KEEP_BLOCK	db	0	; 4Ah: and set while it is kept
-KERNEL_FAR_ENTRY	dd	0	; 4Bh: the kernel's entry, which the stubs call
+KERNEL_FAR_ENTRY	dd	0	; 4Bh: the kernel's entry, which the stubs call: FIND_KERNEL takes it from a resident kernel's answer, LOAD_KERNEL_IMAGE sets it to the image's start segment:0
 KERNEL_START_IP	dw	0	; 4Fh: the overlay's entry, from its EXE header
 KERNEL_START_CS	dw	0	; 51h
-KERNEL_FILE_POS	dd	0	; 53h: where SEEK_READ_HEADER last sought
+KERNEL_FILE_POS	dd	0	; 53h: where LOAD_EXE_AT last sought
 BIND_RECORD	label	byte	; 57h: the bind record after the program's own image (10h bytes):
 BIND_SIGNATURE	dw	0, 0	; 57h: "AI"
 BIND_KERNEL_POS	dd	0	; 5Bh: the kernel overlay's EXE header in the file, FFFFxxxx for none
 BIND_IMAGE_POS	dd	0	; 5Fh: the kernel image's EXE header in the file
 	db	4 dup (0)
-KERNEL_HEADER	label	byte	; 67h: the EXE header SEEK_READ_HEADER reads (24h bytes)
+KERNEL_HEADER	label	byte	; 67h: the EXE header LOAD_EXE_AT reads (24h bytes)
 KHDR_SIGNATURE	dw	0	; 67h: "MZ"
 KHDR_LAST_PAGE	dw	0	; 69h: bytes in the last page
 KHDR_PAGES	dw	0	; 6Bh: pages
@@ -155,11 +155,17 @@ OWN_PATH	dd	0	; 91h: the program's own path (after its environment)
 KERNEL_HANDLE	dw	0FFFFh	; 95h: the open file's handle, FFFFh when closed
 EMM_DEVICE	db	'EMMXXXX0', 0	; 97h: the devices a resident kernel answers on
 HB_DEVICE	db	'HUMMINGB', 0	; 0A0h
-AIA_DEVICE	db	'AIA_OS  ', 0	; 0A9h
-IOCTL_BUFFER	db	8 dup (0)	; 0B2h: the answer: 4149h, 4842h and the kernel's far entry
+AIA_DEVICE	db	'AIA_OS  ', 0	; 0A9h: the name of the driver's own device header (TKERNEL's DRIVER_SIGNATURES)
+IOCTL_BUFFER	db	8 dup (0)	; 0B2h: the answer to subfunction 82h: 4149h, 4842h ("IABH") and the kernel's far entry (SVC_ENTRY)
 
-; FIND_KERNEL: a resident OS/x86 kernel looked for (the EMM, Hummingboard and AIA_OS
-; signatures).
+; FIND_KERNEL: a resident kernel (TKERNEL.EXE's driver) looked for, as far as KERNEL_SEARCH
+; allows. QUERY_KERNEL_RESIDENT is called first and its answer dropped. Then INT 2Fh AX FBA1h, BX 82h (@@11); then the devices EMMXXXX0 and HUMMINGB (bit 1)
+; and AIA_OS (bit 0) opened in turn and given an IOCTL write (4403h) of subfunction 82h (@@5;
+; its result is not checked, and the buffer is not cleared first). An answer that starts "IABH"
+; (4149h, 4842h) is the driver's: its far entry, SVC_ENTRY, is taken from the answer's third and
+; fourth words into KERNEL_FAR_ENTRY, KERNEL_UNLOCATED and KERNEL_NOT_RESIDENT are cleared, and
+; carry is set (in @@5 and @@11) to end the search. Unlike TKERNEL's FIND_RESIDENT_KERNEL, which
+; asks subfunction 81h and may leave its device open, every device opened here is closed.
 FIND_KERNEL:	push	dx	;@0451A
 	push	ds	;@0451B
 	call	QUERY_KERNEL_RESIDENT	;@0451C
@@ -263,7 +269,10 @@ FIND_KERNEL:	push	dx	;@0451A
 	pop	bx	;@04617
 	ret	;@04618
 
-; ENSURE_KERNEL_LOADED: the kernel overlay loaded if it is not yet.
+; ENSURE_KERNEL_LOADED: the kernel image bound into the program's own file loaded (called by the
+; stubs while KERNEL_UNLOCATED is set): carry when the file has no usable bind record
+; (FIND_KERNEL_FILE); else LOAD_KERNEL_IMAGE, its load segment kept in KERNEL_SEG_BOUND, carry
+; clear.
 ENSURE_KERNEL_LOADED:	push	ds	;@04619
 	push	es	;@0461A
 	push	si	;@0461B
@@ -277,7 +286,7 @@ ENSURE_KERNEL_LOADED:	push	ds	;@04619
 	pop	es	;@04626
 	pop	ds	;@04627
 	ret	;@04628
-@@1:	call	SEEK_KERNEL_IMAGE	;@04629
+@@1:	call	LOAD_KERNEL_IMAGE	;@04629
 	mov	ax, word ptr ds:KERNEL_LOAD_SEG	;@0462C
 	mov	word ptr cs:KERNEL_SEG_BOUND, ax	;@0462F
 	clc	;@04633
@@ -287,8 +296,12 @@ ENSURE_KERNEL_LOADED:	push	ds	;@04619
 	pop	ds	;@04637
 	ret	;@04638
 
-; SEEK_READ_HEADER: the kernel file sought to DX:BX and its header read ("seek error").
-SEEK_READ_HEADER:	push	es	;@04639
+; LOAD_EXE_AT: the EXE file KERNEL_HANDLE loaded from file position AX:BX (kept in
+; KERNEL_FILE_POS): its header read into KHDR_* and checked ("MZ"), then the image loaded and
+; relocated (LOAD_EXE_IMAGE); AX:BX = its start address (KHDR_CS moved by the load segment,
+; KHDR_IP). Errors end the program ("seek error", "Failed reading header", "Not an exe file
+; signature"). The same code as TKERNEL's LOAD_EXE_AT.
+LOAD_EXE_AT:	push	es	;@04639
 	push	ds	;@0463A
 	push	si	;@0463B
 	mov	word ptr ds:KERNEL_FILE_POS, bx	;@0463C
@@ -329,7 +342,7 @@ MSG_NOT_AN_EXE_FILE_SIGNATURE	equ	$
 	db	'Not an exe file signature$'	;@046A3
 @@5:	mov	dx, offset MSG_NOT_AN_EXE_FILE_SIGNATURE	;@046BD
 	jmp	FATAL_MESSAGE	;@046C0
-@@6:	call	EXE_IMAGE_SIZE	;@046C3
+@@6:	call	LOAD_EXE_IMAGE	;@046C3
 	mov	ax, word ptr ds:KHDR_CS	;@046C6
 	add	ax, word ptr ds:KERNEL_LOAD_SEG	;@046C9
 	mov	bx, word ptr ds:KHDR_IP	;@046CD
@@ -345,25 +358,31 @@ FATAL_MESSAGE:	mov	ah, 9	;@046D5
 	int	21h	;@046DB
 	hlt	;@046DD
 
-; EXE_IMAGE_SIZE: the size of the kernel's load image, from its EXE header.
-EXE_IMAGE_SIZE:	call	@@4	;@046DE
+; LOAD_EXE_IMAGE: the image of the EXE whose header is in KHDR_* loaded: its size (and
+; KHDR_MIN_ALLOC) in KERNEL_IMAGE_PARAS; a DOS block for it (the kept one, KERNEL_BLOCK_SEG, when
+; KERNEL_KEEP_BLOCK is set and its size is the same; else allocated through DOS_ALLOC_HOOK and
+; DOS_FREE_HOOK), made KERNEL_LOAD_SEG and KERNEL_RELOC_BASE; the image read into it in pieces
+; of 2000h bytes; then its relocations applied, one read each (the seek to them not checked).
+; Errors end the program. TKERNEL's LOAD_EXE_IMAGE is the same code, but it calls DOS directly
+; and also stores a new block's segment in its KERNEL_ENTRY.
+LOAD_EXE_IMAGE:	call	@@4	;@046DE
 	call	@@13	;@046E1
 	call	@@24	;@046E4
 	ret	;@046E7
 @@1:	mov	bx, word ptr ds:KHDR_HEADER_PARAS	;@046E8
 	mov	al, 4	;@046EC
-	call	SHL_32_BY_AL	;@046EE
+	call	SHIFT_LEFT_32	;@046EE
 	push	ax	;@046F1
 	push	bx	;@046F2
 	mov	bx, word ptr ds:KHDR_PAGES	;@046F3
 	cmp	word ptr ds:KHDR_LAST_PAGE, 0	;@046F7
 	jne	@@2	;@046FC
 	mov	al, 9	;@046FE
-	call	SHL_32_BY_AL	;@04700
+	call	SHIFT_LEFT_32	;@04700
 	jmp	@@3	;@04703
 @@2:	dec	bx	;@04706
 	mov	al, 9	;@04707
-	call	SHL_32_BY_AL	;@04709
+	call	SHIFT_LEFT_32	;@04709
 	add	bx, word ptr ds:KHDR_LAST_PAGE	;@0470C
 	adc	ax, 0	;@04710
 @@3:	pop	dx	;@04713
@@ -379,7 +398,7 @@ EXE_IMAGE_SIZE:	call	@@4	;@046DE
 	push	bx	;@04726
 	mov	bx, word ptr ds:KHDR_MIN_ALLOC	;@04727
 	mov	al, 4	;@0472B
-	call	SHL_32_BY_AL	;@0472D
+	call	SHIFT_LEFT_32	;@0472D
 	pop	dx	;@04730
 	pop	cx	;@04731
 	add	bx, dx	;@04732
@@ -447,7 +466,7 @@ MSG_NO_OVERLAY_MEMORY	equ	$
 	mov	bx, word ptr ds:KHDR_HEADER_PARAS	;@047F9
 	xor	ax, ax	;@047FD
 	mov	al, 4	;@047FF
-	call	SHL_32_BY_AL	;@04801
+	call	SHIFT_LEFT_32	;@04801
 	pop	dx	;@04804
 	pop	cx	;@04805
 	add	bx, dx	;@04806
@@ -595,7 +614,13 @@ MSG_RELOC_READ_ERROR_2	equ	$
 	jne	@@32	;@049CE
 	jmp	@@25	;@049D0
 
-; LOAD_KERNEL: the kernel file opened and its overlay loaded.
+; LOAD_KERNEL: the kernel overlay bound into the program's own file loaded: the file opened if it
+; is not (OPEN_KERNEL); the kernel_info block got by _KERNEL_INFO (function 19h). When its
+; KI_READS_OVERLAY byte is 0 the overlay at BIND_KERNEL_POS is loaded into a kept DOS block
+; (LOAD_EXE_AT) and its start, load segment and paragraphs are put in KI_START_IP/CS,
+; KI_LOAD_SEG and KI_IMAGE_PARAS and in KERNEL_START_IP/CS and KERNEL_SEG_LOADED, and the file is
+; closed; else the open handle and BIND_KERNEL_POS are put in KI_FILE_HANDLE and KI_OVERLAY_POS
+; for the overlay to be read later, and KERNEL_HANDLE is forgotten. As TKERNEL's LOAD_KERNEL.
 LOAD_KERNEL:	push	ds	;@049D3
 	push	es	;@049D4
 	push	si	;@049D5
@@ -628,7 +653,7 @@ LOAD_KERNEL:	push	ds	;@049D3
 @@4:	mov	bx, word ptr ds:BIND_KERNEL_POS	;@04A1B
 	mov	ax, word ptr ds:BIND_KERNEL_POS+2	;@04A1F
 	mov	byte ptr cs:KERNEL_KEEP_BLOCK, 1	;@04A22
-	call	SEEK_READ_HEADER	;@04A28
+	call	LOAD_EXE_AT	;@04A28
 	mov	byte ptr cs:KERNEL_KEEP_BLOCK, 0	;@04A2B
 	mov	word ptr ds:KERNEL_START_IP, bx	;@04A31
 	mov	word ptr ds:KERNEL_START_CS, ax	;@04A35
@@ -641,8 +666,10 @@ LOAD_KERNEL:	push	ds	;@049D3
 	mov	word ptr es:[si+KI_IMAGE_PARAS], ax	;@04A50
 	ret	;@04A54
 
-; READ_EXE_HEADER: the kernel's EXE header read and checked ("MZ").
-READ_EXE_HEADER:	mov	dx, offset OWN_EXE_HEADER	;@04A55
+; READ_BIND_RECORD: the program's own EXE header read (OWN_EXE_HEADER, "MZ") and the binder's
+; record 200h bytes before the header's end read into BIND_RECORD (10h bytes: "AI",
+; BIND_KERNEL_POS, BIND_IMAGE_POS); AX 0 when it is there, FFFFh when not (or on a DOS error).
+READ_BIND_RECORD:	mov	dx, offset OWN_EXE_HEADER	;@04A55
 	mov	cx, 24h	;@04A58
 	mov	bx, word ptr ds:KERNEL_HANDLE	;@04A5B
 	mov	ah, 3Fh	;@04A5F
@@ -660,7 +687,7 @@ READ_EXE_HEADER:	mov	dx, offset OWN_EXE_HEADER	;@04A55
 	jmp	@@7	;@04A7D
 @@3:	sub	bx, 20h	;@04A80
 	mov	al, 4	;@04A83
-	call	SHL_32_BY_AL	;@04A85
+	call	SHIFT_LEFT_32	;@04A85
 	mov	cx, ax	;@04A88
 	mov	dx, bx	;@04A8A
 	xor	al, al	;@04A8C
@@ -683,11 +710,13 @@ READ_EXE_HEADER:	mov	dx, offset OWN_EXE_HEADER	;@04A55
 @@7:	mov	ax, 0FFFFh	;@04ABB
 @@8:	ret	;@04ABE
 
-; SEEK_KERNEL_IMAGE: the file positioned at the kernel image.
-SEEK_KERNEL_IMAGE:	mov	word ptr ds:KERNEL_EXTRA_PARAS, 0	;@04ABF
+; LOAD_KERNEL_IMAGE: the kernel image at BIND_IMAGE_POS in the program's own file loaded
+; (LOAD_EXE_AT, its block not kept); KERNEL_FAR_ENTRY set to its start segment (KHDR_CS moved by
+; the load segment) with offset 0, and KERNEL_UNLOCATED cleared.
+LOAD_KERNEL_IMAGE:	mov	word ptr ds:KERNEL_EXTRA_PARAS, 0	;@04ABF
 	mov	bx, word ptr ds:BIND_IMAGE_POS	;@04AC5
 	mov	ax, word ptr ds:BIND_IMAGE_POS+2	;@04AC9
-	call	SEEK_READ_HEADER	;@04ACC
+	call	LOAD_EXE_AT	;@04ACC
 	xor	bx, bx	;@04ACF
 	mov	word ptr ds:KERNEL_FAR_ENTRY, bx	;@04AD1
 	mov	word ptr ds:KERNEL_FAR_ENTRY+2, ax	;@04AD5
@@ -714,7 +743,12 @@ PROGRAM_PATH:	push	es	;@04ADE
 	pop	es	;@04B02
 	ret	;@04B03
 
-; OPEN_OWN_FILE: the program's own file opened and its kernel's header read.
+; OPEN_OWN_FILE: the program's own file opened (OWN_PATH, from PROGRAM_PATH) and its bind record
+; read (READ_BIND_RECORD): AX = the handle (left open in KERNEL_HANDLE) when there is a record
+; with both a kernel position and an image position (the high words not FFFFh); else the file
+; closed and AX FFFFh (TKERNEL's version does not test BIND_IMAGE_POS). A harmless bug, as in
+; TKERNEL: the pop es at its end has no push and takes the return address of call @@1, so the
+; ret returns straight to the caller with ES a code offset.
 OPEN_OWN_FILE:	call	PROGRAM_PATH	;@04B04
 	mov	word ptr ds:OWN_PATH, bx	;@04B07
 	mov	word ptr ds:OWN_PATH+2, ax	;@04B0B
@@ -734,7 +768,7 @@ OPEN_OWN_FILE:	call	PROGRAM_PATH	;@04B04
 	jmp	@@8	;@04B2A
 @@2:	mov	word ptr ds:KERNEL_HANDLE, ax	;@04B2D
 	mov	bx, ax	;@04B30
-	call	READ_EXE_HEADER	;@04B32
+	call	READ_BIND_RECORD	;@04B32
 	cmp	ax, 0FFFFh	;@04B35
 	jne	@@3	;@04B38
 	jmp	@@6	;@04B3A
@@ -758,7 +792,8 @@ OPEN_OWN_FILE:	call	PROGRAM_PATH	;@04B04
 @@8:	pop	es	;@04B6F
 	ret	;@04B70
 
-; QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked (AH=2Bh with CX:DX = "AI?A").
+; QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked (AH=2Bh with CX:DX = "AI?A");
+; the answer is not used (every register is restored and both branches go on).
 QUERY_KERNEL_RESIDENT:	push	ax	;@04B71
 	push	bx	;@04B72
 	push	cx	;@04B73
@@ -880,7 +915,13 @@ KERNEL_FIND:	push	bp	;@04C67
 @@2:	pop	bp	;@04C90
 	retf	;@04C91
 
-; _KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
+; _KERNEL_START (C: KERNEL_START(int)): the kernel found and loaded if need be (FIND_KERNEL, then
+; the bound image, ENSURE_KERNEL_LOADED; AX 0Bh is returned when none is found), then started.
+; Its @@3 gives the kernel function FFFFh (SVC_SET_DOS_ENTRIES): the loader's DOS_ALLOC_HOOK (BX:SI)
+; and DOS_FREE_HOOK (CX:DI) become the far routines the driver calls DOS through. A resident kernel
+; (KERNEL_NOT_RESIDENT 0) needs only that, and AX is 0; else LOAD_KERNEL loads the overlay, and
+; the kernel's far entry is jumped to with AX 0 (SVC_INIT; the C argument, 1 in MAIN.C, is where
+; it expects its own, though it never uses it; TKERNEL's BIND_KERNEL calls it with 8000h and 2).
 _KERNEL_START:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@04C92
 	je	@@1	;@04C98
 	call	FIND_KERNEL	;@04C9A
@@ -913,7 +954,10 @@ _KERNEL_INFO:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@04CE0
 	je	KERNEL_CALL_STUBS_1	;@04CE6
 	call	FIND_KERNEL	;@04CE8
 
-; KERNEL_CALL_STUBS: far entries that load the kernel if need be and call its function n (in AX).
+; KERNEL_CALL_STUBS: the same as TKERNEL's: far entries that load the kernel if need be and pass
+; their function number (AX) to KERNEL_FAR_ENTRY. This one is function 19h (SVC_DATA_AREA) and
+; gives DX:AX 0 when no kernel is found; _KERNEL_INFO enters it after a FIND_KERNEL call, which
+; the driver's own stubs do not need.
 KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@04CEB
 	je	KERNEL_CALL_STUBS_1	;@04CF1
 	call	ENSURE_KERNEL_LOADED	;@04CF3
@@ -924,8 +968,10 @@ KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@04CEB
 KERNEL_CALL_STUBS_1:	mov	ax, 19h	;@04CFD
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@04D00
 
-; KERNEL_CALL_01..KERNEL_CALL_23: the request stubs nothing here calls, the same code as the
-; public ones (_KERNEL_CALL_03 and the like).
+; KERNEL_CALL_01..KERNEL_CALL_23: the 26 request stubs (functions 1 to 6, 8 to 17h, 1Ah to 23h)
+; that nothing here calls; the same code as the public ones (_KERNEL_CALL_03 and the like). Each
+; calls FIND_KERNEL while KERNEL_UNLOCATED is set, then ENSURE_KERNEL_LOADED, and ends the program
+; (ERROR_NO_KERNEL) when it cannot find a kernel. TKERNEL's are KERNEL_CALL_nn_STUB.
 KERNEL_CALL_01:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@04D05
 	je	@@1	;@04D0B
 	call	FIND_KERNEL	;@04D0D
@@ -1283,7 +1329,9 @@ _KERNEL_CALL_25:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@05188
 @@1:	mov	ax, 25h	;@051A3
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@051A6
 
-; SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
+; SHIFT_RIGHT_32, SHIFT_LEFT_32: 32-bit shifts.
+; SHIFT_RIGHT_32: AX:BX shifted right by CL, only the low word kept: BX gets it, AX is cleared (CH
+; is changed).
 SHIFT_RIGHT_32:	mov	ch, cl	;@051AB
 	shr	bx, cl	;@051AD
 	mov	cl, 10h	;@051AF
@@ -1293,8 +1341,8 @@ SHIFT_RIGHT_32:	mov	ch, cl	;@051AB
 	xor	ax, ax	;@051B7
 	ret	;@051B9
 
-; SHL_32_BY_AL: AX:BX shifted left by AL.
-SHL_32_BY_AL:	push	cx	;@051BA
+; SHIFT_LEFT_32: BX shifted left by AL into AX:BX (AX's value at entry is not used).
+SHIFT_LEFT_32:	push	cx	;@051BA
 	mov	cl, al	;@051BB
 	mov	ch, al	;@051BD
 	mov	ax, bx	;@051BF

@@ -144,6 +144,8 @@ byte, so XMS is always tried.
   CS with its own segment, so the check can never match.
 - EMS_FIND, EMS_OPEN, EMS_CLOSE, the extended-memory routines and 26 kernel request stubs are
   never called.
+- OPEN_OWN_FILE (TLINKX 04B6F) has TKERNEL's harmless bug: its `pop es` has no push, so the ret
+  returns past `call @@1` to the caller with ES a code offset.
 
 ## DPMILOAD
 
