@@ -38,7 +38,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
     HeapNode near *stop,HeapNode near *start);
 extern void near pascal RHSWAP(HeapNode near *node);
 extern void near pascal RHSETCUR(HeapNode near *node);
-/* PM: store the node's new size (field8) through its far handle pointer; an
+/* PM: store the node's new size (request_size) through its far handle pointer; an
    assembler routine in HEAPMAIN's code (name not recovered). */
 extern void near pascal RH_UPDATE_HANDLE_SIZE(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
@@ -87,7 +87,7 @@ HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
             if(RECLAIM_FOR_SPACE(delta,ACTIVE_HEAP.current,ACTIVE_HEAP.head,ACTIVE_HEAP.end)
                     && node!=ACTIVE_HEAP.descriptor_block && !(node->flags&0x18))
                 return RH_REALLOC_FIXED(node->flags,*(void far * near *)&node->previous_free,
-                    size,ACTIVE_HEAP.field4,node);
+                    size,ACTIVE_HEAP.bank_number,node);
             return 0;
         }
     }
@@ -133,7 +133,7 @@ found:
     /* The next three statements repeat the start of done: BCC tail-merges
        them into the original's jmp 17DB and keeps the dead jmp after it. */
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
     RH_UPDATE_HANDLE_SIZE(node);
     goto done;
@@ -172,7 +172,7 @@ grow:
     node->size=rounded;
     }
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
     RH_UPDATE_HANDLE_SIZE(node);
 done:

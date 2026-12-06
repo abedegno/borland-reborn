@@ -21,12 +21,12 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 static unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node)   /* Frees a used node in the active bank (the default release hook); returns 0. */
 {
     unsigned int result=1;
-    if((ACTIVE_HEAP.field5&4) && (node->flags&0x60)) {
+    if((ACTIVE_HEAP.bank_flags&4) && (node->flags&0x60)) {
         --ACTIVE_HEAP.tracked_nodes;
         ACTIVE_HEAP.tracked_size-=node->size;
     }
     if(node->flags&0x2000)
-        RH_HEAP_DISPATCH(node->field19>>3,1,
+        RH_HEAP_DISPATCH(node->bank_bits>>3,1,
                          ((struct HeapReleaseNode near *)node)->bank_handle);
     if(node->flags&0x1000)
         RH_CLEAR_TAG_ENTRY(node);

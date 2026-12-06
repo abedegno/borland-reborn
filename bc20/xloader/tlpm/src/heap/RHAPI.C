@@ -59,7 +59,7 @@ extern HeapNode near * near pascal RH_COPY_DESCRIPTOR(unsigned int source_bank,
     unsigned int target_bank,HeapNode near *source,HeapNode near *target);
 
 /* Register info as a far callback (REGISTER_FAR_CALLBACK gives a one-byte
-   index) and store the index in the node's field18; the heap then reports
+   index) and store the index in the node's callback_index; the heap then reports
    moves and evictions of that block through RH_DISPATCH_NODE.  Returns 0,
    or 1002h for a bad handle or when registration fails. */
 unsigned int far pascal _loadds SET_NODE_INFO(unsigned int far *handle,void far *info)
@@ -70,7 +70,7 @@ unsigned int far pascal _loadds SET_NODE_INFO(unsigned int far *handle,void far 
     if(bank<5) {
         HEAP_STATUS=0;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        if((((HeapNode near *)node_offset)->field18=REGISTER_FAR_CALLBACK(info))!=0)
+        if((((HeapNode near *)node_offset)->callback_index=REGISTER_FAR_CALLBACK(info))!=0)
             return 0;
     }
     HEAP_STATUS=0x1002;
@@ -98,7 +98,7 @@ unsigned int far pascal _loadds RH_HANDLE_TRY_FLAG40(unsigned int far *handle)
 }
 
 /* Move a bank-0 block out to another bank (RH_TRY_FLAG20) to free its
-   conventional memory; a block with no bytes (field8 0) counts as done.
+   conventional memory; a block with no bytes (request_size 0) counts as done.
    Returns, and stores in HEAP_STATUS, 0 or 1000h. */
 unsigned int far pascal _loadds RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
 {
@@ -110,7 +110,7 @@ unsigned int far pascal _loadds RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
     if(bank==0 && RH_PREPARE_DESCRIPTORS()==0) {
         asm push ds;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        if(((HeapNode near *)node_offset)->field8)
+        if(((HeapNode near *)node_offset)->request_size)
             result=RH_TRY_FLAG20((HeapNode near *)node_offset);
         else result=0;
         asm pop ds;
@@ -161,13 +161,13 @@ HeapNode near * near pascal ALLOC_BANK0_NODE(unsigned int mode,unsigned int far 
             asm push ds;
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-            if(source->field8>request) source->field8=request;
+            if(source->request_size>request) source->request_size=request;
             RH_COPY_DESCRIPTOR(bank,0,source,node);
             ACTIVE_HEAP.hook_2a(source,key);
             ACTIVE_HEAP.hook_24(source);
             asm pop ds;
             node->flags&=~0x2000;
-            node->field19=0;
+            node->bank_bits=0;
             node->flags&=0xfe7f;
             RH_UPDATE_NODE_ADDRESS(node,4);
             /* Documented exception (dummy statement): keeps BCC from
@@ -244,19 +244,19 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
     /* Not in bank 0: bring the block in (at the new size for a resize),
        then tell its callback: operation 2 when it came from bank 4 (it was
        discarded and must be rebuilt), 5 when it came from another bank. */
-    if(!(ACTIVE_HEAP.field5&4)) {
+    if(!(ACTIVE_HEAP.bank_flags&4)) {
         {
             unsigned int request;
             if(mode&0x1000) {
                 request=size;
                 mode&=0xefff;
-            } else request=node->field8;
+            } else request=node->request_size;
             if(!(node=ALLOC_BANK0_NODE(mode,handle,request,bank,node))) {
                 result=0x1000;
                 goto out;
             }
         }
-        if(node->field18) {
+        if(node->callback_index) {
             if(bank==4) RH_DISPATCH_NODE(node,2,handle,*handle);
             else RH_DISPATCH_NODE(node,5,handle,*handle);
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
@@ -283,7 +283,7 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
                 goto out;
             }
         } else {
-            node->field8=size;
+            node->request_size=size;
             PM_SET_NODE_LIMIT(node);
         }
     }

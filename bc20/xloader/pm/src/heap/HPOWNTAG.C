@@ -6,14 +6,14 @@
 /* Overview: owner tags group heap blocks so that a part of the compiler
    can free all its blocks at once.  Every node records the tag that was
    HEAP_DEFAULT_OWNER_TAG when it was allocated (RHSLICE puts it in
-   field12); SET_DEFAULT_OWNER_TAG and its callers change the default (for example
+   owner_tag); SET_DEFAULT_OWNER_TAG and its callers change the default (for example
    BACKINIT.C sets it to BACKEND_OWNER_TAG), FREE_TAG_NODES (HPFREETG.C) frees
    every block with a tag and CHANGE_TAG_NODES_MODE (RHAPI.C) changes their
    mode.  This file hands tags out and takes them back.  Owner tags are
    unrelated to the "tagged" flag 800h of the handle ring (HPRING.C). */
 /* CODE_2:2BD3..2C48: the owner-tag allocator and its release.
    ALLOCATE_OWNER_TAG allocates an owner tag (the byte stored in
-   a heap node's field12; see HPFREETG and RHAPI's CHANGE_TAG_NODES_MODE).  OWNER_TAG_BITMAP
+   a heap node's owner_tag; see HPFREETG and RHAPI's CHANGE_TAG_NODES_MODE).  OWNER_TAG_BITMAP
    holds 256 bits, one per tag, set while the tag is in use.  The first clear
    bit is set and its tag number returned in AL; 0 when every tag is in use
    (words of FFFFh are skipped).  Tag 0 is reserved: bit 0 is set in the

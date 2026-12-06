@@ -9,7 +9,7 @@
    INIT_EMS_BANK when the EMS page limit allows it; INIT_HEAP (RHINIT.C) calls
    INIT_NULL_BANK.
    The EMS bank holds blocks moved out of conventional memory.  Its keys are
-   units of field8 bytes counted from start, a byte offset within the EMS
+   units of unit_size bytes counted from start, a byte offset within the EMS
    handle's pages.  Its record has extra fields (struct EmsControl): the EMS
    handle at +32h, the page-frame segment at +34h, 400h at +36h (the paragraph
    offset of physical page 1) and start at +38h; the asm reads them as
@@ -34,7 +34,7 @@ extern unsigned int far pascal DETECT_EMS(void);
 extern unsigned int far pascal ALLOCATE_EMS_PAGES(unsigned int handle,unsigned int first,
     unsigned int pages);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request);
 extern unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(HeapNode near *node);
 extern void near pascal BANK5_NOOP_NODE_HOOK(HeapNode near *node,unsigned int value);
@@ -44,7 +44,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
 /* EMS bank fields (INIT_EMS_BANK). */
 struct EmsControl {
     unsigned char preceding_fields[0x30];
-    unsigned int field30;       /* +30h: set to FFFFh, no reader seen */
+    unsigned int unused_page_segment; /* +30h: page_segment's word; set to FFFFh, no reader seen */
     unsigned int handle;        /* +32h: EMS handle */
     unsigned int frame;         /* +34h: page frame segment */
     unsigned int frame_size;    /* +36h: 400h paragraphs (16K): physical page 1 of the frame */
@@ -99,10 +99,10 @@ void near pascal EMS_READ_NODE(HeapNode near *node,unsigned int target)
     asm jb ems_error;
     /* Byte address within the handle = key * unit + start; split into the
        logical page (BX) and the word offset in it (SI); DX = words to copy,
-       (field8 + 1) / 2.  Each round maps page BX at physical page 0 and
+       (request_size + 1) / 2.  Each round maps page BX at physical page 0 and
        copies up to the end of that page. */
     asm mov ax,[di];
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP+38h;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP+3Ah;
     asm mov bx,4000h;
@@ -195,9 +195,9 @@ void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned int key)
        time at physical page 0.  The page map is not saved here (callers
        such as EMS_FIND_FREE_NODE save it).  node->key is set to key at the
        end. */
-    remaining=node->field8;
+    remaining=node->request_size;
     asm mov ax,key;
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP+38h;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP+3Ah;
     asm mov bx,4000h;
@@ -208,7 +208,7 @@ void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned int key)
 move_again:
     asm mov si,node;
     asm mov ax,[si];
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP+38h;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP+3Ah;
     asm mov bx,4000h;
@@ -254,7 +254,7 @@ mapped:
     asm mov si,node;
     asm push dx;
     asm xor dx,dx;
-    asm div word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm div word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add [si],ax;
     asm pop dx;
     asm pop si;
@@ -401,7 +401,7 @@ unit_test:
     ((struct EmsControl near *)&ACTIVE_HEAP)->handle=OVR_EMS_HANDLE;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame=OVR_EMS_FRAME_SEG;
     ((struct EmsControl near *)&ACTIVE_HEAP)->start=start;
-    ((struct EmsControl near *)&ACTIVE_HEAP)->field30=0xffff;
+    ((struct EmsControl near *)&ACTIVE_HEAP)->unused_page_segment=0xffff;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame_size=0x400;
     ACTIVE_HEAP.hook_28=EMS_WRITE_NODE;
     ACTIVE_HEAP.hook_2a=EMS_READ_NODE;

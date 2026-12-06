@@ -11,15 +11,15 @@
    INIT_NULL_BANK.
    TLINKX's file is BCCX.OVY's protected-mode EMSBANK (pm/src/heap) with
    TLINK's choices: keys are 32-bit byte offsets within the EMS handle's
-   pages (field8 1); the EMS record fields are those of BCCX (handle +36h,
-   frame selector +38h, selector step +3Ah, field34 FFFFh); EMS calls go
+   pages (round_mask 1); the EMS record fields are those of BCCX (handle +36h,
+   frame selector +38h, selector step +3Ah, unused_page_segment FFFFh); EMS calls go
    through EMS_CALL and the transfer's target or source far pointer through
    PM_TEMP_SELECTOR_A; INIT_EMS_BANK builds the four page-frame
    descriptors as BCCX does.  What differs from BCCX's file: no EMS error is
    reported (BCCX calls the status hook with 1, E010h in the transfer, move
    and find-free paths; TLINK's real-mode file reports none either), and the
    bank arguments are 3 and 4 (BCCX 4 and 5).  What differs from TLINK's
-   real-mode file: no unit or start (keys were 16-bit units of field8 from a
+   real-mode file: no unit or start (keys were 16-bit units of unit_size from a
    32-bit start), no RH_GROW_DESCRIPTORS(20) call in INIT_EMS_BANK, int 67h
    replaced by EMS_CALL, paragraphs by selectors.
    Transfers map one 16K logical page at a time into the page frame
@@ -42,7 +42,7 @@ extern unsigned int far pascal DETECT_EMS(void);
 extern unsigned int far pascal ALLOCATE_EMS_PAGES(unsigned int handle,unsigned int first,
     unsigned int pages);
 extern void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
-    int bank,unsigned int field8);
+    int bank,unsigned int round_mask);
 /* Protected mode: EMS calls go through a near routine instead of int 67h
    (AH = function, DX = handle, status in AH as for int 67h); a far pointer
    is turned into a selector by another near routine (DX:AX in, AX out). */
@@ -60,7 +60,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
 /* EMS bank fields (INIT_EMS_BANK). */
 struct EmsControl {
     unsigned char preceding_fields[0x34];
-    unsigned int field34;       /* +34h: set to FFFFh, no reader seen */
+    unsigned int unused_page_segment; /* +34h: page_segment's word; set to FFFFh, no reader seen */
     unsigned int handle;        /* +36h: EMS handle */
     unsigned int frame;         /* +38h: selector of the page frame's first window */
     unsigned int frame_size;    /* +3Ah: selector step between windows (8, one descriptor) */
@@ -118,7 +118,7 @@ void near pascal EMS_READ_NODE(HeapNode near *node,void far *target)
     asm jb ems_error;
     /* Byte address within the handle = key * unit + start; split into the
        logical page (BX) and the word offset in it (SI); DX = words to copy,
-       (field8 + 1) / 2.  Each round maps page BX at physical page 0 and
+       (request_size + 1) / 2.  Each round maps page BX at physical page 0 and
        copies up to the end of that page. */
     asm mov ax,[di];
     asm mov dx,[di+2];
@@ -204,7 +204,7 @@ void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned long key)
        time at physical page 0.  The page map is not saved here (callers
        such as EMS_FIND_FREE_NODE save it).  node->key is set to key at the
        end. */
-    remaining=node->field8;
+    remaining=node->request_size;
     asm mov ax,word ptr key;
     asm mov dx,word ptr key+2;
     asm mov bx,4000h;
@@ -341,7 +341,7 @@ done:
    clipped to OVR_EMS_PAGE_COUNT.  With any other handle the argument is not
    stored or checked: the bank uses whatever OVR_EMS_HANDLE already holds.
    At least 4 pages.  INIT_BANK gets the 32-bit byte start and size
-   (first and pages times 16K), bank argument 3 and field8 1; then the four
+   (first and pages times 16K), bank argument 3 and round_mask 1; then the four
    frame descriptors are made.
    Returns the bytes used, or 0. */
 long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
@@ -375,7 +375,7 @@ long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
     asm call INIT_BANK;
     ((struct EmsControl near *)&ACTIVE_HEAP)->handle=OVR_EMS_HANDLE;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame=OVR_EMS_FRAME_SEG;
-    ((struct EmsControl near *)&ACTIVE_HEAP)->field34=0xffff;
+    ((struct EmsControl near *)&ACTIVE_HEAP)->unused_page_segment=0xffff;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame_size=0x400;
     ACTIVE_HEAP.hook_28=EMS_WRITE_NODE;
     ACTIVE_HEAP.hook_2a=EMS_READ_NODE;

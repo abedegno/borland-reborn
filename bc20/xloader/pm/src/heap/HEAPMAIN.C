@@ -37,9 +37,9 @@
      sees the same table n*50h bytes lower (ACTIVE_HEAP.bank_adjustment).
      key is where the block starts (a paragraph in bank 0, a unit number in the
      other banks), size its length in units, previous/next link the bank's
-     nodes in address order between chain_head and chain_tail, field8 is the
-     size asked for in bytes, field12 the owner tag, field13 the handle-ring
-     slot, field18 a registered callback index, field19 the bank.  Free nodes
+     nodes in address order between chain_head and chain_tail, request_size is the
+     size asked for in bytes, owner_tag the owner tag, ring_slot the handle-ring
+     slot, callback_index a registered callback index, bank_bits the bank.  Free nodes
      (flag 4) are also on the free list (previous_free/next_free); in a used
      node those two words are instead the far "output" pointer at +0Eh.
    - Handles.  The owner of a block keeps one word, the handle, which the
@@ -53,8 +53,8 @@
      high end, 20h may be moved out to another bank, 40h may be discarded (to
      bank 5), 80h a copy held in another bank, 100h a discarded copy in bank 5,
      200h keep the other bank's copy when the block comes back, 400h counted
-     in field52 (probably overlay code), 800h tagged, 1000h in the handle ring,
-     2000h has a copy in another bank (bank in field19>>3, node at +14h),
+     in overlay_size (probably overlay code), 800h tagged, 1000h in the handle ring,
+     2000h has a copy in another bank (bank in bank_bits>>3, node at +14h),
      4000h the handle is a heap item (HPGETITM.C), 8000h locked: never
      reclaimed or tagged (compaction may still move it).
    - Owner tags: see HPOWNTAG.C.  Handle ring and tagging: see HPRING.C.
@@ -177,7 +177,7 @@ extern void far *PM_LDT_POINTER;            /* program DS:0712, LDT selector at 
 extern unsigned int PM_SEL_FREE_LIST;       /* program DS:60BC: first free LDT slot */
 extern unsigned int PM_SEL_FREE_COUNT;      /* program DS:60C0 */
 
-/* Round a request in bytes up to the active bank's unit (field8 holds unit-1,
+/* Round a request in bytes up to the active bank's unit (round_mask holds unit-1,
    a mask), at least one unit.  Protected mode: returns DX:AX, the 32-bit
    result, because the add can carry out of 16 bits (fall-off-end: the value
    is left in DX:AX). */
@@ -217,7 +217,7 @@ void near pascal PM_NOP_STUB(void)
 }
 
 /* Set the limit and access byte of the selector of a node's block.  The
-   limit is field8-1 (FFFFh when field8 is FFFFh); a node with no size gets
+   limit is request_size-1 (FFFFh when request_size is FFFFh); a node with no size gets
    limit 0 and access F7h, others FFh.  A handle below 1000h is a raw index,
    turned into a selector first. */
 void near pascal PM_SET_NODE_LIMIT(HeapNode near *node)
@@ -316,7 +316,7 @@ void near pascal PM_TEMP_SELECTOR_B(void)
 }
 
 /* Take a free LDT slot (breakpoint when none is left) and fill it for the
-   node's block: base = the node's key, limit field8-1, access F2h (data), or
+   node's block: base = the node's key, limit request_size-1, access F2h (data), or
    FAh (code) when the node has flag 200h.  Returns the selector (slot | 7). */
 unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node)
 {
@@ -383,7 +383,7 @@ free_sel:
 }
 
 /* Block moves installed as the heap's move hooks (INIT_MAIN_HEAP): copy the
-   node's field8 bytes from its selector to target (a 32-bit linear base),
+   node's request_size bytes from its selector to target (a 32-bit linear base),
    forwards.  On a 386 INIT_MAIN_HEAP patches the jmp at move_up_386 (and
    move_down_386, copy_386, copyback_386) to two nops, so the copy runs in
    dwords.  Protected mode: the source selector is the one named by the
@@ -448,7 +448,7 @@ up_sel:
     asm mov di,node;
     asm mov [di],ax;
     asm mov [di+2],dx;
-    asm cmp byte ptr DGROUP:ACTIVE_HEAP.field4,1;
+    asm cmp byte ptr DGROUP:ACTIVE_HEAP.bank_number,1;
     asm je up_end;
     asm mov bx,node;
     asm cmp bx,word ptr DGROUP:ACTIVE_HEAP.descriptor_block;
@@ -535,7 +535,7 @@ down_sel:
     asm mov di,node;
     asm mov [di],ax;
     asm mov [di+2],dx;
-    asm cmp byte ptr DGROUP:ACTIVE_HEAP.field4,1;
+    asm cmp byte ptr DGROUP:ACTIVE_HEAP.bank_number,1;
     asm je down_end;
     asm mov bx,node;
     asm cmp bx,word ptr DGROUP:ACTIVE_HEAP.descriptor_block;
@@ -832,7 +832,7 @@ bank_records:
     ACTIVE_HEAP.descriptor_count=descriptors;
     asm call INIT_BANK;
     PM_BANK0_FINISH();
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|6;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|6;
     ACTIVE_HEAP.descriptor_block=(HeapNode near *)(entry=(HeapDescriptor near *)
         HEAP_ALLOC_NODE((unsigned int)end));
     ((struct PmOutputWords near *)entry)->offset=FP_OFF(HEAP_DESCRIPTOR_SEGMENTS);
@@ -860,7 +860,7 @@ bank_records:
     asm push 1;
     asm push 3;
     asm call INIT_BANK;
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|6;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|6;
     ACTIVE_HEAP.hook_28=RH_COPY_BLOCK_BACK;
     ACTIVE_HEAP.hook_2a=RH_COPY_BLOCK;
     ACTIVE_HEAP.move_node_2c=RH_MOVE_BLOCK_UP;
@@ -870,7 +870,7 @@ bank_records:
     asm mov ax,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS+2;
     asm mov word ptr DGROUP:PM_HEAP_SELECTOR_B,ax;
     asm mov ds,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS;
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5^2;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags^2;
 bank1_end:
     asm pop ds;
     return 0;
@@ -942,7 +942,7 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned long size);
 unsigned int near pascal SWAP_PREPARE_FILE(void)
 {
     unsigned int bank;
-    bank=ACTIVE_HEAP.field4;
+    bank=ACTIVE_HEAP.bank_number;
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     if(SWAP_FILE_PREPARED==0) {
@@ -994,7 +994,7 @@ ok:
 }
 
 /* Page a node in from or out to the swap file: seek to the node's key (a
-   byte offset in protected mode), then read or write the node's field8
+   byte offset in protected mode), then read or write the node's request_size
    bytes at the selector made for target, in two pieces when they exceed
    FFF0h.  An I/O error is reported through the status hook (1, E000h/E001h). */
 #define SWAP_TRANSFER(io,code) \
@@ -1039,22 +1039,22 @@ io_error: \
     asm pop ds; \
 done: ;
 
-/* Swap bank's hook_2a: read a node's field8 bytes from the swap file into
+/* Swap bank's hook_2a: read a node's request_size bytes from the swap file into
    the block at linear address target. */
 void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned long target)
 {
     SWAP_PREPARE_FILE();
-    if(node->field8) {
+    if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_READ,0E000h)
     }
 }
 
-/* Swap bank's hook_28: write a node's field8 bytes from the block at linear
+/* Swap bank's hook_28: write a node's request_size bytes from the block at linear
    address target to its place in the swap file. */
 void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned long target)
 {
     SWAP_PREPARE_FILE();
-    if(node->field8) {
+    if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_WRITE,0E001h)
     }
 }
@@ -1090,7 +1090,7 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned long size)
     unsigned long count;
     int bank;
     count=0;
-    bank=ACTIVE_HEAP.field4;
+    bank=ACTIVE_HEAP.bank_number;
     SWAP_PREPARE_FILE();
     if(SWAP_GROW_FILE_ALLOWED && !SWAP_EXTEND_FILE(0x10000UL)) {
         node=EXTEND_HEAP(0x10000UL);
@@ -1118,7 +1118,7 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned long size)
 /* Swap bank set-up: create the swap file at path, make bank `bank' (a
    selector 8 bytes above the previous bank's) describe it in bytes and
    install the swap hooks.  Does nothing below 128K (20000h). */
-/* The swap bank keeps its file's name where other banks keep field52/54. */
+/* The swap bank keeps its file's name where other banks keep overlay_size/overlay_reserve. */
 struct SwapControl {
     unsigned char preceding_fields[0x38];
     unsigned long path;
@@ -1152,7 +1152,7 @@ unsigned int near pascal INIT_SWAP_BANK(int bank,unsigned long size,unsigned lon
     node->flags|=0x8008;
     ((struct PmOutputNodeView near *)node)->output=0;
     ACTIVE_HEAP.head=ACTIVE_HEAP.current=node->next;
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|0x80;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|0x80;
     ACTIVE_HEAP.hook_28=SWAP_WRITE_NODE;
     ACTIVE_HEAP.hook_2a=SWAP_READ_NODE;
     ACTIVE_HEAP.move_node_2c=SWAP_MOVE_NODE;

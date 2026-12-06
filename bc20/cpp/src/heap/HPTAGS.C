@@ -57,13 +57,13 @@ unsigned char far pascal _loadds GET_DEFAULT_OWNER_TAG(void)
 /* Overview: owner tags group heap blocks so that a part of the program
    can free all its blocks at once.  Every node records the tag that was
    HEAP_DEFAULT_OWNER_TAG when it was allocated (RHSLICE puts it in
-   field12); SET_DEFAULT_OWNER_TAG and its callers change the default,
+   owner_tag); SET_DEFAULT_OWNER_TAG and its callers change the default,
    and FREE_TAG_NODES (HPFREETG.C) frees every block with a tag.  This part
    hands tags out (OPTIONS.C calls it).  (BCC.EXE also has
    CHANGE_TAG_NODES_MODE and a handle ring with a "tagged" flag 800h,
    unrelated to owner tags; CPP.EXE has neither.) */
 /* ALLOCATE_OWNER_TAG allocates an owner tag (the byte stored in
-   a heap node's field12; see HPFREETG.C).  OWNER_TAG_BITMAP
+   a heap node's owner_tag; see HPFREETG.C).  OWNER_TAG_BITMAP
    holds 256 bits, one per tag, set while the tag is in use.  The first clear
    bit is set and its tag number returned in AL; 0 when every tag is in use
    (words of FFFFh are skipped).  Tag 0 is reserved: bit 0 is set in the

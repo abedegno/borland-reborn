@@ -40,7 +40,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
     HeapNode near *stop,HeapNode near *start);
 extern void near pascal RHSWAP(HeapNode near *node);
 extern void near pascal RHSETCUR(HeapNode near *node);
-/* PM: store the node's new size (field8) through its far handle pointer; an
+/* PM: store the node's new size (request_size) through its far handle pointer; an
    assembler routine in HEAPMAIN's code (name not recovered). */
 extern void near pascal PM_SET_NODE_LIMIT(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
@@ -130,7 +130,7 @@ found:
     /* The next three statements repeat the start of done: BCC tail-merges
        them into the original's jmp 17DB and keeps the dead jmp after it. */
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
     PM_SET_NODE_LIMIT(node);
     goto done;
@@ -169,7 +169,7 @@ grow:
     node->size=rounded;
     }
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
     PM_SET_NODE_LIMIT(node);
 done:

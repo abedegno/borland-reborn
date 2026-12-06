@@ -7,7 +7,7 @@
    the part of a node that describes the block rather than its place (flags,
    owner tag, ring slot, output pointer, callback, bank byte and the word at
    +14h) into a node of the other bank.  key, size, the chain links and
-   field8 stay with each bank's own node.  Used by RH_TRY_FLAG20/40
+   request_size stay with each bank's own node.  Used by RH_TRY_FLAG20/40
    (HPEVICT.C), ALLOC_BANK0_NODE and ADOPT_EXTERNAL_REGIONS (RHAPI.C). */
 /* CODE_2:04B8..0506: copy a descriptor's twelve data bytes (+0Ah..+15h) from
    source in descriptor bank source_bank to target in target_bank,

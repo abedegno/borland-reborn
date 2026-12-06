@@ -18,22 +18,22 @@
    It uses ALLOC_BANK0_NODE, which allocates in bank 0 (retrying while the
    status hook frees memory) and can take over a node from another bank,
    copying its contents in.  Other entries set node fields (callback index
-   field18, request size field8, lock flag 8000h), read and set the paragraph
-   reserve field54 (C31_*), and evict a block (RH_HANDLE_TRY_FLAG20/40).
+   callback_index, request_size, lock flag 8000h), read and set the paragraph
+   reserve overlay_reserve (C31_*), and evict a block (RH_HANDLE_TRY_FLAG20/40).
    ADOPT_EXTERNAL_REGIONS runs once at start-up (INIT_MEMORY_MANAGER in
-   MEMINIT.C).  Bank 0's record is told from the others by field5 & 4. */
+   MEMINIT.C).  Bank 0's record is told from the others by bank_flags & 4. */
 /* CODE_2:1D7F..2BB0, the heap's handle API (no listing; the old linkgroup
    gap LG002).  Most entries are far pascal _loadds functions taking a
    handle pointer: they resolve the handle to a bank and node offset
    (BCC_POOL_RESOLVE_WORD), switch DS to that bank, act on the node, and
    report status in HEAP_STATUS (0, 1000h, 1002h).
-   - SET_NODE_INFO/276D set a node's field18 from an info record; 276D also
+   - SET_NODE_INFO/276D set a node's callback_index from an info record; 276D also
      allocates the node in bank 5.
    - RH_HANDLE_TRY_FLAG40/295E try to reclaim a node (RH_TRY_FLAG40/RH_TRY_FLAG20).
-   - SET_NODE_REQUEST_SIZE sets field8; 28F4/2929 set and clear flag 8000h; 29C1
+   - SET_NODE_REQUEST_SIZE sets request_size; 28F4/2929 set and clear flag 8000h; 29C1
      returns the flags.
    - C31_SET_MEMORY_LIMIT/C31_MEMORY_LIMIT set and read the paragraph limit
-     (field54), reclaiming space first when needed.
+     (overlay_reserve), reclaiming space first when needed.
    - ALLOC_BANK0_NODE allocates a node in bank 0 (retrying through the heap
      hook), optionally taking over a node from another bank.
    - CHANGE_HEAP_NODE_MODE changes a node's mode bits (size, tracking, fixed at the
@@ -47,14 +47,14 @@
    Compiled through TASM (-B), as the neighbouring heap modules.  Inline asm
    is used for the CS-relative program-DS loads, saving DS around bank
    switches, the bank loops' segment loads, long shifts without the runtime
-   helper (C31_* and 2883's free_size<<4), the byte shift by CL for field19
+   helper (C31_* and 2883's free_size<<4), the byte shift by CL for bank_bits
    (the C form (unsigned char)(bank<<3) was tried: BCC shifts by 1 three
    times), and 2883's region walk.
    Segment set-up is written as _DS=/_ES= assignments, as in HPALLOCH; DS goes
    back to DGROUP either as _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED) (as HPALLOCH) or, where
    the original's DGROUP load is asm, as asm.
    Documented exceptions:
-   - pseudo-register reads: _AL after the field19 asm (21B4, 2AE9); _ES after
+   - pseudo-register reads: _AL after the bank_bits asm (21B4, 2AE9); _ES after
      2883's walk (2937).
    - register argument: __OvrPrepare (cdecl _OvrPrepare) takes the region segment in ES
      (_ES=block.words.segment, 2B43).
@@ -124,7 +124,7 @@ struct PmOutputNode {
 };
 
 /* Register info as a far callback (REGISTER_FAR_CALLBACK gives a one-byte
-   index) and store the index in the node's field18; the heap then reports
+   index) and store the index in the node's callback_index; the heap then reports
    moves and evictions of that block through RH_DISPATCH_NODE.  Returns 0,
    or 1002h for a bad handle or when registration fails. */
 unsigned int far pascal _loadds SET_NODE_INFO(unsigned int far *handle,void far *info)
@@ -135,7 +135,7 @@ unsigned int far pascal _loadds SET_NODE_INFO(unsigned int far *handle,void far 
     if(bank<6) {
         HEAP_STATUS=0;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        if((((HeapNode near *)node_offset)->field18=REGISTER_FAR_CALLBACK(info))!=0)
+        if((((HeapNode near *)node_offset)->callback_index=REGISTER_FAR_CALLBACK(info))!=0)
             return 0;
     }
     HEAP_STATUS=0x1002;
@@ -181,10 +181,10 @@ unsigned int far pascal _loadds ALLOC_BANK5_NODE(unsigned int far *output,
         HEAP_STATUS=0;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[5];
         node=NEW_BANK5_NODE(request);
-        node->field8=request;
+        node->request_size=request;
         node->flags=0x761;
         ((struct PmOutputNode near *)node)->output=output;
-        node->field18=REGISTER_FAR_CALLBACK(info);
+        node->callback_index=REGISTER_FAR_CALLBACK(info);
         RH_UPDATE_NODE_ADDRESS(node,3);
         return 0;
     }
@@ -192,9 +192,9 @@ unsigned int far pascal _loadds ALLOC_BANK5_NODE(unsigned int far *output,
     return 0x1002;
 }
 
-/* Set the memory limit, in bytes: field54 of banks 0 and 1 (the reserve
+/* Set the memory limit, in bytes: overlay_reserve of banks 0 and 1 (the reserve
    kept for nodes flagged 400h, see RH_AVAILABLE_SPACE) becomes limit, or the
-   most that is available (field52 plus the free space of both banks) if that
+   most that is available (overlay_size plus the free space of both banks) if that
    is less.  When the limit exceeds what is available, blocks are reclaimed
    once (from bank 0, then bank 1) first.  Returns the new limit.  PIN_SEGMENT
    raises it briefly.  Protected mode: the sizes are bytes, so there is no
@@ -211,25 +211,25 @@ unsigned long far pascal _loadds C31_SET_MEMORY_LIMIT(unsigned long limit)
     wanted=limit;
 again:
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
-    available=ACTIVE_HEAP.field52+ACTIVE_HEAP.free_size;
+    available=ACTIVE_HEAP.overlay_size+ACTIVE_HEAP.free_size;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     asm mov cx,word ptr HEAP_DESCRIPTOR_SEGMENTS[2];
     asm jcxz no_bank1;
     asm mov ds,cx;
-    available+=ACTIVE_HEAP.field52+ACTIVE_HEAP.free_size;
+    available+=ACTIVE_HEAP.overlay_size+ACTIVE_HEAP.free_size;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
 no_bank1:
     if(available<wanted && reclaimed==0) {
         HEAP_ACTIVE_SEGMENT=HEAP_DESCRIPTOR_SEGMENTS[0];
         _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
-        if(RECLAIM_FOR_SPACE(wanted-ACTIVE_HEAP.field52,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
+        if(RECLAIM_FOR_SPACE(wanted-ACTIVE_HEAP.overlay_size,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
                 ACTIVE_HEAP.end)) {
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             asm mov cx,word ptr HEAP_DESCRIPTOR_SEGMENTS[2];
             asm jcxz no_reclaim1;
             HEAP_ACTIVE_SEGMENT=HEAP_DESCRIPTOR_SEGMENTS[1];
             asm mov ds,cx;
-            RECLAIM_FOR_SPACE(wanted-ACTIVE_HEAP.field52,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
+            RECLAIM_FOR_SPACE(wanted-ACTIVE_HEAP.overlay_size,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
                 ACTIVE_HEAP.end);
         }
 no_reclaim1:
@@ -238,31 +238,31 @@ no_reclaim1:
         goto again;
     }
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
-    available=ACTIVE_HEAP.field54=wanted<available?wanted:available;
+    available=ACTIVE_HEAP.overlay_reserve=wanted<available?wanted:available;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     HEAP_ACTIVE_SEGMENT=saved;
     asm mov cx,word ptr HEAP_DESCRIPTOR_SEGMENTS[2];
     asm jcxz no_set1;
     asm mov ds,cx;
-    ACTIVE_HEAP.field54=available;
+    ACTIVE_HEAP.overlay_reserve=available;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
 no_set1:
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
-    result=ACTIVE_HEAP.field54;
+    result=ACTIVE_HEAP.overlay_reserve;
     return result;
 }
 
-/* Return field54 of the bank-0 heap, the limit set by C31_SET_MEMORY_LIMIT,
+/* Return overlay_reserve of the bank-0 heap, the limit set by C31_SET_MEMORY_LIMIT,
    in bytes. */
 unsigned long far pascal _loadds C31_MEMORY_LIMIT(void)
 {
     unsigned long result;
     _DS=HEAP_BANK0_SEGMENT;
-    result=ACTIVE_HEAP.field54;
+    result=ACTIVE_HEAP.overlay_reserve;
     return result;
 }
 
-/* Set the byte size (field8) of a block that is in bank 5 (not loaded).
+/* Set the byte size (request_size) of a block that is in bank 5 (not loaded).
    Returns 0, or 1002h when the block is elsewhere. */
 unsigned int far pascal _loadds SET_NODE_REQUEST_SIZE(unsigned int far *handle,unsigned int request)
 {
@@ -272,7 +272,7 @@ unsigned int far pascal _loadds SET_NODE_REQUEST_SIZE(unsigned int far *handle,u
     if(bank==5) {
         HEAP_STATUS=0;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[5];
-        ((HeapNode near *)node_offset)->field8=request;
+        ((HeapNode near *)node_offset)->request_size=request;
         return 0;
     }
     HEAP_STATUS=0x1002;
@@ -301,7 +301,7 @@ void far pascal _loadds UNLOCK_HEAP_NODE(unsigned int far *handle)
 }
 
 /* Move a bank-0 block out to another bank (RH_TRY_FLAG20) to free its
-   conventional memory; a block with no bytes (field8 0) counts as done.
+   conventional memory; a block with no bytes (request_size 0) counts as done.
    Returns, and stores in HEAP_STATUS, 0 or 1000h. */
 unsigned int far pascal _loadds RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
 {
@@ -316,7 +316,7 @@ unsigned int far pascal _loadds RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
         HEAP_ACTIVE_SEGMENT=HEAP_DESCRIPTOR_SEGMENTS[bank];
         asm push ds;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        if(((HeapNode near *)node_offset)->field8)
+        if(((HeapNode near *)node_offset)->request_size)
             result=RH_TRY_FLAG20((HeapNode near *)node_offset);
         else result=0;
         asm pop ds;
@@ -350,7 +350,7 @@ struct PmHeapTail {
    Protected mode: there is one allocator (HEAP_ALLOC_NODE), no fixed low or
    high allocation.  When mode has bits 4000h, 200h, 400h or 20h the default
    heap segment is reset to bank 0 first.  Mode 400h lets the allocation use
-   the 400h reserve (field5 & 1 while allocating).  When no space is found
+   the 400h reserve (bank_flags & 1 while allocating).  When no space is found
    the allocation is tried once more in the other memory bank (bank 1 when
    the heap is bank 1, else, unless mode has 4000h, bank 0 or 1); when that
    fails too the status hook is called with (1, 100h), and if it sets
@@ -359,7 +359,7 @@ struct PmHeapTail {
    the descriptor data is copied (RH_COPY_DESCRIPTOR, passing this heap's
    bank number), the contents are read in through that bank's hook_2a, and
    the source is either kept as a valid copy (source flagged 200h, banks 2 to
-   4: flag 2000h, field19 = bank<<3, word +18h = source) or released in its
+   4: flag 2000h, bank_bits = bank<<3, word +18h = source) or released in its
    bank (hook_24).  Returns the node, or 0. */
 HeapNode near * near pascal ALLOC_BANK0_NODE(unsigned int mode,unsigned int far *output,
     unsigned int request,int bank,HeapNode near *source)
@@ -374,9 +374,9 @@ retry:
     tried=0;
 again:
     _DS=HEAP_ACTIVE_SEGMENT;
-    if(mode&0x400) ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|1;
+    if(mode&0x400) ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|1;
     node=HEAP_ALLOC_NODE(request);
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5&~1;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&~1;
     if(!node && !tried) {
         tried=1;
         asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
@@ -400,11 +400,11 @@ again:
         node->flags|=mode&0x600;
         if(source) {
             key=node->key;
-            heap_bank=ACTIVE_HEAP.field4;
+            heap_bank=ACTIVE_HEAP.bank_number;
             asm push ds;
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-            if(source->field8>request) source->field8=request;
+            if(source->request_size>request) source->request_size=request;
             RH_COPY_DESCRIPTOR(bank,heap_bank,source,node);
             ACTIVE_HEAP.hook_2a(source,key);
             if((source->flags&0x200) && bank>=2 && bank<5) {
@@ -413,16 +413,16 @@ again:
                 asm mov al,byte ptr bank;
                 asm mov cl,3;
                 asm shl al,cl;
-                asm or al,byte ptr DGROUP:ACTIVE_HEAP.field4;
-                node->field19=_AL;
+                asm or al,byte ptr DGROUP:ACTIVE_HEAP.bank_number;
+                node->bank_bits=_AL;
                 ((struct HeapReleaseNode near *)node)->bank_handle=(unsigned int)source;
             } else {
                 ACTIVE_HEAP.hook_24(source);
                 asm pop ds;
                 node->flags&=~0x2000;
-                node->field19=ACTIVE_HEAP.field4;
+                node->bank_bits=ACTIVE_HEAP.bank_number;
             }
-            if(node->flags&0x400) ACTIVE_HEAP.field52+=node->size;
+            if(node->flags&0x400) ACTIVE_HEAP.overlay_size+=node->size;
             node->flags&=0xfe7f;
             RH_UPDATE_NODE_ADDRESS(node,4);
             if(node->flags&0x60) {
@@ -518,20 +518,20 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
     /* Not in bank 0: bring the block in (at the new size for a resize),
        then tell its callback: operation 2 when it came from bank 5 (it was
        discarded and must be rebuilt), 5 when it came from another bank. */
-    if(!(ACTIVE_HEAP.field5&4)) {
+    if(!(ACTIVE_HEAP.bank_flags&4)) {
         {
             unsigned int request;
             if(mode&0x1000) {
                 request=size;
                 mode&=0xefff;
-            } else request=node->field8;
+            } else request=node->request_size;
             if(node->flags&0x400) mode|=0x400;
             if(!(node=ALLOC_BANK0_NODE(mode,handle,request,bank,node))) {
                 result=0x1000;
                 goto out;
             }
         }
-        if(node->field18) {
+        if(node->callback_index) {
             if(bank==5) RH_DISPATCH_NODE(node,2,handle,*handle);
             else RH_DISPATCH_NODE(node,5,handle,*handle);
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
@@ -545,7 +545,7 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
         long delta;
         delta=RH_ROUND_REQUEST(size)-node->size;
         if(node->flags&0x2000) {
-            RH_HEAP_DISPATCH(node->field19>>3,1,
+            RH_HEAP_DISPATCH(node->bank_bits>>3,1,
                 ((struct HeapReleaseNode near *)node)->bank_handle);
             node->flags&=~0x2000;
         }
@@ -565,7 +565,7 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
                 goto out;
             }
         } else {
-            node->field8=size;
+            node->request_size=size;
             PM_SET_NODE_LIMIT(node);
         }
     }
@@ -587,14 +587,14 @@ unsigned int far pascal _loadds CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned
     mode^=node->flags;
     node->flags^=mode&0x27b;
     if((mode&0x200) && !(node->flags&0x200) && (node->flags&0x2000)) {
-        RH_HEAP_DISPATCH(node->field19>>3,1,
+        RH_HEAP_DISPATCH(node->bank_bits>>3,1,
             ((struct HeapReleaseNode near *)node)->bank_handle);
         node->flags&=~0x2000;
     }
     /* Keep the handle ring in step: a block no longer reclaimable leaves its
        slot; a reclaimable, unfixed block is pushed in as the newest. */
     if((node->flags&0x1060)==0x1000) RH_CLEAR_TAG_ENTRY(node);
-    if((node->flags&0x60) && !(node->flags&0x1018) && (ACTIVE_HEAP.field5&2))
+    if((node->flags&0x60) && !(node->flags&0x1018) && (ACTIVE_HEAP.bank_flags&2))
         RING_PUSH_NODE(node,1);
 out:
     _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
@@ -605,7 +605,7 @@ out:
 }
 
 /* Apply CHANGE_HEAP_NODE_MODE(mode, mask) to every used node, in every bank
-   that is set up, whose owner tag (field12) is tag, or the default owner
+   that is set up, whose owner tag (owner_tag) is tag, or the default owner
    tag when tag is 0.  Stops at and returns the first error, else 0. */
 unsigned int far pascal _loadds CHANGE_TAG_NODES_MODE(unsigned int mode,unsigned int mask,
     unsigned int tag)
@@ -621,7 +621,7 @@ unsigned int far pascal _loadds CHANGE_TAG_NODES_MODE(unsigned int mode,unsigned
         asm jcxz next;
         asm mov ds,cx;
         for(node=ACTIVE_HEAP.chain_head->next;node!=ACTIVE_HEAP.chain_tail;) {
-            if(!(node->flags&4) && node->field12==tag) {
+            if(!(node->flags&4) && node->owner_tag==tag) {
                 if((result=CHANGE_HEAP_NODE_MODE(mode,mask,
                         ((struct PmOutputNode near *)node)->output,0))!=0)
                     return result;
@@ -659,15 +659,18 @@ HeapNode near * near pascal SPLIT_NODE_TAIL(HeapNode near *node,unsigned long si
     return rest;
 }
 
+/* The unread_* bytes are not touched by this code.  handle (+0Eh), chain
+   (+12h) and next (+1Ch) sit where OVRMGR.ASM's overlay header keeps
+   OVH_HANDLE, OVH_NEXT and OVH_CHAIN. */
 struct RegionHeader {
     unsigned char leading_fields[4];
     unsigned long size;
     unsigned int request;
-    unsigned char field0a[4];
+    unsigned char unread_0a[4];
     unsigned int handle;
-    unsigned char field10[2];
+    unsigned char unread_10[2];
     unsigned int chain;         /* +12h: read only by the asm walk (es:[12h]) */
-    unsigned char field14[8];
+    unsigned char unread_14[8];
     unsigned int next;
 };
 union RegionAddress {
@@ -761,8 +764,8 @@ walked:
             limit+=key;
             if(limit-node->key>0) node=SPLIT_NODE_TAIL(node,limit-node->key);
             rest=RHSLICE(node,RH_ROUND_REQUEST(block.header->request),0);
-            node->field8=block.header->request;
-            heap_bank=ACTIVE_HEAP.field4;
+            node->request_size=block.header->request;
+            heap_bank=ACTIVE_HEAP.bank_number;
             asm push ds;
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
@@ -773,15 +776,15 @@ walked:
                 asm mov al,byte ptr bank;
                 asm mov cl,3;
                 asm shl al,cl;
-                asm or al,byte ptr DGROUP:ACTIVE_HEAP.field4;
-                node->field19=_AL;
+                asm or al,byte ptr DGROUP:ACTIVE_HEAP.bank_number;
+                node->bank_bits=_AL;
                 ((struct HeapReleaseNode near *)node)->bank_handle=node_offset;
             } else {
                 ACTIVE_HEAP.hook_24((HeapNode near *)node_offset);
                 asm pop ds;
-                node->field19=ACTIVE_HEAP.field4;
+                node->bank_bits=ACTIVE_HEAP.bank_number;
             }
-            ACTIVE_HEAP.field52+=node->size;
+            ACTIVE_HEAP.overlay_size+=node->size;
             node->flags&=0xfe7f;
             RH_UPDATE_NODE_ADDRESS(node,4);
             if(node->flags&0x60) {

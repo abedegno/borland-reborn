@@ -11,7 +11,7 @@
    (see HEAPMAIN.C's overview for banks and nodes): RH_COPY_DESCRIPTOR copies
    the part of a node that describes the block rather than its place (flags,
    owner tag, ring slot, output pointer, callback and bank byte) into a node of the other bank.  key, size, the chain links and
-   field8 stay with each bank's own node.  Used by RH_TRY_FLAG20/40
+   request_size stay with each bank's own node.  Used by RH_TRY_FLAG20/40
    (HPEVICT.C), ALLOC_BANK0_NODE and ADOPT_EXTERNAL_REGIONS (RHAPI.C). */
 /* TLINKX image D129..D177: copy a descriptor's ten data bytes (+0Eh..+17h in the
    protected-mode node; +0Ah..+13h in TLINK.EXE's real-mode node) from

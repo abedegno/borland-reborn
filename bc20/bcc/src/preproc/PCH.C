@@ -1179,7 +1179,7 @@ static void near pascal RESET_PCH_STATE(void)
 #include <dos.h>
 /* Static near walker over 8-byte links in the pool segment (CO069). The 8-byte
    switch table after the code is the compiler's; the link keeps the original's. */
-struct Link { unsigned int next,field2,field4,kind; };
+struct Link { unsigned int next,prev,line,kind; };
 #define N(n) ((struct Link far *)MK_FP(PREAMBLE_POOL_SEG,(n)))
 /* Returns the #endif record (kind 6) that closes the conditional whose
    body starts at record input, counting nested #if kinds (3 to 5); the

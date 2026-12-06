@@ -48,7 +48,7 @@
    40h, 200h, 1, 2) and fixes or unfixes it at the low (8) or high (10h) end.
    It uses ALLOC_BANK0_NODE, which allocates in bank 0 and can take over a
    node from another bank, copying its contents in.  Bank 0's record is told
-   from the others by field5 & 4. */
+   from the others by bank_flags & 4. */
 #include <dos.h>
 #include "CPPHEAP.H"
 struct HeapItem;
@@ -78,7 +78,7 @@ extern HeapNode near * near pascal RH_COPY_DESCRIPTOR(unsigned int source_bank,
     unsigned int target_bank,HeapNode near *source,HeapNode near *target);
 
 /* Register info as a far callback (REGISTER_FAR_CALLBACK gives a one-byte
-   index) and store the index in the node's field18; the heap then reports
+   index) and store the index in the node's callback_index; the heap then reports
    moves and evictions of that block through RH_DISPATCH_NODE.  Returns 0,
    or 1002h for a bad handle or when registration fails. */
 /* CPP.EXE edit: huge for BCC's _loadds (Turbo C 2.01), here and in the next three. */
@@ -90,7 +90,7 @@ unsigned int huge pascal SET_NODE_INFO(unsigned int far *handle,void far *info)
     if(bank<5) {    /* CPP.EXE edit: five banks (image 1991: cmp ax,5) */
         HEAP_STATUS=0;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        if((((HeapNode near *)node_offset)->field18=REGISTER_FAR_CALLBACK(info))!=0)
+        if((((HeapNode near *)node_offset)->callback_index=REGISTER_FAR_CALLBACK(info))!=0)
             return 0;
     }
     HEAP_STATUS=0x1002;
@@ -119,7 +119,7 @@ unsigned int huge pascal RH_HANDLE_TRY_FLAG40(unsigned int far *handle)
 }
 
 /* Move a bank-0 block out to another bank (RH_TRY_FLAG20) to free its
-   conventional memory; a block with no bytes (field8 0) counts as done.
+   conventional memory; a block with no bytes (request_size 0) counts as done.
    Returns, and stores in HEAP_STATUS, 0 or 1000h. */
 unsigned int huge pascal RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
 {
@@ -131,7 +131,7 @@ unsigned int huge pascal RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
     if(bank==0 && RH_PREPARE_DESCRIPTORS()==0) {
         asm push ds;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-        if(((HeapNode near *)node_offset)->field8)
+        if(((HeapNode near *)node_offset)->request_size)
             result=RH_TRY_FLAG20((HeapNode near *)node_offset);
         else result=0;
         asm pop ds;
@@ -156,7 +156,7 @@ unsigned int huge pascal GET_HEAP_NODE_FLAGS(unsigned int far *handle)
    the contents are read in through that bank's hook_2a, and the source is
    released in its bank (hook_24).  Returns the node, or 0.
    CPP.EXE edit: BCC's version also retries through the status hook when no
-   space is found, uses the 400h reserve (field5 & 1) and can keep the source
+   space is found, uses the 400h reserve (bank_flags & 1) and can keep the source
    as a valid copy (flag 2000h); CPP.EXE's (image 1AAC..1B6D) does none of
    these and calls RH_UPDATE_NODE_ADDRESS once for both paths. */
 HeapNode near * near pascal ALLOC_BANK0_NODE(unsigned int mode,unsigned int far *output,
@@ -178,13 +178,13 @@ HeapNode near * near pascal ALLOC_BANK0_NODE(unsigned int mode,unsigned int far 
             asm push ds;
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-            if(source->field8>request) source->field8=request;
+            if(source->request_size>request) source->request_size=request;
             RH_COPY_DESCRIPTOR(bank,0,source,node);
             ACTIVE_HEAP.hook_2a(source,key);
             ACTIVE_HEAP.hook_24(source);
             asm pop ds;
             node->flags&=~0x2000;
-            node->field19=0;
+            node->bank_bits=0;
             node->flags&=0xfe7f;
         }
         RH_UPDATE_NODE_ADDRESS(node,1);
@@ -254,16 +254,16 @@ unsigned int huge pascal CHANGE_HEAP_NODE_MODE(unsigned short mode,unsigned shor
        then tell its callback: operation 2 when it came from the discard
        bank 4 (it was discarded and must be rebuilt), 5 when it came from
        another bank. */
-    if(!(ACTIVE_HEAP.field5&4)) {
+    if(!(ACTIVE_HEAP.bank_flags&4)) {
         if(mode&0x1000) {
             delta=size;
             mode&=0xefff;
-        } else delta=node->field8;
+        } else delta=node->request_size;
         if(!(node=ALLOC_BANK0_NODE(mode,handle,delta,bank,node))) {
             result=0x1000;
             goto out;
         }
-        if(node->field18) {
+        if(node->callback_index) {
             /* CPP.EXE edit: the discard bank is 4 (image 1C9E: cmp [bp-4],4) */
             if(bank==4) RH_DISPATCH_NODE(node,2,handle,*handle);
             else RH_DISPATCH_NODE(node,5,handle,*handle);
@@ -285,7 +285,7 @@ unsigned int huge pascal CHANGE_HEAP_NODE_MODE(unsigned short mode,unsigned shor
                 result=0x1000;
                 goto out;
             }
-        } else node->field8=size;
+        } else node->request_size=size;
     }
     /* Now mode becomes the set of changing bits and the flags take their
        new values of 1, 2, 20h, 40h and 200h. */
@@ -309,7 +309,7 @@ unsigned int huge pascal CHANGE_HEAP_NODE_MODE(unsigned short mode,unsigned shor
             if(node->key>ACTIVE_HEAP.head->key) {
                 other=node;
                 node->flags|=0x8000;
-                if(!(node=ALLOC_BANK0_NODE(node->flags|8,handle,node->field8,bank,node))) {
+                if(!(node=ALLOC_BANK0_NODE(node->flags|8,handle,node->request_size,bank,node))) {
                     other->flags&=0x7fff;
                     if(!RH_TRY_FLAG20(other)) {
                         result=CHANGE_HEAP_NODE_MODE(8,8,handle,0);
@@ -343,7 +343,7 @@ unsigned int huge pascal CHANGE_HEAP_NODE_MODE(unsigned short mode,unsigned shor
             if(node->key+node->size<ACTIVE_HEAP.end->key) {
                 other=node;
                 node->flags|=0x8000;
-                if(!(node=ALLOC_BANK0_NODE(node->flags|0x10,handle,node->field8,bank,node))) {
+                if(!(node=ALLOC_BANK0_NODE(node->flags|0x10,handle,node->request_size,bank,node))) {
                     other->flags&=0x7fff;
                     if(!RH_TRY_FLAG20(other)) {
                         result=CHANGE_HEAP_NODE_MODE(0x10,0x10,handle,0);

@@ -19,7 +19,7 @@
    TLINKX.OVY (TL_HPNEWPG, 99h bytes at file D153h, image CF0Fh): BCCX.OVY's
    protected-mode source less the low-fixed allocation: TLINKX has no
    ALLOC_FIXED_LOW (TLINK.EXE's HPFIXLO), so the page is an ordinary
-   HEAP_ALLOC_NODE block, and BCCX's field5 bit 8 set/clear around the
+   HEAP_ALLOC_NODE block, and BCCX's bank_flags bit 8 set/clear around the
    allocation is gone.  The rest is BCCX's:
 
    Protected-mode differences (PM_HPNEWPG, as against TLINK.EXE / BCC.EXE):
@@ -63,7 +63,7 @@ unsigned int near pascal RH_NEWPAGE(void)
     if(node) {
         page.words.segment=PM_ALLOC_SELECTOR(node);
         node->flags|=0x8000;
-        node->field12=0;
+        node->owner_tag=0;
         page.words.offset=0;
         page.page->self_segment=page.words.segment;
         ((struct HeapOutputPmView near *)node)->output=&page.page->self_segment;

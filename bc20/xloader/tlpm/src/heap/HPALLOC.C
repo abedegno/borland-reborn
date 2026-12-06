@@ -8,12 +8,12 @@
    (see HEAPMAIN.C's overview for banks and nodes).  It is every bank's
    hook_22, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
    POOL_INIT, ALLOC_BANK0_NODE and RESIZE_NODE.  Steps: round the request to
-   units; make sure there is enough free space (bank 0, field5 & 4: reclaim
+   units; make sure there is enough free space (bank 0, bank_flags & 4: reclaim
    other blocks with RECLAIM_FOR_SPACE; other banks just fail); try the
    free cursor (the largest free node seen), then first fit on the free list
    (remembering the largest node passed as the new cursor), then the bank's
    hook at +2Ah, which compacts free space; cut the node found (RHSLICE),
-   record the byte size in field8 and move the roving cursor past it
+   record the byte size in request_size and move the roving cursor past it
    (RHSETCUR).
    TLINKX.OVY build: TLINK.EXE's logic (free_size tested directly, no swap
    file growth) with BCCX.OVY's protected-mode types: the sizes are 32-bit
@@ -46,7 +46,7 @@ HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)
 {
     HeapNode near *node=0;
     unsigned long needed=RH_ROUND_REQUEST(request);
-    if(ACTIVE_HEAP.field5&4) {
+    if(ACTIVE_HEAP.bank_flags&4) {
         if(ACTIVE_HEAP.free_size<needed &&
            RECLAIM_FOR_SPACE(needed,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
                   ACTIVE_HEAP.end))
@@ -73,7 +73,7 @@ HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)
     }
     return 0;
 allocated:
-    node->field8=request;
+    node->request_size=request;
     RHSETCUR(node);
     return node;
 }

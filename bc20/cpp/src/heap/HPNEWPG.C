@@ -45,7 +45,7 @@ unsigned int near pascal RH_NEWPAGE(void)
     if(node) {
         node->flags|=0x8008;
         page.words.segment=node->key;
-        node->field12=0;
+        node->owner_tag=0;
         page.words.offset=0;
         page.page->self_segment=page.words.segment;
         ((struct HeapOutputNodeView near *)node)->output=&page.page->self_segment;

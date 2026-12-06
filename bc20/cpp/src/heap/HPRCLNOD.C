@@ -19,7 +19,7 @@ extern unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node);
 extern unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node);
 unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node)   /* Tries to give up a node to make room, moving it to another bank (flag 20h) or discarding it (flag 40h), and returns 0 on success, else 1002h. */
 {
-    /* CPP.EXE edit: no test of the overlay-code reserve (ACTIVE_HEAP.field5
+    /* CPP.EXE edit: no test of the overlay-code reserve (ACTIVE_HEAP.bank_flags
        and flag 400h); CPP.EXE's code starts with the flag 20h test. */
     if((node->flags&0x20) && !RH_TRY_FLAG20(node))
         return 0;

@@ -24,7 +24,7 @@ extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 /* CPP.EXE edit: CPP's function (image 0xBAB) has none of BCC's tracked-node
-   accounting (field5&4), bank-copy release (flag 2000h) or tag-ring clear
+   accounting (bank_flags&4), bank-copy release (flag 2000h) or tag-ring clear
    (flag 1000h); it starts with the flag 18h test.  CPP's ACTIVE_HEAP has no
    such fields (CPPHEAP.H).  node is a register variable (SI) and result
    stays on the stack: Turbo C 2.01 would put result in DI by itself;

@@ -4,7 +4,7 @@
    half of HPOWNTAG.C in the bcc20 reconstruction).  Owner tags group heap blocks so
    that a part of the program can free all its blocks at once: every node records the
    tag that was HEAP_DEFAULT_OWNER_TAG when it was allocated (RHSLICE puts it in
-   field12), FREE_TAG_NODES (HPFREETG.C) frees every block with a tag.
+   owner_tag), FREE_TAG_NODES (HPFREETG.C) frees every block with a tag.
    SET_DEFAULT_OWNER_TAG and GET_DEFAULT_OWNER_TAG store and return the default;
    ALLOCATE_OWNER_TAG hands out a tag: OWNER_TAG_BITMAP holds 256 bits, one per tag,
    set while the tag is in use; the first clear bit is set and its tag number returned

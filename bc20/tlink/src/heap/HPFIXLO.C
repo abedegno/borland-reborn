@@ -40,7 +40,7 @@ HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request)
         RHSLICE(node,needed,0);
         ACTIVE_HEAP.head=node->next;
 allocated:
-        node->field8=request;
+        node->request_size=request;
         RHSETCUR(node);
     }
     return node;

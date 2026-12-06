@@ -22,7 +22,7 @@
    In CPP.EXE its only caller, HEAP_ALLOC_HANDLE, is itself never called. */
 #include "CPPHEAP.H"
 struct HeapPage {
-    unsigned int next_segment,field2,count,free_offset;
+    unsigned int next_segment,self_segment,count,free_offset;
 };
 struct HeapItem {
     unsigned int next_offset;

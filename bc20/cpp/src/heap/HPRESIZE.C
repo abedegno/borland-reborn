@@ -169,7 +169,7 @@ grow:
     node->size=rounded;
     }
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
     return node;
 }

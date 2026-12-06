@@ -10,7 +10,7 @@
    contents are written into another bank (EMS or extended memory
    file) and its descriptor goes with it, flagged 80h.  A node flagged 40h
    is discarded: only its descriptor is kept, in bank 4, flagged 100h, and
-   its callback (field18, through RH_DISPATCH_NODE) is told so it can rebuild
+   its callback (callback_index, through RH_DISPATCH_NODE) is told so it can rebuild
    the contents later.  Either way the bank-0 space becomes free and the
    owner's handle is switched to the descriptor-index form; a later
    CHANGE_HEAP_NODE_MODE on the block brings it back into bank 0.
@@ -42,7 +42,7 @@ extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 void near pascal RH_CLEAR_TAG_ENTRY(HeapNode near *node);
 
 /* Move a bank-0 node out to another bank: banks 3 down to (flags & 3) + 1
-   are tried: allocate a copy of field8 bytes there (operation 0), tell the
+   are tried: allocate a copy of request_size bytes there (operation 0), tell the
    callback (operation 4), write the contents in (operation 2).  Then the
    bank-0 node is freed and the copy takes over the descriptor data and the
    handle (index form).  Returns 0, or 1000h when no bank had room.  DS is
@@ -54,8 +54,8 @@ unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node)
     HeapNode near *copy;
     low=(node->flags&3)+1;
     for(bank=3;bank>=low;bank--) {
-        if((copy=(HeapNode near *)RH_HEAP_DISPATCH(bank,0,node->field8))!=0) {
-            if(node->field18) {
+        if((copy=(HeapNode near *)RH_HEAP_DISPATCH(bank,0,node->request_size))!=0) {
+            if(node->callback_index) {
                 RH_DISPATCH_NODE(node,4,NODE_METADATA(node),node->flags&0x400);
                 asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
                 _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
@@ -75,7 +75,7 @@ unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node)
     asm mov bx,bank;
     asm shl bx,1;
     asm mov ds,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS[bx];
-    copy->field19=ACTIVE_HEAP.field4;
+    copy->bank_bits=ACTIVE_HEAP.bank_number;
     copy->flags|=0x80;
     RH_UPDATE_NODE_ADDRESS(copy,2);
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
@@ -95,16 +95,16 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
     HeapNode near *copy;
     unsigned int result;
     result=0;
-    if(node->field18) result=RH_DISPATCH_NODE(node,1,NODE_METADATA(node),0);
+    if(node->callback_index) result=RH_DISPATCH_NODE(node,1,NODE_METADATA(node),0);
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     if(result==0) {
-        if((copy=(HeapNode near *)RH_HEAP_DISPATCH(4,0,node->field8))!=0) {
+        if((copy=(HeapNode near *)RH_HEAP_DISPATCH(4,0,node->request_size))!=0) {
             RH_COPY_DESCRIPTOR(0,4,node,copy);
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[4];
             copy->flags|=0x100;
-            copy->field19=ACTIVE_HEAP.field4;
+            copy->bank_bits=ACTIVE_HEAP.bank_number;
             RH_UPDATE_NODE_ADDRESS(copy,2);
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[0];

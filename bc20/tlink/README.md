@@ -64,7 +64,7 @@ In the order they are linked, which is their order in the image:
   banks instead of six (no swap file), 20-byte descriptors from offset 140h instead of 22
   bytes from 1E0h, banks 40h bytes (4 paragraphs) apart instead of 50h, the discard bank
   is 4 not 5, no handle ring or tagging, no overlay calls, no out-of-memory retries, a
-  shorter control block (no `field52`, `field54`, `tagged_size`), and an out-of-memory hook
+  shorter control block (no `overlay_size`, `overlay_reserve`, `tagged_size`), and an out-of-memory hook
   that takes no arguments. Some files hold several functions, as the relocation order
   shows: HPSHRINK.C (three functions), HPTAGS.C and HPHSIZE.C (as bc20/cpp found for CPP.EXE).
   Files whose fixups come in ascending order went through TASM (`-B -TjNOSMART`); smart

@@ -5,7 +5,7 @@
 /* Overview: frees, in one call, every heap block that belongs to an owner
    tag (see HPOWNTAG.C for tags); FREE_OWNER_TAG calls it before it clears
    the tag.  It walks the node chain of each bank that is set up and releases
-   each used node whose field12 is the tag through the bank's release hook
+   each used node whose owner_tag is the tag through the bank's release hook
    (hook_24), after freeing its handle item (flag 4000h) or clearing its
    handle word, so the owner sees a zero handle.  A release returns the
    node's descriptor (RRETNDES clears its previous link but keeps next), so
@@ -46,7 +46,7 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
         asm mov ds,cx;
         for(node=ACTIVE_HEAP.chain_head->next;node!=ACTIVE_HEAP.chain_tail;
                 node=node->next) {
-            if(!(node->flags&4) && node->field12==tag) {
+            if(!(node->flags&4) && node->owner_tag==tag) {
                 if(node->flags&0x4000)
                     HEAP_FREE_ITEM((struct HeapItem far *)((struct HeapOutputNodeView near *)node)->output);
                 else *((struct HeapOutputNodeView near *)node)->output=0;

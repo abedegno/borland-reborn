@@ -50,7 +50,7 @@ extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 /* Cut node to size units.  Returns the new free node holding the rest, or
    node itself when nothing is left over (the fixed allocators compare the
    two).  The used node gets flags 0, the default owner tag, this bank in
-   field19 and no callback. */
+   bank_bits and no callback. */
 HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned long size,
     unsigned char mode)
 {
@@ -76,9 +76,9 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned long size,
     /* owner tag lives in the program segment: asm read, as the PM code did */
     asm mov es,word ptr ACTIVE_HEAP.program_segment;
     asm mov al,byte ptr es:HEAP_DEFAULT_OWNER_TAG;
-    node->field12=_AL;
-    node->field19=ACTIVE_HEAP.field4;
-    node->field18=0;
+    node->owner_tag=_AL;
+    node->bank_bits=ACTIVE_HEAP.bank_number;
+    node->callback_index=0;
     return rest;
 }
 

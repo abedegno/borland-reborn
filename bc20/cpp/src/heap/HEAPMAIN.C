@@ -44,10 +44,10 @@
      sees the same table n*40h bytes lower (ACTIVE_HEAP.bank_adjustment).
      key is where the block starts (a paragraph in bank 0, a unit number in the
      other banks), size its length in units, previous/next link the bank's
-     nodes in address order between chain_head and chain_tail, field8 is the
-     size asked for in bytes, field12 the owner tag, field13 (BCC.EXE: the
-     handle-ring slot; CPP.EXE has no ring), field18 a registered callback
-     index, field19 the bank.  Free nodes
+     nodes in address order between chain_head and chain_tail, request_size is the
+     size asked for in bytes, owner_tag the owner tag, ring_slot (BCC.EXE: the
+     handle-ring slot; CPP.EXE has no ring), callback_index a registered callback
+     index, bank_bits the bank.  Free nodes
      (flag 4) are also on the free list (previous_free/next_free); in a used
      node those two words are instead the far "output" pointer at +0Eh.
    - Handles.  The owner of a block keeps one word, the handle, which the
@@ -104,7 +104,7 @@ struct HeapDescriptor {     /* as in HPDESC.C: descriptor-bank entry */
 extern unsigned int near pascal RH_DISPATCH_NODE(HeapNode near *node,
     unsigned int operation,void far *metadata,unsigned int option);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
@@ -135,7 +135,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
 
 
 /* Block moves installed as the heap's move hooks (INIT_MAIN_HEAP): copy the
-   node's field8 bytes, rounded up to words, from its segment (key) to
+   node's request_size bytes, rounded up to words, from its segment (key) to
    target.  On a 386 INIT_MAIN_HEAP patches the jmp at move_up_386 (and
    move_down_386, copy_386) to two nops, so the copy runs in dwords.
    RH_MOVE_BLOCK_UP copies upwards and RH_MOVE_BLOCK_DOWN backwards (for an
@@ -144,7 +144,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
    program DS is rebuilt from the new segment and DS is left there; the
    paragraph below the block gets the node offset at +0Eh, the node's
    output gets the new segment (BCC.EXE: unless it is flagged 800h), and the new key
-   is reported through RH_DISPATCH_NODE (operation 3) when field18 is set.
+   is reported through RH_DISPATCH_NODE (operation 3) when callback_index is set.
    RH_COPY_BLOCK copies only (to target) and reports.
    RH_MOVE_BLOCK_UP is bank 0's hook_28 and move_node_2c. */
 void near pascal RH_MOVE_BLOCK_UP(HeapNode near *node,unsigned int target)
@@ -200,7 +200,7 @@ up_ds:
     /* CPP.EXE edit: no test of flag 800h; the output is always rewritten (0054:1DCE). */
     *((struct HeapOutputNodeView near *)node)->output=target;
     node->key=target;
-    if(node->field18)
+    if(node->callback_index)
         RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,node->key);
 }
 
@@ -271,7 +271,7 @@ down_ds:
     /* CPP.EXE edit: no test of flag 800h, as in RH_MOVE_BLOCK_UP. */
     *((struct HeapOutputNodeView near *)node)->output=target;
     node->key=target;
-    if(node->field18)
+    if(node->callback_index)
         RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,node->key);
 }
 
@@ -303,7 +303,7 @@ copy_words:
     asm pop di;
     asm pop si;
     asm pop ds;
-    if(node->field18)
+    if(node->callback_index)
         RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,target);
 }
 
@@ -352,7 +352,7 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
        block, locked (8000h), whose handle word is HEAP_DESCRIPTOR_SEGMENTS[0]
        itself, so moving the block updates the bank table. */
     INIT_BANK(start_seg,end_seg-start_seg,0,0x11,0x10);    /* CPP.EXE edit: 11h (BCC 13h) */
-    ACTIVE_HEAP.field5|=6;     /* CPP.EXE edit: or byte ptr ds:[5],6 (0054:1F86) */
+    ACTIVE_HEAP.bank_flags|=6;     /* CPP.EXE edit: or byte ptr ds:[5],6 (0054:1F86) */
     ACTIVE_HEAP.descriptor_block=(HeapNode near *)(entry=(HeapDescriptor near *)
         HEAP_ALLOC_NODE((unsigned int)end));
     /* The block's output points at the bank table in the program's DS. */
@@ -388,12 +388,12 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size);
 
 
 /* BCC: page a node in from or out to the swap file (SWAP_READ_NODE,
-   SWAP_WRITE_NODE): seek to the node's key times the unit (field8), then
-   read or write the node's field8
+   SWAP_WRITE_NODE): seek to the node's key times the unit (unit_size), then
+   read or write the node's request_size
    bytes at segment target, in two pieces when they exceed FFF0h.  An I/O
    error is reported through the status hook (1, E000h/E001h). */
 #define SWAP_TRANSFER(io,code) \
-    RH_DOS_SEEK(ACTIVE_HEAP.page_segment,(unsigned long)node->key*ACTIVE_HEAP.field8,0); \
+    RH_DOS_SEEK(ACTIVE_HEAP.page_segment,(unsigned long)node->key*ACTIVE_HEAP.unit_size,0); \
     asm mov ax,target; \
     asm push word ptr DGROUP:ACTIVE_HEAP.page_segment; \
     asm push ax; \
@@ -441,7 +441,7 @@ done: ;
    describe it in 512-byte units, and install the swap hooks.  Does nothing
    below 128K (20000h). */
 /* BCC's swap bank keeps its file's name where its other banks keep
-   field52/54.  Unused in CPP.EXE. */
+   overlay_size/overlay_reserve.  Unused in CPP.EXE. */
 struct SwapControl {
     unsigned char preceding_fields[0x34];
     unsigned long path;

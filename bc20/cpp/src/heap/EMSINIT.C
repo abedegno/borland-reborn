@@ -29,7 +29,7 @@ extern unsigned int far pascal DETECT_EMS(void);
 extern unsigned int far pascal ALLOCATE_EMS_PAGES(unsigned int handle,unsigned int first,
     unsigned int pages);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern void near pascal EMS_READ_NODE(HeapNode near *node,unsigned int target);
 extern void near pascal EMS_WRITE_NODE(HeapNode near *node,unsigned int source);
 extern void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned int key);
@@ -37,7 +37,7 @@ extern HeapNode near * near pascal EMS_FIND_FREE_NODE(unsigned int size);
 /* EMS bank fields (INIT_EMS_BANK). */
 struct EmsControl {
     unsigned char preceding_fields[0x30];
-    unsigned int field30;       /* +30h: set to FFFFh, no reader seen */
+    unsigned int unused_page_segment; /* +30h: page_segment's word; set to FFFFh, no reader seen */
     unsigned int handle;        /* +32h: EMS handle */
     unsigned int frame;         /* +34h: page frame segment */
     unsigned int frame_size;    /* +36h: 400h paragraphs (16K): physical page 1 of the frame */
@@ -106,7 +106,7 @@ unit_test:
     ((struct EmsControl near *)&ACTIVE_HEAP)->handle=OVR_EMS_HANDLE;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame=OVR_EMS_FRAME_SEG;
     ((struct EmsControl near *)&ACTIVE_HEAP)->start=start;
-    ((struct EmsControl near *)&ACTIVE_HEAP)->field30=0xffff;
+    ((struct EmsControl near *)&ACTIVE_HEAP)->unused_page_segment=0xffff;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame_size=0x400;
     ACTIVE_HEAP.hook_28=EMS_WRITE_NODE;
     ACTIVE_HEAP.hook_2a=EMS_READ_NODE;

@@ -20,7 +20,7 @@
      2 and 3: the (node, 32-bit key) hooks +2Ch and +2Eh) with that bank in
      DS, and returns the hook's result for 0 and 1, else 0.  A bank whose
      segment is 0 returns 0 without calling anything.  DS is put back to the
-     caller's bank (ACTIVE_HEAP.field4 at entry) or left at DGROUP.  Cases 2
+     caller's bank (ACTIVE_HEAP.bank_number at entry) or left at DGROUP.  Cases 2
      and 3 set result=0 themselves; BCC tail-merges those stores.
      TLINKX's dispatcher is TLINK.EXE's C (all four hooks called from C) with
      BCCX's 32-bit key: it has none of BCCX's HEAP_SAVED_TOP_KEY save/restore
@@ -49,7 +49,7 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
     /* Remember the caller's bank (FFh: the caller was in DGROUP). */
     caller=0xFF;
     if((_AX=_DS)!=FP_SEG(&SWAP_GROW_FILE_ALLOWED)) {
-        caller=ACTIVE_HEAP.field4;
+        caller=ACTIVE_HEAP.bank_number;
         _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
     }
     if(HEAP_DESCRIPTOR_SEGMENTS[bank]) {
@@ -134,7 +134,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     _ES=*(unsigned int far *)MK_FP(_ES,0x3d0);
     _BX=selector;
     _BX&=0xFFF8;
-    _AL=ACTIVE_HEAP.field4;
+    _AL=ACTIVE_HEAP.bank_number;
     _AH^=_AH;
     _AX|=0x8000;
     *(unsigned int far *)MK_FP(_ES,_BX)=_AX;

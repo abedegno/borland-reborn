@@ -35,7 +35,7 @@ static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
     *(unsigned int _es *)(unsigned int)&PM_SAVED_TOP_KEY[0]=((unsigned int near *)ACTIVE_HEAP.chain_tail)[0];
     *(unsigned int _es *)(unsigned int)&PM_SAVED_TOP_KEY[1]=((unsigned int near *)ACTIVE_HEAP.chain_tail)[1];
     if(ACTIVE_HEAP.end==ACTIVE_HEAP.chain_tail) {
-        ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|8;
+        ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|8;
         if(RH_BANK_FREE_SPACE()<amount &&
            RECLAIM_FOR_SPACE(amount,ACTIVE_HEAP.current,ACTIVE_HEAP.head,ACTIVE_HEAP.end))
             amount=RH_BANK_FREE_SPACE();
@@ -50,7 +50,7 @@ static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
             ACTIVE_HEAP.leading_fields[1]=ACTIVE_HEAP.chain_tail->key-
                 ACTIVE_HEAP.leading_fields[0];
         }
-        ACTIVE_HEAP.field5=ACTIVE_HEAP.field5&0xF7;
+        ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&0xF7;
     }
     _ES=ACTIVE_HEAP.program_segment;
     *(unsigned int _es *)(unsigned int)&PM_HEAP_SELECTOR_A=saved;

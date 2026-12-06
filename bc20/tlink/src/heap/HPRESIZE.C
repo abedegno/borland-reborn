@@ -130,7 +130,7 @@ found:
     /* The next three statements repeat the start of done: BCC tail-merges
        them into the original's jmp 17DB and keeps the dead jmp after it. */
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
     goto done;
     } else {
@@ -169,7 +169,7 @@ grow:
     node->size=rounded;
     }
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
-    node->field8=size;
+    node->request_size=size;
     RHSETCUR(node);
 done:
     return node;

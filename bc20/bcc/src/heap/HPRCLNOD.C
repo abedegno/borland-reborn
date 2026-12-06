@@ -8,16 +8,16 @@
    another bank (RH_TRY_FLAG20); failing that, a node flagged 40h is
    discarded (RH_TRY_FLAG40); see HPEVICT.C.  Nodes flagged 400h (probably
    overlay code) are spared while such nodes use less than their reserve
-   field54 (field5 & 40h, set by RH_AVAILABLE_SPACE) unless the allocation
-   may use the reserve (field5 & 1).  Returns 0 when the node was given up,
+   overlay_reserve (bank_flags & 40h, set by RH_AVAILABLE_SPACE) unless the allocation
+   may use the reserve (bank_flags & 1).  Returns 0 when the node was given up,
    else 1002h. */
 #include "RHHEAP.H"
 extern unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node);
 extern unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node);
 unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node)   /* Tries to give up node by moving it to another bank or discarding it; returns 0 on success, else 1002h. */
 {
-    if((ACTIVE_HEAP.field5&0x40) && (node->flags&0x400)
-       && !(ACTIVE_HEAP.field5&1))
+    if((ACTIVE_HEAP.bank_flags&0x40) && (node->flags&0x400)
+       && !(ACTIVE_HEAP.bank_flags&1))
         return 0x1002;
     if((node->flags&0x20) && !RH_TRY_FLAG20(node))
         return 0;

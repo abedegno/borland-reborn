@@ -26,7 +26,7 @@ extern unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count);
 extern unsigned long far pascal DETECT_EXTENDED_MEMORY(void);
 extern unsigned int far pascal CLAIM_EXTENDED_MEMORY(unsigned long base,unsigned long size);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern void near pascal EXT_READ_NODE(HeapNode near *node,unsigned int target);
 extern void near pascal EXT_WRITE_NODE(HeapNode near *node,unsigned int source);
 extern void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key);

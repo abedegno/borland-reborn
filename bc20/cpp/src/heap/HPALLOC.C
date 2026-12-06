@@ -14,12 +14,12 @@
    hook_22 (set by INIT_BANK), and is called directly for bank 0 by
    HEAP_ALLOC_HANDLE, POOL_INIT, ALLOC_BANK0_NODE, RESIZE_NODE and
    INIT_MAIN_HEAP.  Steps: round the request to units; make sure there is
-   enough free space (bank 0, field5 & 4: reclaim other blocks with
+   enough free space (bank 0, bank_flags & 4: reclaim other blocks with
    RECLAIM_FOR_SPACE; other banks just fail; BCC.EXE also grows a swap bank's
    file here, and CPP.EXE has no swap bank); try the free cursor (the largest
    free node seen), then first fit on the free list (remembering the largest
    node passed as the new cursor), then the bank's hook_26, which compacts
-   free space; cut the node found (RHSLICE), record the byte size in field8
+   free space; cut the node found (RHSLICE), record the byte size in request_size
    and move the roving cursor past it (RHSETCUR).  The C body runs with DS
    set to the active bank's descriptor segment; links are near. */
 #include "CPPHEAP.H"
@@ -43,7 +43,7 @@ HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)   /* Allocates
     volatile unsigned int needed=RH_ROUND_REQUEST(request);
     /* CPP.EXE edit: ACTIVE_HEAP.free_size where BCC calls RH_AVAILABLE_SPACE,
        and no swap-file growth: a heap without room fails at once. */
-    if(ACTIVE_HEAP.field5&4) {
+    if(ACTIVE_HEAP.bank_flags&4) {
         if(ACTIVE_HEAP.free_size<needed &&
            RECLAIM_FOR_SPACE(needed,ACTIVE_HEAP.current,ACTIVE_HEAP.head,
                   ACTIVE_HEAP.end))
@@ -71,7 +71,7 @@ HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)   /* Allocates
 failed:
     return 0;
 allocated:
-    node->field8=request;
+    node->request_size=request;
     RHSETCUR(node);
     return node;
 }

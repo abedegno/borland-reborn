@@ -10,7 +10,7 @@
    contents are written into another bank (EMS, extended memory or a swap
    file) and its descriptor goes with it, flagged 80h.  A node flagged 40h
    is discarded: only its descriptor is kept, in bank 5, flagged 100h, and
-   its callback (field18, through RH_DISPATCH_NODE) is told so it can rebuild
+   its callback (callback_index, through RH_DISPATCH_NODE) is told so it can rebuild
    the contents later.  Either way the bank-0 space becomes free and the
    owner's handle is switched to the descriptor-index form; a later
    CHANGE_HEAP_NODE_MODE on the block brings it back into bank 0.
@@ -59,7 +59,7 @@ void near pascal RH_CLEAR_TAG_ENTRY(HeapNode near *node);
 /* Move a bank-0 node out to another bank.  When the node already has a
    valid copy there (flag 2000h) that copy is reused and only the callback
    is told (operation 4).  Otherwise banks 4 down to (flags & 3) + 1 are
-   tried: allocate a copy of field8 bytes there (operation 0), tell the
+   tried: allocate a copy of request_size bytes there (operation 0), tell the
    callback, write the contents in (operation 2).  Then the bank-0 node is
    freed and the copy takes over the descriptor data and the handle (index
    form).  Returns 0, or 1000h when no bank had room.  DS is bank 0 on
@@ -71,16 +71,16 @@ unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node)
     HeapNode near *copy;
     if(node->flags&0x2000) {
         low=0;
-        bank=node->field19>>3;
+        bank=node->bank_bits>>3;
         copy=(HeapNode near *)((struct HeapReleaseNode near *)node)->bank_handle;
         RH_DISPATCH_NODE(node,4,NODE_METADATA(node),node->flags&0x400);
     } else {
-        /* protected mode: a bank with flag 8 (field5) first tries bank 0, or bank 1
-           when this is bank 1... (bank 1 when field4 is not 1), see below */
-        if(ACTIVE_HEAP.field5&8) {
-            if(ACTIVE_HEAP.field4==1) bank=0;
+        /* protected mode: a bank with flag 8 (bank_flags) first tries bank 0, or bank 1
+           when this is bank 1... (bank 1 when bank_number is not 1), see below */
+        if(ACTIVE_HEAP.bank_flags&8) {
+            if(ACTIVE_HEAP.bank_number==1) bank=0;
             else bank=1;
-            if((copy=(HeapNode near *)RH_HEAP_DISPATCH(bank,0,node->field8))!=0) {
+            if((copy=(HeapNode near *)RH_HEAP_DISPATCH(bank,0,node->request_size))!=0) {
                 RH_HEAP_DISPATCH(bank,2,copy,node->key);
                 goto moved;
             }
@@ -88,8 +88,8 @@ unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node)
         if(!(node->flags&0x20)) goto fail;
         low=(node->flags&3)+2;
         for(bank=4;bank>=low;bank--) {
-            if((copy=(HeapNode near *)RH_HEAP_DISPATCH(bank,0,node->field8))!=0) {
-                if(node->field18) {
+            if((copy=(HeapNode near *)RH_HEAP_DISPATCH(bank,0,node->request_size))!=0) {
+                if(node->callback_index) {
                     RH_UPDATE_NODE_ADDRESS(node,4);
                     RH_DISPATCH_NODE(node,4,NODE_METADATA(node),node->flags&0x400);
                     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
@@ -107,7 +107,7 @@ moved:
         asm dec word ptr es:TRACKED_NODES;
         TRACKED_SIZE-=node->size;
     }
-    if(ACTIVE_HEAP.field5&2) {
+    if(ACTIVE_HEAP.bank_flags&2) {
         asm mov dx,word ptr ACTIVE_HEAP.tracked_size+2;
         asm mov ax,word ptr ACTIVE_HEAP.tracked_size;
         asm shr dx,1;
@@ -125,23 +125,23 @@ moved:
     }
 
     if(node->flags&0x1000) RH_CLEAR_TAG_ENTRY(node);
-    RH_COPY_DESCRIPTOR(ACTIVE_HEAP.field4,bank,node,copy);
-    if(node->flags&0x400) ACTIVE_HEAP.field52-=node->size;
+    RH_COPY_DESCRIPTOR(ACTIVE_HEAP.bank_number,bank,node,copy);
+    if(node->flags&0x400) ACTIVE_HEAP.overlay_size-=node->size;
     ADD_FREE_NODE(node);
     RH_COALESCE_FREE(node);
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     asm mov bx,bank;
     asm shl bx,1;
     asm mov ds,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS[bx];
-    copy->field19=ACTIVE_HEAP.field4;
-    if(!(ACTIVE_HEAP.field5&4)) {
+    copy->bank_bits=ACTIVE_HEAP.bank_number;
+    if(!(ACTIVE_HEAP.bank_flags&4)) {
         copy->flags&=~0x2000;
         copy->flags|=0x80;
         RH_UPDATE_NODE_ADDRESS(copy,2);
     } else {
         /* protected mode: a bank flagged 4 keeps the copy in the tracked totals */
         RH_UPDATE_NODE_ADDRESS(copy,4);
-        if(copy->flags&0x400) ACTIVE_HEAP.field52+=copy->size;
+        if(copy->flags&0x400) ACTIVE_HEAP.overlay_size+=copy->size;
         if(copy->flags&0x60) {
             _ES=ACTIVE_HEAP.program_segment;
             asm inc word ptr es:TRACKED_NODES;
@@ -157,7 +157,7 @@ fail:
 
 /* Discard a bank-0 node.  Any copy in another bank is released and the
    callback is asked first (operation 1).  If it returns 0, the descriptor is
-   moved to a new bank-5 node (flag 100h; for a 400h node field8 becomes the
+   moved to a new bank-5 node (flag 100h; for a 400h node request_size becomes the
    overlay image size, OVR_IMAGE_SIZE) and the bank-0 space freed; 1000h is
    returned when bank 5 has no descriptor.  If the callback returns nonzero,
    the block is dropped for good: its handle is freed or cleared and the
@@ -169,11 +169,11 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
     result=0;
     RH_UPDATE_NODE_ADDRESS(node,4);
     if(node->flags&0x2000) {
-        RH_HEAP_DISPATCH(node->field19>>3,1,
+        RH_HEAP_DISPATCH(node->bank_bits>>3,1,
             ((struct HeapReleaseNode near *)node)->bank_handle);
         node->flags&=~0x2000;
     }
-    if(ACTIVE_HEAP.field5&2) {
+    if(ACTIVE_HEAP.bank_flags&2) {
         asm mov dx,word ptr ACTIVE_HEAP.tracked_size+2;
         asm mov ax,word ptr ACTIVE_HEAP.tracked_size;
         asm shr dx,1;
@@ -190,19 +190,19 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
     quarter_ok2: ;
     }
 
-    if(node->field18) result=RH_DISPATCH_NODE(node,1,NODE_METADATA(node),0);
+    if(node->callback_index) result=RH_DISPATCH_NODE(node,1,NODE_METADATA(node),0);
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_ACTIVE_SEGMENT;
     if(result==0) {
-        if((copy=(HeapNode near *)RH_HEAP_DISPATCH(5,0,node->field8))!=0) {
+        if((copy=(HeapNode near *)RH_HEAP_DISPATCH(5,0,node->request_size))!=0) {
             if(node->flags&0x1000) RH_CLEAR_TAG_ENTRY(node);
-            RH_COPY_DESCRIPTOR(ACTIVE_HEAP.field4,5,node,copy);
-            if(node->flags&0x400) ACTIVE_HEAP.field52-=node->size;
+            RH_COPY_DESCRIPTOR(ACTIVE_HEAP.bank_number,5,node,copy);
+            if(node->flags&0x400) ACTIVE_HEAP.overlay_size-=node->size;
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[5];
             copy->flags|=0x100;
-            copy->field19=ACTIVE_HEAP.field4;
-            if(copy->flags&0x400) copy->field8=OVR_IMAGE_SIZE(NODE_METADATA(copy));
+            copy->bank_bits=ACTIVE_HEAP.bank_number;
+            if(copy->flags&0x400) copy->request_size=OVR_IMAGE_SIZE(NODE_METADATA(copy));
             RH_UPDATE_NODE_ADDRESS(copy,2);
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_ACTIVE_SEGMENT;
@@ -225,7 +225,7 @@ unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node)
     return 0;
 }
 
-/* Take a node out of the handle ring: clear its slot (field13) in
+/* Take a node out of the handle ring: clear its slot (ring_slot) in
    HANDLE_RING_NODES, take it out of tagged_size when tagged, and clear
    flags 800h and 1000h.  The ring lives in the program's DS, reached
    through ES = ACTIVE_HEAP.program_segment. */

@@ -3,7 +3,7 @@
 /* Protected-mode build (TLINKX.OVY): TLINK's descriptor logic with BCCX's
    protected-mode idioms.  Nodes and descriptors are 18h bytes (24-byte stride,
    free link at +14h).  Unlike BCCX's, RH_GROW_DESCRIPTORS runs in the DS it
-   is given (no HEAP_ACTIVE_SEGMENT switch, no field5 busy flag), and
+   is given (no HEAP_ACTIVE_SEGMENT switch, no bank_flags busy flag), and
    RH_PREPARE_DESCRIPTORS has no flagged-handle passes (no RH_RELEASE_FLAGGED,
    no RH_RELEASE_FLAGGED_CHAIN) and no swap-bank special case: pass 1 calls
    hook_26(-1) in banks 0-3 (bank 4, the discard bank, is skipped), as in
@@ -62,7 +62,7 @@ unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count)
     HeapDescriptor near *entry;
     unsigned int result;
     result=0;
-    old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->field8;
+    old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->request_size;
     asm mov ax,count;
     asm mov dx,24;  /* sizeof(HeapDescriptor) */
     asm mul dx;

@@ -10,7 +10,7 @@
 /* Overview: the null bank's allocate hook (hook_22, installed by
    INIT_NULL_BANK): that bank has no memory, so a "block" there is just a
    descriptor that remembers a discarded block.  NEW_BANK5_NODE links a new
-   node after chain_head with field8 = request, bank 4 in field19 and owner
+   node after chain_head with request_size = request, bank 4 in bank_bits and owner
    tag 0.  Used by RH_TRY_FLAG40 (through RH_HEAP_DISPATCH). */
 #include "CPPHEAP.H"
 extern HeapNode near * near pascal RNEWNODE(void);
@@ -20,8 +20,8 @@ HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request)
 {
     HeapNode near *node=RNEWNODE();
     RHLINK(ACTIVE_HEAP.chain_head,node);
-    node->field8=request;
-    node->field19=4;    /* CPP.EXE edit: bank 4, CPP's last bank (BCC: 5) */
-    node->field12=0;
+    node->request_size=request;
+    node->bank_bits=4;    /* CPP.EXE edit: bank 4, CPP's last bank (BCC: 5) */
+    node->owner_tag=0;
     return node;
 }

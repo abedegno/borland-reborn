@@ -38,7 +38,7 @@
 ;   29E8  MOVE_EXTENDED_MEMORY: move DI:SI bytes from DX:AX to CX:BX (linear) by XMS
 ;         function 0Bh or int 15h/87h; carry set on error
 ;   2A95  CALLBACK_TABLE_SEG (callback-table segment) and CALLBACK_TABLE_PTR_SEG (CS)
-;   2A99  RH_DISPATCH_NODE: calls far table[node->field18]
+;   2A99  RH_DISPATCH_NODE: calls far table[node->callback_index]
 ;   2AB4  REGISTER_FAR_CALLBACK: register a far callback and return its index (up to 64)
 ;   2B7F/2B96  NODE_MODE_SHIM_SIZED/NODE_MODE_SHIM: into
 ;         CHANGE_HEAP_NODE_MODE(mode, mask, ptr[, size])

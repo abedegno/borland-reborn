@@ -56,17 +56,17 @@ HeapNode near * near pascal CONV_FIND_FREE_NODE(unsigned int size)
     return GATHER_FREE_AT_HIGH_END(size,ACTIVE_HEAP.head,ACTIVE_HEAP.end);
 }
 
-/* Convert a byte count to the active bank's units: (request + field6) /
-   field8, with the add done in 32 bits so a request near FFFFh does not
+/* Convert a byte count to the active bank's units: (request + round_mask) /
+   unit_size, with the add done in 32 bits so a request near FFFFh does not
    wrap.  Bank 0 uses (request + 13h) / 10h, paragraphs with room to spare
    (probably for the node back-pointer word kept below each block); the other
-   banks use field8 = their unit and field6 = unit - 1.  The quotient is left
+   banks use unit_size = their unit and round_mask = unit - 1.  The quotient is left
    in AX by the div (fall-off-end, as the original). */
 unsigned int near pascal RH_ROUND_REQUEST(unsigned int request)
 {
     asm mov ax,request;
     asm xor dx,dx;
-    asm add ax,word ptr DGROUP:ACTIVE_HEAP.field6;
+    asm add ax,word ptr DGROUP:ACTIVE_HEAP.round_mask;
     asm adc dx,0;
-    asm div word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm div word ptr DGROUP:ACTIVE_HEAP.unit_size;
 }

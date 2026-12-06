@@ -18,7 +18,7 @@
    switches DS to bank 0 itself and restores the caller's DS. */
 #include <dos.h>
 #include "CPPHEAP.H"
-struct HeapPage { unsigned int next_segment,field2,count,free_offset; };
+struct HeapPage { unsigned int next_segment,self_segment,count,free_offset; };
 struct HeapItem { unsigned int next_offset; };
 union HeapAddress {
     struct HeapPage far *page;

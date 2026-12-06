@@ -22,8 +22,8 @@
      n*40h bytes lower (ACTIVE_HEAP.bank_adjustment).  key is where the block starts
      (a paragraph in bank 0, a unit number in the other banks), size its length in
      units, previous/next link the bank's nodes in address order between chain_head
-     and chain_tail, field8 is the size asked for in bytes, field12 the owner tag,
-     field18 a registered callback index, field19 the bank.  Free nodes (flag 4) are
+     and chain_tail, request_size is the size asked for in bytes, owner_tag the owner tag,
+     callback_index a registered callback index, bank_bits the bank.  Free nodes (flag 4) are
      also on the free list (previous_free/next_free); in a used node those two words
      are instead the far "output" pointer at +0Eh.
    - Handles.  The owner of a block keeps one word, the handle, which the output
@@ -71,7 +71,7 @@ struct HeapDescriptor {     /* as in HPDESC.C: 20-byte descriptor-bank entry */
 extern unsigned int near pascal RH_DISPATCH_NODE(HeapNode near *node,
     unsigned int operation,void far *metadata,unsigned int option);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
@@ -109,19 +109,19 @@ HeapNode near * near pascal CONV_FIND_FREE_NODE(unsigned int size)
     return GATHER_FREE_AT_HIGH_END(size,ACTIVE_HEAP.head,ACTIVE_HEAP.end);
 }
 
-/* Convert a byte count to the active bank's units: (request + field6) /
-   field8, with the add done in 32 bits so a request near FFFFh does not
+/* Convert a byte count to the active bank's units: (request + round_mask) /
+   unit_size, with the add done in 32 bits so a request near FFFFh does not
    wrap.  Bank 0 uses (request + 13h) / 10h, paragraphs with room to spare
    (probably for the node back-pointer word kept below each block); the other
-   banks use field8 = their unit and field6 = unit - 1.  The quotient is left
+   banks use unit_size = their unit and round_mask = unit - 1.  The quotient is left
    in AX by the div (fall-off-end, as the original). */
 unsigned int near pascal RH_ROUND_REQUEST(unsigned int request)
 {
     asm mov ax,request;
     asm xor dx,dx;
-    asm add ax,word ptr DGROUP:ACTIVE_HEAP.field6;
+    asm add ax,word ptr DGROUP:ACTIVE_HEAP.round_mask;
     asm adc dx,0;
-    asm div word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm div word ptr DGROUP:ACTIVE_HEAP.unit_size;
 }
 
 /* Calls itself forever; nothing is known to call it (one of several such
@@ -132,7 +132,7 @@ void near pascal RH_SELF_CALL_BEFORE_MOVES(void)
 }
 
 /* Block moves installed as the heap's move hooks (INIT_MAIN_HEAP): copy the
-   node's field8 bytes, rounded up to words, from its segment (key) to
+   node's request_size bytes, rounded up to words, from its segment (key) to
    target.  On a 386 INIT_MAIN_HEAP patches the jmp at move_up_386 (and
    move_down_386, copy_386) to two nops, so the copy runs in dwords.
    RH_MOVE_BLOCK_UP copies upwards and RH_MOVE_BLOCK_DOWN backwards (for an
@@ -141,7 +141,7 @@ void near pascal RH_SELF_CALL_BEFORE_MOVES(void)
    program DS is rebuilt from the new segment and DS is left there; the
    paragraph below the block gets the node offset at +0Eh, the node's
    output gets the new segment unless it is flagged 800h, and the new key
-   is reported through RH_DISPATCH_NODE (operation 3) when field18 is set.
+   is reported through RH_DISPATCH_NODE (operation 3) when callback_index is set.
    RH_COPY_BLOCK copies only (to target) and reports. */
 void near pascal RH_MOVE_BLOCK_UP(HeapNode near *node,unsigned int target)
 {
@@ -193,7 +193,7 @@ up_ds:
     asm mov es:[0Eh],ax;
     *((struct HeapOutputNodeView near *)node)->output=target;
     node->key=target;
-    if(node->field18)
+    if(node->callback_index)
         RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,node->key);
 }
 
@@ -259,7 +259,7 @@ down_ds:
     asm mov es:[0Eh],ax;
     *((struct HeapOutputNodeView near *)node)->output=target;
     node->key=target;
-    if(node->field18)
+    if(node->callback_index)
         RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,node->key);
 }
 
@@ -291,7 +291,7 @@ copy_words:
     asm pop di;
     asm pop si;
     asm pop ds;
-    if(node->field18)
+    if(node->callback_index)
         RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,target);
 }
 
@@ -338,7 +338,7 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
        block, locked (8000h), whose handle word is HEAP_DESCRIPTOR_SEGMENTS[0]
        itself, so moving the block updates the bank table. */
     INIT_BANK(start_seg,end_seg-start_seg,0,0x11,0x10);
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|6;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|6;
     ACTIVE_HEAP.descriptor_block=(HeapNode near *)(entry=(HeapDescriptor near *)
         HEAP_ALLOC_NODE((unsigned int)end));
     /* The block's output points at the bank table in the program's DS:

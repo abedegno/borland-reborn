@@ -4,9 +4,9 @@
    set-up bank. Entry points: INIT_BANK. */
 /* Overview: INIT_BANK sets up a bank's control record (see HEAPMAIN.C's
    overview): its range (leading_fields[0] first key, [1] size, both 32-bit byte
-   counts in protected mode), its number (field4) and field8 (one word at +0Ah;
-   the real-mode field6 is gone), where the shared descriptor table appears in
-   its DS (field30 = (5 - bank) * 40h, and bank_adjustment = bank * 40h), the default allocate
+   counts in protected mode), its number (bank_number) and round_mask (one word at +0Ah,
+   in place of the real-mode round_mask and unit_size), where the shared descriptor table appears in
+   its DS (descriptor_base = (5 - bank) * 40h, and bank_adjustment = bank * 40h), the default allocate
    and release hooks, and its first nodes: the free-list sentinel, the chain_head
    sentinel, one free node covering the whole range (head, current and
    free_cursor) and the chain_tail sentinel at the top (end = chain_tail: nothing
@@ -19,8 +19,8 @@
    paragraphs. The two hooks are stored at ACTIVE_HEAP +26h and +28h (hook_22 and
    hook_24); the real-mode HEAP_ENTRY_BANK view put them at +22h and +24h.
    TLINKX against its references: BCCX.OVY's code (32-bit range, bank * 8
-   selector step, one field8 word at +0Ah, hooks at +26h/+28h, -1), with
-   TLINK.EXE's five-bank descriptor layout: field30 = (5 - bank) * 40h and
+   selector step, one round_mask word at +0Ah, hooks at +26h/+28h, -1), with
+   TLINK.EXE's five-bank descriptor layout: descriptor_base = (5 - bank) * 40h and
    bank_adjustment = bank * 40h (shl 6), where BCCX's six banks have
    (6 - bank) * 50h and bank * 50h. */
 /* Unbuilt complete proposal for original resident0094:1893..19BD.
@@ -38,19 +38,19 @@ extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 
 void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
-    int bank,unsigned int field8)
+    int bank,unsigned int round_mask)
 {
     HeapNode near *node;
     if(bank) {
         HEAP_DESCRIPTOR_SEGMENTS[bank]=HEAP_DESCRIPTOR_SEGMENTS[0]+bank*8;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     }
-    ACTIVE_HEAP.field30=(5-bank)*0x40;
+    ACTIVE_HEAP.descriptor_base=(5-bank)*0x40;
     ACTIVE_HEAP.bank_adjustment=bank*0x40;
     ACTIVE_HEAP.leading_fields[0]=first_key;
     ACTIVE_HEAP.leading_fields[1]=size;
-    ACTIVE_HEAP.field4=(unsigned char)bank;
-    ACTIVE_HEAP.round_mask=field8;
+    ACTIVE_HEAP.bank_number=(unsigned char)bank;
+    ACTIVE_HEAP.round_mask=round_mask;
     ACTIVE_HEAP.hook_22=HEAP_ALLOC_NODE;
     ACTIVE_HEAP.hook_24=RH_RELEASE_DESCRIPTOR;
     ACTIVE_HEAP.program_segment=FP_SEG(&SWAP_GROW_FILE_ALLOWED);

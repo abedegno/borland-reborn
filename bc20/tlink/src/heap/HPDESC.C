@@ -60,7 +60,7 @@ unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count)
     HeapDescriptor near *entry;
     unsigned int result;
     result=0;
-    old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->field8;
+    old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->request_size;
     asm mov ax,count;
     asm mov dx,20;  /* sizeof(HeapDescriptor) */
     asm mul dx;

@@ -9,10 +9,11 @@ typedef struct HeapNode HeapNode;
 struct HeapNode {
     unsigned int key,size;
     HeapNode near *previous,*next;
-    unsigned int field8,flags;
-    unsigned char field12,field13;
+    unsigned int request_size,flags;    /* +08h: bytes last asked for; +0Ah: flags */
+    unsigned char owner_tag,ring_slot;  /* +0Ch: owner tag (HPOWNTAG.C); +0Dh: handle-ring slot */
     HeapNode near *previous_free,*next_free;
-    unsigned char field18,field19;
+    unsigned char callback_index,bank_bits; /* +12h: far-callback table index (0: none);
+                                               +13h: bank in bits 0-2, bank holding a copy in bits 3-7 */
 };
 typedef void (near pascal *HeapHook)(int request);
 typedef unsigned int (near pascal *HeapNodeHook)(HeapNode near *node);
@@ -20,14 +21,18 @@ typedef unsigned int (near pascal *HeapWordHook)(unsigned int value);
 typedef void (near pascal *HeapMoveCallback)(HeapNode near *node,unsigned int new_key);
 struct HeapControl {
     unsigned int leading_fields[2];
-    unsigned char field4,field5;
-    unsigned int field6,field8,program_segment;
+    unsigned char bank_number,bank_flags;   /* +04h: bank number; +05h flags: 1 allocating for a 400h node;
+                                               2 set with 4, no reader; 4 bank 0; 40h overlay reserve short;
+                                               80h swap bank */
+    unsigned int round_mask,unit_size,program_segment;  /* +06h: unit_size - 1; +08h: bytes per unit
+                                                           (keys and sizes count units) */
     HeapNode near *current;
     HeapNode near *chain_head,*chain_tail;  /* +0Eh/+10h: node chain sentinels */
     HeapNode near *free_head,*head,*end;
     unsigned int free_nodes,free_size;
     HeapNode near *free_cursor;
-    unsigned int field30,bank_adjustment;
+    unsigned int descriptor_base,bank_adjustment;   /* +1Eh: the descriptor table's offset in
+                                                       this bank's DS (node index 0) */
     HeapWordHook hook_22;   /* +22h: near pascal one-word hook (RH_HEAP_DISPATCH op 0; no caller seen) */
     HeapNodeHook hook_24;   /* +24h: near pascal hook taking a node (HPFREETG, RHAPI, RH_HEAP_DISPATCH op 1);
                                returns unsigned only because the dispatcher passes AX back, which
@@ -38,7 +43,7 @@ struct HeapControl {
     HeapMoveCallback move_node_2c,move_node_2e;
     unsigned int page_segment;
     unsigned int page_size;
-    /* (BCC's heap has field52, field54 and tagged_size here; TLINK's has not) */
+    /* (BCC's heap has overlay_size, overlay_reserve and tagged_size here; TLINK's has not) */
     HeapNode near *descriptor_block,*descriptor_head;
     unsigned int descriptor_count;
     unsigned int tracked_nodes,tracked_size;

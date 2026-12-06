@@ -16,7 +16,7 @@
    back.  Returns a far pointer to the item, or 0.  Runs with DS = bank 0. */
 #include "RHHEAP.H"
 struct HeapPage {
-    unsigned int next_segment,field2,count,free_offset;
+    unsigned int next_segment,self_segment,count,free_offset;
 };
 struct HeapItem {
     unsigned int next_offset;

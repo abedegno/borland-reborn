@@ -16,7 +16,7 @@
    hooks.  In BCC.EXE INIT_EMS_EXT_BANKS calls it; in CPP.EXE that function is reduced
    to its EMS half (MEMINIT.C) and no caller of INIT_EXT_BANK is known, so this bank is
    probably never set up.  Blocks moved out of conventional
-   memory are kept here; a key is a unit of field8 bytes from the bank's base,
+   memory are kept here; a key is a unit of unit_size bytes from the bank's base,
    a linear address above 1M.  The access to extended memory is BCC's overlay
    manager code, which CPP.EXE keeps in OVREXMEM.ASM: DETECT_EXTENDED_MEMORY,
    CLAIM_EXTENDED_MEMORY, the usable range OVR_EXT_MEMORY_START..OVR_EXT_MEMORY_END
@@ -31,7 +31,7 @@ extern unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count);
 extern unsigned long far pascal DETECT_EXTENDED_MEMORY(void);
 extern unsigned int far pascal CLAIM_EXTENDED_MEMORY(unsigned long base,unsigned long size);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern void near MOVE_EXTENDED_MEMORY(void);
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
@@ -68,7 +68,7 @@ void near pascal EXT_READ_NODE(HeapNode near *node,unsigned int target)
     asm mov bx,ax;
     asm mov di,node;
     asm mov ax,[di];
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP.page_segment;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP.page_size;
     asm mov si,[di+8];
@@ -92,7 +92,7 @@ void near pascal EXT_WRITE_NODE(HeapNode near *node,unsigned int source)
     asm push dx;
     asm push ax;
     asm mov ax,[di];
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP.page_segment;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP.page_size;
     asm mov bx,ax;
@@ -113,14 +113,14 @@ void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key)
     asm push si;
     asm push di;
     asm mov ax,key;
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP.page_segment;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP.page_size;
     asm mov bx,ax;
     asm mov cx,dx;
     asm mov di,node;
     asm mov ax,[di];
-    asm mul word ptr DGROUP:ACTIVE_HEAP.field8;
+    asm mul word ptr DGROUP:ACTIVE_HEAP.unit_size;
     asm add ax,word ptr DGROUP:ACTIVE_HEAP.page_segment;
     asm adc dx,word ptr DGROUP:ACTIVE_HEAP.page_size;
     asm mov si,[di+8];

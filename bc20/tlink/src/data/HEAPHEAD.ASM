@@ -2,7 +2,9 @@
 ; ACTIVE_HEAP names offset 0: the heap code reaches the fields of the current bank's
 ; control block as ACTIVE_HEAP.field with DS set to that bank's descriptor segment, so
 ; the name has to stand for offset 0 of a segment.  The 4 zero bytes themselves are
-; TLINK.EXE's; nothing reads them through DGROUP.
+; TLINK.EXE's.  Through DGROUP the first word has a use of its own: STARTUP stores the
+; environment segment (PSP:2Ch) there, and FIND_PROGRAM_PATH and the TLINK.CFG search
+; read it back (DGROUP_ENV_SEGMENT in core/TLINK.ASM).
 
 DGROUP		group	_DATA
 _DATA		segment word public 'DATA'

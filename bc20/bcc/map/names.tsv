@@ -979,15 +979,15 @@ BCC_FAR_D1B9	PTR_TYPE_FOR_MODIFIER	inferred	maps modifier selector 0..10 to poin
 BCC_FAR_56A0	TALLY_WEIGHTED_USES	inferred	walks nodes and adds node weight (field 0x24) into symbol use counters at +11h/13h/15h/17h; called before ALLOCATE_REGISTERS
 BCC_FAR_D9F0	EMIT_FUNCTION_BODY	inferred	loops the node list switching on node kind to emit code; called between EMIT_PROLOGUE and EMIT_EPILOGUE
 STAOV0F4	EMIT_BLOCK_INSTRUCTIONS	inferred	loops a node's instruction entries emitting by opcode via EMIT_INSN_*; probably the in-overlay body of BCC_NEAR_AE22 (called from D9F0 for kinds 0 and 4)
-BCC_FAR_26BF	SET_NODE_INFO	inferred	stores BCC_NEAR_447C(info) into the node's field18 for banks below 6
-BCC_FAR_28AA	SET_NODE_REQUEST_SIZE	inferred	bank 5 only: sets node field8 (the request size, as compared in BCC_NEAR_20B4)
+BCC_FAR_26BF	SET_NODE_INFO	inferred	stores BCC_NEAR_447C(info) into the node's callback_index for banks below 6
+BCC_FAR_28AA	SET_NODE_REQUEST_SIZE	inferred	bank 5 only: sets node request_size (the request size, as compared in BCC_NEAR_20B4)
 BCC_FAR_28F4	LOCK_HEAP_NODE	inferred	ORs flag 8000h into the node; BCC_FAR_2B6A sets the same flag while moving a node
 BCC_FAR_2929	UNLOCK_HEAP_NODE	inferred	clears flag 8000h, inverse of BCC_FAR_28F4
 BCC_FAR_29C1	GET_HEAP_NODE_FLAGS	descriptive	returns the resolved node's flags word
-BCC_FAR_276D	ALLOC_BANK5_NODE	descriptive	allocates a node in bank 5 via RH19BD, sets field8/flags/output/field18
+BCC_FAR_276D	ALLOC_BANK5_NODE	descriptive	allocates a node in bank 5 via RH19BD, sets request_size/flags/output/callback_index
 BCC_NEAR_20B4	ALLOC_BANK0_NODE	descriptive	file comment: allocates a node in bank 0, retrying via heap hook, optionally taking over a source node
 BCC_FAR_2B6A	CHANGE_HEAP_NODE_MODE	descriptive	file comment: changes a node's mode bits (size, tracking, low/high fixed, release), moving it when needed
-BCC_FAR_30B3	CHANGE_TAG_NODES_MODE	descriptive	loops every node whose field12 equals tag and calls BCC_FAR_2B6A on it
+BCC_FAR_30B3	CHANGE_TAG_NODES_MODE	descriptive	loops every node whose owner_tag equals tag and calls BCC_FAR_2B6A on it
 BCC_RF_0094_2883	ADOPT_EXTERNAL_REGIONS	descriptive	file comment: brings a chain of external regions into the heap (walks region chain, copies descriptors)
 BCC_NEAR_2823	SPLIT_NODE_TAIL	descriptive	RNEWNODE a rest node taking node->size-size, links it and adds it to the free list
 BCC_NEAR_2B69	MOVE_NODE_TO_RING_HEAD	inferred	file comment: re-files a node as newest entry of the handle ring (RH0C86, RH_CLEAR_TAG_ENTRY, RH0CCC)
@@ -1023,7 +1023,7 @@ BCC_FAR_3504	GET_OPTION	descriptive	returns OPTION_06C0; counterpart of SET_OPTI
 BCC_FAR_3513	ALLOCATE_OWNER_TAG	descriptive	file comment: first clear bit of the 256-bit TAG_BITMAP_06DA set and its number returned
 BCC_FAR_355B	FREE_OWNER_TAG	descriptive	releases the tag's nodes (BCC_FAR_25FF) then clears its bitmap bit
 BCC_FAR_25FF	FREE_TAG_NODES	descriptive	file comment: release every heap node owned by tag in all six descriptor banks
-BCC_FAR_36F7	HEAP_SPACE_BELOW_LIMIT	descriptive	file comment: (free_size + tracked_size - field54) * 16 as a long
+BCC_FAR_36F7	HEAP_SPACE_BELOW_LIMIT	descriptive	file comment: (free_size + tracked_size - overlay_reserve) * 16 as a long
 RH077F	UNFIX_LOW_NODE	inferred	clears flag 8 and walks ACTIVE_HEAP.head back over free nodes; flag 8 is fixed at low end per RHAPI
 RH07D4	UNFIX_HIGH_NODE	inferred	clears flag 10h and moves ACTIVE_HEAP.end forward over free nodes
 RH0C40	TAG_NODE	descriptive	sets flag 800h and adds node->size to ACTIVE_HEAP.tagged_size; undone by RH0C86
@@ -1035,9 +1035,9 @@ RH0F0A	GATHER_FREE_AT_HIGH_END	descriptive	walks previous from start summing fre
 RH100A	GATHER_FREE_AT_LOW_END	descriptive	mirror of RH0F0A walking forward, sliding used nodes up via move_node_2e
 RH1222	ALLOC_FIXED_LOW	inferred	searches chain_head..head for a free node, RHSLICE mode 18h; RHAPI uses it for low-end placement
 RH12D3	ALLOC_FIXED_HIGH	inferred	mirror of RH1222 from chain_tail backward to end, RHSLICE mode 18h
-RH19BD	NEW_BANK5_NODE	descriptive	RNEWNODE linked after chain_head with field19=5, field12=0; installed as bank 5 hook_22
+RH19BD	NEW_BANK5_NODE	descriptive	RNEWNODE linked after chain_head with bank_bits=5, owner_tag=0; installed as bank 5 hook_22
 RH1399	SHRINK_NODE	descriptive	splits node to the rounded request and frees the remainder as a new node
-RH1441	RESIZE_HANDLE_BLOCK	inferred	resolves handle to node, calls RH1399 when the rounded size differs, adjusts field52
+RH1441	RESIZE_HANDLE_BLOCK	inferred	resolves handle to node, calls RH1399 when the rounded size differs, adjusts overlay_size
 RH148F	SWAP_WITH_FREE_NODE	inferred	moves node to free->key via move_node_2c, RHSWAP, then merges the freed node
 BCC_NEAR_14D0	RESIZE_NODE	descriptive	grows node to the rounded size using neighbours, free list or moving it; reclaims space first
 RH180E	EXTEND_HEAP	descriptive	adds a new free node of amount at chain_tail and bumps chain_tail->key and leading_fields[1]
@@ -1047,9 +1047,9 @@ BCC_RF_0094_1A2F	SHRINK_HEAP_TO	descriptive	trims the free tail node of bank 0 b
 BCC_RF_0094_1A1A	SHRINK_HEAP_FULLY	descriptive	calls 1A2F with 0xffff
 BCC_RF_0094_1AE0	GROW_HEAP_TO	descriptive	calls RH180E for limit minus chain_tail->key; default limit STATE_06C4
 BCC_RF_0094_1C4F	FREE_HANDLE_BLOCK	descriptive	resolves handle, frees cell (RH03B6) or clears it, calls release24; STATUS 1002h on bad bank
-BCC_RF_0094_2C48	HANDLE_BLOCK_SIZE	inferred	returns node->field8 (the requested size set by the allocators) of the handle
+BCC_RF_0094_2C48	HANDLE_BLOCK_SIZE	inferred	returns node->request_size (the requested size set by the allocators) of the handle
 BCC_RF_0094_2C7B	HANDLE_IN_BANK_5	descriptive	returns whether BCC_POOL_RESOLVE_WORD gives bank 5
-RH38C7	DISCARD_SWAP_BANK	inferred	closes the swap handle (RH4674) and deletes the file named at field52 (RH4664)
+RH38C7	DISCARD_SWAP_BANK	inferred	closes the swap handle (RH4674) and deletes the file named at +34h, overlay_size's word (RH4664)
 RH4664	RH_DOS_DELETE	descriptive	int 21h AH=41h with DS:DX = address
 RH4674	RH_DOS_CLOSE	descriptive	int 21h AH=3Eh with BX = handle
 BCC_RN_05C5_0170	SET_PROGRAM_TOP	descriptive	file comment: resizes program memory to end at paragraph top (DOS 4Ah or extender E905h)
@@ -1886,7 +1886,7 @@ RH3CE7	RH_SELF_CALL_AFTER_EMS_BANK	descriptive	only calls itself, nothing calls 
 RH3F7E	RH_CALL_EXT_RELEASE	descriptive	only calls BCC_RF_0094_435A (RG2BREST.ASM), which calls the XMS driver with AH=0Dh (unlock) and AH=0Ah (free) on the saved handle
 RH45DE	RH_SELF_CALL_BEFORE_DOS_IO	descriptive	only calls itself, nothing calls it (docs/FINDINGS.md); at 0094:45DE just before RH_DOS_OPEN
 BCC_FAR_2718	RH_HANDLE_TRY_FLAG40	descriptive	resolves a handle with BCC_POOL_RESOLVE_WORD; for bank 0 after RH_PREPARE_DESCRIPTORS calls RH_TRY_FLAG40 on the node, status in STATUS_06C2 (0/1000h)
-BCC_FAR_295E	RH_HANDLE_TRY_FLAG20	descriptive	resolves a handle with BCC_POOL_RESOLVE_WORD; for bank 0 calls RH_TRY_FLAG20 when node field8 is nonzero, result stored in STATUS_06C2
+BCC_FAR_295E	RH_HANDLE_TRY_FLAG20	descriptive	resolves a handle with BCC_POOL_RESOLVE_WORD; for bank 0 calls RH_TRY_FLAG20 when node request_size is nonzero, result stored in STATUS_06C2
 BCC_NEAR_8540	OPERAND_KIND_OPCODE_DELTA	descriptive	returns CODE_OP_INFO_TABLE kind byte (+4) of the node's opcode minus 6 when >=4, else 0; added to base opcodes 6Ch/84h/67h to pick the variant
 BCC_FAR_85BC	GEN_FPU_BINARY_OP	inferred	GENERATE_OPERATOR rule 12: sets node kind to 0Bh (long double), takes CODE_OP_FOR_NODE, swaps operands with SWAP_OPERAND_OPCODE when last<first, new code node with kind delta
 BCC_FAR_D8CA	GEN_FPU_COMPARE	inferred	CGEXPR compare/test path for TK_FLOAT/DOUBLE/LDOUBLE (where integers emit op 80h): op 84h+delta then 8Fh/57h/B7h/A9h sequence using a temp (BCC_FAR_8BCF) unless OPTION_FLOAT_MODE==3
@@ -2548,7 +2548,7 @@ HOOK_8814	DEFINE_NODE_LABEL_HOOK	descriptive	slot 18 of the 87CC output table: D
 BCC_FAR_CCA9	COLLECT_STRING_LITERAL	inferred	far stub 0CC7:0039 -> ovr_1cc9_8732 7483 (EARGS, body label BCC_EMIT_ARGS): while the token is 34h gathers the string bytes, stores start and length+1; PARSE_LITERAL builds the string node from them
 BCC_FAR_DD00	REFINE_KIND_10_OPERAND_STUB	descriptive	far overlay stub 0DCE:0020 -> ovr_1dd0_b1e7 1E70+0043 = C223UNIT's static REFINE_KIND_10_OPERAND; called by REGALLOC
 BCC_FAR_DEA5	GENERATE_INTRINSIC_CALL_STUB	descriptive	far overlay stub 0DE8:0025 -> ovr_1dea_b42c 42C0+00F2 = INTRINS's static GENERATE_INTRINSIC_CALL; called by CGCALL
-BCC_NEAR_504A	OVR_IMAGE_SIZE	descriptive	RG2CEND 504A ("overlay image size"): returns word +8 plus word +0Ah of the segment argument, or +8 alone on carry; RH_TRY_FLAG20 stores it in a copied node's field8
+BCC_NEAR_504A	OVR_IMAGE_SIZE	descriptive	RG2CEND 504A ("overlay image size"): returns word +8 plus word +0Ah of the segment argument, or +8 alone on carry; RH_TRY_FLAG20 stores it in a copied node's request_size
 BCC_NEAR_B739	BUILD_POINTER_TYPE	inferred	STOVR95: picks a pointer kind from the near/far/huge modifier byte and model flags, then calls X04F_11 in the type unit; BCC_STMT_BIND_TYPE calls it for pointer declarators (kind 13)
 BCC_RF_0094_435A	OVR_RELEASE_EXT_MEMORY	descriptive	RG2BREST 435A ("release extended memory"): XMS unlock (0Dh) and free (0Ah), or restores the int 19h vector; called by RH_CALL_EXT_RELEASE
 BCC_RF_0094_482F	OVR_SHUTDOWN	descriptive	RG2CEND 482F ("shut down"): if the overlay file handle at [138h] is open, calls 47DA (toggle INT 3Fh, close the file); called last by RH2D67's OUTPUT_FLUSH
@@ -2578,7 +2578,7 @@ EMS_PAGES_0026	OVR_EMS_PAGE_COUNT	descriptive	overlay-data word 0026: free page 
 BCC_FAR_4A12	DETECT_EXTENDED_MEMORY	descriptive	RG2BREST 40D2: 286+, XMS 2.0+ else int 15h/88h with VDISK checks; sets OVR_EXT start/end, returns bytes free
 BCC_FAR_4BC2	CLAIM_EXTENDED_MEMORY	descriptive	RG2BREST 4282 (base,size): XMS allocate and lock, or VDISK header plus int 19h hook
 CALLBACK_CS_445F	CALLBACK_TABLE_PTR_SEG	descriptive	CS stored at start-up (RG2BTAIL) right after CALLBACK_TABLE_SEG so cs:445D is a far pointer; pushed as the pointer's segment to POOL_INIT/CHANGE_HEAP_NODE_MODE
-DISPATCH_VECTOR_445D	CALLBACK_TABLE_SEG	descriptive	segment of the 4-byte far callback table: RH_DISPATCH_NODE calls far table[node->field18], REGISTER_FAR_CALLBACK appends to it
+DISPATCH_VECTOR_445D	CALLBACK_TABLE_SEG	descriptive	segment of the 4-byte far callback table: RH_DISPATCH_NODE calls far table[node->callback_index], REGISTER_FAR_CALLBACK appends to it
 BCC_FAR_4ECB	HEAP_MODE_SET_BIT13	descriptive	RG2BREST 458B: CHANGE_HEAP_NODE_MODE(2000h,2000h,ptr) (bit 13); used after an overlay is loaded (R3OVR, RG2CEND make-resident)
 BCC_RF_0094_457D	HEAP_MODE_SET_BIT5	descriptive	RG2BREST 457D: CHANGE_HEAP_NODE_MODE(20h,20h,ptr) (bit 5); called by OVR_ENSURE_IMAGE_LOADED after POOL_INIT of the image
 BCC_RF_0094_4AF1	OVR_LOAD_OVERLAY_FAR	descriptive	RG2CEND 4AF1: far wrapper loading DS=overlay data and calling the load-from-file routine 4BDA; called by OVR_ENSURE_IMAGE_LOADED
@@ -2612,7 +2612,7 @@ HOOK_8100	BEGIN_BACKEND_OUTPUT_HOOK	descriptive	slot 21 of the 80AC hook table; 
 PCH_LOAD_CLEARED_8194	SEGMENT_POOL_FREE_LIST	descriptive	word 3 (free-list slot, as CODE_BYTE_POOL_FREE_LIST) of the pool at SEGMENT_POOL_SEG 818E; cleared with SEGMENT_POOL_USED on a PCH load
 BCC_FAR_5D41	SAVE_MALLOC_POOL_MARK	descriptive	05C5:00F1 = STPAIR's BCC_SAVE_STATE_8314: MALLOC_POOL_LENGTH_MARK=MALLOC_POOL_LENGTH; called at compile start in OPTIONS.C
 BCC_RESTORE_STATE_8314	RESTORE_MALLOC_POOL_MARK	descriptive	STPAIR: MALLOC_POOL_WORD6=0; MALLOC_POOL_LENGTH=MALLOC_POOL_LENGTH_MARK; called after an aborted compile
-BCC_NEAR_447C	REGISTER_FAR_CALLBACK	descriptive	RG2BREST 447C: finds or appends a far pointer in the CALLBACK_TABLE_SEG table (grows it, max 64), returns its index; stored in node->field18 by RHAPI
+BCC_NEAR_447C	REGISTER_FAR_CALLBACK	descriptive	RG2BREST 447C: finds or appends a far pointer in the CALLBACK_TABLE_SEG table (grows it, max 64), returns its index; stored in node->callback_index by RHAPI
 BCC_NEAR_49FB	OVR_READ_AT_OFFSET	descriptive	RG2CEND 49FB (header comment "read overlay data at an offset"): walks the region chain, seeks and reads (4AFC); 0 OK, -1 error; called by RHAPI
 FUNCTION_80E8	TREE_HAS_SIDE_EFFECTS_HOOK	descriptive	slot 15 of the 80AC hook table; C_FRONTEND_HOOK_TABLE entry 005C seg X04C = 0D11:005C TREE_HAS_SIDE_EFFECTS; callers return 1 when it is true
 FUNCTION_815C	GET_TYPE_KIND_HOOK	descriptive	slot 44 of the 80AC hook table; C_FRONTEND_HOOK_TABLE entry = 0D20:0034 GET_TYPE_KIND; result stored in EXPR_KIND

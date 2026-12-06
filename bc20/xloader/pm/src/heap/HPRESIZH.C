@@ -5,13 +5,13 @@
 /* Role: far-memory heap: RESIZE_HANDLE_BLOCK changes the size of the block behind a handle.
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: shrinks the block behind a handle word to request bytes
-   (SHRINK_NODE) when that changes its size in units, and moves field52 (the
+   (SHRINK_NODE) when that changes its size in units, and moves overlay_size (the
    total of 400h nodes, probably overlay code) by the difference; the
    unsigned difference is negative when shrinking.  SHRINK_NODE assumes the
    new size is smaller, so callers probably only shrink.  Keeps the caller's
    DS.
    Protected mode: the node size and RH_ROUND_REQUEST's result are 32-bit, so
-   the difference is an unsigned long and field52 is added as a long.  The
+   the difference is an unsigned long and overlay_size is added as a long.  The
    handle's bank selector comes from HEAP_DESCRIPTOR_SEGMENTS, as in
    BCC_POOL_RESOLVE_WORD's callers. */
 #include <dos.h>
@@ -35,7 +35,7 @@ static void near pascal RESIZE_HANDLE_BLOCK(unsigned int far *handle,unsigned in
         ((HeapNode near *)node_offset)->size;
     if(difference) {
         SHRINK_NODE((HeapNode near *)node_offset,request);
-        ACTIVE_HEAP.field52+=difference;
+        ACTIVE_HEAP.overlay_size+=difference;
     }
     asm pop ds;
 }

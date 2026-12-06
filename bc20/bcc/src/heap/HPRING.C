@@ -6,7 +6,7 @@
 /* Overview: the handle ring, the heap's record of which reclaimable bank-0
    blocks were used most recently (see HEAPMAIN.C's overview for nodes and
    flags).  HANDLE_RING_NODES holds 256 node offsets in the program's DS; a
-   node in it has flag 1000h and its slot number in field13.  Each push
+   node in it has flag 1000h and its slot number in ring_slot.  Each push
    moves the newest cursor down one slot, so slot numbers counted up from
    HANDLE_RING_NEWEST give a node's age; the slot being reused is cleared.
    The tag cursor marks where tagging starts: TAG_NODE flags 800h, adds the
@@ -24,7 +24,7 @@
    RING_PUSH_NODE(node, force) steps each cursor back one slot, handing the node it
    lands on to RH_CLEAR_TAG_ENTRY, TAG_NODE and UNTAG_NODE respectively (the 06C7
    step only when force is set or 06C8 is within 3 slots of 06C7).  It then
-   stores node at the newest slot, records the slot in node->field13 and
+   stores node at the newest slot, records the slot in node->ring_slot and
    sets flag 1000h.  RING_ADVANCE_CURSOR steps HANDLE_RING_TAG_CURSOR back one slot when it is 3 or
    more slots ahead of the newest cursor.
 
@@ -94,7 +94,7 @@ store:
     asm shl bx,1;
     asm mov ax,node;
     asm mov es:[bx+offset DGROUP:HANDLE_RING_NODES],ax;
-    node->field13=_CL;
+    node->ring_slot=_CL;
     node->flags|=0x1000;
 }
 /* Steps the ring's tag cursor back one slot, tagging the node there, when it is 3 or more slots ahead of the newest. */

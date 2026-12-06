@@ -4,11 +4,11 @@
    list. Entry points: SHRINK_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: SHRINK_NODE cuts a node down to request bytes; the tail becomes
    a free node right after it and is put on the free list and coalesced.
-   field8 gets the new byte size.  Used by CHANGE_HEAP_NODE_MODE and
+   request_size gets the new byte size.  Used by CHANGE_HEAP_NODE_MODE and
    RESIZE_HANDLE_BLOCK; the caller checks that the size really shrinks.
    TLINKX.OVY build: BCCX.OVY's protected-mode body (32-bit key and sizes,
    needed and remainder unsigned long, no key-range test so the tail always
-   takes the free-list path, PM_SET_NODE_LIMIT after field8) without
+   takes the free-list path, PM_SET_NODE_LIMIT after request_size) without
    BCCX's tracked_size drop, which TLINK.EXE's real-mode SHRINK_NODE does
    not have either (the bytes end at the PM_SET_NODE_LIMIT call). */
 /* Complete zero-build proposal for original resident0094:1399..1441.
@@ -35,6 +35,6 @@ void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
         ACTIVE_HEAP.head=tail;
     ADD_FREE_NODE(tail);
     RH_COALESCE_FREE(tail);
-    node->field8=request;
+    node->request_size=request;
     PM_SET_NODE_LIMIT(node);
 }

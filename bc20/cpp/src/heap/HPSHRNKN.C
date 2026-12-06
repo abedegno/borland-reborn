@@ -10,7 +10,7 @@
 /* Overview: SHRINK_NODE cuts a node down to request bytes; the tail becomes
    a free node right after it, which joins the movable area when the node was
    the last fixed-low block, goes on the free list inside the movable area
-   or merges outside it.  field8 gets the new byte size.  Used by RHAPI.C
+   or merges outside it.  request_size gets the new byte size.  Used by RHAPI.C
    (CHANGE_HEAP_NODE_MODE); the caller checks that the size really shrinks.
    Runs with DS = the active bank.  (BCC.EXE's version also lowers
    tracked_size, and RESIZE_HANDLE_BLOCK, not in CPP.EXE, calls it too.) */
@@ -40,7 +40,7 @@ void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
         RH_COALESCE_FREE(tail);
     } else
         RH_MARK_FREE_AND_MERGE(tail);
-    node->field8=request;
+    node->request_size=request;
     /* CPP.EXE edit: BCC then takes remainder off ACTIVE_HEAP.tracked_size
        for a node flagged 60h; CPP.EXE's function ends here. */
 }

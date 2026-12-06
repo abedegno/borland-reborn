@@ -35,7 +35,7 @@
 ;         XMS function 0Bh or int 15h/87h; carry set on error
 ;   445B, 445C  EMPTY_FAR_STUB_1/2: empty retf stubs
 ;   445D  CALLBACK_TABLE_SEG (callback-table segment) and CALLBACK_TABLE_PTR_SEG (CS)
-;   4461  RH_DISPATCH_NODE: calls far table[node->field18]
+;   4461  RH_DISPATCH_NODE: calls far table[node->callback_index]
 ;   447C  REGISTER_FAR_CALLBACK: register a far callback, return its index (up to 64)
 ;   4547/455E  NODE_MODE_SHIM_SIZED/NODE_MODE_SHIM: into
 ;         CHANGE_HEAP_NODE_MODE(mode, mask, ptr[, size])

@@ -21,13 +21,13 @@
 
    Compiled through TASM (-B).  Inline asm does the ring-age test and the
    ring walk, because the ring is in the program's DS (through ES).
-   The age test's "mov al,[bx+11h]" reads node->field13 (+11h in protected
+   The age test's "mov al,[bx+11h]" reads node->ring_slot (+11h in protected
    mode, +0Dh in BCC.EXE) through the BX the preceding C test left loaded
    with node.  Segment set-up: _ES=ACTIVE_HEAP.program_segment (+0Ch in
    protected mode), as in HPALLOCH.
    Protected-mode differences: needed and the RH_AVAILABLE_SPACE result are
    32-bit (the compare is a dx:ax test, and the arguments take 10 bytes,
-   ret 0Ah); field5 bit 2 gates the ring walk (see below); the build is
+   ret 0Ah); bank_flags bit 2 gates the ring walk (see below); the build is
    186 code (-1: leave).
    Documented exception (pseudo-register read): _CX, the ring slot's node the
    asm loaded. */
@@ -72,14 +72,14 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,HeapNode near *f
         node=restart;
         first_round=0;
     }
-    /* Protected mode: the handle-ring walk below runs only when field5 has 2
+    /* Protected mode: the handle-ring walk below runs only when bank_flags has 2
        set (the bit's meaning is not yet recorded); otherwise the call returns
        1000h.  BCC.EXE's source has no such test.  BCC sizes inline asm at 6
        bytes a statement when it decides whether the jump over the walk is
        short; the walk is then too long for a short jump, so BCC writes
        "jne over jmp" and TASM shortens the jmp, leaving a nop.  The empty
        asm statement after the ring head counts for that size (no bytes). */
-    if(ACTIVE_HEAP.field5&2) {
+    if(ACTIVE_HEAP.bank_flags&2) {
     _ES=ACTIVE_HEAP.program_segment;
     /* Last walk: every slot of the handle ring, newest first going back
        round, now including the recent ones. */

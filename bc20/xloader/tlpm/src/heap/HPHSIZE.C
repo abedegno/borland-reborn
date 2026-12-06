@@ -4,7 +4,7 @@
    HPHSIZE.C and HPINBNK5.C in the bcc20 reconstruction).
    FREE_OWNER_TAG(tag) frees a tag: it releases every heap node the tag owns
    (FREE_TAG_NODES), then clears the tag's bit (rol builds the mask; C has no rotate
-   operator).  HANDLE_BLOCK_SIZE returns the byte size last asked for (field8) of the
+   operator).  HANDLE_BLOCK_SIZE returns the byte size last asked for (request_size) of the
    block behind a handle word, in whatever bank it is.  HANDLE_IN_BANK_5 (the name
    from BCC's heap, where bank 5 is the discard bank) is nonzero when the block behind
    a handle is in TLINK's discard bank, 4: discarded, only its descriptor left.
@@ -39,7 +39,7 @@ unsigned int far pascal _loadds HANDLE_BLOCK_SIZE(unsigned int far *handle)
     unsigned int bank;
     bank=BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-    return node->field8;
+    return node->request_size;
 }
 
 unsigned int far pascal _loadds HANDLE_IN_BANK_5(unsigned int far *handle)

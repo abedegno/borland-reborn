@@ -5,7 +5,7 @@
 /* Overview: SHRINK_NODE cuts a node down to request bytes; the tail becomes
    a free node right after it, which joins the movable area when the node was
    the last fixed-low block, goes on the free list inside the movable area
-   or merges outside it.  field8 gets the new byte size and tracked_size
+   or merges outside it.  request_size gets the new byte size and tracked_size
    drops for a tracked node.  Used by CHANGE_HEAP_NODE_MODE and
    RESIZE_HANDLE_BLOCK; the caller checks that the size really shrinks. */
 /* Complete zero-build proposal for original resident0094:1399..1441.
@@ -36,7 +36,7 @@ void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
         RH_COALESCE_FREE(tail);
     } else
         RH_MARK_FREE_AND_MERGE(tail);
-    node->field8=request;
+    node->request_size=request;
     if(node->flags&0x60)
         ACTIVE_HEAP.tracked_size-=remainder;
 }

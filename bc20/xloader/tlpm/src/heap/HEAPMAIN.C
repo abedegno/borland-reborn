@@ -99,7 +99,7 @@ extern void far *PM_LDT_POINTER;            /* program DS:03CA, LDT selector at 
 extern unsigned int PM_SEL_FREE_LIST;       /* program DS:05E6: first free LDT slot */
 extern unsigned int PM_SEL_FREE_COUNT;      /* program DS:05EA */
 
-/* Round a request in bytes up to the active bank's unit (field8 holds unit-1,
+/* Round a request in bytes up to the active bank's unit (round_mask holds unit-1,
    a mask), at least one unit.  Protected mode: returns DX:AX, the 32-bit
    result, because the add can carry out of 16 bits (fall-off-end: the value
    is left in DX:AX). */
@@ -140,7 +140,7 @@ void near pascal PM_NOP_STUB(void)
 }
 
 /* Set the limit and access byte of the selector of a node's block.  The
-   limit is field8-1 (FFFFh when field8 is FFFFh); a node with no size gets
+   limit is request_size-1 (FFFFh when request_size is FFFFh); a node with no size gets
    limit 0 and access F7h, others FFh.  A handle below 1000h is a raw index,
    turned into a selector first. */
 void near pascal PM_SET_NODE_LIMIT(HeapNode near *node)
@@ -239,7 +239,7 @@ void near pascal PM_TEMP_SELECTOR_B(void)
 }
 
 /* Take a free LDT slot (breakpoint when none is left) and fill it for the
-   node's block: base = the node's key, limit field8-1, access F2h (data), or
+   node's block: base = the node's key, limit request_size-1, access F2h (data), or
    FAh (code) when the node has flag 200h.  Returns the selector (slot | 7). */
 unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node)
 {
@@ -306,7 +306,7 @@ free_sel:
 }
 
 /* Block moves installed as the heap's move hooks (INIT_MAIN_HEAP): copy the
-   node's field8 bytes from its selector to target (a 32-bit linear base),
+   node's request_size bytes from its selector to target (a 32-bit linear base),
    forwards.  On a 386 INIT_MAIN_HEAP patches the jmp at move_up_386 (and
    move_down_386, copy_386, copyback_386) to two nops, so the copy runs in
    dwords.  Protected mode: the source selector is the one named by the
@@ -371,7 +371,7 @@ up_sel:
     asm mov di,node;
     asm mov [di],ax;
     asm mov [di+2],dx;
-    asm cmp byte ptr DGROUP:ACTIVE_HEAP.field4,1;
+    asm cmp byte ptr DGROUP:ACTIVE_HEAP.bank_number,1;
     asm je up_end;
     asm mov bx,node;
     asm cmp bx,word ptr DGROUP:ACTIVE_HEAP.descriptor_block;
@@ -458,7 +458,7 @@ down_sel:
     asm mov di,node;
     asm mov [di],ax;
     asm mov [di+2],dx;
-    asm cmp byte ptr DGROUP:ACTIVE_HEAP.field4,1;
+    asm cmp byte ptr DGROUP:ACTIVE_HEAP.bank_number,1;
     asm je down_end;
     asm mov bx,node;
     asm cmp bx,word ptr DGROUP:ACTIVE_HEAP.descriptor_block;
@@ -727,7 +727,7 @@ bank_records:
     entry->next_free=0;
     ACTIVE_HEAP.descriptor_count=descriptors;
     asm call INIT_BANK;
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|6;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|6;
     ACTIVE_HEAP.descriptor_block=(HeapNode near *)(entry=(HeapDescriptor near *)
         HEAP_ALLOC_NODE((unsigned int)end));
     ((struct PmOutputWords near *)entry)->offset=FP_OFF(HEAP_DESCRIPTOR_SEGMENTS);

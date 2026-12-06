@@ -9,8 +9,8 @@
    INIT_EMS_BANK when the EMS page limit allows it; INIT_HEAP (RHINIT.C) calls
    INIT_NULL_BANK.
    The EMS bank holds blocks moved out of conventional memory.  Its keys are
-   units of field8 bytes counted from start, a byte offset within the EMS
-   handle's pages.  Its record has extra fields (struct EmsControl): the EMS
+   byte addresses within the EMS handle's pages (the real-mode file's keys
+   are units of unit_size bytes counted from start).  Its record has extra fields (struct EmsControl): the EMS
    handle at +32h, the page-frame segment at +34h, 400h at +36h (the paragraph
    offset of physical page 1) and start at +38h; the asm reads them as
    ACTIVE_HEAP+32h and so on.  Transfers map one 16K logical page at a time
@@ -34,7 +34,7 @@ extern unsigned int far pascal DETECT_EMS(void);
 extern unsigned int far pascal ALLOCATE_EMS_PAGES(unsigned int handle,unsigned int first,
     unsigned int pages);
 extern void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
-    int bank,unsigned int field8);
+    int bank,unsigned int round_mask);
 /* Protected mode: EMS calls go through a near routine instead of int 67h
    (AH = function, DX = handle, status in AH as for int 67h); a far pointer
    is turned into a selector by another near routine (DX:AX in, AX out). */
@@ -52,7 +52,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
 /* EMS bank fields (INIT_EMS_BANK). */
 struct EmsControl {
     unsigned char preceding_fields[0x34];
-    unsigned int field34;       /* +34h: set to FFFFh, no reader seen */
+    unsigned int unused_page_segment; /* +34h: page_segment's word; set to FFFFh, no reader seen */
     unsigned int handle;        /* +36h: EMS handle */
     unsigned int frame;         /* +38h: selector of the page frame's first window */
     unsigned int frame_size;    /* +3Ah: selector step between windows (8, one descriptor) */
@@ -110,7 +110,7 @@ void near pascal EMS_READ_NODE(HeapNode near *node,void far *target)
     asm jb ems_error;
     /* Byte address within the handle = key * unit + start; split into the
        logical page (BX) and the word offset in it (SI); DX = words to copy,
-       (field8 + 1) / 2.  Each round maps page BX at physical page 0 and
+       (request_size + 1) / 2.  Each round maps page BX at physical page 0 and
        copies up to the end of that page. */
     asm mov ax,[di];
     asm mov dx,[di+2];
@@ -204,7 +204,7 @@ void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned long key)
        time at physical page 0.  The page map is not saved here (callers
        such as EMS_FIND_FREE_NODE save it).  node->key is set to key at the
        end. */
-    remaining=node->field8;
+    remaining=node->request_size;
     asm mov ax,word ptr key;
     asm mov dx,word ptr key+2;
     asm mov bx,4000h;
@@ -389,7 +389,7 @@ long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
     asm call INIT_BANK;
     ((struct EmsControl near *)&ACTIVE_HEAP)->handle=OVR_EMS_HANDLE;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame=OVR_EMS_FRAME_SEG;
-    ((struct EmsControl near *)&ACTIVE_HEAP)->field34=0xffff;
+    ((struct EmsControl near *)&ACTIVE_HEAP)->unused_page_segment=0xffff;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame_size=0x400;
     ACTIVE_HEAP.hook_28=EMS_WRITE_NODE;
     ACTIVE_HEAP.hook_2a=EMS_READ_NODE;

@@ -4,13 +4,13 @@
    list. Entry points: SHRINK_NODE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: SHRINK_NODE cuts a node down to request bytes; the tail becomes
    a free node right after it and is put on the free list and coalesced.
-   field8 gets the new byte size and tracked_size drops for a tracked node.
+   request_size gets the new byte size and tracked_size drops for a tracked node.
    Used by CHANGE_HEAP_NODE_MODE and RESIZE_HANDLE_BLOCK; the caller checks
    that the size really shrinks.
    Protected mode: the BCC.EXE key-range test (which chose between
    ADD_FREE_NODE + RH_COALESCE_FREE and RH_MARK_FREE_AND_MERGE) is not in the
    BCCX.OVY bytes, so the tail always takes the free-list path here.  After
-   field8 the node is passed to RH_CLEAR_OUTPUT_LINK (name not known; the
+   request_size the node is passed to RH_CLEAR_OUTPUT_LINK (name not known; the
    callee touches the far output block of a used node).  key, size and the
    byte counts are 32-bit, so needed and remainder are unsigned long; the
    request stays a word. */
@@ -38,7 +38,7 @@ void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
         ACTIVE_HEAP.head=tail;
     ADD_FREE_NODE(tail);
     RH_COALESCE_FREE(tail);
-    node->field8=request;
+    node->request_size=request;
     RH_CLEAR_OUTPUT_LINK(node);
     if(node->flags&0x60)
         ACTIVE_HEAP.tracked_size-=remainder;

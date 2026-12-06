@@ -50,7 +50,7 @@ void huge pascal FREE_OWNER_TAG(unsigned int tag)   /* Frees all heap blocks of 
 
 /* ---- from heap/HPHSIZE.C ---- */
 /* HANDLE_BLOCK_SIZE returns the size of the block behind a handle: the byte
-   size last asked for (field8) of the block behind a handle word, in
+   size last asked for (request_size) of the block behind a handle word, in
    whatever bank it is. */
 
 /* CPP.EXE edit: huge for BCC's _loadds (Turbo C 2.01: see the top of the file). */
@@ -63,7 +63,7 @@ static unsigned int huge pascal HANDLE_BLOCK_SIZE(unsigned int far *handle)
     unsigned int bank;
     bank=BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
-    return node->field8;
+    return node->request_size;
 }
 
 /* ---- from heap/HPINBNK5.C ---- */

@@ -31,7 +31,7 @@ void near pascal BANK5_NOOP_REQUEST_HOOK(unsigned int request)   /* Null bank ho
 
 /* From heap/EMSBANK.C: */
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8);
+    int bank,unsigned int round_mask,unsigned int unit_size);
 extern HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request);
 extern unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(HeapNode near *node);
 

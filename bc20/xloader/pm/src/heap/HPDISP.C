@@ -20,7 +20,7 @@
      2 and 3: the (node, key) hooks +28h and +2Ah) with that bank in DS, and
      returns the hook's result for 0 and 1, else 0.  A bank whose segment is
      0 returns 0 without calling anything.  DS is put back to the caller's
-     bank (ACTIVE_HEAP.field4 at entry) or left at DGROUP.  Cases 2 and 3 set
+     bank (ACTIVE_HEAP.bank_number at entry) or left at DGROUP.  Cases 2 and 3 set
      result=0 themselves; BCC tail-merges those stores into the original's
      jumps.  FP_SEG(&SWAP_GROW_FILE_ALLOWED) is DGROUP as an immediate.
    Protected mode (PM_HPDISP): second is a 32-bit key (pushed high word
@@ -29,7 +29,7 @@
      the saved word back at restore; the epilogue is `leave` (186 code, -1).
    In BCC.EXE, RH_UPDATE_NODE_ADDRESS(node, mode), pascal: stores the node's handle at
      its output pointer: with mode & 2 the descriptor index
-     (node - ACTIVE_HEAP.field30) / 22, else the node's segment (its key),
+     (node - ACTIVE_HEAP.descriptor_base) / 22, else the node's segment (its key),
      and then the node's offset at +0Eh of the paragraph below that segment.
    In BCC.EXE, BCC_POOL_RESOLVE_WORD(handle, far *offset), pascal: the reverse.  A handle
      of 1000h or more is a segment: its node offset is at +0Eh of the
@@ -56,7 +56,7 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
     /* Remember the caller's bank (FFh: the caller was in DGROUP). */
     caller=0xFF;
     if((_AX=_DS)!=FP_SEG(&SWAP_GROW_FILE_ALLOWED)) {
-        caller=ACTIVE_HEAP.field4;
+        caller=ACTIVE_HEAP.bank_number;
         _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
     }
     /* Protected mode only: the DGROUP word HEAP_SAVED_TOP_KEY is saved here and
@@ -154,7 +154,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     _ES=*(unsigned int far *)MK_FP(_ES,0x718);
     _BX=selector;
     _BX&=0xFFF8;
-    _AL=ACTIVE_HEAP.field4;
+    _AL=ACTIVE_HEAP.bank_number;
     _AH^=_AH;
     _AX|=0x8000;
     *(unsigned int far *)MK_FP(_ES,_BX)=_AX;

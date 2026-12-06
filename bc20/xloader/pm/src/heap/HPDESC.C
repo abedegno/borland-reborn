@@ -2,7 +2,7 @@
 /* opts: -mm -G -O -Z -p -r- -B -1 */
 /* Protected-mode build (BCCX.OVY): nodes are 18h bytes (26-byte descriptors), every
    entry point makes bank 0 the active segment (HEAP_ACTIVE_SEGMENT, restored at
-   exit); RH_GROW_DESCRIPTORS flags the bank busy (field5 bit 8) while the block
+   exit); RH_GROW_DESCRIPTORS flags the bank busy (bank_flags bit 8) while the block
    is resized; RH_PREPARE_DESCRIPTORS first returns 1005h when DGROUP's limit word
    is below 10, takes the tracked-node count from a DGROUP word (HEAP_TRACKED_NODES),
    works the swap-style hook on banks 2 and 3, and pass 3 walks the node chain
@@ -79,20 +79,20 @@ unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count)
     unsigned int saved;
     result=0;
     /* Protected mode: run in bank 0 by making it the active segment (restored
-       at the end) and flag the bank busy (field5 bit 8) while the block moves. */
+       at the end) and flag the bank busy (bank_flags bit 8) while the block moves. */
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     saved=HEAP_ACTIVE_SEGMENT;
     HEAP_ACTIVE_SEGMENT=HEAP_DESCRIPTOR_SEGMENTS[0];
     _DS=HEAP_ACTIVE_SEGMENT;
-    old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->field8;
+    old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->request_size;
     asm mov ax,count;
     asm mov dx,26;  /* sizeof(HeapDescriptor) */
     asm mul dx;
     asm add ax,old_end;
     if(_FLAGS&1) goto fail;
     end=(HeapDescriptor near *)_AX;
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|8;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|8;
     if((entry=(HeapDescriptor near *)RESIZE_NODE(ACTIVE_HEAP.descriptor_block,
             (unsigned int)end))!=0) {
         ACTIVE_HEAP.descriptor_block=(HeapNode near *)entry;
@@ -121,7 +121,7 @@ unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count)
 fail:
         result=0x1001;
     }
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5&0xF7;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&0xF7;
     _DS=ACTIVE_HEAP.program_segment;
     HEAP_ACTIVE_SEGMENT=saved;
     asm pop ds;

@@ -5,9 +5,9 @@
    RH_FORGET_NODE_SPACE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the last step of letting go of a bank-0 node (see HPEVICT.C and HEAPMAIN.C's
    overview for flags and banks).  The node's tracked totals are taken off (its count in the
-   program's TRACKED_NODES word and its size in tracked_size) when field5 has 4 set and the
+   program's TRACKED_NODES word and its size in tracked_size) when bank_flags has 4 set and the
    node is flagged 20h or 40h.  A node flagged 2000h has a copy in another bank: the copy's
-   bank (field19>>3) is told to drop it (RH_HEAP_DISPATCH operation 1, with the handle held
+   bank (bank_bits>>3) is told to drop it (RH_HEAP_DISPATCH operation 1, with the handle held
    at +18h).  A node flagged 1000h is taken out of the handle ring (RH_CLEAR_TAG_ENTRY).  Then
    the node joins the free list and merges with its free neighbours.  The return value is 0.
    Protected mode: there is no real-mode counterpart in bcc/src; the flags and the bank
@@ -27,13 +27,13 @@ extern unsigned int near TRACKED_NODES;
 
 unsigned int near pascal RH_FORGET_NODE_SPACE(HeapNode near *node)
 {
-    if((ACTIVE_HEAP.field5&4) && (node->flags&0x60)) {
+    if((ACTIVE_HEAP.bank_flags&4) && (node->flags&0x60)) {
         _ES=ACTIVE_HEAP.program_segment;
         asm dec word ptr es:TRACKED_NODES;
         TRACKED_SIZE-=node->size;
     }
     if(node->flags&0x2000)
-        RH_HEAP_DISPATCH(node->field19>>3,1,((struct HeapReleaseNode near *)node)->bank_handle);
+        RH_HEAP_DISPATCH(node->bank_bits>>3,1,((struct HeapReleaseNode near *)node)->bank_handle);
     if(node->flags&0x1000) RH_CLEAR_TAG_ENTRY(node);
     ADD_FREE_NODE(node);
     RH_COALESCE_FREE(node);

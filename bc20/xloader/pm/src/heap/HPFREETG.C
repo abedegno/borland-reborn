@@ -5,7 +5,7 @@
 /* Overview: frees, in one call, every heap block that belongs to an owner
    tag (see HPOWNTAG.C for tags); FREE_OWNER_TAG calls it before it clears
    the tag.  It walks the node chain of each bank that is set up and releases
-   each used node whose field12 is the tag through the bank's release hook
+   each used node whose owner_tag is the tag through the bank's release hook
    (hook_24), after freeing its handle item (flag 4000h) or clearing its
    handle word, so the owner sees a zero handle.  A release returns the
    node's descriptor (RRETNDES clears its previous link but keeps next), so
@@ -17,7 +17,7 @@
    Each released node's metadata is dropped (HEAP_FREE_ITEM for item-backed nodes,
    else its word is cleared) and it is handed to ACTIVE_HEAP.hook_24.
 
-   Protected-mode differences: HeapNode is 18h bytes (flags at +0Eh, field12 at
+   Protected-mode differences: HeapNode is 18h bytes (flags at +0Eh, owner_tag at
    +10h, the far output pointer at +12h/+14h, where real mode had it at +0Eh), so
    the output pointer is read through previous_free.  Before the flag test the
    block's selector (the word the output pointer addresses) is freed with
@@ -55,7 +55,7 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
         asm mov ds,cx;
         for(node=ACTIVE_HEAP.chain_head->next;node!=ACTIVE_HEAP.chain_tail;
                 node=node->next) {
-            if(!(node->flags&4) && node->field12==tag) {
+            if(!(node->flags&4) && node->owner_tag==tag) {
                 /* protected mode: the word the output pointer (+12h) points at
                    is the block's selector; free it first, as HPPUTITM does */
                 FREE_DESCRIPTOR(**(unsigned int far * near *)&node->previous_free);

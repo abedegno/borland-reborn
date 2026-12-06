@@ -12,8 +12,16 @@ The header:
     00h  'YO', version (word)
     04h  offset of the descriptor table      08h  number of descriptors
     0Ch  offset of the image                 10h  size of the image  14h  its memory size
-    18h..63h  the start-up values (CONFIG's HEADER_TAIL: selectors, stack size, entry), as
-         they are in the original; their meaning is not yet worked out in full.
+    18h..63h  the start-up values, CONFIG's HEADER_TAIL, copied as they are in the original.
+         TKERNEL's YO_HEADER (tkernel/src/kernel/KERNEL.ASM) names them:
+           18h  unnamed there
+           1Ch  YO_EXTRA_DATA: bytes added to the end of the last data segment (inferred)
+           20h..2Bh  not read by the kernel
+           2Ch..63h  the program's first registers, a dword each: YO_DS 2Ch, YO_SS 30h,
+                YO_CS 34h, YO_ES 38h, YO_EDI 3Ch, YO_ESI 40h, YO_EBP 44h, YO_ESP 48h,
+                YO_EBX 4Ch, YO_EDX 50h, YO_ECX 54h, YO_EAX 58h, YO_EFLAGS 5Ch (not read:
+                the kernel sets 3202h), YO_EIP 60h.  The kernel puts the low words in the
+                program's TSS (the segment registers after checking each selector).
 The DOS program holds the image (CONFIG's IMAGE_SIZE bytes) and then the overlay block.
 CONFIG gives the descriptors and the header's start-up values."""
 import struct, sys

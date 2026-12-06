@@ -39,11 +39,11 @@
      2 and 3: the (node, key) hooks +28h and +2Ah) with that bank in DS, and
      returns the hook's result for 0 and 1, else 0.  A bank whose segment is
      0 returns 0 without calling anything.  DS is put back to the caller's
-     bank (ACTIVE_HEAP.field4 at entry) or left at DGROUP.  Cases 2 and 3
+     bank (ACTIVE_HEAP.bank_number at entry) or left at DGROUP.  Cases 2 and 3
      share the result=0 after the switch.
    RH_UPDATE_NODE_ADDRESS(node, mode), pascal: stores the node's handle at
      its output pointer: with mode & 2 the descriptor index
-     (node - ACTIVE_HEAP.field30) / 20, else the node's segment (its key),
+     (node - ACTIVE_HEAP.descriptor_base) / 20, else the node's segment (its key),
      and then the node's offset at +0Eh of the paragraph below that segment.
    BCC_POOL_RESOLVE_WORD(handle, far *offset), pascal: the reverse.  A handle
      of 1000h or more is a segment: its node offset is at +0Eh of the
@@ -68,7 +68,7 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
     _AX=_DS;
     asm cmp ax,DGROUP;
     asm je in_dgroup;
-    caller=ACTIVE_HEAP.field4;
+    caller=ACTIVE_HEAP.bank_number;
     asm mov ax,DGROUP;
     asm mov ds,ax;
 in_dgroup:
@@ -99,7 +99,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     {
         _AX=(unsigned int)node;
         _BX=_AX;
-        _AX-=ACTIVE_HEAP.field30;
+        _AX-=ACTIVE_HEAP.descriptor_base;
         _CX=20;
         _AX/=_CX;
         *((struct HeapOutputNodeView near *)_BX)->output=_AX;

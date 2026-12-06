@@ -4,8 +4,8 @@
    set-up bank. Entry points: INIT_BANK. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: INIT_BANK sets up a bank's control record (see HEAPMAIN.C's
    overview): its range (leading_fields[0] first key, [1] size in units),
-   its number (field4), unit (field8) and rounding (field6), where the shared
-   descriptor table appears in its DS (field30 = (6 - bank) * 50h, and
+   its number (bank_number), unit (unit_size) and rounding (round_mask), where the shared
+   descriptor table appears in its DS (descriptor_base = (6 - bank) * 50h, and
    bank_adjustment), the default allocate and release hooks, and its first
    nodes: the free-list sentinel, the chain_head sentinel, one free node
    covering the whole range (head, current and free_cursor) and the
@@ -29,20 +29,20 @@ extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 /* Fills in a new bank's control record and its first nodes: sentinels and one free node over the whole range. */
 void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
-    int bank,unsigned int field6,unsigned int field8)
+    int bank,unsigned int round_mask,unsigned int unit_size)
 {
     HeapNode near *node;
     if(bank) {
         HEAP_DESCRIPTOR_SEGMENTS[bank]=HEAP_DESCRIPTOR_SEGMENTS[0]+bank*5;
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     }
-    ACTIVE_HEAP.field30=(6-bank)*0x50;
+    ACTIVE_HEAP.descriptor_base=(6-bank)*0x50;
     ACTIVE_HEAP.bank_adjustment=bank*0x50;
     ACTIVE_HEAP.leading_fields[0]=first_key;
     ACTIVE_HEAP.leading_fields[1]=size;
-    ACTIVE_HEAP.field4=(unsigned char)bank;
-    ACTIVE_HEAP.field6=field6;
-    ACTIVE_HEAP.field8=field8;
+    ACTIVE_HEAP.bank_number=(unsigned char)bank;
+    ACTIVE_HEAP.round_mask=round_mask;
+    ACTIVE_HEAP.unit_size=unit_size;
     HEAP_ENTRY_BANK->allocate22=HEAP_ALLOC_NODE;
     HEAP_ENTRY_BANK->release24=RH_RELEASE_DESCRIPTOR;
     ACTIVE_HEAP.program_segment=FP_SEG(&SWAP_GROW_FILE_ALLOWED);

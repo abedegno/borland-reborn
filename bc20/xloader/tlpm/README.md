@@ -8,7 +8,7 @@ those sources, matched byte for byte against TLINKX.OVY with exhume's tools.
 | | |
 |---|---|
 | Sources | [src/heap/](src/heap/): 51 files, each TLINK's logic with BCCX's protected-mode idioms; each file's header says how it differs from both |
-| Headers | [src/include/](src/include/): pm's, fitted to TLINKX: BCCX's 24-byte node; the heap record without BCCX's field52, field54 and tagged_size (descriptor_block at +38h, tracked_nodes at +3Eh); the status hook takes no arguments, as in TLINK |
+| Headers | [src/include/](src/include/): pm's, fitted to TLINKX: BCCX's 24-byte node; the heap record without BCCX's overlay_size, overlay_reserve and tagged_size (descriptor_block at +38h, tracked_nodes at +3Eh); the status hook takes no arguments, as in TLINK |
 | Status | all 51 files match the whole of their target, and are linked into TLINKX.OVY's build (../tools/tlinkx_link.py), byte-identical |
 | Targets | [targets/](targets/): `TL_<FILE>`; bases are file offsets in TLINKX.OVY (image address + 0244h) |
 

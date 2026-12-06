@@ -21,7 +21,7 @@
      ALLOC_DESCRIPTOR makes for the node.
    - The output pointer is at +12h (offset) and +14h (selector), HeapNode's
      previous_free and next_free, not at +0Eh.
-   - ACTIVE_HEAP.field5 bit 8 is set around the ALLOC_FIXED_LOW call and
+   - ACTIVE_HEAP.bank_flags bit 8 is set around the ALLOC_FIXED_LOW call and
      cleared after it.
    - The node is locked with 8000h only; real mode also set 8h.
 
@@ -54,13 +54,13 @@ unsigned int near pascal RH_NEWPAGE(void)
 {
     HeapNode near *node;
     union HeapAddress page;
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5|8;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags|8;
     node=ALLOC_FIXED_LOW(ACTIVE_HEAP.page_size);
-    ACTIVE_HEAP.field5=ACTIVE_HEAP.field5&0xf7;
+    ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&0xf7;
     if(node) {
         page.words.segment=ALLOC_DESCRIPTOR(node);
         node->flags|=0x8000;
-        node->field12=0;
+        node->owner_tag=0;
         page.words.offset=0;
         page.page->self_segment=page.words.segment;
         ((struct HeapOutputPmView near *)node)->output=&page.page->self_segment;

@@ -20,7 +20,7 @@ static unsigned int far pascal _loadds BCC_READ_STATUS(void)
 
 /* Protected mode only (BCC.EXE has no counterpart).  The total of the free space: the
    second heap segment's free_size and tracked_size when it is set up, plus the heap
-   segment's free_size and tracked_size, less field54.  Returns a 32-bit byte count. */
+   segment's free_size and tracked_size, less overlay_reserve.  Returns a 32-bit byte count. */
 static unsigned long far pascal _loadds BCC_TOTAL_FREE_SPACE(void)
 {
     unsigned long space;
@@ -32,5 +32,5 @@ static unsigned long far pascal _loadds BCC_TOTAL_FREE_SPACE(void)
         space=0;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_SEGMENT_6DE;
-    return space+ACTIVE_HEAP.free_size+ACTIVE_HEAP.tracked_size-ACTIVE_HEAP.field54;
+    return space+ACTIVE_HEAP.free_size+ACTIVE_HEAP.tracked_size-ACTIVE_HEAP.overlay_reserve;
 }

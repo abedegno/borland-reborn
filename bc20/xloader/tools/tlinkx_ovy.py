@@ -64,6 +64,7 @@ DESCRIPTORS=[
   (0xFCD7,0x11810,0xF2),
   (0xFCD7,0x11810,0xFA),
 ]
-# header bytes 18h..63h, as in the original: start-up selectors at 2Ch..38h, the stack size at 48h,
-# 3242h at 5Ch and a start offset at 60h
+# header bytes 18h..63h, as in the original (TKERNEL's YO_HEADER names them; see ../../tools/mz2yo.py):
+# YO_EXTRA_DATA (1Ch) 0, then from 2Ch the program's first registers: DS = ES = 7, SS = 0F7h, CS = 1Fh, ESP = 800h,
+# EFLAGS 3242h (not read: the kernel sets 3202h), EIP = 282h
 HEADER_TAIL='000000000000000000000000000000000000000007000000f70000001f0000000700000000000000000000000000000000080000000000000000000000000000000000004232000082020000'
