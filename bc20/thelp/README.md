@@ -57,6 +57,26 @@ tools/build.py`).
 - The data of the transient part is reused as buffers once THELP is resident.
 - In TesSeRact's table of hooked interrupts, the old-vector slot of the INT 24h record is
   the INT 2Fh entry's `jmp`.
+- TesSeRact protects its copyright: TsrInstall adds up the bytes of the line
+  `Copyright (c) 1986, 1987, 1988 TesSeRact Development Team` and beeps for ever if they do
+  not come to E0h.
+- The first bytes after the entry jump are `ESC [2J` and Ctrl-Z, so `TYPE THELP.COM` clears
+  the screen and stops. The zero byte after them is the critical error flag TesSeRact uses
+  when DOS reports a version above 4 (the OS/2 box), where it does not search DOS for the
+  real one.
+- TsrInstall patches another TSR, by its signature SideKick (inferred from `SK`): if the INT 8 handler is preceded by the bytes `SKBI`, it looks
+  for a conditional jump (74h) near the start and makes it unconditional (EBh).
+- TesSeRact will not pop up over a graphics screen. If the program allows it (INT 16h
+  AX=55FFh), it stuffs the key 7000h to ask the program to switch to text, tries again 32
+  ticks later, and stuffs the key again after the popup. On mode 7 it checks for a Hercules
+  card in graphics mode.
+- Ctrl-C and Ctrl-Break empty TesSeRact's queue of keys to type.
+- `/U` checks that INT 9 still points into THELP by a checksum of the first 27 bytes of the
+  handler (9DAh) before it asks TesSeRact to unload (INT 2Fh function 12h).
+- An undocumented `/I` prints "Written by David Stafford".
 - THELP.COM keeps no symbols. The names in THELP.ASM are descriptive. For TesSeRact the
-  library's own names are not known: routines whose job is clear have names, and the rest
-  are named by address.
+  library's own names are not known: the names describe what each routine or variable does,
+  and the INT 2Fh handlers are named from what each function does. Names the code alone
+  does not settle are marked "(inferred)". No name is an address any more: the data that
+  THELP and TesSeRact reached by number (the INT 21h table, the history, the nibble table,
+  the options' place in the file, the copyright line) is named.

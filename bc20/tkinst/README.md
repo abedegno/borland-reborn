@@ -63,6 +63,21 @@ original with Exhume.
 - `writedb()` tests `fopen`'s result with `< 0`, which compares only the offset, as
   unsigned, and so can never catch a failure.
 - An undocumented option `-3` makes TKINST stop on a machine without protected mode.
+- The checkpoint file is a dump of ANALYZE.ASM's first 201 bytes of variables, which
+  include `CHECKPOINT_RESUME`, the code address in `analyze()` to jump back to. Each
+  resume point first checks that the stack is empty ("cannot checkpoint with data on
+  stack").
+- The CMOS-shutdown methods leave protected mode by loading a useless IDT and executing
+  `INT 3`, so that the fault becomes a shutdown and the CPU resets. The touchdown method
+  loads `NULL_IDTR` (limit 0) through DS. The code 9, 0Ah and 9P methods load it through
+  CS instead, so they get six bytes of `analyze()`'s code as the IDTR. That still works,
+  because any IDT that cannot take `INT 3` will do.
+- `VCPI_PRESENT` is never set. So the 386 path of the switch tests for a VCPI machine can
+  never run, and `analyze()` has already stopped by then on a VCPI machine anyway.
+- `print` is followed by unused debugging code that writes hex straight to the screen.
+  Its protected-mode version uses selector 50h, an unused descriptor whose base stays 0.
 - TKINST.EXE keeps no symbols. Names are descriptive, ANALYZE.ASM's too: its return-to-real
   methods (CMOS shutdown codes 9, 0Ah and 9 with a pushed frame, the 386 switch, the
   reset-vector "touchdown"), the A20 methods, and each method's test results and times.
+  Names marked "inferred" in the source come from what the code does, not from any
+  Borland text.

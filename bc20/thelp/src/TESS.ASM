@@ -7,7 +7,7 @@
 ; encodes OR and AND with a word immediate in full where TASM uses the short
 ; form, so those 14 instructions are written as bytes (see each comment).
 ; The library's own names are not known: the names here are descriptive, or
-; give the address.
+; are marked (inferred) where only the code shows what they hold.
 	locals
 	.186
 code	segment	byte public 'CODE'
@@ -29,19 +29,33 @@ code	segment	byte public 'CODE'
 	public	nullint
 	public	tsrhook
 	public	getpsp
+	public	tsrnocrit
+	public	tsrcopyline2
 	extrn	popup_main:near
 	extrn	tsrdone:near
 	extrn	beep:near
 	extrn	tsrsetup:near
 	extrn	main:near
 
+
+; fixed places in low memory and the PSP
+KBSHIFT	equ	17h		; 40:17h, the BIOS shift state
+KBHEAD	equ	1Ah		; 40:1Ah, the next key to read
+KBTAIL	equ	1Ch		; 40:1Ch, where the next key goes
+KBSTART	equ	80h		; 40:80h, the keyboard buffer's start (AT BIOS)
+KBENDPTR	equ	82h		; 40:82h, and its end
+CRTMODE	equ	465h		; 0:465h = 40:65h, the last value written to the CGA/MDA mode register
+PRTSCSTAT	equ	0		; 50:0, the Print Screen status (nonzero while printing)
+PSPENV	equ	2Ch		; the environment segment in the PSP
 ; COM entry: TesSeRact's startup jumps to the program's own main (THELP.ASM)
 start:	jmp	main
 
 ; TesSeRact's state; the names are descriptive (the library's own names are
 ; not known)
-tsrclear	db	1Bh, '[2J', 1Ah, 0, 1
-tsrpopkey	db	0
+tsrclear	db	1Bh, '[2J', 1Ah	; TYPE THELP.COM clears the screen and stops
+tsrnocrit	db	0		; critptr points here when no DOS critical flag is found (DOS above 4: OS/2)
+tsrdata	db	1		; TesSeRact's internal data: INT 2Fh function 4 returns its address (inferred)
+tsrpopindos	db	0		; the InDOS count when popping up (INT 2Fh function 16h)
 tsrin08	db	0
 tsrin13	db	0
 tsrstate	db	0
@@ -59,10 +73,10 @@ userint24	db	0, 0, 0, 0
 dosextsave	db	6 dup (0)
 breakflag	db	0
 verifyflag	db	0
-tsrbyte139	db	0
-tsrbyte13A	db	0
+tsrgfxok	db	0		; may ask the program to leave graphics for a popup (INT 16h AX=55FFh BX=4, CX=0) (inferred)
+tsrgfxswap	db	0		; the program was asked to leave graphics (tsrswapkey stuffed) (inferred)
 kbextended	db	0
-tsrbyte13C	db	0
+tsrpopdelay	db	0		; timer ticks until the popup is tried again (inferred)
 old08	dd	0
 	db	8
 	dw	offset int08
@@ -106,7 +120,7 @@ tsrnumber	dw	0
 tsrunused	db	0FFh, 0FFh, 0FFh, 0FFh
 tsrhotscan	db	0
 tsrhotshift	db	0
-tsrbyte19D	db	0
+tsrhotid	db	0		; which hot key popped up: 0, or the id byte of a function 5 entry
 tsruserdl	db	0
 tsruserptr	dw	0, 0
 tsrflags	db	0, 0
@@ -115,26 +129,27 @@ tsrdta	dw	0, 0
 tsrcs	db	0, 0
 fgstack	dw	0, 0
 bgstack	dw	0, 0
-tsrcopyright	db	'TesSeRact(tm) Library, Version 1.10 (ASM)', 0Dh, 0Ah, 'Copyright (c) 1986, 1987, 1988 TesSeRact Development Team'
+tsrcopyright	db	'TesSeRact(tm) Library, Version 1.10 (ASM)', 0Dh, 0Ah
+tsrcopyline2	db	'Copyright (c) 1986, 1987, 1988 TesSeRact Development Team'	; TsrInstall checks that this line, up to tsrcopyend, adds up to E0h
 	db	0Dh, 0Ah, 'All Rights Reserved', 0Dh, 0Ah
-tsr2fpad	db	0
+tsrcopyend	db	0		; ends the copyright text
 
 ; INT 2Fh 5453h ('TS'): the handler of each function in BX
 tsr2ftable	dw	offset tsr2f_check, offset tsr2f_info, offset tsr2f_query, offset tsr2f_setuser24, offset tsr2f_psp, offset tsr2f_setuser
 	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain
 	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_enable, offset tsr2f_disable
-	dw	offset tsr2f_popup, offset tsr2f_cancel, offset tsr2f_getflags, offset tsr2f_setflags, offset tsr2f_getkey, offset tsr2f_chain
+	dw	offset tsr2f_release, offset tsr2f_cancel, offset tsr2f_getflags, offset tsr2f_setflags, offset tsr2f_getindos, offset tsr2f_chain
 	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain
-	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_wait, offset tsr2f_bgcall, offset tsr2f_unload, offset tsr2f_stuff
+	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_wait, offset tsr2f_stuffkb, offset tsr2f_trigger, offset tsr2f_bgtry
 	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain
 	dw	offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain, offset tsr2f_chain
-tsr2f_done:	add	sp, 4
+tsr2f_done:	add	sp, 4		; a function is done: drops the saved AX and BX, AX = 0
 	xor	ax, ax
-tsr2f_iret:	iret
-tsr2f_inc:	inc	cx
-tsr2f_chain:	pop	bx
+tsr2f_iret:	iret		; returns to the caller
+tsr2f_inc:	inc	cx		; function 0, another name: counts it in CX and passes the call on
+tsr2f_chain:	pop	bx		; not for us: AX, BX back and on to the old INT 2Fh
 	pop	ax
-tsr2f_old:	jmp	dword ptr cs:old2f
+tsr2f_old:	jmp	dword ptr cs:old2f		; the old INT 2Fh
 
 ; INT 2Fh: TesSeRact's multiplex interface (AX = 5453h, BX = function)
 int2f:	cmp	ax, 5453h
@@ -152,6 +167,7 @@ int2f:	cmp	ax, 5453h
 	shl	bx, 1
 	add	bx, offset tsr2ftable
 	jmp	word ptr cs:[bx]
+; function 0: is the TSR named at DS:SI (8 bytes) loaded? AX = FFFFh and CX = its number if so; CX counts the TSRs passed
 tsr2f_check:	push	cx
 	push	si
 	mov	di, offset tsrinfo
@@ -171,36 +187,44 @@ tsr2f_check:	push	cx
 @@1:	xor	ax, ax
 	dec	ax
 	jmp	tsr2f_iret
+; function 1: ES:BX = the information block (tsrinfo)
 tsr2f_info:	mov	bx, offset tsrinfo
 	push	cs
 	pop	es
 	jmp	tsr2f_done
+; function 2: is CL our hot key's scan code? AX = FFFFh if so
 tsr2f_query:	cmp	cl, byte ptr cs:tsrhotscan
 	jne	tsr2f_chain
 	xor	ax, ax
 	dec	ax
 	add	sp, 4
 	jmp	tsr2f_iret
+; function 3: the program's own INT 24h handler is at DS:SI
 tsr2f_setuser24:	mov	word ptr cs:userint24, si
 	mov	ax, ds
 	mov	word ptr cs:userint24+2, ax
 	or	word ptr cs:tsrflags, 800h
 	jmp	tsr2f_done
-tsr2f_psp:	mov	bx, 109h
+; function 4: ES:BX = TesSeRact's internal data
+tsr2f_psp:	mov	bx, offset tsrdata
 	push	cs
 	pop	es
 	jmp	tsr2f_done
+; function 5: DL more hot keys, a table at DS:SI of 3 bytes each: scan code (0 any), shift state, id
 tsr2f_setuser:	mov	word ptr cs:tsruserptr, si
 	mov	ax, ds
 	mov	word ptr cs:tsruserptr+2, ax
 	mov	byte ptr cs:tsruserdl, dl
 	or	word ptr cs:tsrflags, 80h
 	jmp	tsr2f_done
+; function 10h: allows popping up
 tsr2f_enable:	or	word ptr cs:tsrflags, 200h
 	jmp	tsr2f_done
+; function 11h: stops it
 tsr2f_disable:	and	word ptr cs:tsrflags, 0FDFFh
 	jmp	tsr2f_done
-tsr2f_popup:	and	word ptr cs:tsrflags, 0FDFFh
+; function 12h: unloads (the next popup calls tsrunload); THELP /U calls it
+tsr2f_release:	and	word ptr cs:tsrflags, 0FDFFh
 	test	word ptr cs:tsrflags, 4
 	jne	@@1
 	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
@@ -208,19 +232,24 @@ tsr2f_popup:	and	word ptr cs:tsrflags, 0FDFFh
 	smart
 @@1:	or	word ptr cs:tsrflags, 400h
 	jmp	tsr2f_done
+; function 13h: cancels a pending popup or unload and allows popping up again
 tsr2f_cancel:	and	word ptr cs:tsrflags, 0FBFEh
 	or	word ptr cs:tsrflags, 200h
 	jmp	tsr2f_done
+; function 14h: BX = the flags
 tsr2f_getflags:	mov	bx, word ptr cs:tsrflags
 	jmp	tsr2f_done
+; function 15h: the flags = DX
 tsr2f_setflags:	mov	word ptr cs:tsrflags, dx
 	jmp	tsr2f_done
-tsr2f_getkey:	test	word ptr cs:tsrflags, 4
+; function 16h, while popped up: BX = the InDOS count when popping up
+tsr2f_getindos:	test	word ptr cs:tsrflags, 4
 	jne	@@1
 	jmp	tsr2f_chain
-@@1:	mov	bl, byte ptr cs:tsrpopkey
+@@1:	mov	bl, byte ptr cs:tsrpopindos
 	xor	bh, bh
 	jmp	tsr2f_done
+; function 20h: waits until the background routine is free, then runs it (tsrdone) on its own stack
 tsr2f_wait:	test	word ptr cs:tsrflags, 100h
 	jne	@@1
 	jmp	tsr2f_chain
@@ -248,14 +277,17 @@ tsr2f_wait:	test	word ptr cs:tsrflags, 100h
 	and word ptr cs:tsrflags, 0FFF7h
 	smart
 	jmp	tsr2f_done
-tsr2f_bgcall:	call	stuffnext
+; function 21h: queues keystrokes to type (stuffnext)
+tsr2f_stuffkb:	call	stuffnext
 	add	sp, 4
 	jmp	tsr2f_iret
 	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
-tsr2f_unload:	or word ptr cs:tsrflags, 3
+; function 22h: pops up as if the hot key had been pressed
+tsr2f_trigger:	or word ptr cs:tsrflags, 3
 	smart
 	jmp	tsr2f_done
-tsr2f_stuff:	call	tsrstuff
+; function 23h: runs the background routine if DOS is free (tsrbgtry)
+tsr2f_bgtry:	call	tsrbgtry
 	add	sp, 4
 	jmp	tsr2f_iret
 
@@ -284,21 +316,21 @@ stuffkey:	push	es
 	mov	ax, 40h
 	mov	es, ax
 	pop	ax
-	mov	bx, word ptr es:[1Ch]
+	mov	bx, word ptr es:[KBTAIL]
 	mov	si, bx
 	or	di, di
 	jne	@@1
-	cmp	bx, word ptr es:[1Ah]
+	cmp	bx, word ptr es:[KBHEAD]
 	jne	@@3
 @@1:	inc	bx
 	inc	bx
-	cmp	bx, word ptr es:[82h]
+	cmp	bx, word ptr es:[KBENDPTR]
 	jne	@@2
-	mov	bx, word ptr es:[80h]
-@@2:	cmp	bx, word ptr es:[1Ah]
+	mov	bx, word ptr es:[KBSTART]
+@@2:	cmp	bx, word ptr es:[KBHEAD]
 	je	@@3
 	mov	word ptr es:[si], ax
-	mov	word ptr es:[1Ch], bx
+	mov	word ptr es:[KBTAIL], bx
 	xor	ax, ax
 	jmp	short @@4
 @@3:	xor	ax, ax
@@ -330,9 +362,9 @@ int16:	or	byte ptr cs:tsrkbstate, 10h
 	jne	@@2
 	or	cx, cx
 	je	@@4
-	mov	byte ptr cs:tsrbyte139, 0
+	mov	byte ptr cs:tsrgfxok, 0
 	jmp	@@2
-@@4:	mov	byte ptr cs:tsrbyte139, 1
+@@4:	mov	byte ptr cs:tsrgfxok, 1
 	jmp	@@2
 @@5:	push	ds
 	push	cs
@@ -408,15 +440,17 @@ int1c:	push	ds
 	pop	ax
 	pop	ds
 	iret
-tsrbuf562	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh
-	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
-	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0
-	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0FFh, 0, 0
-	db	0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
-	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0
-	db	0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0, 0FFh, 0, 0FFh, 0FFh, 0, 0FFh
-	db	0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
-	db	0FFh, 0FFh
+	db	0		; not used
+; INT 21h: one byte for each function AH 0-63h; FFh marks DOS busy (tsrstate 8) during the
+; call, 0 lets a popup through (character I/O, TSR, vectors, memory, EXEC, PSP)
+tsrdosbusy	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh	; 00h
+	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh	; 10h
+	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0	; 20h
+	db	0FFh, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh	; 30h
+	db	0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh	; 40h
+	db	0, 0, 0, 0, 0FFh, 0, 0FFh, 0FFh, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0	; 50h
+	db	0FFh, 0FFh, 0FFh, 0FFh	; 60h
+	db	0FFh, 0FFh, 0FFh, 0FFh		; past 63h, not looked at
 
 ; INT 21h: watches DOS calls
 int21:	pushf
@@ -431,7 +465,7 @@ int21:	pushf
 	ja	@@2
 	push	ax
 	push	bx
-	mov	bx, 563h
+	mov	bx, offset tsrdosbusy
 	mov	al, ah
 	xlat	byte ptr cs:[bx]
 	or	al, al
@@ -440,7 +474,7 @@ int21:	pushf
 	jne	@@4
 @@2:	test	word ptr cs:tsrflags, 4
 	je	@@3
-	cmp	byte ptr cs:tsrpopkey, 1
+	cmp	byte ptr cs:tsrpopindos, 1
 	jne	@@3
 	cmp	ah, 0Ch
 	ja	@@3
@@ -470,7 +504,7 @@ int21:	pushf
 	call	nullint
 	sti
 	retf	2
-tsrword64D	db	0, 0
+tsrcritdi	db	0, 0		; DI of the DOS 2 critical error, for the return
 
 ; INT 24h: critical errors while popped up
 int24:	pushf
@@ -484,7 +518,7 @@ int24:	pushf
 	push	cs
 	call	nullint
 	add	sp, 6
-	mov	word ptr cs:tsrword64D, di
+	mov	word ptr cs:tsrcritdi, di
 	les	di, dword ptr cs:critptr
 	xor	al, al
 	stosb
@@ -504,7 +538,7 @@ int24:	pushf
 	int	21h
 	pop	dx
 	pop	ax
-	mov	ax, word ptr cs:tsrword64D
+	mov	ax, word ptr cs:tsrcritdi
 	add	ax, 13h
 	push	bp
 	mov	bp, sp
@@ -517,8 +551,10 @@ int24:	pushf
 	call	nullint
 	mov	al, 3
 	iret
-tsrbyte6A9:	db	8
-tsrstuff:	mov	ax, word ptr tsrflags
+tsridletries:	db	8		; INT 28h: tries left before giving up a popup with a beep (inferred)
+; runs the background routine (tsrdone) if the program asked for it (flag 20h) and DOS is free;
+; again through bgcall when tsrdone returns nonzero. AX = 0 if it ran, FFFFh if not
+tsrbgtry:	mov	ax, word ptr tsrflags
 	test	ax, 20h
 	je	@@3
 	test	ax, 8
@@ -533,7 +569,7 @@ tsrstuff:	mov	ax, word ptr tsrflags
 	mov	ah, al
 	lds	si, dword ptr cs:indosptr
 	lodsb
-	mov	byte ptr cs:tsrpopkey, al
+	mov	byte ptr cs:tsrpopindos, al
 	and	al, 0FEh
 	or	al, ah
 	pop	si
@@ -558,7 +594,7 @@ tsrstuff:	mov	ax, word ptr tsrflags
 	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
 @@2:	and word ptr tsrflags, 0FFF7h
 	smart
-	mov	byte ptr tsrpopkey, 0
+	mov	byte ptr tsrpopindos, 0
 	xor	ax, ax
 	jmp	short @@4
 @@3:	mov	ax, 0FFFFh
@@ -590,7 +626,7 @@ int28:	push	ds
 	push	cx
 	push	bx
 	push	ax
-	call	tsrstuff
+	call	tsrbgtry
 	mov	ax, word ptr tsrflags
 	test	ax, 8
 	jne	@@6
@@ -609,7 +645,7 @@ int28:	push	ds
 	mov	ah, al
 	lds	si, dword ptr cs:indosptr
 	lodsb
-	mov	byte ptr cs:tsrpopkey, al
+	mov	byte ptr cs:tsrpopindos, al
 	and	al, 0FEh
 	or	al, ah
 	pop	si
@@ -617,10 +653,10 @@ int28:	push	ds
 	jne	@@5
 	and	byte ptr tsrkbstate, 0DFh
 	call	popup
-	mov	byte ptr tsrpopkey, 0
-@@4:	mov	byte ptr tsrbyte6A9, 8
+	mov	byte ptr tsrpopindos, 0
+@@4:	mov	byte ptr tsridletries, 8
 	jmp	short @@6
-@@5:	dec	byte ptr tsrbyte6A9
+@@5:	dec	byte ptr tsridletries
 	jne	@@6
 	test	word ptr tsrflags, 400h
 	jne	@@4
@@ -637,14 +673,15 @@ int28:	push	ds
 	pop	dx
 	pop	ds
 	iret
-stuffcount	db	0, 0
-stuffbyte1	db	0
-stuffbyte2	db	0, 0
+stuffcount	db	0, 0		; keys waiting in stuffbuf (it holds 79)
+stuffrate	db	0		; keys a tick: 0 one, 1 four, else as many as fit
+stuffdone	db	0, 0		; keys put in this tick
 stuffbuf	db	160 dup (0)
 stuffhead	db	0BEh, 7
 stufftail	db	0BEh, 7
-stuffbyte3	db	8
-stuffticks	db	0
+tsrtimertries	db	8		; INT 08h: tries left before giving up a popup with a beep
+stuffticks	db	0		; ticks during which new keys are refused
+; empties the keystroke queue (Ctrl-C and Ctrl-Break do this) and refuses new keys for 18 ticks
 stuffinit:	push	ax
 	xor	ax, ax
 	mov	word ptr stuffcount, ax
@@ -654,6 +691,8 @@ stuffinit:	push	ax
 	mov	byte ptr stuffticks, 12h
 	pop	ax
 	ret
+; queues SI keys from ES:DI, bytes when DH is not 0 (CR becomes Enter), else words; DL = the rate
+; (0 one key a tick, 1 four, else all). AX = 0, FFFFh if they do not fit, F0F0h just after a flush
 stuffnext:	push	ds
 	push	cs
 	pop	ds
@@ -668,7 +707,7 @@ stuffnext:	push	ds
 	cmp	ax, si
 	jbe	@@6
 	mov	cx, si
-	mov	byte ptr stuffbyte1, dl
+	mov	byte ptr stuffrate, dl
 @@1:	mov	bx, word ptr stufftail
 	or	dh, dh
 	je	@@2
@@ -684,7 +723,7 @@ stuffnext:	push	ds
 	mov	word ptr [bx], ax
 	inc	bx
 	inc	bx
-	cmp	bx, 85Ch
+	cmp	bx, offset stuffbuf+79*2
 	jne	@@4
 	mov	bx, offset stuffbuf
 @@4:	mov	word ptr stufftail, bx
@@ -730,10 +769,10 @@ int08:	push	ds
 	or	al, al
 	je	@@3
 	dec	byte ptr stuffticks
-@@3:	mov	al, byte ptr tsrbyte13C
+@@3:	mov	al, byte ptr tsrpopdelay
 	or	al, al
 	je	@@4
-	dec	byte ptr tsrbyte13C
+	dec	byte ptr tsrpopdelay
 	jne	@@4
 	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
 	or word ptr tsrflags, 1
@@ -748,9 +787,9 @@ int08:	push	ds
 	call	@@10
 	jne	@@6
 	call	popup
-@@5:	mov	byte ptr stuffbyte3, 8
+@@5:	mov	byte ptr tsrtimertries, 8
 	jmp	short @@7
-@@6:	dec	byte ptr stuffbyte3
+@@6:	dec	byte ptr tsrtimertries
 	jne	@@7
 	test	word ptr tsrflags, 400h
 	jne	@@5
@@ -762,7 +801,7 @@ int08:	push	ds
 @@7:	mov	ax, word ptr stuffcount
 	or	ax, ax
 	je	@@9
-	mov	al, byte ptr stuffbyte1
+	mov	al, byte ptr stuffrate
 	xor	ah, ah
 	mov	di, ax
 	mov	bx, word ptr stuffhead
@@ -772,21 +811,21 @@ int08:	push	ds
 	je	@@9
 	inc	bx
 	inc	bx
-	cmp	bx, 85Ch
+	cmp	bx, offset stuffbuf+79*2
 	jne	@@8
 	mov	bx, offset stuffbuf
 @@8:	mov	word ptr stuffhead, bx
 	dec	word ptr stuffcount
-	inc	word ptr stuffbyte2
+	inc	word ptr stuffdone
 	mov	ax, di
 	or	al, al
 	je	@@9
 	dec	al
 	jne	@@7
-	cmp	word ptr stuffbyte2, 4
+	cmp	word ptr stuffdone, 4
 	jne	@@7
 @@9:	xor	ax, ax
-	mov	word ptr stuffbyte2, ax
+	mov	word ptr stuffdone, ax
 	and	byte ptr tsrkbstate, 0BFh
 	pop	di
 	pop	ax
@@ -814,7 +853,7 @@ int08:	push	ds
 	or	al, byte ptr cs:tsrstate
 	mov	si, 50h
 	mov	ds, si
-	or	al, byte ptr ds:[0]
+	or	al, byte ptr ds:[PRTSCSTAT]
 	pop	si
 	pop	ds
 	ret
@@ -828,7 +867,7 @@ int09:	push	ax
 	push	ax
 	mov	ax, 40h
 	mov	ds, ax
-	mov	si, 17h
+	mov	si, KBSHIFT
 	cld
 	pop	ax
 	lodsb
@@ -861,7 +900,7 @@ int09:	push	ax
 	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
 @@4:	or word ptr tsrflags, 1
 	smart
-	mov	byte ptr tsrbyte19D, al
+	mov	byte ptr tsrhotid, al
 	jmp	short @@10
 @@5:	test	word ptr tsrflags, 80h
 	je	@@9
@@ -903,7 +942,10 @@ int09:	push	ax
 
 ; a do-nothing interrupt handler (INT 1Bh and 23h while popped up)
 nullint:	iret
-tsrvecAA4	db	0, 70h, 0, 0
+; stuffed (through INT 2Fh function 21h) to ask the program to leave graphics for a popup, and again to
+; go back: the key 7000h; then the video mode and page found when popping up (FFh, FFh for Hercules
+; graphics) (inferred)
+tsrswapkey	db	0, 70h, 0, 0
 
 ; pops the program up: switches stacks, saves DOS's state, calls popup_main
 popup:	cli
@@ -925,48 +967,48 @@ popup:	cli
 @@1:	mov	ah, 0Fh
 	int	10h
 	and	al, 7Fh
-	mov	byte ptr tsrvecAA4+2, al
-	mov	byte ptr tsrvecAA4+3, bh
+	mov	byte ptr tsrswapkey+2, al
+	mov	byte ptr tsrswapkey+3, bh
 	cmp	al, 7
 	jne	@@2
-	call	tsrcheckCB6
+	call	tsrhercgfx
 	jb	@@2
 	xor	al, al
 	dec	al
-	mov	byte ptr tsrvecAA4+2, al
-	mov	byte ptr tsrvecAA4+3, al
+	mov	byte ptr tsrswapkey+2, al
+	mov	byte ptr tsrswapkey+3, al
 @@2:	test	word ptr tsrflags, 1000h
 	je	@@5
-	mov	al, byte ptr tsrvecAA4+2
+	mov	al, byte ptr tsrswapkey+2
 	cmp	al, 3
 	jbe	@@5
 	cmp	al, 7
 	je	@@5
-	mov	al, byte ptr tsrbyte139
+	mov	al, byte ptr tsrgfxok
 	or	al, al
 	je	@@4
-	mov	al, byte ptr tsrbyte13A
+	mov	al, byte ptr tsrgfxswap
 	or	al, al
 	je	@@3
-	mov	byte ptr tsrbyte13A, 0
+	mov	byte ptr tsrgfxswap, 0
 	jmp	short @@4
 @@3:	mov	ax, 5453h
 	mov	bx, 21h
 	mov	cx, word ptr tsrnumber
 	mov	si, 1
-	mov	di, offset tsrvecAA4
+	mov	di, offset tsrswapkey
 	mov	dx, 0
 	push	cs
 	pop	es
 	int	2Fh
-	mov	byte ptr tsrbyte13C, 20h
-	mov	byte ptr tsrbyte13A, 1
+	mov	byte ptr tsrpopdelay, 20h
+	mov	byte ptr tsrgfxswap, 1
 	jmp	@@10
 @@4:	call	beep
 	jmp	@@10
 @@5:	test	word ptr tsrflags, 2000h
 	je	@@6
-	mov	al, byte ptr tsrpopkey
+	mov	al, byte ptr tsrpopindos
 	or	al, al
 	je	@@6
 	call	beep
@@ -992,7 +1034,7 @@ popup:	cli
 	call	getverify
 	test	word ptr tsrflags, 400h
 	je	@@7
-	call	tsrdispatch
+	call	tsrunload
 	jmp	short @@8
 @@7:	xor	ax, ax
 	call	tsrhook
@@ -1007,20 +1049,20 @@ popup:	cli
 	pop	es
 	pop	ds
 	xor	ax, ax
-	call	savestate
-@@8:	mov	al, byte ptr tsrbyte13A
+	call	tsrrestore
+@@8:	mov	al, byte ptr tsrgfxswap
 	or	al, al
 	je	@@9
 	mov	ax, 5453h
 	mov	bx, 21h
 	mov	cx, word ptr tsrnumber
 	mov	si, 1
-	mov	di, offset tsrvecAA4
+	mov	di, offset tsrswapkey
 	mov	dx, 0
 	push	cs
 	pop	es
 	int	2Fh
-	mov	byte ptr tsrbyte13A, 0
+	mov	byte ptr tsrgfxswap, 0
 @@9:	call	setverify
 	call	setbreak
 	call	restextended
@@ -1050,7 +1092,7 @@ popup:	cli
 	and	word ptr tsrflags, 0FDFFh
 @@11:	sti
 	ret
-tsrbyteC1B:	db	0
+tsrbghooked:	db	0		; bgcall hooked the vectors itself (not popped up)
 
 ; runs the program's background routine on its own stack
 bgcall:	cli
@@ -1063,10 +1105,10 @@ bgcall:	cli
 	push	di
 	push	si
 	push	es
-	mov	byte ptr tsrbyteC1B, 0
+	mov	byte ptr tsrbghooked, 0
 	test	word ptr tsrflags, 4
 	jne	@@1
-	mov	byte ptr tsrbyteC1B, 1
+	mov	byte ptr tsrbghooked, 1
 	xor	ax, ax
 	call	tsrhook
 @@1:	push	es
@@ -1100,10 +1142,10 @@ bgcall:	cli
 	pop	ds
 	mov	bx, word ptr tsrsave1+2
 	call	setpsp
-	cmp	byte ptr tsrbyteC1B, 0
+	cmp	byte ptr tsrbghooked, 0
 	je	@@2
 	xor	ax, ax
-	call	savestate
+	call	tsrrestore
 @@2:	pop	es
 	pop	si
 	pop	di
@@ -1113,14 +1155,16 @@ bgcall:	cli
 	mov	sp, word ptr bgsp
 	sti
 	ret
-tsrbyteCB5:	db	0FFh
-tsrcheckCB6:	cmp	byte ptr tsrbyteCB5, 0FFh
+tsrherc:	db	0FFh		; FFh not looked for yet, 0 no Hercules card, 1 one is there
+; in mode 7: carry clear when a Hercules card is in graphics mode. Finds the card once (tsrherc), by
+; the vertical retrace bit of 3BAh, then reads the light pen register and the mode register copy
+tsrhercgfx:	cmp	byte ptr tsrherc, 0FFh
 	jne	@@1
-	inc	byte ptr tsrbyteCB5
+	inc	byte ptr tsrherc
 	call	@@8
 	jb	@@1
-	inc	byte ptr tsrbyteCB5
-@@1:	cmp	byte ptr tsrbyteCB5, 0
+	inc	byte ptr tsrherc
+@@1:	cmp	byte ptr tsrherc, 0
 	je	@@6
 	xor	al, al
 	mov	dx, 3BAh
@@ -1146,7 +1190,7 @@ tsrcheckCB6:	cmp	byte ptr tsrbyteCB5, 0FFh
 	jmp	short @@7
 @@5:	xor	ax, ax
 	mov	es, ax
-	mov	al, byte ptr es:[465h]
+	mov	al, byte ptr es:[CRTMODE]
 	test	al, 2
 	jne	@@4
 @@6:	stc
@@ -1184,16 +1228,16 @@ tsrcheckCB6:	cmp	byte ptr tsrbyteCB5, 0FFh
 @@13:	ret
 
 ; saves and restores DOS's Ctrl-Break, extended error, verify and PSP state
-getbreak:	mov	ax, 3302h
+getbreak:	mov	ax, 3302h		; saves the Ctrl-Break switch
 	xor	dl, dl
 	int	21h
 	mov	byte ptr breakflag, dl
 	ret
-setbreak:	mov	ax, 3301h
+setbreak:	mov	ax, 3301h		; puts it back
 	mov	dl, byte ptr breakflag
 	int	21h
 	ret
-savextended:	push	di
+savextended:	push	di		; saves DOS's extended error (DOS 3 and later)
 	cmp	byte ptr dosmajor, 3
 	jb	@@1
 	mov	ah, 59h
@@ -1206,7 +1250,7 @@ savextended:	push	di
 	mov	word ptr dosextsave+4, cx
 @@1:	pop	di
 	ret
-restextended:	push	di
+restextended:	push	di		; puts it back (AX=5D0Ah)
 	cmp	byte ptr dosmajor, 3
 	jb	@@1
 	mov	dx, offset dosextsave
@@ -1214,16 +1258,17 @@ restextended:	push	di
 	int	21h
 @@1:	pop	di
 	ret
-getverify:	mov	ax, 5400h
+getverify:	mov	ax, 5400h		; saves the verify switch
 	int	21h
 	mov	byte ptr verifyflag, al
 	ret
-setverify:	mov	ah, 2Eh
+setverify:	mov	ah, 2Eh		; puts it back
 	mov	al, byte ptr verifyflag
 	xor	dx, dx
 	int	21h
 	ret
-savestate:	push	ds
+; puts the old vectors back and clears their slots: AX 0 only INT 1Bh, 23h and 24h, else all eight
+tsrrestore:	push	ds
 	push	ax
 	push	dx
 	push	si
@@ -1300,8 +1345,8 @@ tsrhook:	push	es
 	pop	es
 	ret
 
-; puts the old vectors back
-tsrunhook:	push	ds
+; the eight vectors in old08 to old2f: AX = 0 when all still point here, FFFFh when another TSR is on top
+tsrcheckhooks:	push	ds
 	push	es
 	push	dx
 	push	si
@@ -1332,6 +1377,8 @@ tsrunhook:	push	ds
 	pop	es
 	pop	ds
 	ret
+; sets the PSP to BX (AH=50h); under DOS 2 inside DOS it sets the critical flag around the call so that
+; DOS uses the other stack
 setpsp:	call	dosbusy
 	je	@@1
 	mov	byte ptr es:[di], 0FFh
@@ -1341,6 +1388,7 @@ setpsp:	call	dosbusy
 	je	@@2
 	mov	byte ptr es:[di], 0
 @@2:	ret
+; BX = the PSP (AH=51h), with the same DOS 2 care
 getpsp:	call	dosbusy
 	je	@@1
 	mov	byte ptr es:[di], 0FFh
@@ -1350,6 +1398,7 @@ getpsp:	call	dosbusy
 	je	@@2
 	mov	byte ptr es:[di], 0
 @@2:	ret
+; DOS 2 and inside DOS: ZF clear and ES:DI = the critical error flag
 dosbusy:	mov	al, byte ptr dosmajor
 	cmp	al, 3
 	jae	@@1
@@ -1361,7 +1410,8 @@ dosbusy:	mov	al, byte ptr dosmajor
 	jmp	short @@2
 @@1:	xor	al, al
 @@2:	ret
-tsrfind2f:	push	di
+; clears the INT 2Fh vector if it still points here: the last step of unloading
+tsrzero2f:	push	di
 	xor	ax, ax
 	mov	es, ax
 	mov	bx, 2Fh
@@ -1376,21 +1426,23 @@ tsrfind2f:	push	di
 	mov	word ptr es:[bx+2], ax
 @@1:	pop	di
 	ret
-tsrbyteEBC:	db	0
-tsrdispatch:	push	ax
+tsrstkswap:	db	0		; tsrunload switched to the popup stack
+; unloads, from a popup: fails while another TSR has hooked a vector after us; frees the environment
+; and the program, unhooks INT 16h (tsrsetup, AX 1), puts every vector back. On failure it asks to try again
+tsrunload:	push	ax
 	push	bx
 	push	es
 	push	ds
 	push	cs
 	pop	ds
-	call	tsrunhook
+	call	tsrcheckhooks
 	or	ax, ax
 	je	@@1
 	jmp	short @@4
 @@1:	mov	bx, word ptr tsrpsp
 	mov	es, bx
 	push	es
-	mov	bx, word ptr es:[2Ch]
+	mov	bx, word ptr es:[PSPENV]
 	mov	es, bx
 	mov	ax, 4900h
 	int	21h
@@ -1399,14 +1451,14 @@ tsrdispatch:	push	ax
 	mov	ax, 4900h
 	int	21h
 	jb	@@4
-	mov	byte ptr tsrbyteEBC, 0
+	mov	byte ptr tsrstkswap, 0
 	push	ds
 	mov	ax, word ptr tsrcs
 	mov	ds, ax
 	mov	ax, ss
 	cmp	ax, word ptr cs:fgstack+2
 	je	@@2
-	mov	byte ptr cs:tsrbyteEBC, 1
+	mov	byte ptr cs:tsrstkswap, 1
 	cli
 	mov	word ptr cs:fgss, ss
 	mov	word ptr cs:fgsp, sp
@@ -1416,7 +1468,7 @@ tsrdispatch:	push	ax
 @@2:	xor	ax, ax
 	inc	ax
 	call	tsrsetup
-	mov	al, byte ptr cs:tsrbyteEBC
+	mov	al, byte ptr cs:tsrstkswap
 	or	al, al
 	je	@@3
 	cli
@@ -1426,8 +1478,8 @@ tsrdispatch:	push	ax
 @@3:	pop	ds
 	xor	ax, ax
 	inc	ax
-	call	savestate
-	call	tsrfind2f
+	call	tsrrestore
+	call	tsrzero2f
 	mov	word ptr tsrflags, 0
 	jmp	short @@5
 @@4:	or	word ptr tsrflags, 411h

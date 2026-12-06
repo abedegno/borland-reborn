@@ -11,6 +11,8 @@ code	segment	byte public 'CODE'
 	extrn	dosmajor:byte
 	extrn	indosptr:byte
 	extrn	critptr:byte
+	extrn	tsrnocrit:byte
+	extrn	tsrcopyline2:byte
 	extrn	tsrinfo:byte
 	extrn	tsrnumber:byte
 	extrn	tsrhotscan:byte
@@ -72,7 +74,7 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	jmp	@@1
 @@6:	jmp	@@20
 @@7:	mov	word ptr critptr+2, cs
-	mov	word ptr critptr, 108h
+	mov	word ptr critptr, offset tsrnocrit
 	jmp	short @@9
 @@8:	mov	ax, word ptr es:[di]
 	mov	word ptr critptr, ax
@@ -93,14 +95,14 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	mov	word ptr tsrflags, ax
 	push	cs
 	pop	ds
-	mov	si, 1E0h
+	mov	si, offset tsrcopyline2	; the copyright line must be intact: its bytes add up to E0h,
 	xor	ax, ax
 @@10:	lodsb
 	or	al, al
 	je	@@11
 	add	ah, al
 	jmp	@@10
-@@11:	cmp	ah, 0E0h
+@@11:	cmp	ah, 0E0h		; or THELP beeps for ever
 	je	@@12
 	call	beep
 	jmp	@@11

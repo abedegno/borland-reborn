@@ -9,7 +9,7 @@ shipped with Borland C++ 2.0 (1991) as a 7,023-byte `.COM`, written in assembler
 | | |
 |---|---|
 | The original | `BIN/GREP.COM` of Borland C++ 2.0, 7,023 bytes, SHA-256 `a4c9faa6988bc6fd59abd367bfee501a4aad525549a77c2e534887d4bb0f0e43` |
-| Source | one TASM file, 1,919 lines |
+| Source | one TASM file, 1,918 lines |
 | Build | **byte-identical** to the original |
 
 ## Building
@@ -45,7 +45,8 @@ is `build/out/GREP.COM`.
   in the environment (DOS 3 and later) or asks for a name, and writes the program from
   100h to `progend`. That includes the 80-byte path buffer after the end of the original
   file, so an updated GREP.COM is 7,103 bytes.
-- **The stack** is the 512 bytes after the code, filled with FFh in the file; the recursive
+- **The stack** is the 512 bytes after the code, filled with FFh in the file and started
+  on a paragraph by 8 zero bytes after the last instruction; the recursive
   matcher checks it (`stackchk`).
 - **Found in the code, kept as it is:**
   - `putnum` divides a 32-bit line number by 10 with a 16-bit `div`: with `-n`, a line

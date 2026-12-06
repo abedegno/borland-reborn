@@ -33,6 +33,11 @@ LINKTOP	equ	0E350h		; where the next link position goes
 TSRSTACK	equ	0E552h		; TesSeRact's stack pointers
 KBSAVE	equ	0E556h		; the keyboard buffer tail before INT 9
 RESEND	equ	0E558h		; the end of the resident part
+
+; the PSP and the BIOS data area seen from segment 0
+PSPCMDLEN	equ	80h		; the length of the command line, which follows it
+PSPENV	equ	2Ch		; the environment segment
+CRTPORT	equ	463h		; 0:463h = 40:63h, the CRT controller's port (3B4h or 3D4h)
 	public	popup_main
 	public	tsrdone
 	public	beep
@@ -73,7 +78,9 @@ readpos	db	0, 0, 0, 0
 ; the word typed or picked up from the screen
 searchword	db	22 dup (0)
 wordlen	db	0, 0
-filehdr	db	15 dup (0)
+; the table header: its version (2), then the 14 characters nibbles 0-0Dh stand for
+filehdr	db	0
+nibchars	db	14 dup (0)
 
 ; the header of each record in the help file: its type, then its length
 rec	db	0
@@ -143,17 +150,18 @@ crtstatus	db	0, 0
 wordchars	db	'+-*/|^&%!~<>=:?'
 wordchars2	db	'$#._'
 
-; waits for a key
+; waits for a key, then falls into iswordch (carry clear when it is a word character)
 getkey:	mov	ah, 0
 	int	16h
+; carry clear when AL can be part of a word; upper-cases it unless the help file is case-sensitive
 iswordch:	cmp	byte ptr cs:casesens, 0
 	jne	iswordch2
-upcase:	cmp	al, 61h
+upcase:	cmp	al, 61h		; AL to upper case, then the word test
 	jb	iswordch2
 	cmp	al, 7Ah
 	ja	iswordch2
 	and	al, 5Fh
-iswordch2:	push	cx
+iswordch2:	push	cx		; a letter, a digit or one of wordchars2
 	push	di
 	mov	di, offset wordchars2
 	mov	cx, 4
@@ -200,7 +208,7 @@ putchar:	push	dx
 	stosw
 	pop	bx
 	pop	dx
-noop:	ret
+noop:	ret		; also the key table's entry for other keys
 
 ; draws the frame and the bottom line. videosetup patches the calls marked
 ; snowN into plain stosw when snow checking is off
@@ -217,30 +225,30 @@ drawframe:	push	ax
 @@1:	mov	di, 280h
 @@2:	mov	ah, byte ptr frameattr
 	mov	al, 0DAh
-snow1:	call	putchar
+snow1:	call	putchar		; snow1 to snow7: become stosw under /S-
 	cmp	byte ptr cs:wide, 0
 	jne	@@1
 	mov	cx, 32h
 	jmp	@@2
 @@1:	mov	cx, 4Eh
 @@2:	mov	al, 0C4h
-snow2:	call	putchars
+snow2:	call	putchars		; the top line
 	mov	al, 0BFh
-snow3:	call	putchar
+snow3:	call	putchar		; the top right corner
 	mov	al, 0B3h
 	mov	cl, 0Fh
-framesides:	cmp	byte ptr cs:wide, 0
+framesides:	cmp	byte ptr cs:wide, 0		; 15 rows of the two sides
 	jne	@@1
 	add	di, 38h
 	jmp	snow4
 @@1:	add	di, 0
-snow4:	call	putchar
+snow4:	call	putchar		; the left side
 	cmp	byte ptr cs:wide, 0
 	jne	@@1
 	add	di, 64h
 	jmp	snow5
 @@1:	add	di, 9Ch
-snow5:	call	putchar
+snow5:	call	putchar		; the right side
 	loop	framesides
 	cmp	byte ptr cs:wide, 0
 	jne	@@1
@@ -254,8 +262,8 @@ snow5:	call	putchar
 	jmp	statusloop
 @@3:	mov	si, offset status2
 	mov	cx, 50h
-statusloop:	lodsb
-snow6:	call	putchar
+statusloop:	lodsb		; the bottom line
+snow6:	call	putchar		; each character of it
 	loop	statusloop
 	pop	es
 	pop	di
@@ -292,20 +300,20 @@ drawtext:	push	ax
 	jne	drawwide
 	mov	di, 33Eh
 	jmp	drawrows
-drawwide:	mov	di, 322h
-drawrows:	mov	bx, 0Fh
+drawwide:	mov	di, 322h		; the text starts at row 5, column 1 (/D) or 15
+drawrows:	mov	bx, 0Fh		; 15 rows
 	call	drawstart
-drawrow:	cmp	byte ptr cs:wide, 0
+drawrow:	cmp	byte ptr cs:wide, 0		; one row
 	jne	drawrowwide
 	mov	cx, 32h
 	jmp	drawcols
-drawrowwide:	mov	cx, 4Eh
-drawcols:	mov	dx, word ptr leftcol
-drawcol:	call	vgetchar
+drawrowwide:	mov	cx, 4Eh		; 78 columns (/D), else 50
+drawcols:	mov	dx, word ptr leftcol		; skip leftcol characters
+drawcol:	call	vgetchar		; the next character
 	dec	dx
 	jns	drawcol
-snow7:	call	putchar
-drawnext:	loop	drawcol
+snow7:	call	putchar		; the character, in its colour
+drawnext:	loop	drawcol		; the next column
 	call	drawline
 	cmp	byte ptr cs:wide, 0
 	jne	@@1
@@ -432,7 +440,7 @@ getword:	push	ax
 	cmp	byte ptr [si+1], 0
 	jne	@@6
 @@2:	dec	si
-	cmp	si, 20EDh
+	cmp	si, offset linebuf-1
 	jae	@@1
 	pop	si
 	mov	cx, 50h
@@ -567,6 +575,7 @@ linedown:	push	ax
 @@2:	pop	si
 	pop	ax
 	ret
+; Up
 lineup:	push	cx
 	push	si
 	mov	cx, word ptr currow
@@ -584,6 +593,7 @@ lineup:	push	cx
 @@2:	pop	si
 	pop	cx
 	ret
+; PgUp
 pageup:	push	cx
 	push	si
 	mov	cx, 0Fh
@@ -598,6 +608,7 @@ pageup:	push	cx
 	pop	si
 	pop	cx
 	ret
+; PgDn
 pagedown:	push	ax
 	push	cx
 	push	si
@@ -617,6 +628,7 @@ pagedown:	push	ax
 	pop	cx
 	pop	ax
 	ret
+; Right
 colright:	push	ax
 	mov	ax, word ptr curcol
 	cmp	ax, 80h
@@ -632,21 +644,24 @@ colright:	push	ax
 @@3:	inc	word ptr curcol
 @@4:	pop	ax
 	ret
+; Left
 colleft:	push	cx
 	mov	cx, word ptr curcol
 	jcxz	colleft3
-colleft2:	cmp	cx, word ptr leftcol
+colleft2:	cmp	cx, word ptr leftcol		; scroll when at the left edge
 	jg	@@1
 	dec	word ptr leftcol
 @@1:	dec	word ptr curcol
-colleft3:	pop	cx
+colleft3:	pop	cx		; done
 	ret
+; Home
 colhome:	push	ax
 	xor	ax, ax
 	mov	word ptr leftcol, ax
 	mov	word ptr curcol, ax
 	pop	ax
 	ret
+; End: past the last character of the line
 colend:	push	ax
 	push	si
 	xor	ax, ax
@@ -721,6 +736,7 @@ tprevlink:	push	cx
 	pop	dx
 	pop	cx
 	ret
+; Tab in a topic: the next link, round to the first
 tnextlink:	push	cx
 	push	dx
 	push	bp
@@ -746,6 +762,7 @@ tnextlink:	push	cx
 	pop	dx
 	pop	cx
 	ret
+; Shift-Tab in the index: the previous entry
 iprevlink:	push	cx
 	push	dx
 	push	bp
@@ -783,6 +800,7 @@ iprevlink:	push	cx
 	pop	dx
 	pop	cx
 	ret
+; Tab in the index: the next entry
 inextlink:	push	cx
 	push	dx
 	push	bp
@@ -818,6 +836,7 @@ inextlink:	push	cx
 	pop	dx
 	pop	cx
 	ret
+; Ctrl-PgDn: to the last line
 gotoend:	push	ax
 @@1:	mov	ax, 5100h
 	call	keyhandler
@@ -826,6 +845,7 @@ gotoend:	push	ax
 	jne	@@1
 	pop	ax
 	ret
+; Ctrl-PgUp: to the first line
 gototop:	xor	ax, ax
 	mov	word ptr topline, ax
 	mov	word ptr leftcol, ax
@@ -937,7 +957,7 @@ peekpaste:	push	cx
 	ret
 @@3:	mov	ax, 1C0Dh
 	jmp	@@2
-nextpaste:	push	si
+nextpaste:	push	si		; takes it, moving to the next line after CR
 	call	peekpaste
 	or	al, al
 	je	@@2
@@ -1089,6 +1109,7 @@ drawstart:	push	word ptr topptr
 	pop	word ptr drawy
 	mov	word ptr drawx, 0
 	ret
+; moves drawptr to the next line
 drawline:	push	bx
 	mov	bx, word ptr drawptr
 	dec	bx
@@ -1116,7 +1137,7 @@ nextline:	push	ax
 @@2:	pop	si
 	pop	ax
 	ret
-prevline:	cmp	si, offset text
+prevline:	cmp	si, offset text		; SI to the start of the line before
 	je	@@2
 	push	ax
 	std
@@ -1145,8 +1166,8 @@ gotorowcol:	cmp	cx, word ptr curcol
 @@3:	cmp	dx, word ptr lastline
 	jle	gotorow
 	mov	dx, word ptr lastline
-gotorow:	cmp	dx, word ptr currow
-gotorow2:	je	@@2
+gotorow:	cmp	dx, word ptr currow		; the row in DX
+gotorow2:	je	@@2		; (the row loop)
 	jg	@@1
 	call	lineup
 	jmp	gotorow
@@ -1186,6 +1207,8 @@ igetchar:	push	si
 	mov	byte ptr curattr, al
 	pop	ax
 	jmp	@@4
+; the next character of a topic, in the marked block's colour when inside it; codes 2 (link), 3, 5
+; and 6 (example) change the colour and are not shown
 tgetchar:	push	si
 	mov	si, word ptr drawptr
 	lodsb
@@ -1213,7 +1236,7 @@ tgetchar:	push	si
 	ret
 @@4:	push	si
 	mov	si, word ptr drawptr
-tattr:	inc	word ptr drawptr
+tattr:	inc	word ptr drawptr		; skip control codes, setting curattr
 	lodsb
 	or	al, al
 	je	tattrend
@@ -1221,11 +1244,11 @@ tattr:	inc	word ptr drawptr
 	cmp	al, 2
 	jne	tattrcode
 	mov	al, byte ptr curlinkattr
-tattrlink:	cmp	si, word ptr curlink
+tattrlink:	cmp	si, word ptr curlink		; a link: its colour
 	je	tattrset
 	mov	al, byte ptr linkattr
 	jmp	short tattrset
-tattrcode:	cmp	al, 3
+tattrcode:	cmp	al, 3		; 3 and 6: text colour; 5: cross reference
 	je	@@1
 	cmp	al, 5
 	je	tattrxref
@@ -1233,18 +1256,19 @@ tattrcode:	cmp	al, 3
 	jne	tattrdone
 @@1:	mov	al, byte ptr textattr
 	jmp	short tattrset
-tattrend:	mov	ah, byte ptr textattr
+tattrend:	mov	ah, byte ptr textattr		; the end of the line
 	mov	byte ptr curattr, ah
 	dec	word ptr drawptr
-tattrdone:	pop	si
+tattrdone:	pop	si		; done
 	ret
-tattrxref:	mov	al, byte ptr xrefattr
-tattrset:	mov	byte ptr curattr, al
+tattrxref:	mov	al, byte ptr xrefattr		; 5: a cross reference
+tattrset:	mov	byte ptr curattr, al		; the colour for what follows
 	jmp	tattr
 
 ; expands a topic's compressed text: nibbles, with codes for runs and
 ; for the most common characters
 nibflag	db	0
+; AL = the next nibble at SI, the low one first
 getnibble:	xor	byte ptr nibflag, 1
 	je	@@1
 	mov	al, byte ptr [si]
@@ -1258,11 +1282,13 @@ getnibble:	xor	byte ptr nibflag, 1
 	ret
 linkflag	db	0
 xrefflag	db	0
+; expands the record at SI into DI: nibble 0-0Dh is one of nibchars, 0Eh n repeats the next
+; character n+2 times, 0Fh lo hi is the byte hi*16+lo, and byte 1 ends it
 expand:	push	ax
 	push	bx
 	push	cx
 	mov	byte ptr nibflag, 0
-	mov	bx, 1038h
+	mov	bx, offset nibchars
 @@1:	mov	cx, 1
 @@2:	call	getnibble
 	cmp	al, 0Fh
@@ -1341,10 +1367,11 @@ ifindlink:	push	ax
 	pop	cx
 	pop	ax
 	ret
+; in a topic: SI = the cursor's place, curlink = the link it is on
 tfindlink:	push	ax
 	push	cx
 	mov	si, word ptr curptr
-tfindlink2:	mov	cx, word ptr curcol
+tfindlink2:	mov	cx, word ptr curcol		; from SI: links before the cursor column
 @@1:	xor	ax, ax
 	mov	word ptr curlink, ax
 @@2:	lodsb
@@ -1369,9 +1396,9 @@ tfindlink2:	mov	cx, word ptr curcol
 gototopic:	push	si
 	mov	si, offset showtopic
 	jmp	short gotoentry
-gotoindex:	push	si
+gotoindex:	push	si		; index entry: the record is read, not shown
 	mov	si, offset readtopic
-gotoentry:	push	bx
+gotoentry:	push	bx		; the topic table has 3 bytes an entry
 	push	cx
 	push	dx
 	or	ax, ax
@@ -1506,7 +1533,7 @@ showtopic:	push	ax
 	pop	ax
 	ret
 
-; reads the table of the most common characters
+; reads the record into the top of the text buffer (it ends at TEXTMAX); SI = its start
 readtable:	push	ax
 	push	bx
 	push	cx
@@ -1562,7 +1589,7 @@ readtopic:	push	ax
 
 ; Shift-F1: the index
 showindex:	mov	byte ptr pushhist, 1
-showindex2:	push	ax
+showindex2:	push	ax		; the index without a history entry
 	push	bx
 	push	cx
 	push	dx
@@ -1658,27 +1685,27 @@ readrec:	push	cx
 	pop	dx
 	pop	cx
 	ret
-fread:	push	ax
+fread:	push	ax		; reads CX bytes to DX
 	mov	ah, 3Fh
-fdos:	push	bx
+fdos:	push	bx		; the DOS call on helpfile
 	mov	bx, word ptr helpfile
 	int	21h
 	pop	bx
 	pop	ax
 	ret
-fseek:	push	ax
+fseek:	push	ax		; to CX:DX from the start
 	mov	ax, 4200h
 	jmp	fdos
-fseekcur:	push	ax
+fseekcur:	push	ax		; CX:DX on from here
 	mov	ax, 4201h
 	jmp	fdos
-fopen:	push	ax
+fopen:	push	ax		; opens the file named at DX
 	mov	ax, 3D00h
 	int	21h
 	mov	word ptr helpfile, ax
 	pop	ax
 	ret
-fclose:	push	ax
+fclose:	push	ax		; closes helpfile
 	mov	ah, 3Eh
 	jmp	fdos
 
@@ -1719,6 +1746,7 @@ popup_main:	cld
 	int	21h
 	pop	ds
 	jmp	fclose
+; TesSeRact's background routine: THELP has none
 tsrdone:	ret
 
 ; beeps (the help file could not be opened)
@@ -1792,7 +1820,7 @@ newint16:	sti
 	or	al, al
 	je	@@1
 	mov	bx, sp
-	and	byte ptr ss:[bx+16h], 0BFh
+	and	byte ptr ss:[bx+16h], 0BFh	; ZF off in the caller's flags: a key is ready
 @@5:	pop	bx
 	pop	es
 	pop	ds
@@ -1865,7 +1893,7 @@ goback:	push	ax
 	push	dx
 	push	si
 	push	di
-	mov	si, 0FC1h
+	mov	si, offset history+4
 	mov	di, offset history
 	mov	cx, 50h
 	rep movsb
@@ -1893,8 +1921,8 @@ savehist:	cmp	byte ptr pushhist, 0
 	push	di
 	push	cx
 	std
-	mov	di, 100Ch
-	mov	si, 1008h
+	mov	di, offset history+79	; the last byte
+	mov	si, offset history+79-4
 	mov	cx, 4Ch
 	rep movsb
 	cld
@@ -1982,9 +2010,9 @@ options:	mov	al, 2Dh
 	je	@@1
 	mov	al, 2Bh
 @@1:	mov	byte ptr snowdefault, al
-	mov	si, 81h
+	mov	si, PSPCMDLEN+1
 	mov	ch, 0
-	mov	cl, byte ptr ds:[80h]
+	mov	cl, byte ptr ds:[PSPCMDLEN]
 	jcxz	@@13
 @@2:	lodsb
 	cmp	al, 2Fh
@@ -2082,7 +2110,7 @@ writeopts:	mov	dx, offset progname
 	jb	@@1
 	mov	word ptr helpfile, ax
 	xor	cx, cx
-	mov	dx, 1F8Ch
+	mov	dx, offset hotkey-100h	; its place in the file
 	call	fseek
 	mov	ah, 40h
 	mov	bx, word ptr helpfile
@@ -2095,7 +2123,7 @@ writeopts:	mov	dx, offset progname
 	int	21h
 	ret
 @@1:	mov	di, offset progname
-cantopen:	push	di
+cantopen:	push	di		; 'Cannot open ' and the name at DI
 	mov	cl, 0FFh
 	mov	al, 0
 	repne scasb
@@ -2142,7 +2170,7 @@ getprogname:	mov	ah, 30h
 	cmp	al, 3
 	jb	@@3
 	push	ds
-	mov	ds, word ptr ds:[2Ch]
+	mov	ds, word ptr ds:[PSPENV]
 	xor	si, si
 @@1:	lodsb
 	or	al, al
@@ -2158,9 +2186,11 @@ getprogname:	mov	ah, 30h
 	jne	@@2
 	pop	ds
 @@3:	ret
+; skips the record just read (reclen bytes)
 skiprec:	xor	cx, cx
 	mov	dx, word ptr reclen
 	jmp	fseekcur
+; DX:AX = the file position
 ftell:	mov	ax, 4201h
 	mov	bx, word ptr helpfile
 	xor	cx, cx
@@ -2200,6 +2230,7 @@ checksig:	mov	cx, 5
 	ret
 @@3:	clc
 	ret
+; reads the position of the contents topic (topic hdrcontents of the topic table) into contents
 readcontents:	mov	ax, word ptr hdrcontents
 	mov	bx, 3
 	mul	bx
@@ -2211,6 +2242,7 @@ readcontents:	mov	ax, word ptr hdrcontents
 	mov	cx, 3
 	mov	dx, offset contents
 	jmp	fread
+; reads the table header into filehdr; carry set unless its version is 2
 readfilehdr:	mov	cx, 0Fh
 	mov	dx, offset filehdr
 	call	fread
@@ -2296,7 +2328,7 @@ openhelp:	mov	dx, offset helpname
 videosetup:	push	ds
 	xor	ax, ax
 	mov	ds, ax
-	mov	ax, word ptr ds:[463h]
+	mov	ax, word ptr ds:[CRTPORT]
 	pop	ds
 	add	ax, 6
 	mov	word ptr crtstatus, ax

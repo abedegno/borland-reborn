@@ -10,7 +10,7 @@ four TASM modules in [src](src) rebuild it byte for byte.
 | | |
 |---|---|
 | The original | `BIN/TCREF.EXE` of Borland C++ 2.0, 7,856 bytes, SHA-256 `78570a175e80662ebd73f378ba0e6e0c3594efad26496f57f3ad10603db2ad08` |
-| Source | 4 TASM modules, 3,071 lines |
+| Source | 4 TASM modules, 3,453 lines, every routine commented |
 | Build | **byte-identical** to the original |
 
 ## Building
@@ -33,7 +33,29 @@ make check          # or: ../../.venv/bin/python tools/build.py
 | [src/DOSIO.ASM](src/DOSIO.ASM) | the DOS calls, as far procedures (some never called) |
 
 TCREF.EXE keeps no symbols: every routine, variable and string has a descriptive name, read
-from what the code does (interior jump targets are local labels).
+from what the code does (interior jump targets are local labels), and a comment says what
+each routine does. Records are STRUCs (the heap's free blocks, the growable tables, the
+symbol and reference entries, the REF column buffers, the queued XRF files); the addresses
+the code used as numbers are labels (`offset ITEM_TEXT`, the record handlers' tables, the
+sort comparisons), and table data that had been read as text is split into its tables
+(`DELIMITERS`, `COLUMN_LAYOUT`, `COLUMN_WIDTHS`, `ERROR_MESSAGES`).
+
+Things the code shows:
+
+- The REFERENCE_INDEX table's size, 40h paragraphs, had been read as `offset
+  s_Copyright_c_1988` (which is at 40h in DATA): it is a plain number.
+- CREF keeps two words (`FILE_BASE`, `MODULE_SEGMENT`) at DATA offsets 0C26h and 0C28h, past
+  the end of DATA, in the bottom of the stack area (SS = DATA, SP starts at 102Ah). The
+  source probably declared them after a 256-byte MODULE_NAME.
+- `dosinit` counts the free file handles by opening NUL up to 16 times, keeping the handles
+  for a moment in the country-information buffer. It then sets the date and time separators
+  to `/` and `:` on DOS 2.11 and later, which looks reversed: DOS 3 gives real separators,
+  and DOS 2.0 leaves those bytes unset.
+- The `/r` module reports set the `/c` bit, so from then on names keep their case.
+- Dead code: a wildcard expander, a severity message routine, a tab-expanding line copier,
+  right-aligned columns, hex numbers, numbered page sections, `HEAP_FREE_TAIL`,
+  `HEAP_LARGEST_FREE`, `TABLE_TRIM`, and DOS calls (`dosfiles`, `dosftime`, `dosrename`,
+  `doscurdir`, `dosfindfirst`, `dosfindnext`): a shared library, linked whole.
 
 ## How Borland built it
 

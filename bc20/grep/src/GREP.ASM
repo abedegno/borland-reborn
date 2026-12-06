@@ -1707,10 +1707,9 @@ update:	mov	ax, word ptr opts
 	int	21h
 	mov	ah, 4Ch
 	int	21h
-	add	byte ptr [bx+si], al
-	add	byte ptr [bx+si], al
-	add	byte ptr [bx+si], al
-	add	byte ptr [bx+si], al
+; 8 zero bytes after the last instruction: padding that puts stkbot on a
+; paragraph (0FB0h); nothing reads them
+	db	8 dup (0)
 
 
 ; the stack, filled with FFh

@@ -26,9 +26,13 @@ extern int analyze(unsigned char *entry, unsigned char *db, int count);
 extern int checkcpu(void);
 extern long bioschecksum(void);
 
+/* 2.0 in the top two bytes, as main() prints it */
 unsigned long version = 0x02000201L;
+/* the .DB file name (no extension); 0 for none. ANALYZE.ASM reads it to decide whether to
+ * ask for a comment, and clears it when the machine is already in the database. */
 char *dbname = 0;
 
+/* -h, -? or an unknown option: the help screen, then exit */
 void usage(void)
 {
 	printf("Syntax: TKINST [options]\n");
@@ -86,6 +90,7 @@ void fixname(char *s)
 		s[8] = 0;
 }
 
+/* the options into the variables main() passes; -v clears *quietp, -c clears *delcheck */
 void parseargs(int argc, char **argv, char **kernel, int *analyzeonly, int *quietp,
 	char **dbnamep, int *showset, int *reporttimep, int *delcheck, char **force,
 	int *noupdate, int *opt3, int *checkdb)
@@ -149,6 +154,7 @@ char *names[] = {
 	"Version", "version", "BIOSIBM", "Phoenix", "Award", "AMI", "CHIPS", "DTK",
 	"Copyright", "COPYRIGHT", "\0"
 };
+/* -t: report the switch time (ANALYZE.ASM reads it too, to time the 386 switch) */
 int reporttime = 0;
 
 /* copies the printable text around the first key in the BIOS ROM (F000:8000 up) into out */
@@ -177,6 +183,8 @@ void findrom(char *key, char *out)
 	*out = 0;
 }
 
+/* the BIOS identification string for the .DB file: the text around the first of names[]
+ * found in the ROM */
 void checkrom(char *out)
 {
 	char **n;
@@ -203,6 +211,7 @@ void showchar(unsigned char *c)
 	}
 }
 
+/* -t: the time of one switch. switchtime is the seconds that 32,000 switches took. */
 void showtime(void)
 {
 	long ticks = 32000L;
@@ -211,6 +220,7 @@ void showtime(void)
 	printf("  (For comparison only.  Your actual switch time may vary.)\n");
 }
 
+/* -f: an entry's methods and flags from "ee/dd/ss/ffff/oooo" (hex) */
 void parsechar(char *s, unsigned char *c)
 {
 	int e, d, sh, f, o;
@@ -227,6 +237,7 @@ void parsechar(char *s, unsigned char *c)
 	}
 }
 
+/* opens the kernel file (TKERNEL.EXE unless -k) for update; -1 on failure */
 int openkernel(char **name)
 {
 	int fd;
@@ -260,6 +271,7 @@ void writedb(char *name, char *rom, unsigned char *c, int first)
 	fclose(f);
 }
 
+/* writes the database (count 16-byte entries) back into TKERNEL at pos, and closes it */
 void writekernel(int fd, long pos, unsigned char *db, int count)
 {
 	if (lseek(fd, pos, SEEK_SET) == -1L)
@@ -272,6 +284,10 @@ void writekernel(int fd, long pos, unsigned char *db, int count)
 	}
 }
 
+/* -a analyzes only. Otherwise TKINST finds the database in TKERNEL and this machine's
+ * slot (its checksum or the first free entry), then shows it (-s), checks it (-g),
+ * forces it (-f), or analyzes the machine and writes the entry to TKERNEL and to
+ * <checksum>.DB. Falls off its end for any other analyze() result. */
 int main(int argc, char **argv)
 {
 	int fd, done;

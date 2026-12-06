@@ -1,5 +1,49 @@
 ; REPORT.ASM: writing the REF file: pages, headings, the global and module reports, numbers,
 ; the date and time.
+;
+; The REF buffer (a heap block at REF_BUFFER_SEGMENT) starts with four column
+; buffers, each a REF_COLUMN header and the column's text, then the output that
+; goes to the file, from OUTPUT_START up to REF_BUFFER_END.
+
+REF_COLUMN	struc			; a column buffer's header
+COL_LENGTH	dw	?		; the length of the text in it
+COL_TEXT	dw	?		; where the text starts (moves on as lines wrap)
+COL_WIDTH	dw	?		; the column's width on the page
+COL_GAP		dw	?		; the blanks after it
+REF_COLUMN	ends
+COL_DATA	equ	8		; the text starts after the header
+
+NAME_COLUMN	equ	0		; the symbol name, or the module heading
+TITLE_COLUMN	equ	108h		; the page heading: title, date and time
+SUBTITLE_COLUMN	equ	210h		; the heading's second line (left empty)
+REFS_COLUMN	equ	318h		; the references
+OUTPUT_START	equ	720h		; the output buffer
+REFS_LIMIT	equ	716h		; REFS_COLUMN text past here: flush the line first
+
+REF_BUFFER_MIN	equ	0F2h		; the REF buffer's size in paragraphs: at least
+REF_BUFFER_MAX	equ	472h		; the columns and 800h bytes, at most 4000h bytes
+
+COLUMN_LAYOUT_ENTRY	struc		; COLUMN_LAYOUT in MAIN.ASM
+LAY_COLUMN	dw	?		; the column (-1 ends the table)
+LAY_WIDTH	db	?
+LAY_GAP		db	?
+COLUMN_LAYOUT_ENTRY	ends
+
+COLUMN_WIDTH_ENTRY	struc		; COLUMN_WIDTHS in MAIN.ASM
+CW_COLUMN	dw	?
+CW_SHARE	dw	?		; width = COLUMNS * 100 / this; -1: the last column
+CW_MAX		db	?		; (for the last one: the gaps to add)
+CW_MIN		db	?
+COLUMN_WIDTH_ENTRY	ends
+
+XRF_NODE	struc			; a queued XRF file, a heap block
+XN_PREV		dw	?		; the segment of the one before
+XN_NEXT		dw	?		; and of the one after (0 at the end)
+XN_NAME		db	?		; its name, ASCIIZ
+XRF_NODE	ends
+
+XRF_HEADER_SIZE	equ	3		; an XRF record: a type byte and a length word,
+XRF_RECORD_MAX	equ	401h		; then the data, shorter than this (the buffer)
 
 
 	public	FAR_CREF_INIT, FAR_QUEUE_XRF_FILE, FAR_CREF, FAR_CREF_FINISH, NO_REF_FILE, BEGIN_REPORT, CLOSE_REF_FILE, END_REPORT, GLOBAL_REPORT_HEADING, NEW_PAGE, MODULE_REPORT_HEADING, NEW_PAGE_2, PUT_SYMBOL_NAME, PUT_DEFINITION, PUT_REFERENCES, END_SYMBOL, XRF_LIST_INIT, CLOSE_XRF_FILE, RECLAIM_NONE, FOR_EACH_XRF_FILE, ADD_XRF_FILE, OPEN_XRF_FILE, READ_XRF_RECORD
@@ -37,8 +81,8 @@ DATA	segment word public 'DATA'
 	extrn	PAGE_NUMBER:byte
 	extrn	PAGE_SECTION:byte
 	extrn	LINE_NUMBER:byte
-	extrn	REF_WRITTEN:byte
-	extrn	REF_WRITE_OFFSET:byte
+	extrn	HEX_VALUE:byte
+	extrn	HEX_VALUE_HIGH:byte
 	extrn	LINES_PER_PAGE:byte
 	extrn	COLUMNS:byte
 	extrn	PAGE_PENDING:byte
@@ -52,36 +96,49 @@ DATA	segment word public 'DATA'
 	extrn	XRF_NAME_SEGMENT:byte
 	extrn	XRF_RECORD_TYPE:byte
 	extrn	XRF_RECORD_LENGTH:byte
+	extrn	XRF_RECORD:byte
+	extrn	COLUMN_LAYOUT:byte
+	extrn	COLUMN_WIDTHS:byte
+	extrn	s_Page:byte
 DATA	ends
 
 CODE	segment word public 'CODE'
 	assume	cs:CODE,ds:DATA
+; The far entries MAIN calls: each saves SP in SAVED_SP, so that a fatal error
+; deep inside can return to MAIN at once (MOV SP, SAVED_SP / RETF) with CF set.
+; Starts CREF with the options; BX = the hash table's size.
 FAR_CREF_INIT:	mov	word ptr SAVED_SP, sp
 	mov	ax, word ptr OPTIONS
 	mov	word ptr REPORT_OPTIONS, ax
 	call	CREF_INIT
 	clc
 	retf
+; Queues the XRF file named at DX.
 FAR_QUEUE_XRF_FILE:	mov	word ptr SAVED_SP, sp
 	call	QUEUE_XRF_FILE
 	clc
 	retf
+; Reads the XRF files and writes the REF file named at DX, titled BX.
 FAR_CREF:	mov	word ptr SAVED_SP, sp
 	call	cref
 	clc
 	retf
+; Closes the files (Ctrl-C).
 FAR_CREF_FINISH:	mov	word ptr SAVED_SP, sp
 	call	CREF_FINISH
 	clc
 	retf
+; Marks the REF file as not open.
 NO_REF_FILE:	mov	word ptr REF_HANDLE, 0
 	retf
+; Clears the report state, sizes the page, allocates the REF buffer, creates the
+; REF file named at DX and builds the page heading (title, date, time).
 BEGIN_REPORT:	mov	word ptr REPORT_TITLE, bx
 	xor	ax, ax
-	mov	cx, 1Ch
+	mov	cx, 1Ch		; REF_BUFFER_POINTER up to REPORT_TITLE
 	push	ds
 	pop	es
-	mov	di, 698h
+	mov	di, offset REF_BUFFER_POINTER
 	rep stosb
 	mov	ax, word ptr PAGE_LENGTH
 	mov	word ptr LINES_PER_PAGE, ax
@@ -92,13 +149,13 @@ BEGIN_REPORT:	mov	word ptr REPORT_TITLE, bx
 	nosmart
 	call	far ptr HEAP_FREE_SPACE
 	smart
-	cmp	ax, 472h
+	cmp	ax, REF_BUFFER_MAX
 	jae	@@1
-	cmp	ax, 0F2h
+	cmp	ax, REF_BUFFER_MIN
 	jae	@@2
-	mov	ax, 0F2h
+	mov	ax, REF_BUFFER_MIN
 	jmp	short @@2
-@@1:	mov	ax, 472h
+@@1:	mov	ax, REF_BUFFER_MAX
 @@2:	mov	cx, ax
 	nosmart
 	call	far ptr HEAP_ALLOC
@@ -120,11 +177,11 @@ BEGIN_REPORT:	mov	word ptr REPORT_TITLE, bx
 	jae	@@3
 	jmp	short REF_WRITE_FAILED
 @@3:	mov	word ptr REF_HANDLE, bx
-	mov	word ptr REF_BUFFER_POINTER, 720h
-	mov	si, 30Ah
+	mov	word ptr REF_BUFFER_POINTER, OUTPUT_START
+	mov	si, offset COLUMN_LAYOUT
 	call	INIT_COLUMNS
 	call	SET_COLUMN_WIDTHS
-	mov	di, 110h
+	mov	di, TITLE_COLUMN+COL_DATA
 	mov	si, word ptr REPORT_TITLE
 	call	PUT_STRING
 	mov	cx, 8
@@ -134,9 +191,10 @@ BEGIN_REPORT:	mov	word ptr REPORT_TITLE, bx
 	mov	al, 20h
 	stosb
 	call	PUT_TIME
-	sub	di, 110h
-	mov	word ptr es:[108h], di
+	sub	di, TITLE_COLUMN+COL_DATA
+	mov	word ptr es:[TITLE_COLUMN].COL_LENGTH, di
 	retf
+; Closes the REF file if it is open; a fatal error if that fails.
 CLOSE_REF_FILE:	mov	bx, word ptr REF_HANDLE
 	and	bx, bx
 	jne	@@1
@@ -145,56 +203,67 @@ CLOSE_REF_FILE:	mov	bx, word ptr REF_HANDLE
 	mov	word ptr REF_HANDLE, 0
 	jb	REF_WRITE_FAILED
 	retf
+; The fatal error "Can't write REF file" (ERROR_CODE 2).
 REF_WRITE_FAILED:	mov	byte ptr ERROR_CODE, 2
 	stc
 	mov	sp, word ptr SAVED_SP
 	retf
+; Writes out the output buffer and closes the REF file.
 END_REPORT:	call	FLUSH_REF_BUFFER
 	push	cs
 	call	CLOSE_REF_FILE
 	retf
+; Starts the global report: its column headings.
 GLOBAL_REPORT_HEADING:	call	GLOBAL_HEADING
 	call	PRINT_HEADING_LINE
 	retf
+; Ends the global report with a form feed.
 NEW_PAGE:	call	PAGE_BREAK
 	retf
+; Starts a module's report: its headings, with the module name at DX.
 MODULE_REPORT_HEADING:	call	MODULE_HEADING
 	call	PRINT_HEADING_LINE
 	retf
+; Ends a module's report with a form feed.
 NEW_PAGE_2:	call	PAGE_BREAK
 	retf
+; Puts the symbol name at DX in the name column.
 PUT_SYMBOL_NAME:	mov	si, dx
-	mov	bx, 0
+	mov	bx, NAME_COLUMN
 	call	COLUMN_START
 	call	PUT_STRING
 	call	COLUMN_END
 	retf
+; Starts a source file's references (file name at DX, AL nonzero if the symbol
+; is defined there: "#"), on a new line if the column already has some.
 PUT_DEFINITION:	push	ax
 	call	FLUSH_PENDING_LINE
 	mov	si, dx
-	mov	bx, 318h
+	mov	bx, REFS_COLUMN
 	call	COLUMN_START
 	pop	ax
 	or	al, al
 	mov	ax, 2020h
 	je	@@1
-	mov	ax, 2023h
+	mov	ax, 2023h		; "# "
 @@1:	stosw
 	call	PUT_STRING
-	mov	al, 3Ah
+	mov	al, ':'
 	stosb
 	call	COLUMN_APPEND
 	retf
+; Adds a line number DX to the references ("#" first if AL says it is where the
+; symbol is defined), flushing the line when the column is full.
 PUT_REFERENCES:	mov	byte ptr DEFINED_MARK, al
-@@3:	mov	bx, 318h
+@@3:	mov	bx, REFS_COLUMN
 	call	COLUMN_START
-	cmp	di, 716h
+	cmp	di, REFS_LIMIT
 	ja	@@2
 	mov	ax, 2020h
 	stosw
 	cmp	byte ptr DEFINED_MARK, 0
 	je	@@1
-	mov	al, 23h
+	mov	al, '#'
 	stosb
 @@1:	mov	cx, dx
 	call	PUT_NUMBER
@@ -204,14 +273,20 @@ PUT_REFERENCES:	mov	byte ptr DEFINED_MARK, al
 	call	FLUSH_LINE
 	pop	dx
 	jmp	short @@3
+; Ends a symbol: prints its lines.
 END_SYMBOL:	call	FLUSH_LINE
 	retf
+; Starts a new numbered section of pages ("Page 2-1"), with a new page (never
+; called).
+NEW_SECTION:
 	inc	word ptr PAGE_SECTION
 	mov	word ptr PAGE_NUMBER, 0
 	cmp	byte ptr PAGE_PENDING, 1
 	je	@@1
 	call	PAGE_BREAK
 @@1:	retf
+; If a page is due, starts it: the heading line (title, date, time, "Page n")
+; and the subtitle line.
 START_PAGE_IF_NEEDED:	cmp	byte ptr PAGE_PENDING, 0
 	je	@@1
 	push	si
@@ -220,19 +295,20 @@ START_PAGE_IF_NEEDED:	cmp	byte ptr PAGE_PENDING, 0
 	inc	word ptr PAGE_NUMBER
 	call	HEADER_WIDTH
 	call	REF_BUFFER_ROOM
-	mov	bx, 108h
+	mov	bx, TITLE_COLUMN
 	call	PUT_COLUMN
-	mov	si, 328h
+	mov	si, offset s_Page
 	call	PUT_STRING
 	call	PUT_PAGE_NUMBER
 	call	PUT_NEWLINE
-	mov	bx, 210h
+	mov	bx, SUBTITLE_COLUMN
 	call	PUT_COLUMN_LEFT
 	call	PUT_NEWLINE
 	add	word ptr LINE_NUMBER, 3
 	mov	word ptr REF_BUFFER_POINTER, di
 	pop	si
 @@1:	ret
+; Writes a form feed; the next line starts a page.
 PAGE_BREAK:	mov	cx, 2
 	call	REF_BUFFER_ROOM
 	mov	al, 12
@@ -240,15 +316,18 @@ PAGE_BREAK:	mov	cx, 2
 	mov	word ptr REF_BUFFER_POINTER, di
 	mov	byte ptr PAGE_PENDING, 1
 	ret
-GLOBAL_HEADING:	mov	bx, 0
+; Puts the global report's headings in the columns.
+GLOBAL_HEADING:	mov	bx, NAME_COLUMN
 	mov	si, offset s_Global_Symbol_Name
 	call	PUT_COLUMN_TEXT
-DEFINED_AT_HEADING:	mov	bx, 318h
+; Puts "Cref (defined at #)" in the references column.
+DEFINED_AT_HEADING:	mov	bx, REFS_COLUMN
 	mov	si, offset s_Cref_defined_at
 	call	PUT_COLUMN_TEXT
 	ret
+; Puts 'Module "name" Symbol Name' (name at DX) and the references heading.
 MODULE_HEADING:	push	dx
-	mov	bx, 0
+	mov	bx, NAME_COLUMN
 	call	COLUMN_START
 	mov	si, offset s_Module
 	call	PUT_STRING
@@ -258,27 +337,32 @@ MODULE_HEADING:	push	dx
 	call	PUT_STRING
 	call	COLUMN_END
 	jmp	short DEFINED_AT_HEADING
+; Prints the symbol's line if the references column has anything in it.
 FLUSH_PENDING_LINE:	push	dx
 	mov	es, word ptr REF_BUFFER_SEGMENT
-	cmp	word ptr es:[318h], 0
+	cmp	word ptr es:[REFS_COLUMN].COL_LENGTH, 0
 	je	@@1
 	call	FLUSH_LINE
 @@1:	pop	dx
 	ret
+; Prints the name and references columns as lines (wrapping as needed) and
+; empties the columns.
 FLUSH_LINE:	mov	es, word ptr REF_BUFFER_SEGMENT
-	mov	word ptr es:[31Ah], 320h
-	mov	si, 235h
+	mov	word ptr es:[REFS_COLUMN].COL_TEXT, REFS_COLUMN+COL_DATA
+	mov	si, offset PUT_LINE
 	call	PUT_WRAPPED_LINE
 	jmp	RESET_COLUMNS
-	call	LINE_WIDTH
+; Writes one line: the name column, padded, then the references.
+PUT_LINE:	call	LINE_WIDTH
 	call	REF_BUFFER_ROOM
-	mov	bx, 0
+	mov	bx, NAME_COLUMN
 	call	PUT_COLUMN
-	mov	bx, 318h
+	mov	bx, REFS_COLUMN
 	call	PUT_COLUMN_LEFT
 	call	PUT_NEWLINE
 	mov	word ptr REF_BUFFER_POINTER, di
 	ret
+; Prints the column headings (a new page if fewer than 6 lines are left).
 PRINT_HEADING_LINE:	mov	es, word ptr REF_BUFFER_SEGMENT
 	cmp	byte ptr PAGE_PENDING, 1
 	je	@@1
@@ -291,9 +375,9 @@ PRINT_HEADING_LINE:	mov	es, word ptr REF_BUFFER_SEGMENT
 	call	LINE_WIDTH
 	call	REF_BUFFER_ROOM
 	call	PUT_NEWLINE
-	mov	bx, 0
+	mov	bx, NAME_COLUMN
 	call	PUT_COLUMN
-	mov	bx, 318h
+	mov	bx, REFS_COLUMN
 	call	PUT_COLUMN
 	call	TRIM_TRAILING_SPACES
 	call	PUT_NEWLINE
@@ -301,6 +385,8 @@ PRINT_HEADING_LINE:	mov	es, word ptr REF_BUFFER_SEGMENT
 	mov	word ptr REF_BUFFER_POINTER, di
 	add	word ptr LINE_NUMBER, 3
 	jmp	RESET_COLUMNS
+; Calls the line writer at SI until the columns have no more wrapped text,
+; counting lines and breaking pages.
 PUT_WRAPPED_LINE:	call	START_PAGE_IF_NEEDED
 	push	si
 	call	si
@@ -317,6 +403,7 @@ PUT_WRAPPED_LINE:	call	START_PAGE_IF_NEEDED
 	mov	byte ptr LINE_WRAPPED, 0
 	jmp	short PUT_WRAPPED_LINE
 @@2:	ret
+; Copies the ASCIIZ string at SI to DI; CX = its length.
 PUT_STRING:	mov	dx, di
 @@1:	lodsb
 	or	al, al
@@ -326,7 +413,9 @@ PUT_STRING:	mov	dx, di
 @@2:	mov	cx, di
 	sub	cx, dx
 	ret
-	mov	dx, di
+; Copies a text line at SI to DI up to CR, expanding tabs to TAB_WIDTH and
+; dropping LF and ^Z; CX = the length (never called).
+PUT_EXPANDED_LINE:	mov	dx, di
 @@5:	lodsb
 	cmp	al, 9
 	je	@@3
@@ -352,14 +441,17 @@ PUT_STRING:	mov	dx, di
 @@6:	mov	cx, di
 	sub	cx, dx
 	ret
+; Writes CR LF.
 PUT_NEWLINE:	mov	ax, 0A0Dh
 	stosw
 	ret
+; Writes today's date (three two-digit numbers and the separator).
 PUT_DATE:	push	es
 	push	di
 	call	far ptr dosdate
 	pop	di
 	pop	es
+; Writes CH, CL, DH as two-digit numbers separated by AL.
 PUT_DATE_PARTS:	push	cx
 	mov	cl, ch
 	call	PUT_TWO_DIGITS
@@ -370,95 +462,101 @@ PUT_DATE_PARTS:	push	cx
 	mov	cl, dh
 	call	PUT_TWO_DIGITS
 	ret
+; Writes the time (hours, minutes, seconds).
 PUT_TIME:	push	es
 	push	di
 	call	far ptr dostime
 	pop	di
 	pop	es
 	jmp	short PUT_DATE_PARTS
+; Writes the page number, after "section-" when sections are numbered.
 PUT_PAGE_NUMBER:	mov	cx, word ptr PAGE_SECTION
 	jcxz	@@1
 	call	PUT_NUMBER
-	mov	al, 2Dh
+	mov	al, '-'
 	stosb
 @@1:	mov	cx, word ptr PAGE_NUMBER
 	call	PUT_NUMBER
 	ret
+; Writes the column at BX without padding it.
 PUT_COLUMN_LEFT:	mov	bp, 0
 	jmp	short PUT_COLUMN_BODY
+; Writes the column at BX padded to its width and gap; text that does not fit
+; is cut at a blank, '(', '[', '+' or after ',' and left for the next line,
+; indented by 4 (LINE_WRAPPED, CF).
 PUT_COLUMN:	mov	bp, 1
-PUT_COLUMN_BODY:	mov	ax, es
+PUT_COLUMN_BODY:	mov	ax, es	; BP = 1: pad the column
 	mov	ds, ax
-	mov	si, word ptr [bx+2]
-	mov	cx, word ptr [bx]
-	mov	dx, word ptr [bx+4]
+	mov	si, word ptr [bx].COL_TEXT
+	mov	cx, word ptr [bx].COL_LENGTH
+	mov	dx, word ptr [bx].COL_WIDTH
 	or	dx, dx
 	je	PUT_COLUMN_DONE
 	cmp	cx, dx
 	ja	PUT_COLUMN_BREAK
 	mov	ax, cx
 	rep movsb
-	cmp	bx, 318h
+	cmp	bx, REFS_COLUMN
 	je	@@1
-	cmp	bx, 108h
+	cmp	bx, TITLE_COLUMN		; the headings are written on every page
 	jae	@@2
-@@1:	mov	word ptr [bx], cx
+@@1:	mov	word ptr [bx].COL_LENGTH, cx
 @@2:	cmp	bp, 0
 	je	PUT_COLUMN_DONE
-	mov	cx, word ptr [bx+4]
+	mov	cx, word ptr [bx].COL_WIDTH
 	sub	cx, ax
-	add	cx, word ptr [bx+6]
-PUT_COLUMN_PAD:	mov	al, 20h
+	add	cx, word ptr [bx].COL_GAP
+PUT_COLUMN_PAD:	mov	al, 20h	; CX blanks
 	rep stosb
-PUT_COLUMN_DONE:	mov	ax, ss
+PUT_COLUMN_DONE:	mov	ax, ss	; DS = DATA again
 	mov	ds, ax
 	ret
-PUT_COLUMN_BREAK:	mov	cx, dx
+PUT_COLUMN_BREAK:	mov	cx, dx	; too long: look back from the width for a break
 	add	si, dx
 	inc	cx
 	jmp	short PUT_COLUMN_SCAN
-PUT_COLUMN_BACK:	dec	si
-	cmp	byte ptr [si], 2Ch
+PUT_COLUMN_BACK:	dec	si	; one character further back
+	cmp	byte ptr [si], ','
 	je	PUT_COLUMN_AFTER_COMMA
-PUT_COLUMN_SCAN:	cmp	byte ptr [si], 20h
+PUT_COLUMN_SCAN:	cmp	byte ptr [si], ' '	; a break here?
 	je	PUT_COLUMN_SPLIT
-	cmp	byte ptr [si], 28h
+	cmp	byte ptr [si], '('
 	je	PUT_COLUMN_SPLIT
-	cmp	byte ptr [si], 5Bh
+	cmp	byte ptr [si], '['
 	je	PUT_COLUMN_SPLIT
-	cmp	byte ptr [si], 2Bh
+	cmp	byte ptr [si], '+'
 	loopne	PUT_COLUMN_BACK
 	jcxz	PUT_COLUMN_WHOLE
-PUT_COLUMN_SPLIT:	mov	cx, si
-	mov	si, word ptr [bx+2]
+PUT_COLUMN_SPLIT:	mov	cx, si	; write up to the break, skip blanks after it
+	mov	si, word ptr [bx].COL_TEXT
 	sub	cx, si
 	sub	dx, cx
 	mov	ax, cx
 	rep movsb
-	mov	cx, word ptr [bx]
+	mov	cx, word ptr [bx].COL_LENGTH
 	sub	cx, ax
-@@1:	cmp	byte ptr [si], 20h
+@@1:	cmp	byte ptr [si], ' '
 	jne	@@2
 	inc	si
 	loop	@@1
 @@2:	mov	cx, dx
 	mov	al, 20h
 	rep stosb
-PUT_COLUMN_CONTINUE:	sub	si, word ptr [bx+2]
-	add	word ptr [bx+2], si
-	sub	word ptr [bx], si
-	mov	cx, word ptr [bx+6]
+PUT_COLUMN_CONTINUE:	sub	si, word ptr [bx].COL_TEXT	; keep the rest for the next line
+	add	word ptr [bx].COL_TEXT, si
+	sub	word ptr [bx].COL_LENGTH, si
+	mov	cx, word ptr [bx].COL_GAP
 	je	PUT_COLUMN_PAD
 	jcxz	@@1
-	mov	al, 2Bh
+	mov	al, '+'
 	stosb
 	dec	cx
 	mov	al, 20h
 	rep stosb
-@@1:	mov	ax, 4
-	sub	word ptr [bx+2], ax
-	add	word ptr [bx], ax
-	mov	si, word ptr [bx+2]
+@@1:	mov	ax, 4			; the rest, indented by four blanks
+	sub	word ptr [bx].COL_TEXT, ax
+	add	word ptr [bx].COL_LENGTH, ax
+	mov	si, word ptr [bx].COL_TEXT
 	mov	ax, 2020h
 	mov	word ptr [si], ax
 	mov	word ptr [si+2], ax
@@ -467,16 +565,18 @@ PUT_COLUMN_CONTINUE:	sub	si, word ptr [bx+2]
 	mov	ds, ax
 	mov	byte ptr LINE_WRAPPED, 1
 	ret
-PUT_COLUMN_AFTER_COMMA:	inc	si
+PUT_COLUMN_AFTER_COMMA:	inc	si	; break after the comma
 	jmp	short PUT_COLUMN_SPLIT
-PUT_COLUMN_WHOLE:	mov	cx, dx
+PUT_COLUMN_WHOLE:	mov	cx, dx	; no break found: cut at the width
 	rep movsb
 	jmp	short PUT_COLUMN_CONTINUE
-	mov	ax, es
+; Writes the column at BX right-aligned in its width (only its last characters if
+; it is too long: CF), then its gap, and empties it (never called).
+PUT_FIELD_RIGHT:	mov	ax, es
 	mov	ds, ax
-	mov	si, word ptr [bx+2]
-	mov	cx, word ptr [bx]
-	mov	dx, word ptr [bx+4]
+	mov	si, word ptr [bx].COL_TEXT
+	mov	cx, word ptr [bx].COL_LENGTH
+	mov	dx, word ptr [bx].COL_WIDTH
 	or	dx, dx
 	je	PUT_FIELD_DONE
 	cmp	cx, dx
@@ -488,19 +588,20 @@ PUT_COLUMN_WHOLE:	mov	cx, dx
 	mov	cx, dx
 	rep movsb
 	clc
-PUT_FIELD_PAD:	mov	al, 20h
-	mov	cx, word ptr [bx+6]
+PUT_FIELD_PAD:	mov	al, 20h	; the gap
+	mov	cx, word ptr [bx].COL_GAP
 	rep stosb
-PUT_FIELD_DONE:	mov	word ptr [bx], 0
+PUT_FIELD_DONE:	mov	word ptr [bx].COL_LENGTH, 0	; empty the column
 	mov	ax, ss
 	mov	ds, ax
 	ret
-PUT_FIELD_TRUNCATE:	sub	cx, dx
+PUT_FIELD_TRUNCATE:	sub	cx, dx	; too long: its last characters
 	add	si, cx
 	mov	cx, dx
 	rep movsb
 	stc
 	jmp	short PUT_FIELD_PAD
+; Moves DI back over the blanks before it.
 TRIM_TRAILING_SPACES:	mov	cx, di
 	jcxz	@@1
 	dec	di
@@ -511,107 +612,122 @@ TRIM_TRAILING_SPACES:	mov	cx, di
 	inc	di
 	inc	di
 @@1:	ret
+; Sets up the column headers from the COLUMN_LAYOUT table at SI: empty, with
+; their widths and gaps.
 INIT_COLUMNS:	mov	es, word ptr REF_BUFFER_SEGMENT
 @@1:	xor	ax, ax
-	mov	bx, word ptr [si]
+	mov	bx, word ptr [si].LAY_COLUMN
 	cmp	bx, -1
 	je	@@2
-	mov	word ptr es:[bx], ax
+	mov	word ptr es:[bx].COL_LENGTH, ax
 	mov	cx, bx
-	add	cx, 8
-	mov	word ptr es:[bx+2], cx
-	mov	al, byte ptr [si+2]
-	mov	word ptr es:[bx+4], ax
-	mov	al, byte ptr [si+3]
-	mov	word ptr es:[bx+6], ax
-	add	si, 4
+	add	cx, COL_DATA
+	mov	word ptr es:[bx].COL_TEXT, cx
+	mov	al, byte ptr [si].LAY_WIDTH
+	mov	word ptr es:[bx].COL_WIDTH, ax
+	mov	al, byte ptr [si].LAY_GAP
+	mov	word ptr es:[bx].COL_GAP, ax
+	add	si, size COLUMN_LAYOUT_ENTRY
 	jmp	short @@1
 @@2:	ret
+; CX += the room a report line needs (name and references columns and 6).
 LINE_WIDTH:	call	NAME_COLUMN_WIDTH
-	add	cx, word ptr es:[31Ch]
+	add	cx, word ptr es:[REFS_COLUMN].COL_WIDTH
 	add	cx, 4
 	ret
+; CX += the name column's width and 2.
 NAME_COLUMN_WIDTH:	mov	es, word ptr REF_BUFFER_SEGMENT
-	add	cx, word ptr es:[4]
+	add	cx, word ptr es:[NAME_COLUMN].COL_WIDTH
 	add	cx, 2
 	ret
+; CX = the room the page heading needs (title width, subtitle length and 20h).
 HEADER_WIDTH:	mov	es, word ptr REF_BUFFER_SEGMENT
-	mov	cx, word ptr es:[10Ch]
-	add	cx, word ptr es:[210h]
+	mov	cx, word ptr es:[TITLE_COLUMN].COL_WIDTH
+	add	cx, word ptr es:[SUBTITLE_COLUMN].COL_LENGTH
 	add	cx, 20h
 	ret
-SET_COLUMN_WIDTHS:	mov	si, 31Ch
+; Shares the page width (COLUMNS) out among the columns by COLUMN_WIDTHS.
+SET_COLUMN_WIDTHS:	mov	si, offset COLUMN_WIDTHS
 	mov	es, word ptr REF_BUFFER_SEGMENT
 	xor	di, di
-@@3:	cmp	word ptr [si+2], -1
+@@3:	cmp	word ptr [si].CW_SHARE, -1
 	je	@@4
-	mov	bx, 64h
+	mov	bx, 100
 	mov	ax, word ptr COLUMNS
 	mul	bx
-	div	word ptr [si+2]
+	div	word ptr [si].CW_SHARE
 	xor	bx, bx
-	mov	bl, byte ptr [si+4]
+	mov	bl, byte ptr [si].CW_MAX
 	cmp	ax, bx
 	ja	@@1
-	mov	bl, byte ptr [si+5]
+	mov	bl, byte ptr [si].CW_MIN
 	cmp	ax, bx
 	ja	@@2
 @@1:	mov	ax, bx
-@@2:	mov	bx, word ptr [si]
-	mov	word ptr es:[bx+4], ax
+@@2:	mov	bx, word ptr [si].CW_COLUMN
+	mov	word ptr es:[bx].COL_WIDTH, ax
 	add	di, ax
-	add	si, 6
+	add	si, size COLUMN_WIDTH_ENTRY
 	jmp	short @@3
-@@4:	mov	cl, byte ptr [si+4]
+@@4:	mov	cl, byte ptr [si].CW_MAX
 	xor	ch, ch
 	add	di, cx
 	mov	ax, word ptr COLUMNS
 	sub	ax, di
 	jb	@@5
-	mov	cl, byte ptr [si+5]
+	mov	cl, byte ptr [si].CW_MIN
 	cmp	ax, cx
 	ja	@@6
 @@5:	mov	ax, cx
-@@6:	mov	bx, word ptr [si]
-	mov	word ptr es:[bx+4], ax
+@@6:	mov	bx, word ptr [si].CW_COLUMN
+	mov	word ptr es:[bx].COL_WIDTH, ax
 	ret
+; ES:DI = where the column at BX takes text.
 COLUMN_START:	mov	es, word ptr REF_BUFFER_SEGMENT
-	mov	di, word ptr es:[bx+2]
+	mov	di, word ptr es:[bx].COL_TEXT
 	ret
-COLUMN_END:	sub	di, word ptr es:[bx+2]
-	mov	word ptr es:[bx], di
+; Sets the column's length to what was written up to DI.
+COLUMN_END:	sub	di, word ptr es:[bx].COL_TEXT
+	mov	word ptr es:[bx].COL_LENGTH, di
 	ret
-COLUMN_APPEND:	sub	di, word ptr es:[bx+2]
-	add	word ptr es:[bx], di
-	add	word ptr es:[bx+2], di
+; Adds what was written up to DI to the column and moves its text pointer on.
+COLUMN_APPEND:	sub	di, word ptr es:[bx].COL_TEXT
+	add	word ptr es:[bx].COL_LENGTH, di
+	add	word ptr es:[bx].COL_TEXT, di
 	ret
+; Empties the name and references columns.
 RESET_COLUMNS:	mov	es, word ptr REF_BUFFER_SEGMENT
 	xor	ax, ax
 	mov	byte ptr LINE_WRAPPED, al
-	mov	word ptr es:[0], ax
-	mov	word ptr es:[2], 8
-	mov	word ptr es:[318h], ax
-	mov	word ptr es:[31Ah], 320h
+	mov	word ptr es:[NAME_COLUMN].COL_LENGTH, ax
+	mov	word ptr es:[NAME_COLUMN].COL_TEXT, NAME_COLUMN+COL_DATA
+	mov	word ptr es:[REFS_COLUMN].COL_LENGTH, ax
+	mov	word ptr es:[REFS_COLUMN].COL_TEXT, REFS_COLUMN+COL_DATA
 	ret
+; Writes out the whole output buffer (by asking for all its room).
 FLUSH_REF_BUFFER:	mov	cx, word ptr REF_BUFFER_END
-	sub	cx, 720h
+	sub	cx, OUTPUT_START
+; ES:DI = the output position, with room for CX bytes: if they would not fit,
+; the buffer is written to the REF file first.
 REF_BUFFER_ROOM:	les	di, dword ptr REF_BUFFER_POINTER
 	add	cx, di
 	cmp	cx, word ptr REF_BUFFER_END
 	jbe	@@2
 	mov	cx, word ptr REF_BUFFER_POINTER
-	sub	cx, 720h
+	sub	cx, OUTPUT_START
 	mov	ax, word ptr REF_BUFFER_SEGMENT
-	mov	dx, 720h
+	mov	dx, OUTPUT_START
 	mov	bx, word ptr REF_HANDLE
 	call	far ptr doswrite
 	jae	@@1
 	jmp	REF_WRITE_FAILED
 @@1:	mov	es, word ptr REF_BUFFER_SEGMENT
-	mov	di, 720h
+	mov	di, OUTPUT_START
 	mov	word ptr REF_BUFFER_POINTER, di
 @@2:	ret
-	call	COLUMN_START
+; Adds DX:AX in hex to the column at BX, negated after '-' if CL = 0FFh (four
+; digits, or eight when DX is not 0) (never called).
+PUT_HEX_NUMBER:	call	COLUMN_START
 	cmp	cl, 0FFh
 	jne	@@3
 	not	ax
@@ -619,27 +735,28 @@ REF_BUFFER_ROOM:	les	di, dword ptr REF_BUFFER_POINTER
 	add	ax, 1
 	adc	dx, 0
 	push	ax
-	mov	al, 2Dh
+	mov	al, '-'
 	stosb
 	pop	ax
-@@3:	mov	word ptr REF_WRITTEN, ax
+@@3:	mov	word ptr HEX_VALUE, ax
 	mov	cx, 2
 	or	dx, dx
 	je	@@4
-	mov	word ptr REF_WRITE_OFFSET, dx
+	mov	word ptr HEX_VALUE_HIGH, dx
 	add	cx, cx
-@@4:	mov	si, 6A8h
+@@4:	mov	si, offset HEX_VALUE
 	call	PUT_HEX_BYTES
 	call	COLUMN_APPEND
 	ret
+; Writes CX in decimal without leading zeros.
 PUT_NUMBER:	push	ax
 	push	si
-	mov	ah, 30h
-	mov	si, 2710h
+	mov	ah, '0'			; leading zeros are skipped
+	mov	si, 10000
 	call	PUT_DIGIT
-	mov	si, 3E8h
+	mov	si, 1000
 	call	PUT_DIGIT
-	mov	si, 64h
+	mov	si, 100
 	call	PUT_DIGIT
 	mov	si, 10
 	call	PUT_DIGIT
@@ -649,7 +766,9 @@ PUT_NUMBER:	push	ax
 	pop	si
 	pop	ax
 	ret
-PUT_DIGIT:	mov	al, 2Fh
+; Writes the digit of CX for the power of ten SI and leaves the remainder in
+; CX; the digit is skipped if it equals AH (AH = '0' while leading).
+PUT_DIGIT:	mov	al, '0'-1
 @@1:	inc	al
 	sub	cx, si
 	jae	@@1
@@ -659,10 +778,11 @@ PUT_DIGIT:	mov	al, 2Fh
 	mov	ah, 0FFh
 	stosb
 @@2:	ret
+; Writes CL (0-99) as two digits.
 PUT_TWO_DIGITS:	push	ax
 	push	si
-	mov	ah, 30h
-	cmp	cl, 63h
+	mov	ah, '0'
+	cmp	cl, 99
 	ja	@@1
 	mov	ch, 0
 	mov	ah, 0FFh
@@ -673,7 +793,9 @@ PUT_TWO_DIGITS:	push	ax
 @@1:	pop	si
 	pop	ax
 	ret
-	add	si, cx
+; Writes the CX bytes at SI in hex, most significant first, skipping leading zero
+; bytes (never called).
+PUT_HEX_TRIMMED:	add	si, cx
 	dec	si
 	std
 @@2:	lodsb
@@ -682,10 +804,11 @@ PUT_TWO_DIGITS:	push	ax
 	inc	cx
 	inc	si
 	jmp	short PUT_HEX_BYTE
+; Writes the CX bytes at SI in hex, the last (most significant) first.
 PUT_HEX_BYTES:	add	si, cx
 	dec	si
-PUT_HEX_LOOP:	std
-PUT_HEX_BYTE:	lodsb
+PUT_HEX_LOOP:	std	; each byte, backwards
+PUT_HEX_BYTE:	lodsb	; two hex digits
 	cld
 	push	ax
 	shr	al, 1
@@ -706,22 +829,27 @@ PUT_HEX_BYTE:	lodsb
 @@2:	add	al, 37h
 	stosb
 	ret
+; Puts the ASCIIZ string at SI in the column at BX.
 PUT_COLUMN_TEXT:	call	COLUMN_START
 	call	PUT_STRING
 	jmp	COLUMN_END
+; Empties the XRF file queue; no XRF file open.
 XRF_LIST_INIT:	xor	ax, ax
 	mov	word ptr XRF_FIRST, ax
 	mov	word ptr XRF_LAST, ax
 	mov	word ptr XRF_HANDLE, 0FFFFh
 	ret
+; Closes the open XRF file, if any.
 CLOSE_XRF_FILE:	mov	bx, word ptr XRF_HANDLE
 	cmp	bx, -1
 	je	@@1
 	mov	word ptr XRF_HANDLE, 0FFFFh
 	call	far ptr dosclose
 @@1:	ret
+; The memory reclaimer: nothing to give back (CF).
 RECLAIM_NONE:	stc
 	ret
+; Calls SI for each queued XRF file, ES = its node.
 FOR_EACH_XRF_FILE:	mov	cx, word ptr XRF_FIRST
 @@1:	jcxz	@@2
 	mov	es, cx
@@ -730,9 +858,10 @@ FOR_EACH_XRF_FILE:	mov	cx, word ptr XRF_FIRST
 	call	si
 	pop	si
 	pop	es
-	mov	cx, word ptr es:[2]
+	mov	cx, word ptr es:[XN_NEXT]
 	jmp	short @@1
 @@2:	ret
+; Appends the XRF file named at DX to the queue.
 ADD_XRF_FILE:	mov	di, dx
 	push	ss
 	pop	es
@@ -742,7 +871,7 @@ ADD_XRF_FILE:	mov	di, dx
 	neg	cx
 	dec	cx
 	mov	ax, cx
-	add	ax, 13h
+	add	ax, XN_NAME+15	; the node and the name in paragraphs
 	shr	ax, 1
 	shr	ax, 1
 	shr	ax, 1
@@ -754,27 +883,28 @@ ADD_XRF_FILE:	mov	di, dx
 	smart
 	pop	cx
 	mov	es, ax
-	mov	di, 4
+	mov	di, XN_NAME
 	mov	si, dx
 	rep movsb
 	mov	cx, word ptr XRF_LAST
 	mov	dx, es
 	mov	word ptr XRF_LAST, dx
-	mov	word ptr es:[0], cx
-	mov	word ptr es:[2], 0
+	mov	word ptr es:[XN_PREV], cx
+	mov	word ptr es:[XN_NEXT], 0
 	jcxz	@@1
 	push	ds
 	mov	ds, cx
-	mov	word ptr ds:[2], dx
+	mov	word ptr ds:[XN_NEXT], dx
 	pop	ds
 	jmp	short @@2
 @@1:	mov	word ptr XRF_FIRST, dx
 @@2:	ret
+; Opens the XRF file of the node at ES for reading (CF if it cannot).
 OPEN_XRF_FILE:	call	CLOSE_XRF_FILE
 	mov	word ptr XRF_NAME_SEGMENT, es
 	push	es
 	pop	ds
-	mov	dx, 4
+	mov	dx, XN_NAME
 	xor	al, al
 	call	far ptr dosopen
 	mov	ax, ss
@@ -783,8 +913,10 @@ OPEN_XRF_FILE:	call	CLOSE_XRF_FILE
 	mov	word ptr XRF_HANDLE, bx
 	clc
 @@1:	ret
-READ_XRF_RECORD:	mov	dx, 6E2h
-	mov	cx, 3
+; Reads the next XRF record: AL = its type, SI = its data, CF at the end of the
+; file or when it does not fit in XRF_RECORD.
+READ_XRF_RECORD:	mov	dx, offset XRF_RECORD_TYPE
+	mov	cx, XRF_HEADER_SIZE
 	mov	bx, word ptr XRF_HANDLE
 	mov	ax, ds
 	call	far ptr dosread
@@ -792,16 +924,16 @@ READ_XRF_RECORD:	mov	dx, 6E2h
 	cmp	ax, cx
 	jb	READ_XRF_RETURN
 	mov	cx, word ptr XRF_RECORD_LENGTH
-	cmp	cx, 401h
+	cmp	cx, XRF_RECORD_MAX
 	cmc
 	jb	READ_XRF_RETURN
-	mov	dx, 6E5h
+	mov	dx, offset XRF_RECORD
 	mov	ax, ds
 	call	far ptr dosread
 	jb	READ_XRF_RETURN
 	cmp	ax, cx
 	jb	READ_XRF_RETURN
-	mov	si, 6E5h
+	mov	si, offset XRF_RECORD
 	mov	al, byte ptr XRF_RECORD_TYPE
 READ_XRF_RETURN:	ret
 CODE	ends
