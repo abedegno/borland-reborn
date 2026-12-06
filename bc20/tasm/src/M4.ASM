@@ -491,6 +491,9 @@ OBJ_DATA_FIXUP_8:	push	cx	;@124C0
 	mov	ax, bp	;@124CF
 	stosw	;@124D1
 	retf	;@124D2
+; OBJ_DATA_FIXUP_4: a data stream entry of kind 4 (?DEBUG B, a scope begins): the word AX and the
+; location
+; BX:DX; far.
 OBJ_DATA_FIXUP_4:	push	ax	;@124D3
 	mov	cx, 7	;@124D4
 	call	OBJ_DATA_ROOM	;@124D7
@@ -504,6 +507,7 @@ OBJ_DATA_FIXUP_4:	push	ax	;@124D3
 	mov	ax, dx	;@124E4
 	stosw	;@124E6
 	retf	;@124E7
+; OBJ_DATA_FIXUP_5: a data stream entry of kind 5 (?DEBUG E, a scope ends): the location BX:DX; far.
 OBJ_DATA_FIXUP_5:	mov	cx, 5	;@124E8
 	call	OBJ_DATA_ROOM	;@124EB
 	mov	al, 5	;@124EE
@@ -513,11 +517,15 @@ OBJ_DATA_FIXUP_5:	mov	cx, 5	;@124E8
 	mov	ax, dx	;@124F4
 	stosw	;@124F6
 	retf	;@124F7
+; OBJ_DATA_ENTRY_1: a one-byte data stream entry of kind 1, a mark; far.
 OBJ_DATA_ENTRY_1:	mov	cx, 1	;@124F8
 	call	OBJ_DATA_ROOM	;@124FB
 	mov	al, 1	;@124FE
 	stosb	;@12500
 	retf	;@12501
+; STREAM_NOTE_QDEBUG_LINE: a ?DEBUG line DI at BX:DX in segment CX, group BP: a step of kind 3 when
+; close to the
+; last line ([LINE_NUMBER], [LINE_OFFSET]), else a full entry of kind 2; far.
 STREAM_NOTE_QDEBUG_LINE:	cmp	cx, word ptr ds:[LINE_SEGMENT]	;@12502
 	jne	@@2	;@12506
 	cmp	bp, word ptr ds:[LINE_GROUP]	;@12508
@@ -597,6 +605,8 @@ OBJ_DATA_ROOM:	mov	ax, word ptr ds:[OBJ_DATA_BLOCK]	;@12580
 	mov	byte ptr es:[5], 40h	;@125B7
 	mov	word ptr es:[6], 8	;@125BD
 	jmp	OBJ_DATA_ROOM	;@125C4
+; OBJ_DATA_CLOSE_2: the open debug stream block ([DEBUG_STREAM_BLOCK]) closed and linked into the
+; item list.
 OBJ_DATA_CLOSE_2:	mov	cx, word ptr ds:[DEBUG_STREAM_BLOCK]	;@125C6
 	jcxz	OBJ_DATA_ROOM_RET	;@125CA
 	mov	word ptr ds:[DEBUG_STREAM_BLOCK], 0	;@125CC
@@ -903,6 +913,9 @@ NEW_OBJ_FAR32_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12964
 NEW_TYPE_INDEXES:	mov	bx, word ptr ds:[NEXT_TYPE_INDEX]	;@1296F
 	add	word ptr ds:[NEXT_TYPE_INDEX], 2	;@12973
 	retf	;@12978
+; RESERVE_ENTRY: unless PASS_FLAGS bit 2 is set, an entry of kind 7 (room reserved: BX, DX, CX)
+; added to
+; the segment AX's data stream at its +1Ch, pending data flushed around it; far.
 RESERVE_ENTRY:	test	byte ptr ds:[PASS_FLAGS], 2	;@12979
 	jne	@@1	;@1297E
 	mov	es, ax	;@12980
@@ -1046,6 +1059,8 @@ SET_STRUC_DATA_END:	mov	es, ax	;@12AB6
 	mov	word ptr es:[0Ch], bx	;@12AD4
 	mov	word ptr es:[6], di	;@12AD9
 @@1:	retf	;@12ADE
+; STORE_DATA_PLACE: the fixup block's search position (+8) set to DI, and the fixup added there
+; (FIXUP_ADD_SMALL).
 STORE_DATA_PLACE:	mov	word ptr es:[8], di	;@12ADF
 	pop	di	;@12AE4
 ; FIXUP_ADD_SMALL, FIXUP_FIND_BLOCK, FIXUP_FIND_DONE, FIXUP_STRUCTURE, FIXUP_NEXT_ITEM,
@@ -1110,23 +1125,35 @@ FIXUP_FIND_BLOCK:	push	di	;@12B1F
 FIXUP_FIND_DONE:	pop	es	;@12B6A
 ; NEW_OBJ_EXTERN_RETF: return (far): a jump island placed after NEW_OBJ_EXTERN.
 NEW_OBJ_EXTERN_RETF:	retf	;@12B6B
+; FIXUP_STRUCTURE: when PASS_FLAGS bit 2 is set, look for the data entry or fixup block holding the
+; fixup at BX:DX,
+; from the segment's last search item (+1Ah) or its first item (+0Ch).
 FIXUP_STRUCTURE:	mov	ax, word ptr es:[1Ah]	;@12B6C
 	and	ax, ax	;@12B70
 	jne	FIXUP_NEXT_ITEM	;@12B72
 	mov	ax, word ptr es:[0Ch]	;@12B74
 	jmp	short FIXUP_LINK_NEXT	;@12B78
+; FIXUP_NEXT_ITEM: the item AX examined: a fixup block (kind 6) or a data entry (kind 3) searched,
+; any other
+; item passed over.
 FIXUP_NEXT_ITEM:	push	es	;@12B7A
 	mov	es, ax	;@12B7B
 	cmp	byte ptr es:[4], 6	;@12B7D
 	je	FIXUP_FIND_BLOCK	;@12B83
 	cmp	byte ptr es:[4], 3	;@12B85
 	je	FIXUP_IN_DATA	;@12B8B
+; FIXUP_ITEM_DONE: go on to the item after ES (its +2) in FIXUP_STRUCTURE's search.
 FIXUP_ITEM_DONE:	mov	ax, word ptr es:[2]	;@12B8D
 	pop	es	;@12B91
+; FIXUP_LINK_NEXT: the next item AX noted as the search position (+1Ah) and examined; return at the
+; list's end.
 FIXUP_LINK_NEXT:	and	ax, ax	;@12B92
 	je	NEW_OBJ_EXTERN_RETF	;@12B94
 	mov	word ptr es:[1Ah], ax	;@12B96
 	jmp	FIXUP_NEXT_ITEM	;@12B9A
+; FIXUP_IN_DATA: a fixup at BX:DX inside the data entry ES added in place (FIXUP_ADD_SMALL); when it
+; is
+; past the entry, the fixups flushed and the search goes on.
 FIXUP_IN_DATA:	sub	bx, word ptr es:[8]	;@12B9C
 	sbb	dx, word ptr es:[0Ah]	;@12BA1
 	jb	FIXUP_FIND_DONE	;@12BA6
@@ -1146,7 +1173,10 @@ FIXUP_IN_DATA:	sub	bx, word ptr es:[8]	;@12B9C
 	push	es	;@12BD0
 	mov	es, ax	;@12BD1
 	jmp	FIXUP_ITEM_DONE	;@12BD3
-	db	90h	;@12BD5
+	db	90h	; a NOP to an even address, as EVEN gives elsewhere (here EVEN gives none: this piece of C0F9B starts at an odd address)	;@12BD5
+; NOTE_DATA_FIXUP: a fixup (CL kind, BX:DX location, SI and a word on the stack) noted in the
+; segment AX's
+; data stream: in its small fixup block (+1Eh) while there is room, else a new fixup entry.
 NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	test	byte ptr ds:[PASS_FLAGS], 2	;@12BD8
 	jne	FIXUP_STRUCTURE	;@12BDD
@@ -1174,6 +1204,9 @@ NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	add	ax, 9	;@12C13
 	cmp	ax, 0D0h	;@12C16
 	ja	FIXUP_FLUSH	;@12C19
+; STORE_DATA_RECORD: a fixup of 9 bytes (CL, BX:DX, SI, the word on the stack) added at the end of
+; the fixup
+; block ES.
 STORE_DATA_RECORD:	mov	word ptr es:[6], ax	;@12C1B
 	mov	al, cl	;@12C1F
 	stosb	;@12C21
@@ -1187,22 +1220,30 @@ STORE_DATA_RECORD:	mov	word ptr es:[6], ax	;@12C1B
 	stosw	;@12C2C
 	pop	es	;@12C2D
 	retf	;@12C2E
+; FIXUP_NEW_ENTRY: a fixup entry of its own for the fixup (NEW_FIXUP_ENTRY, size 2), and the
+; segment's
+; fixup list flushed (SEGMENT_FLUSH_LIST); far.
 FIXUP_NEW_ENTRY:	mov	ax, dx	;@12C2F
 	mov	dx, 2	;@12C31
 	call	NEW_FIXUP_ENTRY	;@12C34
 	mov	di, 1Eh	;@12C37
 	call	SEGMENT_FLUSH_LIST	;@12C3A
 	retf	;@12C3D
+; FIXUP_FLUSH: the segment's full fixup block flushed (SEGMENT_FLUSH_LIST), then a new fixup block
+; begun (FIXUP_NEW_ENTRY_2).
 FIXUP_FLUSH:	pop	ax	;@12C3E
 	pop	es	;@12C3F
 	push	ax	;@12C40
 	mov	di, 1Eh	;@12C41
 	call	SEGMENT_FLUSH_LIST	;@12C44
 	pop	di	;@12C47
+; FIXUP_NEW_ENTRY_2: a new fixup block (NEW_FIXUP_ENTRY, size 0Dh) begun with this fixup; far.
 FIXUP_NEW_ENTRY_2:	mov	ax, dx	;@12C48
 	mov	dx, 0Dh	;@12C4A
 	call	NEW_FIXUP_ENTRY	;@12C4D
 	retf	;@12C50
+; NEW_FIXUP_ENTRY: a new object item of kind 6 (DL its size) holding one fixup (CL, BX, AX, SI, DI),
+; linked as the segment ES's fixup block (+1Eh).
 NEW_FIXUP_ENTRY:	push	es	;@12C51
 	push	ax	;@12C52
 	push	cx	;@12C53
@@ -1237,6 +1278,8 @@ GROUP_ADD_SEGMENT:	mov	es, ax	;@12C89
 	mov	es, cx	;@12C94
 	mov	word ptr es:[0Ah], ax	;@12C96
 	retf	;@12C9A
+; OBJ_FREE_ALL: every object item freed (FREE_OBJ_ITEM), then the rest of the object pool
+; ([OBJ_POOL_SEG]); far.
 OBJ_FREE_ALL:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@12C9B
 @@1:	jcxz	@@2	;@12C9F
 	mov	es, cx	;@12CA1
@@ -1410,6 +1453,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	FOR_EACH_OF_KIND	;@12E4F
 	call	OBJ_FILE_CLOSE	;@12E52
 	retf	;@12E55
+; FAR_OBJ_FILE_DONE: a far entry (call and RETF) to OBJ_FILE_DONE.
 FAR_OBJ_FILE_DONE:	call	OBJ_FILE_DONE	;@12E56
 	retf	;@12E59
 ; SEGMENT_NEW_ENTRY: a new entry at the end of the segment ES's data stream (+0Ch, +0Eh).
@@ -1468,6 +1512,9 @@ NEW_OBJ_ITEM:	push	ax	;@12E99
 	mov	word ptr es:[6], ax	;@12ED7
 	mov	byte ptr es:[5], cl	;@12EDB
 	ret	;@12EE0
+; FREE_OBJ_CHILDREN: free the object item ES's sub-items (+0Ch) and clear its list pointers (+0Ch to
+; +12h,
+; +1Ch, +1Eh).
 FREE_OBJ_CHILDREN:	mov	cx, word ptr es:[0Ch]	;@12EE1
 	push	es	;@12EE6
 @@1:	jcxz	@@2	;@12EE7
@@ -1618,12 +1665,16 @@ FOR_EACH_OF_KIND_2:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13027
 @@2:	pop	cx	;@13041
 	jmp	@@1	;@13042
 @@3:	ret	;@13044
+; OBJ_WRITE_DEPENDENCY: a dependency item's record (COMENT E9h): its name, file time and date,
+; through
+; WRITE_DEPENDENCY.
 OBJ_WRITE_DEPENDENCY:	mov	ax, word ptr es:[6]	;@13045
 	mov	cl, byte ptr es:[5]	;@13049
 	mov	bx, word ptr es:[0Ah]	;@1304E
 	mov	dx, word ptr es:[0Ch]	;@13053
 	mov	word ptr es:[8], 0	;@13058
 	jmp	WRITE_DEPENDENCY	;@1305F
+; OBJ_WRITE_INCLUDELIB: an INCLUDELIB item's record (COMENT 9Fh), through WRITE_INCLUDELIB.
 OBJ_WRITE_INCLUDELIB:	mov	ax, word ptr es:[6]	;@13062
 	mov	cl, byte ptr es:[5]	;@13066
 	jmp	WRITE_INCLUDELIB	;@1306B
@@ -2032,6 +2083,9 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@133A6
 	pop	si	;@134A8
 	call	si	;@134A9
 	jmp	@@3	;@134AB
+; OBJ_WRITE_LOCALS_SEG: an item of kind 14h written as Turbo Debugger's local symbol record
+; (WRITE_LOCALS),
+; with the indexes of the items at +0Ah and +10h (segment and group, inferred).
 OBJ_WRITE_LOCALS_SEG:	xor	di, di	;@134AE
 	mov	cx, word ptr es:[10h]	;@134B0
 	cmp	cx, word ptr es:[0Ah]	;@134B5
@@ -2207,6 +2261,9 @@ OBJ_WRITE_GROUP:	push	es	;@13662
 	mov	cx, word ptr es:[0Ah]	;@13686
 	jmp	@@1	;@1368B
 @@2:	jmp	END_GROUP_RECORD	;@1368D
+; OBJ_WRITE_COMM: a communal variable's record (WRITE_SEGDEF, CH 1 when +14h is set, size
+; +10h:+12h),
+; its index kept at +8.
 OBJ_WRITE_COMM:	push	es	;@13690
 	mov	ax, word ptr es:[6]	;@13691
 	mov	cl, byte ptr es:[5]	;@13695
@@ -2237,6 +2294,9 @@ OBJ_WRITE_SEGMENT_2:	test	byte ptr es:[19h], 2	;@136C2
 	or	ax, 4000h	;@136EE
 	mov	word ptr es:[8], ax	;@136F1
 @@1:	ret	;@136F5
+; OBJ_WRITE_EXTERN: an external's EXTDEF (index kept at +8); with /zi (OPTION_FLAGS 4000h) also its
+; type
+; record (WRITE_EXTERNAL_TYPE).
 OBJ_WRITE_EXTERN:	push	es	;@136F6
 	mov	ax, word ptr es:[6]	;@136F7
 	mov	cl, byte ptr es:[5]	;@136FB

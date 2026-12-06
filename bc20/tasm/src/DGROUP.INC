@@ -1,37 +1,117 @@
 ; DGROUP.INC: the names of TASM's variables and tables, by DGROUP offset (DGROUP:X is at
 ; image address 15F60h+X: up to 38B8h the initialized data of M7.ASM, then the BSS). Code that
 ; points DS at a block of its own still writes numbers: those are fields of the block.
+; The initialized data (M7.ASM, which sets DATA_MODULE and defines these as labels).
+	ifndef	DATA_MODULE
 EXIT_CODE	equ	1Dh	; The worst error level so far, given to DOS when TASM exits.
 ASSEMBLY_FAILED	equ	1Eh	; Set when an assembly stops with a fatal error; the offset is also a source record link field.
 SOURCE_FILE_COUNT	equ	1Fh	; The number of source files still to assemble from the command line.
 LISTING_FILE_COUNT	equ	21h	; The number of queued files that asked for a listing file.
+EXT_ASM	equ	23h	; The default extension of a source file.
+EXT_OBJ	equ	28h	; The default extension of an object file.
+NUL_NAME	equ	32h	; "NUL": a listing or cross-reference file of this name is not written.
 READING_CONFIG_FILE	equ	36h	; Set while TASM.CFG is read, so a missing file is not an error.
+STAR_NAME	equ	37h	; "*", the default object file name: like the source's.
+EMPTY_TEXT	equ	44h	; An empty string: the default listing and cross-reference names.
+EXT_LST	equ	45h	; The default extension of a listing file.
+EXT_XRF	equ	4Ah	; The default extension of a cross-reference file.
+NOWARN_TEXT	equ	4Fh	; "NOWARN" and "WARN" (from 50h), padded, for the directive /w-xxx and /w+xxx jam in.
+WARN_CLASS_ICG	equ	5Bh	; The warning class names the options give: ICG (inferred) and PRO (/p), 3 letters each.
+WARN_CLASS_PRO	equ	5Eh	; The warning class name PRO, 3 letters (/p).
+DEFAULT_LIST_NAME	equ	61h	; "*.LST", the listing name given by /l (inferred).
+BANNER_TEXT	equ	67h	; The banner, also the listing's page heading.
+EQU_OPEN_TEXT	equ	85h	; The text /dSYM=VAL jams in: SYM equ <VAL>.
+EQU_CLOSE_TEXT	equ	8Ch	; The text ">".
+EQU_EMPTY_TEXT	equ	8Eh	; The text /dSYM jams in: SYM equ <>.
 CONSOLE_FLAGS	equ	96h	; Bit 1 when the banner is printed and bit 2 when the file names line is printed.
 FILES_ASSEMBLED	equ	98h	; The count of files assembled for the final totals.
 TOTAL_ERRORS	equ	9Ah	; The errors of all files added up for the final totals.
 TOTAL_WARNINGS	equ	9Ch	; The warnings of all files added up for the final totals.
 TOTAL_FATAL_ERRORS	equ	9Eh	; The count of fatal errors for the final totals.
 SOURCE_NAME_PTR	equ	0A0h	; Points at the name of the file being assembled, or zero between files.
+COPYRIGHT_TEXT	equ	0A2h	; The second line of the banner.
+MSG_ERROR_OCCURRED	equ	0D5h	; The console messages and the totals.
+CRLF_TEXT	equ	0F2h	; A new line (0Dh, 0Ah).
+TO_TEXT	equ	0F5h	; The text "  to  ".
+ASSEMBLING_FILE_TEXT	equ	0FCh	; The text "Assembling file:   ".
+FILES_ASSEMBLED_TEXT	equ	110h	; The text "Files assembled:  ".
+FATAL_ERRORS_TEXT	equ	123h	; The text "   Fatal errors:  ".
+ERRORS_TEXT	equ	136h	; The text "   Errors:  ".
+WARNINGS_TEXT	equ	143h	; The text "   Warnings:  ".
+ERROR_MESSAGES_TEXT	equ	152h	; The text "Error messages:    ".
+WARNING_MESSAGES_TEXT	equ	166h	; A new line (0Dh, 0Ah).
+PASSES_TEXT	equ	17Ch	; A new line (0Dh, 0Ah).
+REMAINING_MEMORY_TEXT	equ	192h	; A new line (0Dh, 0Ah).
+BYTES_TEXT	equ	1A8h	; The text " bytes".
+KB_TEXT	equ	1B1h	; The text "k".
+NONE_TEXT	equ	1B5h	; The text "None".
+COLON_TEXT	equ	1BAh	; The text ":  ".
 FATAL_MESSAGE_TABLE	equ	1BEh	; The fatal error messages indexed by the fatal error number.
-LIST_OFFSET_FIELD_WIDTH	equ	376h	; Width of the listing's offset column, 4 or 8 digits for 32 bit code.
-LIST_SOURCE_FIELD_WIDTH	equ	382h	; Width of the listing's source text column, made smaller with wide offsets.
-SYMTAB_NAME_FIELD_WIDTH	equ	3A4h	; Width of the name column in the listing's symbol table.
+MSG_FATAL_OUT_OF_MEMORY	equ	322h	; The text "**Fatal** Out of memory".
+ARG_SEPARATORS	equ	33Ch	; The characters that end a command-line argument: blank , ; = + (5), and those that end a name in it (from 341h, 10).
+NAME_END_CHARS	equ	341h	; The text "/+;[]|<>=,".
+LAYOUT_LISTING	equ	34Ch	; The listing's line layouts for SET_BUFFER_WIDTHS and CLEAR_BUFFERS: lists of a field (a word in BSS), its widths and flags, ended by 0FFFFh (inferred). This one: the source lines.
+LAYOUT_HEADING	equ	366h	; The layout of the page heading lines (inferred).
+LAYOUT_XREF	equ	38Ch	; The layout with cross-reference columns (LISTING_FLAGS 80h) (inferred).
+LAYOUT_SYMTAB	equ	3A0h	; The symbol table's layout (inferred).
+SYMTAB_PLURALS	equ	3A8h	; (inferred) the plural endings of the symbol table's headings.
+LAYOUT_SYMTAB_XREF	equ	3C8h	; The symbol table's columns with cross-references (LIST_TABLE_FIELDS).
+LAYOUT_SYMTAB_PLAIN	equ	3DAh	; The symbol table's columns without them.
+SYMTAB_VALUE_WRITERS	equ	418h	; The routine that writes a symbol's type and value columns in the symbol table, by its kind (zero for kinds that have none).
+SYMTAB_TYPE_NAMES	equ	43Ah	; The names of the types in the symbol table, by type code.
+PAGE_TEXT	equ	450h	; The listing's texts.
+TXT_NEAR	equ	5E7h	; The text "Near   ".
 TYPE_SIZE_TABLE	equ	608h	; The size in bytes of each type code.
 DEBUG_TYPE_INDEXES	equ	612h	; The debug type index of each basic type code.
+POWERS_OF_TEN	equ	64Eh	; 10^9 down to 1 as doublewords, for writing a number in decimal (inferred).
+BIT_MASKS	equ	676h	; The bit masks of a doubleword, by bit number (inferred: record fields).
+CHAR_CLASSES	equ	742h	; The class bits of each character, for XLAT (2: a blank).
 LEX_CHAR_HANDLERS	equ	842h	; The lexer's handler for each character, one word per character.
+NUL_TEXT	equ	0A42h	; The text "NUL".
+COMMAND_LINE_TEXT	equ	0A46h	; The "file name" of errors in the command line.
 MESSAGE_FRAGMENTS	equ	0A54h	; The shared fragments that messages put in by number.
-ERROR_KIND_PREFIXES	equ	0A72h	; The prefixes of error message lines by their kind.
+ERROR_MESSAGES	equ	0A72h	; The message of each error number (CX and 7FFh); the prefixes of error lines are at 1A56h-1A5Fh.
+WARNING_PREFIX	equ	1A56h	; Fragment 4, "*Warning* ", as a message (02h, 4): the prefixes of error lines.
+ERROR_PREFIX	equ	1A59h	; Fragment 3, "**Error** ", as a message (02h, 3).
+FATAL_PREFIX	equ	1A5Ch	; Fragment 7, "**Fatal** ", as a message (02h, 7).
+COLON_SPACE_TEXT	equ	1A5Fh	; The text ": ".
+BY_TEXT	equ	1A62h	; The text " by ".
+H_BYTES_TEXT	equ	1A67h	; The text "h bytes".
 DEBUG_STREAM_HANDLERS	equ	1A70h	; The writer of each kind of debug entry recorded by ?DEBUG.
 COMPILE_PARAM_TEXTS	equ	1A90h	; Address and length pairs of the compile parameter texts.
 FIXUP_LOCATION_TYPES	equ	1AD6h	; The fixup location type and frame codes by kind of fixup.
+FLOAT_POWERS	equ	1B96h	; Powers of ten as 10-byte reals (0.1 first), for converting real numbers (inferred).
+DOT_TYPE_NAME	equ	1CA4h	; ".TYPE", length first.
 SIZE_CODES_BY_TYPE	equ	1CABh	; The size code for each type.
 SIZE_CODES_SPECIAL	equ	1CB6h	; The size code for the special negative type values.
 REGISTER_VALUES	equ	1CB8h	; The value of each register symbol as a term.
 MOV_SPECIAL_OPCODES	equ	1CCCh	; The 0F opcodes MOV uses for control, debug and test registers.
+SEGMENT_PREFIXES	equ	1CE8h	; The segment override prefix of each segment register: ES CS SS DS FS GS.
 FPU_SEG_FIXUPS_1	equ	1CEEh	; The first emulator fixup for each segment override of an FPU instruction.
 FPU_SEG_FIXUPS_2	equ	1CFAh	; The second emulator fixup for each segment override of an FPU instruction.
+ADDR_REG_CODES	equ	1D06h	; The r/m code of each 16-bit register in an address (80h: not allowed), for XLAT (inferred).
+ADDR_RM_CODES	equ	1D0Eh	; The r/m field of each pair of address registers (80h: not allowed), for XLAT (inferred).
 OPERAND_TEXT_HANDLERS	equ	1D1Eh	; The writer of an operand's listing text by its kind.
 TERM_KIND_HANDLERS	equ	1D2Ch	; The term handler for each kind of symbol.
+PROCBEGIN_NAME	equ	1D4Eh	; The macro names TASM looks for: PROCBEGIN, PROCEND, STARTUP, END (inferred).
+PROCEND_NAME	equ	1D57h	; "PROCEND", 7 letters, a macro name TASM looks for (inferred).
+STARTUP_NAME	equ	1D5Eh	; "STARTUP", 7 letters (inferred).
+END_NAME	equ	1D65h	; "END", 3 letters (inferred).
+PROLOG_SUB_SP_VALUE	equ	1DCEh	; The hex digits of "SUB SP,0000h" in the entry code, filled in by PUT_HEX_WORD.
+PROLOG_ENTERW_VALUE	equ	1DDCh	; The hex digits of "ENTERW 0000h,0", filled in by PUT_HEX_WORD.
+TXT_MOV_SP_BP	equ	1DF1h	; The text " MOV SP,BP".
+TXT_POP_BP	equ	1DFCh	; The text " POP BP".
+EPILOG_RET_VALUE	equ	1E11h	; The hex digits of "RET 0000h", filled in by PUT_HEX_WORD.
+PROLOG_FRAME_LINES	equ	1E9Ch	; The line lists QUEUE_TEXT_LINES takes, each ended by 0: PUSH BP, MOV BP,SP (PROLOG_FRAME).
+PROLOG_WINDOWS_LINES	equ	1EA2h	; The Windows entry code (PROLOG_WINDOWS).
+PROLOG_INC_BP_LINES	equ	1EB4h	; INC BP, then the frame (PROLOG_INC_BP: the odd far entry codes).
+EPILOG_LOCALS_LINES	equ	1EBCh	; The exit code of a frame with locals (inferred).
+EPILOG_WINDOWS_LINES	equ	1EC2h	; The Windows exit code (inferred).
+STARTUP_TINY_LINES	equ	1ECAh	; STARTUPCODE in the tiny model: ORG 100h first (MODEL_AND_LANGUAGE 4).
+STARTUP_LABEL_LINES	equ	1ECCh	; STARTUPCODE with only the label (MODEL_AND_LANGUAGE 80h).
+STARTUP_DS_LINES	equ	1ED0h	; STARTUPCODE: the label, DS loaded with @data.
+STARTUP_SS_LINES	equ	1ED8h	; STARTUPCODE: SS made DGROUP (8086: four SHL BX,1).
+STARTUP_SS_286_LINES	equ	1EEEh	; The same with SHL BX,4 (MODE_FLAGS 2: 286 instructions).
 PROLOG_HANDLERS	equ	1EFAh	; The entry code handler for each prolog type.
 EPILOG_HANDLERS	equ	1F02h	; The exit code handler for each prolog type.
 MEMBER_CHAIN_HANDLERS	equ	1F0Ah	; The handlers for the member and index parts after a term.
@@ -52,20 +132,38 @@ QDEBUG_HANDLERS	equ	204Ah	; The handler of each ?DEBUG directive word.
 MODEL_WORD_HANDLERS	equ	2056h	; The handler of each MODEL model and stack option.
 MODEL_DGROUP_HANDLERS	equ	206Ah	; The DGROUP setup handlers chosen after MODEL.
 LANGUAGE_CODES	equ	206Eh	; The language code bits for each language name.
+CALLPROC_NAME	equ	2074h	; "CALLPROC", and the lines of the extended CALL TASM queues as source text.
+CALL_TEXT	equ	207Ch	; The text " CALL ".
+PUSH_TEXT	equ	2083h	; The text " PUSH ".
+ADD_SP_TEXT	equ	208Ah	; The text " ADD SP,0000h".
+ADD_SP_VALUE	equ	2092h	; The hex digits of "ADD SP,0000h" after an extended CALL, filled in by PUT_HEX_WORD.
+INIT_DATA_AREAS	equ	2098h	; Far pointers to the parts of DGROUP and the code that MEMORY_PARAGRAPHS measures (inferred: what is freed after start-up).
+DATE_EQU_TEXT	equ	20B0h	; The predefined equates, as source lines.
 DATE_TEXT	equ	20BCh	; The text of ??date, its month digits written first.
 DATE_EQU_SEPARATOR1	equ	20BEh	; First date separator character in the ??date equate text, from the country settings.
 DATE_EQU_FIELD2	equ	20BFh	; Second two digit field of the ??date equate text, in the country's date order.
 DATE_EQU_SEPARATOR2	equ	20C1h	; Second date separator character in the ??date equate text.
 DATE_EQU_FIELD3	equ	20C2h	; Third two digit field of the ??date equate text, in the country's date order.
+TIME_EQU_TEXT	equ	20C6h	; The text "??time equ "hh:mm:ss"".
 TIME_EQU_HOURS	equ	20D2h	; Hours digits of the ??time equate text.
 TIME_EQU_SEPARATOR1	equ	20D4h	; First time separator character in the ??time equate text.
 TIME_EQU_MINUTES	equ	20D5h	; Minutes digits of the ??time equate text.
 TIME_EQU_SEPARATOR2	equ	20D7h	; Second time separator character in the ??time equate text.
 TIME_EQU_SECONDS	equ	20D8h	; Seconds digits of the ??time equate text.
+FILENAME_EQU_TEXT	equ	20DCh	; The text "??filename equ "nnnnnnnn"".
+FILENAME_EQU_NAME	equ	20ECh	; The 8 characters of the ??filename equate's value, filled in with the module name.
+VERSION_EQU_TEXT	equ	20F6h	; The text "??version equ xx*256+yy".
 VERSION_EQU_MAJOR	equ	2104h	; Major version digits (the xx of xx*256+yy) in the ??version equate text.
 VERSION_EQU_MINOR	equ	210Bh	; Minor version digits (the yy of xx*256+yy) in the ??version equate text.
+VERSION_NUMBER_TEXT	equ	210Eh	; The text "0101H" of the ??version equate, filled in by PUT_HEX_WORD_2.
 NAMED_STATEMENT_TABLE	equ	2114h	; Jump table of handlers for statements whose name comes first, such as name EQU and name SIZESTR.
 STATEMENT_HANDLER_TABLE	equ	2144h	; Jump table of directive and instruction handlers indexed by keyword number.
+STATEMENT_KEYWORDS	equ	2568h	; The keywords, each its length (or 80h and one character) then its letters, as LOAD_KEYWORDS reads them: first the 212h statement words, in the order of STATEMENT_HANDLER_TABLE.
+MACRO_KEYWORDS	equ	3198h	; 61h words for the slots at SYM_LT on (FIND_KEYWORDS): macro, segment, model, language and other words.
+NAMED_KEYWORDS	equ	33C9h	; 53h words for the slots at 5800h on: words after a name, operators and types.
+REGISTER_NAMES	equ	3546h	; 2Ch register names, for the slots at REGISTER_SYMBOLS on.
+TYPE_NAMES	equ	35E0h	; 0Ah type names.
+SEGREG_AND_FPU_NAMES	equ	3613h	; 1Bh words: segment registers, the emulator fixup names, and instructions.
 COMMAND_TAIL_PTR	equ	36A2h	; Offset of the DOS command tail in the PSP, where argument reading starts.
 PSP_SEGMENT	equ	36A4h	; Segment of the program segment prefix, also the command tail's segment.
 PROGRAM_PATH_OFFSET	equ	36A6h	; Offset of TASM's own path in the environment block, used to find TASM.CFG.
@@ -99,6 +197,11 @@ SOURCE_FILE_NAME	equ	370Dh	; Name of the source file, also used for response fil
 OBJECT_FILE_NAME	equ	375Dh	; Name of the object file, with .OBJ by default.
 LIST_FILE_NAME	equ	37ADh	; Name of the listing file, also used as a scratch text buffer.
 XREF_FILE_NAME	equ	37FDh	; Name of the cross reference file, with .XRF by default.
+	endif
+; Bytes inside M7's listing layout records (equates in every module).
+LIST_OFFSET_FIELD_WIDTH	equ	376h	; Width of the listing's offset column, 4 or 8 digits for 32 bit code.
+LIST_SOURCE_FIELD_WIDTH	equ	382h	; Width of the listing's source text column, made smaller with wide offsets.
+SYMTAB_NAME_FIELD_WIDTH	equ	3A4h	; Width of the name column in the listing's symbol table.
 FATAL_EXIT_SP	equ	38BAh	; Stack pointer saved at each far entry, restored to unwind after a fatal error.
 TRIAL_PARSE_SP	equ	38BCh	; Stack pointer saved for a trial expression parse, restored to give it up.
 RECORDED_ERROR_COUNT	equ	38BEh	; Errors recorded so far, not warnings, capped at the most allowed.
@@ -510,3 +613,24 @@ INIT_MEMORY_FLAGS	equ	58B6h	; Start up flags whose bits 1 and 2 ask ASSEMBLE_INI
 LISTING_FILE_OPEN	equ	58B7h	; Set while a listing or cross reference file is open so a fatal error closes it.
 OBJ_FILE_OPEN	equ	58B8h	; Set while the object file is being written so a fatal error finishes it.
 OBJ_FILE_WRITTEN	equ	58B9h	; Set once the object file is written so a later fatal error deletes it.
+
+; Fields of TASM's heap blocks (ES = the block's selector). Code that addresses a block of a
+; kind tools could not tell from its ES still writes the field offset as a number.
+; A symbol entry (NEW_SYMBOL builds it in M3): the header every symbol kind shares.
+SYM_NAME	equ	0	; Far pointer to the name: offset (NEW_SYMBOL: DX after the copy).
+SYM_NAME_SEG	equ	2	; The name's segment.
+SYM_NAME_HANDLE	equ	4	; The handle of the small block holding the name (ALLOC_HANDLE).
+SYM_NAME_LENGTH	equ	6	; The name's length, a byte.
+SYM_KIND	equ	7	; Kind in the low 6 bits (0 undefined, 6 group, 0Dh record, 0Fh record field...); 20h defined, 80h public.
+SYM_NUMBER	equ	8	; The symbol's index in the object module, in the low 13 bits (SET_SYMBOL_NUMBER).
+; An operand record (NEW_OPERAND in M6: 28h bytes from the operand pool, cleared, +10h set to 1).
+OPND_SIZE	equ	0	; Size code (1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten bytes); 80h set for a relocatable quantity (inferred).
+OPND_FLAGS	equ	4	; Flags; 0C0h the register bits tested after RESOLVE_OPERAND.
+OPND_STATE	equ	5	; Bit 7: the operand is final (OPERAND_MARK_FINAL).
+OPND_SYMBOL	equ	6	; The undefined symbol the operand refers to, zero when none (CHECK_UNDEFINED_OPERAND).
+OPND_VALUE	equ	0Ah	; The value, low word (NEW_OPERAND_AX_DX: AX).
+OPND_VALUE_HIGH	equ	0Ch	; The value, high word (DX).
+OPND_BASE	equ	0Eh	; The base register's symbol (a register number from FIRST_REGISTER_SYMBOL) (inferred).
+OPND_SCALE	equ	10h	; The index register's multiplier, 1 when cleared (inferred).
+OPND_INDEX	equ	12h	; The index register's symbol (inferred).
+OPND_VALUE_TOP	equ	24h	; A byte above the 32-bit value, which additions carry into (ADC) (inferred).

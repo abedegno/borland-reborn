@@ -185,7 +185,7 @@ FOR_EACH_MEMBER:	push	es	;@0329E
 	mov	dx, word ptr es:[8]	;@0333D
 	call	word ptr [si+8]	;@03342
 	jmp	@@3	;@03345
-	db	0	;@03347
+	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)	;@03347
 ; FAR_MUL_32_RESULT_2: a far entry (call and RETF) to MUL_32_RESULT.
 FAR_MUL_32_RESULT_2:	call	MUL_32_RESULT	;@03348
 	retf	;@0334B
@@ -197,7 +197,7 @@ EMIT_INIT:	xor	ax, ax	;@0334C
 	mov	word ptr ds:[STRUCTURE_STACK], ax	;@03357
 	mov	ax, ss	;@0335A
 	mov	es, ax	;@0335C
-	mov	di, 5152h	;@0335E
+	mov	di, SOURCE_LINE_NUMBER	;@0335E
 	mov	cx, 59h	;@03361
 	xor	al, al	;@03364
 	rep stosb	;@03366
@@ -229,14 +229,14 @@ CODE0	ends
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-	db	0	;@13AD9
+	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)	;@13AD9
 ; OBJ_FILE_INIT: the record buffer's state cleared and its block allocated (as much as 400h
 ; paragraphs, memory reclaimed first if need be).
 OBJ_FILE_INIT:	xor	ax, ax	;@13ADA
 	mov	cx, 1Fh	;@13ADC
 	push	ss	;@13ADF
 	pop	es	;@13AE0
-	mov	di, 5026h	;@13AE1
+	mov	di, PENDING_RECORD_END	;@13AE1
 	rep stosb	;@13AE4
 	mov	word ptr ds:[TRANSLATOR_TEXT], bx	;@13AE6
 	push	dx	;@13AEA
@@ -347,6 +347,7 @@ WRITE_PASS_SEPARATOR:	mov	al, 88h	;@13BC0
 	mov	al, 1	;@13BCB
 	stosb	;@13BCD
 	jmp	OMF_END_RECORD	;@13BCE
+; WRITE_DOSSEG: a COMENT record of class 9Eh (DOSSEG segment order).
 WRITE_DOSSEG:	mov	al, 88h	;@13BD1
 	call	OMF_BEGIN_RECORD	;@13BD3
 	mov	al, 0C0h	;@13BD6
@@ -456,6 +457,7 @@ WRITE_PUBLIC_TYPE:	mov	dx, ax	;@13C77
 	mov	al, 28h	;@13C93
 @@1:	stosb	;@13C95
 	jmp	OMF_END_RECORD	;@13C96
+; CLEAR_PENDING_RECORD: forget the object record being built ([PENDING_RECORD_TYPE] = 0).
 CLEAR_PENDING_RECORD:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13C99
 	ret	;@13C9E
 ; WRITE_LINNUM_ENTRY: one line-number entry, in the pending LINNUM record or a new one.
@@ -497,11 +499,14 @@ LINNUM_ENTRY_32:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]	;@13CB3
 ; WRITE_LINNUM (three entries): a LINNUM record of line numbers (the pending record flushed
 ; first).
 WRITE_LINNUM:	mov	di, word ptr ds:[LINNUM_GROUP_INDEX]	;@13CF6
+; WRITE_LINNUM_2: the pending record flushed, then a new LINNUM record begun (WRITE_LINNUM_3).
 WRITE_LINNUM_2:	push	ax	;@13CFA
 	push	di	;@13CFB
 	call	FLUSH_PENDING_RECORD	;@13CFC
 	pop	di	;@13CFF
 	pop	ax	;@13D00
+; WRITE_LINNUM_3: a new LINNUM record (95h when DX is not 0) for group DI, segment SI, kept as the
+; pending record, with its first entry.
 WRITE_LINNUM_3:	mov	word ptr ds:[PENDING_RECORD_KEY], si	;@13D01
 	mov	word ptr ds:[LINNUM_GROUP_INDEX], di	;@13D05
 	push	ax	;@13D09
@@ -572,13 +577,16 @@ HEX_TO_RECORD:	xor	ch, ch	;@13D6B
 @@3:	push	ax	;@13D8B
 	push	cx	;@13D8C
 	mov	al, 88h	;@13D8D
-	mov	byte ptr ds:[5021h], al	;@13D8F
+	mov	byte ptr ds:[PENDING_RECORD_TYPE], al	;@13D8F
 	call	OMF_BEGIN_RECORD	;@13D92
 	mov	al, 40h	;@13D95
 	stosb	;@13D97
 	pop	cx	;@13D98
 	pop	ax	;@13D99
 	jmp	@@1	;@13D9A
+; WRITE_BEGIN_SCOPE: Turbo Debugger's COMENT of class E5h, a scope begins: the index AX and the
+; offset BX:DX
+; (class F5h for a 32-bit offset).
 WRITE_BEGIN_SCOPE:	mov	cx, ax	;@13D9C
 	mov	al, 88h	;@13D9E
 	call	OMF_BEGIN_RECORD	;@13DA0
@@ -595,10 +603,13 @@ WRITE_BEGIN_SCOPE:	mov	cx, ax	;@13D9C
 WRITE_END_SCOPE:	mov	ax, bx	;@13DB4
 	stosw	;@13DB6
 	mov	ax, dx	;@13DB7
+; WRITE_END_SCOPE_2: the high offset word AX stored when it is not 0, and the record ended.
 WRITE_END_SCOPE_2:	and	ax, ax	;@13DB9
 	je	@@1	;@13DBB
 	stosw	;@13DBD
 @@1:	jmp	OMF_END_RECORD	;@13DBE
+; WRITE_END_SCOPE_3: Turbo Debugger's COMENT of class E7h (F7h for a 32-bit offset), a scope ends at
+; BX:DX.
 WRITE_END_SCOPE_3:	mov	al, 88h	;@13DC1
 	call	OMF_BEGIN_RECORD	;@13DC3
 	mov	al, 40h	;@13DC6
@@ -642,6 +653,9 @@ WRITE_LOCALS:	push	di	;@13DD4
 	je	@@3	;@13E0E
 	stosw	;@13E10
 @@3:	jmp	OMF_END_RECORD	;@13E11
+; WRITE_LOCALS_2: Turbo Debugger's COMENT of class E6h, a local symbol: the name AX, the type BP,
+; class 2
+; and the word BX (a stack offset, inferred).
 WRITE_LOCALS_2:	push	ax	;@13E14
 	mov	al, 88h	;@13E15
 	call	OMF_BEGIN_RECORD	;@13E17
@@ -659,6 +673,8 @@ WRITE_LOCALS_2:	push	ax	;@13E14
 	mov	ax, bx	;@13E2F
 	stosw	;@13E31
 	jmp	OMF_END_RECORD	;@13E32
+; WRITE_LOCALS_3: Turbo Debugger's COMENT of class E6h, a local symbol: the name AX, the type BP and
+; class 7 (inferred).
 WRITE_LOCALS_3:	push	ax	;@13E35
 	mov	al, 88h	;@13E36
 	call	OMF_BEGIN_RECORD	;@13E38
@@ -674,6 +690,9 @@ WRITE_LOCALS_3:	push	ax	;@13E35
 	mov	al, 7	;@13E4D
 	stosb	;@13E4F
 	jmp	OMF_END_RECORD	;@13E50
+; WRITE_COMPILE_PARAMS: Turbo Debugger's COMENT of class EAh (compile parameters), then seven COMENT
+; E3h
+; records, types 18h to 1Eh, from COMPILE_PARAM_TEXTS.
 WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
 	call	OMF_BEGIN_RECORD	;@13E55
 	mov	al, 40h	;@13E58
@@ -725,6 +744,9 @@ WRITE_TYPEDEF:	push	ax	;@13E94
 	mov	ax, dx	;@13EAF
 	stosw	;@13EB1
 	jmp	OMF_END_RECORD	;@13EB2
+; WRITE_TYPEDEF_2: a COMENT E3h type: the index BP, the name AX, the word BX, code 21h and the word
+; DX
+; (no caller found).
 WRITE_TYPEDEF_2:	push	ax	;@13EB5
 	mov	al, 88h	;@13EB6
 	call	OMF_BEGIN_RECORD	;@13EB8
@@ -743,6 +765,8 @@ WRITE_TYPEDEF_2:	push	ax	;@13EB5
 	mov	ax, dx	;@13ED0
 	stosw	;@13ED2
 	jmp	OMF_END_RECORD	;@13ED3
+; WRITE_TYPEDEF_3: a COMENT E3h type: index BP, size 2, code 15h, of the type BX (a near pointer,
+; inferred; no caller found).
 WRITE_TYPEDEF_3:	mov	al, 88h	;@13ED6
 	call	OMF_BEGIN_RECORD	;@13ED8
 	mov	al, 40h	;@13EDB
@@ -758,11 +782,15 @@ WRITE_TYPEDEF_3:	mov	al, 88h	;@13ED6
 	mov	al, 15h	;@13EED
 	stosb	;@13EEF
 	mov	ax, bx	;@13EF0
+; WRITE_TYPEDEF_4: the type index BX (low 12 bits) and a zero byte stored, and the type record
+; ended.
 WRITE_TYPEDEF_4:	and	ah, 0Fh	;@13EF2
 	call	OMF_PUT_INDEX	;@13EF5
 	xor	al, al	;@13EF8
 	stosb	;@13EFA
 	jmp	OMF_END_RECORD	;@13EFB
+; WRITE_TYPEDEF_5: a COMENT E3h type: index BP, size 4, code 16h, of the type BX (a far pointer,
+; inferred; no caller found).
 WRITE_TYPEDEF_5:	mov	al, 88h	;@13EFE
 	call	OMF_BEGIN_RECORD	;@13F00
 	mov	al, 40h	;@13F03
@@ -783,6 +811,9 @@ WRITE_TYPEDEF_5:	mov	al, 88h	;@13EFE
 	xor	al, al	;@13F20
 	stosb	;@13F22
 	jmp	OMF_END_RECORD	;@13F23
+; WRITE_TYPEDEF_6: a COMENT E3h type: index BP, size 4, code 18h, of the type BX (a pointer,
+; inferred;
+; no caller found).
 WRITE_TYPEDEF_6:	mov	al, 88h	;@13F26
 	call	OMF_BEGIN_RECORD	;@13F28
 	mov	al, 40h	;@13F2B
@@ -803,6 +834,8 @@ WRITE_TYPEDEF_6:	mov	al, 88h	;@13F26
 	xor	al, al	;@13F48
 	stosb	;@13F4A
 	jmp	OMF_END_RECORD	;@13F4B
+; WRITE_TYPEDEF_7: a COMENT E3h type: index BP, size 6, code 19h, of the type BX (a 48-bit pointer,
+; inferred; no caller found).
 WRITE_TYPEDEF_7:	mov	al, 88h	;@13F4E
 	call	OMF_BEGIN_RECORD	;@13F50
 	mov	al, 40h	;@13F53
@@ -823,6 +856,9 @@ WRITE_TYPEDEF_7:	mov	al, 88h	;@13F4E
 	xor	al, al	;@13F70
 	stosb	;@13F72
 	jmp	OMF_END_RECORD	;@13F73
+; WRITE_TYPEDEF_8: a COMENT E3h type: index BP, size AX, code 1Ah with the type BX, or 1Bh with DX
+; and
+; the type BX when DX is not 0 (an array type, inferred).
 WRITE_TYPEDEF_8:	push	ax	;@13F76
 	mov	al, 88h	;@13F77
 	call	OMF_BEGIN_RECORD	;@13F79
@@ -934,6 +970,9 @@ WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14004
 	pop	ax	;@1405B
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@1405C
 	jmp	@@1	;@14060
+; WRITE_STRUCT_MEMBER: the pending structure-member record (COMENT E2h) ended, its last member
+; marked (80h);
+; an empty one is begun first when none is pending.
 WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14062
 	je	@@2	;@14067
 @@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14069
@@ -1242,6 +1281,9 @@ LIDATA_HEADER:	call	OMF_PUT_INDEX	;@142FE
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@1430F
 	pop	es	;@14313
 	ret	;@14314
+; WRITE_LIDATA_REPEAT: a repeat count AX (DX:AX in a 32-bit record) and the block count CX added to
+; the
+; pending LIDATA record.
 WRITE_LIDATA_REPEAT:	mov	bx, es	;@14315
 	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14317
 	stosw	;@1431B
