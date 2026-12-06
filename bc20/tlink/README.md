@@ -137,6 +137,36 @@ In the order they are linked, which is their order in the image:
 - TLINK.EXE keeps no symbols. Names come from bcc20 and bc20/cpp where the code is shared, and
   are descriptive elsewhere.
 
+## Changing the source
+
+The core (src/core/TLINK.ASM) can grow or shrink: every address in it that points at code or at
+data in its own segment (CODE0) is a name, so TASM and TLINK work out the value wherever the code
+ends up.
+- 45 operands that gave data in CODE0 as a number use the table's name plus an offset
+  (`offset EXTENSIONS+8`, `offset BUILTIN_NAMES+0CEh`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
+  labels: TYPE_COUNT_BYTES, E6_EXTRA_LENGTHS, FIXUP_TARGET_FORMATS, COVERAGE_KIND_TABLE,
+  DEBUG_TYPE_TABLE, OVERLAY_MANAGER_SLOTS, PATH_PREFIX.
+- The two tables of pointers that were bytes are `dw` lists: DEF_KEYWORDS (each entry points at
+  its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (BUILTIN_NAMES+n and the variable that
+  gets the name, CODE_NAME ...).
+- The near jump written as bytes at 04BF0h is `db 0E9h` / `dw DEBUG_OVERFLOW-$-2`.
+- DGROUP_ENV_SEGMENT is DGROUP:ACTIVE_HEAP (an external), not 0.
+- The size of TLINK's tables is TLBSS_SIZE (7AC0h) where the core uses it (CHECK_MEMORY,
+  CLEAR_TABLES). core/TLDATA.ASM still reserves the space as `db 7AC0h dup (?)`: change both.
+
+Still numbers: offsets in TLINK's tables (TLBSS), such as `mov di, 0C4Eh`. TLINK.ASM alone lays
+TLBSS out, from offset 0 of its own paragraph, so code or data growth does not move them.
+
+How it was tested: `make check` and `make gate` stay byte-identical. Then a scratch copy got pads
+of 3, 5, 7, 16, 16, 299 and 301 bytes in the core (at the start of the code, before EXTENSIONS,
+BUILTIN_NAMES, READ_MODULE, DEFAULT_STUB, DEF_CHAR_CLASSES and FIND_DEF_KEYWORD), 301 bytes at
+the start of TLDATA, and then TLBSS_SIZE raised to 7BD2h in both files. The padded TLINK.EXE ran
+five links under exhume's dosrun: TASM's seven objects with /m /s /l, a Windows link with a .DEF
+file (/Twe), /v with a module that names a default library, /t, and /d with a TLINK.CFG. Its
+output (the screen log, the five programs and the five maps) was the same, byte for byte, as the
+unpadded TLINK.EXE's. The same pads without these changes failed at once (`Fatal: Unable to open
+file 'm1...'`, `Fatal: t.def (1) : Syntax error`).
+
 ## Tools
 
 - [tools/build.py](tools/build.py): the build and the comparison.

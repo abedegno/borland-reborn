@@ -4,6 +4,8 @@
 ; by offset, with TLINK.EXE's names (../../../../tlink/src/core/TLINK.ASM). Most sit 2 bytes
 ; higher than in TLINK.EXE, and the buffers from 5540h on are moved. Code that reaches them
 ; through ES uses the same names.
+TLBSS_SIZE	equ	0B8C0h	; size of the variables in TLINK's tables; TABLE_ALLOC hands out the rest
+TABLES_SIZE	equ	0FCD8h	; size of TLINK's tables (selector 1D7h: its limit in tools/tlinkx_ovy.py's descriptors must match)
 PSP_SEGMENT	equ	0h	; Segment of the PSP, whose command tail GET_CHAR reads.
 CMDLINE_TAIL_OFFSET	equ	2h	; Offset of the command tail length byte in the PSP, set to 80h.
 MEMORY_TOP_SEGMENT	equ	4h	; Segment just past the memory DOS gave TLINK, from PSP word 2.
@@ -608,7 +610,7 @@ MZ_RELOC_COUNT	equ	6	; MZ header: number of relocation entries
 MZ_MIN_ALLOC	equ	0Ah	; MZ header: paragraphs needed beyond the image (WRITE_NE_STUB clears it for a stub file named by STUB; the built-in stub keeps 0Fh)
 MZ_RELOC_TABLE	equ	18h	; MZ header: offset of the relocation table (40h in a new executable's stub)
 MZ_NEW_HEADER	equ	3Ch	; MZ header: file offset of the new executable header, a doubleword
-DGROUP_ENV_SEGMENT	equ	0	; DGROUP:0, the first word of ACTIVE_HEAP (data/HEAPHEAD.ASM): STARTUP keeps the environment segment there, FIND_PROGRAM_PATH and READ_STUB's PATH= search read it
+DGROUP_ENV_SEGMENT	equ	DGROUP:ACTIVE_HEAP	; DGROUP:0, the first word of ACTIVE_HEAP (data/HEAPHEAD.ASM): STARTUP keeps the environment segment there, FIND_PROGRAM_PATH and READ_STUB's PATH= search read it
 
 ; TLINK's records.  Most live in far-heap pools: a pool record in the tables (POOL_REC, 712h..)
 ; gives the segment of its table, and an entry is reached as ES:[reg+field] with ES loaded from
@@ -1544,7 +1546,7 @@ INIT_MEMORY:	mov	ax, word ptr ds:[TABLE_ALLOC_PTR]	;@00178
 	mov	ax, 80h	;@001A6
 	push	ax	;@001A9
 	push	cs	;@001AA
-	mov	ax, 2A0h	;@001AB
+	mov	ax, offset OUT_OF_MEMORY	;@001AB
 	push	ax	;@001AE
 	xor	ax, ax	;@001AF
 	push	ax	;@001B1
@@ -1594,7 +1596,7 @@ STARTUP:	mov	ax, 1A7h	;@001EF
 	push	ds	;@0020F
 	push	cs	;@00210
 	pop	ds	;@00211
-	mov	dx, 14Fh	;@00212
+	mov	dx, offset CTRL_BREAK_HANDLER	;@00212
 	mov	ax, 2523h	;@00215
 	int	21h	;@00218
 	pop	ds	;@0021A
@@ -1604,9 +1606,9 @@ STARTUP:	mov	ax, 1A7h	;@001EF
 	ret	;@0022A
 ; CHECK_MEMORY: TLINKX's tables are a fixed segment: the allocator starts after the 0B8C0h bytes
 ; of variables and may use 4418h more.
-CHECK_MEMORY:	mov	word ptr ds:[TABLE_ALLOC_PTR], 0B8C0h	;@0022B
+CHECK_MEMORY:	mov	word ptr ds:[TABLE_ALLOC_PTR], TLBSS_SIZE	;@0022B
 	mov	ax, word ptr ds:[TABLE_ALLOC_PTR]	;@00231
-	add	ax, 4418h	;@00234
+	add	ax, TABLES_SIZE-TLBSS_SIZE	;@00234
 	mov	word ptr ds:[TABLE_ALLOC_LIMIT], ax	;@00237
 	ret	;@0023A
 
@@ -1625,7 +1627,7 @@ CLEAR_TABLES:	push	ds	;@0023B
 	shr	cx, 1	;@00254
 	rep stosw	;@00256
 	mov	di, 5250h	;@00258
-	mov	cx, 0B8C0h	;@0025B
+	mov	cx, TLBSS_SIZE	;@0025B
 	sub	cx, di	;@0025E
 	shr	cx, 1	;@00260
 	rep stosw	;@00262
@@ -1880,7 +1882,7 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00413
 	jmp	@@27	;@00438
 @@2:	sub	bh, bh	;@0043B
 	mov	bl, al	;@0043D
-	mov	ah, byte ptr cs:[bx+8DFh]	;@0043F
+	mov	ah, byte ptr cs:OPTION_CHAR_CLASS[bx]	;@0043F
 	cmp	ah, 0	;@00444
 	jne	@@3	;@00447
 	jmp	@@79	;@00449
@@ -1925,7 +1927,7 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00413
 @@12:	mov	al, ah	;@004B6
 	sub	bh, bh	;@004B8
 	mov	bl, al	;@004BA
-	mov	ah, byte ptr cs:[bx+8DFh]	;@004BC
+	mov	ah, byte ptr cs:OPTION_CHAR_CLASS[bx]	;@004BC
 	cmp	byte ptr ds:[IN_OVERLAY_PARENS], 1	;@004C1
 	jne	@@13	;@004C6
 	mov	ah, 1	;@004C8
@@ -2013,7 +2015,7 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00413
 @@37:	call	GET_CHAR	;@005AD
 	xor	bh, bh	;@005B0
 	mov	bl, al	;@005B2
-	cmp	byte ptr cs:[bx+8DFh], 2	;@005B4
+	cmp	byte ptr cs:OPTION_CHAR_CLASS[bx], 2	;@005B4
 	je	@@37	;@005BA
 	mov	byte ptr ds:[PUSHED_BACK_CHAR], al	;@005BC
 	pop	cx	;@005BF
@@ -2034,7 +2036,8 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00413
 	je	@@52	;@005E4
 	cmp	ch, 73h	;@005E6
 	jne	@@39	;@005E9
-	db	0E9h, 7Eh, 0	; jmp near ptr @@54	;@005EB
+	db	0E9h	;@005EB
+	dw	@@54-$-2	; jmp near ptr @@54: a near jump TASM's one pass would make short + nop
 @@39:	cmp	ch, 64h	;@005EE
 	jne	@@40	;@005F1
 	jmp	@@55	;@005F3
@@ -2259,7 +2262,7 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00413
 	pop	es	;@0085A
 	xor	bx, bx	;@0085B
 	mov	bl, al	;@0085D
-	cmp	byte ptr cs:[bx+8DFh], 1	;@0085F
+	cmp	byte ptr cs:OPTION_CHAR_CLASS[bx], 1	;@0085F
 	je	@@98	;@00865
 	stosb	;@00867
 	loop	@@97	;@00868
@@ -2306,7 +2309,7 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00413
 	call	ERROR	;@008D6
 	jmp	@@1	;@008D9
 @@105:	jmp	SHOW_SYNTAX	;@008DC
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0	;@008DF
+OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0	;@008DF
 	db	0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0, 2, 2, 2, 2, 2, 2, 2
 	db	0, 1, 3, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0, 0, 0
 	db	0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
@@ -2334,7 +2337,7 @@ READ_FIELD:	push	bp	;@00969
 	je	@@1	;@00987
 	jmp	@@4	;@00989
 @@1:	push	cs	;@0098C
-	mov	ax, 95Fh	;@0098D
+	mov	ax, offset OPTION_CHAR_CLASS+80h	;@0098D
 	push	ax	;@00990
 	call	SEARCH_FILE	;@00991
 	jb	@@2	;@00994
@@ -2342,7 +2345,7 @@ READ_FIELD:	push	bp	;@00969
 	lea	ax, [bp+RC_CFG_PATH]	;@00997
 	push	ax	;@0099B
 	push	cs	;@0099C
-	mov	ax, 95Fh	;@0099D
+	mov	ax, offset OPTION_CHAR_CLASS+80h	;@0099D
 	push	ax	;@009A0
 	call	far ptr STRING_COPY	;@009A1
 	jmp	short @@3	;@009A6
@@ -2375,7 +2378,7 @@ READ_FIELD:	push	bp	;@00969
 	push	ds	;@009DE
 	push	cs	;@009DF
 	pop	ds	;@009E0
-	mov	si, 95Fh	;@009E1
+	mov	si, offset OPTION_CHAR_CLASS+80h	;@009E1
 	mov	cx, 0Ah	;@009E4
 	rep movsb	;@009E7
 	xor	ax, ax	;@009E9
@@ -2514,36 +2517,36 @@ GET_OPTIONS:	mov	di, 120h	;@00AE7
 	mov	byte ptr ds:[AFTER_SEPARATOR], al	;@00B25
 	mov	word ptr ds:[CMDLINE_INDEX], 1	;@00B28
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 1	;@00B2E
-	mov	si, 106Bh	;@00B33
+	mov	si, offset EXTENSIONS	;@00B33
 	mov	di, 138h	;@00B36
 	xor	bx, bx	;@00B39
 	call	READ_FIELD	;@00B3B
 	cmp	byte ptr ds:[FIELD_NAME_COUNT], 0	;@00B3E
 	je	SHOW_SYNTAX	;@00B43
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 0	;@00B45
-	mov	si, 1083h	;@00B4A
+	mov	si, offset EXTENSIONS+18h	;@00B4A
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1	;@00B4D
 	je	@@1	;@00B52
-	mov	si, 1073h	;@00B54
+	mov	si, offset EXTENSIONS+8	;@00B54
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 3	;@00B57
 	je	@@1	;@00B5C
-	mov	si, 106Fh	;@00B5E
+	mov	si, offset EXTENSIONS+4	;@00B5E
 @@1:	mov	di, 13Ah	;@00B61
 	mov	bx, word ptr ds:[OBJ_FILE_LIST]	;@00B64
 	call	READ_FIELD	;@00B68
 	mov	byte ptr ds:[OUTPUT_EXT_DEFAULTED], bl	;@00B6B
 	mov	byte ptr ds:[OUTPUT_NAME_KNOWN], 1	;@00B6F
-	mov	si, 1077h	;@00B74
+	mov	si, offset EXTENSIONS+0Ch	;@00B74
 	mov	di, 13Ch	;@00B77
 	mov	bx, word ptr ds:[OUTPUT_NAME_LIST]	;@00B7A
 	call	READ_FIELD	;@00B7E
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 1	;@00B81
-	mov	si, 107Bh	;@00B86
+	mov	si, offset EXTENSIONS+10h	;@00B86
 	mov	di, 13Eh	;@00B89
 	xor	bx, bx	;@00B8C
 	call	READ_FIELD	;@00B8E
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 0	;@00B91
-	mov	si, 107Fh	;@00B96
+	mov	si, offset EXTENSIONS+14h	;@00B96
 	mov	di, 140h	;@00B99
 	xor	bx, bx	;@00B9C
 	call	READ_FIELD	;@00B9E
@@ -2630,9 +2633,10 @@ SHOW_SYNTAX:	call	CONSOLE_ON	;@00BA2
 	mov	word ptr ds:[OUTPUT_POINTER], di	;@01061
 	call	CONSOLE_OFF	;@01065
 	call	FAIL_EXIT	;@01068
-	db	'.obj.exe.dll.map.lib.def.com', 0, 0, 0, 0, 0, 0, 0, 0, 0, 80h	;@0106B
-	db	3Eh
-	db	0D2h, 3, 2	;@01092
+; EXTENSIONS: the extensions TLINK knows, 4 bytes each.
+EXTENSIONS	db	'.obj.exe.dll.map.lib.def.com', 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0106B
+; P1_COMENT_E0: pass 1, Borland COMENT class E0h (debug information).
+P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@01090
 	je	@@3	;@01095
 	sub	bx, bx	;@01097
 	add	bl, byte ptr [si]	;@01099
@@ -2709,6 +2713,7 @@ P1_COMENT_E2:	cmp	si, word ptr ds:[RECORD_END]	;@01101
 	cmp	byte ptr [si], 80h	;@0111F
 	sbb	si, -2	;@01122
 	jmp	P1_COMENT_E2	;@01125
+TYPE_COUNT_BYTES	label	byte
 	db	1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1	;@01127
 	db	1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2
 	db	1, 1, 0, 2, 1, 0, 2, 0, 0, 2, 1, 1
@@ -2724,7 +2729,7 @@ P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0115D
 	add	si, ax	;@01165
 	lodsw	;@01167
 	lodsb	;@01168
-	mov	bx, 1127h	;@01169
+	mov	bx, offset TYPE_COUNT_BYTES	;@01169
 	xlat	byte ptr cs:[bx]	;@0116C
 	cbw	;@0116E
 	add	word ptr [di+MD_TYPE_COUNT], ax	;@0116F
@@ -2858,10 +2863,11 @@ COUNT_DEBUG_SYMBOLS:	cmp	si, word ptr ds:[RECORD_END]	;@01234
 	and	ax, 7	;@01287
 	add	si, ax	;@0128A
 	jmp	COUNT_DEBUG_SYMBOLS	;@0128C
+E6_EXTRA_LENGTHS	label	byte
 	db	92h, 82h, 2, 2, 1, 4, 0, 0	;@0128E
 
 ; P1_COMENT_E6: pass 1, Borland COMENT class E6h (debug information).
-P1_COMENT_E6:	mov	bx, 128Eh	;@01296
+P1_COMENT_E6:	mov	bx, offset E6_EXTRA_LENGTHS	;@01296
 	call	COUNT_DEBUG_SYMBOLS	;@01299
 	ret	;@0129C
 
@@ -3008,11 +3014,10 @@ P1_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@01375
 	add	word ptr es:[di+DSC_COVERAGE_SIZE], ax	;@013B5
 	inc	word ptr es:[di+DSC_COVERAGE_COUNT]	;@013B9
 	jmp	@@2	;@013BD
-	db	90h, 10h, 0C7h, 10h, 1, 11h, 5Dh, 11h, 8Ah, 11h, 0E3h, 11h, 96h	;@013BF
-	db	12h, 9Dh, 12h, 0A4h, 12h, 0C7h, 12h, 0C8h, 12h, 0D0h, 12h, 0FBh
-	db	12h, 39h, 13h, 75h, 13h, 0C7h, 12h, 0C7h, 12h, 0C7h, 12h, 0C7h
-	db	12h, 0C7h, 12h, 0C7h, 12h, 0C7h, 12h, 0C7h, 12h, 0C7h, 12h, 6Fh
-	db	13h
+PASS1_COMENT_CLASSES	dw	P1_COMENT_E0, P1_COMENT_E1, P1_COMENT_E2, P1_COMENT_E3, P1_COMENT_E4, P1_COMENT_E5, P1_COMENT_E6, P1_COMENT_E7	;@013BF
+	dw	P1_COMENT_E8, P1_COMENT_SKIP, P1_COMENT_EA, P1_COMENT_EB, P1_COMENT_EC, P1_COMENT_ED, P1_COMENT_EE, P1_COMENT_SKIP
+	dw	P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP
+	dw	P1_COMENT_F8
 
 ; MARK_BITMAP_SEGMENTS: at the end of a module, set SG_MARK in each of the module's segment
 ; entries whose bit is set in the bitmap at 18Ah (DEBUG_SEGMENT_BITMAP).
@@ -3158,7 +3163,7 @@ P1_COMENT:	lodsw	;@01531
 	jne	@@1	;@01543
 	call	COMENT_OMF_EXTENSION	;@01545
 	jmp	@@13	;@01548
-@@1:	mov	dx, 29Ch	;@0154B
+@@1:	mov	dx, offset STR_LIB	;@0154B
 	or	ah, ah	;@0154E
 	je	@@5	;@01550
 	cmp	ah, 0A1h	;@01552
@@ -3182,7 +3187,7 @@ P1_COMENT:	lodsw	;@01531
 	jae	@@3	;@01583
 	mov	di, 52Ah	;@01585
 	shl	bx, 1	;@01588
-	call	word ptr cs:[bx+13BFh]	;@0158A
+	call	word ptr cs:PASS1_COMENT_CLASSES[bx]	;@0158A
 	mov	byte ptr ds:[MODULE_DEBUG_KIND], 4	;@0158F
 @@3:	jmp	@@13	;@01594
 @@4:	mov	byte ptr ds:[DOSSEG_ORDER], 1	;@01597
@@ -3763,7 +3768,7 @@ MARK_DEBUG_SEGMENT:	push	si	;@01AAD
 	shr	bx, 1	;@01ABA
 	shr	bx, 1	;@01ABC
 	shr	bx, 1	;@01ABE
-	mov	al, byte ptr cs:[si+1AD8h]	;@01AC0
+	mov	al, byte ptr cs:BIT_MASKS[si]	;@01AC0
 	test	byte ptr [bx+DEBUG_SEGMENT_BITMAP], al	;@01AC5
 	jne	@@1	;@01AC9
 	inc	word ptr ds:[MODULE_DEBUG_SEGMENTS]	;@01ACB
@@ -3771,7 +3776,7 @@ MARK_DEBUG_SEGMENT:	push	si	;@01AAD
 @@1:	pop	si	;@01AD3
 	ret	;@01AD4
 @@2:	call	BAD_OBJECT	;@01AD5
-	db	1, 2, 4, 8, 10h, 20h, 40h, 80h	;@01AD8
+BIT_MASKS	db	1, 2, 4, 8, 10h, 20h, 40h, 80h	;@01AD8
 
 ; P1_LINNUM: pass 1, LINNUM (94h).
 P1_LINNUM:	cmp	byte ptr [si], 80h	;@01AE0
@@ -4369,7 +4374,8 @@ READ_FIXDAT:	push	bp	;@01F6E
 	je	@@12	;@02029
 	cmp	dh, 8	;@0202B
 	jne	@@11	;@0202E
-	db	0E9h, 7Eh, 0	;@02030
+	db	0E9h	;@02030
+	dw	@@19-$-2	; jmp near ptr @@19: a near jump TASM's one pass would make short + nop
 @@11:	cmp	dh, 0Ch	;@02033
 	je	@@19	;@02036
 	cmp	dh, 14h	;@02038
@@ -4857,6 +4863,7 @@ P1_COMDEF:	sub	ax, ax	;@02492
 ; P1_LCOMDEF: pass 1, LCOMDEF (B8h).
 P1_LCOMDEF:	mov	ax, 4	;@02497
 	jmp	P1_COMDEF_NAMES	;@0249A
+FIXUP_TARGET_FORMATS	label	byte
 	db	0, 0, 0, '%s:%x', 0, '%s:%x%x', 0	;@0249D
 
 ; P2_NEW_MODULE: (P2_THEADR, debug information only) count the module (DEBUG_MODULES_COUNT) and
@@ -5191,10 +5198,47 @@ P2_E2_NEXT:	jmp	short @@6	;@026D3
 ; P2_COMENT_E4: pass 2, Borland COMENT class E4h (debug information).
 P2_COMENT_E4:	mov	dx, 1	;@0275B
 	jmp	P2_E2_NEXT	;@0275E
-	db	'#9(', 1Eh, 16h, 28h, 1Fh, 16h, 28h, 15h, 54h, 28h, 16h, 54h, 28h	;@02761
-	db	1Ah, 1Dh, '("t($q(.', 0DCh, '(4T(5T(-', 2, ')3^) ', 0F2h, 27h
-	db	21h, 0F2h, 27h, 17h, 'T(0', 0B6h, 28h, 18h, 54h, 28h, 19h, 54h
-	db	28h, 1Bh, 0F8h, 27h, 8Dh, 28h
+P2_TYPE_HANDLERS	db	23h	;@02761
+	dw	E3_TYPE_23
+	db	1Eh
+	dw	E3_TYPE_1E_1F
+	db	1Fh
+	dw	E3_TYPE_1E_1F
+	db	15h
+	dw	E3_TYPE_INDEXED
+	db	16h
+	dw	E3_TYPE_INDEXED
+	db	1Ah
+	dw	E3_TYPE_1A
+	db	22h
+	dw	E3_TYPE_22
+	db	24h
+	dw	E3_TYPE_24
+	db	2Eh
+	dw	E3_TYPE_2E
+	db	34h
+	dw	E3_TYPE_INDEXED
+	db	35h
+	dw	E3_TYPE_INDEXED
+	db	2Dh
+	dw	E3_TYPE_2D
+	db	33h
+	dw	E3_TYPE_33
+	db	20h
+	dw	E3_TYPE_20_21
+	db	21h
+	dw	E3_TYPE_20_21
+	db	17h
+	dw	E3_TYPE_INDEXED
+	db	30h
+	dw	E3_TYPE_30
+	db	18h
+	dw	E3_TYPE_INDEXED
+	db	19h
+	dw	E3_TYPE_INDEXED
+	db	1Bh
+	dw	E3_TYPE_1B
+	dw	E3_WRITE_ENTRY
 
 ; P2_COMENT_E3: pass 2, Borland COMENT class E3h (debug information).
 P2_COMENT_E3:	mov	di, 290h	;@0279F
@@ -5225,7 +5269,7 @@ P2_COMENT_E3:	mov	di, 290h	;@0279F
 	mov	word ptr [bx+DET_SIZE], ax	;@027CE
 	lodsb	;@027D1
 	mov	byte ptr [bx], al	;@027D2
-	mov	di, 2761h	;@027D4
+	mov	di, offset P2_TYPE_HANDLERS	;@027D4
 	push	cs	;@027D7
 	pop	es	;@027D8
 	mov	cx, 14h	;@027D9
@@ -5525,7 +5569,7 @@ SORT_DEBUG_ENTRIES:	push	bp	;@029B2
 	cmp	cx, 1	;@029B9
 	je	@@1	;@029BC
 	shl	cx, 1	;@029BE
-	mov	bp, 2988h	;@029C0
+	mov	bp, offset COMPARE_DEBUG_ENTRIES	;@029C0
 	mov	es, word ptr ds:[LOCAL_LIST_PTR+2]	;@029C3
 	call	SORT	;@029C7
 @@1:	mov	cx, word ptr ds:[LOCAL_SYMBOL_COUNT]	;@029CA
@@ -5785,7 +5829,7 @@ E6_NEXT_SYMBOL:	inc	word ptr ds:[DEBUG_SYMBOLS_COUNT]	;@02C20
 	and	ax, 7	;@02C60
 	mov	bx, ax	;@02C63
 	shl	bx, 1	;@02C65
-	call	word ptr cs:[bx+2CB5h]	;@02C67
+	call	word ptr cs:E6_CLASS_HANDLERS[bx]	;@02C67
 	push	si	;@02C6C
 	mov	si, 290h	;@02C6D
 	mov	cx, 9	;@02C70
@@ -5820,7 +5864,7 @@ E6_KEEP_LOCAL:	mov	es, word ptr ds:[LOCAL_LIST_PTR+2]	;@02C8D
 	inc	word ptr ds:[LOCAL_SYMBOL_COUNT]	;@02CAB
 	mov	word ptr ds:[LOCAL_SYMBOLS_FILL], di	;@02CAF
 	jmp	E6_SYMBOL_DONE	;@02CB3
-	db	0CEh, 2Ch, 12h, '-A-A-K-', 0C5h, ',@-@-'	;@02CB5
+E6_CLASS_HANDLERS	dw	E6_GROUP_ADDRESS, E6_SEGMENT_ADDRESS, E6_WORD, E6_WORD, E6_BYTE, E6_DWORD, E6_NOTHING, E6_NOTHING	;@02CB5
 
 ; E6_DWORD: class 5, two words.
 E6_DWORD:	lodsw	;@02CC5
@@ -6172,8 +6216,9 @@ P2_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@02F1B
 	jmp	@@2	;@02FA0
 @@7:	mov	si, word ptr ds:[RECORD_END]	;@02FA2
 	jmp	@@4	;@02FA6
-	db	0D1h, 26h, 9Fh, 27h, 5Bh, 27h, 7Bh, 2Ah, 0E3h, '+V-', 0F9h, '-*.*.*.*./.'	;@02FA8
-	db	1Bh, '/*.*.*.*.*.*.*.*.*.', 8, 2Fh
+PASS2_COMENT_CLASSES	dw	P2_COMENT_E2, P2_COMENT_E3, P2_COMENT_E4, P2_COMENT_E5, P2_COMENT_E6, P2_COMENT_E7, P2_COMENT_E8, P2_COMENT_SKIP	;@02FA8
+	dw	P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_ED, P2_COMENT_EE, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP
+	dw	P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_SKIP, P2_COMENT_F8
 
 ; P2_COMENT: pass 2, COMENT (88h).
 P2_COMENT:	lodsw	;@02FD6
@@ -6188,7 +6233,7 @@ P2_COMENT:	lodsw	;@02FD6
 	cmp	bx, 17h	;@02FEF
 	jae	@@1	;@02FF2
 	shl	bx, 1	;@02FF4
-	call	word ptr cs:[bx+2FA8h]	;@02FF6
+	call	word ptr cs:PASS2_COMENT_CLASSES[bx]	;@02FF6
 	cmp	si, word ptr ds:[RECORD_END]	;@02FFB
 	je	@@1	;@02FFF
 	call	BAD_OBJECT	;@03001
@@ -6396,7 +6441,7 @@ TARGET_OFFSET:	mov	di, 3FFh	;@0316D
 	ret	;@031C4
 
 ; the fixup handlers, by location type (bits 2-4 of the locat byte: lobyte, offset, base, pointer, hibyte, loader-resolved offset)
-FIXUP_LOCATIONS	db	31h, 32h, 0E5h, '152', 17h, '212)21212'	;@031C5
+FIXUP_LOCATIONS	dw	FIX_LOBYTE, FIX_OFFSET, FIX_BASE, FIX_POINTER, FIX_LOBYTE, FIX_LOADER_OFFSET, FIX_LOBYTE, FIX_LOBYTE	;@031C5
 
 ; FIXUP_BY_LOCATION: (DECODE_IN_FRAME) segment BX is in the overlay class or @OVYDATA: go to
 ; the handler of the fixup's location type (FIXUP_LOCATIONS, bits 2-4 of DH), which may point
@@ -7163,10 +7208,10 @@ FIXUP_OVERFLOW:	push	dx	;@038EA
 	mov	ax, 0C8h	;@03928
 	push	ds	;@0392B
 	push	ax	;@0392C
-	mov	ax, 24A0h	;@0392D
+	mov	ax, offset FIXUP_TARGET_FORMATS+3	;@0392D
 	cmp	byte ptr ds:[USE32_PROCESSING], 0	;@03930
 	je	@@2	;@03935
-	mov	ax, 24A6h	;@03937
+	mov	ax, offset FIXUP_TARGET_FORMATS+9	;@03937
 @@2:	push	cs	;@0393A
 	push	ax	;@0393B
 	mov	ax, 28h	;@0393C
@@ -7198,10 +7243,10 @@ FIXUP_OVERFLOW:	push	dx	;@038EA
 	mov	ax, 0C8h	;@0397C
 	push	ds	;@0397F
 	push	ax	;@03980
-	mov	ax, 24A0h	;@03981
+	mov	ax, offset FIXUP_TARGET_FORMATS+3	;@03981
 	cmp	byte ptr ds:[USE32_PROCESSING], 0	;@03984
 	je	@@5	;@03989
-	mov	ax, 24A6h	;@0398B
+	mov	ax, offset FIXUP_TARGET_FORMATS+9	;@0398B
 @@5:	push	cs	;@0398E
 	push	ax	;@0398F
 	push	ds	;@03990
@@ -7347,7 +7392,7 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A17
 	cmp	cx, 1	;@03ABC
 	jbe	@@7	;@03ABF
 	shl	cx, 1	;@03AC1
-	mov	bp, 3A04h	;@03AC3
+	mov	bp, offset COMPARE_DEBUG_KEYS	;@03AC3
 	mov	es, word ptr ds:[CORRELATION_INDEX_PTR+2]	;@03AC6
 	call	SORT	;@03ACA
 @@7:	mov	ax, word ptr ds:[DEBUG_CORRELATIONS_COUNT]	;@03ACD
@@ -7419,7 +7464,7 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A17
 	loop	@@15	;@03B6F
 	pop	cx	;@03B71
 	push	cx	;@03B72
-	mov	bp, 43EEh	;@03B73
+	mov	bp, offset COMPARE_KEYS	;@03B73
 	shl	cx, 1	;@03B76
 	mov	es, word ptr ds:[COVERAGE_INDEX_PTR+2]	;@03B78
 	call	SORT	;@03B7C
@@ -8156,7 +8201,7 @@ P2_FIXUPP:	jmp	@@16	;@040A5
 	mov	es, word ptr ds:[GROUP_TABLE_SEG]	;@04231
 @@28:	cmp	dx, -1	;@04235
 	je	@@32	;@04238
-	mov	word ptr ds:[RELOCATION_HANDLER], 3FC5h	;@0423A
+	mov	word ptr ds:[RELOCATION_HANDLER], offset OVERLAY_ENTRY_AT	;@0423A
 	test	byte ptr ds:[FIXUP_FLAGS], 4	;@04240
 	je	@@30	;@04245
 @@29:	cmp	bx, word ptr es:[si+GE_FIRST_SEGMENT]	;@04247
@@ -8179,7 +8224,7 @@ P2_FIXUPP:	jmp	@@16	;@040A5
 @@31:	test	byte ptr ds:[FIXUP_FLAGS], 8	;@04273
 	je	@@33	;@04278
 	jmp	short @@33	;@0427A
-@@32:	mov	word ptr ds:[RELOCATION_HANDLER], 402Dh	;@0427C
+@@32:	mov	word ptr ds:[RELOCATION_HANDLER], offset ADD_RELOCATION	;@0427C
 	test	byte ptr ds:[FIXUP_FLAGS], 1	;@04282
 	jne	@@35	;@04287
 	cmp	byte ptr es:[si+GE_PARAGRAPH_HI], 0	;@04289
@@ -8348,8 +8393,12 @@ COMPARE_KEYS:	push	ax	;@043EE
 	jmp	@@1	;@04405
 @@3:	cmp	si, di	;@04407
 	jmp	@@1	;@04409
+COVERAGE_KIND_TABLE	label	byte
 	db	0C3h, 0, 0, 0, 0, 1, 5, 28h, 2, 6, 48h, 3, 7, 48h, 0, 0, 0, 0E0h	;@0440B
-	db	5, 28h, 0E1h, 6, 48h, 0, 0, 0, 0, 0, 0, ',D1D_TEXT_DATA'
+	db	5, 28h, 0E1h, 6, 48h, 0, 0, 0, 0, 0, 0
+DEFAULT_SEGMENT_NAMES	dw	NAME_TEXT, NAME_DATA	;@04428
+NAME_TEXT	db	'_TEXT'	;@0442C
+NAME_DATA	db	'_DATA'	;@04431
 
 ; FIND_EXTENDED_DICTIONARY: (LIBRARY_HEADER, unless NO_EXT_DICTIONARY) find, read and take in the
 ; library's extended dictionary: it lies from the end of the dictionary (at CX:DX, block count at SI)
@@ -8683,7 +8732,7 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04550
 	rep movsb	;@046D5
 	and	bx, 7	;@046D7
 	shl	bx, 1	;@046DA
-	mov	si, word ptr cs:[bx+4428h]	;@046DC
+	mov	si, word ptr cs:DEFAULT_SEGMENT_NAMES[bx]	;@046DC
 	push	cs	;@046E1
 	pop	ds	;@046E2
 	mov	cx, 5	;@046E3
@@ -8722,7 +8771,7 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04550
 	mov	di, ax	;@0471F
 	shl	ax, 1	;@04721
 	add	di, ax	;@04723
-	add	di, 4410h	;@04725
+	add	di, offset COVERAGE_KIND_TABLE+5	;@04725
 	mov	al, byte ptr cs:[di+1]	;@04729
 	cbw	;@0472D
 	call	@@17	;@0472E
@@ -8932,22 +8981,23 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04550
 	dec	ax	;@048CD
 	jne	@@41	;@048CE
 	ret	;@048D0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@048D1
-	db	0, 0, 4, 0, 0, 1, 0, 0, 2, 0, 80h, 0FFh, 0FFh, 0FFh, 7Fh, 0, 0
-	db	0, 5, 0, 0, 2, 0, 0, 4, 0, 0, 80h, 0FFh, 0FFh, 0FFh, 7Fh, 0, 0
-	db	6, 0, 0, 4, 0, 0, 6, 0, 0, 0, 0, 80h, 0FFh, 0FFh, 0FFh, 7Fh, 8
-	db	0, 0, 1, 0, 0, 8, 0, 0, 0, 0, 0, 0FFh, 0, 0, 0, 9, 0, 0, 2, 0
-	db	0, 0Ah, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0Ah, 0, 0, 4, 0, 0, 0Ch
-	db	0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0Dh, 0, 0, 4, 0, 0, 0, 0
+DEBUG_TYPE_TABLE	label	byte
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@048D1
+	db	0, 4, 0, 0, 1, 0, 0, 2, 0, 80h, 0FFh, 0FFh, 0FFh, 7Fh, 0, 0, 0
+	db	5, 0, 0, 2, 0, 0, 4, 0, 0, 80h, 0FFh, 0FFh, 0FFh, 7Fh, 0, 0, 6
+	db	0, 0, 4, 0, 0, 6, 0, 0, 0, 0, 80h, 0FFh, 0FFh, 0FFh, 7Fh, 8, 0
+	db	0, 1, 0, 0, 8, 0, 0, 0, 0, 0, 0FFh, 0, 0, 0, 9, 0, 0, 2, 0, 0
+	db	0Ah, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0Ah, 0, 0, 4, 0, 0, 0Ch, 0
+	db	0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0Dh, 0, 0, 4, 0, 0, 0, 0
 	db	0Fh, 0, 0, 8, 0, 0, 0, 0, 10h, 0, 0, 0Ah, 0, 0, 0, 0, 0Eh, 0, 0
 	db	6, 0, 0, 0, 0, 28h, 0, 0, 1, 0, 0, 0, 0, 0Ch, 0, 0, 1, 0, 0, 13h
 	db	0, 0, 0, 0, 0, 0FFh, 0, 0, 0, 7, 0, 0, 8, 0, 0, 0, 0, 0Bh, 0, 0
 	db	8, 0, 0, 0, 0, 2Bh, 0, 0, 0Ah, 0, 0, 0, 0, 5, 3, 9, 0, 0E8h, 4
-	db	0Dh, 3, 10h, 0, 0ECh, 4, 11h, 3, 6, 0, 0F4h, 4, 15h, 3, 4, 0, 0F2h
-	db	4, 19h, 3, 0Ch, 0, 0F0h, 4, 2Dh, 3, 10h, 0, 0F6h, 4, 31h, 3, 8
-	db	0, 0F8h, 4, 1Dh, 3, 8, 0, 0EEh, 4, 21h, 3, 8, 0, 0E4h, 4, 25h
-	db	3, 5, 0, 0E6h, 4, 35h, 3, 0Bh, 0, 0Ah, 5, 39h, 3, 2, 0, 0Ch, 5
-	db	3Dh, 3, 8, 0, 10h, 5, 41h, 3, 4, 0, 12h, 5, 45h, 3, 8, 0, 14h
+	db	0Dh, 3, 10h, 0, 0ECh, 4, 11h, 3, 6, 0, 0F4h, 4, 15h, 3, 4, 0
+	db	0F2h, 4, 19h, 3, 0Ch, 0, 0F0h, 4, 2Dh, 3, 10h, 0, 0F6h, 4, 31h
+	db	3, 8, 0, 0F8h, 4, 1Dh, 3, 8, 0, 0EEh, 4, 21h, 3, 8, 0, 0E4h, 4
+	db	25h, 3, 5, 0, 0E6h, 4, 35h, 3, 0Bh, 0, 0Ah, 5, 39h, 3, 2, 0, 0Ch
+	db	5, 3Dh, 3, 8, 0, 10h, 5, 41h, 3, 4, 0, 12h, 5, 45h, 3, 8, 0, 14h
 	db	5, 0BEh, 3, 2, 0, 0CAh, 3, 0BAh, 3, 2, 0, 16h, 5
 
 ; POOL_INIT_OR_DIE: POOL_INIT, or OUT_OF_MEMORY.
@@ -9064,7 +9114,7 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A18
 	and	word ptr ds:[HAS_SCOPE_CLASSES], 80h	;@04AF4
 	push	bp	;@04AFA
 	mov	word ptr ds:[DEBUG_SYMBOL_NUMBER], 1	;@04AFB
-	mov	bp, 4F63h	;@04B01
+	mov	bp, offset ASSIGN_SYMBOL_NUMBER	;@04B01
 	call	WALK_DEBUG_SYMBOLS	;@04B04
 	pop	bp	;@04B07
 	mov	di, 4DAh	;@04B08
@@ -9365,7 +9415,7 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A18
 	mov	word ptr [bp+SDC_START_POS_LOW], si	;@04DC7
 	mov	word ptr [bp+SDC_START_POS_HIGH], di	;@04DCA
 	push	bp	;@04DCD
-	mov	bp, 4998h	;@04DCE
+	mov	bp, offset DEBUG_TYPE_TABLE+0C7h	;@04DCE
 	mov	cx, 11h	;@04DD1
 @@39:	mov	bx, word ptr cs:[bp]	;@04DD4
 	mov	word ptr [bx], si	;@04DD8
@@ -9469,7 +9519,7 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A18
 	rep stosw	;@04F08
 	mov	ax, word ptr ds:[DEBUG_TYPES_POS]	;@04F0A
 	mov	dx, word ptr ds:[DEBUG_TYPES_POS_HIGH]	;@04F0D
-	mov	si, 48E0h	;@04F11
+	mov	si, offset DEBUG_TYPE_TABLE+0Fh	;@04F11
 	mov	cx, 0B8h	;@04F14
 	add	word ptr ds:[DEBUG_TYPES_POS], cx	;@04F17
 	adc	word ptr ds:[DEBUG_TYPES_POS_HIGH], 0	;@04F1B
@@ -9706,7 +9756,7 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050A8
 	mov	si, 0A50h	;@050FA
 	mov	cx, word ptr ds:[DEBUG_SEGMENTS_COUNT]	;@050FD
 	rep movsw	;@05101
-	mov	bp, 5057h	;@05103
+	mov	bp, offset COMPARE_BY_GROUP	;@05103
 	pop	cx	;@05106
 	push	cx	;@05107
 	call	SORT	;@05108
@@ -10104,7 +10154,7 @@ WRITE_DEBUG_TABLES:	mov	ax, 10h	;@05427
 	mov	word ptr ds:[DEBUG_SYMBOL_NEXT_POS], ax	;@05454
 	mov	ax, word ptr ds:[DEBUG_SYMBOLS_POS+2]	;@05457
 	mov	word ptr ds:[DEBUG_SYMBOL_NEXT_POS+2], ax	;@0545A
-	mov	bp, 4FD3h	;@0545D
+	mov	bp, offset WRITE_DEBUG_NAME	;@0545D
 	call	WALK_DEBUG_SYMBOLS	;@05460
 	mov	word ptr ds:[DEBUG_NAME_OFFSET], 0	;@05463
 	mov	ax, word ptr ds:[DEBUG_NAMES_POS]	;@05469
@@ -10546,52 +10596,40 @@ RECORD_32BIT:	mov	word ptr ds:[RECORD_IS_32BIT], 1	;@05819
 STOP_RECORDS:	ret	;@0583B
 
 ; the pass-1 handlers of the object records, by record type / 2 (80h THEADR at 40h ...)
-PASS1_RECORDS:	iret	;@0583C
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh	;@0583D
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h
-	db	57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 32h, 14h, 0D1h, 57h, 0D1h
-	db	57h, 0D1h, 57h, 31h, 15h, 6Dh, 16h, 60h, 18h, 0D0h, 57h, 0A4h
-	db	1Ah, 0A8h, 1Ah, 0E0h, 1Ah, 80h, 1Bh, 0FBh, 1Bh, 40h, 1Dh, 9, 1Eh
-	db	0D1h, 57h, 9Ah, 21h, 0EAh, '!F";X;X;X', 0CFh, 57h, 0CFh, 57h, 92h
-	db	24h, 0CFh, 57h, 64h, 18h, 0A8h, 1Ah, 97h, 24h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 'WF"', 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h
+PASS1_RECORDS	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD	;@0583C
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, SKIP_RECORD
+	dw	SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD
+	dw	P1_THEADR, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, P1_COMENT, P1_MODEND, P1_EXTDEF, SKIP_TYPDEF
+	dw	P1_PUBDEF, P1_LPUBDEF, P1_LINNUM, P1_LNAMES, P1_SEGDEF, P1_GRPDEF, P1_FIXUPP, SKIP_RECORD
+	dw	P1_LEDATA, P1_LIDATA, LIBRARY_HEADER, STOP_RECORDS, STOP_RECORDS, STOP_RECORDS, BAD_RECORD, BAD_RECORD
+	dw	P1_COMDEF, BAD_RECORD, P1_LEXTDEF, P1_LPUBDEF, P1_LCOMDEF, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	LIBRARY_HEADER, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 
 ; the pass-2 handlers of the object records
-PASS2_RECORDS:	iret	;@0593C
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh	;@0593D
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h
-	db	57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D8h, 25h, 0D1h, 57h, 0D1h
-	db	57h, 0D1h, 57h, 0D6h, 2Fh, 0FAh, 3Bh, 0D1h, 57h, 0D1h, 57h, 0D1h
-	db	57h, 0D1h, 57h, 0E4h, 3Dh, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0A5h
-	db	40h, 0D1h, 'W,C', 8Fh, 'CF";X;X;X', 0CFh, 57h, 0CFh, 57h, 0D1h
-	db	57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0D1h, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 'WF"', 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh, 57h, 0CFh
-	db	57h, 0CFh, 57h, 0CFh, 57h
+PASS2_RECORDS	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD	;@0593C
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, SKIP_RECORD
+	dw	SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD
+	dw	P2_THEADR, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, P2_COMENT, P2_MODEND, SKIP_RECORD, SKIP_RECORD
+	dw	SKIP_RECORD, SKIP_RECORD, P2_LINNUM, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, P2_FIXUPP, SKIP_RECORD
+	dw	P2_LEDATA, P2_LIDATA, LIBRARY_HEADER, STOP_RECORDS, STOP_RECORDS, STOP_RECORDS, BAD_RECORD, BAD_RECORD
+	dw	SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
+	dw	LIBRARY_HEADER, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 
 ; ALLOC_SEGMENT_ENTRY: a new segment: a cleared SEGMENT_ENTRY (pool 77Ch) with SG_FRAME
 ; (SG_GROUP_NAME: no group), SG_PUBLICS and SG_NEXT_COMBINED FFFFh, kept in LAST_SEGMENT_ENTRY,
@@ -11055,7 +11093,7 @@ RESOLVE_COMMUNALS:	push	bp	;@05C66
 	mov	ax, 78h	;@05ECC
 	push	ax	;@05ECF
 	push	cs	;@05ED0
-	mov	ax, 5756h	;@05ED1
+	mov	ax, offset BUILTIN_NAMES+6	;@05ED1
 	push	ax	;@05ED4
 	call	far ptr STRING_APPEND	;@05ED5
 	pop	bx	;@05EDA
@@ -12149,7 +12187,7 @@ LINK_COMBINED_SEGMENTS:	push	bp	;@06800
 	mov	ax, 78h	;@068B1
 	push	ax	;@068B4
 	push	cs	;@068B5
-	mov	ax, 5762h	;@068B6
+	mov	ax, offset BUILTIN_NAMES+12h	;@068B6
 	push	ax	;@068B9
 	call	far ptr STRING_APPEND	;@068BA
 	mov	di, 28h	;@068BF
@@ -14209,15 +14247,15 @@ MAP_PUBLICS:	call	BUILD_PUBLIC_LIST	;@07CC3
 	mov	di, word ptr ds:[OUTPUT_POINTER]	;@07CC6
 	call	PUT_INLINE	;@07CCA
 	db	'!  Address         Publics by Name'	;@07CCD
-	mov	bp, 7B54h	;@07CEF
+	mov	bp, offset COMPARE_PUBLIC_NAMES	;@07CEF
 	call	@@1	;@07CF2
 	mov	di, word ptr ds:[OUTPUT_POINTER]	;@07CF5
 	call	PUT_INLINE	;@07CF9
 	db	'"  Address         Publics by Value'	;@07CFC
-	mov	bp, 7A82h	;@07D1F
+	mov	bp, offset COMPARE_PUBLIC_VALUES	;@07D1F
 	cmp	byte ptr ds:[USE32_PROCESSING], 0	;@07D22
 	je	@@1	;@07D27
-	mov	bp, 7ABAh	;@07D29
+	mov	bp, offset COMPARE_VALUES_3	;@07D29
 	call	@@1	;@07D2C
 	ret	;@07D2F
 @@1:	push	di	;@07D30
@@ -14835,7 +14873,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08246
 @@5:	mov	word ptr ds:[MODULE_COMENT_FLAGS], 0	;@08332
 	call	PREDEFINE_NAMES	;@08338
 	mov	word ptr ds:[SKIPPED_RECORD_COUNT], 0	;@0833B
-	mov	word ptr ds:[PASS_RECORD_TABLE], 583Ch	;@08341
+	mov	word ptr ds:[PASS_RECORD_TABLE], offset PASS1_RECORDS	;@08341
 	mov	byte ptr ds:[LINK_PHASE], 0	;@08347
 	call	OVERLAY_OPTION_OFF	;@0834C
 	mov	ax, word ptr ds:[FILE_TABLE]	;@0834F
@@ -14899,7 +14937,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08246
 @@11:	call	LINK_COMBINED_SEGMENTS	;@083EC
 	mov	es, word ptr ds:[SORT_LIST_SEG]	;@083EF
 	mov	cx, word ptr ds:[SORT_LIST_END]	;@083F3
-	mov	bp, 646Bh	;@083F7
+	mov	bp, offset COMPARE_SEGMENT_ORDER	;@083F7
 	call	SORT	;@083FA
 	call	CHECK_SEGMENT_SIZE	;@083FD
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1	;@08400
@@ -14955,7 +14993,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08246
 @@17:	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@0849F
 	je	@@19	;@084A4
 	call	BUILD_PUBLIC_LIST	;@084A6
-@@18:	mov	bp, 7A18h	;@084A9
+@@18:	mov	bp, offset COMPARE_PUBLIC_ADDRESSES	;@084A9
 	mov	cx, word ptr ds:[SORT_LIST_END]	;@084AC
 	mov	es, word ptr ds:[SORT_LIST_SEG]	;@084B0
 	call	SORT	;@084B4
@@ -14989,7 +15027,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08246
 	adc	dx, word ptr ds:[IMAGE_SIZE+2]	;@08518
 	mov	cx, 0	;@0851C
 	call	IMAGE_WRITE	;@0851F
-@@24:	mov	word ptr ds:[PASS_RECORD_TABLE], 593Ch	;@08522
+@@24:	mov	word ptr ds:[PASS_RECORD_TABLE], offset PASS2_RECORDS	;@08522
 	mov	word ptr ds:[CURRENT_MODULE], 0	;@08528
 	mov	byte ptr ds:[DATA_RECORD_KIND], 0FFh	;@0852E
 	mov	byte ptr ds:[MODULE_NESTING], 0	;@08533
@@ -15277,7 +15315,7 @@ IMAGE_PAGE_CALLBACK:	push	bp	;@08788
 	pop	bp	;@087B1
 	retf	8	;@087B2
 ; IMAGE_PAGE_CALLBACK_PTR: far pointer to IMAGE_PAGE_CALLBACK, given to the heap by SET_PAGE_INFO.
-IMAGE_PAGE_CALLBACK_PTR	db	88h, 87h, 1Fh, 0	;@087B5
+IMAGE_PAGE_CALLBACK_PTR	dw	IMAGE_PAGE_CALLBACK, 1Fh	; offset, then the core's code selector	;@087B5
 
 ; SET_PAGE_INFO: register the image page BX with the heap (its call back and its mode bits).
 SET_PAGE_INFO:	push	bx	;@087B9
@@ -16933,11 +16971,11 @@ PUT_CHAR:	mov	byte ptr [di], al	;@0950F
 	ret	;@09518
 @@1:	call	FLUSH_OUTPUT	;@09519
 	ret	;@0951C
-	db	'0123456789ABCDEF'	;@0951D
+HEX_DIGITS	db	'0123456789ABCDEF'	;@0951D
 
 ; PUT_HEX_DIGIT: the low hex digit of AL to the output buffer.
 PUT_HEX_DIGIT:	push	bx	;@0952D
-	mov	bx, 951Dh	;@0952E
+	mov	bx, offset HEX_DIGITS	;@0952E
 	and	al, 0Fh	;@09531
 	xlat	byte ptr cs:[bx]	;@09533
 	mov	byte ptr [di], al	;@09535
@@ -16952,7 +16990,7 @@ PUT_HEX_DIGIT:	push	bx	;@0952D
 ; HEX_BYTE: AL as two hex digits at DI (no flush).
 HEX_BYTE:	push	ax	;@09544
 	push	bx	;@09545
-	mov	bx, 951Dh	;@09546
+	mov	bx, offset HEX_DIGITS	;@09546
 	mov	ah, al	;@09549
 	and	al, 0Fh	;@0954B
 	xlat	byte ptr cs:[bx]	;@0954D
@@ -17416,6 +17454,7 @@ COMENT_OMF_EXTENSION:	push	bp	;@097A0
 @@11:	mov	sp, bp	;@09896
 	pop	bp	;@09898
 	ret	;@09899
+OVERLAY_MANAGER_SLOTS	label	byte
 	db	60h, 4, 62h, 4, 64h, 4, 66h, 4, 68h, 4, 6Ah, 4	;@0989A
 
 ; NE_FLOAT_OSFIXUP: (NE output) an offset fixup whose target name (OVERLAY_FIXUP_TARGET, set by
@@ -17427,7 +17466,7 @@ NE_FLOAT_OSFIXUP:	push	bx	;@098A6
 	push	cx	;@098A7
 	push	si	;@098A8
 	push	di	;@098A9
-	mov	si, 989Ah	;@098AA
+	mov	si, offset OVERLAY_MANAGER_SLOTS	;@098AA
 	mov	cx, 6	;@098AD
 @@1:	mov	bx, word ptr cs:[si]	;@098B0
 	mov	bx, word ptr [bx]	;@098B3
@@ -17661,6 +17700,7 @@ BUILD_MODULE_REFS:	push	bx	;@09A2D
 	mov	es, word ptr ds:[IMPORT_TABLE_SEG]	;@09ACF
 	mov	word ptr es:[si+IMP_NAME_OFFSET], ax	;@09AD3
 	jmp	@@2	;@09AD7
+PATH_PREFIX	label	byte
 	db	'PATH='	;@09ADA
 
 ; READ_STUB: the DOS stub program of a new executable into its buffer (pool 7FCh): the file
@@ -17697,7 +17737,7 @@ READ_STUB:	push	bp	;@09ADF
 	push	cx	;@09B21
 	push	cs	;@09B22
 	pop	ds	;@09B23
-	mov	si, 0A161h	;@09B24
+	mov	si, offset DEFAULT_STUB	;@09B24
 	mov	cx, 1Ah	;@09B27
 	xor	di, di	;@09B2A
 	rep movsb	;@09B2C
@@ -17705,11 +17745,11 @@ READ_STUB:	push	bp	;@09ADF
 	add	di, 0Fh	;@09B31
 	and	di, -10h	;@09B34
 	mov	ds, word ptr cs:DATA_SEGMENT	;@09B37
-	mov	si, 0A17Bh	;@09B3C
+	mov	si, offset DEFAULT_STUB+1Ah	;@09B3C
 	mov	cx, 44h	;@09B3F
 	cmp	byte ptr ds:[OUTPUT_PLATFORM], 2	;@09B42
 	je	@@3	;@09B47
-	mov	si, 0A1BFh	;@09B49
+	mov	si, offset DEFAULT_STUB+5Eh	;@09B49
 	mov	cx, 37h	;@09B4C
 @@3:	push	cs	;@09B4F
 	pop	ds	;@09B50
@@ -17751,7 +17791,7 @@ READ_STUB:	push	bp	;@09ADF
 @@8:	mov	ax, 5	;@09B9C
 	push	ax	;@09B9F
 	push	cs	;@09BA0
-	mov	ax, 9ADAh	;@09BA1
+	mov	ax, offset PATH_PREFIX	;@09BA1
 	push	ax	;@09BA4
 	mov	ax, 1A7h	;@09BA5
 	mov	es, ax	;@09BA8
@@ -18374,16 +18414,28 @@ NE_COUNT_IMPORT_RELOCS:	push	si	;@0A0DE
 	ret	;@0A160
 ; DEFAULT_STUB: the DOS program a Windows executable gets when the .DEF file names none
 ; ("This program must be run under Microsoft Windows").
-DEFAULT_STUB	db	4Dh, 5Ah, 0, 0, 0, 0, 0, 0, 4, 0, 0Fh, 0, 0FFh, 0FFh, 0, 0, 0B8h	;@0A161
-	db	0, 0, 0, 0, 0, 0, 0, 40h, 0, 0BAh, 10h, 0, 0Eh, 1Fh, 0B4h, 9, 0CDh
-	db	21h, 0B8h, 1, 4Ch, 0CDh, 21h, 90h, 90h, 'This program must be run under Microsoft Windows.'
-	db	0Dh, 0Ah, 24h, 0BAh, 10h, 0, 0Eh, 1Fh, 0B4h, 9, 0CDh, 21h, 0B8h
-	db	1, 4Ch, 0CDh, 21h, 90h, 90h, 'This program must be run under OS/2.'
-	db	0Dh, 0Ah, 24h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0Ah, 0, 10h, 0, 19h
-	db	0, 9Dh, 0AAh, 14h, 0, 70h, 0AAh, 9, 0, 0DBh, 0AAh, 0Eh, 0, 0E8h
-	db	0AAh, 7, 0, 23h, 0ABh, 8, 0, 2Dh, 0ABh, 25h, 0, 94h, 0ABh, 11h
-	db	0, 7Bh, 0ABh, 28h, 0, 80h, 0ABh, 0Fh, 0, 44h, 0ACh, 12h, 0, 29h
-	db	0ADh, 29h, 0, 0FEh, 0AAh, 20h, 0, 0Fh, 0ABh, 23h, 0, 16h, 0ABh
+DEFAULT_STUB	label	byte
+	db	4Dh, 5Ah, 0, 0, 0, 0, 0, 0, 4, 0, 0Fh, 0, 0FFh, 0FFh, 0, 0, 0B8h	;@0A161
+	db	0, 0, 0, 0, 0, 0, 0, 40h, 0, 0BAh, 10h, 0, 0Eh, 1Fh, 0B4h, 9
+	db	0CDh, 21h, 0B8h, 1, 4Ch, 0CDh, 21h, 90h, 90h
+	db	'This program must be run under Microsoft Windows.', 0Dh, 0Ah
+	db	24h, 0BAh, 10h, 0, 0Eh, 1Fh, 0B4h, 9, 0CDh, 21h, 0B8h, 1, 4Ch
+	db	0CDh, 21h, 90h, 90h, 'This program must be run under OS/2.', 0Dh
+	db	0Ah, 24h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0Ah, 0, 10h, 0
+DEF_SECTIONS	dw	25, DEF_NAME	;@0A204
+	dw	20, DEF_LIBRARY
+	dw	9, DEF_DESCRIPTION
+	dw	14, DEF_EXETYPE
+	dw	7, DEF_CODE
+	dw	8, DEF_DATA
+	dw	37, DEF_SEGMENTS
+	dw	17, DEF_HEAPSIZE
+	dw	40, DEF_STACKSIZE
+	dw	15, DEF_EXPORTS
+	dw	18, DEF_IMPORTS
+	dw	41, DEF_STUB
+	dw	32, DEF_PROTMODE
+	dw	35, DEF_REALMODE
 
 ; HEX_VALUE: AL as a hex digit's value; carry set when it is not one.
 HEX_VALUE:	cmp	al, 30h	;@0A23C
@@ -18650,7 +18702,7 @@ DEF_DISPATCH:	push	ds	;@0A416
 	push	es	;@0A424
 	push	cs	;@0A425
 	pop	es	;@0A426
-	mov	di, 0A204h	;@0A427
+	mov	di, offset DEF_SECTIONS	;@0A427
 	mov	cx, 0Eh	;@0A42A
 @@1:	scasw	;@0A42D
 	je	@@2	;@0A42E
@@ -18731,17 +18783,16 @@ DEF_READ:	mov	dx, 547Ah	;@0A4A7
 	ret	;@0A4D1
 @@2:	mov	ax, 0Eh	;@0A4D2
 	jmp	DEF_ERROR_EXIT	;@0A4D5
-	db	8Dh, 0A5h, 0A4h, 0A5h, 90h, 0A5h, 98h, 0A5h, 0E3h, 0A5h, 77h, 0A6h	;@0A4D8
-	db	0A6h, 0A5h, 0B5h, 0A6h, 0CFh, 0A5h, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	2, 2, 2, 2, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0
-	db	0, 0, 2, 0Ch, 0Eh, 0Ch, 0Ah, 0Ch, 0Ch, 0Eh, 0Ch, 0Ch, 0Ch, 0Ch
-	db	0Ch, 0Ch, 0Ch, 0Ch, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 0Ch, 10h, 0Ch
-	db	0Ch, 0Ch, 0Ch, 0Ch, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah
+DEF_CLASS_HANDLERS	dw	DEF_CLASS_BAD, DEF_CLASS_SPACE, DEF_CLASS_EOF, DEF_CLASS_NEWLINE, DEF_CLASS_NUMBER, DEF_CLASS_WORD, DEF_CLASS_PUNCT, DEF_CLASS_QUOTED, DEF_CLASS_COMMENT	;@0A4D8
+DEF_CHAR_CLASSES	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 6, 0, 0, 0, 0, 0, 0, 0	;@0A4EA
+	db	0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 0Ch, 0Eh, 0Ch, 0Ah, 0Ch, 0Ch
+	db	0Eh, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch, 8, 8, 8, 8, 8, 8
+	db	8, 8, 8, 8, 0Ch, 10h, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch, 0Ah, 0Ah, 0Ah, 0Ah
 	db	0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah
-	db	0Ah, 0Ah, 0Ah, 0Ah, 0Ch, 0Ch, 0Ch, 0Ch, 0Ah, 0Ch, 0Ah, 0Ah, 0Ah
+	db	0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ch, 0Ch, 0Ch, 0Ch
+	db	0Ah, 0Ch, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah
 	db	0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah
-	db	0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ah, 0Ch, 0Ch, 0Ch
-	db	0Ch, 0Ch
+	db	0Ah, 0Ah, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch
 
 ; DEF_LEXER: one token of the .DEF file, by the class of its first character
 ; (DEF_CHAR_CLASSES, DEF_CLASS_HANDLERS).
@@ -18755,9 +18806,9 @@ DEF_LEXER_NEXT:	cmp	si, word ptr ds:[DEF_BUFFER_END]	;@0A56E
 	mov	bx, ax	;@0A57A
 	jns	@@2	;@0A57C
 	jmp	DEF_SYNTAX_ERROR	;@0A57E
-@@2:	mov	bl, byte ptr cs:[bx-5B16h]	;@0A581
+@@2:	mov	bl, byte ptr cs:DEF_CHAR_CLASSES[bx]	;@0A581
 	xor	bh, bh	;@0A586
-	jmp	word ptr cs:[bx-5B28h]	;@0A588
+	jmp	word ptr cs:DEF_CLASS_HANDLERS[bx]	;@0A588
 
 ; DEF_CLASS_BAD .. DEF_CLASS_QUOTED: the lexer's handlers by character class (DEF_CLASS_HANDLERS):
 ; a bad character, end of file (token 0), a line end (token 1, counted in [76B3h]), white
@@ -18791,7 +18842,7 @@ DEF_CLASS_PUNCT:	cmp	al, 40h	;@0A5A6
 	mov	di, ax	;@0A5C0
 	dec	si	;@0A5C2
 	pop	ax	;@0A5C3
-	cmp	byte ptr cs:[di-5B16h], 0Ah	;@0A5C4
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[di], 0Ah	;@0A5C4
 	jne	@@1	;@0A5CA
 	jmp	DEF_CLASS_WORD	;@0A5CC
 ; DEF_CLASS_COMMENT: ';' to the end of the line, skipped.
@@ -18822,7 +18873,7 @@ DEF_CLASS_NUMBER:	xor	bx, bx	;@0A5E3
 	je	@@7	;@0A5FB
 	xor	ah, ah	;@0A5FD
 	mov	di, ax	;@0A5FF
-	cmp	byte ptr cs:[di-5B16h], 8	;@0A601
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[di], 8	;@0A601
 	jne	@@5	;@0A607
 	dec	si	;@0A609
 @@2:	xor	bx, bx	;@0A60A
@@ -18840,7 +18891,7 @@ DEF_CLASS_NUMBER:	xor	bx, bx	;@0A5E3
 	pop	bx	;@0A626
 	xor	ah, ah	;@0A627
 	mov	di, ax	;@0A629
-	cmp	byte ptr cs:[di-5B16h], 8	;@0A62B
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[di], 8	;@0A62B
 	je	@@3	;@0A631
 @@5:	dec	si	;@0A633
 	mov	al, 4	;@0A634
@@ -18885,9 +18936,9 @@ DEF_CLASS_WORD:	mov	di, 5C7Bh	;@0A677
 @@2:	lodsb	;@0A68A
 	xor	ah, ah	;@0A68B
 	mov	bx, ax	;@0A68D
-	cmp	byte ptr cs:[bx-5B16h], 0Ah	;@0A68F
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[bx], 0Ah	;@0A68F
 	je	@@1	;@0A695
-	cmp	byte ptr cs:[bx-5B16h], 8	;@0A697
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[bx], 8	;@0A697
 	je	@@1	;@0A69D
 	cmp	al, 40h	;@0A69F
 	je	@@1	;@0A6A1
@@ -18920,9 +18971,9 @@ DEF_CLASS_QUOTED:	mov	di, 5C7Bh	;@0A6B5
 	je	@@6	;@0A6DB
 	xor	ah, ah	;@0A6DD
 	mov	bx, ax	;@0A6DF
-	cmp	byte ptr cs:[bx-5B16h], 4	;@0A6E1
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[bx], 4	;@0A6E1
 	je	@@5	;@0A6E7
-	cmp	byte ptr cs:[bx-5B16h], 6	;@0A6E9
+	cmp	byte ptr cs:DEF_CHAR_CLASSES[bx], 6	;@0A6E9
 	jne	@@2	;@0A6EF
 @@5:	jmp	DEF_SYNTAX_ERROR	;@0A6F1
 @@6:	inc	si	;@0A6F4
@@ -18935,24 +18986,83 @@ DEF_CLASS_QUOTED:	mov	di, 5C7Bh	;@0A6B5
 	mov	word ptr ds:[DEF_BUFFER_POS], si	;@0A700
 	mov	al, 3	;@0A704
 	ret	;@0A706
-	db	2Fh, 0A8h, 0, 0, 0, 0, 0, 0, 35h, 0A8h, 0, 0, 0, 0, 0, 0, 3Ah	;@0A707
-	db	0A8h, 0, 0, 0, 0, 0, 0, 3Fh, 0A8h, 0, 0, 0, 0, 0, 0, 4Bh, 0A8h
-	db	7, 0, 0, 1, 0, 1, 57h, 0A8h, 8, 0, 1, 0, 3, 0, 5Ch, 0A8h, 5, 0
-	db	4, 0, 0, 0, 68h, 0A8h, 5, 0, 4, 0, 4, 0, 74h, 0A8h, 0, 0, 0, 0
-	db	0, 0, 7Ch, 0A8h, 0, 0, 0, 0, 0, 0, 84h, 0A8h, 7, 0, 80h, 0, 0
-	db	0, 8Ah, 0A8h, 0, 0, 0, 0, 0, 0, 93h, 0A8h, 0, 0, 0, 0, 0, 0, 9Bh
-	db	0A8h, 4, 0, 8, 0, 8, 0, 0A0h, 0A8h, 0, 0, 0, 0, 0, 0, 0A8h, 0A8h
-	db	7, 0, 1, 0, 0, 0, 0B3h, 0A8h, 7, 0, 80h, 0, 80h, 0, 0BBh, 0A8h
-	db	7, 0, 80h, 0, 80h, 0, 0C4h, 0A8h, 2, 0, 30h, 0, 30h, 0, 0CDh, 0A8h
-	db	0, 0, 0, 0, 0, 0, 0D2h, 0A8h, 0, 0, 0, 0, 0, 0, 0D9h, 0A8h, 7
-	db	0, 0, 1, 0, 0, 0E8h, 0A8h, 2, 0, 30h, 0, 0, 0, 0EDh, 0A8h, 7, 0
-	db	2, 0, 0, 0, 0F7h, 0A8h, 8, 0, 1, 0, 1, 0, 0FBh, 0A8h, 7, 0, 1
-	db	0, 1, 0, 3, 0A9h, 0, 0, 0, 0, 0, 0, 0Ch, 0A9h, 6, 0, 40h, 0, 0
-	db	0, 15h, 0A9h, 6, 0, 40h, 0, 40h, 0, 1Fh, 0A9h, 0, 0, 0, 0, 0, 0
-	db	28h, 0A9h, 0, 0, 0, 0, 0, 0, 35h, 0A9h, 0, 0, 0, 0, 0, 0, 3Eh
-	db	0A9h, 7, 0, 2, 0, 2, 0, 45h, 0A9h, 2, 0, 30h, 0, 10h, 0, 4Ch, 0A9h
-	db	0, 0, 0, 0, 0, 0, 56h, 0A9h, 0, 0, 0, 0, 0, 0, 5Bh, 0A9h, 8, 0
-	db	1, 0, 2, 0, 5, 'CLASS', 4, 'CODE', 4, 'DATA', 0Bh, 'DESCRIPTION'
+DEF_KEYWORDS	label	byte
+	dw	offset DEF_KEYWORD_NAMES	;@0A707
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+6
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0Bh
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+10h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+1Ch
+	db	7, 0, 0, 1, 0, 1
+	dw	offset DEF_KEYWORD_NAMES+28h
+	db	8, 0, 1, 0, 3, 0
+	dw	offset DEF_KEYWORD_NAMES+2Dh
+	db	5, 0, 4, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+39h
+	db	5, 0, 4, 0, 4, 0
+	dw	offset DEF_KEYWORD_NAMES+45h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+4Dh
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+55h
+	db	7, 0, 80h, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+5Bh
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+64h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+6Ch
+	db	4, 0, 8, 0, 8, 0
+	dw	offset DEF_KEYWORD_NAMES+71h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+79h
+	db	7, 0, 1, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+84h
+	db	7, 0, 80h, 0, 80h, 0
+	dw	offset DEF_KEYWORD_NAMES+8Ch
+	db	7, 0, 80h, 0, 80h, 0
+	dw	offset DEF_KEYWORD_NAMES+95h
+	db	2, 0, 30h, 0, 30h, 0
+	dw	offset DEF_KEYWORD_NAMES+9Eh
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0A3h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0AAh
+	db	7, 0, 0, 1, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0B9h
+	db	2, 0, 30h, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0BEh
+	db	7, 0, 2, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0C8h
+	db	8, 0, 1, 0, 1, 0
+	dw	offset DEF_KEYWORD_NAMES+0CCh
+	db	7, 0, 1, 0, 1, 0
+	dw	offset DEF_KEYWORD_NAMES+0D4h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0DDh
+	db	6, 0, 40h, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0E6h
+	db	6, 0, 40h, 0, 40h, 0
+	dw	offset DEF_KEYWORD_NAMES+0F0h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+0F9h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+106h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+10Fh
+	db	7, 0, 2, 0, 2, 0
+	dw	offset DEF_KEYWORD_NAMES+116h
+	db	2, 0, 30h, 0, 10h, 0
+	dw	offset DEF_KEYWORD_NAMES+11Dh
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+127h
+	db	0, 0, 0, 0, 0, 0
+	dw	offset DEF_KEYWORD_NAMES+12Ch
+	db	8, 0, 1, 0, 2, 0
+DEF_KEYWORD_NAMES	label	byte	; the counted keyword names the table points at
+	db	5, 'CLASS', 4, 'CODE', 4, 'DATA', 0Bh, 'DESCRIPTION'	;@0A82F
 	db	0Bh, 'DISCARDABLE', 4, 'DOS4', 0Bh, 'EXECUTEONLY', 0Bh, 'EXECUTEREAD'
 	db	7, 'EXETYPE', 7, 'EXPORTS', 5, 'FIXED', 8, 'HEAPSIZE', 7, 'IMPORTS'
 	db	4, 'IOPL', 7, 'LIBRARY', 0Ah, 'LOADONCALL', 7, 'MOVABLE', 8, 'MOVEABLE'
@@ -18971,7 +19081,7 @@ FIND_DEF_KEYWORD:	push	ax	;@0A963
 	xor	ah, ah	;@0A968
 	push	cs	;@0A96A
 	pop	es	;@0A96B
-	mov	bx, 0A707h	;@0A96C
+	mov	bx, offset DEF_KEYWORDS	;@0A96C
 	mov	cx, 25h	;@0A96F
 @@1:	mov	di, word ptr es:[bx]	;@0A972
 	cmp	al, byte ptr es:[di]	;@0A975
@@ -19006,7 +19116,7 @@ FIND_DEF_KEYWORD:	push	ax	;@0A963
 	add	sp, 2	;@0A9A4
 @@5:	add	sp, 2	;@0A9A7
 	lea	ax, [bx+2]	;@0A9AA
-	sub	bx, 0A707h	;@0A9AD
+	sub	bx, offset DEF_KEYWORDS	;@0A9AD
 	shr	bx, 1	;@0A9B1
 	shr	bx, 1	;@0A9B3
 	shr	bx, 1	;@0A9B5
@@ -19640,7 +19750,7 @@ BUILD_ENTRY_TABLE:	push	bp	;@0AE82
 @@6:	or	si, si	;@0AED7
 	jne	@@3	;@0AED9
 	push	bp	;@0AEDB
-	mov	bp, 0B5E9h	;@0AEDC
+	mov	bp, offset ORDINAL_BELOW	;@0AEDC
 	mov	cx, word ptr ds:[EXPORT_LIST_END]	;@0AEDF
 	mov	es, word ptr ds:[EXPORT_LIST_SEG]	;@0AEE3
 	call	SORT	;@0AEE7
@@ -21523,6 +21633,7 @@ SELECTOR_TABLE_4	ends
 ; BUILTIN_NAME_TEXT: image 10F30h: BUILTIN_NAMES from DGROUP on (in TLINK.EXE they follow in the code)
 BUILTIN_NAME_TEXT	segment para public 'CODE'
 	assume	cs:BUILTIN_NAME_TEXT
+FAR_BUILTIN_NAMES	label	byte	; selector 197h:0, TLINK.EXE's BUILTIN_NAMES+18h. The core reaches these names by number (mov si, 0B6h ...: TASM's one pass cannot take a forward reference to this segment)
 	db	6, 'DGROUP', 7, 'BEGDATA', 7, 'ENDCODE', 3, 'BSS', 7, 'FAR_BSS'	;@10F30
 	db	9, '__GHOST__', 6, 'DEBSYM', 6, 'DEBTYP', 8, '_COMDEF_', 5, 'STACK'
 	db	4, 'CODE', 4, '????', 8, '@OVYDATA', 7, 'STUBSEG', 9, '_EXEINFO_'
@@ -21535,16 +21646,65 @@ BUILTIN_NAME_TEXT	ends
 ; BUILTIN_NAME_TABLE: image 11030h: the last built-in names, then the table of predefined names (PREDEFINED_NAME_REC)
 BUILTIN_NAME_TABLE	segment para public 'CODE'
 	assume	cs:BUILTIN_NAME_TABLE
-	db	'FJARQQ', 6, 'FJSRQQ', 6, 'FJCRQQ', 5, '__WEP', 3, 'WEPJ', 0, 4Ch	;@11030
-	db	4, 80h, 65h, 0, 54h, 4, 80h, 6Fh, 0, 56h, 4, 80h, 5Dh, 0, 52h, 4
-	db	80h, 0, 0, 24h, 4, 80h, 7, 0, 2Eh, 4, 80h, 0Fh, 0, 30h, 4, 80h
-	db	17h, 0, 26h, 4, 80h, 1Bh, 0, 28h, 4, 80h, 3Bh, 0, 2Ah, 4, 80h, 44h
-	db	0, 2Ch, 4, 80h, 23h, 0, 36h, 4, 80h, 0C3h, 0, 38h, 4, 80h, 2Dh, 0
-	db	32h, 4, 80h, 34h, 0, 34h, 4, 80h, 4Fh, 0, 4Eh, 4, 80h, 54h, 0, 50h
-	db	4, 80h, 0D5h, 0, 60h, 4, 0, 0DCh, 0, 62h, 4, 0, 0E3h, 0, 64h, 4, 0
-	db	0EAh, 0, 66h, 4, 0, 0F1h, 0, 68h, 4, 0, 0F8h, 0, 6Ah, 4, 0, 0FFh
-	db	0, 6Ch, 4, 0, 6, 1, 6Eh, 4, 0, 0Dh, 1, 70h, 4, 0, 1Ah, 1, 72h, 4
-	db	0, 14h, 1, 74h, 4, 0, 0, 0, 0, 0, 0, 0
+	db	'FJARQQ', 6, 'FJSRQQ', 6, 'FJCRQQ', 5, '__WEP', 3, 'WEP'	;@11030
+PREDEFINED_NAMES	label	byte	; selector 197h:11Eh, PREDEFINE_NAMES (PREDEFINED_NAME_REC)
+	dw	offset FAR_BUILTIN_NAMES+4Ah, CODE_NAME	; CODE
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+65h, EXEINFO_NAME	; _EXEINFO_
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+6Fh, OVRINFO_NAME	; OVRINFO
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+5Dh, STUBSEG_NAME	; STUBSEG
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+0, DGROUP_NAME	; DGROUP
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+7, BEGDATA_NAME	; BEGDATA
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+0Fh, ENDCODE_NAME	; ENDCODE
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+17h, BSS_NAME	; BSS
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+1Bh, FAR_BSS_NAME	; FAR_BSS
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+3Bh, COMDEF_NAME	; _COMDEF_
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+44h, STACK_NAME	; STACK
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+23h, GHOST_NAME	; __GHOST__
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+0C3h, TEXT_NAME	; _TEXT
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+2Dh, DEBSYM_NAME	; DEBSYM
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+34h, DEBTYP_NAME	; DEBTYP
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+4Fh, OVERLAY_CLASS_NAME	; ????
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+54h, OVYDATA_NAME	; @OVYDATA
+	db	80h
+	dw	offset FAR_BUILTIN_NAMES+0D5h, 460h	; FIARQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+0DCh, 462h	; FISRQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+0E3h, 464h	; FICRQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+0EAh, 466h	; FIERQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+0F1h, 468h	; FIDRQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+0F8h, 46Ah	; FIWRQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+0FFh, 46Ch	; FJARQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+106h, 46Eh	; FJSRQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+10Dh, 470h	; FJCRQQ
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+11Ah, WEP_NAME	; WEP
+	db	0
+	dw	offset FAR_BUILTIN_NAMES+114h, UNDERSCORE_WEP_NAME	; __WEP
+	db	0
+	db	0, 0, 0, 0, 0, 0
 BUILTIN_NAME_TABLE	ends
 
 ; DGROUP (selector 1A7h, image 110E0h..11702h), as in TLINK.EXE: ACTIVE_HEAP (../../../../tlink/
@@ -21553,6 +21713,7 @@ BUILTIN_NAME_TABLE	ends
 ; them here; their classes are CODE, so that they keep this place.
 DGROUP	group	_DATA, _BSS
 _DATA	segment para public 'CODE'
+	extrn	ACTIVE_HEAP:word
 _DATA	ends
 _BSS	segment word public 'CODE'
 _BSS	ends
@@ -21566,7 +21727,7 @@ TABLES_IMAGE	ends
 ; TABLES_IMAGE_REST: image 11810h: the rest of TLINK's tables
 TABLES_IMAGE_REST	segment para public 'CODE'
 	assume	cs:TABLES_IMAGE_REST
-	db	0FBE0h dup (0)	;@11810
+	db	((TABLES_SIZE+0Fh) and 0FFF0h)-100h dup (0)	;@11810
 TABLES_IMAGE_REST	ends
 
 ; FBOV_HEADER: image 213F0h: the overlay data header (FBOV), class OVRDATA
