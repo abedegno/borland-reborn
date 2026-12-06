@@ -76,7 +76,7 @@ MACHINE_DB_SEG	ends
 DRV_BSS	segment para public 'BSS'
 DRV_BSS	ends
 
-	public	HOOK_INT67
+	public	UNHOOK_INT67
 	public	SWITCH_STACK
 	public	DRV_DATA_START
 	public	DRV_STRINGS_START
@@ -141,8 +141,10 @@ PIC_REMAP:	pushf	;@04F13
 	ret	;@04F66
 	db	9 dup (0)	;@04F67
 
-; HOOK_INT67: INT 67h pointed at the driver's EMS handler (when no other is there).
-HOOK_INT67:	push	dx	;@04F70
+; UNHOOK_INT67: INT 67h given back its saved vector (SAVED_INT67, the dword at DRIVER_HEADER:0)
+; when it still points at the driver (else AX 1); then under VCPI the two EMS handles
+; (EMS_PT_HANDLE, EMS_MEM_HANDLE) freed (INT 67h AH 45h) and AX 0. (It was named HOOK_INT67.)
+UNHOOK_INT67:	push	dx	;@04F70
 	push	ds	;@04F71
 	push	es	;@04F72
 	xor	ax, ax	;@04F73

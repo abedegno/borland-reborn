@@ -329,7 +329,7 @@ FAR_CALL_TARGET_SEG	ends
 	extrn	CALL_PROTECTED:near
 	extrn	A20_INIT:near
 	extrn	A20_RESTORE:near
-	extrn	HOOK_INT67:near
+	extrn	UNHOOK_INT67:near
 	extrn	SHL_32_C:byte
 	extrn	MACHINE_INIT:far
 	extrn	DRV_DATA_START:byte
@@ -477,7 +477,7 @@ DEVICE_IOCTL_IN:	push	es	;@000E3
 	ret	;@00131
 
 ; FILL_KERNEL_INFO: subfunction 84h's DRIVER_ANSWER at ES:DI: DA_KERNEL_SEG and DA_POOL_SEG; then
-; the driver's hold on extended memory given back (HOOK_INT67 under VCPI, else the XMS block
+; the driver's hold on extended memory given back (UNHOOK_INT67 under VCPI, else the XMS block
 ; unlocked and freed, else UNHOOK_INT15), the result in DA_ENTRY_OFF; DA_ENTRY_SEG the first word
 ; of KERNEL_ENTRY, which is also made the current PSP while handles 0 to 2 are closed (a PSP: M1's
 ; KERNEL_DEVICE_IOCTL frees its environment and its block).
@@ -503,7 +503,7 @@ FILL_KERNEL_INFO:	push	ax	;@00132
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@0015D
 	pop	es	;@00163
 	je	@@2	;@00164
-	call	near ptr $+4E0Ah	; to HOOK_INT67	;@00166
+	call	near ptr $+4E0Ah	; to UNHOOK_INT67	;@00166
 	jmp	@@5	;@00169
 @@2:	cmp	word ptr cs:INIT_STATE+15, 0	;@0016C
 	je	@@3	;@00172
@@ -1663,8 +1663,8 @@ SVC_TABLE	dw	offset SVC_INIT, seg DRIVER_HEADER	;@00DF0
 	dw	offset SVC_FREE_HANDLE, seg DRIVER_HEADER	;@00E08
 	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E0C
 	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E10
-	dw	offset SVC_GET_FIELD, seg DRIVER_HEADER	;@00E14
-	dw	offset SVC_PUT_FIELD, seg DRIVER_HEADER	;@00E18
+	dw	offset SVC_READ_MAPPED, seg DRIVER_HEADER	;@00E14
+	dw	offset SVC_WRITE_MAPPED, seg DRIVER_HEADER	;@00E18
 	dw	offset SVC_READ_BYTES, seg DRIVER_HEADER	;@00E1C
 	dw	offset SVC_READ_BYTES_2, seg DRIVER_HEADER	;@00E20
 	dw	offset SVC_WRITE_BYTES, seg DRIVER_HEADER	;@00E24
@@ -2601,7 +2601,8 @@ COPY_TO_LINEAR:	push	es	;@016F0
 	ret	;@0176A
 	db	5 dup (0)	;@0176B
 
-; PSP_RESET, PSP_SYNC: the active PSP made the driver's own again, or the one DOS has.
+; PSP_RESET, PSP_SYNC: the base run until it answers, with the program's PSP current meanwhile;
+; PSP_RESET first forgets the PSP (ACTIVE_PSP 0, no DOS call) and sets BASE_LINK_STATE 4.
 PSP_RESET:	push	ds	;@01770
 	push	cx	;@01771
 	push	ax	;@01772
@@ -2616,7 +2617,9 @@ PSP_RESET:	push	ds	;@01770
 	pop	cx	;@0178D
 	pop	ds	;@0178E
 	ret	;@0178F
-; PSP_SYNC: the PSP DOS has made the active one again (the second of the pair).
+; PSP_SYNC: ACTIVE_PSP made DOS's current PSP (50h) if set, the base waited for (WAIT_FOR_BASE,
+; WAIT_MODE); AH 1 (answered): DOS's current PSP (51h) noted in ACTIVE_PSP, else BASE_LINK_STATE 2
+; and ACTIVE_PSP 0; then A20_RESTORE. BASE_REQUEST and others use it as their wait.
 PSP_SYNC:	push	ds	;@01790
 	push	ax	;@01791
 	push	bx	;@01792
@@ -2859,9 +2862,9 @@ CLOSE_SLOT_BY_NAME:	push	ax	;@01CDD
 	pop	ax	;@01CEE
 	ret	;@01CEF
 ; CLOSE_OWNER_SLOTS: every slot owned by BX closed. A bug: AX, the slot counter, is not cleared
-; first (its caller at 03927 leaves the packet's AX in it), so the slots are numbered from the
-; caller's AX and CLOSE_SLOT (which finds its slot from AX) closes another slot than the one
-; that matched, unless the caller's AX was 0.
+; first: its only caller (REQUEST_20 function 2, 0392B) leaves PK_FUNCTION, 2, in it, so a match
+; at slot n makes CLOSE_SLOT (which finds its slot from AX) close slot n+2, and slot 31 is never
+; looked at.
 CLOSE_OWNER_SLOTS:	push	ax	;@01CF0
 	push	bx	;@01CF1
 	push	cx	;@01CF2
@@ -2947,7 +2950,7 @@ CLOSE_SLOT:	push	ax	;@01D17
 	pop	bx	;@01DB9
 	pop	ax	;@01DBA
 	ret	;@01DBB
-; REQUEST_44: the driver's handler for kernel request 44h (from REQUEST_TABLE, not reached).
+; REQUEST_44: request 4's function 19h (REQUEST_TABLE entry 44h, called by REQUEST_04).
 REQUEST_44	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@01DBC
 	call	PACKET_DATA	;@01DC0
@@ -3853,7 +3856,7 @@ SVC_TERMINATE:	push	bp	;@024DA
 	jae	@@13	;@02599
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@0259B
 	je	@@11	;@025A1
-	call	near ptr $+29CDh	; to HOOK_INT67	;@025A3
+	call	near ptr $+29CDh	; to UNHOOK_INT67	;@025A3
 @@11:	cmp	word ptr cs:INIT_STATE+15, 0	;@025A6
 	je	@@12	;@025AC
 	mov	ah, 0Dh	;@025AE
@@ -4007,8 +4010,10 @@ SVC_SET_TARGET:	push	bp	;@02686
 	pop	bp	;@026BF
 	retf	;@026C0
 
-; SVC_GET_FIELD, SVC_PUT_FIELD: a word read from, or written to, a handle's block.
-SVC_GET_FIELD:	push	bp	;@026C1
+; SVC_READ_MAPPED, SVC_WRITE_MAPPED: as SVC_READ_LINEAR and SVC_WRITE_LINEAR (READ_LINEAR or
+; WRITE_LINEAR of SVC_ARG5 bytes, the same arguments), but with COMM_MAP_LOCK left as it is, not
+; suspended. (They were named SVC_GET_FIELD and SVC_PUT_FIELD, "a word".)
+SVC_READ_MAPPED:	push	bp	;@026C1
 	mov	bp, sp	;@026C2
 	push	ds	;@026C4
 	push	es	;@026C5
@@ -4036,8 +4041,8 @@ SVC_GET_FIELD:	push	bp	;@026C1
 	pop	ds	;@026F9
 	pop	bp	;@026FA
 	retf	;@026FB
-; SVC_PUT_FIELD: the writing half: a word written to a handle's block.
-SVC_PUT_FIELD:	push	bp	;@026FC
+; SVC_WRITE_MAPPED: the writing half (WRITE_LINEAR).
+SVC_WRITE_MAPPED:	push	bp	;@026FC
 	mov	bp, sp	;@026FD
 	push	ds	;@026FF
 	push	es	;@02700
@@ -5489,8 +5494,9 @@ VIDEO_BUFFER:	mov	bl, 1	;@03695
 ; DOS_CALL_STATE: DOS_CALL_TRACKED's saved stack and flags.
 DOS_CALL_STATE	db	20h dup (0)	;@036B3
 ; REQUEST_TABLE: the driver's handler for each kind of request from the kernel (packet word 6),
-; 48h of them, called by WAIT_FOR_BASE (cs:[bx+REQUEST_TABLE]), which takes only kinds below 2Bh: the
-; entries from 2Bh on are not reached through it.
+; 48h of them, called by WAIT_FOR_BASE (cs:[bx+REQUEST_TABLE]), which takes only kinds below 2Bh; the
+; entries from 2Bh on are request 4's functions 0 to 1Ch, called by REQUEST_04 (entry 2Bh plus the
+; function).
 REQUEST_TABLE	dw	offset UNKNOWN_KERNEL_REQUEST	; 00h	;@036D3
 	dw	offset REQUEST_01_ANSWER	; 01h
 	dw	offset UNKNOWN_KERNEL_REQUEST	; 02h
@@ -6152,7 +6158,9 @@ REQUEST_26	equ	$
 	pop	bx	;@03C55
 	call	STORE_REGS_TO_PACKET	;@03C56
 	ret	;@03C59
-; REQUEST_04: the driver's handler for kernel request 04h (from REQUEST_TABLE).
+; REQUEST_04: the driver's handler for kernel request 04h (from REQUEST_TABLE): its function
+; (PK_FUNCTION, below 1Dh, else trace 1Bh) picks REQUEST_TABLE entry 2Bh plus the function
+; (3729h = REQUEST_TABLE+56h): the DOS calls the kernel passes on.
 REQUEST_04	equ	$
 	mov	bx, word ptr es:[di+PK_FUNCTION]	;@03C5A
 	shl	bx, 1	;@03C5E
@@ -6169,7 +6177,7 @@ REQUEST_04	equ	$
 	call	far ptr TRACE_MESSAGE	;@03C79
 	add	sp, 6	;@03C7E
 	jmp	@@23	;@03C81
-@@22:	call	word ptr cs:[bx+3729h]	;@03C84
+@@22:	call	word ptr cs:[bx+REQUEST_TABLE+2Bh*2]	;@03C84
 @@23:	ret	;@03C89
 ; LOAD_PACKET_REGS: Loads the flags and AX, BX, CX, DX from the request packet at ES:DI (+16h,
 ; +0Ah to +10h) before an interrupt is issued for the kernel.
@@ -6197,7 +6205,7 @@ STORE_REGS_TO_PACKET	equ	$	; (an equate: a label would end the routine's @@ scop
 MARK_PACKET_UNSUPPORTED	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr es:[di+PK_REQUEST], 3	;@03CB6
 	ret	;@03CBC
-; REQUEST_2C: the driver's handler for kernel request 2Ch (from REQUEST_TABLE, not reached).
+; REQUEST_2C: request 4's function 01h (REQUEST_TABLE entry 2Ch, called by REQUEST_04).
 REQUEST_2C	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03CBD
 	call	PACKET_DATA	;@03CC1
@@ -6207,7 +6215,7 @@ REQUEST_2C	equ	$
 	mov	ah, 9	;@03CC8
 	call	DOS_CALL_TRACKED	;@03CCA
 	ret	;@03CCD
-; REQUEST_34: the driver's handler for kernel request 34h (from REQUEST_TABLE, not reached).
+; REQUEST_34: request 4's function 09h (REQUEST_TABLE entry 34h, called by REQUEST_04).
 REQUEST_34	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03CCE
 	call	PACKET_DATA	;@03CD2
@@ -6219,14 +6227,14 @@ REQUEST_34	equ	$
 	xchg	si, dx	;@03CDF
 	call	STORE_REGS_TO_PACKET	;@03CE1
 	ret	;@03CE4
-; REQUEST_47: the driver's handler for kernel request 47h (from REQUEST_TABLE, not reached).
+; REQUEST_47: request 4's function 1Ch (REQUEST_TABLE entry 47h, called by REQUEST_04).
 REQUEST_47	equ	$
 	call	LOAD_PACKET_REGS	;@03CE5
 	mov	ds, word ptr es:[di+PK_SI]	;@03CE8
 	call	DOS_CALL_TRACKED	;@03CEC
 	call	STORE_REGS_TO_PACKET	;@03CEF
 	ret	;@03CF2
-; REQUEST_3A: the driver's handler for kernel request 3Ah (from REQUEST_TABLE, not reached).
+; REQUEST_3A: request 4's function 0Fh (REQUEST_TABLE entry 3Ah, called by REQUEST_04).
 REQUEST_3A	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03CF3
 	call	PACKET_DATA	;@03CF7
@@ -6237,7 +6245,7 @@ REQUEST_3A	equ	$
 	pop	di	;@03D03
 	call	STORE_REGS_TO_PACKET	;@03D04
 	ret	;@03D07
-; REQUEST_3B: the driver's handler for kernel request 3Bh (from REQUEST_TABLE, not reached).
+; REQUEST_3B: request 4's function 10h (REQUEST_TABLE entry 3Bh, called by REQUEST_04).
 REQUEST_3B	equ	$
 	push	di	;@03D08
 	push	bp	;@03D09
@@ -6257,7 +6265,7 @@ REQUEST_3B	equ	$
 	pop	di	;@03D25
 	call	STORE_REGS_TO_PACKET	;@03D26
 	ret	;@03D29
-; REQUEST_39: the driver's handler for kernel request 39h (from REQUEST_TABLE, not reached).
+; REQUEST_39: request 4's function 0Eh (REQUEST_TABLE entry 39h, called by REQUEST_04).
 REQUEST_39	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D2A
 	call	PACKET_DATA	;@03D2E
@@ -6267,13 +6275,13 @@ REQUEST_39	equ	$
 	call	DOS_CALL_TRACKED	;@03D36
 	call	STORE_REGS_TO_PACKET	;@03D39
 	ret	;@03D3C
-; REQUEST_2E: the driver's handler for kernel request 2Eh (from REQUEST_TABLE, not reached).
+; REQUEST_2E: request 4's function 03h (REQUEST_TABLE entry 2Eh, called by REQUEST_04).
 REQUEST_2E	equ	$
 	call	LOAD_PACKET_REGS	;@03D3D
 	call	DOS_CALL_TRACKED	;@03D40
 	call	STORE_REGS_TO_PACKET	;@03D43
 	ret	;@03D46
-; REQUEST_35: the driver's handler for kernel request 35h (from REQUEST_TABLE, not reached).
+; REQUEST_35: request 4's function 0Ah (REQUEST_TABLE entry 35h, called by REQUEST_04).
 REQUEST_35	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D47
 	call	PACKET_DATA	;@03D4B
@@ -6283,7 +6291,7 @@ REQUEST_35	equ	$
 	call	DOS_CALL_TRACKED	;@03D53
 	call	STORE_REGS_TO_PACKET	;@03D56
 	ret	;@03D59
-; REQUEST_36: the driver's handler for kernel request 36h (from REQUEST_TABLE, not reached).
+; REQUEST_36: request 4's function 0Bh (REQUEST_TABLE entry 36h, called by REQUEST_04).
 REQUEST_36	equ	$
 	push	di	;@03D5A
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D5B
@@ -6306,7 +6314,7 @@ REQUEST_36	equ	$
 	pop	ax	;@03D83
 	mov	word ptr es:[di+PK_AX], ax	;@03D84
 	ret	;@03D88
-; REQUEST_37: the driver's handler for kernel request 37h (from REQUEST_TABLE, not reached).
+; REQUEST_37: request 4's function 0Ch (REQUEST_TABLE entry 37h, called by REQUEST_04).
 REQUEST_37	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D89
 	call	PACKET_DATA	;@03D8D
@@ -6323,13 +6331,13 @@ REQUEST_37	equ	$
 	mov	word ptr cs:CASE_MAP_ROUTINE, ax	;@03DA9
 	ret	;@03DAD
 CASE_MAP_ROUTINE	dd	0	; the country information's case map routine (+12h), kept by REQUEST_37	;@03DAE
-; REQUEST_38: the driver's handler for kernel request 38h (from REQUEST_TABLE, not reached).
+; REQUEST_38: request 4's function 0Dh (REQUEST_TABLE entry 38h, called by REQUEST_04).
 REQUEST_38	equ	$
 	call	LOAD_PACKET_REGS	;@03DB2
 	call	dword ptr cs:CASE_MAP_ROUTINE	;@03DB5
 	call	STORE_REGS_TO_PACKET	;@03DBA
 	ret	;@03DBD
-; REQUEST_3C: the driver's handler for kernel request 3Ch (from REQUEST_TABLE, not reached).
+; REQUEST_3C: request 4's function 11h (REQUEST_TABLE entry 3Ch, called by REQUEST_04).
 REQUEST_3C	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03DBE
 	call	PACKET_DATA	;@03DC2
@@ -6345,7 +6353,7 @@ REQUEST_3C	equ	$
 	call	STORE_REGS_TO_PACKET	;@03DDC
 	call	RESTORE_DTA	;@03DDF
 	ret	;@03DE2
-; REQUEST_3D: the driver's handler for kernel request 3Dh (from REQUEST_TABLE, not reached).
+; REQUEST_3D: request 4's function 12h (REQUEST_TABLE entry 3Dh, called by REQUEST_04).
 REQUEST_3D	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03DE3
 	call	PACKET_DATA	;@03DE7
@@ -6358,7 +6366,7 @@ REQUEST_3D	equ	$
 	call	STORE_REGS_TO_PACKET	;@03DF8
 	call	RESTORE_DTA	;@03DFB
 	ret	;@03DFE
-; REQUEST_3E: the driver's handler for kernel request 3Eh (from REQUEST_TABLE, not reached).
+; REQUEST_3E: request 4's function 13h (REQUEST_TABLE entry 3Eh, called by REQUEST_04).
 REQUEST_3E	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03DFF
 	call	PACKET_DATA	;@03E03
@@ -6371,7 +6379,7 @@ REQUEST_3E	equ	$
 	pop	dx	;@03E13
 	call	STORE_REGS_TO_PACKET	;@03E14
 	ret	;@03E17
-; REQUEST_3F: the driver's handler for kernel request 3Fh (from REQUEST_TABLE, not reached).
+; REQUEST_3F: request 4's function 14h (REQUEST_TABLE entry 3Fh, called by REQUEST_04).
 REQUEST_3F	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03E18
 	call	PACKET_DATA	;@03E1C
@@ -6389,7 +6397,7 @@ REQUEST_3F	equ	$
 	call	STORE_REGS_TO_PACKET	;@03E3A
 	call	RESTORE_DTA	;@03E3D
 	ret	;@03E40
-; REQUEST_40: the driver's handler for kernel request 40h (from REQUEST_TABLE, not reached).
+; REQUEST_40: request 4's function 15h (REQUEST_TABLE entry 40h, called by REQUEST_04).
 REQUEST_40	equ	$
 	push	di	;@03E41
 	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03E42
@@ -6410,7 +6418,7 @@ REQUEST_40	equ	$
 	mov	word ptr es:[di+PK_AX], ax	;@03E61
 	mov	word ptr es:[di+PK_SI], si	;@03E65
 	ret	;@03E69
-; REQUEST_41: the driver's handler for kernel request 41h (from REQUEST_TABLE, not reached).
+; REQUEST_41: request 4's function 16h (REQUEST_TABLE entry 41h, called by REQUEST_04).
 REQUEST_41	equ	$
 	call	LOAD_PACKET_REGS	;@03E6A
 	call	DOS_CALL_TRACKED	;@03E6D
@@ -6418,7 +6426,7 @@ REQUEST_41	equ	$
 	mov	ax, word ptr [bx]	;@03E73
 	mov	word ptr es:[di+PK_SI], ax	;@03E75
 	ret	;@03E79
-; REQUEST_42: the driver's handler for kernel request 42h (from REQUEST_TABLE, not reached).
+; REQUEST_42: request 4's function 17h (REQUEST_TABLE entry 42h, called by REQUEST_04).
 REQUEST_42	equ	$
 	push	es	;@03E7A
 	call	LOAD_PACKET_REGS	;@03E7B
@@ -6463,7 +6471,7 @@ RESTORE_DTA	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	bx	;@03EBF
 	pop	ax	;@03EC0
 	ret	;@03EC1
-; REQUEST_30: the driver's handler for kernel request 30h (from REQUEST_TABLE, not reached).
+; REQUEST_30: request 4's function 05h (REQUEST_TABLE entry 30h, called by REQUEST_04).
 REQUEST_30	equ	$
 R30_PACKET	equ	0	; the packet (DI, then ES), kept over the DOS call
 	push	ds	;@03EC2
@@ -6483,7 +6491,7 @@ R30_PACKET	equ	0	; the packet (DI, then ES), kept over the DOS call
 	pop	si	;@03EE3
 	pop	ds	;@03EE4
 	ret	;@03EE5
-; REQUEST_31: the driver's handler for kernel request 31h (from REQUEST_TABLE, not reached).
+; REQUEST_31: request 4's function 06h (REQUEST_TABLE entry 31h, called by REQUEST_04).
 REQUEST_31	equ	$
 	cmp	byte ptr ds:[0D0h], 0	;@03EE6
 	je	@@26	;@03EEB
@@ -6536,7 +6544,7 @@ COPY_DISK_TABLE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	si	;@03F3F
 	pop	ax	;@03F40
 	ret	;@03F41
-; REQUEST_33: the driver's handler for kernel request 33h (from REQUEST_TABLE, not reached).
+; REQUEST_33: request 4's function 08h (REQUEST_TABLE entry 33h, called by REQUEST_04).
 REQUEST_33	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03F42
 	call	PACKET_DATA	;@03F46
@@ -6554,7 +6562,7 @@ REQUEST_33	equ	$
 	pop	di	;@03F5F
 	call	STORE_REGS_TO_PACKET	;@03F60
 	ret	;@03F63
-; REQUEST_32: the driver's handler for kernel request 32h (from REQUEST_TABLE, not reached).
+; REQUEST_32: request 4's function 07h (REQUEST_TABLE entry 32h, called by REQUEST_04).
 REQUEST_32	equ	$
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03F64
 	call	PACKET_DATA	;@03F68
@@ -6564,7 +6572,7 @@ REQUEST_32	equ	$
 	xchg	di, si	;@03F73
 	call	STORE_REGS_TO_PACKET	;@03F75
 	ret	;@03F78
-; REQUEST_2F: the driver's handler for kernel request 2Fh (from REQUEST_TABLE, not reached).
+; REQUEST_2F: request 4's function 04h (REQUEST_TABLE entry 2Fh, called by REQUEST_04).
 REQUEST_2F	equ	$
 R2F_PACKET	equ	-2	; the packet's offset (DI), kept over the DOS call
 	push	bp	;@03F79
@@ -6585,11 +6593,11 @@ R2F_PACKET	equ	-2	; the packet's offset (DI), kept over the DOS call
 	mov	sp, bp	;@03FA2
 	pop	bp	;@03FA4
 	ret	;@03FA5
-; REQUEST_2D: the driver's handler for kernel request 2Dh (from REQUEST_TABLE, not reached).
+; REQUEST_2D: request 4's function 02h (REQUEST_TABLE entry 2Dh, called by REQUEST_04).
 REQUEST_2D:	call	LOAD_PACKET_REGS	;@03FA6
 	call	DOS_CALL_TRACKED	;@03FA9
 	ret	;@03FAC
-; REQUEST_43: the driver's handler for kernel request 43h (from REQUEST_TABLE, not reached).
+; REQUEST_43: request 4's function 18h (REQUEST_TABLE entry 43h, called by REQUEST_04).
 REQUEST_43	equ	$
 R43_REGS	equ	-4	; far pointer to the register block (INT_REGS) in the packet's buffer
 R43_PACKET	equ	-6	; the packet's offset (DI)
@@ -6968,8 +6976,8 @@ SEND_PACKET_WAIT:	pushf	;@04382
 	call	WAIT_FOR_BASE	;@04390
 	ret	;@04393
 
-; QUEUE_PACKET, UNQUEUE_PACKET: a packet's number put in the base's queue (16 entries at 256h),
-; or the next one taken from the answer queue (268h).
+; QUEUE_PACKET, UNQUEUE_PACKET: a packet's number put in the kernel's answer queue (16 entries at
+; 256h), or the next request taken from the request queue (268h).
 QUEUE_PACKET:	push	ax	;@04394
 	push	bx	;@04395
 	cli	;@04396
@@ -7007,8 +7015,8 @@ QUEUE_PACKET:	push	ax	;@04394
 @@2:	pop	bx	;@043F7
 	pop	ax	;@043F8
 	ret	;@043F9
-; UNQUEUE_PACKET: the taking half: AL = the next request's packet number (FFh none), with interrupts
-; off.
+; UNQUEUE_PACKET: the taking half: DI = the next request's packet (PACKET_ADDRESSES) with carry
+; clear, carry when the queue is empty (AX is kept), with interrupts off.
 UNQUEUE_PACKET:	push	ax	;@043FA
 	push	bx	;@043FB
 	mov	al, 0FFh	;@043FC

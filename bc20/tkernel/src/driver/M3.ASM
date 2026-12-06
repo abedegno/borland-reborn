@@ -17,7 +17,7 @@ TM_ARG_BYTES	equ	4
 COMM_DRIVER_SS	equ	0	; COMM_AREA: The driver's SS while the kernel runs (ENTER_PROTECTED, CALL_PROTECTED save it, MACHINE_INIT's return path reloads it).
 COMM_DRIVER_SP	equ	2	; COMM_AREA: The driver's SP, with COMM_DRIVER_SS.
 COMM_KERNEL_ENTRY	equ	8	; COMM_AREA: The kernel's entry offset (from DRIVER_DATA B4h), which ENTER_PROTECTED patches into PROTECTED_RETURN's far jump.
-COMM_DRIVER_PM_ENTRY	equ	0Bh	; COMM_AREA: The offset in selector 118h of the driver's protected-mode return path (47Dh, set by MACHINE_INIT), patched into the kernel's jump at BASE_SWITCH_JMP_OFS.
+COMM_DRIVER_PM_ENTRY	equ	0Bh	; COMM_AREA: The offset in selector 118h of the driver's protected-mode return path (47Dh, set by MACHINE_INIT), patched into the kernel's jump at DRIVER_SWITCH_JUMP+1 (SET_DRIVER_JUMP).
 COMM_GDT_SEG	equ	0Dh	; COMM_AREA: Segment of the driver's GDT segment (DRV_GDT), base of descriptors 8 and D0h (high word 0).
 COMM_SELF_SEG	equ	11h	; COMM_AREA: Segment of the communication area itself (COMM_SEG), base of descriptors 28h and 10h.
 COMM_PM_STACK_SEG	equ	15h	; COMM_AREA: Segment of PM_STACK_SEG, base of descriptor 68h, the stack MACHINE_INIT's return path runs on.
@@ -37,7 +37,7 @@ COMM_TSS386	equ	116h	; COMM_AREA: Nonzero for 386 task state segments (the LDT s
 COMM_VCPI_CR3	equ	16Bh	; COMM_AREA: The page directory's physical address, the CR3 the VCPI mode switch loads (VCPI_INIT).
 COMM_KERNEL_TSS	equ	183h	; COMM_AREA: TSS selector of the kernel's own task, set at start after ltr.
 COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes MAP_LINEAR map through the page tables; the driver's linear transfers clear it meanwhile (inferred).
-COMM_SAVED_TR	equ	235h	; COMM_AREA: The kernel's task register, saved by MACHINE_INIT's return path and loaded again by CALL_REAL_INTERRUPT.
+COMM_SAVED_TR	equ	235h	; COMM_AREA: The kernel's task register, saved by MACHINE_INIT's return path and loaded again by SWITCH_TO_DRIVER.
 COMM_SAVED_LDTR	equ	237h	; COMM_AREA: The kernel's LDT register, saved and loaded with COMM_SAVED_TR.
 GDT_ALIAS_DESC	equ	8h	; GDT: GDT entry 8, the GDT alias, whose first six bytes serve as the LGDT operand.
 GDT_SEL30_LIMIT	equ	30h	; GDT: Limit word of GDT entry 30h, set to FFFFh for a flat data segment before the VCPI switch.
@@ -714,7 +714,8 @@ A20_INIT:	push	ax	;@04CAF
 ; the same byte when the A20 line is off.
 A20_TEST_LOW	dw	20h, 0	;@04CFE
 A20_TEST_HIGH	dw	30h, 0FFFFh	;@04D02
-; A20_TEST: carry when the A20 line is off (A20_TEST_LOW and A20_TEST_HIGH read the same memory).
+; A20_TEST: carry when the A20 line is on (A20_TEST_LOW and A20_TEST_HIGH differ); clear when they
+; read the same memory (A20 off; also when only their fourth words differ, as jcxz sees CX 0).
 A20_TEST:	push	ds	;@04D06
 	push	es	;@04D07
 	push	cx	;@04D08
