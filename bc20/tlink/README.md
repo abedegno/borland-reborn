@@ -12,7 +12,7 @@ byte with Borland's own tools and a plain TLINK link.
 |---|---|
 | The original | `BIN/TLINK.EXE` of Borland C++ 2.0, 72,585 bytes, SHA-256 `81701462d0c3f59d774dd7b0f193eb9945ef9568dfec14b5abacf5a4d02c837c` |
 | Build | **byte-identical** to the original |
-| The core | [core/TLINK.ASM](src/core/TLINK.ASM) (0000h..BF90h of the image) and its data [core/TLDATA.ASM](src/core/TLDATA.ASM) assemble to the original bytes. All of the core is decoded as instructions and tables (the object-record and COMENT dispatch tables, the fixup methods, the .DEF lexer and keywords), every routine is named and has a comment, and the messages are named (`M_` numbers in TLINK.ASM, `MSG_` texts and `MESSAGE_TABLE` in TLDATA.ASM). The variables of TLINK's tables (the segment DS points at) are named by `equ` at the top of TLINK.ASM, 515 of them with a comment each; only the ten lines where the code points DS somewhere else (DGROUP, a stub's EXE header, a far string) still use numbers. Every line still carries its address (`;@05606`), and the fields of the records the core keeps in the heap are still numbers (`[si+0Ah]`). |
+| The core | [core/TLINK.ASM](src/core/TLINK.ASM) (0000h..BF90h of the image) and its data [core/TLDATA.ASM](src/core/TLDATA.ASM) assemble to the original bytes. All of the core is decoded as instructions and tables (the object-record and COMENT dispatch tables, the fixup methods, the .DEF lexer and keywords), every routine is named and has a comment, and the messages are named (`M_` numbers in TLINK.ASM, `MSG_` texts and `MESSAGE_TABLE` in TLDATA.ASM). The variables of TLINK's tables (the segment DS points at) are named by `equ` at the top of TLINK.ASM, 515 of them with a comment each; only the ten lines where the code points DS somewhere else (DGROUP, a stub's EXE header, a far string) still use numbers. The records the core keeps in the heap and in its buffers are STRUCs after the equates (38 of them: the segment's two parallel entries SEGDEF_ENTRY and SEGMENT_ENTRY, the output frame FRAME_ENTRY, SYMBOL_ENTRY, NAME_ENTRY, MODULE_ENTRY, the pool record POOL_REC, the communal, import, export and .DEF records, the NE entry table, and the Turbo Debugger records), and their fields are used by name (`es:[di+SD_LENGTH]`); the stack frames of the 45 routines that set up BP are named the same way (`[bp+CG_GROUP_NAME]`). Each field and slot has a comment with the routines it comes from, "(inferred)" where it is a guess. Numbers are left only where they are not record fields: 37 operands (text of a counted name, an OMF record in the input buffer, the FBOV header and the `_COMDEF_` name being built, a sort array) and 6 `[bp+N]` (variable arguments, BP pointing into a code table). Every line still carries its address (`;@05606`). |
 | The rest | written as source: the demangler, the heap, the library routines and the data, with comments |
 
 ## Building
@@ -84,6 +84,24 @@ In the order they are linked, which is their order in the image:
 - `_ctype` is not the BC 2.0 library's: only TAB and LF count as spaces, not VT, FF or CR.
 - The heap keeps a `YOM` signature in its data, the name of Borland's overlay and memory
   library (OVERLAY.LIB's OVRHP comes from `YOMHP.ASM`).
+- Some of Borland's code does less than its names promised. An unknown object record type is not
+  an error: BAD_RECORD and SKIP_TYPDEF are NOPs that fall into SKIP_RECORD, whose count
+  (SKIPPED_RECORD_COUNT) is cleared before each pass and never read.
+- SUM_DEBUG_COUNTS adds the modules' counts into the Turbo Debugger header at 4D8h, all but one:
+  the count of coverage records (MD_DEBUG_BLOCK_COUNT) goes to `es:[3E6h]`, which is
+  RECORD_DATA_SEGMENT, overwritten in pass 2 before anything reads it.
+- PUT_FAR_STRING reads OUTPUT_POINTER through the string's segment; it works because its only
+  caller passes a string in TLINK's tables.
+- The environment segment is kept at DGROUP:0 (DGROUP_ENV_SEGMENT), the first word of
+  HEAPHEAD.ASM's ACTIVE_HEAP: STARTUP writes it there and FIND_PROGRAM_PATH reads it.
+- A .DEF file's SEGMENTS line may give a number after the class; DEF_SEGMENT_FIRST stores it
+  (DSEG_NUMBER) and nothing reads it. An EXPDEF export (COMENT A0h) keeps the raw OMF flag byte,
+  which later code reads with the .DEF meanings (8 ordinal given, 1 resident), so an EXPDEF's
+  resident flag and ordinal seem to be lost (from reading the code, not tested).
+- Some routines were misnamed and are renamed: PROCESS_DEF_IMPORTS (it walks IMPORT_LIST, not the
+  exports), P1_COMDEF_NAMES and RESOLVE_COMMUNALS (they read and resolve communals; both can warn
+  "%s conflicts with module %s"), MARK_BITMAP_SEGMENTS (it marks segments, not externals), and
+  the variable DEBUG_SEGMENT_BASE (a segment's offset in its frame, not its length).
 - TLINK.EXE keeps no symbols. Names come from bcc20 and bc20/cpp where the code is shared, and
   are descriptive elsewhere.
 

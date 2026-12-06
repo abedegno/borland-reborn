@@ -14,7 +14,7 @@ images with Borland's tools and our own YO writer.
 | TLINKX.EXE | 31,568 bytes, SHA-256 `cbe244063f5ca3687b6e0235c7a79b8ed40a755ca995137b4af3dbc67a8c14f6`: **byte-identical** |
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
 | Source | `main` is C again, one file for both programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`). The rest is four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/), with a comment on each routine. The data the code reaches is named: the server's data segment (S2F4, S32C in BCCX) and the debugger's vector hooks (S686) as labelled fields, the kernel stubs' state (KERNEL_STATE, with the names of TKERNEL.EXE's driver, which has the same block) and the data of `_LOAD_PROGRAM`, MAIN.C's and C0's variables by their C names (`extrn`, through DGROUP), and the register packets, the task's state, breakpoints and other records as STRUCs or equates. Each line carries its image address (`;@nnnnn`). All the code is instructions, the routines the generator did not reach too (the debugger's code walker and breakpoint handling, the server functions 1100h..1106h, the request stubs nothing calls, the EMS and extended-memory routines); the only instructions left as `db` are two `mov dx, S686`, where TASM pads the forward segment reference with a NOP. The other bytes are data: messages, tables, padding. BCCX's modules are TLINKX's at other addresses, with the same module boundaries. |
-| TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer |
+| TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer; the core (src/ovy/tlinkx/TLINKX.ASM) uses TLINK.EXE's names for its variables, record fields (STRUCs) and stack frames, and names its segments |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
 
@@ -111,7 +111,18 @@ The sources are a first draft, thinner than the loaders':
   mode, close to [../tlink/](../tlink/)'s source but not the same bytes. The core's routines, the
   variables of its tables (equates, matched to TLINK.EXE's routine by routine: most sit 2 bytes
   higher) and its messages (`M_` numbers, and the texts in the TLDATA segment with
-  MESSAGE_TABLE) have TLINK.EXE's names. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
+  MESSAGE_TABLE) have TLINK.EXE's names. So do the fields of its records and its stack frames:
+  the STRUCs and frame equates of ../tlink's TLINK.ASM are copied in unchanged (the heap records
+  and frames are the same in this core; the addresses in their comments are TLINK.EXE's), and
+  the operands use them (`es:[di+SD_LENGTH]`, `[bp+CG_GROUP_NAME]`). Left as numbers: 37
+  operands that are not record fields, as in TLINK.ASM, and 9 reads of code tables the draft
+  left as bytes (`cs:[bx+8DFh]`), with 6 `[bp+N]`. The
+  segments are named for what they hold, with the image address in a comment: CORE_TEXT, the
+  `segment at` selectors of the C code (SEL_TEXT .. SEL_CODE2, whose far entry points carry
+  TLINK.EXE's names: UNMANGLE, POOL_INIT, DOS_ALLOC_FAR, ...), OVRGROUP_DATA, the selector table,
+  BUILTIN_NAME_TEXT and _TABLE, TLINK's tables (TABLES_IMAGE) and FBOV_HEADER.
+  In this core INIT_MEMORY takes its memory from the extender (DOS_ALLOC_FAR) and jumps to
+  UNUSED_FATAL_19, which nothing calls in TLINK.EXE, when there is none. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
   --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
