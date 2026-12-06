@@ -604,7 +604,7 @@ SEG1	segment para public 'CODE'
 WRITE_OUT_LINE_NEAR:	call	far ptr WRITE_OUT_LINE	;@00000
 	ret	;@00005
 
-; FAR_HEAP_INIT, FAR_ASSEMBLE, FAR_ADD_INCLUDE_PATH, FAR_ASSEMBLE_LINE: far entries for M1's start-up
+; FAR_HEAP_INIT, FAR_ASSEMBLE, FAR_ADD_INCLUDE_PATH, FAR_ASSEMBLE_LINE: far entries for SEG4's start-up
 ; code (each keeps the stack at [FATAL_EXIT_SP] for a fatal error's return).
 FAR_HEAP_INIT:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@00006
 	call	far ptr HEAP_INIT	;@0000A
@@ -1647,7 +1647,8 @@ IS_DEFINED_BODY:	push	ax	;@00803
 	pop	ax	;@0085F
 	ret	;@00860
 
-; HAS_DATA_LIST: zero flag when the symbol AX has no data list (+0Ah).
+; HAS_DATA_LIST: zero flag when the word +0Ah of the symbol AX is 0 (TASM's name): for a label,
+; SYM_SCOPE, so a global name with no local scope.
 HAS_DATA_LIST:	push	es	;@00861
 	push	bp	;@00862
 	call	far ptr HANDLE_ADDRESS	;@00863
@@ -2424,7 +2425,8 @@ CHECK_FIELD_NAME_KIND:	mov	bl, byte ptr es:[bp+SYM_KIND]	;@00F3F
 ; NEW_RECORD_FIELD: the label ES:BP kept per source place (kind 0Fh; despite the name, not a record
 ; field) defined here: a new instance block (INST_*: the place, segment, location, CS's assumed
 ; segment) for this place, linked in source order from MLABEL_FIRST and MLABEL_CURRENT; "Symbol
-; already defined elsewhere" for a second one at a place (inferred).
+; already defined elsewhere" for a second one at a place, "CS unreachable from current segment"
+; (5Dh) when CS_ASSUMED_SEGMENT fails (inferred).
 NEW_RECORD_FIELD:	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@00F56
 	jne	@@3	;@00F5B
 	or	byte ptr es:[bp+SYM_KIND], 0Fh	;@00F5D
@@ -6250,9 +6252,9 @@ LEX_HASH_LOOKUP:	mov	es, word ptr ds:[HASH_TABLE_SEG]	;@03058
 	pop	bx	;@03082
 	mov	cx, bx	;@03083
 	cmp	cl, byte ptr es:[bp+6]	;@03085
-	jne	REHASH_FOR_LOCAL_5	;@03089
+	jne	HASH_SKIP_SLOT	;@03089
 	cmp	dx, word ptr es:[bp+0Ah]	;@0308B
-	jne	REHASH_FOR_LOCAL_5	;@0308F
+	jne	HASH_SKIP_SLOT	;@0308F
 	les	di, dword ptr es:[bp]	;@03091
 	shr	cx, 1	;@03095
 	repe cmpsw	;@03097
@@ -6291,8 +6293,8 @@ TOKEN_SYMBOL_DONE:	mov	ax, word ptr es:[bp+SYM_TOKEN]	;@030D7
 	ret	;@030DF
 ; HASH_NEXT_ENTRY: the name compare failed: SI back to the name; next slot.
 HASH_NEXT_ENTRY:	mov	si, ax	;@030E0
-; REHASH_FOR_LOCAL_5: the lookup's step past a slot that does not match, on to HASH_NEXT_BUCKET.
-REHASH_FOR_LOCAL_5:	pop	bp	;@030E2
+; HASH_SKIP_SLOT: the lookup's step past a slot that does not match, on to HASH_NEXT_BUCKET.
+HASH_SKIP_SLOT:	pop	bp	;@030E2
 
 ; HASH_NEXT_ENTRY, HASH_NEXT_BUCKET, HASH_NEW_ENTRY, HASH_TOKEN_DONE: the hash lookup's next
 ; entry, a later bucket, a new symbol made (the name's block allocated), the token stored.
@@ -7090,7 +7092,8 @@ NOTE_DATA_DEBUG_LIST:	test	byte ptr ds:[PASS_FLAGS], 10h	;@037EE
 	jmp	short NOTE_LABEL_SEGMENT	;@03817
 ; NOTE_LABEL_DEFINED, NOTE_FRAME_ITEM_DEFINED: a label's (or a frame item's) definition: its
 ; listing location and cross-reference, and with debug information its symbol number and local
-; symbol record (NOTE_LABEL_SEGMENT, or NOTE_LABEL_SEGMENT_2 for a segment with no data list).
+; symbol record (NOTE_LABEL_SEGMENT, or NOTE_LABEL_GLOBAL for a label with no local scope:
+; HAS_DATA_LIST).
 NOTE_LABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], 10h	;@03819
 	jne	@@2	;@0381E
 @@1:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@03820
@@ -7110,7 +7113,7 @@ NOTE_LABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], 10h	;@03819
 	push	dx	;@03847
 	call	far ptr ADDRESS_HANDLE	;@03848
 	call	HAS_DATA_LIST	;@0384D
-	je	NOTE_LABEL_SEGMENT_2	;@03850
+	je	NOTE_LABEL_GLOBAL	;@03850
 ; NOTE_LABEL_SEGMENT: the label's local symbol record (its segment and group
 ; from the segment CX, its name) put in that segment's data stream (OBJ_DATA_FIXUP_6).
 NOTE_LABEL_SEGMENT:	push	es	;@03852
@@ -7130,9 +7133,9 @@ NOTE_LABEL_SEGMENT:	push	es	;@03852
 	call	far ptr OBJ_DATA_FIXUP_6	;@0386F
 	pop	si	;@03874
 	ret	;@03875
-; NOTE_LABEL_SEGMENT_2: as NOTE_LABEL_SEGMENT for a segment with no data list: the local
+; NOTE_LABEL_GLOBAL: as NOTE_LABEL_SEGMENT for a label with no local scope (SYM_SCOPE 0): the local
 ; symbol record written at once (NEW_OBJ_LOCALS).
-NOTE_LABEL_SEGMENT_2:	push	es	;@03876
+NOTE_LABEL_GLOBAL:	push	es	;@03876
 	push	bp	;@03877
 	mov	ax, cx	;@03878
 	call	far ptr HANDLE_ADDRESS	;@0387A
@@ -8105,7 +8108,9 @@ SET_CURRENT_PROC:	mov	word ptr ds:[CURRENT_PROC], ax	;@04146
 	jne	SET_LOCAL_SCOPE_PROC	;@04151
 	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], 10h	;@04153
 
-; SET_LOCAL_SCOPE_PROC: make AX the procedure that owns local symbols, then list it (inferred).
+; SET_LOCAL_SCOPE_PROC: make AX the procedure that owns local symbols ([LOCAL_SCOPE_PROC]); with
+; debug information (/zi) and [PASS_FLAGS] bits 0 and 1 clear, a kind-4 entry ([CURRENT_DATA_LIST],
+; the location counter) put in the segment's data stream (OBJ_DATA_FIXUP_4).
 SET_LOCAL_SCOPE_PROC:	mov	word ptr ds:[LOCAL_SCOPE_PROC], ax	;@04158
 	test	byte ptr ds:[PASS_FLAGS], 1	;@0415B
 	jne	@@1	;@04160
@@ -14002,7 +14007,7 @@ NEW_NUMBER_OPERAND:	push	ax	;@079F3
 EQUALS_VALUE:	call	EVAL_OPERAND	;@07A04
 	call	far ptr ADDRESS_HANDLE	;@07A07
 	push	ax	;@07A0C
-	call	CLEAR_OPERAND_VALUE	;@07A0D
+	call	CLEAR_OPERAND_OVERRIDE	;@07A0D
 	mov	ax, cx	;@07A10
 	call	far ptr HANDLE_ADDRESS	;@07A12
 	call	CHECK_EQUATE_NAME_2	;@07A17
@@ -14020,7 +14025,7 @@ EQUALS_VALUE_ES:	mov	word ptr ds:[LEFT_OPERAND], bp	;@07A2D
 	mov	word ptr ds:[LEFT_OPERAND+2], es	;@07A31
 	call	far ptr ADDRESS_HANDLE	;@07A35
 	push	ax	;@07A3A
-	call	CLEAR_OPERAND_VALUE	;@07A3B
+	call	CLEAR_OPERAND_OVERRIDE	;@07A3B
 	mov	ax, cx	;@07A3E
 	call	far ptr HANDLE_ADDRESS	;@07A40
 	call	CHECK_EQUATE_NAME	;@07A45
@@ -14032,9 +14037,10 @@ EQUALS_VALUE_ES:	mov	word ptr ds:[LEFT_OPERAND], bp	;@07A2D
 	call	LIST_EQUATE_IF	;@07A55
 	xor	al, al	;@07A58
 	ret	;@07A5A
-; CLEAR_OPERAND_VALUE: the operand ES:BP's type, override and +5 flags cleared, unless
+; CLEAR_OPERAND_OVERRIDE: before an equate is made of the operand ES:BP, its overrides cleared: the
+; segment override (OPND_ASSUME_*, OPND_STATE bits 4-6) and the PTR size and type; not with
 ; [MODE_FLAGS] bit 13 (2000h).
-CLEAR_OPERAND_VALUE:	test	word ptr ds:[MODE_FLAGS], 2000h	;@07A5B
+CLEAR_OPERAND_OVERRIDE:	test	word ptr ds:[MODE_FLAGS], 2000h	;@07A5B
 	je	@@1	;@07A61
 	ret	;@07A63
 @@1:	xor	ax, ax	;@07A64

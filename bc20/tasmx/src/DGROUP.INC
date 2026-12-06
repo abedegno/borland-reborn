@@ -230,14 +230,14 @@ LIST_SOURCE_NAME_PTR	equ	3908h	; Pointer to the source file name LIST_INIT puts 
 SYMTAB_SECTION_PTR	equ	390Ah	; Current entry in the table at 3E4h of symbol table sections (kind, heading, writer).
 DEPTH_FIELD_GAP	equ	3910h	; Blanks after the nesting depth field (field descriptor at 390Ch, offset 4).
 DEPTH_FIELD_WIDTH	equ	3912h	; Width of the nesting depth field set by %DEPTH (field descriptor at 390Ch, offset 6).
-LINUM_FIELD	equ	3916h	; Line number field descriptor, its first word the first text buffer segment.
+LINUM_FIELD	equ	3916h	; Line number field descriptor, its first word the first text buffer's handle.
 PCNT_FIELD_GAP	equ	3924h	; Blanks after the location counter field (field descriptor at 3920h, offset 4).
 PCNT_FIELD_WIDTH	equ	3926h	; Width of the location counter field set by %PCNT (field descriptor at 3920h, offset 6).
 LIST_CODE_FIELD	equ	392Ah	; Code bytes field descriptor (%BIN), also the type and value column of the symbol table.
 LIST_TEXT_FIELD	equ	3934h	; Source text field descriptor (%TEXT), also the name column of the symbol table.
-BANNER_FIELD_BUFFER	equ	3940h	; Text buffer segment of the first page heading line with banner, date and time (descriptor at 393Eh).
+BANNER_FIELD_BUFFER	equ	3940h	; Text buffer handle of the first page heading line with banner, date and time (descriptor at 393Eh).
 BANNER_FIELD_WIDTH	equ	3944h	; Width of the first page heading line field (descriptor at 393Eh).
-SOURCE_FIELD_BUFFER	equ	394Ah	; Text buffer segment of the page heading line with the source file name (descriptor at 3948h).
+SOURCE_FIELD_BUFFER	equ	394Ah	; Text buffer handle of the page heading line with the source file name (descriptor at 3948h).
 SOURCE_FIELD_WIDTH	equ	394Eh	; Width of the source file name heading field (descriptor at 3948h).
 TITLE_FIELD_WIDTH	equ	3958h	; Width of the TITLE heading field, the page width (descriptor at 3952h).
 SUBTITLE_FIELD_WIDTH	equ	3962h	; Width of the SUBTTL heading field, the page width (descriptor at 395Ch).
@@ -273,7 +273,7 @@ LIST_LINE_UNLISTED	equ	39B2h	; Nonzero when the current line is not listed; also
 LIST_LINE_CONTINUES	equ	39B3h	; Set when a field did not fit and a continuation line follows.
 TABLE_HEADING_PENDING	equ	39B4h	; Set when the next table section or message line still needs its heading.
 LIST_TAB_SIZE	equ	39B5h	; Tab width set by %TABSIZE, 8 by default.
-HASH_TABLE_SEG	equ	39B8h	; Segment of the symbol hash table.
+HASH_TABLE_SEG	equ	39B8h	; Selector of the symbol hash table, a DOS block of its own (DOS_ALLOC_SEGMENT).
 HASH_TABLE_PARAS	equ	39BAh	; Size in paragraphs of the symbol hash table.
 HASH_TABLE_SLOTS	equ	39BCh	; Number of slots in the symbol hash table set by /kh.
 HASH_SLOTS_LEFT	equ	39BEh	; Count of symbol hash table slots still free.
@@ -303,7 +303,7 @@ SPARE_FILE_HANDLES	equ	4E34h	; Count of file handles DOS_INIT could open, up to 
 COUNTRY_INFO	equ	4E36h	; DOS country information buffer whose first word is the date format.
 INCLUDE_PATH_HEAD	equ	4E56h	; First block of the list of include directories.
 INCLUDE_PATH_TAIL	equ	4E58h	; Last block of the list of include directories where new ones are added.
-READ_SOURCE_SEGMENT	equ	4ED2h	; Segment of the source context being read now.
+READ_SOURCE_SEGMENT	equ	4ED2h	; Handle of the source context being read now.
 NEXT_SOURCE	equ	4ED4h	; Source context pushed for an INCLUDE or queued text that becomes current when it starts.
 SOURCE_LIST_HEAD	equ	4ED6h	; First of all source records, linked through offset 0Ah.
 SOURCE_LIST_TAIL	equ	4ED8h	; Last source record where new ones are linked.
@@ -423,7 +423,7 @@ PASS_BLOCK_PARAS_LEFT	equ	52CCh	; Paragraphs left in the block holding multipass
 PASS_LINE_ROUTINE	equ	52CEh	; Routine PASS_RUN calls to assemble each line.
 PASS_STOP_ROUTINE	equ	52D0h	; Routine PASS_RUN calls after each line to test whether the pass stops.
 PASS_TAIL_LINK	equ	52D2h	; Far pointer to the link word where the next multi pass entry is chained, also the current entry in PASS_RUN_2.
-PASS_LAST_STATE_ENTRY	equ	52D6h	; Segment of the last pass list entry that holds a full copy of the assembly state.
+PASS_LAST_STATE_ENTRY	equ	52D6h	; Handle of the last pass list entry that holds a full copy of the assembly state.
 PASS_STATE_LINE	equ	52D8h	; Source line word taken from the last state entry, compared with the current line when replaying.
 PASS_EXPECTED_LOCATION	equ	52DAh	; Location counter the last pass reached after this line, checked by PASS_COMPARE_LOCATION.
 NUMBER_BUFFER	equ	53DEh	; Buffer of up to ten bytes holding a parsed number, quoted value or 80 bit real.
@@ -439,7 +439,7 @@ FIRST_REGISTER_SYMBOL	equ	55FEh	; First register keyword symbol, the base for re
 FIRST_TYPE_SYMBOL	equ	5600h	; First type keyword symbol such as BYTE or WORD, the base for the type size table.
 KEPT_OPERAND_NEXT	equ	5602h	; Next free paragraph of the pool for operands kept in symbol values.
 KEPT_OPERAND_LEFT	equ	5604h	; Paragraphs left in the kept operand pool.
-OPERAND_BLOCK_LIST	equ	5606h	; Segment of the newest operand pool block, the head of the block chain.
+OPERAND_BLOCK_LIST	equ	5606h	; Handle of the newest operand pool block, the head of the block chain.
 OPERAND_POOL_NEXT	equ	5608h	; Next free paragraph in the current operand pool block.
 OPERAND_POOL_LEFT	equ	560Ah	; Paragraphs left in the current operand pool block.
 LABEL_LOCATION_BP	equ	560Ch	; The BP LABEL_LOCATION returns (a kind 7 to 9 label's word at +16h), held while BP points at the term again, then put at the term's +20h.

@@ -7961,30 +7961,30 @@ EXTRN_PARSE_ITEM	label	near
 	call	NAME_TYPE_LANG	;@0E073
 	jne	DIR_EXTRN_RET	;@0E076
 ; EXTRN_ITEM: an EXTRN item after NAME_TYPE_LANG (GLOBAL_ITEM's later passes too): the name
-; made external by its type: a label type (code bit 20h) at DIR_EXTRN_4, any other at EXTRN_DEFINE.
+; made external by its type: a label type (code bit 20h) at EXTRN_LABEL_ITEM, any other at EXTRN_DEFINE.
 EXTRN_ITEM:	cmp	word ptr ds:[ITEM_TYPE_SYMBOL], 0	;@0E078
-	jne	DIR_EXTRN_3	;@0E07D
+	jne	EXTRN_ITEM_DONE	;@0E07D
 	mov	ax, word ptr ds:[ITEM_NAME_SYMBOL]	;@0E07F
 	call	far ptr HANDLE_ADDRESS	;@0E082
 	mov	bl, byte ptr ds:[ITEM_TYPE_CODE]	;@0E087
 	mov	di, word ptr ds:[ITEM_TYPE_STRUC]	;@0E08B
 	test	bl, 20h	;@0E08F
-	jne	DIR_EXTRN_4	;@0E092
+	jne	EXTRN_LABEL_ITEM	;@0E092
 ; EXTRN_DEFINE: the symbol ES:BP made an external of a data type (CHECK_EXTERN_NAME, then
 ; DEFINE_EXTERN_SYMBOL); COMM's items come here too. AL = 0.
 EXTRN_DEFINE:	call	CHECK_EXTERN_NAME	;@0E094
-	jne	DIR_EXTRN_3	;@0E097
+	jne	EXTRN_ITEM_DONE	;@0E097
 	call	XREF_DEF_IF_LISTING	;@0E099
 	call	DEFINE_EXTERN_SYMBOL	;@0E09C
-; DIR_EXTRN_3: an EXTRN item's success return (AL = 0), also when the item is skipped.
-DIR_EXTRN_3:	xor	al, al	;@0E09F
+; EXTRN_ITEM_DONE: an EXTRN item's success return (AL = 0), also when the item is skipped.
+EXTRN_ITEM_DONE:	xor	al, al	;@0E09F
 	ret	;@0E0A1
-; DIR_EXTRN_4: the symbol ES:BP made an external label of the type BL (DEFINE_EXTRN_LABEL), its
+; EXTRN_LABEL_ITEM: the symbol ES:BP made an external label of the type BL (DEFINE_EXTRN_LABEL), its
 ; type and size from the item's type and count (SET_SYMBOL_TYPE). AL = 0.
-DIR_EXTRN_4:	mov	ax, di	;@0E0A2
+EXTRN_LABEL_ITEM:	mov	ax, di	;@0E0A2
 	or	bl, 10h	;@0E0A4
 	call	CHECK_LABEL_NAME	;@0E0A7
-	jne	DIR_EXTRN_3	;@0E0AA
+	jne	EXTRN_ITEM_DONE	;@0E0AA
 	call	XREF_DEF_IF_LISTING	;@0E0AC
 	call	DEFINE_EXTRN_LABEL	;@0E0AF
 	mov	bl, byte ptr ds:[ITEM_TYPE_CODE]	;@0E0B2
@@ -8707,7 +8707,8 @@ PROC_USES_LIST:	add	si, 2	;@0E798
 ; USES_LIST_TO_ARG_LIST: PROC's arguments through ARG_LIST (no comma to step past).
 USES_LIST_TO_ARG_LIST:	jmp	ARG_LIST	;@0E79B
 
-; PROC_USES_LIST, PROC_FRAME_CHECK: PROC's USES list, and its frame noted when it has arguments.
+; PROC_FRAME_CHECK: the end of PROC's line: the frame noted as needed (NOTE_FRAME_NEEDED) when the
+; procedure has a language ([PROC_LANGUAGE_FLAGS] low 3 bits), then END_OF_STATEMENT.
 PROC_FRAME_CHECK:	test	byte ptr ds:[PROC_LANGUAGE_FLAGS], 7	;@0E79E
 	je	USES_LIST_DONE	;@0E7A3
 	call	NOTE_FRAME_NEEDED	;@0E7A5
@@ -10249,8 +10250,9 @@ ASSEMBLE_DONE:	call	UNHOOK_DIVIDE	;@0F635
 	call	far ptr FREE_HASH_TABLE	;@0F638
 	call	far ptr CLOSE_ALL_SOURCES	;@0F63D
 	ret	;@0F642
-; RETURN_CARRY_FAR: a far return with carry set: the "memory freed, try again" call of
-; DOS_ALLOC_SEGMENT and the translator buffer's loop, which here never frees any (inferred).
+; RETURN_CARRY_FAR: a far return with carry set. DOS_ALLOC_SEGMENT and OBJ_FILE_INIT call it where
+; TASM calls RECLAIM_MEMORY (in OBJ_FILE_INIT and ALLOC_EXACT), so their retry after a failed
+; allocation is never taken.
 RETURN_CARRY_FAR:	stc	;@0F643
 	retf	;@0F644
 
@@ -10976,17 +10978,17 @@ RESTART_STATEMENT:	test	word ptr ds:[MODE_FLAGS], 1000h	;@0FDF8
 ; EMIT_PENDING_PROLOG: before the first instruction of a procedure that needs one ([PROC_LANGUAGE_FLAGS] bit
 ; 7), emit its entry code (EMIT_PROLOG); zero flag when assembly goes on.
 EMIT_PENDING_PROLOG:	call	DIRECTIVE_START	;@0FE07
-	jne	EMIT_PROLOG_IF_PENDING_1	;@0FE0A
+	jne	EMIT_PROLOG_RET	;@0FE0A
 ; EMIT_PROLOG_IF_PENDING: EMIT_PENDING_PROLOG past its DIRECTIVE_START test: a procedure's entry
 ; code still due ([PROC_LANGUAGE_FLAGS] bit 7) emitted now, outside a structure; zero flag clear
 ; when it was.
 EMIT_PROLOG_IF_PENDING:	test	byte ptr ds:[PROC_LANGUAGE_FLAGS], 80h	;@0FE0C
-	jne	EMIT_PROLOG_IF_PENDING_2	;@0FE11
-; EMIT_PROLOG_IF_PENDING_1: a return: no entry code due (or DIRECTIVE_START's flags kept).
-EMIT_PROLOG_IF_PENDING_1:	ret	;@0FE13
-; EMIT_PROLOG_IF_PENDING_2: the entry code due: inside a structure only the zero flag set; else
+	jne	EMIT_PROLOG_DUE	;@0FE11
+; EMIT_PROLOG_RET: a return: no entry code due (or DIRECTIVE_START's flags kept).
+EMIT_PROLOG_RET:	ret	;@0FE13
+; EMIT_PROLOG_DUE: the entry code due: inside a structure only the zero flag set; else
 ; the bit cleared, the line tokenized and EMIT_PROLOG run, zero flag clear.
-EMIT_PROLOG_IF_PENDING_2:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0	;@0FE14
+EMIT_PROLOG_DUE:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0	;@0FE14
 	jne	@@1	;@0FE19
 	and	byte ptr ds:[PROC_LANGUAGE_FLAGS], 7Fh	;@0FE1B
 	push	bx	;@0FE20
@@ -11231,7 +11233,8 @@ FREE_HEAP_SEGMENTS:	mov	si, HEAP_SEGMENTS+2	;@0FFF8
 	mov	si, SMALL_HEAP_SEGMENTS	;@10003
 	mov	cx, word ptr ds:[SMALL_HEAP_SEGMENT_COUNT]	;@10006
 	call	@@1	;@1000A
-; FAR_RESET_OPERANDS_RETF: return (far): a jump island placed after FAR_RESET_OPERANDS.
+; FAR_RESET_OPERANDS_RETF: FREE_HEAP_SEGMENTS's far return. Nothing refers to the name here: TASM's
+; main calls a lone RETF of this name where TASMX's calls FREE_HEAP_SEGMENTS.
 FAR_RESET_OPERANDS_RETF	label	near
 	retf	;@1000D
 @@1:	lodsw	;@1000E
@@ -11328,8 +11331,9 @@ LARGEST_FREE_BLOCK:	cmp	word ptr ds:[HEAP_SEGMENT_COUNT], 10h	;@10085
 @@4:	mov	ax, 1000h	;@100AC
 	retf	;@100AF
 ; ALLOC_BLOCK: AX = the handle of a new heap block of CX paragraphs (AX at least), CX = its size:
-; cut from the top of the first free block of AX or more; when none, a new 0FFFh-paragraph block (16
-; at most), then RECLAIM_MEMORY, then the fatal error 1.
+; cut from the top of the first free block of AX or more; when none, a new 0FFFh-paragraph block
+; (HEAP_SEGMENTS entries 1 to 15: 15 at most, HEAP_INIT's included), then RECLAIM_MEMORY, then the
+; fatal error 1.
 ALLOC_BLOCK:	push	bx	;@100B0
 	push	dx	;@100B1
 	push	si	;@100B2
@@ -14161,7 +14165,8 @@ SET_HASH_SIZE:	cmp	ax, 3E8h	;@11872
 	retf	;@118C1
 
 ; RECLAIM_XREF_POOL, RECLAIM_SOURCE_BLOCK, RECLAIM_SOURCE_BUFFER: RECLAIM_MEMORY's steps: a block
-; given back (carry when there is none).
+; given back (carry when there is none). RECLAIM_XREF_POOL (TASM's name) does not touch the
+; cross-reference pool: it frees the unused part of the symbol data pool, or else of the symbol pool.
 RECLAIM_XREF_POOL:	mov	dx, word ptr ds:[SYMBOL_DATA_POOL_LEFT]	;@118C2
 	and	dx, dx	;@118C6
 	je	@@1	;@118C8
@@ -14185,7 +14190,10 @@ RECLAIM_XREF_POOL:	mov	dx, word ptr ds:[SYMBOL_DATA_POOL_LEFT]	;@118C2
 @@2:	stc	;@118F2
 	retf	;@118F3
 
-; DOS_INIT: DOS 2 or later; note the version and the country's date format.
+; DOS_INIT: carry for DOS before 2.0; else the file handles DOS can still open counted (NUL opened
+; up to 16 times, then closed) into [SPARE_FILE_HANDLES], and the country information (date format
+; first) read into COUNTRY_INFO; from DOS 2.11 up (DOS 3 and later too) its date and time
+; separators are then replaced by "/" and ":".
 DOS_INIT:	push	ds	;@118F4
 	pop	es	;@118F5
 	mov	ah, 30h	;@118F6
@@ -14233,7 +14241,8 @@ DOS_INIT:	push	ds	;@118F4
 DOS_EXIT:	mov	ah, 4Ch	;@1194A
 	int	21h	;@1194C
 
-; GET_DATE_FORMAT: AX = the country's date format ([SPARE_FILE_HANDLES]).
+; GET_DATE_FORMAT: AX = [SPARE_FILE_HANDLES], the file handles DOS_INIT could open (TASM's name; not
+; a date format): SOURCE_INIT's limit on open source files.
 GET_DATE_FORMAT:	mov	ax, word ptr ds:[SPARE_FILE_HANDLES]	;@1194E
 	retf	;@11951
 
@@ -14319,8 +14328,8 @@ DOS_DELETE:	mov	ah, 41h	;@119D0
 	cld	;@119D4
 	retf	;@119D5
 
-; FIND_FIRST, FIND_NEXT: DOS's file search (the DTA at DI), the found name copied over the DTA's
-; start.
+; FIND_FIRST, FIND_NEXT: DOS's file search (the DTA at DI), the found name copied down to the DTA's
+; +17h (FIND_COMMON).
 FIND_FIRST:	push	di	;@119D6
 	push	dx	;@119D7
 	push	ds	;@119D8
@@ -18180,7 +18189,7 @@ OBJ_WRITE_LINE_DELTAS	label	near
 @@10:	ret	;@13A6E
 
 ; WRITE_DEBUG_STREAMS: the debug entries the ?DEBUG directives recorded (object items of kind 5),
-; each written by its handler in the table at DGROUP:1A70h.
+; each written by its handler in the table DEBUG_STREAM_HANDLERS.
 WRITE_DEBUG_STREAMS:	call	CLEAR_PENDING_RECORD	;@13A6F
 	mov	byte ptr ds:[LINES_RECORD_OPEN], 0	;@13A72
 	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13A77
@@ -19314,8 +19323,9 @@ FOR_EACH_OF_KIND:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@1446B
 @@3:	ret	;@1448C
 	db	0	; a zero byte to a word boundary: the end of an original module (inferred)	;@1448D
 
-; OBJ_FILE_INIT: the record buffer's state cleared and its block allocated (as much as 400h
-; paragraphs, memory reclaimed first if need be).
+; OBJ_FILE_INIT: the record buffer's state cleared, its block taken from DOS (DOS_LARGEST_BLOCK,
+; DOS_ALLOC_SEGMENT: 400h paragraphs, or what DOS has but at least 41h; the RETURN_CARRY_FAR retry
+; never runs), and the object file created (DOS_CREATE).
 OBJ_FILE_INIT:	xor	ax, ax	;@1448E
 	mov	cx, 1Fh	;@14490
 	push	ss	;@14493
