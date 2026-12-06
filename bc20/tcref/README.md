@@ -50,12 +50,12 @@ Things the code shows:
 - `dosinit` counts the free file handles by opening NUL up to 16 times, keeping the handles
   for a moment in the country-information buffer. It then sets the date and time separators
   to `/` and `:` on DOS 2.11 and later, which looks reversed: DOS 3 gives real separators,
-  and DOS 2.0 leaves those bytes unset.
+  and DOS 2.0 to 2.10 leave those bytes unset.
 - The `/r` module reports set the `/c` bit, so from then on names keep their case.
 - Dead code: a wildcard expander, a severity message routine, a tab-expanding line copier,
   right-aligned columns, hex numbers, numbered page sections, `HEAP_FREE_TAIL`,
   `HEAP_LARGEST_FREE`, `TABLE_TRIM`, and DOS calls (`dosfiles`, `dosftime`, `dosrename`,
-  `doscurdir`, `dosfindfirst`, `dosfindnext`): a shared library, linked whole.
+  `doscurdir`, `dosfindfirst`, `dosfindnext`), probably from a shared library (inferred).
 
 ## How Borland built it
 
