@@ -23,7 +23,7 @@
 ; them from MAIN.C's our_task_regs and back), and as a request made of the task through
 ; KERNEL_REQUEST: eight register slots of four bytes, then the segment registers. The function
 ; number is in BX (the slot MAIN.C prints as "unhandled server function"); a request's number
-; also goes in BX (REQUEST_READ, REQUEST_WRITE, REQUEST_REGISTERS).
+; also goes in BX (REQUEST_RANGE, REQUEST_3, REQUEST_REGISTERS).
 REQ_PACKET	struc
 RP_AX	dw	0, 0
 RP_BX	dw	0, 0
@@ -82,7 +82,7 @@ IVT_INT1	equ	1*4
 IVT_INT1B	equ	1Bh*4
 BIOS_BREAK_FLAG	equ	471h	; 0:471h, the BIOS's Ctrl-Break flag (bit 7)
 ; DEBUG_RUN's arguments, which REMOVE_BREAKPOINTS reads through DEBUG_RUN's BP
-RUN_MODE	equ	6	; how to run (2: step)
+RUN_MODE	equ	6	; how to run: 0 into calls, 1 over calls, 2 run (no walk, only the caller's breakpoints; also forced when CS:IP has no code range)
 RUN_BP_ARG	equ	8	; the caller's breakpoint list (far), and
 RUN_BP_N	equ	0Ch	; how many
 ; OPCODE_TABLE's entries (INSTR_LENGTH)
@@ -98,7 +98,7 @@ IK_JUMP	equ	2
 IK_BRANCH	equ	3	; a conditional jump, LOOP, JCXZ
 IK_CALL	equ	4
 IK_INT	equ	5	; INT, DIV, IDIV
-IK_DS	equ	6	; a memory operand through DS (or SS, CS)
+IK_DS	equ	6	; a memory operand through DS: no CS: or ES: prefix, not BP-based, not a plain [address] ModR/M operand (MOV AL/AX with a direct address counts); SS: and DS: prefixes are not told apart
 IK_ES	equ	7	; a memory operand through ES
 IK_STRING	equ	8	; a string instruction that reads DS:SI and ES:DI
 IK_INDIRECT	equ	80h	; with IK_JUMP or IK_CALL: through a register or memory
@@ -127,7 +127,7 @@ SRV_PSP	dw	0	; C0's _psp
 SRV_ENVSEG	dw	0	; and _envseg
 SRV_PACKET	REQ_PACKET	<>	; the request being served: the task's registers (REQ_PACKET)
 SAVED_STACK	db	3C0h dup (0)	; KERNEL_REQUEST: the server routine's stack, kept while the task works
-KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_READ, REQUEST_WRITE, REQUEST_REGISTERS make (at frame offset 400h in both programs: SAVED_STACK sizes it)
+KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_RANGE, REQUEST_3, REQUEST_REGISTERS make (at frame offset 400h in both programs: SAVED_STACK sizes it)
 	db	0Eh dup (0)
 SAVED_SP	dw	0	; KERNEL_REQUEST: the server routine's SP,
 SAVED_BP	dw	0	; BP,
@@ -138,7 +138,7 @@ BREAKPOINTS	db	100h dup (0)	; the debugger's own breakpoints, BRK_SIZE bytes eac
 DBG_REGS	DBG_REGISTERS	<>	; the debugged program's registers (DBG_REGISTERS)
 DBG_REGS_PTR	dd	DBG_REGS	; their address
 RANGE_STEP	dw	0	; set while stepping by the task's code ranges (DEBUG_RUN: 1 less NO_RANGES)
-REGS_COPY	DBG_REGISTERS	<>	; a second register block: function 1100h gives the task its address (SI:DI); not used here
+REGS_COPY	DBG_REGISTERS	<>	; a second register block: function 1100h gives the task its address (DI:SI); not used here
 DEBUGGEE_PSP	dw	0	; the debugged program's PSP,
 OWN_PSP	dw	0	; and the loader's, made current in turn
 SAVED_VECTORS	db	400h dup (0)	; the other side's interrupt vectors (SAVE_VECTOR_TABLE swaps them)
@@ -147,12 +147,12 @@ TEMP_BP_ADDR	dd	0	; its address,
 TEMP_BP_ON	dw	0	; and set while one may be placed
 RUN_BP_COUNT	dw	0	; DEBUG_RUN's caller's breakpoints: how many,
 RUN_BP_LIST	dd	0	; and where
-CUR_SEG	dw	0	; a segment as CALL_USER_HOOK maps it, of the code being looked at
+CUR_SEG	dw	0	; the segment of the code being looked at (a breakpoint's segment, an overlay stub's, or CS through CALL_USER_HOOK in STEP_INSTRUCTION); REQUEST_RANGE maps it
 DATA_SEG	dw	S32C	; this segment
 BIOS_DEPTH	dw	0	; INT 10h, 13h and 21h calls under way (the S6BE hooks count them)
 TRAP_MODE	dw	0	; which trap stops the program: 1 INT 1 (a step), 3 INT 3, 0 neither
 IN_EXEC	db	0	; set during an INT 21h EXEC (AH=4Bh)
-STOP_FLAGS	db	0	; 1 Ctrl-Break seen, 2 a key while stepping, 80h stopped; 82h set together
+STOP_FLAGS	db	0	; 1 Ctrl-Break seen (INT1B_HOOK), 2 INT9_HOOK saw one (BREAK_KEY), 80h a Ctrl-Break after one was dealt with: no more breakpoints, stop at once; 82h set together (BREAK_STOP, SAVE_TO_PACKET)
 RUN_RESULT	dd	0	; what DEBUG_RUN returns in DX:AX
 STEP_RANGE	dd	0	; the code range being stepped through: start,
 STEP_RANGE_LEN	dw	0	; length,
@@ -160,13 +160,13 @@ STEP_RANGE_END	dw	0	; end
 	db	6 dup (0)
 SKIP_BP_ON	dw	0	; set while a breakpoint of the caller's list at CS:IP is left out for a step,
 SKIP_BP_BYTE	dd	0	; and its BRK_BYTE field, where REARM_SKIPPED_BP puts the byte back
-ASKED_RANGE	dd	0	; the range request 1 (REQUEST_READ) answers: start,
+ASKED_RANGE	dd	0	; the range request 1 (REQUEST_RANGE) answers: start,
 ASKED_RANGE_LEN	dw	0	; length
 DBG_BP	dw	0	; DEBUG_RUN's BP, SP and SS, to come back to
 DBG_SP	dw	0
 DBG_SS	dw	0
-STOP_SEG	dw	0	; the stopped CS as CALL_USER_HOOK maps it (FFFFh: not yet)
-PARENT_STACK	dd	0	; the parent PSP's saved SS:SP, put in the program's PSP
+STOP_SEG	dw	0	; the segment of the code range being stepped (request 1's, SET_STEP_RANGE; after Ctrl-Break CS through CALL_USER_HOOK); FFFFh: none yet
+PARENT_STACK	dd	0	; the SS:SP saved in the program's parent PSP, put in the loader's own PSP before each run
 	db	4 dup (0)
 STEP_FROM	dd	0	; the CS:IP a step started at (IP FFFFh: none)
 RESULT_CX	dw	0	; what DEBUG_RUN returns in CX
@@ -201,7 +201,7 @@ INSTR_LEN	dw	0	; its length,
 INSTR_TARGET	dd	0	; and where it jumps
 TARGET_RANGE	dd	0	; the code range a jump's target is in (request 1)
 RET_BP_SET	dw	0	; set once a BK_INT breakpoint is placed in a stretch of code
-LEFT_RANGE	dw	0	; set once a BK_CALL or BK_INT breakpoint has been reached
+LEFT_RANGE	dw	0	; set once HIT_CALL_OR_INT has run (a BK_CALL or BK_INT hit, a data access below 50h or to A000h..BFFFh, an indirect call with no code range); cleared by INIT_WALK
 WALK_HANDLERS	dw	offset WALK_RETURN, offset WALK_JUMP, offset WALK_BRANCH, offset WALK_CALL	; by IK_ kind, from 1
 	dw	offset WALK_INT, offset WALK_DS, offset WALK_ES, offset WALK_STRING
 ; MAP_BITS: for each bit of a code map word, its mask and the bits from it to the end of the word
@@ -428,7 +428,7 @@ DEBUG_RUN:	push	bp	;@05B6D
 	push	ds	;@05BB1
 	mov	ax, offset ASKED_RANGE_LEN	;@05BB2
 	push	ax	;@05BB5
-	call	REQUEST_READ	;@05BB6
+	call	REQUEST_RANGE	;@05BB6
 @@2:	mov	word ptr ds:RUN_RESULT, ax	;@05BB9
 	mov	word ptr ds:RUN_RESULT+2, dx	;@05BBC
 	or	ax, dx	;@05BC0
@@ -542,7 +542,7 @@ RUN_FAILED	label	near
 	push	ds	;@05CFF
 	mov	ax, offset ASKED_RANGE_LEN	;@05D00
 	push	ax	;@05D03
-	call	REQUEST_READ	;@05D04
+	call	REQUEST_RANGE	;@05D04
 	pop	cx	;@05D07
 	mov	bx, ax	;@05D08
 	or	bx, dx	;@05D0A
@@ -579,14 +579,14 @@ RUN_FAILED	label	near
 	push	ds	;@05D5E
 	mov	ax, offset ASKED_RANGE_LEN	;@05D5F
 	push	ax	;@05D62
-	call	REQUEST_READ	;@05D63
+	call	REQUEST_RANGE	;@05D63
 	mov	word ptr ds:RUN_RESULT, ax	;@05D66
 	mov	word ptr ds:RUN_RESULT+2, dx	;@05D69
 	cmp	word ptr ds:RESULT_CX, 0	;@05D6D
 	je	@@21	;@05D72
 	mov	dx, word ptr ds:CUR_SEG	;@05D74
 	mov	ax, word ptr ds:DBG_REGS.DR_IP	;@05D78
-	call	REQUEST_4	;@05D7B
+	call	REQUEST_BP_STOP	;@05D7B
 	cld	;@05D7E
 	and	ax, ax	;@05D7F
 	jne	@@21	;@05D81
@@ -798,7 +798,7 @@ WALK_BRANCH	label	near
 	push	ds	;@05FA2
 	mov	ax, offset ASKED_RANGE_LEN	;@05FA3
 	push	ax	;@05FA6
-	call	REQUEST_READ	;@05FA7
+	call	REQUEST_RANGE	;@05FA7
 	or	ax, dx	;@05FAA
 	jne	@@15	;@05FAC
 	jmp	@@9	;@05FAE
@@ -830,7 +830,7 @@ WALK_INT	label	near
 	call	ADD_BP_HERE	;@05FFA
 @@18:	jmp	@@5	;@05FFD
 
-; a call: when stepping (RUN_MODE not 0) BK_CALL; an indirect one BK_INDIRECT_CALL; else
+; a call: when stepping over calls (RUN_MODE 1) BK_CALL; an indirect one BK_INDIRECT_CALL; else
 ; BK_TARGET at the start of its target's code range (through an overlay stub), or BK_CALL
 WALK_CALL	label	near
 	cmp	word ptr [bp+RUN_MODE], 0	;@06000
@@ -861,7 +861,7 @@ WALK_CALL	label	near
 	push	ds	;@0604D
 	mov	ax, offset ASKED_RANGE_LEN	;@0604E
 	push	ax	;@06051
-	call	REQUEST_READ	;@06052
+	call	REQUEST_RANGE	;@06052
 	or	ax, dx	;@06055
 	je	@@24	;@06057
 	mov	al, BK_TARGET	;@06059
@@ -1100,8 +1100,9 @@ CHECK_BP_HIT:	mov	cx, word ptr ds:BP_COUNT	;@0620A
 	mov	byte ptr [si], al	;@06272
 @@5:	pop	ds	;@06274
 
-; RUN_BP_HANDLER: the handler of breakpoint kind BX (BP_HANDLERS). Each answers AL=0 to run
-; on, or DX:AX, the code range to stop in (0: stop here).
+; RUN_BP_HANDLER: the handler of breakpoint kind BX (BP_HANDLERS). Each answers ZF set to run on
+; (AL=0, or DX:AX=0 after REQUEST_2), or ZF clear with DX:AX request 1's nonzero answer for CS:IP
+; (its code range in ASKED_RANGE): stopped if CS:IP is the range's start, else walked again.
 RUN_BP_HANDLER:	shl	bx, 1	;@06275
 	jmp	word ptr ds:BP_HANDLERS[bx]	;@06277
 
@@ -1187,7 +1188,7 @@ HIT_TARGET	label	near
 	push	ds	;@06335
 	mov	ax, offset ASKED_RANGE_LEN	;@06336
 	push	ax	;@06339
-	call	REQUEST_READ	;@0633A
+	call	REQUEST_RANGE	;@0633A
 	cmp	word ptr ds:HIT_KIND, BK_INDIRECT_CALL	;@0633D
 	jne	@@6	;@06342
 	mov	bx, ax	;@06344
@@ -1315,8 +1316,8 @@ SET_STEP_RANGE:	les	ax, dword ptr ds:ASKED_RANGE	;@06432
 LIST_BP_ADDR	dd	0	; PLANT_LIST_BPS: the breakpoint being planted	;@06451
 
 ; PLANT_LIST_BPS: the caller's breakpoints (DEBUG_RUN's list) planted, BRK_FLAGS 1 for each
-; one placed; when stepping, one at CS:IP is left out, to be put back after the first step
-; (SKIP_BP_ON, SKIP_BP_BYTE).
+; one placed; one at CS:IP is left out: in the caller's RUN_MODE 2 it is put back after the
+; first step (SKIP_BP_ON, SKIP_BP_BYTE), otherwise it is not placed at all (BRK_FLAGS 0).
 PLANT_LIST_BPS:	mov	word ptr ds:SKIP_BP_ON, 0	;@06455
 	mov	cx, word ptr [bp+RUN_BP_N]	;@0645B
 	mov	word ptr ds:RUN_BP_COUNT, cx	;@0645E
@@ -1634,8 +1635,10 @@ STEP_ONE:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@066B1
 	mov	byte ptr es:[di], al	;@066F6
 	ret	;@066F9
 
-; STEP_INSTRUCTION: the instruction at the stop point looked at (INT 3, IRET, PUSHF, POPF,
-; INT) before a single step.
+; STEP_INSTRUCTION: one instruction stepped: INT 3 skipped; PUSHF, POPF, IRET and INT nn done here;
+; any other traced (TF, TRAP_MODE 1). After a traced instruction, IRET or INT nn: in an overlay
+; stub its JMP FAR is followed (CUR_SEG the stub) or its INT 3Fh run, else CUR_SEG = CS through
+; CALL_USER_HOOK.
 STEP_INSTRUCTION:	les	di, dword ptr ds:DBG_REGS.DR_IP	;@066FA
 	mov	al, byte ptr es:[di]	;@066FE
 	cmp	al, 0CCh	;@06701
@@ -1808,7 +1811,8 @@ SAVE_VECTOR_TABLE:	mov	dx, ds	;@0688A
 	mov	sp, bx	;@068C5
 	ret	;@068C7
 
-; SAVE_DEBUG_VECTORS, CHECK_DEBUG_VECTORS: the five debugger vectors saved, and checked.
+; SAVE_DEBUG_VECTORS, CHECK_DEBUG_VECTORS: the five vectors of VECTOR_HOOKS saved and pointed at
+; their S6BE handlers, and put back, except one the program has since pointed at or above its PSP.
 SAVE_DEBUG_VECTORS:	push	ds	;@068C8
 	mov	ax, S6BE	;@068C9
 	mov	ds, ax	;@068CC
@@ -1861,7 +1865,9 @@ CHECK_DEBUG_VECTORS:	mov	bx, word ptr ds:DEBUGGEE_PSP	;@068F3
 	ret	;@0692E
 
 ; ENTER_FROM_PACKET, SAVE_TO_PACKET: the registers loaded from DBG_REGS, and saved
-; into it.
+; into it. SAVE_TO_PACKET is Ctrl-Break's stop (BREAK_STOP is its only caller): after the save,
+; back on DEBUG_RUN's stack, it returns at once after a further Ctrl-Break (80h), else takes the
+; breakpoints out and steps the program on to the start of a code range (requests 3 and 1).
 ENTER_FROM_PACKET:	cli	;@0692F
 	mov	word ptr ds:ENTRY_SP, sp	;@06930
 	mov	word ptr ds:ENTRY_SS, ss	;@06934
@@ -1913,7 +1919,7 @@ SAVE_TO_PACKET:	mov	bx, offset DBG_REGS	;@0696A
 @@1:	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@069C3
 	call	CALL_USER_HOOK	;@069C6
 	mov	word ptr ds:STOP_SEG, ax	;@069C9
-	call	REQUEST_WRITE	;@069CC
+	call	REQUEST_3	;@069CC
 	or	ax, ax	;@069CF
 	jne	@@3	;@069D1
 	mov	ax, word ptr ds:DBG_REGS.DR_CS	;@069D3
@@ -1932,7 +1938,7 @@ SAVE_TO_PACKET:	mov	bx, offset DBG_REGS	;@0696A
 	push	ds	;@069F2
 	mov	ax, offset ASKED_RANGE_LEN	;@069F3
 	push	ax	;@069F6
-	call	REQUEST_READ	;@069F7
+	call	REQUEST_RANGE	;@069F7
 	mov	bx, ax	;@069FA
 	or	bx, dx	;@069FC
 	jne	@@6	;@069FE
@@ -2061,9 +2067,9 @@ UNHOOK_INT1:	mov	di, IVT_INT1	;@06B15
 	pop	es	;@06B33
 	ret	;@06B34
 
-; REQUEST_READ, REQUEST_WRITE: requests 1 and 3 made of the task in KREQ_PACKET (KERNEL_REQUEST);
-; request 1 answers with a code range (ASKED_RANGE).
-REQUEST_READ:	push	bp	;@06B35
+; REQUEST_RANGE, REQUEST_3: requests 1 and 3 made of the task in KREQ_PACKET (KERNEL_REQUEST);
+; request 1 answers with the code range of an address (ASKED_RANGE).
+REQUEST_RANGE:	push	bp	;@06B35
 	mov	bp, sp	;@06B36
 	push	ds	;@06B38
 	pop	es	;@06B39
@@ -2095,7 +2101,7 @@ REQUEST_2:	push	ds	;@06B77
 	mov	word ptr [di].RP_BX, 2	;@06B7C
 	call	far ptr KERNEL_REQUEST	;@06B81
 	ret	;@06B86
-REQUEST_WRITE:	push	ds	;@06B87
+REQUEST_3:	push	ds	;@06B87
 	pop	es	;@06B88
 	mov	di, offset KREQ_PACKET	;@06B89
 	mov	word ptr [di].RP_BX, 3	;@06B8C
@@ -2104,9 +2110,10 @@ REQUEST_WRITE:	push	ds	;@06B87
 	mov	ax, word ptr [di].RP_AX	;@06B98
 	ret	;@06B9A
 
-; REQUEST_4: request 4 made of the task with AX and DX (where a breakpoint of the caller's list
-; is); AX its answer, 0 to run on.
-REQUEST_4:	push	ds	;@06B9B
+; REQUEST_BP_STOP: request 4 made of the task with AX and DX (where a breakpoint of the caller's
+; list is); AX its answer: 0, the byte put back, stepped, the INT 3 re-planted and run on; nonzero,
+; not run on (stopped at the start of its code range, else stepped on to one).
+REQUEST_BP_STOP:	push	ds	;@06B9B
 	pop	es	;@06B9C
 	mov	di, offset KREQ_PACKET	;@06B9D
 	mov	word ptr [di].RP_BX, 4	;@06BA0
@@ -2175,7 +2182,7 @@ FOLLOW_ALIAS_FAR:	cmp	word ptr es:[OVL_STUB_INT], 3FCDh
 	retf
 
 ; DEBUG_ATTACH: the debugger attached to the loaded program: its PSP (its DS after the load),
-; its parent's saved stack, the vectors swapped in, INT 21h hooked in SAVED_VECTORS. The
+; its parent's saved stack, the current vectors copied into SAVED_VECTORS, INT 21h hooked in SAVED_VECTORS. The
 ; argument loaded into AX is not used. INT 1Bh's vector goes into OLD_INT1B with its words
 ; swapped, so INT1B_HOOK's jump on to it (when STOP_FLAGS has 80h or 2) would go astray.
 DEBUG_ATTACH:	push	bp	;@06C45
@@ -2397,9 +2404,10 @@ INT1B_HOOK:	push	ds	;@06E29
 	pop	ds	;@06E54
 	jmp	dword ptr cs:OLD_INT1B	;@06E55
 
-; BREAK_KEY, BREAK_STOP: Ctrl-Break while the program runs: outside DOS and the BIOS it stops
-; the program at once (SAVE_TO_PACKET), unless it is stepping by code ranges: then it stops
-; at the next chance (STOP_FLAGS 82h).
+; BREAK_KEY, BREAK_STOP: Ctrl-Break while the program runs, acted on outside DOS and the BIOS
+; (BIOS_DEPTH 0): when stepping by code ranges (RANGE_STEP) or after a further
+; Ctrl-Break (80h) it stops the program (SAVE_TO_PACKET);
+; otherwise only STOP_FLAGS 82h is set and it runs on (RANGE_STEP is always 1 here: NO_RANGES is never set).
 BREAK_KEY	label	near
 	or	byte ptr ds:STOP_FLAGS, 2	;@06E5A
 	cmp	word ptr ds:BIOS_DEPTH, 0	;@06E5F

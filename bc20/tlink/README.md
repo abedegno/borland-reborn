@@ -86,14 +86,14 @@ In the order they are linked, which is their order in the image:
   library (OVERLAY.LIB's OVRHP comes from `YOMHP.ASM`).
 - Some of Borland's code does less than its names promised. An unknown object record type is not
   an error: BAD_RECORD and SKIP_TYPDEF are NOPs that fall into SKIP_RECORD, whose count
-  (SKIPPED_RECORD_COUNT) is cleared before each pass and never read.
+  (SKIPPED_RECORD_COUNT) is cleared once, before pass 1, and never read.
 - SUM_DEBUG_COUNTS adds the modules' counts into the Turbo Debugger header at 4D8h, all but one:
   the count of coverage records (MD_DEBUG_BLOCK_COUNT) goes to `es:[3E6h]`, which is
   RECORD_DATA_SEGMENT, overwritten in pass 2 before anything reads it.
 - PUT_FAR_STRING reads OUTPUT_POINTER through the string's segment; it works because its only
   caller passes a string in TLINK's tables.
 - The environment segment is kept at DGROUP:0 (DGROUP_ENV_SEGMENT), the first word of
-  HEAPHEAD.ASM's ACTIVE_HEAP: STARTUP writes it there and FIND_PROGRAM_PATH reads it.
+  HEAPHEAD.ASM's ACTIVE_HEAP: STARTUP writes it there, and FIND_PROGRAM_PATH and READ_STUB read it.
 - A .DEF file's SEGMENTS line may give a number after the class; DEF_SEGMENT_FIRST stores it
   (DSEG_NUMBER) and nothing reads it. An EXPDEF export (COMENT A0h) keeps the raw OMF flag byte,
   which later code reads with the .DEF meanings (8 ordinal given, 1 resident), so an EXPDEF's
@@ -101,7 +101,12 @@ In the order they are linked, which is their order in the image:
 - Some routines were misnamed and are renamed: PROCESS_DEF_IMPORTS (it walks IMPORT_LIST, not the
   exports), P1_COMDEF_NAMES and RESOLVE_COMMUNALS (they read and resolve communals; both can warn
   "%s conflicts with module %s"), MARK_BITMAP_SEGMENTS (it marks segments, not externals), and
-  the variable DEBUG_SEGMENT_BASE (a segment's offset in its frame, not its length).
+  the variable DEBUG_SEGMENT_BASE (a segment's offset in its frame, not its length). A later
+  review renamed more: MARK_DEBUG_SEGMENT and DEBUG_SEGMENT_BITMAP (segment indexes, not
+  externals), RECORD_32BIT and BAD_RECORD_LENGTH (an odd record type, and a record over 2300h
+  bytes), PUBLIC_SORT_KEYS, COMPARE_PUBLIC_ADDRESSES, COMPARE_PUBLIC_VALUES and BUILD_PUBLIC_LIST
+  (they sort public symbols, not segments), NE_ADD_RELOCATION (it builds every NE relocation),
+  FIND_SYMBOL_DEBUG_SCOPE and WRITE_SOURCE_ENTRY.
 - TLINK.EXE keeps no symbols. Names come from bcc20 and bc20/cpp where the code is shared, and
   are descriptive elsewhere.
 

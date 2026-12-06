@@ -65,7 +65,7 @@ SERVER_DISPATCH:	shl	bx, 1	;@04384
 	retf	;@0438A
 
 ; SRV_DEBUG_INIT: function 1100h: REGS_TARGET from the 8 bytes at the task's ES:DI
-; (DEBUG_INFO); answers DX = S47C (a 20h-byte block), BX:CX = DBG_REGS, SI:DI = REGS_COPY.
+; (DEBUG_INFO); answers DX = S47C (a 20h-byte block), CX:BX = DBG_REGS, DI:SI = REGS_COPY.
 SRV_DEBUG_INIT:	mov	si, offset SRV_PACKET	;@0438B
 	push	ds	;@0438E
 	mov	ax, offset DEBUG_INFO	;@0438F

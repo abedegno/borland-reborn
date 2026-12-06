@@ -39,8 +39,8 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
   - M1 is `main` and the functions after it, compiled C (fixups in descending order per
     record);
   - M2 is one assembler segment;
-  - M2B has three segments and the first entry of a two-entry table that both of the
-    following modules extend;
+  - M2B has three code segments and, in a fourth (S6FE), the first entry of a two-entry
+    table that M3 completes;
   - M3 and M3B are the rest.
 - **M1 is [src/MAIN.C](src/MAIN.C)**, compiled by BCC 2.0 with `-ml -N -O -y -d -r-`: large
   model, stack checking, jump optimisation, line numbers, merged strings, no register
