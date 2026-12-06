@@ -29,9 +29,9 @@ TM_ARG_BYTES	equ	4
 ;   RECORD: a record named in the comment
 VCPI_ENTRY_SELECTOR	equ	4Dh	; COMM_AREA: Selector half of the VCPI far entry at 49h, nonzero when the driver runs under VCPI.
 COMM_FPU_PRESENT	equ	4Fh	; COMM_AREA: 1 when DRIVER_INIT found a coprocessor; the kernel then sets MSW's MP bit.
-COMM_DOS_CALL_PENDING	equ	61h	; COMM_AREA: Set by the driver's DOS_CALL_TRACKED; INT21_PM_HANDLER takes and clears it before a call.
+COMM_DOS_CALL_PENDING	equ	61h	; COMM_AREA: Set by the driver's INT 23h handler (0425F, in DOS_CALL_TRACKED) on a Ctrl-C during a tracked DOS call; the kernel's INT21_PM_HANDLER takes and clears it, then ends the program or calls the task's INT 23h handler.
 COMM_BASE_PACKET_SLOT	equ	62h	; COMM_AREA: The driver's next packet slot (SELECT_PACKET: 0 or 1).
-COMM_STOPPING	equ	64h	; COMM_AREA: Set to 1 when the kernel ends (FREE_RESERVED_SELECTORS_5), 2 when it ends again meanwhile; the driver's QUEUE_PACKET tests 2.
+COMM_STOPPING	equ	64h	; COMM_AREA: Cleared by RUN_TASK_REQUEST; set to 1 when a program is stopped (the kernel's STOP_PROGRAM), 2 when one is stopped again meanwhile (then the driver is switched to); the driver's QUEUE_PACKET tests 2.
 COMM_COPY_LINEAR_LO	equ	79h	; COMM_AREA: Low word of the linear source address for the copy request 6.
 COMM_COPY_LINEAR_HI	equ	7Bh	; COMM_AREA: High word of the linear source address for the copy request 6.
 COMM_EXIT_REASON	equ	7Dh	; COMM_AREA: Why the program stopped: 100h plus the exception number, 15h, 16h, 1Eh and 1 for the kernel's own reasons; the driver reads it.
@@ -39,14 +39,14 @@ COMM_COPY_DEST_SEG	equ	0FFh	; COMM_AREA: Real mode segment of the copy request's
 COMM_COPY_DEST_OFF	equ	101h	; COMM_AREA: Offset of the copy request's destination.
 COMM_COPY_COUNT	equ	103h	; COMM_AREA: Byte count of the copy request.
 COMM_TSS386	equ	116h	; COMM_AREA: Nonzero for 386 task state segments (the LDT selector at 60h, packets of 182h bytes); this kernel clears it.
-COMM_VALUES	equ	11Ch	; COMM_AREA: Eight dwords the base sets and reads by number (SVC_WRITE_BYTES_2, SVC_WRITE_BYTES); not used by the kernel.
-COMM_VALUES_2	equ	13Ch	; COMM_AREA: Four more such dwords (numbers 0, 2 and 3: SVC_READ_BYTES_2, SVC_READ_BYTES).
-COMM_LOAD_ERROR	equ	14Dh	; COMM_AREA: The error of the last program load or exec request (a DOS error, or the kernel's 8, 9, 0Dh, 1Eh), returned by SVC_GET_LAST_ERROR.
+COMM_VALUES	equ	11Ch	; COMM_AREA: Eight dwords the base sets and reads by number (SVC_SET_VALUE, SVC_GET_VALUE); not used by the kernel.
+COMM_VALUES_2	equ	13Ch	; COMM_AREA: Four more such dwords (numbers 0, 2 and 3: SVC_SET_VALUE_2, SVC_GET_VALUE_2).
+COMM_LOAD_ERROR	equ	14Dh	; COMM_AREA: The error of the last program load or exec request (a DOS error, or the kernel's 8, 9, 0Dh, 1Eh), returned by SVC_GET_LAST_ERROR; also the exit code (the AL word) of a top-level program's INT 21h 4Ch (INT21_00_4C_TERMINATE).
 COMM_TRACE_POS	equ	14Fh	; COMM_AREA: Offset in the screen buffer of the next trace character (TRACE_CHAR, LINEAR_TO_SEGMENTED).
-COMM_GDT_ALIAS_SEL	equ	17Bh	; COMM_AREA: Set to 8, the GDT alias selector, at start; returned by SVC_GET_STATUS.
+COMM_GDT_ALIAS_SEL	equ	17Bh	; COMM_AREA: Set to 8, the GDT alias selector, at start; returned by SVC_GET_GDT_ALIAS.
 COMM_CLIENT_TSS	equ	181h	; COMM_AREA: TSS selector of the client task (the program the kernel runs).
-COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes MAP_LINEAR map through the page tables; the driver's linear transfers clear it meanwhile (inferred).
-COMM_PROGRAM_POS	equ	223h	; COMM_AREA: Place in the file of the program's image (its YO header), set by the base (SVC_EXEC) or LOAD_YO_PROGRAM.
+COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes READ_DESCRIPTOR take a selector as a real-mode segment (a descriptor of base value*16, limit FFFFh) instead of reading its descriptor from the GDT or the task's LDT; SVC_READ_LINEAR, SVC_WRITE_LINEAR and CHECK_HANDLE clear it while they work, the kernel only clears it, and nothing sets it.
+COMM_PROGRAM_POS	equ	223h	; COMM_AREA: Place in the file of the program's image (its YO header), set by the base (SVC_EXEC) or IDENTIFY_PROGRAM.
 COMM_DESQVIEW	equ	22Ch	; COMM_AREA: 1 when DESQview is present (SVC_EXEC).
 COMM_VIDEO_BUFFER	equ	22Dh	; COMM_AREA: Far pointer to the video buffer (offset, segment).
 COMM_VIDEO_LINEAR	equ	231h	; COMM_AREA: Linear address of the video buffer.
@@ -110,13 +110,13 @@ EXT_FREE_SIZE	equ	48h	; DRIVER_VARS: Low word of the size in bytes of free exten
 EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
 INT15_HOOKED	equ	4Dh	; DRIVER_VARS: Set to 1 once INT 15h is hooked to hide the kernel's extended memory.
 ACTIVE_PSP	equ	50h	; DRIVER_VARS: PSP to make current again before waiting on the base, or 0 for none.
-RETRY_COUNTER	equ	52h	; DRIVER_VARS: Retries left for the current request, loaded from RETRY_COUNT.
-TARGET_SET	equ	55h	; DRIVER_VARS: Set when a transfer target far pointer has been given.
-TRANSFER_TARGET	equ	5Ch	; DRIVER_VARS: 
-BASE_LINK_STATE	equ	60h	; DRIVER_VARS: State of the link with the base: 0 active, 2 needs a resync request, 4 released.
+RETRY_COUNTER	equ	52h	; DRIVER_VARS: Loaded from RETRY_COUNT by SVC_RUN_TASK modes 1 and 5; nothing reads it.
+TARGET_SET	equ	55h	; DRIVER_VARS: Set when SVC_SET_INT16_HOOK gave a far routine that REQUEST_12 calls instead of INT 16h.
+TRANSFER_TARGET	equ	5Ch	; DRIVER_VARS: That far routine (offset, segment), called with the packet's AX pushed, which returns AX.
+BASE_LINK_STATE	equ	60h	; DRIVER_VARS: 0 while a run request is outstanding (RESUME_TASK only waits again); 2 after the kernel answered (PSP_SYNC): RESUME_TASK sends request 1Ah function 4 first, END_TASK function 9; 4 after END_TASK or a failed SVC_EXEC: END_TASK does nothing.
 SVC_RESULT	equ	62h	; DRIVER_VARS: Result code of the last driver service call, returned in AX.
-BASE_REQUEST_CODE	equ	64h	; DRIVER_VARS: BX kept by BASE_REQUEST_2 when the link is released (inferred).
-WAIT_MODE	equ	66h	; DRIVER_VARS: Kind of wait passed to WAIT_FOR_BASE for the current request (0, 1 or 2).
+BASE_REQUEST_CODE	equ	64h	; DRIVER_VARS: Written only by the unreached code at 018F0 (BX halved after a video mode set); nothing reads it.
+WAIT_MODE	equ	66h	; DRIVER_VARS: Kind of wait passed to WAIT_FOR_KERNEL for the current request (0, 1 or 2).
 DESQVIEW_PRESENT	equ	70h	; DRIVER_VARS: Set to 1 when DESQview was found while starting a program.
 RETRY_COUNT	equ	71h	; DRIVER_VARS: Retry count set by SVC_SET_RETRIES, at least 1.
 PACKET_CALLBACK	equ	80h	; DRIVER_VARS: 
@@ -156,7 +156,7 @@ CI_CASEMAP_SEG	equ	14h	; RECORD: and its segment
 PACKET	struc
 PK_NUMBER	db	?	; its number, the index of its address in PACKET_ADDRESSES
 PK_FLAGS	db	?	; 1 an answer is wanted, 2 answered, 4 kept after the answer, 8 critical, 10h set by the driver for 8
-PK_BP	dw	?	; BP: put here for a request from the base (03080), loaded by the kernel's SWITCH_TO_TASK
+PK_BP	dw	?	; BP: put here for a request from the base (03080), loaded by the kernel's CALL_TASK_HANDLER
 PK_BUFFER	db	?	; the shared buffer attached (FFh none; 80h set: the packet's own PK_DATA)
 PK_BUFFER_2	db	?	; a second one
 PK_REQUEST	dw	?	; the request, the index into REQUEST_TABLE (set to 3 when it is answered as unsupported)
@@ -172,7 +172,7 @@ PK_DATA	db	0C0h dup (?)	; the packet's own data area
 PACKET	ends
 
 ; DEVICE_REQ: the request header DOS passes to a device driver (DEVICE_STRATEGY keeps it in
-; DEVICE_REQUEST), with the fields of the read and IOCTL input commands.
+; DEVICE_REQUEST), with the fields of the read and IOCTL output commands.
 DEVICE_REQ	struc
 RH_LENGTH	db	?
 RH_UNIT	db	?
@@ -183,13 +183,13 @@ RH_BUFFER	dd	?	; 0Eh: the transfer buffer
 RH_COUNT	dw	?	; 12h: the byte count
 DEVICE_REQ	ends
 
-; DRIVER_ANSWER: the record the driver fills at ES:DI for an IOCTL input (DEVICE_IOCTL_IN) or
+; DRIVER_ANSWER: the record the driver fills at ES:DI for an IOCTL output (DEVICE_IOCTL_OUTPUT, DOS 4403h) or
 ; INT 2Fh function FBA1h (INT2F_HOOK); BX (the buffer's first byte for the IOCTL) picks what.
 DRIVER_ANSWER	struc
 DA_SIGNATURE	db	4 dup (?)	; 'IABH' (4149h, 4842h)
-DA_ENTRY_OFF	dw	?	; 82h: SVC_ENTRY's offset; 84h: FILL_KERNEL_INFO's result of giving back the hooks (INT 2Fh's: 1 when its vector is not the driver's)
-DA_ENTRY_SEG	dw	?	; 82h: its segment; 84h: KERNEL_ENTRY's first word, the resident driver's PSP (M1's KERNEL_DEVICE_IOCTL frees its environment and block)
-DA_KERNEL_SEG	dw	?	; 84h: KERNEL_ENTRY's second word
+DA_ENTRY_OFF	dw	?	; 82h: SVC_ENTRY's offset; 84h: PREPARE_REMOVE's result of giving back the hooks (INT 2Fh's: 1 when its vector is not the driver's)
+DA_ENTRY_SEG	dw	?	; 82h: its segment; 84h: KERNEL_ENTRY's first word, the resident driver's PSP (M1's REMOVE_RESIDENT_KERNEL frees its environment and block)
+DA_KERNEL_SEG	dw	?	; 84h: KERNEL_ENTRY's second word, the DOS block of the kernel overlay (freed by M1)
 DA_POOL_SEG	dw	?	; 84h: the conventional block kept for the kernel (CONV_POOL_SEG), 0 for none
 DRIVER_ANSWER	ends
 
@@ -208,9 +208,9 @@ SL_OWNER	dw	?	; the owner CLOSE_OWNER_SLOTS compares
 SL_OWNER_HI	dw	?	; with this word 0
 MODULE_SLOT	ends
 
-; INT_REGS: a register block in memory: REQUEST_43 loads the registers from it for INT 7Fh and
-; stores them back (CALL_INT7F); SVC_DOS_CALL uses the same layout for a DOS call (without AX,
-; the flags and the segment registers).
+; INT_REGS: a register block in memory: REQUEST_43 loads the registers from it for the interrupt
+; it patches into REQUEST_43_INT and stores them back; SVC_CALL_PM_CALLBACK uses the same layout for
+; a protected mode callback's registers (without AX, the flags and the segment registers).
 INT_REGS	struc
 RB_AX	dw	?
 RB_BX	dw	?
@@ -224,20 +224,20 @@ RB_ES	dw	?
 INT_REGS	ends
 
 ; MACHINE_RECORD: a record of MACHINE_DB (16 bytes, the MDB macro in M4), which FIND_MACHINE copies
-; to PB_MACHINE in the parameter block; CHECK_VCACHE fills it itself for machines not found.
+; to PB_MACHINE in the parameter block; STARTUP_CHECKS fills it itself for machines not found.
 MACHINE_RECORD	struc
 MR_A20_ON	db	?	; the A20 enable method (A20_METHODS in M3; 5 XMS)
 MR_A20_OFF	db	?	; the disable method
-MR_BYTE_2	db	?	; 2 to 5 (meaning not known; 5 after the shadow RAM test, 4 on a 386)
-MR_BYTE_3	db	?	; (meaning not known)
+MR_BYTE_2	db	?	; the way back from protected mode (MACHINE_INIT's return path): 4 clearing PE (386, VCPI), 1 or other a reset with CMOS code 09h, 2 with code 0Ah, 3 code 09h with another frame, 5 the patched BIOS reset (set after the shadow RAM test), 7 the PC-98 reset
+MR_BYTE_3	db	?	; bit 1: the IRQ masks saved and put back across the way back; bit 2: all IRQs masked
 	db	?
-MR_FLAGS	dw	?	; the machine flags: in the parameter block PB_SYSTEM_FLAGS (bit 3 set by CHECK_VCACHE, 10h XMS)
+MR_FLAGS	dw	?	; the machine flags: in the parameter block PB_SYSTEM_FLAGS (bit 3 set by STARTUP_CHECKS, 10h XMS)
 MR_KEY	dd	?	; the BIOS ROM checksum it is found by
 	db	5 dup (?)
 MACHINE_RECORD	ends
 
 ; PB_*: offsets in the driver's parameter block for the kernel (DRIVER_DATA:A1h, which
-; SVC_DATA_AREA returns and CHECK_VCACHE keeps in CFG_DATA_PTR; the kernel's KD_PARAMS, whose
+; SVC_DATA_AREA returns and STARTUP_CHECKS keeps in CFG_DATA_PTR; the kernel's KD_PARAMS, whose
 ; offsets are the same; the PARAM_* equates give some as DRIVER_DATA offsets).
 PB_MACHINE	equ	2	; the MACHINE_RECORD
 PB_SYSTEM_FLAGS	equ	7	; PARAM_SYSTEM_FLAGS (KD_MACHINE_FLAGS), the record's MR_FLAGS
@@ -251,7 +251,7 @@ PB_TRACE_SCREEN_HI	equ	8Dh	; B0h or B8h with it (inferred: the segment's high by
 PB_TRACE_SCREEN_END	equ	8Fh	; PARAM_TRACE_SCREEN_END: 3FFh or FFFh with it
 PB_QUIET	equ	91h	; the QUIET option (CONFIG_OPTIONS), copied to CFG_QUIET
 
-; CONFIG_OPTION: an entry of M1's CONFIG_OPTIONS (at 7A2h), which CHECK_VCACHE's keyword code reads.
+; CONFIG_OPTION: an entry of M1's CONFIG_OPTIONS (at 7A2h), which STARTUP_CHECKS's keyword code reads.
 CONFIG_OPTION	struc
 CO_NAME	dw	?	; the keyword's offset
 CO_KIND	db	?	; how its value is read (1 a byte flag, 2 and 3 numbers, ...)
@@ -311,7 +311,7 @@ DRV_BSS	ends
 	public	PRINT_HEX_WORD
 	public	PRINT_STRING
 	public	SHL_32
-	public	CHECK_VCACHE
+	public	STARTUP_CHECKS
 	public	VCPI_DATA
 ; FAR_CALL_TARGET_SEG: a placeholder segment for the far call FAR_CALL_STUB makes; its offset and
 ; segment are patched at run time from the packet.
@@ -320,11 +320,11 @@ FAR_CALL_TARGET_SEG	segment at 0
 PATCHED_FAR_TARGET	label	far
 FAR_CALL_TARGET_SEG	ends
 	extrn	TRACE_MESSAGE:far
-	extrn	LINEAR_TO_BUFFER:near
-	extrn	MAP_LINEAR:near
-	extrn	READ_LINEAR:near
-	extrn	WRITE_LINEAR:near
-	extrn	SEND_SIMPLE_REQUEST:near
+	extrn	SELECTOR_TO_LINEAR:near
+	extrn	READ_DESCRIPTOR:near
+	extrn	READ_TASK_MEMORY:near
+	extrn	WRITE_TASK_MEMORY:near
+	extrn	SEND_TASK_REQUEST:near
 	extrn	ENTER_PROTECTED:near
 	extrn	CALL_PROTECTED:near
 	extrn	A20_INIT:near
@@ -339,7 +339,7 @@ FAR_CALL_TARGET_SEG	ends
 	extrn	CFG_DATA_PTR:dword, CMDLINE_SEG:word, CMDLINE_POS:word, CMDLINE_LEFT:word
 	extrn	CFG_TOKEN:byte, CFG_MODE:byte, CFG_IDTR:byte, CFG_QUIET:byte, CFG_CHAR:byte
 	extrn	VCPI_INIT:far
-	extrn	VCPI_PAGE_TABLES:far
+	extrn	VCPI_COPY_KERNEL:far
 
 DRV_CODE	segment byte public 'CODE'
 	assume	cs:DRV_CODE
@@ -353,8 +353,8 @@ DRIVER_HEADER	dw	0, 0	; the next device; the saved INT 67h vector	;@00000
 	dw	0, 0	; the strategy and interrupt routines
 	db	'EMMXXXX0'	; the device name
 ; INT67_HOOK: an INT 67h handler: for the EMS functions 44h, 45h, 48h, 4Eh, 4Fh, 50h, 55h and 56h
-; (the mapping and page frame calls) the flag at DRIVER_HEADER+4 is set; every call goes on to
-; the saved vector.
+; (the calls that map pages or restore or change the page map, and 45h, which frees a handle's
+; pages) the flag at DRIVER_HEADER+4 is set; every call goes on to the saved vector.
 INT67_HOOK:	cmp	ah, 44h	;@00012
 	je	@@1	;@00015
 	cmp	ah, 45h	;@00017
@@ -374,12 +374,15 @@ INT67_HOOK:	cmp	ah, 44h	;@00012
 	jmp	dword ptr cs:DRIVER_HEADER	;@0003A
 @@1:	mov	byte ptr cs:DRIVER_HEADER+4, 1	;@0003F
 	jmp	dword ptr cs:DRIVER_HEADER	;@00045
-; DRIVER_SIGNATURES: data the driver keeps after the device header, among them the names
-; "AIA_OS" and "IABHPUHUMMINGB" (not read by these modules by address).
+; DRIVER_SIGNATURES: from +6 (DRV_CODE:50h) the driver's real DOS device header, AIA_OS: link
+; FFFF:FFFF, attributes C800h, strategy 44h and interrupt 53h (DEVICE_STRATEGY and DEVICE_INTERRUPT
+; less 50h: it is meant to be addressed as (DRV_CODE+5):0), the name 'AIA_OS  ' at 5Ah, then
+; "IABHPUHUMMINGB". M1 opens the name (FIND_RESIDENT_KERNEL), links the header (DEVICE_LINK) and
+; looks for 'IABHPU' at +13h (UNLINK_DRIVER_DEVICE).
 DRIVER_SIGNATURES	db	0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0C8h, 44h, 0, 53h, 0	;@0004A
 	db	'AIA_OS  ', 0, 'IABHPUHUMMINGB', 0
 ; DEVICE_COMMANDS: DEVICE_INTERRUPT's handler for each device driver command 0 to 10h: reading
-; (4) gives DEVICE_READ, IOCTL input (0Ch) DEVICE_IOCTL_IN, output status (0Ah) DEVICE_READY,
+; (4) gives DEVICE_READ, IOCTL output (0Ch) DEVICE_IOCTL_OUTPUT, output status (0Ah) DEVICE_READY,
 ; open and close (0Dh, 0Eh) DEVICE_DONE; the others DEVICE_NOTHING.
 DEVICE_COMMANDS	dw	offset DEVICE_NOTHING	; 0	;@00072
 	dw	offset DEVICE_NOTHING	; 1
@@ -393,7 +396,7 @@ DEVICE_COMMANDS	dw	offset DEVICE_NOTHING	; 0	;@00072
 	dw	offset DEVICE_NOTHING	; 9
 	dw	offset DEVICE_READY	; 0Ah
 	dw	offset DEVICE_NOTHING	; 0Bh
-	dw	offset DEVICE_IOCTL_IN	; 0Ch
+	dw	offset DEVICE_IOCTL_OUTPUT	; 0Ch
 	dw	offset DEVICE_DONE	; 0Dh
 	dw	offset DEVICE_DONE	; 0Eh
 	dw	offset DEVICE_NOTHING	; 0Fh
@@ -438,11 +441,13 @@ DEVICE_INTERRUPT:	push	bx	;@000A3
 ; DEVICE_NOTHING: a device command that does nothing: status 0 (done).
 DEVICE_NOTHING:	xor	ax, ax	;@000E0
 	ret	;@000E2
-; DEVICE_IOCTL_IN: device command 0Ch, IOCTL input: the buffer (RH_BUFFER, a DRIVER_ANSWER) gets
-; 'IABH' over its first byte, the subfunction: 81h only answers, 82h gives the far service entry
-; SVC_ENTRY in DA_ENTRY_OFF, 84h fills the kernel's information block (FILL_KERNEL_INFO); others fail
-; with status 0Ch.
-DEVICE_IOCTL_IN:	push	es	;@000E3
+; DEVICE_IOCTL_OUTPUT: device command 0Ch, IOCTL output (DOS 4403h, an IOCTL write): the
+; subfunction is the buffer's (RH_BUFFER, a DRIVER_ANSWER) first byte, and 'IABH' is written over
+; its first four bytes whatever it is: 81h only answers, 82h gives the far service entry SVC_ENTRY
+; in DA_ENTRY_OFF, 84h readies the driver for removal (PREPARE_REMOVE); others give AX 0Ch, which
+; DEVICE_INTERRUPT makes status 10Ch, without the error bit (a bug: DOS sees success). (It was named
+; DEVICE_IOCTL_IN.)
+DEVICE_IOCTL_OUTPUT:	push	es	;@000E3
 	push	di	;@000E4
 	push	ds	;@000E5
 	push	si	;@000E6
@@ -460,7 +465,7 @@ DEVICE_IOCTL_IN:	push	es	;@000E3
 	jmp	@@4	;@00112
 @@2:	cmp	ah, 84h	;@00115
 	jne	@@3	;@00118
-	call	FILL_KERNEL_INFO	;@0011A
+	call	PREPARE_REMOVE	;@0011A
 	jmp	@@4	;@0011D
 @@3:	jmp	@@5	;@00120
 @@4:	xor	ax, ax	;@00123
@@ -476,12 +481,14 @@ DEVICE_IOCTL_IN:	push	es	;@000E3
 	pop	es	;@00130
 	ret	;@00131
 
-; FILL_KERNEL_INFO: subfunction 84h's DRIVER_ANSWER at ES:DI: DA_KERNEL_SEG and DA_POOL_SEG; then
+; PREPARE_REMOVE: the resident driver readied for removal (subfunction 84h, which M1's
+; REMOVE_RESIDENT_KERNEL sends), its DRIVER_ANSWER at ES:DI: DA_KERNEL_SEG and DA_POOL_SEG; then
 ; the driver's hold on extended memory given back (UNHOOK_INT67 under VCPI, else the XMS block
 ; unlocked and freed, else UNHOOK_INT15), the result in DA_ENTRY_OFF; DA_ENTRY_SEG the first word
-; of KERNEL_ENTRY, which is also made the current PSP while handles 0 to 2 are closed (a PSP: M1's
-; KERNEL_DEVICE_IOCTL frees its environment and its block).
-FILL_KERNEL_INFO:	push	ax	;@00132
+; of KERNEL_ENTRY, the driver's PSP, which is also made the current PSP while handles 0 to 2 are
+; closed (M1's REMOVE_RESIDENT_KERNEL then frees its environment and its block). (It was named
+; FILL_KERNEL_INFO.)
+PREPARE_REMOVE:	push	ax	;@00132
 	push	ds	;@00133
 	push	es	;@00134
 	push	dx	;@00135
@@ -550,7 +557,9 @@ FILL_KERNEL_INFO:	push	ax	;@00132
 	pop	ax	;@001E3
 	ret	;@001E4
 
-; UNHOOK_INT15: INT 15h's vector given back, if it still points at the driver.
+; UNHOOK_INT15: INT 15h's vector given back (SAVED_INT15) if it still points at the driver's
+; handler (DRV_CODE:127Fh): AX 0; else AX 1 (put in DA_ENTRY_OFF by PREPARE_REMOVE).
+; INT15_HOOKED is left set.
 UNHOOK_INT15:	push	es	;@001E5
 	push	bx	;@001E6
 	push	cx	;@001E7
@@ -578,7 +587,10 @@ UNHOOK_INT15:	push	es	;@001E5
 	pop	es	;@0021D
 	ret	;@0021E
 
-; KERNEL_ENTRY: the kernel's entry (a far pointer, filled in when it is loaded).
+; KERNEL_ENTRY: not an entry: two words for the removal answer (subfunction 84h): the driver
+; program's PSP (stored at start by M1, 09FCE, its DRIVER_PSP) and the segment of the DOS block the
+; kernel overlay was loaded into (LOAD_EXE_IMAGE, 005CE; cleared at 014BF when it is freed).
+; PREPARE_REMOVE gives them as DA_ENTRY_SEG and DA_KERNEL_SEG.
 KERNEL_ENTRY	dd	0	;@0021F
 ; DEVICE_READY: device command 0Ah (output status): status 0, ready.
 DEVICE_READY:	mov	ax, 0	;@00223
@@ -589,9 +601,9 @@ DEVICE_DONE:	xor	ax, ax	;@00227
 ; BANNER_POS: where DEVICE_READ reads next in BANNER (a far pointer).
 BANNER_POS	dw	$+4, seg DRIVER_HEADER	; $+4: BANNER, written so to keep TASM's fixup order	;@0022A
 BANNER	db	'A.I.Architects Protected Mode Driver  version 2.0.34', 0Ah, 0Dh, 1Ah
-; DEVICE_READ: device command 4 (read): the count (RH_COUNT) of bytes copied from BANNER_POS
-; to the buffer (RH_BUFFER), starting over at BANNER once the end is passed: reading the device
-; gives the banner.
+; DEVICE_READ: device command 4, read: RH_COUNT bytes of BANNER copied to the caller's buffer from
+; the place the last read reached (back to BANNER's start at its end). A bug: the count is not
+; clipped to what is left of BANNER, so a read across its end copies DEVICE_READ's own code bytes.
 DEVICE_READ:	push	es	;@00265
 	push	di	;@00266
 	push	ds	;@00267
@@ -615,8 +627,12 @@ DEVICE_READ:	push	es	;@00265
 	ret	;@00296
 SAVED_INT2F_VECTOR	dd	0	; the INT 2Fh vector INT2F_HOOK passes calls on to	;@00297
 I2F_FLAGS	equ	6	; the caller's flags in the interrupt frame (carry cleared on return)
-; INT2F_HOOK: the driver's INT 2Fh handler: AX FBA1h is answered (below), others go on to the
-; saved vector.
+; INT2F_HOOK: the driver's INT 2Fh handler: AX FBA1h is answered, others go on to the saved
+; vector. The answer is a DRIVER_ANSWER at ES:DI, 'IABH' written for any BX: BX 82h gives
+; SVC_ENTRY in DA_ENTRY_OFF, DA_ENTRY_SEG; BX 84h, when INT 2Fh's vector segment is still the
+; driver's, readies it for removal (PREPARE_REMOVE) and gives INT 2Fh back its saved vector
+; (SAVED_INT2F_VECTOR, written KERNEL_ENTRY+120 below), else sets DA_ENTRY_OFF to 1. Returns with
+; carry clear.
 INT2F_HOOK:	cmp	ax, 0FBA1h	;@0029B
 	je	@@1	;@0029E
 	jmp	dword ptr cs:SAVED_INT2F_VECTOR	;@002A0
@@ -646,7 +662,7 @@ INT2F_HOOK:	cmp	ax, 0FBA1h	;@0029B
 	je	@@5	;@002E6
 	mov	word ptr es:[di+DA_ENTRY_OFF], 1	;@002E8
 	jmp	@@6	;@002EE
-@@5:	call	FILL_KERNEL_INFO	;@002F1
+@@5:	call	PREPARE_REMOVE	;@002F1
 	mov	dx, word ptr cs:KERNEL_ENTRY+120	;@002F4
 	mov	ds, word ptr cs:KERNEL_ENTRY+122	;@002F9
 	mov	ax, 252Fh	;@002FE
@@ -682,15 +698,15 @@ KERNEL_RELOC_BASE	dw	0	; 44h: the segment the relocations are moved by
 KERNEL_BLOCK_SEG	dw	0FFFFh	; 46h: the DOS block kept for the overlay,
 KERNEL_BLOCK_PARAS	dw	0	; 48h: its size in paragraphs,
 KERNEL_KEEP_BLOCK	db	0	; 4Ah: and set while it is kept
-KERNEL_FAR_ENTRY	dd	0	; 4Bh: the kernel's entry, which the stubs call
+KERNEL_FAR_ENTRY	dd	0	; 4Bh: the kernel's entry, which the stubs call: BIND_KERNEL sets it to SVC_ENTRY, LOAD_KERNEL_IMAGE to the image's segment:0
 KERNEL_START_IP	dw	0	; 4Fh: the overlay's entry, from its EXE header
 KERNEL_START_CS	dw	0	; 51h
-KERNEL_FILE_POS	dd	0	; 53h: where SEEK_READ_HEADER last sought
+KERNEL_FILE_POS	dd	0	; 53h: where LOAD_EXE_AT last sought
 BIND_SIGNATURE	dw	0, 0	; 57h: the bind record after the program's own image (10h bytes): "AI"
 BIND_KERNEL_POS	dd	0	; 5Bh: the kernel overlay's EXE header in the file, FFFFxxxx for none
 BIND_IMAGE_POS	dd	0	; 5Fh: the kernel image's EXE header in the file
 	db	4 dup (0)
-KHDR_SIGNATURE	dw	0	; 67h: the EXE header SEEK_READ_HEADER reads (24h bytes): "MZ"
+KHDR_SIGNATURE	dw	0	; 67h: the EXE header LOAD_EXE_AT reads (24h bytes): "MZ"
 KHDR_LAST_PAGE	dw	0	; 69h: bytes in the last page
 KHDR_PAGES	dw	0	; 6Bh: pages
 KHDR_RELOC_COUNT	dw	0	; 6Dh: relocations (counted down as they are read)
@@ -707,8 +723,12 @@ KERNEL_IMAGE_PARAS	dw	0	; 8Fh: the image's size in paragraphs
 OWN_PATH	dd	0	; 91h: the program's own path (after its environment)
 KERNEL_HANDLE	dw	0FFFFh	; 95h: the open file's handle, FFFFh when closed
 
-; BIND_KERNEL: the kernel's entry set up from the bind record ("hb: panic - kernel is not
-; bound to driver").
+; BIND_KERNEL: the kernel bound to the driver loaded and the driver initialised (called far by
+; M1): KERNEL_FAR_ENTRY pointed at the driver's own SVC_ENTRY, the bind record looked for in the
+; program's own file (FIND_KERNEL_FILE; "hb: panic - kernel is not bound to driver" when there is
+; none), the kernel loaded (LOAD_KERNEL), then function 0 with the top bit, SVC_INIT, called with
+; argument 2. Carry is always clear on return (add sp, 2), so M1's failure test at 0A196 never
+; fires.
 BIND_KERNEL:	mov	ax, seg DRIVER_HEADER	;@003A7
 	mov	bx, offset SVC_ENTRY	;@003AA
 	mov	word ptr cs:KERNEL_FAR_ENTRY, bx	;@003AD
@@ -732,7 +752,9 @@ BIND_KERNEL:	mov	ax, seg DRIVER_HEADER	;@003A7
 	add	sp, 2	;@0040A
 	retf	;@0040D
 
-; ENSURE_KERNEL_LOADED: the kernel overlay loaded if it is not yet.
+; ENSURE_KERNEL_LOADED: the kernel image bound into the program's own file loaded (called by the
+; stubs while KERNEL_UNLOCATED is set): carry when the file has no bind record (FIND_KERNEL_FILE);
+; else LOAD_KERNEL_IMAGE, its load segment kept in KERNEL_SEG_BOUND, carry clear.
 ENSURE_KERNEL_LOADED:	push	ds	;@0040E
 	push	es	;@0040F
 	push	si	;@00410
@@ -746,7 +768,7 @@ ENSURE_KERNEL_LOADED:	push	ds	;@0040E
 	pop	es	;@0041B
 	pop	ds	;@0041C
 	ret	;@0041D
-@@1:	call	SEEK_KERNEL_IMAGE	;@0041E
+@@1:	call	LOAD_KERNEL_IMAGE	;@0041E
 	mov	ax, word ptr ds:[KERNEL_LOAD_SEG]	;@00421
 	mov	word ptr cs:KERNEL_SEG_BOUND, ax	;@00424
 	clc	;@00428
@@ -756,8 +778,12 @@ ENSURE_KERNEL_LOADED:	push	ds	;@0040E
 	pop	ds	;@0042C
 	ret	;@0042D
 
-; SEEK_READ_HEADER: the kernel file sought to DX:BX and its header read ("seek error").
-SEEK_READ_HEADER:	push	es	;@0042E
+; LOAD_EXE_AT: the EXE file KERNEL_HANDLE loaded from file position AX:BX (kept in
+; KERNEL_FILE_POS): its header read into KHDR_* and checked ("MZ"), then the image loaded and
+; relocated (LOAD_EXE_IMAGE); AX:BX = its start address (KHDR_CS moved by the load segment,
+; KHDR_IP). Errors end the program ("seek error", "Failed reading header", "Not an exe file
+; signature"). (It was named SEEK_READ_HEADER.)
+LOAD_EXE_AT:	push	es	;@0042E
 	push	ds	;@0042F
 	push	si	;@00430
 	mov	word ptr ds:[KERNEL_FILE_POS], bx	;@00431
@@ -795,7 +821,7 @@ SEEK_READ_HEADER:	push	es	;@0042E
 	db	'Not an exe file signature$'	;@00498
 @@5:	mov	dx, 498h	;@004B2
 	jmp	FATAL_MESSAGE	;@004B5
-@@6:	call	EXE_IMAGE_SIZE	;@004B8
+@@6:	call	LOAD_EXE_IMAGE	;@004B8
 	mov	ax, word ptr ds:[KHDR_CS]	;@004BB
 	add	ax, word ptr ds:[KERNEL_LOAD_SEG]	;@004BE
 	mov	bx, word ptr ds:[KHDR_IP]	;@004C2
@@ -811,8 +837,13 @@ FATAL_MESSAGE:	mov	ah, 9	;@004CA
 	int	21h	;@004D0
 	hlt	;@004D2
 
-; EXE_IMAGE_SIZE: the size of the kernel's load image, from its EXE header.
-EXE_IMAGE_SIZE:	call	@@4	;@004D3
+; LOAD_EXE_IMAGE: the image of the EXE whose header is in KHDR_* loaded: its size (and
+; KHDR_MIN_ALLOC) in KERNEL_IMAGE_PARAS; a DOS block for it (the kept one, KERNEL_BLOCK_SEG, when
+; KERNEL_KEEP_BLOCK is set and its size is the same; else allocated, its segment also put in
+; KERNEL_ENTRY's second word), made KERNEL_LOAD_SEG and KERNEL_RELOC_BASE; the image read into it
+; in pieces of 2000h bytes; then its relocations applied (the seek to them not checked). Errors
+; end the program. (It was named EXE_IMAGE_SIZE.)
+LOAD_EXE_IMAGE:	call	@@4	;@004D3
 	call	@@14	;@004D6
 	call	@@25	;@004D9
 	ret	;@004DC
@@ -1055,7 +1086,13 @@ EXE_IMAGE_SIZE:	call	@@4	;@004D3
 	jne	@@33	;@007C7
 	jmp	@@26	;@007C9
 
-; LOAD_KERNEL: the kernel file opened and its overlay loaded.
+; LOAD_KERNEL: the kernel overlay bound into the program's own file loaded: the file opened if it
+; is not (OPEN_KERNEL); the parameter block got by function 19h (KERNEL_CALL_STUBS:
+; SVC_DATA_AREA). When its byte 35h is 0 the overlay at BIND_KERNEL_POS is loaded into a kept DOS
+; block (LOAD_EXE_AT) and its start, load segment and paragraphs are put at its 13h to 19h
+; (PARAM_KERNEL_IP, _CS, _SEG, _PARAS) and in KERNEL_START_IP/CS, KERNEL_SEG_LOADED, and the file
+; closed; else the open handle and BIND_KERNEL_POS are put at its 1Bh and 1Dh for the overlay to
+; be read later, and KERNEL_HANDLE forgotten.
 LOAD_KERNEL:	push	ds	;@007CC
 	push	es	;@007CD
 	push	si	;@007CE
@@ -1088,7 +1125,7 @@ LOAD_KERNEL:	push	ds	;@007CC
 @@4:	mov	bx, word ptr ds:[BIND_KERNEL_POS]	;@00814
 	mov	ax, word ptr ds:[BIND_KERNEL_POS+2]	;@00818
 	mov	byte ptr cs:KERNEL_KEEP_BLOCK, 1	;@0081B
-	call	SEEK_READ_HEADER	;@00821
+	call	LOAD_EXE_AT	;@00821
 	mov	byte ptr cs:KERNEL_KEEP_BLOCK, 0	;@00824
 	mov	word ptr ds:[KERNEL_START_IP], bx	;@0082A
 	mov	word ptr ds:[KERNEL_START_CS], ax	;@0082E
@@ -1101,8 +1138,11 @@ LOAD_KERNEL:	push	ds	;@007CC
 	mov	word ptr es:[si+19h], ax	;@00849
 	ret	;@0084D
 
-; READ_EXE_HEADER: the kernel's EXE header read and checked ("MZ").
-READ_EXE_HEADER:	mov	dx, 324h	;@0084E
+; READ_BIND_RECORD: the program's own EXE header read (OWN_EXE_HEADER, "MZ") and the binder's
+; record 200h bytes before the header's end read into BIND_SIGNATURE (10h bytes: "AI",
+; BIND_KERNEL_POS, BIND_IMAGE_POS); AX 0 when it is there, FFFFh when not (or on a DOS error). (It
+; was named READ_EXE_HEADER.)
+READ_BIND_RECORD:	mov	dx, 324h	;@0084E
 	mov	cx, 24h	;@00851
 	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@00854
 	mov	ah, 3Fh	;@00858
@@ -1143,11 +1183,13 @@ READ_EXE_HEADER:	mov	dx, 324h	;@0084E
 @@7:	mov	ax, 0FFFFh	;@008B4
 @@8:	ret	;@008B7
 
-; SEEK_KERNEL_IMAGE: the file positioned at the kernel image.
-SEEK_KERNEL_IMAGE:	mov	word ptr ds:[KERNEL_EXTRA_PARAS], 0	;@008B8
+; LOAD_KERNEL_IMAGE: the kernel image at BIND_IMAGE_POS in the program's own file loaded
+; (LOAD_EXE_AT, its block not kept); KERNEL_FAR_ENTRY set to its start segment with offset 0 and
+; KERNEL_UNLOCATED cleared. (It was named SEEK_KERNEL_IMAGE.)
+LOAD_KERNEL_IMAGE:	mov	word ptr ds:[KERNEL_EXTRA_PARAS], 0	;@008B8
 	mov	bx, word ptr ds:[BIND_IMAGE_POS]	;@008BE
 	mov	ax, word ptr ds:[BIND_IMAGE_POS+2]	;@008C2
-	call	SEEK_READ_HEADER	;@008C5
+	call	LOAD_EXE_AT	;@008C5
 	xor	bx, bx	;@008C8
 	mov	word ptr ds:[KERNEL_FAR_ENTRY], bx	;@008CA
 	mov	word ptr ds:[KERNEL_FAR_ENTRY+2], ax	;@008CE
@@ -1174,7 +1216,11 @@ PROGRAM_PATH:	push	es	;@008D7
 	pop	es	;@008FB
 	ret	;@008FC
 
-; OPEN_OWN_FILE: the program's own file opened and its kernel's header read.
+; OPEN_OWN_FILE: the program's own file opened (OWN_PATH, from PROGRAM_PATH) and its bind record
+; read (READ_BIND_RECORD): AX = the handle (left open in KERNEL_HANDLE) when there is a record
+; with a kernel position (BIND_KERNEL_POS's high word not FFFFh); else the file closed and AX
+; FFFFh. A harmless bug: the pop es at 00959 has no push and takes the return address of call
+; @@1, so the ret returns straight to the caller with ES 090Ah.
 OPEN_OWN_FILE:	call	PROGRAM_PATH	;@008FD
 	mov	word ptr ds:[OWN_PATH], bx	;@00900
 	mov	word ptr ds:[OWN_PATH+2], ax	;@00904
@@ -1194,7 +1240,7 @@ OPEN_OWN_FILE:	call	PROGRAM_PATH	;@008FD
 	jmp	@@7	;@00923
 @@2:	mov	word ptr ds:[KERNEL_HANDLE], ax	;@00926
 	mov	bx, ax	;@00929
-	call	READ_EXE_HEADER	;@0092B
+	call	READ_BIND_RECORD	;@0092B
 	cmp	ax, 0FFFFh	;@0092E
 	jne	@@3	;@00931
 	jmp	@@5	;@00933
@@ -1213,7 +1259,8 @@ OPEN_OWN_FILE:	call	PROGRAM_PATH	;@008FD
 @@7:	pop	es	;@00959
 	ret	;@0095A
 
-; QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked (AH=2Bh with CX:DX = "AI?A").
+; QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked (AH=2Bh with CX:DX = "AI?A");
+; the answer is not used (every register is restored and both branches go on).
 QUERY_KERNEL_RESIDENT:	push	ax	;@0095B
 	push	bx	;@0095C
 	push	cx	;@0095D
@@ -1261,7 +1308,8 @@ OPEN_KERNEL:	mov	bx, word ptr ds:[OWN_PATH]	;@00984
 	mov	word ptr ds:[KERNEL_HANDLE], ax	;@009B7
 	ret	;@009BA
 
-; CLOSE_KERNEL: the kernel file closed ("Error closing file").
+; CLOSE_KERNEL: the kernel file closed ("Error closing file"). It is followed (009EF) by code
+; nothing reaches: the loader's UPPER_CASE, the CX bytes at DS:SI made upper case.
 CLOSE_KERNEL:	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@009BB
 	cmp	bx, -1	;@009BF
 	je	@@3	;@009C2
@@ -1297,7 +1345,8 @@ CLOSE_KERNEL:	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@009BB
 	pop	si	;@00A0C
 	ret	;@00A0D
 
-; ERROR_NO_KERNEL: "OS/x86: Cannot find operating system kernel".
+; ERROR_NO_KERNEL: "OS/x86: Cannot find operating system kernel". It is followed (00A45) by code
+; nothing reaches: the loader's _KERNEL_START without its FIND_KERNEL call.
 ERROR_NO_KERNEL:	push	cs	;@00A0E
 	pop	ds	;@00A0F
 	jmp	@@1	;@00A10
@@ -1321,7 +1370,12 @@ ERROR_NO_KERNEL:	push	cs	;@00A0E
 	call	dword ptr cs:KERNEL_FAR_ENTRY	;@00A71
 	ret	;@00A76
 
-; KERNEL_CALL_STUBS: far entries that load the kernel if need be and call its function n (in AX).
+; KERNEL_CALL_STUBS: far entries that load the kernel if need be (ENSURE_KERNEL_LOADED) and pass
+; their function number (AX) to KERNEL_FAR_ENTRY, which BIND_KERNEL makes SVC_ENTRY. This first
+; one is function 19h (SVC_DATA_AREA), called by LOAD_KERNEL; it gives DX:AX 0 when no kernel is
+; found. The 34 after it (functions 1 to 6, 8 to 17h and 1Ah to 25h; those for 1, 2 and 3 at
+; 00A91, 00AA9 and 00AC1 have no label) are the same code but end the program (ERROR_NO_KERNEL)
+; instead; none of them is called.
 KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00A77
 	je	@@1	;@00A7D
 	call	ENSURE_KERNEL_LOADED	;@00A7F
@@ -1352,9 +1406,10 @@ KERNEL_CALL_STUBS:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00A77
 	call	ERROR_NO_KERNEL	;@00ACE
 @@4:	mov	ax, 3	;@00AD1
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@00AD4
-; KERNEL_FUNC_04_STUB: Driver stub for kernel function 4. Makes sure the kernel is loaded if
+; KERNEL_CALL_04_STUB: Driver stub for kernel function 4. Makes sure the kernel is loaded if
 ; needed, then sets AX to 4 and jumps to the kernel's far entry.
-KERNEL_FUNC_04_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00AD9
+; (It was named KERNEL_FUNC_04_STUB.)
+KERNEL_CALL_04_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00AD9
 	je	@@1	;@00ADF
 	call	ENSURE_KERNEL_LOADED	;@00AE1
 	jae	@@1	;@00AE4
@@ -1370,9 +1425,10 @@ KERNEL_CALL_05_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00AF1
 	call	ERROR_NO_KERNEL	;@00AFE
 @@1:	mov	ax, 5	;@00B01
 @@2:	jmp	dword ptr cs:[35Bh]	;@00B04
-; KERNEL_FUNC_06_STUB: Driver entry stub for kernel function 6. Loads the kernel first if
+; KERNEL_CALL_06_STUB: Driver entry stub for kernel function 6. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 6.
-KERNEL_FUNC_06_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B09
+; (It was named KERNEL_FUNC_06_STUB.)
+KERNEL_CALL_06_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B09
 	je	@@1	;@00B0F
 	call	ENSURE_KERNEL_LOADED	;@00B11
 	jae	@@1	;@00B14
@@ -1406,9 +1462,10 @@ KERNEL_CALL_0A_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B51
 	call	ERROR_NO_KERNEL	;@00B5E
 @@1:	mov	ax, 0Ah	;@00B61
 @@2:	jmp	dword ptr cs:[35Bh]	;@00B64
-; KERNEL_REQUEST_0B_STUB: Driver entry stub for kernel request 0Bh. Makes sure the kernel is
+; KERNEL_CALL_0B_STUB: Driver entry stub for kernel request 0Bh. Makes sure the kernel is
 ; loaded if needed, sets AX = 0Bh and jumps to the kernel entry.
-KERNEL_REQUEST_0B_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B69
+; (It was named KERNEL_REQUEST_0B_STUB.)
+KERNEL_CALL_0B_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B69
 	je	@@1	;@00B6F
 	call	ENSURE_KERNEL_LOADED	;@00B71
 	jae	@@1	;@00B74
@@ -1424,9 +1481,10 @@ KERNEL_CALL_0C_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B81
 	call	ERROR_NO_KERNEL	;@00B8E
 @@1:	mov	ax, 0Ch	;@00B91
 @@2:	jmp	dword ptr cs:[35Bh]	;@00B94
-; KERNEL_FUNC_0D_STUB: Driver stub for kernel function 0Dh. Makes sure the kernel is loaded if
+; KERNEL_CALL_0D_STUB: Driver stub for kernel function 0Dh. Makes sure the kernel is loaded if
 ; needed, then sets AX to 0Dh and jumps to the kernel's far entry.
-KERNEL_FUNC_0D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B99
+; (It was named KERNEL_FUNC_0D_STUB.)
+KERNEL_CALL_0D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B99
 	je	@@1	;@00B9F
 	call	ENSURE_KERNEL_LOADED	;@00BA1
 	jae	@@1	;@00BA4
@@ -1442,9 +1500,10 @@ KERNEL_CALL_0E_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BB1
 	call	ERROR_NO_KERNEL	;@00BBE
 @@1:	mov	ax, 0Eh	;@00BC1
 @@2:	jmp	dword ptr cs:[35Bh]	;@00BC4
-; KERNEL_FUNC_0F_STUB: Driver entry stub for kernel function 0Fh. Loads the kernel first if
+; KERNEL_CALL_0F_STUB: Driver entry stub for kernel function 0Fh. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 0Fh.
-KERNEL_FUNC_0F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BC9
+; (It was named KERNEL_FUNC_0F_STUB.)
+KERNEL_CALL_0F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BC9
 	je	@@1	;@00BCF
 	call	ENSURE_KERNEL_LOADED	;@00BD1
 	jae	@@1	;@00BD4
@@ -1478,9 +1537,10 @@ KERNEL_CALL_12_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C11
 	call	ERROR_NO_KERNEL	;@00C1E
 @@1:	mov	ax, 12h	;@00C21
 @@2:	jmp	dword ptr cs:[35Bh]	;@00C24
-; KERNEL_REQUEST_13_STUB: Driver entry stub for kernel request 13h. Makes sure the kernel is
+; KERNEL_CALL_13_STUB: Driver entry stub for kernel request 13h. Makes sure the kernel is
 ; loaded if needed, sets AX = 13h and jumps to the kernel entry.
-KERNEL_REQUEST_13_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C29
+; (It was named KERNEL_REQUEST_13_STUB.)
+KERNEL_CALL_13_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C29
 	je	@@1	;@00C2F
 	call	ENSURE_KERNEL_LOADED	;@00C31
 	jae	@@1	;@00C34
@@ -1496,9 +1556,10 @@ KERNEL_CALL_14_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C41
 	call	ERROR_NO_KERNEL	;@00C4E
 @@1:	mov	ax, 14h	;@00C51
 @@2:	jmp	dword ptr cs:[35Bh]	;@00C54
-; KERNEL_FUNC_15_STUB: Driver stub for kernel function 15h. Makes sure the kernel is loaded if
+; KERNEL_CALL_15_STUB: Driver stub for kernel function 15h. Makes sure the kernel is loaded if
 ; needed, then sets AX to 15h and jumps to the kernel's far entry.
-KERNEL_FUNC_15_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C59
+; (It was named KERNEL_FUNC_15_STUB.)
+KERNEL_CALL_15_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C59
 	je	@@1	;@00C5F
 	call	ENSURE_KERNEL_LOADED	;@00C61
 	jae	@@1	;@00C64
@@ -1514,9 +1575,10 @@ KERNEL_CALL_16_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C71
 	call	ERROR_NO_KERNEL	;@00C7E
 @@1:	mov	ax, 16h	;@00C81
 @@2:	jmp	dword ptr cs:[35Bh]	;@00C84
-; KERNEL_FUNC_17_STUB: Driver entry stub for kernel function 17h. Loads the kernel first if
+; KERNEL_CALL_17_STUB: Driver entry stub for kernel function 17h. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 17h.
-KERNEL_FUNC_17_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C89
+; (It was named KERNEL_FUNC_17_STUB.)
+KERNEL_CALL_17_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C89
 	je	@@1	;@00C8F
 	call	ENSURE_KERNEL_LOADED	;@00C91
 	jae	@@1	;@00C94
@@ -1550,9 +1612,10 @@ KERNEL_CALL_1C_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CD1
 	call	ERROR_NO_KERNEL	;@00CDE
 @@1:	mov	ax, 1Ch	;@00CE1
 @@2:	jmp	dword ptr cs:[35Bh]	;@00CE4
-; KERNEL_REQUEST_1D_STUB: Driver entry stub for kernel request 1Dh. Makes sure the kernel is
+; KERNEL_CALL_1D_STUB: Driver entry stub for kernel request 1Dh. Makes sure the kernel is
 ; loaded if needed, sets AX = 1Dh and jumps to the kernel entry.
-KERNEL_REQUEST_1D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CE9
+; (It was named KERNEL_REQUEST_1D_STUB.)
+KERNEL_CALL_1D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CE9
 	je	@@1	;@00CEF
 	call	ENSURE_KERNEL_LOADED	;@00CF1
 	jae	@@1	;@00CF4
@@ -1568,9 +1631,10 @@ KERNEL_CALL_1E_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D01
 	call	ERROR_NO_KERNEL	;@00D0E
 @@1:	mov	ax, 1Eh	;@00D11
 @@2:	jmp	dword ptr cs:[35Bh]	;@00D14
-; KERNEL_FUNC_1F_STUB: Driver stub for kernel function 1Fh. Makes sure the kernel is loaded if
+; KERNEL_CALL_1F_STUB: Driver stub for kernel function 1Fh. Makes sure the kernel is loaded if
 ; needed, then sets AX to 1Fh and jumps to the kernel's far entry.
-KERNEL_FUNC_1F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D19
+; (It was named KERNEL_FUNC_1F_STUB.)
+KERNEL_CALL_1F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D19
 	je	@@1	;@00D1F
 	call	ENSURE_KERNEL_LOADED	;@00D21
 	jae	@@1	;@00D24
@@ -1586,9 +1650,10 @@ KERNEL_CALL_20_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D31
 	call	ERROR_NO_KERNEL	;@00D3E
 @@1:	mov	ax, 20h	;@00D41
 @@2:	jmp	dword ptr cs:[35Bh]	;@00D44
-; KERNEL_FUNC_21_STUB: Driver entry stub for kernel function 21h. Loads the kernel first if
+; KERNEL_CALL_21_STUB: Driver entry stub for kernel function 21h. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 21h.
-KERNEL_FUNC_21_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D49
+; (It was named KERNEL_FUNC_21_STUB.)
+KERNEL_CALL_21_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D49
 	je	@@1	;@00D4F
 	call	ENSURE_KERNEL_LOADED	;@00D51
 	jae	@@1	;@00D54
@@ -1622,9 +1687,10 @@ KERNEL_CALL_24_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D91
 	call	ERROR_NO_KERNEL	;@00D9E
 @@1:	mov	ax, 24h	;@00DA1
 @@2:	jmp	dword ptr cs:[35Bh]	;@00DA4
-; KERNEL_REQUEST_25_STUB: Driver entry stub for kernel request 25h. Makes sure the kernel is
+; KERNEL_CALL_25_STUB: Driver entry stub for kernel request 25h. Makes sure the kernel is
 ; loaded if needed, sets AX = 25h and jumps to the kernel entry.
-KERNEL_REQUEST_25_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00DA9
+; (It was named KERNEL_REQUEST_25_STUB.)
+KERNEL_CALL_25_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00DA9
 	je	@@1	;@00DAF
 	call	ENSURE_KERNEL_LOADED	;@00DB1
 	jae	@@1	;@00DB4
@@ -1632,7 +1698,9 @@ KERNEL_REQUEST_25_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00DA9
 @@1:	mov	ax, 25h	;@00DB9
 @@2:	jmp	dword ptr cs:[35Bh]	;@00DBC
 
-; SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
+; SHIFT_RIGHT_32, SHIFT_LEFT_32: 32-bit shifts.
+; SHIFT_RIGHT_32: AX:BX shifted right by CL, only the low word kept: BX gets it, AX is cleared (CH
+; is changed). SHR_32 (04814) is the same code.
 SHIFT_RIGHT_32:	mov	ch, cl	;@00DC1
 	shr	bx, cl	;@00DC3
 	mov	cl, 10h	;@00DC5
@@ -1641,7 +1709,8 @@ SHIFT_RIGHT_32:	mov	ch, cl	;@00DC1
 	or	bx, ax	;@00DCB
 	xor	ax, ax	;@00DCD
 	ret	;@00DCF
-; SHIFT_LEFT_32: AX:BX shifted left by AL (the count taken from AL).
+; SHIFT_LEFT_32: BX shifted left by AL into AX:BX (AX's value at entry is not used). SHL_32
+; (047F0) is the same code.
 SHIFT_LEFT_32:	push	cx	;@00DD0
 	mov	cl, al	;@00DD1
 	mov	ch, al	;@00DD3
@@ -1658,43 +1727,44 @@ SVC_TABLE	dw	offset SVC_INIT, seg DRIVER_HEADER	;@00DF0
 	dw	offset SVC_VERSION, seg DRIVER_HEADER	;@00DF4
 	dw	offset SVC_PACKET_SIZE, seg DRIVER_HEADER	;@00DF8
 	dw	offset SVC_EXEC, seg DRIVER_HEADER	;@00DFC
-	dw	offset SVC_READ_BLOCK, seg DRIVER_HEADER	;@00E00
-	dw	offset SVC_TERMINATE, seg DRIVER_HEADER	;@00E04
-	dw	offset SVC_FREE_HANDLE, seg DRIVER_HEADER	;@00E08
+	dw	offset SVC_READ_DESCRIPTOR, seg DRIVER_HEADER	;@00E00
+	dw	offset SVC_RUN_TASK, seg DRIVER_HEADER	;@00E04
+	dw	offset SVC_STEP_TASK, seg DRIVER_HEADER	;@00E08
 	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E0C
 	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E10
 	dw	offset SVC_READ_MAPPED, seg DRIVER_HEADER	;@00E14
 	dw	offset SVC_WRITE_MAPPED, seg DRIVER_HEADER	;@00E18
-	dw	offset SVC_READ_BYTES, seg DRIVER_HEADER	;@00E1C
-	dw	offset SVC_READ_BYTES_2, seg DRIVER_HEADER	;@00E20
-	dw	offset SVC_WRITE_BYTES, seg DRIVER_HEADER	;@00E24
-	dw	offset SVC_WRITE_BYTES_2, seg DRIVER_HEADER	;@00E28
-	dw	offset SVC_GET_STATUS, seg DRIVER_HEADER	;@00E2C
+	dw	offset SVC_GET_VALUE_2, seg DRIVER_HEADER	;@00E1C
+	dw	offset SVC_SET_VALUE_2, seg DRIVER_HEADER	;@00E20
+	dw	offset SVC_GET_VALUE, seg DRIVER_HEADER	;@00E24
+	dw	offset SVC_SET_VALUE, seg DRIVER_HEADER	;@00E28
+	dw	offset SVC_GET_GDT_ALIAS, seg DRIVER_HEADER	;@00E2C
 	dw	offset SVC_GET_LAST_ERROR, seg DRIVER_HEADER	;@00E30
-	dw	offset SVC_HANDLE_INFO, seg DRIVER_HEADER	;@00E34
-	dw	offset SVC_SEND_PACKET, seg DRIVER_HEADER	;@00E38
-	dw	offset SVC_SEND_PACKET_JUMP, seg DRIVER_HEADER	;@00E3C
+	dw	offset SVC_CHECK_HANDLE, seg DRIVER_HEADER	;@00E34
+	dw	offset SVC_SELECTOR_TO_LINEAR, seg DRIVER_HEADER	;@00E38
+	dw	offset SVC_SELECTOR_TO_LINEAR_JUMP, seg DRIVER_HEADER	;@00E3C
 	dw	offset SVC_READ_LINEAR, seg DRIVER_HEADER	;@00E40
 	dw	offset SVC_WRITE_LINEAR, seg DRIVER_HEADER	;@00E44
-	dw	offset SVC_SET_TARGET, seg DRIVER_HEADER	;@00E48
+	dw	offset SVC_SET_INT16_HOOK, seg DRIVER_HEADER	;@00E48
 	dw	offset SVC_OPEN_SLOT, seg DRIVER_HEADER	;@00E4C
 	dw	offset SVC_RETURN_1, seg DRIVER_HEADER	;@00E50
 	dw	offset SVC_DATA_AREA, seg DRIVER_HEADER	;@00E54
-	dw	offset SVC_GET_FUNCTION, seg DRIVER_HEADER	;@00E58
+	dw	offset SVC_GET_CLIENT_TSS, seg DRIVER_HEADER	;@00E58
 	dw	offset SVC_CLOSE_SLOT, seg DRIVER_HEADER	;@00E5C
 	dw	offset SVC_QUEUE_PENDING, seg DRIVER_HEADER	;@00E60
 	dw	offset SVC_SET_CALLBACK, seg DRIVER_HEADER	;@00E64
-	dw	offset SVC_DOS_CALL, seg DRIVER_HEADER	;@00E68
+	dw	offset SVC_CALL_PM_CALLBACK, seg DRIVER_HEADER	;@00E68
 	dw	offset SVC_SET_RETRIES, seg DRIVER_HEADER	;@00E6C
-	dw	offset SVC_FILE_OP_0, seg DRIVER_HEADER	;@00E70
-	dw	offset SVC_FILE_OP_1, seg DRIVER_HEADER	;@00E74
-	dw	offset SVC_FILE_OP_2, seg DRIVER_HEADER	;@00E78
-	dw	offset SVC_FILE_OP_3, seg DRIVER_HEADER	;@00E7C
+	dw	offset SVC_NAME_ADD, seg DRIVER_HEADER	;@00E70
+	dw	offset SVC_NAME_SET_VALUE, seg DRIVER_HEADER	;@00E74
+	dw	offset SVC_NAME_GET_VALUE, seg DRIVER_HEADER	;@00E78
+	dw	offset SVC_NAME_ADD_2, seg DRIVER_HEADER	;@00E7C
 	dw	offset SVC_SET_MODE, seg DRIVER_HEADER	;@00E80
 	dw	offset SVC_GET_MODE, seg DRIVER_HEADER	;@00E84
-; SVC_ENTRY: the driver's far service entry (the pointer DEVICE_IOCTL_IN gives out, and the one
-; DRV_START's first jump is patched to): AX FFFFh is SVC_SET_DOS_ENTRIES; else AX without its top bit
-; picks a far routine in SVC_TABLE (up to 26h); others return AX 1.
+; SVC_ENTRY: the driver's far service entry (the pointer DEVICE_IOCTL_OUTPUT gives out, and the one
+; DRV_START's first jump is patched to): AX FFFFh is SVC_SET_DOS_ENTRIES; else AX without its top
+; bit picks a far routine in SVC_TABLE (0 to 25h; the check lets 26h through, a bug: the ja at
+; 00E9F should be jae, and 26h jumps through SVC_ENTRY's own code bytes); others return AX 1.
 SVC_ENTRY:	cmp	ax, 0FFFFh	;@00E88
 	jne	@@1	;@00E8B
 	call	SVC_SET_DOS_ENTRIES	;@00E8D
@@ -1728,11 +1798,20 @@ DOS_CALL_FAR:	int	21h	;@00ED0
 DOS_CALL_FAR_2:	int	21h	;@00ED3
 	retf	;@00ED5
 
-; INIT_STATE: DRIVER_INIT's state.
+; INIT_STATE: DRIVER_INIT's state: +10 set to 1 when DRIVER_INIT is done; +11 the XMS driver's far
+; entry (INT 2Fh 4310h); +15 the handle of the XMS block taken for the kernel (unlocked and freed at
+; 0016C and 025A6).
 INIT_STATE	db	11h dup (0)	;@00ED6
 
-; DRIVER_INIT: the driver's set-up: its data segment, conventional memory taken, the kernel's
-; areas allocated.
+; DRIVER_INIT: the driver's set-up, run by SVC_INIT. COMM_AREA_SEG set; A20_INIT; 18 bytes from
+; the kernel's entry copied to DRV_PM_CODE:26h (PM_POOL_BASE then cleared). The kernel's pool
+; found: extended memory (VCPI, XMS, PC-98 or INT 15h function 88h, above any VDISK), its size
+; taken from the BIOS by the XMS block or the INT 15h hook at 0127F; or, with LOW_MEMORY_FALLBACK
+; or no extended memory (trace 5Bh), three quarters of the largest DOS block. The kernel image
+; moved into the pool when PARAM_LOAD_HIGH is set (AX 0Ah if it does not fit or the move fails).
+; The conventional block taken; the parameter block (92h bytes from A1h) copied to the
+; communication area's 58h; PACKET_TABLE_INIT, MACHINE_INIT, the coprocessor looked for
+; (COMM_FPU_PRESENT), ENTER_PROTECTED, request 1Ah function 2 sent and waited for (PSP_RESET). AX 0.
 DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	mov	es, bx	;@00EEA
 	mov	word ptr ds:[COMM_AREA_SEG], bx	;@00EEC
@@ -2074,7 +2153,9 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	mov	word ptr ds:[EXT_KERNEL_SIZE+2], ax	;@01275
 @@42:	ret	;@01278
 
-; SAVED_INT15: INT 15h's previous vector.
+; SAVED_INT15: INT 15h's previous vector, then a word: the K of extended memory the hook below
+; returns for function 88h (the BIOS's figure less the kernel's). The code at 0127F after it is that
+; hook, installed by DRIVER_INIT (INT15_HOOKED).
 SAVED_INT15	db	6 dup (0)	;@01279
 	cmp	ah, 88h	;@0127F
 	jne	@@43	;@01282
@@ -2193,7 +2274,7 @@ SAVED_INT15	db	6 dup (0)	;@01279
 @@53:	mov	es, word ptr ds:[INFO_BLOCK_SEG]	;@01394
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@01398
 	je	@@54	;@0139E
-	call	far ptr VCPI_PAGE_TABLES	;@013A0
+	call	far ptr VCPI_COPY_KERNEL	;@013A0
 	jmp	@@65	;@013A5
 @@54:	test	word ptr ds:[PARAM_SYSTEM_FLAGS], 10h	;@013A8
 	je	@@55	;@013AE
@@ -2355,7 +2436,9 @@ XMV_DST_OFFSET	equ	0Ch	; offset in it, a dword (0)
 	pop	es	;@01522
 	ret	;@01523
 
-; CONTEXT_SAVE: saved registers for a mode switch.
+; CONTEXT_SAVE: the coprocessor environment (FNSTENV, 14 bytes) DRIVER_INIT stores after FNINIT and
+; FINCSTP and again after ENTER_PROTECTED; byte +3 (the status word's high byte) is compared with
+; 0Ch to see whether the coprocessor kept its state (trace 5Ch); 0 when there is no coprocessor.
 CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 @@68:	pushf	;@01532
 	pop	ax	;@01533
@@ -2438,7 +2521,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	call	far ptr TRACE_MESSAGE	;@01619
 	add	sp, 4	;@0161E
 @@75:	mov	bx, 2	;@01621
-	call	near ptr $+351Ch	; to SEND_SIMPLE_REQUEST	;@01624
+	call	near ptr $+351Ch	; to SEND_TASK_REQUEST	;@01624
 	call	PSP_RESET	;@01627
 	mov	ax, 0	;@0162A
 @@76:	ret	;@0162D
@@ -2479,7 +2562,10 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	ret	;@01687
 	db	8 dup (0)	;@01688
 
-; COPY_FROM_LINEAR, COPY_TO_LINEAR: CX bytes copied from (or to) the linear address AX:BX.
+; COPY_FROM_LINEAR, COPY_TO_LINEAR: CX bytes copied between the linear address AX:BX and ES:DI.
+; Below 1M directly; above, through the kernel (COPY_FROM_LINEAR: request 1Ah function 6 with the
+; COMM_COPY_* fields; COPY_TO_LINEAR: function 7 with the source in PK_AX:PK_BX, the address in
+; PK_CX:PK_DX and the count in PK_SI), waited for by PSP_SYNC. DS must be the driver's data.
 COPY_FROM_LINEAR:	push	ds	;@01690
 	push	di	;@01691
 	push	si	;@01692
@@ -2522,7 +2608,7 @@ COPY_FROM_LINEAR:	push	ds	;@01690
 	pop	ds	;@016DC
 	pop	es	;@016DD
 	mov	bx, 6	;@016DE
-	call	near ptr $+345Fh	; to SEND_SIMPLE_REQUEST	;@016E1
+	call	near ptr $+345Fh	; to SEND_TASK_REQUEST	;@016E1
 	call	PSP_SYNC	;@016E4
 	push	ds	;@016E7
 	push	es	;@016E8
@@ -2533,7 +2619,7 @@ COPY_FROM_LINEAR:	push	ds	;@01690
 	pop	di	;@016ED
 	pop	ds	;@016EE
 	ret	;@016EF
-; COPY_TO_LINEAR: CX bytes from DS:SI copied to the linear address AX:BX.
+; COPY_TO_LINEAR: CX bytes from ES:DI copied to the linear address AX:BX.
 COPY_TO_LINEAR:	push	es	;@016F0
 	push	ds	;@016F1
 	push	di	;@016F2
@@ -2601,8 +2687,9 @@ COPY_TO_LINEAR:	push	es	;@016F0
 	ret	;@0176A
 	db	5 dup (0)	;@0176B
 
-; PSP_RESET, PSP_SYNC: the base run until it answers, with the program's PSP current meanwhile;
-; PSP_RESET first forgets the PSP (ACTIVE_PSP 0, no DOS call) and sets BASE_LINK_STATE 4.
+; PSP_RESET, PSP_SYNC: the kernel's answer waited for (WAIT_FOR_KERNEL with WAIT_MODE, which serves
+; the kernel's requests meanwhile), with the PSP the program last had made current first.
+; PSP_RESET (DRIVER_INIT's wait after request 2) first sets ACTIVE_PSP 0 and BASE_LINK_STATE 4.
 PSP_RESET:	push	ds	;@01770
 	push	cx	;@01771
 	push	ax	;@01772
@@ -2617,9 +2704,11 @@ PSP_RESET:	push	ds	;@01770
 	pop	cx	;@0178D
 	pop	ds	;@0178E
 	ret	;@0178F
-; PSP_SYNC: ACTIVE_PSP made DOS's current PSP (50h) if set, the base waited for (WAIT_FOR_BASE,
-; WAIT_MODE); AH 1 (answered): DOS's current PSP (51h) noted in ACTIVE_PSP, else BASE_LINK_STATE 2
-; and ACTIVE_PSP 0; then A20_RESTORE. BASE_REQUEST and others use it as their wait.
+; PSP_SYNC: ACTIVE_PSP made DOS's current PSP (50h) if set, then WAIT_FOR_KERNEL (AL = WAIT_MODE). AH
+; 0 (the answer came): BASE_LINK_STATE 2 and ACTIVE_PSP 0. AH 1 (only with WAIT_MODE 2: one of the
+; kernel's requests served, the answer still to come): DOS's current PSP (51h) kept in ACTIVE_PSP.
+; Then A20_RESTORE. RESUME_TASK, STEP_TASK, the linear copies and the others use it as
+; their wait.
 PSP_SYNC:	push	ds	;@01790
 	push	ax	;@01791
 	push	bx	;@01792
@@ -2636,7 +2725,7 @@ PSP_SYNC:	push	ds	;@01790
 	mov	ah, 50h	;@017A6
 	int	21h	;@017A8
 @@1:	mov	al, byte ptr ds:[WAIT_MODE]	;@017AA
-	call	WAIT_FOR_BASE	;@017AD
+	call	WAIT_FOR_KERNEL	;@017AD
 	cmp	ah, 1	;@017B0
 	je	@@2	;@017B3
 	mov	word ptr ds:[BASE_LINK_STATE], 2	;@017B5
@@ -2656,9 +2745,14 @@ PSP_SYNC:	push	ds	;@01790
 	pop	ds	;@017D6
 	ret	;@017D7
 
-; BASE_REQUEST, BASE_REQUEST_REPEAT, BASE_REQUEST_2: a request (function AX) to the base
-; through the communication area, waited for.
-BASE_REQUEST:	push	es	;@017D8
+; RESUME_TASK, STEP_TASK, END_TASK: the client task run, single-stepped or ended through the kernel
+; (request 1Ah, the kernel's RUN_TASK_REQUEST), waited for (PSP_SYNC).
+; RESUME_TASK: the task AX run by the kernel until it answers: COMM_CLIENT_TSS = AX; when
+; BASE_LINK_STATE is 2 (the last run was answered), request 1Ah function 4 (the kernel jumps back
+; into the task) is sent first and the state made 0; then the answer is waited for (PSP_SYNC). The
+; vectors are hooked meanwhile unless the state was 0 (VECTOR_HOOK_ALL, VECTOR_RESTORE_ALL). AX =
+; COMM_EXIT_REASON. (It was named BASE_REQUEST.)
+RESUME_TASK:	push	es	;@017D8
 	push	bx	;@017D9
 	push	ax	;@017DA
 	mov	ax, word ptr ds:[COMM_AREA_SEG]	;@017DB
@@ -2673,7 +2767,7 @@ BASE_REQUEST:	push	es	;@017D8
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@017F3
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@017F7
 	mov	bx, 4	;@017FD
-	call	near ptr $+3340h	; to SEND_SIMPLE_REQUEST	;@01800
+	call	near ptr $+3340h	; to SEND_TASK_REQUEST	;@01800
 @@2:	pop	ax	;@01803
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@01804
 	call	PSP_SYNC	;@01808
@@ -2685,8 +2779,13 @@ BASE_REQUEST:	push	es	;@017D8
 	pop	es	;@0181A
 	ret	;@0181B
 BRR_TSS	equ	-2	; AX at entry: the client TSS, put in COMM_CLIENT_TSS for each try
-; BASE_REQUEST_REPEAT: BASE_REQUEST retried while the base answers that it is busy (RETRY_COUNTER).
-BASE_REQUEST_REPEAT:	push	es	;@0181C
+; STEP_TASK: the task AX single-stepped up to CX times. Each time: COMM_CLIENT_TSS = AX,
+; BASE_LINK_STATE 0, request 1Ah function 5 (the kernel sets the trap flag and resumes the task)
+; and its answer waited for (PSP_SYNC). It goes on while the stop is the debug trap
+; (COMM_EXIT_REASON 101h) and COMM_CLIENT_TSS is still AX. The vectors are hooked meanwhile. AX 0
+; after a debug trap, else COMM_EXIT_REASON; CX = the steps not done. RETRY_COUNTER is not read.
+; (It was named BASE_REQUEST_REPEAT.)
+STEP_TASK:	push	es	;@0181C
 	push	bx	;@0181D
 	push	bp	;@0181E
 	mov	bp, sp	;@0181F
@@ -2702,7 +2801,7 @@ BASE_REQUEST_REPEAT:	push	es	;@0181C
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@01835
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@01839
 	mov	bx, 5	;@0183F
-	call	near ptr $+32FEh	; to SEND_SIMPLE_REQUEST	;@01842
+	call	near ptr $+32FEh	; to SEND_TASK_REQUEST	;@01842
 	call	PSP_SYNC	;@01845
 	pop	cx	;@01848
 	dec	cx	;@01849
@@ -2729,9 +2828,12 @@ BASE_REQUEST_REPEAT:	push	es	;@0181C
 	pop	bx	;@01880
 	pop	es	;@01881
 	ret	;@01882
-; BASE_REQUEST_2: the request sent: nothing while the link is released (BASE_LINK_STATE 4), a resync
-; request first when it is 2.
-BASE_REQUEST_2:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
+; END_TASK: the program ended. Nothing when BASE_LINK_STATE is 4. When it is 2 (the task stopped):
+; request 1Ah function 9 (the kernel's DESTROY_TASK and PROGRAM_ENDED) with COMM_CLIENT_TSS = AX,
+; the vectors hooked meanwhile. When it is 0 (a run still outstanding): a request 1Ch packet with
+; PK_AX = AX (the kernel's BASE_REQUEST_1C: another task destroyed, the current one made to return
+; to its PSP:0), its answer waited for. Then BASE_LINK_STATE 4. (It was named BASE_REQUEST_2.)
+END_TASK:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
 	cmp	word ptr ds:[BASE_LINK_STATE], 4	;@01887
 	jne	@@1	;@0188C
 	jmp	@@4	;@0188E
@@ -2741,7 +2843,7 @@ BASE_REQUEST_2:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@0189C
 	call	VECTOR_HOOK_ALL	;@018A2
 	mov	bx, 9	;@018A5
-	call	near ptr $+3298h	; to SEND_SIMPLE_REQUEST	;@018A8
+	call	near ptr $+3298h	; to SEND_TASK_REQUEST	;@018A8
 	call	PSP_SYNC	;@018AB
 	call	VECTOR_RESTORE_ALL	;@018AE
 	jmp	@@4	;@018B1
@@ -2796,7 +2898,8 @@ SLOT_ADDRESS:	push	ax	;@01C64
 	add	bx, offset MODULE_SLOTS	;@01C6B
 	pop	ax	;@01C6F
 	ret	;@01C70
-; FIND_SLOT_BY_NAME: AX = the slot whose name matches, FFFFh for none.
+; FIND_SLOT_BY_NAME: AX = the in-use, named slot (SL_FLAGS bits 0 and 1) whose name equals the
+; string at AX:BX (letters a-z compared without case), FFFFh for none.
 FIND_SLOT_BY_NAME:	push	es	;@01C71
 	push	ds	;@01C72
 	push	si	;@01C73
@@ -2884,7 +2987,9 @@ CLOSE_OWNER_SLOTS:	push	ax	;@01CF0
 	pop	bx	;@01D14
 	pop	ax	;@01D15
 	ret	;@01D16
-; CLOSE_SLOT: the slot AX closed (its block freed, the slot marked free).
+; CLOSE_SLOT: the slot AX closed: its DOS block freed when SL_FLAGS bit 3 is set, the slot zeroed.
+; A slot not in use, or a failed free, is fatal: traces 52h and 53h, then DOS function 4Ch with
+; code 1.
 CLOSE_SLOT:	push	ax	;@01D17
 	push	bx	;@01D18
 	push	cx	;@01D19
@@ -2989,8 +3094,10 @@ OPS_HANDLER_SEG	equ	12h	; the handler CALL_SLOT_HANDLER calls (slot +8): segment
 OPS_HANDLER_OFF	equ	14h	; and offset
 OPS_NAME_SEG	equ	16h	; the module's name (slot +10h): segment
 OPS_NAME_OFF	equ	18h	; and offset
-; OPEN_SLOT: a module loaded into a free slot (DOS overlay load of the EXE named on the stack),
-; unless one of that name is open.
+; OPEN_SLOT: a free slot filled in from the arguments on the stack (OPS_*: the module's name, its
+; far entry and handler, the ES and DS to call it with, the owner) and marked named (bit 1) and
+; with ES and DS (bit 2). Nothing is loaded (that is LOAD_SLOT_FILE). AX 0 and DX = OPS_OWNER_HI on
+; success, 32h when a slot of that name is open, 33h when none is free.
 OPEN_SLOT:	push	bp	;@01E07
 	mov	bp, sp	;@01E08
 	push	si	;@01E0A
@@ -3080,10 +3187,11 @@ SLOT_REQUEST_HANDLER:	mov	ax, word ptr es:[di+PK_FUNCTION]	;@01EA4
 	mov	ah, 4Ch	;@01EF6
 	int	21h	;@01EF8
 @@3:	ret	;@01EFA
-; CALL_SLOT_FROM_PACKET: Handles a kernel packet asking to call a loaded module slot's far
-; entry. Checks that slot PK_AX is valid and open, then calls it with the packet's BX, CX and
-; data area, switching to the slot's DS and ES if it has them. Puts the result AX in PK_BX
-; and status 0 in PK_AX, or status 6 for a bad slot.
+; CALL_SLOT_FROM_PACKET: Handles a kernel packet asking to call a loaded module slot's far entry.
+; Checks that PK_AX's low byte is at most 20h and the slot in use (SL_FLAGS bit 0), then calls it
+; with AX = BX and the packet's BX, CX and the far address of its data area pushed, switching to
+; the slot's DS and ES if it has them. Puts the result AX in PK_BX and status 0 in PK_AX, or status
+; 6 for a bad slot.
 CALL_SLOT_FROM_PACKET:	mov	ax, word ptr es:[di+PK_AX]	;@01EFB
 	xor	ah, ah	;@01EFF
 	cmp	ax, 20h	;@01F01
@@ -3130,7 +3238,9 @@ CALL_SLOT_FROM_PACKET:	mov	ax, word ptr es:[di+PK_AX]	;@01EFB
 	mov	word ptr es:[di+PK_BX], ax	;@01F65
 	mov	word ptr es:[di+PK_AX], 0	;@01F69
 @@5:	ret	;@01F6F
-; CALL_SLOT_HANDLER: the handler of the slot AX called (its entry from the module's EXE header).
+; CALL_SLOT_HANDLER: the slot AX's handler (SL_HANDLER, the module's EXE entry) called, if it has
+; one, with ES:BX = CALL_PM_CALLBACK's far address (DRIVER_HEADER:2111h). CX = the DS it returns
+; with; REQUEST_44 takes CX:DX as the slot's entry when SL_ENTRY is 0.
 CALL_SLOT_HANDLER:	push	ds	;@01F70
 	push	es	;@01F71
 	push	si	;@01F72
@@ -3149,7 +3259,8 @@ CALL_SLOT_HANDLER:	push	ds	;@01F70
 	pop	es	;@01F91
 	pop	ds	;@01F92
 	ret	;@01F93
-; ALLOC_SLOT: AX = a free slot (SL_FLAGS bit 0 clear), FFFFh for none.
+; ALLOC_SLOT: AX = a free slot (SL_FLAGS bit 0 clear), its SL_FLAGS set to 1 (in use); FFFFh for
+; none.
 ALLOC_SLOT:	push	bx	;@01F94
 	xor	ax, ax	;@01F95
 	mov	bx, offset MODULE_SLOTS	;@01F97
@@ -3169,7 +3280,12 @@ ALLOC_SLOT:	push	bx	;@01F94
 LSF_SLOT	equ	-2	; the slot taken (ALLOC_SLOT), FFFFh on failure; returned in AX
 LSF_IMAGE_SIZE	equ	-6	; the load image's size (the EXE's size less its header), a dword
 LSF_FILE_SIZE	equ	-0Ah	; the file's size (from seeking to its end), a dword
-; LOAD_SLOT_FILE: a module file opened into a free slot and its 20h-byte header read.
+; LOAD_SLOT_FILE: the module file named at AX:BX loaded into a free slot: its 20h-byte EXE header
+; read to 1C40h, a DOS block of the file's size less the header taken, the file loaded there by
+; DOS function 4B03h (the name taken again from the packet's data at ES:DI), the block shrunk to
+; the image, and the slot given the relocated CS:IP as SL_HANDLER, SL_BLOCK_SEG, owner 0 and flag
+; 8. The slot is not named, so FIND_SLOT_BY_NAME will not find it. AX = the slot, or FFFFh (the
+; DOS error, or 5 for no MZ, in PK_AX).
 LOAD_SLOT_FILE:	push	ds	;@01FB8
 	push	di	;@01FB9
 	push	es	;@01FBA
@@ -3319,9 +3435,14 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	pop	ds	;@0210F
 	ret	;@02110
 
-; SEND_DOS_REQUEST: a DOS call (registers AX-DI) packed into a request packet (kind 22h) for
-; the base.
-SEND_DOS_REQUEST:	push	es	;@02111
+; CALL_PM_CALLBACK: a far routine: the protected mode callback with the handle AL called through the
+; kernel: a request 22h packet with PK_FUNCTION and PK_AX = AL (AH cleared) and BX, CX, DX, SI, DI,
+; its answer waited for (SEND_PACKET_WAIT). The kernel's handler for 22h (BASE_REQ_22_CALL_HANDLER)
+; calls the routine that INT 21h function E2h registered under that handle (the EXCEPTION_HANDLERS
+; index or 3) in its task. AX to DI come back from the answer; DS and ES are kept.
+; SVC_CALL_PM_CALLBACK uses it, and CALL_SLOT_HANDLER gives its address (2111h) to module handlers
+; in ES:BX. (It was named SEND_DOS_REQUEST.)
+CALL_PM_CALLBACK:	push	es	;@02111
 	push	ds	;@02112
 	push	di	;@02113
 	push	ax	;@02114
@@ -3353,7 +3474,9 @@ SEND_DOS_REQUEST:	push	es	;@02111
 	pop	es	;@02168
 	retf	;@02169
 
-; CTRL_C_STATE: the DOS entry and INT 23h's saved vector.
+; CTRL_C_STATE: +8 and +12 the two far DOS entries (DOS_CALL_FAR, DOS_CALL_FAR_2;
+; SVC_SET_DOS_ENTRIES); +16 the PSP HOOK_CTRL_C is given (never read); +18 INT 23h's saved vector;
+; +22 the handle checking flag CHECK_HANDLE tests (set by SVC_RUN_TASK).
 CTRL_C_STATE	db	0, 0, 0, 0, 0, 0, 0, 0	;@0216A
 	dd	DOS_CALL_FAR
 	dd	DOS_CALL_FAR_2
@@ -3411,7 +3534,8 @@ SVC_RETURN_1:	push	bp	;@021BE
 	pop	bp	;@021D1
 	retf	;@021D2
 
-; SVC_DATA_AREA: DX:AX = the driver's data area (its segment, offset A1h).
+; SVC_DATA_AREA: DX:AX = the driver's parameter block for the kernel (DRIVER_DATA:A1h, the PB_*
+; offsets), which DRIVER_INIT copies to the communication area's 58h.
 SVC_DATA_AREA:	push	bp	;@021D3
 	mov	bp, sp	;@021D4
 	push	ds	;@021D6
@@ -3429,7 +3553,8 @@ SVC_DATA_AREA:	push	bp	;@021D3
 	pop	bp	;@021E9
 	retf	;@021EA
 
-; SVC_QUEUE_PENDING: 1 when the communication area's queue holds entries (its two indexes differ).
+; SVC_QUEUE_PENDING: AX 1 when the kernel's request queue holds requests the driver has not taken
+; (COMM_REQUEST_HEAD differs from COMM_REQUEST_TAIL), else 0.
 SVC_QUEUE_PENDING:	push	bp	;@021EB
 	mov	bp, sp	;@021EC
 	push	ds	;@021EE
@@ -3452,9 +3577,11 @@ SVC_QUEUE_PENDING:	push	bp	;@021EB
 	pop	bp	;@02212
 	retf	;@02213
 
-; SVC_DOS_CALL: the far service for a DOS call: the registers from the caller's block, through
-; SEND_DOS_REQUEST.
-SVC_DOS_CALL:	push	bp	;@02214
+; SVC_CALL_PM_CALLBACK: the protected mode callback with the handle SVC_ARG1 called
+; (CALL_PM_CALLBACK) with BX, CX, DX, SI and DI from the INT_REGS block at SVC_ARG3:SVC_ARG2; they
+; are stored back there (RB_DI wrongly, see 02244). AX = the callback's AX. (It was named
+; SVC_DOS_CALL.)
+SVC_CALL_PM_CALLBACK:	push	bp	;@02214
 	mov	bp, sp	;@02215
 	push	ds	;@02217
 	push	es	;@02218
@@ -3473,9 +3600,9 @@ SVC_DOS_CALL:	push	bp	;@02214
 	mov	si, word ptr es:[di+RB_SI]	;@02237
 	mov	di, word ptr es:[di+RB_DI]	;@0223B
 	nosmart
-	call	far ptr SEND_DOS_REQUEST	;@0223F
+	call	far ptr CALL_PM_CALLBACK	;@0223F
 	smart
-	pop	di	; a bug: this gives DI back the block's offset, so the DI SEND_DOS_REQUEST returned is lost and RB_DI below gets the block's own offset	;@02244
+	pop	di	; a bug: this gives DI back the block's offset, so the DI CALL_PM_CALLBACK returned is lost and RB_DI below gets the block's own offset	;@02244
 	pop	es	;@02245
 	mov	word ptr es:[di+RB_BX], bx	;@02246
 	mov	word ptr es:[di+RB_CX], cx	;@0224A
@@ -3514,7 +3641,8 @@ SVC_SET_CALLBACK:	push	bp	;@02260
 	pop	bp	;@0228E
 	retf	;@0228F
 
-; DRIVER_MODE: the driver's mode word.
+; DRIVER_MODE: the driver's mode word, kept for the caller (SVC_GET_MODE, SVC_SET_MODE); nothing in
+; the driver reads it.
 DRIVER_MODE	db	0, 0	;@02290
 
 ; SVC_GET_MODE, SVC_SET_MODE: the driver's mode word (DRIVER_MODE) read, or set.
@@ -3590,7 +3718,9 @@ SVC_PACKET_SIZE:	push	bp	;@022D6
 	pop	bp	;@022FB
 	retf	;@022FC
 
-; SVC_INIT: the driver initialised with the caller's argument (DRIVER_INIT); its result kept.
+; SVC_INIT: the driver set up (DRIVER_INIT; SVC_ARG1 is loaded into AX but never read, because
+; DRIVER_INIT's first act at 01533 overwrites AX). Its result (0, or 0Ah) is kept in SVC_RESULT and
+; returned; COMM_TSS386 is then copied to PARAM_TSS386_1 and _2.
 SVC_INIT:	push	bp	;@022FD
 	mov	bp, sp	;@022FE
 	push	ds	;@02300
@@ -3614,7 +3744,17 @@ SVC_INIT:	push	bp	;@022FD
 	pop	bp	;@02327
 	retf	;@02328
 
-; SVC_EXEC: a program run through the base (request 1Dh), Ctrl-C hooked meanwhile.
+; SVC_EXEC: a program loaded as a new task by the kernel. AX 14h when the kernel already runs one
+; (request 1Dh function 1, BASE_REQ_1D_PROGRAM_COUNT, gives a nonzero count). Otherwise:
+; VECTOR_SAVE_CLEAR; the file name at SVC_ARG2:SVC_ARG1 copied to the communication area's 1ADh, the
+; image's place SVC_ARG4:SVC_ARG3 to COMM_PROGRAM_POS, the command tail at SVC_ARG6:SVC_ARG5 (its
+; length byte plus 2 bytes) to 7Fh, the video buffer (DESQview's, or 0:0) to COMM_VIDEO_BUFFER and
+; COMM_VIDEO_LINEAR. Then request 1Ah function 3 (RUN_TASK_REQUEST loads it; BX the PSP, CX
+; ENVIRONMENT_SIZE); if that succeeds, BASE_LINK_STATE 2 and function 8 with the environment at
+; SVC_ARG8:SVC_ARG7 (meant to be at most 1000h bytes, trace 16h; see COPY_ENVIRONMENT). AX =
+; COMM_EXIT_REASON (BASE_LINK_STATE 4 on a failure); COMM_CLIENT_TSS, the new task's handle, is
+; stored at SVC_ARG10:SVC_ARG9. INT 23h is hooked meanwhile. The code at 023AA for an empty tail is
+; never reached (cmp cx,0 on the count plus 2).
 SVC_EXEC:	push	bp	;@02329
 	mov	bp, sp	;@0232A
 	push	ds	;@0232C
@@ -3764,8 +3904,12 @@ SVC_EXEC:	push	bp	;@02329
 	pop	bp	;@024AE
 	retf	;@024AF
 
-; SVC_READ_BLOCK: a block of the caller's read from the base's memory.
-SVC_READ_BLOCK:	push	bp	;@024B0
+; SVC_READ_DESCRIPTOR: the 8-byte descriptor of the selector SVC_ARG2 copied to SVC_ARG4:SVC_ARG3
+; (READ_DESCRIPTOR: from the GDT, or for an LDT selector from the LDT of the task SVC_ARG1; while
+; COMM_MAP_LOCK is set, a descriptor with SVC_ARG2 taken as a real mode segment is made instead).
+; Nothing is done when SVC_ARG1 fails CHECK_HANDLE. AX = SVC_ARG1 either way. (It was named
+; SVC_READ_BLOCK.)
+SVC_READ_DESCRIPTOR:	push	bp	;@024B0
 	mov	bp, sp	;@024B1
 	push	ds	;@024B3
 	push	es	;@024B4
@@ -3780,7 +3924,7 @@ SVC_READ_BLOCK:	push	bp	;@024B0
 	mov	si, word ptr [bp+SVC_ARG2]	;@024C8
 	mov	ds, word ptr [bp+SVC_ARG4]	;@024CB
 	mov	bx, word ptr [bp+SVC_ARG3]	;@024CE
-	call	near ptr $+2509h	; to MAP_LINEAR	;@024D1
+	call	near ptr $+2509h	; to READ_DESCRIPTOR	;@024D1
 @@1:	pop	di	;@024D4
 	pop	si	;@024D5
 	pop	es	;@024D6
@@ -3788,8 +3932,16 @@ SVC_READ_BLOCK:	push	bp	;@024B0
 	pop	bp	;@024D8
 	retf	;@024D9
 
-; SVC_TERMINATE: the current program ended through the base.
-SVC_TERMINATE:	push	bp	;@024DA
+; SVC_RUN_TASK: the task SVC_ARG1 (a TSS selector, the handle SVC_EXEC gives; CHECK_HANDLE, else AX
+; 3) run by the kernel as SVC_ARG2 says. 0: resumed and waited for until the kernel answers
+; (RESUME_TASK). 1: the same with WAIT_MODE 1 (RETRY_COUNTER loaded from RETRY_COUNT). 5: resumed
+; with WAIT_MODE 2 (the wait also ends after one of the kernel's requests is served). 3: one
+; instruction stepped (STEP_TASK, CX 1). 4: ended (END_TASK, AX 0). Handle checking
+; (CTRL_C_STATE+22) is off for 1 and 5, on for the others. INT 23h is hooked meanwhile. With
+; WAIT_MODE 0, EXIT_CLEANUP_FLAG set and a result below 100h, the VCPI, XMS and INT 15h hooks are
+; then given back: a bug, as that is also so after a single step (mode 3), a bad handle or a mode 0
+; stop below 100h, with the program still loaded. AX = the result. (It was named SVC_TERMINATE.)
+SVC_RUN_TASK:	push	bp	;@024DA
 	mov	bp, sp	;@024DB
 	push	ds	;@024DD
 	push	es	;@024DE
@@ -3820,31 +3972,31 @@ SVC_TERMINATE:	push	bp	;@024DA
 	cmp	bx, 0	;@02524
 	jne	@@5	;@02527
 	mov	byte ptr ds:[WAIT_MODE], 0	;@02529
-	call	BASE_REQUEST	;@0252E
+	call	RESUME_TASK	;@0252E
 	jmp	@@9	;@02531
 @@5:	cmp	bx, 3	;@02534
 	jne	@@6	;@02537
 	mov	cx, 1	;@02539
 	mov	byte ptr ds:[WAIT_MODE], 0	;@0253C
-	call	BASE_REQUEST_REPEAT	;@02541
+	call	STEP_TASK	;@02541
 	jmp	@@9	;@02544
 @@6:	cmp	bx, 1	;@02547
 	jne	@@7	;@0254A
 	mov	byte ptr ds:[WAIT_MODE], 1	;@0254C
 	mov	bx, word ptr ds:[RETRY_COUNT]	;@02551
 	mov	word ptr ds:[RETRY_COUNTER], bx	;@02555
-	call	BASE_REQUEST	;@02559
+	call	RESUME_TASK	;@02559
 	jmp	@@9	;@0255C
 @@7:	cmp	bx, 5	;@0255F
 	jne	@@8	;@02562
 	mov	byte ptr ds:[WAIT_MODE], 2	;@02564
 	mov	bx, word ptr ds:[RETRY_COUNT]	;@02569
 	mov	word ptr ds:[RETRY_COUNTER], bx	;@0256D
-	call	BASE_REQUEST	;@02571
+	call	RESUME_TASK	;@02571
 	jmp	@@9	;@02574
 @@8:	cmp	bx, 4	;@02577
 	jne	@@9	;@0257A
-	call	BASE_REQUEST_2	;@0257C
+	call	END_TASK	;@0257C
 	xor	ax, ax	;@0257F
 @@9:	mov	word ptr ds:[SVC_RESULT], ax	;@02581
 @@10:	cmp	byte ptr ds:[WAIT_MODE], 0	;@02584
@@ -3879,8 +4031,11 @@ SVC_TERMINATE:	push	bp	;@024DA
 	pop	bp	;@025E0
 	retf	;@025E1
 
-; SVC_FREE_HANDLE: a handle given back through the base.
-SVC_FREE_HANDLE:	push	bp	;@025E2
+; SVC_STEP_TASK: the task SVC_ARG1 (CHECK_HANDLE, else AX 3) single-stepped as many times as the
+; word at SVC_ARG3:SVC_ARG2 says (STEP_TASK); the steps not done are written back there. INT 23h is
+; hooked meanwhile. AX 0 when the last step ended in the debug trap, else COMM_EXIT_REASON. (It was
+; named SVC_FREE_HANDLE.)
+SVC_STEP_TASK:	push	bp	;@025E2
 	mov	bp, sp	;@025E3
 	push	ds	;@025E5
 	push	es	;@025E6
@@ -3904,7 +4059,7 @@ SVC_FREE_HANDLE:	push	bp	;@025E2
 	mov	cx, word ptr [si]	;@0260C
 	pop	si	;@0260E
 	pop	ds	;@0260F
-	call	BASE_REQUEST_REPEAT	;@02610
+	call	STEP_TASK	;@02610
 	push	ds	;@02613
 	push	si	;@02614
 	mov	ds, word ptr [bp+SVC_ARG3]	;@02615
@@ -3981,8 +4136,11 @@ SVC_CLOSE_SLOT:	push	bp	;@0266B
 	pop	bp	;@02684
 	retf	;@02685
 
-; SVC_SET_TARGET: the target for the next transfer ([5Eh]) set.
-SVC_SET_TARGET:	push	bp	;@02686
+; SVC_SET_INT16_HOOK: the far routine at SVC_ARG3:SVC_ARG2 kept in TRANSFER_TARGET (5Ch) for
+; REQUEST_12, which then calls it instead of INT 16h for the kernel's keyboard requests (registers
+; loaded, AX pushed). TARGET_SET 1, or 0 for a null pointer. SVC_ARG1 is not used. AX 0. (It was
+; named SVC_SET_TARGET.)
+SVC_SET_INT16_HOOK:	push	bp	;@02686
 	mov	bp, sp	;@02687
 	push	ds	;@02689
 	push	es	;@0268A
@@ -4010,8 +4168,8 @@ SVC_SET_TARGET:	push	bp	;@02686
 	pop	bp	;@026BF
 	retf	;@026C0
 
-; SVC_READ_MAPPED, SVC_WRITE_MAPPED: as SVC_READ_LINEAR and SVC_WRITE_LINEAR (READ_LINEAR or
-; WRITE_LINEAR of SVC_ARG5 bytes, the same arguments), but with COMM_MAP_LOCK left as it is, not
+; SVC_READ_MAPPED, SVC_WRITE_MAPPED: as SVC_READ_LINEAR and SVC_WRITE_LINEAR (READ_TASK_MEMORY or
+; WRITE_TASK_MEMORY of SVC_ARG5 bytes, the same arguments), but with COMM_MAP_LOCK left as it is, not
 ; suspended. (They were named SVC_GET_FIELD and SVC_PUT_FIELD, "a word".)
 SVC_READ_MAPPED:	push	bp	;@026C1
 	mov	bp, sp	;@026C2
@@ -4033,7 +4191,7 @@ SVC_READ_MAPPED:	push	bp	;@026C1
 	mov	si, word ptr [bp+SVC_ARG2]	;@026E7
 	mov	es, word ptr [bp+SVC_ARG7]	;@026EA
 	mov	di, word ptr [bp+SVC_ARG6]	;@026ED
-	call	near ptr $+23FFh	; to READ_LINEAR	;@026F0
+	call	near ptr $+23FFh	; to READ_TASK_MEMORY	;@026F0
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@026F3
 	pop	di	;@026F6
 	pop	si	;@026F7
@@ -4041,7 +4199,7 @@ SVC_READ_MAPPED:	push	bp	;@026C1
 	pop	ds	;@026F9
 	pop	bp	;@026FA
 	retf	;@026FB
-; SVC_WRITE_MAPPED: the writing half (WRITE_LINEAR).
+; SVC_WRITE_MAPPED: the writing half (WRITE_TASK_MEMORY).
 SVC_WRITE_MAPPED:	push	bp	;@026FC
 	mov	bp, sp	;@026FD
 	push	ds	;@026FF
@@ -4062,7 +4220,7 @@ SVC_WRITE_MAPPED:	push	bp	;@026FC
 	mov	si, word ptr [bp+SVC_ARG2]	;@02722
 	mov	es, word ptr [bp+SVC_ARG7]	;@02725
 	mov	di, word ptr [bp+SVC_ARG6]	;@02728
-	call	near ptr $+23E5h	; to WRITE_LINEAR	;@0272B
+	call	near ptr $+23E5h	; to WRITE_TASK_MEMORY	;@0272B
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@0272E
 	pop	di	;@02731
 	pop	si	;@02732
@@ -4071,8 +4229,10 @@ SVC_WRITE_MAPPED:	push	bp	;@026FC
 	pop	bp	;@02735
 	retf	;@02736
 
-; SVC_READ_LINEAR, SVC_WRITE_LINEAR: a transfer from, or to, linear memory (the paging lock
-; suspended meanwhile).
+; SVC_READ_LINEAR, SVC_WRITE_LINEAR: SVC_ARG5 bytes read from, or written to, offset
+; SVC_ARG4:SVC_ARG3 in the selector SVC_ARG2 of the task SVC_ARG1 (READ_TASK_MEMORY or WRITE_TASK_MEMORY;
+; SELECTOR_TO_LINEAR makes it linear), to or from SVC_ARG7:SVC_ARG6. COMM_MAP_LOCK is cleared
+; meanwhile, so the selector is looked up as a selector. AX 3 when SVC_ARG1 fails CHECK_HANDLE.
 SVC_READ_LINEAR:	push	bp	;@02737
 	mov	bp, sp	;@02738
 	push	ds	;@0273A
@@ -4097,7 +4257,7 @@ SVC_READ_LINEAR:	push	bp	;@02737
 	mov	si, word ptr [bp+SVC_ARG2]	;@02769
 	mov	es, word ptr [bp+SVC_ARG7]	;@0276C
 	mov	di, word ptr [bp+SVC_ARG6]	;@0276F
-	call	near ptr $+237Dh	; to READ_LINEAR	;@02772
+	call	near ptr $+237Dh	; to READ_TASK_MEMORY	;@02772
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@02775
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02778
 	pop	word ptr es:[COMM_MAP_LOCK]	;@0277C
@@ -4107,7 +4267,7 @@ SVC_READ_LINEAR:	push	bp	;@02737
 	pop	ds	;@02784
 	pop	bp	;@02785
 	retf	;@02786
-; SVC_WRITE_LINEAR: the writing half: a transfer to linear memory.
+; SVC_WRITE_LINEAR: the writing half.
 SVC_WRITE_LINEAR:	push	bp	;@02787
 	mov	bp, sp	;@02788
 	push	ds	;@0278A
@@ -4132,7 +4292,7 @@ SVC_WRITE_LINEAR:	push	bp	;@02787
 	mov	si, word ptr [bp+SVC_ARG2]	;@027B9
 	mov	es, word ptr [bp+SVC_ARG7]	;@027BC
 	mov	di, word ptr [bp+SVC_ARG6]	;@027BF
-	call	near ptr $+234Eh	; to WRITE_LINEAR	;@027C2
+	call	near ptr $+234Eh	; to WRITE_TASK_MEMORY	;@027C2
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@027C5
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@027C8
 	pop	word ptr es:[COMM_MAP_LOCK]	;@027CC
@@ -4143,9 +4303,11 @@ SVC_WRITE_LINEAR:	push	bp	;@02787
 	pop	bp	;@027D5
 	retf	;@027D6
 
-; SVC_READ_BYTES, SVC_READ_BYTES_2, SVC_WRITE_BYTES, SVC_WRITE_BYTES_2: byte transfers through the
-; communication area (a zero count means the area's own size).
-SVC_READ_BYTES:	push	bp	;@027D7
+; SVC_GET_VALUE_2, SVC_SET_VALUE_2, SVC_GET_VALUE, SVC_SET_VALUE: dwords kept in the communication
+; area by number for the caller (the driver and the kernel do not use them). (They were named
+; SVC_READ_BYTES, SVC_READ_BYTES_2, SVC_WRITE_BYTES and SVC_WRITE_BYTES_2.)
+; SVC_GET_VALUE_2: DX:AX = COMM_VALUES_2 number SVC_ARG1 (0, 2 or 3; FFFFFFFFh for another number).
+SVC_GET_VALUE_2:	push	bp	;@027D7
 	mov	bp, sp	;@027D8
 	push	ds	;@027DA
 	push	es	;@027DB
@@ -4178,8 +4340,8 @@ SVC_READ_BYTES:	push	bp	;@027D7
 	pop	ds	;@02825
 	pop	bp	;@02826
 	retf	;@02827
-; SVC_READ_BYTES_2: the second reading service.
-SVC_READ_BYTES_2:	push	bp	;@02828
+; SVC_SET_VALUE_2: COMM_VALUES_2 number SVC_ARG1 (0, 2 or 3; others ignored) = SVC_ARG3:SVC_ARG2.
+SVC_SET_VALUE_2:	push	bp	;@02828
 	mov	bp, sp	;@02829
 	push	ds	;@0282B
 	push	es	;@0282C
@@ -4211,8 +4373,8 @@ SVC_READ_BYTES_2:	push	bp	;@02828
 	pop	ds	;@02874
 	pop	bp	;@02875
 	retf	;@02876
-; SVC_WRITE_BYTES: the writing services (with SVC_WRITE_BYTES_2).
-SVC_WRITE_BYTES:	push	bp	;@02877
+; SVC_GET_VALUE: DX:AX = COMM_VALUES number SVC_ARG1 (0 to 7; FFFFFFFFh for another).
+SVC_GET_VALUE:	push	bp	;@02877
 	mov	bp, sp	;@02878
 	push	ds	;@0287A
 	push	es	;@0287B
@@ -4270,8 +4432,9 @@ SVC_WRITE_BYTES:	push	bp	;@02877
 	pop	ds	;@0291A
 	pop	bp	;@0291B
 	retf	;@0291C
-; SVC_WRITE_BYTES_2: the second writing service.
-SVC_WRITE_BYTES_2:	push	bp	;@0291D
+; SVC_SET_VALUE: COMM_VALUES number SVC_ARG1 (0 to 7) = SVC_ARG3:SVC_ARG2; AX and DX FFFFh for
+; another number.
+SVC_SET_VALUE:	push	bp	;@0291D
 	mov	bp, sp	;@0291E
 	push	ds	;@02920
 	push	es	;@02921
@@ -4332,8 +4495,10 @@ SVC_WRITE_BYTES_2:	push	bp	;@0291D
 	pop	bp	;@029C7
 	retf	;@029C8
 
-; SVC_GET_STATUS, SVC_GET_LAST_ERROR, SVC_GET_FUNCTION: fields of the communication area returned.
-SVC_GET_STATUS:	push	bp	;@029C9
+; SVC_GET_GDT_ALIAS, SVC_GET_LAST_ERROR, SVC_GET_CLIENT_TSS: fields of the communication area
+; returned: COMM_GDT_ALIAS_SEL (8), COMM_LOAD_ERROR, COMM_CLIENT_TSS. (SVC_GET_GDT_ALIAS was named
+; SVC_GET_STATUS.)
+SVC_GET_GDT_ALIAS:	push	bp	;@029C9
 	mov	bp, sp	;@029CA
 	push	ds	;@029CC
 	push	es	;@029CD
@@ -4367,8 +4532,9 @@ SVC_GET_LAST_ERROR:	push	bp	;@029E3
 	pop	ds	;@029FC
 	pop	bp	;@029FD
 	retf	;@029FE
-; SVC_GET_FUNCTION: a further field of the communication area returned.
-SVC_GET_FUNCTION:	push	bp	;@029FF
+; SVC_GET_CLIENT_TSS: AX = COMM_CLIENT_TSS, the client task's TSS selector (the handle the other
+; services take). (It was named SVC_GET_FUNCTION.)
+SVC_GET_CLIENT_TSS:	push	bp	;@029FF
 	mov	bp, sp	;@02A00
 	push	ds	;@02A02
 	push	es	;@02A03
@@ -4385,8 +4551,9 @@ SVC_GET_FUNCTION:	push	bp	;@029FF
 	pop	bp	;@02A17
 	retf	;@02A18
 
-; SVC_HANDLE_INFO: information on a handle, from the base.
-SVC_HANDLE_INFO:	push	bp	;@02A19
+; SVC_CHECK_HANDLE: AX = SVC_ARG1 when it passes CHECK_HANDLE (a GDT selector whose descriptor is a
+; TSS, or anything while handle checking is off), else 0. (It was named SVC_HANDLE_INFO.)
+SVC_CHECK_HANDLE:	push	bp	;@02A19
 	mov	bp, sp	;@02A1A
 	push	ds	;@02A1C
 	push	es	;@02A1D
@@ -4410,8 +4577,11 @@ SVC_HANDLE_INFO:	push	bp	;@02A19
 	pop	bp	;@02A3F
 	retf	;@02A40
 
-; SVC_SEND_PACKET: a packet of the caller's sent to the base.
-SVC_SEND_PACKET:	push	bp	;@02A41
+; SVC_SELECTOR_TO_LINEAR: DX:AX = the linear address of offset SVC_ARG4:SVC_ARG3 in the selector
+; SVC_ARG2 of the task SVC_ARG1 (SELECTOR_TO_LINEAR), or 0 when ZF is set on return: a bug, the
+; jne at 02A60 tests ZF where SELECTOR_TO_LINEAR reports with carry, and ZF is left by its adc, so
+; every address below 10000h comes back as 0. (It was named SVC_SEND_PACKET.)
+SVC_SELECTOR_TO_LINEAR:	push	bp	;@02A41
 	mov	bp, sp	;@02A42
 	push	ds	;@02A44
 	push	es	;@02A45
@@ -4424,7 +4594,7 @@ SVC_SEND_PACKET:	push	bp	;@02A41
 	mov	ax, word ptr [bp+SVC_ARG4]	;@02A54
 	mov	bx, word ptr [bp+SVC_ARG3]	;@02A57
 	mov	cx, word ptr [bp+SVC_ARG1]	;@02A5A
-	call	near ptr $+1F35h	; to LINEAR_TO_BUFFER	;@02A5D
+	call	near ptr $+1F35h	; to SELECTOR_TO_LINEAR	;@02A5D
 	jne	@@1	;@02A60
 	xor	ax, ax	;@02A62
 	mov	dx, ax	;@02A64
@@ -4459,9 +4629,11 @@ SVC_SET_RETRIES:	push	bp	;@02A73
 	pop	bp	;@02A94
 	retf	;@02A95
 
-; SVC_FILE_OP_0, SVC_FILE_OP_1, SVC_FILE_OP_2, SVC_FILE_OP_3: file requests (kinds 0-2) on the name
-; given, through START_FILE_REQUEST.
-SVC_FILE_OP_0:	push	bp	;@02A96
+; SVC_NAME_ADD, SVC_NAME_SET_VALUE, SVC_NAME_GET_VALUE, SVC_NAME_ADD_2: the kernel's table of named
+; values (NAME_TABLE) used through request 8 (START_NAME_REQUEST, the name at ARG2:ARG1; the
+; kernel's NAME_TABLE_PACKET_SERVICE). Each returns the packet's AX: 0, or 3Ch on failure.
+; SVC_NAME_ADD adds the name (function 0). (They were named SVC_FILE_OP_0 to SVC_FILE_OP_3.)
+SVC_NAME_ADD:	push	bp	;@02A96
 	mov	bp, sp	;@02A97
 	push	ds	;@02A99
 	push	es	;@02A9A
@@ -4471,7 +4643,7 @@ SVC_FILE_OP_0:	push	bp	;@02A96
 	mov	ds, ax	;@02AA0
 	mov	ds, word ptr [bp+SVC_ARG2]	;@02AA2
 	mov	si, word ptr [bp+SVC_ARG1]	;@02AA5
-	call	START_FILE_REQUEST	;@02AA8
+	call	START_NAME_REQUEST	;@02AA8
 	mov	word ptr es:[di+PK_FUNCTION], 0	;@02AAB
 	call	SEND_PACKET_WAIT	;@02AB1
 	mov	ax, word ptr es:[di+PK_AX]	;@02AB4
@@ -4482,8 +4654,8 @@ SVC_FILE_OP_0:	push	bp	;@02A96
 	pop	ds	;@02ABE
 	pop	bp	;@02ABF
 	retf	;@02AC0
-; SVC_FILE_OP_1: file request kind 1.
-SVC_FILE_OP_1:	push	bp	;@02AC1
+; SVC_NAME_SET_VALUE: function 1: the name's value set to ARG4:ARG3 (high word, low word).
+SVC_NAME_SET_VALUE:	push	bp	;@02AC1
 	mov	bp, sp	;@02AC2
 	push	ds	;@02AC4
 	push	es	;@02AC5
@@ -4493,7 +4665,7 @@ SVC_FILE_OP_1:	push	bp	;@02AC1
 	mov	ds, ax	;@02ACB
 	mov	ds, word ptr [bp+SVC_ARG2]	;@02ACD
 	mov	si, word ptr [bp+SVC_ARG1]	;@02AD0
-	call	START_FILE_REQUEST	;@02AD3
+	call	START_NAME_REQUEST	;@02AD3
 	mov	word ptr es:[di+PK_FUNCTION], 1	;@02AD6
 	mov	ax, word ptr [bp+SVC_ARG4]	;@02ADC
 	mov	word ptr es:[di+PK_CX], ax	;@02ADF
@@ -4508,8 +4680,9 @@ SVC_FILE_OP_1:	push	bp	;@02AC1
 	pop	ds	;@02AF7
 	pop	bp	;@02AF8
 	retf	;@02AF9
-; SVC_FILE_OP_2: file request kind 2.
-SVC_FILE_OP_2:	push	bp	;@02AFA
+; SVC_NAME_GET_VALUE: function 2: the name's value stored at ARG4:ARG3 (low word PK_DX, then
+; PK_CX). It is stored even when the call fails.
+SVC_NAME_GET_VALUE:	push	bp	;@02AFA
 	mov	bp, sp	;@02AFB
 	push	ds	;@02AFD
 	push	es	;@02AFE
@@ -4519,7 +4692,7 @@ SVC_FILE_OP_2:	push	bp	;@02AFA
 	mov	ds, ax	;@02B04
 	mov	ds, word ptr [bp+SVC_ARG2]	;@02B06
 	mov	si, word ptr [bp+SVC_ARG1]	;@02B09
-	call	START_FILE_REQUEST	;@02B0C
+	call	START_NAME_REQUEST	;@02B0C
 	mov	word ptr es:[di+PK_FUNCTION], 2	;@02B0F
 	call	SEND_PACKET_WAIT	;@02B15
 	mov	ds, word ptr [bp+SVC_ARG4]	;@02B18
@@ -4536,8 +4709,10 @@ SVC_FILE_OP_2:	push	bp	;@02AFA
 	pop	ds	;@02B35
 	pop	bp	;@02B36
 	retf	;@02B37
-; SVC_FILE_OP_3: the last of the file requests.
-SVC_FILE_OP_3:	push	bp	;@02B38
+; SVC_NAME_ADD_2: the fourth name service, the same code as SVC_NAME_ADD (function 0). It was
+; probably meant to delete the name (the kernel's function 3, DELETE_NAME_ENTRY), which the driver
+; never asks for (a bug, at 02B4D).
+SVC_NAME_ADD_2:	push	bp	;@02B38
 	mov	bp, sp	;@02B39
 	push	ds	;@02B3B
 	push	es	;@02B3C
@@ -4547,7 +4722,7 @@ SVC_FILE_OP_3:	push	bp	;@02B38
 	mov	ds, ax	;@02B42
 	mov	ds, word ptr [bp+SVC_ARG2]	;@02B44
 	mov	si, word ptr [bp+SVC_ARG1]	;@02B47
-	call	START_FILE_REQUEST	;@02B4A
+	call	START_NAME_REQUEST	;@02B4A
 	mov	word ptr es:[di+PK_FUNCTION], 0	;@02B4D
 	call	SEND_PACKET_WAIT	;@02B53
 	mov	ax, word ptr es:[di+PK_AX]	;@02B56
@@ -4559,8 +4734,10 @@ SVC_FILE_OP_3:	push	bp	;@02B38
 	pop	bp	;@02B61
 	retf	;@02B62
 
-; START_FILE_REQUEST: a file request packet (kind 8) begun with the name at DS:SI.
-START_FILE_REQUEST:	push	ax	;@02B63
+; START_NAME_REQUEST: ES:DI = a packet for request 8 (SELECT_PACKET flags 5), with 8 bytes from
+; DS:SI (a name) copied into its data area (PACKET_BUFFER, which destroys DX). (It was named
+; START_FILE_REQUEST.)
+START_NAME_REQUEST:	push	ax	;@02B63
 	push	bx	;@02B64
 	push	cx	;@02B65
 	push	si	;@02B66
@@ -4589,12 +4766,13 @@ START_FILE_REQUEST:	push	ax	;@02B63
 	pop	ax	;@02B96
 	ret	;@02B97
 
-; SVC_SEND_PACKET_JUMP: a far jump on to SVC_SEND_PACKET.
-SVC_SEND_PACKET_JUMP:	nosmart	;@02B98
-	jmp	far ptr SVC_SEND_PACKET
+; SVC_SELECTOR_TO_LINEAR_JUMP: a far jump on to SVC_SELECTOR_TO_LINEAR.
+SVC_SELECTOR_TO_LINEAR_JUMP:	nosmart	;@02B98
+	jmp	far ptr SVC_SELECTOR_TO_LINEAR
 	smart
 
-; ENVIRONMENT_SIZE: CX = the size in bytes of the program's environment block.
+; ENVIRONMENT_SIZE: CX = (the paragraphs of DOS's current PSP's environment block, from its MCB,
+; plus 5) times 16: the block's size in bytes plus 50h. AX, BX and ES are kept.
 ENVIRONMENT_SIZE:	push	ax	;@02B9D
 	push	bx	;@02B9E
 	push	es	;@02B9F
@@ -4616,7 +4794,10 @@ ENVIRONMENT_SIZE:	push	ax	;@02B9D
 	ret	;@02BC1
 	db	0	;@02BC2
 
-; COPY_ENVIRONMENT: an environment copied (up to its double zero).
+; COPY_ENVIRONMENT: an environment copied from DS:SI to ES:DI, up to and including its double
+; zero. It has no length limit and ignores CX, so SVC_EXEC's 1000h-byte truncation (0246A) does
+; nothing and a large environment runs past the shared buffer (a bug). BX is loaded with
+; PROMPT_PREFIX, which is never read. AH is destroyed.
 COPY_ENVIRONMENT:	push	bx	;@02BC3
 	cld	;@02BC4
 	mov	ah, 1	;@02BC5
@@ -4632,10 +4813,15 @@ COPY_ENVIRONMENT:	push	bx	;@02BC3
 @@3:	pop	bx	;@02BDA
 	ret	;@02BDB
 
-; PROMPT_PREFIX: "PROMPT=", for the environment given to a program.
+; PROMPT_PREFIX: 'PROMPT=' (loaded into BX by COPY_ENVIRONMENT but never read), then from +8
+; CHECK_HANDLE's descriptor buffer (the access byte at +13).
 PROMPT_PREFIX	db	'PROMPT=', 0, 0, 0, 0, 0, 0, 0, 0, 0	;@02BDC
 
-; CHECK_HANDLE: carry unless the handle AX is valid (always valid when checking is off).
+; CHECK_HANDLE: carry unless AX is a valid handle: a GDT selector (TI bit clear) whose descriptor,
+; read by READ_DESCRIPTOR into PROMPT_PREFIX+8 with COMM_MAP_LOCK cleared meanwhile, has access bit 0
+; set and bit 2 clear, as a task state segment's does (types 1, 3, 9, 0Bh). There is no check, and
+; no carry, while CTRL_C_STATE+22 is 0 (SVC_RUN_TASK clears it for its functions 1 and 5). DS is
+; the driver's data.
 CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	jne	@@1	;@02BF2
 	clc	;@02BF4
@@ -4656,7 +4842,7 @@ CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	push	cs	;@02C0F
 	pop	ds	;@02C10
 	mov	bx, 2BE4h	;@02C11
-	call	near ptr $+1DC6h	; to MAP_LINEAR	;@02C14
+	call	near ptr $+1DC6h	; to READ_DESCRIPTOR	;@02C14
 	mov	al, byte ptr cs:PROMPT_PREFIX+13	;@02C17
 	and	al, 5	;@02C1B
 	cmp	al, 1	;@02C1D
@@ -5265,7 +5451,9 @@ RFL_BX	equ	4	; the call's return address, exchanged for the caller's BX (popped 
 	retf	;@030E6
 @@7:	iret	;@030E7
 
-; VECTOR_SAVE_AREA: the saved interrupt vectors and the table at 310Ah.
+; VECTOR_SAVE_AREA: the driver's copies of the two fixed disk parameter tables (16 bytes each at
+; 30E8h and 30F8h, for INT 41h and 46h; VECTOR_HOOK_ONE, COPY_DISK_TABLE), then at +32 the segment
+; of the vector table (0, never written).
 VECTOR_SAVE_AREA	db	22h dup (0)	;@030E8
 SAVED_VECTORS	dd	100h dup (0)	; 310Ah: a far pointer per interrupt vector the driver takes over (0 when not taken)
 
@@ -5288,7 +5476,8 @@ VECTOR_SAVE_CLEAR:	push	es	;@0350A
 	pop	cx	;@0351F
 	pop	es	;@03520
 	ret	;@03521
-; VECTOR_SAVE_ONE: the real mode vector AL saved in SAVED_VECTORS.
+; VECTOR_SAVE_ONE: the real mode vector AL saved in SAVED_VECTORS, unless a copy is already held
+; there.
 VECTOR_SAVE_ONE:	push	es	;@03522
 	push	ax	;@03523
 	push	bx	;@03524
@@ -5310,7 +5499,8 @@ VECTOR_SAVE_ONE:	push	es	;@03522
 	pop	ax	;@03552
 	pop	es	;@03553
 	ret	;@03554
-; VECTOR_RESTORE_ALL: every saved vector given back.
+; VECTOR_RESTORE_ALL: every saved vector given back. The copies stay in SAVED_VECTORS (unlike
+; VECTOR_RESTORE_ONE), so VECTOR_HOOK_ALL can hook the same vectors again.
 VECTOR_RESTORE_ALL:	push	ds	;@03555
 	push	ax	;@03556
 	push	bx	;@03557
@@ -5378,7 +5568,9 @@ VECTOR_RESTORE_ONE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	ax	;@035D1
 	pop	ds	;@035D2
 	ret	;@035D3
-; VECTOR_HOOK_ONE: the vector AL pointed at its entry in the driver's thunks.
+; VECTOR_HOOK_ONE: the vector AL pointed at the driver's reflector for it (2C40h+4n). The fixed
+; disk table vectors 41h and 46h are pointed instead at the driver's copies of the tables (30E8h,
+; 30F8h, which COPY_DISK_TABLE fills). BX is destroyed.
 VECTOR_HOOK_ONE:	push	ds	;@035D4
 	push	ax	;@035D5
 	push	dx	;@035D6
@@ -5416,7 +5608,8 @@ VECTOR_HOOK_ONE:	push	ds	;@035D4
 	pop	ax	;@03621
 	pop	ds	;@03622
 	ret	;@03623
-; VECTOR_HOOK_ALL: every vector the driver handles saved and hooked.
+; VECTOR_HOOK_ALL: every vector that has a copy in SAVED_VECTORS hooked again (VECTOR_SAVE_ONE
+; keeps the copy already there; VECTOR_HOOK_ONE).
 VECTOR_HOOK_ALL:	push	es	;@03624
 	push	ds	;@03625
 	push	ax	;@03626
@@ -5462,7 +5655,8 @@ REQUEST_0B	equ	$
 @@4:	ret	;@03674
 	db	0Bh dup (0)	;@03675
 
-; QUERY_DESQVIEW: AX = DESQview's version (INT 21h AX=2B01h, CX:DX "DESQ"), 0 without it.
+; QUERY_DESQVIEW: AX = DESQview's version (INT 21h AX=2B01h, CX:DX "DESQ"), 0 without it; ZF set
+; with AX 0, clear otherwise (SVC_EXEC tests the flag at 023B7).
 QUERY_DESQVIEW:	mov	cx, 4445h	;@03680
 	mov	dx, 5351h	;@03683
 	mov	ax, 2B01h	;@03686
@@ -5491,10 +5685,13 @@ VIDEO_BUFFER:	mov	bl, 1	;@03695
 	int	10h	;@036B0
 	ret	;@036B2
 
-; DOS_CALL_STATE: DOS_CALL_TRACKED's saved stack and flags.
+; DOS_CALL_STATE: the driver's call state: +13 the depth of reflected interrupts (counted, never
+; read); +15 SS:SP over REQUEST_20 function 2's DOS 4Ch; +19 the DTA SAVE_DTA keeps; +23 the packet
+; being served (ES, DI; WAIT_FOR_KERNEL, for the INT 23h handler); +27 set during DOS_CALL_TRACKED;
+; +28 its saved SS:SP.
 DOS_CALL_STATE	db	20h dup (0)	;@036B3
 ; REQUEST_TABLE: the driver's handler for each kind of request from the kernel (packet word 6),
-; 48h of them, called by WAIT_FOR_BASE (cs:[bx+REQUEST_TABLE]), which takes only kinds below 2Bh; the
+; 48h of them, called by WAIT_FOR_KERNEL (cs:[bx+REQUEST_TABLE]), which takes only kinds below 2Bh; the
 ; entries from 2Bh on are request 4's functions 0 to 1Ch, called by REQUEST_04 (entry 2Bh plus the
 ; function).
 REQUEST_TABLE	dw	offset UNKNOWN_KERNEL_REQUEST	; 00h	;@036D3
@@ -5570,9 +5767,17 @@ REQUEST_TABLE	dw	offset UNKNOWN_KERNEL_REQUEST	; 00h	;@036D3
 	dw	offset MARK_PACKET_UNSUPPORTED	; 46h
 	dw	offset REQUEST_47	; 47h
 
-WFB_KIND	equ	-2	; AL at entry: the kind of wait (2 also ends on an answer)
-; WAIT_FOR_BASE: the base's answer waited for (AL the kind of wait).
-WAIT_FOR_BASE:	push	ds	;@03763
+WFB_KIND	equ	-2	; AL at entry: the kind of wait (every kind ends on an answer; 2 also ends after one request has been served)
+; WAIT_FOR_KERNEL: the kernel's packets taken from COMM_REQUEST_QUEUE (UNQUEUE_PACKET; an empty
+; queue is fatal, trace 54h) until the answer to one of the driver's own packets comes (flag 2:
+; freed unless flag 4 keeps it; AX 1, AH 0). A request (flag 1) is served on the way (the
+; CLIENT_CALLBACK first when it is on, which takes the request by returning AX nonzero; else
+; REQUEST_TABLE; requests from 2Bh on are fatal, trace 19h), marked answered and queued back
+; (QUEUE_PACKET). With AL 2 the wait also ends after one request has been served (AH 1). A packet
+; with neither flag is traced (23h). DOS_CALL_STATE+23 keeps the packet being served. A probable
+; bug in the callback call (037F9): DX, never set here, is pushed as a far pointer's offset where
+; the BX computed at 037E9 was surely meant. (It was named WAIT_FOR_BASE.)
+WAIT_FOR_KERNEL:	push	ds	;@03763
 	push	bp	;@03764
 	mov	bp, sp	;@03765
 	sub	sp, 2	;@03767
@@ -5694,7 +5899,7 @@ WAIT_FOR_BASE:	push	ds	;@03763
 	pop	bp	;@0387F
 	call	far ptr TRACE_MESSAGE	;@03880
 	add	sp, 4	;@03885
-	call	PACKET_TABLE_END	;@03888
+	call	UNEXPECTED_PACKET_HOOK	;@03888
 	jmp	@@14	;@0388B
 @@13:	stc	;@0388E
 	jmp	short @@15	;@0388F
@@ -5718,7 +5923,8 @@ UNKNOWN_KERNEL_REQUEST	equ	$
 ; REQUEST_03_RETURN: the driver's handler for kernel request 3, which needs nothing done.
 REQUEST_03_RETURN	equ	$
 	ret	;@038B7
-; REQUEST_01_ANSWER: the driver's handler for kernel request 1: the packet answered as function 3.
+; REQUEST_01_ANSWER: the driver's handler for kernel request 1: the packet answered as request 3
+; (PK_REQUEST).
 REQUEST_01_ANSWER	equ	$
 	mov	word ptr es:[di+PK_REQUEST], 3	;@038B8
 	ret	;@038BE
@@ -5807,7 +6013,8 @@ REQUEST_09	equ	$
 	mov	word ptr cs:FAR_CALL_STUB+3, ax	;@03999
 	jmp	FAR_CALL_STUB	;@0399D
 
-; FAR_CALL_STUB: a far call patched in at run time, then the request handlers that follow.
+; FAR_CALL_STUB: REQUEST_09's far call, patched with the real mode vector at 0:PK_FUNCTION. Unlike
+; REQUEST_0B it pushes no flags; the kernel never sends request 9. The request handlers follow it.
 FAR_CALL_STUB:	call	far ptr PATCHED_FAR_TARGET	;@039A0
 	ret	;@039A5
 ; REQUEST_10: the driver's handler for kernel request 10h (from REQUEST_TABLE).
@@ -6593,7 +6800,9 @@ R2F_PACKET	equ	-2	; the packet's offset (DI), kept over the DOS call
 	mov	sp, bp	;@03FA2
 	pop	bp	;@03FA4
 	ret	;@03FA5
-; REQUEST_2D: request 4's function 02h (REQUEST_TABLE entry 2Dh, called by REQUEST_04).
+; REQUEST_2D: request 4's function 02h (REQUEST_TABLE entry 2Dh, called by REQUEST_04): a DOS call
+; with the packet's flags and AX to DX (LOAD_PACKET_REGS); nothing comes back. Used by the
+; kernel's INT21_PASS_REGISTERS (DOS 02h, 04h, 05h, 0Dh, 2Eh) and SET_DOS_PSP (50h).
 REQUEST_2D:	call	LOAD_PACKET_REGS	;@03FA6
 	call	DOS_CALL_TRACKED	;@03FA9
 	ret	;@03FAC
@@ -6605,7 +6814,7 @@ R43_PACKET	equ	-6	; the packet's offset (DI)
 	mov	bp, sp	;@03FAE
 	sub	sp, 6	;@03FB0
 	mov	ax, word ptr es:[di+PK_AX]	;@03FB3
-	mov	byte ptr cs:CALL_INT7F+1, al	;@03FB7
+	mov	byte ptr cs:REQUEST_43_INT+1, al	;@03FB7
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@03FBB
 	call	PACKET_DATA	;@03FBF
 	mov	word ptr [bp+R43_REGS+2], es	;@03FC2
@@ -6625,8 +6834,10 @@ R43_PACKET	equ	-6	; the packet's offset (DI)
 	pop	si	;@03FF5
 	push	bp	;@03FF6
 
-; CALL_INT7F: INT 7Fh (the kernel's entry), its registers stored back in the caller's block.
-CALL_INT7F:	int	7Fh	;@03FF7
+; REQUEST_43_INT: REQUEST_43's INT instruction, whose number (7Fh here) REQUEST_43 patches from
+; PK_AX. After it, the registers and flags go back into the packet's register block (INT_REGS,
+; R43_REGS), and DI is the packet again. (It was named CALL_INT7F.)
+REQUEST_43_INT:	int	7Fh	;@03FF7
 	pop	bp	;@03FF9
 	pushf	;@03FFA
 	push	es	;@03FFB
@@ -6654,7 +6865,9 @@ VECTORS_HOOK_OR_RESTORE:	mov	ax, word ptr es:[di+PK_FUNCTION]	;@0402A
 	jmp	@@2	;@04036
 @@1:	call	VECTOR_RESTORE_ALL	;@04039
 @@2:	ret	;@0403C
-; REQUEST_28: the driver's handler for kernel request 28h (from REQUEST_TABLE).
+; REQUEST_28: a trace message from the kernel (its SEND_TRACE): the PK_AX bytes of argument words
+; in the packet's data pushed (the last word first), then their count and the message number
+; PK_FUNCTION, and TRACE_MESSAGE called.
 REQUEST_28:	mov	cx, word ptr es:[di+PK_AX]	;@0403D
 	mov	dx, cx	;@04041
 	cmp	cx, 0	;@04043
@@ -6690,8 +6903,8 @@ REQUEST_21:	mov	bx, word ptr es:[di+PK_FUNCTION]	;@0410E
 	jae	@@1	;@04117
 	call	word ptr cs:[bx+MOUSE_FUNCTIONS]	;@04119
 @@1:	ret	;@0411E
-; MOUSE_CALL: REQUEST_21 function 3: INT 33h with the packet's registers (SI and DI too); only
-; the registers LOAD_PACKET_REGS loads go in, nothing comes back.
+; MOUSE_CALL: REQUEST_21 function 3: INT 33h with the packet's flags and AX to DX
+; (LOAD_PACKET_REGS) and its SI and DI; nothing comes back.
 MOUSE_CALL:	push	di	;@0411F
 	call	LOAD_PACKET_REGS	;@04120
 	mov	si, word ptr es:[di+PK_SI]	;@04123
@@ -6737,7 +6950,8 @@ MOUSE_CALL_BUFFER_IN:	push	ds	;@0412F
 	mov	word ptr es:[di+PK_AX], ax	;@04161
 	ret	;@04165
 ; MOUSE_CALL_PACKET_BUFFER: REQUEST_21 function 4: INT 33h with the packet's registers and ES:DX
-; its data area (where the mouse driver writes, as function 16h saves its state); AX goes back.
+; its data area: the state buffer of functions 16h and 17h, which the kernel's
+; MOUSE_SAVE_RESTORE_STATE copies in and out; AX goes back.
 MOUSE_CALL_PACKET_BUFFER:	call	LOAD_PACKET_REGS	;@04166
 	push	ax	;@04169
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@0416A
@@ -6818,7 +7032,9 @@ MOUSE_EVENT_HANDLER:	push	es	;@041C5
 ; MOUSE_EVENT_RETF: the far return MOUSE_REMOVE_HANDLER gives the mouse driver as an empty handler.
 MOUSE_EVENT_RETF	equ	$
 	retf	;@04207
-; REQUEST_29: the driver's handler for kernel request 29h (from REQUEST_TABLE).
+; REQUEST_29: the drive parameter block of drive PK_AX (0 = A:) read (DOS function 32h, DL one
+; more). AL goes back in PK_AX and, unless it is FFh, the DPB's bytes per sector (the word at +2)
+; in PK_BX (the kernel's QUERY_DRIVE_SECTOR_SIZE).
 REQUEST_29:	mov	ah, 32h	;@04208
 	mov	dx, word ptr es:[di+PK_AX]	;@0420A
 	inc	dl	;@0420E
@@ -6830,8 +7046,12 @@ REQUEST_29:	mov	ah, 32h	;@04208
 	mov	word ptr es:[di+PK_BX], ax	;@0421E
 @@1:	ret	;@04222
 
-; DOS_CALL_TRACKED: an INT 21h call with its stack saved (memory allocations, 48h and 49h,
-; handled apart).
+; DOS_CALL_TRACKED: an INT 21h call with its stack saved; 48h and 49h go through the far pointers
+; at CTRL_C_STATE+8 and +12 (SVC_SET_DOS_ENTRIES). The code from 0425F is the driver's INT 23h
+; handler (HOOK_CTRL_C). Outside a tracked call it ignores Ctrl-C (iret). During one it sets
+; COMM_DOS_CALL_PENDING. If the packet being served (DOS_CALL_STATE+23) is critical (flag 8), it
+; sets flag 10h and abandons the DOS call: the saved SS:SP is restored and DOS_CALL_TRACKED
+; returns. Otherwise it irets.
 DOS_CALL_TRACKED:	mov	byte ptr cs:DOS_CALL_STATE+27, 1	;@04223
 	mov	word ptr cs:DOS_CALL_STATE+28, ss	;@04229
 	mov	word ptr cs:DOS_CALL_STATE+30, sp	;@0422E
@@ -6973,11 +7193,14 @@ SEND_PACKET_WAIT:	pushf	;@04382
 	ret	;@0438A
 @@1:	call	QUEUE_PACKET	;@0438B
 	xor	al, al	;@0438E
-	call	WAIT_FOR_BASE	;@04390
+	call	WAIT_FOR_KERNEL	;@04390
 	ret	;@04393
 
-; QUEUE_PACKET, UNQUEUE_PACKET: a packet's number put in the kernel's answer queue (16 entries at
-; 256h), or the next request taken from the request queue (268h).
+; QUEUE_PACKET, UNQUEUE_PACKET: a packet's number put in COMM_ANSWER_QUEUE (16 entries at 256h),
+; the queue the kernel reads (its TAKE_ANSWER; answers and the driver's own requests alike), then
+; the kernel run (CALL_PROTECTED; interrupts off) until it comes back; if the kernel is stopping
+; (COMM_STOPPING 2), 5Fh and 53h are traced and the program ends. Or the next request taken from
+; the request queue (268h).
 QUEUE_PACKET:	push	ax	;@04394
 	push	bx	;@04395
 	cli	;@04396
@@ -7046,7 +7269,12 @@ UNQUEUE_PACKET:	push	ax	;@043FA
 @@4:	xor	bl, bl	;@04433
 	jmp	@@1	;@04435
 
-; SELECT_PACKET: the packet to use (one of two, alternating) for a request of kind AL.
+; SELECT_PACKET: ES:DI = a free packet, marked busy (COMM_PACKET_BUSY), with AL as its PK_FLAGS (1
+; an answer is wanted; 5 also kept after the answer, for the caller to free). The search starts at
+; COMM_BASE_PACKET_SLOT (0 or 1, advanced for an odd AL, reset to 0 for an even one) and goes
+; upwards, meant to wrap after packet 4; a bug: the wrap test cmp bl, cl (044AC) compares with the
+; falling time-out count in CX, so the search runs on past the busy table and can take a byte and
+; a PACKET_ADDRESSES entry beyond it. Traces 21h and 53h and ends the program after 65535 tries.
 SELECT_PACKET:	push	bx	;@04437
 	push	cx	;@04438
 	mov	cl, 4	;@04439
@@ -7139,7 +7367,11 @@ PACKET_DATA:	push	bx	;@04501
 @@2:	pop	bx	;@04517
 	ret	;@04518
 
-; PACKET_BUFFER: a buffer assigned to the packet.
+; PACKET_BUFFER: a data area for CX bytes attached as PK_BUFFER; SI = its address, AL its number.
+; It is the packet's own area (80h) when CX is up to C0h and neither buffer field already uses
+; it; otherwise a free 1000h-byte shared buffer (1, then 0). More than 1000h bytes, or no free
+; buffer, is fatal (traces 22h or 21h, then 53h). DX is destroyed. The code from 04523, unlabeled
+; and not called, attaches as PK_BUFFER_2.
 PACKET_BUFFER:	push	ax	;@04519
 	call	@@1	;@0451A
 	mov	byte ptr es:[di+PK_BUFFER], al	;@0451D
@@ -7232,7 +7464,8 @@ PACKET_BUFFER:	push	ax	;@04519
 	pop	bx	;@045FE
 	ret	;@045FF
 
-; PACKET_TABLE_INIT: the table of packet buffers set up (15 of D8h bytes from 278h, two more).
+; PACKET_TABLE_INIT: PACKET_ADDRESSES and BUFFER_ADDRESSES filled: 15 packets of D8h bytes from
+; 278h in the communication area, then the two shared buffers of 1000h bytes at 0F20h and 1F20h.
 PACKET_TABLE_INIT:	push	di	;@04600
 	push	ax	;@04601
 	push	bx	;@04602
@@ -7257,12 +7490,15 @@ PACKET_TABLE_INIT:	push	di	;@04600
 	pop	di	;@04633
 	ret	;@04634
 
-; PACKET_TABLE_END: an empty routine, then room for the table.
-PACKET_TABLE_END:	ret	;@04635
+; UNEXPECTED_PACKET_HOOK: an empty routine, called by WAIT_FOR_KERNEL after it traces a packet that
+; is neither a request nor an answer (23h). Padding follows, up to PRINT_DECIMAL. (It was named
+; PACKET_TABLE_END.)
+UNEXPECTED_PACKET_HOOK:	ret	;@04635
 	db	0Ah dup (0)	;@04636
 
-; PRINT_DECIMAL, PRINT_HEX_WORD, PRINT_CHAR, PRINT_STRING: trace output: CX in decimal or hex,
-; the character AL, the "$"-ended string DX.
+; PRINT_DECIMAL, PRINT_HEX_WORD, PRINT_CHAR, PRINT_STRING: console output through DOS (used by
+; TRACE_MESSAGE and the start-up and A20 messages): CX in decimal or in hex (with a space after),
+; the character AL (function 2), the $-ended string at DRV_STRINGS:DX (function 9).
 PRINT_DECIMAL:	push	ax	;@04640
 	push	bx	;@04641
 	push	cx	;@04642
@@ -7294,7 +7530,7 @@ PRINT_DECIMAL:	push	ax	;@04640
 	pop	bx	;@04674
 	pop	ax	;@04675
 	ret	;@04676
-; PRINT_HEX_WORD: CX printed in hex to the trace.
+; PRINT_HEX_WORD: CX printed as four hex digits and a space (PRINT_CHAR).
 PRINT_HEX_WORD:	push	ax	;@04677
 	push	bx	;@04678
 	push	cx	;@04679
@@ -7352,7 +7588,10 @@ PRINT_CHAR:	push	ax	;@046C2
 	pop	bx	;@046D0
 	pop	ax	;@046D1
 	ret	;@046D2
-; PRINT_STRING: the $-ended string at DRV_STRINGS:DX printed (DOS function 9).
+; PRINT_STRING: the $-ended string at DRV_STRINGS:DX printed (DOS function 9). After it, from
+; 046E1, unlabeled and not called: the trace file opened. Unless TRACE_FILE_HANDLE is already set,
+; the file at DRV_STRINGS:DX is created (function 3Ch, CX as the caller left it); on failure the
+; error number is printed, and then stored as the handle.
 PRINT_STRING:	push	ds	;@046D3
 	push	ax	;@046D4
 	mov	ax, seg DRV_STRINGS_START	;@046D5
@@ -7404,9 +7643,9 @@ PRINT_STRING:	push	ds	;@046D3
 	pop	bx	;@04730
 	pop	ax	;@04731
 	ret	;@04732
-; PRINT_HEX_WORD_SPACE: Prints CX as four hex digits followed by a space. All registers are
-; kept.
-PRINT_HEX_WORD_SPACE:	push	ax	;@04733
+; TRACE_HEX_WORD: CX written to the trace file as four hex digits and a space (TRACE_FILE_CHAR);
+; all registers kept. Not called. (It was named PRINT_HEX_WORD_SPACE.)
+TRACE_HEX_WORD:	push	ax	;@04733
 	push	bx	;@04734
 	push	cx	;@04735
 	push	dx	;@04736
@@ -7416,17 +7655,17 @@ PRINT_HEX_WORD_SPACE:	push	ax	;@04733
 	shr	al, 1	;@0473C
 	shr	al, 1	;@0473E
 	shr	al, 1	;@04740
-	call	PRINT_HEX_DIGIT	;@04742
+	call	TRACE_HEX_DIGIT	;@04742
 	mov	al, ch	;@04745
-	call	PRINT_HEX_DIGIT	;@04747
+	call	TRACE_HEX_DIGIT	;@04747
 	mov	al, cl	;@0474A
 	shr	al, 1	;@0474C
 	shr	al, 1	;@0474E
 	shr	al, 1	;@04750
 	shr	al, 1	;@04752
-	call	PRINT_HEX_DIGIT	;@04754
+	call	TRACE_HEX_DIGIT	;@04754
 	mov	al, cl	;@04757
-	call	PRINT_HEX_DIGIT	;@04759
+	call	TRACE_HEX_DIGIT	;@04759
 	mov	al, 20h	;@0475C
 	call	TRACE_FILE_CHAR	;@0475E
 	pop	ds	;@04761
@@ -7435,9 +7674,9 @@ PRINT_HEX_WORD_SPACE:	push	ax	;@04733
 	pop	bx	;@04764
 	pop	ax	;@04765
 	ret	;@04766
-; PRINT_HEX_DIGIT: Prints the low nibble of AL as one hex digit through the trace character
-; output. Used to print CX as four hex digits.
-PRINT_HEX_DIGIT:	push	cx	;@04767
+; TRACE_HEX_DIGIT: the low nibble of AL written to the trace file as a hex digit
+; (TRACE_FILE_CHAR), for TRACE_HEX_WORD. (It was named PRINT_HEX_DIGIT.)
+TRACE_HEX_DIGIT:	push	cx	;@04767
 	push	ax	;@04768
 	and	al, 0Fh	;@04769
 	cmp	al, 9	;@0476B
@@ -7502,7 +7741,9 @@ TRACE_FLUSH:	push	ax	;@047AE
 	db	0, 0, 0, 0, 0, 0, 0, 0, '$*$*$*', 4, 34h, 0, 2, 'PROT KERNEL', 0	;@047C8
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
-; SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL), left or right.
+; SHL_32: AX:BX = BX shifted left by AL (AX's input is lost; CX kept). SHL_32_B, SHR_32_B: AX:BX
+; shifted left or right by CL. SHR_32: BX shifted right by CL with AX's low bits shifted in, AX
+; cleared. The last three destroy CX (CH the count, CL 16 less it).
 SHL_32:	push	cx	;@047F0
 	mov	cl, al	;@047F1
 	mov	ch, al	;@047F3
@@ -7547,7 +7788,10 @@ SHR_32_B:	push	dx	;@04823
 	pop	dx	;@04834
 	ret	;@04835
 
-; LINEAR_TO_SEGMENTED: the linear address AX:BX as segment AX, offset BX.
+; LINEAR_TO_SEGMENTED: the linear address AX:BX (below 1 MB) as segment AX and offset BX (0 to
+; 0Fh). Two stray rets follow, then, unlabeled and not called (04849 to 048DD): CX written in hex
+; to the trace screen (the parameter block's PARAM_TRACE_SCREEN_SEG, at COMM_TRACE_POS, wrapping at
+; PARAM_TRACE_SCREEN_END), a character at a time, with a block cursor after the last one.
 LINEAR_TO_SEGMENTED:	push	cx	;@04836
 	mov	cl, 4	;@04837
 	ror	ax, cl	;@04839
@@ -7633,11 +7877,16 @@ DRV_CODE	ends
 DRV_START	segment byte public 'CODE'
 	assume	cs:DRV_START
 
-; CHECK_VCACHE: the driver's start-up checks (called by FIRST_CALL and by M1's start with AL the
-; mode, CFG_MODE): a conflicting disk cache ("Incompatible program loaded - Vcache"), the machine
-; looked up in MACHINE_DB by its BIOS checksum, \CONFIG.286 and the command line read with
-; CONFIG_KEYWORDS into the parameter block (the name is from its first check only).
-CHECK_VCACHE:	push	es	;@0A7E4
+; STARTUP_CHECKS: the driver's start-up (FIRST_CALL calls it with AL 2; M1's start with AL 1 when a
+; kernel is resident, else 0; AL is kept in CFG_MODE). With AL 0 only the command line is read.
+; Otherwise, in order: the machine looked up in MACHINE_DB by its BIOS ROM checksum (or filled in
+; from tests), the video adapter and trace screen found, the conflicting disk cache Vcache looked
+; for (INT 40h's segment; 'Incompatible program loaded - Vcache'), \CONFIG.286 read, the command
+; line read (not for AL 2), both with CONFIG_KEYWORDS into the parameter block, then the CPU (386,
+; VCPI, not already in protected mode), XMS and the shadow ROM checked and the settings limited.
+; AX is 0 on success, 0Ah on a failed check, or the command line's 1, 2 or FFFFh. ZF is set from
+; AX. (It was named CHECK_VCACHE, from one of its checks.)
+STARTUP_CHECKS:	push	es	;@0A7E4
 	push	ds	;@0A7E5
 	push	si	;@0A7E6
 	push	ax	;@0A7E7

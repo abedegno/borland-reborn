@@ -5,15 +5,16 @@
 TM_NUMBER	equ	2
 TM_ARG_BYTES	equ	4
 ; The fields this module names by equ, by where they are (the word after the semicolon):
+;   DRIVER_HEADER: the driver's code segment (DRV_CODE), from its header
 ;   DRIVER_DATA: the driver's data (DRV_DATA)
 ;   DRIVER_VARS: the driver's data (DRV_DATA)
 ;   DRIVER_M1_CODE: M1's code
 ;   RECORD: a record named in the comment
-DEVICE_LINK	equ	50h	; DRIVER_DATA: Next device pointer offset of the driver's DOS device header at 50h, taken from the NUL device.
-DRIVER_PSP	equ	21Fh	; DRIVER_DATA: The driver program's own PSP segment saved at start.
-SAVED_INT2F	equ	297h	; DRIVER_DATA: Offset of the previous INT 2Fh vector.
+DEVICE_LINK	equ	50h	; DRIVER_HEADER: The link (next device) of the driver's AIA_OS device header at DRV_CODE:50h; LINK_DRIVER_DEVICE copies the NUL device's link into it.
+DRIVER_PSP	equ	21Fh	; DRIVER_HEADER: The driver program's PSP segment, saved at start into M2's KERNEL_ENTRY's first word (DRV_CODE:21Fh); PREPARE_REMOVE gives it as DA_ENTRY_SEG.
+SAVED_INT2F	equ	297h	; DRIVER_HEADER: The previous INT 2Fh vector (M2's SAVED_INT2F_VECTOR).
 EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
-RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The AIHB reply word at existing label RESIDENT_REPLY.
+RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The 'IABH' signature (4149h, 4842h) of the reply at RESIDENT_REPLY (DRV_START:323h).
 PSP_ENVIRONMENT	equ	2Ch	; RECORD: A PSP's environment segment.
 
 ; DEVICE_HEADER: a DOS device driver's header, as the device chain links them (from the NUL
@@ -26,7 +27,8 @@ DH_INTERRUPT	dw	?
 DH_NAME	db	8 dup (?)
 DEVICE_HEADER	ends
 
-; DRIVER_ANSWER: the record a resident driver fills for IOCTL input or INT 2Fh FBA1h, BX 84h
+; DRIVER_ANSWER: the record a resident driver fills for an IOCTL write (DOS 4403h, device command
+; 0Ch, IOCTL output: the driver writes its answer back into the buffer) or INT 2Fh FBA1h, BX 84h
 ; (M2 defines the same; here at RESIDENT_REPLY, 323h).
 DRIVER_ANSWER	struc
 DA_SIGNATURE	db	4 dup (?)	; 'IABH'; its first byte is the subfunction for the IOCTL
@@ -85,12 +87,12 @@ DRV_BSS	ends
 	extrn	DRV_DATA_START:byte
 	extrn	STACK_RETURN:byte
 	extrn	DRV_BANNER_START:byte
-	extrn	CHECK_VCACHE:near
+	extrn	STARTUP_CHECKS:near
 
 DRV_START	segment byte public 'CODE'
 	assume	cs:DRV_START
 ; start: the driver program's entry: its own stack set, its memory shrunk (DOS function 4Ah), the
-; resident kernel looked for, then CHECK_VCACHE (the start-up) and the kernel run.
+; resident kernel looked for, then STARTUP_CHECKS (the start-up) and the kernel run.
 start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ss, ax	;@09FAC
 	mov	sp, 205h	;@09FAE
@@ -112,7 +114,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ax, 1	;@09FD6
 	jmp	@@2	;@09FD9
 @@1:	xor	ax, ax	;@09FDC
-@@2:	call	near ptr $+806h	; to CHECK_VCACHE	;@09FDE
+@@2:	call	near ptr $+806h	; to STARTUP_CHECKS	;@09FDE
 	cmp	ax, 0	;@09FE1
 	jne	@@3	;@09FE4
 	jmp	@@7	;@09FE6
@@ -120,7 +122,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	jne	@@6	;@09FEC
 	call	IS_KERNEL_INSTALLED	;@09FEE
 	jb	@@4	;@09FF1
-	call	KERNEL_DEVICE_IOCTL	;@09FF3
+	call	REMOVE_RESIDENT_KERNEL	;@09FF3
 	jmp	@@5	;@09FF6
 @@4:	sub	sp, 4	;@09FF9
 	push	bp	;@09FFC
@@ -350,7 +352,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	pop	ax	;@0A1BE
 	cmp	byte ptr [si+6Ch], 0	;@0A1BF
 	je	@@20	;@0A1C3
-	call	SAVE_DEVICE_LINK	;@0A1C5
+	call	LINK_DRIVER_DEVICE	;@0A1C5
 	jmp	@@21	;@0A1C8
 @@20:	call	HOOK_INT2F	;@0A1CB
 @@21:	cmp	byte ptr cs:CFG_QUIET, 0	;@0A1CE
@@ -379,8 +381,11 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	int	21h	;@0A20F
 
 FRK_AH	equ	-2	; a byte set to 0 and never changed, returned in AH at the end
-; FIND_RESIDENT_KERNEL: asks INT 2Fh (AX=FBA1h) for a resident kernel; carry clear and
-; its device handle in BX when one answers with the "AIHB" signature.
+; FIND_RESIDENT_KERNEL (far): asks for a resident kernel, first through INT 2Fh (AX FBA1h, BX 81h,
+; the answer at RESIDENT_REPLY), then by opening its device AIA_OS (the name at DRIVER_HEADER:5Ah)
+; and an IOCTL write (4403h) of subfunction 81h. Carry clear when the answer has the 'IABH'
+; signature (4149h, 4842h): BX FFFFh when INT 2Fh answered, else the device's open handle. Carry
+; set when neither answers (a handle opened is then left open, 0A292). AH is 0; AL means nothing.
 FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	push	ds	;@0A212
 	push	cx	;@0A213
@@ -446,7 +451,8 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	pop	dx	;@0A2AB
 	retf	;@0A2AC
 
-; IS_KERNEL_INSTALLED: FIND_RESIDENT_KERNEL, its handle closed.
+; IS_KERNEL_INSTALLED: carry clear when a resident kernel answers FIND_RESIDENT_KERNEL; the device
+; handle it opened, if any, is closed. BX is kept.
 IS_KERNEL_INSTALLED:	push	bx	;@0A2AD
 	nosmart
 	call	far ptr FIND_RESIDENT_KERNEL	;@0A2AE
@@ -462,11 +468,17 @@ IS_KERNEL_INSTALLED:	push	bx	;@0A2AD
 	pop	bx	;@0A2C1
 	ret	;@0A2C2
 
-; RESIDENT_REPLY: the resident kernel's answer to FIND_RESIDENT_KERNEL (its signature words).
+; RESIDENT_REPLY: the DRIVER_ANSWER buffer (18h bytes) for FIND_RESIDENT_KERNEL's subfunction 81h
+; and REMOVE_RESIDENT_KERNEL's 84h.
 RESIDENT_REPLY	db	18h dup (0)	;@0A2C3
 
-; SAVE_DEVICE_LINK: the device header's link at ES:BX saved ([50h]) and pointed at the driver.
-SAVE_DEVICE_LINK:	push	es	;@0A2DB
+; LINK_DRIVER_DEVICE: the driver put in DOS's device chain after the NUL device (FIND_NUL_DEVICE):
+; NUL's link saved as the link of the driver's AIA_OS header (DEVICE_LINK, DRV_CODE:50h) and NUL
+; pointed at DRV_CODE:0000. DS is left 0. start calls it for the DEVICE option instead of
+; HOOK_INT2F. A bug: DRV_CODE:0000 is the EMMXXXX0 header (strategy and interrupt 0, its link
+; SAVED_INT67), not the AIA_OS header at 50h (which works as (DRV_CODE+5):0), so the rest of the
+; chain, AIA_OS included, is cut off. (It was named SAVE_DEVICE_LINK.)
+LINK_DRIVER_DEVICE:	push	es	;@0A2DB
 	call	FIND_NUL_DEVICE	;@0A2DC
 	mov	ax, seg DRIVER_HEADER	;@0A2DF
 	mov	ds, ax	;@0A2E2
@@ -481,9 +493,10 @@ SAVE_DEVICE_LINK:	push	es	;@0A2DB
 	pop	es	;@0A2FF
 	ret	;@0A300
 
-; FIND_DRIVER_IN_CHAIN: the DOS device chain searched for the driver's header (its "AI"
-; "HB" "PU" signature words).
-FIND_DRIVER_IN_CHAIN:	push	es	;@0A301
+; UNLINK_DRIVER_DEVICE: the driver's AIA_OS header (the one with 'IABHPU' after its name, at +13h)
+; looked for in DOS's device chain from the NUL device and, when found, taken out of it (the
+; previous header given its link). Registers are kept. (It was named FIND_DRIVER_IN_CHAIN.)
+UNLINK_DRIVER_DEVICE:	push	es	;@0A301
 	push	ds	;@0A302
 	push	ax	;@0A303
 	push	bx	;@0A304
@@ -542,8 +555,14 @@ HOOK_INT2F:	push	es	;@0A34C
 	ret	;@0A373
 
 KDI_BY_DEVICE	equ	-2	; 1 when the resident kernel answered through its device (a handle), 0 through INT 2Fh; 1 also unlinks the driver from the device chain
-; KERNEL_DEVICE_IOCTL: an IOCTL write to the resident kernel's device.
-KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
+; REMOVE_RESIDENT_KERNEL: the resident kernel removed (start's path when STARTUP_CHECKS returns
+; FFFFh): asked for its DRIVER_ANSWER with subfunction 84h, through its device (an IOCTL write,
+; then the handle closed) or through INT 2Fh FBA1h. If it could not give back its hooks
+; (DA_ENTRY_OFF nonzero) message 57h and a return. Else its DOS blocks freed (DA_KERNEL_SEG,
+; DA_POOL_SEG, then the environment and the block of its PSP DA_ENTRY_SEG), its device taken out of
+; the chain when it was found that way (UNLINK_DRIVER_DEVICE), message 12h unless QUIET, and the
+; program ended with code 0. (It was named KERNEL_DEVICE_IOCTL.)
+REMOVE_RESIDENT_KERNEL:	push	ax	;@0A374
 	push	bx	;@0A375
 	push	cx	;@0A376
 	push	dx	;@0A377
@@ -600,7 +619,7 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 @@5:	mov	es, word ptr [si+DA_ENTRY_SEG]	;@0A3E5
 	cmp	byte ptr [bp+KDI_BY_DEVICE], 0	;@0A3E8
 	je	@@6	;@0A3EC
-	call	FIND_DRIVER_IN_CHAIN	;@0A3EE
+	call	UNLINK_DRIVER_DEVICE	;@0A3EE
 @@6:	push	es	;@0A3F1
 	mov	es, word ptr es:[PSP_ENVIRONMENT]	;@0A3F2
 	mov	ah, 49h	;@0A3F7
@@ -661,7 +680,7 @@ FIND_NUL_DEVICE:	push	cx	;@0A44D
 	ret	;@0A470
 
 ; FIRST_CALL: where the driver's far entry (DRV_START:0, M0) first leads: EXIT_CLEANUP_FLAG set and
-; CHECK_VCACHE run with AX 2 (it is the driver's start-up: the Vcache check, \CONFIG.286 and the
+; STARTUP_CHECKS run with AX 2 (it is the driver's start-up: the Vcache check, \CONFIG.286 and the
 ; command line, read with CONFIG_KEYWORDS). On success (AX 0) the entry's pointer (DRV_START:5) is
 ; made DRIVER_HEADER:SVC_ENTRY (0E88h) and the call goes on there; else AX is returned.
 FIRST_CALL:	push	ax	;@0A471
@@ -670,7 +689,7 @@ FIRST_CALL:	push	ax	;@0A471
 	mov	ds, ax	;@0A476
 	mov	byte ptr ds:[EXIT_CLEANUP_FLAG], 1	;@0A478
 	mov	ax, 2	;@0A47D
-	call	CHECK_VCACHE	;@0A480
+	call	STARTUP_CHECKS	;@0A480
 	cmp	ax, 0	;@0A483
 	jne	@@1	;@0A486
 	jmp	@@3	;@0A488
@@ -693,14 +712,14 @@ CMDLINE_SEG	dw	0	; the PSP whose command tail is read (DOS function 62h)
 CMDLINE_POS	dw	0	; the offset of the next character of the tail (from 81h)
 CMDLINE_LEFT	dw	0	; the characters of the tail still to read
 CFG_TOKEN	db	0	; the reader's state: 0, 0Ah, FEh, FFh (inferred: the kind of the last token)
-CFG_MODE	db	0	; the AL CHECK_VCACHE was called with (2 from FIRST_CALL)
+CFG_MODE	db	0	; the AL STARTUP_CHECKS was called with (2 from FIRST_CALL)
 CFG_IDTR	db	6 dup (0)	; SIDT's limit and base; its last byte the base's top (CFG_IDTR+5)
 	db	0, 0
 CFG_QUIET	db	0	; the QUIET setting (the parameter block's 91h); the start-up banner is not shown when set
 CFG_CHAR	db	0	; the character just read ('#' starts a comment)
 CFG_LINE	db	0C7h dup (0), '$'	; a line buffer printed by DOS function 9 (inferred)
 CFG_LINE_2	db	0C8h dup (0), '$'	; another
-; CONFIG_KEYWORDS: the names of CHECK_VCACHE's \CONFIG.286 and command line options, then
+; CONFIG_KEYWORDS: the names of STARTUP_CHECKS's \CONFIG.286 and command line options, then
 ; CONFIG_OPTIONS: one six-byte entry for each: the name's offset, its kind (1 a byte flag, 2 and 3
 ; numbers, 5 and 6 more numbers, 7 and 0Ah to 0Dh options handled by code; inferred from the
 ; values), the field it sets in the parameter block (the kernel data's offsets: 2Ah KD_EXEC_MODE,

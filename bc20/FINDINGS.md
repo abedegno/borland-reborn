@@ -18,7 +18,7 @@ byte, so XMS is always tried.
 
 ## TLINK and TLINKX.OVY's core
 
-- SUM_DEBUG_COUNTS (TLINK 04AA1) adds the modules' coverage-record count to `es:[3E6h]`, which
+- SUM_DEBUG_COUNTS (TLINK 04AD1; TLINKX.OVY 04AA1) adds the modules' coverage-record count to `es:[3E6h]`, which
   is RECORD_DATA_SEGMENT. All the other totals go to the debug header at 4D8h, and pass 2
   overwrites 3E6h before anything reads it, so this total is lost.
 - Unknown OMF record types are skipped without a message: BAD_RECORD and SKIP_TYPDEF fall into
@@ -29,14 +29,52 @@ byte, so XMS is always tried.
   so its resident flag and ordinal seem to be lost (inferred). ORDINAL_BELOW compares ordinals
   as signed numbers.
 - A number after the class on a `.DEF` SEGMENTS line is stored but never read.
+- P1_COMDEF_NAMES (TLINK 022C4; TLINKX.OVY 02294) gives each COMDEF or LCOMDEF name its
+  externals-table slot in one place only. When a name is already communal with the other kind
+  (typed segment against far or near), it warns "%s conflicts with module %s" and jumps to the next
+  name (TLINK 024BF; TLINKX.OVY 0248F) without adding a slot. External indexes count slots from
+  the module's first one, and pass 2 skips EXTDEF and COMDEF records and uses the pass 1 table
+  (DECODE_FIXUP has no bounds check). So after a conflict, every later external index of that
+  module, and any fixup to the dropped name, gets the next slot's symbol. The module's last index
+  reads the next module's first slot. A warning leaves the exit code at 0, so wrong fixups can be
+  written with no error. Library modules read through an extended dictionary are not affected:
+  their slots come from ADD_EXTERN, which drops nothing.
+- Frame threads are decoded with `shl` where `shr` was needed (TLINK 0212E in P1_FIXUPP_NE and
+  04117 in P2_FIXUPP; TLINKX.OVY 020FE and 040E7). The stored method is the thread number's low
+  bit times 4, so 0 or 4. An F3, F4 or F5 thread then puts the parse out of step, and in pass 2
+  only an F0 thread on an even number or an F1 thread on an odd number gets the right frame. This
+  is on the new-executable path only: the DOS path of P1_FIXUPP uses `shr`.
+- Pass 1 masks a fixup's data offset with `and di,3Fh` (TLINK 01E92 and 02174; TLINKX.OVY 01E62
+  and 02144), keeping 6 of its 10 bits, before it looks up the LIDATA repeat count. A fixup past
+  byte 63 of LIDATA data can get the wrong repeat count, so the relocation totals that size each
+  frame can be wrong.
+- Every segment index is turned into its 10-byte entry with an 8-bit `mul ah` (first at TLINK
+  016DA; TLINKX.OVY 016AA), so only the low byte of the index counts. A module with more than 256
+  segments would get wrong segments without an error.
+- DEF_CLASS_NUMBER (TLINK 0A8F9; TLINKX.OVY 0A609): in a `.DEF` file, a decimal number that starts
+  with 0 counts its next digit twice ("012" reads as 112). Hex numbers (0x...) are read correctly.
+- SEGMENT_OVER_64K_REPORTED is tested (TLINK 06C2E; TLINKX.OVY 06A5E) but nothing sets it, so the
+  "segment over 64K" error is not limited to one report.
+- ASSIGN_FRAMES never resets its current group (CG_CURRENT_GROUP) when a group ends, so a later
+  ungrouped frame over 64K is reported as a group over 64K, with the old group's name (from
+  reading the code, not tested).
+- FAIL_EXIT (formerly FINISH) always ends with errorlevel 2. The usage screen (/h, /?, or no
+  object file) ends there too.
 
 ## TASM and TASMX
 
 - TASMX at 06584 loads the left operand's offset word into DS, where TASM.EXE loads its segment:
   probably a slip in the conversion to protected mode (inferred; not shown to misbehave).
 - In TASMX, RETURN_CARRY_FAR always returns carry set, so the retry after a failed DOS
-  allocation (INT 21h function 48h) is never taken.
-- WRITE_TYPEDEF_2 to _7 in TASM's M5 have no direct callers; they are reached through a table.
+  allocation (INT 21h function 48h) is never taken: TASMX calls it where TASM calls RECLAIM_MEMORY
+  (DOS_ALLOC_SEGMENT, and OBJ_FILE_INIT's record buffer).
+- In TASM's M5, WRITE_TYPEDEF, WRITE_TYPEDEF_2, _3, _5, _6 and _7 have no callers by name, and no
+  table points at them: OBJ_WRITE_DEBUG (M4, 133C2 onward) picks one with a compare chain on the item
+  kind, loads its code offset into SI as a number (44E4h to 459Eh) and calls through SI. WRITE_TYPEDEF_4
+  is only the shared tail of _3, reached by falling through.
+- TASM's M6 has dead code at 041E6 to 0420A, right after EMIT_LONG_VALUE's closing jump: a routine
+  that emits CX copies of AL and lists them (EMIT_FILL_BYTES, our name, with LIST_EMITTED_BYTES as its
+  tail). Nothing calls it or jumps to it, by name or by number.
 
 ## TKERNEL
 
@@ -46,30 +84,64 @@ byte, so XMS is always tried.
 - FCB_RANDOM_BLOCK_WRITE (09D6E) pops the pushed ES as the byte count, so each 4 KB chunk
   copies as many bytes as the selector's value.
 - On reads and writes over 4 KB, the extended-FCB header is not skipped (09B6F, 09CF5).
-- ALLOC_MEMORY (03CF4) and ALLOC_DOS_MEMORY (03D70) pass the LDT index as the 386 "big" bit.
+- ALLOC_DOS_BLOCK (03CF4) and SELECTOR_FOR_LINEAR (03D70) pass the LDT index as the 386 "big"
+  bit.
 - RETURN_ZERO_AX clears carry, so error 1Ch can never be returned (03F86, 0411B).
 - A byte count goes to DOS function 48h as a paragraph count (06C02).
-- SVC_DOS_CALL (driver 02244) overwrites the DI the DOS call returned.
+- SVC_CALL_PM_CALLBACK (driver 02244) overwrites the DI the callback returned.
 - INT21_E4 (0546B) checks its subfunction with `ja` where `jae` was meant: subfunction 4 jumps
   through the routine's own first word.
 - RESIZE_SEGMENT (03BF5) stores the new size through ES while ES still holds the communication
   area.
-- SELECTOR_KINDS and IS_INSTRUCTION_PREFIX skip 34h and 35h as prefixes; 64h and 65h (FS, GS)
+- FIX_SELECTOR_FAULT and IS_INSTRUCTION_PREFIX skip 34h and 35h as prefixes; 64h and 65h (FS, GS)
   were probably meant (inferred).
 - The driver's slot loops visit 33 slots, not 32; the 33rd lies on LOAD_SLOT_FILE's buffer.
-  CLOSE_OWNER_SLOTS never clears its slot counter.
-- Only 2Bh of the driver's 48h request-table entries can be reached through WAIT_FOR_BASE.
+  CLOSE_OWNER_SLOTS never clears its slot counter, so it starts at its caller's PK_FUNCTION, 2,
+  and closes slot n+2 for a match at slot n.
+- INT21_49_FREE_SEGMENT (034F5) never advances its index while it searches the reserved-selector
+  list, so it loops for ever unless the selector is in the list's first word.
+- WAIT_FOR_KERNEL takes only request kinds below 2Bh. The driver's request-table entries from 2Bh
+  on are request 4's functions, which REQUEST_04 calls.
+- The driver's DEVICE option (LINK_DRIVER_DEVICE, M1 0A2F1) links NUL to the EMMXXXX0
+  pseudo-header instead of the AIA_OS header, which cuts off the rest of DOS's device chain.
+- `ja` where `jae` was meant also in SVC_ENTRY (driver 00E9F, function 26h) and
+  INT13_DISK_HANDLER (0B21C, AH 18h): each jumps through its own code bytes.
+- SELECT_PACKET (driver 044AC) and GET_PACKET (0B6AB) compare with the time-out count instead of
+  the limit, so the packet search runs past the busy table.
+- SVC_SELECTOR_TO_LINEAR (driver 02A60) tests ZF where carry was meant: addresses below 10000h
+  come back as 0. SVC_NAME_ADD_2 (02B4D) sends "add" where "delete" was meant.
+- SVC_RUN_TASK (driver 02584) gives back the VCPI, XMS and INT 15h hooks after a single step.
+- COPY_ENVIRONMENT (driver 02BC3) ignores its length, so the "truncated" environment overflows.
+- Stack slips: INT05's BOUND path pushes AX twice (0634E); INT 10h AH 14h to 19h drops two
+  return words (05E24); INT21_26 and INT21_50 jump on with words still pushed (066E9, 06719);
+  SELECTOR_FOR_LINEAR drops four words where two were pushed (03D4D).
+- FIND_NAME_ENTRY (027F7) matches a name against any entry it is a prefix of.
+- MOVE_MEMORY_BLOCK (0313E) can leave two end-of-region signatures, losing the freed block.
+- ALIAS_TASK_LDT and ALIAS_TASK_TABLES (03355, 033C8) do not test for a full LDT and then
+  overwrite GDT entry 28h or the SEG_INFO alias.
+- FREE_SELECTOR (03617) does not free the aliases of a pair freed through its code half;
+  ALLOC_SELECTOR_PAIR (034E5) can return an odd pair.
+- SET_SELECTOR_ATTRIBUTES (0453E) lets index 1000h pass; SET_ALIAS_BASE (044C1) mixes an offset
+  and a linear base and patches the wrong descriptor for an alias with aliases.
+- ALLOC_TASK_SELECTOR (056AD) loops for ever when its 32 selectors are all in use.
+- FREE_RESERVED_SELECTORS (07D81) loses its index registers after the first entry;
+  CLEAR_EXCEPTION_OWNER (0A923) compares through the wrong segment and is called with AX 0.
+- CREATE_TASK (07795) leaks the task block when the LDT allocation fails.
+- INT 21h 5Eh AL 3 copies to DS:DI (0753E); INT 21h 60h doubles the '\' at the root (07431).
+- The mouse calls lose CX (0AFDC) and the old handler offset (0B065).
+- INT13_READ_SECTORS divides with the caller's DX (0B316) and does not reset SI per chunk
+  (0B3B5); DISK_WRITE_SECTORS compares the whole AX with 8, so every write aborts (0B3DF).
 
 ## TLINKX.EXE and BCCX.EXE (the loaders)
 
 - DEBUG_ATTACH saves the INT 1Bh vector with its two words swapped, so INT1B_HOOK would jump to
   a wrong address if it passed control on.
 - PROGRAM_EXITED loads SP from `[0F10h]`, a variable, where LOAD_FOR_DEBUG uses the constant
-  0F10h; the constant was probably meant.
+  0F10h (0F0Ch in BCCX); the constant was probably meant.
 - LOAD_FOR_DEBUG reads `ds:[2Eh]` and `[30h]` as if DS held a PSP; it holds the server's data.
 - INSTR_LENGTH tests prefix 26h twice, so its third prefix compare can never match.
-- STEP_INSTRUCTION compares IP with INT9_HOOK's offset but CS with its own segment, so the
-  check can never match.
+- SAVE_TO_PACKET's step loop, after STEP_INSTRUCTION, compares IP with INT9_HOOK's offset but
+  CS with its own segment, so the check can never match.
 - EMS_FIND, EMS_OPEN, EMS_CLOSE, the extended-memory routines and 26 kernel request stubs are
   never called.
 

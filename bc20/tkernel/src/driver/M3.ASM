@@ -16,27 +16,27 @@ TM_ARG_BYTES	equ	4
 ;   MACHINE_DATA: the machine data segment (120h)
 COMM_DRIVER_SS	equ	0	; COMM_AREA: The driver's SS while the kernel runs (ENTER_PROTECTED, CALL_PROTECTED save it, MACHINE_INIT's return path reloads it).
 COMM_DRIVER_SP	equ	2	; COMM_AREA: The driver's SP, with COMM_DRIVER_SS.
-COMM_KERNEL_ENTRY	equ	8	; COMM_AREA: The kernel's entry offset (from DRIVER_DATA B4h), which ENTER_PROTECTED patches into PROTECTED_RETURN's far jump.
+COMM_KERNEL_ENTRY	equ	8	; COMM_AREA: The kernel's re-entry offset (34C6h, kernel 05D06: its stack restored and an iret), from the word at +16 of its start table (SET_COMM_ADDRESSES overwrites MACHINE_INIT's copy of DRIVER_DATA B4h); ENTER_PROTECTED patches it into PROTECTED_RETURN's far jump, and VCPI_REENTER_KERNEL jumps to it.
 COMM_DRIVER_PM_ENTRY	equ	0Bh	; COMM_AREA: The offset in selector 118h of the driver's protected-mode return path (47Dh, set by MACHINE_INIT), patched into the kernel's jump at DRIVER_SWITCH_JUMP+1 (SET_DRIVER_JUMP).
 COMM_GDT_SEG	equ	0Dh	; COMM_AREA: Segment of the driver's GDT segment (DRV_GDT), base of descriptors 8 and D0h (high word 0).
 COMM_SELF_SEG	equ	11h	; COMM_AREA: Segment of the communication area itself (COMM_SEG), base of descriptors 28h and 10h.
 COMM_PM_STACK_SEG	equ	15h	; COMM_AREA: Segment of PM_STACK_SEG, base of descriptor 68h, the stack MACHINE_INIT's return path runs on.
 COMM_DRIVER_CODE_SEG	equ	19h	; COMM_AREA: Segment of the driver code that holds SHL_32_C and MACHINE_INIT, base of code descriptors 118h and 120h.
-COMM_IDT_BASE	equ	21h	; COMM_AREA: Linear base of the kernel's IDT (K001), base of descriptors 60h and D8h.
-COMM_KDATA_BASE	equ	25h	; COMM_AREA: Linear base of the kernel's data (K081), descriptor 38h; its size is COMM_KSTUB_BASE less this.
+COMM_IDT_BASE	equ	21h	; COMM_AREA: Paragraph (linear address / 16) of the kernel's IDT (KIDT), base of descriptors 60h and D8h.
+COMM_KDATA_BASE	equ	25h	; COMM_AREA: Paragraph of the kernel's data (KDATA), descriptor 38h; its size is COMM_KSTUB_BASE less this.
 COMM_KSTACK_SEG	equ	29h	; COMM_AREA: Segment of KSTACK_SEG, base of descriptor 90h, the kernel's start-up stack.
-COMM_KSTUB_BASE	equ	2Dh	; COMM_AREA: Linear base of K226 (INT_STUBS), descriptors 100h, 108h, 110h and 58h.
-COMM_KCODE_BASE	equ	31h	; COMM_AREA: Linear base of the kernel's code (K284), descriptors 20h, 48h, 88h, A0h and 80h.
-COMM_KCODE_END	equ	39h	; COMM_AREA: Linear end of the kernel's code, the limit of descriptors 48h, 88h and A0h.
-COMM_KSTUB_END	equ	3Dh	; COMM_AREA: Linear end of K226, the limit of descriptors 100h to 110h and 58h.
-COMM_GDT_LINEAR	equ	41h	; COMM_AREA: Linear address of the driver's GDT segment (COMM_GDT_SEG times 16), used by MAP_LINEAR.
+COMM_KSTUB_BASE	equ	2Dh	; COMM_AREA: Paragraph of KSTUBS (INT_STUBS), descriptors 100h, 108h, 110h and 58h.
+COMM_KCODE_BASE	equ	31h	; COMM_AREA: Paragraph of the kernel's code (KCODE), descriptors 20h, 48h, 88h, A0h and 80h.
+COMM_KCODE_END	equ	39h	; COMM_AREA: Paragraph of the kernel's code's end (KBSS), the limit of descriptors 48h, 88h and A0h.
+COMM_KSTUB_END	equ	3Dh	; COMM_AREA: Paragraph of KSTUBS' end (KCODE), the limit of descriptors 100h to 110h and 58h.
+COMM_GDT_LINEAR	equ	41h	; COMM_AREA: Linear address of the driver's GDT segment (COMM_GDT_SEG times 16), used by READ_DESCRIPTOR.
 COMM_VCPI_ENTRY	equ	49h	; COMM_AREA: The VCPI server's protected-mode entry offset (DE01h), a dword.
-COMM_REAL_MSW	equ	50h	; COMM_AREA: The machine status word saved by CALL_PROTECTED before entering protected mode; MACHINE_INIT puts its MP and EM bits back.
+COMM_REAL_MSW	equ	50h	; COMM_AREA: The machine status word saved by CALL_PROTECTED and PROTECTED_START before entering protected mode; MACHINE_INIT puts its MP and EM bits back.
 COMM_PM_MSW	equ	52h	; COMM_AREA: The machine status word the kernel had when it called the driver (MACHINE_INIT).
 COMM_TSS386	equ	116h	; COMM_AREA: Nonzero for 386 task state segments (the LDT selector at 60h, packets of 182h bytes); this kernel clears it.
 COMM_VCPI_CR3	equ	16Bh	; COMM_AREA: The page directory's physical address, the CR3 the VCPI mode switch loads (VCPI_INIT).
 COMM_KERNEL_TSS	equ	183h	; COMM_AREA: TSS selector of the kernel's own task, set at start after ltr.
-COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes MAP_LINEAR map through the page tables; the driver's linear transfers clear it meanwhile (inferred).
+COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes READ_DESCRIPTOR take a selector as a real-mode segment (a descriptor of base value*16, limit FFFFh) instead of reading its descriptor from the GDT or the task's LDT; SVC_READ_LINEAR, SVC_WRITE_LINEAR and CHECK_HANDLE clear it while they work, the kernel only clears it, and nothing sets it.
 COMM_SAVED_TR	equ	235h	; COMM_AREA: The kernel's task register, saved by MACHINE_INIT's return path and loaded again by SWITCH_TO_DRIVER.
 COMM_SAVED_LDTR	equ	237h	; COMM_AREA: The kernel's LDT register, saved and loaded with COMM_SAVED_TR.
 GDT_ALIAS_DESC	equ	8h	; GDT: GDT entry 8, the GDT alias, whose first six bytes serve as the LGDT operand.
@@ -50,8 +50,8 @@ PC98_RESET_SP	equ	404h	; LOW_MEMORY: Stack pointer the PC-98 BIOS resumes with a
 PC98_RESET_SS	equ	406h	; LOW_MEMORY: Stack segment the PC-98 BIOS resumes with after a CPU reset.
 BIOS_RESET_VECTOR_OFF	equ	467h	; LOW_MEMORY: Offset of the BIOS resume address at 0040:0067 used after a CMOS shutdown reset.
 BIOS_RESET_VECTOR_SEG	equ	469h	; LOW_MEMORY: Segment of the BIOS resume address at 0040:0069 used after a CMOS shutdown reset.
-CACHE_FLUSH_READ_1	equ	8000h	; LOW_MEMORY: An address in segment 0C0h only read, twice with CACHE_FLUSH_READ_2 (inferred: to flush a cache before the reset).
-CACHE_FLUSH_READ_2	equ	0E000h	; LOW_MEMORY: The other such address.
+CACHE_FLUSH_READ_1	equ	8000h	; BIOS_ROM: F000:8000h, read through selector C0h (base F0000h), twice with CACHE_FLUSH_READ_2 (inferred: to flush a cache before the reset).
+CACHE_FLUSH_READ_2	equ	0E000h	; BIOS_ROM: The other such address (F000:E000h).
 BIOS_RESET_JMP_OFFSET	equ	0FFF1h	; BIOS_ROM: Offset operand of the far jump at F000:FFF0, used to find and patch the BIOS reset code.
 COMM_AREA_SEG	equ	90h	; DRIVER_DATA: Segment of the communication area shared with the base.
 PARAM_KERNEL_IP	equ	0B4h	; DRIVER_DATA: Parameter block entry offset of the loaded kernel.
@@ -62,7 +62,7 @@ EXT_KERNEL_SIZE	equ	0FCh	; DRIVER_VARS: Size in bytes of the kernel's extended m
 VCPI_PT_HANDLE	equ	140h	; DRIVER_VARS: EMS handle of the pages holding the page directory and tables.
 VCPI_MEM_HANDLE	equ	142h	; DRIVER_VARS: EMS handle of the pages taken as the kernel's memory under VCPI.
 VCPI_CR3	equ	144h	; DRIVER_VARS: Physical address of the page directory, the CR3 value for VCPI.
-VCPI_PT_START	equ	148h	; DRIVER_VARS: Offset in the page frame of the first page table entry for kernel memory.
+VCPI_PT_START	equ	148h	; DRIVER_VARS: Offset in the page frame of the first page table (1000h), which maps linear 0; the kernel's memory starts at VCPI_PT_FREE.
 VCPI_FRAME_SEG	equ	14Ah	; DRIVER_VARS: EMS page frame segment where the page tables are mapped.
 VCPI_PT_FREE	equ	14Ch	; DRIVER_VARS: First page table entry left free by the VCPI server (DE01h).
 VCPI_MEM_PAGES	equ	152h	; DRIVER_VARS: Number of 16K EMS pages taken for kernel memory.
@@ -133,11 +133,11 @@ DRV_BSS	segment para public 'BSS'
 DRV_BSS	ends
 
 	public	TRACE_MESSAGE
-	public	LINEAR_TO_BUFFER
-	public	MAP_LINEAR
-	public	READ_LINEAR
-	public	WRITE_LINEAR
-	public	SEND_SIMPLE_REQUEST
+	public	SELECTOR_TO_LINEAR
+	public	READ_DESCRIPTOR
+	public	READ_TASK_MEMORY
+	public	WRITE_TASK_MEMORY
+	public	SEND_TASK_REQUEST
 	public	ENTER_PROTECTED
 	public	CALL_PROTECTED
 	public	A20_INIT
@@ -145,7 +145,7 @@ DRV_BSS	ends
 	public	SHL_32_C
 	public	MACHINE_INIT
 	public	VCPI_INIT
-	public	VCPI_PAGE_TABLES
+	public	VCPI_COPY_KERNEL
 ; KERNEL_CODE_SEL_SEG: selector 20h, the kernel's code (as the kernel's IDT gates use it), the
 ; target of the far jumps into protected mode (PROTECTED_RETURN, PROTECTED_JUMP).
 KERNEL_CODE_SEL_SEG	segment at 20h
@@ -162,7 +162,7 @@ KERNEL_CODE_SEL_SEG	ends
 	extrn	PRINT_HEX_WORD:near
 	extrn	PRINT_STRING:near
 	extrn	SHL_32:near
-	extrn	SWITCH_STACK:near
+	extrn	SYNC_FRAME_PAGE_TABLE:near
 	extrn	DRV_DATA_START:byte
 	extrn	DRV_STRINGS_START:byte
 	extrn	DRV_GDT_START:byte
@@ -178,8 +178,10 @@ DRV_CODE	segment byte public 'CODE'
 
 TMF_NUMBER	equ	6	; the message number (the caller's TM_NUMBER word)
 TMF_ARG_BYTES	equ	8	; bytes of arguments pushed above it (the caller's TM_ARG_BYTES word)
-; TRACE_MESSAGE: message number n (from the table in TMSG_SEG) printed to the trace (with its
-; arguments).
+; TRACE_MESSAGE: message n (TM_NUMBER; its text through the table in TMSG_SEG) printed on standard
+; output after "System: " (DOS functions 9 and 2; not the trace file), its %x, %d and %s taking the
+; arguments pushed before it (%s a far pointer), then CR LF. Far call; registers kept. A minor bug:
+; a '$' inside a %s argument is replaced by 0 for good (04967).
 TRACE_MESSAGE:	push	bp	;@048E0
 	mov	bp, sp	;@048E1
 	push	ax	;@048E3
@@ -274,9 +276,11 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	db	0	;@0498D
 	dd	DRV_STRINGS_START
 
-LTB_DESC	equ	-8	; the descriptor MAP_LINEAR fills in (a DESCRIPTOR)
-; LINEAR_TO_BUFFER: a linear address made reachable (through the transfer buffer when it is high).
-LINEAR_TO_BUFFER:	push	es	;@04992
+LTB_DESC	equ	-8	; the descriptor READ_DESCRIPTOR fills in (a DESCRIPTOR)
+; SELECTOR_TO_LINEAR: AX:BX = the linear address of offset AX:BX in selector SI of task CX (the base
+; from READ_DESCRIPTOR, no limit check); carry clear. ES is the communication area meanwhile. (It
+; was named LINEAR_TO_BUFFER.)
+SELECTOR_TO_LINEAR:	push	es	;@04992
 	push	si	;@04993
 	push	cx	;@04994
 	push	dx	;@04995
@@ -293,7 +297,7 @@ LINEAR_TO_BUFFER:	push	es	;@04992
 	mov	ds, ax	;@049A7
 	lea	bx, [bp+LTB_DESC]	;@049A9
 	mov	ax, cx	;@049AC
-	call	MAP_LINEAR	;@049AE
+	call	READ_DESCRIPTOR	;@049AE
 	pop	ax	;@049B1
 	pop	ds	;@049B2
 	jb	@@1	;@049B3
@@ -321,8 +325,12 @@ LINEAR_TO_BUFFER:	push	es	;@04992
 
 MAPL_TASK	equ	-2	; AX at entry: the task (TSS selector) whose LDT an LDT selector is read from (inferred)
 MAPL_LDT	equ	-4	; that task's LDT selector, read from its TSS (offset 2Ah, or 60h for a 386 TSS)
-; MAP_LINEAR: the real-mode address of linear memory, or a window onto it.
-MAP_LINEAR:	push	ax	;@049DA
+; READ_DESCRIPTOR: the descriptor of selector SI copied to DS:BX: a GDT selector's from the GDT
+; (COMM_GDT_LINEAR), an LDT selector's from the LDT of task AX (the LDT selector read from its TSS
+; at 2Ah, or 60h when COMM_TSS386). While COMM_MAP_LOCK is nonzero SI is a real-mode segment
+; instead, and a descriptor is made for it (base SI*16, limit FFFFh, access F2h). Registers kept.
+; (It was named MAP_LINEAR.)
+READ_DESCRIPTOR:	push	ax	;@049DA
 	push	cx	;@049DB
 	push	dx	;@049DC
 	push	bx	;@049DD
@@ -450,8 +458,10 @@ MAP_LINEAR:	push	ax	;@049DA
 	pop	ax	;@04AED
 	ret	;@04AEE
 
-; READ_LINEAR, WRITE_LINEAR: CX bytes from, or to, linear memory.
-READ_LINEAR:	push	ds	;@04AEF
+; READ_TASK_MEMORY, WRITE_TASK_MEMORY: CX bytes copied from offset AX:BX of selector SI in task DX
+; to ES:DI, or from ES:DI to it (SELECTOR_TO_LINEAR, then COPY_FROM_LINEAR or COPY_TO_LINEAR); AX =
+; 0. (They were named READ_LINEAR and WRITE_LINEAR.)
+READ_TASK_MEMORY:	push	ds	;@04AEF
 	push	bx	;@04AF0
 	push	dx	;@04AF1
 	push	ax	;@04AF2
@@ -460,7 +470,7 @@ READ_LINEAR:	push	ds	;@04AEF
 	pop	ax	;@04AF8
 	push	cx	;@04AF9
 	mov	cx, dx	;@04AFA
-	call	LINEAR_TO_BUFFER	;@04AFC
+	call	SELECTOR_TO_LINEAR	;@04AFC
 	pop	cx	;@04AFF
 	jae	@@1	;@04B00
 	pop	dx	;@04B02
@@ -473,8 +483,9 @@ READ_LINEAR:	push	ds	;@04AEF
 	pop	bx	;@04B0D
 	pop	ds	;@04B0E
 	ret	;@04B0F
-; WRITE_LINEAR: the writing half: CX bytes from DS:SI to the linear address AX:BX.
-WRITE_LINEAR:	push	ds	;@04B10
+; WRITE_TASK_MEMORY: the writing half: CX bytes from ES:DI to offset AX:BX of selector SI in task
+; DX.
+WRITE_TASK_MEMORY:	push	ds	;@04B10
 	push	bx	;@04B11
 	push	cx	;@04B12
 	push	dx	;@04B13
@@ -484,7 +495,7 @@ WRITE_LINEAR:	push	ds	;@04B10
 	pop	ax	;@04B1A
 	push	cx	;@04B1B
 	mov	cx, dx	;@04B1C
-	call	LINEAR_TO_BUFFER	;@04B1E
+	call	SELECTOR_TO_LINEAR	;@04B1E
 	pop	cx	;@04B21
 	jae	@@1	;@04B22
 	pop	dx	;@04B24
@@ -501,8 +512,10 @@ WRITE_LINEAR:	push	ds	;@04B10
 	ret	;@04B33
 	db	0Ch dup (0)	;@04B34
 
-; SEND_SIMPLE_REQUEST: a request of kind 1Ah with the code BX, queued.
-SEND_SIMPLE_REQUEST:	push	ax	;@04B40
+; SEND_TASK_REQUEST: request 1Ah (the kernel's RUN_TASK_REQUEST) with function BX sent (2, 4, 5,
+; 6, 9): a packet from SELECT_PACKET (AL 1), queued by QUEUE_PACKET, which switches to the kernel
+; (CALL_PROTECTED). It does not wait for the answer. (It was named SEND_SIMPLE_REQUEST.)
+SEND_TASK_REQUEST:	push	ax	;@04B40
 	push	di	;@04B41
 	mov	al, 1	;@04B42
 	call	near ptr $+-1805	; to SELECT_PACKET	;@04B44
@@ -513,8 +526,11 @@ SEND_SIMPLE_REQUEST:	push	ax	;@04B40
 	pop	ax	;@04B55
 	ret	;@04B56
 
-; ENTER_PROTECTED, CALL_PROTECTED, PROTECTED_RETURN: a switch to protected mode (A20 enabled, the
-; stack saved in the communication area) to run the kernel, and the way back.
+; ENTER_PROTECTED, CALL_PROTECTED, PROTECTED_RETURN: the switches to the kernel. Each saves the
+; registers and COMM_DRIVER_SS:SP, enables A20 and pushes an iret frame to the code after
+; PROTECTED_RETURN's jump (4BF4h), where MACHINE_INIT's return path comes back. ENTER_PROTECTED,
+; used once, starts the kernel at its entry (PROTECTED_START, or VCPI_START_KERNEL under VCPI), after
+; patching PROTECTED_RETURN's jump with COMM_KERNEL_ENTRY.
 ENTER_PROTECTED:	mov	ax, word ptr es:[COMM_KERNEL_ENTRY]	;@04B57
 	mov	word ptr cs:PROTECTED_RETURN+1, ax	;@04B5B
 	pusha	;@04B5F
@@ -531,10 +547,11 @@ ENTER_PROTECTED:	mov	ax, word ptr es:[COMM_KERNEL_ENTRY]	;@04B57
 	mov	word ptr es:[COMM_DRIVER_SP], sp	;@04B7A
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@04B7F
 	je	@@1	;@04B85
-	jmp	far ptr VCPI_PM_ENTRY	;@04B87
+	jmp	far ptr VCPI_START_KERNEL	;@04B87
 @@1:	jmp	near ptr $+65Ah	; to PROTECTED_START	;@04B8C
-; CALL_PROTECTED: the switch itself: registers saved, A20 enabled (unless under VCPI), the GDT and
-; IDT loaded, protected mode entered at the kernel's entry.
+; CALL_PROTECTED: a switch back into the running kernel at COMM_KERNEL_ENTRY (its re-entry path):
+; A20 enabled unless under VCPI, the real-mode MSW kept in COMM_REAL_MSW; under VCPI through
+; VCPI_REENTER_KERNEL, otherwise the GDT and IDT loaded, PE and MP set, and PROTECTED_RETURN's jump.
 CALL_PROTECTED:	pusha	;@04B8F
 	push	ds	;@04B90
 	push	es	;@04B91
@@ -553,7 +570,7 @@ CALL_PROTECTED:	pusha	;@04B8F
 	mov	word ptr es:[COMM_REAL_MSW], ax	;@04BBA
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@04BBE
 	je	@@2	;@04BC4
-	call	PROTECTED_ENTRY	;@04BC6
+	call	VCPI_REENTER_KERNEL	;@04BC6
 @@2:	mov	ds, word ptr es:[COMM_GDT_SEG]	;@04BC9
 	test	word ptr cs:A20_STATE+1, 60h	;@04BCE
 	je	@@3	;@04BD5
@@ -564,8 +581,9 @@ CALL_PROTECTED:	pusha	;@04B8F
 	smsw	ax	;@04BE5
 	or	ax, 3	;@04BE8
 	lmsw	ax	;@04BEB
-; PROTECTED_RETURN: where protected mode comes back: a far jump to reload CS, then the registers and
-; the driver's stack restored.
+; PROTECTED_RETURN: the far jump to 20h:COMM_KERNEL_ENTRY (patched by ENTER_PROTECTED); after it
+; (4BF4h), where the driver comes back from protected mode, the saved COMM_DRIVER_SS:SP and the
+; registers are restored.
 PROTECTED_RETURN:	jmp	far ptr PROTECTED_CODE_SELECTOR	;@04BEE
 	db	90h	;@04BF3
 	pop	word ptr es:[COMM_DRIVER_SP]	;@04BF4
@@ -582,8 +600,11 @@ VSW_LDTR	equ	0Ch	; the LDT selector (0)
 VSW_TR	equ	0Eh	; the task register (COMM_KERNEL_TSS, or 140h)
 VSW_EIP	equ	10h	; the protected-mode entry, a dword (COMM_KERNEL_ENTRY)
 VSW_CS	equ	14h	; and its selector (20h)
-; PROTECTED_ENTRY: the kernel entered from real mode (its registers and stack set up).
-PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
+; VCPI_REENTER_KERNEL: CALL_PROTECTED's switch under VCPI: the EMS frame's page table entries
+; refreshed first if INT67_HOOK saw a mapping call (SYNC_FRAME_PAGE_TABLE), the DE0Ch structure
+; built on the stack (VSW_*) and INT 67h DE0Ch, into the kernel at 20h:COMM_KERNEL_ENTRY. It does
+; not return. (It was named PROTECTED_ENTRY.)
+VCPI_REENTER_KERNEL:	sub	sp, 16h	;@04C02
 	mov	bp, sp	;@04C05
 	mov	ax, seg DRV_DATA_START	;@04C07
 	mov	ds, ax	;@04C0A
@@ -591,7 +612,7 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	xchg	byte ptr cs:DRIVER_HEADER+4, dl	;@04C0E
 	cmp	dl, 0	;@04C13
 	je	@@1	;@04C16
-	call	near ptr $+3A4h	; to SWITCH_STACK	;@04C18
+	call	near ptr $+3A4h	; to SYNC_FRAME_PAGE_TABLE	;@04C18
 @@1:	.386p	;@04C1B
 	mov	eax, dword ptr ds:[VCPI_CR3]
 	.286p
@@ -676,9 +697,14 @@ A20_STATE	db	0Ch dup (0)	;@04C9F
 A20_KBC_STATE	db	0, 0	;@04CAB
 A20_PORT_STATE	db	0, 0	;@04CAD
 
-; A20_INIT, A20_TEST, A20_SET_FLAG, A20_RESTORE, A20_ENABLE, A20_DISABLE, KBC_COMMAND, KBC_WAIT:
-; the A20 line: its methods chosen (keyboard controller, port 92h, BIOS), tested (the wrap of
-; 0:0 onto FFFF:10), enabled and disabled; the keyboard controller's commands (D1h) and wait.
+; A20_INIT, A20_TEST, A20_SET_FLAG, A20_RESTORE, A20_ENABLE, A20_DISABLE, KBC_WRITE_OUTPUT_PORT, KBC_WAIT:
+; the A20 line, by the methods of the machine record (1, 2 keyboard controller output port; 3 port
+; 92h; 4 port F2h; 5 XMS; 6 keyboard controller commands B9h/B1h, A9h, AEh; 7 none), tested by the
+; wrap of 0000:0020 onto FFFF:0030.
+; A20_INIT: the first 16 bytes of the parameter block's machine record (DS:A3h) copied to
+; A20_METHODS and A20_STATE (both methods 7 under VCPI), whether A20 is on noted (A20_SET_FLAG),
+; and with MR_FLAGS 10h the XMS driver's entry fetched (INT 2Fh 4310h) into A20_KBC_STATE (a far
+; pointer, with A20_PORT_STATE). SI and DI are not kept.
 A20_INIT:	push	ax	;@04CAF
 	push	es	;@04CB0
 	push	bx	;@04CB1
@@ -766,13 +792,13 @@ A20_ENABLE:	push	ax	;@04D4F
 	jne	@@2	;@04D61
 	mov	al, 0	;@04D63
 	mov	ah, 0DFh	;@04D65
-	call	KBC_COMMAND	;@04D67
+	call	KBC_WRITE_OUTPUT_PORT	;@04D67
 	jmp	@@12	;@04D6A
 @@2:	cmp	al, 1	;@04D6D
 	jne	@@3	;@04D6F
 	mov	al, 1	;@04D71
 	mov	ah, 0DFh	;@04D73
-	call	KBC_COMMAND	;@04D75
+	call	KBC_WRITE_OUTPUT_PORT	;@04D75
 	jmp	@@12	;@04D78
 @@3:	cmp	al, 3	;@04D7B
 	jne	@@7	;@04D7D
@@ -849,7 +875,8 @@ A20_ENABLE:	push	ax	;@04D4F
 	mov	al, 1	;@04E20
 	mov	ah, 4Ch	;@04E22
 	int	21h	;@04E24
-; A20_DISABLE: A20 switched off, by the same method.
+; A20_DISABLE: A20 switched off by the disable method (A20_METHODS+1; 4 and 7 do nothing), then up
+; to 65536 tests for it to go off, without an error if it does not.
 A20_DISABLE:	push	ax	;@04E26
 	push	bx	;@04E27
 	push	cx	;@04E28
@@ -859,13 +886,13 @@ A20_DISABLE:	push	ax	;@04E26
 	jne	@@1	;@04E30
 	mov	al, 0	;@04E32
 	mov	ah, 0DDh	;@04E34
-	call	KBC_COMMAND	;@04E36
+	call	KBC_WRITE_OUTPUT_PORT	;@04E36
 	jmp	@@12	;@04E39
 @@1:	cmp	al, 1	;@04E3C
 	jne	@@2	;@04E3E
 	mov	al, 1	;@04E40
 	mov	ah, 0DDh	;@04E42
-	call	KBC_COMMAND	;@04E44
+	call	KBC_WRITE_OUTPUT_PORT	;@04E44
 	jmp	@@12	;@04E47
 @@2:	cmp	al, 3	;@04E4A
 	jne	@@6	;@04E4C
@@ -925,9 +952,10 @@ A20_DISABLE:	push	ax	;@04E26
 	pop	bx	;@04EC8
 	pop	ax	;@04EC9
 	ret	;@04ECA
-; KBC_COMMAND: the keyboard controller sent the command and data in AX (the A20 gate through port
-; 64h and 60h).
-KBC_COMMAND:	push	ax	;@04ECB
+; KBC_WRITE_OUTPUT_PORT: AH written to the keyboard controller's output port (command D1h to port
+; 64h, the byte to port 60h; DFh gates A20 on, DDh off), then with AL 1 an FFh command (a pulse);
+; it stops at the first timeout of KBC_WAIT. (It was named KBC_COMMAND.)
+KBC_WRITE_OUTPUT_PORT:	push	ax	;@04ECB
 	push	bx	;@04ECC
 	mov	bx, ax	;@04ECD
 	call	KBC_WAIT	;@04ECF
@@ -996,11 +1024,18 @@ SHR_32_C:	push	dx	;@050B3
 	pop	dx	;@050C4
 	ret	;@050C5
 
-; DESCRIPTOR_TEMPLATE: the template BUILD_DESCRIPTORS copies.
+; DESCRIPTOR_TEMPLATE: not a descriptor template: the first 18 bytes of the kernel's code, its
+; start table (KERNEL_SELECTORS: the paragraphs of KIDT, KDATA, KSTUBS, KCODE, KCODE, KBSS at +4 to
+; +14, the re-entry offset at +16), copied by M2 (01505); its first dword is replaced by the pool
+; base (PM_POOL_BASE, 0 unless the kernel is loaded high). SET_COMM_ADDRESSES reads it.
 DESCRIPTOR_TEMPLATE	db	12h dup (0)	;@050C6
 
-; BUILD_DESCRIPTORS: the descriptor tables built (the driver's segments, the kernel's).
-BUILD_DESCRIPTORS:	push	ax	;@050D8
+; SET_COMM_ADDRESSES: the communication area's addresses set: the segments of the communication
+; area, KSTACK_SEG, this code, PM_STACK_SEG and DRV_GDT, the GDT's linear address, the paragraphs
+; of the kernel's IDT, data, stubs, code and end (its start table's segment words, moved by the
+; pool base when the kernel is loaded high), and COMM_KERNEL_ENTRY from the table's word at +16. No
+; descriptor is written (DESCRIPTORS_INIT does that). (It was named BUILD_DESCRIPTORS.)
+SET_COMM_ADDRESSES:	push	ax	;@050D8
 	push	bx	;@050D9
 	push	si	;@050DA
 	push	di	;@050DB
@@ -1104,7 +1139,9 @@ BUILD_DESCRIPTORS:	push	ax	;@050D8
 	pop	ax	;@051E4
 	ret	;@051E5
 
-; PROTECTED_START: the first code in protected mode (registers cleared, the PIC reset).
+; PROTECTED_START: ENTER_PROTECTED's switch (not under VCPI), still in real mode: registers cleared,
+; 30h to port 20h when MR_FLAGS has 60h (meaning not known), the GDT and IDT loaded, the MSW saved
+; in COMM_REAL_MSW, PE set, then PROTECTED_JUMP into the kernel's start.
 PROTECTED_START:	xor	ax, ax	;@051E6
 	xor	bx, bx	;@051E8
 	xor	cx, cx	;@051EA
@@ -1131,8 +1168,11 @@ PROTECTED_START:	xor	ax, ax	;@051E6
 ; PROTECTED_JUMP: a far jump patched with the kernel's entry.
 PROTECTED_JUMP:	jmp	far ptr PROTECTED_CODE_SELECTOR	;@05223
 
-; DESCRIPTORS_INIT: BUILD_DESCRIPTORS, then each segment's descriptor written.
-DESCRIPTORS_INIT:	call	BUILD_DESCRIPTORS	;@05228
+; DESCRIPTORS_INIT: SET_COMM_ADDRESSES, then the bases and limits written of the driver's
+; descriptors (8, 10h, 20h, 28h, 38h, 48h, 58h, 60h, 68h, 80h, 88h, 90h, A0h, D0h, D8h, 100h to
+; 120h; granularity cleared), and the GDTR and IDTR images at MACHINE_DATA and MACHINE_DATA+6 that
+; the VCPI switches use.
+DESCRIPTORS_INIT:	call	SET_COMM_ADDRESSES	;@05228
 	call	@@2	;@0522B
 	ret	;@0522E
 @@1:	push	cx	;@0522F
@@ -1349,13 +1389,21 @@ DESCRIPTORS_INIT:	call	BUILD_DESCRIPTORS	;@05228
 	pop	ds	;@054A8
 	ret	;@054A9
 
-; MACHINE_DATA: the system's machine data (type, IRQ masks, flags).
+; MACHINE_DATA: +0 the GDTR image and +6 the IDTR image (the VCPI switches), +12 the real-mode IDTR
+; (LOAD_REAL_IDT), +22 an empty IDTR (the resets), +32 the machine record, +48 the communication
+; area's segment, +50 MD_RESET_SP, +52 the INT FFh segment, +54 the saved BIOS reset code, +60 the
+; IRQ masks.
 MACHINE_DATA	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0, 0, 0, 0	;@054AA
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0
 
-; MACHINE_INIT: the machine's data copied in (the system type), its entries set.
+; MACHINE_INIT: the machine record (16 bytes from DS:SI+2) copied to MACHINE_DATA+32 and the
+; communication area's segment BX kept at MACHINE_DATA+48, COMM_DRIVER_PM_ENTRY set to 47Dh,
+; PROTECTED_JUMP patched with the kernel's entry (PARAM_KERNEL_IP), then DESCRIPTORS_INIT. After
+; its retf, at 47Dh, is the return path the kernel jumps to (118h:47Dh): TR, LDTR and MSW saved, the
+; real-mode MP and EM bits put back, protected mode left by the record's method (MR_BYTE_2, @@2),
+; the IRQ masks put back if MR_BYTE_3 asks, and an iret on the driver's saved stack.
 MACHINE_INIT:	push	ax	;@054E8
 	push	bx	;@054E9
 	push	cx	;@054EA
@@ -1421,25 +1469,25 @@ MACHINE_INIT:	push	ax	;@054E8
 	jmp	@@11	;@05594
 @@5:	cmp	al, 1	;@05597
 	jne	@@6	;@05599
-	jmp	SHUTDOWN_RESET_3	;@0559B
+	jmp	RESET_SHUTDOWN_09	;@0559B
 	jmp	@@11	;@0559E
 @@6:	cmp	al, 2	;@055A1
 	jne	@@7	;@055A3
-	jmp	SHUTDOWN_RESET_2	;@055A5
+	jmp	RESET_SHUTDOWN_0A	;@055A5
 	jmp	@@11	;@055A8
 @@7:	cmp	al, 3	;@055AB
 	jne	@@8	;@055AD
-	jmp	SHUTDOWN_RESET_4	;@055AF
+	jmp	RESET_SHUTDOWN_09_ALT	;@055AF
 	jmp	@@11	;@055B2
 @@8:	cmp	al, 5	;@055B5
 	jne	@@9	;@055B7
-	jmp	CMOS_SHUTDOWN	;@055B9
+	jmp	RESET_PATCHED_BIOS	;@055B9
 	jmp	@@11	;@055BC
 @@9:	cmp	al, 7	;@055BF
 	jne	@@10	;@055C1
-	jmp	SHUTDOWN_RETURN	;@055C3
+	jmp	RESET_PC98	;@055C3
 	jmp	@@11	; (not reached)	;@055C6
-@@10:	jmp	SHUTDOWN_RESET_3	;@055C9
+@@10:	jmp	RESET_SHUTDOWN_09	;@055C9
 @@11:	mov	ax, 10h	;@055CC
 	mov	ds, ax	;@055CF
 	mov	es, ax	;@055D1
@@ -1454,7 +1502,7 @@ MACHINE_INIT:	push	ax	;@054E8
 	sgdt	fword ptr ds:[SAVED_GDTR]	;@055DD
 	cmp	word ptr ds:[VCPI_ENTRY_SELECTOR], 0	;@055E2
 	je	@@12	;@055E7
-	jmp	SHUTDOWN_RESET	;@055E9
+	jmp	VCPI_LEAVE_PROTECTED	;@055E9
 @@12:	test	word ptr cs:MACHINE_DATA+37, 60h	;@055EC
 	je	@@15	;@055F3
 	mov	dx, 31B0h	;@055F5
@@ -1467,11 +1515,17 @@ MACHINE_INIT:	push	ax	;@054E8
 	and	al, 0F6h	;@05605
 	db	66h, 0Fh, 22h, 0C0h	; .386p  mov cr0, eax  .286p	;@05607
 	nosmart
-	jmp	far ptr LOAD_GDT	;@0560B
+	jmp	far ptr LOAD_REAL_IDT	;@0560B
 	smart
 
-; LOAD_GDT: the GDT loaded and the stack switched.
-LOAD_GDT:	nop	;@05610
+; LOAD_REAL_IDT, VCPI_LEAVE_PROTECTED, RESET_PC98, RESET_SHUTDOWN_0A, RESET_SHUTDOWN_09,
+; RESET_SHUTDOWN_09_ALT, RESET_PATCHED_BIOS: the ways back from protected mode that MACHINE_INIT's
+; return path chooses by MR_BYTE_2 (4: clearing PE on a 386, or VCPI; 7: PC-98; 2, 1 or default,
+; 3: resets with CMOS shutdown codes 0Ah and 09h; 5: the patched BIOS reset).
+; LOAD_REAL_IDT: the first code in real mode after the 386 way back: the real-mode interrupt
+; vectors loaded as the IDT (MACHINE_DATA+12: base 0, limit FFFFh), SS reloaded as a real-mode
+; segment, 0 to port 20h when MR_FLAGS has 60h. (It was named LOAD_GDT.)
+LOAD_REAL_IDT:	nop	;@05610
 	db	66h, 2Eh, 0Fh, 1, 1Eh, 16h, 4	; .386p  lidt fword ptr cs:MACHINE_DATA+12  .286p	;@05611
 	mov	ax, seg PM_STACK_SEG_START	;@05618
 	mov	ss, ax	;@0561B
@@ -1482,10 +1536,11 @@ LOAD_GDT:	nop	;@05610
 	out	20h, al	;@05629
 @@1:	ret	;@0562B
 
-; SHUTDOWN_RESET, SHUTDOWN_RETURN, SHUTDOWN_RESET_2, SHUTDOWN_RESET_3, CMOS_SHUTDOWN: the way back
-; from protected mode on a 286: a processor reset through the CMOS shutdown code (8Fh at port 70h)
-; and the BIOS's return.
-SHUTDOWN_RESET:	mov	ax, 8	;@0562C
+; VCPI_LEAVE_PROTECTED: the way back to real (V86) mode under VCPI: GDT entry 30h made a flat 4 GB
+; segment for DS, then INT 67h DE0Ch through the server's protected-mode entry (COMM_VCPI_ENTRY)
+; with a V86 frame that resumes after the call, where entry 30h is put back. No reset. (It was
+; named SHUTDOWN_RESET.)
+VCPI_LEAVE_PROTECTED:	mov	ax, 8	;@0562C
 	mov	ds, ax	;@0562F
 	.386p
 	push	dword ptr ds:[GDT_SEL30_LIMIT]	;@05631
@@ -1522,7 +1577,7 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	push	5EFh	;@05681
 	clts	;@05684
 	mov	ax, 0DE0Ch	;@05686
-	db	66h, 26h, 0FFh, 1Eh, 49h, 0	; .386p  call word ptr es:[49h]  .286p	;@05689
+	db	66h, 26h, 0FFh, 1Eh, 49h, 0	; .386p  call fword ptr es:[49h]  .286p (a far call through the offset dword at 49h and the selector at 4Dh)	;@05689
 	.386p
 	pop	dword ptr ds:[GDT_SEL30_BASE_ACCESS]	;@0568F
 	.286p
@@ -1532,9 +1587,11 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	mov	ax, seg COMM_SEG_START	;@05699
 	mov	ds, ax	;@0569C
 	ret	;@0569E
-; SHUTDOWN_RETURN: where the processor comes back from a reset: bit 7 of port 35h cleared (a
-; machine-specific latch, inferred), then the driver's code resumed.
-SHUTDOWN_RETURN:	in	al, 35h	;@0569F
+; RESET_PC98: the way back from protected mode by a PC-98 CPU reset (MR_BYTE_2 7): bit 7 of port
+; 35h cleared, SS:SP left at 0000:0404 under a far return to 62Ah for the BIOS to resume through,
+; port 50h written, the reset through port F0h; after it, port 52h written and a return. (It was
+; named SHUTDOWN_RETURN.)
+RESET_PC98:	in	al, 35h	;@0569F
 	jmp	short @@1	;@056A1
 @@1:	jmp	short @@2	;@056A3
 @@2:	jmp	short @@3	;@056A5
@@ -1557,9 +1614,11 @@ SHUTDOWN_RETURN:	in	al, 35h	;@0569F
 	out	52h, al	;@056CB
 	nop	;@056CD
 	ret	;@056CE
-; SHUTDOWN_RESET_2: the reset way back from protected mode: the stack kept in the machine data
-; (MD_RESET_SP), then the reset.
-SHUTDOWN_RESET_2:	pusha	;@056CF
+; RESET_SHUTDOWN_0A: the way back by a processor reset with CMOS shutdown code 0Ah (MR_BYTE_2 2):
+; the stack kept in MD_RESET_SP, the resume address 40:67 set to 672h, the reset forced by an empty
+; IDT and int 3; after it, the stack and the INT FFh vector's segment put back. (It was named
+; SHUTDOWN_RESET_2.)
+RESET_SHUTDOWN_0A:	pusha	;@056CF
 	mov	ax, 120h	;@056D0
 	mov	ds, ax	;@056D3
 	mov	es, ax	;@056D5
@@ -1597,8 +1656,10 @@ SHUTDOWN_RESET_2:	pusha	;@056CF
 	mov	word ptr ds:[IVT_INT_FF_SEGMENT], ax	;@05726
 	popa	;@05729
 	ret	;@0572A
-; SHUTDOWN_RESET_3: another entry to the reset return, with a return frame for 6C5h pushed first.
-SHUTDOWN_RESET_3:	pushf	;@0572B
+; RESET_SHUTDOWN_09: the way back by a reset with CMOS shutdown code 09h (MR_BYTE_2 1, and the
+; default): a frame for the BIOS's return (two zero words, the registers, an iret to 6C5h) with
+; 40:67 set to SS:SP, the reset forced by an empty IDT and int 3. (It was named SHUTDOWN_RESET_3.)
+RESET_SHUTDOWN_09:	pushf	;@0572B
 	push	seg SHL_32_C	;@0572C
 	push	6C5h	;@0572F
 	pusha	;@05732
@@ -1627,8 +1688,9 @@ SHUTDOWN_RESET_3:	pushf	;@0572B
 	cli	;@05765
 	cld	;@05766
 	ret	;@05767
-; SHUTDOWN_RESET_4: another, with a return frame for 703h and AX pushed.
-SHUTDOWN_RESET_4:	pushf	;@05768
+; RESET_SHUTDOWN_09_ALT: as RESET_SHUTDOWN_09 (MR_BYTE_2 3) with another frame layout (an iret to
+; 703h, AX and a zero word, the registers, a zero word). (It was named SHUTDOWN_RESET_4.)
+RESET_SHUTDOWN_09_ALT:	pushf	;@05768
 	push	seg SHL_32_C	;@05769
 	push	703h	;@0576C
 	push	ax	;@0576F
@@ -1658,8 +1720,12 @@ SHUTDOWN_RESET_4:	pushf	;@05768
 	cli	;@057A3
 	cld	;@057A4
 	ret	;@057A5
-; CMOS_SHUTDOWN: CMOS byte 0Fh (shutdown status) set, then the processor reset.
-CMOS_SHUTDOWN:	cli	;@057A6
+; RESET_PATCHED_BIOS: the way back by a processor reset that the BIOS's own reset code returns from
+; (MR_BYTE_2 5): the code at the reset jump's target patched, through its RAM copy at 70000h
+; (selector C8h), with a far jump to 76Eh, two reads of the ROM (a cache flush, inferred), the
+; reset by an empty IDT and int 3; after it the code put back and CMOS register 0Fh selected with
+; NMI on. No shutdown code is written (port 71h is never written). (It was named CMOS_SHUTDOWN.)
+RESET_PATCHED_BIOS:	cli	;@057A6
 	mov	al, 8Fh	;@057A7
 	out	70h, al	;@057A9
 	jmp	short @@1	;@057AB
@@ -1768,9 +1834,13 @@ DRV_PM_CODE	ends
 DRV_START	segment byte public 'CODE'
 	assume	cs:DRV_START
 
-; VCPI_PM_ENTRY: VCPI's protected-mode interface fetched (INT 67h AX=DE0Ah: the master PIC
-; bases) and noted.
-VCPI_PM_ENTRY:	push	ds	;@0B74F
+; VCPI_START_KERNEL: ENTER_PROTECTED's switch under VCPI: the PIC vector bases fetched (INT 67h
+; DE0Ah) into VCPI_MASTER_BASE and VCPI_SLAVE_BASE, VCPI_DATA filled as the DE0Ch structure, and
+; INT 67h DE0Ch into the kernel's start (20h:KERNEL_START_OFF). It does not return. A latent bug:
+; shl ebx, 4 at 0B76C has no xor ebx, ebx before it (the other copies have), so EBX's high word
+; from the server goes into the GDTR address. After it, at 0B7D4, the bytes 'EMMXXXX0', 0 (shown
+; as instructions), the device name STARTUP_CHECKS opens at 0B6E7. (It was named VCPI_PM_ENTRY.)
+VCPI_START_KERNEL:	push	ds	;@0B74F
 	mov	ax, seg DRV_DATA_START	;@0B750
 	mov	ds, ax	;@0B753
 	mov	ax, 0DE0Ah	;@0B755
@@ -1838,8 +1908,12 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	xor	byte ptr [bx+si], al	;@0B7DB
 
 VCI_PD_LEFT	equ	-2	; page directory entries still to fill (2 more than the 4M units below the server's highest page, at most 4)
-; VCPI_INIT: EMS memory taken through VCPI (INT 67h 43h, DE02h: pages and their physical
-; addresses).
+; VCPI_INIT: the page directory and page tables built in EMS pages (VCPI_PT_HANDLE; their number
+; from the highest physical address, DE02h; physical addresses from DE06h, VCPI_CR3), the server's
+; protected-mode interface fetched (DE01h: its page table entries from 1000h, its descriptors at
+; GDT 128h, its entry in COMM_VCPI_ENTRY), the kernel's memory allocated and entered in the page
+; tables (@@7), INT 67h hooked (HOOK_EMM_VECTOR). Returns AX:BX = that memory's linear address,
+; CX:DX = its size; exits with message 59h when EMS memory is short.
 VCPI_INIT:	push	si	;@0B7DD
 	push	di	;@0B7DE
 	push	ds	;@0B7DF
@@ -2016,7 +2090,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	pop	di	;@0B94D
 	pop	si	;@0B94E
 	retf	;@0B94F
-; The frame of @@7, which returns BX:AX = VIM_BASE and DX:CX = VIM_SIZE:
+; The frame of @@7, which returns AX:BX = VIM_BASE and CX:DX = VIM_SIZE (AX and CX the high words):
 VIM_FRAME_PAGE	equ	-0Ah	; the 4K page number of the EMS frame's page 2 (frame segment plus 800h, over 100h)
 VIM_SIZE	equ	-8	; bytes of EMS memory taken (pages times 16K), a dword
 VIM_BASE	equ	-4	; the linear address the page tables map it at, a dword
@@ -2166,8 +2240,10 @@ VIM_BASE	equ	-4	; the linear address the page tables map it at, a dword
 	ret	;@0BA71
 
 VPT_SRC_SEG	equ	-2	; the segment the kernel image is copied from, 64K at a time
-; VCPI_PAGE_TABLES: the page tables built over the VCPI server's.
-VCPI_PAGE_TABLES:	push	ax	;@0BA72
+; VCPI_COPY_KERNEL: the kernel image (KERNEL_IMAGE_SIZE paragraphs at KERNEL_IMAGE_SEG) copied into
+; the start of the EMS memory taken under VCPI (VCPI_MEM_HANDLE), 64K at a time through the page
+; frame, which is then unmapped. No page tables are built. (It was named VCPI_PAGE_TABLES.)
+VCPI_COPY_KERNEL:	push	ax	;@0BA72
 	push	bx	;@0BA73
 	push	cx	;@0BA74
 	push	dx	;@0BA75

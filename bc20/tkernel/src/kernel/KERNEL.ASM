@@ -12,13 +12,13 @@ COMM_PROTECTED_READY	equ	0Ah	; COMM_AREA: Communication area flag cleared at sta
 COMM_DRIVER_PM_ENTRY	equ	0Bh	; COMM_AREA: The offset in selector 118h of the driver's protected-mode return path (47Dh, set by MACHINE_INIT), patched into the kernel's jump at DRIVER_SWITCH_JUMP+1.
 COMM_FPU_PRESENT	equ	4Fh	; COMM_AREA: 1 when DRIVER_INIT found a coprocessor; the kernel then sets MSW's MP bit.
 COMM_PM_MSW	equ	52h	; COMM_AREA: The machine status word the kernel had when it called the driver (MACHINE_INIT).
-COMM_EXEC_DATA_DESC	equ	59h	; COMM_AREA: EXEC_PROGRAM: offset in the program's descriptor table of its last segment of type 0 (bits 4 and 5 of the descriptor's last word, inferred: the data segment).
-COMM_EXEC_PSP_DESC	equ	5Bh	; COMM_AREA: EXEC_PROGRAM: offset in the descriptor table of the segment given the program's 100h-byte PSP.
-COMM_EXEC_DATA_END	equ	5Dh	; COMM_AREA: EXEC_PROGRAM: linear address of the last byte of the COMM_EXEC_DATA_DESC segment.
-COMM_DOS_CALL_PENDING	equ	61h	; COMM_AREA: Set by the driver's DOS_CALL_TRACKED; INT21_PM_HANDLER takes and clears it before a call.
+COMM_EXEC_DATA_DESC	equ	59h	; COMM_AREA: LOAD_PX_IMAGE: offset in the program's descriptor table of its last segment of type 0 (bits 4 and 5 of the descriptor's last word, inferred: the data segment).
+COMM_EXEC_PSP_DESC	equ	5Bh	; COMM_AREA: LOAD_PX_IMAGE: offset in the descriptor table of the segment given the program's 100h-byte PSP.
+COMM_EXEC_DATA_END	equ	5Dh	; COMM_AREA: LOAD_PX_IMAGE: linear address of the last byte of the COMM_EXEC_DATA_DESC segment.
+COMM_DOS_CALL_PENDING	equ	61h	; COMM_AREA: Set by the driver's INT 23h handler (M2 0425F, in DOS_CALL_TRACKED) on a Ctrl-C during a tracked DOS call; INT21_PM_HANDLER takes and clears it, then ends the program or calls the task's INT 23h handler.
 COMM_BASE_PACKET_SLOT	equ	62h	; COMM_AREA: The driver's next packet slot (SELECT_PACKET: 0 or 1).
-COMM_KERNEL_PACKET_SLOT	equ	63h	; COMM_AREA: The kernel's next packet slot for requests of odd kind (GET_PACKET: 5 to 7).
-COMM_STOPPING	equ	64h	; COMM_AREA: Set to 1 when the kernel ends (STOP_PROGRAM), 2 when it ends again meanwhile; the driver's QUEUE_PACKET tests 2.
+COMM_KERNEL_PACKET_SLOT	equ	63h	; COMM_AREA: Where GET_PACKET's search of the kernel's packets (5 to 0Eh) starts; moves through 5 to 7 for flags with bit 0 set, reset to 5 otherwise.
+COMM_STOPPING	equ	64h	; COMM_AREA: Cleared by RUN_TASK_REQUEST; set to 1 when a program is stopped (STOP_PROGRAM), 2 when one is stopped again meanwhile (then the driver is switched to); the driver's QUEUE_PACKET tests 2.
 COMM_TRAP_CODE	equ	6Dh	; COMM_AREA: SAVE_TASK_STATE: the faulting task's error code (or the AX a handler without one pushed in its place).
 COMM_REAL_MEM_TOP	equ	6Fh	; COMM_AREA: The memory top put in a new PSP when the task's byte 33h is set (else COMM_EXT_MEM_TOP).
 COMM_BYTE_74	equ	74h	; COMM_AREA: Set to FFh by COMM_AREA_INIT; not read by this program.
@@ -26,36 +26,36 @@ COMM_BYTE_78	equ	78h	; COMM_AREA: Set to AAh by COMM_AREA_INIT; not read by this
 COMM_COPY_LINEAR_LO	equ	79h	; COMM_AREA: Low word of the linear source address for the copy request 6.
 COMM_COPY_LINEAR_HI	equ	7Bh	; COMM_AREA: High word of the linear source address for the copy request 6.
 COMM_EXIT_REASON	equ	7Dh	; COMM_AREA: Why the program stopped: 100h plus the exception number, 15h, 16h, 1Eh and 1 for the kernel's own reasons; the driver reads it.
-COMM_COMMAND_TAIL	equ	80h	; COMM_AREA: The program's command tail as in a PSP: a length byte, then the text and a CR at 81h.
+PSP_COMMAND_TAIL	equ	80h	; RECORD: A PSP's command tail length byte (BUILD_TASK_PSP, ES the new PSP; was named COMM_COMMAND_TAIL); the text and its CR follow at 81h. In the communication area the tail is a word count at 7Fh (written by the driver's SVC_EXEC and INT21_4B_RUN_CHILD) and the text from 81h, without a CR.
 COMM_COPY_DEST_SEG	equ	0FFh	; COMM_AREA: Real mode segment of the copy request's destination.
 COMM_COPY_DEST_OFF	equ	101h	; COMM_AREA: Offset of the copy request's destination.
 COMM_COPY_COUNT	equ	103h	; COMM_AREA: Byte count of the copy request.
-COMM_BIND_RECORD	equ	105h	; COMM_AREA: The bind record LOAD_YO_PROGRAM reads after a program's image ('AI', compared as 4941h).
+COMM_BIND_RECORD	equ	105h	; COMM_AREA: The bind record IDENTIFY_PROGRAM reads from an MZ file's header, 200h bytes before its end ((header paragraphs - 20h) times 16): 'AI', compared as 4941h.
 COMM_BIND_PROGRAM_POS	equ	111h	; COMM_AREA: Dword at +0Ch of the bind record: the bound program's place in the file, FFFFFFFFh for none.
 COMM_TSS386	equ	116h	; COMM_AREA: Nonzero for 386 task state segments (the LDT selector at 60h, packets of 182h bytes); this kernel clears it.
-COMM_ODD_PACKETS	equ	118h	; COMM_AREA: Count of packets taken for requests of odd kind (GET_PACKET).
+COMM_ODD_PACKETS	equ	118h	; COMM_AREA: Count of packets GET_PACKET took with flags bit 0 set (all of them in this kernel: 1 or 5).
 COMM_CURRENT_INT	equ	14Ch	; COMM_AREA: The interrupt being served (21h, 13h).
-COMM_LOAD_ERROR	equ	14Dh	; COMM_AREA: The error of the last program load or exec request (a DOS error, or the kernel's 8, 9, 0Dh, 1Eh), returned by SVC_GET_LAST_ERROR.
+COMM_LOAD_ERROR	equ	14Dh	; COMM_AREA: The error of the last program load or exec request (a DOS error, or the kernel's 8, 9, 0Dh, 1Eh), returned by SVC_GET_LAST_ERROR; also the exit code (the AL word) of a top-level program's INT 21h 4Ch (INT21_00_4C_TERMINATE).
 COMM_TRACE_POS	equ	14Fh	; COMM_AREA: Offset in the screen buffer of the next trace character (TRACE_CHAR, LINEAR_TO_SEGMENTED).
-COMM_EVEN_PACKETS	equ	151h	; COMM_AREA: Count of packets taken for requests of even kind (GET_PACKET).
-COMM_EXT_MEM_TOP	equ	15Bh	; COMM_AREA: Paragraph number of the end of extended memory (GDT_INIT: KD_EXT_MEMORY_BASE plus size, over 16).
-COMM_DOS_BLOCK	equ	15Fh	; COMM_AREA: The communication area's DOS block pointer (GDT_INIT; GET_DOS_BLOCK, SET_DOS_BLOCK).
-COMM_GDT_ALIAS_SEL	equ	17Bh	; COMM_AREA: Set to 8, the GDT alias selector, at start; returned by SVC_GET_STATUS.
+COMM_EVEN_PACKETS	equ	151h	; COMM_AREA: Count of packets GET_PACKET took with flags bit 0 clear (none in this kernel).
+COMM_EXT_MEM_TOP	equ	15Bh	; COMM_AREA: Paragraph number of the end of extended memory (ADD_EXT_MEMORY_REGION: KD_EXT_MEMORY_BASE plus size, over 16).
+COMM_DOS_BLOCK	equ	15Fh	; COMM_AREA: The communication area's DOS block pointer (ADD_EXT_MEMORY_REGION; GET_DOS_BLOCK, SET_DOS_BLOCK).
+COMM_GDT_ALIAS_SEL	equ	17Bh	; COMM_AREA: Set to 8, the GDT alias selector, at start; returned by SVC_GET_GDT_ALIAS.
 COMM_CLIENT_TSS	equ	181h	; COMM_AREA: TSS selector of the client task (the program the kernel runs).
 COMM_KERNEL_TSS	equ	183h	; COMM_AREA: TSS selector of the kernel's own task, set at start after ltr.
 COMM_FPU_OWNER	equ	185h	; COMM_AREA: TSS selector of the task whose state is in the coprocessor, 0 for none (INT07_FPU_SWITCH_HANDLER).
-COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes MAP_LINEAR map through the page tables; the driver's linear transfers clear it meanwhile (inferred).
-COMM_FPU_SWITCHING	equ	189h	; COMM_AREA: Nonzero when INT07_FPU_SWITCH_HANDLER switches the coprocessor between tasks.
+COMM_MAP_LOCK	equ	187h	; COMM_AREA: Nonzero makes READ_DESCRIPTOR take a selector as a real-mode segment (a descriptor of base value*16, limit FFFFh) instead of reading its descriptor from the GDT or the task's LDT; SVC_READ_LINEAR, SVC_WRITE_LINEAR and CHECK_HANDLE clear it while they work, the kernel only clears it, and nothing sets it.
+COMM_FPU_SWITCHING	equ	189h	; COMM_AREA: The coprocessor DETECT_FPU found: 0 none, 11Fh (287) or 183h (387); INT07_FPU_SWITCH_HANDLER switches it between tasks only when nonzero.
 COMM_AREA_SEL	equ	18Fh	; COMM_AREA: Set to 28h, the communication area's selector, at start.
-COMM_PROGRAM_TYPE	equ	195h	; COMM_AREA: LOAD_YO_PROGRAM: the kind of program file found (FFh unknown, 4, 6, 7, 8 by its extension and header).
+COMM_PROGRAM_TYPE	equ	195h	; COMM_AREA: IDENTIFY_PROGRAM: the kind of program file found: FFh before (and on an error), 1 not known, 5 'PX', 6 YO (.YO or 'YO'), 7 a .EXE name with COMM_PROGRAM_POS, 8 .EXX or 'XX'; 4 is tested (0490B, 07E11) but never set.
 COMM_PROGRAM_HANDLE	equ	197h	; COMM_AREA: DOS handle of the program file being loaded.
 COMM_EXEC_PSP_SEL	equ	199h	; COMM_AREA: Selector of the new program's PSP.
-COMM_EXEC_BYTES_LEFT	equ	1A9h	; COMM_AREA: EXEC_PROGRAM: bytes of the image still to read, in pieces of up to 8000h.
+COMM_EXEC_BYTES_LEFT	equ	1A9h	; COMM_AREA: LOAD_PX_IMAGE: bytes of the image still to read, in pieces of up to 8000h.
 COMM_EXE_HEADER	equ	1EDh	; COMM_AREA: A program file's EXE header ('MZ'; its header size at +8).
 COMM_EXEC_PSP_BASE	equ	211h	; COMM_AREA: Linear base of the new program's PSP.
 COMM_EXEC_ENV_SEL	equ	21Dh	; COMM_AREA: Selector of the new program's environment.
 COMM_EXEC_ENV_BASE	equ	21Fh	; COMM_AREA: Linear base of the new program's environment.
-COMM_PROGRAM_POS	equ	223h	; COMM_AREA: Place in the file of the program's image (its YO header), set by the base (SVC_EXEC) or LOAD_YO_PROGRAM.
+COMM_PROGRAM_POS	equ	223h	; COMM_AREA: Place in the file of the program's image (its YO header), set by the base (SVC_EXEC) or IDENTIFY_PROGRAM.
 COMM_SAVED_TR	equ	235h	; COMM_AREA: The kernel's task register, saved by MACHINE_INIT's return path and loaded again by SWITCH_TO_DRIVER.
 COMM_SAVED_LDTR	equ	237h	; COMM_AREA: The kernel's LDT register, saved and loaded with COMM_SAVED_TR.
 COMM_PACKET_BUSY	equ	243h	; COMM_AREA: A byte per packet, nonzero while it is in use.
@@ -105,7 +105,7 @@ FR_IFLAGS	dw	?
 REG_FRAME	ends
 FR_DS	equ	-2
 
-; TASK_FRAME: the frame SWITCH_TO_TASK builds on the target task's outer stack (below the SP of
+; TASK_FRAME: the frame CALL_TASK_HANDLER builds on the target task's outer stack (below the SP of
 ; its ring 0 frame, TASK_OUTER_STACK) for a call of state 24h: the registers of the task's current
 ; service call (its REG_FRAME at TASK_CALL_FRAME), with the IRET frame to A3h:831Bh below it;
 ; copied back into that REG_FRAME at its @@14 when the call returns.
@@ -151,10 +151,10 @@ T_SS	dw	?
 T_DS	dw	?
 T_LDT	dw	?	; 2Ah: the LDT selector
 TASK_DATA_SELECTOR	dw	?	; 2Ch: the task's own data selector (this block)
-TASK_LDT_ALIAS	dw	?	; 2Eh: a data selector aliasing the task's LDT (CREATE_TASK)
+TASK_LDT_ALIAS	dw	?	; 2Eh: a data selector aliasing the task's LDT (ALLOC_TASK_LDT)
 TASK_GDT_ALIAS_SEL	dw	?	; 30h: the task's second descriptor table, used as its GDT alias
-TASK_KIND	db	?	; 32h: a byte CREATE_TASK sets to 6 (meaning not known)
-TASK_SPECIAL	db	?	; 33h: a flag byte, its meaning not clear here (a new PSP gets COMM_REAL_MEM_TOP, CHECK_TASK_SEGMENT checks limits, ...)
+TASK_KIND	db	?	; 32h: a byte ALLOC_TSS sets to 6 in every task block (meaning not known)
+TASK_SPECIAL	db	?	; 33h: a flag byte, its meaning not clear here (a new PSP gets COMM_REAL_MEM_TOP, SET_TASK_DTA copies the DTA's segment into LDT selector 9Fh, ...)
 TASK_FPU_STATE	db	100h dup (?)	; 34h: the FNSAVE area for the task's coprocessor state
 TASK_PARENT	dw	?	; 134h: the task that started this one, which INT21_00_4C_TERMINATE goes back to (0: the kernel ends)
 TASK_SAVED_FLAGS	dw	?	; 136h: the flags taken from the task's interrupt frame (bit 0 tested as carry)
@@ -165,19 +165,19 @@ TASK_BASE_SP	dw	?	; 13Eh: the stack pointer at the task's outermost level (SET_T
 TASK_IDT_SELECTOR	dw	?	; 140h: the IDT alias (60h)
 TASK_IDT_REGISTER	dw	3 dup (?)	; 142h: the IDT's limit and base (sidt)
 	db	0Eh dup (?)
-TASK_FLAGS	dw	?	; 156h: bit 1 a pending request, bit 2 a failed child, bit 3 a service switch
+TASK_FLAGS	dw	?	; 156h: bit 0 the task has coprocessor state in TASK_FPU_STATE (INT07_FPU_SWITCH_HANDLER), bit 1 the task set a mouse event handler (MOUSE_SET_EVENT_HANDLER; removed by REMOVE_TASK_MOUSE_HANDLER), bit 2 a failed child, bit 3 a service switch
 TASK_SAVED_SP	dw	?	; 158h: the stack pointer taken from the task's interrupt frame
 	dw	2 dup (?)
 TASK_DTA_SEL	dw	?	; 15Eh: the task's disk transfer area
 TASK_DTA_OFF	dw	?
 	dw	?
-TASK_TWO_BYTES	db	2 dup (?)	; 164h: two bytes CREATE_TASK sets to 79h (meaning not known)
+TASK_TWO_BYTES	db	2 dup (?)	; 164h: two bytes ALLOC_TSS sets to 79h (meaning not known)
 TASK_INHERITED_WORD	dw	?	; 166h: copied from the parent's block into a child's
 TASK_REAL_PSP	dw	?	; 168h: the task's real mode PSP, passed to the base with INT 21h function 50h
 TASK_INT7_SEL	dw	?	; 16Ah: the task's own INT 7 (coprocessor) handler
 TASK_INT7_OFF	dw	?
 	dw	?
-TASK_LDT_TOP	dw	?	; 170h: the highest LDT entry in use
+TASK_LDT_TOP	dw	?	; 170h: the offset (index times 8) of the highest LDT entry handed out; FREE_SELECTOR lowers it by 1 when that entry is freed (which still reads, shr 3, as the entry below)
 TASK_SEGPOOL_NEXT	dw	?	; 172h: the next selector to hand out from the task's pool of 32
 TASK_SEGPOOL_FIRST	dw	?	; 174h: the pool's first selector
 TASK_SEGPOOL_LAST	dw	?	; 176h: its last; the search wraps to the first there
@@ -185,7 +185,7 @@ TASK_MEMORY_TOP	dw	2 dup (?)	; 178h: the linear address of the top of the task's
 TASK_CALL_FRAME	dw	?	; 17Ch: the REG_FRAME of the task's current service call
 TASK_SAVED_GATE	db	8 dup (?)	; 17Eh: the IDT gate a task gate to this task replaced (INT21_E4_SET_TASK_GATE)
 TASK_BACK_TSS	dw	?	; 186h: the TSS of the task that made this one (CREATE_INTERRUPT_TASK)
-TASK_DOS_BLOCKS	dw	?	; 188h: an array where the DOS memory allocation keeps the selectors it made, indexed by BX (inferred)
+TASK_RESERVED_SELS	dw	?	; 188h: 4 words: the GDT selectors (RPL 3, with linear memory) INT21_E8 subfunction 6 made, 0 when free; IS_RESERVED_SELECTOR, INT21_49_FREE_SEGMENT and FREE_RESERVED_SELECTORS use them
 TASK_BLOCK	ends
 
 ; MEMBLK: the 10h-byte header of a block of the linear memory the kernel manages.
@@ -200,8 +200,8 @@ MEMBLK	ends
 ; the kernel and the base (the driver) through the two queues; ES:DI points at it.
 PACKET	struc
 PK_NUMBER	db	?	; its number, the index of its address in PACKET_ADDRESSES
-PK_FLAGS	db	?	; 1 an answer is wanted, 2 answered, 4 kept after the answer, 8 critical (MARK_CRITICAL), 10h set by the driver for 8
-PK_BP	dw	?	; BP: the driver puts the caller's BP for its request 5 to the kernel (M2, 03080); the kernel loads it at SWITCH_TO_TASK (0AB33); read by UNKNOWN_BASE_REQUEST and not used
+PK_FLAGS	db	?	; 1 an answer is wanted, 2 answered, 4 kept after the answer, 8 abandon the DOS call on a critical error or Ctrl-C (SEND_FAIL_ON_CRITICAL), 10h set by the driver when it did
+PK_BP	dw	?	; BP: the driver puts the caller's BP for its request 5 to the kernel (M2, 03080); the kernel loads it at CALL_TASK_HANDLER (0AB33); read by UNKNOWN_BASE_REQUEST and not used
 PK_BUFFER	db	?	; the shared buffer attached (FFh none; 80h set: the packet's own PK_DATA)
 PK_BUFFER_2	db	?	; a second one
 PK_REQUEST	dw	?	; the request, the index into the other side's table (BASE_REQUEST_TABLE, the driver's REQUEST_TABLE)
@@ -272,7 +272,7 @@ DESCRIPTOR	ends
 ; TASK_GDT_ALIAS loads into ES), 8 bytes kept beside each LDT descriptor at the same offset, so
 ; that ES:SI and DS:SI address the two halves of one segment: the kernel's own record of the
 ; segment. The names are inferred from the bits MAKE_SELECTOR, FREE_SELECTOR, MAKE_DATA_CODE_PAIR
-; and EXEC_PROGRAM set and test (the code tests them as rol/and pairs and sets them as ror).
+; and LOAD_PX_IMAGE set and test (the code tests them as rol/and pairs and sets them as ror).
 SEG_INFO	struc
 SG_FLAGS	dw	?	; bit 15 in use; 14 has aliases; 13 DOS memory (given back through the base, DOS 49h); 0-12 the index of the segment it aliases
 SG_SIZE_HI	dw	?	; the segment's allocated size, the high word first (loaded as AX:BX)
@@ -291,10 +291,10 @@ NAME_ENTRY	ends
 
 ; YO_HEADER: the header of a YO image (an .OVY file, ../tools/mz2yo.py, whose "start-up values"
 ; hold from 2Ch the program's first registers, as named here), 64h bytes, which the
-; EXEC_PROGRAM requests read onto the stack (BP points at it).
+; LOAD_PX_IMAGE requests read onto the stack (BP points at it).
 YO_HEADER	struc
 YO_SIGNATURE	dw	?	; 'YO'
-YO_FLAGS	dw	?	; mz2yo's version word; bit 0 sets SELECTOR_KINDS_ON, bit 1 the mode byte 1, bit 2 EXEC_FLAGS+2
+YO_FLAGS	dw	?	; mz2yo's version word; bit 0 sets FIX_SELECTOR_FAULT_ON, bit 1 the mode byte 1, bit 2 EXEC_FLAGS+2
 YO_DESC_OFFSET	dw	2 dup (?)	; 04h: where the descriptor table is in the file
 YO_DESC_COUNT	dw	2 dup (?)	; 08h: the number of descriptors
 YO_IMAGE_OFFSET	dw	2 dup (?)	; 0Ch: where the image is
@@ -304,7 +304,7 @@ YO_MEMORY_SIZE	dw	2 dup (?)	; 14h: its memory size
 YO_EXTRA_DATA	dw	2 dup (?)	; 1Ch: bytes added to the end of the program's last data segment (inferred)
 	db	0Ch dup (?)	; 20h: not read by the kernel
 YO_DS	dw	2 dup (?)	; 2Ch: the program's first registers (the kernel takes the low words into its TSS;
-YO_SS	dw	2 dup (?)	; 30h: the segment registers through EXEC_PROGRAM's check of each selector)
+YO_SS	dw	2 dup (?)	; 30h: the segment registers through LOAD_PX_IMAGE's check of each selector)
 YO_CS	dw	2 dup (?)	; 34h
 YO_ES	dw	2 dup (?)	; 38h
 YO_EDI	dw	2 dup (?)	; 3Ch
@@ -318,7 +318,7 @@ YO_EAX	dw	2 dup (?)	; 58h
 YO_EFLAGS	dw	2 dup (?)	; 5Ch: not read (the kernel sets the flags to 3202h)
 YO_EIP	dw	2 dup (?)	; 60h
 YO_HEADER	ends
-; YO68: EXEC_PROGRAM reads a header of 68h bytes, whose registers (YO_DS on) are 4 bytes later.
+; YO68: LOAD_PX_IMAGE reads a header of 68h bytes, whose registers (YO_DS on) are 4 bytes later.
 YO68	equ	4
 
 ; The kernel's segments (named from what they hold): KHEAD, its first paragraph (2, 2, 2, 2, then
@@ -345,7 +345,7 @@ CALLBACK_GATE_SEG	segment at 0ABh
 CALLBACK_GATE	label	far
 CALLBACK_GATE_SEG	ends
 ; STUB_CODE_SEG: selector 100h, KSTUBS (INT_STUBS and the name table service) as code, as the
-; IDT gates to INT_STUBS use it; 420h in it is NAME_TABLE_REQUEST, 49Ah NAMED_SLOT_PACKET_SERVICE.
+; IDT gates to INT_STUBS use it; 420h in it is NAME_TABLE_REQUEST, 49Ah NAME_TABLE_PACKET_SERVICE.
 STUB_CODE_SEG	segment at 100h
 	org	420h
 NAME_TABLE_REQUEST_FAR	label	far
@@ -389,7 +389,7 @@ IDT	label	word
 	GATE	<offset INT09_KEYBOARD_HANDLER>, 20h	; 09h
 	GATE	<offset INT0A_HANDLER>, 20h	; 0Ah
 	GATE	<offset EXCEPTION_0B_HANDLER>, 20h	; 0Bh
-	GATE	<offset INT0C_STACK_FAULT_HANDLER>, 20h	; 0Ch
+	GATE	<offset INT0C_IRQ4_OR_FAULT>, 20h	; 0Ch
 	GATE	<offset GP_FAULT_HANDLER>, 20h	; 0Dh
 	GATE	<offset INT0E_IRQ6_OR_FAULT>, 20h	; 0Eh
 	GATE	<offset INT_STUBS+3Ch>, 100h	; 0Fh
@@ -645,7 +645,7 @@ KD_MACHINE_FLAGS	dw	2	; 07h: machine flags from the driver (its PARAM_SYSTEM_FLA
 	db	19h dup (0)
 KD_QUERY_MODE	db	0	; 22h: INT21_2B_KERNEL_QUERY answers CH 2 when set, else 1 (inferred)
 	db	0, 1, 1, 0
-KD_OPTION_FLAGS	dw	10h	; 27h: kernel option flags from the driver; bit 10h turns tracing on, bit 1 is tested by the INT 21h entry
+KD_OPTION_FLAGS	dw	10h	; 27h: kernel option flags from the driver; 10h (bit 4) turns tracing on; 1 (bit 0) makes INT21_PM_HANDLER print each INT 21h call from outside ring 0
 KD_CODE_FLAG	db	0	; 29h: copied at start to CODE_FLAG in KERNEL_SELECTORS
 KD_EXEC_MODE	db	1	; 2Ah: the default of the exec requests' mode byte (EXEC_FLAGS+1 and the like), 1 when the YO header's flag bit 1 is set
 	db	0, 0, 0, 1, 0
@@ -653,7 +653,7 @@ KD_REAL_PSP_MODE	db	1	; 30h: when set, a started program is given a real mode PS
 KD_EXEC_EXTRA_SIZE	dw	400h	; 31h: extra memory size allocated for a loaded program (its environment), set from an exec request
 	db	0, 0, 0, 40h, 0, 0, 50h, 0, 0, 60h, 0, 0, 70h, 0, 0, 0, 0, 0, 0D0h
 KD_FREE_LINEAR	dd	0	; 46h: linear address where the kernel's free memory starts (the driver's PARAM_POOL_NEXT)
-KD_KEEP_INT68_GATES	db	0	; 4Ah: when set, SAVE_REGISTER_BLOCK leaves IDT gates 68h to 6Bh as they are
+KD_KEEP_INT68_GATES	db	0	; 4Ah: when set, INSTALL_INT68_GATES leaves IDT gates 68h to 6Bh as they are
 KD_QUERY_WORD	dw	200h	; 4Bh: the word INT21_2B_KERNEL_QUERY answers in BX
 	db	0, 0, 40h, 0, 1, 0, 0
 KD_DOS_ERROR_RETURN	db	1	; 54h: nonzero to fail an unsupported DOS or BIOS call with carry instead of stopping
@@ -675,12 +675,12 @@ DISPATCH_SAVED_SP	dw	0	; 97h: stack pointer of the request loop, saved before a 
 	db	2 dup (0)
 DISPATCH_SAVED_SS	dw	0	; 9Bh: stack segment of the request loop
 RUNNING_PROGRAM_COUNT	dw	0	; 9Dh: number of programs started and not yet ended
-KD_SPARE_GATES	label	byte	; 9Fh: four interrupt gates not referenced by address here (to INT10_VIDEO_HANDLER, INT16_KEYBOARD_HANDLER, stub 6Ah, INTERRUPT_PACKET_0F_HANDLER)
+KD_SPARE_GATES	label	byte	; 9Fh: four interrupt gates not referenced by address here (to INT10_VIDEO_HANDLER, INT16_KEYBOARD_HANDLER, stub 6Ah, PORT_IO_INT_HANDLER)
 	GATE	<offset INT10_VIDEO_HANDLER>, 20h
 	GATE	<offset INT16_KEYBOARD_HANDLER>, 20h
 	GATE	<offset INT_STUBS+1A8h>, 100h
-	GATE	<offset INTERRUPT_PACKET_0F_HANDLER>, 20h
-KD_INT68_GATES	label	byte	; BFh: the gates for INT 68h to 6Bh, which SAVE_REGISTER_BLOCK copies into the IDT (from START_REQUEST)
+	GATE	<offset PORT_IO_INT_HANDLER>, 20h
+KD_INT68_GATES	label	byte	; BFh: the gates for INT 68h to 6Bh, which INSTALL_INT68_GATES copies into the IDT (from LOAD_PROGRAM)
 	GATE	<offset INT_STUBS+1A0h>, 100h
 	GATE	<offset INT_STUBS+1A4h>, 100h
 	GATE	<offset INT_STUBS+1A8h>, 100h
@@ -744,15 +744,15 @@ INT21_TABLE	dw	offset INT21_00_4C_TERMINATE	; 00h 14E1h: INT21_DISPATCH's handle
 	dw	offset INT21_FCB_WRITE	; 15h
 	dw	offset INT21_FCB_CALL	; 16h
 	dw	offset INT21_FCB_CALL	; 17h
-	dw	offset DOS_INT21_1	; 18h
+	dw	offset INT21_UNSUPPORTED	; 18h
 	dw	offset PASS_TO_DOS	; 19h
 	dw	offset INT21_1A_SET_DTA	; 1Ah
 	dw	offset INT21_ALLOC_INFO	; 1Bh
 	dw	offset INT21_ALLOC_INFO	; 1Ch
-	dw	offset DOS_INT21_1	; 1Dh
-	dw	offset DOS_INT21_1	; 1Eh
-	dw	offset DOS_INT21_1	; 1Fh
-	dw	offset DOS_INT21_1	; 20h
+	dw	offset INT21_UNSUPPORTED	; 1Dh
+	dw	offset INT21_UNSUPPORTED	; 1Eh
+	dw	offset INT21_UNSUPPORTED	; 1Fh
+	dw	offset INT21_UNSUPPORTED	; 20h
 	dw	offset INT21_FCB_READ	; 21h
 	dw	offset INT21_FCB_WRITE	; 22h
 	dw	offset INT21_FCB_CALL	; 23h
@@ -769,10 +769,10 @@ INT21_TABLE	dw	offset INT21_00_4C_TERMINATE	; 00h 14E1h: INT21_DISPATCH's handle
 	dw	offset INT21_PASS_REGISTERS	; 2Eh
 	dw	offset INT21_2F_GET_DTA	; 2Fh
 	dw	offset INT21_30_GET_VERSION	; 30h
-	dw	offset DOS_INT21_1	; 31h
-	dw	offset DOS_INT21_1	; 32h
+	dw	offset INT21_UNSUPPORTED	; 31h
+	dw	offset INT21_UNSUPPORTED	; 32h
 	dw	offset PASS_TO_DOS	; 33h
-	dw	offset DOS_INT21_1	; 34h
+	dw	offset INT21_UNSUPPORTED	; 34h
 	dw	offset DOS_GET_PM_VECTOR	; 35h
 	dw	offset INT21_36_DISK_FREE	; 36h
 	dw	offset PASS_TO_DOS	; 37h
@@ -803,12 +803,12 @@ INT21_TABLE	dw	offset INT21_00_4C_TERMINATE	; 00h 14E1h: INT21_DISPATCH's handle
 	dw	offset INT21_50_SET_PSP	; 50h
 	dw	offset INT21_51_62_GET_PSP	; 51h
 	dw	offset INT21_52_LIST_OF_LISTS	; 52h
-	dw	offset DOS_INT21_1	; 53h
+	dw	offset INT21_UNSUPPORTED	; 53h
 	dw	offset PASS_TO_DOS	; 54h
-	dw	offset DOS_INT21_1	; 55h
+	dw	offset INT21_UNSUPPORTED	; 55h
 	dw	offset INT21_56_RENAME	; 56h
 	dw	offset PASS_TO_DOS	; 57h
-	dw	offset INT21_58_63_PASS_AX	; 58h
+	dw	offset INT21_58_63_IGNORE	; 58h
 	dw	offset INT21_59_EXT_ERROR	; 59h
 	dw	offset INT21_5A_CREATE_TEMP	; 5Ah
 	dw	offset INT21_PATH_CALL	; 5Bh
@@ -817,37 +817,37 @@ INT21_TABLE	dw	offset INT21_00_4C_TERMINATE	; 00h 14E1h: INT21_DISPATCH's handle
 	dw	offset INT21_FUNC_5E_HANDLER	; 5Eh
 	dw	offset INT21_5F_REDIRECTION	; 5Fh
 	dw	offset INT21_60_TRUENAME	; 60h
-	dw	offset DOS_INT21_1	; 61h
+	dw	offset INT21_UNSUPPORTED	; 61h
 	dw	offset INT21_51_62_GET_PSP	; 62h
-	dw	offset INT21_58_63_PASS_AX	; 63h
-	dw	offset DOS_INT21_1	; 64h
+	dw	offset INT21_58_63_IGNORE	; 63h
+	dw	offset INT21_UNSUPPORTED	; 64h
 	dw	offset INT21_65_EXT_COUNTRY_INFO	; 65h
 	dw	offset PASS_TO_DOS	; 66h
 	dw	offset PASS_TO_DOS	; 67h
 	dw	offset PASS_TO_DOS	; 68h
-	dw	offset DOS_INT21_1	; 69h
-	dw	offset DOS_INT21_1	; 6Ah
-	dw	offset DOS_INT21_1	; 6Bh
-	dw	offset DOS_INT21_1	; 6Ch
-	dw	offset DOS_INT21_1	; 6Dh
-	dw	offset DOS_INT21_1	; 6Eh
-	dw	offset DOS_INT21_1	; 6Fh
-	dw	offset DOS_INT21_1	; 70h
-	dw	offset DOS_INT21_1	; 71h
-	dw	offset DOS_INT21_1	; 72h
-	dw	offset DOS_INT21_1	; 73h
-	dw	offset DOS_INT21_1	; 74h
-	dw	offset DOS_INT21_1	; 75h
-	dw	offset DOS_INT21_1	; 76h
-	dw	offset DOS_INT21_1	; 77h
-	dw	offset DOS_INT21_1	; 78h
-	dw	offset DOS_INT21_1	; 79h
-	dw	offset DOS_INT21_1	; 7Ah
-	dw	offset DOS_INT21_1	; 7Bh
-	dw	offset DOS_INT21_1	; 7Ch
-	dw	offset DOS_INT21_1	; 7Dh
-	dw	offset DOS_INT21_1	; 7Eh
-	dw	offset DOS_INT21_1	; 7Fh
+	dw	offset INT21_UNSUPPORTED	; 69h
+	dw	offset INT21_UNSUPPORTED	; 6Ah
+	dw	offset INT21_UNSUPPORTED	; 6Bh
+	dw	offset INT21_UNSUPPORTED	; 6Ch
+	dw	offset INT21_UNSUPPORTED	; 6Dh
+	dw	offset INT21_UNSUPPORTED	; 6Eh
+	dw	offset INT21_UNSUPPORTED	; 6Fh
+	dw	offset INT21_UNSUPPORTED	; 70h
+	dw	offset INT21_UNSUPPORTED	; 71h
+	dw	offset INT21_UNSUPPORTED	; 72h
+	dw	offset INT21_UNSUPPORTED	; 73h
+	dw	offset INT21_UNSUPPORTED	; 74h
+	dw	offset INT21_UNSUPPORTED	; 75h
+	dw	offset INT21_UNSUPPORTED	; 76h
+	dw	offset INT21_UNSUPPORTED	; 77h
+	dw	offset INT21_UNSUPPORTED	; 78h
+	dw	offset INT21_UNSUPPORTED	; 79h
+	dw	offset INT21_UNSUPPORTED	; 7Ah
+	dw	offset INT21_UNSUPPORTED	; 7Bh
+	dw	offset INT21_UNSUPPORTED	; 7Ch
+	dw	offset INT21_UNSUPPORTED	; 7Dh
+	dw	offset INT21_UNSUPPORTED	; 7Eh
+	dw	offset INT21_UNSUPPORTED	; 7Fh
 	dw	offset INT21_80	; 80h
 	dw	offset INT21_81	; 81h
 	dw	offset INT21_82_83_84_93	; 82h
@@ -858,10 +858,10 @@ INT21_TABLE	dw	offset INT21_00_4C_TERMINATE	; 00h 14E1h: INT21_DISPATCH's handle
 	dw	offset INT21_87	; 87h
 	dw	offset INT21_88	; 88h
 	dw	offset INT21_89	; 89h
-	dw	offset DOS_INT21_1	; 8Ah
-	dw	offset DOS_INT21_1	; 8Bh
-	dw	offset DOS_INT21_1	; 8Ch
-	dw	offset DOS_INT21_1	; 8Dh
+	dw	offset INT21_UNSUPPORTED	; 8Ah
+	dw	offset INT21_UNSUPPORTED	; 8Bh
+	dw	offset INT21_UNSUPPORTED	; 8Ch
+	dw	offset INT21_UNSUPPORTED	; 8Dh
 	dw	offset INT21_8E_94_E0	; 8Eh
 	dw	offset INT21_8F_E1	; 8Fh
 	dw	offset MOVE_MEMORY_BY_KIND	; 90h
@@ -873,20 +873,20 @@ INT21_EXT_TABLE	dw	offset INT21_8E_94_E0	; E0h 1609h: the handlers of functions 
 	dw	offset INT21_E2	; E2h
 	dw	offset INT21_E3	; E3h
 	dw	offset INT21_E4	; E4h
-	dw	offset SUBFUNCTION_DISPATCH	; E5h
+	dw	offset INT21_E5	; E5h
 	dw	offset INT21_E6	; E6h
 	dw	offset INT21_E7	; E7h
 	dw	offset INT21_E8	; E8h
 	dw	offset SET_SELECTOR_ATTRIBUTES	; E9h
 	dw	offset INT21_EA	; EAh
-	dw	offset DOS_INT21_1	; EBh
+	dw	offset INT21_UNSUPPORTED	; EBh
 	dw	offset MOVE_BLOCK_SI_DI	; ECh
 	dw	offset INT21_ED	; EDh
 	dw	offset INT21_EE	; EEh
 	dw	offset INT21_EF	; EFh
 	dw	offset INT21_F0	; F0h
-	dw	offset DOS_INT21_1	; F1h
-	dw	offset INT21_F2	; F2h
+	dw	offset INT21_UNSUPPORTED	; F1h
+	dw	offset INT21_F2_CASE_MAP	; F2h
 	dw	offset SET_MSW_FPU_BITS	; F3h
 	dw	offset INT21_F4	; F4h
 	dw	offset INT21_F5	; F5h
@@ -908,7 +908,7 @@ MSG_CRLF_6	db	20h, 0Dh, 0Ah, 24h
 	db	13h dup (0)
 NAME_TABLE	db	1A0h dup (0)	; 17A0h: the table of named 32-bit values: 32 entries of 13 bytes (an in-use byte, the name of up to 8 characters, the value's offset and segment words)
 NAME_BUFFER	db	10h dup (0)	; 1940h: where NAME_TABLE_REQUEST copies the caller's name (to 1941h)
-EXCEPTION_HANDLERS	db	80h dup (0)	; 1950h: 16 exception handler entries of 8 bytes (offset, unused word, selector, owner TSS), cleared by EXCEPTION_TABLE_INIT, which makes the first 0A3h:802Dh
+EXCEPTION_HANDLERS	db	80h dup (0)	; 1950h: 16 exception handler entries of 8 bytes (offset, unused word, selector, owner TSS), cleared by EXCEPTION_TABLE_INIT, which makes the first 0A3h:802Dh (the iret at 0A86D)
 	db	10h dup (0)
 MSG_UNKNOWN_ERROR	db	'Unknown error', 0Dh, 0Ah, 24h
 MSG_BUGINF	db	'Buginf', 0Dh, 0Ah, 24h
@@ -946,10 +946,11 @@ INT_STUB_REFLECT:	push	bp	;@02665
 	db	0EAh	; jmp far 20h:REFLECT_IRQ_IRET	;@02670
 	dw	offset REFLECT_IRQ_IRET, 20h
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@02675
-; NAME_TABLE_REQUEST: Far entry to the kernel's table of named 32 bit values (13 byte entries at
-; 17A0h in kernel data). It copies the caller's name of up to 8 characters from [bp+8] to 1941h,
-; then the caller's AL picks the action: 0 adds the name, 1 sets its value from DX:CX, 2 returns
-; the value in DX:CX, 3 removes it. Carry in the frame's flags reports failure.
+; NAME_TABLE_REQUEST: INT 21h function F6h (INT21_F6, far through selector 100h, BP the REG_FRAME):
+; the name at DS:SI (the caller's SI) copied, up to 8 characters, to NAME_BUFFER+1, then by the
+; caller's AL: 0 adds the name, 1 sets its value from CX (segment word) and DX (offset word), 2
+; returns the value in CX and DX, 3 removes it. Carry in the frame's flags reports failure (and
+; any other AL).
 NAME_TABLE_REQUEST:	push	es	;@02680
 	push	ds	;@02681
 	mov	si, word ptr [bp+FR_SI]	;@02682
@@ -1004,11 +1005,12 @@ NAME_TABLE_REQUEST:	push	es	;@02680
 @@9:	pop	ds	;@026F7
 	pop	es	;@026F8
 	retf	;@026F9
-; NAMED_SLOT_PACKET_SERVICE: Far packet version of the named slot service on the table of 8
-; character names at selector 38h. ES:DI packet word 8 picks add (0), set value from words 0Eh
-; and 10h (1), get value into them (2) or remove (3). Packet word 0Ah gets 0 on success or 3Ch
-; on failure.
-NAMED_SLOT_PACKET_SERVICE:	push	es	;@026FA
+; NAME_TABLE_PACKET_SERVICE: the name table service for a packet (base request 8,
+; BASE_REQ_08_NAME_TABLE, far through selector 100h): the name at DS:SI (the packet's data area;
+; DS = ES), PK_FUNCTION 0 adds it, 1 sets its value from PK_CX (segment word) and PK_DX (offset
+; word), 2 returns the value in them, 3 removes it; PK_AX gets 0, or 3Ch on failure (a function
+; above 3 does nothing and reports 0). (It was named NAMED_SLOT_PACKET_SERVICE.)
+NAME_TABLE_PACKET_SERVICE:	push	es	;@026FA
 	push	di	;@026FB
 	push	ds	;@026FC
 	push	si	;@026FD
@@ -1117,9 +1119,12 @@ DELETE_NAME_ENTRY:	push	es	;@027AD
 @@1:	pop	di	;@027B9
 	pop	es	;@027BA
 	ret	;@027BB
-; FIND_NAME_ENTRY: Looks up the name at DS:SI (up to 8 bytes) in the kernel's name table at
-; 38h:17A0h, whose 13 byte entries hold an in use byte, the name and a dword value. Returns
-; ES:DI at the matching entry with CF clear, or CF set when the name is empty or not found.
+; FIND_NAME_ENTRY: the name at DS:SI looked up in NAME_TABLE (38h:17A0h, 13-byte entries: an in
+; use byte, the name and a dword value): CX = its length with the ending 0, at most 8 (never 0, so
+; the test for an empty name at 027DA is never true), compared with each used entry's name; ES:DI
+; the entry with carry clear, carry set when none matches. A bug at 027F7: a match is taken from
+; CX 0 after repe cmpsb, which is also so when only the last byte differs, so a name matches any
+; entry it is a prefix of (and the empty name the first used entry).
 FIND_NAME_ENTRY:	push	ax	;@027BC
 	push	bx	;@027BD
 	push	cx	;@027BE
@@ -1281,7 +1286,7 @@ SEL_KERNEL_STACK	dw	90h	; +31: the start-up stack
 	call	SWITCH_TO_DRIVER	;@0290F
 	cli	;@02912
 	mov	byte ptr es:[COMM_TSS386], 0	;@02913
-	call	GDT_INIT	;@02919
+	call	ADD_EXT_MEMORY_REGION	;@02919
 	call	DETECT_FPU	;@0291C
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@0291F
 	call	ADD_DOS_BLOCK_REGION	;@02924
@@ -1309,8 +1314,10 @@ SEL_KERNEL_STACK	dw	90h	; +31: the start-up stack
 	mov	word ptr ds:[DISPATCH_SAVED_SS], ss	;@02966
 	jmp	KERNEL_MAIN_LOOP	;@0296A
 
-; SAVE_REGISTER_BLOCK: 16 words copied to the save area at 340h (unless already saved).
-SAVE_REGISTER_BLOCK:	push	ds	;@0296D
+; INSTALL_INT68_GATES: the four gates at SI in the kernel data (KD_INT68_GATES, from 04782) copied
+; into the IDT for INT 68h to 6Bh (16 words at 340h through the IDT alias), unless
+; KD_KEEP_INT68_GATES is set. (It was named SAVE_REGISTER_BLOCK.)
+INSTALL_INT68_GATES:	push	ds	;@0296D
 	push	es	;@0296E
 	push	di	;@0296F
 	push	cx	;@02970
@@ -1329,17 +1336,19 @@ SAVE_REGISTER_BLOCK:	push	ds	;@0296D
 	ret	;@0298F
 
 ; The memory regions: MEM_REGION_TABLE holds each region's linear base (a dword each, a zero
-; entry ends the list), FREE_HINT where the next allocation starts looking; then the paging
-; lock count and the current task word.
+; entry ends the list), FREE_HINT where the next allocation starts looking; then the join
+; lock count and COMPACT_ALLOWED.
 MEM_REGION_TABLE	dd	4 dup (0)	; 150h	;@02990
 FREE_HINT	dd	0	; 160h: the linear address of the last split free block
-PAGING_LOCK_COUNT	db	0	; 164h: when it falls to zero the memory table is walked again
-CURRENT_TASK_WORD	dw	1	; 165h: exchanged with AX by SET_CURRENT_TASK
+JOIN_LOCK_COUNT	db	0	; 164h: while nonzero FREE_LINEAR does not join free blocks; when JOIN_LOCK lowers it to zero they are joined (JOIN_FREE_BLOCKS)
+COMPACT_ALLOWED	dw	1	; 165h: nonzero lets ALLOCATE_LINEAR compact memory (COMPACT_IF_ALLOWED); 0 while a child runs (SET_COMPACT_ALLOWED)
 
-; SUBFUNCTION_DISPATCH: INT 21h function E5h (from INT21_EXT_TABLE): the subfunction in AL
-; dispatched (the order of the first two memory regions, freeing pending blocks, code and data
-; aliases).
-SUBFUNCTION_DISPATCH:	mov	ax, word ptr [bp+FR_AX]	;@029A7
+; INT21_E5: INT 21h function E5h (from INT21_EXT_TABLE), by AL: 0 the order of the first two
+; memory regions (SET_REGION_ORDER), 1 the linear memory compacted (COMPACT_MEMORY), 2 a data
+; selector for the task's LDT (ALIAS_TASK_LDT), 3 that and one for its SEG_INFO table
+; (ALIAS_TASK_TABLES); FR_AX gets 0 (AL 0, 1), the LDT alias (2, 3) or 101h for any other AL. (It
+; was named SUBFUNCTION_DISPATCH.)
+INT21_E5:	mov	ax, word ptr [bp+FR_AX]	;@029A7
 	cmp	al, 0	;@029AA
 	jne	@@1	;@029AC
 	call	SET_REGION_ORDER	;@029AE
@@ -1347,25 +1356,27 @@ SUBFUNCTION_DISPATCH:	mov	ax, word ptr [bp+FR_AX]	;@029A7
 	jmp	@@5	;@029B4
 @@1:	cmp	al, 1	;@029B7
 	jne	@@2	;@029B9
-	call	FREE_PENDING_BLOCKS	;@029BB
+	call	COMPACT_MEMORY	;@029BB
 	mov	ax, 0	;@029BE
 	jmp	@@5	;@029C1
 @@2:	cmp	al, 2	;@029C4
 	jne	@@3	;@029C6
-	call	ALIAS_CODE_TO_DATA	;@029C8
+	call	ALIAS_TASK_LDT	;@029C8
 	jmp	@@5	;@029CB
 @@3:	cmp	al, 3	;@029CE
 	jne	@@4	;@029D0
-	call	ALIAS_DATA_TO_CODE	;@029D2
+	call	ALIAS_TASK_TABLES	;@029D2
 	jmp	@@5	;@029D5
 @@4:	mov	ax, 101h	;@029D8
 @@5:	mov	word ptr [bp+FR_AX], ax	;@029DB
 	ret	;@029DE
 
-; SET_CURRENT_TASK: the current task word ([165h]) exchanged with AX.
-SET_CURRENT_TASK:	push	ds	;@029DF
+; SET_COMPACT_ALLOWED: COMPACT_ALLOWED (1 at start) exchanged with AX; INT21_4B_RUN_CHILD sets it
+; to 0 while a child runs, so that ALLOCATE_LINEAR does not compact memory meanwhile. (It was
+; named SET_CURRENT_TASK.)
+SET_COMPACT_ALLOWED:	push	ds	;@029DF
 	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@029E0
-	xchg	word ptr ds:[CURRENT_TASK_WORD], ax	;@029E5
+	xchg	word ptr ds:[COMPACT_ALLOWED], ax	;@029E5
 	pop	ds	;@029E9
 	ret	;@029EA
 
@@ -1503,8 +1514,13 @@ LARGEST_FREE_BLOCK:	push	cx	;@02A50
 ALN_SIZE	equ	-4	; the size wanted (dword, AX:BX on entry)
 ALN_WINDOW	equ	-8	; the memory window's base on entry (dword), put back at the end
 ALN_TABLE_INIT_TRIED	equ	-0Ah	; 1 once JOIN_FREE_BLOCKS has been tried
-ALN_FREE_PENDING_TRIED	equ	-0Ch	; 1 once FREE_PENDING_IF_ANY has been tried
-; ALLOCATE_LINEAR: linear memory of AX:BX bytes allocated (its blocks counted).
+ALN_COMPACT_TRIED	equ	-0Ch	; 1 once COMPACT_IF_ALLOWED has been tried
+; ALLOCATE_LINEAR: AX:BX bytes of linear memory: the FREE_HINT block if it is big enough, else the
+; first free block big enough in MEM_REGION_TABLE's regions, retried once after JOIN_FREE_BLOCKS
+; and once after COMPACT_IF_ALLOWED; the block is cut to the size (SPLIT_MEMORY_BLOCK) and owned
+; by the current TSS (FFFFh before COMM_PROTECTED_READY). Returns AX:BX = the data's linear
+; address (header + 10h), carry clear; AX:BX 0 and carry when there is none. The window's base is
+; put back.
 ALLOCATE_LINEAR:	push	ds	;@02B05
 	push	es	;@02B06
 	push	cx	;@02B07
@@ -1515,7 +1531,7 @@ ALLOCATE_LINEAR:	push	ds	;@02B05
 	mov	bp, sp	;@02B0C
 	sub	sp, 0Ch	;@02B0E
 	mov	word ptr [bp+ALN_TABLE_INIT_TRIED], 0	;@02B11
-	mov	word ptr [bp+ALN_FREE_PENDING_TRIED], 0	;@02B16
+	mov	word ptr [bp+ALN_COMPACT_TRIED], 0	;@02B16
 	mov	word ptr [bp+ALN_SIZE], bx	;@02B1B
 	mov	word ptr [bp+ALN_SIZE+2], ax	;@02B1E
 	mov	ds, word ptr cs:SEL_GDT_ALIAS	;@02B21
@@ -1588,11 +1604,11 @@ ALLOCATE_LINEAR:	push	ds	;@02B05
 	call	JOIN_FREE_BLOCKS	;@02BE1
 	mov	word ptr [bp+ALN_TABLE_INIT_TRIED], 1	;@02BE4
 	jmp	@@2	;@02BE9
-@@10:	mov	ax, word ptr [bp+ALN_FREE_PENDING_TRIED]	;@02BEB
+@@10:	mov	ax, word ptr [bp+ALN_COMPACT_TRIED]	;@02BEB
 	cmp	ax, 0	;@02BEE
 	jne	@@11	;@02BF1
-	call	FREE_PENDING_IF_ANY	;@02BF3
-	mov	word ptr [bp+ALN_FREE_PENDING_TRIED], 1	;@02BF6
+	call	COMPACT_IF_ALLOWED	;@02BF3
+	mov	word ptr [bp+ALN_COMPACT_TRIED], 1	;@02BF6
 	jmp	@@2	;@02BFB
 @@11:	xor	ax, ax	;@02BFE
 	mov	bx, ax	;@02C00
@@ -1730,18 +1746,19 @@ SPLIT_MEMORY_BLOCK:	push	ax	;@02C6E
 	pop	ax	;@02D2E
 	ret	;@02D2F
 
-; PAGING_LOCK: the paging lock count ([164h]) raised (AX 0) or lowered; at 0 the pending work is
-; done.
-PAGING_LOCK:	push	bx	;@02D30
+; JOIN_LOCK: JOIN_LOCK_COUNT raised (AX 0) or lowered (AX nonzero); when it is 0 after that, the
+; free blocks are joined (JOIN_FREE_BLOCKS). While it is nonzero FREE_LINEAR does not join.
+; DESTROY_TASK holds it around freeing a task's memory. (It was named PAGING_LOCK.)
+JOIN_LOCK:	push	bx	;@02D30
 	push	ds	;@02D31
 	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@02D32
-	mov	bl, byte ptr ds:[PAGING_LOCK_COUNT]	;@02D37
+	mov	bl, byte ptr ds:[JOIN_LOCK_COUNT]	;@02D37
 	cmp	ax, 0	;@02D3B
 	jne	@@1	;@02D3E
 	inc	bl	;@02D40
 	jmp	@@2	;@02D42
 @@1:	dec	bl	;@02D45
-@@2:	mov	byte ptr ds:[PAGING_LOCK_COUNT], bl	;@02D47
+@@2:	mov	byte ptr ds:[JOIN_LOCK_COUNT], bl	;@02D47
 	cmp	bl, 0	;@02D4B
 	jne	@@3	;@02D4E
 	call	JOIN_FREE_BLOCKS	;@02D50
@@ -1770,7 +1787,7 @@ FREE_LINEAR:	push	ds	;@02D56
 	jmp	ABORT_TO_KERNEL	;@02D85
 @@1:	int	3	;@02D88
 @@2:	mov	word ptr ds:[MEMBLK_OWNER], 0	;@02D89
-	cmp	byte ptr cs:PAGING_LOCK_COUNT, 0	;@02D8F
+	cmp	byte ptr cs:JOIN_LOCK_COUNT, 0	;@02D8F
 	jne	@@3	;@02D95
 	call	JOIN_FREE_BLOCKS	;@02D97
 @@3:	pop	ds	;@02D9A
@@ -1779,8 +1796,11 @@ FREE_LINEAR:	push	ds	;@02D56
 CSO_BASE	equ	-4	; the linear address of this block's header (dword)
 CSO_NEXT_SIG	equ	-6	; byte: the signature of the free block after it, which the joined block takes
 ; JOIN_NEXT_FREE_BLOCK: the block whose header is at DS:0 joined with the block after it when that
-; one is free (MEMBLK_OWNER 0): the sizes added, the next block's signature taken, carry set;
-; carry clear and CX 0 when DS's is a region's last block ('S'). (It was named CHECK_SEGMENT_OWNER.)
+; one is free (MEMBLK_OWNER 0): the sizes added, the next block's signature taken, carry set (CX
+; destroyed); carry clear with CX 0 when DS's block is a region's last ('S') or the next block is
+; in use; in the latter case the window is left on the next block (the code at 02E3F that would
+; put it back is not reached), so callers set the window again. (It was named
+; CHECK_SEGMENT_OWNER.)
 JOIN_NEXT_FREE_BLOCK:	push	ax	;@02D9C
 	push	bx	;@02D9D
 	push	dx	;@02D9E
@@ -1856,7 +1876,7 @@ JOIN_NEXT_FREE_BLOCK:	push	ax	;@02D9C
 
 ; JOIN_FREE_BLOCKS: FREE_HINT cleared, then every region of MEM_REGION_TABLE walked block by
 ; block, each free block joined with the free blocks after it (JOIN_NEXT_FREE_BLOCK); a bad
-; signature goes to MEMORY_TABLE_ERROR. PAGING_LOCK runs it when the lock count falls to 0.
+; signature goes to MEMORY_TABLE_ERROR. JOIN_LOCK runs it when the lock count falls to 0.
 ; (It was named MEMORY_TABLE_INIT.)
 JOIN_FREE_BLOCKS:	push	ds	;@02E52
 	push	ax	;@02E53
@@ -1916,7 +1936,10 @@ JOIN_FREE_BLOCKS:	push	ds	;@02E52
 RL_BLOCK	equ	-4	; the linear address of the block's header (dword)
 RL_NEW_SIZE	equ	-8	; the size wanted (dword, CX:DX on entry)
 RL_OLD_SIZE	equ	-0Ch	; the block's size before (dword)
-; RESIZE_LINEAR: a linear block resized to CX:DX bytes.
+; RESIZE_LINEAR: the block whose data is at linear AX:BX resized to CX:DX bytes: the free blocks
+; after it joined to it; if CX:DX is more than it then has, it is cut back to its old size,
+; FREE_HINT cleared, AX = 8 and CX:DX = the size it could have; else CX:DX rounded up to 10h, the
+; block cut to that (SPLIT_MEMORY_BLOCK) and AX = 0. A free block goes to MEMORY_TABLE_ERROR.
 RESIZE_LINEAR:	push	ds	;@02ED0
 	push	bp	;@02ED1
 	mov	bp, sp	;@02ED2
@@ -2029,16 +2052,18 @@ SET_REGION_ORDER:	push	ds	;@02F8A
 @@6:	pop	ds	;@02FE2
 	ret	;@02FE3
 
-; FREE_PENDING_IF_ANY, FREE_PENDING_BLOCKS: the blocks whose freeing waited for the paging lock,
-; freed.
-FREE_PENDING_IF_ANY:	cmp	word ptr cs:CURRENT_TASK_WORD, 0	;@02FE4
+; COMPACT_IF_ALLOWED: COMPACT_MEMORY when COMPACT_ALLOWED is nonzero (ALLOCATE_LINEAR's last
+; retry). (It was named FREE_PENDING_IF_ANY.)
+COMPACT_IF_ALLOWED:	cmp	word ptr cs:COMPACT_ALLOWED, 0	;@02FE4
 	je	@@1	;@02FEA
-	call	FREE_PENDING_BLOCKS	;@02FEC
+	call	COMPACT_MEMORY	;@02FEC
 @@1:	ret	;@02FEF
-; FREE_PENDING_BLOCKS: the second of the pair above: walks MEM_REGION_TABLE and frees the blocks
-; marked pending; it also compacts each region, joining free blocks and moving each block in use
-; that follows a free one down over it (REBASE_DESCRIPTORS, MOVE_MEMORY_BLOCK at @@8).
-FREE_PENDING_BLOCKS:	push	ax	;@02FF0
+; COMPACT_MEMORY: every region of MEM_REGION_TABLE compacted: through a scratch LDT selector
+; (ALLOC_ONE_SELECTOR; nothing is done without one), each free block is joined with a free block
+; after it, or the block in use after it is moved down over it (REBASE_DESCRIPTORS, then
+; MOVE_MEMORY_BLOCK at @@8), until the region's last block. INT21_E5 AL 1 calls it, and
+; ALLOCATE_LINEAR through COMPACT_IF_ALLOWED. (It was named FREE_PENDING_BLOCKS.)
+COMPACT_MEMORY:	push	ax	;@02FF0
 	push	bx	;@02FF1
 	push	cx	;@02FF2
 	push	si	;@02FF3
@@ -2145,7 +2170,9 @@ FREE_PENDING_BLOCKS:	push	ax	;@02FF0
 	pop	ax	;@030EF
 	ret	;@030F0
 
-; ALLOC_ONE_SELECTOR: one LDT selector allocated (BX), its descriptor cleared.
+; ALLOC_ONE_SELECTOR: one free LDT entry (ALLOC_SELECTORS) made a DPL 0 data descriptor (92h,
+; limit word FFFFh, limit bits 16 to 19 set to 0Eh; base and SEG_INFO left as they are), its
+; selector (RPL 0) returned in ES with carry clear; carry and ES unchanged when there is none.
 ALLOC_ONE_SELECTOR:	push	ax	;@030F1
 	push	bx	;@030F2
 	push	ds	;@030F3
@@ -2191,11 +2218,13 @@ ALLOC_ONE_SELECTOR:	push	ax	;@030F1
 CD_ES_SIG	equ	-1	; byte: the signature of the block at ES:0, written back at the end
 CD_DS_SIZE	equ	-5	; the size of the block at DS:0 (dword)
 CD_DS_BASE	equ	-9	; the linear base of the segment DS before the copy (dword)
-; MOVE_MEMORY_BLOCK: FREE_PENDING_BLOCKS's compaction step: the block in use at ES:0 moved
-; down over the free block at DS:0 (the push ds/push es and pop ds/pop es at 03161 and 0317A
-; exchange the two, so COPY_BYTES copies the used block, header included, from its old place to
-; the free block's, in pieces of up to FFFFh with both windows' bases advanced); then the free
-; block's header is written after it. (It was named COPY_DESCRIPTOR.)
+; MOVE_MEMORY_BLOCK: COMPACT_MEMORY's compaction step: the block in use at ES:0 moved down over the
+; free block at DS:0 (the push ds/push es and pop ds/pop es at 03161 and 0317A exchange the two, so
+; COPY_BYTES copies the used block, header included, from its old place to the free block's, in
+; pieces of up to FFFFh with both windows' bases advanced); then the free block's header is
+; written after it. A bug: both headers keep the used block's signature (031F8), so when it was its
+; region's last ('S') the walkers stop at the moved block and the free block after it is lost.
+; (It was named COPY_DESCRIPTOR.)
 MOVE_MEMORY_BLOCK:	push	ax	;@0313E
 	push	bx	;@0313F
 	push	cx	;@03140
@@ -2329,7 +2358,9 @@ CA_DELTA	equ	-14h	; CA_DS_BASE minus CA_ES_BASE, added to each base inside ES's 
 ; REBASE_DESCRIPTORS: before MOVE_MEMORY_BLOCK moves the block at ES:0 down to DS:0, every
 ; descriptor of the GDT (selector 8) and, through each LDT descriptor (type 2) in it, of every LDT
 ; whose base lies inside ES's block (header included) has CA_DELTA added to its base, so that it
-; points where the bytes will be; @@8 skips the system types. (It was named CREATE_ALIAS.)
+; points where the bytes will be. @@8 skips empty descriptors and gates (types 0, 4 to 8, 0Ah, 0Ch
+; to 0Fh); TSS and LDT descriptors are rebased too; each LDT is walked through the GDT entry after
+; its descriptor (its alias). (It was named CREATE_ALIAS.)
 REBASE_DESCRIPTORS:	push	ax	;@03249
 	push	bx	;@0324A
 	push	si	;@0324B
@@ -2450,9 +2481,13 @@ REBASE_DESCRIPTORS:	push	ax	;@03249
 @@10:	clc	;@03350
 	ret	;@03351
 
-; ALIAS_CODE_TO_DATA, ALIAS_DATA_TO_CODE: a data alias for a code segment, or a code alias for
-; a data one (the selector put in the caller's frame).
-ALIAS_CODE_TO_DATA:	call	ALLOC_ONE_SELECTOR	;@03352
+; ALIAS_TASK_LDT: INT21_E5 AL 2: a ring 3 writable data selector (F2h, limit FFFFh) for the
+; current task's LDT (the base of its TASK_LDT_ALIAS) in a new LDT entry (ALLOC_ONE_SELECTOR),
+; marked in use, DOS memory and not its own memory (SG_LINK bit 15: FREE_SELECTOR frees no memory
+; with it); returned in FR_AX and AX (RPL 3). The base's top byte is cleared. A bug: the carry of
+; ALLOC_ONE_SELECTOR is not tested, so with the LDT full ES is still the communication area (28h)
+; and GDT entry 28h is overwritten (FR_AX 2Bh). (It was named ALIAS_CODE_TO_DATA.)
+ALIAS_TASK_LDT:	call	ALLOC_ONE_SELECTOR	;@03352
 	mov	word ptr [bp+FR_AX], es	;@03355
 	or	word ptr [bp+FR_AX], 3	;@03358
 	call	TASK_LDT_DATA	;@0335C
@@ -2492,9 +2527,12 @@ ALIAS_CODE_TO_DATA:	call	ALLOC_ONE_SELECTOR	;@03352
 	pop	cx	;@033BD
 	mov	ax, word ptr [bp+FR_AX]	;@033BE
 	ret	;@033C1
-; ALIAS_DATA_TO_CODE: the code alias of the caller's data segment: ALIAS_CODE_TO_DATA's work, then a
-; new selector returned in the frame's BX (RPL 3).
-ALIAS_DATA_TO_CODE:	call	ALIAS_CODE_TO_DATA	;@033C2
+; ALIAS_TASK_TABLES: INT21_E5 AL 3: ALIAS_TASK_LDT (FR_AX), then a second selector the same way for
+; the task's SEG_INFO table (TASK_GDT_ALIAS_SEL's base) in FR_BX (RPL 3); FR_CX the highest in-use
+; entry's index plus 1, FR_DX LDT_ENTRY_COUNT. The second ALLOC_ONE_SELECTOR's carry is not tested
+; either (with the LDT full the SEG_INFO alias's own descriptor is rewritten). (It was named
+; ALIAS_DATA_TO_CODE.)
+ALIAS_TASK_TABLES:	call	ALIAS_TASK_LDT	;@033C2
 	call	ALLOC_ONE_SELECTOR	;@033C5
 	mov	word ptr [bp+FR_BX], es	;@033C8
 	or	word ptr [bp+FR_BX], 3	;@033CB
@@ -2553,7 +2591,9 @@ ALIAS_DATA_TO_CODE:	call	ALIAS_CODE_TO_DATA	;@033C2
 	ret	;@0345C
 	db	0, 0, 0	;@0345D
 
-; ALLOC_SELECTORS: AX consecutive free LDT selectors found (BX the first index); AX 0 when found.
+; ALLOC_SELECTORS: AX consecutive free LDT entries (SG_FLAGS bit 15 clear and access byte 0) found
+; from index 1: AX 0 and BX the first index, TASK_LDT_TOP raised to the run's last entry; AX 15h
+; when there are none. Nothing is marked in use.
 ALLOC_SELECTORS:	push	ds	;@03460
 	push	si	;@03461
 	push	di	;@03462
@@ -2612,7 +2652,10 @@ ALLOC_SELECTORS:	push	ds	;@03460
 	pop	ds	;@034D1
 	ret	;@034D2
 
-; ALLOC_SELECTOR_PAIR: two selectors (a pair starting at an even index).
+; ALLOC_SELECTOR_PAIR: two consecutive free LDT entries, AX 0 and BX the first (else
+; ALLOC_SELECTORS' error): the first free pair if it starts at an even index, else the first free
+; run of three, from its second entry, which is even only if that run starts at an odd index (so
+; an odd pair can be returned).
 ALLOC_SELECTOR_PAIR:	mov	ax, 2	;@034D3
 	call	ALLOC_SELECTORS	;@034D6
 	cmp	ax, 0	;@034D9
@@ -2690,7 +2733,11 @@ INT21_49_FREE_SEGMENT:	push	es	;@034F5
 @@10:	pop	es	;@03577
 	ret	;@03578
 
-; FREE_SELECTOR: the selector AX given back (unless it is a system one).
+; FREE_SELECTOR: the LDT entry of index AX freed (DS the LDT alias, ES the SEG_INFO table): AX 9
+; for an entry of the task's selector pool or one not in use; for a pair's second, its first is
+; freed; its aliases (SG_LINK bit 13 with AX as parent) freed first when it has any; its memory
+; given back unless SG_LINK bit 15 (a DOS block through FREE_DOS_BLOCK for SG_FLAGS bit 13, else
+; FREE_SEGMENT_MEMORY); its descriptor and SEG_INFO entry, and its pair's, cleared; AX 0.
 FREE_SELECTOR:	push	bx	;@03579
 	push	cx	;@0357A
 	push	dx	;@0357B
@@ -2907,12 +2954,16 @@ FREE_SEGMENT_MEMORY:	push	bx	;@036F7
 	ret	;@03757
 
 MS_BIG	equ	4	; argument (ret 10h removes all 8 words); bit 0: the default size bit (D_LIMIT_HI bit 6)
-MS_ACCESS	equ	6	; the access byte (its DPL also gives the selector's RPL)
+MS_ACCESS	equ	6	; the access byte (DPL forced to 3; the selector is always RPL 3)
 MS_SIZE	equ	8	; the size in bytes (dword, for SET_SEGMENT_SIZE)
 MS_BASE	equ	0Ch	; the linear base (dword)
 MS_PARENT	equ	10h	; the index of the segment this one aliases, FFFFh for none
 MS_INDEX	equ	12h	; the LDT index to fill
-; MAKE_SELECTOR: a selector for the descriptor index and privilege level given.
+; MAKE_SELECTOR: the LDT entry MS_INDEX built: descriptor and SEG_INFO entry cleared, the size set
+; (SET_SEGMENT_SIZE), base MS_BASE, default size bit MS_BIG bit 0, access MS_ACCESS with DPL 3
+; forced (or 60h); SEG_INFO in use, not DOS memory; with MS_PARENT not FFFFh, an alias of it
+; (SG_FLAGS index the parent, the parent's has-aliases bit, SG_LINK bits 13 and 15). TASK_LDT_TOP
+; raised. Returns AX = the selector, always RPL 3. Pops its 8 argument words.
 MAKE_SELECTOR:	push	bp	;@03758
 	mov	bp, sp	;@03759
 	push	ds	;@0375B
@@ -3031,8 +3082,10 @@ MAKE_SELECTOR:	push	bp	;@03758
 	pop	bp	;@03887
 	ret	10h	;@03888
 
-; DESCRIPTOR_CHAIN: the descriptor chained to the one AX (its link in +6).
-DESCRIPTOR_CHAIN:	push	si	;@0388B
+; SYNC_PAIR_DESCRIPTOR: for the LDT entry of index AX (DS the LDT alias, ES the SEG_INFO table),
+; its data/code pair's other entry (SG_LINK's index; none when 0) given the same limit, base,
+; granularity bit and SG_SIZE (not the default size bit). (It was named DESCRIPTOR_CHAIN.)
+SYNC_PAIR_DESCRIPTOR:	push	si	;@0388B
 	push	di	;@0388C
 	push	bx	;@0388D
 	push	cx	;@0388E
@@ -3171,8 +3224,10 @@ HIGHEST_ALIAS_END:	push	cx	;@0390B
 	pop	cx	;@039AD
 	ret	;@039AE
 
-; MAP_PHYSICAL: physical memory mapped into linear space.
-MAP_PHYSICAL:	mov	bx, word ptr [bp+FR_BX]	;@039AF
+; RESIZE_SEGMENT_PARAS: INT21_4A_RESIZE_MEMORY's work: the segment FR_ES resized to FR_BX
+; paragraphs (RESIZE_SEGMENT); AX 0, or the error with BX the size it could have in paragraphs.
+; (It was named MAP_PHYSICAL.)
+RESIZE_SEGMENT_PARAS:	mov	bx, word ptr [bp+FR_BX]	;@039AF
 	mov	al, 4	;@039B2
 	call	SHL_32	;@039B4
 	mov	cx, word ptr [bp+FR_ES]	;@039B7
@@ -3190,7 +3245,7 @@ MAP_PHYSICAL:	mov	bx, word ptr [bp+FR_BX]	;@039AF
 @@1:	ret	;@039CF
 ; RESIZE_SEGMENT: Resizes the memory behind selector CX to the byte size AX:BX, growing or
 ; shrinking its linear block and descriptor limit. Returns AX = 0 on success, or an error code
-; (8 no memory, 9 or 1Ah invalid), with CX:DX the size or largest available. MAP_PHYSICAL also
+; (8 no memory, 9 or 1Ah invalid), with CX:DX the size or largest available. RESIZE_SEGMENT_PARAS also
 ; calls it as its @@2.
 RESIZE_SEGMENT	equ	$	; (an equate: a label would end the routine's @@ scope)
 RS_SIZE	equ	-4	; the size wanted (dword, AX:BX on entry), later the size set
@@ -3402,14 +3457,14 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 @@29:	xor	ax, ax	;@03BEE
 	mov	al, 4	;@03BF0
 	call	SHL_32	;@03BF2
-	mov	word ptr es:[si+SG_SIZE_HI], ax	; a bug: ES is still the communication area (03B7E), so this stores into it, not into the task's SEG_INFO (SET_SEGMENT_SIZE below writes the right entry, but DESCRIPTOR_CHAIN at @@31 reads SG_LINK from the communication area too)	;@03BF5
+	mov	word ptr es:[si+SG_SIZE_HI], ax	; a bug: ES is still the communication area (03B7E), so this stores into it, not into the task's SEG_INFO (SET_SEGMENT_SIZE below writes the right entry, but SYNC_PAIR_DESCRIPTOR at @@31 reads SG_LINK from the communication area too)	;@03BF5
 	mov	word ptr es:[si+SG_SIZE_LO], bx	;@03BF9
 	call	SET_SEGMENT_SIZE	;@03BFD
 @@30:	xor	ax, ax	;@03C00
 @@31:	push	ax	;@03C02
 	mov	ax, si	;@03C03
 	shr	ax, 3	;@03C05
-	call	DESCRIPTOR_CHAIN	;@03C08
+	call	SYNC_PAIR_DESCRIPTOR	;@03C08
 	pop	ax	;@03C0B
 	mov	sp, bp	;@03C0C
 	pop	bp	;@03C0E
@@ -3434,8 +3489,10 @@ CHECK_SIZE_LIMIT:	clc	;@03C14
 @@3:	stc	;@03C2D
 @@4:	ret	;@03C2E
 
-; ALLOC_SEGMENT: a selector and memory for a new segment of AX:BX bytes.
-ALLOC_SEGMENT:	push	si	;@03C2F
+; ALLOC_DOS_SEGMENT: a new LDT entry (ALLOC_SELECTORS; AX 15h and CX:DX 0 when none) given AX:BX
+; bytes of conventional memory (ALLOC_DOS_BLOCK, with the frame's flags); BX the selector, CX the
+; real mode segment. (It was named ALLOC_SEGMENT.)
+ALLOC_DOS_SEGMENT:	push	si	;@03C2F
 	mov	cx, ax	;@03C30
 	mov	dx, bx	;@03C32
 	mov	ax, 1	;@03C34
@@ -3449,15 +3506,18 @@ ALLOC_SEGMENT:	push	si	;@03C2F
 	mov	ax, cx	;@03C48
 	mov	bx, dx	;@03C4A
 	mov	cx, word ptr [bp+FR_FLAGS]	;@03C4C
-	call	ALLOC_MEMORY	;@03C4F
+	call	ALLOC_DOS_BLOCK	;@03C4F
 @@2:	pop	si	;@03C52
 	ret	;@03C53
 
 AM_SIZE	equ	-4	; the size rounded to paragraphs (dword)
 AM_DOS_SEG	equ	-6	; the real mode segment the base allocated, returned in CX
 AM_FLAGS	equ	-8	; CX on entry, passed in the request's PK_REG_FLAGS
-; ALLOC_MEMORY: AX:BX bytes allocated (rounded to paragraphs).
-ALLOC_MEMORY:	push	ds	;@03C54
+; ALLOC_DOS_BLOCK: AX:BX bytes (rounded to paragraphs) of conventional memory from the base
+; (request 4 function 3, DOS 48h; CX passed as the packet's flags) made the LDT entry SI: a data
+; selector (92h) marked DOS memory with its SG_SIZE; AX 0, BX the selector, CX the real mode
+; segment; else AX the DOS error and CX:DX the largest block in bytes. (It was named ALLOC_MEMORY.)
+ALLOC_DOS_BLOCK:	push	ds	;@03C54
 	push	es	;@03C55
 	push	di	;@03C56
 	push	bp	;@03C57
@@ -3517,7 +3577,7 @@ ALLOC_MEMORY:	push	ds	;@03C54
 	push	ax	;@03CEF
 	push	bx	;@03CF0
 	push	92h	;@03CF1
-	push	si	; MS_BIG: a bug: the LDT index again, so an odd index gets the 386 default size bit (MAKE_SELECTOR keeps bit 0); ALLOC_SEGMENT_2 pushes 0 here	;@03CF4
+	push	si	; MS_BIG: a bug: the LDT index again, so an odd index gets the 386 default size bit (MAKE_SELECTOR keeps bit 0); ALLOC_LINEAR_SEGMENT pushes 0 here	;@03CF4
 	call	MAKE_SELECTOR	;@03CF5
 	push	ax	;@03CF8
 	push	cx	;@03CF9
@@ -3546,8 +3606,13 @@ ALLOC_MEMORY:	push	ds	;@03C54
 	pop	ds	;@03D2F
 	ret	;@03D30
 
-; ALLOC_DOS_MEMORY: a block of conventional memory with a selector for it.
-ALLOC_DOS_MEMORY:	push	ds	;@03D31
+; SELECTOR_FOR_LINEAR: a new LDT data selector (92h) for the existing memory at linear CX:DX
+; (below 16 MB: CH 0, else error 19h), AX:BX bytes, marked DOS memory and not its own
+; (FREE_SELECTOR frees no memory with it); AX 0, BX the selector, CX the address in paragraphs.
+; Callers: INT21_E8 AL 3, INT21_88, INT21_65. A bug at 03D4D: with no free LDT entry add sp,8
+; drops four words where two were pushed, so the pops and the ret go wrong. (It was named
+; ALLOC_DOS_MEMORY.)
+SELECTOR_FOR_LINEAR:	push	ds	;@03D31
 	push	es	;@03D32
 	push	si	;@03D33
 	push	di	;@03D34
@@ -3582,7 +3647,7 @@ ALLOC_DOS_MEMORY:	push	ds	;@03D31
 	pop	cx	;@03D6A
 	mov	di, bx	;@03D6B
 	push	92h	;@03D6D
-	push	si	; MS_BIG: the same bug as ALLOC_MEMORY's at 03CF4 (the LDT index as the default size bit)	;@03D70
+	push	si	; MS_BIG: the same bug as ALLOC_DOS_BLOCK's at 03CF4 (the LDT index as the default size bit)	;@03D70
 	call	MAKE_SELECTOR	;@03D71
 	push	cx	;@03D74
 	mov	cx, ax	;@03D75
@@ -3624,7 +3689,7 @@ INT21_E8	equ	$
 	jne	@@5	;@03DC2
 	mov	ax, word ptr [bp+FR_CX]	;@03DC4
 	mov	bx, word ptr [bp+FR_DX]	;@03DC7
-	call	ALLOC_SEGMENT_2	;@03DCA
+	call	ALLOC_LINEAR_SEGMENT	;@03DCA
 	cmp	ax, 0	;@03DCD
 	je	@@4	;@03DD0
 	call	LARGEST_FREE_LESS_8K	;@03DD2
@@ -3639,7 +3704,7 @@ INT21_E8	equ	$
 	jne	@@9	;@03DEA
 	mov	ax, word ptr [bp+FR_CX]	;@03DEC
 	mov	bx, word ptr [bp+FR_DX]	;@03DEF
-	call	ALLOC_SEGMENT	;@03DF2
+	call	ALLOC_DOS_SEGMENT	;@03DF2
 	cmp	ax, 0	;@03DF5
 	je	@@7	;@03DF8
 	mov	word ptr [bp+FR_CX], cx	;@03DFA
@@ -3653,7 +3718,7 @@ INT21_E8	equ	$
 	mov	bx, word ptr [bp+FR_DX]	;@03E10
 	mov	cx, word ptr [bp+FR_SI]	;@03E13
 	mov	dx, word ptr [bp+FR_BX]	;@03E16
-	call	ALLOC_DOS_MEMORY	;@03E19
+	call	SELECTOR_FOR_LINEAR	;@03E19
 	cmp	ax, 0	;@03E1C
 	jne	@@10	;@03E1F
 	mov	word ptr [bp+FR_BX], cx	;@03E21
@@ -3712,7 +3777,7 @@ INT21_E8	equ	$
 	pop	bx	;@03EA6
 	push	ax	;@03EA7
 	call	TASK_DATA	;@03EA8
-	mov	word ptr [bx+TASK_DOS_BLOCKS], ax	;@03EAB
+	mov	word ptr [bx+TASK_RESERVED_SELS], ax	;@03EAB
 	push	cx	;@03EAF
 	mov	cx, ax	;@03EB0
 	call	DESCRIPTOR_ADDRESS	;@03EB2
@@ -3746,7 +3811,7 @@ INT21_E8	equ	$
 @@23:	or	word ptr [bp+FR_FLAGS], 1	;@03EEC
 	mov	ax, 1	;@03EF0
 	jmp	@@22	;@03EF3
-@@24:	jmp	DOS_INT21_1	;@03EF5
+@@24:	jmp	INT21_UNSUPPORTED	;@03EF5
 
 CRM_PARENT	equ	4	; argument (ret 0Eh removes all 7 words): the parent index for both descriptors (MS_PARENT), FFFFh for none
 CRM_INDEX	equ	6	; the LDT index of the data descriptor; the code descriptor takes the next
@@ -3828,7 +3893,7 @@ INT21_E7	equ	$
 @@2:	push	bx	;@03F9E
 	mov	ax, word ptr [bp+FR_CX]	;@03F9F
 	mov	bx, word ptr [bp+FR_DX]	;@03FA2
-	call	ALLOC_PAGES	;@03FA5
+	call	ALLOC_LINEAR_ROUNDED	;@03FA5
 	cmp	ax, 0	;@03FA8
 	je	@@3	;@03FAB
 	pop	bx	;@03FAD
@@ -3858,8 +3923,10 @@ INT21_E7	equ	$
 
 AS2_SIZE_HI	equ	-4	; AX on entry: the size's high word
 AS2_SIZE_LO	equ	-2	; BX on entry: the size's low word
-; ALLOC_SEGMENT_2: a segment allocated and its descriptor set.
-ALLOC_SEGMENT_2:	push	bp	;@03FE4
+; ALLOC_LINEAR_SEGMENT: a new LDT data selector (92h) for AX:BX bytes of the kernel's linear memory
+; (ALLOC_LINEAR_ROUNDED); AX 0 and BX the selector, else ALLOC_SELECTORS' or ALLOC_LINEAR_ROUNDED's
+; error. (It was named ALLOC_SEGMENT_2.)
+ALLOC_LINEAR_SEGMENT:	push	bp	;@03FE4
 	mov	bp, sp	;@03FE5
 	sub	sp, 4	;@03FE7
 	mov	word ptr [bp+AS2_SIZE_LO], bx	;@03FEA
@@ -3872,7 +3939,7 @@ ALLOC_SEGMENT_2:	push	bp	;@03FE4
 @@1:	push	bx	;@03FFE
 	mov	ax, word ptr [bp+AS2_SIZE_HI]	;@03FFF
 	mov	bx, word ptr [bp+AS2_SIZE_LO]	;@04002
-	call	ALLOC_PAGES	;@04005
+	call	ALLOC_LINEAR_ROUNDED	;@04005
 	cmp	ax, 0	;@04008
 	je	@@2	;@0400B
 	pop	bx	;@0400D
@@ -3894,7 +3961,8 @@ ALLOC_SEGMENT_2:	push	bp	;@03FE4
 ; CHECK_DESCRIPTOR: AX 0 when DS is an LDT selector in use (CHECK_LDT_SELECTOR, whose error it
 ; returns otherwise) whose memory is not DOS memory (SG_FLAGS bit 13 of it, or of its pair's first
 ; when SG_LINK bit 14 is set), else 9; no carry. ES:SI is left at the SEG_INFO entry (the pair's
-; first).
+; first). DS is left as the task's LDT alias, with DS:SI the descriptor (CHECK_LDT_SELECTOR);
+; MAKE_SUB_ALIAS relies on this.
 CHECK_DESCRIPTOR:	push	di	;@0402B
 	mov	di, ds	;@0402C
 	call	CHECK_LDT_SELECTOR	;@0402E
@@ -3920,10 +3988,12 @@ CHECK_DESCRIPTOR:	push	di	;@0402B
 @@4:	pop	di	;@04069
 	ret	;@0406A
 
-; MAKE_SUB_ALIAS: INT21_E8 function 1: a new descriptor aliasing part of the segment at SI (the
-; frame's SI:BX the offset in it, CX:DX the size; error 1Ah when that passes the segment's
-; SG_SIZE, compared signed), with the segment's access byte and default size bit and SI's index
-; as its parent; BX the new selector. (It was named SET_DESCRIPTOR, as its pair GET_DESCRIPTOR.)
+; MAKE_SUB_ALIAS: INT21_E8 function 1: a new descriptor aliasing part of the caller's DS segment
+; (checked by CHECK_DESCRIPTOR, errors 9 and 17h; its pair's first for a code half; SI its entry
+; then; the frame's SI:BX the offset in it, CX:DX the size; error 1Ah when that passes the
+; segment's SG_SIZE, compared signed), with the segment's access byte and default size bit and
+; SI's index as its parent; BX the new selector; 15h when no LDT entry is free. (It was named
+; SET_DESCRIPTOR, as its pair GET_DESCRIPTOR.)
 MAKE_SUB_ALIAS:	push	ds	;@0406B
 	push	es	;@0406C
 	push	di	;@0406D
@@ -4070,7 +4140,8 @@ MAKE_SUB_ALIAS_PAIR:	push	ds	;@040F4
 	pop	es	;@04198
 	pop	ds	;@04199
 	ret	;@0419A
-; INT21_EA: INT 21h function EAh (from INT21_EXT_TABLE).
+; INT21_EA: INT 21h function EAh (from INT21_EXT_TABLE). The div at 041EF overflows when the
+; segment would take 10000h or more pieces of the step (a step under 100h on a large segment).
 INT21_EA	equ	$
 EA_PIECE_HI	equ	0	; locals at positive offsets (BP = SP after sub sp, 1Eh): the size of each piece (the caller's CX:DX), high word
 EA_PIECE_LO	equ	2	; its low word
@@ -4388,16 +4459,19 @@ MB_DELTA	equ	-4	; @@36 (moves the base of the descriptor at SI and of its aliase
 	mov	byte ptr [si+D_BASE_HI], ah	;@04491
 	mov	ax, si	;@04494
 	shr	ax, 3	;@04496
-	call	DESCRIPTOR_CHAIN	;@04499
+	call	SYNC_PAIR_DESCRIPTOR	;@04499
 	pop	di	;@0449C
 	pop	si	;@0449D
 	pop	cx	;@0449E
 	mov	sp, bp	;@0449F
 	pop	bp	;@044A1
 	ret	;@044A2
-; SET_ALIAS_BASE: Selector service function 6: moves the alias descriptor at SI to the base
-; AX:BX after checking that it still fits inside its parent segment. Returns AX 9 if SI is not
-; an alias, 1Ah if it would pass the parent's end, else adjusts the base by the difference.
+; SET_ALIAS_BASE: INT 21h function E9h, AL 6: moves the alias descriptor at SI to AX:BX after
+; checking that it still fits inside its parent segment, and its own aliases with it (@@36).
+; Returns AX 9 if SI is not an alias, 1Ah if it would pass the parent's end, else adjusts the base
+; by the difference. Two bugs: the check takes AX:BX as an offset in the parent (044C1), the move
+; as a linear base (044EF); and @@36 shifts SI right by 3 (0443D) for a descriptor with aliases and
+; does not shift it back before patching [si+D_BASE_*], so the wrong descriptor is changed.
 SET_ALIAS_BASE	equ	$	; (an equate: a label would end the routine's @@ scope)
 SAB_BASE	equ	-4	; AX:BX on entry: the base wanted (dword)
 	push	bp	;@044A3
@@ -4446,10 +4520,12 @@ SAB_BASE	equ	-4	; AX:BX on entry: the base wanted (dword)
 @@43:	mov	sp, bp	;@04509
 	pop	bp	;@0450B
 	ret	;@0450C
-; SET_SELECTOR_ATTRIBUTES: Changes an LDT selector (caller BX) according to the subfunction in
-; caller AL. 1 makes it code, 2 makes it data, 3 and 4 clear or set the big bit, and 5 and 6
-; call helpers with the caller's CX and DX. Bad selectors give error 9 or 17h in caller AX with
-; carry set.
+; SET_SELECTOR_ATTRIBUTES: INT 21h function E9h (from INT21_EXT_TABLE): the LDT selector BX changed
+; by the caller's AL: 1 a code segment (access FAh), 2 a data segment (F2h), 3 and 4 the default
+; size bit cleared or set, 5 resized to CX:DX (RESIZE_SEGMENT; on failure CX:DX the largest
+; available), 6 an alias moved to CX:DX (SET_ALIAS_BASE); others error 14h. Errors in AX with
+; carry: 9 (null, index past LDT_ENTRY_COUNT, not in use) or 17h (a GDT selector). A bug: the index
+; test is jle (0453E), so index 1000h passes and the SEG_INFO read at 04558 faults past the table.
 SET_SELECTOR_ATTRIBUTES:	push	ds	;@0450D
 	push	es	;@0450E
 	push	si	;@0450F
@@ -4553,7 +4629,9 @@ SET_SELECTOR_ATTRIBUTES:	push	ds	;@0450D
 	pop	ds	;@04603
 	ret	;@04604
 
-; SET_SEGMENT_SIZE: a segment's size set (rounded to paragraphs).
+; SET_SEGMENT_SIZE: the segment at SI given the size AX:BX: its SEG_INFO entry (ES:SI,
+; TASK_GDT_ALIAS) gets SG_SIZE rounded up to a paragraph, and its descriptor (DS:SI) the limit for
+; the size itself (SET_DESCRIPTOR_LIMIT_BODY: capped at 64K).
 SET_SEGMENT_SIZE:	push	bp	;@04605
 	mov	bp, sp	;@04606
 	push	es	;@04608
@@ -4567,21 +4645,25 @@ SET_SEGMENT_SIZE:	push	bp	;@04605
 	mov	word ptr es:[si+SG_SIZE_LO], bx	;@0461B
 	pop	bx	;@0461F
 	pop	ax	;@04620
-	call	ROUND_SIZE_BODY	;@04621
+	call	SET_DESCRIPTOR_LIMIT_BODY	;@04621
 	pop	es	;@04624
 	mov	sp, bp	;@04625
 	pop	bp	;@04627
 	ret	;@04628
 
-; ROUND_SIZE, ROUND_SIZE_BODY: a size rounded up to the allocation unit (at least 1).
-ROUND_SIZE:	push	bp	;@04629
+; SET_DESCRIPTOR_LIMIT, SET_DESCRIPTOR_LIMIT_BODY: the descriptor at DS:SI given the limit for the
+; size AX:BX (0 taken as 1, a size of 10000h or more capped at 10000h); AX:BX is given back capped.
+; (It was named ROUND_SIZE.)
+SET_DESCRIPTOR_LIMIT:	push	bp	;@04629
 	mov	bp, sp	;@0462A
-	call	ROUND_SIZE_BODY	;@0462C
+	call	SET_DESCRIPTOR_LIMIT_BODY	;@0462C
 	mov	sp, bp	;@0462F
 	pop	bp	;@04631
 	ret	;@04632
-; ROUND_SIZE_BODY: ROUND_SIZE's work: AX:BX (0 taken as 1) rounded up.
-ROUND_SIZE_BODY:	push	bp	;@04633
+; SET_DESCRIPTOR_LIMIT_BODY: SET_DESCRIPTOR_LIMIT's work, without its BP frame (SET_SEGMENT_SIZE
+; calls it). The code after its ret (0466E, no label) is not reached. (It was named
+; ROUND_SIZE_BODY.)
+SET_DESCRIPTOR_LIMIT_BODY:	push	bp	;@04633
 	mov	bp, sp	;@04634
 	push	cx	;@04636
 	cmp	bx, 0	;@04637
@@ -4615,7 +4697,7 @@ ROUND_SIZE_BODY:	push	bp	;@04633
 	push	cx	;@0466F
 	xor	ax, ax	;@04670
 	mov	bx, cx	;@04672
-	call	ALLOC_SEGMENT_2	;@04674
+	call	ALLOC_LINEAR_SEGMENT	;@04674
 	cmp	ax, 0	;@04677
 	jne	@@3	;@0467A
 	mov	ds, bx	;@0467C
@@ -4626,7 +4708,8 @@ ROUND_SIZE_BODY:	push	bp	;@04633
 	ret	;@04686
 
 ; CHECK_LDT_SELECTOR: AX 0 when DI is an LDT selector in use, else 17h (a GDT selector) or 9 (null,
-; past TASK_LDT_TOP, or not in use); no carry. ES:SI is left at its SEG_INFO entry.
+; past TASK_LDT_TOP, or not in use); carry is not a result (it is set on the past-TASK_LDT_TOP
+; path). DS:SI is left at its descriptor (DESCRIPTOR_ADDRESS) and ES:SI at its SEG_INFO entry.
 CHECK_LDT_SELECTOR:	or	di, di	;@04687
 	je	@@2	;@04689
 	mov	ax, di	;@0468B
@@ -4655,8 +4738,8 @@ CHECK_LDT_SELECTOR:	or	di, di	;@04687
 @@2:	mov	ax, 9	;@046BE
 	ret	;@046C1
 
-; IS_RESERVED_SELECTOR: whether DI is one of the 4 reserved selectors (the words at 188h; BX
-; counts bytes to 8).
+; IS_RESERVED_SELECTOR: AX 0 when DI is one of the task's 4 reserved selectors (TASK_RESERVED_SELS,
+; the words at 188h that INT21_E8 function 6 fills), else FFFFh.
 IS_RESERVED_SELECTOR:	push	ds	;@046C2
 	push	es	;@046C3
 	push	si	;@046C4
@@ -4686,15 +4769,22 @@ RETURN_ZERO_AX:	xor	ax, ax	;@046EB
 	ret	;@046ED
 	db	0, 0	;@046EE
 
-; ERROR_BAD_SELECTOR: error 8 in the caller's frame, its carry set.
-ERROR_BAD_SELECTOR:	mov	word ptr [bp+FR_AX], 8	;@046F0
+; RETURN_ERROR_8: error 8 in the caller's frame, its carry set (INT21_4B_EXEC refuses the
+; load-overlay form, AL 3, with it). (It was named ERROR_BAD_SELECTOR.)
+RETURN_ERROR_8:	mov	word ptr [bp+FR_AX], 8	;@046F0
 	or	word ptr [bp+FR_FLAGS], 1	;@046F5
 	ret	;@046F9
 	db	6 dup (0)	;@046FA
 
 SR_NEW_TASK	equ	-1	; byte: AL on entry, nonzero to create the client task (CREATE_TASK)
-; START_REQUEST: a request to the base begun (the communication area's status cleared).
-START_REQUEST:	push	bx	;@04700
+; LOAD_PROGRAM: the program named at 1ADh loaded (not started: RUN_TASK_REQUEST functions 4 and 5
+; run it): the exit reason, load error, COMM_MAP_LOCK and client TSS cleared, the client task made
+; (CREATE_TASK) when AL is nonzero, FIX_SELECTOR_FAULT_ON cleared, the INT 20h gate set, the file
+; opened (OPEN_PROGRAM_FILE) and its kind found (IDENTIFY_PROGRAM), INSTALL_INT68_GATES, the loader
+; for kinds 5 to 8 run (others: error 16h), and on any failure the client task destroyed; AX =
+; COMM_EXIT_REASON (0 when loaded). Callers: RUN_TASK_REQUEST function 3 and INT21_4B_RUN_CHILD,
+; both with AL 1. (It was named START_REQUEST.)
+LOAD_PROGRAM:	push	bx	;@04700
 	push	cx	;@04701
 	push	dx	;@04702
 	push	si	;@04703
@@ -4716,20 +4806,20 @@ START_REQUEST:	push	bx	;@04700
 @@2:	push	es	;@0473B
 	mov	es, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@0473C
 	xor	ax, ax	;@04741
-	mov	word ptr es:[SELECTOR_KINDS_ON], ax	;@04743
+	mov	word ptr es:[FIX_SELECTOR_FAULT_ON], ax	;@04743
 	pop	es	;@04747
 	mov	ax, 60h	;@04748
 	mov	ds, ax	;@0474B
 	mov	word ptr ds:[IDT_INT20_SELECTOR], 0A3h	;@0474D
 	mov	ax, es	;@04753
 	mov	ds, ax	;@04755
-	call	UPPERCASE_NAME	;@04757
+	call	OPEN_PROGRAM_FILE	;@04757
 	cmp	ax, 0	;@0475A
 	je	@@3	;@0475D
 	mov	byte ptr es:[COMM_LOAD_ERROR], al	;@0475F
 	mov	word ptr es:[COMM_EXIT_REASON], 15h	;@04763
 	jmp	@@12	;@0476A
-@@3:	call	LOAD_YO_PROGRAM	;@0476D
+@@3:	call	IDENTIFY_PROGRAM	;@0476D
 	jae	@@4	;@04770
 	jmp	@@11	;@04772
 @@4:	mov	ax, word ptr es:[COMM_PROGRAM_TYPE]	;@04775
@@ -4737,22 +4827,22 @@ START_REQUEST:	push	bx	;@04700
 	je	@@5	;@0477D
 	call	CLEAR_VECTOR_THUNKS	;@0477F
 @@5:	mov	si, offset KD_INT68_GATES	;@04782
-	call	SAVE_REGISTER_BLOCK	;@04785
+	call	INSTALL_INT68_GATES	;@04785
 	cmp	ax, 5	;@04788
 	jne	@@6	;@0478B
-	call	SVC_CALL_THEN_STATUS	;@0478D
+	call	LOAD_PX_TASK	;@0478D
 	jmp	@@10	;@04790
 @@6:	cmp	ax, 6	;@04793
 	jne	@@7	;@04796
-	call	SVC_CALL_THEN_STATUS_2	;@04798
+	call	LOAD_YO_TASK	;@04798
 	jmp	@@10	;@0479B
 @@7:	cmp	ax, 7	;@0479E
 	jne	@@8	;@047A1
-	call	SVC_CALL_THEN_STATUS_3	;@047A3
+	call	LOAD_MEMORY_TASK	;@047A3
 	jmp	@@10	;@047A6
 @@8:	cmp	ax, 8	;@047A9
 	jne	@@9	;@047AC
-	call	SVC_CALL_THEN_STATUS_4	;@047AE
+	call	LOAD_XX_TASK	;@047AE
 	jmp	@@10	;@047B1
 @@9:	mov	ax, 16h	;@047B4
 	jmp	@@11	;@047B7
@@ -4790,8 +4880,14 @@ START_REQUEST:	push	bx	;@04700
 	pop	bx	;@0481C
 	ret	;@0481D
 
-; LOAD_YO_PROGRAM: a ".YO" protected-mode program file loaded.
-LOAD_YO_PROGRAM:	push	bx	;@0481E
+; IDENTIFY_PROGRAM: the kind of the open program file (COMM_PROGRAM_HANDLE, named at 1ADh) put in
+; COMM_PROGRAM_TYPE: 6 for a .YO name, 7 for a .EXE name when COMM_PROGRAM_POS is set, 8 for .EXX;
+; else from the header at COMM_PROGRAM_POS (READ_PROGRAM_HEADER), first following an MZ file's
+; bind record ('AI', read 200h bytes before its header's end) to the bound program: 5 for 'PX', 6
+; for 'YO', 8 for 'XX', else 1 (COMM_PROGRAM_POS cleared). The test for kind 4 (0490B) can never
+; succeed. Carry and AX a DOS error, or 1Fh for a bind record without a program. Nothing is loaded.
+; (It was named LOAD_YO_PROGRAM.)
+IDENTIFY_PROGRAM:	push	bx	;@0481E
 	push	cx	;@0481F
 	push	dx	;@04820
 	push	ds	;@04821
@@ -4859,7 +4955,7 @@ LOAD_YO_PROGRAM:	push	bx	;@0481E
 	jne	@@6	;@048A0
 	mov	word ptr es:[COMM_PROGRAM_TYPE], 8	;@048A2
 	jmp	@@20	;@048A9
-@@6:	call	EXEC_OVERLAY	;@048AC
+@@6:	call	READ_PROGRAM_HEADER	;@048AC
 	cmp	ax, 0	;@048AF
 	je	@@7	;@048B2
 	jmp	@@19	;@048B4
@@ -4881,7 +4977,7 @@ LOAD_YO_PROGRAM:	push	bx	;@0481E
 	jmp	@@19	;@048E3
 @@10:	mov	word ptr es:[COMM_PROGRAM_POS], bx	;@048E6
 	mov	word ptr es:[COMM_PROGRAM_POS+2], ax	;@048EB
-	call	EXEC_OVERLAY	;@048EF
+	call	READ_PROGRAM_HEADER	;@048EF
 	cmp	ax, 0	;@048F2
 	je	@@11	;@048F5
 	jmp	@@19	;@048F7
@@ -4970,10 +5066,12 @@ LOAD_YO_PROGRAM:	push	bx	;@0481E
 @@27:	xor	ax, ax	;@049C9
 	ret	;@049CB
 
-; SVC_CALL_THEN_STATUS, SVC_CALL_THEN_STATUS_2, SVC_CALL_THEN_STATUS_3, SVC_CALL_THEN_STATUS_4:
-; an exec request's loader, then the new program's PSP built (BUILD_TASK_PSP) and its real mode PSP
-; and environment set (SET_TASK_REAL_PSP) unless the load failed (exit reason 16h).
-SVC_CALL_THEN_STATUS:	call	EXEC_PROGRAM	;@049CC
+; LOAD_PX_TASK, LOAD_YO_TASK, LOAD_MEMORY_TASK, LOAD_XX_TASK: LOAD_PROGRAM's loaders for kinds 5
+; ('PX'), 6 (YO), 7 (an image in memory) and 8 ('XX'): the image loaded (LOAD_PX_IMAGE and the
+; others), then the new program's PSP built (BUILD_TASK_PSP) and its real mode PSP and environment
+; set (SET_TASK_REAL_PSP) unless the load failed (exit reason 16h). (They were named
+; SVC_CALL_THEN_STATUS, _2, _3 and _4.)
+LOAD_PX_TASK:	call	LOAD_PX_IMAGE	;@049CC
 	cmp	byte ptr es:[COMM_LOAD_ERROR], 0	;@049CF
 	jne	@@1	;@049D5
 	call	BUILD_TASK_PSP	;@049D7
@@ -4981,9 +5079,9 @@ SVC_CALL_THEN_STATUS:	call	EXEC_PROGRAM	;@049CC
 	jmp	@@2	;@049DD
 @@1:	mov	word ptr es:[COMM_EXIT_REASON], 16h	;@049E0
 @@2:	ret	;@049E7
-; SVC_CALL_THEN_STATUS_2: EXEC_PROGRAM_3, then the PSP built and the real mode PSP set, or the exit reason 16h
+; LOAD_YO_TASK: LOAD_YO_IMAGE, then the PSP built and the real mode PSP set, or the exit reason 16h
 ; on a load error.
-SVC_CALL_THEN_STATUS_2:	call	EXEC_PROGRAM_3	;@049E8
+LOAD_YO_TASK:	call	LOAD_YO_IMAGE	;@049E8
 	cmp	byte ptr es:[COMM_LOAD_ERROR], 0	;@049EB
 	jne	@@1	;@049F1
 	call	BUILD_TASK_PSP	;@049F3
@@ -4991,8 +5089,8 @@ SVC_CALL_THEN_STATUS_2:	call	EXEC_PROGRAM_3	;@049E8
 	jmp	@@2	;@049F9
 @@1:	mov	word ptr es:[COMM_EXIT_REASON], 16h	;@049FC
 @@2:	ret	;@04A03
-; SVC_CALL_THEN_STATUS_3: the same for EXEC_PROGRAM_4.
-SVC_CALL_THEN_STATUS_3:	call	EXEC_PROGRAM_4	;@04A04
+; LOAD_MEMORY_TASK: the same for LOAD_MEMORY_IMAGE.
+LOAD_MEMORY_TASK:	call	LOAD_MEMORY_IMAGE	;@04A04
 	cmp	byte ptr es:[COMM_LOAD_ERROR], 0	;@04A07
 	jne	@@1	;@04A0D
 	call	BUILD_TASK_PSP	;@04A0F
@@ -5000,8 +5098,8 @@ SVC_CALL_THEN_STATUS_3:	call	EXEC_PROGRAM_4	;@04A04
 	jmp	@@2	;@04A15
 @@1:	mov	word ptr es:[COMM_EXIT_REASON], 16h	;@04A18
 @@2:	ret	;@04A1F
-; SVC_CALL_THEN_STATUS_4: the same for EXEC_PROGRAM_2.
-SVC_CALL_THEN_STATUS_4:	call	EXEC_PROGRAM_2	;@04A20
+; LOAD_XX_TASK: the same for LOAD_XX_IMAGE.
+LOAD_XX_TASK:	call	LOAD_XX_IMAGE	;@04A20
 	cmp	byte ptr es:[COMM_LOAD_ERROR], 0	;@04A23
 	jne	@@1	;@04A29
 	call	BUILD_TASK_PSP	;@04A2B
@@ -5036,7 +5134,7 @@ SET_TASK_REAL_PSP:	push	ax	;@04A3C
 	retf	;@04A6A
 ; BUILD_TASK_PSP: no screen: the task's PSP built: PSP_TEMPLATE copied, the memory top
 ; (COMM_REAL_MEM_TOP for TASK_SPECIAL, else COMM_EXT_MEM_TOP), the DTA set to PSP:80h
-; (CHECK_TASK_SEGMENT), the environment selector, the command tail from the communication area
+; (SET_TASK_DTA), the environment selector, the command tail from the communication area
 ; (at most 7Eh bytes, CR-ended), and the two FCBs parsed (DOS 29h) with the results in the task's
 ; T_AX. (It was named UPDATE_SCREEN.)
 BUILD_TASK_PSP:	push	es	;@04A6B
@@ -5071,7 +5169,7 @@ BUILD_TASK_PSP:	push	es	;@04A6B
 	mov	word ptr ds:[PSP_MEM_TOP], ax	;@04AA5
 	xor	si, si	;@04AA8
 	mov	si, 80h	;@04AAA
-	call	CHECK_TASK_SEGMENT	;@04AAD
+	call	SET_TASK_DTA	;@04AAD
 	call	TASK_ENVIRONMENT	;@04AB0
 	push	ds	;@04AB3
 	call	TASK_DATA	;@04AB4
@@ -5088,7 +5186,7 @@ BUILD_TASK_PSP:	push	es	;@04A6B
 	mov	cx, 7Eh	;@04AC9
 @@3:	mov	di, 81h	;@04ACC
 	add	si, 2	;@04ACF
-	mov	byte ptr es:[COMM_COMMAND_TAIL], cl	;@04AD2
+	mov	byte ptr es:[PSP_COMMAND_TAIL], cl	;@04AD2
 	cld	;@04AD7
 	rep movsb	;@04AD8
 	mov	al, 0Dh	;@04ADA
@@ -5206,9 +5304,12 @@ RBL_COUNT	equ	-4	; the long path (@@3): the bytes still to read (dword, CX:DX on
 RBL_LINEAR	equ	-8	; the long path: the linear address of the next piece (dword, AX:BX on entry)
 RBL_PACKET	equ	-0Ah	; the long path: the packet's offset
 RBL_BUFFER	equ	-0Ch	; the long path: the offset of the packet's buffer
-; READ_BLOCK_SMALL, WRITE_BLOCK_SMALL: a transfer of less than 1000h bytes through the
-; communication area (larger ones another way).
-READ_BLOCK_SMALL:	cmp	cx, 0	;@04BD0
+; READ_LINEAR_BLOCK, WRITE_LINEAR_BLOCK: CX:DX bytes copied from the linear address AX:BX to DS:SI
+; (or from DS:SI to it): under 1000h bytes directly through the memory window (descriptor 30h, its
+; base put back after), larger ones through the driver in pieces of 1000h in a packet's buffer
+; (requests 10h, 11h). Used by the INT 21h large reads and writes. (They were named
+; READ_BLOCK_SMALL and WRITE_BLOCK_SMALL.)
+READ_LINEAR_BLOCK:	cmp	cx, 0	;@04BD0
 	jne	@@1	;@04BD3
 	cmp	dx, 1000h	;@04BD5
 	jae	@@1	;@04BD9
@@ -5349,9 +5450,8 @@ WBL_COUNT	equ	-4	; the long path (@@3): the bytes still to write (dword, CX:DX o
 WBL_LINEAR	equ	-8	; the long path: the linear address of the next piece (dword, AX:BX on entry)
 WBL_PACKET	equ	-0Ah	; the long path: the packet's offset
 WBL_BUFFER	equ	-0Ch	; the long path: the offset of the packet's buffer
-; WRITE_BLOCK_SMALL: the writing half of the pair: under 1000h bytes through the packet's buffer,
-; else the long path.
-WRITE_BLOCK_SMALL:	cmp	cx, 0	;@04CF5
+; WRITE_LINEAR_BLOCK: the writing half of the pair (request 11h, a packet per piece).
+WRITE_LINEAR_BLOCK:	cmp	cx, 0	;@04CF5
 	jne	@@1	;@04CF8
 	cmp	dx, 1000h	;@04CFA
 	jae	@@1	;@04CFE
@@ -5492,9 +5592,9 @@ BASE_LINEAR_COPY	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	sp, bp	;@04E32
 	pop	bp	;@04E34
 	ret	;@04E35
-; MOVE_BLOCK_SI_DI: Runs the overlap safe block move MOVE_MEMORY_BY_KIND with the caller's SI and DI used as
-; source and destination offsets in place of DX and BX. The frame's BX and DX words are saved
-; first and restored after.
+; MOVE_BLOCK_SI_DI: INT 21h function ECh (from INT21_EXT_TABLE): MOVE_MEMORY_BY_KIND with the
+; caller's SI as the source offset and DI as the destination's (put in the frame's DX and BX
+; words, which are saved and put back).
 MOVE_BLOCK_SI_DI:	push	word ptr [bp+FR_BX]	;@04E36
 	push	word ptr [bp+FR_BX+2]	;@04E39
 	push	word ptr [bp+FR_DX]	;@04E3C
@@ -5509,9 +5609,10 @@ MOVE_BLOCK_SI_DI:	push	word ptr [bp+FR_BX]	;@04E36
 	pop	word ptr [bp+FR_BX+2]	;@04E57
 	pop	word ptr [bp+FR_BX]	;@04E5A
 	ret	;@04E5D
-; MOVE_MEMORY_BY_KIND: Memory move helper. Tests the source DS and the destination selector at
-; [bp+20h] with SELECTOR_IS_SPECIAL, then calls one of four copy routines depending on which of
-; them are special.
+; MOVE_MEMORY_BY_KIND: INT 21h function 90h: CX bytes copied from DS:DX to FR_ES:BX, by which of
+; the two selectors are SELECTOR_IS_SPECIAL: neither MOVE_PM_TO_PM_OVERLAP, only the destination
+; COPY_CHECK_DS_LIMIT (the source's limit checked), only the source COPY_CHECKED_DEST (the
+; destination's checked), both MOVE_BLOCK_VIA_BASE.
 MOVE_MEMORY_BY_KIND:	push	di	;@04E5E
 	xor	di, di	;@04E5F
 	mov	ax, ds	;@04E61
@@ -5714,8 +5815,11 @@ VECTOR_THUNKS	equ	$
 	db	0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0
 	db	0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0
 
-; SET_BREAK_ON, SET_BREAK_OFF: the base told to watch Ctrl-Break, or not (request 1Fh).
-SET_BREAK_ON:	push	ax	;@05078
+; UNHOOK_DRIVER_VECTORS, HOOK_DRIVER_VECTORS: request 1Fh to the driver (VECTORS_HOOK_OR_RESTORE):
+; function 1 has it put back the real mode vectors it saved (VECTOR_RESTORE_ALL), function 0 hooks
+; them again (VECTOR_HOOK_ALL). INT21_4B_RUN_CHILD unhooks them while a child runs. (They were
+; named SET_BREAK_ON and SET_BREAK_OFF.)
+UNHOOK_DRIVER_VECTORS:	push	ax	;@05078
 	push	di	;@05079
 	push	es	;@0507A
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0507B
@@ -5728,8 +5832,8 @@ SET_BREAK_ON:	push	ax	;@05078
 	pop	di	;@05095
 	pop	ax	;@05096
 	ret	;@05097
-; SET_BREAK_OFF: request 1Fh with function 0: the base stops watching Ctrl-Break.
-SET_BREAK_OFF:	push	ax	;@05098
+; HOOK_DRIVER_VECTORS: request 1Fh with function 0.
+HOOK_DRIVER_VECTORS:	push	ax	;@05098
 	push	di	;@05099
 	push	es	;@0509A
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0509B
@@ -5930,10 +6034,10 @@ INT21_25_SET_VECTOR	equ	$
 	mov	ax, dx	;@0522D
 	mov	bx, dx	;@0522F
 	add	bx, 8	;@05231
-	call	CHECK_TWO_SELECTORS	;@05234
+	call	SAME_BASE_AND_SIZE	;@05234
 	je	@@10	;@05237
 	sub	bx, 10h	;@05239
-	call	CHECK_TWO_SELECTORS	;@0523C
+	call	SAME_BASE_AND_SIZE	;@0523C
 	je	@@10	;@0523F
 	mov	word ptr [bp+FR_AX], 9	;@05241
 	or	word ptr [bp+FR_FLAGS], 1	;@05246
@@ -6148,9 +6252,9 @@ INT21_85_86	equ	$
 	ret	;@0542F
 	ret	; (two more returns, not reached)	;@05430
 	ret	;@05431
-; TRACE_BIOS_TABLE_VECTOR: Called by the get vector handler with the vector number in BL. For
-; vectors 1Dh to 1Fh (BIOS table pointers, not code) it sends trace 15h with the vector. Always
-; returns with carry clear.
+; TRACE_BIOS_TABLE_VECTOR: Called by both INT21_25_SET_VECTOR (call @@43 at 05209) and
+; DOS_GET_PM_VECTOR with the vector number in BL. For vectors 1Dh to 1Fh (BIOS table pointers, not
+; code) it sends trace 15h with the vector. Always returns with carry clear.
 TRACE_BIOS_TABLE_VECTOR	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@43:	cmp	bl, 1Dh	;@05432
 	jb	@@44	;@05435
@@ -6330,7 +6434,8 @@ DESCRIPTOR_ADDRESS:	push	ax	;@05590
 	pop	ax	;@055B3
 	ret	;@055B4
 
-; DESCRIPTOR_LIMIT: the size of the segment of the descriptor at SI (its granularity applied).
+; DESCRIPTOR_LIMIT: AX:BX = the size of the segment of the descriptor at DS:SI (its limit plus 1,
+; times 4K when the granularity bit is set).
 DESCRIPTOR_LIMIT:	push	cx	;@055B5
 	push	dx	;@055B6
 	mov	bx, word ptr [si+D_LIMIT]	;@055B7
@@ -6443,8 +6548,11 @@ SET_DESCRIPTOR_BASE:	push	ds	;@0566F
 	pop	ds	;@05680
 	ret	;@05681
 
-; ALLOC_TASK_SELECTOR: a selector taken from the current task's free list (+172h; system
-; selectors below 40h kept).
+; ALLOC_TASK_SELECTOR: CX = a selector for the real mode segment AX (base AX times 16), the next
+; not-present one of the task's ring of 20h (TASK_SEGPOOL_NEXT, from _LAST back to _FIRST;
+; ALLOC_SELECTOR_POOL), marked present; A7h for a segment below 40h. FREE_TASK_SELECTOR marks it
+; free again. A bug: when all 20h are present the search (056AD) loops for ever. The code after
+; its ret (056DB, 0572F, 0574A) has no label and is not reached.
 ALLOC_TASK_SELECTOR:	cmp	ax, 40h	;@05682
 	jb	@@3	;@05685
 	push	ds	;@05687
@@ -6584,7 +6692,10 @@ SELECTOR_IS_32:	push	ds	;@05734
 	pop	ax	;@05790
 	ret	;@05791
 
-; FREE_TASK_SELECTOR: the selector CX given back to the task (the DOS segment A7h aside).
+; FREE_TASK_SELECTOR: the selector CX given back (0 ignored; A7h kept when TASK_SPECIAL is set):
+; one of the task's ring (ALLOC_TASK_SELECTOR) only marked not present; another GDT selector
+; CLEAR_ACCESS; another LDT one its descriptor and SEG_INFO entry cleared. DS or ES holding it is
+; set to 0.
 FREE_TASK_SELECTOR:	cmp	cx, 0	;@05792
 	jne	@@1	;@05795
 	ret	;@05797
@@ -6673,7 +6784,7 @@ IS_INSTRUCTION_PREFIX	equ	$	; (an equate: a label would end the routine's @@ sco
 	je	@@12	;@05844
 	cmp	al, 26h	;@05846
 	je	@@12	;@05848
-	cmp	al, 34h	; 34h and 35h are xor opcodes, not prefixes (FS and GS are 64h and 65h; the same list as SELECTOR_KINDS's at 0A19A)	;@0584A
+	cmp	al, 34h	; 34h and 35h are xor opcodes, not prefixes (FS and GS are 64h and 65h; the same list as FIX_SELECTOR_FAULT's at 0A19A)	;@0584A
 	je	@@12	;@0584C
 	cmp	al, 35h	;@0584E
 	je	@@12	;@05850
@@ -6741,7 +6852,7 @@ INT21_88	equ	$
 @@19:	mov	cx, word ptr [bp+FR_DX]	;@058DE
 	xor	ch, ch	;@058E1
 	mov	dx, word ptr [bp+FR_BX]	;@058E3
-	call	ALLOC_DOS_MEMORY	;@058E6
+	call	SELECTOR_FOR_LINEAR	;@058E6
 	cmp	ax, 0	;@058E9
 	jne	@@20	;@058EC
 	mov	word ptr [bp+FR_AX], bx	;@058EE
@@ -6784,8 +6895,8 @@ IS_VALID_SELECTOR:	push	bx	;@0592F
 @@1:	pop	bx	;@05943
 	ret	;@05944
 
-; CHECK_TWO_SELECTORS: both selectors AX and BX checked.
-CHECK_TWO_SELECTORS:	push	ax	;@05945
+; SAME_BASE_AND_SIZE: both selectors AX and BX checked.
+SAME_BASE_AND_SIZE:	push	ax	;@05945
 	push	bx	;@05946
 	push	cx	;@05947
 	push	dx	;@05948
@@ -6859,8 +6970,8 @@ CHECK_TWO_SELECTORS:	push	ax	;@05945
 	ret	;@059CA
 	db	5 dup (0)	;@059CB
 
-; GDT_INIT: the GDT set up from the driver's tables.
-GDT_INIT:	push	ax	;@059D0
+; ADD_EXT_MEMORY_REGION: the GDT set up from the driver's tables.
+ADD_EXT_MEMORY_REGION:	push	ax	;@059D0
 	push	bx	;@059D1
 	push	cx	;@059D2
 	push	dx	;@059D3
@@ -7010,8 +7121,11 @@ LARGEST_FREE_LESS_8K:	push	ax	;@05AC1
 	pop	ax	;@05ADF
 	ret	;@05AE0
 
-; ALLOC_PAGES: AX:BX bytes of pages (rounded up), error 8 when there is not enough memory.
-ALLOC_PAGES:	push	es	;@05AE1
+; ALLOC_LINEAR_ROUNDED: linear memory of AX:BX bytes allocated (ALLOCATE_LINEAR), the size rounded
+; up to a paragraph, or to a 4K page when it is 1 MB or more: AX 0 and the address in CX:DX, or
+; AX 8 when the rounding overflows or there is not enough memory. A size of 0 returns AX 0 with
+; CX:DX unchanged. (It was named ALLOC_PAGES.)
+ALLOC_LINEAR_ROUNDED:	push	es	;@05AE1
 	mov	es, word ptr cs:SEL_COMM_AREA	;@05AE2
 	cmp	ax, 0	;@05AE7
 	jne	@@1	;@05AEA
@@ -7050,7 +7164,7 @@ ALLOC_PAGES:	push	es	;@05AE1
 @@6:	pop	es	;@05B38
 	ret	;@05B39
 APG_PAGES	equ	-2	; the routine at 05B3A (no label, not called in this file): BX on entry: the number of 4K pages wanted (inferred from the shift by 0Ch)
-APG_DOS_BLOCK	equ	-6	; the DOS block pointer on entry (dword), put back when ALLOC_PAGES fails
+APG_DOS_BLOCK	equ	-6	; the DOS block pointer on entry (dword), put back when ALLOC_LINEAR_ROUNDED fails
 	push	bp	;@05B3A
 	mov	bp, sp	;@05B3B
 	sub	sp, 6	;@05B3D
@@ -7065,7 +7179,7 @@ APG_DOS_BLOCK	equ	-6	; the DOS block pointer on entry (dword), put back when ALL
 	mov	bx, word ptr [bp+APG_PAGES]	;@05B59
 	mov	al, 0Ch	;@05B5C
 	call	SHL_32	;@05B5E
-	call	ALLOC_PAGES	;@05B61
+	call	ALLOC_LINEAR_ROUNDED	;@05B61
 	cmp	ax, 0	;@05B64
 	je	@@7	;@05B67
 	mov	bx, word ptr [bp+APG_DOS_BLOCK]	;@05B69
@@ -7148,9 +7262,11 @@ CLEAR_LINEAR:	push	ax	;@05BAD
 	pop	ax	;@05C03
 	ret	;@05C04
 
-; ALLOC_MAPPED: AX:BX bytes allocated (ALLOC_PAGES) and cleared (CLEAR_LINEAR), the linear
-; address returned in CX:DX; 64K or more (AX nonzero) prints MSG_ZERO_64K and aborts. ALLOC_TSS
-; and ALLOC_TASK_LDT allocate with it.
+; ALLOC_MAPPED: AX:BX bytes allocated (ALLOC_LINEAR_ROUNDED) and the BX bytes asked for cleared
+; (CLEAR_LINEAR): AX 0 and the linear address in CX:DX, or the allocation's error in AX. 64K or
+; more (AX nonzero) prints MSG_ZERO_64K and aborts (trace 53h, ABORT_TO_KERNEL), or with tracing
+; on breaks (int 3) and goes on. ALLOC_TSS, ALLOC_TASK_LDT, INT21_E8 and INT21_4B_RUN_CHILD
+; allocate with it.
 ALLOC_MAPPED:	cmp	ax, 0	;@05C05
 	je	@@2	;@05C08
 	push	cx	;@05C0A
@@ -7172,7 +7288,7 @@ ALLOC_MAPPED:	cmp	ax, 0	;@05C05
 	jmp	ABORT_TO_KERNEL	;@05C2B
 @@1:	int	3	;@05C2E
 @@2:	push	bx	;@05C2F
-	call	ALLOC_PAGES	;@05C30
+	call	ALLOC_LINEAR_ROUNDED	;@05C30
 	pop	bx	;@05C33
 	cmp	ax, 0	;@05C34
 	jne	@@3	;@05C37
@@ -7200,7 +7316,7 @@ SET_DOS_BLOCK:	push	es	;@05C5A
 	pop	es	;@05C69
 	ret	;@05C6A
 
-; FREE_IF_ANY: FREE_LINEAR when CX:DX is not zero.
+; FREE_IF_ANY: FREE_LINEAR of the block at AX:BX when its size, CX:DX, is not zero.
 FREE_IF_ANY:	cmp	cx, 0	;@05C6B
 	jne	@@1	;@05C6E
 	cmp	dx, 0	;@05C70
@@ -7358,10 +7474,11 @@ INT42_VIDEO_HANDLER:	push	dx	;@05D87
 	mov	es, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@05D8F
 	mov	byte ptr es:[VIDEO_INT_NUMBER], 42h	;@05D94
 	jmp	VIDEO_DISPATCH_COMMON	;@05D9A
-; INT10_VIDEO_HANDLER: Protected mode INT 10h handler. Records 10h as the current interrupt and
-; dispatches on AH through the table at 3511h, ignoring AH 30h, 70h, F0h and FEh and up. On
-; return, if the caller ran at ring above 0 with a certain IOPL, it traces S and O and breaks to
-; the debugger.
+; INT10_VIDEO_HANDLER: Protected mode INT 10h handler. Records 10h as the current interrupt
+; (VIDEO_INT_NUMBER) and dispatches on AH through VIDEO_FUNCTION_TABLE, ignoring AH 30h, 70h, F0h
+; and FEh and up and failing AH 1Bh and up (VIDEO_CALL_UNSUPPORTED). On return (VIDEO_INT_EXIT),
+; when the caller's IOPL is not 3 and its CS is not ring 0, it traces S and O and breaks to the
+; debugger.
 INT10_VIDEO_HANDLER:	push	dx	;@05D9D
 	push	cx	;@05D9E
 	push	bx	;@05D9F
@@ -7394,7 +7511,8 @@ VIDEO_DISPATCH_COMMON:	mov	es, word ptr cs:SEL_COMM_AREA	;@05DB0
 	call	VIDEO_CALL_UNSUPPORTED	;@05DE0
 @@5:	call	word ptr cs:[bx+VIDEO_FUNCTION_TABLE]	;@05DE3
 ; VIDEO_INT_EXIT: the common exit of the video handlers (INT 10h, 42h and VIDEO_CALL_UNSUPPORTED):
-; the registers popped, the trace and break when the caller is not at IOPL 3, then iret.
+; the registers popped; when the caller's IOPL is not 3 and its CS is not ring 0, trace S (CS) and
+; O (IP) and int 3; then iret.
 VIDEO_INT_EXIT:	pop	bp	;@05DE8
 	pop	es	;@05DE9
 	pop	ax	;@05DEA
@@ -7432,12 +7550,16 @@ VIDEO_INT_EXIT:	pop	bp	;@05DE8
 	pop	bp	;@05E22
 	iret	;@05E23
 ; INT10_BAD_FUNCTION: Jump table entry for unsupported INT 10h functions 14h to 19h. Drops the
-; dispatch return address, then falls into the code that traces the call and sets carry in the
-; caller's flags.
+; dispatch return address, then falls into VIDEO_CALL_UNSUPPORTED, which drops a return address
+; of its own: a bug, as it then pops the frame's BP and VIDEO_INT_EXIT pops every register one
+; place off (ES gets the caller's AX).
 INT10_BAD_FUNCTION:	pop	ax	;@05E24
-; VIDEO_CALL_UNSUPPORTED: Fails a video interrupt call that the kernel cannot pass on. Unless
-; tracing is quiet it sends trace 29h with AX and the caller's CS:IP and sets the trap flag. It
-; sets carry in the caller's flags and leaves through the common video exit.
+; VIDEO_CALL_UNSUPPORTED: Fails a video interrupt call that the kernel cannot pass on. With
+; KD_DOS_ERROR_RETURN clear it sends trace 29h (10h, AX and the caller's CS:IP) and sets the trap
+; flag in the caller's flags, so the single step trap stops the program after the iret. It always
+; sets carry in the caller's flags, drops one return address (the dispatcher's, or its caller's
+; when jumped to) and leaves through VIDEO_INT_EXIT. DS is left as SEL_KERNEL_DATA (a bug: the
+; frame has no DS to give back).
 VIDEO_CALL_UNSUPPORTED:	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@05E25
 	cmp	byte ptr ds:[KD_DOS_ERROR_RETURN], 0	;@05E2A
 	jne	@@1	;@05E2F
@@ -7497,7 +7619,7 @@ VIDEO_FONT_INFO_UNSUPPORTED:	push	0	;@05EB4
 	jmp	near ptr VIDEO_CALL_UNSUPPORTED	;@05EBF
 ; VIDEO_INT_NO_RESULT: Video BIOS function handler for calls that return nothing. Sends a kind 1
 ; request 0Eh carrying the interrupt number and the caller's AX, BX, CX, DX and flags to the
-; base. Does not wait for any registers to come back.
+; base and waits for it (SEND_AND_WAIT), but copies no registers back.
 VIDEO_INT_NO_RESULT:	push	di	;@05EC2
 	mov	al, 1	;@05EC3
 	call	GET_PACKET	;@05EC5
@@ -7556,9 +7678,11 @@ INT10_WRITE_STRING:	push	ds	;@05EFE
 	pop	ds	;@05F56
 	ret	;@05F57
 ; VIDEO_FN10_PALETTE: Handles video function AH=10h, selected by the subfunction in the caller's
-; AL. Single register calls are passed to the base in a packet. Calls that set or read the 17
-; palette bytes or a block of CX times 3 DAC bytes copy the table through a buffer. Unknown
-; subfunctions go to the unsupported path at VIDEO_CALL_UNSUPPORTED.
+; AL. 00h, 01h, 03h, 10h, 13h and 1Bh go to the base with no result (VIDEO_INT_NO_RESULT); 07h,
+; 08h, 15h and 1Ah are reflected with their results (REFLECT_VIDEO_INT); 02h and 12h (set all 17
+; palette registers, set a block of CX times 3 DAC bytes) copy the table from ES:DX through a
+; buffer (INT10_PASS_BUFFER); the reads 09h and 17h end the program (INT10_READ_PALETTE_ABORT).
+; Other subfunctions go to VIDEO_CALL_UNSUPPORTED.
 VIDEO_FN10_PALETTE:	mov	al, byte ptr [bp+VF_AX]	;@05F58
 	cmp	al, 0	;@05F5B
 	jb	@@1	;@05F5D
@@ -7762,10 +7886,12 @@ VIDEO_FUNC_12_HANDLER:	mov	bx, word ptr [bp+VF_BX]	;@06116
 @@1:	call	REFLECT_VIDEO_INT	;@06124
 	ret	;@06127
 	db	0, 0, 0, 0, 0, 0, 0, 0	;@06128
-; INT07_FPU_SWITCH_HANDLER: Interrupt 07h (coprocessor not available) handler. With the EM bit
-; set it hands off to the task's emulator; otherwise it saves the previous FPU owner's state
-; with FNSAVE and restores or first initializes the current task's state, then records the
-; current task as owner.
+; INT07_FPU_SWITCH_HANDLER: Interrupt 07h (coprocessor not available) handler, after CLTS. With
+; the EM bit set it reflects to the task's own INT 7 handler (TASK_INT7_SEL:OFF, its emulator).
+; Otherwise, when there is a coprocessor (COMM_FPU_SWITCHING) and another task owns it, it saves
+; the owner's state with FNSAVE (which also reinitializes it), restores the current task's state
+; with FRSTOR if it has one (TASK_FLAGS bit 0) or else just sets that bit, and records the
+; current task as owner (COMM_FPU_OWNER).
 INT07_FPU_SWITCH_HANDLER:	push	bp	;@06130
 	mov	bp, sp	;@06131
 	push	ax	;@06133
@@ -7819,7 +7945,9 @@ INT07_FPU_SWITCH_HANDLER:	push	bp	;@06130
 	pop	bp	;@061AE
 	iret	;@061AF
 
-; DETECT_FPU: the coprocessor detected (FNINIT, FNSTSW) and the machine status word set.
+; DETECT_FPU: the coprocessor detected at start: the MSW's EM bit cleared, FNINIT, and FNSTSW and
+; FNSTCW checked; COMM_FPU_SWITCHING (189h) = 0 for none, 11Fh (287) when +infinity and
+; -infinity compare equal (an 8087 or 80287), 183h (387) when they do not.
 DETECT_FPU:	push	es	;@061B0
 	push	ds	;@061B1
 	mov	es, word ptr cs:SEL_COMM_AREA	;@061B2
@@ -7859,9 +7987,9 @@ DETECT_FPU:	push	es	;@061B0
 	pop	es	;@06205
 	ret	;@06206
 	db	9 dup (0)	;@06207
-; EXCEPTION_02_HANDLER: IDT handler for interrupt 02h. At the task's outermost stack level it
-; sets the task stack with BX 8. Otherwise it saves the task state, stores fault code 102h and
-; ends the task.
+; EXCEPTION_02_HANDLER: IDT handler for interrupt 02h. At the task's base stack it reflects
+; interrupt 02h (NMI) to real mode (REFLECT_IRQ_IRET, BX 8). Otherwise it saves the task state,
+; stores exit reason 102h and ends the program.
 EXCEPTION_02_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cld	;@06210
 	push	ds	;@06211
@@ -7883,7 +8011,10 @@ STS_CS	equ	6	; the interrupted CS
 STS_FLAGS	equ	8	; the interrupted flags
 STS_SP	equ	0Ah	; the interrupted SP (only when the CS was not ring 0)
 STS_SS	equ	0Ch	; the interrupted SS (likewise)
-; SAVE_TASK_STATE: the current task's registers saved in its data segment.
+; SAVE_TASK_STATE: the current task's registers saved in its data segment (T_AX to T_SS, from the
+; interrupt frame after the one word its caller pushed: STS_*); its TSS put in COMM_CLIENT_TSS, its
+; coprocessor state saved (and COMM_FPU_OWNER cleared) if it owns the coprocessor, and the pushed
+; word put in COMM_TRAP_CODE. It returns with ES the communication area and DS the task's data.
 SAVE_TASK_STATE:	push	ds	;@06231
 	push	es	;@06232
 	push	bx	;@06233
@@ -7936,7 +8067,7 @@ SAVE_TASK_STATE:	push	ds	;@06231
 @@5:	ret	;@062C2
 @@6:	ret	; (a third, not reached)	;@062C3
 ; INT00_DIVIDE_ERROR: IDT handler for interrupt 00h, the divide error. Saves the task state,
-; records 100h as the interrupt to reflect and goes to the common reflection path.
+; records exit reason 100h and ends the program (STOP_PROGRAM).
 INT00_DIVIDE_ERROR:	push	ax	;@062C4
 	call	SAVE_TASK_STATE	;@062C5
 	mov	word ptr es:[COMM_EXIT_REASON], 100h	;@062C8
@@ -7970,7 +8101,9 @@ B5_IP	equ	0Ch	; INT05_BOUND_OR_PRTSC, BP after its six pushes: the interrupted I
 B5_CS	equ	0Eh	; the interrupted CS
 ; INT05_BOUND_OR_PRTSC: INT 05h handler. Skips prefix bytes at the return address; if the
 ; instruction is BOUND (62h) it is treated as the bound range fault (code 105h), otherwise INT
-; 05h (print screen) is reflected to real mode through request 0Dh.
+; 05h (print screen) is reflected to real mode through request 0Dh. A bug on the BOUND path: AX is
+; pushed twice (0634E) before SAVE_TASK_STATE, which takes one word, so the saved IP, CS and flags
+; are each one word off.
 INT05_BOUND_OR_PRTSC:	push	ax	;@0630A
 	push	bx	;@0630B
 	push	si	;@0630C
@@ -8076,7 +8209,7 @@ INT09_KEYBOARD_HANDLER:	push	ds	;@06398
 	pop	ds	;@063D9
 	pop	bx	;@063DA
 	iret	;@063DB
-@@4:	push	ax	; not reached but from 63D6h: the fault path for interrupt 09h (code 109h)	;@063DC
+@@4:	push	ax	; the fault path for interrupt 09h (code 109h), from 063A1 when SP is not the task's base	;@063DC
 	call	SAVE_TASK_STATE	;@063DD
 	mov	word ptr es:[COMM_EXIT_REASON], 109h	;@063E0
 	jmp	near ptr STOP_PROGRAM	;@063E7
@@ -8109,10 +8242,10 @@ EXCEPTION_0B_HANDLER:	push	ds	;@06409
 @@1:	call	SAVE_TASK_STATE	;@0641B
 	mov	word ptr es:[COMM_EXIT_REASON], 10Bh	;@0641E
 	jmp	near ptr STOP_PROGRAM	;@06425
-; INT0C_STACK_FAULT_HANDLER: IDT handler for interrupt 0Ch. If SP shows no error code was pushed
-; it is hardware IRQ 4 and is reflected with BX 30h; otherwise it is a stack fault, saved as
-; exception code 10Ch.
-INT0C_STACK_FAULT_HANDLER:	push	ds	;@06428
+; INT0C_IRQ4_OR_FAULT: IDT handler for interrupt 0Ch. If SP shows no error code was pushed it is
+; hardware IRQ 4 and is reflected with BX 30h; otherwise it is a stack fault, saved as exception
+; code 10Ch. (It was named INT0C_STACK_FAULT_HANDLER.)
+INT0C_IRQ4_OR_FAULT:	push	ds	;@06428
 	call	TASK_DATA	;@06429
 	cmp	sp, word ptr ds:[TASK_BASE_SP]	;@0642C
 	pop	ds	;@06430
@@ -8160,9 +8293,10 @@ INT41_EXCEPTION_TRAP:	push	0	;@06483
 ; function 4Ch with return code 0.
 INT23_CTRL_BREAK_EXIT:	mov	ax, 4C00h	;@064A0
 	int	21h	;@064A3
-; INT21_DISPATCH: Dispatches a protected mode INT 21h call by AH. Functions 00h to 94h go
-; through the table at 14E1h, E0h to F6h through the table at 1609h, and anything else is passed
-; to real mode DOS.
+; INT21_DISPATCH: Dispatches a protected mode INT 21h call by AH (COMM_CURRENT_INT 21h,
+; CRITICAL_ERROR_FLAG cleared). Functions 00h to 94h go through INT21_TABLE (14E1h), E0h to F6h
+; through INT21_EXT_TABLE (1609h); anything else is unsupported (INT21_UNSUPPORTED: carry, or a trace
+; and the program stopped).
 INT21_DISPATCH:	mov	es, word ptr cs:SEL_COMM_AREA	;@064A5
 	mov	ax, word ptr [bp+FR_AX]	;@064AA
 	mov	byte ptr es:[COMM_CURRENT_INT], 21h	;@064AD
@@ -8190,7 +8324,7 @@ INT21_DISPATCH:	mov	es, word ptr cs:SEL_COMM_AREA	;@064A5
 	call	bx	;@064EE
 	jmp	@@3	;@064F0
 @@2:	pop	ds	;@064F3
-	call	DOS_INT21_1	;@064F4
+	call	INT21_UNSUPPORTED	;@064F4
 ; INT21_EF: INT 21h function EFh (from INT21_EXT_TABLE): does nothing (the dispatcher's ret);
 ; UNUSED_GET_LOAD_ERROR after it may be what it once did (inferred).
 INT21_EF	equ	$
@@ -8206,9 +8340,13 @@ UNUSED_GET_LOAD_ERROR:	mov	al, byte ptr es:[COMM_LOAD_ERROR]	;@064F8
 	jmp	@@6	;@06509
 @@5:	or	word ptr [bp+FR_FLAGS], 1	;@0650C
 @@6:	ret	;@06510
-; INT21_PM_HANDLER: Protected mode INT 21h entry. On a one shot flag at [61h] it may run a
-; pending exit or switch first. It then builds the register frame, optionally traces the
-; function and caller, dispatches through INT21_DISPATCH, and restores the frame before iret.
+; INT21_PM_HANDLER: Protected mode INT 21h entry. If Ctrl-C was pressed during a driver DOS call
+; (COMM_DOS_CALL_PENDING, taken and cleared) it first ends the program (AX 4C00h, a far jump into
+; the driver) when INT 23h is still the kernel's own, or else calls the task's INT 23h handler
+; (CALL_TASK_HANDLER) and goes on. It builds the register frame, prints the call (AX, CS:IP, BX to
+; DX, DS, ES) when KD_OPTION_FLAGS bit 0 is set and the caller is not ring 0, dispatches through
+; INT21_DISPATCH, and gives the flags back, or, when CRITICAL_ERROR_FLAG is set, moves IP back 2
+; so the INT 21h is run again. The exit traces S and O and breaks like VIDEO_INT_EXIT.
 INT21_PM_HANDLER:	push	ax	;@06511
 	push	es	;@06512
 	xor	ax, ax	;@06513
@@ -8260,7 +8398,7 @@ INT21_PM_HANDLER:	push	ax	;@06511
 	mov	dx, word ptr ds:[IDT_INT23_OFFSET]	;@06577
 	mov	cx, 23h	;@0657B
 	str	ax	;@0657E
-	call	SWITCH_TO_TASK	;@06581
+	call	CALL_TASK_HANDLER	;@06581
 	call	TASK_ENTRY_RETURN	;@06584
 	call	TASK_DATA	;@06587
 	pop	word ptr ds:[TASK_CALL_FRAME]	;@0658A
@@ -8438,14 +8576,16 @@ INT21_PM_HANDLER:	push	ax	;@06511
 DOS_INT21:	cli	;@066DC
 	int	21h	;@066DD
 	ret	;@066DF
-; INT21_26_CREATE_PSP: INT 21h function 26h (from INT21_TABLE).
+; INT21_26_CREATE_PSP: INT 21h function 26h (from INT21_TABLE). A bug: for FR_KIND other than 3
+; (always, since every frame builder pushes 1) it jumps to INT21_UNSUPPORTED with DS, ES and BX
+; still pushed, so when that returns (carry mode) its ret goes through the pushed BX.
 INT21_26_CREATE_PSP	equ	$
 	push	ds	;@066E0
 	push	es	;@066E1
 	push	bx	;@066E2
 	cmp	word ptr [bp+FR_KIND], 3	;@066E3
 	je	@@1	;@066E7
-	jmp	DOS_INT21_1	;@066E9
+	jmp	INT21_UNSUPPORTED	;@066E9
 @@1:	call	TASK_PSP	;@066EC
 	mov	ds, ax	;@066EF
 	mov	ax, word ptr [bp+FR_DX]	;@066F1
@@ -8462,12 +8602,13 @@ INT21_26_CREATE_PSP	equ	$
 	pop	es	;@0670F
 	pop	ds	;@06710
 	ret	;@06711
-; INT21_50_SET_PSP: INT 21h function 50h (from INT21_TABLE).
+; INT21_50_SET_PSP: INT 21h function 50h (from INT21_TABLE). The same bug as INT21_26_CREATE_PSP:
+; DS is still pushed when it jumps to INT21_UNSUPPORTED.
 INT21_50_SET_PSP	equ	$
 	push	ds	;@06712
 	cmp	word ptr [bp+FR_KIND], 3	;@06713
 	je	@@2	;@06717
-	jmp	DOS_INT21_1	;@06719
+	jmp	INT21_UNSUPPORTED	;@06719
 @@2:	mov	bx, word ptr [bp+FR_BX]	;@0671C
 	call	@@3	;@0671F
 	and	word ptr [bp+FR_FLAGS], -2	;@06722
@@ -8488,7 +8629,7 @@ INT21_51_62_GET_PSP	equ	$
 ; INT21_1A_SET_DTA: INT 21h function 1Ah (from INT21_TABLE).
 INT21_1A_SET_DTA	equ	$
 	mov	si, word ptr [bp+FR_DX]	;@06744
-	call	CHECK_TASK_SEGMENT	;@06747
+	call	SET_TASK_DTA	;@06747
 	ret	;@0674A
 ; INT21_2F_GET_DTA: INT 21h function 2Fh (from INT21_TABLE).
 INT21_2F_GET_DTA	equ	$
@@ -8528,12 +8669,18 @@ INT21_30_GET_VERSION	equ	$
 ; INT21_3D_OPEN: INT 21h function 3Dh (from INT21_TABLE).
 INT21_3D_OPEN:	jmp	near ptr INT21_PATH_CALL	;@06792
 	db	45h, 4Dh, 4Dh, 58h, 58h, 58h, 58h, 30h	;@06795
-; INT21_58_63_PASS_AX: INT 21h functions 58h, 63h (from INT21_TABLE).
-INT21_58_63_PASS_AX:	and	word ptr [bp+FR_FLAGS], -2	;@0679D
+; INT21_58_63_IGNORE: INT 21h functions 58h and 63h (from INT21_TABLE): not passed to DOS; they
+; return at once with carry clear and the caller's registers unchanged. (It was named
+; INT21_58_63_PASS_AX.)
+INT21_58_63_IGNORE:	and	word ptr [bp+FR_FLAGS], -2	;@0679D
 	ret	;@067A1
-; DOS_INT21_1: an INT 21h function the kernel does not support: with KD_DOS_ERROR_RETURN set it
-; fails with carry, else it traces the function and stops the program.
-DOS_INT21_1:	push	ds	;@067A2
+; INT21_UNSUPPORTED: an INT 21h function the kernel does not support (41 INT21_TABLE and
+; INT21_EXT_TABLE entries, INT21_DISPATCH for numbers outside both tables, INT21_E8 function 4,
+; INT21_26_CREATE_PSP and INT21_50_SET_PSP). With KD_DOS_ERROR_RETURN set (the default) it fails
+; with carry. Otherwise it traces 28h with the function number, and then either stops the program
+; (trace 53h, ABORT_TO_KERNEL) or, when tracing is on, takes a breakpoint and fails with carry. (It
+; was named DOS_INT21_1.)
+INT21_UNSUPPORTED:	push	ds	;@067A2
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@067A3
 	cmp	byte ptr ds:[KD_DOS_ERROR_RETURN], 0	;@067A8
 	jne	@@2	;@067AD
@@ -8564,7 +8711,7 @@ INT21_48_ALLOC_MEMORY	equ	$
 	je	@@4	;@067E3
 	mov	al, 4	;@067E5
 	call	SHL_32	;@067E7
-	call	ALLOC_SEGMENT_2	;@067EA
+	call	ALLOC_LINEAR_SEGMENT	;@067EA
 	cmp	ax, 0	;@067ED
 	jne	@@3	;@067F0
 	mov	ax, bx	;@067F2
@@ -8585,7 +8732,7 @@ INT21_48_ALLOC_MEMORY	equ	$
 	mov	bx, word ptr [bp+FR_BX]	;@06812
 	mov	al, 4	;@06815
 	call	SHL_32	;@06817
-	call	ALLOC_SEGMENT	;@0681A
+	call	ALLOC_DOS_SEGMENT	;@0681A
 	cmp	ax, 0	;@0681D
 	jne	@@6	;@06820
 	xor	cx, cx	;@06822
@@ -8611,7 +8758,7 @@ INT21_48_ALLOC_MEMORY	equ	$
 @@9:	ret	;@06854
 ; INT21_4A_RESIZE_MEMORY: INT 21h function 4Ah (from INT21_TABLE).
 INT21_4A_RESIZE_MEMORY	equ	$
-	call	MAP_PHYSICAL	;@06855
+	call	RESIZE_SEGMENT_PARAS	;@06855
 	mov	word ptr [bp+FR_BX], bx	;@06858
 	mov	word ptr [bp+FR_AX], ax	;@0685B
 	mov	word ptr [bp+FR_AX+2], 0	;@0685E
@@ -8691,7 +8838,7 @@ CI_CASEMAP_SEG	equ	14h	; and its segment
 	mov	dx, bx	;@06905
 	xor	ax, ax	;@06907
 	pop	bx	;@06909
-	call	ALLOC_DOS_MEMORY	;@0690A
+	call	SELECTOR_FOR_LINEAR	;@0690A
 	cmp	ax, 0	;@0690D
 	jne	@@20	;@06910
 	mov	word ptr es:[si+X65_TABLE_SEG], bx	;@06912
@@ -8741,7 +8888,8 @@ COPY_UNTIL:	push	si	;@06955
 	pop	si	;@0696E
 	ret	;@0696F
 
-; STRING_LENGTH: CX = the length of the zero-ended string at ES:DI.
+; STRING_LENGTH: CX = the length of the string at ES:DI ended by the byte AL, the terminator
+; included.
 STRING_LENGTH:	push	ax	;@06970
 	mov	cx, 0FFFFh	;@06971
 	cld	;@06974
@@ -8753,7 +8901,8 @@ STRING_LENGTH:	push	ax	;@06970
 	pop	ax	;@0697F
 	ret	;@06980
 
-; COPY_PATH_ARG: a path argument of the caller copied to the transfer buffer.
+; COPY_PATH_ARG: the caller's string at DS:DX (ended by the byte AL: 0 for a path, '$' for function
+; 09h) copied, terminator included, into a shared buffer attached to the packet (ATTACH_BUFFER).
 COPY_PATH_ARG:	push	cx	;@06981
 	push	es	;@06982
 	push	di	;@06983
@@ -8944,8 +9093,11 @@ INT21_38_COUNTRY_INFO:	cmp	word ptr [bp+FR_DX], -1	;@06AD0
 	pop	ds	;@06B29
 	ret	;@06B2A
 
-; MARK_CRITICAL: the request marked critical, and a critical error noted ([14E0h]).
-MARK_CRITICAL:	or	byte ptr es:[di+PK_FLAGS], 8	;@06B2B
+; SEND_FAIL_ON_CRITICAL: the packet sent (SEND_AND_WAIT) with PK_FLAGS 8, which has the driver's
+; INT 23h and critical error path abandon the DOS call (M2 04279). When the driver answers with
+; PK_FLAGS 10h (it did) it sets CRITICAL_ERROR_FLAG (14E0h) and returns carry, else no carry. (It
+; was named MARK_CRITICAL.)
+SEND_FAIL_ON_CRITICAL:	or	byte ptr es:[di+PK_FLAGS], 8	;@06B2B
 	call	SEND_AND_WAIT	;@06B30
 	test	byte ptr es:[di+PK_FLAGS], 10h	;@06B33
 	jne	@@1	;@06B38
@@ -9129,7 +9281,7 @@ WRB_LINEAR	equ	-0Eh	; dword: the DOS block's linear address
 	xor	cx, cx	;@06CE0
 	mov	bx, word ptr [bp+WRB_LINEAR]	;@06CE2
 	mov	ax, word ptr [bp+WRB_LINEAR+2]	;@06CE5
-	call	WRITE_BLOCK_SMALL	;@06CE8
+	call	WRITE_LINEAR_BLOCK	;@06CE8
 	add	si, dx	;@06CEB
 	mov	byte ptr es:[di+PK_FLAGS], 5	;@06CED
 	mov	word ptr es:[di+PK_REQUEST], 4	;@06CF2
@@ -9196,7 +9348,7 @@ RDL_COUNT	equ	-2	; the bytes asked for
 	pop	bx	;@06DA7
 	and	bx, 0Fh	;@06DA8
 	mov	word ptr es:[di+PK_DX], bx	;@06DAB
-	call	MARK_CRITICAL	;@06DAF
+	call	SEND_FAIL_ON_CRITICAL	;@06DAF
 	jae	@@32	;@06DB2
 	jmp	@@34	;@06DB4
 @@32:	test	word ptr es:[di+PK_REG_FLAGS], 1	;@06DB7
@@ -9325,7 +9477,7 @@ RDB_LINEAR	equ	-0Eh	; dword: the DOS block's linear address
 	mov	ax, word ptr [bp+RDB_SEG]	;@06EF2
 	mov	word ptr es:[di+PK_SI], ax	;@06EF5
 	mov	word ptr es:[di+PK_DX], 0	;@06EF9
-	call	MARK_CRITICAL	;@06EFF
+	call	SEND_FAIL_ON_CRITICAL	;@06EFF
 	jae	@@46	;@06F02
 	jmp	@@51	;@06F04
 @@46:	test	word ptr es:[di+PK_REG_FLAGS], 1	;@06F07
@@ -9345,7 +9497,7 @@ RDB_LINEAR	equ	-0Eh	; dword: the DOS block's linear address
 	xor	cx, cx	;@06F31
 	mov	bx, word ptr [bp+RDB_LINEAR]	;@06F33
 	mov	ax, word ptr [bp+RDB_LINEAR+2]	;@06F36
-	call	READ_BLOCK_SMALL	;@06F39
+	call	READ_LINEAR_BLOCK	;@06F39
 	add	si, dx	;@06F3C
 	jmp	@@42	;@06F3E
 @@49:	mov	bx, word ptr [bp+RDB_LEFT]	;@06F41
@@ -9406,7 +9558,7 @@ RDP_ASKED	equ	-0Ch	; the bytes asked for in this piece (a shorter read ends the 
 	mov	word ptr es:[di+PK_CX], bx	;@06FCB
 	mov	word ptr [bp+RDP_ASKED], bx	;@06FCF
 	mov	byte ptr es:[di+PK_FLAGS], 5	;@06FD2
-	call	MARK_CRITICAL	;@06FD7
+	call	SEND_FAIL_ON_CRITICAL	;@06FD7
 	jae	@@59	;@06FDA
 	jmp	@@63	;@06FDC
 @@59:	test	word ptr es:[di+PK_REG_FLAGS], 1	;@06FDF
@@ -9617,7 +9769,7 @@ INT21_56_RENAME	equ	$
 	pop	ds	;@071D6
 	ret	;@071D7
 ; DOS_BUFFERED_INPUT: Handles DOS function 0Ah, buffered keyboard input, for the buffer at the
-; caller's DS:DX. Sends the buffer to the base in a packet (request 4, kind 9) and copies the
+; caller's DS:DX. Sends the buffer to the base in a packet (request 4 function 9) and copies the
 ; result back into the caller's buffer.
 DOS_BUFFERED_INPUT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	al, 5	;@071D8
@@ -9634,7 +9786,7 @@ DOS_BUFFERED_INPUT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr es:[di+PK_FUNCTION], 9	;@071F8
 	mov	ax, word ptr [bp+FR_AX]	;@071FE
 	mov	word ptr es:[di+PK_AX], ax	;@07201
-	call	MARK_CRITICAL	;@07205
+	call	SEND_FAIL_ON_CRITICAL	;@07205
 	jae	@@86	;@07208
 	jmp	@@87	;@0720A
 BUFIN_COUNT	equ	1	; DOS function 0Ah buffer: the count of characters read (byte 0 is the most allowed)
@@ -9657,8 +9809,9 @@ BUFIN_COUNT	equ	1	; DOS function 0Ah buffer: the count of characters read (byte 
 	pop	di	;@07225
 @@87:	call	RELEASE_PACKET	;@07226
 	ret	;@07229
-; DOS_FLUSH_AND_INPUT: Dispatches on the caller's AL like DOS function 0Ch: AL=0Ah goes to
-; buffered input, AL=6 to direct console I/O, anything else to the plain console request.
+; DOS_FLUSH_AND_INPUT: DOS function 0Ch. AL 0Ah goes to DOS_BUFFERED_INPUT, AL 6 to
+; DOS_DIRECT_CONSOLE_IO, and anything else is passed to DOS as it stands (PASS_TO_DOS_CRITICAL).
+; Each path passes the caller's AX, so DOS itself does the flush.
 DOS_FLUSH_AND_INPUT:	mov	ax, word ptr [bp+FR_AX]	;@0722A
 	cmp	al, 0Ah	;@0722D
 	jne	@@1	;@0722F
@@ -9670,8 +9823,12 @@ DOS_FLUSH_AND_INPUT:	mov	ax, word ptr [bp+FR_AX]	;@0722A
 	jmp	@@3	;@0723E
 @@2:	call	PASS_TO_DOS_CRITICAL	;@07241
 @@3:	ret	;@07244
-; INT21_F2: INT 21h function F2h (from INT21_EXT_TABLE).
-INT21_F2:	mov	al, 5	;@07245
+; INT21_F2_CASE_MAP: INT 21h function F2h (from INT21_EXT_TABLE): the country case map routine
+; called with the caller's registers (request 4 function 0Dh; the driver's REQUEST_38 calls the
+; real mode case map). Functions 38h and 65h give programs PSP:40h as the case map, and the PSP's
+; stub there (PSP_TEMPLATE: push bx, mov bh,ah, mov ah,0F2h, int 21h, mov ah,bh, pop bx, retf)
+; calls INT 21h F2h. (It was named INT21_F2.)
+INT21_F2_CASE_MAP:	mov	al, 5	;@07245
 	call	GET_PACKET	;@07247
 	mov	word ptr es:[di+PK_REQUEST], 4	;@0724A
 	mov	word ptr es:[di+PK_FUNCTION], 0Dh	;@07250
@@ -9829,7 +9986,8 @@ INT21_3E_CLOSE	equ	$
 	call	PASS_TO_DOS	;@073A5
 	ret	;@073A8
 
-; PASS_TO_DOS: a DOS call passed to the base (request 4, kind 3) with the caller's registers.
+; PASS_TO_DOS: a DOS call passed to the base (request 4 function 3) with the caller's AX, BX, CX,
+; DX and flags, and the answer's copied back.
 PASS_TO_DOS:	mov	al, 5	;@073A9
 	call	GET_PACKET	;@073AB
 	mov	word ptr es:[di+PK_REQUEST], 4	;@073AE
@@ -9839,7 +9997,7 @@ PASS_TO_DOS:	mov	al, 5	;@073A9
 	call	PACKET_TO_FRAME	;@073C0
 	call	RELEASE_PACKET	;@073C3
 	ret	;@073C6
-; PASS_TO_DOS_CRITICAL: Passes a DOS call to the base (request 4, kind 3) with the caller's
+; PASS_TO_DOS_CRITICAL: Passes a DOS call to the base (request 4 function 3) with the caller's
 ; registers, marked critical. The answer is copied back into the frame only when no critical
 ; error occurred.
 PASS_TO_DOS_CRITICAL	equ	$	; (an equate: a label would end the routine's @@ scope)
@@ -9848,12 +10006,14 @@ PASS_TO_DOS_CRITICAL	equ	$	; (an equate: a label would end the routine's @@ scop
 	mov	word ptr es:[di+PK_REQUEST], 4	;@073CC
 	mov	word ptr es:[di+PK_FUNCTION], 3	;@073D2
 	call	FRAME_TO_PACKET	;@073D8
-	call	MARK_CRITICAL	;@073DB
+	call	SEND_FAIL_ON_CRITICAL	;@073DB
 	jb	@@1	;@073DE
 	call	PACKET_TO_FRAME	;@073E0
 @@1:	call	RELEASE_PACKET	;@073E3
 	ret	;@073E6
-; INT21_60_TRUENAME: INT 21h function 60h (from INT21_TABLE).
+; INT21_60_TRUENAME: INT 21h function 60h (from INT21_TABLE). Bugs: with the root as the current
+; directory DOS 47h gives "", and a second '\' is added (07431: "C:\\NAME"); and for "X:name" the
+; current directory of the default drive is used (DL 0 at 07420), not drive X's.
 INT21_60_TRUENAME	equ	$
 	mov	es, word ptr [bp+FR_ES]	;@073E7
 	mov	di, word ptr [bp+FR_DI]	;@073EA
@@ -9962,9 +10122,12 @@ DOS_DIRECT_CONSOLE_IO	equ	$	; (an equate: a label would end the routine's @@ sco
 @@7:	ret	;@074C0
 ; INT21_52_LIST_OF_LISTS: INT 21h function 52h (from INT21_TABLE).
 INT21_52_LIST_OF_LISTS:	ret	;@074C1
-; INT21_FUNC_5E_HANDLER: INT 21h function 5Eh (network machine name and printer setup). AL 0
-; gets the machine name and copies it to DS:DX when CH is nonzero, AL 2 sends the setup string
-; from DS:SI, AL 3 copies the setup string back to ES:DI.
+; INT21_FUNC_5E_HANDLER: INT 21h function 5Eh (network machine name and printer setup). AL 0 gets
+; the machine name (request 4 function 9) and copies it to DS:DX when CH is nonzero. AL 2 sends CX
+; bytes of setup string from DS:SI (function 0Eh). AL 3 gets the setup string (function 0Fh) and
+; copies CX bytes of it to DS:DI, not ES:DI (a bug: FR_ES is not loaded after the exchange at
+; 0753A). For any other AL, PK_FUNCTION is never set, so the packet goes out with its last user's
+; function number (a bug).
 INT21_FUNC_5E_HANDLER:	mov	al, 5	;@074C2
 	call	GET_PACKET	;@074C4
 	mov	word ptr es:[di+PK_REQUEST], 4	;@074C7
@@ -10135,9 +10298,12 @@ INT21_F6:	call	far ptr NAME_TABLE_REQUEST_FAR	;@07625
 	ret	;@0762A
 	db	0, 0, 0, 0, 0	;@0762B
 JTT_TARGET	equ	-4	; JUMP_TO_TASK: the far pointer jumped or called through: offset 0, then the TSS selector
-; JUMP_TO_TASK: a far jump to the TSS DESCRIPTOR_NOT_BUSY returns (made not busy first): a task
-; switch; the code after it runs only if the kernel's task is resumed here, an error: trace 4Eh,
-; then a breakpoint when tracing is on, else trace 53h and ABORT_TO_KERNEL.
+; JUMP_TO_TASK: a task switch to the TSS AX by a far jump, after DESCRIPTOR_NOT_BUSY has cleared its
+; busy bit (and set DOS's PSP to the task's real mode PSP). The code after the jump runs only if
+; the kernel's task is resumed here, which is an error: trace 4Eh, then a breakpoint when tracing
+; is on, else trace 53h and ABORT_TO_KERNEL. After the breakpoint it falls into unlabelled code
+; (07661) that calls the task AX as a nested task and, on the return, clears the busy bit of the
+; task then current.
 JUMP_TO_TASK:	push	bp	;@07630
 	mov	bp, sp	;@07631
 	sub	sp, 4	;@07633
@@ -10177,7 +10343,9 @@ JUMP_TO_TASK:	push	bp	;@07630
 	pop	ax	;@07683
 	ret	;@07684
 
-; DESCRIPTOR_NOT_BUSY: a task descriptor's busy bit cleared.
+; DESCRIPTOR_NOT_BUSY: the busy bit of the TSS descriptor AX cleared (so it can be jumped to or
+; loaded) and, unless the task is TASK_SPECIAL, DOS's current PSP set to the task's real mode PSP
+; (SET_DOS_PSP with TASK_REAL_PSP; none when 0).
 DESCRIPTOR_NOT_BUSY:	push	ax	;@07685
 	push	bx	;@07686
 	push	ds	;@07687
@@ -10194,7 +10362,7 @@ DESCRIPTOR_NOT_BUSY:	push	ax	;@07685
 	je	@@1	;@076A2
 	jmp	@@2	;@076A4
 @@1:	mov	bx, word ptr ds:[TASK_REAL_PSP]	;@076A7
-	call	NOTIFY_PSP	;@076AB
+	call	SET_DOS_PSP	;@076AB
 @@2:	pop	si	;@076AE
 	pop	es	;@076AF
 	pop	ds	;@076B0
@@ -10215,8 +10383,10 @@ TASK_DTA:	push	ax	;@076B4
 	pop	ax	;@076C8
 	ret	;@076C9
 
-; CHECK_TASK_SEGMENT: a segment of the current task checked against its limits.
-CHECK_TASK_SEGMENT:	push	ax	;@076CA
+; SET_TASK_DTA: the current task's DTA set to DS:SI (TASK_DTA_SEL, TASK_DTA_OFF). For a
+; TASK_SPECIAL task the segment is first copied into LDT entry 13h (MAKE_SELECTOR: DS's base, 64K,
+; access 92h, the default size bit) and the DTA kept as 9Fh:SI. (It was named CHECK_TASK_SEGMENT.)
+SET_TASK_DTA:	push	ax	;@076CA
 	push	es	;@076CB
 	push	ds	;@076CC
 	mov	es, word ptr cs:SEL_COMM_AREA	;@076CD
@@ -10313,7 +10483,12 @@ TASK_DATA_OF:	push	ax	;@07760
 CT_TSS	equ	-2	; CREATE_TASK: the new TSS selector (ALLOC_TSS)
 CT_DATA	equ	-4	; the new task's data selector (its TASK_BLOCK)
 CT_JUMP	equ	-8	; the far pointer to the new TSS (offset 0) jumped through
-; CREATE_TASK: a new task (its TSS and LDT) made.
+; CREATE_TASK: a new task made and made current: a task block (ALLOC_TSS) and its LDT
+; (ALLOC_TASK_LDT, stored in T_LDT). Then the current TSS is made not busy, TR is loaded with the
+; new TSS, and a far jump through it stores the registers into the new TSS and goes on as the new
+; task (077CA). Returns AX the new TSS and BX its data selector, no carry; carry on failure (a
+; bug: when ALLOC_TASK_LDT fails, the task block and GDT entries ALLOC_TSS took are not given
+; back, 07795).
 CREATE_TASK:	push	ds	;@07777
 	push	si	;@07778
 	push	bp	;@07779
@@ -10360,7 +10535,9 @@ CREATE_TASK:	push	ds	;@07777
 	pop	ds	;@077D9
 	ret	;@077DA
 
-; TASK_STACK: the stack switched to the task's own (its data segment's saved SS:SP).
+; TASK_STACK: SS:SP switched to the current task's stack: its saved T_SS:T_SP when T_SS is the
+; task's own block, else its ring 0 stack T_SS0:T_SP0. DS is left the task's block (TASK_DATA); AX
+; is lost (it carries the return address across).
 TASK_STACK:	call	TASK_DATA	;@077DB
 	mov	ax, ds	;@077DE
 	cmp	ax, word ptr ds:[T_SS]	;@077E0
@@ -10403,7 +10580,10 @@ TASK_OUTER_STACK:	push	cx	;@077FD
 SLT_TSS	equ	-2	; SELECT_TASK: the TSS selector to load
 SLT_DS	equ	-4	; the caller's DS, given back (0 if it was an LDT selector)
 SLT_ES	equ	-6	; the caller's ES, likewise
-; SELECT_TASK: the task AX made current (its data segment).
+; SELECT_TASK: the task AX made the current one: unless it already is, the busy bits of the current
+; and the new TSS are cleared and TR is loaded with AX, so TASK_DATA and the rest find its block.
+; The LDT is not loaded (LOAD_TASK_LDT usually follows). DS and ES are given back, but as 0 when
+; they held LDT selectors.
 SELECT_TASK:	push	ax	;@07828
 	push	bx	;@07829
 	push	si	;@0782A
@@ -10457,7 +10637,13 @@ LOAD_TASK_LDT:	push	ds	;@07889
 ATS_BASE	equ	-4	; ALLOC_TSS: dword: the linear address of the new 5CFh-byte task block
 ATS_TSS	equ	-6	; the TSS selector
 ATS_DATA	equ	-8	; the data selector of the same block (the TSS selector plus 8)
-; ALLOC_TSS, ALLOC_TASK_LDT: a TSS and an LDT allocated for a new task.
+; ALLOC_TSS: a task block allocated: 5CFh bytes of cleared linear memory (ALLOC_MAPPED) and two
+; consecutive GDT entries (FIND_FREE_GDT): the TSS (access 81h) and a data descriptor on the same
+; block (92h, the TSS selector plus 8). In the block it sets TASK_DATA_SELECTOR, TASK_KIND (6),
+; T_SS0:T_SP0 and T_SS:T_SP (block:5C4h, SET_TASK_STACK), TASK_TWO_BYTES (79h), the IDT register
+; (SIDT; selector 60h) and TASK_MEMORY_TOP (COMM_EXT_MEM_TOP times 16). Returns AX the TSS, BX the
+; data selector, no carry; on failure what was taken is given back and it returns carry with AX
+; the error.
 ALLOC_TSS:	push	ds	;@07894
 	push	es	;@07895
 	push	si	;@07896
@@ -10514,13 +10700,13 @@ ALLOC_TSS:	push	ds	;@07894
 	mov	byte ptr es:[di+D_BASE_HI], ah	;@0791C
 	xor	ax, ax	;@07920
 	mov	bx, 5CFh	;@07922
-	call	ROUND_SIZE	;@07925
+	call	SET_DESCRIPTOR_LIMIT	;@07925
 	push	ds	;@07928
 	push	es	;@07929
 	pop	ds	;@0792A
 	pop	es	;@0792B
 	xchg	si, di	;@0792C
-	call	ROUND_SIZE	;@0792E
+	call	SET_DESCRIPTOR_LIMIT	;@0792E
 	push	ds	;@07931
 	push	es	;@07932
 	pop	ds	;@07933
@@ -10586,8 +10772,12 @@ ATL_SIZE	equ	-0Ch	; dword: the size of each table, LDT_ENTRY_COUNT times 8
 ATL_GDT_BASE	equ	-10h	; dword: the linear address of the second table (TASK_GDT_ALIAS_SEL)
 ATL_GDT_SEL	equ	-12h	; the second table's data selector
 ATL_TASK_DS	equ	-14h	; the caller's DS, the new task's block
-; ALLOC_TASK_LDT: the LDT half of the pair: an LDT made for the new task, with its alias and its
-; pool of selectors.
+; ALLOC_TASK_LDT: the new task's LDT (DS its block): two tables of LDT_ENTRY_COUNT times 8 bytes
+; allocated (ALLOC_MAPPED) and zeroed, and three consecutive GDT entries: the LDT descriptor (82h)
+; and a data alias of it (92h, TASK_LDT_ALIAS) on the first table, and a data descriptor (92h,
+; TASK_GDT_ALIAS_SEL) on the second, the SEG_INFO table. Returns AX the LDT selector, no carry;
+; carry on failure (trace 45h when the tables would be 64K or more), with what was taken given
+; back.
 ALLOC_TASK_LDT:	push	es	;@079C7
 	push	si	;@079C8
 	push	di	;@079C9
@@ -10663,13 +10853,13 @@ ALLOC_TASK_LDT:	push	es	;@079C7
 	mov	byte ptr es:[di+D_BASE_HI], ah	;@07A83
 	mov	bx, word ptr [bp+ATL_SIZE]	;@07A87
 	mov	ax, word ptr [bp+ATL_SIZE+2]	;@07A8A
-	call	ROUND_SIZE	;@07A8D
+	call	SET_DESCRIPTOR_LIMIT	;@07A8D
 	push	ds	;@07A90
 	push	es	;@07A91
 	pop	ds	;@07A92
 	pop	es	;@07A93
 	xchg	si, di	;@07A94
-	call	ROUND_SIZE	;@07A96
+	call	SET_DESCRIPTOR_LIMIT	;@07A96
 	push	ds	;@07A99
 	push	es	;@07A9A
 	pop	ds	;@07A9B
@@ -10690,7 +10880,7 @@ ALLOC_TASK_LDT:	push	es	;@079C7
 	mov	byte ptr [si+D_BASE_HI], ah	;@07AC1
 	mov	bx, word ptr [bp+ATL_SIZE]	;@07AC4
 	mov	ax, word ptr [bp+ATL_SIZE+2]	;@07AC7
-	call	ROUND_SIZE	;@07ACA
+	call	SET_DESCRIPTOR_LIMIT	;@07ACA
 	mov	byte ptr [si+D_ACCESS], 92h	;@07ACD
 	mov	bx, word ptr [bp+ATL_SIZE]	;@07AD1
 	mov	ax, word ptr [bp+ATL_SIZE+2]	;@07AD4
@@ -10777,9 +10967,9 @@ DESTROY_TASK:	push	bx	;@07B71
 	call	LOAD_TASK_LDT	;@07B84
 	call	TASK_DATA	;@07B87
 	xor	ax, ax	;@07B8A
-	call	PAGING_LOCK	;@07B8C
+	call	JOIN_LOCK	;@07B8C
 	mov	es, word ptr cs:SEL_COMM_AREA	;@07B8F
-	call	FLUSH_PENDING_REQUEST	;@07B94
+	call	REMOVE_TASK_MOUSE_HANDLER	;@07B94
 	call	FREE_RESERVED_SELECTORS	;@07B97
 	mov	es, word ptr cs:SEL_COMM_AREA	;@07B9A
 	call	TASK_DATA	;@07B9F
@@ -10830,7 +11020,7 @@ DESTROY_TASK:	push	bx	;@07B71
 	call	SELECT_TASK	;@07C1B
 	call	LOAD_TASK_LDT	;@07C1E
 	mov	ax, 1	;@07C21
-	call	PAGING_LOCK	;@07C24
+	call	JOIN_LOCK	;@07C24
 	xor	ax, ax	;@07C27
 	mov	sp, bp	;@07C29
 	pop	bp	;@07C2B
@@ -10871,7 +11061,8 @@ FIND_FREE_GDT:	push	bx	;@07C30
 	pop	bx	;@07C67
 	ret	;@07C68
 
-; FREE_SEGMENT_PAGES: the pages of the segment AX given back.
+; FREE_SEGMENT_PAGES: the linear memory of the segment AX given back (FREE_IF_ANY with its base and
+; its size from DESCRIPTOR_LIMIT) and its descriptor cleared (CLEAR_ACCESS); nothing for selector 0.
 FREE_SEGMENT_PAGES:	cmp	ax, 0	;@07C69
 	jne	@@1	;@07C6C
 	ret	;@07C6E
@@ -10929,24 +11120,26 @@ FREE_TASK_REAL_PSP:	push	cx	;@07CAF
 	pop	cx	;@07CCA
 	ret	;@07CCB
 	ret	; (not reached)	;@07CCC
-; UNUSED_NOTIFY_PSP: not called: the base told of the PSP in the word at [SI+2], unless
-; CHECK_STUB (a bare ret, so whatever carry the caller had) says no.
-UNUSED_NOTIFY_PSP:	push	bx	;@07CCD
+; UNUSED_SET_DOS_PSP: not called: DOS's current PSP set (SET_DOS_PSP) to the word at [SI+2],
+; unless CHECK_STUB (a bare ret, so whatever carry the caller had) says no. (It was named
+; UNUSED_NOTIFY_PSP.)
+UNUSED_SET_DOS_PSP:	push	bx	;@07CCD
 	push	cx	;@07CCE
 	push	si	;@07CCF
 	call	CHECK_STUB	;@07CD0
 	jb	@@4	;@07CD3
 	mov	bx, word ptr [si+2]	;@07CD5
-	call	NOTIFY_PSP	;@07CD8
+	call	SET_DOS_PSP	;@07CD8
 @@4:	pop	si	;@07CDB
 	pop	cx	;@07CDC
 	pop	bx	;@07CDD
 	ret	;@07CDE
 CHECK_STUB:	ret	; an empty check: returns the caller's carry	;@07CDF
 
-; NOTIFY_PSP, CREATE_REAL_PSP, FREE_REAL_PSP: DOS's current PSP set to BX through the base
-; (request 4 function 2, DOS 50h), and a real mode PSP made or ended by the base (request 20h).
-NOTIFY_PSP:	push	ax	;@07CE0
+; SET_DOS_PSP, CREATE_REAL_PSP, FREE_REAL_PSP: DOS's current PSP set to BX through the driver
+; (request 4 function 2, DOS 50h; nothing when BX is 0), and a real mode PSP made or ended by the
+; driver (request 20h). (SET_DOS_PSP was named NOTIFY_PSP.)
+SET_DOS_PSP:	push	ax	;@07CE0
 	push	es	;@07CE1
 	push	di	;@07CE2
 	mov	es, word ptr cs:SEL_COMM_AREA	;@07CE3
@@ -11006,7 +11199,11 @@ FREE_REAL_PSP:	push	es	;@07D4E
 	pop	es	;@07D70
 	ret	;@07D71
 
-; FREE_RESERVED_SELECTORS: the task's reserved selectors (at 188h) given back.
+; FREE_RESERVED_SELECTORS: the task's reserved GDT selectors (the 4 words at 188h,
+; TASK_RESERVED_SELS, made by INT21_E8 subfunction 6) given back: each nonzero one's memory freed
+; and its descriptor cleared (FREE_SEGMENT_PAGES); the words are not cleared. A bug:
+; FREE_SEGMENT_PAGES does not keep BX or SI, so after the first nonzero entry the loop goes on from
+; a wrong place.
 FREE_RESERVED_SELECTORS:	push	ds	;@07D72
 	push	es	;@07D73
 	mov	es, word ptr cs:SEL_COMM_AREA	;@07D74
@@ -11030,7 +11227,7 @@ INT21_4B_EXEC	equ	$
 	mov	ax, word ptr [bp+FR_AX]	;@07DA0
 	cmp	al, 3	;@07DA3
 	jne	@@4	;@07DA5
-	call	ERROR_BAD_SELECTOR	;@07DA7
+	call	RETURN_ERROR_8	;@07DA7
 	ret	;@07DAA
 	jmp	@@8	; (not reached)	;@07DAB
 @@4:	cmp	al, 0	;@07DAE
@@ -11063,14 +11260,14 @@ INT21_4B_EXEC	equ	$
 	xor	al, al	;@07DEC
 	mov	cx, 40h	;@07DEE
 	call	COPY_UNTIL	;@07DF1
-	call	UPPERCASE_NAME	;@07DF4
+	call	OPEN_PROGRAM_FILE	;@07DF4
 	cmp	ax, 0	;@07DF7
 	je	@@9	;@07DFA
 	pop	ds	;@07DFC
 	or	word ptr [bp+FR_FLAGS], 1	;@07DFD
 	mov	word ptr [bp+FR_AX], ax	;@07E01
 	ret	;@07E04
-@@9:	call	LOAD_YO_PROGRAM	;@07E05
+@@9:	call	IDENTIFY_PROGRAM	;@07E05
 	mov	ax, word ptr es:[COMM_PROGRAM_TYPE]	;@07E08
 	cmp	ax, 5	;@07E0C
 	je	@@10	;@07E0F
@@ -11251,9 +11448,11 @@ X4B_WIDE	equ	-1Ch	; set to 0: when nonzero the tail offset is a dword (inferred)
 	ret	;@07F91
 	db	0Eh dup (0)	;@07F92
 ; GP_FAULT_HANDLER: Handler for interrupt 0Dh. With the stack at the task's base it reflects
-; hardware IRQ 5 (vector offset 34h). Otherwise, for a general protection fault, it runs a user
-; handler if one is installed in VECTOR_THUNKS, or prints GP at CS:IP and the error code,
-; traces it and records exception code 10Dh.
+; hardware IRQ 5 (vector offset 34h). Otherwise, for a general protection fault, it first tries
+; FIX_SELECTOR_FAULT when FIX_SELECTOR_FAULT_ON is set, then runs a user handler if one is installed in
+; VECTOR_THUNKS, or prints GP at CS:IP and the error code; then with option bit 10h it saves the
+; task's state and stops the program with exit reason 10Dh (STOP_PROGRAM), without it it traces
+; 39h and 53h and goes to ABORT_TO_KERNEL (the int 3 after TRACE_ENABLED cannot be reached).
 GP_FAULT_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	cld	;@07FA0
 	push	ds	;@07FA1
@@ -11274,9 +11473,9 @@ GPF_CS	equ	0Eh	; the faulting CS
 	push	ds	;@07FB6
 	push	bp	;@07FB7
 	mov	bp, sp	;@07FB8
-	cmp	word ptr cs:SELECTOR_KINDS_ON, 0	;@07FBA
+	cmp	word ptr cs:FIX_SELECTOR_FAULT_ON, 0	;@07FBA
 	je	@@32	;@07FC0
-	call	SELECTOR_KINDS	;@07FC2
+	call	FIX_SELECTOR_FAULT	;@07FC2
 @@32:	xor	si, si	;@07FC5
 	mov	si, 68h	;@07FC7
 	cmp	byte ptr cs:[si+VECTOR_THUNKS], 0	;@07FCA
@@ -11352,10 +11551,14 @@ GPF_CS	equ	0Eh	; the faulting CS
 KERNEL_MAIN_LOOP:	call	EXCEPTION_TABLE_INIT	;@08080
 @@1:	call	WAIT_ANSWER	;@08083
 	jmp	@@1	;@08086
-; RUN_TASK_REQUEST: Request handler that runs the client task: packet word 8 picks the
-; subfunction (3 starts a loaded program, 5 single steps, 6 and 7 rebuild an exception frame, 9
-; switches task). With option flag 40h it prints the subfunction in hex and waits. The result
-; code goes back in packet word 0Ah.
+; RUN_TASK_REQUEST: base request 1Ah, the client task's control: packet word 8 picks the function:
+; 3 loads a program (MSW's MP/EM set for the coprocessor, TASK_REAL_PSP = PK_BX,
+; KD_EXEC_EXTRA_SIZE = PK_CX the environment size, LOAD_PROGRAM with a new task, the running count
+; raised), 4 runs the client task (IOPL 3, no trap flag), 5 single steps it (trap flag set), 6 and
+; 7 copy memory for the driver (COPY_LINEAR_TO_REAL, COPY_REAL_TO_LINEAR), 8 fills its environment
+; (COPY_TO_ENVIRONMENT), 9 destroys it (PROGRAM_ENDED); 1 and 2 do nothing, others give exit
+; reason 1. With option flag 40h it prints the function in hex and waits (not for 2, 6, 7).
+; COMM_EXIT_REASON goes back in PK_AX.
 RUN_TASK_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	byte ptr es:[COMM_STOPPING], 0	;@08088
 	mov	ax, word ptr es:[COMM_CLIENT_TSS]	;@0808E
@@ -11401,11 +11604,11 @@ RUN_TASK_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr ds:[DISPATCH_SAVED_SP], sp	;@080F0
 	cmp	bl, 6	;@080F4
 	jne	@@9	;@080F7
-	call	EXCEPTION_FRAME	;@080F9
+	call	COPY_LINEAR_TO_REAL	;@080F9
 	jmp	RETURN_TO_DISPATCH	;@080FC
 @@9:	cmp	bl, 7	;@080FF
 	jne	@@10	;@08102
-	call	EXCEPTION_FRAME_2	;@08104
+	call	COPY_REAL_TO_LINEAR	;@08104
 	jmp	RETURN_TO_DISPATCH	;@08107
 @@10:	cmp	bl, 5	;@0810A
 	jne	@@11	;@0810D
@@ -11432,7 +11635,7 @@ RUN_TASK_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	word ptr ds:[KD_EXEC_EXTRA_SIZE], cx	;@08152
 	pop	ds	;@08156
 	mov	al, 1	;@08157
-	call	START_REQUEST	;@08159
+	call	LOAD_PROGRAM	;@08159
 	cmp	al, 0	;@0815C
 	jne	@@13	;@0815E
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@08160
@@ -11482,8 +11685,9 @@ RETURN_TO_DISPATCH:	mov	ax, word ptr es:[COMM_KERNEL_TSS]	;@081C9
 	mov	word ptr es:[di+PK_AX], ax	;@081E6
 	ret	;@081EA
 ; PROGRAM_ENDED: a program has ended (exit reason 1Eh): the running count lowered, the client TSS
-; made the kernel's, the base told of the PSP, INT 23h's gate set back to 88h:3C60h; then
-; RETURN_TO_DISPATCH.
+; made the kernel's, DOS's current PSP set back to the current (kernel) task's TASK_REAL_PSP (the
+; PSP the driver gave with request 1Ah function 3; SET_DOS_PSP), INT 23h's gate set back to
+; 88h:3C60h; then RETURN_TO_DISPATCH.
 PROGRAM_ENDED:	mov	es, word ptr cs:SEL_COMM_AREA	;@081EB
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@081F0
 	dec	word ptr ds:[RUNNING_PROGRAM_COUNT]	;@081F5
@@ -11493,7 +11697,7 @@ PROGRAM_ENDED:	mov	es, word ptr cs:SEL_COMM_AREA	;@081EB
 	push	ds	;@08208
 	call	TASK_DATA	;@08209
 	mov	bx, word ptr ds:[TASK_REAL_PSP]	;@0820C
-	call	NOTIFY_PSP	;@08210
+	call	SET_DOS_PSP	;@08210
 	pop	ds	;@08213
 	push	ds	;@08214
 	mov	ax, 60h	;@08215
@@ -11504,8 +11708,9 @@ PROGRAM_ENDED:	mov	es, word ptr cs:SEL_COMM_AREA	;@081EB
 	mov	word ptr ds:[IDT_INT23_RESERVED], 0	;@0822C
 	pop	ds	;@08232
 	jmp	RETURN_TO_DISPATCH	;@08233
-; ABORT_TO_KERNEL: the kernel's way out of an error: back to the kernel's own task if another is
-; running, COMM_LOAD_ERROR 1Eh, then PROGRAM_ENDED.
+; ABORT_TO_KERNEL: the kernel's way out of an error: if another task is running, the kernel's own
+; task selected again and the running one destroyed (DESTROY_TASK); COMM_LOAD_ERROR 1Eh, then
+; PROGRAM_ENDED.
 ABORT_TO_KERNEL:	str	bx	;@08235
 	mov	es, word ptr cs:SEL_COMM_AREA	;@08238
 	mov	ax, word ptr es:[COMM_KERNEL_TSS]	;@0823D
@@ -11532,8 +11737,13 @@ STOP_PROGRAM:	mov	es, word ptr cs:SEL_COMM_AREA	;@0825B
 ; RETURN_NOW: an empty routine.
 RETURN_NOW:	ret	;@08277
 
-; EXCEPTION_FRAME, EXCEPTION_FRAME_2: an exception's state saved from the faulting task.
-EXCEPTION_FRAME:	push	ds	;@08278
+; COPY_LINEAR_TO_REAL, COPY_REAL_TO_LINEAR: RUN_TASK_REQUEST functions 6 and 7, the driver's copies
+; to and from linear memory above 1 MB (its COPY_FROM_LINEAR and COPY_TO_LINEAR).
+; COPY_LINEAR_TO_REAL: COMM_COPY_COUNT bytes copied from the linear address COMM_COPY_LINEAR_HI:LO
+; (through the window, descriptor 30h, whose base is put back) to the real mode address
+; COMM_COPY_DEST_SEG:COMM_COPY_DEST_OFF (a task selector made for the segment, then freed). (It
+; was named EXCEPTION_FRAME.)
+COPY_LINEAR_TO_REAL:	push	ds	;@08278
 	push	es	;@08279
 	mov	ax, word ptr es:[COMM_CLIENT_TSS]	;@0827A
 	call	SELECT_TASK	;@0827E
@@ -11571,9 +11781,10 @@ EXCEPTION_FRAME:	push	ds	;@08278
 	pop	es	;@082DE
 	pop	ds	;@082DF
 	ret	;@082E0
-; EXCEPTION_FRAME_2: the second of the pair: the client task's state read through the GDT window
-; (30h).
-EXCEPTION_FRAME_2:	push	ds	;@082E1
+; COPY_REAL_TO_LINEAR: PK_SI bytes copied from the real mode address PK_AX:PK_BX to the linear
+; address PK_CX:PK_DX (through the window, descriptor 30h, whose base is put back). (It was named
+; EXCEPTION_FRAME_2.)
+COPY_REAL_TO_LINEAR:	push	ds	;@082E1
 	push	es	;@082E2
 	push	di	;@082E3
 	mov	ax, word ptr es:[COMM_CLIENT_TSS]	;@082E4
@@ -11615,9 +11826,9 @@ SET_IOPL:	mov	bx, word ptr ds:[T_FLAGS]	;@08339
 	or	bx, 3000h	;@08341
 	mov	word ptr ds:[T_FLAGS], bx	;@08345
 	ret	;@08349
-; BASE_REQUEST_1C: Handles base request 1Ch from the answer dispatch table. If the packet names
-; another task it switches to that task. If not, it puts the task's PSP selector and a zero into
-; the frame at stack offset 5C4h.
+; BASE_REQUEST_1C: base request 1Ch (the driver's, M2 018D7, PK_AX a TSS): another task is
+; destroyed (DESTROY_TASK); for the current task, its ring 0 frame at 5C4h is made to return to its
+; PSP:0 (R0_CS = TASK_PSP_SEL, R0_IP = 0).
 BASE_REQUEST_1C	equ	$	; (an equate: a label would end the routine's @@ scope)
 	str	ax	;@0834A
 	cmp	ax, word ptr es:[di+PK_AX]	;@0834D
@@ -11625,7 +11836,7 @@ BASE_REQUEST_1C	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+PK_AX]	;@08353
 	call	DESTROY_TASK	;@08357
 	ret	;@0835A
-@@1:	mov	bx, 5C4h	; the T_SP0 every task has (ALLOC_TSS's 5C4h, through SET_TASK_STACK, its only caller), written as a number; the task's ring 0 frame is made to return to its PSP:0	;@0835B
+@@1:	mov	bx, 5C4h	; 5C4h, the T_SP0 ALLOC_TSS gives every task (TASK_ENTRY_SAVE lowers it during a call into the task), written as a number; the task's ring 0 frame is made to return to its PSP:0	;@0835B
 	call	TASK_DATA	;@0835E
 	mov	ax, word ptr ds:[TASK_PSP_SEL]	;@08361
 	mov	word ptr ss:[bx+R0_CS], ax	;@08364
@@ -11636,9 +11847,16 @@ BASE_REQUEST_1C	equ	$	; (an equate: a label would end the routine's @@ scope)
 ; EXEC_FLAGS: the exec request's flags.
 EXEC_FLAGS	db	0, 0, 0	;@0836F
 
-; EXEC_PROGRAM, EXEC_PROGRAM_2, EXEC_PROGRAM_3, EXEC_PROGRAM_4: a program loaded and started (the
-; forms of the exec request: its file read from the communication area's name).
-EXEC_PROGRAM:	push	bp	;@08372
+; LOAD_PX_IMAGE, LOAD_XX_IMAGE, LOAD_YO_IMAGE, LOAD_MEMORY_IMAGE: the loaders LOAD_PROGRAM picks by
+; COMM_PROGRAM_TYPE (5, 8, 6 and 7): the image at COMM_PROGRAM_POS put into the new task (its
+; descriptors in the LDT, its segments allocated and filled, the environment and PSP selectors
+; made, the TSS registers set from the header, flags 3202h), COMM_LOAD_ERROR set on a failure, the
+; program file closed. They do not start it (RUN_TASK_REQUEST functions 4 and 5 do). (They were
+; named EXEC_PROGRAM, EXEC_PROGRAM_2, EXEC_PROGRAM_3 and EXEC_PROGRAM_4.)
+; LOAD_PX_IMAGE: type 5 ('PX' or 'XP' header): a 68h-byte header read from the file; YO_FLAGS bit 0
+; sets FIX_SELECTOR_FAULT_ON, bit 1 the mode byte (EXEC_FLAGS+1), bit 2 EXEC_FLAGS+2; each segment
+; allocated by its descriptor.
+LOAD_PX_IMAGE:	push	bp	;@08372
 	sub	sp, 68h	;@08373
 	mov	bp, sp	;@08376
 	mov	byte ptr es:[COMM_LOAD_ERROR], 0	;@08378
@@ -11678,7 +11896,7 @@ EXEC_PROGRAM:	push	bp	;@08372
 	mov	ax, word ptr [bp+YO_FLAGS]	;@083DE
 	test	ax, 1	;@083E1
 	je	@@3	;@083E4
-	mov	word ptr ds:[SELECTOR_KINDS_ON], 1	;@083E6
+	mov	word ptr ds:[FIX_SELECTOR_FAULT_ON], 1	;@083E6
 @@3:	test	ax, 2	;@083EC
 	je	@@4	;@083EF
 	mov	bl, 1	;@083F1
@@ -11715,7 +11933,7 @@ EXEC_PROGRAM:	push	bp	;@08372
 	mov	bx, word ptr ds:[KD_EXEC_EXTRA_SIZE]	;@08449
 	pop	ds	;@0844D
 	xor	ax, ax	;@0844E
-	call	ALLOC_PAGES	;@08450
+	call	ALLOC_LINEAR_ROUNDED	;@08450
 	cmp	ax, 0	;@08453
 	je	@@8	;@08456
 	push	0	;@08458
@@ -11840,7 +12058,7 @@ EXEC_PROGRAM:	push	bp	;@08372
 	je	@@20	;@08583
 	xor	ax, ax	;@08585
 	mov	bx, 100h	;@08587
-	call	ALLOC_PAGES	;@0858A
+	call	ALLOC_LINEAR_ROUNDED	;@0858A
 	cmp	ax, 0	;@0858D
 	je	@@19	;@08590
 	jmp	@@24	;@08592
@@ -11926,7 +12144,7 @@ EXEC_PROGRAM:	push	bp	;@08372
 	add	bx, 0Fh	;@08653
 	adc	ax, 0	;@08656
 	and	bx, -10h	;@08659
-	call	ALLOC_PAGES	;@0865C
+	call	ALLOC_LINEAR_ROUNDED	;@0865C
 	cmp	ax, 0	;@0865F
 	je	@@25	;@08662
 	pop	bx	;@08664
@@ -12117,7 +12335,7 @@ EXEC_PROGRAM:	push	bp	;@08372
 	sbb	ax, cx	;@0881A
 	ret	;@0881C
 
-; The segment EXEC_PROGRAM remembers for reuse: its base and limit.
+; The segment LOAD_PX_IMAGE remembers for reuse: its base and limit.
 EXEC_CACHED_BASE_HI	dw	0	;@0881D
 EXEC_CACHED_BASE_LO	dw	0
 EXEC_CACHED_LIMIT_HI	dw	0
@@ -12516,10 +12734,11 @@ EXEC_CACHED_LIMIT_LO	dw	0
 @@73:	pop	dx	;@08C2D
 	pop	cx	;@08C2E
 	ret	;@08C2F
-EXEC2_FLAGS	db	0, 0	; EXEC_PROGRAM_2's mode byte (KD_EXEC_MODE or 1) and a cleared byte	;@08C30
-; EXEC_PROGRAM_2: a copy of EXEC_PROGRAM (the YO header read onto a 64h-byte frame at BP, the
-; descriptors and image loaded) with small differences not studied here (SVC_CALL_THEN_STATUS_4).
-EXEC_PROGRAM_2:	push	bp	;@08C32
+EXEC2_FLAGS	db	0, 0	; LOAD_XX_IMAGE's copy of KD_EXEC_MODE and a cleared byte (written, never read)	;@08C30
+; LOAD_XX_IMAGE: type 8 ('XX' header or .EXX; LOAD_XX_TASK): as LOAD_YO_IMAGE, but from
+; the first descriptor that is not present on, the entries are only recorded (SG_FLAGS in use and
+; DOS memory, SG_LINK bit 15).
+LOAD_XX_IMAGE:	push	bp	;@08C32
 	sub	sp, 64h	;@08C33
 	mov	bp, sp	;@08C36
 	mov	byte ptr es:[COMM_LOAD_ERROR], 0	;@08C38
@@ -12585,7 +12804,7 @@ EXEC_PROGRAM_2:	push	bp	;@08C32
 	mov	bx, word ptr ds:[KD_EXEC_EXTRA_SIZE]	;@08CE7
 	pop	ds	;@08CEB
 	xor	ax, ax	;@08CEC
-	call	ALLOC_PAGES	;@08CEE
+	call	ALLOC_LINEAR_ROUNDED	;@08CEE
 	cmp	ax, 0	;@08CF1
 	je	@@4	;@08CF4
 	push	0	;@08CF6
@@ -12671,7 +12890,7 @@ EXEC_PROGRAM_2:	push	bp	;@08C32
 	mov	ax, word ptr [bp+YO_MEMORY_SIZE+2]	;@08DCF
 	add	bx, 100h	;@08DD2
 	adc	ax, 0	;@08DD6
-	call	ALLOC_PAGES	;@08DD9
+	call	ALLOC_LINEAR_ROUNDED	;@08DD9
 	cmp	ax, 0	;@08DDC
 	je	@@9	;@08DDF
 	push	0	;@08DE1
@@ -12972,9 +13191,11 @@ EXEC_PROGRAM_2:	push	bp	;@08C32
 	pop	cx	;@09132
 	ret	;@09133
 	db	0Ch dup (0)	;@09134
-EXEC3_FLAGS	db	0, 0	; EXEC_PROGRAM_3's, the same
-; EXEC_PROGRAM_3: another copy of EXEC_PROGRAM (SVC_CALL_THEN_STATUS_2).
-EXEC_PROGRAM_3:	push	bp	;@09142
+EXEC3_FLAGS	db	0, 0	; LOAD_YO_IMAGE's, the same
+; LOAD_YO_IMAGE: type 6 ('YO' header or .YO; LOAD_YO_TASK): one block of
+; YO_MEMORY_SIZE+100h bytes, the image read after its first 100h (the PSP) in 1000h-byte pieces,
+; the descriptors data/code pairs moved by the block's base.
+LOAD_YO_IMAGE:	push	bp	;@09142
 	sub	sp, 64h	;@09143
 	mov	bp, sp	;@09146
 	mov	byte ptr es:[COMM_LOAD_ERROR], 0	;@09148
@@ -13040,7 +13261,7 @@ EXEC_PROGRAM_3:	push	bp	;@09142
 	mov	bx, word ptr ds:[KD_EXEC_EXTRA_SIZE]	;@091F7
 	pop	ds	;@091FB
 	xor	ax, ax	;@091FC
-	call	ALLOC_PAGES	;@091FE
+	call	ALLOC_LINEAR_ROUNDED	;@091FE
 	cmp	ax, 0	;@09201
 	je	@@4	;@09204
 	push	0	;@09206
@@ -13126,7 +13347,7 @@ EXEC_PROGRAM_3:	push	bp	;@09142
 	mov	ax, word ptr [bp+YO_MEMORY_SIZE+2]	;@092DF
 	add	bx, 100h	;@092E2
 	adc	ax, 0	;@092E6
-	call	ALLOC_PAGES	;@092E9
+	call	ALLOC_LINEAR_ROUNDED	;@092E9
 	cmp	ax, 0	;@092EC
 	je	@@9	;@092EF
 	push	0	;@092F1
@@ -13389,10 +13610,11 @@ EXEC_PROGRAM_3:	push	bp	;@09142
 	pop	cx	;@095D6
 	ret	;@095D7
 	db	8 dup (0)	;@095D8
-EXEC4_FLAGS	db	0, 0	; EXEC_PROGRAM_4's, the same
-; EXEC_PROGRAM_4: another copy of EXEC_PROGRAM, setting the GDT window first
-; (SVC_CALL_THEN_STATUS_3).
-EXEC_PROGRAM_4:	push	bp	;@095E2
+EXEC4_FLAGS	db	0, 0	; LOAD_MEMORY_IMAGE's, the same
+; LOAD_MEMORY_IMAGE: type 7 (an .EXE with COMM_PROGRAM_POS set; LOAD_MEMORY_TASK): as
+; LOAD_YO_IMAGE, but the header, descriptors and image copied from memory through the window
+; (COMM_PROGRAM_POS and YO_DESC_OFFSET are linear addresses), not read from the file.
+LOAD_MEMORY_IMAGE:	push	bp	;@095E2
 	sub	sp, 64h	;@095E3
 	mov	bp, sp	;@095E6
 	mov	byte ptr es:[COMM_LOAD_ERROR], 0	;@095E8
@@ -13444,7 +13666,7 @@ EXEC_PROGRAM_4:	push	bp	;@095E2
 	mov	bx, word ptr ds:[KD_EXEC_EXTRA_SIZE]	;@09667
 	pop	ds	;@0966B
 	xor	ax, ax	;@0966C
-	call	ALLOC_PAGES	;@0966E
+	call	ALLOC_LINEAR_ROUNDED	;@0966E
 	cmp	ax, 0	;@09671
 	je	@@2	;@09674
 	push	0	;@09676
@@ -13496,7 +13718,7 @@ EXEC_PROGRAM_4:	push	bp	;@095E2
 	mov	ax, word ptr [bp+YO_MEMORY_SIZE+2]	;@096EF
 	add	bx, 100h	;@096F2
 	adc	ax, 0	;@096F6
-	call	ALLOC_PAGES	;@096F9
+	call	ALLOC_LINEAR_ROUNDED	;@096F9
 	cmp	ax, 0	;@096FC
 	je	@@5	;@096FF
 	push	0	;@09701
@@ -14452,7 +14674,10 @@ INT21_82_83_84_93	equ	$
 	ret	;@09FB0
 	db	0Fh dup (0)	;@09FB1
 
-; SET_TASK_STACK: the task's stack pointer and its frame set from BX.
+; SET_TASK_STACK: the task AX's ring 0 stack set: T_SP0 = BX, TASK_BASE_SP = BX-0Ch (the SP the
+; exception handlers see after their first push when an interrupt without an error code came from
+; ring 3, which they take for a hardware IRQ). Called by ALLOC_TSS (5C4h), and by TASK_ENTRY_SAVE
+; and TASK_ENTRY_RETURN, which move T_SP0 down and back around a call into a task.
 SET_TASK_STACK:	push	ds	;@09FC0
 	push	ax	;@09FC1
 	push	bx	;@09FC2
@@ -14472,7 +14697,10 @@ REFLECT_IRQ_IRET:	call	REFLECT_IRQ	;@09FD5
 	iret	;@09FD9
 	db	6 dup (0)	;@09FDA
 
-; COPY_TO_ENVIRONMENT: a string copied into the task's environment.
+; COPY_TO_ENVIRONMENT: the environment strings at ES:SI (up to the empty one) copied into the
+; current task's environment (TASK_ENVIRONMENT), followed by the word 1 and the program's full name
+; (INT 21h function 60h of the name at 1ADh in the communication area); the buffers of the packet
+; DI given back (RELEASE_BUFFERS). The CX passed (the environment size) is not used.
 COPY_TO_ENVIRONMENT:	push	ax	;@09FE0
 	push	bx	;@09FE1
 	push	cx	;@09FE2
@@ -14530,8 +14758,10 @@ COPY_TO_ENVIRONMENT:	push	ax	;@09FE0
 	ret	;@0A030
 	db	0Fh dup (0)	;@0A031
 
-; UPPERCASE_NAME: the file name at 1ADh upper-cased.
-UPPERCASE_NAME:	push	ds	;@0A040
+; OPEN_PROGRAM_FILE: the program name at 1ADh in the communication area upper-cased in place and
+; opened for reading (DOS 3Dh); its handle stored in COMM_PROGRAM_HANDLE, AX 0, or AX the DOS
+; error. (It was named UPPERCASE_NAME.)
+OPEN_PROGRAM_FILE:	push	ds	;@0A040
 	push	es	;@0A041
 	push	bx	;@0A042
 	push	cx	;@0A043
@@ -14570,7 +14800,8 @@ UPPERCASE_NAME:	push	ds	;@0A040
 	pop	ds	;@0A084
 	ret	;@0A085
 
-; FILE_EXTENSION: SI = the extension of the file name at 1ADh.
+; FILE_EXTENSION: DS:SI = the last '.' of the file name at 1ADh (DS set to ES; the name's start when
+; it has none); AX 0.
 FILE_EXTENSION:	push	cx	;@0A086
 	push	di	;@0A087
 	mov	ax, es	;@0A088
@@ -14594,8 +14825,10 @@ FILE_EXTENSION:	push	cx	;@0A086
 	pop	cx	;@0A0AA
 	ret	;@0A0AB
 
-; EXEC_OVERLAY: an overlay loaded by the exec request (the file named in the communication area).
-EXEC_OVERLAY:	push	ds	;@0A0AC
+; READ_PROGRAM_HEADER: the first 24h bytes at the program's place in its file (COMM_PROGRAM_POS in
+; COMM_PROGRAM_HANDLE) read into COMM_EXE_HEADER for IDENTIFY_PROGRAM's signature tests; AX 0, or
+; the DOS error with carry; COMM_LOAD_ERROR cleared; DS = ES. (It was named EXEC_OVERLAY.)
+READ_PROGRAM_HEADER:	push	ds	;@0A0AC
 	push	bx	;@0A0AD
 	push	dx	;@0A0AE
 	mov	byte ptr es:[COMM_LOAD_ERROR], 0	;@0A0AF
@@ -14626,8 +14859,9 @@ EXEC_OVERLAY:	push	ds	;@0A0AC
 	ret	;@0A0F2
 	db	0Dh dup (0)	;@0A0F3
 
-; SELECTOR_KINDS_ON: set by the exec header's flag bit 0; when nonzero SELECTOR_KINDS is called.
-SELECTOR_KINDS_ON	dw	1	;@0A100
+; FIX_SELECTOR_FAULT_ON: set by the exec header's flag bit 0; when nonzero GP_FAULT_HANDLER calls
+; FIX_SELECTOR_FAULT. (It was named SELECTOR_KINDS_ON.)
+FIX_SELECTOR_FAULT_ON	dw	1	;@0A100
 
 SELK_DS	equ	2	; GP_FAULT_HANDLER's frame: the faulting task's DS (pushed there)
 SELK_ERROR	equ	0Ah	; the fault's error code (the selector)
@@ -14635,8 +14869,15 @@ SELK_IP	equ	0Ch	; the faulting IP
 SELK_CS	equ	0Eh	; the faulting CS
 SELK_SP	equ	12h	; the task's SP (the interrupt came from ring 3)
 SELK_SS	equ	14h	; the task's SS
-; SELECTOR_KINDS: the selectors in the caller's frame checked by kind (LDT, GDT, null).
-SELECTOR_KINDS:	push	cx	;@0A102
+; FIX_SELECTOR_FAULT: GP_FAULT_HANDLER's repair of a fault on a data/code pair (when
+; FIX_SELECTOR_FAULT_ON): if the faulting selector (the error code; for error code 0, a DS, ES or SS
+; holding a DPL 3 code selector) is an LDT selector used as the wrong kind (a data selector by a
+; far jump, call, return or interrupt, a code selector by any other instruction, found by decoding
+; CS:IP past its prefixes), the pair's two descriptors are exchanged (partner from SG_LINK or the
+; selector xor 8, SAME_BASE_AND_SIZE), CS, SS, DS and ES corrected, and the faulting instruction
+; restarted (the frame popped, iret); a pop ds or pop es of a bad selector is done as a load of 0
+; and skipped. Any other fault returns to the handler. (It was named SELECTOR_KINDS.)
+FIX_SELECTOR_FAULT:	push	cx	;@0A102
 	push	dx	;@0A103
 	push	di	;@0A104
 @@1:	mov	ax, word ptr [bp+SELK_ERROR]	;@0A105
@@ -14741,7 +14982,7 @@ SELECTOR_KINDS:	push	cx	;@0A102
 	and	ax, 0FFFCh	;@0A1F4
 	mov	bx, ax	;@0A1F7
 	xor	bx, 8	;@0A1F9
-	call	CHECK_TWO_SELECTORS	;@0A1FC
+	call	SAME_BASE_AND_SIZE	;@0A1FC
 	jne	@@13	;@0A1FF
 	mov	di, bx	;@0A201
 	shr	di, 3	;@0A203
@@ -14831,7 +15072,8 @@ SELECTOR_KINDS:	push	cx	;@0A102
 	jmp	@@21	;@0A2C7
 @@28:	jmp	@@3	;@0A2C9
 
-; IS_CODE_SELECTOR: carry when the selector SI is a present, readable code segment (LAR).
+; IS_CODE_SELECTOR: carry when the selector SI (RPL ignored) is a DPL 3 code segment (LAR; the
+; descriptor's S, DPL and code bits; presence and readability not tested); AX the access word.
 IS_CODE_SELECTOR:	mov	ax, si	;@0A2CC
 	and	al, 0FCh	;@0A2CE
 	lar	bx, ax	;@0A2D0
@@ -15017,7 +15259,7 @@ INT21_91	equ	$
 	jne	@@24	;@0A484
 	mov	ax, 1	;@0A486
 @@24:	mov	cx, word ptr [bp+FR_FLAGS]	;@0A489
-	call	ALLOC_MEMORY	;@0A48C
+	call	ALLOC_DOS_BLOCK	;@0A48C
 	cmp	ax, 0	;@0A48F
 	jne	@@25	;@0A492
 	mov	word ptr [bp+FR_AX], cx	;@0A494
@@ -15145,13 +15387,14 @@ INT21_4D_GET_RETURN_CODE:	push	ds	;@0A5A4
 	ret	;@0A5B4
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0A5B5
 ; INT21_4B_RUN_CHILD: the tail of INT21_4B_EXEC for program types 4, 5 and 6 (jumped to at
-; 07E22, after LOAD_YO_PROGRAM; its pop ds ends that handler): the program file closed, Ctrl-Break watched
-; again, the task's failed-child bit cleared, the child run, and its result returned (AX, carry from
+; 07E22, after IDENTIFY_PROGRAM; its pop ds ends that handler): the program file closed, the driver's real
+; mode vectors put back while the child runs (UNHOOK_DRIVER_VECTORS, then HOOK_DRIVER_VECTORS), the
+; task's failed-child bit cleared, memory compaction held off (SET_COMPACT_ALLOWED), the child run, and its result returned (AX, carry from
 ; TASK_FLAGS bit 2).
 INT21_4B_RUN_CHILD:	mov	bx, word ptr es:[COMM_PROGRAM_HANDLE]	;@0A5C0
 	mov	ah, 3Eh	;@0A5C5
 	call	DOS_INT21	;@0A5C7
-	call	SET_BREAK_ON	;@0A5CA
+	call	UNHOOK_DRIVER_VECTORS	;@0A5CA
 	call	TASK_DATA	;@0A5CD
 	and	word ptr ds:[TASK_FLAGS], -5	;@0A5D0
 	mov	ds, word ptr [bp+FR_ES]	;@0A5D5
@@ -15167,11 +15410,11 @@ INT21_4B_RUN_CHILD:	mov	bx, word ptr es:[COMM_PROGRAM_HANDLE]	;@0A5C0
 	pop	di	;@0A5EF
 	pop	es	;@0A5F0
 	mov	ax, 0	;@0A5F1
-	call	SET_CURRENT_TASK	;@0A5F4
+	call	SET_COMPACT_ALLOWED	;@0A5F4
 	push	ax	;@0A5F7
 	call	@@3	;@0A5F8
 	pop	ax	;@0A5FB
-	call	SET_CURRENT_TASK	;@0A5FC
+	call	SET_COMPACT_ALLOWED	;@0A5FC
 	call	TASK_DATA	;@0A5FF
 	test	word ptr ds:[TASK_FLAGS], 4	;@0A602
 	je	@@1	;@0A608
@@ -15183,14 +15426,14 @@ INT21_4B_RUN_CHILD:	mov	bx, word ptr es:[COMM_PROGRAM_HANDLE]	;@0A5C0
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0A619
 	ret	;@0A61E
 @@3:	str	ax	;@0A61F
-	call	CALLBACK_ENTRY	;@0A622
+	call	CONTINUE_IN_KERNEL_TASK	;@0A622
 	jb	@@4	;@0A625
 	jmp	@@8	;@0A627
 @@4:	push	cx	;@0A62A
 	push	ax	;@0A62B
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0A62C
 	mov	al, 1	;@0A631
-	call	START_REQUEST	;@0A633
+	call	LOAD_PROGRAM	;@0A633
 	cmp	al, 0	;@0A636
 	je	@@5	;@0A638
 	pop	cx	;@0A63A
@@ -15229,7 +15472,7 @@ INT21_4B_RUN_CHILD:	mov	bx, word ptr es:[COMM_PROGRAM_HANDLE]	;@0A5C0
 	mov	word ptr ds:[T_AX], bx	;@0A691
 	jmp	@@7	;@0A695
 @@6:	xchg	ax, bx	;@0A698
-@@7:	call	SET_BREAK_OFF	;@0A699
+@@7:	call	HOOK_DRIVER_VECTORS	;@0A699
 	push	0	;@0A69C
 	pop	ds	;@0A69E
 	mov	cx, ax	;@0A69F
@@ -15452,13 +15695,15 @@ INT21_4B_RUN_CHILD:	mov	bx, word ptr es:[COMM_PROGRAM_HANDLE]	;@0A5C0
 	mov	byte ptr [si+D_BASE_HI], ah	;@0A82D
 	xor	ax, ax	;@0A830
 	pop	bx	;@0A832
-	call	ROUND_SIZE	;@0A833
+	call	SET_DESCRIPTOR_LIMIT	;@0A833
 	pop	si	;@0A836
 	pop	ds	;@0A837
 	ret	;@0A838
 	db	7 dup (0)	;@0A839
 
-; EXCEPTION_TABLE_INIT: the table of exception handlers at 1950h cleared and its defaults set.
+; EXCEPTION_TABLE_INIT: the handler table EXCEPTION_HANDLERS (1950h, 16 entries) cleared, and entry
+; 0 set to A3h:802Dh (the iret at 0A86D: A3h addresses KCODE, at image 2840h) owned by the current
+; (kernel) task. Called once, by KERNEL_MAIN_LOOP.
 EXCEPTION_TABLE_INIT:	push	es	;@0A840
 	push	di	;@0A841
 	push	cx	;@0A842
@@ -15544,7 +15789,9 @@ INT21_EE	equ	$
 @@14:	pop	ds	;@0A916
 	ret	;@0A917
 
-; CLEAR_EXCEPTION_OWNER: the handlers installed by the task AX removed.
+; CLEAR_EXCEPTION_OWNER: the handlers of entries 1 to 15 owned by the task AX removed (selector word
+; 0); entry 0 is kept. A bug: the owner is compared in ES (the communication area), not in the
+; table's DS (0A923), and DESTROY_TASK calls it with AX 0, not the dying task.
 CLEAR_EXCEPTION_OWNER:	push	ds	;@0A918
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@0A919
 	mov	bx, 8	;@0A91E
@@ -15582,7 +15829,7 @@ INT21_E6	equ	$
 	mov	dx, word ptr ds:[bx+EXCEPTION_HANDLERS]	;@0A97A
 	mov	bx, word ptr ds:[bx+EXCEPTION_HANDLERS+4]	;@0A97E
 	mov	cx, 0FFh	;@0A982
-	call	SWITCH_TO_TASK	;@0A985
+	call	CALL_TASK_HANDLER	;@0A985
 	call	PACKET_TO_FRAME	;@0A988
 	mov	ax, word ptr es:[di+PK_SI]	;@0A98B
 	mov	word ptr [bp+FR_SI], ax	;@0A98F
@@ -15592,10 +15839,12 @@ INT21_E6	equ	$
 	and	word ptr [bp+FR_FLAGS], -2	;@0A99C
 @@5:	pop	ds	;@0A9A0
 	ret	;@0A9A1
-; REQUEST_10_SWITCH_TASK: Base request 10h. Takes the selector at packet +8. If its RPL bits are
-; nonzero, it uses the selector to index a kernel data table at 1950h and switches to the task
-; stored there, unless that entry is the kernel itself.
-REQUEST_10_SWITCH_TASK	equ	$	; (an equate: a label would end the routine's @@ scope)
+; BASE_REQ_22_CALL_HANDLER: base request 22h (from the driver's MOUSE_EVENT_HANDLER and
+; CALL_PM_CALLBACK): the handler whose handle (index*8 or 3, from INT21_E2 or MOUSE_SET_EVENT_HANDLER)
+; is in PK_FUNCTION called in its owner task (CALL_TASK_HANDLER, CX FFh, registers from the packet);
+; nothing for a handle with RPL 0, for a free entry (selector 0), or for entry 0 still at its
+; default A3h selector. (It was named REQUEST_10_SWITCH_TASK.)
+BASE_REQ_22_CALL_HANDLER	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	bx, word ptr es:[di+PK_FUNCTION]	;@0A9A2
 	test	bx, 3	;@0A9A6
 	jne	@@6	;@0A9AA
@@ -15613,10 +15862,10 @@ REQUEST_10_SWITCH_TASK	equ	$	; (an equate: a label would end the routine's @@ sc
 @@7:	mov	bx, word ptr ds:[bx+EXCEPTION_HANDLERS+4]	;@0A9CE
 	cmp	bx, 0	;@0A9D2
 	je	@@8	;@0A9D5
-	call	SWITCH_TO_TASK	;@0A9D7
+	call	CALL_TASK_HANDLER	;@0A9D7
 @@8:	ret	;@0A9DA
 
-; SWITCH_STATE: SWITCH_TO_TASK's saved state.
+; SWITCH_STATE: CALL_TASK_HANDLER's saved state.
 SWITCH_STATE	dw	0	; +0: CX, the interrupt number (23h, 24h are tested)	;@0A9DB
 SWITCH_FROM_TASK	dw	0	; +2: the task switching (str)
 SWITCH_TARGET_TASK	dw	0	; +4: AX, the TSS selector of the task switched to
@@ -15626,12 +15875,19 @@ SWITCH_HANDLER_OFS	dw	0	; +0Ah: DX, its offset
 	dw	5 dup (0)
 SWITCH_SAVED_DI	dw	0	; +16h: DI
 
-STT_STATE	equ	2	; SWITCH_TO_TASK's return path (BP = SP at 0ABA0): SWITCH_STATE as pushed at 0AAE5, above SWITCH_SAVED_DI
+STT_STATE	equ	2	; CALL_TASK_HANDLER's return path (BP = SP at 0ABA0): SWITCH_STATE as pushed at 0AAE5, above SWITCH_SAVED_DI
 STT_RETURN_OFS	equ	14h	; at 0AC7C, below the pusha frame, ES and DS: the routine's near return address, replaced by 8321h
 STT_RETURN_SEG	equ	16h	; the word above it, replaced by A3h (inferred: so that a far return goes to A3h:8321h; the routine itself returns near)
 
-; SWITCH_TO_TASK: a switch to the task AX (its state saved, its stack and LDT loaded).
-SWITCH_TO_TASK:	str	si	;@0A9F3
+; CALL_TASK_HANDLER: the handler BX:DX called in the task AX (switched to through TASK_ENTRY_SAVE
+; and back, if it is not the current task), CX the interrupt number or kind: 23h (INT 23h:
+; registers from and back to the task's REG_FRAME; a handler returning far with carry set ends the
+; task through A3h:8321h, the mov ax,4C00h/int 21h at 0AB61), 24h (the REG_FRAME also given as a
+; TASK_FRAME), FFh or another number (registers from and back to the packet DI, PK_FUNCTION then 0;
+; DELIVER_INT_TO_TASK passes the interrupt number). The handler is entered by an iret with an IRET
+; frame to A3h:831Bh (0AB5B: A3h addresses KCODE, at image 2840h) below it. (It was named
+; SWITCH_TO_TASK.)
+CALL_TASK_HANDLER:	str	si	;@0A9F3
 	cmp	si, ax	;@0A9F6
 	jne	@@1	;@0A9F8
 	jmp	@@2	;@0A9FA
@@ -15643,7 +15899,7 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	call	LOAD_TASK_LDT	;@0AA0E
 	push	si	;@0AA11
 	mov	ax, word ptr cs:SWITCH_TARGET_TASK	;@0AA12
-	call	SWITCH_TO_TASK	;@0AA16
+	call	CALL_TASK_HANDLER	;@0AA16
 	pop	ax	;@0AA19
 	call	SELECT_TASK	;@0AA1A
 	call	TASK_STACK	;@0AA1D
@@ -15988,10 +16244,10 @@ INT12_MEMORY_SIZE:	push	bx	;@0ADA0
 	pop	cx	;@0ADB7
 	pop	bx	;@0ADB8
 	iret	;@0ADB9
-; INT16_KEYBOARD_HANDLER: INT 16h handler: sends the caller's AX, BX, CX, DX and flags to the
-; base as request 12h and returns the answer's registers and flags. It then runs the usual
-; return check, which traces S and O and breaks if the return is to an unexpected privilege
-; level.
+; INT16_KEYBOARD_HANDLER: INT 16h: the caller's AX, BX, CX, DX and flags sent to the base as request
+; 12h (the driver's REQUEST_12 issues INT 16h), the answer's registers and low flags byte returned.
+; Then the common return check: when the returned flags' IOPL is not 3 and the caller's CS is not
+; ring 0, 'S' with the CS and 'O' with the IP are traced and INT 3 breaks.
 INT16_KEYBOARD_HANDLER:	push	di	;@0ADBA
 	push	bx	;@0ADBB
 	push	es	;@0ADBC
@@ -16068,9 +16324,9 @@ INT17_PRINTER_HANDLER:	push	di	;@0AE4B
 	pop	bx	;@0AE58
 	pop	di	;@0AE59
 	iret	;@0AE5A
-; INT11_EQUIPMENT_HANDLER: IDT handler for interrupt 11h, the BIOS equipment list. Reflects the
-; call to real mode through the base and returns the result in AX. If the caller's privilege
-; bits are set and the task flag test fails, it traces the caller and breaks with INT 3.
+; INT11_EQUIPMENT_HANDLER: INT 11h, the BIOS equipment list: reflected to real mode
+; (REFLECT_INTERRUPT, BL 11h), the result in AX; then the return check of INT16_KEYBOARD_HANDLER
+; (IOPL not 3 and a caller below ring 0: 'S', 'O' traced, INT 3).
 INT11_EQUIPMENT_HANDLER:	push	di	;@0AE5B
 	push	bx	;@0AE5C
 	push	es	;@0AE5D
@@ -16155,10 +16411,14 @@ INT1A_HANDLER:	push	di	;@0AEC0
 	pop	bx	;@0AECD
 	pop	di	;@0AECE
 	iret	;@0AECF
-; INTERRUPT_PACKET_0F_HANDLER: Interrupt handler not in the IDT table that sends request 0Fh
-; with AX, DX and the caller's BX. When AH is 0 it waits and returns the new BX; otherwise the
-; packet is left to the base.
-INTERRUPT_PACKET_0F_HANDLER:	push	di	;@0AED0
+; PORT_IO_INT_HANDLER: an interrupt handler whose gate is in KD_SPARE_GATES, not in the IDT: port
+; and interrupt flag access through the base (request 0Fh, the driver's PORT_IO_PACKET_SERVICE)
+; with AX, DX and the caller's BX. AH 0 reads port DX into the caller's BX, AH 1 writes BX to port
+; DX (AL 0 a byte, else a word), AH 2 disables interrupts and AH 3 enables them. It waits for the
+; answer in every case. Only AH 0 gives a result back (BX); the IF value the base returns for AH 2
+; is not read. For AH not 0 the packet is taken with flags 1, so WAIT_ANSWER frees it. (It was
+; named INTERRUPT_PACKET_0F_HANDLER.)
+PORT_IO_INT_HANDLER:	push	di	;@0AED0
 	push	bx	;@0AED1
 	push	es	;@0AED2
 	push	bp	;@0AED3
@@ -16215,9 +16475,10 @@ MOUSE_FUNCTION_TABLE	dw	offset REFLECT_INTERRUPT	;@0AF1A
 	dw	offset REFLECT_INTERRUPT	;@0AF44
 	dw	offset MOUSE_SAVE_RESTORE_STATE	;@0AF46
 	dw	offset MOUSE_SAVE_RESTORE_STATE	;@0AF48
-; INT33_MOUSE_HANDLER: Handles INT 33h, the mouse calls. Functions 42h, 50h and 52h get their
-; own handlers. Functions below 18h are dispatched through a word table and higher ones are
-; ignored.
+; INT33_MOUSE_HANDLER: Handles INT 33h, the mouse calls (BX = 33h, the interrupt number for
+; REFLECT_INTERRUPT). Function 42h is reflected as it is, and 50h and 52h go to
+; MOUSE_SAVE_RESTORE_STATE. Functions below 18h are dispatched through MOUSE_FUNCTION_TABLE, and
+; higher ones are ignored.
 INT33_MOUSE_HANDLER:	push	di	;@0AF4A
 	push	bx	;@0AF4B
 	push	es	;@0AF4C
@@ -16246,8 +16507,10 @@ INT33_MOUSE_HANDLER:	push	di	;@0AF4A
 	pop	bx	;@0AF84
 	pop	di	;@0AF85
 	iret	;@0AF86
-; MOUSE_SET_GRAPHICS_CURSOR: INT 33h function 9: sends the 40h byte cursor mask block at the
-; caller's ES:DX to the base (request 21h, kind 1) along with the hot spot registers.
+; MOUSE_SET_GRAPHICS_CURSOR: INT 33h function 9: sends the 40h-byte cursor masks at the caller's
+; ES:DX to the base (request 21h function 1) with AX, BX and DX. The packet is taken with flags 1,
+; so WAIT_ANSWER frees it. The vertical hot spot in CX does not get through: MOUSE_CALL_WITH_BUFFER
+; puts the byte count, 40h, in its place (a bug).
 MOUSE_SET_GRAPHICS_CURSOR:	mov	es, word ptr cs:SEL_COMM_AREA	;@0AF87
 	push	ds	;@0AF8C
 	push	di	;@0AF8D
@@ -16260,9 +16523,10 @@ MOUSE_SET_GRAPHICS_CURSOR:	mov	es, word ptr cs:SEL_COMM_AREA	;@0AF87
 	pop	di	;@0AF9B
 	pop	ds	;@0AF9C
 	ret	;@0AF9D
-; INT33_SET_LARGE_CURSOR: Mouse INT 33h function 12h (set large graphics cursor). Works out the
-; bitmap size from the width in the caller's BH and the rows in CH, sends the call with that
-; buffer through MOUSE_CALL_WITH_BUFFER, and returns the answer AX.
+; INT33_SET_LARGE_CURSOR: Mouse INT 33h function 12h (set large graphics cursor). Takes the bitmap
+; size as the caller's BH times CH times 2, sends the call with that buffer through
+; MOUSE_CALL_WITH_BUFFER, and returns the answer's AX. CL and CH do not get through: the byte count
+; replaces CX (see MOUSE_CALL_WITH_BUFFER).
 INT33_SET_LARGE_CURSOR:	mov	es, word ptr cs:SEL_COMM_AREA	;@0AF9E
 	push	ds	;@0AFA3
 	push	di	;@0AFA4
@@ -16283,9 +16547,12 @@ INT33_SET_LARGE_CURSOR:	mov	es, word ptr cs:SEL_COMM_AREA	;@0AF9E
 	pop	di	;@0AFC4
 	pop	ds	;@0AFC5
 	ret	;@0AFC6
-; MOUSE_CALL_WITH_BUFFER: Sends mouse request 21h kind 1 using the packet at ES:DI. Copies BX
-; bytes from the caller's ES:DX into an attached shared buffer, then waits for the answer. Used
-; for the cursor shape functions.
+; MOUSE_CALL_WITH_BUFFER: Sends mouse request 21h function 1 (the driver's MOUSE_CALL_BUFFER_IN)
+; using the packet at ES:DI, with AX, DX and the caller's BX and flags. It copies BX bytes from the
+; caller's ES:DX into an attached buffer and waits for the answer. PK_CX is the byte count, which
+; the driver also loads as CX for the INT 33h, so the caller's CX is lost (a bug, at 0AFDC). BX
+; comes back as the caller's ES. It is used for the cursor shape functions, and it ends on
+; MOUSE_FUNC_11_IGNORED's ret.
 MOUSE_CALL_WITH_BUFFER:	push	cx	;@0AFC7
 	mov	word ptr es:[di+PK_REQUEST], 21h	;@0AFC8
 	mov	word ptr es:[di+PK_FUNCTION], 1	;@0AFCE
@@ -16317,9 +16584,14 @@ MOUSE_FN10_COND_OFF:	push	di	;@0AFE8
 	call	SEND_AND_WAIT	;@0B00F
 	pop	di	;@0B012
 	ret	;@0B013
-; MOUSE_SET_EVENT_HANDLER: INT 33h functions 0Ch and 14h: installs the caller's event handler
-; ES:DX with mask CX. It saves the handler, returns the previous ES:DX for function 14h, marks
-; the task as having a pending callback and sends request 21h kind 0 to the base.
+; MOUSE_SET_EVENT_HANDLER: INT 33h functions 0Ch and 14h: the caller's event handler ES:DX with mask
+; CX. The handler is kept in EXCEPTION_HANDLERS entry 0 with the current task, and the previous
+; selector is returned in ES (for 0Ch too). The routine sets TASK_FLAGS bit 1 so that DESTROY_TASK
+; removes the real-mode handler, and sends request 21h function 0 with DX = 3 (the handle of entry
+; 0, which the base's request 22h gives back on each event) and BX = the caller's ES minus A3h (0,
+; the kernel's default handler, makes the driver restore the mouse driver's own). AX, BX, CX, DX and
+; the flags come back from the answer, so DX is the real-mode handler's offset, not the previous
+; offset (a bug: the old offset loaded at 0B036 is lost when DX is set to 3 at 0B065).
 MOUSE_SET_EVENT_HANDLER:	push	ds	;@0B014
 	push	di	;@0B015
 	push	ax	;@0B016
@@ -16352,9 +16624,11 @@ MOUSE_SET_EVENT_HANDLER:	push	ds	;@0B014
 	pop	di	;@0B074
 	pop	ds	;@0B075
 	ret	;@0B076
-; MOUSE_SAVE_RESTORE_STATE: INT 33h functions 16h and 17h, save and restore the mouse driver
-; state. Asks the real driver for the state size (function 15h), then sends request 21h kind 4
-; with the caller's ES:DX buffer copied in and copied back out.
+; MOUSE_SAVE_RESTORE_STATE: INT 33h functions 16h and 17h (and 50h and 52h, from
+; INT33_MOUSE_HANDLER), save and restore the mouse driver state. It asks the real driver for the
+; state size (function 15h), whose BX is left in the caller's frame BX. It then sends request 21h
+; function 4 (the driver's MOUSE_CALL_PACKET_BUFFER) with that many bytes of the caller's ES:DX
+; copied in, and copies them back out.
 MOUSE_SAVE_RESTORE_STATE:	push	ds	;@0B077
 	push	di	;@0B078
 	pusha	;@0B079
@@ -16379,8 +16653,11 @@ MOUSE_SAVE_RESTORE_STATE:	push	ds	;@0B077
 	pop	ds	;@0B0AF
 	ret	;@0B0B0
 
-; FLUSH_PENDING_REQUEST: a request kept waiting ([156h] bit 1) sent now (21h).
-FLUSH_PENDING_REQUEST:	mov	ax, word ptr ds:[TASK_FLAGS]	;@0B0B1
+; REMOVE_TASK_MOUSE_HANDLER: if the task (DS its block, ES the communication area) set a mouse
+; event handler (TASK_FLAGS bit 1, set by MOUSE_SET_EVENT_HANDLER), sends request 21h function 2,
+; which has the driver give the mouse driver an empty handler (MOUSE_REMOVE_HANDLER), and clears
+; the bit. Called by DESTROY_TASK. (It was named FLUSH_PENDING_REQUEST.)
+REMOVE_TASK_MOUSE_HANDLER:	mov	ax, word ptr ds:[TASK_FLAGS]	;@0B0B1
 	test	ax, 2	;@0B0B4
 	jne	@@1	;@0B0B7
 	ret	;@0B0B9
@@ -16425,9 +16702,9 @@ REFLECT_INTERRUPT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	call	@@4	;@0B111
 	call	RELEASE_PACKET	;@0B114
 	ret	;@0B117
-; REFLECT_INT_NO_RESULT: Sends a real mode interrupt request (kind 0Eh) for the interrupt in BL,
-; with AX, CX, DX and the caller's DI and flags in the packet. Does not wait for result
-; registers.
+; REFLECT_INT_NO_RESULT: Reflects interrupt BL to real mode as request 0Eh with AX, CX, DX and the
+; caller's BX and flags, and waits for the answer without reading any result (the packet, taken
+; with flags 1, is freed by WAIT_ANSWER).
 REFLECT_INT_NO_RESULT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0B118
 	push	ax	;@0B11D
@@ -16549,7 +16826,8 @@ INT13_FUNCTION_TABLE	dw	offset INT13_REFLECT_REGS	;@0B1B0
 	dw	offset INT13_REFLECT_REGS	;@0B1DE
 ; INT13_DISK_HANDLER: INT 13h (disk BIOS) handler: builds a register frame, dispatches on AH
 ; through its function table (unknown functions traced and failed with carry), then writes the
-; result flags back and returns.
+; result flags back and returns. AH 18h passes the limit test (ja instead of jae at 0B21C) and
+; calls through the handler's own first word, 069Ch (a bug).
 INT13_DISK_HANDLER:	pushf	;@0B1E0
 	push	es	;@0B1E1
 	push	0	;@0B1E2
@@ -16665,9 +16943,10 @@ DISK_BIOS_SEND_REQUEST:	call	FRAME_TO_PACKET	;@0B29F
 	mov	word ptr [bp+FR_FLAGS], ax	;@0B2B6
 	call	PACKET_TO_FRAME	;@0B2B9
 	ret	;@0B2BC
-; QUERY_DRIVE_SECTOR_SIZE: Sends request 29h to the base with the drive number from AX. It
-; returns AX and BX from the packet, AX probably being the bytes per sector. It sets CF if the
-; base answers BL=0FFh.
+; QUERY_DRIVE_SECTOR_SIZE: Sends request 29h to the base with the drive in AL (the INT 13h DL,
+; taken as a DOS drive counted from 0). The driver calls DOS function 32h for drive AL+1. Returns
+; AX = the bytes per sector from the drive parameter block, with carry set when DOS returned AL =
+; FFh. BX is kept.
 QUERY_DRIVE_SECTOR_SIZE:	push	es	;@0B2BD
 	push	di	;@0B2BE
 	push	bx	;@0B2BF
@@ -16689,10 +16968,14 @@ QUERY_DRIVE_SECTOR_SIZE:	push	es	;@0B2BD
 	pop	di	;@0B2EA
 	pop	es	;@0B2EB
 	ret	;@0B2EC
-; INT13_READ_SECTORS: INT 13h AH 2: reads AL sectors into the caller's ES:BX. Uses 512 byte
-; sectors for floppies (DL below 2), or asks the base for the sector size (QUERY_DRIVE_SECTOR_SIZE), then reads
-; in chunks of up to 1000h bytes through request 26h. On error it sets carry and returns the
-; status in AH and the sectors read in AL.
+; INT13_READ_SECTORS: INT 13h AH 2: reads AL sectors into the caller's ES:BX. Uses 512 byte sectors
+; for floppies (DL below 2), or asks the base for the sector size (QUERY_DRIVE_SECTOR_SIZE), then
+; reads in chunks of up to 1000h bytes through request 26h. On error it sets carry and returns the
+; status in AH and the sectors read in AL. Two bugs: the division at 0B316 leaves the caller's DX
+; (drive, head) as its high word, so the sectors per chunk are wrong unless DX is 0 (more than
+; 1000h bytes can be read into the buffer, and DX of at least the sector size makes the division
+; overflow); and SI is not set back to the buffer for each chunk, so the chunks after the first
+; are copied from past it (0B3B5).
 INT13_READ_SECTORS:	push	es	;@0B2ED
 	push	ds	;@0B2EE
 	mov	bx, word ptr [bp+FR_BX]	;@0B2EF
@@ -16873,14 +17156,17 @@ BASE_REQUEST_TABLE	dw	offset UNKNOWN_BASE_REQUEST	; 00h	;@0B440
 	dw	offset RUN_TASK_REQUEST	;@0B474
 	dw	offset UNKNOWN_BASE_REQUEST	;@0B476
 	dw	offset BASE_REQUEST_1C	;@0B478
-	dw	offset REQUEST_0B_PROGRAM_COUNT	;@0B47A
+	dw	offset BASE_REQ_1D_PROGRAM_COUNT	;@0B47A
 	dw	offset UNKNOWN_BASE_REQUEST	;@0B47C
 	dw	offset UNKNOWN_BASE_REQUEST	;@0B47E
 	dw	offset UNKNOWN_BASE_REQUEST	;@0B480
 	dw	offset UNKNOWN_BASE_REQUEST	;@0B482
-	dw	offset REQUEST_10_SWITCH_TASK	;@0B484
+	dw	offset BASE_REQ_22_CALL_HANDLER	;@0B484
 
-; WAIT_ANSWER: the base's answers taken until the one waited for comes (17h traced on an error).
+; WAIT_ANSWER: packets taken from the answer queue until an answered one comes (which is freed
+; unless it was taken with flag 4). Requests from the base met meanwhile (flag 1) are run through
+; BASE_REQUEST_TABLE (kinds of 23h and up traced 19h), marked answered and queued back
+; (QUEUE_FOR_BASE). Other packets are traced 23h, and an empty queue 17h.
 WAIT_ANSWER:	call	@@1	;@0B486
 	jae	WAIT_ANSWER	;@0B489
 	ret	;@0B48B
@@ -16937,7 +17223,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 	pop	es	;@0B4FD
 	ret	;@0B4FE
 ; UNKNOWN_BASE_REQUEST: Handler for a request from the base that the kernel does not support:
-; traces 19h with the request number, returns the packet empty and marks it function 3.
+; traces 19h with the request number and sets PK_REQUEST to 3 (RETURN_EMPTY does nothing).
 UNKNOWN_BASE_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+PK_BP]	;@0B4FF
 	shr	bx, 1	;@0B503
@@ -16952,9 +17238,9 @@ UNKNOWN_BASE_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scop
 ; BASE_REQ_03_RETURN: base request 3, which needs nothing done.
 BASE_REQ_03_RETURN	equ	$
 	ret	;@0B51A
-; DELIVER_INT_TO_TASK: Base request handler (kind 5). Reads the IDT gate for the interrupt given
-; in the packet's word 8 and switches to the current task to run that protected mode handler,
-; with CX as the interrupt number.
+; DELIVER_INT_TO_TASK: Base request handler (kind 5). Reads the IDT gate for the interrupt whose
+; number times 4 is in PK_FUNCTION and switches to the current task to run that protected mode
+; handler, with CX as the interrupt number.
 DELIVER_INT_TO_TASK	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@0B51B
 	push	ax	;@0B51C
@@ -16976,7 +17262,7 @@ DELIVER_INT_TO_TASK	equ	$	; (an equate: a label would end the routine's @@ scope
 	str	ax	;@0B53F
 	mov	cx, word ptr es:[di+PK_FUNCTION]	;@0B542
 	shr	cx, 2	;@0B546
-	call	SWITCH_TO_TASK	;@0B549
+	call	CALL_TASK_HANDLER	;@0B549
 	pop	dx	;@0B54C
 	pop	bp	;@0B54D
 	pop	si	;@0B54E
@@ -16992,9 +17278,10 @@ BASE_REQ_01_IGNORED	equ	$
 	call	SEND_TRACE	;@0B558
 	add	sp, 4	;@0B55B
 	ret	;@0B55E
-; REQUEST_0B_PROGRAM_COUNT: Base request 0Bh. For subfunction 1 at packet +8 it returns
-; RUNNING_PROGRAM_COUNT at packet +0Ah. Any other subfunction sends trace 19h.
-REQUEST_0B_PROGRAM_COUNT	equ	$	; (an equate: a label would end the routine's @@ scope)
+; BASE_REQ_1D_PROGRAM_COUNT: Base request 1Dh (sent by the driver's SVC_EXEC at M2 02346). For
+; function 1 it returns RUNNING_PROGRAM_COUNT in PK_AX; other functions are traced 19h. (It was
+; named REQUEST_0B_PROGRAM_COUNT.)
+BASE_REQ_1D_PROGRAM_COUNT	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+PK_FUNCTION]	;@0B55F
 	cmp	al, 1	;@0B563
 	jne	@@12	;@0B565
@@ -17026,8 +17313,9 @@ SEND_AND_WAIT:	call	QUEUE_FOR_BASE	;@0B5BB
 	call	WAIT_ANSWER	;@0B5C0
 	ret	;@0B5C3
 
-; QUEUE_FOR_BASE, TAKE_ANSWER: a packet's number put in the base's queue (16 entries at 268h),
-; or the next answer taken (256h).
+; QUEUE_FOR_BASE, TAKE_ANSWER: a packet's number put in the base's queue (16 entries at 268h, with
+; no overflow check) and control handed to the driver at once (SWITCH_TO_DRIVER); or the next
+; answer taken (256h).
 QUEUE_FOR_BASE:	push	ax	;@0B5C4
 	push	bx	;@0B5C5
 	xor	bx, bx	;@0B5C6
@@ -17074,7 +17362,13 @@ TAKE_ANSWER:	push	ax	;@0B5E8
 	stc	;@0B620
 	jmp	@@3	;@0B621
 
-; GET_PACKET: a packet for a request of kind AL (its counts kept: 118h, 151h).
+; GET_PACKET: DI = a free kernel packet (5 to 0Eh), marked busy, with PK_FLAGS = AL (1: an answer
+; wanted, the packet freed by WAIT_ANSWER when it comes; 5: kept after the answer, for
+; RELEASE_PACKET). The search starts at COMM_KERNEL_PACKET_SLOT, which moves through 5 to 7 when AL
+; is odd. AL's parity is counted in COMM_ODD_PACKETS or COMM_EVEN_PACKETS. With none free after
+; 65535 tries it traces 21h and aborts (ABORT_TO_KERNEL, or int 3 when tracing is on). A bug: the
+; wrap test cmp bl, cl (0B6AB) compares with the falling time-out count, not the limit, so the
+; search runs past the busy table (as the driver's SELECT_PACKET).
 GET_PACKET:	push	bx	;@0B623
 	push	cx	;@0B624
 	test	al, 1	;@0B625
@@ -17174,8 +17468,8 @@ PACKET_DATA_AREA:	push	bx	;@0B700
 @@2:	pop	bx	;@0B716
 	ret	;@0B717
 
-; ATTACH_BUFFER, ATTACH_BUFFER_2, FIND_FREE_BUFFER: a shared buffer attached to the packet (+4 or
-; +5), from those free.
+; ATTACH_BUFFER, ATTACH_BUFFER_2, FIND_FREE_BUFFER: a data area for CX bytes attached to the packet
+; as PK_BUFFER or PK_BUFFER_2, SI = its address.
 ATTACH_BUFFER:	push	ax	;@0B718
 	call	FIND_FREE_BUFFER	;@0B719
 	mov	byte ptr es:[di+PK_BUFFER], al	;@0B71C
@@ -17187,7 +17481,10 @@ ATTACH_BUFFER_2:	push	ax	;@0B722
 	mov	byte ptr es:[di+PK_BUFFER_2], al	;@0B726
 	pop	ax	;@0B72A
 	ret	;@0B72B
-; FIND_FREE_BUFFER: AL = a free shared buffer, not one the packet already has.
+; FIND_FREE_BUFFER: AL and SI = a data area for CX bytes: the packet's own PK_DATA (AL 80h) when CX
+; is at most C0h and neither buffer field already uses it, else a free shared buffer of 1000h
+; bytes, marked busy. CX over 1000h (trace 22h) or no free buffer (trace 21h) aborts. DX is
+; clobbered.
 FIND_FREE_BUFFER:	push	bx	;@0B72C
 	mov	bl, byte ptr es:[di+PK_BUFFER]	;@0B72D
 	test	bl, 80h	;@0B731
@@ -17254,7 +17551,11 @@ FIND_FREE_BUFFER:	push	bx	;@0B72C
 	pop	bx	;@0B7C1
 	ret	;@0B7C2
 
-; COMM_AREA_INIT: the communication area cleared and its counts set.
+; COMM_AREA_INIT: the communication area (ES) cleared from 58h to 2F1Fh and its packet machinery
+; set up: the next slots (the driver's 0, the kernel's 5), the offsets of the two shared buffers
+; (F20h, 1F20h) and of the 15 packets (278h on, D8h bytes each) written into BUFFER_ADDRESSES and
+; PACKET_ADDRESSES through the kernel code alias, every packet numbered, free and without
+; buffers, both buffers free and both queues empty. Bytes 74h and 78h are set to FFh and AAh.
 COMM_AREA_INIT:	push	si	;@0B7C3
 	push	di	;@0B7C4
 	push	ax	;@0B7C5
@@ -17312,7 +17613,7 @@ COMM_AREA_INIT:	push	si	;@0B7C3
 	pop	si	;@0B864
 	ret	;@0B865
 
-; RETURN_EMPTY: an empty routine, then the real-mode callback's entry (its registers pushed).
+; RETURN_EMPTY: an empty routine (called by UNKNOWN_BASE_REQUEST), then nine bytes of padding.
 RETURN_EMPTY:	ret	;@0B866
 	db	9 dup (0)	;@0B867
 ; INT15_PM_HANDLER: Protected mode INT 15h handler. AH=88h returns AX=0 with CF clear, so no
@@ -17403,9 +17704,16 @@ INT21_F0	equ	$
 	ret	;@0B900
 
 CBE_TASK_JUMP	equ	-4	; far pointer 0:the kernel's TSS, jumped through to switch to the kernel's task
-; CALLBACK_ENTRY, TASK_ENTRY_SAVE, TASK_ENTRY_RETURN: a real-mode callback entered in protected
-; mode, the task's registers saved, and the return.
-CALLBACK_ENTRY:	mov	si, sp	;@0B901
+; CONTINUE_IN_KERNEL_TASK, TASK_ENTRY_SAVE, TASK_ENTRY_RETURN: a switch to the kernel's own task
+; that carries on in the caller's code, and the nesting of a task's ring 0 stack around such
+; switches.
+; CONTINUE_IN_KERNEL_TASK: the caller's code continued in the kernel's own task: the kernel's TSS is
+; set to start at CALLBACK_DATA (stc, push si, ret) with AX = the caller's AX, BX, CX and DX as
+; given and SI = the return address. The task's ring 0 stack is moved (TASK_ENTRY_SAVE), and the
+; routine jumps to the kernel's TSS. So it returns twice: at once in the kernel's task with carry
+; set, and with carry clear (registers kept) when the calling task is switched back to (0B961:
+; TASK_ENTRY_RETURN). Called by INT21_4B_RUN_CHILD. (It was named CALLBACK_ENTRY.)
+CONTINUE_IN_KERNEL_TASK:	mov	si, sp	;@0B901
 	mov	si, word ptr ss:[si]	;@0B903
 	pusha	;@0B906
 	mov	es, word ptr cs:SEL_COMM_AREA	;@0B907
@@ -17444,16 +17752,19 @@ CALLBACK_ENTRY:	mov	si, sp	;@0B901
 	clc	;@0B968
 	ret	;@0B969
 
-; CALLBACK_DATA: the callback entry's patch bytes and saved registers.
-CALLBACK_DATA	db	0F9h, 56h, 0C3h	; stc, push si, ret (CALLBACK_DATA: bytes, not reached as code here)	;@0B96A
+; CALLBACK_DATA: stc, push si, ret: where CONTINUE_IN_KERNEL_TASK starts the kernel's task (its
+; T_IP), returning to the caller's address with carry set; then TASK_ENTRY_SAVE's and
+; TASK_ENTRY_RETURN's scratch: their return address and the AX, BX, CX and SI they keep.
+CALLBACK_DATA	db	0F9h, 56h, 0C3h	; stc, push si, ret (run by the kernel's task, as bytes)	;@0B96A
 CALLBACK_SAVED_RET	dw	0	; +3: the return address popped on entry and jumped to at the end
 CALLBACK_SAVED_AX	dw	0	; +5: AX, BX, CX and SI kept while the task stack is set up
 CALLBACK_SAVED_BX	dw	0
 	dw	0
 CALLBACK_SAVED_CX	dw	0
 CALLBACK_SAVED_SI	dw	0
-; TASK_ENTRY_SAVE: the caller's registers saved, and the kernel's stack moved to the task's ring 0
-; stack, before a call into a task.
+; TASK_ENTRY_SAVE: the current task's ring 0 stack nested at the caller's stack: its T_SP0 pushed,
+; T_SP0 (and TASK_BASE_SP) set to SP by SET_TASK_STACK, and the 7 words below the old T_SP0 copied
+; onto the stack. AX, BX, CX and SI are kept.
 TASK_ENTRY_SAVE:	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@0B979
 	pop	word ptr ds:[CALLBACK_SAVED_RET]	;@0B97E
 	mov	word ptr ds:[CALLBACK_SAVED_AX], ax	;@0B982
@@ -17475,8 +17786,8 @@ TASK_ENTRY_SAVE:	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@0B979
 	mov	cx, word ptr cs:CALLBACK_SAVED_CX	;@0B9B5
 	mov	si, word ptr cs:CALLBACK_SAVED_SI	;@0B9BA
 	jmp	word ptr cs:CALLBACK_SAVED_RET	;@0B9BF
-; TASK_ENTRY_RETURN: the return from such a call: the registers saved, the stack set back from
-; T_SP0.
+; TASK_ENTRY_RETURN: the nesting undone: SP set to T_SP0 and the T_SP0 pushed there put back
+; (SET_TASK_STACK). AX and BX are kept.
 TASK_ENTRY_RETURN:	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@0B9C4
 	pop	word ptr ds:[CALLBACK_SAVED_RET]	;@0B9C9
 	mov	word ptr ds:[CALLBACK_SAVED_AX], ax	;@0B9CD
@@ -17490,7 +17801,8 @@ TASK_ENTRY_RETURN:	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@0B9C4
 	mov	bx, word ptr cs:CALLBACK_SAVED_BX	;@0B9E6
 	jmp	word ptr cs:CALLBACK_SAVED_RET	;@0B9EB
 
-; PRINT_HEX: CX printed as four hex digits (through PRINT_DOLLAR).
+; PRINT_HEX: CX printed as four hex digits and a space (INT 21h AH=9 on a string built on the
+; stack). Two unreferenced printers follow: CX in decimal (0BA4B) and the hex digit AL (0BAB4).
 PRINT_HEX:	push	bp	;@0B9F0
 	mov	bp, sp	;@0B9F1
 	push	ax	;@0B9F3
@@ -17631,7 +17943,8 @@ PRINT_DOLLAR:	push	ds	;@0BADD
 	ret	;@0BAEB
 	db	0, 0, 0, 0, '$*$*$*', 4, 34h, 0, 2, 'PROT KERNEL', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@0BAEC
 
-; SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL).
+; SHL_32, SHL_32_B, SHR_32, SHR_32_B: 32-bit shifts of AX:BX by CL (SHL_32: BX alone, by AL).
+; SHL_32: AX:BX = BX shifted left by AL (AX's old value not used; CX kept).
 SHL_32:	push	cx	;@0BB10
 	mov	cl, al	;@0BB11
 	mov	ch, al	;@0BB13
@@ -17722,7 +18035,9 @@ TRACE_HEX:	push	ax	;@0BB6B
 	jmp	@@3	;@0BBA5
 @@2:	add	al, 37h	;@0BBA8
 @@3:	ret	;@0BBAA
-; TRACE_CHAR: the character AL written at COMM_TRACE_POS in the trace screen buffer.
+; TRACE_CHAR: the character AL (attribute 78h) written at COMM_TRACE_POS in the trace screen
+; buffer, then CX in hex when AH is 1 (TRACE_HEX), and a block (07DBh) at the next position as a
+; cursor. The position wraps to 0 past KD_TRACE_SCREEN_END.
 TRACE_CHAR:	pushf	;@0BBAB
 	push	ds	;@0BBAC
 	push	es	;@0BBAD
@@ -17755,7 +18070,8 @@ TRACE_CHAR:	pushf	;@0BBAB
 	popf	;@0BBF3
 	ret	;@0BBF4
 
-; COPY_BYTES, FILL_BYTES: CX bytes copied (or filled with AL), words first.
+; COPY_BYTES, FILL_BYTES: CX bytes copied from DS:SI to ES:DI (or filled with AX), words first,
+; then an odd byte; CX is 0 at the end.
 COPY_BYTES:	push	cx	;@0BBF5
 	shr	cx, 1	;@0BBF6
 	cld	;@0BBF8

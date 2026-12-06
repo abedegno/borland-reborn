@@ -9,7 +9,7 @@ VCPI_ENTRY_SELECTOR	equ	4Dh	; COMM_AREA: Selector half of the VCPI far entry at 
 IVT_INT67_SEGMENT	equ	19Eh	; LOW_MEMORY: Segment word of the INT 67h vector.
 EMS_PT_HANDLE	equ	140h	; DRIVER_DATA: EMS handle whose page holds the VCPI page tables.
 EMS_MEM_HANDLE	equ	142h	; DRIVER_DATA: Second EMS handle, the memory taken from EMS, freed on exit.
-VCPI_PAGE_TABLE_SEG	equ	14Ah	; DRIVER_DATA: Segment of the page table buffer passed to VCPI and filled by SWITCH_STACK.
+VCPI_PAGE_TABLE_SEG	equ	14Ah	; DRIVER_DATA: The EMS page frame segment (INT 67h 41h) where the page directory (at 0) and the first page table (at 1000h) are mapped; M3's VCPI_FRAME_SEG.
 MACHINE_DB_COUNT	equ	0Eh	; MACHINE_DB: the number of 16-byte records, which start at 10h.
 
 ; DESCRIPTOR: an 80286 descriptor (8 bytes), with the two bytes the 80386 gives to the limit's top
@@ -77,7 +77,7 @@ DRV_BSS	segment para public 'BSS'
 DRV_BSS	ends
 
 	public	UNHOOK_INT67
-	public	SWITCH_STACK
+	public	SYNC_FRAME_PAGE_TABLE
 	public	DRV_DATA_START
 	public	DRV_STRINGS_START
 	public	DRV_GDT_START
@@ -94,7 +94,9 @@ DRV_BSS	ends
 DRV_CODE	segment byte public 'CODE'
 	assume	cs:DRV_CODE
 
-; PIC_REMAP: the interrupt controllers' bases set (BH, BL).
+; PIC_REMAP: both interrupt controllers initialized again with new vector bases, BH for the
+; master and BL for the slave (ICW1 11h, ICW3 4 and 2, ICW4 1), interrupts off meanwhile. Nothing
+; calls it.
 PIC_REMAP:	pushf	;@04F13
 	cli	;@04F14
 	mov	al, 11h	;@04F15
@@ -176,8 +178,14 @@ UNHOOK_INT67:	push	dx	;@04F70
 	pop	dx	;@04FBA
 	ret	;@04FBB
 
-; SWITCH_STACK: a switch between the real-mode and protected-mode stacks.
-SWITCH_STACK:	push	ax	;@04FBC
+; SYNC_FRAME_PAGE_TABLE: under VCPI, the page table entries for the EMS page frame's 16 pages
+; brought up to date after a program changed its EMS mapping (VCPI_REENTER_KERNEL calls it when
+; INT67_HOOK's flag at DRIVER_HEADER+4 is set): each page's physical address (VCPI DE06h) made an
+; entry (bits 7), then the page tables' EMS page (handle [140h], logical page 0) mapped into the
+; frame's first page with the map saved and restored (INT 67h 47h, 44h, 48h), and the entries
+; copied into the page table at frame:1000h. The flag is cleared (VCPI_REENTER_KERNEL has already
+; cleared it). (It was named SWITCH_STACK.)
+SYNC_FRAME_PAGE_TABLE:	push	ax	;@04FBC
 	push	bx	;@04FBD
 	push	cx	;@04FBE
 	push	dx	;@04FBF
@@ -594,7 +602,9 @@ TMSG_TEXT_SEG	ends
 DRV_STACK	segment para stack 'CODE'
 	assume	cs:DRV_STACK
 
-; STACK_RETURN: the registers popped and a far return; then the driver's stack (200h bytes).
+; STACK_RETURN: FIND_MACHINE's exit (both its ends jump here): what it pushed popped and a far
+; return. Then the program's stack (200h bytes; start sets SS to this segment and SP 205h). The
+; resident part ends at this segment's first paragraph (start's DOS function 31h).
 STACK_RETURN:	pop	di	;@09D20
 	pop	es	;@09D21
 	pop	si	;@09D22
