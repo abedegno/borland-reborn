@@ -104,7 +104,7 @@ PSP_SEGMENT	equ	0h	; Segment of the PSP, whose command tail GET_CHAR reads.
 CMDLINE_TAIL_OFFSET	equ	2h	; Offset of the command tail length byte in the PSP, set to 80h.
 MEMORY_TOP_SEGMENT	equ	4h	; Segment just past the memory DOS gave TLINK, from PSP word 2.
 HEAP_PARAGRAPHS	equ	6h	; Paragraphs free above the tables for the heap.
-EXT_MEMORY_ENABLED	equ	8h	; Use extended memory for swapping, set by /yx and on by default.
+EXT_MEMORY_ENABLED	equ	8h	; Use extended memory for swapping, set by /yx (or /yx+), off by default (SET_DEFAULTS); cleared by /yx-.
 EMS_ENABLED	equ	9h	; Use expanded memory for swapping, set by /ye and on by default.
 MODULE_CACHE_ENABLED	equ	0Ah	; Keep small object modules in the heap; cleared by /b or the heap callback.
 TABLE_ALLOC_PTR	equ	0Ch	; Next free byte in TLINK's tables, advanced by TABLE_ALLOC.
@@ -143,7 +143,7 @@ PACK_CODE_SEGMENTS	equ	126h	; Pack code segments, from /P; only kept for Windows
 CASE_SENSITIVE_EXPORTS	equ	127h	; Exports and imports are case sensitive, set by /C.
 OUTPUT_PLATFORM	equ	128h	; Target from /T: 1 DOS, 2 Windows, 3 and 4 the o and p kinds.
 OUTPUT_FILE_KIND	equ	129h	; Output kind: 1 COM, 2 EXE, 3 DLL.
-NO_STACK_WARNING_OFF	equ	12Ah	; When 1, MAP_ENTRY_POINT skips the no stack warning.
+NO_STACK_WARNING_OFF	equ	12Ah	; When 1, WRITE_EXE_HEADER skips the no stack warning.
 OPTION_Z2	equ	12Dh	; Set by the undocumented /Z2 option: debug information as DH_VERSION 209h (not 300h), an extension written 14h bytes shorter, and COMENT class EEh records skipped.
 DATA_SEGMENT_PTR	equ	132h	; Far pointer to the word DATA_SEGMENT in the core, FFFFh until set.
 OBJ_FILE_LIST	equ	136h	; List of object file names from the first command field.
@@ -157,16 +157,16 @@ NE_SEGMENT_ALIGNMENT	equ	144h	; New executable segment alignment from /A, defaul
 CMDLINE_INDEX	equ	150h	; Index of the next command tail character GET_CHAR reads.
 OUTPUT_NAME_KNOWN	equ	152h	; The output name field was read, so DELETE_OUTPUT may delete it.
 FIELD_NAME_COUNT	equ	153h	; Number of names read in the current command field.
-OVERLAY_TOKEN_PENDING	equ	154h	; Pending overlay marker from /o that PARSE_OPTION still has to return.
-DEBUG_TOKEN_PENDING	equ	156h	; Pending marker from /v+ or /v- that PARSE_OPTION still has to return.
+OVERLAY_TOKEN_PENDING	equ	154h	; Pending overlay marker from /o that NEXT_CMDLINE_CHAR still has to return.
+DEBUG_TOKEN_PENDING	equ	156h	; Pending marker from /v+ or /v- that NEXT_CMDLINE_CHAR still has to return.
 PREV_AFTER_SEPARATOR	equ	158h	; Previous value of AFTER_SEPARATOR, used to tell a dash option.
 AFTER_SEPARATOR	equ	159h	; Last character was a separator; FFh at the start of a token.
 SWITCH_CHAR	equ	15Ah	; DOS switch character from GET_SWITCH_CHAR.
 FIELD_ALLOWS_OVERLAYS	equ	15Bh	; The current field takes /o and /v markers, for object and library fields.
-CONFIG_FILE_STATE	equ	15Ch	; TLINK.CFG state: FFh not tried, 1 being read, 0 done.
+CONFIG_FILE_STATE	equ	15Ch	; TLINK.CFG state: FFh not found yet (READ_FIELD looks for it again on each field), 1 being read, 0 done.
 GRPDEF_FIRST_SEGMENT	equ	160h	; Set by P1_GRPDEF so only its first segment updates 164h.
 INPUT_IS_LIBRARY	equ	161h	; The file being read is a library, set by LIBRARY_HEADER.
-LAST_LEDATA_SEGMENT	equ	162h	; Segment record of the last LEDATA, whose fixup count FIXUPP adds to.
+LAST_LEDATA_SEGMENT	equ	162h	; Communal record (COMMUNAL_LIST_SEG, FIND_EXTERNAL_LINK) of the current module for the external named by the last LEDATA whose segment index is above 4000h, FFFFh none; FIXUPP adds to its CM_RELOC_COUNT when DATA_SEGMENT_ENTRY is FFFFh.
 LAST_NEEDED_SEGMENT	equ	164h	; Highest segment index of the module that must be kept, used by MODEND to trim the segment table.
 SEGDEF_COUNT	equ	166h	; Count of SEGDEF records seen in the current module.
 DATA_SEGMENT_ENTRY	equ	168h	; Segment entry of the current LEDATA or LIDATA record, FFFFh when none.
@@ -208,7 +208,7 @@ TARGET_THREAD_METHOD	equ	232h	; Methods of the four target threads, one byte eac
 TARGET_THREAD_INDEX	equ	236h	; Indexes of the four target threads, one word each.
 FRAME_THREAD_METHOD	equ	23Eh	; Methods of the four frame threads, one byte each.
 FRAME_THREAD_INDEX	equ	242h	; Indexes of the four frame threads, one word each.
-OVERLAY_FIXUP_TARGET	equ	24Ah	; Fixup target checked against the overlay manager's names.
+OVERLAY_FIXUP_TARGET	equ	24Ah	; Name entry of the fixup target when it is a floating-point fixup name, FIARQQ..FJCRQQ (FIND_FP_FIXUP_NAME); NE_FLOAT_OSFIXUP makes FIARQQ..FIWRQQ NE OS fixups.
 LIBRARY_FILE_SIZE	equ	250h	; Size of the library file being read, low word.
 NO_EXT_DICTIONARY	equ	254h	; Set by option /e or when no extended dictionary can be used.
 LIBRARY_SAVED_POS	equ	255h	; File position to return to when the extended dictionary is not used, low word.
@@ -241,7 +241,7 @@ NAME_ENTRY_BYTES	equ	359h	; Total bytes taken by the name entries added to the c
 NAME_BLOCK_FILL	equ	35Dh	; Offset of the next free byte in the current name block.
 NAME_BLOCK_HANDLE	equ	35Fh	; Points at the current name block's handle in the handle list that starts at 349h.
 NAME_BLOCK_LIMIT	equ	361h	; Current size limit of the name block, grown by 800h at a time from 7FDh.
-NEW_NAME_COUNT	equ	363h	; Count of names added to the chained name lists by FIND_NAME_ENTRY.
+NEW_NAME_COUNT	equ	363h	; Count of names added to the chained name lists by DEBUG_NAME_NUMBER.
 CORRELATION_COUNT	equ	365h	; Count of the module's 8-byte line correlation entries in the buffer at 375h.
 LOCAL_SYMBOL_COUNT	equ	367h	; Count of the module's kept local symbols, sorted and written by SORT_DEBUG_ENTRIES.
 NAME_CHAIN_HANDLE	equ	369h	; Handle of the block holding the previous link while walking a chained name list.
@@ -258,7 +258,7 @@ LOCAL_SYMBOLS_FILL	equ	389h	; Offset of the next free byte in the local symbol b
 LOCAL_LIST_FILL	equ	38Bh	; Offset of the next free word in the local symbol offset list.
 MODULE_FIRST_SYMBOL	equ	38Dh	; Number of the module's first global debug symbol, or 0 before one is seen.
 MODULE_TYPE_BASE	equ	38Fh	; Base added to the module's type indices of 18h and above.
-DEBUG_NAME_OFFSET	equ	391h	; Offset in the names pool where the next debug name is written.
+DEBUG_NAME_OFFSET	equ	391h	; Debug name number of the symbol WRITE_DEBUG_SYMBOL writes, from its name's NM_DEBUG_NAME (WRITE_DEBUG_NAME); 0 = DEBUG_SYMBOL_VALUE looks the name up (NAME_LOOKUP_COPY).
 LINNUM_LAST_SEGMENT	equ	393h	; Segment index of the last LINNUM record, or FFFFh for none.
 DEBUG_SEGMENT_RECORD	equ	395h	; Offset of the record found by FIND_DEBUG_SEGMENT in the debug segment table.
 DEBUG_SEGMENT_BASE	equ	397h	; Offset in its frame (SG_OFFSET) of the segment FIND_DEBUG_SEGMENT found, added to scope and coverage offsets.
@@ -283,7 +283,7 @@ MAX_COVERAGE_RECORDS	equ	3C6h	; Largest count of coverage records in any module,
 MAX_COVERAGE_OFFSETS	equ	3C8h	; Largest count of coverage offsets in any module.
 COVERAGE_SEGMENT_COUNT	equ	3CAh	; Count of entries in the per segment coverage table, the debug segment count.
 PASS_RECORD_TABLE	equ	3D0h	; The current pass's record handler table, PASS1_RECORDS or PASS2_RECORDS.
-MODULE_ORIGIN	equ	3D2h	; Kind of the module being read: 0 plain, 1 from an object file, 2 from a library.
+MODULE_ORIGIN	equ	3D2h	; Kind of the module being read: 0 not from a library (READ_MODULE), 1 a library module read outside a library phase, 2 a library module read in a library phase (LIBRARY_HEADER: LINK_PHASE 1 or 4; READ_MODULE pass 2: LINK_PHASE 4); with 2, pass 2 skips a module that is not linked (READ_MODULE, MODEND_NEXT_MODULE).
 STACK_SEGMENT_FOUND	equ	3D3h	; Set to 1 when a stack segment was laid out, its size kept in 4A8h.
 PASS_TWO_FLAG	equ	3D4h	; 0 during pass 1, 1 from the layout and pass 2 on.
 LINK_PHASE	equ	3D5h	; Link phase: 0 and 1 pass 1 objects and libraries, 2 layout, 3 and 4 pass 2 objects and libraries.
@@ -303,14 +303,14 @@ DATA_SEGMENT_OVERLAY	equ	3F0h	; Overlay number or frame high byte of the held da
 DATA_RECORD_KIND	equ	3F1h	; Kind of data record held: 0 LEDATA, 1 LIDATA, FFh none.
 RELOC_FILE_POS	equ	3F2h	; Low word of the file position where the next EXE relocation is written.
 START_MODULE	equ	3F6h	; Module entry whose MODEND gives the start address, or FFFFh.
-NE_MODULE_REF_COUNT	equ	3F8h	; Count of NE module reference entries plus one, from BUILD_MODULE_REFS.
+NE_MODULE_REF_COUNT	equ	3F8h	; Byte size of the NE imported-names table (BUILD_MODULE_REFS's names plus the leading zero byte), 0 with no imports; not a count (that is NE_MODREF_COUNT).
 SEGMENT_ALIGN_MASK	equ	3FAh	; Segment alignment minus one, from the /A option or 0Fh.
 DGROUP_ENTRY	equ	3FCh	; Entry DGROUP's name refers to, or FFFFh when DGROUP is not defined.
 HEADER_PARAGRAPHS	equ	3FEh	; Size of the EXE header in paragraphs, added to frames to get file positions.
 RELOC_ENTRY_SIZE	equ	400h	; Bytes written per relocation, 2 for DOS or 8 for NE.
 RELOC_ENTRY_BUFFER	equ	402h	; Address of the buffer holding the relocation entry to write, 660h or 6F1h.
-FIRST_OVERLAY_SEGMENT	equ	404h	; First overlay segment record in the 79Eh table, or FFFFh with no overlays.
-OVERLAY_STUB_FRAME	equ	406h	; Frame of the overlay segment whose stub is being written.
+FIRST_OVERLAY_SEGMENT	equ	404h	; Frame entry (pool 79Ah) of the first overlay, set by ASSIGN_FRAMES; FFFFh with no overlays.
+OVERLAY_STUB_FRAME	equ	406h	; Paragraph of the first overlay (FIRST_OVERLAY_SEGMENT), from which the stub headers count each overlay's offset.
 EXEINFO_SEGMENT	equ	408h	; Segment entry of the _EXEINFO_ segment made for the overlay manager tables.
 SEGTABLE_PARAGRAPH	equ	40Ah	; Paragraph of the overlay manager's segment table, or FFFFh.
 EXE_DATE_MONTH_DAY	equ	40Ch	; Month and day from DOS for __EXEDATE__.
@@ -345,10 +345,10 @@ OVYDATA_NAME	equ	450h	; Name entry of @OVYDATA.
 STUBSEG_NAME	equ	452h	; Name entry of STUBSEG.
 EXEINFO_NAME	equ	454h	; Name entry of _EXEINFO_.
 OVRINFO_NAME	equ	456h	; Name entry of OVRINFO.
-SEGTABLE_NAME	equ	458h	; Name entry of __SEGTABLE__ if it is referenced.
-SEGTABEND_NAME	equ	45Ah	; Name entry of __SEGTABEND__ if it is referenced.
-EXENAME_NAME	equ	45Ch	; Name entry of __EXENAME__ if it is referenced.
-EXEDATE_NAME	equ	45Eh	; Name entry of __EXEDATE__ if it is referenced.
+SEGTABLE_NAME	equ	458h	; Symbol entry of __SEGTABLE__ when it is found (OVERLAY_PUBLICS_FOUND 1).
+SEGTABEND_NAME	equ	45Ah	; Symbol entry of __SEGTABEND__ when it is found (OVERLAY_PUBLICS_FOUND 2).
+EXENAME_NAME	equ	45Ch	; Symbol entry of __EXENAME__ when it is found (OVERLAY_PUBLICS_FOUND 4).
+EXEDATE_NAME	equ	45Eh	; Symbol entry of __EXEDATE__ when it is found (OVERLAY_PUBLICS_FOUND 8).
 WEP_NAME	equ	472h	; Name entry of WEP.
 UNDERSCORE_WEP_NAME	equ	474h	; Name entry of __WEP.
 OVRTRAP_FRAME	equ	476h	; Frame of __OVRTRAP__, or FFFFh when there is none.
@@ -357,7 +357,7 @@ OVERLAY_PUBLICS_FOUND	equ	47Ah	; Bits for which of __SEGTABLE__, __SEGTABEND__, 
 OVERLAY_INT_INSTRUCTION	equ	47Ch	; INT instruction word for overlay stubs, CD 3Fh unless an option changes it.
 DS_SEGMENT_SLOT	equ	47Eh	; Holds DS so IMAGE_PUT_BUFFER can treat a DS buffer as a one block list.
 LINKER_CODE_SEGMENT	equ	480h	; TLINK's own code segment, saved by LINK next to DS at 47Eh.
-IMAGE_LAST_PAGE	equ	482h	; Index of the last page of the paged output image, FFFFh when the image is not paged.
+IMAGE_LAST_PAGE	equ	482h	; Highest page made of the output image, as page*2 (the image end is this *1000h plus IMAGE_LAST_PAGE_BYTES); FFFFh before any page is made.
 IMAGE_LAST_PAGE_BYTES	equ	484h	; Bytes used in the last 2000h byte page of the output image.
 OVERLAYS_PRESENT	equ	486h	; Set to 1 when an overlay segment is found, so overlay classes and __OvrPrepare are checked.
 MAX_MODULE_SCOPES	equ	488h	; Largest count of COMENT E5h scope records in any one module, sizes a debug pool.
@@ -390,7 +390,7 @@ DEBUG_TYPES_COUNT	equ	4E2h	; Debug header field: number of types.
 DEBUG_MEMBERS_COUNT	equ	4E4h	; Debug header field: number of member entries written.
 DEBUG_SYMBOLS_COUNT	equ	4E6h	; Debug header field: number of symbols.
 DEBUG_GLOBALS_COUNT	equ	4E8h	; Debug header field: number of global symbols.
-DEBUG_MODULES_COUNT	equ	4EAh	; Debug header field: number of modules with debug information.
+DEBUG_MODULES_COUNT	equ	4EAh	; Debug header field: number of linked modules (with or without debug information): counted by SUM_DEBUG_COUNTS, cleared there, counted again in pass 2 by P2_NEW_MODULE.
 DEBUG_SCOPES_COUNT	equ	4EEh	; Debug header field: number of scopes.
 DEBUG_LINES_COUNT	equ	4F0h	; Debug header field: number of line numbers.
 DEBUG_SOURCE_FILES_COUNT	equ	4F2h	; Debug header field: number of source file entries, numbering the 6 byte entries.
@@ -427,7 +427,7 @@ MODULE_DEBUG_BLOCK_COUNT	equ	55Ch	; Count of the current module's entries in the
 OVERLAY_ENTRY_LOCATION	equ	660h	; Place of the current overlay entry, DI plus 3E8h, kept by OVERLAY_ENTRY_AT.
 FBOV_DATA_SIZE	equ	666h	; Low word of the overlay data size in the FBOV header at 662h.
 STUB_HEADER_INT3F	equ	670h	; First word of the 32 byte overlay stub header, the INT 3Fh opcode from 47Ch.
-STUB_OVERLAY_FILE_POS	equ	674h	; Low word of the overlay's place in the file in the stub header.
+STUB_OVERLAY_FILE_POS	equ	674h	; Dword in the stub header: the overlay's offset in bytes from the first overlay (OVERLAY_STUB_FRAME); high word at 676h.
 STUB_CODE_SIZE	equ	678h	; Size of the overlay's code in the stub header.
 STUB_FIXUP_BYTES	equ	67Ah	; Bytes of relocations of the overlay, twice the relocation count, in the stub header.
 STUB_ENTRY_COUNT	equ	67Ch	; Number of 5 byte stub entries following the stub header.
@@ -436,7 +436,7 @@ STUB_ENTRY_OFFSET	equ	692h	; Offset of the public within the overlay in the stub
 STUB_ENTRY_ZERO	equ	694h	; Last byte of the stub entry buffer, always zero.
 SEGTABLE_ENT_FRAME	equ	695h	; Frame of the segment in the segment table entry buffer.
 SEGTABLE_ENT_MAX_OFFSET	equ	697h	; End offset of the segment, its start nibble plus its size, in the segment table entry buffer.
-SEGTABLE_ENT_FLAGS	equ	699h	; Flags of the segment table entry: 1 code, 2 room for stubs, 4 stack.
+SEGTABLE_ENT_FLAGS	equ	699h	; Flags of the segment table entry: 1 code or stub frame (kind 1, 2), 2 stub frame ending at 20h or later, 4 extra frame (kind FEh).
 SEGTABLE_ENT_MIN_OFFSET	equ	69Bh	; Start offset of the segment in the segment table entry buffer.
 NE_HEADER	equ	69Dh	; Start of the 40h byte new executable header, the NE signature.
 NE_LINKER_VERSION	equ	69Fh	; Linker version byte of the NE header, set to 5.
@@ -514,14 +514,14 @@ MODULE_GROUPS_SEG	equ	796h	; Segment of the GRPDEF table indexed from the module
 GROUP_TABLE_END	equ	79Ch	; End of the used part of the 14h-byte group and frame entry pool.
 GROUP_TABLE_SEG	equ	79Eh	; Segment of the 14h-byte group and frame entry pool from ALLOC_GROUP_ENTRY.
 COMMUNAL_LIST_LIMIT	equ	7A2h	; Allocated size of the 12-byte communal definition records.
-COMMUNAL_LIST_END	equ	7A4h	; End of the used part of the communal definition records, cleared after CHECK_COMMON_SIZES.
+COMMUNAL_LIST_END	equ	7A4h	; End of the used part of the communal definition records, cleared after ALLOCATE_COMMUNALS.
 COMMUNAL_LIST_SEG	equ	7A6h	; Segment of the 12-byte per module records linked from a symbol's +0Ah.
 DEBUG_SCOPE_TABLE_END	equ	7ACh	; End of the used part of the 17-byte debug scope table.
 DEBUG_SCOPE_TABLE_SEG	equ	7AEh	; Segment of the 17-byte debug scope table searched by FIND_DEBUG_SCOPE.
 PAIR_TABLE_END	equ	7B4h	; End of the used part of the 4-byte name and value pair table.
 PAIR_TABLE_SEG	equ	7B6h	; Segment of the 4-byte name and value pair table.
-SORT_LIST_END	equ	7BCh	; End of the segment list of word references that LINK sorts.
-SORT_LIST_SEG	equ	7BEh	; Segment of the sorted segment list of word references.
+SORT_LIST_END	equ	7BCh	; End of the sort list (pool 7BAh) of 2-byte entries: segment entries during the layout, then the public symbol entries BUILD_PUBLIC_LIST puts there.
+SORT_LIST_SEG	equ	7BEh	; Segment of the sort list (pool 7BAh): segment entries during the layout, then public symbol entries (BUILD_PUBLIC_LIST).
 MODREF_TABLE_SIZE	equ	7C4h	; Size in bytes of the NE module reference table.
 IMPORT_NAMES_END	equ	7CCh	; End of the used part of the 6-byte imported names table.
 IMPORT_NAMES_SEG	equ	7CEh	; Segment of the 6-byte imported names table.
@@ -541,7 +541,7 @@ IMPORT_REF_POOL_SEGS	equ	80Eh	; Segments of the four pools of import references 
 IMPORT_REF_POOL_CURRENT	equ	810h	; The import reference pool record allocated from now.
 NAME_WORD_TABLE_END	equ	82Ch	; End of the used part of the word table that ADD_UNIQUE_WORD and NOTE_NAME fill.
 NAME_WORD_TABLE_SEG	equ	82Eh	; Segment of the word table of noted names.
-IMAGE_PAGE_SEGS	equ	832h	; Segments of the 8 KB pages of a paged COM image, FFFFh when discarded.
+IMAGE_PAGE_SEGS	equ	832h	; Heap handles of the 8 KB pages of the output image (any output kind), indexed by page*2: the page's segment when in memory, below 1000h when discarded (inferred), FFFFh never made.
 OVERLAYS_ENABLED	equ	0C32h	; Bit 0 set by the /o option to turn on overlays.
 COM_ENTRY_OFFSET	equ	0C33h	; Start offset from MODEND that COM file offsets are reduced by.
 EDATA_SEGMENT	equ	0C35h	; Segment entry whose start gives _edata, the first of class BSS, or FFFFh.
@@ -563,7 +563,7 @@ HASH_BUCKET	equ	3452h	; Bucket offset of the last hashed name in the hash table 
 IMAGE_SOURCE_PTR	equ	3454h	; Far pointer to the word holding the segment of the bytes being copied into the output image.
 INPUT_BUFFER_END	equ	3458h	; End of the valid bytes in the input record buffer.
 FILE_CACHING_ENABLED	equ	345Ah	; Nonzero while input files are kept open in the file table; cleared when a handle must be freed.
-CURRENT_IMAGE_PAGE	equ	345Ch	; Page table index of the output image page COM_OFFSET last resolved.
+CURRENT_IMAGE_PAGE	equ	345Ch	; Index * 2 of the output image page LOCATE_IMAGE_BYTE last resolved.
 IMAGE_HIGH_PAGE	equ	345Eh	; Highest output image page written so far.
 IMAGE_HIGH_OFFSET	equ	3460h	; Highest offset written in the highest output image page.
 LIBRARY_PAGE_SIZE	equ	3462h	; Page size of the current library from its header record.
@@ -574,7 +574,7 @@ FILE_LIST_TAIL	equ	3470h	; Last entry of the input file lists, where files named
 FILE_COUNT	equ	3472h	; Number of object and library files in the file table.
 FILE_TABLE	equ	3474h	; File table with one 0Eh byte entry per object or library file.
 HASH_LOOKUP_MODE	equ	3476h	; HASH_NAME mode; 2 means look up only and never add a missing name.
-OVERLAYS_IGNORED_WARNED	equ	3477h	; 1 once NE_IGNORE_OVERLAYS has warned "Overlays ignored in new executable images".
+OVERLAYS_IGNORED_WARNED	equ	3477h	; 1 once FILE_LIST_OPTION has warned "Overlays ignored in new executable images".
 FILE_NO_DEBUG	equ	3478h	; Flag byte of the current file entry; nonzero skips its debug comments and line numbers.
 HASH_NAME_BUFFER	equ	547Ah	; Counted name that HASH_NAME copies (upper-cased unless /c) and hashes, 64 bytes.
 INPUT_FILE_NAME	equ	54BBh	; Path of the input file being opened, checked for a C0 startup module name.
@@ -598,7 +598,7 @@ DEF_IMPORT_ORDINAL	equ	7682h	; Entry ordinal of the import being parsed.
 DEF_FILE_HANDLE	equ	7684h	; DOS handle of the open .DEF file.
 DEF_BUFFER_POS	equ	7686h	; Current read position in the .DEF file buffer.
 DEF_BUFFER_END	equ	7688h	; End of the valid bytes in the .DEF file buffer.
-DEF_MODULE_KIND	equ	768Ah	; Which statement named the module: 0 none, 1 LIBRARY, 2 NAME.
+DEF_MODULE_KIND	equ	768Ah	; Which statement named the module while the .DEF file is read: 0 none, 1 LIBRARY, 2 NAME; DEF_END_OF_FILE then subtracts 1 (0 library or none, 1 application) and DEF_FILL_DEFAULTS makes 0 into 1 unless the output is a DLL.
 PROTMODE_FLAG	equ	768Bh	; Set to 1 by PROTMODE and 0 by REALMODE.
 DEF_NAME_ENTRY	equ	768Ch	; Name entry of the module name for the resident names table.
 CODE_ATTRIBUTES	equ	768Eh	; Default code segment attributes from the CODE statement.
@@ -622,13 +622,13 @@ DEF_ERROR_SP	equ	76B1h	; Stack pointer saved by READ_DEF_FILE for leaving on a s
 DEF_LINE_NUMBER	equ	76B3h	; Current line number in the .DEF file for error messages.
 
 ; Fixed layouts outside TLINK's tables: the PSP, the find-first DTA, the MZ (DOS EXE) header of
-; a stub program (STUB_HEADER_ROOM edits it in its buffer), and the first word of DGROUP.
+; a stub program (WRITE_NE_STUB edits it in its buffer), and the first word of DGROUP.
 PSP_MEMORY_TOP	equ	2	; PSP: the segment just past the memory DOS gave the program (STARTUP)
 PSP_ENVIRONMENT	equ	2Ch	; PSP: the segment of the environment (STARTUP)
 PSP_COMMAND_TAIL	equ	80h	; PSP: the command tail, a count byte then the text (GET_CHAR)
 DTA_FILE_SIZE	equ	1Ah	; find-first DTA: the file's size, a doubleword (FILE_SIZE)
 MZ_RELOC_COUNT	equ	6	; MZ header: number of relocation entries
-MZ_MIN_ALLOC	equ	0Ah	; MZ header: paragraphs needed beyond the image (cleared for a stub)
+MZ_MIN_ALLOC	equ	0Ah	; MZ header: paragraphs needed beyond the image (WRITE_NE_STUB clears it for a stub file named by STUB; the built-in stub keeps 0Fh)
 MZ_RELOC_TABLE	equ	18h	; MZ header: offset of the relocation table (40h in a new executable's stub)
 MZ_NEW_HEADER	equ	3Ch	; MZ header: file offset of the new executable header, a doubleword
 DGROUP_ENV_SEGMENT	equ	0	; DGROUP:0, the first word of ACTIVE_HEAP (data/HEAPHEAD.ASM): STARTUP keeps the environment segment there, FIND_PROGRAM_PATH and READ_STUB's PATH= search read it
@@ -645,28 +645,28 @@ DGROUP_ENV_SEGMENT	equ	0	; DGROUP:0, the first word of ACTIVE_HEAP (data/HEAPHEA
 ; the low two bits of the handle), allocated cleared by ALLOC_SYMBOL with +8 and +0Ah set to FFFFh.
 ; [SYMBOL_ENTRY_SIZE] bytes: 10h, or 14h when debug information is wanted (the two debug words exist only then).
 SYMBOL_ENTRY	struc
-SY_SEGMENT	dw	?	; segment entry (10-byte SEGMENT/SEGDEF entry) of the definition; the frame for an absolute public (flag 2); FFFEh far / FFFFh near communal before allocation (DEFINE_PUBLIC, P1_COMDEF_NAMES, COMMON_TOO_BIG)
+SY_SEGMENT	dw	?	; segment entry (10-byte SEGMENT/SEGDEF entry) of the definition; 0 for an absolute public (flag 2): the PUBDEF frame word is discarded (READ_PUBDEF_BASE, READ_EXTENDED_DICTIONARY), though DECODE_FIXUP uses this as the frame; FFFEh far / FFFFh near communal before allocation (DEFINE_PUBLIC, P1_COMDEF_NAMES, ALLOCATE_COMMUNAL)
 SY_MODULE	dw	?	; module entry that defines it, FFFFh none (DEFINE_PUBLIC, ADD_EXTERN, RESOLVE_COMMUNALS, SYMBOL_IS_LINKED)
 SY_OFFSET	dd	?	; value: offset in the segment, made absolute by RELOCATE_PUBLICS (DEFINE_PUBLIC, DECODE_FIXUP, COMPARE_VALUES_3)
 SY_STUB_OFFSET	dw	?	; offset of its 5-byte overlay stub entry, FFFFh none (ASSIGN_STUB_OFFSETS, OVERLAY_STUB_ENTRIES, TARGET_OFFSET)
 SY_NEXT_IN_SEGMENT	dw	?	; next public of the same segment, the chain headed by SEGMENT_ENTRY+4, FFFFh ends (DEFINE_PUBLIC, RESOLVE_COMMUNALS, TARGET_OFFSET)
 SY_NAME	dw	?	; name entry of the symbol (ADD_EXTERN, DEFINE_PUBLIC, MAP_PUBLICS, COMPARE_PUBLIC_NAMES)
-SY_FLAGS	db	?	; SYF_* bits below (DEFINE_PUBLIC, ADD_EXTERN, P1_COMDEF_NAMES, NEW_IMPORT, EXPORT_NON_PUBLIC)
+SY_FLAGS	db	?	; SYF_* bits below (DEFINE_PUBLIC, ADD_EXTERN, P1_COMDEF_NAMES, NEW_IMPORT, RESOLVE_EXPORTS)
 SY_DEBUG_FLAGS	db	?	; debug flag byte ORed in from COMENT E1h/ECh; 5 for an absolute public (P1_COMENT_E1, P1_COMENT_EC, DEFINE_PUBLIC) (meaning of the values inferred)
 SY_DEBUG_TYPE	dw	?	; debug type index, module base added; 0 means take the name's type; remapped through the type map (P1_COMENT_E1, ASSIGN_SYMBOL_NUMBER, SUM_DEBUG_COUNTS). Debug only.
 SY_DEBUG_NUMBER	dw	?	; debug symbol number (ASSIGN_SYMBOL_NUMBER, LOOKUP_NAME). Debug only.
 SYMBOL_ENTRY	ends
 SY_IMPORT	equ	SY_MODULE	; imported symbol (SYF_IMPORTED): its 12-byte import record (NEW_IMPORT, PROCESS_MODULE, SYMBOL_IS_LINKED)
-SY_COMMUNAL_SIZE	equ	SY_OFFSET	; communal (SYF_COMMUNAL) before allocation: its size, the largest COMMUNAL_REC (RESOLVE_COMMUNALS, COMMON_TOO_BIG)
+SY_COMMUNAL_SIZE	equ	SY_OFFSET	; communal (SYF_COMMUNAL) before allocation: its size, the largest COMMUNAL_REC (RESOLVE_COMMUNALS, ALLOCATE_COMMUNAL)
 SY_COMMUNAL_LIST	equ	SY_NEXT_IN_SEGMENT	; communal in pass 1: head of its COMMUNAL_REC list, one per defining module (P1_COMDEF_NAMES, RESOLVE_COMMUNALS, FIND_EXTERNAL_LINK)
 SYF_REFERENCED	equ	1	; an external of a linked module refers to it (PROCESS_MODULE, FIND_NAME)
-SYF_ABSOLUTE	equ	2	; absolute public, SY_SEGMENT is a frame (DEFINE_PUBLIC via PUBLIC_FLAGS, DECODE_FIXUP)
+SYF_ABSOLUTE	equ	2	; absolute public; DECODE_FIXUP takes SY_SEGMENT as its frame, but that is always 0 (the PUBDEF frame is discarded) (DEFINE_PUBLIC via PUBLIC_FLAGS, DECODE_FIXUP)
 SYF_LOCAL	equ	4	; module-local (LEXTDEF/LPUBDEF/LCOMDEF) (P1_LEXTDEF)
-SYF_COMMUNAL	equ	8	; communal (COMDEF) (P1_COMDEF_NAMES, COMMON_TOO_BIG clears it)
+SYF_COMMUNAL	equ	8	; communal (COMDEF) (P1_COMDEF_NAMES, ALLOCATE_COMMUNAL clears it)
 SYF_EXTERNAL	equ	10h	; external not (yet) defined (P1_EXTDEF_NAMES, NEW_IMPORT clears it)
-SYF_IMPORTED	equ	20h	; imported from a DLL (NEW_IMPORT, NE_VIRDEF_IMPORT)
+SYF_IMPORTED	equ	20h	; imported from a DLL (NEW_IMPORT, NE_COUNT_IMPORT_RELOCS)
 SYF_UNDEF_REPORTED	equ	40h	; Undefined symbol already reported (UNDEFINED_SYMBOL)
-SYF_EXPORTED	equ	80h	; exported (EXPORT_NON_PUBLIC, BUILD_ENTRY_TABLE)
+SYF_EXPORTED	equ	80h	; exported (RESOLVE_EXPORTS, BUILD_ENTRY_TABLE)
 
 ; NAME_ENTRY: one hashed name. Four pools at 712h (NAME_POOL_SEGMENTS, low two bits of the handle),
 ; made by HASH_NAME (hash table at 347Ah, bucket HASH_BUCKET); length (count+3) rounded up to 4, plus 4 with debug.
@@ -677,7 +677,7 @@ NM_LENGTH	db	?	; counted-name length in bits 0-5; bits 6-7 flags from AH of HASH
 NM_TEXT	db	?	; first of NM_LENGTH characters, upper-cased unless /c; '@' (40h) marks a mangled C++ name (DEFINE_PUBLIC, PUT_SYMBOL_NAME, PREDEFINE_NAMES)
 NAME_ENTRY	ends
 NM_HASH_NEXT	equ	-2	; next name of the same hash bucket, FFFFh ends (HASH_NAME)
-NM_DEBUG_NAME	equ	-4	; debug name number, 0 until given (ASSIGN_SYMBOL_NUMBER, FIND_NAME_ENTRY). Debug only.
+NM_DEBUG_NAME	equ	-4	; debug name number, 0 until given (ASSIGN_SYMBOL_NUMBER, DEBUG_NAME_NUMBER). Debug only.
 NM_DEBUG_TYPE	equ	-6	; debug type of an external from COMENT E0h (P1_COMENT_E0, ASSIGN_SYMBOL_NUMBER). Debug only.
 
 ; MODULE_ENTRY: one object module. Four pools at 732h (MODULE_POOL_SEGMENTS). Built in DS at 528h by
@@ -696,7 +696,7 @@ MD_DEBUG_KIND	db	?	; debug kind: 0 none, 2 line numbers, 4 Borland debug records
 MD_IMPORT_ENTRY	dw	?	; import entry of the last IMPDEF of a COMENT A0h (COMENT_OMF_EXTENSION via MODULE_IMPORT_ENTRY)
 MD_SEGMENT_COUNT	dw	?	; number of its segments, for checking segment indexes (P1_MODEND)
 MD_NEW_OMF_FLAG	db	?	; bit 0 set by COMENT A1h, copied to MODULE_COMENT_FLAGS in pass 2 (P1_COMENT, P2_THEADR)
-MD_DEBUG_NUMBER	dw	?	; number of the linked module in the debug information (SUM_DEBUG_COUNTS, FIND_DEBUG_SEGMENT, RESET_SEGMENT_MARKS)
+MD_DEBUG_NUMBER	dw	?	; number of the linked module in the debug information (SUM_DEBUG_COUNTS, FIND_DEBUG_SEGMENT, BUILD_DEBUG_SEGMENTS)
 MD_TYPE_COUNT	dw	?	; debug types (P1_COMENT_E3, SUM_DEBUG_COUNTS -> 4E2h). Fields from here exist only with debug information.
 MD_MEMBER_COUNT	dw	?	; debug member entries (P1_COMENT_E2/E4, SUM_DEBUG_COUNTS -> 4E4h)
 MD_SYMBOL_COUNT	dw	?	; debug symbols (P1_COMENT_E6, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> 4E6h)
@@ -723,14 +723,14 @@ CM_NEXT	dw	?	; previous head of the symbol's list, FFFFh ends (P1_COMDEF_NAMES, 
 CM_MODULE	dw	?	; module that gave this definition (P1_COMDEF_NAMES, FIND_EXTERNAL_LINK)
 CM_SEGMENT	dw	?	; segment entry for a typed COMDEF, FFFEh far (61h), FFFFh near (62h) (P1_COMDEF_NAMES, RESOLVE_COMMUNALS)
 CM_SIZE	dd	?	; size in bytes (element count times size for far) (P1_COMDEF_NAMES, RESOLVE_COMMUNALS picks the largest)
-CM_RELOC_COUNT	dw	?	; relocations counted in data records for it (LAST_LEDATA_SEGMENT), added to the winner's segment and module (P1_FIXUPP, FIXUPP_THREADS, RESOLVE_COMMUNALS)
+CM_RELOC_COUNT	dw	?	; relocations counted in data records for it (LAST_LEDATA_SEGMENT), added to the winner's segment and module (P1_FIXUPP, P1_FIXUPP_NE, RESOLVE_COMMUNALS)
 COMMUNAL_REC	ends
 
 ; IMPORT_REF_ENTRY: one fixup to an external, kept for NE imports. Four pools at 80Ah
 ; (IMPORT_REF_POOL_SEGS, POOL_ALLOC_CHAIN from IMPORT_REF_POOL_CURRENT), 4 bytes, filled by READ_FIXDAT.
 IMPORT_REF_ENTRY	struc
-IR_SEGMENT	dw	?	; segment entry of the data holding the fixup, or the communal record of LAST_LEDATA_SEGMENT with bit 0 set (READ_FIXDAT, NE_VIRDEF_IMPORT)
-IR_SYMBOL	dw	?	; symbol entry of the target external (READ_FIXDAT, NE_VIRDEF_IMPORT)
+IR_SEGMENT	dw	?	; segment entry of the data holding the fixup, or the communal record of LAST_LEDATA_SEGMENT with bit 0 set (READ_FIXDAT, NE_COUNT_IMPORT_RELOCS)
+IR_SYMBOL	dw	?	; symbol entry of the target external (READ_FIXDAT, NE_COUNT_IMPORT_RELOCS)
 IMPORT_REF_ENTRY	ends
 
 ; FILE_ENTRY: one object or library file. DS table at [FILE_TABLE], 0Eh bytes each, [FILE_COUNT] of them,
@@ -763,50 +763,50 @@ PREDEFINED_NAME_REC	ends
 
 ; SEGDEF_ENTRY: one logical segment's definition (pool 772h, SEGDEF_TABLE_SEG), 0Ah bytes, parallel to
 ; SEGMENT_ENTRY (same offset in both tables). Allocated cleared by ALLOC_SEGMENT_ENTRY (second POOL_ALLOC);
-; filled by P1_SEGDEF / READ_EXTENDED_DICTIONARY, and for made-up segments by COMMON_TOO_BIG, MAKE_STUB_SEGMENTS,
-; FIND_SEGTABLE_NAMES and LINK.
+; filled by P1_SEGDEF / READ_EXTENDED_DICTIONARY, and for made-up segments by ALLOCATE_COMMUNAL, MAKE_STUB_SEGMENTS,
+; DEFINE_EXEINFO_SYMBOLS and LINK.
 SEGDEF_ENTRY	struc
-SD_NAME	dw	?	; name entry of the segment name (STORE_NAME_PAIR bx; FIND_SEGMENT_BY_NAMES, COMPARE_BY_FRAME)
+SD_NAME	dw	?	; name entry of the segment name (STORE_NAME_PAIR bx; FIND_SEGMENT_BY_NAMES, COMPARE_SEGMENT_ORDER)
 SD_CLASS	dw	?	; name entry of the class name (STORE_NAME_PAIR dx; SEGMENT_KIND passes it to CLASS_KIND)
-SD_MODULE	dw	?	; module entry that defined it (P1_SEGDEF CURRENT_MODULE_NUMBER, READ_EXTENDED_DICTIONARY MODULE_POOL_TOP; SEGMENT_IN_TWO_GROUPS indexes MODULE_POOL_SEGMENTS with it); for _EXEINFO_ the 18h-byte module record FIND_SEGTABLE_NAMES makes
+SD_MODULE	dw	?	; module entry that defined it (P1_SEGDEF CURRENT_MODULE_NUMBER, READ_EXTENDED_DICTIONARY MODULE_POOL_TOP; LINK_COMBINED_SEGMENTS indexes MODULE_POOL_SEGMENTS with it); for _EXEINFO_ the 18h-byte module record DEFINE_EXEINFO_SYMBOLS makes
 SD_LENGTH	dw	?	; segment length, low word (P1_SEGDEF; summed in CHECK_SEGMENT_SIZE, SEGMENT_EXTENT)
 SD_LENGTH_HI	db	?	; segment length bits 16-23: the B bit, or the high word of a 32-bit SEGDEF (P1_SEGDEF)
-SD_ACBP	db	?	; OMF ACBP byte: E0h align (0 = absolute), 1Ch combine, 2 big (P1_SEGDEF); 0FFh = segment dropped (PROCESS_MODULE, SEGMENT_IN_TWO_GROUPS, RESET_SEGMENT_MARKS skip it)
+SD_ACBP	db	?	; OMF ACBP byte: E0h align (0 = absolute), 1Ch combine, 2 big (P1_SEGDEF); 0FFh = segment dropped (PROCESS_MODULE, LINK_COMBINED_SEGMENTS, BUILD_DEBUG_SEGMENTS skip it)
 SEGDEF_ENTRY	ends
 
 ; SEGMENT_ENTRY: where a logical segment goes (pool 77Ah, SEGMENT_TABLE_SEG), 0Ah bytes, parallel to
 ; SEGDEF_ENTRY. Allocated cleared by ALLOC_SEGMENT_ENTRY, which sets +0, +2 and +4 to FFFFh.
 SEGMENT_ENTRY	struc
-SG_FRAME	dw	?	; FRAME_ENTRY the segment is placed in, set by CHECK_GROUPS (ADD_FRAME_BASE, FRAME_OF_SEGMENT, PUBLIC_ADDRESS)
+SG_FRAME	dw	?	; FRAME_ENTRY the segment is placed in, set by ASSIGN_FRAMES (ADD_FRAME_BASE, FRAME_OF_SEGMENT, PUBLIC_ADDRESS)
 SG_LEADER	dw	?	; first segment of the combined (public/common) segment it belongs to, itself if it leads (CHECK_SEGMENT_SIZE; DECODE_FIXUP, SEGMENT_EXTENT, MAP_SEGMENTS)
 SG_PUBLICS	dw	?	; overlay segment: head of its public symbol list, linked through symbol +0Ah (DEFINE_PUBLIC, RESOLVE_COMMUNALS); FFFFh otherwise
-SG_OFFSET	dw	?	; offset of the segment in its frame, low word (CHECK_GROUPS); after ADD_FRAME_BASES relative to the frame paragraph (RELOCATE_PUBLICS)
-SG_OFFSET_HI	db	?	; offset bits 16-23 (CHECK_GROUPS, FIXUP_OVERFLOW, SEGMENT_EXTENT); CHECK_GROUPS once reads +6/+8 as two words
-SG_MARK	db	?	; 1 = segment marked as used (MARK_BITMAP_SEGMENTS, RESOLVE_COMMUNALS); RESET_SEGMENT_MARKS collects the marked ones
+SG_OFFSET	dw	?	; offset of the segment in its frame, low word (ASSIGN_FRAMES); after ADD_FRAME_BASES relative to the frame paragraph (RELOCATE_PUBLICS)
+SG_OFFSET_HI	db	?	; offset bits 16-23 (ASSIGN_FRAMES, FIXUP_OVERFLOW, SEGMENT_EXTENT); ASSIGN_FRAMES once reads +6/+8 as two words
+SG_MARK	db	?	; 1 = segment marked as used (MARK_BITMAP_SEGMENTS, RESOLVE_COMMUNALS); BUILD_DEBUG_SEGMENTS collects the marked ones
 SEGMENT_ENTRY	ends
-SG_GROUP_NAME	equ	SG_FRAME	; pass 1: name entry of the group (GROUP_ADD_SEGMENT, propagated by MAKE_STUB_SEGMENTS, looked up with FIND_PAIR_VALUE in CHECK_GROUPS); FFFFh = no group
+SG_GROUP_NAME	equ	SG_FRAME	; pass 1: name entry of the group (GROUP_ADD_SEGMENT, propagated by MAKE_STUB_SEGMENTS, looked up with FIND_PAIR_VALUE in ASSIGN_FRAMES); FFFFh = no group
 SG_ABS_FRAME	equ	SG_FRAME	; absolute segment (align 0): its frame number from the SEGDEF (P1_SEGDEF, READ_EXTENDED_DICTIONARY; DECODE_FIXUP, MAP_SEGMENT_LINE)
-SG_NEXT_COMBINED	equ	SG_LEADER	; before CHECK_SEGMENT_SIZE: next segment with the same name and class, list ends in FFFEh (SEGMENT_IN_TWO_GROUPS builds it, MAKE_STUB_SEGMENTS walks and clears it to FFFFh)
+SG_NEXT_COMBINED	equ	SG_LEADER	; before CHECK_SEGMENT_SIZE: next segment of the same name and class or the same group, list ends in FFFEh (LINK_COMBINED_SEGMENTS builds it, MAKE_STUB_SEGMENTS walks and clears it to FFFFh)
 SG_STUB_SEGMENT	equ	SG_PUBLICS	; overlay segment after MAKE_STUB_SEGMENTS: its stub segment entry, whose own SG_PUBLICS heads the stub entries (ASSIGN_STUB_OFFSETS; TARGET_OFFSET, FIX_LOBYTE_SEGMENT, OVERLAY_STUB_HEADER)
-SG_FIXUP_COUNT	equ	SG_OFFSET	; pass 1: number of relocations (segment fixups) counted in the segment (P1_FIXUPP, FIXUPP_THREADS, RESOLVE_COMMUNALS); CHECK_GROUPS moves it to GE_RELOC_COUNT
-SG_DEBUG_NUMBER	equ	SG_MARK	; after RESET_SEGMENT_MARKS: the segment's place in the debug segment table modulo 255, from 1 (255 wraps to 1; FIND_DEBUG_SEGMENT searches the FF0h-byte chunks), 0 = none
+SG_FIXUP_COUNT	equ	SG_OFFSET	; pass 1: number of relocations (segment fixups) counted in the segment (P1_FIXUPP, P1_FIXUPP_NE, RESOLVE_COMMUNALS); ASSIGN_FRAMES moves it to GE_RELOC_COUNT
+SG_DEBUG_NUMBER	equ	SG_MARK	; after BUILD_DEBUG_SEGMENTS: the segment's place in the debug segment table modulo 255, from 1 (255 wraps to 1; FIND_DEBUG_SEGMENT searches the FF0h-byte chunks), 0 = none
 
 ; FRAME_ENTRY: one physical output segment: a group or a stand-alone combined segment, an overlay, or an
 ; NE segment (pool 79Ah, GROUP_TABLE_SEG), 14h bytes. Allocated cleared by ALLOC_GROUP_ENTRY, which also sets
-; +4 and numbers +6; filled by CHECK_GROUPS, placed in memory by CHECK_STACK.
+; +4 and numbers +6; filled by ASSIGN_FRAMES, placed in memory by LAYOUT_FRAMES.
 FRAME_ENTRY	struc
-GE_ALIGN	db	?	; strictest alignment of its segments, ACBP AND E0h (CHECK_GROUPS; CHECK_STACK rounds up by it); 20h for kind FEh
-GE_KIND	db	?	; SEGMENT_KIND of the frame: 0 data, 1 code, 2 stub, 3 overlay, 4 overlay data, FDh ghost, FFh stack, FEh = extra frame of a segment that is not the first of its frame (CHECK_GROUPS)
-GE_GROUP_NAME	dw	?	; name entry of the group, FFFFh for a frame without a group (CHECK_GROUPS; MAP_SEGMENT_LINE prints it)
+GE_ALIGN	db	?	; strictest alignment of its segments, ACBP AND E0h (ASSIGN_FRAMES; LAYOUT_FRAMES rounds up by it); 20h for kind FEh
+GE_KIND	db	?	; SEGMENT_KIND of the frame: 0 data, 1 code, 2 stub, 3 overlay, 4 overlay data, FDh ghost, FFh stack, FEh = extra frame of a segment that is not the first of its frame (ASSIGN_FRAMES)
+GE_GROUP_NAME	dw	?	; name entry of the group, FFFFh for a frame without a group (ASSIGN_FRAMES; MAP_SEGMENT_LINE prints it)
 GE_FIRST_SEGMENT	dw	?	; segment entry of the frame's first segment (ALLOC_GROUP_ENTRY si; DECODE_FIXUP, CHECK_FAR_CALL, WRITE_OVERLAY_STUBS)
 GE_NUMBER	dw	?	; 1-based output segment number, the NE segment number (ALLOC_GROUP_ENTRY from NE_SEGMENT_COUNT; P2_MODEND, BUILD_ENTRY_TABLE)
-GE_PARAGRAPH	dw	?	; paragraph of the frame base, low word (CHECK_STACK; START_DATA_RECORD, PUBLIC_ADDRESS)
-GE_PARAGRAPH_HI	db	?	; paragraph bits 16-23, nonzero past 1 MB (CHECK_STACK; P2_FIXUPP "relocation over 1 MB")
-GE_FRAME_OFFSET	dw	?	; base address AND 0Fh, added to its segments by ADD_FRAME_BASES (CHECK_STACK); kind FEh: first the segment offset, split by SPLIT_FRAME_BASES (CHECK_GROUPS)
-GE_SIZE	dw	?	; frame size, low word (CHECK_GROUPS); FFFFh for kind FEh (SPLIT_FRAME_BASES)
-GE_SIZE_HI	dw	?	; frame size, high word (CHECK_GROUPS; WRITE_NE_SEGMENT_TABLE tests GE_SIZE OR GE_SIZE_HI)
-GE_RELOC_COUNT	dw	?	; relocations in the frame, summed from SG_FIXUP_COUNT (CHECK_GROUPS; OVERLAY_ENTRY, NE_VIRDEF_IMPORT count more; WRITE_NE_SEGMENT_DATA writes it)
-GE_NE_FLAGS	db	?	; NE segment attributes: 1 movable, 2 shared, 4 preload, 8 read-only, 10h discardable (APPLY_DEF_ATTRIBUTES; NE_ALIGNMENT turns them into flag word bits)
+GE_PARAGRAPH	dw	?	; paragraph of the frame base, low word (LAYOUT_FRAMES; START_DATA_RECORD, PUBLIC_ADDRESS)
+GE_PARAGRAPH_HI	db	?	; paragraph bits 16-23, nonzero past 1 MB (LAYOUT_FRAMES; P2_FIXUPP "relocation over 1 MB")
+GE_FRAME_OFFSET	dw	?	; base address AND 0Fh, added to its segments by ADD_FRAME_BASES (LAYOUT_FRAMES); kind FEh: first the segment offset, split by SPLIT_FRAME_BASES (ASSIGN_FRAMES)
+GE_SIZE	dw	?	; frame size, low word (ASSIGN_FRAMES); FFFFh for kind FEh (SPLIT_FRAME_BASES)
+GE_SIZE_HI	dw	?	; frame size, high word (ASSIGN_FRAMES; WRITE_NE_SEGMENT_TABLE tests GE_SIZE OR GE_SIZE_HI)
+GE_RELOC_COUNT	dw	?	; relocations in the frame, summed from SG_FIXUP_COUNT (ASSIGN_FRAMES; OVERLAY_ENTRY, NE_COUNT_IMPORT_RELOCS count more; WRITE_NE_RELOC_COUNTS writes it)
+GE_NE_FLAGS	db	?	; NE segment attributes: 1 movable, 2 shared, 4 preload, 8 read-only, 10h discardable (APPLY_DEF_ATTRIBUTES; BUILD_NE_SEGMENT_ENTRY turns them into flag word bits)
 FRAME_ENTRY	ends
 
 ; GRPDEF_ENTRY: one GRPDEF of a module (pool 792h, MODULE_GROUPS_SEG), 4 bytes, indexed from MODULE_GROUP_BASE
@@ -817,23 +817,23 @@ GD_FIRST_SEGMENT	dw	?	; segment entry of the first member that GROUP_ADD_SEGMENT
 GRPDEF_ENTRY	ends
 
 ; PAIR_ENTRY: a group name and where the group ends in the sorted segment list (pool 7B2h, PAIR_TABLE_SEG),
-; 4 bytes. Added by ADD_PAIR_IF_NEW from ADD_ALL_PAIRS; read by FIND_PAIR_VALUE for CHECK_GROUPS.
+; 4 bytes. Added by ADD_PAIR_IF_NEW from ADD_ALL_PAIRS; read by FIND_PAIR_VALUE for ASSIGN_FRAMES.
 PAIR_ENTRY	struc
 PR_NAME	dw	?	; group name entry, a segment's SG_GROUP_NAME (ADD_PAIR_IF_NEW, FIND_PAIR_VALUE)
-PR_VALUE	dw	?	; offset in the sort list (SORT_LIST_SEG) of the group's last segment, as ADD_ALL_PAIRS walks from the end (CHECK_GROUPS compares it with [bp-6] to end the group)
+PR_VALUE	dw	?	; offset in the sort list (SORT_LIST_SEG) of the group's last segment, as ADD_ALL_PAIRS walks from the end (ASSIGN_FRAMES compares it with [bp-6] to end the group)
 PAIR_ENTRY	ends
 
 ; PACK_SIZE_ENTRY: a code segment and its size for /P code packing (pool 7EAh, PACK_SIZE_TABLE_SEG), 6 bytes.
-; Allocated by CHECK_SEGMENT_SIZE; searched by FIND_ENTRY_7EE.
+; Allocated by CHECK_SEGMENT_SIZE; searched by FITS_PACKED_FRAME.
 PACK_SIZE_ENTRY	struc
-PK_SEGMENT	dw	?	; segment entry (leader) of the code segment (CHECK_SEGMENT_SIZE; FIND_ENTRY_7EE compares si)
-PK_SIZE	dw	?	; size of the combined segment, low word (CHECK_SEGMENT_SIZE; FIND_ENTRY_7EE adds it)
-PK_SIZE_HI	dw	?	; size, high word; nonzero means it cannot be packed (CHECK_SEGMENT_SIZE; FIND_ENTRY_7EE)
+PK_SEGMENT	dw	?	; segment entry of a combined segment's leader, any kind (CHECK_SEGMENT_SIZE makes one per leader; FITS_PACKED_FRAME compares si, only for code segments)
+PK_SIZE	dw	?	; size of the combined segment, low word (CHECK_SEGMENT_SIZE; FITS_PACKED_FRAME adds it)
+PK_SIZE_HI	dw	?	; size, high word; nonzero means it cannot be packed (CHECK_SEGMENT_SIZE; FITS_PACKED_FRAME)
 PACK_SIZE_ENTRY	ends
 
 ; (DS pool records, POOL_REC, are defined in B_strucs.asm; my operands on them are given as POOL_REC.02h.)
 
-; The sort list (pool 7BAh, SORT_LIST_SEG) has 2-byte entries, each a segment entry offset; no struc needed.
+; The sort list (pool 7BAh, SORT_LIST_SEG) has 2-byte entries: segment entry offsets during the layout, public symbol entries after BUILD_PUBLIC_LIST; no struc needed.
 
 ; ---------------------------------------------------------------------------------------------
 ; C_strucs.asm: TLINK's Turbo Debugger (TDINFO) symbol table records.
@@ -859,12 +859,12 @@ SC_CLASS_COUNT	dw	?	; count of classes in the scope, FFFFh until SORT_DEBUG_ENTR
 SCOPE_STACK_ENTRY	ends
 
 ; DEBUG_SEGMENT_ENTRY: one TDINFO segment record (16 bytes) in the far table at DEBUG_SEGMENTS_PTR
-; (end in DEBUG_SEGMENTS_END), built by RESET_SEGMENT_MARKS, found by FIND_DEBUG_SEGMENT, written as is.
+; (end in DEBUG_SEGMENTS_END), built by BUILD_DEBUG_SEGMENTS, found by FIND_DEBUG_SEGMENT, written as is.
 DEBUG_SEGMENT_ENTRY	struc
-DSG_MODULE	dw	?	; debug module number (MODULE_ENTRY +16h) of the segment's module; FIND_DEBUG_SEGMENT compares it (RESET_SEGMENT_MARKS)
-DSG_FRAME	dw	?	; frame paragraph of the segment from FRAME_OF_SEGMENT (RESET_SEGMENT_MARKS)
-DSG_OFFSET	dw	?	; start offset of the segment in its frame, SEGMENT_TABLE +6 (RESET_SEGMENT_MARKS)
-DSG_LENGTH	dw	?	; length of the segment, SEGDEF_TABLE +6 (RESET_SEGMENT_MARKS)
+DSG_MODULE	dw	?	; debug module number (MODULE_ENTRY +16h) of the segment's module; FIND_DEBUG_SEGMENT compares it (BUILD_DEBUG_SEGMENTS)
+DSG_FRAME	dw	?	; frame paragraph of the segment from FRAME_OF_SEGMENT (BUILD_DEBUG_SEGMENTS)
+DSG_OFFSET	dw	?	; start offset of the segment in its frame, SEGMENT_TABLE +6 (BUILD_DEBUG_SEGMENTS)
+DSG_LENGTH	dw	?	; length of the segment, SEGDEF_TABLE +6 (BUILD_DEBUG_SEGMENTS)
 DSG_SCOPE_INDEX	dw	?	; number of the segment's first scope, set when DSG_SCOPE_COUNT is 0 (P2_COMENT_E5)
 DSG_SCOPE_COUNT	dw	?	; count of scopes in the segment (P2_COMENT_E5)
 DSG_CORREL_INDEX	dw	?	; number of the segment's first line correlation (FINISH_MODULE_DEBUG)
@@ -925,7 +925,7 @@ DE_NAME	dw	?	; name number (E6_NEXT_SYMBOL, WRITE_DEBUG_SYMBOL)
 DE_TYPE	dw	?	; type index, moved by MODULE_TYPE_BASE from 18h up (E6_NEXT_SYMBOL); symbol +10h (WRITE_DEBUG_SYMBOL)
 DE_OFFSET	dw	?	; offset or low word of the value (E6_STORE_ADDRESS, E6_STORE_WORD, E6_DWORD, DEBUG_SYMBOL_VALUE)
 DE_SEGMENT	dw	?	; frame or high word of the value, 0 for a word (E6_STORE_ADDRESS, E6_STORE_WORD, E6_DWORD)
-DE_CLASS	db	?	; class byte: low 3 bits the value kind (E6_CLASS_HANDLERS), 1 or'ed in for a plain segment address (E6_SEGMENT_ADDRESS)
+DE_CLASS	db	?	; class byte: low 3 bits the value kind (E6_CLASS_HANDLERS), 1 or'ed in for an absolute segment address (E6_SEGMENT_ADDRESS, WRITE_DEBUG_SYMBOL)
 DEBUG_SYMBOL_REC	ends
 
 ; DEBUG_MEMBER_REC: TDINFO member entry (5 bytes) at 290h, P2_E2_NEXT for COMENT E2h/E4h.
@@ -1045,14 +1045,14 @@ DEBUG_HEADER_REC	ends
 ; Pool 7660h (DEF_RECORD_POOL_SEG), 10 bytes, linked from EXPORT_LIST / EXPORT_LIST_TAIL.
 DEF_EXPORT_REC	struc
 EX_NEXT	dw	?	; next export record, 0 ends the list (DEF_EXPORTS @@10, NEW_EXPORT, BUILD_RESIDENT_NAMES)
-EX_NAME	dw	?	; entry (exported) name: .DEF name-pool entry; global name entry once EX_FLAGS has 80h (EXPORT_NON_PUBLIC)
-EX_INTERNAL	dw	?	; internal name: .DEF name-pool entry; symbol entry once EX_FLAGS has 80h (EXPORT_NON_PUBLIC, BUILD_ENTRY_TABLE)
-EX_ORDINAL	dw	?	; ordinal after @, 0 = none yet, FFFFh = export dropped (EXPORT_NON_PUBLIC @@9; ASSIGN_ORDINALS, ORDINAL_BELOW)
-EX_FLAGS	db	?	; 1 RESIDENTNAME, 2 NODATA, 4 parameter words given, 8 ordinal given, 80h resolved to a symbol (DEF_EXPORTS, EXPORT_NON_PUBLIC)
+EX_NAME	dw	?	; entry (exported) name: .DEF name-pool entry; global name entry once EX_FLAGS has 80h (RESOLVE_EXPORTS)
+EX_INTERNAL	dw	?	; internal name: .DEF name-pool entry; symbol entry once EX_FLAGS has 80h (RESOLVE_EXPORTS, BUILD_ENTRY_TABLE)
+EX_ORDINAL	dw	?	; ordinal after @, 0 = none yet, FFFFh = export dropped (RESOLVE_EXPORTS @@9; ASSIGN_ORDINALS, ORDINAL_BELOW)
+EX_FLAGS	db	?	; 1 RESIDENTNAME, 2 NODATA, 4 parameter words given, 8 ordinal given, 80h resolved to a symbol (DEF_EXPORTS, RESOLVE_EXPORTS)
 EX_PARAM_WORDS	db	?	; parameter word count from the EXPORTS line (DEF_EXPORTS via NEW_EXPORT_PARAM_WORDS; never read in the core)
 DEF_EXPORT_REC	ends
-EX_NAME_ENTRY	equ	EX_NAME	; after EXPORT_NON_PUBLIC (flag 80h): global name entry of the exported name
-EX_SYMBOL	equ	EX_INTERNAL	; after EXPORT_NON_PUBLIC (flag 80h): symbol entry of the internal name
+EX_NAME_ENTRY	equ	EX_NAME	; after RESOLVE_EXPORTS (flag 80h): global name entry of the exported name
+EX_SYMBOL	equ	EX_INTERNAL	; after RESOLVE_EXPORTS (flag 80h): symbol entry of the internal name
 
 ; DEF_IMPORT_REC: one import from an IMPORTS line of the .DEF file (DEF_IMPORTS copies the
 ; parse buffer 767Ah..7683h into it). Pool 7660h (DEF_RECORD_POOL_SEG), 10 bytes, linked from
@@ -1103,10 +1103,10 @@ IMPORT_NAME_ENTRY	ends
 ; ENTRY_BUNDLE_REC, FIXED_ENTRY_REC, MOVABLE_ENTRY_REC: the NE entry table exactly as written to
 ; the file (Microsoft NE format): bundles of a 2-byte header then entries of 3 bytes (fixed
 ; segment) or 6 bytes (movable). Pool 7D2h (ENTRY_TABLE_SEG), built by BUILD_ENTRY_TABLE through
-; NEW_BUNDLE, FIRST_BUNDLE, ADD_FIXED_ENTRY, ADD_MOVABLE_ENTRY; searched by FIND_ENTRY.
+; NEW_BUNDLE, SKIP_ORDINALS_BUNDLE, ADD_FIXED_ENTRY, ADD_MOVABLE_ENTRY; searched by FIND_ENTRY.
 ENTRY_BUNDLE_REC	struc
 ET_COUNT	db	?	; number of entries in the bundle, 0 ends the table (NEW_BUNDLE, ADD_*_ENTRY inc, FIND_ENTRY)
-ET_SEGMENT	db	?	; 0 = unused ordinals (FIRST_BUNDLE), FFh = movable entries, else the fixed segment number (NEW_BUNDLE, FIND_ENTRY)
+ET_SEGMENT	db	?	; 0 = unused ordinals (SKIP_ORDINALS_BUNDLE), FFh = movable entries, else the fixed segment number (NEW_BUNDLE, FIND_ENTRY)
 ENTRY_BUNDLE_REC	ends
 
 FIXED_ENTRY_REC	struc
@@ -1132,7 +1132,7 @@ DEF_KEYWORD_REC	ends
 
 ; Stack frames: the arguments (positive) and locals (negative) of the routines that set up BP,
 ; used as [bp+NAME].
-; READ_CONFIG frame: push bp / mov bp,sp / sub sp,8Ah; register inputs BX, SI, DI saved to locals; 6 calls (@00B69-@00BCC). Despite the name, it reads one command-line field (TLINK.CFG first when CONFIG_FILE_STATE is FFh).
+; READ_FIELD frame: push bp / mov bp,sp / sub sp,8Ah; register inputs BX, SI, DI saved to locals; 5 calls (@00B69-@00BCC). It reads one command-line field (TLINK.CFG first while CONFIG_FILE_STATE is FFh).
 RC_DEFAULT_LIST	equ	-2	; BX on entry: list whose first name gives a missing field its default name (OBJ_FILE_LIST, OUTPUT_NAME_LIST or 0, call sites @00B92/@00BA8); cleared once used (@00AA3, @00AAA)
 RC_DEFAULT_EXT	equ	-4	; SI on entry: CS address of the 4-byte default extension (10A1h etc., @00B61-@00BC4), copied after a name without one (@00AEE)
 RC_LIST_TAIL	equ	-6	; DI on entry: DS address of the field's list head (136h-13Eh); then the last name record, new ones are linked to it (@00A6C-@00A71)
@@ -1163,7 +1163,7 @@ SDC_MODULE_POOL	equ	-8	; current module pool record, MODULE_POOLS (732h) steppin
 SDC_TYPE_MAP_SEG	equ	-0Ah	; segment of the type renumbering table being filled: TYPE_MAP_LOW, then TYPE_MAP_HIGH past 64K (@04C3E, @04CAA, @04CC5)
 SDC_START_POS_LOW	equ	-4	; low word of the file position where the debug tables start (@04DF7), subtracted to give DEBUG_INFO_SIZE (@04E29)
 SDC_START_POS_HIGH	equ	-2	; high word of that position (@04DFA, @04E2C)
-; FIND_NAME_ENTRY frame: no frame: BP is a plain register, the current node of a chained name list (@0521E, @0524E); the caller NAME_LOOKUP_COPY pushes BP around it. Node fields: +0/+2 next node handle/offset, +4 number, +6 name.
+; DEBUG_NAME_NUMBER frame: no frame: BP is a plain register, the current node of a chained name list (@0521E, @0524E); the caller NAME_LOOKUP_COPY pushes BP around it. Node fields: +0/+2 next node handle/offset, +4 number, +6 name.
 FNE_NODE_NUMBER	equ	4	; (BP = chain node) +4: the debug name number stored with the name (@052B2-@052B5), returned in AX (@0523E)
 FNE_NODE_NAME	equ	6	; (BP = chain node) +6: the counted name (@0522C; written at @052B9-@052C9)
 ; POOL_ALLOC frame: push bp / mov bp,sp, no locals; ret 2. Each caller pushes the byte count (e.g. @011F5-@011FC: mov di,11h / push di / mov di,7AAh).
@@ -1179,7 +1179,7 @@ CC_ENTRY_WORD_A	equ	-0Ch	; CM_RELOC_COUNT of the communal record being looked at
 CC_BEST_WORD_A	equ	-0Ah	; CM_RELOC_COUNT of the chosen communal record (@05EBC); added to the segment's SG_FIXUP_COUNT, EXE_RELOC_COUNT and the module's MD_RELOC_COUNT (@05F48-@05F65)
 CC_KIND	equ	-8	; communal kind: the symbol's +0 at first (@05E51), then the chosen record's +4: a segment entry, FFFEh far or FFFFh near (@05E94, @05EBF)
 CC_MODULE	equ	-6	; module entry of the chosen definition, FFFFh none yet (@05E4E, @05EB3); named in the warning (@0607C)
-; COMMON_TOO_BIG frame: push bp / mov bp,sp / sub sp,0Ah; DI = symbol (register). Places a communal symbol in a segment (near: c_COMDEF in DGROUP; far: FAR_BSS segments named by @@14).
+; ALLOCATE_COMMUNAL frame: push bp / mov bp,sp / sub sp,0Ah; DI = symbol (register). Places a communal symbol in a segment (near: c_COMDEF in DGROUP; far: FAR_BSS segments named by @@14).
 CTB_MODULE	equ	-2	; the symbol's +2, its module, FFFFh = none (@0612F-@06133); stored as the new segments' +4 (@061F2, @06306)
 CTB_SIZE_LOW	equ	-4	; low word of the communal size, symbol +4 (@06142)
 CTB_SIZE_HIGH	equ	-6	; high word of the communal size, symbol +6 (@06149)
@@ -1198,12 +1198,12 @@ CSS_PACK_RECORD	equ	-8	; 6-byte pack-size record (pool 7EAh, PACK_SIZE_TABLE_SEG
 CSS_KIND	equ	-0Ah	; byte: SEGMENT_KIND of the segment (@06B01); FFh = stack (@06B04, @06C0C)
 ; FIND_PAIR_VALUE frame: push bp / mov bp,sp, no locals; ret 2. Caller @06E7A-@06E7C pushes the group name.
 FPV_NAME	equ	4	; argument: the name (group name) looked up in the pair table (@06CFF)
-; CHECK_GROUPS frame: push bp / mov bp,sp / sub sp,1Ah; no arguments. Builds the 14h-byte frame entries (ALLOC_GROUP_ENTRY) from the sorted segments; checks group overlap and 64K.
+; ASSIGN_FRAMES frame: push bp / mov bp,sp / sub sp,1Ah; no arguments. Builds the 14h-byte frame entries (ALLOC_GROUP_ENTRY) from the sorted segments; checks group overlap and 64K.
 CG_GROUP_NAME	equ	-2	; the segment's group name taken from its segment-table +0 (replaced by FFFFh, @06E60-@06E63); FFFFh = no group
 CG_RELOC_COUNT	equ	-4	; SG_FIXUP_COUNT taken from the segment (cleared, @06E52-@06E56), stored in the frame's GE_RELOC_COUNT for its first segment (@06FB9) and added for the others (@0704D)
 CG_SORT_INDEX	equ	-6	; offset of the current segment in the sort list (@06DD6, @06DCA)
-CG_PACK_SEGMENT	equ	-8	; with /P: the last code segment (kind 1) seen, FFFFh after any other (@07111-@0711C); FIND_ENTRY_7EE packs into its frame (@06F70-@06F7E)
-CG_PACK_SIZE	equ	-0Ah	; that segment's frame size (frame +0Dh, @07123-@07127), passed to FIND_ENTRY_7EE (@06F76)
+CG_PACK_SEGMENT	equ	-8	; with /P: the last code segment (kind 1) seen, FFFFh after any other (@07111-@0711C); FITS_PACKED_FRAME packs into its frame (@06F70-@06F7E)
+CG_PACK_SIZE	equ	-0Ah	; that segment's frame size (frame +0Dh, @07123-@07127), passed to FITS_PACKED_FRAME (@06F76)
 CG_LENGTH_HIGH	equ	-0Ch	; high byte (as a word) of the segment length, segdef +8 (@06E43-@06E49)
 CG_LENGTH_LOW	equ	-0Eh	; low word of the segment length, segdef +6 (@06E3C-@06E40)
 CG_FRAME_FIRST	equ	-10h	; the frame's +4, its first segment (@0700D-@07011), compared at @070DF
@@ -1212,10 +1212,10 @@ CG_CURRENT_GROUP	equ	-14h	; name of the group being built (@06E83); FFFFh at the
 CG_KIND	equ	-16h	; byte: SEGMENT_KIND of the segment (@06E2D): 1 code, FFh stack, 3+ overlay
 CG_ACBP	equ	-18h	; byte: the segment's attributes, segdef +9 (@06E30-@06E34); written only, the code uses DL
 CG_LAST_FRAME	equ	-1Ah	; the frame entry last allocated, FFFFh none (@06DC0, @06FB0); a new-exe segment may reuse it while empty (@06F83-@06F9D)
-; CHECK_STACK frame: push bp / mov bp,sp / sub sp,6; no arguments; [bp-6] unused. It also gives every frame its address.
+; LAYOUT_FRAMES frame: push bp / mov bp,sp / sub sp,6; no arguments; [bp-6] unused. It also gives every frame its address.
 CST_FRAME_SIZE	equ	-2	; the frame's +0Dh, its size (@0721F-@07223, @0727F-@07283); becomes INITIAL_SP for the stack frame (@072C8-@072CB)
 CST_HAVE_STACK	equ	-4	; byte: 1 when STACK_SEGMENT is set in an old-style EXE (@072E5), tested at @07309
-; ENTRY_POINT_ADDRESS frame: push bp / mov bp,sp / sub sp,4; AX on entry (register). It actually works out the file position after the image and writes the debug header there.
+; WRITE_DEBUG_HEADER frame: push bp / mov bp,sp / sub sp,4; AX on entry (register). It actually works out the file position after the image and writes the debug header there.
 EPA_END_LOW	equ	-4	; low word of the file position after the image (@07513), where the debug information starts (@07536, @075AB)
 EPA_END_HIGH	equ	-2	; high word of that position (@07516, @07539, @075AE)
 ; MAP_SEGMENT_LINE frame: push bp / mov bp,sp / sub sp,1Ah; ret 2: one argument pushed by MAP_SEGMENTS (@07B70); [bp-12h] unused.
@@ -1241,7 +1241,7 @@ IPC_HANDLE	equ	8	; argument: offset of the registered handle word; minus 832h gi
 PF_PATH_BUFFER	equ	-80h	; 80h-byte buffer: the file found along the LIB search paths (TRY_PATHS, @08D7C), copied to INPUT_FILE_NAME (@08D91-@08D97)
 ; HEAP_CALLBACK frame: far heap callback: push bp / mov bp,sp; retf 8 (same arguments as IMAGE_PAGE_CALLBACK).
 HC_REQUEST	equ	0Ch	; argument: the heap's operation; 1 = block discarded (@08FE6)
-HC_HANDLE	equ	8	; argument: offset of the handle word; minus 0Ch gives the module cache record whose byte +9 is cleared (@08FF1-@08FF7)
+HC_HANDLE	equ	8	; argument: offset of the handle word, the FL_CACHE_HANDLE field (+0Ch) of a file table entry (FILE_ENTRY); minus 0Ch gives the entry, whose FL_CACHED is cleared (@08FF1-@08FF7)
 ; HASH_NAME frame: no frame: push bp only to save it; BP is the name entry being compared (@0917C, @0920E), returned in BX.
 HN_CHAIN_LINK	equ	-2	; (BP = name entry) -2: the next entry in the same hash bucket, FFFFh at the end (@091A5-@091AB; written FFFFh at @091E7-@091E8)
 ; PSTRING_TO_ASCIZ frame: push bp / mov bp,sp, no locals; ret 8, pascal. Callers push the destination then the source (@060AE-@060D9, @09E61-@09E65).
@@ -1279,7 +1279,7 @@ RS_SIZE	equ	-4	; the stub file's size (seek to end, @09EE6); POOL_ALLOC size and
 RS_PATH_SEG	equ	-6	; segment of the path of the stub file to open (@09EBB, @09EC4)
 RS_PATH_OFF	equ	-8	; offset of that path (@09EBE, @09EC7)
 RS_PATH_BUFFER	equ	-88h	; 80h-byte buffer: the stub file found along PATH= (TRY_PATHS, @09EAD)
-; NE_ALIGNMENT frame: push bp / mov bp,sp / sub sp,0Ah; BX = frame entry (register). It fills one NE segment-table entry.
+; BUILD_NE_SEGMENT_ENTRY frame: push bp / mov bp,sp / sub sp,0Ah; BX = frame entry (register). It fills one NE segment-table entry.
 NA_FILE_POS_LOW	equ	-2	; low word of the frame's file position, (HEADER_PARAGRAPHS + frame paragraph) * 16 (@0A1BB)
 NA_FILE_POS_HIGH	equ	-4	; high word of that position (@0A1B8)
 NA_IMAGE_END_LOW	equ	-6	; low word of the image end, IMAGE_LAST_PAGE*1000h + IMAGE_LAST_PAGE_BYTES (@0A192)
@@ -1290,7 +1290,7 @@ RDF_EXPORT_COUNT	equ	-2	; exports read (@0A6E5, DEF_EXPORTS @0AFD5); EXPORT_COUN
 RDF_ORDINAL_COUNT	equ	-4	; exports given an ordinal with @ (@0A6EA, @0AF83); subtracted to give UNNUMBERED_EXPORT_COUNT (@0A748)
 RDF_KEYWORD_COUNT	equ	-6	; keywords after the current CODE or DATA statement (@0AE27, @0AE58); none is a syntax error (@0AE5D)
 RDF_EXETYPE	equ	-8	; byte: the EXETYPE keyword's value (@0ADE9), 0 = none; DEF_APP_TYPE, 1 by default (@0A782-@0A78B)
-; BUILD_ENTRY_TABLE frame: push bp / mov bp,sp / sub sp,14h; no arguments. Its near helpers SAME_BUNDLE, NEW_BUNDLE, ADD_FIXED_ENTRY, ADD_MOVABLE_ENTRY and FIRST_BUNDLE use this frame through BP; BP is also loaded with offset ORDINAL_BELOW for SORT (@0B1CC-@0B1DA).
+; BUILD_ENTRY_TABLE frame: push bp / mov bp,sp / sub sp,14h; no arguments. Its near helpers SAME_BUNDLE, NEW_BUNDLE, ADD_FIXED_ENTRY, ADD_MOVABLE_ENTRY and SKIP_ORDINALS_BUNDLE use this frame through BP; BP is also loaded with offset ORDINAL_BELOW for SORT (@0B1CC-@0B1DA).
 BET_BUNDLE_HEAD	equ	-2	; entry-table offset of the current bundle's count byte (NEW_BUNDLE @0B420), counted up by ADD_FIXED_ENTRY/ADD_MOVABLE_ENTRY (@0B443, @0B46D)
 BET_EXPORT_INDEX	equ	-4	; offset in the sorted export list (@0B1DD, @0B2AF-@0B2B5)
 BET_BUNDLE_SEGMENT	equ	-6	; segment number of the current fixed bundle (NEW_BUNDLE @0B42F-@0B434), compared by SAME_BUNDLE (@0B3F6-@0B3F9)
@@ -1298,9 +1298,9 @@ BET_ENTRY_OFFSET	equ	-8	; offset of the entry point: symbol +4, or 0 for a segme
 BET_ENTRY_SEGMENT	equ	-0Ah	; NE segment number of the entry, frame +6 (@0B27F, @0B33F, @0B38A)
 BET_SYMBOL_SEGMENT	equ	-0Ch	; segment entry of the public symbol, symbol +0 (@0B30B, @0B32D)
 BET_ENTRY_FLAGS	equ	-0Eh	; entry flag byte as a word: 1 exported, |2 shared data (@0B1F8, @0B220); AL for the entry (@0B298)
-BET_NEXT_ORDINAL	equ	-10h	; the next ordinal to give an entry (@0B1E0, @0B230, @0B2AC); FIRST_BUNDLE skips unused ordinals (@0B4B9-@0B4BE)
+BET_NEXT_ORDINAL	equ	-10h	; the next ordinal to give an entry (@0B1E0, @0B230, @0B2AC); SKIP_ORDINALS_BUNDLE skips unused ordinals (@0B4B9-@0B4BE)
 BET_ENTRY_MOVABLE	equ	-12h	; byte: 1 when the entry's segment is movable (frame +13h bit 0, @0B282-@0B28D, @0B349, @0B392)
-BET_BUNDLE_KIND	equ	-14h	; byte: the current bundle's kind: FFh none/skip, 0 fixed, 1 movable (@0B17E, @0B426, FIRST_BUNDLE @0B49E)
+BET_BUNDLE_KIND	equ	-14h	; byte: the current bundle's kind: FFh none/skip, 0 fixed, 1 movable (@0B17E, @0B426, SKIP_ORDINALS_BUNDLE @0B49E)
 ; ASSIGN_ORDINALS frame: push bp / mov bp,sp / lea sp,[bp-2] (lea instead of sub); no arguments.
 AO_ORDINAL_BITMAP	equ	-2	; offset of the used-ordinal bit map in the export list pool (POOL_ALLOC 7F2h, @0B822), for TEST_/SET_ORDINAL_BIT and FIND_FREE_ORDINAL
 ; DUPLICATE_ORDINAL frame: push bp / mov bp,sp, no locals; ret 2. Callers push the export's ordinal (@0B1EE-@0B1F2, @0B8A7-@0B8AB).
@@ -1356,11 +1356,13 @@ _DATA	ends
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
 ; CORE_START: the first byte of the core: '$*$*$*' and the bytes after it. Only its segment is
-; used (STARTUP keeps it in 134h).
+; used (GET_OPTIONS stores it in 134h, DATA_SEGMENT_PTR+2; STARTUP first sets that to FFFFh).
 CORE_START	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 0, 2Eh, 5, 3, 54h, 4Ch, 49h, 4Eh, 4Bh, 0	;@00000
 ; DATA_SEGMENT: the paragraph of TLINK's tables (TLBSS), loaded into DS by STARTUP and the handlers.
 DATA_SEGMENT	dw	seg B117E_START	; TLINK's tables (TLBSS), loaded into DS
-; SET_DEFAULTS: the option flags' defaults (exit code 0, EMS and extended memory on, ...).
+; SET_DEFAULTS: the option flags' defaults: exit code 0, map file on, debug off, module
+; cache on, overlays and 32-bit off, EMS on, extended memory off, DOSSEG order on; clears
+; FILE_COUNT, EXTERN_LIST_TAIL, LAST_SEGMENT_ENTRY and CURRENT_MODULE_NUMBER.
 SET_DEFAULTS:	mov	byte ptr ds:[EXIT_CODE], 0	;@00012
 	mov	byte ptr ds:[MAP_FILE_WANTED], 1	;@00017
 	mov	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@0001C
@@ -1420,7 +1422,7 @@ RUN:	call	SET_DEFAULTS	;@00054
 @@3:	mov	byte ptr ds:[NEW_EXE_OUTPUT], al	;@000FF
 	call ALLOC_FILE_TABLE	;@00102
 	call	INIT_MEMORY	;@00105
-	call DEF_DEFAULTS	;@00108
+	call READ_DEF_OR_DEFAULTS	;@00108
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 0	;@0010B
 	jne	@@4	;@00110
 	mov	byte ptr ds:[OUTPUT_FILE_KIND], 2	;@00112
@@ -1441,8 +1443,9 @@ SHUTDOWN:	cmp	word ptr ds:[HEAP_BANKS_STARTED], 1	;@00134
 @@1:	ret	;@00140
 ; MSG_NO_MEMORY: printed with int 21h/09h when DOS cannot give TLINK its 31K of tables.
 MSG_NO_MEMORY	db	'Not enough memory', 0Dh, 0Ah, 24h	;@00141
-; CTRL_BREAK_HANDLER (int 23h): close and delete the output file when it was being
-; written, give back EMS and extended memory, then let DOS end the program.
+; CTRL_BREAK_HANDLER (int 23h): only when the output file is being written
+; (OUTPUT_IN_PROGRESS = FFh): close and delete it and give back EMS and extended memory
+; (SHUTDOWN). In every case it returns with carry set, so DOS ends the program.
 CTRL_BREAK_HANDLER:	push	ax	;@00155
 	push	bx	;@00156
 	push	dx	;@00157
@@ -1462,7 +1465,9 @@ CTRL_BREAK_HANDLER:	push	ax	;@00155
 	stc	;@0017C
 	retf	;@0017D
 ; INIT_MEMORY: start the far-memory heap (INIT_HEAP, with OUT_OF_MEMORY as its hook) on
-; all memory above TLINK's tables, then extended memory (/ye) and EMS (/yx) unless off.
+; all memory above TLINK's tables (OUT_OF_MEMORY if that fails), then extended memory
+; (INIT_EXT_BANK) when EXT_MEMORY_ENABLED (/yx) and EMS (INIT_EMS_BANK) when EMS_ENABLED (/ye,
+; on by default); sets HEAP_BANKS_STARTED for SHUTDOWN.
 INIT_MEMORY:	mov	ax, word ptr ds:[TABLE_ALLOC_PTR]	;@0017E
 	add	ax, 0Fh	;@00181
 	mov	cl, 4	;@00184
@@ -1695,8 +1700,12 @@ FILE_SIZE:	push	bx	;@0033A
 	cwd	;@00355
 	jmp	@@1	;@00356
 	db	8 dup (0)	;@00358
-; GET_CHAR: the next character of the command line or response file (one character
-; can be pushed back in [PUSHED_BACK_CHAR]).
+; GET_CHAR: the next character of the command line or of the open response file /
+; TLINK.CFG (RESPONSE_FILE_HANDLE); AH = the character as read, AL = the same with A-Z in
+; lower case. A character pushed back in [PUSHED_BACK_CHAR] comes first, unchanged in both
+; AL and AH. Gives ',' once END_OF_INPUT is set, ';' at (and after) the end of the command
+; tail, and ' ' at the end of a response file, which it closes (CONFIG_FILE_STATE 1 -> 0
+; for TLINK.CFG).
 GET_CHAR:	cmp	byte ptr ds:[PUSHED_BACK_CHAR], 0FFh	;@00360
 	je	@@1	;@00365
 	mov	al, 0FFh	;@00367
@@ -1789,8 +1798,16 @@ GET_NUMBER:	xor	bx, bx	;@003ED
 @@6:	cmp	bx, 0	;@0042D
 	jne	@@4	;@00430
 @@7:	ret	;@00432
-; PARSE_OPTION: one command-line option (/m, /s, /x, /P=size, /A=size, ...).
-PARSE_OPTION:	push	bx	;@00433
+; NEXT_CMDLINE_CHAR: the command-line lexer. Returns the next character in AL with its
+; class in AH: 1 separator (carry set), 2 file-name character (ZF set), 3 end of field (',',
+; ';' which also sets END_OF_INPUT, or a line end outside TLINK.CFG not after '+'). Options
+; met on the way ('/', the switch character, or '-' after a separator; /m /s /x /l /i /n /c
+; /d /e /3 /t /b /v /Txx /D /C /Z2 /L /P /A /ye /yx /o /o#xx; letters case-sensitive) are
+; acted on and skipped. In the object and library fields /o, /o-, /v+, /v- give a marker
+; name: FFh then 1, 2, 3 or 4; after /o the text up to a separator, or a '(...)' list, stays
+; in it. '.' sets and '\' clears NAME_HAS_EXTENSION. Fatal for a bad character or an unknown
+; option; /h /H /? show the usage (SHOW_SYNTAX) (formerly PARSE_OPTION).
+NEXT_CMDLINE_CHAR:	push	bx	;@00433
 @@1:	mov	al, byte ptr ds:[AFTER_SEPARATOR]	;@00434
 	mov	byte ptr ds:[PREV_AFTER_SEPARATOR], al	;@00437
 	mov	byte ptr ds:[AFTER_SEPARATOR], 0FFh	;@0043A
@@ -2245,9 +2262,15 @@ OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 	db	2, 2, 2, 2, 2, 2, 2, 0, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
 	db	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 2
 	db	2, 0, 'tlink.cfg', 0
-; READ_CONFIG: the options in TLINK.CFG (looked for with SEARCH_FILE), before the
-; command line's.
-READ_CONFIG:	push	bp	;@00997
+; READ_FIELD: one comma-separated command field into a list of name records (DI = the
+; list head, 136h-13Eh; SI = CS address of the default extension; BX = a list whose first
+; name, up to its '.', is used when the field is empty, or 0). While CONFIG_FILE_STATE is
+; FFh (TLINK.CFG not found yet, so it looks again on each call) it first looks for TLINK.CFG
+; (SEARCH_FILE, then the program's directory on DOS 3+) and opens it as the response input.
+; Opens '@file' response files (not nested), adds the default extension to names without
+; one, counts names in FIELD_NAME_COUNT. Returns BL = 1 when an extension was added. Called
+; five times by GET_OPTIONS (formerly READ_CONFIG).
+READ_FIELD:	push	bp	;@00997
 	mov	bp, sp	;@00998
 	sub	sp, 8Ah	;@0099A
 	mov	word ptr [bp+RC_DEFAULT_LIST], bx	;@0099E
@@ -2323,7 +2346,7 @@ READ_CONFIG:	push	bp	;@00997
 	mov	byte ptr ds:[END_OF_INPUT], 0	;@00A3C
 	mov	byte ptr ds:[AFTER_SEPARATOR], 1	;@00A41
 @@4:	mov	byte ptr ds:[NAME_HAS_EXTENSION], 0	;@00A46
-@@5:	call	PARSE_OPTION	;@00A4B
+@@5:	call	NEXT_CMDLINE_CHAR	;@00A4B
 	jb	@@5	;@00A4E
 	lahf	;@00A50
 	je	@@6	;@00A51
@@ -2371,7 +2394,7 @@ READ_CONFIG:	push	bp	;@00997
 @@11:	mov	word ptr [bp+RC_DEFAULT_LIST], 0	;@00AAA
 @@12:	stosb	;@00AAF
 	push	es	;@00AB0
-	call	PARSE_OPTION	;@00AB1
+	call	NEXT_CMDLINE_CHAR	;@00AB1
 	pop	es	;@00AB4
 	je	@@12	;@00AB5
 	xor	al, al	;@00AB7
@@ -2411,7 +2434,11 @@ READ_CONFIG:	push	bp	;@00997
 	mov	sp, bp	;@00B11
 	pop	bp	;@00B13
 	ret	;@00B14
-; GET_OPTIONS: the option defaults, then the command line (and response files).
+; GET_OPTIONS: the option defaults (/P on with 2000h, /A 200h, the switch character), points
+; DATA_SEGMENT_PTR at DATA_SEGMENT, then the five command fields with READ_FIELD: object
+; files (.obj; no names -> SHOW_SYNTAX), output (.exe, .com or .dll; default name from the
+; first object file), map (.map; default from the output name), libraries (.lib) and the .def
+; file. TLINK.CFG and '@' response files are read as part of these fields.
 GET_OPTIONS:	mov	di, 11Eh	;@00B15
 	mov	cx, 28h	;@00B18
 	xor	ax, ax	;@00B1B
@@ -2437,7 +2464,7 @@ GET_OPTIONS:	mov	di, 11Eh	;@00B15
 	mov	si, 1099h	;@00B61
 	mov	di, 136h	;@00B64
 	xor	bx, bx	;@00B67
-	call	READ_CONFIG	;@00B69
+	call	READ_FIELD	;@00B69
 	cmp	byte ptr ds:[FIELD_NAME_COUNT], 0	;@00B6C
 	je	SHOW_SYNTAX	;@00B71
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 0	;@00B73
@@ -2450,25 +2477,26 @@ GET_OPTIONS:	mov	di, 11Eh	;@00B15
 	mov	si, 109Dh	;@00B8C
 @@1:	mov	di, 138h	;@00B8F
 	mov	bx, word ptr ds:[OBJ_FILE_LIST]	;@00B92
-	call	READ_CONFIG	;@00B96
+	call	READ_FIELD	;@00B96
 	mov	byte ptr ds:[OUTPUT_EXT_DEFAULTED], bl	;@00B99
 	mov	byte ptr ds:[OUTPUT_NAME_KNOWN], 1	;@00B9D
 	mov	si, 10A5h	;@00BA2
 	mov	di, 13Ah	;@00BA5
 	mov	bx, word ptr ds:[OUTPUT_NAME_LIST]	;@00BA8
-	call	READ_CONFIG	;@00BAC
+	call	READ_FIELD	;@00BAC
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 1	;@00BAF
 	mov	si, 10A9h	;@00BB4
 	mov	di, 13Ch	;@00BB7
 	xor	bx, bx	;@00BBA
-	call	READ_CONFIG	;@00BBC
+	call	READ_FIELD	;@00BBC
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 0	;@00BBF
 	mov	si, 10ADh	;@00BC4
 	mov	di, 13Eh	;@00BC7
 	xor	bx, bx	;@00BCA
-	call	READ_CONFIG	;@00BCC
+	call	READ_FIELD	;@00BCC
 	ret	;@00BCF
-; SHOW_SYNTAX: TLINK's usage text, when it is run without arguments.
+; SHOW_SYNTAX: print TLINK's usage text and end (FAIL_EXIT); for /h, /H, /? and when the
+; command gives no object file.
 SHOW_SYNTAX:	call CONSOLE_ON	;@00BD0
 	call PUT_INLINE	;@00BD3
 	db	';Syntax: TLINK objfiles, exefile, mapfile, libfile', 's, deffile'	;@00BD6
@@ -2547,7 +2575,7 @@ SHOW_SYNTAX:	call CONSOLE_ON	;@00BD0
 	call PUT_NEWLINE	;@0108C
 	mov	word ptr ds:[OUTPUT_POINTER], di	;@0108F
 	call CONSOLE_OFF	;@01093
-	call FINISH	;@01096
+	call FAIL_EXIT	;@01096
 ; EXTENSIONS: the extensions TLINK knows, 4 bytes each.
 EXTENSIONS	db	'.obj.exe.dll.map.lib.def.com', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@01099
 ; P1_COMENT_E0: pass 1, Borland COMENT class E0h (debug information).
@@ -2627,7 +2655,10 @@ P1_COMENT_E2:	cmp	si, word ptr ds:[RECORD_END]	;@01131
 	db	1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1	;@01157
 	db	1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2
 	db	1, 1, 0, 2, 1, 0, 2, 0, 0, 2, 1, 1
-; P1_COMENT_E3: pass 1, Borland COMENT class E3h (debug information).
+; P1_COMENT_E3: pass 1, Borland COMENT class E3h (a debug type definition): adds the
+; number of type entries for its kind (0-2, byte table at 1157h) to MD_TYPE_COUNT and
+; DEBUG_TYPES_TOTAL; on overflow of the total, error M_DEBUG_OVERFLOW and LINK_ERROR_FLAGS
+; value 4 (overflow).
 P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0118D
 	sbb	si, -2	;@01190
 	lodsb	;@01193
@@ -3295,7 +3326,9 @@ P1_MODEND:	inc	byte ptr ds:[MODULE_NESTING]	;@0169D
 	adc	si, ax	;@017D2
 	jmp	NEXT_RECORD	;@017D4
 @@13:	ret	;@017D7
-; ALLOC_SYMBOL: room for a symbol entry ([SYMBOL_ENTRY_SIZE] bytes) in the symbol pool ([SYMBOL_POOL_CURRENT]), cleared.
+; ALLOC_SYMBOL: a new symbol entry ([SYMBOL_ENTRY_SIZE] bytes) at ES:DI from the symbol pool
+; ([SYMBOL_POOL_CURRENT], chained on when full; else GOTO_TABLE_OVERFLOW), cleared but for
+; SY_STUB_OFFSET and SY_NEXT_IN_SEGMENT (FFFFh), and kept in LAST_SYMBOL.
 ALLOC_SYMBOL:	push	ax	;@017D8
 	push	cx	;@017D9
 	mov	cx, word ptr ds:[SYMBOL_ENTRY_SIZE]	;@017DA
@@ -3378,8 +3411,9 @@ P1_EXTDEF:	mov	dl, 0	;@01890
 P1_LEXTDEF:	mov	dl, 4	;@01894
 	jmp	P1_EXTDEF_NAMES	;@01896
 ; READ_PUBDEF_BASE: skip a PUBDEF's group index and read its segment index. Returns in AX
-; the segment's 10-byte entry, or the frame word for an absolute base (DL = 2), or FFFFh
-; for an index above 4000h.
+; the segment's 10-byte entry (MODULE_SEGMENT_BASE + 10*(index-1), an 8-bit multiply) with DL 0,
+; raising LAST_NEEDED_SEGMENT to the index; for index 0 (absolute base) DL 2 and AX 0 (the frame
+; word is read and discarded); FFFFh for an index above 4000h.
 READ_PUBDEF_BASE:	cmp	byte ptr [si], 80h	;@01898
 	sbb	si, -2	;@0189B
 	sub	bx, bx	;@0189E
@@ -3412,7 +3446,8 @@ READ_PUBDEF_BASE:	cmp	byte ptr [si], 80h	;@01898
 @@4:	ret	;@018D6
 @@5:	mov	ax, 0FFFFh	;@018D7
 	jmp	@@4	;@018DA
-; NAME_SYMBOL_WORD: for the name entry BX, the word at +2 of its symbol, in SI.
+; NAME_SYMBOL_WORD: for the name entry BX, the module that defines its symbol (SY_MODULE), in SI
+; (DEFINE_PUBLIC, for the duplicate message).
 NAME_SYMBOL_WORD:	push	bx	;@018DC
 	and	bx, 3	;@018DD
 	shl	bx, 1	;@018E0
@@ -3430,8 +3465,11 @@ NAME_SYMBOL_WORD:	push	bx	;@018DC
 	pop	si	;@018FC
 	mov	si, word ptr es:[si+SY_MODULE]	;@018FD
 	ret	;@01901
-; DEFINE_PUBLIC: enter a public name; a second definition is an error (or a warning,
-; for a library module or with /d).
+; DEFINE_PUBLIC: define the public name at ES:BX from PUBDEF_BASE_SEGMENT, PUBLIC_OFFSET and
+; PUBLIC_FLAGS, in a new symbol or over an external or a not yet allocated communal; a public of an
+; overlay-class segment is chained on its SG_PUBLICS. A second definition is an error ("%s defined
+; in module %s is duplicated"); in a library module (MODULE_ORIGIN 2) it is ignored, or a warning
+; with /d.
 DEFINE_PUBLIC:	cmp	word ptr es:[bx], -1	;@01902
 	je	@@1	;@01906
 	jmp	@@6	;@01908
@@ -3579,7 +3617,9 @@ DEFINE_PUBLIC:	cmp	word ptr es:[bx], -1	;@01902
 	pop	di	;@01A68
 	pop	si	;@01A69
 	jmp	@@5	;@01A6A
-; P1_PUBDEF_NAMES: the names of a PUBDEF or LPUBDEF record.
+; P1_PUBDEF_NAMES: the names of a PUBDEF or LPUBDEF record (AL: flags, 4 local): the base
+; (READ_PUBDEF_BASE), then DEFINE_PUBLIC for each name and offset, unless the base index was above
+; 4000h. For a DLL a public WEP is defined as __WEP unless PUBDEF_ALIAS_COUNT is FFh.
 P1_PUBDEF_NAMES:	mov	byte ptr ds:[PUBLIC_FLAGS], al	;@01A6D
 	call	READ_PUBDEF_BASE	;@01A70
 	or	byte ptr ds:[PUBLIC_FLAGS], dl	;@01A73
@@ -3747,7 +3787,10 @@ STORE_NAME_PAIR:	mov	word ptr es:[di], bx	;@01BD2
 	mov	word ptr es:[bx], ax	;@01C24
 @@3:	mov	word ptr ds:[NAME_NUMBER_COUNTER], ax	;@01C27
 	ret	;@01C2A
-; P1_SEGDEF: pass 1, SEGDEF (98h).
+; P1_SEGDEF: pass 1, SEGDEF (98h): a new segment entry with module, ACBP, the frame of an absolute
+; segment, length and names (STORE_NAME_PAIR). Under the overlay option a noted class, or a class
+; ending in CODE for an FFFEh entry, becomes OVERLAY_CLASS_NAME. A segment that is not empty BSS/STACK
+; sets LAST_NEEDED_SEGMENT. Alignment 6 or 7 is fatal (M_BAD_SEGMENT_DEF).
 P1_SEGDEF:	call	ALLOC_SEGMENT_ENTRY	;@01C2B
 	mov	ax, word ptr ds:[CURRENT_MODULE_NUMBER]	;@01C2E
 	mov	word ptr es:[di+SD_MODULE], ax	;@01C31
@@ -3929,8 +3972,13 @@ P1_GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1	;@01D70
 	jmp	SKIP_RECORD	;@01DDA
 @@7:	xor	bx, bx	;@01DDD
 	jmp	@@5	;@01DDF
-; P1_SCAN_FIXUPS: walk the fixups of the FIXUPP record in the buffer at 0C4Eh.
-P1_SCAN_FIXUPS:	push	cx	;@01DE1
+; LIDATA_REPEAT_COUNT: for a fixup at offset DI of the held LIDATA data (RECORD_DATA_BUFFER,
+; copied by P1_LIDATA), walk the nested iterated blocks to the one holding that offset and
+; return AX = the product of the repeat counts around it, the number of copies the expansion
+; makes (callers count AX-1 more relocations). It loops until it finds the block (no end check)
+; and returns CF set. A product over 16 bits, or a 32-bit repeat count over 16 bits, is fatal
+; (RELOC_TABLE_OVERFLOW). (P1_FIXUPP, P1_FIXUPP_NE; both pass only the low 6 bits of the offset.) (formerly P1_SCAN_FIXUPS).
+LIDATA_REPEAT_COUNT:	push	cx	;@01DE1
 	push	dx	;@01DE2
 	push	si	;@01DE3
 	push	di	;@01DE4
@@ -3967,27 +4015,33 @@ P1_SCAN_FIXUPS:	push	cx	;@01DE1
 	mov	ax, 1	;@01E1A
 @@6:	pop	dx	;@01E1D
 	and	dx, dx	;@01E1E
-	jne	COUNT_RELOCATION	;@01E20
+	jne	RELOC_TABLE_OVERFLOW	;@01E20
 	pop	dx	;@01E22
 	mul	dx	;@01E23
 	and	dx, dx	;@01E25
-	jne	COUNT_RELOCATION	;@01E27
+	jne	RELOC_TABLE_OVERFLOW	;@01E27
 	stc	;@01E29
 	ret	;@01E2A
 @@7:	pop	dx	;@01E2B
 	pop	dx	;@01E2C
 	clc	;@01E2D
 	ret	;@01E2E
-; COUNT_RELOCATION: one more relocation for the EXE header, or "Relocation table overflow".
-COUNT_RELOCATION:	xor	ax, ax	;@01E2F
+; RELOC_TABLE_OVERFLOW: fatal "Relocation table overflow": a FIXUPP record's relocation count
+; passes 16 bits when its LIDATA repeats are added (P1_FIXUPP, P1_FIXUPP_NE), or the product of
+; the repeat counts does, or a 32-bit repeat count has a nonzero high word (LIDATA_REPEAT_COUNT) (formerly COUNT_RELOCATION).
+RELOC_TABLE_OVERFLOW:	xor	ax, ax	;@01E2F
 	push	ax	;@01E31
 	mov	ax, M_RELOC_TABLE_OVERFLOW	;@01E32
 	push	ax	;@01E35
 	call	FATAL	;@01E36
-; P1_FIXUPP: pass 1, FIXUPP (9Ch).
+; P1_FIXUPP: pass 1, FIXUPP (9Ch): count the module's segment relocations (FIXUP subrecords whose
+; location's low 3 bits are 2, 3 or 7, times the LIDATA repeats) into SG_FIXUP_COUNT of
+; DATA_SEGMENT_ENTRY and MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or CM_RELOC_COUNT
+; of LAST_LEDATA_SEGMENT; threads are skipped. Passing 16 bits with the LIDATA repeats is fatal
+; (RELOC_TABLE_OVERFLOW). NE output goes to P1_FIXUPP_NE.
 P1_FIXUPP:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01E39
 	je	@@1	;@01E3E
-	jmp	FIXUPP_THREADS	;@01E40
+	jmp	P1_FIXUPP_NE	;@01E40
 @@1:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@01E43
 	shl	ax, 1	;@01E46
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax	;@01E48
@@ -4024,11 +4078,11 @@ P1_FIXUPP:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01E39
 	cmp	byte ptr ds:[DATA_RECORD_KIND], 1	;@01E8B
 	jne	@@8	;@01E90
 	and	di, 3Fh	;@01E92
-	call	P1_SCAN_FIXUPS	;@01E95
+	call	LIDATA_REPEAT_COUNT	;@01E95
 	dec	ax	;@01E98
 	add	cx, ax	;@01E99
 	jae	@@8	;@01E9B
-	jmp	COUNT_RELOCATION	;@01E9D
+	jmp	RELOC_TABLE_OVERFLOW	;@01E9D
 @@8:	lodsb	;@01E9F
 	test	al, 80h	;@01EA0
 	jne	@@9	;@01EA2
@@ -4077,7 +4131,8 @@ P1_FIXUPP:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01E39
 	add	si, 2	;@01F1E
 	add	si, word ptr ds:[DISP_EXTRA_BYTES]	;@01F21
 	jmp	@@9	;@01F25
-; DECODE_START: the start address in a MODEND record (its frame and target).
+; DECODE_START: skip the frame and target of the start address in a MODEND record and return its
+; displacement (low word) in CX, unchanged when there is none (P1_MODEND, for COM_ENTRY_OFFSET).
 DECODE_START:	push	ax	;@01F27
 	lodsb	;@01F28
 	mov	ah, al	;@01F29
@@ -4126,9 +4181,12 @@ DECODE_START:	push	ax	;@01F27
 	sbb	si, -2	;@01F99
 @@8:	pop	ax	;@01F9C
 	ret	;@01F9D
-; READ_FIXDAT: decode the fix data of a FIXUPP subrecord at SI: the frame and target
-; (explicit, or from the threads at 232h/236h) and the target displacement (a doubleword when
-; 41Eh is set).
+; READ_FIXDAT: (pass 1, NE output, from P1_FIXUPP_NE) the fix data of the FIXUP subrecord at SI,
+; locat word in DX: skip the frame, read the target (explicit, or from the threads at 232h/236h)
+; and its displacement (a doubleword in a 32-bit record; not kept). Base, pointer and location-5
+; fixups add 1 to CX. An offset fixup to an external adds 1 to CX if the external is one of the
+; nine names at 460h; otherwise it is recorded in the import reference pool (IR_SEGMENT =
+; DATA_SEGMENT_ENTRY or LAST_LEDATA_SEGMENT OR 1, IR_SYMBOL); TABLE_OVERFLOW when the pool is full.
 READ_FIXDAT:	push	bp	;@01F9E
 	mov	bp, sp	;@01F9F
 	sub	sp, 4	;@01FA1
@@ -4273,8 +4331,14 @@ READ_FIXDAT:	push	bp	;@01F9E
 	mov	sp, bp	;@020E3
 	pop	bp	;@020E5
 	ret	;@020E6
-; FIXUPP_THREADS: a FIXUPP record's thread subrecords (the frame and target threads).
-FIXUPP_THREADS:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@020E7
+; P1_FIXUPP_NE: pass 1, FIXUPP for new-EXE output (from P1_FIXUPP): THREAD subrecords go to
+; the thread tables (TARGET_/FRAME_THREAD_METHOD/INDEX); each FIXUP subrecord goes to READ_FIXDAT,
+; which counts its relocations in CX (times the LIDATA repeats, LIDATA_REPEAT_COUNT) and records
+; offset fixups to externals in the import reference pool. The count is added to SG_FIXUP_COUNT of
+; DATA_SEGMENT_ENTRY and to MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or to
+; CM_RELOC_COUNT of LAST_LEDATA_SEGMENT. The frame-thread method is decoded with shl, not shr
+; (apparent bug, also in P2_FIXUPP): it is stored as 0 or 4 and an index is always read (formerly FIXUPP_THREADS).
+P1_FIXUPP_NE:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@020E7
 	shl	ax, 1	;@020EA
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax	;@020EC
 	xor	cx, cx	;@020EF
@@ -4337,11 +4401,11 @@ FIXUPP_THREADS:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@020E7
 	jne	@@8	;@02170
 	mov	di, dx	;@02172
 	and	di, 3Fh	;@02174
-	call	P1_SCAN_FIXUPS	;@02177
+	call	LIDATA_REPEAT_COUNT	;@02177
 	dec	ax	;@0217A
 	add	cx, ax	;@0217B
 	jae	@@8	;@0217D
-	jmp	COUNT_RELOCATION	;@0217F
+	jmp	RELOC_TABLE_OVERFLOW	;@0217F
 @@8:	cmp	si, word ptr ds:[RECORD_END]	;@02182
 	jae	@@9	;@02186
 	jmp	@@7	;@02188
@@ -4433,7 +4497,11 @@ P1_LIDATA:	mov	byte ptr ds:[DATA_RECORD_KIND], 1	;@0221A
 @@3:	jmp	SKIP_RECORD	;@0226C
 @@4:	mov	byte ptr ds:[DATA_RECORD_KIND], 0FFh	;@0226F
 	jmp	@@3	;@02274
-; LIBRARY_HEADER: a library's header record (F0h, also A4h), both passes.
+; LIBRARY_HEADER: a library's header record (F0h, also A4h), both passes: keep the page size
+; (record length + 3) and dictionary position in the FILE_ENTRY and LIBRARY_PAGE_SIZE/LIBRARY_DICT_POS,
+; set INPUT_IS_LIBRARY and MODULE_ORIGIN (2 in LINK_PHASE 1 or 4, else 1), and unless NO_EXT_DICTIONARY
+; (/e, or none usable) look for the extended dictionary (FIND_EXTENDED_DICTIONARY; returns without
+; SKIP_RECORD when it succeeds, CF clear).
 LIBRARY_HEADER:	mov	ax, word ptr ds:[RECORD_END]	;@02276
 	sub	ax, si	;@02279
 	add	ax, 4	;@0227B
@@ -4464,7 +4532,9 @@ LIBRARY_HEADER:	mov	ax, word ptr ds:[RECORD_END]	;@02276
 ; P1_COMDEF_NAMES: (P1_COMDEF, AX 0; P1_LCOMDEF, AX 4) the communal names of a COMDEF or
 ; LCOMDEF record: a symbol for each (flag 8) and a COMMUNAL_REC per defining module; a name
 ; already communal with a typed (segment) kind given now as far/near, or the reverse, gives
-; "%s conflicts with module %s" and that definition is dropped.
+; "%s conflicts with module %s" (WARNING) and that definition is dropped without an
+; externals-table slot, so the module's later external indexes (FIXUPP, LINNUM, VIRDEF data)
+; are off by one (a TLINK bug).
 P1_COMDEF_NAMES:	push	bp	;@022C4
 	mov	bp, sp	;@022C5
 	sub	sp, 0Ah	;@022C7
@@ -4682,7 +4752,11 @@ P1_COMDEF:	sub	ax, ax	;@024C2
 P1_LCOMDEF:	mov	ax, 4	;@024C7
 	jmp	P1_COMDEF_NAMES	;@024CA
 	db	0, 0, 0, '%s:%x', 0, '%s:%x%x', 0	;@024CD
-; P2_NEW_MODULE: pass 2's set-up for the next module.
+; P2_NEW_MODULE: (P2_THEADR, debug information only) count the module (DEBUG_MODULES_COUNT) and
+; start its debug record at 2A0h: its name number (the THEADR name, also kept in MODULE_NAME_ENTRY;
+; for an object-file module the object file's name without path and its last 4 characters, the
+; extension, upper-cased), source file and correlation counts and indexes, flags; then reset the
+; per-module debug counters.
 P2_NEW_MODULE:	push	bp	;@024DE
 	mov	bp, sp	;@024DF
 	sub	sp, 82h	;@024E1
@@ -4810,7 +4884,10 @@ P2_NEW_MODULE:	push	bp	;@024DE
 	mov	sp, bp	;@02604
 	pop	bp	;@02606
 	ret	;@02607
-; P2_THEADR: pass 2, THEADR (80h).
+; P2_THEADR: pass 2, THEADR (80h): take the next module entry (CURRENT_MODULE, kept in PASS2_MODULE;
+; CURRENT_MODULE steps past it). A module not linked (MD_LINK_ORDER < 2) is skipped up to its MODEND
+; (8Ah, MODEND_NEXT_MODULE); a linked one is copied to the record at 528h and, with debug information,
+; P2_NEW_MODULE. Ignored inside a module (MODULE_NESTING nonzero).
 P2_THEADR:	cmp	byte ptr ds:[MODULE_NESTING], 0	;@02608
 	je	@@1	;@0260D
 	mov	si, word ptr ds:[RECORD_END]	;@0260F
@@ -4881,9 +4958,10 @@ P2_THEADR:	cmp	byte ptr ds:[MODULE_NESTING], 0	;@02608
 	mov	word ptr ds:[RECORD_END], di	;@026AF
 	cmp	bl, 8Ah	;@026B3
 	jne	@@3	;@026B6
-	jmp	MODEND_START	;@026B8
-; LOOKUP_NAME_SKIP: look up the name at SI (NAME_LOOKUP_COPY) and step SI past it;
-; returns the entry in AX.
+	jmp	MODEND_NEXT_MODULE	;@026B8
+; LOOKUP_NAME_SKIP: look up the counted name at DS:SI (NAME_LOOKUP_COPY, AL: upper-case flag)
+; and step SI past it; returns its debug name number in AX (and BX), a new name being added to the
+; debug name table with the next number.
 LOOKUP_NAME_SKIP:	push	di	;@026BB
 	push	ds	;@026BC
 	pop	es	;@026BD
@@ -4897,7 +4975,8 @@ LOOKUP_NAME_SKIP:	push	di	;@026BB
 	mov	ax, bx	;@026C9
 	pop	di	;@026CB
 	ret	;@026CC
-; LOOKUP_NAME: hash the name at SI and return its symbol entry (BX), if any.
+; LOOKUP_NAME: hash the name at SI (HASH_NAME_DS) and return in AX the debug symbol number
+; (SY_DEBUG_NUMBER) of its symbol, 0 when the name has no symbol.
 LOOKUP_NAME:	mov	ah, 0	;@026CD
 	call	HASH_NAME_DS	;@026CF
 	cmp	word ptr es:[bx], -1	;@026D2
@@ -4923,7 +5002,11 @@ LOOKUP_NAME:	mov	ah, 0	;@026CD
 	ret	;@02700
 ; P2_COMENT_E2: pass 2, Borland COMENT class E2h (debug information).
 P2_COMENT_E2:	xor	dx, dx	;@02701
-; P2_E2_NEXT: the loop over the member entries of the E2h record (DX: 0 at the start).
+; P2_E2_NEXT: the loop over the member entries of an E2h (DX 0) or E4h (DX 1) record: each
+; becomes a 5-byte entry at 290h (info, name number, type) written with WRITE_AT and counted in
+; DEBUG_MEMBERS_COUNT. Info 40h/C0h (list start/end) carries two raw words. Otherwise the type is a
+; type index (E2h; for info 60h the debug symbol number of the named symbol, LOOKUP_NAME) or a word
+; (E4h); a type of 18h or more gets MODULE_TYPE_BASE added.
 P2_E2_NEXT:	jmp	short @@6	;@02703
 @@1:	inc	word ptr ds:[DEBUG_MEMBERS_COUNT]	;@02705
 	mov	di, 290h	;@02709
@@ -5221,7 +5304,9 @@ E3_TYPE_30:	sub	bx, bx	;@028E6
 	mov	word ptr [di+DET_EXTRA_NAME-DET_INDEX], ax	;@02904
 	mov	cx, 10h	;@02907
 	jmp	E3_STORE_INDEX	;@0290A
-; E3_TYPE_2E: kind 2Eh.
+; E3_TYPE_2E: kind 2Eh, the type of a C++ class (inferred): a class index moved by
+; MODULE_CLASS_BASE (also kept in LAST_CLASS_INDEX); the entry's name is kept in LAST_CLASS_TYPE
+; for the class record of P2_COMENT_ED and its type number in E3_TYPE_2E_VALUE; an 8-byte entry.
 E3_TYPE_2E:	mov	ax, word ptr [bx+DET_NAME]	;@0290C
 	mov	word ptr ds:[LAST_CLASS_TYPE], ax	;@0290F
 	sub	bx, bx	;@02912
@@ -5238,7 +5323,10 @@ E3_TYPE_2E:	mov	ax, word ptr [bx+DET_NAME]	;@0290C
 	pop	ax	;@0292C
 	mov	word ptr ds:[E3_TYPE_2E_VALUE], ax	;@0292D
 	jmp	E3_WRITE_AX	;@02930
-; E3_TYPE_2D: kind 2Dh, with an optional range and a name.
+; E3_TYPE_2D: kind 2Dh: a type index, one byte (stored before it) and a flags byte; when flag
+; bit 0 is set, a type index (always moved by DX), an index stored doubled and, unless flag bit
+; 3, a name (else 0); then a word with the flags' low nibble in bits 12-15. A 16-byte entry.
+; Field meanings unknown.
 E3_TYPE_2D:	lodsb	;@02932
 	cbw	;@02933
 	and	al, al	;@02934
@@ -5334,7 +5422,11 @@ COMPARE_DEBUG_ENTRIES:	push	ax	;@029B8
 @@1:	pop	es	;@029DF
 	pop	ax	;@029E0
 	ret	;@029E1
-; SORT_DEBUG_ENTRIES: sort the module's debug-information entries ([LOCAL_SYMBOL_COUNT] of them).
+; SORT_DEBUG_ENTRIES: flush the kept local symbols (LOCAL_SYMBOL_COUNT, class 0 and 1 from
+; E6_KEEP_LOCAL): sort them by class, frame and offset (COMPARE_DEBUG_ENTRIES), write each
+; 9-byte entry at DEBUG_SYMBOL_NEXT_POS and empty the buffers; then, inside a scope with
+; HAS_SCOPE_CLASSES, fill the innermost scope's SC_CLASS_COUNT if still FFFFh. Called by
+; P2_COMENT_E5, P2_COMENT_E7 and FINISH_MODULE_DEBUG.
 SORT_DEBUG_ENTRIES:	push	bp	;@029E2
 	mov	cx, word ptr ds:[LOCAL_SYMBOL_COUNT]	;@029E3
 	jcxz	@@3	;@029E7
@@ -5522,9 +5614,10 @@ P2_COMENT_E5:	push	bp	;@02AAB
 	mov	word ptr ds:[E5_SCOPE_STATE], 1	;@02BD6
 	mov	si, word ptr ds:[RECORD_END]	;@02BDC
 	jmp	@@9	;@02BE0
-; SEGMENT_INDEX_BASE: for segment index BX of the module, its base: AX = the segment's
-; frame and BX = 1 for a plain segment; for an absolute or common one, the result of FRAME_OF_SEGMENT
-; with BX = 0.
+; SEGMENT_INDEX_BASE: for segment index BX of the module: CX = the segment's offset in its
+; frame (SG_OFFSET); for a relocatable segment AX = the frame value (FRAME_OF_SEGMENT of SG_FRAME)
+; and BX = 0; for an absolute segment (align 0) AX = its frame number (SG_ABS_FRAME) and BX = 1.
+; Only caller E6_SEGMENT_ADDRESS.
 SEGMENT_INDEX_BASE:	dec	bx	;@02BE2
 	xchg	ax, bx	;@02BE3
 	mov	ah, 0Ah	;@02BE4
@@ -5668,7 +5761,9 @@ E6_GROUP_ADDRESS:	sub	bx, bx	;@02CFE
 	cmp	byte ptr [si], 80h	;@02D3A
 	sbb	si, -2	;@02D3D
 	jmp	short E6_STORE_ADDRESS	;@02D40
-; E6_SEGMENT_ADDRESS: class 1, a segment index and an offset (the segment's base added).
+; E6_SEGMENT_ADDRESS: class 1 (and class 0 with a segment index), a segment index and an
+; offset: the frame value from SEGMENT_INDEX_BASE and the offset plus the segment's offset in
+; its frame; for an absolute segment, bit 0 is set in DE_CLASS.
 E6_SEGMENT_ADDRESS:	sub	bx, bx	;@02D42
 	add	bl, byte ptr [si]	;@02D44
 	jge	@@1	;@02D46
@@ -6038,8 +6133,13 @@ EXPAND_LIDATA_BLOCK:	push	ax	;@03037
 @@6:	pop	ax	;@03080
 	pop	ax	;@03081
 	ret	;@03082
-; P2_FLUSH_DATA: finish the data record held from the last LEDATA or LIDATA (its fixups
-; applied) before the next record.
+; P2_FLUSH_DATA: write the data record held from the last LEDATA (DATA_RECORD_KIND 0) or LIDATA
+; (1, expanded by EXPAND_LIDATA_BLOCK), its fixups already applied, to the image at
+; (DATA_SEGMENT_OVERLAY:(DATA_SEGMENT_FRAME + HEADER_PARAGRAPHS)) * 16 + DATA_RECORD_OFFSET (32
+; bits), with one byte more in front when FAR_CALL_CARRY_BYTES is set (CHECK_FAR_CALL rewrote the
+; opcode before the record); then no record is held (DATA_RECORD_KIND FFh). Keeps
+; HELD_DATA_LAST_BYTE, HELD_DATA_END and HELD_DATA_SEGMENT for CHECK_FAR_CALL (FFFFh when no
+; record was held). Called by P2_LEDATA, P2_LIDATA and P2_MODEND.
 P2_FLUSH_DATA:	push	si	;@03083
 	cmp	byte ptr ds:[DATA_RECORD_KIND], 0FFh	;@03084
 	je	@@5	;@03089
@@ -6089,9 +6189,15 @@ P2_FLUSH_DATA:	push	si	;@03083
 	jmp	@@1	;@030FD
 @@5:	mov	word ptr ds:[HELD_DATA_SEGMENT], 0FFFFh	;@030FF
 	jmp	@@1	;@03105
-; CHECK_FAR_CALL: a fixup on the target of a far call or jump (9Ah, EAh) in the record buffer
-; (C4Dh) that refers to segment BX: decides from the segment's kind (1 or 3) whether the
-; instruction is rewritten; a rewritten call keeps a NOP pair (9090h).
+; CHECK_FAR_CALL: a pointer fixup whose target segment BX is the first segment of the frame
+; holding the fixup (RECORD_DATA_SEGMENT), that frame being code or overlay (GE_KIND 1 or 3):
+; if the opcode before the fixup at DX (DATA_BUFFER_OPCODE, or HELD_DATA_LAST_BYTE when the
+; fixup starts a record continuing the held one) is a far call 9Ah, it becomes NOP, PUSH CS,
+; CALL near (90h 0Eh E8h); a far jump EAh becomes NOP, NOP, JMP near (90h 90h E9h). The fixup
+; then becomes a near offset 2 bytes on (DX += F802h: offset +2, pointer -> offset location),
+; CX = the displacement from the next instruction, FIXUP_DEFAULT_OFFSET = FFFFh, and
+; FAR_CALL_CARRY_BYTES = 1 when the opcode was in the previous record; returns carry set.
+; Otherwise carry clear and nothing changed. Callers FIX_POINTER, DECODE_FIXUP (NE output).
 CHECK_FAR_CALL:	push	di	;@03107
 	push	si	;@03108
 	push	ax	;@03109
@@ -6178,7 +6284,10 @@ TARGET_OFFSET:	mov	di, 3FFh	;@0319D
 
 ; the fixup handlers, by location type (bits 2-4 of the locat byte: lobyte, offset, base, pointer, hibyte, loader-resolved offset)
 FIXUP_LOCATIONS	dw	FIX_LOBYTE, FIX_OFFSET, FIX_BASE, FIX_POINTER, FIX_LOBYTE, FIX_LOADER_OFFSET, FIX_LOBYTE, FIX_LOBYTE	;@031F5
-; FIXUP_BY_LOCATION: go to the handler of the fixup's location type (FIXUP_LOCATIONS).
+; FIXUP_BY_LOCATION: (DECODE_IN_FRAME) segment BX is in the overlay class or @OVYDATA: go to
+; the handler of the fixup's location type (FIXUP_LOCATIONS, bits 2-4 of DH), which may point
+; the target at its overlay stub (stub segment in BX, stub offset in CX) or make a far call or
+; jump near (CHECK_FAR_CALL). Saves DI, SI and AX; every handler returns through FIX_LOBYTE.
 FIXUP_BY_LOCATION:	push	di	;@03205
 	push	si	;@03206
 	push	ax	;@03207
@@ -6187,7 +6296,9 @@ FIXUP_BY_LOCATION:	push	di	;@03205
 	shr	ax, 1	;@0320D
 	xchg	ax, di	;@0320F
 	jmp	word ptr cs:FIXUP_LOCATIONS[di]	;@03210
-; FIX_OFFSET: the fixup handler for an offset location.
+; FIX_OFFSET: offset location: nothing for a target in @OVYDATA, for a fixup in a frame that
+; is not code or overlay (GE_KIND 1 or 3), or for a target segment BX that is that frame's first
+; segment; otherwise use the target's overlay stub (FIX_LOADER_OFFSET).
 FIX_OFFSET:	mov	ax, word ptr ds:[OVYDATA_NAME]	;@03215
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;@03218
 	cmp	ax, word ptr es:[bx+SD_CLASS]	;@0321C
@@ -6203,23 +6314,31 @@ FIX_OFFSET:	mov	ax, word ptr ds:[OVYDATA_NAME]	;@03215
 @@1:	cmp	bx, word ptr es:[di+GE_FIRST_SEGMENT]	;@0323F
 	jne	FIX_LOADER_OFFSET	;@03243
 	jmp	short FIX_LOBYTE	;@03245
-; FIX_POINTER: the fixup handler for a far pointer location.
+; FIX_POINTER: far pointer location: a target in @OVYDATA gets its stub segment
+; (FIX_LOBYTE_SEGMENT); a far call or jump into the same code frame is made near (CHECK_FAR_CALL,
+; done when it was); otherwise the target becomes its overlay stub (FIX_LOADER_OFFSET).
 FIX_POINTER:	mov	ax, word ptr ds:[OVYDATA_NAME]	;@03247
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;@0324A
 	cmp	ax, word ptr es:[bx+SD_CLASS]	;@0324E
 	je	FIX_LOBYTE_SEGMENT	;@03252
 	call	CHECK_FAR_CALL	;@03254
 	jb	FIX_LOBYTE	;@03257
-; FIX_LOADER_OFFSET: the fixup handler for a loader-resolved offset location.
+; FIX_LOADER_OFFSET: loader-resolved offset location, also the tail of FIX_OFFSET and
+; FIX_POINTER: point the target at its overlay stub (TARGET_OFFSET): BX = the stub segment, CX =
+; the external's stub offset (FIXUP_DEFAULT_OFFSET) when the word at the fixup is 0, else the
+; SY_STUB_OFFSET of the overlay segment's public at the target offset (the word cleared); when
+; no public is at that offset (SI = FFFFh), warn (FIXUP_OVERLAY_STUB).
 FIX_LOADER_OFFSET:	call	TARGET_OFFSET	;@03259
 	cmp	si, -1	;@0325C
 	je	FIXUP_OVERLAY_STUB	;@0325F
-; FIX_LOBYTE: the fixup handler for a low-byte (also high-byte and unknown) location.
+; FIX_LOBYTE: low byte, high byte and unknown locations: no overlay redirection; also the
+; common exit of every FIXUP_LOCATIONS handler (restores AX, SI and DI).
 FIX_LOBYTE:	pop	ax	;@03261
 	pop	si	;@03262
 	pop	di	;@03263
 	ret	;@03264
-; FIX_BASE: the fixup handler for a segment (base) location.
+; FIX_BASE: segment (base) location: the target segment becomes its overlay stub segment
+; (FIX_LOBYTE_SEGMENT); for a target in @OVYDATA BASE_FIXUP_SEGMENT is also set to FFFFh.
 FIX_BASE:	mov	ax, word ptr ds:[OVYDATA_NAME]	;@03265
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;@03268
 	cmp	ax, word ptr es:[bx+SD_CLASS]	;@0326C
@@ -6229,7 +6348,10 @@ FIX_BASE:	mov	ax, word ptr ds:[OVYDATA_NAME]	;@03265
 FIX_LOBYTE_SEGMENT:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]	;@03278
 	mov	bx, word ptr es:[bx+SG_STUB_SEGMENT]	;@0327C
 	jmp	FIX_LOBYTE	;@03280
-; FIXUP_OVERLAY_STUB: a far fixup into an overlay needs its stub ("No stub for fixup").
+; FIXUP_OVERLAY_STUB: (FIX_LOADER_OFFSET) no public of the overlay segment is at the target
+; offset: warn "No stub for fixup at <segment>:<offset>" with the fixup's own segment
+; (RECORD_DATA_SEGMENT) and offset, and return through FIX_LOBYTE with the offset unchanged (BX
+; is already the stub segment).
 FIXUP_OVERLAY_STUB:	push	si	;@03282
 	mov	si, word ptr ds:[RECORD_DATA_SEGMENT]	;@03283
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;@03287
@@ -6261,8 +6383,12 @@ FIXUP_OVERLAY_STUB:	push	si	;@03282
 	call	WARNING	;@032CB
 	pop	si	;@032CE
 	jmp	FIX_LOBYTE	;@032CF
-; FIND_LOCATION_KIND: look up a fixup's kind in the 9-entry table at 460h.
-FIND_LOCATION_KIND:	push	ax	;@032D1
+; FIND_FP_FIXUP_NAME: (DECODE_FIXUP, NE output) for an absolute external ES:BX, look its name
+; up among the nine floating-point fixup names at 460h-470h (FIARQQ .. FJCRQQ, entered by
+; PREDEFINE_NAMES); when found, the target value is 0 (CX, FIXUP_TARGET_HIGH), FIXUP_FLAGS gets
+; 40h and the name is kept in OVERLAY_FIXUP_TARGET, from which NE_FLOAT_OSFIXUP (called by
+; P2_FIXUPP) makes an NE OS fixup for the first six names. Keeps AX, BX, SI (formerly FIND_LOCATION_KIND).
+FIND_FP_FIXUP_NAME:	push	ax	;@032D1
 	push	bx	;@032D2
 	push	si	;@032D3
 	mov	ax, word ptr es:[bx+SY_NAME]	;@032D4
@@ -6282,7 +6408,16 @@ FIND_LOCATION_KIND:	push	ax	;@032D1
 	or	byte ptr ds:[FIXUP_FLAGS], 40h	;@032F2
 	mov	word ptr ds:[OVERLAY_FIXUP_TARGET], ax	;@032F7
 	jmp	@@2	;@032FA
-; DECODE_FIXUP: one fixup subrecord: location, frame and target.
+; DECODE_FIXUP: decode one fixup (P2_FIXUPP) or the start address (P2_MODEND): DX = the locat
+; word (location in DH bits 2-4, M bit 40h, offset in the low 10 bits), SI at the fix data byte.
+; Reads the frame and target (explicit or from the threads) and returns CX (high word in
+; FIXUP_TARGET_HIGH) = the target value relative to the frame, BX = the frame's segment entry
+; (a frame number for an absolute frame; FFFDh, with CX = SY_MODULE, for an imported target),
+; DI = the fixup's offset in the record buffer, carry clear. Self-relative fixups have their
+; location subtracted; DOS overlay targets are redirected to stubs (DECODE_IN_FRAME,
+; FIXUP_BY_LOCATION); far calls into the same code frame are made near (CHECK_FAR_CALL) for NE
+; output and in overlays; NE floating-point fixup names are marked (FIND_FP_FIXUP_NAME). Carry
+; set after "Fixup overflow" or "Undefined symbol".
 DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx	;@032FC
 	xor	ax, ax	;@03300
 	mov	word ptr ds:[FIXUP_DEFAULT_OFFSET], ax	;@03302
@@ -6551,7 +6686,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx	;@032FC
 	jmp	DECODE_DONE	;@035C2
 @@33:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@035C5
 	je	@@34	;@035CA
-	call	FIND_LOCATION_KIND	;@035CC
+	call	FIND_FP_FIXUP_NAME	;@035CC
 @@34:	mov	bx, word ptr es:[bx]	;@035CF
 @@35:	or	byte ptr ds:[FIXUP_FLAGS], 1	;@035D2
 	mov	word ptr ds:[FIXUP_DEFAULT_OFFSET], 0FFFFh	;@035D7
@@ -6710,7 +6845,7 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx	;@032FC
 	je	@@61	;@03795
 	jmp	DECODE_OTHER_FRAME	;@03797
 @@61:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@0379A
-	je	DECODE_SELF_RELATIVE	;@0379F
+	je	DECODE_IN_FRAME	;@0379F
 	sub	cx, word ptr ds:[FIXUP_LOCATION]	;@037A1
 	push	dx	;@037A5
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]	;@037A6
@@ -6724,9 +6859,17 @@ DECODE_FIXUP:	mov	word ptr ds:[FIXUP_LOCAT_WORD], dx	;@032FC
 	jmp	DECODE_DONE	;@037BB
 @@62:	call	CHECK_FAR_CALL	;@037BE
 	jmp	DECODE_DONE	;@037C1
-; DECODE_SELF_RELATIVE: (part of DECODE_FIXUP) a self-relative fixup: subtract the location
-; (21Eh/220h) from the target; a frame more than 64K away overflows.
-DECODE_SELF_RELATIVE:	sub	cx, word ptr ds:[FIXUP_LOCATION]	;@037C4
+; DECODE_IN_FRAME: (part of DECODE_FIXUP, DOS output) the target lies in the frame of the
+; frame segment BX (BX is the target segment, or DECODE_OTHER_FRAME accepted the distance):
+; subtract the location (FIXUP_LOCATION, 0 unless the fixup is self-relative); a self-relative
+; fixup whose own frame (RECORD_DATA_SEGMENT) is not within 64K above BX's frame overflows.
+; With /3 FIXUP_DEFAULT_OFFSET becomes FFFFh. When segment BX is in @OVYDATA, or is in the
+; overlay class and FIXUP_DEFAULT_OFFSET is not FFFFh (0 for a segment or group target, the
+; stub offset of an external), go through FIXUP_BY_LOCATION, first ADD_FRAME_BASE when AL bit 2
+; is set (FIXUP_FLAGS bit 2 on the entry from DECODE_FIXUP) and SG_OFFSET & FFF0h is nonzero.
+; Ends at DECODE_DONE. Entered from DECODE_OTHER_FRAME's other-frame path ES is still
+; GROUP_TABLE_SEG, so the 64K check then reads the wrong table (original bug) (formerly DECODE_SELF_RELATIVE).
+DECODE_IN_FRAME:	sub	cx, word ptr ds:[FIXUP_LOCATION]	;@037C4
 	push	dx	;@037C8
 	mov	dx, word ptr ds:[FIXUP_TARGET_HIGH]	;@037C9
 	sbb	dx, word ptr ds:[FIXUP_LOCATION+2]	;@037CD
@@ -6777,8 +6920,12 @@ DECODE_DONE:	mov	di, 3FFh	;@0384F
 	and	di, dx	;@03852
 	clc	;@03854
 	ret	;@03855
-; ADD_FRAME_BASE: the target's segment lies in a group or overlay: add the segment's offset in
-; its frame to CX (420h takes the carry) and continue with the frame's entry.
+; ADD_FRAME_BASE: (DECODE_IN_FRAME, overlay segment BX) segment BX starts past the first
+; paragraph of its frame: when the frame (SG_FRAME) is not a data frame (GE_KIND 1 or more),
+; add the paragraph part of the segment's offset (SG_OFFSET & FFF0h, SG_OFFSET_HI into
+; FIXUP_TARGET_HIGH) to CX, clear FIXUP_FLAGS bit 2 and continue with the frame's first segment
+; in BX; in a data frame (GE_KIND 0) drop the return address and report a fixup overflow
+; (DECODE_OVERFLOW).
 ADD_FRAME_BASE:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]	;@03856
 	mov	di, word ptr es:[bx]	;@0385A
 	mov	es, word ptr ds:[GROUP_TABLE_SEG]	;@0385D
@@ -6798,7 +6945,9 @@ ADD_FRAME_BASE:	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]	;@03856
 @@1:	pop	di	;@0388A
 ; DECODE_OVERFLOW: the fixup does not fit (FIXUP_OVERFLOW).
 DECODE_OVERFLOW:	jmp	FIXUP_OVERFLOW	;@0388B
-; DECODE_NO_FRAME: the frame is not a segment: an error for method 2, else nothing to do.
+; DECODE_NO_FRAME: the target or the frame is absolute (FIXUP_FLAGS bit 0 target, bit 1
+; frame): an absolute frame with a relocatable target is a fixup overflow (DECODE_OVERFLOW);
+; otherwise the value in CX stands (DECODE_DONE). Clears BP.
 DECODE_NO_FRAME:	sub	bp, bp	;@0388E
 	and	al, 3	;@03890
 	cmp	al, 2	;@03892
@@ -6815,8 +6964,11 @@ DECODE_SAME_FRAME:	cmp	bx, di	;@03898
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], dx	;@038A9
 	pop	dx	;@038AD
 	jmp	DECODE_DONE	;@038AE
-; DECODE_OTHER_FRAME: the target is in another segment than the frame: allowed only when the
-; frame's segment holds the target within 64K.
+; DECODE_OTHER_FRAME: the target segment DI is not the frame segment BX: a fixup overflow for NE
+; output or when the target is an overlay segment (SG_STUB_SEGMENT not FFFFh); in the same frame
+; allowed when the target starts at or above the frame segment; in another frame the paragraph
+; distance is added to CX, allowed when the frame starts at or below the target within 64K
+; (ES is left at GROUP_TABLE_SEG). Allowed fixups go on at DECODE_IN_FRAME.
 DECODE_OTHER_FRAME:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@038B0
 	jne	DECODE_OVERFLOW	;@038B5
 	cmp	word ptr es:[di+SG_STUB_SEGMENT], -1	;@038B7
@@ -6829,7 +6981,7 @@ DECODE_OTHER_FRAME:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@038B0
 	mov	al, byte ptr es:[di+SG_OFFSET_HI]	;@038CE
 	sbb	al, byte ptr es:[bx+SG_OFFSET_HI]	;@038D2
 	jb	@@1	;@038D6
-	jmp	DECODE_SELF_RELATIVE	;@038D8
+	jmp	DECODE_IN_FRAME	;@038D8
 @@1:	add	cx, word ptr es:[bx+SG_OFFSET]	;@038DB
 	sub	cx, word ptr es:[di+SG_OFFSET]	;@038DF
 	adc	cl, byte ptr es:[bx+SG_OFFSET_HI]	;@038E3
@@ -6852,7 +7004,7 @@ DECODE_OTHER_FRAME:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@038B0
 	shl	ax, 1	;@0390E
 	add	cx, ax	;@03910
 	jb	@@3	;@03912
-	jmp	DECODE_SELF_RELATIVE	;@03914
+	jmp	DECODE_IN_FRAME	;@03914
 @@3:	jmp	DECODE_OVERFLOW	;@03917
 ; FIXUP_OVERFLOW: report a fixup whose value does not fit ("Fixup overflow at ...").
 FIXUP_OVERFLOW:	push	dx	;@0391A
@@ -6941,7 +7093,9 @@ FIXUP_OVERFLOW:	push	dx	;@0391A
 	pop	si	;@039E4
 	pop	dx	;@039E5
 	jmp	short RETURN_CARRY	;@039E6
-; UNDEFINED_SYMBOL: report an external no module defines.
+; UNDEFINED_SYMBOL: (DECODE_FIXUP) the fixup's target or frame external ES:BX is not defined:
+; report "Undefined symbol" (demangled for a name starting with @) the first time only
+; (SYF_UNDEF_REPORTED), and return with carry set.
 UNDEFINED_SYMBOL:	test	byte ptr es:[bx+SY_FLAGS], 40h	;@039E8
 	jne	RETURN_CARRY	;@039ED
 	or	byte ptr es:[bx+SY_FLAGS], 40h	;@039EF
@@ -6972,7 +7126,8 @@ UNDEFINED_SYMBOL:	test	byte ptr es:[bx+SY_FLAGS], 40h	;@039E8
 	call	ERROR	;@03A2D
 	pop	si	;@03A30
 	pop	bx	;@03A31
-; RETURN_CARRY: return with carry set (after "Undefined symbol").
+; RETURN_CARRY: return with carry set: the error exit of FIXUP_OVERFLOW and UNDEFINED_SYMBOL
+; (P2_FIXUPP then skips the fixup; P2_MODEND does not test it).
 RETURN_CARRY:	stc	;@03A32
 	ret	;@03A33
 ; COMPARE_DEBUG_KEYS: the sort comparison for debug entries: the words at ES:SI and ES:DI
@@ -6987,8 +7142,15 @@ COMPARE_DEBUG_KEYS:	push	ax	;@03A34
 @@1:	pop	es	;@03A44
 	pop	ax	;@03A45
 	ret	;@03A46
-; FINISH_MODULE_DEBUG: at the end of a module with debug information: sort its entries and
-; fill in the module's record at 2A0h (counts of its symbols, scopes and lines).
+; FINISH_MODULE_DEBUG: (MODEND_DEBUG, when DEBUG_INFO_WANTED) finish the module's debug
+; information: flush the kept local symbols (SORT_DEBUG_ENTRIES); fill the module record at
+; 2A0h with its first symbol and symbol count (from MODULE_FIRST_SYMBOL) and its correlation
+; count, and write it; with class data write the 8-byte record at 2B0h (overload and class
+; counts) and move MODULE_CLASS_BASE on; move MODULE_TYPE_BASE and DEBUG_TYPES_POS past the
+; module's types; sort the line correlations by debug segment (COMPARE_DEBUG_KEYS), set each
+; segment's DSG_CORREL_INDEX and DSG_CORREL_COUNT and write them; sort the COMENT EEh coverage
+; records by segment (COMPARE_KEYS) and write their offsets (COVERAGE_OFFSETS_POS), with each
+; segment's first offset number in the coverage segment table (COVERAGE_SEGMENTS_POS).
 FINISH_MODULE_DEBUG:	push	bp	;@03A47
 	call	SORT_DEBUG_ENTRIES	;@03A48
 	mov	bx, 2A0h	;@03A4B
@@ -7180,7 +7342,11 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A47
 	mov	word ptr ds:[COVERAGE_BUFFER_PTR], 0	;@03C22
 @@18:	pop	bp	;@03C28
 	ret	;@03C29
-; P2_MODEND: pass 2, MODEND (8Ah).
+; P2_MODEND: pass 2, MODEND (8Ah): flush the held data; take the program start address from the
+; first module whose MODEND gives one (type byte C1h while EXE_INITIAL_CS is FFFFh): error if it lies
+; in an overlay, set EXE_INITIAL_IP/CS and START_IP/CS (NE: segment number; else frame paragraph);
+; for COM output a nonzero segment, or an IP other than 100h with a .COM name, is fatal (COM_BAD_ENTRY).
+; Then BAD_ENTRY_OFFSET, MODEND_DEBUG and MODEND_NEXT_MODULE follow.
 P2_MODEND:	inc	byte ptr ds:[MODULE_NESTING]	;@03C2A
 	call	P2_FLUSH_DATA	;@03C2E
 	mov	al, byte ptr [si]	;@03C31
@@ -7239,7 +7405,9 @@ COM_BAD_ENTRY:	xor	ax, ax	;@03CB9
 	mov	ax, M_COM_BAD_ENTRY	;@03CBC
 	push	ax	;@03CBF
 	call FATAL	;@03CC0
-; BAD_ENTRY_OFFSET: the start address is outside its segment.
+; BAD_ENTRY_OFFSET: (P2_MODEND, after a start address is taken) error "Invalid entry point offset"
+; when the start address's offset in its frame does not fit 16 bits (FIXUP_TARGET_HIGH nonzero);
+; sets LINK_ERROR_FLAGS value 1 (bad start address) and goes on.
 BAD_ENTRY_OFFSET:	cmp	word ptr ds:[FIXUP_TARGET_HIGH], 0	;@03CC3
 	je	MODEND_DEBUG	;@03CC8
 	xor	ax, ax	;@03CCA
@@ -7250,10 +7418,14 @@ BAD_ENTRY_OFFSET:	cmp	word ptr ds:[FIXUP_TARGET_HIGH], 0	;@03CC3
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 1	;@03CD4
 ; MODEND_DEBUG: (pass 2, MODEND) finish the module's debug information when it has any (14h).
 MODEND_DEBUG:	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@03CD9
-	je	MODEND_START	;@03CDE
+	je	MODEND_NEXT_MODULE	;@03CDE
 	call	FINISH_MODULE_DEBUG	;@03CE0
-; MODEND_START: (pass 2, MODEND) the module's start address, if it gives one.
-MODEND_START:	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;@03CE3
+; MODEND_NEXT_MODULE: (pass 2, end of a module: after MODEND, or from P2_THEADR's skip of an
+; unlinked module) where reading goes next: returns for a module not from a library
+; (MODULE_ORIGIN 0); for a library module skips the zero padding after the MODEND and reads on
+; (NEXT_RECORD), or, with MODULE_ORIGIN 2 and the module not linked (MD_LINK_ORDER below 2),
+; seeks to the next linked module (SEEK_NEXT_LINKED_MODULE) (formerly MODEND_START).
+MODEND_NEXT_MODULE:	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;@03CE3
 	jb	@@4	;@03CE8
 	je	@@1	;@03CEA
 	mov	di, word ptr ds:[CURRENT_MODULE]	;@03CEC
@@ -7383,7 +7555,10 @@ WRITE_LINE_NUMBERS:	push	si	;@03D3B
 	call	WRITE_AT	;@03E0C
 	mov	si, word ptr ds:[RECORD_END]	;@03E0F
 	ret	;@03E13
-; P2_LINNUM: pass 2, LINNUM (94h): line numbers for the map (/l).
+; P2_LINNUM: pass 2, LINNUM (94h): the line numbers go to the debug information (WRITE_LINE_NUMBERS,
+; when KEEP_DEBUG_RECORDS and the file's FILE_NO_DEBUG is 0) and to the map (/l, MAP_LINE_NUMBERS).
+; A segment index above 4000h names a virtual segment external; its lines are used only when that
+; symbol was defined from this module.
 P2_LINNUM:	cmp	byte ptr ds:[FILE_NO_DEBUG], 0	;@03E14
 	jne	@@1	;@03E19
 	cmp	byte ptr ds:[KEEP_DEBUG_RECORDS], 0	;@03E1B
@@ -7528,8 +7703,13 @@ P2_LINNUM:	cmp	byte ptr ds:[FILE_NO_DEBUG], 0	;@03E14
 	xor	dx, dx	;@03F93
 	jmp	@@5	;@03F95
 @@18:	jmp	SKIP_RECORD	;@03F98
-; APPLY_FIXUPS: apply each fixup of the FIXUPP record in the buffer to the data held.
-APPLY_FIXUPS:	push	si	;@03F9B
+; LIDATA_RELOCATIONS: (P2_FIXUPP, relocation in a held LIDATA) record the relocation of the fixup
+; at DI (offset in the LIDATA data) once for every repeated copy: walks the iterated blocks in
+; RECORD_DATA_BUFFER, BX counting the offset in the expanded data, and for each copy of the leaf
+; block that holds DI calls [RELOCATION_HANDLER] with DI = the fixup's offset in the expanded data
+; for that copy. The data itself was already patched by P2_FIXUPP. (Slip: for a 32-bit LIDATA the
+; block count is reread from the repeat count's high word, @03FB9-@03FC5.) (formerly APPLY_FIXUPS).
+LIDATA_RELOCATIONS:	push	si	;@03F9B
 	mov	si, 0C4Eh	;@03F9C
 	add	di, si	;@03F9F
 	sub	bx, bx	;@03FA1
@@ -7586,7 +7766,9 @@ APPLY_FIXUPS:	push	si	;@03F9B
 OVERLAY_ENTRY_AT:	add	di, word ptr ds:[DATA_RECORD_OFFSET]	;@03FF5
 	mov	word ptr ds:[OVERLAY_ENTRY_LOCATION], di	;@03FF9
 	sub	di, word ptr ds:[DATA_RECORD_OFFSET]	;@03FFD
-; OVERLAY_ENTRY: (see OVERLAY_ENTRY_AT above) add the entry for the fixup at DI.
+; OVERLAY_ENTRY: (see OVERLAY_ENTRY_AT above; also called by NE_FLOAT_OSFIXUP and NE_ADD_RELOCATION)
+; write the entry already built in [RELOC_ENTRY_BUFFER] into the relocation table of
+; RECORD_DATA_SEGMENT's frame and count it (GE_RELOC_COUNT); DI is kept, not used.
 OVERLAY_ENTRY:	push	es	;@04001
 	push	si	;@04002
 	push	di	;@04003
@@ -7750,7 +7932,7 @@ P2_FIXUPP:	jmp	@@16	;@040D5
 @@14:	add	word ptr [di+RECORD_DATA_BUFFER], cx	;@0417B
 	test	byte ptr ds:[FIXUP_FLAGS], 40h	;@0417F
 	je	@@16	;@04184
-	call	OVERLAY_MANAGER_FIXUP	;@04186
+	call	NE_FLOAT_OSFIXUP	;@04186
 	jmp	short @@16	;@04189
 @@15:	cmp	word ptr ds:[RECORD_IS_32BIT], 1	;@0418B
 	je	@@11	;@04190
@@ -7876,10 +8058,13 @@ P2_FIXUPP:	jmp	@@16	;@040D5
 	call	FATAL	;@042EC
 @@35:	pop	si	;@042EF
 	jmp	@@33	;@042F0
-@@36:	call	APPLY_FIXUPS	;@042F2
+@@36:	call	LIDATA_RELOCATIONS	;@042F2
 	jmp	@@16	;@042F5
-; START_DATA_RECORD: set up for a data record of segment entry BX (AX: its offset): the
-; segment's frame (3EEh) and overlay number (3F0h); the segment entry is kept in 3E6h.
+; START_DATA_RECORD: hold the LEDATA/LIDATA data for segment entry BX (in RECORD_DATA_SEGMENT): AX is
+; the base offset (SG_OFFSET, or SY_OFFSET for a virtual segment); keeps the frame (DATA_SEGMENT_FRAME)
+; and its high byte (DATA_SEGMENT_OVERLAY), reads the record's offset at SI (32 bit when RECORD_IS_32BIT)
+; plus the base into DATA_RECORD_OFFSET, and copies the rest of the record to RECORD_DATA_BUFFER
+; (DATA_RECORD_LENGTH bytes).
 START_DATA_RECORD:	push	bp	;@042F8
 	mov	bp, sp	;@042F9
 	lea	sp, [bp-4]	;@042FB
@@ -7932,9 +8117,12 @@ P2_LEDATA:	call	P2_FLUSH_DATA	;@0435C
 @@1:	inc	si	;@04372
 	cmp	bx, 4000h	;@04373
 	jle	DATA_SEGMENT_INDEX	;@04377
-; DATA_SCOPE_SEGMENT, DATA_SEGMENT_INDEX: the segment of a data record: an index above 4000h
-; names a debug scope's segment, a smaller one the module's segment table (10-byte entries).
-DATA_SCOPE_SEGMENT:	sub	bx, 4001h	;@04379
+; DATA_VIRDEF_SEGMENT: (P2_LEDATA, P2_LIDATA) segment index BX above 4000h: the data belongs to
+; the external (index - 4000h) of the module's externals table, a virtual segment (VIRDEF); it is
+; kept only when that symbol was defined from this module (SY_MODULE = PASS2_MODULE) and goes to
+; the symbol's segment at its offset (START_DATA_RECORD); otherwise DATA_RECORD_KIND is set to FFh
+; and the record dropped. Indexes up to 4000h go to DATA_SEGMENT_INDEX (formerly DATA_SCOPE_SEGMENT).
+DATA_VIRDEF_SEGMENT:	sub	bx, 4001h	;@04379
 	shl	bx, 1	;@0437D
 	add	bx, word ptr ds:[MODULE_EXTERN_BASE]	;@0437F
 	mov	es, word ptr ds:[EXTERN_TABLE_SEG]	;@04383
@@ -7970,7 +8158,7 @@ P2_LIDATA:	call	P2_FLUSH_DATA	;@043BF
 @@1:	inc	si	;@043D5
 	cmp	bx, 4000h	;@043D6
 	jle	DATA_SEGMENT_INDEX	;@043DA
-	jmp	DATA_SCOPE_SEGMENT	;@043DC
+	jmp	DATA_VIRDEF_SEGMENT	;@043DC
 ; DATA_SEGMENT_INDEX: (P2_LEDATA, P2_LIDATA) segment index BX: the data goes to its segment entry unless that is absolute, dropped or __GHOST__.
 DATA_SEGMENT_INDEX:	dec	bx	;@043DE
 	xchg	ax, bx	;@043DF
@@ -8017,9 +8205,13 @@ DEFAULT_SEGMENT_NAMES	dw	NAME_TEXT, NAME_DATA	;@04458
 NAME_TEXT	db	'_TEXT'	;@0445C
 ; NAME_DATA: the name `_DATA`.
 NAME_DATA	db	'_DATA'	;@04461
-; FIND_EXTENDED_DICTIONARY: (from the library header, unless /e) where the library's extended
-; dictionary lies: from the end of its dictionary (DX:CX, the blocks at SI) to the end of the
-; file; carry when there is none worth reading.
+; FIND_EXTENDED_DICTIONARY: (LIBRARY_HEADER, unless NO_EXT_DICTIONARY) find, read and take in the
+; library's extended dictionary: it lies from the end of the dictionary (at CX:DX, block count at SI)
+; to the end of the file; the dictionary and it are read together into buffer 282h, the 2BADh
+; signature checked, READ_EXTENDED_DICTIONARY called and FL_FLAGS set to 1 (carry clear). Carry when
+; there is none worth reading; after a failed seek or allocation it also seeks back to
+; LIBRARY_SAVED_POS and sets NO_EXT_DICTIONARY, and after a failed read or a bad signature it first
+; frees the buffer (RELEASE_BUFFER).
 FIND_EXTENDED_DICTIONARY:	mov	word ptr ds:[DICTIONARY_POS], dx	;@04466
 	mov	word ptr ds:[DICTIONARY_POS+2], cx	;@0446A
 	lodsw	;@0446E
@@ -8132,8 +8324,10 @@ READ_PACKED_NUMBER:	lodsb	;@0455D
 @@2:	mov	ax, bx	;@0457C
 	pop	bx	;@0457E
 	ret	;@0457F
-; READ_EXTENDED_DICTIONARY: take in the extended dictionary just read (signed 2BADh): the
-; modules' dependency lists, so that TLINK can pull in a module's needs without reading it.
+; READ_EXTENDED_DICTIONARY: take in the extended dictionary just read (signed 2BADh): for each library
+; module it lists, make the MODULE_ENTRY and declare the module's segments, groups, publics and
+; externals (its pass 1 information), so that the library can be resolved without reading the
+; modules. Always returns carry clear.
 READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	pop	es	;@04581
 	mov	di, 528h	;@04582
@@ -8621,8 +8815,15 @@ DEBUG_OVERFLOW:	xor	ax, ax	;@04A3E
 	mov	ax, M_DEBUG_OVERFLOW	;@04A41
 	push	ax	;@04A44
 	call FATAL	;@04A45
-; SUM_DEBUG_COUNTS: number the modules with debug information, and add each one's counts to
-; the debug header's totals (4D8h on).
+; SUM_DEBUG_COUNTS: (between the passes, debug information wanted) give every linked module its
+; MD_DEBUG_NUMBER (DEBUG_MODULES_COUNT), add the pass 1 counts of each linked module with debug
+; information to the debug header totals (4D8h on), number the global debug symbols
+; (WALK_DEBUG_SYMBOLS); when a module that is not linked has debug types, build the type remap
+; table (linked modules' types renumbered in order, unlinked ones' to 0) and rewrite through it
+; each symbol's SY_DEBUG_TYPE at or above TYPE_MAP_BASE; work out the file position of each debug
+; table after the image (table at 49C8h), DEBUG_NAMES_POS, DEBUG_INFO_SIZE and DEBUG_SYMBOL_NEXT_POS;
+; then clear the header counts for pass 2 (types restart at 17h), allocate the pass 2 debug work
+; buffers and write the 0B8h bytes at 4910h (inferred: the 17h predefined types) at DEBUG_TYPES_POS.
 SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	mov	bp, sp	;@04A49
 	sub	sp, 0Ah	;@04A4B
@@ -8712,7 +8913,7 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	push	bp	;@04B2A
 	mov	word ptr ds:[DEBUG_SYMBOL_NUMBER], 1	;@04B2B
 	mov	bp, offset ASSIGN_SYMBOL_NUMBER	;@04B31
-	call	NUMBER_DEBUG_SYMBOLS	;@04B34
+	call	WALK_DEBUG_SYMBOLS	;@04B34
 	pop	bp	;@04B37
 	mov	di, 4D8h	;@04B38
 	mov	ax, word ptr [di+DH_GLOBALS_COUNT]	;@04B3B
@@ -9125,9 +9326,11 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	mov	sp, bp	;@04F56
 	pop	bp	;@04F58
 	ret	;@04F59
-; NUMBER_DEBUG_SYMBOLS: walk the list of symbols at 7BEh and give each one that has a name
-; entry (+0Ch) the next debug symbol number.
-NUMBER_DEBUG_SYMBOLS:	xor	bx, bx	;@04F5A
+; WALK_DEBUG_SYMBOLS: call the routine in BP (ES:SI = the symbol) for each symbol in the
+; sort list (SORT_LIST_SEG, up to SORT_LIST_END; the publics from BUILD_PUBLIC_LIST) that has a
+; name (SY_NAME not FFFFh) and is linked (SYMBOL_IS_LINKED). SUM_DEBUG_COUNTS passes
+; ASSIGN_SYMBOL_NUMBER, WRITE_DEBUG_TABLES passes WRITE_DEBUG_NAME (formerly NUMBER_DEBUG_SYMBOLS).
+WALK_DEBUG_SYMBOLS:	xor	bx, bx	;@04F5A
 	jmp	short @@3	;@04F5C
 @@1:	mov	es, word ptr ds:[SORT_LIST_SEG]	;@04F5E
 	mov	si, word ptr es:[bx]	;@04F62
@@ -9155,7 +9358,11 @@ NUMBER_DEBUG_SYMBOLS:	xor	bx, bx	;@04F5A
 @@3:	cmp	bx, word ptr ds:[SORT_LIST_END]	;@04F8C
 	jb	@@1	;@04F90
 	ret	;@04F92
-; ASSIGN_SYMBOL_NUMBER: give the symbol at ES:SI the next debug symbol number (3B0h).
+; ASSIGN_SYMBOL_NUMBER: (WALK_DEBUG_SYMBOLS callback from SUM_DEBUG_COUNTS) give the
+; symbol at ES:SI the next debug symbol number (DEBUG_SYMBOL_NUMBER), take its type from the
+; name's NM_DEBUG_TYPE when SY_DEBUG_TYPE is 0, give its name the next debug name number
+; (DEBUG_NAMES_COUNT, kept in NM_DEBUG_NAME), add the name's length+1 to DEBUG_NAMES_POOL_SIZE,
+; and count it in DEBUG_GLOBALS_COUNT.
 ASSIGN_SYMBOL_NUMBER:	mov	ax, word ptr ds:[DEBUG_SYMBOL_NUMBER]	;@04F93
 	mov	word ptr es:[si+SY_DEBUG_NUMBER], ax	;@04F96
 	inc	word ptr ds:[DEBUG_SYMBOL_NUMBER]	;@04F9A
@@ -9196,8 +9403,10 @@ ASSIGN_SYMBOL_NUMBER:	mov	ax, word ptr ds:[DEBUG_SYMBOL_NUMBER]	;@04F93
 	mov	word ptr es:[bx-4], ax	;@04FFA
 	inc	word ptr ds:[DEBUG_GLOBALS_COUNT]	;@04FFE
 	ret	;@05002
-; WRITE_DEBUG_NAME: (a symbol walk's call back) the name of the symbol SI to the debug
-; information's names (at 329h; its offset to 391h), then WRITE_DEBUG_SYMBOL.
+; WRITE_DEBUG_NAME: (WALK_DEBUG_SYMBOLS callback from WRITE_DEBUG_TABLES) write the
+; name of the symbol at ES:SI, zero-terminated and without its length byte, at DEBUG_NAMES_POS
+; (advancing it), set DEBUG_NAME_OFFSET to the name's debug name number (NM_DEBUG_NAME), then
+; WRITE_DEBUG_SYMBOL. Clears bits 6-7 of the name's NM_LENGTH in passing.
 WRITE_DEBUG_NAME:	push	si	;@05003
 	push	ds	;@05004
 	mov	si, word ptr es:[si+SY_NAME]	;@05005
@@ -9296,9 +9505,15 @@ COMPARE_BY_GROUP:	push	ax	;@05087
 	ret	;@050D3
 @@5:	cmp	si, di	;@050D4
 	jmp	@@4	;@050D6
-; RESET_SEGMENT_MARKS: clear the mark byte (+9) of every segment entry, acting on the marks
-; that were set.
-RESET_SEGMENT_MARKS:	push	si	;@050D8
+; BUILD_DEBUG_SEGMENTS: (LINK, with debug information, after SUM_DEBUG_COUNTS) build the
+; debug segment table: clear every segment's SG_MARK, gathering the marked (bit 0) segments that
+; are not dropped (SD_ACBP not FFh) into RECORD_DATA_BUFFER; allocate DEBUG_SEGMENTS_COUNT 16-byte
+; entries at handle 371h (DEBUG_SEGMENTS_PTR), sort them with COMPARE_BY_GROUP, give each segment
+; its SG_DEBUG_NUMBER (1..255, wrapping to 1; same byte as SG_MARK), and fill each entry with the
+; MD_DEBUG_NUMBER of its module, its frame (FRAME_OF_SEGMENT), SG_OFFSET and SD_LENGTH (scope and
+; correlation fields 0); set DEBUG_SEGMENTS_END. With no marked segment DEBUG_SEGMENTS_END gets
+; the caller's BX (never set here) (formerly RESET_SEGMENT_MARKS).
+BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	push	di	;@050D9
 	xor	si, si	;@050DA
 	mov	di, 0C4Eh	;@050DC
@@ -9403,7 +9618,8 @@ ADD_WORDS_CHECKED:	lodsw	;@051CF
 	loop	ADD_WORDS_CHECKED	;@051D6
 	ret	;@051D8
 @@1:	jmp	DEBUG_OVERFLOW	;@051D9
-; WRITE_AT: write CX bytes from BP at the image offset in [BX] (advancing it).
+; WRITE_AT: write CX bytes from [BP]:SI (BP points at the segment word, usually
+; DS_SEGMENT_SLOT) at the image offset in the doubleword [BX], advancing it.
 WRITE_AT:	mov	ax, word ptr [bx]	;@051DC
 	mov	dx, word ptr [bx+2]	;@051DE
 	add	word ptr [bx], cx	;@051E1
@@ -9411,9 +9627,14 @@ WRITE_AT:	mov	ax, word ptr [bx]	;@051DC
 	mov	bx, bp	;@051E7
 	call IMAGE_WRITE_FAR	;@051E9
 	ret	;@051EC
-; FIND_NAME_ENTRY: look the name at ES:SI up in the hash table, and if it is not there in
-; the chained lists at 2B8h; returns its entry in AX (0 when not found).
-FIND_NAME_ENTRY:	push	si	;@051ED
+; DEBUG_NAME_NUMBER: the debug name number of the counted name at ES:SI (AH: HASH_NAME
+; flags), in AX: the hash-table name's NM_DEBUG_NAME when it has one, else the number of its
+; node in the debug chain lists (NAME_CHAIN_TABLE, by HASH_BUCKET); a name in neither gets a
+; new node in the current name block (grown by 800h, or a new block; OUT_OF_MEMORY if that
+; fails) with the next DEBUG_NAMES_COUNT, its length+1 added to DEBUG_NAMES_POOL_SIZE, its node
+; size to NAME_ENTRY_BYTES, and NEW_NAME_COUNT counted; WRITE_DEBUG_TABLES writes those names
+; out at the end (formerly FIND_NAME_ENTRY).
+DEBUG_NAME_NUMBER:	push	si	;@051ED
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es	;@051EE
 	call HASH_NAME	;@051F2
 	pop	dx	;@051F5
@@ -9540,9 +9761,10 @@ FIND_NAME_ENTRY:	push	si	;@051ED
 	push	ax	;@0531F
 	call	far ptr POOL_INIT	;@05320
 	jmp	@@7	;@05325
-; NAME_LOOKUP_COPY: copy the length-prefixed name at ES:SI to the buffer at 2C5h, upper-cased
-; when AL is not 0, and look it up (FIND_NAME_ENTRY). A C++ name (`@...$...`) is first
-; looked up by the part before the `$`.
+; NAME_LOOKUP_COPY: copy the counted name at ES:SI to the buffer at 2C5h, upper-cased when
+; AL is not 0, and return in AX its debug name number (DEBUG_NAME_NUMBER, AH = name flags; a
+; missing name is added). For a C++ name (`@...$...`, `$` not after `@`) the part before the
+; `$` is first given a debug name number as well (result discarded).
 NAME_LOOKUP_COPY:	push	bp	;@05327
 	push	ax	;@05328
 	push	ds	;@05329
@@ -9597,13 +9819,13 @@ NAME_LOOKUP_COPY:	push	bp	;@05327
 	dec	bl	;@0538A
 	mov	byte ptr es:[si], bl	;@0538C
 	xor	ah, ah	;@0538F
-	call	FIND_NAME_ENTRY	;@05391
+	call	DEBUG_NAME_NUMBER	;@05391
 	pop	ax	;@05394
 	pop	es	;@05395
 	pop	si	;@05396
 	mov	byte ptr es:[si], al	;@05397
 @@6:	pop	ax	;@0539A
-	call	FIND_NAME_ENTRY	;@0539B
+	call	DEBUG_NAME_NUMBER	;@0539B
 	pop	bp	;@0539E
 	ret	;@0539F
 ; WRITE_DEBUG_SYMBOL: build the debug entry at 290h for the symbol at ES:SI (class, type,
@@ -9628,7 +9850,9 @@ WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	and	dh, 0F8h	;@053CC
 	or	dh, 1	;@053CF
 	or	byte ptr [di+DE_CLASS], dh	;@053D2
-; DEBUG_SYMBOL_VALUE: store the symbol's value (DX:AX, CX) in the entry at 290h and write it.
+; DEBUG_SYMBOL_VALUE: store AX (segment word) and CX (offset word) in the entry at 290h,
+; and as its name the number in DEBUG_NAME_OFFSET, or when that is 0 the number NAME_LOOKUP_COPY
+; gives for the name entry popped from the stack; write the 9 bytes at DEBUG_SYMBOL_NEXT_POS.
 DEBUG_SYMBOL_VALUE:	mov	word ptr [di+DE_SEGMENT], ax	;@053D5
 	mov	word ptr [di+DE_OFFSET], cx	;@053D8
 	pop	si	;@053DB
@@ -9658,8 +9882,10 @@ DEBUG_SYMBOL_DONE:	pop	es	;@0540B
 	pop	cx	;@0540E
 	pop	bx	;@0540F
 	ret	;@05410
-; DEBUG_SYMBOL_FLAG20: a symbol whose flags have bit 20h set takes its value through the tables
-; at 806h and 7CEh.
+; DEBUG_SYMBOL_FLAG20: an imported symbol (SYF_IMPORTED): its value is segment word 8000h
+; (C000h ORed with IMP_ORDINAL for an import by ordinal) and offset word the debug name number
+; of its import record's module name (IMP_MODULE_IMPNAME; NAME_LOOKUP_COPY, AH = C0h, not
+; upper-cased).
 DEBUG_SYMBOL_FLAG20:	push	di	;@05411
 	mov	si, word ptr es:[si+SY_MODULE]	;@05412
 	mov	es, word ptr ds:[IMPORT_TABLE_SEG]	;@05416
@@ -9686,12 +9912,17 @@ DEBUG_SYMBOL_FLAG20:	push	di	;@05411
 	pop	ax	;@0544E
 	pop	di	;@0544F
 	jmp	DEBUG_SYMBOL_VALUE	;@05450
-; DEBUG_SYMBOL_DROP: a symbol that is not written (drop the pushed word).
+; DEBUG_SYMBOL_DROP: drop the pushed name word and leave through DEBUG_SYMBOL_DONE without
+; writing an entry. Nothing jumps here (unreachable).
 DEBUG_SYMBOL_DROP:	add	sp, 2	;@05452
 	jmp	DEBUG_SYMBOL_DONE	;@05455
-; WRITE_DEBUG_SEGMENTS: write the debug segment table (16-byte entries, 4F4h of them) and free
-; its memory.
-WRITE_DEBUG_SEGMENTS:	mov	ax, 10h	;@05457
+; WRITE_DEBUG_TABLES: (end of LINK, with debug information) write the debug segment table
+; (DEBUG_SEGMENTS_COUNT 16-byte entries, at DEBUG_SEGMENTS_POS) and free it; then write each
+; linked public's name and debug symbol entry (WALK_DEBUG_SYMBOLS with WRITE_DEBUG_NAME, from
+; DEBUG_SYMBOLS_POS); then append the NEW_NAME_COUNT names DEBUG_NAME_NUMBER added to the chain
+; blocks (handle list at 349h), zero-terminated, to the names (the loop assumes the count is
+; not 0) (formerly WRITE_DEBUG_SEGMENTS).
+WRITE_DEBUG_TABLES:	mov	ax, 10h	;@05457
 	mul	word ptr ds:[DEBUG_SEGMENTS_COUNT]	;@0545A
 	xchg	ax, cx	;@0545E
 	jcxz	@@1	;@0545F
@@ -9710,7 +9941,7 @@ WRITE_DEBUG_SEGMENTS:	mov	ax, 10h	;@05457
 	mov	ax, word ptr ds:[DEBUG_SYMBOLS_POS+2]	;@05487
 	mov	word ptr ds:[DEBUG_SYMBOL_NEXT_POS+2], ax	;@0548A
 	mov	bp, offset WRITE_DEBUG_NAME	;@0548D
-	call	NUMBER_DEBUG_SYMBOLS	;@05490
+	call	WALK_DEBUG_SYMBOLS	;@05490
 	mov	word ptr ds:[DEBUG_NAME_OFFSET], 0	;@05493
 	mov	ax, word ptr ds:[DEBUG_NAMES_POS]	;@05499
 	mov	dx, word ptr ds:[DEBUG_NAMES_POS+2]	;@0549C
@@ -9747,8 +9978,9 @@ TABLE_OVERFLOW:	call	DATA_OVERFLOW	;@054E0
 	mov	ax, M_TABLE_LIMIT	;@054E6
 	push	ax	;@054E9
 	call FATAL	;@054EA
-; POOL_ALLOC: [bp+PA_SIZE] bytes in the far-heap pool whose list head is at DI: in the current
-; 80h-byte page when it has room, else in a new page; ES:DI the space, carry set when none.
+; POOL_ALLOC: [bp+PA_SIZE] (a stacked word) bytes from the pool whose POOL_REC is DI:
+; ES:DI = PL_SEG:PL_FREE, PL_FREE advanced; the pool's block is grown (GROW_DATA_BUFFER) when
+; the space passes PL_LIMIT. Carry set, nothing taken, when the pool would reach FF80h bytes.
 POOL_ALLOC:	push	bp	;@054ED
 	mov	bp, sp	;@054EE
 	push	si	;@054F0
@@ -9770,9 +10002,11 @@ POOL_ALLOC:	push	bp	;@054ED
 @@4:	pop	si	;@05514
 	pop	bp	;@05515
 	ret	2	;@05516
-; POOL_ALLOC_CHAIN: allocate DI bytes for the table whose pool record is BX: from its pool, or from
-; the next of its pool records (8 bytes apart, up to 18h further) when one is full; carry when
-; all are full.
+; POOL_ALLOC_CHAIN: the slow path of a 4-pool table's allocation: DI is the end the caller
+; computed (PL_FREE+size, past PL_LIMIT) for the current record BX, so the size is
+; DI-[BX+PL_FREE]. POOL_ALLOC from BX, or when it is full from the next record (8 bytes on, up
+; to the fourth), which becomes the first record's PL_CURRENT. ES:DI the space; carry when the
+; fourth pool is full too.
 POOL_ALLOC_CHAIN:	push	si	;@05519
 	mov	si, bx	;@0551A
 	mov	bx, word ptr [si+PL_FREE]	;@0551C
@@ -9811,7 +10045,8 @@ PRINT_HEX_PAIR:	call	PUT_HEX_WORD	;@05549
 	call	PUT_HEX_WORD	;@05555
 	call	PUT_NEWLINE	;@05558
 	ret	;@0555B
-; DATA_OVERFLOW: start the "Internal linker data ..." report of what overflowed.
+; DATA_OVERFLOW: put "Internal linker data" and then a line for each pool record 712h..82Ah
+; (PL_LIMIT, PL_FREE, PL_SEG, PL_CURRENT in hex) in the output buffer.
 DATA_OVERFLOW:	push	ax	;@0555C
 	push	bx	;@0555D
 	push	cx	;@0555E
@@ -9850,8 +10085,9 @@ DATA_OVERFLOW:	push	ax	;@0555C
 	pop	bx	;@055C1
 	pop	ax	;@055C2
 	ret	;@055C3
-; GROW_DATA_BUFFER: make the buffer at SI larger (twice its size, or 1000h more past 0F80h
-; bytes), through the heap.
+; GROW_DATA_BUFFER: (POOL_ALLOC) enlarge the pool whose POOL_REC is SI: PL_LIMIT becomes
+; 2*limit+80h, or limit+1000h from F80h on, and the block at PL_SEG is resized
+; (RESIZE_POOL_BLOCK). OUT_OF_MEMORY when the limit is already FF80h or the resize fails.
 GROW_DATA_BUFFER:	push	ax	;@055C4
 	push	bx	;@055C5
 	push	cx	;@055C6
@@ -9903,7 +10139,10 @@ NEW_POOL:	push	cx	;@05606
 	pop	di	;@0561D
 	pop	cx	;@0561E
 	ret	;@0561F
-; INIT_POOLS: a far-heap pool for each of TLINK's lists (712h..7BAh).
+; INIT_POOLS: a far-heap pool (NEW_POOL) for each pool record 712h..7BAh; then for the
+; 4-pool name (712h), module (732h) and symbol (752h) tables start the pools' PL_FREE so a
+; handle's low two bits pick its pool (0..3; names 2..5), and point each PL_CURRENT at the
+; table's first record. POOLS_OUT_OF_MEMORY when a pool cannot be made.
 INIT_POOLS:	mov	di, 712h	;@05620
 @@1:	call	NEW_POOL	;@05623
 	and	ax, ax	;@05626
@@ -10034,8 +10273,14 @@ BUILTIN_NAMES	db	18h, 0, 38h, 0, 38h, 0, ' in module ', 0, ' and ', 0, 6, 'DGROU
 	db	'{Xd', 4, 0, 82h, 58h, 66h, 4, 0, 89h, 58h, 68h, 4, 0, 90h, 58h
 	db	6Ah, 4, 0, 97h, 58h, 6Ch, 4, 0, 9Eh, 58h, 6Eh, 4, 0, 0A5h, 58h
 	db	70h, 4, 0, 0B2h, 58h, 72h, 4, 0, 0ACh, 58h, 74h, 4, 0
-; READ_MODULE: the per-module flags, then the record loop (NEXT_RECORD) of one object
-; module, read into the buffer at 144Eh.
+; READ_MODULE: read the records of the open file from the buffer at 144Eh (NEXT_RECORD
+; loop) until a handler returns, after which PROCESS_FILES closes the file: MODEND of an object
+; file's module (MODULE_ORIGIN 0), STOP_RECORDS (F1h library end, A6h..AAh), LIBRARY_HEADER
+; when an extended dictionary is found, or SEEK_NEXT_LINKED_MODULE when no linked module is
+; left. Sets TRIM_MODULE_SEGMENTS (LINK_PHASE 1 with NO_EXT_DICTIONARY) and MODULE_ORIGIN (0;
+; in pass 2 for a library module, MD_LIBRARY_PAGE not 0: 2 in phase 4, else 1). In phase 4 a
+; library module that was not linked (MD_LINK_ORDER below 2) is not read: SEEK_NEXT_LINKED_MODULE
+; goes on to the next linked one.
 READ_MODULE:	mov	byte ptr ds:[TRIM_MODULE_SEGMENTS], 0	;@05942
 	cmp	byte ptr ds:[LINK_PHASE], 1	;@05947
 	jne	@@1	;@0594C
@@ -10113,11 +10358,12 @@ DISPATCH_HANDLER:	shl	bx, 1	;@059E7
 	jmp	word ptr cs:[bx]	;@059ED
 ; BAD_RECORD_LENGTH: a record whose length is above 2300h ("Bad object file").
 BAD_RECORD_LENGTH:	call	BAD_OBJECT	;@059F0
-; RECORD_32BIT: an odd record type (the 32-bit form of a record): F1h (library end) is ignored;
-; under USE32_PROCESSING the record goes to its handler, otherwise "32-bit record encountered" is fatal.
+; RECORD_32BIT: an odd record type (the 32-bit form of a record; RECORD_IS_32BIT set): F1h
+; (library end) goes to STOP_RECORDS, which ends the reading of the file; under USE32_PROCESSING
+; the record goes to its handler, otherwise "32-bit record encountered" is fatal.
 RECORD_32BIT:	mov	word ptr ds:[RECORD_IS_32BIT], 1	;@059F3
 	cmp	bx, 78h	;@059F9
-	je	IGNORE_RECORD	;@059FC
+	je	STOP_RECORDS	;@059FC
 	cmp	byte ptr ds:[USE32_PROCESSING], 0	;@059FE
 	jne	DISPATCH_HANDLER	;@05A03
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@05A05
@@ -10126,8 +10372,10 @@ RECORD_32BIT:	mov	word ptr ds:[RECORD_IS_32BIT], 1	;@059F3
 	mov	ax, M_RECORD_32BIT	;@05A0E
 	push	ax	;@05A11
 	call FATAL	;@05A12
-; IGNORE_RECORD: a record type ignored without a word (A6h..AAh).
-IGNORE_RECORD:	ret	;@05A15
+; STOP_RECORDS: handler for A6h, A8h, AAh (old Intel library records) and F1h (library end,
+; from RECORD_32BIT): return from READ_MODULE, which ends the reading of the file (PROCESS_FILES
+; then closes it) (formerly IGNORE_RECORD).
+STOP_RECORDS:	ret	;@05A15
 
 ; the pass-1 handlers of the object records, by record type / 2 (80h THEADR at 40h ...)
 PASS1_RECORDS	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD	;@05A16
@@ -10140,7 +10388,7 @@ PASS1_RECORDS	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD
 	dw	SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD
 	dw	P1_THEADR, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, P1_COMENT, P1_MODEND, P1_EXTDEF, SKIP_TYPDEF
 	dw	P1_PUBDEF, P1_LPUBDEF, P1_LINNUM, P1_LNAMES, P1_SEGDEF, P1_GRPDEF, P1_FIXUPP, SKIP_RECORD
-	dw	P1_LEDATA, P1_LIDATA, LIBRARY_HEADER, IGNORE_RECORD, IGNORE_RECORD, IGNORE_RECORD, BAD_RECORD, BAD_RECORD
+	dw	P1_LEDATA, P1_LIDATA, LIBRARY_HEADER, STOP_RECORDS, STOP_RECORDS, STOP_RECORDS, BAD_RECORD, BAD_RECORD
 	dw	P1_COMDEF, BAD_RECORD, P1_LEXTDEF, P1_LPUBDEF, P1_LCOMDEF, BAD_RECORD, BAD_RECORD, BAD_RECORD
 	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
@@ -10158,13 +10406,16 @@ PASS2_RECORDS	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD
 	dw	SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD
 	dw	P2_THEADR, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, P2_COMENT, P2_MODEND, SKIP_RECORD, SKIP_RECORD
 	dw	SKIP_RECORD, SKIP_RECORD, P2_LINNUM, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, P2_FIXUPP, SKIP_RECORD
-	dw	P2_LEDATA, P2_LIDATA, LIBRARY_HEADER, IGNORE_RECORD, IGNORE_RECORD, IGNORE_RECORD, BAD_RECORD, BAD_RECORD
+	dw	P2_LEDATA, P2_LIDATA, LIBRARY_HEADER, STOP_RECORDS, STOP_RECORDS, STOP_RECORDS, BAD_RECORD, BAD_RECORD
 	dw	SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, SKIP_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 	dw	BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
 	dw	LIBRARY_HEADER, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD, BAD_RECORD
-; ALLOC_SEGMENT_ENTRY: a cleared 0Ah-byte entry in the segment pool ([77Ah]).
+; ALLOC_SEGMENT_ENTRY: a new segment: a cleared SEGMENT_ENTRY (pool 77Ah) with SG_FRAME
+; (SG_GROUP_NAME: no group), SG_PUBLICS and SG_NEXT_COMBINED FFFFh, kept in LAST_SEGMENT_ENTRY,
+; and the parallel cleared SEGDEF_ENTRY (pool 772h). Returns DI, ES = the SEGDEF pool.
+; TABLE_OVERFLOW when a pool is full.
 ALLOC_SEGMENT_ENTRY:	push	cx	;@05C16
 	mov	cx, 0Ah	;@05C17
 	mov	di, cx	;@05C1A
@@ -10207,9 +10458,12 @@ ADD_SCALED:	shl	dx, 1	;@05C58
 	mov	dx, 0	;@05C6A
 	adc	dx, dx	;@05C6D
 	ret	;@05C6F
-; FIND_SEGTABLE_NAMES: (a phase of LINK) look up `__SEGTABLE__` and `__SEGTABEND__`, keeping their
-; name entries in 458h and 45Ah; bit 0 of 47Ah says the first exists.
-FIND_SEGTABLE_NAMES:	mov	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0	;@05C70
+; DEFINE_EXEINFO_SYMBOLS: (a phase of LINK) look up __SEGTABLE__, __SEGTABEND__,
+; __EXENAME__ and __EXEDATE__ (FIND_NAME; their symbol entries in SEGTABLE_NAME..EXEDATE_NAME,
+; values 1/2/4/8 in OVERLAY_PUBLICS_FOUND). If any is found, make an 18h-byte module record named
+; OVRINFO and a segment _EXEINFO_ of class OVRINFO (ACBP 68h) in it, kept in EXEINFO_SEGMENT, and
+; define each found symbol in that segment and module (SYF_EXTERNAL cleared) (formerly FIND_SEGTABLE_NAMES).
+DEFINE_EXEINFO_SYMBOLS:	mov	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0	;@05C70
 	mov	si, 580Fh	;@05C76
 	mov	ah, 0	;@05C79
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@05C7B
@@ -10672,8 +10926,15 @@ RESOLVE_COMMUNALS:	push	bp	;@05E38
 	pop	bx	;@06107
 	pop	ax	;@06108
 	ret	;@06109
-; COMMON_TOO_BIG: a common (communal) segment over 64K.
-COMMON_TOO_BIG:	push	bp	;@0610A
+; ALLOCATE_COMMUNAL: give the communal symbol DI its place (after RESOLVE_COMMUNALS; nothing,
+; SYF_COMMUNAL kept, when SY_MODULE is then FFFFh). Far (SY_SEGMENT FFFEh): new FAR_BSS
+; segments _COMDEF_xx_ (letters from COMDEF_NAME_COUNTER, no group) of up to 64K each (ACBP 60h,
+; then 20h), added to the sort list; the symbol at offset 0 of the first. Near (FFFFh): the end
+; of the _COMDEF_ segment in DGROUP (class BSS, ACBP 48h, made once, NEAR_COMDEF_SEGMENT, added to
+; the sort list); any other SY_SEGMENT: the end of that segment; the segment grows by the size,
+; and the near one reaching 64K (not USE32_PROCESSING) gives "Common segment exceeds 64K" once.
+; Clears SYF_COMMUNAL when placed (formerly COMMON_TOO_BIG).
+ALLOCATE_COMMUNAL:	push	bp	;@0610A
 	mov	bp, sp	;@0610B
 	sub	sp, 0Ah	;@0610D
 	mov	word ptr [bp+CTB_FIRST_SEGMENT], 0FFFFh	;@06110
@@ -10900,8 +11161,10 @@ COMMON_TOO_BIG:	push	bp	;@0610A
 	mov	word ptr [bp+CTB_FIRST_SEGMENT], di	;@06337
 @@16:	pop	cx	;@0633A
 	ret	;@0633B
-; CHECK_COMMON_SIZES: each communal symbol of a linked module gets COMMON_TOO_BIG's check.
-CHECK_COMMON_SIZES:	push	ax	;@0633C
+; ALLOCATE_COMMUNALS: ALLOCATE_COMMUNAL for every communal symbol that is not local or
+; external, in all four symbol pools (the link-order test is dead: SY_FLAGS is never just 1
+; here); then empty and trim the communal record table (COMMUNAL_LIST_END, pool 7A2h) (formerly CHECK_COMMON_SIZES).
+ALLOCATE_COMMUNALS:	push	ax	;@0633C
 	push	bx	;@0633D
 	push	cx	;@0633E
 	push	dx	;@0633F
@@ -10944,7 +11207,7 @@ CHECK_COMMON_SIZES:	push	ax	;@0633C
 	jae	@@3	;@06392
 	cmp	byte ptr es:[di+SY_FLAGS], 1	;@06394
 	je	@@4	;@06399
-@@3:	call	COMMON_TOO_BIG	;@0639B
+@@3:	call	ALLOCATE_COMMUNAL	;@0639B
 @@4:	add	di, word ptr ds:[SYMBOL_ENTRY_SIZE]	;@0639E
 @@5:	cmp	di, word ptr [bx+PL_FREE]	;@063A2
 	jb	@@2	;@063A5
@@ -10966,7 +11229,13 @@ CHECK_COMMON_SIZES:	push	ax	;@0633C
 	pop	bx	;@063C6
 	pop	ax	;@063C7
 	ret	;@063C8
-; PROCESS_MODULE: the module entry SI (table at 736h), unless already done (+0Ah is 2 or more).
+; PROCESS_MODULE: link module entry SI and, first, every module it needs, unless it is
+; already done (MD_LINK_ORDER 2 or more). AX = running relocation total (adds MD_RELOC_COUNT),
+; DX = running link order number. Marks it in progress (2), then for each of its extern slots
+; sets SYF_REFERENCED in the symbol; a defined public's module (SY_MODULE) is processed in
+; turn; in NE output an imported symbol gets IMP_REFERENCED = FFFFh. Then gives the module the
+; next order number (DX+1 into MD_LINK_ORDER) and appends its segment entries to the sort list
+; (pool 7BAh, SORT_LIST_SEG); DEBSYM/DEBTYP class segments are dropped instead (SD_ACBP FFh).
 PROCESS_MODULE:	push	si	;@063C9
 	and	si, 3	;@063CA
 	shl	si, 1	;@063CD
@@ -11055,7 +11324,7 @@ PROCESS_MODULE:	push	si	;@063C9
 	mov	es, word ptr [si+MODULE_POOL_SEGMENTS]	;@064AA
 	pop	si	;@064AE
 	jmp	@@4	;@064AF
-@@7:	mov	si, word ptr es:[si+MD_SEGMENT_BASE]	;@064B1
+@@7:	mov	si, word ptr es:[si+SY_MODULE]	;@064B1
 	call	PROCESS_MODULE	;@064B5
 @@8:	add	bx, 2	;@064B8
 	jmp	@@4	;@064BB
@@ -11114,8 +11383,10 @@ PROCESS_MODULE:	push	si	;@063C9
 	mov	sp, bp	;@06539
 	pop	bp	;@0653B
 	ret	;@0653C
-; PROCESS_MODULES: (a phase of LINK) process the start module (3F6h), then every module entry
-; not yet done (+0Ah = 0), up to 184h.
+; PROCESS_MODULES: (a phase of LINK) PROCESS_MODULE the start module (START_MODULE; in NE
+; output not when it is an unneeded library module, MD_LINK_ORDER 1), then every module entry
+; still at MD_LINK_ORDER 0, up to LAST_MODULE_ENTRY. Stores the last order number in
+; MODULE_ORDER_COUNTER and the relocation total in EXE_RELOC_COUNT, then calls ALLOCATE_COMMUNALS.
 PROCESS_MODULES:	xor	ax, ax	;@0653D
 	mov	dx, 2	;@0653F
 	mov	si, word ptr ds:[START_MODULE]	;@06542
@@ -11184,9 +11455,11 @@ PROCESS_MODULES:	xor	ax, ax	;@0653D
 	pop	di	;@065DD
 	mov	word ptr ds:[MODULE_ORDER_COUNTER], dx	;@065DE
 	mov	word ptr ds:[EXE_RELOC_COUNT], ax	;@065E2
-	call	CHECK_COMMON_SIZES	;@065E5
+	call	ALLOCATE_COMMUNALS	;@065E5
 	ret	;@065E8
-; CHECK_OVR_PREPARE: (a phase of LINK) look up `__OvrPrepare` and check how it is defined.
+; CHECK_OVR_PREPARE: (a phase of LINK, with overlays) look up `__OvrPrepare`; when it is a
+; defined public whose module is not linked yet (MD_LINK_ORDER below 2), link that module
+; (PROCESS_MODULE), updating MODULE_ORDER_COUNTER and adding to EXE_RELOC_COUNT.
 CHECK_OVR_PREPARE:	mov	si, 584Eh	;@065E9
 	mov	ah, 0	;@065EC
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@065EE
@@ -11218,9 +11491,16 @@ CHECK_OVR_PREPARE:	mov	si, 584Eh	;@065E9
 	mov	word ptr ds:[MODULE_ORDER_COUNTER], dx	;@06632
 	add	word ptr ds:[EXE_RELOC_COUNT], ax	;@06636
 @@1:	ret	;@0663A
-; COMPARE_BY_FRAME: the SORT comparison LINK uses on the segment list (7BEh) after the group
-; checks: segments in groups or overlays (flags E0h) by their frame (+2).
-COMPARE_BY_FRAME:	push	bx	;@0663B
+; COMPARE_SEGMENT_ORDER: the SORT comparison LINK uses on the segment list (SORT_LIST_SEG)
+; after LINK_COMBINED_SEGMENTS: carry set when segment SI sorts before DI (SORT reads only
+; carry); ES left at SORT_LIST_SEG. Absolute segments (SD_ACBP align bits 0) come first, then
+; by class (SD_CLASS): class FFFFh first; with overlays the OVYDATA_NAME and then
+; OVERLAY_CLASS_NAME classes last; with DOSSEG (DOSSEG_ORDER) classes ending in CODE first
+; (ENDCODE last of them), STACK last, other DGROUP segments after non-DGROUP ones, BEGDATA
+; first and BSS last (two classes of one such kind are not ordered); otherwise by the number
+; STORE_NAME_PAIR gave the class name. In one class: by the segment name's number, then the
+; DOSSEG _TEXT segment (DOSSEG_TEXT_SEGMENT) first, then entry order (formerly COMPARE_BY_FRAME).
+COMPARE_SEGMENT_ORDER:	push	bx	;@0663B
 	push	ax	;@0663C
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;@0663D
 	test	byte ptr es:[si+SD_ACBP], 0E0h	;@06641
@@ -11437,8 +11717,10 @@ COMPARE_BY_FRAME:	push	bx	;@0663B
 	jmp	@@6	;@06840
 @@28:	xor	al, al	;@06843
 	jmp	@@27	;@06845
-; ASSIGN_STUB_OFFSETS: give the publics of an overlay segment their 5-byte entries in its stub
-; segment (from offset +6), and the stub segment its size.
+; ASSIGN_STUB_OFFSETS: BX = stub segment entry, DI = overlay segment entry (ES =
+; SEGMENT_TABLE_SEG). Points the overlay segment at its stub (SG_STUB_SEGMENT), gives each of
+; its publics a 5-byte stub entry (SY_STUB_OFFSET) from the stub's current length (SD_LENGTH,
+; 20h for a new stub), moves them onto the stub's SG_PUBLICS chain, and stores the new length.
 ASSIGN_STUB_OFFSETS:	push	ax	;@06847
 	push	cx	;@06848
 	push	si	;@06849
@@ -11471,8 +11753,13 @@ ASSIGN_STUB_OFFSETS:	push	ax	;@06847
 	pop	cx	;@06897
 	pop	ax	;@06898
 	ret	;@06899
-; MAKE_STUB_SEGMENTS: a stub segment (attributes 60h) for each overlay segment, in the
-; overlaid segments' place.
+; MAKE_STUB_SEGMENTS: walk each combined-segment list (SG_NEXT_COMBINED, from
+; LINK_COMBINED_SEGMENTS), giving every member the head's SG_GROUP_NAME and clearing the links to
+; FFFFh. When the head is of overlay kind (SEGMENT_KIND 3 or 4) first make one stub segment
+; entry for the list (ALLOC_SEGMENT_ENTRY: the head's name and module, class STUBSEG, ACBP 60h,
+; length 20h), append it to the sort list (pool 7BAh), and give publics stub entries in it
+; (ASSIGN_STUB_OFFSETS): the head's, and for kind 3 every member's too. Stub entries made here
+; are not visited (MSS_TABLE_END).
 MAKE_STUB_SEGMENTS:	push	bp	;@0689A
 	mov	bp, sp	;@0689B
 	lea	sp, [bp-6]	;@0689D
@@ -11532,8 +11819,11 @@ MAKE_STUB_SEGMENTS:	push	bp	;@0689A
 	mov	sp, bp	;@06936
 	pop	bp	;@06938
 	ret	;@06939
-; FIND_EARLIER_SEGMENT: BX = an earlier segment entry of the same name and class as SI (or of the
-; same group) that is an overlay segment.
+; FIND_EARLIER_SEGMENT: BX = the first entry from BX up to SI that is a live, combinable
+; segment (ACBP not FFh, combine bits not 0, not big) in the same group as SI (SG_GROUP_NAME,
+; not FFFFh) or of the same name (AX = SI's SD_NAME) and class; BX >= SI when there is none.
+; In that case, if SI has no group, a later combinable segment of the same name and class
+; that has a group gives SI its group name.
 FIND_EARLIER_SEGMENT:	push	cx	;@0693A
 	push	dx	;@0693B
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]	;@0693C
@@ -11589,8 +11879,13 @@ FIND_EARLIER_SEGMENT:	push	cx	;@0693A
 	mov	cx, word ptr es:[bx]	;@069C8
 	mov	word ptr es:[si], cx	;@069CB
 	jmp	@@5	;@069CE
-; SEGMENT_IN_TWO_GROUPS: a segment that two groups claim (a warning).
-SEGMENT_IN_TWO_GROUPS:	push	bp	;@069D0
+; LINK_COMBINED_SEGMENTS: (a phase of LINK) drop the segments of library modules not linked
+; (MD_LINK_ORDER 1: SD_ACBP = FFh; dropped segments are skipped); start every other segment's
+; SG_NEXT_COMBINED list (FFFEh ends it) and link each combinable segment (combine bits not 0,
+; not big) after the earlier segment FIND_EARLIER_SEGMENT finds (same name and class, or same
+; group); an earlier segment without a group takes this one's. When both have groups and
+; they differ, warning M_SEGMENT_IN_TWO_GROUPS (still linked). Ends with MAKE_STUB_SEGMENTS (formerly SEGMENT_IN_TWO_GROUPS).
+LINK_COMBINED_SEGMENTS:	push	bp	;@069D0
 	mov	bp, sp	;@069D1
 	push	si	;@069D3
 	push	di	;@069D4
@@ -11693,7 +11988,13 @@ SEGMENT_IN_TWO_GROUPS:	push	bp	;@069D0
 	pop	bx	;@06AC3
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]	;@06AC4
 	jmp	@@4	;@06AC8
-; CHECK_SEGMENT_SIZE: a segment over 64K is an error.
+; CHECK_SEGMENT_SIZE: (a phase of LINK) walk the sorted segment list and form the combined
+; segments: each segment's SG_LEADER is itself, or the first of a run of non-absolute, non-
+; private segments with the same name; public parts are aligned and added to the run's end,
+; a common part (combine 18h or 1Ch) leaves the largest SD_LENGTH in the leader. Records the
+; first stack-kind segment (STACK_SEGMENT) and the run's end at the last one (STACK_END_LOW/
+; HIGH); with /P keeps each leader's combined size in the pack size table (pool 7EAh). A run
+; that grows past 64K (not with USE32_PROCESSING) is error M_SEGMENT_OVER_64K, LINK_ERROR_FLAGS 4.
 CHECK_SEGMENT_SIZE:	push	bp	;@06ACA
 	mov	bp, sp	;@06ACB
 	sub	sp, 0Ch	;@06ACD
@@ -11889,8 +12190,9 @@ APPLY_DEF_STACKSIZE:	push	ax	;@06C65
 	pop	bx	;@06CB4
 	pop	ax	;@06CB5
 	ret	;@06CB6
-; ADD_PAIR_IF_NEW: add the name at ES:DI to the 4-byte table at 7B6h (count 7B4h) unless it is
-; there.
+; ADD_PAIR_IF_NEW: add the pair (group name at ES:DI, SI) to the pair table (PAIR_TABLE_SEG,
+; pool 7B2h) unless the name is FFFFh or already there. ES:DI is a segment entry (its
+; SG_GROUP_NAME), SI its offset in the sort list.
 ADD_PAIR_IF_NEW:	push	cx	;@06CB7
 	push	bx	;@06CB8
 	mov	cx, word ptr es:[di]	;@06CB9
@@ -11944,7 +12246,9 @@ ADD_ALL_PAIRS:	mov	si, word ptr ds:[SORT_LIST_END]	;@06D1C
 @@2:	sub	si, 2	;@06D30
 	jae	@@1	;@06D33
 	ret	;@06D35
-; ALLOC_GROUP_ENTRY: a cleared 14h-byte entry in the group pool ([79Ah]).
+; ALLOC_GROUP_ENTRY: ES:DI = a new cleared 14h-byte frame entry (pool 79Ah, GROUP_TABLE_SEG)
+; with GE_FIRST_SEGMENT = SI and GE_NUMBER = the next output segment number (NE_SEGMENT_COUNT
+; is counted up).
 ALLOC_GROUP_ENTRY:	push	ax	;@06D36
 	push	cx	;@06D37
 	mov	cx, 14h	;@06D38
@@ -11967,8 +12271,11 @@ ALLOC_GROUP_ENTRY:	push	ax	;@06D36
 	pop	cx	;@06D5F
 	pop	ax	;@06D60
 	ret	;@06D61
-; FIND_ENTRY_7EE: the 6-byte entry for SI in the table at 7EEh; missing is internal error 4.
-FIND_ENTRY_7EE:	push	di	;@06D62
+; FITS_PACKED_FRAME: for /P: can code segment SI join a packed frame of size AX? Finds SI's
+; record in the pack size table (PACK_SIZE_TABLE_SEG; missing is internal error 4). Carry
+; set when it cannot: its size is 64K or more (PK_SIZE_HI), or AX + PK_SIZE overflows or is
+; above PACK_CODE_LIMIT (when nonzero); otherwise carry clear, AX = the new frame size (formerly FIND_ENTRY_7EE).
+FITS_PACKED_FRAME:	push	di	;@06D62
 	xor	di, di	;@06D63
 	mov	es, word ptr ds:[PACK_SIZE_TABLE_SEG]	;@06D65
 	jmp	short @@2	;@06D69
@@ -11996,8 +12303,22 @@ FIND_ENTRY_7EE:	push	di	;@06D62
 	jb	@@8	;@06DA5
 @@8:	pop	di	;@06DA7
 	ret	;@06DA8
-; CHECK_GROUPS: groups must not overlap or exceed 64K.
-CHECK_GROUPS:	push	bp	;@06DA9
+; ASSIGN_FRAMES: (a phase of LINK) walk the sorted segment list and put each non-absolute
+; segment in a frame entry (ALLOC_GROUP_ENTRY, GROUP_TABLE_SEG) at an offset in it (SG_FRAME,
+; SG_OFFSET), keeping each frame's strictest alignment, size, kind and relocation count (from
+; SG_FIXUP_COUNT). The segments from a group's first to its last in the list (pair table,
+; ADD_ALL_PAIRS) share its frame, whose entry the group name's word +0 then holds; a segment
+; of another group inside that range is put there too (warning M_GROUPS_OVERLAP, new exe or
+; overlays only). Another segment joins the previous segment's frame when that one has the
+; same name and class and is combinable, or with /P, when both are ungrouped code and
+; FITS_PACKED_FRAME allows; otherwise a new frame (a new-exe output reuses an empty last
+; frame). Parts of a common segment share the leader's offset. In an old exe a data, stack
+; or ghost segment that leads its combined segment but is not first in its frame also gets a
+; kind FEh frame holding its offset (see SPLIT_FRAME_BASES). Records EDATA_SEGMENT and
+; END_SEGMENT (DOSSEG), FIRST_OVERLAY_SEGMENT (the first overlay frame) and, if still unset,
+; STACK_SEGMENT. A frame over 64K once a group has been seen is error M_GROUP_OVER_64K, given
+; once (LINK_ERROR_FLAGS 4) (formerly CHECK_GROUPS).
+ASSIGN_FRAMES:	push	bp	;@06DA9
 	mov	bp, sp	;@06DAA
 	sub	sp, 1Ah	;@06DAC
 	push	si	;@06DAF
@@ -12159,7 +12480,7 @@ CHECK_GROUPS:	push	bp	;@06DA9
 	cmp	word ptr [bp+CG_PACK_SEGMENT], -1	;@06F70
 	je	@@18	;@06F74
 	mov	ax, word ptr [bp+CG_PACK_SIZE]	;@06F76
-	call	FIND_ENTRY_7EE	;@06F79
+	call	FITS_PACKED_FRAME	;@06F79
 	jb	@@18	;@06F7C
 	mov	bx, word ptr [bp+CG_PACK_SEGMENT]	;@06F7E
 	jmp	@@15	;@06F81
@@ -12346,8 +12667,20 @@ CHECK_GROUPS:	push	bp	;@06DA9
 	pop	bx	;@07186
 	pop	ax	;@07187
 	jmp	@@36	;@07188
-; CHECK_STACK: the stack segment and the initial SP (and none in a COM file).
-CHECK_STACK:	push	bp	;@0718B
+; LAYOUT_FRAMES: (a phase of LINK) give each frame in the group table its address: a running
+; address rounded up to the frame's GE_ALIGN (to SEGMENT_ALIGN_MASK for new-exe and overlay
+; frames) goes into GE_PARAGRAPH/_HI and GE_FRAME_OFFSET (low four bits), then the frame's
+; size is added; new-exe and overlay frames also count room for their relocations
+; (ADD_SCALED; old-exe overlays at least 3; GE_RELOC_COUNT cleared); in an old exe kind
+; FEh/FDh frames are skipped (no address, no space). Places the FBOV header
+; (FBOV_HEADER_PARAGRAPH) before the first overlay frame, or at the end when
+; WANT_SEGMENT_TABLE asks. For the stack frame: STACK_SEGMENT_FOUND; EXE_INITIAL_SS/SP = its
+; paragraph and size, or in an old exe with STACK_SEGMENT that segment's paragraph and
+; STACK_END_LOW; and, but for a DLL, INITIAL_SS/SP (GE_NUMBER, size). A stack in a COM file
+; is fatal M_COM_STACK_SEGMENT; a stack over 64K is error M_BAD_STACK_OFFSET. Ends with
+; IMAGE_SIZE and the header size (EXE_HEADER_PARAS, HEADER_PARAGRAPHS; 0 for COM) from
+; EXE_RELOC_COUNT, which is cleared; a .com-named COM image over 64K is fatal M_COM_OVER_64K (formerly CHECK_STACK).
+LAYOUT_FRAMES:	push	bp	;@0718B
 	mov	bp, sp	;@0718C
 	sub	sp, 6	;@0718E
 	sub	cx, cx	;@07191
@@ -12560,8 +12893,9 @@ CHECK_STACK:	push	bp	;@0718B
 	mov	ax, M_COM_OVER_64K	;@073A6
 	push	ax	;@073A9
 	call FATAL	;@073AA
-; ADD_FRAME_BASES: (a phase of LINK) for each segment in a group or overlay (flags E0h), add
-; its frame's base (+0Bh of the frame record) to the segment's offset (+6, carry into +8).
+; ADD_FRAME_BASES: (a phase of LINK) for each live, non-absolute segment (SD_ACBP not FFh,
+; align bits E0h not 0), add its frame's GE_FRAME_OFFSET (the base address AND 0Fh) to its
+; SG_OFFSET (carry into SG_OFFSET_HI), so the offset counts from the frame's GE_PARAGRAPH.
 ADD_FRAME_BASES:	push	ax	;@073AD
 	push	bx	;@073AE
 	push	dx	;@073AF
@@ -12644,8 +12978,10 @@ RELOCATE_PUBLICS:	push	ax	;@073F3
 	pop	bx	;@0745E
 	pop	ax	;@0745F
 	ret	;@07460
-; SPLIT_FRAME_BASES: (a phase of LINK) for each frame record of kind FEh, move the paragraph part
-; of its base (+0Bh) into its frame (+8), keeping the low four bits as the offset.
+; SPLIT_FRAME_BASES: (a phase of LINK, old exe only) for each frame entry of kind FEh, split
+; the segment offset held in GE_FRAME_OFFSET: the low four bits stay there, and the
+; paragraph part plus the GE_PARAGRAPH of the last frame before it that is not FEh (the
+; segment's real frame) becomes its GE_PARAGRAPH; GE_SIZE = FFFFh.
 SPLIT_FRAME_BASES:	push	bp	;@07461
 	mov	bp, sp	;@07462
 	sub	si, si	;@07464
@@ -12671,8 +13007,16 @@ SPLIT_FRAME_BASES:	push	bp	;@07461
 @@4:	mov	sp, bp	;@074A1
 	pop	bp	;@074A3
 	ret	;@074A4
-; ENTRY_POINT_ADDRESS: the program's start address as a linear address in DX:AX.
-ENTRY_POINT_ADDRESS:	push	bp	;@074A5
+; WRITE_DEBUG_HEADER: AX = header paragraphs. Finds the end of the image in the file (AX*16 +
+; IMAGE_SIZE, rounded up to a paragraph; for a new exe without debug information the end of
+; the paged image, IMAGE_LAST_PAGE/IMAGE_LAST_PAGE_BYTES) and sets the EXE size from it
+; (SET_EXE_SIZE). Fills the debug header at 4D8h (52FBh, DH_VERSION 300h or 209h with /z2,
+; CASE_SENSITIVE, DH_IMAGE_SIZE = that end plus the FBOV overlay data and its 10h header) and,
+; when debug information is wanted, writes it (30h bytes + DEBUG_EXTENSION_SIZE) at file
+; position DH_IMAGE_SIZE (an old exe without it gets an empty write there); a new exe with
+; debug information also gets 'NB02' signature records before it and at the paged end.
+; Returns DX = 0 (EXE_MIN_ALLOC for WRITE_EXE_HEADER). Callers: WRITE_EXE_HEADER, WRITE_NE_HEADER (formerly ENTRY_POINT_ADDRESS).
+WRITE_DEBUG_HEADER:	push	bp	;@074A5
 	mov	bp, sp	;@074A6
 	sub	sp, 4	;@074A8
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@074AB
@@ -12791,8 +13135,15 @@ WARN_NO_STACK:	xor	ax, ax	;@075D0
 	push	ax	;@075D6
 	call WARNING	;@075D7
 	ret	;@075DA
-; MAP_ENTRY_POINT: "Program entry point at" in the map.
-MAP_ENTRY_POINT:	mov	ax, word ptr ds:[IMAGE_LAST_PAGE]	;@075DB
+; WRITE_EXE_HEADER: (old-exe output, from LINK) finish and write the EXE header: the last page
+; from EXE_HEADER_PARAS when the image is not paged; with overlays IMAGE_SIZE from
+; FBOV_HEADER_PARAGRAPH; with overlays or debug information the file end and debug header
+; come from WRITE_DEBUG_HEADER (EXE_MIN_ALLOC 0), otherwise EXE_MIN_ALLOC = the paragraphs of
+; IMAGE_SIZE past the written image. Sets EXE_MAX_ALLOC FFFFh, overlay number 0, the TLINK
+; marker and signature, 'MZ', CS:IP 0:0 when no start was given (EXE_INITIAL_CS FFFFh), and
+; writes the 3Eh-byte header at file offset 0. Then puts "Program entry point at CS:IP" in the
+; output buffer and WARN_NO_STACK unless STACK_SEGMENT_FOUND or NO_STACK_WARNING_OFF (formerly MAP_ENTRY_POINT).
+WRITE_EXE_HEADER:	mov	ax, word ptr ds:[IMAGE_LAST_PAGE]	;@075DB
 	inc	ax	;@075DE
 	jne	@@1	;@075DF
 	mov	ax, 10h	;@075E1
@@ -12816,7 +13167,7 @@ MAP_ENTRY_POINT:	mov	ax, word ptr ds:[IMAGE_LAST_PAGE]	;@075DB
 @@2:	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@0760F
 	je	@@4	;@07614
 @@3:	mov	ax, word ptr ds:[EXE_HEADER_PARAS]	;@07616
-	call	ENTRY_POINT_ADDRESS	;@07619
+	call	WRITE_DEBUG_HEADER	;@07619
 	jmp	short @@5	;@0761C
 @@4:	mov	ax, 1000h	;@0761E
 	mul	word ptr ds:[IMAGE_LAST_PAGE]	;@07621
@@ -12876,8 +13227,13 @@ MAP_ENTRY_POINT:	mov	ax, word ptr ds:[IMAGE_LAST_PAGE]	;@075DB
 	je	@@7	;@076EA
 	call	WARN_NO_STACK	;@076EC
 @@7:	ret	;@076EF
-; PREPARE_OVERLAY_TABLES: before the layout is fixed, make room for what the overlay manager's
-; publics ask for (47Ah): its segment table (414h) and the program's file name (416h).
+; PREPARE_OVERLAY_TABLES: before LAYOUT_FRAMES places the frames, size the _EXEINFO_ segment
+; (EXEINFO_SEGMENT; nothing if it is absent or its SD_ACBP is FFh) for the overlay manager's publics
+; (OVERLAY_PUBLICS_FOUND), counting on from its own SD_LENGTH. With __SEGTABLE__/__SEGTABEND__:
+; WANT_SEGMENT_TABLE, 8 bytes and one EXE relocation (GE_RELOC_COUNT, MD_RELOC_COUNT, EXE_RELOC_COUNT)
+; for each resident frame (NE_SEGMENT_COUNT, or GE_NUMBER-1 of FIRST_OVERLAY_SEGMENT); __SEGTABEND__
+; gets the offset after them. Then 12 bytes for the file name (__EXENAME__, WANT_PROGRAM_NAME) and 4
+; for the date (__EXEDATE__), always reserved. Sets SD_LENGTH and raises the frame's GE_SIZE to match.
 PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0	;@076F0
 	mov	word ptr ds:[WANT_PROGRAM_NAME], 0	;@076F6
 	mov	bx, word ptr ds:[EXEINFO_SEGMENT]	;@076FC
@@ -12951,7 +13307,9 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0	;@076F0
 	pop	di	;@077CD
 	mov	word ptr es:[di+SY_OFFSET], dx	;@077CE
 	ret	;@077D2
-; CHECK_OVERLAY_MANAGER: overlays need the overlay manager linked in.
+; CHECK_OVERLAY_MANAGER: find __OVRTRAP__ and keep its address in OVRTRAP_FRAME:OVRTRAP_OFFSET
+; (for WRITE_OVERLAY_WORD), CF clear. When it is missing or undefined (SYF_EXTERNAL): both FFFFh,
+; CF set, and "Overlays generated and no overlay manager included" if there are overlays.
 CHECK_OVERLAY_MANAGER:	mov	si, 582Ah	;@077D3
 	mov	ah, 0	;@077D6
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@077D8
@@ -12988,8 +13346,10 @@ CHECK_OVERLAY_MANAGER:	mov	si, 582Ah	;@077D3
 	mov	word ptr ds:[OVRTRAP_FRAME], ax	;@07834
 	clc	;@07837
 	ret	;@07838
-; SEGMENT_EXTENT: the size of the segment SI for the map, DL:AX: its public and stack parts
-; added, its common parts as large as the largest.
+; SEGMENT_EXTENT: for the plain map line, the end address in DL:AX (DH 0) of the combined segment
+; led by SI: SI's SG_OFFSET+SD_LENGTH, then each later sort list entry (BX = SI's place in the
+; list) with SI as SG_LEADER: combine 2 sets the end to its own end, combine 3-5 add their
+; length, others make DL:AX their length when it is larger. BX is left past the last such entry.
 SEGMENT_EXTENT:	push	cx	;@07839
 	push	di	;@0783A
 	mov	di, si	;@0783B
@@ -13033,7 +13393,10 @@ SEGMENT_EXTENT:	push	cx	;@07839
 @@6:	pop	di	;@078B1
 	pop	cx	;@078B2
 	ret	;@078B3
-; MAP_SEGMENT_LINE: one line of the detailed segment map.
+; MAP_SEGMENT_LINE: one line of the map's segment list for the segment SI (DI its place in the
+; sort list): with the argument 0 the plain line (start, stop, length as linear addresses through
+; SEGMENT_EXTENT, or frame:offset and length for a new exe, then name and class); with 1 the
+; detailed /s line (frame:offset, length, C=, S=, G=, M=, ACBP=).
 MAP_SEGMENT_LINE:	push	bp	;@078B4
 	mov	bp, sp	;@078B5
 	sub	sp, 1Ah	;@078B7
@@ -13582,8 +13945,11 @@ BUILD_PUBLIC_LIST:	push	si	;@07D9D
 	pop	di	;@07E2D
 	pop	si	;@07E2E
 	ret	;@07E2F
-; PUBLIC_ADDRESS: the address of the public at ES:SI in BX (offset) and CX (frame), zero for a
-; public flagged 20h.
+; PUBLIC_ADDRESS: the address of the public at ES:SI: AX its frame, CX the offset's low word, BX its
+; high word, DL its SY_FLAGS, DH 0. The frame is the GE_PARAGRAPH (GE_NUMBER for a new exe) of its
+; segment's frame, through SG_STUB_SEGMENT for an overlay public; for an absolute public
+; (SYF_ABSOLUTE) its SY_SEGMENT frame; for a segment of alignment 0 its SG_ABS_FRAME, with DH = 1.
+; All of AX, BX, CX, DX zero for an imported public (SYF_IMPORTED).
 PUBLIC_ADDRESS:	xor	ax, ax	;@07E30
 	cwd	;@07E32
 	test	byte ptr es:[si+SY_FLAGS], 20h	;@07E33
@@ -13732,8 +14098,10 @@ PUT_SEGTABLE_ENTRY:	push	si	;@07FA1
 	pop	di	;@07FFD
 	pop	si	;@07FFE
 	ret	;@07FFF
-; SEGTABLE_ENTRY: the segment table entry of the segment DI: its frame, offset, flags (1 code,
-; 2 a code segment big enough for stubs, 4 the stack) and size.
+; SEGTABLE_ENTRY: the overlay manager's segment table entry of the frame entry DI (ES =
+; GROUP_TABLE_SEG): its paragraph, start offset (GE_FRAME_OFFSET), end offset (start nibble +
+; GE_SIZE) and flags (1 kind 1 or 2, code or stub; 2 a stub frame ending at 20h or later; 4 kind
+; FEh, an extra frame), written as entry GE_NUMBER by PUT_SEGTABLE_ENTRY.
 SEGTABLE_ENTRY:	push	si	;@08000
 	push	di	;@08001
 	mov	ax, word ptr es:[di+GE_PARAGRAPH]	;@08002
@@ -13763,7 +14131,9 @@ SEGTABLE_ENTRY:	push	si	;@08000
 	pop	di	;@0804B
 	pop	si	;@0804C
 	ret	;@0804D
-; WRITE_PROGRAM_NAME: the output file's name, without its path, for the overlay manager to open.
+; WRITE_PROGRAM_NAME: write 12 bytes of the output file's name from after its last backslash at
+; __EXENAME__ in _EXEINFO_; with __EXEDATE__ also today's date from DOS (EXE_DATE_MONTH_DAY,
+; EXE_DATE_YEAR, 4 bytes) at __EXEDATE__.
 WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[EXENAME_NAME]	;@0804E
 	push	bx	;@08052
 	and	bx, 3	;@08053
@@ -13862,8 +14232,9 @@ WRITE_OVERLAY_WORD:	mov	dx, word ptr ds:[OVRTRAP_FRAME]	;@08137
 	mov	si, 47Ch	;@0814B
 	call	IMAGE_PUT_BUFFER	;@0814E
 @@1:	ret	;@08151
-; OVERLAY_STUB_HEADER: the 32-byte header of an overlay's stub segment (674h on): the overlay's
-; place in the file, its size, its relocations, and how many 5-byte stub entries follow.
+; OVERLAY_STUB_HEADER: write the 32-byte header (670h-68Fh) at the start of the stub segment of the
+; overlay frame BX (DI its first segment): INT 3Fh, the overlay's offset from the first overlay
+; (OVERLAY_STUB_FRAME), its size, its relocation bytes, and how many 5-byte stub entries follow.
 OVERLAY_STUB_HEADER:	push	ax	;@08152
 	push	bx	;@08153
 	push	cx	;@08154
@@ -13953,8 +14324,8 @@ OVERLAY_STUB_ENTRIES:	push	ax	;@081C3
 	pop	bx	;@08224
 	pop	ax	;@08225
 	ret	;@08226
-; OVERLAY_DATA_SIZE: the size of the overlay data in DX:AX, 16 times the paragraphs of the last
-; overlay segment record (404h), or 0 with no overlays.
+; OVERLAY_DATA_SIZE: DX:AX = the bytes from the first overlay (FIRST_OVERLAY_SEGMENT, 16 *
+; GE_PARAGRAPH) to the end of the image (IMAGE_SIZE), rounded up to a paragraph; 0 with no overlays.
 OVERLAY_DATA_SIZE:	push	bx	;@08227
 	push	cx	;@08228
 	mov	bx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@08229
@@ -13978,8 +14349,9 @@ OVERLAY_DATA_SIZE:	push	bx	;@08227
 @@2:	pop	cx	;@08258
 	pop	bx	;@08259
 	ret	;@0825A
-; WRITE_FBOV_HEADER: build the overlay block's header at 662h: 'FBOV', the overlay data's size,
-; and the place of the segment table.
+; WRITE_FBOV_HEADER: build the 14-byte header at 662h ('FBOV', the overlay data's size
+; (OVERLAY_DATA_SIZE), the segment table's file offset and its entry count, 0 and 0 with no table)
+; and write it at FBOV_HEADER_PARAGRAPH.
 WRITE_FBOV_HEADER:	push	si	;@0825B
 	push	di	;@0825C
 	mov	di, 662h	;@0825D
@@ -14018,7 +14390,9 @@ WRITE_FBOV_HEADER:	push	si	;@0825B
 	pop	di	;@082BF
 	pop	si	;@082C0
 	ret	;@082C1
-; WRITE_OVERLAY_STUBS: the stub segments of all the overlays, then the FBOV header.
+; WRITE_OVERLAY_STUBS: for each overlay frame from FIRST_OVERLAY_SEGMENT on, its stub header and
+; stub entries; then the FBOV header, which is also written with no overlays when the overlay
+; manager's segment table is wanted (WANT_SEGMENT_TABLE).
 WRITE_OVERLAY_STUBS:	push	si	;@082C2
 	push	di	;@082C3
 	mov	bx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@082C4
@@ -14064,8 +14438,11 @@ OPEN_MAP_FILE:	cmp	byte ptr ds:[MAP_FILE_WANTED], 1	;@08312
 	pop	ds	;@0832E
 	mov	word ptr ds:[MAP_FILE_HANDLE], ax	;@0832F
 @@1:	ret	;@08332
-; PREDEFINE_NAMES: enter the names the linker knows itself (DGROUP, _edata, _end,
-; __EXEDATE__, the floating-point fixup names FIARQQ..., ...) from the table at cs:58B6h.
+; PREDEFINE_NAMES: hash the linker's own names from the table at cs:58B6h (1Ch PN entries), each
+; name entry into its PN_VARIABLE: the segment, class and group names (CODE, DGROUP, BSS, STACK,
+; _TEXT, ...; flag 80h), the floating-point fixup names FIARQQ...FJCRQQ, WEP and __WEP. Then
+; rewrite the text of the '????' entry (OVERLAY_CLASS_NAME) as ':OVY' (inferred: so that no
+; object's class name can match it).
 PREDEFINE_NAMES:	mov	di, 58B6h	;@08333
 	mov	cx, 1Ch	;@08336
 	push	cs	;@08339
@@ -14097,7 +14474,9 @@ PREDEFINE_NAMES:	mov	di, 58B6h	;@08333
 	mov	word ptr es:[bx+NM_TEXT], 4F3Ah	;@08370
 	mov	word ptr es:[bx+NM_TEXT+2], 5956h	;@08376
 	ret	;@0837C
-; DEFINE_EDATA_END: (a phase of LINK) look up `_edata` and `_end` and give them their values.
+; DEFINE_EDATA_END: under DOSSEG order with DGROUP defined, give `_edata` and `_end`, when they are
+; referenced but undefined (SYF_EXTERNAL), offset 0 in EDATA_SEGMENT and END_SEGMENT, clearing
+; SYF_EXTERNAL.
 DEFINE_EDATA_END:	push	bp	;@0837D
 	mov	bp, sp	;@0837E
 	cmp	byte ptr ds:[DOSSEG_ORDER], 1	;@08380
@@ -14224,21 +14603,21 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	mov	word ptr ds:[SKIPPED_RECORD_COUNT], 0	;@084F7
 	mov	word ptr ds:[PASS_RECORD_TABLE], offset PASS1_RECORDS	;@084FD
 	mov	byte ptr ds:[LINK_PHASE], 0	;@08503
-	call	RESET_PASS	;@08508
+	call	OVERLAY_OPTION_OFF	;@08508
 	mov	ax, word ptr ds:[FILE_TABLE]	;@0850B
 	mov	word ptr ds:[CURRENT_LIBRARY_ENTRY], ax	;@0850E
 	mov	si, word ptr ds:[OBJ_FILE_LIST]	;@08511
 	call	PROCESS_FILES	;@08515
 	mov	byte ptr ds:[LINK_PHASE], 1	;@08518
 	mov	si, word ptr ds:[LIBRARY_LIST]	;@0851D
-	call	RESET_PASS	;@08521
+	call	OVERLAY_OPTION_OFF	;@08521
 	call	PROCESS_FILES	;@08524
 	mov	word ptr ds:[CURRENT_LIBRARY_ENTRY], 0	;@08527
 	call	RELEASE_BUFFER	;@0852D
 	mov	byte ptr ds:[NO_EXT_DICTIONARY], 1	;@08530
 	mov	byte ptr ds:[LINK_PHASE], 2	;@08535
 	call	@@30	;@0853A
-	call	FIND_SEGTABLE_NAMES	;@0853D
+	call	DEFINE_EXEINFO_SYMBOLS	;@0853D
 	push	bx	;@08540
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@08541
 	les	di, dword ptr [bx+PL_FREE]	;@08545
@@ -14269,7 +14648,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@08576
 	je	@@8	;@0857B
 	call PROCESS_DEF_IMPORTS	;@0857D
-	call EXPORT_NON_PUBLIC	;@08580
+	call RESOLVE_EXPORTS	;@08580
 @@8:	call	PROCESS_MODULES	;@08583
 	mov	ax, word ptr ds:[EXE_RELOC_COUNT]	;@08586
 	mov	word ptr ds:[PASS1_RELOCATION_COUNT], ax	;@08589
@@ -14283,17 +14662,17 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 @@10:	cmp	byte ptr ds:[OVERLAYS_PRESENT], 1	;@0859E
 	jne	@@11	;@085A3
 	call	CHECK_OVR_PREPARE	;@085A5
-@@11:	call	SEGMENT_IN_TWO_GROUPS	;@085A8
+@@11:	call	LINK_COMBINED_SEGMENTS	;@085A8
 	mov	es, word ptr ds:[SORT_LIST_SEG]	;@085AB
 	mov	cx, word ptr ds:[SORT_LIST_END]	;@085AF
-	mov	bp, offset COMPARE_BY_FRAME	;@085B3
+	mov	bp, offset COMPARE_SEGMENT_ORDER	;@085B3
 	call	SORT	;@085B6
 	call	CHECK_SEGMENT_SIZE	;@085B9
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1	;@085BC
 	jne	@@12	;@085C1
 	call	APPLY_DEF_STACKSIZE	;@085C3
 @@12:	mov	word ptr ds:[NE_SEGMENT_COUNT], 0	;@085C6
-	call	CHECK_GROUPS	;@085CC
+	call	ASSIGN_FRAMES	;@085CC
 	mov	bx, word ptr ds:[DGROUP_NAME]	;@085CF
 	push	bx	;@085D3
 	and	bx, 3	;@085D4
@@ -14309,8 +14688,8 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 @@13:	call	PREPARE_OVERLAY_TABLES	;@085ED
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1	;@085F0
 	jne	@@14	;@085F5
-	call NE_VIRDEF_IMPORT	;@085F7
-@@14:	call	CHECK_STACK	;@085FA
+	call NE_COUNT_IMPORT_RELOCS	;@085F7
+@@14:	call	LAYOUT_FRAMES	;@085FA
 	call	DEFINE_EDATA_END	;@085FD
 	call	ADD_FRAME_BASES	;@08600
 	call	RELOCATE_PUBLICS	;@08603
@@ -14351,7 +14730,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 @@20:	mov	word ptr ds:[LNAMES_TABLE_END], 0	;@0867B
 	cmp	byte ptr ds:[LINK_ERROR_FLAGS], 0	;@08681
 	je	@@21	;@08686
-	call	FINISH	;@08688
+	call	FAIL_EXIT	;@08688
 @@21:	mov	byte ptr ds:[FAR_CALL_CARRY_BYTES], 0	;@0868B
 	call	@@29	;@08690
 	mov	byte ptr ds:[PASS_TWO_FLAG], 1	;@08693
@@ -14360,11 +14739,11 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	je	@@22	;@086A0
 	call APPLY_DEF_ATTRIBUTES	;@086A2
 	call ASSIGN_ORDINALS	;@086A5
-	call NE_CHECK_DATA	;@086A8
+	call BUILD_NE_HEADER	;@086A8
 @@22:	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@086AB
 	je	@@23	;@086B0
 	call	SUM_DEBUG_COUNTS	;@086B2
-	call	RESET_SEGMENT_MARKS	;@086B5
+	call	BUILD_DEBUG_SEGMENTS	;@086B5
 @@23:	mov	word ptr ds:[DATA_RECORD_OFFSET+2], 0	;@086B8
 	xor	dx, dx	;@086BE
 	cmp	byte ptr ds:[INIT_ALL_SEGMENTS], 1	;@086C0
@@ -14380,7 +14759,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	mov	word ptr ds:[CURRENT_MODULE], 0	;@086E4
 	mov	byte ptr ds:[DATA_RECORD_KIND], 0FFh	;@086EA
 	mov	byte ptr ds:[MODULE_NESTING], 0	;@086EF
-	call	RESET_PASS	;@086F4
+	call	OVERLAY_OPTION_OFF	;@086F4
 	mov	al, byte ptr ds:[FULL_DEBUG_OPTION]	;@086F7
 	mov	byte ptr ds:[KEEP_DEBUG_RECORDS], al	;@086FA
 	mov	byte ptr ds:[LINK_PHASE], 3	;@086FD
@@ -14389,7 +14768,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	mov	si, word ptr ds:[OBJ_FILE_LIST]	;@08708
 	call	PROCESS_FILES	;@0870C
 	mov	byte ptr ds:[LINK_PHASE], 4	;@0870F
-	call	RESET_PASS	;@08714
+	call	OVERLAY_OPTION_OFF	;@08714
 	mov	si, word ptr ds:[LIBRARY_LIST]	;@08717
 	call	PROCESS_FILES	;@0871B
 	call	WRITE_OVERLAY_TABLES	;@0871E
@@ -14397,7 +14776,7 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	call	WRITE_OVERLAY_STUBS	;@08724
 	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@08727
 	je	@@25	;@0872C
-	call	WRITE_DEBUG_SEGMENTS	;@0872E
+	call	WRITE_DEBUG_TABLES	;@0872E
 @@25:	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1	;@08731
 	jne	@@26	;@08736
 	cmp	word ptr ds:[EXE_INITIAL_IP], 100h	;@08738
@@ -14409,11 +14788,11 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	je	@@27	;@0874D
 	call WRITE_NE_TABLES	;@0874F
 	jmp	short @@28	;@08752
-@@27:	call	MAP_ENTRY_POINT	;@08754
+@@27:	call	WRITE_EXE_HEADER	;@08754
 @@28:	mov	di, word ptr ds:[OUTPUT_POINTER]	;@08757
 	call PUT_NEWLINE	;@0875B
 	call FLUSH_OUTPUT	;@0875E
-	call	OPEN_IMAGE_PAGES	;@08761
+	call	FLUSH_IMAGE_PAGES	;@08761
 	sub	ax, ax	;@08764
 	ret	;@08766
 @@29:	push	ds	;@08767
@@ -14448,15 +14827,20 @@ LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	mov	word ptr ds:[DOSSEG_TEXT_SEGMENT], di	;@087BE
 @@31:	ret	;@087C2
 	db	0Dh dup (0)	;@087C3
-; FINISH: end the output (a last line, FLUSH_OUTPUT), close the files and end TLINK.
-FINISH:	mov	di, word ptr ds:[OUTPUT_POINTER]	;@087D0
+; FAIL_EXIT: the error exit: end the console output (a last line, FLUSH_OUTPUT), close the map and
+; output files (CLOSE_OUTPUT), delete the output file if one is named, and end TLINK with errorlevel 2
+; (TERMINATE). Used after the usage screen (so /? also exits with 2), fatal messages (severity 4),
+; link errors (LINK_ERROR_FLAGS) and a bad option kind in FILE_LIST_OPTION (formerly FINISH).
+FAIL_EXIT:	mov	di, word ptr ds:[OUTPUT_POINTER]	;@087D0
 	call PUT_NEWLINE	;@087D4
 	call FLUSH_OUTPUT	;@087D7
 	call	CLOSE_OUTPUT	;@087DA
 	call	TERMINATE	;@087DD
 	ret	;@087E0
-; REFILL_INPUT: move the CX bytes left in the record buffer to its front and read more of the
-; file after them.
+; REFILL_INPUT: move the CX bytes left at SI so that their whole kilobytes start at 144Eh (the
+; rest just before it), then read the file after them up to 2000h bytes past 144Eh (in a library
+; not past its dictionary, LIBRARY_DICT_POS). Returns SI = the moved bytes, INPUT_BUFFER_END set;
+; nothing read is "Bad object file" (BAD_OBJECT), fatal.
 REFILL_INPUT:	push	ax	;@087E1
 	push	bx	;@087E2
 	push	dx	;@087E3
@@ -14521,8 +14905,9 @@ BAD_OBJECT:	push	ds	;@0885D
 	mov	ax, M_BAD_OBJECT_FILE	;@08866
 	push	ax	;@08869
 	call FATAL	;@0886A
-; SWAP_IMAGE_PAGE: read or write (AH) the 8 KB page BX of the image in the swap file ([OUTPUT_FILE_HANDLE]):
-; a COM file's image is kept in pages (their segments at 832h) that the heap may discard.
+; SWAP_IMAGE_PAGE: read or write (AH = 3Fh/40h) the image page BX (index * 2 into IMAGE_PAGE_SEGS) at
+; its own place in the output file (OUTPUT_FILE_HANDLE, offset BX * 1000h); the last page only
+; IMAGE_LAST_PAGE_BYTES. The output file is built in these 8 KB pages, which the heap may discard.
 SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
 	push	bx	;@0886F
 	push	cx	;@08870
@@ -14553,9 +14938,12 @@ SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
 	pop	bx	;@088A8
 	xchg	bx, si	;@088A9
 	ret	;@088AB
-; OPEN_IMAGE_PAGES: when the image is paged (482h), allocate and clear its pages, writing each
-; to the swap file.
-OPEN_IMAGE_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1	;@088AC
+; FLUSH_IMAGE_PAGES: (the end of LINK) write every page of the output image up to IMAGE_LAST_PAGE
+; to the output file and free them: a page never made is written as zeros (in page 0's buffer),
+; a discarded page is already in the file, a page in memory is written; page 0 is locked first
+; and freed last. "Out of memory" if a page cannot be locked. Nothing when IMAGE_LAST_PAGE is
+; still FFFFh (formerly OPEN_IMAGE_PAGES).
+FLUSH_IMAGE_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1	;@088AC
 	jne	@@1	;@088B1
 	ret	;@088B3
 @@1:	push	ds	;@088B4
@@ -14623,7 +15011,7 @@ OPEN_IMAGE_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1	;@088AC
 	ret	;@08944
 @@7:	jmp	OUT_OF_MEMORY	;@08945
 ; IMAGE_PAGE_CALLBACK, IMAGE_PAGE_CALLBACK_PTR: the heap's call back for an image page: request
-; 1 writes it to the swap file before it is discarded, request 2 reads it back.
+; 1 writes it to its place in the output file before it is discarded, request 2 reads it back.
 IMAGE_PAGE_CALLBACK:	push	bp	;@08948
 	mov	bp, sp	;@08949
 	push	ds	;@0894B
@@ -14665,8 +15053,9 @@ SET_PAGE_INFO:	push	bx	;@08979
 	call	far ptr HEAP_MODE_SET_BITS56	;@08997
 	pop	bx	;@0899C
 	ret	;@0899D
-; ADDRESS_TO_COM_OFFSET: a segment (DX) and offset (CX) made linear, then as COM_OFFSET.
-ADDRESS_TO_COM_OFFSET:	push	ax	;@0899E
+; ADDRESS_TO_IMAGE_BYTE: a segment (DX) and offset (CX) made linear, then as LOCATE_IMAGE_BYTE
+; (ES:DI = that byte of the output image), keeping AX, CX and DX (formerly ADDRESS_TO_COM_OFFSET).
+ADDRESS_TO_IMAGE_BYTE:	push	ax	;@0899E
 	push	cx	;@0899F
 	push	dx	;@089A0
 	xchg	ax, cx	;@089A1
@@ -14677,20 +15066,24 @@ ADDRESS_TO_COM_OFFSET:	push	ax	;@0899E
 	xor	dx, cx	;@089AB
 	add	ax, cx	;@089AD
 	adc	dl, dh	;@089AF
-	jmp	short COM_OFFSET	;@089B1
-; COM_DATA_BELOW_ENTRY: a COM file may have no data below 100h.
+	jmp	short LOCATE_IMAGE_BYTE	;@089B1
+; COM_DATA_BELOW_ENTRY: "Cannot generate COM file : data below initial CS:IP defined", fatal:
+; image data below the start offset (COM_ENTRY_OFFSET).
 COM_DATA_BELOW_ENTRY:	xor	ax, ax	;@089B3
 	push	ax	;@089B5
 	mov	ax, M_COM_DATA_BELOW_IP	;@089B6
 	push	ax	;@089B9
 	call FATAL	;@089BA
-; COM_OFFSET_KEEP: COM_OFFSET, keeping AX, CX and DX (it pops them before returning).
-COM_OFFSET_KEEP:	push	ax	;@089BD
+; LOCATE_IMAGE_BYTE_KEEP: LOCATE_IMAGE_BYTE, keeping AX, CX and DX (it pops them before returning) (formerly COM_OFFSET_KEEP).
+LOCATE_IMAGE_BYTE_KEEP:	push	ax	;@089BD
 	push	cx	;@089BE
 	push	dx	;@089BF
-; COM_OFFSET: the linear address DX:AX as an offset in a COM file: less the entry offset (C33h);
-; below it is "Cannot generate COM file: data below initial CS:IP".
-COM_OFFSET:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]	;@089C0
+; LOCATE_IMAGE_BYTE: ES:DI = the byte of the output image at the linear address DX:AX less
+; COM_ENTRY_OFFSET (nonzero only for a COM file; below it is COM_DATA_BELOW_ENTRY), through its
+; 8 KB page: a discarded page is reloaded, a new one allocated and zeroed (IMAGE_LAST_PAGE raised),
+; "Out of memory" if that fails. BX = the page's index * 2, also kept in CURRENT_IMAGE_PAGE. Pops
+; DX, CX, AX: enter through LOCATE_IMAGE_BYTE_KEEP or ADDRESS_TO_IMAGE_BYTE (formerly COM_OFFSET).
+LOCATE_IMAGE_BYTE:	sub	ax, word ptr ds:[COM_ENTRY_OFFSET]	;@089C0
 	sbb	dx, 0	;@089C4
 	jb	COM_DATA_BELOW_ENTRY	;@089C7
 	mov	bx, 0E000h	;@089C9
@@ -14761,7 +15154,7 @@ IMAGE_PUT_BUFFER:	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], ds	;@08A4F
 IMAGE_PUT_COMMON:	push	ax	;@08A59
 	push	bx	;@08A5A
 	push	cx	;@08A5B
-@@1:	call	ADDRESS_TO_COM_OFFSET	;@08A5C
+@@1:	call	ADDRESS_TO_IMAGE_BYTE	;@08A5C
 	push	ds	;@08A5F
 	lds	bx, dword ptr ds:[IMAGE_SOURCE_PTR]	;@08A60
 	mov	ds, word ptr [bx]	;@08A64
@@ -14806,14 +15199,16 @@ IMAGE_PUT_COMMON:	push	ax	;@08A59
 @@7:	mov	word ptr ds:[IMAGE_HIGH_PAGE], cx	;@08ABB
 	mov	word ptr ds:[IMAGE_HIGH_OFFSET], di	;@08ABF
 	jmp	@@3	;@08AC3
-; IMAGE_WRITE_FAR: CX bytes from a far buffer into the output image (2000h-byte pages).
+; IMAGE_WRITE_FAR: CX bytes into the output image (2000h-byte pages) at the linear address DX:AX
+; (DH 0; made a file offset by LOCATE_IMAGE_BYTE), from offset SI of the segment held in the word at
+; DS:BX (a table segment variable). AX, BX, CX and DX are kept; SI is advanced.
 IMAGE_WRITE_FAR:	push	ax	;@08AC5
 	push	bx	;@08AC6
 	push	cx	;@08AC7
 	push	dx	;@08AC8
 	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], ds	;@08AC9
 	mov	word ptr ds:[IMAGE_SOURCE_PTR], bx	;@08ACD
-@@1:	call	COM_OFFSET_KEEP	;@08AD1
+@@1:	call	LOCATE_IMAGE_BYTE_KEEP	;@08AD1
 	push	ds	;@08AD4
 	lds	bx, dword ptr ds:[IMAGE_SOURCE_PTR]	;@08AD5
 	mov	ds, word ptr [bx]	;@08AD9
@@ -14853,7 +15248,7 @@ IMAGE_WRITE_FAR:	push	ax	;@08AC5
 ; IMAGE_WRITE: CX bytes from DS:SI into the output image (2000h-byte pages).
 IMAGE_WRITE:	push	bx	;@08B1D
 	push	cx	;@08B1E
-@@1:	call	COM_OFFSET_KEEP	;@08B1F
+@@1:	call	LOCATE_IMAGE_BYTE_KEEP	;@08B1F
 	mov	bx, 2000h	;@08B22
 	sub	bx, di	;@08B25
 	cmp	cx, bx	;@08B27
@@ -14930,14 +15325,19 @@ COPY_NAME_547A:	push	di	;@08B9A
 	pop	bx	;@08BB7
 	pop	di	;@08BB8
 	ret	;@08BB9
-; RESET_PASS: clear the per-pass counters before PROCESS_FILES.
-RESET_PASS:	push	ds	;@08BBA
+; OVERLAY_OPTION_OFF: turn the overlay option off: OVERLAY_OPTION_ON = 0 and the table of noted
+; overlay class names emptied (NAME_WORD_TABLE_END = 0). LINK calls it before each PROCESS_FILES;
+; the /o- marker in a file list calls it too (FILE_LIST_OPTION kind 2) (formerly RESET_PASS).
+OVERLAY_OPTION_OFF:	push	ds	;@08BBA
 	mov	ds, word ptr cs:DATA_SEGMENT	;@08BBB
 	mov	word ptr ds:[OVERLAY_OPTION_ON], 0	;@08BC0
 	mov	word ptr ds:[NAME_WORD_TABLE_END], 0	;@08BC6
 	pop	ds	;@08BCC
 	ret	;@08BCD
-; ADD_UNIQUE_WORD: add AX to the word table at 82Eh unless it is there.
+; ADD_UNIQUE_WORD: append AX to the word table at 82Eh (POOL_ALLOC on its pool record 82Ah, which
+; moves NAME_WORD_TABLE_END; TABLE_OVERFLOW when full) unless it is found there. The search runs
+; for CX words, CX being whatever the caller left (the name length from NOTE_NAME), not up to
+; NAME_WORD_TABLE_END, so it may miss a duplicate or read past the end.
 ADD_UNIQUE_WORD:	push	ds	;@08BCE
 	mov	ds, word ptr cs:DATA_SEGMENT	;@08BCF
 	xor	di, di	;@08BD4
@@ -14969,8 +15369,13 @@ NOTE_NAME:	push	si	;@08BF9
 @@1:	call	ADD_UNIQUE_WORD	;@08C0A
 	pop	si	;@08C0D
 	ret	;@08C0E
-; NE_IGNORE_OVERLAYS: overlays mean nothing in a Windows or OS/2 executable.
-NE_IGNORE_OVERLAYS:	push	bx	;@08C0F
+; FILE_LIST_OPTION: if the file list entry at SI is an option marker (FFh, a kind byte, then
+; text), act on it and return carry set with SI = the next entry; else return carry clear.
+; Kind 1 (/o): for NE output only warn once "Overlays ignored"; else set OVERLAY_OPTION_ON and
+; OVERLAYS_PRESENT and note the class name that follows (NOTE_NAME). Kind 2 (/o-): OVERLAY_OPTION_OFF.
+; Kind 3 (/v+): KEEP_DEBUG_RECORDS = 1 (not for COM output). Kind 4 (/v-): KEEP_DEBUG_RECORDS = 0.
+; Any other kind: FAIL_EXIT. Only caller PROCESS_FILES (formerly NE_IGNORE_OVERLAYS).
+FILE_LIST_OPTION:	push	bx	;@08C0F
 	push	ds	;@08C10
 	push	es	;@08C11
 	mov	es, word ptr cs:DATA_SEGMENT	;@08C12
@@ -14988,7 +15393,7 @@ NE_IGNORE_OVERLAYS:	push	bx	;@08C0F
 	je	@@7	;@08C33
 	cmp	al, 4	;@08C35
 	je	@@8	;@08C37
-	call	FINISH	;@08C39
+	call	FAIL_EXIT	;@08C39
 @@2:	cmp	byte ptr es:[NEW_EXE_OUTPUT], 1	;@08C3C
 	jne	@@4	;@08C42
 	cmp	byte ptr es:[OVERLAYS_IGNORED_WARNED], 1	;@08C44
@@ -15021,7 +15426,7 @@ NE_IGNORE_OVERLAYS:	push	bx	;@08C0F
 	mov	ds, word ptr [bx]	;@08C94
 @@5:	call	NOTE_NAME	;@08C96
 	jmp	short @@10	;@08C99
-@@6:	call	RESET_PASS	;@08C9B
+@@6:	call	OVERLAY_OPTION_OFF	;@08C9B
 	jmp	short @@10	;@08C9E
 @@7:	mov	al, 0	;@08CA0
 	cmp	byte ptr es:[OUTPUT_FILE_KIND], 1	;@08CA2
@@ -15080,7 +15485,7 @@ PROCESS_FILES:	push	bp	;@08D03
 	jne	@@2	;@08D0C
 	jmp	@@23	;@08D0E
 @@2:	add	si, 2	;@08D11
-	call	NE_IGNORE_OVERLAYS	;@08D14
+	call	FILE_LIST_OPTION	;@08D14
 	jb	@@1	;@08D17
 	push	si	;@08D19
 	push	ds	;@08D1A
@@ -15370,9 +15775,11 @@ HEAP_CALLBACK:	push	bp	;@08FDD
 	pop	ds	;@08FFE
 	pop	bp	;@08FFF
 	retf	8	;@09000
-; SEEK_NEXT_LINKED_MODULE: (pass 2, in a library) skip to the next module that was linked (its
-; use count, +0Ah, 2 or more): from the record buffer if its page (+0Ch) is there, else seek
-; to it and refill.
+; SEEK_NEXT_LINKED_MODULE: (pass 2, in a library; entered by jmp) find the next module entry of
+; this library that is linked (MD_LINK_ORDER 2 or more) and go on reading at it (jmp NEXT_RECORD):
+; from the record buffer if its page (MD_LIBRARY_PAGE) is there, else seek to it and refill.
+; When there is none (the next entry's page is not higher, or the module pools end) it sets
+; CURRENT_MODULE and returns, which ends this library.
 SEEK_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09003
 	push	si	;@09007
 	mov	si, 732h	;@09008
@@ -15460,8 +15867,9 @@ SEEK_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09003
 PUT_MODULE_NAME:	mov	si, word ptr ds:[MODULE_NAME]	;@090E6
 	call PUT_PLAIN_NAME	;@090EA
 	ret	;@090ED
-; UNUSED_PUT_NAME: PUT_PLAIN_NAME of the name record SI (nothing calls this).
-UNUSED_PUT_NAME:	push	si	;@090EE
+; UNUSED_PUT_MODULE_NAME: PUT_PLAIN_NAME of the name (MD_NAME) of module entry SI (nothing calls
+; this) (formerly UNUSED_PUT_NAME).
+UNUSED_PUT_MODULE_NAME:	push	si	;@090EE
 	and	si, 3	;@090EF
 	shl	si, 1	;@090F2
 	shl	si, 1	;@090F4
@@ -15477,8 +15885,11 @@ END_MESSAGE:	call PUT_NEWLINE	;@09104
 	ret	;@0910A
 ; HASH_NAME_DS: HASH_NAME of a name in DS.
 HASH_NAME_DS:	mov	word ptr ds:[HASH_NAME_SEGMENT], ds	;@0910B
-; HASH_NAME: copy the counted name at [HASH_NAME_SEGMENT]:SI to 547Ah (upper-cased unless case
-; matters, [CASE_SENSITIVE]) and hash it.
+; HASH_NAME: copy the counted name at [HASH_NAME_SEGMENT]:SI to 547Ah (upper-cased unless
+; [CASE_SENSITIVE]; AH's bits ORed into the length byte, and compared with it) and look it up
+; in the hash table at 347Ah. A missing name gets a new name entry (NM_SYMBOL FFFFh) at the end
+; of its bucket chain, unless HASH_LOOKUP_MODE is 2, when carry is returned. ES:BX = the name
+; entry, carry clear; SI is left after the source name.
 HASH_NAME:	push	bp	;@0910F
 	push	dx	;@09110
 	push	di	;@09111
@@ -15622,7 +16033,9 @@ HASH_NAME:	push	bp	;@0910F
 	jae	@@12	;@09217
 ; GOTO_TABLE_OVERFLOW: TABLE_OVERFLOW, for a jump from further away.
 GOTO_TABLE_OVERFLOW:	call	TABLE_OVERFLOW	;@09219
-; FIND_NAME: look a name up in the hash table; carry set when it is not there.
+; FIND_NAME: BX = the symbol of a name (HASH_NAME, which adds the name if new). Carry set when the
+; name has no symbol, or the symbol is not SYF_REFERENCED and its segment was dropped (SD_ACBP
+; FFh). ES is the symbol pool only when the symbol is SYF_REFERENCED, else SEGDEF_TABLE_SEG.
 FIND_NAME:	call	HASH_NAME	;@0921C
 	cmp	word ptr es:[bx], -1	;@0921F
 	jne	@@2	;@09223
@@ -15646,7 +16059,9 @@ FIND_NAME:	call	HASH_NAME	;@0921C
 	je	@@1	;@0924E
 @@3:	clc	;@09250
 	ret	;@09251
-; SORT: sort CX entries (a heap sort), for the map's lists.
+; SORT: heap sort of the word entries at ES:0, CX bytes long (2 bytes an entry); BP is the
+; compare routine, called with SI and DI, carry when SI goes before DI (inferred). Used for the
+; debug lists, segment and export lists and the map's publics.
 SORT:	cmp	cx, 2	;@09252
 	ja	@@1	;@09255
 	ret	;@09257
@@ -15718,7 +16133,8 @@ SORT:	cmp	cx, 2	;@09252
 	or	dx, dx	;@092F0
 	jne	@@6	;@092F2
 	ret	;@092F4
-; PUT_DECIMAL_PADDED: AX in decimal, padded to CX columns (recursive, a digit per call).
+; PUT_DECIMAL_PADDED: AX in decimal, right-aligned in CX+1 columns (CX spaces less one per extra
+; digit, at least one space; CX must be at least the digit count; recursive, a digit per call).
 PUT_DECIMAL_PADDED:	cmp	ax, 0Ah	;@092F5
 	jb	@@1	;@092F8
 	push	dx	;@092FA
@@ -15741,7 +16157,8 @@ PUT_DECIMAL_PADDED:	cmp	ax, 0Ah	;@092F5
 @@3:	add	al, 30h	;@09318
 	call	PUT_CHAR	;@0931A
 	ret	;@0931D
-; PUT_LINEAR_ADDRESS: the frame BX and offset AX as one five-digit hex address, then "H ".
+; PUT_LINEAR_ADDRESS: frame BX plus the 20-bit offset DL:AX as one five-digit hex address,
+; then "H ".
 PUT_LINEAR_ADDRESS:	mov	dh, 0Fh	;@0931E
 	and	dl, dh	;@09320
 	and	dh, al	;@09322
@@ -15756,7 +16173,7 @@ PUT_LINEAR_ADDRESS:	mov	dh, 0Fh	;@0931E
 	call PUT_INLINE	;@09336
 	db	2, 48h, 20h	;@09339
 	ret	;@0933C
-; PUT_NAME_PADDED: a name, then spaces up to CX columns.
+; PUT_NAME_PADDED: a name (PUT_PLAIN_NAME), then spaces up to CX columns, and always one more.
 PUT_NAME_PADDED:	push	cx	;@0933D
 	call PUT_PLAIN_NAME	;@0933E
 	mov	al, 20h	;@09341
@@ -15767,8 +16184,9 @@ PUT_NAME_PADDED:	push	cx	;@0933D
 @@2:	call PUT_CHAR	;@0934E
 	pop	cx	;@09351
 	ret	;@09352
-; DELETE_OUTPUT: after errors, delete the output file TLINK began (its name at 138h), if it
-; made one.
+; DELETE_OUTPUT: (Ctrl-Break, from CTRL_BREAK_HANDLER while the output is being written) delete
+; the output file named in the list at 138h (OUTPUT_NAME_LIST), when its name is known
+; (OUTPUT_NAME_KNOWN) and DATA_SEGMENT_PTR is set (not FFFFh).
 DELETE_OUTPUT:	push	ds	;@09353
 	mov	ds, word ptr cs:DATA_SEGMENT	;@09354
 	cmp	byte ptr ds:[OUTPUT_NAME_KNOWN], 0	;@09359
@@ -15886,7 +16304,9 @@ SYMBOL_IS_LINKED:	push	di	;@09418
 	cmp	word ptr es:[di+IMP_REFERENCED], 0	;@09465
 	jne	@@2	;@0946A
 	jmp	@@3	;@0946C
-; CLOSE_CACHED_FILE: close one of the input files TLINK keeps open, to free a handle.
+; CLOSE_CACHED_FILE: (OPEN_FILE, too many open files) stop keeping input files open
+; (FILE_CACHING_ENABLED = 0) and close the first one in the file table that is open; carry when
+; there is none.
 CLOSE_CACHED_FILE:	mov	word ptr ds:[FILE_CACHING_ENABLED], 0	;@0946E
 	mov	cx, word ptr ds:[FILE_COUNT]	;@09474
 	jcxz	@@2	;@09478
@@ -15904,8 +16324,10 @@ CLOSE_CACHED_FILE:	mov	word ptr ds:[FILE_CACHING_ENABLED], 0	;@0946E
 	pop	dx	;@09493
 	clc	;@09494
 	ret	;@09495
-; ALLOC_FILE_TABLE: count the object and library files and give each a 0Eh-byte entry
-; in TLINK's tables.
+; ALLOC_FILE_TABLE: count the object and library files (lists at 136h and 13Ch; FILE_COUNT;
+; FILE_LIST_TAIL = the last entry of the library list, 13Ch when empty) and allocate a zeroed
+; table (FILE_TABLE) of 0Eh-byte entries for them plus 20h spare ones; then the 200h-byte buffer
+; of default library names (20h slots).
 ALLOC_FILE_TABLE:	xor	dx, dx	;@09496
 	xor	ax, ax	;@09498
 	mov	cx, 0Eh	;@0949A
@@ -15963,9 +16385,10 @@ GET_SWITCH_CHAR:	push	dx	;@0950F
 	mov	al, dl	;@09515
 	pop	dx	;@09517
 	ret	;@09518
-; CLASS_KIND, SEGMENT_KIND: what a segment is, from its class (SI) and combine type (AL):
-; FFh the stack, 2 the class at 452h, 3 or 4 an overlay class (44Eh, 450h, when overlaying),
-; 0 none, else 1. SEGMENT_KIND takes them from the segment record at ES:SI.
+; CLASS_KIND, SEGMENT_KIND: what a segment is, from its class (SI) and ACBP (AL); AX = FFh the
+; stack (class STACK with stack combine), 2 STUBSEG, 4 @OVYDATA or 3 the overlay class (only
+; when OVERLAYS_PRESENT), FDh __GHOST__, 1 a class ending in CODE, else 0 (also no class).
+; SEGMENT_KIND takes them from the SEGDEF entry at ES:SI.
 CLASS_KIND:	push	bx	;@09519
 	push	ds	;@0951A
 	mov	ah, 0	;@0951B
@@ -16059,7 +16482,8 @@ CLOSE_OUTPUT:	push	bx	;@095C9
 	call	CLOSE_FILE	;@095D5
 	pop	bx	;@095D8
 	ret	;@095D9
-; TERMINATE: delete the output file if it is unfinished, then end TLINK.
+; TERMINATE: (from FAIL_EXIT, the error exit) delete the output file if an output name was given,
+; give back EMS and extended memory (SHUTDOWN) and end TLINK with exit code 2.
 TERMINATE:	push	ds	;@095DA
 	mov	dx, word ptr ds:[OUTPUT_NAME_LIST]	;@095DB
 	cmp	dx, 0	;@095DF
@@ -16101,7 +16525,9 @@ INTERNAL_ERROR:	push	ax	;@0961E
 	mov	ax, M_INTERNAL_ERROR	;@09623
 	push	ax	;@09626
 	call FATAL	;@09627
-; SET_OUTPUT_EXTENSION: give the output name the extension of its kind (.com with /t).
+; SET_OUTPUT_EXTENSION: if the output name got the default extension (OUTPUT_EXT_DEFAULTED), put
+; the letters AX, BL in place of its last three: com for /t and /T?c, dll for /T?d and the .DEF
+; LIBRARY statement.
 SET_OUTPUT_EXTENSION:	cmp	byte ptr ds:[OUTPUT_EXT_DEFAULTED], 1	;@0962A
 	jne	@@1	;@0962F
 	push	di	;@09631
@@ -16403,7 +16829,7 @@ PUT_NEWLINE:	mov	al, 0Dh	;@09876
 	call	PUT_CHAR	;@09878
 	mov	al, 0Ah	;@0987B
 	jmp	PUT_CHAR	;@0987D
-; PUT_PSTRING: the counted string at DS:SI to the output buffer; its length
+; PUT_PSTRING: the counted string at ES:SI to the output buffer at DI; its length
 ; is kept in [LAST_NAME_LENGTH] (for column alignment).
 PUT_PSTRING:	push	ax	;@0987F
 	push	cx	;@09880
@@ -16657,7 +17083,7 @@ CONSOLE_ON:	mov	ds, word ptr cs:DATA_SEGMENT	;@09A15
 CONSOLE_OFF:	call	FLUSH_OUTPUT	;@09A27
 	mov	byte ptr ds:[CONSOLE_COPY_FLAG], 0FFh	;@09A2A
 	ret	;@09A2F
-; COPY_NAME: the name of handle SI to ES:DI as an ASCIZ string.
+; COPY_NAME: the name of name entry SI to DATA_SEGMENT:DI (ES is set here) as an ASCIZ string.
 COPY_NAME:	push	ds	;@09A30
 	mov	es, word ptr cs:DATA_SEGMENT	;@09A31
 	push	si	;@09A36
@@ -16806,9 +17232,12 @@ COMENT_OMF_EXTENSION:	push	bp	;@09A90
 	pop	bp	;@09B88
 	ret	;@09B89
 	db	60h, 4, 62h, 4, 64h, 4, 66h, 4, 68h, 4, 6Ah, 4	;@09B8A
-; OVERLAY_MANAGER_FIXUP: a fixup whose target (24Ah) is one of the overlay manager's six names
-; (their entries at 460h-46Ah) is recorded as an overlay entry.
-OVERLAY_MANAGER_FIXUP:	push	bx	;@09B96
+; NE_FLOAT_OSFIXUP: (NE output) an offset fixup whose target name (OVERLAY_FIXUP_TARGET, set by
+; FIND_FP_FIXUP_NAME) is one of the floating-point fixup names FIARQQ, FISRQQ, FICRQQ, FIERQQ,
+; FIDRQQ, FIWRQQ (their name words at 460h-46Ah) gets an NE relocation record (OVERLAY_ENTRY) at
+; DI + DATA_RECORD_OFFSET: type 5 (offset), flags 7 (OS fixup, additive), target the OS fixup
+; number 1..6. FJARQQ, FJSRQQ, FJCRQQ (flagged too) are not in its table and get none (formerly OVERLAY_MANAGER_FIXUP).
+NE_FLOAT_OSFIXUP:	push	bx	;@09B96
 	push	cx	;@09B97
 	push	si	;@09B98
 	push	di	;@09B99
@@ -16836,7 +17265,7 @@ OVERLAY_MANAGER_FIXUP:	push	bx	;@09B96
 	pop	cx	;@09BD9
 	pop	bx	;@09BDA
 	ret	;@09BDB
-; NE_ADD_RELOCATION: (Windows output) build the NE relocation record (6F1h) of the fixup at DI
+; NE_ADD_RELOCATION: (NE output) build the NE relocation record (6F1h) of the fixup at DI
 ; and write it (OVERLAY_ENTRY): an import by ordinal (flag 1) or name (2), or an internal
 ; reference by segment number, or, for a movable segment outside PROTMODE, through the entry
 ; table (FIND_ENTRY; warning "Invalid entry ... real mode" when there is none).
@@ -16970,8 +17399,12 @@ FIND_OR_ADD_NAME_COUNT:	push	es	;@09CC5
 @@5:	pop	si	;@09D1A
 	pop	es	;@09D1B
 	ret	;@09D1C
-; BUILD_MODULE_REFS: (Windows output) the module-reference table (7C2h) and imported names
-; (7CAh): each imported module's name once; AX = how many.
+; BUILD_MODULE_REFS: (NE output) for each referenced import (IMP_REFERENCED FFFFh), add its
+; module's name once to the imported names (pool 7CAh, FIND_OR_ADD_NAME_COUNT) with a
+; module-reference word (pool 7C2h) holding the name's offset in the imported-names table,
+; and for a by-name import (IMP_ORDINAL 0) its entry name too; sets IMP_MODREF_INDEX,
+; IMP_MODULE_IMPNAME and IMP_NAME_OFFSET. Returns AX = the bytes the names take (the
+; imported-names table less its first byte); LINK keeps AX+1 in NE_MODULE_REF_COUNT.
 BUILD_MODULE_REFS:	push	bx	;@09D1D
 	push	cx	;@09D1E
 	push	dx	;@09D1F
@@ -17040,7 +17473,11 @@ BUILD_MODULE_REFS:	push	bx	;@09D1D
 	mov	word ptr es:[si+IMP_NAME_OFFSET], ax	;@09DC3
 	jmp	@@2	;@09DC7
 	db	'PATH='	;@09DCA
-; READ_STUB: the DOS stub program of a new executable (STUB in the .DEF file).
+; READ_STUB: the DOS stub program of a new executable into its buffer (pool 7FAh): the file
+; named by STUB (searched for, then along PATH=, when it has no path), or else the built-in
+; DEFAULT_STUB (Windows or OS/2 message by OUTPUT_PLATFORM). Sets STUB_IMAGE_SIZE,
+; STUB_FILE_SIZE and NE_HEADER_OFFSET (the size rounded to 16). Fatal when the file cannot
+; be opened or is over 64K.
 READ_STUB:	push	bp	;@09DCF
 	mov	bp, sp	;@09DD0
 	sub	sp, 88h	;@09DD2
@@ -17207,9 +17644,11 @@ READ_STUB:	push	bp	;@09DCF
 @@14:	mov	bx, word ptr [bp+RS_HANDLE]	;@09F4E
 	call	CLOSE_FILE	;@09F51
 	ret	;@09F54
-; STUB_HEADER_ROOM: (Windows output) make the stub's MZ header room for the new header's
-; offset: its relocations move to 40h, and AX goes to 3Ch.
-STUB_HEADER_ROOM:	push	ds	;@09F55
+; WRITE_NE_STUB: (NE output) fix up the DOS stub's MZ header in its buffer (STUB_BUFFER_SEG): its
+; relocation table at 40h (the entries, if any, moved there); NE_HEADER_OFFSET to 3Ch
+; (MZ_NEW_HEADER, a doubleword); MZ_MIN_ALLOC 0 for a stub file named by STUB; then write the
+; stub (STUB_IMAGE_SIZE bytes) at the start of the output image (formerly STUB_HEADER_ROOM).
+WRITE_NE_STUB:	push	ds	;@09F55
 	push	word ptr ds:[NE_HEADER_OFFSET]	;@09F56
 	push	word ptr ds:[STUB_FILE_NAME]	;@09F5A
 	mov	ds, word ptr ds:[STUB_BUFFER_SEG]	;@09F5E
@@ -17249,8 +17688,14 @@ STUB_HEADER_ROOM:	push	ds	;@09F55
 	mov	bx, 7FEh	;@09FB6
 	call	IMAGE_WRITE_FAR	;@09FB9
 	ret	;@09FBC
-; NE_CHECK_DATA: the automatic data segment (DGROUP) and the 254-segment limit.
-NE_CHECK_DATA:	mov	word ptr ds:[NE_HEADER], 454Eh	;@09FBD
+; BUILD_NE_HEADER: (NE output) fill in the new executable header (NE_HEADER, 40h bytes) and lay
+; out its tables: signature, linker version 5.10, flags, heap and stack sizes, the automatic
+; data segment (warning when there is none, error when it, the heap and the stack pass 64K),
+; initial SS, the "no stack" warning, the module-reference count, the nonresident names
+; (BUILD_NONRESIDENT_NAMES), resident names (BUILD_RESIDENT_NAMES) and entry table
+; (BUILD_ENTRY_TABLE), the offset of each table (no resources), the target OS and
+; HEADER_PARAGRAPHS. Fatal over 254 segments; an empty last segment is not counted (formerly NE_CHECK_DATA).
+BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh	;@09FBD
 	mov	byte ptr ds:[NE_LINKER_VERSION], 5	;@09FC3
 	mov	byte ptr ds:[NE_LINKER_REVISION], 0Ah	;@09FC8
 	mov	ax, word ptr ds:[NE_PROGRAM_FLAGS]	;@09FCD
@@ -17383,8 +17828,11 @@ NE_CHECK_DATA:	mov	word ptr ds:[NE_HEADER], 454Eh	;@09FBD
 	mov	ax, M_NE_SEGMENT_LIMIT	;@0A130
 	push	ax	;@0A133
 	call FATAL	;@0A134
-; WARN_NO_START: "No program starting address defined".
-WARN_NO_START:	mov	ax, word ptr ds:[START_IP]	;@0A137
+; WRITE_NE_HEADER: (NE output) warn "No program starting address defined" when there is none (not
+; for a DLL), write the stub (WRITE_NE_STUB), set the file size (WRITE_DEBUG_HEADER) and put it
+; in the stub's MZ header (EXE_LAST_PAGE_BYTES, EXE_PAGE_COUNT at file offset 2), then write the
+; NE header (NE_HEADER, 40h bytes) at NE_HEADER_OFFSET (formerly WARN_NO_START).
+WRITE_NE_HEADER:	mov	ax, word ptr ds:[START_IP]	;@0A137
 	or	ax, word ptr ds:[START_CS]	;@0A13A
 	jne	@@1	;@0A13E
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 3	;@0A140
@@ -17394,9 +17842,9 @@ WARN_NO_START:	mov	ax, word ptr ds:[START_IP]	;@0A137
 	mov	ax, M_NO_START_ADDRESS	;@0A14A
 	push	ax	;@0A14D
 	call WARNING	;@0A14E
-@@1:	call	STUB_HEADER_ROOM	;@0A151
+@@1:	call	WRITE_NE_STUB	;@0A151
 	mov	ax, word ptr ds:[HEADER_PARAGRAPHS]	;@0A154
-	call	ENTRY_POINT_ADDRESS	;@0A157
+	call	WRITE_DEBUG_HEADER	;@0A157
 	mov	ax, 2	;@0A15A
 	cwd	;@0A15D
 	mov	cx, 4	;@0A15E
@@ -17408,8 +17856,14 @@ WARN_NO_START:	mov	ax, word ptr ds:[START_IP]	;@0A137
 	xor	dx, dx	;@0A170
 	call	IMAGE_WRITE	;@0A172
 	ret	;@0A175
-; NE_ALIGNMENT: the segment alignment shift of a new executable.
-NE_ALIGNMENT:	push	bp	;@0A176
+; BUILD_NE_SEGMENT_ENTRY: (NE output) build the NE segment-table entry (8 bytes at
+; NE_SEG_FILE_SECTOR) of the frame at BX: its file place shifted by NE_ALIGNMENT_SHIFT, the
+; length of its bytes in the image (place and length 0 when it starts past the image end), its
+; size as the minimum allocation, and its flag word from GE_KIND, GE_RELOC_COUNT and GE_NE_FLAGS.
+; Fatal "Segment alignment factor too small" when the place does not fit 16 bits, "Segment too
+; large for segment table" when its bytes in the image pass 64K. Only caller
+; WRITE_NE_SEGMENT_TABLE (formerly NE_ALIGNMENT).
+BUILD_NE_SEGMENT_ENTRY:	push	bp	;@0A176
 	mov	bp, sp	;@0A177
 	sub	sp, 0Ah	;@0A179
 	push	ax	;@0A17C
@@ -17530,7 +17984,7 @@ NE_ALIGNMENT:	push	bp	;@0A176
 	mov	ax, M_SEGMENT_TABLE_SIZE	;@0A2B3
 	push	ax	;@0A2B6
 	call FATAL	;@0A2B7
-; WRITE_NE_SEGMENT_TABLE: (Windows output) the NE segment table, 8 bytes a segment, at the
+; WRITE_NE_SEGMENT_TABLE: (NE output) the NE segment table, 8 bytes a segment, at the
 ; header's segment-table offset (6BFh, from the header's place 7652h).
 WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[NE_HEADER_OFFSET]	;@0A2BA
 	add	ax, word ptr ds:[NE_SEGMENT_TABLE_OFFSET]	;@0A2BD
@@ -17543,7 +17997,7 @@ WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[NE_HEADER_OFFSET]	;@0A2BA
 	or	ax, word ptr es:[bx+GE_SIZE_HI]	;@0A2D2
 	pop	ax	;@0A2D6
 	je	@@2	;@0A2D7
-	call	NE_ALIGNMENT	;@0A2D9
+	call	BUILD_NE_SEGMENT_ENTRY	;@0A2D9
 	mov	cx, 8	;@0A2DC
 	mov	si, 6E9h	;@0A2DF
 	xor	dx, dx	;@0A2E2
@@ -17603,9 +18057,10 @@ WRITE_NE_IMPORTED_NAMES:	xor	bx, bx	;@0A309
 	add	bx, 6	;@0A356
 	jmp	@@1	;@0A359
 @@2:	ret	;@0A35B
-; WRITE_NE_SEGMENT_DATA: each segment's bytes, from its place in the image (its frame plus
-; 3FEh, in paragraphs) to its place in the file.
-WRITE_NE_SEGMENT_DATA:	push	bx	;@0A35C
+; WRITE_NE_RELOC_COUNTS: for each frame with relocations, write its relocation count
+; (GE_RELOC_COUNT, a word) into the image just after its bytes, at (HEADER_PARAGRAPHS +
+; GE_PARAGRAPH) * 16 + GE_SIZE, where its NE relocation records start (formerly WRITE_NE_SEGMENT_DATA).
+WRITE_NE_RELOC_COUNTS:	push	bx	;@0A35C
 	push	cx	;@0A35D
 	push	dx	;@0A35E
 	push	si	;@0A35F
@@ -17646,17 +18101,19 @@ WRITE_NE_SEGMENT_DATA:	push	bx	;@0A35C
 	pop	bx	;@0A3B3
 	ret	;@0A3B4
 ; WRITE_NE_TABLES: the tables of a new executable, in file order.
-WRITE_NE_TABLES:	call	WARN_NO_START	;@0A3B5
+WRITE_NE_TABLES:	call	WRITE_NE_HEADER	;@0A3B5
 	call	WRITE_NE_SEGMENT_TABLE	;@0A3B8
 	call	WRITE_NE_RESIDENT_NAMES	;@0A3BB
 	call	WRITE_NE_MODULE_REFS	;@0A3BE
 	call	WRITE_NE_IMPORTED_NAMES	;@0A3C1
 	call	WRITE_NE_ENTRY_TABLE	;@0A3C4
 	call	WRITE_NE_NONRESIDENT_NAMES	;@0A3C7
-	call	WRITE_NE_SEGMENT_DATA	;@0A3CA
+	call	WRITE_NE_RELOC_COUNTS	;@0A3CA
 	ret	;@0A3CD
-; NE_VIRDEF_IMPORT: imports referred to from virtual segments are not supported.
-NE_VIRDEF_IMPORT:	push	si	;@0A3CE
+; NE_COUNT_IMPORT_RELOCS: count one relocation (GE_RELOC_COUNT) in the frame of each fixup that
+; refers to an imported symbol (the import-reference pools at 80Ah); a reference from a
+; communal record (VIRDEF, IR_SEGMENT bit 0) is an error (M_VIRDEF_IMPORT). Then free the pools (formerly NE_VIRDEF_IMPORT).
+NE_COUNT_IMPORT_RELOCS:	push	si	;@0A3CE
 	push	di	;@0A3CF
 	xor	si, si	;@0A3D0
 	push	si	;@0A3D2
@@ -17762,7 +18219,8 @@ HEX_VALUE:	cmp	al, 30h	;@0A52C
 	jmp	short @@5	;@0A551
 @@4:	stc	;@0A553
 @@5:	ret	;@0A554
-; DEF_POOL: a far-heap pool of CX-byte entries for the list at BX.
+; DEF_POOL: a far-heap pool (POOL_INIT) of CX bytes for the list at BX, with its first CX bytes
+; counted as used (PL_FREE = PL_LIMIT = CX), so that offset 0 is never an entry (inferred).
 DEF_POOL:	push	ds	;@0A555
 	lea	ax, [bx+PL_SEG]	;@0A556
 	push	ax	;@0A559
@@ -17835,7 +18293,7 @@ OUTPUT_FILE_NAME:	push	bx	;@0A592
 	sub	ax, bx	;@0A5DE
 	dec	bx	;@0A5E0
 	mov	byte ptr [bx], al	;@0A5E1
-	call	DEF_NAME_HASH	;@0A5E3
+	call	DEF_FIND_OR_ADD_NAME	;@0A5E3
 	mov	word ptr ds:[FILE_MODULE_NAME], bx	;@0A5E6
 	mov	ax, bx	;@0A5EA
 	pop	di	;@0A5EC
@@ -17873,7 +18331,7 @@ DEFAULT_MODULE_NAME:	push	bx	;@0A5F0
 	sub	ax, bx	;@0A620
 	dec	bx	;@0A622
 	mov	byte ptr [bx], al	;@0A623
-	call	DEF_NAME_HASH	;@0A625
+	call	DEF_FIND_OR_ADD_NAME	;@0A625
 	mov	ax, bx	;@0A628
 	pop	di	;@0A62A
 	pop	si	;@0A62B
@@ -17913,7 +18371,10 @@ DEF_FILL_DEFAULTS:	cmp	word ptr ds:[DESCRIPTION_ENTRY], 0	;@0A62F
 	or	word ptr ds:[NE_PROGRAM_FLAGS], 8000h	;@0A68D
 	or	word ptr ds:[DATA_ATTRIBUTES], 2	;@0A693
 @@8:	ret	;@0A698
-; DEF_TOKEN: the next token of the .DEF file (DEF_LEXER), skipping line ends.
+; DEF_TOKEN: the next token of the .DEF file (DEF_LEXER). A word is looked up as a keyword
+; (FIND_DEF_KEYWORD: AL = 6 + its index, BX = its entry + 2); a word that is not one, or a
+; quoted string, is entered in the .DEF names (DEF_FIND_OR_ADD_NAME), BX = its name entry. Line ends
+; (token 1) are returned.
 DEF_TOKEN:	push	es	;@0A699
 	push	di	;@0A69A
 	push	ds	;@0A69B
@@ -17926,12 +18387,14 @@ DEF_TOKEN:	push	es	;@0A699
 	call	FIND_DEF_KEYWORD	;@0A6A8
 	jae	@@2	;@0A6AB
 @@1:	push	ax	;@0A6AD
-	call	DEF_NAME_HASH	;@0A6AE
+	call	DEF_FIND_OR_ADD_NAME	;@0A6AE
 	pop	ax	;@0A6B1
 @@2:	pop	di	;@0A6B2
 	pop	es	;@0A6B3
 	ret	;@0A6B4
-; COPY_COUNTED_3EFA: copy the counted string at SI to the buffer at 3EFAh.
+; COPY_COUNTED_3EFA: copy the counted string at SI to the buffer at 3EFAh in upper case; SI
+; then points to the copy (just past the count byte when the string is empty). For
+; FIND_DEF_KEYWORD.
 COPY_COUNTED_3EFA:	push	ax	;@0A6B5
 	push	cx	;@0A6B6
 	push	di	;@0A6B7
@@ -18000,15 +18463,17 @@ DEF_DISPATCH:	push	ds	;@0A706
 	jmp	short DEF_SYNTAX_ERROR	;@0A725
 @@2:	pop	es	;@0A727
 	jmp	word ptr cs:[di]	;@0A728
-; DEF_SYNTAX_ERROR: message 13 ("Syntax error") for the .DEF file, then back to the
-; section loop with its saved stack.
+; DEF_SYNTAX_ERROR: leave the .DEF reader (DEF_ERROR_EXIT) with message 13 (M_DEF_SYNTAX,
+; "Syntax error"), which READ_DEF_OR_DEFAULTS makes fatal.
 DEF_SYNTAX_ERROR:	mov	ax, 0Dh	;@0A72B
-; DEF_ERROR_EXIT, DEF_RETURN: leave the .DEF reader with the error in AX (from the section
-; loop's saved stack), or with none.
+; DEF_ERROR_EXIT, DEF_RETURN: leave the .DEF reader (stack from DEF_ERROR_SP) with the error in
+; AX and the line number in CX (DEF_LINE_NUMBER), or with none.
 DEF_ERROR_EXIT:	mov	cx, word ptr ds:[DEF_LINE_NUMBER]	;@0A72E
 	mov	sp, word ptr ds:[DEF_ERROR_SP]	;@0A732
 	jmp	short DEF_RETURN	;@0A736
-; DEF_END_OF_FILE: end of the .DEF file: count the exports, set the program flags from DATA and the module kind, and the application type.
+; DEF_END_OF_FILE: end of the .DEF file: DEF_MODULE_KIND minus 1 (now 0 library or none, 1
+; application), the export counts, the program flags (NE_PROGRAM_FLAGS) from DATA or by default
+; from the module kind, and the application type (EXETYPE, 1 by default).
 DEF_END_OF_FILE:	mov	bx, 768Ah	;@0A738
 	cmp	byte ptr [bx], 0	;@0A73B
 	je	@@1	;@0A73E
@@ -18138,7 +18603,9 @@ DEF_CLASS_COMMENT:	cmp	si, word ptr ds:[DEF_BUFFER_END]	;@0A8BF
 	cmp	al, 1Ah	;@0A8CD
 	je	DEF_CLASS_NEWLINE	;@0A8CF
 	jmp	DEF_CLASS_COMMENT	;@0A8D1
-; DEF_CLASS_NUMBER: a number (decimal, or hex after 0x): token 4, value in BX.
+; DEF_CLASS_NUMBER: a number (decimal, or hex after 0x): token 4, value in BX; over 16 bits is a
+; syntax error. After a leading 0 the next digit is counted twice ("012" is 112), as the
+; original does.
 DEF_CLASS_NUMBER:	xor	bx, bx	;@0A8D3
 	cmp	al, 30h	;@0A8D5
 	jne	@@2	;@0A8D7
@@ -18293,7 +18760,8 @@ DEF_CLASS_QUOTED:	mov	di, 3E7Bh	;@0A9A5
 	db	8, 'SEGMENTS', 6, 'SHARED', 6, 'SINGLE', 9, 'STACKSIZE', 4, 'STUB'
 	db	7, 'WINDOWS'
 ; FIND_DEF_KEYWORD: look the counted word at BX up in the .DEF keyword table (25h entries of
-; 8 bytes at 0A9F7h).
+; 8 bytes at 0A9F7h), ignoring case. Found: carry clear, AX = 6 + its index (the token),
+; BX = the entry + 2 (KW_* fields). Not found: carry set, AX and BX unchanged.
 FIND_DEF_KEYWORD:	push	ax	;@0AC53
 	mov	dx, bx	;@0AC54
 	mov	al, byte ptr [bx]	;@0AC56
@@ -18380,8 +18848,10 @@ DEF_ADD_NAME:	mov	dx, cx	;@0ACC9
 	push	ds	;@0ACEE
 	pop	es	;@0ACEF
 	ret	;@0ACF0
-; DEF_NAME_HASH: the hash of the counted name at BX, for the .DEF reader's hash table.
-DEF_NAME_HASH:	mov	al, byte ptr [bx]	;@0ACF1
+; DEF_FIND_OR_ADD_NAME: look up the counted name at BX in the .DEF name table (hash buckets,
+; 100h words at 347Ah, chained by the link word in front of each name) and add it
+; (DEF_ADD_NAME) when it is not there; returns BX = its name entry in DEF_NAME_POOL_SEG (formerly DEF_NAME_HASH).
+DEF_FIND_OR_ADD_NAME:	mov	al, byte ptr [bx]	;@0ACF1
 	xor	ah, ah	;@0ACF3
 	inc	bx	;@0ACF5
 	push	ax	;@0ACF6
@@ -18455,8 +18925,10 @@ DEF_LIBRARY:	cmp	byte ptr ds:[DEF_MODULE_KIND], 0	;@0AD60
 	pop	ax	;@0AD8A
 	jmp	short DEF_MODULE_NAME	;@0AD8B
 ; DEF_NAME, DEF_LIBRARY: the NAME and LIBRARY statements (the program's kind, 768Ah; LIBRARY
-; also makes the output a .DLL), then the module name and its options. The handlers of
-; DEF_SECTIONS are keyed by token: a keyword's number plus 6.
+; also makes the output a .DLL when no output kind was given), then an optional module name,
+; and the line must end. One that disagrees with the output kind already chosen (NAME for a
+; DLL, LIBRARY for an EXE) gives only the module name; after one that set the kind, another
+; is a syntax error. The handlers of DEF_SECTIONS are keyed by token: a keyword's number plus 6.
 DEF_NAME:	cmp	byte ptr ds:[DEF_MODULE_KIND], 0	;@0AD8D
 	jne	GOTO_DEF_SYNTAX_ERROR2	;@0AD92
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 3	;@0AD94
@@ -18606,7 +19078,10 @@ DEF_SEGMENTS:	call	DEF_TOKEN	;@0AE84
 GOTO_DEF_SYNTAX_ERROR3:	jmp	DEF_SYNTAX_ERROR	;@0AEC1
 ; DEF_SEGMENT_LINK: link the new SEGMENTS entry DI in the list, and read its class and attributes.
 DEF_SEGMENT_LINK:	mov	word ptr es:[si], di	;@0AEC4
-; DEF_SEGMENT_FIRST: the first SEGMENTS entry: becomes the tail; store its name and read the rest of the line.
+; DEF_SEGMENT_FIRST: (every SEGMENTS entry: DEF_SEGMENT_LINK falls through here; the first jumps here)
+; the entry DI becomes the tail; store its name, the optional CLASS 'name', an optional number, and the
+; attribute keywords as DSEG_ATTR_MASK/DSEG_ATTR_VALUE (two keywords of one group are error 10h; a
+; keyword not allowed in SEGMENTS is a syntax error).
 DEF_SEGMENT_FIRST:	mov	word ptr ds:[DEF_SEGMENT_LIST_TAIL], di	;@0AEC7
 	mov	word ptr es:[di+DSEG_NAME], bx	;@0AECB
 	call	DEF_TOKEN	;@0AECF
@@ -18847,8 +19322,9 @@ DEF_WARNING:	push	bx	;@0B0DA
 	pop	si	;@0B100
 	pop	bx	;@0B101
 	ret	;@0B102
-; BUILD_RESIDENT_NAMES: the NE resident-names table in the pool at 7DAh: the module name
-; (768Ch) first, then the exports that keep their names resident; CX = its size.
+; BUILD_RESIDENT_NAMES: the NE resident-names table in the pool at 7DAh: the module name (768Ch) with
+; ordinal 0 first, then each export that has RESIDENTNAME or no ordinal given (dropped exports, ordinal
+; FFFFh, are left out), then a 0 byte; CX = its size.
 BUILD_RESIDENT_NAMES:	push	es	;@0B103
 	push	si	;@0B104
 	push	di	;@0B105
@@ -18899,8 +19375,13 @@ BUILD_RESIDENT_NAMES:	push	es	;@0B103
 	pop	si	;@0B16F
 	pop	es	;@0B170
 	ret	;@0B171
-; BUILD_ENTRY_TABLE: the NE entry table in the pool at 7D2h: the exports by ordinal, in
-; bundles of entries of one segment ([bp+BET_BUNDLE_KIND] the current bundle's kind, [bp+BET_BUNDLE_HEAD] its head).
+; BUILD_ENTRY_TABLE: the NE entry table in the pool at 7D2h: the exports sorted by ordinal (ORDINAL_BELOW),
+; in bundles of entries of one segment ([bp+BET_BUNDLE_KIND] the current bundle's kind, [bp+BET_BUNDLE_HEAD]
+; its head), gaps skipped by SKIP_ORDINALS_BUNDLE, a repeated ordinal warned by DUPLICATE_ORDINAL. In real
+; mode (PROTMODE_FLAG not 1) it then adds a movable entry for each public of a linked module in a movable
+; segment (not absolute, imported or exported, SY_FLAGS & A2h), and one at offset 0 for each movable frame.
+; Ends with a 0 word; AX = ENTRY_TABLE_SIZE. Internal errors 5 (export not resolved) and 7 (symbol
+; without segment).
 BUILD_ENTRY_TABLE:	push	bp	;@0B172
 	mov	bp, sp	;@0B173
 	sub	sp, 14h	;@0B175
@@ -18968,7 +19449,7 @@ BUILD_ENTRY_TABLE:	push	bp	;@0B172
 	sub	cx, word ptr [bp+BET_NEXT_ORDINAL]	;@0B230
 	jb	@@8	;@0B233
 	je	@@12	;@0B235
-	call	FIRST_BUNDLE	;@0B237
+	call	SKIP_ORDINALS_BUNDLE	;@0B237
 @@12:	test	dl, 80h	;@0B23A
 	je	@@15	;@0B23D
 	cmp	bx, -1	;@0B23F
@@ -19212,8 +19693,10 @@ ADD_MOVABLE_ENTRY:	push	di	;@0B464
 	pop	di	;@0B498
 	ret	;@0B499
 @@1:	call	TABLE_OVERFLOW	;@0B49A
-; FIRST_BUNDLE: an empty bundle that skips unused ordinals.
-FIRST_BUNDLE:	push	di	;@0B49D
+; SKIP_ORDINALS_BUNDLE: a bundle that skips CX unused ordinals (count CL, segment byte 0), for a gap
+; in the export ordinals; BET_NEXT_ORDINAL moves past the gap and BET_BUNDLE_KIND becomes FFh so the
+; next entry starts a new bundle. A gap over 255 is not split (formerly FIRST_BUNDLE).
+SKIP_ORDINALS_BUNDLE:	push	di	;@0B49D
 	mov	byte ptr [bp+BET_BUNDLE_KIND], 0FFh	;@0B49E
 	mov	di, 2	;@0B4A2
 	push	di	;@0B4A5
@@ -19335,8 +19818,9 @@ ADD_NONRESIDENT_NAME:	push	si	;@0B563
 	pop	di	;@0B587
 	pop	si	;@0B588
 	ret	;@0B589
-; COPY_EXPORT_NAME: copy the counted name at SI to the buffer at 560h (upper case when DX is
-; not zero); CX = its length with the count byte.
+; COPY_EXPORT_NAME: copy the counted name SI to the buffer at 560h; SI is in the .DEF name pool, or is a
+; global name-entry handle when BL has 80h (a resolved export, EX_NAME_ENTRY). Upper case when DX is not
+; zero (every call of ADD_RESIDENT_NAME/ADD_NONRESIDENT_NAME passes 0). CX = its length with the count byte.
 COPY_EXPORT_NAME:	test	bl, 80h	;@0B58A
 	jne	@@5	;@0B58D
 	mov	es, word ptr ds:[DEF_NAME_POOL_SEG]	;@0B58F
@@ -19458,7 +19942,11 @@ SET_FLAG_IF:	test cx, ax	;@0B64F
 	jmp	short @@2	;@0B65B
 @@1:	or	bx, si	;@0B65D
 @@2:	ret	;@0B65F
-; ATTRIBUTES_TO_FLAGS: the segment attributes in AL as NE segment flags.
+; ATTRIBUTES_TO_FLAGS: apply the SEGMENTS attributes given in CX (groups, DSEG_ATTR_MASK) with values DX
+; (DSEG_ATTR_VALUE) to the NE flag byte AL, set or clear, and return it in AL: 80h MOVABLE/FIXED (1),
+; 2 SHARED/NONSHARED (2), 1 PRELOAD/LOADONCALL (4), 100h DISCARDABLE/NONDISCARDABLE (10h and 1, applied
+; last, so NONDISCARDABLE also clears movable). Groups 4 (EXECUTEONLY/EXECUTEREAD), 8 (IOPL) and 40h
+; (READONLY/READWRITE) are not applied.
 ATTRIBUTES_TO_FLAGS:	push	bx	;@0B660
 	push	si	;@0B661
 	xor	bx, bx	;@0B662
@@ -19482,8 +19970,10 @@ ATTRIBUTES_TO_FLAGS:	push	bx	;@0B660
 	pop	si	;@0B695
 	pop	bx	;@0B696
 	ret	;@0B697
-; APPLY_DEF_ATTRIBUTES: give every segment the default attributes of the .DEF file's CODE
-; (768Eh) or DATA (7692h) statement, as NE segment flags (the byte at +13h).
+; APPLY_DEF_ATTRIBUTES: OR into every frame's NE flags (GE_NE_FLAGS) the attributes of the .DEF file's
+; CODE (768Eh, code frames) or DATA (7692h, the others) statement; then, for each SEGMENTS entry, find
+; its segment by name and class (CODE when none, FIND_SEGMENT_BY_NAMES) and set or clear its frame's
+; flags through ATTRIBUTES_TO_FLAGS.
 APPLY_DEF_ATTRIBUTES:	push	di	;@0B698
 	push	si	;@0B699
 	push	bx	;@0B69A
@@ -19721,8 +20211,8 @@ ORDINAL_BELOW:	push	bx	;@0B8D9
 	pop	ax	;@0B8F3
 	pop	bx	;@0B8F4
 	ret	;@0B8F5
-; BIT_ADDRESS, SET_ORDINAL_BIT, TEST_ORDINAL_BIT, FIND_FREE_ORDINAL: the bitmap of used ordinals
-; (at ES:DI, a bit per ordinal AX).
+; BIT_ADDRESS, SET_ORDINAL_BIT, TEST_ORDINAL_BIT, FIND_FREE_ORDINAL: the bitmap of used ordinals at ES:DI,
+; bit AX (high bit first) for ordinal AX+1. BIT_ADDRESS: DI += AX/8, CX = AX mod 8 (AX changed).
 BIT_ADDRESS:	push	dx	;@0B8F6
 	mov	cx, ax	;@0B8F7
 	shr	ax, 1	;@0B8F9
@@ -19736,7 +20226,7 @@ BIT_ADDRESS:	push	dx	;@0B8F6
 	add	di, dx	;@0B909
 	pop	dx	;@0B90B
 	ret	;@0B90C
-; SET_ORDINAL_BIT: mark ordinal AX used.
+; SET_ORDINAL_BIT: set bit AX of the bitmap (ordinal AX+1 used).
 SET_ORDINAL_BIT:	push	ax	;@0B90D
 	push	cx	;@0B90E
 	push	di	;@0B90F
@@ -19748,7 +20238,7 @@ SET_ORDINAL_BIT:	push	ax	;@0B90D
 	pop	cx	;@0B91B
 	pop	ax	;@0B91C
 	ret	;@0B91D
-; TEST_ORDINAL_BIT: zero flag clear when ordinal AX is used.
+; TEST_ORDINAL_BIT: zero flag clear when bit AX (ordinal AX+1) is set.
 TEST_ORDINAL_BIT:	push	ax	;@0B91E
 	push	cx	;@0B91F
 	push	di	;@0B920
@@ -19760,7 +20250,8 @@ TEST_ORDINAL_BIT:	push	ax	;@0B91E
 	pop	cx	;@0B92C
 	pop	ax	;@0B92D
 	ret	;@0B92E
-; FIND_FREE_ORDINAL: the first unused ordinal in the bitmap at ES:DI (CX bytes), or FFFFh.
+; FIND_FREE_ORDINAL: AX = the first clear bit in the bitmap at ES:DI (CX bytes), that is the first unused
+; ordinal minus 1, or FFFFh when all are set.
 FIND_FREE_ORDINAL:	push	es	;@0B92F
 	push	di	;@0B930
 	push	bx	;@0B931
@@ -19961,8 +20452,9 @@ PROCESS_DEF_IMPORTS:	push	bp	;@0BA61
 	mov	sp, bp	;@0BAFA
 	pop	bp	;@0BAFC
 	ret	;@0BAFD
-; NEW_IMPORT: the 12-byte import record at 6DDh, added to the pool at 802h, and its symbol
-; marked as imported (20h).
+; NEW_IMPORT: add the 12-byte import record at 6DDh to the pool at 802h. The internal name IMPORT_SYMBOL
+; gets a new imported symbol (SYF_IMPORTED, SY_IMPORT = the record) when it has none; an undefined external
+; becomes imported (SYF_EXTERNAL cleared); a symbol already defined or imported is left as it is.
 NEW_IMPORT:	push	bx	;@0BAFE
 	mov	di, 0Ch	;@0BAFF
 	push	di	;@0BB02
@@ -20088,8 +20580,13 @@ FIND_DUPLICATE_IMPORT:	push	bx	;@0BBFA
 @@3:	pop	si	;@0BC1C
 	pop	bx	;@0BC1D
 	ret	;@0BC1E
-; DEF_DEFAULTS: a Windows link without a .DEF file uses the defaults (a warning).
-DEF_DEFAULTS:	push	ds	;@0BC1F
+; READ_DEF_OR_DEFAULTS: (start-up) the .DEF file step. Clear the .DEF state (768Ah, 21h bytes) and set
+; PROTMODE_FLAG. Windows output without a .DEF file takes defaults (CODE_ATTRIBUTES 181h; DATA_ATTRIBUTES
+; 81h and NE_PROGRAM_FLAGS 2, or for a DLL 3 and 8001h; heap 1000h, stack 1400h) with the warning
+; M_NO_DEF_FILE. DOS output returns at once without a .DEF file, and sets NE_PROGRAM_FLAGS 2 with one.
+; Then DEF_INIT, read the .DEF file named by DEF_FILE_LIST, if any, with READ_DEF_FILE (an error is
+; FATAL, with the file name and line), DEF_FILL_DEFAULTS, and fill the hash table at 347Ah with FFFFh (formerly DEF_DEFAULTS).
+READ_DEF_OR_DEFAULTS:	push	ds	;@0BC1F
 	pop	es	;@0BC20
 	mov	di, 768Ah	;@0BC21
 	mov	cx, 21h	;@0BC24
@@ -20163,8 +20660,13 @@ DEF_DEFAULTS:	push	ds	;@0BC1F
 	push	bx	;@0BCE5
 	push	ax	;@0BCE6
 	call FATAL	;@0BCE7
-; EXPORT_NON_PUBLIC: an export of a name that is not public.
-EXPORT_NON_PUBLIC:	mov	di, word ptr ds:[EXPORT_LIST]	;@0BCEA
+; RESOLVE_EXPORTS: (a phase of LINK, NE output) find each export's symbol: unless EX_FLAGS already
+; has 80h (EXPDEF), hash its entry name and look up its internal name (case per CASE_SENSITIVE_EXPORTS);
+; store EX_SYMBOL and EX_NAME_ENTRY, set EX_FLAGS 80h, mark the symbol exported and referenced (81h), and
+; make a not yet needed library module (MD_LINK_ORDER 1) linked (0). An internal name with no symbol
+; gets the warning M_EXPORT_NOT_PUBLIC; it, and a second export of one symbol, are dropped (EX_ORDINAL
+; FFFFh) (formerly EXPORT_NON_PUBLIC).
+RESOLVE_EXPORTS:	mov	di, word ptr ds:[EXPORT_LIST]	;@0BCEA
 	mov	es, word ptr ds:[DEF_RECORD_POOL_SEG]	;@0BCEE
 	jmp	@@6	;@0BCF2
 @@1:	mov	dl, byte ptr es:[di+EX_FLAGS]	;@0BCF5
@@ -20359,9 +20861,9 @@ MESSAGE_TEXT:	push	bp	;@0BE74
 	pop	es	;@0BE8C
 	pop	bp	;@0BE8D
 	ret	2	;@0BE8E
-; FATAL, ERROR, WARNING: report message number [sp+2] (with its arguments after it) as
-; "Fatal:", "Error:" or "Warning:"; an error sets the exit code to 1, and a fatal error
-; ends the link.
+; FATAL, ERROR, WARNING: report message number [sp+2] as "Fatal:", "Error:" or "Warning:", formatted with
+; the arguments after [sp+4] (their byte count), which the call removes; " in module ..." is added when
+; MESSAGE_IN_MODULE is 1. An error sets the exit code to 1, and a fatal error ends the link (FAIL_EXIT).
 FATAL:	mov	ax, 4	;@0BE91
 	jmp	short REPORT	;@0BE94
 ; ERROR: report the message as an error.
@@ -20433,7 +20935,7 @@ REPORT:	pop	dx	;@0BEA0
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 0FFFFh	;@0BF54
 	cmp	word ptr [bp+RPT_SEVERITY], 4	;@0BF5A
 	jne	@@5	;@0BF5E
-	call	FINISH	;@0BF60
+	call	FAIL_EXIT	;@0BF60
 @@5:	pop	di	;@0BF63
 	pop	si	;@0BF64
 	pop	bx	;@0BF65

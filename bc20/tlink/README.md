@@ -107,6 +107,33 @@ In the order they are linked, which is their order in the image:
   bytes), PUBLIC_SORT_KEYS, COMPARE_PUBLIC_ADDRESSES, COMPARE_PUBLIC_VALUES and BUILD_PUBLIC_LIST
   (they sort public symbols, not segments), NE_ADD_RELOCATION (it builds every NE relocation),
   FIND_SYMBOL_DEBUG_SCOPE and WRITE_SOURCE_ENTRY.
+- A third review checked every other routine. It renamed 44 whose names said something false
+  (each comment gives the old name as "formerly"). The biggest group is the layout and output
+  phases, which were named after one side step: CHECK_GROUPS is ASSIGN_FRAMES, CHECK_STACK is
+  LAYOUT_FRAMES, SEGMENT_IN_TWO_GROUPS is LINK_COMBINED_SEGMENTS, ENTRY_POINT_ADDRESS is
+  WRITE_DEBUG_HEADER, MAP_ENTRY_POINT is WRITE_EXE_HEADER, CHECK_COMMON_SIZES and COMMON_TOO_BIG
+  are ALLOCATE_COMMUNALS and ALLOCATE_COMMUNAL, RESET_SEGMENT_MARKS is BUILD_DEBUG_SEGMENTS,
+  NUMBER_DEBUG_SYMBOLS is WALK_DEBUG_SYMBOLS, WRITE_DEBUG_SEGMENTS is WRITE_DEBUG_TABLES,
+  FIND_SEGTABLE_NAMES is DEFINE_EXEINFO_SYMBOLS, DEF_DEFAULTS is READ_DEF_OR_DEFAULTS and
+  EXPORT_NON_PUBLIC is RESOLVE_EXPORTS. The NE output routines are now BUILD_NE_HEADER (was
+  NE_CHECK_DATA), WRITE_NE_HEADER (WARN_NO_START), WRITE_NE_STUB (STUB_HEADER_ROOM),
+  BUILD_NE_SEGMENT_ENTRY (NE_ALIGNMENT), WRITE_NE_RELOC_COUNTS (WRITE_NE_SEGMENT_DATA),
+  NE_COUNT_IMPORT_RELOCS (NE_VIRDEF_IMPORT) and SKIP_ORDINALS_BUNDLE (FIRST_BUNDLE). The output
+  image is kept in pages for every output kind, not only COM files, and there is no swap file:
+  COM_OFFSET, COM_OFFSET_KEEP and ADDRESS_TO_COM_OFFSET are LOCATE_IMAGE_BYTE, LOCATE_IMAGE_BYTE_KEEP
+  and ADDRESS_TO_IMAGE_BYTE, and OPEN_IMAGE_PAGES is FLUSH_IMAGE_PAGES. The routines named for
+  overlays that handle the floating-point fixup names FIARQQ..FJCRQQ are FIND_FP_FIXUP_NAME (was
+  FIND_LOCATION_KIND) and NE_FLOAT_OSFIXUP (OVERLAY_MANAGER_FIXUP). The command line is read by
+  NEXT_CMDLINE_CHAR (a lexer, was PARSE_OPTION) and READ_FIELD (one field, was READ_CONFIG);
+  FILE_LIST_OPTION (NE_IGNORE_OVERLAYS) and OVERLAY_OPTION_OFF (RESET_PASS) act on the /o and /v
+  markers in the file lists. The others: FINISH is FAIL_EXIT (the error exit), MODEND_START is
+  MODEND_NEXT_MODULE, APPLY_FIXUPS is LIDATA_RELOCATIONS, P1_SCAN_FIXUPS is LIDATA_REPEAT_COUNT,
+  COUNT_RELOCATION is RELOC_TABLE_OVERFLOW, FIXUPP_THREADS is P1_FIXUPP_NE, DATA_SCOPE_SEGMENT is
+  DATA_VIRDEF_SEGMENT, DECODE_SELF_RELATIVE is DECODE_IN_FRAME, COMPARE_BY_FRAME is
+  COMPARE_SEGMENT_ORDER, FIND_ENTRY_7EE is FITS_PACKED_FRAME, FIND_NAME_ENTRY is DEBUG_NAME_NUMBER,
+  IGNORE_RECORD is STOP_RECORDS (record F1h ends the reading of a file), DEF_NAME_HASH is
+  DEF_FIND_OR_ADD_NAME and UNUSED_PUT_NAME is UNUSED_PUT_MODULE_NAME. Many other comments were
+  corrected, and the bugs this review found are in [../FINDINGS.md](../FINDINGS.md).
 - TLINK.EXE keeps no symbols. Names come from bcc20 and bc20/cpp where the code is shared, and
   are descriptive elsewhere.
 

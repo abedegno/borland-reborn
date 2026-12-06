@@ -122,7 +122,12 @@ The sources are a first draft, thinner than the loaders':
   TLINK.EXE's names: UNMANGLE, POOL_INIT, DOS_ALLOC_FAR, ...), OVRGROUP_DATA, the selector table,
   BUILTIN_NAME_TEXT and _TABLE, TLINK's tables (TABLES_IMAGE) and FBOV_HEADER.
   In this core INIT_MEMORY takes its memory from the extender (DOS_ALLOC_FAR) and jumps to
-  UNUSED_FATAL_19, which nothing calls in TLINK.EXE, when there is none. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
+  UNUSED_FATAL_19, which nothing calls in TLINK.EXE, when there is none. The output image is
+  kept in 32 KB pages (8000h bytes) where TLINK.EXE uses 8 KB, so the page routines
+  (SWAP_IMAGE_PAGE, LOCATE_IMAGE_BYTE, IMAGE_WRITE) and the input buffer (4000h bytes from 1250h)
+  differ in their constants. The routine names and comments follow ../tlink's TLINK.ASM after its
+  reviews, renames included; numbers in the routine comments changed by the last review are this
+  core's own (its buffers and pool records), and older comments may still give TLINK.EXE's. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
   --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
