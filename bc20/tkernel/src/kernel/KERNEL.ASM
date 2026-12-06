@@ -107,7 +107,7 @@ FR_DS	equ	-2
 
 ; TASK_FRAME: the frame CALL_TASK_HANDLER builds on the target task's outer stack (below the SP of
 ; its ring 0 frame, TASK_OUTER_STACK) for a call of state 24h: the registers of the task's current
-; service call (its REG_FRAME at TASK_CALL_FRAME), with the IRET frame to A3h:831Bh below it;
+; service call (its REG_FRAME at TASK_CALL_FRAME), with the IRET frame to A3h:TASK_HANDLER_RETURN below it;
 ; copied back into that REG_FRAME at its @@14 when the call returns.
 TASK_FRAME	struc
 TF_AX	dw	?
@@ -339,19 +339,11 @@ KBSS	segment para public 'BSS'
 KBSS	ends
 
 ; CALLBACK_GATE_SEG: selector 0ABh, GDT entry A8h at RPL 3, which start makes a call gate to
-; KCODE:8326h (the code after the INT 21h at 0AB64) with one word parameter.
+; KCODE:CALLBACK_RETURN (the code after the INT 21h at 0AB64) with one word parameter.
 CALLBACK_GATE_SEG	segment at 0ABh
 	org	0
 CALLBACK_GATE	label	far
 CALLBACK_GATE_SEG	ends
-; STUB_CODE_SEG: selector 100h, KSTUBS (INT_STUBS and the name table service) as code, as the
-; IDT gates to INT_STUBS use it; 420h in it is NAME_TABLE_REQUEST, 49Ah NAME_TABLE_PACKET_SERVICE.
-STUB_CODE_SEG	segment at 100h
-	org	420h
-NAME_TABLE_REQUEST_FAR	label	far
-	org	49Ah
-GATE_100_ENTRY	label	far
-STUB_CODE_SEG	ends
 ; DRIVER_CODE_SEL_SEG: selector 118h, a code descriptor the driver bases on its own code (the
 ; segment of SHL_32_C and MACHINE_INIT, COMM_DRIVER_CODE_SEG). SWITCH_TO_DRIVER jumps to it at
 ; DRIVER_SWITCH_JUMP with the offset from COMM_DRIVER_PM_ENTRY (47Dh: the driver's way back to
@@ -409,7 +401,7 @@ IDT	label	word
 	GATE	<offset INT_STUBS+74h>, 100h	; 1Dh
 	GATE	<offset INT_STUBS+78h>, 100h	; 1Eh
 	GATE	<offset INT_STUBS+7Ch>, 100h	; 1Fh
-	GATE	3C60h, 0A0h	; 20h
+	GATE	<offset INT23_CTRL_BREAK_EXIT>, 0A0h	; 20h (A0h: a code selector the driver bases on KCODE)
 	GATE	<offset INT21_PM_HANDLER>, 20h	; 21h
 	GATE	<offset INT_STUBS+88h>, 100h	; 22h
 	GATE	<offset INT23_CTRL_BREAK_EXIT>, 20h	; 23h
@@ -696,7 +688,9 @@ BIOS_INT_GATES	label	byte	; DFh: seven interrupt gates for vectors 11h to 17h, c
 INT42_GATE	label	byte	; 117h: interrupt gate for vector 42h, copied into the IDT when flag bits 60h are set
 	GATE	<offset INT_STUBS+108h>, 100h
 	db	0
-PSP_TEMPLATE	db	0CDh, 20h, 0, 0, 0, 9Ah, '(" ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 120h: the PSP BUILD_TASK_PSP copies into a new program's PSP: INT 20h, a far call to 20h:2228h at 5, and at 26h and 3Fh to 53h short stubs calling INT 21h functions F1h, F2h and CCh
+PSP_TEMPLATE	db	0CDh, 20h, 0, 0, 0, 9Ah	; 120h: the PSP BUILD_TASK_PSP copies into a new program's PSP: INT 20h, a far call to 20h:PSP_CALL5_ENTRY at 5, and at 26h and 3Fh to 53h short stubs calling INT 21h functions F1h, F2h and CCh
+	dw	offset PSP_CALL5_ENTRY, 20h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8Bh, 0E8h, 0B4h, 0F1h
 	db	0CDh, 21h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0CFh, 53h, 8Ah, 0FCh, 0B4h, 0F2h, 0CDh, 21h, 8Ah, 0E7h, 5Bh, 0CBh, 6
@@ -1248,7 +1242,7 @@ SEL_KERNEL_STACK	dw	90h	; +31: the start-up stack
 	call	COMM_AREA_INIT	;@028A9
 	mov	word ptr es:[COMM_GDT_ALIAS_SEL], 8	;@028AC
 	mov	word ptr es:[COMM_AREA_SEL], 28h	;@028B3
-	mov	ax, 8326h	;@028BA
+	mov	ax, offset CALLBACK_RETURN	;@028BA
 	mov	ds, word ptr cs:SEL_GDT_ALIAS	;@028BD
 	mov	si, 0A8h	;@028C2
 	mov	word ptr [si+G_OFFSET], ax	;@028C5
@@ -4901,8 +4895,9 @@ IDENTIFY_PROGRAM:	push	bx	;@0481E
 	push	cs	;@04831
 	pop	es	;@04832
 	jmp	@@1	;@04833
+EXT_YO	equ	$
 	db	'.YO'	;@04836
-@@1:	mov	di, 1FF6h	;@04839
+@@1:	mov	di, offset EXT_YO	;@04839
 	mov	cx, 3	;@0483C
 	cld	;@0483F
 	repe cmpsb	;@04840
@@ -4920,8 +4915,9 @@ IDENTIFY_PROGRAM:	push	bx	;@0481E
 	push	cs	;@04856
 	pop	es	;@04857
 	jmp	@@3	;@04858
+EXT_EXE	equ	$
 	db	'.EXE'	;@0485B
-@@3:	mov	di, 201Bh	;@0485F
+@@3:	mov	di, offset EXT_EXE	;@0485F
 	mov	cx, 4	;@04862
 	cld	;@04865
 	repe cmpsb	;@04866
@@ -4943,8 +4939,9 @@ IDENTIFY_PROGRAM:	push	bx	;@0481E
 	push	cs	;@0488A
 	pop	es	;@0488B
 	jmp	@@5	;@0488C
+EXT_EXX	equ	$
 	db	'.EXX'	;@0488F
-@@5:	mov	di, 204Fh	;@04893
+@@5:	mov	di, offset EXT_EXX	;@04893
 	mov	cx, 4	;@04896
 	cld	;@04899
 	repe cmpsb	;@0489A
@@ -5130,6 +5127,7 @@ SET_TASK_REAL_PSP:	push	ax	;@04A3C
 	pop	bx	;@04A65
 	pop	ax	;@04A66
 	ret	;@04A67
+PSP_CALL5_ENTRY	equ	$	; a task's CALL 5 (PSP_TEMPLATE's far call at PSP:5) comes here through 20h
 	int	21h	;@04A68
 	retf	;@04A6A
 ; BUILD_TASK_PSP: no screen: the task's PSP built: PSP_TEMPLATE copied, the memory top
@@ -8366,7 +8364,8 @@ INT21_PM_HANDLER:	push	ax	;@06511
 	jne	@@2	;@06536
 	pop	ds	;@06538
 	mov	ax, 4C00h	;@06539
-	db	0EAh, 0D1h, 3Ch, 88h, 0	; jmp far 88h:3CD1h (the driver code selector; the kernel has no label there)	;@0653C
+	db	0EAh	; jmp far 88h:INT21_PM_HANDLER (88h: a code selector the driver bases on KCODE)	;@0653C
+	dw	offset INT21_PM_HANDLER, 88h
 @@2:	pop	ds	;@06541
 	pushf	;@06542
 	push	es	;@06543
@@ -10293,8 +10292,10 @@ SET_MSW_FPU_BITS:	smsw	ax	;@0760F
 	and	word ptr [bp+FR_FLAGS], -2	;@07620
 	ret	;@07624
 ; INT21_F6: INT 21h function F6h (from INT21_EXT_TABLE): the name table service
-; (NAME_TABLE_REQUEST), called far through selector 100h as the INT 21h frame stands.
-INT21_F6:	call	far ptr NAME_TABLE_REQUEST_FAR	;@07625
+; (NAME_TABLE_REQUEST), called far through selector 100h (KSTUBS as code, as the IDT gates to
+; INT_STUBS use it) as the INT 21h frame stands.
+INT21_F6:	db	9Ah	; call far 100h:NAME_TABLE_REQUEST	;@07625
+	dw	offset NAME_TABLE_REQUEST, 100h
 	ret	;@0762A
 	db	0, 0, 0, 0, 0	;@0762B
 JTT_TARGET	equ	-4	; JUMP_TO_TASK: the far pointer jumped or called through: offset 0, then the TSS selector
@@ -11687,7 +11688,7 @@ RETURN_TO_DISPATCH:	mov	ax, word ptr es:[COMM_KERNEL_TSS]	;@081C9
 ; PROGRAM_ENDED: a program has ended (exit reason 1Eh): the running count lowered, the client TSS
 ; made the kernel's, DOS's current PSP set back to the current (kernel) task's TASK_REAL_PSP (the
 ; PSP the driver gave with request 1Ah function 3; SET_DOS_PSP), INT 23h's gate set back to
-; 88h:3C60h; then RETURN_TO_DISPATCH.
+; 88h:INT23_CTRL_BREAK_EXIT; then RETURN_TO_DISPATCH.
 PROGRAM_ENDED:	mov	es, word ptr cs:SEL_COMM_AREA	;@081EB
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@081F0
 	dec	word ptr ds:[RUNNING_PROGRAM_COUNT]	;@081F5
@@ -11702,7 +11703,7 @@ PROGRAM_ENDED:	mov	es, word ptr cs:SEL_COMM_AREA	;@081EB
 	push	ds	;@08214
 	mov	ax, 60h	;@08215
 	mov	ds, ax	;@08218
-	mov	word ptr ds:[IDT_INT23_OFFSET], 3C60h	;@0821A
+	mov	word ptr ds:[IDT_INT23_OFFSET], offset INT23_CTRL_BREAK_EXIT	;@0821A
 	mov	word ptr ds:[IDT_INT23_SELECTOR], 88h	;@08220
 	mov	word ptr ds:[IDT_INT23_ACCESS], 8600h	;@08226
 	mov	word ptr ds:[IDT_INT23_RESERVED], 0	;@0822C
@@ -15702,7 +15703,7 @@ INT21_4B_RUN_CHILD:	mov	bx, word ptr es:[COMM_PROGRAM_HANDLE]	;@0A5C0
 	db	7 dup (0)	;@0A839
 
 ; EXCEPTION_TABLE_INIT: the handler table EXCEPTION_HANDLERS (1950h, 16 entries) cleared, and entry
-; 0 set to A3h:802Dh (the iret at 0A86D: A3h addresses KCODE, at image 2840h) owned by the current
+; 0 set to A3h:EXCEPTION_DEFAULT_IRET (the iret at 0A86D: A3h addresses KCODE, at image 2840h) owned by the current
 ; (kernel) task. Called once, by KERNEL_MAIN_LOOP.
 EXCEPTION_TABLE_INIT:	push	es	;@0A840
 	push	di	;@0A841
@@ -15715,13 +15716,14 @@ EXCEPTION_TABLE_INIT:	push	es	;@0A840
 	cld	;@0A851
 	rep stosb	;@0A852
 	mov	word ptr es:[EXCEPTION_HANDLERS+4], 0A3h	;@0A854
-	mov	word ptr es:[EXCEPTION_HANDLERS], 802Dh	;@0A85B
+	mov	word ptr es:[EXCEPTION_HANDLERS], offset EXCEPTION_DEFAULT_IRET	;@0A85B
 	str	word ptr es:[EXCEPTION_HANDLERS+6]	;@0A862
 	pop	ax	;@0A868
 	pop	cx	;@0A869
 	pop	di	;@0A86A
 	pop	es	;@0A86B
 	ret	;@0A86C
+EXCEPTION_DEFAULT_IRET	equ	$
 	iret	;@0A86D
 ; INT21_E2: INT 21h function E2h (from INT21_EXT_TABLE).
 INT21_E2	equ	$
@@ -15876,16 +15878,16 @@ SWITCH_HANDLER_OFS	dw	0	; +0Ah: DX, its offset
 SWITCH_SAVED_DI	dw	0	; +16h: DI
 
 STT_STATE	equ	2	; CALL_TASK_HANDLER's return path (BP = SP at 0ABA0): SWITCH_STATE as pushed at 0AAE5, above SWITCH_SAVED_DI
-STT_RETURN_OFS	equ	14h	; at 0AC7C, below the pusha frame, ES and DS: the routine's near return address, replaced by 8321h
-STT_RETURN_SEG	equ	16h	; the word above it, replaced by A3h (inferred: so that a far return goes to A3h:8321h; the routine itself returns near)
+STT_RETURN_OFS	equ	14h	; at 0AC7C, below the pusha frame, ES and DS: the routine's near return address, replaced by CALLBACK_EXIT (8321h)
+STT_RETURN_SEG	equ	16h	; the word above it, replaced by A3h (inferred: so that a far return goes to A3h:CALLBACK_EXIT; the routine itself returns near)
 
 ; CALL_TASK_HANDLER: the handler BX:DX called in the task AX (switched to through TASK_ENTRY_SAVE
 ; and back, if it is not the current task), CX the interrupt number or kind: 23h (INT 23h:
 ; registers from and back to the task's REG_FRAME; a handler returning far with carry set ends the
-; task through A3h:8321h, the mov ax,4C00h/int 21h at 0AB61), 24h (the REG_FRAME also given as a
+; task through A3h:CALLBACK_EXIT, the mov ax,4C00h/int 21h at 0AB61), 24h (the REG_FRAME also given as a
 ; TASK_FRAME), FFh or another number (registers from and back to the packet DI, PK_FUNCTION then 0;
 ; DELIVER_INT_TO_TASK passes the interrupt number). The handler is entered by an iret with an IRET
-; frame to A3h:831Bh (0AB5B: A3h addresses KCODE, at image 2840h) below it. (It was named
+; frame to A3h:TASK_HANDLER_RETURN (0AB5B: A3h addresses KCODE, at image 2840h) below it. (It was named
 ; SWITCH_TO_TASK.)
 CALL_TASK_HANDLER:	str	si	;@0A9F3
 	cmp	si, ax	;@0A9F6
@@ -15958,9 +15960,9 @@ CALL_TASK_HANDLER:	str	si	;@0A9F3
 	push	si	;@0AAD0
 	push	bx	;@0AAD1
 	push	ds	;@0AAD2
-@@5:	mov	word ptr [bx-2], dx	; an IRET frame below the TASK_FRAME (or at the outer SP): the flags, CS A3h, IP 831Bh	;@0AAD3
+@@5:	mov	word ptr [bx-2], dx	; an IRET frame below the TASK_FRAME (or at the outer SP): the flags, CS A3h, IP TASK_HANDLER_RETURN	;@0AAD3
 	mov	word ptr [bx-4], 0A3h	;@0AAD6
-	mov	word ptr [bx-6], 831Bh	;@0AADB
+	mov	word ptr [bx-6], offset TASK_HANDLER_RETURN	;@0AADB
 	sub	bx, 6	;@0AAE0
 	mov	ax, ds	;@0AAE3
 	push	word ptr cs:SWITCH_STATE	;@0AAE5
@@ -16000,10 +16002,13 @@ CALL_TASK_HANDLER:	str	si	;@0A9F3
 	mov	es, word ptr [bp+FR_ES]	;@0AB53
 	mov	ds, word ptr [bp+FR_DS]	;@0AB56
 	jmp	@@8	;@0AB59
+TASK_HANDLER_RETURN	equ	$	; a handler called by CALL_TASK_HANDLER returns here (its IRET frame)
 	pushf	;@0AB5B
 	call	far ptr CALLBACK_GATE	;@0AB5C
+CALLBACK_EXIT	equ	$	; ends the task (the far return frame STT_RETURN_SEG:STT_RETURN_OFS)
 	mov	ax, 4C00h	;@0AB61
 	int	21h	;@0AB64
+CALLBACK_RETURN	equ	$	; the call gate CALLBACK_GATE's target
 	push	ds	;@0AB66
 	push	ax	;@0AB67
 	push	bx	;@0AB68
@@ -16098,7 +16103,7 @@ CALL_TASK_HANDLER:	str	si	;@0A9F3
 	je	@@18	;@0AC72
 	mov	ax, 0A3h	;@0AC74
 	xor	bx, bx	;@0AC77
-	mov	bx, 8321h	;@0AC79
+	mov	bx, offset CALLBACK_EXIT	;@0AC79
 	mov	bp, sp	;@0AC7C
 	mov	word ptr [bp+STT_RETURN_OFS], bx	;@0AC7E
 	mov	word ptr [bp+STT_RETURN_SEG], ax	;@0AC81
@@ -17300,7 +17305,8 @@ BASE_REQ_1D_PROGRAM_COUNT	equ	$	; (an equate: a label would end the routine's @@
 BASE_REQ_08_NAME_TABLE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@0B582
 	call	PACKET_DATA_AREA	;@0B586
-	call	far ptr GATE_100_ENTRY	;@0B589
+	db	9Ah	; call far 100h:NAME_TABLE_PACKET_SERVICE (KSTUBS)	;@0B589
+	dw	offset NAME_TABLE_PACKET_SERVICE, 100h
 	ret	;@0B58E
 	db	0	;@0B58F
 BUFFER_ADDRESSES	dw	2 dup (0)	; 8D50h: the shared buffers' offsets in the communication area (COMM_AREA_INIT; PACKET_DATA_AREA)

@@ -72,72 +72,52 @@ BIOS_ROM_HP_ID	equ	0F8h	; BIOS_ROM: F000:F8h: 'HP' (5048h) in a Hewlett-Packard 
 CACHE_FLUSH_READ_1	equ	8000h	; BIOS_ROM: An address only read, twice with CACHE_FLUSH_READ_2 (inferred: to flush a cache).
 CACHE_FLUSH_READ_2	equ	0E000h	; BIOS_ROM: The other such address.
 BIOS_ROM_TAIL	equ	0FFF4h	; BIOS_ROM: F000:FFF4h: a word of the BIOS date, read before and after the flush reads to see whether it changes (inferred: a shadow RAM test).
-MOVE_SRC_BASE	equ	12h	; DRIVER_DATA: Base of the source descriptor (10h) of the INT 15h block move GDT at the start of DRIVER_DATA.
-MOVE_DST_BASE	equ	1Ah	; DRIVER_DATA: Base of the destination descriptor (18h); its third byte is at +2.
-VDISK_TOP	equ	40h	; DRIVER_DATA: Highest extended memory address claimed by a VDISK, low word.
-EXT_MEM_BASE	equ	44h	; DRIVER_DATA: Linear start of usable extended memory, low word.
-EXT_MEM_SIZE	equ	48h	; DRIVER_DATA: Bytes of usable extended memory, low word.
-CLIENT_CALLBACK	equ	80h	; DRIVER_DATA: Far pointer to the client callback called for each packet.
-CLIENT_CALLBACK_ON	equ	84h	; DRIVER_DATA: Byte set when a client callback is installed.
-COMM_AREA_SEG	equ	90h	; DRIVER_DATA: Segment of the communication area shared with the base.
-INFO_BLOCK_SEG	equ	90h	; DRIVER_DATA: Segment of the COMM_SEG information block handed to the kernel.
-PM_DATA_SEGMENT	equ	90h	; DRIVER_DATA: Real mode segment of the protected mode data area COMM_SEG, stored by DRIVER_INIT.
-EXT_MEMORY_METHOD	equ	0A8h	; DRIVER_DATA: Bits choosing how extended memory is found, 10h meaning XMS.
-PARAM_SYSTEM_FLAGS	equ	0A8h	; DRIVER_DATA: Parameter block flags for the memory method: 10h XMS, 4 FMR, 60h no extended memory.
-PARAM_KERNEL_IP	equ	0B4h	; DRIVER_DATA: Parameter block entry offset of the loaded kernel.
-PARAM_KERNEL_CS	equ	0B6h	; DRIVER_DATA: Parameter block entry segment of the loaded kernel.
-PARAM_KERNEL_SEG	equ	0B8h	; DRIVER_DATA: Parameter block segment of the DOS block holding the kernel image.
-PARAM_KERNEL_PARAS	equ	0BAh	; DRIVER_DATA: Parameter block size of the kernel image in paragraphs.
-PARAM_TSS386_1	equ	0C2h	; DRIVER_DATA: The parameter block's byte at KD 21h, set to COMM_TSS386 by SVC_INIT.
-PARAM_TSS386_2	equ	0C6h	; DRIVER_DATA: The parameter block's byte at KD 25h, set to COMM_TSS386 by SVC_INIT.
-PARAM_LOAD_HIGH	equ	0D4h	; DRIVER_DATA: Parameter block flag asking for the kernel image to be moved into extended memory.
-LOW_MEMORY_FALLBACK	equ	0D5h	; DRIVER_DATA: Set when the kernel pool must come from conventional memory.
-PARAM_CONV_POOL	equ	0D5h	; DRIVER_DATA: Set when no extended memory was found and the pool was taken from conventional memory.
-PARAM_POOL_NEXT	equ	0E7h	; DRIVER_DATA: Linear address of the first free byte of the memory pool.
-POOL_NEXT	equ	0E7h	; DRIVER_DATA: Next free linear address in the kernel memory pool, low word.
-PARAM_POOL_BASE	equ	0F8h	; DRIVER_DATA: Linear base address of the memory pool given to the kernel.
-POOL_BASE	equ	0F8h	; DRIVER_DATA: Linear base of the kernel memory pool, low word.
-PARAM_POOL_SIZE	equ	0FCh	; DRIVER_DATA: 
-POOL_SIZE	equ	0FCh	; DRIVER_DATA: Size in bytes of the kernel memory pool, low word.
-PARAM_LOW_MEM_KB	equ	103h	; DRIVER_DATA: The parameter block's conventional memory wanted, in kilobytes (KD 62h; inferred).
-PARAM_LOW_MEM_LEAVE	equ	105h	; DRIVER_DATA: The parameter block's kilobytes of conventional memory left to DOS (KD 64h; inferred).
-LOW_MEM_BLOCK_SEG	equ	107h	; DRIVER_DATA: Segment of the conventional memory block taken.
-LOW_MEM_BLOCK_KB	equ	109h	; DRIVER_DATA: Kilobytes of conventional memory actually taken.
-PARAM_TRACE_SCREEN_SEG	equ	12Ch	; DRIVER_DATA: The parameter block's real mode segment of the trace screen (KD 8Bh).
-PARAM_TRACE_SCREEN_END	equ	130h	; DRIVER_DATA: The parameter block's last offset for trace characters (KD_TRACE_SCREEN_END).
-EXT_FREE_BASE	equ	44h	; DRIVER_VARS: Low word of the linear address where free extended memory starts (after VDISK, XMS block or VCPI pages).
-EXT_FREE_SIZE	equ	48h	; DRIVER_VARS: Low word of the size in bytes of free extended memory.
-EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
-INT15_HOOKED	equ	4Dh	; DRIVER_VARS: Set to 1 once INT 15h is hooked to hide the kernel's extended memory.
-ACTIVE_PSP	equ	50h	; DRIVER_VARS: PSP to make current again before waiting on the base, or 0 for none.
-RETRY_COUNTER	equ	52h	; DRIVER_VARS: Loaded from RETRY_COUNT by SVC_RUN_TASK modes 1 and 5; nothing reads it.
-TARGET_SET	equ	55h	; DRIVER_VARS: Set when SVC_SET_INT16_HOOK gave a far routine that REQUEST_12 calls instead of INT 16h.
-TRANSFER_TARGET	equ	5Ch	; DRIVER_VARS: That far routine (offset, segment), called with the packet's AX pushed, which returns AX.
-BASE_LINK_STATE	equ	60h	; DRIVER_VARS: 0 while a run request is outstanding (RESUME_TASK only waits again); 2 after the kernel answered (PSP_SYNC): RESUME_TASK sends request 1Ah function 4 first, END_TASK function 9; 4 after END_TASK or a failed SVC_EXEC: END_TASK does nothing.
-SVC_RESULT	equ	62h	; DRIVER_VARS: Result code of the last driver service call, returned in AX.
-BASE_REQUEST_CODE	equ	64h	; DRIVER_VARS: Written only by the unreached code at 018F0 (BX halved after a video mode set); nothing reads it.
-WAIT_MODE	equ	66h	; DRIVER_VARS: Kind of wait passed to WAIT_FOR_KERNEL for the current request (0, 1 or 2).
-DESQVIEW_PRESENT	equ	70h	; DRIVER_VARS: Set to 1 when DESQview was found while starting a program.
-RETRY_COUNT	equ	71h	; DRIVER_VARS: Retry count set by SVC_SET_RETRIES, at least 1.
-PACKET_CALLBACK	equ	80h	; DRIVER_VARS: 
-PACKET_CALLBACK_ON	equ	84h	; DRIVER_VARS: Set when a packet callback is installed.
-MACHINE_FLAGS	equ	0A8h	; DRIVER_VARS: Machine flags from the parameter block: 10h XMS, 4 PC-98 memory size, 60h FMR without extended memory.
-EXT_KERNEL_TOP	equ	0E7h	; DRIVER_VARS: Low word of the linear end of the kernel image in extended memory.
-EXT_KERNEL_BASE	equ	0F8h	; DRIVER_VARS: Low word of the linear address of the kernel's extended memory area.
-EXT_KERNEL_SIZE	equ	0FCh	; DRIVER_VARS: Size in bytes of the kernel's extended memory area, low word or whole dword.
-CONV_POOL_SEG	equ	107h	; DRIVER_VARS: Segment of the conventional memory block reserved for the kernel.
-CONV_POOL_KB	equ	109h	; DRIVER_VARS: Size in kilobytes of the reserved conventional block, 0 when none.
-SLOT_EXE_SIGNATURE	equ	1C40h	; DRIVER_HEADER: MZ signature of the 20h byte EXE header read for a module slot.
-SLOT_EXE_LAST_PAGE	equ	1C42h	; DRIVER_HEADER: Bytes in the last page field of the module's EXE header.
-SLOT_EXE_PAGES	equ	1C44h	; DRIVER_HEADER: Page count field of the module's EXE header.
-SLOT_EXE_HDR_PARAS	equ	1C48h	; DRIVER_HEADER: Header size in paragraphs field of the module's EXE header.
-SLOT_EXE_IP	equ	1C54h	; DRIVER_HEADER: Initial IP field of the module's EXE header, kept as the slot handler offset.
-SLOT_EXE_CS	equ	1C56h	; DRIVER_HEADER: Initial CS field of the module's EXE header, relocated to the slot handler segment.
-SLOT_OVL_LOAD_SEG	equ	1C60h	; DRIVER_HEADER: Load segment word of the DOS overlay parameter block used to load a module.
-SLOT_OVL_RELOC_SEG	equ	1C62h	; DRIVER_HEADER: Relocation factor word of the DOS overlay parameter block used to load a module.
-PM_POOL_BASE	equ	26h	; DRIVER_PM_CODE: In the segment of SHL_32_C: the linear base of the memory pool, a dword (inferred from the copy of PARAM_POOL_BASE).
-TRACE_CHAR_BUFFER	equ	30h	; DRIVER_STRINGS: the byte TRACE_FILE_CHAR writes from.
-TRACE_FILE_HANDLE	equ	31h	; DRIVER_STRINGS: DOS handle of the trace file, FFFFh while not open.
+MOVE_SRC_BASE	equ	MOVE_SRC_DESC+2	; DRIVER_DATA: Base of the source descriptor (10h) of the INT 15h block move GDT at the start of DRIVER_DATA.
+MOVE_DST_BASE	equ	MOVE_DST_DESC+2	; DRIVER_DATA: Base of the destination descriptor (18h); its third byte is at +2.
+INFO_BLOCK_SEG	equ	COMM_AREA_SEG	; DRIVER_DATA: Segment of the COMM_SEG information block handed to the kernel.
+PM_DATA_SEGMENT	equ	COMM_AREA_SEG	; DRIVER_DATA: Real mode segment of the protected mode data area COMM_SEG, stored by DRIVER_INIT.
+EXT_MEMORY_METHOD	equ	PARAM_BLOCK+7	; DRIVER_DATA: Bits choosing how extended memory is found, 10h meaning XMS. (DRV_DATA:A8h)
+PARAM_SYSTEM_FLAGS	equ	PARAM_BLOCK+7	; DRIVER_DATA: Parameter block flags for the memory method: 10h XMS, 4 FMR, 60h no extended memory. (DRV_DATA:A8h)
+PARAM_KERNEL_IP	equ	PARAM_BLOCK+13h	; DRIVER_DATA: Parameter block entry offset of the loaded kernel. (DRV_DATA:B4h)
+PARAM_KERNEL_CS	equ	PARAM_BLOCK+15h	; DRIVER_DATA: Parameter block entry segment of the loaded kernel. (DRV_DATA:B6h)
+PARAM_KERNEL_SEG	equ	PARAM_BLOCK+17h	; DRIVER_DATA: Parameter block segment of the DOS block holding the kernel image. (DRV_DATA:B8h)
+PARAM_KERNEL_PARAS	equ	PARAM_BLOCK+19h	; DRIVER_DATA: Parameter block size of the kernel image in paragraphs. (DRV_DATA:BAh)
+PARAM_TSS386_1	equ	PARAM_BLOCK+21h	; DRIVER_DATA: The parameter block's byte at KD 21h, set to COMM_TSS386 by SVC_INIT. (DRV_DATA:C2h)
+PARAM_TSS386_2	equ	PARAM_BLOCK+25h	; DRIVER_DATA: The parameter block's byte at KD 25h, set to COMM_TSS386 by SVC_INIT. (DRV_DATA:C6h)
+PARAM_LOAD_HIGH	equ	PARAM_BLOCK+33h	; DRIVER_DATA: Parameter block flag asking for the kernel image to be moved into extended memory. (DRV_DATA:D4h)
+LOW_MEMORY_FALLBACK	equ	PARAM_BLOCK+34h	; DRIVER_DATA: Set when the kernel pool must come from conventional memory. (DRV_DATA:D5h)
+PARAM_CONV_POOL	equ	PARAM_BLOCK+34h	; DRIVER_DATA: Set when no extended memory was found and the pool was taken from conventional memory. (DRV_DATA:D5h)
+PARAM_POOL_NEXT	equ	PARAM_BLOCK+46h	; DRIVER_DATA: Linear address of the first free byte of the memory pool. (DRV_DATA:E7h)
+POOL_NEXT	equ	PARAM_BLOCK+46h	; DRIVER_DATA: Next free linear address in the kernel memory pool, low word. (DRV_DATA:E7h)
+PARAM_POOL_BASE	equ	PARAM_BLOCK+57h	; DRIVER_DATA: Linear base address of the memory pool given to the kernel. (DRV_DATA:F8h)
+POOL_BASE	equ	PARAM_BLOCK+57h	; DRIVER_DATA: Linear base of the kernel memory pool, low word. (DRV_DATA:F8h)
+PARAM_POOL_SIZE	equ	PARAM_BLOCK+5Bh	; DRIVER_DATA:  (DRV_DATA:FCh)
+POOL_SIZE	equ	PARAM_BLOCK+5Bh	; DRIVER_DATA: Size in bytes of the kernel memory pool, low word. (DRV_DATA:FCh)
+PARAM_LOW_MEM_KB	equ	PARAM_BLOCK+62h	; DRIVER_DATA: The parameter block's conventional memory wanted, in kilobytes (KD 62h; inferred). (DRV_DATA:103h)
+PARAM_LOW_MEM_LEAVE	equ	PARAM_BLOCK+64h	; DRIVER_DATA: The parameter block's kilobytes of conventional memory left to DOS (KD 64h; inferred). (DRV_DATA:105h)
+LOW_MEM_BLOCK_SEG	equ	PARAM_BLOCK+66h	; DRIVER_DATA: Segment of the conventional memory block taken. (DRV_DATA:107h)
+LOW_MEM_BLOCK_KB	equ	PARAM_BLOCK+68h	; DRIVER_DATA: Kilobytes of conventional memory actually taken. (DRV_DATA:109h)
+PARAM_TRACE_SCREEN_SEG	equ	PARAM_BLOCK+8Bh	; DRIVER_DATA: The parameter block's real mode segment of the trace screen (KD 8Bh). (DRV_DATA:12Ch)
+PARAM_TRACE_SCREEN_END	equ	PARAM_BLOCK+8Fh	; DRIVER_DATA: The parameter block's last offset for trace characters (KD_TRACE_SCREEN_END). (DRV_DATA:130h)
+EXT_FREE_BASE	equ	EXT_MEM_BASE	; DRIVER_VARS: Low word of the linear address where free extended memory starts (after VDISK, XMS block or VCPI pages).
+EXT_FREE_SIZE	equ	EXT_MEM_SIZE	; DRIVER_VARS: Low word of the size in bytes of free extended memory.
+PACKET_CALLBACK	equ	CLIENT_CALLBACK	; DRIVER_VARS: 
+PACKET_CALLBACK_ON	equ	CLIENT_CALLBACK_ON	; DRIVER_VARS: Set when a packet callback is installed.
+MACHINE_FLAGS	equ	PARAM_BLOCK+7	; DRIVER_VARS: Machine flags from the parameter block: 10h XMS, 4 PC-98 memory size, 60h FMR without extended memory. (DRV_DATA:A8h)
+EXT_KERNEL_TOP	equ	PARAM_BLOCK+46h	; DRIVER_VARS: Low word of the linear end of the kernel image in extended memory. (DRV_DATA:E7h)
+EXT_KERNEL_BASE	equ	PARAM_BLOCK+57h	; DRIVER_VARS: Low word of the linear address of the kernel's extended memory area. (DRV_DATA:F8h)
+EXT_KERNEL_SIZE	equ	PARAM_BLOCK+5Bh	; DRIVER_VARS: Size in bytes of the kernel's extended memory area, low word or whole dword. (DRV_DATA:FCh)
+CONV_POOL_SEG	equ	PARAM_BLOCK+66h	; DRIVER_VARS: Segment of the conventional memory block reserved for the kernel. (DRV_DATA:107h)
+CONV_POOL_KB	equ	PARAM_BLOCK+68h	; DRIVER_VARS: Size in kilobytes of the reserved conventional block, 0 when none. (DRV_DATA:109h)
+SLOT_EXE_SIGNATURE	equ	MODULE_SLOTS+320h	; DRIVER_HEADER: MZ signature of the 20h byte EXE header read for a module slot.
+SLOT_EXE_LAST_PAGE	equ	MODULE_SLOTS+322h	; DRIVER_HEADER: Bytes in the last page field of the module's EXE header.
+SLOT_EXE_PAGES	equ	MODULE_SLOTS+324h	; DRIVER_HEADER: Page count field of the module's EXE header.
+SLOT_EXE_HDR_PARAS	equ	MODULE_SLOTS+328h	; DRIVER_HEADER: Header size in paragraphs field of the module's EXE header.
+SLOT_EXE_IP	equ	MODULE_SLOTS+334h	; DRIVER_HEADER: Initial IP field of the module's EXE header, kept as the slot handler offset.
+SLOT_EXE_CS	equ	MODULE_SLOTS+336h	; DRIVER_HEADER: Initial CS field of the module's EXE header, relocated to the slot handler segment.
+SLOT_OVL_LOAD_SEG	equ	MODULE_SLOTS+340h	; DRIVER_HEADER: Load segment word of the DOS overlay parameter block used to load a module.
+SLOT_OVL_RELOC_SEG	equ	MODULE_SLOTS+342h	; DRIVER_HEADER: Relocation factor word of the DOS overlay parameter block used to load a module.
+PM_POOL_BASE	equ	DESCRIPTOR_TEMPLATE	; DRIVER_PM_CODE: In the segment of SHL_32_C: the linear base of the memory pool, a dword (inferred from the copy of PARAM_POOL_BASE).
 MCB_OWNER	equ	1	; RECORD: A DOS memory control block's owner PSP.
 MCB_SIZE	equ	3	; RECORD: A DOS memory control block's size in paragraphs.
 PSP_TERMINATE_OFF	equ	0Ah	; RECORD: Offset of the terminate address in a PSP.
@@ -313,6 +293,8 @@ DRV_BSS	ends
 	public	SHL_32
 	public	STARTUP_CHECKS
 	public	VCPI_DATA
+	public	INT67_HOOK, SVC_ENTRY, INT2F_HOOK, KERNEL_ENTRY, SAVED_INT2F_VECTOR
+	public	AIA_OS_HEADER, AIA_OS_NAME
 ; FAR_CALL_TARGET_SEG: a placeholder segment for the far call FAR_CALL_STUB makes; its offset and
 ; segment are patched at run time from the packet.
 FAR_CALL_TARGET_SEG	segment at 0
@@ -333,13 +315,22 @@ FAR_CALL_TARGET_SEG	ends
 	extrn	SHL_32_C:byte
 	extrn	MACHINE_INIT:far
 	extrn	DRV_DATA_START:byte
+	extrn	MOVE_SRC_DESC:byte, MOVE_DST_DESC:byte, VDISK_TOP:dword, EXT_MEM_BASE:dword, EXT_MEM_SIZE:dword
+	extrn	CLIENT_CALLBACK:dword, CLIENT_CALLBACK_ON:byte, COMM_AREA_SEG:word, EXIT_CLEANUP_FLAG:byte, INT15_HOOKED:byte
+	extrn	ACTIVE_PSP:word, RETRY_COUNTER:word, TARGET_SET:byte, TRANSFER_TARGET:dword, BASE_LINK_STATE:word
+	extrn	SVC_RESULT:word, BASE_REQUEST_CODE:word, WAIT_MODE:word, DESQVIEW_PRESENT:byte, RETRY_COUNT:word
+	extrn	MICROSOFT_NAME:byte, VDISK_NAME:byte
 	extrn	DRV_STRINGS_START:byte
+	extrn	MSG_FMR_NO_HIGH:byte, TRACE_CHAR_BUFFER:byte, TRACE_FILE_HANDLE:word, MSG_TRACE_OPENING:byte
+	extrn	MSG_TRACE_ALREADY_OPEN:byte, MSG_TRACE_CREATE_ERROR:byte, MSG_TRACE_NEWLINE:byte, MSG_TRACE_OK:byte
 	extrn	COMM_SEG_START:byte
 	extrn	FIND_MACHINE:far
 	extrn	CFG_DATA_PTR:dword, CMDLINE_SEG:word, CMDLINE_POS:word, CMDLINE_LEFT:word
 	extrn	CFG_TOKEN:byte, CFG_MODE:byte, CFG_IDTR:byte, CFG_QUIET:byte, CFG_CHAR:byte
 	extrn	VCPI_INIT:far
 	extrn	VCPI_COPY_KERNEL:far
+	extrn	CFG_LINE_2:byte, CONFIG_OPTIONS:byte, CONFIG_OPTIONS_END:byte
+	extrn	PARAM_BLOCK:byte, DESCRIPTOR_TEMPLATE:byte, EMM_DEVICE_NAME:byte
 
 DRV_CODE	segment byte public 'CODE'
 	assume	cs:DRV_CODE
@@ -379,8 +370,10 @@ INT67_HOOK:	cmp	ah, 44h	;@00012
 ; less 50h: it is meant to be addressed as (DRV_CODE+5):0), the name 'AIA_OS  ' at 5Ah, then
 ; "IABHPUHUMMINGB". M1 opens the name (FIND_RESIDENT_KERNEL), links the header (DEVICE_LINK) and
 ; looks for 'IABHPU' at +13h (UNLINK_DRIVER_DEVICE).
-DRIVER_SIGNATURES	db	0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0C8h, 44h, 0, 53h, 0	;@0004A
-	db	'AIA_OS  ', 0, 'IABHPUHUMMINGB', 0
+DRIVER_SIGNATURES	db	0, 0, 0, 0, 0, 0	;@0004A
+AIA_OS_HEADER	dw	0FFFFh, 0FFFFh, 0C800h	; must stay at DRV_CODE:50h (a paragraph boundary)
+	dw	DEVICE_STRATEGY-AIA_OS_HEADER, DEVICE_INTERRUPT-AIA_OS_HEADER
+AIA_OS_NAME	db	'AIA_OS  ', 0, 'IABHPUHUMMINGB', 0
 ; DEVICE_COMMANDS: DEVICE_INTERRUPT's handler for each device driver command 0 to 10h: reading
 ; (4) gives DEVICE_READ, IOCTL output (0Ch) DEVICE_IOCTL_OUTPUT, output status (0Ah) DEVICE_READY,
 ; open and close (0Dh, 0Eh) DEVICE_DONE; the others DEVICE_NOTHING.
@@ -510,7 +503,7 @@ PREPARE_REMOVE:	push	ax	;@00132
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@0015D
 	pop	es	;@00163
 	je	@@2	;@00164
-	call	near ptr $+4E0Ah	; to UNHOOK_INT67	;@00166
+	call	UNHOOK_INT67	;@00166
 	jmp	@@5	;@00169
 @@2:	cmp	word ptr cs:INIT_STATE+15, 0	;@0016C
 	je	@@3	;@00172
@@ -571,7 +564,7 @@ UNHOOK_INT15:	push	es	;@001E5
 	mov	dx, word ptr ds:[IVT_INT15_SEGMENT]	;@001F2
 	cmp	dx, seg DRIVER_HEADER	;@001F6
 	jne	@@1	;@001FA
-	cmp	cx, 127Fh	;@001FC
+	cmp	cx, offset INT15_HOOK	;@001FC
 	jne	@@1	;@00200
 	mov	ax, word ptr cs:SAVED_INT15	;@00202
 	mov	word ptr ds:[IVT_INT15_OFFSET], ax	;@00206
@@ -740,8 +733,9 @@ BIND_KERNEL:	mov	ax, seg DRIVER_HEADER	;@003A7
 	push	cs	;@003C3
 	pop	ds	;@003C4
 	jmp	@@1	;@003C5
+MSG_NOT_BOUND	equ	$
 	db	'hb: panic - kernel is not bound to driver$'	;@003C8
-@@1:	mov	dx, 3C8h	;@003F2
+@@1:	mov	dx, offset MSG_NOT_BOUND	;@003F2
 	jmp	FATAL_MESSAGE	;@003F5
 @@2:	call	LOAD_KERNEL	;@003F8
 	mov	ax, 2	;@003FB
@@ -798,19 +792,21 @@ LOAD_EXE_AT:	push	es	;@0042E
 	push	cs	;@00448
 	pop	ds	;@00449
 	jmp	@@1	;@0044A
+MSG_SEEK_ERROR	equ	$
 	db	'seek error$'	;@0044D
-@@1:	mov	dx, 44Dh	;@00458
+@@1:	mov	dx, offset MSG_SEEK_ERROR	;@00458
 	jmp	FATAL_MESSAGE	;@0045B
 @@2:	mov	cx, 24h	;@0045E
-	mov	dx, 377h	;@00461
+	mov	dx, offset KHDR_SIGNATURE	;@00461
 	mov	ah, 3Fh	;@00464
 	int	21h	;@00466
 	jae	@@4	;@00468
 	push	cs	;@0046A
 	pop	ds	;@0046B
 	jmp	@@3	;@0046C
+MSG_READ_HEADER	equ	$
 	db	'Failed reading header$'	;@0046F
-@@3:	mov	dx, 46Fh	;@00485
+@@3:	mov	dx, offset MSG_READ_HEADER	;@00485
 	jmp	FATAL_MESSAGE	;@00488
 @@4:	mov	ax, word ptr ds:[KHDR_SIGNATURE]	;@0048B
 	cmp	ax, 5A4Dh	;@0048E
@@ -818,8 +814,9 @@ LOAD_EXE_AT:	push	es	;@0042E
 	push	cs	;@00493
 	pop	ds	;@00494
 	jmp	@@5	;@00495
+MSG_NOT_EXE	equ	$
 	db	'Not an exe file signature$'	;@00498
-@@5:	mov	dx, 498h	;@004B2
+@@5:	mov	dx, offset MSG_NOT_EXE	;@004B2
 	jmp	FATAL_MESSAGE	;@004B5
 @@6:	call	LOAD_EXE_IMAGE	;@004B8
 	mov	ax, word ptr ds:[KHDR_CS]	;@004BB
@@ -912,8 +909,9 @@ LOAD_EXE_IMAGE:	call	@@4	;@004D3
 	push	cs	;@00572
 	pop	ds	;@00573
 	jmp	@@8	;@00574
+MSG_RELEASE_MEMORY	equ	$
 	db	'Problem releasing memory$'	;@00577
-@@8:	mov	dx, 577h	;@00590
+@@8:	mov	dx, offset MSG_RELEASE_MEMORY	;@00590
 	jmp	FATAL_MESSAGE	;@00593
 @@9:	mov	ah, 48h	;@00596
 	nosmart
@@ -923,8 +921,9 @@ LOAD_EXE_IMAGE:	call	@@4	;@004D3
 	push	cs	;@0059F
 	pop	ds	;@005A0
 	jmp	@@10	;@005A1
+MSG_OVERLAY_MEMORY	equ	$
 	db	'Insufficient memory to load overlay$'	;@005A4
-@@10:	mov	dx, 5A4h	;@005C8
+@@10:	mov	dx, offset MSG_OVERLAY_MEMORY	;@005C8
 	jmp	FATAL_MESSAGE	;@005CB
 @@11:	mov	word ptr cs:KERNEL_ENTRY+2, ax	;@005CE
 @@12:	cmp	byte ptr ds:[KERNEL_KEEP_BLOCK], 0	;@005D2
@@ -958,8 +957,9 @@ LOAD_EXE_IMAGE:	call	@@4	;@004D3
 	push	cs	;@00613
 	pop	ds	;@00614
 	jmp	@@15	;@00615
+MSG_LOAD_OVERLAY	equ	$
 	db	'Cannot load kernel overlay$'	;@00618
-@@15:	mov	dx, 618h	;@00633
+@@15:	mov	dx, offset MSG_LOAD_OVERLAY	;@00633
 	jmp	FATAL_MESSAGE	;@00636
 @@16:	mov	ax, word ptr ds:[KERNEL_LOAD_SEG]	;@00639
 	mov	ds, ax	;@0063C
@@ -994,16 +994,18 @@ LOAD_EXE_IMAGE:	call	@@4	;@004D3
 	push	cs	;@00685
 	pop	ds	;@00686
 	jmp	@@20	;@00687
+MSG_READ_OVERLAY	equ	$
 	db	'Cannot read kernel overlay$'	;@0068A
-@@20:	mov	dx, 68Ah	;@006A5
+@@20:	mov	dx, offset MSG_READ_OVERLAY	;@006A5
 	jmp	FATAL_MESSAGE	;@006A8
 @@21:	cmp	ax, cx	;@006AB
 	je	@@23	;@006AD
 	push	cs	;@006AF
 	pop	ds	;@006B0
 	jmp	@@22	;@006B1
+MSG_READ_OVERLAY_2	equ	$
 	db	'Error reading kernel overlay$'	;@006B4
-@@22:	mov	dx, 6B4h	;@006D1
+@@22:	mov	dx, offset MSG_READ_OVERLAY_2	;@006D1
 	jmp	FATAL_MESSAGE	;@006D4
 @@23:	mov	bx, cx	;@006D7
 	xor	ax, ax	;@006D9
@@ -1053,7 +1055,7 @@ LOAD_EXE_IMAGE:	call	@@4	;@004D3
 @@28:	sub	word ptr ds:[KHDR_RELOC_COUNT], cx	;@0073D
 	shl	cx, 1	;@00741
 	shl	cx, 1	;@00743
-	mov	dx, 350h	;@00745
+	mov	dx, offset RELOC_BUFFER	;@00745
 	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@00748
 	mov	ah, 3Fh	;@0074C
 	int	21h	;@0074E
@@ -1061,16 +1063,18 @@ LOAD_EXE_IMAGE:	call	@@4	;@004D3
 	push	cs	;@00752
 	pop	ds	;@00753
 	jmp	@@29	;@00754
+MSG_READ_RELOC	equ	$
 	db	'Error reading relocation data$'	;@00757
-@@29:	mov	dx, 757h	;@00775
+@@29:	mov	dx, offset MSG_READ_RELOC	;@00775
 	jmp	FATAL_MESSAGE	;@00778
 @@30:	cmp	ax, cx	;@0077B
 	jge	@@32	;@0077D
 	push	cs	;@0077F
 	pop	ds	;@00780
 	jmp	@@31	;@00781
+MSG_READ_RELOC_2	equ	$
 	db	'Error reading relocation data$'	;@00784
-@@31:	mov	dx, 784h	;@007A2
+@@31:	mov	dx, offset MSG_READ_RELOC_2	;@007A2
 	jmp	FATAL_MESSAGE	;@007A5
 @@32:	shr	cx, 1	;@007A8
 	shr	cx, 1	;@007AA
@@ -1142,7 +1146,7 @@ LOAD_KERNEL:	push	ds	;@007CC
 ; record 200h bytes before the header's end read into BIND_SIGNATURE (10h bytes: "AI",
 ; BIND_KERNEL_POS, BIND_IMAGE_POS); AX 0 when it is there, FFFFh when not (or on a DOS error). (It
 ; was named READ_EXE_HEADER.)
-READ_BIND_RECORD:	mov	dx, 324h	;@0084E
+READ_BIND_RECORD:	mov	dx, offset OWN_EXE_HEADER	;@0084E
 	mov	cx, 24h	;@00851
 	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@00854
 	mov	ah, 3Fh	;@00858
@@ -1170,7 +1174,7 @@ READ_BIND_RECORD:	mov	dx, 324h	;@0084E
 	jae	@@4	;@0088F
 	jmp	@@7	;@00891
 @@4:	mov	cx, 10h	;@00894
-	mov	dx, 367h	;@00897
+	mov	dx, offset BIND_SIGNATURE	;@00897
 	mov	ah, 3Fh	;@0089A
 	int	21h	;@0089C
 	jae	@@5	;@0089E
@@ -1301,8 +1305,9 @@ OPEN_KERNEL:	mov	bx, word ptr ds:[OWN_PATH]	;@00984
 	push	cs	;@00998
 	pop	ds	;@00999
 	jmp	@@1	;@0099A
+MSG_OPEN_KERNEL	equ	$
 	db	'Cannot open kernel$'	;@0099D
-@@1:	mov	dx, 99Dh	;@009B0
+@@1:	mov	dx, offset MSG_OPEN_KERNEL	;@009B0
 	jmp	FATAL_MESSAGE	;@009B3
 @@2:	pop	ds	;@009B6
 	mov	word ptr ds:[KERNEL_HANDLE], ax	;@009B7
@@ -1319,8 +1324,9 @@ CLOSE_KERNEL:	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@009BB
 	push	cs	;@009CA
 	pop	ds	;@009CB
 	jmp	@@1	;@009CC
+MSG_CLOSE_FILE	equ	$
 	db	'Error closing file$'	;@009CF
-@@1:	mov	dx, 9CFh	;@009E2
+@@1:	mov	dx, offset MSG_CLOSE_FILE	;@009E2
 	jmp	FATAL_MESSAGE	;@009E5
 @@2:	mov	word ptr ds:[KERNEL_HANDLE], 0FFFFh	;@009E8
 @@3:	ret	;@009EE
@@ -1350,8 +1356,9 @@ CLOSE_KERNEL:	mov	bx, word ptr ds:[KERNEL_HANDLE]	;@009BB
 ERROR_NO_KERNEL:	push	cs	;@00A0E
 	pop	ds	;@00A0F
 	jmp	@@1	;@00A10
+MSG_NO_KERNEL	equ	$
 	db	'OS/x86: Cannot find operating system kernel$'	;@00A13
-@@1:	mov	dx, 0A13h	;@00A3F
+@@1:	mov	dx, offset MSG_NO_KERNEL	;@00A3F
 	jmp	FATAL_MESSAGE	;@00A42
 	cmp	byte ptr cs:KERNEL_NOT_RESIDENT, 0	;@00A45
 	jne	@@2	;@00A4B
@@ -1364,8 +1371,8 @@ ERROR_NO_KERNEL:	push	cs	;@00A0E
 	jmp	dword ptr cs:KERNEL_FAR_ENTRY	;@00A5D
 @@3:	mov	bx, seg DRIVER_HEADER	;@00A62
 	mov	cx, seg DRIVER_HEADER	;@00A65
-	mov	si, 0ED0h	;@00A68
-	mov	di, 0ED3h	;@00A6B
+	mov	si, offset DOS_CALL_FAR	;@00A68
+	mov	di, offset DOS_CALL_FAR_2	;@00A6B
 	mov	ax, 0FFFFh	;@00A6E
 	call	dword ptr cs:KERNEL_FAR_ENTRY	;@00A71
 	ret	;@00A76
@@ -1900,7 +1907,7 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	mov	cx, 80h	;@00FD4
 	mov	ax, seg DRV_DATA_START	;@00FD7
 	mov	es, ax	;@00FDA
-	mov	si, 0	;@00FDC
+	mov	si, offset DRV_DATA_START	;@00FDC
 	call	@@49	;@00FDF
 	pop	cx	;@00FE2
 	pop	bx	;@00FE3
@@ -1922,7 +1929,7 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	jb	@@15	;@01004
 	mov	di, 3	;@01006
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01009
-	mov	si, 3Ah	;@0100D
+	mov	si, offset VDISK_NAME	;@0100D
 	mov	cx, 4	;@01010
 	xor	ax, ax	;@01013
 	xor	bx, bx	;@01015
@@ -1952,7 +1959,7 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	mov	es, ax	;@0104B
 	mov	es, word ptr es:[IVT_INT19_SEG]	;@0104D
 	mov	di, 12h	;@01052
-	mov	si, 3Ah	;@01055
+	mov	si, offset VDISK_NAME	;@01055
 	mov	cx, 4	;@01058
 	xor	ax, ax	;@0105B
 	xor	bx, bx	;@0105D
@@ -2026,7 +2033,7 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 @@22:	push	si	;@0110D
 	push	cx	;@0110E
 	push	di	;@0110F
-	mov	si, 30h	;@01110
+	mov	si, offset MICROSOFT_NAME	;@01110
 	mov	cx, 9	;@01113
 	cld	;@01116
 	repe cmpsb	;@01117
@@ -2154,9 +2161,10 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 @@42:	ret	;@01278
 
 ; SAVED_INT15: INT 15h's previous vector, then a word: the K of extended memory the hook below
-; returns for function 88h (the BIOS's figure less the kernel's). The code at 0127F after it is that
+; returns for function 88h (the BIOS's figure less the kernel's). INT15_HOOK after it is that
 ; hook, installed by DRIVER_INIT (INT15_HOOKED).
 SAVED_INT15	db	6 dup (0)	;@01279
+INT15_HOOK	equ	$
 	cmp	ah, 88h	;@0127F
 	jne	@@43	;@01282
 	mov	ax, word ptr cs:SAVED_INT15+4	;@01284
@@ -2237,7 +2245,7 @@ SAVED_INT15	db	6 dup (0)	;@01279
 	mov	byte ptr ds:[INT15_HOOKED], 1	;@01352
 	push	cs	;@01357
 	pop	ds	;@01358
-	mov	dx, 127Fh	;@01359
+	mov	dx, offset INT15_HOOK	;@01359
 	mov	ax, 2515h	;@0135C
 	int	21h	;@0135F
 @@48:	pop	es	;@01361
@@ -2348,7 +2356,7 @@ XMV_DST_OFFSET	equ	0Ch	; offset in it, a dword (0)
 	test	word ptr ds:[PARAM_SYSTEM_FLAGS], 60h	;@0144C
 	je	@@60	;@01452
 	push	dx	;@01454
-	mov	dx, 0	;@01455
+	mov	dx, offset MSG_FMR_NO_HIGH	;@01455
 	call	PRINT_STRING	;@01458
 	pop	dx	;@0145B
 	jmp	@@66	;@0145C
@@ -2421,7 +2429,7 @@ XMV_DST_OFFSET	equ	0Ch	; offset in it, a dword (0)
 	mov	si, bx	;@01503
 	mov	ax, seg SHL_32_C	;@01505
 	mov	es, ax	;@01508
-	mov	di, 26h	;@0150A
+	mov	di, offset DESCRIPTOR_TEMPLATE	;@0150A
 	mov	cx, 9	;@0150D
 	cld	;@01510
 	rep movsw	;@01511
@@ -2447,7 +2455,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	popf	;@01538
 	mov	bx, word ptr ds:[PARAM_KERNEL_IP]	;@01539
 	mov	ax, word ptr ds:[PARAM_KERNEL_CS]	;@0153D
-	call	near ptr $+376Fh	; to A20_INIT	;@01540
+	call	A20_INIT	;@01540
 	call	@@67	;@01543
 	call	@@2	;@01546
 	cmp	byte ptr ds:[PARAM_CONV_POOL], 0	;@01549
@@ -2477,7 +2485,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	mov	cx, 92h	;@0159C
 	mov	ax, seg DRV_DATA_START	;@0159F
 	mov	ds, ax	;@015A2
-	mov	si, 0A1h	;@015A4
+	mov	si, offset PARAM_BLOCK	;@015A4
 	mov	di, 58h	;@015A7
 	push	cx	;@015AA
 	and	cx, 1	;@015AB
@@ -2487,7 +2495,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	shr	cx, 1	;@015B2
 	rep movsw	;@015B4
 	call	PACKET_TABLE_INIT	;@015B6
-	mov	si, 0A1h	;@015B9
+	mov	si, offset PARAM_BLOCK	;@015B9
 	mov	bx, es	;@015BC
 	call	far ptr MACHINE_INIT	;@015BE
 	push	es	;@015C3
@@ -2505,7 +2513,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 @@73:	mov	byte ptr cs:CONTEXT_SAVE+3, 0	;@015E2
 	mov	byte ptr es:[COMM_FPU_PRESENT], 0	;@015E8
 @@74:	pop	es	;@015EE
-	call	near ptr $+3568h	; to ENTER_PROTECTED	;@015EF
+	call	ENTER_PROTECTED	;@015EF
 	cmp	byte ptr cs:CONTEXT_SAVE+3, 0Ch	;@015F2
 	jne	@@75	;@015F8
 	wait	;@015FA
@@ -2521,7 +2529,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	call	far ptr TRACE_MESSAGE	;@01619
 	add	sp, 4	;@0161E
 @@75:	mov	bx, 2	;@01621
-	call	near ptr $+351Ch	; to SEND_TASK_REQUEST	;@01624
+	call	SEND_TASK_REQUEST	;@01624
 	call	PSP_RESET	;@01627
 	mov	ax, 0	;@0162A
 @@76:	ret	;@0162D
@@ -2608,7 +2616,7 @@ COPY_FROM_LINEAR:	push	ds	;@01690
 	pop	ds	;@016DC
 	pop	es	;@016DD
 	mov	bx, 6	;@016DE
-	call	near ptr $+345Fh	; to SEND_TASK_REQUEST	;@016E1
+	call	SEND_TASK_REQUEST	;@016E1
 	call	PSP_SYNC	;@016E4
 	push	ds	;@016E7
 	push	es	;@016E8
@@ -2734,7 +2742,7 @@ PSP_SYNC:	push	ds	;@01790
 @@2:	mov	ah, 51h	;@017C4
 	int	21h	;@017C6
 	mov	word ptr ds:[ACTIVE_PSP], bx	;@017C8
-@@3:	call	near ptr $+3571h	; to A20_RESTORE	;@017CC
+@@3:	call	A20_RESTORE	;@017CC
 	popf	;@017CF
 	pop	di	;@017D0
 	pop	si	;@017D1
@@ -2767,7 +2775,7 @@ RESUME_TASK:	push	es	;@017D8
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@017F3
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@017F7
 	mov	bx, 4	;@017FD
-	call	near ptr $+3340h	; to SEND_TASK_REQUEST	;@01800
+	call	SEND_TASK_REQUEST	;@01800
 @@2:	pop	ax	;@01803
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@01804
 	call	PSP_SYNC	;@01808
@@ -2801,7 +2809,7 @@ STEP_TASK:	push	es	;@0181C
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@01835
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@01839
 	mov	bx, 5	;@0183F
-	call	near ptr $+32FEh	; to SEND_TASK_REQUEST	;@01842
+	call	SEND_TASK_REQUEST	;@01842
 	call	PSP_SYNC	;@01845
 	pop	cx	;@01848
 	dec	cx	;@01849
@@ -2843,7 +2851,7 @@ END_TASK:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@0189C
 	call	VECTOR_HOOK_ALL	;@018A2
 	mov	bx, 9	;@018A5
-	call	near ptr $+3298h	; to SEND_TASK_REQUEST	;@018A8
+	call	SEND_TASK_REQUEST	;@018A8
 	call	PSP_SYNC	;@018AB
 	call	VECTOR_RESTORE_ALL	;@018AE
 	jmp	@@4	;@018B1
@@ -3252,7 +3260,7 @@ CALL_SLOT_HANDLER:	push	ds	;@01F70
 @@1:	mov	si, bx	;@01F83
 	push	cs	;@01F85
 	pop	es	;@01F86
-	mov	bx, 2111h	;@01F87
+	mov	bx, offset CALL_PM_CALLBACK	;@01F87
 	call	dword ptr cs:[si+SL_HANDLER]	;@01F8A
 	mov	cx, ds	;@01F8E
 @@2:	pop	si	;@01F90
@@ -3308,7 +3316,7 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 @@2:	push	cs	;@01FE2
 	pop	ds	;@01FE3
 	mov	bx, ax	;@01FE4
-	mov	dx, 1C40h	;@01FE6
+	mov	dx, offset SLOT_EXE_SIGNATURE	;@01FE6
 	mov	cx, 20h	;@01FE9
 	mov	ah, 3Fh	;@01FEC
 	int	21h	;@01FEE
@@ -3385,7 +3393,7 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 @@7:	mov	word ptr ds:[SLOT_OVL_LOAD_SEG], ax	;@02092
 	mov	word ptr ds:[SLOT_OVL_RELOC_SEG], ax	;@02095
 	add	word ptr ds:[SLOT_EXE_CS], ax	;@02098
-	mov	bx, 1C60h	;@0209C
+	mov	bx, offset SLOT_OVL_LOAD_SEG	;@0209C
 	mov	al, byte ptr es:[di+PK_BUFFER]	;@0209F
 	call	PACKET_DATA	;@020A3
 	push	ds	;@020A6
@@ -3492,7 +3500,7 @@ HOOK_CTRL_C:	push	ds	;@02181
 	int	21h	;@0218C
 	mov	word ptr cs:CTRL_C_STATE+20, es	;@0218E
 	mov	word ptr cs:CTRL_C_STATE+18, bx	;@02193
-	mov	dx, 425Fh	;@02198
+	mov	dx, offset INT23_HOOK	;@02198
 	mov	ax, cs	;@0219B
 	mov	ds, ax	;@0219D
 	mov	al, 23h	;@0219F
@@ -3545,7 +3553,7 @@ SVC_DATA_AREA:	push	bp	;@021D3
 	mov	ax, seg DRV_DATA_START	;@021DA
 	mov	ds, ax	;@021DD
 	mov	dx, seg DRV_DATA_START	;@021DF
-	mov	ax, 0A1h	;@021E2
+	mov	ax, offset PARAM_BLOCK	;@021E2
 	pop	di	;@021E5
 	pop	si	;@021E6
 	pop	es	;@021E7
@@ -3924,7 +3932,7 @@ SVC_READ_DESCRIPTOR:	push	bp	;@024B0
 	mov	si, word ptr [bp+SVC_ARG2]	;@024C8
 	mov	ds, word ptr [bp+SVC_ARG4]	;@024CB
 	mov	bx, word ptr [bp+SVC_ARG3]	;@024CE
-	call	near ptr $+2509h	; to READ_DESCRIPTOR	;@024D1
+	call	READ_DESCRIPTOR	;@024D1
 @@1:	pop	di	;@024D4
 	pop	si	;@024D5
 	pop	es	;@024D6
@@ -4008,7 +4016,7 @@ SVC_RUN_TASK:	push	bp	;@024DA
 	jae	@@13	;@02599
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@0259B
 	je	@@11	;@025A1
-	call	near ptr $+29CDh	; to UNHOOK_INT67	;@025A3
+	call	UNHOOK_INT67	;@025A3
 @@11:	cmp	word ptr cs:INIT_STATE+15, 0	;@025A6
 	je	@@12	;@025AC
 	mov	ah, 0Dh	;@025AE
@@ -4191,7 +4199,7 @@ SVC_READ_MAPPED:	push	bp	;@026C1
 	mov	si, word ptr [bp+SVC_ARG2]	;@026E7
 	mov	es, word ptr [bp+SVC_ARG7]	;@026EA
 	mov	di, word ptr [bp+SVC_ARG6]	;@026ED
-	call	near ptr $+23FFh	; to READ_TASK_MEMORY	;@026F0
+	call	READ_TASK_MEMORY	;@026F0
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@026F3
 	pop	di	;@026F6
 	pop	si	;@026F7
@@ -4220,7 +4228,7 @@ SVC_WRITE_MAPPED:	push	bp	;@026FC
 	mov	si, word ptr [bp+SVC_ARG2]	;@02722
 	mov	es, word ptr [bp+SVC_ARG7]	;@02725
 	mov	di, word ptr [bp+SVC_ARG6]	;@02728
-	call	near ptr $+23E5h	; to WRITE_TASK_MEMORY	;@0272B
+	call	WRITE_TASK_MEMORY	;@0272B
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@0272E
 	pop	di	;@02731
 	pop	si	;@02732
@@ -4257,7 +4265,7 @@ SVC_READ_LINEAR:	push	bp	;@02737
 	mov	si, word ptr [bp+SVC_ARG2]	;@02769
 	mov	es, word ptr [bp+SVC_ARG7]	;@0276C
 	mov	di, word ptr [bp+SVC_ARG6]	;@0276F
-	call	near ptr $+237Dh	; to READ_TASK_MEMORY	;@02772
+	call	READ_TASK_MEMORY	;@02772
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@02775
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02778
 	pop	word ptr es:[COMM_MAP_LOCK]	;@0277C
@@ -4292,7 +4300,7 @@ SVC_WRITE_LINEAR:	push	bp	;@02787
 	mov	si, word ptr [bp+SVC_ARG2]	;@027B9
 	mov	es, word ptr [bp+SVC_ARG7]	;@027BC
 	mov	di, word ptr [bp+SVC_ARG6]	;@027BF
-	call	near ptr $+234Eh	; to WRITE_TASK_MEMORY	;@027C2
+	call	WRITE_TASK_MEMORY	;@027C2
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@027C5
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@027C8
 	pop	word ptr es:[COMM_MAP_LOCK]	;@027CC
@@ -4594,7 +4602,7 @@ SVC_SELECTOR_TO_LINEAR:	push	bp	;@02A41
 	mov	ax, word ptr [bp+SVC_ARG4]	;@02A54
 	mov	bx, word ptr [bp+SVC_ARG3]	;@02A57
 	mov	cx, word ptr [bp+SVC_ARG1]	;@02A5A
-	call	near ptr $+1F35h	; to SELECTOR_TO_LINEAR	;@02A5D
+	call	SELECTOR_TO_LINEAR	;@02A5D
 	jne	@@1	;@02A60
 	xor	ax, ax	;@02A62
 	mov	dx, ax	;@02A64
@@ -4801,7 +4809,7 @@ ENVIRONMENT_SIZE:	push	ax	;@02B9D
 COPY_ENVIRONMENT:	push	bx	;@02BC3
 	cld	;@02BC4
 	mov	ah, 1	;@02BC5
-	mov	bx, 2BDCh	;@02BC7
+	mov	bx, offset PROMPT_PREFIX	;@02BC7
 @@1:	lodsb	;@02BCA
 	stosb	;@02BCB
 	or	ah, al	;@02BCC
@@ -4841,8 +4849,8 @@ CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	mov	si, ax	;@02C0D
 	push	cs	;@02C0F
 	pop	ds	;@02C10
-	mov	bx, 2BE4h	;@02C11
-	call	near ptr $+1DC6h	; to READ_DESCRIPTOR	;@02C14
+	mov	bx, offset PROMPT_PREFIX+8	;@02C11
+	call	READ_DESCRIPTOR	;@02C14
 	mov	al, byte ptr cs:PROMPT_PREFIX+13	;@02C17
 	and	al, 5	;@02C1B
 	cmp	al, 1	;@02C1D
@@ -5582,7 +5590,7 @@ VECTOR_HOOK_ONE:	push	ds	;@035D4
 	jne	@@1	;@035DD
 	xor	dx, dx	;@035DF
 	mov	ds, dx	;@035E1
-	mov	dx, 30E8h	;@035E3
+	mov	dx, offset VECTOR_SAVE_AREA	;@035E3
 	mov	word ptr ds:[IVT_INT41_OFFSET], dx	;@035E6
 	mov	word ptr ds:[IVT_INT41_SEGMENT], cs	;@035EA
 	jmp	@@3	;@035EE
@@ -5590,7 +5598,7 @@ VECTOR_HOOK_ONE:	push	ds	;@035D4
 	jne	@@2	;@035F3
 	xor	dx, dx	;@035F5
 	mov	ds, dx	;@035F7
-	mov	dx, 30F8h	;@035F9
+	mov	dx, offset VECTOR_SAVE_AREA+10h	;@035F9
 	mov	word ptr ds:[IVT_INT46_OFFSET], dx	;@035FC
 	mov	word ptr ds:[IVT_INT46_SEGMENT], cs	;@03600
 	jmp	@@3	;@03604
@@ -6710,12 +6718,12 @@ REQUEST_31	equ	$
 	ret	;@03EFA
 @@27:	cmp	al, 41h	;@03EFB
 	jne	@@28	;@03EFD
-	mov	bx, 30E8h	;@03EFF
+	mov	bx, offset VECTOR_SAVE_AREA	;@03EFF
 	call	COPY_DISK_TABLE	;@03F02
 	jmp	@@29	;@03F05
 @@28:	cmp	al, 46h	;@03F08
 	jne	@@29	;@03F0A
-	mov	bx, 30F8h	;@03F0C
+	mov	bx, offset VECTOR_SAVE_AREA+10h	;@03F0C
 	call	COPY_DISK_TABLE	;@03F0F
 @@29:	call	VECTOR_SAVE_ONE	;@03F12
 	call	VECTOR_HOOK_ONE	;@03F15
@@ -7069,6 +7077,7 @@ DOS_CALL_TRACKED:	mov	byte ptr cs:DOS_CALL_STATE+27, 1	;@04223
 	jmp	@@1	;@04256
 @@3:	call	dword ptr cs:CTRL_C_STATE+12	;@04258
 	jmp	@@1	;@0425D
+INT23_HOOK	equ	$	; the INT 23h handler installed during a tracked DOS call
 	cmp	byte ptr cs:DOS_CALL_STATE+27, 0	;@0425F
 	je	@@5	;@04265
 	push	es	;@04267
@@ -7213,7 +7222,7 @@ QUEUE_PACKET:	push	ax	;@04394
 	jb	@@1	;@043AB
 	xor	bx, bx	;@043AD
 @@1:	mov	byte ptr es:[COMM_ANSWER_TAIL], bl	;@043AF
-	call	near ptr $+7DBh	; to CALL_PROTECTED	;@043B4
+	call	CALL_PROTECTED	;@043B4
 	cmp	byte ptr es:[COMM_STOPPING], 2	;@043B7
 	jne	@@2	;@043BD
 	sub	sp, 4	;@043BF
@@ -7605,7 +7614,7 @@ PRINT_STRING:	push	ds	;@046D3
 	push	bx	;@046E2
 	push	ds	;@046E3
 	push	dx	;@046E4
-	mov	dx, 33h	;@046E5
+	mov	dx, offset MSG_TRACE_OPENING	;@046E5
 	call	PRINT_STRING	;@046E8
 	pop	dx	;@046EB
 	mov	ax, seg DRV_STRINGS_START	;@046EC
@@ -7614,7 +7623,7 @@ PRINT_STRING:	push	ds	;@046D3
 	cmp	ax, 0FFFFh	;@046F4
 	je	@@1	;@046F7
 	push	dx	;@046F9
-	mov	dx, 48h	;@046FA
+	mov	dx, offset MSG_TRACE_ALREADY_OPEN	;@046FA
 	call	PRINT_STRING	;@046FD
 	pop	dx	;@04700
 	jmp	@@3	;@04701
@@ -7623,20 +7632,20 @@ PRINT_STRING:	push	ds	;@046D3
 	jae	@@2	;@04709
 	push	cx	;@0470B
 	push	dx	;@0470C
-	mov	dx, 5Eh	;@0470D
+	mov	dx, offset MSG_TRACE_CREATE_ERROR	;@0470D
 	call	PRINT_STRING	;@04710
 	pop	dx	;@04713
 	mov	cx, ax	;@04714
 	call	PRINT_HEX_WORD	;@04716
 	push	dx	;@04719
-	mov	dx, 6Ch	;@0471A
+	mov	dx, offset MSG_TRACE_NEWLINE	;@0471A
 	call	PRINT_STRING	;@0471D
 	pop	dx	;@04720
 	pop	cx	;@04721
 	xor	bx, bx	;@04722
 @@2:	mov	word ptr ds:[TRACE_FILE_HANDLE], ax	;@04724
 	push	dx	;@04727
-	mov	dx, 70h	;@04728
+	mov	dx, offset MSG_TRACE_OK	;@04728
 	call	PRINT_STRING	;@0472B
 	pop	dx	;@0472E
 @@3:	pop	ds	;@0472F
@@ -7712,7 +7721,7 @@ TRACE_FILE_CHAR:	push	ax	;@04794
 	mov	dx, seg DRV_STRINGS_START	;@04798
 	mov	ds, dx	;@0479B
 	mov	byte ptr ds:[TRACE_CHAR_BUFFER], al	;@0479D
-	mov	dx, TRACE_CHAR_BUFFER	;@047A0
+	mov	dx, offset TRACE_CHAR_BUFFER	;@047A0
 	mov	cx, 1	;@047A3
 	call	TRACE_WRITE	;@047A6
 	pop	ds	;@047A9
@@ -7910,11 +7919,12 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 @@3:	call	@@233	;@0A821
 	jb	@@5	;@0A824
 	jmp	@@4	;@0A826
+MSG_VCACHE_CONFLICT	equ	$
 	db	'Incompatible program loaded - Vcache', 0Dh, 0Ah, 24h	;@0A829
 @@4:	push	ds	;@0A850
 	push	dx	;@0A851
 	push	ax	;@0A852
-	mov	dx, 889h	;@0A853
+	mov	dx, offset MSG_VCACHE_CONFLICT	;@0A853
 	push	cs	;@0A856
 	pop	ds	;@0A857
 	mov	ah, 9	;@0A858
@@ -8380,7 +8390,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	jmp	@@85	;@0AC8B
 @@87:	push	cs	;@0AC8D
 	pop	ds	;@0AC8E
-	mov	dx, 0D02h	;@0AC8F
+	mov	dx, offset CONFIG_FILE_NAME	;@0AC8F
 	mov	ah, 3Dh	;@0AC92
 	int	21h	;@0AC94
 	jmp	@@88	;@0AC96
@@ -8393,9 +8403,30 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	pop	es	;@0AC9F
 	pop	ds	;@0ACA0
 	ret	;@0ACA1
-	db	'\CONFIG.286', 0, 'PSQR', 0BAh, 1Fh, 5, 0B9h, 1, 0, 0B4h, 3Fh, 0CDh, 21h, 73h, 8	;@0ACA2
-	db	0C6h, 6, 1Fh, 5, 0FEh, 0EBh, 0Bh, 90h, 3Dh, 0, 0, 75h, 5, 0C6h, 6, 1Fh
-	db	5, 0FFh, 'ZY[X', 0C3h
+CONFIG_FILE_NAME	equ	$
+	db	'\CONFIG.286', 0	;@0ACA2
+; CONFIG_READ_CHAR: called through DI by @@89: one byte read from the file BX (DOS function 3Fh) to
+; CFG_TOKEN; CFG_TOKEN is then FEh on a DOS error, FFh at the end of the file.
+CONFIG_READ_CHAR	equ	$
+	push	ax	;@0ACAE
+	push	bx	;@0ACAF
+	push	cx	;@0ACB0
+	push	dx	;@0ACB1
+	mov	dx, offset CFG_TOKEN	;@0ACB2
+	mov	cx, 1	;@0ACB5
+	mov	ah, 3Fh	;@0ACB8
+	int	21h	;@0ACBA
+	jae	@@rc1	;@0ACBC
+	mov	byte ptr ds:CFG_TOKEN, 0FEh	;@0ACBE
+	jmp	@@rc2	;@0ACC3
+@@rc1:	cmp	ax, 0	;@0ACC6
+	jne	@@rc2	;@0ACC9
+	mov	byte ptr ds:CFG_TOKEN, 0FFh	;@0ACCB
+@@rc2:	pop	dx	;@0ACD0
+	pop	cx	;@0ACD1
+	pop	bx	;@0ACD2
+	pop	ax	;@0ACD3
+	ret	;@0ACD4
 @@89:	push	ax	;@0ACD5
 	push	bx	;@0ACD6
 	push	cx	;@0ACD7
@@ -8404,7 +8435,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	di	;@0ACDA
 	push	es	;@0ACDB
 	push	ds	;@0ACDC
-	mov	di, 0D0Eh	;@0ACDD
+	mov	di, offset CONFIG_READ_CHAR	;@0ACDD
 	mov	bx, ax	;@0ACE0
 	push	cs	;@0ACE2
 	pop	ds	;@0ACE3
@@ -8413,7 +8444,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0ACEC
 	jb	@@91	;@0ACF2
 	jmp	@@98	;@0ACF4
-@@91:	mov	si, 52Ah	;@0ACF7
+@@91:	mov	si, offset CFG_CHAR	;@0ACF7
 	call	@@122	;@0ACFA
 	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0ACFD
 	jb	@@92	;@0AD03
@@ -8423,7 +8454,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	cmp	byte ptr cs:CFG_TOKEN, 0FFh	;@0AD10
 	jne	@@93	;@0AD16
 	push	ax	;@0AD18
-	mov	ax, 52Ah	;@0AD19
+	mov	ax, offset CFG_CHAR	;@0AD19
 	push	ds	;@0AD1C
 	push	ax	;@0AD1D
 	sub	sp, 4	;@0AD1E
@@ -8437,7 +8468,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	pop	ax	;@0AD37
 	mov	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD38
 	jmp	@@98	;@0AD3E
-@@93:	mov	si, 5F3h	;@0AD41
+@@93:	mov	si, offset CFG_LINE_2	;@0AD41
 	call	@@122	;@0AD44
 	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD47
 	jne	@@94	;@0AD4D
@@ -8473,7 +8504,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	cs	;@0AD90
 	pop	ds	;@0AD91
 	call	@@115	;@0AD92
-	mov	di, 0F28h	;@0AD95
+	mov	di, offset CFG_NEXT_TOKEN	;@0AD95
 @@101:	call	di	;@0AD98
 	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD9A
 	jne	@@102	;@0ADA0
@@ -8483,7 +8514,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	jne	@@103	;@0ADAE
 	xor	ax, ax	;@0ADB0
 	jmp	@@114	;@0ADB2
-@@103:	mov	si, 52Ah	;@0ADB5
+@@103:	mov	si, offset CFG_CHAR	;@0ADB5
 	call	@@122	;@0ADB8
 	cmp	byte ptr cs:CFG_CHAR, 0	;@0ADBB
 	jne	@@104	;@0ADC1
@@ -8493,7 +8524,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	jne	@@105	;@0ADCE
 	mov	ax, 1	;@0ADD0
 	jmp	@@114	;@0ADD3
-@@105:	mov	si, 7A2h	;@0ADD6
+@@105:	mov	si, offset CONFIG_OPTIONS	;@0ADD6
 	call	@@212	;@0ADD9
 	cmp	bx, 1	;@0ADDC
 	jne	@@108	;@0ADDF
@@ -8521,7 +8552,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	xor	ax, ax	;@0AE1E
 	jmp	@@114	;@0AE20
 @@110:	push	ax	;@0AE23
-	mov	ax, 52Ah	;@0AE24
+	mov	ax, offset CFG_CHAR	;@0AE24
 	push	ds	;@0AE27
 	push	ax	;@0AE28
 	sub	sp, 4	;@0AE29
@@ -8535,7 +8566,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	pop	ax	;@0AE42
 	mov	ax, 1	;@0AE43
 	jmp	@@114	;@0AE46
-@@111:	mov	si, 5F3h	;@0AE49
+@@111:	mov	si, offset CFG_LINE_2	;@0AE49
 	call	@@122	;@0AE4C
 	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AE4F
 	jne	@@112	;@0AE55
@@ -8584,6 +8615,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 @@119:	pop	si	;@0AEC5
 	pop	es	;@0AEC6
 	ret	;@0AEC7
+CFG_NEXT_TOKEN	equ	$
 	push	es	;@0AEC8
 	push	ax	;@0AEC9
 	push	bx	;@0AECA
@@ -8671,7 +8703,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	ax	;@0AF88
 	push	dx	;@0AF89
 	push	cx	;@0AF8A
-	mov	si, 5F3h	;@0AF8B
+	mov	si, offset CFG_LINE_2	;@0AF8B
 	xor	bx, bx	;@0AF8E
 	xor	dx, dx	;@0AF90
 	mov	cx, 0Ah	;@0AF92
@@ -8683,7 +8715,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	cmp	dx, 0	;@0AF9C
 	je	@@138	;@0AF9F
 	push	ax	;@0AFA1
-	mov	ax, 52Ah	;@0AFA2
+	mov	ax, offset CFG_CHAR	;@0AFA2
 	push	ds	;@0AFA5
 	push	ax	;@0AFA6
 	sub	sp, 4	;@0AFA7
@@ -8702,7 +8734,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	cmp	al, 9	;@0AFC9
 	jbe	@@140	;@0AFCB
 	push	ax	;@0AFCD
-	mov	ax, 52Ah	;@0AFCE
+	mov	ax, offset CFG_CHAR	;@0AFCE
 	push	ds	;@0AFD1
 	push	ax	;@0AFD2
 	sub	sp, 4	;@0AFD3
@@ -8731,7 +8763,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	ax	;@0B002
 	push	dx	;@0B003
 	push	cx	;@0B004
-	mov	si, 5F3h	;@0B005
+	mov	si, offset CFG_LINE_2	;@0B005
 	mov	cx, 10h	;@0B008
 	xor	bx, bx	;@0B00B
 	xor	dx, dx	;@0B00D
@@ -8743,7 +8775,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	cmp	dx, 0	;@0B016
 	je	@@144	;@0B019
 	push	ax	;@0B01B
-	mov	ax, 52Ah	;@0B01C
+	mov	ax, offset CFG_CHAR	;@0B01C
 	push	ds	;@0B01F
 	push	ax	;@0B020
 	sub	sp, 4	;@0B021
@@ -8768,7 +8800,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	cmp	al, 0Fh	;@0B050
 	jbe	@@148	;@0B052
 	push	ax	;@0B054
-	mov	ax, 52Ah	;@0B055
+	mov	ax, offset CFG_CHAR	;@0B055
 	push	ds	;@0B058
 	push	ax	;@0B059
 	sub	sp, 4	;@0B05A
@@ -8798,7 +8830,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	cx	;@0B08A
 	push	ax	;@0B08B
 	push	bx	;@0B08C
-	mov	si, 5F3h	;@0B08D
+	mov	si, offset CFG_LINE_2	;@0B08D
 	mov	cx, 10h	;@0B090
 	shl	cx, 1	;@0B093
 	add	di, 2	;@0B095
@@ -8818,7 +8850,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 @@154:	xor	ah, ah	;@0B0B2
 	cmp	al, 0Fh	;@0B0B4
 	jbe	@@155	;@0B0B6
-	mov	ax, 52Ah	;@0B0B8
+	mov	ax, offset CFG_CHAR	;@0B0B8
 	push	ds	;@0B0BB
 	push	ax	;@0B0BC
 	sub	sp, 4	;@0B0BD
@@ -8850,43 +8882,48 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	ret	;@0B0F4
 @@160:	push	si	;@0B0F5
 	push	di	;@0B0F6
-	mov	si, 5F3h	;@0B0F7
+	mov	si, offset CFG_LINE_2	;@0B0F7
 	mov	bx, 1	;@0B0FA
 	push	di	;@0B0FD
-	mov	di, 1163h	;@0B0FE
+	mov	di, offset KW_VAL_YES	;@0B0FE
 	jmp	short	@@161	;@0B101
+KW_VAL_YES	equ	$
 	db	'YES', 0	;@0B103
 @@161:	call	@@133	;@0B107
 	pop	di	;@0B10A
 	jne	@@162	;@0B10B
 	jmp	@@181	;@0B10D
 @@162:	push	di	;@0B110
-	mov	di, 1176h	;@0B111
+	mov	di, offset KW_VAL_TRUE	;@0B111
 	jmp	short	@@163	;@0B114
+KW_VAL_TRUE	equ	$
 	db	'TRUE', 0	;@0B116
 @@163:	call	@@133	;@0B11B
 	pop	di	;@0B11E
 	jne	@@164	;@0B11F
 	jmp	@@181	;@0B121
 @@164:	push	di	;@0B124
-	mov	di, 118Ah	;@0B125
+	mov	di, offset KW_VAL_ON	;@0B125
 	jmp	short	@@165	;@0B128
+KW_VAL_ON	equ	$
 	db	'ON', 0	;@0B12A
 @@165:	call	@@133	;@0B12D
 	pop	di	;@0B130
 	jne	@@166	;@0B131
 	jmp	@@181	;@0B133
 @@166:	push	di	;@0B136
-	mov	di, 119Ch	;@0B137
+	mov	di, offset KW_VAL_ONE	;@0B137
 	jmp	short	@@167	;@0B13A
+KW_VAL_ONE	equ	$
 	db	'1', 0	;@0B13C
 @@167:	call	@@133	;@0B13E
 	pop	di	;@0B141
 	jne	@@168	;@0B142
 	jmp	@@181	;@0B144
 @@168:	push	di	;@0B147
-	mov	di, 11ADh	;@0B148
+	mov	di, offset KW_VAL_Y	;@0B148
 	jmp	short	@@169	;@0B14B
+KW_VAL_Y	equ	$
 	db	'Y', 0	;@0B14D
 @@169:	call	@@133	;@0B14F
 	pop	di	;@0B152
@@ -8894,47 +8931,52 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	jmp	@@181	;@0B155
 @@170:	mov	bx, 0	;@0B158
 	push	di	;@0B15B
-	mov	di, 11C1h	;@0B15C
+	mov	di, offset KW_VAL_NO	;@0B15C
 	jmp	short	@@171	;@0B15F
+KW_VAL_NO	equ	$
 	db	'NO', 0	;@0B161
 @@171:	call	@@133	;@0B164
 	pop	di	;@0B167
 	jne	@@172	;@0B168
 	jmp	@@181	;@0B16A
 @@172:	push	di	;@0B16D
-	mov	di, 11D3h	;@0B16E
+	mov	di, offset KW_VAL_FALSE	;@0B16E
 	jmp	short	@@173	;@0B171
+KW_VAL_FALSE	equ	$
 	db	'FALSE', 0	;@0B173
 @@173:	call	@@133	;@0B179
 	pop	di	;@0B17C
 	jne	@@174	;@0B17D
 	jmp	@@181	;@0B17F
 @@174:	push	di	;@0B182
-	mov	di, 11E8h	;@0B183
+	mov	di, offset KW_VAL_OFF	;@0B183
 	jmp	short	@@175	;@0B186
+KW_VAL_OFF	equ	$
 	db	'OFF', 0	;@0B188
 @@175:	call	@@133	;@0B18C
 	pop	di	;@0B18F
 	jne	@@176	;@0B190
 	jmp	@@181	;@0B192
 @@176:	push	di	;@0B195
-	mov	di, 11FBh	;@0B196
+	mov	di, offset KW_VAL_ZERO	;@0B196
 	jmp	short	@@177	;@0B199
+KW_VAL_ZERO	equ	$
 	db	'0', 0	;@0B19B
 @@177:	call	@@133	;@0B19D
 	pop	di	;@0B1A0
 	jne	@@178	;@0B1A1
 	jmp	@@181	;@0B1A3
 @@178:	push	di	;@0B1A6
-	mov	di, 120Ch	;@0B1A7
+	mov	di, offset KW_VAL_N	;@0B1A7
 	jmp	short	@@179	;@0B1AA
+KW_VAL_N	equ	$
 	db	'N', 0	;@0B1AC
 @@179:	call	@@133	;@0B1AE
 	pop	di	;@0B1B1
 	jne	@@180	;@0B1B2
 	jmp	@@181	;@0B1B4
 @@180:	push	ax	;@0B1B7
-	mov	ax, 52Ah	;@0B1B8
+	mov	ax, offset CFG_CHAR	;@0B1B8
 	push	ds	;@0B1BB
 	push	ax	;@0B1BC
 	sub	sp, 4	;@0B1BD
@@ -8958,7 +9000,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	mov	si, word ptr [si]	;@0B1E2
 	mov	ax, cs	;@0B1E4
 	mov	es, ax	;@0B1E6
-	mov	di, 52Ah	;@0B1E8
+	mov	di, offset CFG_CHAR	;@0B1E8
 	cmpsb	;@0B1EB
 	je	@@184	;@0B1EC
 	mov	bx, 0	;@0B1EE
@@ -8998,7 +9040,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	di	;@0B236
 	push	cs	;@0B237
 	pop	ds	;@0B238
-	mov	si, 7A2h	;@0B239
+	mov	si, offset CONFIG_OPTIONS	;@0B239
 	call	@@212	;@0B23C
 	cmp	bx, 1	;@0B23F
 	je	@@191	;@0B242
@@ -9098,7 +9140,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	call	far ptr TRACE_MESSAGE	;@0B340
 	add	sp, 8	;@0B345
 	jmp	@@210	;@0B348
-@@208:	mov	si, 52Ah	;@0B34B
+@@208:	mov	si, offset CFG_CHAR	;@0B34B
 	push	ds	;@0B34E
 	push	si	;@0B34F
 	sub	sp, 4	;@0B350
@@ -9122,7 +9164,10 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	pop	bx	;@0B375
 	pop	ax	;@0B376
 	ret	;@0B377
-	db	'        $', 0Dh, 0Ah, 24h, 0Bh, 24h	;@0B378
+MSG_BLANKS	equ	$
+	db	'        $'	;@0B378
+MSG_NEWLINE	equ	$
+	db	0Dh, 0Ah, 24h, 0Bh, 24h
 @@212:	call	@@183	;@0B386
 	cmp	bx, 1	;@0B389
 	jne	@@213	;@0B38C
@@ -9141,7 +9186,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	jmp	@@215	; (not reached)	;@0B3AC
 @@214:	sub	si, size CONFIG_OPTION	;@0B3AF
 	jmp	@@218	;@0B3B2
-@@215:	cmp	si, 844h	;@0B3B5
+@@215:	cmp	si, offset CONFIG_OPTIONS_END	;@0B3B5
 	jge	@@217	;@0B3B9
 	add	si, size CONFIG_OPTION	;@0B3BB
 	jmp	@@212	;@0B3BE
@@ -9167,7 +9212,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	ds	;@0B3EF
 	push	cs	;@0B3F0
 	pop	ds	;@0B3F1
-	mov	dx, 13D8h	;@0B3F2
+	mov	dx, offset MSG_BLANKS	;@0B3F2
 	mov	ah, 9	;@0B3F5
 	int	21h	;@0B3F7
 	pop	ds	;@0B3F9
@@ -9183,7 +9228,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	ds	;@0B40F
 	push	cs	;@0B410
 	pop	ds	;@0B411
-	mov	dx, 13E1h	;@0B412
+	mov	dx, offset MSG_NEWLINE	;@0B412
 	mov	ah, 9	;@0B415
 	int	21h	;@0B417
 	pop	ds	;@0B419
@@ -9198,7 +9243,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	cx	;@0B427
 	push	dx	;@0B428
 	xor	al, al	;@0B429
-	mov	dx, 5F3h	;@0B42B
+	mov	dx, offset CFG_LINE_2	;@0B42B
 	mov	ah, 3Dh	;@0B42E
 	int	21h	;@0B430
 	jae	@@225	;@0B432
@@ -9259,6 +9304,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	ret	;@0B496
 @@232:	stc	;@0B497
 	jmp	@@231	;@0B498
+VCACHE_NAME	equ	$
 	db	'Vcache', 0	;@0B49A
 @@233:	push	ds	;@0B4A1
 	push	es	;@0B4A2
@@ -9272,7 +9318,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	xor	di, di	;@0B4AF
 	mov	ax, cs	;@0B4B1
 	mov	ds, ax	;@0B4B3
-	mov	si, 14FAh	;@0B4B5
+	mov	si, offset VCACHE_NAME	;@0B4B5
 	mov	cx, 100h	;@0B4B8
 	call	@@227	;@0B4BB
 	jb	@@235	;@0B4BE
@@ -9375,13 +9421,16 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	pop	bx	;@0B55F
 	pop	ax	;@0B560
 	ret	;@0B561
-	db	'YES$NO$'	;@0B562
+MSG_YES	equ	$
+	db	'YES$'	;@0B562
+MSG_NO	equ	$
+	db	'NO$'
 @@247:	cmp	cl, 0	;@0B569
 	jne	@@248	;@0B56C
 	push	ds	;@0B56E
 	push	cs	;@0B56F
 	pop	ds	;@0B570
-	mov	dx, 15C6h	;@0B571
+	mov	dx, offset MSG_NO	;@0B571
 	mov	ah, 9	;@0B574
 	int	21h	;@0B576
 	pop	ds	;@0B578
@@ -9389,7 +9438,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 @@248:	push	ds	;@0B57C
 	push	cs	;@0B57D
 	pop	ds	;@0B57E
-	mov	dx, 15C2h	;@0B57F
+	mov	dx, offset MSG_YES	;@0B57F
 	mov	ah, 9	;@0B582
 	int	21h	;@0B584
 	pop	ds	;@0B586
@@ -9414,11 +9463,12 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	pop	di	;@0B5A8
 	ret	;@0B5A9
 @@252:	jmp	@@253	;@0B5AA
+MSG_SETTINGS	equ	$
 	db	'The current settings are as follows:$'	;@0B5AD
 @@253:	push	ds	;@0B5D2
 	push	dx	;@0B5D3
 	push	ax	;@0B5D4
-	mov	dx, 160Dh	;@0B5D5
+	mov	dx, offset MSG_SETTINGS	;@0B5D5
 	push	cs	;@0B5D8
 	pop	ds	;@0B5D9
 	mov	ah, 9	;@0B5DA
@@ -9429,22 +9479,22 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	mov	es, word ptr cs:CFG_DATA_PTR+2	;@0B5E1
 	push	cs	;@0B5E6
 	pop	ds	;@0B5E7
-	mov	si, 7A2h	;@0B5E8
+	mov	si, offset CONFIG_OPTIONS	;@0B5E8
 @@254:	push	ds	;@0B5EB
 	push	cs	;@0B5EC
 	pop	ds	;@0B5ED
-	mov	dx, 13E1h	;@0B5EE
+	mov	dx, offset MSG_NEWLINE	;@0B5EE
 	mov	ah, 9	;@0B5F1
 	int	21h	;@0B5F3
 	pop	ds	;@0B5F5
-	mov	dx, 844h	;@0B5F6
+	mov	dx, offset CONFIG_OPTIONS_END	;@0B5F6
 	cmp	si, dx	;@0B5F9
 	jl	@@255	;@0B5FB
 	jmp	@@271	;@0B5FD
 @@255:	cmp	byte ptr [si+CO_KIND], 8	;@0B600
 	jbe	@@258	;@0B604
 @@256:	add	si, size CONFIG_OPTION	;@0B606
-	cmp	si, 844h	;@0B609
+	cmp	si, offset CONFIG_OPTIONS_END	;@0B609
 	jne	@@257	;@0B60D
 	jmp	@@271	;@0B60F
 @@257:	jmp	@@255	;@0B612
@@ -9454,7 +9504,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 @@259:	push	ds	;@0B61C
 	push	cs	;@0B61D
 	pop	ds	;@0B61E
-	mov	dx, 13D8h	;@0B61F
+	mov	dx, offset MSG_BLANKS	;@0B61F
 	mov	ah, 9	;@0B622
 	int	21h	;@0B624
 	pop	ds	;@0B626
@@ -9539,7 +9589,7 @@ STARTUP_CHECKS:	push	es	;@0A7E4
 	push	es	;@0B6E4
 	push	cs	;@0B6E5
 	pop	ds	;@0B6E6
-	mov	dx, 1834h	;@0B6E7
+	mov	dx, offset EMM_DEVICE_NAME	;@0B6E7
 	xor	al, al	;@0B6EA
 	xor	bx, bx	;@0B6EC
 	mov	ah, 3Dh	;@0B6EE

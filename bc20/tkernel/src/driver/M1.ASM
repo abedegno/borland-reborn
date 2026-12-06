@@ -10,11 +10,10 @@ TM_ARG_BYTES	equ	4
 ;   DRIVER_VARS: the driver's data (DRV_DATA)
 ;   DRIVER_M1_CODE: M1's code
 ;   RECORD: a record named in the comment
-DEVICE_LINK	equ	50h	; DRIVER_HEADER: The link (next device) of the driver's AIA_OS device header at DRV_CODE:50h; LINK_DRIVER_DEVICE copies the NUL device's link into it.
-DRIVER_PSP	equ	21Fh	; DRIVER_HEADER: The driver program's PSP segment, saved at start into M2's KERNEL_ENTRY's first word (DRV_CODE:21Fh); PREPARE_REMOVE gives it as DA_ENTRY_SEG.
-SAVED_INT2F	equ	297h	; DRIVER_HEADER: The previous INT 2Fh vector (M2's SAVED_INT2F_VECTOR).
-EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
-RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The 'IABH' signature (4149h, 4842h) of the reply at RESIDENT_REPLY (DRV_START:323h).
+DEVICE_LINK	equ	AIA_OS_HEADER	; DRIVER_HEADER: The link (next device) of the driver's AIA_OS device header at DRV_CODE:50h; LINK_DRIVER_DEVICE copies the NUL device's link into it.
+DRIVER_PSP	equ	KERNEL_ENTRY	; DRIVER_HEADER: The driver program's PSP segment, saved at start into M2's KERNEL_ENTRY's first word (DRV_CODE:21Fh); PREPARE_REMOVE gives it as DA_ENTRY_SEG.
+SAVED_INT2F	equ	SAVED_INT2F_VECTOR	; DRIVER_HEADER: The previous INT 2Fh vector (M2's SAVED_INT2F_VECTOR).
+RESIDENT_SIGNATURE	equ	RESIDENT_REPLY	; DRIVER_M1_CODE: The 'IABH' signature (4149h, 4842h) of the reply at RESIDENT_REPLY (DRV_START:323h).
 PSP_ENVIRONMENT	equ	2Ch	; RECORD: A PSP's environment segment.
 
 ; DEVICE_HEADER: a DOS device driver's header, as the device chain links them (from the NUL
@@ -85,9 +84,21 @@ DRV_BSS	ends
 	extrn	BIND_KERNEL:far
 	extrn	TRACE_MESSAGE:far
 	extrn	DRV_DATA_START:byte
+	extrn	EXIT_CLEANUP_FLAG:byte
 	extrn	STACK_RETURN:byte
 	extrn	DRV_BANNER_START:byte
 	extrn	STARTUP_CHECKS:near
+	extrn	SVC_ENTRY:near, INT2F_HOOK:near, KERNEL_ENTRY:dword, SAVED_INT2F_VECTOR:dword
+	extrn	AIA_OS_HEADER:byte, AIA_OS_NAME:byte
+	extrn	VERSION_D1:byte, VERSION_D1_HEX:byte, VERSION_DOT_1:byte, VERSION_D2:byte
+	extrn	VERSION_D2_HEX:byte, VERSION_DOT_2:byte, VERSION_D3:byte, VERSION_D3_HEX:byte
+	extrn	VERSION_D4:byte, VERSION_D4_HEX:byte, BANNER_NEWLINE:byte, BANNER_COPYRIGHT:byte
+	extrn	BANNER_TAIL:byte
+	public	CFG_LINE, CFG_LINE_2, CONFIG_OPTIONS, CONFIG_OPTIONS_END
+
+DRV_START	segment byte public 'CODE'
+	extrn	ENTRY_PTR:dword	; M0's far pointer, DRV_START:5
+DRV_START	ends
 
 DRV_START	segment byte public 'CODE'
 	assume	cs:DRV_START
@@ -114,7 +125,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ax, 1	;@09FD6
 	jmp	@@2	;@09FD9
 @@1:	xor	ax, ax	;@09FDC
-@@2:	call	near ptr $+806h	; to STARTUP_CHECKS	;@09FDE
+@@2:	call	STARTUP_CHECKS	;@09FDE
 	cmp	ax, 0	;@09FE1
 	jne	@@3	;@09FE4
 	jmp	@@7	;@09FE6
@@ -166,7 +177,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A05C
 	mov	ax, seg DRV_BANNER_START	;@0A05D
 	mov	ds, ax	;@0A060
-	mov	dx, 20h	;@0A062
+	mov	dx, offset VERSION_D1	;@0A062
 	mov	ah, 9	;@0A065
 	int	21h	;@0A067
 	pop	ax	;@0A069
@@ -178,7 +189,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A071
 	mov	ax, seg DRV_BANNER_START	;@0A072
 	mov	ds, ax	;@0A075
-	mov	dx, 22h	;@0A077
+	mov	dx, offset VERSION_D1_HEX	;@0A077
 	mov	ah, 9	;@0A07A
 	int	21h	;@0A07C
 	pop	ax	;@0A07E
@@ -190,7 +201,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A084
 	mov	ax, seg DRV_BANNER_START	;@0A085
 	mov	ds, ax	;@0A088
-	mov	dx, 24h	;@0A08A
+	mov	dx, offset VERSION_DOT_1	;@0A08A
 	mov	ah, 9	;@0A08D
 	int	21h	;@0A08F
 	pop	ax	;@0A091
@@ -205,7 +216,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A09F
 	mov	ax, seg DRV_BANNER_START	;@0A0A0
 	mov	ds, ax	;@0A0A3
-	mov	dx, 26h	;@0A0A5
+	mov	dx, offset VERSION_D2	;@0A0A5
 	mov	ah, 9	;@0A0A8
 	int	21h	;@0A0AA
 	pop	ax	;@0A0AC
@@ -217,7 +228,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A0B4
 	mov	ax, seg DRV_BANNER_START	;@0A0B5
 	mov	ds, ax	;@0A0B8
-	mov	dx, 28h	;@0A0BA
+	mov	dx, offset VERSION_D2_HEX	;@0A0BA
 	mov	ah, 9	;@0A0BD
 	int	21h	;@0A0BF
 	pop	ax	;@0A0C1
@@ -229,7 +240,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A0C7
 	mov	ax, seg DRV_BANNER_START	;@0A0C8
 	mov	ds, ax	;@0A0CB
-	mov	dx, 2Ah	;@0A0CD
+	mov	dx, offset VERSION_DOT_2	;@0A0CD
 	mov	ah, 9	;@0A0D0
 	int	21h	;@0A0D2
 	pop	ax	;@0A0D4
@@ -244,7 +255,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A0E2
 	mov	ax, seg DRV_BANNER_START	;@0A0E3
 	mov	ds, ax	;@0A0E6
-	mov	dx, 2Ch	;@0A0E8
+	mov	dx, offset VERSION_D3	;@0A0E8
 	mov	ah, 9	;@0A0EB
 	int	21h	;@0A0ED
 	pop	ax	;@0A0EF
@@ -256,7 +267,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A0F7
 	mov	ax, seg DRV_BANNER_START	;@0A0F8
 	mov	ds, ax	;@0A0FB
-	mov	dx, 2Eh	;@0A0FD
+	mov	dx, offset VERSION_D3_HEX	;@0A0FD
 	mov	ah, 9	;@0A100
 	int	21h	;@0A102
 	pop	ax	;@0A104
@@ -272,7 +283,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A113
 	mov	ax, seg DRV_BANNER_START	;@0A114
 	mov	ds, ax	;@0A117
-	mov	dx, 30h	;@0A119
+	mov	dx, offset VERSION_D4	;@0A119
 	mov	ah, 9	;@0A11C
 	int	21h	;@0A11E
 	pop	ax	;@0A120
@@ -284,7 +295,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A128
 	mov	ax, seg DRV_BANNER_START	;@0A129
 	mov	ds, ax	;@0A12C
-	mov	dx, 32h	;@0A12E
+	mov	dx, offset VERSION_D4_HEX	;@0A12E
 	mov	ah, 9	;@0A131
 	int	21h	;@0A133
 	pop	ax	;@0A135
@@ -296,7 +307,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A13B
 	mov	ax, seg DRV_BANNER_START	;@0A13C
 	mov	ds, ax	;@0A13F
-	mov	dx, 34h	;@0A141
+	mov	dx, offset BANNER_NEWLINE	;@0A141
 	mov	ah, 9	;@0A144
 	int	21h	;@0A146
 	pop	ax	;@0A148
@@ -307,7 +318,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A14D
 	mov	ax, seg DRV_BANNER_START	;@0A14E
 	mov	ds, ax	;@0A151
-	mov	dx, 38h	;@0A153
+	mov	dx, offset BANNER_COPYRIGHT	;@0A153
 	mov	ah, 9	;@0A156
 	int	21h	;@0A158
 	pop	ax	;@0A15A
@@ -318,7 +329,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 	push	ax	;@0A15F
 	mov	ax, seg DRV_BANNER_START	;@0A160
 	mov	ds, ax	;@0A163
-	mov	dx, 63h	;@0A165
+	mov	dx, offset BANNER_TAIL	;@0A165
 	mov	ah, 9	;@0A168
 	int	21h	;@0A16A
 	pop	ax	;@0A16C
@@ -382,7 +393,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 
 FRK_AH	equ	-2	; a byte set to 0 and never changed, returned in AH at the end
 ; FIND_RESIDENT_KERNEL (far): asks for a resident kernel, first through INT 2Fh (AX FBA1h, BX 81h,
-; the answer at RESIDENT_REPLY), then by opening its device AIA_OS (the name at DRIVER_HEADER:5Ah)
+; the answer at RESIDENT_REPLY), then by opening its device AIA_OS (the name AIA_OS_NAME, DRIVER_HEADER:5Ah)
 ; and an IOCTL write (4403h) of subfunction 81h. Carry clear when the answer has the 'IABH'
 ; signature (4149h, 4842h): BX FFFFh when INT 2Fh answered, else the device's open handle. Carry
 ; set when neither answers (a handle opened is then left open, 0A292). AH is 0; AL means nothing.
@@ -398,7 +409,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	mov	bx, 81h	;@0A222
 	push	cs	;@0A225
 	pop	es	;@0A226
-	mov	di, 323h	;@0A227
+	mov	di, offset RESIDENT_REPLY	;@0A227
 	mov	word ptr cs:RESIDENT_REPLY, 0	;@0A22A
 	mov	word ptr cs:RESIDENT_REPLY+2, 0	;@0A231
 	int	2Fh	;@0A238
@@ -413,7 +424,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 @@1:	mov	ax, seg DRIVER_HEADER	;@0A256
 	mov	ds, ax	;@0A259
 	xor	ax, ax	;@0A25B
-	mov	dx, 5Ah	;@0A25D
+	mov	dx, offset AIA_OS_NAME	;@0A25D
 	mov	ah, 3Dh	;@0A260
 	int	21h	;@0A262
 	jae	@@2	;@0A264
@@ -424,7 +435,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	mov	bx, ax	;@0A26B
 	mov	al, 3	;@0A26D
 	mov	cx, 4	;@0A26F
-	mov	dx, 323h	;@0A272
+	mov	dx, offset RESIDENT_REPLY	;@0A272
 	mov	si, dx	;@0A275
 	mov	byte ptr [si], 81h	;@0A277
 	mov	ah, 44h	;@0A27A
@@ -438,7 +449,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 @@3:	stc	;@0A292
 	jmp	@@6	;@0A293
 @@4:	xor	ax, ax	;@0A296
-	db	81h, 0FAh, 5Ah, 0	; cmp dx, 5Ah	;@0A298
+	cmp	dx, offset AIA_OS_NAME	;@0A298
 	je	@@5	;@0A29C
 	mov	ax, 1	;@0A29E
 @@5:	clc	;@0A2A1
@@ -543,7 +554,7 @@ HOOK_INT2F:	push	es	;@0A34C
 	mov	ds, ax	;@0A35B
 	mov	word ptr ds:[SAVED_INT2F], bx	;@0A35D
 	mov	word ptr ds:[SAVED_INT2F+2], es	;@0A361
-	mov	dx, 29Bh	;@0A365
+	mov	dx, offset INT2F_HOOK	;@0A365
 	mov	ax, 252Fh	;@0A368
 	int	21h	;@0A36B
 	popf	;@0A36D
@@ -584,7 +595,7 @@ REMOVE_RESIDENT_KERNEL:	push	ax	;@0A374
 	pop	ds	;@0A395
 	mov	al, 3	;@0A396
 	mov	cx, 0Ch	;@0A398
-	mov	dx, 323h	;@0A39B
+	mov	dx, offset RESIDENT_REPLY	;@0A39B
 	mov	si, dx	;@0A39E
 	mov	byte ptr [si], 84h	;@0A3A0
 	mov	ah, 44h	;@0A3A3
@@ -595,7 +606,7 @@ REMOVE_RESIDENT_KERNEL:	push	ax	;@0A374
 @@2:	mov	byte ptr [bp+KDI_BY_DEVICE], 0	;@0A3AE
 	push	cs	;@0A3B2
 	pop	es	;@0A3B3
-	mov	di, 323h	;@0A3B4
+	mov	di, offset RESIDENT_REPLY	;@0A3B4
 	mov	bx, 84h	;@0A3B7
 	mov	ax, 0FBA1h	;@0A3BA
 	int	2Fh	;@0A3BD
@@ -681,8 +692,8 @@ FIND_NUL_DEVICE:	push	cx	;@0A44D
 
 ; FIRST_CALL: where the driver's far entry (DRV_START:0, M0) first leads: EXIT_CLEANUP_FLAG set and
 ; STARTUP_CHECKS run with AX 2 (it is the driver's start-up: the Vcache check, \CONFIG.286 and the
-; command line, read with CONFIG_KEYWORDS). On success (AX 0) the entry's pointer (DRV_START:5) is
-; made DRIVER_HEADER:SVC_ENTRY (0E88h) and the call goes on there; else AX is returned.
+; command line, read with CONFIG_KEYWORDS). On success (AX 0) the entry's pointer (ENTRY_PTR) is
+; made DRIVER_HEADER:SVC_ENTRY and the call goes on there; else AX is returned.
 FIRST_CALL:	push	ax	;@0A471
 	push	ds	;@0A472
 	mov	ax, seg DRV_DATA_START	;@0A473
@@ -700,11 +711,11 @@ FIRST_CALL:	push	ax	;@0A471
 @@2:	pop	ds	;@0A495
 	add	sp, 2	;@0A496
 	retf	;@0A499
-@@3:	mov	word ptr cs:[5], 0E88h	;@0A49A
-	mov	word ptr cs:[7], seg DRIVER_HEADER	;@0A4A1
+@@3:	mov	word ptr cs:ENTRY_PTR, offset SVC_ENTRY	;@0A49A
+	mov	word ptr cs:ENTRY_PTR+2, seg DRIVER_HEADER	;@0A4A1
 	pop	ds	;@0A4A8
 	pop	ax	;@0A4A9
-	jmp	dword ptr cs:[5]	;@0A4AA
+	jmp	dword ptr cs:ENTRY_PTR	;@0A4AA
 	db	0	;@0A4AF
 AIA_ENV_NAME	db	'AIA=', 0	; (inferred: an environment variable name; not read here by address)
 CFG_DATA_PTR	dd	0	; the far pointer SVC_DATA_AREA returns (the parameter block the keywords' fields are in)
@@ -860,5 +871,6 @@ CONFIG_OPTIONS	label	byte
 	db	1
 	dw	91h
 	db	0
+CONFIG_OPTIONS_END	label	byte	; M2's STARTUP_CHECKS compares against it
 DRV_START	ends
 	end	start

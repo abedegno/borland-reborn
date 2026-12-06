@@ -7,10 +7,7 @@
 ;   MACHINE_DB: the machine database (MACHINE_DB_SEG)
 VCPI_ENTRY_SELECTOR	equ	4Dh	; COMM_AREA: Selector half of the VCPI far entry at 49h, nonzero when the driver runs under VCPI.
 IVT_INT67_SEGMENT	equ	19Eh	; LOW_MEMORY: Segment word of the INT 67h vector.
-EMS_PT_HANDLE	equ	140h	; DRIVER_DATA: EMS handle whose page holds the VCPI page tables.
-EMS_MEM_HANDLE	equ	142h	; DRIVER_DATA: Second EMS handle, the memory taken from EMS, freed on exit.
-VCPI_PAGE_TABLE_SEG	equ	14Ah	; DRIVER_DATA: The EMS page frame segment (INT 67h 41h) where the page directory (at 0) and the first page table (at 1000h) are mapped; M3's VCPI_FRAME_SEG.
-MACHINE_DB_COUNT	equ	0Eh	; MACHINE_DB: the number of 16-byte records, which start at 10h.
+COMM_SEG_SIZE	equ	2F20h	; the communication area's size: COMM_SEG, its descriptor 28h here, and M3's SET_COMM_ADDRESSES
 
 ; DESCRIPTOR: an 80286 descriptor (8 bytes), with the two bytes the 80386 gives to the limit's top
 ; and granularity and to the base's top.
@@ -79,16 +76,29 @@ DRV_BSS	ends
 	public	UNHOOK_INT67
 	public	SYNC_FRAME_PAGE_TABLE
 	public	DRV_DATA_START
+	public	VDISK_TOP, EXT_MEM_BASE, EXT_MEM_SIZE, EXIT_CLEANUP_FLAG, INT15_HOOKED, ACTIVE_PSP
+	public	RETRY_COUNTER, TARGET_SET, TRANSFER_TARGET, BASE_LINK_STATE, SVC_RESULT, BASE_REQUEST_CODE
+	public	WAIT_MODE, DESQVIEW_PRESENT, RETRY_COUNT, CLIENT_CALLBACK, CLIENT_CALLBACK_ON, COMM_AREA_SEG
+	public	VCPI_PT_HANDLE, VCPI_MEM_HANDLE, VCPI_CR3, VCPI_PT_START, VCPI_FRAME_SEG, VCPI_PT_FREE
+	public	VCPI_MEM_PAGES, VCPI_MASTER_BASE, VCPI_SLAVE_BASE, MOVE_SRC_DESC, MOVE_DST_DESC, MICROSOFT_NAME
+	public	VDISK_NAME
 	public	DRV_STRINGS_START
+	public	MSG_FMR_NO_HIGH, TRACE_CHAR_BUFFER, TRACE_FILE_HANDLE, MSG_TRACE_OPENING
+	public	MSG_TRACE_ALREADY_OPEN, MSG_TRACE_CREATE_ERROR, MSG_TRACE_NEWLINE, MSG_TRACE_OK
+	public	MSG_SYSTEM, MSG_A20_ENABLE_UNKNOWN, MSG_A20_DISABLE_UNKNOWN
 	public	DRV_GDT_START
 	public	KSTACK_SEG_START
-	public	COMM_SEG_START
+	public	COMM_SEG_START, COMM_SEG_SIZE
 	public	PM_STACK_SEG_START
 	public	TMSG_SEG_START
 	public	TMSG_TEXT_SEG_START
 	public	FIND_MACHINE
 	public	STACK_RETURN
 	public	DRV_BANNER_START
+	public	PARAM_BLOCK
+	public	VERSION_D1, VERSION_D1_HEX, VERSION_DOT_1, VERSION_D2, VERSION_D2_HEX, VERSION_DOT_2
+	public	VERSION_D3, VERSION_D3_HEX, VERSION_D4, VERSION_D4_HEX
+	public	BANNER_NEWLINE, BANNER_COPYRIGHT, BANNER_TAIL
 	extrn	DRIVER_HEADER:byte
 
 DRV_CODE	segment byte public 'CODE'
@@ -145,7 +155,7 @@ PIC_REMAP:	pushf	;@04F13
 
 ; UNHOOK_INT67: INT 67h given back its saved vector (SAVED_INT67, the dword at DRIVER_HEADER:0)
 ; when it still points at the driver (else AX 1); then under VCPI the two EMS handles
-; (EMS_PT_HANDLE, EMS_MEM_HANDLE) freed (INT 67h AH 45h) and AX 0. (It was named HOOK_INT67.)
+; (VCPI_PT_HANDLE, VCPI_MEM_HANDLE) freed (INT 67h AH 45h) and AX 0. (It was named HOOK_INT67.)
 UNHOOK_INT67:	push	dx	;@04F70
 	push	ds	;@04F71
 	push	es	;@04F72
@@ -166,10 +176,10 @@ UNHOOK_INT67:	push	dx	;@04F70
 	jmp	@@4	;@04F9E
 @@3:	mov	ax, DRV_DATA	;@04FA1
 	mov	ds, ax	;@04FA4
-	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@04FA6
+	mov	dx, word ptr ds:[VCPI_PT_HANDLE]	;@04FA6
 	mov	ah, 45h	;@04FAA
 	int	67h	;@04FAC
-	mov	dx, word ptr ds:[EMS_MEM_HANDLE]	;@04FAE
+	mov	dx, word ptr ds:[VCPI_MEM_HANDLE]	;@04FAE
 	mov	ah, 45h	;@04FB2
 	int	67h	;@04FB4
 	xor	ax, ax	;@04FB6
@@ -198,7 +208,7 @@ SYNC_FRAME_PAGE_TABLE:	push	ax	;@04FBC
 	mov	ax, DRV_DATA	;@04FC9
 	mov	ds, ax	;@04FCC
 	mov	bx, 10h	;@04FCE
-	mov	cx, word ptr ds:[VCPI_PAGE_TABLE_SEG]	;@04FD1
+	mov	cx, word ptr ds:[VCPI_FRAME_SEG]	;@04FD1
 	shr	cx, 8	;@04FD5
 	xor	di, di	;@04FD8
 @@1:	mov	ax, 0DE06h	;@04FDA
@@ -212,17 +222,17 @@ SYNC_FRAME_PAGE_TABLE:	push	ax	;@04FBC
 	dec	bx	;@04FE9
 	cmp	bx, 0	;@04FEA
 	jne	@@1	;@04FED
-	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@04FEF
+	mov	dx, word ptr ds:[VCPI_PT_HANDLE]	;@04FEF
 	mov	ah, 47h	;@04FF3
 	int	67h	;@04FF5
 	mov	di, cx	;@04FF7
 	sub	di, 10h	;@04FF9
 	shl	di, 2	;@04FFC
 	add	di, 1000h	;@04FFF
-	mov	es, word ptr ds:[VCPI_PAGE_TABLE_SEG]	;@05003
+	mov	es, word ptr ds:[VCPI_FRAME_SEG]	;@05003
 	push	cx	;@05007
 	push	bx	;@05008
-	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@05009
+	mov	dx, word ptr ds:[VCPI_PT_HANDLE]	;@05009
 	mov	bx, 0	;@0500D
 	mov	al, 0	;@05010
 	mov	ah, 44h	;@05012
@@ -237,7 +247,7 @@ SYNC_FRAME_PAGE_TABLE:	push	ax	;@04FBC
 	rep movsw	;@05020
 	mov	ax, DRV_DATA	;@05022
 	mov	ds, ax	;@05025
-	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@05027
+	mov	dx, word ptr ds:[VCPI_PT_HANDLE]	;@05027
 	mov	ah, 48h	;@0502B
 	int	67h	;@0502D
 	mov	byte ptr cs:DRIVER_HEADER+4, 0	;@0502F
@@ -273,7 +283,7 @@ FIND_MACHINE:	push	ax	;@09CF0
 	mov	ds, ax	;@09CF9
 	mov	cx, word ptr ds:[MACHINE_DB_COUNT]	;@09CFB
 	jcxz	@@3	;@09CFF
-	mov	si, 10h	;@09D01
+	mov	si, offset MACHINE_DB_RECORDS	;@09D01
 @@1:	cmp	word ptr [si+MR_KEY], dx	;@09D04
 	jne	@@2	;@09D07
 	cmp	word ptr [si+MR_KEY+2], bx	;@09D09
@@ -282,48 +292,94 @@ FIND_MACHINE:	push	ax	;@09CF0
 	cld	;@09D11
 	rep movsb	;@09D12
 	stc	;@09D14
-	jmp	short $+0Bh	; to STACK_RETURN	;@09D15
+	jmp	short $+0Bh	; to STACK_RETURN: TASM 2.51 refuses a jump to another segment's label (MACHINE_DB_CODE is 30h bytes and ends where DRV_STACK starts); it breaks if FIND_MACHINE changes size	;@09D15
 	db	90h	;@09D17
 @@2:	add	si, size MACHINE_RECORD	;@09D18
 	loop	@@1	;@09D1B
 @@3:	clc	;@09D1D
-	jmp	short $+2	; to STACK_RETURN	;@09D1E
+	jmp	short $+2	; to STACK_RETURN (as above)	;@09D1E
 MACHINE_DB_CODE	ends
 
 DRV_DATA	segment para public 'CODE'
 	assume	cs:DRV_DATA
-; DRV_DATA: the driver's data (DRIVER_DATA; the other modules name its fields by equates). It starts
-; with the GDT for INT 15h function 87h block moves (six descriptors), and holds the parameter
-; block for the kernel from A1h, after its marker '!!PARAM-BLOCK!!'.
+; DRV_DATA: the driver's data (DRIVER_DATA). Its fields are labelled here and public; the other
+; modules reach them through extrn (their own names for a field are equates to these labels), and
+; a field of the parameter block as PARAM_BLOCK plus the field's offset in the kernel's KD_PARAMS
+; (that layout is the kernel's interface). It starts with the GDT for INT 15h function 87h block
+; moves (six descriptors), and holds the parameter block for the kernel from A1h, after its marker
+; '!!PARAM-BLOCK!!'.
 DRV_DATA_START	DESCRIPTOR	<>	; 00h	;@05890
 	DESCRIPTOR	<>	; 08h
-	DESCRIPTOR	<0FFFFh, 0, 10h, 93h, 0, 0>	; 10h: the source (MOVE_SRC_BASE at 12h)
-	DESCRIPTOR	<0FFFFh, 0, 0, 93h, 0, 0>	; 18h: the destination (MOVE_DST_BASE at 1Ah)
+MOVE_SRC_DESC	DESCRIPTOR	<0FFFFh, 0, 10h, 93h, 0, 0>	; 10h: the source (MOVE_SRC_BASE at 12h)
+MOVE_DST_DESC	DESCRIPTOR	<0FFFFh, 0, 0, 93h, 0, 0>	; 18h: the destination (MOVE_DST_BASE at 1Ah)
 	DESCRIPTOR	<>	; 20h
 	DESCRIPTOR	<>	; 28h
-	db	'MICROSOFT', 0, 'VDISK', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	'!!PARAM-BLOCK!!'
+MICROSOFT_NAME	db	'MICROSOFT', 0	; 30h: the names DRIVER_INIT looks for in a VDISK's header
+VDISK_NAME	db	'VDISK', 0	; 3Ah
+VDISK_TOP	dd	0	; 40h: Highest extended memory address claimed by a VDISK, low word.
+EXT_MEM_BASE	dd	0	; 44h: Linear start of usable extended memory, low word.
+EXT_MEM_SIZE	dd	0	; 48h: Bytes of usable extended memory, low word.
+EXIT_CLEANUP_FLAG	db	0	; 4Ch: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
+INT15_HOOKED	db	0	; 4Dh: Set to 1 once INT 15h is hooked to hide the kernel's extended memory.
+	db	2 dup (0)	; 4Eh
+ACTIVE_PSP	dw	0	; 50h: PSP to make current again before waiting on the base, or 0 for none.
+RETRY_COUNTER	dw	0	; 52h: Loaded from RETRY_COUNT by SVC_RUN_TASK modes 1 and 5; nothing reads it.
+	db	0	; 54h
+TARGET_SET	db	0	; 55h: Set when SVC_SET_INT16_HOOK gave a far routine that REQUEST_12 calls instead of INT 16h.
+	db	6 dup (0)	; 56h
+TRANSFER_TARGET	dd	0	; 5Ch: That far routine (offset, segment), called with the packet's AX pushed, which returns AX.
+BASE_LINK_STATE	dw	4	; 60h: 0 while a run request is outstanding (RESUME_TASK only waits again); 2 after the kernel answered (PSP_SYNC): RESUME_TASK sends request 1Ah function 4 first, END_TASK function 9; 4 after END_TASK or a failed SVC_EXEC: END_TASK does nothing.
+SVC_RESULT	dw	0	; 62h: Result code of the last driver service call, returned in AX.
+BASE_REQUEST_CODE	dw	0	; 64h: Written only by the unreached code at 018F0 (BX halved after a video mode set); nothing reads it.
+WAIT_MODE	dw	0	; 66h: Kind of wait passed to WAIT_FOR_KERNEL for the current request (0, 1 or 2).
+	db	8 dup (0)	; 68h
+DESQVIEW_PRESENT	db	0	; 70h: Set to 1 when DESQview was found while starting a program.
+RETRY_COUNT	dw	100h	; 71h: Retry count set by SVC_SET_RETRIES, at least 1.
+	db	0Dh dup (0)	; 73h
+CLIENT_CALLBACK	dd	0	; 80h: Far pointer to the client callback called for each packet.
+CLIENT_CALLBACK_ON	db	0	; 84h: Byte set when a client callback is installed.
+	db	0Bh dup (0)	; 85h
+COMM_AREA_SEG	dw	0	; 90h: Segment of the communication area shared with the base.
+	db	'!!PARAM-BLOCK!!'	; 92h
 PARAM_BLOCK	db	4, 2, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; A1h: copied to the communication area's 58h (COMM_KERNEL_PARAMS), the kernel's KD_PARAMS
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 10h, 0, 0, 1, 0, 0, 0, 1, 0
-	db	1, 0, 4, 0, 0, 0, 40h, 0, 0, 50h, 0, 0, 60h, 0, 0, 70h, 0, 0, 0, 0, 0
-	db	0D0h, 0, 0, 0, 0, 0, 0, 2, 0, 0, 40h, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0
-	db	0, 0, 0, 40h, 0, 0, 0, 0, 3Ch, 0, 0, 0, 0, 0, 0, 10h, 0, 0, 0, 0, 0, 0
+	db	1, 0, 4, 0, 0, 0, 40h, 0, 0, 50h, 0, 0, 60h, 0, 0, 70h, 0, 0, 0, 0, 0, 0D0h, 0, 0
+	db	0, 0, 0, 0, 2, 0, 0, 40h, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 40h
+	db	0, 0, 0, 0, 3Ch, 0, 0, 0, 0, 0, 0, 10h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 70h, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0
+	db	0, 0
+; After the parameter block: the VCPI state (VCPI_INIT, VCPI_COPY_KERNEL in M3; UNHOOK_INT67 here).
+	db	0Dh dup (0)	; 133h
+VCPI_PT_HANDLE	dw	0	; 140h: EMS handle of the pages holding the page directory and tables.
+VCPI_MEM_HANDLE	dw	0	; 142h: EMS handle of the pages taken as the kernel's memory under VCPI.
+VCPI_CR3	dd	0	; 144h: Physical address of the page directory, the CR3 value for VCPI.
+VCPI_PT_START	dw	0	; 148h: Offset in the page frame of the first page table (1000h), which maps linear 0; the kernel's memory starts at VCPI_PT_FREE.
+VCPI_FRAME_SEG	dw	0	; 14Ah: EMS page frame segment where the page tables are mapped.
+VCPI_PT_FREE	dw	0	; 14Ch: First page table entry left free by the VCPI server (DE01h).
+	db	4 dup (0)	; 14Eh
+VCPI_MEM_PAGES	dw	0	; 152h: Number of 16K EMS pages taken for kernel memory.
+VCPI_MASTER_BASE	dw	8	; 154h: Master PIC vector base reported by VCPI DE0Ah.
+VCPI_SLAVE_BASE	dw	70h	; 156h: Slave PIC vector base reported by VCPI DE0Ah.
+	db	8 dup (0)	; 158h
 DRV_DATA	ends
 
 DRV_STRINGS	segment para public 'CODE'
 	assume	cs:DRV_STRINGS
-DRV_STRINGS_START	db	'Sorry, cannot move kernel high on FMR system', 0Dh, 0Ah, 24h	;@059F0
-	db	0, 0, 0FFh, 0FFh, 'Opening trace file..$. file already open', 0Dh
-	db	0Ah, '$CREATE error $ ', 0Dh, 0Ah, '$. [ok]', 0Dh, 0Ah, 24h, 0
-	db	0, 0, 0, 0, 0, 0, 'System: $', 0, 0, 0, 0, 0, 0, 0, 'Unknown A20 Enable method requested'
-	db	0Dh, 0Ah, '$Unknown A20 Disable method requested', 0Dh, 0Ah, 24h
+DRV_STRINGS_START	label	byte	; PRINT_STRING (M2) prints from this segment
+MSG_FMR_NO_HIGH	db	'Sorry, cannot move kernel high on FMR system', 0Dh, 0Ah, 24h	;@059F0
+	db	0
+TRACE_CHAR_BUFFER	db	0	; 30h: the byte TRACE_FILE_CHAR writes from
+TRACE_FILE_HANDLE	dw	0FFFFh	; 31h: DOS handle of the trace file, FFFFh while not open
+MSG_TRACE_OPENING	db	'Opening trace file..$'
+MSG_TRACE_ALREADY_OPEN	db	'. file already open', 0Dh, 0Ah, '$'
+MSG_TRACE_CREATE_ERROR	db	'CREATE error $'
+MSG_TRACE_NEWLINE	db	' ', 0Dh, 0Ah, '$'
+MSG_TRACE_OK	db	'. [ok]', 0Dh, 0Ah, 24h
+	db	0, 0, 0, 0, 0, 0, 0
+MSG_SYSTEM	db	'System: $'
+	db	0, 0, 0, 0, 0, 0, 0
+MSG_A20_ENABLE_UNKNOWN	db	'Unknown A20 Enable method requested', 0Dh, 0Ah, '$'
+MSG_A20_DISABLE_UNKNOWN	db	'Unknown A20 Disable method requested', 0Dh, 0Ah, 24h
 	db	0, 0, 0
 DRV_STRINGS	ends
 
@@ -336,7 +392,7 @@ DRV_GDT_START	DESCRIPTOR	<>	; 00h	;@05AD0
 	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 10h: the communication area (64K)
 	DESCRIPTOR	<0, 0, 0, 90h, 0, 0>	; 18h
 	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 20h: the kernel's code
-	DESCRIPTOR	<2F1Fh, 0, 0, 92h, 0, 0>	; 28h: the communication area
+	DESCRIPTOR	<COMM_SEG_SIZE-1, 0, 0, 92h, 0, 0>	; 28h: the communication area
 	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 30h: the movable window
 	DESCRIPTOR	<0, 0, 0, 92h, 0, 0>	; 38h: the kernel's data
 	DESCRIPTOR	<0FFFEh, 400h, 0, 0F2h, 0, 0>	; 40h
@@ -382,7 +438,7 @@ KSTACK_SEG	ends
 
 COMM_SEG	segment para public 'CODE'
 	assume	cs:COMM_SEG
-COMM_SEG_START	db	2F20h dup (0)	;@05FD0
+COMM_SEG_START	db	COMM_SEG_SIZE dup (0)	;@05FD0
 COMM_SEG	ends
 
 PM_STACK_SEG	segment para public 'CODE'
@@ -617,9 +673,23 @@ DRV_STACK	ends
 
 DRV_BANNER	segment para public 'CODE'
 	assume	cs:DRV_BANNER
-DRV_BANNER_START	db	'Protected Mode Driver  version $2$9$.$0$7$.$3$:$4$', ';$ ', 0Ah	;@09F30
-	db	0Dh, '$Copyright (c) 1991 Borland International', 0Ah, 0Dh, 24h
-	db	20h, 0Ah, 0Dh, 24h, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; The start-up banner, printed piece by piece with DOS function 9 by M1's start. The version
+; 2.0.34 is printed one digit at a time, each either as a decimal digit (VERSION_Dn) or, were it
+; 10 or more, as the letter form ('0'+n+7, VERSION_Dn_HEX), as a macro wrote it.
+DRV_BANNER_START	db	'Protected Mode Driver  version $'	;@09F30
+VERSION_D1	db	'2$'
+VERSION_D1_HEX	db	'9$'
+VERSION_DOT_1	db	'.$'
+VERSION_D2	db	'0$'
+VERSION_D2_HEX	db	'7$'
+VERSION_DOT_2	db	'.$'
+VERSION_D3	db	'3$'
+VERSION_D3_HEX	db	':$'
+VERSION_D4	db	'4$'
+VERSION_D4_HEX	db	';$'
+BANNER_NEWLINE	db	' ', 0Ah, 0Dh, '$'
+BANNER_COPYRIGHT	db	'Copyright (c) 1991 Borland International', 0Ah, 0Dh, 24h
+BANNER_TAIL	db	20h, 0Ah, 0Dh, 24h, 0, 0, 0, 0, 0, 0, 0, 0, 0
 DRV_BANNER	ends
 
 MACHINE_DB_SEG	segment para public 'CODE'
@@ -636,7 +706,8 @@ MDB	macro	a20_on, a20_off, b2, b3, key
 	db	5 dup (0)
 	endm
 	db	'!!MACHINE_DB!!'	;@0BB90
-	dw	377	; MACHINE_DB_COUNT: the number of records
+MACHINE_DB_COUNT	dw	377	; the number of records
+MACHINE_DB_RECORDS	label	byte
 	MDB	2, 2, 4, 0, 017DB041h	;@0BBA0
 	MDB	2, 2, 4, 0, 01EB02FCh
 	MDB	2, 2, 4, 0, 020FA363h

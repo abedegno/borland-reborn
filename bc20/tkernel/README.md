@@ -96,3 +96,52 @@ tools/build.py`).
   gives the header's minimum allocation of one paragraph.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The source has started to move on from the generated draft (inline strings the generator read as code, forward jumps), so `../tools/genloop.py tools/gen/driver.py --check` (kernel.py: src/kernel/) no longer matches it; the specs are kept for the record.
+
+## Changing the source
+
+The source can be changed by any size and still link into a working layout, with the
+exceptions below. Every code and data address in the driver and the kernel is written as a label,
+or as a label plus an offset inside one record. The far pointers, far jumps and far calls the
+original writes as bytes (`db 0EAh` or `db 9Ah`) are followed by `dw offset LABEL, selector`. The
+strings written inline in the code have `equ $` labels. The return frames pushed as numbers are
+`push offset LABEL`. M4's DRV_DATA labels each field and makes it public, and the other modules
+use those labels through `extrn` (their own names for a field are equates to the labels). A field
+of the parameter block is PARAM_BLOCK plus its offset in the kernel's KD_PARAMS, which is the
+kernel's interface. The banner, DRV_STRINGS, MACHINE_DB and the communication area's size
+(COMM_SEG_SIZE) are labelled in the same way.
+
+Three jumps cannot be written in TASM 2.51 without changing their bytes, because TASM refuses a
+near or short jump to a label in another segment. They stay as numbers, each with a comment:
+
+- M3 `jmp near ptr $+65Ah` in ENTER_PROTECTED goes to PROTECTED_START in DRV_PM_CODE. It breaks
+  when DRV_CODE grows or DRV_PM_CODE moves.
+- M4 `jmp short $+0Bh` and `jmp short $+2` in FIND_MACHINE go to STACK_RETURN, the first byte of
+  DRV_STACK. They break when MACHINE_DB_CODE changes size.
+
+Five resume addresses in M3 (RESET_PC98, RESET_SHUTDOWN_0A, RESET_SHUTDOWN_09,
+RESET_SHUTDOWN_09_ALT and RESET_PATCHED_BIOS) are written as the routine's label plus an
+equate, such as `RESET_SHUTDOWN_09+RESET_09_RESUME_OFS`. Written with the label of the target,
+they would be forward references, and TASM's fixups for those change the order of TLINK's
+relocation table, so the file would differ even though the image does not. An `.errnz` at each
+target stops the build when the code before the target changes size; the equate must then be
+corrected. Any new label used before it is defined can cause the same change, so check the build
+after each change.
+
+Some places are fixed by an interface, not by layout: KCODE:0 is the kernel's entry (the driver
+jumps to selector 20h offset 0), KDATA:0 holds KD_PARAMS, the AIA_OS device header must stay at
+DRV_CODE:50h (DOS addresses it as (DRV_CODE+5):0), and the selectors, the GDT and IDT slots and
+the communication area's layout are shared by the driver and the kernel. The kernel clears the
+communication area with its own count (1764h words), which must be kept in step with
+COMM_SEG_SIZE by hand.
+
+How it was checked: the build stays byte-identical. Then, on a copy, pads of 1 to 13 bytes, of
+16 bytes and of 301 bytes were put at 27 places (20 in the driver: DRV_CODE in each module's piece,
+DRV_PM_CODE, DRV_DATA, DRV_STRINGS, DRV_BANNER, TMSG_TEXT_SEG, MACHINE_DB_SEG and DRV_START in
+M1, M2 and M3; 7 in the kernel: KCODE, KSTUBS and KDATA). Each padded build links. Every byte in
+which it differs from the unpadded build was accounted for as an address moved by the pads: a
+segment value at a relocation, an offset into a segment, or a jump or call displacement (and
+one forward `jmp` that TASM made a near jump). The relocation table has the same entries in the
+same order. The only stale address was the `$+65Ah` jump above. Built with the same pads, the
+source before these changes differs from the changed source at 163 places in the driver and 13 in
+the kernel: those are the addresses the old source left pointing at the old places. TKERNEL.EXE
+cannot be run headless, so the padded builds were not run.
