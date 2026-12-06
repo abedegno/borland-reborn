@@ -189,28 +189,57 @@ SOURCE_FILE_COUNT	db	0, 0	;@1672D
 ; LISTING_FILE_COUNT: The number of queued files that asked for a listing file.
 LISTING_FILE_COUNT	db	0, 0	;@1672F
 
-; File name extensions and the names of the command line's defaults (inferred).
-	db	'.ASM', 0	;@16731
-	db	'.OBJ', 0	;@16736
-	db	'.EXE', 0	;@1673B
-	db	'NUL', 0	;@16740
+; EXT_ASM: the default extension of a source file
+EXT_ASM	db	'.ASM', 0	;@16731
+
+; EXT_OBJ: the default extension of an object file
+EXT_OBJ	db	'.OBJ', 0	;@16736
+
+; EXT_EXE: ".EXE" (inferred: TASM.EXE's own extension, nothing refers to it by its address)
+EXT_EXE	db	'.EXE', 0	;@1673B
+
+; NUL_NAME: "NUL": a listing or cross-reference file of this name is not written
+NUL_NAME	db	'NUL', 0	;@16740
 
 ; READING_CONFIG_FILE: Set while TASM.CFG is read, so a missing file is not an error.
 READING_CONFIG_FILE	db	0	;@16744
 
-	db	'*', 0	;@16745
+; STAR_NAME: "*", the default object file name: like the source's
+STAR_NAME	db	'*', 0	;@16745
 	db	'.OBJ', 0	;@16747
 	db	'*.XRF', 0	;@1674C
-	db	0	;@16752
-	db	'.LST', 0	;@16753
-	db	'.XRF', 0	;@16758
-	db	'NOWARN    ', 0	;@1675D
+
+; EMPTY_TEXT: an empty string: the default listing and cross-reference names
+EMPTY_TEXT	db	0	;@16752
+
+; EXT_LST: the default extension of a listing file
+EXT_LST	db	'.LST', 0	;@16753
+
+; EXT_XRF: the default extension of a cross-reference file
+EXT_XRF	db	'.XRF', 0	;@16758
+
+; NOWARN_TEXT: "NOWARN" and "WARN" (from 4Eh), padded, for the directive /w-xxx and /w+xxx jam in
+NOWARN_TEXT	db	'NOWARN    ', 0	;@1675D
 	db	0	;@16768
-MSG_ICGPRO_LST	db	'ICGPRO*.LST', 0	;@16769
-MSG_BANNER	db	'Turbo Assembler  Version 2.51', 0	;@16775
-MSG_EQU_OPEN	db	' equ <', 0	;@16793
-MSG_EQU_CLOSE	db	'>', 0	;@1679A
-MSG_EQU_EMPTY	db	' equ <>', 0	;@1679C
+
+; WARN_CLASS_ICG: The warning class names the options give: ICG (inferred) and PRO (/p), 3 letters each.
+WARN_CLASS_ICG	db	'ICG'	;@16769
+; WARN_CLASS_PRO: The warning class name PRO, 3 letters (/p).
+WARN_CLASS_PRO	db	'PRO'	;@1676C
+; DEFAULT_LIST_NAME: "*.LST", the listing name given by /l (inferred)
+DEFAULT_LIST_NAME	db	'*.LST', 0	;@1676F
+
+; BANNER_TEXT: The banner, also the listing's page heading.
+BANNER_TEXT	db	'Turbo Assembler  Version 2.51', 0	;@16775
+
+; EQU_OPEN_TEXT: The text /dSYM=VAL jams in: SYM equ <VAL>.
+EQU_OPEN_TEXT	db	' equ <', 0	;@16793
+
+; EQU_CLOSE_TEXT: The text ">".
+EQU_CLOSE_TEXT	db	'>', 0	;@1679A
+
+; EQU_EMPTY_TEXT: The text /dSYM jams in: SYM equ <>.
+EQU_EMPTY_TEXT	db	' equ <>', 0	;@1679C
 
 ; CONSOLE_FLAGS: Bit 1 when the banner is printed and bit 2 when the file names line is printed.
 CONSOLE_FLAGS	db	0, 0	;@167A4
@@ -231,23 +260,55 @@ TOTAL_FATAL_ERRORS	db	0, 0	;@167AC
 SOURCE_NAME_PTR	db	0, 0	;@167AE
 
 ; The console messages: the banner's copyright line, the per-file lines and the totals.
-MSG_COPYRIGHT_C_1988_1991	db	'  Copyright (c) 1988, 1991 Borland International', 0Dh, 0Ah, 0	;@167B0
-MSG_FATAL_ERROR_OCCURRED_IN	db	'**Fatal** Error occurred in ', 0	;@167E3
-MSG_CRLF	db	0Dh, 0Ah, 0	;@16800
-MSG_TO	db	'  to  ', 0	;@16803
-MSG_ASSEMBLING_FILE	db	'Assembling file:   ', 0	;@1680A
-MSG_FILES_ASSEMBLED	db	'Files assembled:  ', 0	;@1681E
-MSG_FATAL_ERRORS	db	'   Fatal errors:  ', 0	;@16831
-MSG_ERRORS	db	'   Errors:  ', 0	;@16844
-MSG_WARNINGS	db	'   Warnings:  ', 0	;@16851
-MSG_ERROR_MESSAGES	db	'Error messages:    ', 0	;@16860
-MSG_WARNING_MESSAGES	db	0Dh, 0Ah, 'Warning messages:  ', 0	;@16874
-MSG_PASSES	db	0Dh, 0Ah, 'Passes:            ', 0	;@1688A
-MSG_REMAINING_MEMORY	db	0Dh, 0Ah, 'Remaining memory:  ', 0	;@168A0
-MSG_BYTES	db	' bytes', 0Dh, 0Ah, 0	;@168B6
-MSG_K	db	'k', 0Dh, 0Ah, 0	;@168BF
-MSG_NONE	db	'None', 0	;@168C3
-MSG_COLON_SPACES	db	':  ', 0	;@168C8
+COPYRIGHT_TEXT	db	'  Copyright (c) 1988, 1991 Borland International', 0Dh, 0Ah, 0	;@167B0
+
+; MSG_ERROR_OCCURRED: The console messages and the totals.
+MSG_ERROR_OCCURRED	db	'**Fatal** Error occurred in ', 0	;@167E3
+
+; CRLF_TEXT: A new line (0Dh, 0Ah).
+CRLF_TEXT	db	0Dh, 0Ah, 0	;@16800
+
+; TO_TEXT: The text "  to  ".
+TO_TEXT	db	'  to  ', 0	;@16803
+
+; ASSEMBLING_FILE_TEXT: The text "Assembling file:   ".
+ASSEMBLING_FILE_TEXT	db	'Assembling file:   ', 0	;@1680A
+
+; FILES_ASSEMBLED_TEXT: The text "Files assembled:  ".
+FILES_ASSEMBLED_TEXT	db	'Files assembled:  ', 0	;@1681E
+
+; FATAL_ERRORS_TEXT: The text "   Fatal errors:  ".
+FATAL_ERRORS_TEXT	db	'   Fatal errors:  ', 0	;@16831
+
+; ERRORS_TEXT: The text "   Errors:  ".
+ERRORS_TEXT	db	'   Errors:  ', 0	;@16844
+
+; WARNINGS_TEXT: The text "   Warnings:  ".
+WARNINGS_TEXT	db	'   Warnings:  ', 0	;@16851
+
+; ERROR_MESSAGES_TEXT: The text "Error messages:    ".
+ERROR_MESSAGES_TEXT	db	'Error messages:    ', 0	;@16860
+
+; WARNING_MESSAGES_TEXT: A new line (0Dh, 0Ah).
+WARNING_MESSAGES_TEXT	db	0Dh, 0Ah, 'Warning messages:  ', 0	;@16874
+
+; PASSES_TEXT: A new line (0Dh, 0Ah).
+PASSES_TEXT	db	0Dh, 0Ah, 'Passes:            ', 0	;@1688A
+
+; REMAINING_MEMORY_TEXT: A new line (0Dh, 0Ah).
+REMAINING_MEMORY_TEXT	db	0Dh, 0Ah, 'Remaining memory:  ', 0	;@168A0
+
+; BYTES_TEXT: The text " bytes".
+BYTES_TEXT	db	' bytes', 0Dh, 0Ah, 0	;@168B6
+
+; KB_TEXT: The text "k".
+KB_TEXT	db	'k', 0Dh, 0Ah, 0	;@168BF
+
+; NONE_TEXT: The text "None".
+NONE_TEXT	db	'None', 0	;@168C3
+
+; COLON_TEXT: The text ":  ".
+COLON_TEXT	db	':  ', 0	;@168C8
 
 ; FATAL_MESSAGE_TABLE: The fatal error messages indexed by the fatal error number.
 FATAL_MESSAGE_TABLE	dw	offset MSG_FATAL_INTERNAL_UNDEFINED, offset MSG_FATAL_OUT_OF_MEMORY	;@168CC
@@ -255,7 +316,7 @@ FATAL_MESSAGE_TABLE	dw	offset MSG_FATAL_INTERNAL_UNDEFINED, offset MSG_FATAL_OUT
 	dw	offset MSG_FATAL_FILE_WAS_CHANGED_OR, offset MSG_FATAL_ERROR_WRITING_OBJECT
 	dw	offset MSG_FATAL_ERROR_WRITING_LIST, offset MSG_FATAL_INTERNAL_UNDEFINED
 	dw	offset MSG_FATAL_TOO_MANY_ERRORS_FOUND, offset MSG_FATAL_EMPTY_3
-	dw	offset MSG_FATAL_OUT_OF_HASH_SPACE, offset MSG_CTRL_C, offset MSG_FATAL_ERROR_WRITING_CROSS
+	dw	offset MSG_FATAL_OUT_OF_HASH_SPACE, offset MSG_FATAL_C, offset MSG_FATAL_ERROR_WRITING_CROSS
 
 MSG_FATAL_INTERNAL_UNDEFINED	db	'**Fatal** Internal undefined error', 0Dh, 0Ah, 0	;@168E8
 MSG_FATAL_OUT_OF_STRING_SPACE	db	'**Fatal** Out of string space', 0Dh, 0Ah, 0	;@1690D
@@ -267,34 +328,50 @@ MSG_FATAL_ERROR_WRITING_LIST	db	'**Fatal** Error writing list file', 0Dh, 0Ah, 0
 MSG_FATAL_TOO_MANY_ERRORS_FOUND	db	'**Fatal** Too many errors found', 0Dh, 0Ah	;@169BC
 MSG_FATAL_EMPTY_3	db	0	;@169DD
 MSG_FATAL_OUT_OF_HASH_SPACE	db	'**Fatal** Out of hash space', 0Dh, 0Ah, 0	;@169DE
-MSG_CTRL_C	db	'^C', 0Dh, 0Ah, 0	;@169FC
+MSG_FATAL_C	db	'^C', 0Dh, 0Ah, 0	;@169FC
 MSG_FATAL_ERROR_WRITING_CROSS	db	'**Fatal** Error writing cross-reference file', 0Dh, 0Ah, 0	;@16A01
+
+; MSG_FATAL_OUT_OF_MEMORY: The text "**Fatal** Out of memory".
 MSG_FATAL_OUT_OF_MEMORY	db	'**Fatal** Out of memory', 0Dh, 0Ah, 0	;@16A30
 
 ; The characters that separate file names on the command line.
-FILE_NAME_SEPARATORS	db	' ,;=+/+;[]|<>=,', 0	;@16A4A
+ARG_SEPARATORS	db	' ,;=+'	;@16A4A
+; NAME_END_CHARS: The text "/+;[]|<>=,".
+NAME_END_CHARS	db	'/+;[]|<>=,', 0	;@16A4F
 
 ; The listing's line layouts (inferred): fields of a word (a BSS address, or 0FFFFh) and two
 ; bytes, read from the offsets the listing code passes; LIST_OFFSET_FIELD_WIDTH and the other
 ; widths are bytes inside them that the code adjusts.
-LIST_LAYOUT_34A	db	3Eh, 39h, 0, 1, 3Ch, 2, 52h, 39h, 0, 1, 60h, 0, 5Ch, 39h, 0, 1, 60h, 0, 48h, 39h, 0, 1, 50h, 2	; (inferred name)	;@16A5A
+LAYOUT_LISTING	db	3Eh, 39h, 0, 1, 3Ch, 2, 52h, 39h, 0, 1, 60h, 0, 5Ch, 39h, 0, 1, 60h, 0, 48h, 39h, 0, 1, 50h, 2	; (inferred name)	;@16A5A
 	db	0FFh, 0FFh
-LIST_LAYOUT_364	db	0Ch, 39h, 6, 0, 1, 1, 16h, 39h, 6, 0, 5, 1, 20h, 39h, 8, 0	; (inferred name)	;@16A74
+
+; LAYOUT_HEADING: The layout of the page heading lines (inferred).
+LAYOUT_HEADING	db	0Ch, 39h, 6, 0, 1, 1, 16h, 39h, 6, 0, 5, 1, 20h, 39h, 8, 0	; (inferred name)	;@16A74
 
 ; LIST_OFFSET_FIELD_WIDTH: Width of the listing's offset column, 4 or 8 digits for 32 bit code.
 LIST_OFFSET_FIELD_WIDTH	db	0, 2, 2Ah, 39h, 0, 14h, 15h, 2, 34h, 39h, 80h, 2	;@16A84
 
 ; LIST_SOURCE_FIELD_WIDTH: Width of the listing's source text column, made smaller with wide offsets.
 LIST_SOURCE_FIELD_WIDTH	db	0, 0, 70h, 39h, 0, 1, 60h, 0, 0FFh, 0FFh	;@16A90
-LIST_LAYOUT_38A	db	2Ah, 39h, 0, 14h, 15h, 2, 34h, 39h, 80h, 2, 60h, 2, 66h, 39h, 0, 4, 0, 1, 0FFh, 0FFh	; (inferred name)	;@16A9A
-LIST_LAYOUT_39E	db	34h, 39h, 80h, 2	; (inferred name)	;@16AAE
+
+; LAYOUT_XREF: The layout with cross-reference columns (LISTING_FLAGS 80h) (inferred).
+LAYOUT_XREF	db	2Ah, 39h, 0, 14h, 15h, 2, 34h, 39h, 80h, 2, 60h, 2, 66h, 39h, 0, 4, 0, 1, 0FFh, 0FFh	; (inferred name)	;@16A9A
+
+; LAYOUT_SYMTAB: The symbol table's layout (inferred).
+LAYOUT_SYMTAB	db	34h, 39h, 80h, 2	; (inferred name)	;@16AAE
 
 ; SYMTAB_NAME_FIELD_WIDTH: Width of the name column in the listing's symbol table.
 SYMTAB_NAME_FIELD_WIDTH	db	60h, 2, 0FFh, 0FFh	;@16AB2
-LIST_LAYOUT_3A6	db	0, 1, 72h, 2, 73h, 6Fh, 2, 73h, 72h, 1, 73h, 1, 72h, 1, 72h, 0, 0, 1, 65h, 2, 73h, 6Fh, 2, 73h	; (inferred name)	;@16AB6
+
+; SYMTAB_PLURALS: (inferred) the plural endings of the symbol table's headings.
+SYMTAB_PLURALS	db	0, 1, 72h, 2, 73h, 6Fh, 2, 73h, 72h, 1, 73h, 1, 72h, 1, 72h, 0, 0, 1, 65h, 2, 73h, 6Fh, 2, 73h	; (inferred name)	;@16AB6
 	db	65h, 1, 73h, 1, 65h, 1, 65h, 0
-LIST_LAYOUT_3C6	db	34h, 39h, 4Ch, 2, 20h, 11h, 2Ah, 39h, 90h, 1, 28h, 1Eh, 66h, 39h, 0FFh, 0FFh, 5, 14h	; (inferred name)	;@16AD6
-LIST_LAYOUT_3D8	db	34h, 39h, 0FAh, 0, 20h, 14h, 2Ah, 39h, 0FFh, 0FFh, 4, 20h	; (inferred name)	;@16AE8
+
+; LAYOUT_SYMTAB_XREF: The symbol table's columns with cross-references (LIST_TABLE_FIELDS).
+LAYOUT_SYMTAB_XREF	db	34h, 39h, 4Ch, 2, 20h, 11h, 2Ah, 39h, 90h, 1, 28h, 1Eh, 66h, 39h, 0FFh, 0FFh, 5, 14h	; (inferred name)	;@16AD6
+
+; LAYOUT_SYMTAB_PLAIN: The symbol table's columns without them.
+LAYOUT_SYMTAB_PLAIN	db	34h, 39h, 0FAh, 0, 20h, 14h, 2Ah, 39h, 0FFh, 0FFh, 4, 20h	; (inferred name)	;@16AE8
 
 ; SYMTAB_SECTIONS (inferred name): The symbol table's sections, 6 bytes each: the symbol kind, the routine that writes
 ; the section's heading and the routine that writes each symbol's line.
@@ -305,7 +382,7 @@ SYMTAB_SECTIONS	dw	2, offset HEADING_MACROS, offset LIST_SYMBOLS_TO_SYMTAB_FINIS
 
 ; The segment attribute texts of the symbol table's segment lines: alignment by SEGDEF's
 ; alignment code (0-6, in the 3 bits from bit 5), then combine type by its code (0-7).
-SEGMENT_ALIGN_TEXTS	dw	offset TXT_AT, offset TXT_BYTE, offset TXT_WORD, offset TXT_PARA, offset TXT_PAGE_ALIGN	; (inferred name)	;@16B0C
+SEGMENT_ALIGN_NAMES	dw	offset TXT_AT, offset TXT_BYTE, offset TXT_WORD, offset TXT_PARA, offset TXT_PAGE	; (inferred name)	;@16B0C
 	dw	offset TXT_DWORD
 SEGMENT_COMBINE_TEXTS	dw	offset TXT_NONE, offset TXT_MEMORY, offset TXT_PUBLIC, offset TXT_NONE, offset TXT_NONE	; (inferred name)	;@16B18
 	dw	offset TXT_STACK, offset TXT_COMMON
@@ -316,19 +393,19 @@ SYMTAB_VALUE_WRITERS	dw	0, offset SYMTAB_TEXT, 0, 0, 0, 0, 0, 0, offset SYMTAB_N
 	dw	0, 0, offset SYMTAB_NUMBER_2, 0, offset SYMTAB_ALIAS, offset SYMTAB_NEAR, 0
 
 ; The type texts of the symbol table, by type code (0-10).
-TYPE_TEXTS	dw	offset TXT_NOTYPE, offset TXT_BYTE, offset TXT_WORD, offset TXT_DWORD, offset TXT_QWORD	; (inferred name)	;@16B48
+SYMTAB_TYPE_NAMES	dw	offset TXT_NOTYPE, offset TXT_BYTE, offset TXT_WORD, offset TXT_DWORD, offset TXT_QWORD	; (inferred name)	;@16B48
 	dw	offset TXT_PWORD, offset TXT_TBYTE, offset TXT_SHORT, offset TXT_NEAR, offset TXT_FAR
 	dw	offset TXT_STRUCT
 
 ; The symbol table's texts: headings, columns and attributes.
-TXT_PAGE	db	'Page ', 0	;@16B5E
+PAGE_TEXT	db	'Page ', 0	;@16B5E
 TXT_MORE_ERRORS	db	'(More Errors...)', 0	;@16B64
 TXT_16	db	'16  ', 0	;@16B75
 TXT_32	db	'32  ', 0	;@16B7A
 TXT_BLANK	db	'    ', 0	;@16B7F
 TXT_AT	db	' AT ', 0	;@16B84
 TXT_PARA	db	'Para   ', 0	;@16B89
-TXT_PAGE_ALIGN	db	'Page   ', 0	;@16B91
+TXT_PAGE	db	'Page   ', 0	;@16B91
 TXT_VIRT	db	'Virt   ', 0	;@16B99
 TXT_NONE	db	'none    ', 0	;@16BA1
 TXT_MEMORY	db	'Memory  ', 0	;@16BAA
@@ -361,11 +438,13 @@ TXT_QWORD	db	'Qword  ', 0	;@16CD5
 TXT_PWORD	db	'Pword  ', 0	;@16CDD
 TXT_TBYTE	db	'Tbyte  ', 0	;@16CE5
 TXT_SHORT	db	'Short  ', 0	;@16CED
+
+; TXT_NEAR: The text "Near   ".
 TXT_NEAR	db	'Near   ', 0	;@16CF5
 TXT_FAR	db	'Far    ', 0	;@16CFD
 TXT_STRUCT	db	'Struct ', 0	;@16D05
 TXT_NUMBER	db	'Number ', 0	;@16D0D
-SYMTAB_TEXTS_END	db	0	; (inferred name: the end of the texts)	;@16D15
+LIST_TEXTS_END	db	0	; (inferred name: the end of the texts)	;@16D15
 
 ; TYPE_SIZE_TABLE: The size in bytes of each type code.
 TYPE_SIZE_TABLE	db	0, 1, 2, 4, 8, 6, 0Ah, 1, 2, 4	;@16D16
@@ -379,7 +458,7 @@ DEBUG_TYPE_INDEXES_3	dw	1, 8, 0Ah, 0Ch, 16h, 18h, 17h, 1Dh, 1Dh, 1Eh	; (inferred
 POWERS_OF_TEN	dd	3B9ACA00h, 5F5E100h, 989680h, 0F4240h, 186A0h, 2710h, 3E8h, 64h, 0Ah, 1	;@16D5C
 
 ; Bit masks (inferred: doublewords, one bit each), as read from 674h, 694h and 6C0h.
-BIT_MASKS_674	dd	10000000h, 1000000h, 100000h, 10000h, 1000h, 100h, 10h, 1	;@16D84
+BIT_MASKS	dd	10000000h, 1000000h, 100000h, 10000h, 1000h, 100h, 10h, 1	;@16D84
 BIT_MASKS_694	dd	40000000h, 8000000h, 1000000h, 200000h, 40000h, 8000h, 1000h, 200h, 40h, 8, 1	;@16DA4
 BIT_MASKS_6C0	dd	80000000h, 40000000h, 20000000h, 10000000h, 8000000h, 4000000h, 2000000h, 1000000h, 800000h	;@16DD0
 	dd	400000h, 200000h, 100000h, 80000h, 40000h, 20000h, 10000h, 8000h, 4000h, 2000h, 1000h, 800h, 400h
@@ -457,17 +536,20 @@ LEX_CHAR_HANDLERS	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset L
 	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
 	dw	offset LEX_NEXT
 
-MSG_NUL	db	'NUL', 0	;@17150
-MSG_COMMAND_LINE	db	'Command line', 0	;@17154
+; NUL_TEXT: The text "NUL".
+NUL_TEXT	db	'NUL', 0	;@17150
+
+; COMMAND_LINE_TEXT: The "file name" of errors in the command line.
+COMMAND_LINE_TEXT	db	'Command line', 0	;@17154
 	db	0	;@17161
 
 ; MESSAGE_FRAGMENTS: The shared fragments that messages put in by number.
-MESSAGE_FRAGMENTS	dw	0, 0, 0, offset TXT_ERROR, offset TXT_WARNING, 0, 0, offset TXT_FATAL, offset TXT_ILLEGAL	;@17162
-	dw	offset TXT_MISSING, offset TXT_NEED, offset TXT_EXPECTING, offset TXT_REGISTER
-	dw	offset TXT_INSTRUCTION, offset TXT_EXPRESSION
+MESSAGE_FRAGMENTS	dw	0, 0, 0, offset FRAG_ERROR, offset FRAG_WARNING, 0, 0, offset FRAG_FATAL, offset FRAG_ILLEGAL	;@17162
+	dw	offset FRAG_MISSING, offset FRAG_NEED, offset FRAG_EXPECTING, offset FRAG_REGISTER
+	dw	offset FRAG_INSTRUCTION, offset FRAG_EXPRESSION
 
-; ERROR_KIND_PREFIXES: The message of each error and warning, by its number (the low 11 bits of the code).
-ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
+; ERROR_MESSAGES: The message of each error and warning, by its number (the low 11 bits of the code).
+ERROR_MESSAGES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_NEED_RIGHT_SQUARE_BRACKET	; 1
 	dw	offset ERR_NEED_EXPRESSION	; 2
 	dw	offset ERR_NEED_POINTER_EXPRESSION	; 3
@@ -499,15 +581,15 @@ ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_ILLEGAL_REGISTER_MULTIPLIER	; 1Dh
 	dw	offset ERR_ILLEGAL_MEMORY_REFERENCE	; 1Eh
 	dw	offset ERR_ILLEGAL_OVERRIDE_REGISTER	; 1Fh
-	dw	offset ERR_ARGUMENT_NEEDS_TYPE	; 20h
+	dw	offset ERR_ARGUMENT_NEEDS_TYPE_OVERRIDE	; 20h
 	dw	offset ERR_ILLEGAL_INDEXING_MODE	; 21h
 	dw	offset ERR_INVALID_OPERAND_S_TO	; 22h
 	dw	offset ERR_ILLEGAL_USE_OF_CONSTANT	; 23h
 	dw	offset ERR_CANT_LOCATE_FILE	; 24h
 	dw	offset ERR_LINE_TOO_LONG_TRUNCATING	; 25h
 	dw	offset ERR_UNEXPECTED_END_OF_FILE	; 26h
-	dw	offset ERR_SYMBOL_IS_NOT_A_SEGMENT_OR	; 27h
-	dw	offset ERR_CANT_USE_THIS_OUTSIDE_MACRO	; 28h
+	dw	offset ERR_SYMBOL_IS_NOT_A	; 27h
+	dw	offset ERR_CANT_USE_THIS_OUTSIDE	; 28h
 	dw	offset ERR_ILLEGAL_LOCAL_SYMBOL_PREFIX	; 29h
 	dw	offset ERR_SYMBOL_ALREADY_DIFFERENT	; 2Ah
 	dw	offset ERR_UNDEFINED_SYMBOL	; 2Bh
@@ -515,14 +597,14 @@ ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_ILLEGAL_FORWARD_REFERENCE	; 2Dh
 	dw	offset ERR_UNMATCHED_ENDS	; 2Eh
 	dw	offset ERR_BAD_KEYWORD_IN_SEGMENT	; 2Fh
-	dw	offset ERR_CODE_OR_DATA_EMISSION_TO	; 30h
+	dw	offset ERR_CODE_OR_DATA_EMISSION	; 30h
 	dw	offset ERR_CANT_ADDRESS_WITH_CURRENTLY	; 31h
 	dw	offset ERR_FORWARD_REFERENCE_NEEDS	; 32h
-	dw	offset ERR_RELATIVE_JUMP_OUT_OF_RANGE	; 33h
+	dw	offset ERR_RELATIVE_JUMP_OUT_OF	; 33h
 	dw	offset ERR_RECURSIVE_DEFINITION_NOT	; 34h
 	dw	offset ERR_OPEN_SEGMENT	; 35h
 	dw	offset ERR_OPEN_PROCEDURE	; 36h
-	dw	offset ERR_ELSE_OR_ENDIF_WITHOUT_IF	; 37h
+	dw	offset ERR_ELSE_OR_ENDIF_WITHOUT	; 37h
 	dw	offset ERR_OPEN_CONDITIONAL	; 38h
 	dw	offset ERR_UNMATCHED_ENDP	; 39h
 	dw	offset ERR_ILLEGAL_RADIX	; 3Ah
@@ -532,7 +614,7 @@ ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_ILLEGAL_USE_OF_SEGMENT	; 3Eh
 	dw	offset ERR_CONSTANT_TOO_LARGE	; 3Fh
 	dw	offset ERR_POINTER_EXPRESSION_NEEDS	; 40h
-	dw	offset ERR_OPERAND_TYPES_DO_NOT_MATCH	; 41h
+	dw	offset ERR_OPERAND_TYPES_DO_NOT	; 41h
 	dw	offset ERR_EXPECTING_POINTER_TYPE	; 42h
 	dw	offset ERR_ILLEGAL_MACRO_ARGUMENT	; 43h
 	dw	offset ERR_ILLEGAL_LOCAL_ARGUMENT	; 44h
@@ -540,40 +622,40 @@ ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_DUPLICATE_DUMMY_ARGUMENT	; 46h
 	dw	offset ERR_MISSING_DUMMY_ARGUMENT	; 47h
 	dw	offset ERR_MISSING_ARGUMENT_LIST	; 48h
-	dw	offset ERR_DIRECTIVE_NOT_ALLOWED	; 49h
+	dw	offset ERR_DIRECTIVE_NOT_ALLOWED_INSIDE	; 49h
 	dw	offset ERR_DECLARATION_NEEDS_NAME	; 4Ah
 	dw	offset ERR_OPEN_STRUCTURE_DEFINITION	; 4Bh
-	dw	offset ERR_ID_NOT_MEMBER_OF_STRUCTURE	; 4Ch
+	dw	offset ERR_ID_NOT_MEMBER_OF	; 4Ch
 	dw	offset ERR_NEED_ANGLE_BRACKETS_FOR	; 4Dh
-	dw	offset ERR_CANT_USE_MACRO_NAME_IN	; 4Eh
-	dw	offset ERR_ONE_NON_NULL_FIELD_ALLOWED	; 4Fh
+	dw	offset ERR_CANT_USE_MACRO_NAME	; 4Eh
+	dw	offset ERR_ONE_NON_NULL_FIELD	; 4Fh
 	dw	offset ERR_ILLEGAL_OVERRIDE_IN	; 50h
-	dw	offset ERR_SEGMENT_ATTRIBUTES	; 51h
+	dw	offset ERR_SEGMENT_ATTRIBUTES_ILLEGALLY	; 51h
 	dw	offset ERR_TOO_MANY_INITIAL_VALUES	; 52h
 	dw	offset ERR_ILLEGAL_ORIGIN_ADDRESS	; 53h
 	dw	offset ERR_CS_NOT_CORRECTLY_ASSUMED	; 54h
 	dw	offset ERR_CANT_EMULATE_8087	; 55h
-	dw	offset ERR_TOO_MANY_ERRORS_OR_WARNINGS	; 56h
+	dw	offset ERR_TOO_MANY_ERRORS_OR	; 56h
 	dw	offset ERR_RECORD_FIELD_TOO_LARGE	; 57h
-	dw	offset ERR_SYMBOL_HAS_NO_WIDTH_OR_MASK	; 58h
-	dw	offset ERR_SEGMENT_ALIGNMENT_NOT	; 59h
+	dw	offset ERR_SYMBOL_HAS_NO_WIDTH	; 58h
+	dw	offset ERR_SEGMENT_ALIGNMENT_NOT_STRICT	; 59h
 	dw	offset ERR_MISSING_ARGUMENT_SIZE	; 5Ah
 	dw	offset ERR_INVALID_MODEL_TYPE	; 5Bh
 	dw	offset ERR_PASS_DEPENDENT_CONSTRUCTION	; 5Ch
 	dw	offset ERR_CS_UNREACHABLE_FROM_CURRENT	; 5Dh
 	dw	offset ERR_LOCATION_COUNTER_OVERFLOW	; 5Eh
-	dw	offset ERR_INSTRUCTION_CAN_BE	; 5Fh
+	dw	offset ERR_INSTRUCTION_CAN_BE_COMPACTED	; 5Fh
 	dw	offset ERR_CS_OVERRIDE_IN_PROTECTED	; 60h
 	dw	offset ERR_UNKNOWN_CHARACTER	; 61h
 	dw	offset ERR_MISSING_END_QUOTE	; 62h
 	dw	offset ERR_ASSUME_MUST_BE_SEGMENT	; 63h
-	dw	offset ERR_REGISTER_MUST_BE_AL_OR_AX	; 64h
+	dw	offset ERR_REGISTER_MUST_BE_AL	; 64h
 	dw	offset ERR_REGISTER_MUST_BE_DX	; 65h
-	dw	offset ERR_ROTATE_COUNT_OUT_OF_RANGE	; 66h
+	dw	offset ERR_ROTATE_COUNT_OUT_OF	; 66h
 	dw	offset ERR_ROTATE_COUNT_MUST_BE	; 67h
 	dw	offset ERR_ILLEGAL_INSTRUCTION_FOR	; 68h
 	dw	offset ERR_EXPECTING_SEGMENT_OR_GROUP	; 69h
-	dw	offset ERR_CANT_ADD_RELATIVE	; 6Ah
+	dw	offset ERR_CANT_ADD_RELATIVE_QUANTITIES	; 6Ah
 	dw	offset ERR_CANT_SUBTRACT_DISSIMILAR	; 6Bh
 	dw	offset ERR_EXPECTING_OFFSET_QUANTITY	; 6Ch
 	dw	offset ERR_EXPECTING_OFFSET_OR_POINTER	; 6Dh
@@ -582,12 +664,12 @@ ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_MODEL_MUST_BE_SPECIFIED	; 70h
 	dw	offset ERR_NOT_EXPECTING_GROUP_OR	; 71h
 	dw	offset ERR_ILLEGAL_WARNING_ID	; 72h
-	dw	offset ERR_ASSUMING_SEGMENT_IS_32_BIT	; 73h
+	dw	offset ERR_ASSUMING_SEGMENT_IS_32	; 73h
 	dw	offset ERR_MISSING_MODULE_NAME	; 74h
 	dw	offset ERR_EXPRESSION_TOO_COMPLEX	; 75h
 	dw	offset ERR_DIVIDE_BY_0	; 76h
 	dw	offset ERR_MISSING_OR_ILLEGAL_LANGUAGE	; 77h
-	dw	offset ERR_MAXIMUM_MACRO_EXPANSION	; 78h
+	dw	offset ERR_MAXIMUM_MACRO_EXPANSION_SIZE	; 78h
 	dw	offset ERR_RESERVED_WORD_USED_AS	; 79h
 	dw	offset ERR_MISSING_TEXT_MACRO	; 7Ah
 	dw	offset ERR_STRING_TOO_LONG	; 7Bh
@@ -600,17 +682,17 @@ ERROR_KIND_PREFIXES	dw	offset ERR_NEED_RIGHT_PARENTHESIS	; 0	;@17180
 	dw	offset ERR_TOO_MANY_USES_REGISTERS	; 82h
 	dw	offset ERR_MISSING_ARGUMENT_OR	; 83h
 	dw	offset ERR_MISSING_OPERAND_TRAILING	; 84h
-	dw	offset ERR_USES_HAS_NO_EFFECT_WITHOUT	; 85h
+	dw	offset ERR_USES_HAS_NO_EFFECT	; 85h
 	dw	offset ERR_ONLY_ONE_STARTUP_SEQUENCE	; 86h
 	dw	offset ERR_ILLEGAL_SEGMENT_ADDRESS	; 87h
-	dw	offset ERR_NEAR_JUMP_OR_CALL_TO	; 88h
-	dw	offset ERR_TEXT_MACRO_EXPANSION	; 89h
+	dw	offset ERR_NEAR_JUMP_OR_CALL	; 88h
+	dw	offset ERR_TEXT_MACRO_EXPANSION_EXCEEDS	; 89h
 	dw	offset ERR_GLOBAL_TYPE_DOESNT_MATCH	; 8Ah
 	dw	offset ERR_MODULE_IS_PASS_DEPENDENT	; 8Bh
 	dw	offset ERR_SMART_CODE_GENERATION_MUST	; 8Ch
 	dw	offset ERR_AUXILIARY_PROCESSOR	; 8Dh
 	dw	offset ERR_SYMBOL_REDEFINED_OR_MOVED	; 8Eh
-	dw	offset ERR_32_BIT_VALUE_TRUNCATED_TO	; 8Fh
+	dw	offset ERR_32_BIT_VALUE_TRUNCATED	; 8Fh
 
 ; The error and warning messages.
 ERR_NEED_RIGHT_PARENTHESIS	db	FRAG, F_NEED, 'right parenthesis', 0	;@172A0
@@ -646,7 +728,7 @@ ERR_TOO_MANY_REGISTERS_IN	db	'Too many', FRAG, F_REGISTER, 's in ', FRAG, F_EXPR
 ERR_ILLEGAL_REGISTER_MULTIPLIER	db	FRAG, F_ILLEGAL, 'register multiplier', 0	;@174D2
 ERR_ILLEGAL_MEMORY_REFERENCE	db	FRAG, F_ILLEGAL, 'memory reference', 0	;@174E8
 ERR_ILLEGAL_OVERRIDE_REGISTER	db	FRAG, F_ILLEGAL, 'override', FRAG, F_REGISTER, 0	;@174FB
-ERR_ARGUMENT_NEEDS_TYPE	db	'Argument needs type override', 0	;@17508
+ERR_ARGUMENT_NEEDS_TYPE_OVERRIDE	db	'Argument needs type override', 0	;@17508
 ERR_ILLEGAL_INDEXING_MODE	db	FRAG, F_ILLEGAL, 'indexing mode', 0	;@17525
 ERR_INVALID_OPERAND_S_TO	db	'Invalid operand(s) to ', FRAG, F_INSTRUCTION, 0	;@17535
 ERR_ILLEGAL_USE_OF_CONSTANT	db	FRAG, F_ILLEGAL, 'use of constant', 0	;@1754E
@@ -654,30 +736,31 @@ ERR_NEED_REGISTER_IN_EXPRESSION	db	FRAG, F_NEED, 'register in ', FRAG, F_EXPRESS
 ERR_ILLEGAL_USE_OF_SEGMENT	db	FRAG, F_ILLEGAL, 'use of segment', FRAG, F_REGISTER, 0	;@17571
 ERR_CONSTANT_TOO_LARGE	db	'Constant too large', 0	;@17584
 ERR_POINTER_EXPRESSION_NEEDS	db	'Pointer ', FRAG, F_EXPRESSION, ' needs brackets', 0	;@17597
-ERR_OPERAND_TYPES_DO_NOT_MATCH	db	'Operand types do not match', 0	;@175B1
+ERR_OPERAND_TYPES_DO_NOT	db	'Operand types do not match', 0	;@175B1
 ERR_EXPECTING_POINTER_TYPE	db	FRAG, F_EXPECTING, 'pointer type', 0	;@175CC
-ERR_ID_NOT_MEMBER_OF_STRUCTURE	db	'ID not member of structure', 0	;@175DB
+ERR_ID_NOT_MEMBER_OF	db	'ID not member of structure', 0	;@175DB
 ERR_ILLEGAL_ORIGIN_ADDRESS	db	FRAG, F_ILLEGAL, 'origin address', 0	;@175F6
-ERR_SYMBOL_HAS_NO_WIDTH_OR_MASK	db	'Symbol has no width or mask', 0	;@17607
+ERR_SYMBOL_HAS_NO_WIDTH	db	'Symbol has no width or mask', 0	;@17607
 ERR_CANT_LOCATE_FILE	db	"Can't locate file", 0	;@17623
 ERR_LINE_TOO_LONG_TRUNCATING	db	'Line too long - truncating', 0	;@17635
 ERR_UNEXPECTED_END_OF_FILE	db	'Unexpected end of file encountered', 0	;@17650
-ERR_CANT_USE_THIS_OUTSIDE_MACRO	db	"Can't use this outside macro", 0	;@17673
+ERR_CANT_USE_THIS_OUTSIDE	db	"Can't use this outside macro", 0	;@17673
 ERR_ILLEGAL_LOCAL_SYMBOL_PREFIX	db	FRAG, F_ILLEGAL, 'local symbol prefix', 0	;@17690
-ERR_SYMBOL_ALREADY_DEFINED	db	'Symbol already defined elsewhere', 0	;@176A6
+ERR_SYMBOL_ALREADY_DEFINED	db	'Sym'	;@176A6
+TXT_BOL_ALREADY_DEFINED	db	'bol already defined elsewhere', 0	;@176A9
 ERR_UNDEFINED_SYMBOL	db	'Undefined symbol', 0	;@176C7
 ERR_ARITHMETIC_OVERFLOW	db	'Arithmetic overflow', 0	;@176D8
 ERR_ILLEGAL_FORWARD_REFERENCE	db	FRAG, F_ILLEGAL, 'forward reference', 0	;@176EC
 ERR_UNMATCHED_ENDS	db	'Unmatched ENDS', 0	;@17700
 ERR_BAD_KEYWORD_IN_SEGMENT	db	'Bad keyword in SEGMENT statement', 0	;@1770F
-ERR_CODE_OR_DATA_EMISSION_TO	db	'Code or data emission to undeclared segment', 0	;@17730
+ERR_CODE_OR_DATA_EMISSION	db	'Code or data emission to undeclared segment', 0	;@17730
 ERR_CANT_ADDRESS_WITH_CURRENTLY	db	"Can't address with currently ASSUMEd segment", FRAG, F_REGISTER, 's', 0	;@1775C
 ERR_FORWARD_REFERENCE_NEEDS	db	'Forward reference needs override', 0	;@1778C
-ERR_RELATIVE_JUMP_OUT_OF_RANGE	db	'Relative jump out of range', 0	;@177AD
+ERR_RELATIVE_JUMP_OUT_OF	db	'Relative jump out of range', 0	;@177AD
 ERR_RECURSIVE_DEFINITION_NOT	db	'Recursive definition not allowed for EQU', 0	;@177C8
 ERR_OPEN_SEGMENT	db	'Open segment', 0	;@177F1
 ERR_OPEN_PROCEDURE	db	'Open procedure', 0	;@177FE
-ERR_ELSE_OR_ENDIF_WITHOUT_IF	db	'ELSE or ENDIF without IF', 0	;@1780D
+ERR_ELSE_OR_ENDIF_WITHOUT	db	'ELSE or ENDIF without IF', 0	;@1780D
 ERR_OPEN_CONDITIONAL	db	'Open conditional', 0	;@17826
 ERR_UNMATCHED_ENDP	db	'Unmatched ENDP', 0	;@17837
 ERR_ILLEGAL_RADIX	db	FRAG, F_ILLEGAL, 'radix', 0	;@17846
@@ -689,38 +772,38 @@ ERR_MISSING_MACRO_ID	db	FRAG, F_MISSING, 'macro ID', 0	;@1789F
 ERR_DUPLICATE_DUMMY_ARGUMENT	db	'Duplicate dummy argument', 0	;@178AA
 ERR_MISSING_DUMMY_ARGUMENT	db	FRAG, F_MISSING, 'dummy argument', 0	;@178C3
 ERR_MISSING_ARGUMENT_LIST	db	FRAG, F_MISSING, 'argument list', 0	;@178D4
-ERR_DIRECTIVE_NOT_ALLOWED	db	'Directive not allowed inside structure definition', 0	;@178E4
+ERR_DIRECTIVE_NOT_ALLOWED_INSIDE	db	'Directive not allowed inside structure definition', 0	;@178E4
 ERR_DECLARATION_NEEDS_NAME	db	'Declaration needs name', 0	;@17916
 ERR_OPEN_STRUCTURE_DEFINITION	db	'Open structure definition', 0	;@1792D
 ERR_NEED_ANGLE_BRACKETS_FOR	db	FRAG, F_NEED, 'angle brackets for structure fill', 0	;@17947
-ERR_CANT_USE_MACRO_NAME_IN	db	"Can't use macro name in ", FRAG, F_EXPRESSION, 0	;@1796B
-ERR_ONE_NON_NULL_FIELD_ALLOWED	db	'One non-null field allowed per union expansion', 0	;@17986
+ERR_CANT_USE_MACRO_NAME	db	"Can't use macro name in ", FRAG, F_EXPRESSION, 0	;@1796B
+ERR_ONE_NON_NULL_FIELD	db	'One non-null field allowed per union expansion', 0	;@17986
 ERR_ILLEGAL_OVERRIDE_IN	db	FRAG, F_ILLEGAL, 'override in structure', 0	;@179B5
-ERR_SEGMENT_ATTRIBUTES	db	'Segment attributes illegally redefined', 0	;@179CD
+ERR_SEGMENT_ATTRIBUTES_ILLEGALLY	db	'Segment attributes illegally redefined', 0	;@179CD
 ERR_CS_NOT_CORRECTLY_ASSUMED	db	'CS not correctly assumed', 0	;@179F4
 ERR_CANT_EMULATE_8087	db	"Can't emulate 8087 ", FRAG, F_INSTRUCTION, 0	;@17A0D
-ERR_TOO_MANY_ERRORS_OR_WARNINGS	db	'Too many errors or warnings', 0	;@17A23
+ERR_TOO_MANY_ERRORS_OR	db	'Too many errors or warnings', 0	;@17A23
 ERR_RECORD_FIELD_TOO_LARGE	db	'Record field too large', 0	;@17A3F
-ERR_SEGMENT_ALIGNMENT_NOT	db	'Segment alignment not strict enough', 0	;@17A56
+ERR_SEGMENT_ALIGNMENT_NOT_STRICT	db	'Segment alignment not strict enough', 0	;@17A56
 ERR_MISSING_ARGUMENT_SIZE	db	FRAG, F_MISSING, 'argument size variable', 0	;@17A7A
 ERR_INVALID_MODEL_TYPE	db	'Invalid model type', 0	;@17A93
 ERR_PASS_DEPENDENT_CONSTRUCTION	db	'Pass-dependent construction encountered', 0	;@17AA6
 ERR_CS_UNREACHABLE_FROM_CURRENT	db	'CS unreachable from current segment', 0	;@17ACE
 ERR_LOCATION_COUNTER_OVERFLOW	db	'Location counter overflow', 0	;@17AF2
-ERR_INSTRUCTION_CAN_BE	db	'Instruction can be compacted with override', 0	;@17B0C
+ERR_INSTRUCTION_CAN_BE_COMPACTED	db	'Instruction can be compacted with override', 0	;@17B0C
 ERR_CS_OVERRIDE_IN_PROTECTED	db	'CS override in protected mode', 0	;@17B37
 ERR_POSITIVE_COUNT_NEEDED	db	'Positive count needed', 0	;@17B55
 ERR_VALUE_OUT_OF_RANGE	db	'Value out of range', 0	;@17B6B
-ERR_SYMBOL_IS_NOT_A_SEGMENT_OR	db	'Symbol is not a segment or already part of group', 0	;@17B7E
+ERR_SYMBOL_IS_NOT_A	db	'Symbol is not a segment or already part of group', 0	;@17B7E
 ERR_TOO_MANY_INITIAL_VALUES	db	'Too many initial values', 0	;@17BAF
 ERR_ASSUME_MUST_BE_SEGMENT	db	'ASSUME must be segment', FRAG, F_REGISTER, 0	;@17BC7
-ERR_REGISTER_MUST_BE_AL_OR_AX	db	'Register must be AL or AX', 0	;@17BE0
+ERR_REGISTER_MUST_BE_AL	db	'Register must be AL or AX', 0	;@17BE0
 ERR_REGISTER_MUST_BE_DX	db	'Register must be DX', 0	;@17BFA
-ERR_ROTATE_COUNT_OUT_OF_RANGE	db	'Rotate count out of range', 0	;@17C0E
+ERR_ROTATE_COUNT_OUT_OF	db	'Rotate count out of range', 0	;@17C0E
 ERR_ROTATE_COUNT_MUST_BE	db	'Rotate count must be constant or CL', 0	;@17C28
 ERR_ILLEGAL_INSTRUCTION_FOR	db	FRAG, F_ILLEGAL, FRAG, F_INSTRUCTION, ' for currently selected processor(s)', 0	;@17C4C
 ERR_EXPECTING_SEGMENT_OR_GROUP	db	FRAG, F_EXPECTING, 'segment or group quantity', 0	;@17C75
-ERR_CANT_ADD_RELATIVE	db	"Can't add relative quantities", 0	;@17C91
+ERR_CANT_ADD_RELATIVE_QUANTITIES	db	"Can't add relative quantities", 0	;@17C91
 ERR_CANT_SUBTRACT_DISSIMILAR	db	"Can't subtract dissimilar relative quantities", 0	;@17CAF
 ERR_EXPECTING_OFFSET_QUANTITY	db	FRAG, F_EXPECTING, 'offset quantity', 0	;@17CDD
 ERR_EXPECTING_OFFSET_OR_POINTER	db	FRAG, F_EXPECTING, 'offset or pointer quantity', 0	;@17CEF
@@ -729,11 +812,11 @@ ERR_NAME_MUST_COME_FIRST	db	'Name must come first', 0	;@17D26
 ERR_MODEL_MUST_BE_SPECIFIED	db	'Model must be specified first', 0	;@17D3B
 ERR_NOT_EXPECTING_GROUP_OR	db	'Not expecting group or segment quantity', 0	;@17D59
 ERR_ILLEGAL_WARNING_ID	db	FRAG, F_ILLEGAL, 'warning ID', 0	;@17D81
-ERR_ASSUMING_SEGMENT_IS_32_BIT	db	'Assuming segment is 32-bit', 0	;@17D8E
+ERR_ASSUMING_SEGMENT_IS_32	db	'Assuming segment is 32-bit', 0	;@17D8E
 ERR_EXPRESSION_TOO_COMPLEX	db	'Expression too complex', 0	;@17DA9
 ERR_DIVIDE_BY_0	db	'Divide by 0', 0	;@17DC0
 ERR_MISSING_OR_ILLEGAL_LANGUAGE	db	FRAG, F_MISSING, 'or illegal language ID', 0	;@17DCC
-ERR_MAXIMUM_MACRO_EXPANSION	db	'Maximum macro expansion size exceeded', 0	;@17DE5
+ERR_MAXIMUM_MACRO_EXPANSION_SIZE	db	'Maximum macro expansion size exceeded', 0	;@17DE5
 ERR_RESERVED_WORD_USED_AS	db	'Reserved word used as symbol', 0	;@17E0B
 ERR_MISSING_TEXT_MACRO	db	FRAG, F_MISSING, 'text macro', 0	;@17E28
 ERR_STRING_TOO_LONG	db	'String too long', 0	;@17E35
@@ -746,37 +829,47 @@ ERR_SEGMENT_NAME_IS_SUPERFLUOUS	db	'Segment name is superfluous', 0	;@17EF5
 ERR_TOO_MANY_USES_REGISTERS	db	'Too many USES', FRAG, F_REGISTER, 's', 0	;@17F11
 ERR_MISSING_ARGUMENT_OR	db	FRAG, F_MISSING, 'argument or <', 0	;@17F22
 ERR_MISSING_OPERAND_TRAILING	db	FRAG, F_MISSING, 'operand - trailing ? assumed', 0	;@17F32
-ERR_USES_HAS_NO_EFFECT_WITHOUT	db	'USES has no effect without language', 0	;@17F51
+ERR_USES_HAS_NO_EFFECT	db	'USES has no effect without language', 0	;@17F51
 ERR_ONLY_ONE_STARTUP_SEQUENCE	db	'Only one startup sequence allowed', 0	;@17F75
 ERR_ILLEGAL_SEGMENT_ADDRESS	db	FRAG, F_ILLEGAL, 'segment address', 0	;@17F97
-ERR_NEAR_JUMP_OR_CALL_TO	db	'Near jump or call to different CS', 0	;@17FA9
-ERR_TEXT_MACRO_EXPANSION	db	'Text macro expansion exceeds maximum line length', 0	;@17FCB
+ERR_NEAR_JUMP_OR_CALL	db	'Near jump or call to different CS', 0	;@17FA9
+ERR_TEXT_MACRO_EXPANSION_EXCEEDS	db	'Text macro expansion exceeds maximum line length', 0	;@17FCB
 ERR_GLOBAL_TYPE_DOESNT_MATCH	db	"Global type doesn't match symbol type", 0	;@17FFC
 ERR_MODULE_IS_PASS_DEPENDENT	db	'Module is pass dependent - compatibility pass was done', 0	;@18022
 ERR_SMART_CODE_GENERATION_MUST	db	'Smart code generation must be enabled', 0	;@18059
 ERR_AUXILIARY_PROCESSOR	db	'Auxiliary processor incompatible with main processor', 0	;@1807F
 ERR_SYMBOL_REDEFINED_OR_MOVED	db	'Symbol redefined or moved between passes', 0	;@180B4
-ERR_32_BIT_VALUE_TRUNCATED_TO	db	'32-bit value truncated to 16 bits', 0	;@180DD
+ERR_32_BIT_VALUE_TRUNCATED	db	'32-bit value truncated to 16 bits', 0	;@180DD
 
 ; The message fragments (MESSAGE_FRAGMENTS).
-TXT_ERROR	db	'**Error** ', 0	;@180FF
-TXT_WARNING	db	'*Warning* ', 0	;@1810A
-TXT_FATAL	db	'**Fatal** ', 0	;@18115
-TXT_ILLEGAL	db	'Illegal ', 0	;@18120
-TXT_MISSING	db	'Missing ', 0	;@18129
-TXT_NEED	db	'Need ', 0	;@18132
-TXT_EXPECTING	db	'Expecting ', 0	;@18138
-TXT_REGISTER	db	' register', 0	;@18143
-TXT_INSTRUCTION	db	'instruction', 0	;@1814D
-TXT_EXPRESSION	db	'expression', 0	;@18159
+FRAG_ERROR	db	'**Error** ', 0	;@180FF
+FRAG_WARNING	db	'*Warning* ', 0	;@1810A
+FRAG_FATAL	db	'**Fatal** ', 0	;@18115
+FRAG_ILLEGAL	db	'Illegal ', 0	;@18120
+FRAG_MISSING	db	'Missing ', 0	;@18129
+FRAG_NEED	db	'Need ', 0	;@18132
+FRAG_EXPECTING	db	'Expecting ', 0	;@18138
+FRAG_REGISTER	db	' register', 0	;@18143
+FRAG_INSTRUCTION	db	'instruction', 0	;@1814D
+FRAG_EXPRESSION	db	'expression', 0	;@18159
 
 ; The prefixes of the error lines, and texts of the error and listing lines.
-MSG_WARNING_PREFIX	db	FRAG, F_WARNING, 0	;@18164
-MSG_ERROR_PREFIX	db	FRAG, F_ERROR, 0	;@18167
-MSG_FATAL_PREFIX	db	FRAG, F_FATAL, 0	;@1816A
-MSG_COLON	db	': ', 0	;@1816D
-MSG_BY	db	' by ', 0	;@18170
-MSG_H_BYTES	db	'h bytes', 0	;@18175
+WARNING_PREFIX	db	FRAG, F_WARNING, 0	;@18164
+
+; ERROR_PREFIX: Fragment 3, "**Error** ", as a message (02h, 3).
+ERROR_PREFIX	db	FRAG, F_ERROR, 0	;@18167
+
+; FATAL_PREFIX: Fragment 7, "**Fatal** ", as a message (02h, 7).
+FATAL_PREFIX	db	FRAG, F_FATAL, 0	;@1816A
+
+; COLON_SPACE_TEXT: The text ": ".
+COLON_SPACE_TEXT	db	': ', 0	;@1816D
+
+; BY_TEXT: The text " by ".
+BY_TEXT	db	' by ', 0	;@18170
+
+; H_BYTES_TEXT: The text "h bytes".
+H_BYTES_TEXT	db	'h bytes', 0	;@18175
 	db	0	;@1817D
 
 ; DEBUG_STREAM_HANDLERS: The writer of each kind of debug entry recorded by ?DEBUG.
@@ -786,22 +879,22 @@ DEBUG_STREAM_HANDLERS	dw	offset STREAM_COMMENT, offset STREAM_COMMENT_END, offse
 DEBUG_STREAM_DATA	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 2	; (inferred name: the debug record writer passes 1A80h in BX)	;@18190
 
 ; COMPILE_PARAM_TEXTS: Address and length pairs of the compile parameter texts.
-COMPILE_PARAM_TEXTS	dw	offset COMPILE_PARAM_0, 4	;@1819E
-	dw	offset COMPILE_PARAM_1, 5
+COMPILE_PARAM_TEXTS	dw	offset COMPILE_PARAM_1, 4	;@1819E
 	dw	offset COMPILE_PARAM_2, 5
-	dw	offset COMPILE_PARAM_3, 7
+	dw	offset COMPILE_PARAM_3, 5
 	dw	offset COMPILE_PARAM_4, 7
 	dw	offset COMPILE_PARAM_5, 7
 	dw	offset COMPILE_PARAM_6, 7
+	dw	offset COMPILE_PARAM_7, 7
 
 ; The compile parameter texts (inferred names): the bytes of each entry.
-COMPILE_PARAM_0	db	0, 6, 0, 2Ah	;@181BA
-COMPILE_PARAM_1	db	0, 0, 0, 24h, 0	;@181BE
-COMPILE_PARAM_2	db	0, 0, 0, 24h, 1	;@181C3
-COMPILE_PARAM_3	db	0, 0, 0, 23h, 0, 0, 0	;@181C8
-COMPILE_PARAM_4	db	0, 0, 0, 23h, 0, 4, 0	;@181CF
-COMPILE_PARAM_5	db	0, 0, 0, 23h, 0, 1, 0	;@181D6
-COMPILE_PARAM_6	db	0, 0, 0, 23h, 0, 5, 0	;@181DD
+COMPILE_PARAM_1	db	0, 6, 0, 2Ah	;@181BA
+COMPILE_PARAM_2	db	0, 0, 0, 24h, 0	;@181BE
+COMPILE_PARAM_3	db	0, 0, 0, 24h, 1	;@181C3
+COMPILE_PARAM_4	db	0, 0, 0, 23h, 0, 0, 0	;@181C8
+COMPILE_PARAM_5	db	0, 0, 0, 23h, 0, 4, 0	;@181CF
+COMPILE_PARAM_6	db	0, 0, 0, 23h, 0, 1, 0	;@181D6
+COMPILE_PARAM_7	db	0, 0, 0, 23h, 0, 5, 0	;@181DD
 
 ; FIXUP_LOCATION_TYPES: The fixup location type and frame codes by kind of fixup.
 FIXUP_LOCATION_TYPES	dw	0, 44h, 248h, 4Ch, 48h, 40h, 50h, 0, 0, 4, 208h, 0Ch, 8, 0, 10h, 0, 0, 54h, 248h, 4Ch, 48h, 40h	;@181E4
@@ -812,7 +905,7 @@ FIXUP_LOCATION_TYPES	dw	0, 44h, 248h, 4Ch, 48h, 40h, 50h, 0, 0, 4, 208h, 0Ch, 8,
 
 ; Powers of ten as 80-bit reals (inferred name): 10^-1, 10^-2, 10^-4 ... 10^-4096 from 1B94h,
 ; then 10^1, 10^2, 10^4 ... 10^8192 from 1C16h.
-REAL_NEG_POWERS	db	0CDh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0FCh, 3Fh	;@182A4
+FLOAT_POWERS	db	0CDh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0FCh, 3Fh	;@182A4
 	db	0Bh, 0D7h, 0A3h, 70h, 3Dh, 0Ah, 0D7h, 0A3h, 0FAh, 3Fh	;@182AE
 	db	2Ch, 65h, 19h, 0E2h, 58h, 17h, 0B7h, 0D1h, 0F5h, 3Fh	;@182B8
 	db	0FDh, 0CEh, 61h, 84h, 11h, 77h, 0CCh, 0ABh, 0ECh, 3Fh	;@182C2
@@ -842,7 +935,7 @@ REAL_POS_POWERS	db	0, 0, 0, 0, 0, 0, 0, 0A0h, 1, 40h	;@18326
 
 ; A counted name, .TYPE, that REGISTERS_INIT makes a keyword (inferred name; it passes 1CA2h in BX
 ; and 1CA8h, the byte after, in SI).
-TYPE_OPERATOR_NAME	db	5, '.TYPE'	;@183B2
+DOT_TYPE_NAME	db	5, '.TYPE'	;@183B2
 	db	0	;@183B8
 
 ; SIZE_CODES_BY_TYPE: The size code for each type.
@@ -856,15 +949,21 @@ REGISTER_VALUES	dw	1, 2, 4, 8, 6, 6, 0Ah, 0FFFFh, 0FFFEh, 0	;@183C6
 
 ; MOV_SPECIAL_OPCODES: The 0F opcodes MOV uses for control, debug and test registers.
 MOV_SPECIAL_OPCODES	dw	2000h, 2010h, 2018h, 2100h, 2108h, 2110h, 2118h, 2130h, 2138h, 2418h, 2420h, 2428h, 2430h, 2438h	;@183DA
-MOV_SPECIAL_REGS	db	26h, 2Eh, 36h, 3Eh, 64h, 65h	; (inferred name)	;@183F6
+
+; SEGMENT_PREFIXES: The segment override prefix of each segment register: ES CS SS DS FS GS.
+SEGMENT_PREFIXES	db	26h, 2Eh, 36h, 3Eh, 64h, 65h	; (inferred name)	;@183F6
 
 ; FPU_SEG_FIXUPS_1: The first emulator fixup for each segment override of an FPU instruction.
 FPU_SEG_FIXUPS_1	dw	567Ah, 5678h, 567Ch, 5676h, 0, 0	;@183FC
 
 ; FPU_SEG_FIXUPS_2: The second emulator fixup for each segment override of an FPU instruction.
 FPU_SEG_FIXUPS_2	dw	0, 5684h, 5686h, 5682h, 0, 0	;@18408
-REG_ENCODING_1D04	db	80h, 80h, 80h, 3, 80h, 2, 0, 1	; (inferred name)	;@18414
-REG_ENCODING_1D0C	db	80h, 80h, 6, 4, 80h, 80h, 7, 5, 6, 7, 80h, 80h, 4, 5, 80h, 80h	; (inferred name)	;@1841C
+
+; ADDR_REG_CODES: The r/m code of each 16-bit register in an address (80h: not allowed), for XLAT (inferred).
+ADDR_REG_CODES	db	80h, 80h, 80h, 3, 80h, 2, 0, 1	; (inferred name)	;@18414
+
+; ADDR_RM_CODES: The r/m field of each pair of address registers (80h: not allowed), for XLAT (inferred).
+ADDR_RM_CODES	db	80h, 80h, 6, 4, 80h, 80h, 7, 5, 6, 7, 80h, 80h, 4, 5, 80h, 80h	; (inferred name)	;@1841C
 
 ; OPERAND_TEXT_HANDLERS: The writer of an operand's listing text by its kind.
 OPERAND_TEXT_HANDLERS	dw	offset WRITE_OFFSET_OPERAND, offset WRITE_OFFSET_OPERAND	;@1842C
@@ -882,59 +981,94 @@ TERM_KIND_HANDLERS	dw	offset TERM_UNDEFINED, offset TERM_REGISTER_KIND, offset T
 
 ; The names and code lines of the generated PROC entry and exit code and of STARTUPCODE: each
 ; line ends in 0Dh; 0 marks where an operand goes.
-TXT_PROCBEGIN	db	'PROCBEGIN'	;@1845C
-TXT_PROCEND	db	'PROCEND'	;@18465
-TXT_STARTUP	db	'STARTUP'	;@1846C
-TXT_END	db	'END'	;@18473
-CL_PUSH_BP	db	9, 'PUSH', 9, 'BP', 0Dh	;@18476
-CL_MOV_BP_SP	db	9, 'MOV', 9, 'BP,SP', 0Dh	;@1847F
-CL_PUSH_DS	db	9, 'PUSH', 9, 'DS', 0Dh	;@1848A
-CL_POP_AX	db	9, 'POP', 9, 'AX', 0Dh	;@18493
-CL_XCHG_AX_AX	db	9, 'XCHG', 9, 'AX,AX', 0Dh	;@1849B
-CL_INC_BP	db	9, 'INC', 9, 'BP', 0Dh	;@184A7
-CL_MOV_DS_AX	db	9, 'MOV', 9, 'DS,AX', 0Dh	;@184AF
-CL_SUB_BP_2	db	9, 'SUB', 9, 'BP,2', 0Dh	;@184BA
-CL_POP_DS	db	9, 'POP', 9, 'DS', 0Dh	;@184C4
-CL_DEC_BP	db	9, 'DEC', 9, 'BP', 0Dh	;@184CC
-CL_SUB_SP_0000H	db	9, 'SUB', 9, 'SP,0000h', 0Dh	;@184D4
-CL_ENTERW_0000H_0	db	9, 'ENTERW', 9, '0000h,0', 0Dh	;@184E2
-CL_PUSH	db	9, 'PUSH', 9, 0	;@184F2
-CL_POP	db	9, 'POP', 9, 0	;@184F9
-CL_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh	;@184FF
-CL_POP_BP	db	9, 'POP', 9, 'BP', 0Dh	;@1850A
-CL_LEAVEW	db	9, 'LEAVEW', 0Dh	;@18512
-CL_RET_0000H	db	9, 'RET', 9, '0000h', 0Dh	;@1851A
-CL_ORG_100H	db	9, 'ORG', 9, '100h', 0Dh	;@18525
-CL_END_STARTUP	db	9, 'END @Startup', 0Dh	;@1852F
-CL_STARTUP	db	'@Startup:', 0Dh	;@1853D
-CL_MOV_DX_DATA	db	9, 'MOV', 9, 'DX,@data', 0Dh	;@18547
-CL_MOV_DS_DX	db	9, 'MOV', 9, 'DS,DX', 0Dh	;@18555
-CL_MOV_BX_SS	db	9, 'MOV', 9, 'BX,SS', 0Dh	;@18560
-CL_SUB_BX_DX	db	9, 'SUB', 9, 'BX,DX', 0Dh	;@1856B
-CL_SHL_BX_1	db	9, 'SHL', 9, 'BX,1', 0Dh	;@18576
-CL_SHL_BX_4	db	9, 'SHL', 9, 'BX,4', 0Dh	;@18580
-CL_CLI	db	9, 'CLI', 0Dh	;@1858A
-CL_MOV_SS_DX	db	9, 'MOV', 9, 'SS,DX', 0Dh	;@1858F
-CL_ADD_SP_BX	db	9, 'ADD', 9, 'SP,BX', 0Dh	;@1859A
-CL_STI	db	9, 'STI', 0Dh	;@185A5
+PROCBEGIN_NAME	db	'PROCBEGIN'	;@1845C
+
+; PROCEND_NAME: "PROCEND", 7 letters, a macro name TASM looks for (inferred).
+PROCEND_NAME	db	'PROCEND'	;@18465
+
+; STARTUP_NAME: "STARTUP", 7 letters (inferred).
+STARTUP_NAME	db	'STARTUP'	;@1846C
+
+; END_NAME: "END", 3 letters (inferred).
+END_NAME	db	'END'	;@18473
+TXT_PUSH_BP	db	9, 'PUSH', 9, 'BP', 0Dh	;@18476
+TXT_MOV_BP_SP	db	9, 'MOV', 9, 'BP,SP', 0Dh	;@1847F
+TXT_PUSH_DS	db	9, 'PUSH', 9, 'DS', 0Dh	;@1848A
+TXT_POP_AX	db	9, 'POP', 9, 'AX', 0Dh	;@18493
+TXT_XCHG_AX_AX	db	9, 'XCHG', 9, 'AX,AX', 0Dh	;@1849B
+TXT_INC_BP	db	9, 'INC', 9, 'BP', 0Dh	;@184A7
+TXT_MOV_DS_AX	db	9, 'MOV', 9, 'DS,AX', 0Dh	;@184AF
+TXT_SUB_BP_2	db	9, 'SUB', 9, 'BP,2', 0Dh	;@184BA
+TXT_POP_DS	db	9, 'POP', 9, 'DS', 0Dh	;@184C4
+TXT_DEC_BP	db	9, 'DEC', 9, 'BP', 0Dh	;@184CC
+TXT_SUB_SP	db	9, 'SUB', 9, 'SP,'	;@184D4
+; PROLOG_SUB_SP_VALUE: The hex digits of "SUB SP,0000h" in the entry code, filled in by
+; PUT_HEX_WORD.
+PROLOG_SUB_SP_VALUE	db	'0000h', 0Dh	;@184DC
+TXT_ENTERW	db	9, 'ENTERW', 9	;@184E2
+; PROLOG_ENTERW_VALUE: The hex digits of "ENTERW 0000h,0", filled in by PUT_HEX_WORD.
+PROLOG_ENTERW_VALUE	db	'0000h,0', 0Dh	;@184EA
+TXT_PUSH	db	9, 'PUSH', 9, 0	;@184F2
+TXT_POP	db	9, 'POP', 9, 0	;@184F9
+
+; TXT_MOV_SP_BP: The text " MOV SP,BP".
+TXT_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh	;@184FF
+
+; TXT_POP_BP: The text " POP BP".
+TXT_POP_BP	db	9, 'POP', 9, 'BP', 0Dh	;@1850A
+TXT_LEAVEW	db	9, 'LEAVEW', 0Dh	;@18512
+TXT_RET	db	9, 'RET', 9	;@1851A
+; EPILOG_RET_VALUE: The hex digits of "RET 0000h", filled in by PUT_HEX_WORD.
+EPILOG_RET_VALUE	db	'0000h', 0Dh	;@1851F
+TXT_ORG_100H	db	9, 'ORG', 9, '100h', 0Dh	;@18525
+TXT_END_STARTUP	db	9, 'END @Startup', 0Dh	;@1852F
+TXT_STARTUP	db	'@Startup:', 0Dh	;@1853D
+TXT_MOV_DX_DATA	db	9, 'MOV', 9, 'DX,@data', 0Dh	;@18547
+TXT_MOV_DS_DX	db	9, 'MOV', 9, 'DS,DX', 0Dh	;@18555
+TXT_MOV_BX_SS	db	9, 'MOV', 9, 'BX,SS', 0Dh	;@18560
+TXT_SUB_BX_DX	db	9, 'SUB', 9, 'BX,DX', 0Dh	;@1856B
+TXT_SHL_BX_1	db	9, 'SHL', 9, 'BX,1', 0Dh	;@18576
+TXT_SHL_BX_4	db	9, 'SHL', 9, 'BX,4', 0Dh	;@18580
+TXT_CLI	db	9, 'CLI', 0Dh	;@1858A
+TXT_MOV_SS_DX	db	9, 'MOV', 9, 'SS,DX', 0Dh	;@1858F
+TXT_ADD_SP_BX	db	9, 'ADD', 9, 'SP,BX', 0Dh	;@1859A
+TXT_STI	db	9, 'STI', 0Dh	;@185A5
 
 ; The lists of those lines, each ending in 0; some lists start inside others (inferred names,
 ; from the lines they hold; the code passes these offsets in BX).
-LINES_FRAME	dw	offset CL_PUSH_BP, offset CL_MOV_BP_SP, 0	;@185AA
-LINES_WINDOWS_PROLOG	dw	offset CL_PUSH_DS, offset CL_POP_AX, offset CL_XCHG_AX_AX, offset CL_INC_BP, offset CL_PUSH_BP	;@185B0
-	dw	offset CL_MOV_BP_SP, offset CL_PUSH_DS, offset CL_MOV_DS_AX, 0
-LINES_ODD_PROLOG	dw	offset CL_INC_BP, offset CL_PUSH_BP, offset CL_MOV_BP_SP, 0	;@185C2
-LINES_WINDOWS_EPILOG	dw	offset CL_SUB_BP_2, offset CL_MOV_SP_BP, 0	;@185CA
-LINES_POP_DS_EPILOG	dw	offset CL_POP_DS	;@185D0
-LINES_ODD_EPILOG	dw	offset CL_POP_BP, offset CL_DEC_BP, 0	;@185D2
-LINES_ORG_STARTUP	dw	offset CL_ORG_100H	;@185D8
-LINES_STARTUP	dw	offset CL_STARTUP, 0	;@185DA
-LINES_STARTUP_DS	dw	offset CL_STARTUP, offset CL_MOV_DX_DATA, offset CL_MOV_DS_DX, 0	;@185DE
-LINES_STARTUP_SS_8086	dw	offset CL_MOV_BX_SS, offset CL_SUB_BX_DX, offset CL_SHL_BX_1, offset CL_SHL_BX_1	;@185E6
-	dw	offset CL_SHL_BX_1, offset CL_SHL_BX_1, offset CL_CLI, offset CL_MOV_SS_DX, offset CL_ADD_SP_BX
-	dw	offset CL_STI, 0
-LINES_STARTUP_SS_186	dw	offset CL_MOV_BX_SS, offset CL_SUB_BX_DX, offset CL_SHL_BX_4, offset CL_MOV_SS_DX	;@185FC
-	dw	offset CL_ADD_SP_BX, 0
+PROLOG_FRAME_LINES	dw	offset TXT_PUSH_BP, offset TXT_MOV_BP_SP, 0	;@185AA
+
+; PROLOG_WINDOWS_LINES: The Windows entry code (PROLOG_WINDOWS).
+PROLOG_WINDOWS_LINES	dw	offset TXT_PUSH_DS, offset TXT_POP_AX, offset TXT_XCHG_AX_AX, offset TXT_INC_BP, offset TXT_PUSH_BP	;@185B0
+	dw	offset TXT_MOV_BP_SP, offset TXT_PUSH_DS, offset TXT_MOV_DS_AX, 0
+
+; PROLOG_INC_BP_LINES: INC BP, then the frame (PROLOG_INC_BP: the odd far entry codes).
+PROLOG_INC_BP_LINES	dw	offset TXT_INC_BP, offset TXT_PUSH_BP, offset TXT_MOV_BP_SP, 0	;@185C2
+
+; EPILOG_LOCALS_LINES: The exit code of a frame with locals (inferred).
+EPILOG_LOCALS_LINES	dw	offset TXT_SUB_BP_2, offset TXT_MOV_SP_BP, 0	;@185CA
+
+; EPILOG_WINDOWS_LINES: The Windows exit code (inferred).
+EPILOG_WINDOWS_LINES	dw	offset TXT_POP_DS	;@185D0
+LINES_ODD_EPILOG	dw	offset TXT_POP_BP, offset TXT_DEC_BP, 0	;@185D2
+
+; STARTUP_TINY_LINES: STARTUPCODE in the tiny model: ORG 100h first (MODEL_AND_LANGUAGE 4).
+STARTUP_TINY_LINES	dw	offset TXT_ORG_100H	;@185D8
+
+; STARTUP_LABEL_LINES: STARTUPCODE with only the label (MODEL_AND_LANGUAGE 80h).
+STARTUP_LABEL_LINES	dw	offset TXT_STARTUP, 0	;@185DA
+
+; STARTUP_DS_LINES: STARTUPCODE: the label, DS loaded with @data.
+STARTUP_DS_LINES	dw	offset TXT_STARTUP, offset TXT_MOV_DX_DATA, offset TXT_MOV_DS_DX, 0	;@185DE
+
+; STARTUP_SS_LINES: STARTUPCODE: SS made DGROUP (8086: four SHL BX,1).
+STARTUP_SS_LINES	dw	offset TXT_MOV_BX_SS, offset TXT_SUB_BX_DX, offset TXT_SHL_BX_1, offset TXT_SHL_BX_1	;@185E6
+	dw	offset TXT_SHL_BX_1, offset TXT_SHL_BX_1, offset TXT_CLI, offset TXT_MOV_SS_DX, offset TXT_ADD_SP_BX
+	dw	offset TXT_STI, 0
+
+; STARTUP_SS_286_LINES: The same with SHL BX,4 (MODE_FLAGS 2: 286 instructions).
+STARTUP_SS_286_LINES	dw	offset TXT_MOV_BX_SS, offset TXT_SUB_BX_DX, offset TXT_SHL_BX_4, offset TXT_MOV_SS_DX	;@185FC
+	dw	offset TXT_ADD_SP_BX, 0
 
 ; PROLOG_HANDLERS: The entry code handler for each prolog type.
 PROLOG_HANDLERS	dw	offset PROLOG_NORMAL, offset PROLOG_WINDOWS, offset PROLOG_ODDNEAR	;@18608
@@ -1064,15 +1198,23 @@ MODEL_DGROUP_HANDLERS	dw	offset STACKOPT_FARSTACK, offset STACKOPT_NEARSTACK	;@1
 LANGUAGE_CODES	db	50h, 30h, 30h, 30h, 0, 10h	;@1877C
 
 ; The CALL statement's name and code lines (inferred: CALL_STATEMENT uses 2072h-2088h).
-TXT_CALLPROC	db	'CALLPROC'	;@18782
-CL_CALL	db	9, 'CALL', 9, 0	;@1878A
-CL_PUSH_ARG	db	9, 'PUSH', 9, 0	;@18791
-CL_ADD_SP	db	9, 'ADD', 9, 'SP,0000h', 0Dh	;@18798
+CALLPROC_NAME	db	'CALLPROC'	;@18782
 
-; Far pointers (inferred: no code names this offset): DGROUP from LIST_LAYOUT_34A up to 605h,
+; CALL_TEXT: The text " CALL ".
+CALL_TEXT	db	9, 'CALL', 9, 0	;@1878A
+
+; PUSH_TEXT: The text " PUSH ".
+PUSH_TEXT	db	9, 'PUSH', 9, 0	;@18791
+
+; ADD_SP_TEXT: The text " ADD SP,0000h".
+ADD_SP_TEXT	db	9, 'ADD', 9, 'SP,'	;@18798
+; ADD_SP_VALUE: The hex digits of "ADD SP,0000h" after an extended CALL, filled in by PUT_HEX_WORD.
+ADD_SP_VALUE	db	'0000h', 0Dh	;@187A0
+
+; Far pointers (inferred: no code names this offset): DGROUP from LAYOUT_LISTING up to 605h,
 ; LIST_INIT and SYMBOLS_INIT, DGROUP from STATEMENT_KEYWORDS up to the end of the initialized data.
-FAR_POINTERS_2096	dw	offset LIST_LAYOUT_34A, SEG5	;@187A6
-	dw	offset SYMTAB_TEXTS_END, SEG5
+INIT_DATA_AREAS	dw	offset LAYOUT_LISTING, SEG5	;@187A6
+	dw	offset LIST_TEXTS_END, SEG5
 	dd	LIST_INIT
 	dd	SYMBOLS_INIT
 	dw	offset STATEMENT_KEYWORDS, SEG5
@@ -1096,6 +1238,8 @@ DATE_EQU_SEPARATOR2	db	'/'	;@187CF
 
 ; DATE_EQU_FIELD3: Third two digit field of the ??date equate text, in the country's date order.
 DATE_EQU_FIELD3	db	'yy"', 0Dh	;@187D0
+
+; TIME_EQU_TEXT: The text "??time equ "hh:mm:ss"".
 TIME_EQU_TEXT	db	'??time equ "'	;@187D4
 
 ; TIME_EQU_HOURS: Hours digits of the ??time equate text.
@@ -1112,8 +1256,14 @@ TIME_EQU_SEPARATOR2	db	':'	;@187E5
 
 ; TIME_EQU_SECONDS: Seconds digits of the ??time equate text.
 TIME_EQU_SECONDS	db	'ss"', 0Dh	;@187E6
+
+; FILENAME_EQU_TEXT: The text "??filename equ "nnnnnnnn"".
 FILENAME_EQU_TEXT	db	'??filename equ "'	;@187EA
+
+; FILENAME_EQU_NAME: The 8 characters of the ??filename equate's value, filled in with the module name.
 FILENAME_EQU_NAME	db	'nnnnnnnn"', 0Dh	;@187FA
+
+; VERSION_EQU_TEXT: The text "??version equ xx*256+yy".
 VERSION_EQU_TEXT	db	'??version equ '	;@18804
 
 ; VERSION_EQU_MAJOR: Major version digits (the xx of xx*256+yy) in the ??version equate text.
@@ -1121,7 +1271,9 @@ VERSION_EQU_MAJOR	db	'xx*256+'	;@18812
 
 ; VERSION_EQU_MINOR: Minor version digits (the yy of xx*256+yy) in the ??version equate text.
 VERSION_EQU_MINOR	db	'yy', 0Dh	;@18819
-TXT_0101H	db	'0101H', 0	;@1881C
+
+; VERSION_NUMBER_TEXT: The text "0101H" of the ??version equate, filled in by PUT_HEX_WORD_2.
+VERSION_NUMBER_TEXT	db	'0101H', 0	;@1881C
 
 ; NAMED_STATEMENT_TABLE: Jump table of handlers for statements whose name comes first, such as name EQU and name SIZESTR.
 NAMED_STATEMENT_TABLE	dw	offset NAMED_SIZESTR, offset NAMED_CATSTR, offset NAMED_SUBSTR, offset NAMED_INSTR	;@18822
@@ -1330,9 +1482,9 @@ STATEMENT_KEYWORDS	db	7, 'COMMENT', 4, '.ERR', 6, '.ERRNZ', 5, '.ERRE', 5, '.ERR
 	db	7, '.SFCOND', 7, '.TFCOND', 6, '.RADIX', 6, '.MODEL', 6, '.STACK', 5, '.CODE', 5, '.DATA'
 	db	6, '.DATA?', 8, '.FARDATA', 9, '.FARDATA?', 8, '.STARTUP', 6, '.CONST', 6, '.ALPHA', 4, '.SEQ'
 
-; SYM_LT_KEYWORDS: the 97 names whose keyword symbols ASSEMBLE_INIT finds into the table at
+; MACRO_KEYWORDS: the 97 names whose keyword symbols ASSEMBLE_INIT finds into the table at
 ; SYM_LT (5764h); a count with bit 7 set marks a punctuation keyword (inferred name).
-SYM_LT_KEYWORDS	db	81h, '<', 81h, '>', 1, '?', 5, 'MACRO', 4, 'REPT', 3, 'IRP', 4, 'IRPC', 1, '%', 4, 'ENDM'	;@198A6
+MACRO_KEYWORDS	db	81h, '<', 81h, '>', 1, '?', 5, 'MACRO', 4, 'REPT', 3, 'IRP', 4, 'IRPC', 1, '%', 4, 'ENDM'	;@198A6
 	db	5, 'LOCAL', 7, 'RETURNS', 2, '@@', 2, '@B', 2, '@F', 9, '@CodeSize', 9, '@DataSize'
 	db	9, '@FileName', 4, '@Cpu', 9, '@WordSize', 6, '@Model', 7, '@curseg', 5, '@code', 5, '@data'
 	db	8, '@fardata', 9, '@fardata?', 4, 'CODE', 4, 'DATA', 5, 'CONST', 3, 'BSS', 5, 'STACK'
@@ -1359,22 +1511,22 @@ NAMED_KEYWORDS	db	7, 'SIZESTR', 6, 'CATSTR', 6, 'SUBSTR', 5, 'INSTR', 81h, ':', 
 	db	4, 'TYPE', 4, 'HIGH', 3, 'LOW', 6, 'OFFSET', 3, 'SEG', 4, 'THIS', 81h, '[', 81h, '(', 6, 'LENGTH'
 	db	4, 'SIZE', 4, 'MASK', 5, 'WIDTH'
 
-; REGISTER_KEYWORDS: the 44 register names, loaded and found into REGISTER_SYMBOLS by
+; REGISTER_NAMES: the 44 register names, loaded and found into REGISTER_SYMBOLS by
 ; REGISTERS_INIT (inferred name).
-REGISTER_KEYWORDS	db	2, 'AL', 2, 'CL', 2, 'DL', 2, 'BL', 2, 'AH', 2, 'CH', 2, 'DH', 2, 'BH', 3, 'EAX', 3, 'ECX'	;@19C54
+REGISTER_NAMES	db	2, 'AL', 2, 'CL', 2, 'DL', 2, 'BL', 2, 'AH', 2, 'CH', 2, 'DH', 2, 'BH', 3, 'EAX', 3, 'ECX'	;@19C54
 	db	3, 'EDX', 3, 'EBX', 3, 'ESP', 3, 'EBP', 3, 'ESI', 3, 'EDI', 3, 'CR0', 3, 'CR2', 3, 'CR3', 3, 'DR0'
 	db	3, 'DR1', 3, 'DR2', 3, 'DR3', 3, 'DR6', 3, 'DR7', 3, 'TR3', 3, 'TR4', 3, 'TR5', 3, 'TR6', 3, 'TR7'
 	db	2, 'AX', 2, 'CX', 2, 'DX', 2, 'BX', 2, 'SP', 2, 'BP', 2, 'SI', 2, 'DI', 2, 'ES', 2, 'CS', 2, 'SS'
 	db	2, 'DS', 2, 'FS', 2, 'GS'
 
-; TYPE_KEYWORDS: the 10 type names REGISTERS_INIT loads after the registers (FIRST_TYPE_SYMBOL;
+; TYPE_NAMES: the 10 type names REGISTERS_INIT loads after the registers (FIRST_TYPE_SYMBOL;
 ; inferred name).
-TYPE_KEYWORDS	db	4, 'BYTE', 4, 'WORD', 5, 'DWORD', 5, 'QWORD', 5, 'PWORD', 5, 'FWORD', 5, 'TBYTE', 4, 'NEAR'	;@19CEE
+TYPE_NAMES	db	4, 'BYTE', 4, 'WORD', 5, 'DWORD', 5, 'QWORD', 5, 'PWORD', 5, 'FWORD', 5, 'TBYTE', 4, 'NEAR'	;@19CEE
 	db	3, 'FAR', 1, '?'
 
-; SPECIAL_KEYWORDS: the 27 names whose symbols REGISTERS_INIT finds into the table at 5666h:
+; SEGREG_AND_FPU_NAMES: the 27 names whose symbols REGISTERS_INIT finds into the table at 5666h:
 ; the segment registers, the emulator fixup names and SYMBOL_ADD to SYMBOL_POP (inferred name).
-SPECIAL_KEYWORDS	db	2, 'DS', 2, 'SS', 2, 'ES', 2, 'CS', 2, 'FS', 2, 'GS', 6, 'FIWRQQ', 6, 'FIDRQQ', 6, 'FIARQQ'	;@19D21
+SEGREG_AND_FPU_NAMES	db	2, 'DS', 2, 'SS', 2, 'ES', 2, 'CS', 2, 'FS', 2, 'GS', 6, 'FIWRQQ', 6, 'FIDRQQ', 6, 'FIARQQ'	;@19D21
 	db	6, 'FICRQQ', 6, 'FIERQQ', 6, 'FISRQQ', 6, 'FIFRQQ', 6, 'FIGRQQ', 6, 'FJARQQ', 6, 'FJCRQQ'
 	db	6, 'FJSRQQ', 6, 'FJFRQQ', 6, 'FJGRQQ', 3, 'ADD', 3, 'SUB', 3, 'CMP', 3, 'MOV', 3, 'JMP', 4, 'CALL'
 	db	4, 'PUSH', 3, 'POP'

@@ -6,7 +6,8 @@ Borland's own tools. One directory per program. The shared tooling is [`../scrip
 `../toolchains` ([../docs/SETUP.md](../docs/SETUP.md)).
 
 Each directory has its own README, with its status, how to build it and what the code shows, and a
-`make check` that rebuilds the program and compares it with the original.
+`make check` that rebuilds the program and compares it with the original. The bugs found in
+Borland's code are listed in [FINDINGS.md](FINDINGS.md).
 
 ## The compiler
 
@@ -19,19 +20,19 @@ Each directory has its own README, with its status, how to build it and what the
 
 | Directory | Program | Status |
 |---|---|---|
-| [`tlink/`](tlink/) | **Borland C++ 2.0** (1991), `TLINK.EXE` 4.0, the linker (assembler, C and the far-memory heap) | Rebuilds byte-identical (SHA-256 `81701462...`); the assembler core is decoded and partly named |
-| [`tasm/`](tasm/) | **Borland C++ 2.0** (1991), `TASM.EXE` 2.51, the assembler (assembler) | Rebuilds byte-identical (SHA-256 `712e4127...`); the source is still the generated draft (address labels, undecoded code, no comments) |
+| [`tlink/`](tlink/) | **Borland C++ 2.0** (1991), `TLINK.EXE` 4.0, the linker (assembler, C and the far-memory heap) | Complete: rebuilds byte-identical (SHA-256 `81701462...`); the assembler core is named and commented, its heap records as structures |
+| [`tasm/`](tasm/) | **Borland C++ 2.0** (1991), `TASM.EXE` 2.51, the assembler (assembler) | Complete: rebuilds byte-identical (SHA-256 `712e4127...`); named and commented, data and most block fields named |
 | [`tlib/`](tlib/) | **Borland C++ 2.0** (1991), `TLIB.EXE` 3.01, the librarian | Complete: rebuilds byte-identical (SHA-256 `b06333a7...`) |
 
 ## Protected mode
 
 | Directory | Program | Status |
 |---|---|---|
-| [`tkernel/`](tkernel/) | **Borland C++ 2.0** (1991), `TKERNEL.EXE`, the protected-mode kernel of BCCX, TLINKX and TASMX (assembler) | Rebuilds byte-identical (SHA-256 `ffe579ec...`); the source is the generated draft |
+| [`tkernel/`](tkernel/) | **Borland C++ 2.0** (1991), `TKERNEL.EXE`, the protected-mode kernel of BCCX, TLINKX and TASMX (assembler) | Complete: rebuilds byte-identical (SHA-256 `ffe579ec...`); decoded, named and commented, its records as structures |
 | [`tkinst/`](tkinst/) | **Borland C++ 2.0** (1991), `TKINST.EXE` 2.0, the installer of the protected-mode kernel (C and assembler) | Complete: rebuilds byte-identical (SHA-256 `6f84a44c...`; header padded after the link) |
 | [`dpmiload/`](dpmiload/) | **Borland C++ 2.0** (1991), `DPMILOAD.EXE` 1.000, the loader of the protected-mode tools (assembler) | Complete: rebuilds byte-identical (SHA-256 `9a84d9da...`) |
-| [`tasmx/`](tasmx/) | **Borland C++ 2.0** (1991), `TASMX.EXE` 2.51, the protected-mode assembler (assembler, NE) | Rebuilds byte-identical with our NE writer (SHA-256 `d1cf3399...`); the source is the generated draft |
-| [`xloader/`](xloader/) | **Borland C++ 2.0** (1991), `TLINKX.EXE`/`.OVY` and `BCCX.EXE`/`.OVY`, the protected-mode linker and compiler with their loaders (C and assembler) | Both, and TLINKX.OVY and BCCX.OVY (with our YO writer), rebuild byte-identical; the sources are generated drafts, the `.OVY` ones mostly bytes |
+| [`tasmx/`](tasmx/) | **Borland C++ 2.0** (1991), `TASMX.EXE` 2.51, the protected-mode assembler (assembler, NE) | Complete: rebuilds byte-identical with our NE writer (SHA-256 `d1cf3399...`); named and commented, with TASM's names |
+| [`xloader/`](xloader/) | **Borland C++ 2.0** (1991), `TLINKX.EXE`/`.OVY` and `BCCX.EXE`/`.OVY`, the protected-mode linker and compiler with their loaders (C and assembler) | Complete: all four rebuild byte-identical (the `.OVY` files with our YO writer); the loaders decoded, named and commented, the `.OVY` files built from C with the assembler left |
 | [`emstest/`](emstest/) | **Borland C++ 2.0** (1991), `EMSTEST.COM`, the expanded-memory test (Turbo Pascal 3) | Rebuilds byte-identical (SHA-256 `eb811fd7...`) with a patched TP 3.02A; the source is recovered in full |
 
 ## Utilities
