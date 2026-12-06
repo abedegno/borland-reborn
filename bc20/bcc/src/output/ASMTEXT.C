@@ -89,7 +89,7 @@ void far pascal DEFINE_LABEL_ASM(unsigned int value)
 void far pascal ADD_JUMP_ASM( unsigned int first, unsigned int second, unsigned int third);
 extern void far pascal ADD_JUMP(
     unsigned int first, unsigned int second, unsigned int third);
-
+/* Assembly-output hook: passes a jump on to ADD_JUMP. */
 void far pascal ADD_JUMP_ASM(
     unsigned int first, unsigned int second, unsigned int third)
 {

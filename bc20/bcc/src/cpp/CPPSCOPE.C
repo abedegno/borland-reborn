@@ -81,7 +81,7 @@ unsigned int far pascal COPY_TYPE_RECORD(unsigned int type)
    otherwise mark `type` (flag 0x80 in field 13), chain it onto DUPLICATE_TYPE_FREE_LIST
    through field 3 and return the copy. */
 extern int  FUNCTION_BODY_DEPTH;
-
+/* FIND_EQUIVALENT_TYPE: returns an existing identical pointer or reference type record in place of type (which goes on the free list), else type itself. */
 unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
 {
     asm mov ax,word ptr type;
@@ -249,7 +249,7 @@ static unsigned int near pascal ALLOC_ENUM_LINK(void)
 }
 
 /* ---- ALLOC_STRUCT_LINK (listing AA42) ---- */
-
+/* ALLOC_STRUCT_LINK: a zeroed tag body for a struct, union or class: 0x1C bytes in C++ mode, 8 in C. */
 static unsigned int near pascal ALLOC_STRUCT_LINK(void)
 {
     unsigned int size;
@@ -308,7 +308,7 @@ unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int type)
 
 /* ---- SET_TYPE_DEBUG_ID (listing AB0C) ---- */
 /* row FIND_NAME_IN_LIST (offset 03EC): stub 0C73:00A7 = SET_TYPE_DEBUG_ID */
-
+/* SET_TYPE_DEBUG_ID: stores the debug type index of type, in the tag body for struct, union and enum (the mirror of GET_TYPE_DEBUG_ID). */
 void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
 {
     /* Each case stores explicitly; BC cross-jumps the identical stores. */
@@ -909,7 +909,7 @@ unsigned int far pascal GET_PREPARED_FLAGS(unsigned int record)
 
 /* ---- SET_PREPARED_FLAGS (listing B6AB) ---- */
 /* row X02C_00 (offset 0F8B): stub 0C73:0084 = SET_PREPARED_FLAGS */
-
+/* SET_PREPARED_FLAGS: ORs bits into the flag word of a prepared storage record. */
 void far pascal SET_PREPARED_FLAGS(unsigned int record,unsigned int bits)
 {
     if (record&1) PSTOR_W(record&~1,PSTOR_FLAGS)|=bits;
@@ -918,7 +918,7 @@ void far pascal SET_PREPARED_FLAGS(unsigned int record,unsigned int bits)
 
 /* ---- GET_PREPARED_SYMBOL (listing B6D9) ---- */
 /* row X02C_0A (offset 0FB9): stub 0C73:006B = GET_PREPARED_SYMBOL */
-
+/* GET_PREPARED_SYMBOL: returns the symbol a prepared storage record belongs to. */
 unsigned int far pascal GET_PREPARED_SYMBOL(unsigned int record)
 {
     if (record&1) return PSTOR_W(record&~1,PSTOR_SYMBOL);
@@ -927,7 +927,7 @@ unsigned int far pascal GET_PREPARED_SYMBOL(unsigned int record)
 
 /* ---- CLEAR_PREPARED_FLAGS (listing B702) ---- */
 /* row X02C_0C (offset 0FE2): stub 0C73:0070 = CLEAR_PREPARED_FLAGS */
-
+/* CLEAR_PREPARED_FLAGS: clears bits in the flag word of a prepared storage record. */
 void far pascal CLEAR_PREPARED_FLAGS(unsigned int record,unsigned int bits)
 {
     if (record&1) PSTOR_W(record&~1,PSTOR_FLAGS)&=~bits;
@@ -946,7 +946,7 @@ void far pascal SET_PREPARED_SYMBOL_FLAGS(unsigned int record,unsigned char bits
 
 /* ---- C56_NAME_FLAGS (listing B753) ---- */
 /* row X02C_24 (offset 1033): stub 0C73:0057 = C56_NAME_FLAGS */
-
+/* C56_NAME_FLAGS: returns the SYM_FLAGS byte of the symbol a prepared record belongs to. */
 unsigned int far pascal C56_NAME_FLAGS(unsigned int record)
 {
     return SYM_B(GET_PREPARED_SYMBOL(record),SYM_FLAGS);
@@ -971,7 +971,7 @@ unsigned int far pascal LIST_CONS(unsigned int next,unsigned int value)
 /* ---- LIST_CELL_FREE (listing B799) ---- */
 /* row LIST_CELL_FREE (offset 1079): stub 0C73:00D9 = LIST_CELL_FREE */
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
-
+/* LIST_CELL_FREE: returns a CONS cell to CONS_CELL_POOL_SEG (despite the name, not the LCELL pool). */
 void far pascal LIST_CELL_FREE(unsigned int cell)
 {
     POOL_FREE_ITEM(&CONS_CELL_POOL_SEG,cell);
@@ -979,7 +979,7 @@ void far pascal LIST_CELL_FREE(unsigned int cell)
 
 /* ---- LIST_CONS_ALT (listing B7AD) ---- */
 /* row SET_TYPE_DEBUG_ID (offset 108D): stub 0C73:002A = LIST_CONS_ALT */
-
+/* LIST_CONS_ALT: a new LCELL cell (next, value) in LIST_CELL_POOL_SEG. */
 unsigned int far pascal LIST_CONS_ALT(unsigned int next,unsigned int value)
 {
     unsigned int cell;

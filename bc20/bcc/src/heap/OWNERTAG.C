@@ -10,7 +10,7 @@
    T" (FREE_TAG_NODES) then releases everything allocated in between. _loadds makes the
    function load DS itself, since it is called from overlays. */
 #include "DATA.H"
-void far pascal _loadds SET_DEFAULT_OWNER_TAG(unsigned char value)
+void far pascal _loadds SET_DEFAULT_OWNER_TAG(unsigned char value)   /* Sets the owner tag that new heap blocks are given. */
 {
     HEAP_DEFAULT_OWNER_TAG=value;
 }

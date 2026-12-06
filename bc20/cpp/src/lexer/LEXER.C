@@ -564,7 +564,7 @@ extern int  MACRO_EXPANSION_DEPTH;
    string literals; they are kept as externs here, as in BCC's source. */
 extern char STR_LEX_SPACE[];
 extern void far pascal BCC_INPUT_STRING(char far *);
-
+/* Reads a macro call's arguments and pushes its expansion; returns 0 if a function-like name has no '('. */
 static int near pascal COLLECT_MACRO_ARGUMENTS(void)
 {
     unsigned int token;
@@ -722,7 +722,7 @@ extern char  MACRO_MARK_FC_PENDING;
    loop), which BC emits only when optimizing for size; -G gives a compare
    tree instead. */
 #pragma option -G-
-static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)
+static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads one macro argument, raw and macro-expanded, and returns the ending ',' or ')', or 26 at end of input. */
 {
     int c;
     unsigned int length;
@@ -912,7 +912,7 @@ extern char STR_LEX_CRLF[];
 extern char STR_LEX_COLON_SPACE[];
 extern unsigned int  STRING_POOL_SEG;
 extern void far pascal RTL_ITOA10(int, char far *);
-
+/* Consumes a line end, counts the line and starts the next output line, prefixed with "file line: " when OPTION_LINE_NUMBERS is set. */
 void far pascal LEX_NEWLINE(char value)
 {
     int c;
@@ -1227,7 +1227,7 @@ extern char  TOKEN_AUX;
 /* Built for size like LEX_DEFINED and READ_MACRO_ARGUMENT: the original pops cdecl arguments with
    pop cx (-G gives inc sp; inc sp) and cross-jumps the duplicate tails. */
 #pragma option -G-
-static int near pascal SCAN_NUMBER_TEXT(char c)
+static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric literal, and returns its radix, or 0 for a floating constant. */
 {
     int dot;
     int cls;
@@ -1507,7 +1507,7 @@ static void near LEX_WARNING(void);
 extern long far pascal CODE_MASK(long value, unsigned char mode);
 
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-static int near pascal LEX_CHARACTER(void)
+static int near pascal LEX_CHARACTER(void)   /* Scans a character constant into the token buffer and TOKEN_CONST_VALUE, and returns its token type. */
 {
     int c;
     long value;

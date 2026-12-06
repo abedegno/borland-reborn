@@ -8,7 +8,7 @@
    strupr.  Callers: ADD_TRAILING_BACKSLASH (RADDSL.C), SEGNAMES and the
    preprocessor. */
 extern unsigned int far pascal RTL_TOUPPER(int);
-void far pascal RTL_STRUPR(char far *text)
+void far pascal RTL_STRUPR(char far *text)   /* strupr: changes a far string to upper case in place. */
 {
     if (!text) return;
     while (*text) {

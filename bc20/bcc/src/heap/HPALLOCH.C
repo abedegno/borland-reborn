@@ -29,7 +29,7 @@ extern unsigned int near pascal RH_PREPARE_DESCRIPTORS(void);
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
-
+/* Allocates a bank-0 block of request bytes with a heap-owned handle item; returns the item, or 0. */
 static unsigned int far * far pascal _loadds HEAP_ALLOC_HANDLE(unsigned int request)
 {
     HeapNode near *node;

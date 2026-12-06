@@ -38,7 +38,7 @@ store:
 	asm	mov	dx, es
 }
 
-static int pascal TryPath(char *path, char *drive, char *dir, char *name, char *ext, int mode)
+static int pascal TryPath(char *path, char *drive, char *dir, char *name, char *ext, int mode)	/* builds the full upper case path drive:\dir\name.ext in path and looks for it: 1 when found */
 {
 	char *p;
 	struct ffblk ff;
@@ -65,7 +65,7 @@ static int pascal TryPath(char *path, char *drive, char *dir, char *name, char *
 	return findfirst(path, &ff, (mode & 2) ? 0x27 : 0x37) + 1;
 }
 
-char *pascal __searchpath(char *file, register int mode)
+char *pascal __searchpath(char *file, register int mode)	/* looks for file as given and then, with mode bit 0, in each PATH directory: with bit 1 also as .COM and .EXE: the full path, or NULL */
 {
 	char *path;
 	char *env;
@@ -120,7 +120,7 @@ char *pascal __searchpath(char *file, register int mode)
 	return path;
 }
 
-char *searchpath(const char *file)
+char *searchpath(const char *file)	/* __searchpath() with the PATH and no extensions added */
 {
 	return __searchpath((char *)file, 1);
 }

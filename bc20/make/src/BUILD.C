@@ -152,7 +152,7 @@ void pascal writeinline(struct inl *list, char *path)
 	}
 }
 
-void pascal delinline(struct inl *list)
+void pascal delinline(struct inl *list)	/* deletes the in-line (&&) files of a command */
 {
 	for (; list; list = list->next)
 		unlink(list->name);
@@ -316,7 +316,7 @@ char *pascal srcname(struct file *f, char *path, struct ext *e)
 	return macname;
 }
 
-unsigned long pascal tryrule(struct file *f, char *path, struct ext *e)
+unsigned long pascal tryrule(struct file *f, char *path, struct ext *e)	/* makes the source of f for the rule from extension e: its date, 0 when it cannot be had */
 {
 	return update(definefile(strsave(srcname(f, path, e)), ""), 1);
 }
@@ -437,7 +437,7 @@ void pascal checkcirc(struct file *f)
 	}
 }
 
-unsigned long pascal make(struct file *f, int depth)
+unsigned long pascal make(struct file *f, int depth)	/* makes f: checks for cycles, brings it up to date and runs what is left of a { } batch */
 {
 	int cutoff;
 	unsigned long t;

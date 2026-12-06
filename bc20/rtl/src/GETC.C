@@ -40,13 +40,13 @@ static int pascal near _ffill(FILE *fp)
 	return EOF;
 }
 
-int _fgetc(FILE *fp)
+int _fgetc(FILE *fp)	/* getc()'s refill: undoes getc()'s decrement and calls fgetc() */
 {
 	fp->level = fp->level + 1;
 	return fgetc(fp);
 }
 
-int fgetc(FILE *fp)
+int fgetc(FILE *fp)	/* the next character of fp, refilling its buffer or (unbuffered) reading one byte and dropping \r in text mode: EOF at the end or on an error */
 {
 	if (fp->level > 0) {
 take:
@@ -85,7 +85,7 @@ eofret:
 	return c;
 }
 
-int fgetchar(void)
+int fgetchar(void)	/* fgetc(stdin) */
 {
 	return fgetc(stdin);
 }

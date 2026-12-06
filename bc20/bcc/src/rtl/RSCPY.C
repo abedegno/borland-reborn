@@ -16,13 +16,13 @@
 extern unsigned int far pascal STRING_LENGTH(char far *);
 extern void far pascal RTL_MEMMOVE(void far *,void far *,unsigned int);
 extern void far pascal RTL_MEMSET(void far *,int,unsigned int);
-
+/* strcpy: copies source to destination; returns destination. */
 char far * far pascal STRING_COPY(char far *destination,char far *source)
 {
     RTL_MEMMOVE(destination,source,STRING_LENGTH(source)+1);
     return destination;
 }
-
+/* strncpy: copies at most n characters, padding with zeros; returns destination. */
 char far * far pascal RTL_STRNCPY(char far *destination,char far *source,register unsigned int n)
 {
     register unsigned int length=STRING_LENGTH(source);

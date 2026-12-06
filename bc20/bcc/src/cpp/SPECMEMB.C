@@ -95,7 +95,7 @@ next:
 #include <dos.h>
 
 extern unsigned int far pascal FIND_COPY_ASSIGN(unsigned int,unsigned char);
-static unsigned char near pascal CHECK_ASSIGN_MEMBERS(unsigned int node)
+static unsigned char near pascal CHECK_ASSIGN_MEMBERS(unsigned int node)   /* checks operator= of every base and member is callable */
 {
     unsigned char result;
     result=1;

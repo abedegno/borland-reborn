@@ -82,7 +82,7 @@ void lex(void);
 long term(void);
 long pascal expr(register int prec);
 
-int pascal ifexpr(char *s)
+int pascal ifexpr(char *s)	/* the value of an !if expression as 0 or 1: 0 after a syntax error */
 {
 	long v;
 
@@ -97,7 +97,7 @@ int pascal ifexpr(char *s)
 	return v != 0;
 }
 
-long term(void)
+long term(void)	/* a unary -, ! or ~, a ( ) group, or a number, from the current token on */
 {
 	long x;
 
@@ -139,7 +139,7 @@ long term(void)
 	return x;
 }
 
-long pascal expr(register int prec)
+long pascal expr(register int prec)	/* an expression of operators that bind at least as tight as prec, by precedence climbing */
 {
 	long x;
 	long y;
@@ -260,7 +260,7 @@ int symbol(void);
 int number(void);
 int charconst(void);
 
-void lex(void)
+void lex(void)	/* reads the next token into curtok (numval for numbers), skipping blanks */
 {
 	register int c;
 	register int cls;
@@ -356,7 +356,7 @@ void lex(void)
 	}
 }
 
-int symbol(void)
+int symbol(void)	/* a name: skipped, and read as the number 0 */
 {
 	char *p;
 
@@ -367,7 +367,7 @@ int symbol(void)
 	return T_NUM;
 }
 
-int number(void)
+int number(void)	/* a decimal, octal (0...) or hex (0x...) number with an optional l, into numval: it lowers hex digits in place */
 {
 	int c;
 	char *start;
@@ -415,7 +415,7 @@ int number(void)
 
 int pascal escchar(int quote);
 
-int charconst(void)
+int charconst(void)	/* a character constant of one or two characters, into numval: it stops only at the closing quote, not at the end of the line */
 {
 	int c;
 	int val;
@@ -434,7 +434,7 @@ int charconst(void)
 	return T_NUM;
 }
 
-int pascal escchar(int quote)
+int pascal escchar(int quote)	/* the next character of a constant, with \t \n \b \r \f and octal escapes: -1 at the quote */
 {
 	register int c;
 	register int v;

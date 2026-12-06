@@ -9,7 +9,7 @@
    messages (DRVLINK). */
 extern unsigned int far pascal STRING_LENGTH(char far *);
 extern int far pascal RTL_WRITE(unsigned int,char far *,unsigned int);
-void far pascal WRITE_STDOUT_STRING(char far *text)
+void far pascal WRITE_STDOUT_STRING(char far *text)   /* Writes a string to standard output. */
 {
     RTL_WRITE(1,text,STRING_LENGTH(text));
 }

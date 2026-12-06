@@ -15,7 +15,7 @@ extern unsigned int near pascal RH_DISPATCH_NODE(HeapNode near *node,
     unsigned int operation,void far *metadata,unsigned int option);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
-void near pascal TAG_NODE(HeapNode near *node)
+void near pascal TAG_NODE(HeapNode near *node)   /* Puts node on probation: flags it 800h, adds it to tagged_size and switches its handle form. */
 {
     if(node->flags&0x8000)
         return;

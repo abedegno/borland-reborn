@@ -17,7 +17,7 @@
 #pragma option -G-
 extern void far *SAVED_INT1B_VECTOR;
 extern void far cdecl C0_TERMINATE(int status);
-void far pascal EXIT(int status)
+void far pascal EXIT(int status)   /* Restores the INT 1Bh vector and ends the program with status. */
 {
     RVECSET(0x1B,SAVED_INT1B_VECTOR);
     C0_TERMINATE(status);

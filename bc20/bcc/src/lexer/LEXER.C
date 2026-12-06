@@ -686,7 +686,7 @@ extern char  MACRO_MARK_FC_PENDING;
    loop), which BC emits only when optimizing for size; -G gives a compare
    tree instead. */
 #pragma option -G-
-static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)
+static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads one macro argument up to ',' or ')', stores its raw and expanded text, returns the ending character (26 at end of input). */
 {
     int c;
     unsigned int length;
@@ -1165,7 +1165,7 @@ extern char  TOKEN_AUX;
 /* Built for size like LEX_DEFINED and READ_MACRO_ARGUMENT: the original pops cdecl arguments with
    pop cx (-G gives inc sp; inc sp) and cross-jumps the duplicate tails. */
 #pragma option -G-
-static int near pascal SCAN_NUMBER_TEXT(char c)
+static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal into the token buffer; returns its base (0 for floating) and sets TOKEN_AUX to its type. */
 {
     int dot;
     int cls;

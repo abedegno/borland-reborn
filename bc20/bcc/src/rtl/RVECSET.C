@@ -12,7 +12,7 @@
 #include <dos.h>
 #include "DATA.H"
 extern void far pascal RTL_SETVECT(unsigned int,void far *);
-static void far pascal RVECSET(unsigned int vector,void far *address)
+static void far pascal RVECSET(unsigned int vector,void far *address)   /* setvect: sets interrupt vector vector to address. */
 {
     if(DOS_HOST_MODE!=8) RTL_SETVECT(vector,address);
     else {

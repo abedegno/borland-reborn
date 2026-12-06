@@ -15,7 +15,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-unsigned far pascal STRING_LENGTH(char far *string)
+unsigned far pascal STRING_LENGTH(char far *string)   /* strlen: returns the length of a far string. */
 {
     asm les di,string
     asm mov al,0

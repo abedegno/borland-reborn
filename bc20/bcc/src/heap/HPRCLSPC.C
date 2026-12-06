@@ -32,7 +32,7 @@
 extern HeapNode near *HANDLE_RING_NODES[];
 extern unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
-
+/* Reclaims bank-0 nodes until needed units are free; returns 0 then, else 1000h. */
 unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,HeapNode near *first,
     HeapNode near *restart,HeapNode near *stop)
 {

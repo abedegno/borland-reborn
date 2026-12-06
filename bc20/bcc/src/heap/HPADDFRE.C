@@ -8,7 +8,7 @@
    list only holds free nodes inside the movable area (head to end); see
    HEAPMAIN.C's overview.  The node stays in the address chain as it was. */
 #include "RHHEAP.H"
-static void near pascal ADD_FREE_NODE(HeapNode near *node)
+static void near pascal ADD_FREE_NODE(HeapNode near *node)   /* Marks node free and puts it at the front of the active bank's free list. */
 {
     HeapNode near *after=ACTIVE_HEAP.free_head;
     node->next_free=after->next_free;

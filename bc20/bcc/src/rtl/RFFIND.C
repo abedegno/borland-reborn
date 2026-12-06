@@ -18,7 +18,7 @@
 struct ffblk;                           /* DOS find record (dir.h) */
 extern int errno;                       /* DS:0000 */
 extern int far pascal RTL_DOS_CALL_PTR(int function,void far *pointer,int unused);
-
+/* findfirst: finds the first file matching path and attrib; returns 0, or -1 with errno set. */
 int far pascal FINDFIRST(char far *path,struct ffblk far *ffblk,int attrib)
 {
     RTL_DOS_CALL_PTR(0x1A,ffblk,0);
@@ -34,7 +34,7 @@ int far pascal FINDFIRST(char far *path,struct ffblk far *ffblk,int attrib)
 found:
     return 0;
 }
-
+/* findnext: finds the next matching file; returns 0, or -1 with errno set. */
 int far pascal FINDNEXT(struct ffblk far *ffblk)
 {
     RTL_DOS_CALL_PTR(0x1A,ffblk,0);

@@ -121,7 +121,7 @@ unsigned int far pascal FIND_MEMBER_REPORT(unsigned int first,unsigned int secon
 }
 
 /* ---- STAOV139 (listing ovr_1db6_af54:F71C) ---- */
-
+/* FIND_MEMBER_QUIET: looks name first up in class second and its bases like FIND_MEMBER_REPORT, but reports no ambiguity; returns the member or 0 (types/TLOOK.C uses it). */
 unsigned int far pascal FIND_MEMBER_QUIET(unsigned int first,unsigned int second)
 {
     unsigned int result,temp,extra;

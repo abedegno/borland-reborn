@@ -28,7 +28,7 @@ extern void far cdecl REPORT_ERROR(int,...);
 extern void far pascal EXIT(int);
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
 extern unsigned int far pascal FIX_HEAP_NODE_LOW(unsigned int far *);
-static void far pascal INIT_MEMORY_MANAGER(void)
+static void far pascal INIT_MEMORY_MANAGER(void)   /* Brings up the far heap at start-up and sets up the malloc pool; exits on out of memory. */
 {
     register unsigned int limit;
     if(DOS_HOST_MODE==8) limit=EXTENDER_HEAP_TOP;

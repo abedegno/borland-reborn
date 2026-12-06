@@ -36,7 +36,7 @@ union HeapAddress {
 extern HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
-
+/* Allocates a fixed page and chains it as 4-byte handle items; returns the page segment, or 0. */
 unsigned int near pascal RH_NEWPAGE(void)
 {
     HeapNode near *node;

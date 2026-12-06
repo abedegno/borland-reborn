@@ -15,7 +15,7 @@
 #include "RHHEAP.H"
 #include "DATA.H"
 extern HeapNode near * near pascal EXTEND_HEAP(unsigned int amount);
-
+/* Grows bank 0 back up to paragraph request (or the top saved by SHRINK_HEAP_TO when 0). */
 static void far pascal _loadds GROW_HEAP_TO(unsigned int request)
 {
     unsigned int limit=request;

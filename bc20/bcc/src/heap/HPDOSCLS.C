@@ -7,7 +7,7 @@
    DOS wrappers are in HPDOSIO.ASM. */
 /* Unbuilt real near DOS AH3E wrapper; flags/AX remain hardware outputs. */
 #include <dos.h>
-static void near pascal RH_DOS_CLOSE(unsigned int handle)
+static void near pascal RH_DOS_CLOSE(unsigned int handle)   /* Closes a DOS file handle (int 21h AH=3Eh). */
 {
     _BX=handle;
     _AH=0x3E;

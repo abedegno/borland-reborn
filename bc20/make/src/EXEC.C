@@ -67,7 +67,7 @@ unsigned long now(void)
 	return *(unsigned long *)&ft;
 }
 
-char *pascal pathfind(char *name)
+char *pascal pathfind(char *name)	/* finds the program name as DOS would (see findexec()), here and then in each PATH directory: the path in pathbuf, or NULL */
 {
 	char *p;
 	char *env;
@@ -98,7 +98,7 @@ found:
 	return pathbuf;
 }
 
-int pascal execute(char *cmd, char *args)
+int pascal execute(char *cmd, char *args)	/* runs one command with its arguments, through COMMAND.COM when it must, with < > >> redirections: its exit code (ends MAKE when the high byte is 1 or 2, probably ^C or a critical error) */
 {
 	char *prog;
 	char *p;
@@ -185,12 +185,12 @@ int pascal execute(char *cmd, char *args)
 	return status;
 }
 
-int cmpname(const void *key, const void *elem)
+int cmpname(const void *key, const void *elem)	/* compares a name with a dosnames entry for bsearch(), ignoring case */
 {
 	return stricmp((char *)key, *(char **)elem);
 }
 
-int pascal findexec(char *name)
+int pascal findexec(char *name)	/* 1 when name exists as given (with an extension), is a DOS command, or exists as .COM, .EXE or .BAT (the extension is left on for .COM and .EXE): sets viashell for DOS commands and batch files */
 {
 	char *p;
 
@@ -220,7 +220,7 @@ int pascal findexec(char *name)
 	return 0;
 }
 
-void importenv(void)
+void importenv(void)	/* defines every environment variable (NAME=value) as a macro */
 {
 	char **e;
 	int flag = 0;
@@ -231,7 +231,7 @@ void importenv(void)
 	}
 }
 
-void pascal catarg(int max, char *dst, char *src)
+void pascal catarg(int max, char *dst, char *src)	/* appends src to dst, a buffer of max bytes: too long a command is fatal */
 {
 	if (strlen(dst) + strlen(src) >= max)
 		fatal(toolongmsg);

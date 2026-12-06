@@ -8,7 +8,7 @@
    move_node_2c/2e) when needed, which is free when the other node is a free
    one. */
 #include "RHHEAP.H"
-static void near pascal RHSWAP(HeapNode near *node)
+static void near pascal RHSWAP(HeapNode near *node)   /* Exchanges node with the next node in the address chain (bookkeeping only). */
 {
     HeapNode near *after=node->next;
     after->next->previous=node;

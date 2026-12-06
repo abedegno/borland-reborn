@@ -27,7 +27,7 @@ union HeapAddress {
     struct { unsigned int offset,segment; } words;
 };
 extern unsigned int near pascal RH_NEWPAGE(void);
-static struct HeapItem far *near pascal HEAP_ALLOC_ITEM(void)
+static struct HeapItem far *near pascal HEAP_ALLOC_ITEM(void)   /* Takes a free handle item from the first page with room, adding a page when needed; returns it, or 0. */
 {
     union HeapAddress page,item;
     page.words.offset=0;

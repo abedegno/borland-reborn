@@ -10,7 +10,7 @@
 #include "RHHEAP.H"
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
     unsigned int far *node_offset);
-
+/* Returns nonzero when the block behind a handle word is in bank 5 (discarded). */
 static unsigned int far pascal _loadds HANDLE_IN_BANK_5(unsigned int far *handle)
 {
     HeapNode near *node;

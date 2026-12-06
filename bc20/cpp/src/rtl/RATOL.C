@@ -32,7 +32,7 @@ long far pascal RTL_ATOL(char far *string)
     if(negative) value=-value;
     return value;
 }
-
+/* atoi: converts a decimal string to int through RTL_ATOL. */
 int far pascal RTL_ATOI(char far *string)
 {
     return RTL_ATOL(string);

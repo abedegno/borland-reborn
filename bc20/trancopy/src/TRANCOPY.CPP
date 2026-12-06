@@ -78,12 +78,14 @@ Section::Section(PrjFile *f, int want)
 		printf("Invalid project file\n");
 }
 
+/* frees the section's data */
 Section::~Section()
 {
 	if (data)
 		free(data);
 }
 
+/* reads the section's data into memory; 0, or nonzero on an error or when out of memory */
 int Section::read()
 {
 	int err = 0;
@@ -98,6 +100,7 @@ int Section::read()
 	return err;
 }
 
+/* writes the section (id, size, data) to out, unless the file has none; 0, or nonzero on an error */
 int Section::write(PrjFile *out)
 {
 	int err = 0;
@@ -110,11 +113,13 @@ int Section::write(PrjFile *out)
 	return err;
 }
 
+/* section 10, with no items counted until it is read */
 TransferSection::TransferSection(PrjFile *f) : Section(f, 10)
 {
 	count = -1;
 }
 
+/* reads the section and counts its items */
 int TransferSection::read()
 {
 	int err = Section::read();
@@ -123,6 +128,7 @@ int TransferSection::read()
 	return err;
 }
 
+/* item i, or 0 when there is no such item */
 Transfer *TransferSection::item(int i)
 {
 	if (i < count)
@@ -318,6 +324,7 @@ int copy(char *srcname, char *dstname, int replace)
 	return result;
 }
 
+/* TRANCOPY [-r] SOURCE DEST: .PRJ is added to a name without an extension */
 int main(int argc, char **argv)
 {
 	int result;

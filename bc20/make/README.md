@@ -60,8 +60,9 @@ The evidence is the bytes of MAKE.EXE. [tools/build.py](tools/build.py) repeats 
   jumps show. `-a` shows in the padding before switch tables and between the fields and
   arrays of the data.
 - **Assembler: TASM**, for SWAP.ASM: a stub that DOS runs the command from while MAKE's
-  image is in the swap file, copied below MAKE at run time, so it addresses its own data
-  from offset 0.
+  image is in the swap file. At run time it is copied to offset 60h of MAKE's PSP, over
+  the end of the PSP and the start of MAKE's code (both saved to the file first), so it
+  addresses its own data from offset 0.
 - **Startup code: the interim C0C**, Borland C++ 2.0's `C0.ASM` with Turbo C++ 1.01's
   banner, as for TOUCH and TLIB ([../../scripts/interim_rtl.py](../../scripts/interim_rtl.py)).
 - **Library: the interim library**: Borland C++ 2.0's `CC.LIB` in that library's order,

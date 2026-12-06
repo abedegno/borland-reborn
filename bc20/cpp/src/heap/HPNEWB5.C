@@ -15,7 +15,7 @@
 #include "CPPHEAP.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
-
+/* Null bank allocate hook: links a bare descriptor node for a discarded block of request bytes; returns it. */
 HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request)
 {
     HeapNode near *node=RNEWNODE();

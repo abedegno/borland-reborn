@@ -19,7 +19,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-int far pascal COMPARE_NAME(char far *a,char far *b)
+int far pascal COMPARE_NAME(char far *a,char far *b)   /* strcmp: returns the difference of the first differing bytes of a and b, 0 if equal. */
 {
     asm cld
     asm push ds

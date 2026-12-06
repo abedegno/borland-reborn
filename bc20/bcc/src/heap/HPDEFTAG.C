@@ -5,7 +5,7 @@
 /* Overview: returns HEAP_DEFAULT_OWNER_TAG, the owner tag (see HPOWNTAG.C)
    that new heap blocks are given at the moment. */
 #include "DATA.H"
-unsigned char far pascal _loadds GET_DEFAULT_OWNER_TAG(void)
+unsigned char far pascal _loadds GET_DEFAULT_OWNER_TAG(void)   /* Returns the owner tag new heap blocks are given. */
 {
     return HEAP_DEFAULT_OWNER_TAG;
 }

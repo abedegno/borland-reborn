@@ -11,7 +11,7 @@
    C0_TERMINATE. Nothing else in BCC calls it. */
 #pragma option -G-
 extern void far cdecl C0_TERMINATE(int status);
-static void far pascal PRINT_USAGE_AND_EXIT(void)
+static void far pascal PRINT_USAGE_AND_EXIT(void)   /* prints the usage text and exits */
 {
     WRITE_STDOUT_STRING(STR_SYNTAX_IS_BCC_OPTIONS);
     C0_TERMINATE(0);

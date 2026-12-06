@@ -35,7 +35,7 @@ extern void near pascal RHSETCUR(HeapNode near *node);
 /* BCC's swap-growth switch, kept from BCC's source; CPP.EXE's code does not use
    it (nor RH_AVAILABLE_SPACE or SWAP_EXTEND_FILE above). */
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
-HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)
+HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)   /* Allocates a movable node of at least request bytes in the active bank, and returns it, or 0. */
 {
     /* CPP.EXE edit: node is a register variable (SI) and needed stays on the
        stack (volatile: see ALLOC_FIXED_LOW in HPFIXLO.C). */

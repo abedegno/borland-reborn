@@ -11,7 +11,7 @@
 #include "RHHEAP.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
-
+/* Bank 5's allocate hook: links a new memory-less node after chain_head and returns it. */
 HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request)
 {
     HeapNode near *node=RNEWNODE();

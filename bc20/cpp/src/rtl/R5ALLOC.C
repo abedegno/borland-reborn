@@ -14,7 +14,7 @@
 #include <dos.h>
 #include "DATA.H"
 #include "OVL.H"
-void far * far pascal MALLOC(register unsigned int size)
+void far * far pascal MALLOC(register unsigned int size)   /* Allocates size bytes, rounded up to even, from the malloc pool, and returns a far pointer. */
 {
     ++size;
     size&=~1;

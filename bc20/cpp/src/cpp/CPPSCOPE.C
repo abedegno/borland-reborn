@@ -93,7 +93,7 @@ static unsigned int near pascal ALLOC_ENUM_LINK(void)
 }
 
 /* ---- ALLOC_STRUCT_LINK (CPP 0FE3:0067) ---- */
-
+/* Allocates a zeroed tag body for a struct or union: 0x1C bytes in C++ mode, 8 in C. */
 static unsigned int near pascal ALLOC_STRUCT_LINK(void)
 {
     unsigned int size;
@@ -149,7 +149,7 @@ unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int type)
 }
 
 /* ---- SET_TYPE_DEBUG_ID (CPP 0FE3:012F) ---- */
-
+/* Stores value in the type's debug-id word, or for a struct, union or enum in its tag body's debug-id word. */
 void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
 {
     /* Each case stores explicitly; BC cross-jumps the identical stores. */

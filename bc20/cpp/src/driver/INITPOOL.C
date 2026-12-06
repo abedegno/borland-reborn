@@ -33,7 +33,7 @@
    WRITE_PREPROCESSED_TOKENS (TOKADV.C); it reads CURRENT_TOKEN until 0 and writes each
    token through RFILEIO. */
 extern void far pascal WRITE_PREPROCESSED_TOKENS(void);
-void far pascal BEGIN_SESSION(char far *name)
+void far pascal BEGIN_SESSION(char far *name)   /* Opens the source file name and writes all of its preprocessed tokens to the output. */
 {
     OPEN_SESSION_SOURCE(name);
     WRITE_PREPROCESSED_TOKENS();

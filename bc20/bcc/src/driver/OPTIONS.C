@@ -430,7 +430,7 @@ static int near pascal SET_OPTION_VALUE(register Option near *option,char far *a
 
 /* ---- IGNORE_OPTION (listing BEFA) ---- */
 /* row IGNORE_OPTION (offset 0x59A): private, no stub */
-
+/* Accepts the option and does nothing (handler of an option row that is ignored). */
 static int near pascal IGNORE_OPTION(Option near *option,char far *argument)
 {
     return 1;

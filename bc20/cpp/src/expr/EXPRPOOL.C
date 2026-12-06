@@ -139,7 +139,7 @@ void far pascal FREE_EXPR_TREE(register unsigned int node)
 }
 
 /* ---- FREE_EXPR_NODE (CPP 0874:0139) ---- */
-
+/* Returns one expression node to the expression pool. */
 void far pascal FREE_EXPR_NODE(unsigned int node)
 {
     POOL_FREE_ITEM(&EXPR_POOL_SEG,node);
@@ -378,7 +378,7 @@ unsigned int far pascal REPORT_EXPR_ERROR(register unsigned int code,char far *f
 }
 
 /* ---- REPORT_EXPR_ERROR_PLAIN (CPP 0874:044D) ---- */
-
+/* REPORT_EXPR_ERROR without message arguments: reports code at node, frees the tree, returns an error node. */
 unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int code,unsigned int node)
 {
     return REPORT_EXPR_ERROR(code,(char far *)0,0L,node);

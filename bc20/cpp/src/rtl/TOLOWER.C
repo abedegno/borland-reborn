@@ -10,7 +10,7 @@
    low byte of value is used.  Callers in CPP.EXE: STRING_COMPARE
    (RSTRICMP.C), the lexer (LEXER.C, number scanning) and DRVLINK. */
 extern unsigned char _CTYPE[];
-unsigned int far pascal TOLOWER(int value)
+unsigned int far pascal TOLOWER(int value)   /* tolower: returns value lower-cased if it is an upper-case letter. */
 {
     if(_CTYPE[(unsigned char)value+1]&4) return (unsigned char)value+32;
     return (unsigned char)value;

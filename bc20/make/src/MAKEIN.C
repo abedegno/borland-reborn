@@ -49,7 +49,7 @@ int pascal openat(char *name, long pos)
 	return 1;
 }
 
-void closein(void)
+void closein(void)	/* closes the makefile being read */
 {
 	_close(fdin);
 }

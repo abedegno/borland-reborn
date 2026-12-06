@@ -24,7 +24,7 @@ extern RawAddress SAVED_INT18_VECTOR;
 extern RawAddress SAVED_INT1B_VECTOR;
 extern void far pascal DISCARD_OUTPUT_FILE(void);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
-static void far pascal _loadds RCTRL23(void)
+static void far pascal _loadds RCTRL23(void)   /* Ctrl-C handler: restores vectors, discards the output file, releases heap banks and returns with carry set so DOS aborts. */
 {
     RVECSET(0x18,SAVED_INT18_VECTOR);
     RVECSET(0x1B,SAVED_INT1B_VECTOR);

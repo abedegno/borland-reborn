@@ -7,7 +7,7 @@
    one just allocated, or back to head when that node is outside the
    movable area (head to end). */
 #include "RHHEAP.H"
-static void near pascal RHSETCUR(HeapNode near *node)
+static void near pascal RHSETCUR(HeapNode near *node)   /* Moves the roving cursor to the node after node, or to head when that is outside the movable area. */
 {
     ACTIVE_HEAP.current=node->next;
     if (ACTIVE_HEAP.current->key < ACTIVE_HEAP.head->key ||

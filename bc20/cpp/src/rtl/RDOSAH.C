@@ -17,7 +17,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-int far pascal DOS_CALL_AH(int function,int unused1,int unused2)
+int far pascal DOS_CALL_AH(int function,int unused1,int unused2)   /* Calls DOS function function (in AH) and returns AX. */
 {
     asm mov ah,byte ptr function
     asm int 21h

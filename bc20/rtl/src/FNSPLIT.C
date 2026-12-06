@@ -6,7 +6,7 @@
 #include <dir.h>
 #include <string.h>
 
-static void pascal CopyIt(char *dst, char *src, register unsigned maxlen)
+static void pascal CopyIt(char *dst, char *src, register unsigned maxlen)	/* copies src into dst, a buffer of maxlen bytes (when dst is not NULL), then cuts the path at src */
 {
 	if (dst) {
 		strncpy(dst, src, maxlen - 1);
@@ -15,7 +15,7 @@ static void pascal CopyIt(char *dst, char *src, register unsigned maxlen)
 	*src = 0;
 }
 
-int fnsplit(const char *path, char *drive, char *dir, char *name, char *ext)
+int fnsplit(const char *path, char *drive, char *dir, char *name, char *ext)	/* splits path into drive, directory, name and extension, working back from its end: flags for the parts found */
 {
 	register int ret;
 	register int wrk;

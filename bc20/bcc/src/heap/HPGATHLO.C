@@ -14,7 +14,7 @@ extern void near pascal UNLINK_HEAP_NODE(struct PoolNode near *node);
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
-static HeapNode near * near pascal GATHER_FREE_AT_LOW_END(unsigned int needed,
+static HeapNode near * near pascal GATHER_FREE_AT_LOW_END(unsigned int needed,   /* Slides used blocks up to collect free space into one node at start; returns it when needed units were found, else 0. */
     HeapNode near *start,HeapNode near *stop)
 {
     HeapNode near *cursor=start;

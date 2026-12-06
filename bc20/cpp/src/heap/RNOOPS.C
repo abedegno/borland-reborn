@@ -25,7 +25,7 @@
 void near pascal BANK5_NOOP_NODE_HOOK(struct HeapNode near *node,unsigned int value)
 {
 }
-void near pascal BANK5_NOOP_REQUEST_HOOK(unsigned int request)
+void near pascal BANK5_NOOP_REQUEST_HOOK(unsigned int request)   /* Null bank hook taking one word: does nothing. */
 {
 }
 

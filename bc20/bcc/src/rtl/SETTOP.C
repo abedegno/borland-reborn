@@ -22,7 +22,7 @@
    `xor ax,ax` through -O's tail merging. */
 #include "DATA.H"
 #pragma inline
-
+/* Resizes BCC's memory block to end at paragraph top; returns 0, or on failure how much memory is on offer. */
 unsigned int near pascal SET_PROGRAM_TOP(unsigned int top)
 {
     if(DOS_HOST_MODE!=8) {

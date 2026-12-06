@@ -6,7 +6,7 @@
    chain right after `after' (see HEAPMAIN.C's overview).  It does not set
    the node's key or size and does not touch the free list. */
 #include "RHHEAP.H"
-static void near pascal RHLINK(HeapNode near *after, HeapNode near *node)
+static void near pascal RHLINK(HeapNode near *after, HeapNode near *node)   /* Inserts node into the address chain right after after. */
 {
     node->next=after->next;
     node->previous=after;

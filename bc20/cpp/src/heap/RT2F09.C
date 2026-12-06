@@ -10,7 +10,7 @@
    the heap's code segment (frame 0054h): resolves a heap handle word to its
    bank (returned) and node offset (stored through offset). */
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset);
-unsigned int far pascal _loadds RESOLVE_HANDLE_FAR(unsigned int handle,unsigned int far *offset)
+unsigned int far pascal _loadds RESOLVE_HANDLE_FAR(unsigned int handle,unsigned int far *offset)   /* Far entry to BCC_POOL_RESOLVE_WORD: returns a handle's bank and stores its node offset. */
 {
     return BCC_POOL_RESOLVE_WORD(handle,offset);
 }

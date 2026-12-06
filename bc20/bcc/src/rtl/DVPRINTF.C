@@ -30,7 +30,7 @@
 extern char near LONG_MIN_DIGITS[];     /* DS:5C82: "2147483648" */
 
 #define PUT(c) { _DX=(c); _AH=2; asm int 21h; }
-
+/* Prints format with the arguments at args to the console through DOS function 02h. */
 void far pascal RTL_DVPRINTF(char far *format,char far *args)
 {
     unsigned long unsigned_value;

@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include "MAKE.H"
 
-void pascal unredirect(int saved, register int fd)
+void pascal unredirect(int saved, register int fd)	/* puts back the PSP entry redirect() saved for fd, closing the file in its place */
 {
 	if (saved >= 0) {
 		_close(fd);
@@ -22,7 +22,7 @@ void pascal unredirect(int saved, register int fd)
 	}
 }
 
-int pascal redirect(char *name, int fd, register int mode)
+int pascal redirect(char *name, int fd, register int mode)	/* opens name as handle fd (0 or 1) for < or >: the old PSP entry, -1 when there is no name, -2 when it cannot be opened */
 {
 	int newfd;
 	int perm;
@@ -69,7 +69,7 @@ long maxmem(void)
 	return (unsigned long)_BX << 4;
 }
 
-int pascal swapspawn(char *prog, char *args)
+int pascal swapspawn(char *prog, char *args)	/* -S: runs prog with MAKE swapped out (doswap()): doswap()'s -1, or the command's exit code */
 {
 	register int rc;
 

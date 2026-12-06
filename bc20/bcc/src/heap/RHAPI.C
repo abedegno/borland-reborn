@@ -269,7 +269,7 @@ void far pascal _loadds LOCK_HEAP_NODE(unsigned int far *handle)
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     ((HeapNode near *)node_offset)->flags|=0x8000;
 }
-
+/* Clears the locked flag (8000h) of the block behind a handle word. */
 void far pascal _loadds UNLOCK_HEAP_NODE(unsigned int far *handle)
 {
     unsigned int node_offset;
@@ -300,7 +300,7 @@ unsigned int far pascal _loadds RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
     HEAP_STATUS=result;
     return result;
 }
-
+/* Returns the node flags of the block behind a handle word. */
 unsigned int far pascal _loadds GET_HEAP_NODE_FLAGS(unsigned int far *handle)
 {
     unsigned int node_offset;

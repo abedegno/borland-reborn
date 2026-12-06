@@ -8,9 +8,9 @@
 /* Bank5 callbacks: slot28h/2Ah/2Ch use a near node plus a WORD;
    slot26h uses one WORD. The bank5 paths do not consume an AX result. */
 struct HeapNode;
-void near pascal BANK5_NOOP_NODE_HOOK(struct HeapNode near *node,unsigned int value)
+void near pascal BANK5_NOOP_NODE_HOOK(struct HeapNode near *node,unsigned int value)   /* Bank 5's write, read and move hooks: does nothing. */
 {
 }
-void near pascal BANK5_NOOP_REQUEST_HOOK(unsigned int request)
+void near pascal BANK5_NOOP_REQUEST_HOOK(unsigned int request)   /* Bank 5's find-free-space hook: does nothing. */
 {
 }

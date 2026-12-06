@@ -41,7 +41,7 @@ void far pascal OBJ_RESET_RECORD(void)
 }
 
 /* ---- STOVR168 (listing ovr_1d43_9eb4:EB4B) ---- */
-void far pascal OBJ_PUT_BYTE(unsigned char value)
+void far pascal OBJ_PUT_BYTE(unsigned char value)   /* Appends a byte to the object record body. */
 {
     *OBJ_RECORD_CURSOR=value;
     ++OBJ_RECORD_CURSOR;
@@ -75,7 +75,7 @@ void far pascal OBJ_PUT_NAME(char far *text)
 }
 
 /* ---- STOVR172 (listing ovr_1d43_9eb4:EBBF) ---- */
-void far pascal OBJ_PUT_WORD(unsigned int value)
+void far pascal OBJ_PUT_WORD(unsigned int value)   /* Appends a word, low byte first, to the object record body. */
 {
     OBJ_PUT_BYTE((unsigned char)value);
     OBJ_PUT_BYTE(value>>8);

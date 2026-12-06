@@ -20,7 +20,7 @@ extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
     unsigned int far *node_offset);
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
-
+/* Frees the block behind a handle word; returns 0, or 1002h for a bad handle. */
 static unsigned int far pascal _loadds FREE_HANDLE_BLOCK(unsigned int far *handle)
 {
     unsigned int node_offset;

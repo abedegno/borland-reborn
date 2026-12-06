@@ -14,7 +14,7 @@ extern void near pascal DISCARD_SWAP_BANK(unsigned int bank);
 extern void near pascal RELEASE_EMS_BANK(void);
 extern void near pascal RH_CALL_EXT_RELEASE(void);
 extern void far pascal OVR_SHUTDOWN(void);
-
+/* Releases the swap, EMS and extended-memory banks at exit and shuts the overlay manager down. */
 static void far pascal _loadds SHUTDOWN_HEAP_BANKS(void)
 {
     if(HEAP_DESCRIPTOR_SEGMENTS[1])

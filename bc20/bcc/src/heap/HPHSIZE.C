@@ -11,7 +11,7 @@
 #include "DATA.H"
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
     unsigned int far *node_offset);
-
+/* Returns the requested byte size (field8) of the block behind a handle word. */
 static unsigned int far pascal _loadds HANDLE_BLOCK_SIZE(unsigned int far *handle)
 {
     HeapNode near *node;

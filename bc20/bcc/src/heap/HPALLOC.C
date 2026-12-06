@@ -31,7 +31,7 @@ extern void near pascal RHSETCUR(HeapNode near *node);
 /* Main-program DGROUP byte, independent of selected heap DS.
    Neutral new identity; original MZ SEGMENT16 field proves paragraph0DEF. */
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
-HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)
+HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)   /* Allocates a used node of at least request bytes in the active bank's movable area; returns it, or 0. */
 {
     HeapNode near *node=0;
     unsigned int needed=RH_ROUND_REQUEST(request);

@@ -11,7 +11,7 @@
    40h is set; an allocation for a 400h node (field5 & 1, set by
    ALLOC_BANK0_NODE) may use it all. */
 #include "RHHEAP.H"
-unsigned int near pascal RH_AVAILABLE_SPACE(void)
+unsigned int near pascal RH_AVAILABLE_SPACE(void)   /* Returns the active bank's free space in units, less any reserve held back for 400h nodes. */
 {
     int difference=ACTIVE_HEAP.field52-ACTIVE_HEAP.field54;
     if(difference<0) {

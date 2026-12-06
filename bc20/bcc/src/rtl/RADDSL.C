@@ -15,7 +15,7 @@
    empty or already ends in '\', '/' or ':'. */
 extern void far pascal RTL_STRUPR(char far *text);
 extern unsigned int far pascal STRING_LENGTH(char far *);
-
+/* Upper-cases path and adds a '\' unless it is empty or already ends in '\', '/' or ':'. */
 void far pascal ADD_TRAILING_BACKSLASH(char far *path)
 {
     char far *end;

@@ -456,6 +456,7 @@ void ropen(register struct rbuf near *rb, char *name, int mode, unsigned size)
 	}
 }
 
+/* closes rb's file */
 void rclose(struct rbuf near *rb)
 {
 	_close(rb->fd);
@@ -1513,11 +1514,13 @@ void quicksort(void **a, int lo, int hi, int (*cmp)())
 		quicksort(a, i, hi, cmp);
 }
 
+/* orders two symbols by name, ignoring case */
 int cmpsym(struct sym *a, struct sym *b)
 {
 	return stricmp(a->name, b->name);
 }
 
+/* sorts the symbol list by name */
 void sortsyms(void)
 {
 	struct sym **a;
@@ -1539,11 +1542,13 @@ void sortsyms(void)
 	release(symcnt * sizeof(struct sym *));
 }
 
+/* orders two modules by name, ignoring case */
 int cmpmod(struct mod *a, struct mod *b)
 {
 	return stricmp(a->name, b->name);
 }
 
+/* sorts the module list by name */
 void sortmods(void)
 {
 	struct mod **a;
@@ -1565,11 +1570,13 @@ void sortmods(void)
 	release(modcnt * sizeof(struct mod *));
 }
 
+/* orders two segments by name, ignoring case */
 int cmpseg(struct seg *a, struct seg *b)
 {
 	return stricmp(a->name, b->name);
 }
 
+/* sorts the segment list by name */
 void sortsegs(void)
 {
 	struct seg **a;
@@ -1591,11 +1598,13 @@ void sortsegs(void)
 	release(numsegs * sizeof(struct seg *));
 }
 
+/* orders two classes by name, ignoring case */
 int cmpcls(struct cls *a, struct cls *b)
 {
 	return stricmp(a->name, b->name);
 }
 
+/* sorts the class list by name */
 void sortcls(void)
 {
 	struct cls **a;
@@ -1630,11 +1639,13 @@ void sortall(void)
 		sortcls();
 }
 
+/* orders two definitions by the name of the symbol defined */
 int cmpdef(struct def *a, struct def *b)
 {
 	return stricmp(a->sym->name, b->sym->name);
 }
 
+/* sorts the definitions of module o by symbol name */
 void sortdefs(struct mod *o)
 {
 	struct def **a;
@@ -1657,11 +1668,13 @@ void sortdefs(struct mod *o)
 	release(n * sizeof(struct def *));
 }
 
+/* orders two references by the name of the symbol referenced */
 int cmpref(struct ref *a, struct ref *b)
 {
 	return stricmp(a->sym->name, b->sym->name);
 }
 
+/* sorts the references module o makes by symbol name */
 void sortrefs(struct mod *o)
 {
 	struct ref **a;
@@ -1684,11 +1697,13 @@ void sortrefs(struct mod *o)
 	release(n * sizeof(struct ref *));
 }
 
+/* orders two references by the name of the module that makes them */
 int cmpsref(struct ref *a, struct ref *b)
 {
 	return stricmp(a->mod->name, b->mod->name);
 }
 
+/* sorts the references to symbol o by module name */
 void sortsrefs(struct sym *o)
 {
 	struct ref **a;
@@ -1711,11 +1726,13 @@ void sortsrefs(struct sym *o)
 	release(n * sizeof(struct ref *));
 }
 
+/* orders two pieces by module name */
 int cmppmod(struct piece *a, struct piece *b)
 {
 	return stricmp(a->mod->name, b->mod->name);
 }
 
+/* orders two pieces by segment name, then by module name */
 int cmppseg(struct piece *a, struct piece *b)
 {
 	register int r;
@@ -1726,6 +1743,7 @@ int cmppseg(struct piece *a, struct piece *b)
 	return r;
 }
 
+/* sorts the pieces of segment o by module name */
 void sortspieces(struct seg *o)
 {
 	struct piece **a;
@@ -1748,6 +1766,7 @@ void sortspieces(struct seg *o)
 	release(n * sizeof(struct piece *));
 }
 
+/* sorts the pieces of class o by segment name, then by module name */
 void sortcpieces(struct cls *o)
 {
 	struct piece **a;
@@ -1786,6 +1805,7 @@ void listsyms(void)
 		}
 }
 
+/* strings the module hash chains into one list, for sorting */
 void listmods(void)
 {
 	struct mod *p;
@@ -1801,6 +1821,7 @@ void listmods(void)
 		}
 }
 
+/* strings the segment hash chains into one list, for sorting */
 void listsegs(void)
 {
 	struct seg *p;
@@ -1816,6 +1837,7 @@ void listsegs(void)
 		}
 }
 
+/* strings the class hash chains into one list, for sorting */
 void listcls(void)
 {
 	struct cls *p;
@@ -1857,6 +1879,7 @@ void rptpubs(void)
 		fputchar('\f');
 }
 
+/* /RM: each module and the publics it defines */
 void rptmoddefs(void)
 {
 	struct mod *m;
@@ -1878,6 +1901,7 @@ void rptmoddefs(void)
 		fputchar('\f');
 }
 
+/* /RX: each module and the externals it references */
 void rptmodrefs(void)
 {
 	struct mod *m;
@@ -1899,6 +1923,7 @@ void rptmodrefs(void)
 		fputchar('\f');
 }
 
+/* /RR: each referenced public, its defining module and the modules that reference it */
 void rptsymrefs(void)
 {
 	struct sym *s;
@@ -1920,6 +1945,7 @@ void rptsymrefs(void)
 		fputchar('\f');
 }
 
+/* /RS: each segment, its combine type, and the size of each linked module's piece of it, with a total */
 void rptsegs(void)
 {
 	struct seg *s;
@@ -1974,6 +2000,7 @@ void rptsegs(void)
 		fputchar('\f');
 }
 
+/* /RC: each class, and the size of each linked module's piece of it by segment, with a total */
 void rptclasses(void)
 {
 	struct cls *c;
@@ -2017,6 +2044,7 @@ void rptclasses(void)
 		fputchar('\f');
 }
 
+/* /RU: each module's publics that nothing references */
 void rptunref(void)
 {
 	struct mod *m;

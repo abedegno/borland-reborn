@@ -105,7 +105,7 @@ void far pascal REPORT_TOKEN_DIAGNOSTIC(struct C25Token far *token,int code)
     REPORT_DIAGNOSTIC_AT(code,(long)NAME_TEXT_COPY(token->kind==0x31?token->name:TOKEN_NAMES[token->kind]),
         0L,token->location[1],token->location[2]);
 }
-void far pascal REPORT_CURRENT_TOKEN(int code)
+void far pascal REPORT_CURRENT_TOKEN(int code)   /* Reports diagnostic code at the current token, naming the token in the message. */
 {
     REPORT_TOKEN_DIAGNOSTIC(&CURRENT_TOKEN_RECORD,code);
 }

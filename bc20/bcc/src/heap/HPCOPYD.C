@@ -23,7 +23,7 @@
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
 extern HeapNode near * near pascal RNEWNODE(void);
-
+/* Copies source's twelve descriptor data bytes into target in another bank (allocating target when 0); returns target. */
 HeapNode near * near pascal RH_COPY_DESCRIPTOR(unsigned int source_bank,
     unsigned int target_bank,HeapNode near *source,HeapNode near *target)
 {

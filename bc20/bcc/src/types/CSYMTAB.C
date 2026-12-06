@@ -40,7 +40,7 @@
 extern unsigned int  SCOPE_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 struct ListCell { unsigned int head,next,owner,reserved; };
-unsigned int far pascal CREATE_SCOPE(register unsigned int owner)
+unsigned int far pascal CREATE_SCOPE(register unsigned int owner)   /* new child scope of owner */
 {
     register unsigned int cell;
     cell=POOL_ALLOC_REUSE(&SCOPE_POOL_SEG,sizeof(struct ListCell));
@@ -58,7 +58,7 @@ unsigned int far pascal CREATE_SCOPE(register unsigned int owner)
 /* ---- STOVR17 (listing 74A3) ---- */
 #include <dos.h>
 extern unsigned int NAME_POOL_SEG;
-unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsigned char kind)
+unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsigned char kind)   /* finds name in the open scopes, then the globals */
 {
     register unsigned int node;
     register unsigned int scope=input;
@@ -83,7 +83,7 @@ unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsig
    check for a redeclaration in the same block, e.g. of a struct or enum tag). */
 /* ---- STOVR18 (listing 753D) ---- */
 #include <dos.h>
-unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int scope,unsigned char kind)
+unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int scope,unsigned char kind)   /* finds name in one scope only */
 {
     register unsigned int node;
     if(scope!=C_GLOBAL_SCOPE) {
@@ -121,7 +121,7 @@ extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 static void near pascal REPORT_MULTIPLE_DECLARATION(unsigned int);
 static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int,unsigned int);
 #define TB(n) (*(unsigned char far *)MK_FP(TYPE_POOL,(n)))
-unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags)
+unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags)   /* declares a symbol or merges a redeclaration */
 {
     unsigned int cell;
     unsigned int isconst;
@@ -265,7 +265,7 @@ create:
 /* ---- DECLARE_GLOBAL_VARIABLE (listing 7A17) ---- */
 #include <dos.h>
 #define TB(n) (*(unsigned char far *)MK_FP(TYPE_POOL,(n)))
-static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags)
+static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags)   /* global half of a block-level extern */
 {
     unsigned int prev;
     unsigned int isconst;
@@ -340,7 +340,7 @@ struct Type { unsigned char kind,pad[2]; word flags; };
 #define R(n) ((struct Record far *)MK_FP(_ES,n))
 #define RR(n) ((struct Record far *)MK_FP(CSYM_POOL_SEG,n))
 #define T(n) ((struct Type far *)MK_FP(TYPE_POOL,n))
-void far pascal WARN_UNUSED_SYMBOLS(register word list)
+void far pascal WARN_UNUSED_SYMBOLS(register word list)   /* never-used warnings for a closing scope */
 {
  register word record;
  record=((struct List far *)MK_FP(SCOPE_POOL_SEG,list))->records;
@@ -389,7 +389,7 @@ void far pascal WARN_UNUSED_SYMBOLS(register word list)
    the one with a known size; otherwise first. */
 /* ---- STOVR24 (listing 7D01) ---- */
 #include <dos.h>
-static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned int second)
+static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned int second)   /* keeps the more complete of two types */
 {
     register unsigned int left=first,right=second;
     if(TYPE_B(left,TYPE_KIND)==TK_FUNCTION) {
@@ -415,7 +415,7 @@ static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned
 /* ---- STOVR25 (listing 7D55) ---- */
 #include <dos.h>
 static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int,unsigned int,unsigned int far *);
-unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsigned int type)
+unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsigned int type)   /* finds a struct or union member by name */
 {
     unsigned int found;
     register unsigned int node;
@@ -443,7 +443,7 @@ unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsig
    (different offset or type), else 1. */
 /* ---- STOVR26 (listing 7DD3) ---- */
 #include <dos.h>
-static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,register unsigned int name,unsigned int far *found)
+static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,register unsigned int name,unsigned int far *found)   /* searches one tag's members */
 {
     register unsigned int node;
     node=TYPE_W(CSYM_W(owner,CSYM_TYPE),TYPE_C_PARAMS);
@@ -466,7 +466,7 @@ static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,register unsigne
 extern unsigned int HASH_CHAIN_LINK_SEG;
 extern unsigned int near  NAME_HASH_TABLE[];
 static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int,unsigned int,unsigned int far *);
-static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name,unsigned int far *found)
+static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name,unsigned int far *found)   /* searches the members of every tag in a scope */
 {
     unsigned int current;
     int bucket;
@@ -498,7 +498,7 @@ static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name
    the (possibly new) list head. */
 /* ---- STOVR28 (listing 7F55) ---- */
 #include <dos.h>
-unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int name,unsigned int head,unsigned int type,unsigned int flags,unsigned char first,unsigned char second,unsigned char third)
+unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int name,unsigned int head,unsigned int type,unsigned int flags,unsigned char first,unsigned char second,unsigned char third)   /* appends a member to a member list */
 {
     register unsigned int node=head;
     register unsigned int created;
@@ -535,7 +535,7 @@ extern unsigned int (far pascal *NEW_SYMBOL_NODE_HOOK)(unsigned int,unsigned int
 extern unsigned int (far pascal *NEW_CONST_NODE_HOOK)(unsigned int,long);
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scope,unsigned char kind)
+unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scope,unsigned char kind)   /* expression leaf for an identifier */
 {
     unsigned int type;
     register unsigned int node;
@@ -567,7 +567,7 @@ unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scop
 extern signed char  NEAR_HELPER_CALLS;
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-unsigned int far pascal DECLARE_NAMED_GLOBAL(char *text,int extra)
+unsigned int far pascal DECLARE_NAMED_GLOBAL(char *text,int extra)   /* declares an extern the compiler needs, by its text */
 {
     unsigned int name;
     unsigned int type;
@@ -599,7 +599,7 @@ unsigned int far pascal DECLARE_UNNAMED_SYMBOL(unsigned int type)
    node. */
 /* ---- STOVR33 (listing 819B) ---- */
 #include <dos.h>
-void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)
+void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)   /* warns: possible use before definition */
 {
     DIAG_NAME_BUFFER=0;
     REPORT_WARNING(MSG_POSSIBLE_USE_BEFORE,NAME_TEXT_COPY(*(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_NAME)));
@@ -608,7 +608,7 @@ void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)
 /* SYMBOL_ELEMENT_KIND: type kind of the symbol, looking through arrays to the element. */
 /* ---- STOVR34 (listing 81C8) ---- */
 #include <dos.h>
-unsigned char far pascal SYMBOL_ELEMENT_KIND(register unsigned int input)
+unsigned char far pascal SYMBOL_ELEMENT_KIND(register unsigned int input)   /* type kind, arrays looked through */
 {
     register unsigned int node;
     node=*(unsigned int far *)MK_FP(CSYM_POOL_SEG,input+CSYM_TYPE);
@@ -622,77 +622,77 @@ unsigned char far pascal SYMBOL_ELEMENT_KIND(register unsigned int input)
    SET_SYMBOL_SEGMENT_FLAGGED puts a symbol in a register (flag 0x1000). */
 /* ---- STOVR35 (listing 81F5) ---- */
 #include <dos.h>
-void far pascal SET_SYMBOL_FLAG_20(register unsigned int node)
+void far pascal SET_SYMBOL_FLAG_20(register unsigned int node)   /* sets flag 0x20 (probably has a definition) */
 {
     CSYM_W(node,CSYM_FLAGS)|=0x20;
 }
 
 /* ---- STOVR36 (listing 820B) ---- */
 #include <dos.h>
-unsigned int far pascal GET_SYMBOL_OFFSET(register unsigned int node)
+unsigned int far pascal GET_SYMBOL_OFFSET(register unsigned int node)   /* returns CSYM_OFFSET */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_OFFSET);
 }
 
 /* ---- STOVR37 (listing 821F) ---- */
 #include <dos.h>
-unsigned int far pascal GET_SYMBOL_SEGMENT(register unsigned int node)
+unsigned int far pascal GET_SYMBOL_SEGMENT(register unsigned int node)   /* returns CSYM_SEGMENT */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_SEGMENT);
 }
 
 /* ---- STOVR38 (listing 8233) ---- */
 #include <dos.h>
-void far pascal SET_SYMBOL_OFFSET(register unsigned int node,unsigned int value)
+void far pascal SET_SYMBOL_OFFSET(register unsigned int node,unsigned int value)   /* sets CSYM_OFFSET */
 {
     CSYM_W(node,CSYM_OFFSET)=value;
 }
 
 /* ---- STOVR39 (listing 824A) ---- */
 #include <dos.h>
-void far pascal SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int value)
+void far pascal SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int value)   /* sets CSYM_SEGMENT */
 {
     CSYM_W(node,CSYM_SEGMENT)=value;
 }
 
 /* ---- STOVR40 (listing 8261) ---- */
 #include <dos.h>
-void far pascal SET_SYMBOL_WORD_10(register unsigned int node,unsigned int value)
+void far pascal SET_SYMBOL_WORD_10(register unsigned int node,unsigned int value)   /* sets CSYM_VAR_ENTRY (variable table entry) */
 {
     CSYM_W(node,CSYM_VAR_ENTRY)=value;
 }
 
 /* ---- STOVR41 (listing 8278) ---- */
 #include <dos.h>
-unsigned int far pascal GET_SYMBOL_KIND(register unsigned int node)
+unsigned int far pascal GET_SYMBOL_KIND(register unsigned int node)   /* returns the class byte CSYM_CLASS */
 {
     return *(unsigned char far *)MK_FP(CSYM_POOL_SEG,node+CSYM_CLASS);
 }
 
 /* ---- STOVR42 (listing 828E) ---- */
 #include <dos.h>
-unsigned int far pascal GET_SYMBOL_TYPE(register unsigned int node)
+unsigned int far pascal GET_SYMBOL_TYPE(register unsigned int node)   /* returns CSYM_TYPE */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_TYPE);
 }
 
 /* ---- STOVR43 (listing 82A2) ---- */
 #include <dos.h>
-unsigned int far pascal GET_SYMBOL_WORD_10(register unsigned int node)
+unsigned int far pascal GET_SYMBOL_WORD_10(register unsigned int node)   /* returns CSYM_VAR_ENTRY (variable table entry) */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_VAR_ENTRY);
 }
 
 /* ---- STOVR44 (listing 82B6) ---- */
 #include <dos.h>
-void far pascal SET_SYMBOL_SEGMENT_FLAGGED(register unsigned int node,unsigned int value)
+void far pascal SET_SYMBOL_SEGMENT_FLAGGED(register unsigned int node,unsigned int value)   /* puts the symbol in register value (flag 0x1000) */
 {
     CSYM_W(node,CSYM_SEGMENT)=value;
     CSYM_W(node,CSYM_FLAGS)|=0x1000;
 }
 
 /* ---- STOVR45 (listing 82D3) ---- */
-unsigned int far pascal GET_STRING_LITERAL_SYMBOL(void)
+unsigned int far pascal GET_STRING_LITERAL_SYMBOL(void)   /* returns the symbol (STR_S) that string literals are stored under */
 {
     return C_STRING_LITERAL_SYMBOL;
 }

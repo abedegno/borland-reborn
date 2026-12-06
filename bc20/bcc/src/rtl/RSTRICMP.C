@@ -16,7 +16,7 @@
    frame.  The gotos jump into the if blocks so that both comparisons share
    the original's return blocks. */
 extern unsigned int far pascal TOLOWER(int);
-
+/* stricmp: compares two far strings ignoring case; returns -1, 0 or 1. */
 int far pascal STRING_COMPARE(char far *a,char far *b)
 {
     char lower_b;

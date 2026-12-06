@@ -17,7 +17,7 @@
    empty or already ends in '\', '/' or ':'. */
 extern void far pascal RTL_STRUPR(char far *text);
 extern unsigned int far pascal STRING_LENGTH(char far *);
-
+/* Upper-cases a directory path and appends a backslash unless it is empty or ends in '\', '/' or ':'. */
 void far pascal ADD_TRAILING_BACKSLASH(char far *path)
 {
     char far *end;

@@ -13,7 +13,7 @@
 #include "DATA.H"
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
-
+/* Compacts bank 0 so all its free space is one node at the high end; returns that node. */
 static unsigned int far pascal _loadds GATHER_ALL_FREE_SPACE(void)
 {
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];

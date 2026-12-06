@@ -138,6 +138,7 @@ int openfiles(register char *name, char *dir, char *ext)
 	return 1;
 }
 
+/* closes whichever of the input and output files are open */
 void closefiles(void)
 {
 	if (fin)

@@ -19,6 +19,7 @@ int _fputc(char c, FILE *fp)
 	return fputc(c, fp);
 }
 
+/* writes c to fp, through its buffer, or straight to the file (with a CR before a LF in text mode) when it has none; c, or EOF on an error */
 int fputc(int c, FILE *fp)
 {
 	ch = c;
@@ -53,6 +54,7 @@ int fputc(int c, FILE *fp)
 	return ch;
 }
 
+/* writes c to stdout */
 int fputchar(register int c)
 {
 	return fputc(c, stdout);

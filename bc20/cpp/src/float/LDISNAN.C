@@ -20,7 +20,7 @@
 typedef struct {
     unsigned int low,lower,middle,high,exponent;
 } ExtendedWords;
-int near pascal BCC_EXTENDED_HAS_PAYLOAD(ExtendedWords far *record)
+int near pascal BCC_EXTENDED_HAS_PAYLOAD(ExtendedWords far *record)   /* Returns 1 if the 10-byte real is a NaN (maximum exponent, mantissa other than 8000 0000 0000 0000h), else 0. */
 {
     return record->exponent==0x7fff &&
         (record->high!=0x8000 || record->low || record->lower || record->middle);

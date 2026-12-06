@@ -27,7 +27,7 @@
    rotate operator).  The two were one module in an earlier stage of the recovery. */
 #include "DATA.H"
 extern void far pascal FREE_TAG_NODES(unsigned char tag);
-
+/* Hands out the first free owner tag from OWNER_TAG_BITMAP; returns it, or 0 when all are in use. */
 unsigned char far pascal _loadds ALLOCATE_OWNER_TAG(void)
 {
     /* Scan the 16 words of OWNER_TAG_BITMAP for the first clear bit: ror
@@ -62,7 +62,7 @@ found:
     _AX-=_BX;
     return _AL;     /* documented pseudo-register read */
 }
-
+/* Frees every block owned by tag, then marks the tag free again. */
 void far pascal _loadds FREE_OWNER_TAG(unsigned char tag)
 {
     FREE_TAG_NODES(tag);

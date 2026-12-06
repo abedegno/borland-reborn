@@ -14,7 +14,7 @@
 #include "RHHEAP.H"
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
-static void near pascal RRETNDES(unsigned char near *node)
+static void near pascal RRETNDES(unsigned char near *node)   /* Unlinks node from the address chain and returns its descriptor to the free list. */
 {
     ((HeapNode near *)node)->next->previous=((HeapNode near *)node)->previous;
     ((HeapNode near *)node)->previous->next=((HeapNode near *)node)->next;

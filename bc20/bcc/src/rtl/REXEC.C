@@ -28,7 +28,7 @@ extern unsigned int _psp;               /* DS:0012, program segment prefix */
 extern unsigned int SAVE_SS;            /* DS:8B4A */
 extern unsigned int SAVE_SP;            /* DS:8B4C */
 extern char far * far pascal STRING_COPY(char far *,char far *);
-
+/* Loads and runs path through DOS function 4Bh; returns the child's exit code (mode 0), 0, or -1 with errno set. */
 int far pascal RTL_EXEC(char far *path,char mode,void far *parameters)
 {
     /* Save SS:SP in DGROUP: DOS 2.x loses every register in function 4Bh. */

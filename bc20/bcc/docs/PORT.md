@@ -120,7 +120,7 @@ These files do the DOS and hardware work. The port replaces the few it needs (fi
 command line, the environment) with host code and drops the rest: a tool that compiles to
 object files needs no expanded memory, overlays, interrupt handlers or precompiled headers.
 
-- **Start-up:** `driver/C0.ASM` (Turbo C start-up).
+- **Start-up:** `driver/C0.ASM` (BCC's own start-up code, not Borland's C0).
 - **DOS calls** (INT 21h, interrupt vectors, files, dates, exec): in `rtl/` RCHMOD, RCLOSE,
   RCREAT, RDATE, RDOSAH, RDOSPTR, REXEC, RFFIND, RLSEEK, ROPEN, RREAD, RWRITE, RVECGET,
   RVECSET, RVECT, SETTOP and DVPRINTF; also `driver/DRVLINK.C` and `driver/RMAIN13C.C`.

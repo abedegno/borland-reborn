@@ -21,6 +21,7 @@ char *outext = 0;
 char idblock[10] = { '$', '*', '$', '*', '$', '*', 0, 1, 0, 1 };
 char banner[] = "\nTrigraph  Version 1.0  Copyright (c) 1991 Borland International";
 
+/* prints the usage text and exits with status 1 */
 void usage(void)
 {
 	puts("\nFilter to remove or insert trigraphs in C source files,");

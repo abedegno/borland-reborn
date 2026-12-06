@@ -39,52 +39,52 @@ typedef struct { unsigned char bytes[10]; } C40RealStorage;   /* a 10-byte real,
 
 /* FOLD_ADD_SIGNED .. FOLD_SHIFT_UNSIGNED: the constant arithmetic used by the folding
    code, one function per operator and signedness so that APPLY_CONSTANT_OP can be
-   handed the pair it needs (through the *_FN pointers). Division and remainder by
-   zero are not checked here; SIMPLIFY_DIVIDE and SIMPLIFY_MODULO report them before
-   folding. The shift helpers shift right for a negative count, which SIMPLIFY_SHIFT
-   uses to fold >> as a left shift by minus the count. */
+   handed the pair it needs (through the *_FN pointers). A zero divisor gives left
+   from both divisions and 0 from FOLD_MOD_UNSIGNED; only FOLD_MOD_SIGNED has no check.
+   SIMPLIFY_DIVIDE and SIMPLIFY_MODULO report division by zero before folding. The
+   shift helpers shift right for a negative count (SIMPLIFY_SHIFT folds >> that way). */
 /* ---- FOLD_ADD_SIGNED (listing 7380) ---- */
 /* row FOLD_ADD_SIGNED (offset 0x0): stub 0C67:002A = FOLD_ADD_SIGNED */
 long far pascal FOLD_ADD_SIGNED(long left,long right)
 {
     return left+right;
 }
-
+/* FOLD_ADD_UNSIGNED: left + right as unsigned longs. */
 /* ---- FOLD_ADD_UNSIGNED (listing 7393) ---- */
 /* row FOLD_ADD_UNSIGNED (offset 0x13): stub 0C67:0020 = FOLD_ADD_UNSIGNED */
 unsigned long far pascal FOLD_ADD_UNSIGNED(unsigned long left,unsigned long right)
 {
     return left+right;
 }
-
+/* FOLD_SUB_SIGNED: left - right as signed longs. */
 /* ---- FOLD_SUB_SIGNED (listing 73A6) ---- */
 /* row FOLD_SUB_SIGNED (offset 0x26): stub 0C67:0066 = FOLD_SUB_SIGNED */
 long far pascal FOLD_SUB_SIGNED(long left,long right)
 {
     return left-right;
 }
-
+/* FOLD_SUB_UNSIGNED: left - right as unsigned longs. */
 /* ---- FOLD_SUB_UNSIGNED (listing 73B9) ---- */
 /* row FOLD_SUB_UNSIGNED (offset 0x39): stub 0C67:003E = FOLD_SUB_UNSIGNED */
 unsigned long far pascal FOLD_SUB_UNSIGNED(unsigned long left,unsigned long right)
 {
     return left-right;
 }
-
+/* FOLD_MUL_SIGNED: left * right as signed longs. */
 /* ---- FOLD_MUL_SIGNED (listing 73CC) ---- */
 /* row FOLD_MUL_SIGNED (offset 0x4C): stub 0C67:006B = FOLD_MUL_SIGNED */
 long far pascal FOLD_MUL_SIGNED(long left,long right)
 {
     return left*right;
 }
-
+/* FOLD_MUL_UNSIGNED: left * right as unsigned longs. */
 /* ---- FOLD_MUL_UNSIGNED (listing 73E4) ---- */
 /* row FOLD_MUL_UNSIGNED (offset 0x64): stub 0C67:0043 = FOLD_MUL_UNSIGNED */
 unsigned long far pascal FOLD_MUL_UNSIGNED(unsigned long left,unsigned long right)
 {
     return left*right;
 }
-
+/* FOLD_DIV_SIGNED: left / right as signed longs; a zero divisor gives left unchanged. */
 /* ---- FOLD_DIV_SIGNED (listing 73FC) ---- */
 /* row FOLD_DIV_SIGNED (offset 0x7C): stub 0C67:005C = FOLD_DIV_SIGNED */
 long far pascal FOLD_DIV_SIGNED(long left,long right)
@@ -93,7 +93,7 @@ long far pascal FOLD_DIV_SIGNED(long left,long right)
         return left;
     return left/right;
 }
-
+/* FOLD_DIV_UNSIGNED: left / right as unsigned longs; a zero divisor gives left unchanged. */
 /* ---- FOLD_DIV_UNSIGNED (listing 7424) ---- */
 /* row FOLD_DIV_UNSIGNED (offset 0xA4): stub 0C67:0039 = FOLD_DIV_UNSIGNED */
 unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long right)
@@ -102,14 +102,14 @@ unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long righ
         return left;
     return left/right;
 }
-
+/* FOLD_MOD_SIGNED: left % right as signed longs (no zero check). */
 /* ---- FOLD_MOD_SIGNED (listing 744C) ---- */
 /* row FOLD_MOD_SIGNED (offset 0xCC): stub 0C67:0070 = FOLD_MOD_SIGNED */
 long far pascal FOLD_MOD_SIGNED(long left,long right)
 {
     return left%right;
 }
-
+/* FOLD_MOD_UNSIGNED: left % right as unsigned longs; a zero divisor gives 0. */
 /* ---- FOLD_MOD_UNSIGNED (listing 7464) ---- */
 /* row FOLD_MOD_UNSIGNED (offset 0xE4): stub 0C67:0048 = FOLD_MOD_UNSIGNED */
 unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long right)
@@ -118,28 +118,28 @@ unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long righ
         return 0;
     return left%right;
 }
-
+/* FOLD_AND_LONG: left & right. */
 /* ---- FOLD_AND_LONG (listing 748A) ---- */
 /* row FOLD_AND_LONG (offset 0x10A): stub 0C67:002F = FOLD_AND_LONG */
 long far pascal FOLD_AND_LONG(long left,long right)
 {
     return left&right;
 }
-
+/* FOLD_OR_LONG: left | right. */
 /* ---- FOLD_OR_LONG (listing 749D) ---- */
 /* row SIMPLIFY_EXPRESSION (offset 0x11D): stub 0C67:0025 = FOLD_OR_LONG (SIMPLIFY_EXPRESSION is the name of stub 0C67:0061) */
 long far pascal FOLD_OR_LONG(long left,long right)
 {
     return left|right;
 }
-
+/* FOLD_XOR_LONG: left ^ right. */
 /* ---- FOLD_XOR_LONG (listing 74B0) ---- */
 /* row FOLD_XOR_LONG (offset 0x130): stub 0C67:0034 = FOLD_XOR_LONG */
 long far pascal FOLD_XOR_LONG(long left,long right)
 {
     return left^right;
 }
-
+/* FOLD_SHIFT_SIGNED: value shifted left by count, or arithmetically right by minus a negative count. */
 /* ---- FOLD_SHIFT_SIGNED (listing 74C3) ---- */
 /* row FOLD_SHIFT_SIGNED (offset 0x143): stub 0C67:0057 = FOLD_SHIFT_SIGNED */
 long far pascal FOLD_SHIFT_SIGNED(long value,long count)
@@ -148,7 +148,7 @@ long far pascal FOLD_SHIFT_SIGNED(long value,long count)
         return value>>-count;
     return value<<count;
 }
-
+/* FOLD_SHIFT_UNSIGNED: value shifted left by count, or logically right by minus a negative count. */
 /* ---- FOLD_SHIFT_UNSIGNED (listing 74F8) ---- */
 /* row FOLD_SHIFT_UNSIGNED (offset 0x178): stub 0C67:004D = FOLD_SHIFT_UNSIGNED */
 unsigned long far pascal FOLD_SHIFT_UNSIGNED(unsigned long value,long count)
@@ -170,7 +170,7 @@ static int far pascal COMPARE_SIGNED_LONG(long left,long right)
         return -1;
     return 1;
 }
-
+/* COMPARE_UNSIGNED_LONG: -1, 0 or 1 comparing left and right as unsigned longs. */
 /* ---- COMPARE_UNSIGNED_LONG (listing 7562) ---- */
 /* row COMPARE_UNSIGNED_LONG (offset 0x1E2): stub none (static) = COMPARE_UNSIGNED_LONG */
 static int far pascal COMPARE_UNSIGNED_LONG(unsigned long left,unsigned long right)

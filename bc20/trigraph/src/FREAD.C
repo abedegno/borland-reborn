@@ -13,6 +13,7 @@
 #define getc(f) \
 	((((f)->level = (f)->level - 1) >= 0) ? (unsigned char)(*(f)->curp++) : _fgetc(f))
 
+/* reads left bytes from fp into ptr, straight from the file for whole buffers of a binary stream; the number of bytes it did not read */
 static unsigned pascal near __fread(register char *ptr, unsigned left, FILE *fp)
 {
 	int c;
@@ -47,6 +48,7 @@ static unsigned pascal near __fread(register char *ptr, unsigned left, FILE *fp)
 	return left;
 }
 
+/* reads n items of size bytes; the number of whole items read */
 size_t fread(void *ptr, register size_t size, size_t n, FILE *fp)
 {
 	unsigned long total;

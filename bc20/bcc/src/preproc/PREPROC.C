@@ -219,13 +219,13 @@ static int near pascal PARSE_STARTUP_EXIT(int input,unsigned int mode)
 #undef GETBYTE
 
 /* ---- RCF6D (listing CF6D) ---- */
-static int near pascal PRAGMA_STARTUP(int input)
+static int near pascal PRAGMA_STARTUP(int input)   /* #pragma startup: adds the named function to the startup table. */
 {
     return PARSE_STARTUP_EXIT(input,0);
 }
 
 /* ---- RCF7F (listing CF7F) ---- */
-static int near pascal PRAGMA_EXIT(int input)
+static int near pascal PRAGMA_EXIT(int input)   /* #pragma exit: adds the named function to the exit table. */
 {
     return PARSE_STARTUP_EXIT(input,1);
 }

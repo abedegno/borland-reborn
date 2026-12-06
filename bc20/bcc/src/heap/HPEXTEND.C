@@ -17,7 +17,7 @@ extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
-
+/* Adds amount units at the top of the active bank; returns the free node now at the top. */
 HeapNode near * near pascal EXTEND_HEAP(unsigned int amount)
 {
     HeapNode near *node=RNEWNODE();

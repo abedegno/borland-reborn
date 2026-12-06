@@ -203,7 +203,7 @@ static void near pascal PUT_STRING(char far *text)
     while (*text != 0)
         OUTPUT_CHAR(*text++);
 }
-
+/* Turns every '/' in path into a backslash, in place. */
 static void near pascal SLASH_FIX(char far *path)
 {
     while (*path != 0) {

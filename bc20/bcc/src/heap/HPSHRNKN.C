@@ -17,7 +17,7 @@ extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
-
+/* Cuts node down to request bytes and frees the tail. */
 void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
 {
     unsigned int needed=RH_ROUND_REQUEST(request);

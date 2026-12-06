@@ -34,7 +34,7 @@
 #include "CPPHEAP.H"
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
-
+/* Releases every heap node owned by tag owner (0 = the default tag) in all five banks. */
 void huge pascal FREE_TAG_NODES(unsigned char owner)
 {
     unsigned char tag;

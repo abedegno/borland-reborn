@@ -82,7 +82,7 @@ char *pascal getoptions(register int argc, char **argv)
 	return *argv;
 }
 
-int optcmp(const void *key, const void *entry)
+int optcmp(const void *key, const void *entry)	/* compares an option letter with an opttab entry for bsearch(): only the first character counts */
 {
 	if (*(char *)key < *(char *)entry)
 		return -1;
@@ -91,7 +91,7 @@ int optcmp(const void *key, const void *entry)
 	return 0;
 }
 
-void pascal setoption(char *opt, char *next, int *skip)
+void pascal setoption(char *opt, char *next, int *skip)	/* one -option: a flag (with - after it turns it off), a string option (-D -I -U -f, through strarg()) or -W */
 {
 	struct option *o;
 
@@ -115,7 +115,7 @@ void pascal setoption(char *opt, char *next, int *skip)
 		}
 }
 
-char *pascal strsave(char *s)
+char *pascal strsave(char *s)	/* a copy of s in memory from alloc() */
 {
 	char *p;
 

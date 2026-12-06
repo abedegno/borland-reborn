@@ -8,7 +8,7 @@
 #define getc(f) \
 	((((f)->level = (f)->level - 1) >= 0) ? (unsigned char)(*(f)->curp++) : _fgetc(f))
 
-char *fgets(char *s, register int n, FILE *fp)
+char *fgets(char *s, register int n, FILE *fp)	/* reads a line of at most n - 1 characters into s, keeping the newline: NULL at the end of the file or on an error */
 {
 	int c = 0;
 	char *p;

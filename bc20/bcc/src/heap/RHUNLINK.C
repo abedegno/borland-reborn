@@ -6,7 +6,7 @@
    out of free_nodes and free_size.  Despite the name it leaves the node in
    the address chain; RRETNDES is the one that unlinks from the chain. */
 #include "RHHEAP.H"
-static void near pascal RHUNLINK(HeapNode near *node)
+static void near pascal RHUNLINK(HeapNode near *node)   /* Takes a free node off the free list; it stays in the address chain. */
 {
     node->next_free->previous_free=node->previous_free;
     node->previous_free->next_free=node->next_free;

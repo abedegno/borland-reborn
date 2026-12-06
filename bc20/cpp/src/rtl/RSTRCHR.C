@@ -18,7 +18,7 @@
    RTL_STRCHR = strchr, STRING_FIND_CHAR = strrchr. */
 #pragma inline
 extern unsigned int far pascal STRING_LENGTH(char far *);
-
+/* strchr: returns a pointer to the first c in string, or 0. */
 char far * far pascal RTL_STRCHR(char far *string,char c)
 {
     asm push ds
@@ -48,7 +48,7 @@ high:
     asm dec ax
     asm pop ds
 }
-
+/* strrchr: returns a pointer to the last c in string, or 0. */
 char far * far pascal STRING_FIND_CHAR(char far *string,char c)
 {
     char far *p;

@@ -17,7 +17,7 @@
 typedef struct {
     unsigned int low,lower,middle,high,exponent;
 } ExtendedWords;
-int near pascal BCC_EXTENDED_HAS_PAYLOAD(ExtendedWords far *record)
+int near pascal BCC_EXTENDED_HAS_PAYLOAD(ExtendedWords far *record)   /* Returns 1 when the unpacked 80-bit operand is a NaN, else 0. */
 {
     return record->exponent==0x7fff &&
         (record->high!=0x8000 || record->low || record->lower || record->middle);

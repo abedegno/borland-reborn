@@ -46,10 +46,10 @@ typedef struct { unsigned char bytes[10]; } C40RealStorage;   /* a 10-byte real,
 
 /* FOLD_ADD_SIGNED .. FOLD_SHIFT_UNSIGNED: the constant arithmetic used by the folding
    code, one function per operator and signedness so that APPLY_CONSTANT_OP can be
-   handed the pair it needs (through the *_FN pointers). Division and remainder by
-   zero are not checked here; SIMPLIFY_DIVIDE and SIMPLIFY_MODULO report them before
-   folding. The shift helpers shift right for a negative count, which SIMPLIFY_SHIFT
-   uses to fold >> as a left shift by minus the count. */
+   handed the pair it needs (through the *_FN pointers). A zero divisor gives left
+   from both divisions and 0 from FOLD_MOD_UNSIGNED; only FOLD_MOD_SIGNED has no check.
+   SIMPLIFY_DIVIDE and SIMPLIFY_MODULO report division by zero before folding. The
+   shift helpers shift right for a negative count (SIMPLIFY_SHIFT folds >> that way). */
 /* ---- FOLD_ADD_SIGNED (CPP 0B46:0005) ---- */
 long far pascal FOLD_ADD_SIGNED(long left,long right)
 {
@@ -57,37 +57,37 @@ long far pascal FOLD_ADD_SIGNED(long left,long right)
 }
 
 /* ---- FOLD_ADD_UNSIGNED (CPP 0B46:0018) ---- */
-unsigned long far pascal FOLD_ADD_UNSIGNED(unsigned long left,unsigned long right)
+unsigned long far pascal FOLD_ADD_UNSIGNED(unsigned long left,unsigned long right)   /* Returns left+right as unsigned long. */
 {
     return left+right;
 }
 
 /* ---- FOLD_SUB_SIGNED (CPP 0B46:002B) ---- */
-long far pascal FOLD_SUB_SIGNED(long left,long right)
+long far pascal FOLD_SUB_SIGNED(long left,long right)   /* Returns left-right as long. */
 {
     return left-right;
 }
 
 /* ---- FOLD_SUB_UNSIGNED (CPP 0B46:003E) ---- */
-unsigned long far pascal FOLD_SUB_UNSIGNED(unsigned long left,unsigned long right)
+unsigned long far pascal FOLD_SUB_UNSIGNED(unsigned long left,unsigned long right)   /* Returns left-right as unsigned long. */
 {
     return left-right;
 }
 
 /* ---- FOLD_MUL_SIGNED (CPP 0B46:0051) ---- */
-long far pascal FOLD_MUL_SIGNED(long left,long right)
+long far pascal FOLD_MUL_SIGNED(long left,long right)   /* Returns left*right as long. */
 {
     return left*right;
 }
 
 /* ---- FOLD_MUL_UNSIGNED (CPP 0B46:0069) ---- */
-unsigned long far pascal FOLD_MUL_UNSIGNED(unsigned long left,unsigned long right)
+unsigned long far pascal FOLD_MUL_UNSIGNED(unsigned long left,unsigned long right)   /* Returns left*right as unsigned long. */
 {
     return left*right;
 }
 
 /* ---- FOLD_DIV_SIGNED (CPP 0B46:0081) ---- */
-long far pascal FOLD_DIV_SIGNED(long left,long right)
+long far pascal FOLD_DIV_SIGNED(long left,long right)   /* Returns left/right as long, or left unchanged when right is 0. */
 {
     if (right==0)
         return left;
@@ -95,7 +95,7 @@ long far pascal FOLD_DIV_SIGNED(long left,long right)
 }
 
 /* ---- FOLD_DIV_UNSIGNED (CPP 0B46:00A9) ---- */
-unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long right)
+unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long right)   /* Returns left/right as unsigned long, or left unchanged when right is 0. */
 {
     if (right==0)
         return left;
@@ -103,13 +103,13 @@ unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long righ
 }
 
 /* ---- FOLD_MOD_SIGNED (CPP 0B46:00D1) ---- */
-long far pascal FOLD_MOD_SIGNED(long left,long right)
+long far pascal FOLD_MOD_SIGNED(long left,long right)   /* Returns left%right as long (no check for a zero right). */
 {
     return left%right;
 }
 
 /* ---- FOLD_MOD_UNSIGNED (CPP 0B46:00E9) ---- */
-unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long right)
+unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long right)   /* Returns left%right as unsigned long, or 0 when right is 0. */
 {
     if (right==0)
         return 0;
@@ -117,25 +117,25 @@ unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long righ
 }
 
 /* ---- FOLD_AND_LONG (CPP 0B46:010F) ---- */
-long far pascal FOLD_AND_LONG(long left,long right)
+long far pascal FOLD_AND_LONG(long left,long right)   /* Returns the bitwise and of left and right. */
 {
     return left&right;
 }
 
 /* ---- FOLD_OR_LONG (CPP 0B46:0122) ---- */
-long far pascal FOLD_OR_LONG(long left,long right)
+long far pascal FOLD_OR_LONG(long left,long right)   /* Returns the bitwise or of left and right. */
 {
     return left|right;
 }
 
 /* ---- FOLD_XOR_LONG (CPP 0B46:0135) ---- */
-long far pascal FOLD_XOR_LONG(long left,long right)
+long far pascal FOLD_XOR_LONG(long left,long right)   /* Returns the bitwise exclusive or of left and right. */
 {
     return left^right;
 }
 
 /* ---- FOLD_SHIFT_SIGNED (CPP 0B46:0148) ---- */
-long far pascal FOLD_SHIFT_SIGNED(long value,long count)
+long far pascal FOLD_SHIFT_SIGNED(long value,long count)   /* Shifts a long left by count, or arithmetically right when count is negative. */
 {
     if (count<0)
         return value>>-count;
@@ -143,7 +143,7 @@ long far pascal FOLD_SHIFT_SIGNED(long value,long count)
 }
 
 /* ---- FOLD_SHIFT_UNSIGNED (CPP 0B46:017D) ---- */
-unsigned long far pascal FOLD_SHIFT_UNSIGNED(unsigned long value,long count)
+unsigned long far pascal FOLD_SHIFT_UNSIGNED(unsigned long value,long count)   /* Shifts an unsigned long left by count, or logically right when count is negative. */
 {
     if (count<0)
         return value>>-count;
@@ -163,7 +163,7 @@ static int far pascal COMPARE_SIGNED_LONG(long left,long right)
 }
 
 /* ---- COMPARE_UNSIGNED_LONG (CPP 0B46:01E7) ---- */
-static int far pascal COMPARE_UNSIGNED_LONG(unsigned long left,unsigned long right)
+static int far pascal COMPARE_UNSIGNED_LONG(unsigned long left,unsigned long right)   /* Compares two unsigned longs: returns -1, 0 or 1. */
 {
     if (left==right)
         return 0;

@@ -40,7 +40,7 @@ static void near pascal C14CHAR(char value,struct C14Buffer far *out)
     if(out->length<0x1FF)
         out->text[out->length++]=value;
 }
-
+/* C14TEXT: appends the zero-ended string text to out. */
 static void near pascal C14TEXT(char far *text,struct C14Buffer far *out)
 {
     char value;

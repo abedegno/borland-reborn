@@ -11,7 +11,7 @@
 #include "RHHEAP.H"
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
-static HeapNode near * near pascal RNEWNODE(void)
+static HeapNode near * near pascal RNEWNODE(void)   /* Takes a descriptor from the shared free-descriptor list; returns it as an offset valid in the active bank. */
 {
     HeapNode near *node;
     asm push ds;

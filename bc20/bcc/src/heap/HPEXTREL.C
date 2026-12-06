@@ -6,7 +6,7 @@
    back through the overlay manager. */
 /* Complete reconstruction of original0094:3F7E..3F88; scoped ignored-result interface. */
 extern void far pascal OVR_RELEASE_EXT_MEMORY(void);
-
+/* Gives the extended-memory bank back through the overlay manager. */
 static void near pascal RH_CALL_EXT_RELEASE(void)
 {
     OVR_RELEASE_EXT_MEMORY();

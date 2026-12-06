@@ -27,7 +27,7 @@ extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
-
+/* Fills in a new bank's control record and its first nodes: sentinels and one free node over the whole range. */
 void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     int bank,unsigned int field6,unsigned int field8)
 {

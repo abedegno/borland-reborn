@@ -10,7 +10,7 @@
    or argument).  BCC.EXE also has 1003h (swap-file error); CPP.EXE has no
    swap file. */
 extern unsigned int HEAP_STATUS;
-static unsigned int far pascal _loadds BCC_READ_STATUS(void)
+static unsigned int far pascal _loadds BCC_READ_STATUS(void)   /* Returns HEAP_STATUS, the result code of the last heap call. */
 {
     return HEAP_STATUS;
 }

@@ -8,7 +8,7 @@
    (RRETNDES, which callers name UNLINK_HEAP_NODE). */
 struct PoolNode;
 extern void near pascal UNLINK_HEAP_NODE(struct PoolNode near *);
-unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(struct PoolNode near *node)
+unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(struct PoolNode near *node)   /* Bank 5's release hook: unlinks node and returns its descriptor; returns 0. */
 {
     UNLINK_HEAP_NODE(node);
     return 0;

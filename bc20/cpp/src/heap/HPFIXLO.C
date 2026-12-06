@@ -26,7 +26,7 @@ extern HeapNode near * near pascal GATHER_FREE_AT_LOW_END(unsigned int needed,
 extern HeapNode near * near pascal RHSLICE(HeapNode near *node,
     unsigned int size,unsigned char mode);
 extern void near pascal RHSETCUR(HeapNode near *node);
-
+/* Allocates a node of request bytes fixed at the low end of bank 0; returns it, or 0. */
 HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request)
 {
     /* CPP.EXE edit: node is a register variable (SI) and needed stays on the

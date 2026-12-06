@@ -734,7 +734,7 @@ struct SwapControl {
     unsigned char preceding_fields[0x34];
     unsigned long path;
 };
-
+/* Sets up swap-file bank bank: creates the file at path and makes size bytes of it a heap bank (nothing below 128K); returns 0, or 1002h when the file cannot be created. */
 unsigned int near pascal INIT_SWAP_BANK(int bank,unsigned long size,unsigned long path)
 {
     HeapNode near *node;

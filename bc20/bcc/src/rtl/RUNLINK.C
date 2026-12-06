@@ -9,7 +9,7 @@
    Callers: DISCARD_OUTPUT_FILE (RFILEIO.C), the
    driver (DRVLINK) and the precompiled-header code (PCH). */
 extern int far pascal RTL_DOS_CALL_PTR(unsigned int,char far *,unsigned int);
-int far pascal DELETE_FILE(char far *path)
+int far pascal DELETE_FILE(char far *path)   /* unlink: deletes path; returns 0, or -1 with errno set. */
 {
     register int result;
     result=RTL_DOS_CALL_PTR(0x41,path,0);

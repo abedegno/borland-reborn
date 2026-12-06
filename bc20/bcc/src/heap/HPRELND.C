@@ -18,7 +18,7 @@ extern unsigned int near pascal RH_RELEASE_SPECIAL(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
-static unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node)
+static unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node)   /* Frees a used node in the active bank (the default release hook); returns 0. */
 {
     unsigned int result=1;
     if((ACTIVE_HEAP.field5&4) && (node->flags&0x60)) {

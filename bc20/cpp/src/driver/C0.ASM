@@ -22,6 +22,10 @@
 ; pascal EXIT) and also restores INT 18h. No _abort / overlay error message.
 ; The DGROUP offsets of the start-up words are written as numbers, as in BCC's C0.ASM
 ; (es:[16h] etc.); SP's start, 9030h, is the end of DGROUP (the stack's top).
+; Borland's own C0.ASM (toolchains/BC20/STARTUP, TC101/STARTUP) has no in-line
+; command-line splitting and no INT 18h restore, so the local labels below have
+; no genuine names: they are descriptive (inferred).
+		locals
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -39,6 +43,16 @@ CODE0		segment byte public 'CODE'
 		public	_exit
 		public	C0_INT_DISPATCH_HANDLER
 		public	C0_EMPTY_FAR_HOOK
+
+; ---------------------------------------------------------------------------
+; 0000 CPP_START: the program entry, entered from DOS with DS = ES = the PSP.
+; Sets SS:SP to the top of DGROUP, fills the start-up words, copies the command
+; tail onto the stack and clears the BSS, then splits the copy in place into
+; blank- or tab-separated words, scanning it backwards: each word end becomes a
+; 0 and a far pointer to the word is pushed, so argv comes out in order on the
+; stack above a NULL entry.  argv[0] is the tail's first byte (normally DOS's
+; leading blank, now 0: an empty string).  Calls main(argc, argv) far, cdecl,
+; and falls into _exit with its result.
 CPP_START:
 		mov	dx,DGROUP		; 0000
 		mov	es, dx
@@ -86,36 +100,36 @@ CPP_START:
 		mov	bx, 1
 		push	ax
 		push	ax
-		mov	byte ptr [bp], al
-		jcxz	L009B
-L007A:
-		dec	bp
+		mov	byte ptr [bp], al	; end the copy with a 0; AX = 0: AL the 0 to
+		jcxz	@@tail_done		; store, AH not 0 while inside a word
+@@scan_char:
+		dec	bp			; BP walks the copy backwards
 		cmp	byte ptr [bp], 20h
-		je	L008B
+		je	@@separator
 		cmp	byte ptr [bp], 9
-		je	L008B
-		mov	ah, 1
-		jmp	short L0099
-L008B:
+		je	@@separator
+		mov	ah, 1			; inside a word
+		jmp	short @@next_char
+@@separator:
 		or	ah, ah
-		mov	byte ptr [bp], al
-		je	L0099
-		inc	bp
+		mov	byte ptr [bp], al	; a blank or tab ends the word after it
+		je	@@next_char
+		inc	bp			; push the word's far pointer
 		push	ss
 		push	bp
 		dec	bp
-		inc	bx
+		inc	bx			; argc
 		xor	ax, ax
-L0099:
-		loop	L007A
-L009B:
-		or	ah, ah
-		je	L00A2
+@@next_char:
+		loop	@@scan_char
+@@tail_done:
+		or	ah, ah			; a word at the very start of the tail
+		je	@@push_argv0
 		inc	bx
 		push	ss
 		push	bp
-L00A2:
-		push	ss
+@@push_argv0:
+		push	ss			; argv[0]
 		push	bp
 		mov	ax, sp
 		push	ss
@@ -124,19 +138,32 @@ L00A2:
 		call	far ptr _main		; 00A9
 		push	ax
 		push	ax
-		push	ax
+		push	ax			; so that [bp+4] in _exit is main's result
+
+; ---------------------------------------------------------------------------
+; 00B1 _exit(status): cdecl, far frame layout ([bp+4] after "mov bp, sp").  Puts
+; INT 18h back if main hooked it (SAVED_INT18_VECTOR not 0), then ends the
+; program with int 21h AH=4Ch and the status's low byte.  Does not return.
 _exit:
 		mov	ax, word ptr ds:SAVED_INT18_VECTOR	; 00B1
 		or	ax, word ptr ds:SAVED_INT18_VECTOR+2
-		je	L00C3
+		je	@@terminate
 		lds	dx, dword ptr ds:SAVED_INT18_VECTOR
 		mov	ax, 2518h
 		int	21h
-L00C3:
+@@terminate:
 		mov	bp, sp
 		mov	al, byte ptr [bp+4]
 		mov	ah, 4Ch
 		int	21h
+
+; ---------------------------------------------------------------------------
+; 00CC C0_INT_DISPATCH_HANDLER: an interrupt handler (main installs it as INT 18h)
+; used as a call gate: the byte after the caller's INT instruction picks a word of
+; HANDLER_TABLE (counted down from its end).  It steps the return offset over that
+; byte and replaces its own pushed AX with the handler's address, so its near ret
+; jumps to the handler with the interrupt frame (IP, CS, flags) still on the stack
+; and all registers kept.
 C0_INT_DISPATCH_HANDLER:
 		push	ax			; 00CC
 		push	bp
@@ -151,7 +178,7 @@ C0_INT_DISPATCH_HANDLER:
 		shl	bx, 1
 		pop	es
 		neg	bx
-		mov	bx, word ptr cs:[bx+offset HANDLER_TABLE+0FEh]
+		mov	bx, word ptr cs:[bx+offset HANDLER_TABLE+0FEh]	; table end - 2*n
 		mov	word ptr [bp+2], bx
 		pop	bx
 		popf
@@ -168,6 +195,8 @@ HANDLER_TABLE	label	word		; 00F0: 128 words filled at run time; the handler
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
+; 01F0 C0_EMPTY_FAR_HOOK: far, does nothing; followed by an unreferenced
+; int 40h / retf pair.
 C0_EMPTY_FAR_HOOK label far		; 01F0: an empty far routine; the far data segment's
 					; callback slot at 1B2D:0076 points here (name: descriptive)
 		retf			; 01F0

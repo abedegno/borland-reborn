@@ -15,7 +15,7 @@
 #include <dir.h>
 #include "RTL.H"
 
-
+/* Returns a file's DOS time and date as one long, or 0 when not found. */
 long far pascal FILE_TIME(char far *path)
 {
     struct ffblk info;

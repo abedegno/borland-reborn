@@ -133,7 +133,7 @@ void far pascal FREE_EXPR_TREE(register unsigned int node)
 
 /* ---- X023_1D (listing E185) ---- */
 /* row X023_1D (offset 0x135): stub 0C43:006B = FREE_EXPR_NODE */
-
+/* FREE_EXPR_NODE: returns one expression node to EXPR_POOL_SEG. */
 void far pascal FREE_EXPR_NODE(unsigned int node)
 {
     POOL_FREE_ITEM(&EXPR_POOL_SEG,node);
@@ -539,7 +539,7 @@ unsigned int far pascal REPORT_EXPR_ERROR(register unsigned int code,char far *f
 
 /* ---- X023_09 (listing E811) ---- */
 /* row X023_09 (offset 0x7C1): stub 0C43:00CF = REPORT_EXPR_ERROR_PLAIN */
-
+/* REPORT_EXPR_ERROR_PLAIN: REPORT_EXPR_ERROR without message arguments; returns the fresh error node. */
 unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int code,unsigned int node)
 {
     return REPORT_EXPR_ERROR(code,(char far *)0,0L,node);

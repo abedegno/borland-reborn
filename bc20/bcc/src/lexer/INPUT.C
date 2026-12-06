@@ -236,7 +236,7 @@ unsigned char far pascal BCC_INPUT_BYTE(register unsigned int offset)
 /* CO032 0x035C PUSH_ARGUMENT_TEXT: push an expansion context over argument text in POOL_A. */
 #include <dos.h>
 extern unsigned int MACRO_EXPANSION_DEPTH;
-
+/* Pushes an input context that reads a macro argument's text in POOL_A. */
 static void near pascal PUSH_ARGUMENT_TEXT(unsigned int offset)
 {
     register unsigned int context;
@@ -266,7 +266,7 @@ static void near pascal PUSH_ARGUMENT_TEXT(unsigned int offset)
 /* ---- PUSH_ARGUMENT_TOKENS (listing 285B) ---- */
 /* CO032 0x03FB PUSH_ARGUMENT_TOKENS: push an expansion context over a value in TOKEN_POOL. */
 #include <dos.h>
-
+/* Pushes an input context that reads a value in TOKEN_POOL. */
 static void near pascal PUSH_ARGUMENT_TOKENS(unsigned int offset)
 {
     register unsigned int context;
@@ -557,7 +557,7 @@ int far pascal COPY_STRING_LITERAL(signed char quote,EMIT emit,unsigned int diag
 /* ---- INPUT_POSITION (listing 2E92) ---- */
 /* CO032 0x0A32 INPUT_POSITION (= held module INPOS, BCC_INPUT_POSITION): byte position in the current file. */
 #include <dos.h>
-
+/* Returns the byte position reached in the current file. */
 unsigned long far pascal INPUT_POSITION(void)
 {
     return (unsigned int)(CTX_W(CURRENT_FILE_CONTEXT,CTX_FILE_POS) + (CONTEXT_PTR==CURRENT_FILE_CONTEXT ? INPUT_INDEX-((unsigned int far *)MK_FP(CONTEXT_SEG,CURRENT_FILE_CONTEXT))[4] : ((unsigned int far *)MK_FP(CONTEXT_SEG,CURRENT_FILE_CONTEXT))[2]));

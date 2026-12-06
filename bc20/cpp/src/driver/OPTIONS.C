@@ -362,7 +362,7 @@ static int near pascal SET_OPTION_VALUE(register Option near *option,char far *a
 }
 
 /* ---- IGNORE_OPTION (CPP 0507:043F) ---- */
-
+/* Option handler that accepts its option and does nothing; returns 1. */
 static int near pascal IGNORE_OPTION(Option near *option,char far *argument)
 {
     return 1;
@@ -436,7 +436,7 @@ static int near pascal IGNORE_OPTION_2(Option near *option,char far *argument)
 {
     return 1;
 }
-
+/* Second do-nothing handler for an option CPP.EXE accepts and ignores; returns 1. */
 static int near pascal IGNORE_OPTION_3(Option near *option,char far *argument)
 {
     return 1;

@@ -106,32 +106,32 @@ void far pascal DEFINE_ASM_LABEL(unsigned int node)
 {
     DEFINE_LABEL(node);
 }
-
+/* Object-mode hook: passes a jump on to ADD_JUMP. */
 void far pascal ADD_ASM_JUMP(unsigned int kind,unsigned int node,unsigned int flag)
 {
     ADD_JUMP(kind,node,flag);
 }
-
+/* Records an offset fixup (kind 1) to symbol node. */
 static void near pascal ADD_OFFSET_FIXUP(unsigned int node)
 {
     ADD_FIXUP_KIND(1,node);
 }
-
+/* Records a far call fixup (kind 7) to symbol node. */
 static void near pascal ADD_FAR_CALL_FIXUP(unsigned int node)
 {
     ADD_FIXUP_KIND(7,node);
 }
-
+/* Records a self-relative near call fixup (kind 6) to symbol node. */
 static void near pascal ADD_NEAR_CALL_FIXUP(unsigned int node)
 {
     ADD_FIXUP_KIND(6,node);
 }
-
+/* Records a segment fixup (kind 3) to symbol node. */
 static void near pascal ADD_FIXUP_KIND_3(unsigned int node)
 {
     ADD_FIXUP_KIND(3,node);
 }
-
+/* Records a fixup of kind to symbol node at the current position. */
 static void near pascal ADD_FIXUP_KIND(signed char kind,unsigned int node)
 {
     ADD_FIXUP((int)kind,node);

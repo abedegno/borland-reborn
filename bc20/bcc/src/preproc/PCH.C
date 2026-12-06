@@ -993,7 +993,7 @@ static int near pascal ADD_CONDITIONAL_ENTRY(int value,unsigned int kind)
 
 /* ---- PCH_DIRECTIVE_IF (listing D124) ---- */
 #include <dos.h>
-
+/* #if in the preamble: run at once or recorded (ADD_CONDITIONAL_ENTRY kind 3). */
 static int near pascal PCH_DIRECTIVE_IF(int value)
 {
     return ADD_CONDITIONAL_ENTRY(value,3);
@@ -1001,7 +1001,7 @@ static int near pascal PCH_DIRECTIVE_IF(int value)
 
 /* ---- PCH_DIRECTIVE_IFDEF (listing D137) ---- */
 #include <dos.h>
-
+/* #ifdef in the preamble: run at once or recorded (ADD_CONDITIONAL_ENTRY kind 4). */
 static int near pascal PCH_DIRECTIVE_IFDEF(int value)
 {
     return ADD_CONDITIONAL_ENTRY(value,4);
@@ -1009,7 +1009,7 @@ static int near pascal PCH_DIRECTIVE_IFDEF(int value)
 
 /* ---- PCH_DIRECTIVE_IFNDEF (listing D14A) ---- */
 #include <dos.h>
-
+/* #ifndef in the preamble: run at once or recorded (ADD_CONDITIONAL_ENTRY kind 5). */
 static int near pascal PCH_DIRECTIVE_IFNDEF(int value)
 {
     return ADD_CONDITIONAL_ENTRY(value,5);

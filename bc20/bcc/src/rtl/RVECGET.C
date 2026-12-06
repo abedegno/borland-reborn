@@ -12,7 +12,7 @@
 #include <dos.h>
 #include "DATA.H"
 extern void far *far pascal RTL_GETVECT(unsigned int);
-static void far *far pascal RVECGET(unsigned int vector)
+static void far *far pascal RVECGET(unsigned int vector)   /* getvect: returns interrupt vector vector. */
 {
     unsigned int offset;
     if(DOS_HOST_MODE!=8) return RTL_GETVECT(vector);

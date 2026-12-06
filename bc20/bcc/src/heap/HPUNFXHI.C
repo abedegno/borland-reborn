@@ -8,7 +8,7 @@
    free list; returns 1, else 0. */
 #include "RHHEAP.H"
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
-unsigned int near pascal UNFIX_HIGH_NODE(HeapNode near *node)
+unsigned int near pascal UNFIX_HIGH_NODE(HeapNode near *node)   /* Clears a node's fixed-high flag; returns 1 when end moved up past it, else 0. */
 {
     node->flags &= ~0x10;
     if(node==ACTIVE_HEAP.end) {

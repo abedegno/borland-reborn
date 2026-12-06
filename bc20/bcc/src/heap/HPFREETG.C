@@ -27,7 +27,7 @@
 #include "DATA.H"
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
-
+/* Frees every heap block in every bank that belongs to owner tag owner (0 means the default tag). */
 void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
 {
     unsigned char tag;

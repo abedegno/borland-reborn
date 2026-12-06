@@ -35,6 +35,7 @@ int touch(char *name)
 	return 1;
 }
 
+/* Sets filetime to the current date and time, then touches every file each argument names. */
 main(int argc, char *argv[])
 {
 	puts("Touch  Version 3.0  Copyright (c) 1991 Borland International");

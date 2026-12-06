@@ -167,7 +167,9 @@ program out itself. Everything it adds is generated afresh each run.
   (`tools/namestrings.py`), with names made from the strings' text. `C0.ASM` clears the BSS
   from `BSS_START` to `BSS_CLEAR_END`, takes the stack from `STACK_BOTTOM` and names
   `HEAP_STATUS` and `HEAP_HOOK_CALLSITE`. `RPOW10.ASM` takes its tables by name, and
-  `OVRMGR.ASM` the overlay data size (`OVERLAY_DATA_SIZE`). Eleven numbers must stay: a name changes the code there (BC no
+  `OVRMGR.ASM` the overlay data size (`OVERLAY_DATA_SIZE`). `OVRMGR.ASM`'s other overlay-manager
+  data and `C0.ASM`'s DGROUP start-up words (offsets 04h..1Dh) have names too, but as
+  numeric EQUs: they assemble to the same numbers and would not follow a layout change. Eleven numbers must stay: a name changes the code there (BC no
   longer merges common tails), and the sources say so. They are listed in
   [`map/code-numbers.tsv`](../map/code-numbers.tsv), and the build patches them with their
   targets' new offsets.

@@ -26,7 +26,7 @@ extern HeapNode near * near pascal RHSLICE(HeapNode near *node,
     unsigned int size,unsigned char mode);
 extern void near pascal RHSWAP(HeapNode near *node);
 extern void near pascal RHSETCUR(HeapNode near *node);
-
+/* Allocates a node of request bytes fixed at the high end of bank 0; returns it, or 0. */
 HeapNode near * near pascal ALLOC_FIXED_HIGH(unsigned int request)
 {
     /* CPP.EXE edit: node and split are register variables (SI, DI). */

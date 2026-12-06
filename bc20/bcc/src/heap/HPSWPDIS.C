@@ -16,7 +16,7 @@
 typedef void far *CleanupAddress;
 extern void near pascal RH_DOS_CLOSE(unsigned int handle);
 extern void near pascal RH_DOS_DELETE(CleanupAddress address);
-
+/* Closes and deletes the file of swap-file bank bank. */
 void near pascal DISCARD_SWAP_BANK(unsigned int bank)
 {
     CleanupAddress address;

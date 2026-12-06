@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <io.h>
 
-int fflush(FILE *fp)
+int fflush(FILE *fp)	/* writes out fp's buffer, or flushes every stream for NULL: 0, or EOF on an error */
 {
 	register int count;
 

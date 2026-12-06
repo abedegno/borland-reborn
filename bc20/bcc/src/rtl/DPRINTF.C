@@ -18,7 +18,7 @@
    void cdecl dprintf(char far *format, ...): passes the argument list to the
    console printf RTL_DVPRINTF (DVPRINTF). */
 extern void far pascal RTL_DVPRINTF(char far *format,char far *args);
-
+/* Prints format and its arguments to the console (dprintf). */
 void far cdecl RTL_DPRINTF(char far *format,...)
 {
     char far *args;

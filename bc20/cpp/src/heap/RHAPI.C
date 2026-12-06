@@ -139,7 +139,7 @@ unsigned int huge pascal RH_HANDLE_TRY_FLAG20(unsigned int far *handle)
     HEAP_STATUS=result;
     return result;
 }
-
+/* Returns the flags word of the heap node behind a handle. */
 unsigned int huge pascal GET_HEAP_NODE_FLAGS(unsigned int far *handle)
 {
     unsigned int node_offset;

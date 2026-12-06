@@ -22,7 +22,7 @@ extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
     HeapNode near *first,HeapNode near *restart,HeapNode near *stop);
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
-
+/* Lowers the top of bank 0 by up to limit paragraphs; returns the new top paragraph. */
 static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
 {
     HeapNode near *node;

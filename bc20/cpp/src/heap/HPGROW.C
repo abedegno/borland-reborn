@@ -17,7 +17,7 @@
 #include <dos.h>
 #include "CPPHEAP.H"
 extern HeapNode near * near pascal EXTEND_HEAP(unsigned int amount);
-
+/* Grows bank 0 up to the top request, or to the saved top when request is 0 (no caller in CPP.EXE). */
 static void huge pascal GROW_HEAP_TO(unsigned int request)
 {
     unsigned int limit=request;

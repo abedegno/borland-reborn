@@ -240,7 +240,7 @@ unsigned char far pascal BCC_INPUT_BYTE(register unsigned int offset)
 /* PUSH_ARGUMENT_TEXT: push an expansion context over argument text in POOL_A. */
 #include <dos.h>
 extern unsigned int MACRO_EXPANSION_DEPTH;
-
+/* Pushes an input context reading the expanded argument text at offset in POOL_A. */
 static void near pascal PUSH_ARGUMENT_TEXT(unsigned int offset)
 {
     register unsigned int context;
@@ -270,7 +270,7 @@ static void near pascal PUSH_ARGUMENT_TEXT(unsigned int offset)
 /* ---- PUSH_ARGUMENT_TOKENS (CPP 0918:03B9) ---- */
 /* PUSH_ARGUMENT_TOKENS: push an expansion context over a value in TOKEN_POOL. */
 #include <dos.h>
-
+/* Pushes an input context reading the raw argument text at offset in TOKEN_POOL (used where ## joins the parameter). */
 static void near pascal PUSH_ARGUMENT_TOKENS(unsigned int offset)
 {
     register unsigned int context;

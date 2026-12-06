@@ -15,7 +15,7 @@
    the field offsets.  Callers declare it long (FLOWBLK, SYMSCANC). */
 #include "RHHEAP.H"
 #include "DATA.H"
-
+/* Returns, in bytes, the bank-0 space free or reclaimable, less the 400h reserve. */
 long far pascal _loadds HEAP_SPACE_BELOW_LIMIT(void)
 {
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];

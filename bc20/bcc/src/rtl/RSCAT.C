@@ -14,13 +14,13 @@
    RTL_MEMMOVE (RMMOVE) and return the destination. */
 extern unsigned int far pascal STRING_LENGTH(char far *);
 extern void far pascal RTL_MEMMOVE(void far *,void far *,unsigned int);
-
+/* strcat: appends source to destination; returns destination. */
 char far * far pascal STRING_APPEND(char far *destination,char far *source)
 {
     RTL_MEMMOVE(destination+STRING_LENGTH(destination),source,STRING_LENGTH(source)+1);
     return destination;
 }
-
+/* strncat: appends at most count characters of source and a terminator; returns destination. */
 char far * far pascal STRING_APPEND_N(char far *destination,char far *source,
     unsigned int count)
 {

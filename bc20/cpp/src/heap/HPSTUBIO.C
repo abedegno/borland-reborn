@@ -12,7 +12,7 @@
 static void near pascal RH_SELF_CALL_BEFORE_DOS_IO(void)
 {
 }
-
+/* Empty far function with no caller (a bare retf). */
 static void far pascal RH_EMPTY_FAR_STUB(void)
 {
 }

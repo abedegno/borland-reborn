@@ -52,7 +52,7 @@ int far pascal KIND_TIMES_10(unsigned char kind)
 /* ---- STOVR99 (listing ovr_1d22_9b84:B851) ---- */
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
-unsigned int far pascal NEW_ARRAY_TYPE(long extent,unsigned int type,unsigned int flag)
+unsigned int far pascal NEW_ARRAY_TYPE(long extent,unsigned int type,unsigned int flag)   /* new array type of extent elements */
 {
     long size;
     register unsigned int node;
@@ -78,7 +78,7 @@ unsigned int far pascal NEW_ARRAY_TYPE(long extent,unsigned int type,unsigned in
 /* ---- STOVR100 (listing ovr_1d22_9b84:B90D) ---- */
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 struct Cell10 { unsigned char kind,reserved1[2]; unsigned int flags,value; unsigned char reserved7[3]; };
-unsigned int far pascal MAKE_ENUM_TYPE(unsigned int value)
+unsigned int far pascal MAKE_ENUM_TYPE(unsigned int value)   /* new enum type record */
 {
     register unsigned int node;
     node=POOL_ALLOC_REUSE(&TYPE_POOL,sizeof(struct Cell10));
@@ -94,7 +94,7 @@ unsigned int far pascal MAKE_ENUM_TYPE(unsigned int value)
 /* ---- STOVR101 (listing ovr_1d22_9b84:B94E) ---- */
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 struct Cell10_STOVR101 { unsigned char kind,reserved1[2]; unsigned int first,second; unsigned char third,fourth,reserved9; };
-unsigned int far pascal NEW_FUNCTION_TYPE(unsigned int first,unsigned int second,unsigned char third,int fourth)
+unsigned int far pascal NEW_FUNCTION_TYPE(unsigned int first,unsigned int second,unsigned char third,int fourth)   /* new function type record */
 {
     register unsigned int node;
     node=POOL_ALLOC_REUSE(&TYPE_POOL,sizeof(struct Cell10_STOVR101));
@@ -149,7 +149,7 @@ unsigned int far pascal NEW_STRUCT_TYPE(signed char value)
 extern unsigned int DIAG_NAME_BUFFER;
 extern signed char KIND_INFO_TABLE[];
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
-long far pascal SIZE_OF_TYPE_CHECKED(unsigned int node)
+long far pascal SIZE_OF_TYPE_CHECKED(unsigned int node)   /* size in bytes; reports undefined structs */
 {
     long length;
     register unsigned int current=node;
@@ -185,7 +185,7 @@ long far pascal SIZE_OF_TYPE_CHECKED(unsigned int node)
 /* ---- STOVR105 (listing ovr_1d22_9b84:BB07) ---- */
 extern unsigned char LANGUAGE_MODE;
 #define KIND(n) (*(unsigned char far *)MK_FP(TYPE_POOL,FAR_W(C_PARAM_POOL_SEG,(n),CPARM_TYPE)))
-static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(unsigned int node)
+static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(unsigned int node)   /* 1 if no parameter changes under promotion */
 {
     register unsigned int item;
     _BX=node;
@@ -217,7 +217,7 @@ static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(unsigned int node)
 /* ---- STOVR106 (listing ovr_1d22_9b84:BB61) ---- */
 #define K(n) (*(unsigned char far *)MK_FP(TYPE_POOL,n))
 #define L(n) (*(long far *)MK_FP(TYPE_POOL,(n)+3))
-int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,register unsigned int right,signed char mode)
+int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,register unsigned int right,signed char mode)   /* C type compatibility test */
 {
  signed char a,b;
  unsigned int p,q;
@@ -295,7 +295,7 @@ children:
 /* ---- STOVR108 (listing ovr_1d22_9b84:BE4F) ---- */
 extern long MASK_C;
 
-long far pascal BCC_INTEGER_COERCE(long value, unsigned char mode)
+long far pascal BCC_INTEGER_COERCE(long value, unsigned char mode)   /* truncates value to the width of mode */
 {
     switch (mode) {
     case 1:
@@ -338,7 +338,7 @@ long far pascal BCC_INTEGER_COERCE(long value, unsigned char mode)
 /* ---- STOVR110 (listing ovr_1d22_9b84:BF4B) ---- */
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern int far pascal LOG2_POWER_OF_TWO(unsigned long);
-static long far pascal ARRAY_DATA_LENGTH(unsigned int node,unsigned int far *adjustment)
+static long far pascal ARRAY_DATA_LENGTH(unsigned int node,unsigned int far *adjustment)   /* array bytes, with huge-array padding */
 {
     unsigned int alignment;
     long length;
@@ -367,7 +367,7 @@ static long far pascal ARRAY_DATA_LENGTH(unsigned int node,unsigned int far *adj
    node and returns the first one. *result is used only as scratch for the padding. */
 /* ---- STOVR111 (listing ovr_1d22_9b84:C02A) ---- */
 extern unsigned int far pascal DEFINE_FAR_SEGMENT(void);
-unsigned int far pascal ALLOC_ARRAY_SEGMENTS(unsigned int node)
+unsigned int far pascal ALLOC_ARRAY_SEGMENTS(unsigned int node)   /* defines the far segments of a huge array */
 {
     long length;
     unsigned int result;
@@ -389,7 +389,7 @@ unsigned int far pascal ALLOC_ARRAY_SEGMENTS(unsigned int node)
 extern void (far pascal *DEFINE_SYMBOL_HERE_HOOK)(unsigned int);
 extern int (far pascal *STREAM_HOOK)(unsigned int);
 extern void (far pascal *RESERVE_BYTES_HOOK)(unsigned int);
-void far pascal RESERVE_ARRAY_STORAGE(unsigned int node)
+void far pascal RESERVE_ARRAY_STORAGE(unsigned int node)   /* emits uninitialised huge-array storage */
 {
     long remaining;
     unsigned int adjustment;
@@ -421,7 +421,7 @@ void far pascal RESERVE_ARRAY_STORAGE(unsigned int node)
    output to the next segment (STREAM_HOOK(0) probably returns the current one). */
 /* ---- STOVR113 (listing ovr_1d22_9b84:C140) ---- */
 extern long far pascal CURRENT_SEGMENT_SIZE(void);
-void far pascal ADVANCE_IF_SEGMENT_FULL(void)
+void far pascal ADVANCE_IF_SEGMENT_FULL(void)   /* moves output on when the segment holds 64K */
 {
     int stream;
     if (CURRENT_SEGMENT_SIZE()==0x10000L) {
@@ -436,7 +436,7 @@ void far pascal ADVANCE_IF_SEGMENT_FULL(void)
 /* ---- STOVR114 (listing ovr_1d22_9b84:C167) ---- */
 extern long far pascal CURRENT_SEGMENT_SIZE(void);
 extern void (far pascal *RESERVE_BYTES_HOOK)(unsigned int);
-void far pascal RESERVE_ARRAY_REMAINDER(unsigned int node,unsigned int offset)
+void far pascal RESERVE_ARRAY_REMAINDER(unsigned int node,unsigned int offset)   /* reserves the uninitialised tail of a huge array */
 {
     long chunk;
     long remaining;
@@ -464,7 +464,7 @@ void far pascal RESERVE_ARRAY_REMAINDER(unsigned int node,unsigned int offset)
    KIND_INFO_TABLE. */
 /* ---- STOVR115 (listing ovr_1d22_9b84:C233) ---- */
 extern signed char KIND_INFO_TABLE[];
-int far pascal TYPE_ALIGNMENT_OR_HUGE_PAD(register unsigned int node)
+int far pascal TYPE_ALIGNMENT_OR_HUGE_PAD(register unsigned int node)   /* huge-array padding, else element alignment */
 {
     unsigned int result;
     if(TYPE_B(node,TYPE_KIND)==TK_ARRAY && TYPE_B(node,TYPE_C_BYTE9)!=0) {
@@ -484,27 +484,27 @@ int far pascal GET_TYPE_FLAGS(unsigned int node)
     _BX=node;
     return *(signed char far *)MK_FP(TYPE_POOL,_BX+TYPE_C_FUNC_FLAGS);
 }
-
+/* IS_BASED_POINTER: 1 when node is a near pointer with a based-pointer base name (+5). */
 /* ---- STOVR117 (listing ovr_1d22_9b84:C298) ---- */
 int far pascal IS_BASED_POINTER(register unsigned int node)
 {
     return *(unsigned char far *)MK_FP(TYPE_POOL,node)==0x0D && *(unsigned int far *)MK_FP(TYPE_POOL,node+TYPE_C_PARAMS)!=0;
 }
-
+/* GET_TYPE_QUALIFIERS: returns the pointer qualifier byte (+7, const and volatile bits) of node. */
 /* ---- STOVR118 (listing ovr_1d22_9b84:C2BC) ---- */
 int far pascal GET_TYPE_QUALIFIERS(unsigned int node)
 {
     _BX=node;
     return *(signed char far *)MK_FP(TYPE_POOL,_BX+TYPE_C_PTR_QUALS);
 }
-
+/* GET_TYPE_FLAGS_ALT: same as GET_TYPE_FLAGS, returns the signed flags byte at +8 of node. */
 /* ---- STOVR119 (listing ovr_1d22_9b84:C2CF) ---- */
 int far pascal GET_TYPE_FLAGS_ALT(unsigned int node)
 {
     _BX=node;
     return *(signed char far *)MK_FP(TYPE_POOL,_BX+TYPE_C_FUNC_FLAGS);
 }
-
+/* GET_TYPE_KIND: returns the kind byte (TK_*) of node. */
 /* ---- STOVR120 (listing ovr_1d22_9b84:C2E2) ---- */
 unsigned char far pascal GET_TYPE_KIND(register unsigned int node)
 {

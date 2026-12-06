@@ -24,7 +24,7 @@ union HeapAddress {
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset);
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
-static void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)
+static void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)   /* Gives a handle item back to its page, freeing the page when it empties. */
 {
     union HeapAddress page;
     unsigned int descriptor;

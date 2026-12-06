@@ -12,7 +12,7 @@
    to the end of what the overlay manager allows). */
 #include "DATA.H"
 #include "HEAP.H"
-static void far pascal INIT_EMS_EXT_BANKS(void)
+static void far pascal INIT_EMS_EXT_BANKS(void)   /* Sets up the EMS bank and the extended-memory bank when their limits allow. */
 {
     if(EMS_PAGE_LIMIT>=0) INIT_EMS_BANK(0,0,EMS_PAGE_LIMIT);
     if(EXT_MEMORY_BASE>=0L) INIT_EXT_BANK(EXT_MEMORY_BASE,EXT_MEMORY_BANK_SIZE);

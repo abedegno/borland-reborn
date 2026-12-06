@@ -65,7 +65,7 @@ void pascal skipif(int mode, int done);
 int pascal skipblanks(int c);
 void pascal skiprest(int c);
 
-void pascal process(char *name)
+void pascal process(char *name)	/* reads and acts on a whole makefile, keeping the file, line and !if stack of the one that includes it */
 {
 	char *savefile;
 	int saveline;
@@ -119,7 +119,7 @@ done:
 	errfile = savefile;
 }
 
-void parseline(void)
+void parseline(void)	/* one expanded line: an implicit rule .from.to:, a .NAME switch, or (parsetarget()) a macro or a target */
 {
 	char *p;
 	char *to;
@@ -173,7 +173,7 @@ void parseline(void)
 	parsetarget();
 }
 
-int pascal keyword(char *name, char *value)
+int pascal keyword(char *name, char *value)	/* the switch .NAME or .NONAME (.PATH.ext = dir, .AUTODEPEND, .SILENT, .SWAP, .IGNORE, .KEEP): 0 when name is none of them */
 {
 	char *p;
 	char *dir;
@@ -241,7 +241,7 @@ int pascal keyword(char *name, char *value)
 	return 0;
 }
 
-void parsetarget(void)
+void parsetarget(void)	/* a line name = value, which defines a macro, or a target line (parsedep()) */
 {
 	char *p;
 	char *name;
@@ -390,12 +390,12 @@ struct cmd *getcmds(void)
 	return head;
 }
 
-int pascal isblank(register int c)
+int pascal isblank(register int c)	/* 1 for a space or a tab */
 {
 	return c == ' ' || c == '\t';
 }
 
-char *tempname(void)
+char *tempname(void)	/* the next in-line file name, MAKE0000.$$$ and up */
 {
 	tmpname[4] = tmpnum / 1000 % 10 + '0';
 	tmpname[5] = tmpnum / 100 % 10 + '0';
@@ -464,7 +464,7 @@ struct cmd *pascal interpcmd(struct cmd *prev)
 	return newcmd(prev, cmd, NULL);
 }
 
-void directive(void)
+void directive(void)	/* reads a ! line's directive and carries it out */
 {
 	register int c;
 
@@ -499,7 +499,7 @@ void directive(void)
 	}
 }
 
-int parsedirective(void)
+int parsedirective(void)	/* reads a directive's name into dirtype: the first character after it and the blanks, or -1 after an unknown directive */
 {
 	char *p;
 	int c;
@@ -538,7 +538,7 @@ int parsedirective(void)
 	return c;
 }
 
-void pascal doerror(int c)
+void pascal doerror(int c)	/* !error: ends MAKE with the rest of the line as the message */
 {
 	char *p;
 
@@ -548,7 +548,7 @@ void pascal doerror(int c)
 	fatal(errdirmsg, expbuf);
 }
 
-void pascal doinclude(int c)
+void pascal doinclude(int c)	/* !include "file" or <file>: looks in the current directory and then the -I directories, reads it with process() and goes back to this makefile where it was */
 {
 	char *savefile;
 	char *name;
@@ -602,7 +602,7 @@ void pascal doinclude(int c)
 	openat(infile, pos);
 }
 
-char *trimline(void)
+char *trimline(void)	/* expbuf without its leading and trailing blanks */
 {
 	char *p;
 
@@ -617,7 +617,7 @@ char *trimline(void)
 	return p;
 }
 
-void pascal doundef(register int c)
+void pascal doundef(register int c)	/* !undef name */
 {
 	if (!isalpha(c) && c != '_') {
 		error(badundefmsg);
@@ -628,7 +628,7 @@ void pascal doundef(register int c)
 	undefine(macname);
 }
 
-void pascal pushif(int state)
+void pascal pushif(int state)	/* opens an !if block with the given state, for the line before lineno */
 {
 	struct ifent *e;
 
@@ -639,7 +639,7 @@ void pascal pushif(int state)
 	ifstack = e;
 }
 
-void pascal doif(int c)
+void pascal doif(int c)	/* !if: when false, skips to the !else, the first true !elif or the !endif */
 {
 	if (ifexpand(c) && ifexpr(expbuf))
 		pushif(1);
@@ -652,7 +652,7 @@ void pascal doif(int c)
 	}
 }
 
-void pascal doelse(int c)
+void pascal doelse(int c)	/* !else after a taken part: skips to the !endif */
 {
 	skiprest(c);
 	if (ifstack && ifstack->state == 1) {
@@ -662,7 +662,7 @@ void pascal doelse(int c)
 		error(elsemsg);
 }
 
-void pascal doelif(int c)
+void pascal doelif(int c)	/* !elif after a taken part: skips the rest of the block to the !endif */
 {
 	skiprest(c);
 	if (ifstack && ifstack->state == 1) {
@@ -673,7 +673,7 @@ void pascal doelif(int c)
 		error(elifmsg);
 }
 
-void pascal doendif(int c)
+void pascal doendif(int c)	/* !endif: closes the innermost !if block */
 {
 	skiprest(c);
 	if (ifstack)
@@ -682,7 +682,7 @@ void pascal doendif(int c)
 		error(endifmsg);
 }
 
-int pascal getname(int c)
+int pascal getname(int c)	/* reads a name into macname, keeping maxname characters: the character after it */
 {
 	char *p;
 
@@ -693,7 +693,7 @@ int pascal getname(int c)
 	return c;
 }
 
-char *pascal alloc(unsigned n)
+char *pascal alloc(unsigned n)	/* malloc() that ends MAKE when memory runs out */
 {
 	char *p;
 
@@ -703,7 +703,7 @@ char *pascal alloc(unsigned n)
 	return p;
 }
 
-char *pascal dirpart(char *name)
+char *pascal dirpart(char *name)	/* for name<dir>: cuts name at the <: the directory with a \ at its end, or "" when there is none */
 {
 	char *end;
 	char *p;
@@ -725,7 +725,7 @@ char *pascal dirpart(char *name)
 	return "";
 }
 
-void pascal skipif(int mode, int done)
+void pascal skipif(int mode, int done)	/* skips lines up to the end of an !if part: mode 2 stops at !else or a true !elif (done 0) at depth 0, 1 at !else, 0 only at !endif */
 {
 	int line;
 	register int depth;
@@ -771,14 +771,14 @@ void pascal skipif(int mode, int done)
 	} while (depth >= 0);
 }
 
-int pascal skipblanks(register int c)
+int pascal skipblanks(register int c)	/* skips spaces from c on: the first other character */
 {
 	while (c == ' ')
 		c = nextch();
 	return c;
 }
 
-void pascal skiprest(register int c)
+void pascal skiprest(register int c)	/* reads to the end of the line */
 {
 	while (c != -1 && c != '\n')
 		c = nextch();

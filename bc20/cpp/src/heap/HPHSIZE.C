@@ -34,7 +34,7 @@ extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
    `huge` for BCC's _loadds, as in the rest of this file. */
 extern void far pascal FREE_TAG_NODES(unsigned int tag);
 extern unsigned int OWNER_TAG_BITMAP[16];
-void huge pascal FREE_OWNER_TAG(unsigned int tag)
+void huge pascal FREE_OWNER_TAG(unsigned int tag)   /* Frees all heap blocks of an owner tag and clears the tag's bit in OWNER_TAG_BITMAP. */
 {
     FREE_TAG_NODES(tag);
     _BL=tag;

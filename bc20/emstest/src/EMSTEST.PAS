@@ -37,25 +37,30 @@ var
   F: file of PageArr;
   NamePtr: ^Name8;
 
+{ Returns the free heap, as MemAvail gives it (never called). }
 function Avail: integer;
 begin
   Avail := MemAvail;
 end;
 
+{ Returns the largest free heap block, as MaxAvail gives it. }
 function BigAvail: integer;
 begin
   BigAvail := MaxAvail;
 end;
 
+{ Returns the largest free block in bytes, probably (never called). }
 function MaxBytes: real;
 begin
   MaxBytes := 32.0 * (BigAvail shr 1);
 end;
 
+{ Does nothing (never called). }
 procedure P4;
 begin
 end;
 
+{ Returns Value as Bytes * 2 hexadecimal digits. }
 function Hex(Value, Bytes: integer): Str4;
 const
   Digits: array[0..15] of char = '0123456789ABCDEF';
@@ -72,6 +77,7 @@ begin
   Hex := S;
 end;
 
+{ Returns the smaller of A and B. }
 function Min(A, B: integer): integer;
 begin
   if A < B then
@@ -85,6 +91,7 @@ const
 var
   Int67Vec: VecPtr absolute Int67Words;
 
+{ Calls EMS function Func (INT 67h) for the current handle; returns the status in AH. }
 function EmsCall(Func: byte; var Regs: RegType): byte;
 begin
   Regs.AH := Func;
@@ -93,6 +100,7 @@ begin
   EmsCall := Regs.AH;
 end;
 
+{ Returns true for status 0; otherwise prints the LIM error message for it and returns false. }
 function StatusOk(Status: byte): boolean;
 begin
   if Status = 0 then
@@ -123,6 +131,7 @@ begin
   end;
 end;
 
+{ Restores the page map and frees the pages, if a handle is held, then halts. }
 procedure Quit;
 begin
   if Handle <> -1 then
@@ -133,6 +142,7 @@ begin
   Halt;
 end;
 
+{ Prints Msg as an error and quits. }
 procedure Fatal(Msg: Str80);
 begin
   Writeln;
@@ -140,6 +150,7 @@ begin
   Quit;
 end;
 
+{ Prints OK. when Ok holds, else stops with Msg as a fatal error. }
 procedure Report(Ok: boolean; Msg: Str80);
 begin
   if Ok then
@@ -148,6 +159,7 @@ begin
     Fatal(Msg);
 end;
 
+{ Returns Value as a decimal string, right-aligned in Width. }
 function IntStr(Value, Width: integer): Str80;
 var
   S: Str80;
@@ -156,6 +168,7 @@ begin
   IntStr := S;
 end;
 
+{ Waits for a key; returns false when it is Esc. }
 function AskContinue: boolean;
 begin
   Write('Press Esc to abort or any other key to continue: ');
@@ -166,6 +179,7 @@ begin
   AskContinue := Ch <> #27;
 end;
 
+{ Returns the segment of the EMS page frame. }
 function FrameSeg: integer;
 begin
   if StatusOk(EmsCall($41, Regs)) then
@@ -174,6 +188,7 @@ begin
     Quit;
 end;
 
+{ Returns the number of free EMS pages. }
 function FreePageCount: integer;
 begin
   if StatusOk(EmsCall($42, Regs)) then
@@ -182,6 +197,7 @@ begin
     Quit;
 end;
 
+{ Maps logical page Logical into physical page Physical. }
 procedure MapPage(Physical, Logical: integer);
 begin
   Regs.AL := Physical;
@@ -190,6 +206,7 @@ begin
     Quit;
 end;
 
+{ Maps a logical page and fills it with its test pattern, I + Logical in word I. }
 procedure FillPage(Physical, Logical: integer);
 var
   I: integer;
@@ -199,6 +216,7 @@ begin
     Page[Physical]^[I] := I + Logical;
 end;
 
+{ Checks the test pattern in the logical page mapped at Physical; reports the first bad word and returns false. }
 function CheckPage(Physical, Logical: integer): boolean;
 var
   I: integer;
@@ -221,6 +239,7 @@ begin
   end;
 end;
 
+{ Maps a logical page and checks its test pattern. }
 function MapAndCheck(Physical, Logical: integer): boolean;
 var
   I: integer;
@@ -229,6 +248,7 @@ begin
   MapAndCheck := CheckPage(Physical, Logical);
 end;
 
+{ Maps the last four allocated pages into the four physical pages. }
 procedure MapWindow;
 var
   Logical: integer;
@@ -242,6 +262,7 @@ begin
   end;
 end;
 
+{ Allocates Pages pages to a new handle; returns Pages. }
 function Allocate(Pages: integer): integer;
 begin
   Regs.BX := Pages;
@@ -252,6 +273,7 @@ begin
   Handle := Regs.DX;
 end;
 
+{ Frees the handle and its pages. }
 procedure Deallocate;
 begin
   if not StatusOk(EmsCall($45, Regs)) then
@@ -259,6 +281,7 @@ begin
   Handle := -1;
 end;
 
+{ Saves the page map for the handle, then maps the window. }
 procedure SaveMap;
 begin
   if not StatusOk(EmsCall($47, Regs)) then
@@ -266,14 +289,17 @@ begin
   MapWindow;
 end;
 
+{ Restores the page map saved for the handle. }
 procedure RestoreMap;
 begin
   if not StatusOk(EmsCall($48, Regs)) then
     Quit;
 end;
 
+{ Part one: checks for an expanded memory manager and shows its version, page frame, pages and handles. }
 procedure PartOne;
 
+  { Returns the manager's LIM version, in BCD. }
   function Version: byte;
   begin
     if StatusOk(EmsCall($46, Regs)) then
@@ -282,6 +308,7 @@ procedure PartOne;
       Quit;
   end;
 
+  { Returns the total number of EMS pages. }
   function TotalPages: integer;
   begin
     if StatusOk(EmsCall($42, Regs)) then
@@ -290,6 +317,7 @@ procedure PartOne;
       Quit;
   end;
 
+  { Checks the INT 67h vector, the manager's status and its EMMXXXX0 device name; reports what is wrong. }
   function EmsInstalled: boolean;
   begin
     EmsInstalled := true;
@@ -319,8 +347,10 @@ procedure PartOne;
     end;
   end;
 
+  { Lists each EMS handle with its pages, and the free pages. }
   procedure ShowHandles;
 
+    { Fills Map with every handle and its page count; returns the number of handles. }
     function HandlePages(var Map): integer;
     begin
       Regs.ES := Seg(Map);
@@ -360,6 +390,7 @@ begin
   ShowHandles;
 end;
 
+{ Part two: allocates up to 128 pages, fills and checks every page, then frees them. }
 procedure PartTwo;
 begin
   Writeln('  PART TWO - BASIC EMS FUNCTIONS');
@@ -406,6 +437,7 @@ begin
   Report(FreePageCount = FreeBefore, 'Memory de-allocation failure');
 end;
 
+{ Part three: as part two, with 250 rounds of random page maps, checks and temporary file writes and reads. }
 procedure PartThree;
 begin
   Writeln('  PART THREE - EMS I/O FUNCTIONS');

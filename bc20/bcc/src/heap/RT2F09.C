@@ -6,7 +6,7 @@
    CODE_2: resolves a heap handle word to its bank (returned) and node offset
    (stored through offset). */
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset);
-unsigned int far pascal _loadds RESOLVE_HANDLE_FAR(unsigned int handle,unsigned int far *offset)
+unsigned int far pascal _loadds RESOLVE_HANDLE_FAR(unsigned int handle,unsigned int far *offset)   /* Returns the bank of a heap handle word and stores its node offset. */
 {
     return BCC_POOL_RESOLVE_WORD(handle,offset);
 }

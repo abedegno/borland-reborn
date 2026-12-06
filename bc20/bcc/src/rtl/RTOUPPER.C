@@ -8,7 +8,7 @@
    subtracting 32.  Only the low byte of value is used, so EOF (-1) comes
    back as 255.  The caller is RTL_STRUPR (RSTRLOW.C). */
 extern unsigned char _CTYPE[];
-unsigned int far pascal RTL_TOUPPER(int value)
+unsigned int far pascal RTL_TOUPPER(int value)   /* toupper: returns value in upper case. */
 {
     if(_CTYPE[(unsigned char)value+1]&8) return (unsigned char)value-32;
     return (unsigned char)value;

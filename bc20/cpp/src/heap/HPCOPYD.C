@@ -26,7 +26,7 @@
 #include "CPPHEAP.H"
 extern unsigned int far HEAP_PROGRAM_DS;
 extern HeapNode near * near pascal RNEWNODE(void);
-
+/* Copies a node descriptor's data words into a node of another bank, allocating that node when target is 0; returns target. */
 HeapNode near * near pascal RH_COPY_DESCRIPTOR(unsigned int source_bank,
     unsigned int target_bank,HeapNode near *source,HeapNode near *target)
 {

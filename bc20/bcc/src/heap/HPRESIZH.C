@@ -18,7 +18,7 @@ extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
     unsigned int far *offset);
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request);
-
+/* Shrinks the block behind a handle word to request bytes and adjusts field52 by the change. */
 static void near pascal RESIZE_HANDLE_BLOCK(unsigned int far *handle,unsigned int request)
 {
     unsigned int node_offset;

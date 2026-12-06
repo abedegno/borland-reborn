@@ -336,7 +336,7 @@ unsigned int far pascal ALLOC_TEMP_ENTRY(void)
 
 /* ---- FREE_TEMP_ENTRY (listing 063B) ---- */
 /* row FREE_TEMP_ENTRY (offset 0x63B): stub 0BE2:00F2 = FREE_TEMP_ENTRY */
-
+/* FREE_TEMP_ENTRY: returns a TDTOR record to TEMP_ENTRY_POOL_SEG. */
 void far pascal FREE_TEMP_ENTRY(unsigned int node)
 {
     POOL_FREE_ITEM(&TEMP_ENTRY_POOL_SEG,node);
@@ -803,7 +803,7 @@ unsigned char far pascal IS_UNIQUE_NONVIRTUAL_BASE(unsigned int left,unsigned in
 
 /* ---- IS_UNIQUE_BASE (listing 1084) ---- */
 /* row X00F_28 (offset 0x1084): stub 0BE2:0066 = IS_UNIQUE_BASE */
-
+/* IS_UNIQUE_BASE: 1 if left is right or occurs exactly once among the bases of right, a virtual path allowed (casts and qualified member access use it). */
 unsigned char far pascal IS_UNIQUE_BASE(unsigned int left,unsigned int right)
 {
     unsigned int count;
@@ -884,7 +884,7 @@ static unsigned int far pascal FIND_COPY_MEMBER(unsigned int kind,unsigned int t
 
 /* ---- FIND_COPY_CTOR (listing 1245) ---- */
 /* row X00F_22 (offset 0x1245): stub 0BE2:003E = FIND_COPY_CTOR */
-
+/* FIND_COPY_CTOR: the copy constructor of type (FIND_COPY_MEMBER kind 5), or 0. */
 unsigned int far pascal FIND_COPY_CTOR(unsigned int type,unsigned char any)
 {
     return FIND_COPY_MEMBER(5,type,any);
@@ -892,7 +892,7 @@ unsigned int far pascal FIND_COPY_CTOR(unsigned int type,unsigned char any)
 
 /* ---- FIND_COPY_ASSIGN (listing 125B) ---- */
 /* row X00F_21 (offset 0x125B): stub 0BE2:0070 = FIND_COPY_ASSIGN */
-
+/* FIND_COPY_ASSIGN: the copy assignment operator of type (FIND_COPY_MEMBER kind 0x0B), or 0. */
 unsigned int far pascal FIND_COPY_ASSIGN(unsigned int type,unsigned char any)
 {
     return FIND_COPY_MEMBER(0xb,type,any);
@@ -1191,7 +1191,7 @@ static void near pascal FREE_INIT_LIST(unsigned int list)
 
 /* ---- FIND_INIT_BY_BASE (listing 1983) ---- */
 /* row FIND_INIT_BY_BASE (offset 0x1983): stub none (static) = FIND_INIT_BY_BASE */
-
+/* FIND_INIT_BY_BASE: the mem-initializer entry whose target is the base class type key, or 0 (same body as FIND_INIT_BY_MEMBER). */
 static unsigned int near pascal FIND_INIT_BY_BASE(unsigned int key,unsigned int node)
 {
     while(node) {

@@ -311,7 +311,7 @@ extern void far pascal RTL_LDOUBLE_DIV(void far *,void far *);
 extern long far pascal LMUL_WITH_OVERFLOW(long,long);
 static void near pascal REPORT_CONSTANT_TOO_LARGE(void);
 
-unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)
+unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)   /* folds a constant operator node (see above) */
 {
     unsigned int right;
     long lv;

@@ -14,7 +14,7 @@
 #include "RHHEAP.H"
 extern unsigned int near pascal RH_TRY_FLAG20(HeapNode near *node);
 extern unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node);
-unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node)
+unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node)   /* Tries to give up node by moving it to another bank or discarding it; returns 0 on success, else 1002h. */
 {
     if((ACTIVE_HEAP.field5&0x40) && (node->flags&0x400)
        && !(ACTIVE_HEAP.field5&1))

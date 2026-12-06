@@ -23,7 +23,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-void far pascal RTL_MEMMOVE(void far *destination,void far *source,unsigned count)
+void far pascal RTL_MEMMOVE(void far *destination,void far *source,unsigned count)   /* memmove: copies count bytes, backward when the blocks overlap that way. */
 {
     asm push ds
     asm mov dx,word ptr source+2

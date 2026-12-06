@@ -14,7 +14,7 @@
    Otherwise the node stays where it is inside the fixed region; returns 0. */
 #include "CPPHEAP.H"
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
-unsigned int near pascal UNFIX_LOW_NODE(HeapNode near *node)
+unsigned int near pascal UNFIX_LOW_NODE(HeapNode near *node)   /* Clears a node's fixed-low flag. If it was the highest fixed-low block, moves head down past it and returns 1, else 0. */
 {
     node->flags &= ~8;
     if(node->next==ACTIVE_HEAP.head) {

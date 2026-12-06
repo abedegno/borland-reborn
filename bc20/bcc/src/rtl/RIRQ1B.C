@@ -10,7 +10,7 @@
 /* DOS INT 1Bh callback. The interrupt attribute preserves the interrupted
    register/DS state and returns through IRET; the handler only sets the flag. */
 #include "DATA.H"
-static void interrupt RIRQ1B(void)
+static void interrupt RIRQ1B(void)   /* Ctrl-Break interrupt handler: sets CTRL_BREAK_SEEN. */
 {
     CTRL_BREAK_SEEN=1;
 }

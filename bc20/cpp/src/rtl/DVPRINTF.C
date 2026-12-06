@@ -31,7 +31,7 @@
    void cdecl dprintf(char far *format, ...): passes the argument list to the
    console printf RTL_DVPRINTF (DVPRINTF). */
 extern void far pascal RTL_DVPRINTF(char far *format,char far *args);
-
+/* dprintf: prints a formatted message to the console through RTL_DVPRINTF. */
 void far cdecl RTL_DPRINTF(char far *format,...)
 {
     char far *args;
@@ -71,7 +71,7 @@ void far cdecl RTL_DPRINTF(char far *format,...)
 extern char near LONG_MIN_DIGITS[];     /* DS:5738: "2147483648" */
 
 #define PUT(c) { _DX=(c); _AH=2; geninterrupt(0x21); }
-
+/* Prints format with the argument list args to the console through DOS function 02h. */
 void far pascal RTL_DVPRINTF(char far *format,char far *args)
 {
     unsigned long unsigned_value;

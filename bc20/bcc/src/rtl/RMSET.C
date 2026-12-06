@@ -16,7 +16,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-void far * far pascal RTL_MEMSET(void far *destination,int c,unsigned count)
+void far * far pascal RTL_MEMSET(void far *destination,int c,unsigned count)   /* memset: fills count bytes with c; returns destination. */
 {
     asm les di,destination
     asm mov cx,count

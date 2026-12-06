@@ -42,7 +42,7 @@ extern HeapNode near *HANDLE_RING_NODES[];
 extern void near pascal RH_CLEAR_TAG_ENTRY(HeapNode near *node);
 extern void near pascal TAG_NODE(HeapNode near *node);
 extern void near pascal UNTAG_NODE(HeapNode near *node);
-
+/* Records node as the newest entry of the handle ring, stepping the clear, tag and untag cursors. */
 void near pascal RING_PUSH_NODE(HeapNode near *node,unsigned char force)
 {
     _ES=ACTIVE_HEAP.program_segment;
@@ -97,7 +97,7 @@ store:
     node->field13=_CL;
     node->flags|=0x1000;
 }
-
+/* Steps the ring's tag cursor back one slot, tagging the node there, when it is 3 or more slots ahead of the newest. */
 void near pascal RING_ADVANCE_CURSOR(void)
 {
     _ES=ACTIVE_HEAP.program_segment;
