@@ -307,25 +307,25 @@ OBJ_INIT:	xor	ax, ax	;@12310
 NEW_OBJ_RECORD_FIELD:	call	NEW_OBJ_ITEM	;@1232B
 	mov	byte ptr es:[OBJ_KIND], 18h	;@1232E
 	mov	byte ptr es:[0Ch], bl	;@12334
-	mov	word ptr es:[8], bp	;@12339
+	mov	word ptr es:[OBJ_INDEX], bp	;@12339
 	retf	;@1233E
 NEW_OBJ_STRUC_MEMBER:	call	NEW_OBJ_ITEM	;@1233F
 	mov	byte ptr es:[OBJ_KIND], 17h	;@12342
 	mov	word ptr es:[0Ch], si	;@12348
 	mov	word ptr es:[0Eh], di	;@1234D
-	mov	word ptr es:[8], bp	;@12352
+	mov	word ptr es:[OBJ_INDEX], bp	;@12352
 	retf	;@12357
 NEW_OBJ_STRUC_TYPE:	call	NEW_OBJ_ITEM	;@12358
 	mov	byte ptr es:[OBJ_KIND], 19h	;@1235B
 	mov	word ptr es:[0Ch], si	;@12361
 	mov	word ptr es:[0Eh], di	;@12366
-	mov	word ptr es:[8], bp	;@1236B
+	mov	word ptr es:[OBJ_INDEX], bp	;@1236B
 	retf	;@12370
 NEW_OBJ_UNION_TYPE:	call	NEW_OBJ_ITEM	;@12371
 	mov	byte ptr es:[OBJ_KIND], 1Ah	;@12374
 	mov	word ptr es:[0Ch], si	;@1237A
 	mov	word ptr es:[0Eh], di	;@1237F
-	mov	word ptr es:[8], bp	;@12384
+	mov	word ptr es:[OBJ_INDEX], bp	;@12384
 	retf	;@12389
 ; STREAM_NOTE_LINE, STREAM_NOTE_QDEBUG_LINE: a line number noted in the debug stream (an entry
 ; of kind 2, or a step of kind 3 when it is close to the last).
@@ -693,11 +693,11 @@ NEW_OBJ_COMM:	call	NEW_OBJ_ITEM	;@126A5
 NEW_OBJ_PUBLIC:	call	NEW_OBJ_ITEM	;@126CF
 	mov	byte ptr es:[OBJ_KIND], 0Bh	;@126D2
 ; NEW_OBJ_PUBLIC_FIELDS: a public item's fields.
-NEW_OBJ_PUBLIC_FIELDS:	mov	word ptr es:[10h], dx	;@126D8
-	mov	word ptr es:[0Ah], bx	;@126DD
-	mov	word ptr es:[0Ch], si	;@126E2
-	mov	word ptr es:[0Eh], di	;@126E7
-	mov	word ptr es:[12h], bp	;@126EC
+NEW_OBJ_PUBLIC_FIELDS:	mov	word ptr es:[OPUB_SEGMENT], dx	;@126D8
+	mov	word ptr es:[OPUB_GROUP], bx	;@126DD
+	mov	word ptr es:[OPUB_OFFSET], si	;@126E2
+	mov	word ptr es:[OPUB_OFFSET_HIGH], di	;@126E7
+	mov	word ptr es:[OPUB_NUMBER], bp	;@126EC
 	retf	;@126F1
 NEW_OBJ_PUBLIC_REF:	call	NEW_OBJ_ITEM	;@126F2
 	mov	byte ptr es:[OBJ_KIND], 13h	;@126F5
@@ -713,17 +713,17 @@ NEW_OBJ_LOCALS:	call	NEW_OBJ_ITEM	;@12708
 	mov	word ptr es:[10h], dx	;@12716
 	mov	word ptr es:[0Ch], si	;@1271B
 	mov	word ptr es:[0Eh], di	;@12720
-	mov	word ptr es:[8], bp	;@12725
+	mov	word ptr es:[OBJ_INDEX], bp	;@12725
 	retf	;@1272A
 NEW_OBJ_LOCALS_2:	call	NEW_OBJ_ITEM	;@1272B
 	mov	byte ptr es:[OBJ_KIND], 15h	;@1272E
 	mov	word ptr es:[0Ch], si	;@12734
 	mov	word ptr es:[0Eh], di	;@12739
-	mov	word ptr es:[8], bp	;@1273E
+	mov	word ptr es:[OBJ_INDEX], bp	;@1273E
 	retf	;@12743
 NEW_OBJ_LOCALS_3:	call	NEW_OBJ_ITEM	;@12744
 	mov	byte ptr es:[OBJ_KIND], 16h	;@12747
-	mov	word ptr es:[8], bp	;@1274D
+	mov	word ptr es:[OBJ_INDEX], bp	;@1274D
 	retf	;@12752
 ; NEW_OBJ_MODEND: the object item (kind 0Eh) for END's start address.
 NEW_OBJ_MODEND:	mov	cx, ax	;@12753

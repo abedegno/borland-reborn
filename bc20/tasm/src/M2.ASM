@@ -846,8 +846,7 @@ LIST_UNKNOWN_BYTES:	mov	bx, 3910h	;@1010C
 	stosb	;@10119
 	call	BUFFER_ADVANCE	;@1011A
 	retf	;@1011D
-; LIST_SEGMENT_PART, LIST_WORD_BAR, LIST_WORD_GT: a word in the code field followed by ":", "
-; "
+; LIST_SEGMENT_PART, LIST_WORD_BAR, LIST_WORD_GT: a word in the code field followed by ":", "|"
 ; or ">" (the marks of a listing's segment, relocatable and other values).
 LIST_SEGMENT_PART:	mov	word ptr ds:[LIST_VALUE], ax	;@1011E
 	mov	bx, LIST_CODE_FIELD	;@10121
@@ -1726,8 +1725,11 @@ COMPARE_SYMBOL_NAMES:	mov	es, ax	;@10890
 	push	ss	;@108B5
 	pop	ds	;@108B6
 	ret	;@108B7
-; FATAL_XREF_WRITE: the cross-reference file could not be written.
-FATAL_XREF_WRITE:	mov	si, EQU_EMPTY_TEXT	;@108B8
+; FATAL_XREF_WRITE: XREF_NOTE_NAME for every symbol (FOR_EACH_SYMBOL, with SI the near stub at
+; CS:8Eh in CODE0 that calls it), before LIST_SYMBOLS lists them. The name does not fit: it
+; reports no failed write. 8Eh is that code offset, not DGROUP's EQU_EMPTY_TEXT (also 8Eh); the
+; stub is unlabelled in M3, so the number stays.
+FATAL_XREF_WRITE:	mov	si, 8Eh	; the near stub calling XREF_NOTE_NAME	;@108B8
 	call	far ptr FAR_FOR_EACH_SYMBOL	;@108BB
 	ret	;@108C0
 ; XREF_NOTE_NAME: a cross-reference entry for the symbol AX (not .TYPE, registers or numbers).

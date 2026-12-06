@@ -745,8 +745,9 @@ WRITE_TYPEDEF:	push	ax	;@13E94
 	stosw	;@13EB1
 	jmp	OMF_END_RECORD	;@13EB2
 ; WRITE_TYPEDEF_2: a COMENT E3h type: the index BP, the name AX, the word BX, code 21h and the word
-; DX
-; (no caller found).
+; DX (a union, item kind 1Ah). Called by OBJ_WRITE_DEBUG (M4) through SI, which it loads with this
+; routine's code offset (4505h) by item kind, as WRITE_TYPEDEF_3 to _7 with 4526h to 459Eh; this is
+; a compare chain on the kind, not a table, and the offsets are written as numbers.
 WRITE_TYPEDEF_2:	push	ax	;@13EB5
 	mov	al, 88h	;@13EB6
 	call	OMF_BEGIN_RECORD	;@13EB8
@@ -766,7 +767,7 @@ WRITE_TYPEDEF_2:	push	ax	;@13EB5
 	stosw	;@13ED2
 	jmp	OMF_END_RECORD	;@13ED3
 ; WRITE_TYPEDEF_3: a COMENT E3h type: index BP, size 2, code 15h, of the type BX (a near pointer,
-; inferred; no caller found).
+; item kind 1Bh; called through SI by OBJ_WRITE_DEBUG at 4526h).
 WRITE_TYPEDEF_3:	mov	al, 88h	;@13ED6
 	call	OMF_BEGIN_RECORD	;@13ED8
 	mov	al, 40h	;@13EDB
@@ -790,7 +791,7 @@ WRITE_TYPEDEF_4:	and	ah, 0Fh	;@13EF2
 	stosb	;@13EFA
 	jmp	OMF_END_RECORD	;@13EFB
 ; WRITE_TYPEDEF_5: a COMENT E3h type: index BP, size 4, code 16h, of the type BX (a far pointer,
-; inferred; no caller found).
+; item kind 1Ch; called through SI by OBJ_WRITE_DEBUG at 454Eh).
 WRITE_TYPEDEF_5:	mov	al, 88h	;@13EFE
 	call	OMF_BEGIN_RECORD	;@13F00
 	mov	al, 40h	;@13F03
@@ -812,8 +813,7 @@ WRITE_TYPEDEF_5:	mov	al, 88h	;@13EFE
 	stosb	;@13F22
 	jmp	OMF_END_RECORD	;@13F23
 ; WRITE_TYPEDEF_6: a COMENT E3h type: index BP, size 4, code 18h, of the type BX (a pointer,
-; inferred;
-; no caller found).
+; item kind 1Dh; called through SI by OBJ_WRITE_DEBUG at 4576h).
 WRITE_TYPEDEF_6:	mov	al, 88h	;@13F26
 	call	OMF_BEGIN_RECORD	;@13F28
 	mov	al, 40h	;@13F2B
@@ -835,7 +835,7 @@ WRITE_TYPEDEF_6:	mov	al, 88h	;@13F26
 	stosb	;@13F4A
 	jmp	OMF_END_RECORD	;@13F4B
 ; WRITE_TYPEDEF_7: a COMENT E3h type: index BP, size 6, code 19h, of the type BX (a 48-bit pointer,
-; inferred; no caller found).
+; item kind 1Eh; called through SI by OBJ_WRITE_DEBUG at 459Eh).
 WRITE_TYPEDEF_7:	mov	al, 88h	;@13F4E
 	call	OMF_BEGIN_RECORD	;@13F50
 	mov	al, 40h	;@13F53

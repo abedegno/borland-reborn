@@ -228,7 +228,7 @@ DGROUP	group	DATA,BSS
 	public	CHECK_FIELD_NAME_KIND
 	public	NEW_RECORD_FIELD
 	public	START_MACRO_BODY
-	public	IS_RECORD_AX
+	public	IS_TEXT_OR_ALIAS
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
 	extrn	STRUCTURE_TYPE:near
@@ -2970,8 +2970,8 @@ IS_RECORD:	mov	bp, ds	;@0081F
 	mov	ax, ds	;@0082A
 	mov	ds, bp	;@0082C
 	ret	;@0082E
-; IS_RECORD_AX: IS_RECORD for the symbol AX (inferred).
-IS_RECORD_AX	label	near
+; IS_TEXT_OR_ALIAS: zero flag when the symbol AX is of kind 1 or 0Eh (a text macro or an alias).
+IS_TEXT_OR_ALIAS	label	near
 	mov	bp, ds	;@0082F
 	mov	ds, ax	;@00831
 	mov	al, byte ptr ds:[SYM_KIND]	;@00833

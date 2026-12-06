@@ -925,7 +925,7 @@ DGROUP	group	DATA,BSS
 	extrn	CHECK_FIELD_NAME_KIND:near
 	extrn	NEW_RECORD_FIELD:near
 	extrn	START_MACRO_BODY:near
-	extrn	IS_RECORD_AX:near
+	extrn	IS_TEXT_OR_ALIAS:near
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
@@ -4780,7 +4780,7 @@ RESOLVE_REGISTER_OPERAND	label	near
 	ret	;@05731
 ; CHECK_UNDEFINED_OPERAND: an operand whose symbol word +6 is set is noted as undefined (inferred).
 CHECK_UNDEFINED_OPERAND	label	near
-	cmp	word ptr es:[6], 0	;@05732
+	cmp	word ptr es:[OPND_SYMBOL], 0	;@05732
 	jne	@@4	;@05738
 	ret	;@0573A
 @@4:	jmp	NOTE_UNDEFINED	;@0573B
@@ -4960,7 +4960,8 @@ OPERAND_TYPE_KIND:	cmp	al, 8Ah	;@0591D
 	jmp	short @@2	;@05945
 @@1:	mov	al, 8Ah	;@05947
 @@2:	ret	;@05949
-; TRIAL_FAIL_OR_SHORT: SHORT's operand; in a trial parse an error returns at once.
+; TRIAL_FAIL_OR_SHORT: MASM's "type PTR expression": the size type of the left operand given to the
+; right one; in a trial parse an error returns at once.
 TRIAL_FAIL_OR_SHORT:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@0594A
 	je	@@1	;@0594F
 	test	word ptr ds:[MODE_FLAGS], 2000h	;@05951
@@ -5280,12 +5281,13 @@ TRIAL_FAIL_OR_COLON:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@05BB2
 	call	OPERAND_TO_POINTER	;@05D12
 	call	OPERAND_FRAME	;@05D15
 	jmp	RIGHT_OPERAND_OK	;@05D18
-; OPERAND_OVERRIDE_KEEP, OPERAND_OVERRIDE, OPERAND_OVERRIDE_BODY: a segment override applied to
-; the left operand (keeping its forward-reference mark, or not).
+; OPERAND_OVERRIDE_KEEP, OPERAND_OVERRIDE, OPERAND_OVERRIDE_BODY: SYMTYPE's and .TYPE's values: the
+; SYMTYPE/.TYPE attribute byte of the left operand (OPERAND_OVERRIDE_KEEP keeps its +6 symbol, the
+; forward-reference mark). Not a segment override.
 OPERAND_OVERRIDE_KEEP:	call	SET_LEFT_OPERAND	;@05D1B
 	push	word ptr es:[OPND_SYMBOL]	;@05D1E
 	call	OPERAND_OVERRIDE_BODY	;@05D23
-	pop	word ptr es:[6]	;@05D26
+	pop	word ptr es:[OPND_SYMBOL]	;@05D26
 	jmp	LEFT_OPERAND_OK	;@05D2B
 OPERAND_OVERRIDE:	call	SET_LEFT_OPERAND	;@05D2E
 	call	OPERAND_OVERRIDE_BODY	;@05D31
@@ -20661,7 +20663,7 @@ FINISH_LINE:	call	far ptr REPORT_ERRORS_HERE	;@0F5FF
 @@16:	call	DIRECTIVE_START	;@0F710
 	jne	@@19	;@0F713
 	mov	ax, dx	;@0F715
-	call	near ptr IS_RECORD_AX	;@0F717
+	call	near ptr IS_TEXT_OR_ALIAS	;@0F717
 	jne	@@17	;@0F71A
 	call	RESTART_STATEMENT	;@0F71C
 	sub	si, 2	;@0F71F
