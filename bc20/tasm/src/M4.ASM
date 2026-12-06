@@ -61,7 +61,7 @@ DGROUP	group	DATA,BSS
 	public	NEW_TYPE_INDEXES
 	public	RESERVE_ENTRY
 	public	STORE_DATA_BYTES
-	public	SET_STRUC_DATA_END
+	public	TRIM_PENDING_DATA
 	public	NOTE_DATA_FIXUP
 	public	GROUP_ADD_SEGMENT
 	public	OBJ_FREE_ALL
@@ -113,15 +113,15 @@ DGROUP	group	DATA,BSS
 	extrn	WRITE_TYPEDEF_8:near
 	extrn	WRITE_RECORD_FIELD:near
 	extrn	WRITE_STRUC_MEMBER:near
-	extrn	WRITE_STRUCT_MEMBER:near
+	extrn	END_STRUC_MEMBERS:near
 	extrn	WRITE_GRPDEF:near
 	extrn	WRITE_GROUP_MEMBER:near
 	extrn	END_GROUP_RECORD:near
-	extrn	WRITE_SEGMENT_LNAMES:near
+	extrn	WRITE_LNAMES_SEGDEF:near
 	extrn	END_EXTDEF:near
 	extrn	WRITE_EXTDEF:near
-	extrn	END_SEGDEF:near
-	extrn	WRITE_SEGDEF:near
+	extrn	CLEAR_BEFORE_COMDEF:near
+	extrn	WRITE_COMDEF:near
 	extrn	WRITE_EXPDEF:near
 	extrn	WRITE_PUBDEF:near
 	extrn	WRITE_LPUBDEF:near
@@ -139,19 +139,24 @@ DGROUP	group	DATA,BSS
 
 CODE0	segment byte public 'CODE'
 	assume	cs:CODE0
-; ERROR_REPORT: report the error CX (its number in the low byte; 4000h and 8000h mark kinds
-; that are always reported) at the current line, through ERROR_REPORT_FAR.
+; ERROR_REPORT: report the error CX at the current line through ERROR_REPORT_FAR, with DI and DX
+; as its operands for the message. CX holds the message number in its low bits. 4000h marks a
+; fatal error, which is always recorded. 8000h marks a warning: it is not counted as an error, and
+; it does not stop later errors on the same line from being recorded.
 ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@03208
 	ret	;@0320D
 ; FAR_MUL_32_RESULT: a far entry (call and RETF) to MUL_32_RESULT.
 FAR_MUL_32_RESULT:	call	MUL_32_RESULT	;@0320E
 	retf	;@03211
-; STRUCTURE_SIZE: DX:AX = the size of the structure AX.
+; STRUCTURE_SIZE: DX:AX = the size of a structure, read from its object data list AX (+10h, +12h).
+; AX is the STRUCD_ITEM that STRUC_DATA_ITEM returns, not the structure symbol.
 STRUCTURE_SIZE:	mov	es, ax	;@03212
 	mov	ax, word ptr es:[10h]	;@03214
 	mov	dx, word ptr es:[12h]	;@03218
 	ret	;@0321D
-; STRUCTURE_TYPE: BX = the type index of the structure AX (+14h).
+; STRUCTURE_TYPE: BX = the debug type index of a structure, read from its object data list AX
+; (+14h, given by NEW_DATA_ENTRY). AX is the STRUCD_ITEM that STRUC_DATA_ITEM returns, not the
+; structure symbol.
 STRUCTURE_TYPE:	mov	es, ax	;@0321E
 	mov	bx, word ptr es:[14h]	;@03220
 	ret	;@03225
@@ -159,7 +164,9 @@ CODE0	ends
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; APPEND_SOURCE_PLACE: a file's name and "(line)" (or ":" for the command line) for a message.
+; APPEND_SOURCE_PLACE: append to the message line at [BX] the zero-ended name at ES:DI, then "(n)
+; " where n is AX+1 (AX is a zero-based line), or ": " when ES is DGROUP (the "Command line" text
+; from SOURCE_CONTEXT_NAME). BX is left past the text.
 APPEND_SOURCE_PLACE:	mov	cx, ax	;@121FD
 	mov	si, di	;@121FF
 	call	APPEND_ES_STRING	;@12201
@@ -254,7 +261,9 @@ APPEND_TRIMMED:	jcxz	@@4	;@1228F
 	inc	di	;@122A8
 	loop	@@2	;@122A9
 @@4:	ret	;@122AB
-; COUNT_ERROR: count an error or a warning, and stop at the most allowed.
+; COUNT_ERROR: count the error record ES. RECORDED_MESSAGE_COUNT goes up by one, and so does
+; RECORDED_ERROR_COUNT unless ERR_CODE has 8000h (a warning). Each count is kept no higher than
+; its most allowed (MAX_RECORDED_MESSAGES, MAX_RECORDED_ERRORS).
 COUNT_ERROR:	inc	word ptr ds:[RECORDED_MESSAGE_COUNT]	;@122AC
 	mov	ax, word ptr ds:[MAX_RECORDED_MESSAGES]	;@122B0
 	cmp	ax, word ptr ds:[RECORDED_MESSAGE_COUNT]	;@122B3
@@ -522,7 +531,9 @@ DEBUG_ENTRY_END_SCOPE:	mov	cx, 5	;@124E8
 	mov	ax, dx	;@124F4
 	stosw	;@124F6
 	retf	;@124F7
-; DEBUG_ENTRY_COMMENT_END: a one-byte data stream entry of kind 1, a mark; far.
+; DEBUG_ENTRY_COMMENT_END: a one-byte entry of kind 1 in the debug entry stream (OBJ_DATA_ROOM).
+; It marks the end of a ?DEBUG C record (QDEBUG_DATA_ENTRY), where STREAM_COMMENT_END finishes the
+; record; far.
 DEBUG_ENTRY_COMMENT_END:	mov	cx, 1	;@124F8
 	call	OBJ_DATA_ROOM	;@124FB
 	mov	al, 1	;@124FE
@@ -613,14 +624,14 @@ OBJ_DATA_ROOM:	mov	ax, word ptr ds:[OBJ_DATA_BLOCK]	;@12580
 ; OBJ_DATA_CLOSE_2: the open debug stream block ([DEBUG_STREAM_BLOCK]) closed and linked into the
 ; item list.
 OBJ_DATA_CLOSE_2:	mov	cx, word ptr ds:[DEBUG_STREAM_BLOCK]	;@125C6
-	jcxz	OBJ_DATA_ROOM_RET	;@125CA
+	jcxz	OBJ_DATA_CLOSE_RET	;@125CA
 	mov	word ptr ds:[DEBUG_STREAM_BLOCK], 0	;@125CC
 	jmp	short OBJ_DATA_LINK	;@125D2
 ; OBJ_DATA_CLOSE, OBJ_DATA_CLOSE_2, OBJ_DATA_LINK: the open debug entry block ([4FF6h], or the line
 ; stream block [4FF8h]) closed
 ; and linked into the item list.
 OBJ_DATA_CLOSE:	mov	cx, word ptr ds:[OBJ_DATA_BLOCK]	;@125D4
-	jcxz	OBJ_DATA_ROOM_RET	;@125D8
+	jcxz	OBJ_DATA_CLOSE_RET	;@125D8
 	mov	word ptr ds:[OBJ_DATA_BLOCK], 0	;@125DA
 OBJ_DATA_LINK:	mov	es, cx	;@125E0
 	mov	cx, word ptr ds:[OBJ_ITEM_TAIL]	;@125E2
@@ -633,12 +644,17 @@ OBJ_DATA_LINK:	mov	es, cx	;@125E0
 	mov	ds, cx	;@125FB
 	mov	word ptr ds:[OBJ_NEXT], dx	;@125FD
 	pop	ds	;@12601
-	jmp	short OBJ_DATA_ROOM_RET	;@12602
+	jmp	short OBJ_DATA_CLOSE_RET	;@12602
 @@1:	mov	word ptr ds:[OBJ_ITEM_HEAD], dx	;@12604
-; OBJ_DATA_ROOM_RET: return: a jump island placed after OBJ_DATA_ROOM.
-OBJ_DATA_ROOM_RET:	ret	;@12608
+; OBJ_DATA_CLOSE_RET: return: the end of OBJ_DATA_LINK. OBJ_DATA_CLOSE and OBJ_DATA_CLOSE_2 also
+; jump here when no block is open (formerly OBJ_DATA_ROOM_RET).
+OBJ_DATA_CLOSE_RET:	ret	;@12608
 ; NEW_OBJ_DOSSEG, NEW_OBJ_INCLUDELIB, NEW_OBJ_DEPENDENCY, NEW_OBJ_MODULE, NEW_OBJ_GROUP,
-; NEW_OBJ_SEGMENT, NEW_OBJ_EXTERN: object items of kinds 10h, 11h, 8, 9, 0Ah, 0 and 0Ch.
+; NEW_OBJ_SEGMENT, NEW_OBJ_EXTERN: object items of kinds 10h, 11h, 8, 9, 0Ah, 0 and 0Ch. As for
+; NEW_OBJ_ITEM, AX is the handle of the name and CL its length; ES is the item, and AX is too
+; except for DOSSEG and INCLUDELIB. A dependency gets the file time BX and date DX. A group gets
+; an empty segment list. A segment gets its attributes DL, frame BX and class name SI (length CH),
+; with an empty data stream and size 0. An external gets its debug type index BP. Far.
 NEW_OBJ_DOSSEG:	call	NEW_OBJ_ITEM	;@12609
 	mov	byte ptr es:[OBJ_KIND], 10h	;@1260C
 	retf	;@12612
@@ -731,7 +747,10 @@ NEW_OBJ_LOCALS_3:	call	NEW_OBJ_ITEM	;@12744
 	mov	byte ptr es:[OBJ_KIND], 16h	;@12747
 	mov	word ptr es:[OBJ_INDEX], bp	;@1274D
 	retf	;@12752
-; NEW_OBJ_MODEND: the object item (kind 0Eh) for END's start address.
+; NEW_OBJ_MODEND: the object item (kind 0Eh) for END and its start address. AL is the MODEND type,
+; kept at +5: 0 for no start address, 0C1h with one (NOTE_START_ADDRESS). The start address BX:DX
+; goes to +6 and +8, and its frame and target object items SI and DI (from SYMBOL_OBJ_ITEM) to +0Ah
+; and +0Ch, over the name fields; far.
 NEW_OBJ_MODEND:	mov	cx, ax	;@12753
 	call	NEW_OBJ_ITEM	;@12755
 	mov	byte ptr es:[OBJ_KIND], 0Eh	;@12758
@@ -753,8 +772,15 @@ FLUSH_ALL_SEGMENTS_2:	mov	al, 0	;@12787
 	mov	bx, 35D5h	;@12789
 	call	FOR_EACH_OF_KIND_2	;@1278C
 	retf	;@1278F
-; SEGMENT_MOVE_TO, SEGMENT_ORG_ENTRY: the segment's location moved (ORG, closing): its stream
-; given an entry (kind 0Fh) for the new place.
+; SEGMENT_MOVE_TO, SEGMENT_ORG_ENTRY: the location in the data list AX (CURRENT_DATA_LIST) moves.
+; SEGMENT_MOVE_TO (ORG; closing a segment or structure) raises the list's size (+10h, +12h) to
+; DI:SI, the location being left, if that is larger. Outside the end-of-pass replay (PASS_FLAGS
+; bit 1), it first flushes the list's pending entries when the new location BX:DX differs from
+; DI:SI. SEGMENT_ORG_ENTRY (ORG, from SET_LOCATION) flushes the pending entries and adds a stream
+; entry of kind 0Fh for the new location BX:DX (+6, +8). In the replay, it finds the kind 0Fh
+; entry already at BX:DX and makes it the pending entry (+1Ch) and search position (+1Ah). Far.
+; The store of the location's low word is written with the equate SENT_USED (+6), whose name is
+; about a data entry's bytes in use; in a kind 0Fh entry that word is the location's low word.
 SEGMENT_MOVE_TO:	mov	es, ax	;@12790
 	test	byte ptr ds:[PASS_FLAGS], 2	;@12792
 	jne	@@2	;@12797
@@ -805,7 +831,15 @@ SEGMENT_ORG_ENTRY:	mov	es, ax	;@127BF
 	mov	word ptr es:[1Ch], ax	;@12816
 	mov	word ptr es:[1Ah], ax	;@1281A
 @@5:	retf	;@1281E
-; NEW_DUP_ENTRY: a DUP block's entry (kind 2) in the segment's data stream: its count DI:SI.
+; NEW_DUP_ENTRY: a DUP block's entry (kind 2) in the stream of the data list AX, added after the
+; list's pending entries are flushed. It holds the location BX:DX (+6, +8), the count DI:SI (+14h,
+; +16h), and an empty item list (+0Ch, which WRITE_DUP_BLOCK walks) with size 0 of its own. AX =
+; the entry. In the end-of-pass replay (PASS_FLAGS bit 1), the pending fixups are placed first,
+; then the kind 2 entry already at BX:DX is found (the search starts at +1Ch, or at the first
+; entry) and made the pending entry and search position (+1Ch, +1Ah). AX = that entry, or 0 when
+; there is none. Far. The store of the location's low word is written with the equate SENT_USED
+; (+6), whose name is about a data entry's bytes in use; in a kind 2 entry that word is the
+; location's low word.
 NEW_DUP_ENTRY:	mov	es, ax	;@1281F
 	test	byte ptr ds:[PASS_FLAGS], 2	;@12821
 	jne	@@1	;@12826
@@ -1058,8 +1092,12 @@ STORE_DATA_BYTES:	mov	es, ax	;@12A16
 	pop	es	;@12AB0
 	mov	word ptr es:[1Ch], ax	;@12AB1
 	ret	;@12AB5
-; SET_STRUC_DATA_END: a structure's data block's end set at the location BX.
-SET_STRUC_DATA_END:	mov	es, ax	;@12AB6
+; TRIM_PENDING_DATA: when the data list AX is a segment item (kind 0) with a pending data entry
+; (+1Ch), cut that entry to end at the location BX: its byte count (+0Ch) becomes BX less its
+; start (+8), and its used size (+6) follows. Otherwise it does nothing. Far. Its only caller is
+; TRIM_DATA_AT_LOCATION, which PASS_RUN calls after each line with the location counter (formerly
+; SET_STRUC_DATA_END).
+TRIM_PENDING_DATA:	mov	es, ax	;@12AB6
 	cmp	byte ptr es:[4], 0	;@12AB8
 	jne	@@1	;@12ABE
 	mov	ax, word ptr es:[1Ch]	;@12AC0
@@ -1072,9 +1110,11 @@ SET_STRUC_DATA_END:	mov	es, ax	;@12AB6
 	mov	word ptr es:[0Ch], bx	;@12AD4
 	mov	word ptr es:[6], di	;@12AD9
 @@1:	retf	;@12ADE
-; STORE_DATA_PLACE: the fixup block's search position (+8) set to DI, and the fixup added there
-; (FIXUP_ADD_SMALL).
-STORE_DATA_PLACE:	mov	word ptr es:[8], di	;@12ADF
+; FIXUP_NOT_FOUND: reached from FIXUP_FIND_BLOCK in the end-of-pass replay when the fixup at BX:DX
+; lies before the fixup at DI of the fixup block ES, so it is not in that block. DI is kept as the
+; block's search position (+8), and the fixup is then added as a new one to the list's pending
+; fixup block (FIXUP_ADD_SMALL) (formerly STORE_DATA_PLACE).
+FIXUP_NOT_FOUND:	mov	word ptr es:[8], di	;@12ADF
 	pop	di	;@12AE4
 ; FIXUP_ADD_SMALL, FIXUP_FIND_BLOCK, FIXUP_FIND_DONE, FIXUP_IN_PLACE, FIXUP_NEXT_ITEM,
 ; FIXUP_ITEM_DONE, FIXUP_LINK_NEXT, FIXUP_IN_DATA, NOTE_DATA_FIXUP, FIXUP_NEW_ENTRY, FIXUP_FLUSH,
@@ -1094,7 +1134,7 @@ FIXUP_ADD_SMALL:	pop	es	;@12AE5
 	add	ax, 9	;@12B00
 	cmp	ax, 0D0h	;@12B03
 	ja	@@2	;@12B06
-	jmp	STORE_DATA_RECORD	;@12B08
+	jmp	FIXUP_APPEND	;@12B08
 @@1:	mov	ax, dx	;@12B0B
 	mov	dx, 2	;@12B0D
 	call	NEW_FIXUP_ENTRY	;@12B10
@@ -1116,7 +1156,7 @@ FIXUP_FIND_BLOCK:	push	di	;@12B1F
 @@1:	cmp	bx, word ptr es:[di+1]	;@12B3B
 	mov	ax, dx	;@12B3F
 	sbb	ax, word ptr es:[di+3]	;@12B41
-	jb	STORE_DATA_PLACE	;@12B45
+	jb	FIXUP_NOT_FOUND	;@12B45
 	jne	@@2	;@12B47
 	cmp	bx, word ptr es:[di+1]	;@12B49
 	je	@@4	;@12B4D
@@ -1136,8 +1176,9 @@ FIXUP_FIND_BLOCK:	push	di	;@12B1F
 	pop	ax	;@12B68
 	stosw	;@12B69
 FIXUP_FIND_DONE:	pop	es	;@12B6A
-; NEW_OBJ_EXTERN_RETF: return (far): a jump island placed after NEW_OBJ_EXTERN.
-NEW_OBJ_EXTERN_RETF:	retf	;@12B6B
+; FIXUP_SEARCH_RETF: return (far): the end of FIXUP_FIND_DONE. FIXUP_LINK_NEXT also jumps here
+; when FIXUP_IN_PLACE's search reaches the end of the stream (formerly NEW_OBJ_EXTERN_RETF).
+FIXUP_SEARCH_RETF:	retf	;@12B6B
 ; FIXUP_IN_PLACE: in the end-of-pass replay (PASS_FLAGS bit 1), the fixup at BX:DX looked for
 ; among the segment's data entries (kind 3) and fixup blocks (kind 6), the search starting at the
 ; last place (+1Ah) or the first entry (+0Ch): one already at BX:DX is rewritten, else it is added
@@ -1162,7 +1203,7 @@ FIXUP_ITEM_DONE:	mov	ax, word ptr es:[2]	;@12B8D
 ; FIXUP_LINK_NEXT: the next item AX noted as the search position (+1Ah) and examined; return at the
 ; list's end.
 FIXUP_LINK_NEXT:	and	ax, ax	;@12B92
-	je	NEW_OBJ_EXTERN_RETF	;@12B94
+	je	FIXUP_SEARCH_RETF	;@12B94
 	mov	word ptr es:[1Ah], ax	;@12B96
 	jmp	FIXUP_NEXT_ITEM	;@12B9A
 ; FIXUP_IN_DATA: a fixup at BX:DX inside the data entry ES added in place (FIXUP_ADD_SMALL); when it
@@ -1188,9 +1229,14 @@ FIXUP_IN_DATA:	sub	bx, word ptr es:[8]	;@12B9C
 	mov	es, ax	;@12BD1
 	jmp	FIXUP_ITEM_DONE	;@12BD3
 	db	90h	; a NOP to an even address, as EVEN gives elsewhere (here EVEN gives none: this piece of C0F9B starts at an odd address)	;@12BD5
-; NOTE_DATA_FIXUP: a fixup (CL kind, BX:DX location, SI and a word on the stack) noted in the
-; segment AX's
-; data stream: in its small fixup block (+1Eh) while there is room, else a new fixup entry.
+; NOTE_DATA_FIXUP: note a fixup (9 bytes: CL its kind, BX:DX its location, SI and DI the object
+; items it refers to) in the stream of the data list AX. For a segment item, the pending data
+; entry is flushed first when more than 1F0h bytes of it are used. The fixup then goes at the end
+; of the pending fixup block (+1Eh) while the block has room (at most 0D0h bytes). Otherwise the
+; full block is flushed and a new one begun (FIXUP_FLUSH, FIXUP_NEW_ENTRY_2), and a new block is
+; also begun when there is none. Another data list gets a fixup entry of its own
+; (FIXUP_NEW_ENTRY). In the end-of-pass replay (PASS_FLAGS bit 1), the fixup is looked for in
+; place (FIXUP_IN_PLACE). Far.
 NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	test	byte ptr ds:[PASS_FLAGS], 2	;@12BD8
 	jne	FIXUP_IN_PLACE	;@12BDD
@@ -1218,10 +1264,10 @@ NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	add	ax, 9	;@12C13
 	cmp	ax, 0D0h	;@12C16
 	ja	FIXUP_FLUSH	;@12C19
-; STORE_DATA_RECORD: a fixup of 9 bytes (CL, BX:DX, SI, the word on the stack) added at the end of
-; the fixup
-; block ES.
-STORE_DATA_RECORD:	mov	word ptr es:[6], ax	;@12C1B
+; FIXUP_APPEND: add a fixup as 9 bytes at DI, the end of the fixup block ES, whose used size (+6)
+; becomes AX. The bytes are CL, BX:DX, SI, and the caller's DI, which the caller pushed above the
+; saved list ES. ES is popped back to the list; far return (formerly STORE_DATA_RECORD).
+FIXUP_APPEND:	mov	word ptr es:[6], ax	;@12C1B
 	mov	al, cl	;@12C1F
 	stosb	;@12C21
 	mov	ax, bx	;@12C22
@@ -1234,9 +1280,9 @@ STORE_DATA_RECORD:	mov	word ptr es:[6], ax	;@12C1B
 	stosw	;@12C2C
 	pop	es	;@12C2D
 	retf	;@12C2E
-; FIXUP_NEW_ENTRY: a fixup entry of its own for the fixup (NEW_FIXUP_ENTRY, size 2), and the
-; segment's
-; fixup list flushed (SEGMENT_FLUSH_LIST); far.
+; FIXUP_NEW_ENTRY: for a data list ES that is not a segment item (from NOTE_DATA_FIXUP), the fixup
+; gets a fixup entry of its own (NEW_FIXUP_ENTRY, 2 paragraphs), which is moved at once to the end
+; of the list's stream (SEGMENT_FLUSH_LIST with DI 1Eh); far.
 FIXUP_NEW_ENTRY:	mov	ax, dx	;@12C2F
 	mov	dx, 2	;@12C31
 	call	NEW_FIXUP_ENTRY	;@12C34
@@ -1314,8 +1360,11 @@ OBJ_FREE_ALL:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@12C9B
 FAR_FREE_OBJ_CHILDREN:	mov	es, ax	;@12CC4
 	call	FREE_OBJ_CHILDREN	;@12CC6
 	retf	;@12CC9
-; OBJ_NEXT_PASS: before another pass, the object items kept (segments, groups, externals, the
-; module's dependencies, pointer and array types) and the rest freed.
+; OBJ_NEXT_PASS: before another pass, forget the open debug blocks (OBJ_DATA_BLOCK,
+; DEBUG_STREAM_BLOCK and LINE_SEGMENT cleared). Keep only the object items for segments, groups,
+; externals, communals, dependencies, and pointer and array types (kinds 0, 0Ah, 0Ch, 0Dh, 8,
+; 1Bh-1Fh); the segments have their data streams freed (FREE_OBJ_CHILDREN) and their search
+; position (OSEG_SEARCH) cleared. Every other item is unlinked and freed. Far.
 OBJ_NEXT_PASS:	xor	ax, ax	;@12CCA
 	mov	word ptr ds:[OBJ_DATA_BLOCK], ax	;@12CCC
 	mov	word ptr ds:[DEBUG_STREAM_BLOCK], ax	;@12CCF
@@ -1371,7 +1420,8 @@ OBJ_NEXT_PASS:	xor	ax, ax	;@12CCA
 @@8:	call	FREE_OBJ_CHILDREN	;@12D48
 	mov	word ptr es:[OSEG_SEARCH], ax	;@12D4B
 	jmp	@@7	;@12D4F
-; OBJ_FREE_POOL: give the item pool's unused paragraphs back to the heap.
+; OBJ_FREE_POOL: give the item pool's unused paragraphs ([OBJ_POOL_SEG], [OBJ_POOL_LEFT]) back to
+; the heap. CF is clear when some were freed and set when there were none. Far.
 OBJ_FREE_POOL:	mov	dx, word ptr ds:[OBJ_POOL_LEFT]	;@12D51
 	and	dx, dx	;@12D55
 	je	@@1	;@12D57
@@ -1428,7 +1478,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	mov	bx, 3D46h	;@12DE0
 	call	FOR_EACH_OF_KIND	;@12DE3
 	call	FLUSH_PENDING_RECORD	;@12DE6
-	call	END_SEGDEF	;@12DE9
+	call	CLEAR_BEFORE_COMDEF	;@12DE9
 	mov	al, 0	;@12DEC
 	mov	bx, 3D12h	;@12DEE
 	call	FOR_EACH_OF_KIND	;@12DF1
@@ -1450,7 +1500,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	WRITE_PASS_SEPARATOR	;@12E1E
 @@4:	call	OBJ_WRITE_DEBUG	;@12E21
 	call	WRITE_DEBUG_STREAMS	;@12E24
-	call	OBJ_WRITE_SOURCE_NAMES	;@12E27
+	call	OBJ_WRITE_LINE_NUMBERS	;@12E27
 	mov	al, 15h	;@12E2A
 	mov	bx, 3B3Eh	;@12E2C
 	call	FOR_EACH_OF_KIND	;@12E2F
@@ -1496,10 +1546,11 @@ SEGMENT_NEW_ENTRY:	push	cx	;@12E5A
 	mov	ds, cx	;@12E95
 	pop	cx	;@12E97
 	ret	;@12E98
-; NEW_OBJ_ITEM: a new item of the object module's list ([4FE8h]); the caller sets its kind (+4).
-; The kinds, and the records OBJ_WRITE writes for them: 0 a segment (SEGDEF), 8 a dependency
-; (COMENT E9h), 9 the module (THEADR), 0Ah a group (GRPDEF), 0Ch an external (EXTDEF), 10h
-; DOSSEG (COMENT 9Eh), 11h INCLUDELIB (COMENT 9Fh).
+; NEW_OBJ_ITEM: a new item (2 paragraphs from OBJ_ALLOC) at the end of the object module's list
+; ([4FE8h]). AX is the handle of its name (+6) and CL its length (+5); +1Ch and +1Eh are cleared.
+; ES = the item; the caller sets its kind (+4). The kinds, and the records OBJ_WRITE writes for
+; them: 0 a segment (SEGDEF), 8 a dependency (COMENT E9h), 9 the module (THEADR), 0Ah a group
+; (GRPDEF), 0Ch an external (EXTDEF), 10h DOSSEG (COMENT 9Eh), 11h INCLUDELIB (COMENT 9Fh).
 NEW_OBJ_ITEM:	push	ax	;@12E99
 	push	cx	;@12E9A
 	push	dx	;@12E9B
@@ -1527,9 +1578,9 @@ NEW_OBJ_ITEM:	push	ax	;@12E99
 	mov	word ptr es:[6], ax	;@12ED7
 	mov	byte ptr es:[5], cl	;@12EDB
 	ret	;@12EE0
-; FREE_OBJ_CHILDREN: free the object item ES's sub-items (+0Ch) and clear its list pointers (+0Ch to
-; +12h,
-; +1Ch, +1Eh).
+; FREE_OBJ_CHILDREN: free the object item ES's sub-items (the stream at +0Ch, each with
+; FREE_OBJ_ITEM), and clear its stream ends (+0Ch, +0Eh), its size (+10h, +12h) and its pending
+; entries (+1Ch, +1Eh). Returns AX = 0, which OBJ_NEXT_PASS stores as OSEG_SEARCH.
 FREE_OBJ_CHILDREN:	mov	cx, word ptr es:[0Ch]	;@12EE1
 	push	es	;@12EE6
 @@1:	jcxz	@@2	;@12EE7
@@ -1596,7 +1647,10 @@ OBJ_ALLOC:	cmp	word ptr ds:[OBJ_POOL_LEFT], dx	;@12F4C
 	add	word ptr ds:[OBJ_POOL_SEG], dx	;@12F7C
 	sub	word ptr ds:[OBJ_POOL_LEFT], dx	;@12F80
 	ret	;@12F84
-; SEGMENT_FLUSH_FIXUPS: the segment ES's pending fixups (+1Eh) moved into its stream.
+; SEGMENT_FLUSH_FIXUPS: put the data list ES's pending fixup block (+1Eh) into its stream just
+; before the entry at the end-of-pass replay's search position (+1Ah); the block becomes the list
+; head (+0Ch) when that entry is first. The block is then shrunk to its contents (OBJ_SHRINK).
+; Nothing is done when no block is pending.
 SEGMENT_FLUSH_FIXUPS:	xor	ax, ax	;@12F85
 	xchg	word ptr es:[1Eh], ax	;@12F87
 	or	ax, ax	;@12F8C
@@ -1627,7 +1681,7 @@ SEGMENT_FLUSH_PENDING:	mov	di, 1Eh	;@12FC2
 SEGMENT_FLUSH_LIST:	xor	ax, ax	;@12FCB
 	xchg	word ptr es:[di], ax	;@12FCD
 	or	ax, ax	;@12FD0
-	je	OBJ_ALLOC_RET	;@12FD2
+	je	OBJ_SHRINK_RET	;@12FD2
 	push	cx	;@12FD4
 	mov	cx, es	;@12FD5
 	mov	ds, cx	;@12FD7
@@ -1663,8 +1717,9 @@ OBJ_SHRINK:	mov	ax, word ptr es:[6]	;@12FFB
 	call	FREE_BLOCK	;@13021
 @@1:	pop	dx	;@13024
 	pop	cx	;@13025
-; OBJ_ALLOC_RET: return: a jump island placed after OBJ_ALLOC.
-OBJ_ALLOC_RET:	ret	;@13026
+; OBJ_SHRINK_RET: return: the end of OBJ_SHRINK. SEGMENT_FLUSH_LIST also jumps here when there is
+; no entry at ES:DI (the word there is 0) (formerly OBJ_ALLOC_RET).
+OBJ_SHRINK_RET:	ret	;@13026
 ; FOR_EACH_OF_KIND_2: FOR_EACH_OF_KIND again (another copy in this module).
 FOR_EACH_OF_KIND_2:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13027
 @@1:	jcxz	@@3	;@1302B
@@ -1693,9 +1748,16 @@ OBJ_WRITE_DEPENDENCY:	mov	ax, word ptr es:[OBJ_NAME]	;@13045
 OBJ_WRITE_INCLUDELIB:	mov	ax, word ptr es:[OBJ_NAME]	;@13062
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13066
 	jmp	WRITE_INCLUDELIB	;@1306B
-; OBJ_WRITE_SOURCE_NAMES, OBJ_WRITE_LINE_DELTAS: the source files' records, and a debug stream's
-; packed line steps (a nibble each) as line entries.
-OBJ_WRITE_SOURCE_NAMES:	mov	word ptr ds:[LINE_SOURCE_FILE], 0	;@1306E
+; OBJ_WRITE_LINE_NUMBERS, OBJ_WRITE_LINE_DELTAS: the line-number records. OBJ_WRITE_LINE_NUMBERS
+; walks the line stream blocks (object items of kind 4, made by STREAM_NOTE_LINE) with
+; OBJ_WRITE_LINE_DELTAS. When there were none and /zi (OPTION_FLAGS 4000h) is on, it writes
+; instead the source file record (WRITE_SOURCE_FILE) of the first dependency item (kind 8),
+; keeping its index at +8. OBJ_WRITE_LINE_DELTAS reads one block ES. A nonzero byte is a step: its
+; high nibble is added to the line and its low nibble to the offset. A 0 byte starts a full entry
+; (source file item, segment, group, offset as two words, line); a change of file first writes
+; that file's source file record (WRITE_SOURCE_FILE, its index kept at the item's +8). Each line
+; is written by WRITE_LINE_ENTRY (formerly OBJ_WRITE_SOURCE_NAMES).
+OBJ_WRITE_LINE_NUMBERS:	mov	word ptr ds:[LINE_SOURCE_FILE], 0	;@1306E
 	call	CLEAR_PENDING_RECORD	;@13074
 	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0	;@13077
 	mov	bx, 3720h	;@1307C
@@ -1822,8 +1884,14 @@ STREAM_COMMENT_END:	push	si	;@131C4
 	pop	si	;@131CA
 	add	si, 1	;@131CB
 	jmp	CLEAR_PENDING_RECORD	;@131CE
-; STREAM_BEGIN_SCOPE, STREAM_END_SCOPE: entries 4 and 5: a scope's begin (its end found ahead, past
-; nested scopes) and end records.
+; STREAM_BEGIN_SCOPE, STREAM_END_SCOPE: entries 4 and 5 (made by DEBUG_ENTRY_BEGIN_SCOPE and
+; DEBUG_ENTRY_END_SCOPE). STREAM_BEGIN_SCOPE first looks ahead, across later kind 5 blocks. When
+; nothing but nested begin and end pairs comes before its matching end, the scope is empty and is
+; skipped whole, with ES:SI left past its end entry and nothing written. Otherwise it writes the
+; scope-begin record (WRITE_BEGIN_SCOPE: AX the index (+8) of the entry's data list, BX:DX the
+; offset). STREAM_END_SCOPE writes the scope-end record (WRITE_END_SCOPE_3, offset BX:DX). Each,
+; when it writes its record, first ends the pending record (END_LINE_RECORD) and afterwards leaves
+; no line record open (LINES_RECORD_OPEN 0).
 STREAM_BEGIN_SCOPE:	push	es	;@131D1
 	push	si	;@131D2
 	xor	cx, cx	;@131D3
@@ -2009,8 +2077,13 @@ WRITE_LINE_ENTRY:	push	es	;@13375
 	pop	si	;@133A3
 	pop	es	;@133A4
 	ret	;@133A5
-; OBJ_WRITE_DEBUG: with debug information (/zi), the compile-parameters record and the debug
-; records of every item, in order.
+; OBJ_WRITE_DEBUG: with debug information (/zi), first the compile-parameters record
+; (WRITE_COMPILE_PARAMS). Then, in list order, the type records of the type items: array types
+; (1Fh, WRITE_TYPEDEF_8), pointer types (1Bh-1Eh: WRITE_TYPEDEF_3, _5, _6, _7), structure or
+; record types (19h, WRITE_TYPEDEF) and union types (1Ah, WRITE_TYPEDEF_2). A structure, record or
+; union type is written after its member records: the record fields (18h, WRITE_RECORD_FIELD) and
+; structure members (17h, WRITE_STRUC_MEMBER) that come before it in the list since the previous
+; one, ended by END_STRUC_MEMBERS. LINE_NUMBER is borrowed as the cursor of that member walk.
 OBJ_WRITE_DEBUG:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@133A6
 	je	@@1	;@133AC
 	call	WRITE_COMPILE_PARAMS	;@133AE
@@ -2089,7 +2162,7 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@133A6
 	pop	ax	;@13486
 	jmp	@@14	;@13487
 @@16:	push	ax	;@13489
-	call	WRITE_STRUCT_MEMBER	;@1348A
+	call	END_STRUC_MEMBERS	;@1348A
 	pop	ax	;@1348D
 	mov	es, ax	;@1348E
 	mov	ax, word ptr es:[6]	;@13490
@@ -2240,9 +2313,15 @@ ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@1351A
 	jmp	short @@23	;@13613
 @@22:	mov	word ptr ds:[OBJ_ITEM_HEAD], cx	;@13615
 @@23:	ret	;@13619
-; OBJ_WRITE_MODULE, OBJ_WRITE_DEPENDENCY, OBJ_WRITE_INCLUDELIB, OBJ_WRITE_GROUP,
-; OBJ_WRITE_EXTERN, OBJ_WRITE_SEGMENT, OBJ_WRITE_SEGMENT_2: write an object item's records,
-; through FOR_EACH_OF_KIND.
+; OBJ_WRITE_MODULE, OBJ_WRITE_DEPENDENCY, OBJ_WRITE_INCLUDELIB, OBJ_WRITE_GROUP, OBJ_WRITE_EXTERN,
+; OBJ_WRITE_SEGMENT, OBJ_WRITE_SEGMENT_2: write an object item's records, called by
+; WRITE_OBJECT_MODULE through FOR_EACH_OF_KIND. OBJ_WRITE_MODULE writes the module's THEADR
+; (WRITE_THEADR) and sets KIND_ITEM_WRITTEN. OBJ_WRITE_SEGMENT writes, for a segment without
+; OSEG_ATTR bit 1, its LNAMES and SEGDEF (WRITE_LNAMES_SEGDEF: name, frame, class, attributes,
+; size), keeping its index at +8. OBJ_WRITE_GROUP writes a group's GRPDEF with its segments'
+; indexes, keeping its index at +8. OBJ_WRITE_SEGMENT_2 writes a segment with OSEG_ATTR bit 1
+; (placed in the segment OSEG_FRAME) as a COMDEF entry (WRITE_COMDEF with CH 2: the outer
+; segment's index as the type, its size as the length), keeping its index ORed with 4000h at +8.
 OBJ_WRITE_MODULE:	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0FFh	;@1361A
 	mov	dx, word ptr es:[OBJ_NAME]	;@1361F
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13624
@@ -2258,7 +2337,7 @@ OBJ_WRITE_SEGMENT:	mov	dl, byte ptr es:[OSEG_ATTR]	;@1362C
 	mov	dh, byte ptr es:[OSEG_CLASS_LENGTH]	;@1364A
 	mov	di, word ptr es:[OSEG_SIZE]	;@1364F
 	mov	bp, word ptr es:[OSEG_SIZE_HIGH]	;@13654
-	call	WRITE_SEGMENT_LNAMES	;@13659
+	call	WRITE_LNAMES_SEGDEF	;@13659
 	pop	es	;@1365C
 	mov	word ptr es:[OBJ_INDEX], ax	;@1365D
 @@1:	ret	;@13661
@@ -2278,9 +2357,9 @@ OBJ_WRITE_GROUP:	push	es	;@13662
 	mov	cx, word ptr es:[OSEG_GROUP_NEXT]	;@13686
 	jmp	@@1	;@1368B
 @@2:	jmp	END_GROUP_RECORD	;@1368D
-; OBJ_WRITE_COMM: a communal variable's record (WRITE_SEGDEF, CH 1 when +14h is set, size
-; +10h:+12h),
-; its index kept at +8.
+; OBJ_WRITE_COMM: write a communal variable's COMDEF entry (WRITE_COMDEF): its name; CH 1 for FAR
+; when OCOMM_FAR (+14h) is set, else 0 for NEAR; the element count DX:BX (+0Ch, +0Eh); and the
+; element size DI:SI (+10h, +12h). The external index it gets is kept at +8.
 OBJ_WRITE_COMM:	push	es	;@13690
 	mov	ax, word ptr es:[OBJ_NAME]	;@13691
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13695
@@ -2292,7 +2371,7 @@ OBJ_WRITE_COMM:	push	es	;@13690
 	mov	dx, word ptr es:[OCOMM_COUNT_HIGH]	;@136AA
 	mov	si, word ptr es:[OCOMM_SIZE]	;@136AF
 	mov	di, word ptr es:[OCOMM_SIZE_HIGH]	;@136B4
-	call	WRITE_SEGDEF	;@136B9
+	call	WRITE_COMDEF	;@136B9
 	pop	es	;@136BC
 	mov	word ptr es:[OBJ_INDEX], ax	;@136BD
 	ret	;@136C1
@@ -2306,7 +2385,7 @@ OBJ_WRITE_SEGMENT_2:	test	byte ptr es:[OSEG_ATTR], 2	;@136C2
 	mov	di, word ptr es:[OSEG_SIZE_HIGH]	;@136DB
 	mov	es, word ptr es:[OSEG_FRAME]	;@136E0
 	mov	bx, word ptr es:[8]	;@136E5
-	call	WRITE_SEGDEF	;@136EA
+	call	WRITE_COMDEF	;@136EA
 	pop	es	;@136ED
 	or	ax, 4000h	;@136EE
 	mov	word ptr es:[OBJ_INDEX], ax	;@136F1
@@ -2403,7 +2482,11 @@ OBJ_WRITE_MODEND:	cmp	byte ptr es:[5], 0	;@137B7
 	mov	dx, word ptr es:[8]	;@137EE
 @@1:	mov	al, byte ptr es:[5]	;@137F3
 	jmp	WRITE_MODEND	;@137F7
-; OBJ_WRITE_SEGMENT_DATA: a segment's data stream as LEDATA records (with their fixups).
+; OBJ_WRITE_SEGMENT_DATA: write a segment's data stream as data records. Each run of data entries
+; (kind 3, with the fixup blocks among them, up to 400h bytes) becomes one LEDATA record followed
+; by the run's fixups. Each DUP entry (kind 2) becomes an LIDATA record (WRITE_DUP_BLOCK) followed
+; by its fixups (DUP_BLOCK_FIXUPS). A DUP entry with an empty item list (+0Ch 0) ends the whole
+; walk, so nothing after it is written. Other entries (room reserved, ORG marks) are passed over.
 OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[OBJ_INDEX]	;@137FA
 	mov	word ptr ds:[DATA_SEGMENT_INDEX], ax	;@137FE
 	mov	ax, word ptr es:[OSEG_FIRST]	;@13801
@@ -2473,7 +2556,7 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[OBJ_INDEX]	;@137FA
 	sub	ax, word ptr ds:[DATA_OFFSET]	;@138B2
 	push	es	;@138B6
 	push	di	;@138B7
-	call	FIXUP_TARGET_METHODS	;@138B8
+	call	OBJ_WRITE_FIXUP	;@138B8
 	pop	di	;@138BB
 	pop	es	;@138BC
 	add	di, 9	;@138BD
@@ -2639,7 +2722,7 @@ DUP_BLOCK_FIXUPS:	add	dx, word ptr ds:[LIDATA_BLOCK_HEADER]	;@13A01
 	add	ax, dx	;@13A78
 	add	ax, word ptr ds:[LIDATA_LEAF_HEADER]	;@13A7A
 	push	es	;@13A7E
-	call	FIXUP_TARGET_METHODS	;@13A7F
+	call	OBJ_WRITE_FIXUP	;@13A7F
 	pop	es	;@13A82
 	pop	dx	;@13A83
 	pop	cx	;@13A84
@@ -2647,9 +2730,11 @@ DUP_BLOCK_FIXUPS:	add	dx, word ptr ds:[LIDATA_BLOCK_HEADER]	;@13A01
 	jmp	@@1	;@13A86
 @@6:	pop	es	;@13A88
 	ret	;@13A89
-; FIXUP_TARGET_METHODS: a fixup's frame and target methods from its items' kinds (the table at
-; 1A82h).
-FIXUP_TARGET_METHODS:	push	ax	;@13A8A
+; OBJ_WRITE_FIXUP: write one fixup of a fixup block (ES:DI, 9 bytes) as a FIXUPP subrecord
+; (WRITE_FIXUP) at the place AX in the data record. Its kind (+0) goes in DL, the object indexes
+; (+8) of its two items (+5, +7) in SI and DI, and their methods, looked up by the items' kinds in
+; the table at 1A82h, in CL and CH (formerly FIXUP_TARGET_METHODS).
+OBJ_WRITE_FIXUP:	push	ax	;@13A8A
 	mov	ax, word ptr es:[di+5]	;@13A8B
 	mov	dx, word ptr es:[di+7]	;@13A8F
 	mov	ch, byte ptr es:[di]	;@13A93

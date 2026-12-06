@@ -75,6 +75,38 @@ byte, so XMS is always tried.
 - TASM's M6 has dead code at 041E6 to 0420A, right after EMIT_LONG_VALUE's closing jump: a routine
   that emits CX copies of AL and lists them (EMIT_FILL_BYTES, our name, with LIST_EMITTED_BYTES as its
   tail). Nothing calls it or jumps to it, by name or by number.
+- The split of TASM's source at 0F9B0 cuts through a routine. PARSE_THREE_OPERANDS (M6, 0F95C)
+  has no return before the end of M6's CODE0 piece at 0F9AF and runs on into M1's segment C0F9B
+  with CS still frame 0. So the `call near ptr $-6Ch` at 0F9B0 (PARSE_THREE_OPERANDS_TAIL) goes to
+  0F944 in PARSE_SECOND_OPERAND, not to CS:0FF94h past the end of the program. Borland's own module
+  boundary is probably not at 0F9B0 (inferred).
+- Bugs in TASM.EXE found by the full review of its names and comments (each checked against the
+  code by a second reader; TASMX not checked for them unless said):
+  - WRITE_LINNUM's 32-bit path: `les di` at 13CC2 overwrites the group index in DI. When the
+    record is full (13CCC), the new LINNUM record gets that buffer offset as its group index
+    (13D05, 13D18). The 16-bit path reloads DI and is right.
+  - WRITE_HEX_BYTES: with fewer than 2 hex digits, HEX_BYTES_SETUP returns with CX = 0 (`jcxz` at
+    13D6F) and the LOOP at 13D4F runs 65536 times. Harmless if ?DEBUG C text always has digits.
+  - MEMBER_SIZE_DATA adds the carry back into the low word of INIT_MEMBER_SIZE (`adc [56A4h],0`
+    at 0B6E0) instead of the high word at 56A6h.
+  - END_RESPONSE_FILE: when a nested @file ends and the enclosing one is resumed with a full
+    200h-byte read, it returns with the zero flag of `cmp ax,cx` at 15AEA set. NEXT_ARG_CHAR
+    (15B9A) then gives AL = 0 once, and the command line parse stops if that comes between two
+    arguments (the usual case, since @files end in CR LF).
+  - OPERAND_TYPE_KIND jumps past its `pop` at 0593C (from 05937) for a size of 64K or more, so it
+    would return through the saved BX. Such a size cannot occur in practice.
+  - OFFSET_BODY's tests for address kinds 2 and 3 (066B1 to 066D1) never run: AL is still 0 from
+    the `xor` at 06697.
+  - The code after MATCH_OPERAND_SIZE at 09113 to 0912A has no label and is never reached.
+- Bugs in TASMX only (TASM's code is right):
+  - EXPR_MUL, with the number on the left and the register on the right: `mov di,[di+OPND_VALUE_HIGH]`
+    at 06733 replaces the pointer in DI with the number's high word, and `mov bl,[di+OPND_VALUE_TOP]`
+    at 06736 then reads the sign byte from that address. SIGNED_MUL negates the scale when BL is not
+    0, so the scale can come out negated and the overflow test runs on the wrong product. TASM reads
+    fixed DGROUP offsets (06320, 06324).
+  - DEFINE_COMM_SYMBOL saves and restores `es:[LABEL_LENGTH]` and its high word without BP (0124E,
+    01253, 0125B, 01260), while SET_SYMBOL_LOCATION writes `es:[bp+LABEL_LENGTH]` = 1 (01343). So a
+    new communal's LABEL_LENGTH is left at 1. NEW_OBJ_COMM has already taken the real count (0122B).
 
 ## TKERNEL
 

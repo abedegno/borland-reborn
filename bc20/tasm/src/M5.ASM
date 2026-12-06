@@ -13,7 +13,7 @@ DGROUP	group	DATA,BSS
 	public	NEAR32_PTR_TYPE
 	public	FAR32_PTR_TYPE
 	public	FOR_EACH_MEMBER
-	public	EMIT_INIT
+	public	PASS_STATE_INIT
 	public	OBJ_FILE_INIT
 	public	OBJ_FILE_DONE
 	public	OBJ_FILE_CLOSE
@@ -40,15 +40,15 @@ DGROUP	group	DATA,BSS
 	public	WRITE_TYPEDEF_8
 	public	WRITE_RECORD_FIELD
 	public	WRITE_STRUC_MEMBER
-	public	WRITE_STRUCT_MEMBER
+	public	END_STRUC_MEMBERS
 	public	WRITE_GRPDEF
 	public	WRITE_GROUP_MEMBER
 	public	END_GROUP_RECORD
-	public	WRITE_SEGMENT_LNAMES
+	public	WRITE_LNAMES_SEGDEF
 	public	END_EXTDEF
 	public	WRITE_EXTDEF
-	public	END_SEGDEF
-	public	WRITE_SEGDEF
+	public	CLEAR_BEFORE_COMDEF
+	public	WRITE_COMDEF
 	public	WRITE_EXPDEF
 	public	WRITE_PUBDEF
 	public	WRITE_LPUBDEF
@@ -127,8 +127,15 @@ FAR32_PTR_TYPE:	mov	es, ax	;@03280
 	pop	es	;@03297
 	mov	word ptr es:[STRUC_FAR32_PTR_TYPE], bx	;@03298
 	ret	;@0329D
-; FOR_EACH_MEMBER: call the routine SI for each member of the structure, union or record ES (its
-; list at +0Ch, nested ones walked too).
+; FOR_EACH_MEMBER: walk the data stream of ES, a structure's default-value data entry
+; (STRUCD_ITEM; first entry at +0Ch, linked through +2), calling for each entry one handler of the
+; five-word table at DS:SI chosen by its kind (+4): kind 2 [SI], 3 [SI+2], 7 [SI+4], 6 [SI+6], 1
+; [SI+8]; other kinds are skipped. The registers loaded for the handler depend on the kind. A
+; handler returning carry set stops the walk; nested structures are walked by handlers that call
+; FOR_EACH_MEMBER again (STRUC_HAS_DATA), not by this routine. Returns AX, DX = the words at +10h
+; and +12h of the data entry (its size, as OSEG_SIZE). The tables are parts of
+; DATA_VALUE_HANDLERS: SI = 1F9Eh, 1FA8h, 1FB2h, 1FBCh, 1FC6h, 1FD0h, 1FDAh or 1FE4h (every 0Ah
+; from 1F9Eh).
 FOR_EACH_MEMBER:	push	es	;@0329E
 	mov	ax, word ptr es:[0Ch]	;@0329F
 	jmp	short @@2	;@032A3
@@ -189,8 +196,14 @@ FOR_EACH_MEMBER:	push	es	;@0329E
 ; FAR_MUL_32_RESULT_2: a far entry (call and RETF) to MUL_32_RESULT.
 FAR_MUL_32_RESULT_2:	call	MUL_32_RESULT	;@03348
 	retf	;@0334B
-; EMIT_INIT: clear the code emission state for a pass.
-EMIT_INIT:	xor	ax, ax	;@0334C
+; PASS_STATE_INIT: reset the assembly state for a pass: SEGMENT_STACK, DUP_STACK, PROC_STACK and
+; STRUCTURE_STACK cleared and the 59h bytes from SOURCE_LINE_NUMBER to SIMPLIFIED_SEG_DEPTH
+; (5152h..51AAh) zeroed (TITLE_LENGTH too, so PASS_START saves it), then MODE_FLAGS 6020h
+; (SELECT_DISPATCHER called), LISTING_FLAGS 8Dh, WARNING_FLAGS 0FFF3h and LOCAL_PREFIX "@@" set,
+; then the options applied: OPTION_FLAGS 20h (/c) adds LISTING_FLAGS 0C00h, 1000h (/x) adds 10h,
+; 8000h (/la) adds 4B0h, 80h (/n) clears 80h, 40h (/r or /e) adds MODE_FLAGS 100h, 200h (/e) adds
+; MODE_FLAGS 40h. Nothing is emitted (formerly EMIT_INIT).
+PASS_STATE_INIT:	xor	ax, ax	;@0334C
 	mov	word ptr ds:[SEGMENT_STACK], ax	;@0334E
 	mov	word ptr ds:[DUP_STACK], ax	;@03351
 	mov	word ptr ds:[PROC_STACK], ax	;@03354
@@ -292,7 +305,8 @@ OBJ_FILE_CLOSE:	mov	di, word ptr ds:[OBJ_BUFFER_USED]	;@13B4E
 	jb	@@2	;@13B60
 	ret	;@13B62
 @@2:	jmp	FATAL_OBJ_WRITE	;@13B63
-; WRITE_THEADR: the THEADR record (the module's name), then the first LNAMES.
+; WRITE_THEADR: the THEADR record of the module's name (handle DX, CL characters), then, through
+; END_THEADR, the translator COMENT unless /q.
 WRITE_THEADR:	mov	al, 80h	;@13B66
 	call	OMF_BEGIN_RECORD	;@13B68
 	mov	ax, dx	;@13B6B
@@ -315,7 +329,9 @@ WRITE_EMPTY_LNAMES:	mov	al, 96h	;@13B89
 	stosb	;@13B90
 	inc	word ptr ds:[LNAMES_INDEX_COUNT]	;@13B91
 	jmp	OMF_END_RECORD	;@13B95
-; WRITE_THEADR_TEXT: a THEADR record of the zero-ended name at SI.
+; WRITE_THEADR_TEXT: a THEADR record of the zero-ended name at SI, then, through END_THEADR, the
+; translator COMENT unless /q. Used by WRITE_OBJECT_MODULE when there is no module item
+; (THEADR_TEXT_PTR).
 WRITE_THEADR_TEXT:	mov	al, 80h	;@13B98
 	call	OMF_BEGIN_RECORD	;@13B9A
 	mov	bx, di	;@13B9D
@@ -356,8 +372,8 @@ WRITE_DOSSEG:	mov	al, 88h	;@13BD1
 	mov	al, 9Eh	;@13BD9
 	stosb	;@13BDB
 	jmp	OMF_END_RECORD	;@13BDC
-; WRITE_INCLUDELIB, WRITE_DOSSEG: COMENT records of class 9Fh (a library to search) and 9Eh
-; (DOSSEG segment order).
+; WRITE_INCLUDELIB: a COMENT record of class 9Fh (a library to search): the library's name (handle
+; AX, CL characters) copied without a count byte.
 WRITE_INCLUDELIB:	mov	dx, ax	;@13BDF
 	mov	al, 88h	;@13BE1
 	call	OMF_BEGIN_RECORD	;@13BE3
@@ -380,8 +396,9 @@ WRITE_INCLUDELIB:	mov	dx, ax	;@13BDF
 	mov	ax, ss	;@13C00
 	mov	ds, ax	;@13C02
 	jmp	OMF_END_RECORD	;@13C04
-; WRITE_DEPENDENCY: a COMENT of class E9h: a source file's name and time, for MAKE's
-; dependency checks.
+; WRITE_DEPENDENCY: a COMENT of class E9h for MAKE's dependency checks: a source file's time BX,
+; date DX and name (handle AX, CL characters); with CL 0 an empty E9h, which ends the list.
+; Nothing is written with /q.
 WRITE_DEPENDENCY:	test	word ptr ds:[OPTION_FLAGS], 4	;@13C07
 	jne	@@2	;@13C0D
 	push	ax	;@13C0F
@@ -403,7 +420,7 @@ WRITE_DEPENDENCY:	test	word ptr ds:[OPTION_FLAGS], 4	;@13C07
 	call	OMF_PUT_NAME	;@13C28
 @@1:	jmp	OMF_END_RECORD	;@13C2B
 @@2:	ret	;@13C2E
-; WRITE_SOURCE_FILE, WRITE_EXTERNAL_TYPE, WRITE_PUBLIC_TYPE, WRITE_STRUCT_MEMBER,
+; WRITE_SOURCE_FILE, WRITE_EXTERNAL_TYPE, WRITE_PUBLIC_TYPE, END_STRUC_MEMBERS,
 ; WRITE_BEGIN_SCOPE, WRITE_COMPILE_PARAMS: Turbo Debugger's COMENT records: class E8h (a source
 ; file), E0h (an external's type), E1h (a public's type), E2h (a structure member), E5h (a scope
 ; begins), EAh (the compile parameters).
@@ -461,7 +478,9 @@ WRITE_PUBLIC_TYPE:	mov	dx, ax	;@13C77
 ; CLEAR_PENDING_RECORD: forget the object record being built ([PENDING_RECORD_TYPE] = 0).
 CLEAR_PENDING_RECORD:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13C99
 	ret	;@13C9E
-; WRITE_LINNUM_ENTRY: one line-number entry, in the pending LINNUM record or a new one.
+; WRITE_LINNUM_ENTRY: one line-number entry (line AX+1, offset BX:DX) for segment index SI and
+; group index DI (0 for none), added to the pending LINNUM record when it is for the same segment
+; and group, else in a new one.
 WRITE_LINNUM_ENTRY:	inc	ax	;@13C9F
 	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13CA0
 	je	WRITE_LINNUM_3	;@13CA5
@@ -469,8 +488,12 @@ WRITE_LINNUM_ENTRY:	inc	ax	;@13C9F
 	jne	WRITE_LINNUM_2	;@13CAB
 	cmp	di, word ptr ds:[LINNUM_GROUP_INDEX]	;@13CAD
 	jne	WRITE_LINNUM_2	;@13CB1
-; LINNUM_ENTRY_32: a line-number entry with a 32-bit offset.
-LINNUM_ENTRY_32:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]	;@13CB3
+; LINNUM_APPEND_ENTRY: add the line entry AX, BX (BX:DX with DX not 0) to the pending LINNUM
+; record: 4 bytes in a 94h record, or 6 bytes in a 95h record when DX is not 0; a record of the
+; other kind, or one with no room left, is flushed and a new one begun (WRITE_LINNUM_2,
+; WRITE_LINNUM). On the 32-bit full-record path DI was already overwritten by the LES, so the new
+; record gets a wrong group index (an original bug). (formerly LINNUM_ENTRY_32).
+LINNUM_APPEND_ENTRY:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]	;@13CB3
 	and	dx, dx	;@13CB7
 	je	@@1	;@13CB9
 	test	byte ptr ds:[PENDING_RECORD_TYPE], 1	;@13CBB
@@ -497,8 +520,9 @@ LINNUM_ENTRY_32:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]	;@13CB3
 	stosw	;@13CF0
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@13CF1
 	ret	;@13CF5
-; WRITE_LINNUM (three entries): a LINNUM record of line numbers (the pending record flushed
-; first).
+; WRITE_LINNUM: the pending LINNUM record is full: DI reloaded with its group index
+; (LINNUM_GROUP_INDEX), the record flushed and a new one begun for the same segment and group
+; (WRITE_LINNUM_2, WRITE_LINNUM_3).
 WRITE_LINNUM:	mov	di, word ptr ds:[LINNUM_GROUP_INDEX]	;@13CF6
 ; WRITE_LINNUM_2: the pending record flushed, then a new LINNUM record begun (WRITE_LINNUM_3).
 WRITE_LINNUM_2:	push	ax	;@13CFA
@@ -523,17 +547,22 @@ WRITE_LINNUM_3:	mov	word ptr ds:[PENDING_RECORD_KEY], si	;@13D01
 	call	OMF_PUT_INDEX	;@13D20
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@13D23
 	pop	ax	;@13D27
-	jmp	LINNUM_ENTRY_32	;@13D28
-; FLUSH_PENDING_RECORD, CLEAR_PENDING_RECORD: the object record being built ([5021h] set,
-; its end at [5026h]) is finished, or forgotten.
+	jmp	LINNUM_APPEND_ENTRY	;@13D28
+; FLUSH_PENDING_RECORD: the object record being built, if any (PENDING_RECORD_TYPE not 0), ended
+; at PENDING_RECORD_END (OMF_END_RECORD). PENDING_RECORD_TYPE is left set; callers clear it
+; (CLEAR_PENDING_RECORD) or begin a new record.
 FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13D2A
 	je	@@1	;@13D2F
 	les	di, dword ptr ds:[PENDING_RECORD_END]	;@13D31
 	jmp	OMF_END_RECORD	;@13D35
 @@1:	ret	;@13D38
-; WRITE_HEX_BYTES, HEX_DIGIT: hex text (CX characters at AX) as bytes into the pending record;
-; one hex digit's value.
-WRITE_HEX_BYTES:	call	HEX_TO_RECORD	;@13D39
+; WRITE_HEX_BYTES, HEX_DIGIT: the hex text (handle AX, CL digits) added as CL/2 bytes to the
+; pending record, which is begun as a COMENT (88h, attribute 40h, the class byte coming from the
+; text) when none is pending; the record is left open. With CL below 2, HEX_BYTES_SETUP returns
+; with CX 0 and nothing set up, and the LOOP then runs 65536 times (an original bug, harmless if
+; ?DEBUG C text always has digits). HEX_DIGIT: AL = the value of the hex digit at DS:SI (upper or
+; lower case), SI advanced.
+WRITE_HEX_BYTES:	call	HEX_BYTES_SETUP	;@13D39
 @@1:	call	HEX_DIGIT	;@13D3C
 	shl	al, 1	;@13D3F
 	shl	al, 1	;@13D41
@@ -558,8 +587,10 @@ HEX_DIGIT:	lodsb	;@13D5A
 	sub	al, 20h	;@13D66
 @@2:	sub	al, 37h	;@13D68
 	ret	;@13D6A
-; HEX_TO_RECORD: WRITE_HEX_BYTES's body: the hex text read through its handle into the record.
-HEX_TO_RECORD:	xor	ch, ch	;@13D6B
+; HEX_BYTES_SETUP: WRITE_HEX_BYTES's setup: CX = CL/2 (returns at once when 0), the pending record
+; (a COMENT 88h with attribute 40h begun when none is pending) at ES:DI, and DS:SI = the hex text
+; of the handle AX (formerly HEX_TO_RECORD).
+HEX_BYTES_SETUP:	xor	ch, ch	;@13D6B
 	shr	cx, 1	;@13D6D
 	jcxz	@@2	;@13D6F
 	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@13D71
@@ -600,8 +631,10 @@ WRITE_BEGIN_SCOPE:	mov	cx, ax	;@13D9C
 @@1:	stosb	;@13DAE
 	mov	ax, cx	;@13DAF
 	call	OMF_PUT_INDEX	;@13DB1
-; WRITE_END_SCOPE (three entries): Turbo Debugger's COMENT of class E7h, a scope ends.
-WRITE_END_SCOPE:	mov	ax, bx	;@13DB4
+; SCOPE_PUT_OFFSET: the shared tail of the scope records (E5h from WRITE_BEGIN_SCOPE, E7h from
+; WRITE_END_SCOPE_3): the offset BX, and DX when it is not 0, stored, and the record ended
+; (formerly WRITE_END_SCOPE).
+SCOPE_PUT_OFFSET:	mov	ax, bx	;@13DB4
 	stosw	;@13DB6
 	mov	ax, dx	;@13DB7
 ; WRITE_END_SCOPE_2: the high offset word AX stored when it is not 0, and the record ended.
@@ -620,8 +653,11 @@ WRITE_END_SCOPE_3:	mov	al, 88h	;@13DC1
 	je	@@1	;@13DCD
 	or	al, 10h	;@13DCF
 @@1:	stosb	;@13DD1
-	jmp	WRITE_END_SCOPE	;@13DD2
-; WRITE_LOCALS (three entries): Turbo Debugger's COMENT of class E6h, local symbols.
+	jmp	SCOPE_PUT_OFFSET	;@13DD2
+; WRITE_LOCALS: Turbo Debugger's COMENT of class E6h (F6h when DX is not 0), a symbol with an
+; address: the name (handle AX, CL characters), the type BP (low 12 bits), a byte 28h when BP has
+; 1000h set (else 0), the group index DI (0 for none), the segment index SI and the offset BX (and
+; DX when not 0).
 WRITE_LOCALS:	push	di	;@13DD4
 	push	ax	;@13DD5
 	mov	al, 88h	;@13DD6
@@ -726,8 +762,11 @@ WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
 	cmp	bx, 7	;@13E8E
 	jne	@@1	;@13E91
 	ret	;@13E93
-; WRITE_TYPEDEF (eight entries, by the type's kind): Turbo Debugger's COMENT of class E3h, a type
-; definition.
+; WRITE_TYPEDEF: Turbo Debugger's COMENT E3h type: the index BP, the name (handle AX, CL
+; characters), the word BX, code 20h (a structure or record, item kind 19h) and the word DX.
+; Called through SI by OBJ_WRITE_DEBUG, which loads this routine's code offset 44E4h as a number,
+; after the type's member records (WRITE_RECORD_FIELD, WRITE_STRUC_MEMBER, WRITE_STRUCT_MEMBER);
+; WRITE_TYPEDEF_2 to _8 write the other kinds.
 WRITE_TYPEDEF:	push	ax	;@13E94
 	mov	al, 88h	;@13E95
 	call	OMF_BEGIN_RECORD	;@13E97
@@ -972,10 +1011,10 @@ WRITE_STRUC_MEMBER:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14004
 	pop	ax	;@1405B
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@1405C
 	jmp	@@1	;@14060
-; WRITE_STRUCT_MEMBER: the pending structure-member record (COMENT E2h) ended, its last member
-; marked (80h);
-; an empty one is begun first when none is pending.
-WRITE_STRUCT_MEMBER:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14062
+; END_STRUC_MEMBERS: the pending structure-member record (COMENT E2h) ended, its last member
+; marked (80h on the flag byte at PENDING_RECORD_KEY); an empty one is begun first when none is
+; pending (formerly WRITE_STRUCT_MEMBER).
+END_STRUC_MEMBERS:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14062
 	je	@@2	;@14067
 @@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14069
 	mov	si, word ptr ds:[PENDING_RECORD_KEY]	;@1406D
@@ -1023,8 +1062,16 @@ WRITE_GROUP_MEMBER:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@140BC
 ; END_GROUP_RECORD: the GRPDEF record ended.
 END_GROUP_RECORD:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@140CF
 	jmp	OMF_END_RECORD	;@140D3
-; WRITE_SEGMENT_LNAMES: the LNAMES record of a segment's name (and class), their indexes noted.
-WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[SEGDEF_SIZE_LOW], di	;@140D6
+; WRITE_LNAMES_SEGDEF: a segment's LNAMES record (its name, handle AX, CL characters, and its
+; class, handle SI, DH characters; DH 0 gives class name index 1, the empty name), then its SEGDEF
+; record; returns AX = the segment's index (SEGMENT_INDEX_COUNT). DL is the ACBP byte and DI:BP
+; the size (DI low): 99h with a 32-bit length when BP is not 0, except a size of exactly 10000h,
+; which sets the B bit in a 98h record. An absolute segment (alignment 0) gets the frame BX and
+; offset 0 and never an access byte. For other segments with /op (OPTION_FLAGS 100h), ACBP bit 0
+; is cleared, and BL is added as an access byte when it has 4 set (the 4 is cleared for a USE16
+; segment). The overlay name index is 1. Called by OBJ_WRITE_SEGMENT (formerly
+; WRITE_SEGMENT_LNAMES).
+WRITE_LNAMES_SEGDEF:	mov	word ptr ds:[SEGDEF_SIZE_LOW], di	;@140D6
 	push	ax	;@140DA
 	mov	al, 96h	;@140DB
 	call	OMF_BEGIN_RECORD	;@140DD
@@ -1098,10 +1145,16 @@ WRITE_SEGMENT_LNAMES:	mov	word ptr ds:[SEGDEF_SIZE_LOW], di	;@140D6
 	inc	word ptr ds:[SEGMENT_INDEX_COUNT]	;@14180
 	mov	ax, word ptr ds:[SEGMENT_INDEX_COUNT]	;@14184
 	ret	;@14187
-; END_EXTDEF, END_SEGDEF: no record pending ([5021h] cleared).
+; END_EXTDEF, CLEAR_BEFORE_COMDEF: no record pending (PENDING_RECORD_TYPE cleared; nothing is
+; written). END_EXTDEF lets the next WRITE_EXTDEF begin a new EXTDEF record. CLEAR_BEFORE_COMDEF,
+; sitting before WRITE_COMDEF, is called once while the object file is written, after the
+; externals' EXTDEF record is flushed and before the COMDEF records (OBJ_WRITE_SEGMENT_2,
+; OBJ_WRITE_COMM), so that WRITE_COMDEF begins a new record (formerly END_SEGDEF).
 END_EXTDEF:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@14188
 	ret	;@1418D
-; WRITE_EXTDEF: an external's EXTDEF record.
+; WRITE_EXTDEF: an external (its name, handle AX, CL characters, and type index 0) added to the
+; pending EXTDEF record (8Ch), a new one begun when none is pending or it is full; the record is
+; left open. Returns AX = the external's index (EXTERNAL_INDEX_COUNT).
 WRITE_EXTDEF:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@1418E
 	je	@@3	;@14193
 @@1:	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14195
@@ -1130,10 +1183,17 @@ WRITE_EXTDEF:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@1418E
 	pop	ax	;@141CB
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@141CC
 	jmp	@@1	;@141D0
-END_SEGDEF:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@141D2
+CLEAR_BEFORE_COMDEF:	mov	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@141D2
 	ret	;@141D7
-; WRITE_SEGDEF: a segment's names (LNAMES) and its SEGDEF record.
-WRITE_SEGDEF:	mov	byte ptr ds:[COMDEF_DATA_TYPE], ch	;@141D8
+; WRITE_COMDEF: a communal's entry added to the pending COMDEF record (B0h; a new one begun when
+; none is pending or it is full): the name (handle AX, CL characters), type index 0, a data type
+; by CH and the lengths; returns AX = its index (EXTERNAL_INDEX_COUNT, shared with EXTDEF). SI is
+; the size's low word and DI its high word, and DX:BX the count (DX high). CH 0 (near, 62h): one
+; length, the size times the count (FAR_MUL_32_RESULT_2); CH 1 (far, 61h): the count, then the
+; element size; any other CH (2 from OBJ_WRITE_SEGMENT_2): the data type BL and the size as the
+; length. A length is one byte up to 80h, else 81h and a word, or 88h and a doubleword. Called by
+; OBJ_WRITE_COMM and OBJ_WRITE_SEGMENT_2 (formerly WRITE_SEGDEF).
+WRITE_COMDEF:	mov	byte ptr ds:[COMDEF_DATA_TYPE], ch	;@141D8
 	mov	word ptr ds:[COMDEF_LENGTH], si	;@141DC
 	mov	word ptr ds:[COMDEF_LENGTH+2], di	;@141E0
 	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@141E4
@@ -1229,7 +1289,9 @@ WRITE_EXPDEF:	push	ax	;@1429B
 	xor	al, al	;@142AF
 	stosb	;@142B1
 	jmp	OMF_END_RECORD	;@142B2
-; WRITE_PUBDEF: a public's PUBDEF record.
+; WRITE_PUBDEF: a public's PUBDEF record (90h, 91h when DX is not 0), one public per record: the
+; group index DI, the segment index SI (with a frame word 0 when SI is 0), the name (handle AX, CL
+; characters), the offset BX (and DX when not 0) and type index 0.
 WRITE_PUBDEF:	push	ax	;@142B5
 	push	di	;@142B6
 	mov	al, 90h	;@142B7
@@ -1299,9 +1361,9 @@ WRITE_LIDATA_REPEAT:	mov	bx, es	;@14315
 	mov	word ptr ds:[PENDING_RECORD_END], di	;@14329
 	mov	es, bx	;@1432D
 	ret	;@1432F
-; WRITE_LIDATA_BYTES, WRITE_LIDATA_ZEROS, WRITE_LIDATA_REPEAT, END_LIDATA_RECORD: an LIDATA record's
-; parts: a block of CL data bytes (repeated once), of CL zeros, a repeat count DX:AX over CX
-; blocks, and the record's end.
+; WRITE_LIDATA_BYTES, WRITE_LIDATA_ZEROS, END_LIDATA_RECORD: an LIDATA record's parts: a block
+; repeated once (count 1, no nested blocks) of CL data bytes copied from ES:SI, or of CL zeros;
+; and the record's end.
 WRITE_LIDATA_BYTES:	mov	dx, ds	;@14330
 	mov	bx, es	;@14332
 	les	di, dword ptr ds:[PENDING_RECORD_END]	;@14334
@@ -1377,7 +1439,13 @@ LIDATA_HEADER_SIZES:	cmp	byte ptr ds:[OMF_RECORD_32BIT], 0	;@143BF
 @@1:	mov	bx, 7	;@143CD
 	mov	ax, 6	;@143D0
 	ret	;@143D3
-; WRITE_FIXUP: one fixup subrecord of the pending FIXUPP record (a new record when it does not fit).
+; WRITE_FIXUP: one fixup subrecord added to the pending FIXUPP record (9Ch, 9Dh when DL bit 0 is
+; set; a new record is begun when none is pending or the pending one is of the other kind). BX is
+; the data record offset, and DL's other bits are ORed with BH and 80h into the LOCAT high byte;
+; CL and CH are the frame and target methods, SI and DI the frame and target indexes. When CL = CH
+; and SI = DI the frame is method 5 (FIXDAT 54h or CH, no frame index); otherwise FIXDAT is CL shl
+; 4 or CH or 4, followed by SI; then the target index DI, with no displacement. When the record is
+; then past OBJ_BUFFER_USED + 3F6h it is ended and PENDING_RECORD_TYPE cleared.
 WRITE_FIXUP:	push	di	;@143D4
 	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@143D5
 	je	@@11	;@143DA
@@ -1499,7 +1567,10 @@ FATAL_OBJ_WRITE:	mov	byte ptr ds:[FATAL_ERROR_CODE], 6	;@144BC
 	stc	;@144C1
 	mov	sp, word ptr ds:[FATAL_EXIT_SP]	;@144C2
 	retf	;@144C6
-; OMF_END_RECORD: finish the record that ends at DI: its length, then its checksum.
+; OMF_END_RECORD: finish the record in the buffer ES that starts at OBJ_BUFFER_USED and ends at
+; DI: its length, then its checksum; then OBJ_BUFFER_USED = the new end, or, when that is past
+; OBJ_BUFFER_SIZE - 404h, the buffer is written to the object file (FLUSH_OBJ_BUFFER).
+; PENDING_RECORD_TYPE is not changed.
 OMF_END_RECORD:	push	bx	;@144C7
 	push	si	;@144C8
 	mov	bx, word ptr ds:[OBJ_BUFFER_USED]	;@144C9

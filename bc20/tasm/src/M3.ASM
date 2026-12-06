@@ -20,9 +20,9 @@ DGROUP	group	DATA,BSS
 	public	ADD_OBJ_PUBLICDLL
 	public	ADD_OBJ_PUBLIC_REF
 	public	FOR_EACH_PUBLIC
-	public	XREF_WRITE_FAILED
-	public	FOR_EACH_UNDEFINED
-	public	FOR_EACH_LISTED
+	public	FOR_EACH_REFERENCED
+	public	RESET_DATA_CHAINS
+	public	END_PASS_DATA_CHAINS
 	public	FOR_EACH_SYMBOL
 	public	FIND_SYMBOL_OR_NUMBER
 	public	ADD_SYMBOL_KIND_0B
@@ -44,14 +44,14 @@ DGROUP	group	DATA,BSS
 	public	NOT_A_NAME
 	public	NOT_A_NAME_2
 	public	NAME_SYMBOL
-	public	SYMBOL_IS_GLOBAL
+	public	GLOBAL_WAS_USED
 	public	IS_FAR_PROC
 	public	MARK_SEGMENT_USED
 	public	SEGMENT_USED
 	public	SEGMENT_BYTE_ALIGNED
 	public	SEGMENT_WORD_ALIGNED
 	public	SEGMENT_PARA_ALIGNED
-	public	IS_SEGMENT_OR_GROUP
+	public	IS_EXTERNAL_SYMBOL
 	public	SEGMENT_USE32_FLAG
 	public	IS_SEGMENT
 	public	IS_ADDRESS_SYMBOL
@@ -81,10 +81,10 @@ DGROUP	group	DATA,BSS
 	public	DEFINE_RECORD_SYMBOL_2
 	public	SET_RECORD_WIDTH
 	public	RECORD_DEFAULT_VALUE
-	public	STRUC_DEFAULT_INFO
+	public	RECORD_TYPE_INFO
 	public	CHECK_STRUC_NAME
 	public	STRUC_TYPE_ITEM
-	public	STRUC_TYPE_INDEX
+	public	STRUC_DATA_ITEM
 	public	ADD_RECORD_FIELD
 	public	ADD_STRUC_MEMBER
 	public	FIND_STRUC_MEMBER
@@ -94,7 +94,7 @@ DGROUP	group	DATA,BSS
 	public	CHECK_LABEL_NAME
 	public	DEFINE_EXTRN_LABEL
 	public	DEFINE_HERE
-	public	SET_SYMBOL_TYPE
+	public	SET_SYMBOL_SIZE_LENGTH
 	public	LABEL_LOCATION
 	public	SYMBOL_SEGMENT
 	public	CHECK_GROUP_NAME
@@ -122,7 +122,7 @@ DGROUP	group	DATA,BSS
 	public	SYMBOL_CURRENT_VALUE
 	public	CHECK_EQUATE_NAME_2
 	public	DEFINE_EQUALS_VALUE
-	public	FRAME_INDEX
+	public	SYMBOL_OBJ_ITEM
 	public	TOKENS_RESET
 	public	MAKE_NUMBERED_NAME
 	public	REST_OF_LINE
@@ -134,7 +134,7 @@ DGROUP	group	DATA,BSS
 	public	NEXT_TOKEN_RAW
 	public	DECORATE_PUBLIC_NAME
 	public	RESTART_LINE
-	public	EXPAND_MACRO
+	public	EXPAND_PCT_LINE
 	public	EXPAND_REPT
 	public	PARSE_IRP
 	public	PARSE_IRPC
@@ -142,12 +142,12 @@ DGROUP	group	DATA,BSS
 	public	EXPAND_IRPC
 	public	SET_SOURCE_LINE
 	public	READ_SOURCE_LINE
-	public	TOKENIZE_REST
+	public	SKIP_REST_OF_LINE
 	public	NEXT_TOKEN
 	public	SAVE_LINE_TEXT
 	public	RESTORE_LINE_TEXT
 	public	FREE_HASH_TABLE
-	public	SET_HASH_SIZE
+	public	ALLOC_HASH_TABLE
 	public	RECLAIM_SYMBOL_POOLS
 	public	DOS_INIT
 	public	DOS_EXIT
@@ -166,13 +166,13 @@ DGROUP	group	DATA,BSS
 	public	ADD_INCLUDE_PATH
 	public	FIND_INCLUDE
 	public	SOURCE_INIT
-	public	OPEN_MAIN_SOURCE
+	public	BEGIN_SOURCE_FILE
 	public	PUSH_SOURCE
 	public	QUEUE_TEXT_LINE
 	public	START_QUEUED_TEXT
 	public	END_MACRO_SOURCE
 	public	RECLAIM_SOURCE_BLOCK
-	public	RECLAIM_SOURCE_BUFFER
+	public	RECLAIM_SOURCE_POOL
 	public	CLOSE_ALL_SOURCES
 	public	FAR_SOURCE_DEPTH
 	public	SET_SOURCE_INDEX
@@ -182,7 +182,7 @@ DGROUP	group	DATA,BSS
 	public	FOR_EACH_SOURCE_FILE
 	public	COMPARE_SOURCE_POSITIONS
 	public	ERRORS_INIT
-	public	REPORT_PASS_ERRORS
+	public	DROP_PASS_ERRORS
 	public	ERROR_REPORT_FAR
 	public	ERRORS_REWIND
 	public	REPORT_ERRORS_HERE
@@ -255,7 +255,7 @@ DGROUP	group	DATA,BSS
 	extrn	REFERENCED_SYMBOL_ITEM:near
 	extrn	OPERAND_VALUE:near
 	extrn	PARSE_OPERAND:near
-	extrn	HEAP_USED:near
+	extrn	HEAP_FREE_PARAS:near
 	extrn	ALLOC_EXACT:far
 	extrn	FREE_BLOCK:far
 	extrn	LARGEST_FREE_BLOCK:near
@@ -305,9 +305,11 @@ FREE_HASH_TABLE:	mov	ax, word ptr ds:[HASH_TABLE_SEG]	;@1119A
 	call	far ptr FREE_BLOCK	;@111A5
 	smart
 @@1:	retf	;@111AA
-; SET_HASH_SIZE: the symbol hash table's size from /kh (AX, kept between 1000 and 32767): the
-; next power of two, its mask at [39A6h].
-SET_HASH_SIZE:	cmp	ax, 3E8h	;@111AB
+; ALLOC_HASH_TABLE: the symbol hash table made for the size from /kh (AX, kept between 1000 and
+; 32767): the slot count is the power of two above AX's top bit (HASH_TABLE_SLOTS,
+; HASH_SLOTS_LEFT), its byte-offset mask goes to [39A6h], and the table (slots/8 paragraphs,
+; ALLOC_EXACT) is allocated at HASH_TABLE_SEG and cleared (formerly SET_HASH_SIZE).
+ALLOC_HASH_TABLE:	cmp	ax, 3E8h	;@111AB
 	jae	@@1	;@111AE
 	mov	ax, 3E8h	;@111B0
 @@1:	cmp	ax, 7FFFh	;@111B3
@@ -428,7 +430,9 @@ GET_TIME:	mov	ah, 2Ch	;@11293
 	cld	;@11297
 	mov	al, byte ptr ds:[COUNTRY_INFO+13]	;@11298
 	retf	;@1129B
-; GET_DATE: DOS's date as the country writes it (CH, CL, DH, the year less 1900).
+; GET_DATE: DOS's date as the country writes it: CH, CL, DH the three parts in the order of the
+; country's date format (COUNTRY_INFO: 0 month, day, year; 1 day, month, year; 2 year, month,
+; day), the year as two digits; AL the date separator.
 GET_DATE:	mov	ah, 2Ah	;@1129C
 	int	21h	;@1129E
 	cld	;@112A0
@@ -452,8 +456,10 @@ GET_DATE:	mov	ah, 2Ah	;@1129C
 @@2:	xchg	ch, dh	;@112CA
 @@3:	mov	al, byte ptr ds:[COUNTRY_INFO+11]	;@112CC
 	retf	;@112CF
-; DOS_OPEN, DOS_CREATE, DOS_CLOSE, DOS_READ, DOS_WRITE, DOS_SEEK, DOS_DELETE: the DOS file
-; calls (handle in BX; DOS_WRITE sets carry for a short write too).
+; DOS_OPEN, DOS_CREATE, DOS_CLOSE, DOS_READ, DOS_WRITE, DOS_SEEK, DOS_DELETE: the DOS file calls
+; (handle in BX; DOS_OPEN and DOS_CREATE return the new handle in BX, DOS_CREATE with a normal
+; attribute; DOS_READ and DOS_WRITE take the buffer at AX:DX, CX bytes; DOS_WRITE sets carry for a
+; short write too).
 DOS_OPEN:	mov	ah, 3Dh	;@112D0
 	int	21h	;@112D2
 	cld	;@112D4
@@ -573,8 +579,11 @@ ADD_INCLUDE_PATH:	mov	ax, 1	;@1134D
 	retf	;@1139B
 @@2:	mov	word ptr ds:[INCLUDE_PATH_HEAD], dx	;@1139C
 	retf	;@113A0
-; FIND_INCLUDE: open the include file named at BX (CX long): as given, then in each include
-; directory.
+; FIND_INCLUDE: find the include file named at BX (CX long) and return BX = 4E3Eh, the path to
+; open: a name with a drive or directory (":", "\" or "/") is tried as given first, then its last
+; part in each include directory (INCLUDE_PATH_HEAD, FIND_FIRST); a bare name is tried in the
+; include directories only; when none is found 4E3Eh holds the name as given. Nothing is opened
+; here.
 FIND_INCLUDE:	push	bx	;@113A1
 	push	cx	;@113A2
 	push	ss	;@113A3
@@ -657,7 +666,11 @@ FIND_INCLUDE:	push	bx	;@113A1
 	and	al, al	;@11437
 	jne	@@12	;@11439
 	ret	;@1143B
-; SOURCE_INIT: no source file open, before a pass.
+; SOURCE_INIT: the source reader set up for an assembly (from ASSEMBLE_INIT, before the first
+; pass): no source current, no source records, buffered or open files; OPEN_FILES_LEFT the spare
+; DOS handles less 2; SOURCE_PARAS_LEFT a quarter of HEAP_USED (at most 1200h paragraphs);
+; SOURCE_READ_SIZE the bytes read into a buffer at a time (from that, at most 0FF1h paragraphs,
+; less the 6-byte header).
 SOURCE_INIT:	xor	ax, ax	;@1143C
 	mov	word ptr ds:[SOURCE_STATE], ax	;@1143E
 	mov	word ptr ds:[READ_SOURCE_SEGMENT], ax	;@11441
@@ -675,7 +688,7 @@ SOURCE_INIT:	xor	ax, ax	;@1143C
 	sub	ax, 2	;@11461
 	mov	word ptr ds:[OPEN_FILES_LEFT], ax	;@11464
 	push	cs	;@11467
-	call	HEAP_USED	;@11468
+	call	HEAP_FREE_PARAS	;@11468
 	shr	ax, 1	;@1146B
 	shr	ax, 1	;@1146D
 	cmp	ax, 1200h	;@1146F
@@ -690,10 +703,15 @@ SOURCE_INIT:	xor	ax, ax	;@1143C
 	sub	ax, 6	;@11486
 	mov	word ptr ds:[SOURCE_READ_SIZE], ax	;@11489
 	retf	;@1148C
-; OPEN_MAIN_SOURCE: open the main source file named at BX (in a later pass its record again), at
-; line 0
-; its file time noted as a dependency (fatal code 5 when unreadable); AX = its record.
-OPEN_MAIN_SOURCE:	call	NOTE_INCLUDE_PLACE	;@1148D
+; BEGIN_SOURCE_FILE: begin reading the source file named at BX, the main file or an INCLUDE
+; (DIR_INCLUDE), at once: it becomes the current source (READ_SOURCE_SEGMENT), the source being
+; read so far its parent, whose place is kept to return to (PARENT_SOURCE_PLACE); positioned at
+; line 0. In a later pass the record the earlier pass made at this place (FIND_EARLIER_SOURCE:
+; same parent and parent line) is used again; else a new record (kind 0) is made and the file's
+; time given to FAR_NOTE_DEPENDENCY (fatal code 5 when the time cannot be read), whose result is
+; kept at SRC_FILE_INDEX (XREF_SOURCE_RECORD later puts the file's number there). AX = its record
+; (formerly OPEN_MAIN_SOURCE).
+BEGIN_SOURCE_FILE:	call	FIND_EARLIER_SOURCE	;@1148D
 	jb	@@1	;@11490
 	mov	word ptr ds:[READ_SOURCE_SEGMENT], cx	;@11492
 	mov	word ptr ds:[SOURCE_LIST_TAIL], cx	;@11496
@@ -718,7 +736,7 @@ OPEN_MAIN_SOURCE:	call	NOTE_INCLUDE_PLACE	;@1148D
 	rep movsb	;@114C0
 	mov	di, ax	;@114C2
 	mov	bp, 3	;@114C4
-	call	SOURCE_BUFFER_ALLOC	;@114C7
+	call	ALLOC_SOURCE_RECORD	;@114C7
 	xor	bl, bl	;@114CA
 	call	INIT_SOURCE_RECORD	;@114CC
 	mov	word ptr ds:[READ_SOURCE_SEGMENT], dx	;@114CF
@@ -745,11 +763,14 @@ OPEN_MAIN_SOURCE:	call	NOTE_INCLUDE_PLACE	;@1148D
 	stc	;@1150A
 	mov	sp, word ptr ds:[FATAL_EXIT_SP]	;@1150B
 	retf	;@1150F
-; PUSH_SOURCE, OPEN_MAIN_SOURCE: begin reading a source file (an INCLUDE, or the main file),
-; the current one kept to return to.
+; PUSH_SOURCE: a text source (kind 1: a macro expansion or generated lines) named at ES:DI (CX
+; bytes), made the next source (NEXT_SOURCE) to receive the lines QUEUE_TEXT_LINE queues and to
+; become current at START_QUEUED_TEXT, the current one kept to return to; COND_DEPTH and
+; COND_TRUE_LEVEL are saved in it (+16h, +17h) for END_MACRO_SOURCE. In a later pass the earlier
+; pass's record is used again, its old text freed.
 PUSH_SOURCE:	mov	bx, es	;@11510
 	mov	si, cx	;@11512
-	call	NOTE_INCLUDE_PLACE	;@11514
+	call	FIND_EARLIER_SOURCE	;@11514
 	jb	@@1	;@11517
 	mov	word ptr ds:[NEXT_SOURCE], cx	;@11519
 	mov	word ptr ds:[SOURCE_LIST_TAIL], cx	;@1151D
@@ -771,7 +792,7 @@ PUSH_SOURCE:	mov	bx, es	;@11510
 	mov	byte ptr es:[di], 0	;@11546
 	mov	di, ax	;@1154A
 	mov	bp, 2	;@1154C
-	call	SOURCE_BUFFER_ALLOC	;@1154F
+	call	ALLOC_SOURCE_RECORD	;@1154F
 	mov	bl, 1	;@11552
 	call	INIT_SOURCE_RECORD	;@11554
 	mov	word ptr ds:[NEXT_SOURCE], dx	;@11557
@@ -782,8 +803,10 @@ PUSH_SOURCE:	mov	bx, es	;@11510
 	mov	al, byte ptr ds:[COND_TRUE_LEVEL]	;@11568
 	mov	byte ptr es:[17h], al	;@1156B
 	retf	;@1156F
-; QUEUE_TEXT_LINE: queue the line at BX (ended by a carriage return) as generated source, to be
-; assembled after the current line.
+; QUEUE_TEXT_LINE: append the line at BX (ended by a carriage return, kept, with a line feed added
+; after it) to the text of the source PUSH_SOURCE made (NEXT_SOURCE), in its chain of text blocks
+; (a new block from TEXT_QUEUE_BLOCK, about 800h bytes or less, when the current one is full); the
+; lines are assembled after START_QUEUED_TEXT.
 QUEUE_TEXT_LINE:	mov	cx, 0FFFFh	;@11570
 	mov	di, bx	;@11573
 	mov	al, 0Dh	;@11575
@@ -840,8 +863,9 @@ START_QUEUED_TEXT:	mov	ax, word ptr ds:[NEXT_SOURCE]	;@115CF
 	pop	es	;@115DB
 	call	SOURCE_RESET_BUFFER	;@115DC
 	retf	;@115DF
-; END_MACRO_SOURCE: the current macro expansion ended (EXITM): its saved state restored and its
-; blocks freed.
+; END_MACRO_SOURCE: EXITM: the current text source (a macro expansion) ended: the conditional
+; state saved by PUSH_SOURCE restored (COND_DEPTH, COND_TRUE_LEVEL), its blocks freed and its
+; parent made current; in a file, error 28h "Can't use this outside macro".
 END_MACRO_SOURCE:	mov	es, word ptr ds:[READ_SOURCE_SEGMENT]	;@115E0
 	test	byte ptr es:[SRC_KIND], 1	;@115E4
 	je	@@1	;@115EA
@@ -863,7 +887,7 @@ RECLAIM_SOURCE_BLOCK:	mov	cx, word ptr ds:[BUFFERED_SOURCE_HEAD]	;@1160D
 	mov	es, cx	;@11613
 	cmp	cx, word ptr ds:[READ_SOURCE_SEGMENT]	;@11615
 	je	@@2	;@11619
-@@1:	call	SOURCE_ADVANCE_POSITION	;@1161B
+@@1:	call	RELEASE_SOURCE_BUFFER	;@1161B
 	clc	;@1161E
 	retf	;@1161F
 @@2:	push	es	;@11620
@@ -873,9 +897,10 @@ RECLAIM_SOURCE_BLOCK:	mov	cx, word ptr ds:[BUFFERED_SOURCE_HEAD]	;@1160D
 	ja	@@1	;@1162D
 @@3:	stc	;@1162F
 	retf	;@11630
-; RECLAIM_SOURCE_BUFFER: RECLAIM_MEMORY's step: the rest of the source buffer pool (SOURCE_POOL_SEG)
-; freed; carry when none is left.
-RECLAIM_SOURCE_BUFFER:	mov	dx, word ptr ds:[SOURCE_POOL_LEFT]	;@11631
+; RECLAIM_SOURCE_POOL: RECLAIM_MEMORY's step: the unused rest of the source record pool
+; (SOURCE_POOL_SEG, SOURCE_POOL_LEFT paragraphs) freed; carry when none is left (formerly
+; RECLAIM_SOURCE_BUFFER).
+RECLAIM_SOURCE_POOL:	mov	dx, word ptr ds:[SOURCE_POOL_LEFT]	;@11631
 	and	dx, dx	;@11635
 	je	@@1	;@11637
 	mov	word ptr ds:[SOURCE_POOL_LEFT], 0	;@11639
@@ -886,7 +911,8 @@ RECLAIM_SOURCE_BUFFER:	mov	dx, word ptr ds:[SOURCE_POOL_LEFT]	;@11631
 	retf	;@11647
 @@1:	stc	;@11648
 	retf	;@11649
-; CLOSE_ALL_SOURCES: every open source file closed (CLOSE_LRU_FILE until none is left).
+; CLOSE_ALL_SOURCES: every open source file closed (CLOSE_LRU_FILE until none is left), then every
+; source record's text blocks freed (FREE_SOURCE_BLOCKS over SOURCE_LIST_HEAD).
 CLOSE_ALL_SOURCES:	cmp	word ptr ds:[OPEN_FILE_HEAD], 0	;@1164A
 	je	@@1	;@1164F
 	call	CLOSE_LRU_FILE	;@11651
@@ -920,8 +946,10 @@ FAR_SOURCE_DEPTH:	mov	es, word ptr ds:[READ_SOURCE_SEGMENT]	;@1168C
 ; SET_SOURCE_INDEX: the source ES's file number (+16h) := AX.
 SET_SOURCE_INDEX:	mov	word ptr es:[SRC_FILE_INDEX], ax	;@11694
 	retf	;@11698
-; SOURCE_FILE_LINE: CX = the line in the file the source context DX comes from (through the
-; macro expansions it is inside).
+; SOURCE_FILE_LINE: the file place of the line AX of the source context DX (through the macro
+; expansions it is inside, each giving its parent's line where it began): DX = ES = the file's
+; source record and AX its line there, CX = its file number (SRC_FILE_INDEX); DX and CX 0 for none
+; (the command line).
 SOURCE_FILE_LINE:	mov	es, dx	;@11699
 	mov	cx, dx	;@1169B
 	jcxz	@@1	;@1169D
@@ -933,13 +961,14 @@ SOURCE_FILE_LINE:	mov	es, dx	;@11699
 	dec	ax	;@116B1
 	mov	dx, word ptr es:[SRC_PARENT]	;@116B2
 	jmp	SOURCE_FILE_LINE	;@116B7
-; SOURCE_CONTEXT_NAME: the name of the source context DX (a file's or macro's), as an address
-; and length; "Command line" for none.
+; SOURCE_CONTEXT_NAME: the name of the source context DX (a file's or macro's): ES:DI its text, CX
+; its length (with its 0), DL 1 for a text source (a macro) and 0 for a file; "Command line" (DL
+; 0) for none.
 SOURCE_CONTEXT_NAME:	mov	cx, dx	;@116B9
 	jcxz	@@1	;@116BB
 	mov	es, cx	;@116BD
 	mov	ax, word ptr es:[SRC_NAME]	;@116BF
-	mov	cl, byte ptr es:[SRC_FLAGS]	;@116C3
+	mov	cl, byte ptr es:[SRC_NAME_LENGTH]	;@116C3
 	xor	ch, ch	;@116C8
 	mov	dl, byte ptr es:[SRC_KIND]	;@116CA
 	and	dl, 1	;@116CF
@@ -993,7 +1022,8 @@ SOURCE_GOTO_LINE:	mov	es, dx	;@116DD
 	mov	cx, ax	;@1174B
 	mov	dx, ax	;@1174D
 	jmp	@@1	;@1174F
-; FAR_SET_SOURCE: the source DX made current, at the line given.
+; FAR_SET_SOURCE: the source DX made current (READ_SOURCE_SEGMENT, SOURCE_LIST_TAIL) at line AX
+; and place DI:CX (a file position, or a text source's segment and offset; SOURCE_SEEK_LINE).
 FAR_SET_SOURCE:	mov	es, dx	;@11751
 	mov	dx, cx	;@11753
 	mov	cx, di	;@11755
@@ -1263,9 +1293,13 @@ SOURCE_DEPTH:	xor	ax, ax	;@1197E
 	inc	ax	;@1198B
 	jmp	@@1	;@1198C
 @@2:	ret	;@1198E
-; TEXT_QUEUE_RESET, TEXT_QUEUE_CLOSE, TEXT_QUEUE_TRIM, TEXT_QUEUE_BLOCK: the queue of text lines at
-; [4ECCh] (macro bodies, jammed lines): emptied, its last block closed, its unused end freed, a
-; block allocated.
+; TEXT_QUEUE_RESET, TEXT_QUEUE_CLOSE, TEXT_QUEUE_TRIM, TEXT_QUEUE_BLOCK: building the chain of
+; text blocks of the source ES (generated lines for QUEUE_TEXT_LINE, or a block read from a file
+; by SOURCE_REOPEN), the block being filled at [4ECCh]: RESET aims the chain at the source ES's
+; SRC_BLOCKS (nothing freed); CLOSE links the current block into the chain; TRIM frees the current
+; block's unused end, links it and ends the chain; BLOCK allocates a new block for AX bytes after
+; its 6-byte header, less when the largest free block is smaller (at least 2 paragraphs) (+2 its
+; size, +4 the offset filled to).
 TEXT_QUEUE_RESET:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0	;@1198F
 	mov	word ptr ds:[TEXT_QUEUE_PTR], 10h	;@11995
 	mov	word ptr ds:[TEXT_QUEUE_PTR+2], es	;@1199B
@@ -1323,7 +1357,9 @@ TEXT_QUEUE_BLOCK:	add	ax, 15h	;@119F1
 	mov	word ptr es:[2], ax	;@11A1D
 	mov	word ptr es:[4], 6	;@11A21
 	ret	;@11A28
-; FREE_SOURCE_BLOCKS, SOURCE_RESET_BUFFER: the source ES's text blocks freed, or its buffer emptied.
+; FREE_SOURCE_BLOCKS, SOURCE_RESET_BUFFER: the source ES's chain of text blocks freed (SRC_BLOCKS
+; and SRC_BUFFER cleared); or its reading set back to the start of its first text block
+; (SRC_BUFFER := SRC_BLOCKS, offset 0).
 FREE_SOURCE_BLOCKS:	xor	ax, ax	;@11A29
 	mov	word ptr es:[SRC_BUFFER], ax	;@11A2B
 	xchg	word ptr es:[SRC_BLOCKS], ax	;@11A2F
@@ -1389,8 +1425,12 @@ OPEN_SOURCE_FILE:	test	byte ptr es:[SRC_KIND], 80h	;@11A62
 @@6:	mov	di, es	;@11AC9
 	mov	cx, 6024h	;@11ACB
 	jmp	ERROR_REPORT_FAR	;@11ACE
-; SOURCE_ADVANCE_POSITION: the file position moved past what the buffer held.
-SOURCE_ADVANCE_POSITION:	mov	ax, word ptr es:[SRC_BUFFER_POS]	;@11AD1
+; RELEASE_SOURCE_BUFFER: the source ES's buffer given up: its file position moved to the read
+; point (SRC_FILE_POS += SRC_BUFFER_POS) so that it can be read again from there, the end-of-file
+; bit (40h) cleared, its blocks freed and their paragraphs returned to SOURCE_PARAS_LEFT, and the
+; source taken out of the list of buffered sources (into UNLINK_SOURCE_BLOCK) (formerly
+; SOURCE_ADVANCE_POSITION).
+RELEASE_SOURCE_BUFFER:	mov	ax, word ptr es:[SRC_BUFFER_POS]	;@11AD1
 	add	word ptr es:[SRC_FILE_POS], ax	;@11AD5
 	adc	word ptr es:[SRC_FILE_POS+2], 0	;@11ADA
 	mov	word ptr es:[SRC_BUFFER_POS], 0	;@11AE0
@@ -1448,9 +1488,12 @@ UNLINK_OPEN_FILE:	mov	dx, word ptr es:[SRC_OPEN_NEXT]	;@11B48
 	jmp	short @@4	;@11B6E
 @@3:	mov	word ptr ds:[OPEN_FILE_HEAD], cx	;@11B70
 @@4:	ret	;@11B74
-; INIT_SOURCE_RECORD: a new source record at AX: its name DI, kind BL and flags DL.
+; INIT_SOURCE_RECORD: a new source record at AX: its name handle DI, name length DL (with its 0)
+; and kind BL; its parent the current source (READ_SOURCE_SEGMENT, with that one's line and
+; SOURCE_LINE_NUMBER+1 noted); linked into the source list after SOURCE_LIST_TAIL and made the
+; tail. DX = ES = the record.
 INIT_SOURCE_RECORD:	mov	ds, ax	;@11B75
-	mov	byte ptr ds:[SRC_FLAGS], dl	;@11B77
+	mov	byte ptr ds:[SRC_NAME_LENGTH], dl	;@11B77
 	mov	word ptr ds:[SRC_NAME], di	;@11B7B
 	mov	byte ptr ds:[SRC_KIND], bl	;@11B7F
 	mov	dx, ax	;@11B83
@@ -1484,7 +1527,10 @@ INIT_SOURCE_RECORD:	mov	ds, ax	;@11B75
 @@3:	mov	word ptr es:[SRC_NEXT], cx	;@11BCE
 	mov	word ptr ds:[SOURCE_LIST_TAIL], dx	;@11BD3
 	ret	;@11BD7
-; PARENT_SOURCE_PLACE: the place in the including source (its line, and its file's position).
+; PARENT_SOURCE_PLACE: the source ES's SRC_PARENT_PLACE (+6, +8) set to where its parent was
+; reading: a text parent's offset and segment, or a file parent's file position at its read point
+; (0 without a parent), for READ_LINE to return to; the parent's line is kept by
+; INIT_SOURCE_RECORD.
 PARENT_SOURCE_PLACE:	mov	cx, word ptr es:[0Ch]	;@11BD8
 	xor	ax, ax	;@11BDD
 	jcxz	@@3	;@11BDF
@@ -1502,8 +1548,15 @@ PARENT_SOURCE_PLACE:	mov	cx, word ptr es:[0Ch]	;@11BD8
 @@3:	mov	word ptr es:[6], ax	;@11C04
 	mov	word ptr es:[8], cx	;@11C08
 	ret	;@11C0D
-; SOURCE_SEEK_LINE, SOURCE_NEXT_BLOCK, SOURCE_REOPEN_AT, SOURCE_REOPEN: the source ES positioned at
-; line AX (the buffer refilled, the file reopened and sought when it was closed).
+; SOURCE_SEEK_LINE, SOURCE_NEXT_BLOCK, SOURCE_REOPEN_AT, SOURCE_REOPEN: the source ES positioned
+; at line AX and place CX:DX (a file position; for a text source its segment and offset): within
+; the buffer when it holds that place, else the file (re)opened ("Can't locate file" when it
+; cannot be: OPEN_SOURCE_FILE), sought and a block of up to SOURCE_READ_SIZE read (fatal code 5
+; when the seek or read fails; at the end of the file a line feed added and SRC_KIND 40h set), the
+; block's paragraphs taken from SOURCE_PARAS_LEFT (the buffers first in BUFFERED_SOURCE_HEAD's
+; list released while short) and the source made the newest buffered one. SOURCE_NEXT_BLOCK reads
+; the next block from the read point; carry for a text source or after the end of the file.
+; SOURCE_REOPEN_AT first gives up the old buffer.
 SOURCE_SEEK_LINE:	mov	word ptr es:[SRC_LINE], ax	;@11C0E
 	test	byte ptr es:[SRC_KIND], 1	;@11C12
 	jne	@@1	;@11C18
@@ -1543,7 +1596,7 @@ SOURCE_NEXT_BLOCK:	test	byte ptr es:[SRC_KIND], 41h	;@11C59
 	je	SOURCE_REOPEN	;@11C80
 SOURCE_REOPEN_AT:	push	cx	;@11C82
 	push	dx	;@11C83
-	call	SOURCE_ADVANCE_POSITION	;@11C84
+	call	RELEASE_SOURCE_BUFFER	;@11C84
 	pop	dx	;@11C87
 	pop	cx	;@11C88
 SOURCE_REOPEN:	mov	word ptr es:[SRC_FILE_POS], dx	;@11C89
@@ -1637,11 +1690,13 @@ SOURCE_REOPEN:	mov	word ptr es:[SRC_FILE_POS], dx	;@11C89
 @@11:	ret	;@11D8F
 @@12:	push	ax	;@11D90
 	mov	es, word ptr ds:[BUFFERED_SOURCE_HEAD]	;@11D91
-	call	SOURCE_ADVANCE_POSITION	;@11D95
+	call	RELEASE_SOURCE_BUFFER	;@11D95
 	pop	ax	;@11D98
 	jmp	@@9	;@11D99
-; SOURCE_BUFFER_ALLOC: a source buffer of BP paragraphs.
-SOURCE_BUFFER_ALLOC:	cmp	word ptr ds:[SOURCE_POOL_LEFT], bp	;@11D9B
+; ALLOC_SOURCE_RECORD: AX = a block of BP paragraphs for a source record (3 for a file, 2 for a
+; text source), carved from the source record pool (SOURCE_POOL_SEG; when it has too few left, its
+; rest freed and a new pool of up to 200h paragraphs allocated) (formerly SOURCE_BUFFER_ALLOC).
+ALLOC_SOURCE_RECORD:	cmp	word ptr ds:[SOURCE_POOL_LEFT], bp	;@11D9B
 	jae	@@2	;@11D9F
 	push	dx	;@11DA1
 	mov	dx, word ptr ds:[SOURCE_POOL_LEFT]	;@11DA2
@@ -1662,9 +1717,11 @@ SOURCE_BUFFER_ALLOC:	cmp	word ptr ds:[SOURCE_POOL_LEFT], bp	;@11D9B
 	add	word ptr ds:[SOURCE_POOL_SEG], bp	;@11DCB
 	sub	word ptr ds:[SOURCE_POOL_LEFT], bp	;@11DCF
 	ret	;@11DD3
-; NOTE_INCLUDE_PLACE: in a later pass, the include's place recorded or checked against the first
-; pass's.
-NOTE_INCLUDE_PLACE:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@11DD4
+; FIND_EARLIER_SOURCE: in a later pass, the source record the earlier pass made at this place: ES
+; = CX = the record after SOURCE_LIST_TAIL whose parent is the current source and whose parent
+; line is its current line; carry in the first pass, with no current source, or when there is none
+; (formerly NOTE_INCLUDE_PLACE).
+FIND_EARLIER_SOURCE:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@11DD4
 	je	@@2	;@11DD9
 	mov	cx, word ptr ds:[READ_SOURCE_SEGMENT]	;@11DDB
 	jcxz	@@2	;@11DDF
@@ -1691,8 +1748,12 @@ ERRORS_INIT:	xor	ax, ax	;@11E07
 	mov	word ptr ds:[RECORDED_ERROR_COUNT], ax	;@11E15
 	mov	word ptr ds:[RECORDED_MESSAGE_COUNT], ax	;@11E18
 	retf	;@11E1B
-; REPORT_PASS_ERRORS: the recorded errors walked for those reported only in the last pass.
-REPORT_PASS_ERRORS:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]	;@11E1C
+; DROP_PASS_ERRORS: before another pass (after OBJ_NEXT_PASS), the errors recorded so far removed
+; (unlinked, freed, RECORDED_ERROR_COUNT less 1 each), except fatal ones (4000h), those with no
+; source (ERR_SOURCE 0) and codes 17h "Symbol already defined", 2Ah "Symbol already different
+; kind", 3Bh "User generated error", 73h, 79h "Reserved word used as symbol" and 8Bh "Module is
+; pass dependent"; then ERRORS_REWIND (formerly REPORT_PASS_ERRORS).
+DROP_PASS_ERRORS:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]	;@11E1C
 @@1:	and	ax, ax	;@11E1F
 	jne	@@2	;@11E21
 	jmp	ERRORS_REWIND	;@11E23
@@ -1742,8 +1803,12 @@ REPORT_PASS_ERRORS:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]	;@11E1C
 @@7:	pop	ax	;@11E9C
 	jmp	@@1	;@11E9D
 ; ERROR_REPORT_FAR: record the error CX for the current line (DI, DX its operands): an error
-; record in the list at 4EDAh/4EDCh (or merged by line in a later pass), unless the switches
-; or an earlier error on the line suppress it.
+; record in the list at 4EDAh/4EDCh, or in a later pass merged in by place, replacing the same
+; error recorded there before; a fatal error (4000h) is always recorded, otherwise it is dropped
+; when the line has a forward reference pending (LINE_STATUS_FLAGS bit 0) or, for an error (not a
+; warning, 8000h), when the line already has one (LINE_STATUS_FLAGS 4) and MULTERRS is off
+; (MODE_FLAGS 200h); a fatal error then ends the assembly (FATAL_ERROR_CODE 0Ah, back to
+; FATAL_EXIT_SP with carry).
 ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	jne	@@3	;@11EA3
 	test	cx, 8000h	;@11EA5
@@ -1875,7 +1940,8 @@ ERROR_REPORT_FAR:	test	cx, 4000h	;@11E9F
 	pop	ax	;@1200B
 	pop	es	;@1200C
 	retf	;@1200D
-; ERRORS_REWIND: start reporting from the first recorded error again.
+; ERRORS_REWIND: start from the first recorded error again, both for merging the next pass's
+; errors (ERROR_MERGE_POS) and for putting them in the listing (NEXT_LISTED_ERROR).
 ERRORS_REWIND:	mov	ax, word ptr ds:[ERROR_LIST_HEAD]	;@1200E
 	mov	word ptr ds:[ERROR_MERGE_POS], ax	;@12011
 	mov	word ptr ds:[NEXT_LISTED_ERROR], ax	;@12014
@@ -1904,7 +1970,10 @@ REPORT_ERRORS_HERE:	mov	cx, word ptr ds:[NEXT_LISTED_ERROR]	;@12018
 	mov	word ptr ds:[NEXT_LISTED_ERROR], cx	;@1204A
 	jmp	@@1	;@1204E
 @@3:	retf	;@12050
-; REPORT_ERRORS: report every recorded error, each through the routine SI ([4EE2h]).
+; REPORT_ERRORS: report the recorded errors, each through PRINT_ERROR and the routine SI
+; ([4EE2h]), at most MAX_RECORDED_MESSAGES messages and MAX_RECORDED_ERRORS errors (warnings not
+; counted); past a limit, error 56h ("Too many errors or warnings") at that place, then only the
+; fatal ones.
 REPORT_ERRORS:	mov	word ptr ds:[ERROR_PRINT_ROUTINE], si	;@12051
 	mov	ax, word ptr ds:[MAX_RECORDED_MESSAGES]	;@12055
 	mov	word ptr ds:[MESSAGES_TO_REPORT], ax	;@12058
@@ -1994,8 +2063,11 @@ ERROR_SOURCE_LINE:	push	es	;@120E3
 	stosb	;@12121
 	pop	es	;@12122
 	ret	;@12123
-; FORMAT_ERROR: an error message line at 4EE8h: its kind's prefix (by 4000h and 8000h), the
-; file and line, and the message.
+; FORMAT_ERROR: the error ES's message line at 4EE8h: its kind's prefix (fatal 4000h, warning
+; 8000h, else error), the file and line, the macro and its line when the error is inside a macro
+; expansion, and the message (01h and a pointer to it), followed by the symbol's name (code
+; 1000h), a source's name (2000h) or " by n bytes" (800h) from its operands; ended by 0, DI just
+; past it.
 FORMAT_ERROR:	mov	bx, 4EE8h	;@12124
 	test	word ptr es:[ERR_CODE], 4000h	;@12127
 	mov	si, FATAL_PREFIX	;@1212E
@@ -2084,7 +2156,8 @@ CODE0	segment byte public 'CODE'
 	ret
 	call	far ptr XREF_NOTE_NAME
 	ret
-; TYPE_SIZE: DX:AX = the size of the type BL (the table at 608h; a structure's own size).
+; TYPE_SIZE: DX:AX = the size of the type BL (its low 4 bits; the table at 608h), or for a
+; structure type (0Ah) the size of the structure CX.
 TYPE_SIZE:	and	bl, 0Fh	;@00094
 	cmp	bl, 0Ah	;@00097
 	je	@@1	;@0009A
@@ -2096,13 +2169,19 @@ TYPE_SIZE:	and	bl, 0Fh	;@00094
 @@1:	push	es	;@000A7
 	push	si	;@000A8
 	mov	es, cx	;@000A9
-	call	STRUC_TYPE_INDEX	;@000AB
+	call	STRUC_DATA_ITEM	;@000AB
 	call	STRUCTURE_SIZE	;@000AE
 	pop	si	;@000B1
 	pop	es	;@000B2
 	ret	;@000B3
-; SYMBOL_LENGTH, SYMBOL_SIZE: LENGTH's and SIZE's value for the symbol ES (a DUP's count, the
-; size of its type).
+; SYMBOL_LENGTH, SYMBOL_SIZE: DX:AX = LENGTH's and SIZE's value for the symbol ES. LENGTH: a
+; label's or member's element count (LABEL_LENGTH), 1 for other kinds; zero flag (BL 0) for an
+; undefined symbol, which is marked used (UNDEF_FLAGS 80h). SIZE: the size of its type times its
+; LENGTH (in Ideal mode, MODE_FLAGS 1000h, a data label's or member's LABEL_SIZE, 0 for a code
+; label), a structure's size, a segment's current size (LOCATION_COUNTER or SEG_LOCATION); 0 for
+; other kinds. SIZE gives zero flag, DX:AX not set, for an undefined symbol (not marked) and for
+; kind 10h; in MASM mode its 0 for other kinds also comes with zero flag (@00115), so
+; SIZE_OF_SYMBOL takes it as undefined.
 SYMBOL_LENGTH:	mov	bl, byte ptr es:[SYM_KIND]	;@000B4
 	and	bl, 3Fh	;@000B9
 	je	@@2	;@000BC
@@ -2317,16 +2396,20 @@ SYMBOL_ITEM_ARGS:	mov	di, dx	;@002AC
 	and	cx, 1	;@002BF
 	add	cl, byte ptr es:[SYM_NAME_LENGTH]	;@002C2
 	ret	;@002C7
-; FOR_EACH_PUBLIC, FOR_EACH_UNDEFINED, FOR_EACH_LISTED: FOR_EACH_SYMBOL's walk of the symbols with
-; the callback at 2CEh, 31Fh or 356h.
+; FOR_EACH_PUBLIC, RESET_DATA_CHAINS, END_PASS_DATA_CHAINS: FOR_EACH_SYMBOL's walk of the symbols
+; with the callback at 2CEh (OBJ_PUBLIC_CALLBACK), 31Fh (RESET_DATA_CALLBACK) or 356h
+; (END_PASS_DATA_CALLBACK) (formerly FOR_EACH_UNDEFINED, END_PASS_DATA_CHAINS).
 FOR_EACH_PUBLIC:	mov	si, 2CEh	;@002C8
 	jmp	FOR_EACH_SYMBOL	;@002CB
-; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, CHECK_UNDEFINED_CALLBACK, LIST_SYMBOL_CALLBACK:
-; ASSEMBLE's per-symbol routines (called by FOR_EACH_SYMBOL): a public symbol's
-; object item, a symbol a fixup refers to, an undefined symbol's error, a symbol's listing.
-; CHECK_UNDEFINED_CALLBACK and LIST_SYMBOL_CALLBACK also clear SYM_DATA_BLOCK of the kinds that
+; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, RESET_DATA_CALLBACK, END_PASS_DATA_CALLBACK:
+; ASSEMBLE's per-symbol routines (called by FOR_EACH_SYMBOL with the symbol in AX): a public
+; symbol's PUBDEF (or PUBLICDLL, SYM_NUMBER 4000h) object item; the object item of a symbol a
+; fixup refers to (SYM_NUMBER 2000h) that is neither public nor an external label (SYM_KIND 90h
+; clear); and, before another pass or at a pass's end, SYM_DATA_BLOCK cleared for the kinds that
 ; have a data block (1, 2, 3, 7, 8, 0Dh, 0Eh), so that SYMBOL_DATA starts the chain again in the
-; next pass.
+; next pass. END_PASS_DATA_CALLBACK first, for an = equate (kind 8) whose value's symbol is the
+; equate itself, clears that symbol (CLEAR_VALUE_SYMBOL) and calls NOTE_PASS_DEPENDENT (formerly
+; CHECK_UNDEFINED_CALLBACK, END_PASS_DATA_CALLBACK).
 OBJ_PUBLIC_CALLBACK:	mov	es, ax	;@002CE
 	test	byte ptr es:[SYM_KIND], 80h	;@002D0
 	jne	@@1	;@002D6
@@ -2337,26 +2420,28 @@ OBJ_PUBLIC_CALLBACK:	mov	es, ax	;@002CE
 	jne	@@2	;@002E6
 	jmp	PUBLIC_SYMBOL_ITEM	;@002E8
 @@2:	jmp	PUBLICDLL_SYMBOL_ITEM	;@002EB
-; XREF_WRITE_FAILED: a write to the cross-reference file failed: "Error writing cross-reference
-; file".
-XREF_WRITE_FAILED:	test	word ptr ds:[OPTION_FLAGS], 800h	;@002EE
-	je	XREF_WRITE_FAILED_RET	;@002F4
+; FOR_EACH_REFERENCED: with OPTION_FLAGS 800h, FOR_EACH_SYMBOL's walk with OBJ_REFERENCED_CALLBACK
+; (2FCh): the object items of the symbols fixups refer to; after the last pass, next to
+; FOR_EACH_PUBLIC (formerly XREF_WRITE_FAILED).
+FOR_EACH_REFERENCED:	test	word ptr ds:[OPTION_FLAGS], 800h	;@002EE
+	je	FOR_EACH_REFERENCED_RET	;@002F4
 	mov	si, 2FCh	;@002F6
 	jmp	FOR_EACH_SYMBOL	;@002F9
 OBJ_REFERENCED_CALLBACK:	mov	es, ax	;@002FC
 	test	byte ptr es:[SYM_KIND], 90h	;@002FE
-	jne	XREF_WRITE_FAILED_RET	;@00304
+	jne	FOR_EACH_REFERENCED_RET	;@00304
 	test	word ptr es:[SYM_NUMBER], 2000h	;@00306
 	jne	REFERENCED_SYMBOL_JUMP	;@0030D
-; XREF_WRITE_FAILED_RET: return: a jump island placed after XREF_WRITE_FAILED.
-XREF_WRITE_FAILED_RET:	ret	;@0030F
+; FOR_EACH_REFERENCED_RET: return: a jump island placed after FOR_EACH_REFERENCED, also
+; OBJ_REFERENCED_CALLBACK's return (formerly XREF_WRITE_FAILED_RET).
+FOR_EACH_REFERENCED_RET:	ret	;@0030F
 ; REFERENCED_SYMBOL_JUMP: on to REFERENCED_SYMBOL_ITEM for the symbol AX.
 REFERENCED_SYMBOL_JUMP:	mov	dx, ax	;@00310
 	mov	ax, word ptr es:[SYM_TOKEN]	;@00312
 	jmp	REFERENCED_SYMBOL_ITEM	;@00316
-FOR_EACH_UNDEFINED:	mov	si, 31Fh	;@00319
+RESET_DATA_CHAINS:	mov	si, 31Fh	;@00319
 	jmp	FOR_EACH_SYMBOL	;@0031C
-CHECK_UNDEFINED_CALLBACK:	mov	es, ax	;@0031F
+RESET_DATA_CALLBACK:	mov	es, ax	;@0031F
 	mov	al, byte ptr es:[SYM_KIND]	;@00321
 	test	al, 20h	;@00325
 	je	@@1	;@00327
@@ -2379,9 +2464,9 @@ CHECK_UNDEFINED_CALLBACK:	mov	es, ax	;@0031F
 	ret	;@00348
 @@2:	mov	word ptr es:[SYM_DATA_BLOCK], 0	;@00349
 	ret	;@00350
-FOR_EACH_LISTED:	mov	si, 356h	;@00351
+END_PASS_DATA_CHAINS:	mov	si, 356h	;@00351
 	jmp	short FOR_EACH_SYMBOL	;@00354
-LIST_SYMBOL_CALLBACK:	mov	es, ax	;@00356
+END_PASS_DATA_CALLBACK:	mov	es, ax	;@00356
 	mov	dx, ax	;@00358
 	mov	al, byte ptr es:[SYM_KIND]	;@0035A
 	test	al, 20h	;@0035E
@@ -2449,7 +2534,10 @@ ADD_SYMBOL_KIND_0B:	call	FIND_OR_ADD_SYMBOL	;@003DA
 	mov	es, ax	;@003DF
 	mov	byte ptr es:[SYM_KIND], 0Bh	;@003E1
 	ret	;@003E7
-; FIND_OR_ADD_SYMBOL: DX = the symbol of the name at BX (CX bytes), made when new; AX its value.
+; FIND_OR_ADD_SYMBOL: DX = ES = the symbol of the name at BX (CX bytes), made when new (global
+; scope, a block from SYMBOL_POOL_ALLOC); AX its token (SYM_TOKEN: for a new one the symbol
+; itself, but when case matters, OPTION_FLAGS bit 1, the symbol of the name's upper-case spelling
+; when there is one; see NEW_SYMBOL).
 FIND_OR_ADD_SYMBOL:	push	si	;@003E8
 	call	HASH_LOOKUP	;@003E9
 	jb	@@1	;@003EC
@@ -2585,13 +2673,15 @@ DEBUG_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@004D3
 DEBUG_STRUC_TYPE:	push	es	;@004F2
 	push	si	;@004F3
 	mov	es, ax	;@004F4
-	call	STRUC_TYPE_INDEX	;@004F6
+	call	STRUC_DATA_ITEM	;@004F6
 	call	STRUCTURE_TYPE	;@004F9
 	pop	si	;@004FC
 	pop	es	;@004FD
 	ret	;@004FE
-; DEBUG_TYPE_2, DEBUG_TYPE_FAR: DEBUG_TYPE through the table at 626h; the same with bit 12 (a far
-; procedure's type).
+; DEBUG_TYPE_2, DEBUG_TYPE_FAR: DEBUG_TYPE for a procedure's label, through the table at 626h, or
+; at 63Ah when the procedure's language pops its arguments (PROC_LANGUAGE_FLAGS 20h);
+; DEBUG_TYPE_FAR the same with bit 12 set, which the label code (@03F1D) uses for a procedure with
+; arguments or locals under PROC_LANGUAGE_FLAGS 10h.
 DEBUG_TYPE_2:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@004FF
 	jne	@@2	;@00505
 @@1:	xor	bx, bx	;@00507
@@ -2637,7 +2727,7 @@ DEBUG_NEAR_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@00531
 	ret	;@00569
 @@4:	push	si	;@0056A
 	mov	es, ax	;@0056B
-	call	STRUC_TYPE_INDEX	;@0056D
+	call	STRUC_DATA_ITEM	;@0056D
 	call	NEAR_PTR_TYPE	;@00570
 	pop	si	;@00573
 	ret	;@00574
@@ -2670,7 +2760,7 @@ DEBUG_FAR_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@00575
 	ret	;@005AD
 @@4:	push	si	;@005AE
 	mov	es, ax	;@005AF
-	call	STRUC_TYPE_INDEX	;@005B1
+	call	STRUC_DATA_ITEM	;@005B1
 	call	FAR_PTR_TYPE	;@005B4
 	pop	si	;@005B7
 	ret	;@005B8
@@ -2703,7 +2793,7 @@ DEBUG_NEAR32_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@005B9
 	ret	;@005F1
 @@4:	push	si	;@005F2
 	mov	es, ax	;@005F3
-	call	STRUC_TYPE_INDEX	;@005F5
+	call	STRUC_DATA_ITEM	;@005F5
 	call	NEAR32_PTR_TYPE	;@005F8
 	pop	si	;@005FB
 	ret	;@005FC
@@ -2736,7 +2826,7 @@ DEBUG_FAR32_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@005FD
 	ret	;@00635
 @@3:	push	si	;@00636
 	mov	es, ax	;@00637
-	call	STRUC_TYPE_INDEX	;@00639
+	call	STRUC_DATA_ITEM	;@00639
 	call	FAR32_PTR_TYPE	;@0063C
 	pop	si	;@0063F
 	ret	;@00640
@@ -2794,8 +2884,10 @@ NAME_SYMBOL:	mov	es, dx	;@00692
 	call	far ptr HANDLE_ADDRESS	;@006B8
 	mov	dx, word ptr es:[di]	;@006BD
 	jmp	@@1	;@006C0
-; SYMBOL_IS_GLOBAL: zero flag clear when the symbol AX is declared GLOBAL (+10h bit 7).
-SYMBOL_IS_GLOBAL:	mov	bp, ds	;@006C2
+; GLOBAL_WAS_USED: zero flag clear when the undefined symbol AX has been used: its type or LENGTH
+; asked for (UNDEF_FLAGS 80h, set by GLOBAL_TYPE and SYMBOL_LENGTH); a GLOBAL name so used becomes
+; an external (formerly SYMBOL_IS_GLOBAL).
+GLOBAL_WAS_USED:	mov	bp, ds	;@006C2
 	mov	ds, ax	;@006C4
 	test	byte ptr ds:[UNDEF_FLAGS], 80h	;@006C6
 	mov	ds, bp	;@006CB
@@ -2846,8 +2938,10 @@ SEGMENT_PARA_ALIGNED:	mov	al, byte ptr es:[SEG_ATTR]	;@00713
 	je	@@1	;@00725
 	cmp	al, 60h	;@00727
 @@1:	ret	;@00729
-; IS_SEGMENT_OR_GROUP: zero flag clear when the symbol AX is a segment or group.
-IS_SEGMENT_OR_GROUP:	mov	bp, ds	;@0072A
+; IS_EXTERNAL_SYMBOL: zero flag clear when the symbol AX is external: kind 9 (EXTRN without a
+; type) or a label or variable of an external or communal kind (20h with 10h); AX kept (formerly
+; IS_SEGMENT_OR_GROUP).
+IS_EXTERNAL_SYMBOL:	mov	bp, ds	;@0072A
 	mov	ds, ax	;@0072C
 	mov	al, byte ptr ds:[SYM_KIND]	;@0072E
 	and	al, 3Fh	;@00731
@@ -2910,7 +3004,10 @@ IS_ADDRESS_SYMBOL:	mov	bp, ds	;@0076E
 @@2:	mov	ax, ds	;@0079C
 	mov	ds, bp	;@0079E
 	ret	;@007A0
-; IS_DEFINED_BODY: IS_DEFINED_NAME's test by the symbol's kind.
+; IS_DEFINED_BODY: IS_DEFINED_NAME's test by the symbol AX's kind: zero flag clear when defined: a
+; label, or a text macro, macro, structure, register, = equate or alias whose data block is
+; defined (DATA_FLAGS bit 0), or any other kind but 0Bh and 10h; an undefined symbol gives zero
+; flag and gets UNDEF_FLAGS 1 (bit 0, as NOTE_UNDEFINED_REF_3 gives it). AX and ES kept.
 IS_DEFINED_BODY:	push	ax	;@007A1
 	push	es	;@007A2
 	mov	es, ax	;@007A3
@@ -3068,7 +3165,9 @@ MAKE_GLOBAL:	mov	byte ptr es:[UNDEF_KIND], bl	;@008AD
 	mov	word ptr es:[UNDEF_SEGMENT], ax	;@008B9
 	or	byte ptr es:[UNDEF_FLAGS], 40h	;@008BD
 	ret	;@008C3
-; GLOBAL_TYPE: an undeclared GLOBAL's type and distance (BH from its segment).
+; GLOBAL_TYPE: the kind and type a GLOBAL declaration gave the undefined symbol ES (BL =
+; UNDEF_KIND, AX = UNDEF_TYPE), BH its segment's size (0 none, 1 16-bit, 2 USE32); the symbol is
+; marked used (UNDEF_FLAGS 80h).
 GLOBAL_TYPE:	xor	bh, bh	;@008C4
 	mov	cx, word ptr es:[UNDEF_SEGMENT]	;@008C6
 	jcxz	@@2	;@008CB
@@ -3084,8 +3183,9 @@ GLOBAL_TYPE:	xor	bh, bh	;@008C4
 	or	byte ptr es:[UNDEF_FLAGS], 80h	;@008E6
 	ret	;@008EC
 ; CHECK_MACRO_NAME, CHECK_FIELD_NAME, CHECK_RECORD_NAME, CHECK_STRUC_NAME: a name being declared
-; must be new (and not a reserved word) or already of that kind: macro (2), record field (0Ah),
-; record (0Dh), structure (3); else ERROR_SYMBOL_KIND. (Segments are kind 5, groups 6.)
+; must be new or already of that kind: macro (2), record field (0Ah), record (0Dh), structure (3);
+; else ERROR_SYMBOL_KIND. A new name that is a reserved word only gets the warning of
+; CHECK_RESERVED_WORD. (Segments are kind 5, groups 6.)
 CHECK_MACRO_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@008ED
 	and	bh, 3Fh	;@008F2
 	je	@@1	;@008F5
@@ -3111,8 +3211,13 @@ FREE_PARAGRAPH:	mov	ax, es	;@00928
 	mov	dx, 1	;@0092A
 	call	far ptr FREE_BLOCK	;@0092D
 	ret	;@00932
-; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_STRUC_SYMBOL: make the symbol ES a macro,
-; a record or a structure (new ones get their data block), and mark it defined (the _2 entries).
+; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_STRUC_SYMBOL: make the symbol ES a macro (kind
+; 2), a record or a structure, and set ES to its data block for this definition: a new symbol gets
+; its first block, the symbol entry's own second paragraph (1A2Fh, VALUE_BLOCK_IN_SYMBOL); one
+; already defined gets a new block in the first pass or the block of this source place in later
+; passes (1A55h, VALUE_BLOCK_AGAIN). DEFINE_MACRO_SYMBOL then empties that block (FREE_MACRO_BODY:
+; a defined block's old body and parameter list freed); the _2 entries mark it defined (DATA_FLAGS
+; bit 0).
 DEFINE_MACRO_SYMBOL:	mov	bx, 1A55h	;@00933
 	test	byte ptr es:[SYM_KIND], 3Fh	;@00936
 	jne	@@1	;@0093C
@@ -3151,7 +3256,10 @@ ADD_MACRO_NAME:	mov	dx, ax	;@0095E
 @@3:	mov	di, dx	;@00993
 	mov	cx, 1046h	;@00995
 	jmp	ERROR_REPORT	;@00998
-; MACRO_STORE_LINE: keep a line of a macro's body (to its carriage return; ";;" comments left out).
+; MACRO_STORE_LINE: keep the line at SI (to its carriage return, which is kept) in a new handle
+; and append the handle and length to the body list (MAC_BODY, four lines to a block) of the macro
+; data block ES; a line whose first non-blank characters are ";;" is left out whole (a ";;" later
+; in a line is kept).
 MACRO_STORE_LINE:	mov	bx, si	;@0099B
 	xor	cx, cx	;@0099D
 @@1:	inc	cx	;@0099F
@@ -3200,8 +3308,11 @@ MACRO_STORE_LINE:	mov	bx, si	;@0099B
 	mov	word ptr es:[di], bx	;@00A09
 	mov	byte ptr es:[di+2], dl	;@00A0C
 @@7:	ret	;@00A10
-; CHECK_STRUC_MEMBER_NAME, DEFINE_STRUC_MEMBER: a structure member's name must be new or a
-; member (kind 4); make it one at the location counter.
+; CHECK_STRUC_MEMBER_NAME, DEFINE_STRUC_MEMBER: a structure member's name must be new
+; (CHECK_RESERVED_WORD) or a member (kind 4); make the symbol ES a member of type code BL (20h
+; added, MEMBER_KIND) and type CX (MEMBER_TYPE) at the location counter (MEMBER_OFFSET). A member
+; already defined is checked to be the same ("Symbol already defined elsewhere" when not), unless
+; PASS_FLAGS bit 2 or 3 is set, then its type and offset are stored again.
 CHECK_STRUC_MEMBER_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@00A11
 	and	bh, 3Fh	;@00A16
 	je	@@1	;@00A19
@@ -3253,8 +3364,11 @@ CHECK_FIELD_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@00A95
 @@1:	mov	bh, 1	;@00AA5
 	jmp	CHECK_RESERVED_WORD	;@00AA7
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00AAA
-; DEFINE_RECORD_FIELD_2: a record field defined (its shift DL, width DH, record AX), or checked to
-; be the same again.
+; DEFINE_RECORD_FIELD_2: make the symbol ES a record field (kind 0Ah) of the record whose data
+; block is AX (FIELD_RECORD), DH bits wide (FIELD_WIDTH), DL the width of the fields before it
+; (FIELD_START; its shift is computed by RECORD_FIELD_SHIFT); a field already defined is checked
+; to be the same ("Symbol already defined elsewhere" when not), unless PASS_FLAGS bit 2 or 3 is
+; set, then stored again.
 DEFINE_RECORD_FIELD_2:	test	byte ptr es:[SYM_KIND], 3Fh	;@00AAD
 	je	@@2	;@00AB3
 	test	byte ptr ds:[PASS_FLAGS], 0Ch	;@00AB5
@@ -3379,7 +3493,9 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00B56
 	call	far ptr NEW_OBJ_RECORD_FIELD	;@00BED
 	pop	si	;@00BF2
 	ret	;@00BF3
-; RECORD_DEFAULT_VALUE: DX:AX = the record's default value, its fields' defaults put together.
+; RECORD_DEFAULT_VALUE: DX:AX = a value of the record ES, its fields' values packed together (the
+; first field highest): for each field the routine SI is called with DX:AX its default
+; (RFNODE_DEFAULT) and returns the value to use in DX:AX, which is cut to the field's width.
 RECORD_DEFAULT_VALUE:	call	SYMBOL_DATA	;@00BF4
 	mov	es, ax	;@00BF7
 	xor	ax, ax	;@00BF9
@@ -3420,9 +3536,9 @@ RECORD_DEFAULT_VALUE:	call	SYMBOL_DATA	;@00BF4
 	pop	cx	;@00C42
 	jmp	@@1	;@00C43
 @@4:	ret	;@00C45
-; STRUC_DEFAULT_INFO: a record's width (AX), type code BL (21h..23h) and debug type index BP, from
-; its data block when it is defined (called after IS_RECORD; despite the name, not a structure's).
-STRUC_DEFAULT_INFO:	call	SYMBOL_DATA	;@00C46
+; RECORD_TYPE_INFO: a record's width (AX), type code BL (21h..23h) and debug type index BP, from
+; its data block when it is defined (called after IS_RECORD) (formerly STRUC_DEFAULT_INFO).
+RECORD_TYPE_INFO:	call	SYMBOL_DATA	;@00C46
 	mov	es, ax	;@00C49
 	test	byte ptr es:[DATA_FLAGS], 1	;@00C4B
 	je	@@1	;@00C51
@@ -3441,9 +3557,9 @@ CHECK_STRUC_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@00C62
 @@1:	mov	bh, 9	;@00C72
 	jmp	CHECK_RESERVED_WORD	;@00C74
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00C77
-; DEFINE_STRUC_SYMBOL: make the symbol ES a structure (kind 3); ES its data block, its default data
-; (+8, +0Ah)
-; cleared when it is not yet defined.
+; DEFINE_STRUC_SYMBOL: make the symbol ES a structure (kind 3); ES its data block; when that is
+; not yet defined, its default value's data entry (STRUCD_ITEM, +8) and member list
+; (STRUCD_MEMBERS, +0Ah) are cleared.
 DEFINE_STRUC_SYMBOL:	mov	bx, 1A55h	;@00C7A
 	test	byte ptr es:[SYM_KIND], 3Fh	;@00C7D
 	jne	@@1	;@00C83
@@ -3457,8 +3573,10 @@ DEFINE_STRUC_SYMBOL:	mov	bx, 1A55h	;@00C7A
 	mov	word ptr es:[STRUCD_MEMBERS], ax	;@00C9C
 	mov	word ptr es:[STRUCD_ITEM], ax	;@00CA0
 @@2:	ret	;@00CA4
-; STRUC_TYPE_ITEM: STRUC: the structure defined, and its debug type item made in the last pass when
-; it has none.
+; STRUC_TYPE_ITEM: STRUC: the structure ES defined (DEFINE_STRUC_SYMBOL, ES its data block) and AX
+; its data entry (STRUCD_ITEM): made (NEW_DATA_ENTRY, a stand-alone entry with the next debug type
+; index) when the data block is not yet defined, which is then marked defined; an existing one has
+; its contents freed (FAR_FREE_OBJ_CHILDREN) when PASS_FLAGS bit 2 or 3 is set, to be made again.
 STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 	test	byte ptr es:[DATA_FLAGS], 1	;@00CA8
 	je	@@2	;@00CAE
@@ -3478,15 +3596,21 @@ STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00CA5
 	mov	word ptr es:[STRUCD_ITEM], ax	;@00CCE
 	or	byte ptr es:[DATA_FLAGS], 1	;@00CD2
 	ret	;@00CD8
-; STRUC_TYPE_INDEX: the structure symbol ES's type index for the debug information (AX), zero flag
-; clear when it has one.
-STRUC_TYPE_INDEX:	call	SYMBOL_DATA	;@00CD9
+; STRUC_DATA_ITEM: AX = the structure symbol ES's data entry (STRUCD_ITEM, made by
+; STRUC_TYPE_ITEM), the item that carries its size (+10h, STRUCTURE_SIZE) and debug type index
+; (+14h, STRUCTURE_TYPE); zero flag clear when the structure is defined (DATA_FLAGS bit 0)
+; (formerly STRUC_TYPE_INDEX).
+STRUC_DATA_ITEM:	call	SYMBOL_DATA	;@00CD9
 	mov	es, ax	;@00CDC
 	test	byte ptr es:[DATA_FLAGS], 1	;@00CDE
 	mov	ax, word ptr es:[STRUCD_ITEM]	;@00CE4
 	ret	;@00CE8
-; ADD_RECORD_FIELD, ADD_STRUC_MEMBER: the field (or member) linked into its record's (structure's)
-; data list.
+; ADD_RECORD_FIELD, ADD_STRUC_MEMBER: ADD_RECORD_FIELD appends the field AX (width BL, default
+; DI:CX) to the field list (REC_FIELDS) of the record data block ES; ADD_STRUC_MEMBER appends the
+; member AX (type code BL, 20h added; type symbol DX; offset the location counter) to the member
+; list (STRUCD_MEMBERS) of the structure symbol ES's data block. An entry already in the list is
+; checked instead (the field's default; the member's offset, type code and type): "Symbol already
+; defined elsewhere" when it differs.
 ADD_RECORD_FIELD:	push	cx	;@00CE9
 	push	di	;@00CEA
 	mov	dx, ax	;@00CEB
@@ -3564,7 +3688,10 @@ ADD_STRUC_MEMBER:	or	bl, 20h	;@00D3D
 	ret	;@00DB5
 @@3:	mov	cx, 1017h	;@00DB6
 	jmp	ERROR_REPORT	;@00DB9
-; FIND_STRUC_MEMBER: the member DI of the structure AX, if it has one.
+; FIND_STRUC_MEMBER: the member AX of the structure symbol ES: zero flag set (nothing else) when
+; the structure is not defined; else zero flag clear with BL the member's type code (20h set), CX
+; its type symbol and DX:AX its offset; a name not in the member list is "ID not member of
+; structure", with BL 20h and DX:AX 0.
 FIND_STRUC_MEMBER:	push	ax	;@00DBC
 	call	SYMBOL_DATA	;@00DBD
 	pop	di	;@00DC0
@@ -3591,8 +3718,8 @@ FIND_STRUC_MEMBER:	push	ax	;@00DBC
 	and	bl, bl	;@00E02
 @@3:	ret	;@00E04
 ; FOR_EACH_STRUC_MEMBER, FOR_EACH_RECORD_FIELD: the routine SI called for each member of the
-; structure ES (its offset DX:AX, kind BL, size CX), or each field of the record ES (its shift CL
-; and width CH).
+; structure ES (with ES the member, DX:AX its offset, BL its type code, CX its type symbol), or
+; each field of the record ES (with ES the field, CL its width, CH its shift).
 FOR_EACH_STRUC_MEMBER:	call	SYMBOL_DATA	;@00E05
 	mov	es, ax	;@00E08
 	mov	cx, word ptr es:[STRUCD_MEMBERS]	;@00E0A
@@ -3755,8 +3882,15 @@ NEW_RECORD_FIELD	label	near
 	pop	es	;@00FC0
 	mov	word ptr es:[MLABEL_FIRST], ax	;@00FC1
 	ret	;@00FC5
-; LABEL_DEFINED_HERE: in a later pass, whether the kind 0Fh label ES was defined at this very place in the
-; source (zero flag), comparing its recorded source positions with the current one.
+; LABEL_DEFINED_HERE: the location of the kind 0Fh label ES in the current scope. In the first
+; pass (PASS_FLAGS bits 0-3 clear) zero flag clear when its current instance (MLABEL_CURRENT) was
+; not made for the current scope (SCOPE_START_SOURCE, SCOPE_START_LINE). In later passes the
+; instance in force at the current source line is looked up (COMPARE_SOURCE_POSITIONS along the
+; chain from MLABEL_CURRENT, or from MLABEL_FIRST when the line is not after MLABEL_CURRENT's
+; place: the last instance made before the line) and made MLABEL_CURRENT; when the line comes
+; before the first instance, the last instance is used and MLABEL_CURRENT is left as it is. With
+; zero flag set: SI its segment, DI the segment's group (when it has one; else the segment), DX:AX
+; its offset, BL 1 (2 for a USE32 segment), CX and BP its CS assumption and frame.
 LABEL_DEFINED_HERE:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@00FC6
 	jne	@@2	;@00FCB
 	mov	ax, word ptr es:[MLABEL_CURRENT]	;@00FCD
@@ -3828,8 +3962,9 @@ LABEL_DEFINED_HERE:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@00FC6
 	jcxz	@@5	;@01096
 	mov	es, cx	;@01098
 	jmp	@@9	;@0109A
-; CHECK_LABEL_NAME: a label's name must be new, or already a label of the kind BL (and, for 2Ah,
-; of the same type AX); BH 0 when it is new.
+; CHECK_LABEL_NAME: a label's name ES must be new (CHECK_RESERVED_WORD, BH 1) or already a label
+; of the kind BL (20h added; BH then 0), for kind 2Ah also of the same type AX (LABEL_TYPE; BH
+; then 2Ah); zero flag set when it may be defined, else ERROR_SYMBOL_KIND (zero flag clear).
 CHECK_LABEL_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@0109C
 	and	bh, 3Fh	;@010A1
 	je	@@2	;@010A4
@@ -3847,8 +3982,12 @@ CHECK_LABEL_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@0109C
 @@2:	mov	bh, 1	;@010BF
 	jmp	CHECK_RESERVED_WORD	;@010C1
 @@3:	jmp	ERROR_SYMBOL_KIND	;@010C4
-; DEFINE_COMM_SYMBOL, DEFINE_EXTRN_LABEL: make the symbol ES a communal variable, or an EXTRN
-; item's external label, of the kind BL and type AX.
+; DEFINE_COMM_SYMBOL, DEFINE_EXTRN_LABEL: make the symbol ES a communal variable (count DI:CX,
+; LABEL_LENGTH) or an EXTRN item's external label, of the kind BL (20h added) and type AX
+; (LABEL_TYPE). A new one gets its kind and its object item (NEW_OBJ_COMM or NEW_OBJ_EXTERN, with
+; its debug type from DEBUG_TYPE) as its offset, at the current segment or, outside any segment,
+; the symbol itself (SET_SYMBOL_LOCATION). One already defined must be at that same segment, else
+; ERROR_EXTRN_ALREADY_DEFINED.
 DEFINE_COMM_SYMBOL:	mov	word ptr es:[LABEL_LENGTH], cx	;@010C7
 	mov	word ptr es:[LABEL_LENGTH_HIGH], di	;@010CC
 	mov	word ptr es:[LABEL_TYPE], ax	;@010D1
@@ -3927,13 +4066,18 @@ DEFINE_EXTRN_LABEL:	mov	di, word ptr ds:[CURRENT_SEGMENT]	;@01151
 @@3:	cmp	cx, word ptr es:[LABEL_SEGMENT]	;@0119E
 	jne	@@4	;@011A3
 	ret	;@011A5
-; ERROR_EXTRN_ALREADY_DEFINED: DEFINE_EXTRN_LABEL's "Symbol already defined elsewhere" (error 17h, with flags 9000h) for the symbol ES.
+; ERROR_EXTRN_ALREADY_DEFINED: DEFINE_EXTRN_LABEL's and DEFINE_COMM_SYMBOL's "Symbol already
+; defined elsewhere" (error 17h, with flags 9000h) for the symbol ES, when it was declared in
+; another segment.
 ERROR_EXTRN_ALREADY_DEFINED	label	near
 @@4:	mov	cx, 9017h	;@011A6
 	mov	di, es	;@011A9
 	jmp	ERROR_REPORT	;@011AB
-; DEFINE_HERE: give the symbol ES the current location (segment [5162h], offset [5154h]); in
-; a later pass a different value is "Symbol redefined or moved between passes".
+; DEFINE_HERE: give the symbol ES of the kind BL (20h added; set when it is new) and type AX
+; (LABEL_TYPE) the current location (CURRENT_SEGMENT, LOCATION_COUNTER) through
+; SET_SYMBOL_LOCATION. For a symbol already defined: with PASS_FLAGS bit 2 the location is just
+; set again; otherwise a different location is "Symbol already defined elsewhere", or with
+; PASS_FLAGS bit 3 "Symbol redefined or moved between passes".
 DEFINE_HERE:	mov	word ptr es:[LABEL_TYPE], ax	;@011AE
 	or	bl, 20h	;@011B2
 	mov	ax, word ptr ds:[LOCATION_COUNTER]	;@011B5
@@ -3956,7 +4100,10 @@ DEFINE_HERE:	mov	word ptr es:[LABEL_TYPE], ax	;@011AE
 @@2:	mov	di, es	;@011F1
 	jmp	ERROR_REPORT	;@011F3
 @@3:	or	byte ptr es:[SYM_KIND], bl	;@011F6
-; SET_SYMBOL_LOCATION: the symbol ES defined at segment CX, offset DX:AX.
+; SET_SYMBOL_LOCATION: the symbol ES defined at segment CX, offset DX:AX, its length
+; (LABEL_LENGTH) and size (LABEL_SIZE) set to 1; for a code label (types 7 to 9) the CS assumption
+; (CS_ASSUMED_SEGMENT: AX, BX) is stored over the size by SET_SYMBOL_FRAME, through
+; ERROR_CS_UNREACHABLE when CS cannot reach the current segment.
 SET_SYMBOL_LOCATION:	mov	word ptr es:[LABEL_SEGMENT], cx	;@011FB
 	mov	word ptr es:[LABEL_OFFSET], ax	;@01200
 	mov	word ptr es:[LABEL_OFFSET_HIGH], dx	;@01204
@@ -3980,7 +4127,9 @@ SET_SYMBOL_FRAME:	mov	word ptr es:[LABEL_CS_SEGMENT], ax	;@0123A
 	mov	word ptr es:[LABEL_CS_FRAME], bx	;@0123E
 ; DEFINE_HERE_RET: return: a jump island placed after DEFINE_HERE.
 DEFINE_HERE_RET:	ret	;@01243
-; ERROR_CS_UNREACHABLE: "CS unreachable from current segment".
+; ERROR_CS_UNREACHABLE: SET_SYMBOL_LOCATION's case of a code label whose segment CS cannot reach:
+; "CS unreachable from current segment", then AX, BX stored all the same (SET_SYMBOL_FRAME); for
+; an external or communal label (kind bit 10h) no error, and 0, 0 stored.
 ERROR_CS_UNREACHABLE:	test	byte ptr es:[SYM_KIND], 10h	;@01244
 	jne	@@1	;@0124A
 	push	bx	;@0124C
@@ -3991,9 +4140,10 @@ ERROR_CS_UNREACHABLE:	test	byte ptr es:[SYM_KIND], 10h	;@01244
 @@1:	xor	ax, ax	;@01256
 	xor	bx, bx	;@01258
 	jmp	SET_SYMBOL_FRAME	;@0125A
-; SET_SYMBOL_TYPE: the symbol ES's address (+14h) and type (+18h) set (the address only for kinds
-; below 7 or from 0Ah).
-SET_SYMBOL_TYPE:	mov	bl, byte ptr es:[SYM_KIND]	;@0125C
+; SET_SYMBOL_SIZE_LENGTH: the label ES's size DX:AX (LABEL_SIZE; only for data types, below 7 or
+; from 0Ah, since a code label keeps its CS assumption there) and element count DI:CX
+; (LABEL_LENGTH) (formerly SET_SYMBOL_TYPE).
+SET_SYMBOL_SIZE_LENGTH:	mov	bl, byte ptr es:[SYM_KIND]	;@0125C
 	and	bl, 0Fh	;@01261
 	cmp	bl, 7	;@01264
 	jb	@@1	;@01267
@@ -4004,8 +4154,13 @@ SET_SYMBOL_TYPE:	mov	bl, byte ptr es:[SYM_KIND]	;@0125C
 @@2:	mov	word ptr es:[LABEL_LENGTH], cx	;@01277
 	mov	word ptr es:[LABEL_LENGTH_HIGH], di	;@0127C
 	ret	;@01281
-; LABEL_LOCATION: the label ES's segment SI, frame DI (its group in MASM mode), offset DX:AX and
-; type BH.
+; LABEL_LOCATION: the label ES's location: DX:AX its offset, SI its segment, DI its frame (the
+; segment's group, when it has one, in Ideal mode or when MODEL_AND_LANGUAGE bit 0 is set; else
+; the segment), BL 1 (2 for a USE32 segment). An external or communal label (kind bit 10h): SI the
+; symbol itself, offset 0, DI its LABEL_SEGMENT; with no segment (LABEL_SEGMENT the symbol itself)
+; BL 0 and carry set, nothing more. Outside Ideal mode BH is its type, and for a code label (types
+; 7 to 9) carry clear with CX its CS assumption (LABEL_CS_SEGMENT) and BP that frame; otherwise
+; carry set.
 LABEL_LOCATION:	test	byte ptr es:[SYM_KIND], 10h	;@01282
 	jne	@@7	;@01288
 	mov	si, word ptr es:[LABEL_SEGMENT]	;@0128A
@@ -4096,8 +4251,14 @@ CHECK_SEGMENT_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@01357
 @@2:	mov	bh, 1	;@0136C
 	jmp	CHECK_RESERVED_WORD	;@0136E
 @@3:	jmp	ERROR_SYMBOL_KIND	;@01371
-; DEFINE_SEGMENT: make or reopen the segment ES with the attributes read (alignment, combine,
-; class, size), checking them against an earlier definition.
+; DEFINE_SEGMENT: make or reopen the segment ES with the attributes BL (SEG_ATTR: alignment,
+; combine, USE32), class AX (SEG_CLASS) and frame DI (SEG_FRAME; with BL bit 1 the segment it is
+; placed in, whose attributes and class it takes). A segment already defined must have the same
+; frame and, unless BL bit 1 is set, the same attributes and class, else "Segment attributes
+; illegally redefined"; at the line that defined it its location counter starts at 0 again. A new
+; one, or one only named in a GROUP (kind 10h), gets its SEGDEF item (NEW_OBJ_SEGMENT, SEG_ITEM),
+; is added to its group's item (GROUP_ADD_SEGMENT), keeps its defining line (SEG_DEF_SOURCE,
+; SEG_DEF_LINE) and becomes kind 5.
 DEFINE_SEGMENT:	test	bl, 2	;@01374
 	je	@@1	;@01377
 	and	di, di	;@01379
@@ -4259,7 +4420,9 @@ OUTERMOST_SEGMENT:	mov	al, byte ptr es:[SYM_KIND]	;@0150E
 	jmp	OUTERMOST_SEGMENT	;@0152A
 @@1:	mov	ax, es	;@0152C
 	ret	;@0152E
-; SEGMENT_FRAME: CX = the frame of the segment ES: its group in MASM mode, else itself.
+; SEGMENT_FRAME: CX = the frame of the segment ES: its group (SEG_GROUP, when it has one) in Ideal
+; mode (MODE_FLAGS 1000h) or when MODEL_AND_LANGUAGE bit 0 is set, else the segment itself; AX =
+; ES.
 SEGMENT_FRAME:	mov	ax, es	;@0152F
 	test	word ptr ds:[MODE_FLAGS], 1000h	;@01531
 	jne	@@1	;@01537
@@ -4270,13 +4433,15 @@ SEGMENT_FRAME:	mov	ax, es	;@0152F
 	ret	;@01547
 @@2:	mov	cx, es	;@01548
 	ret	;@0154A
-; SEGMENT_FIELDS: a segment's group (BX), attributes (CL) and the words at +16h (AX) and +1Ah (DI).
+; SEGMENT_FIELDS: the segment ES's group (BX, SEG_GROUP), attributes (CL, SEG_ATTR), frame (AX,
+; SEG_FRAME) and class (DI, SEG_CLASS).
 SEGMENT_FIELDS:	mov	bx, word ptr es:[10h]	;@0154B
 	mov	cl, byte ptr es:[18h]	;@01550
 	mov	ax, word ptr es:[16h]	;@01555
 	mov	di, word ptr es:[1Ah]	;@01559
 	ret	;@0155E
-; SEGMENT_AND_GROUP: AX = the symbol ES's segment, CX its group (or the segment when it has none).
+; SEGMENT_AND_GROUP: AX = the segment ES's SEGDEF object item (SEG_ITEM), CX its group's GRPDEF
+; item (GRP_ITEM), or the segment's item again when it has no group.
 SEGMENT_AND_GROUP:	mov	ax, word ptr es:[SEG_ITEM]	;@0155F
 	mov	cx, word ptr es:[SEG_GROUP]	;@01563
 	jcxz	@@1	;@01568
@@ -4293,10 +4458,12 @@ SEGMENT_SAVE_LOCATION:	mov	word ptr es:[SEG_LOCATION], ax	;@01575
 SEGMENT_LOCATION:	mov	ax, word ptr es:[12h]	;@0157F
 	mov	dx, word ptr es:[14h]	;@01583
 	ret	;@01588
-; CHECK_EXTERN_NAME, CHECK_EQUATE_NAME, CHECK_EQUATE_NAME_2, CHECK_ALIAS_NAME, CHECK_TEXT_NAME:
-; a name being declared must be new (not a reserved word) or already of the kind: external (9),
-; numeric equate (8 =, 0Ch EQU), alias (0Eh), text macro (1). The symbol kinds are those of
-; the symbol table's listing (the writers' table at 418h).
+; CHECK_EXTERN_NAME, CHECK_EQUATE_NAME, CHECK_EQUATE_NAME_2, CHECK_ALIAS_NAME, CHECK_TEXT_NAME: a
+; name being declared must be new or already of the kind: external (9), numeric equate (8 =, 0Ch
+; EQU), alias (0Eh), text macro (1). A new name goes to CHECK_RESERVED_WORD (a reserved word only
+; gets a warning), another kind to ERROR_SYMBOL_KIND; zero flag set when the name may be declared
+; (CHECK_TEXT_NAME's AL and flag for a register's name: see its own comment). The symbol kinds are
+; those of the symbol table's listing (the writers' table at 418h).
 CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@01589
 	and	bh, 3Fh	;@0158E
 	je	@@1	;@01591
@@ -4306,8 +4473,13 @@ CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[SYM_KIND]	;@01589
 @@1:	mov	bh, 1	;@01599
 	jmp	CHECK_RESERVED_WORD	;@0159B
 @@2:	jmp	ERROR_SYMBOL_KIND	;@0159E
-; DEFINE_EXTERN_SYMBOL, DEFINE_NUMERIC_EQUATE, DEFINE_TEXT_SYMBOL: make the symbol ES an external,
-; a numeric equate (EQU again is an error in Ideal mode), or a text macro.
+; DEFINE_EXTERN_SYMBOL, DEFINE_NUMERIC_EQUATE, DEFINE_TEXT_SYMBOL: make the symbol ES an external
+; (kind 9, its EXTDEF item from NEW_OBJ_EXTERN in EXT_ITEM; nothing when it is one already), a
+; numeric EQU of the operand AX, or a text macro (see DEFINE_TEXT_SYMBOL). DEFINE_NUMERIC_EQUATE:
+; a new name becomes kind 0Ch with the value in EQU_VALUE (STORE_EQUATE_VALUE); an EQU again must
+; have the same value ("Symbol already defined elsewhere") unless PASS_FLAGS bit 2 or 3 is set,
+; and is stored again; EQU of a = equate (kind 8) is that error in Ideal mode, and in MASM mode is
+; accepted only with the same value (nothing stored).
 DEFINE_EXTERN_SYMBOL:	test	byte ptr es:[SYM_KIND], 3Fh	;@015A1
 	jne	@@1	;@015A7
 	or	byte ptr es:[SYM_KIND], 9	;@015A9
@@ -4528,8 +4700,10 @@ STORE_TEXT_MACRO:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@016F6
 	mov	word ptr es:[TEXT_TOKENS], ax	;@017D7
 	ret	;@017DB
 ; DEFINE_TEXT_SYMBOL: make the symbol ES a text macro (kind 1) of the one token AX (a symbol whose
-; name is the text; its handle and length kept at +0Ch, +0Eh); a different first-pass
-; redefinition is "Symbol already defined elsewhere".
+; name is the text; its handle and length kept at +0Ch, +0Eh). Each first-pass definition gets a
+; new data block; when a later pass finds this place's block already defined, a different token is
+; "Symbol already defined elsewhere" unless PASS_FLAGS bit 2 or 3 is set, then the old tokens are
+; freed and made again.
 DEFINE_TEXT_SYMBOL:	push	ax	;@017DC
 	mov	bx, 1A55h	;@017DD
 	test	byte ptr es:[SYM_KIND], 3Fh	;@017E0
@@ -4588,7 +4762,9 @@ TEXT_MACRO_VALUE:	call	SYMBOL_DATA	;@01873
 	mov	ax, word ptr es:[0Ch]	;@01880
 	mov	cx, word ptr es:[0Eh]	;@01884
 @@1:	ret	;@01889
-; CHECK_REGISTER_NAME: a name used as a register must be new or a register (kind 7).
+; CHECK_REGISTER_NAME: a name used as a register must be new (CHECK_RESERVED_WORD) or a register
+; (kind 7), else ERROR_SYMBOL_KIND; its reserved-word bit (SYM_KIND 40h) is cleared first, for
+; good.
 CHECK_REGISTER_NAME:	and	byte ptr es:[SYM_KIND], 0BFh	;@0188A
 	mov	bh, byte ptr es:[SYM_KIND]	;@01890
 	and	bh, 3Fh	;@01895
@@ -4631,8 +4807,9 @@ DEFINE_SEGREG_ASSUME:	push	ax	;@018A8
 @@3:	or	byte ptr es:[DATA_FLAGS], 1	;@018ED
 	mov	di, 8	;@018F3
 	jmp	STORE_VALUE	;@018F6
-; SYMBOL_CURRENT_VALUE: the value kept in the symbol ES's data block (a = equate's, a segment
-; register's assumption): AX the operand, BL nonzero when there is one.
+; SYMBOL_CURRENT_VALUE: the value kept in the symbol ES's data block for this place (a = equate's,
+; a segment register's assumption): when it is defined, AX a new operand holding it (LOAD_VALUE),
+; BL FFh and zero flag clear; else zero flag set (BL unchanged).
 SYMBOL_CURRENT_VALUE:	call	SYMBOL_DATA	;@018F9
 	mov	es, ax	;@018FC
 	test	byte ptr es:[DATA_FLAGS], 1	;@018FE
@@ -4656,7 +4833,11 @@ CHECK_EQUATE_NAME_2:	mov	bh, byte ptr es:[SYM_KIND]	;@01911
 @@2:	mov	bh, 1	;@01926
 	jmp	CHECK_RESERVED_WORD	;@01928
 @@3:	jmp	ERROR_SYMBOL_KIND	;@0192B
-; DEFINE_EQUALS_VALUE: a = equate's value stored in its data block, one value per source place.
+; DEFINE_EQUALS_VALUE: a = equate's value, the operand AX, stored in its data block for this
+; source place (a new name becomes kind 8; when a later pass finds the block already defined and
+; PASS_FLAGS bits 2-3 are clear, a different value is "Symbol already defined elsewhere"). = on a
+; numeric EQU (kind 0Ch) is that error in Ideal mode, and in MASM mode is accepted only with the
+; same value (nothing stored).
 DEFINE_EQUALS_VALUE:	push	ax	;@0192E
 	mov	al, byte ptr es:[7]	;@0192F
 	mov	bx, 1A55h	;@01933
@@ -4702,8 +4883,13 @@ DEFINE_EQUALS_VALUE:	push	ax	;@0192E
 @@6:	or	byte ptr es:[DATA_FLAGS], 1	;@01991
 	mov	di, 8	;@01997
 	jmp	STORE_VALUE	;@0199A
-; FRAME_INDEX: AX = the symbol ES's object index (a segment's, a group's, an external's).
-FRAME_INDEX:	mov	al, byte ptr es:[SYM_KIND]	;@0199D
+; SYMBOL_OBJ_ITEM: AX = the object item of the symbol ES (not its object file index, which the
+; item keeps at OBJ_INDEX, +8): a segment's SEGDEF item (kind 5, SEG_ITEM), a group's GRPDEF item
+; (kind 6, GRP_ITEM), for a label or variable (kinds 20h..3Fh) the word at LABEL_OFFSET (an
+; external one's EXTDEF item), and for any other kind the word at +0Eh (EXT_ITEM). Used for the
+; frame and target of fixups (NOTE_FIXUP_ITEMS) and of END's start address (START_ADDRESS_ITEM),
+; and by PASS_RESTORE_STATE for CURRENT_DATA_LIST (formerly FRAME_INDEX).
+SYMBOL_OBJ_ITEM:	mov	al, byte ptr es:[SYM_KIND]	;@0199D
 	test	al, 20h	;@019A1
 	jne	@@3	;@019A3
 	and	al, 1Fh	;@019A5
@@ -4719,7 +4905,9 @@ FRAME_INDEX:	mov	al, byte ptr es:[SYM_KIND]	;@0199D
 	ret	;@019BD
 @@3:	mov	ax, word ptr es:[LABEL_OFFSET]	;@019BE
 	ret	;@019C2
-; FREE_MACRO_BODY: the blocks of the macro ES's body freed.
+; FREE_MACRO_BODY: empty the macro data block ES: when it is defined (DATA_FLAGS bit 0) its dummy
+; argument and LOCAL blocks (MAC_PARAMS) and its body (each line's handle, then the body blocks)
+; are freed; then MAC_BODY, MAC_PARAMS and DATA_FLAGS are cleared.
 FREE_MACRO_BODY:	test	byte ptr es:[DATA_FLAGS], 1	;@019C3
 	je	@@6	;@019C9
 	push	es	;@019CB
@@ -4756,11 +4944,19 @@ FREE_MACRO_BODY:	test	byte ptr es:[DATA_FLAGS], 1	;@019C3
 	mov	word ptr es:[MAC_PARAMS], ax	;@01A26
 	mov	byte ptr es:[DATA_FLAGS], al	;@01A2A
 	ret	;@01A2E
-; VALUE_BLOCK_NEXT, VALUE_BLOCK_INIT, VALUE_BLOCK_FIRST, VALUE_BLOCK_NEW, VALUE_BLOCK_ALLOC,
-; VALUE_BLOCK_LINK, VALUE_BLOCK_FIND: the data blocks of values kept per source place (= equates,
-; assumptions): a block begun with the current place, the first one, a new one linked in, the
-; block for the current place found.
-VALUE_BLOCK_NEXT:	mov	ax, es	;@01A2F
+; VALUE_BLOCK_IN_SYMBOL, VALUE_BLOCK_INIT, VALUE_BLOCK_AGAIN, VALUE_BLOCK_NEW, VALUE_BLOCK_ALLOC,
+; VALUE_BLOCK_LINK, VALUE_BLOCK_FIND: a symbol's data blocks (macro, structure, record, text
+; macro, alias, register, = equate), one per definition, chained in source order (DATA_NEXT); each
+; returns AX = the block, also stored in SYM_DATA_BLOCK. VALUE_BLOCK_IN_SYMBOL (1A2Fh, for a
+; symbol not yet defined): the symbol entry's own second paragraph (ES+1). VALUE_BLOCK_INIT: the
+; block AX marked with the current line (DATA_SOURCE, DATA_LINE), its DATA_FLAGS and DATA_NEXT
+; cleared. VALUE_BLOCK_AGAIN (1A55h, for a symbol already defined): in the first pass (PASS_FLAGS
+; bits 0-3 clear) a new block linked after the current one, in later passes VALUE_BLOCK_FIND.
+; VALUE_BLOCK_NEW, VALUE_BLOCK_ALLOC, VALUE_BLOCK_LINK: a new block (ALLOC_SYMBOL_DATA) linked
+; after the block BX. VALUE_BLOCK_FIND: the block made at the current line looked for along the
+; chain from SYM_DATA_BLOCK; when there is none a new one is inserted in source order (formerly
+; VALUE_BLOCK_NEXT, VALUE_BLOCK_AGAIN).
+VALUE_BLOCK_IN_SYMBOL:	mov	ax, es	;@01A2F
 	inc	ax	;@01A31
 VALUE_BLOCK_INIT:	push	es	;@01A32
 	push	ax	;@01A33
@@ -4776,7 +4972,7 @@ VALUE_BLOCK_INIT:	push	es	;@01A32
 	pop	es	;@01A4F
 	mov	word ptr es:[0Eh], ax	;@01A50
 	ret	;@01A54
-VALUE_BLOCK_FIRST:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@01A55
+VALUE_BLOCK_AGAIN:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@01A55
 	jne	VALUE_BLOCK_FIND	;@01A5A
 	mov	bx, word ptr es:[0Eh]	;@01A5C
 VALUE_BLOCK_NEW:	push	es	;@01A61
@@ -4838,10 +5034,14 @@ VALUE_BLOCK_FIND:	mov	ax, word ptr ds:[SOURCE_LINE_NUMBER]	;@01A6E
 	pop	si	;@01AE4
 	pop	es	;@01AE5
 	push	ax	;@01AE6
-	call	VALUE_BLOCK_NEXT	;@01AE7
+	call	VALUE_BLOCK_IN_SYMBOL	;@01AE7
 	jmp	@@2	;@01AEA
-; SYMBOL_DATA: AX = the symbol ES's data block for this pass (+0Eh; in later passes the block
-; its definition made, followed through the chain).
+; SYMBOL_DATA: AX = the symbol ES's data block for the current line: in the first pass
+; SYM_DATA_BLOCK itself; with PASS_FLAGS bit 3, SYM_DATA_BLOCK when set, else the last block of
+; the chain; in other passes the chain (DATA_NEXT) is followed from SYM_DATA_BLOCK (from the
+; symbol's second paragraph ES+1 when it is 0) to the last definition made before the current
+; line, which is stored back in SYM_DATA_BLOCK; when SYM_DATA_BLOCK is 0 and the line comes before
+; ES+1's definition, the last block of the chain is taken instead (not stored).
 SYMBOL_DATA:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@01AEC
 	jne	@@3	;@01AF1
 	mov	ax, word ptr es:[SYM_DATA_BLOCK]	;@01AF3
@@ -4908,7 +5108,9 @@ TOKENS_RESET:	xor	ax, ax	;@01B94
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], al	;@01B96
 	mov	word ptr ds:[TOKENS_END], ax	;@01B99
 	ret	;@01B9C
-; MAKE_NUMBERED_NAME: the name "@" and the number AX in decimal, at 3E0Ch (for generated labels).
+; MAKE_NUMBERED_NAME: the name "@" and the number AX in decimal (no leading zeros) built at
+; NAME_BUFFER (3E0Ch) and looked up with FIND_OR_ADD_SYMBOL (DX the symbol, made when new; AX its
+; token, SYM_TOKEN): the names of the anonymous @@ labels (ANON_LABEL_COUNTER).
 MAKE_NUMBERED_NAME:	mov	di, 3E0Ch	;@01B9D
 	push	ss	;@01BA0
 	pop	es	;@01BA1
@@ -4975,7 +5177,9 @@ REST_OF_LINE:	push	si	;@01BE5
 	sub	cx, bx	;@01C1E
 	xor	al, al	;@01C20
 	ret	;@01C22
-; COMMENT_DELIMITER: COMMENT's delimiter: the first character after the blanks.
+; COMMENT_DELIMITER: the rest of the line after the blanks, semicolons included: BX its start (on
+; COMMENT's first line, the delimiter), CX its length; LINE_SCAN_POS moved to the line's end.
+; Called again for each following line while the delimiter is looked for.
 COMMENT_DELIMITER:	push	si	;@01C23
 	mov	bx, CHAR_CLASSES	;@01C24
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@01C27
@@ -5000,7 +5204,11 @@ COMMENT_DELIMITER:	push	si	;@01C23
 	mov	bx, dx	;@01C4D
 	sub	cx, bx	;@01C4F
 	ret	;@01C51
-; TEXT_ARGUMENT: a text argument: <text> or the rest of the line (BX its start, CX its length).
+; TEXT_ARGUMENT: a text argument after the blanks, zero flag set with BX its start and CX its
+; length: <text> (to the next >, a ";" or the line's end; LINE_SCAN_POS moved on past it), a text
+; macro's name (its text copied to 420Ch; CX 0 when the macro is undefined), or %expr
+; (PERCENT_ARGUMENT's text at 420Ch); a "\" before it joins the next line (CONTINUE_LINE).
+; Anything else: zero flag clear (an undefined name is marked UNDEF_FLAGS 2).
 TEXT_ARGUMENT:	push	si	;@01C52
 @@1:	mov	bx, CHAR_CLASSES	;@01C53
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@01C56
@@ -5070,7 +5278,7 @@ TEXT_ARGUMENT:	push	si	;@01C52
 	pop	si	;@01CDF
 	mov	di, 420Ch	;@01CE0
 	push	di	;@01CE3
-	call	MACRO_TEXT_ARGUMENT	;@01CE4
+	call	PERCENT_ARGUMENT	;@01CE4
 	pop	bx	;@01CE7
 	mov	cx, di	;@01CE8
 	sub	cx, bx	;@01CEA
@@ -5111,7 +5319,9 @@ TEXT_ARGUMENT:	push	si	;@01C52
 	xor	al, al	;@01D35
 @@13:	pop	es	;@01D37
 	ret	;@01D38
-; FILE_NAME_TEXT: a file name in the line: the characters up to a blank or the end.
+; FILE_NAME_TEXT: a file name in the line: after the blanks, the characters up to a blank, a
+; comma, a ";" or the line's end (BX its start, CX its length, LINE_SCAN_POS moved past it); zero
+; flag clear (AL FFh) when there are none.
 FILE_NAME_TEXT:	push	si	;@01D39
 	mov	bx, CHAR_CLASSES	;@01D3A
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@01D3D
@@ -5157,8 +5367,12 @@ NEXT_TOKEN_4:	mov	byte ptr ds:[LEXER_FLAGS], 4	;@01D8D
 	call	NEXT_TOKEN	;@01D92
 	mov	byte ptr ds:[LEXER_FLAGS], 0	;@01D95
 	ret	;@01D9A
-; DECORATE_PUBLIC_NAME: in the last pass, a public name made in its language's form (a C name gets
-; a leading underscore), as a new handle.
+; DECORATE_PUBLIC_NAME: the public name of the symbol DX re-made from its text in the line at CX
+; into a new handle (SYM_NAME_HANDLE), not in PASS_FLAGS bits 0-1 passes and only with
+; OPTION_FLAGS bit 0 or MODEL_AND_LANGUAGE bit 40h: a leading underscore when MODEL_AND_LANGUAGE
+; bit 40h is set (SYM_NUMBER+1 bit 7 counts it); the text kept as written when OPTION_FLAGS bits
+; 0-1 are 1 or 2 (or 3, with bit 40h set or bit 10h clear), else upper-cased. Skipped for a kind
+; 0Bh symbol and when SYM_NAME_HANDLE no longer holds SYM_NAME (done once).
 DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], 3	;@01D9B
 	jne	@@1	;@01DA0
 	test	word ptr ds:[OPTION_FLAGS], 1	;@01DA2
@@ -5245,8 +5459,12 @@ START_MACRO_BODY	label	near
 	call	FREE_PARAM_TEXTS	;@01E6C
 	call	far ptr START_QUEUED_TEXT	;@01E6F
 	ret
-; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
-EXPAND_MACRO:	call	MACRO_CALL_START	;@01E75
+; EXPAND_PCT_LINE: the % directive's line (DIR_PCT keeps it as the one body line of the block ES;
+; AX the MACRO keyword names the source level): an expansion begun (MACRO_CALL_START) with
+; SUBST_FIND_ROUTINE 23E5h and SUBST_TEXT_ROUTINE 2417h, so SUBSTITUTE_LINE replaces each text
+; macro's name by its text (no dummy arguments), and the line queued (START_QUEUED_TEXT) (formerly
+; EXPAND_MACRO).
+EXPAND_PCT_LINE:	call	MACRO_CALL_START	;@01E75
 	mov	word ptr ds:[SUBST_FIND_ROUTINE], 23E5h	;@01E78
 	mov	word ptr ds:[SUBST_TEXT_ROUTINE], 2417h	;@01E7E
 	call	SUBSTITUTE_LINE	;@01E84
@@ -5273,8 +5491,11 @@ EXPAND_REPT:	push	bx	;@01E8D
 	jmp	@@1	;@01EAD
 @@2:	call	far ptr START_QUEUED_TEXT	;@01EAF
 	ret	;@01EB4
-; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's dummy argument and list, then
-; the body queued once per item (per character for IRPC).
+; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's list (the dummy argument is
+; already added by DIR_IRP, DIR_IRPC), then the body queued once per item (per character for
+; IRPC). PARSE_IRP: IRP's list copied to 420Ch, its length in MACRO_ARGS_LENGTH: in < > (nested;
+; "!" keeps the next character; quoted strings whole), or up to a blank or the line's end;
+; LINE_SCAN_POS is moved past it only in the < > form.
 PARSE_IRP:	push	si	;@01EB5
 	push	es	;@01EB6
 	push	ss	;@01EB7
@@ -5483,8 +5704,10 @@ EXPAND_IRP:	call	MACRO_CALL_START	;@01FCE
 	jb	@@10	;@02037
 @@11:	ret	;@02039
 ; ARG_COPY_TEXT, ARG_COPY_DONE, ARG_COPY_CHAR, ARG_COPY_OPEN, ARG_COPY_CLOSE, ARG_COPY_CLOSED,
-; ARG_COPY_QUOTED: an argument's text copied: up to a comma outside brackets, a character, a "<"
-; nesting deeper, a ">" back out, a quoted string whole.
+; ARG_COPY_QUOTED: an argument's text copied from SI to DI, CX characters at most, DL the depth of
+; < > brackets: a comma at depth 0 ends it (not copied); "!" is copied with the character after
+; it; "<" goes a level deeper; a ">" that closes the outermost bracket is copied and returns with
+; carry set; a quoted string is copied whole. Carry clear at the comma or when CX runs out.
 ARG_COPY_TEXT:	and	dl, dl	;@0203A
 	jne	@@1	;@0203C
 	cmp	byte ptr [si], 2Ch	;@0203E
@@ -5511,8 +5734,9 @@ ARG_COPY_CHAR:	stosb	;@0205D
 	lodsb	;@02061
 	jmp	ARG_COPY_LOOP	;@02062
 ARG_COPY_OPEN:	inc	dl	;@02064
-; EXPAND_IRP_TO_ARG_COPY_LOOP: go on at ARG_COPY_LOOP: a jump island placed after EXPAND_IRP.
-EXPAND_IRP_TO_ARG_COPY_LOOP:	jmp	ARG_COPY_LOOP	;@02066
+; ARG_COPY_OPEN_STORE: the rest of ARG_COPY_OPEN (which falls into it; nothing jumps here): on to
+; ARG_COPY_LOOP to store the "<" (formerly EXPAND_IRP_TO_ARG_COPY_LOOP).
+ARG_COPY_OPEN_STORE:	jmp	ARG_COPY_LOOP	;@02066
 ARG_COPY_CLOSE:	and	dl, dl	;@02068
 	je	ARG_COPY_LOOP	;@0206A
 	dec	dl	;@0206C
@@ -5538,7 +5762,9 @@ ARG_COPY_QUOTED:	stosb	;@02074
 	cmp	byte ptr [si], al	;@02088
 	jne	ARG_COPY_TEXT	;@0208A
 	jmp	@@1	;@0208C
-; COPY_ARGUMENT_TEXT: copy an argument's text up to its comma, keeping quoted strings whole.
+; COPY_ARGUMENT_TEXT: copy an argument's text from SI to DI up to its comma (not copied) or CX
+; characters, with one level of < > taken off (a stray > dropped), "!" kept with the character
+; after it and quoted strings kept whole.
 COPY_ARGUMENT_TEXT:	jcxz	@@4	;@0208E
 @@1:	cmp	byte ptr [si], 2Ch	;@02090
 	je	@@4	;@02093
@@ -5622,7 +5848,8 @@ EXPAND_IRPC:	call	MACRO_CALL_START	;@020DB
 	jmp	@@4	;@0212B
 @@7:	call	far ptr START_QUEUED_TEXT	;@0212D
 	ret	;@02132
-; MACRO_CALL_ARGS: a macro call's argument text gathered at 420Ch.
+; MACRO_CALL_ARGS: the macro call's next argument (MACRO_ARGUMENT) copied to 420Ch, its length in
+; MACRO_ARGS_LENGTH; the blanks and one comma after it are passed over (LINE_SCAN_POS).
 MACRO_CALL_ARGS:	mov	di, 420Ch	;@02133
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@02136
 	mov	bx, CHAR_CLASSES	;@0213A
@@ -5647,7 +5874,10 @@ MACRO_CALL_ARGS:	mov	di, 420Ch	;@02133
 	sub	di, 420Ch	;@0215F
 	mov	word ptr ds:[MACRO_ARGS_LENGTH], di	;@02163
 	ret	;@02167
-; MACRO_CALL_START: begin a macro, REPT or IRP expansion of the block AX.
+; MACRO_CALL_START: begin an expansion of the macro, REPT, IRP, IRPC or % block ES
+; (CURRENT_MACRO_BLOCK): SUBST_FIND_ROUTINE and SUBST_TEXT_ROUTINE set to the dummy argument
+; search (2397h) and text (2408h), and a source level pushed (PUSH_SOURCE) named by the symbol AX
+; (the macro or the keyword).
 MACRO_CALL_START:	mov	word ptr ds:[SUBST_FIND_ROUTINE], 2397h	;@02168
 	mov	word ptr ds:[SUBST_TEXT_ROUTINE], 2408h	;@0216E
 	mov	word ptr ds:[CURRENT_MACRO_BLOCK], es	;@02174
@@ -5721,8 +5951,10 @@ FREE_PARAM_TEXTS:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@02213
 	call	far ptr FREE_HANDLE	;@02232
 	jmp	@@1	;@02237
 @@2:	ret	;@02239
-; SUBSTITUTE_LINE: a body line with its dummy arguments replaced (& joins, %expr gives the value,
-; ! quotes a character).
+; SUBSTITUTE_LINE: every line of the expansion's body (CURRENT_MACRO_BLOCK's MAC_BODY) copied to
+; 420Ch with each name that SUBST_FIND_ROUTINE finds replaced by the text SUBST_TEXT_ROUTINE gives
+; (& joins a name to its neighbours; in a quoted string only a name after an & is replaced; the
+; text after ";;" is left out), and queued as a source line (QUEUE_TEXT_LINE).
 SUBSTITUTE_LINE:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@0223A
 	mov	cx, word ptr es:[MAC_BODY]	;@0223E
 @@1:	jcxz	@@3	;@02243
@@ -5914,8 +6146,14 @@ SUBSTITUTE_LINE:	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@0223A
 	mov	es, word ptr ds:[CURRENT_MACRO_BLOCK]	;@02397
 	mov	dx, cx	;@0239B
 	mov	cx, word ptr es:[0Ah]	;@0239D
-; SUBST_NEXT_ARG, SUBST_SKIP_ARG, SUBST_COMPARE, SUBST_DONE: SUBSTITUTE_LINE's search of the
-; expansion's parameters for the name at SI (same length, then the text compared).
+; SUBST_NEXT_ARG, SUBST_SKIP_ARG, SUBST_COMPARE, SUBST_DONE: the rest of SUBSTITUTE_LINE's dummy
+; argument search (SUBST_FIND_ROUTINE 2397h, which starts just above): the parameters of
+; CURRENT_MACRO_BLOCK (MAC_PARAMS) searched for the name at SI, CX long: the same length, then the
+; text compared (exactly with OPTION_FLAGS bit 1, else upper-cased); CX = the parameter's block, 0
+; when none. After SUBST_DONE follow the other substitution routines: 23E5h (EXPAND_PCT_LINE's
+; search: CX = the name's symbol when it is a text macro, else 0, an undefined one marked
+; UNDEF_FLAGS 2), 2408h (a parameter's text, MPARAM_TEXT and MPARAM_TEXT_LENGTH) and 2417h (a text
+; macro's text, CX 0 when undefined).
 SUBST_NEXT_ARG:	jcxz	SUBST_DONE	;@023A2
 	mov	es, cx	;@023A4
 	push	word ptr es:[0]	;@023A6
@@ -6100,12 +6338,16 @@ MACRO_ARGUMENT:	call	@@7	;@0245C
 	inc	si	;@0250F
 	mov	word ptr ds:[LINE_SCAN_POS], si	;@02510
 	mov	si, ax	;@02514
-	call	MACRO_TEXT_ARGUMENT	;@02516
+	call	PERCENT_ARGUMENT	;@02516
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@02519
 	ret	;@0251D
-; MACRO_TEXT_ARGUMENT: a macro argument or text: a text macro's name gives its text, else the
-; text up to the separator.
-MACRO_TEXT_ARGUMENT:	push	es	;@0251E
+; PERCENT_ARGUMENT: the text of a %expr argument (after the %, from LINE_SCAN_POS) written at DI,
+; DI moved past it: a text macro's name gives its text (leading blanks dropped when MODE_FLAGS
+; 4000h is set); anything else is evaluated as an expression (PARSE_OPERAND, OPERAND_VALUE) and
+; its value written as a number in the current radix (no leading zeros; a 0 before a first digit
+; that is a letter); then LINE_SCAN_POS is moved on to the next blank, comma, ";" or the line's
+; end (formerly MACRO_TEXT_ARGUMENT).
+PERCENT_ARGUMENT:	push	es	;@0251E
 	push	bx	;@0251F
 	push	di	;@02520
 	call	NEXT_TOKEN_RAW	;@02521
@@ -6246,8 +6488,11 @@ READ_SOURCE_LINE:	mov	di, 3A0Ah	;@02640
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], al	;@02657
 	ret	;@0265A
 	db	90h	; a NOP to an even address (inferred: EVEN in Borland's source; here EVEN gives the same byte but warns, the segment being byte-aligned)	;@0265B
-; TOKENIZE_REST: tokenize the rest of the line (from [3E0Ah]), unless it is done ([4E16h]).
-TOKENIZE_REST:	cmp	byte ptr ds:[LINE_FULLY_TOKENIZED], 0	;@0265C
+; SKIP_REST_OF_LINE: pass over the rest of the line, unless it is all tokenized
+; (LINE_FULLY_TOKENIZED): from LINE_SCAN_POS to its carriage return or ";", quoted strings skipped
+; whole and a "\" joining the next line (CONTINUE_LINE); no tokens are made and LINE_SCAN_POS is
+; left as it is (formerly TOKENIZE_REST).
+SKIP_REST_OF_LINE:	cmp	byte ptr ds:[LINE_FULLY_TOKENIZED], 0	;@0265C
 	je	@@1	;@02661
 	ret	;@02663
 @@1:	push	si	;@02664
@@ -6294,9 +6539,11 @@ CONTINUE_LINE:	mov	di, si	;@02697
 	ret	;@026B1
 @@1:	call	far ptr LIST_TEXT	;@026B2
 	ret	;@026B7
-; NEXT_TOKEN: the next token of the line (SI indexes the tokens at 460Eh, up to [4E0Eh]); zero
-; flag clear at the end of the line, else set with the token in AX (for a symbol, its value; DX
-; the symbol).
+; NEXT_TOKEN: the token at SI of the line's tokens (TOKEN_TABLE at 460Eh, up to TOKENS_END); when
+; they are used up and the line is not all tokenized (LINE_FULLY_TOKENIZED) the lexer (LEX_NEXT)
+; makes the next one from LINE_SCAN_POS. Zero flag clear at the end of the line, else set with the
+; token in AX: for a symbol (DX) its SYM_TOKEN and BL 0; a text macro or alias is expanded
+; (TOKEN_TEXT_MACRO, TOKEN_ALIAS) unless LEXER_FLAGS bit 1 (2) is set.
 NEXT_TOKEN:	cmp	si, word ptr ds:[TOKENS_END]	;@026B8
 	jae	@@6	;@026BC
 	mov	dx, word ptr [si+TOKEN_TABLE]	;@026BE
@@ -6357,7 +6604,11 @@ LEX_PUNCTUATION:	mov	dx, ax	;@02728
 	add	word ptr ds:[TOKENS_END], 2	;@02734
 	xor	bl, bl	;@02739
 	ret	;@0273B
-; LEX_BACKSLASH: a "\" is punctuation in Ideal mode, else it continues the line.
+; LEX_BACKSLASH: a "\" is a punctuation token (LEX_PUNCTUATION) when LEXER_FLAGS bit 3 (8) is set,
+; which STORE_TEXT_MACRO does while it tokenizes a text macro's text (LEXER_FLAGS 0Ah at 017ADh)
+; and NEXT_TOKEN_RAW_8 does for one token (01D75h; called by DIR_PCT and the macro body readers in
+; M6); otherwise it continues the line (CONTINUE_LINE reads the next line onto this one) and
+; lexing goes on at LEX_NEXT.
 LEX_BACKSLASH:	test	byte ptr ds:[LEXER_FLAGS], 8	;@0273C
 	jne	LEX_PUNCTUATION	;@02741
 	dec	si	;@02743
@@ -6369,7 +6620,12 @@ LEX_BACKSLASH:	test	byte ptr ds:[LEXER_FLAGS], 8	;@0273C
 	pop	di	;@0274B
 	pop	si	;@0274C
 	jmp	LEX_NEXT	;@0274D
-; LEX_DOT: a "." that starts a name (a directive such as .MODEL) or is punctuation.
+; LEX_DOT: a ".". In Ideal mode (MODE_FLAGS 1000h), or when no name character or digit follows,
+; the one-character name "." (looked up through LEX_NAME_END). Followed by a digit with reals
+; allowed (LEXER_FLAGS 4), a real number 0.ddd (LEX_FRACTION). Otherwise ".name" is lexed as one
+; name (LEX_NAME), kept when LEXER_FLAGS bit 0 is set (NEXT_TOKEN_RAW) or the name or its
+; SYM_TOKEN symbol is defined (kind not 0) or the name is declared GLOBAL (UNDEF_FLAGS 40h); else
+; its token is taken back and "." is lexed alone, the name after it coming as the next token.
 LEX_DOT:	dec	si	;@0274F
 	push	es	;@02750
 	mov	bx, CHAR_CLASSES	;@02751
@@ -7066,8 +7322,11 @@ LEX_NAME:	push	es	;@02D0C
 	jmp	short LEX_NAME_END	;@02D41
 ; LEX_NAME_TO_REHASH_NAME: go on at REHASH_NAME: a jump island placed after LEX_NAME.
 LEX_NAME_TO_REHASH_NAME:	jmp	REHASH_NAME	;@02D43
-; LEX_NAME_MORE, LEX_NAME_END: a name's characters copied (upper-cased unless case matters) and
-; hashed; its end noted.
+; LEX_NAME_MORE, LEX_NAME_END: LEX_NAME_MORE copies and hashes a name's characters upper-cased
+; (the path when case does not matter; LEX_NAME copies them as they are otherwise). LEX_NAME_END
+; notes the name's end in LINE_SCAN_POS; a name reaching SIGNIFICANT_NAME_END (the /mv length)
+; goes to REHASH_NAME to be cut and hashed again, others fall through to the scope and hash lookup
+; below.
 LEX_NAME_MORE:	mov	dl, al	;@02D46
 	lodsb	;@02D48
 	and	dl, 20h	;@02D49
@@ -7093,8 +7352,12 @@ LEX_NAME_MORE:	mov	dl, al	;@02D46
 LEX_NAME_END:	mov	word ptr ds:[LINE_SCAN_POS], si	;@02D6E
 	cmp	di, word ptr ds:[SIGNIFICANT_NAME_END]	;@02D72
 	jae	LEX_NAME_TO_REHASH_NAME	;@02D76
-; REHASH_FOR_LOCAL: a name in a local scope (@@ in a procedure) hashed with its scope.
-REHASH_FOR_LOCAL:	mov	byte ptr [di], 0Dh	;@02D78
+; LEX_NAME_SCOPE: the common tail for every name the lexer copied to 3E0Ch (from LEX_NAME_END, or
+; from REHASH_NAME after cutting it): a 0Dh put at its end (DI), and DX its scope:
+; LOCAL_SCOPE_PROC when LOCALS is on (MODE_FLAGS 8000h) and the name starts with LOCAL_PREFIX
+; (@@), else 0; the scope is added to the hash BP, which is doubled into a slot offset; AX =
+; 3E0Ch, BX = the length; on to LEX_HASH_LOOKUP. (formerly REHASH_FOR_LOCAL).
+LEX_NAME_SCOPE:	mov	byte ptr [di], 0Dh	;@02D78
 	mov	si, NAME_BUFFER	;@02D7B
 	mov	dx, word ptr ds:[MODE_FLAGS]	;@02D7E
 	and	dx, 8000h	;@02D82
@@ -7130,7 +7393,10 @@ LEX_HASH_LOOKUP:	mov	es, word ptr ds:[HASH_TABLE_SEG]	;@02DA0
 	repe cmpsb	;@02DD1
 	jne	HASH_NEXT_ENTRY	;@02DD3
 	pop	dx	;@02DD5
-; TOKEN_SYMBOL: store the symbol DX as the next token, by its kind.
+; TOKEN_SYMBOL: store the symbol DX as the next token (TOKEN_TABLE at TOKENS_END, SI its index)
+; and return AX = its SYM_TOKEN and BL 0, popping the ES the caller pushed (TOKEN_SYMBOL_DONE); a
+; text macro (kind 1) or an alias (kind 0Eh) goes to TOKEN_TEXT_MACRO_IF or TOKEN_ALIAS_IF
+; instead. Entered from LEX_REGISTER and from LEX_HASH_LOOKUP when the name is found.
 TOKEN_SYMBOL:	mov	es, dx	;@02DD6
 	mov	si, word ptr ds:[TOKENS_END]	;@02DD8
 	mov	word ptr [si+TOKEN_TABLE], dx	;@02DDC
@@ -7184,7 +7450,7 @@ REHASH_NAME:	mov	si, 3E0Ch	;@02E41
 	xor	bp, ax	;@02E52
 	loop	@@1	;@02E54
 	mov	di, si	;@02E56
-	jmp	REHASH_FOR_LOCAL	;@02E58
+	jmp	LEX_NAME_SCOPE	;@02E58
 ; TOKEN_TEXT_MACRO_IF, TOKEN_ALIAS_IF: a text macro or an alias, taken as itself when [39B8h] says
 ; not to expand it.
 TOKEN_TEXT_MACRO_IF:	test	byte ptr ds:[LEXER_FLAGS], 2	;@02E5B
@@ -7212,8 +7478,14 @@ TOKEN_ALIAS:	mov	bx, es	;@02E7B
 	pop	es	;@02E90
 	xor	bl, bl	;@02E91
 	ret	;@02E93
-; EXPAND_TEXT_MACRO: a text macro met in a line: its text put in its place and the line
-; tokenized again ("Text macro expansion exceeds maximum line length").
+; EXPAND_TEXT_MACRO: the text macro ES, whose token is at index SI, replaced. In the end-of-pass
+; replay (PASS_FLAGS bit 1), or when tokens follow it already, its token is replaced in
+; TOKEN_TABLE by the macro's stored tokens (TEXT_TOKENS handle, TEXT_TOKENS_SIZE bytes) and
+; TOKENS_END moved. Otherwise, its token being the last, the token is dropped, the macro's text
+; (TEXT_HANDLE, TEXT_LENGTH bytes) is put in the line text in place of its name (LINE_SCAN_POS
+; moved back to it), and LINE_FULLY_TOKENIZED is cleared so the lexer reads that text next. Error
+; 89h "Text macro expansion exceeds maximum line length" when the result does not fit (the token
+; table's end at 4E0Eh, the line buffer's end at 3E0Ah). Called by TOKEN_TEXT_MACRO.
 EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], 2	;@02E94
 	je	@@4	;@02E99
 @@1:	call	SYMBOL_DATA	;@02E9B
@@ -7313,8 +7585,14 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], 2	;@02E94
 	push	ss	;@02F70
 	pop	ds	;@02F71
 	ret	;@02F72
-; SAVE_LINE_TEXT, RESTORE_LINE_TEXT: the current line's text (or its tokens, AX 0) kept in a new
-; handle, and put back.
+; SAVE_LINE_TEXT, RESTORE_LINE_TEXT: SAVE_LINE_TEXT keeps the current line in a new handle: with
+; AX 0 its tokens (TOKEN_TABLE up to TOKENS_END), else its text (LINE_BUFFER up to the first
+; end-of-line character, class 1, at or after LINE_SCAN_POS); returns AX the handle and CX the
+; length in bytes. RESTORE_LINE_TEXT puts one back from handle AX, CX bytes: with DL 0 as the
+; line's tokens (TOKENS_END = CX, LINE_FULLY_TOKENIZED FFh); else as the line's text in
+; LINE_BUFFER with a 0Dh added, LINE_SCAN_POS at its start and no tokens yet, but nothing at all
+; when PASS_FLAGS bit 0 is set. Used by the pass list: PASS_ENTRY_ALLOC saves (AX 4000h for text),
+; PASS_REPLAY_LIST restores.
 SAVE_LINE_TEXT:	and	ax, ax	;@02F73
 	jne	@@1	;@02F75
 	mov	si, TOKEN_TABLE	;@02F77
@@ -7372,8 +7650,11 @@ RESTORE_LINE_TEXT:	push	dx	;@02FA3
 @@2:	push	ss	;@02FE8
 	pop	ds	;@02FE9
 	ret	;@02FEA
-; HASH_LOOKUP: copy the name at BX (CX bytes) to 3E0Ch and look it up in the hash table at 742h
-; (case kept or not, by the switches); carry when it is not there, ES:BP its hash slot.
+; HASH_LOOKUP: copy the name at BX (CX bytes) to 3E0Ch (upper-cased unless case matters,
+; OPTION_FLAGS bit 1), hash it, and look it up in the symbol hash table (segment HASH_TABLE_SEG)
+; among global names only (SYM_SCOPE 0). Found: carry clear, ES = HASH_TABLE_SEG and ES:[BP] the
+; symbol. Not found: carry set, ES:BP the free slot, SI = 3E0Ch and DI the name's end, ready for
+; NEW_SYMBOL. Used by FIND_OR_ADD_SYMBOL and LOAD_KEYWORDS.
 HASH_LOOKUP:	mov	si, bx	;@02FEB
 	mov	dx, cx	;@02FED
 	mov	bx, CHAR_CLASSES	;@02FEF
@@ -7436,8 +7717,15 @@ HASH_LOOKUP:	mov	si, bx	;@02FEB
 	jmp	@@4	;@0306F
 @@7:	stc	;@03071
 	ret	;@03072
-; NEW_SYMBOL: make the symbol AX in the hash slot ES:BP, for the name at 3E0Ch: cleared fields,
-; the name's place and length.
+; NEW_SYMBOL: make the symbol AX (a fresh 2-paragraph block) in the hash slot ES:BP, for the name
+; at SI (3E0Ch) up to DI (a 0Dh put at DI): SYM_KIND, UNDEF_FLAGS, UNDEF_TYPE, UNDEF_SEGMENT and
+; SYM_NUMBER cleared, UNDEF_KIND 20h, SYM_SCOPE = DX, the name's length, and a copy of the name in
+; a new handle (SYM_NAME_HANDLE, SYM_NAME, SYM_NAME_SEG). Fatal error 0Bh when HASH_SLOTS_LEFT
+; counts down to 0. Returns DX = the new symbol and AX = its SYM_TOKEN: the symbol itself; but
+; when case matters (OPTION_FLAGS bit 1) the name at 3E0Ch is upper-cased in place and looked up
+; again, in the scope the lexer gives it (LOCAL_SCOPE_PROC for an @@ name under LOCALS, else 0,
+; worked out anew rather than DX), and SYM_TOKEN is the symbol of the upper-case spelling when
+; there is one (so, for example, mov gets MOV's token).
 NEW_SYMBOL:	mov	word ptr es:[bp], ax	;@03073
 	mov	byte ptr [di], 0Dh	;@03077
 	mov	es, ax	;@0307A
@@ -7557,8 +7845,11 @@ ERROR_SYMBOL_KIND:	mov	di, es	;@03185
 	xor	di, di	;@0319A
 	dec	di	;@0319C
 	ret	;@0319D
-; CHECK_RESERVED_WORD: warn "Reserved word used as symbol" when ES is a keyword (and the warning
-; is on).
+; CHECK_RESERVED_WORD: the checks for a name about to be defined (ES, still undefined): when it
+; was already used in a way named by the UNDEF_FLAGS bits in BH (a forward reference),
+; NOTE_PASS_DEPENDENT; then warning "Reserved word used as symbol" when ES is a keyword (SYM_KIND
+; 40h) and the warning is on (WARNING_FLAGS 2000h). DI, CX, BX, DX kept; returns with the zero
+; flag set.
 CHECK_RESERVED_WORD:	test	byte ptr es:[UNDEF_FLAGS], bh	;@0319E
 	jne	@@4	;@031A3
 @@1:	test	byte ptr es:[SYM_KIND], 40h	;@031A5
@@ -7581,8 +7872,12 @@ CHECK_RESERVED_WORD:	test	byte ptr es:[UNDEF_FLAGS], bh	;@0319E
 	ret	;@031C8
 @@4:	call	NOTE_PASS_DEPENDENT	;@031C9
 	jmp	@@1	;@031CC
-; NOTE_PASS_DEPENDENT, NOTE_PASS_DEPENDENT_2: a construction whose result can change between
-; passes: in a multipass assembly mark another pass as needed ([38DEh]), else warn.
+; NOTE_PASS_DEPENDENT: a construction whose result can change between passes: when passes are left
+; (PASSES_LEFT not 0), another pass is asked for (ANOTHER_PASS_NEEDED, [38DEh], FFh), except in
+; the pass run because another pass was asked for (PASS_FLAGS 8, set at 0F25Dh; IF1 is false
+; there); with no passes left, warning "Pass-dependent construction encountered" for the symbol ES
+; when the warning is on (WARNING_FLAGS 10h). DI, CX, BX, DX kept. NOTE_PASS_DEPENDENT_2 (M6) is a
+; separate copy without the PASS_FLAGS 8 test.
 NOTE_PASS_DEPENDENT:	cmp	word ptr ds:[PASSES_LEFT], 0	;@031CE
 	je	@@1	;@031D3
 	test	byte ptr ds:[PASS_FLAGS], 8	;@031D5

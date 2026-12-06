@@ -30,9 +30,9 @@
 	public	MARK_PUBLIC
 	public	MARK_REFERENCED
 	public	FOR_EACH_PUBLIC
-	public	XREF_WRITE_FAILED
-	public	FOR_EACH_UNDEFINED
-	public	FOR_EACH_LISTED
+	public	FOR_EACH_REFERENCED
+	public	RESET_DATA_CHAINS
+	public	END_PASS_DATA_CHAINS
 	public	FIND_SYMBOL_OR_NUMBER
 	public	ADD_SYMBOL_KIND_0B
 	public	FIND_OR_ADD_SYMBOL
@@ -49,18 +49,18 @@
 	public	NOT_A_NAME
 	public	NOT_A_NAME_2
 	public	NAME_SYMBOL
-	public	SYMBOL_IS_GLOBAL
+	public	GLOBAL_WAS_USED
 	public	SEGMENT_USED
 	public	SEGMENT_BYTE_ALIGNED
 	public	SEGMENT_WORD_ALIGNED
 	public	SEGMENT_DWORD_ALIGNED
 	public	SEGMENT_PARA_ALIGNED
-	public	IS_SEGMENT_OR_GROUP
+	public	IS_EXTERNAL_SYMBOL
 	public	SEGMENT_USE32_FLAG
 	public	IS_SEGMENT
 	public	IS_ADDRESS_SYMBOL
 	public	IS_DEFINED_BODY
-	public	HAS_DATA_LIST
+	public	IS_SCOPED_SYMBOL
 	public	SYMBOL_REDEFINABLE
 	public	IS_REGISTER_SYMBOL
 	public	IS_RECORD
@@ -85,10 +85,10 @@
 	public	DEFINE_RECORD_SYMBOL_2
 	public	SET_RECORD_WIDTH
 	public	RECORD_DEFAULT_VALUE
-	public	STRUC_DEFAULT_INFO
+	public	RECORD_TYPE_INFO
 	public	CHECK_STRUC_NAME
 	public	STRUC_TYPE_ITEM
-	public	STRUC_TYPE_INDEX
+	public	STRUC_DATA_ITEM
 	public	ADD_RECORD_FIELD
 	public	ADD_STRUC_MEMBER
 	public	CHECK_FIELD_NAME_KIND
@@ -97,7 +97,7 @@
 	public	DEFINE_COMM_SYMBOL
 	public	DEFINE_EXTRN_LABEL
 	public	DEFINE_HERE
-	public	SET_SYMBOL_TYPE
+	public	SET_SYMBOL_SIZE_LENGTH
 	public	LABEL_LOCATION
 	public	CHECK_GROUP_NAME
 	public	DEFINE_GROUP_SYMBOL
@@ -112,7 +112,7 @@
 	public	CHECK_ALIAS_NAME
 	public	DEFINE_EQU
 	public	CHECK_TEXT_NAME
-	public	TOKENIZE_TEXT
+	public	STORE_TEXT_MACRO
 	public	DEFINE_TEXT_SYMBOL
 	public	SYMBOL_CURRENT_VALUE
 	public	TOKENS_RESET
@@ -128,7 +128,7 @@
 	public	DECORATE_PUBLIC_NAME
 	public	RESTART_LINE
 	public	START_MACRO_BODY
-	public	EXPAND_MACRO
+	public	EXPAND_PCT_LINE
 	public	EXPAND_REPT
 	public	PARSE_IRP
 	public	PARSE_IRPC
@@ -136,7 +136,7 @@
 	public	EXPAND_IRPC
 	public	SET_SOURCE_LINE
 	public	READ_SOURCE_LINE
-	public	TOKENIZE_REST
+	public	SKIP_REST_OF_LINE
 	public	NEXT_TOKEN
 	public	FAR_CHECK_OPEN_BLOCKS
 	public	FAR_NOTE_DEPENDENCY
@@ -146,11 +146,11 @@
 	public	STRUCTURE_SIZE
 	public	FOR_EACH_MEMBER
 	public	FAR_MUL_32_RESULT_2
-	public	EMIT_INIT
+	public	PASS_STATE_INIT
 	public	FREE_PENDING_LISTS
 	public	CHECK_OPEN_BLOCKS
 	public	NOTE_DATA_DEBUG
-	public	NOTE_DATA_DEBUG_LIST
+	public	NOTE_MLABEL_DEFINED
 	public	NOTE_LABEL_DEFINED
 	public	NOTE_FRAME_ITEM_DEFINED
 	public	XREF_DEF_IF_LISTING
@@ -172,21 +172,21 @@
 	public	NOTE_INCLUDELIB
 	public	QDEBUG_DATA_FIXUP
 	public	QDEBUG_DATA_ENTRY
-	public	NOTE_QDEBUG_FILE
+	public	NOTE_QDEBUG_SYMBOL
 	public	NOTE_QDEBUG_LINE
 	public	NOTE_DUP_START
 	public	NOTE_DUP_END
 	public	OPEN_PROCEDURE
 	public	SET_LOCAL_SCOPE_PROC
 	public	CLOSE_PROCEDURE
-	public	NOTE_PROC_START_FIXUP
+	public	END_LOCAL_SCOPE
 	public	NOTE_MODULE
 	public	SET_LOCATION
 	public	SWITCH_SEGMENT
 	public	CLOSE_SEGMENT
-	public	EMIT_BYTE_2
-	public	EMIT_BYTE_3
-	public	EMIT_BYTE_4
+	public	EMIT_OVERRIDE_BYTE
+	public	EMIT_PREFIX_BYTE
+	public	EMIT_SIZE_PREFIX_BYTE
 	public	EMIT_BYTE
 	public	EMIT_WORD
 	public	EMIT_DWORD
@@ -212,7 +212,7 @@
 	public	COPY_STRING_2
 	public	OPERANDS_INIT
 	public	REGISTERS_INIT
-	public	FREE_OPERAND_POOL
+	public	FREE_KEPT_OPERANDS
 	public	RESET_OPERANDS
 	public	DEFAULT_SEG_ES
 	public	DEFAULT_SEG_DS
@@ -223,27 +223,27 @@
 	public	RESOLVE_REGISTER_OPERAND
 	public	CHECK_UNDEFINED_OPERAND
 	public	EVAL_TYPE
-	public	OPERAND_MARK_FINAL
+	public	OPERAND_MARK_BRACKETED
 	public	OPERAND_RESOLVE
 	public	OPERAND_RESOLVE_2
 	public	CONVERT_TO_MEMORY
 	public	MAKE_MEMORY_OPERAND
-	public	OPERAND_NEAR
-	public	OPERAND_FAR
+	public	OPERAND_SMALL
+	public	OPERAND_LARGE
 	public	OPERAND_MAKE_TYPE
 	public	OPERAND_MEMBER_ACCESS
-	public	TRIAL_FAIL_OR_SHORT
+	public	OPERAND_PTR_MASM
 	public	OPERAND_PTR_MEMORY
-	public	OPERAND_PTR_KIND
-	public	OPERAND_PTR_KIND_2
+	public	OPERAND_TYPE_HIGH
+	public	OPERAND_TYPE_LOW
 	public	TYPE_PROC
 	public	OPERAND_STRUC_TYPE
 	public	OPERAND_SIZED_TYPE
-	public	OPERAND_NUMBER_PREFIX
+	public	OPERAND_UNDEFINED_TYPE
 	public	OPERAND_DOT_MEMBER
 	public	TRIAL_FAIL_OR_COLON
-	public	OPERAND_OVERRIDE_KEEP
-	public	OPERAND_OVERRIDE
+	public	EVAL_SYMTYPE
+	public	EVAL_DOT_TYPE
 	public	EXPR_OR
 	public	EXPR_XOR
 	public	EXPR_AND
@@ -280,7 +280,7 @@
 	public	TERM_LOCATION
 	public	TERM_SYMBOL
 	public	CHECK_POINTER_KIND
-	public	CHECK_MEMORY_REFERENCE
+	public	OPERAND_AS_POINTER
 	public	NOTE_UNDEFINED
 	public	PUSH_ARGUMENT_SIZE
 	public	ASSUME_NOTHING_FS_GS
@@ -292,9 +292,9 @@
 	public	MAKE_PUBLICDLL
 	public	MAKE_PUBLIC
 	public	FRAME_ITEM_OPERAND
-	public	NEW_NUMBER_OPERAND
+	public	NUMBER_EQUALS_VALUE
 	public	EQUALS_VALUE
-	public	EQUALS_VALUE_ES
+	public	NUMERIC_EQU_VALUE
 	public	ASSUME_ITEM_VALUE
 	public	END_START_ADDRESS
 	public	NO_START_ADDRESS
@@ -391,7 +391,7 @@
 	public	WRITE_OFFSET_OPERAND
 	public	WRITE_SEGMENT_OPERAND
 	public	BYTE_VALUE
-	public	CHECK_ADDRESSING
+	public	NEED_REGISTER
 	public	CHECK_NO_REGISTERS
 	public	CHECK_NO_REGISTERS_2
 	public	CHECK_OPERAND_SIZE
@@ -422,7 +422,7 @@
 	public	ENC_BIT_TEST_BODY
 	public	ENC_BOUND
 	public	ENC_BSWAP
-	public	ENC_CALL_INDIRECT
+	public	ENC_CALL
 	public	ENC_DESCRIPTOR_TABLE_BODY
 	public	ENC_DOUBLE_SHIFT_BODY_2
 	public	ENC_ENTER
@@ -481,9 +481,9 @@
 	public	OPERAND_BASE_SEGMENT
 	public	PUSH_OPERAND_SIZE
 	public	RET_OPERAND
-	public	ROTATE_OPERANDS
+	public	ENC_SHIFT_ROTATE_BODY
 	public	SAME_SIZE_IF_KNOWN
-	public	SIGNED_WORD_VALUE
+	public	FAR16_OFFSET_VALUE
 	public	SIZE_TBYTE
 	public	SIZE_WORD
 	public	START_ONE_OPERAND
@@ -494,7 +494,7 @@
 	extrn	EMULATOR_FIXUP:near
 	extrn	SIZE_FROM_TYPE:near
 	extrn	OPERAND_FRAME:near
-	extrn	ERROR_FRAME_CLEAR:near
+	extrn	ERROR_CLEAR_REGISTERS:near
 	extrn	ERROR_REPORT_CLEAR:near
 	extrn	CHECK_UNSIGNED_16:near
 	extrn	CHECK_SIGNED_16:near
@@ -525,14 +525,14 @@
 	extrn	LIST_LOCATION:far
 	extrn	UNLIST_LINE_ALWAYS:far
 	extrn	LIST_HEX_WITH_SUFFIX:far
-	extrn	LIST_UNKNOWN_BYTES:far
-	extrn	LIST_SEGMENT_PART:far
-	extrn	LIST_WORD_BAR:far
-	extrn	LIST_WORD_GT:far
+	extrn	LIST_RESERVED_BYTES:far
+	extrn	LIST_SEGMENT_PREFIX:far
+	extrn	LIST_SIZE_PREFIX:far
+	extrn	LIST_REP_PREFIX:far
 	extrn	PUT_CHAR_3910:far
 	extrn	LIST_CODE_TEXT:far
 	extrn	LIST_NUMBER:far
-	extrn	LIST_DEPENDENCY_TIME:far
+	extrn	LIST_DUP_COUNT:far
 	extrn	LIST_CLOSE_PAREN:far
 	extrn	FAR_XREF_NOTE_DEF:far
 	extrn	FAR_XREF_NOTE_USE:far
@@ -553,13 +553,13 @@
 	extrn	NEW_OBJ_STRUC_TYPE:far
 	extrn	NEW_OBJ_UNION_TYPE:far
 	extrn	STREAM_NOTE_LINE:far
-	extrn	OBJ_DATA_FIXUP:far
-	extrn	OBJ_DATA_FIXUP_6:far
-	extrn	OBJ_DATA_FIXUP_7:far
-	extrn	OBJ_DATA_FIXUP_8:far
-	extrn	OBJ_DATA_FIXUP_4:far
-	extrn	OBJ_DATA_FIXUP_5:far
-	extrn	OBJ_DATA_ENTRY_1:far
+	extrn	DEBUG_ENTRY_COMMENT:far
+	extrn	DEBUG_ENTRY_LOCALS:far
+	extrn	DEBUG_ENTRY_LOCALS_2:far
+	extrn	DEBUG_ENTRY_LOCALS_3:far
+	extrn	DEBUG_ENTRY_BEGIN_SCOPE:far
+	extrn	DEBUG_ENTRY_END_SCOPE:far
+	extrn	DEBUG_ENTRY_COMMENT_END:far
 	extrn	STREAM_NOTE_QDEBUG_LINE:far
 	extrn	NEW_OBJ_DOSSEG:far
 	extrn	NEW_OBJ_INCLUDELIB:far
@@ -588,14 +588,14 @@
 	extrn	NEW_TYPE_INDEXES:far
 	extrn	RESERVE_ENTRY:far
 	extrn	STORE_DATA_BYTES:far
-	extrn	SET_STRUC_DATA_END:far
+	extrn	TRIM_PENDING_DATA:far
 	extrn	NOTE_DATA_FIXUP:far
 	extrn	GROUP_ADD_SEGMENT:far
 	extrn	FAR_FREE_OBJ_CHILDREN:far
 	extrn	WRITE_OUT_LINE:far
 	extrn	SEG5_START:byte
 	extrn	NOTE_FIXUP:near
-	extrn	OVERRIDE_DEFAULT_SEGMENT:near
+	extrn	SEGREG_REACHES_OPERAND:near
 
 SEG1	segment para public 'CODE'
 	assume	cs:SEG1
@@ -611,8 +611,8 @@ FAR_HEAP_INIT:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@00006
 	clc	;@0000F
 	retf	;@00010
 
-; FAR_SYMBOL_NAME, FAR_ASSEMBLE_INIT, FAR_FOR_EACH_SYMBOL, FAR_RESET_OPERANDS: far entries (call
-; and RETF) for the other code segments; the far entries at 00006h-0007Eh are all of this kind.
+; FAR_ASSEMBLE_INIT: a far entry to ASSEMBLE_INIT, the stack noted first ([FATAL_EXIT_SP]) for a
+; fatal exit.
 FAR_ASSEMBLE_INIT:	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@00011
 	call	ASSEMBLE_INIT	;@00015
 	clc	;@00018
@@ -638,6 +638,9 @@ FAR_ASSEMBLE_DONE:	call	ASSEMBLE_DONE	;@00035
 FAR_FREE_ALL_POOLS:	call	FREE_ALL_POOLS	;@00039
 	retf	;@0003C
 	db	0	; a zero byte to a word boundary: the end of an original module (inferred)	;@0003D
+
+; FAR_SYMBOL_NAME, FAR_FOR_EACH_SYMBOL, FAR_RESET_OPERANDS: far entries (call and RETF) for the
+; listing code; the far entries at 0003Eh-0007Eh are all of this kind.
 FAR_SYMBOL_NAME:	call	SYMBOL_NAME	;@0003E
 	retf	;@00041
 
@@ -689,7 +692,8 @@ FAR_RESET_OPERANDS:	call	RESET_OPERANDS	;@0007E
 	call	far ptr XREF_NOTE_NAME	;@0008E
 	ret	;@00093
 
-; TYPE_SIZE: DX:AX = the size of the type BL (the table at TYPE_SIZE_TABLE; a structure's own size).
+; TYPE_SIZE: DX:AX = the size of the type BL (its low 4 bits; the table at TYPE_SIZE_TABLE), or for
+; a structure type (0Ah) the size of the structure whose handle is CX.
 TYPE_SIZE:	and	bl, 0Fh	;@00094
 	cmp	bl, 0Ah	;@00097
 	je	@@1	;@0009A
@@ -703,15 +707,21 @@ TYPE_SIZE:	and	bl, 0Fh	;@00094
 	push	si	;@000A9
 	mov	ax, cx	;@000AA
 	call	far ptr HANDLE_ADDRESS	;@000AC
-	call	STRUC_TYPE_INDEX	;@000B1
+	call	STRUC_DATA_ITEM	;@000B1
 	call	STRUCTURE_SIZE	;@000B4
 	pop	si	;@000B7
 	pop	bp	;@000B8
 	pop	es	;@000B9
 	ret	;@000BA
 
-; SYMBOL_LENGTH, SYMBOL_SIZE: LENGTH's and SIZE's value for the symbol ES:BP (a DUP's count, the
-; size of its type).
+; SYMBOL_LENGTH, SYMBOL_SIZE: DX:AX = LENGTH's and SIZE's value for the symbol ES:BP. LENGTH: a
+; label's or member's element count (LABEL_LENGTH), 1 for other kinds; zero flag (BL 0) for an
+; undefined symbol, which is marked used (UNDEF_FLAGS 80h). SIZE: the size of its type times its
+; LENGTH (in Ideal mode, MODE_FLAGS 1000h, a data label's or member's LABEL_SIZE, 0 for a code
+; label), a structure's size, a segment's current size (LOCATION_COUNTER or SEG_LOCATION); 0 for
+; other kinds. SIZE gives zero flag, DX:AX not set, for an undefined symbol (not marked) and for
+; kind 10h; in MASM mode its 0 for other kinds also comes with zero flag (@00117), so
+; SIZE_OF_SYMBOL takes it as undefined.
 SYMBOL_LENGTH:	mov	bl, byte ptr es:[bp+SYM_KIND]	;@000BB
 	and	bl, 3Fh	;@000BF
 	je	@@2	;@000C2
@@ -941,16 +951,20 @@ SYMBOL_ITEM_ARGS:	mov	di, dx	;@002C4
 	add	cl, byte ptr es:[bp+SYM_NAME_LENGTH]	;@002D9
 	ret	;@002DD
 
-; FOR_EACH_PUBLIC, FOR_EACH_UNDEFINED, FOR_EACH_LISTED: FOR_EACH_SYMBOL's walk of the symbols with
-; the callback at 2E4h, 337h or 370h.
+; FOR_EACH_PUBLIC, RESET_DATA_CHAINS, END_PASS_DATA_CHAINS: FOR_EACH_SYMBOL's walk of the symbols
+; with the callback at 2E4h (OBJ_PUBLIC_CALLBACK), 337h (RESET_DATA_CALLBACK) or 370h
+; (END_PASS_DATA_CALLBACK) (formerly FOR_EACH_UNDEFINED, END_PASS_DATA_CHAINS).
 FOR_EACH_PUBLIC:	mov	si, 2E4h	;@002DE
 	jmp	FOR_EACH_SYMBOL	;@002E1
-; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, CHECK_UNDEFINED_CALLBACK, LIST_SYMBOL_CALLBACK:
+; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, RESET_DATA_CALLBACK, END_PASS_DATA_CALLBACK:
 ; ASSEMBLE's per-symbol routines (called by FOR_EACH_SYMBOL with the symbol's handle in AX, made
-; ES:BP): a public symbol's object item, a symbol a fixup refers to, an undefined symbol's error, a
-; symbol's listing. CHECK_UNDEFINED_CALLBACK and LIST_SYMBOL_CALLBACK also clear SYM_DATA_BLOCK of
-; the kinds that have a data block (1, 2, 3, 7, 8, 0Dh, 0Eh), so that SYMBOL_DATA starts the chain
-; again in the next pass.
+; ES:BP): a public symbol's PUBDEF (or PUBLICDLL, SYM_NUMBER 4000h) object item; the object item of
+; a symbol a fixup refers to (SYM_NUMBER 2000h) that is neither public nor an external label
+; (SYM_KIND 90h clear); and, before another pass or at a pass's end, SYM_DATA_BLOCK cleared for the
+; kinds that have a data block (1, 2, 3, 7, 8, 0Dh, 0Eh), so that SYMBOL_DATA starts the chain
+; again in the next pass. END_PASS_DATA_CALLBACK first, for an = equate (kind 8) whose value's
+; symbol is the equate itself, clears that symbol (CLEAR_VALUE_SYMBOL) and calls
+; NOTE_PASS_DEPENDENT (formerly CHECK_UNDEFINED_CALLBACK, END_PASS_DATA_CALLBACK).
 OBJ_PUBLIC_CALLBACK	label	near
 	call	far ptr HANDLE_ADDRESS	;@002E4
 	test	byte ptr es:[bp+SYM_KIND], 80h	;@002E9
@@ -963,31 +977,33 @@ OBJ_PUBLIC_CALLBACK	label	near
 	jmp	PUBLIC_SYMBOL_ITEM	;@002FF
 @@2:	jmp	PUBLICDLL_SYMBOL_ITEM	;@00302
 
-; XREF_WRITE_FAILED: a write to the cross-reference file failed: "Error writing cross-reference
-; file".
-XREF_WRITE_FAILED:	test	word ptr ds:[OPTION_FLAGS], 800h	;@00305
-	je	XREF_WRITE_FAILED_RET	;@0030B
+; FOR_EACH_REFERENCED: with OPTION_FLAGS 800h, FOR_EACH_SYMBOL's walk with OBJ_REFERENCED_CALLBACK
+; (2FCh): the object items of the symbols fixups refer to; after the last pass, next to
+; FOR_EACH_PUBLIC (formerly XREF_WRITE_FAILED).
+FOR_EACH_REFERENCED:	test	word ptr ds:[OPTION_FLAGS], 800h	;@00305
+	je	FOR_EACH_REFERENCED_RET	;@0030B
 	mov	si, 313h	;@0030D
 	jmp	FOR_EACH_SYMBOL	;@00310
 OBJ_REFERENCED_CALLBACK	label	near
 	call	far ptr HANDLE_ADDRESS	;@00313
 	test	byte ptr es:[bp+SYM_KIND], 90h	;@00318
-	jne	XREF_WRITE_FAILED_RET	;@0031D
+	jne	FOR_EACH_REFERENCED_RET	;@0031D
 	test	word ptr es:[bp+SYM_NUMBER], 2000h	;@0031F
 	jne	REFERENCED_SYMBOL_JUMP	;@00325
-; XREF_WRITE_FAILED_RET: return: a jump island placed after XREF_WRITE_FAILED.
-XREF_WRITE_FAILED_RET	label	near
+; FOR_EACH_REFERENCED_RET: return: a jump island placed after FOR_EACH_REFERENCED, also
+; OBJ_REFERENCED_CALLBACK's return (formerly XREF_WRITE_FAILED_RET).
+FOR_EACH_REFERENCED_RET	label	near
 @@1:	ret	;@00327
 ; REFERENCED_SYMBOL_JUMP: on to REFERENCED_SYMBOL_ITEM for the symbol AX.
 REFERENCED_SYMBOL_JUMP	label	near
 @@2:	mov	dx, ax	;@00328
 	mov	ax, word ptr es:[bp+SYM_TOKEN]	;@0032A
 	jmp	REFERENCED_SYMBOL_ITEM	;@0032E
-; FOR_EACH_UNDEFINED: through FOR_EACH_SYMBOL, CHECK_UNDEFINED_CALLBACK for each symbol: one not
+; RESET_DATA_CHAINS: through FOR_EACH_SYMBOL, RESET_DATA_CALLBACK for each symbol: one not
 ; marked 20h whose kind is 1, 2, 3, 7, 8, 0Dh or 0Eh has its SYM_DATA_BLOCK cleared.
-FOR_EACH_UNDEFINED:	mov	si, 337h	;@00331
+RESET_DATA_CHAINS:	mov	si, 337h	;@00331
 	jmp	FOR_EACH_SYMBOL	;@00334
-CHECK_UNDEFINED_CALLBACK	label	near
+RESET_DATA_CALLBACK	label	near
 	call	far ptr HANDLE_ADDRESS	;@00337
 	mov	al, byte ptr es:[bp+SYM_KIND]	;@0033C
 	test	al, 20h	;@00340
@@ -1011,9 +1027,9 @@ CHECK_UNDEFINED_CALLBACK	label	near
 	ret	;@00363
 @@2:	mov	word ptr es:[bp+SYM_DATA_BLOCK], 0	;@00364
 	ret	;@0036A
-FOR_EACH_LISTED:	mov	si, 370h	;@0036B
+END_PASS_DATA_CHAINS:	mov	si, 370h	;@0036B
 	jmp	short FOR_EACH_SYMBOL	;@0036E
-LIST_SYMBOL_CALLBACK	label	near
+END_PASS_DATA_CALLBACK	label	near
 	call	far ptr HANDLE_ADDRESS	;@00370
 	mov	dx, ax	;@00375
 	mov	al, byte ptr es:[bp+SYM_KIND]	;@00377
@@ -1091,7 +1107,10 @@ ADD_SYMBOL_KIND_0B:	call	FIND_OR_ADD_SYMBOL	;@003FF
 	mov	byte ptr es:[bp+SYM_KIND], 0Bh	;@00409
 	ret	;@0040E
 
-; FIND_OR_ADD_SYMBOL: DX = the symbol of the name at BX (CX bytes), made when new; AX its value.
+; FIND_OR_ADD_SYMBOL: DX = the handle of the symbol of the name at BX (CX bytes), ES:BP its
+; address, made when new (global scope, a block from SYMBOL_POOL_ALLOC); AX its token (SYM_TOKEN:
+; for a new one the symbol itself, but when case matters, OPTION_FLAGS bit 1, the symbol of the
+; name's upper-case spelling when there is one; see NEW_SYMBOL).
 FIND_OR_ADD_SYMBOL:	push	si	;@0040F
 	call	HASH_LOOKUP	;@00410
 	jb	@@1	;@00413
@@ -1106,7 +1125,9 @@ FIND_OR_ADD_SYMBOL:	push	si	;@0040F
 	call	NEW_SYMBOL	;@0042B
 	pop	si	;@0042E
 	ret	;@0042F
-; SYMBOL_POOL_ALLOC: AX = the next word of the symbol pool (a new 200h-word block when empty).
+; SYMBOL_POOL_ALLOC: AX = a new 2-paragraph block from the symbol block pool (a new pool of up to
+; 200h paragraphs from ALLOC_BLOCK when it is empty): a new symbol's block (FIND_OR_ADD_SYMBOL) and
+; the instance blocks of kind 0Fh labels (NEW_RECORD_FIELD); LEX_LOOKUP has the same code inline.
 SYMBOL_POOL_ALLOC:	cmp	word ptr ds:[SYMBOL_POOL_LEFT], 0	;@00430
 	jne	@@1	;@00435
 	mov	ax, 2	;@00437
@@ -1205,7 +1226,8 @@ SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[bp+SYM_NUMBER+1h]	;@004DC
 	call	far ptr SMALL_HANDLE_ADDRESS	;@004ED
 	ret	;@004F2
 
-; SYMBOL_KIND: ES:BP = the symbol AX, AL its kind byte, DI its link (+1Ch).
+; SYMBOL_KIND: ES:BP = the symbol AX, AL its kind byte, DI its word at +1Ch (a label's, member's or
+; GLOBAL name's type; a segment's defining source record).
 SYMBOL_KIND:	call	far ptr HANDLE_ADDRESS	;@004F3
 	mov	al, byte ptr es:[bp+SYM_KIND]	;@004F8
 	mov	di, word ptr es:[bp+LABEL_TYPE]	;@004FC
@@ -1232,15 +1254,17 @@ DEBUG_STRUC_TYPE:	push	es	;@00520
 	push	bp	;@00521
 	push	si	;@00522
 	call	far ptr HANDLE_ADDRESS	;@00523
-	call	STRUC_TYPE_INDEX	;@00528
+	call	STRUC_DATA_ITEM	;@00528
 	call	STRUCTURE_TYPE	;@0052B
 	pop	si	;@0052E
 	pop	bp	;@0052F
 	pop	es	;@00530
 	ret	;@00531
 
-; DEBUG_TYPE_2, DEBUG_TYPE_FAR: DEBUG_TYPE through the table at 624h; the same with bit 12 (a far
-; procedure's type).
+; DEBUG_TYPE_2, DEBUG_TYPE_FAR: DEBUG_TYPE for a procedure's label, through the table at 624h, or
+; at 638h when the procedure's language pops its arguments (PROC_LANGUAGE_FLAGS 20h);
+; DEBUG_TYPE_FAR the same with bit 12 set, which the label code (@042D4) uses for a procedure with
+; arguments or locals under PROC_LANGUAGE_FLAGS 10h.
 DEBUG_TYPE_2:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@00532
 	jne	@@2	;@00538
 @@1:	xor	bx, bx	;@0053A
@@ -1288,7 +1312,7 @@ DEBUG_NEAR_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@00564
 	ret	;@0059C
 @@4:	push	si	;@0059D
 	call	far ptr HANDLE_ADDRESS	;@0059E
-	call	STRUC_TYPE_INDEX	;@005A3
+	call	STRUC_DATA_ITEM	;@005A3
 	call	NEAR_PTR_TYPE	;@005A6
 	pop	si	;@005A9
 	ret	;@005AA
@@ -1319,7 +1343,7 @@ DEBUG_FAR_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@005AB
 	ret	;@005E3
 @@4:	push	si	;@005E4
 	call	far ptr HANDLE_ADDRESS	;@005E5
-	call	STRUC_TYPE_INDEX	;@005EA
+	call	STRUC_DATA_ITEM	;@005EA
 	call	FAR_PTR_TYPE	;@005ED
 	pop	si	;@005F0
 	ret	;@005F1
@@ -1350,7 +1374,7 @@ DEBUG_NEAR32_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@005F2
 	ret	;@0062A
 @@4:	push	si	;@0062B
 	call	far ptr HANDLE_ADDRESS	;@0062C
-	call	STRUC_TYPE_INDEX	;@00631
+	call	STRUC_DATA_ITEM	;@00631
 	call	NEAR32_PTR_TYPE	;@00634
 	pop	si	;@00637
 	ret	;@00638
@@ -1381,7 +1405,7 @@ DEBUG_FAR32_PTR_TYPE:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@00639
 	ret	;@00671
 @@4:	push	si	;@00672
 	call	far ptr HANDLE_ADDRESS	;@00673
-	call	STRUC_TYPE_INDEX	;@00678
+	call	STRUC_DATA_ITEM	;@00678
 	call	FAR32_PTR_TYPE	;@0067B
 	pop	si	;@0067E
 	ret	;@0067F
@@ -1450,8 +1474,10 @@ NAME_SYMBOL:	mov	ax, dx	;@006D1
 	mov	dx, word ptr es:[di]	;@00708
 	jmp	@@1	;@0070B
 
-; SYMBOL_IS_GLOBAL: zero flag clear when the symbol AX is declared GLOBAL (+10h bit 7).
-SYMBOL_IS_GLOBAL:	push	es	;@0070D
+; GLOBAL_WAS_USED: zero flag clear when the undefined symbol AX has been used: its type or LENGTH
+; asked for (UNDEF_FLAGS 80h, set by GLOBAL_TYPE and SYMBOL_LENGTH); a GLOBAL name so used becomes
+; an external (formerly SYMBOL_IS_GLOBAL).
+GLOBAL_WAS_USED:	push	es	;@0070D
 	push	bp	;@0070E
 	call	far ptr HANDLE_ADDRESS	;@0070F
 	test	byte ptr es:[bp+UNDEF_FLAGS], 80h	;@00714
@@ -1511,8 +1537,10 @@ SEGMENT_PARA_ALIGNED:	mov	al, byte ptr es:[bp+SEG_ATTR]	;@00763
 	cmp	al, 60h	;@00777
 @@1:	ret	;@00779
 
-; IS_SEGMENT_OR_GROUP: zero flag clear when the symbol AX is a segment or group.
-IS_SEGMENT_OR_GROUP:	push	ax	;@0077A
+; IS_EXTERNAL_SYMBOL: zero flag clear when the symbol AX is external: kind 9 (EXTRN without a
+; type) or a label or variable of an external or communal kind (20h with 10h); AX kept (formerly
+; IS_SEGMENT_OR_GROUP).
+IS_EXTERNAL_SYMBOL:	push	ax	;@0077A
 	push	es	;@0077B
 	push	bp	;@0077C
 	call	far ptr HANDLE_ADDRESS	;@0077D
@@ -1560,8 +1588,9 @@ IS_SEGMENT:	push	ax	;@007AF
 	pop	ax	;@007C1
 	ret	;@007C2
 
-; IS_ADDRESS_SYMBOL: zero flag clear when the symbol AX stands for an address (a segment in MASM
-; mode, a label).
+; IS_ADDRESS_SYMBOL: zero flag clear when the symbol AX stands for an address: any symbol but a
+; segment, and a segment in MASM mode; in Ideal mode (MODE_FLAGS 1000h) an AT segment (alignment
+; 0, always private) or a private or common segment aligned PARA or PAGE gives zero flag set.
 IS_ADDRESS_SYMBOL:	push	ax	;@007C3
 	push	es	;@007C4
 	push	bp	;@007C5
@@ -1593,9 +1622,10 @@ IS_ADDRESS_SYMBOL:	push	ax	;@007C3
 	pop	es	;@00800
 	pop	ax	;@00801
 	ret	;@00802
-; IS_DEFINED_BODY: IFDEF's test: zero flag clear when the symbol AX is defined; an undefined one
-; (kind 0) is marked used (+10h bit 0), kinds 0Bh and 10h count as undefined, and a text, macro,
-; structure, record or alias asks its data block's +6 bit 0.
+; IS_DEFINED_BODY: IS_DEFINED_NAME's test by the symbol AX's kind: zero flag clear when defined: a
+; label, or a text macro, macro, structure, register, = equate or alias whose data block is
+; defined (DATA_FLAGS bit 0), or any other kind but 0Bh and 10h; an undefined symbol gives zero
+; flag and gets UNDEF_FLAGS 1 (bit 0, as NOTE_UNDEFINED_REF_3 gives it). AX and ES:BP kept.
 IS_DEFINED_BODY:	push	ax	;@00803
 	push	es	;@00804
 	push	bp	;@00805
@@ -1647,9 +1677,9 @@ IS_DEFINED_BODY:	push	ax	;@00803
 	pop	ax	;@0085F
 	ret	;@00860
 
-; HAS_DATA_LIST: zero flag when the word +0Ah of the symbol AX is 0 (TASM's name): for a label,
-; SYM_SCOPE, so a global name with no local scope.
-HAS_DATA_LIST:	push	es	;@00861
+; IS_SCOPED_SYMBOL: zero flag when the symbol AX has no local scope (SYM_SCOPE 0, a global name);
+; clear when it belongs to a procedure's @@ scope.
+IS_SCOPED_SYMBOL:	push	es	;@00861
 	push	bp	;@00862
 	call	far ptr HANDLE_ADDRESS	;@00863
 	cmp	word ptr es:[bp+SYM_SCOPE], 0	;@00868
@@ -1790,7 +1820,9 @@ MAKE_GLOBAL:	mov	byte ptr es:[bp+UNDEF_KIND], bl	;@0093E
 	mov	word ptr es:[bp+UNDEF_SEGMENT], ax	;@00949
 	or	byte ptr es:[bp+UNDEF_FLAGS], 40h	;@0094D
 	ret	;@00952
-; GLOBAL_TYPE: an undeclared GLOBAL's type and distance (BH from its segment).
+; GLOBAL_TYPE: the kind and type a GLOBAL declaration gave the undefined symbol ES:BP (BL =
+; UNDEF_KIND, AX = UNDEF_TYPE), BH its segment's size (0 none, 1 16-bit, 2 USE32); the symbol is
+; marked used (UNDEF_FLAGS 80h).
 GLOBAL_TYPE:	xor	bh, bh	;@00953
 	mov	cx, word ptr es:[bp+UNDEF_SEGMENT]	;@00955
 	jcxz	@@2	;@00959
@@ -1810,8 +1842,9 @@ GLOBAL_TYPE:	xor	bh, bh	;@00953
 	ret	;@0097E
 
 ; CHECK_MACRO_NAME, CHECK_FIELD_NAME, CHECK_RECORD_NAME, CHECK_STRUC_NAME: a name being declared
-; must be new (and not a reserved word) or already of that kind: macro (2), record field (0Ah),
-; record (0Dh), structure (3); else ERROR_SYMBOL_KIND. (Segments are kind 5, groups 6.)
+; must be new or already of that kind: macro (2), record field (0Ah), record (0Dh), structure (3);
+; else ERROR_SYMBOL_KIND. A new name that is a reserved word only gets the warning of
+; CHECK_RESERVED_WORD. (Segments are kind 5, groups 6.)
 CHECK_MACRO_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@0097F
 	and	bh, 3Fh	;@00983
 	je	@@1	;@00986
@@ -1839,8 +1872,13 @@ FREE_PARAGRAPH:	call	far ptr ADDRESS_HANDLE	;@009BA
 	call	far ptr FREE_BLOCK	;@009C2
 	ret	;@009C7
 
-; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_STRUC_SYMBOL: make the symbol ES:BP a macro,
-; a record or a structure (new ones get their data block), and mark it defined (the _2 entries).
+; DEFINE_MACRO_SYMBOL, DEFINE_RECORD_SYMBOL, DEFINE_STRUC_SYMBOL: make the symbol ES:BP a macro
+; (kind 2), a record or a structure, and set ES:BP to its data block for this definition: a new
+; symbol gets its first block, the handle after the symbol entry's own (its second paragraph;
+; 1BE2h, just before VALUE_BLOCK_INIT); one already defined gets a new block in the first pass or
+; the block of this source place in later passes (1C10h, VALUE_BLOCK_AGAIN). DEFINE_MACRO_SYMBOL
+; then empties that block (FREE_MACRO_BODY: a defined block's old body and parameter list freed);
+; the _2 entries mark it defined (DATA_FLAGS bit 0).
 DEFINE_MACRO_SYMBOL:	mov	bx, 1C10h	;@009C8
 	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@009CB
 	jne	@@1	;@009D0
@@ -1886,7 +1924,10 @@ ADD_MACRO_NAME:	mov	dx, ax	;@009F3
 	mov	cx, 1046h	;@00A33
 	jmp	ERROR_REPORT	;@00A36
 
-; MACRO_STORE_LINE: keep a line of a macro's body (to its carriage return; ";;" comments left out).
+; MACRO_STORE_LINE: keep the line at SI (to its carriage return, which is kept) in a new handle
+; and append the handle and length to the body list (MAC_BODY, four lines to a block) of the macro
+; data block ES:BP; a line whose first non-blank characters are ";;" is left out whole (a ";;"
+; later in a line is kept).
 MACRO_STORE_LINE:	mov	bx, si	;@00A39
 	xor	cx, cx	;@00A3B
 @@1:	inc	cx	;@00A3D
@@ -1941,8 +1982,11 @@ MACRO_STORE_LINE:	mov	bx, si	;@00A39
 	mov	byte ptr es:[bp+di+2], dl	;@00AB5
 @@7:	ret	;@00AB9
 
-; CHECK_STRUC_MEMBER_NAME, DEFINE_STRUC_MEMBER: a structure member's name must be new or a
-; member (kind 4); make it one at the location counter.
+; CHECK_STRUC_MEMBER_NAME, DEFINE_STRUC_MEMBER: a structure member's name must be new
+; (CHECK_RESERVED_WORD) or a member (kind 4); make the symbol ES:BP a member of type code BL (20h
+; added, MEMBER_KIND) and type CX (MEMBER_TYPE) at the location counter (MEMBER_OFFSET). A member
+; already defined is checked to be the same ("Symbol already defined elsewhere" when not), unless
+; PASS_FLAGS bit 2 or 3 is set, then its type and offset are stored again.
 CHECK_STRUC_MEMBER_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@00ABA
 	and	bh, 3Fh	;@00ABE
 	je	@@1	;@00AC1
@@ -1997,8 +2041,11 @@ CHECK_FIELD_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@00B36
 	jmp	CHECK_RESERVED_WORD	;@00B47
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00B4A
 
-; DEFINE_RECORD_FIELD_2: a record field defined (its shift DL, width DH, record AX), or checked to
-; be the same again.
+; DEFINE_RECORD_FIELD_2: make the symbol ES:BP a record field (kind 0Ah) of the record whose data
+; block is AX (FIELD_RECORD), DH bits wide (FIELD_WIDTH), DL the width of the fields before it
+; (FIELD_START; its shift is computed by RECORD_FIELD_SHIFT); a field already defined is checked
+; to be the same ("Symbol already defined elsewhere" when not), unless PASS_FLAGS bit 2 or 3 is
+; set, then stored again.
 DEFINE_RECORD_FIELD_2:	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@00B4D
 	je	@@2	;@00B52
 	test	byte ptr ds:[PASS_FLAGS], 0Ch	;@00B54
@@ -2064,7 +2111,10 @@ DEFINE_RECORD_SYMBOL_2:	call	DEFINE_RECORD_SYMBOL	;@00BED
 	or	byte ptr es:[bp+DATA_FLAGS], 1	;@00BF0
 	ret	;@00BF5
 
-; SET_RECORD_WIDTH: a record's width AX bits: its type byte, word or doubleword (21h, 22h, 23h).
+; SET_RECORD_WIDTH: a record's width AX bits (+8): its type byte, word or doubleword (21h, 22h,
+; 23h; +0Ch); with debug information (OPTION_FLAGS 4000h: /zi, or the undocumented /zz), when
+; PASS_FLAGS bits 0-1 are clear, the debug type records of its fields and of the record itself
+; (NEW_OBJ_RECORD_FIELD, NEW_OBJ_STRUC_TYPE).
 SET_RECORD_WIDTH:	mov	bl, 21h	;@00BF6
 	cmp	ax, 8	;@00BF8
 	jbe	@@1	;@00BFB
@@ -2134,7 +2184,9 @@ SET_RECORD_WIDTH:	mov	bl, 21h	;@00BF6
 	pop	si	;@00C9E
 	ret	;@00C9F
 
-; RECORD_DEFAULT_VALUE: DX:AX = the record's default value, its fields' defaults put together.
+; RECORD_DEFAULT_VALUE: DX:AX = a value of the record ES:BP, its fields' values packed together
+; (the first field highest): for each field the routine SI is called with DX:AX its default
+; (RFNODE_DEFAULT) and returns the value to use in DX:AX, which is cut to the field's width.
 RECORD_DEFAULT_VALUE:	call	SYMBOL_DATA	;@00CA0
 	call	far ptr HANDLE_ADDRESS	;@00CA3
 	xor	ax, ax	;@00CA8
@@ -2179,9 +2231,9 @@ RECORD_DEFAULT_VALUE:	call	SYMBOL_DATA	;@00CA0
 	jmp	@@1	;@00CF5
 @@4:	ret	;@00CF7
 
-; STRUC_DEFAULT_INFO: a record's width (AX), type code BL (21h..23h) and debug type index BP, from
-; its data block when it is defined (called after IS_RECORD; despite the name, not a structure's).
-STRUC_DEFAULT_INFO:	call	SYMBOL_DATA	;@00CF8
+; RECORD_TYPE_INFO: a record's width (AX), type code BL (21h..23h) and debug type index BP, from
+; its data block when it is defined (called after IS_RECORD) (formerly STRUC_DEFAULT_INFO).
+RECORD_TYPE_INFO:	call	SYMBOL_DATA	;@00CF8
 	call	far ptr HANDLE_ADDRESS	;@00CFB
 	test	byte ptr es:[bp+DATA_FLAGS], 1	;@00D00
 	je	@@1	;@00D05
@@ -2201,7 +2253,9 @@ CHECK_STRUC_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@00D14
 	jmp	CHECK_RESERVED_WORD	;@00D25
 @@2:	jmp	ERROR_SYMBOL_KIND	;@00D28
 
-; DEFINE_STRUC_SYMBOL: see the comment at DEFINE_MACRO_SYMBOL, above.
+; DEFINE_STRUC_SYMBOL: make the symbol ES:BP a structure (kind 3) (see DEFINE_MACRO_SYMBOL);
+; ES:BP its data block; when that is not yet defined, its default value's data entry (STRUCD_ITEM,
+; +8) and member list (STRUCD_MEMBERS, +0Ah) are cleared.
 DEFINE_STRUC_SYMBOL:	mov	bx, 1C10h	;@00D2B
 	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@00D2E
 	jne	@@1	;@00D33
@@ -2216,8 +2270,11 @@ DEFINE_STRUC_SYMBOL:	mov	bx, 1C10h	;@00D2B
 	mov	word ptr es:[bp+STRUCD_ITEM], ax	;@00D51
 @@2:	ret	;@00D55
 
-; STRUC_TYPE_ITEM: STRUC: the structure defined, and its debug type item made in the last pass when
-; it has none.
+; STRUC_TYPE_ITEM: STRUC: the structure ES:BP defined (DEFINE_STRUC_SYMBOL, ES:BP its data block)
+; and AX its data entry (STRUCD_ITEM): made (NEW_DATA_ENTRY, a stand-alone entry with the next
+; debug type index) when the data block is not yet defined, which is then marked defined; an
+; existing one has its contents freed (FAR_FREE_OBJ_CHILDREN) when PASS_FLAGS bit 2 or 3 is set,
+; to be made again.
 STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00D56
 	test	byte ptr es:[bp+DATA_FLAGS], 1	;@00D59
 	je	@@2	;@00D5E
@@ -2242,16 +2299,22 @@ STRUC_TYPE_ITEM:	call	DEFINE_STRUC_SYMBOL	;@00D56
 	or	byte ptr es:[bp+DATA_FLAGS], 1	;@00D86
 	ret	;@00D8B
 
-; STRUC_TYPE_INDEX: the structure symbol ES:BP's type index for the debug information (AX), zero flag
-; clear when it has one.
-STRUC_TYPE_INDEX:	call	SYMBOL_DATA	;@00D8C
+; STRUC_DATA_ITEM: AX = the structure symbol ES:BP's data entry (STRUCD_ITEM, made by
+; STRUC_TYPE_ITEM), the item that carries its size (+10h, STRUCTURE_SIZE) and debug type index
+; (+14h, STRUCTURE_TYPE); zero flag clear when the structure is defined (DATA_FLAGS bit 0); ES:BP
+; is left at the data block (formerly STRUC_TYPE_INDEX).
+STRUC_DATA_ITEM:	call	SYMBOL_DATA	;@00D8C
 	call	far ptr HANDLE_ADDRESS	;@00D8F
 	test	byte ptr es:[bp+DATA_FLAGS], 1	;@00D94
 	mov	ax, word ptr es:[bp+STRUCD_ITEM]	;@00D99
 	ret	;@00D9D
 
-; ADD_RECORD_FIELD, ADD_STRUC_MEMBER: the field (or member) linked into its record's (structure's)
-; data list.
+; ADD_RECORD_FIELD, ADD_STRUC_MEMBER: ADD_RECORD_FIELD appends the field AX (width BL, default
+; DI:CX) to the field list (REC_FIELDS) of the record data block ES:BP; ADD_STRUC_MEMBER appends
+; the member AX (type code BL, 20h added; type symbol DX; offset the location counter) to the
+; member list (STRUCD_MEMBERS) of the structure symbol ES:BP's data block. An entry already in the
+; list is checked instead (the field's default; the member's offset, type code and type): "Symbol
+; already defined elsewhere" when it differs.
 ADD_RECORD_FIELD:	push	cx	;@00D9E
 	push	di	;@00D9F
 	mov	dx, ax	;@00DA0
@@ -2336,7 +2399,10 @@ ADD_STRUC_MEMBER:	or	bl, 20h	;@00DF7
 @@4:	mov	cx, 1017h	;@00E77
 	jmp	ERROR_REPORT	;@00E7A
 
-; FIND_STRUC_MEMBER: the member DI of the structure AX, if it has one.
+; FIND_STRUC_MEMBER: the member AX of the structure symbol ES:BP: zero flag set (nothing else) when
+; the structure is not defined; else zero flag clear with BL the member's type code (20h set), CX
+; its type symbol and DX:AX its offset; a name not in the member list is "ID not member of
+; structure", with BL 20h and DX:AX 0.
 FIND_STRUC_MEMBER:	push	ax	;@00E7D
 	call	SYMBOL_DATA	;@00E7E
 	pop	di	;@00E81
@@ -2365,8 +2431,8 @@ FIND_STRUC_MEMBER:	push	ax	;@00E7D
 @@3:	ret	;@00EC6
 
 ; FOR_EACH_STRUC_MEMBER, FOR_EACH_RECORD_FIELD: the routine SI called for each member of the
-; structure ES:BP (its offset DX:AX, kind BL, size CX), or each field of the record ES:BP (its shift CL
-; and width CH).
+; structure ES:BP (with ES:BP the member, DX:AX its offset, BL its type code, CX its type symbol),
+; or each field of the record ES:BP (with ES:BP the field, CL its width, CH its shift).
 FOR_EACH_STRUC_MEMBER:	call	SYMBOL_DATA	;@00EC7
 	call	far ptr HANDLE_ADDRESS	;@00ECA
 	mov	cx, word ptr es:[bp+STRUCD_MEMBERS]	;@00ECF
@@ -2555,8 +2621,16 @@ NEW_RECORD_FIELD:	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@00F56
 	mov	word ptr es:[bp+MLABEL_FIRST], ax	;@010BB
 	ret	;@010BF
 
-; LABEL_DEFINED_HERE: in a later pass, whether the kind 0Fh label ES:BP was defined at this very place in the
-; source (zero flag), comparing its recorded source positions with the current one.
+; LABEL_DEFINED_HERE: the location of the kind 0Fh label ES:BP in the current scope. In the first
+; pass (PASS_FLAGS bits 0-3 clear) zero flag clear when its current instance (MLABEL_CURRENT) was
+; not made for the current scope (SCOPE_START_SOURCE, SCOPE_START_LINE). In later passes the
+; instance in force at the current source line is looked up (COMPARE_SOURCE_POSITIONS along the
+; chain from MLABEL_CURRENT, or from MLABEL_FIRST when the line is not after MLABEL_CURRENT's
+; place: the last instance made before the line) and made MLABEL_CURRENT; when the line comes
+; before the first instance, the last instance is used and MLABEL_CURRENT is left as it is. With
+; zero flag set: SI its segment, DI the segment's group (when it has one; else the segment), DX:AX
+; its offset, BL 1 (2 for a USE32 segment), CX and BP its CS assumption and frame (ES is then the
+; instance's selector, so ES:BP no longer the label).
 LABEL_DEFINED_HERE:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@010C0
 	jne	@@2	;@010C5
 	mov	ax, word ptr es:[bp+MLABEL_CURRENT]	;@010C7
@@ -2655,8 +2729,9 @@ LABEL_DEFINED_HERE:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@010C0
 	call	far ptr HANDLE_ADDRESS	;@011BE
 	jmp	@@10	;@011C3
 
-; CHECK_LABEL_NAME: a label's name must be new, or already a label of the kind BL (and, for 2Ah,
-; of the same type AX); BH 0 when it is new.
+; CHECK_LABEL_NAME: a label's name ES:BP must be new (CHECK_RESERVED_WORD, BH 1) or already a
+; label of the kind BL (20h added; BH then 0), for kind 2Ah also of the same type AX (LABEL_TYPE;
+; BH then 2Ah); zero flag set when it may be defined, else ERROR_SYMBOL_KIND (zero flag clear).
 CHECK_LABEL_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@011C5
 	and	bh, 3Fh	;@011C9
 	je	@@2	;@011CC
@@ -2675,8 +2750,14 @@ CHECK_LABEL_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@011C5
 	jmp	CHECK_RESERVED_WORD	;@011E8
 @@3:	jmp	ERROR_SYMBOL_KIND	;@011EB
 
-; DEFINE_COMM_SYMBOL, DEFINE_EXTRN_LABEL: make the symbol ES:BP a communal variable, or an EXTRN
-; item's external label, of the kind BL and type AX.
+; DEFINE_COMM_SYMBOL, DEFINE_EXTRN_LABEL: make the symbol ES:BP a communal variable (count DI:CX,
+; LABEL_LENGTH) or an EXTRN item's external label, of the kind BL (20h added) and type AX
+; (LABEL_TYPE). A new one gets its kind and its object item (NEW_OBJ_COMM or NEW_OBJ_EXTERN, with
+; its debug type from DEBUG_TYPE) as its offset, at the current segment or, outside any segment,
+; the symbol's own handle (SET_SYMBOL_LOCATION). One already defined must be at that same segment,
+; else ERROR_EXTRN_ALREADY_DEFINED. The save of LABEL_LENGTH around SET_SYMBOL_LOCATION (@0124E)
+; is TASM's es:[LABEL_LENGTH], without BP, so it misses the symbol and a new communal's
+; LABEL_LENGTH is left at 1 (NEW_OBJ_COMM has already been given the count).
 DEFINE_COMM_SYMBOL:	mov	word ptr es:[bp+LABEL_LENGTH], cx	;@011EE
 	mov	word ptr es:[bp+LABEL_LENGTH_HIGH], di	;@011F2
 	mov	word ptr es:[bp+LABEL_TYPE], ax	;@011F6
@@ -2767,14 +2848,19 @@ DEFINE_EXTRN_LABEL:	mov	di, word ptr ds:[CURRENT_SEGMENT]	;@0127D
 @@3:	cmp	cx, word ptr es:[bp+LABEL_SEGMENT]	;@012D4
 	jne	ERROR_EXTRN_ALREADY_DEFINED	;@012D8
 	ret	;@012DA
-; ERROR_EXTRN_ALREADY_DEFINED: "Symbol already defined elsewhere" (error 17h, flags 9000h) for ES:BP.
+; ERROR_EXTRN_ALREADY_DEFINED: DEFINE_EXTRN_LABEL's and DEFINE_COMM_SYMBOL's "Symbol already
+; defined elsewhere" (error 17h, with flags 9000h) for the symbol ES:BP, when it was declared in
+; another segment.
 ERROR_EXTRN_ALREADY_DEFINED:	mov	cx, 9017h	;@012DB
 	call	far ptr ADDRESS_HANDLE	;@012DE
 	mov	di, ax	;@012E3
 	jmp	ERROR_REPORT	;@012E5
 
-; DEFINE_HERE: give the symbol ES:BP the current location (segment [CURRENT_SEGMENT], offset [LOCATION_COUNTER]); in
-; a later pass a different value is "Symbol redefined or moved between passes".
+; DEFINE_HERE: give the symbol ES:BP of the kind BL (20h added; set when it is new) and type AX
+; (LABEL_TYPE) the current location (CURRENT_SEGMENT, LOCATION_COUNTER) through
+; SET_SYMBOL_LOCATION. For a symbol already defined: with PASS_FLAGS bit 2 the location is just
+; set again; otherwise a different location is "Symbol already defined elsewhere", or with
+; PASS_FLAGS bit 3 "Symbol redefined or moved between passes".
 DEFINE_HERE:	mov	word ptr es:[bp+LABEL_TYPE], ax	;@012E8
 	or	bl, 20h	;@012EC
 	mov	ax, word ptr ds:[LOCATION_COUNTER]	;@012EF
@@ -2799,7 +2885,10 @@ DEFINE_HERE:	mov	word ptr es:[bp+LABEL_TYPE], ax	;@012E8
 	jmp	ERROR_REPORT	;@0132E
 @@3:	or	byte ptr es:[bp+SYM_KIND], bl	;@01331
 
-; SET_SYMBOL_LOCATION: the symbol ES:BP defined at segment CX, offset DX:AX.
+; SET_SYMBOL_LOCATION: the symbol ES:BP defined at segment CX, offset DX:AX, its length
+; (LABEL_LENGTH) and size (LABEL_SIZE) set to 1; for a code label (types 7 to 9) the CS assumption
+; (CS_ASSUMED_SEGMENT: AX, BX) is stored over the size by SET_SYMBOL_FRAME, through
+; ERROR_CS_UNREACHABLE when CS cannot reach the current segment.
 SET_SYMBOL_LOCATION:	mov	word ptr es:[bp+LABEL_SEGMENT], cx	;@01335
 	mov	word ptr es:[bp+LABEL_OFFSET], ax	;@01339
 	mov	word ptr es:[bp+LABEL_OFFSET_HIGH], dx	;@0133D
@@ -2826,8 +2915,9 @@ SET_SYMBOL_FRAME:	mov	word ptr es:[bp+LABEL_CS_SEGMENT], ax	;@01371
 	mov	word ptr es:[bp+LABEL_CS_FRAME], bx	;@01375
 ; DEFINE_HERE_RET: SET_SYMBOL_LOCATION's return, shared by DEFINE_HERE for an unchanged label.
 DEFINE_HERE_RET:	ret	;@01379
-; ERROR_CS_UNREACHABLE: "CS unreachable from current segment" (not for a symbol marked 10h at +7,
-; where AX:BX become 0), then back to SET_SYMBOL_FRAME.
+; ERROR_CS_UNREACHABLE: SET_SYMBOL_LOCATION's case of a code label whose segment CS cannot reach:
+; "CS unreachable from current segment", then AX, BX stored all the same (SET_SYMBOL_FRAME); for
+; an external or communal label (kind bit 10h) no error, and 0, 0 stored.
 ERROR_CS_UNREACHABLE:	test	byte ptr es:[bp+SYM_KIND], 10h	;@0137A
 	jne	@@1	;@0137F
 	push	bx	;@01381
@@ -2839,9 +2929,10 @@ ERROR_CS_UNREACHABLE:	test	byte ptr es:[bp+SYM_KIND], 10h	;@0137A
 	xor	bx, bx	;@0138D
 	jmp	SET_SYMBOL_FRAME	;@0138F
 
-; SET_SYMBOL_TYPE: the symbol ES:BP's address (+14h) and type (+18h) set (the address only for kinds
-; below 7 or from 0Ah).
-SET_SYMBOL_TYPE:	mov	bl, byte ptr es:[bp+SYM_KIND]	;@01391
+; SET_SYMBOL_SIZE_LENGTH: the label ES:BP's size DX:AX (LABEL_SIZE; only for data types, below 7
+; or from 0Ah, since a code label keeps its CS assumption there) and element count DI:CX
+; (LABEL_LENGTH) (formerly SET_SYMBOL_TYPE).
+SET_SYMBOL_SIZE_LENGTH:	mov	bl, byte ptr es:[bp+SYM_KIND]	;@01391
 	and	bl, 0Fh	;@01395
 	cmp	bl, 7	;@01398
 	jb	@@1	;@0139B
@@ -2853,8 +2944,13 @@ SET_SYMBOL_TYPE:	mov	bl, byte ptr es:[bp+SYM_KIND]	;@01391
 	mov	word ptr es:[bp+LABEL_LENGTH_HIGH], di	;@013AE
 	ret	;@013B2
 
-; LABEL_LOCATION: the label ES:BP's segment SI, frame DI (its group in MASM mode), offset DX:AX and
-; type BH.
+; LABEL_LOCATION: the label ES:BP's location: DX:AX its offset, SI its segment, DI its frame (the
+; segment's group, when it has one, in Ideal mode or when MODEL_AND_LANGUAGE bit 0 is set; else
+; the segment), BL 1 (2 for a USE32 segment). An external or communal label (kind bit 10h): SI the
+; symbol's own handle, offset 0, DI its LABEL_SEGMENT; with no segment (LABEL_SEGMENT the symbol
+; itself) BL 0 and carry set, nothing more. Outside Ideal mode BH is its type, and for a code label
+; (types 7 to 9) carry clear with CX its CS assumption (LABEL_CS_SEGMENT) and BP that frame;
+; otherwise carry set.
 LABEL_LOCATION:	test	byte ptr es:[bp+SYM_KIND], 10h	;@013B3
 	jne	@@7	;@013B8
 	mov	si, word ptr es:[bp+LABEL_SEGMENT]	;@013BA
@@ -2962,8 +3058,14 @@ CHECK_SEGMENT_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@01492
 	jmp	CHECK_RESERVED_WORD	;@014A8
 @@3:	jmp	ERROR_SYMBOL_KIND	;@014AB
 
-; DEFINE_SEGMENT: make or reopen the segment ES:BP with the attributes read (alignment, combine,
-; class, size), checking them against an earlier definition.
+; DEFINE_SEGMENT: make or reopen the segment ES:BP with the attributes BL (SEG_ATTR: alignment,
+; combine, USE32), class AX (SEG_CLASS) and frame DI (SEG_FRAME; with BL bit 1 the segment it is
+; placed in, whose attributes and class it takes). A segment already defined must have the same
+; frame and, unless BL bit 1 is set, the same attributes and class, else "Segment attributes
+; illegally redefined"; at the line that defined it its location counter starts at 0 again. A new
+; one, or one only named in a GROUP (kind 10h), gets its SEGDEF item (NEW_OBJ_SEGMENT, SEG_ITEM),
+; is added to its group's item (GROUP_ADD_SEGMENT), keeps its defining line (SEG_DEF_SOURCE,
+; SEG_DEF_LINE) and becomes kind 5.
 DEFINE_SEGMENT:	test	bl, 2	;@014AE
 	je	@@1	;@014B1
 	and	di, di	;@014B3
@@ -3146,7 +3248,9 @@ OUTERMOST_SEGMENT:	mov	al, byte ptr es:[bp+SYM_KIND]	;@01659
 @@1:	call	far ptr ADDRESS_HANDLE	;@01679
 	ret	;@0167E
 
-; SEGMENT_FRAME: CX = the frame of the segment ES:BP: its group in MASM mode, else itself.
+; SEGMENT_FRAME: CX = the frame of the segment ES:BP: its group (SEG_GROUP, when it has one) in
+; Ideal mode (MODE_FLAGS 1000h) or when MODEL_AND_LANGUAGE bit 0 is set, else the segment itself
+; (its handle); AX = the segment's handle.
 SEGMENT_FRAME:	call	far ptr ADDRESS_HANDLE	;@0167F
 	test	word ptr ds:[MODE_FLAGS], 1000h	;@01684
 	jne	@@1	;@0168A
@@ -3161,14 +3265,16 @@ SEGMENT_FRAME:	call	far ptr ADDRESS_HANDLE	;@0167F
 	pop	ax	;@016A2
 	ret	;@016A3
 
-; SEGMENT_FIELDS: a segment's group (BX), attributes (CL) and the words at +16h (AX) and +1Ah (DI).
+; SEGMENT_FIELDS: the segment ES:BP's group (BX, SEG_GROUP), attributes (CL, SEG_ATTR), frame (AX,
+; SEG_FRAME) and class (DI, SEG_CLASS).
 SEGMENT_FIELDS:	mov	bx, word ptr es:[bp+10h]	;@016A4
 	mov	cl, byte ptr es:[bp+18h]	;@016A8
 	mov	ax, word ptr es:[bp+16h]	;@016AC
 	mov	di, word ptr es:[bp+1Ah]	;@016B0
 	ret	;@016B4
 
-; SEGMENT_AND_GROUP: AX = the symbol ES:BP's segment, CX its group (or the segment when it has none).
+; SEGMENT_AND_GROUP: AX = the segment ES:BP's SEGDEF object item (SEG_ITEM), CX its group's GRPDEF
+; item (GRP_ITEM), or the segment's item again when it has no group.
 SEGMENT_AND_GROUP:	mov	ax, word ptr es:[bp+SEG_ITEM]	;@016B5
 	mov	cx, word ptr es:[bp+SEG_GROUP]	;@016B9
 	jcxz	@@1	;@016BD
@@ -3190,10 +3296,12 @@ SEGMENT_LOCATION:	mov	ax, word ptr es:[bp+12h]	;@016D9
 	mov	dx, word ptr es:[bp+14h]	;@016DD
 	ret	;@016E1
 
-; CHECK_EXTERN_NAME, CHECK_EQUATE_NAME, CHECK_EQUATE_NAME_2, CHECK_ALIAS_NAME, CHECK_TEXT_NAME:
-; a name being declared must be new (not a reserved word) or already of the kind: external (9),
-; numeric equate (8 =, 0Ch EQU), alias (0Eh), text macro (1). The symbol kinds are those of
-; the symbol table's listing (the writers' table SYMTAB_VALUE_WRITERS).
+; CHECK_EXTERN_NAME, CHECK_EQUATE_NAME, CHECK_EQUATE_NAME_2, CHECK_ALIAS_NAME, CHECK_TEXT_NAME: a
+; name being declared must be new or already of the kind: external (9), numeric equate (8 =, 0Ch
+; EQU), alias (0Eh), text macro (1). A new name goes to CHECK_RESERVED_WORD (a reserved word only
+; gets a warning), another kind to ERROR_SYMBOL_KIND; zero flag set when the name may be declared
+; (CHECK_TEXT_NAME's AL and flag for a register's name: see its own comment). The symbol kinds are
+; those of the symbol table's listing (the writers' table SYMTAB_VALUE_WRITERS).
 CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@016E2
 	and	bh, 3Fh	;@016E6
 	je	@@1	;@016E9
@@ -3204,8 +3312,14 @@ CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@016E2
 	jmp	CHECK_RESERVED_WORD	;@016F3
 @@2:	jmp	ERROR_SYMBOL_KIND	;@016F6
 
-; DEFINE_EXTERN_SYMBOL, DEFINE_NUMERIC_EQUATE, DEFINE_TEXT_SYMBOL: make the symbol ES:BP an external,
-; a numeric equate (EQU again is an error in Ideal mode), or a text macro.
+; DEFINE_EXTERN_SYMBOL, DEFINE_NUMERIC_EQUATE, DEFINE_TEXT_SYMBOL: make the symbol ES:BP an
+; external (kind 9, its EXTDEF item from NEW_OBJ_EXTERN in EXT_ITEM; nothing when it is one
+; already), a numeric EQU of the operand AX, or a text macro (see DEFINE_TEXT_SYMBOL).
+; DEFINE_NUMERIC_EQUATE: a new name becomes kind 0Ch with the value in EQU_VALUE
+; (STORE_EQUATE_VALUE); an EQU again must have the same value ("Symbol already defined
+; elsewhere") unless PASS_FLAGS bit 2 or 3 is set, and is stored again; EQU of a = equate (kind 8)
+; is that error in Ideal mode, and in MASM mode is accepted only with the same value (nothing
+; stored).
 DEFINE_EXTERN_SYMBOL:	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@016F9
 	jne	@@1	;@016FE
 	or	byte ptr es:[bp+SYM_KIND], 9	;@01700
@@ -3354,9 +3468,13 @@ CHECK_TEXT_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@01838
 @@2:	xor	al, al	;@01862
 	ret	;@01864
 @@3:	jmp	ERROR_SYMBOL_KIND	;@01865
-; TOKENIZE_TEXT: make the symbol ES:BP a text macro of the CX bytes at BX: the text kept (+0Ch,
-; +0Eh) and tokenized (+8, +0Ah); in pass 1 a different text is "Symbol already defined elsewhere".
-TOKENIZE_TEXT:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@01868
+; STORE_TEXT_MACRO: make the symbol ES:BP a text macro (kind 1, set when it was undefined) of the CX
+; characters at BX, in its data block for this source place: when that block is already defined and
+; PASS_FLAGS 0Ch is clear, a different text is "Symbol already defined elsewhere" and the same text
+; changes nothing; when it is defined and 0Ch is set, the old text and tokens are freed; then the
+; text is kept in a handle (TEXT_HANDLE, TEXT_LENGTH) and tokenized into TEXT_TOKENS (the text ended
+; with a carriage return at BX+CX for the lexer).
+STORE_TEXT_MACRO:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@01868
 	add	bx, cx	;@0186C
 	mov	byte ptr [bx], 0Dh	;@0186E
 	xor	ax, ax	;@01871
@@ -3438,9 +3556,11 @@ TOKENIZE_TEXT:	mov	word ptr ds:[LINE_SCAN_POS], bx	;@01868
 	pop	es	;@0194A
 	mov	word ptr es:[bp+TEXT_TOKENS], ax	;@0194B
 	ret	;@0194F
-; DEFINE_TEXT_SYMBOL: make the symbol ES:BP a text macro of the predefined text AX (far pointer +0,
-; length +6), its token list the one word AX; in pass 1 a different text is an error ("Symbol
-; already defined elsewhere").
+; DEFINE_TEXT_SYMBOL: make the symbol ES:BP a text macro (kind 1) of the one token AX (a symbol
+; whose name is the text, far pointer +0, length +6; its handle and length kept at +0Ch, +0Eh).
+; Each first-pass definition gets a new data block; when a later pass finds this place's block
+; already defined, a different token is "Symbol already defined elsewhere" unless PASS_FLAGS bit 2
+; or 3 is set, then the old tokens are freed and made again.
 DEFINE_TEXT_SYMBOL:	push	ax	;@01950
 	mov	bx, 1C10h	;@01951
 	test	byte ptr es:[bp+SYM_KIND], 3Fh	;@01954
@@ -3508,7 +3628,9 @@ TEXT_MACRO_VALUE:	call	SYMBOL_DATA	;@019F1
 	mov	cx, word ptr es:[bp+0Eh]	;@01A04
 @@1:	ret	;@01A08
 
-; CHECK_REGISTER_NAME: a name used as a register must be new or a register (kind 7).
+; CHECK_REGISTER_NAME: a name used as a register must be new (CHECK_RESERVED_WORD) or a register
+; (kind 7), else ERROR_SYMBOL_KIND; its reserved-word bit (SYM_KIND 40h) is cleared first, for
+; good.
 CHECK_REGISTER_NAME:	and	byte ptr es:[bp+SYM_KIND], 0BFh	;@01A09
 	mov	bh, byte ptr es:[bp+SYM_KIND]	;@01A0E
 	and	bh, 3Fh	;@01A12
@@ -3561,8 +3683,10 @@ DEFINE_SEGREG_ASSUME:	push	ax	;@01A25
 	add	di, 8	;@01A7E
 	jmp	STORE_VALUE	;@01A81
 
-; SYMBOL_CURRENT_VALUE: the value kept in the symbol ES:BP's data block (a = equate's, a segment
-; register's assumption): AX the operand, BL nonzero when there is one.
+; SYMBOL_CURRENT_VALUE: the value kept in the symbol ES:BP's data block for this place (a =
+; equate's, a segment register's assumption): when it is defined, AX a new operand holding it
+; (LOAD_VALUE), BL FFh and zero flag clear; else zero flag set (BL unchanged). ES:BP is left at
+; the data block.
 SYMBOL_CURRENT_VALUE:	call	SYMBOL_DATA	;@01A84
 	call	far ptr HANDLE_ADDRESS	;@01A87
 	test	byte ptr es:[bp+DATA_FLAGS], 1	;@01A8C
@@ -3587,7 +3711,11 @@ CHECK_EQUATE_NAME_2:	mov	bh, byte ptr es:[bp+SYM_KIND]	;@01AA0
 	jmp	CHECK_RESERVED_WORD	;@01AB6
 @@3:	jmp	ERROR_SYMBOL_KIND	;@01AB9
 
-; DEFINE_EQUALS_VALUE: a = equate's value stored in its data block, one value per source place.
+; DEFINE_EQUALS_VALUE: a = equate's value, the operand AX, stored in its data block for this
+; source place (a new name becomes kind 8; when a later pass finds the block already defined and
+; PASS_FLAGS bits 2-3 are clear, a different value is "Symbol already defined elsewhere"). = on a
+; numeric EQU (kind 0Ch) is that error in Ideal mode, and in MASM mode is accepted only with the
+; same value (nothing stored).
 DEFINE_EQUALS_VALUE:	push	ax	;@01ABC
 	mov	al, byte ptr es:[bp+7]	;@01ABD
 	mov	bx, 1C10h	;@01AC1
@@ -3646,8 +3774,13 @@ DEFINE_EQUALS_VALUE:	push	ax	;@01ABC
 	add	di, 8	;@01B3D
 	jmp	STORE_VALUE	;@01B40
 
-; FRAME_INDEX: AX = the symbol ES:BP's object index (a segment's, a group's, an external's).
-FRAME_INDEX:	mov	al, byte ptr es:[bp+SYM_KIND]	;@01B43
+; SYMBOL_OBJ_ITEM: AX = the object item of the symbol ES:BP (not its object file index, which the
+; item keeps at OBJ_INDEX, +8): a segment's SEGDEF item (kind 5, SEG_ITEM), a group's GRPDEF item
+; (kind 6, GRP_ITEM), for a label or variable (kinds 20h..3Fh) the word at LABEL_OFFSET (an
+; external one's EXTDEF item), and for any other kind the word at +0Eh (EXT_ITEM). Used for the
+; frame and target of fixups (NOTE_FIXUP_ITEMS) and of END's start address (START_ADDRESS_ITEM),
+; and by PASS_RESTORE_STATE for CURRENT_DATA_LIST (formerly FRAME_INDEX).
+SYMBOL_OBJ_ITEM:	mov	al, byte ptr es:[bp+SYM_KIND]	;@01B43
 	test	al, 20h	;@01B47
 	jne	@@3	;@01B49
 	and	al, 1Fh	;@01B4B
@@ -3664,7 +3797,9 @@ FRAME_INDEX:	mov	al, byte ptr es:[bp+SYM_KIND]	;@01B43
 @@3:	mov	ax, word ptr es:[bp+LABEL_OFFSET]	;@01B64
 	ret	;@01B68
 
-; FREE_MACRO_BODY: the blocks of the macro ES:BP's body freed.
+; FREE_MACRO_BODY: empty the macro data block ES:BP: when it is defined (DATA_FLAGS bit 0) its
+; dummy argument and LOCAL blocks (MAC_PARAMS) and its body (each line's handle, then the body
+; blocks) are freed; then MAC_BODY, MAC_PARAMS and DATA_FLAGS are cleared.
 FREE_MACRO_BODY:	test	byte ptr es:[bp+DATA_FLAGS], 1	;@01B69
 	je	@@6	;@01B6E
 	push	es	;@01B70
@@ -3727,7 +3862,7 @@ VALUE_BLOCK_INIT	label	near
 	pop	es	;@01C0A
 	mov	word ptr es:[bp+0Eh], ax	;@01C0B
 	ret	;@01C0F
-VALUE_BLOCK_FIRST	label	near
+VALUE_BLOCK_AGAIN	label	near
 	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@01C10
 	jne	VALUE_BLOCK_FIND	;@01C15
 	mov	bx, word ptr es:[bp+0Eh]	;@01C17
@@ -3825,8 +3960,13 @@ VALUE_BLOCK_FIND	label	near
 	call	@@7	;@01CDC
 	jmp	@@13	;@01CDF
 
-; SYMBOL_DATA: AX = the symbol ES:BP's data block for this pass (+0Eh; in later passes the block
-; its definition made, followed through the chain).
+; SYMBOL_DATA: AX = the symbol ES:BP's data block for the current line: in the first pass
+; SYM_DATA_BLOCK itself; with PASS_FLAGS bit 3, SYM_DATA_BLOCK when set, else the last block of
+; the chain; in other passes the chain (DATA_NEXT) is followed from SYM_DATA_BLOCK (from the
+; symbol's second paragraph, its handle + 1, when it is 0) to the last definition made before the
+; current line, which is stored back in SYM_DATA_BLOCK; when SYM_DATA_BLOCK is 0 and the line comes
+; before that second paragraph's definition, the last block of the chain is taken instead (not
+; stored). AX is a handle; ES:BP kept.
 SYMBOL_DATA:	test	byte ptr ds:[PASS_FLAGS], 0Fh	;@01CE1
 	jne	@@3	;@01CE6
 	mov	ax, word ptr es:[bp+SYM_DATA_BLOCK]	;@01CE8
@@ -3916,7 +4056,10 @@ TOKENS_RESET:	xor	ax, ax	;@01DB6
 	mov	word ptr ds:[TOKENS_END], ax	;@01DBB
 	ret	;@01DBE
 
-; MAKE_NUMBERED_NAME: the name "@" and the number AX in decimal, at NAME_BUFFER (for generated labels).
+; MAKE_NUMBERED_NAME: the name "@" and the number AX in decimal (no leading zeros) built at
+; NAME_BUFFER (3E26h) and looked up with FIND_OR_ADD_SYMBOL (DX the symbol's handle, ES:BP its
+; address, made when new; AX its token, SYM_TOKEN): the names of the anonymous @@ labels
+; (ANON_LABEL_COUNTER).
 MAKE_NUMBERED_NAME:	mov	di, 3E26h	;@01DBF
 	push	ss	;@01DC2
 	pop	es	;@01DC3
@@ -3985,7 +4128,9 @@ REST_OF_LINE:	push	si	;@01E07
 	xor	al, al	;@01E42
 	ret	;@01E44
 
-; COMMENT_DELIMITER: COMMENT's delimiter: the first character after the blanks.
+; COMMENT_DELIMITER: the rest of the line after the blanks, semicolons included: BX its start (on
+; COMMENT's first line, the delimiter), CX its length; LINE_SCAN_POS moved to the line's end.
+; Called again for each following line while the delimiter is looked for.
 COMMENT_DELIMITER:	push	si	;@01E45
 	mov	bx, CHAR_CLASSES	;@01E46
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@01E49
@@ -4011,7 +4156,11 @@ COMMENT_DELIMITER:	push	si	;@01E45
 	sub	cx, bx	;@01E71
 	ret	;@01E73
 
-; TEXT_ARGUMENT: a text argument: <text> or the rest of the line (BX its start, CX its length).
+; TEXT_ARGUMENT: a text argument after the blanks, zero flag set with BX its start and CX its
+; length: <text> (to the next >, a ";" or the line's end; LINE_SCAN_POS moved on past it), a text
+; macro's name (its text copied to 4226h; CX 0 when the macro is undefined), or %expr
+; (PERCENT_ARGUMENT's text at 4226h); a "\" before it joins the next line (CONTINUE_LINE).
+; Anything else: zero flag clear (an undefined name is marked UNDEF_FLAGS 2).
 TEXT_ARGUMENT:	push	si	;@01E74
 @@1:	mov	bx, CHAR_CLASSES	;@01E75
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@01E78
@@ -4086,7 +4235,7 @@ TEXT_ARGUMENT:	push	si	;@01E74
 	pop	si	;@01F09
 	mov	di, 4226h	;@01F0A
 	push	di	;@01F0D
-	call	MACRO_TEXT_ARGUMENT	;@01F0E
+	call	PERCENT_ARGUMENT	;@01F0E
 	pop	bx	;@01F11
 	mov	cx, di	;@01F12
 	sub	cx, bx	;@01F14
@@ -4129,7 +4278,9 @@ TEXT_ARGUMENT:	push	si	;@01E74
 	pop	es	;@01F63
 	ret	;@01F64
 
-; FILE_NAME_TEXT: a file name in the line: the characters up to a blank or the end.
+; FILE_NAME_TEXT: a file name in the line: after the blanks, the characters up to a blank, a
+; comma, a ";" or the line's end (BX its start, CX its length, LINE_SCAN_POS moved past it); zero
+; flag clear (AL FFh) when there are none.
 FILE_NAME_TEXT:	push	si	;@01F65
 	mov	bx, CHAR_CLASSES	;@01F66
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@01F69
@@ -4179,8 +4330,12 @@ NEXT_TOKEN_4:	mov	byte ptr ds:[LEXER_FLAGS], 4	;@01FB9
 	mov	byte ptr ds:[LEXER_FLAGS], 0	;@01FC1
 	ret	;@01FC6
 
-; DECORATE_PUBLIC_NAME: in the last pass, a public name made in its language's form (a C name gets
-; a leading underscore), as a new handle.
+; DECORATE_PUBLIC_NAME: the public name of the symbol DX re-made from its text in the line at CX
+; into a new handle (SYM_NAME_HANDLE), not in PASS_FLAGS bits 0-1 passes and only with
+; OPTION_FLAGS bit 0 or MODEL_AND_LANGUAGE bit 40h: a leading underscore when MODEL_AND_LANGUAGE
+; bit 40h is set (SYM_NUMBER+1 bit 7 counts it); the text kept as written when OPTION_FLAGS bits
+; 0-1 are 1 or 2 (or 3, with bit 40h set or bit 10h clear), else upper-cased. Skipped for a kind
+; 0Bh symbol and when SYM_NAME_HANDLE no longer holds SYM_NAME (done once).
 DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], 3	;@01FC7
 	jne	@@1	;@01FCC
 	test	word ptr ds:[OPTION_FLAGS], 1	;@01FCE
@@ -4270,17 +4425,22 @@ RESTART_LINE:	test	byte ptr ds:[PASS_FLAGS], 2	;@0208D
 	mov	word ptr ds:[TOKENS_END], si	;@02097
 	mov	byte ptr ds:[LINE_FULLY_TOKENIZED], 0	;@0209B
 @@1:	ret	;@020A0
-; START_MACRO_BODY: a macro call from a statement: the macro AX's arguments bound, LOCAL names made,
-; and its body queued as source lines (EXPAND_MACRO with LOCAL names).
+; START_MACRO_BODY: a macro call from a statement: the call bound, the macro AX's parameters bound
+; (BIND_MACRO_PARAMS: its dummy arguments and LOCAL names), substituted, and its body queued as
+; source lines.
 START_MACRO_BODY:	call	MACRO_CALL_START	;@020A1
-	call	MAKE_LOCAL_NAMES	;@020A4
+	call	BIND_MACRO_PARAMS	;@020A4
 	call	SUBSTITUTE_LINE	;@020A7
-	call	FREE_LOCAL_NAMES	;@020AA
+	call	FREE_PARAM_TEXTS	;@020AA
 	call	far ptr START_QUEUED_TEXT	;@020AD
 	ret	;@020B2
 
-; EXPAND_MACRO: call a macro: its arguments bound, its body queued as source lines.
-EXPAND_MACRO:	call	MACRO_CALL_START	;@020B3
+; EXPAND_PCT_LINE: the % directive's line (DIR_PCT keeps it as the one body line of the block
+; ES:BP; AX the MACRO keyword names the source level): an expansion begun (MACRO_CALL_START) with
+; SUBST_FIND_ROUTINE 2646h and SUBST_TEXT_ROUTINE 267Bh, so SUBSTITUTE_LINE replaces each text
+; macro's name by its text (no dummy arguments), and the line queued (START_QUEUED_TEXT) (formerly
+; EXPAND_MACRO).
+EXPAND_PCT_LINE:	call	MACRO_CALL_START	;@020B3
 	mov	word ptr ds:[SUBST_FIND_ROUTINE], 2646h	;@020B6
 	mov	word ptr ds:[SUBST_TEXT_ROUTINE], 267Bh	;@020BC
 	call	SUBSTITUTE_LINE	;@020C2
@@ -4298,9 +4458,9 @@ EXPAND_REPT:	push	bx	;@020CB
 	je	@@2	;@020D6
 	push	bx	;@020D8
 	push	dx	;@020D9
-	call	MAKE_LOCAL_NAMES	;@020DA
+	call	BIND_MACRO_PARAMS	;@020DA
 	call	SUBSTITUTE_LINE	;@020DD
-	call	FREE_LOCAL_NAMES	;@020E0
+	call	FREE_PARAM_TEXTS	;@020E0
 	pop	dx	;@020E3
 	pop	bx	;@020E4
 	sub	bx, 1	;@020E5
@@ -4309,8 +4469,11 @@ EXPAND_REPT:	push	bx	;@020CB
 @@2:	call	far ptr START_QUEUED_TEXT	;@020ED
 	ret	;@020F2
 
-; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's dummy argument and list, then
-; the body queued once per item (per character for IRPC).
+; PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC: IRP's and IRPC's list (the dummy argument is
+; already added by DIR_IRP, DIR_IRPC), then the body queued once per item (per character for
+; IRPC). PARSE_IRP: IRP's list copied to 420Ch, its length in MACRO_ARGS_LENGTH: in < > (nested;
+; "!" keeps the next character; quoted strings whole), or up to a blank or the line's end;
+; LINE_SCAN_POS is moved past it only in the < > form.
 PARSE_IRP:	push	si	;@020F3
 	push	es	;@020F4
 	push	ss	;@020F5
@@ -4399,6 +4562,9 @@ PARSE_IRP:	push	si	;@020F3
 	pop	es	;@02195
 	pop	si	;@02196
 	ret	;@02197
+
+; PARSE_IRPC: IRPC's character list (in < >, nested, or up to a blank or the line's end) copied to
+; 4226h, its length in MACRO_ARGS_LENGTH; LINE_SCAN_POS is moved past it only in the < > form.
 PARSE_IRPC:	push	si	;@02198
 	push	es	;@02199
 	push	ss	;@0219A
@@ -4506,9 +4672,9 @@ EXPAND_IRP:	call	MACRO_CALL_START	;@0220C
 	test	al, 1	;@0225E
 	jne	@@3	;@02260
 	dec	si	;@02262
-	call	MAKE_LOCAL_NAMES	;@02263
+	call	BIND_MACRO_PARAMS	;@02263
 	call	SUBSTITUTE_LINE	;@02266
-	call	FREE_LOCAL_NAMES	;@02269
+	call	FREE_PARAM_TEXTS	;@02269
 	jmp	@@8	;@0226C
 @@10:	jcxz	@@11	;@0226E
 	xor	dl, dl	;@02270
@@ -4517,8 +4683,10 @@ EXPAND_IRP:	call	MACRO_CALL_START	;@0220C
 @@11:	ret	;@02277
 
 ; ARG_COPY_TEXT, ARG_COPY_DONE, ARG_COPY_CHAR, ARG_COPY_OPEN, ARG_COPY_CLOSE, ARG_COPY_CLOSED,
-; ARG_COPY_QUOTED: an argument's text copied: up to a comma outside brackets, a character, a "<"
-; nesting deeper, a ">" back out, a quoted string whole.
+; ARG_COPY_QUOTED: an argument's text copied from SI to DI, CX characters at most, DL the depth of
+; < > brackets: a comma at depth 0 ends it (not copied); "!" is copied with the character after
+; it; "<" goes a level deeper; a ">" that closes the outermost bracket is copied and returns with
+; carry set; a quoted string is copied whole. Carry clear at the comma or when CX runs out.
 ARG_COPY_TEXT:	and	dl, dl	;@02278
 	jne	@@1	;@0227A
 	cmp	byte ptr [si], 2Ch	;@0227C
@@ -4546,8 +4714,9 @@ ARG_COPY_CHAR:	stosb	;@0229B
 	jmp	ARG_COPY_LOOP	;@022A0
 ARG_COPY_OPEN:	inc	dl	;@022A2
 
-; EXPAND_IRP_TO_ARG_COPY_LOOP: go on at ARG_COPY_LOOP: a jump island placed after EXPAND_IRP.
-EXPAND_IRP_TO_ARG_COPY_LOOP:	jmp	ARG_COPY_LOOP	;@022A4
+; ARG_COPY_OPEN_STORE: the rest of ARG_COPY_OPEN (which falls into it; nothing jumps here): on to
+; ARG_COPY_LOOP to store the "<" (formerly EXPAND_IRP_TO_ARG_COPY_LOOP).
+ARG_COPY_OPEN_STORE:	jmp	ARG_COPY_LOOP	;@022A4
 ARG_COPY_CLOSE:	and	dl, dl	;@022A6
 	je	ARG_COPY_LOOP	;@022A8
 	dec	dl	;@022AA
@@ -4574,7 +4743,9 @@ ARG_COPY_QUOTED:	stosb	;@022B2
 	jne	ARG_COPY_TEXT	;@022C8
 	jmp	@@1	;@022CA
 
-; COPY_ARGUMENT_TEXT: copy an argument's text up to its comma, keeping quoted strings whole.
+; COPY_ARGUMENT_TEXT: copy an argument's text from SI to DI up to its comma (not copied) or CX
+; characters, with one level of < > taken off (a stray > dropped), "!" kept with the character
+; after it and quoted strings kept whole.
 COPY_ARGUMENT_TEXT:	jcxz	@@4	;@022CC
 @@1:	cmp	byte ptr [si], 2Ch	;@022CE
 	je	@@4	;@022D1
@@ -4651,14 +4822,15 @@ EXPAND_IRPC:	call	MACRO_CALL_START	;@02319
 	jmp	@@5	;@0235A
 @@6:	test	al, 1	;@0235C
 	jne	@@7	;@0235E
-	call	MAKE_LOCAL_NAMES	;@02360
+	call	BIND_MACRO_PARAMS	;@02360
 	call	SUBSTITUTE_LINE	;@02363
-	call	FREE_LOCAL_NAMES	;@02366
+	call	FREE_PARAM_TEXTS	;@02366
 	jmp	@@4	;@02369
 @@7:	call	far ptr START_QUEUED_TEXT	;@0236B
 	ret	;@02370
 
-; MACRO_CALL_ARGS: a macro call's argument text gathered at 4226h.
+; MACRO_CALL_ARGS: the macro call's next argument (MACRO_ARGUMENT) copied to 4226h, its length in
+; MACRO_ARGS_LENGTH; the blanks and one comma after it are passed over (LINE_SCAN_POS).
 MACRO_CALL_ARGS:	mov	di, 4226h	;@02371
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@02374
 	mov	bx, CHAR_CLASSES	;@02378
@@ -4684,7 +4856,10 @@ MACRO_CALL_ARGS:	mov	di, 4226h	;@02371
 	mov	word ptr ds:[MACRO_ARGS_LENGTH], di	;@023A1
 	ret	;@023A5
 
-; MACRO_CALL_START: begin a macro, REPT or IRP expansion of the block AX.
+; MACRO_CALL_START: begin an expansion of the macro, REPT, IRP, IRPC or % block ES:BP (its address
+; kept in CURRENT_MACRO_BLOCK): SUBST_FIND_ROUTINE and SUBST_TEXT_ROUTINE set to the dummy argument
+; search (25F3h) and text (266Dh), and a source level pushed (PUSH_SOURCE) named by the symbol AX
+; (the macro or the keyword).
 MACRO_CALL_START:	mov	word ptr ds:[SUBST_FIND_ROUTINE], 25F3h	;@023A6
 	mov	word ptr ds:[SUBST_TEXT_ROUTINE], 266Dh	;@023AC
 	mov	word ptr ds:[CURRENT_MACRO_BLOCK], bp	;@023B2
@@ -4696,9 +4871,12 @@ MACRO_CALL_START:	mov	word ptr ds:[SUBST_FIND_ROUTINE], 25F3h	;@023A6
 	call	far ptr PUSH_SOURCE	;@023C9
 	ret	;@023CE
 
-; MAKE_LOCAL_NAMES, FREE_LOCAL_NAMES: an expansion's LOCAL names given their unique "??nnnn" text
-; ([LOCAL_NAME_COUNTER] counts them), and those texts freed again.
-MAKE_LOCAL_NAMES:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@023CF
+; BIND_MACRO_PARAMS, FREE_PARAM_TEXTS: each parameter of the expansion (MAC_PARAMS list) given its
+; text (MPARAM_TEXT, MPARAM_TEXT_LENGTH): a dummy argument the call's next argument
+; (MACRO_CALL_ARGS), a LOCAL name a unique "??nnnn" (four hex digits; LOCAL_NAME_COUNTER counts
+; them; with LOCALS on and the name beginning with the local prefix, that prefix instead of "??");
+; and those texts freed again.
+BIND_MACRO_PARAMS:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@023CF
 	mov	cx, word ptr es:[bp+MAC_PARAMS]	;@023D3
 @@1:	jcxz	@@4	;@023D7
 	mov	ax, cx	;@023D9
@@ -4755,7 +4933,7 @@ MAKE_LOCAL_NAMES:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@023CF
 	mov	word ptr es:[bp+MPARAM_TEXT], ax	;@02457
 @@7:	mov	cx, word ptr es:[bp+MPARAM_NEXT]	;@0245B
 	jmp	@@1	;@0245F
-FREE_LOCAL_NAMES:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@02462
+FREE_PARAM_TEXTS:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@02462
 	mov	cx, word ptr es:[bp+MAC_PARAMS]	;@02466
 @@1:	jcxz	@@2	;@0246A
 	mov	ax, cx	;@0246C
@@ -4769,8 +4947,10 @@ FREE_LOCAL_NAMES:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@02462
 	jmp	@@1	;@02488
 @@2:	ret	;@0248A
 
-; SUBSTITUTE_LINE: a body line with its dummy arguments replaced (& joins, %expr gives the value,
-; ! quotes a character).
+; SUBSTITUTE_LINE: every line of the expansion's body (CURRENT_MACRO_BLOCK's MAC_BODY) copied to
+; 4226h with each name that SUBST_FIND_ROUTINE finds replaced by the text SUBST_TEXT_ROUTINE gives
+; (& joins a name to its neighbours; in a quoted string only a name after an & is replaced; the
+; text after ";;" is left out), and queued as a source line (QUEUE_TEXT_LINE).
 SUBSTITUTE_LINE:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@0248B
 	mov	cx, word ptr es:[bp+MAC_BODY]	;@0248F
 @@1:	jcxz	@@3	;@02493
@@ -4967,8 +5147,14 @@ SUBSTITUTE_LINE:	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@0248B
 	les	bp, dword ptr ds:[CURRENT_MACRO_BLOCK]	;@025F3
 	mov	dx, cx	;@025F7
 	mov	cx, word ptr es:[bp+0Ah]	;@025F9
-; SUBST_NEXT_ARG, SUBST_SKIP_ARG, SUBST_COMPARE, SUBST_DONE: SUBSTITUTE_LINE's search of the
-; expansion's parameters for the name at SI (same length, then the text compared).
+; SUBST_NEXT_ARG, SUBST_SKIP_ARG, SUBST_COMPARE, SUBST_DONE: the rest of SUBSTITUTE_LINE's dummy
+; argument search (SUBST_FIND_ROUTINE 25F3h, which starts just above): the parameters of
+; CURRENT_MACRO_BLOCK (MAC_PARAMS) searched for the name at SI, CX long: the same length, then the
+; text compared (exactly with OPTION_FLAGS bit 1, else upper-cased); CX = the parameter's block, 0
+; when none. After SUBST_DONE follow the other substitution routines: 2646h (EXPAND_PCT_LINE's
+; search: CX = the name's symbol when it is a text macro, else 0, an undefined one marked
+; UNDEF_FLAGS 2), 266Dh (a parameter's text, MPARAM_TEXT and MPARAM_TEXT_LENGTH) and 267Bh (a text
+; macro's text, CX 0 when undefined).
 SUBST_NEXT_ARG	label	near
 @@28:	jcxz	SUBST_DONE	;@025FD
 	mov	ax, cx	;@025FF
@@ -5162,13 +5348,17 @@ MACRO_ARGUMENT:	call	@@7	;@026C1
 	inc	si	;@02774
 	mov	word ptr ds:[LINE_SCAN_POS], si	;@02775
 	mov	si, ax	;@02779
-	call	MACRO_TEXT_ARGUMENT	;@0277B
+	call	PERCENT_ARGUMENT	;@0277B
 	mov	si, word ptr ds:[LINE_SCAN_POS]	;@0277E
 	ret	;@02782
 
-; MACRO_TEXT_ARGUMENT: a macro argument or text: a text macro's name gives its text, else the
-; text up to the separator.
-MACRO_TEXT_ARGUMENT:	push	es	;@02783
+; PERCENT_ARGUMENT: the text of a %expr argument (after the %, from LINE_SCAN_POS) written at DI,
+; DI moved past it: a text macro's name gives its text (leading blanks dropped when MODE_FLAGS
+; 4000h is set); anything else is evaluated as an expression (PARSE_OPERAND, OPERAND_VALUE) and
+; its value written as a number in the current radix (no leading zeros; a 0 before a first digit
+; that is a letter); then LINE_SCAN_POS is moved on to the next blank, comma, ";" or the line's
+; end (formerly MACRO_TEXT_ARGUMENT).
+PERCENT_ARGUMENT:	push	es	;@02783
 	push	bx	;@02784
 	push	di	;@02785
 	call	NEXT_TOKEN_RAW	;@02786
@@ -5243,7 +5433,7 @@ MACRO_TEXT_ARGUMENT:	push	es	;@02783
 	je	@@12	;@0282A
 	cmp	bl, 0Ah	;@0282C
 	je	@@13	;@0282F
-	mov	bx, BIT_MASKS	;@02831
+	mov	bx, POWERS_OF_16	;@02831
 	jmp	short @@14	;@02834
 @@11:	mov	bx, 6C0h	;@02836
 	jmp	short @@14	;@02839
@@ -5313,8 +5503,11 @@ READ_SOURCE_LINE:	mov	di, 3A24h	;@028AC
 	ret	;@028C6
 	even	;@028C7
 
-; TOKENIZE_REST: tokenize the rest of the line (from [LINE_SCAN_POS]), unless it is done ([LINE_FULLY_TOKENIZED]).
-TOKENIZE_REST:	cmp	byte ptr ds:[LINE_FULLY_TOKENIZED], 0	;@028C8
+; SKIP_REST_OF_LINE: pass over the rest of the line, unless it is all tokenized
+; (LINE_FULLY_TOKENIZED): from LINE_SCAN_POS to its carriage return or ";", quoted strings skipped
+; whole and a "\" joining the next line (CONTINUE_LINE); no tokens are made and LINE_SCAN_POS is
+; left as it is (formerly TOKENIZE_REST).
+SKIP_REST_OF_LINE:	cmp	byte ptr ds:[LINE_FULLY_TOKENIZED], 0	;@028C8
 	je	@@1	;@028CD
 	ret	;@028CF
 @@1:	push	si	;@028D0
@@ -5363,8 +5556,11 @@ CONTINUE_LINE:	mov	di, si	;@02903
 @@1:	call	far ptr LIST_TEXT	;@0291E
 	ret	;@02923
 
-; NEXT_TOKEN: the next token of the line (SI indexes the tokens at TOKEN_TABLE, up to [TOKENS_END]); zero
-; flag at the end of the line; for a symbol, its value.
+; NEXT_TOKEN: the token at SI of the line's tokens (TOKEN_TABLE at 4628h, up to TOKENS_END); when
+; they are used up and the line is not all tokenized (LINE_FULLY_TOKENIZED) the lexer (LEX_NEXT)
+; makes the next one from LINE_SCAN_POS. Zero flag clear at the end of the line, else set with the
+; token in AX: for a symbol (DX, its handle) its SYM_TOKEN and BL 0; a text macro or alias is
+; expanded (TOKEN_TEXT_MACRO, TOKEN_ALIAS) unless LEXER_FLAGS bit 1 (2) is set.
 NEXT_TOKEN:	cmp	si, word ptr ds:[TOKENS_END]	;@02924
 	jae	@@6	;@02928
 	mov	dx, word ptr [si+TOKEN_TABLE]	;@0292A
@@ -5433,7 +5629,11 @@ LEX_PUNCTUATION:	mov	dx, ax	;@029A6
 	xor	bl, bl	;@029B7
 	ret	;@029B9
 
-; LEX_BACKSLASH: a "\" is punctuation in Ideal mode, else it continues the line.
+; LEX_BACKSLASH: a "\" is a punctuation token (LEX_PUNCTUATION) when LEXER_FLAGS bit 3 (8) is set,
+; which STORE_TEXT_MACRO does while it tokenizes a text macro's text (LEXER_FLAGS 0Ah at 01921h)
+; and NEXT_TOKEN_RAW_8 does for one token (01FA1h; called by DIR_PCT, the macro body readers and
+; FINISH_LINE in TASMX2); otherwise it continues the line (CONTINUE_LINE reads the next line onto
+; this one) and lexing goes on at LEX_NEXT.
 LEX_BACKSLASH:	test	byte ptr ds:[LEXER_FLAGS], 8	;@029BA
 	jne	LEX_PUNCTUATION	;@029BF
 	dec	si	;@029C1
@@ -5448,7 +5648,12 @@ LEX_BACKSLASH:	test	byte ptr ds:[LEXER_FLAGS], 8	;@029BA
 	pop	si	;@029CC
 	jmp	LEX_NEXT	;@029CD
 
-; LEX_DOT: a "." that starts a name (a directive such as .MODEL) or is punctuation.
+; LEX_DOT: a ".". In Ideal mode (MODE_FLAGS 1000h), or when no name character or digit follows,
+; the one-character name "." (looked up through LEX_NAME_END). Followed by a digit with reals
+; allowed (LEXER_FLAGS 4), a real number 0.ddd (LEX_FRACTION). Otherwise ".name" is lexed as one
+; name (LEX_NAME), kept when LEXER_FLAGS bit 0 is set (NEXT_TOKEN_RAW) or the name or its
+; SYM_TOKEN symbol is defined (kind not 0) or the name is declared GLOBAL (UNDEF_FLAGS 40h); else
+; its token is taken back and "." is lexed alone, the name after it coming as the next token.
 LEX_DOT:	dec	si	;@029CF
 	push	es	;@029D0
 	push	bp	;@029D1
@@ -5577,7 +5782,9 @@ LEX_FRACTION:	inc	si	;@02ACB
 	call	LEX_DIGITS	;@02ACC
 	call	LEX_EXPONENT	;@02ACF
 
-; LEX_LOOKUP: the name at NAME_BUFFER (its hash in BP) looked up in the symbol hash table.
+; LEX_LOOKUP: the number or quoted string at NAME_BUFFER (up to DI, cut at 255 bytes; its hash in
+; BP) looked up in the symbol hash table; when it is not there, a new symbol of kind 0Bh is made for
+; it (fatal error 0Bh when the table is full); on to HASH_TOKEN_DONE with DX the symbol.
 LEX_LOOKUP:	mov	word ptr ds:[LINE_SCAN_POS], si	;@02AD2
 	cmp	di, 3F25h	;@02AD6
 	jae	@@3	;@02ADA
@@ -6187,8 +6394,11 @@ LEX_NAME:	push	es	;@02FC3
 ; LEX_NAME_TO_REHASH_NAME: go on at REHASH_NAME: a jump island placed after LEX_NAME.
 LEX_NAME_TO_REHASH_NAME:	jmp	REHASH_NAME	;@02FFB
 
-; LEX_NAME_MORE, LEX_NAME_END: a name's characters copied (upper-cased unless case matters) and
-; hashed; its end noted.
+; LEX_NAME_MORE, LEX_NAME_END: LEX_NAME_MORE copies and hashes a name's characters upper-cased
+; (the path when case does not matter; LEX_NAME copies them as they are otherwise). LEX_NAME_END
+; notes the name's end in LINE_SCAN_POS; a name reaching SIGNIFICANT_NAME_END (the /mv length)
+; goes to REHASH_NAME to be cut and hashed again, others fall through to the scope and hash lookup
+; below.
 LEX_NAME_MORE:	mov	dl, al	;@02FFE
 	lodsb	;@03000
 	and	dl, 20h	;@03001
@@ -6215,8 +6425,12 @@ LEX_NAME_END:	mov	word ptr ds:[LINE_SCAN_POS], si	;@03026
 	cmp	di, word ptr ds:[SIGNIFICANT_NAME_END]	;@0302A
 	jae	LEX_NAME_TO_REHASH_NAME	;@0302E
 
-; REHASH_FOR_LOCAL: a name in a local scope (@@ in a procedure) hashed with its scope.
-REHASH_FOR_LOCAL:	mov	byte ptr [di], 0Dh	;@03030
+; LEX_NAME_SCOPE: the common tail for every name the lexer copied to 3E0Ch (from LEX_NAME_END, or
+; from REHASH_NAME after cutting it): a 0Dh put at its end (DI), and DX its scope:
+; LOCAL_SCOPE_PROC when LOCALS is on (MODE_FLAGS 8000h) and the name starts with LOCAL_PREFIX
+; (@@), else 0; the scope is added to the hash BP, which is doubled into a slot offset; AX =
+; 3E0Ch, BX = the length; on to LEX_HASH_LOOKUP. (formerly REHASH_FOR_LOCAL).
+LEX_NAME_SCOPE:	mov	byte ptr [di], 0Dh	;@03030
 	mov	si, NAME_BUFFER	;@03033
 	mov	dx, word ptr ds:[MODE_FLAGS]	;@03036
 	and	dx, 8000h	;@0303A
@@ -6265,8 +6479,11 @@ LEX_HASH_LOOKUP:	mov	es, word ptr ds:[HASH_TABLE_SEG]	;@03058
 	jne	HASH_NEXT_ENTRY	;@030A2
 	pop	bp	;@030A4
 	pop	dx	;@030A5
-; TOKEN_SYMBOL: store the symbol DX as the next token, by its kind (a text macro
-; or alias to TOKEN_TEXT_MACRO_IF or _2).
+; TOKEN_SYMBOL: store the symbol DX (a handle, made ES:BP inline as HANDLE_ADDRESS does) as the
+; next token (TOKEN_TABLE at TOKENS_END, SI its index) and return AX = its SYM_TOKEN and BL 0,
+; popping the ES and BP the caller pushed (TOKEN_SYMBOL_DONE); a text macro (kind 1) or an alias
+; (kind 0Eh) goes to TOKEN_TEXT_MACRO_IF or TOKEN_ALIAS_IF instead. Entered from LEX_REGISTER and
+; from LEX_HASH_LOOKUP when the name is found.
 TOKEN_SYMBOL:	push	bx	;@030A6
 	mov	bx, dx	;@030A7
 	rol	bx, 4	;@030A9
@@ -6336,7 +6553,7 @@ REHASH_NAME:	mov	si, 3E26h	;@03129
 	xor	bp, ax	;@0313A
 	loop	@@1	;@0313C
 	mov	di, si	;@0313E
-	jmp	REHASH_FOR_LOCAL	;@03140
+	jmp	LEX_NAME_SCOPE	;@03140
 ; TOKEN_TEXT_MACRO_IF: a text macro, taken as itself when LEXER_FLAGS bit 1 is set.
 TOKEN_TEXT_MACRO_IF:	test	byte ptr ds:[LEXER_FLAGS], 2	;@03143
 	jne	TOKEN_SYMBOL_DONE	;@03148
@@ -6372,8 +6589,14 @@ TOKEN_ALIAS:	call	far ptr ADDRESS_HANDLE	;@03169
 	xor	bl, bl	;@0318C
 	ret	;@0318E
 
-; EXPAND_TEXT_MACRO: a text macro met in a line: its text put in its place and the line
-; tokenized again ("Text macro expansion exceeds maximum line length").
+; EXPAND_TEXT_MACRO: the text macro ES:BP, whose token is at index SI, replaced. In the end-of-pass
+; replay (PASS_FLAGS bit 1), or when tokens follow it already, its token is replaced in
+; TOKEN_TABLE by the macro's stored tokens (TEXT_TOKENS handle, TEXT_TOKENS_SIZE bytes) and
+; TOKENS_END moved. Otherwise, its token being the last, the token is dropped, the macro's text
+; (TEXT_HANDLE, TEXT_LENGTH bytes) is put in the line text in place of its name (LINE_SCAN_POS
+; moved back to it), and LINE_FULLY_TOKENIZED is cleared so the lexer reads that text next. Error
+; 89h "Text macro expansion exceeds maximum line length" when the result does not fit (the token
+; table's end at 4E28h, the line buffer's end at 3E24h). Called by TOKEN_TEXT_MACRO.
 EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], 2	;@0318F
 	je	@@4	;@03194
 @@1:	call	SYMBOL_DATA	;@03196
@@ -6476,8 +6699,14 @@ EXPAND_TEXT_MACRO:	test	byte ptr ds:[PASS_FLAGS], 2	;@0318F
 	pop	ds	;@03271
 	ret	;@03272
 
-; SAVE_LINE_TEXT, RESTORE_LINE_TEXT: the current line's text (or its tokens, AX 0) kept in a new
-; handle, and put back.
+; SAVE_LINE_TEXT, RESTORE_LINE_TEXT: SAVE_LINE_TEXT keeps the current line in a new handle: with
+; AX 0 its tokens (TOKEN_TABLE up to TOKENS_END), else its text (LINE_BUFFER up to the first
+; end-of-line character, class 1, at or after LINE_SCAN_POS); returns AX the handle and CX the
+; length in bytes. RESTORE_LINE_TEXT puts one back from handle AX, CX bytes: with DL 0 as the
+; line's tokens (TOKENS_END = CX, LINE_FULLY_TOKENIZED FFh); else as the line's text in
+; LINE_BUFFER with a 0Dh added, LINE_SCAN_POS at its start and no tokens yet, but nothing at all
+; when PASS_FLAGS bit 0 is set. Used by the pass list: PASS_ENTRY_ALLOC saves (AX 4000h for text),
+; PASS_REPLAY_LIST restores.
 SAVE_LINE_TEXT:	and	ax, ax	;@03273
 	jne	@@1	;@03275
 	mov	si, TOKEN_TABLE	;@03277
@@ -6536,8 +6765,11 @@ RESTORE_LINE_TEXT:	push	dx	;@032A3
 	pop	ds	;@032E9
 	ret	;@032EA
 
-; HASH_LOOKUP: copy the name at BX (CX bytes) to NAME_BUFFER and look it up in the hash table at 740h
-; (case kept or not, by the switches); carry when it is not there, ES:BP its hash slot.
+; HASH_LOOKUP: copy the name at BX (CX bytes) to NAME_BUFFER (3E26h; upper-cased unless case
+; matters, OPTION_FLAGS bit 1), hash it, and look it up in the symbol hash table (selector
+; HASH_TABLE_SEG) among global names only (SYM_SCOPE 0). Found: carry clear, ES = HASH_TABLE_SEG
+; and ES:[BP] the symbol's handle. Not found: carry set, ES:BP the free slot, SI = NAME_BUFFER and
+; DI the name's end, ready for NEW_SYMBOL. Used by FIND_OR_ADD_SYMBOL and LOAD_KEYWORDS.
 HASH_LOOKUP:	mov	si, bx	;@032EB
 	mov	dx, cx	;@032ED
 	mov	bx, CHAR_CLASSES	;@032EF
@@ -6605,8 +6837,16 @@ HASH_LOOKUP:	mov	si, bx	;@032EB
 @@7:	stc	;@03376
 	ret	;@03377
 
-; NEW_SYMBOL: make the symbol AX in the hash slot ES:BP, for the name at NAME_BUFFER: cleared fields,
-; the name's place and length.
+; NEW_SYMBOL: make the symbol AX (a fresh handle from the symbol pool) in the hash slot ES:BP, for
+; the name at SI (NAME_BUFFER) up to DI (a 0Dh put at DI): SYM_KIND, UNDEF_FLAGS, UNDEF_TYPE,
+; UNDEF_SEGMENT and SYM_NUMBER cleared, UNDEF_KIND 20h, SYM_SCOPE = DX, the name's length, and a
+; copy of the name in a new handle (SYM_NAME_HANDLE, SYM_NAME, SYM_NAME_SEG). Fatal error 0Bh when
+; HASH_SLOTS_LEFT counts down to 0. Returns DX = the new symbol's handle, ES:BP its address, and
+; AX = its SYM_TOKEN: the symbol itself; but when case matters (OPTION_FLAGS bit 1) the name at
+; NAME_BUFFER is upper-cased in place and looked up again, in the scope the lexer gives it
+; (LOCAL_SCOPE_PROC for an @@ name under LOCALS, else 0, worked out anew rather than DX), and
+; SYM_TOKEN is the symbol of the upper-case spelling when there is one (so, for example, mov gets
+; MOV's token).
 NEW_SYMBOL:	mov	word ptr es:[bp], ax	;@03378
 	mov	byte ptr [di], 0Dh	;@0337C
 	call	far ptr HANDLE_ADDRESS	;@0337F
@@ -6739,8 +6979,11 @@ ERROR_SYMBOL_KIND:	call	far ptr ADDRESS_HANDLE	;@03497
 	dec	di	;@034B3
 	ret	;@034B4
 
-; CHECK_RESERVED_WORD: warn "Reserved word used as symbol" when ES is a keyword (and the warning
-; is on).
+; CHECK_RESERVED_WORD: the checks for a name about to be defined (ES:BP, still undefined): when it
+; was already used in a way named by the UNDEF_FLAGS bits in BH (a forward reference),
+; NOTE_PASS_DEPENDENT; then warning "Reserved word used as symbol" when ES:BP is a keyword
+; (SYM_KIND 40h) and the warning is on (WARNING_FLAGS 2000h). DI, CX, BX, DX kept; returns with the
+; zero flag set.
 CHECK_RESERVED_WORD:	test	byte ptr es:[bp+UNDEF_FLAGS], bh	;@034B5
 	jne	@@4	;@034B9
 @@1:	test	byte ptr es:[bp+SYM_KIND], 40h	;@034BB
@@ -6767,8 +7010,12 @@ CHECK_RESERVED_WORD:	test	byte ptr es:[bp+UNDEF_FLAGS], bh	;@034B5
 @@4:	call	NOTE_PASS_DEPENDENT	;@034E5
 	jmp	@@1	;@034E8
 
-; NOTE_PASS_DEPENDENT, NOTE_PASS_DEPENDENT_2: a construction whose result can change between
-; passes: in a multipass assembly mark another pass as needed ([ANOTHER_PASS_NEEDED]), else warn.
+; NOTE_PASS_DEPENDENT: a construction whose result can change between passes: when passes are left
+; (PASSES_LEFT not 0), another pass is asked for (ANOTHER_PASS_NEEDED, [38D0h], FFh), except in
+; the pass run because another pass was asked for (PASS_FLAGS 8, set at 0F801h; IF1 is false
+; there); with no passes left, warning "Pass-dependent construction encountered" for the symbol
+; ES:BP when the warning is on (WARNING_FLAGS 10h). DI, CX, BX, DX kept. NOTE_PASS_DEPENDENT_2
+; (TASMX2) is a separate copy without the PASS_FLAGS 8 test.
 NOTE_PASS_DEPENDENT:	cmp	word ptr ds:[PASSES_LEFT], 0	;@034EA
 	je	@@1	;@034EF
 	test	byte ptr ds:[PASS_FLAGS], 8	;@034F1
@@ -6806,8 +7053,10 @@ FAR_NOTE_DEPENDENCY:	call	NOTE_DEPENDENCY	;@03524
 FAR_SYMBOL_NAME_2:	call	SYMBOL_NAME	;@03528
 	retf	;@0352B
 
-; ERROR_REPORT: report the error CX (its number in the low byte; 4000h and 8000h mark kinds
-; that are always reported) at the current line, through ERROR_REPORT_FAR.
+; ERROR_REPORT: report the error CX at the current line through ERROR_REPORT_FAR, with DI and DX
+; as its operands for the message. CX holds the message number in its low bits. 4000h marks a
+; fatal error, which is always recorded. 8000h marks a warning: it is not counted as an error, and
+; it does not stop later errors on the same line from being recorded.
 ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@0352C
 	ret	;@03531
 
@@ -6815,13 +7064,16 @@ ERROR_REPORT:	call	far ptr ERROR_REPORT_FAR	;@0352C
 FAR_MUL_32_RESULT:	call	MUL_32_RESULT	;@03532
 	retf	;@03535
 
-; STRUCTURE_SIZE: DX:AX = the size of the structure AX.
+; STRUCTURE_SIZE: DX:AX = the size of a structure, read from its object data list AX (+10h, +12h).
+; AX is the STRUCD_ITEM that STRUC_DATA_ITEM returns, not the structure symbol.
 STRUCTURE_SIZE:	call	far ptr HANDLE_ADDRESS	;@03536
 	mov	ax, word ptr es:[bp+10h]	;@0353B
 	mov	dx, word ptr es:[bp+12h]	;@0353F
 	ret	;@03543
 
-; STRUCTURE_TYPE: BX = the type index of the structure AX (+14h).
+; STRUCTURE_TYPE: BX = the debug type index of a structure, read from its object data list AX
+; (+14h, given by NEW_DATA_ENTRY). AX is the STRUCD_ITEM that STRUC_DATA_ITEM returns, not the
+; structure symbol.
 STRUCTURE_TYPE:	call	far ptr HANDLE_ADDRESS	;@03544
 	mov	bx, word ptr es:[bp+14h]	;@03549
 	ret	;@0354D
@@ -6881,8 +7133,15 @@ FAR32_PTR_TYPE:	call	far ptr HANDLE_ADDRESS	;@035AE
 	mov	word ptr es:[bp+STRUC_FAR32_PTR_TYPE], bx	;@035C9
 	ret	;@035CD
 
-; FOR_EACH_MEMBER: call the routine SI for each member of the structure, union or record ES:BP (its
-; list at +0Ch, nested ones walked too).
+; FOR_EACH_MEMBER: walk the data stream of ES:BP, a structure's default-value data entry
+; (STRUCD_ITEM; first entry at +0Ch, linked through +2, both handles), calling for each entry one
+; handler of the five-word table at DS:SI chosen by its kind (+4): kind 2 [SI], 3 [SI+2], 7
+; [SI+4], 6 [SI+6], 1 [SI+8]; other kinds are skipped. The registers loaded for the handler depend
+; on the kind. A handler returning carry set stops the walk; nested structures are walked by
+; handlers that call FOR_EACH_MEMBER again (STRUC_HAS_DATA), not by this routine. Returns AX, DX =
+; the words at +10h and +12h of the data entry (its size, as OSEG_SIZE), ES:BP kept. The tables
+; follow DATA_VALUE_HANDLERS (MEMBER_INIT_ROUTINES to MEMBER_DATA_ROUTINES in TASMX3): SI =
+; 1F9Ch, 1FA6h, 1FB0h, 1FBAh, 1FC4h, 1FCEh, 1FD8h or 1FE2h (every 0Ah from 1F9Ch).
 FOR_EACH_MEMBER:	push	es	;@035CE
 	push	bp	;@035CF
 	mov	ax, word ptr es:[bp+0Ch]	;@035D0
@@ -6949,8 +7208,14 @@ FOR_EACH_MEMBER:	push	es	;@035CE
 FAR_MUL_32_RESULT_2:	call	MUL_32_RESULT	;@03670
 	retf	;@03673
 
-; EMIT_INIT: clear the code emission state for a pass.
-EMIT_INIT:	xor	ax, ax	;@03674
+; PASS_STATE_INIT: reset the assembly state for a pass: SEGMENT_STACK, DUP_STACK, PROC_STACK and
+; STRUCTURE_STACK cleared and the 59h bytes from SOURCE_LINE_NUMBER to SIMPLIFIED_SEG_DEPTH
+; (516Eh..51C6h) zeroed (TITLE_LENGTH too, so PASS_START saves it), then MODE_FLAGS 6020h
+; (SELECT_DISPATCHER called), LISTING_FLAGS 8Dh, WARNING_FLAGS 0FFF3h and LOCAL_PREFIX "@@" set,
+; then the options applied: OPTION_FLAGS 20h (/c) adds LISTING_FLAGS 0C00h, 1000h (/x) adds 10h,
+; 8000h (/la) adds 4B0h, 80h (/n) clears 80h, 40h (/r or /e) adds MODE_FLAGS 100h, 200h (/e) adds
+; MODE_FLAGS 40h. Nothing is emitted (formerly EMIT_INIT).
+PASS_STATE_INIT:	xor	ax, ax	;@03674
 	mov	word ptr ds:[SEGMENT_STACK], ax	;@03676
 	mov	word ptr ds:[DUP_STACK], ax	;@03679
 	mov	word ptr ds:[PROC_STACK], ax	;@0367C
@@ -6986,7 +7251,8 @@ EMIT_INIT:	xor	ax, ax	;@03674
 	or	word ptr ds:[MODE_FLAGS], 40h	;@036F8
 @@6:	ret	;@036FD
 
-; FREE_PENDING_LISTS: the lists at [SEGMENT_STACK], [DUP_STACK], [PROC_STACK] freed and emptied.
+; FREE_PENDING_LISTS: the nesting stacks SEGMENT_STACK and DUP_STACK (blocks of 1 paragraph) and
+; PROC_STACK (2 paragraphs) freed and emptied, at the start of a pass (PASS_START) and in ASSEMBLE.
 FREE_PENDING_LISTS:	mov	ax, word ptr ds:[SEGMENT_STACK]	;@036FE
 	mov	word ptr ds:[SEGMENT_STACK], 0	;@03701
 	call	@@2	;@03707
@@ -7013,8 +7279,12 @@ FREE_PENDING_LISTS:	mov	ax, word ptr ds:[SEGMENT_STACK]	;@036FE
 	jmp	@@2	;@0374D
 @@3:	ret	;@0374F
 
-; CHECK_OPEN_BLOCKS: at the end of the source, report what is still open: a conditional, a
-; procedure, a segment, a structure definition.
+; CHECK_OPEN_BLOCKS: at the end of the source, report and close what is still open: each open
+; procedure (warning "Open procedure" when that warning is on, CLOSE_PROCEDURE), then the local
+; debug scope ended (END_LOCAL_SCOPE), each open segment (warning "Open segment" when on,
+; except for simplified segments, whose depth SIMPLIFIED_SEG_DEPTH is counted down;
+; CLOSE_SEGMENT), an open conditional (warning "Open conditional" when on; nothing closed), and
+; each open structure (error "Open structure definition", FINISH_STRUCTURE).
 CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[CURRENT_PROC]	;@03750
 	and	di, di	;@03754
 	je	@@2	;@03756
@@ -7024,7 +7294,7 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[CURRENT_PROC]	;@03750
 	call	ERROR_REPORT	;@03763
 @@1:	call	CLOSE_PROCEDURE	;@03766
 	jmp	CHECK_OPEN_BLOCKS	;@03769
-@@2:	call	NOTE_PROC_START_FIXUP	;@0376B
+@@2:	call	END_LOCAL_SCOPE	;@0376B
 @@3:	mov	di, word ptr ds:[CURRENT_SEGMENT]	;@0376E
 	and	di, di	;@03772
 	je	@@6	;@03774
@@ -7053,7 +7323,10 @@ CHECK_OPEN_BLOCKS:	mov	di, word ptr ds:[CURRENT_PROC]	;@03750
 	jmp	@@7	;@037BC
 @@8:	ret	;@037BE
 
-; NOTE_DATA_DEBUG: with debug information, a data definition's local symbol record.
+; NOTE_DATA_DEBUG: with debug information (/zi, not in PASS_FLAGS bits 0, 1), a structure member's
+; type item for Turbo Debugger (NEW_OBJ_STRUC_MEMBER, kind 17h), for a data definition inside a
+; structure (DEFINE_DATA): its offset DX:AX, its type BX and, when CX is not 0, the name of the
+; member symbol CX.
 NOTE_DATA_DEBUG:	test	byte ptr ds:[PASS_FLAGS], 3	;@037BF
 	jne	@@1	;@037C4
 	test	word ptr ds:[OPTION_FLAGS], 4000h	;@037C6
@@ -7072,9 +7345,12 @@ NOTE_DATA_DEBUG:	test	byte ptr ds:[PASS_FLAGS], 3	;@037BF
 	pop	si	;@037EC
 	ret	;@037ED
 
-; NOTE_DATA_DEBUG_LIST: the listing and debug-info part of NOTE_DATA_DEBUG (inferred): listed, and
-; with debug information its symbol number and local symbol record (NOTE_LABEL_SEGMENT).
-NOTE_DATA_DEBUG_LIST:	test	byte ptr ds:[PASS_FLAGS], 10h	;@037EE
+; NOTE_MLABEL_DEFINED: NOTE_LABEL_DEFINED for a label kept per source place (kind 0Fh, made by
+; NEW_RECORD_FIELD in NAMED_COLON): in the listing pass its location and cross-reference; with debug
+; information (not in PASS_FLAGS bits 0, 1) its symbol number BX and always a debug entry of kind 6
+; (NOTE_LABEL_DEBUG_ENTRY) at DX:AX in the segment CX, which, unlike NOTE_LABEL_DEFINED, it takes
+; from its caller unchecked (NAMED_COLON leaves no segment in CX).
+NOTE_MLABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], 10h	;@037EE
 	jne	@@2	;@037F3
 @@1:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@037F5
 	jne	@@4	;@037FB
@@ -7089,11 +7365,13 @@ NOTE_DATA_DEBUG_LIST:	test	byte ptr ds:[PASS_FLAGS], 10h	;@037EE
 	push	si	;@03813
 	mov	si, ax	;@03814
 	push	dx	;@03816
-	jmp	short NOTE_LABEL_SEGMENT	;@03817
-; NOTE_LABEL_DEFINED, NOTE_FRAME_ITEM_DEFINED: a label's (or a frame item's) definition: its
-; listing location and cross-reference, and with debug information its symbol number and local
-; symbol record (NOTE_LABEL_SEGMENT, or NOTE_LABEL_GLOBAL for a label with no local scope:
-; HAS_DATA_LIST).
+	jmp	short NOTE_LABEL_DEBUG_ENTRY	;@03817
+; NOTE_LABEL_DEFINED, NOTE_FRAME_ITEM_DEFINED: a label's (or a frame item's) definition: in the
+; listing pass its listing location and cross-reference (a frame item: only the cross-reference),
+; and with debug information its symbol number and local symbol record: a label's
+; (NOTE_LABEL_DEBUG_ENTRY, or NOTE_LABEL_GLOBAL for a label with no local scope: IS_SCOPED_SYMBOL)
+; only inside a segment (CURRENT_SEGMENT), a frame item's through DEBUG_ENTRY_LOCALS_2 or, for a
+; global name, NEW_OBJ_LOCALS_2.
 NOTE_LABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], 10h	;@03819
 	jne	@@2	;@0381E
 @@1:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@03820
@@ -7112,11 +7390,14 @@ NOTE_LABEL_DEFINED:	test	byte ptr ds:[PASS_FLAGS], 10h	;@03819
 	mov	si, ax	;@03845
 	push	dx	;@03847
 	call	far ptr ADDRESS_HANDLE	;@03848
-	call	HAS_DATA_LIST	;@0384D
+	call	IS_SCOPED_SYMBOL	;@0384D
 	je	NOTE_LABEL_GLOBAL	;@03850
-; NOTE_LABEL_SEGMENT: the label's local symbol record (its segment and group
-; from the segment CX, its name) put in that segment's data stream (OBJ_DATA_FIXUP_6).
-NOTE_LABEL_SEGMENT:	push	es	;@03852
+; NOTE_LABEL_DEBUG_ENTRY: the end of NOTE_LABEL_DEFINED (and NOTE_MLABEL_DEFINED): a label's debug
+; local symbol as a debug entry of kind 6 (DEBUG_ENTRY_LOCALS): the object items of the segment CX
+; and its group (SEGMENT_AND_GROUP), the name (SMALL_ADDRESS_HANDLE), the offset DX:AX (SI and the
+; caller's pushed DX) and BX; NOTE_LABEL_GLOBAL, for a global label (no local scope,
+; IS_SCOPED_SYMBOL), an object item instead (NEW_OBJ_LOCALS).
+NOTE_LABEL_DEBUG_ENTRY:	push	es	;@03852
 	push	bp	;@03853
 	mov	ax, cx	;@03854
 	call	far ptr HANDLE_ADDRESS	;@03856
@@ -7130,11 +7411,11 @@ NOTE_LABEL_SEGMENT:	push	es	;@03852
 	call	far ptr SMALL_ADDRESS_HANDLE	;@03868
 	pop	bp	;@0386D
 	pop	di	;@0386E
-	call	far ptr OBJ_DATA_FIXUP_6	;@0386F
+	call	far ptr DEBUG_ENTRY_LOCALS	;@0386F
 	pop	si	;@03874
 	ret	;@03875
-; NOTE_LABEL_GLOBAL: as NOTE_LABEL_SEGMENT for a label with no local scope (SYM_SCOPE 0): the local
-; symbol record written at once (NEW_OBJ_LOCALS).
+; NOTE_LABEL_GLOBAL: as NOTE_LABEL_DEBUG_ENTRY for a label with no local scope (SYM_SCOPE 0): the
+; local symbol record written at once (NEW_OBJ_LOCALS).
 NOTE_LABEL_GLOBAL:	push	es	;@03876
 	push	bp	;@03877
 	mov	ax, cx	;@03878
@@ -7168,13 +7449,13 @@ NOTE_FRAME_ITEM_DEFINED:	test	byte ptr ds:[PASS_FLAGS], 10h	;@0389A
 	mov	si, ax	;@038C0
 	push	dx	;@038C2
 	call	far ptr ADDRESS_HANDLE	;@038C3
-	call	HAS_DATA_LIST	;@038C8
+	call	IS_SCOPED_SYMBOL	;@038C8
 	je	@@5	;@038CB
 	call	SYMBOL_NAME	;@038CD
 	call	far ptr SMALL_ADDRESS_HANDLE	;@038D0
 	pop	di	;@038D5
 	mov	bp, bx	;@038D6
-	call	far ptr OBJ_DATA_FIXUP_7	;@038D8
+	call	far ptr DEBUG_ENTRY_LOCALS_2	;@038D8
 	pop	si	;@038DD
 	ret	;@038DE
 @@5:	call	SYMBOL_NAME	;@038DF
@@ -7211,15 +7492,16 @@ XREF_NOTE_DEF:	push	si	;@03900
 	pop	si	;@03913
 	ret	;@03914
 
-; NOTE_STRUC_DEBUG_NAME: a structure's or record's name for the debug information: a data
-; fixup entry when it has members, else a local symbols item.
+; NOTE_STRUC_DEBUG_NAME: a structure's or record's name (the symbol ES:BP, its debug type BX) for
+; the debug information: a debug entry of kind 8 (DEBUG_ENTRY_LOCALS_3) when it has a local scope
+; (IS_SCOPED_SYMBOL), else a local symbols object item (NEW_OBJ_LOCALS_3).
 NOTE_STRUC_DEBUG_NAME:	call	far ptr ADDRESS_HANDLE	;@03915
-	call	HAS_DATA_LIST	;@0391A
+	call	IS_SCOPED_SYMBOL	;@0391A
 	je	@@1	;@0391D
 	call	SYMBOL_NAME	;@0391F
 	call	far ptr SMALL_ADDRESS_HANDLE	;@03922
 	mov	bp, bx	;@03927
-	call	far ptr OBJ_DATA_FIXUP_8	;@03929
+	call	far ptr DEBUG_ENTRY_LOCALS_3	;@03929
 	ret	;@0392E
 @@1:	call	SYMBOL_NAME	;@0392F
 	call	far ptr SMALL_ADDRESS_HANDLE	;@03932
@@ -7264,7 +7546,9 @@ NOTE_ARRAY_TYPE:	test	byte ptr ds:[PASS_FLAGS], 1	;@03957
 LIST_EQUATE_IF:	test	byte ptr ds:[PASS_FLAGS], 10h	;@0397E
 	jne	LIST_EQUATE	;@03983
 	ret	;@03985
-; LIST_EQUATE, LIST_EQUATE_2: "= " and an equate's value in the listing's code field.
+; LIST_EQUATE, LIST_EQUATE_2: "= " and an equate's value in the listing's code field: the operand
+; ES (WRITE_OPERAND_TEXT), or for LIST_EQUATE_2, only in the listing pass, the text BX of CX
+; letters (LIST_CODE_TEXT).
 LIST_EQUATE	label	near
 @@1:	push	si	;@03986
 	push	es	;@03987
@@ -7304,8 +7588,10 @@ LIST_EQUATE_2:	test	byte ptr ds:[PASS_FLAGS], 10h	;@0399E
 	pop	si	;@039C8
 	ret	;@039C9
 
-; INNER_LOCATION: DX:AX = the location counter: in the innermost open structure, or the segment's.
-INNER_LOCATION:	mov	cx, word ptr ds:[DUP_STACK]	;@039CA
+; DOLLAR_LOCATION: DX:AX = the location for $: the location counter, or inside DUP blocks (whose
+; location counter counts from 0) the location where the outermost open DUP block started (the
+; last block of the DUP_STACK chain, +4). (formerly INNER_LOCATION).
+DOLLAR_LOCATION:	mov	cx, word ptr ds:[DUP_STACK]	;@039CA
 	jcxz	@@2	;@039CE
 @@1:	mov	ax, cx	;@039D0
 	call	far ptr HANDLE_ADDRESS	;@039D2
@@ -7332,7 +7618,9 @@ CURRENT_LOCATION:	mov	ax, word ptr ds:[LOCATION_COUNTER]	;@039F9
 	adc	dx, 0	;@03A04
 	ret	;@03A07
 
-; FLUSH_EMITTED_ANY: FLUSH_EMITTED without the structure-definition check.
+; FLUSH_EMITTED_ANY: FLUSH_EMITTED without the structure-definition check, and without marking the
+; segment used (MARK_SEGMENT_USED) or noting the /zd line number: the bytes go straight to
+; STORE_EMITTED (data items, also inside a structure).
 FLUSH_EMITTED_ANY:	mov	cx, word ptr ds:[EMITTED_COUNT]	;@03A08
 	jcxz	ADVANCE_LOCATION_RET	;@03A0C
 	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@03A0E
@@ -7369,7 +7657,7 @@ FLUSH_EMITTED:	mov	cx, word ptr ds:[EMITTED_COUNT]	;@03A2A
 	pop	ax	;@03A5A
 	call	MARK_SEGMENT_USED	;@03A5B
 	test	word ptr ds:[OPTION_FLAGS], 8	;@03A5E
-	jne	FLUSH_ANYWHERE	;@03A64
+	jne	FLUSH_NOTE_LINE	;@03A64
 
 ; STORE_EMITTED: give the line's code bytes (EMITTED_BYTES, [EMITTED_COUNT] of them) to the segment's data at
 ; the location counter.
@@ -7405,8 +7693,12 @@ ADVANCE_LOCATION_HIGH:	inc	word ptr ds:[LOCATION_COUNTER+2]	;@03A97
 	jne	ADVANCE_LOCATION_RET	;@03AA0
 @@1:	jmp	WARN_LOCATION_OVERFLOW	;@03AA2
 
-; FLUSH_ANYWHERE: FLUSH_EMITTED's check for emission outside a segment or structure.
-FLUSH_ANYWHERE:	test	byte ptr ds:[PASS_FLAGS], 3	;@03AA5
+; FLUSH_NOTE_LINE: FLUSH_EMITTED's /zd step (OPTION_FLAGS 8): in the last pass, outside a
+; structure and a DUP block, and unless a prefix was emitted alone before (PREFIX_EMITTED, cleared
+; here), the source line (SOURCE_FILE_LINE: file and line) noted in the line-number stream
+; (STREAM_NOTE_LINE) with the current segment and its group (SEGMENT_AND_GROUP) and the location
+; counter; then STORE_EMITTED. (formerly FLUSH_ANYWHERE).
+FLUSH_NOTE_LINE:	test	byte ptr ds:[PASS_FLAGS], 3	;@03AA5
 	jne	STORE_EMITTED	;@03AAA
 	xor	cx, cx	;@03AAC
 	cmp	word ptr ds:[CURRENT_STRUCTURE], cx	;@03AAE
@@ -7438,21 +7730,23 @@ FLUSH_ANYWHERE:	test	byte ptr ds:[PASS_FLAGS], 3	;@03AA5
 	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@03AF6
 	jmp	STORE_EMITTED	;@03AF9
 
-; SET_STRUC_END_HERE: SET_STRUC_DATA_END at the location counter.
-SET_STRUC_END_HERE:	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@03AFC
+; TRIM_DATA_AT_LOCATION: when there is a current data list (CURRENT_DATA_LIST nonzero),
+; TRIM_PENDING_DATA with it and the location counter (BX low word, DX high word): a segment's
+; pending data entry is cut to end at the location counter. SI is kept. Called by PASS_RUN after
+; each line (formerly SET_STRUC_END_HERE).
+TRIM_DATA_AT_LOCATION:	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@03AFC
 	and	ax, ax	;@03AFF
 	je	@@1	;@03B01
 	mov	bx, word ptr ds:[LOCATION_COUNTER]	;@03B03
 	mov	dx, word ptr ds:[LOCATION_COUNTER+2]	;@03B07
 	push	si	;@03B0B
-	call	far ptr SET_STRUC_DATA_END	;@03B0C
+	call	far ptr TRIM_PENDING_DATA	;@03B0C
 	pop	si	;@03B11
 @@1:	ret	;@03B12
 
-; INIT_STRUC_DEFAULT, INIT_UNION_DEFAULT, INIT_COPY_VALUE, INIT_RESERVED, INIT_ADDRESS: the table at
-; 1F9Ch (one handler per member kind: structure, data, "?", address, union) that emits a member
-; with no value given: a nested structure's or union's defaults, the default bytes copied, room
-; reserved, an address with its fixup.
+; INIT_COPY_VALUE: a data-bytes entry's default value bytes (CX at ES:DI) copied to EMITTED_BYTES,
+; listed in the listing pass, then flushed (FOR_EACH_MEMBER's tables at 1F9Ch, 1FBAh and 1FC4h;
+; see INIT_DUP_BLOCK in TASMX2).
 INIT_COPY_VALUE:	push	es	;@03B13
 	pop	ds	;@03B14
 	push	ss	;@03B15
@@ -7514,9 +7808,11 @@ NOTE_ADDRESS_FIXUP:	cmp	word ptr ds:[CURRENT_DATA_LIST], 0	;@03B37
 	ret	;@03B96
 @@4:	mov	cx, 30h	;@03B97
 	jmp	ERROR_REPORT	;@03B9A
-; NOTE_START_ADDRESS: in the last pass, END's start address as an object item (the MODEND item):
-; with CL = 0 no start address; else the frame and target indexes of the segments DI and BX, offset
-; DX:AX.
+; NOTE_START_ADDRESS: in the last pass, END's MODEND object item (NEW_OBJ_MODEND): with a start
+; address (CL nonzero) the object items of the frame symbol BX and the segment symbol DI
+; (SYMBOL_OBJ_ITEM; NEW_OBJ_MODEND keeps them, and OBJ_WRITE_MODEND reads their OBJ_INDEX), the
+; offset DX:AX and AL = 0C1h; without one (CL 0) AL = 0. Called by END_START_ADDRESS and
+; NO_START_ADDRESS.
 NOTE_START_ADDRESS:	test	byte ptr ds:[PASS_FLAGS], 3	;@03B9D
 	jne	ERROR_NO_SEGMENT_RET	;@03BA2
 	push	si	;@03BA4
@@ -7532,11 +7828,11 @@ NOTE_START_ADDRESS:	test	byte ptr ds:[PASS_FLAGS], 3	;@03B9D
 ; MODEND item.
 START_ADDRESS_ITEM	label	near
 	pop	bx	;@03BB6
-	call	FRAME_INDEX	;@03BB7
+	call	SYMBOL_OBJ_ITEM	;@03BB7
 	mov	si, ax	;@03BBA
 	mov	ax, di	;@03BBC
 	call	far ptr HANDLE_ADDRESS	;@03BBE
-	call	FRAME_INDEX	;@03BC3
+	call	SYMBOL_OBJ_ITEM	;@03BC3
 	mov	di, ax	;@03BC6
 	mov	al, 0C1h	;@03BC8
 START_ADDRESS_DONE:	call	far ptr NEW_OBJ_MODEND	;@03BCA
@@ -7572,11 +7868,11 @@ NOTE_FIXUP_ITEMS_2:	push	cx	;@03BED
 ; NOTE_FIXUP_ITEMS, NOTE_FIXUP_AT: a fixup's frame and target indexes and its location type (the
 ; table at FIXUP_LOCATION_TYPES), stored at the emitted bytes' place.
 NOTE_FIXUP_ITEMS	label	near
-	call	FRAME_INDEX	;@03BF8
+	call	SYMBOL_OBJ_ITEM	;@03BF8
 	mov	si, ax	;@03BFB
 	mov	ax, di	;@03BFD
 	call	far ptr HANDLE_ADDRESS	;@03BFF
-	call	FRAME_INDEX	;@03C04
+	call	SYMBOL_OBJ_ITEM	;@03C04
 	mov	di, ax	;@03C07
 	xor	ch, ch	;@03C09
 	mov	bx, cx	;@03C0B
@@ -7607,7 +7903,7 @@ NOTE_FIXUP_LISTED:	push	ax	;@03C4B
 	and	al, 7	;@03C4C
 	mov	byte ptr ds:[LIST_FIXUP_MARK], al	;@03C4E
 	mov	ax, di	;@03C51
-	call	IS_SEGMENT_OR_GROUP	;@03C53
+	call	IS_EXTERNAL_SYMBOL	;@03C53
 	pop	ax	;@03C56
 	je	@@1	;@03C57
 	or	byte ptr ds:[LIST_FIXUP_MARK], 8	;@03C59
@@ -7622,7 +7918,9 @@ ERROR_EMIT_NO_SEGMENT:	mov	cx, 30h	;@03C66
 	pop	cx	;@03C6D
 	ret	;@03C6E
 
-; NEW_DATA_HERE: a data entry for the current structure at the location counter.
+; NEW_DATA_HERE: a nested structure or union inside a structure being defined: a new data entry in
+; the current data list at the location counter (NEW_DATA_ENTRY), then PUSH_STRUCTURE makes it the
+; current data list (BL: STRUC_KIND, nonzero for a union).
 NEW_DATA_HERE:	push	si	;@03C6F
 	push	bx	;@03C70
 	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@03C71
@@ -7632,8 +7930,11 @@ NEW_DATA_HERE:	push	si	;@03C6F
 	pop	bx	;@03C81
 	pop	si	;@03C82
 
-; PUSH_STRUCTURE: a block saving the state of the structure being defined (the chain at [STRUCTURE_STACK]),
-; for a nested one.
+; PUSH_STRUCTURE: a structure or union begins (OPEN_STRUCTURE, or nested through NEW_DATA_HERE): a
+; block chained at STRUCTURE_STACK ([5068h]) saves the enclosing state (data list, location
+; counter, largest member size, union flag); then AX becomes the current data list, BL the union
+; flag (STRUC_IS_UNION), the largest member size 0 and UNION_START_LOCATION the location counter;
+; listed in the listing pass.
 PUSH_STRUCTURE:	push	si	;@03C83
 	mov	dx, ax	;@03C84
 	mov	ax, 1	;@03C86
@@ -7672,8 +7973,12 @@ PUSH_STRUCTURE:	push	si	;@03C83
 ; ERROR_NO_SEGMENT_RET_2: a bare return, also FINISH_STRUCTURE's exit when no structure is open.
 ERROR_NO_SEGMENT_RET_2:	ret	;@03CF2
 
-; FINISH_STRUCTURE: a structure's definition ends: its size and members fixed, its data given back
-; ("Location counter overflow" for one too large).
+; FINISH_STRUCTURE: the innermost open structure or union (STRUCTURE_STACK; nothing when none)
+; ends: its end placed (SEGMENT_MOVE_TO), the enclosing state restored from the block; for the
+; outermost one, with debug information, its type item (NEW_OBJ_STRUC_TYPE or NEW_OBJ_UNION_TYPE)
+; and name (NOTE_STRUC_DEBUG_NAME), and CURRENT_STRUCTURE cleared; for a nested one the location
+; moved past its size ("Location counter overflow" on a carry); then END_DATA_STRUCTURE for the
+; enclosing one.
 FINISH_STRUCTURE:	mov	cx, word ptr ds:[STRUCTURE_STACK]	;@03CF3
 	jcxz	ERROR_NO_SEGMENT_RET_2	;@03CF7
 	test	byte ptr ds:[PASS_FLAGS], 1	;@03CF9
@@ -7712,7 +8017,7 @@ FINISH_STRUCTURE:	mov	cx, word ptr ds:[STRUCTURE_STACK]	;@03CF3
 	push	si	;@03D62
 	mov	ax, word ptr ds:[CURRENT_STRUCTURE]	;@03D63
 	call	far ptr HANDLE_ADDRESS	;@03D66
-	call	STRUC_TYPE_INDEX	;@03D6B
+	call	STRUC_DATA_ITEM	;@03D6B
 	call	STRUCTURE_TYPE	;@03D6E
 	push	bx	;@03D71
 	mov	ax, word ptr ds:[CURRENT_STRUCTURE]	;@03D72
@@ -7809,7 +8114,7 @@ END_DATA_STRUCTURE:	mov	ax, word ptr ds:[LOCATION_COUNTER]	;@03E2D
 	ret	;@03E82
 
 ; NOTE_DOSSEG, NOTE_INCLUDELIB: in the last pass, the object items for DOSSEG and for INCLUDELIB
-; (the library name at SI, CX long).
+; (the library name at BX, CX long, copied into a handle block, ALLOC_HANDLE).
 NOTE_DOSSEG:	test	byte ptr ds:[PASS_FLAGS], 3	;@03E83
 	jne	@@1	;@03E88
 	push	si	;@03E8A
@@ -7829,17 +8134,19 @@ NOTE_INCLUDELIB:	test	byte ptr ds:[PASS_FLAGS], 3	;@03E92
 	pop	si	;@03EAC
 @@1:	ret	;@03EAD
 
-; QDEBUG_DATA_FIXUP, QDEBUG_DATA_ENTRY: ?DEBUG's data entries (not in the first pass).
+; QDEBUG_DATA_FIXUP, QDEBUG_DATA_ENTRY: ?DEBUG C's debug entries (DEBUG_ENTRY_COMMENT,
+; DEBUG_ENTRY_COMMENT_END), not in the listing-only pass or at the end of a pass (PASS_FLAGS bits
+; 0, 1).
 QDEBUG_DATA_FIXUP:	test	byte ptr ds:[PASS_FLAGS], 3	;@03EAE
 	jne	@@1	;@03EB3
 	push	si	;@03EB5
-	call	far ptr OBJ_DATA_FIXUP	;@03EB6
+	call	far ptr DEBUG_ENTRY_COMMENT	;@03EB6
 	pop	si	;@03EBB
 @@1:	ret	;@03EBC
 QDEBUG_DATA_ENTRY:	test	byte ptr ds:[PASS_FLAGS], 3	;@03EBD
 	jne	@@1	;@03EC2
 	push	si	;@03EC4
-	call	far ptr OBJ_DATA_ENTRY_1	;@03EC5
+	call	far ptr DEBUG_ENTRY_COMMENT_END	;@03EC5
 	pop	si	;@03ECA
 @@1:	ret	;@03ECB
 
@@ -7850,7 +8157,7 @@ QDEBUG_B:	test	byte ptr ds:[PASS_FLAGS], 3	;@03ECC
 	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@03ED4
 	mov	bx, word ptr ds:[LOCATION_COUNTER]	;@03ED7
 	mov	dx, word ptr ds:[LOCATION_COUNTER+2]	;@03EDB
-	call	far ptr OBJ_DATA_FIXUP_4	;@03EDF
+	call	far ptr DEBUG_ENTRY_BEGIN_SCOPE	;@03EDF
 	pop	si	;@03EE4
 @@1:	ret	;@03EE5
 
@@ -7860,13 +8167,17 @@ QDEBUG_E:	test	byte ptr ds:[PASS_FLAGS], 3	;@03EE6
 	push	si	;@03EED
 	mov	bx, word ptr ds:[LOCATION_COUNTER]	;@03EEE
 	mov	dx, word ptr ds:[LOCATION_COUNTER+2]	;@03EF2
-	call	far ptr OBJ_DATA_FIXUP_5	;@03EF6
+	call	far ptr DEBUG_ENTRY_END_SCOPE	;@03EF6
 	pop	si	;@03EFB
 @@1:	ret	;@03EFC
 
-; NOTE_QDEBUG_FILE, NOTE_QDEBUG_LINE: in the last pass, the debug records ?DEBUG F (a source file)
-; and ?DEBUG L (a line number) ask for.
-NOTE_QDEBUG_FILE:	test	byte ptr ds:[PASS_FLAGS], 3	;@03EFD
+; NOTE_QDEBUG_SYMBOL, NOTE_QDEBUG_LINE: the debug entries ?DEBUG F and ?DEBUG L ask for (not in
+; the listing-only pass or at a pass's end, PASS_FLAGS bits 0, 1): for F a label's local symbol, a
+; debug entry of kind 6 (DEBUG_ENTRY_LOCALS) like NOTE_LABEL_DEBUG_ENTRY's: the label ES's name,
+; the numbers BX and CH, its offset and the items of its segment DI and group; for L the line AX
+; at the location counter in the current segment (nothing outside one), through
+; STREAM_NOTE_QDEBUG_LINE.
+NOTE_QDEBUG_SYMBOL:	test	byte ptr ds:[PASS_FLAGS], 3	;@03EFD
 	jne	@@1	;@03F02
 	push	si	;@03F04
 	push	ax	;@03F05
@@ -7890,7 +8201,7 @@ NOTE_QDEBUG_FILE:	test	byte ptr ds:[PASS_FLAGS], 3	;@03EFD
 	pop	ax	;@03F28
 	pop	di	;@03F29
 	pop	si	;@03F2A
-	call	far ptr OBJ_DATA_FIXUP_6	;@03F2B
+	call	far ptr DEBUG_ENTRY_LOCALS	;@03F2B
 	pop	si	;@03F30
 @@1:	ret	;@03F31
 ; NOTE_QDEBUG_LINE: in the last pass, ?DEBUG L's line record: line AX of the
@@ -7950,7 +8261,7 @@ NOTE_DUP_START:	push	si	;@03F70
 	pop	ax	;@03F9E
 	push	ax	;@03F9F
 	push	dx	;@03FA0
-	call	far ptr LIST_DEPENDENCY_TIME	;@03FA1
+	call	far ptr LIST_DUP_COUNT	;@03FA1
 	pop	di	;@03FA6
 	pop	si	;@03FA7
 	pop	dx	;@03FA8
@@ -8044,8 +8355,12 @@ NOTE_DUP_END:	push	si	;@04005
 @@7:	pop	si	;@040A3
 	ret	;@040A4
 
-; OPEN_PROCEDURE, CLOSE_PROCEDURE: a procedure begins (the enclosing one kept) or ends (its
-; exit code, locals and scope closed).
+; OPEN_PROCEDURE, CLOSE_PROCEDURE: a procedure begins or ends. OPEN_PROCEDURE: AX the procedure
+; symbol; the scope's start line noted, the enclosing procedure's state (USES, local and argument
+; sizes, language) pushed on PROC_STACK, or with none open the local debug scope ended
+; (END_LOCAL_SCOPE); the state cleared for the new one, then SET_CURRENT_PROC.
+; CLOSE_PROCEDURE: its debug scope ended and its label recorded (NOTE_PROC_LABEL), the enclosing
+; state back.
 OPEN_PROCEDURE:	mov	bx, ax	;@040A5
 	mov	ax, word ptr ds:[LINE_SOURCE]	;@040A7
 	mov	word ptr ds:[SCOPE_START_SOURCE], ax	;@040AA
@@ -8086,7 +8401,7 @@ OPEN_PROCEDURE:	mov	bx, ax	;@040A5
 	mov	byte ptr es:[bp+0Eh], al	;@04117
 	jmp	short @@2	;@0411B
 @@1:	push	bx	;@0411D
-	call	NOTE_PROC_START_FIXUP	;@0411E
+	call	END_LOCAL_SCOPE	;@0411E
 	pop	bx	;@04121
 @@2:	xor	ax, ax	;@04122
 	mov	byte ptr ds:[USES_COUNT], al	;@04124
@@ -8108,9 +8423,10 @@ SET_CURRENT_PROC:	mov	word ptr ds:[CURRENT_PROC], ax	;@04146
 	jne	SET_LOCAL_SCOPE_PROC	;@04151
 	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], 10h	;@04153
 
-; SET_LOCAL_SCOPE_PROC: make AX the procedure that owns local symbols ([LOCAL_SCOPE_PROC]); with
-; debug information (/zi) and [PASS_FLAGS] bits 0 and 1 clear, a kind-4 entry ([CURRENT_DATA_LIST],
-; the location counter) put in the segment's data stream (OBJ_DATA_FIXUP_4).
+; SET_LOCAL_SCOPE_PROC: make AX the symbol that scopes local symbols (LOCAL_SCOPE_PROC): a
+; procedure, or outside one a label (NAMED_COLON); with debug information (/zi) and PASS_FLAGS bits
+; 0 and 1 clear, a scope-begin debug entry of kind 4 (DEBUG_ENTRY_BEGIN_SCOPE: CURRENT_DATA_LIST and
+; the location counter). SET_CURRENT_PROC ends in it.
 SET_LOCAL_SCOPE_PROC:	mov	word ptr ds:[LOCAL_SCOPE_PROC], ax	;@04158
 	test	byte ptr ds:[PASS_FLAGS], 1	;@0415B
 	jne	@@1	;@04160
@@ -8125,12 +8441,16 @@ SET_LOCAL_SCOPE_PROC:	mov	word ptr ds:[LOCAL_SCOPE_PROC], ax	;@04158
 	mov	ax, word ptr ds:[CURRENT_DATA_LIST]	;@04175
 	mov	bx, word ptr ds:[LOCATION_COUNTER]	;@04178
 	mov	dx, word ptr ds:[LOCATION_COUNTER+2]	;@0417C
-	call	far ptr OBJ_DATA_FIXUP_4	;@04180
+	call	far ptr DEBUG_ENTRY_BEGIN_SCOPE	;@04180
 	pop	bp	;@04185
 	pop	es	;@04186
 	pop	si	;@04187
 	ret	;@04188
-CLOSE_PROCEDURE:	call	NOTE_PROC_START_FIXUP	;@04189
+; CLOSE_PROCEDURE: a procedure ends: its local debug scope ended (END_LOCAL_SCOPE) and its
+; label recorded with its final type (NOTE_PROC_LABEL); then the enclosing one's state
+; (CURRENT_PROC and its far flag, LOCAL_SCOPE_PROC, USES, local and argument sizes, language) back
+; from PROC_STACK, or with none open the procedure state cleared.
+CLOSE_PROCEDURE:	call	END_LOCAL_SCOPE	;@04189
 	push	si	;@0418C
 	call	NOTE_PROC_LABEL	;@0418D
 	pop	si	;@04190
@@ -8199,9 +8519,12 @@ CLOSE_PROCEDURE:	call	NOTE_PROC_START_FIXUP	;@04189
 	and	byte ptr ds:[RADIX_AND_STACK_FLAGS], 0CFh	;@04238
 	ret	;@0423D
 
-; NOTE_PROC_START_FIXUP: with debug information, the open procedure's start address as a data
-; fixup entry ([LOCAL_SCOPE_PROC] then cleared).
-NOTE_PROC_START_FIXUP:	cmp	word ptr ds:[LOCAL_SCOPE_PROC], 0	;@0423E
+; END_LOCAL_SCOPE: the local scope of LOCAL_SCOPE_PROC (a procedure, or a label) ends: with debug
+; information (/zi, not in PASS_FLAGS bits 0, 1) a scope-end debug entry (DEBUG_ENTRY_END_SCOPE,
+; kind 5) at the location counter, or at its own segment's location when that is not the current
+; segment; LOCAL_SCOPE_PROC ([5178h]) then cleared. The counterpart of SET_LOCAL_SCOPE_PROC's
+; scope-begin entry. (formerly NOTE_PROC_START_FIXUP).
+END_LOCAL_SCOPE:	cmp	word ptr ds:[LOCAL_SCOPE_PROC], 0	;@0423E
 	je	@@3	;@04243
 	test	word ptr ds:[OPTION_FLAGS], 4000h	;@04245
 	je	@@3	;@0424B
@@ -8228,7 +8551,7 @@ NOTE_PROC_START_FIXUP:	cmp	word ptr ds:[LOCAL_SCOPE_PROC], 0	;@0423E
 	jmp	short @@2	;@0427B
 @@1:	mov	bx, word ptr ds:[LOCATION_COUNTER]	;@0427D
 	mov	dx, word ptr ds:[LOCATION_COUNTER+2]	;@04281
-@@2:	call	far ptr OBJ_DATA_FIXUP_5	;@04285
+@@2:	call	far ptr DEBUG_ENTRY_END_SCOPE	;@04285
 	pop	bp	;@0428A
 	pop	es	;@0428B
 	pop	si	;@0428C
@@ -8324,8 +8647,9 @@ SET_LOCATION:	mov	cx, word ptr ds:[CURRENT_DATA_LIST]	;@042FA
 	ret	;@04369
 @@5:	mov	cx, 30h	;@0436A
 	jmp	ERROR_REPORT	;@0436D
-; SWITCH_SEGMENT: open the segment AX (SEGMENT): the current one's location saved and pushed on
-; SEGMENT_STACK, then AX made current with its location counter and data list.
+; SWITCH_SEGMENT: make AX the current segment, nested in the old one: the old one's location saved
+; (SEGMENT_SAVE_LOCATION) and the old segment pushed on SEGMENT_STACK for CLOSE_SEGMENT; the new
+; one's location and data list (CURRENT_DATA_LIST) taken; listed in the listing pass.
 SWITCH_SEGMENT:	mov	bx, ax	;@04370
 	mov	cx, word ptr ds:[CURRENT_SEGMENT]	;@04372
 	jcxz	@@1	;@04376
@@ -8412,8 +8736,12 @@ CLOSE_SEGMENT:	mov	cx, word ptr ds:[CURRENT_SEGMENT]	;@043D0
 @@7:	mov	cx, 30h	;@04466
 	jmp	ERROR_REPORT	;@04469
 
-; EMIT_BYTE_2, EMIT_BYTE_3, EMIT_BYTE_4: copies of EMIT_BYTE (TASM's source has four alike).
-EMIT_BYTE_2:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@0446C
+; EMIT_OVERRIDE_BYTE, EMIT_PREFIX_BYTE, EMIT_SIZE_PREFIX_BYTE: EMIT_BYTE for a prefix byte AL,
+; listed in the listing pass with its own mark (fixup mark cleared): a segment override followed
+; by ":" (LIST_SEGMENT_PREFIX), an instruction prefix (ENC_PREFIX) by ">" (LIST_REP_PREFIX), an
+; operand- or address-size prefix (66h, 67h) by "|" (LIST_SIZE_PREFIX). (formerly EMIT_BYTE_2,
+; EMIT_PREFIX_BYTE, EMIT_SIZE_PREFIX_BYTE).
+EMIT_OVERRIDE_BYTE:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@0446C
 	mov	byte ptr [bx+EMITTED_BYTES], al	;@04470
 	inc	word ptr ds:[EMITTED_COUNT]	;@04474
 	test	byte ptr ds:[PASS_FLAGS], 10h	;@04478
@@ -8425,13 +8753,13 @@ EMIT_BYTE_2:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@0446C
 	push	cx	;@04483
 	mov	al, byte ptr [bx+EMITTED_BYTES]	;@04484
 	mov	byte ptr ds:[LIST_FIXUP_MARK], 0	;@04488
-	call	far ptr LIST_SEGMENT_PART	;@0448D
+	call	far ptr LIST_SEGMENT_PREFIX	;@0448D
 	pop	cx	;@04492
 	pop	si	;@04493
 	pop	bp	;@04494
 	pop	es	;@04495
 	ret	;@04496
-EMIT_BYTE_3:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@04497
+EMIT_PREFIX_BYTE:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@04497
 	mov	byte ptr [bx+EMITTED_BYTES], al	;@0449B
 	inc	word ptr ds:[EMITTED_COUNT]	;@0449F
 	test	byte ptr ds:[PASS_FLAGS], 10h	;@044A3
@@ -8443,14 +8771,15 @@ EMIT_BYTE_3:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@04497
 	push	cx	;@044AE
 	mov	al, byte ptr [bx+EMITTED_BYTES]	;@044AF
 	mov	byte ptr ds:[LIST_FIXUP_MARK], 0	;@044B3
-	call	far ptr LIST_WORD_GT	;@044B8
+	call	far ptr LIST_REP_PREFIX	;@044B8
 	pop	cx	;@044BD
 	pop	si	;@044BE
 	pop	bp	;@044BF
 	pop	es	;@044C0
 	ret	;@044C1
-; EMIT_BYTE_4: EMIT_BYTE_3 for a prefix byte: AL added to the line's code bytes, listed with "|".
-EMIT_BYTE_4:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@044C2
+; EMIT_SIZE_PREFIX_BYTE: EMIT_PREFIX_BYTE for a prefix byte: AL added to the line's code bytes,
+; listed with "|".
+EMIT_SIZE_PREFIX_BYTE:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@044C2
 	mov	byte ptr [bx+EMITTED_BYTES], al	;@044C6
 	inc	word ptr ds:[EMITTED_COUNT]	;@044CA
 	test	byte ptr ds:[PASS_FLAGS], 10h	;@044CE
@@ -8462,7 +8791,7 @@ EMIT_BYTE_4:	mov	bx, word ptr ds:[EMITTED_COUNT]	;@044C2
 	push	cx	;@044D9
 	mov	al, byte ptr [bx+EMITTED_BYTES]	;@044DA
 	mov	byte ptr ds:[LIST_FIXUP_MARK], 0	;@044DE
-	call	far ptr LIST_WORD_BAR	;@044E3
+	call	far ptr LIST_SIZE_PREFIX	;@044E3
 	pop	cx	;@044E8
 	pop	si	;@044E9
 	pop	bp	;@044EA
@@ -8559,7 +8888,11 @@ EMIT_LONG_VALUE:	push	es	;@04590
 	mov	bx, di	;@045BD
 	sub	bx, ax	;@045BF
 	jmp	LIST_CODE_BYTES	;@045C1
-	push	es	;@045C4
+
+; EMIT_FILL_BYTES (a name of ours): CX copies of AL emitted, listed in the listing pass through
+; LIST_EMITTED_BYTES. Dead code (from 045C4h to 045E8h): nothing calls it or jumps to it, and the
+; jmp above ends EMIT_LONG_VALUE.
+EMIT_FILL_BYTES:	push	es	;@045C4
 	push	ss	;@045C5
 	pop	es	;@045C6
 	mov	di, EMITTED_BYTES	;@045C7
@@ -8574,13 +8907,16 @@ EMIT_LONG_VALUE:	push	es	;@04590
 	ret	;@045DF
 @@5:	mov	ax, dx	;@045E0
 
-; LIST_EMITTED_BYTES: the bytes from AX to DI listed (LIST_CODE_BYTES).
+; LIST_EMITTED_BYTES (reached only from the dead EMIT_FILL_BYTES): the AX bytes just stored,
+; ending at DI, listed (LIST_CODE_BYTES).
 LIST_EMITTED_BYTES:	mov	bx, di	;@045E2
 	sub	bx, ax	;@045E4
 	jmp	short LIST_CODE_BYTES	;@045E6
 
-; RESERVE_BYTES: AX bytes of no value ("?") at the location counter: listed, and the location
-; moved on.
+; RESERVE_BYTES: AX bytes of no value ("?") at the location counter: listed as "??" in the listing
+; pass (LIST_RESERVED_BYTES), a reserve entry in the data stream (RESERVE_ENTRY; not in the
+; listing-only pass), and the location moved on (WARN_LOCATION_OVERFLOW past 64K in a 16-bit
+; segment or past 4G, when that warning is on); error 30h with no data list (outside a segment).
 RESERVE_BYTES:	mov	cx, ax	;@045E8
 	mov	bx, word ptr ds:[LOCATION_COUNTER]	;@045EA
 	mov	dx, word ptr ds:[LOCATION_COUNTER+2]	;@045EE
@@ -8597,7 +8933,7 @@ RESERVE_BYTES:	mov	cx, ax	;@045E8
 	push	bx	;@04609
 	push	cx	;@0460A
 	push	dx	;@0460B
-	call	far ptr LIST_UNKNOWN_BYTES	;@0460C
+	call	far ptr LIST_RESERVED_BYTES	;@0460C
 	call	LIST_LINE_LOCATION	;@04611
 	pop	dx	;@04614
 	pop	cx	;@04615
@@ -8648,8 +8984,9 @@ LIST_CODE_BYTES:	push	es	;@0465C
 	pop	es	;@04675
 	ret	;@04676
 
-; SEGMENT_IS_32: zero flag clear when the current segment is a USE32 one (structures count as
-; 16-bit).
+; SEGMENT_IS_32: zero flag clear when the current segment is a USE32 one (SEGMENT_USE32_FLAG);
+; also clear inside a structure definition and when no segment is open, which so count as 32-bit
+; (no 64K overflow, eight-digit listing location).
 SEGMENT_IS_32:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0	;@04677
 	jne	@@2	;@0467C
 	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0467E
@@ -8669,7 +9006,7 @@ WARN_LOCATION_OVERFLOW:	test	word ptr ds:[WARNING_FLAGS], 800h	;@0468D
 
 ; PASS_LIST_INIT, RECLAIM_PASS_BLOCK, PASS_NOTE_LINE, PASS_REPLAY_LIST, PASS_RUN, PASS_RUN_2,
 ; PASS_RESTORE_STATE, PASS_COMPARE_LOCATION, PASS_START, PASS_ENTRY_LOCATION, PASS_ENTRY_STATE,
-; PASS_ENTRY_ALLOC, PASS_SAME_LINE, PASS_ENTRY_TAKE: the multi-pass (/m) machinery: the list at
+; PASS_ENTRY_ALLOC, PASS_SAME_STATE, PASS_ENTRY_TAKE: the multi-pass (/m) machinery: the list at
 ; [PASS_LIST_HEAD] of source places and their location counters and states, noted in one pass and played
 ; back in the next (each entry through the routine [PASS_LINE_ROUTINE]); a location that differs from the
 ; last pass's is reported ("Instruction can be compacted with override" and the like).
@@ -8690,7 +9027,7 @@ RECLAIM_PASS_BLOCK:	mov	dx, word ptr ds:[PASS_BLOCK_PARAS_LEFT]	;@046B2
 	ret	;@046C9
 @@1:	stc	;@046CA
 	ret	;@046CB
-PASS_NOTE_LINE:	call	PASS_SAME_LINE	;@046CC
+PASS_NOTE_LINE:	call	PASS_SAME_STATE	;@046CC
 	jb	@@1	;@046CF
 	call	PASS_ENTRY_LOCATION	;@046D1
 	jmp	short @@2	;@046D4
@@ -8764,7 +9101,7 @@ PASS_RUN:	mov	word ptr ds:[PASS_LINE_ROUTINE], si	;@04732
 	call	word ptr ds:[PASS_LINE_ROUTINE]	;@047A5
 	test	byte ptr ds:[LINE_STATUS_FLAGS], 1	;@047A9
 	je	@@6	;@047AE
-	call	PASS_SAME_LINE	;@047B0
+	call	PASS_SAME_STATE	;@047B0
 	jb	@@4	;@047B3
 	call	PASS_ENTRY_LOCATION	;@047B5
 	jmp	short @@5	;@047B8
@@ -8810,7 +9147,7 @@ PASS_RUN:	mov	word ptr ds:[PASS_LINE_ROUTINE], si	;@04732
 	adc	word ptr ds:[LOCATION_COUNTER+2], 0	;@0482F
 @@11:	push	es	;@04834
 	push	bp	;@04835
-	call	PASS_SAME_LINE	;@04836
+	call	PASS_SAME_STATE	;@04836
 	pop	bp	;@04839
 	pop	es	;@0483A
 	jb	@@13	;@0483B
@@ -8846,7 +9183,7 @@ PASS_RUN:	mov	word ptr ds:[PASS_LINE_ROUTINE], si	;@04732
 @@16:	mov	byte ptr ds:[LINE_STATUS_FLAGS], 0	;@04898
 	push	es	;@0489D
 	push	bp	;@0489E
-	call	SET_STRUC_END_HERE	;@0489F
+	call	TRIM_DATA_AT_LOCATION	;@0489F
 	call	word ptr ds:[PASS_STOP_ROUTINE]	;@048A2
 	pop	bp	;@048A6
 	pop	es	;@048A7
@@ -8947,7 +9284,7 @@ PASS_RESTORE_STATE:	mov	bx, si	;@0494D
 	and	ax, ax	;@049A4
 	je	@@2	;@049A6
 	call	far ptr HANDLE_ADDRESS	;@049A8
-	call	FRAME_INDEX	;@049AD
+	call	SYMBOL_OBJ_ITEM	;@049AD
 @@2:	pop	bp	;@049B0
 	pop	es	;@049B1
 	mov	word ptr ds:[CURRENT_DATA_LIST], ax	;@049B2
@@ -8963,7 +9300,14 @@ PASS_RESTORE_STATE:	mov	bx, si	;@0494D
 	mov	word ptr ds:[ANON_LABEL_COUNTER], ax	;@049D0
 	ret	;@049D3
 
-; PASS_COMPARE_LOCATION: see the comment at PASS_LIST_INIT, above.
+; PASS_COMPARE_LOCATION: the location counter checked against PASS_EXPECTED_LOCATION. A shorter
+; line: while passes remain (PASSES_LEFT) and not in a PASS_FLAGS 8 pass, its pass list entry is
+; shortened and LOCATION_CHANGED set (another pass), and the line padded with NOPs; in a
+; PASS_FLAGS 8 pass with passes left, nothing more when EMIT_PENDING_PROLOG says assembly stops;
+; otherwise "Instruction can be compacted with override" when that warning is on, then the NOP
+; padding. A longer one is set back to the expected location; while passes remain and not in a
+; PASS_FLAGS 8 pass only its entry is adjusted (LOCATION_CHANGED), else "Forward reference needs
+; override". Then [PASS_STOP_ROUTINE].
 PASS_COMPARE_LOCATION:	mov	ax, word ptr ds:[PASS_EXPECTED_LOCATION]	;@049D4
 	mov	dx, word ptr ds:[PASS_EXPECTED_LOCATION+2]	;@049D7
 	mov	bx, ax	;@049DB
@@ -9026,7 +9370,7 @@ PASS_COMPARE_LOCATION:	mov	ax, word ptr ds:[PASS_EXPECTED_LOCATION]	;@049D4
 ; PASS_START: see the comment at PASS_LIST_INIT, above.
 PASS_START:	push	word ptr ds:[TITLE_LENGTH]	;@04A6E
 	call	FREE_PENDING_LISTS	;@04A72
-	call	EMIT_INIT	;@04A75
+	call	PASS_STATE_INIT	;@04A75
 	pop	word ptr ds:[TITLE_LENGTH]	;@04A78
 	mov	ax, word ptr ds:[START_PROCESSOR_FLAGS]	;@04A7C
 	mov	word ptr ds:[MODE_FLAGS], ax	;@04A7F
@@ -9112,8 +9456,13 @@ PASS_ENTRY_ALLOC:	cmp	word ptr ds:[PASS_BLOCK_PARAS_LEFT], bp	;@04ADC
 	mov	word ptr es:[bp], ax	;@04B54
 	ret	;@04B58
 
-; PASS_SAME_LINE: see the comment at PASS_LIST_INIT, above.
-PASS_SAME_LINE:	mov	cx, word ptr ds:[PASS_LAST_STATE_ENTRY]	;@04B59
+; PASS_SAME_STATE: carry clear when the assembly state words at LINE_SOURCE (7 words: source
+; block, mode flags, segment, local prefix, warnings, anonymous label count, radix and model) are
+; the same as in the copy PASS_LAST_STATE_ENTRY holds (at +12h of that entry, left in ES:BP), and
+; the line's code length (the location counter less LINE_START_LOCATION) fits in a word; DX = that
+; length. Carry set (a full state entry needed) otherwise or with no state entry yet. (formerly
+; PASS_SAME_LINE).
+PASS_SAME_STATE:	mov	cx, word ptr ds:[PASS_LAST_STATE_ENTRY]	;@04B59
 	jcxz	@@1	;@04B5D
 	mov	ax, cx	;@04B5F
 	call	far ptr HANDLE_ADDRESS	;@04B61
@@ -9174,8 +9523,12 @@ UNHOOK_DIVIDE:	push	ds	;@04BCE
 	pop	ds	;@04BDC
 	ret	;@04BDD
 
-; NUMBER_VALUE_TBYTE, NUMBER_VALUE_QWORD, NUMBER_VALUE_PWORD: the number (or quoted characters)
-; at ES:DI, CX long, as a 5-, 4- or 3-word value at NUMBER_BUFFER (DT, DQ, DF), by its radix suffix.
+; NUMBER_VALUE_TBYTE, NUMBER_VALUE_QWORD, NUMBER_VALUE_PWORD: the number (or quoted characters) at
+; ES:DI, CX long, as a 5-, 4- or 3-word value at NUMBER_BUFFER (53DEh) (DT, DQ, DF), AH its sign
+; (NUMBER_NEGATIVE), BX = 53DEh: by its suffix B, Q or O, D, H, or for DT and DQ R (a hex real of
+; exactly 20 or 16 digits, one more with a leading 0: CHECK_HEX_LENGTH_LONG); without a suffix a
+; real when it has a "." (DT, DQ), else decimal whatever the radix (for DT a packed decimal,
+; PARSE_PACKED_DECIMAL).
 NUMBER_VALUE_TBYTE:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah	;@04BDE
 	mov	dx, 5	;@04BE2
 	mov	al, byte ptr es:[di]	;@04BE5
@@ -9217,7 +9570,7 @@ NUMBER_VALUE_TBYTE:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah	;@04BDE
 	jne	@@9	;@04C35
 	call	PARSE_REAL	;@04C37
 	jmp	short @@10	;@04C3A
-@@9:	call	PARSE_DECIMAL_MULTIWORD	;@04C3C
+@@9:	call	PARSE_PACKED_DECIMAL	;@04C3C
 @@10:	mov	bx, 53DEh	;@04C3F
 	ret	;@04C42
 NUMBER_VALUE_QWORD:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah	;@04C43
@@ -9353,7 +9706,10 @@ NUMBER_VALUE_BUFFER:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah	;@04D4D
 @@3:	mov	bx, 53DEh	;@04D64
 	ret	;@04D67
 
-; NUMBER_VALUE: the value of the number (or quoted characters) at ES:DI, CX long.
+; NUMBER_VALUE: the number (or quoted characters) at ES:DI, CX long, as DB bytes at 53C2h (BX =
+; 53C2h), AH its sign: a number (PARSE_RADIX_SUFFIX, by its suffix or the radix) must fit a byte,
+; else "Value out of range", CX = 1; quoted characters give CX = their count (one is range checked
+; like a number).
 NUMBER_VALUE:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah	;@04D68
 	mov	al, byte ptr es:[di]	;@04D6C
 	cmp	al, 30h	;@04D6F
@@ -9495,7 +9851,8 @@ SIGNED_MUL:	and	bh, bh	;@04E5E
 	pop	bx	;@04E91
 	ret	;@04E92
 
-; MUL_CHECKED: CX:BX times SI into NUMBER_BUFFER, "Arithmetic overflow" past 32 bits.
+; MUL_CHECKED: DX:AX times DI:CX into the number at NUMBER_BUFFER (53DEh; MUL_32), BX = 53DEh;
+; "Value out of range" (NUMBER_RANGE_ERROR_2) past 32 bits.
 MUL_CHECKED:	push	si	;@04E93
 	mov	si, cx	;@04E94
 	mov	bx, ax	;@04E96
@@ -9629,8 +9986,9 @@ PARSE_RADIX_SUFFIX:	add	di, cx	;@04F31
 	jmp	@@5	;@04F81
 @@10:	ret	;@04F83
 
-; CHECK_HEX_LENGTH_LONG, CHECK_HEX_LENGTH: a hex number's digit count against BL (one more allowed
-; for a leading 0), "Illegal number" past it.
+; CHECK_HEX_LENGTH_LONG, CHECK_HEX_LENGTH: a hex real (R suffix) must have exactly BL digits (one
+; more with a leading 0; CHECK_HEX_LENGTH: 8), else "Illegal number"; then parsed as hex
+; (PARSE_HEX_LONG, PARSE_HEX).
 CHECK_HEX_LENGTH_LONG:	mov	al, byte ptr es:[di]	;@04F84
 	cmp	al, 30h	;@04F87
 	jne	@@1	;@04F89
@@ -9712,9 +10070,11 @@ PARSE_DECIMAL_LONG_TO_NUMBER_RANGE_ERROR:	jmp	NUMBER_RANGE_ERROR	;@0501C
 ; PARSE_DECIMAL_LONG_TO_NUMBER_ILLEGAL: go on at NUMBER_ILLEGAL: a jump island placed after PARSE_DECIMAL_LONG_TO_NEGATE_MULTIWORD.
 PARSE_DECIMAL_LONG_TO_NUMBER_ILLEGAL:	jmp	NUMBER_ILLEGAL	;@0501F
 
-; PARSE_DECIMAL_MULTIWORD: the decimal digits at ES:DI into the multiword number at NUMBER_BUFFER
-; (times ten each: two shifts, an add, a shift).
-PARSE_DECIMAL_MULTIWORD:	mov	bx, 53DEh	;@05022
+; PARSE_PACKED_DECIMAL: the CX decimal digits at ES:DI as a packed decimal (one digit per four
+; bits) in the DX-word number at NUMBER_BUFFER (53DEh), for DT without a suffix; a minus sets the
+; top bit (SIGN_TOP_BIT); "Illegal number" for a bad digit, "Value out of range" past its size.
+; (formerly PARSE_DECIMAL_MULTIWORD).
+PARSE_PACKED_DECIMAL:	mov	bx, 53DEh	;@05022
 	call	CLEAR_MULTIWORD	;@05025
 @@1:	mov	al, byte ptr es:[di]	;@05028
 	sub	al, 30h	;@0502B
@@ -9759,8 +10119,10 @@ PARSE_OCTAL_LONG:	mov	bx, 53DEh	;@0505A
 @@2:	jmp	NUMBER_RANGE_ERROR	;@05087
 @@3:	jmp	NUMBER_ILLEGAL	;@0508A
 
-; PARSE_BINARY_LONG, PARSE_OCTAL_LONG, PARSE_DECIMAL_LONG, PARSE_HEX_LONG: the same into the
-; DX-word number at NUMBER_BUFFER, for DQ and DT values.
+; PARSE_BINARY_LONG, PARSE_OCTAL_LONG, PARSE_DECIMAL_LONG, PARSE_HEX_LONG: the CX binary, octal,
+; decimal or hex digits at ES:DI into the DX-word number at NUMBER_BUFFER (53DEh), negated for a
+; minus (NEGATE_MULTIWORD), for DF, DQ and DT values; "Illegal number" for a bad digit, "Value out
+; of range" on overflow.
 PARSE_BINARY_LONG:	mov	bx, 53DEh	;@0508D
 	call	CLEAR_MULTIWORD	;@05090
 @@1:	mov	al, byte ptr es:[di]	;@05093
@@ -9778,7 +10140,9 @@ PARSE_BINARY_LONG:	mov	bx, 53DEh	;@0508D
 @@2:	jmp	NUMBER_RANGE_ERROR	;@050B0
 @@3:	jmp	NUMBER_ILLEGAL	;@050B3
 
-; REAL_TO_DOUBLE, REAL_TO_FLOAT: PARSE_REAL, then rounded to 8 or to 4 bytes.
+; REAL_TO_DOUBLE, REAL_TO_FLOAT: PARSE_REAL, then the 80-bit real at BX (53C2h) rounded and packed
+; there into an 8-byte IEEE double (REAL_TO_DOUBLE) or a 4-byte float (REAL_TO_FLOAT); "Value out
+; of range" when its exponent does not fit.
 REAL_TO_DOUBLE:	call	PARSE_REAL	;@050B6
 	push	si	;@050B9
 	mov	si, bx	;@050BA
@@ -9955,7 +10319,7 @@ QUOTED_VALUE_LONG:	mov	bx, 53DEh	;@0522B
 	inc	di	;@05243
 	dec	cx	;@05244
 @@2:	mov	bx, 53DEh	;@05245
-	call	SWAP_BYTES_MULTIWORD	;@05248
+	call	SHL_BYTE_MULTIWORD	;@05248
 	and	al, al	;@0524B
 	je	@@1	;@0524D
 	jmp	NUMBER_RANGE_ERROR	;@0524F
@@ -10116,8 +10480,12 @@ PARSE_BINARY:	xor	bx, bx	;@0536A
 @@2:	jmp	NUMBER_RANGE_ERROR_2	;@05387
 @@3:	jmp	NUMBER_ILLEGAL_2	;@0538A
 
-; QUOTED_VALUE, QUOTED_VALUE_2: the value of the quoted string at ES:DI (CX long), as a number
-; of up to four characters (NUMBER_BUFFER); without its closing quote it is "Missing end quote".
+; QUOTED_VALUE, QUOTED_VALUE_2: the quoted string at ES:DI (CX long, a doubled quote standing for
+; one); without its closing quote it is "Missing end quote". QUOTED_VALUE: its characters as a
+; number at NUMBER_BUFFER, the last one in the low byte, at most two characters (four in Ideal
+; mode or under .386, MODE_FLAGS 1008h), more being "Value out of range"; then NEGATE_IF_MINUS.
+; QUOTED_VALUE_2: the characters stored in order at NUMBER_BUFFER (no limit here) and CX = their
+; count, then SMALL_NUMBER_SIGN.
 QUOTED_VALUE:	xor	dx, dx	;@0538D
 	mov	word ptr ds:[NUMBER_BUFFER], dx	;@0538F
 	mov	word ptr ds:[NUMBER_BUFFER+2], dx	;@05393
@@ -10207,7 +10575,9 @@ NUMBER_RANGE_ERROR:	mov	cx, 14h	;@05441
 NUMBER_ILLEGAL_2:	mov	dx, 2	;@05446
 NUMBER_ILLEGAL:	mov	cx, 4	;@05449
 
-; NUMBER_ERROR: the number parser's error CX (or, inside a trial parse, a jump back).
+; NUMBER_ERROR: the number parser's error CX: the DX words at 53C2h (and the byte after) cleared;
+; then inside a trial parse the trial is given up (carry, SP from TRIAL_PARSE_SP), with
+; ERRORS_HELD_OFF set it just returns, else ERROR_REPORT.
 NUMBER_ERROR:	mov	bx, 53DEh	;@0544C
 	call	CLEAR_MULTIWORD	;@0544F
 	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@05452
@@ -10257,8 +10627,10 @@ CLEAR_MULTIWORD:	push	cx	;@0549A
 	pop	cx	;@054A8
 	ret	;@054A9
 
-; SWAP_BYTES_MULTIWORD: the DX-word number at BX moved up a byte (AL shifted in), for quoted characters.
-SWAP_BYTES_MULTIWORD:	push	cx	;@054AA
+; SHL_BYTE_MULTIWORD: the DX-word number at BX shifted up one byte, AL shifted in at the bottom;
+; AL = the top byte shifted out (nonzero is overflow for QUOTED_VALUE_LONG) (formerly
+; SWAP_BYTES_MULTIWORD).
+SHL_BYTE_MULTIWORD:	push	cx	;@054AA
 	mov	cx, dx	;@054AB
 @@1:	xchg	byte ptr [bx], al	;@054AD
 	inc	bx	;@054AF
@@ -10323,7 +10695,8 @@ ADD_BYTE_MULTIWORD:	push	cx	;@054EE
 @@2:	pop	cx	;@054FE
 	ret	;@054FF
 
-; SET_NUMBER, NEGATE_NUMBER: the parsed number at NUMBER_BUFFER: set to DX:BX, or negated.
+; SET_NUMBER, NEGATE_NUMBER: the parsed number at NUMBER_BUFFER (5 bytes): SET_NUMBER sets it to
+; DX:BX (top byte 0) and goes on to NEGATE_IF_MINUS; NEGATE_NUMBER negates it.
 SET_NUMBER:	mov	word ptr ds:[NUMBER_BUFFER], bx	;@05500
 	mov	word ptr ds:[NUMBER_BUFFER+2], dx	;@05504
 	mov	byte ptr ds:[NUMBER_BUFFER+4], 0	;@05508
@@ -10341,9 +10714,9 @@ NEGATE_NUMBER:	not	word ptr ds:[NUMBER_BUFFER]	;@05514
 ; NEGATE_NUMBER_RET: return: a jump island placed after NEGATE_NUMBER.
 NEGATE_NUMBER_RET:	ret	;@0552F
 
-; REAL_SCALE_POWER10, REAL_NORMALIZE, REAL_ROUND: a real number's decimal exponent DX applied (the
-; tables of powers of ten at 1B94h and 1C16h), its mantissa shifted until the top bit is set, and
-; rounded.
+; REAL_SCALE_POWER10, REAL_NORMALIZE, REAL_ROUND: a real number's decimal exponent DX applied (times
+; 5^n from the tables at 1B94h and 1C16h, the 2^n already in the exponent), its mantissa shifted
+; until the top bit is set, and rounded.
 REAL_SCALE_POWER10:	test	dh, 80h	;@05530
 	je	@@1	;@05533
 	neg	dx	;@05535
@@ -10393,8 +10766,10 @@ REAL_NORMALIZE:	mov	dx, 4	;@05577
 	stc	;@05598
 @@3:	ret	;@05599
 
-; REAL_MULTIPLY: multiply two extended reals (the exponents added, less the bias 3FFEh), for a
-; real number's power of ten.
+; REAL_MULTIPLY: multiply the extended reals at BX and SI into DI (16 bytes there: the 8-word
+; mantissa product is made at DI, then its top 4 words kept); the exponents added, less the bias
+; 3FFEh, the signs combined; carry when the result is out of range (REAL_NORMALIZE). For a real
+; number's power of ten (REAL_SCALE_POWER10: BX a copy at 55C6h, SI a FLOAT_POWERS entry).
 REAL_MULTIPLY:	push	bx	;@0559A
 	push	si	;@0559B
 	push	di	;@0559C
@@ -10462,7 +10837,8 @@ REAL_ROUND:	add	word ptr [si], ax	;@055FF
 	inc	word ptr [bx+8]	;@0561D
 @@3:	ret	;@05620
 
-; MULTIPLY_MULTIWORD: the CX-word product at DI of the numbers at SI and BX.
+; MULTIPLY_MULTIWORD: the 2*CX-word product at DI of the CX-word numbers at SI and BX (DI's 2*CX
+; words cleared first).
 MULTIPLY_MULTIWORD:	mov	dx, cx	;@05621
 	push	di	;@05623
 	xor	ax, ax	;@05624
@@ -10506,8 +10882,9 @@ MULTIPLY_MULTIWORD:	mov	dx, cx	;@05621
 	loop	@@2	;@0566F
 	ret	;@05671
 
-; DIVIDE_CHECKED: DX:AX divided by DI:CX (one word of divisor when DI is 0), "Divide by 0"
-; giving 0.
+; DIVIDE_CHECKED: DX:AX divided by CX: AX = quotient, DX = remainder (DI := CX). A nonzero DI (a
+; divisor over 16 bits), a zero divisor or a quotient over 16 bits (the DIV faults and
+; DIVIDE_OVERFLOW sets DIVIDE_OVERFLOW_FLAG) is "Divide by 0", with AX = DX = 0.
 DIVIDE_CHECKED:	and	di, di	;@05672
 	jne	@@1	;@05674
 	xor	di, cx	;@05676
@@ -10537,8 +10914,13 @@ DIVIDE_OVERFLOW:	push	ds	;@05693
 	push	ax	;@056A4
 	iret	;@056A5
 
-; OPERANDS_INIT, REGISTERS_INIT: before a pass: the operand pool, and the register and
-; instruction keyword symbols (the tables at REGISTER_SYMBOLS and 5666h).
+; OPERANDS_INIT, REGISTERS_INIT: from ASSEMBLE_INIT, when assembling starts (not per pass).
+; OPERANDS_INIT empties the kept-operand pool (KEPT_OPERAND_LEFT := 0). REGISTERS_INIT empties the
+; operand pool (OPERAND_BLOCK_LIST, OPERAND_POOL_LEFT), clears the 0Dh words at 569Ch, loads the
+; register and type keyword symbols (FIRST_REGISTER_SYMBOL, FIRST_TYPE_SYMBOL), fills the register
+; symbol table at REGISTER_SYMBOLS and the segment register, emulator fixup and instruction symbol
+; table at 5666h, assumes NOTHING for every segment register, defines the symbol .TYPE as 0 and
+; makes DS the default segment register.
 OPERANDS_INIT:	xor	ax, ax	;@056A6
 	mov	word ptr ds:[KEPT_OPERAND_LEFT], ax	;@056A8
 	ret	;@056AB
@@ -10604,8 +10986,11 @@ REGISTERS_INIT:	xor	ax, ax	;@056AC
 	mov	word ptr ds:[DEFAULT_SEGMENT_REG], ax	;@05733
 	ret	;@05736
 
-; FREE_OPERAND_POOL: free the operand pool's unused paragraphs.
-FREE_OPERAND_POOL:	mov	dx, word ptr ds:[KEPT_OPERAND_LEFT]	;@05737
+; FREE_KEPT_OPERANDS: give back the unused paragraphs of the kept-operand pool (KEPT_OPERAND_NEXT,
+; KEPT_OPERAND_LEFT: the operands STORE_VALUE keeps in symbol values), so the next STORE_VALUE
+; starts a new block; carry clear when something was freed, set when nothing was left (formerly
+; FREE_OPERAND_POOL).
+FREE_KEPT_OPERANDS:	mov	dx, word ptr ds:[KEPT_OPERAND_LEFT]	;@05737
 	and	dx, dx	;@0573B
 	je	@@1	;@0573D
 	mov	word ptr ds:[KEPT_OPERAND_LEFT], 0	;@0573F
@@ -10616,7 +11001,9 @@ FREE_OPERAND_POOL:	mov	dx, word ptr ds:[KEPT_OPERAND_LEFT]	;@05737
 @@1:	stc	;@0574F
 	ret	;@05750
 
-; RESET_OPERANDS: start the operand pool again from its first block.
+; RESET_OPERANDS: start the operand pool again from its first (oldest) block: the newer blocks
+; chained before it on OPERAND_BLOCK_LIST are freed, and OPERAND_POOL_NEXT and OPERAND_POOL_LEFT
+; are set to that block's space after its one-paragraph header.
 RESET_OPERANDS:	mov	cx, word ptr ds:[OPERAND_BLOCK_LIST]	;@05751
 	jcxz	@@1	;@05755
 	mov	ax, cx	;@05757
@@ -10753,13 +11140,15 @@ WRITE_OFFSET_OPERAND	label	near
 @@4:	ret	;@05897
 @@5:	push	es	;@05898
 	push	bp	;@05899
-	mov	ax, word ptr es:[bp+OPND_MODRM]	;@0589A
+	mov	ax, word ptr es:[bp+OPND_NUMBER_NAME]	;@0589A
 	call	far ptr HANDLE_ADDRESS	;@0589E
 	call	SYMBOL_NAME	;@058A3
 	call	far ptr LIST_CODE_TEXT	;@058A6
 	pop	bp	;@058AB
 	pop	es	;@058AC
 	ret	;@058AD
+; WRITE_NAME_PLUS_OFFSET: for address kind 4 (a segment value; OPERAND_TEXT_HANDLERS entry 4): the
+; name of the operand's frame (OPND_FRAME) and "+n" for a nonzero value, written as text.
 WRITE_NAME_PLUS_OFFSET	label	near
 	mov	ax, word ptr es:[bp+OPND_FRAME]	;@058AE
 	push	es	;@058B2
@@ -10829,8 +11218,8 @@ WRITE_BASE_NAMES	label	near
 	pop	bp	;@0594B
 	pop	es	;@0594C
 @@9:	ret	;@0594D
-; WRITE_FRAME_NAME: the operand's frame name (its segment +14h, else its group +18h) written, then
-; "+n" for a nonzero frame adjustment at +16h.
+; WRITE_FRAME_NAME: the name of the operand's override (OPND_OVERRIDE, +14h), else of its frame
+; (OPND_FRAME, +18h), written, then "+n" for a nonzero segment part OPND_FIELD_16 (+16h).
 WRITE_FRAME_NAME	label	near
 @@10:	mov	ax, word ptr es:[bp+OPND_OVERRIDE]	;@0594E
 	and	ax, ax	;@05952
@@ -10902,10 +11291,12 @@ OPERAND_POOL_REFILL:	mov	ax, 61h	;@059C5
 	mov	word ptr ds:[OPERAND_POOL_NEXT], ax	;@059E9
 	jmp	NEW_OPERAND_TAKE	;@059EC
 
-; NEW_MEMORY_OPERAND: a new operand, checked as a memory reference (THIS, LABEL).
+; NEW_MEMORY_OPERAND: a stand-in operand after a missing type or pointer expression (THIS and
+; LABEL after "Missing or illegal type specifier", ERROR_NEED_POINTER_EXPR): a new operand passed
+; through CHECK_POINTER_KIND and OPERAND_AS_POINTER; AL = 0.
 NEW_MEMORY_OPERAND:	call	NEW_OPERAND	;@059EE
 	call	CHECK_POINTER_KIND	;@059F1
-	call	CHECK_MEMORY_REFERENCE	;@059F4
+	call	OPERAND_AS_POINTER	;@059F4
 	xor	al, al	;@059F7
 	ret	;@059F9
 ; NEW_OPERAND_AX_DX: ES:BP = a new operand with the value DX:AX (+0Ah, +0Ch).
@@ -10916,7 +11307,10 @@ NEW_OPERAND_AX_DX:	mov	bx, ax	;@059FA
 	ret	;@05A07
 
 ; SAME_VALUE: zero flag when the operand AX has the value of the record at ES:DI (an EQU's value
-; checked again in a later pass).
+; checked again in a later pass). A short record compares OPND_VALUE, OPND_VALUE_HIGH and
+; OPND_VALUE_TOP (an operand with OPND_FLAGS set differs); a kept-operand record compares all 28h
+; bytes. The zero flag is also returned, without comparing, when the operand or the record refers
+; to an undefined symbol (OPND_SYMBOL, VALUE_UNDEF, or the kept operand's +6).
 SAME_VALUE:	mov	dx, si	;@05A08
 	push	es	;@05A0A
 	call	far ptr HANDLE_ADDRESS	;@05A0B
@@ -11125,11 +11519,14 @@ CHECK_UNDEFINED_OPERAND:	cmp	word ptr es:[bp+6], 0	;@05BCF
 	ret	;@05BD6
 @@1:	jmp	NOTE_UNDEFINED	;@05BD7
 TYPE_OF_DISTANCE	db	0FFh, 0FFh, 0FEh	;@05BDA
-; EVAL_TYPE: TYPE's value for the left operand: its size, or -1/-2 for a
-; near or far code label (TYPE_OF_DISTANCE); the operand made a plain number.
+; EVAL_TYPE: the value of TYPE: the operand's size (TYPE_SIZE of its kind and type, or of its PTR
+; type when OPND_SIZE is 80h and OPND_STATE bit 6 is set); the kinds SHORT, NEAR and FAR (87h-89h)
+; give 0FFFFh, 0FFFFh and 0FFFEh (TYPE_OF_DISTANCE), but only as the operand's own kind: a PTR
+; type of SHORT, NEAR or FAR goes to TYPE_SIZE (1, 2, 4). The operand becomes a plain constant
+; (size, flags, type, frame, segment, address kind, override and PTR type cleared).
 EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05BDD
 	call	CHECK_POINTER_KIND	;@05BE0
-	call	CHECK_MEMORY_REFERENCE	;@05BE3
+	call	OPERAND_AS_POINTER	;@05BE3
 	mov	bl, byte ptr es:[bp+OPND_SIZE]	;@05BE6
 	mov	cx, word ptr es:[bp+OPND_TYPE]	;@05BEA
 	cmp	bl, 80h	;@05BEE
@@ -11170,8 +11567,11 @@ EVAL_TYPE:	call	SET_LEFT_OPERAND	;@05BDD
 	mov	byte ptr es:[bp+OPND_PTR_SIZE], al	;@05C5F
 	mov	word ptr es:[bp+OPND_PTR_TYPE], ax	;@05C63
 	jmp	LEFT_OPERAND_OK	;@05C67
-; OPERAND_MARK_FINAL: ES:BP marked complete (+5 bit 7); ZF set.
-OPERAND_MARK_FINAL:	or	byte ptr es:[bp+5], 80h	;@05C6A
+; OPERAND_MARK_BRACKETED: the operand ES:BP marked as written in square brackets (OPND_STATE bit
+; 7), after OP_BRACKET's "[...]"; AL = 0, zero flag. The bit makes SMALL and LARGE convert it to
+; memory and draws the "Constant assumed to mean immediate constant" warning (formerly
+; OPERAND_MARK_FINAL).
+OPERAND_MARK_BRACKETED:	or	byte ptr es:[bp+5], 80h	;@05C6A
 	xor	al, al	;@05C6F
 	ret	;@05C71
 ; OPERAND_RESOLVE: PARSE_OPERAND's end for MASM mode: an offset,
@@ -11214,13 +11614,16 @@ OPERAND_RESOLVE_2:	test	byte ptr es:[bp+5], 20h	;@05CCB
 	xor	al, al	;@05CD6
 	ret	;@05CD8
 
-; MAKE_MEMORY_OPERAND, CONVERT_TO_MEMORY: make the operand ES:BP a memory operand, its distance kept in
-; its type.
+; CONVERT_TO_MEMORY: the operand ES:BP (the left operand) checked as a pointer and memory reference,
+; then made a memory operand (MAKE_MEMORY_OPERAND).
 CONVERT_TO_MEMORY:	call	SET_LEFT_OPERAND	;@05CD9
 	call	CHECK_POINTER_KIND	;@05CDC
-	call	CHECK_MEMORY_REFERENCE	;@05CDF
+	call	OPERAND_AS_POINTER	;@05CDF
 	call	MAKE_MEMORY_OPERAND	;@05CE2
 	jmp	LEFT_OPERAND_OK	;@05CE5
+; MAKE_MEMORY_OPERAND: make the operand ES:BP a memory operand: OPND_SIZE bit 7 cleared,
+; OPND_FLAGS bit 7 set, and the address size bits of OPND_STATE (bits 0-1: 1 for 16-bit or SMALL,
+; 2 for 32-bit or LARGE) moved to bits 2-3, bits 0-1 cleared.
 MAKE_MEMORY_OPERAND:	and	byte ptr es:[bp+OPND_SIZE], 7Fh	;@05CE8
 	or	byte ptr es:[bp+OPND_FLAGS], 80h	;@05CED
 	mov	al, byte ptr es:[bp+OPND_STATE]	;@05CF2
@@ -11230,29 +11633,33 @@ MAKE_MEMORY_OPERAND:	and	byte ptr es:[bp+OPND_SIZE], 7Fh	;@05CE8
 	and	byte ptr es:[bp+OPND_STATE], 0F0h	;@05CFC
 	or	byte ptr es:[bp+OPND_STATE], al	;@05D01
 	ret	;@05D05
-; OPERAND_NEAR: SMALL's operand: ES:BP's +5 low bits := 1 (made a memory operand first when
-; it is marked complete); zero flag.
-OPERAND_NEAR:	test	byte ptr es:[bp+OPND_STATE], 80h	;@05D06
+; OPERAND_SMALL: the operator SMALL (under .386, both modes): the operand ES:BP gets the 16-bit
+; address size (1) in OPND_STATE bits 0-1, made a memory operand first (CONVERT_TO_MEMORY) when it
+; was written in brackets (OPND_STATE bit 7); AL = 0, zero flag (formerly OPERAND_NEAR).
+OPERAND_SMALL:	test	byte ptr es:[bp+OPND_STATE], 80h	;@05D06
 	je	@@1	;@05D0B
 	call	CONVERT_TO_MEMORY	;@05D0D
 @@1:	and	byte ptr es:[bp+OPND_STATE], 0FCh	;@05D10
 	or	byte ptr es:[bp+OPND_STATE], 1	;@05D15
 	xor	al, al	;@05D1A
 	ret	;@05D1C
-; OPERAND_FAR: LARGE's operand: as OPERAND_NEAR with +5 low bits := 2.
-OPERAND_FAR:	test	byte ptr es:[bp+OPND_STATE], 80h	;@05D1D
+; OPERAND_LARGE: LARGE's operand: as OPERAND_SMALL with +5 low bits := 2.
+OPERAND_LARGE:	test	byte ptr es:[bp+OPND_STATE], 80h	;@05D1D
 	je	@@1	;@05D22
 	call	CONVERT_TO_MEMORY	;@05D24
 @@1:	and	byte ptr es:[bp+5], 0FCh	;@05D27
 	or	byte ptr es:[bp+5], 2	;@05D2C
 	xor	al, al	;@05D31
 	ret	;@05D33
-; OPERAND_MAKE_TYPE: SHORT's operand: the left operand's kind := 87h (the SHORT type).
+; OPERAND_MAKE_TYPE: MASM's SHORT operator: the left operand's kind (OPND_SIZE) set to 87h, SHORT.
 OPERAND_MAKE_TYPE:	call	SET_LEFT_OPERAND	;@05D34
 	mov	byte ptr es:[bp+OPND_SIZE], 87h	;@05D37
 	jmp	LEFT_OPERAND_OK	;@05D3C
-; OPERAND_MEMBER_ACCESS: after a "." member, a left operand that holds a type
-; (+5 bit 6) gets its kind (OPERAND_TYPE_KIND) and type from +25h and +1Ch.
+; OPERAND_MEMBER_ACCESS: MASM's "term.member", after EXPR_ADD has added the member: when the left
+; operand is a type (OPND_SIZE bit 7), or a bracketed relocatable address with a register
+; (OPND_FLAGS bits 6 and 2, OPND_STATE bit 7), and has a PTR type (OPND_STATE bit 6), that PTR
+; type (OPERAND_TYPE_KIND of OPND_PTR_SIZE and OPND_PTR_TYPE) becomes its kind and type and the
+; PTR type is cleared.
 OPERAND_MEMBER_ACCESS:	call	SET_LEFT_OPERAND	;@05D3F
 	test	byte ptr es:[bp+OPND_SIZE], 80h	;@05D42
 	jne	@@1	;@05D47
@@ -11265,7 +11672,7 @@ OPERAND_MEMBER_ACCESS:	call	SET_LEFT_OPERAND	;@05D3F
 @@1:	test	byte ptr es:[bp+OPND_STATE], 40h	;@05D5E
 	je	@@2	;@05D63
 	call	CHECK_POINTER_KIND	;@05D65
-	call	CHECK_MEMORY_REFERENCE	;@05D68
+	call	OPERAND_AS_POINTER	;@05D68
 	test	byte ptr es:[bp+OPND_STATE], 40h	;@05D6B
 	je	@@2	;@05D70
 	mov	al, byte ptr es:[bp+OPND_PTR_SIZE]	;@05D72
@@ -11279,7 +11686,10 @@ OPERAND_MEMBER_ACCESS:	call	SET_LEFT_OPERAND	;@05D3F
 	and	byte ptr es:[bp+OPND_STATE], 0BFh	;@05D8F
 @@2:	jmp	LEFT_OPERAND_OK	;@05D94
 
-; OPERAND_TYPE_KIND: a type operand's kind (a structure's size kept in MASM mode).
+; OPERAND_TYPE_KIND: the kind AL and type DI of a type, returned in AL and DI: in MASM mode a
+; structure (AL 8Ah) whose size has a plain size code (TYPE_SIZE, then SIZE_FROM_TYPE) becomes
+; that size kind (code + 80h) with DI 0; otherwise they are unchanged. (A size of 64K or more
+; would return with BX still pushed: 05937 jumps past the pop at 0593C.)
 OPERAND_TYPE_KIND:	cmp	al, 8Ah	;@05D97
 	jne	@@2	;@05D99
 	test	word ptr ds:[MODE_FLAGS], 1000h	;@05D9B
@@ -11303,9 +11713,11 @@ OPERAND_TYPE_KIND:	cmp	al, 8Ah	;@05D97
 	jmp	short @@2	;@05DBF
 @@1:	mov	al, 8Ah	;@05DC1
 @@2:	ret	;@05DC3
-; TRIAL_FAIL_OR_SHORT: MASM's "type PTR expression": the size type of the left operand given to the
-; right one (a structure's size, overrides kept); in a trial parse an error returns at once.
-TRIAL_FAIL_OR_SHORT:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@05DC4
+; OPERAND_PTR_MASM: MASM's "type PTR expression" (from PTR_OPERAND, reached when PTR follows a
+; term): the size type of the left operand given to the right one (a structure's size, overrides
+; kept). In a trial parse, unless MODE_FLAGS bit 2000h is set, the trial is given up at once
+; (carry, SP from TRIAL_PARSE_SP) (formerly TRIAL_FAIL_OR_SHORT).
+OPERAND_PTR_MASM:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@05DC4
 	je	@@1	;@05DC9
 	test	word ptr ds:[MODE_FLAGS], 2000h	;@05DCB
 	jne	@@1	;@05DD1
@@ -11369,10 +11781,12 @@ TRIAL_FAIL_OR_SHORT:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@05DC4
 	mov	word ptr es:[bp+OPND_OVERRIDE], ax	;@05E9A
 	mov	word ptr es:[bp+OPND_FRAME], cx	;@05E9E
 	jmp	RIGHT_OPERAND_OK	;@05EA2
-; OPERAND_PTR_MEMORY: Ideal's "type PTR expression": operands checked; on to OPERAND_PTR_DONE.
+; OPERAND_PTR_MEMORY: Ideal mode's "type PTR expression" (also a type directly followed by an
+; expression): the left operand is the type, the right the expression, which is first checked as
+; a pointer and memory reference (CHECK_POINTER_KIND, OPERAND_AS_POINTER); on to OPERAND_PTR_DONE.
 OPERAND_PTR_MEMORY:	call	SET_OPERANDS	;@05EA5
 	call	CHECK_POINTER_KIND	;@05EA8
-	call	CHECK_MEMORY_REFERENCE	;@05EAB
+	call	OPERAND_AS_POINTER	;@05EAB
 ; OPERAND_PTR_DONE: the left operand's kind and type (+0, +2) given to the right one,
 ; whose +25h and +1Ch are cleared.
 OPERAND_PTR_DONE:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@05EAE
@@ -11385,11 +11799,11 @@ OPERAND_PTR_DONE:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@05EAE
 	mov	byte ptr es:[bp+OPND_PTR_SIZE], al	;@05EC8
 	mov	word ptr es:[bp+OPND_PTR_TYPE], ax	;@05ECC
 	jmp	RIGHT_OPERAND_OK	;@05ED0
-; OPERAND_PTR_KIND: Ideal's "type HIGH expression": the right operand's offset moved up by its
+; OPERAND_TYPE_HIGH: Ideal's "type HIGH expression": the right operand's offset moved up by its
 ; size less the type's, then OPERAND_PTR_DONE.
-OPERAND_PTR_KIND:	call	SET_OPERANDS	;@05ED3
+OPERAND_TYPE_HIGH:	call	SET_OPERANDS	;@05ED3
 	call	NEED_TYPE_KIND_2	;@05ED6
-	call	CHECK_MEMORY_REFERENCE	;@05ED9
+	call	OPERAND_AS_POINTER	;@05ED9
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@05EDC
 	call	NEED_TYPE_KIND_2	;@05EE0
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@05EE3
@@ -11414,56 +11828,68 @@ OPERAND_PTR_KIND:	call	SET_OPERANDS	;@05ED3
 	adc	byte ptr es:[bp+OPND_VALUE_TOP], 0	;@05F19
 	call	CHECK_VALUE_SIGN	;@05F1E
 @@1:	jmp	OPERAND_PTR_DONE	;@05F21
-; OPERAND_PTR_KIND_2: Ideal's "type LOW expression": both checked as types; OPERAND_PTR_DONE.
-OPERAND_PTR_KIND_2:	call	SET_OPERANDS	;@05F23
+; OPERAND_TYPE_LOW: Ideal's "type LOW expression": both checked as types; OPERAND_PTR_DONE.
+OPERAND_TYPE_LOW:	call	SET_OPERANDS	;@05F23
 	call	NEED_TYPE_KIND_2	;@05F26
-	call	CHECK_MEMORY_REFERENCE	;@05F29
+	call	OPERAND_AS_POINTER	;@05F29
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@05F2C
 	call	NEED_TYPE_KIND_2	;@05F30
 	jmp	OPERAND_PTR_DONE	;@05F33
 
-; TYPE_UNKNOWN: the type keyword UNKNOWN, after an operand (as in UNKNOWN PTR): its size and kind.
+; TYPE_UNKNOWN: the type keyword UNKNOWN as an expression term (before an operand, as in UNKNOWN
+; PTR): a new operand of kind 80h (NEW_OPERAND_KIND).
 TYPE_UNKNOWN:	mov	bl, 80h	;@05F36
 	jmp	short NEW_OPERAND_KIND	;@05F38
 
-; TYPE_BYTE: the type keyword BYTE, after an operand (as in BYTE PTR): its size and kind.
+; TYPE_BYTE: the type keyword BYTE as an expression term (before an operand, as in BYTE PTR): a
+; new operand of kind 81h (NEW_OPERAND_KIND).
 TYPE_BYTE:	mov	bl, 81h	;@05F3A
 	jmp	short NEW_OPERAND_KIND	;@05F3C
 
-; TYPE_CODEPTR: the type keyword CODEPTR, after an operand (as in CODEPTR PTR): its size and kind.
+; TYPE_CODEPTR: the type keyword CODEPTR as an expression term (before an operand): DWORD (kind
+; 83h) when MODEL_AND_LANGUAGE bit 1 (far code) is set, else WORD (82h).
 TYPE_CODEPTR:	test	byte ptr ds:[MODEL_AND_LANGUAGE], 2	;@05F3E
 	jne	TYPE_DWORD	;@05F43
 	jmp	short TYPE_WORD	;@05F45
 
-; TYPE_DATAPTR: the type keyword DATAPTR, after an operand (as in DATAPTR PTR): its size and kind.
+; TYPE_DATAPTR: the type keyword DATAPTR as an expression term (before an operand): DWORD (kind
+; 83h) when MODEL_AND_LANGUAGE bit 3 (far data) is set, else WORD (82h).
 TYPE_DATAPTR:	test	byte ptr ds:[MODEL_AND_LANGUAGE], 8	;@05F47
 	jne	TYPE_DWORD	;@05F4C
 
-; TYPE_WORD: the type keyword WORD, after an operand (as in WORD PTR): its size and kind.
+; TYPE_WORD: the type keyword WORD as an expression term (before an operand, as in WORD PTR): a
+; new operand of kind 82h (NEW_OPERAND_KIND).
 TYPE_WORD:	mov	bl, 82h	;@05F4E
 	jmp	short NEW_OPERAND_KIND	;@05F50
 
-; TYPE_DWORD: the type keyword DWORD, after an operand (as in DWORD PTR): its size and kind.
+; TYPE_DWORD: the type keyword DWORD as an expression term (before an operand, as in DWORD PTR): a
+; new operand of kind 83h (NEW_OPERAND_KIND).
 TYPE_DWORD:	mov	bl, 83h	;@05F52
 	jmp	short NEW_OPERAND_KIND	;@05F54
 
-; TYPE_QWORD: the type keyword QWORD, after an operand (as in QWORD PTR): its size and kind.
+; TYPE_QWORD: the type keyword QWORD as an expression term (before an operand, as in QWORD PTR): a
+; new operand of kind 84h (NEW_OPERAND_KIND).
 TYPE_QWORD:	mov	bl, 84h	;@05F56
 	jmp	short NEW_OPERAND_KIND	;@05F58
 
-; TYPE_PWORD: the type keywords PWORD and FWORD, after an operand (as in PWORD PTR): its size and kind.
+; TYPE_PWORD: the type keywords PWORD and FWORD as expression terms (before an operand, as in
+; PWORD PTR): a new operand of kind 85h (NEW_OPERAND_KIND).
 TYPE_PWORD:	mov	bl, 85h	;@05F5A
 	jmp	short NEW_OPERAND_KIND	;@05F5C
 
-; TYPE_TBYTE: the type keyword TBYTE, after an operand (as in TBYTE PTR): its size and kind.
+; TYPE_TBYTE: the type keyword TBYTE as an expression term (before an operand, as in TBYTE PTR): a
+; new operand of kind 86h (NEW_OPERAND_KIND).
 TYPE_TBYTE:	mov	bl, 86h	;@05F5E
 	jmp	short NEW_OPERAND_KIND	;@05F60
 
-; TYPE_SHORT: the type keyword SHORT, after an operand (as in SHORT PTR): its size and kind.
+; TYPE_SHORT: the type keyword SHORT as an expression term (before an operand): a new operand of
+; kind 87h (NEW_OPERAND_KIND).
 TYPE_SHORT:	mov	bl, 87h	;@05F62
 	jmp	short NEW_OPERAND_KIND	;@05F64
 
-; TYPE_PROC: the type keyword PROC, after an operand (as in PROC PTR): its size and kind.
+; TYPE_PROC: the type keyword PROC as an expression term (before an operand): FAR (kind 89h) when
+; MODEL_AND_LANGUAGE bit 1 (far code) is set, else NEAR (88h); also the default distance of a PROC
+; statement without a type (0E129, 0E169).
 TYPE_PROC:	test	byte ptr ds:[MODEL_AND_LANGUAGE], 2	;@05F66
 	jne	@@1	;@05F6B
 TYPE_NEAR	label	near
@@ -11476,8 +11902,8 @@ NEW_OPERAND_KIND:	call	NEW_OPERAND	;@05F73
 	mov	byte ptr es:[bp+OPND_SIZE], bl	;@05F76
 	xor	al, al	;@05F7A
 	ret	;@05F7C
-; OPERAND_STRUC_TYPE: a structure name as a type: ES:BP = a new operand of kind 8Ah, the structure AX (+2),
-; noted in the cross-reference.
+; OPERAND_STRUC_TYPE: from EXPR_TYPE_PREFIX, a structure name as a type: ES:BP = a new operand of
+; kind 8Ah with the structure AX in OPND_TYPE (+2), its use noted for the cross-reference.
 OPERAND_STRUC_TYPE:	push	ax	;@05F7D
 	call	NEW_OPERAND	;@05F7E
 	pop	ax	;@05F81
@@ -11488,9 +11914,9 @@ OPERAND_STRUC_TYPE:	push	ax	;@05F7D
 	xor	al, al	;@05F90
 	ret	;@05F92
 ; OPERAND_SIZED_TYPE: a record name as a type: ES:BP = a new operand of the record AX's default type kind
-; (STRUC_DEFAULT_INFO's BL less 0A0h).
+; (RECORD_TYPE_INFO's BL less 0A0h).
 OPERAND_SIZED_TYPE:	call	far ptr HANDLE_ADDRESS	;@05F93
-	call	STRUC_DEFAULT_INFO	;@05F98
+	call	RECORD_TYPE_INFO	;@05F98
 	push	bx	;@05F9B
 	call	NEW_OPERAND	;@05F9C
 	pop	bx	;@05F9F
@@ -11498,9 +11924,9 @@ OPERAND_SIZED_TYPE:	call	far ptr HANDLE_ADDRESS	;@05F93
 	mov	byte ptr es:[bp+OPND_SIZE], bl	;@05FA3
 	xor	al, al	;@05FA7
 	ret	;@05FA9
-; OPERAND_NUMBER_PREFIX: a name as a type not yet known: ES:BP = a new operand with the symbol AX at +6 (a
-; forward reference; the line marked in pass 1).
-OPERAND_NUMBER_PREFIX:	mov	bx, ax	;@05FAA
+; OPERAND_UNDEFINED_TYPE: a name as a type not yet known: ES:BP = a new operand with the symbol AX
+; at +6 (a forward reference; the line marked in pass 1).
+OPERAND_UNDEFINED_TYPE:	mov	bx, ax	;@05FAA
 	call	NEW_OPERAND	;@05FAC
 	mov	word ptr es:[bp+OPND_SYMBOL], bx	;@05FAF
 	test	byte ptr ds:[PASS_FLAGS], 0Bh	;@05FB3
@@ -11513,7 +11939,7 @@ OPERAND_NUMBER_PREFIX:	mov	bx, ax	;@05FAA
 OPERAND_DOT_MEMBER:	mov	word ptr ds:[MIDDLE_OPERAND], ax	;@05FC2
 	call	SET_LEFT_OPERAND	;@05FC5
 	call	NEED_TYPE_KIND	;@05FC8
-	call	CHECK_MEMORY_REFERENCE	;@05FCB
+	call	OPERAND_AS_POINTER	;@05FCB
 	cmp	byte ptr es:[bp+OPND_SIZE], 8Ah	;@05FCE
 	jne	@@1	;@05FD3
 	mov	ax, word ptr es:[bp+OPND_TYPE]	;@05FD5
@@ -11535,7 +11961,8 @@ OPERAND_DOT_MEMBER:	mov	word ptr ds:[MIDDLE_OPERAND], ax	;@05FC2
 	call	NOTE_UNDEFINED	;@0600F
 	jmp	LEFT_OPERAND_OK	;@06012
 
-; TRIAL_FAIL_OR_COLON: a "segment:" override; in a trial parse an error returns at once.
+; TRIAL_FAIL_OR_COLON: the "segment:" override operator (Ideal and MASM); in a trial parse, unless
+; MODE_FLAGS bit 2000h is set, the trial is given up at once (carry, SP from TRIAL_PARSE_SP).
 TRIAL_FAIL_OR_COLON:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@06015
 	je	@@1	;@0601A
 	test	word ptr ds:[MODE_FLAGS], 2000h	;@0601C
@@ -11550,7 +11977,7 @@ TRIAL_FAIL_OR_COLON:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@06015
 	and	byte ptr es:[bp+5], 0EFh	;@06037
 @@2:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@0603C
 	call	NEED_SCALAR	;@06040
-	call	CHECK_INDEX_OPERANDS	;@06043
+	call	CHECK_OVERRIDE_OPERAND	;@06043
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@06046
 	test	byte ptr es:[bp+OPND_SIZE], 80h	;@0604A
 	jne	@@3	;@0604F
@@ -11651,27 +12078,30 @@ TRIAL_FAIL_OR_COLON:	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@06015
 	call	OPERAND_TO_POINTER	;@06177
 	call	OPERAND_FRAME	;@0617A
 	jmp	RIGHT_OPERAND_OK	;@0617D
-; OPERAND_OVERRIDE_KEEP: SYMTYPE's value: OPERAND_OVERRIDE_BODY on the left operand, its +6 kept.
-OPERAND_OVERRIDE_KEEP:	call	SET_LEFT_OPERAND	;@06180
+; EVAL_SYMTYPE: SYMTYPE's value: SYMTYPE_BITS on the left operand, its +6 symbol (the
+; forward-reference mark) kept (formerly OPERAND_OVERRIDE_KEEP).
+EVAL_SYMTYPE:	call	SET_LEFT_OPERAND	;@06180
 	push	word ptr es:[bp+OPND_SYMBOL]	;@06183
-	call	OPERAND_OVERRIDE_BODY	;@06187
+	call	SYMTYPE_BITS	;@06187
 	pop	word ptr es:[bp+OPND_SYMBOL]	;@0618A
 	jmp	LEFT_OPERAND_OK	;@0618E
-; OPERAND_OVERRIDE: .TYPE's value: OPERAND_OVERRIDE_BODY on the left operand (its .TYPE bits).
-OPERAND_OVERRIDE:	call	SET_LEFT_OPERAND	;@06191
-	call	OPERAND_OVERRIDE_BODY	;@06194
+; EVAL_DOT_TYPE: .TYPE's value: SYMTYPE_BITS on the left operand (its .TYPE bits).
+EVAL_DOT_TYPE:	call	SET_LEFT_OPERAND	;@06191
+	call	SYMTYPE_BITS	;@06194
 	jmp	LEFT_OPERAND_OK	;@06197
 
-; OPERAND_OVERRIDE_BODY: the SYMTYPE/.TYPE attribute byte of the operand at ES:BP (CL: 80h a
-; segment or group, 20h-2Ah its mode bits) made its value (TASM's name and comment, which say a
-; segment override, do not fit: its only callers are SYMTYPE and .TYPE).
-OPERAND_OVERRIDE_BODY:	xor	cl, cl	;@0619A
+; SYMTYPE_BITS: the SYMTYPE/.TYPE attribute byte of the operand ES:BP (the left operand) made its
+; value (callers EVAL_SYMTYPE and EVAL_DOT_TYPE): 0 while it names an undefined symbol
+; (OPND_SYMBOL); else the MASM bits 20h defined, 1 code (a SHORT, NEAR or FAR type, 87h-89h),
+; 2 data, 4 constant, 8 direct address, 10h register, and 80h for an address in an external
+; symbol (IS_EXTERNAL_SYMBOL).
+SYMTYPE_BITS:	xor	cl, cl	;@0619A
 	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@0619C
 	jne	@@9	;@061A1
 	test	byte ptr es:[bp+OPND_FLAGS], 4	;@061A3
 	je	@@1	;@061A8
 	mov	ax, word ptr es:[bp+OPND_SEGMENT]	;@061AA
-	call	IS_SEGMENT_OR_GROUP	;@061AE
+	call	IS_EXTERNAL_SYMBOL	;@061AE
 	je	@@1	;@061B1
 	or	cl, 80h	;@061B3
 @@1:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@061B6
@@ -11808,7 +12238,12 @@ SET_TRUTH:	mov	word ptr es:[bp+0Ah], ax	;@0631F
 	mov	byte ptr es:[bp+24h], al	;@06327
 	jmp	LEFT_OPERAND_OK	;@0632B
 
-; DIFFERENCE_FLAGS: the flags of the difference EXPR_SUB left, for the comparisons.
+; DIFFERENCE_FLAGS: the flags of the difference EXPR_SUB left in the operand ES:BP, for the
+; comparisons. A nonzero difference (only the low word is tested unless Ideal mode or .386,
+; MODE_FLAGS 1008h) gives ZF clear and CF = the sign (bit 0 of OPND_VALUE_TOP). A zero one clears
+; OPND_FLAGS bits 4-6 and the registers decide, CF clear: none, ZF set; a scaled one (bit 5) or a
+; base without an index, ZF clear; a base and an index, ZF from comparing OPND_BASE with
+; OPND_INDEX.
 DIFFERENCE_FLAGS:	mov	ax, word ptr es:[bp+0Ah]	;@0632E
 	test	word ptr ds:[MODE_FLAGS], 1008h	;@06332
 	jne	@@1	;@06338
@@ -12026,10 +12461,10 @@ EXPR_SUB:	call	SET_OPERANDS	;@06469
 @@11:	cmp	al, ah	;@065CB
 	jne	@@9	;@065CD
 	mov	ax, bx	;@065CF
-	call	IS_SEGMENT_OR_GROUP	;@065D1
+	call	IS_EXTERNAL_SYMBOL	;@065D1
 	jne	@@9	;@065D4
 	mov	ax, word ptr es:[bp+OPND_SEGMENT]	;@065D6
-	call	IS_SEGMENT_OR_GROUP	;@065DA
+	call	IS_EXTERNAL_SYMBOL	;@065DA
 	je	@@9	;@065DD
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@065DF
 	mov	word ptr es:[bp+OPND_FRAME], ax	;@065E3
@@ -12088,8 +12523,17 @@ EXPR_SUB:	call	SET_OPERANDS	;@06469
 	mov	word ptr es:[bp+OPND_FIELD_16], 0	;@06692
 	jmp	CHECK_VALUE_SIGN	;@06698
 
-; EXPR_MUL, EXPR_DIV, EXPR_MOD: the product, quotient or remainder of the operands at [LEFT_OPERAND]
-; and [RIGHT_OPERAND] (plain numbers only).
+; EXPR_MUL, EXPR_DIV, EXPR_MOD: the product, quotient or remainder of the operands at
+; [LEFT_OPERAND] and [RIGHT_OPERAND], the result in the right operand. EXPR_DIV and EXPR_MOD take
+; plain numbers only. EXPR_MUL also takes a register operand (OPND_FLAGS bit 6) times a number,
+; for a scaled index: the result keeps the register (OPND_BASE) and its OPND_SCALE is multiplied
+; by the number (not when the right operand is bracketed, OPND_STATE bit 7); a scale that does not
+; fit a signed word is "Arithmetic overflow" and becomes 1, and OPND_FLAGS bit 5 marks a scale
+; other than 1. Without Ideal mode or .386 EXPR_MUL's values must fit 16 signed bits
+; (CHECK_SIGNED_16), else 32 (CHECK_RANGE_32). When the register is the right operand, the
+; number's top byte is read after DI was overwritten with its high word (06733-06736), so
+; SIGNED_MUL gets a wrong byte as the number's sign (BL) and the scale can come out negated, with
+; its overflow test on the wrong product (an original bug; TASM reads the byte right).
 EXPR_MUL:	call	SET_OPERANDS	;@0669B
 	call	INHERIT_OVERRIDE_CHECK	;@0669E
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@066A1
@@ -12211,8 +12655,8 @@ SET_RIGHT_VALUE:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@067FC
 	call	CHECK_VALUE_SIGN	;@06814
 	jmp	INHERIT_TYPE_JUMP	;@06817
 
-; EXPR_SHL, EXPR_SHR: shift the left operand by the right one (a negative count shifts the
-; other way; SHIFT_LEFT and SHIFT_RIGHT do the work, 0 past 31).
+; EXPR_SHR: SHR: the left operand shifted right by the right one; a negative count shifts left
+; instead.
 EXPR_SHR:	call	SCALAR_OPERANDS	;@0681A
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@0681D
 	test	byte ptr es:[bp+OPND_VALUE_TOP], 1	;@06821
@@ -12251,6 +12695,12 @@ SHIFT_RIGHT:	cmp	word ptr es:[bp+OPND_VALUE_HIGH], 0	;@06841
 	mov	word ptr es:[bp+OPND_VALUE_HIGH], bx	;@06884
 	mov	byte ptr es:[bp+OPND_VALUE_TOP], cl	;@06888
 	jmp	INHERIT_TYPE_JUMP	;@0688C
+; EXPR_SHL, EXPR_SHR: shift the left operand by the right one, the result in the right operand (a
+; negative count, bit 0 of OPND_VALUE_TOP, is negated and shifts the other way; SHIFT_LEFT and
+; SHIFT_RIGHT do the work). SHIFT_RIGHT gives the sign fill for a count past 31. SHIFT_LEFT shifts
+; the low 32 bits, 0 for a count past 31; without Ideal mode or .386 (MODE_FLAGS 1008h) its
+; result's high word is the left operand's own, unshifted; then unless MODE_FLAGS bit 2000h is set
+; its top byte is cleared, and without .386 its high word too.
 EXPR_SHL:	call	SCALAR_OPERANDS	;@0688F
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@06892
 	test	byte ptr es:[bp+OPND_VALUE_TOP], 1	;@06896
@@ -12262,8 +12712,9 @@ EXPR_SHL:	call	SCALAR_OPERANDS	;@0688F
 	adc	word ptr es:[bp+OPND_VALUE_HIGH], ax	;@068AC
 	adc	byte ptr es:[bp+OPND_VALUE_TOP], al	;@068B0
 	jmp	SHIFT_RIGHT	;@068B4
-; SHIFT_LEFT: the left operand shifted left by the right one's value (0 from 32), into
-; the right operand, cut to 16 bits unless 32-bit values are on.
+; SHIFT_LEFT: the left operand's low 32 bits shifted left by the right one's value (0 for a count
+; from 32), into the right operand; the high word and top byte then trimmed by MODE_FLAGS 1008h,
+; 2000h and 8 as the EXPR_SHL comment above says.
 SHIFT_LEFT:	cmp	word ptr es:[bp+OPND_VALUE_HIGH], 0	;@068B6
 	jne	@@2	;@068BB
 	mov	cx, word ptr es:[bp+OPND_VALUE]	;@068BD
@@ -12366,7 +12817,9 @@ LOW_BODY:	call	SCALAR_LEFT_CHECK	;@069B9
 EVAL_OFFSET:	call	POINTER_LEFT	;@069EE
 	call	OFFSET_BODY	;@069F1
 	jmp	LEFT_OPERAND_OK	;@069F4
-; OFFSET_OPERAND: OFFSET applied (+5 bit 4); in a trial parse an error returns at once.
+; OFFSET_OPERAND: the unary OFFSET: OPND_STATE bit 4 set, OFFSET itself applied later by
+; OPERAND_RESOLVE; in a trial parse, unless MODE_FLAGS bit 2000h is set, the trial is given up at
+; once (carry, SP from TRIAL_PARSE_SP); else AL = 0.
 OFFSET_OPERAND:	or	byte ptr es:[bp+5], 10h	;@069F7
 	cmp	byte ptr ds:[TRIAL_PARSE_ACTIVE], 0	;@069FC
 	je	@@1	;@06A01
@@ -12378,7 +12831,10 @@ OFFSET_OPERAND:	or	byte ptr es:[bp+5], 10h	;@069F7
 @@1:	xor	al, al	;@06A11
 	ret	;@06A13
 
-; OPERAND_VALUE_FORM: an address operand turned into its value form (its frame from the segment).
+; OPERAND_VALUE_FORM: an operand turned into its value form. One with a type kind (OPND_SIZE bit
+; 7) has its kind and type moved to the PTR type (OPND_PTR_SIZE, OPND_PTR_TYPE, OPND_STATE bit 6)
+; and cleared, then goes on to OFFSET_BODY; otherwise a segment value (address kind 4) gets the
+; frame of its segment (SEGMENT_FRAME) and address kind 1.
 OPERAND_VALUE_FORM:	test	byte ptr es:[bp], 80h	;@06A14
 	jne	@@2	;@06A19
 	mov	al, byte ptr es:[bp+1]	;@06A1B
@@ -12404,7 +12860,10 @@ OPERAND_VALUE_FORM:	test	byte ptr es:[bp], 80h	;@06A14
 	mov	byte ptr es:[bp], 0	;@06A59
 	mov	word ptr es:[bp+2], 0	;@06A5E
 
-; OFFSET_BODY: OFFSET's operand: its type cleared, its value kept.
+; OFFSET_BODY: OFFSET's operand: its segment association dropped (OPND_STATE bit 5 cleared;
+; OPND_ASSUME_SEGMENT, OPND_ASSUME_REG, OPND_ASSUME_FRAME, OPND_OVERRIDE and OPND_FIELD_16
+; zeroed), its value, kind and type kept; AX = 0. The tests of AL for 2 and 3 come after "xor ax,
+; ax", so the address-kind changes they guard never run.
 OFFSET_BODY:	and	byte ptr es:[bp+5], 0DFh	;@06A64
 	xor	ax, ax	;@06A69
 	mov	word ptr es:[bp+22h], ax	;@06A6B
@@ -12436,8 +12895,11 @@ SEG_OPERAND:	test	byte ptr es:[bp+OPND_FLAGS], 4	;@06AAE
 	cmp	al, 4	;@06ABB
 	jne	EVAL_SEG	;@06ABD
 	ret	;@06ABF
-; EVAL_SEG: SEG's value: the operand becomes a constant holding its frame word
-; (+16h), its address parts cleared (a relocatable one marked a segment fixup).
+; EVAL_SEG: SEG's value: the operand's value becomes its segment word (OPND_FIELD_16,
+; sign-extended), and a relocatable operand gets address kind 4 (a segment value) and stays
+; relocatable; the override, the segment word, the register flags, base and index, the assumes and
+; the PTR type are cleared, OPND_SCALE set to 1 and the address size (OPND_STATE bits 0-1) to
+; 16-bit.
 EVAL_SEG:	call	POINTER_LEFT	;@06AC0
 	test	byte ptr es:[bp+OPND_FLAGS], 4	;@06AC3
 	je	@@1	;@06AC8
@@ -12559,8 +13021,10 @@ EVAL_WIDTH:	mov	bx, ax	;@06BB6
 	xor	ax, ax	;@06BE2
 	mov	dx, ax	;@06BE4
 	jmp	@@1	;@06BE6
-; THIS_TYPE: THIS with a size value: the operand made a type of that size, then the
-; current location (TERM_LOCATION).
+; THIS_TYPE: THIS type: the type operand ES:BP must be an absolute number (NEED_SCALAR,
+; NEED_ABSOLUTE); its value becomes a size code (SIZE_FROM_TYPE) with 80h set, its type and value
+; are cleared, and TERM_LOCATION makes it the current location with that size (size 0 inside a
+; structure, CURRENT_STRUCTURE).
 THIS_TYPE:	call	NEED_SCALAR	;@06BE8
 	call	NEED_ABSOLUTE	;@06BEB
 	mov	ax, word ptr es:[bp+OPND_VALUE]	;@06BEE
@@ -12576,11 +13040,11 @@ THIS_TYPE:	call	NEED_SCALAR	;@06BE8
 ; TERM_DOLLAR: the term $: ES:BP = a new operand of kind 88h at the current location.
 TERM_DOLLAR:	call	NEW_OPERAND	;@06C0F
 	mov	byte ptr es:[bp+OPND_SIZE], 88h	;@06C12
-; TERM_LOCATION: the operand ES:BP given the current location (INNER_LOCATION): a
+; TERM_LOCATION: the operand ES:BP given the current location (DOLLAR_LOCATION): a
 ; plain number in a structure or outside segments, else relative to the segment and its frame.
 TERM_LOCATION:	push	es	;@06C17
 	push	bp	;@06C18
-	call	INNER_LOCATION	;@06C19
+	call	DOLLAR_LOCATION	;@06C19
 	pop	bp	;@06C1C
 	pop	es	;@06C1D
 	mov	word ptr es:[bp+0Ah], ax	;@06C1E
@@ -12666,8 +13130,15 @@ TERM_REGISTER:	mov	ax, bx	;@06CDE
 	cmp	ax, 54h	;@06CF9
 	jae	TERM_REG_386	;@06CFC
 ; TERM_WORD_REG, TERM_DWORD_REG, TERM_REG_386, TERM_NOT_REG, TERM_BYTE_REG, TERM_KIND_AGAIN,
-; TERM_KIND_AGAIN_2: TERM_REGISTER's cases: a word register (kind 2), a 32-bit one under .386 (3), a
-; byte one (1), or a name that is no register here.
+; TERM_KIND_AGAIN_2: TERM_REGISTER's cases: a word register (size 2, OPND_STATE bit 0; FS and GS
+; only under .386), a 32-bit one under .386 (3, OPND_STATE bit 1), a byte one (1), or a name that
+; is no register here: TERM_KIND_AGAIN (after TERM_BY_KIND) then takes the symbol DX by its kind
+; (SYMBOL_KIND): a label or variable (kind bit 20h) becomes an address operand (size code from
+; OPERAND_TYPE_KIND, OPND_TYPE its type, OPND_RELOC 3, and for a far one (size 89h) also
+; OPND_RELOC bit 4 with the label in OPND_STRUC; its location, segment and frame from
+; LABEL_LOCATION, and for a code label (types 7 to 9) in MASM mode its CS assumption in
+; OPND_ASSUME_SEGMENT and OPND_ASSUME_FRAME with OPND_STATE bit 5); any other kind goes to
+; TERM_BY_KIND.
 TERM_WORD_REG	label	near
 @@1:	mov	byte ptr es:[bp+OPND_SIZE], 2	;@06CFE
 	or	byte ptr es:[bp+OPND_STATE], 1	;@06D03
@@ -12806,15 +13277,17 @@ TERM_NEAR_LABEL:	call	XREF_NOTE_USE	;@06DE8
 @@5:	xor	al, al	;@06E51
 	ret	;@06E53
 
-; TERM_REGISTER_KIND: TERM_BY_KIND for kinds 1, 2, 7 and 0Eh: a register's value (the table at
-; REGISTER_VALUES); a macro or other name, "Can't use macro name in expression".
+; TERM_REGISTER_KIND: TERM_BY_KIND for kinds 1, 2, 7 and 0Eh: a type keyword (BYTE, WORD, ...
+; NEAR, FAR, from FIRST_TYPE_SYMBOL) gives its value from the table at TYPE_NAME_VALUES (1, 2, 4,
+; 8, 6, 6, 10, 0FFFFh, 0FFFEh); any other text macro, macro, register name or alias is "Can't use
+; macro name in expression".
 TERM_REGISTER_KIND:	mov	ax, cx	;@06E54
 	sub	ax, word ptr ds:[FIRST_TYPE_SYMBOL]	;@06E56
 	jb	@@6	;@06E5A
 	cmp	ax, 14h	;@06E5C
 	jae	@@6	;@06E5F
 	mov	bx, ax	;@06E61
-	mov	ax, word ptr [bx+REGISTER_VALUES]	;@06E63
+	mov	ax, word ptr [bx+TYPE_NAME_VALUES]	;@06E63
 	mov	word ptr es:[bp+OPND_VALUE], ax	;@06E67
 	xor	al, al	;@06E6B
 	ret	;@06E6D
@@ -12825,8 +13298,12 @@ TERM_REGISTER_KIND:	mov	ax, cx	;@06E54
 	xor	al, al	;@06E79
 	ret	;@06E7B
 
-; TERM_UNDEFINED: a symbol not yet defined (kind 0) as a term: a forward reference, unless it is
-; a type name it can be taken as.
+; TERM_UNDEFINED: a symbol not yet defined (kind 0) as a term: with a model (MODEL_AND_LANGUAGE
+; bit 0) PROC, DATAPTR and CODEPTR give their distance or size by the model (0FFFFh/0FFFEh, 2/4);
+; a type keyword its value from the table at TYPE_NAME_VALUES; @F and @B (MODE_FLAGS 6000h clear)
+; the next or last numbered @@ label, taken again as a term; anything else is a forward reference
+; (OPND_SYMBOL): an address of its type and segment when GLOBAL declared it with a type
+; (TERM_UNDEFINED_ADDRESS), else a value (TERM_UNDEFINED_VALUE).
 TERM_UNDEFINED:	mov	ax, cx	;@06E7C
 	test	byte ptr ds:[MODEL_AND_LANGUAGE], 1	;@06E7E
 	je	@@1	;@06E83
@@ -12841,7 +13318,7 @@ TERM_UNDEFINED:	mov	ax, cx	;@06E7C
 	cmp	ax, 14h	;@06E9D
 	jae	@@6	;@06EA0
 	mov	bx, ax	;@06EA2
-	mov	ax, word ptr [bx+REGISTER_VALUES]	;@06EA4
+	mov	ax, word ptr [bx+TYPE_NAME_VALUES]	;@06EA4
 @@2:	mov	word ptr es:[bp+OPND_VALUE], ax	;@06EA8
 	xor	al, al	;@06EAC
 	ret	;@06EAE
@@ -12925,7 +13402,7 @@ TERM_UNDEFINED:	mov	ax, cx	;@06E7C
 
 ; TERM_UNDEFINED_ADDRESS, TERM_UNDEFINED_VALUE: an undefined name noted, as an address or a value.
 TERM_UNDEFINED_ADDRESS:	call	NOTE_UNDEFINED	;@06F7A
-	call	CHECK_MEMORY_REFERENCE	;@06F7D
+	call	OPERAND_AS_POINTER	;@06F7D
 	and	byte ptr es:[bp+OPND_STATE], 0DFh	;@06F80
 	xor	ax, ax	;@06F85
 	mov	word ptr es:[bp+OPND_ASSUME_SEGMENT], ax	;@06F87
@@ -12938,7 +13415,15 @@ TERM_UNDEFINED_VALUE:	call	NOTE_UNDEFINED	;@06F90
 
 ; TERM_STRUCTURE, TERM_STRUC_MEMBER, TERM_SEGMENT_OR_GROUP, TERM_EQUALS_VALUE, TERM_EQU_VALUE,
 ; TERM_EXTERNAL, TERM_DIGIT_NAME, TERM_NEAR_LABEL, TERM_SEGMENT_NAME: TERM_BY_KIND's handlers for
-; kinds 3, 4, 5 and 6, 8, 0Ch, 9, 0Bh, 0Fh and 10h.
+; kinds 3, 4, 5 and 6, 8, 0Ch, 9, 0Bh, 0Fh and 10h: a structure is a type (Ideal: OPND_TYPE and size
+; 8Ah; MASM: the PTR type, OPND_STATE bit 6); a member its offset typed by the member (PTR type,
+; OPND_STATE bit 6); a segment or group a segment quantity (OPND_RELOC 4, frame and segment itself);
+; an = or EQU equate its stored value (an undefined part, OPND_SYMBOL, noted); an external an offset
+; fixup to itself (OPND_RELOC 1); a segment named only in a GROUP so far an undefined symbol
+; (NOTE_UNDEFINED). TERM_DIGIT_NAME (kind 0Bh, after TERM_RECORD) sets OPND_FLAGS to 1 and keeps the
+; symbol BX in OPND_NUMBER_NAME; TERM_NEAR_LABEL (kind 0Fh, above) makes a label an address operand
+; of its location DX:AX, segment SI and frame DI, one not yet defined here going to
+; TERM_UNDEFINED_ADDRESS.
 TERM_STRUCTURE:	call	XREF_NOTE_USE	;@06F96
 	test	word ptr ds:[MODE_FLAGS], 1000h	;@06F99
 	je	@@1	;@06F9F
@@ -13003,8 +13488,9 @@ TERM_EXTERNAL:	call	XREF_NOTE_USE	;@07040
 	xor	al, al	;@07055
 	ret	;@07057
 
-; TERM_RECORD, TERM_RECORD_FIELD: a record (kind 0Dh) as a term is its mask; a record field
-; (kind 0Ah) is its shift count.
+; TERM_RECORD, TERM_RECORD_FIELD: a record (kind 0Dh) as a term: followed by "<...>" its initial
+; value with those field values (RECORD_INIT_VALUE), else its mask; a record field (kind 0Ah) is
+; its shift count.
 TERM_RECORD:	call	XREF_NOTE_USE	;@07058
 	mov	ax, bx	;@0705B
 	push	es	;@0705D
@@ -13037,12 +13523,16 @@ TERM_FIELD_SHIFT	label	near
 	xor	al, al	;@07096
 	ret	;@07098
 TERM_DIGIT_NAME:	mov	byte ptr es:[bp+OPND_FLAGS], 1	;@07099
-	mov	word ptr es:[bp+OPND_MODRM], bx	;@0709E
+	mov	word ptr es:[bp+OPND_NUMBER_NAME], bx	;@0709E
 	xor	al, al	;@070A2
 	ret	;@070A4
 
-; SET_LEFT_OPERAND, LEFT_OPERAND_OK, SET_OPERANDS, RIGHT_OPERAND_OK: the two operands of a binary
-; operator: the left kept at [LEFT_OPERAND], the right at [RIGHT_OPERAND]; ES and AL set for the return.
+; SET_LEFT_OPERAND, LEFT_OPERAND_OK, SET_OPERANDS, RIGHT_OPERAND_OK: an operator's operands kept
+; and made final (RESOLVE_OPERAND): SET_LEFT_OPERAND the one operand ES:BP, kept at
+; [LEFT_OPERAND]; SET_OPERANDS the left operand AX:DI and the right ES:BP, kept at [LEFT_OPERAND]
+; and [RIGHT_OPERAND], the left's undefined symbol (OPND_SYMBOL) and OPND_STATE bits 7 and 4
+; passed on to the right, ES:BP the right on return; LEFT_OPERAND_OK and RIGHT_OPERAND_OK return
+; with ES:BP = that operand and AL = 0.
 SET_LEFT_OPERAND:	mov	word ptr ds:[LEFT_OPERAND], bp	;@070A5
 	mov	word ptr ds:[LEFT_OPERAND+2], es	;@070A9
 	jmp	RESOLVE_OPERAND	;@070AD
@@ -13073,8 +13563,11 @@ RIGHT_OPERAND_OK:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@070EE
 	xor	al, al	;@070F2
 	ret	;@070F4
 
-; SCALAR_OPERANDS, SCALAR_LEFT, SCALAR_LEFT_2: both operands (or the left one) must be plain
-; numbers of a word or less.
+; SCALAR_OPERANDS, SCALAR_LEFT, SCALAR_LEFT_2: both operands (or the left one) must be absolute
+; plain numbers of at most a doubleword (NEED_SCALAR, CHECK_OPERAND_SIZE, NEED_ABSOLUTE);
+; SCALAR_OPERANDS first takes the left's segment override (INHERIT_OVERRIDE_CHECK) and passes its
+; OPND_STATE bits 0-1 to the right; SCALAR_LEFT_2 lets a register operand (OPND_FLAGS 40h) through
+; without the absolute check.
 SCALAR_OPERANDS:	call	SET_OPERANDS	;@070F5
 	call	INHERIT_OVERRIDE_CHECK	;@070F8
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@070FB
@@ -13102,7 +13595,9 @@ SCALAR_LEFT_2:	call	SET_LEFT_OPERAND	;@0712F
 	jmp	NEED_ABSOLUTE	;@07143
 @@1:	ret	;@07146
 
-; SCALAR_LEFT_CHECK: the left operand checked as a scalar constant (for HIGH, LOW, shifts).
+; SCALAR_LEFT_CHECK: HIGH's and LOW's operand: made final (SET_LEFT_OPERAND), a plain number of at
+; most a doubleword with no registers, made a byte (OPND_SIZE 1); a relocatable one must be an
+; offset (OPND_RELOC kind 1), else "Expecting offset quantity" and its fixup dropped.
 SCALAR_LEFT_CHECK:	call	SET_LEFT_OPERAND	;@07147
 	call	NEED_SCALAR	;@0714A
 	call	CHECK_OPERAND_SIZE	;@0714D
@@ -13121,7 +13616,7 @@ SCALAR_LEFT_CHECK:	call	SET_LEFT_OPERAND	;@07147
 ; POINTER_LEFT: the left operand checked as an address (for OFFSET, SEG).
 POINTER_LEFT:	call	SET_LEFT_OPERAND	;@07170
 	call	CHECK_POINTER_KIND	;@07173
-	call	CHECK_MEMORY_REFERENCE	;@07176
+	call	OPERAND_AS_POINTER	;@07176
 	mov	byte ptr es:[bp+OPND_SIZE], 0	;@07179
 	test	byte ptr es:[bp+OPND_FLAGS], 4	;@0717E
 	je	@@1	;@07183
@@ -13140,7 +13635,8 @@ CHECK_POINTER_KIND:	mov	al, byte ptr es:[bp]	;@07196
 	je	CHECK_POINTER_CONVERT	;@0719C
 	ret	;@0719E
 
-; CHECK_POINTER_CONVERT: "Can't convert to pointer" unless the operand kind AL is 0, 2 or 3.
+; CHECK_POINTER_CONVERT: "Can't convert to pointer" unless the operand's size code AL is 0, 2 or 3
+; (none, word, doubleword); the size is then cleared (OPND_SIZE 0).
 CHECK_POINTER_CONVERT:	cmp	al, 2	;@0719F
 	je	@@1	;@071A1
 	cmp	al, 3	;@071A3
@@ -13177,8 +13673,10 @@ NEED_TYPE_KIND_2:	mov	al, byte ptr es:[bp]	;@071D4
 	mov	cx, 16h	;@071EB
 	jmp	ERROR_REPORT_IF	;@071EE
 
-; NEED_SCALAR: the operand ES:BP must be a plain number: else "Expecting scalar type", and it
-; becomes 0.
+; NEED_SCALAR: the operand ES:BP must be a plain number: an OFFSET operand (OPND_STATE bit 4) is
+; turned into its value form (OPERAND_VALUE_FORM); a typed address (OPND_SIZE bit 7) is "Expecting
+; scalar type" and loses its address parts (size bit 7, fixup, OPND_RELOC, segment, frame,
+; override), its value kept.
 NEED_SCALAR:	test	byte ptr es:[bp+OPND_STATE], 10h	;@071F1
 	jne	@@1	;@071F6
 	test	byte ptr es:[bp+OPND_SIZE], 80h	;@071F8
@@ -13195,8 +13693,13 @@ NEED_SCALAR:	test	byte ptr es:[bp+OPND_STATE], 10h	;@071F1
 	mov	cx, 15h	;@0721F
 	jmp	ERROR_REPORT_IF	;@07222
 
-; CHECK_MEMORY_REFERENCE: "Illegal memory reference" for an operand that cannot address memory.
-CHECK_MEMORY_REFERENCE:	test	byte ptr es:[bp+OPND_SIZE], 80h	;@07225
+; OPERAND_AS_POINTER: the operand ES:BP made a pointer (OPND_SIZE bit 7) unless it is one: in
+; Ideal mode a [] memory reference (OPND_FLAGS bit 7) is "Illegal memory reference" and the bit
+; dropped; in MASM mode an operand with a pending segment part (OPND_STATE bit 5) goes to
+; OPERAND_TO_TYPE; otherwise it goes through the segment register its base register implies
+; (OPERAND_BASE_SEGMENT), with that register's assumption as its segment (OPERAND_TO_POINTER).
+; (formerly CHECK_MEMORY_REFERENCE).
+OPERAND_AS_POINTER:	test	byte ptr es:[bp+OPND_SIZE], 80h	;@07225
 	je	@@1	;@0722A
 	ret	;@0722C
 @@1:	test	word ptr ds:[MODE_FLAGS], 1000h	;@0722D
@@ -13222,8 +13725,11 @@ CHECK_MEMORY_REFERENCE:	test	byte ptr es:[bp+OPND_SIZE], 80h	;@07225
 	pop	es	;@0726A
 	jmp	OPERAND_TO_POINTER	;@0726B
 
-; CHECK_MUL_OPERANDS, CHECK_INDEX_OPERANDS: an operand of * (or of an index) checked: no memory
-; reference, relative quantity or extra registers.
+; CHECK_MUL_OPERANDS, CHECK_OVERRIDE_OPERAND: an operand checked, each fault reported and its part
+; dropped: for * (CHECK_MUL_OPERANDS) no memory reference, no index register (one register only)
+; and no relocatable quantity ("Relative quantity illegal"); for the segment part left of ":"
+; (CHECK_OVERRIDE_OPERAND) no memory reference, no index register and no register multiplier
+; ("Illegal register multiplier"). (formerly CHECK_INDEX_OPERANDS).
 CHECK_MUL_OPERANDS:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@0726E
 	test	al, 94h	;@07272
 	jne	@@1	;@07274
@@ -13254,7 +13760,7 @@ ERROR_IF_MEMORY:	test	byte ptr es:[bp+OPND_FLAGS], 80h	;@072A8
 @@1:	and	byte ptr es:[bp+OPND_FLAGS], 7Fh	;@072B0
 	mov	cx, 1Eh	;@072B5
 	jmp	ERROR_REPORT_IF	;@072B8
-CHECK_INDEX_OPERANDS:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@072BB
+CHECK_OVERRIDE_OPERAND:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@072BB
 	test	al, 0B0h	;@072BF
 	jne	@@1	;@072C1
 	ret	;@072C3
@@ -13278,8 +13784,13 @@ CHECK_INDEX_OPERANDS:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@072BB
 @@4:	mov	byte ptr es:[bp+OPND_FLAGS], al	;@072F4
 	ret	;@072F8
 
-; NOTE_UNDEFINED, NOTE_UNDEFINED_2: an undefined symbol: in the first pass a forward reference
-; (marked, [LINE_STATUS_FLAGS] bit 0), in the last "Undefined symbol".
+; NOTE_UNDEFINED, NOTE_UNDEFINED_2: an undefined symbol, for NOTE_UNDEFINED the one in the operand
+; ES:BP (OPND_SYMBOL): in the first pass (PASS_FLAGS 0Bh clear) the line is marked as a forward
+; reference ([LINE_STATUS_FLAGS] bit 0), or, while errors are held off, the symbol itself
+; (NOTE_UNDEFINED_REF_3); in a later pass "Undefined symbol" (ERROR_REPORT_IF), but not during a
+; trial parse, nor while PASS_FLAGS bit 3 is clear and locations have changed (LOCATION_CHANGED).
+; NOTE_UNDEFINED_2 (at 0E87C in TASMX2), for the symbol DX, only marks the line in the first pass
+; and otherwise always reports "Undefined symbol" (ERROR_REPORT), without those exceptions.
 NOTE_UNDEFINED:	test	byte ptr ds:[PASS_FLAGS], 0Bh	;@072F9
 	jne	@@3	;@072FE
 	cmp	byte ptr ds:[ERRORS_HELD_OFF], 0	;@07300
@@ -13378,21 +13889,22 @@ ADD_REGISTERS:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@0733D
 ; (+1Ch, +25h) when the right one has none.
 INHERIT_TYPE_CHECK:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@0741D
 	test	byte ptr es:[bp+OPND_SIZE], 80h	;@07421
-	jne	NOTE_UNDEFINED_RET	;@07426
+	jne	INHERIT_TYPE_RET	;@07426
 	test	byte ptr es:[bp+OPND_STATE], 40h	;@07428
 	je	INHERIT_TYPE	;@0742D
 	ret	;@0742F
 INHERIT_TYPE:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@07430
 	test	byte ptr es:[bp+OPND_STATE], 40h	;@07434
-	je	NOTE_UNDEFINED_RET	;@07439
+	je	INHERIT_TYPE_RET	;@07439
 	mov	bl, byte ptr es:[bp+OPND_PTR_SIZE]	;@0743B
 	mov	ax, word ptr es:[bp+OPND_PTR_TYPE]	;@0743F
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@07443
 	mov	word ptr es:[bp+OPND_PTR_TYPE], ax	;@07447
 	mov	byte ptr es:[bp+OPND_PTR_SIZE], bl	;@0744B
 	or	byte ptr es:[bp+OPND_STATE], 40h	;@0744F
-; NOTE_UNDEFINED_RET: the return shared by INHERIT_TYPE_CHECK and INHERIT_TYPE (no type to copy).
-NOTE_UNDEFINED_RET:	ret	;@07454
+; INHERIT_TYPE_RET: INHERIT_TYPE's return, also taken by INHERIT_TYPE_CHECK and INHERIT_TYPE when
+; there is nothing to pass on. (formerly NOTE_UNDEFINED_RET).
+INHERIT_TYPE_RET:	ret	;@07454
 
 ; INHERIT_OVERRIDE_CHECK, INHERIT_OVERRIDE: the same for a segment override (+1Eh to +22h).
 INHERIT_OVERRIDE_CHECK:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@07455
@@ -13412,7 +13924,11 @@ INHERIT_OVERRIDE:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@07461
 	mov	word ptr es:[bp+OPND_ASSUME_SEGMENT], dx	;@07489
 @@1:	ret	;@0748D
 
-; OPERAND_TO_TYPE: the operand made a type value (its frame fields kept).
+; OPERAND_TO_TYPE: the operand made a typed address (OPND_SIZE set to 80h unless its bit 7 is
+; already set) from its pending segment part: OPND_ASSUME_REG becomes its override (+14h),
+; OPND_ASSUME_FRAME its segment word (+16h), and OPND_ASSUME_SEGMENT, when set, its frame (and its
+; segment if it had no fixup), with a fixup (OPND_FLAGS bit 2; OPND_RELOC kind below 2 raised by
+; 2).
 OPERAND_TO_TYPE:	mov	ax, word ptr es:[bp+1Eh]	;@0748E
 	mov	word ptr es:[bp+14h], ax	;@07492
 	mov	ax, word ptr es:[bp+20h]	;@07496
@@ -13436,8 +13952,13 @@ OPERAND_TO_TYPE:	mov	ax, word ptr es:[bp+1Eh]	;@0748E
 @@3:	or	byte ptr es:[bp+4], 4	;@074D2
 @@4:	ret	;@074D7
 
-; OPERAND_TO_POINTER: the operand made a pointer of type AX ("Expecting offset or pointer
-; quantity").
+; OPERAND_TO_POINTER: the operand ES:BP made a pointer (OPND_SIZE bit 7) reached through the
+; segment operand AX:DI (the left side of "segment:", or the value a segment register is assumed
+; to): in Ideal mode a segment or group quantity in ES:BP is "Expecting offset or pointer
+; quantity"; when AX:DI is a defined relocatable value its segment becomes ES:BP's frame and
+; OPND_ASSUME_SEGMENT (and ES:BP's segment if ES:BP had no fixup) and ES:BP gets a fixup; AX:DI's
+; value (unsigned 16 bits) goes to OPND_FIELD_16 and OPND_ASSUME_FRAME, and OPND_STATE bit 5 is
+; set.
 OPERAND_TO_POINTER:	mov	bx, ax	;@074D8
 	or	byte ptr es:[bp+OPND_SIZE], 80h	;@074DA
 	test	byte ptr es:[bp+OPND_FLAGS], 4	;@074DF
@@ -13491,7 +14012,10 @@ ERROR_REPORT_IF:	cmp	byte ptr ds:[ERRORS_HELD_OFF], 0	;@07559
 	jmp	ERROR_REPORT	;@07560
 @@1:	ret	;@07563
 
-; PUSH_ARGUMENT_SIZE: a CALL argument's size (memory or immediate).
+; PUSH_ARGUMENT_SIZE: a CALL argument's size: a memory or register operand must be a word or
+; doubleword, or under .386 also six bytes (NEED_POINTER_SIZE), an immediate takes PUSH's size
+; (PUSH_OPERAND_SIZE); AX = the bytes it pushes (2, 4 or 6; 0 for any other size), added to
+; FRAME_OFFSET by CALL_PUSH_ARGUMENT.
 PUSH_ARGUMENT_SIZE:	test	byte ptr es:[bp+OPND_SIZE], 80h	;@07564
 	jne	@@1	;@07569
 	test	byte ptr es:[bp+OPND_FLAGS], 0C0h	;@0756B
@@ -13554,7 +14078,11 @@ ASSUME_NOTHING_REG:	push	cx	;@075D6
 	pop	cx	;@075F4
 	ret	;@075F5
 
-; EMIT_PROLOG: a procedure's entry code, by its language ([PROC_LANGUAGE_FLAGS], the table at PROLOG_HANDLERS).
+; EMIT_PROLOG: a procedure's entry code, queued as source lines read from "PROCBEGIN"
+; (UNLIST_LINE_ALWAYS first when PASS_FLAGS bit 0 and LISTING_FLAGS bit 3): for a procedure with a
+; language ([PROC_LANGUAGE_FLAGS] bit 4) by its prolog type (PROLOG_BY_TYPE, the table at
+; PROLOG_HANDLERS); in every case the current line (LINE_BUFFER) is queued after it and the queued
+; text started (QUEUE_AND_START_LINE).
 EMIT_PROLOG:	test	byte ptr ds:[PASS_FLAGS], 1	;@075F6
 	je	@@1	;@075FB
 	test	word ptr ds:[LISTING_FLAGS], 8	;@075FD
@@ -13603,9 +14131,11 @@ PROLOG_INC_BP:	mov	bx, PROLOG_INC_BP_LINES	;@07659
 	jmp	short PROLOG_LOCALS	;@0765F
 
 ; PROLOG_NORMAL, PROLOG_WINDOWS, PROLOG_ODDNEAR, PROLOG_ODDFAR: a procedure's entry code, as
-; source lines queued for assembly: PUSH BP / MOV BP,SP when it has arguments or locals,
-; Windows' PUSH DS / POP AX / XCHG AX,AX / INC BP ... for an exported far procedure, INC BP
-; first for an odd near or far frame; then the locals' space and the USES registers.
+; source lines queued for assembly: NORMAL PUSH BP / MOV BP,SP (ENTERW n,0 for 186 or later code,
+; which also makes the locals' space) when it has arguments or locals; WINDOWS for a far procedure
+; PUSH DS / POP AX / XCHG AX,AX / INC BP / PUSH BP / MOV BP,SP / PUSH DS / MOV DS,AX (a near one
+; as NORMAL); ODDNEAR and ODDFAR INC BP before the frame for a near or far procedure (the plain
+; frame for the other distance); then the locals' space and the USES registers.
 PROLOG_NORMAL:	mov	ax, word ptr ds:[PROC_ARG_SIZE]	;@07661
 	or	ax, word ptr ds:[PROC_ARG_SIZE+2]	;@07664
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE]	;@07668
@@ -13662,8 +14192,11 @@ PROLOG_USES:	mov	bx, 518Ch	;@076B1
 	loop	@@1	;@076DD
 @@2:	jmp	QUEUE_AND_START_LINE	;@076DF
 
-; EMIT_EPILOG: a procedure's exit code before its RET, by the prolog type (the table at
-; EPILOG_HANDLERS): the USES registers popped, the frame removed, RET with the arguments' size.
+; EMIT_EPILOG: a RET without an operand in a procedure with a language replaced by its exit code,
+; queued as source lines read from "PROCEND": the USES registers popped in reverse order, the
+; frame removed by the prolog type (the table at EPILOG_HANDLERS), then RET n (EPILOG_RET: n the
+; arguments' size when the procedure pops them, [PROC_LANGUAGE_FLAGS] bit 5, else 0) and the
+; queued text started.
 EMIT_EPILOG:	test	byte ptr ds:[PASS_FLAGS], 1	;@076E2
 	je	@@1	;@076E7
 	test	word ptr ds:[LISTING_FLAGS], 8	;@076E9
@@ -13769,8 +14302,12 @@ EPILOG_RET:	xor	ax, ax	;@077C5
 	call	far ptr START_QUEUED_TEXT	;@077E1
 	ret	;@077E6
 
-; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines (ORG 100h in the tiny model, the label
-; @Startup), and END @Startup at the end of the source.
+; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines, queued from the source "STARTUP" and
+; started: in the tiny model ORG 100h and the label @Startup; with MODEL_AND_LANGUAGE bit 7 only
+; the label; otherwise the label, DS loaded with @data and, unless the stack is FARSTACK
+; (RADIX_AND_STACK_FLAGS 40h), SS made DGROUP with SP adjusted (SHL BX,4 for 186 or later code;
+; else four SHL BX,1, then MOV SS,DX / ADD SP,BX between CLI and STI); EMIT_STARTUP_END queues END
+; @Startup at the end of the source.
 EMIT_STARTUP:	push	ss	;@077E7
 	pop	es	;@077E8
 	mov	di, STARTUP_NAME	;@077E9
@@ -13829,7 +14366,7 @@ MAKE_PUBLICDLL:	test	word ptr ds:[MODE_FLAGS], 1000h	;@0785A
 	cmp	al, 0	;@07877
 	jne	@@3	;@07879
 	test	byte ptr ds:[PASS_FLAGS], 0Bh	;@0787B
-	jne	ERROR_PUBLIC_MODE	;@07880
+	jne	ERROR_PUBLIC_UNDEFINED	;@07880
 @@2:	or	byte ptr ds:[LINE_STATUS_FLAGS], 1	;@07882
 	ret	;@07887
 @@3:	test	al, 20h	;@07888
@@ -13861,13 +14398,17 @@ MAKE_PUBLIC:	test	word ptr ds:[MODE_FLAGS], 1000h	;@078B3
 	cmp	al, 0	;@078D0
 	jne	MAKE_PUBLIC_BODY	;@078D2
 	test	byte ptr ds:[PASS_FLAGS], 0Bh	;@078D4
-	jne	ERROR_PUBLIC_MODE	;@078D9
+	jne	ERROR_PUBLIC_UNDEFINED	;@078D9
 @@2:	or	byte ptr ds:[LINE_STATUS_FLAGS], 1	;@078DB
 	ret	;@078E0
 
-; ERROR_PUBLIC_MODE, MAKE_PUBLIC_BODY: MAKE_PUBLIC's checks of the symbol's kind (text macros and
-; externals can't be public).
-ERROR_PUBLIC_MODE:	mov	cx, 102Bh	;@078E1
+; ERROR_PUBLIC_UNDEFINED, MAKE_PUBLIC_BODY: ERROR_PUBLIC_UNDEFINED: "Undefined symbol" (the symbol
+; BX) for PUBLIC or PUBLICDLL of a name still undefined in a later pass. MAKE_PUBLIC_BODY:
+; MAKE_PUBLIC for a defined symbol: a label kind with bit 10h, a text macro or an external is
+; "Can't make variable public"; else in Ideal mode its object item is added (PUBLIC_SYMBOL_ITEM)
+; except in the listing pass (PASS_FLAGS bit 0), in MASM mode the symbol is marked public
+; (MARK_PUBLIC). (formerly ERROR_PUBLIC_MODE).
+ERROR_PUBLIC_UNDEFINED:	mov	cx, 102Bh	;@078E1
 	mov	di, bx	;@078E4
 	jmp	ERROR_REPORT	;@078E6
 
@@ -13915,7 +14456,9 @@ REFERENCED_SYMBOL_ITEM:	call	SYMBOL_ADDRESS	;@07939
 	xor	al, al	;@0793F
 	ret	;@07941
 
-; SYMBOL_ADDRESS: the address of the symbol DX, evaluated as an operand: segment, group and offset.
+; SYMBOL_ADDRESS: the symbol DX evaluated as an operand: DX:AX its offset, CX the object item of
+; its segment and BX that of its group (the segment's when it has none), both 0 for an absolute
+; value (which must be a plain number); ES:BP = the symbol on return (HANDLE_ADDRESS).
 SYMBOL_ADDRESS:	push	dx	;@07942
 	call	TERM_SYMBOL	;@07943
 	pop	cx	;@07946
@@ -13971,7 +14514,7 @@ FRAME_ITEM_OPERAND:	push	ax	;@07994
 	push	bx	;@079BF
 	push	di	;@079C0
 	push	cx	;@079C1
-	call	CHECK_MEMORY_REFERENCE	;@079C2
+	call	OPERAND_AS_POINTER	;@079C2
 	pop	cx	;@079C5
 	pop	di	;@079C6
 	pop	bx	;@079C7
@@ -13992,8 +14535,9 @@ FRAME_ITEM_OPERAND:	push	ax	;@07994
 @@2:	xor	al, al	;@079F0
 	ret	;@079F2
 
-; NEW_NUMBER_OPERAND: a new operand holding the number DX:AX.
-NEW_NUMBER_OPERAND:	push	ax	;@079F3
+; NUMBER_EQUALS_VALUE: a new operand holding the number DX:AX, then EQUALS_VALUE: the name CX made
+; an "=" equate of it and listed. (formerly NEW_NUMBER_OPERAND).
+NUMBER_EQUALS_VALUE:	push	ax	;@079F3
 	push	dx	;@079F4
 	push	cx	;@079F5
 	call	NEW_OPERAND	;@079F6
@@ -14019,9 +14563,11 @@ EQUALS_VALUE:	call	EVAL_OPERAND	;@07A04
 	call	LIST_EQUATE_IF	;@07A27
 	xor	al, al	;@07A2A
 	ret	;@07A2C
-; EQUALS_VALUE_ES: EQU with the operand already evaluated at ES:BP: the name CX made a numeric
-; equate.
-EQUALS_VALUE_ES:	mov	word ptr ds:[LEFT_OPERAND], bp	;@07A2D
+; NUMERIC_EQU_VALUE: "name EQU expression" once the expression has been evaluated (TRY_EXPRESSION in
+; NAMED_EQU; the operand in ES:BP, the name CX): the name made a numeric EQU equate
+; (CHECK_EQUATE_NAME, DEFINE_NUMERIC_EQUATE; "=" uses CHECK_EQUATE_NAME_2 and DEFINE_EQUALS_VALUE),
+; then listed.
+NUMERIC_EQU_VALUE:	mov	word ptr ds:[LEFT_OPERAND], bp	;@07A2D
 	mov	word ptr ds:[LEFT_OPERAND+2], es	;@07A31
 	call	far ptr ADDRESS_HANDLE	;@07A35
 	push	ax	;@07A3A
@@ -14103,8 +14649,9 @@ ORG_ADDRESS:	call	OPERAND_VALUE_FORM	;@07ACF
 	call	ERROR_REPORT	;@07AF5
 	jmp	short CHECK_TRUNCATION	;@07AF8
 
-; OPERAND_VALUE: the plain number of the operand ES:BP, as 16 bits (AX); a forward reference is
-; "Illegal forward reference".
+; OPERAND_VALUE: the operand ES:BP made final, which must be an absolute plain number: AX its low
+; word, CX its high word under Ideal or .386 (MODE_FLAGS 1008h), else 0 after the truncation check
+; (CHECK_TRUNCATION); a forward reference is "Illegal forward reference".
 OPERAND_VALUE:	call	EVAL_OPERAND	;@07AFA
 	call	NEED_SCALAR	;@07AFD
 	call	NEED_ABSOLUTE	;@07B00
@@ -14115,8 +14662,10 @@ ERROR_FORWARD_REF:	and	byte ptr ds:[LINE_STATUS_FLAGS], 0FEh	;@07B0A
 	mov	di, word ptr es:[bp+OPND_SYMBOL]	;@07B0F
 	mov	cx, 102Dh	;@07B13
 	call	ERROR_REPORT	;@07B16
-; CHECK_TRUNCATION: AX = the operand ES:BP's value as 16 bits, warning "32-bit value truncated to
-; 16 bits" when its upper word is not just the sign (unless [MODE_FLAGS] 1008h).
+; CHECK_TRUNCATION: the operand ES:BP's value in AX (low word) and CX: under Ideal or .386
+; (MODE_FLAGS 1008h) CX is the high word, unchecked; otherwise CX = 0 and the warning "32-bit
+; value truncated to 16 bits" when the high word is not the sign of the byte above it
+; (OPND_VALUE_TOP).
 CHECK_TRUNCATION:	mov	ax, word ptr es:[bp+OPND_VALUE]	;@07B19
 	mov	cx, word ptr es:[bp+OPND_VALUE_HIGH]	;@07B1D
 	test	word ptr ds:[MODE_FLAGS], 1008h	;@07B21
@@ -14179,14 +14728,16 @@ EVAL_OPERAND:	mov	word ptr ds:[LEFT_OPERAND], bp	;@07B92
 	pop	cx	;@07B9E
 	ret	;@07B9F
 
-; CHECK_SEGMENT_QUANTITY: "Expecting segment or group quantity" unless the operand is one.
+; CHECK_SEGMENT_QUANTITY: ASSUME's value checked: a register is "Illegal use of register", a
+; defined relocatable value that is no segment or group (OPND_RELOC kind 4) is "Expecting segment
+; or group quantity", each with its part dropped; a plain number or an undefined symbol passes.
 CHECK_SEGMENT_QUANTITY:	test	byte ptr es:[bp+OPND_FLAGS], 44h	;@07BA0
 	jne	@@1	;@07BA5
 	ret	;@07BA7
 @@1:	test	byte ptr es:[bp+OPND_FLAGS], 40h	;@07BA8
 	je	@@2	;@07BAD
 	mov	cx, 19h	;@07BAF
-	call	ERROR_FRAME_CLEAR	;@07BB2
+	call	ERROR_CLEAR_REGISTERS	;@07BB2
 @@2:	test	byte ptr es:[bp+OPND_FLAGS], 4	;@07BB5
 	je	@@3	;@07BBA
 	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@07BBC
@@ -14200,8 +14751,10 @@ CHECK_SEGMENT_QUANTITY:	test	byte ptr es:[bp+OPND_FLAGS], 44h	;@07BA0
 @@3:	ret	;@07BD3
 
 ; DATA_ITEM_DB, DATA_ITEM_DW, DATA_ITEM_DD, DATA_ITEM_DQ, DATA_ITEM_DF, DATA_ITEM_DT: one item of
-; DB (a byte, or a string's bytes), DW, DD, DQ, DF or DT emitted: AX its size in bytes; BH set
-; for an address the fixup code is to see.
+; DB (a byte, or a string's bytes), DW, DD, DQ, DF or DT emitted: AX its size in bytes; for an
+; address or a PTR-typed value BH its pointer kind (1 near, 2 far, 3 near 32-bit, 4 far 48-bit)
+; with BL and DI the type it points to (ITEM_TYPE), kept by the caller in DATA_PTR_TARGET_CODE and
+; DATA_PTR_TARGET for the debug pointer type; BH 0 for a plain value.
 DATA_ITEM_DB:	call	START_OPERAND_ONLY	;@07BD4
 	call	NEED_SCALAR	;@07BD7
 	test	byte ptr es:[bp+OPND_FLAGS], 1	;@07BDA
@@ -14210,7 +14763,7 @@ DATA_ITEM_DB:	call	START_OPERAND_ONLY	;@07BD4
 	mov	ah, byte ptr es:[bp+OPND_FLAGS]	;@07BE4
 	and	ah, 2	;@07BE8
 	push	ax	;@07BEB
-	mov	ax, word ptr es:[bp+OPND_MODRM]	;@07BEC
+	mov	ax, word ptr es:[bp+OPND_NUMBER_NAME]	;@07BEC
 	call	far ptr HANDLE_ADDRESS	;@07BF0
 	pop	ax	;@07BF5
 	call	SYMBOL_NAME	;@07BF6
@@ -14272,6 +14825,9 @@ DATA_ITEM_DW:	call	START_ONE_OPERAND	;@07C33
 	mov	ax, 2	;@07C6C
 	mov	bh, 1	;@07C6F
 	jmp	ITEM_TYPE	;@07C71
+; DATA_ITEM_DD: one DD item: a number (or real) as 4 bytes, a 32-bit immediate, or an address: a
+; 32-bit offset under 32-bit addressing, else a 16-bit far address; AX = 4, BH the pointer kind
+; for the debug type (2 far, 3 near 32-bit; also for a PTR-typed immediate), 0 for a plain value.
 DATA_ITEM_DD	label	near
 	call	START_OPERAND_ONLY	;@07C74
 	test	byte ptr es:[bp+OPND_STATE], 10h	;@07C77
@@ -14285,7 +14841,7 @@ DATA_ITEM_DD	label	near
 	mov	ah, byte ptr es:[bp+OPND_FLAGS]	;@07C92
 	and	ah, 2	;@07C96
 	push	ax	;@07C99
-	mov	ax, word ptr es:[bp+OPND_MODRM]	;@07C9A
+	mov	ax, word ptr es:[bp+OPND_NUMBER_NAME]	;@07C9A
 	call	far ptr HANDLE_ADDRESS	;@07C9E
 	pop	ax	;@07CA3
 	call	SYMBOL_NAME	;@07CA4
@@ -14327,7 +14883,7 @@ DATA_ITEM_DD	label	near
 	mov	ax, 4	;@07CF8
 	mov	bh, 3	;@07CFB
 	jmp	ITEM_TYPE	;@07CFD
-@@12:	call	SIGNED_WORD_VALUE	;@07D00
+@@12:	call	FAR16_OFFSET_VALUE	;@07D00
 	call	EMIT_FAR_16	;@07D03
 	push	es	;@07D06
 	push	bp	;@07D07
@@ -14346,7 +14902,7 @@ DATA_ITEM_DQ	label	near
 	mov	ah, byte ptr es:[bp+OPND_FLAGS]	;@07D25
 	and	ah, 2	;@07D29
 	push	ax	;@07D2C
-	mov	ax, word ptr es:[bp+OPND_MODRM]	;@07D2D
+	mov	ax, word ptr es:[bp+OPND_NUMBER_NAME]	;@07D2D
 	call	far ptr HANDLE_ADDRESS	;@07D31
 	pop	ax	;@07D36
 	call	SYMBOL_NAME	;@07D37
@@ -14376,7 +14932,7 @@ DATA_ITEM_DF	label	near
 	mov	ah, byte ptr es:[bp+OPND_FLAGS]	;@07D7A
 	and	ah, 2	;@07D7E
 	push	ax	;@07D81
-	mov	ax, word ptr es:[bp+OPND_MODRM]	;@07D82
+	mov	ax, word ptr es:[bp+OPND_NUMBER_NAME]	;@07D82
 	call	far ptr HANDLE_ADDRESS	;@07D86
 	pop	ax	;@07D8B
 	call	SYMBOL_NAME	;@07D8C
@@ -14420,7 +14976,7 @@ DATA_ITEM_DT	label	near
 	mov	ah, byte ptr es:[bp+OPND_FLAGS]	;@07DE4
 	and	ah, 2	;@07DE8
 	push	ax	;@07DEB
-	mov	ax, word ptr es:[bp+OPND_MODRM]	;@07DEC
+	mov	ax, word ptr es:[bp+OPND_NUMBER_NAME]	;@07DEC
 	call	far ptr HANDLE_ADDRESS	;@07DF0
 	pop	ax	;@07DF5
 	call	SYMBOL_NAME	;@07DF6
@@ -14437,7 +14993,9 @@ DATA_ITEM_DT	label	near
 	mov	ax, 0Ah	;@07E15
 	xor	bh, bh	;@07E18
 	ret	;@07E1A
-; ITEM_TYPE_OVERRIDE, ITEM_TYPE: a data item's debug type: from its override (+25h), or its own.
+; ITEM_TYPE_OVERRIDE, ITEM_TYPE: a data item's target type for its debug pointer type: BL the type
+; code (the size code less 60h) and DI the type, from its PTR type (OPND_PTR_SIZE, OPND_PTR_TYPE)
+; or from its own (OPND_SIZE, OPND_TYPE).
 ITEM_TYPE_OVERRIDE	label	near
 @@19:	mov	bl, byte ptr es:[bp+25h]	;@07E1B
 	sub	bl, 60h	;@07E1F
@@ -14500,7 +15058,8 @@ EMIT_OPCODE:	call	CLEAR_EMITTED	;@07E87
 	call	EMIT_BYTE	;@07E8C
 	jmp	FLUSH_EMITTED_ANY	;@07E8F
 
-; EMIT_FWAIT: FWAIT (9Bh), with the emulator's fixup (FIWRQQ) under /e.
+; EMIT_FWAIT: FWAIT (9Bh); in emulation mode (MODE_FLAGS 40h, EMUL or /e) NOP and FWAIT (90h 9Bh)
+; with the emulator's fixup (FIWRQQ).
 EMIT_FWAIT:	call	CLEAR_EMITTED	;@07E92
 	test	word ptr ds:[MODE_FLAGS], 40h	;@07E95
 	jne	@@1	;@07E9B
@@ -14541,7 +15100,9 @@ FPU_MEMORY_NOWAIT:	call	START_ONE_OPERAND	;@07EE1
 	call	EMIT_OPCODE_CH	;@07EED
 	jmp	FLUSH_EMITTED	;@07EF0
 
-; ENC_FNSTSW: the encoder of FNSTSW.
+; ENC_FNSTSW: the encoder of FNSTSW: a word operand ("Can't emulate" under emulation); FNSTSW AX
+; as DF E0 when MODE_FLAGS 400h is set (287 or later, inferred); otherwise a memory word with the
+; opcode CH and no FWAIT.
 ENC_FNSTSW:	call	START_ONE_OPERAND	;@07EF3
 	call	WARN_NEEDS_BRACKETS	;@07EF6
 	call	SIZE_WORD	;@07EF9
@@ -14555,7 +15116,7 @@ ENC_FNSTSW:	call	START_ONE_OPERAND	;@07EF3
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@07F11
 	cmp	ax, word ptr ds:[REGISTER_SYMBOLS+60]	;@07F15
 	jne	@@1	;@07F19
-	call	CHECK_ADDRESSING	;@07F1B
+	call	NEED_REGISTER	;@07F1B
 	mov	al, 0DFh	;@07F1E
 	call	EMIT_BYTE	;@07F20
 	mov	al, 0E0h	;@07F23
@@ -14565,7 +15126,10 @@ ENC_FNSTSW:	call	START_ONE_OPERAND	;@07EF3
 	call	EMIT_OPCODE_CH	;@07F2E
 	jmp	FLUSH_EMITTED	;@07F31
 
-; ENC_FSTSW: the encoder of FSTSW.
+; ENC_FSTSW: the encoder of FSTSW: a word operand; with MODE_FLAGS 400h (287 or later, inferred)
+; FSTSW AX is 9B DF E0 (with the emulator's fixup under emulation) and a memory word gets an
+; explicit FWAIT (none under emulation) before EMIT_FPU_OPCODE; without it only the memory form,
+; EMIT_FPU_OPCODE supplying the FWAIT.
 ENC_FSTSW:	call	START_ONE_OPERAND	;@07F34
 	call	WARN_NEEDS_BRACKETS	;@07F37
 	call	SIZE_WORD	;@07F3A
@@ -14578,7 +15142,7 @@ ENC_FSTSW:	call	START_ONE_OPERAND	;@07F34
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@07F4F
 	cmp	ax, word ptr ds:[REGISTER_SYMBOLS+60]	;@07F53
 	jne	@@3	;@07F57
-	call	CHECK_ADDRESSING	;@07F59
+	call	NEED_REGISTER	;@07F59
 	test	word ptr ds:[MODE_FLAGS], 40h	;@07F5C
 	je	@@1	;@07F62
 	mov	di, 5674h	;@07F64
@@ -14663,8 +15227,12 @@ FPU_INTEGER_OPERAND:	call	START_ONE_OPERAND	;@0801D
 	call	EMIT_FPU_SIZED	;@08029
 	jmp	FLUSH_EMITTED	;@0802C
 
-; FPU_NO_OPERANDS_BODY: a coprocessor instruction without operands: its FWAIT or emulator fixup,
-; then its two opcode bytes.
+; FPU_NO_OPERANDS_BODY: a coprocessor instruction without memory operand, the two opcode bytes CH,
+; CL (the no-operand instructions, and the forms with ST(1) implied): under /e the emulator's
+; fixup (slot 5650h) and an FWAIT; otherwise an FWAIT, left out when a 287 or 387 is selected
+; (MODE_FLAGS 400h, set by .287 and .387 and also by .286 and later) except for the DBh group
+; (FCLEX, FDISI, FENI, FINIT, FSETPM), which always gets one; then CH and CL on a line of their
+; own.
 FPU_NO_OPERANDS_BODY:	call	CLEAR_EMITTED	;@0802F
 	test	word ptr ds:[MODE_FLAGS], 40h	;@08032
 	je	@@1	;@08038
@@ -14696,7 +15264,7 @@ EMIT_CH_CL:	call	CLEAR_EMITTED	;@08061
 FPU_ONE_OPERAND:	call	START_ONE_OPERAND	;@08071
 	call	ERROR_NOT_SCALAR	;@08074
 	call	FPU_REGISTER_NUMBER	;@08077
-	call	EMIT_FPU_PREFIX	;@0807A
+	call	EMIT_FPU_REGISTER_FORM	;@0807A
 	jmp	FLUSH_EMITTED	;@0807D
 
 ; ENC_FPU_POP_BODY: the encoding ENC_FPU_POP chooses (its operands checked, the bytes emitted).
@@ -14734,7 +15302,7 @@ FPU_TWO_OPERANDS_BODY:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@080AA
 	mov	byte ptr es:[bp+OPND_VALUE], al	;@080D8
 @@1:	mov	cl, dh	;@080DC
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@080DE
-	call	EMIT_FPU_PREFIX	;@080E2
+	call	EMIT_FPU_REGISTER_FORM	;@080E2
 	jmp	FLUSH_EMITTED	;@080E5
 @@2:	mov	ax, 22h	;@080E8
 	call	ERROR_REPORT_AX	;@080EB
@@ -14747,7 +15315,10 @@ ERROR_CANT_EMULATE:	test	word ptr ds:[MODE_FLAGS], 40h	;@080F1
 @@1:	mov	ax, 55h	;@080FA
 	jmp	ERROR_REPORT_AX	;@080FD
 
-; EMIT_FWAIT_IF: an FWAIT before the instruction when the processor needs one (not under /e).
+; EMIT_FWAIT_IF: an FWAIT (9Bh) only when a 287 or 387 is selected (MODE_FLAGS 400h, set by .287
+; and .387 and also by .286 and later) and not under /e: there EMIT_FPU_OPCODE leaves its own
+; FWAIT out (08F02), so the instructions whose CL bit 4 asks for a wait (FPU_MEMORY_OPERAND,
+; FPU_WORD_OPERAND) get one this way.
 EMIT_FWAIT_IF:	test	word ptr ds:[MODE_FLAGS], 400h	;@08100
 	je	@@1	;@08106
 	test	word ptr ds:[MODE_FLAGS], 40h	;@08108
@@ -14771,8 +15342,12 @@ ENC_LOOP_16_BODY:	call	START_ONE_OPERAND	;@0811E
 ENC_LOOP_32_BODY:	call	START_ONE_OPERAND	;@08129
 	call	NEED_CODE_TARGET	;@0812C
 	call	EMIT_ADSIZE_32	;@0812F
-; LOOP_EMIT: the LOOP/JCXZ body after the address size: a short jump, or with JUMPS a
-; short jump around a near or far JMP when the target is out of reach.
+; LOOP_EMIT: emit the loop or JCXZ instruction CL to the target ES:BP: a short jump, unless JUMPS
+; is on (MODE_FLAGS 1) and the target is not SHORT (kind 87h). Then a far target (kind 89h) that
+; JUMP_WITHIN_SEGMENT does not place in this segment (always so without SMART) gets CL with
+; displacement 2, a short JMP over the next instruction, and a far JMP (EAh), whatever its
+; distance; any other target that SHORT_JUMP_REACHES finds out of short range gets the same with a
+; near JMP (E9h); the rest keep the short jump.
 LOOP_EMIT:	test	word ptr ds:[MODE_FLAGS], 1	;@08132
 	je	@@2	;@08138
 	mov	al, byte ptr es:[bp+OPND_SIZE]	;@0813A
@@ -14794,7 +15369,7 @@ LOOP_EMIT:	test	word ptr ds:[MODE_FLAGS], 1	;@08132
 	mov	cl, 0EAh	;@08162
 	call	EMIT_FAR_DIRECT	;@08164
 	jmp	FLUSH_EMITTED	;@08167
-@@1:	call	JUMP_TARGET_HERE	;@0816A
+@@1:	call	SHORT_JUMP_REACHES	;@0816A
 	jae	@@2	;@0816D
 	mov	al, cl	;@0816F
 	call	EMIT_BYTE	;@08171
@@ -14834,7 +15409,7 @@ ENC_JCC_BODY:	call	START_ONE_OPERAND	;@08194
 	jmp	FLUSH_EMITTED	;@081C7
 @@1:	call	EMIT_SHORT_JUMP	;@081CA
 	jmp	FLUSH_EMITTED	;@081CD
-@@2:	call	JUMP_TARGET_HERE	;@081D0
+@@2:	call	SHORT_JUMP_REACHES	;@081D0
 	jae	@@1	;@081D3
 	test	word ptr ds:[MODE_FLAGS], 8	;@081D5
 	jne	@@3	;@081DB
@@ -14881,7 +15456,7 @@ ENC_JMP:	call	START_ONE_OPERAND	;@08202
 	mov	cl, 0EAh	;@08240
 	call	EMIT_FAR_DIRECT	;@08242
 	jmp	FLUSH_EMITTED	;@08245
-@@4:	call	JUMP_TARGET_HERE	;@08248
+@@4:	call	SHORT_JUMP_REACHES	;@08248
 	jae	@@5	;@0824B
 	mov	cl, 0E9h	;@0824D
 	call	EMIT_RELATIVE_JUMP	;@0824F
@@ -14890,9 +15465,13 @@ ENC_JMP:	call	START_ONE_OPERAND	;@08202
 	call	EMIT_SHORT_JUMP	;@08257
 	jmp	FLUSH_EMITTED	;@0825A
 
-; ENC_CALL_INDIRECT: an indirect CALL through a register or memory (a word, doubleword or six
-; bytes).
-ENC_CALL_INDIRECT:	call	START_ONE_OPERAND	;@0825D
+; ENC_CALL: the encoder of CALL (from INS_CALL): an operand in memory, or one CALL_TARGET_KIND
+; sends the indirect way, is checked (WARN_NEEDS_BRACKETS, NEED_JUMP_SIZE: a word, doubleword or
+; quadword, or six bytes under .386) and emitted as FFh /2 or /3 (INDIRECT_JUMP_FORM, CL = 10h); a
+; far label (kind 89h) gives a far CALL (9Ah), or under SMART with the target in this segment
+; (JUMP_WITHIN_SEGMENT) PUSH CS (0Eh) and a near CALL; any other label a near CALL (E8h).
+; (formerly ENC_CALL_INDIRECT).
+ENC_CALL:	call	START_ONE_OPERAND	;@0825D
 	test	byte ptr es:[bp+OPND_FLAGS], 80h	;@08260
 	jne	@@1	;@08265
 	call	CALL_TARGET_KIND	;@08267
@@ -14921,7 +15500,7 @@ ENC_IN_OUT:	call	START_TWO_OPERANDS	;@0829E
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@082A1
 	call	ERROR_NOT_SCALAR	;@082A5
 	call	NEED_REGISTER_SIZE	;@082A8
-	call	CHECK_ADDRESSING	;@082AB
+	call	NEED_REGISTER	;@082AB
 	test	byte ptr es:[bp+OPND_FLAGS], 40h	;@082AE
 	je	@@4	;@082B3
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@082B5
@@ -14934,7 +15513,7 @@ ENC_IN_OUT:	call	START_TWO_OPERANDS	;@0829E
 	and	al, 0C0h	;@082CB
 	xor	al, 40h	;@082CD
 	jne	@@1	;@082CF
-	call	CHECK_ADDRESSING	;@082D1
+	call	NEED_REGISTER	;@082D1
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@082D4
 	cmp	ax, word ptr ds:[REGISTER_SYMBOLS+64]	;@082D8
 	jne	@@3	;@082DC
@@ -14972,13 +15551,13 @@ EMIT_OPCODE_CL:	call	CLEAR_EMITTED	;@08321
 ; ENC_PREFIX_BODY: the body of ENC_PREFIX.
 ENC_PREFIX_BODY:	call	CLEAR_EMITTED	;@0832C
 	mov	al, cl	;@0832F
-	call	EMIT_BYTE_3	;@08331
+	call	EMIT_PREFIX_BYTE	;@08331
 	jmp	FLUSH_EMITTED	;@08334
 
 ; ENC_SEGMENT_PREFIX_BODY: the body of ENC_SEGMENT_PREFIX.
 ENC_SEGMENT_PREFIX_BODY:	call	CLEAR_EMITTED	;@08337
 	mov	al, cl	;@0833A
-	call	EMIT_BYTE_2	;@0833C
+	call	EMIT_OVERRIDE_BYTE	;@0833C
 	jmp	FLUSH_EMITTED	;@0833F
 
 ; EMIT_OPCODES_CL_CH: emit the two opcode bytes CL, CH on a line of their own.
@@ -14989,7 +15568,10 @@ EMIT_OPCODES_CL_CH:	call	CLEAR_EMITTED	;@08342
 	call	EMIT_BYTE	;@0834C
 	jmp	FLUSH_EMITTED	;@0834F
 
-; ENC_MOVS: the encoder of MOVS.
+; ENC_MOVS: the encoder of MOVS and CMPS (opcode CL, A4h or A6h), with AX:DI = the ES:DI operand
+; and ES:BP = the DS:SI one (INS_CMPS swaps its operands to get this): the sizes matched, no
+; immediates, the ES:DI operand checked against an override (CHECK_SEGMENT_OVERRIDE with ES the
+; default), then the DS:SI operand's override and the sized opcode (STRING_OPERAND).
 ENC_MOVS:	call	START_TWO_OPERANDS	;@08352
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08355
 	call	WARN_NEEDS_BRACKETS	;@08359
@@ -15035,7 +15617,7 @@ ENC_LOAD_FAR_BODY:	call	START_TWO_OPERANDS	;@083B7
 	call	ERROR_NOT_SCALAR	;@083C5
 	call	MATCH_WIDER_RIGHT_2	;@083C8
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@083CB
-	call	CHECK_ADDRESSING	;@083CF
+	call	NEED_REGISTER	;@083CF
 	mov	ch, cl	;@083D2
 	call	REGISTER_FIELD_SHIFTED	;@083D4
 	call	EMIT_OPERAND_SIZE	;@083D7
@@ -15051,7 +15633,7 @@ ENC_LEA:	call	START_TWO_OPERANDS	;@083E7
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@083F1
 	call	ERROR_NOT_SCALAR	;@083F5
 	call	NEED_WORD_SIZE	;@083F8
-	call	CHECK_ADDRESSING	;@083FB
+	call	NEED_REGISTER	;@083FB
 	call	REGISTER_FIELD_SHIFTED	;@083FE
 	call	EMIT_OPERAND_SIZE	;@08401
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08404
@@ -15078,10 +15660,12 @@ ENC_LEA:	call	START_TWO_OPERANDS	;@083E7
 	shr	al, cl	;@08447
 	or	al, 0B8h	;@08449
 	call	EMIT_BYTE	;@0844B
-	call	CHECK_INDEXING	;@0844E
+	call	EMIT_ADDRESS_OFFSET	;@0844E
 	jmp	FLUSH_EMITTED	;@08451
 
-; RET_OPERAND: RET's optional pop count.
+; RET_OPERAND: a RET, RETN or RETF with a pop count (opcode CL, C2h or CAh): the count must be a
+; word constant; a count of 0 gives the one-byte form CL or 1 (C3h, CBh), any other CL and the
+; count word.
 RET_OPERAND:	call	START_ONE_OPERAND	;@08454
 	call	ERROR_NOT_SCALAR	;@08457
 	call	WORD_VALUE	;@0845A
@@ -15119,9 +15703,13 @@ ENC_ONE_OPERAND_BODY:	call	START_ONE_OPERAND	;@0848D
 	call	EMIT_OPCODE_CH_SIZED	;@084A8
 	jmp	FLUSH_EMITTED	;@084AB
 
-; ROTATE_OPERANDS: the operands of a shift or rotate: the count must be 1, CL, or (186 and
-; later) a byte.
-ROTATE_OPERANDS:	call	START_TWO_OPERANDS	;@084AE
+; ENC_SHIFT_ROTATE_BODY: the encoding ENC_SHIFT_ROTATE chooses (reg field CL; DEST_WRITTEN_FLAG
+; set): the left operand a byte, word or doubleword register or memory; a count of CL gives D2h; a
+; constant 1 gives D0h; another constant C0h and the byte, under .186 and later (MODE_FLAGS 2);
+; before .186 a forward-referenced count is taken as 1, another constant gives "Rotate count out
+; of range" (66h); a register other than CL gives "Rotate count must be constant or CL" (67h).
+; (formerly ROTATE_OPERANDS).
+ENC_SHIFT_ROTATE_BODY:	call	START_TWO_OPERANDS	;@084AE
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh	;@084B1
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@084B6
 	call	WARN_NEEDS_BRACKETS	;@084BA
@@ -15134,7 +15722,7 @@ ROTATE_OPERANDS:	call	START_TWO_OPERANDS	;@084AE
 	and	al, 0C0h	;@084D1
 	xor	al, 40h	;@084D3
 	jne	@@1	;@084D5
-	call	CHECK_ADDRESSING	;@084D7
+	call	NEED_REGISTER	;@084D7
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@084DA
 	cmp	ax, word ptr ds:[REGISTER_SYMBOLS+2]	;@084DE
 	jne	@@4	;@084E2
@@ -15257,7 +15845,7 @@ ENC_XCHG:	call	START_TWO_OPERANDS	;@085D3
 	mov	word ptr ds:[LEFT_OPERAND], di	;@08624
 	mov	word ptr ds:[LEFT_OPERAND+2], ax	;@08628
 @@2:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@0862B
-	call	CHECK_ADDRESSING	;@0862F
+	call	NEED_REGISTER	;@0862F
 	call	EMIT_OPERAND_SIZE	;@08632
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08635
 	call	NEED_REG_OR_MEMORY	;@08639
@@ -15326,7 +15914,7 @@ ENC_TEST:	call	START_TWO_OPERANDS	;@08683
 	mov	word ptr ds:[LEFT_OPERAND], di	;@086F5
 	mov	word ptr ds:[LEFT_OPERAND+2], ax	;@086F9
 @@2:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@086FC
-	call	CHECK_ADDRESSING	;@08700
+	call	NEED_REGISTER	;@08700
 	call	REGISTER_FIELD_SHIFTED	;@08703
 	call	EMIT_OPERAND_SIZE	;@08706
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08709
@@ -15408,7 +15996,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@0872D
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@087E9
 	call	NEED_REG_OR_MEMORY	;@087ED
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@087F0
-	call	CHECK_ADDRESSING	;@087F4
+	call	NEED_REGISTER	;@087F4
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@087F7
 	call	REGISTER_NUMBER	;@087FB
 	and	al, al	;@087FE
@@ -15432,7 +16020,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@0872D
 	call	MATCH_SIZES	;@08830
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08833
 	call	EMIT_OPERAND_SIZE	;@08837
-	call	CHECK_CS_OVERRIDE	;@0883A
+	call	EMIT_SEGMENT_PREFIX	;@0883A
 	xor	cl, 2	;@0883D
 	or	cl, 0A0h	;@08840
 	cmp	byte ptr es:[bp+OPND_SIZE], 1	;@08843
@@ -15440,7 +16028,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@0872D
 	or	cl, 1	;@0884A
 @@9:	mov	al, cl	;@0884D
 	call	EMIT_BYTE	;@0884F
-	call	CHECK_INDEXING	;@08852
+	call	EMIT_ADDRESS_OFFSET	;@08852
 	jmp	FLUSH_EMITTED	;@08855
 @@10:	cmp	byte ptr es:[bp+OPND_SIZE], 3	;@08858
 	je	@@16	;@0885D
@@ -15482,7 +16070,7 @@ ENC_MOV:	call	START_TWO_OPERANDS	;@0872D
 	push	ax	;@088C8
 	call	MATCH_SIZES	;@088C9
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@088CC
-	call	CHECK_ADDRESSING	;@088D0
+	call	NEED_REGISTER	;@088D0
 	pop	bx	;@088D3
 	xor	bh, bh	;@088D4
 	shl	bx, 1	;@088D6
@@ -15523,7 +16111,7 @@ ENC_ARITHMETIC_BODY:	call	START_TWO_OPERANDS	;@088EF
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08939
 	call	NEED_REG_OR_MEMORY	;@0893D
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08940
-	call	CHECK_ADDRESSING	;@08944
+	call	NEED_REGISTER	;@08944
 	mov	ch, cl	;@08947
 	call	REGISTER_FIELD_SHIFTED	;@08949
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@0894C
@@ -15598,7 +16186,7 @@ ENC_PUSH:	call	START_ONE_OPERAND	;@089FF
 	jne	@@4	;@08A18
 	call	WARN_NEEDS_BRACKETS	;@08A1A
 	call	NEED_WORD_SIZE	;@08A1D
-	call	CHECK_ADDRESSING	;@08A20
+	call	NEED_REGISTER	;@08A20
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@08A23
 	call	REGISTER_NUMBER	;@08A27
 	sub	al, 8	;@08A2A
@@ -15741,7 +16329,7 @@ ENC_POP:	call	START_ONE_OPERAND	;@08B89
 	and	al, 0C0h	;@08B96
 	xor	al, 40h	;@08B98
 	jne	@@5	;@08B9A
-	call	CHECK_ADDRESSING	;@08B9C
+	call	NEED_REGISTER	;@08B9C
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@08B9F
 	call	REGISTER_NUMBER	;@08BA3
 	sub	al, 8	;@08BA6
@@ -15877,7 +16465,7 @@ INS_IMUL_3_OPERANDS:	call	START_THREE_OPERANDS	;@08CDD
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh	;@08CE0
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08CE5
 	call	WARN_NEEDS_BRACKETS	;@08CE9
-	call	CHECK_ADDRESSING	;@08CEC
+	call	NEED_REGISTER	;@08CEC
 	les	bp, dword ptr ds:[MIDDLE_OPERAND]	;@08CEF
 	call	WARN_NEEDS_BRACKETS	;@08CF3
 	call	NEED_REG_OR_MEMORY	;@08CF6
@@ -15915,7 +16503,7 @@ INS_IMUL_2_OPERANDS:	call	START_TWO_OPERANDS	;@08D47
 	call	ERROR_NOT_SCALAR	;@08D5F
 	call	MATCH_WORD_SIZES	;@08D62
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08D65
-	call	CHECK_ADDRESSING	;@08D69
+	call	NEED_REGISTER	;@08D69
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08D6C
 	call	VALUE_BY_SIZE	;@08D70
 	call	EMIT_OPERAND_SIZE	;@08D73
@@ -15950,7 +16538,10 @@ INS_IMUL_2_OPERANDS:	call	START_TWO_OPERANDS	;@08D47
 	call	ERROR_REPORT	;@08DCF
 	jmp	FLUSH_EMITTED	;@08DD2
 
-; ENC_INS: the encoder of INS.
+; ENC_INS: the encoder of INS and OUTS (opcode CL, 6Ch or 6Eh), with AX:DI = the string operand
+; and ES:BP = the port, which must be DX (else "Register must be DX", 65h) (INS_OUTS swaps its
+; operands to get this): the string operand sized (a byte, word, or doubleword under .386), then
+; its override and the sized opcode (STRING_OPERAND).
 ENC_INS:	call	START_TWO_OPERANDS	;@08DD5
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08DD8
 	call	ERROR_NOT_SCALAR	;@08DDC
@@ -15960,7 +16551,7 @@ ENC_INS:	call	START_TWO_OPERANDS	;@08DD5
 	call	ERROR_IMMEDIATE	;@08DE9
 	call	EMIT_OPERAND_SIZE	;@08DEC
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08DEF
-	call	CHECK_ADDRESSING	;@08DF3
+	call	NEED_REGISTER	;@08DF3
 	test	byte ptr es:[bp+OPND_FLAGS], 40h	;@08DF6
 	je	@@1	;@08DFB
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@08DFD
@@ -16018,7 +16609,7 @@ ENC_BOUND:	call	START_TWO_OPERANDS	;@08E66
 @@2:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08E87
 	call	NEED_REG_OR_MEMORY	;@08E8B
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08E8E
-	call	CHECK_ADDRESSING	;@08E92
+	call	NEED_REGISTER	;@08E92
 	mov	ch, cl	;@08E95
 	call	REGISTER_FIELD_SHIFTED	;@08E97
 	call	EMIT_OPERAND_SIZE	;@08E9A
@@ -16036,7 +16627,7 @@ INS_ARPL_BODY:	call	START_TWO_OPERANDS	;@08EA7
 	call	SIZE_WORD	;@08EBB
 	call	NEED_REG_OR_MEMORY	;@08EBE
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08EC1
-	call	CHECK_ADDRESSING	;@08EC5
+	call	NEED_REGISTER	;@08EC5
 	mov	ch, cl	;@08EC8
 	call	REGISTER_FIELD_SHIFTED	;@08ECA
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08ECD
@@ -16053,7 +16644,7 @@ ENC_LOAD_ACCESS_BODY:	call	START_TWO_OPERANDS	;@08ED7
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08EEB
 	call	NEED_REG_OR_MEMORY	;@08EEF
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08EF2
-	call	CHECK_ADDRESSING	;@08EF6
+	call	NEED_REGISTER	;@08EF6
 	mov	ch, cl	;@08EF9
 	call	REGISTER_FIELD_SHIFTED	;@08EFB
 	call	EMIT_OPERAND_SIZE	;@08EFE
@@ -16084,7 +16675,7 @@ ENC_BIT_TEST_BODY:	call	START_TWO_OPERANDS	;@08F0B
 	jmp	FLUSH_EMITTED	;@08F49
 @@2:	call	MATCH_WORD_SIZES_2	;@08F4C
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@08F4F
-	call	CHECK_ADDRESSING	;@08F53
+	call	NEED_REGISTER	;@08F53
 	mov	ch, cl	;@08F56
 	or	ch, 83h	;@08F58
 	call	REGISTER_FIELD_SHIFTED	;@08F5B
@@ -16100,7 +16691,7 @@ ENC_BIT_SCAN_BODY:	call	START_TWO_OPERANDS	;@08F6B
 	call	NEED_REG_OR_MEMORY	;@08F75
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08F78
 	call	ERROR_NOT_SCALAR	;@08F7C
-	call	CHECK_ADDRESSING	;@08F7F
+	call	NEED_REGISTER	;@08F7F
 	call	MATCH_WORD_SIZES_2	;@08F82
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08F85
 	mov	ch, cl	;@08F89
@@ -16117,7 +16708,7 @@ ENC_MOVE_EXTEND_BODY:	call	START_TWO_OPERANDS	;@08F9B
 	call	NEED_REG_OR_MEMORY	;@08FA5
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08FA8
 	call	ERROR_NOT_SCALAR	;@08FAC
-	call	CHECK_ADDRESSING	;@08FAF
+	call	NEED_REGISTER	;@08FAF
 	call	MOVE_EXTEND_SIZES	;@08FB2
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@08FB5
 	mov	ch, cl	;@08FB9
@@ -16152,7 +16743,7 @@ ENC_DOUBLE_SHIFT_BODY_2:	push	es	;@08FE6
 	call	NEED_REG_OR_MEMORY	;@08FFD
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@09000
 	call	ERROR_NOT_SCALAR	;@09004
-	call	CHECK_ADDRESSING	;@09007
+	call	NEED_REGISTER	;@09007
 	call	MATCH_WORD_SIZES_2	;@0900A
 	mov	ch, cl	;@0900D
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@0900F
@@ -16164,7 +16755,7 @@ ENC_DOUBLE_SHIFT_BODY_2:	push	es	;@08FE6
 	and	al, 0C0h	;@09024
 	xor	al, 40h	;@09026
 	jne	@@1	;@09028
-	call	CHECK_ADDRESSING	;@0902A
+	call	NEED_REGISTER	;@0902A
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@0902D
 	cmp	ax, word ptr ds:[REGISTER_SYMBOLS+2]	;@09031
 	jne	@@2	;@09035
@@ -16197,7 +16788,7 @@ ENC_LOAD_FAR_386_BODY:	call	START_TWO_OPERANDS	;@0906F
 	call	ERROR_NOT_SCALAR	;@0907D
 	call	MATCH_WIDER_RIGHT_2	;@09080
 	les	bp, dword ptr ds:[LEFT_OPERAND]	;@09083
-	call	CHECK_ADDRESSING	;@09087
+	call	NEED_REGISTER	;@09087
 	mov	ch, cl	;@0908A
 	call	REGISTER_FIELD_SHIFTED	;@0908C
 	call	EMIT_OPERAND_SIZE	;@0908F
@@ -16210,7 +16801,7 @@ ENC_LOAD_FAR_386_BODY:	call	START_TWO_OPERANDS	;@0906F
 ENC_BSWAP:	call	START_ONE_OPERAND	;@0909F
 	call	WARN_NEEDS_BRACKETS	;@090A2
 	call	NEED_WORD_SIZE	;@090A5
-	call	CHECK_ADDRESSING	;@090A8
+	call	NEED_REGISTER	;@090A8
 	call	EMIT_OPERAND_SIZE	;@090AB
 	call	REGISTER_FIELD	;@090AE
 	mov	cl, al	;@090B1
@@ -16232,7 +16823,7 @@ ENC_EXCHANGE_ADD_BODY:	call	START_TWO_OPERANDS	;@090C3
 	call	NEED_REG_OR_MEMORY	;@090DB
 	call	EMIT_OPERAND_SIZE	;@090DE
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@090E1
-	call	CHECK_ADDRESSING	;@090E5
+	call	NEED_REGISTER	;@090E5
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh	;@090E8
 	mov	ch, cl	;@090ED
 	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@090EF
@@ -16250,8 +16841,9 @@ ENC_INVLPG:	call	START_ONE_OPERAND	;@09100
 	call	EMIT_0F_OPCODE	;@0910D
 	jmp	FLUSH_EMITTED	;@09110
 
-; REGISTER_NUMBER: the register symbol AX's number in its group (0-7; the segment registers
-; from 0).
+; REGISTER_NUMBER: AX = the register symbol AX's number in its group: 0-7 for AL..BH, EAX..EDI and
+; AX..DI; the segment registers ES, CS, SS, DS, FS, GS give 8-13, and CR0, CR2, CR3 8-10, DR0-DR3,
+; DR6, DR7 11-16, TR3-TR7 17-21.
 REGISTER_NUMBER:	sub	ax, word ptr ds:[FIRST_REGISTER_SYMBOL]	;@09113
 	shr	ax, 1	;@09117
 	cmp	ax, 8	;@09119
@@ -16262,7 +16854,9 @@ REGISTER_NUMBER:	sub	ax, word ptr ds:[FIRST_REGISTER_SYMBOL]	;@09113
 	sub	ax, 16h	;@09126
 @@1:	ret	;@09129
 
-; OPERAND_BASE_SEGMENT: the segment register its base register implies (SS for BP and SP).
+; OPERAND_BASE_SEGMENT: AX = the segment register the memory operand ES:BP's registers imply: SS
+; when its base register (OPND_FLAGS 40h) or index register (OPND_FLAGS 10h) is SP or BP (ESP,
+; EBP), else DEFAULT_SEGMENT_REG (DS, or ES for a string destination).
 OPERAND_BASE_SEGMENT:	test	byte ptr es:[bp+4], 40h	;@0912A
 	je	@@1	;@0912F
 	mov	ax, word ptr es:[bp+0Eh]	;@09131
@@ -16282,8 +16876,11 @@ OPERAND_BASE_SEGMENT:	test	byte ptr es:[bp+4], 40h	;@0912A
 @@2:	mov	ax, word ptr ds:[REGISTER_SYMBOLS+80]	;@09156
 	ret	;@09159
 
-; REGISTER_FIELD, REGISTER_FIELD_SHIFTED: the register operand ES:BP's number (CL: shifted into a
-; ModR/M byte's reg field); a 386 register without .386 is an error.
+; REGISTER_FIELD, REGISTER_FIELD_SHIFTED: AL = the number (REGISTER_NUMBER) of the register
+; operand ES:BP (OPND_FLAGS 40h, OPND_BASE); a segment or special register (number 8 or more)
+; gives "Illegal use of segment register" (3Eh) and 0; for an operand without a register AL is
+; left as it was. REGISTER_FIELD_SHIFTED puts the number shifted into a ModR/M byte's reg field
+; (shl 3) in CL and AL.
 REGISTER_FIELD:	test	byte ptr es:[bp+OPND_FLAGS], 40h	;@0915A
 	je	@@1	;@0915F
 	mov	ax, word ptr es:[bp+OPND_BASE]	;@09161
@@ -16310,7 +16907,11 @@ EMIT_SIZED_IMMEDIATE:	cmp	byte ptr es:[bp+OPND_SIZE], 1	;@09182
 	call	EMIT_BYTE	;@0918E
 	jmp	EMIT_IMMEDIATE	;@09191
 
-; INDIRECT_JUMP_FORM: an indirect JMP or CALL's form (near, far, 32-bit).
+; INDIRECT_JUMP_FORM: emit an indirect JMP or CALL through the register or memory operand ES:BP:
+; FFh with reg field CL (20h JMP, 10h CALL; CL or 8 for the far form), the form chosen by the
+; size: a word is near; without .386 any other size is far; under .386 six bytes are far with a
+; 32-bit offset, and other sizes near 32-bit when OPND_STATE bit 1 is set or (bit 0 clear) the
+; current segment is USE32, else far 16-bit; with the operand-size prefix each form needs.
 INDIRECT_JUMP_FORM:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@09194
 	cmp	al, 2	;@09198
 	je	@@2	;@0919A
@@ -16337,8 +16938,11 @@ INDIRECT_JUMP_FORM:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@09194
 	mov	ch, 0FFh	;@091D1
 	jmp	EMIT_OPCODE_CH	;@091D3
 
-; EMIT_RELATIVE_JUMP: a jump's displacement from the end of the instruction to the target (the
-; near target checked first).
+; EMIT_RELATIVE_JUMP: emit a near jump or call: CHECK_NEAR_TARGET, then the opcode CL (E8h, E9h,
+; or a Jcc's second byte) and the displacement from the end of the instruction to the target
+; ES:BP: 32-bit when IS_32BIT_OPERAND, else 16-bit, each with the operand-size prefix it needs
+; (EMIT_OPSIZE_32, EMIT_OPSIZE_16); JUMP_DISP_32 and JUMP_DISP_16 make the field, and
+; JUMP_DISP_16 checks the range.
 EMIT_RELATIVE_JUMP:	call	CHECK_NEAR_TARGET	;@091D6
 	call	MINUS_LOCATION	;@091D9
 	call	OPERAND_ADDRESS_SIZE	;@091DC
@@ -16368,13 +16972,15 @@ EMIT_FAR_DIRECT:	call	IS_32BIT_OPERAND	;@09212
 	mov	al, cl	;@0921D
 	call	EMIT_BYTE	;@0921F
 	jmp	EMIT_FAR_32	;@09222
-@@1:	call	SIGNED_WORD_VALUE	;@09225
+@@1:	call	FAR16_OFFSET_VALUE	;@09225
 	call	EMIT_OPSIZE_16	;@09228
 	mov	al, cl	;@0922B
 	call	EMIT_BYTE	;@0922D
 	jmp	EMIT_FAR_16	;@09230
 
-; EMIT_SHORT_JUMP: a short jump's one-byte displacement.
+; EMIT_SHORT_JUMP: emit a short jump: CHECK_NEAR_TARGET, then the opcode CL (EBh, a Jcc, a loop or
+; JCXZ) and the one-byte displacement to the target ES:BP (its value less the location counter
+; and 2; JUMP_DISP_8 checks the range).
 EMIT_SHORT_JUMP:	call	CHECK_NEAR_TARGET	;@09233
 	call	MINUS_LOCATION	;@09236
 	sub	word ptr es:[bp+OPND_VALUE], 2	;@09239
@@ -16425,7 +17031,7 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@09253
 	cmp	ax, dx	;@092AF
 	je	@@2	;@092B1
 	mov	ax, dx	;@092B3
-	call	IS_SEGMENT_OR_GROUP	;@092B5
+	call	IS_EXTERNAL_SYMBOL	;@092B5
 	je	@@4	;@092B8
 @@2:	ret	;@092BA
 @@3:	pop	bp	;@092BB
@@ -16437,8 +17043,8 @@ CHECK_NEAR_TARGET:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@09253
 	pop	cx	;@092C5
 	ret	;@092C6
 
-; STRING_OPERAND: a string instruction's operand: CHECK_CS_OVERRIDE, then the sized opcode.
-STRING_OPERAND:	call	CHECK_CS_OVERRIDE	;@092C7
+; STRING_OPERAND: a string instruction's operand: EMIT_SEGMENT_PREFIX, then the sized opcode.
+STRING_OPERAND:	call	EMIT_SEGMENT_PREFIX	;@092C7
 
 ; EMIT_SIZED_OPCODE: the opcode CL, with its word bit set unless the operand ES:BP is a byte.
 EMIT_SIZED_OPCODE:	cmp	byte ptr es:[bp+OPND_SIZE], 1	;@092CA
@@ -16447,8 +17053,13 @@ EMIT_SIZED_OPCODE:	cmp	byte ptr es:[bp+OPND_SIZE], 1	;@092CA
 @@1:	mov	al, cl	;@092D4
 	jmp	EMIT_BYTE	;@092D6
 
-; EMIT_FPU_SIZED, EMIT_FPU_OPCODE: a coprocessor instruction's opcode (with the size bit for a
-; double operand), with the emulator's fixup under /e, then the ModR/M byte.
+; EMIT_FPU_SIZED, EMIT_FPU_OPCODE: a coprocessor instruction with a memory operand ES:BP: the
+; opcode CH (EMIT_FPU_SIZED sets its bit 2, CH or 4, unless the operand is a doubleword), then the
+; ModR/M byte and displacement. Without /e an FWAIT comes first, except when a 287 or 387 is
+; selected (MODE_FLAGS 400h, set by .287 and .387 and also by .286 and later); under /e the FWAIT
+; comes with the emulator's fixup (slot 5674h, or with a segment override the fixups from
+; FPU_SEG_FIXUPS_1 and FPU_SEG_FIXUPS_2 where nonzero, and the override byte); a
+; forward-referenced operand gets a plain FWAIT.
 EMIT_FPU_SIZED:	cmp	byte ptr es:[bp+OPND_SIZE], 3	;@092D9
 	je	EMIT_FPU_OPCODE	;@092DE
 	or	ch, 4	;@092E0
@@ -16483,7 +17094,7 @@ EMIT_FPU_OPCODE:	test	word ptr ds:[MODE_FLAGS], 40h	;@092E3
 	shr	al, 1	;@09324
 	mov	bx, SEGMENT_PREFIXES	;@09326
 	xlat	;@09329
-	call	EMIT_BYTE_2	;@0932A
+	call	EMIT_OVERRIDE_BYTE	;@0932A
 	call	EMIT_ADSIZE	;@0932D
 	mov	al, ch	;@09330
 	call	EMIT_BYTE	;@09332
@@ -16507,15 +17118,18 @@ EMIT_FPU_OPCODE:	test	word ptr ds:[MODE_FLAGS], 40h	;@092E3
 EMIT_OPCODE_CH_SIZED:	cmp	byte ptr es:[bp+OPND_SIZE], 1	;@0935D
 	je	EMIT_OPCODE_CH	;@09362
 	or	ch, 1	;@09364
-EMIT_OPCODE_CH:	call	CHECK_CS_OVERRIDE	;@09367
+EMIT_OPCODE_CH:	call	EMIT_SEGMENT_PREFIX	;@09367
 
 ; EMIT_OPCODE_MODRM: the opcode byte CH, then the ModR/M bytes.
 EMIT_OPCODE_MODRM:	mov	al, ch	;@0936A
 	call	EMIT_BYTE	;@0936C
 	jmp	EMIT_MODRM	;@0936F
 
-; EMIT_FPU_PREFIX: the FWAIT before a coprocessor instruction, or the emulator's fixup.
-EMIT_FPU_PREFIX:	test	word ptr ds:[MODE_FLAGS], 40h	;@09372
+; EMIT_FPU_REGISTER_FORM: a coprocessor instruction on a stack register: under /e the emulator's
+; fixup (slot 5674h) and an FWAIT; otherwise an FWAIT unless a 287 or 387 is selected (MODE_FLAGS
+; 400h, set by .287 and .387 and also by .286 and later); then CH, and CL or C0h or the ST(i)
+; number of ES:BP (OPND_VALUE). (formerly EMIT_FPU_PREFIX).
+EMIT_FPU_REGISTER_FORM:	test	word ptr ds:[MODE_FLAGS], 40h	;@09372
 	je	@@1	;@09378
 	mov	di, 5674h	;@0937A
 	call	EMULATOR_FIXUP	;@0937D
@@ -16536,7 +17150,7 @@ EMIT_FPU_PREFIX:	test	word ptr ds:[MODE_FLAGS], 40h	;@09372
 EMIT_0F_OPCODE_SIZED:	cmp	byte ptr es:[bp+OPND_SIZE], 1	;@0939F
 	je	EMIT_0F_OPCODE	;@093A4
 	or	ch, 1	;@093A6
-EMIT_0F_OPCODE:	call	CHECK_CS_OVERRIDE	;@093A9
+EMIT_0F_OPCODE:	call	EMIT_SEGMENT_PREFIX	;@093A9
 	mov	al, 0Fh	;@093AC
 	call	EMIT_BYTE	;@093AE
 	mov	al, ch	;@093B1
@@ -16554,6 +17168,12 @@ START_OPERAND_ONLY:	mov	word ptr ds:[LEFT_OPERAND], bp	;@093B9
 	pop	bp	;@093C6
 	pop	es	;@093C7
 	ret	;@093C8
+; START_ONE_OPERAND, START_TWO_OPERANDS, START_THREE_OPERANDS, START_OPERAND_ONLY: an encoder
+; begins: DEST_WRITTEN_FLAG cleared, the operands kept as far pointers (ONE: ES:BP at
+; LEFT_OPERAND; TWO: AX:DI left at LEFT_OPERAND, ES:BP right at RIGHT_OPERAND; THREE: DX:BX left,
+; AX:DI middle at MIDDLE_OPERAND, ES:BP right), the line's code bytes cleared and every operand
+; made final (RESOLVE_OPERAND), CX kept; ES:BP is left at the last operand. START_OPERAND_ONLY
+; (above) only keeps ES:BP and clears the code bytes.
 START_ONE_OPERAND:	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0	;@093C9
 	mov	word ptr ds:[LEFT_OPERAND], bp	;@093CE
 	mov	word ptr ds:[LEFT_OPERAND+2], es	;@093D2
@@ -16607,9 +17227,11 @@ ERROR_REPORT_AX_CLEAR:	push	cx	;@0944A
 	call	ERROR_REPORT_CLEAR	;@0944D
 	pop	cx	;@09450
 	ret	;@09451
-; DISP_FROM_LOCATION: DX:DI = how far the target ES:BP is past the limit AX (signed by +24h),
-; then "Relative jump out of range" (833h) through VALUE_ERROR_AX.
-DISP_FROM_LOCATION:	test	byte ptr es:[bp+OPND_VALUE_TOP], 80h	;@09452
+; ERROR_JUMP_OUT_OF_RANGE: "Relative jump out of range by n bytes" (error 833h, through
+; VALUE_ERROR_AX, which clears the operand's value), n (DX:DI) being how far the displacement in
+; ES:BP goes beyond the limit AX (7Fh short, 7FFFh near) either way; CX kept. (formerly
+; DISP_FROM_LOCATION).
+ERROR_JUMP_OUT_OF_RANGE:	test	byte ptr es:[bp+OPND_VALUE_TOP], 80h	;@09452
 	je	@@1	;@09457
 	mov	dx, 0FFFFh	;@09459
 	xor	ax, dx	;@0945C
@@ -16629,27 +17251,30 @@ VALUE_ERROR_AX:	push	cx	;@0947A
 	pop	cx	;@09480
 	ret	;@09481
 
-; JMP_TARGET_KIND, CALL_TARGET_KIND: JMP's and CALL's check of the operand's kind (near, far,
-; short, a register or memory form); carry for one they encode another way.
+; JMP_TARGET_KIND, CALL_TARGET_KIND: whether JMP's or CALL's operand ES:BP (not in memory) is a
+; direct target: no carry for a code label of kind 88h (near) or 89h (far), for JMP also 87h
+; (SHORT), and for kind 80h unless it has a segment override outside Ideal mode
+; (JMP_OVERRIDE_TEST); carry otherwise, for the indirect register or memory form.
 JMP_TARGET_KIND:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@09482
 	cmp	al, 80h	;@09486
 	je	JMP_OVERRIDE_TEST	;@09488
 	cmp	al, 87h	;@0948A
-	je	ERROR_REPORT_AX_RET	;@0948C
+	je	JMP_TARGET_KIND_RET	;@0948C
 	cmp	al, 88h	;@0948E
-	je	ERROR_REPORT_AX_RET	;@09490
+	je	JMP_TARGET_KIND_RET	;@09490
 	cmp	al, 89h	;@09492
-	je	ERROR_REPORT_AX_RET	;@09494
+	je	JMP_TARGET_KIND_RET	;@09494
 	stc	;@09496
-; ERROR_REPORT_AX_RET: return: a jump island placed after ERROR_REPORT_AX.
-ERROR_REPORT_AX_RET	label	near
+; JMP_TARGET_KIND_RET: the RET (carry clear) shared by JMP_TARGET_KIND and JMP_OVERRIDE_TEST.
+; (formerly ERROR_REPORT_AX_RET).
+JMP_TARGET_KIND_RET	label	near
 @@1:	ret	;@09497
 ; JMP_OVERRIDE_TEST: carry for a JMP target with a segment override (outside Ideal mode).
 JMP_OVERRIDE_TEST	label	near
 @@2:	test	word ptr ds:[MODE_FLAGS], 1000h	;@09498
-	jne	ERROR_REPORT_AX_RET	;@0949E
+	jne	JMP_TARGET_KIND_RET	;@0949E
 	cmp	word ptr es:[bp+14h], 0	;@094A0
-	je	ERROR_REPORT_AX_RET	;@094A5
+	je	JMP_TARGET_KIND_RET	;@094A5
 	stc	;@094A7
 	ret	;@094A8
 CALL_TARGET_KIND:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@094A9
@@ -16675,7 +17300,7 @@ NEED_POINTER:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@094CC
 	ret	;@094D4
 @@1:	mov	byte ptr es:[bp+OPND_SIZE], 0	;@094D5
 	call	CHECK_POINTER_KIND	;@094DA
-	call	CHECK_MEMORY_REFERENCE	;@094DD
+	call	OPERAND_AS_POINTER	;@094DD
 	mov	ax, 42h	;@094E0
 	jmp	ERROR_REPORT_AX	;@094E3
 
@@ -16689,8 +17314,9 @@ ERROR_NOT_SCALAR:	test	byte ptr es:[bp+OPND_SIZE], 80h	;@094E6
 	mov	ax, 15h	;@094F3
 	jmp	ERROR_REPORT_AX	;@094F6
 
-; WARN_NEEDS_BRACKETS: a memory operand written without brackets: in Ideal mode with the
-; warning on, "Pointer expression needs brackets".
+; WARN_NEEDS_BRACKETS: an address operand ES:BP written without brackets (OPND_SIZE bit 7) is made
+; a memory operand (MAKE_MEMORY_OPERAND) in any mode; in Ideal mode with the warning on
+; (WARNING_FLAGS 1), "Pointer expression needs brackets" (8040h).
 WARN_NEEDS_BRACKETS:	test	byte ptr es:[bp+OPND_SIZE], 80h	;@094F9
 	jne	@@1	;@094FE
 	ret	;@09500
@@ -16720,8 +17346,9 @@ NEED_CODE_TARGET:	call	NEED_POINTER	;@0951B
 	mov	ax, 16h	;@09538
 	jmp	ERROR_REPORT_AX	;@0953B
 
-; CHECK_OPERAND_SIZE: an operand size beyond a word ("Argument to operation or instruction has
-; illegal size").
+; CHECK_OPERAND_SIZE: an expression operand ES:BP must be at most a doubleword (OPND_SIZE below
+; 4): a larger size code has its size cleared and "Argument to operation or instruction has
+; illegal size" (error 16h, ERROR_ILLEGAL_SIZE).
 CHECK_OPERAND_SIZE:	cmp	byte ptr es:[bp+OPND_SIZE], 4	;@0953E
 	jae	ERROR_ILLEGAL_SIZE	;@09543
 	ret	;@09545
@@ -16734,8 +17361,9 @@ ERROR_ILLEGAL_SIZE:	mov	byte ptr es:[bp+OPND_SIZE], 0	;@09546
 ; SIZE_BYTE, SIZE_WORD, SIZE_TBYTE: MATCH_OPERAND_SIZE with a byte, a word, or ten bytes (the size
 ; codes at +0, as DEFINE_DATA's: 1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten bytes).
 SIZE_BYTE:	mov	al, 1	;@09551
-; MATCH_OPERAND_SIZE: MATCH_OPERAND_SIZE with the size code AL: the operand ES:BP given size AL, the
-; illegal-size error when it had another.
+; MATCH_OPERAND_SIZE: give the operand ES:BP the size AL (OPND_SIZE), always; when it already had
+; another nonzero size, "Argument to operation or instruction has illegal size" (error 16h). (The
+; code after it, at 0956Bh, has no label and is never reached.)
 MATCH_OPERAND_SIZE:	cmp	byte ptr es:[bp+OPND_SIZE], 0	;@09553
 	je	@@1	;@09558
 	cmp	byte ptr es:[bp+OPND_SIZE], al	;@0955A
@@ -16758,12 +17386,13 @@ SIZE_WORD:	mov	al, 2	;@09584
 
 ; NEED_WORD_SIZE, NEED_REGISTER_SIZE, NEED_REAL_SIZE, NEED_REAL_OR_TBYTE, NEED_INTEGER_SIZE,
 ; NEED_WORD_OR_DWORD, NEED_JUMP_SIZE, NEED_QWORD_OR_PWORD, NEED_POINTER_SIZE, NEED_WORD_386: the
-; operand ES:BP must have a size the instruction takes (codes 1 byte ... 6 ten bytes; a doubleword or
-; six bytes only under .386): a word (or doubleword); a byte, word or doubleword; a doubleword or
-; quadword (a real); those or ten bytes; a word, doubleword or quadword (an integer); a word or
-; doubleword; a word, doubleword, quadword or six bytes (an indirect jump); a quadword or six
-; bytes; a doubleword or six bytes (a far pointer); a word or a 386 doubleword. A missing size
-; is given or reported.
+; operand ES:BP must have a size the instruction takes (codes 1 byte, 2 word, 3 doubleword, 4
+; quadword, 5 six bytes, 6 ten bytes): a word, or a doubleword under .386; a byte or word, or a
+; doubleword under .386; a doubleword or quadword (a real); those or ten bytes; a word, doubleword
+; or quadword (an integer); a word or doubleword; a word, doubleword or quadword, or six bytes
+; under .386 (an indirect jump); a quadword or six bytes; a word or doubleword, or six bytes under
+; .386 (PUSH, POP, CALL arguments); a word, or a doubleword under .386. A missing size is given or
+; reported (error 8020h; NEED_WORD_386 lets it pass), a wrong one reported (error 16h).
 NEED_WORD_SIZE:	call	OPERAND_TYPE_SIZE	;@09588
 	jb	@@2	;@0958B
 	mov	al, byte ptr es:[bp+OPND_SIZE]	;@0958D
@@ -16821,7 +17450,8 @@ NEED_REAL_SIZE:	call	OPERAND_TYPE_SIZE	;@095F3
 @@1:	mov	ax, 8020h	;@09609
 	jmp	short ERROR_SIZE_REAL	;@0960C
 @@2:	mov	ax, 16h	;@0960E
-; ERROR_SIZE_REAL: the operand ES:BP given size 4 (quadword), then the error AX reported.
+; ERROR_SIZE_REAL: the operand ES:BP's size set to a quadword (size code 4) and the error AX
+; reported (8020h for a missing size, 16h for a wrong one).
 ERROR_SIZE_REAL:	mov	byte ptr es:[bp+OPND_SIZE], 4	;@09611
 	jmp	ERROR_REPORT_AX	;@09616
 NEED_REAL_OR_TBYTE:	call	OPERAND_TYPE_SIZE	;@09619
@@ -16907,7 +17537,10 @@ NEED_QWORD_OR_PWORD:	call	OPERAND_TYPE_SIZE	;@096B6
 @@4:	mov	byte ptr es:[bp+OPND_SIZE], 5	;@096DE
 	jmp	ERROR_REPORT_AX	;@096E3
 
-; PUSH_OPERAND_SIZE: PUSH's operand size (a constant pushed as a word, or a dword under .386).
+; PUSH_OPERAND_SIZE: a pushed constant's size: one CONSTANT_SIZE leaves without a size becomes a
+; word, or a doubleword when IS_32BIT_OPERAND (a 32-bit segment or override under .386); a sized
+; one must be at most a word, or a doubleword under .386, else error 16h and the segment's word
+; size (ERROR_DEFAULT_SIZE).
 PUSH_OPERAND_SIZE:	call	CONSTANT_SIZE	;@096E6
 	jb	@@2	;@096E9
 	mov	al, byte ptr es:[bp+OPND_SIZE]	;@096EB
@@ -16927,7 +17560,9 @@ PUSH_OPERAND_SIZE:	call	CONSTANT_SIZE	;@096E6
 @@4:	mov	ax, 16h	;@09711
 	jmp	ERROR_DEFAULT_SIZE	;@09714
 
-; NEED_POINTER_SIZE: see the comment at NEED_WORD_SIZE, above.
+; NEED_POINTER_SIZE: the operand ES:BP must be a word or doubleword, or six bytes under .386
+; (PUSH, POP, CALL arguments): else error 16h and the segment's word size; a missing size becomes
+; a word, except under .386 (error 8020h and the segment's word size).
 NEED_POINTER_SIZE:	call	OPERAND_TYPE_SIZE	;@09717
 	jb	@@2	;@0971A
 	mov	al, byte ptr es:[bp+OPND_SIZE]	;@0971C
@@ -17041,6 +17676,11 @@ ERROR_SIZES_DEFAULT:	push	ax	;@09819
 	mov	byte ptr es:[bp+OPND_SIZE], al	;@09829
 	pop	ax	;@0982D
 	jmp	ERROR_REPORT_AX	;@0982E
+; MATCH_WORD_SIZES: two-operand IMUL's sizes with an immediate right operand
+; (INS_IMUL_2_OPERANDS): the left's size, which must be a word or (under .386) a doubleword, is
+; given to the right without comparing; a left with no size takes the size of the right's constant
+; (CONSTANT_SIZE); when neither has one, error 8020h under .386, else both are made words. Other
+; sizes are error 16h, through ERROR_SIZES_DEFAULT.
 MATCH_WORD_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@09831
 	call	OPERAND_TYPE_SIZE	;@09835
 	jb	@@2	;@09838
@@ -17081,8 +17721,12 @@ MATCH_WORD_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@09831
 	mov	byte ptr es:[bp+OPND_SIZE], 2	;@0989B
 	ret	;@098A0
 
-; MATCH_WIDER_RIGHT, MATCH_WIDER_RIGHT_2, ERROR_WIDER_DEFAULT: the right operand must be twice the
-; left's size (a word and a doubleword, as LDS and the like take them).
+; MATCH_WIDER_RIGHT, ERROR_WIDER_DEFAULT: BOUND's operand sizes (ENC_BOUND, outside Ideal mode):
+; the right operand must be the next size above the left's, a word and a doubleword or (under
+; .386) a doubleword and a quadword (size code 4); an operand with no size takes it from the
+; other. A left that is not a word or doubleword is error 16h, a mismatch error 20h; when neither
+; has a size, error 8020h under .386, else a word and a doubleword are given. ERROR_WIDER_DEFAULT
+; gives the left the segment's word size and the right the next size, then reports AX.
 MATCH_WIDER_RIGHT:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@098A1
 	call	OPERAND_TYPE_SIZE	;@098A5
 	jb	@@2	;@098A8
@@ -17261,7 +17905,9 @@ MATCH_WIDER_RIGHT_2:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@099C3
 	pop	ax	;@09A75
 	jmp	ERROR_REPORT_AX	;@09A76
 
-; SAME_SIZE_IF_KNOWN: when both operands have sizes, they must agree.
+; SAME_SIZE_IF_KNOWN: when both operands have sizes they must agree (error 41h); an operand with
+; no size is given the other's; error 16h when the left operand's size, or the right's when the
+; left has none, is above a doubleword (both sizes cleared on either error).
 SAME_SIZE_IF_KNOWN:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@09A79
 	mov	al, byte ptr es:[bp+OPND_SIZE]	;@09A7D
 	cmp	al, 0	;@09A81
@@ -17413,7 +18059,8 @@ IMUL_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]	;@09B4D
 	pop	ax	;@09C20
 	jmp	ERROR_REPORT_AX	;@09C21
 
-; ERROR_IMMEDIATE: "Illegal immediate", unless the operand ES:BP is marked as one.
+; ERROR_IMMEDIATE: "Illegal immediate" (18h) unless the operand ES:BP is a memory operand
+; (OPND_FLAGS 80h); the operand is then marked as memory (80h set), so the error is given once.
 ERROR_IMMEDIATE:	test	byte ptr es:[bp+OPND_FLAGS], 80h	;@09C24
 	je	@@1	;@09C29
 	ret	;@09C2B
@@ -17421,16 +18068,23 @@ ERROR_IMMEDIATE:	test	byte ptr es:[bp+OPND_FLAGS], 80h	;@09C24
 	mov	ax, 18h	;@09C31
 	jmp	ERROR_REPORT_AX	;@09C34
 
-; NEED_REG_OR_MEMORY: a register or memory operand: an immediate is "Illegal immediate"; then
-; CHECK_ADDRESSING.
+; NEED_REG_OR_MEMORY: a register or memory operand: a memory operand (OPND_FLAGS 80h) passes; a
+; register (40h without 80h) is checked by NEED_REGISTER, into which it falls; anything else is
+; "Illegal immediate" (ERROR_IMMEDIATE, which marks it memory).
 NEED_REG_OR_MEMORY:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@09C37
 	and	al, 0C0h	;@09C3B
 	xor	al, 40h	;@09C3D
 	jne	ERROR_IMMEDIATE	;@09C3F
 
-; CHECK_ADDRESSING: the operand ES:BP's registers must make an address mode: else "Need register in
-; expression", "Too many registers in expression", "Illegal register multiplier".
-CHECK_ADDRESSING:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@09C41
+; NEED_REGISTER: the operand ES:BP must be a plain register (OPND_FLAGS exactly 40h, with no
+; constant part): else, in turn, "Illegal memory reference" (1Eh, the memory flag 80h cleared),
+; "Illegal register multiplier" (1Dh, OPND_SCALE reset to 1), "Need register in expression" (3Dh,
+; no base register), "Too many registers in expression" (1Ch, OPND_INDEX dropped) and "Illegal use
+; of constant" (23h, for OPND_FLAGS bits 0 or 2 or a nonzero value; the value, number name,
+; relocation, segment and frame cleared). Callers use it on an operand that must be a register,
+; most often the one for the ModR/M reg field (REGISTER_FIELD_SHIFTED follows). (formerly
+; CHECK_ADDRESSING).
+NEED_REGISTER:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@09C41
 	xor	al, 40h	;@09C45
 	jne	@@1	;@09C47
 	mov	ax, word ptr es:[bp+OPND_VALUE]	;@09C49
@@ -17467,7 +18121,7 @@ CHECK_ADDRESSING:	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@09C41
 	call	ERROR_REPORT_AX	;@09CB7
 	and	byte ptr es:[bp+OPND_FLAGS], 0F8h	;@09CBA
 	xor	ax, ax	;@09CBF
-	mov	word ptr es:[bp+OPND_MODRM], ax	;@09CC1
+	mov	word ptr es:[bp+OPND_NUMBER_NAME], ax	;@09CC1
 	mov	word ptr es:[bp+OPND_VALUE], ax	;@09CC5
 	mov	word ptr es:[bp+OPND_VALUE_HIGH], ax	;@09CC9
 	mov	byte ptr es:[bp+OPND_VALUE_TOP], al	;@09CCD
@@ -17497,8 +18151,11 @@ ERROR_REGISTERS_IN_VALUE:	test	byte ptr es:[bp+4], 80h	;@09CE6
 	mov	word ptr es:[bp+10h], 1	;@09D14
 @@2:	ret	;@09D1A
 
-; SIGNED_WORD_VALUE: the operand's constant must fit a signed word ("Constant too large").
-SIGNED_WORD_VALUE:	test	byte ptr es:[bp+OPND_FLAGS], 0F8h	;@09D1B
+; FAR16_OFFSET_VALUE: the offset of a 16-bit far address (DATA_ITEM_DD and EMIT_FAR_DIRECT, before
+; EMIT_FAR_16): registers are errors (ERROR_REGISTERS_IN_VALUE); the value must fit 16 bits,
+; signed or unsigned (OPND_VALUE_HIGH the sign of OPND_VALUE_TOP), else "Constant too large"
+; (3Fh), the value cleared. Its relocation is kept. (formerly SIGNED_WORD_VALUE).
+FAR16_OFFSET_VALUE:	test	byte ptr es:[bp+OPND_FLAGS], 0F8h	;@09D1B
 	jne	@@2	;@09D20
 @@1:	mov	al, byte ptr es:[bp+OPND_VALUE_TOP]	;@09D22
 	cbw	;@09D26
@@ -17510,8 +18167,11 @@ SIGNED_WORD_VALUE:	test	byte ptr es:[bp+OPND_FLAGS], 0F8h	;@09D1B
 @@3:	mov	ax, 3Fh	;@09D33
 	jmp	VALUE_ERROR_AX	;@09D36
 
-; WORD_ADDRESS_VALUE, DWORD_ADDRESS_VALUE: DW's and DD's value: an address made an offset (or kept
-; a far pointer for DD), or a constant.
+; WORD_ADDRESS_VALUE, DWORD_ADDRESS_VALUE: the address value of a DW item, or of a DD item given
+; as a 32-bit offset (DATA_ITEM_DD under 32-bit addressing): registers are errors
+; (ERROR_REGISTERS_IN_VALUE); an OPND_RELOC kind 3 becomes kind 1 (an offset) and a kind 2 loses
+; its fixup; WORD_ADDRESS_VALUE then requires the value to fit 16 bits (OPND_VALUE_HIGH the sign
+; of OPND_VALUE_TOP), else "Constant too large", the value cleared.
 WORD_ADDRESS_VALUE:	test	byte ptr es:[bp+OPND_FLAGS], 0F8h	;@09D39
 	jne	@@4	;@09D3E
 @@1:	mov	al, byte ptr es:[bp+OPND_RELOC]	;@09D40
@@ -17570,26 +18230,32 @@ NEED_ABSOLUTE:	test	byte ptr es:[bp+4], 0F8h	;@09DB7
 	call	ERROR_REPORT_AX	;@09DCE
 	jmp	short CLEAR_RELOCATION	;@09DD1
 
-; BYTE_VALUE, WORD_VALUE, VALUE_BY_SIZE: the operand's constant checked to fit a byte or a word
-; (by the operand's size for VALUE_BY_SIZE), ready to emit.
+; VALUE_BY_SIZE: the operand ES:BP's constant checked by its size: WORD_VALUE for a word,
+; BYTE_VALUE for a byte; any other size (a doubleword) gets no range check, only
+; CHECK_NO_REGISTERS_2, into which it falls.
 VALUE_BY_SIZE:	mov	al, byte ptr es:[bp+OPND_SIZE]	;@09DD3
 	cmp	al, 2	;@09DD7
 	je	WORD_VALUE	;@09DD9
 	cmp	al, 1	;@09DDB
 	je	BYTE_VALUE	;@09DDD
+; CHECK_NO_REGISTERS_2: a value operand holds no registers: else "Illegal memory reference" or
+; "Illegal use of register" (ERROR_REGISTERS_IN_VALUE) and the register parts dropped; then, falling
+; into RELOC_TO_OFFSET, an OPND_RELOC kind 3 becomes kind 1 and a kind 2 loses its fixup.
 CHECK_NO_REGISTERS_2:	test	byte ptr es:[bp+OPND_FLAGS], 0F8h	;@09DDF
 	jne	ERROR_REGISTERS_CLEAR	;@09DE4
-; CLEAR_REGISTER_PARTS: the operand ES:BP's register parts dropped: +1 low bits 2 lose the
-; fixup (CLEAR_RELOCATION), 3 made 1.
-CLEAR_REGISTER_PARTS:	mov	al, byte ptr es:[bp+OPND_RELOC]	;@09DE6
+; RELOC_TO_OFFSET: a value's relocation reduced to what a value keeps: the operand ES:BP's
+; OPND_RELOC kind 3 (as TERM_LOCATION makes) becomes kind 1 (as OFFSET makes), a kind 2 loses its
+; fixup (CLEAR_RELOCATION), other kinds are kept; the register parts are not touched here. (formerly
+; CLEAR_REGISTER_PARTS).
+RELOC_TO_OFFSET:	mov	al, byte ptr es:[bp+OPND_RELOC]	;@09DE6
 	and	al, 7	;@09DEA
-	je	CHECK_ADDRESSING_RET	;@09DEC
+	je	CLEAR_RELOCATION_RET	;@09DEC
 	cmp	al, 2	;@09DEE
 	je	CLEAR_RELOCATION	;@09DF0
 	cmp	al, 3	;@09DF2
-	jne	CHECK_ADDRESSING_RET	;@09DF4
+	jne	CLEAR_RELOCATION_RET	;@09DF4
 	sub	byte ptr es:[bp+OPND_RELOC], 2	;@09DF6
-	jmp	short CHECK_ADDRESSING_RET	;@09DFB
+	jmp	short CLEAR_RELOCATION_RET	;@09DFB
 ; CLEAR_RELOCATION: the operand ES:BP loses its fixup (+4 bit 4, +1, the segment and
 ; frame at +1Ah, +18h cleared).
 CLEAR_RELOCATION:	and	byte ptr es:[bp+4], 0FBh	;@09DFD
@@ -17597,12 +18263,14 @@ CLEAR_RELOCATION:	and	byte ptr es:[bp+4], 0FBh	;@09DFD
 	mov	byte ptr es:[bp+1], al	;@09E04
 	mov	word ptr es:[bp+1Ah], ax	;@09E08
 	mov	word ptr es:[bp+18h], ax	;@09E0C
-; CHECK_ADDRESSING_RET: the return shared by CHECK_NO_REGISTERS_2's paths.
-CHECK_ADDRESSING_RET:	ret	;@09E10
-; ERROR_REGISTERS_CLEAR: "Register not allowed in value" (ERROR_REGISTERS_IN_VALUE), then
-; CLEAR_REGISTER_PARTS.
+; CLEAR_RELOCATION_RET: return: the RET that ends CLEAR_RELOCATION, a jump target for
+; RELOC_TO_OFFSET. (formerly CHECK_ADDRESSING_RET).
+CLEAR_RELOCATION_RET:	ret	;@09E10
+; ERROR_REGISTERS_CLEAR: ERROR_REGISTERS_IN_VALUE ("Illegal memory reference", 1Eh, for a memory
+; reference; "Illegal use of register", 19h, for a register, whose parts are dropped), then
+; RELOC_TO_OFFSET.
 ERROR_REGISTERS_CLEAR:	call	ERROR_REGISTERS_IN_VALUE	;@09E11
-	jmp	CLEAR_REGISTER_PARTS	;@09E14
+	jmp	RELOC_TO_OFFSET	;@09E14
 WORD_VALUE:	call	CHECK_NO_REGISTERS_2	;@09E16
 	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@09E19
 	jne	@@1	;@09E1E
@@ -17703,7 +18371,7 @@ JUMP_DISP_8:	call	CHECK_NO_REGISTERS	;@09ED9
 	jne	@@3	;@09F13
 @@2:	ret	;@09F15
 @@3:	mov	ax, 7Fh	;@09F16
-	jmp	DISP_FROM_LOCATION	;@09F19
+	jmp	ERROR_JUMP_OUT_OF_RANGE	;@09F19
 @@4:	call	PLUS_LOCATION	;@09F1C
 	xor	ax, ax	;@09F1F
 	add	word ptr es:[bp+OPND_VALUE], 2	;@09F21
@@ -17738,7 +18406,7 @@ JUMP_DISP_16:	call	CHECK_NO_REGISTERS	;@09F4D
 	jne	@@3	;@09F7F
 @@2:	ret	;@09F81
 @@3:	mov	ax, 7FFFh	;@09F82
-	jmp	DISP_FROM_LOCATION	;@09F85
+	jmp	ERROR_JUMP_OUT_OF_RANGE	;@09F85
 @@4:	call	PLUS_LOCATION	;@09F88
 	xor	ax, ax	;@09F8B
 	add	word ptr es:[bp+OPND_VALUE], 3	;@09F8D
@@ -17751,6 +18419,10 @@ JUMP_DISP_16:	call	CHECK_NO_REGISTERS	;@09F4D
 	ret	;@09FA6
 @@5:	mov	ax, 33h	;@09FA7
 	jmp	ERROR_REPORT_AX	;@09FAA
+; JUMP_DISP_32: a relative jump's 32-bit displacement: a relocatable target is made a self-relative
+; fixup (OPND_RELOC kind 1 with bit 3 set; CHECK_CS_ASSUME, OPERAND_FRAME), and when the fixup stays
+; (OPND_RELOC bit 3 still set) the location counter plus 5 is added back to the value; otherwise the
+; value is left as it is. There is no range check.
 JUMP_DISP_32:	call	CHECK_NO_REGISTERS	;@09FAD
 	mov	al, byte ptr es:[bp+OPND_RELOC]	;@09FB0
 	and	al, 7	;@09FB4
@@ -17767,7 +18439,11 @@ JUMP_DISP_32:	call	CHECK_NO_REGISTERS	;@09FAD
 	adc	byte ptr es:[bp+OPND_VALUE_TOP], 0	;@09FDC
 @@1:	ret	;@09FE1
 
-; CHECK_CS_ASSUME: a code label needs CS assumed to its segment: else "CS not correctly assumed".
+; CHECK_CS_ASSUME: a code target's frame from CS's ASSUME: the operand ES:BP's OPND_FRAME becomes
+; the segment CS is assumed to (no comparison with the target's own segment is made here); when CS's
+; value is an undefined symbol it becomes the operand's OPND_SYMBOL (NOTE_UNDEFINED), and when CS is
+; assumed to nothing relocatable it is "CS not correctly assumed" (54h); in both cases the operand's
+; relocation is dropped.
 CHECK_CS_ASSUME:	push	cx	;@09FE2
 	push	es	;@09FE3
 	push	bp	;@09FE4
@@ -17804,7 +18480,9 @@ CHECK_CS_ASSUME:	push	cx	;@09FE2
 	mov	byte ptr es:[bp+OPND_RELOC], al	;@0A034
 	ret	;@0A038
 
-; OPERAND_TYPE_SIZE: give an operand with no size its type's size; carry when it still has none.
+; OPERAND_TYPE_SIZE: an operand with no size takes its pending PTR size and type (OPND_PTR_SIZE
+; without 80h, OPND_PTR_TYPE, when OPND_STATE bit 6 is set, which is cleared; not with MODE_FLAGS
+; 1000h); carry when it still has none.
 OPERAND_TYPE_SIZE:	cmp	byte ptr es:[bp], 0	;@0A039
 	jne	@@2	;@0A03E
 	test	word ptr ds:[MODE_FLAGS], 1000h	;@0A040
@@ -17821,8 +18499,11 @@ OPERAND_TYPE_SIZE:	cmp	byte ptr es:[bp], 0	;@0A039
 @@1:	stc	;@0A068
 @@2:	ret	;@0A069
 
-; CONSTANT_SIZE: an untyped constant's size from its value: a doubleword when it needs 32 bits,
-; a word when it needs 16 (or a byte for some relocatable values); carry when it has none.
+; CONSTANT_SIZE: an operand's size, carry when it has none: its own or PTR size
+; (OPERAND_TYPE_SIZE), else, outside Ideal mode, for a constant with no register and no undefined
+; symbol, one from its value: a doubleword when it needs 32 bits; outside .386 a word when it
+; needs 16 bits, and a byte only for a relocatable of OPND_RELOC kind 5 or 6. A value that fits a
+; byte otherwise, or (under .386) fits 16 bits, gets no size.
 CONSTANT_SIZE:	call	OPERAND_TYPE_SIZE	;@0A06A
 	jae	@@2	;@0A06D
 	test	word ptr ds:[MODE_FLAGS], 1000h	;@0A06F
@@ -17869,7 +18550,8 @@ PLUS_LOCATION:	call	CURRENT_LOCATION	;@0A0D2
 	adc	byte ptr es:[bp+OPND_VALUE_TOP], 0	;@0A0DD
 	ret	;@0A0E2
 
-; VALUE_EQUALS_AX: zero flag when the operand is the known constant AX.
+; VALUE_EQUALS_AX: carry clear (and zero flag) when the operand ES:BP is the known constant AX: no
+; undefined symbol, not relocatable, OPND_VALUE equal to AX; carry otherwise.
 VALUE_EQUALS_AX:	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@0A0E3
 	jne	@@1	;@0A0E8
 	test	byte ptr es:[bp+OPND_FLAGS], 4	;@0A0EA
@@ -17891,7 +18573,8 @@ IS_DISP8:	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@0A0FA
 	jne	RETURN_CARRY	;@0A111
 	ret	;@0A113
 
-; IS_SIGNED_BYTE: zero flag when the operand is a known constant that fits a sign-extended byte.
+; IS_SIGNED_BYTE: carry clear (and zero flag) when the operand is a known constant that fits a
+; sign-extended byte (under .386 its high word checked too); carry otherwise.
 IS_SIGNED_BYTE:	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@0A114
 	jne	RETURN_CARRY	;@0A119
 	test	byte ptr es:[bp+OPND_FLAGS], 4	;@0A11B
@@ -17911,8 +18594,15 @@ IS_SIGNED_BYTE:	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@0A114
 RETURN_CARRY:	stc	;@0A13E
 	ret	;@0A13F
 
-; JUMP_WITHIN_SEGMENT, JUMP_TARGET_HERE: with /JUMPS, whether a jump's target is in this segment
-; (CS assumed to it), and its distance from here.
+; JUMP_WITHIN_SEGMENT, SHORT_JUMP_REACHES: JUMP_WITHIN_SEGMENT: no carry when a jump to a far
+; label (a JMP or CALL, or a LOOP or conditional jump that JUMPS expands) can be made near: with
+; SMART (MODE_FLAGS 20h; ENC_JMP enters past that test when MODE_FLAGS 2000h is clear), a target
+; with no undefined symbol whose frame is the segment CS is assumed to (in Ideal mode: whose frame
+; and the current segment have one outermost frame symbol); carry otherwise. SHORT_JUMP_REACHES:
+; no carry when a two-byte short jump reaches the target: no undefined symbol, a constant or an
+; address (OPND_RELOC kind 1 to 3) in the current segment, whose distance from the location
+; counter plus 2 fits a signed byte; carry otherwise, for the near form. (formerly
+; JUMP_TARGET_HERE).
 JUMP_WITHIN_SEGMENT:	test	word ptr ds:[MODE_FLAGS], 20h	;@0A140
 	je	@@1	;@0A146
 	cmp	word ptr es:[bp+6], 0	;@0A148
@@ -17964,7 +18654,7 @@ JUMP_WITHIN_SEGMENT:	test	word ptr ds:[MODE_FLAGS], 20h	;@0A140
 	cmp	ax, dx	;@0A1BC
 	jne	@@1	;@0A1BE
 	ret	;@0A1C0
-JUMP_TARGET_HERE:	cmp	word ptr es:[bp+6], 0	;@0A1C1
+SHORT_JUMP_REACHES:	cmp	word ptr es:[bp+6], 0	;@0A1C1
 	jne	@@4	;@0A1C6
 	test	byte ptr es:[bp+4], 4	;@0A1C8
 	je	@@2	;@0A1CD
@@ -18000,7 +18690,11 @@ JUMP_TARGET_HERE:	cmp	word ptr es:[bp+6], 0	;@0A1C1
 @@4:	stc	;@0A219
 @@5:	ret	;@0A21A
 
-; SOURCE_IS_IMMEDIATE: carry unless the right operand is an immediate value.
+; SOURCE_IS_IMMEDIATE: ES:BP = the right operand; carry unless it is an immediate: no carry for an
+; operand with no register or memory bits (OPND_FLAGS 0C0h clear) and OPND_SIZE bit 7 clear, with
+; the warning "Constant assumed to mean immediate constant" (8080h) when OPND_STATE bit 7 and
+; WARNING_FLAGS 8000h are set; no carry also for OPND_SIZE exactly 80h with an undefined symbol when
+; the left operand is a memory operand (ES:BP is then the left operand).
 SOURCE_IS_IMMEDIATE:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@0A21B
 	mov	al, byte ptr es:[bp+OPND_FLAGS]	;@0A21F
 	test	al, 0C0h	;@0A223
@@ -18025,9 +18719,14 @@ SOURCE_IS_IMMEDIATE:	les	bp, dword ptr ds:[RIGHT_OPERAND]	;@0A21B
 	clc	;@0A25E
 	ret	;@0A25F
 
-; IS_32BIT_OPERAND, OPERAND_ADDRESS_SIZE, IS_32BIT_ADDRESSING, EMIT_ADSIZE: under .386, whether the
-; operand is 32-bit (its override or its segment's USE32), the address size (AL 2 or 4), whether
-; its addressing is 32-bit, and the address-size prefix it needs.
+; IS_32BIT_OPERAND, OPERAND_ADDRESS_SIZE, IS_32BIT_ADDRESSING, EMIT_ADSIZE: under .386 (MODE_FLAGS
+; 8): IS_32BIT_OPERAND gives carry when the operand ES:BP is 32-bit (OPND_STATE bit 1 forces 32, bit
+; 0 forces 16, else the current segment's USE32); OPERAND_ADDRESS_SIZE gives AL = the bytes of the
+; offset plus one when a size prefix is needed: 2 (16-bit in a 16-bit segment), 3 (16-bit in a USE32
+; segment), 4 (32-bit in a USE32 segment) or 5 (32-bit in a 16-bit segment), for the lengths of
+; jumps (EMIT_RELATIVE_JUMP, LOOP_EMIT, ENC_JCC_BODY); IS_32BIT_ADDRESSING gives carry when the
+; operand's addressing is 32-bit; EMIT_ADSIZE emits the address-size prefix it needs. Outside .386
+; all are 16-bit.
 IS_32BIT_OPERAND:	test	word ptr ds:[MODE_FLAGS], 8	;@0A260
 	jne	@@1	;@0A266
 	ret	;@0A268
@@ -18124,7 +18823,7 @@ EMIT_ADSIZE_16:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0A329
 	call	SEGMENT_USE32_FLAG	;@0A330
 	je	@@1	;@0A333
 	mov	al, 67h	;@0A335
-	jmp	EMIT_BYTE_4	;@0A337
+	jmp	EMIT_SIZE_PREFIX_BYTE	;@0A337
 @@1:	ret	;@0A33A
 EMIT_ADSIZE_32:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0A33B
 	and	ax, ax	;@0A33E
@@ -18132,7 +18831,7 @@ EMIT_ADSIZE_32:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0A33B
 	call	SEGMENT_USE32_FLAG	;@0A342
 	jne	@@2	;@0A345
 @@1:	mov	al, 67h	;@0A347
-	jmp	EMIT_BYTE_4	;@0A349
+	jmp	EMIT_SIZE_PREFIX_BYTE	;@0A349
 @@2:	ret	;@0A34C
 	even	;@0A34D
 ; EMIT_OPERAND_SIZE: the operand-size prefix by the operand ES:BP's size: EMIT_OPSIZE_32 for a
@@ -18152,7 +18851,7 @@ EMIT_OPSIZE_16:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0A35B
 	call	SEGMENT_USE32_FLAG	;@0A362
 	je	@@1	;@0A365
 	mov	al, 66h	;@0A367
-	jmp	EMIT_BYTE_4	;@0A369
+	jmp	EMIT_SIZE_PREFIX_BYTE	;@0A369
 @@1:	ret	;@0A36C
 EMIT_OPSIZE_32:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0A36D
 	and	ax, ax	;@0A370
@@ -18161,10 +18860,15 @@ EMIT_OPSIZE_32:	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0A36D
 	je	@@1	;@0A377
 	ret	;@0A379
 @@1:	mov	al, 66h	;@0A37A
-	jmp	EMIT_BYTE_4	;@0A37C
+	jmp	EMIT_SIZE_PREFIX_BYTE	;@0A37C
 
-; CHECK_CS_OVERRIDE: a CS override on a write is reported in protected mode (/p).
-CHECK_CS_OVERRIDE:	call	CHECK_SEGMENT_OVERRIDE	;@0A37F
+; EMIT_SEGMENT_PREFIX: the prefixes a memory operand ES:BP needs before its opcode: the segment
+; override prefix (SEGMENT_PREFIXES, EMIT_OVERRIDE_BYTE) when CHECK_SEGMENT_OVERRIDE gives a
+; register, then the address-size prefix (EMIT_ADSIZE); nothing for an operand that is not memory. A
+; CS override on an instruction that writes its destination (DEST_WRITTEN_FLAG) also gives the
+; warning "CS override in protected mode" (8060h) when that warning (WARNING_FLAGS 4) and MODE_FLAGS
+; 80h are on. (formerly CHECK_CS_OVERRIDE).
+EMIT_SEGMENT_PREFIX:	call	CHECK_SEGMENT_OVERRIDE	;@0A37F
 	jne	@@2	;@0A382
 	test	byte ptr es:[bp+4], 80h	;@0A384
 	je	@@1	;@0A389
@@ -18176,7 +18880,7 @@ CHECK_CS_OVERRIDE:	call	CHECK_SEGMENT_OVERRIDE	;@0A37F
 	je	@@4	;@0A395
 @@3:	mov	bx, SEGMENT_PREFIXES	;@0A397
 	xlat	;@0A39A
-	call	EMIT_BYTE_2	;@0A39B
+	call	EMIT_OVERRIDE_BYTE	;@0A39B
 	jmp	EMIT_ADSIZE	;@0A39E
 @@4:	test	word ptr ds:[WARNING_FLAGS], 4	;@0A3A0
 	je	@@3	;@0A3A6
@@ -18190,7 +18894,12 @@ CHECK_CS_OVERRIDE:	call	CHECK_SEGMENT_OVERRIDE	;@0A37F
 	pop	cx	;@0A3BE
 	jmp	@@3	;@0A3BF
 
-; CHECK_SEGMENT_OVERRIDE: the override a memory operand needs, if any ("Can't override ES segment").
+; CHECK_SEGMENT_OVERRIDE: AX = the segment register whose override the memory operand ES:BP needs,
+; zero flag clear; AX 0 with zero flag when none is needed (OPERAND_SEGMENT's register is the one
+; its base register implies, OPERAND_BASE_SEGMENT); for an operand that is not memory it returns at
+; once with zero flag, AX unchanged. "Can't address with currently ASSUMEd segment registers" (31h)
+; when no register reaches it, "Can't override ES segment" (3Ch) when the default register
+; (DEFAULT_SEGMENT_REG) is ES; AX 0 with zero flag after either.
 CHECK_SEGMENT_OVERRIDE:	test	byte ptr es:[bp+4], 80h	;@0A3C1
 	jne	@@1	;@0A3C6
 	ret	;@0A3C8
@@ -18216,8 +18925,13 @@ CHECK_SEGMENT_OVERRIDE:	test	byte ptr es:[bp+4], 80h	;@0A3C1
 @@4:	xor	ax, ax	;@0A3F4
 	ret	;@0A3F6
 
-; OPERAND_SEGMENT: AX = the segment register that reaches the memory operand ES:BP (its override, or
-; by ASSUME).
+; OPERAND_SEGMENT: AX = the segment register that reaches the memory operand ES:BP, zero flag when
+; none (AX 0): its override; else, when its frame is not a segment or group, the one its base
+; register implies (OPERAND_BASE_SEGMENT); else by ASSUME: that implied register if its ASSUME
+; reaches the operand, then the first 4, or under .386 6, register symbols of the table at 5666h; an
+; ASSUME to an undefined symbol may make the operand refer to it (OPND_SYMBOL, LINE_STATUS_FLAGS bit
+; 0). On the way the operand's relocation is made an offset: OPND_RELOC kind 3 becomes kind 1 (then
+; OPERAND_FRAME), kind 2 loses its fixup.
 OPERAND_SEGMENT:	push	cx	;@0A3F7
 	mov	bx, word ptr es:[bp+14h]	;@0A3F8
 	and	bx, bx	;@0A3FC
@@ -18232,7 +18946,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	pop	bp	;@0A416
 	pop	es	;@0A417
 	jne	@@1	;@0A418
-	call	OVERRIDE_DEFAULT_SEGMENT	;@0A41A
+	call	SEGREG_REACHES_OPERAND	;@0A41A
 @@1:	mov	bx, word ptr es:[bp+14h]	;@0A41D
 	jmp	@@22	;@0A421
 @@2:	call	OPERAND_BASE_SEGMENT	;@0A424
@@ -18241,7 +18955,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 @@3:	mov	ax, word ptr es:[bp+18h]	;@0A42C
 	and	ax, ax	;@0A430
 	je	@@2	;@0A432
-	call	IS_SEGMENT_OR_GROUP	;@0A434
+	call	IS_EXTERNAL_SYMBOL	;@0A434
 	jne	@@2	;@0A437
 	call	OPERAND_BASE_SEGMENT	;@0A439
 	push	es	;@0A43C
@@ -18256,7 +18970,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	and	bx, bx	;@0A453
 	je	@@4	;@0A455
 	jmp	@@13	;@0A457
-@@4:	call	OVERRIDE_DEFAULT_SEGMENT	;@0A45A
+@@4:	call	SEGREG_REACHES_OPERAND	;@0A45A
 	je	@@2	;@0A45D
 	cmp	word ptr es:[bp+6], 0	;@0A45F
 	jne	@@12	;@0A464
@@ -18285,7 +18999,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	pop	bp	;@0A4A0
 	pop	es	;@0A4A1
 	jne	@@7	;@0A4A2
-	call	OVERRIDE_DEFAULT_SEGMENT	;@0A4A4
+	call	SEGREG_REACHES_OPERAND	;@0A4A4
 	pop	di	;@0A4A7
 	jne	@@8	;@0A4A8
 	pop	cx	;@0A4AA
@@ -18339,7 +19053,7 @@ OPERAND_SEGMENT:	push	cx	;@0A3F7
 	pop	es	;@0A525
 	and	bx, bx	;@0A526
 	jne	@@17	;@0A528
-	call	OVERRIDE_DEFAULT_SEGMENT	;@0A52A
+	call	SEGREG_REACHES_OPERAND	;@0A52A
 	jne	@@18	;@0A52D
 	pop	cx	;@0A52F
 	pop	bx	;@0A530
@@ -18397,8 +19111,11 @@ EMIT_IMM8:	mov	dh, 2	;@0A59A
 	mov	al, byte ptr es:[bp+0Ah]	;@0A59F
 	jmp	EMIT_BYTE	;@0A5A3
 
-; CHECK_INDEXING: an address mode the processor cannot index with is "Illegal indexing mode".
-CHECK_INDEXING:	call	IS_32BIT_ADDRESSING	;@0A5A6
+; EMIT_ADDRESS_OFFSET: a direct memory operand's offset (MOV's accumulator moffs form, LEA's MOV
+; reg,immediate form): 32 bits (EMIT_IMM32) under 32-bit addressing (IS_32BIT_ADDRESSING carry),
+; else 16 bits (EMIT_IMM16) when it fits (OPND_VALUE_HIGH the sign of OPND_VALUE_TOP), else
+; "Illegal indexing mode" (21h) and nothing emitted. (formerly CHECK_INDEXING).
+EMIT_ADDRESS_OFFSET:	call	IS_32BIT_ADDRESSING	;@0A5A6
 	jb	EMIT_IMM32	;@0A5A9
 	mov	al, byte ptr es:[bp+OPND_VALUE_TOP]	;@0A5AB
 	cbw	;@0A5AF

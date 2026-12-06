@@ -4,7 +4,7 @@
 ; sit 26h to 38h bytes higher than in TASM.EXE. Then the fields of the heap blocks. Code that
 ; points DS elsewhere still writes numbers.
 EXIT_CODE	equ	1Bh	; The worst error level so far, given to DOS when TASM exits.
-ASSEMBLY_FAILED	equ	1Ch	; Set when an assembly stops with a fatal error; the offset is also a source record link field.
+ASSEMBLY_FAILED	equ	1Ch	; Set (TASMX2 @1518F) when the assembly of a file stops with a fatal error; unlike ASSEMBLY_FATAL it is never cleared, and nothing reads it. Its offset 1Ch is also a field offset of other records (SRC_FILE_POS+2, OSEG_PENDING, LABEL_TYPE and more), so numeric 1Ch references are not this variable.
 SOURCE_FILE_COUNT	equ	1Dh	; The number of source files still to assemble from the command line.
 LISTING_FILE_COUNT	equ	1Fh	; The number of queued files that asked for a listing file.
 EXT_ASM	equ	21h	; The default extension of a source file.
@@ -15,10 +15,10 @@ STAR_NAME	equ	35h	; "*", the default object file name: like the source's.
 EMPTY_TEXT	equ	42h	; An empty string: the default listing and cross-reference names.
 EXT_LST	equ	43h	; The default extension of a listing file.
 EXT_XRF	equ	48h	; The default extension of a cross-reference file.
-NOWARN_TEXT	equ	4Dh	; "NOWARN" and "WARN" (from 50h), padded, for the directive /w-xxx and /w+xxx jam in.
-WARN_CLASS_ICG	equ	59h	; The warning class names the options give: ICG (inferred) and PRO (/p), 3 letters each.
+NOWARN_TEXT	equ	4Dh	; "NOWARN" and "WARN" (from 4Fh), padded, for the directive /w-xxx and /w+xxx jam in.
+WARN_CLASS_ICG	equ	59h	; The warning class names the options give: ICG (/w, or /w with a nonzero level: OPT_W_LEVEL) and PRO (/p), 3 letters each.
 WARN_CLASS_PRO	equ	5Ch	; The warning class name PRO, 3 letters (/p).
-DEFAULT_LIST_NAME	equ	5Fh	; "*.LST", the listing name given by /l (inferred).
+DEFAULT_LIST_NAME	equ	5Fh	; "*.LST", the listing name given by /l, or by an empty listing field after a comma.
 BANNER_TEXT	equ	65h	; The banner, also the listing's page heading.
 EQU_OPEN_TEXT	equ	83h	; The text /dSYM=VAL jams in: SYM equ <VAL>.
 EQU_CLOSE_TEXT	equ	8Ah	; The text ">".
@@ -30,7 +30,7 @@ TOTAL_WARNINGS	equ	9Ah	; The warnings of all files added up for the final totals
 TOTAL_FATAL_ERRORS	equ	9Ch	; The count of fatal errors for the final totals.
 SOURCE_NAME_PTR	equ	9Eh	; Points at the name of the file being assembled, or zero between files.
 COPYRIGHT_TEXT	equ	0A0h	; The second line of the banner.
-MSG_ERROR_OCCURRED	equ	0D3h	; The console messages and the totals.
+MSG_ERROR_OCCURRED	equ	0D3h	; "**Fatal** Error occurred in ", printed by ASSEMBLE_FILE_SETS (TASMX2 @15132) when a /d or /i option of the file's set fails; the switch and option letter (OPTION_SWITCH_TEXT), the text at LIST_FILE_NAME, ":  " and the fatal message follow. The console messages and totals texts follow it.
 CRLF_TEXT	equ	0F0h	; A new line (0Dh, 0Ah).
 TO_TEXT	equ	0F3h	; The text "  to  ".
 ASSEMBLING_FILE_TEXT	equ	0FAh	; The text "Assembling file:   ".
@@ -39,9 +39,9 @@ FATAL_ERRORS_TEXT	equ	121h	; The text "   Fatal errors:  ".
 ERRORS_TEXT	equ	134h	; The text "   Errors:  ".
 WARNINGS_TEXT	equ	141h	; The text "   Warnings:  ".
 ERROR_MESSAGES_TEXT	equ	150h	; The text "Error messages:    ".
-WARNING_MESSAGES_TEXT	equ	164h	; A new line (0Dh, 0Ah).
-PASSES_TEXT	equ	17Ah	; A new line (0Dh, 0Ah).
-REMAINING_MEMORY_TEXT	equ	190h	; A new line (0Dh, 0Ah).
+WARNING_MESSAGES_TEXT	equ	164h	; A new line, then "Warning messages:  " (before the file's warning count, M1 @14863).
+PASSES_TEXT	equ	17Ah	; A new line, then "Passes:            " (before the passes made, M1 @14870).
+REMAINING_MEMORY_TEXT	equ	190h	; A new line, then "Remaining memory:  " (before the free memory, M1 @14881).
 BYTES_TEXT	equ	1A6h	; The text " bytes".
 KB_TEXT	equ	1AFh	; The text "k".
 NONE_TEXT	equ	1B3h	; The text "None".
@@ -50,14 +50,14 @@ FATAL_MESSAGE_TABLE	equ	1BCh	; The fatal error messages indexed by the fatal err
 MSG_FATAL_OUT_OF_MEMORY	equ	320h	; The text "**Fatal** Out of memory".
 ARG_SEPARATORS	equ	33Ah	; The characters that end a command-line argument: blank , ; = + (5), and those that end a name in it (from 33Fh, NAME_END_CHARS, 10).
 NAME_END_CHARS	equ	33Fh	; The text "/+;[]|<>=,".
-LAYOUT_LISTING	equ	34Ah	; The listing's line layouts for SET_BUFFER_WIDTHS and CLEAR_BUFFERS: lists of a field (a word in BSS), its widths and flags, ended by 0FFFFh (inferred). This one: the source lines.
-LAYOUT_HEADING	equ	364h	; The layout of the page heading lines (inferred).
+LAYOUT_PAGE_HEADINGS	equ	34Ah	; The listing's layouts for SET_BUFFER_WIDTHS and FREE_TEXT_BUFFERS: 6-byte entries of a field record's address, its buffer size (a word, to +8), its column width (to +6) and the blanks after it (to +4), ended by 0FFFFh. This one: the page heading lines (banner, TITLE, SUBTTL, source name).
+LAYOUT_SOURCE_LINE	equ	364h	; The layout of a source line's columns: depth, line number, location, code, text, errors.
 LIST_OFFSET_FIELD_WIDTH	equ	374h	; Width of the listing's offset column, 4 or 8 digits for 32 bit code.
 LIST_SOURCE_FIELD_WIDTH	equ	380h	; Width of the listing's source text column, made smaller with wide offsets.
-LAYOUT_XREF	equ	38Ah	; The layout with cross-reference columns (LISTING_FLAGS 80h) (inferred).
-LAYOUT_SYMTAB	equ	39Eh	; The symbol table's layout (inferred).
-SYMTAB_NAME_FIELD_WIDTH	equ	3A2h	; Width of the name column in the listing's symbol table.
-SYMTAB_PLURALS	equ	3A6h	; (inferred) the plural endings of the symbol table's headings.
+LAYOUT_SYMBOL_TABLE	equ	38Ah	; The symbol table's layout (%SYMS, LISTING_FLAGS 80h): its type-and-value (LIST_CODE_FIELD), name (LIST_TEXT_FIELD) and cross-reference (3966h) columns.
+LAYOUT_ERROR_SUMMARY	equ	39Eh	; The error summary's layout: one text column of the page width.
+ERROR_SUMMARY_WIDTH	equ	3A2h	; Width of the error summary's text column, set to the page width (byte +4 of LAYOUT_ERROR_SUMMARY).
+FIXUP_MARK_SUFFIXES	equ	3A6h	; The marks the listing puts after code bytes ("r", "s", "e", ...), indexed by LIST_FIXUP_MARK (LIST_HEX_WITH_SUFFIX).
 LAYOUT_SYMTAB_XREF	equ	3C6h	; The symbol table's columns with cross-references (LIST_TABLE_FIELDS).
 LAYOUT_SYMTAB_PLAIN	equ	3D8h	; The symbol table's columns without them.
 SYMTAB_VALUE_WRITERS	equ	416h	; The routine that writes a symbol's type and value columns in the symbol table, by its kind (zero for kinds that have none).
@@ -66,8 +66,8 @@ PAGE_TEXT	equ	44Eh	; The listing's texts.
 TXT_NEAR	equ	5E5h	; The text "Near   ".
 TYPE_SIZE_TABLE	equ	606h	; The size in bytes of each type code.
 DEBUG_TYPE_INDEXES	equ	610h	; The debug type index of each basic type code.
-POWERS_OF_TEN	equ	64Ch	; 10^9 down to 1 as doublewords, for writing a number in decimal (inferred).
-BIT_MASKS	equ	674h	; The bit masks of a doubleword, by bit number (inferred: record fields).
+POWERS_OF_TEN	equ	64Ch	; 10^9 down to 1 as doublewords, for writing a number in decimal.
+POWERS_OF_16	equ	674h	; 16^7 down to 1 as doublewords, for writing a number in hex; the octal (8^10.., 694h) and binary (2^31.., 6C0h) tables follow.
 CHAR_CLASSES	equ	740h	; The class bits of each character, for XLAT (2: a blank).
 LEX_CHAR_HANDLERS	equ	840h	; The lexer's handler for each character, one word per character.
 NUL_TEXT	equ	0A40h	; The text "NUL".
@@ -80,44 +80,44 @@ FATAL_PREFIX	equ	1A5Ah	; Fragment 7, "**Fatal** ", as a message (02h, 7).
 COLON_SPACE_TEXT	equ	1A5Dh	; The text ": ".
 BY_TEXT	equ	1A60h	; The text " by ".
 H_BYTES_TEXT	equ	1A65h	; The text "h bytes".
-DEBUG_STREAM_HANDLERS	equ	1A6Eh	; The writer of each kind of debug entry recorded by ?DEBUG.
+DEBUG_STREAM_HANDLERS	equ	1A6Eh	; the writer of each kind of debug stream entry (object items of kind 5), by the entry's first byte (WRITE_DEBUG_STREAMS, TASMX2 @13AA9): ?DEBUG C comment bytes and their end, line numbers, scope begin and end (PROC/ENDP, ?DEBUG B/E), and three kinds of local symbol records. After it (DGROUP:1A80h, @18190) come 14 bytes, labelled DEBUG_STREAM_DATA in TASMX3, the table OBJ_WRITE_FIXUP and OBJ_WRITE_MODEND read with XLAT by an object item's kind.
 COMPILE_PARAM_TEXTS	equ	1A8Eh	; Address and length pairs of the compile parameter texts.
-FIXUP_LOCATION_TYPES	equ	1AD4h	; The fixup location type and frame codes by kind of fixup.
-FLOAT_POWERS	equ	1B94h	; Powers of ten as 10-byte reals (0.1 first), for converting real numbers (inferred).
+FIXUP_LOCATION_TYPES	equ	1AD4h	; The fixup location type and frame codes by kind of fixup (CL): three tables of 20h words, the first when DH is 2, the second otherwise, the third otherwise with /op (OPTION_FLAGS 100h) (NOTE_FIXUP_ITEMS, TASMX1 @03C0F).
+FLOAT_POWERS	equ	1B94h	; Powers of five as 10-byte reals by repeated squaring: 5^-1, 5^-2, 5^-4 .. 5^-4096 (13), then 5^1 .. 5^8192 (14, at 1C16h); with the decimal exponent also added to the binary one they scale by 10^n.
 DOT_TYPE_NAME	equ	1CA2h	; ".TYPE", length first.
-SIZE_CODES_BY_TYPE	equ	1CA9h	; The size code for each type.
+SIZE_CODES_BY_TYPE	equ	1CA9h	; The size code for a type given as its size in bytes (0 to 10: BYTE 1, WORD 2, DWORD 4, PWORD 6, QWORD 8, TBYTE 10; 0 for other sizes), read by SIZE_FROM_TYPE (M6 @0A5D0); NEAR and FAR (-1, -2) use SIZE_CODES_SPECIAL.
 SIZE_CODES_SPECIAL	equ	1CB4h	; The size code for the special negative type values.
-REGISTER_VALUES	equ	1CB6h	; The value of each register symbol as a term.
+TYPE_NAME_VALUES	equ	1CB6h	; The value of each type name symbol as a term (TYPE_NAMES, indexed from FIRST_TYPE_SYMBOL by TERM_REGISTER_KIND and TERM_UNDEFINED): BYTE 1, WORD 2, DWORD 4, QWORD 8, PWORD 6, FWORD 6, TBYTE 10, NEAR 0FFFFh, FAR 0FFFEh, ? 0 (formerly REGISTER_VALUES).
 MOV_SPECIAL_OPCODES	equ	1CCAh	; The 0F opcodes MOV uses for control, debug and test registers.
 SEGMENT_PREFIXES	equ	1CE6h	; The segment override prefix of each segment register: ES CS SS DS FS GS.
 FPU_SEG_FIXUPS_1	equ	1CECh	; The first emulator fixup for each segment override of an FPU instruction.
 FPU_SEG_FIXUPS_2	equ	1CF8h	; The second emulator fixup for each segment override of an FPU instruction.
-ADDR_REG_CODES	equ	1D04h	; The r/m code of each 16-bit register in an address (80h: not allowed), for XLAT (inferred).
-ADDR_RM_CODES	equ	1D0Ch	; The r/m field of each pair of address registers (80h: not allowed), for XLAT (inferred).
+ADDR_REG_CODES	equ	1D04h	; By register number AX..DI: SI 0, DI 1, BP 2, BX 3 (80h: not allowed), for XLAT; one register's r/m is its code XOR 4.
+ADDR_RM_CODES	equ	1D0Ch	; By index code*4 + base code: the pair's r/m XOR 4 (80h: not allowed), for XLAT.
 OPERAND_TEXT_HANDLERS	equ	1D1Ch	; The writer of an operand's listing text by its kind.
 TERM_KIND_HANDLERS	equ	1D2Ah	; The term handler for each kind of symbol.
-PROCBEGIN_NAME	equ	1D4Ch	; The macro names TASM looks for: PROCBEGIN, PROCEND, STARTUP, END (inferred).
-PROCEND_NAME	equ	1D55h	; "PROCEND", 7 letters, a macro name TASM looks for (inferred).
-STARTUP_NAME	equ	1D5Ch	; "STARTUP", 7 letters (inferred).
-END_NAME	equ	1D63h	; "END", 3 letters (inferred).
+PROCBEGIN_NAME	equ	1D4Ch	; The names of the source records the generated lines are read from: PROCBEGIN (entry code), PROCEND (exit code), STARTUP (STARTUPCODE), END (END @Startup).
+PROCEND_NAME	equ	1D55h	; "PROCEND", 7 letters: the exit code's source name.
+STARTUP_NAME	equ	1D5Ch	; "STARTUP", 7 letters: STARTUPCODE's.
+END_NAME	equ	1D63h	; "END", 3 letters: END @Startup's.
 PROLOG_SUB_SP_VALUE	equ	1DCCh	; The hex digits of "SUB SP,0000h" in the entry code, filled in by PUT_HEX_WORD.
 PROLOG_ENTERW_VALUE	equ	1DDAh	; The hex digits of "ENTERW 0000h,0", filled in by PUT_HEX_WORD.
 TXT_MOV_SP_BP	equ	1DEFh	; The text " MOV SP,BP".
-TXT_POP_BP	equ	1DFAh	; The text " POP BP".
+TXT_POP_BP	equ	1DFAh	; The line "POP BP" (tab separated, ended by 0Dh) of the exit code. It goes on with the line LEAVEW (TXT_LEAVEW, 1E02h, EPILOG_FRAME for 186 or later code, MODE_FLAGS 2) and "RET" plus a tab (TXT_RET, 1E0Ah, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
 EPILOG_RET_VALUE	equ	1E0Fh	; The hex digits of "RET 0000h", filled in by PUT_HEX_WORD.
 PROLOG_FRAME_LINES	equ	1E9Ah	; The line lists QUEUE_TEXT_LINES takes, each ended by 0: PUSH BP, MOV BP,SP (PROLOG_FRAME).
 PROLOG_WINDOWS_LINES	equ	1EA0h	; The Windows entry code (PROLOG_WINDOWS).
 PROLOG_INC_BP_LINES	equ	1EB2h	; INC BP, then the frame (PROLOG_INC_BP: the odd far entry codes).
-EPILOG_LOCALS_LINES	equ	1EBAh	; The exit code of a frame with locals (inferred).
-EPILOG_WINDOWS_LINES	equ	1EC0h	; The Windows exit code (inferred).
+EPILOG_LOCALS_LINES	equ	1EBAh	; SUB BP,2 and MOV SP,BP: the start of a far WINDOWS procedure's exit when it has locals (EPILOG_WINDOWS).
+EPILOG_WINDOWS_LINES	equ	1EC0h	; The Windows exit code.
 STARTUP_TINY_LINES	equ	1EC8h	; STARTUPCODE in the tiny model: ORG 100h first (MODEL_AND_LANGUAGE 4).
 STARTUP_LABEL_LINES	equ	1ECAh	; STARTUPCODE with only the label (MODEL_AND_LANGUAGE 80h).
 STARTUP_DS_LINES	equ	1ECEh	; STARTUPCODE: the label, DS loaded with @data.
 STARTUP_SS_LINES	equ	1ED6h	; STARTUPCODE: SS made DGROUP (8086: four SHL BX,1).
-STARTUP_SS_286_LINES	equ	1EECh	; The same with SHL BX,4 (MODE_FLAGS 2: 286 instructions).
+STARTUP_SS_286_LINES	equ	1EECh	; The same with SHL BX,4 (MODE_FLAGS 2: 186 or later instructions).
 PROLOG_HANDLERS	equ	1EF8h	; The entry code handler for each prolog type.
 EPILOG_HANDLERS	equ	1F00h	; The exit code handler for each prolog type.
-MEMBER_CHAIN_HANDLERS	equ	1F08h	; The handlers for the member and index parts after a term.
+MEMBER_CHAIN_HANDLERS	equ	1F08h	; The handlers of the words EXPR_MEMBER_CHAIN takes at the start of a term (the 6 keywords from KW_LBRACKET): "[" and "(" (also the index parts after a term), LENGTH, SIZE, MASK and WIDTH; any other token goes to EXPR_TERM. "." members do not go through it.
 UNARY_OP_HANDLERS	equ	1F14h	; The handler of each unary operator.
 TERM_OP_HANDLERS	equ	1F20h	; The handler of each keyword operator in a term.
 MUL_OP_HANDLERS	equ	1F32h	; The handler of each multiplying operator.
@@ -126,14 +126,14 @@ TYPE_PREFIX_HANDLERS	equ	1F48h	; The handler of each type keyword before an oper
 DATA_ITEM_HANDLERS	equ	1F64h	; The routine that assembles one value of each data size, DB to DT, by the type code less 21h.
 DATA_RESERVE_HANDLERS	equ	1F70h	; The routine that reserves one uninitialized item of each data size, DB to DT, by the type code less 21h.
 INIT_VALUE_HANDLERS	equ	1F7Ch	; The data value routine for a structure member of each size 0 to 10, ERROR_STRUCT_OVERRIDE for sizes no data item has.
-DATA_VALUE_HANDLERS	equ	1F92h	; The handler of each kind of data definition value.
+DATA_VALUE_HANDLERS	equ	1F92h	; Tables of handlers, five words each: at 1F92h the debug type routine of each pointer kind of data (DATA_VALUE_KIND; DATA_ITEM_DEBUG_TYPE); then FOR_EACH_MEMBER's routine tables by entry kind (DUP block, data bytes, reserved room, fixup, nested data list), each with a label of its own in TASMX3: 1F9Ch initialize from a "<...>" list, 1FA6h a DUP block given a value, 1FB0h sizes, 1FBAh and 1FC4h defaults, 1FCEh and 1FD8h pass an initializer over, 1FE2h holds data; and at 1FECh the word 20h (a blank, INIT_DATA_DEFAULT).
 ALIGN_CHECK_HANDLERS	equ	1FEEh	; The alignment check for each segment alignment.
-FRAME_ITEM_HANDLERS	equ	1FF8h	; The handlers that define an ARG or LOCAL name by its kind.
+FRAME_ITEM_HANDLERS	equ	1FF8h	; The debug type of an ARG or LOCAL item (DEFINE_FRAME_ITEM, M6 @0ED5C) by its pointer kind (ITEM_PTR_KIND): the plain type, or a near, far, near 32-bit or far 48-bit pointer to ITEM_PTR_TARGET_TYPE; each handler returns the type index in BX.
 WARNING_CLASS_BITS	equ	2002h	; The bit of each warning class name.
 SEGMENT_ATTR_HANDLERS	equ	2022h	; The handler of each SEGMENT attribute.
 QDEBUG_HANDLERS	equ	2048h	; The handler of each ?DEBUG directive word.
 MODEL_WORD_HANDLERS	equ	2054h	; The handler of each MODEL model and stack option.
-MODEL_DGROUP_HANDLERS	equ	2068h	; The DGROUP setup handlers chosen after MODEL.
+MODEL_STACKOPT_HANDLERS	equ	2068h	; The handlers of the stack option (FARSTACK, NEARSTACK) that MODEL takes after its language field (MODEL_DGROUP, M6 @0CA9A): STACKOPT_FARSTACK and STACKOPT_NEARSTACK set or clear RADIX_AND_STACK_FLAGS 40h, then MODEL_ASSUMES (formerly MODEL_DGROUP_HANDLERS).
 LANGUAGE_CODES	equ	206Ch	; The language code bits for each language name.
 CALLPROC_NAME	equ	2072h	; "CALLPROC", and the lines of the extended CALL TASM queues as source text.
 CALL_TEXT	equ	207Ah	; The text " CALL ".
@@ -141,7 +141,7 @@ PUSH_TEXT	equ	2081h	; The text " PUSH ".
 ADD_SP_TEXT	equ	2088h	; The text " ADD SP,0000h".
 ADD_SP_VALUE	equ	2090h	; The hex digits of "ADD SP,0000h" after an extended CALL, filled in by PUT_HEX_WORD.
 DATE_EQU_TEXT	equ	20AEh	; The predefined equates, as source lines.
-DATE_TEXT	equ	20BAh	; The text of ??date, its month digits written first.
+DATE_TEXT	equ	20BAh	; The first two-digit field of ??date in the country's date order (month for the USA order).
 DATE_EQU_SEPARATOR1	equ	20BCh	; First date separator character in the ??date equate text, from the country settings.
 DATE_EQU_FIELD2	equ	20BDh	; Second two digit field of the ??date equate text, in the country's date order.
 DATE_EQU_SEPARATOR2	equ	20BFh	; Second date separator character in the ??date equate text.
@@ -157,7 +157,7 @@ FILENAME_EQU_NAME	equ	20EAh	; The 8 characters of the ??filename equate's value,
 VERSION_EQU_TEXT	equ	20F4h	; The text "??version equ xx*256+yy".
 VERSION_EQU_MAJOR	equ	2102h	; Major version digits (the xx of xx*256+yy) in the ??version equate text.
 VERSION_EQU_MINOR	equ	2109h	; Minor version digits (the yy of xx*256+yy) in the ??version equate text.
-VERSION_NUMBER_TEXT	equ	210Ch	; The text "0101H" of the ??version equate, filled in by PUT_HEX_WORD_2.
+CPU_EQU_VALUE_TEXT	equ	210Ch	; The text of @Cpu's value ("0101H" at first), written by SET_CPU_EQUATE with PUT_HEX_WORD_2.
 NAMED_STATEMENT_TABLE	equ	2112h	; Jump table of handlers for statements whose name comes first, such as name EQU and name SIZESTR.
 STATEMENT_HANDLER_TABLE	equ	2142h	; Jump table of directive and instruction handlers indexed by keyword number.
 STATEMENT_KEYWORDS	equ	2566h	; The keywords, each its length (or 80h and one character) then its letters, as LOAD_KEYWORDS reads them: first the 212h statement words, in the order of STATEMENT_HANDLER_TABLE.
@@ -173,7 +173,7 @@ ENVIRONMENT_SEGMENT	equ	36A6h	; Segment of the DOS environment block, zero befor
 SWITCH_CHAR	equ	36D3h	; The switch character last seen on the command line, a slash or a hyphen.
 ASSEMBLY_FATAL	equ	36D4h	; Set when the assembly of the current file ended in a fatal error.
 ASSEMBLY_ACTIVE	equ	36D5h	; Set while a file is being assembled, so Ctrl C can finish the assembly.
-DELETE_OBJECT_FILE	equ	36D6h	; Set when an error was reported, so the object file is deleted afterwards.
+DELETE_OBJECT_FILE	equ	36D6h	; Set when an error other than 24h ("Can't locate file") is reported, so the object file is deleted after the file's assembly; cleared for each file.
 OPTION_BLOCK_LIMIT	equ	36D8h	; Size in bytes of the memory block holding the option sets.
 FIRST_OPTION_SET	equ	36DAh	; Far pointer to the first option set of the command line.
 CURRENT_OPTION_SET	equ	36DEh	; Far pointer to the option set the options now being parsed go into.
@@ -198,7 +198,7 @@ FATAL_EXIT_SP	equ	38ACh	; Stack pointer saved at each far entry, restored to unw
 TRIAL_PARSE_SP	equ	38AEh	; Stack pointer saved for a trial expression parse, restored to give it up.
 RECORDED_ERROR_COUNT	equ	38B0h	; Errors recorded so far, not warnings, capped at the most allowed.
 RECORDED_MESSAGE_COUNT	equ	38B2h	; Errors and warnings recorded so far, capped at the most allowed.
-SOURCE_STATE	equ	38B4h	; Source reader word cleared by SOURCE_INIT before each pass.
+SOURCE_STATE	equ	38B4h	; Source reader word cleared by SOURCE_INIT (once per assembly, not per pass).
 OPTION_FLAGS	equ	38B6h	; Command line option bits of the current option set, such as /t, /x and /z.
 PASSES_LEFT	equ	38B8h	; Passes still allowed, counted down at each pass.
 SIGNIFICANT_LENGTH	equ	38BAh	; Number of significant characters in symbol names, from /mv.
@@ -214,7 +214,7 @@ LINE_STATUS_FLAGS	equ	38CAh	; Bits for the current line, bit 0 marking a forward
 TRIAL_PARSE_ACTIVE	equ	38CBh	; Set while an expression is parsed on trial, so an error gives the parse up.
 ERRORS_HELD_OFF	equ	38CCh	; Set while errors are held off and not reported.
 USED_386	equ	38CDh	; Set once a P386 or P486 directive is seen, which widens the listing address columns.
-QDEBUG_MODULE_SET	equ	38CEh	; Set by the ?DEBUG M option, which changes the object records written.
+QDEBUG_MODULE_SET	equ	38CEh	; Set by the ?DEBUG S option (QDEBUG_S, which names the module), which changes the object records written.
 LOCATION_CHANGED	equ	38CFh	; Set when a location differs from the last pass, so another pass is run.
 ANOTHER_PASS_NEEDED	equ	38D0h	; Set when a pass dependent construct asks for another pass in a multipass assembly.
 HEAP_SEGMENTS	equ	38D2h	; Selectors of the heap's 64K blocks, 16 words indexed by a handle's top 4 bits (the low 12 bits a paragraph in the block); entry 0 is zero for the null handle.
@@ -242,7 +242,7 @@ SOURCE_FIELD_WIDTH	equ	394Eh	; Width of the source file name heading field (desc
 TITLE_FIELD_WIDTH	equ	3958h	; Width of the TITLE heading field, the page width (descriptor at 3952h).
 SUBTITLE_FIELD_WIDTH	equ	3962h	; Width of the SUBTTL heading field, the page width (descriptor at 395Ch).
 XREF_FIELD_WIDTH	equ	396Ch	; Width of the symbol table's cross reference column (descriptor at 3966h).
-LIST_ERROR_FIELD	equ	3970h	; Error message field descriptor, the listing's error buffer and the heading line text.
+LIST_ERROR_FIELD	equ	3970h	; Error message field descriptor: the listing's error buffer, a block per message, each listed on a line of the page width below its source line (LIST_ERROR_LINE; only the first under %TRUNC).
 LIST_OUT_POS	equ	397Ah	; Offset of the end of the text in the listing output buffer, a far pointer with the buffer segment.
 LIST_BUFFER_BYTES	equ	397Eh	; Size in bytes of the listing output buffer.
 LIST_LINE_START	equ	3980h	; Offset in the output buffer where the listing line being built starts.
@@ -259,7 +259,7 @@ LIST_PAGE_WIDTH	equ	3996h	; Columns per listing page set by %PAGESIZE, 132 by de
 XREF_SOURCE_NUMBER	equ	399Ah	; Number of the next source file record in the cross reference file.
 SYMTAB_SYMBOL	equ	399Ch	; Symbol whose symbol table line is being written.
 SYMTAB_GROUP	equ	399Eh	; Group whose member segments are being listed in the segment table.
-SYMTAB_SYMBOL_INFO	equ	39A0h	; Extra value of the listed symbol, such as its size or a field's record.
+SYMTAB_SYMBOL_INFO	equ	39A0h	; Word at +1Ch of the listed symbol (SYMBOL_KIND's DI), or a structure member's type symbol (SMNODE_TYPE); read only for a label or member, as its type symbol, whose name is written after a Struct type (SYMTAB_STRUC_NAME).
 SYMTAB_SYMBOL_SEGMENT	equ	39A2h	; Segment of the listed label, shown before its value or as ----.
 SYMTAB_SEGMENT_ATTRS	equ	39A4h	; Attribute bits of the listed segment: size, alignment and combine type.
 SYMTAB_ENTRY	equ	39A6h	; Sorted symbol list entry being listed or written to the cross reference file.
@@ -298,7 +298,7 @@ TOKENS_END	equ	4E28h	; Offset just past the last stored token of the line.
 CURRENT_MACRO_BLOCK	equ	4E2Ah	; Far pointer to the macro, REPT or IRP block being expanded, with its parameter and LOCAL lists; the selector at +2.
 SUBST_FIND_ROUTINE	equ	4E2Eh	; Near routine SUBSTITUTE_LINE calls to look up a dummy argument name.
 SUBST_TEXT_ROUTINE	equ	4E30h	; Near routine SUBSTITUTE_LINE calls to get a dummy argument's replacement text.
-LINE_FULLY_TOKENIZED	equ	4E32h	; Set when the whole line has been tokenized so TOKENIZE_REST does nothing.
+LINE_FULLY_TOKENIZED	equ	4E32h	; Set when the whole line has been tokenized so SKIP_REST_OF_LINE does nothing.
 SPARE_FILE_HANDLES	equ	4E34h	; Count of file handles DOS_INIT could open, up to 16, used to limit open source files.
 COUNTRY_INFO	equ	4E36h	; DOS country information buffer whose first word is the date format.
 INCLUDE_PATH_HEAD	equ	4E56h	; First block of the list of include directories.
@@ -315,9 +315,9 @@ SOURCE_PARAS_LEFT	equ	4EE2h	; Paragraphs of memory still allowed for source buff
 OPEN_FILES_LEFT	equ	4EE4h	; How many more source files may be open at once.
 SOURCE_READ_SIZE	equ	4EE6h	; Bytes read into a source buffer at a time.
 TEXT_QUEUE_SEG	equ	4EE8h	; Block of the queue of generated text lines.
-TEXT_QUEUE_PTR	equ	4EEAh	; Far pointer where the next queued text line is written.
-SOURCE_POOL_SEG	equ	4EEEh	; Next free paragraph of the source buffer pool.
-SOURCE_POOL_LEFT	equ	4EF0h	; Paragraphs left in the source buffer pool.
+TEXT_QUEUE_PTR	equ	4EEAh	; Far pointer to the link where the next text block of the chain being built is stored (first a source's SRC_BLOCKS, then the last block's +0).
+SOURCE_POOL_SEG	equ	4EEEh	; Next free paragraph of the source record pool (ALLOC_SOURCE_RECORD).
+SOURCE_POOL_LEFT	equ	4EF0h	; Paragraphs left in the source record pool.
 SOURCE_FILE_CALLBACK	equ	4EF2h	; Far routine FOR_EACH_SOURCE_FILE calls for every source file.
 ERROR_LIST_HEAD	equ	4EF6h	; First recorded error in the list of error records.
 ERROR_LIST_TAIL	equ	4EF8h	; Last recorded error in the list.
@@ -333,7 +333,7 @@ SORTED_SEGMENT_TAIL	equ	500Ah	; Last of the segment items sorted by name for the
 NEXT_TYPE_INDEX	equ	500Ch	; Next debug type index to give out.
 OBJ_POOL_SEG	equ	500Eh	; Next free paragraph of the object item pool.
 OBJ_POOL_LEFT	equ	5010h	; Paragraphs left in the object item pool.
-OBJ_DATA_BLOCK	equ	5012h	; Open segment data block where emitted bytes go.
+OBJ_DATA_BLOCK	equ	5012h	; Open block (object item kind 5) of the debug entry stream: ?DEBUG records, scope begin/end, local symbols and ?DEBUG L lines (OBJ_DATA_ROOM; WRITE_DEBUG_STREAMS).
 DEBUG_STREAM_BLOCK	equ	5014h	; Open debug stream block where line entries are noted.
 LINE_SOURCE_FILE	equ	5016h	; Source file item of the last line number noted or written.
 LINE_SEGMENT	equ	5018h	; Segment of the current line number record.
@@ -351,8 +351,8 @@ DATA_RUN_END	equ	5030h	; Stream entry where the current data run stops.
 LIDATA_BLOCK_HEADER	equ	5032h	; Size of a repeat block header, 4 or 6 bytes with 32 bit counts.
 LIDATA_LEAF_HEADER	equ	5034h	; Size of a leaf repeat block header, 5 or 7 bytes with 32 bit counts.
 OBJ_BUFFER_SIZE	equ	5036h	; Size in bytes of the object record buffer.
-COMDEF_LENGTH	equ	5038h	; Length or count WRITE_SEGDEF puts in the record, low word.
-COMDEF_DATA_TYPE	equ	503Ch	; Kind passed in CH to WRITE_SEGDEF choosing near 62h, far 61h or another data type byte.
+COMDEF_LENGTH	equ	5038h	; Length or count WRITE_COMDEF puts in the record, low word.
+COMDEF_DATA_TYPE	equ	503Ch	; Kind passed in CH to WRITE_COMDEF choosing near 62h, far 61h or another data type byte.
 PENDING_RECORD_TYPE	equ	503Dh	; Type of the object record being built, zero when none is pending.
 PENDING_RECORD_KEY	equ	503Eh	; Base segment index of the pending LINNUM record, or the offset of the pending COMENT record's flag byte for member records.
 LINNUM_GROUP_INDEX	equ	5040h	; Base group index of the pending LINNUM record, compared to decide whether a line entry can join it.
@@ -381,7 +381,7 @@ LIST_FIXUP_MARK	equ	516Ch	; Kind of fixup on the emitted bytes, used for the lis
 SOURCE_LINE_NUMBER	equ	516Eh	; Line number of the current line in its source.
 LOCATION_COUNTER	equ	5170h	; Low word of the location counter in the current segment or structure.
 LINE_START_LOCATION	equ	5174h	; Location counter at the start of the current line, kept for the multipass list.
-LOCAL_SCOPE_PROC	equ	5178h	; Procedure symbol that scopes local @@ names, also used for its start address debug fixup.
+LOCAL_SCOPE_PROC	equ	5178h	; Symbol (a procedure, or outside one a label) that scopes local @@ names; with /zi its debug scope begins when it is set (SET_LOCAL_SCOPE_PROC) and ends when it is cleared (END_LOCAL_SCOPE).
 LINE_SOURCE	equ	517Ah	; Source block the current line was read from.
 MODE_FLAGS	equ	517Ch	; Assembly mode flags set by IDEAL, MASM, QUIRKS, LOCALS, JUMPS, SMART, EMUL, MULTERRS and the processor directives.
 CURRENT_SEGMENT	equ	517Eh	; Segment symbol of the currently open segment.
@@ -466,7 +466,7 @@ DATA_FIRST_TOKEN_HANDLER	equ	56D0h	; Routine that fetches the first token of eac
 DATA_UNINIT_HANDLER	equ	56D2h	; Routine that handles an uninitialized question mark data item.
 DATA_PTR_TARGET	equ	56D4h	; Target type of a pointer data value, used for its debug pointer type.
 DATA_PTR_TARGET_CODE	equ	56D6h	; Type code of what a pointer data item points to, passed in BL to the debug pointer type routines.
-DATA_VALUE_KIND	equ	56D7h	; Pointer kind of the current data value, the index into DATA_VALUE's table DATA_VALUE_HANDLERS.
+DATA_VALUE_KIND	equ	56D7h	; Pointer kind of the current data value, the index into DATA_ITEM_DEBUG_TYPE's table DATA_VALUE_HANDLERS.
 DATA_DEBUG_TYPE_INDEX	equ	56D8h	; Debug type index already known for structure data, zero when DATA_DEBUG_TYPE must compute it.
 DATA_TYPE_CODE	equ	56DAh	; Type code of the data being defined, the DB to DT size code with bit 20h set.
 ENCODER_CODE	equ	56DCh	; Code word the instruction keyword passes in AX, saved by the encoder for its body routine.
@@ -496,9 +496,9 @@ ARG_FRAME_START	equ	5706h	; Frame offset of the first argument, subtracted to ge
 FRAME_OFFSET	equ	5708h	; Running BP frame offset of the next ARG or LOCAL item as a dword.
 STRUC_KIND	equ	570Ch	; Kind of the structure being opened, 1 for a union.
 SEGMENT_CLASS_NAME	equ	570Eh	; Class name of the segment being opened.
-SEGMENT_ALIGN_FRAME	equ	5710h	; Alignment bits of the segment being opened, or its frame for SEGMENT AT.
+SEGMENT_FRAME_ACCESS	equ	5710h	; The frame of a SEGMENT AT, the enclosing segment for VIRTUAL, or else the access type (low 2 bits, READONLY .. READWRITE) with bit 2 (set by those attributes, by USE32 and by a 32-bit simplified segment), of the segment being opened.
 SEGMENT_USE_GIVEN	equ	5712h	; Set when USE16 or USE32 was given or the segment already exists.
-SEGMENT_ATTR_FLAGS	equ	5713h	; Combine, access and USE32 bits of the segment being opened.
+SEGMENT_ATTR_FLAGS	equ	5713h	; Alignment (bits 5-7), combine type (bits 2-4), VIRTUAL (bit 1) and USE32 (bit 0) of the segment being opened.
 MACRO_NESTING	equ	5714h	; Nesting depth of MACRO, REPT and IRP blocks while a body is read up to its ENDM.
 REPT_COUNT	equ	5716h	; Repeat count of a REPT block as a dword.
 MACRO_LINE_START	equ	571Ah	; Start of the macro body line being read, kept for storing the line.
@@ -596,15 +596,15 @@ KW_LOW	equ	58B8h	; Keyword token value of LOW.
 KW_OFFSET	equ	58BAh	; Keyword token value of OFFSET, written to the listing as operand text.
 KW_LBRACKET	equ	58C0h	; Keyword token value of the opening bracket.
 KW_LPAREN	equ	58C2h	; Keyword token value of the opening parenthesis.
-HASH_TABLE_SIZE	equ	58CCh	; Symbol hash table size passed to ASSEMBLE_INIT and given to SET_HASH_SIZE.
-MAIN_SOURCE_HANDLE	equ	58CEh	; Value returned by OPEN_MAIN_SOURCE and passed to each pass run.
+HASH_TABLE_SIZE	equ	58CCh	; Symbol hash table size passed to ASSEMBLE_INIT and given to ALLOC_HASH_TABLE.
+MAIN_SOURCE_HANDLE	equ	58CEh	; Value returned by BEGIN_SOURCE_FILE and passed to each pass run.
 TASM_VERSION	equ	58D0h	; Version word 0205h passed to ASSEMBLE_INIT, low byte the minor number for ??version.
 MODULE_NAME_PTR	equ	58D2h	; Pointer to the module's base file name used for ??filename and @FileName.
 SOURCE_FILE_NAME_PTR	equ	58D4h	; Pointer to the source file name opened for each pass.
 OBJ_FILE_NAME_PTR	equ	58D6h	; Pointer to the object file name, empty when no object file is wanted.
 LIST_FILE_NAME_PTR	equ	58D8h	; Pointer to the listing file name, empty when no listing is wanted.
-XREF_FILE_NAME_PTR	equ	58DAh	; Pointer to the cross reference file name written by OPEN_LISTING.
-INIT_MEMORY_FLAGS	equ	58DCh	; Start up flags whose bits 1 and 2 ask ASSEMBLE_INIT to measure free memory.
+XREF_FILE_NAME_PTR	equ	58DAh	; Pointer to the cross reference file name written by WRITE_XREF_FILE.
+INIT_MEMORY_FLAGS	equ	58DCh	; Start-up flags for ASSEMBLE_INIT: bit 0 no listing for this or any later file, bit 1 this is the last source file; TASM.EXE frees areas of INIT_DATA_AREAS by them, TASMX only stores them.
 LISTING_FILE_OPEN	equ	58DDh	; Set while a listing or cross reference file is open so a fatal error closes it.
 OBJ_FILE_OPEN	equ	58DEh	; Set while the object file is being written so a fatal error finishes it.
 OBJ_FILE_WRITTEN	equ	58DFh	; Set once the object file is written so a later fatal error deletes it.
@@ -624,7 +624,7 @@ SYM_NAME_LENGTH	equ	6	; The name's length, a byte.
 SYM_KIND	equ	7	; Kind in the low 6 bits (below), 40h reserved word or redefinable (=), 80h public. Kinds: 0 undefined, 1 text macro, 2 macro, 3 structure, 4 structure member, 5 segment, 6 group, 7 register, 8 = equate, 9 external, 0Ah record field, 0Bh a name beginning with a digit, 0Ch numeric EQU, 0Dh record, 0Eh alias, 0Fh a label kept per source place, 10h a segment named only in a GROUP so far, 20h..3Fh labels and variables (the low 4 bits their type code).
 SYM_NUMBER	equ	8	; The symbol's index in the object module, in the low 13 bits (SET_SYMBOL_NUMBER). Bit 15 (+1 bit 7): one more character of the name is stored (SYMBOL_NAME_TEXT); bit 13 referenced by a fixup, bit 14 PUBLICDLL.
 SYM_SCOPE	equ	0Ah	; The procedure whose local scope (@@ names) the symbol belongs to, 0 for a global name (NEW_SYMBOL: DX, compared by HASH_LOOKUP).
-SYM_TOKEN	equ	0Ch	; The token the lexer gives for the name: the symbol itself when it is made (NEW_SYMBOL), set again by TOKEN_SYMBOL_DONE.
+SYM_TOKEN	equ	0Ch	; The token the lexer gives for the name (TOKEN_SYMBOL_DONE reads it): the symbol itself, set when it is made (NEW_SYMBOL, LEX_LOOKUP); when case matters (OPTION_FLAGS bit 1), the symbol of the name's upper-case spelling if there is one.
 ; The rest of a symbol entry by its kind (SYM_KIND); the offsets of one kind overlay another's.
 SYM_DATA_BLOCK	equ	0Eh	; The symbol data block (one paragraph, DATA_*) of a text macro, macro, structure, register, = equate, record or alias; SYMBOL_DATA follows its chain in later passes.
 UNDEF_SEGMENT	equ	0Eh	; Kind 0, undefined: the segment a GLOBAL declared it in (MAKE_GLOBAL).
@@ -632,16 +632,16 @@ UNDEF_FLAGS	equ	10h	; How the undefined name was used (NOTE_UNDEFINED_REF: 1, 6,
 UNDEF_KIND	equ	11h	; The kind a GLOBAL gave it (MAKE_GLOBAL; 20h from NEW_SYMBOL).
 UNDEF_TYPE	equ	1Ch	; The type a GLOBAL gave it (MAKE_GLOBAL).
 LABEL_SEGMENT	equ	0Eh	; Kinds 20h..3Fh, labels and variables (low 4 bits the type code, 10h an external or communal one): the segment it is in (SET_SYMBOL_LOCATION: CX; an external: itself).
-LABEL_OFFSET	equ	10h	; Its offset, low word (an external: its EXTDEF item, FRAME_INDEX).
+LABEL_OFFSET	equ	10h	; Its offset, low word (an external: its EXTDEF item, SYMBOL_OBJ_ITEM).
 LABEL_OFFSET_HIGH	equ	12h	; Its offset, high word.
-LABEL_SIZE	equ	14h	; A data label (types below 7, 0Ah): its size, low word (SET_SYMBOL_TYPE: AX, SYMBOL_SIZE); a code label (types 7 to 9): LABEL_CS_SEGMENT.
+LABEL_SIZE	equ	14h	; A data label (types below 7, 0Ah): its size, low word (SET_SYMBOL_SIZE_LENGTH: AX, SYMBOL_SIZE); a code label (types 7 to 9): LABEL_CS_SEGMENT.
 LABEL_SIZE_HIGH	equ	16h	; Its size, high word; a code label: LABEL_CS_FRAME.
-LABEL_LENGTH	equ	18h	; Its element count, low word (LENGTH: SYMBOL_LENGTH; SET_SYMBOL_TYPE: CX; a COMM: its count), 1 by default.
+LABEL_LENGTH	equ	18h	; Its element count, low word (LENGTH: SYMBOL_LENGTH; SET_SYMBOL_SIZE_LENGTH: CX; a COMM: its count), 1 by default.
 LABEL_LENGTH_HIGH	equ	1Ah	; Its element count, high word.
 LABEL_TYPE	equ	1Ch	; Its type: the structure or type symbol of a variable (CHECK_LABEL_NAME, DEFINE_HERE: AX).
 LABEL_CS_SEGMENT	equ	14h	; A code label (types 7 to 9): the segment CS was assumed to at its definition (CS_ASSUMED_SEGMENT: AX; LABEL_LOCATION: CX).
 LABEL_CS_FRAME	equ	16h	; A code label: the frame of that assumption (CS_ASSUMED_SEGMENT: BX; LABEL_LOCATION: BP).
-SEG_ITEM	equ	0Eh	; Kind 5, segment (and 10h, a segment so far only named in a GROUP): its SEGDEF object item (NEW_OBJ_SEGMENT, FRAME_INDEX).
+SEG_ITEM	equ	0Eh	; Kind 5, segment (and 10h, a segment so far only named in a GROUP): its SEGDEF object item (NEW_OBJ_SEGMENT, SYMBOL_OBJ_ITEM).
 SEG_GROUP	equ	10h	; The group it belongs to, 0 for none (ADD_TO_GROUP, SEGMENT_FRAME).
 SEG_LOCATION	equ	12h	; Its location counter, low word, kept while another segment is open (SEGMENT_SAVE_LOCATION).
 SEG_LOCATION_HIGH	equ	14h	; Its location counter, high word.
@@ -651,7 +651,7 @@ SEG_USED	equ	19h	; Set when code or data went into it (MARK_SEGMENT_USED).
 SEG_CLASS	equ	1Ah	; Its class name symbol, 0 for none (DEFINE_SEGMENT: CX).
 SEG_DEF_SOURCE	equ	1Ch	; The source record of the line that defined it (DEFINE_SEGMENT: LINE_SOURCE).
 SEG_DEF_LINE	equ	1Eh	; The number of that line (SOURCE_LINE_NUMBER).
-GRP_ITEM	equ	0Eh	; Kind 6, group: its GRPDEF object item (NEW_OBJ_GROUP, FRAME_INDEX).
+GRP_ITEM	equ	0Eh	; Kind 6, group: its GRPDEF object item (NEW_OBJ_GROUP, SYMBOL_OBJ_ITEM).
 EXT_ITEM	equ	0Eh	; Kind 9, external (EXTRN without a type): its EXTDEF object item (NEW_OBJ_EXTERN).
 MEMBER_KIND	equ	0Eh	; Kind 4, structure member: its type code with 20h (DEFINE_STRUC_MEMBER: BL).
 MEMBER_OFFSET	equ	10h	; Its offset in the structure, low word (the location counter inside the STRUC).
@@ -659,9 +659,9 @@ MEMBER_OFFSET_HIGH	equ	12h	; Its offset, high word.
 MEMBER_TYPE	equ	1Ch	; Its type symbol (DEFINE_STRUC_MEMBER: CX).
 FIELD_WIDTH	equ	0Eh	; Kind 0Ah, record field: its width in bits (DEFINE_RECORD_FIELD_2: DH).
 FIELD_START	equ	0Fh	; The bits of the record above it: its shift is the record width less this and FIELD_WIDTH (RECORD_FIELD_SHIFT; DEFINE_RECORD_FIELD_2: DL).
-FIELD_RECORD	equ	10h	; Its record symbol (DEFINE_RECORD_FIELD_2: AX).
+FIELD_RECORD	equ	10h	; Its record's data block (REC_*; DEFINE_RECORD_FIELD_2: AX), not the record symbol.
 EQU_VALUE	equ	0Eh	; Kind 0Ch, numeric EQU: its value, kept as a VALUE_* record in the symbol itself (STORE_EQUATE_VALUE, LOAD_EQUATE_VALUE: DI = 0Eh).
-STRUC_NEAR32_PTR_TYPE	equ	0Ah	; Kind 3, structure: the debug type index of a near 32-bit pointer to it (NEAR32_PTR_TYPE), made once; over SYM_SCOPE.
+STRUC_NEAR32_PTR_TYPE	equ	0Ah	; A structure's object data list (its STRUCD_ITEM: a kind 1 item from NEW_DATA_ENTRY with AX 0, which STRUC_DATA_ITEM returns; not the kind 3 structure symbol): the debug type index of a near 32-bit pointer to it (NEAR32_PTR_TYPE), made once.
 STRUC_SIZE	equ	10h	; Its size in bytes, low word (STRUCTURE_SIZE).
 STRUC_SIZE_HIGH	equ	12h	; Its size, high word.
 STRUC_TYPE	equ	14h	; Its debug type index (STRUCTURE_TYPE).
@@ -685,13 +685,13 @@ DATA_LINE	equ	2	; That line (SOURCE_LINE_NUMBER).
 DATA_NEXT	equ	4	; The block of the next definition in the source, for a symbol defined again (an = equate, ASSUME) (VALUE_BLOCK_LINK).
 DATA_FLAGS	equ	6	; Bit 0: defined (the _2 entries of DEFINE_*_SYMBOL, IS_MACRO_WITH_BODY).
 DATA_VALUE_REC	equ	8	; A register (its ASSUME) or = equate: the value, a VALUE_* record (DEFINE_SEGREG_ASSUME, DEFINE_EQUALS_VALUE: DI = 8).
-TEXT_TOKENS	equ	8	; A text macro's data: the handle of its text as tokens (TOKENIZE_TEXT; DEFINE_TEXT_SYMBOL: one symbol token).
+TEXT_TOKENS	equ	8	; A text macro's data: the handle of its text as tokens (STORE_TEXT_MACRO; DEFINE_TEXT_SYMBOL: one symbol token).
 TEXT_TOKENS_SIZE	equ	0Ah	; The size of those tokens in bytes, 0 when not tokenized (NAME_SYMBOL).
 TEXT_HANDLE	equ	0Ch	; The handle of its text (TEXT_MACRO_VALUE: AX).
 TEXT_LENGTH	equ	0Eh	; The text's length (TEXT_MACRO_VALUE: CX).
 MAC_BODY	equ	8	; A macro's (or REPT or IRP block's) data: its first body block (MBODY_*; MACRO_STORE_LINE).
 MAC_PARAMS	equ	0Ah	; Its list of dummy arguments and LOCAL names (MPARAM_*; ADD_MACRO_NAME).
-STRUCD_ITEM	equ	8	; A structure's data: the object data entry of its default value (STRUC_TYPE_ITEM: NEW_DATA_ENTRY; STRUC_DEFAULT_INFO: AX).
+STRUCD_ITEM	equ	8	; A structure's data: the object data entry of its default value (made by NEW_DATA_ENTRY; read by STRUC_DATA_ITEM).
 STRUCD_MEMBERS	equ	0Ah	; Its list of members (SMNODE_*; ADD_STRUC_MEMBER).
 REC_WIDTH	equ	8	; A record's data: its width in bits (SET_RECORD_WIDTH, SYMBOL_WIDTH).
 REC_FIELDS	equ	0Ah	; Its list of fields (RFNODE_*; ADD_RECORD_FIELD).
@@ -723,20 +723,20 @@ VALUE_LOW	equ	2	; The value, low word (OPND_VALUE), or the kept operand.
 VALUE_HIGH	equ	4	; The value, high word (OPND_VALUE_HIGH).
 VALUE_UNDEF	equ	6	; The undefined symbol of the value (OPND_SYMBOL).
 ; An operand record (NEW_OPERAND in TASMX1: 28h bytes of 3 paragraphs from the operand pool, cleared, +10h set to 1).
-OPND_SIZE	equ	0	; Size code (1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten bytes); 80h set for a relocatable quantity (inferred).
-OPND_RELOC	equ	1	; The kind of address: low 3 bits (3 relative to a segment, 4 ...), 10h with a structure in OPND_STRUC (TERM_KIND_AGAIN_2) (inferred).
+OPND_SIZE	equ	0	; Size code (1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten bytes); with 80h set the operand is typed: an address or pointer whose low bits give its size or distance (80h none, 88h near, 89h far; labels and variables, $ outside a structure, THIS, OPERAND_TO_TYPE, OPERAND_TO_POINTER), or 8Ah a structure type (TERM_STRUCTURE); NEED_SCALAR strips the bit ("Expecting scalar type").
+OPND_RELOC	equ	1	; The kind of address: low 3 bits (3 relative to a segment, 4 ...); 10h for a far label (size 89h, FAR), the label in OPND_STRUC (TERM_KIND_AGAIN_2; not a structure, despite the name).
 OPND_TYPE	equ	2	; The type symbol: a structure for size 8Ah (OPERAND_DOT_MEMBER), a label's type (inferred).
 OPND_FLAGS	equ	4	; Flags; 0C0h the register bits tested after RESOLVE_OPERAND.
-OPND_STATE	equ	5	; Bit 7: the operand is final (OPERAND_MARK_FINAL).
+OPND_STATE	equ	5	; Bits 0-1: the address size, 1 for 16-bit (SMALL) and 2 for 32-bit (LARGE), moved to bits 2-3 for a memory operand (MAKE_MEMORY_OPERAND); bit 4: OFFSET pending (OFFSET_OPERAND; OPERAND_RESOLVE applies it); bit 5: a pending segment part in OPND_ASSUME_REG, OPND_ASSUME_FRAME and OPND_ASSUME_SEGMENT (INHERIT_OVERRIDE, OPERAND_TO_TYPE); bit 6: a PTR type in OPND_PTR_SIZE and OPND_PTR_TYPE; bit 7: written in square brackets (OPERAND_MARK_BRACKETED).
 OPND_SYMBOL	equ	6	; The undefined symbol the operand refers to, zero when none (CHECK_UNDEFINED_OPERAND).
-OPND_MODRM	equ	8	; The address mode found by CHECK_ADDRESSING (inferred).
+OPND_NUMBER_NAME	equ	8	; With OPND_FLAGS bit 0 (TERM_DIGIT_NAME): the kind 0Bh symbol whose name is the number's text, read back by the NUMBER_VALUE routines (DATA_ITEM_DB, DD, DQ, DF, DT) or listed as text.
 OPND_VALUE	equ	0Ah	; The value, low word (NEW_OPERAND_AX_DX: AX).
 OPND_VALUE_HIGH	equ	0Ch	; The value, high word (DX).
 OPND_BASE	equ	0Eh	; The base register's symbol (a register number from FIRST_REGISTER_SYMBOL) (inferred).
 OPND_SCALE	equ	10h	; The index register's multiplier, 1 when cleared (inferred).
 OPND_INDEX	equ	12h	; The index register's symbol (inferred).
 OPND_OVERRIDE	equ	14h	; The segment register symbol of a "segment:" override (TRIAL_FAIL_OR_COLON) (inferred).
-OPND_FIELD_16	equ	16h	; A word carried along by additions (EXPR_ADD, EXPR_SUB) (inferred).
+OPND_FIELD_16	equ	16h	; The segment part of a seg:offset pointer as a number (OPERAND_TO_POINTER; a segment or group there goes to OPND_FRAME): the segment word of a far address (EMIT_FAR_16, EMIT_FAR_32), SEG's value (EVAL_SEG), listed as +n after the frame name (WRITE_FRAME_NAME); carried by additions, folded into the offset *16 by subtraction.
 OPND_FRAME	equ	18h	; The frame of an address: its group, or its segment (SEGMENT_FRAME; LABEL_LOCATION: DI).
 OPND_SEGMENT	equ	1Ah	; The segment of an address (LABEL_LOCATION: SI).
 OPND_PTR_TYPE	equ	1Ch	; The type symbol given by PTR or SHORT, 0 for a plain size (INHERIT_TYPE) (inferred).
@@ -744,11 +744,11 @@ OPND_ASSUME_REG	equ	1Eh	; With OPND_STATE bit 5: the segment register the addres
 OPND_ASSUME_FRAME	equ	20h	; The frame that register is assumed to (a code label's LABEL_CS_FRAME) (inferred).
 OPND_ASSUME_SEGMENT	equ	22h	; The segment it is assumed to (a code label's LABEL_CS_SEGMENT) (inferred).
 OPND_VALUE_TOP	equ	24h	; A byte above the 32-bit value, which additions carry into (ADC) (inferred).
-OPND_PTR_SIZE	equ	25h	; The size code given by PTR or SHORT, with 80h (TRIAL_FAIL_OR_SHORT; INHERIT_TYPE) (inferred).
-OPND_STRUC	equ	26h	; With OPND_RELOC bit 4: the label whose structure type the operand has (TERM_KIND_AGAIN_2) (inferred).
+OPND_PTR_SIZE	equ	25h	; The size code given by PTR or SHORT, with 80h (OPERAND_PTR_MASM; INHERIT_TYPE) (inferred).
+OPND_STRUC	equ	26h	; With OPND_RELOC bit 4: the far label (size 89h) the operand was made from (TERM_KIND_AGAIN_2); not a structure, despite the name.
 ; A source record (INIT_SOURCE_RECORD in TASMX2; 28h bytes).
 SRC_NAME	equ	0	; A source record (INIT_SOURCE_RECORD; a file, a macro expansion or queued text): its name (DI) (inferred: a handle).
-SRC_FLAGS	equ	2	; Flags (INIT_SOURCE_RECORD: DL).
+SRC_NAME_LENGTH	equ	2	; The length of its name with the 0 that ends it, a byte (INIT_SOURCE_RECORD: DL; SOURCE_CONTEXT_NAME: CX).
 SRC_KIND	equ	3	; Its kind (BL); bit 0: text in memory (a macro expansion or queued lines), clear for a file.
 SRC_PARENT_LINE	equ	4	; The line of the including source when it began (its SRC_LINE).
 SRC_PARENT_PLACE	equ	6	; The place in the including source to go back to: the buffer offset and file position, or the text block (PARENT_SOURCE_PLACE).
@@ -759,7 +759,7 @@ SRC_BLOCKS	equ	10h	; Its chain of text blocks, 0 when none is buffered (FREE_SOU
 SRC_BUFFER_POS	equ	12h	; The read offset in its buffer (READ_LINE).
 SRC_BUFFER	equ	14h	; The segment of its buffer, or of its text in memory (READ_LINE).
 SRC_FILE_INDEX	equ	16h	; The file number (SET_SOURCE_INDEX).
-SRC_FILE_INDEX_HIGH	equ	17h	; The high byte of the file number word (inferred).
+SRC_FILE_INDEX_HIGH	equ	17h	; The high byte of the file number word; in a text source (kind bit 0) +16h and +17h instead keep COND_DEPTH and COND_TRUE_LEVEL from when it was pushed (PUSH_SOURCE, restored by END_MACRO_SOURCE).
 SRC_START_LINE	equ	18h	; The parent's line where it began, plus 1 (INIT_SOURCE_RECORD).
 SRC_FILE_POS	equ	1Ah	; The file position of the buffer, a doubleword (SOURCE_NEXT_BLOCK).
 SRC_BUFFERED_NEXT	equ	1Eh	; The link in the list of sources holding a buffer (UNLINK_SOURCE_BLOCK).
@@ -784,7 +784,7 @@ OSEG_FRAME	equ	14h	; Its frame: an AT paragraph, or the item of the segment it l
 OSEG_CLASS	equ	16h	; The handle of its class name (NEW_OBJ_SEGMENT: SI).
 OSEG_CLASS_LENGTH	equ	18h	; The length of its class name (CH).
 OSEG_ATTR	equ	19h	; Its attributes, as SEG_ATTR (NEW_OBJ_SEGMENT: DL).
-OSEG_SEARCH	equ	1Ah	; The entry FIXUP_STRUCTURE's search goes on from (FIXUP_LINK_NEXT).
+OSEG_SEARCH	equ	1Ah	; The entry FIXUP_IN_PLACE's search goes on from (FIXUP_LINK_NEXT).
 OSEG_PENDING	equ	1Ch	; Entries not yet in the stream (RESERVE_ENTRY; SEGMENT_FLUSH_PENDING).
 OSEG_FIXUPS	equ	1Eh	; The fixup block not yet in the stream (NEW_FIXUP_ENTRY; SEGMENT_FLUSH_FIXUPS).
 OGRP_SEGMENTS	equ	0Ah	; A group item (kind 0Ah): its first segment item, the rest linked through OSEG_GROUP_NEXT (GROUP_ADD_SEGMENT, OBJ_WRITE_GROUP).
@@ -795,10 +795,10 @@ OCOMM_COUNT_HIGH	equ	0Eh	; Its element count, high word (DX).
 OCOMM_SIZE	equ	10h	; Its element size, low word (SI).
 OCOMM_SIZE_HIGH	equ	12h	; Its element size, high word (DI).
 OCOMM_FAR	equ	14h	; Nonzero for a FAR communal (CH; OBJ_WRITE_COMM).
-OPUB_GROUP	equ	0Ah	; A public item (kinds 0Bh, 12h, 13h; NEW_OBJ_PUBLIC_FIELDS): its group (BX) (inferred).
+OPUB_SEGMENT	equ	0Ah	; A public item (kinds 0Bh, 12h, 13h; NEW_OBJ_PUBLIC_FIELDS): its segment item (BX), 0 for an absolute address.
 OPUB_OFFSET	equ	0Ch	; Its offset, low word (SI).
 OPUB_OFFSET_HIGH	equ	0Eh	; Its offset, high word (DI).
-OPUB_SEGMENT	equ	10h	; Its segment (DX) (inferred).
+OPUB_GROUP	equ	10h	; Its group item (DX), the segment item itself when it has no group.
 OPUB_NUMBER	equ	12h	; The symbol's number (BP: SYM_NUMBER).
 ODEP_TIME	equ	0Ah	; A dependency item (kind 8): the file's time (NEW_OBJ_DEPENDENCY: BX).
 ODEP_DATE	equ	0Ch	; The file's date (DX).

@@ -21,7 +21,7 @@ DGROUP	group	DATA,BSS
 	public	LIST_INIT
 	public	LIST_CLOSE
 	public	LIST_TABLES
-	public	OPEN_LISTING
+	public	WRITE_XREF_FILE
 	public	SET_PAGE_WIDTH
 	public	SET_PAGE_LENGTH
 	public	SET_SUBTITLE
@@ -36,13 +36,13 @@ DGROUP	group	DATA,BSS
 	public	UNLIST_LINE_ALWAYS
 	public	LIST_HEX_WITH_SUFFIX
 	public	LIST_RESERVED_BYTES
-	public	LIST_SEGMENT_PART
-	public	LIST_WORD_BAR
-	public	LIST_WORD_GT
+	public	LIST_SEGMENT_PREFIX
+	public	LIST_SIZE_PREFIX
+	public	LIST_REP_PREFIX
 	public	PUT_CHAR_3910
 	public	LIST_CODE_TEXT
 	public	LIST_NUMBER
-	public	LIST_DEPENDENCY_TIME
+	public	LIST_DUP_COUNT
 	public	LIST_CLOSE_PAREN
 	public	FAR_LIST_SOURCE_LINE
 	public	FAR_XREF_NOTE_DEF
@@ -103,8 +103,10 @@ DGROUP	group	DATA,BSS
 
 C0F9B	segment byte public 'CODE'
 	assume	cs:C0F9B
-; ALLOC_EXACT: a block of exactly AX paragraphs from the free list (38E0h), split from a larger one
-; when needed; carry when there is none.
+; ALLOC_EXACT: AX = the segment of a block of exactly AX paragraphs from the free list
+; (FREE_LIST), split off the front of a larger one when needed. When none fits, it tries
+; RECLAIM_MEMORY and then TRIM_HANDLE_TABLE and retries. If both fail it is fatal error 1 (out of
+; memory) through FATAL_EXIT_SP; it never returns with carry. Other registers are kept.
 ALLOC_EXACT:	push	bx	;@0FA44
 	push	cx	;@0FA45
 	push	dx	;@0FA46
@@ -203,8 +205,11 @@ LARGEST_FREE_BLOCK:	xor	ax, ax	;@0FAFB
 @@2:	mov	cx, word ptr es:[0]	;@0FB10
 	jmp	@@1	;@0FB15
 @@3:	retf	;@0FB17
-; ALLOC_BLOCK: AX = a block of CX paragraphs (of the size class AX) from TASM's own heap,
-; whose free lists start at 38E0h.
+; ALLOC_BLOCK: a block from the free list (FREE_LIST), first fit on AX paragraphs (the least
+; wanted). From the first free block of at least AX paragraphs it takes CX paragraphs (the size
+; wanted), or only AX when that block is smaller than CX. It returns AX = the segment and CX = the
+; paragraphs given. When none fits, it tries RECLAIM_MEMORY and then TRIM_HANDLE_TABLE, then fatal
+; error 1 (out of memory) through FATAL_EXIT_SP.
 ALLOC_BLOCK:	push	bx	;@0FB18
 	push	dx	;@0FB19
 	push	si	;@0FB1A
@@ -258,8 +263,10 @@ ALLOC_BLOCK:	push	bx	;@0FB18
 	pop	dx	;@0FB8A
 	pop	bx	;@0FB8B
 	retf	;@0FB8C
-; ALLOC_HANDLE, FREE_HANDLE: a small block of AX bytes (in doublewords) from the handle tables'
-; free lists (38E2h), AX its handle; and giving one back.
+; ALLOC_HANDLE, FREE_HANDLE: a small block of AX bytes (rounded up to doublewords) from the handle
+; tables' free list (HANDLE_FREE_LIST), or else from the end of the last handle table (a new table
+; is made by ALLOC_HANDLE_SPACE when it is full). Returns AX = its handle and ES:DI = its address.
+; Fatal error 2 (out of string space) when the handle numbers run out. FREE_HANDLE gives one back.
 ALLOC_HANDLE:	add	ax, 3	;@0FB8D
 	shr	ax, 1	;@0FB90
 	shr	ax, 1	;@0FB92
@@ -453,7 +460,9 @@ ALLOC_HANDLE_SPACE:	add	ax, 5	;@0FD0A
 	mov	word ptr es:[6], dx	;@0FD60
 	mov	word ptr es:[4], 2	;@0FD65
 	ret	;@0FD6C
-; TRIM_HANDLE_TABLE: give back the unused end of the last handle table.
+; TRIM_HANDLE_TABLE: give back the unused end of the last handle table (LAST_HANDLE_TABLE) to the
+; free list. Carry clear when something was freed. Carry set when there is no table or it has no
+; unused paragraphs.
 TRIM_HANDLE_TABLE:	mov	cx, word ptr ds:[LAST_HANDLE_TABLE]	;@0FD6D
 	jcxz	@@1	;@0FD71
 	mov	es, cx	;@0FD73
@@ -489,7 +498,11 @@ XREF_POOL_FREE:	mov	dx, word ptr ds:[XREF_POOL_LEFT]	;@0FDA5
 	retf	;@0FDBB
 @@1:	stc	;@0FDBC
 	retf	;@0FDBD
-; LIST_INIT: start the listing: its state cleared, the page 62 lines by 132 columns.
+; LIST_INIT: start the listing: its state cleared, the page 62 lines by 132 columns, tabs of 8. It
+; allocates the output buffer (LIST_BUFFER), creates the listing file DX (fatal 7 when it cannot),
+; and sets the offset and source column widths (wider offsets after P386). It sets up the page
+; heading and source line fields, putting the banner BX with the date and time on the first
+; heading line and the source file name DI on the second.
 LIST_INIT:	mov	word ptr ds:[LIST_SOURCE_NAME_PTR], di	;@0FDBE
 	mov	word ptr ds:[LIST_BANNER_PTR], bx	;@0FDC2
 	xor	ax, ax	;@0FDC6
@@ -567,8 +580,10 @@ LIST_BUFFER:	push	cs	;@0FE63
 	pop	cx	;@0FE99
 	rep stosw	;@0FE9A
 	ret	;@0FE9C
-; SET_BUFFER_WIDTHS, CLEAR_BUFFERS: the listing's text buffers from the table at SI: their widths
-; set and blocks made, or emptied.
+; SET_BUFFER_WIDTHS, FREE_TEXT_BUFFERS: the listing's fields from the layout table at SI (ended by
+; 0FFFFh). SET_BUFFER_WIDTHS sets each field's gap, width and buffer size and gives it a new first
+; text buffer block. FREE_TEXT_BUFFERS frees every block of each field's chain (FREE_BLOCK).
+; (formerly CLEAR_BUFFERS).
 SET_BUFFER_WIDTHS:	mov	bx, word ptr [si]	;@0FE9D
 	cmp	bx, -1	;@0FE9F
 	je	@@1	;@0FEA2
@@ -587,7 +602,7 @@ SET_BUFFER_WIDTHS:	mov	bx, word ptr [si]	;@0FE9D
 	add	si, 6	;@0FEC2
 	jmp	SET_BUFFER_WIDTHS	;@0FEC5
 @@1:	ret	;@0FEC7
-CLEAR_BUFFERS:	mov	bx, word ptr [si]	;@0FEC8
+FREE_TEXT_BUFFERS:	mov	bx, word ptr [si]	;@0FEC8
 	cmp	bx, -1	;@0FECA
 	je	@@3	;@0FECD
 	mov	cx, word ptr [bx]	;@0FECF
@@ -604,7 +619,7 @@ CLEAR_BUFFERS:	mov	bx, word ptr [si]	;@0FEC8
 	pop	cx	;@0FEEA
 	jmp	@@1	;@0FEEB
 @@2:	add	si, 6	;@0FEED
-	jmp	CLEAR_BUFFERS	;@0FEF0
+	jmp	FREE_TEXT_BUFFERS	;@0FEF0
 @@3:	ret	;@0FEF2
 ; NEW_TEXT_BUFFER: a listing text buffer block for the buffer BX's width.
 NEW_TEXT_BUFFER:	mov	ax, word ptr [bx+8]	;@0FEF3
@@ -637,10 +652,14 @@ LIST_CLOSE:	mov	ax, word ptr ds:[LIST_OUT_POS+2]	;@0FF1A
 	call	DOS_CLOSE	;@0FF39
 	mov	word ptr ds:[LIST_FILE_HANDLE], 0	;@0FF3C
 	retf	;@0FF42
-; LIST_TABLES: the tables at the end of the listing: the symbol table, then the error summary.
+; LIST_TABLES: the tables at the end of the listing. With %SYMS (LISTING_FLAGS 80h) it writes the
+; symbol table (LIST_SYMBOLS) under the page heading "Symbol Table", with %TRUNC off and, without
+; cross-referencing, %CREFREF/%CREFUREF off. Then it writes the error summary
+; (LIST_RECORDED_ERRORS) under "Error Summary". Then it frees the fields' buffers and closes the
+; listing (LIST_CLOSE; fatal 7 on failure).
 LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	mov	si, LAYOUT_SOURCE_LINE	;@0FF46
-	call	CLEAR_BUFFERS	;@0FF49
+	call	FREE_TEXT_BUFFERS	;@0FF49
 	mov	bx, 3942h	;@0FF4C
 	call	BUFFER_CLEAR	;@0FF4F
 	test	word ptr ds:[LISTING_FLAGS], 80h	;@0FF52
@@ -657,7 +676,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	call	LIST_SYMBOLS	;@0FF7C
 	call	LIST_TOP_OF_PAGE	;@0FF7F
 	mov	si, LAYOUT_SYMBOL_TABLE	;@0FF82
-	call	CLEAR_BUFFERS	;@0FF85
+	call	FREE_TEXT_BUFFERS	;@0FF85
 @@2:	mov	ax, word ptr ds:[LIST_PAGE_WIDTH]	;@0FF88
 	mov	byte ptr ds:[ERROR_SUMMARY_WIDTH], al	;@0FF8B
 	mov	si, LAYOUT_ERROR_SUMMARY	;@0FF8E
@@ -669,9 +688,9 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	je	@@3	;@0FFA2
 	call	LIST_TOP_OF_PAGE	;@0FFA4
 @@3:	mov	si, LAYOUT_ERROR_SUMMARY	;@0FFA7
-	call	CLEAR_BUFFERS	;@0FFAA
+	call	FREE_TEXT_BUFFERS	;@0FFAA
 	mov	si, LAYOUT_PAGE_HEADINGS	;@0FFAD
-	call	CLEAR_BUFFERS	;@0FFB0
+	call	FREE_TEXT_BUFFERS	;@0FFB0
 	push	cs	;@0FFB3
 	call	LIST_CLOSE	;@0FFB4
 	jb	FATAL_LIST_WRITE	;@0FFB7
@@ -680,31 +699,35 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	call	BUFFER_POINTER	;@0FFBD
 	call	COPY_STRING	;@0FFC0
 	jmp	BUFFER_SET_LENGTH	;@0FFC3
-; FATAL_LIST_WRITE, FATAL_LIST_CREATE: the listing file could not be written (fatal 7) or created
-; (fatal 0Dh).
+; FATAL_LIST_WRITE, FATAL_XREF_FILE_WRITE: fatal error 7 (error writing listing file: the listing
+; could not be created, written or closed) and fatal error 0Dh (error writing cross reference
+; file: the .XRF file could not be created, written or closed), through FATAL_EXIT_SP. (formerly
+; FATAL_LIST_CREATE).
 FATAL_LIST_WRITE:	mov	byte ptr ds:[FATAL_ERROR_CODE], 7	;@0FFC6
 	stc	;@0FFCB
 	mov	sp, word ptr ds:[FATAL_EXIT_SP]	;@0FFCC
 	retf	;@0FFD0
-; OPEN_LISTING: create the listing file DX and start it.
-OPEN_LISTING:	push	si	;@0FFD1
+; WRITE_XREF_FILE: create the cross-reference file DX, write all of it (XREF_WRITE_RECORDS, with the
+; module name SI) through the listing's output buffer, and close it. Fatal 0Dh when it cannot be
+; created, written or closed. (formerly OPEN_LISTING).
+WRITE_XREF_FILE:	push	si	;@0FFD1
 	push	dx	;@0FFD2
 	call	LIST_BUFFER	;@0FFD3
 	pop	dx	;@0FFD6
 	push	cs	;@0FFD7
 	call	DOS_CREATE	;@0FFD8
 	pop	si	;@0FFDB
-	jb	FATAL_LIST_CREATE	;@0FFDC
+	jb	FATAL_XREF_FILE_WRITE	;@0FFDC
 	mov	word ptr ds:[LIST_FILE_HANDLE], bx	;@0FFDE
 	xor	ax, ax	;@0FFE2
 	mov	word ptr ds:[LIST_OUT_POS], ax	;@0FFE4
 	mov	word ptr ds:[XREF_RECORD_START], ax	;@0FFE7
-	call	XREF_FILE_RECORD	;@0FFEA
+	call	XREF_WRITE_RECORDS	;@0FFEA
 	push	cs	;@0FFED
 	call	LIST_CLOSE	;@0FFEE
-	jb	FATAL_LIST_CREATE	;@0FFF1
+	jb	FATAL_XREF_FILE_WRITE	;@0FFF1
 	retf	;@0FFF3
-FATAL_LIST_CREATE:	mov	byte ptr ds:[FATAL_ERROR_CODE], 0Dh	;@0FFF4
+FATAL_XREF_FILE_WRITE:	mov	byte ptr ds:[FATAL_ERROR_CODE], 0Dh	;@0FFF4
 	stc	;@0FFF9
 	mov	sp, word ptr ds:[FATAL_EXIT_SP]	;@0FFFA
 	retf	;@0FFFE
@@ -737,11 +760,15 @@ SET_LIST_TEXT:	cmp	cx, 100h	;@1000F
 ; CX characters at ES:DI (256 at most) into that text buffer.
 SET_SUBTITLE:	mov	bx, 3942h	;@10027
 	jmp	SET_LIST_TEXT	;@1002A
-; LIST_NEXT_SECTION: PAGE +: the next section ([3970h]), from page 0.
+; LIST_NEXT_SECTION: PAGE +: the next section (LIST_SECTION_NUMBER), from page 0. It falls into
+; LIST_PAGE_BREAK, so it also starts a new page.
 LIST_NEXT_SECTION:	inc	word ptr ds:[LIST_SECTION_NUMBER]	;@1002C
 	mov	word ptr ds:[LIST_PAGE_NUMBER], 0	;@10030
-; LIST_PAGE_BREAK, LIST_FORM_FEED, LIST_TOP_OF_PAGE: a form feed, unless the listing is at the top
-; of a page already ([3997h]).
+; LIST_PAGE_BREAK, LIST_FORM_FEED, LIST_TOP_OF_PAGE: a form feed into the listing's output buffer,
+; which marks the listing as at the top of a page (LIST_AT_PAGE_TOP) so that the next line gets
+; the page heading. LIST_PAGE_BREAK (far) and LIST_TOP_OF_PAGE skip it when the listing is at the
+; top of a page already, and LIST_FORM_FEED always writes it. LIST_TOP_OF_PAGE then writes the
+; output buffer to the file (LIST_FLUSH).
 LIST_PAGE_BREAK:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 1	;@10036
 	je	@@1	;@1003B
 	call	LIST_FORM_FEED	;@1003D
@@ -750,7 +777,7 @@ LIST_FORM_FEED:	mov	cx, 2	;@10041
 	call	LIST_ROOM_FLUSH	;@10044
 	mov	al, 0Ch	;@10047
 	stosb	;@10049
-	call	SET_TITLE_END	;@1004A
+	call	LIST_SET_OUT_POS	;@1004A
 	mov	byte ptr ds:[LIST_AT_PAGE_TOP], 1	;@1004D
 	ret	;@10052
 LIST_TOP_OF_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0	;@10053
@@ -764,8 +791,11 @@ LIST_TEXT:	mov	si, bx	;@10060
 	call	BUFFER_POINTER	;@10068
 	call	EXPAND_TABS	;@1006B
 	call	BUFFER_SET_LENGTH	;@1006E
-; ENSURE_TEXT_BUFFER: the listing text buffer BX given a block if it has none.
-ENSURE_TEXT_BUFFER:	mov	ax, word ptr es:[0]	;@10071
+; TEXT_BUFFER_NEXT_BLOCK: after text was put in the field BX's current block ES, make the block
+; after it current ([BX+2]), allocating and linking a new block when there is none. The next text
+; then goes on a line of its own. Far return, for LIST_TEXT and LIST_ERROR_TEXT. (formerly
+; ENSURE_TEXT_BUFFER).
+TEXT_BUFFER_NEXT_BLOCK:	mov	ax, word ptr es:[0]	;@10071
 	and	ax, ax	;@10075
 	jne	@@1	;@10077
 	push	es	;@10079
@@ -774,7 +804,8 @@ ENSURE_TEXT_BUFFER:	mov	ax, word ptr es:[0]	;@10071
 	mov	word ptr es:[0], ax	;@1007E
 @@1:	mov	word ptr [bx+2], ax	;@10082
 	retf	;@10085
-; LIST_LOCATION: the location DX:AX into the location counter's field.
+; LIST_LOCATION: the location DX:AX as CX bytes of hex (2 or 4) into the location counter's field,
+; unless that field already has text.
 LIST_LOCATION:	mov	word ptr ds:[LIST_VALUE], ax	;@10086
 	mov	word ptr ds:[LIST_VALUE+2], dx	;@10089
 	mov	bx, 3906h	;@1008D
@@ -794,7 +825,7 @@ LIST_ERROR_TEXT:	mov	bx, 3956h	;@100A6
 	call	far ptr EXPAND_MESSAGE	;@100AD
 	pop	es	;@100B2
 	call	BUFFER_SET_LENGTH	;@100B3
-	jmp	ENSURE_TEXT_BUFFER	;@100B6
+	jmp	TEXT_BUFFER_NEXT_BLOCK	;@100B6
 ; LIST_DEPTH: the nesting depth AX into its field (a blank for 0).
 LIST_DEPTH:	mov	bx, 38F2h	;@100B8
 	call	BUFFER_POINTER	;@100BB
@@ -848,9 +879,11 @@ LIST_RESERVED_BYTES:	mov	bx, 3910h	;@1010C
 	stosb	;@10119
 	call	BUFFER_ADVANCE	;@1011A
 	retf	;@1011D
-; LIST_SEGMENT_PART, LIST_WORD_BAR, LIST_WORD_GT: a word in the code field followed by ":", "|"
-; or ">" (the marks of a listing's segment, relocatable and other values).
-LIST_SEGMENT_PART:	mov	word ptr ds:[LIST_VALUE], ax	;@1011E
+; LIST_SEGMENT_PREFIX, LIST_SIZE_PREFIX, LIST_REP_PREFIX: the prefix byte AL as two hex digits in
+; the code field, followed by ": " for a segment override (EMIT_BYTE_2), "| " for an operand- or
+; address-size prefix 66h/67h (EMIT_BYTE_4), or "> " for LOCK, REP or REPNE (EMIT_BYTE_3).
+; (formerly LIST_SEGMENT_PART, LIST_SIZE_PREFIX, LIST_REP_PREFIX).
+LIST_SEGMENT_PREFIX:	mov	word ptr ds:[LIST_VALUE], ax	;@1011E
 	mov	bx, LIST_CODE_FIELD	;@10121
 	call	BUFFER_POINTER	;@10124
 	mov	si, LIST_VALUE	;@10127
@@ -860,7 +893,7 @@ LIST_SEGMENT_PART:	mov	word ptr ds:[LIST_VALUE], ax	;@1011E
 	stosw	;@10133
 	call	BUFFER_ADVANCE	;@10134
 	retf	;@10137
-LIST_WORD_BAR:	mov	word ptr ds:[LIST_VALUE], ax	;@10138
+LIST_SIZE_PREFIX:	mov	word ptr ds:[LIST_VALUE], ax	;@10138
 	mov	bx, LIST_CODE_FIELD	;@1013B
 	call	BUFFER_POINTER	;@1013E
 	mov	si, LIST_VALUE	;@10141
@@ -870,7 +903,7 @@ LIST_WORD_BAR:	mov	word ptr ds:[LIST_VALUE], ax	;@10138
 	stosw	;@1014D
 	call	BUFFER_ADVANCE	;@1014E
 	retf	;@10151
-LIST_WORD_GT:	mov	word ptr ds:[LIST_VALUE], ax	;@10152
+LIST_REP_PREFIX:	mov	word ptr ds:[LIST_VALUE], ax	;@10152
 	mov	bx, LIST_CODE_FIELD	;@10155
 	call	BUFFER_POINTER	;@10158
 	mov	si, LIST_VALUE	;@1015B
@@ -922,8 +955,10 @@ LIST_NUMBER:	mov	bx, 3910h	;@1018B
 	call	PUT_HEX	;@101B8
 	call	BUFFER_ADVANCE	;@101BB
 	retf	;@101BE
-; LIST_DEPENDENCY_TIME: a dependency's date and time (DX:AX) as hex in the listing's code field.
-LIST_DEPENDENCY_TIME:	mov	word ptr ds:[LIST_VALUE], ax	;@101BF
+; LIST_DUP_COUNT: a DUP's repeat count DX:AX in hex (leading zero bytes left out) and "*(" in the
+; listing's code field, for NOTE_DUP_START. LIST_CLOSE_PAREN writes the ")" at the DUP's end.
+; (formerly LIST_DEPENDENCY_TIME).
+LIST_DUP_COUNT:	mov	word ptr ds:[LIST_VALUE], ax	;@101BF
 	mov	word ptr ds:[LIST_VALUE+2], dx	;@101C2
 	mov	bx, LIST_CODE_FIELD	;@101C6
 	call	BUFFER_POINTER	;@101C9
@@ -945,9 +980,11 @@ LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
 ; FAR_LIST_SOURCE_LINE: a far entry (call and RETF) to LIST_SOURCE_LINE.
 FAR_LIST_SOURCE_LINE:	call	LIST_SOURCE_LINE	;@101EC
 	retf	;@101EF
-; FAR_XREF_NOTE_DEF, FAR_XREF_NOTE_USE, FAR_XREF_NOTE_KIND_2: with cross-referencing on ([5198h]
-; bit 10), a cross-reference entry for the symbol: its definition (kind 1), a use, or a %NOCREF
-; name (kind 2).
+; FAR_XREF_NOTE_DEF, FAR_XREF_NOTE_USE, FAR_XREF_NOTE_KIND_2: a cross-reference entry
+; (NEW_XREF_ENTRY, XREF_ADD) for a symbol. FAR_XREF_NOTE_DEF records the definition (kind 1) of
+; the symbol AX, and FAR_XREF_NOTE_USE a use of the symbol BX; both only with cross-referencing on
+; (LISTING_FLAGS 400h). FAR_XREF_NOTE_KIND_2 always records a %NOCREF name AX (kind 2), after
+; which the symbol's uses are no longer recorded.
 FAR_XREF_NOTE_DEF:	test	word ptr ds:[LISTING_FLAGS], 400h	;@101F0
 	je	@@1	;@101F6
 	mov	bx, ax	;@101F8
@@ -991,7 +1028,10 @@ SET_TAB_SIZE:	jcxz	@@1	;@10242
 @@1:	mov	cx, 8	;@10249
 @@2:	mov	word ptr ds:[LIST_TAB_SIZE], cx	;@1024C
 	retf	;@10250
-; LIST_NEW_PAGE: when the listing page is full, a page break and the page heading ("Page").
+; LIST_NEW_PAGE: when the listing is at the top of a page (LIST_AT_PAGE_TOP, set by a form feed),
+; the page heading. It writes the banner line with date, time and "Page" with the page number
+; (advanced here), the source name line, the TITLE line (copied again from the TITLE text), the
+; SUBTTL line and a blank line, counted as 5 lines of the page. Does nothing elsewhere.
 LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0	;@10251
 	je	@@1	;@10256
 	push	si	;@10258
@@ -1060,8 +1100,8 @@ COPY_STRING:	lodsb	;@102FA
 	stosb	;@102FF
 	jmp	COPY_STRING	;@10300
 @@1:	ret	;@10302
-; EXPAND_TABS: copy a source line (SI) to DI with its tabs expanded to the tab size, without its
-; line feeds and end-of-file marks.
+; EXPAND_TABS: copy a source line (SI) to DI up to its CR, at most CX columns, with its tabs
+; expanded to the tab size (LIST_TAB_SIZE) and its line feeds and end-of-file marks dropped.
 EXPAND_TABS:	push	bx	;@10303
 	mov	dx, di	;@10304
 	mov	bx, cx	;@10306
@@ -1153,8 +1193,10 @@ LIST_LINE_OUT:	cmp	byte ptr ds:[LIST_LINE_UNLISTED], 0	;@1037D
 	mov	byte ptr ds:[LIST_LINE_CONTINUES], 0	;@103AC
 	jmp	LIST_LINE_OUT	;@103B1
 @@2:	ret	;@103B3
-; LIST_SOURCE_LINE: write the current line's listing line (fields, code bytes, text), with
-; continuation lines for code bytes that do not fit.
+; LIST_SOURCE_LINE: write the current line's listing line (LIST_FIELDS_LINE through LIST_LINE_OUT,
+; with continuation lines, unless %TRUNC, for fields that do not fit), then its error messages,
+; each on its own line (LIST_ERROR_LINE; under %TRUNC only the first). Then clear the fields and
+; LIST_LINE_UNLISTED for the next line.
 LIST_SOURCE_LINE:	mov	ax, word ptr ds:[LIST_TEXT_FIELD]	;@103B4
 	mov	word ptr ds:[LIST_TEXT_FIELD+2], ax	;@103B7
 	mov	ax, word ptr ds:[LIST_ERROR_FIELD]	;@103BA
@@ -1183,9 +1225,12 @@ LIST_SOURCE_LINE:	mov	ax, word ptr ds:[LIST_TEXT_FIELD]	;@103B4
 	mov	bx, LIST_TEXT_FIELD	;@10406
 	call	BUFFER_CLEAR	;@10409
 	ret	;@1040C
-; LIST_HEADING_LINE, LIST_FIELDS_LINE: a listing page's heading line, and a source line's
-; fields (depth, line number).
-LIST_HEADING_LINE:	mov	ax, word ptr ds:[LIST_PAGE_WIDTH]	;@1040D
+; LIST_ERROR_LINE, LIST_FIELDS_LINE: the line routines LIST_SOURCE_LINE gives LIST_LINE_OUT.
+; LIST_ERROR_LINE writes a line of the error message field, made as wide as the page.
+; LIST_FIELDS_LINE writes a source line's listing line: the next listing line number
+; (LIST_LINE_NUMBER), then the depth, line number and location fields right-aligned, the code
+; bytes and the source text. (formerly LIST_HEADING_LINE).
+LIST_ERROR_LINE:	mov	ax, word ptr ds:[LIST_PAGE_WIDTH]	;@1040D
 	mov	word ptr ds:[LIST_ERROR_FIELD+6], ax	;@10410
 	mov	cx, ax	;@10413
 	add	cx, 3	;@10415
@@ -1215,8 +1260,13 @@ LIST_FIELDS_LINE:	mov	ax, word ptr ds:[LINUM_FIELD]	;@10424
 	call	PUT_FIELD	;@1045F
 	call	TRIM_BLANKS	;@10462
 	jmp	LIST_WRITE_LINE	;@10465
-; PUT_FIELD_PADDED, PUT_FIELD: a text buffer's contents into the listing line at its field,
-; padded with blanks to the field's width.
+; PUT_FIELD_PADDED, PUT_FIELD: the field BX's current text block into the listing line at ES:DI,
+; at most the field's width, leaving DX = the columns left. A longer text is broken before a
+; blank, "(", "[" or "+" or after a ",", and the line gets "+" in the field's last column; with no
+; such place it is cut at the width, without the "+". Either way the rest is kept for a
+; continuation line (LIST_LINE_CONTINUES). Text that fits moves the field on to its next non-empty
+; block (BUFFER_NEXT_BLOCK). PUT_FIELD_PADDED then pads with blanks to the field's width plus its
+; gap, unless the width is 0.
 PUT_FIELD_PADDED:	call	PUT_FIELD	;@10468
 	cmp	word ptr [bx+6], 0	;@1046B
 	je	@@1	;@1046F
@@ -1238,7 +1288,7 @@ PUT_FIELD:	mov	ax, word ptr [bx+2]	;@1047B
 	ja	@@3	;@10495
 	sub	dx, cx	;@10497
 	rep movsb	;@10499
-@@1:	call	BUFFER_LAST_BLOCK	;@1049B
+@@1:	call	BUFFER_NEXT_BLOCK	;@1049B
 @@2:	push	ss	;@1049E
 	pop	ds	;@1049F
 	ret	;@104A0
@@ -1326,7 +1376,7 @@ PUT_FIELD_RIGHT:	call	@@2	;@10510
 	mov	cx, dx	;@10547
 	rep movsb	;@10549
 @@3:	xor	dx, dx	;@1054B
-	call	BUFFER_LAST_BLOCK	;@1054D
+	call	BUFFER_NEXT_BLOCK	;@1054D
 @@4:	push	ss	;@10550
 	pop	ds	;@10551
 	ret	;@10552
@@ -1336,13 +1386,15 @@ PUT_FIELD_RIGHT:	call	@@2	;@10510
 	mov	cx, dx	;@1055A
 	rep movsb	;@1055C
 	jmp	@@3	;@1055E
-; BUFFER_LAST_BLOCK: the last block of a chained text buffer (noting that it has more than one).
-BUFFER_LAST_BLOCK:	mov	ax, word ptr ds:[0]	;@10560
+; BUFFER_NEXT_BLOCK: after the text block DS of the field BX was listed, make the field's next
+; non-empty block current ([BX+2], 0 when there is none). When there is one, set
+; LIST_LINE_CONTINUES so it is listed on a continuation line. (formerly BUFFER_LAST_BLOCK).
+BUFFER_NEXT_BLOCK:	mov	ax, word ptr ds:[0]	;@10560
 	and	ax, ax	;@10563
 	je	@@1	;@10565
 	mov	ds, ax	;@10567
 	cmp	word ptr ds:[2], 0	;@10569
-	je	BUFFER_LAST_BLOCK	;@1056E
+	je	BUFFER_NEXT_BLOCK	;@1056E
 	mov	byte ptr ss:[LIST_LINE_CONTINUES], 1	;@10570
 @@1:	mov	word ptr ss:[bx+2], ax	;@10576
 	ret	;@1057A
@@ -1367,8 +1419,10 @@ FIELDS_WIDTH_TEXT:	call	FIELDS_WIDTH	;@10591
 	add	cx, word ptr ds:[LIST_TEXT_FIELD+6]	;@10594
 	add	cx, 3	;@10598
 	ret	;@1059B
-; FIELDS_WIDTH, FIELDS_WIDTH_TEXT, FIELDS_WIDTH_ALL: CX = the width of a listing line's fields
-; before the code bytes, then with them and the text, then all.
+; FIELDS_WIDTH, FIELDS_WIDTH_TEXT, FIELDS_WIDTH_ALL: CX = the width of a listing line's fields:
+; FIELDS_WIDTH the depth, line number, location and code fields with all the gaps (the text
+; field's included) but not the text field's width; FIELDS_WIDTH_TEXT that plus the text field and
+; 3; FIELDS_WIDTH_ALL that plus the cross-reference column.
 FIELDS_WIDTH:	mov	cx, word ptr ds:[DEPTH_FIELD_WIDTH]	;@1059C
 	add	cx, word ptr ds:[LINUM_FIELD+6]	;@105A0
 	add	cx, word ptr ds:[PCNT_FIELD_WIDTH]	;@105A4
@@ -1499,11 +1553,15 @@ LIST_WRITE_LINE:	push	si	;@10683
 	pop	ds	;@106C0
 	mov	ax, 0A0Dh	;@106C1
 	stosw	;@106C4
-; SET_TITLE_END: the title text's end ([3960h]) := DI.
-SET_TITLE_END:	mov	word ptr ds:[LIST_OUT_POS], di	;@106C5
+; LIST_SET_OUT_POS: LIST_OUT_POS := DI, the new end of the text in the listing's output buffer
+; (the end of LIST_WRITE_LINE; also after LIST_FORM_FEED's form feed). (formerly SET_TITLE_END).
+LIST_SET_OUT_POS:	mov	word ptr ds:[LIST_OUT_POS], di	;@106C5
 	ret	;@106C9
-; LIST_ROOM, LIST_ROOM_FLUSH, LIST_FLUSH: make room for CX bytes in the listing's output buffer,
-; writing it to the file when full.
+; LIST_ROOM, LIST_ROOM_FLUSH, LIST_FLUSH: ES:DI = where the next CX bytes go in the listing's
+; output buffer (LIST_OUT_POS). When they do not fit, the buffered text is written to the file
+; first, in whole 4 KB pieces when there is that much. LIST_ROOM counts 2 more for the CR LF and
+; marks DI as the start of a new line (LIST_LINE_START). LIST_FLUSH writes the whole buffer. Fatal
+; 7 on a write error.
 LIST_ROOM:	add	cx, 2	;@106CA
 	call	LIST_ROOM_FLUSH	;@106CD
 	mov	word ptr ds:[LIST_LINE_START], di	;@106D0
@@ -1609,8 +1667,9 @@ PUT_HEX_NZ:	add	si, cx	;@10793
 ; leading zero bytes).
 PUT_HEX:	add	si, cx	;@107A0
 	dec	si	;@107A2
-; PUT_HEX_BACKWARD, PUT_HEX_BYTE: CX bytes at SI as hex digits, from the last byte down (the
-; bytes of a number), or forward.
+; PUT_HEX_BACKWARD, PUT_HEX_BYTE: CX bytes as hex digits at ES:DI, from the byte at SI downward
+; (the bytes of a number, most significant first). PUT_HEX_BACKWARD sets the direction flag, and
+; PUT_HEX_BYTE is entered with it set already (PUT_HEX_NZ). The direction flag is clear on return.
 PUT_HEX_BACKWARD:	std	;@107A3
 PUT_HEX_BYTE:	lodsb	;@107A4
 	cld	;@107A5
@@ -1633,8 +1692,11 @@ PUT_HEX_BYTE:	lodsb	;@107A4
 @@2:	add	al, 37h	;@107C3
 	stosb	;@107C5
 	ret	;@107C6
-; NEW_XREF_ENTRY, XREF_ADD: a cross-reference entry (from a pool of 100h paragraphs) linked to its
-; symbol's list, in line order.
+; NEW_XREF_ENTRY, XREF_ADD: a cross-reference entry for the symbol BX (one paragraph from a pool
+; of up to 100h paragraphs; ES = it), holding the source, the source line and the listing line.
+; XREF_ADD makes it the symbol's node in the name-ordered tree (XREF_TREE_ROOT), or appends it to
+; the chain of the symbol's existing node. A use of a symbol marked by %NOCREF (node flag 2) is
+; freed instead.
 NEW_XREF_ENTRY:	cmp	word ptr ds:[XREF_POOL_LEFT], 0	;@107C7
 	jne	@@1	;@107CC
 	mov	ax, 1	;@107CE
@@ -1733,14 +1795,17 @@ COMPARE_SYMBOL_NAMES:	mov	es, ax	;@10890
 	push	ss	;@108B5
 	pop	ds	;@108B6
 	ret	;@108B7
-; FATAL_XREF_WRITE: XREF_NOTE_NAME for every symbol (FOR_EACH_SYMBOL, with SI the near stub at
-; CS:8Eh in CODE0 that calls it), before LIST_SYMBOLS lists them. The name does not fit: it
-; reports no failed write. 8Eh is that code offset, not DGROUP's EQU_EMPTY_TEXT (also 8Eh); the
-; stub is unlabelled in M3, so the number stays.
-FATAL_XREF_WRITE:	mov	si, 8Eh	; the near stub calling XREF_NOTE_NAME	;@108B8
+; NOTE_ALL_SYMBOL_NAMES: XREF_NOTE_NAME for every symbol (FOR_EACH_SYMBOL, with SI the near stub
+; at CS:8Eh in CODE0 that calls it), so that every symbol is in the cross-reference tree before
+; LIST_SYMBOLS takes them out in name order. 8Eh is that code offset, not DGROUP's EQU_EMPTY_TEXT
+; (also 8Eh); the stub is unlabelled in M3, so the number stays. (formerly FATAL_XREF_WRITE).
+NOTE_ALL_SYMBOL_NAMES:	mov	si, 8Eh	; the near stub calling XREF_NOTE_NAME	;@108B8
 	call	far ptr FAR_FOR_EACH_SYMBOL	;@108BB
 	ret	;@108C0
-; XREF_NOTE_NAME: a cross-reference entry for the symbol AX (not .TYPE, registers or numbers).
+; XREF_NOTE_NAME: put the symbol AX in the cross-reference tree, as a name-only entry (flag 4),
+; when it has no node there yet (otherwise the entry is freed again). Not for .TYPE, undefined
+; symbols, registers or names beginning with a digit. Called for every symbol before the symbol
+; table is listed (NOTE_ALL_SYMBOL_NAMES), so the tree holds all of them in name order.
 XREF_NOTE_NAME:	cmp	ax, word ptr ds:[KW_DOT_TYPE]	; ".TYPE"	;@108C1
 	je	@@2	;@108C5
 	mov	bx, ax	;@108C7
@@ -1794,21 +1859,26 @@ XREF_NOTE_NAME:	cmp	ax, word ptr ds:[KW_DOT_TYPE]	; ".TYPE"	;@108C1
 	ret	;@10938
 @@9:	mov	word ptr ds:[XREF_TREE_ROOT], bx	;@10939
 	ret	;@1093D
-; LIST_SYMBOLS: the symbol table's "Symbol Name" part: every symbol, sorted, a line each.
-LIST_SYMBOLS:	call	FATAL_XREF_WRITE	;@1093E
+; LIST_SYMBOLS: the symbol table. The symbols (all but .TYPE, undefined symbols, registers and
+; names beginning with a digit) are put in the cross-reference tree (NOTE_ALL_SYMBOL_NAMES) and
+; taken out in name order into the sorted list (SORTED_SYMBOLS). Each gets its line in the "Symbol
+; Name" table (SYMTAB_SYMBOL_LINE, which leaves out symbols by %CREFREF and %CREFUREF, and kinds
+; with their own tables). Then, through SYMTAB_SECTIONS, come the "Macro Name", "Structure Name",
+; "Record Name" and "Groups & Segments" tables, each with its heading only when it has a symbol.
+LIST_SYMBOLS:	call	NOTE_ALL_SYMBOL_NAMES	;@1093E
 	call	HEADING_SYMBOLS	;@10941
 	call	SYMTAB_START	;@10944
 	call	@@11	;@10947
 	jcxz	@@2	;@1094A
 	mov	word ptr ds:[SORTED_SYMBOLS], cx	;@1094C
 	mov	word ptr ds:[SORTED_SYMBOLS_TAIL], cx	;@10950
-	call	XREF_WANTED	;@10954
+	call	SYMTAB_SYMBOL_LINE	;@10954
 @@1:	call	@@11	;@10957
 	jcxz	@@2	;@1095A
 	mov	es, word ptr ds:[SORTED_SYMBOLS_TAIL]	;@1095C
 	mov	word ptr es:[0], cx	;@10960
 	mov	word ptr ds:[SORTED_SYMBOLS_TAIL], cx	;@10965
-	call	XREF_WANTED	;@10969
+	call	SYMTAB_SYMBOL_LINE	;@10969
 	jmp	@@1	;@1096C
 @@2:	mov	word ptr ds:[SYMTAB_SECTION_PTR], 3E6h	;@1096E
 @@3:	cmp	word ptr ds:[SYMTAB_SECTION_PTR], 3FEh	;@10974
@@ -1996,7 +2066,9 @@ SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE	;@10B5F
 	mov	si, 82h	;@10B66
 	call	far ptr FAR_FOR_EACH_STRUC_MEMBER	;@10B69
 	ret	;@10B6E
-; SYMTAB_VALUE_LINE: a symbol-table line with a value (DX:AX), a type (BL), and a size (CX).
+; SYMTAB_VALUE_LINE: a structure member's line in the symbol table (for FAR_FOR_EACH_STRUC_MEMBER,
+; through the stub at CODE0:82h). It writes the member ES's name indented one column, its type
+; (BL), its offset DX:AX in hex and, for a Struct type, the name of the structure CX. Far.
 SYMTAB_VALUE_LINE:	mov	word ptr ds:[LIST_VALUE], ax	;@10B6F
 	mov	word ptr ds:[LIST_VALUE+2], dx	;@10B72
 	mov	byte ptr ds:[SYMTAB_SYMBOL_KIND], bl	;@10B76
@@ -2007,7 +2079,7 @@ SYMTAB_VALUE_LINE:	mov	word ptr ds:[LIST_VALUE], ax	;@10B6F
 	call	BUFFER_POINTER	;@10B87
 	call	SYMTAB_TYPE_NAME	;@10B8A
 	call	SYMTAB_HEX_VALUE	;@10B8D
-	call	SYMTAB_FIELD_RECORD	;@10B90
+	call	SYMTAB_STRUC_NAME	;@10B90
 	call	BUFFER_ADVANCE	;@10B93
 	call	SYMTAB_LINE_OUT	;@10B96
 	retf	;@10B99
@@ -2034,8 +2106,15 @@ SYMTAB_FIELD_LINE:	mov	word ptr ds:[LIST_VALUE], cx	;@10BAA
 	call	BUFFER_ADVANCE	;@10BD3
 	call	SYMTAB_LINE_OUT	;@10BD6
 	retf	;@10BD9
-; XREF_WANTED: whether the symbol's cross-references are listed (by /c and %CREF settings).
-XREF_WANTED:	mov	es, cx	;@10BDA
+; SYMTAB_SYMBOL_LINE: the "Symbol Name" table's line for the sorted list entry CX (ES = it), for
+; LIST_SYMBOLS. It writes no line under %CREFUREF (LISTING_FLAGS 100h) when the entry has a
+; chained entry after it ([ES:4]), nor under %CREFREF (200h) when it has none. For a label it
+; writes its type, its segment, its location (or "---- Extern ") and a Struct type's name. For
+; other kinds it writes the type and value columns through SYMTAB_VALUE_WRITERS, and writes no
+; line for kinds without a writer (among them macros, structures, records, segments and groups,
+; which have tables of their own, and structure members and record fields, listed under theirs).
+; The line is then finished (SYMTAB_FINISH_LINE). (formerly XREF_WANTED).
+SYMTAB_SYMBOL_LINE:	mov	es, cx	;@10BDA
 	mov	ax, word ptr ds:[LISTING_FLAGS]	;@10BDC
 	cmp	word ptr es:[4], 0	;@10BDF
 	je	@@1	;@10BE5
@@ -2078,11 +2157,14 @@ XREF_WANTED:	mov	es, cx	;@10BDA
 	call	COPY_STRING	;@10C4E
 	jmp	short @@6	;@10C51
 @@5:	call	SYMTAB_HEX_VALUE	;@10C53
-@@6:	call	SYMTAB_FIELD_RECORD	;@10C56
+@@6:	call	SYMTAB_STRUC_NAME	;@10C56
 	call	BUFFER_ADVANCE	;@10C59
-; SYMTAB_FINISH_LINE: end a symbol-table line and write it.
+; SYMTAB_FINISH_LINE: finish a symbol-table line. It puts the name of the symbol SYMTAB_SYMBOL in
+; the name column (SYMTAB_NAME_NO_INDENT) and, when the table has a cross-reference column
+; (LISTING_FLAGS 800h), its cross-references there (SYMTAB_XREF_FIELD), then writes the line
+; (SYMTAB_LINE_OUT).
 SYMTAB_FINISH_LINE:	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10C5C
-	call	SYMTAB_BLANK_NAME	;@10C60
+	call	SYMTAB_NAME_NO_INDENT	;@10C60
 ; SYMTAB_XREF_FIELD: the line numbers of a symbol's cross-references, in the table's last column.
 SYMTAB_XREF_FIELD:	test	word ptr ds:[LISTING_FLAGS], 800h	;@10C63
 	je	@@4	;@10C69
@@ -2133,17 +2215,22 @@ SYMTAB_TYPE_NAME:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10CC7
 	add	si, ax	;@10CD2
 	mov	si, word ptr [si]	;@10CD4
 	jmp	COPY_STRING	;@10CD6
-; SYMTAB_FIELD_RECORD: a record field's record name in its symbol table line.
-SYMTAB_FIELD_RECORD:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10CD9
+; SYMTAB_STRUC_NAME: after a label's or structure member's type, when that type is Struct (type
+; code 0Ah), the name of its structure (SYMTAB_SYMBOL_INFO); nothing for other types. (formerly
+; SYMTAB_FIELD_RECORD).
+SYMTAB_STRUC_NAME:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10CD9
 	and	al, 0Fh	;@10CDC
 	cmp	al, 0Ah	;@10CDE
 	je	@@1	;@10CE0
 	ret	;@10CE2
 @@1:	mov	cx, word ptr ds:[SYMTAB_SYMBOL_INFO]	;@10CE3
 	jmp	short COPY_NAME_TO_LINE	;@10CE7
-; SYMTAB_BLANK_NAME: SYMTAB_NAME with no name.
-SYMTAB_BLANK_NAME:	xor	ax, ax	;@10CE9
-; SYMTAB_NAME: the symbol's name at the start of the line, padded to AX columns.
+; SYMTAB_NAME_NO_INDENT: SYMTAB_NAME with no indent (AX = 0): the symbol ES's name at the start of
+; the name column. (formerly SYMTAB_BLANK_NAME).
+SYMTAB_NAME_NO_INDENT:	xor	ax, ax	;@10CE9
+; SYMTAB_NAME: the symbol ES's name in the symbol table's name column (LIST_TEXT_FIELD), after AX
+; blanks of indent. When its stored name text (FAR_SYMBOL_NAME_TEXT) is at another address than
+; its name (FAR_SYMBOL_NAME), that text follows in parentheses.
 SYMTAB_NAME:	push	es	;@10CEB
 	push	ax	;@10CEC
 	mov	bx, LIST_TEXT_FIELD	;@10CED
@@ -2374,7 +2461,10 @@ SYMTAB_WRITE_LINE:	call	FIELDS_WIDTH_ALL	;@10EDD
 	call	PUT_FIELD	;@10EF2
 	call	TRIM_BLANKS	;@10EF5
 	jmp	LIST_WRITE_LINE	;@10EF8
-; SYMTAB_START: a page break unless six more lines fit, then the page heading.
+; SYMTAB_START: start a table of the symbol table. It starts a new page unless six more lines fit,
+; writing the page heading when a page starts. Then it writes a blank line, the table's column
+; headings (the name, type and, with cross-references, cross-reference fields set by the HEADING_
+; routines) and a blank line, and clears those fields.
 SYMTAB_START:	mov	es, word ptr ds:[LIST_OUT_POS+2]	;@10EFB
 	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 1	;@10EFF
 	je	@@1	;@10F04
@@ -2439,8 +2529,12 @@ LIST_WRITE_FIELD_LINE:	mov	cx, word ptr ds:[LIST_PAGE_WIDTH]	;@10F96
 	mov	bx, LIST_TEXT_FIELD	;@10F9D
 	call	PUT_FIELD	;@10FA0
 	jmp	LIST_WRITE_LINE	;@10FA3
-; XREF_FILE_RECORD: the cross-reference file's first record (type 0), the name at SI.
-XREF_FILE_RECORD:	mov	ax, ds	;@10FA6
+; XREF_WRITE_RECORDS: all the cross-reference file's records. It writes a type 0 record with the
+; module name SI, a type 2 record for each source file (XREF_SOURCE_RECORD), a type 3 record for
+; each symbol in the sorted list that has cross-reference entries (XREF_WRITE_ENTRIES, which skips
+; name-only nodes) and a type 1 end record, then writes out the buffer (XREF_FLUSH_LAST).
+; (formerly XREF_FILE_RECORD).
+XREF_WRITE_RECORDS:	mov	ax, ds	;@10FA6
 	mov	es, ax	;@10FA8
 	mov	di, si	;@10FAA
 	mov	cx, 0FFFFh	;@10FAC
@@ -2608,7 +2702,7 @@ XREF_FLUSH:	push	bx	;@110F7
 	pop	si	;@1110B
 	pop	bx	;@1110C
 	jae	@@1	;@1110D
-	jmp	FATAL_LIST_CREATE	;@1110F
+	jmp	FATAL_XREF_FILE_WRITE	;@1110F
 @@1:	mov	word ptr ds:[XREF_RECORD_START], 0	;@11112
 	ret	;@11118
 XREF_FLUSH_LAST:	mov	di, word ptr ds:[XREF_RECORD_START]	;@11119
@@ -2640,7 +2734,10 @@ XREF_BEGIN_RECORD:	mov	es, word ptr ds:[LIST_OUT_POS+2]	;@11149
 	stosb	;@11151
 	add	di, 2	;@11152
 	ret	;@11155
-; SYMBOLS_INIT: clear the symbol tables' state for a pass.
+; SYMBOLS_INIT: clear the symbol tables' state before a source file is assembled (ASSEMBLE_INIT):
+; the symbol and symbol data pools, the hash table, LEXER_FLAGS and the pointer type caches. It
+; also keeps the significant name length (/mv) within 15..255 and sets SIGNIFICANT_NAME_END from
+; it.
 SYMBOLS_INIT:	xor	ax, ax	;@11156
 	mov	word ptr ds:[SYMBOL_POOL_LEFT], ax	;@11158
 	mov	word ptr ds:[SYMBOL_DATA_POOL_LEFT], ax	;@1115B

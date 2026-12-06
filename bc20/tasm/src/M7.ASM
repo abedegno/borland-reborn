@@ -54,13 +54,13 @@ DGROUP	group	DATA,BSS
 	extrn	DIR_SEGMENT:near, DIR_SMART:near, DIR_STACK:near, DIR_STARTUPCODE:near
 	extrn	DIR_STRUC:near, DIR_SUBTTL:near, DIR_TITLE:near, DIR_UDATASEG:near
 	extrn	DIR_UFARDATA:near, DIR_UNION:near, DIR_USES:near, DIR_WARN:near
-	extrn	EMIT_STRUC_DEFAULTS:near, EMIT_STRUC_MEMBER:near, EMIT_UNION_MEMBER:near
+	extrn	EMIT_DUP_DEFAULTS:near, EMIT_STRUC_MEMBER:near, EMIT_UNION_MEMBER:near
 	extrn	ENDS_STATEMENT:near, EPILOG_NORMAL:near, EPILOG_ODDFAR:near, EPILOG_ODDNEAR:near
 	extrn	EPILOG_WINDOWS:near, ERROR_STRUCT_OVERRIDE:near, HEADING_MACROS:near
 	extrn	HEADING_RECORDS:near, HEADING_SEGMENTS:near, HEADING_STRUCTURES:near
 	extrn	INIT_ADDRESS:near, INIT_ADDRESS_VALUE:near, INIT_COPY_VALUE:near
-	extrn	INIT_DATA_VALUE:near, INIT_RESERVED:near, INIT_STRUC_DEFAULT:near
-	extrn	INIT_STRUC_VALUE:near, INIT_UNION_DEFAULT:near, INS_AAA:near, INS_AAD:near
+	extrn	INIT_DATA_VALUE:near, INIT_RESERVED:near, INIT_DUP_BLOCK:near
+	extrn	INIT_DUP_VALUE:near, INIT_UNION_DEFAULT:near, INS_AAA:near, INS_AAD:near
 	extrn	INS_AAM:near, INS_AAS:near, INS_ADC:near, INS_ADD:near, INS_AND:near, INS_ARPL:near
 	extrn	INS_BOUND:near, INS_BSF:near, INS_BSR:near, INS_BSWAP:near, INS_BT:near
 	extrn	INS_BTC:near, INS_BTR:near, INS_BTS:near, INS_CALL:near, INS_CBW:near, INS_CDQ:near
@@ -124,7 +124,7 @@ DGROUP	group	DATA,BSS
 	extrn	LEX_UPPER_M:near, LEX_UPPER_P:near, LEX_UPPER_S:near
 	extrn	LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:near, MEMBER_HAS_DATA:near
 	extrn	MEMBER_HAS_NO_DATA:near, MEMBER_SIZE_DATA:near, MEMBER_SIZE_SKIP:near
-	extrn	MEMBER_SIZE_STRUC:near, MODEL_COMPACT:near, MODEL_FARSTACK:near, MODEL_HUGE:near
+	extrn	MEMBER_SIZE_DUP:near, MODEL_COMPACT:near, MODEL_FARSTACK:near, MODEL_HUGE:near
 	extrn	MODEL_LARGE:near, MODEL_MEDIUM:near, MODEL_NEARSTACK:near, MODEL_SMALL:near
 	extrn	MODEL_TCHUGE:near, MODEL_TINY:near, MODEL_TPASCAL:near, NAMED_CATSTR:near
 	extrn	NAMED_COLON:near, NAMED_DB:near, NAMED_DD:near, NAMED_DEBUG_FAR32_PTR:near
@@ -183,8 +183,9 @@ DGROUP_BASE	equ	DATA_START-1
 ; EXIT_CODE: The worst error level so far, given to DOS when TASM exits.
 EXIT_CODE	db	0	;@15F7D
 
-; ASSEMBLY_FAILED: Set when an assembly stops with a fatal error; the offset is also a source record
-; link field.
+; ASSEMBLY_FAILED: Set (M1 @147E5) when the assembly of a file stops with a fatal error; unlike
+; ASSEMBLY_FATAL it is never cleared, and nothing reads it. Its offset 1Eh is also a source record
+; link field, so numeric 1Eh references are not this variable.
 ASSEMBLY_FAILED	db	0	;@15F7E
 
 ; SOURCE_FILE_COUNT: The number of source files still to assemble from the command line.
@@ -270,7 +271,10 @@ SOURCE_NAME_PTR	dw	0	;@16000
 ; COPYRIGHT_TEXT: the second line of the banner
 COPYRIGHT_TEXT	db	'  Copyright (c) 1988, 1991 Borland International', 0Dh, 0Ah, 0	;@16002
 
-; MSG_ERROR_OCCURRED: the console messages and the totals
+; MSG_ERROR_OCCURRED: "**Fatal** Error occurred in ", printed by ASSEMBLE_FILE_SETS (M1 @14788) when
+; a /d or /i option of the file's set fails; the switch and option letter (OPTION_SWITCH_TEXT),
+; the text at LIST_FILE_NAME, ":  " and the fatal message follow. The console messages and totals
+; texts follow it.
 MSG_ERROR_OCCURRED	db	'**Fatal** Error occurred in ', 0	;@16035
 
 ; CRLF_TEXT: A new line (0Dh, 0Ah).
@@ -297,13 +301,15 @@ WARNINGS_TEXT	db	'   Warnings:  ', 0	;@160A3
 ; ERROR_MESSAGES_TEXT: The text "Error messages:    ".
 ERROR_MESSAGES_TEXT	db	'Error messages:    ', 0	;@160B2
 
-; WARNING_MESSAGES_TEXT: A new line (0Dh, 0Ah).
+; WARNING_MESSAGES_TEXT: A new line, then "Warning messages:  " (before the file's warning count,
+; M1 @14863).
 WARNING_MESSAGES_TEXT	db	0Dh, 0Ah, 'Warning messages:  ', 0	;@160C6
 
-; PASSES_TEXT: A new line (0Dh, 0Ah).
+; PASSES_TEXT: A new line, then "Passes:            " (before the passes made, M1 @14870).
 PASSES_TEXT	db	0Dh, 0Ah, 'Passes:            ', 0	;@160DC
 
-; REMAINING_MEMORY_TEXT: A new line (0Dh, 0Ah).
+; REMAINING_MEMORY_TEXT: A new line, then "Remaining memory:  " (before the free memory, M1
+; @14881).
 REMAINING_MEMORY_TEXT	db	0Dh, 0Ah, 'Remaining memory:  ', 0	;@160F2
 
 ; BYTES_TEXT: The text " bytes".
@@ -348,7 +354,7 @@ ARG_SEPARATORS	db	' ,;=+'	;@1629C
 ; NAME_END_CHARS: The text "/+;[]|<>=,".
 NAME_END_CHARS	db	'/+;[]|<>=,', 0	;@162A1
 
-; LAYOUT_PAGE_HEADINGS: The listing's layouts for SET_BUFFER_WIDTHS and CLEAR_BUFFERS: 6-byte
+; LAYOUT_PAGE_HEADINGS: The listing's layouts for SET_BUFFER_WIDTHS and FREE_TEXT_BUFFERS: 6-byte
 ; entries of a field record's address, its buffer size (a word, to +8), its column width (to +6)
 ; and the blanks after it (to +4), ended by 0FFFFh. This one: the page heading lines (banner,
 ; TITLE, SUBTTL, source name).
@@ -831,7 +837,11 @@ BY_TEXT	db	' by ', 0	;@179C2
 H_BYTES_TEXT	db	'h bytes', 0	;@179C7
 	db	0	;@179CF
 
-; DEBUG_STREAM_HANDLERS: The writer of each kind of debug entry recorded by ?DEBUG.
+; DEBUG_STREAM_HANDLERS: the writer of each kind of debug stream entry (object items of kind 5),
+; by the entry's first byte (WRITE_DEBUG_STREAMS, M4 @131A8): ?DEBUG C comment bytes and their
+; end, line numbers, scope begin and end (PROC/ENDP, ?DEBUG B/E), and three kinds of local symbol
+; records. After it (DGROUP:1A82h, @179E2) are 14 unlabeled bytes, the table OBJ_WRITE_FIXUP
+; and OBJ_WRITE_MODEND read with XLAT by an object item's kind.
 DEBUG_STREAM_HANDLERS	dw	offset STREAM_COMMENT, offset STREAM_COMMENT_END, offset STREAM_LINE, offset STREAM_LINE_STEP	;@179D0
 	dw	offset STREAM_BEGIN_SCOPE, offset STREAM_END_SCOPE, offset STREAM_LOCALS, offset STREAM_LOCALS_2
 	dw	offset STREAM_LOCALS_3
@@ -853,7 +863,9 @@ COMPILE_PARAM_5	db	0, 0, 0, 23h, 0, 4, 0	;@17A21
 COMPILE_PARAM_6	db	0, 0, 0, 23h, 0, 1, 0	;@17A28
 COMPILE_PARAM_7	db	0, 0, 0, 23h, 0, 5, 0	;@17A2F
 
-; FIXUP_LOCATION_TYPES: The fixup location type and frame codes by kind of fixup.
+; FIXUP_LOCATION_TYPES: The fixup location type and frame codes by kind of fixup (CL): three
+; tables of 20h words, the first when DH is 2, the second otherwise, the third otherwise with /op
+; (OPTION_FLAGS 100h) (NOTE_FIXUP_ITEMS, M6 @03899).
 FIXUP_LOCATION_TYPES	dw	0, 44h, 248h, 4Ch, 48h, 40h, 50h, 0, 0, 4, 208h, 0Ch, 8, 0, 10h, 0, 0, 54h, 248h, 4Ch, 48h, 40h	;@17A36
 	dw	50h, 0, 0, 4, 208h, 0Ch, 8, 0, 10h, 0, 0, 45h, 448h, 4Dh, 48h, 40h, 50h, 0, 0, 5, 408h, 0Dh, 8
 	dw	0, 10h, 0, 0, 55h, 448h, 4Dh, 48h, 40h, 50h, 0, 0, 5, 408h, 0Dh, 8, 0, 10h, 0, 0, 54h, 448h, 58h
@@ -894,14 +906,18 @@ FLOAT_POWERS	db	0CDh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0FCh, 3Fh	;@17AF
 ; DOT_TYPE_NAME: ".TYPE", length first
 DOT_TYPE_NAME	db	5, '.TYPE', 0	;@17C04
 
-; SIZE_CODES_BY_TYPE: The size code for each type.
+; SIZE_CODES_BY_TYPE: The size code for a type given as its size in bytes (0 to 10: BYTE 1, WORD
+; 2, DWORD 4, PWORD 6, QWORD 8, TBYTE 10; 0 for other sizes), read by SIZE_FROM_TYPE (M6 @0A5D0);
+; NEAR and FAR (-1, -2) use SIZE_CODES_SPECIAL.
 SIZE_CODES_BY_TYPE	db	0, 1, 2, 0, 3, 0, 5, 0, 4, 0, 6	;@17C0B
 
 ; SIZE_CODES_SPECIAL: The size code for the special negative type values.
 SIZE_CODES_SPECIAL	db	8, 9	;@17C16
 
-; REGISTER_VALUES: The value of each register symbol as a term.
-REGISTER_VALUES	dw	1, 2, 4, 8, 6, 6, 0Ah, 0FFFFh, 0FFFEh, 0	;@17C18
+; TYPE_NAME_VALUES: The value of each type name symbol as a term (TYPE_NAMES, indexed from
+; FIRST_TYPE_SYMBOL by TERM_REGISTER_KIND and TERM_UNDEFINED): BYTE 1, WORD 2, DWORD 4, QWORD 8,
+; PWORD 6, FWORD 6, TBYTE 10, NEAR 0FFFFh, FAR 0FFFEh, ? 0 (formerly REGISTER_VALUES).
+TYPE_NAME_VALUES	dw	1, 2, 4, 8, 6, 6, 0Ah, 0FFFFh, 0FFFEh, 0	;@17C18
 
 ; MOV_SPECIAL_OPCODES: The 0F opcodes MOV uses for control, debug and test registers.
 MOV_SPECIAL_OPCODES	dw	2000h, 2010h, 2018h, 2100h, 2108h, 2110h, 2118h, 2130h, 2138h, 2418h, 2420h, 2428h, 2430h, 2438h	;@17C2C
@@ -974,7 +990,9 @@ PROLOG_ENTERW_VALUE	db	'0000h,0', 0Dh	;@17D3C
 ; TXT_MOV_SP_BP: The text " MOV SP,BP".
 TXT_MOV_SP_BP	db	9, 'MOV', 9, 'SP,BP', 0Dh	;@17D51
 
-; TXT_POP_BP: The text " POP BP".
+; TXT_POP_BP: The line "POP BP" (tab separated, ended by 0Dh) of the exit code; the same bytes go
+; on with the line LEAVEW (DGROUP:1E04h, EPILOG_FRAME for 186 or later code, MODE_FLAGS 2) and
+; "RET" plus a tab (1E0Ch, EPILOG_RET), whose operand is EPILOG_RET_VALUE.
 TXT_POP_BP	db	9, 'POP', 9, 'BP', 0Dh, 9, 'LEAVEW', 0Dh, 9, 'RET', 9	;@17D5C
 
 ; EPILOG_RET_VALUE: The hex digits of "RET 0000h", filled in by PUT_HEX_WORD.
@@ -1025,7 +1043,7 @@ STARTUP_SS_LINES	dw	DGROUP:TXT_MOV_BX_SS, DGROUP:TXT_SUB_BX_DX, DGROUP:TXT_SHL_B
 	dw	DGROUP:TXT_SHL_BX_1, DGROUP:TXT_SHL_BX_1, DGROUP:TXT_CLI, DGROUP:TXT_MOV_SS_DX
 	dw	DGROUP:TXT_ADD_SP_BX, DGROUP:TXT_STI, 0
 
-; STARTUP_SS_286_LINES: the same with SHL BX,4 (MODE_FLAGS 2: 286 instructions)
+; STARTUP_SS_286_LINES: the same with SHL BX,4 (MODE_FLAGS 2: 186 or later instructions)
 STARTUP_SS_286_LINES	dw	DGROUP:TXT_MOV_BX_SS, DGROUP:TXT_SUB_BX_DX, DGROUP:TXT_SHL_BX_4, DGROUP:TXT_MOV_SS_DX	;@17E4E
 	dw	DGROUP:TXT_ADD_SP_BX, 0
 
@@ -1035,7 +1053,9 @@ PROLOG_HANDLERS	dw	offset PROLOG_NORMAL, offset PROLOG_WINDOWS, offset PROLOG_OD
 ; EPILOG_HANDLERS: The exit code handler for each prolog type.
 EPILOG_HANDLERS	dw	offset EPILOG_NORMAL, offset EPILOG_WINDOWS, offset EPILOG_ODDNEAR, offset EPILOG_ODDFAR	;@17E62
 
-; MEMBER_CHAIN_HANDLERS: The handlers for the member and index parts after a term.
+; MEMBER_CHAIN_HANDLERS: The handlers of the words EXPR_MEMBER_CHAIN takes at the start of a term
+; (the 6 keywords from KW_LBRACKET): "[" and "(" (also the index parts after a term), LENGTH,
+; SIZE, MASK and WIDTH; any other token goes to EXPR_TERM. "." members do not go through it.
 MEMBER_CHAIN_HANDLERS	dw	offset OP_BRACKET, offset OP_PAREN, offset OP_LENGTH, offset OP_SIZE, offset OP_MASK	;@17E6A
 	dw	offset OP_WIDTH
 
@@ -1075,14 +1095,19 @@ INIT_VALUE_HANDLERS	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DB, offset
 	dw	offset DATA_ITEM_DF, offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DQ
 	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DT
 
-; DATA_VALUE_HANDLERS: The handler of each kind of data definition value.
+; DATA_VALUE_HANDLERS: Tables of handlers, five words each: at 1F94h the debug type routine of
+; each pointer kind of data (DATA_VALUE_KIND; DATA_ITEM_DEBUG_TYPE); then FOR_EACH_MEMBER's
+; routine tables by entry kind (DUP block, data bytes, reserved room, fixup, nested data list):
+; 1F9Eh initialize from a "<...>" list, 1FA8h a DUP block given a value, 1FB2h sizes, 1FBCh and
+; 1FC6h defaults, 1FD0h and 1FDAh pass an initializer over, 1FE4h holds data; and at 1FEEh the
+; word 20h (a blank, INIT_DATA_DEFAULT).
 DATA_VALUE_HANDLERS	dw	offset DATA_DEBUG_TYPE, offset DATA_DEBUG_NEAR_PTR, offset DATA_DEBUG_FAR_PTR	;@17EF4
-	dw	offset DATA_DEBUG_NEAR32_PTR, offset DATA_DEBUG_FAR32_PTR, offset INIT_STRUC_DEFAULT
+	dw	offset DATA_DEBUG_NEAR32_PTR, offset DATA_DEBUG_FAR32_PTR, offset INIT_DUP_BLOCK
 	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset INIT_UNION_DEFAULT
-	dw	offset INIT_STRUC_VALUE, offset INIT_DATA_VALUE, offset INIT_DATA_VALUE
-	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK, offset MEMBER_SIZE_STRUC
+	dw	offset INIT_DUP_VALUE, offset INIT_DATA_VALUE, offset INIT_DATA_VALUE
+	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK, offset MEMBER_SIZE_DUP
 	dw	offset MEMBER_SIZE_DATA, offset MEMBER_SIZE_DATA, offset MEMBER_SIZE_SKIP
-	dw	offset STOP_MEMBER_WALK, offset EMIT_STRUC_DEFAULTS, offset INIT_COPY_VALUE
+	dw	offset STOP_MEMBER_WALK, offset EMIT_DUP_DEFAULTS, offset INIT_COPY_VALUE
 	dw	offset INIT_RESERVED, offset INIT_ADDRESS, offset STOP_MEMBER_WALK, offset EMIT_STRUC_MEMBER
 	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset EMIT_UNION_MEMBER
 	dw	offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE
@@ -1096,7 +1121,9 @@ DATA_VALUE_HANDLERS	dw	offset DATA_DEBUG_TYPE, offset DATA_DEBUG_NEAR_PTR, offse
 ALIGN_CHECK_HANDLERS	dw	offset ALIGN_CHECK_NONE, offset ALIGN_CHECK_BYTE, offset ALIGN_CHECK_WORD	;@17F50
 	dw	offset ALIGN_CHECK_DWORD, offset ALIGN_CHECK_DWORD
 
-; FRAME_ITEM_HANDLERS: The handlers that define an ARG or LOCAL name by its kind.
+; FRAME_ITEM_HANDLERS: The debug type of an ARG or LOCAL item (DEFINE_FRAME_ITEM, M6 @0ED5C) by
+; its pointer kind (ITEM_PTR_KIND): the plain type, or a near, far, near 32-bit or far 48-bit
+; pointer to ITEM_PTR_TARGET_TYPE; each handler returns the type index in BX.
 FRAME_ITEM_HANDLERS	dw	offset NAMED_DEBUG_TYPE, offset NAMED_DEBUG_NEAR_PTR, offset NAMED_DEBUG_FAR_PTR	;@17F5A
 	dw	offset NAMED_DEBUG_NEAR32_PTR, offset NAMED_DEBUG_FAR32_PTR
 
@@ -1119,8 +1146,10 @@ MODEL_WORD_HANDLERS	dw	offset MODEL_FARSTACK, offset MODEL_NEARSTACK, offset MOD
 	dw	offset MODEL_MEDIUM, offset MODEL_COMPACT, offset MODEL_LARGE, offset MODEL_HUGE
 	dw	offset MODEL_TCHUGE, offset MODEL_TPASCAL
 
-; MODEL_DGROUP_HANDLERS: The DGROUP setup handlers chosen after MODEL.
-MODEL_DGROUP_HANDLERS	dw	offset STACKOPT_FARSTACK, offset STACKOPT_NEARSTACK	;@17FCA
+; MODEL_STACKOPT_HANDLERS: The handlers of the stack option (FARSTACK, NEARSTACK) that MODEL takes
+; after its language field (MODEL_DGROUP, M6 @0CA9A): STACKOPT_FARSTACK and STACKOPT_NEARSTACK set
+; or clear RADIX_AND_STACK_FLAGS 40h, then MODEL_ASSUMES (formerly MODEL_DGROUP_HANDLERS).
+MODEL_STACKOPT_HANDLERS	dw	offset STACKOPT_FARSTACK, offset STACKOPT_NEARSTACK	;@17FCA
 
 ; LANGUAGE_CODES: The language code bits for each language name.
 LANGUAGE_CODES	db	'P000', 0, 10h	;@17FCE
@@ -1455,7 +1484,9 @@ PROGRAM_PATH_OFFSET	db	0, 0	;@19606
 ; ENVIRONMENT_SEGMENT: Segment of the DOS environment block, zero before DOS 3.
 ENVIRONMENT_SEGMENT	db	0, 0	;@19608
 
-; SAVED_INT18_VECTOR: Original INT 18h vector saved by HOOK_INT18 and restored at exit.
+; SAVED_INT18_VECTOR: Original INT 18h vector saved by HOOK_INT18 and restored at exit (4 bytes).
+; The 43 bytes after it (DGROUP:36AEh) are the DTA of the wildcard search for source names
+; (FIND_FIRST, FIND_NEXT, M1 @158E8), the found name at 36C5h.
 SAVED_INT18_VECTOR	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@1960A
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
@@ -1468,7 +1499,8 @@ ASSEMBLY_FATAL	db	0	;@1963A
 ; ASSEMBLY_ACTIVE: Set while a file is being assembled, so Ctrl C can finish the assembly.
 ASSEMBLY_ACTIVE	db	0	;@1963B
 
-; DELETE_OBJECT_FILE: Set when an error was reported, so the object file is deleted afterwards.
+; DELETE_OBJECT_FILE: Set when an error other than 24h ("Can't locate file") is reported, so the
+; object file is deleted after the file's assembly; cleared for each file.
 DELETE_OBJECT_FILE	db	0, 0	;@1963C
 
 ; OPTION_BLOCK_LIMIT: Size in bytes of the memory block holding the option sets.
