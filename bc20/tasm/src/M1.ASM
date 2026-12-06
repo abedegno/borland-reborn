@@ -761,7 +761,7 @@ NOTE_EXIT_CODE:	cmp	al, byte ptr ds:[EXIT_CODE]	;@14A02
 ; FATAL_EXIT_MESSAGE: the fatal error [38D6h]'s message (the table at 1BEh); exit code 2.
 FATAL_EXIT_MESSAGE:	push	ss	;@14A0C
 	pop	es	;@14A0D
-	mov	al, byte ptr ss:[38D6h]	;@14A0E
+	mov	al, byte ptr ss:[FATAL_ERROR_CODE]	;@14A0E
 	cmp	al, 0Eh	;@14A12
 	jb	@@1	;@14A14
 	xor	al, al	;@14A16

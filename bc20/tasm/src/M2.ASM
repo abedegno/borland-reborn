@@ -271,7 +271,7 @@ ALLOC_HANDLE:	add	ax, 3	;@0FB8D
 @@1:	mov	cx, word ptr [bx]	;@0FB9B
 	jcxz	@@4	;@0FB9D
 	mov	di, cx	;@0FB9F
-	mov	es, word ptr ss:[38E4h]	;@0FBA1
+	mov	es, word ptr ss:[FIRST_HANDLE_TABLE]	;@0FBA1
 @@2:	sub	di, word ptr es:[4]	;@0FBA6
 	jb	@@3	;@0FBAB
 	mov	es, word ptr es:[2]	;@0FBAD
@@ -323,7 +323,7 @@ ALLOC_HANDLE:	add	ax, 3	;@0FB8D
 	mov	ax, word ptr es:[di+2]	;@0FC26
 	add	ax, cx	;@0FC2A
 @@10:	mov	di, ax	;@0FC2C
-	mov	es, word ptr ss:[38E4h]	;@0FC2E
+	mov	es, word ptr ss:[FIRST_HANDLE_TABLE]	;@0FC2E
 @@11:	sub	di, word ptr es:[4]	;@0FC33
 	jb	@@12	;@0FC38
 	mov	es, word ptr es:[2]	;@0FC3A
@@ -353,7 +353,7 @@ FREE_HANDLE:	add	dx, 3	;@0FC4F
 @@1:	mov	cx, word ptr [bx]	;@0FC61
 @@2:	jcxz	@@7	;@0FC63
 	mov	di, cx	;@0FC65
-	mov	es, word ptr ss:[38E4h]	;@0FC67
+	mov	es, word ptr ss:[FIRST_HANDLE_TABLE]	;@0FC67
 @@3:	sub	di, word ptr es:[4]	;@0FC6C
 	jb	@@4	;@0FC71
 	mov	es, word ptr es:[2]	;@0FC73
@@ -384,7 +384,7 @@ FREE_HANDLE:	add	dx, 3	;@0FC4F
 @@7:	mov	word ptr [bx], ax	;@0FCB0
 	sub	dx, ax	;@0FCB2
 	mov	di, ax	;@0FCB4
-	mov	es, word ptr ss:[38E4h]	;@0FCB6
+	mov	es, word ptr ss:[FIRST_HANDLE_TABLE]	;@0FCB6
 @@8:	sub	di, word ptr es:[4]	;@0FCBB
 	jb	@@9	;@0FCC0
 	mov	es, word ptr es:[2]	;@0FCC2
@@ -1338,7 +1338,7 @@ BUFFER_LAST_BLOCK:	mov	ax, word ptr ds:[0]	;@10560
 	mov	ds, ax	;@10567
 	cmp	word ptr ds:[2], 0	;@10569
 	je	BUFFER_LAST_BLOCK	;@1056E
-	mov	byte ptr ss:[3999h], 1	;@10570
+	mov	byte ptr ss:[LIST_LINE_CONTINUES], 1	;@10570
 @@1:	mov	word ptr ss:[bx+2], ax	;@10576
 	ret	;@1057A
 ; TRIM_BLANKS: back DI over the trailing blanks of the text before it.
@@ -2523,7 +2523,7 @@ XREF_WRITE_ENTRIES:	mov	ax, word ptr ds:[SORTED_SYMBOLS]	;@10FF8
 	push	ds	;@1106D
 	mov	ds, cx	;@1106E
 	xor	al, al	;@11070
-	test	byte ptr ss:[3998h], 40h	;@11072
+	test	byte ptr ss:[LIST_LINE_UNLISTED], 40h	;@11072
 	jne	@@11	;@11078
 	mov	al, byte ptr ds:[6]	;@1107A
 	and	al, 1	;@1107D

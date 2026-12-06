@@ -84,48 +84,48 @@ CODE0	segment byte public 'CODE'
 ; NEAR_PTR_TYPE, FAR_PTR_TYPE, NEAR32_PTR_TYPE, FAR32_PTR_TYPE: BX = the type index of a pointer
 ; to the structure AX, made the first time it is asked for.
 NEAR_PTR_TYPE:	mov	es, ax	;@03226
-	mov	bx, word ptr es:[16h]	;@03228
+	mov	bx, word ptr es:[STRUC_NEAR_PTR_TYPE]	;@03228
 	and	bx, bx	;@0322D
 	je	@@1	;@0322F
 	ret	;@03231
-@@1:	mov	bx, word ptr es:[14h]	;@03232
+@@1:	mov	bx, word ptr es:[STRUC_TYPE]	;@03232
 	push	es	;@03237
 	call	far ptr NEW_OBJ_NEAR_PTR_TYPE	;@03238
 	pop	es	;@0323D
-	mov	word ptr es:[16h], bx	;@0323E
+	mov	word ptr es:[STRUC_NEAR_PTR_TYPE], bx	;@0323E
 	ret	;@03243
 FAR_PTR_TYPE:	mov	es, ax	;@03244
-	mov	bx, word ptr es:[18h]	;@03246
+	mov	bx, word ptr es:[STRUC_FAR_PTR_TYPE]	;@03246
 	and	bx, bx	;@0324B
 	je	@@1	;@0324D
 	ret	;@0324F
-@@1:	mov	bx, word ptr es:[14h]	;@03250
+@@1:	mov	bx, word ptr es:[STRUC_TYPE]	;@03250
 	push	es	;@03255
 	call	far ptr NEW_OBJ_FAR_PTR_TYPE	;@03256
 	pop	es	;@0325B
-	mov	word ptr es:[18h], bx	;@0325C
+	mov	word ptr es:[STRUC_FAR_PTR_TYPE], bx	;@0325C
 	ret	;@03261
 NEAR32_PTR_TYPE:	mov	es, ax	;@03262
-	mov	bx, word ptr es:[0Ah]	;@03264
+	mov	bx, word ptr es:[STRUC_NEAR32_PTR_TYPE]	;@03264
 	and	bx, bx	;@03269
 	je	@@1	;@0326B
 	ret	;@0326D
-@@1:	mov	bx, word ptr es:[14h]	;@0326E
+@@1:	mov	bx, word ptr es:[STRUC_TYPE]	;@0326E
 	push	es	;@03273
 	call	far ptr NEW_OBJ_NEAR32_PTR_TYPE	;@03274
 	pop	es	;@03279
-	mov	word ptr es:[0Ah], bx	;@0327A
+	mov	word ptr es:[STRUC_NEAR32_PTR_TYPE], bx	;@0327A
 	ret	;@0327F
 FAR32_PTR_TYPE:	mov	es, ax	;@03280
-	mov	bx, word ptr es:[1Ah]	;@03282
+	mov	bx, word ptr es:[STRUC_FAR32_PTR_TYPE]	;@03282
 	and	bx, bx	;@03287
 	je	@@1	;@03289
 	ret	;@0328B
-@@1:	mov	bx, word ptr es:[14h]	;@0328C
+@@1:	mov	bx, word ptr es:[STRUC_TYPE]	;@0328C
 	push	es	;@03291
 	call	far ptr NEW_OBJ_FAR32_PTR_TYPE	;@03292
 	pop	es	;@03297
-	mov	word ptr es:[1Ah], bx	;@03298
+	mov	word ptr es:[STRUC_FAR32_PTR_TYPE], bx	;@03298
 	ret	;@0329D
 ; FOR_EACH_MEMBER: call the routine SI for each member of the structure, union or record ES (its
 ; list at +0Ch, nested ones walked too).
@@ -1306,7 +1306,7 @@ WRITE_LIDATA_BYTES:	mov	dx, ds	;@14330
 	mov	ax, 1	;@1433A
 	stosw	;@1433D
 	xor	ax, ax	;@1433E
-	cmp	byte ptr ss:[5044h], 0	;@14340
+	cmp	byte ptr ss:[OMF_RECORD_32BIT], 0	;@14340
 	je	@@1	;@14346
 	stosw	;@14348
 @@1:	stosw	;@14349
@@ -1359,7 +1359,7 @@ WRITE_LEDATA_BEGIN:	mov	word ptr ds:[DATA_RECORD_SEGMENT], dx	;@14385
 	stosw	;@143AA
 @@2:	mov	word ptr ds:[DATA_RECORD_START], di	;@143AB
 	ret	;@143AF
-LEDATA_PUT_BYTES:	add	di, word ptr ss:[503Eh]	;@143B0
+LEDATA_PUT_BYTES:	add	di, word ptr ss:[DATA_RECORD_START]	;@143B0
 	rep movsb	;@143B5
 	ret	;@143B7
 WRITE_LEDATA_END:	add	di, word ptr ds:[DATA_RECORD_START]	;@143B8

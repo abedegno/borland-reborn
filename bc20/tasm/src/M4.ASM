@@ -281,9 +281,9 @@ PRINT_ERROR:	test	word ptr ds:[OPTION_FLAGS], 2000h	;@122D6
 	pop	es	;@122EE
 @@1:	call	FORMAT_ERROR	;@122EF
 	push	di	;@122F2
-	push	word ptr es:[4]	;@122F3
-	mov	ax, word ptr es:[8]	;@122F8
-	mov	dx, word ptr es:[6]	;@122FC
+	push	word ptr es:[ERR_CODE]	;@122F3
+	mov	ax, word ptr es:[ERR_LINE]	;@122F8
+	mov	dx, word ptr es:[ERR_SOURCE]	;@122FC
 	push	cs	;@12301
 	call	SOURCE_FILE_LINE	;@12302
 	pop	cx	;@12305
@@ -305,24 +305,24 @@ OBJ_INIT:	xor	ax, ax	;@12310
 ; for Turbo Debugger's type information: a record's field (kind 18h), a structure's member (17h), a
 ; structure or record type (19h), a union type (1Ah).
 NEW_OBJ_RECORD_FIELD:	call	NEW_OBJ_ITEM	;@1232B
-	mov	byte ptr es:[4], 18h	;@1232E
+	mov	byte ptr es:[OBJ_KIND], 18h	;@1232E
 	mov	byte ptr es:[0Ch], bl	;@12334
 	mov	word ptr es:[8], bp	;@12339
 	retf	;@1233E
 NEW_OBJ_STRUC_MEMBER:	call	NEW_OBJ_ITEM	;@1233F
-	mov	byte ptr es:[4], 17h	;@12342
+	mov	byte ptr es:[OBJ_KIND], 17h	;@12342
 	mov	word ptr es:[0Ch], si	;@12348
 	mov	word ptr es:[0Eh], di	;@1234D
 	mov	word ptr es:[8], bp	;@12352
 	retf	;@12357
 NEW_OBJ_STRUC_TYPE:	call	NEW_OBJ_ITEM	;@12358
-	mov	byte ptr es:[4], 19h	;@1235B
+	mov	byte ptr es:[OBJ_KIND], 19h	;@1235B
 	mov	word ptr es:[0Ch], si	;@12361
 	mov	word ptr es:[0Eh], di	;@12366
 	mov	word ptr es:[8], bp	;@1236B
 	retf	;@12370
 NEW_OBJ_UNION_TYPE:	call	NEW_OBJ_ITEM	;@12371
-	mov	byte ptr es:[4], 1Ah	;@12374
+	mov	byte ptr es:[OBJ_KIND], 1Ah	;@12374
 	mov	word ptr es:[0Ch], si	;@1237A
 	mov	word ptr es:[0Eh], di	;@1237F
 	mov	word ptr es:[8], bp	;@12384
@@ -625,7 +625,7 @@ OBJ_DATA_LINK:	mov	es, cx	;@125E0
 	jcxz	@@1	;@125F8
 	push	ds	;@125FA
 	mov	ds, cx	;@125FB
-	mov	word ptr ds:[2], dx	;@125FD
+	mov	word ptr ds:[OBJ_NEXT], dx	;@125FD
 	pop	ds	;@12601
 	jmp	short OBJ_DATA_ROOM_RET	;@12602
 @@1:	mov	word ptr ds:[OBJ_ITEM_HEAD], dx	;@12604
@@ -634,64 +634,64 @@ OBJ_DATA_ROOM_RET:	ret	;@12608
 ; NEW_OBJ_DOSSEG, NEW_OBJ_INCLUDELIB, NEW_OBJ_DEPENDENCY, NEW_OBJ_MODULE, NEW_OBJ_GROUP,
 ; NEW_OBJ_SEGMENT, NEW_OBJ_EXTERN: object items of kinds 10h, 11h, 8, 9, 0Ah, 0 and 0Ch.
 NEW_OBJ_DOSSEG:	call	NEW_OBJ_ITEM	;@12609
-	mov	byte ptr es:[4], 10h	;@1260C
+	mov	byte ptr es:[OBJ_KIND], 10h	;@1260C
 	retf	;@12612
 NEW_OBJ_INCLUDELIB:	call	NEW_OBJ_ITEM	;@12613
-	mov	byte ptr es:[4], 11h	;@12616
+	mov	byte ptr es:[OBJ_KIND], 11h	;@12616
 	retf	;@1261C
 NEW_OBJ_DEPENDENCY:	call	NEW_OBJ_ITEM	;@1261D
-	mov	byte ptr es:[4], 8	;@12620
-	mov	word ptr es:[0Ah], bx	;@12626
-	mov	word ptr es:[0Ch], dx	;@1262B
+	mov	byte ptr es:[OBJ_KIND], 8	;@12620
+	mov	word ptr es:[ODEP_TIME], bx	;@12626
+	mov	word ptr es:[ODEP_DATE], dx	;@1262B
 	mov	ax, es	;@12630
 	retf	;@12632
 NEW_OBJ_MODULE:	call	NEW_OBJ_ITEM	;@12633
-	mov	byte ptr es:[4], 9	;@12636
+	mov	byte ptr es:[OBJ_KIND], 9	;@12636
 	mov	ax, es	;@1263C
 	retf	;@1263E
 NEW_OBJ_GROUP:	call	NEW_OBJ_ITEM	;@1263F
-	mov	byte ptr es:[4], 0Ah	;@12642
-	mov	word ptr es:[0Ah], 0	;@12648
+	mov	byte ptr es:[OBJ_KIND], 0Ah	;@12642
+	mov	word ptr es:[OGRP_SEGMENTS], 0	;@12648
 	mov	ax, es	;@1264F
 	retf	;@12651
 NEW_OBJ_SEGMENT:	call	NEW_OBJ_ITEM	;@12652
-	mov	byte ptr es:[4], 0	;@12655
-	mov	byte ptr es:[19h], dl	;@1265B
-	mov	word ptr es:[14h], bx	;@12660
-	mov	word ptr es:[16h], si	;@12665
-	mov	byte ptr es:[18h], ch	;@1266A
+	mov	byte ptr es:[OBJ_KIND], 0	;@12655
+	mov	byte ptr es:[OSEG_ATTR], dl	;@1265B
+	mov	word ptr es:[OSEG_FRAME], bx	;@12660
+	mov	word ptr es:[OSEG_CLASS], si	;@12665
+	mov	byte ptr es:[OSEG_CLASS_LENGTH], ch	;@1266A
 	xor	ax, ax	;@1266F
-	mov	word ptr es:[0Ah], ax	;@12671
-	mov	word ptr es:[0Ch], ax	;@12675
-	mov	word ptr es:[0Eh], ax	;@12679
-	mov	word ptr es:[10h], ax	;@1267D
-	mov	word ptr es:[12h], ax	;@12681
-	mov	word ptr es:[1Eh], ax	;@12685
-	mov	word ptr es:[1Ch], ax	;@12689
-	mov	word ptr es:[1Ah], ax	;@1268D
+	mov	word ptr es:[OSEG_GROUP_NEXT], ax	;@12671
+	mov	word ptr es:[OSEG_FIRST], ax	;@12675
+	mov	word ptr es:[OSEG_LAST], ax	;@12679
+	mov	word ptr es:[OSEG_SIZE], ax	;@1267D
+	mov	word ptr es:[OSEG_SIZE_HIGH], ax	;@12681
+	mov	word ptr es:[OSEG_FIXUPS], ax	;@12685
+	mov	word ptr es:[OSEG_PENDING], ax	;@12689
+	mov	word ptr es:[OSEG_SEARCH], ax	;@1268D
 	mov	ax, es	;@12691
 	retf	;@12693
 NEW_OBJ_EXTERN:	call	NEW_OBJ_ITEM	;@12694
-	mov	byte ptr es:[4], 0Ch	;@12697
-	mov	word ptr es:[0Ah], bp	;@1269D
+	mov	byte ptr es:[OBJ_KIND], 0Ch	;@12697
+	mov	word ptr es:[OEXT_TYPE], bp	;@1269D
 	mov	ax, es	;@126A2
 	retf	;@126A4
 ; NEW_OBJ_COMM, OBJ_WRITE_COMM: a communal variable's object item (kind 0Dh) and its record.
 NEW_OBJ_COMM:	call	NEW_OBJ_ITEM	;@126A5
-	mov	byte ptr es:[4], 0Dh	;@126A8
-	mov	word ptr es:[0Ah], bp	;@126AE
-	mov	word ptr es:[0Ch], bx	;@126B3
-	mov	word ptr es:[0Eh], dx	;@126B8
-	mov	word ptr es:[10h], si	;@126BD
-	mov	word ptr es:[12h], di	;@126C2
-	mov	byte ptr es:[14h], ch	;@126C7
+	mov	byte ptr es:[OBJ_KIND], 0Dh	;@126A8
+	mov	word ptr es:[OCOMM_TYPE], bp	;@126AE
+	mov	word ptr es:[OCOMM_COUNT], bx	;@126B3
+	mov	word ptr es:[OCOMM_COUNT_HIGH], dx	;@126B8
+	mov	word ptr es:[OCOMM_SIZE], si	;@126BD
+	mov	word ptr es:[OCOMM_SIZE_HIGH], di	;@126C2
+	mov	byte ptr es:[OCOMM_FAR], ch	;@126C7
 	mov	ax, es	;@126CC
 	retf	;@126CE
 ; NEW_OBJ_PUBLIC, NEW_OBJ_PUBLICDLL, NEW_OBJ_PUBLIC_REF: an object item (kind 0Bh, 12h or 13h) for a
 ; public symbol, a PUBLICDLL one, or one only a fixup refers to: its name, segment, group and
 ; offset.
 NEW_OBJ_PUBLIC:	call	NEW_OBJ_ITEM	;@126CF
-	mov	byte ptr es:[4], 0Bh	;@126D2
+	mov	byte ptr es:[OBJ_KIND], 0Bh	;@126D2
 ; NEW_OBJ_PUBLIC_FIELDS: a public item's fields.
 NEW_OBJ_PUBLIC_FIELDS:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[0Ah], bx	;@126DD
@@ -700,15 +700,15 @@ NEW_OBJ_PUBLIC_FIELDS:	mov	word ptr es:[10h], dx	;@126D8
 	mov	word ptr es:[12h], bp	;@126EC
 	retf	;@126F1
 NEW_OBJ_PUBLIC_REF:	call	NEW_OBJ_ITEM	;@126F2
-	mov	byte ptr es:[4], 13h	;@126F5
+	mov	byte ptr es:[OBJ_KIND], 13h	;@126F5
 	jmp	NEW_OBJ_PUBLIC_FIELDS	;@126FB
 NEW_OBJ_PUBLICDLL:	call	NEW_OBJ_ITEM	;@126FD
-	mov	byte ptr es:[4], 12h	;@12700
+	mov	byte ptr es:[OBJ_KIND], 12h	;@12700
 	jmp	NEW_OBJ_PUBLIC_FIELDS	;@12706
 ; NEW_OBJ_LOCALS, NEW_OBJ_LOCALS_2, NEW_OBJ_LOCALS_3, OBJ_WRITE_LOCALS_SEG: object items for Turbo
 ; Debugger's local symbols (kinds 14h, 15h, 16h), and the writer of kind 14h's.
 NEW_OBJ_LOCALS:	call	NEW_OBJ_ITEM	;@12708
-	mov	byte ptr es:[4], 14h	;@1270B
+	mov	byte ptr es:[OBJ_KIND], 14h	;@1270B
 	mov	word ptr es:[0Ah], bx	;@12711
 	mov	word ptr es:[10h], dx	;@12716
 	mov	word ptr es:[0Ch], si	;@1271B
@@ -716,19 +716,19 @@ NEW_OBJ_LOCALS:	call	NEW_OBJ_ITEM	;@12708
 	mov	word ptr es:[8], bp	;@12725
 	retf	;@1272A
 NEW_OBJ_LOCALS_2:	call	NEW_OBJ_ITEM	;@1272B
-	mov	byte ptr es:[4], 15h	;@1272E
+	mov	byte ptr es:[OBJ_KIND], 15h	;@1272E
 	mov	word ptr es:[0Ch], si	;@12734
 	mov	word ptr es:[0Eh], di	;@12739
 	mov	word ptr es:[8], bp	;@1273E
 	retf	;@12743
 NEW_OBJ_LOCALS_3:	call	NEW_OBJ_ITEM	;@12744
-	mov	byte ptr es:[4], 16h	;@12747
+	mov	byte ptr es:[OBJ_KIND], 16h	;@12747
 	mov	word ptr es:[8], bp	;@1274D
 	retf	;@12752
 ; NEW_OBJ_MODEND: the object item (kind 0Eh) for END's start address.
 NEW_OBJ_MODEND:	mov	cx, ax	;@12753
 	call	NEW_OBJ_ITEM	;@12755
-	mov	byte ptr es:[4], 0Eh	;@12758
+	mov	byte ptr es:[OBJ_KIND], 0Eh	;@12758
 	mov	word ptr es:[6], bx	;@1275E
 	mov	word ptr es:[8], dx	;@12763
 	mov	word ptr es:[0Ah], si	;@12768
@@ -772,8 +772,8 @@ SEGMENT_ORG_ENTRY:	mov	es, ax	;@127BF
 	jne	@@1	;@127C6
 	call	SEGMENT_FLUSH_PENDING	;@127C8
 	call	SEGMENT_NEW_ENTRY	;@127CB
-	mov	byte ptr es:[4], 0Fh	;@127CE
-	mov	word ptr es:[6], bx	;@127D4
+	mov	byte ptr es:[OBJ_KIND], 0Fh	;@127CE
+	mov	word ptr es:[SENT_USED], bx	;@127D4
 	mov	word ptr es:[8], dx	;@127D9
 	retf	;@127DE
 @@1:	push	es	;@127DF
@@ -807,10 +807,10 @@ NEW_DUP_ENTRY:	mov	es, ax	;@1281F
 	call	SEGMENT_FLUSH_PENDING	;@12829
 	pop	di	;@1282C
 	call	SEGMENT_NEW_ENTRY	;@1282D
-	mov	byte ptr es:[4], 2	;@12830
+	mov	byte ptr es:[OBJ_KIND], 2	;@12830
 	mov	word ptr es:[14h], si	;@12836
 	mov	word ptr es:[16h], di	;@1283B
-	mov	word ptr es:[6], bx	;@12840
+	mov	word ptr es:[SENT_USED], bx	;@12840
 	mov	word ptr es:[8], dx	;@12845
 	xor	ax, ax	;@1284A
 	mov	word ptr es:[0Ch], ax	;@1284C
@@ -878,7 +878,7 @@ NEW_DATA_ENTRY:	or	ax, ax	;@128AB
 ; NEW_OBJ_ARRAY_TYPE: an object item (kind 1Fh) for an array type (DUP): its count DX:AX and
 ; element type BX.
 NEW_OBJ_ARRAY_TYPE:	call	NEW_OBJ_ITEM	;@12907
-	mov	byte ptr es:[4], 1Fh	;@1290A
+	mov	byte ptr es:[OBJ_KIND], 1Fh	;@1290A
 	mov	word ptr es:[6], ax	;@12910
 	mov	word ptr es:[8], dx	;@12914
 	and	dx, dx	;@12919
@@ -892,7 +892,7 @@ NEW_OBJ_ARRAY_TYPE:	call	NEW_OBJ_ITEM	;@12907
 ; object items (kinds 1Bh-1Eh) for a pointer type to the type BX (TD's types 15h, 16h, 18h, 19h),
 ; each given the next type index.
 NEW_OBJ_NEAR_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12931
-	mov	byte ptr es:[4], 1Bh	;@12934
+	mov	byte ptr es:[OBJ_KIND], 1Bh	;@12934
 ; SET_TYPE_INDEX: the item ES gets the next type index ([4FF0h]); BX its element type.
 SET_TYPE_INDEX:	mov	word ptr es:[16h], bx	;@1293A
 	mov	bx, word ptr ds:[NEXT_TYPE_INDEX]	;@1293F
@@ -900,14 +900,14 @@ SET_TYPE_INDEX:	mov	word ptr es:[16h], bx	;@1293A
 	inc	word ptr ds:[NEXT_TYPE_INDEX]	;@12948
 	retf	;@1294C
 NEW_OBJ_FAR_PTR_TYPE:	call	NEW_OBJ_ITEM	;@1294D
-	mov	byte ptr es:[4], 1Ch	;@12950
+	mov	byte ptr es:[OBJ_KIND], 1Ch	;@12950
 	jmp	SET_TYPE_INDEX	;@12956
 	retf	;@12958
 NEW_OBJ_NEAR32_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12959
-	mov	byte ptr es:[4], 1Dh	;@1295C
+	mov	byte ptr es:[OBJ_KIND], 1Dh	;@1295C
 	jmp	SET_TYPE_INDEX	;@12962
 NEW_OBJ_FAR32_PTR_TYPE:	call	NEW_OBJ_ITEM	;@12964
-	mov	byte ptr es:[4], 1Eh	;@12967
+	mov	byte ptr es:[OBJ_KIND], 1Eh	;@12967
 	jmp	SET_TYPE_INDEX	;@1296D
 ; NEW_TYPE_INDEXES: BX = two new type indexes (the second for its pointer).
 NEW_TYPE_INDEXES:	mov	bx, word ptr ds:[NEXT_TYPE_INDEX]	;@1296F
@@ -1068,9 +1068,9 @@ STORE_DATA_PLACE:	mov	word ptr es:[8], di	;@12ADF
 ; FIXUP_NEW_ENTRY_2: a fixup's place in the segment's data stream: found among the data entries
 ; and their fixup blocks (a small one added in place, else a new fixup entry).
 FIXUP_ADD_SMALL:	pop	es	;@12AE5
-	cmp	byte ptr es:[4], 0	;@12AE6
+	cmp	byte ptr es:[OBJ_KIND], 0	;@12AE6
 	jne	@@1	;@12AEC
-	mov	ax, word ptr es:[1Eh]	;@12AEE
+	mov	ax, word ptr es:[OSEG_FIXUPS]	;@12AEE
 	and	ax, ax	;@12AF2
 	je	@@3	;@12AF4
 	push	es	;@12AF6
@@ -1180,9 +1180,9 @@ FIXUP_IN_DATA:	sub	bx, word ptr es:[8]	;@12B9C
 NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	test	byte ptr ds:[PASS_FLAGS], 2	;@12BD8
 	jne	FIXUP_STRUCTURE	;@12BDD
-	cmp	byte ptr es:[4], 0	;@12BDF
+	cmp	byte ptr es:[OBJ_KIND], 0	;@12BDF
 	jne	FIXUP_NEW_ENTRY	;@12BE5
-	mov	ax, word ptr es:[1Ch]	;@12BE7
+	mov	ax, word ptr es:[OSEG_PENDING]	;@12BE7
 	or	ax, ax	;@12BEB
 	je	@@1	;@12BED
 	push	es	;@12BEF
@@ -1193,7 +1193,7 @@ NOTE_DATA_FIXUP:	mov	es, ax	;@12BD6
 	push	di	;@12BFC
 	call	SEGMENT_FLUSH_PENDING	;@12BFD
 	pop	di	;@12C00
-@@1:	mov	ax, word ptr es:[1Eh]	;@12C01
+@@1:	mov	ax, word ptr es:[OSEG_FIXUPS]	;@12C01
 	or	ax, ax	;@12C05
 	je	FIXUP_NEW_ENTRY_2	;@12C07
 	push	es	;@12C09
@@ -1273,8 +1273,8 @@ NEW_FIXUP_ENTRY:	push	es	;@12C51
 	ret	;@12C88
 ; GROUP_ADD_SEGMENT: the segment item AX linked into the group item CX's list.
 GROUP_ADD_SEGMENT:	mov	es, ax	;@12C89
-	mov	ax, word ptr es:[0Ah]	;@12C8B
-	mov	word ptr es:[0Ah], cx	;@12C8F
+	mov	ax, word ptr es:[OSEG_GROUP_NEXT]	;@12C8B
+	mov	word ptr es:[OSEG_GROUP_NEXT], cx	;@12C8F
 	mov	es, cx	;@12C94
 	mov	word ptr es:[0Ah], ax	;@12C96
 	retf	;@12C9A
@@ -1283,7 +1283,7 @@ GROUP_ADD_SEGMENT:	mov	es, ax	;@12C89
 OBJ_FREE_ALL:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@12C9B
 @@1:	jcxz	@@2	;@12C9F
 	mov	es, cx	;@12CA1
-	push	word ptr es:[2]	;@12CA3
+	push	word ptr es:[OBJ_NEXT]	;@12CA3
 	call	FREE_OBJ_ITEM	;@12CA8
 	pop	cx	;@12CAB
 	jmp	@@1	;@12CAC
@@ -1308,7 +1308,7 @@ OBJ_NEXT_PASS:	xor	ax, ax	;@12CCA
 	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@12CD5
 @@1:	jcxz	@@6	;@12CD9
 	mov	es, cx	;@12CDB
-	mov	al, byte ptr es:[4]	;@12CDD
+	mov	al, byte ptr es:[OBJ_KIND]	;@12CDD
 	cmp	al, 0	;@12CE1
 	je	@@8	;@12CE3
 	cmp	al, 0Ah	;@12CE5
@@ -1329,13 +1329,13 @@ OBJ_NEXT_PASS:	xor	ax, ax	;@12CCA
 	je	@@7	;@12D03
 	cmp	al, 1Fh	;@12D05
 	je	@@7	;@12D07
-	push	word ptr es:[2]	;@12D09
-	mov	dx, word ptr es:[0]	;@12D0E
-	mov	cx, word ptr es:[2]	;@12D13
+	push	word ptr es:[OBJ_NEXT]	;@12D09
+	mov	dx, word ptr es:[OBJ_PREV]	;@12D0E
+	mov	cx, word ptr es:[OBJ_NEXT]	;@12D13
 	jcxz	@@2	;@12D18
 	push	ds	;@12D1A
 	mov	ds, cx	;@12D1B
-	mov	word ptr ds:[0], dx	;@12D1D
+	mov	word ptr ds:[OBJ_PREV], dx	;@12D1D
 	pop	ds	;@12D21
 	jmp	short @@3	;@12D22
 @@2:	mov	word ptr ds:[OBJ_ITEM_TAIL], dx	;@12D24
@@ -1351,10 +1351,10 @@ OBJ_NEXT_PASS:	xor	ax, ax	;@12CCA
 	pop	cx	;@12D3D
 	jmp	@@1	;@12D3E
 @@6:	retf	;@12D40
-@@7:	mov	cx, word ptr es:[2]	;@12D41
+@@7:	mov	cx, word ptr es:[OBJ_NEXT]	;@12D41
 	jmp	@@1	;@12D46
 @@8:	call	FREE_OBJ_CHILDREN	;@12D48
-	mov	word ptr es:[1Ah], ax	;@12D4B
+	mov	word ptr es:[OSEG_SEARCH], ax	;@12D4B
 	jmp	@@7	;@12D4F
 ; OBJ_FREE_POOL: give the item pool's unused paragraphs back to the heap.
 OBJ_FREE_POOL:	mov	dx, word ptr ds:[OBJ_POOL_LEFT]	;@12D51
@@ -1499,7 +1499,7 @@ NEW_OBJ_ITEM:	push	ax	;@12E99
 	jcxz	@@1	;@12EBA
 	push	ds	;@12EBC
 	mov	ds, cx	;@12EBD
-	mov	word ptr ds:[2], dx	;@12EBF
+	mov	word ptr ds:[OBJ_NEXT], dx	;@12EBF
 	pop	ds	;@12EC3
 	jmp	short @@2	;@12EC4
 @@1:	mov	word ptr ds:[OBJ_ITEM_HEAD], dx	;@12EC6
@@ -1654,8 +1654,8 @@ OBJ_ALLOC_RET:	ret	;@13026
 FOR_EACH_OF_KIND_2:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13027
 @@1:	jcxz	@@3	;@1302B
 	mov	es, cx	;@1302D
-	push	word ptr es:[2]	;@1302F
-	cmp	byte ptr es:[4], al	;@13034
+	push	word ptr es:[OBJ_NEXT]	;@1302F
+	cmp	byte ptr es:[OBJ_KIND], al	;@13034
 	jne	@@2	;@13039
 	push	ax	;@1303B
 	push	bx	;@1303C
@@ -1668,15 +1668,15 @@ FOR_EACH_OF_KIND_2:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13027
 ; OBJ_WRITE_DEPENDENCY: a dependency item's record (COMENT E9h): its name, file time and date,
 ; through
 ; WRITE_DEPENDENCY.
-OBJ_WRITE_DEPENDENCY:	mov	ax, word ptr es:[6]	;@13045
-	mov	cl, byte ptr es:[5]	;@13049
-	mov	bx, word ptr es:[0Ah]	;@1304E
-	mov	dx, word ptr es:[0Ch]	;@13053
-	mov	word ptr es:[8], 0	;@13058
+OBJ_WRITE_DEPENDENCY:	mov	ax, word ptr es:[OBJ_NAME]	;@13045
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13049
+	mov	bx, word ptr es:[ODEP_TIME]	;@1304E
+	mov	dx, word ptr es:[ODEP_DATE]	;@13053
+	mov	word ptr es:[OBJ_INDEX], 0	;@13058
 	jmp	WRITE_DEPENDENCY	;@1305F
 ; OBJ_WRITE_INCLUDELIB: an INCLUDELIB item's record (COMENT 9Fh), through WRITE_INCLUDELIB.
-OBJ_WRITE_INCLUDELIB:	mov	ax, word ptr es:[6]	;@13062
-	mov	cl, byte ptr es:[5]	;@13066
+OBJ_WRITE_INCLUDELIB:	mov	ax, word ptr es:[OBJ_NAME]	;@13062
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13066
 	jmp	WRITE_INCLUDELIB	;@1306B
 ; OBJ_WRITE_SOURCE_NAMES, OBJ_WRITE_LINE_DELTAS: the source files' records, and a debug stream's
 ; packed line steps (a nibble each) as line entries.
@@ -1695,19 +1695,19 @@ OBJ_WRITE_SOURCE_NAMES:	mov	word ptr ds:[LINE_SOURCE_FILE], 0	;@1306E
 	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13097
 @@2:	jcxz	@@4	;@1309B
 	mov	es, cx	;@1309D
-	cmp	byte ptr es:[4], 8	;@1309F
+	cmp	byte ptr es:[OBJ_KIND], 8	;@1309F
 	je	@@3	;@130A5
-	mov	cx, word ptr es:[2]	;@130A7
+	mov	cx, word ptr es:[OBJ_NEXT]	;@130A7
 	jmp	@@2	;@130AC
 @@3:	push	es	;@130AE
-	mov	ax, word ptr es:[6]	;@130AF
-	mov	cl, byte ptr es:[5]	;@130B3
-	mov	bx, word ptr es:[0Ah]	;@130B8
-	mov	dx, word ptr es:[0Ch]	;@130BD
-	mov	bp, word ptr es:[8]	;@130C2
+	mov	ax, word ptr es:[OBJ_NAME]	;@130AF
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@130B3
+	mov	bx, word ptr es:[ODEP_TIME]	;@130B8
+	mov	dx, word ptr es:[ODEP_DATE]	;@130BD
+	mov	bp, word ptr es:[OBJ_INDEX]	;@130C2
 	call	WRITE_SOURCE_FILE	;@130C7
 	pop	es	;@130CA
-	mov	word ptr es:[8], ax	;@130CB
+	mov	word ptr es:[OBJ_INDEX], ax	;@130CB
 @@4:	ret	;@130CF
 OBJ_WRITE_LINE_DELTAS:	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0FFh	;@130D0
 	mov	si, 8	;@130D5
@@ -2001,7 +2001,7 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@133A6
 	mov	word ptr ds:[LINE_NUMBER], cx	;@133B5
 @@2:	jcxz	@@4	;@133B9
 	mov	es, cx	;@133BB
-	mov	al, byte ptr es:[4]	;@133BD
+	mov	al, byte ptr es:[OBJ_KIND]	;@133BD
 	push	es	;@133C1
 	cmp	al, 1Fh	;@133C2
 	je	@@5	;@133C4
@@ -2018,7 +2018,7 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@133A6
 	cmp	al, 1Ah	;@133DA
 	je	@@12	;@133DC
 @@3:	pop	es	;@133DE
-	mov	cx, word ptr es:[2]	;@133DF
+	mov	cx, word ptr es:[OBJ_NEXT]	;@133DF
 	jmp	@@2	;@133E4
 @@4:	ret	;@133E6
 @@5:	mov	bx, word ptr es:[16h]	;@133E7
@@ -2100,8 +2100,8 @@ OBJ_WRITE_LOCALS_SEG:	xor	di, di	;@134AE
 	mov	es, word ptr es:[0Ah]	;@134D0
 	mov	si, word ptr es:[8]	;@134D5
 	pop	es	;@134DA
-	mov	ax, word ptr es:[6]	;@134DB
-	mov	cl, byte ptr es:[5]	;@134DF
+	mov	ax, word ptr es:[OBJ_NAME]	;@134DB
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@134DF
 	xor	ch, ch	;@134E4
 	mov	bp, word ptr es:[8]	;@134E6
 	jmp	WRITE_LOCALS	;@134EB
@@ -2109,12 +2109,12 @@ OBJ_WRITE_LOCALS_SEG:	xor	di, di	;@134AE
 ; symbol records.
 OBJ_WRITE_LOCALS:	mov	bx, word ptr es:[0Ch]	;@134EE
 	mov	dx, word ptr es:[0Eh]	;@134F3
-	mov	ax, word ptr es:[6]	;@134F8
-	mov	cl, byte ptr es:[5]	;@134FC
+	mov	ax, word ptr es:[OBJ_NAME]	;@134F8
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@134FC
 	mov	bp, word ptr es:[8]	;@13501
 	jmp	WRITE_LOCALS_2	;@13506
-OBJ_WRITE_LOCALS_2:	mov	ax, word ptr es:[6]	;@13509
-	mov	cl, byte ptr es:[5]	;@1350D
+OBJ_WRITE_LOCALS_2:	mov	ax, word ptr es:[OBJ_NAME]	;@13509
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@1350D
 	mov	bp, word ptr es:[8]	;@13512
 	jmp	WRITE_LOCALS_3	;@13517
 ; ORDER_SEGMENTS: with /a (alphabetic segment order), the segment items sorted by name.
@@ -2139,7 +2139,7 @@ ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@1351A
 	je	@@6	;@1354C
 	xchg	word ptr ds:[OBJ_ITEM_HEAD], ax	;@1354E
 	mov	es, word ptr ds:[SORTED_SEGMENT_TAIL]	;@13552
-	mov	word ptr es:[2], ax	;@13556
+	mov	word ptr es:[OBJ_NEXT], ax	;@13556
 	and	ax, ax	;@1355A
 	je	@@6	;@1355C
 	mov	cx, es	;@1355E
@@ -2156,15 +2156,15 @@ ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@1351A
 	pop	cx	;@13576
 	jae	@@9	;@13577
 	mov	es, cx	;@13579
-	mov	cx, word ptr es:[2]	;@1357B
+	mov	cx, word ptr es:[OBJ_NEXT]	;@1357B
 	jmp	@@8	;@13580
 @@9:	mov	es, dx	;@13582
 	mov	dx, es	;@13584
 	jcxz	@@10	;@13586
 	push	ds	;@13588
 	mov	ds, cx	;@13589
-	mov	ax, word ptr ds:[0]	;@1358B
-	mov	word ptr ds:[0], dx	;@1358E
+	mov	ax, word ptr ds:[OBJ_PREV]	;@1358B
+	mov	word ptr ds:[OBJ_PREV], dx	;@1358E
 	pop	ds	;@13592
 	jmp	short @@11	;@13593
 @@10:	mov	ax, word ptr ds:[SORTED_SEGMENT_TAIL]	;@13595
@@ -2227,89 +2227,89 @@ ORDER_SEGMENTS:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@1351A
 ; OBJ_WRITE_EXTERN, OBJ_WRITE_SEGMENT, OBJ_WRITE_SEGMENT_2: write an object item's records,
 ; through FOR_EACH_OF_KIND.
 OBJ_WRITE_MODULE:	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0FFh	;@1361A
-	mov	dx, word ptr es:[6]	;@1361F
-	mov	cl, byte ptr es:[5]	;@13624
+	mov	dx, word ptr es:[OBJ_NAME]	;@1361F
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13624
 	jmp	WRITE_THEADR	;@13629
-OBJ_WRITE_SEGMENT:	mov	dl, byte ptr es:[19h]	;@1362C
+OBJ_WRITE_SEGMENT:	mov	dl, byte ptr es:[OSEG_ATTR]	;@1362C
 	test	dl, 2	;@13631
 	jne	@@1	;@13634
 	push	es	;@13636
-	mov	ax, word ptr es:[6]	;@13637
-	mov	cl, byte ptr es:[5]	;@1363B
-	mov	bx, word ptr es:[14h]	;@13640
-	mov	si, word ptr es:[16h]	;@13645
-	mov	dh, byte ptr es:[18h]	;@1364A
-	mov	di, word ptr es:[10h]	;@1364F
-	mov	bp, word ptr es:[12h]	;@13654
+	mov	ax, word ptr es:[OBJ_NAME]	;@13637
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@1363B
+	mov	bx, word ptr es:[OSEG_FRAME]	;@13640
+	mov	si, word ptr es:[OSEG_CLASS]	;@13645
+	mov	dh, byte ptr es:[OSEG_CLASS_LENGTH]	;@1364A
+	mov	di, word ptr es:[OSEG_SIZE]	;@1364F
+	mov	bp, word ptr es:[OSEG_SIZE_HIGH]	;@13654
 	call	WRITE_SEGMENT_LNAMES	;@13659
 	pop	es	;@1365C
-	mov	word ptr es:[8], ax	;@1365D
+	mov	word ptr es:[OBJ_INDEX], ax	;@1365D
 @@1:	ret	;@13661
 OBJ_WRITE_GROUP:	push	es	;@13662
-	mov	ax, word ptr es:[6]	;@13663
-	mov	cl, byte ptr es:[5]	;@13667
+	mov	ax, word ptr es:[OBJ_NAME]	;@13663
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13667
 	call	WRITE_GRPDEF	;@1366C
 	pop	es	;@1366F
-	mov	word ptr es:[8], ax	;@13670
-	mov	cx, word ptr es:[0Ah]	;@13674
+	mov	word ptr es:[OBJ_INDEX], ax	;@13670
+	mov	cx, word ptr es:[OGRP_SEGMENTS]	;@13674
 @@1:	jcxz	@@2	;@13679
 	mov	es, cx	;@1367B
 	push	es	;@1367D
-	mov	ax, word ptr es:[8]	;@1367E
+	mov	ax, word ptr es:[OBJ_INDEX]	;@1367E
 	call	WRITE_GROUP_MEMBER	;@13682
 	pop	es	;@13685
-	mov	cx, word ptr es:[0Ah]	;@13686
+	mov	cx, word ptr es:[OSEG_GROUP_NEXT]	;@13686
 	jmp	@@1	;@1368B
 @@2:	jmp	END_GROUP_RECORD	;@1368D
 ; OBJ_WRITE_COMM: a communal variable's record (WRITE_SEGDEF, CH 1 when +14h is set, size
 ; +10h:+12h),
 ; its index kept at +8.
 OBJ_WRITE_COMM:	push	es	;@13690
-	mov	ax, word ptr es:[6]	;@13691
-	mov	cl, byte ptr es:[5]	;@13695
-	mov	ch, byte ptr es:[14h]	;@1369A
+	mov	ax, word ptr es:[OBJ_NAME]	;@13691
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13695
+	mov	ch, byte ptr es:[OCOMM_FAR]	;@1369A
 	and	ch, ch	;@1369F
 	je	@@1	;@136A1
 	mov	ch, 1	;@136A3
-@@1:	mov	bx, word ptr es:[0Ch]	;@136A5
-	mov	dx, word ptr es:[0Eh]	;@136AA
-	mov	si, word ptr es:[10h]	;@136AF
-	mov	di, word ptr es:[12h]	;@136B4
+@@1:	mov	bx, word ptr es:[OCOMM_COUNT]	;@136A5
+	mov	dx, word ptr es:[OCOMM_COUNT_HIGH]	;@136AA
+	mov	si, word ptr es:[OCOMM_SIZE]	;@136AF
+	mov	di, word ptr es:[OCOMM_SIZE_HIGH]	;@136B4
 	call	WRITE_SEGDEF	;@136B9
 	pop	es	;@136BC
-	mov	word ptr es:[8], ax	;@136BD
+	mov	word ptr es:[OBJ_INDEX], ax	;@136BD
 	ret	;@136C1
-OBJ_WRITE_SEGMENT_2:	test	byte ptr es:[19h], 2	;@136C2
+OBJ_WRITE_SEGMENT_2:	test	byte ptr es:[OSEG_ATTR], 2	;@136C2
 	je	@@1	;@136C8
 	push	es	;@136CA
-	mov	ax, word ptr es:[6]	;@136CB
-	mov	cl, byte ptr es:[5]	;@136CF
+	mov	ax, word ptr es:[OBJ_NAME]	;@136CB
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@136CF
 	mov	ch, 2	;@136D4
-	mov	si, word ptr es:[10h]	;@136D6
-	mov	di, word ptr es:[12h]	;@136DB
-	mov	es, word ptr es:[14h]	;@136E0
+	mov	si, word ptr es:[OSEG_SIZE]	;@136D6
+	mov	di, word ptr es:[OSEG_SIZE_HIGH]	;@136DB
+	mov	es, word ptr es:[OSEG_FRAME]	;@136E0
 	mov	bx, word ptr es:[8]	;@136E5
 	call	WRITE_SEGDEF	;@136EA
 	pop	es	;@136ED
 	or	ax, 4000h	;@136EE
-	mov	word ptr es:[8], ax	;@136F1
+	mov	word ptr es:[OBJ_INDEX], ax	;@136F1
 @@1:	ret	;@136F5
 ; OBJ_WRITE_EXTERN: an external's EXTDEF (index kept at +8); with /zi (OPTION_FLAGS 4000h) also its
 ; type
 ; record (WRITE_EXTERNAL_TYPE).
 OBJ_WRITE_EXTERN:	push	es	;@136F6
-	mov	ax, word ptr es:[6]	;@136F7
-	mov	cl, byte ptr es:[5]	;@136FB
+	mov	ax, word ptr es:[OBJ_NAME]	;@136F7
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@136FB
 	call	WRITE_EXTDEF	;@13700
 	pop	es	;@13703
-	mov	word ptr es:[8], ax	;@13704
+	mov	word ptr es:[OBJ_INDEX], ax	;@13704
 	test	word ptr ds:[OPTION_FLAGS], 4000h	;@13708
 	jne	@@1	;@1370E
 	ret	;@13710
 @@1:	push	es	;@13711
 	call	FLUSH_PENDING_RECORD	;@13712
 	pop	es	;@13715
-	mov	ax, word ptr es:[0Ah]	;@13716
+	mov	ax, word ptr es:[OEXT_TYPE]	;@13716
 	call	WRITE_EXTERNAL_TYPE	;@1371A
 	jmp	END_EXTDEF	;@1371D
 ; OBJ_WRITE_PUBLICDLL, OBJ_WRITE_PUBLIC_2: object items of kind 12h (a PUBLICDLL: PUBDEF and
@@ -2318,14 +2318,14 @@ OBJ_WRITE_EXTERN:	push	es	;@136F6
 OBJ_WRITE_PUBLICDLL:	push	es	;@13720
 	call	@@1	;@13721
 	pop	es	;@13724
-	mov	ax, word ptr es:[6]	;@13725
-	mov	cl, byte ptr es:[5]	;@13729
+	mov	ax, word ptr es:[OBJ_NAME]	;@13725
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13729
 	jmp	WRITE_EXPDEF	;@1372E
 @@1:	xor	si, si	;@13731
 	xor	di, di	;@13733
-	mov	cx, word ptr es:[0Ah]	;@13735
+	mov	cx, word ptr es:[OPUB_GROUP]	;@13735
 	jcxz	@@3	;@1373A
-	mov	dx, word ptr es:[10h]	;@1373C
+	mov	dx, word ptr es:[OPUB_SEGMENT]	;@1373C
 	push	es	;@13741
 	mov	es, cx	;@13742
 	mov	si, word ptr es:[8]	;@13744
@@ -2334,23 +2334,23 @@ OBJ_WRITE_PUBLICDLL:	push	es	;@13720
 	mov	es, dx	;@1374D
 	mov	di, word ptr es:[8]	;@1374F
 @@2:	pop	es	;@13754
-@@3:	mov	bx, word ptr es:[0Ch]	;@13755
-	mov	dx, word ptr es:[0Eh]	;@1375A
-	mov	ax, word ptr es:[6]	;@1375F
-	mov	cl, byte ptr es:[5]	;@13763
+@@3:	mov	bx, word ptr es:[OPUB_OFFSET]	;@13755
+	mov	dx, word ptr es:[OPUB_OFFSET_HIGH]	;@1375A
+	mov	ax, word ptr es:[OBJ_NAME]	;@1375F
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13763
 	push	es	;@13768
 	call	WRITE_PUBDEF	;@13769
 	pop	es	;@1376C
 	test	word ptr ds:[OPTION_FLAGS], 4000h	;@1376D
 	jne	@@4	;@13773
 	ret	;@13775
-@@4:	mov	ax, word ptr es:[12h]	;@13776
+@@4:	mov	ax, word ptr es:[OPUB_NUMBER]	;@13776
 	jmp	WRITE_PUBLIC_TYPE	;@1377A
 OBJ_WRITE_PUBLIC_2:	xor	si, si	;@1377D
 	xor	di, di	;@1377F
-	mov	cx, word ptr es:[0Ah]	;@13781
+	mov	cx, word ptr es:[OPUB_GROUP]	;@13781
 	jcxz	@@2	;@13786
-	mov	dx, word ptr es:[10h]	;@13788
+	mov	dx, word ptr es:[OPUB_SEGMENT]	;@13788
 	push	es	;@1378D
 	mov	es, cx	;@1378E
 	mov	si, word ptr es:[8]	;@13790
@@ -2359,10 +2359,10 @@ OBJ_WRITE_PUBLIC_2:	xor	si, si	;@1377D
 	mov	es, dx	;@13799
 	mov	di, word ptr es:[8]	;@1379B
 @@1:	pop	es	;@137A0
-@@2:	mov	bx, word ptr es:[0Ch]	;@137A1
-	mov	dx, word ptr es:[0Eh]	;@137A6
-	mov	ax, word ptr es:[6]	;@137AB
-	mov	cl, byte ptr es:[5]	;@137AF
+@@2:	mov	bx, word ptr es:[OPUB_OFFSET]	;@137A1
+	mov	dx, word ptr es:[OPUB_OFFSET_HIGH]	;@137A6
+	mov	ax, word ptr es:[OBJ_NAME]	;@137AB
+	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@137AF
 	jmp	WRITE_LPUBDEF	;@137B4
 ; OBJ_WRITE_MODEND: the object item of kind 0Eh (END and its start address) as the MODEND record.
 OBJ_WRITE_MODEND:	cmp	byte ptr es:[5], 0	;@137B7
@@ -2387,9 +2387,9 @@ OBJ_WRITE_MODEND:	cmp	byte ptr es:[5], 0	;@137B7
 @@1:	mov	al, byte ptr es:[5]	;@137F3
 	jmp	WRITE_MODEND	;@137F7
 ; OBJ_WRITE_SEGMENT_DATA: a segment's data stream as LEDATA records (with their fixups).
-OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
+OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[OBJ_INDEX]	;@137FA
 	mov	word ptr ds:[DATA_SEGMENT_INDEX], ax	;@137FE
-	mov	ax, word ptr es:[0Ch]	;@13801
+	mov	ax, word ptr es:[OSEG_FIRST]	;@13801
 	and	ax, ax	;@13805
 	je	@@3	;@13807
 @@1:	mov	es, ax	;@13809
@@ -2424,7 +2424,7 @@ OBJ_WRITE_SEGMENT_DATA:	mov	ax, word ptr es:[8]	;@137FA
 	mov	di, dx	;@1385C
 	add	dx, cx	;@1385E
 	call	LEDATA_PUT_BYTES	;@13860
-	mov	word ptr ss:[5014h], ds	;@13863
+	mov	word ptr ss:[DATA_RUN_END], ds	;@13863
 @@8:	mov	ax, word ptr ds:[2]	;@13868
 	and	ax, ax	;@1386B
 	je	@@9	;@1386D
@@ -2654,8 +2654,8 @@ FIXUP_TARGET_METHODS:	push	ax	;@13A8A
 FOR_EACH_OF_KIND:	mov	cx, word ptr ds:[OBJ_ITEM_HEAD]	;@13ABB
 @@1:	jcxz	@@3	;@13ABF
 	mov	es, cx	;@13AC1
-	push	word ptr es:[2]	;@13AC3
-	cmp	byte ptr es:[4], al	;@13AC8
+	push	word ptr es:[OBJ_NEXT]	;@13AC3
+	cmp	byte ptr es:[OBJ_KIND], al	;@13AC8
 	jne	@@2	;@13ACD
 	push	ax	;@13ACF
 	push	bx	;@13AD0
