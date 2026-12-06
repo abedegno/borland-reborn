@@ -4,6 +4,157 @@
 	locals
 	public	SEG5_START
 	extrn	LIST_INIT:far, SYMBOLS_INIT:far
+	extrn	ALIGN_CHECK_BYTE:near, ALIGN_CHECK_DWORD:near, ALIGN_CHECK_NONE:near
+	extrn	ALIGN_CHECK_WORD:near, CONTINUE_MEMBER_WALK:near, DATA_DEBUG_FAR32_PTR:near
+	extrn	DATA_DEBUG_FAR_PTR:near, DATA_DEBUG_NEAR32_PTR:near, DATA_DEBUG_NEAR_PTR:near
+	extrn	DATA_DEBUG_TYPE:near, DATA_ITEM_DB:near, DATA_ITEM_DD:near, DATA_ITEM_DF:near
+	extrn	DATA_ITEM_DQ:near, DATA_ITEM_DT:near, DATA_ITEM_DW:near, DIR_ALIGN:near
+	extrn	DIR_ARG:near, DIR_ASSUME:near, DIR_CODESEG:near, DIR_COMM:near, DIR_COMMENT:near
+	extrn	DIR_CONST:near, DIR_DATASEG:near, DIR_DB:near, DIR_DD:near, DIR_DISPLAY:near
+	extrn	DIR_DOSSEG:near, DIR_DOT_ALPHA:near, DIR_DOT_SEQ:near, DIR_DOT_TFCOND:near
+	extrn	DIR_DOT_XALL:near, DIR_DP:near, DIR_DQ:near, DIR_DT:near, DIR_DW:near, DIR_ELSE:near
+	extrn	DIR_ELSEIF:near, DIR_ELSEIF1:near, DIR_ELSEIF2:near, DIR_ELSEIFB:near
+	extrn	DIR_ELSEIFDEF:near, DIR_ELSEIFDIF:near, DIR_ELSEIFDIFI:near, DIR_ELSEIFE:near
+	extrn	DIR_ELSEIFIDN:near, DIR_ELSEIFIDNI:near, DIR_ELSEIFNB:near, DIR_ELSEIFNDEF:near
+	extrn	DIR_EMUL:near, DIR_END:near, DIR_ENDIF:near, DIR_ENDM:near, DIR_ENDP:near
+	extrn	DIR_ENDS:near, DIR_ERR:near, DIR_ERRIF:near, DIR_ERRIF1:near, DIR_ERRIF2:near
+	extrn	DIR_ERRIFB:near, DIR_ERRIFDEF:near, DIR_ERRIFDIF:near, DIR_ERRIFDIFI:near
+	extrn	DIR_ERRIFE:near, DIR_ERRIFIDN:near, DIR_ERRIFIDNI:near, DIR_ERRIFNB:near
+	extrn	DIR_ERRIFNDEF:near, DIR_EVEN:near, DIR_EVENDATA:near, DIR_EXITM:near, DIR_EXTRN:near
+	extrn	DIR_FARDATA:near, DIR_GLOBAL:near, DIR_GROUP:near, DIR_IDEAL:near, DIR_IF:near
+	extrn	DIR_IF1:near, DIR_IF2:near, DIR_IFB:near, DIR_IFDEF:near, DIR_IFDIF:near
+	extrn	DIR_IFDIFI:near, DIR_IFE:near, DIR_IFIDN:near, DIR_IFIDNI:near, DIR_IFNB:near
+	extrn	DIR_IFNDEF:near, DIR_INCLUDE:near, DIR_INCLUDELIB:near, DIR_IRP:near, DIR_IRPC:near
+	extrn	DIR_JUMPS:near, DIR_LABEL:near, DIR_LOCAL:near, DIR_LOCALS:near, DIR_MACRO:near
+	extrn	DIR_MASM:near, DIR_MASM51:near, DIR_MODEL:near, DIR_MULTERRS:near, DIR_NAME:near
+	extrn	DIR_NOEMUL:near, DIR_NOJUMPS:near, DIR_NOLOCALS:near, DIR_NOMASM51:near
+	extrn	DIR_NOMULTERRS:near, DIR_NOSMART:near, DIR_NOWARN:near, DIR_ORG:near, DIR_P186:near
+	extrn	DIR_P286:near, DIR_P286N:near, DIR_P287:near, DIR_P386:near, DIR_P386N:near
+	extrn	DIR_P387:near, DIR_P486:near, DIR_P486N:near, DIR_P8086:near, DIR_P8087:near
+	extrn	DIR_PAGE:near, DIR_PCT:near, DIR_PCT_BIN:near, DIR_PCT_CONDS:near, DIR_PCT_CREF:near
+	extrn	DIR_PCT_CREFALL:near, DIR_PCT_CREFREF:near, DIR_PCT_CREFUREF:near, DIR_PCT_CTLS:near
+	extrn	DIR_PCT_DEPTH:near, DIR_PCT_INCL:near, DIR_PCT_LINUM:near, DIR_PCT_LIST:near
+	extrn	DIR_PCT_MACS:near, DIR_PCT_NEWPAGE:near, DIR_PCT_NOCONDS:near, DIR_PCT_NOCREF:near
+	extrn	DIR_PCT_NOCTLS:near, DIR_PCT_NOINCL:near, DIR_PCT_NOLIST:near, DIR_PCT_NOMACS:near
+	extrn	DIR_PCT_NOSYMS:near, DIR_PCT_NOTOC:near, DIR_PCT_NOTRUNC:near, DIR_PCT_OUT:near
+	extrn	DIR_PCT_PAGESIZE:near, DIR_PCT_PCNT:near, DIR_PCT_POPLCTL:near
+	extrn	DIR_PCT_PUSHLCTL:near, DIR_PCT_SUBTTL:near, DIR_PCT_SYMS:near, DIR_PCT_TABSIZE:near
+	extrn	DIR_PCT_TEXT:near, DIR_PCT_TITLE:near, DIR_PCT_TOC:near, DIR_PCT_TRUNC:near
+	extrn	DIR_PNO87:near, DIR_PROC:near, DIR_PUBLIC:near, DIR_PUBLICDLL:near, DIR_PURGE:near
+	extrn	DIR_QDEBUG:near, DIR_QUIRKS:near, DIR_RADIX:near, DIR_RECORD:near, DIR_REPT:near
+	extrn	DIR_SEGMENT:near, DIR_SMART:near, DIR_STACK:near, DIR_STARTUPCODE:near
+	extrn	DIR_STRUC:near, DIR_SUBTTL:near, DIR_TITLE:near, DIR_UDATASEG:near
+	extrn	DIR_UFARDATA:near, DIR_UNION:near, DIR_USES:near, DIR_WARN:near
+	extrn	EMIT_STRUC_MEMBER:near, EMIT_UNION_MEMBER:near, ENDS_STATEMENT:near
+	extrn	EPILOG_NORMAL:near, EPILOG_ODDFAR:near, EPILOG_ODDNEAR:near, EPILOG_WINDOWS:near
+	extrn	ERROR_STRUCT_OVERRIDE:near, HEADING_MACROS:near, HEADING_RECORDS:near
+	extrn	HEADING_SEGMENTS:near, HEADING_STRUCTURES:near, INIT_ADDRESS:near
+	extrn	INIT_ADDRESS_VALUE:near, INIT_COPY_VALUE:near, EMIT_STRUC_DEFAULTS:near
+	extrn	INIT_DATA_VALUE:near, INIT_RESERVED:near, INIT_STRUC_DEFAULT:near
+	extrn	INIT_STRUC_VALUE:near, INIT_UNION_DEFAULT:near, INS_AAA:near, INS_AAD:near
+	extrn	INS_AAM:near, INS_AAS:near, INS_ADC:near, INS_ADD:near, INS_AND:near, INS_ARPL:near
+	extrn	INS_BOUND:near, INS_BSF:near, INS_BSR:near, INS_BSWAP:near, INS_BT:near
+	extrn	INS_BTC:near, INS_BTR:near, INS_BTS:near, INS_CALL:near, INS_CBW:near, INS_CDQ:near
+	extrn	INS_CLC:near, INS_CLD:near, INS_CLI:near, INS_CLTS:near, INS_CMC:near, INS_CMP:near
+	extrn	INS_CMPS:near, INS_CMPSB:near, INS_CMPSD:near, INS_CMPSW:near, INS_CMPXCHG:near
+	extrn	INS_CWD:near, INS_CWDE:near, INS_DAA:near, INS_DAS:near, INS_DEC:near, INS_DIV:near
+	extrn	INS_ENTER:near, INS_ENTERD:near, INS_ENTERW:near, INS_ESC:near, INS_F2XM1:near
+	extrn	INS_FABS:near, INS_FADD:near, INS_FADDP:near, INS_FBLD:near, INS_FBSTP:near
+	extrn	INS_FCHS:near, INS_FCLEX:near, INS_FCOM:near, INS_FCOMP:near, INS_FCOMPP:near
+	extrn	INS_FCOS:near, INS_FDECSTP:near, INS_FDISI:near, INS_FDIV:near, INS_FDIVP:near
+	extrn	INS_FDIVR:near, INS_FDIVRP:near, INS_FENI:near, INS_FFREE:near, INS_FIADD:near
+	extrn	INS_FICOM:near, INS_FICOMP:near, INS_FIDIV:near, INS_FIDIVR:near, INS_FILD:near
+	extrn	INS_FIMUL:near, INS_FINCSTP:near, INS_FINIT:near, INS_FIST:near, INS_FISTP:near
+	extrn	INS_FISUB:near, INS_FISUBR:near, INS_FLD:near, INS_FLD1:near, INS_FLDCW:near
+	extrn	INS_FLDENV:near, INS_FLDL2E:near, INS_FLDL2T:near, INS_FLDLG2:near, INS_FLDLN2:near
+	extrn	INS_FLDPI:near, INS_FLDZ:near, INS_FMUL:near, INS_FMULP:near, INS_FNCLEX:near
+	extrn	INS_FNDISI:near, INS_FNENI:near, INS_FNINIT:near, INS_FNOP:near, INS_FNSAVE:near
+	extrn	INS_FNSTCW:near, INS_FNSTENV:near, INS_FNSTSW:near, INS_FPATAN:near, INS_FPREM:near
+	extrn	INS_FPREM1:near, INS_FPTAN:near, INS_FRNDINT:near, INS_FRSTOR:near, INS_FSAVE:near
+	extrn	INS_FSCALE:near, INS_FSETPM:near, INS_FSIN:near, INS_FSINCOS:near, INS_FSQRT:near
+	extrn	INS_FST:near, INS_FSTCW:near, INS_FSTENV:near, INS_FSTP:near, INS_FSTSW:near
+	extrn	INS_FSUB:near, INS_FSUBP:near, INS_FSUBR:near, INS_FSUBRP:near, INS_FTST:near
+	extrn	INS_FUCOM:near, INS_FUCOMP:near, INS_FUCOMPP:near, INS_FWAIT:near, INS_FXAM:near
+	extrn	INS_FXCH:near, INS_FXTRACT:near, INS_FYL2X:near, INS_FYL2XP1:near, INS_HLT:near
+	extrn	INS_IDIV:near, INS_IMUL:near, INS_IN:near, INS_INC:near, INS_INS:near, INS_INSB:near
+	extrn	INS_INSD:near, INS_INSW:near, INS_INT:near, INS_INTO:near, INS_INVD:near
+	extrn	INS_INVLPG:near, INS_IRET:near, INS_IRETD:near, INS_JA:near, INS_JAE:near
+	extrn	INS_JB:near, INS_JBE:near, INS_JCXZ:near, INS_JE:near, INS_JECXZ:near, INS_JG:near
+	extrn	INS_JGE:near, INS_JL:near, INS_JLE:near, INS_JMP:near, INS_JNE:near, INS_JNO:near
+	extrn	INS_JNP:near, INS_JNS:near, INS_JO:near, INS_JP:near, INS_JS:near, INS_LAHF:near
+	extrn	INS_LAR:near, INS_LDS:near, INS_LEA:near, INS_LEAVE:near, INS_LEAVED:near
+	extrn	INS_LEAVEW:near, INS_LES:near, INS_LFS:near, INS_LGDT:near, INS_LGS:near
+	extrn	INS_LIDT:near, INS_LLDT:near, INS_LMSW:near, INS_LOCK:near, INS_LODS:near
+	extrn	INS_LODSB:near, INS_LODSD:near, INS_LODSW:near, INS_LOOP:near, INS_LOOPD:near
+	extrn	INS_LOOPDE:near, INS_LOOPDNE:near, INS_LOOPE:near, INS_LOOPNE:near, INS_LOOPW:near
+	extrn	INS_LOOPWE:near, INS_LOOPWNE:near, INS_LSL:near, INS_LSS:near, INS_LTR:near
+	extrn	INS_MOV:near, INS_MOVS:near, INS_MOVSB:near, INS_MOVSD:near, INS_MOVSW:near
+	extrn	INS_MOVSX:near, INS_MOVZX:near, INS_MUL:near, INS_NEG:near, INS_NOP:near
+	extrn	INS_NOT:near, INS_OR:near, INS_OUT:near, INS_OUTS:near, INS_OUTSB:near
+	extrn	INS_OUTSD:near, INS_OUTSW:near, INS_POP:near, INS_POPA:near, INS_POPAD:near
+	extrn	INS_POPF:near, INS_POPFD:near, INS_PUSH:near, INS_PUSHA:near, INS_PUSHAD:near
+	extrn	INS_PUSHF:near, INS_PUSHFD:near, INS_RCL:near, INS_RCR:near, INS_REP:near
+	extrn	INS_REPNE:near, INS_RET:near, INS_RETCODE:near, INS_RETF:near, INS_RETN:near
+	extrn	INS_ROL:near, INS_ROR:near, INS_SAHF:near, INS_SAL:near, INS_SAR:near, INS_SBB:near
+	extrn	INS_SCAS:near, INS_SCASB:near, INS_SCASD:near, INS_SCASW:near, INS_SEGCS:near
+	extrn	INS_SEGDS:near, INS_SEGES:near, INS_SEGFS:near, INS_SEGGS:near, INS_SEGSS:near
+	extrn	INS_SETA:near, INS_SETAE:near, INS_SETB:near, INS_SETBE:near, INS_SETE:near
+	extrn	INS_SETG:near, INS_SETGE:near, INS_SETL:near, INS_SETLE:near, INS_SETNE:near
+	extrn	INS_SETNO:near, INS_SETNP:near, INS_SETNS:near, INS_SETO:near, INS_SETP:near
+	extrn	INS_SETS:near, INS_SGDT:near, INS_SHLD:near, INS_SHR:near, INS_SHRD:near
+	extrn	INS_SIDT:near, INS_SLDT:near, INS_SMSW:near, INS_STC:near, INS_STD:near
+	extrn	INS_STI:near, INS_STOS:near, INS_STOSB:near, INS_STOSD:near, INS_STOSW:near
+	extrn	INS_STR:near, INS_SUB:near, INS_TEST:near, INS_VERR:near, INS_VERW:near
+	extrn	INS_WAIT:near, INS_WBINVD:near, INS_XADD:near, INS_XCHG:near, INS_XLAT:near
+	extrn	INS_XLATB:near, INS_XOR:near, LEX_BACKSLASH:near, LEX_DOT:near, LEX_END_OF_LINE:near
+	extrn	LEX_LETTER_A:near, LEX_LETTER_B:near, LEX_LETTER_C:near, LEX_LETTER_D:near
+	extrn	LEX_LETTER_E:near, LEX_LETTER_J:near, LEX_LETTER_M:near, LEX_LETTER_P:near
+	extrn	LEX_LETTER_S:near, LEX_NAME:near, LEX_NEXT:near, LEX_NUMBER:near
+	extrn	LEX_PUNCTUATION:near, LEX_STRING:near, LEX_UPPER_A:near, LEX_UPPER_B:near
+	extrn	LEX_UPPER_C:near, LEX_UPPER_D:near, LEX_UPPER_E:near, LEX_UPPER_J:near
+	extrn	LEX_UPPER_M:near, LEX_UPPER_P:near, LEX_UPPER_S:near
+	extrn	LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:near, MEMBER_HAS_DATA:near
+	extrn	MEMBER_HAS_NO_DATA:near, MEMBER_SIZE_DATA:near, MEMBER_SIZE_SKIP:near
+	extrn	MEMBER_SIZE_STRUC:near, MODEL_COMPACT:near, MODEL_FARSTACK:near, MODEL_HUGE:near
+	extrn	MODEL_LARGE:near, MODEL_MEDIUM:near, MODEL_NEARSTACK:near, MODEL_SMALL:near
+	extrn	MODEL_TCHUGE:near, MODEL_TINY:near, MODEL_TPASCAL:near, NAMED_CATSTR:near
+	extrn	NAMED_COLON:near, NAMED_DB:near, NAMED_DD:near, NAMED_DEBUG_FAR32_PTR:near
+	extrn	NAMED_DEBUG_FAR_PTR:near, NAMED_DEBUG_NEAR32_PTR:near, NAMED_DEBUG_NEAR_PTR:near
+	extrn	NAMED_DEBUG_TYPE:near, NAMED_DP:near, NAMED_DQ:near, NAMED_DT:near, NAMED_DW:near
+	extrn	NAMED_ENDP:near, NAMED_EQU:near, NAMED_EQUALS:near, NAMED_GROUP:near
+	extrn	NAMED_INSTR:near, NAMED_LABEL:near, NAMED_MACRO:near, NAMED_PROC:near
+	extrn	NAMED_RECORD:near, NAMED_SEGMENT:near, NAMED_SIZESTR:near, NAMED_STRUC:near
+	extrn	NAMED_SUBSTR:near, NAMED_UNION:near, OP_BRACKET:near, OP_DIV:near, OP_EQ:near
+	extrn	OP_GE:near, OP_GT:near, OP_LE:near, OP_LENGTH:near, OP_LT:near, OP_MASK:near
+	extrn	OP_MOD:near, OP_MUL:near, OP_NE:near, OP_PAREN:near, OP_SHL:near, OP_SHR:near
+	extrn	OP_SIZE:near, OP_WIDTH:near, PROLOG_NORMAL:near, PROLOG_ODDFAR:near
+	extrn	PROLOG_ODDNEAR:near, PROLOG_WINDOWS:near, QDEBUG_B:near, QDEBUG_C:near
+	extrn	QDEBUG_E:near, QDEBUG_F:near, QDEBUG_L:near, QDEBUG_S:near, RESERVE_1:near
+	extrn	RESERVE_10:near, RESERVE_2:near, RESERVE_4:near, RESERVE_6:near, RESERVE_8:near
+	extrn	SEGATTR_AT:near, SEGATTR_BYTE:near, SEGATTR_COMMON:near, SEGATTR_DWORD:near
+	extrn	SEGATTR_EXECONLY:near, SEGATTR_EXECREAD:near, SEGATTR_MEMORY:near
+	extrn	SEGATTR_MEMPAGE:near, SEGATTR_PAGE:near, SEGATTR_PARA:near, SEGATTR_PRIVATE:near
+	extrn	SEGATTR_PUBLIC:near, SEGATTR_READONLY:near, SEGATTR_READWRITE:near
+	extrn	SEGATTR_STACK:near, SEGATTR_USE16:near, SEGATTR_USE32:near, SEGATTR_VIRTUAL:near
+	extrn	SEGATTR_WORD:near, SKIP_INIT_STRUC:near, SKIP_INIT_UNION:near, SKIP_INIT_VALUE:near
+	extrn	STACKOPT_FARSTACK:near, STACKOPT_NEARSTACK:near, STOP_MEMBER_WALK:near
+	extrn	STREAM_BEGIN_SCOPE:near, STREAM_COMMENT:near, STREAM_COMMENT_END:near
+	extrn	STREAM_END_SCOPE:near, STREAM_LINE:near, STREAM_LINE_STEP:near, STREAM_LOCALS:near
+	extrn	STREAM_LOCALS_2:near, STREAM_LOCALS_3:near, STRUC_HAS_DATA:near, SYMTAB_ALIAS:near
+	extrn	SYMTAB_EXTERN:near, SYMTAB_NEAR:near, SYMTAB_NUMBER:near, SYMTAB_NUMBER_2:near
+	extrn	SYMTAB_RECORD_LINE:near, SYMTAB_SEGMENT_LINE:near, SYMTAB_STRUCTURE_LINE:near
+	extrn	SYMTAB_TEXT:near, TERM_BRACKET:near, TERM_DIGIT_NAME:near, TERM_EQUALS_VALUE:near
+	extrn	TERM_EQU_VALUE:near, TERM_EXTERNAL:near, TERM_LENGTH:near, TERM_MASK:near
+	extrn	TERM_NEAR_LABEL:near, TERM_OFFSET:near, TERM_PAREN:near, TERM_RECORD:near
+	extrn	TERM_RECORD_FIELD:near, TERM_REGISTER_KIND:near, TERM_SEG:near
+	extrn	TERM_SEGMENT_NAME:near, TERM_SEGMENT_OR_GROUP:near, TERM_SIZE:near
+	extrn	TERM_STRUCTURE:near, TERM_STRUC_MEMBER:near, TERM_THIS:near, TERM_UNDEFINED:near
+	extrn	TERM_WIDTH:near, TYPE_BYTE:near, TYPE_CODEPTR:near, TYPE_DATAPTR:near
+	extrn	TYPE_DWORD:near, TYPE_FAR:near, TYPE_NEAR:near, TYPE_PROC:near, TYPE_PWORD:near
+	extrn	TYPE_QWORD:near, TYPE_SHORT:near, TYPE_TBYTE:near, TYPE_UNKNOWN:near, TYPE_WORD:near
+	extrn	UNARY_HIGH:near, UNARY_LOW:near, UNARY_OFFSET:near, UNARY_SEG:near, UNARY_THIS:near
+	extrn	UNARY_TYPE:near, WRITE_NAME_PLUS_OFFSET:near, WRITE_OFFSET_OPERAND:near
+	extrn	WRITE_SEGMENT_OPERAND:near
 
 ; Each DGROUP.INC name heads the bytes from its offset up to the next name; text is written as
 ; strings. Data the code reaches only through immediate offsets has no name of its own yet.
@@ -75,12 +226,23 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	72h, 1, 72h, 0, 0, 1, 65h, 2, 73h, 6Fh, 2, 73h, 65h, 1, 73h, 1
 	db	65h, 1, 65h, 0, 34h, 39h, 4Ch, 2, 20h, 11h, 2Ah, 39h, 90h, 1, 28h, 1Eh
 	db	66h, 39h, 0FFh, 0FFh, 5, 14h, 34h, 39h, 0FAh, 0, 20h, 14h, 2Ah, 39h, 0FFh, 0FFh
-	db	4, 20h, 2, 0, 98h, 15h, 21h, 11h, 3, 0, 0A3h, 15h, 53h, 12h, 0Dh, 0
-	db	0B7h, 15h, 91h, 12h, 6, 0, 0CBh, 15h, 24h, 11h, 74h, 4, 0ADh, 5, 0B5h, 5
+	db	4, 20h
+
+; DGROUP:3E4h: The symbol table's sections, 6 bytes each: the symbol kind, the routine that writes
+; the section's heading and the routine that writes each symbol's line.
+	dw	2, offset HEADING_MACROS, offset LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE	;@16AF4
+	dw	3, offset HEADING_STRUCTURES, offset SYMTAB_STRUCTURE_LINE
+	dw	0Dh, offset HEADING_RECORDS, offset SYMTAB_RECORD_LINE
+	dw	6, offset HEADING_SEGMENTS, offset SYMTAB_SEGMENT_LINE
+	db	74h, 4, 0ADh, 5, 0B5h, 5
 	db	79h, 4, 81h, 4, 0BDh, 5, 91h, 4, 9Ah, 4, 0A3h, 4, 91h, 4, 91h, 4
-	db	0ACh, 4, 0B5h, 4, 0, 0, 0E9h, 14h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 29h, 15h, 19h, 15h, 0, 0, 0, 0, 4Fh, 15h, 0, 0
-	db	0B8h, 14h, 8Ch, 14h, 0, 0, 0A5h, 5, 0ADh, 5, 0B5h, 5, 0BDh, 5, 0C5h, 5
+	db	0ACh, 4, 0B5h, 4
+
+; DGROUP:416h: The routine that writes a symbol's type and value columns in the symbol table, by
+; its kind (zero for kinds that have none).
+	dw	0, offset SYMTAB_TEXT, 0, 0, 0, 0, 0, 0, offset SYMTAB_NUMBER, offset SYMTAB_EXTERN	;@16B26
+	dw	0, 0, offset SYMTAB_NUMBER_2, 0, offset SYMTAB_ALIAS, offset SYMTAB_NEAR, 0
+	db	0A5h, 5, 0ADh, 5, 0B5h, 5, 0BDh, 5, 0C5h, 5
 	db	0CDh, 5, 0D5h, 5, 0DDh, 5, 0E5h, 5, 0EDh, 5, 0F5h, 5, 'Page ', 0, '(More Errors...)', 0
 	db	'16  ', 0, '32  ', 0, '    ', 0, ' AT ', 0, 'Para   ', 0, 'Page   ', 0, 'Virt   ', 0
 	db	'none    ', 0, 'Memory  ', 0, 'Public  ', 0, 'Stack   ', 0, 'Common  ', 0, 'Group', 0
@@ -133,37 +295,65 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	2
 
 ; LEX_CHAR_HANDLERS (DGROUP:840h): The lexer's handler for each character, one word per character.
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h	;@16F50
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 96h, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 0A6h, 29h, 51h, 2Ah, 0A6h, 29h, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 51h, 2Ah
-	db	0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0CFh, 29h, 0A6h
-	db	')y*y*y*y*y*y*y*y*y*y*', 0A6h, 29h, 96h, 29h, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0C3h, 2Fh
-	db	0C3h, 2Fh, 27h, 2Ch, 8Dh, 2Ch, 0F4h, 2Ch, 85h, 2Dh, 58h, 2Eh, 0C3h, 2Fh, 0C3h, 2Fh
-	db	0C3h, 2Fh, 0C3h, 2Fh, 80h, 2Eh, 0C3h, 2Fh, 0C3h, 2Fh, 0B3h, 2Eh, 0C3h, 2Fh, 0C3h, 2Fh
-	db	0ECh, 2Eh, 0C3h, 2Fh, 0C3h, 2Fh, 55h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh
-	db	0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0A6h, 29h, 0BAh, 29h, 0A6h, 29h, 0A6h, 29h, 0C3h, 2Fh
-	db	0A6h, 29h, 1Fh, 2Ch, 85h, 2Ch, 0ECh, ',}-P.', 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh
-	db	78h, 2Eh, 0C3h, 2Fh, 0C3h, 2Fh, 0ABh, 2Eh, 0C3h, 2Fh, 0C3h, 2Fh, 0E4h, 2Eh, 0C3h, 2Fh
-	db	0C3h, 2Fh, 4Dh, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh, 0C3h, 2Fh
-	db	0C3h, 2Fh, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 0A6h, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h
-	db	8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, 29h, 8Bh, ')NUL', 0, 'Command line', 0, 0
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT	;@16F50
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_END_OF_LINE
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_PUNCTUATION, offset LEX_STRING, offset LEX_PUNCTUATION, offset LEX_NAME
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_STRING, offset LEX_PUNCTUATION
+	dw	offset LEX_PUNCTUATION, offset LEX_PUNCTUATION, offset LEX_PUNCTUATION
+	dw	offset LEX_PUNCTUATION, offset LEX_PUNCTUATION, offset LEX_DOT
+	dw	offset LEX_PUNCTUATION, offset LEX_NUMBER, offset LEX_NUMBER, offset LEX_NUMBER
+	dw	offset LEX_NUMBER, offset LEX_NUMBER, offset LEX_NUMBER, offset LEX_NUMBER
+	dw	offset LEX_NUMBER, offset LEX_NUMBER, offset LEX_NUMBER, offset LEX_PUNCTUATION
+	dw	offset LEX_END_OF_LINE, offset LEX_PUNCTUATION, offset LEX_PUNCTUATION
+	dw	offset LEX_PUNCTUATION, offset LEX_NAME, offset LEX_NAME, offset LEX_UPPER_A
+	dw	offset LEX_UPPER_B, offset LEX_UPPER_C, offset LEX_UPPER_D, offset LEX_UPPER_E
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_NAME, offset LEX_NAME
+	dw	offset LEX_UPPER_J, offset LEX_NAME, offset LEX_NAME, offset LEX_UPPER_M
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_UPPER_P, offset LEX_NAME
+	dw	offset LEX_NAME, offset LEX_UPPER_S, offset LEX_NAME, offset LEX_NAME
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_NAME, offset LEX_NAME, offset LEX_NAME
+	dw	offset LEX_PUNCTUATION, offset LEX_BACKSLASH, offset LEX_PUNCTUATION
+	dw	offset LEX_PUNCTUATION, offset LEX_NAME, offset LEX_PUNCTUATION, offset LEX_LETTER_A
+	dw	offset LEX_LETTER_B, offset LEX_LETTER_C, offset LEX_LETTER_D, offset LEX_LETTER_E
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_NAME, offset LEX_NAME
+	dw	offset LEX_LETTER_J, offset LEX_NAME, offset LEX_NAME, offset LEX_LETTER_M
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_LETTER_P, offset LEX_NAME
+	dw	offset LEX_NAME, offset LEX_LETTER_S, offset LEX_NAME, offset LEX_NAME
+	dw	offset LEX_NAME, offset LEX_NAME, offset LEX_NAME, offset LEX_NAME, offset LEX_NAME
+	dw	offset LEX_PUNCTUATION, offset LEX_PUNCTUATION, offset LEX_PUNCTUATION
+	dw	offset LEX_PUNCTUATION, offset LEX_PUNCTUATION, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT, offset LEX_NEXT
+	dw	offset LEX_NEXT
+	db	'NUL', 0, 'Command line', 0, 0
 
 ; MESSAGE_FRAGMENTS (DGROUP:0A52h): The shared fragments that messages put in by number.
 	db	0, 0, 0, 0, 0, 0, 0EFh, 19h, 0FAh, 19h, 0, 0, 0, 0, 5, 1Ah	;@17162
@@ -257,7 +447,10 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	7, 0, 3Ah, 20h, 0, ' by ', 0, 'h bytes', 0, 0
 
 ; DEBUG_STREAM_HANDLERS (DGROUP:1A6Eh): The writer of each kind of debug entry recorded by ?DEBUG.
-	db	'/;G;', 8Eh, 3Ch, 0B9h, 3Ch, 56h, 3Bh, 0C8h, 3Bh, 0E7h, ';@<k<', 0, 0, 0, 0, 0	;@1817E
+	dw	offset STREAM_COMMENT, offset STREAM_COMMENT_END, offset STREAM_LINE	;@1817E
+	dw	offset STREAM_LINE_STEP, offset STREAM_BEGIN_SCOPE, offset STREAM_END_SCOPE
+	dw	offset STREAM_LOCALS, offset STREAM_LOCALS_2, offset STREAM_LOCALS_3
+	db	0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 1, 0, 2, 2
 
 ; COMPILE_PARAM_TEXTS (DGROUP:1A8Eh): Address and length pairs of the compile parameter texts.
@@ -320,11 +513,19 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	4, 5, 80h, 80h
 
 ; OPERAND_TEXT_HANDLERS (DGROUP:1D1Ch): The writer of an operand's listing text by its kind.
-	db	'PXPXBXBX', 0AEh, 'XPXPX'	;@1842C
+	dw	offset WRITE_OFFSET_OPERAND, offset WRITE_OFFSET_OPERAND	;@1842C
+	dw	offset WRITE_SEGMENT_OPERAND, offset WRITE_SEGMENT_OPERAND
+	dw	offset WRITE_NAME_PLUS_OFFSET, offset WRITE_OFFSET_OPERAND
+	dw	offset WRITE_OFFSET_OPERAND
 
 ; TERM_KIND_HANDLERS (DGROUP:1D2Ah): The term handler for each kind of symbol.
-	db	'|nTnTn', 96h, 6Fh, 0BCh, 6Fh, 0E8h, 6Fh, 0E8h, 'oTn!p@p}p', 99h, 70h, 12h, 'pXpTn', 0E8h	;@1843A
-	db	6Dh, 5, 'pPROCBEGINPROCENDSTARTUPEND', 9, 'PUSH', 9, 42h, 50h, 0Dh, 9, 4Dh, 4Fh, 56h, 9
+	dw	offset TERM_UNDEFINED, offset TERM_REGISTER_KIND, offset TERM_REGISTER_KIND	;@1843A
+	dw	offset TERM_STRUCTURE, offset TERM_STRUC_MEMBER, offset TERM_SEGMENT_OR_GROUP
+	dw	offset TERM_SEGMENT_OR_GROUP, offset TERM_REGISTER_KIND, offset TERM_EQUALS_VALUE
+	dw	offset TERM_EXTERNAL, offset TERM_RECORD_FIELD, offset TERM_DIGIT_NAME
+	dw	offset TERM_EQU_VALUE, offset TERM_RECORD, offset TERM_REGISTER_KIND
+	dw	offset TERM_NEAR_LABEL, offset TERM_SEGMENT_NAME
+	db	'PROCBEGINPROCENDSTARTUPEND', 9, 'PUSH', 9, 42h, 50h, 0Dh, 9, 4Dh, 4Fh, 56h, 9
 	db	'BP,SP', 0Dh, 9, 'PUSH', 9, 44h, 53h, 0Dh, 9, 50h, 4Fh, 50h, 9, 41h, 58h, 0Dh
 	db	9, 'XCHG', 9, 'AX,AX', 0Dh, 9, 49h, 4Eh, 43h, 9, 42h, 50h, 0Dh, 9, 4Dh, 4Fh
 	db	56h, 9, 'DS,AX', 0Dh, 9, 53h, 55h, 42h, 9, 'BP,2', 0Dh, 9, 50h, 4Fh, 50h, 9
@@ -345,74 +546,128 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	70h, 1Eh, 7Fh, 1Eh, 8Ah, 1Eh, 0, 0
 
 ; PROLOG_HANDLERS (DGROUP:1EF8h): The entry code handler for each prolog type.
-	db	'av:vIvRv'	;@18608
+	dw	offset PROLOG_NORMAL, offset PROLOG_WINDOWS, offset PROLOG_ODDNEAR	;@18608
+	dw	offset PROLOG_ODDFAR
 
 ; EPILOG_HANDLERS (DGROUP:1F00h): The exit code handler for each prolog type.
-	db	8Ah, 'wCwawjw'	;@18610
+	dw	offset EPILOG_NORMAL, offset EPILOG_WINDOWS, offset EPILOG_ODDNEAR	;@18610
+	dw	offset EPILOG_ODDFAR
 
 ; MEMBER_CHAIN_HANDLERS (DGROUP:1F08h): The handlers for the member and index parts after a term.
-	db	0DCh, 0B2h, 6, 0B3h, 2Ah, 0B3h, 5Ah, 0B3h, 6Ch, 0B3h, 48h, 0B3h	;@18618
+	dw	offset OP_BRACKET, offset OP_PAREN, offset OP_LENGTH, offset OP_SIZE, offset OP_MASK	;@18618
+	dw	offset OP_WIDTH
 
 ; UNARY_OP_HANDLERS (DGROUP:1F14h): The handler of each unary operator.
-	db	0Dh, 0B2h, 0D6h, 0B1h
-	db	0E1h, 0B1h, 0ECh, 0B1h, 0F7h, 0B1h, 2, 0B2h
+	dw	offset UNARY_TYPE, offset UNARY_HIGH, offset UNARY_LOW, offset UNARY_OFFSET	;@18624
+	dw	offset UNARY_SEG, offset UNARY_THIS
 
 ; TERM_OP_HANDLERS (DGROUP:1F20h): The handler of each keyword operator in a term.
-	db	2Ch, 0B0h, 37h, 0B0h, 96h, 0B0h, 0A7h, 0B0h, 0CBh, 0B0h, 54h, 0B0h, 42h, 0B0h, 72h, 0B0h	;@18630
-	db	84h, 0B0h
+	dw	offset TERM_OFFSET, offset TERM_SEG, offset TERM_THIS, offset TERM_BRACKET	;@18630
+	dw	offset TERM_PAREN, offset TERM_LENGTH, offset TERM_SIZE, offset TERM_MASK
+	dw	offset TERM_WIDTH
 
 ; MUL_OP_HANDLERS (DGROUP:1F32h): The handler of each multiplying operator.
-	db	21h, 0AFh, 32h, 0AFh, 44h, 0AFh, 66h, 0AFh, 55h, 0AFh
+	dw	offset OP_MUL, offset OP_DIV, offset OP_MOD, offset OP_SHL, offset OP_SHR	;@18642
 
 ; RELATIONAL_OP_HANDLERS (DGROUP:1F3Ch): The handler of each relational operator.
-	db	44h, 0AEh, 55h, 0AEh
-	db	66h, 0AEh, 77h, 0AEh, 88h, 0AEh, 99h, 0AEh
+	dw	offset OP_EQ, offset OP_NE, offset OP_LT, offset OP_LE, offset OP_GT, offset OP_GE	;@1864C
 
 ; TYPE_PREFIX_HANDLERS (DGROUP:1F48h): The handler of each type keyword before an operand.
-	db	'6_:_N_R_V_Z_Z_^_b_m_q_f_G_>_'	;@18658
+	dw	offset TYPE_UNKNOWN, offset TYPE_BYTE, offset TYPE_WORD, offset TYPE_DWORD	;@18658
+	dw	offset TYPE_QWORD, offset TYPE_PWORD, offset TYPE_PWORD, offset TYPE_TBYTE
+	dw	offset TYPE_SHORT, offset TYPE_NEAR, offset TYPE_FAR, offset TYPE_PROC
+	dw	offset TYPE_DATAPTR, offset TYPE_CODEPTR
 
 ; DATA_ITEM_HANDLERS (DGROUP:1F64h): The routine that assembles one value of each data size, DB to DT, by the type code less 21h.
-	db	0D4h, '{3|t|', 15h, 7Dh, 5Ch, 7Dh, 0D4h, '}'
+	dw	offset DATA_ITEM_DB, offset DATA_ITEM_DW, offset DATA_ITEM_DD, offset DATA_ITEM_DQ	;@18674
+	dw	offset DATA_ITEM_DF, offset DATA_ITEM_DT
 
 ; DATA_RESERVE_HANDLERS (DGROUP:1F70h): The routine that reserves one uninitialized item of each data size, DB to DT, by the type code less 21h.
-	db	'3~A~O~k~]~y~'
+	dw	offset RESERVE_1, offset RESERVE_2, offset RESERVE_4, offset RESERVE_8	;@18680
+	dw	offset RESERVE_6, offset RESERVE_10
 
 ; INIT_VALUE_HANDLERS (DGROUP:1F7Ch): The data value routine for a structure member of each size 0 to 10, ERROR_STRUCT_OVERRIDE for sizes no data item has.
-	db	0DCh, 0BBh, 0D4h, 7Bh, 33h, 7Ch, 0DCh, 0BBh, 74h, 7Ch, 0DCh, 0BBh, 5Ch, 7Dh, 0DCh, 0BBh
-	db	15h, 7Dh, 0DCh, 0BBh, 0D4h, 7Dh
+	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DB, offset DATA_ITEM_DW	;@1868C
+	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DD, offset ERROR_STRUCT_OVERRIDE
+	dw	offset DATA_ITEM_DF, offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DQ
+	dw	offset ERROR_STRUCT_OVERRIDE, offset DATA_ITEM_DT
 
 ; DATA_VALUE_HANDLERS (DGROUP:1F92h): The handler of each kind of data definition value.
-	db	31h, 0B7h, 43h, 0B7h, 4Dh, 0B7h, 57h, 0B7h, 61h, 0B7h, 74h, 0BAh, 13h, 3Bh, 1Bh, 0BCh	;@186A2
-	db	22h, 0BCh, 0BEh, 0B9h, 4Eh, 0BBh, 0B2h, 0BBh, 0B2h, 0BBh, 1, 0BCh, 0BCh, 0B9h, 11h, 0BBh
-	db	44h, 0BBh, 44h, 0BBh, 4Dh, 0BBh, 0BCh, 0B9h, 9, 0BCh, 13h, 3Bh, 1Bh, 0BCh, 22h, 0BCh
-	db	0BCh, 0B9h, 5Bh, 0BCh, 13h, 3Bh, 1Bh, 0BCh, 22h, 0BCh, 2Fh, 0BCh, 84h, 0BCh, 84h, 0BCh
-	db	84h, 0BCh, 1, 0BCh, 0BCh, 0B9h, 0FCh, 0BCh, 0FAh, 0BCh, 0FAh, 0BCh, 0FAh, 0BCh, 92h, 0BCh
-	db	3Ah, 0BDh, 40h, 0BDh, 42h, 0BDh, 40h, 0BDh, 3Ah, 0BDh, 20h, 0
+	dw	offset DATA_DEBUG_TYPE, offset DATA_DEBUG_NEAR_PTR, offset DATA_DEBUG_FAR_PTR	;@186A2
+	dw	offset DATA_DEBUG_NEAR32_PTR, offset DATA_DEBUG_FAR32_PTR
+
+; DGROUP:1F9Ch: FOR_EACH_MEMBER's routines (SI) for members given no value, one per member kind:
+; structure, data, "?", address, union.
+	dw	offset INIT_STRUC_DEFAULT, offset INIT_COPY_VALUE, offset INIT_RESERVED	;@186AC
+	dw	offset INIT_ADDRESS, offset INIT_UNION_DEFAULT
+
+; DGROUP:1FA6h: FOR_EACH_MEMBER's routines (SI) for members given a value, one per member kind:
+; structure, data, "?", address, union.
+	dw	offset INIT_STRUC_VALUE, offset INIT_DATA_VALUE, offset INIT_DATA_VALUE	;@186B6
+	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK
+
+; DGROUP:1FB0h: FOR_EACH_MEMBER's routines (SI) for the size of the members, one per member kind:
+; structure, data, "?", address, union.
+	dw	offset MEMBER_SIZE_STRUC, offset MEMBER_SIZE_DATA, offset MEMBER_SIZE_DATA	;@186C0
+	dw	offset MEMBER_SIZE_SKIP, offset STOP_MEMBER_WALK
+
+; DGROUP:1FBAh: FOR_EACH_MEMBER's routines (SI) for the defaults of a structure, one per member
+; kind: structure, data, "?", address, union.
+	dw	offset EMIT_STRUC_DEFAULTS, offset INIT_COPY_VALUE, offset INIT_RESERVED	;@186CA
+	dw	offset INIT_ADDRESS, offset STOP_MEMBER_WALK
+
+; DGROUP:1FC4h: FOR_EACH_MEMBER's routines (SI) for the members emitted one by one, one per member
+; kind: structure, data, "?", address, union.
+	dw	offset EMIT_STRUC_MEMBER, offset INIT_COPY_VALUE, offset INIT_RESERVED	;@186D4
+	dw	offset INIT_ADDRESS, offset EMIT_UNION_MEMBER
+
+; DGROUP:1FCEh: FOR_EACH_MEMBER's routines (SI) for members skipped in the initializer, one per
+; member kind: structure, data, "?", address, union.
+	dw	offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE	;@186DE
+	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK
+
+; DGROUP:1FD8h: FOR_EACH_MEMBER's routines (SI) for nested initializers skipped, one per member
+; kind: structure, data, "?", address, union.
+	dw	offset SKIP_INIT_STRUC, offset CONTINUE_MEMBER_WALK, offset CONTINUE_MEMBER_WALK	;@186E8
+	dw	offset CONTINUE_MEMBER_WALK, offset SKIP_INIT_UNION
+
+; DGROUP:1FE2h: FOR_EACH_MEMBER's routines (SI) for whether a member holds data, one per member
+; kind: structure, data, "?", address, union.
+	dw	offset STRUC_HAS_DATA, offset MEMBER_HAS_DATA, offset MEMBER_HAS_NO_DATA	;@186F2
+	dw	offset MEMBER_HAS_DATA, offset STRUC_HAS_DATA
+	db	20h, 0
 
 ; ALIGN_CHECK_HANDLERS (DGROUP:1FEEh): The alignment check for each segment alignment.
-	db	0DCh, 0D6h, 0E0h, 0D6h, 0E5h, 0D6h, 0EAh, 0D6h, 0EAh, 0D6h	;@186FE
+	dw	offset ALIGN_CHECK_NONE, offset ALIGN_CHECK_BYTE, offset ALIGN_CHECK_WORD	;@186FE
+	dw	offset ALIGN_CHECK_DWORD, offset ALIGN_CHECK_DWORD
 
 ; FRAME_ITEM_HANDLERS (DGROUP:1FF8h): The handlers that define an ARG or LOCAL name by its kind.
-	db	4Bh, 0F3h, 55h, 0F3h, 5Fh, 0F3h, 69h, 0F3h, 73h, 0F3h	;@18708
+	dw	offset NAMED_DEBUG_TYPE, offset NAMED_DEBUG_NEAR_PTR, offset NAMED_DEBUG_FAR_PTR	;@18708
+	dw	offset NAMED_DEBUG_NEAR32_PTR, offset NAMED_DEBUG_FAR32_PTR
 
 ; WARNING_CLASS_BITS (DGROUP:2002h): The bit of each warning class name.
 	db	1, 0, 4, 0, 8, 0, 10h, 0, 40h, 0, 0, 1, 0, 2, 0, 4	;@18712
 	db	0, 8, 0, 10h, 0, 20h, 0, 40h, 0, 80h, 2, 0, 20h, 0, 80h, 0
 
 ; SEGMENT_ATTR_HANDLERS (DGROUP:2022h): The handler of each SEGMENT attribute.
-	db	0C3h, 0EDh, 0C7h, 0EDh, 0CBh, 0EDh, 0CFh, 0EDh, 0D3h, 0EDh, 0F0h, 0EDh, 1, 0EEh, 0Ch, 0EEh
-	db	17h, 0EEh, 0F6h, 0EDh, 22h, 0EEh, 43h, 0EEh, 4Eh, 0EEh, 7Eh, 0EEh, 0D7h, 0EDh, 8Ah, 0EEh
-	db	8Eh, 0EEh, 92h, 0EEh, 96h, 0EEh
+	dw	offset SEGATTR_BYTE, offset SEGATTR_WORD, offset SEGATTR_DWORD, offset SEGATTR_PARA	;@18732
+	dw	offset SEGATTR_PAGE, offset SEGATTR_PRIVATE, offset SEGATTR_PUBLIC
+	dw	offset SEGATTR_STACK, offset SEGATTR_COMMON, offset SEGATTR_MEMORY
+	dw	offset SEGATTR_AT, offset SEGATTR_USE16, offset SEGATTR_USE32
+	dw	offset SEGATTR_VIRTUAL, offset SEGATTR_MEMPAGE, offset SEGATTR_READONLY
+	dw	offset SEGATTR_EXECONLY, offset SEGATTR_EXECREAD, offset SEGATTR_READWRITE
 
 ; QDEBUG_HANDLERS (DGROUP:2048h): The handler of each ?DEBUG directive word.
-	db	0D0h, 0DBh, 0CCh, 3Eh, 0E6h, 3Eh, 0F6h, 0DBh, 2, 0DCh, 2Ch, 0DCh	;@18758
+	dw	offset QDEBUG_C, offset QDEBUG_B, offset QDEBUG_E, offset QDEBUG_L, offset QDEBUG_S	;@18758
+	dw	offset QDEBUG_F
 
 ; MODEL_WORD_HANDLERS (DGROUP:2054h): The handler of each MODEL model and stack option.
-	db	0, 0CEh, 7, 0CEh, 0Eh, 0CEh, 25h, 0CEh, 3Bh, 0CEh, 51h, 0CEh, 67h, 0CEh, 7Dh, 0CEh	;@18764
-	db	93h, 0CEh, 0C2h, 0CFh
+	dw	offset MODEL_FARSTACK, offset MODEL_NEARSTACK, offset MODEL_TINY, offset MODEL_SMALL	;@18764
+	dw	offset MODEL_MEDIUM, offset MODEL_COMPACT, offset MODEL_LARGE, offset MODEL_HUGE
+	dw	offset MODEL_TCHUGE, offset MODEL_TPASCAL
 
 ; MODEL_DGROUP_HANDLERS (DGROUP:2068h): The DGROUP setup handlers chosen after MODEL.
-	db	58h, 0CFh, 51h, 0CFh
+	dw	offset STACKOPT_FARSTACK, offset STACKOPT_NEARSTACK	;@18778
 
 ; LANGUAGE_CODES (DGROUP:206Ch): The language code bits for each language name.
 	db	'P000', 0, 10h, 'CALLPROC', 9, 'CALL', 9, 0, 9, 'PUSH', 9, 0, 9, 41h, 44h, 44h	;@1877C
@@ -465,79 +720,142 @@ SEG5_START	db	0, 0, '$*$*$*', 4, 12h, 5, 2, 'TURBOASSEMBLER', 0
 	db	79h, 79h, 0Dh, '0101H', 0	;@18819
 
 ; NAMED_STATEMENT_TABLE (DGROUP:2112h): Jump table of handlers for statements whose name comes first, such as name EQU and name SIZESTR.
-	db	44h, 0EAh, 6Fh, 0EAh, 0DFh, 0EAh, 7Eh, 0EBh, 0B6h, 0E8h, 22h, 0EAh, 77h, 0B4h, 7Dh, 0B4h	;@18822
-	db	83h, 0B4h, 78h, 0E9h, 89h, 0B4h, 8Fh, 0B4h, 8Fh, 0B4h, 95h, 0B4h, 7Fh, 0E6h, 0C1h, 0E7h
-	db	4Ch, 0ECh, 0E3h, 0ECh, 1Fh, 0EFh, 0Ah, 0E8h, 67h, 0E4h, 94h, 0F0h, 84h, 0EFh, 98h, 0F0h
+	dw	offset NAMED_SIZESTR, offset NAMED_CATSTR, offset NAMED_SUBSTR, offset NAMED_INSTR	;@18822
+	dw	offset NAMED_COLON, offset NAMED_EQUALS, offset NAMED_DB, offset NAMED_DW
+	dw	offset NAMED_DD, offset NAMED_EQU, offset NAMED_DQ, offset NAMED_DP, offset NAMED_DP
+	dw	offset NAMED_DT, offset NAMED_PROC, offset NAMED_ENDP, offset NAMED_LABEL
+	dw	offset NAMED_SEGMENT, offset ENDS_STATEMENT, offset NAMED_GROUP, offset NAMED_MACRO
+	dw	offset NAMED_STRUC, offset NAMED_RECORD, offset NAMED_UNION
 
 ; STATEMENT_HANDLER_TABLE (DGROUP:2142h): Jump table of directive and instruction handlers indexed by keyword number.
-	db	44h, 0D6h, 0EDh, 0D7h, 0FBh, 0D7h, 8, 0D8h, 15h, 0D8h, 24h, 0D8h, 0B1h, 0D8h, 4Fh, 0D8h	;@18852
-	db	70h, 0D8h, 80h, 0D8h, 0C1h, 0D8h, 61h, 0D8h, 91h, 0D8h, 0A1h, 0D8h, 0BAh, 0D5h, 0A9h, 0CAh
-	db	0FBh, 0CAh, 37h, 0E3h, 0D1h, 0D8h, 0DDh, 0D8h, 0E9h, 0D8h, 0FAh, 0D8h, 88h, 0D9h, 0Bh
-	db	0D9h, 58h, 0D9h, 64h, 0D9h, 94h, 0D9h, 4Ch, 0D9h, 70h, 0D9h, 7Ch, 0D9h, 6Fh, 0DAh, 74h
-	db	0DAh, 79h, 0DAh, 7Eh, 0DAh, 0A1h, 0DAh, 83h, 0DAh, 8Dh, 0DAh, 92h, 0DAh, 0A6h, 0DAh, 88h
-	db	0DAh, 97h, 0DAh, 9Ch, 0DAh, 21h, 0DBh, 49h, 0DBh, 8Fh, 0D7h, 5Fh, 0E0h, 28h, 0E2h, 0CBh
-	db	0E0h, 4Eh, 0E1h, 4Eh, 0E2h, 75h, 0B4h, 7Bh, 0B4h, 81h, 0B4h, 87h, 0B4h, 8Dh, 0B4h, 8Dh
-	db	0B4h, 93h, 0B4h, 0C8h, 0C5h, 0CCh, 0C5h, 0D0h, 0C5h, 0D4h, 0C5h, 0D8h, 0C5h, 0DCh, 0C5h
-	db	0E0h, 0C5h, 0E4h, 0C5h, 0ACh, 0C5h, 0BAh, 0C5h, 20h, 0CAh, 9, 0C6h, 7Ah, 0C9h, 69h, 0DCh
-	db	0FBh, 0C5h, 17h, 0C6h, 1Bh, 0C6h, 32h, 0C6h, 45h, 0C6h, 5Bh, 0C6h, 5Fh, 0C6h, 80h, 0C6h
-	db	90h, 0C6h, 0A8h, 0C6h, 0B6h, 0C6h, 0BAh, 0C6h, 2Ah, 0C7h, 2Eh, 0C7h, 32h, 0C7h, 0D1h, 0C6h
-	db	36h, 0C7h, 3Ah, 0C7h, 51h, 0C7h, 55h, 0C7h, 59h, 0C7h, 59h, 0C7h, 5Dh, 0C7h, 61h, 0C7h
-	db	65h, 0C7h, 69h, 0C7h, 0FCh, 0C7h, 0, 0C8h, 73h, 0C8h, 4, 0C8h, 8, 0C8h, 0Ch, 0C8h
-	db	10h, 0C8h, 14h, 0C8h, 77h, 0C8h, 7Bh, 0C8h, 18h, 0C8h, 1Ch, 0C8h, 20h, 0C8h, 24h, 0C8h
-	db	8Fh, 0C8h, 28h, 0C8h, 2Ch, 0C8h, 7Fh, 0C8h, 30h, 0C8h, 83h, 0C8h, 5Fh, 0C8h, 87h, 0C8h
-	db	8Bh, 0C8h, 34h, 0C8h, 38h, 0C8h, 93h, 0C8h, 3Ch, 0C8h, 40h, 0C8h, 44h, 0C8h, 48h, 0C8h
-	db	9Bh, 0C8h, 4Ch, 0C8h, 50h, 0C8h, 80h, 0C7h, 84h, 0C7h, 8Fh, 0C7h, 0A7h, 0C7h, 0BFh, 0C7h
-	db	0D8h, 0C7h, 0B2h, 0C8h, 0B6h, 0C8h, 0B6h, 0C8h, 0B6h, 0C8h, 0BAh, 0C8h, 0BAh, 0C8h, 0D4h
-	db	0C8h, 0D8h, 0C8h, 0DCh, 0C8h, 0E0h, 0C8h, 0E4h, 0C8h, 0E8h, 0C8h, 2, 0C9h, 50h, 0C9h, 54h
-	db	0C9h, 49h, 0C9h, 88h, 0C9h, 88h, 0C9h, 94h, 0C9h, 94h, 0C9h, 94h, 0C9h, 90h, 0C9h, 90h
-	db	0C9h, 90h, 0C9h, 8Ch, 0C9h, 8Ch, 0C9h, 0FDh, 0C9h, 98h, 0C9h, 98h, 0C9h, 0A0h, 0C9h, 0A0h
-	db	0C9h, 0ACh, 0C9h, 0ACh, 0C9h, 0A8h, 0C9h, 0A8h, 0C9h, 0A4h, 0C9h, 0A4h, 0C9h, 9Ch, 0C9h
-	db	9Ch, 0C9h, 0B4h, 0C9h, 0BCh, 0C9h, 0C0h, 0C9h, 0C0h, 0C9h, 0B0h, 0C9h, 0C4h, 0C9h, 0C4h
-	db	0C9h, 0B8h, 0C9h, 0DBh, 0C9h, 0DFh, 0C9h, 0DFh, 0C9h, 0E3h, 0C9h, 0E3h, 0C9h, 1, 0CAh, 5
-	db	0CAh, 5, 0CAh, 9, 0CAh, 9, 0CAh, 0BAh, 0C4h, 0C4h, 0C4h, 0C9h, 0C4h, 0BFh, 0C4h, 0CEh
-	db	0C4h, 0D3h, 0C4h, 53h, 0C5h, 58h, 0C5h, 4Eh, 0C5h, 0A6h, 0C2h, 0ACh, 0C2h, 0B2h, 0C2h
-	db	0B7h, 0C2h, 0BCh, 0C2h, 0C1h, 0C2h, 0C6h, 0C2h, 0CBh, 0C2h, 0D0h, 0C2h, 0D5h, 0C2h, 0DAh
-	db	0C2h, 0DFh, 0C2h, 0E4h, 0C2h, 0E9h, 0C2h, 0EEh, 0C2h, 0F3h, 0C2h, 0F8h, 0C2h, 0FDh, 0C2h
-	db	2, 0C3h, 7, 0C3h, 0Ch, 0C3h, 11h, 0C3h, 16h, 0C3h, 1Bh, 0C3h, 20h, 0C3h, 25h, 0C3h
-	db	2Ah, 0C3h, 2Fh, 0C3h, 8Ch, 0C3h, 91h, 0C3h, 96h, 0C3h, 9Bh, 0C3h, 0B8h, 0C3h, 0BCh, 0C3h
-	db	0C0h, 0C3h, 0C4h, 0C3h, 0C8h, 0C3h, 0CCh, 0C3h, 3Dh, 0C4h, 0D0h, 0C3h, 38h, 0C4h, 72h
-	db	0C4h, 77h, 0C4h, 7Ch, 0C4h, 81h, 0C4h, 86h, 0C4h, 8Bh, 0C4h, 90h, 0C4h, 95h, 0C4h, 9Ah
-	db	0C4h, 42h, 0C2h, 47h, 0C2h, 29h, 0C2h, 80h, 0C2h, 67h, 0C2h, 0D5h, 0C1h, 0DAh, 0C1h, 0DFh
-	db	0C1h, 0E4h, 0C1h, 4, 0C2h, 9, 0C2h, 55h, 0C1h, 5Ah, 0C1h, 0AAh, 0C1h, 0AFh, 0C1h, 17h
-	db	0C1h, 1Bh, 0C1h, 42h, 0C1h, 73h, 0C3h, 20h, 0C4h, 25h, 0C4h, 60h, 0C3h, 4Ch, 0C3h, 51h
-	db	0C3h, 56h, 0C3h, 5Bh, 0C3h, 0EFh, 0C0h, 0F3h, 0C0h, 0D3h, 0C0h, 0CBh, 0C0h, 0F7h, 0C0h
-	db	0CFh, 0C0h, 0FBh, 0C0h, 8Dh, 0C0h, 0ABh, 0C0h, 3Bh, 0C0h, 53h, 0C0h, 1Eh, 0BFh, 3Eh, 0BFh
-	db	0AAh, 0BFh, 0AEh, 0BFh, 0B2h, 0BFh, 0B6h, 0BFh, 0BAh, 0BFh, 0BEh, 0BFh, 0C2h, 0BFh, 0C6h
-	db	0BFh, 7Dh, 0BFh, 81h, 0BFh, 85h, 0BFh, 89h, 0BFh, 5Ah, 0BFh, 5Eh, 0BFh, 0EBh, 0BFh, 0EFh
-	db	0BFh, 17h, 0C0h, 0C5h, 0BDh, 0C9h, 0BDh, 0CDh, 0BDh, 0D1h, 0BDh, 0F0h, 0BDh, 0F4h, 0BDh
-	db	13h, 0BEh, 17h, 0BEh, 36h, 0BEh, 3Ah, 0BEh, 5Fh, 0BEh, 63h, 0BEh, 67h, 0BEh, 6Bh, 0BEh
-	db	67h, 0BEh, 6Fh, 0BEh, 73h, 0BEh, 77h, 0BEh, 7Bh, 0BEh, 7Fh, 0BEh, 6Bh, 0BEh, 67h, 0BEh
-	db	63h, 0BEh, 5Fh, 0BEh, 63h, 0BEh, 83h, 0BEh, 7Fh, 0BEh, 7Bh, 0BEh, 77h, 0BEh, 73h, 0BEh
-	db	87h, 0BEh, 8Bh, 0BEh, 8Fh, 0BEh, 83h, 0BEh, 93h, 0BEh, 97h, 0BEh, 97h, 0BEh, 8Bh, 0BEh
-	db	9Bh, 0BEh, 6Fh, 0BEh, 44h, 0BDh, 48h, 0BDh, 4Ch, 0BDh, 50h, 0BDh, 54h, 0BDh, 58h, 0BDh
-	db	5Ch, 0BDh, 60h, 0BDh, 64h, 0BDh, 68h, 0BDh, 6Ch, 0BDh, 70h, 0BDh, 74h, 0BDh, 7Ch, 0BDh
-	db	9Eh, 0BDh, 0A2h, 0BDh, 0A6h, 0BDh, 0BEh, 0BEh, 0C2h, 0BEh, 0C2h, 0BEh, 0C6h, 0BEh, 0C6h
-	db	0BEh, 0BAh, 0BEh, 69h, 0C0h, 77h, 0C0h, 97h, 0C8h, 78h, 0BDh, 0E5h, 0BEh, 0FBh, 0BEh, 0FFh
-	db	0BEh, 0A1h, 0DBh, 0C6h, 0DDh, 0B1h, 0DEh, 0FDh, 0DFh, 74h, 0E2h, 69h, 0D6h, 0C8h, 0D5h
-	db	8Fh, 0CDh, 0BAh, 0CDh, 56h, 0D0h, 72h, 0D0h, 23h, 0D1h, 0EBh, 0D0h, 7, 0D1h, 0A4h, 0D0h
-	db	0CFh, 0D0h, 9Ah, 0CDh, 3Fh, 0D7h, 4Ah, 0D7h, 72h, 0D7h, 81h, 0D7h, 0EDh, 0D7h, 0FBh, 0D7h
-	db	8, 0D8h, 15h, 0D8h, 24h, 0D8h, 0B1h, 0D8h, 4Fh, 0D8h, 70h, 0D8h, 80h, 0D8h, 0C1h, 0D8h
-	db	61h, 0D8h, 91h, 0D8h, 0A1h, 0D8h, 0CCh, 0DAh, 0F8h, 0DAh, 0C5h, 0D7h, 0Ch, 0D6h, 3Dh, 0D4h
-	db	42h, 0D4h, 47h, 0D4h, 4Ch, 0D4h, 51h, 0D4h, 57h, 0D4h, 5Dh, 0D4h, 63h, 0D4h, 69h, 0D4h
-	db	6Dh, 0D4h, 73h, 0D4h, 7Ch, 0D4h, 0CAh, 0D4h, 0D8h, 0D4h, 85h, 0D4h, 94h, 0D4h, 0A5h, 0D4h
-	db	0B6h, 0D4h, 0E6h, 0D4h, 0F3h, 0D4h, 0, 0D5h, 14h, 0D5h, 2Bh, 0D5h, 3Fh, 0D5h, 4Ch, 0D5h
-	db	59h, 0D5h, 66h, 0D5h, 73h, 0D5h, 0ACh, 0D5h, 76h, 0E4h, 59h, 0E3h, 0ABh, 0E3h, 9, 0E4h
-	db	0E6h, 0E2h, 0A7h, 0F0h, 0ABh, 0F0h, 5Ch, 0EFh, 0B1h, 0ECh, 7, 0EFh, 5Bh, 0E6h, 0ABh, 0E7h
-	db	2Ch, 0ECh, 0EDh, 0E7h, 32h, 0E6h, 0B0h, 0CBh, 36h, 0CCh, 75h, 0CDh, 44h, 0CCh, 82h, 0CDh
-	db	0FDh, 0CCh, 31h, 0CDh, 0Ah, 0CDh, 3Eh, 0CDh, 58h, 0CDh, 65h, 0CDh, 0FDh, 0CBh, 0Bh, 0CCh
-	db	1Fh, 0CCh, 8Ah, 0CCh, 98h, 0CCh, 0E1h, 0CBh, 0EFh, 0CBh, 17h, 0CDh, 24h, 0CDh, 0C7h, 0CBh
-	db	0D4h, 0CBh, 0A6h, 0CCh, 0C9h, 0CCh, 2Eh, 0CAh, 71h, 0CAh, 0BAh, 0CAh, 0Ch, 0CBh, 3Ah, 0CBh
-	db	51h, 0CBh, 68h, 0CBh, 7Fh, 0CBh, 99h, 0CBh, 3Dh, 0D4h, 42h, 0D4h, 47h, 0D4h, 4Ch, 0D4h
-	db	47h, 0D4h, 51h, 0D4h, 57h, 0D4h, 51h, 0D4h, 5Dh, 0D4h, 63h, 0D4h, 5Dh, 0D4h, 6Dh, 0D4h
-	db	73h, 0D4h, 7Ch, 0D4h, 3Dh, 0CAh, 75h, 0CDh, 82h, 0CDh, 36h, 0CCh, 44h, 0CCh, 0FDh, 0CCh
-	db	0EBh, 0CCh, 0Ah, 0CDh, 31h, 0CDh, 3Eh, 0CDh, 4Bh, 0CDh, 0Ch, 0D6h, 0BAh, 0CDh, 72h, 0D0h
-	db	56h, 0D0h, 0EBh, 0D0h, 7, 0D1h, 0A4h, 0D0h, 0CFh, 0D0h, 9Ah, 0CDh, 23h, 0D1h, 87h, 0DBh
-	db	94h, 0DBh, 7, 'COMMENT', 4, '.ERR', 6, '.ERRNZ', 5, '.ERRE', 5, '.ERR1', 5, '.ERR2', 5
+	dw	offset DIR_COMMENT, offset DIR_ERR, offset DIR_ERRIF, offset DIR_ERRIFE	;@18852
+	dw	offset DIR_ERRIF1, offset DIR_ERRIF2, offset DIR_ERRIFB, offset DIR_ERRIFDEF
+	dw	offset DIR_ERRIFDIF, offset DIR_ERRIFIDN, offset DIR_ERRIFNB, offset DIR_ERRIFNDEF
+	dw	offset DIR_ERRIFDIFI, offset DIR_ERRIFIDNI, offset DIR_PCT_OUT, offset DIR_TITLE
+	dw	offset DIR_SUBTTL, offset DIR_PCT, offset DIR_IF, offset DIR_IFE, offset DIR_IF1
+	dw	offset DIR_IF2, offset DIR_IFB, offset DIR_IFDEF, offset DIR_IFDIF, offset DIR_IFIDN
+	dw	offset DIR_IFNB, offset DIR_IFNDEF, offset DIR_IFDIFI, offset DIR_IFIDNI
+	dw	offset DIR_ELSEIF, offset DIR_ELSEIFE, offset DIR_ELSEIF1, offset DIR_ELSEIF2
+	dw	offset DIR_ELSEIFB, offset DIR_ELSEIFDEF, offset DIR_ELSEIFDIF, offset DIR_ELSEIFIDN
+	dw	offset DIR_ELSEIFNB, offset DIR_ELSEIFNDEF, offset DIR_ELSEIFDIFI
+	dw	offset DIR_ELSEIFIDNI, offset DIR_INCLUDE, offset DIR_INCLUDELIB, offset DIR_NAME
+	dw	offset DIR_EXTRN, offset DIR_PUBLIC, offset DIR_COMM, offset DIR_GLOBAL
+	dw	offset DIR_PUBLICDLL, offset DIR_DB, offset DIR_DW, offset DIR_DD, offset DIR_DQ
+	dw	offset DIR_DP, offset DIR_DP, offset DIR_DT, offset INS_ADD, offset INS_OR
+	dw	offset INS_ADC, offset INS_SBB, offset INS_AND, offset INS_SUB, offset INS_XOR
+	dw	offset INS_CMP, offset INS_XCHG, offset INS_TEST, offset INS_MOV, offset INS_ESC
+	dw	offset INS_JMP, offset INS_CALL, offset INS_INT, offset INS_INC, offset INS_DEC
+	dw	offset INS_PUSH, offset INS_POP, offset INS_AAD, offset INS_AAM, offset INS_IN
+	dw	offset INS_OUT, offset INS_LEA, offset INS_LDS, offset INS_LES, offset INS_DIV
+	dw	offset INS_MUL, offset INS_IDIV, offset INS_IMUL, offset INS_NEG, offset INS_NOT
+	dw	offset INS_ROL, offset INS_ROR, offset INS_SAL, offset INS_SAL, offset INS_SAR
+	dw	offset INS_SHR, offset INS_RCL, offset INS_RCR, offset INS_AAA, offset INS_AAS
+	dw	offset INS_CBW, offset INS_CLC, offset INS_CLD, offset INS_CLI, offset INS_CMC
+	dw	offset INS_CMPSB, offset INS_CMPSW, offset INS_CWD, offset INS_DAA, offset INS_DAS
+	dw	offset INS_HLT, offset INS_INTO, offset INS_IRET, offset INS_LAHF, offset INS_LODSB
+	dw	offset INS_LODSW, offset INS_MOVSB, offset INS_MOVSW, offset INS_NOP
+	dw	offset INS_POPF, offset INS_PUSHF, offset INS_SAHF, offset INS_SCASB
+	dw	offset INS_SCASW, offset INS_STC, offset INS_STD, offset INS_STI, offset INS_STOSB
+	dw	offset INS_STOSW, offset INS_WAIT, offset INS_XLATB, offset INS_STOS
+	dw	offset INS_SCAS, offset INS_LODS, offset INS_XLAT, offset INS_MOVS, offset INS_CMPS
+	dw	offset INS_LOCK, offset INS_REP, offset INS_REP, offset INS_REP, offset INS_REPNE
+	dw	offset INS_REPNE, offset INS_SEGCS, offset INS_SEGDS, offset INS_SEGSS
+	dw	offset INS_SEGES, offset INS_SEGFS, offset INS_SEGGS, offset INS_RET
+	dw	offset INS_RETN, offset INS_RETF, offset INS_RETCODE, offset INS_JA, offset INS_JA
+	dw	offset INS_JAE, offset INS_JAE, offset INS_JAE, offset INS_JB, offset INS_JB
+	dw	offset INS_JB, offset INS_JBE, offset INS_JBE, offset INS_JCXZ, offset INS_JE
+	dw	offset INS_JE, offset INS_JG, offset INS_JG, offset INS_JGE, offset INS_JGE
+	dw	offset INS_JL, offset INS_JL, offset INS_JLE, offset INS_JLE, offset INS_JNE
+	dw	offset INS_JNE, offset INS_JNO, offset INS_JNS, offset INS_JNP, offset INS_JNP
+	dw	offset INS_JO, offset INS_JP, offset INS_JP, offset INS_JS, offset INS_LOOP
+	dw	offset INS_LOOPE, offset INS_LOOPE, offset INS_LOOPNE, offset INS_LOOPNE
+	dw	offset INS_LOOPW, offset INS_LOOPWE, offset INS_LOOPWE, offset INS_LOOPWNE
+	dw	offset INS_LOOPWNE, offset INS_FADD, offset INS_FDIV, offset INS_FDIVR
+	dw	offset INS_FMUL, offset INS_FSUB, offset INS_FSUBR, offset INS_FCOM
+	dw	offset INS_FCOMP, offset INS_FST, offset INS_F2XM1, offset INS_FABS, offset INS_FCHS
+	dw	offset INS_FCLEX, offset INS_FDECSTP, offset INS_FDISI, offset INS_FENI
+	dw	offset INS_FINCSTP, offset INS_FINIT, offset INS_FLD1, offset INS_FLDL2E
+	dw	offset INS_FLDL2T, offset INS_FLDLG2, offset INS_FLDLN2, offset INS_FLDPI
+	dw	offset INS_FLDZ, offset INS_FNOP, offset INS_FPATAN, offset INS_FPREM
+	dw	offset INS_FPTAN, offset INS_FRNDINT, offset INS_FSCALE, offset INS_FSQRT
+	dw	offset INS_FTST, offset INS_FXAM, offset INS_FXTRACT, offset INS_FYL2X
+	dw	offset INS_FYL2XP1, offset INS_FNCLEX, offset INS_FNDISI, offset INS_FNENI
+	dw	offset INS_FNINIT, offset INS_FADDP, offset INS_FDIVP, offset INS_FDIVRP
+	dw	offset INS_FMULP, offset INS_FSUBP, offset INS_FSUBRP, offset INS_FXCH
+	dw	offset INS_FCOMPP, offset INS_FFREE, offset INS_FIADD, offset INS_FICOM
+	dw	offset INS_FICOMP, offset INS_FIDIV, offset INS_FIDIVR, offset INS_FIMUL
+	dw	offset INS_FIST, offset INS_FISUB, offset INS_FISUBR, offset INS_FLDCW
+	dw	offset INS_FSTCW, offset INS_FSTSW, offset INS_FNSTCW, offset INS_FNSTSW
+	dw	offset INS_FLDENV, offset INS_FRSTOR, offset INS_FSAVE, offset INS_FSTENV
+	dw	offset INS_FNSAVE, offset INS_FNSTENV, offset INS_FLD, offset INS_FSTP
+	dw	offset INS_FILD, offset INS_FISTP, offset INS_FBLD, offset INS_FBSTP
+	dw	offset INS_FWAIT, offset INS_FSETPM, offset INS_FUCOM, offset INS_FUCOMP
+	dw	offset INS_FUCOMPP, offset INS_FPREM1, offset INS_FCOS, offset INS_FSIN
+	dw	offset INS_FSINCOS, offset INS_PUSHA, offset INS_POPA, offset INS_LEAVE
+	dw	offset INS_INSB, offset INS_INSW, offset INS_OUTSB, offset INS_OUTSW, offset INS_INS
+	dw	offset INS_OUTS, offset INS_BOUND, offset INS_ENTER, offset INS_ARPL
+	dw	offset INS_CLTS, offset INS_LLDT, offset INS_LMSW, offset INS_LTR, offset INS_SLDT
+	dw	offset INS_SMSW, offset INS_STR, offset INS_VERR, offset INS_VERW, offset INS_LGDT
+	dw	offset INS_LIDT, offset INS_SGDT, offset INS_SIDT, offset INS_LAR, offset INS_LSL
+	dw	offset INS_INVD, offset INS_WBINVD, offset INS_INVLPG, offset INS_BT, offset INS_BTC
+	dw	offset INS_BTR, offset INS_BTS, offset INS_BSF, offset INS_BSR, offset INS_MOVSX
+	dw	offset INS_MOVZX, offset INS_SHLD, offset INS_SHRD, offset INS_SETA
+	dw	offset INS_SETAE, offset INS_SETB, offset INS_SETBE, offset INS_SETB
+	dw	offset INS_SETE, offset INS_SETG, offset INS_SETGE, offset INS_SETL
+	dw	offset INS_SETLE, offset INS_SETBE, offset INS_SETB, offset INS_SETAE
+	dw	offset INS_SETA, offset INS_SETAE, offset INS_SETNE, offset INS_SETLE
+	dw	offset INS_SETL, offset INS_SETGE, offset INS_SETG, offset INS_SETNO
+	dw	offset INS_SETNP, offset INS_SETNS, offset INS_SETNE, offset INS_SETO
+	dw	offset INS_SETP, offset INS_SETP, offset INS_SETNP, offset INS_SETS, offset INS_SETE
+	dw	offset INS_CWDE, offset INS_CMPSD, offset INS_CDQ, offset INS_INSD, offset INS_IRETD
+	dw	offset INS_LODSD, offset INS_MOVSD, offset INS_OUTSD, offset INS_POPAD
+	dw	offset INS_POPFD, offset INS_PUSHAD, offset INS_PUSHFD, offset INS_SCASD
+	dw	offset INS_STOSD, offset INS_LSS, offset INS_LFS, offset INS_LGS, offset INS_LOOPD
+	dw	offset INS_LOOPDE, offset INS_LOOPDE, offset INS_LOOPDNE, offset INS_LOOPDNE
+	dw	offset INS_JECXZ, offset INS_ENTERW, offset INS_ENTERD, offset INS_LEAVEW
+	dw	offset INS_LEAVED, offset INS_BSWAP, offset INS_XADD, offset INS_CMPXCHG
+	dw	offset DIR_QDEBUG, offset DIR_LOCAL, offset DIR_ARG, offset DIR_USES
+	dw	offset DIR_ASSUME, offset DIR_ALIGN, offset DIR_DISPLAY, offset DIR_DOSSEG
+	dw	offset DIR_MODEL, offset DIR_CODESEG, offset DIR_STACK, offset DIR_CONST
+	dw	offset DIR_DATASEG, offset DIR_UDATASEG, offset DIR_FARDATA, offset DIR_UFARDATA
+	dw	offset DIR_STARTUPCODE, offset DIR_EVEN, offset DIR_EVENDATA, offset DIR_EXITM
+	dw	offset DIR_ENDM, offset DIR_ERR, offset DIR_ERRIF, offset DIR_ERRIFE
+	dw	offset DIR_ERRIF1, offset DIR_ERRIF2, offset DIR_ERRIFB, offset DIR_ERRIFDEF
+	dw	offset DIR_ERRIFDIF, offset DIR_ERRIFIDN, offset DIR_ERRIFNB, offset DIR_ERRIFNDEF
+	dw	offset DIR_ERRIFDIFI, offset DIR_ERRIFIDNI, offset DIR_ELSE, offset DIR_ENDIF
+	dw	offset DIR_ORG, offset DIR_RADIX, offset DIR_P8086, offset DIR_P186
+	dw	offset DIR_P286N, offset DIR_P286, offset DIR_P386N, offset DIR_P386
+	dw	offset DIR_P486N, offset DIR_P486, offset DIR_PNO87, offset DIR_P8087
+	dw	offset DIR_P287, offset DIR_P387, offset DIR_MULTERRS, offset DIR_NOMULTERRS
+	dw	offset DIR_WARN, offset DIR_NOWARN, offset DIR_MASM51, offset DIR_NOMASM51
+	dw	offset DIR_EMUL, offset DIR_NOEMUL, offset DIR_IDEAL, offset DIR_MASM
+	dw	offset DIR_QUIRKS, offset DIR_JUMPS, offset DIR_NOJUMPS, offset DIR_SMART
+	dw	offset DIR_NOSMART, offset DIR_LOCALS, offset DIR_NOLOCALS, offset DIR_MACRO
+	dw	offset DIR_REPT, offset DIR_IRP, offset DIR_IRPC, offset DIR_PURGE, offset DIR_STRUC
+	dw	offset DIR_UNION, offset DIR_RECORD, offset DIR_SEGMENT, offset DIR_ENDS
+	dw	offset DIR_PROC, offset DIR_ENDP, offset DIR_LABEL, offset DIR_GROUP, offset DIR_END
+	dw	offset DIR_PCT_TABSIZE, offset DIR_PCT_CREF, offset DIR_PCT_LIST
+	dw	offset DIR_PCT_NOCREF, offset DIR_PCT_NOLIST, offset DIR_PCT_MACS
+	dw	offset DIR_PCT_CONDS, offset DIR_PCT_NOMACS, offset DIR_PCT_NOCONDS
+	dw	offset DIR_PCT_INCL, offset DIR_PCT_NOINCL, offset DIR_PCT_CREFALL
+	dw	offset DIR_PCT_CREFREF, offset DIR_PCT_CREFUREF, offset DIR_PCT_TOC
+	dw	offset DIR_PCT_NOTOC, offset DIR_PCT_SYMS, offset DIR_PCT_NOSYMS
+	dw	offset DIR_PCT_CTLS, offset DIR_PCT_NOCTLS, offset DIR_PCT_TRUNC
+	dw	offset DIR_PCT_NOTRUNC, offset DIR_PCT_PUSHLCTL, offset DIR_PCT_POPLCTL
+	dw	offset DIR_PCT_NEWPAGE, offset DIR_PCT_PAGESIZE, offset DIR_PCT_TITLE
+	dw	offset DIR_PCT_SUBTTL, offset DIR_PCT_DEPTH, offset DIR_PCT_LINUM
+	dw	offset DIR_PCT_PCNT, offset DIR_PCT_BIN, offset DIR_PCT_TEXT, offset DIR_P8086
+	dw	offset DIR_P186, offset DIR_P286N, offset DIR_P286, offset DIR_P286N
+	dw	offset DIR_P386N, offset DIR_P386, offset DIR_P386N, offset DIR_P486N
+	dw	offset DIR_P486, offset DIR_P486N, offset DIR_P8087, offset DIR_P287
+	dw	offset DIR_P387, offset DIR_PAGE, offset DIR_PCT_LIST, offset DIR_PCT_NOLIST
+	dw	offset DIR_PCT_CREF, offset DIR_PCT_NOCREF, offset DIR_PCT_MACS, offset DIR_DOT_XALL
+	dw	offset DIR_PCT_NOMACS, offset DIR_PCT_CONDS, offset DIR_PCT_NOCONDS
+	dw	offset DIR_DOT_TFCOND, offset DIR_RADIX, offset DIR_MODEL, offset DIR_STACK
+	dw	offset DIR_CODESEG, offset DIR_DATASEG, offset DIR_UDATASEG, offset DIR_FARDATA
+	dw	offset DIR_UFARDATA, offset DIR_STARTUPCODE, offset DIR_CONST, offset DIR_DOT_ALPHA
+	dw	offset DIR_DOT_SEQ
+	db	7, 'COMMENT', 4, '.ERR', 6, '.ERRNZ', 5, '.ERRE', 5, '.ERR1', 5, '.ERR2', 5
 	db	'.ERRB', 7, '.ERRDEF', 7, '.ERRDIF', 7, '.ERRIDN', 6, '.ERRNB', 8, '.ERRNDEF', 8
 	db	'.ERRDIFI', 8, '.ERRIDNI', 4, '%OUT', 5, 'TITLE', 6, 'SUBTTL', 1, 25h, 2, 49h, 46h, 3, 49h
 	db	46h, 45h, 3, 49h, 46h, 31h, 3, 49h, 46h, 32h, 3, 49h, 46h, 42h, 5, 'IFDEF'

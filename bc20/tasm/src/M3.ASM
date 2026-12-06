@@ -199,6 +199,32 @@ DGROUP	group	DATA,BSS
 	public	SYMBOL_REDEFINABLE
 	public	SEGMENT_DWORD_ALIGNED
 	public	DEFINE_COMM_SYMBOL
+	public	LEX_BACKSLASH
+	public	LEX_DOT
+	public	LEX_END_OF_LINE
+	public	LEX_LETTER_A
+	public	LEX_LETTER_B
+	public	LEX_LETTER_C
+	public	LEX_LETTER_D
+	public	LEX_LETTER_E
+	public	LEX_LETTER_J
+	public	LEX_LETTER_M
+	public	LEX_LETTER_P
+	public	LEX_LETTER_S
+	public	LEX_NAME
+	public	LEX_NEXT
+	public	LEX_NUMBER
+	public	LEX_PUNCTUATION
+	public	LEX_STRING
+	public	LEX_UPPER_A
+	public	LEX_UPPER_B
+	public	LEX_UPPER_C
+	public	LEX_UPPER_D
+	public	LEX_UPPER_E
+	public	LEX_UPPER_J
+	public	LEX_UPPER_M
+	public	LEX_UPPER_P
+	public	LEX_UPPER_S
 	extrn	ERROR_REPORT:near
 	extrn	STRUCTURE_SIZE:near
 	extrn	STRUCTURE_TYPE:near
@@ -6475,12 +6501,15 @@ LEX_DIGITS:	stosb	;@0295E
 	jmp	LEX_DIGITS_NEXT	;@02965
 LEX_BACK_ONE:	dec	si	;@02967
 	ret	;@02968
-; LEX_LETTER_A, LEX_LETTER_C, LEX_LETTER_D, LEX_LETTER_E, LEX_LETTER_J, LEX_LETTER_M,
-; LEX_LETTER_P, LEX_LETTER_S: fast paths for the names that begin with these letters most
-; often: registers (AL, AX, CX, CS, DS, ...) and MOV, JMP, CMP, PUSH, POP; each goes to
-; LEX_REGISTER with its symbol, or to LEX_NAME for any other name.
+; LEX_LETTER_A, LEX_LETTER_B, LEX_LETTER_C, LEX_LETTER_D, LEX_LETTER_E, LEX_LETTER_J,
+; LEX_LETTER_M, LEX_LETTER_P, LEX_LETTER_S: fast paths for the names that begin with these letters
+; most often: registers (AL, AX, CX, CS, DS, ...) and MOV, JMP, CMP, PUSH, POP; each goes to
+; LEX_REGISTER with its symbol, or to LEX_NAME for any other name. LEX_LETTER_x is the lower case
+; letter's entry in LEX_CHAR_HANDLERS: with OPTION_FLAGS bit 1 (2) set it goes to LEX_NAME; the
+; upper case letter enters at LEX_UPPER_x, past that test.
 LEX_LETTER_A:	test	word ptr ds:[OPTION_FLAGS], 2	;@02969
 	jne	@@6	;@0296F
+LEX_UPPER_A	label	near
 	mov	cx, si	;@02971
 	lodsb	;@02973
 	cmp	al, 58h	;@02974
@@ -6518,8 +6547,10 @@ LEX_LETTER_A:	test	word ptr ds:[OPTION_FLAGS], 2	;@02969
 	jmp	LEX_REGISTER	;@029C6
 @@6:	jmp	LEX_NAME	;@029C9
 @@7:	jmp	LEX_NOT_FAST	;@029CC
+LEX_LETTER_B	label	near
 	test	word ptr ds:[OPTION_FLAGS], 2	;@029CF
 	jne	@@6	;@029D5
+LEX_UPPER_B	label	near
 	mov	cx, si	;@029D7
 	lodsb	;@029D9
 	cmp	al, 58h	;@029DA
@@ -6560,6 +6591,7 @@ LEX_CMP:	lodsb	;@02A1E
 	jmp	LEX_REGISTER	;@02A33
 LEX_LETTER_C:	test	word ptr ds:[OPTION_FLAGS], 2	;@02A36
 	jne	@@4	;@02A3C
+LEX_UPPER_C	label	near
 	mov	cx, si	;@02A3E
 	lodsb	;@02A40
 	cmp	al, 58h	;@02A41
@@ -6619,7 +6651,7 @@ LEX_CH:	mov	dx, word ptr ds:[REGISTER_SYMBOLS+10]	; "CH"	;@02ABD
 LEX_CH_TO_LEX_NAME:	jmp	LEX_NAME	;@02AC4
 LEX_LETTER_D:	test	word ptr ds:[OPTION_FLAGS], 2	;@02AC7
 	jne	LEX_CH_TO_LEX_NAME	;@02ACD
-	mov	cx, si	;@02ACF
+LEX_UPPER_D:	mov	cx, si	;@02ACF
 	lodsb	;@02AD1
 	cmp	al, 58h	;@02AD2
 	je	LEX_DX	;@02AD4
@@ -6703,7 +6735,7 @@ LEX_DI_TO_LEX_NAME:	jmp	LEX_NAME	;@02B94
 LEX_DI_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02B97
 LEX_LETTER_E:	test	word ptr ds:[OPTION_FLAGS], 2	;@02B9A
 	jne	LEX_DI_TO_LEX_NAME	;@02BA0
-	mov	cx, si	;@02BA2
+LEX_UPPER_E:	mov	cx, si	;@02BA2
 	lodsb	;@02BA4
 	cmp	al, 53h	;@02BA5
 	je	@@1	;@02BA7
@@ -6719,7 +6751,7 @@ LEX_LETTER_E_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02BBC
 LEX_LETTER_E_TO_LEX_NAME:	jmp	LEX_NAME	;@02BBF
 LEX_LETTER_J:	test	word ptr ds:[OPTION_FLAGS], 2	;@02BC2
 	jne	LEX_LETTER_E_TO_LEX_NAME	;@02BC8
-	mov	cx, si	;@02BCA
+LEX_UPPER_J:	mov	cx, si	;@02BCA
 	lodsb	;@02BCC
 	cmp	al, 4Dh	;@02BCD
 	je	@@1	;@02BCF
@@ -6738,7 +6770,7 @@ LEX_LETTER_J:	test	word ptr ds:[OPTION_FLAGS], 2	;@02BC2
 	jmp	LEX_REGISTER	;@02BF2
 LEX_LETTER_M:	test	word ptr ds:[OPTION_FLAGS], 2	;@02BF5
 	jne	LEX_LETTER_M_TO_LEX_NAME	;@02BFB
-	mov	cx, si	;@02BFD
+LEX_UPPER_M:	mov	cx, si	;@02BFD
 	lodsb	;@02BFF
 	cmp	al, 4Fh	;@02C00
 	je	@@1	;@02C02
@@ -6761,6 +6793,7 @@ LEX_LETTER_M_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST	;@02C28
 LEX_LETTER_M_TO_LEX_NAME:	jmp	LEX_NAME	;@02C2B
 LEX_LETTER_P:	test	word ptr ds:[OPTION_FLAGS], 2	;@02C2E
 	jne	@@4	;@02C34
+LEX_UPPER_P	label	near
 	mov	cx, si	;@02C36
 	lodsb	;@02C38
 	cmp	al, 55h	;@02C39
@@ -6802,6 +6835,7 @@ LEX_LETTER_P:	test	word ptr ds:[OPTION_FLAGS], 2	;@02C2E
 	jmp	short LEX_REGISTER	;@02C95
 LEX_LETTER_S:	test	word ptr ds:[OPTION_FLAGS], 2	;@02C97
 	jne	@@5	;@02C9D
+LEX_UPPER_S	label	near
 	mov	cx, si	;@02C9F
 	lodsb	;@02CA1
 	cmp	al, 49h	;@02CA2

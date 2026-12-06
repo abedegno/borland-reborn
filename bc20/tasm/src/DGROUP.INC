@@ -40,6 +40,9 @@ TERM_OP_HANDLERS	equ	1F22h	; The handler of each keyword operator in a term.
 MUL_OP_HANDLERS	equ	1F34h	; The handler of each multiplying operator.
 RELATIONAL_OP_HANDLERS	equ	1F3Eh	; The handler of each relational operator.
 TYPE_PREFIX_HANDLERS	equ	1F4Ah	; The handler of each type keyword before an operand.
+DATA_ITEM_HANDLERS	equ	1F66h	; The routine that assembles one value of each data size, DB to DT, by the type code less 21h.
+DATA_RESERVE_HANDLERS	equ	1F72h	; The routine that reserves one uninitialized item of each data size, DB to DT, by the type code less 21h.
+INIT_VALUE_HANDLERS	equ	1F7Eh	; The data value routine for a structure member of each size 0 to 10, ERROR_STRUCT_OVERRIDE for sizes no data item has.
 DATA_VALUE_HANDLERS	equ	1F94h	; The handler of each kind of data definition value.
 ALIGN_CHECK_HANDLERS	equ	1FF0h	; The alignment check for each segment alignment.
 FRAME_ITEM_HANDLERS	equ	1FFAh	; The handlers that define an ARG or LOCAL name by its kind.

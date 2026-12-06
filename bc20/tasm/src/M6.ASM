@@ -38,6 +38,630 @@ DGROUP	group	DATA,BSS
 	public	ASSEMBLE_LINE
 	public	FREE_ALL_POOLS
 	public	SELECT_DISPATCHER
+	public	ALIGN_CHECK_BYTE
+	public	ALIGN_CHECK_DWORD
+	public	ALIGN_CHECK_NONE
+	public	ALIGN_CHECK_WORD
+	public	CONTINUE_MEMBER_WALK
+	public	DATA_DEBUG_FAR32_PTR
+	public	DATA_DEBUG_FAR_PTR
+	public	DATA_DEBUG_NEAR32_PTR
+	public	DATA_DEBUG_NEAR_PTR
+	public	DATA_DEBUG_TYPE
+	public	DATA_ITEM_DB
+	public	DATA_ITEM_DD
+	public	DATA_ITEM_DF
+	public	DATA_ITEM_DQ
+	public	DATA_ITEM_DT
+	public	DATA_ITEM_DW
+	public	DIR_ALIGN
+	public	DIR_ARG
+	public	DIR_ASSUME
+	public	DIR_CODESEG
+	public	DIR_COMM
+	public	DIR_COMMENT
+	public	DIR_CONST
+	public	DIR_DATASEG
+	public	DIR_DB
+	public	DIR_DD
+	public	DIR_DISPLAY
+	public	DIR_DOSSEG
+	public	DIR_DOT_ALPHA
+	public	DIR_DOT_SEQ
+	public	DIR_DOT_TFCOND
+	public	DIR_DOT_XALL
+	public	DIR_DP
+	public	DIR_DQ
+	public	DIR_DT
+	public	DIR_DW
+	public	DIR_ELSE
+	public	DIR_ELSEIF
+	public	DIR_ELSEIF1
+	public	DIR_ELSEIF2
+	public	DIR_ELSEIFB
+	public	DIR_ELSEIFDEF
+	public	DIR_ELSEIFDIF
+	public	DIR_ELSEIFDIFI
+	public	DIR_ELSEIFE
+	public	DIR_ELSEIFIDN
+	public	DIR_ELSEIFIDNI
+	public	DIR_ELSEIFNB
+	public	DIR_ELSEIFNDEF
+	public	DIR_EMUL
+	public	DIR_END
+	public	DIR_ENDIF
+	public	DIR_ENDM
+	public	DIR_ENDP
+	public	DIR_ENDS
+	public	DIR_ERR
+	public	DIR_ERRIF
+	public	DIR_ERRIF1
+	public	DIR_ERRIF2
+	public	DIR_ERRIFB
+	public	DIR_ERRIFDEF
+	public	DIR_ERRIFDIF
+	public	DIR_ERRIFDIFI
+	public	DIR_ERRIFE
+	public	DIR_ERRIFIDN
+	public	DIR_ERRIFIDNI
+	public	DIR_ERRIFNB
+	public	DIR_ERRIFNDEF
+	public	DIR_EVEN
+	public	DIR_EVENDATA
+	public	DIR_EXITM
+	public	DIR_EXTRN
+	public	DIR_FARDATA
+	public	DIR_GLOBAL
+	public	DIR_GROUP
+	public	DIR_IDEAL
+	public	DIR_IF
+	public	DIR_IF1
+	public	DIR_IF2
+	public	DIR_IFB
+	public	DIR_IFDEF
+	public	DIR_IFDIF
+	public	DIR_IFDIFI
+	public	DIR_IFE
+	public	DIR_IFIDN
+	public	DIR_IFIDNI
+	public	DIR_IFNB
+	public	DIR_IFNDEF
+	public	DIR_INCLUDE
+	public	DIR_INCLUDELIB
+	public	DIR_IRP
+	public	DIR_IRPC
+	public	DIR_JUMPS
+	public	DIR_LABEL
+	public	DIR_LOCAL
+	public	DIR_LOCALS
+	public	DIR_MACRO
+	public	DIR_MASM
+	public	DIR_MASM51
+	public	DIR_MODEL
+	public	DIR_MULTERRS
+	public	DIR_NAME
+	public	DIR_NOEMUL
+	public	DIR_NOJUMPS
+	public	DIR_NOLOCALS
+	public	DIR_NOMASM51
+	public	DIR_NOMULTERRS
+	public	DIR_NOSMART
+	public	DIR_NOWARN
+	public	DIR_ORG
+	public	DIR_P186
+	public	DIR_P286
+	public	DIR_P286N
+	public	DIR_P287
+	public	DIR_P386
+	public	DIR_P386N
+	public	DIR_P387
+	public	DIR_P486
+	public	DIR_P486N
+	public	DIR_P8086
+	public	DIR_P8087
+	public	DIR_PAGE
+	public	DIR_PCT
+	public	DIR_PCT_BIN
+	public	DIR_PCT_CONDS
+	public	DIR_PCT_CREF
+	public	DIR_PCT_CREFALL
+	public	DIR_PCT_CREFREF
+	public	DIR_PCT_CREFUREF
+	public	DIR_PCT_CTLS
+	public	DIR_PCT_DEPTH
+	public	DIR_PCT_INCL
+	public	DIR_PCT_LINUM
+	public	DIR_PCT_LIST
+	public	DIR_PCT_MACS
+	public	DIR_PCT_NEWPAGE
+	public	DIR_PCT_NOCONDS
+	public	DIR_PCT_NOCREF
+	public	DIR_PCT_NOCTLS
+	public	DIR_PCT_NOINCL
+	public	DIR_PCT_NOLIST
+	public	DIR_PCT_NOMACS
+	public	DIR_PCT_NOSYMS
+	public	DIR_PCT_NOTOC
+	public	DIR_PCT_NOTRUNC
+	public	DIR_PCT_OUT
+	public	DIR_PCT_PAGESIZE
+	public	DIR_PCT_PCNT
+	public	DIR_PCT_POPLCTL
+	public	DIR_PCT_PUSHLCTL
+	public	DIR_PCT_SUBTTL
+	public	DIR_PCT_SYMS
+	public	DIR_PCT_TABSIZE
+	public	DIR_PCT_TEXT
+	public	DIR_PCT_TITLE
+	public	DIR_PCT_TOC
+	public	DIR_PCT_TRUNC
+	public	DIR_PNO87
+	public	DIR_PROC
+	public	DIR_PUBLIC
+	public	DIR_PUBLICDLL
+	public	DIR_PURGE
+	public	DIR_QDEBUG
+	public	DIR_QUIRKS
+	public	DIR_RADIX
+	public	DIR_RECORD
+	public	DIR_REPT
+	public	DIR_SEGMENT
+	public	DIR_SMART
+	public	DIR_STACK
+	public	DIR_STARTUPCODE
+	public	DIR_STRUC
+	public	DIR_SUBTTL
+	public	DIR_TITLE
+	public	DIR_UDATASEG
+	public	DIR_UFARDATA
+	public	DIR_UNION
+	public	DIR_USES
+	public	DIR_WARN
+	public	EMIT_STRUC_DEFAULTS
+	public	EMIT_STRUC_MEMBER
+	public	EMIT_UNION_MEMBER
+	public	ENDS_STATEMENT
+	public	EPILOG_NORMAL
+	public	EPILOG_ODDFAR
+	public	EPILOG_ODDNEAR
+	public	EPILOG_WINDOWS
+	public	ERROR_STRUCT_OVERRIDE
+	public	INIT_ADDRESS
+	public	INIT_ADDRESS_VALUE
+	public	INIT_COPY_VALUE
+	public	INIT_DATA_VALUE
+	public	INIT_RESERVED
+	public	INIT_STRUC_DEFAULT
+	public	INIT_STRUC_VALUE
+	public	INIT_UNION_DEFAULT
+	public	INS_AAA
+	public	INS_AAD
+	public	INS_AAM
+	public	INS_AAS
+	public	INS_ADC
+	public	INS_ADD
+	public	INS_AND
+	public	INS_ARPL
+	public	INS_BOUND
+	public	INS_BSF
+	public	INS_BSR
+	public	INS_BSWAP
+	public	INS_BT
+	public	INS_BTC
+	public	INS_BTR
+	public	INS_BTS
+	public	INS_CALL
+	public	INS_CBW
+	public	INS_CDQ
+	public	INS_CLC
+	public	INS_CLD
+	public	INS_CLI
+	public	INS_CLTS
+	public	INS_CMC
+	public	INS_CMP
+	public	INS_CMPS
+	public	INS_CMPSB
+	public	INS_CMPSD
+	public	INS_CMPSW
+	public	INS_CMPXCHG
+	public	INS_CWD
+	public	INS_CWDE
+	public	INS_DAA
+	public	INS_DAS
+	public	INS_DEC
+	public	INS_DIV
+	public	INS_ENTER
+	public	INS_ENTERD
+	public	INS_ENTERW
+	public	INS_ESC
+	public	INS_F2XM1
+	public	INS_FABS
+	public	INS_FADD
+	public	INS_FADDP
+	public	INS_FBLD
+	public	INS_FBSTP
+	public	INS_FCHS
+	public	INS_FCLEX
+	public	INS_FCOM
+	public	INS_FCOMP
+	public	INS_FCOMPP
+	public	INS_FCOS
+	public	INS_FDECSTP
+	public	INS_FDISI
+	public	INS_FDIV
+	public	INS_FDIVP
+	public	INS_FDIVR
+	public	INS_FDIVRP
+	public	INS_FENI
+	public	INS_FFREE
+	public	INS_FIADD
+	public	INS_FICOM
+	public	INS_FICOMP
+	public	INS_FIDIV
+	public	INS_FIDIVR
+	public	INS_FILD
+	public	INS_FIMUL
+	public	INS_FINCSTP
+	public	INS_FINIT
+	public	INS_FIST
+	public	INS_FISTP
+	public	INS_FISUB
+	public	INS_FISUBR
+	public	INS_FLD
+	public	INS_FLD1
+	public	INS_FLDCW
+	public	INS_FLDENV
+	public	INS_FLDL2E
+	public	INS_FLDL2T
+	public	INS_FLDLG2
+	public	INS_FLDLN2
+	public	INS_FLDPI
+	public	INS_FLDZ
+	public	INS_FMUL
+	public	INS_FMULP
+	public	INS_FNCLEX
+	public	INS_FNDISI
+	public	INS_FNENI
+	public	INS_FNINIT
+	public	INS_FNOP
+	public	INS_FNSAVE
+	public	INS_FNSTCW
+	public	INS_FNSTENV
+	public	INS_FNSTSW
+	public	INS_FPATAN
+	public	INS_FPREM
+	public	INS_FPREM1
+	public	INS_FPTAN
+	public	INS_FRNDINT
+	public	INS_FRSTOR
+	public	INS_FSAVE
+	public	INS_FSCALE
+	public	INS_FSETPM
+	public	INS_FSIN
+	public	INS_FSINCOS
+	public	INS_FSQRT
+	public	INS_FST
+	public	INS_FSTCW
+	public	INS_FSTENV
+	public	INS_FSTP
+	public	INS_FSTSW
+	public	INS_FSUB
+	public	INS_FSUBP
+	public	INS_FSUBR
+	public	INS_FSUBRP
+	public	INS_FTST
+	public	INS_FUCOM
+	public	INS_FUCOMP
+	public	INS_FUCOMPP
+	public	INS_FWAIT
+	public	INS_FXAM
+	public	INS_FXCH
+	public	INS_FXTRACT
+	public	INS_FYL2X
+	public	INS_FYL2XP1
+	public	INS_HLT
+	public	INS_IDIV
+	public	INS_IMUL
+	public	INS_IN
+	public	INS_INC
+	public	INS_INS
+	public	INS_INSB
+	public	INS_INSD
+	public	INS_INSW
+	public	INS_INT
+	public	INS_INTO
+	public	INS_INVD
+	public	INS_INVLPG
+	public	INS_IRET
+	public	INS_IRETD
+	public	INS_JA
+	public	INS_JAE
+	public	INS_JB
+	public	INS_JBE
+	public	INS_JCXZ
+	public	INS_JE
+	public	INS_JECXZ
+	public	INS_JG
+	public	INS_JGE
+	public	INS_JL
+	public	INS_JLE
+	public	INS_JMP
+	public	INS_JNE
+	public	INS_JNO
+	public	INS_JNP
+	public	INS_JNS
+	public	INS_JO
+	public	INS_JP
+	public	INS_JS
+	public	INS_LAHF
+	public	INS_LAR
+	public	INS_LDS
+	public	INS_LEA
+	public	INS_LEAVE
+	public	INS_LEAVED
+	public	INS_LEAVEW
+	public	INS_LES
+	public	INS_LFS
+	public	INS_LGDT
+	public	INS_LGS
+	public	INS_LIDT
+	public	INS_LLDT
+	public	INS_LMSW
+	public	INS_LOCK
+	public	INS_LODS
+	public	INS_LODSB
+	public	INS_LODSD
+	public	INS_LODSW
+	public	INS_LOOP
+	public	INS_LOOPD
+	public	INS_LOOPDE
+	public	INS_LOOPDNE
+	public	INS_LOOPE
+	public	INS_LOOPNE
+	public	INS_LOOPW
+	public	INS_LOOPWE
+	public	INS_LOOPWNE
+	public	INS_LSL
+	public	INS_LSS
+	public	INS_LTR
+	public	INS_MOV
+	public	INS_MOVS
+	public	INS_MOVSB
+	public	INS_MOVSD
+	public	INS_MOVSW
+	public	INS_MOVSX
+	public	INS_MOVZX
+	public	INS_MUL
+	public	INS_NEG
+	public	INS_NOP
+	public	INS_NOT
+	public	INS_OR
+	public	INS_OUT
+	public	INS_OUTS
+	public	INS_OUTSB
+	public	INS_OUTSD
+	public	INS_OUTSW
+	public	INS_POP
+	public	INS_POPA
+	public	INS_POPAD
+	public	INS_POPF
+	public	INS_POPFD
+	public	INS_PUSH
+	public	INS_PUSHA
+	public	INS_PUSHAD
+	public	INS_PUSHF
+	public	INS_PUSHFD
+	public	INS_RCL
+	public	INS_RCR
+	public	INS_REP
+	public	INS_REPNE
+	public	INS_RET
+	public	INS_RETCODE
+	public	INS_RETF
+	public	INS_RETN
+	public	INS_ROL
+	public	INS_ROR
+	public	INS_SAHF
+	public	INS_SAL
+	public	INS_SAR
+	public	INS_SBB
+	public	INS_SCAS
+	public	INS_SCASB
+	public	INS_SCASD
+	public	INS_SCASW
+	public	INS_SEGCS
+	public	INS_SEGDS
+	public	INS_SEGES
+	public	INS_SEGFS
+	public	INS_SEGGS
+	public	INS_SEGSS
+	public	INS_SETA
+	public	INS_SETAE
+	public	INS_SETB
+	public	INS_SETBE
+	public	INS_SETE
+	public	INS_SETG
+	public	INS_SETGE
+	public	INS_SETL
+	public	INS_SETLE
+	public	INS_SETNE
+	public	INS_SETNO
+	public	INS_SETNP
+	public	INS_SETNS
+	public	INS_SETO
+	public	INS_SETP
+	public	INS_SETS
+	public	INS_SGDT
+	public	INS_SHLD
+	public	INS_SHR
+	public	INS_SHRD
+	public	INS_SIDT
+	public	INS_SLDT
+	public	INS_SMSW
+	public	INS_STC
+	public	INS_STD
+	public	INS_STI
+	public	INS_STOS
+	public	INS_STOSB
+	public	INS_STOSD
+	public	INS_STOSW
+	public	INS_STR
+	public	INS_SUB
+	public	INS_TEST
+	public	INS_VERR
+	public	INS_VERW
+	public	INS_WAIT
+	public	INS_WBINVD
+	public	INS_XADD
+	public	INS_XCHG
+	public	INS_XLAT
+	public	INS_XLATB
+	public	INS_XOR
+	public	MEMBER_HAS_DATA
+	public	MEMBER_HAS_NO_DATA
+	public	MEMBER_SIZE_DATA
+	public	MEMBER_SIZE_SKIP
+	public	MEMBER_SIZE_STRUC
+	public	MODEL_COMPACT
+	public	MODEL_FARSTACK
+	public	MODEL_HUGE
+	public	MODEL_LARGE
+	public	MODEL_MEDIUM
+	public	MODEL_NEARSTACK
+	public	MODEL_SMALL
+	public	MODEL_TCHUGE
+	public	MODEL_TINY
+	public	MODEL_TPASCAL
+	public	NAMED_CATSTR
+	public	NAMED_COLON
+	public	NAMED_DB
+	public	NAMED_DD
+	public	NAMED_DEBUG_FAR32_PTR
+	public	NAMED_DEBUG_FAR_PTR
+	public	NAMED_DEBUG_NEAR32_PTR
+	public	NAMED_DEBUG_NEAR_PTR
+	public	NAMED_DEBUG_TYPE
+	public	NAMED_DP
+	public	NAMED_DQ
+	public	NAMED_DT
+	public	NAMED_DW
+	public	NAMED_ENDP
+	public	NAMED_EQU
+	public	NAMED_EQUALS
+	public	NAMED_GROUP
+	public	NAMED_INSTR
+	public	NAMED_LABEL
+	public	NAMED_MACRO
+	public	NAMED_PROC
+	public	NAMED_RECORD
+	public	NAMED_SEGMENT
+	public	NAMED_SIZESTR
+	public	NAMED_STRUC
+	public	NAMED_SUBSTR
+	public	NAMED_UNION
+	public	OP_BRACKET
+	public	OP_DIV
+	public	OP_EQ
+	public	OP_GE
+	public	OP_GT
+	public	OP_LE
+	public	OP_LENGTH
+	public	OP_LT
+	public	OP_MASK
+	public	OP_MOD
+	public	OP_MUL
+	public	OP_NE
+	public	OP_PAREN
+	public	OP_SHL
+	public	OP_SHR
+	public	OP_SIZE
+	public	OP_WIDTH
+	public	PROLOG_NORMAL
+	public	PROLOG_ODDFAR
+	public	PROLOG_ODDNEAR
+	public	PROLOG_WINDOWS
+	public	QDEBUG_B
+	public	QDEBUG_C
+	public	QDEBUG_E
+	public	QDEBUG_F
+	public	QDEBUG_L
+	public	QDEBUG_S
+	public	RESERVE_1
+	public	RESERVE_10
+	public	RESERVE_2
+	public	RESERVE_4
+	public	RESERVE_6
+	public	RESERVE_8
+	public	SEGATTR_AT
+	public	SEGATTR_BYTE
+	public	SEGATTR_COMMON
+	public	SEGATTR_DWORD
+	public	SEGATTR_EXECONLY
+	public	SEGATTR_EXECREAD
+	public	SEGATTR_MEMORY
+	public	SEGATTR_MEMPAGE
+	public	SEGATTR_PAGE
+	public	SEGATTR_PARA
+	public	SEGATTR_PRIVATE
+	public	SEGATTR_PUBLIC
+	public	SEGATTR_READONLY
+	public	SEGATTR_READWRITE
+	public	SEGATTR_STACK
+	public	SEGATTR_USE16
+	public	SEGATTR_USE32
+	public	SEGATTR_VIRTUAL
+	public	SEGATTR_WORD
+	public	SKIP_INIT_STRUC
+	public	SKIP_INIT_UNION
+	public	SKIP_INIT_VALUE
+	public	STACKOPT_FARSTACK
+	public	STACKOPT_NEARSTACK
+	public	STOP_MEMBER_WALK
+	public	STRUC_HAS_DATA
+	public	TERM_BRACKET
+	public	TERM_DIGIT_NAME
+	public	TERM_EQUALS_VALUE
+	public	TERM_EQU_VALUE
+	public	TERM_EXTERNAL
+	public	TERM_LENGTH
+	public	TERM_MASK
+	public	TERM_NEAR_LABEL
+	public	TERM_OFFSET
+	public	TERM_PAREN
+	public	TERM_RECORD
+	public	TERM_RECORD_FIELD
+	public	TERM_REGISTER_KIND
+	public	TERM_SEG
+	public	TERM_SEGMENT_NAME
+	public	TERM_SEGMENT_OR_GROUP
+	public	TERM_SIZE
+	public	TERM_STRUCTURE
+	public	TERM_STRUC_MEMBER
+	public	TERM_THIS
+	public	TERM_UNDEFINED
+	public	TERM_WIDTH
+	public	TYPE_BYTE
+	public	TYPE_CODEPTR
+	public	TYPE_DATAPTR
+	public	TYPE_DWORD
+	public	TYPE_FAR
+	public	TYPE_NEAR
+	public	TYPE_PROC
+	public	TYPE_PWORD
+	public	TYPE_QWORD
+	public	TYPE_SHORT
+	public	TYPE_TBYTE
+	public	TYPE_UNKNOWN
+	public	TYPE_WORD
+	public	UNARY_HIGH
+	public	UNARY_LOW
+	public	UNARY_OFFSET
+	public	UNARY_SEG
+	public	UNARY_THIS
+	public	UNARY_TYPE
+	public	WRITE_NAME_PLUS_OFFSET
+	public	WRITE_OFFSET_OPERAND
+	public	WRITE_SEGMENT_OPERAND
 	extrn	WRITE_OUT_LINE_NEAR:near
 	extrn	TYPE_SIZE:near
 	extrn	SYMBOL_LENGTH:near
@@ -3742,7 +4366,8 @@ WRITE_SEGMENT_OPERAND:	call	WRITE_FRAME_NAME	;@0540C
 	mov	al, 3Ah	;@05410
 	call	far ptr PUT_CHAR_3910	;@05412
 	pop	es	;@05417
-	test	byte ptr es:[4], 40h	;@05418
+; WRITE_OFFSET_OPERAND: an operand with no segment part: its base and index registers and its offset.
+WRITE_OFFSET_OPERAND:	test	byte ptr es:[4], 40h	;@05418
 	je	@@1	;@0541E
 	call	WRITE_BASE_NAMES	;@05420
 	mov	ax, word ptr es:[0Ah]	;@05423
@@ -4374,8 +4999,11 @@ TYPE_SHORT:	mov	bl, 87h	;@05AFD
 ; TYPE_PROC: the type keyword PROC, after an operand (as in PROC PTR): its size and kind.
 TYPE_PROC:	test	byte ptr ds:[MODEL_AND_LANGUAGE], 2	;@05B01
 	jne	@@1	;@05B06
+; TYPE_NEAR, TYPE_FAR: the type keywords NEAR and FAR (TYPE_PROC picks one by the model).
+TYPE_NEAR	label	near
 	mov	bl, 88h	;@05B08
 	jmp	short NEW_OPERAND_KIND	;@05B0A
+TYPE_FAR	label	near
 @@1:	mov	bl, 89h	;@05B0C
 ; NEW_OPERAND_KIND: a new operand of kind BL.
 NEW_OPERAND_KIND:	call	NEW_OPERAND	;@05B0E
@@ -6411,7 +7039,8 @@ EMIT_EPILOG:	test	byte ptr ds:[PASS_FLAGS], 1	;@072EF
 	shl	ax, 1	;@07348
 	mov	bx, ax	;@0734A
 	jmp	word ptr [bx+EPILOG_HANDLERS]	;@0734C
-	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], 10h	;@07350
+; EPILOG_WINDOWS: the exit code of a WINDOWS procedure.
+EPILOG_WINDOWS:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], 10h	;@07350
 	je	EPILOG_NORMAL	;@07355
 	mov	ax, word ptr ds:[PROC_LOCAL_SIZE]	;@07357
 	or	ax, word ptr ds:[PROC_LOCAL_SIZE+2]	;@0735A
@@ -11916,7 +12545,8 @@ TERM_THIS:	call	TYPE_PREFIX_TOKEN	;@0AC6B
 	call	PARSE_ERROR	;@0AC73
 	call	NEW_MEMORY_OPERAND	;@0AC76
 @@1:	jmp	TERM_LOCATION	;@0AC79
-	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]	;@0AC7C
+; TERM_BRACKET: the term "[...]".
+TERM_BRACKET:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]	;@0AC7C
 	jb	@@L0ACC4	;@0AC80
 	call	PARSE_EXPR_IDEAL	;@0AC82
 	je	@@L0AC8A	;@0AC85
@@ -11929,6 +12559,8 @@ TERM_THIS:	call	TYPE_PREFIX_TOKEN	;@0AC6B
 	jmp	short @@L0AC9D	;@0AC98
 @@L0AC9A:	call	ERROR_NEED_BRACKET	;@0AC9A
 @@L0AC9D:	jmp	CONVERT_TO_MEMORY	;@0AC9D
+; TERM_PAREN: the term "(...)".
+TERM_PAREN	label	near
 	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]	;@0ACA0
 	jb	@@L0ACC4	;@0ACA4
 	call	PARSE_EXPR_IDEAL	;@0ACA6
@@ -12148,7 +12780,8 @@ EXPR_MEMBER_CHAIN:	call	@@8	;@0AE47
 	sub	bx, cx	;@0AE9F
 	shl	bx, 1	;@0AEA1
 	jmp	word ptr [bx+MEMBER_CHAIN_HANDLERS]	;@0AEA3
-	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]	;@0AEA7
+; OP_BRACKET: "[" after a term: an index expression up to "]".
+OP_BRACKET:	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]	;@0AEA7
 	jb	@@L0AECB	;@0AEAB
 	call	PARSE_EXPR_MASM	;@0AEAD
 	je	@@L0AEB5	;@0AEB0
@@ -12163,6 +12796,8 @@ EXPR_MEMBER_CHAIN:	call	@@8	;@0AE47
 @@L0AEC8:	jmp	OPERAND_MARK_FINAL	;@0AEC8
 @@L0AECB:	mov	cx, 4075h	;@0AECB
 	jmp	ERROR_REPORT	;@0AECE
+; OP_PAREN: "(" after a term: an expression up to ")".
+OP_PAREN	label	near
 	cmp	sp, word ptr ds:[EXPR_STACK_LIMIT]	;@0AED1
 	jb	@@L0AECB	;@0AED5
 	call	PARSE_EXPR_MASM	;@0AED7
@@ -12309,27 +12944,33 @@ RECORD_INIT_VALUE:	mov	es, ax	;@0AF7E
 	jmp	short DEFINE_DATA	;@0B033
 ; DIR_DB: the DB directive.
 DIR_DB:	xor	dx, dx	;@0B035
-	mov	al, 1	;@0B037
+; NAMED_DB: name DB.
+NAMED_DB:	mov	al, 1	;@0B037
 	jmp	short DATA_DIRECTIVE	;@0B039
 ; DIR_DW: the DW directive.
 DIR_DW:	xor	dx, dx	;@0B03B
-	mov	al, 2	;@0B03D
+; NAMED_DW: name DW.
+NAMED_DW:	mov	al, 2	;@0B03D
 	jmp	short DATA_DIRECTIVE	;@0B03F
 ; DIR_DD: the DD directive.
 DIR_DD:	xor	dx, dx	;@0B041
-	mov	al, 3	;@0B043
+; NAMED_DD: name DD.
+NAMED_DD:	mov	al, 3	;@0B043
 	jmp	short DEFINE_DATA_REAL	;@0B045
 ; DIR_DQ: the DQ directive.
 DIR_DQ:	xor	dx, dx	;@0B047
-	mov	al, 4	;@0B049
+; NAMED_DQ: name DQ.
+NAMED_DQ:	mov	al, 4	;@0B049
 	jmp	short DEFINE_DATA_REAL	;@0B04B
 ; DIR_DP: the DP and DF directives.
 DIR_DP:	xor	dx, dx	;@0B04D
-	mov	al, 5	;@0B04F
+; NAMED_DP: name DP and name DF.
+NAMED_DP:	mov	al, 5	;@0B04F
 	jmp	short DATA_DIRECTIVE	;@0B051
 ; DIR_DT: the DT directive.
 DIR_DT:	xor	dx, dx	;@0B053
-	mov	al, 6	;@0B055
+; NAMED_DT: name DT.
+NAMED_DT:	mov	al, 6	;@0B055
 	jmp	short DEFINE_DATA_REAL	;@0B057
 ; DATA_DIRECTIVE: the common start of DB ... DT: the value routines for plain data set, then
 ; DEFINE_DATA.
@@ -12589,7 +13230,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[DATA_PTR_TARGET_CODE]	;@0B30E
 	sub	bl, 21h	;@0B341
 	xor	bh, bh	;@0B344
 	shl	bx, 1	;@0B346
-	jmp	word ptr [bx+1F72h]	;@0B348
+	jmp	word ptr [bx+DATA_RESERVE_HANDLERS]	;@0B348
 	mov	es, word ptr ds:[INIT_STRUC_TYPE]	;@0B34C
 	call	STRUC_TYPE_INDEX	;@0B350
 	call	STRUCTURE_SIZE	;@0B353
@@ -12618,7 +13259,7 @@ DATA_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[DATA_PTR_TARGET_CODE]	;@0B30E
 	sub	bl, 21h	;@0B391
 	xor	bh, bh	;@0B394
 	shl	bx, 1	;@0B396
-	call	word ptr [bx+1F66h]	;@0B398
+	call	word ptr [bx+DATA_ITEM_HANDLERS]	;@0B398
 	xor	cx, cx	;@0B39C
 	mov	word ptr ds:[DATA_PTR_TARGET_CODE], bx	;@0B39E
 	mov	word ptr ds:[DATA_PTR_TARGET], di	;@0B3A2
@@ -12792,7 +13433,8 @@ NEED_EXPRESSION:	push	ax	;@0B53D
 @@1:	pop	cx	;@0B555
 	pop	ax	;@0B556
 	ret	;@0B557
-	stc	;@0B558
+; STOP_MEMBER_WALK: a FOR_EACH_MEMBER routine that stops the walk (carry).
+STOP_MEMBER_WALK:	stc	;@0B558
 	ret	;@0B559
 INIT_UNION_DEFAULT:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]	;@0B55A
 	adc	dx, word ptr ds:[DUP_REPEAT_COUNT+2]	;@0B55E
@@ -12913,7 +13555,9 @@ INIT_STRUC_DEFAULT:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]	;@0B60E
 @@7:	mov	word ptr ds:[INIT_TOKEN_POS], si	;@0B6A3
 	clc	;@0B6A7
 @@8:	ret	;@0B6A8
-	push	word ptr ds:[INIT_MEMBER_SIZE]	;@0B6A9
+; MEMBER_SIZE_STRUC, MEMBER_SIZE_DATA, MEMBER_SIZE_SKIP: the table at 1FB2h: a member's size
+; added to INIT_MEMBER_SIZE (a nested structure's members times its count).
+MEMBER_SIZE_STRUC:	push	word ptr ds:[INIT_MEMBER_SIZE]	;@0B6A9
 	push	word ptr ds:[INIT_MEMBER_SIZE+2]	;@0B6AD
 	push	ax	;@0B6B1
 	push	cx	;@0B6B2
@@ -12934,9 +13578,9 @@ INIT_STRUC_DEFAULT:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]	;@0B60E
 	mov	word ptr ds:[INIT_MEMBER_SIZE], ax	;@0B6D4
 	mov	word ptr ds:[INIT_MEMBER_SIZE+2], dx	;@0B6D7
 	ret	;@0B6DB
-	add	word ptr ds:[INIT_MEMBER_SIZE], cx	;@0B6DC
+MEMBER_SIZE_DATA:	add	word ptr ds:[INIT_MEMBER_SIZE], cx	;@0B6DC
 	adc	word ptr ds:[INIT_MEMBER_SIZE], 0	;@0B6E0
-	ret	;@0B6E5
+MEMBER_SIZE_SKIP:	ret	;@0B6E5
 ; INIT_STRUC_VALUE, INIT_DATA_VALUE, INIT_ADDRESS_VALUE: the table at 1FA8h: a member given a
 ; value in the initializer: a nested structure's "<...>", a data member's value, an address.
 INIT_STRUC_VALUE:	cmp	word ptr ds:[INIT_VALUE_LEFT], 0	;@0B6E6
@@ -12991,7 +13635,7 @@ INIT_DATA_VALUE:	mov	ax, word ptr ds:[INIT_VALUE_LEFT]	;@0B747
 	mov	bx, cx	;@0B761
 	shl	bx, 1	;@0B763
 	push	cx	;@0B765
-	call	word ptr [bx+1F7Eh]	;@0B766
+	call	word ptr [bx+INIT_VALUE_HANDLERS]	;@0B766
 	pop	cx	;@0B76A
 @@1:	sub	ax, cx	;@0B76B
 	mov	word ptr ds:[INIT_VALUE_LEFT], ax	;@0B76D
@@ -13111,7 +13755,8 @@ SKIP_INIT_UNION:	mov	si, word ptr ds:[INIT_TOKEN_POS]	;@0B821
 	jne	@@8	;@0B880
 	add	si, 2	;@0B882
 @@8:	mov	word ptr ds:[INIT_TOKEN_POS], si	;@0B885
-	clc	;@0B889
+; CONTINUE_MEMBER_WALK: a FOR_EACH_MEMBER routine that goes on to the next member (no carry).
+CONTINUE_MEMBER_WALK:	clc	;@0B889
 	ret	;@0B88A
 SKIP_INIT_STRUC:	mov	si, word ptr ds:[INIT_TOKEN_POS]	;@0B88B
 	call	NEXT_TOKEN	;@0B88F
@@ -13139,9 +13784,10 @@ SKIP_INIT_STRUC:	mov	si, word ptr ds:[INIT_TOKEN_POS]	;@0B88B
 ; own members).
 STRUC_HAS_DATA:	mov	si, 1FE4h	;@0B8C9
 	jmp	FOR_EACH_MEMBER	;@0B8CC
-	stc	;@0B8CF
+; MEMBER_HAS_DATA, MEMBER_HAS_NO_DATA: STRUC_HAS_DATA's answers for one member.
+MEMBER_HAS_DATA:	stc	;@0B8CF
 	ret	;@0B8D0
-	clc	;@0B8D1
+MEMBER_HAS_NO_DATA:	clc	;@0B8D1
 	ret	;@0B8D2
 	db	0	;@0B8D3
 ; INS_CWDE: the CWDE instruction.
@@ -14126,7 +14772,8 @@ INS_FST:	mov	ax, 0D910h	;@0C0CC
 ; INS_FCOM: the FCOM instruction.
 INS_FCOM:	mov	ax, 0D810h	;@0C0D1
 	jmp	short ENC_FPU_COMPARE_STORE	;@0C0D4
-	mov	ax, 0D818h	;@0C0D6
+; INS_FCOMP: the FCOMP instruction.
+INS_FCOMP:	mov	ax, 0D818h	;@0C0D6
 ; ENC_FPU_COMPARE_STORE: the encoder of the coprocessor compare and store: FCOM and FST.
 ENC_FPU_COMPARE_STORE:	mov	word ptr ds:[ENCODER_CODE], ax	;@0C0D9
 	call	EMIT_PENDING_PROLOG	;@0C0DC
@@ -14574,7 +15221,8 @@ ENC_PREFIX:	mov	byte ptr ds:[ENCODER_CODE], al	;@0C42A
 	call	ENC_PREFIX_BODY	;@0C436
 	mov	byte ptr ds:[PREFIX_EMITTED], 0FFh	;@0C439
 @@1:	jmp	word ptr ds:[STATEMENT_DISPATCHER]	;@0C43E
-	mov	al, 2Eh	;@0C442
+; INS_SEGCS: the SEGCS instruction.
+INS_SEGCS:	mov	al, 2Eh	;@0C442
 	jmp	short ENC_SEGMENT_PREFIX	;@0C444
 ; INS_SEGDS: the SEGDS instruction.
 INS_SEGDS:	mov	al, 3Eh	;@0C446
@@ -14629,7 +15277,8 @@ INS_RET_SKIP:	jmp	TOKENIZE_REST	;@0C4B4
 ; INS_RETCODE: the RETCODE instruction.
 INS_RETCODE:	test	byte ptr ds:[MODEL_AND_LANGUAGE], 2	;@0C4B7
 	jne	INS_RETF	;@0C4BC
-	mov	al, 0C2h	;@0C4BE
+; INS_RETN: the RETN instruction.
+INS_RETN:	mov	al, 0C2h	;@0C4BE
 	jmp	short ENC_FAR_RETURN	;@0C4C0
 ; INS_RETF: the RETF instruction.
 INS_RETF:	mov	al, 0CAh	;@0C4C2
@@ -15258,7 +15907,8 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS	;@0CA0C
 ; STACKOPT_NEARSTACK: the stack option NEARSTACK.
 STACKOPT_NEARSTACK:	and	byte ptr ds:[RADIX_AND_STACK_FLAGS], 0BFh	;@0CAAA
 	jmp	short MODEL_ASSUMES	;@0CAAF
-	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], 40h	;@0CAB1
+; STACKOPT_FARSTACK: the stack option FARSTACK.
+STACKOPT_FARSTACK:	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], 40h	;@0CAB1
 ; MODEL_ASSUMES: after MODEL: ASSUME DS (and SS, unless FARSTACK) to DGROUP.
 MODEL_ASSUMES:	test	byte ptr ds:[MODEL_AND_LANGUAGE], 80h	;@0CAB6
 	jne	@@4	;@0CABB
@@ -15707,7 +16357,8 @@ SET_PROCESSOR:	or	ax, dx	;@0CF2F
 ; TOKENIZE_REST_JUMP, TOKENIZE_REST_JUMP_2, END_STATEMENT_JUMP, END_STATEMENT_JUMP_2: jump islands
 ; on to TOKENIZE_REST and END_OF_STATEMENT.
 TOKENIZE_REST_JUMP:	jmp	TOKENIZE_REST	;@0CF58
-	mov	ax, 100h	;@0CF5B
+; DIR_P8086: the P8086 and .8086 directives.
+DIR_P8086:	mov	ax, 100h	;@0CF5B
 	jmp	PROCESSOR_86	;@0CF5E
 ; DIR_P186: the P186 and .186 directives.
 DIR_P186:	mov	ax, 102h	;@0CF60
@@ -15985,15 +16636,17 @@ ERROR_ALIGN_IN_STRUC:	mov	cx, 49h	;@0D1DD
 ERROR_REPORT_END:	call	ERROR_REPORT	;@0D1E0
 	jmp	END_OF_STATEMENT	;@0D1E3
 TOKENIZE_REST_JUMP_2:	jmp	TOKENIZE_REST	;@0D1E6
-	pop	cx	;@0D1E9
+; ALIGN_CHECK_NONE: no check for an alignment of 0.
+ALIGN_CHECK_NONE:	pop	cx	;@0D1E9
 END_STATEMENT_JUMP:	jmp	END_OF_STATEMENT	;@0D1EA
-; ALIGN_CHECK_BYTE, ALIGN_CHECK_WORD, ALIGN_CHECK_PARA, ALIGN_CHECK: ALIGN's warning when the
-; segment's own alignment is coarser than asked for; then the location moved up (CX the mask).
+; ALIGN_CHECK_BYTE, ALIGN_CHECK_WORD, ALIGN_CHECK_DWORD, ALIGN_CHECK_PARA, ALIGN_CHECK: ALIGN's
+; warning when the segment's own alignment is coarser than asked for; then the location moved up
+; (CX the mask).
 ALIGN_CHECK_BYTE:	call	SEGMENT_BYTE_ALIGNED	;@0D1ED
 	jmp	short ALIGN_CHECK	;@0D1F0
 ALIGN_CHECK_WORD:	call	SEGMENT_WORD_ALIGNED	;@0D1F2
 	jmp	short ALIGN_CHECK	;@0D1F5
-	call	SEGMENT_DWORD_ALIGNED	;@0D1F7
+ALIGN_CHECK_DWORD:	call	SEGMENT_DWORD_ALIGNED	;@0D1F7
 	jmp	short ALIGN_CHECK	;@0D1FA
 ALIGN_CHECK_PARA:	call	SEGMENT_PARA_ALIGNED	;@0D1FC
 ALIGN_CHECK:	jne	@@1	;@0D1FF
@@ -18394,7 +19047,8 @@ SEGATTR_EXECONLY:	mov	al, 1	;@0E903
 ; SEGATTR_EXECREAD: the SEGMENT attribute EXECREAD.
 SEGATTR_EXECREAD:	mov	al, 2	;@0E907
 	jmp	short SET_SEGMENT_ALIGNMENT	;@0E909
-	mov	al, 3	;@0E90B
+; SEGATTR_READWRITE: the SEGMENT attribute READWRITE.
+SEGATTR_READWRITE:	mov	al, 3	;@0E90B
 ; SET_SEGMENT_ALIGNMENT: a segment attribute that sets the alignment (AL: BYTE ... PAGE).
 SET_SEGMENT_ALIGNMENT:	test	byte ptr ds:[SEGMENT_ATTR_FLAGS], 0E0h	;@0E90D
 	jne	@@1	;@0E912
@@ -18480,6 +19134,8 @@ DIR_RECORD:	call	DIRECTIVE_START	;@0E9CD
 	call	ERROR_REPORT	;@0E9EC
 	jmp	END_OF_STATEMENT	;@0E9EF
 @@1:	jmp	TOKENIZE_REST	;@0E9F2
+; NAMED_RECORD: name RECORD.
+NAMED_RECORD	label	near
 	call	DIRECTIVE_START	;@0E9F5
 	jne	@@1	;@0E9F8
 @@2:	call	NAME_SYMBOL	;@0E9FA
@@ -18568,18 +19224,21 @@ RECORD_FIELD:	call	NEXT_TOKEN	;@0EA32
 	call	ADD_RECORD_FIELD	;@0EADF
 @@8:	xor	al, al	;@0EAE2
 	ret	;@0EAE4
-; NAMED_STRUC: name STRUC and name UNION (MASM's order; AL 1 for UNION), into OPEN_STRUCTURE.
+; NAMED_STRUC, NAMED_UNION: name STRUC and name UNION (MASM's order; AL 1 for UNION), into
+; OPEN_STRUCTURE.
 NAMED_STRUC:	xor	al, al	;@0EAE5
 	jmp	short @@1	;@0EAE7
+NAMED_UNION	label	near
 	mov	al, 1	;@0EAE9
 @@1:	mov	byte ptr ds:[STRUC_KIND], al	;@0EAEB
 	call	DIRECTIVE_START	;@0EAEE
 	jne	DIR_STRUC_SKIP	;@0EAF1
 	call	NAME_SYMBOL	;@0EAF3
 	jmp	short OPEN_STRUCTURE	;@0EAF6
-; DIR_STRUC: the STRUC directive.
+; DIR_STRUC, DIR_UNION: the STRUC and UNION directives (AL 1 for UNION).
 DIR_STRUC:	xor	al, al	;@0EAF8
 	jmp	short @@1	;@0EAFA
+DIR_UNION	label	near
 	mov	al, 1	;@0EAFC
 @@1:	mov	byte ptr ds:[STRUC_KIND], al	;@0EAFE
 	call	DIRECTIVE_START	;@0EB01
