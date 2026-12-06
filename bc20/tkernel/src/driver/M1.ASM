@@ -16,6 +16,26 @@ EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also release
 RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The AIHB reply word at existing label RESIDENT_REPLY.
 PSP_ENVIRONMENT	equ	2Ch	; RECORD: A PSP's environment segment.
 
+; DEVICE_HEADER: a DOS device driver's header, as the device chain links them (from the NUL
+; device's).
+DEVICE_HEADER	struc
+DH_NEXT	dd	?	; the next header (offset, segment), offset FFFFh at the chain's end
+DH_ATTRIBUTE	dw	?
+DH_STRATEGY	dw	?
+DH_INTERRUPT	dw	?
+DH_NAME	db	8 dup (?)
+DEVICE_HEADER	ends
+
+; DRIVER_ANSWER: the record a resident driver fills for IOCTL input or INT 2Fh FBA1h, BX 84h
+; (M2 defines the same; here at RESIDENT_REPLY, 323h).
+DRIVER_ANSWER	struc
+DA_SIGNATURE	db	4 dup (?)	; 'IABH'; its first byte is the subfunction for the IOCTL
+DA_ENTRY_OFF	dw	?	; 0 when the resident driver gave back its hold on memory
+DA_ENTRY_SEG	dw	?	; its PSP (whose environment and block are freed)
+DA_KERNEL_SEG	dw	?	; a DOS block freed (its kernel's)
+DA_POOL_SEG	dw	?	; a DOS block freed when nonzero (its conventional pool)
+DRIVER_ANSWER	ends
+
 ; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
 ; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
 ; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
@@ -450,14 +470,14 @@ SAVE_DEVICE_LINK:	push	es	;@0A2DB
 	call	FIND_NUL_DEVICE	;@0A2DC
 	mov	ax, seg DRIVER_HEADER	;@0A2DF
 	mov	ds, ax	;@0A2E2
-	mov	ax, word ptr es:[bx]	;@0A2E4
+	mov	ax, word ptr es:[bx+DH_NEXT]	;@0A2E4
 	mov	word ptr ds:[DEVICE_LINK], ax	;@0A2E7
-	mov	ax, word ptr es:[bx+2]	;@0A2EA
+	mov	ax, word ptr es:[bx+DH_NEXT+2]	;@0A2EA
 	mov	word ptr ds:[DEVICE_LINK+2], ax	;@0A2EE
 	mov	ax, 0	;@0A2F1
-	mov	word ptr es:[bx], ax	;@0A2F4
+	mov	word ptr es:[bx+DH_NEXT], ax	;@0A2F4
 	mov	ds, ax	;@0A2F7
-	mov	word ptr es:[bx+2], seg DRIVER_HEADER	;@0A2F9
+	mov	word ptr es:[bx+DH_NEXT+2], seg DRIVER_HEADER	;@0A2F9
 	pop	es	;@0A2FF
 	ret	;@0A300
 
@@ -473,8 +493,8 @@ FIND_DRIVER_IN_CHAIN:	push	es	;@0A301
 @@1:	mov	si, es	;@0A30A
 	mov	ds, si	;@0A30C
 	mov	si, bx	;@0A30E
-	mov	ax, word ptr es:[bx+2]	;@0A310
-	mov	bx, word ptr es:[bx]	;@0A314
+	mov	ax, word ptr es:[bx+DH_NEXT+2]	;@0A310
+	mov	bx, word ptr es:[bx+DH_NEXT]	;@0A314
 	mov	es, ax	;@0A317
 	cmp	bx, -1	;@0A319
 	je	@@2	;@0A31C
@@ -484,10 +504,10 @@ FIND_DRIVER_IN_CHAIN:	push	es	;@0A301
 	jne	@@1	;@0A32E
 	db	26h, 81h, 0BFh, 17h, 0, 50h, 55h	; cmp word ptr es:[bx+17h], 5550h	;@0A330
 	jne	@@1	;@0A337
-	mov	ax, word ptr es:[bx]	;@0A339
-	mov	word ptr [si], ax	;@0A33C
-	mov	ax, word ptr es:[bx+2]	;@0A33E
-	mov	word ptr [si+2], ax	;@0A342
+	mov	ax, word ptr es:[bx+DH_NEXT]	;@0A339
+	mov	word ptr [si+DH_NEXT], ax	;@0A33C
+	mov	ax, word ptr es:[bx+DH_NEXT+2]	;@0A33E
+	mov	word ptr [si+DH_NEXT+2], ax	;@0A342
 @@2:	pop	si	;@0A345
 	pop	dx	;@0A346
 	pop	bx	;@0A347
@@ -563,21 +583,21 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	push	es	;@0A3BF
 	pop	ds	;@0A3C0
 	mov	si, di	;@0A3C1
-@@3:	cmp	word ptr [si+4], 0	;@0A3C3
+@@3:	cmp	word ptr [si+DA_ENTRY_OFF], 0	;@0A3C3
 	jne	@@9	;@0A3C7
-	mov	ax, word ptr [si+8]	;@0A3C9
+	mov	ax, word ptr [si+DA_KERNEL_SEG]	;@0A3C9
 	cmp	ax, 0	;@0A3CC
 	je	@@4	;@0A3CF
 	mov	es, ax	;@0A3D1
 	mov	ah, 49h	;@0A3D3
 	int	21h	;@0A3D5
-@@4:	mov	ax, word ptr [si+0Ah]	;@0A3D7
+@@4:	mov	ax, word ptr [si+DA_POOL_SEG]	;@0A3D7
 	cmp	ax, 0	;@0A3DA
 	je	@@5	;@0A3DD
 	mov	es, ax	;@0A3DF
 	mov	ah, 49h	;@0A3E1
 	int	21h	;@0A3E3
-@@5:	mov	es, word ptr [si+6]	;@0A3E5
+@@5:	mov	es, word ptr [si+DA_ENTRY_SEG]	;@0A3E5
 	cmp	byte ptr [bp+KDI_BY_DEVICE], 0	;@0A3E8
 	je	@@6	;@0A3EC
 	call	FIND_DRIVER_IN_CHAIN	;@0A3EE

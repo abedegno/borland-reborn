@@ -23,6 +23,18 @@ D_LIMIT_HI	db	0	; limit bits 16 to 19, 80h the granularity bit
 D_BASE_HI	db	0	; base, bits 24 to 31
 DESCRIPTOR	ends
 
+; MACHINE_RECORD: a record of MACHINE_DB (the MDB macro below), as M2 names it.
+MACHINE_RECORD	struc
+MR_A20_ON	db	?
+MR_A20_OFF	db	?
+MR_BYTE_2	db	?
+MR_BYTE_3	db	?
+	db	?
+MR_FLAGS	dw	?
+MR_KEY	dd	?	; the BIOS ROM checksum FIND_MACHINE compares (DX the first word, BX the second)
+	db	5 dup (?)
+MACHINE_RECORD	ends
+
 ; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
 ; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
 ; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
@@ -252,17 +264,17 @@ FIND_MACHINE:	push	ax	;@09CF0
 	mov	cx, word ptr ds:[MACHINE_DB_COUNT]	;@09CFB
 	jcxz	@@3	;@09CFF
 	mov	si, 10h	;@09D01
-@@1:	cmp	word ptr [si+7], dx	;@09D04
+@@1:	cmp	word ptr [si+MR_KEY], dx	;@09D04
 	jne	@@2	;@09D07
-	cmp	word ptr [si+9], bx	;@09D09
+	cmp	word ptr [si+MR_KEY+2], bx	;@09D09
 	jne	@@2	;@09D0C
-	mov	cx, 10h	;@09D0E
+	mov	cx, size MACHINE_RECORD	;@09D0E
 	cld	;@09D11
 	rep movsb	;@09D12
 	stc	;@09D14
 	jmp	short $+0Bh	; to STACK_RETURN	;@09D15
 	db	90h	;@09D17
-@@2:	add	si, 10h	;@09D18
+@@2:	add	si, size MACHINE_RECORD	;@09D18
 	loop	@@1	;@09D1B
 @@3:	clc	;@09D1D
 	jmp	short $+2	; to STACK_RETURN	;@09D1E

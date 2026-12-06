@@ -77,6 +77,8 @@ MD_RESET_CODE_0	equ	440h	; MACHINE_DATA: First word of the BIOS reset code saved
 MD_RESET_CODE_2	equ	442h	; MACHINE_DATA: Second word of the saved BIOS reset code, MACHINE_DATA+56.
 MD_RESET_CODE_4	equ	444h	; MACHINE_DATA: Third word of the saved BIOS reset code, MACHINE_DATA+58.
 MD_SAVED_IRQ_MASKS	equ	446h	; MACHINE_DATA: Both interrupt controller masks saved by SAVE_IRQ_MASKS, MACHINE_DATA+60.
+PK_REQUEST	equ	6	; RECORD: a packet's request (M2's PACKET)
+PK_FUNCTION	equ	8	; RECORD: its subfunction or argument
 
 ; DESCRIPTOR: an 80286 descriptor (8 bytes), with the two bytes the 80386 gives to the limit's top
 ; and granularity and to the base's top.
@@ -504,8 +506,8 @@ SEND_SIMPLE_REQUEST:	push	ax	;@04B40
 	push	di	;@04B41
 	mov	al, 1	;@04B42
 	call	near ptr $+-1805	; to SELECT_PACKET	;@04B44
-	mov	word ptr es:[di+6], 1Ah	;@04B47
-	mov	word ptr es:[di+8], bx	;@04B4D
+	mov	word ptr es:[di+PK_REQUEST], 1Ah	;@04B47
+	mov	word ptr es:[di+PK_FUNCTION], bx	;@04B4D
 	call	near ptr $+-1981	; to QUEUE_PACKET	;@04B51
 	pop	di	;@04B54
 	pop	ax	;@04B55
@@ -1159,7 +1161,7 @@ DESCRIPTORS_INIT:	call	BUILD_DESCRIPTORS	;@05228
 	mov	cl, 0	;@0525F
 	shl	cl, 7	;@05261
 	and	byte ptr [si+D_LIMIT_HI], 7Fh	;@05264
-	or	byte ptr [si+6], cl	;@05268
+	or	byte ptr [si+D_LIMIT_HI], cl	;@05268
 	pop	cx	;@0526B
 	ret	;@0526C
 @@2:	push	ds	;@0526D

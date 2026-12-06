@@ -105,6 +105,25 @@ FR_IFLAGS	dw	?
 REG_FRAME	ends
 FR_DS	equ	-2
 
+; TASK_FRAME: the frame SWITCH_TO_TASK builds on the target task's outer stack (below the SP of
+; its ring 0 frame, TASK_OUTER_STACK) for a call of state 24h: the registers of the task's current
+; service call (its REG_FRAME at TASK_CALL_FRAME), with the IRET frame to A3h:831Bh below it;
+; copied back into that REG_FRAME at its @@14 when the call returns.
+TASK_FRAME	struc
+TF_AX	dw	?
+TF_BX	dw	?
+TF_CX	dw	?
+TF_DX	dw	?
+TF_SI	dw	?
+TF_DI	dw	?
+TF_BP	dw	?
+TF_ZERO	dw	?	; set to 0, not read back
+TF_ES	dw	?
+TF_IP	dw	?
+TF_CS	dw	?
+TF_FLAGS	dw	?
+TASK_FRAME	ends
+
 ; TASK_BLOCK: a task's block, the data alias of its TSS (the TSS selector plus 8, TASK_DATA):
 ; the 80286 TSS (named as the loaders name it, ../../xloader/src/tlinkx/M2.ASM's T_*), then
 ; the kernel's fields for the task.
@@ -182,7 +201,7 @@ MEMBLK	ends
 PACKET	struc
 PK_NUMBER	db	?	; its number, the index of its address in PACKET_ADDRESSES
 PK_FLAGS	db	?	; 1 an answer is wanted, 2 answered, 4 kept after the answer, 8 critical (MARK_CRITICAL), 10h set by the driver for 8
-PK_SPARE	dw	?	; read by UNKNOWN_BASE_REQUEST and not used
+PK_BP	dw	?	; BP: the driver puts the caller's BP for its request 5 to the kernel (M2, 03080); the kernel loads it at SWITCH_TO_TASK (0AB33); read by UNKNOWN_BASE_REQUEST and not used
 PK_BUFFER	db	?	; the shared buffer attached (FFh none; 80h set: the packet's own PK_DATA)
 PK_BUFFER_2	db	?	; a second one
 PK_REQUEST	dw	?	; the request, the index into the other side's table (BASE_REQUEST_TABLE, the driver's REQUEST_TABLE)
@@ -203,7 +222,7 @@ G_OFFSET	dw	?	; the handler's offset
 G_SELECTOR	dw	?	; its selector (for a task gate, the TSS)
 G_COUNT	db	?	; the word count (call gates)
 G_ACCESS	db	?	; access byte: E6h an interrupt gate, E5h a task gate (DPL 3)
-	dw	?
+G_OFFSET_HI	dw	?	; a 386 gate's offset bits 16 to 31 (INT21_25_SET_VECTOR stores FR_DX's high word)
 IDT_GATE	ends
 
 ; VIDEO_FRAME: the frame INT10_VIDEO_HANDLER (and INT 42h's) builds; BP points at it while the
@@ -248,6 +267,27 @@ D_ACCESS	db	?	; access byte: present, privilege, type (bit 1: a TSS's busy bit, 
 D_LIMIT_HI	db	?	; limit bits 16 to 19, and 80h the granularity bit
 D_BASE_HI	db	?	; base, bits 24 to 31
 DESCRIPTOR	ends
+
+; SEG_INFO: an entry of the task's second descriptor table (TASK_GDT_ALIAS_SEL, which
+; TASK_GDT_ALIAS loads into ES), 8 bytes kept beside each LDT descriptor at the same offset, so
+; that ES:SI and DS:SI address the two halves of one segment: the kernel's own record of the
+; segment. The names are inferred from the bits MAKE_SELECTOR, FREE_SELECTOR, MAKE_DATA_CODE_PAIR
+; and EXEC_PROGRAM set and test (the code tests them as rol/and pairs and sets them as ror).
+SEG_INFO	struc
+SG_FLAGS	dw	?	; bit 15 in use; 14 has aliases; 13 DOS memory (given back through the base, DOS 49h); 0-12 the index of the segment it aliases
+SG_SIZE_HI	dw	?	; the segment's allocated size, the high word first (loaded as AX:BX)
+SG_SIZE_LO	dw	?
+SG_LINK	dw	?	; bit 15 the memory is not its own (none freed with it); 14 second of a data/code pair; 13 an alias; 0-12 the pair's other index
+SEG_INFO	ends
+
+; NAME_ENTRY: an entry (0Dh bytes) of the kernel's table of named values (NAME_TABLE, up to
+; NAME_BUFFER, which has the same layout), kept by NAME_TABLE_REQUEST.
+NAME_ENTRY	struc
+NE_USED	db	?	; 1 in use, 0 free
+NE_NAME	db	8 dup (?)	; the name, up to 8 characters (compared case sensitively)
+NE_VALUE_OFF	dw	?	; the value (NAME_TABLE_SET_VALUE's BX)
+NE_VALUE_SEG	dw	?	; (its AX)
+NAME_ENTRY	ends
 
 ; YO_HEADER: the header of a YO image (an .OVY file, ../tools/mz2yo.py, whose "start-up values"
 ; hold from 2Ch the program's first registers, as named here), 64h bytes, which the
@@ -916,7 +956,7 @@ NAME_TABLE_REQUEST:	push	es	;@02680
 	mov	ax, 38h	;@02685
 	mov	es, ax	;@02688
 	mov	di, offset NAME_BUFFER	;@0268A
-	lea	di, [di+1]	;@0268D
+	lea	di, [di+NE_NAME]	;@0268D
 	xor	cx, cx	;@02690
 	cld	;@02692
 @@1:	lodsb	;@02693
@@ -930,7 +970,7 @@ NAME_TABLE_REQUEST:	push	es	;@02680
 @@2:	push	es	;@026A0
 	pop	ds	;@026A1
 	mov	si, offset NAME_BUFFER	;@026A2
-	lea	si, [si+1]	;@026A5
+	lea	si, [si+NE_NAME]	;@026A5
 	mov	ax, word ptr [bp+FR_AX]	;@026A8
 	cmp	al, 0	;@026AB
 	jne	@@3	;@026AD
@@ -1024,8 +1064,8 @@ ADD_NAMED_ENTRY:	push	es	;@0275E
 	jmp	short @@4	;@02766
 @@1:	call	FIND_FREE_NAME_SLOT	;@02768
 	jb	@@4	;@0276B
-	mov	byte ptr es:[di], 1	;@0276D
-	lea	di, [di+1]	;@02771
+	mov	byte ptr es:[di+NE_USED], 1	;@0276D
+	lea	di, [di+NE_NAME]	;@02771
 	xor	cx, cx	;@02774
 	cld	;@02776
 @@2:	lodsb	;@02777
@@ -1046,8 +1086,8 @@ NAME_TABLE_SET_VALUE:	push	es	;@02787
 	push	di	;@02788
 	call	FIND_NAME_ENTRY	;@02789
 	jb	@@1	;@0278C
-	mov	word ptr es:[di+9], bx	;@0278E
-	mov	word ptr es:[di+0Bh], ax	;@02792
+	mov	word ptr es:[di+NE_VALUE_OFF], bx	;@0278E
+	mov	word ptr es:[di+NE_VALUE_SEG], ax	;@02792
 	clc	;@02796
 @@1:	pop	di	;@02797
 	pop	es	;@02798
@@ -1059,8 +1099,8 @@ GET_NAMED_ENTRY_VALUE:	push	es	;@0279A
 	push	di	;@0279B
 	call	FIND_NAME_ENTRY	;@0279C
 	jb	@@1	;@0279F
-	mov	ax, word ptr es:[di+0Bh]	;@027A1
-	mov	bx, word ptr es:[di+9]	;@027A5
+	mov	ax, word ptr es:[di+NE_VALUE_SEG]	;@027A1
+	mov	bx, word ptr es:[di+NE_VALUE_OFF]	;@027A5
 	clc	;@027A9
 @@1:	pop	di	;@027AA
 	pop	es	;@027AB
@@ -1072,7 +1112,7 @@ DELETE_NAME_ENTRY:	push	es	;@027AD
 	push	di	;@027AE
 	call	FIND_NAME_ENTRY	;@027AF
 	jb	@@1	;@027B2
-	mov	byte ptr es:[di], 0	;@027B4
+	mov	byte ptr es:[di+NE_USED], 0	;@027B4
 	clc	;@027B8
 @@1:	pop	di	;@027B9
 	pop	es	;@027BA
@@ -1102,12 +1142,12 @@ FIND_NAME_ENTRY:	push	ax	;@027BC
 	jmp	@@8	;@027E0
 @@3:	cmp	di, offset NAME_BUFFER	;@027E3
 	jae	@@7	;@027E7
-	cmp	byte ptr es:[di], 0	;@027E9
+	cmp	byte ptr es:[di+NE_USED], 0	;@027E9
 	je	@@6	;@027ED
 	push	si	;@027EF
 	push	di	;@027F0
 	push	cx	;@027F1
-	lea	di, [di+1]	;@027F2
+	lea	di, [di+NE_NAME]	;@027F2
 @@4:	repe	cmpsb	;@027F5
 	cmp	cx, 0	;@027F7
 	jne	@@5	;@027FA
@@ -1119,7 +1159,7 @@ FIND_NAME_ENTRY:	push	ax	;@027BC
 @@5:	pop	cx	;@02803
 	pop	di	;@02804
 	pop	si	;@02805
-@@6:	add	di, 0Dh	;@02806
+@@6:	add	di, size NAME_ENTRY	;@02806
 	jmp	short @@3	;@02809
 @@7:	stc	;@0280B
 @@8:	pop	si	;@0280C
@@ -1141,7 +1181,7 @@ FIND_FREE_NAME_SLOT:	push	ax	;@02812
 	jae	@@2	;@02822
 	cmp	byte ptr es:[bx+di], 0	;@02824
 	je	@@3	;@02828
-	add	bx, 0Dh	;@0282A
+	add	bx, size NAME_ENTRY	;@0282A
 	jmp	short @@1	;@0282D
 @@2:	stc	;@0282F
 	jmp	short @@4	;@02830
@@ -1206,8 +1246,8 @@ SEL_KERNEL_STACK	dw	90h	; +31: the start-up stack
 	mov	ax, 8326h	;@028BA
 	mov	ds, word ptr cs:SEL_GDT_ALIAS	;@028BD
 	mov	si, 0A8h	;@028C2
-	mov	word ptr [si], ax	;@028C5
-	mov	byte ptr [si+4], 1	;@028C7
+	mov	word ptr [si+G_OFFSET], ax	;@028C5
+	mov	byte ptr [si+G_COUNT], 1	;@028C7
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@028CB
 	test	word ptr ds:[KD_MACHINE_FLAGS], 4	;@028D0
 	je	@@2	;@028D6
@@ -1379,8 +1419,11 @@ FIND_MEMORY_BLOCK:	push	ax	;@029EB
 	ret	;@02A4F
 
 GEA_LARGEST	equ	-4	; the largest free block size found so far (dword), returned in AX:BX
-; GDT_ENTRY_ADDRESS: the address of a descriptor table entry (from the GDT's base at 32h).
-GDT_ENTRY_ADDRESS:	push	cx	;@02A50
+; LARGEST_FREE_BLOCK: AX:BX = the size of the largest free block of linear memory: every region
+; of MEM_REGION_TABLE walked block by block through the memory window (GDT entry 30h, whose base
+; is put back at the end), the free blocks' (MEMBLK_OWNER 0) MEMBLK_SIZE compared. (It was named
+; GDT_ENTRY_ADDRESS from its first read, the window's base.)
+LARGEST_FREE_BLOCK:	push	cx	;@02A50
 	push	di	;@02A51
 	push	si	;@02A52
 	push	ds	;@02A53
@@ -1580,7 +1623,7 @@ ALLOCATE_LINEAR:	push	ds	;@02B05
 	push	cx	;@02C36
 	push	dx	;@02C37
 	push	si	;@02C38
-	call	CHECK_DESCRIPTOR_BASE	;@02C39
+	call	SPLIT_MEMORY_BLOCK	;@02C39
 	mov	es, word ptr cs:SEL_COMM_AREA	;@02C3C
 	cmp	byte ptr es:[COMM_PROTECTED_READY], 0	;@02C41
 	jne	@@16	;@02C47
@@ -1603,8 +1646,11 @@ ALLOCATE_LINEAR:	push	ds	;@02B05
 
 CDB_SIZE	equ	-4	; the size the block keeps (dword, AX:BX on entry)
 CDB_REST	equ	-8	; the size of the free block split off after it, header excluded (dword)
-; CHECK_DESCRIPTOR_BASE: whether the base AX:BX is the descriptor's own (+3, +5).
-CHECK_DESCRIPTOR_BASE:	push	ax	;@02C6E
+; SPLIT_MEMORY_BLOCK: the block whose header is at DS:0 cut to AX:BX bytes: unless the size is
+; already that or the rest would be 10h bytes or less, the rest becomes a free block after it (it
+; takes the old signature, the kept block gets 'R'), and FREE_HINT points at the new free block.
+; (It was named CHECK_DESCRIPTOR_BASE.)
+SPLIT_MEMORY_BLOCK:	push	ax	;@02C6E
 	push	bx	;@02C6F
 	push	si	;@02C70
 	push	bp	;@02C71
@@ -1728,8 +1774,10 @@ FREE_LINEAR:	push	ds	;@02D56
 
 CSO_BASE	equ	-4	; the linear address of this block's header (dword)
 CSO_NEXT_SIG	equ	-6	; byte: the signature of the free block after it, which the joined block takes
-; CHECK_SEGMENT_OWNER: a segment's owner checked (its "S" signature at 0).
-CHECK_SEGMENT_OWNER:	push	ax	;@02D9C
+; JOIN_NEXT_FREE_BLOCK: the block whose header is at DS:0 joined with the block after it when that
+; one is free (MEMBLK_OWNER 0): the sizes added, the next block's signature taken, carry set;
+; carry clear and CX 0 when DS's is a region's last block ('S'). (It was named CHECK_SEGMENT_OWNER.)
+JOIN_NEXT_FREE_BLOCK:	push	ax	;@02D9C
 	push	bx	;@02D9D
 	push	dx	;@02D9E
 	push	si	;@02D9F
@@ -1835,7 +1883,7 @@ MEMORY_TABLE_INIT:	push	ds	;@02E52
 	jmp	RESIZE_LINEAR_1	;@02E94
 @@3:	cmp	word ptr ds:[MEMBLK_OWNER], 0	;@02E97
 	jne	@@5	;@02E9C
-@@4:	call	CHECK_SEGMENT_OWNER	;@02E9E
+@@4:	call	JOIN_NEXT_FREE_BLOCK	;@02E9E
 	jb	@@4	;@02EA1
 @@5:	pop	bx	;@02EA3
 	pop	ax	;@02EA4
@@ -1881,7 +1929,7 @@ RESIZE_LINEAR:	push	ds	;@02ED0
 	mov	word ptr [bp+RL_OLD_SIZE], ax	;@02EFE
 	mov	ax, word ptr ds:[MEMBLK_SIZE+2]	;@02F01
 	mov	word ptr [bp+RL_OLD_SIZE+2], ax	;@02F04
-@@2:	call	CHECK_SEGMENT_OWNER	;@02F07
+@@2:	call	JOIN_NEXT_FREE_BLOCK	;@02F07
 	jb	@@2	;@02F0A
 	mov	bx, word ptr [bp+RL_BLOCK]	;@02F0C
 	mov	ax, word ptr [bp+RL_BLOCK+2]	;@02F0F
@@ -1899,7 +1947,7 @@ RESIZE_LINEAR:	push	ds	;@02ED0
 	mov	ax, word ptr [bp+RL_OLD_SIZE+2]	;@02F37
 	push	cx	;@02F3A
 	push	dx	;@02F3B
-	call	CHECK_DESCRIPTOR_BASE	;@02F3C
+	call	SPLIT_MEMORY_BLOCK	;@02F3C
 	push	ds	;@02F3F
 	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@02F40
 	mov	word ptr ds:[FREE_HINT], 0	;@02F45
@@ -1912,7 +1960,7 @@ RESIZE_LINEAR:	push	ds	;@02ED0
 @@4:	add	bx, 0Fh	;@02F5A
 	adc	ax, 0	;@02F5D
 	and	bx, -10h	;@02F60
-	call	CHECK_DESCRIPTOR_BASE	;@02F63
+	call	SPLIT_MEMORY_BLOCK	;@02F63
 	xor	ax, ax	;@02F66
 @@5:	mov	sp, bp	;@02F68
 	pop	bp	;@02F6A
@@ -1977,7 +2025,8 @@ FREE_PENDING_IF_ANY:	cmp	word ptr cs:CURRENT_TASK_WORD, 0	;@02FE4
 	call	FREE_PENDING_BLOCKS	;@02FEC
 @@1:	ret	;@02FEF
 ; FREE_PENDING_BLOCKS: the second of the pair above: walks MEM_REGION_TABLE and frees the blocks
-; marked pending.
+; marked pending; it also compacts each region, joining free blocks and moving each block in use
+; that follows a free one down over it (REBASE_DESCRIPTORS, MOVE_MEMORY_BLOCK at @@8).
 FREE_PENDING_BLOCKS:	push	ax	;@02FF0
 	push	bx	;@02FF1
 	push	cx	;@02FF2
@@ -2051,11 +2100,11 @@ FREE_PENDING_BLOCKS:	push	ax	;@02FF0
 	pop	ax	;@0309B
 	jmp	@@5	;@0309C
 	jmp	@@9	;@0309E
-@@8:	call	CREATE_ALIAS	;@030A1
+@@8:	call	REBASE_DESCRIPTORS	;@030A1
 	mov	cx, es	;@030A4
 	call	SET_DESCRIPTOR_BASE	;@030A6
 	mov	es, cx	;@030A9
-	call	COPY_DESCRIPTOR	;@030AB
+	call	MOVE_MEMORY_BLOCK	;@030AB
 	pop	bx	;@030AE
 	pop	ax	;@030AF
 	cmp	byte ptr ds:[MEMBLK_SIGNATURE], 53h	;@030B0
@@ -2131,8 +2180,12 @@ ALLOC_ONE_SELECTOR:	push	ax	;@030F1
 CD_ES_SIG	equ	-1	; byte: the signature of the block at ES:0, written back at the end
 CD_DS_SIZE	equ	-5	; the size of the block at DS:0 (dword)
 CD_DS_BASE	equ	-9	; the linear base of the segment DS before the copy (dword)
-; COPY_DESCRIPTOR: a descriptor copied (its access byte from ES:0).
-COPY_DESCRIPTOR:	push	ax	;@0313E
+; MOVE_MEMORY_BLOCK: FREE_PENDING_BLOCKS's compaction step: the block in use at ES:0 moved
+; down over the free block at DS:0 (the push ds/push es and pop ds/pop es at 03161 and 0317A
+; exchange the two, so COPY_BYTES copies the used block, header included, from its old place to
+; the free block's, in pieces of up to FFFFh with both windows' bases advanced); then the free
+; block's header is written after it. (It was named COPY_DESCRIPTOR.)
+MOVE_MEMORY_BLOCK:	push	ax	;@0313E
 	push	bx	;@0313F
 	push	cx	;@03140
 	push	dx	;@03141
@@ -2262,8 +2315,11 @@ CA_ES_SIZE	equ	-8	; the size of ES's block with its header (dword)
 CA_ES_END	equ	-0Ch	; CA_ES_BASE plus CA_ES_SIZE (dword)
 CA_DS_BASE	equ	-10h	; the linear base of the segment DS (dword)
 CA_DELTA	equ	-14h	; CA_DS_BASE minus CA_ES_BASE, added to each base inside ES's block (dword)
-; CREATE_ALIAS: an alias descriptor for the segment ES (the same base and limit).
-CREATE_ALIAS:	push	ax	;@03249
+; REBASE_DESCRIPTORS: before MOVE_MEMORY_BLOCK moves the block at ES:0 down to DS:0, every
+; descriptor of the GDT (selector 8) and, through each LDT descriptor (type 2) in it, of every LDT
+; whose base lies inside ES's block (header included) has CA_DELTA added to its base, so that it
+; points where the bytes will be; @@8 skips the system types. (It was named CREATE_ALIAS.)
+REBASE_DESCRIPTORS:	push	ax	;@03249
 	push	bx	;@0324A
 	push	si	;@0324B
 	push	di	;@0324C
@@ -2408,20 +2464,20 @@ ALIAS_CODE_TO_DATA:	call	ALLOC_ONE_SELECTOR	;@03352
 	mov	byte ptr [si+D_LIMIT_HI], 0	;@03387
 	mov	byte ptr [si+D_BASE_HI], 0	;@0338B
 	call	TASK_GDT_ALIAS	;@0338F
-	or	word ptr es:[si], 8000h	;@03392
+	or	word ptr es:[si+SG_FLAGS], 8000h	;@03392
 	push	cx	;@03397
 	mov	cx, 1	;@03398
 	and	cx, 1	;@0339B
 	ror	cx, 3	;@0339E
-	and	word ptr es:[si], 0DFFFh	;@033A1
-	or	word ptr es:[si], cx	;@033A6
+	and	word ptr es:[si+SG_FLAGS], 0DFFFh	;@033A1
+	or	word ptr es:[si+SG_FLAGS], cx	;@033A6
 	pop	cx	;@033A9
 	push	cx	;@033AA
 	mov	cx, 1	;@033AB
 	and	cx, 1	;@033AE
 	ror	cx, 1	;@033B1
-	and	word ptr es:[si+6], 7FFFh	;@033B3
-	or	word ptr es:[si+6], cx	;@033B9
+	and	word ptr es:[si+SG_LINK], 7FFFh	;@033B3
+	or	word ptr es:[si+SG_LINK], cx	;@033B9
 	pop	cx	;@033BD
 	mov	ax, word ptr [bp+FR_AX]	;@033BE
 	ret	;@033C1
@@ -2453,20 +2509,20 @@ ALIAS_DATA_TO_CODE:	call	ALIAS_CODE_TO_DATA	;@033C2
 	mov	byte ptr [si+D_LIMIT_HI], 0	;@033FC
 	mov	byte ptr [si+D_BASE_HI], 0	;@03400
 	call	TASK_GDT_ALIAS	;@03404
-	or	word ptr es:[si], 8000h	;@03407
+	or	word ptr es:[si+SG_FLAGS], 8000h	;@03407
 	push	cx	;@0340C
 	mov	cx, 1	;@0340D
 	and	cx, 1	;@03410
 	ror	cx, 3	;@03413
-	and	word ptr es:[si], 0DFFFh	;@03416
-	or	word ptr es:[si], cx	;@0341B
+	and	word ptr es:[si+SG_FLAGS], 0DFFFh	;@03416
+	or	word ptr es:[si+SG_FLAGS], cx	;@0341B
 	pop	cx	;@0341E
 	push	cx	;@0341F
 	mov	cx, 1	;@03420
 	and	cx, 1	;@03423
 	ror	cx, 1	;@03426
-	and	word ptr es:[si+6], 7FFFh	;@03428
-	or	word ptr es:[si+6], cx	;@0342E
+	and	word ptr es:[si+SG_LINK], 7FFFh	;@03428
+	or	word ptr es:[si+SG_LINK], cx	;@0342E
 	pop	cx	;@03432
 	push	ds	;@03433
 	mov	ds, word ptr cs:SEL_KERNEL_DATA	;@03434
@@ -2477,7 +2533,7 @@ ALIAS_DATA_TO_CODE:	call	ALIAS_CODE_TO_DATA	;@033C2
 	mov	si, ax	;@03443
 	call	TASK_GDT_ALIAS	;@03445
 @@1:	sub	si, 8	;@03448
-	test	word ptr es:[si], 8000h	;@0344B
+	test	word ptr es:[si+SG_FLAGS], 8000h	;@0344B
 	je	@@1	;@03450
 	shr	si, 3	;@03452
 	inc	si	;@03455
@@ -2510,7 +2566,7 @@ ALLOC_SELECTORS:	push	ds	;@03460
 	jl	@@2	;@03485
 	mov	ax, 15h	;@03487
 	jmp	@@9	;@0348A
-@@2:	mov	ax, word ptr es:[si]	;@0348D
+@@2:	mov	ax, word ptr es:[si+SG_FLAGS]	;@0348D
 	rol	ax, 1	;@03490
 	and	ax, 1	;@03492
 	cmp	ax, 0	;@03495
@@ -2637,23 +2693,23 @@ FREE_SELECTOR:	push	bx	;@03579
 	jb	@@1	;@03598
 	cmp	si, cx	;@0359A
 	jbe	@@2	;@0359C
-@@1:	mov	bx, word ptr es:[si]	;@0359E
+@@1:	mov	bx, word ptr es:[si+SG_FLAGS]	;@0359E
 	rol	bx, 1	;@035A1
 	and	bx, 1	;@035A3
 	cmp	bx, 0	;@035A6
 	jne	@@3	;@035A9
 @@2:	mov	ax, 9	;@035AB
 	jmp	@@17	;@035AE
-@@3:	mov	bx, word ptr es:[si+6]	;@035B1
+@@3:	mov	bx, word ptr es:[si+SG_LINK]	;@035B1
 	rol	bx, 2	;@035B5
 	and	bx, 1	;@035B8
 	cmp	bx, 0	;@035BB
 	je	@@4	;@035BE
-	mov	si, word ptr es:[si+6]	;@035C0
+	mov	si, word ptr es:[si+SG_LINK]	;@035C0
 	and	si, 1FFFh	;@035C4
 	shl	si, 3	;@035C8
 	jmp	@@1	;@035CB
-@@4:	mov	bx, word ptr es:[si]	;@035CD
+@@4:	mov	bx, word ptr es:[si+SG_FLAGS]	;@035CD
 	rol	bx, 2	;@035D0
 	and	bx, 1	;@035D3
 	cmp	bx, 0	;@035D6
@@ -2677,9 +2733,9 @@ FREE_SELECTOR:	push	bx	;@03579
 	pop	ds	;@03602
 	jb	@@7	;@03603
 	jmp	@@9	;@03605
-@@7:	test	word ptr es:[di+6], 2000h	;@03608
+@@7:	test	word ptr es:[di+SG_LINK], 2000h	;@03608
 	je	@@8	;@0360E
-	mov	bx, word ptr es:[di]	;@03610
+	mov	bx, word ptr es:[di+SG_FLAGS]	;@03610
 	and	bx, 1FFFh	;@03613
 	cmp	ax, bx	;@03617
 	jne	@@8	;@03619
@@ -2696,12 +2752,12 @@ FREE_SELECTOR:	push	bx	;@03579
 	dec	word ptr ds:[TASK_LDT_TOP]	;@03631
 @@10:	pop	ds	;@03635
 	xor	ax, ax	;@03636
-	mov	bx, word ptr es:[si+6]	;@03638
+	mov	bx, word ptr es:[si+SG_LINK]	;@03638
 	rol	bx, 1	;@0363C
 	and	bx, 1	;@0363E
 	cmp	bx, 0	;@03641
 	jne	@@12	;@03644
-	mov	bx, word ptr es:[si]	;@03646
+	mov	bx, word ptr es:[si+SG_FLAGS]	;@03646
 	rol	bx, 3	;@03649
 	and	bx, 1	;@0364C
 	cmp	bx, 0	;@0364F
@@ -2716,7 +2772,7 @@ FREE_SELECTOR:	push	bx	;@03579
 	call	FREE_SELECTOR_NOTIFY	;@03664
 	jmp	@@12	;@03667
 @@11:	call	FREE_SEGMENT_MEMORY	;@0366A
-@@12:	mov	cx, word ptr es:[si+6]	;@0366D
+@@12:	mov	cx, word ptr es:[si+SG_LINK]	;@0366D
 	and	cx, 1FFFh	;@03671
 	push	cx	;@03675
 	xor	bx, bx	;@03676
@@ -2800,8 +2856,8 @@ FREE_SEGMENT_MEMORY:	push	bx	;@036F7
 	mov	ah, byte ptr [si+D_BASE_HI]	;@0371A
 	push	ax	;@0371D
 	push	bx	;@0371E
-	mov	ax, word ptr es:[si+2]	;@0371F
-	mov	bx, word ptr es:[si+4]	;@03723
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@0371F
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@03723
 	pop	dx	;@03727
 	pop	cx	;@03728
 	add	bx, dx	;@03729
@@ -2889,15 +2945,15 @@ MAKE_SELECTOR:	push	bp	;@03758
 	mov	cx, 1	;@037CD
 	and	cx, 1	;@037D0
 	ror	cx, 1	;@037D3
-	and	word ptr es:[si], 7FFFh	;@037D5
-	or	word ptr es:[si], cx	;@037DA
+	and	word ptr es:[si+SG_FLAGS], 7FFFh	;@037D5
+	or	word ptr es:[si+SG_FLAGS], cx	;@037DA
 	pop	cx	;@037DD
 	push	cx	;@037DE
 	mov	cx, 0	;@037DF
 	and	cx, 1	;@037E2
 	ror	cx, 3	;@037E5
-	and	word ptr es:[si], 0DFFFh	;@037E8
-	or	word ptr es:[si], cx	;@037ED
+	and	word ptr es:[si+SG_FLAGS], 0DFFFh	;@037E8
+	or	word ptr es:[si+SG_FLAGS], cx	;@037ED
 	pop	cx	;@037F0
 	mov	ax, word ptr [bp+MS_PARENT]	;@037F1
 	cmp	ax, 0FFFFh	;@037F4
@@ -2906,20 +2962,20 @@ MAKE_SELECTOR:	push	bp	;@03758
 	mov	cx, 0	;@037FA
 	and	cx, 1	;@037FD
 	ror	cx, 3	;@03800
-	and	word ptr es:[si+6], 0DFFFh	;@03803
-	or	word ptr es:[si+6], cx	;@03809
+	and	word ptr es:[si+SG_LINK], 0DFFFh	;@03803
+	or	word ptr es:[si+SG_LINK], cx	;@03809
 	pop	cx	;@0380D
 	push	cx	;@0380E
 	mov	cx, 0	;@0380F
 	and	cx, 1	;@03812
 	ror	cx, 1	;@03815
-	and	word ptr es:[si+6], 7FFFh	;@03817
-	or	word ptr es:[si+6], cx	;@0381D
+	and	word ptr es:[si+SG_LINK], 7FFFh	;@03817
+	or	word ptr es:[si+SG_LINK], cx	;@0381D
 	pop	cx	;@03821
 	jmp	@@3	;@03822
 @@2:	and	ax, 1FFFh	;@03825
-	and	word ptr es:[si], 0E000h	;@03828
-	or	word ptr es:[si], ax	;@0382D
+	and	word ptr es:[si+SG_FLAGS], 0E000h	;@03828
+	or	word ptr es:[si+SG_FLAGS], ax	;@0382D
 	push	si	;@03830
 	mov	si, ax	;@03831
 	shl	si, 3	;@03833
@@ -2927,23 +2983,23 @@ MAKE_SELECTOR:	push	bp	;@03758
 	mov	cx, 1	;@03837
 	and	cx, 1	;@0383A
 	ror	cx, 2	;@0383D
-	and	word ptr es:[si], 0BFFFh	;@03840
-	or	word ptr es:[si], cx	;@03845
+	and	word ptr es:[si+SG_FLAGS], 0BFFFh	;@03840
+	or	word ptr es:[si+SG_FLAGS], cx	;@03845
 	pop	cx	;@03848
 	pop	si	;@03849
 	push	cx	;@0384A
 	mov	cx, 1	;@0384B
 	and	cx, 1	;@0384E
 	ror	cx, 3	;@03851
-	and	word ptr es:[si+6], 0DFFFh	;@03854
-	or	word ptr es:[si+6], cx	;@0385A
+	and	word ptr es:[si+SG_LINK], 0DFFFh	;@03854
+	or	word ptr es:[si+SG_LINK], cx	;@0385A
 	pop	cx	;@0385E
 	push	cx	;@0385F
 	mov	cx, 1	;@03860
 	and	cx, 1	;@03863
 	ror	cx, 1	;@03866
-	and	word ptr es:[si+6], 7FFFh	;@03868
-	or	word ptr es:[si+6], cx	;@0386E
+	and	word ptr es:[si+SG_LINK], 7FFFh	;@03868
+	or	word ptr es:[si+SG_LINK], cx	;@0386E
 	pop	cx	;@03872
 @@3:	call	TASK_DATA	;@03873
 	cmp	word ptr ds:[TASK_LDT_TOP], si	;@03876
@@ -2964,7 +3020,7 @@ DESCRIPTOR_CHAIN:	push	si	;@0388B
 	push	cx	;@0388E
 	mov	si, ax	;@0388F
 	shl	si, 3	;@03891
-	mov	di, word ptr es:[si+6]	;@03894
+	mov	di, word ptr es:[si+SG_LINK]	;@03894
 	and	di, 1FFFh	;@03898
 	cmp	di, 0	;@0389C
 	jne	@@1	;@0389F
@@ -3003,10 +3059,10 @@ DESCRIPTOR_CHAIN:	push	si	;@0388B
 	and	byte ptr [di+D_LIMIT_HI], 7Fh	;@038EE
 	or	byte ptr [di+D_LIMIT_HI], cl	;@038F2
 	pop	cx	;@038F5
-	mov	ax, word ptr es:[si+2]	;@038F6
-	mov	bx, word ptr es:[si+4]	;@038FA
-	mov	word ptr es:[di+2], ax	;@038FE
-	mov	word ptr es:[di+4], bx	;@03902
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@038F6
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@038FA
+	mov	word ptr es:[di+SG_SIZE_HI], ax	;@038FE
+	mov	word ptr es:[di+SG_SIZE_LO], bx	;@03902
 @@2:	pop	cx	;@03906
 	pop	bx	;@03907
 	pop	di	;@03908
@@ -3014,8 +3070,12 @@ DESCRIPTOR_CHAIN:	push	si	;@0388B
 	ret	;@0390A
 
 CFS_LEFT	equ	-2	; the LDT entries still to look at
-; COUNT_FREE_SELECTORS: the number of free LDT selectors.
-COUNT_FREE_SELECTORS:	push	cx	;@0390B
+; HIGHEST_ALIAS_END: AX:BX = the highest end, as an offset in the segment at SI, of the aliases
+; of it (entries whose SG_LINK has bit 13 and whose SG_FLAGS index is SI's): each alias's base
+; less the segment's plus its DESCRIPTOR_LIMIT, the largest kept (compared signed); 0 when SI has
+; none (SG_FLAGS bit 14 clear). RESIZE_SEGMENT refuses to shrink a segment below it (error 1Ah).
+; (It was named COUNT_FREE_SELECTORS.)
+HIGHEST_ALIAS_END:	push	cx	;@0390B
 	push	si	;@0390C
 	push	di	;@0390D
 	push	bp	;@0390E
@@ -3030,7 +3090,7 @@ COUNT_FREE_SELECTORS:	push	cx	;@0390B
 	pop	ds	;@03925
 	xor	ax, ax	;@03926
 	xor	bx, bx	;@03928
-	mov	cx, word ptr es:[si]	;@0392A
+	mov	cx, word ptr es:[si+SG_FLAGS]	;@0392A
 	rol	cx, 2	;@0392D
 	and	cx, 1	;@03930
 	cmp	cx, 0	;@03933
@@ -3038,10 +3098,10 @@ COUNT_FREE_SELECTORS:	push	cx	;@0390B
 	jmp	@@7	;@03938
 @@1:	shr	si, 3	;@0393B
 	xor	di, di	;@0393E
-@@2:	test	word ptr es:[di+6], 2000h	;@03940
+@@2:	test	word ptr es:[di+SG_LINK], 2000h	;@03940
 	jne	@@3	;@03946
 	jmp	@@6	;@03948
-@@3:	mov	cx, word ptr es:[di]	;@0394B
+@@3:	mov	cx, word ptr es:[di+SG_FLAGS]	;@0394B
 	and	cx, 1FFFh	;@0394E
 	cmp	cx, si	;@03952
 	je	@@4	;@03954
@@ -3131,7 +3191,7 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	test	ax, 8000h	;@039E0
 	je	@@4	;@039E3
 	mov	ax, 8	;@039E5
-@@3:	call	GDT_ENTRY_ABOVE_BASE	;@039E8
+@@3:	call	LARGEST_FREE_LESS_8K	;@039E8
 	mov	cx, ax	;@039EB
 	mov	dx, bx	;@039ED
 	jmp	@@31	;@039EF
@@ -3154,22 +3214,22 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	cmp	ax, 0	;@03A19
 	je	@@7	;@03A1C
 	jmp	@@3	;@03A1E
-@@7:	mov	ax, word ptr es:[si+6]	;@03A20
+@@7:	mov	ax, word ptr es:[si+SG_LINK]	;@03A20
 	rol	ax, 2	;@03A24
 	and	ax, 1	;@03A27
 	cmp	ax, 0	;@03A2A
 	je	@@8	;@03A2D
-	mov	si, word ptr es:[si+6]	;@03A2F
+	mov	si, word ptr es:[si+SG_LINK]	;@03A2F
 	and	si, 1FFFh	;@03A33
 	shl	si, 3	;@03A37
-@@8:	mov	ax, word ptr es:[si]	;@03A3A
+@@8:	mov	ax, word ptr es:[si+SG_FLAGS]	;@03A3A
 	rol	ax, 3	;@03A3D
 	and	ax, 1	;@03A40
 	cmp	ax, 0	;@03A43
 	je	@@9	;@03A46
 	jmp	@@23	;@03A48
-@@9:	mov	ax, word ptr es:[si+2]	;@03A4B
-	mov	bx, word ptr es:[si+4]	;@03A4F
+@@9:	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@03A4B
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@03A4F
 	mov	word ptr [bp+RS_RECORDED_SIZE], bx	;@03A53
 	mov	word ptr [bp+RS_RECORDED_SIZE+2], ax	;@03A56
 	mov	bx, word ptr [si+D_BASE_LO]	;@03A59
@@ -3186,7 +3246,7 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	jmp	@@31	;@03A77
 @@11:	jae	@@12	;@03A7A
 	jmp	@@16	;@03A7C
-@@12:	call	COUNT_FREE_SELECTORS	;@03A7F
+@@12:	call	HIGHEST_ALIAS_END	;@03A7F
 	cmp	ax, word ptr [bp+RS_SIZE+2]	;@03A82
 	jne	@@13	;@03A85
 	cmp	bx, word ptr [bp+RS_SIZE]	;@03A87
@@ -3199,7 +3259,7 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	call	DESCRIPTOR_LIMIT	;@03A9B
 	mov	word ptr [bp+RS_SIZE], bx	;@03A9E
 	mov	word ptr [bp+RS_SIZE+2], ax	;@03AA1
-	test	word ptr es:[si+6], 8000h	;@03AA4
+	test	word ptr es:[si+SG_LINK], 8000h	;@03AA4
 	jne	@@15	;@03AAA
 	mov	bx, word ptr [bp+RS_BASE]	;@03AAC
 	mov	ax, word ptr [bp+RS_BASE+2]	;@03AAF
@@ -3207,7 +3267,7 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	mov	dx, word ptr [bp+RS_SIZE]	;@03AB5
 	call	RESIZE_LINEAR	;@03AB8
 @@15:	jmp	@@30	;@03ABB
-@@16:	test	word ptr es:[si+6], 8000h	;@03ABE
+@@16:	test	word ptr es:[si+SG_LINK], 8000h	;@03ABE
 	je	@@17	;@03AC4
 	jmp	@@20	;@03AC6
 @@17:	mov	bx, word ptr [bp+RS_BASE]	;@03AC9
@@ -3226,7 +3286,7 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	pop	ax	;@03AEC
 	mov	ax, 8	;@03AED
 @@19:	jmp	@@31	;@03AF0
-@@20:	mov	di, word ptr es:[si]	;@03AF3
+@@20:	mov	di, word ptr es:[si+SG_FLAGS]	;@03AF3
 	and	di, 1FFFh	;@03AF6
 	shl	di, 3	;@03AFA
 	mov	bx, word ptr [di+D_BASE_LO]	;@03AFD
@@ -3261,7 +3321,7 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 	call	SET_SEGMENT_SIZE	;@03B3C
 	xor	ax, ax	;@03B3F
 	jmp	@@31	;@03B41
-@@23:	test	word ptr es:[si+6], 8000h	;@03B44
+@@23:	test	word ptr es:[si+SG_LINK], 8000h	;@03B44
 	je	@@24	;@03B4A
 	mov	ax, 9	;@03B4C
 	jmp	@@3	;@03B4F
@@ -3324,8 +3384,8 @@ RS_PARAS	equ	-0Eh	; the new size in paragraphs (the DOS memory path)
 @@29:	xor	ax, ax	;@03BEE
 	mov	al, 4	;@03BF0
 	call	SHL_32	;@03BF2
-	mov	word ptr es:[si+2], ax	;@03BF5
-	mov	word ptr es:[si+4], bx	;@03BF9
+	mov	word ptr es:[si+SG_SIZE_HI], ax	; a bug: ES is still the communication area (03B7E), so this stores into it, not into the task's SEG_INFO (SET_SEGMENT_SIZE below writes the right entry, but DESCRIPTOR_CHAIN at @@31 reads SG_LINK from the communication area too)	;@03BF5
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@03BF9
 	call	SET_SEGMENT_SIZE	;@03BFD
 @@30:	xor	ax, ax	;@03C00
 @@31:	push	ax	;@03C02
@@ -3438,7 +3498,7 @@ ALLOC_MEMORY:	push	ds	;@03C54
 	push	ax	;@03CEF
 	push	bx	;@03CF0
 	push	92h	;@03CF1
-	push	si	;@03CF4
+	push	si	; MS_BIG: a bug: the LDT index again, so an odd index gets the 386 default size bit (MAKE_SELECTOR keeps bit 0); ALLOC_SEGMENT_2 pushes 0 here	;@03CF4
 	call	MAKE_SELECTOR	;@03CF5
 	push	ax	;@03CF8
 	push	cx	;@03CF9
@@ -3450,13 +3510,13 @@ ALLOC_MEMORY:	push	ds	;@03C54
 	mov	cx, 1	;@03D04
 	and	cx, 1	;@03D07
 	ror	cx, 3	;@03D0A
-	and	word ptr es:[si], 0DFFFh	;@03D0D
-	or	word ptr es:[si], cx	;@03D12
+	and	word ptr es:[si+SG_FLAGS], 0DFFFh	;@03D0D
+	or	word ptr es:[si+SG_FLAGS], cx	;@03D12
 	pop	cx	;@03D15
 	mov	bx, word ptr [bp+AM_SIZE]	;@03D16
 	mov	ax, word ptr [bp+AM_SIZE+2]	;@03D19
-	mov	word ptr es:[si+2], ax	;@03D1C
-	mov	word ptr es:[si+4], bx	;@03D20
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@03D1C
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@03D20
 	pop	bx	;@03D24
 	mov	cx, word ptr [bp+AM_DOS_SEG]	;@03D25
 	xor	ax, ax	;@03D28
@@ -3503,7 +3563,7 @@ ALLOC_DOS_MEMORY:	push	ds	;@03D31
 	pop	cx	;@03D6A
 	mov	di, bx	;@03D6B
 	push	92h	;@03D6D
-	push	si	;@03D70
+	push	si	; MS_BIG: the same bug as ALLOC_MEMORY's at 03CF4 (the LDT index as the default size bit)	;@03D70
 	call	MAKE_SELECTOR	;@03D71
 	push	cx	;@03D74
 	mov	cx, ax	;@03D75
@@ -3515,20 +3575,20 @@ ALLOC_DOS_MEMORY:	push	ds	;@03D31
 	mov	cx, 1	;@03D81
 	and	cx, 1	;@03D84
 	ror	cx, 3	;@03D87
-	and	word ptr es:[si], 0DFFFh	;@03D8A
-	or	word ptr es:[si], cx	;@03D8F
+	and	word ptr es:[si+SG_FLAGS], 0DFFFh	;@03D8A
+	or	word ptr es:[si+SG_FLAGS], cx	;@03D8F
 	pop	cx	;@03D92
 	push	cx	;@03D93
 	mov	cx, 1	;@03D94
 	and	cx, 1	;@03D97
 	ror	cx, 1	;@03D9A
-	and	word ptr es:[si+6], 7FFFh	;@03D9C
-	or	word ptr es:[si+6], cx	;@03DA2
+	and	word ptr es:[si+SG_LINK], 7FFFh	;@03D9C
+	or	word ptr es:[si+SG_LINK], cx	;@03DA2
 	pop	cx	;@03DA6
 	pop	bx	;@03DA7
 	pop	ax	;@03DA8
-	mov	word ptr es:[si+2], ax	;@03DA9
-	mov	word ptr es:[si+4], bx	;@03DAD
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@03DA9
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@03DAD
 	mov	bx, cx	;@03DB1
 	mov	cx, di	;@03DB3
 	xor	ax, ax	;@03DB5
@@ -3548,13 +3608,13 @@ INT21_E8	equ	$
 	call	ALLOC_SEGMENT_2	;@03DCA
 	cmp	ax, 0	;@03DCD
 	je	@@4	;@03DD0
-	call	GDT_ENTRY_ABOVE_BASE	;@03DD2
+	call	LARGEST_FREE_LESS_8K	;@03DD2
 	mov	word ptr [bp+FR_CX], cx	;@03DD5
 	mov	word ptr [bp+FR_DX], dx	;@03DD8
 @@4:	jmp	@@15	;@03DDB
 @@5:	cmp	al, 1	;@03DDE
 	jne	@@6	;@03DE0
-	call	SET_DESCRIPTOR	;@03DE2
+	call	MAKE_SUB_ALIAS	;@03DE2
 	jmp	@@15	;@03DE5
 @@6:	cmp	al, 2	;@03DE8
 	jne	@@9	;@03DEA
@@ -3588,7 +3648,7 @@ INT21_E8	equ	$
 	jmp	@@15	;@03E37
 @@12:	cmp	al, 5	;@03E3A
 	jne	@@13	;@03E3C
-	call	GET_DESCRIPTOR	;@03E3E
+	call	MAKE_SUB_ALIAS_PAIR	;@03E3E
 	jmp	@@15	;@03E41
 @@13:	cmp	al, 6	;@03E44
 	jne	@@14	;@03E46
@@ -3674,8 +3734,11 @@ CRM_INDEX	equ	6	; the LDT index of the data descriptor; the code descriptor take
 CRM_BIG	equ	8	; the code descriptor's default size bit (MS_BIG)
 CRM_SIZE	equ	0Ah	; the size of both (dword)
 CRM_BASE	equ	0Eh	; the linear base of both (dword)
-; CALL_REAL_MODE: a real-mode routine called with the caller's registers.
-CALL_REAL_MODE:	push	bp	;@03EF8
+; MAKE_DATA_CODE_PAIR: two descriptors with the same base and size made with MAKE_SELECTOR, a
+; data segment (92h) at CRM_INDEX and a code segment (9Ah, its default size bit CRM_BIG) at the
+; next index, each one's SG_LINK the other's index and the code one's bit 14 set (the second of
+; the pair); returns AX the data selector (RPL 3). (It was named CALL_REAL_MODE.)
+MAKE_DATA_CODE_PAIR:	push	bp	;@03EF8
 	mov	bp, sp	;@03EF9
 	push	es	;@03EFB
 	push	ds	;@03EFC
@@ -3710,19 +3773,19 @@ CALL_REAL_MODE:	push	bp	;@03EF8
 	shr	cx, 3	;@03F41
 	inc	cx	;@03F44
 	and	cx, 1FFFh	;@03F45
-	and	word ptr es:[si+6], 0E000h	;@03F49
-	or	word ptr es:[si+6], cx	;@03F4F
+	and	word ptr es:[si+SG_LINK], 0E000h	;@03F49
+	or	word ptr es:[si+SG_LINK], cx	;@03F4F
 	dec	cx	;@03F53
 	add	si, 8	;@03F54
 	and	cx, 1FFFh	;@03F57
-	and	word ptr es:[si+6], 0E000h	;@03F5B
-	or	word ptr es:[si+6], cx	;@03F61
+	and	word ptr es:[si+SG_LINK], 0E000h	;@03F5B
+	or	word ptr es:[si+SG_LINK], cx	;@03F61
 	push	cx	;@03F65
 	mov	cx, 1	;@03F66
 	and	cx, 1	;@03F69
 	ror	cx, 2	;@03F6C
-	and	word ptr es:[si+6], 0BFFFh	;@03F6F
-	or	word ptr es:[si+6], cx	;@03F75
+	and	word ptr es:[si+SG_LINK], 0BFFFh	;@03F6F
+	or	word ptr es:[si+SG_LINK], cx	;@03F75
 	pop	cx	;@03F79
 	pop	si	;@03F7A
 	pop	ds	;@03F7B
@@ -3734,7 +3797,7 @@ INT21_E7	equ	$
 	push	ds	;@03F81
 	push	es	;@03F82
 	mov	ax, word ptr [bp+FR_BX]	;@03F83
-	call	RETURN_ZERO_AX	;@03F86
+	call	RETURN_ZERO_AX	; RETURN_ZERO_AX clears carry, so the jae always jumps: error 1Ch is never returned	;@03F86
 	jae	@@1	;@03F89
 	mov	ax, 1Ch	;@03F8B
 	jmp	@@4	;@03F8E
@@ -3759,12 +3822,12 @@ INT21_E7	equ	$
 	push	si	;@03FBA
 	push	bx	;@03FBB
 	push	0FFFFh	;@03FBC
-	call	CALL_REAL_MODE	;@03FBE
+	call	MAKE_DATA_CODE_PAIR	;@03FBE
 	add	ax, 8	;@03FC1
 	mov	word ptr [bp+FR_AX], ax	;@03FC4
 	jmp	@@5	;@03FC7
 @@4:	mov	word ptr [bp+FR_AX], ax	;@03FCA
-	call	GDT_ENTRY_ABOVE_BASE	;@03FCD
+	call	LARGEST_FREE_LESS_8K	;@03FCD
 	mov	word ptr [bp+FR_CX], cx	;@03FD0
 	mov	word ptr [bp+FR_DX], dx	;@03FD3
 	or	word ptr [bp+FR_FLAGS], 1	;@03FD6
@@ -3816,15 +3879,15 @@ CHECK_DESCRIPTOR:	push	di	;@0402B
 	cmp	ax, 0	;@04031
 	je	@@1	;@04034
 	jmp	@@4	;@04036
-@@1:	mov	ax, word ptr es:[si+6]	;@04039
+@@1:	mov	ax, word ptr es:[si+SG_LINK]	;@04039
 	rol	ax, 2	;@0403D
 	and	ax, 1	;@04040
 	cmp	ax, 0	;@04043
 	je	@@2	;@04046
-	mov	si, word ptr es:[si+6]	;@04048
+	mov	si, word ptr es:[si+SG_LINK]	;@04048
 	and	si, 1FFFh	;@0404C
 	shl	si, 3	;@04050
-@@2:	mov	ax, word ptr es:[si]	;@04053
+@@2:	mov	ax, word ptr es:[si+SG_FLAGS]	;@04053
 	rol	ax, 3	;@04056
 	and	ax, 1	;@04059
 	cmp	ax, 0	;@0405C
@@ -3835,8 +3898,11 @@ CHECK_DESCRIPTOR:	push	di	;@0402B
 @@4:	pop	di	;@04069
 	ret	;@0406A
 
-; SET_DESCRIPTOR, GET_DESCRIPTOR: a descriptor written, or read, for the caller.
-SET_DESCRIPTOR:	push	ds	;@0406B
+; MAKE_SUB_ALIAS: INT21_E8 function 1: a new descriptor aliasing part of the segment at SI (the
+; frame's SI:BX the offset in it, CX:DX the size; error 1Ah when that passes the segment's
+; SG_SIZE, compared signed), with the segment's access byte and default size bit and SI's index
+; as its parent; BX the new selector. (It was named SET_DESCRIPTOR, as its pair GET_DESCRIPTOR.)
+MAKE_SUB_ALIAS:	push	ds	;@0406B
 	push	es	;@0406C
 	push	di	;@0406D
 	push	si	;@0406E
@@ -3856,8 +3922,8 @@ SET_DESCRIPTOR:	push	ds	;@0406B
 	adc	ax, cx	;@0408C
 	push	ax	;@0408E
 	push	bx	;@0408F
-	mov	ax, word ptr es:[si+2]	;@04090
-	mov	bx, word ptr es:[si+4]	;@04094
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@04090
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@04094
 	pop	dx	;@04098
 	pop	cx	;@04099
 	sub	bx, dx	;@0409A
@@ -3907,9 +3973,11 @@ GD_OFFSET	equ	-4	; after its own push bp at 04107: the offset in the segment (dw
 GD_SIZE	equ	-8	; the size (dword, the caller's CX:DX)
 GD_BIG	equ	-0Ah	; the default size bit for the code descriptor (from RETURN_ZERO_AX: always 0)
 GD_INDEX	equ	-0Ch	; the first index of the pair ALLOC_SELECTOR_PAIR found
-; GET_DESCRIPTOR: the reading half of the pair: the descriptor of the frame's selector copied to the
-; caller's buffer.
-GET_DESCRIPTOR:	push	ds	;@040F4
+; MAKE_SUB_ALIAS_PAIR: INT21_E8 function 5: as MAKE_SUB_ALIAS, but a data/code pair (through
+; MAKE_DATA_CODE_PAIR) over the part of the segment given (the frame's SI:DI the offset, CX:DX the
+; size), both with the segment as parent; BX the pair's code selector. (It was named
+; GET_DESCRIPTOR.)
+MAKE_SUB_ALIAS_PAIR:	push	ds	;@040F4
 	push	es	;@040F5
 	push	di	;@040F6
 	push	si	;@040F7
@@ -3926,7 +3994,7 @@ GET_DESCRIPTOR:	push	ds	;@040F4
 	mov	word ptr [bp+GD_OFFSET+2], cx	;@04113
 	mov	word ptr [bp+GD_OFFSET], dx	;@04116
 	mov	ax, di	;@04119
-	call	RETURN_ZERO_AX	;@0411B
+	call	RETURN_ZERO_AX	; as in INT21_E7: carry is always clear, error 1Ch is never returned, and GD_BIG is 0	;@0411B
 	jae	@@1	;@0411E
 	mov	ax, 1Ch	;@04120
 	jmp	@@6	;@04123
@@ -3941,8 +4009,8 @@ GET_DESCRIPTOR:	push	ds	;@040F4
 	adc	ax, word ptr [bp+GD_SIZE+2]	;@0413D
 	push	ax	;@04140
 	push	bx	;@04141
-	mov	ax, word ptr es:[si+2]	;@04142
-	mov	bx, word ptr es:[si+4]	;@04146
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@04142
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@04146
 	pop	dx	;@0414A
 	pop	cx	;@0414B
 	cmp	ax, cx	;@0414C
@@ -3969,7 +4037,7 @@ GET_DESCRIPTOR:	push	ds	;@040F4
 	push	word ptr [bp+GD_INDEX]	;@04182
 	shr	si, 3	;@04185
 	push	si	;@04188
-	call	CALL_REAL_MODE	;@04189
+	call	MAKE_DATA_CODE_PAIR	;@04189
 	add	ax, 8	;@0418C
 	mov	bx, ax	;@0418F
 	xor	ax, ax	;@04191
@@ -4028,8 +4096,8 @@ EA_FIRST	equ	1Ch	; the first piece's selector, returned in AX
 	cmp	ax, 0	;@041D5
 	je	@@8	;@041D8
 	jmp	@@20	;@041DA
-@@8:	mov	ax, word ptr es:[si+2]	;@041DD
-	mov	bx, word ptr es:[si+4]	;@041E1
+@@8:	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@041DD
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@041E1
 	mov	dx, ax	;@041E5
 	mov	ax, bx	;@041E7
 	cmp	word ptr [bp+EA_STEP_HI], 0	;@041E9
@@ -4067,8 +4135,8 @@ EA_FIRST	equ	1Ch	; the first piece's selector, returned in AX
 	shr	al, 6	;@0423B
 	and	al, 1	;@0423E
 	mov	word ptr [bp+EA_BIG], ax	;@04240
-	mov	ax, word ptr es:[si+2]	;@04243
-	mov	bx, word ptr es:[si+4]	;@04247
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@04243
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@04247
 	mov	word ptr [bp+EA_REST_HI], ax	;@0424B
 	mov	word ptr [bp+EA_REST_LO], bx	;@0424E
 	mov	word ptr [bp+EA_FIRST], 0	;@04251
@@ -4171,7 +4239,7 @@ INT21_ED	equ	$
 	call	DESCRIPTOR_ADDRESS	;@0434F
 	pop	cx	;@04352
 	call	TASK_GDT_ALIAS	;@04353
-	mov	ax, word ptr es:[si]	;@04356
+	mov	ax, word ptr es:[si+SG_FLAGS]	;@04356
 	rol	ax, 1	;@04359
 	and	ax, 1	;@0435B
 	cmp	ax, 0	;@0435E
@@ -4180,8 +4248,8 @@ INT21_ED	equ	$
 	jmp	@@34	;@04366
 @@28:	test	byte ptr [si+D_ACCESS], 80h	;@04369
 	je	@@27	;@0436D
-	mov	ax, word ptr es:[si+2]	;@0436F
-	mov	bx, word ptr es:[si+4]	;@04373
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@0436F
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@04373
 	push	ax	;@04377
 	push	bx	;@04378
 	call	DESCRIPTOR_LIMIT	;@04379
@@ -4203,17 +4271,17 @@ INT21_ED	equ	$
 	mov	ah, byte ptr [si+D_BASE_HI]	;@0439C
 	mov	word ptr [bp+FR_SI], ax	;@0439F
 	mov	word ptr [bp+FR_BX], bx	;@043A2
-	mov	ax, word ptr es:[si]	;@043A5
+	mov	ax, word ptr es:[si+SG_FLAGS]	;@043A5
 	rol	ax, 3	;@043A8
 	and	ax, 1	;@043AB
 	cmp	ax, 0	;@043AE
 	je	@@31	;@043B1
 	mov	word ptr [bp+FR_AX], 2	;@043B3
 	jmp	@@33	;@043B8
-@@31:	test	word ptr es:[si+6], 2000h	;@043BB
+@@31:	test	word ptr es:[si+SG_LINK], 2000h	;@043BB
 	je	@@32	;@043C1
 	mov	word ptr [bp+FR_AX], 1	;@043C3
-	mov	di, word ptr es:[si]	;@043C8
+	mov	di, word ptr es:[si+SG_FLAGS]	;@043C8
 	and	di, 1FFFh	;@043CB
 	mov	ax, di	;@043CF
 	shl	ax, 1	;@043D1
@@ -4254,7 +4322,7 @@ MB_DELTA	equ	-4	; @@36 (moves the base of the descriptor at SI and of its aliase
 	push	di	;@04423
 	mov	word ptr [bp+MB_DELTA+2], ax	;@04424
 	mov	word ptr [bp+MB_DELTA], bx	;@04427
-	mov	cx, word ptr es:[si]	;@0442A
+	mov	cx, word ptr es:[si+SG_FLAGS]	;@0442A
 	rol	cx, 2	;@0442D
 	and	cx, 1	;@04430
 	cmp	cx, 0	;@04433
@@ -4269,9 +4337,9 @@ MB_DELTA	equ	-4	; @@36 (moves the base of the descriptor at SI and of its aliase
 	add	cx, 1	;@0444B
 	pop	ds	;@0444E
 @@38:	add	di, 8	;@0444F
-	test	word ptr es:[di+6], 2000h	;@04452
+	test	word ptr es:[di+SG_LINK], 2000h	;@04452
 	je	@@39	;@04458
-	mov	bx, word ptr es:[di]	;@0445A
+	mov	bx, word ptr es:[di+SG_FLAGS]	;@0445A
 	and	bx, 1FFFh	;@0445D
 	cmp	bx, si	;@04461
 	jne	@@39	;@04463
@@ -4313,27 +4381,27 @@ SAB_BASE	equ	-4	; AX:BX on entry: the base wanted (dword)
 	push	bp	;@044A3
 	mov	bp, sp	;@044A4
 	sub	sp, 4	;@044A6
-	test	word ptr es:[si+6], 2000h	;@044A9
+	test	word ptr es:[si+SG_LINK], 2000h	;@044A9
 	jne	@@41	;@044AF
 	mov	ax, 9	;@044B1
 	jmp	@@43	;@044B4
-@@41:	mov	di, word ptr es:[si]	;@044B7
+@@41:	mov	di, word ptr es:[si+SG_FLAGS]	;@044B7
 	and	di, 1FFFh	;@044BA
 	shl	di, 3	;@044BE
 	mov	word ptr [bp+SAB_BASE+2], ax	;@044C1
 	mov	word ptr [bp+SAB_BASE], bx	;@044C4
 	push	ax	;@044C7
 	push	bx	;@044C8
-	mov	ax, word ptr es:[si+2]	;@044C9
-	mov	bx, word ptr es:[si+4]	;@044CD
+	mov	ax, word ptr es:[si+SG_SIZE_HI]	;@044C9
+	mov	bx, word ptr es:[si+SG_SIZE_LO]	;@044CD
 	pop	dx	;@044D1
 	pop	cx	;@044D2
 	add	bx, dx	;@044D3
 	adc	ax, cx	;@044D5
 	push	ax	;@044D7
 	push	bx	;@044D8
-	mov	ax, word ptr es:[di+2]	;@044D9
-	mov	bx, word ptr es:[di+4]	;@044DD
+	mov	ax, word ptr es:[di+SG_SIZE_HI]	;@044D9
+	mov	bx, word ptr es:[di+SG_SIZE_LO]	;@044DD
 	pop	dx	;@044E1
 	pop	cx	;@044E2
 	sub	bx, dx	;@044E3
@@ -4393,7 +4461,7 @@ SET_SELECTOR_ATTRIBUTES:	push	ds	;@0450D
 	call	DESCRIPTOR_ADDRESS	;@04551
 	pop	cx	;@04554
 	call	TASK_GDT_ALIAS	;@04555
-	mov	ax, word ptr es:[si]	;@04558
+	mov	ax, word ptr es:[si+SG_FLAGS]	;@04558
 	rol	ax, 1	;@0455B
 	and	ax, 1	;@0455D
 	cmp	ax, 0	;@04560
@@ -4473,8 +4541,8 @@ SET_SEGMENT_SIZE:	push	bp	;@04605
 	add	bx, 0Fh	;@0460E
 	adc	ax, 0	;@04611
 	and	bx, -10h	;@04614
-	mov	word ptr es:[si+2], ax	;@04617
-	mov	word ptr es:[si+4], bx	;@0461B
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@04617
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@0461B
 	pop	bx	;@0461F
 	pop	ax	;@04620
 	call	ROUND_SIZE_BODY	;@04621
@@ -4555,7 +4623,7 @@ CHECK_LDT_SELECTOR:	or	di, di	;@04687
 	cmp	word ptr ds:[TASK_LDT_TOP], si	;@046AA
 	pop	ds	;@046AE
 	jb	@@2	;@046AF
-	mov	ax, word ptr es:[si]	;@046B1
+	mov	ax, word ptr es:[si+SG_FLAGS]	;@046B1
 	rol	ax, 1	;@046B4
 	and	ax, 1	;@046B6
 	je	@@2	;@046B9
@@ -5881,7 +5949,7 @@ INT21_25_SET_VECTOR	equ	$
 	mov	ax, word ptr [bp+FR_DX+2]	;@052B7
 	cli	;@052BA
 	mov	word ptr [si+G_OFFSET], bx	;@052BB
-	mov	word ptr [si+6], ax	;@052BD
+	mov	word ptr [si+G_OFFSET_HI], ax	;@052BD
 	mov	word ptr [si+G_SELECTOR], dx	;@052C0
 @@16:	pop	ds	;@052C3
 	mov	ax, word ptr [bp+FR_AX]	;@052C4
@@ -6001,7 +6069,7 @@ DOS_GET_PM_VECTOR	equ	$	; (an equate: a label would end the routine's @@ scope)
 @@37:	pop	ds	;@053CA
 @@38:	mov	si, bx	;@053CB
 	mov	bx, word ptr [si+G_OFFSET]	;@053CD
-	mov	ax, word ptr [si+6]	;@053CF
+	mov	ax, word ptr [si+G_OFFSET_HI]	;@053CF
 	mov	word ptr [bp+FR_BX], bx	;@053D2
 	mov	word ptr [bp+FR_BX+2], ax	;@053D5
 	mov	dx, word ptr [si+G_SELECTOR]	;@053D8
@@ -6072,14 +6140,14 @@ INT21_E4_TABLE	dw	offset INT21_E4_NOTIFY	; 0	;@05453
 	dw	offset INT21_E4_RESTORE_GATE	; 3	;@05459
 ; INT21_E4: INT 21h function E4h (from INT21_EXT_TABLE): the subfunction in AL through
 ; INT21_E4_TABLE; others fail with AX 1 and carry. The bound check lets AL 4 through, which jumps
-; through the first word of this routine's own code (8B5Eh): Borland's (A.I.'s) off-by-one.
+; through the first word of this routine's own code (bytes 8Bh, 5Eh: the word 5E8Bh), an off-by-one (05466).
 INT21_E4:	mov	bx, word ptr [bp+FR_AX]	;@0545B
 	xor	bh, bh	;@0545E
 	shl	bx, 1	;@05460
 	and	word ptr [bp+FR_FLAGS], -2	;@05462
-	cmp	bx, 0	;@05466
+	cmp	bx, 0	; unsigned: BX is never below 0	;@05466
 	jb	@@1	;@05469
-	cmp	bx, 8	;@0546B
+	cmp	bx, 8	; a bug: ja lets BX 8 (AL 4) through, one past the four entries (jae was meant)	;@0546B
 	ja	@@1	;@0546E
 	jmp	word ptr cs:[bx+INT21_E4_TABLE]	;@05470
 	jmp	@@2	; (not reached)	;@05475
@@ -6309,7 +6377,7 @@ SELECTOR_IS_SPECIAL	equ	$	; (an equate: a label would end the routine's @@ scope
 	jmp	@@3	;@0564A
 	jmp	@@2	;@0564D
 @@1:	call	TASK_GDT_ALIAS	;@05650
-	mov	bx, word ptr es:[si]	;@05653
+	mov	bx, word ptr es:[si+SG_FLAGS]	;@05653
 	rol	bx, 3	;@05656
 	and	bx, 1	;@05659
 	cmp	bx, 0	;@0565C
@@ -6566,7 +6634,7 @@ IS_INSTRUCTION_PREFIX	equ	$	; (an equate: a label would end the routine's @@ sco
 	je	@@12	;@05844
 	cmp	al, 26h	;@05846
 	je	@@12	;@05848
-	cmp	al, 34h	;@0584A
+	cmp	al, 34h	; 34h and 35h are xor opcodes, not prefixes (FS and GS are 64h and 65h; the same list as SELECTOR_KINDS's at 0A19A)	;@0584A
 	je	@@12	;@0584C
 	cmp	al, 35h	;@0584E
 	je	@@12	;@05850
@@ -6575,7 +6643,7 @@ IS_INSTRUCTION_PREFIX	equ	$	; (an equate: a label would end the routine's @@ sco
 	db	0Bh dup (0)	;@05855
 ; INT21_80: INT 21h function 80h (from INT21_TABLE).
 INT21_80	equ	$
-	call	GDT_ENTRY_ABOVE_BASE	;@05860
+	call	LARGEST_FREE_LESS_8K	;@05860
 	mov	ax, cx	;@05863
 	mov	bx, dx	;@05865
 	push	cx	;@05867
@@ -6854,12 +6922,14 @@ FREE_DOS_BUFFER:	push	ds	;@05A6A
 	pop	ds	;@05A9B
 	ret	;@05A9C
 
-; GDT_ENTRY_LINEAR, GDT_ENTRY_PAGES, GDT_ENTRY_ABOVE_BASE: a descriptor table entry's linear
-; address, in pages, and less the first 2000h pages (or 0).
-GDT_ENTRY_LINEAR:	push	cx	;@05A9D
+; LARGEST_FREE_PARAS, LARGEST_FREE_ROUNDED, LARGEST_FREE_LESS_8K: LARGEST_FREE_BLOCK in
+; paragraphs (AX:BX), in bytes rounded down to a paragraph (CX:DX), and that less 2000h bytes, or 0
+; (CX:DX): the "largest available" the allocation functions return with an error. (They were named
+; GDT_ENTRY_LINEAR, GDT_ENTRY_PAGES and GDT_ENTRY_ABOVE_BASE.)
+LARGEST_FREE_PARAS:	push	cx	;@05A9D
 	push	dx	;@05A9E
 	push	es	;@05A9F
-	call	GDT_ENTRY_ADDRESS	;@05AA0
+	call	LARGEST_FREE_BLOCK	;@05AA0
 	push	cx	;@05AA3
 	mov	cl, 4	;@05AA4
 	call	SHR_32_B	;@05AA6
@@ -6868,10 +6938,10 @@ GDT_ENTRY_LINEAR:	push	cx	;@05A9D
 	pop	dx	;@05AAB
 	pop	cx	;@05AAC
 	ret	;@05AAD
-; GDT_ENTRY_PAGES: the entry's linear address in pages (shifted by 4 more bits) in CX:DX.
-GDT_ENTRY_PAGES:	push	ax	;@05AAE
+; LARGEST_FREE_ROUNDED: LARGEST_FREE_PARAS shifted back by 4 bits, in CX:DX.
+LARGEST_FREE_ROUNDED:	push	ax	;@05AAE
 	push	bx	;@05AAF
-	call	GDT_ENTRY_LINEAR	;@05AB0
+	call	LARGEST_FREE_PARAS	;@05AB0
 	push	cx	;@05AB3
 	mov	cl, 4	;@05AB4
 	call	SHL_32_B	;@05AB6
@@ -6881,11 +6951,10 @@ GDT_ENTRY_PAGES:	push	ax	;@05AAE
 	pop	bx	;@05ABE
 	pop	ax	;@05ABF
 	ret	;@05AC0
-; GDT_ENTRY_ABOVE_BASE: GDT_ENTRY_PAGES less 2000h, with the sign tested (the entries above the
-; first 2000h pages).
-GDT_ENTRY_ABOVE_BASE:	push	ax	;@05AC1
+; LARGEST_FREE_LESS_8K: LARGEST_FREE_ROUNDED less 2000h bytes, 0 when that is negative.
+LARGEST_FREE_LESS_8K:	push	ax	;@05AC1
 	push	bx	;@05AC2
-	call	GDT_ENTRY_PAGES	;@05AC3
+	call	LARGEST_FREE_ROUNDED	;@05AC3
 	mov	ax, cx	;@05AC6
 	mov	bx, dx	;@05AC8
 	sub	bx, 2000h	;@05ACA
@@ -8455,7 +8524,7 @@ INT21_48_ALLOC_MEMORY	equ	$
 @@3:	jmp	@@5	;@067F9
 @@4:	mov	ax, 8	;@067FC
 @@5:	push	ax	;@067FF
-	call	GDT_ENTRY_ABOVE_BASE	;@06800
+	call	LARGEST_FREE_LESS_8K	;@06800
 	mov	ax, cx	;@06803
 	mov	bx, dx	;@06805
 	push	cx	;@06807
@@ -8917,7 +8986,7 @@ INT21_3F_READ	equ	$
 	mov	word ptr es:[di+PK_REQUEST], 4	;@06BF0
 	mov	word ptr es:[di+PK_FUNCTION], 3	;@06BF6
 	mov	word ptr es:[di+PK_AX], 4800h	;@06BFC
-	mov	word ptr es:[di+PK_BX], cx	;@06C02
+	mov	word ptr es:[di+PK_BX], cx	; a bug: BX is a byte count (the bytes left, at most FFFFh) but DOS function 48h takes paragraphs, so the block is 16 times too big (FFFFh always fails, then the largest block is taken), and its paragraph count in CX is used as the byte count of each piece	;@06C02
 	call	SEND_AND_WAIT	;@06C06
 	test	word ptr es:[di+PK_REG_FLAGS], 1	;@06C09
 	jne	@@13	;@06C0F
@@ -10231,7 +10300,7 @@ CREATE_TASK:	push	ds	;@07777
 	mov	al, byte ptr [si+D_ACCESS]	;@077C2
 	and	al, 0FDh	;@077C5
 	mov	byte ptr [si+D_ACCESS], al	;@077C7
-	jmp	dword ptr [bp+CT_JUMP]	;@077CA
+	jmp	dword ptr [bp+CT_JUMP]	; TR is already the new TSS (ltr above), so this jump stores the registers into it and loads them back: the code goes on at 077CE as the new task, whose TSS is now filled	;@077CA
 	db	90h	;@077CD
 	mov	ax, word ptr [bp+CT_TSS]	;@077CE
 	mov	bx, word ptr [bp+CT_DATA]	;@077D1
@@ -11503,7 +11572,7 @@ BASE_REQUEST_1C	equ	$	; (an equate: a label would end the routine's @@ scope)
 	mov	ax, word ptr es:[di+PK_AX]	;@08353
 	call	DESTROY_TASK	;@08357
 	ret	;@0835A
-@@1:	mov	bx, 5C4h	;@0835B
+@@1:	mov	bx, 5C4h	; the T_SP0 every task has (ALLOC_TSS's 5C4h, through SET_TASK_STACK, its only caller), written as a number; the task's ring 0 frame is made to return to its PSP:0	;@0835B
 	call	TASK_DATA	;@0835E
 	mov	ax, word ptr ds:[TASK_PSP_SEL]	;@08361
 	mov	word ptr ss:[bx+R0_CS], ax	;@08364
@@ -12183,37 +12252,37 @@ EXEC_CACHED_LIMIT_LO	dw	0
 	add	bx, 1	;@089F0
 	adc	ax, 0	;@089F3
 	call	TASK_GDT_ALIAS	;@089F6
-	mov	word ptr es:[si+4], bx	;@089F9
-	mov	word ptr es:[si+2], ax	;@089FD
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@089F9
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@089FD
 	cmp	byte ptr cs:EXEC_FLAGS+1, 0	;@08A01
 	jne	@@56	;@08A07
 	mov	cx, 0	;@08A09
 @@56:	cmp	cx, 0	;@08A0C
 	jne	@@57	;@08A0F
-	mov	word ptr es:[si], 8000h	;@08A11
-	mov	word ptr es:[si+6], 0	;@08A16
+	mov	word ptr es:[si+SG_FLAGS], 8000h	;@08A11
+	mov	word ptr es:[si+SG_LINK], 0	;@08A16
 	jmp	@@60	;@08A1C
 @@57:	cmp	cx, 7	;@08A1F
 	jne	@@58	;@08A22
-	mov	word ptr es:[si], 8000h	;@08A24
-	mov	word ptr es:[si+6], 0	;@08A29
+	mov	word ptr es:[si+SG_FLAGS], 8000h	;@08A24
+	mov	word ptr es:[si+SG_LINK], 0	;@08A29
 	jmp	@@60	;@08A2F
 @@58:	cmp	cx, 1	;@08A32
 	jne	@@59	;@08A35
-	mov	word ptr es:[si], 8000h	;@08A37
+	mov	word ptr es:[si+SG_FLAGS], 8000h	;@08A37
 	mov	cx, di	;@08A3C
 	shr	cx, 3	;@08A3E
 	or	ch, 40h	;@08A41
-	mov	word ptr es:[si+6], cx	;@08A44
+	mov	word ptr es:[si+SG_LINK], cx	;@08A44
 	jmp	@@60	;@08A48
 @@59:	cmp	cx, 2	;@08A4B
 	jne	@@60	;@08A4E
 	mov	cx, di	;@08A50
 	shr	cx, 3	;@08A52
 	or	ch, 80h	;@08A55
-	mov	word ptr es:[si], cx	;@08A58
-	mov	word ptr es:[si+6], 0A000h	;@08A5B
-	or	word ptr es:[di], 4000h	;@08A61
+	mov	word ptr es:[si+SG_FLAGS], cx	;@08A58
+	mov	word ptr es:[si+SG_LINK], 0A000h	;@08A5B
+	or	word ptr es:[di+SG_FLAGS], 4000h	;@08A61
 @@60:	pop	es	;@08A66
 	cmp	ax, 0	;@08A67
 	je	@@61	;@08A6A
@@ -12627,17 +12696,17 @@ EXEC_PROGRAM_2:	push	bp	;@08C32
 	add	bx, 1	;@08EA8
 	adc	ax, 0	;@08EAB
 	call	TASK_GDT_ALIAS	;@08EAE
-	mov	word ptr es:[si+4], bx	;@08EB1
-	mov	word ptr es:[si+2], ax	;@08EB5
-	mov	word ptr es:[si+0Ch], bx	;@08EB9
-	mov	word ptr es:[si+0Ah], ax	;@08EBD
-	mov	word ptr es:[si], 8000h	;@08EC1
-	mov	word ptr es:[si+6], 0	;@08EC6
-	mov	word ptr es:[si+8], 8000h	;@08ECC
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@08EB1
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@08EB5
+	mov	word ptr es:[si+8+SG_SIZE_LO], bx	;@08EB9
+	mov	word ptr es:[si+8+SG_SIZE_HI], ax	;@08EBD
+	mov	word ptr es:[si+SG_FLAGS], 8000h	;@08EC1
+	mov	word ptr es:[si+SG_LINK], 0	;@08EC6
+	mov	word ptr es:[si+8+SG_FLAGS], 8000h	;@08ECC
 	mov	cx, si	;@08ED2
 	shr	cx, 3	;@08ED4
 	or	ch, 40h	;@08ED7
-	mov	word ptr es:[si+0Eh], cx	;@08EDA
+	mov	word ptr es:[si+8+SG_LINK], cx	;@08EDA
 	pop	es	;@08EDE
 	add	si, 10h	;@08EDF
 	mov	bx, word ptr [bp+YO_DESC_COUNT]	;@08EE2
@@ -12673,18 +12742,18 @@ EXEC_PROGRAM_2:	push	bp	;@08C32
 	add	bx, 1	;@08F34
 	adc	ax, 0	;@08F37
 	call	TASK_GDT_ALIAS	;@08F3A
-	mov	word ptr es:[si+4], bx	;@08F3D
-	mov	word ptr es:[si+2], ax	;@08F41
-	mov	word ptr es:[si+0Ch], bx	;@08F45
-	mov	word ptr es:[si+0Ah], ax	;@08F49
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@08F3D
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@08F41
+	mov	word ptr es:[si+8+SG_SIZE_LO], bx	;@08F45
+	mov	word ptr es:[si+8+SG_SIZE_HI], ax	;@08F49
 	mov	cx, di	;@08F4D
 	shr	cx, 3	;@08F4F
 	or	ch, 80h	;@08F52
-	or	word ptr es:[di], 4000h	;@08F55
-	mov	word ptr es:[si], cx	;@08F5A
-	mov	word ptr es:[si+6], 0A000h	;@08F5D
-	mov	word ptr es:[si+8], cx	;@08F63
-	mov	word ptr es:[si+0Eh], 0A000h	;@08F67
+	or	word ptr es:[di+SG_FLAGS], 4000h	;@08F55
+	mov	word ptr es:[si+SG_FLAGS], cx	;@08F5A
+	mov	word ptr es:[si+SG_LINK], 0A000h	;@08F5D
+	mov	word ptr es:[si+8+SG_FLAGS], cx	;@08F63
+	mov	word ptr es:[si+8+SG_LINK], 0A000h	;@08F67
 	pop	es	;@08F6D
 	add	si, 10h	;@08F6E
 	mov	bx, word ptr [bp+YO_DESC_COUNT]	;@08F71
@@ -12703,22 +12772,22 @@ EXEC_PROGRAM_2:	push	bp	;@08C32
 	mov	ah, byte ptr [si+D_BASE_HI]	;@08F96
 	push	es	;@08F99
 	call	TASK_GDT_ALIAS	;@08F9A
-	mov	word ptr es:[si+4], ax	;@08F9D
-	mov	word ptr es:[si+2], bx	;@08FA1
-	or	word ptr es:[si], 8000h	;@08FA5
+	mov	word ptr es:[si+SG_SIZE_LO], ax	;@08F9D
+	mov	word ptr es:[si+SG_SIZE_HI], bx	;@08FA1
+	or	word ptr es:[si+SG_FLAGS], 8000h	;@08FA5
 	push	cx	;@08FAA
 	mov	cx, 1	;@08FAB
 	and	cx, 1	;@08FAE
 	ror	cx, 3	;@08FB1
-	and	word ptr es:[si], 0DFFFh	;@08FB4
-	or	word ptr es:[si], cx	;@08FB9
+	and	word ptr es:[si+SG_FLAGS], 0DFFFh	;@08FB4
+	or	word ptr es:[si+SG_FLAGS], cx	;@08FB9
 	pop	cx	;@08FBC
 	push	cx	;@08FBD
 	mov	cx, 1	;@08FBE
 	and	cx, 1	;@08FC1
 	ror	cx, 1	;@08FC4
-	and	word ptr es:[si+6], 7FFFh	;@08FC6
-	or	word ptr es:[si+6], cx	;@08FCC
+	and	word ptr es:[si+SG_LINK], 7FFFh	;@08FC6
+	or	word ptr es:[si+SG_LINK], cx	;@08FCC
 	pop	cx	;@08FD0
 	pop	es	;@08FD1
 	add	si, 8	;@08FD2
@@ -13082,17 +13151,17 @@ EXEC_PROGRAM_3:	push	bp	;@09142
 	add	bx, 1	;@093B8
 	adc	ax, 0	;@093BB
 	call	TASK_GDT_ALIAS	;@093BE
-	mov	word ptr es:[si+4], bx	;@093C1
-	mov	word ptr es:[si+2], ax	;@093C5
-	mov	word ptr es:[si+0Ch], bx	;@093C9
-	mov	word ptr es:[si+0Ah], ax	;@093CD
-	mov	word ptr es:[si], 8000h	;@093D1
-	mov	word ptr es:[si+6], 0	;@093D6
-	mov	word ptr es:[si+8], 8000h	;@093DC
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@093C1
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@093C5
+	mov	word ptr es:[si+8+SG_SIZE_LO], bx	;@093C9
+	mov	word ptr es:[si+8+SG_SIZE_HI], ax	;@093CD
+	mov	word ptr es:[si+SG_FLAGS], 8000h	;@093D1
+	mov	word ptr es:[si+SG_LINK], 0	;@093D6
+	mov	word ptr es:[si+8+SG_FLAGS], 8000h	;@093DC
 	mov	cx, si	;@093E2
 	shr	cx, 3	;@093E4
 	or	ch, 40h	;@093E7
-	mov	word ptr es:[si+0Eh], cx	;@093EA
+	mov	word ptr es:[si+8+SG_LINK], cx	;@093EA
 	pop	es	;@093EE
 	add	si, 10h	;@093EF
 	mov	bx, word ptr [bp+YO_DESC_COUNT]	;@093F2
@@ -13125,18 +13194,18 @@ EXEC_PROGRAM_3:	push	bp	;@09142
 	add	bx, 1	;@0943B
 	adc	ax, 0	;@0943E
 	call	TASK_GDT_ALIAS	;@09441
-	mov	word ptr es:[si+4], bx	;@09444
-	mov	word ptr es:[si+2], ax	;@09448
-	mov	word ptr es:[si+0Ch], bx	;@0944C
-	mov	word ptr es:[si+0Ah], ax	;@09450
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@09444
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@09448
+	mov	word ptr es:[si+8+SG_SIZE_LO], bx	;@0944C
+	mov	word ptr es:[si+8+SG_SIZE_HI], ax	;@09450
 	mov	cx, di	;@09454
 	shr	cx, 3	;@09456
 	or	ch, 80h	;@09459
-	or	word ptr es:[di], 4000h	;@0945C
-	mov	word ptr es:[si], cx	;@09461
-	mov	word ptr es:[si+6], 0A000h	;@09464
-	mov	word ptr es:[si+8], cx	;@0946A
-	mov	word ptr es:[si+0Eh], 0A000h	;@0946E
+	or	word ptr es:[di+SG_FLAGS], 4000h	;@0945C
+	mov	word ptr es:[si+SG_FLAGS], cx	;@09461
+	mov	word ptr es:[si+SG_LINK], 0A000h	;@09464
+	mov	word ptr es:[si+8+SG_FLAGS], cx	;@0946A
+	mov	word ptr es:[si+8+SG_LINK], 0A000h	;@0946E
 	pop	es	;@09474
 	add	si, 10h	;@09475
 	mov	bx, word ptr [bp+YO_DESC_COUNT]	;@09478
@@ -13421,17 +13490,17 @@ EXEC_PROGRAM_4:	push	bp	;@095E2
 	add	bx, 1	;@09772
 	adc	ax, 0	;@09775
 	call	TASK_GDT_ALIAS	;@09778
-	mov	word ptr es:[si+4], bx	;@0977B
-	mov	word ptr es:[si+2], ax	;@0977F
-	mov	word ptr es:[si+0Ch], bx	;@09783
-	mov	word ptr es:[si+0Ah], ax	;@09787
-	mov	word ptr es:[si], 8000h	;@0978B
-	mov	word ptr es:[si+6], 0	;@09790
-	mov	word ptr es:[si+8], 8000h	;@09796
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@0977B
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@0977F
+	mov	word ptr es:[si+8+SG_SIZE_LO], bx	;@09783
+	mov	word ptr es:[si+8+SG_SIZE_HI], ax	;@09787
+	mov	word ptr es:[si+SG_FLAGS], 8000h	;@0978B
+	mov	word ptr es:[si+SG_LINK], 0	;@09790
+	mov	word ptr es:[si+8+SG_FLAGS], 8000h	;@09796
 	mov	cx, si	;@0979C
 	shr	cx, 3	;@0979E
 	or	ch, 40h	;@097A1
-	mov	word ptr es:[si+0Eh], cx	;@097A4
+	mov	word ptr es:[si+8+SG_LINK], cx	;@097A4
 	pop	es	;@097A8
 	add	si, 10h	;@097A9
 	mov	bx, word ptr [bp+YO_DESC_COUNT]	;@097AC
@@ -13464,18 +13533,18 @@ EXEC_PROGRAM_4:	push	bp	;@095E2
 	add	bx, 1	;@097F1
 	adc	ax, 0	;@097F4
 	call	TASK_GDT_ALIAS	;@097F7
-	mov	word ptr es:[si+4], bx	;@097FA
-	mov	word ptr es:[si+2], ax	;@097FE
-	mov	word ptr es:[si+0Ch], bx	;@09802
-	mov	word ptr es:[si+0Ah], ax	;@09806
+	mov	word ptr es:[si+SG_SIZE_LO], bx	;@097FA
+	mov	word ptr es:[si+SG_SIZE_HI], ax	;@097FE
+	mov	word ptr es:[si+8+SG_SIZE_LO], bx	;@09802
+	mov	word ptr es:[si+8+SG_SIZE_HI], ax	;@09806
 	mov	cx, di	;@0980A
 	shr	cx, 3	;@0980C
 	or	ch, 80h	;@0980F
-	or	word ptr es:[di], 4000h	;@09812
-	mov	word ptr es:[si], cx	;@09817
-	mov	word ptr es:[si+6], 0A000h	;@0981A
-	mov	word ptr es:[si+8], cx	;@09820
-	mov	word ptr es:[si+0Eh], 0A000h	;@09824
+	or	word ptr es:[di+SG_FLAGS], 4000h	;@09812
+	mov	word ptr es:[si+SG_FLAGS], cx	;@09817
+	mov	word ptr es:[si+SG_LINK], 0A000h	;@0981A
+	mov	word ptr es:[si+8+SG_FLAGS], cx	;@09820
+	mov	word ptr es:[si+8+SG_LINK], 0A000h	;@09824
 	pop	es	;@0982A
 	add	si, 10h	;@0982B
 	mov	bx, word ptr [bp+YO_DESC_COUNT]	;@0982E
@@ -13815,7 +13884,7 @@ INT21_27_RANDOM_BLOCK_READ	equ	$
 	mov	cx, 1000h	;@09B66
 	call	ATTACH_BUFFER_2	;@09B69
 	mov	si, word ptr [bp+FR_DX]	;@09B6C
-	mov	ax, word ptr [si+FCB_RECORD_SIZE]	; SI not moved past an extended FCB's header here (unlike @@27)	;@09B6F
+	mov	ax, word ptr [si+FCB_RECORD_SIZE]	; a bug: SI is FR_DX again, not moved past an extended FCB's 7-byte header (as @@27 does), so an extended FCB gives a wrong record size (and idiv faults on 0)	;@09B6F
 	mov	bx, ax	;@09B72
 	mov	cx, ax	;@09B74
 	xor	dx, dx	;@09B76
@@ -13993,7 +14062,7 @@ FCB_RANDOM_BLOCK_WRITE	equ	$	; (an equate: a label would end the routine's @@ sc
 	mov	cx, 1000h	;@09CEC
 	call	ATTACH_BUFFER_2	;@09CEF
 	mov	si, word ptr [bp+FR_DX]	;@09CF2
-	mov	ax, word ptr [si+FCB_RECORD_SIZE]	; SI not moved past an extended FCB's header here (unlike @@43)	;@09CF5
+	mov	ax, word ptr [si+FCB_RECORD_SIZE]	; a bug: as at 09B6F, an extended FCB's header is not skipped here (unlike @@43)	;@09CF5
 	mov	bx, ax	;@09CF8
 	mov	cx, ax	;@09CFA
 	xor	dx, dx	;@09CFC
@@ -14056,7 +14125,7 @@ RBW_FCB_OFF	equ	-1Ah	; and offset
 	push	ds	;@09D6A
 	push	es	;@09D6B
 	xor	cx, cx	;@09D6C
-	pop	cx	; pops the ES pushed above: CX is the packet's selector, not a byte count	;@09D6E
+	pop	cx	; a bug: this pops the ES pushed above, so CX is the packet's selector (the communication area's, 28h), not the chunk's byte count (RBW_CHUNK_BYTES, set but never read): 28h bytes are copied from the DTA per chunk while the base writes whole records	;@09D6E
 	push	cx	;@09D6F
 	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@09D70
 	call	PACKET_DATA_AREA	;@09D74
@@ -14577,7 +14646,7 @@ SELECTOR_KINDS:	push	cx	;@0A102
 	je	@@8	;@0A193
 	cmp	cl, 26h	;@0A195
 	je	@@8	;@0A198
-	cmp	cl, 34h	;@0A19A
+	cmp	cl, 34h	; 34h and 35h are not prefixes (xor al/ax with an immediate): the FS and GS prefixes are 64h and 65h (inferred slip; IS_INSTRUCTION_PREFIX has the same list)	;@0A19A
 	je	@@8	;@0A19D
 	cmp	cl, 35h	;@0A19F
 	je	@@8	;@0A1A2
@@ -14607,7 +14676,7 @@ SELECTOR_KINDS:	push	cx	;@0A102
 	and	si, -8	;@0A1D8
 	push	es	;@0A1DB
 	call	TASK_GDT_ALIAS	;@0A1DC
-	mov	di, word ptr es:[si+6]	;@0A1DF
+	mov	di, word ptr es:[si+SG_LINK]	;@0A1DF
 	and	di, 1FFFh	;@0A1E3
 	call	TASK_LDT_DATA	;@0A1E7
 	pop	es	;@0A1EA
@@ -14646,7 +14715,7 @@ SELECTOR_KINDS:	push	cx	;@0A102
 	cmp	bx, 0	;@0A23B
 	je	@@15	;@0A23E
 	xchg	cx, dx	;@0A240
-@@15:	mov	ax, word ptr [bp+SELK_CS]	;@0A242
+@@15:	mov	ax, word ptr [bp+SELK_CS]	; only CS on DX and the data registers on CX are changed: both descriptors have the same base and size, so a register is moved only where the exchange would leave it on the wrong kind of segment (deliberate, not a missed case)	;@0A242
 	cmp	ax, dx	;@0A245
 	jne	@@16	;@0A247
 	mov	word ptr [bp+SELK_CS], cx	;@0A249
@@ -14928,17 +14997,17 @@ INT21_91	equ	$
 	mov	bx, ax	;@0A4D4
 	add	bx, 1	;@0A4D6
 	and	bx, 1FFFh	;@0A4D9
-	and	word ptr es:[si+6], 0E000h	;@0A4DD
-	or	word ptr es:[si+6], bx	;@0A4E3
+	and	word ptr es:[si+SG_LINK], 0E000h	;@0A4DD
+	or	word ptr es:[si+SG_LINK], bx	;@0A4E3
 	and	ax, 1FFFh	;@0A4E7
-	and	word ptr es:[di+6], 0E000h	;@0A4EA
-	or	word ptr es:[di+6], ax	;@0A4F0
+	and	word ptr es:[di+SG_LINK], 0E000h	;@0A4EA
+	or	word ptr es:[di+SG_LINK], ax	;@0A4F0
 	push	cx	;@0A4F4
 	mov	cx, 1	;@0A4F5
 	and	cx, 1	;@0A4F8
 	ror	cx, 2	;@0A4FB
-	and	word ptr es:[di+6], 0BFFFh	;@0A4FE
-	or	word ptr es:[di+6], cx	;@0A504
+	and	word ptr es:[di+SG_LINK], 0BFFFh	;@0A4FE
+	or	word ptr es:[di+SG_LINK], cx	;@0A504
 	pop	cx	;@0A508
 @@27:	pop	es	;@0A509
 	pop	ds	;@0A50A
@@ -15502,6 +15571,10 @@ SWITCH_HANDLER_OFS	dw	0	; +0Ah: DX, its offset
 	dw	5 dup (0)
 SWITCH_SAVED_DI	dw	0	; +16h: DI
 
+STT_STATE	equ	2	; SWITCH_TO_TASK's return path (BP = SP at 0ABA0): SWITCH_STATE as pushed at 0AAE5, above SWITCH_SAVED_DI
+STT_RETURN_OFS	equ	14h	; at 0AC7C, below the pusha frame, ES and DS: the routine's near return address, replaced by 8321h
+STT_RETURN_SEG	equ	16h	; the word above it, replaced by A3h (inferred: so that a far return goes to A3h:8321h; the routine itself returns near)
+
 ; SWITCH_TO_TASK: a switch to the task AX (its state saved, its stack and LDT loaded).
 SWITCH_TO_TASK:	str	si	;@0A9F3
 	cmp	si, ax	;@0A9F6
@@ -15548,33 +15621,33 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	mov	si, word ptr ds:[TASK_CALL_FRAME]	;@0AA76
 	pop	ds	;@0AA7A
 	mov	ax, word ptr ss:[si+FR_IFLAGS]	;@0AA7B
-	mov	word ptr [bx-2], ax	;@0AA7F
+	mov	word ptr [bx+TF_FLAGS-size TASK_FRAME], ax	;@0AA7F
 	mov	ax, word ptr ss:[si+FR_CS]	;@0AA82
-	mov	word ptr [bx-4], ax	;@0AA86
+	mov	word ptr [bx+TF_CS-size TASK_FRAME], ax	;@0AA86
 	mov	ax, word ptr ss:[si+FR_IP]	;@0AA89
-	mov	word ptr [bx-6], ax	;@0AA8D
+	mov	word ptr [bx+TF_IP-size TASK_FRAME], ax	;@0AA8D
 	mov	ax, word ptr ss:[si+FR_ES]	;@0AA90
-	mov	word ptr [bx-8], ax	;@0AA94
-	mov	word ptr [bx-0Ah], 0	;@0AA97
+	mov	word ptr [bx+TF_ES-size TASK_FRAME], ax	;@0AA94
+	mov	word ptr [bx+TF_ZERO-size TASK_FRAME], 0	;@0AA97
 	mov	ax, word ptr ss:[si+FR_BP]	;@0AA9C
-	mov	word ptr [bx-0Ch], ax	;@0AAA0
+	mov	word ptr [bx+TF_BP-size TASK_FRAME], ax	;@0AAA0
 	mov	ax, word ptr ss:[si+FR_DI]	;@0AAA3
-	mov	word ptr [bx-0Eh], ax	;@0AAA7
+	mov	word ptr [bx+TF_DI-size TASK_FRAME], ax	;@0AAA7
 	mov	ax, word ptr ss:[si+FR_SI]	;@0AAAA
-	mov	word ptr [bx-10h], ax	;@0AAAE
+	mov	word ptr [bx+TF_SI-size TASK_FRAME], ax	;@0AAAE
 	mov	ax, word ptr ss:[si+FR_DX]	;@0AAB1
-	mov	word ptr [bx-12h], ax	;@0AAB5
+	mov	word ptr [bx+TF_DX-size TASK_FRAME], ax	;@0AAB5
 	mov	ax, word ptr ss:[si+FR_CX]	;@0AAB8
-	mov	word ptr [bx-14h], ax	;@0AABC
+	mov	word ptr [bx+TF_CX-size TASK_FRAME], ax	;@0AABC
 	mov	ax, word ptr ss:[si+FR_BX]	;@0AABF
-	mov	word ptr [bx-16h], ax	;@0AAC3
+	mov	word ptr [bx+TF_BX-size TASK_FRAME], ax	;@0AAC3
 	mov	ax, word ptr ss:[si+FR_AX]	;@0AAC6
-	mov	word ptr [bx-18h], ax	;@0AACA
-	sub	bx, 18h	;@0AACD
+	mov	word ptr [bx+TF_AX-size TASK_FRAME], ax	;@0AACA
+	sub	bx, size TASK_FRAME	;@0AACD
 	push	si	;@0AAD0
 	push	bx	;@0AAD1
 	push	ds	;@0AAD2
-@@5:	mov	word ptr [bx-2], dx	;@0AAD3
+@@5:	mov	word ptr [bx-2], dx	; an IRET frame below the TASK_FRAME (or at the outer SP): the flags, CS A3h, IP 831Bh	;@0AAD3
 	mov	word ptr [bx-4], 0A3h	;@0AAD6
 	mov	word ptr [bx-6], 831Bh	;@0AADB
 	sub	bx, 6	;@0AAE0
@@ -15602,7 +15675,7 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	mov	cx, word ptr [di+PK_CX]	;@0AB2A
 	mov	dx, word ptr [di+PK_DX]	;@0AB2D
 	mov	si, word ptr [di+PK_SI]	;@0AB30
-	mov	bp, word ptr [di+PK_SPARE]	;@0AB33
+	mov	bp, word ptr [di+PK_BP]	; PK_BP: the BP the driver stored for its request 5 (M2 03080)	;@0AB33
 	mov	di, word ptr [di+PK_DI]	;@0AB36
 @@8:	iret	;@0AB39
 @@9:	call	TASK_DATA	;@0AB3A
@@ -15627,14 +15700,14 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	mov	bx, word ptr ds:[T_SP0]	;@0AB6C
 	cmp	byte ptr ds:[TASK_SPECIAL], 0	;@0AB70
 	je	@@10	;@0AB75
-	mov	ax, word ptr ss:[bx-0Ch]	;@0AB77
+	mov	ax, word ptr ss:[bx+R0_SP-8]	; with TASK_SPECIAL the frame is 8 bytes lower (meaning not known)	;@0AB77
 	mov	word ptr ds:[TASK_SAVED_SP], ax	;@0AB7B
-	mov	ax, word ptr ss:[bx-0Eh]	;@0AB7E
+	mov	ax, word ptr ss:[bx+R0_FLAGS-8]	;@0AB7E
 	mov	word ptr ds:[TASK_SAVED_FLAGS], ax	;@0AB82
 	jmp	@@11	;@0AB85
-@@10:	mov	ax, word ptr ss:[bx-4]	;@0AB88
+@@10:	mov	ax, word ptr ss:[bx+R0_SP]	;@0AB88
 	mov	word ptr ds:[TASK_SAVED_SP], ax	;@0AB8C
-	mov	ax, word ptr ss:[bx-6]	;@0AB8F
+	mov	ax, word ptr ss:[bx+R0_FLAGS]	;@0AB8F
 	mov	word ptr ds:[TASK_SAVED_FLAGS], ax	;@0AB93
 @@11:	pop	bx	;@0AB96
 	pop	ax	;@0AB97
@@ -15643,7 +15716,7 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	call	TASK_ENTRY_RETURN	;@0AB9B
 	mov	ds, bp	;@0AB9E
 	mov	bp, sp	;@0ABA0
-	cmp	word ptr [bp+2], 23h	;@0ABA2
+	cmp	word ptr [bp+STT_STATE], 23h	;@0ABA2
 	jne	@@12	;@0ABA6
 	push	ds	;@0ABA8
 	call	TASK_DATA	;@0ABA9
@@ -15677,27 +15750,27 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 @@14:	pop	ds	;@0AC01
 	pop	bx	;@0AC02
 	pop	si	;@0AC03
-	mov	ax, word ptr [bx]	;@0AC04
+	mov	ax, word ptr [bx+TF_AX]	;@0AC04
 	mov	word ptr ss:[si+FR_AX], ax	;@0AC06
-	mov	ax, word ptr [bx+2]	;@0AC0A
+	mov	ax, word ptr [bx+TF_BX]	;@0AC0A
 	mov	word ptr ss:[si+FR_BX], ax	;@0AC0D
-	mov	ax, word ptr [bx+4]	;@0AC11
+	mov	ax, word ptr [bx+TF_CX]	;@0AC11
 	mov	word ptr ss:[si+FR_CX], ax	;@0AC14
-	mov	ax, word ptr [bx+6]	;@0AC18
+	mov	ax, word ptr [bx+TF_DX]	;@0AC18
 	mov	word ptr ss:[si+FR_DX], ax	;@0AC1B
-	mov	ax, word ptr [bx+8]	;@0AC1F
+	mov	ax, word ptr [bx+TF_SI]	;@0AC1F
 	mov	word ptr ss:[si+FR_SI], ax	;@0AC22
-	mov	ax, word ptr [bx+0Ah]	;@0AC26
+	mov	ax, word ptr [bx+TF_DI]	;@0AC26
 	mov	word ptr ss:[si+FR_DI], ax	;@0AC29
-	mov	ax, word ptr [bx+0Ch]	;@0AC2D
+	mov	ax, word ptr [bx+TF_BP]	;@0AC2D
 	mov	word ptr ss:[si+FR_BP], ax	;@0AC30
-	mov	ax, word ptr [bx+10h]	;@0AC34
+	mov	ax, word ptr [bx+TF_ES]	;@0AC34
 	mov	word ptr ss:[si+FR_ES], ax	;@0AC37
-	mov	ax, word ptr [bx+12h]	;@0AC3B
+	mov	ax, word ptr [bx+TF_IP]	;@0AC3B
 	mov	word ptr ss:[si+FR_IP], ax	;@0AC3E
-	mov	ax, word ptr [bx+14h]	;@0AC42
+	mov	ax, word ptr [bx+TF_CS]	;@0AC42
 	mov	word ptr ss:[si+FR_CS], ax	;@0AC45
-	mov	ax, word ptr [bx+16h]	;@0AC49
+	mov	ax, word ptr [bx+TF_FLAGS]	;@0AC49
 	mov	word ptr ss:[si+FR_IFLAGS], ax	;@0AC4C
 	pop	dx	;@0AC50
 	jmp	@@18	;@0AC51
@@ -15716,8 +15789,8 @@ SWITCH_TO_TASK:	str	si	;@0A9F3
 	xor	bx, bx	;@0AC77
 	mov	bx, 8321h	;@0AC79
 	mov	bp, sp	;@0AC7C
-	mov	word ptr [bp+14h], bx	;@0AC7E
-	mov	word ptr [bp+16h], ax	;@0AC81
+	mov	word ptr [bp+STT_RETURN_OFS], bx	;@0AC7E
+	mov	word ptr [bp+STT_RETURN_SEG], ax	;@0AC81
 @@18:	pop	es	;@0AC84
 	pop	ds	;@0AC85
 	popa	;@0AC86
@@ -16811,7 +16884,7 @@ WAIT_ANSWER:	call	@@1	;@0B486
 ; UNKNOWN_BASE_REQUEST: Handler for a request from the base that the kernel does not support:
 ; traces 19h with the request number, returns the packet empty and marks it function 3.
 UNKNOWN_BASE_REQUEST	equ	$	; (an equate: a label would end the routine's @@ scope)
-	mov	ax, word ptr es:[di+PK_SPARE]	;@0B4FF
+	mov	ax, word ptr es:[di+PK_BP]	;@0B4FF
 	shr	bx, 1	;@0B503
 	push	bx	;@0B505
 	push	2	;@0B506
@@ -16839,8 +16912,8 @@ DELIVER_INT_TO_TASK	equ	$	; (an equate: a label would end the routine's @@ scope
 	call	TASK_DATA	;@0B526
 	shl	si, 1	;@0B529
 	mov	ds, word ptr cs:SEL_IDT_ALIAS	;@0B52B
-	mov	bx, word ptr [si]	;@0B530
-	mov	ax, word ptr [si+6]	;@0B532
+	mov	bx, word ptr [si+G_OFFSET]	;@0B530
+	mov	ax, word ptr [si+G_OFFSET_HI]	;@0B532
 	mov	dx, ax	;@0B535
 	shl	dx, 10h	;@0B537
 	mov	dx, bx	;@0B53A
