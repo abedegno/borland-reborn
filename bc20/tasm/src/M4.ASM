@@ -1,6 +1,20 @@
 	.286
 	locals
 	include	DGROUP.INC
+; The DGROUP names this module uses (link-time addresses from M7; see DGROUP.INC).
+	extrn	DATA_OFFSET:abs, DATA_RUN_END:abs, DATA_RUN_START:abs, DATA_SEGMENT_INDEX:abs, DEBUG_STREAM_BLOCK:abs, DEBUG_STREAM_HANDLERS:abs
+	extrn	ERRORS_TO_REPORT:abs, ERROR_PRINT_ROUTINE:abs, KIND_ITEM_WRITTEN:abs, LIDATA_BLOCK_HEADER:abs, LIDATA_LEAF_HEADER:abs, LIDATA_RECORD_OPEN:abs
+	extrn	LINES_RECORD_OPEN:abs, LINE_GROUP:abs, LINE_NUMBER:abs, LINE_OFFSET:abs, LINE_SEGMENT:abs, LINE_SOURCE_FILE:abs
+	extrn	MAX_RECORDED_ERRORS:abs, MAX_RECORDED_MESSAGES:abs, NEXT_TYPE_INDEX:abs, OBJ_DATA_BLOCK:abs, OBJ_ITEM_HEAD:abs, OBJ_ITEM_TAIL:abs
+	extrn	OBJ_POOL_LEFT:abs, OBJ_POOL_SEG:abs, OPTION_FLAGS:abs, PASS_FLAGS:abs, QDEBUG_MODULE_SET:abs, RECORDED_ERROR_COUNT:abs
+	extrn	RECORDED_MESSAGE_COUNT:abs, SORTED_SEGMENT_HEAD:abs, SORTED_SEGMENT_TAIL:abs, THEADR_TEXT_PTR:abs
+	extrn	WRITE_DOSSEG:near
+	extrn	WRITE_TYPEDEF:near
+	extrn	WRITE_TYPEDEF_2:near
+	extrn	WRITE_TYPEDEF_3:near
+	extrn	WRITE_TYPEDEF_5:near
+	extrn	WRITE_TYPEDEF_6:near
+	extrn	WRITE_TYPEDEF_7:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'
@@ -282,7 +296,7 @@ COUNT_ERROR:	inc	word ptr ds:[RECORDED_MESSAGE_COUNT]	;@122AC
 PRINT_ERROR:	test	word ptr ds:[OPTION_FLAGS], 2000h	;@122D6
 	je	@@1	;@122DC
 	call	ERROR_SOURCE_LINE	;@122DE
-	mov	bx, 4EE8h	;@122E1
+	mov	bx, ERRORS_TO_REPORT+2	;@122E1
 	mov	cx, 0FFFFh	;@122E4
 	sub	di, bx	;@122E7
 	push	es	;@122E9
@@ -297,7 +311,7 @@ PRINT_ERROR:	test	word ptr ds:[OPTION_FLAGS], 2000h	;@122D6
 	call	SOURCE_FILE_LINE	;@12302
 	pop	cx	;@12305
 	pop	di	;@12306
-	mov	bx, 4EE8h	;@12307
+	mov	bx, ERRORS_TO_REPORT+2	;@12307
 	sub	di, bx	;@1230A
 	jmp	word ptr ds:[ERROR_PRINT_ROUTINE]	;@1230C
 ; OBJ_INIT: an empty object module.
@@ -765,11 +779,11 @@ NEW_OBJ_MODEND:	mov	cx, ax	;@12753
 FLUSH_ALL_SEGMENTS:	call	OBJ_DATA_CLOSE	;@12778
 	call	OBJ_DATA_CLOSE_2	;@1277B
 	mov	al, 0	;@1277E
-	mov	bx, 3612h	;@12780
+	mov	bx, offset SEGMENT_FLUSH_PENDING	;@12780
 	call	FOR_EACH_OF_KIND_2	;@12783
 	retf	;@12786
 FLUSH_ALL_SEGMENTS_2:	mov	al, 0	;@12787
-	mov	bx, 35D5h	;@12789
+	mov	bx, offset SEGMENT_FLUSH_FIXUPS	;@12789
 	call	FOR_EACH_OF_KIND_2	;@1278C
 	retf	;@1278F
 ; SEGMENT_MOVE_TO, SEGMENT_ORG_ENTRY: the location in the data list AX (CURRENT_DATA_LIST) moves.
@@ -1445,7 +1459,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	ORDER_SEGMENTS	;@12D81
 @@1:	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0	;@12D84
 	mov	al, 9	;@12D89
-	mov	bx, 3C6Ah	;@12D8B
+	mov	bx, offset OBJ_WRITE_MODULE	;@12D8B
 	call	FOR_EACH_OF_KIND	;@12D8E
 	cmp	byte ptr ds:[KIND_ITEM_WRITTEN], 0	;@12D91
 	jne	@@2	;@12D96
@@ -1454,7 +1468,7 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 @@2:	cmp	byte ptr ds:[QDEBUG_MODULE_SET], 0	;@12D9F
 	jne	@@3	;@12DA4
 	mov	al, 8	;@12DA6
-	mov	bx, 3695h	;@12DA8
+	mov	bx, offset OBJ_WRITE_DEPENDENCY	;@12DA8
 	call	FOR_EACH_OF_KIND	;@12DAB
 @@3:	xor	ax, ax	;@12DAE
 	xor	cl, cl	;@12DB0
@@ -1462,38 +1476,38 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	WRITE_EMPTY_LNAMES	;@12DB5
 	call	WRITE_DEBUG_VERSION	;@12DB8
 	mov	al, 10h	;@12DBB
-	mov	bx, 4221h	;@12DBD
+	mov	bx, offset WRITE_DOSSEG	;@12DBD
 	call	FOR_EACH_OF_KIND	;@12DC0
 	mov	al, 11h	;@12DC3
-	mov	bx, 36B2h	;@12DC5
+	mov	bx, offset OBJ_WRITE_INCLUDELIB	;@12DC5
 	call	FOR_EACH_OF_KIND	;@12DC8
 	mov	al, 0	;@12DCB
-	mov	bx, 3C7Ch	;@12DCD
+	mov	bx, offset OBJ_WRITE_SEGMENT	;@12DCD
 	call	FOR_EACH_OF_KIND	;@12DD0
 	mov	al, 0Ah	;@12DD3
-	mov	bx, 3CB2h	;@12DD5
+	mov	bx, offset OBJ_WRITE_GROUP	;@12DD5
 	call	FOR_EACH_OF_KIND	;@12DD8
 	call	END_EXTDEF	;@12DDB
 	mov	al, 0Ch	;@12DDE
-	mov	bx, 3D46h	;@12DE0
+	mov	bx, offset OBJ_WRITE_EXTERN	;@12DE0
 	call	FOR_EACH_OF_KIND	;@12DE3
 	call	FLUSH_PENDING_RECORD	;@12DE6
 	call	CLEAR_BEFORE_COMDEF	;@12DE9
 	mov	al, 0	;@12DEC
-	mov	bx, 3D12h	;@12DEE
+	mov	bx, offset OBJ_WRITE_SEGMENT_2	;@12DEE
 	call	FOR_EACH_OF_KIND	;@12DF1
 	mov	al, 0Dh	;@12DF4
-	mov	bx, 3CE0h	;@12DF6
+	mov	bx, offset OBJ_WRITE_COMM	;@12DF6
 	call	FOR_EACH_OF_KIND	;@12DF9
 	call	FLUSH_PENDING_RECORD	;@12DFC
 	mov	al, 0Bh	;@12DFF
-	mov	bx, 3D81h	;@12E01
+	mov	bx, offset OBJ_WRITE_PUBLIC	;@12E01
 	call	FOR_EACH_OF_KIND	;@12E04
 	mov	al, 13h	;@12E07
-	mov	bx, 3DCDh	;@12E09
+	mov	bx, offset OBJ_WRITE_LPUBDEF	;@12E09
 	call	FOR_EACH_OF_KIND	;@12E0C
 	mov	al, 12h	;@12E0F
-	mov	bx, 3D70h	;@12E11
+	mov	bx, offset OBJ_WRITE_PUBLICDLL	;@12E11
 	call	FOR_EACH_OF_KIND	;@12E14
 	cmp	byte ptr ds:[QDEBUG_MODULE_SET], 0	;@12E17
 	jne	@@4	;@12E1C
@@ -1502,19 +1516,19 @@ WRITE_OBJECT_MODULE:	xor	ax, ax	;@12D6A
 	call	WRITE_DEBUG_STREAMS	;@12E24
 	call	OBJ_WRITE_LINE_NUMBERS	;@12E27
 	mov	al, 15h	;@12E2A
-	mov	bx, 3B3Eh	;@12E2C
+	mov	bx, offset OBJ_WRITE_LOCALS	;@12E2C
 	call	FOR_EACH_OF_KIND	;@12E2F
 	mov	al, 16h	;@12E32
-	mov	bx, 3B59h	;@12E34
+	mov	bx, offset OBJ_WRITE_LOCALS_2	;@12E34
 	call	FOR_EACH_OF_KIND	;@12E37
 	mov	al, 14h	;@12E3A
-	mov	bx, 3AFEh	;@12E3C
+	mov	bx, offset OBJ_WRITE_LOCALS_SEG	;@12E3C
 	call	FOR_EACH_OF_KIND	;@12E3F
 	mov	al, 0	;@12E42
-	mov	bx, 3E4Ah	;@12E44
+	mov	bx, offset OBJ_WRITE_SEGMENT_DATA	;@12E44
 	call	FOR_EACH_OF_KIND	;@12E47
 	mov	al, 0Eh	;@12E4A
-	mov	bx, 3E07h	;@12E4C
+	mov	bx, offset OBJ_WRITE_MODEND	;@12E4C
 	call	FOR_EACH_OF_KIND	;@12E4F
 	call	OBJ_FILE_CLOSE	;@12E52
 	retf	;@12E55
@@ -1760,7 +1774,7 @@ OBJ_WRITE_INCLUDELIB:	mov	ax, word ptr es:[OBJ_NAME]	;@13062
 OBJ_WRITE_LINE_NUMBERS:	mov	word ptr ds:[LINE_SOURCE_FILE], 0	;@1306E
 	call	CLEAR_PENDING_RECORD	;@13074
 	mov	byte ptr ds:[KIND_ITEM_WRITTEN], 0	;@13077
-	mov	bx, 3720h	;@1307C
+	mov	bx, offset OBJ_WRITE_LINE_DELTAS	;@1307C
 	mov	al, 4	;@1307F
 	call	FOR_EACH_OF_KIND	;@13081
 	call	FLUSH_PENDING_RECORD	;@13084
@@ -2117,20 +2131,20 @@ OBJ_WRITE_DEBUG:	test	word ptr ds:[OPTION_FLAGS], 4000h	;@133A6
 	mov	bp, word ptr es:[14h]	;@133F5
 	call	WRITE_TYPEDEF_8	;@133FA
 	jmp	@@3	;@133FD
-@@6:	mov	si, 4526h	;@133FF
+@@6:	mov	si, offset WRITE_TYPEDEF_3	;@133FF
 	jmp	short @@10	;@13402
-@@7:	mov	si, 454Eh	;@13404
+@@7:	mov	si, offset WRITE_TYPEDEF_5	;@13404
 	jmp	short @@10	;@13407
-@@8:	mov	si, 4576h	;@13409
+@@8:	mov	si, offset WRITE_TYPEDEF_6	;@13409
 	jmp	short @@10	;@1340C
-@@9:	mov	si, 459Eh	;@1340E
+@@9:	mov	si, offset WRITE_TYPEDEF_7	;@1340E
 @@10:	mov	bx, word ptr es:[16h]	;@13411
 	mov	bp, word ptr es:[14h]	;@13416
 	call	si	;@1341B
 	jmp	@@3	;@1341D
-@@11:	mov	si, 44E4h	;@1341F
+@@11:	mov	si, offset WRITE_TYPEDEF	;@1341F
 	jmp	short @@13	;@13422
-@@12:	mov	si, 4505h	;@13424
+@@12:	mov	si, offset WRITE_TYPEDEF_2	;@13424
 @@13:	push	si	;@13427
 	call	CLEAR_PENDING_RECORD	;@13428
 	mov	ax, es	;@1342B
@@ -2417,6 +2431,8 @@ OBJ_WRITE_PUBLICDLL:	push	es	;@13720
 	mov	ax, word ptr es:[OBJ_NAME]	;@13725
 	mov	cl, byte ptr es:[OBJ_NAME_LENGTH]	;@13729
 	jmp	WRITE_EXPDEF	;@1372E
+; OBJ_WRITE_PUBLIC: the FOR_EACH_OF_KIND routine for kind 0Bh, a public (the local @@1).
+OBJ_WRITE_PUBLIC	equ	$	; equ $, not a label, to keep the @@ scope
 @@1:	xor	si, si	;@13731
 	xor	di, di	;@13733
 	mov	cx, word ptr es:[OPUB_SEGMENT]	;@13735
@@ -2463,7 +2479,7 @@ OBJ_WRITE_LPUBDEF:	xor	si, si	;@1377D
 ; OBJ_WRITE_MODEND: the object item of kind 0Eh (END and its start address) as the MODEND record.
 OBJ_WRITE_MODEND:	cmp	byte ptr es:[5], 0	;@137B7
 	je	@@1	;@137BD
-	mov	bx, 1A82h	;@137BF
+	mov	bx, DEBUG_STREAM_HANDLERS+12h	;@137BF
 	mov	ax, word ptr es:[0Ah]	;@137C2
 	mov	dx, word ptr es:[0Ch]	;@137C6
 	push	es	;@137CB
@@ -2738,7 +2754,7 @@ OBJ_WRITE_FIXUP:	push	ax	;@13A8A
 	mov	ax, word ptr es:[di+5]	;@13A8B
 	mov	dx, word ptr es:[di+7]	;@13A8F
 	mov	ch, byte ptr es:[di]	;@13A93
-	mov	bx, 1A82h	;@13A96
+	mov	bx, DEBUG_STREAM_HANDLERS+12h	;@13A96
 	mov	es, ax	;@13A99
 	mov	si, word ptr es:[8]	;@13A9B
 	mov	al, byte ptr es:[4]	;@13AA0

@@ -1,6 +1,20 @@
 	.286
 	locals
 	include	DGROUP.INC
+; The DGROUP names this module uses (link-time addresses from M7; see DGROUP.INC).
+	extrn	COMDEF_DATA_TYPE:abs, COMDEF_LENGTH:abs, COMPILE_PARAM_TEXTS:abs, DATA_RECORD_SEGMENT:abs, DATA_RECORD_START:abs, DUP_STACK:abs
+	extrn	EXTERNAL_INDEX_COUNT:abs, FATAL_ERROR_CODE:abs, FATAL_EXIT_SP:abs, GROUP_INDEX_COUNT:abs, LINNUM_GROUP_INDEX:abs, LISTING_FLAGS:abs
+	extrn	LNAMES_INDEX_COUNT:abs, LOCAL_PREFIX:abs, MODE_FLAGS:abs, OBJ_BUFFER_SIZE:abs, OBJ_BUFFER_USED:abs, OBJ_FILE_HANDLE:abs
+	extrn	OMF_RECORD_32BIT:abs, OPTION_FLAGS:abs, PENDING_RECORD_END:abs, PENDING_RECORD_KEY:abs, PENDING_RECORD_TYPE:abs, PROC_STACK:abs
+	extrn	SEGDEF_CLASS_INDEX:abs, SEGDEF_NAME_INDEX:abs, SEGDEF_SIZE_LOW:abs, SEGMENT_ALIGN_NAMES:abs, SEGMENT_INDEX_COUNT:abs, SEGMENT_STACK:abs
+	extrn	SOURCE_FILE_INDEX_COUNT:abs, SOURCE_LINE_NUMBER:abs, STRUCTURE_STACK:abs, TRANSLATOR_TEXT:abs, WARNING_FLAGS:abs
+	public	WRITE_DOSSEG
+	public	WRITE_TYPEDEF
+	public	WRITE_TYPEDEF_2
+	public	WRITE_TYPEDEF_3
+	public	WRITE_TYPEDEF_5
+	public	WRITE_TYPEDEF_6
+	public	WRITE_TYPEDEF_7
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'
@@ -764,7 +778,7 @@ WRITE_COMPILE_PARAMS:	mov	al, 88h	;@13E53
 	ret	;@13E93
 ; WRITE_TYPEDEF: Turbo Debugger's COMENT E3h type: the index BP, the name (handle AX, CL
 ; characters), the word BX, code 20h (a structure or record, item kind 19h) and the word DX.
-; Called through SI by OBJ_WRITE_DEBUG, which loads this routine's code offset 44E4h as a number,
+; Called through SI by OBJ_WRITE_DEBUG, which loads this routine's offset,
 ; after the type's member records (WRITE_RECORD_FIELD, WRITE_STRUC_MEMBER, WRITE_STRUCT_MEMBER);
 ; WRITE_TYPEDEF_2 to _8 write the other kinds.
 WRITE_TYPEDEF:	push	ax	;@13E94
@@ -787,8 +801,8 @@ WRITE_TYPEDEF:	push	ax	;@13E94
 	jmp	OMF_END_RECORD	;@13EB2
 ; WRITE_TYPEDEF_2: a COMENT E3h type: the index BP, the name AX, the word BX, code 21h and the word
 ; DX (a union, item kind 1Ah). Called by OBJ_WRITE_DEBUG (M4) through SI, which it loads with this
-; routine's code offset (4505h) by item kind, as WRITE_TYPEDEF_3 to _7 with 4526h to 459Eh; this is
-; a compare chain on the kind, not a table, and the offsets are written as numbers.
+; routine's offset by item kind, as WRITE_TYPEDEF_3 to _7 with theirs; this is a compare chain on
+; the kind, not a table.
 WRITE_TYPEDEF_2:	push	ax	;@13EB5
 	mov	al, 88h	;@13EB6
 	call	OMF_BEGIN_RECORD	;@13EB8
@@ -1161,7 +1175,7 @@ WRITE_EXTDEF:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0	;@1418E
 	xor	ch, ch	;@14199
 	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@1419B
 	sub	si, cx	;@1419F
-	add	si, 3FEh	;@141A1
+	add	si, SEGMENT_ALIGN_NAMES	;@141A1
 	cmp	di, si	;@141A5
 	ja	@@2	;@141A7
 	call	OMF_PUT_NAME	;@141A9

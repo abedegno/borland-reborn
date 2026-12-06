@@ -1,6 +1,27 @@
 	.286
 	locals
 	include	DGROUP.INC
+; The DGROUP names this module uses (link-time addresses from M7; see DGROUP.INC).
+	extrn	BANNER_FIELD:abs, BANNER_FIELD_BUFFER:abs, BANNER_FIELD_WIDTH:abs, DEPTH_FIELD:abs, DEPTH_FIELD_GAP:abs, DEPTH_FIELD_WIDTH:abs
+	extrn	ERROR_SUMMARY_WIDTH:abs, FAR32_PTR_TYPE_CACHE:abs, FAR_PTR_TYPE_CACHE:abs, FATAL_ERROR_CODE:abs, FATAL_EXIT_SP:abs, FIRST_HANDLE_TABLE:abs
+	extrn	FIXUP_MARK_SUFFIXES:abs, FREE_LIST:abs, HANDLE_FREE_LIST:abs, HASH_TABLE_SEG:abs, KW_DOT_TYPE:abs, LAST_HANDLE_TABLE:abs
+	extrn	LAYOUT_ERROR_SUMMARY:abs, LAYOUT_PAGE_HEADINGS:abs, LAYOUT_SOURCE_LINE:abs, LAYOUT_SYMBOL_TABLE:abs, LAYOUT_SYMTAB_PLAIN:abs, LAYOUT_SYMTAB_XREF:abs
+	extrn	LEXER_FLAGS:abs, LINE_SOURCE:abs, LINUM_FIELD:abs, LISTING_FLAGS:abs, LIST_AT_PAGE_TOP:abs, LIST_BANNER_PTR:abs
+	extrn	LIST_BUFFER_BYTES:abs, LIST_BUFFER_PARAS:abs, LIST_CODE_FIELD:abs, LIST_ERROR_FIELD:abs, LIST_FILE_HANDLE:abs, LIST_LINE_CONTINUES:abs
+	extrn	LIST_LINE_NUMBER:abs, LIST_LINE_START:abs, LIST_LINE_UNLISTED:abs, LIST_OFFSET_FIELD_WIDTH:abs, LIST_OUT_POS:abs, LIST_PAGE_LENGTH:abs
+	extrn	LIST_PAGE_LINES:abs, LIST_PAGE_NUMBER:abs, LIST_PAGE_WIDTH:abs, LIST_SECTION_NUMBER:abs, LIST_SOURCE_FIELD_WIDTH:abs, LIST_SOURCE_NAME_PTR:abs
+	extrn	LIST_TAB_SIZE:abs, LIST_TEXT_FIELD:abs, LIST_VALUE:abs, NAME_BUFFER:abs, NEAR32_PTR_TYPE_CACHE:abs, NEAR_PTR_TYPE_CACHE:abs
+	extrn	OPTION_FLAGS:abs, PAGE_TEXT:abs, PCNT_FIELD:abs, PCNT_FIELD_GAP:abs, PCNT_FIELD_WIDTH:abs, SEGMENT_ALIGN_NAMES:abs
+	extrn	SIGNIFICANT_LENGTH:abs, SIGNIFICANT_NAME_END:abs, SIMPLIFIED_SEG_DEPTH:abs, SORTED_SYMBOLS:abs, SORTED_SYMBOLS_TAIL:abs, SOURCE_FIELD:abs
+	extrn	SOURCE_FIELD_BUFFER:abs, SOURCE_FIELD_WIDTH:abs, SOURCE_LINE_NUMBER:abs, SUBTITLE_FIELD:abs, SUBTITLE_FIELD_WIDTH:abs, SYMBOL_DATA_POOL_LEFT:abs
+	extrn	SYMBOL_POOL_LEFT:abs, SYMTAB_ENTRY:abs, SYMTAB_GROUP:abs, SYMTAB_SECTIONS:abs, SYMTAB_SECTIONS_END:abs, SYMTAB_SECTION_PTR:abs
+	extrn	SYMTAB_SEGMENT_ATTRS:abs, SYMTAB_SYMBOL:abs, SYMTAB_SYMBOL_INFO:abs, SYMTAB_SYMBOL_KIND:abs, SYMTAB_SYMBOL_SEGMENT:abs, SYMTAB_TYPE_NAMES:abs
+	extrn	SYMTAB_VALUE_WRITERS:abs, TABLE_HEADING_PENDING:abs, TITLE_FIELD:abs, TITLE_FIELD_WIDTH:abs, TITLE_LENGTH:abs, TXT_COMMON:abs
+	extrn	TXT_NEAR:abs, TXT_PAGE:abs, TXT_STRUCT:abs, USED_386:abs, XREF_FIELD:abs, XREF_FIELD_WIDTH:abs
+	extrn	XREF_POOL_LEFT:abs, XREF_POOL_NEXT:abs, XREF_RECORD_START:abs, XREF_SOURCE_NUMBER:abs, XREF_TREE_PARENT:abs, XREF_TREE_ROOT:abs
+	extrn	SYMTAB_FIELD_LINE_STUB:near
+	extrn	SYMTAB_VALUE_LINE_STUB:near
+	extrn	XREF_NOTE_NAME_STUB:near
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'
@@ -112,7 +133,7 @@ ALLOC_EXACT:	push	bx	;@0FA44
 	push	dx	;@0FA46
 	push	es	;@0FA47
 	push	ds	;@0FA48
-@@1:	mov	bx, 38E0h	;@0FA49
+@@1:	mov	bx, FREE_LIST	;@0FA49
 @@2:	mov	cx, word ptr [bx]	;@0FA4C
 	jcxz	@@3	;@0FA4E
 	mov	es, cx	;@0FA50
@@ -216,7 +237,7 @@ ALLOC_BLOCK:	push	bx	;@0FB18
 	push	es	;@0FB1B
 	push	ds	;@0FB1C
 	mov	si, cx	;@0FB1D
-@@1:	mov	bx, 38E0h	;@0FB1F
+@@1:	mov	bx, FREE_LIST	;@0FB1F
 @@2:	mov	cx, word ptr [bx]	;@0FB22
 	jcxz	@@3	;@0FB24
 	mov	es, cx	;@0FB26
@@ -660,14 +681,14 @@ LIST_CLOSE:	mov	ax, word ptr ds:[LIST_OUT_POS+2]	;@0FF1A
 LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	mov	si, LAYOUT_SOURCE_LINE	;@0FF46
 	call	FREE_TEXT_BUFFERS	;@0FF49
-	mov	bx, 3942h	;@0FF4C
+	mov	bx, SUBTITLE_FIELD	;@0FF4C
 	call	BUFFER_CLEAR	;@0FF4F
 	test	word ptr ds:[LISTING_FLAGS], 80h	;@0FF52
 	je	@@2	;@0FF58
 	mov	si, LAYOUT_SYMBOL_TABLE	;@0FF5A
 	call	SET_BUFFER_WIDTHS	;@0FF5D
 	call	LIST_TABLE_FIELDS	;@0FF60
-	mov	si, 562h	;@0FF63
+	mov	si, TXT_COMMON+0ABh	;@0FF63
 	call	@@4	;@0FF66
 	test	word ptr ds:[LISTING_FLAGS], 400h	;@0FF69
 	jne	@@1	;@0FF6F
@@ -681,7 +702,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	mov	byte ptr ds:[ERROR_SUMMARY_WIDTH], al	;@0FF8B
 	mov	si, LAYOUT_ERROR_SUMMARY	;@0FF8E
 	call	SET_BUFFER_WIDTHS	;@0FF91
-	mov	si, 56Fh	;@0FF94
+	mov	si, TXT_COMMON+0B8h	;@0FF94
 	call	@@4	;@0FF97
 	call	LIST_RECORDED_ERRORS	;@0FF9A
 	cmp	byte ptr ds:[TABLE_HEADING_PENDING], 0	;@0FF9D
@@ -695,7 +716,7 @@ LIST_TABLES:	call	LIST_TOP_OF_PAGE	;@0FF43
 	call	LIST_CLOSE	;@0FFB4
 	jb	FATAL_LIST_WRITE	;@0FFB7
 	retf	;@0FFB9
-@@4:	mov	bx, 392Eh	;@0FFBA
+@@4:	mov	bx, SOURCE_FIELD	;@0FFBA
 	call	BUFFER_POINTER	;@0FFBD
 	call	COPY_STRING	;@0FFC0
 	jmp	BUFFER_SET_LENGTH	;@0FFC3
@@ -741,7 +762,7 @@ SET_PAGE_WIDTH:	mov	byte ptr ds:[LIST_PAGE_WIDTH], cl	;@0FFFF
 SET_PAGE_LENGTH:	mov	byte ptr ds:[LIST_PAGE_LENGTH], cl	;@10007
 	retf	;@1000B
 ; SET_TITLE: TITLE: the CX characters at ES:DI become the listing's title (text buffer 3938h).
-SET_TITLE:	mov	bx, 3938h	;@1000C
+SET_TITLE:	mov	bx, TITLE_FIELD	;@1000C
 ; SET_LIST_TEXT: the CX characters at ES:DI (256 at most) copied into the listing text buffer BX;
 ; far.
 SET_LIST_TEXT:	cmp	cx, 100h	;@1000F
@@ -758,7 +779,7 @@ SET_LIST_TEXT:	cmp	cx, 100h	;@1000F
 	retf	;@10026
 ; SET_SUBTITLE, SET_TITLE, SET_LIST_TEXT: the listing's subtitle (3942h) or title (3938h): the
 ; CX characters at ES:DI (256 at most) into that text buffer.
-SET_SUBTITLE:	mov	bx, 3942h	;@10027
+SET_SUBTITLE:	mov	bx, SUBTITLE_FIELD	;@10027
 	jmp	SET_LIST_TEXT	;@1002A
 ; LIST_NEXT_SECTION: PAGE +: the next section (LIST_SECTION_NUMBER), from page 0. It falls into
 ; LIST_PAGE_BREAK, so it also starts a new page.
@@ -808,7 +829,7 @@ TEXT_BUFFER_NEXT_BLOCK:	mov	ax, word ptr es:[0]	;@10071
 ; unless that field already has text.
 LIST_LOCATION:	mov	word ptr ds:[LIST_VALUE], ax	;@10086
 	mov	word ptr ds:[LIST_VALUE+2], dx	;@10089
-	mov	bx, 3906h	;@1008D
+	mov	bx, PCNT_FIELD	;@1008D
 	call	BUFFER_POINTER	;@10090
 	cmp	word ptr es:[2], 0	;@10093
 	jne	@@1	;@10099
@@ -819,7 +840,7 @@ LIST_LOCATION:	mov	word ptr ds:[LIST_VALUE], ax	;@10086
 ; LIST_LOCATION_RETF: return (far): a jump island placed after LIST_LOCATION.
 LIST_LOCATION_RETF:	retf	;@100A5
 ; LIST_ERROR_TEXT: an error message expanded into the listing's error buffer (3956h).
-LIST_ERROR_TEXT:	mov	bx, 3956h	;@100A6
+LIST_ERROR_TEXT:	mov	bx, LIST_ERROR_FIELD	;@100A6
 	call	BUFFER_POINTER	;@100A9
 	push	es	;@100AC
 	call	far ptr EXPAND_MESSAGE	;@100AD
@@ -827,7 +848,7 @@ LIST_ERROR_TEXT:	mov	bx, 3956h	;@100A6
 	call	BUFFER_SET_LENGTH	;@100B3
 	jmp	TEXT_BUFFER_NEXT_BLOCK	;@100B6
 ; LIST_DEPTH: the nesting depth AX into its field (a blank for 0).
-LIST_DEPTH:	mov	bx, 38F2h	;@100B8
+LIST_DEPTH:	mov	bx, DEPTH_FIELD	;@100B8
 	call	BUFFER_POINTER	;@100BB
 	or	ax, ax	;@100BE
 	je	@@2	;@100C0
@@ -847,7 +868,7 @@ UNLIST_LINE_ALWAYS:	mov	byte ptr ds:[LIST_LINE_UNLISTED], 1	;@100D8
 UNLIST_LINE_ALWAYS_RETF:	retf	;@100DD
 ; LIST_HEX_WITH_SUFFIX: the CX bytes at SI as hex in the code field, then the DL-th fixup mark
 ; (FIXUP_MARK_SUFFIXES: "r", "s", "e", ...) and a blank.
-LIST_HEX_WITH_SUFFIX:	mov	bx, 3910h	;@100DE
+LIST_HEX_WITH_SUFFIX:	mov	bx, LIST_CODE_FIELD	;@100DE
 	call	BUFFER_POINTER	;@100E1
 	call	PUT_HEX	;@100E4
 	call	@@1	;@100E7
@@ -871,7 +892,7 @@ LIST_HEX_WITH_SUFFIX:	mov	bx, 3910h	;@100DE
 	ret	;@1010B
 ; LIST_RESERVED_BYTES: CX "??" pairs and a blank in the code field: bytes reserved with no value
 ; ("?"), for RESERVE_BYTES.
-LIST_RESERVED_BYTES:	mov	bx, 3910h	;@1010C
+LIST_RESERVED_BYTES:	mov	bx, LIST_CODE_FIELD	;@1010C
 	call	BUFFER_POINTER	;@1010F
 	mov	ax, 3F3Fh	;@10112
 	rep stosw	;@10115
@@ -914,7 +935,7 @@ LIST_REP_PREFIX:	mov	word ptr ds:[LIST_VALUE], ax	;@10152
 	call	BUFFER_ADVANCE	;@10168
 	retf	;@1016B
 ; PUT_CHAR_3910: AL to the text buffer at 3910h.
-PUT_CHAR_3910:	mov	bx, 3910h	;@1016C
+PUT_CHAR_3910:	mov	bx, LIST_CODE_FIELD	;@1016C
 	call	BUFFER_POINTER	;@1016F
 	stosb	;@10172
 	call	BUFFER_ADVANCE	;@10173
@@ -933,7 +954,7 @@ LIST_CODE_TEXT:	push	ds	;@10177
 	call	BUFFER_ADVANCE	;@10187
 	retf	;@1018A
 ; LIST_NUMBER: the number DX:AX (negative when CL is FFh) into the code field.
-LIST_NUMBER:	mov	bx, 3910h	;@1018B
+LIST_NUMBER:	mov	bx, LIST_CODE_FIELD	;@1018B
 	call	BUFFER_POINTER	;@1018E
 	cmp	cl, 0FFh	;@10191
 	jne	@@1	;@10194
@@ -951,7 +972,7 @@ LIST_NUMBER:	mov	bx, 3910h	;@1018B
 	je	@@2	;@101AD
 	mov	word ptr ds:[LIST_VALUE+2], dx	;@101AF
 	add	cx, cx	;@101B3
-@@2:	mov	si, 3976h	;@101B5
+@@2:	mov	si, LIST_VALUE	;@101B5
 	call	PUT_HEX	;@101B8
 	call	BUFFER_ADVANCE	;@101BB
 	retf	;@101BE
@@ -970,7 +991,7 @@ LIST_DUP_COUNT:	mov	word ptr ds:[LIST_VALUE], ax	;@101BF
 	call	BUFFER_ADVANCE	;@101D9
 	retf	;@101DC
 ; LIST_CLOSE_PAREN: end the code field's group with ")".
-LIST_CLOSE_PAREN:	mov	bx, 3910h	;@101DD
+LIST_CLOSE_PAREN:	mov	bx, LIST_CODE_FIELD	;@101DD
 	call	BUFFER_POINTER	;@101E0
 	dec	di	;@101E3
 	mov	ax, 2029h	;@101E4
@@ -1004,7 +1025,7 @@ FAR_XREF_NOTE_KIND_2:	mov	bx, ax	;@10216
 	retf	;@10224
 ; SET_DEPTH_WIDTH: %DEPTH: the nesting depth field's width (38F2h) set to CL, through
 ; SET_FIELD_WIDTH.
-SET_DEPTH_WIDTH:	mov	bx, 38F2h	;@10225
+SET_DEPTH_WIDTH:	mov	bx, DEPTH_FIELD	;@10225
 ; SET_FIELD_WIDTH, SET_DEPTH_WIDTH, SET_LINUM_WIDTH, SET_PCNT_WIDTH: the width CL of a listing
 ; line's field: the nesting depth (38F2h, %DEPTH), the line number (38FCh, %LINUM), the
 ; location counter (3906h, %PCNT). The code bytes are at 3910h (%BIN), the source text at 391Ah
@@ -1012,14 +1033,14 @@ SET_DEPTH_WIDTH:	mov	bx, 38F2h	;@10225
 SET_FIELD_WIDTH:	xor	ch, ch	;@10228
 	mov	word ptr [bx+6], cx	;@1022A
 	retf	;@1022D
-SET_LINUM_WIDTH:	mov	bx, 38FCh	;@1022E
+SET_LINUM_WIDTH:	mov	bx, LINUM_FIELD	;@1022E
 	jmp	SET_FIELD_WIDTH	;@10231
-SET_PCNT_WIDTH:	mov	bx, 3906h	;@10233
+SET_PCNT_WIDTH:	mov	bx, PCNT_FIELD	;@10233
 	jmp	SET_FIELD_WIDTH	;@10236
 ; SET_BIN_WIDTH, SET_TEXT_WIDTH: %BIN's and %TEXT's field widths.
-SET_BIN_WIDTH:	mov	bx, 3910h	;@10238
+SET_BIN_WIDTH:	mov	bx, LIST_CODE_FIELD	;@10238
 	jmp	SET_FIELD_WIDTH	;@1023B
-SET_TEXT_WIDTH:	mov	bx, 391Ah	;@1023D
+SET_TEXT_WIDTH:	mov	bx, LIST_TEXT_FIELD	;@1023D
 	jmp	SET_FIELD_WIDTH	;@10240
 ; SET_TAB_SIZE: %TABSIZE: the tab width CX ([399Bh]; 8 for 0 or above 15).
 SET_TAB_SIZE:	jcxz	@@1	;@10242
@@ -1041,7 +1062,7 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0	;@10251
 	mov	cx, word ptr ds:[BANNER_FIELD_WIDTH]	;@10268
 	add	cx, 14h	;@1026C
 	call	LIST_ROOM	;@1026F
-	mov	bx, 3924h	;@10272
+	mov	bx, BANNER_FIELD	;@10272
 	call	@@2	;@10275
 	mov	si, PAGE_TEXT	;@10278
 	call	COPY_STRING	;@1027B
@@ -1049,23 +1070,23 @@ LIST_NEW_PAGE:	cmp	byte ptr ds:[LIST_AT_PAGE_TOP], 0	;@10251
 	call	LIST_WRITE_LINE	;@10281
 	mov	cx, word ptr ds:[SOURCE_FIELD_WIDTH]	;@10284
 	call	LIST_ROOM	;@10288
-	mov	bx, 392Eh	;@1028B
+	mov	bx, SOURCE_FIELD	;@1028B
 	call	@@3	;@1028E
 	call	LIST_WRITE_LINE	;@10291
 	push	ss	;@10294
 	pop	es	;@10295
-	mov	di, 51ABh	;@10296
+	mov	di, SIMPLIFIED_SEG_DEPTH+1	;@10296
 	mov	cx, word ptr ds:[TITLE_LENGTH]	;@10299
 	push	cs	;@1029D
 	call	SET_TITLE	;@1029E
 	mov	cx, word ptr ds:[TITLE_FIELD_WIDTH]	;@102A1
 	call	LIST_ROOM	;@102A5
-	mov	bx, 3938h	;@102A8
+	mov	bx, TITLE_FIELD	;@102A8
 	call	@@3	;@102AB
 	call	LIST_WRITE_LINE	;@102AE
 	mov	cx, word ptr ds:[SUBTITLE_FIELD_WIDTH]	;@102B1
 	call	LIST_ROOM	;@102B5
-	mov	bx, 3942h	;@102B8
+	mov	bx, SUBTITLE_FIELD	;@102B8
 	call	@@3	;@102BB
 	call	LIST_WRITE_LINE	;@102BE
 	xor	cx, cx	;@102C1
@@ -1204,21 +1225,21 @@ LIST_SOURCE_LINE:	mov	ax, word ptr ds:[LIST_TEXT_FIELD]	;@103B4
 	mov	es, word ptr ds:[LIST_CODE_FIELD]	;@103C0
 	mov	ax, 6	;@103C4
 	mov	word ptr es:[4], ax	;@103C7
-	mov	si, 0A74h	;@103CB
+	mov	si, offset LIST_FIELDS_LINE	;@103CB
 	call	LIST_LINE_OUT	;@103CE
 	mov	es, word ptr ds:[LIST_ERROR_FIELD]	;@103D1
 	cmp	word ptr es:[2], 0	;@103D5
 	je	@@1	;@103DB
-	mov	si, 0A5Dh	;@103DD
+	mov	si, offset LIST_ERROR_LINE	;@103DD
 	call	LIST_LINE_OUT	;@103E0
 	mov	bx, LIST_ERROR_FIELD	;@103E3
 	call	BUFFER_CLEAR	;@103E6
 @@1:	mov	byte ptr ds:[LIST_LINE_UNLISTED], 0	;@103E9
-	mov	bx, 38F2h	;@103EE
+	mov	bx, DEPTH_FIELD	;@103EE
 	call	BUFFER_CLEAR	;@103F1
 	mov	bx, LINUM_FIELD	;@103F4
 	call	BUFFER_CLEAR	;@103F7
-	mov	bx, 3906h	;@103FA
+	mov	bx, PCNT_FIELD	;@103FA
 	call	BUFFER_CLEAR	;@103FD
 	mov	bx, LIST_CODE_FIELD	;@10400
 	call	BUFFER_CLEAR	;@10403
@@ -1248,11 +1269,11 @@ LIST_FIELDS_LINE:	mov	ax, word ptr ds:[LINUM_FIELD]	;@10424
 	call	BUFFER_SET_LENGTH	;@1043B
 	call	FIELDS_WIDTH_TEXT	;@1043E
 	call	LIST_ROOM	;@10441
-	mov	bx, 38F2h	;@10444
+	mov	bx, DEPTH_FIELD	;@10444
 	call	PUT_FIELD_RIGHT	;@10447
 	mov	bx, LINUM_FIELD	;@1044A
 	call	PUT_FIELD_RIGHT	;@1044D
-	mov	bx, 3906h	;@10450
+	mov	bx, PCNT_FIELD	;@10450
 	call	PUT_FIELD_RIGHT	;@10453
 	mov	bx, LIST_CODE_FIELD	;@10456
 	call	PUT_FIELD_PADDED	;@10459
@@ -1796,10 +1817,9 @@ COMPARE_SYMBOL_NAMES:	mov	es, ax	;@10890
 	pop	ds	;@108B6
 	ret	;@108B7
 ; NOTE_ALL_SYMBOL_NAMES: XREF_NOTE_NAME for every symbol (FOR_EACH_SYMBOL, with SI the near stub
-; at CS:8Eh in CODE0 that calls it), so that every symbol is in the cross-reference tree before
-; LIST_SYMBOLS takes them out in name order. 8Eh is that code offset, not DGROUP's EQU_EMPTY_TEXT
-; (also 8Eh); the stub is unlabelled in M3, so the number stays. (formerly FATAL_XREF_WRITE).
-NOTE_ALL_SYMBOL_NAMES:	mov	si, 8Eh	; the near stub calling XREF_NOTE_NAME	;@108B8
+; XREF_NOTE_NAME_STUB in CODE0 that calls it), so that every symbol is in the cross-reference tree
+; before LIST_SYMBOLS takes them out in name order. (formerly FATAL_XREF_WRITE).
+NOTE_ALL_SYMBOL_NAMES:	mov	si, offset XREF_NOTE_NAME_STUB	; the near stub calling XREF_NOTE_NAME	;@108B8
 	call	far ptr FAR_FOR_EACH_SYMBOL	;@108BB
 	ret	;@108C0
 ; XREF_NOTE_NAME: put the symbol AX in the cross-reference tree, as a name-only entry (flag 4),
@@ -1880,8 +1900,8 @@ LIST_SYMBOLS:	call	NOTE_ALL_SYMBOL_NAMES	;@1093E
 	mov	word ptr ds:[SORTED_SYMBOLS_TAIL], cx	;@10965
 	call	SYMTAB_SYMBOL_LINE	;@10969
 	jmp	@@1	;@1096C
-@@2:	mov	word ptr ds:[SYMTAB_SECTION_PTR], 3E6h	;@1096E
-@@3:	cmp	word ptr ds:[SYMTAB_SECTION_PTR], 3FEh	;@10974
+@@2:	mov	word ptr ds:[SYMTAB_SECTION_PTR], SYMTAB_SECTIONS	;@1096E
+@@3:	cmp	word ptr ds:[SYMTAB_SECTION_PTR], SYMTAB_SECTIONS_END	;@10974
 	je	@@6	;@1097A
 	mov	cx, word ptr ds:[SORTED_SYMBOLS]	;@1097C
 	mov	byte ptr ds:[TABLE_HEADING_PENDING], 1	;@10980
@@ -1970,7 +1990,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 @@1:	mov	ax, word ptr ds:[SYMTAB_SYMBOL]	;@10A65
 	mov	word ptr ds:[SYMTAB_GROUP], ax	;@10A68
 	mov	bx, LIST_CODE_FIELD	;@10A6B
-	mov	si, 4C0h	;@10A6E
+	mov	si, TXT_COMMON+9	;@10A6E
 	call	PUT_HEADING	;@10A71
 	call	SYMTAB_FINISH_LINE	;@10A74
 	call	@@3	;@10A77
@@ -2017,10 +2037,10 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 	call	BUFFER_POINTER	;@10AE6
 	test	word ptr ds:[SYMTAB_SEGMENT_ATTRS], 2	;@10AE9
 	je	@@10	;@10AEF
-	mov	si, 471h	;@10AF1
+	mov	si, PAGE_TEXT+21h	;@10AF1
 	call	COPY_STRING	;@10AF4
 	call	SYMTAB_HEX_VALUE	;@10AF7
-	mov	si, 48Bh	;@10AFA
+	mov	si, TXT_PAGE+8	;@10AFA
 	call	COPY_STRING	;@10AFD
 	pop	cx	;@10B00
 	pop	ax	;@10B01
@@ -2028,9 +2048,9 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 	call	COPY_NAME_TO_LINE	;@10B04
 	jmp	short @@13	;@10B07
 @@10:	test	word ptr ds:[SYMTAB_SEGMENT_ATTRS], 1	;@10B09
-	mov	si, 467h	;@10B0F
+	mov	si, PAGE_TEXT+17h	;@10B0F
 	je	@@11	;@10B12
-	mov	si, 46Ch	;@10B14
+	mov	si, PAGE_TEXT+1Ch	;@10B14
 @@11:	call	COPY_STRING	;@10B17
 	call	SYMTAB_HEX_VALUE	;@10B1A
 	mov	cl, 4	;@10B1D
@@ -2038,7 +2058,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 	and	si, 0E0h	;@10B23
 	push	si	;@10B27
 	shr	si, cl	;@10B28
-	add	si, 3FEh	;@10B2A
+	add	si, SEGMENT_ALIGN_NAMES	;@10B2A
 	mov	si, word ptr [si]	;@10B2E
 	call	COPY_STRING	;@10B30
 	pop	cx	;@10B33
@@ -2047,7 +2067,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 	mov	si, word ptr ds:[SYMTAB_SEGMENT_ATTRS]	;@10B37
 	and	si, 1Ch	;@10B3B
 	shr	si, 1	;@10B3E
-	add	si, 40Ah	;@10B40
+	add	si, SEGMENT_ALIGN_NAMES+0Ch	;@10B40
 	mov	si, word ptr [si]	;@10B44
 	call	COPY_STRING	;@10B46
 	pop	cx	;@10B49
@@ -2063,7 +2083,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]	;@10A45
 ; structure, a record, and a segment or group (the table at 3E6h, SYMTAB_SECTIONS: kind, heading, writer).
 SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE	;@10B5F
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10B62
-	mov	si, 82h	;@10B66
+	mov	si, offset SYMTAB_VALUE_LINE_STUB	;@10B66
 	call	far ptr FAR_FOR_EACH_STRUC_MEMBER	;@10B69
 	ret	;@10B6E
 ; SYMTAB_VALUE_LINE: a structure member's line in the symbol table (for FAR_FOR_EACH_STRUC_MEMBER,
@@ -2085,7 +2105,7 @@ SYMTAB_VALUE_LINE:	mov	word ptr ds:[LIST_VALUE], ax	;@10B6F
 	retf	;@10B99
 SYMTAB_RECORD_LINE:	call	SYMTAB_FINISH_LINE	;@10B9A
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10B9D
-	mov	si, 88h	;@10BA1
+	mov	si, offset SYMTAB_FIELD_LINE_STUB	;@10BA1
 	call	far ptr FAR_FOR_EACH_RECORD_FIELD	;@10BA4
 	ret	;@10BA9
 ; SYMTAB_FIELD_LINE: a record field's line in the symbol table: its width and shift as hex.
@@ -2101,7 +2121,7 @@ SYMTAB_FIELD_LINE:	mov	word ptr ds:[LIST_VALUE], cx	;@10BAA
 	mov	cx, 4	;@10BC5
 	rep stosb	;@10BC8
 	mov	cx, 1	;@10BCA
-	mov	si, 3977h	;@10BCD
+	mov	si, LIST_VALUE+1	;@10BCD
 	call	PUT_HEX	;@10BD0
 	call	BUFFER_ADVANCE	;@10BD3
 	call	SYMTAB_LINE_OUT	;@10BD6
@@ -2153,7 +2173,7 @@ SYMTAB_SYMBOL_LINE:	mov	es, cx	;@10BDA
 	call	SYMTAB_SEGMENT	;@10C41
 	test	byte ptr ds:[SYMTAB_SYMBOL_KIND], 10h	;@10C44
 	je	@@5	;@10C49
-	mov	si, 582h	;@10C4B
+	mov	si, TXT_COMMON+0CBh	;@10C4B
 	call	COPY_STRING	;@10C4E
 	jmp	short @@6	;@10C51
 @@5:	call	SYMTAB_HEX_VALUE	;@10C53
@@ -2168,7 +2188,7 @@ SYMTAB_FINISH_LINE:	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10C5C
 ; SYMTAB_XREF_FIELD: the line numbers of a symbol's cross-references, in the table's last column.
 SYMTAB_XREF_FIELD:	test	word ptr ds:[LISTING_FLAGS], 800h	;@10C63
 	je	@@4	;@10C69
-	mov	bx, 394Ch	;@10C6B
+	mov	bx, XREF_FIELD	;@10C6B
 	call	BUFFER_POINTER	;@10C6E
 @@1:	mov	ax, word ptr ds:[SYMTAB_ENTRY]	;@10C71
 	or	ax, ax	;@10C74
@@ -2198,7 +2218,7 @@ SYMTAB_XREF_FIELD:	test	word ptr ds:[LISTING_FLAGS], 800h	;@10C63
 @@3:	call	BUFFER_SET_LENGTH	;@10CAB
 @@4:	jmp	SYMTAB_LINE_OUT	;@10CAE
 ; SYMTAB_HEX_VALUE: the value at 3976h in hex (four or eight digits) and a blank.
-SYMTAB_HEX_VALUE:	mov	si, 3976h	;@10CB1
+SYMTAB_HEX_VALUE:	mov	si, LIST_VALUE	;@10CB1
 	mov	cx, 2	;@10CB4
 	cmp	word ptr ds:[LIST_VALUE+2], 0	;@10CB7
 	je	@@1	;@10CBC
@@ -2310,7 +2330,7 @@ SYMTAB_SEGMENT:	mov	ax, word ptr ds:[SYMTAB_SYMBOL]	;@10D5B
 @@1:	mov	al, 3Ah	;@10D6B
 	stosb	;@10D6D
 	ret	;@10D6E
-@@2:	mov	si, 57Dh	;@10D6F
+@@2:	mov	si, TXT_COMMON+0C6h	;@10D6F
 	call	COPY_STRING	;@10D72
 	jmp	@@1	;@10D75
 ; SYMTAB_NEAR, SYMTAB_ALIAS, SYMTAB_TEXT, SYMTAB_EXTERN, SYMTAB_NUMBER, SYMTAB_NUMBER_2: the
@@ -2329,7 +2349,7 @@ SYMTAB_NEAR:	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10D77
 	call	SYMTAB_SEGMENT	;@10D97
 	call	SYMTAB_HEX_VALUE	;@10D9A
 	jmp	BUFFER_ADVANCE	;@10D9D
-SYMTAB_ALIAS:	mov	si, 597h	;@10DA0
+SYMTAB_ALIAS:	mov	si, TXT_COMMON+0E0h	;@10DA0
 	call	COPY_STRING	;@10DA3
 	call	BUFFER_ADVANCE	;@10DA6
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10DA9
@@ -2345,7 +2365,7 @@ SYMTAB_ALIAS:	mov	si, 597h	;@10DA0
 	rep movsb	;@10DC6
 	pop	ds	;@10DC8
 	jmp	BUFFER_ADVANCE	;@10DC9
-SYMTAB_TEXT:	mov	si, 58Fh	;@10DCC
+SYMTAB_TEXT:	mov	si, TXT_COMMON+0D8h	;@10DCC
 	call	COPY_STRING	;@10DCF
 	call	BUFFER_ADVANCE	;@10DD2
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10DD5
@@ -2364,13 +2384,13 @@ SYMTAB_TEXT:	mov	si, 58Fh	;@10DCC
 	stosb	;@10DF4
 	call	BUFFER_ADVANCE	;@10DF5
 	ret	;@10DF8
-SYMTAB_EXTERN:	mov	si, 59Fh	;@10DF9
+SYMTAB_EXTERN:	mov	si, TXT_COMMON+0E8h	;@10DF9
 	call	COPY_STRING	;@10DFC
-	mov	si, 582h	;@10DFF
+	mov	si, TXT_COMMON+0CBh	;@10DFF
 	call	COPY_STRING	;@10E02
 	call	BUFFER_ADVANCE	;@10E05
 	ret	;@10E08
-SYMTAB_NUMBER:	mov	si, 5FFh	;@10E09
+SYMTAB_NUMBER:	mov	si, TXT_STRUCT+8	;@10E09
 	call	COPY_STRING	;@10E0C
 	call	BUFFER_ADVANCE	;@10E0F
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10E12
@@ -2383,7 +2403,7 @@ SYMTAB_NUMBER:	mov	si, 5FFh	;@10E09
 ; SYMTAB_NUMBER_2: "Number" and the equate's value (FAR_LOAD_EQUATE_VALUE) as the symbol-table
 ; line's
 ; type and value columns.
-SYMTAB_NUMBER_2:	mov	si, 5FFh	;@10E2A
+SYMTAB_NUMBER_2:	mov	si, TXT_STRUCT+8	;@10E2A
 	call	COPY_STRING	;@10E2D
 	call	BUFFER_ADVANCE	;@10E30
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]	;@10E33
@@ -2400,39 +2420,39 @@ PUT_HEADING:	call	BUFFER_POINTER	;@10E49
 ; HEADING_SEGMENTS: the column headings of each table of the listing's symbol table ("Symbol
 ; Name", "Macro Name", "Structure Name", "Record Name", "Groups & Segments"), each with the
 ; cross-reference column ("Cref (defined at #)").
-HEADING_SYMBOLS:	mov	bx, 391Ah	;@10E52
-	mov	si, 4C6h	;@10E55
+HEADING_SYMBOLS:	mov	bx, LIST_TEXT_FIELD	;@10E52
+	mov	si, TXT_COMMON+0Fh	;@10E55
 	call	PUT_HEADING	;@10E58
 	mov	bx, LIST_CODE_FIELD	;@10E5B
-	mov	si, 50Ah	;@10E5E
+	mov	si, TXT_COMMON+53h	;@10E5E
 	call	PUT_HEADING	;@10E61
-HEADING_CREF:	mov	bx, 394Ch	;@10E64
-	mov	si, 54Eh	;@10E67
+HEADING_CREF:	mov	bx, XREF_FIELD	;@10E64
+	mov	si, TXT_COMMON+97h	;@10E67
 	call	PUT_HEADING	;@10E6A
 	ret	;@10E6D
-HEADING_MACROS:	mov	bx, 391Ah	;@10E6E
-	mov	si, 4D2h	;@10E71
+HEADING_MACROS:	mov	bx, LIST_TEXT_FIELD	;@10E6E
+	mov	si, TXT_COMMON+1Bh	;@10E71
 	call	PUT_HEADING	;@10E74
 	jmp	HEADING_CREF	;@10E77
-HEADING_STRUCTURES:	mov	bx, 391Ah	;@10E79
-	mov	si, 4EFh	;@10E7C
+HEADING_STRUCTURES:	mov	bx, LIST_TEXT_FIELD	;@10E79
+	mov	si, TXT_COMMON+38h	;@10E7C
 	call	PUT_HEADING	;@10E7F
 	mov	bx, LIST_CODE_FIELD	;@10E82
-	mov	si, 517h	;@10E85
+	mov	si, TXT_COMMON+60h	;@10E85
 	call	PUT_HEADING	;@10E88
 	jmp	HEADING_CREF	;@10E8B
-HEADING_RECORDS:	mov	bx, 391Ah	;@10E8D
-	mov	si, 4FEh	;@10E90
+HEADING_RECORDS:	mov	bx, LIST_TEXT_FIELD	;@10E8D
+	mov	si, TXT_COMMON+47h	;@10E90
 	call	PUT_HEADING	;@10E93
 	mov	bx, LIST_CODE_FIELD	;@10E96
-	mov	si, 524h	;@10E99
+	mov	si, TXT_COMMON+6Dh	;@10E99
 	call	PUT_HEADING	;@10E9C
 	jmp	HEADING_CREF	;@10E9F
-HEADING_SEGMENTS:	mov	bx, 391Ah	;@10EA1
-	mov	si, 4DDh	;@10EA4
+HEADING_SEGMENTS:	mov	bx, LIST_TEXT_FIELD	;@10EA1
+	mov	si, TXT_COMMON+26h	;@10EA4
 	call	PUT_HEADING	;@10EA7
 	mov	bx, LIST_CODE_FIELD	;@10EAA
-	mov	si, 530h	;@10EAD
+	mov	si, TXT_COMMON+79h	;@10EAD
 	call	PUT_HEADING	;@10EB0
 	jmp	HEADING_CREF	;@10EB3
 ; SYMTAB_LINE_OUT: write the symbol-table line built in the text and code buffers.
@@ -2441,13 +2461,13 @@ SYMTAB_LINE_OUT:	mov	ax, word ptr ds:[LIST_CODE_FIELD]	;@10EB5
 	mov	es, ax	;@10EBB
 	mov	ax, 6	;@10EBD
 	mov	word ptr es:[4], ax	;@10EC0
-	mov	si, 152Dh	;@10EC4
+	mov	si, offset SYMTAB_WRITE_LINE	;@10EC4
 	call	LIST_LINE_OUT	;@10EC7
 	mov	bx, LIST_TEXT_FIELD	;@10ECA
 	call	BUFFER_CLEAR	;@10ECD
 	mov	bx, LIST_CODE_FIELD	;@10ED0
 	call	BUFFER_CLEAR	;@10ED3
-	mov	bx, 394Ch	;@10ED6
+	mov	bx, XREF_FIELD	;@10ED6
 	call	BUFFER_CLEAR	;@10ED9
 	ret	;@10EDC
 ; SYMTAB_WRITE_LINE, LIST_WRITE_FIELD_LINE: a symbol table line of three fields, or of one, written.
@@ -2457,7 +2477,7 @@ SYMTAB_WRITE_LINE:	call	FIELDS_WIDTH_ALL	;@10EDD
 	call	PUT_FIELD_PADDED	;@10EE6
 	mov	bx, LIST_CODE_FIELD	;@10EE9
 	call	PUT_FIELD_PADDED	;@10EEC
-	mov	bx, 394Ch	;@10EEF
+	mov	bx, XREF_FIELD	;@10EEF
 	call	PUT_FIELD	;@10EF2
 	call	TRIM_BLANKS	;@10EF5
 	jmp	LIST_WRITE_LINE	;@10EF8
@@ -2485,7 +2505,7 @@ SYMTAB_START:	mov	es, word ptr ds:[LIST_OUT_POS+2]	;@10EFB
 	call	PUT_FIELD_PADDED	;@10F2F
 	test	word ptr ds:[LISTING_FLAGS], 800h	;@10F32
 	je	@@2	;@10F38
-	mov	bx, 394Ch	;@10F3A
+	mov	bx, XREF_FIELD	;@10F3A
 	call	PUT_FIELD_PADDED	;@10F3D
 @@2:	call	TRIM_BLANKS	;@10F40
 	call	LIST_WRITE_LINE	;@10F43
@@ -2493,7 +2513,7 @@ SYMTAB_START:	mov	es, word ptr ds:[LIST_OUT_POS+2]	;@10EFB
 	call	LIST_ROOM	;@10F48
 	call	LIST_WRITE_LINE	;@10F4B
 	add	word ptr ds:[LIST_PAGE_LINES], 3	;@10F4E
-	mov	bx, 394Ch	;@10F53
+	mov	bx, XREF_FIELD	;@10F53
 	call	BUFFER_CLEAR	;@10F56
 	mov	bx, LIST_CODE_FIELD	;@10F59
 	call	BUFFER_CLEAR	;@10F5C
@@ -2504,7 +2524,7 @@ SYMTAB_START:	mov	es, word ptr ds:[LIST_OUT_POS+2]	;@10EFB
 ; through LIST_MESSAGE_LINE: its message, and under /z its source line first; past the most errors
 ; allowed, message 56h and then only the records marked 4000h).
 LIST_RECORDED_ERRORS:	mov	byte ptr ds:[TABLE_HEADING_PENDING], 0	;@10F66
-	mov	si, 15C3h	;@10F6B
+	mov	si, offset LIST_MESSAGE_LINE	;@10F6B
 	push	cs	;@10F6E
 	call	REPORT_ERRORS	;@10F6F
 	ret	;@10F72
@@ -2517,7 +2537,7 @@ LIST_MESSAGE_LINE:	mov	byte ptr ds:[TABLE_HEADING_PENDING], 1	;@10F73
 	call	far ptr EXPAND_MESSAGE	;@10F81
 	pop	es	;@10F86
 	call	BUFFER_SET_LENGTH	;@10F87
-	mov	si, 15E6h	;@10F8A
+	mov	si, offset LIST_WRITE_FIELD_LINE	;@10F8A
 	call	LIST_LINE_OUT	;@10F8D
 	mov	bx, LIST_TEXT_FIELD	;@10F90
 	jmp	BUFFER_CLEAR	;@10F93
@@ -2549,7 +2569,7 @@ XREF_WRITE_RECORDS:	mov	ax, ds	;@10FA6
 	rep movsb	;@10FC0
 	call	XREF_END_RECORD	;@10FC2
 	mov	word ptr ds:[XREF_SOURCE_NUMBER], 1	;@10FC5
-	mov	si, 1633h	;@10FCB
+	mov	si, offset XREF_SOURCE_RECORD	;@10FCB
 	mov	ax, cs	;@10FCE
 	push	cs	;@10FD0
 	call	FOR_EACH_SOURCE_FILE	;@10FD1
@@ -2760,7 +2780,7 @@ SYMBOLS_INIT:	xor	ax, ax	;@11156
 	jb	@@3	;@1118B
 	mov	ax, 0FFh	;@1118D
 @@3:	mov	word ptr ds:[SIGNIFICANT_LENGTH], ax	;@11190
-	add	ax, 3E0Ch	;@11193
+	add	ax, NAME_BUFFER	;@11193
 	mov	word ptr ds:[SIGNIFICANT_NAME_END], ax	;@11196
 	retf	;@11199
 C0F9B	ends

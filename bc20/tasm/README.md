@@ -10,7 +10,7 @@ TASM 2.51 itself and TLINK 2.0.
 |---|---|
 | The original | `BIN/TASM.EXE` of Borland C++ 2.0, 106,521 bytes, SHA-256 `712e4127e470e056c8b7ddda802039f1fe64b509941ba8d820ff8bc7a955c57a` |
 | Build | **byte-identical** to the original |
-| Source | [M1.ASM](src/M1.ASM) .. [M7.ASM](src/M7.ASM), from the generated draft, now edited by hand. All code is decoded as instructions; the bytes left as `db` in the code segments are padding (a NOP or a 0 to an even address, the 0s probably TLINK's fill between Borland's own modules) and three word immediates (`81h` forms) TASM would shorten, each with a comment. Every routine is named and has a comment (its own, or a shared one above a group); jumps into the middle of a routine go to a named `label`. Local labels are `@@n`. The variables and tables in DGROUP are named in [DGROUP.INC](src/DGROUP.INC) as equates, and M7.ASM defines the same names as labels (it sets `DATA_MODULE`, which leaves the equates out): its data is laid out item by item, messages one to a line, keyword lists word by word, tables of pointers into DGROUP as `dw DGROUP:name`, and code refers to messages and tables by name. Fields of TASM's heap blocks are named in DGROUP.INC as equates by kind of block (equates, not STRUCs, because the symbol kinds overlay one offset): the symbol entry's header (`SYM_*`) and its kinds' parts (`UNDEF_*`, `LABEL_*`, `SEG_*`, `GRP_*`, `EXT_*`, `MEMBER_*`, `FIELD_*`, `EQU_*`, `STRUC_*`, `MLABEL_*`), symbol data blocks (`DATA_*`, `TEXT_*`, `MAC_*`, `STRUCD_*`, `REC_*`, `ALIAS_*`) and the lists hung off them (`MPARAM_*`, `MBODY_*`, `RFNODE_*`, `SMNODE_*`, `INST_*`), value records (`VALUE_*`), operand records (`OPND_*`), source records (`SRC_*`), object items and data stream entries (`OBJ_*`, `OSEG_*`, `OGRP_*`, `OEXT_*`, `OCOMM_*`, `OPUB_*`, `ODEP_*`, `SENT_*`) and error records (`ERR_*`); a name whose comment says (inferred) is less certain. They are used where a type dataflow over the code knows the kind of block ES or DS holds (about 1,860 references); about 1,060 `es:[n]`, 50 `ds:[n]` and 200 `[reg+n]` references, where it does not (mostly object stream entries, the save blocks of nested procedures, structures and segments, the pass list, handle tables and listing buffers), are still numbers. DGROUP variables read through `ss:` are named too. Each line still carries its image address (`;@0FB18`). Its handler tables (34, with 1,041 entries) are `dw offset` entries that name the routines they point at, each routine public in its module. |
+| Source | [M1.ASM](src/M1.ASM) .. [M7.ASM](src/M7.ASM), from the generated draft, now edited by hand. All code is decoded as instructions; the bytes left as `db` in the code segments are padding (a NOP or a 0 to an even address, the 0s probably TLINK's fill between Borland's own modules) and two word immediates (`81h` forms) TASM would shorten, each with a comment. Every routine is named and has a comment (its own, or a shared one above a group); jumps into the middle of a routine go to a named `label`. Local labels are `@@n`. The variables and tables in DGROUP are labels in M7.ASM, public, listed and described in [DGROUP.INC](src/DGROUP.INC); the other modules declare the ones they use as `extrn NAME:abs` (see [Changing the source](#changing-the-source)). M7's data is laid out item by item, messages one to a line, keyword lists word by word, tables of pointers into DGROUP as `dw DGROUP:name`, and code refers to messages and tables by name. Fields of TASM's heap blocks are named in DGROUP.INC as equates by kind of block (equates, not STRUCs, because the symbol kinds overlay one offset): the symbol entry's header (`SYM_*`) and its kinds' parts (`UNDEF_*`, `LABEL_*`, `SEG_*`, `GRP_*`, `EXT_*`, `MEMBER_*`, `FIELD_*`, `EQU_*`, `STRUC_*`, `MLABEL_*`), symbol data blocks (`DATA_*`, `TEXT_*`, `MAC_*`, `STRUCD_*`, `REC_*`, `ALIAS_*`) and the lists hung off them (`MPARAM_*`, `MBODY_*`, `RFNODE_*`, `SMNODE_*`, `INST_*`), value records (`VALUE_*`), operand records (`OPND_*`), source records (`SRC_*`), object items and data stream entries (`OBJ_*`, `OSEG_*`, `OGRP_*`, `OEXT_*`, `OCOMM_*`, `OPUB_*`, `ODEP_*`, `SENT_*`) and error records (`ERR_*`); a name whose comment says (inferred) is less certain. They are used where a type dataflow over the code knows the kind of block ES or DS holds (about 1,860 references); about 1,060 `es:[n]`, 50 `ds:[n]` and 200 `[reg+n]` references, where it does not (mostly object stream entries, the save blocks of nested procedures, structures and segments, the pass list, handle tables and listing buffers), are still numbers. DGROUP variables read through `ss:` are named too. Each line still carries its image address (`;@0FB18`). Its handler tables (34, with 1,041 entries) are `dw offset` entries that name the routines they point at, each routine public in its module. |
 
 ## Building
 
@@ -36,5 +36,105 @@ tools/build.py`).
 - **`nosmart`.** TASM turns a far call to a label of the same segment into `push cs` and a
   near call. In the original those calls crossed module boundaries; here the few that stay
   inside one module are wrapped in `nosmart` / `smart`.
+
+## Changing the source
+
+The source is position-independent: code and data can be added or removed almost anywhere, by
+any amount, and the linker places everything (the exceptions are listed below). The build is
+still byte-identical.
+
+**What makes it so.**
+- **DGROUP names are link-time symbols.** The initialized data starts at DGROUP:1, right
+  after the last byte of code, so any change in code length moves all of DGROUP. M7.ASM
+  defines every DGROUP name as a label and makes it public: the data items, the BSS (one
+  `db n dup (?)` item per name) and the 7 variables at the bottom of the stack segment (STK
+  is in DGROUP, so their offsets are group offsets). M1..M6 each declare `extrn NAME:abs`
+  for only the names they use. Declaring all of them in DGROUP.INC would run DOS TASM out of
+  memory on M6. With `abs`, `mov si, NAME`, `ds:[NAME]` and `NAME+k` keep the encodings an
+  equate gave, but the linker supplies the value. DGROUP.INC lists every name with its
+  offset in Borland's build, as a guide for reading the `;@` addresses only.
+- **No address is written as a number.** 395 sites that were numbers are now names:
+  - 127 code addresses: routines passed in a register (`mov bx, offset DATA_VALUE_ITEM`
+    before a `call bx`, the FOR_EACH callbacks), routine pointers stored to memory
+    (SUBST_FIND_ROUTINE, PASS_STOP_ROUTINE, the DATA_*_HANDLER words, STATEMENT_DISPATCHER),
+    interrupt handler offsets and the CODE0 stubs the far FOR_EACH walkers call. 24 targets
+    had no label. They got one written `NAME equ $`, because a `NAME:` label would end the
+    `@@` scope around it.
+  - 259 DGROUP addresses: pointers into strings and tables, buffer bounds in `cmp` and `sub`,
+    keyword symbol slots, and the listing field descriptors (now named DEPTH_FIELD,
+    PCNT_FIELD, BANNER_FIELD, SOURCE_FIELD, TITLE_FIELD, SUBTITLE_FIELD and XREF_FIELD). An
+    address that is not the start of a name is written `NAME+k` from the nearest label before
+    it in M7, not the nearest name in DGROUP.INC, so data inserted between two labels moves it
+    correctly. A bound that is the end of a table uses a label at that end
+    (SYMTAB_SECTIONS_END), not the next table's name.
+  - Data in a code segment: 'TASM.CFG' (CONFIG_FILE_NAME) and the INT 18h routine table
+    (INT18_TABLE).
+  - The stack: `mov sp, STACK_END` and `mov ax, STACK_END`; the expression stack limit,
+    `STACK_AREA+4Ah`.
+  - The size of the start-up code given back to the heap ends at STARTUP_CODE_END, the
+    end of C1459, not at the number 19D1h.
+  - In M7, INIT_DATA_AREAS gives its DGROUP areas as `DGROUP:name` (it subtracted DGROUP_BASE,
+    or wrote numbers), and the listing layout records name their field descriptors.
+  - `cmp di, NOWARN_TEXT+0Ah` is an instruction again: with an `abs` extern TASM keeps the
+    word immediate, so it no longer needs to be written as bytes.
+
+**What is not position-independent.**
+- PARSE_THREE_OPERANDS (the last code of CODE0, in M6) runs on into C0F9B, whose
+  `call near ptr $-6Ch` goes back to PARSE_SECOND_OPERAND's `@@3` at 0F944h. Code between
+  0F944h and the end of CODE0 must keep its size, and nothing may be added after
+  PARSE_THREE_OPERANDS in CODE0. The call cannot be written with a name: TASM refuses a near
+  call to another segment, and with an extern TLINK 2.0 reports a fixup overflow.
+- The `db 0` and `db 90h` fills that align code are placed by hand. When code moves they
+  only cost speed.
+- Runs of unlabelled data after a label are addressed as `NAME+k`: the listing texts after
+  TXT_COMMON (`TXT_COMMON+0ABh`), the prolog and epilog lines and others.
+  Insert new data before or after such a run, not inside it, or first give the strings
+  labels of their own.
+- `es:[n]` and `ds:[n]` references to fields of heap blocks are numbers. They are offsets
+  inside a block, not addresses.
+
+**Rules for a change.**
+- A DGROUP name used for the first time in M1..M6 must be added to that module's `extrn`
+  list.
+- New data goes in M7 as a labelled item. If other modules use it, make it public and list it
+  in DGROUP.INC. A new BSS variable is a new `db n dup (?)` item in M7's BSS.
+- A routine that another module or a pointer reaches needs a label, made public where
+  needed.
+
+**How it was tested.** Besides `make check`, 21 padded builds were run beside Borland's
+TASM.EXE in one DOS session (so the source files' times are the same). Five assemblies were
+compared, with the date, time and output file names masked in the listings and logs:
+macros, structures, records, cross-references, `/zi`, include files and `.386`, once
+plainly and once with `/dEXTRA /m2 /w2`; errors and warnings with `/x`; `.model large,c`
+procedures with arguments, locals, Ideal mode, elseif chains, `.fardata` and real numbers
+with `/la /m3 /mx`; and explicit segments, groups and `org` with `/s /n /zd`. All 16 outputs
+(OBJ, LST, XRF and console logs) were the same for every padded build. The pads were:
+- 1, 2, 3 or 5 bytes in CODE0 in each of M1 to M6, in C0F9B, in C1455 and in C1459;
+- 16, 32 and 301 bytes in CODE0;
+- 2 and 301 bytes at the start of DATA, a 7-byte string in the middle of DATA, and 7 bytes
+  at the start of the BSS;
+- 3, 5, 9 and 11 bytes between M7 tables: after SYMTAB_SECTIONS, among the listing layout
+  records, before TXT_ORG_100H and before STATEMENT_KEYWORDS;
+- most of the above at once;
+- C1459 made 55 bytes shorter (a line of the help text taken out).
+
+As committed before this change, one byte of code or data anywhere made TASM hang or write
+wrong output.
+
+**Memory headroom.** DOS TASM 2.51 reports this much memory left after each module:
+
+| Module | Before | Now |
+|---|---|---|
+| M1 | 363k | 404k |
+| M2 | 362k | 403k |
+| M3 | 288k | 322k |
+| M4 | 361k | 408k |
+| M5 | 381k | 426k |
+| M6 | 6,736 bytes | 3,488 bytes |
+| M7 | 272k | 215k |
+
+M1..M5 gained memory, because each now declares only the names it uses instead of including
+608 equates. M6 is the tight one. It is the largest module, and its 330 extern names cost
+more than the equates did. A large addition to M6 will need the module split in two.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasm.py --check` regenerated src/ while it was still the draft; the hand-edited source no longer matches it.

@@ -1,6 +1,24 @@
 	.286
 	locals
 	include	DGROUP.INC
+; The DGROUP names this module uses (link-time addresses from M7; see DGROUP.INC).
+	extrn	ARG_DEFAULT_NAME:abs, ARG_DELIMITER:abs, ARG_POINTER:abs, ARG_SEPARATORS:abs, ARG_TEXT_DEST:abs, ASSEMBLING_FILE_TEXT:abs
+	extrn	ASSEMBLY_ACTIVE:abs, ASSEMBLY_FAILED:abs, ASSEMBLY_FATAL:abs, BANNER_TEXT:abs, BYTES_TEXT:abs, COLON_TEXT:abs
+	extrn	COMMAND_TAIL_PTR:abs, CONSOLE_FLAGS:abs, COPYRIGHT_TEXT:abs, CRLF_TEXT:abs, CURRENT_OPTION_SET:abs, DEFAULT_LIST_NAME:abs
+	extrn	DELETE_OBJECT_FILE:abs, EMPTY_TEXT:abs, ENVIRONMENT_SEGMENT:abs, EQU_CLOSE_TEXT:abs, EQU_EMPTY_TEXT:abs, EQU_OPEN_TEXT:abs
+	extrn	ERRORS_TEXT:abs, ERROR_MESSAGES_TEXT:abs, EXIT_CODE:abs, EXPR_STACK_LIMIT:abs, EXT_ASM:abs, EXT_LST:abs
+	extrn	EXT_OBJ:abs, EXT_XRF:abs, FATAL_ERRORS_TEXT:abs, FATAL_ERROR_CODE:abs, FATAL_EXIT_SP:abs, FATAL_MESSAGE_TABLE:abs
+	extrn	FILES_ASSEMBLED:abs, FILES_ASSEMBLED_TEXT:abs, FILE_ERROR_COUNT:abs, FILE_WARNING_COUNT:abs, FIRST_HANDLE_TABLE:abs, FIRST_OPTION_SET:abs
+	extrn	FREE_LIST:abs, FREE_MEMORY_PARAS:abs, FREE_MEMORY_SEGMENT:abs, HANDLE_FREE_LIST:abs, KB_TEXT:abs, LAST_HANDLE_TABLE:abs
+	extrn	LINE_BUFFER:abs, LISTING_FILE_COUNT:abs, LIST_FILE_NAME:abs, MAX_PASSES:abs, MAX_RECORDED_ERRORS:abs, MAX_RECORDED_MESSAGES:abs
+	extrn	MESSAGE_FRAGMENTS:abs, MSG_ERROR_OCCURRED:abs, MSG_FATAL_OUT_OF_MEMORY:abs, NAME_BUFFER:abs, NAME_END_CHARS:abs, NONE_TEXT:abs
+	extrn	NOWARN_TEXT:abs, NUL_NAME:abs, NUMBER_BUFFER:abs, OBJECT_FILE_NAME:abs, OBJ_BUFFER_USED:abs, OPTION_BLOCK_END:abs
+	extrn	OPTION_BLOCK_LIMIT:abs, OPTION_FLAGS:abs, OPTION_SWITCH_TEXT:abs, PASSES_LEFT:abs, PASSES_TEXT:abs, PEEKED_ARG_CHAR:abs
+	extrn	PENDING_RECORD_END:abs, PROGRAM_PATH_OFFSET:abs, PSP_SEGMENT:abs, READING_CONFIG_FILE:abs, REMAINING_MEMORY_TEXT:abs, RESPONSE_BUFFER_END:abs
+	extrn	RESPONSE_HANDLE:abs, RESPONSE_STACK_TOP:abs, SAVED_INT18_VECTOR:abs, SIGNIFICANT_LENGTH:abs, SOURCE_FILE_COUNT:abs, SOURCE_FILE_NAME:abs
+	extrn	SOURCE_NAME_PTR:abs, STACK_END:abs, STARTUP_CODE_PARAS:abs, STARTUP_CODE_SEGMENT:abs, STAR_NAME:abs, SWITCH_CHAR:abs
+	extrn	TOKEN_TABLE:abs, TOTAL_ERRORS:abs, TOTAL_FATAL_ERRORS:abs, TOTAL_WARNINGS:abs, TO_TEXT:abs, WARNINGS_TEXT:abs
+	extrn	WARNING_MESSAGES_TEXT:abs, WARN_CLASS_ICG:abs, WARN_CLASS_PRO:abs, XREF_FILE_NAME:abs
 CODE0	segment byte public 'CODE'
 CODE0	ends
 DATA	segment byte public 'DATA'
@@ -63,7 +81,7 @@ DGROUP	group	DATA,BSS
 	extrn	FIND_NEXT:far
 	extrn	REPORT_ERRORS:near
 	extrn	DATA_START:byte
-	extrn	STACK_AREA:byte
+	extrn	STACK_AREA:abs
 	extrn	OUTERMOST_SEGMENT:near
 
 CODE0	segment byte public 'CODE'
@@ -160,12 +178,15 @@ PARSE_THREE_OPERANDS_TAIL:	call	near ptr $-6Ch	; run with CS = frame 0: to CS:0F
 	ret	;@0F9B4
 	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)	;@0F9B5
 ; FAR_REPORT_ERRORS: a far entry reporting the recorded errors (to the screen).
-FAR_REPORT_ERRORS:	mov	si, 13h	;@0F9B6
+FAR_REPORT_ERRORS:	mov	si, offset PRINT_LINE_STUB	;@0F9B6
 	mov	word ptr ds:[FATAL_EXIT_SP], sp	;@0F9B9
 	push	cs	;@0F9BD
 	call	REPORT_ERRORS	;@0F9BE
 	clc	;@0F9C1
 	retf	;@0F9C2
+; PRINT_LINE_STUB: the near stub REPORT_ERRORS calls for each message (FAR_REPORT_ERRORS passes its
+; offset).
+PRINT_LINE_STUB	equ	$	; equ $, not a label, to keep the @@ scope
 	call	far ptr PRINT_MESSAGE_LINE	;@0F9C3
 	ret
 	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)
@@ -355,7 +376,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	push	si	;@14635
 	mov	word ptr ds:[FILE_ERROR_COUNT], 0	;@14636
 	mov	word ptr ds:[FILE_WARNING_COUNT], 0	;@1463C
-	mov	word ptr ds:[SOURCE_NAME_PTR], 370Dh	;@14642
+	mov	word ptr ds:[SOURCE_NAME_PTR], SOURCE_FILE_NAME	;@14642
 	mov	byte ptr ds:[DELETE_OBJECT_FILE], 0	;@14648
 	and	word ptr ds:[CONSOLE_FLAGS], -3	;@1464D
 	mov	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@14652
@@ -394,11 +415,11 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	mov	si, SOURCE_FILE_NAME	;@146A0
 	call	FILE_NAME_PART	;@146A3
 	mov	cx, 4	;@146A6
-	mov	di, 384Dh	;@146A9
+	mov	di, XREF_FILE_NAME+50h	;@146A9
 	rep movsw	;@146AC
 	xor	al, al	;@146AE
 	stosb	;@146B0
-	mov	si, 384Dh	;@146B1
+	mov	si, XREF_FILE_NAME+50h	;@146B1
 	call	FIND_EXTENSION	;@146B4
 	mov	byte ptr [si], 0	;@146B7
 	pop	si	;@146BA
@@ -429,7 +450,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	je	@@9	;@14705
 	dec	word ptr ds:[LISTING_FILE_COUNT]	;@14707
 @@9:	push	es	;@1470B
-	mov	ax, 58FAh	;@1470C
+	mov	ax, STACK_AREA+4Ah	; 4Ah bytes above the bottom of the stack	;@1470C
 	mov	word ptr ds:[EXPR_STACK_LIMIT], ax	;@1470F
 	mov	ax, 205h	;@14712
 	call	far ptr FAR_ASSEMBLE_INIT	;@14715
@@ -513,7 +534,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	cmp	byte ptr [si], 0	;@147CE
 	jne	@@16	;@147D1
 	mov	byte ptr [di], 0	;@147D3
-@@16:	mov	cx, 384Dh	;@147D6
+@@16:	mov	cx, XREF_FILE_NAME+50h	;@147D6
 	call	far ptr FAR_ASSEMBLE	;@147D9
 	jae	@@17	;@147DE
 	mov	byte ptr ds:[ASSEMBLY_FATAL], 1	;@147E0
@@ -602,7 +623,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 ; (EXPAND_MESSAGE, into TOKEN_TABLE), a new line; far. CX says what it counts: -1 nothing; bit 15
 ; set a warning (FILE_WARNING_COUNT); otherwise an error: exit code at least 1, FILE_ERROR_COUNT
 ; one more, and DELETE_OBJECT_FILE set unless CX AND 7FFh is 24h. REPORT_ERRORS reaches it through
-; the near stub at 0F9C3h (FAR_REPORT_ERRORS passes that stub's offset, 13h).
+; the near stub PRINT_LINE_STUB (FAR_REPORT_ERRORS passes that stub's offset).
 PRINT_MESSAGE_LINE:	push	es	;@148D1
 	push	ds	;@148D2
 	pop	es	;@148D3
@@ -875,13 +896,13 @@ INT18_HANDLER:	sti	;@14AA4
 	mov	bh, 0	;@14AC2
 	shl	bx, 1	;@14AC4
 	neg	bx	;@14AC6
-	mov	bx, word ptr cs:[bx+642h]	;@14AC8
+	mov	bx, word ptr cs:[bx+INT18_TABLE+0FEh]	;@14AC8
 	xchg	bx, word ptr [bp+4]	;@14ACD
 	pop	es	;@14AD0
 	pop	bp	;@14AD1
 	popf	;@14AD2
 	ret	;@14AD3
-	db	256 dup (90h)	;@14AD4
+INT18_TABLE	db	256 dup (90h)	;@14AD4
 ; BREAK_EXIT: TASM's Ctrl-C handler (HOOK_CTRL_C): DS set to DGROUP, the assembly finished if one
 ; is under way, then exit with code 3.
 BREAK_EXIT:	push	ax	;@14BD4
@@ -946,9 +967,9 @@ start:	cld	;@15217
 	mov	ds, ax	;@1521B
 	cli	;@1521D
 	mov	ss, ax	;@1521E
-	mov	sp, 5CBAh	;@15220
+	mov	sp, STACK_END	;@15220
 	sti	;@15223
-	mov	ax, 5CBAh	;@15224
+	mov	ax, STACK_END	;@15224
 	add	ax, 0Fh	;@15227
 	mov	cl, 4	;@1522A
 	shr	ax, cl	;@1522C
@@ -1017,7 +1038,7 @@ start:	cld	;@15217
 	mov	ax, offset STARTUP_CODE	;@152CD
 	add	ax, 0Fh	;@152D0
 	shr	ax, cl	;@152D3
-	mov	bx, 19D1h	;@152D5
+	mov	bx, offset STARTUP_CODE_END	;@152D5
 	shr	bx, cl	;@152D8
 	sub	bx, ax	;@152DA
 	mov	cx, cs	;@152DC
@@ -1207,7 +1228,7 @@ DEFAULT_OPTIONS:	call	READ_CONFIG	;@153FC
 	mov	di, NAME_BUFFER	;@15402
 	call	COPY_STRING_3	;@15405
 	mov	si, EMPTY_TEXT	;@15408
-	mov	di, 420Ch	;@1540B
+	mov	di, NAME_BUFFER+400h	;@1540B
 	call	COPY_STRING_3	;@1540E
 	mov	si, EMPTY_TEXT	;@15411
 	mov	di, NUMBER_BUFFER	;@15414
@@ -1663,7 +1684,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 @@9:	call	SKIP_TO_ARG_2	;@157BE
 	cmp	ax, 1	;@157C1
 	jne	@@10	;@157C4
-	mov	word ptr ds:[ARG_TEXT_DEST], 3A0Ah	;@157C6
+	mov	word ptr ds:[ARG_TEXT_DEST], LINE_BUFFER	;@157C6
 	call	SKIP_TO_ARG	;@157CC
 	mov	si, EXT_ASM	;@157CF
 	mov	di, LINE_BUFFER	;@157D2
@@ -1673,7 +1694,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	ret	;@157DC
 @@10:	stc	;@157DD
 	ret	;@157DE
-@@11:	mov	word ptr ds:[ARG_TEXT_DEST], 3E0Ch	;@157DF
+@@11:	mov	word ptr ds:[ARG_TEXT_DEST], NAME_BUFFER	;@157DF
 	call	SKIP_TO_ARG_2	;@157E5
 	cmp	ax, 3	;@157E8
 	jne	@@12	;@157EB
@@ -1691,14 +1712,14 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 @@13:	clc	;@1580C
 	ret	;@1580D
 @@14:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0	;@1580E
-	mov	word ptr ds:[ARG_TEXT_DEST], 420Ch	;@15814
+	mov	word ptr ds:[ARG_TEXT_DEST], NAME_BUFFER+400h	;@15814
 	call	SKIP_TO_ARG_2	;@1581A
 	cmp	ax, 3	;@1581D
 	jne	@@15	;@15820
 	cmp	byte ptr ds:[ARG_DELIMITER], 2Ch	;@15822
 	jne	@@15	;@15827
 	call	SKIP_TO_ARG	;@15829
-	mov	word ptr ds:[ARG_DEFAULT_NAME], 61h	;@1582C
+	mov	word ptr ds:[ARG_DEFAULT_NAME], DEFAULT_LIST_NAME	;@1582C
 @@15:	call	SKIP_TO_ARG_2	;@15832
 	cmp	ax, 1	;@15835
 	jne	@@16	;@15838
@@ -1708,12 +1729,12 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 @@16:	mov	si, word ptr ds:[ARG_DEFAULT_NAME]	;@1583F
 	or	si, si	;@15843
 	je	@@17	;@15845
-	mov	di, 420Ch	;@15847
+	mov	di, NAME_BUFFER+400h	;@15847
 	call	COPY_STRING_3	;@1584A
 @@17:	clc	;@1584D
 	ret	;@1584E
 @@18:	mov	word ptr ds:[ARG_DEFAULT_NAME], 0	;@1584F
-	mov	word ptr ds:[ARG_TEXT_DEST], 53C2h	;@15855
+	mov	word ptr ds:[ARG_TEXT_DEST], NUMBER_BUFFER	;@15855
 	call	SKIP_TO_ARG_2	;@1585B
 	cmp	ax, 3	;@1585E
 	jne	@@19	;@15861
@@ -1721,7 +1742,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	jne	@@19	;@15868
 	call	SKIP_TO_ARG	;@1586A
 	call	@@21	;@1586D
-	mov	word ptr ds:[ARG_DEFAULT_NAME], 3Eh	;@15870
+	mov	word ptr ds:[ARG_DEFAULT_NAME], STAR_NAME+7	;@15870
 @@19:	call	SKIP_TO_ARG_2	;@15876
 	cmp	ax, 1	;@15879
 	je	@@20	;@1587C
@@ -1748,7 +1769,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	mov	byte ptr [di], 0	;@158AF
 	clc	;@158B2
 	ret	;@158B3
-@@25:	mov	si, 3A0Ah	;@158B4
+@@25:	mov	si, LINE_BUFFER	;@158B4
 	call	HAS_WILDCARD	;@158B7
 	jne	@@26	;@158BA
 	call	@@28	;@158BC
@@ -1762,11 +1783,11 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	@@31	;@158D3
 @@27:	mov	byte ptr ds:[LINE_BUFFER], 0	;@158D6
 	ret	;@158DB
-@@28:	mov	si, 3A0Ah	;@158DC
+@@28:	mov	si, LINE_BUFFER	;@158DC
 	mov	di, SOURCE_FILE_NAME	;@158DF
 	call	COPY_STRING_3	;@158E2
 	mov	dx, LINE_BUFFER	;@158E5
-	mov	di, 36AEh	;@158E8
+	mov	di, SAVED_INT18_VECTOR+4	;@158E8
 	xor	cx, cx	;@158EB
 	call	far ptr FIND_FIRST	;@158ED
 	jb	@@30	;@158F2
@@ -1774,12 +1795,12 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	mov	si, SOURCE_FILE_NAME	;@158F5
 	call	FILE_NAME_PART	;@158F8
 	mov	di, si	;@158FB
-	mov	si, 36C5h	;@158FD
+	mov	si, SAVED_INT18_VECTOR+1Bh	;@158FD
 	call	COPY_STRING_3	;@15900
 	call	@@31	;@15903
 	pop	si	;@15906
 	jb	@@30	;@15907
-	mov	di, 36AEh	;@15909
+	mov	di, SAVED_INT18_VECTOR+4	;@15909
 	call	far ptr FIND_NEXT	;@1590C
 	jae	@@29	;@15911
 @@30:	clc	;@15913
@@ -1789,7 +1810,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	mov	byte ptr ds:[XREF_FILE_NAME], 0	;@1591F
 	call	ADD_SOURCE_NAME	;@15924
 	ret	;@15927
-@@32:	mov	si, 3E0Ch	;@15928
+@@32:	mov	si, NAME_BUFFER	;@15928
 	call	@@35	;@1592B
 	mov	si, NAME_BUFFER	;@1592E
 	mov	di, OBJECT_FILE_NAME	;@15931
@@ -1802,9 +1823,9 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	call	@@38	;@15946
 	jne	@@33	;@15949
 	mov	byte ptr ds:[OBJECT_FILE_NAME], 0	;@1594B
-@@33:	mov	si, 420Ch	;@15950
+@@33:	mov	si, NAME_BUFFER+400h	;@15950
 	call	@@35	;@15953
-	mov	si, 420Ch	;@15956
+	mov	si, NAME_BUFFER+400h	;@15956
 	mov	di, LIST_FILE_NAME	;@15959
 	mov	bx, SOURCE_FILE_NAME	;@1595C
 	call	MAKE_FILE_NAME	;@1595F
@@ -1868,9 +1889,9 @@ RESPONSE_INIT:	mov	ax, word ptr ds:[COMMAND_TAIL_PTR]	;@159D5
 	xor	ax, ax	;@159E1
 	mov	word ptr ds:[RESPONSE_HANDLE], ax	;@159E3
 	mov	byte ptr ds:[PEEKED_ARG_CHAR], al	;@159E6
-	mov	word ptr ds:[RESPONSE_STACK_TOP], 3859h	;@159E9
+	mov	word ptr ds:[RESPONSE_STACK_TOP], XREF_FILE_NAME+5Ch	;@159E9
 	ret	;@159EF
-	db	'TASM.CFG', 0	;@159F0
+CONFIG_FILE_NAME	db	'TASM.CFG', 0	;@159F0
 ; READ_CONFIG: read TASM.CFG, from the current directory or TASM's own.
 READ_CONFIG:	push	ds	;@159F9
 	push	es	;@159FA
@@ -1880,7 +1901,7 @@ READ_CONFIG:	push	ds	;@159F9
 	pop	es	;@159FE
 	pop	ds	;@159FF
 	mov	di, SOURCE_FILE_NAME	;@15A00
-	mov	si, 1460h	;@15A03
+	mov	si, offset CONFIG_FILE_NAME	;@15A03
 	call	COPY_STRING_Z	;@15A06
 	pop	di	;@15A09
 	pop	es	;@15A0A
@@ -1907,7 +1928,7 @@ READ_CONFIG:	push	ds	;@159F9
 	mov	di, si	;@15A36
 	push	cs	;@15A38
 	pop	ds	;@15A39
-	mov	si, 1460h	;@15A3A
+	mov	si, offset CONFIG_FILE_NAME	;@15A3A
 	call	COPY_STRING_Z	;@15A3D
 	pop	di	;@15A40
 	pop	es	;@15A41
@@ -1922,7 +1943,7 @@ READ_CONFIG:	push	ds	;@159F9
 ; (READ_RESPONSE_BLOCK); zero flag set when opened. When it cannot be opened: while
 ; READING_CONFIG_FILE is set, return with the zero flag clear; otherwise, as when the stack is
 ; full, "**Fatal** Can't find @file" and the exit (ERROR_RESPONSE_FILE).
-OPEN_RESPONSE_FILE:	cmp	word ptr ds:[RESPONSE_STACK_TOP], 38B9h	;@15A4E
+OPEN_RESPONSE_FILE:	cmp	word ptr ds:[RESPONSE_STACK_TOP], XREF_FILE_NAME+0BCh	;@15A4E
 	je	ERROR_RESPONSE_FILE	;@15A54
 	mov	dx, SOURCE_FILE_NAME	;@15A56
 	xor	al, al	;@15A59
@@ -1978,7 +1999,7 @@ ERROR_RESPONSE_FILE:	push	ds	;@15AB9
 ; set after a full 200h-byte read, so NEXT_ARG_CHAR then returns 0 as if the arguments had ended
 ; (a bug in TASM: when 200h or more bytes of the enclosing @file follow a nested @file, the parser
 ; stops there if it was between arguments, and the rest of the enclosing file is never read).
-READ_RESPONSE_BLOCK:	mov	dx, 460Eh	;@15ACD
+READ_RESPONSE_BLOCK:	mov	dx, TOKEN_TABLE	;@15ACD
 	mov	word ptr ds:[ARG_POINTER], dx	;@15AD0
 	mov	bx, word ptr ds:[RESPONSE_HANDLE]	;@15AD4
 	mov	cx, 200h	;@15AD8
@@ -2027,7 +2048,7 @@ RESPONSE_READ_NAME:	push	di	;@15B3D
 	mov	di, SOURCE_FILE_NAME	;@15B41
 @@1:	push	ds	;@15B44
 	lds	si, dword ptr ds:[ARG_POINTER]	;@15B45
-@@2:	cmp	si, 480Eh	;@15B49
+@@2:	cmp	si, TOKEN_TABLE+200h	;@15B49
 	je	@@3	;@15B4D
 	mov	al, byte ptr [si]	;@15B4F
 	call	IS_ARG_SEPARATOR	;@15B51
@@ -2051,7 +2072,7 @@ NEXT_ARG_CHAR:	mov	al, byte ptr ds:[PEEKED_ARG_CHAR]	;@15B6A
 	jne	@@2	;@15B6F
 @@1:	push	ds	;@15B71
 	lds	si, dword ptr ds:[ARG_POINTER]	;@15B72
-	cmp	si, 480Eh	;@15B76
+	cmp	si, TOKEN_TABLE+200h	;@15B76
 	je	@@5	;@15B7A
 	lodsb	;@15B7C
 	pop	ds	;@15B7D
@@ -2132,7 +2153,7 @@ HOOK_INT18:	push	es	;@15BF4
 	push	ds	;@15C02
 	push	cs	;@15C03
 	pop	ds	;@15C04
-	mov	dx, 514h	;@15C05
+	mov	dx, offset INT18_HANDLER	;@15C05
 	mov	ax, 2518h	;@15C08
 	int	21h	;@15C0B
 	cld	;@15C0D
@@ -2231,7 +2252,7 @@ OPT_A:	mov	ax, 10h	;@15CA7
 	jmp	SET_OPTION_FLAGS	;@15CAA
 ; OPT_B: the option /b, not on the help screen: a number must follow (PARSE_ARG_NUMBER, else
 ; "Invalid number after") and is ignored.
-OPT_B:	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15CAD
+OPT_B:	mov	word ptr ds:[ARG_TEXT_DEST], LIST_FILE_NAME	;@15CAD
 	call	PARSE_ARG_NUMBER	;@15CB3
 	jb	@@1	;@15CB6
 	ret	;@15CB8
@@ -2263,7 +2284,7 @@ OPT_J:	mov	al, 0	;@15CDB
 OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	xor	ah, ah	;@15CE3
 	mov	word ptr ds:[OPTION_SWITCH_TEXT+2], ax	;@15CE5
-	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15CE8
+	mov	word ptr ds:[ARG_TEXT_DEST], LIST_FILE_NAME	;@15CE8
 	mov	bx, ax	;@15CEE
 	mov	al, byte ptr ds:[OPTION_SWITCH_TEXT+2]	;@15CF0
 	call	TO_LOWER	;@15CF3
@@ -2298,7 +2319,7 @@ OPT_L:	call	PEEK_ARG_CHAR	;@15D27
 	mov	ax, ds	;@15D3A
 	mov	es, ax	;@15D3C
 @@1:	mov	si, DEFAULT_LIST_NAME	;@15D3E
-	mov	di, 420Ch	;@15D41
+	mov	di, NAME_BUFFER+400h	;@15D41
 	call	COPY_STRING_3	;@15D44
 	clc	;@15D47
 	ret	;@15D48
@@ -2361,7 +2382,7 @@ OPT_O:	call	PEEK_ARG_CHAR	;@15DBD
 	mov	ax, 100h	;@15DCF
 	jmp	short SET_OPTION_FLAGS	;@15DD2
 ; OPT_P: the option /p: the protected-mode CS override check.
-OPT_P:	mov	bx, 51h	;@15DD4
+OPT_P:	mov	bx, NOWARN_TEXT+2	;@15DD4
 	mov	si, WARN_CLASS_PRO	;@15DD7
 	mov	cx, 3	;@15DDA
 	jmp	OPT_TEXT_COPY	;@15DDD
@@ -2433,7 +2454,7 @@ MERGE_OPTION_FLAGS:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15E4D
 	clc	;@15E59
 	ret	;@15E5A
 ; OPT_I_PATH, OPT_DJ_TEXT: /i's path, and /d's or /j's text, added as option text.
-OPT_I_PATH:	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15E5B
+OPT_I_PATH:	mov	word ptr ds:[ARG_TEXT_DEST], LIST_FILE_NAME	;@15E5B
 	push	word ptr ds:[READING_CONFIG_FILE]	;@15E61
 	call	COPY_ARG_TEXT	;@15E65
 	xor	al, al	;@15E68
@@ -2455,7 +2476,7 @@ OPT_I_PATH:	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15E5B
 	jmp	near ptr ADD_OPTION_STRING	;@15E91
 OPT_DJ_TEXT:	push	ax	;@15E94
 	mov	byte ptr ds:[LIST_FILE_NAME], 0	;@15E95
-	mov	word ptr ds:[ARG_TEXT_DEST], 37ADh	;@15E9A
+	mov	word ptr ds:[ARG_TEXT_DEST], LIST_FILE_NAME	;@15E9A
 	call	COPY_ARG_TEXT	;@15EA0
 	pop	ax	;@15EA3
 	or	al, al	;@15EA4
@@ -2513,14 +2534,14 @@ OPT_W_LEVEL:	call	PEEK_ARG_CHAR	;@15EF9
 @@3:	push	si	;@15F25
 	call	NEXT_ARG_CHAR	;@15F26
 	pop	si	;@15F29
-@@4:	mov	di, 56h	;@15F2A
+@@4:	mov	di, NOWARN_TEXT+7	;@15F2A
 @@5:	push	si	;@15F2D
 	call	PEEK_ARG_CHAR	;@15F2E
 	call	IS_ARG_SEPARATOR	;@15F31
 	je	@@6	;@15F34
 	call	NEXT_ARG_CHAR	;@15F36
 	pop	si	;@15F39
-	db	81h, 0FFh, 59h, 0	; cmp di, 59h (the word-immediate form, which TASM would shorten)	;@15F3A
+	cmp	di, NOWARN_TEXT+0Ah	; the end of the /w text area (a link-time address: the word-immediate form)	;@15F3A
 	je	@@7	;@15F3E
 	stosb	;@15F40
 	jmp	@@5	;@15F41
@@ -2531,7 +2552,7 @@ OPT_W_LEVEL:	call	PEEK_ARG_CHAR	;@15EF9
 	jmp	ARG_ERROR	;@15F4C
 ; OPT_TEXT_COPY, OPT_TEXT_END: an option's text copied after its prefix, and ended (CR) as option
 ; text.
-OPT_TEXT_COPY:	mov	di, 56h	;@15F4F
+OPT_TEXT_COPY:	mov	di, NOWARN_TEXT+7	;@15F4F
 	rep movsb	;@15F52
 	mov	si, bx	;@15F54
 OPT_TEXT_END:	mov	ax, 0Dh	;@15F56
@@ -2540,5 +2561,7 @@ OPT_TEXT_END:	mov	ax, 0Dh	;@15F56
 	call	ADD_OPTION_TEXT	;@15F5C
 	clc	;@15F5F
 	ret	;@15F60
+; STARTUP_CODE_END: the end of C1459 and of the start-up code (DGROUP starts here).
+STARTUP_CODE_END	label	byte
 C1459	ends
 	end	start
