@@ -20,7 +20,7 @@ TYPE_SIZE_TABLE	equ	606h	; The size in bytes of each type code.
 DEBUG_TYPE_INDEXES	equ	610h	; The debug type index of each basic type code.
 LEX_CHAR_HANDLERS	equ	840h	; The lexer's handler for each character, one word per character.
 MESSAGE_FRAGMENTS	equ	0A52h	; The shared fragments that messages put in by number.
-ERROR_KIND_PREFIXES	equ	0A70h	; The prefixes of error message lines by their kind.
+ERROR_KIND_PREFIXES	equ	0A70h	; The message of each error and warning by its number (TASM's name; not prefixes: TASMX3.ASM).
 DEBUG_STREAM_HANDLERS	equ	1A6Eh	; The writer of each kind of debug entry recorded by ?DEBUG.
 COMPILE_PARAM_TEXTS	equ	1A8Eh	; Address and length pairs of the compile parameter texts.
 FIXUP_LOCATION_TYPES	equ	1AD4h	; The fixup location type and frame codes by kind of fixup.
@@ -508,3 +508,25 @@ INIT_MEMORY_FLAGS	equ	58DCh	; Start up flags whose bits 1 and 2 ask ASSEMBLE_INI
 LISTING_FILE_OPEN	equ	58DDh	; Set while a listing or cross reference file is open so a fatal error closes it.
 OBJ_FILE_OPEN	equ	58DEh	; Set while the object file is being written so a fatal error finishes it.
 OBJ_FILE_WRITTEN	equ	58DFh	; Set once the object file is written so a later fatal error deletes it.
+; OPERAND: an operand record (NEW_OPERAND clears 28h bytes of 3 paragraphs). LEFT_OPERAND,
+; MIDDLE_OPERAND and RIGHT_OPERAND point at one each; the code loads them into ES:BP. The names
+; are inferred from how the code uses the fields (TASM's source has none); unnamed fields are
+; still written as numbers. The code writes these names only where ES:BP is certainly an operand
+; (a dataflow over the code from LES BP, [..._OPERAND]); elsewhere the same offsets stay numbers.
+OPERAND	struc
+OPND_SIZE	db	?	; +0: size code (1 byte, 2 word, 3 doubleword, 4 quadword, 5 six bytes, 6 ten bytes)
+	db	?	; +1
+	dw	?	; +2
+OPND_FLAGS	db	?	; +4: kind bits (40h a register operand, 80h checked not immediate, 4 relocatable)
+OPND_FLAGS2	db	?	; +5: bit 7 complete, 6 has a type (OPND_TYPE), 5 has an override, 4 OFFSET applied
+OPND_SYMBOL	dw	?	; +6: the symbol the value refers to (0 when none)
+	dw	?	; +8
+OPND_VALUE	dd	?	; +0Ah: the value (low word, then the high word at +0Ch)
+OPND_REGISTER	dw	?	; +0Eh: the register symbol of a register operand
+	dw	6 dup (?)	; +10h to +1Bh
+OPND_TYPE	dw	?	; +1Ch: its type (with OPND_TYPE_CODE), inherited by INHERIT_TYPE
+OPND_OVERRIDE	dw	3 dup (?)	; +1Eh: its segment override, inherited by INHERIT_OVERRIDE
+OPND_VALUE_SIGN	db	?	; +24h: the byte above the value: its sign (bit 7) and carry
+OPND_TYPE_CODE	db	?	; +25h: the type code that goes with OPND_TYPE
+	dw	?	; +26h
+OPERAND	ends
