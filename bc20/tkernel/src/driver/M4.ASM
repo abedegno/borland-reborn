@@ -1,12 +1,27 @@
 	.286p
 	locals
-; The data this module names, by offset in the segment DS holds at each use (the segment
-; is the second word of each comment). Uses where DS is not known still write numbers.
-ALLOC_TABLE_COUNT	equ	0Eh	; ALLOC_TABLE: Number of 16 byte entries in the allocation table that starts at 10h.
+; The fields this module names by equ, by where they are (the word after the semicolon):
+;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's S5FD)
+;   LOW_MEMORY: the interrupt vectors and BIOS data in low memory
+;   DRIVER_DATA: the driver's data (S589)
+;   ALLOC_TABLE: the allocation table
+VCPI_ENTRY_SELECTOR	equ	4Dh	; COMM_AREA: Selector half of the VCPI far entry at 49h, nonzero when the driver runs under VCPI.
+IVT_INT67_SEGMENT	equ	19Eh	; LOW_MEMORY: Segment word of the INT 67h vector.
 EMS_PT_HANDLE	equ	140h	; DRIVER_DATA: EMS handle whose page holds the VCPI page tables.
 EMS_MEM_HANDLE	equ	142h	; DRIVER_DATA: Second EMS handle, the memory taken from EMS, freed on exit.
 VCPI_PAGE_TABLE_SEG	equ	14Ah	; DRIVER_DATA: Segment of the page table buffer passed to VCPI and filled by SWITCH_STACK.
-IVT_INT67_SEGMENT	equ	19Eh	; LOW_MEMORY: Segment word of the INT 67h vector.
+ALLOC_TABLE_COUNT	equ	0Eh	; ALLOC_TABLE: Number of 16 byte entries in the allocation table that starts at 10h.
+
+; DESCRIPTOR: an 80286 descriptor (8 bytes), with the two bytes the 80386 gives to the limit's top
+; and granularity and to the base's top.
+DESCRIPTOR	struc
+D_LIMIT	dw	0	; limit, bits 0 to 15
+D_BASE_LO	dw	0	; base, bits 0 to 15
+D_BASE_MID	db	0	; base, bits 16 to 23
+D_ACCESS	db	0	; access byte
+D_LIMIT_HI	db	0	; limit bits 16 to 19, 80h the granularity bit
+D_BASE_HI	db	0	; base, bits 24 to 31
+DESCRIPTOR	ends
 
 S000	segment byte public 'CODE'
 S000	ends
@@ -121,7 +136,7 @@ HOOK_INT67:	push	dx	;@04F70
 	int	21h	;@04F8D
 @@2:	mov	ax, S5FD	;@04F8F
 	mov	es, ax	;@04F92
-	cmp	word ptr es:[4Dh], 0	;@04F94
+	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@04F94
 	jne	@@3	;@04F9A
 	xor	ax, ax	;@04F9C
 	jmp	@@4	;@04F9E
@@ -246,23 +261,29 @@ S9CF	ends
 
 S589	segment para public 'CODE'
 	assume	cs:S589
-S589_START	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0	;@05890
-	db	0, 10h, 93h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 93h, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'MICROSOFT', 0, 'VDISK', 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '!!PARAM-BLOCK!!'
-	db	4, 2, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 10h, 0, 0
-	db	1, 0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 0, 40h, 0, 0, 50h, 0, 0, 60h
-	db	0, 0, 70h, 0, 0, 0, 0, 0, 0D0h, 0, 0, 0, 0, 0, 0, 2, 0, 0, 40h
-	db	0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 40h, 0, 0, 0, 0, 3Ch
-	db	0, 0, 0, 0, 0, 0, 10h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 70h, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0
+; S589: the driver's data (DRIVER_DATA; the other modules name its fields by equates). It starts
+; with the GDT for INT 15h function 87h block moves (six descriptors), and holds the parameter
+; block for the kernel from A1h, after its marker '!!PARAM-BLOCK!!'.
+S589_START	DESCRIPTOR	<>	; 00h	;@05890
+	DESCRIPTOR	<>	; 08h
+	DESCRIPTOR	<0FFFFh, 0, 10h, 93h, 0, 0>	; 10h: the source (MOVE_SRC_BASE at 12h)
+	DESCRIPTOR	<0FFFFh, 0, 0, 93h, 0, 0>	; 18h: the destination (MOVE_DST_BASE at 1Ah)
+	DESCRIPTOR	<>	; 20h
+	DESCRIPTOR	<>	; 28h
+	db	'MICROSOFT', 0, 'VDISK', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	'!!PARAM-BLOCK!!'
+PARAM_BLOCK	db	4, 2, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; A1h: copied to the communication area's 58h (COMM_KERNEL_PARAMS), the kernel's KD_PARAMS
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 10h, 0, 0, 1, 0, 0, 0, 1, 0
+	db	1, 0, 4, 0, 0, 0, 40h, 0, 0, 50h, 0, 0, 60h, 0, 0, 70h, 0, 0, 0, 0, 0
+	db	0D0h, 0, 0, 0, 0, 0, 0, 2, 0, 0, 40h, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0
+	db	0, 0, 0, 40h, 0, 0, 0, 0, 3Ch, 0, 0, 0, 0, 0, 0, 10h, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 70h, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0
 S589	ends
 
 S59F	segment para public 'CODE'
@@ -277,59 +298,50 @@ S59F	ends
 
 S5AD	segment para public 'CODE'
 	assume	cs:S5AD
-S5AD_START	db	0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 3, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh	;@05AD0
-	db	0, 0, 0, 92h, 0, 0, 0, 0, 0, 0, 0, 90h, 0, 0, 0FFh, 0FFh, 0, 0
-	db	0, 9Ah, 0, 0, 1Fh, 2Fh, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0
-	db	92h, 0, 0, 0, 0, 0, 0, 0, 92h, 0, 0, 0FEh, 0FFh, 0, 4, 0, 0F2h
-	db	0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0, 0, 0, 0, 0, 0F2h, 0, 0
-	db	0FFh, 0FFh, 0, 0, 0, 0FAh, 0, 0, 0FFh, 7, 0, 0, 0, 92h, 0, 0, 0FFh
-	db	0FFh, 0, 0, 0, 92h, 0, 0, 0, 40h, 0, 80h, 0Bh, 0F2h, 0, 0, 0, 40h
-	db	0, 0, 0Bh, 0F2h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0, 0
-	db	0, 9Ah, 0, 0, 0, 0, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h
-	db	0, 0, 0FFh, 0FFh, 0, 0, 0, 0FAh, 0, 0, 0, 0, 20h, 0, 0, 0E4h, 0
-	db	0, 0, 40h, 0, 0, 0Bh, 0F2h, 0, 0, 0, 40h, 0, 80h, 0Bh, 0F2h, 0
-	db	0, 0FFh, 0FFh, 0, 0, 0Fh, 0F2h, 0, 0, 0FFh, 0FFh, 0, 0, 7, 0F2h
-	db	0, 0, 0FFh, 3, 0, 0, 0, 92h, 0, 0, 0FFh, 7, 0, 0, 0, 92h, 0, 0
-	db	0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0
-	db	0, 0, 0, 0, 0, 92h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0
-	db	0, 0, 9Ah, 0, 0, 0FFh, 0FFh, 0, 0, 0, 9Ah, 0, 0, 0FFh, 0FFh, 0
-	db	0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 9Ah, 0, 0, 0FFh, 0FFh, 0
-	db	0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 9Ah, 0, 0, 0FFh, 0FFh, 0
-	db	0, 0, 92h, 0, 0, 0FFh, 0FFh, 0, 0, 0, 92h, 0, 0, 0FFh, 0FFh, 0
-	db	0, 0, 89h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0
+; S5AD: the GDT (selector 8 is its alias), 80h descriptors; DESCRIPTORS_INIT and the kernel fill in
+; the bases and limits.
+S5AD_START	DESCRIPTOR	<>	; 00h	;@05AD0
+	DESCRIPTOR	<3FFh, 0, 0, 92h, 0, 0>	; 08h: the GDT alias
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 10h: the communication area (64K)
+	DESCRIPTOR	<0, 0, 0, 90h, 0, 0>	; 18h
+	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 20h: the kernel's code
+	DESCRIPTOR	<2F1Fh, 0, 0, 92h, 0, 0>	; 28h: the communication area
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 30h: the movable window
+	DESCRIPTOR	<0, 0, 0, 92h, 0, 0>	; 38h: the kernel's data
+	DESCRIPTOR	<0FFFEh, 400h, 0, 0F2h, 0, 0>	; 40h
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 48h: the kernel's code, writable
+	DESCRIPTOR	<0, 0, 0, 0F2h, 0, 0>	; 50h
+	DESCRIPTOR	<0FFFFh, 0, 0, 0FAh, 0, 0>	; 58h: K226
+	DESCRIPTOR	<7FFh, 0, 0, 92h, 0, 0>	; 60h: the IDT alias
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 68h: the driver's protected-mode stack (S8EF)
+	DESCRIPTOR	<4000h, 8000h, 0Bh, 0F2h, 0, 0>	; 70h
+	DESCRIPTOR	<4000h, 0, 0Bh, 0F2h, 0, 0>	; 78h
+	DESCRIPTOR	<>	; 80h
+	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 88h
+	DESCRIPTOR	<0, 0, 0, 92h, 0, 0>	; 90h: the kernel's start-up stack
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 98h
+	DESCRIPTOR	<0FFFFh, 0, 0, 0FAh, 0, 0>	; A0h
+	DESCRIPTOR	<0, 20h, 0, 0E4h, 0, 0>	; A8h: a call gate (made at start)
+	DESCRIPTOR	<4000h, 0, 0Bh, 0F2h, 0, 0>	; B0h
+	DESCRIPTOR	<4000h, 8000h, 0Bh, 0F2h, 0, 0>	; B8h
+	DESCRIPTOR	<0FFFFh, 0, 0Fh, 0F2h, 0, 0>	; C0h
+	DESCRIPTOR	<0FFFFh, 0, 7, 0F2h, 0, 0>	; C8h
+	DESCRIPTOR	<3FFh, 0, 0, 92h, 0, 0>	; D0h: the GDT
+	DESCRIPTOR	<7FFh, 0, 0, 92h, 0, 0>	; D8h: the IDT
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; E0h
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; E8h
+	DESCRIPTOR	<0, 0, 0, 92h, 0, 0>	; F0h
+	DESCRIPTOR	<>	; F8h
+	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 100h: K226 as code (INT_STUBS)
+	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 108h
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 110h
+	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 118h: the driver's code
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 120h: the driver's code
+	DESCRIPTOR	<0FFFFh, 0, 0, 9Ah, 0, 0>	; 128h
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 130h
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 138h
+	DESCRIPTOR	<0FFFFh, 0, 0, 89h, 0, 0>	; 140h
+	DESCRIPTOR	57h dup (<>)	; 148h to 3F8h
 S5AD	ends
 
 S5ED	segment para public 'CODE'
@@ -349,76 +361,211 @@ S8EF	ends
 
 S8F6	segment para public 'CODE'
 	assume	cs:S8F6
-S8F6_START	db	2, 0, 0, 0, 17h, 0, 0, 29h, 0, 1, 48h, 0, 2, 62h, 0, 2, 7Eh, 0	;@08F60
-	db	2, 0A1h, 0, 1, 0C8h, 0, 2, 0DFh, 0, 2, 0FEh, 0, 2, 10h, 1, 2, 3Ch
-	db	1, 2, 57h, 1, 0, 7Eh, 1, 0, 93h, 1, 0, 0AFh, 1, 0, 0DCh, 1, 0
-	db	0EDh, 1, 0, 0FCh, 1, 0, 34h, 2, 0, 53h, 2, 1, 72h, 2, 2, 9Bh, 2
-	db	2, 0B5h, 2, 2, 0D2h, 2, 0, 0E8h, 2, 2, 0FDh, 2, 2, 1Ah, 3, 2, 39h
-	db	3, 2, 56h, 3, 2, 73h, 3, 2, 88h, 3, 2, 0B1h, 3, 2, 0D3h, 3, 2
-	db	0F5h, 3, 2, 9, 4, 2, 22h, 4, 2, 4Ch, 4, 2, 66h, 4, 2, 93h, 4, 2
-	db	0BAh, 4, 2, 0E5h, 4, 2, 10h, 5, 2, 34h, 5, 2, 49h, 5, 2, 67h, 5
-	db	2, 90h, 5, 2, 0BEh, 5, 2, 0D9h, 5, 2, 0, 6, 2, 1Fh, 6, 2, 49h
-	db	6, 2, 73h, 6, 2, 97h, 6, 2, 0BAh, 6, 2, 0E1h, 6, 2, 0, 7, 2, 1Dh
-	db	7, 2, 4Ah, 7, 2, 6Eh, 7, 2, 7Eh, 7, 2, 0A2h, 7, 2, 0C5h, 7, 2
-	db	0EBh, 7, 2, 8, 8, 2, 2Eh, 8, 2, 3Ch, 8, 2, 4Eh, 8, 2, 6Eh, 8, 2
-	db	8Fh, 8, 2, 0B0h, 8, 2, 0CDh, 8, 2, 0F7h, 8, 2, 1Ch, 9, 2, 40h
-	db	9, 2, 68h, 9, 2, 88h, 9, 2, 0A4h, 9, 2, 0B9h, 9, 2, 0D5h, 9, 2
-	db	0E6h, 9, 2, 0F8h, 9, 2, 0Dh, 0Ah, 2, 24h, 0Ah, 2, 37h, 0Ah, 2
-	db	5Eh, 0Ah, 2, 89h, 0Ah, 2, 0D3h, 0Ah, 2, 0FDh, 0Ah, 2, 29h, 0Bh
-	db	0, 73h, 0Bh, 1, 0A3h, 0Bh, 2, 0EFh, 0Bh, 1, 27h, 0Ch, 2, 44h, 0Ch
+; S8F6: TRACE_MESSAGE's table: for message n (from 1) at (n-1)*3, a byte TRACE_MESSAGE does not
+; read (0, 1 or 2), and the offset of its text in S908.
+TMSG	macro	kind, text
+	db	kind
+	dw	offset text
+	endm
+S8F6_START	label	byte
+	TMSG	2, TM_PAGING_MUST_BE_ENABLED	; 01h: Paging must be enabled	;@08F60
+	TMSG	0, TM_CANNOT_ENABLE_A20	; 02h: Cannot enable A20
+	TMSG	0, TM_S_PARAMETER_OBSOLETE_IGNO	; 03h: %s parameter obsolete, ignored
+	TMSG	1, TM_UNRECOGNIZED_MONITOR_TYPE	; 04h: Unrecognized monitor type
+	TMSG	2, TM_NEED_VALUE_FOR_S	; 05h: Need value for %s parameter
+	TMSG	2, TM_HEX_VALUE_TOO_BIG	; 06h: Hex value too big for %s parameter
+	TMSG	2, TM_DECIMAL_VALUE_TOO_BIG	; 07h: Decimal value too big for %s parameter
+	TMSG	1, TM_UNABLE_TO_OPEN_FILE	; 08h: Unable to open file %s
+	TMSG	2, TM_INVALID_VALUE_FOR_S	; 09h: Invalid value for %s parameter
+	TMSG	2, TM_BAD_PARAMETER_S	; 0Ah: Bad parameter: %s
+	TMSG	2, TM_INVALID_CHARACTER_IN_VALU	; 0Bh: Invalid character in value for %s parameter
+	TMSG	2, TM_NO_GDT_SELECTORS_AVAILABL	; 0Ch: No GDT selectors available
+	TMSG	2, TM_AMBIGUOUS_ABBREVIATION_CH	; 0Dh: Ambiguous abbreviation -- choices are:
+	TMSG	0, TM_KERNEL_NOT_INSTALLED	; 0Eh: Kernel not installed
+	TMSG	0, TM_FAILED_TO_INITIALIZE_KERN	; 0Fh: Failed to initialize kernel
+	TMSG	0, TM_ERROR_PROCESSING_PARAMETE	; 10h: Error processing parameters, no action taken
+	TMSG	0, TM_KERNEL_INSTALLED	; 11h: Kernel installed
+	TMSG	0, TM_KERNEL_REMOVED	; 12h: Kernel removed
+	TMSG	0, TM_KERNEL_ALREADY_INSTALLED_	; 13h: Kernel already installed -- please remove and reinstall
+	TMSG	0, TM_TRACE_BUFFER_ALREADY_ALLO	; 14h: Trace buffer already allocated
+	TMSG	0, TM_APPLICATION_ACCESSES_VECT	; 15h: Application accesses vector %x
+	TMSG	1, TM_ENVIRONMENT_TOO_LARGE_TO	; 16h: Environment too large to copy; truncated
+	TMSG	2, TM_FAILED_TO_GET_BASE	; 17h: Failed to get base packet
+	TMSG	2, TM_PACKET_CONTAINS_BAD_DATA	; 18h: Packet contains bad data: %x
+	TMSG	2, TM_PACKET_IS_INVALID_X	; 19h: Packet is invalid: %x
+	TMSG	0, TM_RECEIVED_TEST_PACKET	; 1Ah: Received test packet
+	TMSG	2, TM_BASE_RECEIVED_BAD_DOS	; 1Bh: Base received bad DOS packet
+	TMSG	2, TM_ERROR_IN_COPY_BASE	; 1Ch: Error in copy (base to packet)
+	TMSG	2, TM_ERROR_IN_COPY_BASE_2	; 1Dh: Error in copy (base to base)
+	TMSG	2, TM_HUMMINGBOARD_QUEUE_NOT_EM	; 1Eh: Hummingboard queue not empty
+	TMSG	2, TM_BASE_QUEUE_NOT_EMPTY	; 1Fh: Base queue not empty
+	TMSG	2, TM_ERROR_WHILE_UNLOCKING_COM	; 20h: Error while unlocking communication area
+	TMSG	2, TM_COMMUNICATION_RESOURCES_E	; 21h: Communication resources exhausted
+	TMSG	2, TM_COMM_DATA_BUFFER_IS	; 22h: Comm data buffer is too large: %x
+	TMSG	2, TM_PACKET_NOT_EXPECTED	; 23h: Packet not expected
+	TMSG	2, TM_NESTED_INTERRUPT_FAILURE	; 24h: Nested interrupt failure
+	TMSG	2, TM_DETECTED_SPURIOUS_DEBUG_E	; 25h: Detected spurious debug exception at %x%x
+	TMSG	2, TM_IRET_NOT_INSIDE_INTERRUPT	; 26h: IRET not inside interrupt
+	TMSG	2, TM_APPLICATION_REQUESTED_AN_	; 27h: Application requested an unsupported service
+	TMSG	2, TM_UNSUPPORTED_DOS_FUNCTION_	; 28h: Unsupported DOS function requested: %x
+	TMSG	2, TM_UNSUPPORTED_SERVICE_REQUE	; 29h: Unsupported service requested: %x%xat %x%x
+	TMSG	2, TM_FCB_I_O_FUNCTION	; 2Ah: FCB I/O function has record size above 4kb
+	TMSG	2, TM_PROTECTED_MODE_SETVEC_NOT	; 2Bh: Protected mode SETVEC not supported
+	TMSG	2, TM_CANNOT_ACCESS_VECTOR	; 2Ch: Cannot access vector
+	TMSG	2, TM_UNSUPPORTED_DISKETTE_CALL	; 2Dh: Unsupported diskette call: %x
+	TMSG	2, TM_FUNCTION_IS_ONLY_SUPPORTE	; 2Eh: Function is only supported for V86 tasks
+	TMSG	2, TM_ATTEMPTED_DISKETTE_I_O	; 2Fh: Attempted diskette I/O of more than 8 sectors
+	TMSG	2, TM_ERROR_READING_PROGRAM_FIL	; 30h: Error reading program file
+	TMSG	2, TM_DATA_LENGTH_ERROR_READING	; 31h: Data length error reading program file
+	TMSG	2, TM_NO_LOCAL_DESCRIPTORS_AVAI	; 32h: No local descriptors available
+	TMSG	2, TM_NO_MEMORY_AVAILABLE_FOR	; 33h: No memory available for environment block
+	TMSG	2, TM_BASE_OF_1ST_SEGMENT	; 34h: Base of 1st segment must be at least 100h
+	TMSG	2, TM_INSUFFICIENT_MEMORY_TO_LO	; 35h: Insufficient memory to load program
+	TMSG	2, TM_TRUE_SEGMENT_REQUIRED_BEF	; 36h: True segment required before alias
+	TMSG	2, TM_ERROR_READING_SEGMENT_TAB	; 37h: Error reading segment table of program
+	TMSG	2, TM_PROGRAM_CONTAINS_USE32_SE	; 38h: program contains USE32 segment
+	TMSG	2, TM_PROTECTION_VIOLATION_X_X	; 39h: Protection violation: %x%x%x
+	TMSG	2, TM_THIS_RELEASE_DOES_NOT	; 3Ah: This release does not support protected mode
+	TMSG	2, TM_IOCTL_CALL_WITH_DATA	; 3Bh: IOCTL call with data size above 4kb
+	TMSG	2, TM_BAD_FILE_FORMAT	; 3Ch: Bad file format
+	TMSG	2, TM_CONTROL_TASK_INITIALIZATI	; 3Dh: Control task initialization failure
+	TMSG	2, TM_SIGNAL_TASK_INITIALIZATIO	; 3Eh: Signal task initialization failure
+	TMSG	2, TM_V86_MEMORY_BLOCKS_HAVE	; 3Fh: V86 memory blocks have been corrupted
+	TMSG	2, TM_UNABLE_TO_CREATE_SYSTEM	; 40h: Unable to create system heap
+	TMSG	2, TM_SYSTEM_LINEAR_ADDRESS_SPA	; 41h: System linear address space exhausted
+	TMSG	2, TM_BAD_BASE_CALL	; 42h: Bad base call
+	TMSG	2, TM_RAN_OUT_OF_MEMORY	; 43h: Ran out of memory
+	TMSG	2, TM_UNABLE_TO_RELEASE_MEMORY	; 44h: Unable to release memory blocks
+	TMSG	2, TM_LOCAL_DESCRIPTOR_TABLE_TO	; 45h: Local descriptor table too large
+	TMSG	2, TM_MAXIMUM_NUMBER_OF_TASKS	; 46h: Maximum number of tasks exceeded
+	TMSG	2, TM_CANNOT_ACCESS_BIOS_TABLE	; 47h: Cannot access BIOS table: %x
+	TMSG	2, TM_CANNOT_READ_VECTOR_X	; 48h: Cannot read vector %x (from address %x%x)
+	TMSG	2, TM_UNABLE_TO_FIND_ALIAS	; 49h: Unable to find alias for selector %x
+	TMSG	2, TM_BAD_SEGMENT_IN_RELOCATION	; 4Ah: Bad segment in relocation entry: %x
+	TMSG	2, TM_RELOC_ENTRY_X_X	; 4Bh: Reloc entry %x %x points to bad key: %x
+	TMSG	2, TM_INVALID_EXTENDED_MEMORY_R	; 4Ch: Invalid extended memory request
+	TMSG	2, TM_UNABLE_TO_ALLOCATE_SELECT	; 4Dh: Unable to allocate selector
+	TMSG	2, TM_FAILED_TO_START_TASK	; 4Eh: Failed to start task
+	TMSG	2, TM_ATTEMPTED_BASE_BASE_COMPA	; 4Fh: Attempted base/base compare
+	TMSG	2, TM_BAD_SELECTOR_X	; 50h: Bad selector: %x
+	TMSG	2, TM_MOVE_OUT_OF_RANGE	; 51h: Move out of range
+	TMSG	2, TM_ERROR_IN_REMOTE_CALL	; 52h: Error in remote call
+	TMSG	2, TM_KERNEL_CANNOT_CONTINUE	; 53h: Kernel cannot continue
+	TMSG	2, TM_NO_PACKET_WAS_SENT	; 54h: No packet was sent
+	TMSG	2, TM_SYSTEM_HEAP_BLOCKS_HAVE	; 55h: System heap blocks have been corrupted
+	TMSG	2, TM_FREEING_AN_ALREADY_FREED	; 56h: Freeing an already freed system heap block
+	TMSG	2, TM_CANNOT_REMOVE_KERNEL_ANOT	; 57h: Cannot remove kernel. Another program has been installed on 
+	TMSG	2, TM_TABLE_IS_NOT_MAPPED	; 58h: Table is not mapped to the base processor
+	TMSG	2, TM_NO_MEMORY_AVAILABLE_FROM	; 59h: No memory available from VCPI (QEMM/386max)
+	TMSG	2, TM_UNKNOWN_MACHINE_PLEASE_RU	; 5Ah: Unknown machine - Please run TKINST to customize TKERNEL for
+	TMSG	0, TM_NO_EXTENDED_MEMORY_AVAILA	; 5Bh: No extended memory available, using real memory
+	TMSG	1, TM_NUMERIC_CO_PROCESSOR_UNRE	; 5Ch: Numeric co-processor unreliable because it is reset during r
+	TMSG	2, TM_MACHINE_IS_RUNNING_INCOMP	; 5Dh: Machine is running incompatible expanded memory manager
+	TMSG	1, TM_CANNOT_DETERMINE_MEMORY_S	; 5Eh: Cannot determine memory size
+	TMSG	2, TM_CANNOT_RECOVER_FROM_EXCEP	; 5Fh: Cannot recover from exception
 	db	0, 0, 0
 S8F6	ends
 
 S908	segment para public 'CODE'
 	assume	cs:S908
-S908_START	db	'Paging must be enabled', 0, 'Cannot enable A20', 0, '%s parameter obsolete, ignored'	;@09080
-	db	0, 'Unrecognized monitor type', 0, 'Need value for %s parameter'
-	db	0, 'Hex value too big for %s parameter', 0, 'Decimal value too big for %s parameter'
-	db	0, 'Unable to open file %s', 0, 'Invalid value for %s parameter'
-	db	0, 'Bad parameter: %s', 0, 'Invalid character in value for %s parameter'
-	db	0, 'No GDT selectors available', 0, 'Ambiguous abbreviation -- choices are:'
-	db	0, 'Kernel not installed', 0, 'Failed to initialize kernel', 0
-	db	'Error processing parameters, no action taken', 0, 'Kernel installed'
-	db	0, 'Kernel removed', 0, 'Kernel already installed -- please remove and rein'
-	db	'stall', 0, 'Trace buffer already allocated', 0, 'Application accesses vector %x'
-	db	0, 'Environment too large to copy; truncated', 0, 'Failed to get base packet'
-	db	0, 'Packet contains bad data: %x', 0, 'Packet is invalid: %x'
-	db	0, 'Received test packet', 0, 'Base received bad DOS packet', 0
-	db	'Error in copy (base to packet)', 0, 'Error in copy (base to base)'
-	db	0, 'Hummingboard queue not empty', 0, 'Base queue not empty', 0
-	db	'Error while unlocking communication area', 0, 'Communication resources exhausted'
-	db	0, 'Comm data buffer is too large: %x', 0, 'Packet not expected'
-	db	0, 'Nested interrupt failure', 0, 'Detected spurious debug exception at %x%x'
-	db	0, 'IRET not inside interrupt', 0, 'Application requested an unsupported service'
-	db	0, 'Unsupported DOS function requested: %x', 0, 'Unsupported service requested: %x%xat %x%x'
-	db	0, 'FCB I/O function has record size above 4kb', 0, 'Protected mode SETVEC not supported'
-	db	0, 'Cannot access vector', 0, 'Unsupported diskette call: %x'
-	db	0, 'Function is only supported for V86 tasks', 0, 'Attempted diskette I/O of more than 8 sectors'
-	db	0, 'Error reading program file', 0, 'Data length error reading program file'
-	db	0, 'No local descriptors available', 0, 'No memory available for environment block'
-	db	0, 'Base of 1st segment must be at least 100h', 0, 'Insufficient memory to load program'
-	db	0, 'True segment required before alias', 0, 'Error reading segment table of program'
-	db	0, 'program contains USE32 segment', 0, 'Protection violation: %x%x%x'
-	db	0, 'This release does not support protected mode', 0, 'IOCTL call with data size above 4kb'
-	db	0, 'Bad file format', 0, 'Control task initialization failure'
-	db	0, 'Signal task initialization failure', 0, 'V86 memory blocks have been corrupted'
-	db	0, 'Unable to create system heap', 0, 'System linear address space exhausted'
-	db	0, 'Bad base call', 0, 'Ran out of memory', 0, 'Unable to release memory blocks'
-	db	0, 'Local descriptor table too large', 0, 'Maximum number of tasks exceeded'
-	db	0, 'Cannot access BIOS table: %x', 0, 'Cannot read vector %x (from address %x%x)'
-	db	0, 'Unable to find alias for selector %x', 0, 'Bad segment in relocation entry: %x'
-	db	0, 'Reloc entry %x %x points to bad key: %x', 0, 'Invalid extended memory request'
-	db	0, 'Unable to allocate selector', 0, 'Failed to start task', 0
-	db	'Attempted base/base compare', 0, 'Bad selector: %x', 0, 'Move out of range'
-	db	0, 'Error in remote call', 0, 'Kernel cannot continue', 0, 'No packet was sent'
-	db	0, 'System heap blocks have been corrupted', 0, 'Freeing an already freed system heap block'
-	db	0, 'Cannot remove kernel. Another program has been ins', 'talled on vector chain.'
-	db	0, 'Table is not mapped to the base processor', 0, 'No memory available from VCPI (QEMM/386max)'
-	db	0, 'Unknown machine - Please run TKINST to customize T', 'KERNEL for your system.'
-	db	0, 'No extended memory available, using real memory', 0, 'Numeric co-processor unreliable because it is rese'
-	db	't during real mode switch', 0, 'Machine is running incompatible expanded memory ma'
-	db	'nager', 0, 'Cannot determine memory size', 0, 'Cannot recover from exception'
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; S908: the texts of TRACE_MESSAGE's messages (%x a hex word, %d a decimal one, %s a string).
+S908_START	label	byte
+TM_PAGING_MUST_BE_ENABLED	db	'Paging must be enabled', 0	;@09080
+TM_CANNOT_ENABLE_A20	db	'Cannot enable A20', 0
+TM_S_PARAMETER_OBSOLETE_IGNO	db	'%s parameter obsolete, ignored', 0
+TM_UNRECOGNIZED_MONITOR_TYPE	db	'Unrecognized monitor type', 0
+TM_NEED_VALUE_FOR_S	db	'Need value for %s parameter', 0
+TM_HEX_VALUE_TOO_BIG	db	'Hex value too big for %s parameter', 0
+TM_DECIMAL_VALUE_TOO_BIG	db	'Decimal value too big for %s parameter', 0
+TM_UNABLE_TO_OPEN_FILE	db	'Unable to open file %s', 0
+TM_INVALID_VALUE_FOR_S	db	'Invalid value for %s parameter', 0
+TM_BAD_PARAMETER_S	db	'Bad parameter: %s', 0
+TM_INVALID_CHARACTER_IN_VALU	db	'Invalid character in value for %s parameter', 0
+TM_NO_GDT_SELECTORS_AVAILABL	db	'No GDT selectors available', 0
+TM_AMBIGUOUS_ABBREVIATION_CH	db	'Ambiguous abbreviation -- choices are:', 0
+TM_KERNEL_NOT_INSTALLED	db	'Kernel not installed', 0
+TM_FAILED_TO_INITIALIZE_KERN	db	'Failed to initialize kernel', 0
+TM_ERROR_PROCESSING_PARAMETE	db	'Error processing parameters, no action taken', 0
+TM_KERNEL_INSTALLED	db	'Kernel installed', 0
+TM_KERNEL_REMOVED	db	'Kernel removed', 0
+TM_KERNEL_ALREADY_INSTALLED_	db	'Kernel already installed -- please remove and reinstall', 0
+TM_TRACE_BUFFER_ALREADY_ALLO	db	'Trace buffer already allocated', 0
+TM_APPLICATION_ACCESSES_VECT	db	'Application accesses vector %x', 0
+TM_ENVIRONMENT_TOO_LARGE_TO	db	'Environment too large to copy; truncated', 0
+TM_FAILED_TO_GET_BASE	db	'Failed to get base packet', 0
+TM_PACKET_CONTAINS_BAD_DATA	db	'Packet contains bad data: %x', 0
+TM_PACKET_IS_INVALID_X	db	'Packet is invalid: %x', 0
+TM_RECEIVED_TEST_PACKET	db	'Received test packet', 0
+TM_BASE_RECEIVED_BAD_DOS	db	'Base received bad DOS packet', 0
+TM_ERROR_IN_COPY_BASE	db	'Error in copy (base to packet)', 0
+TM_ERROR_IN_COPY_BASE_2	db	'Error in copy (base to base)', 0
+TM_HUMMINGBOARD_QUEUE_NOT_EM	db	'Hummingboard queue not empty', 0
+TM_BASE_QUEUE_NOT_EMPTY	db	'Base queue not empty', 0
+TM_ERROR_WHILE_UNLOCKING_COM	db	'Error while unlocking communication area', 0
+TM_COMMUNICATION_RESOURCES_E	db	'Communication resources exhausted', 0
+TM_COMM_DATA_BUFFER_IS	db	'Comm data buffer is too large: %x', 0
+TM_PACKET_NOT_EXPECTED	db	'Packet not expected', 0
+TM_NESTED_INTERRUPT_FAILURE	db	'Nested interrupt failure', 0
+TM_DETECTED_SPURIOUS_DEBUG_E	db	'Detected spurious debug exception at %x%x', 0
+TM_IRET_NOT_INSIDE_INTERRUPT	db	'IRET not inside interrupt', 0
+TM_APPLICATION_REQUESTED_AN_	db	'Application requested an unsupported service', 0
+TM_UNSUPPORTED_DOS_FUNCTION_	db	'Unsupported DOS function requested: %x', 0
+TM_UNSUPPORTED_SERVICE_REQUE	db	'Unsupported service requested: %x%xat %x%x', 0
+TM_FCB_I_O_FUNCTION	db	'FCB I/O function has record size above 4kb', 0
+TM_PROTECTED_MODE_SETVEC_NOT	db	'Protected mode SETVEC not supported', 0
+TM_CANNOT_ACCESS_VECTOR	db	'Cannot access vector', 0
+TM_UNSUPPORTED_DISKETTE_CALL	db	'Unsupported diskette call: %x', 0
+TM_FUNCTION_IS_ONLY_SUPPORTE	db	'Function is only supported for V86 tasks', 0
+TM_ATTEMPTED_DISKETTE_I_O	db	'Attempted diskette I/O of more than 8 sectors', 0
+TM_ERROR_READING_PROGRAM_FIL	db	'Error reading program file', 0
+TM_DATA_LENGTH_ERROR_READING	db	'Data length error reading program file', 0
+TM_NO_LOCAL_DESCRIPTORS_AVAI	db	'No local descriptors available', 0
+TM_NO_MEMORY_AVAILABLE_FOR	db	'No memory available for environment block', 0
+TM_BASE_OF_1ST_SEGMENT	db	'Base of 1st segment must be at least 100h', 0
+TM_INSUFFICIENT_MEMORY_TO_LO	db	'Insufficient memory to load program', 0
+TM_TRUE_SEGMENT_REQUIRED_BEF	db	'True segment required before alias', 0
+TM_ERROR_READING_SEGMENT_TAB	db	'Error reading segment table of program', 0
+TM_PROGRAM_CONTAINS_USE32_SE	db	'program contains USE32 segment', 0
+TM_PROTECTION_VIOLATION_X_X	db	'Protection violation: %x%x%x', 0
+TM_THIS_RELEASE_DOES_NOT	db	'This release does not support protected mode', 0
+TM_IOCTL_CALL_WITH_DATA	db	'IOCTL call with data size above 4kb', 0
+TM_BAD_FILE_FORMAT	db	'Bad file format', 0
+TM_CONTROL_TASK_INITIALIZATI	db	'Control task initialization failure', 0
+TM_SIGNAL_TASK_INITIALIZATIO	db	'Signal task initialization failure', 0
+TM_V86_MEMORY_BLOCKS_HAVE	db	'V86 memory blocks have been corrupted', 0
+TM_UNABLE_TO_CREATE_SYSTEM	db	'Unable to create system heap', 0
+TM_SYSTEM_LINEAR_ADDRESS_SPA	db	'System linear address space exhausted', 0
+TM_BAD_BASE_CALL	db	'Bad base call', 0
+TM_RAN_OUT_OF_MEMORY	db	'Ran out of memory', 0
+TM_UNABLE_TO_RELEASE_MEMORY	db	'Unable to release memory blocks', 0
+TM_LOCAL_DESCRIPTOR_TABLE_TO	db	'Local descriptor table too large', 0
+TM_MAXIMUM_NUMBER_OF_TASKS	db	'Maximum number of tasks exceeded', 0
+TM_CANNOT_ACCESS_BIOS_TABLE	db	'Cannot access BIOS table: %x', 0
+TM_CANNOT_READ_VECTOR_X	db	'Cannot read vector %x (from address %x%x)', 0
+TM_UNABLE_TO_FIND_ALIAS	db	'Unable to find alias for selector %x', 0
+TM_BAD_SEGMENT_IN_RELOCATION	db	'Bad segment in relocation entry: %x', 0
+TM_RELOC_ENTRY_X_X	db	'Reloc entry %x %x points to bad key: %x', 0
+TM_INVALID_EXTENDED_MEMORY_R	db	'Invalid extended memory request', 0
+TM_UNABLE_TO_ALLOCATE_SELECT	db	'Unable to allocate selector', 0
+TM_FAILED_TO_START_TASK	db	'Failed to start task', 0
+TM_ATTEMPTED_BASE_BASE_COMPA	db	'Attempted base/base compare', 0
+TM_BAD_SELECTOR_X	db	'Bad selector: %x', 0
+TM_MOVE_OUT_OF_RANGE	db	'Move out of range', 0
+TM_ERROR_IN_REMOTE_CALL	db	'Error in remote call', 0
+TM_KERNEL_CANNOT_CONTINUE	db	'Kernel cannot continue', 0
+TM_NO_PACKET_WAS_SENT	db	'No packet was sent', 0
+TM_SYSTEM_HEAP_BLOCKS_HAVE	db	'System heap blocks have been corrupted', 0
+TM_FREEING_AN_ALREADY_FREED	db	'Freeing an already freed system heap block', 0
+TM_CANNOT_REMOVE_KERNEL_ANOT	db	'Cannot remove kernel. Another program has been installed on vector chain.', 0
+TM_TABLE_IS_NOT_MAPPED	db	'Table is not mapped to the base processor', 0
+TM_NO_MEMORY_AVAILABLE_FROM	db	'No memory available from VCPI (QEMM/386max)', 0
+TM_UNKNOWN_MACHINE_PLEASE_RU	db	'Unknown machine - Please run TKINST to customize TKERNEL for your system.', 0
+TM_NO_EXTENDED_MEMORY_AVAILA	db	'No extended memory available, using real memory', 0
+TM_NUMERIC_CO_PROCESSOR_UNRE	db	'Numeric co-processor unreliable because it is reset during real mode switch', 0
+TM_MACHINE_IS_RUNNING_INCOMP	db	'Machine is running incompatible expanded memory manager', 0
+TM_CANNOT_DETERMINE_MEMORY_S	db	'Cannot determine memory size', 0
+TM_CANNOT_RECOVER_FROM_EXCEP	db	'Cannot recover from exception', 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 S908	ends
 
 S9D2	segment para stack 'CODE'

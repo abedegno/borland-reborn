@@ -1,12 +1,16 @@
 	.286p
 	locals
-; The data this module names, by offset in the segment DS holds at each use (the segment
-; is the second word of each comment). Uses where DS is not known still write numbers.
+; The fields this module names by equ, by where they are (the word after the semicolon):
+;   DRIVER_DATA: the driver's data (S589)
+;   DRIVER_VARS: the driver's data (S589)
+;   DRIVER_M1_CODE: M1's code
+;   RECORD: a record named in the comment
 DEVICE_LINK	equ	50h	; DRIVER_DATA: Next device pointer offset of the driver's DOS device header at 50h, taken from the NUL device.
 DRIVER_PSP	equ	21Fh	; DRIVER_DATA: The driver program's own PSP segment saved at start.
 SAVED_INT2F	equ	297h	; DRIVER_DATA: Offset of the previous INT 2Fh vector.
-RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The AIHB reply word at existing label RESIDENT_REPLY.
 EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also releases the EMS, XMS and INT 15h hooks; cleared at start.
+RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The AIHB reply word at existing label RESIDENT_REPLY.
+PSP_ENVIRONMENT	equ	2Ch	; RECORD: A PSP's environment segment.
 
 S000	segment byte public 'CODE'
 S000	ends
@@ -563,7 +567,7 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	je	@@6	;@0A3EC
 	call	FIND_DRIVER_IN_CHAIN	;@0A3EE
 @@6:	push	es	;@0A3F1
-	mov	es, word ptr es:[2Ch]	;@0A3F2
+	mov	es, word ptr es:[PSP_ENVIRONMENT]	;@0A3F2
 	mov	ah, 49h	;@0A3F7
 	int	21h	;@0A3F9
 	pop	es	;@0A3FB
