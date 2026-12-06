@@ -1,43 +1,55 @@
 	.286p
 	locals
-S000	segment byte public 'CODE'
-S000	ends
-S50A	segment para public 'CODE'
-S50A	ends
-S589	segment para public 'CODE'
-S589	ends
-S59F	segment para public 'CODE'
-S59F	ends
-S5AD	segment para public 'CODE'
-S5AD	ends
-S5ED	segment para public 'CODE'
-S5ED	ends
-S5FD	segment para public 'CODE'
-S5FD	ends
-S8EF	segment para public 'CODE'
-S8EF	ends
-S8F6	segment para public 'CODE'
-S8F6	ends
-S908	segment para public 'CODE'
-S908	ends
-S9CF	segment para public 'CODE'
-S9CF	ends
-S9D2	segment para stack 'CODE'
-S9D2	ends
-S9F3	segment para public 'CODE'
-S9F3	ends
-S9FA	segment byte public 'CODE'
-S9FA	ends
-SBB9	segment para public 'CODE'
-SBB9	ends
-SD33	segment para public 'BSS'
-SD33	ends
+; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
+; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
+; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
+; handle; DRV_GDT; KSTACK_SEG, the kernel's start-up stack (descriptor 90h); COMM_SEG, the
+; communication area; PM_STACK_SEG, the stack of MACHINE_INIT's return path (descriptor 68h);
+; TMSG_SEG and TMSG_TEXT_SEG, the trace message table and texts; MACHINE_DB_CODE, FIND_MACHINE;
+; DRV_STACK; DRV_BANNER; DRV_START, the start-up code (the program's entry
+; and the far entry DRV_START:0); MACHINE_DB_SEG, the machine database; DRV_BSS.
+DRV_CODE	segment byte public 'CODE'
+DRV_CODE	ends
+DRV_PM_CODE	segment para public 'CODE'
+DRV_PM_CODE	ends
+DRV_DATA	segment para public 'CODE'
+DRV_DATA	ends
+DRV_STRINGS	segment para public 'CODE'
+DRV_STRINGS	ends
+DRV_GDT	segment para public 'CODE'
+DRV_GDT	ends
+KSTACK_SEG	segment para public 'CODE'
+KSTACK_SEG	ends
+COMM_SEG	segment para public 'CODE'
+COMM_SEG	ends
+PM_STACK_SEG	segment para public 'CODE'
+PM_STACK_SEG	ends
+TMSG_SEG	segment para public 'CODE'
+TMSG_SEG	ends
+TMSG_TEXT_SEG	segment para public 'CODE'
+TMSG_TEXT_SEG	ends
+MACHINE_DB_CODE	segment para public 'CODE'
+MACHINE_DB_CODE	ends
+DRV_STACK	segment para stack 'CODE'
+DRV_STACK	ends
+DRV_BANNER	segment para public 'CODE'
+DRV_BANNER	ends
+DRV_START	segment byte public 'CODE'
+DRV_START	ends
+MACHINE_DB_SEG	segment para public 'CODE'
+MACHINE_DB_SEG	ends
+DRV_BSS	segment para public 'BSS'
+DRV_BSS	ends
 
-	extrn	VCACHE_DATA:byte
+	extrn	FIRST_CALL:byte
 
-S9FA	segment byte public 'CODE'
-	assume	cs:S9FA
-	db	2Eh, 0FFh, 2Eh, 5, 0	;@09FA0
-	dd	VCACHE_DATA
-S9FA	ends
+DRV_START	segment byte public 'CODE'
+	assume	cs:DRV_START
+; DRV_START:0, the driver's far entry (the one a client calls): a jump through the far pointer at
+; DRV_START:5, which first leads to FIRST_CALL (M1) and, once the driver has started, is patched to
+; DRIVER_HEADER:SVC_ENTRY. This module exists so that the pointer's fixup comes first in TLINK's
+; relocation order.
+	jmp	dword ptr cs:[5]	;@09FA0
+	dd	FIRST_CALL	; the pointer the jump goes through
+DRV_START	ends
 	end

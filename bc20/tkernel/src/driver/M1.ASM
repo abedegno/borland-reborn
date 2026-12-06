@@ -1,8 +1,12 @@
 	.286p
 	locals
+; TM_NUMBER, TM_ARG_BYTES: the two words a TRACE_MESSAGE call reserves below its arguments and
+; writes through BP: the message number, and the bytes of arguments pushed before (0 or 2).
+TM_NUMBER	equ	2
+TM_ARG_BYTES	equ	4
 ; The fields this module names by equ, by where they are (the word after the semicolon):
-;   DRIVER_DATA: the driver's data (S589)
-;   DRIVER_VARS: the driver's data (S589)
+;   DRIVER_DATA: the driver's data (DRV_DATA)
+;   DRIVER_VARS: the driver's data (DRV_DATA)
 ;   DRIVER_M1_CODE: M1's code
 ;   RECORD: a record named in the comment
 DEVICE_LINK	equ	50h	; DRIVER_DATA: Next device pointer offset of the driver's DOS device header at 50h, taken from the NUL device.
@@ -12,61 +16,71 @@ EXIT_CLEANUP_FLAG	equ	4Ch	; DRIVER_VARS: When set, ending a program also release
 RESIDENT_SIGNATURE	equ	323h	; DRIVER_M1_CODE: The AIHB reply word at existing label RESIDENT_REPLY.
 PSP_ENVIRONMENT	equ	2Ch	; RECORD: A PSP's environment segment.
 
-S000	segment byte public 'CODE'
-S000	ends
-S50A	segment para public 'CODE'
-S50A	ends
-S589	segment para public 'CODE'
-S589	ends
-S59F	segment para public 'CODE'
-S59F	ends
-S5AD	segment para public 'CODE'
-S5AD	ends
-S5ED	segment para public 'CODE'
-S5ED	ends
-S5FD	segment para public 'CODE'
-S5FD	ends
-S8EF	segment para public 'CODE'
-S8EF	ends
-S8F6	segment para public 'CODE'
-S8F6	ends
-S908	segment para public 'CODE'
-S908	ends
-S9CF	segment para public 'CODE'
-S9CF	ends
-S9D2	segment para stack 'CODE'
-S9D2	ends
-S9F3	segment para public 'CODE'
-S9F3	ends
-S9FA	segment byte public 'CODE'
-S9FA	ends
-SBB9	segment para public 'CODE'
-SBB9	ends
-SD33	segment para public 'BSS'
-SD33	ends
+; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
+; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
+; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
+; handle; DRV_GDT; KSTACK_SEG, the kernel's start-up stack (descriptor 90h); COMM_SEG, the
+; communication area; PM_STACK_SEG, the stack of MACHINE_INIT's return path (descriptor 68h);
+; TMSG_SEG and TMSG_TEXT_SEG, the trace message table and texts; MACHINE_DB_CODE, FIND_MACHINE;
+; DRV_STACK; DRV_BANNER; DRV_START, the start-up code (the program's entry
+; and the far entry DRV_START:0); MACHINE_DB_SEG, the machine database; DRV_BSS.
+DRV_CODE	segment byte public 'CODE'
+DRV_CODE	ends
+DRV_PM_CODE	segment para public 'CODE'
+DRV_PM_CODE	ends
+DRV_DATA	segment para public 'CODE'
+DRV_DATA	ends
+DRV_STRINGS	segment para public 'CODE'
+DRV_STRINGS	ends
+DRV_GDT	segment para public 'CODE'
+DRV_GDT	ends
+KSTACK_SEG	segment para public 'CODE'
+KSTACK_SEG	ends
+COMM_SEG	segment para public 'CODE'
+COMM_SEG	ends
+PM_STACK_SEG	segment para public 'CODE'
+PM_STACK_SEG	ends
+TMSG_SEG	segment para public 'CODE'
+TMSG_SEG	ends
+TMSG_TEXT_SEG	segment para public 'CODE'
+TMSG_TEXT_SEG	ends
+MACHINE_DB_CODE	segment para public 'CODE'
+MACHINE_DB_CODE	ends
+DRV_STACK	segment para stack 'CODE'
+DRV_STACK	ends
+DRV_BANNER	segment para public 'CODE'
+DRV_BANNER	ends
+DRV_START	segment byte public 'CODE'
+DRV_START	ends
+MACHINE_DB_SEG	segment para public 'CODE'
+MACHINE_DB_SEG	ends
+DRV_BSS	segment para public 'BSS'
+DRV_BSS	ends
 
-	public	VCACHE_DATA
+	public	FIRST_CALL, CFG_DATA_PTR, CMDLINE_SEG, CMDLINE_POS, CMDLINE_LEFT
+	public	CFG_TOKEN, CFG_MODE, CFG_IDTR, CFG_QUIET, CFG_CHAR
 	extrn	DRIVER_HEADER:byte
 	extrn	BIND_KERNEL:far
 	extrn	TRACE_MESSAGE:far
-	extrn	S589_START:byte
+	extrn	DRV_DATA_START:byte
 	extrn	STACK_RETURN:byte
-	extrn	S9F3_START:byte
+	extrn	DRV_BANNER_START:byte
 	extrn	CHECK_VCACHE:near
 
-S9FA	segment byte public 'CODE'
-	assume	cs:S9FA
-start:	db	0B8h	;@09FA9
-	dw	seg STACK_RETURN
+DRV_START	segment byte public 'CODE'
+	assume	cs:DRV_START
+; start: the driver program's entry: its own stack set, its memory shrunk (DOS function 4Ah), the
+; resident kernel looked for, then CHECK_VCACHE (the start-up) and the kernel run.
+start:	mov	ax, seg STACK_RETURN	;@09FA9
 	mov	ss, ax	;@09FAC
 	mov	sp, 205h	;@09FAE
-	mov	bx, SD33	;@09FB1
+	mov	bx, DRV_BSS	;@09FB1
 	mov	ax, es	;@09FB4
 	sub	bx, ax	;@09FB6
 	inc	bx	;@09FB8
 	mov	ah, 4Ah	;@09FB9
 	int	21h	;@09FBB
-	mov	ax, seg S589_START	;@09FBD
+	mov	ax, seg DRV_DATA_START	;@09FBD
 	mov	ds, ax	;@09FC0
 	mov	byte ptr ds:[EXIT_CLEANUP_FLAG], 0	;@09FC2
 	mov	ax, seg DRIVER_HEADER	;@09FC7
@@ -91,8 +105,8 @@ start:	db	0B8h	;@09FA9
 @@4:	sub	sp, 4	;@09FF9
 	push	bp	;@09FFC
 	mov	bp, sp	;@09FFD
-	mov	word ptr [bp+4], 0	;@09FFF
-	mov	word ptr [bp+2], 0Eh	;@0A004
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@09FFF
+	mov	word ptr [bp+TM_NUMBER], 0Eh	;@0A004
 	pop	bp	;@0A009
 	call	far ptr TRACE_MESSAGE	;@0A00A
 	add	sp, 4	;@0A00F
@@ -101,19 +115,19 @@ start:	db	0B8h	;@09FA9
 @@6:	sub	sp, 4	;@0A018
 	push	bp	;@0A01B
 	mov	bp, sp	;@0A01C
-	mov	word ptr [bp+4], 0	;@0A01E
-	mov	word ptr [bp+2], 10h	;@0A023
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A01E
+	mov	word ptr [bp+TM_NUMBER], 10h	;@0A023
 	pop	bp	;@0A028
 	call	far ptr TRACE_MESSAGE	;@0A029
 	add	sp, 4	;@0A02E
 	jmp	@@23	;@0A031
-@@7:	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A034
+@@7:	cmp	byte ptr cs:CFG_QUIET, 0	;@0A034
 	je	@@8	;@0A03A
 	jmp	@@17	;@0A03C
 @@8:	push	ds	;@0A03F
 	push	dx	;@0A040
 	push	ax	;@0A041
-	mov	ax, seg S9F3_START	;@0A042
+	mov	ax, seg DRV_BANNER_START	;@0A042
 	mov	ds, ax	;@0A045
 	mov	dx, 0	;@0A047
 	mov	ah, 9	;@0A04A
@@ -128,7 +142,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A05A
 	push	dx	;@0A05B
 	push	ax	;@0A05C
-	mov	ax, seg S9F3_START	;@0A05D
+	mov	ax, seg DRV_BANNER_START	;@0A05D
 	mov	ds, ax	;@0A060
 	mov	dx, 20h	;@0A062
 	mov	ah, 9	;@0A065
@@ -140,7 +154,7 @@ start:	db	0B8h	;@09FA9
 @@9:	push	ds	;@0A06F
 	push	dx	;@0A070
 	push	ax	;@0A071
-	mov	ax, seg S9F3_START	;@0A072
+	mov	ax, seg DRV_BANNER_START	;@0A072
 	mov	ds, ax	;@0A075
 	mov	dx, 22h	;@0A077
 	mov	ah, 9	;@0A07A
@@ -152,7 +166,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A082
 	push	dx	;@0A083
 	push	ax	;@0A084
-	mov	ax, seg S9F3_START	;@0A085
+	mov	ax, seg DRV_BANNER_START	;@0A085
 	mov	ds, ax	;@0A088
 	mov	dx, 24h	;@0A08A
 	mov	ah, 9	;@0A08D
@@ -167,7 +181,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A09D
 	push	dx	;@0A09E
 	push	ax	;@0A09F
-	mov	ax, seg S9F3_START	;@0A0A0
+	mov	ax, seg DRV_BANNER_START	;@0A0A0
 	mov	ds, ax	;@0A0A3
 	mov	dx, 26h	;@0A0A5
 	mov	ah, 9	;@0A0A8
@@ -179,7 +193,7 @@ start:	db	0B8h	;@09FA9
 @@11:	push	ds	;@0A0B2
 	push	dx	;@0A0B3
 	push	ax	;@0A0B4
-	mov	ax, seg S9F3_START	;@0A0B5
+	mov	ax, seg DRV_BANNER_START	;@0A0B5
 	mov	ds, ax	;@0A0B8
 	mov	dx, 28h	;@0A0BA
 	mov	ah, 9	;@0A0BD
@@ -191,7 +205,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A0C5
 	push	dx	;@0A0C6
 	push	ax	;@0A0C7
-	mov	ax, seg S9F3_START	;@0A0C8
+	mov	ax, seg DRV_BANNER_START	;@0A0C8
 	mov	ds, ax	;@0A0CB
 	mov	dx, 2Ah	;@0A0CD
 	mov	ah, 9	;@0A0D0
@@ -206,7 +220,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A0E0
 	push	dx	;@0A0E1
 	push	ax	;@0A0E2
-	mov	ax, seg S9F3_START	;@0A0E3
+	mov	ax, seg DRV_BANNER_START	;@0A0E3
 	mov	ds, ax	;@0A0E6
 	mov	dx, 2Ch	;@0A0E8
 	mov	ah, 9	;@0A0EB
@@ -218,7 +232,7 @@ start:	db	0B8h	;@09FA9
 @@13:	push	ds	;@0A0F5
 	push	dx	;@0A0F6
 	push	ax	;@0A0F7
-	mov	ax, seg S9F3_START	;@0A0F8
+	mov	ax, seg DRV_BANNER_START	;@0A0F8
 	mov	ds, ax	;@0A0FB
 	mov	dx, 2Eh	;@0A0FD
 	mov	ah, 9	;@0A100
@@ -234,7 +248,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A111
 	push	dx	;@0A112
 	push	ax	;@0A113
-	mov	ax, seg S9F3_START	;@0A114
+	mov	ax, seg DRV_BANNER_START	;@0A114
 	mov	ds, ax	;@0A117
 	mov	dx, 30h	;@0A119
 	mov	ah, 9	;@0A11C
@@ -246,7 +260,7 @@ start:	db	0B8h	;@09FA9
 @@15:	push	ds	;@0A126
 	push	dx	;@0A127
 	push	ax	;@0A128
-	mov	ax, seg S9F3_START	;@0A129
+	mov	ax, seg DRV_BANNER_START	;@0A129
 	mov	ds, ax	;@0A12C
 	mov	dx, 32h	;@0A12E
 	mov	ah, 9	;@0A131
@@ -258,7 +272,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A139
 	push	dx	;@0A13A
 	push	ax	;@0A13B
-	mov	ax, seg S9F3_START	;@0A13C
+	mov	ax, seg DRV_BANNER_START	;@0A13C
 	mov	ds, ax	;@0A13F
 	mov	dx, 34h	;@0A141
 	mov	ah, 9	;@0A144
@@ -269,7 +283,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A14B
 	push	dx	;@0A14C
 	push	ax	;@0A14D
-	mov	ax, seg S9F3_START	;@0A14E
+	mov	ax, seg DRV_BANNER_START	;@0A14E
 	mov	ds, ax	;@0A151
 	mov	dx, 38h	;@0A153
 	mov	ah, 9	;@0A156
@@ -280,7 +294,7 @@ start:	db	0B8h	;@09FA9
 	push	ds	;@0A15D
 	push	dx	;@0A15E
 	push	ax	;@0A15F
-	mov	ax, seg S9F3_START	;@0A160
+	mov	ax, seg DRV_BANNER_START	;@0A160
 	mov	ds, ax	;@0A163
 	mov	dx, 63h	;@0A165
 	mov	ah, 9	;@0A168
@@ -294,8 +308,8 @@ start:	db	0B8h	;@09FA9
 	sub	sp, 4	;@0A175
 	push	bp	;@0A178
 	mov	bp, sp	;@0A179
-	mov	word ptr [bp+4], 0	;@0A17B
-	mov	word ptr [bp+2], 13h	;@0A180
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A17B
+	mov	word ptr [bp+TM_NUMBER], 13h	;@0A180
 	pop	bp	;@0A185
 	call	far ptr TRACE_MESSAGE	;@0A186
 	add	sp, 4	;@0A18B
@@ -305,37 +319,36 @@ start:	db	0B8h	;@09FA9
 	sub	sp, 4	;@0A198
 	push	bp	;@0A19B
 	mov	bp, sp	;@0A19C
-	mov	word ptr [bp+4], 0	;@0A19E
-	mov	word ptr [bp+2], 0Fh	;@0A1A3
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A19E
+	mov	word ptr [bp+TM_NUMBER], 0Fh	;@0A1A3
 	pop	bp	;@0A1A8
 	call	far ptr TRACE_MESSAGE	;@0A1A9
 	add	sp, 4	;@0A1AE
 	jmp	@@23	;@0A1B1
-@@19:	mov	ds, word ptr cs:VCACHE_DATA+70	;@0A1B4
-	mov	si, word ptr cs:VCACHE_DATA+68	;@0A1B9
+@@19:	mov	ds, word ptr cs:CFG_DATA_PTR+2	;@0A1B4
+	mov	si, word ptr cs:CFG_DATA_PTR	;@0A1B9
 	pop	ax	;@0A1BE
 	cmp	byte ptr [si+6Ch], 0	;@0A1BF
 	je	@@20	;@0A1C3
 	call	SAVE_DEVICE_LINK	;@0A1C5
 	jmp	@@21	;@0A1C8
 @@20:	call	HOOK_INT2F	;@0A1CB
-@@21:	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A1CE
+@@21:	cmp	byte ptr cs:CFG_QUIET, 0	;@0A1CE
 	jne	@@22	;@0A1D4
 	sub	sp, 4	;@0A1D6
 	push	bp	;@0A1D9
 	mov	bp, sp	;@0A1DA
-	mov	word ptr [bp+4], 0	;@0A1DC
-	mov	word ptr [bp+2], 11h	;@0A1E1
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A1DC
+	mov	word ptr [bp+TM_NUMBER], 11h	;@0A1E1
 	pop	bp	;@0A1E6
 	call	far ptr TRACE_MESSAGE	;@0A1E7
 	add	sp, 4	;@0A1EC
-@@22:	mov	ds, word ptr cs:VCACHE_DATA+70	;@0A1EF
-	mov	si, word ptr cs:VCACHE_DATA+68	;@0A1F4
+@@22:	mov	ds, word ptr cs:CFG_DATA_PTR+2	;@0A1EF
+	mov	si, word ptr cs:CFG_DATA_PTR	;@0A1F4
 	mov	ah, 62h	;@0A1F9
 	int	21h	;@0A1FB
 	mov	es, bx	;@0A1FD
-	db	0BAh	;@0A1FF
-	dw	seg STACK_RETURN
+	mov	dx, seg STACK_RETURN	;@0A1FF
 	sub	dx, bx	;@0A202
 	inc	dx	;@0A204
 	mov	al, 0	;@0A205
@@ -345,6 +358,7 @@ start:	db	0B8h	;@09FA9
 	mov	ah, 4Ch	;@0A20D
 	int	21h	;@0A20F
 
+FRK_AH	equ	-2	; a byte set to 0 and never changed, returned in AH at the end
 ; FIND_RESIDENT_KERNEL: asks INT 2Fh (AX=FBA1h) for a resident kernel; carry clear and
 ; its device handle in BX when one answers with the "AIHB" signature.
 FIND_RESIDENT_KERNEL:	push	dx	;@0A211
@@ -354,7 +368,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	push	bp	;@0A215
 	mov	bp, sp	;@0A216
 	sub	sp, 2	;@0A218
-	mov	byte ptr [bp-2], 0	;@0A21B
+	mov	byte ptr [bp+FRK_AH], 0	;@0A21B
 	mov	ax, 0FBA1h	;@0A21F
 	mov	bx, 81h	;@0A222
 	push	cs	;@0A225
@@ -368,7 +382,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	jne	@@1	;@0A243
 	cmp	word ptr cs:RESIDENT_REPLY+2, 4842h	;@0A245
 	jne	@@1	;@0A24C
-	mov	ah, 1	;@0A24E
+	mov	ah, 1	; dead: AH is loaded from FRK_AH (0) at @@6	;@0A24E
 	mov	bx, 0FFFFh	;@0A250
 	jmp	@@5	;@0A253
 @@1:	mov	ax, seg DRIVER_HEADER	;@0A256
@@ -403,7 +417,7 @@ FIND_RESIDENT_KERNEL:	push	dx	;@0A211
 	je	@@5	;@0A29C
 	mov	ax, 1	;@0A29E
 @@5:	clc	;@0A2A1
-@@6:	mov	ah, byte ptr [bp-2]	;@0A2A2
+@@6:	mov	ah, byte ptr [bp+FRK_AH]	;@0A2A2
 	mov	sp, bp	;@0A2A5
 	pop	bp	;@0A2A7
 	pop	si	;@0A2A8
@@ -507,6 +521,7 @@ HOOK_INT2F:	push	es	;@0A34C
 	pop	es	;@0A372
 	ret	;@0A373
 
+KDI_BY_DEVICE	equ	-2	; 1 when the resident kernel answered through its device (a handle), 0 through INT 2Fh; 1 also unlinks the driver from the device chain
 ; KERNEL_DEVICE_IOCTL: an IOCTL write to the resident kernel's device.
 KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	push	bx	;@0A375
@@ -525,7 +540,7 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	jmp	@@8	;@0A388
 @@1:	cmp	bx, -1	;@0A38B
 	je	@@2	;@0A38E
-	mov	byte ptr [bp-2], 1	;@0A390
+	mov	byte ptr [bp+KDI_BY_DEVICE], 1	;@0A390
 	push	cs	;@0A394
 	pop	ds	;@0A395
 	mov	al, 3	;@0A396
@@ -538,7 +553,7 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	mov	ah, 3Eh	;@0A3A7
 	int	21h	;@0A3A9
 	jmp	@@3	;@0A3AB
-@@2:	mov	byte ptr [bp-2], 0	;@0A3AE
+@@2:	mov	byte ptr [bp+KDI_BY_DEVICE], 0	;@0A3AE
 	push	cs	;@0A3B2
 	pop	es	;@0A3B3
 	mov	di, 323h	;@0A3B4
@@ -563,7 +578,7 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	mov	ah, 49h	;@0A3E1
 	int	21h	;@0A3E3
 @@5:	mov	es, word ptr [si+6]	;@0A3E5
-	cmp	byte ptr [bp-2], 0	;@0A3E8
+	cmp	byte ptr [bp+KDI_BY_DEVICE], 0	;@0A3E8
 	je	@@6	;@0A3EC
 	call	FIND_DRIVER_IN_CHAIN	;@0A3EE
 @@6:	push	es	;@0A3F1
@@ -573,13 +588,13 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 	pop	es	;@0A3FB
 	mov	ah, 49h	;@0A3FC
 	int	21h	;@0A3FE
-	cmp	byte ptr cs:VCACHE_DATA+88, 0	;@0A400
+	cmp	byte ptr cs:CFG_QUIET, 0	;@0A400
 	jne	@@7	;@0A406
 	sub	sp, 4	;@0A408
 	push	bp	;@0A40B
 	mov	bp, sp	;@0A40C
-	mov	word ptr [bp+4], 0	;@0A40E
-	mov	word ptr [bp+2], 12h	;@0A413
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A40E
+	mov	word ptr [bp+TM_NUMBER], 12h	;@0A413
 	pop	bp	;@0A418
 	call	far ptr TRACE_MESSAGE	;@0A419
 	add	sp, 4	;@0A41E
@@ -599,8 +614,8 @@ KERNEL_DEVICE_IOCTL:	push	ax	;@0A374
 @@9:	sub	sp, 4	;@0A432
 	push	bp	;@0A435
 	mov	bp, sp	;@0A436
-	mov	word ptr [bp+4], 0	;@0A438
-	mov	word ptr [bp+2], 57h	;@0A43D
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A438
+	mov	word ptr [bp+TM_NUMBER], 57h	;@0A43D
 	pop	bp	;@0A442
 	call	far ptr TRACE_MESSAGE	;@0A443
 	add	sp, 4	;@0A448
@@ -625,64 +640,186 @@ FIND_NUL_DEVICE:	push	cx	;@0A44D
 	pop	cx	;@0A46F
 	ret	;@0A470
 
-; VCACHE_DATA: CHECK_VCACHE's patch area and state.
-VCACHE_DATA	db	50h, 1Eh, 0B8h	;@0A471
-	dw	seg S589_START
-	db	8Eh, 0D8h, 0C6h, 6, 4Ch, 0, 1, 0B8h, 2, 0, 0E8h, 61h, 3, 3Dh, 0, 0
-	db	75h, 3, 0EBh, 10h, 90h, 3Dh, 0FFh, 0FFh, 75h, 5, 0EBh, 3, 0EBh, 6, 90h, 1Fh
-	db	83h, 0C4h, 2, 0CBh, 2Eh, 0C7h, 6, 5, 0, 88h, 0Eh, 2Eh, 0C7h, 6, 7, 0
-	dw	seg DRIVER_HEADER
-	db	1Fh, 58h, 2Eh, 0FFh, 2Eh, 5, 0, 0, 41h, 49h, 41h, 3Dh, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24h, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 24h, 43h, 48h, 41h, 52h, 41h, 43h, 54h, 45h, 52h, 49h, 53h, 54h
-	db	49h, 43h, 53h, 0, 43h, 4Fh, 4Eh, 46h, 49h, 47h, 0, 44h, 45h, 42h, 55h, 47h
-	db	0, 44h, 45h, 56h, 49h, 43h, 45h, 0, 45h, 4Eh, 56h, 53h, 49h, 5Ah, 45h, 0
-	db	45h, 58h, 50h, 57h, 49h, 4Eh, 44h, 4Fh, 57h, 53h, 0, 48h, 45h, 4Ch, 50h, 0
-	db	48h, 49h, 47h, 48h, 4Bh, 45h, 52h, 4Eh, 45h, 4Ch, 0, 49h, 47h, 4Eh, 4Fh, 52h
-	db	45h, 49h, 4Eh, 54h, 53h, 0, 4Bh, 45h, 52h, 4Eh, 45h, 4Ch, 0, 4Bh, 49h, 4Ch
-	db	4Fh, 53h, 0, 4Ch, 44h, 54h, 53h, 49h, 5Ah, 45h, 0, 4Ch, 4Fh, 41h, 44h, 4Ch
-	db	4Fh, 57h, 0, 4Ch, 4Fh, 57h, 41h, 4Ch, 4Ch, 4Fh, 43h, 41h, 54h, 45h, 0, 4Ch
-	db	4Fh, 57h, 52h, 45h, 53h, 45h, 52h, 56h, 45h, 0, 4Dh, 45h, 47h, 53h, 0, 50h
-	db	52h, 47h, 41h, 4Ch, 4Ch, 4Fh, 57h, 53h, 49h, 4Eh, 54h, 36h, 38h, 0, 50h, 53h
-	db	32h, 0, 50h, 53h, 50h, 53h, 57h, 49h, 54h, 43h, 48h, 0, 52h, 45h, 45h, 4Eh
-	db	41h, 42h, 4Ch, 45h, 41h, 32h, 30h, 0, 52h, 45h, 4Dh, 4Fh, 56h, 45h, 0, 52h
-	db	4Bh, 45h, 52h, 4Eh, 45h, 4Ch, 0, 53h, 54h, 41h, 52h, 54h, 4Bh, 49h, 4Ch, 4Fh
-	db	0, 53h, 54h, 41h, 52h, 54h, 4Dh, 45h, 47h, 0, 54h, 52h, 41h, 43h, 45h, 0
-	db	58h, 38h, 37h, 0, 51h, 55h, 49h, 45h, 54h, 0, 0BCh, 6, 7, 0, 0, 0
-	db	0CCh, 6, 0Ah, 0, 0, 0, 0D3h, 6, 2, 60h, 0, 0, 0D9h, 6, 1, 6Ch
-	db	0, 0, 0E0h, 6, 0Bh, 0, 0, 0, 0E8h, 6, 1, 2Ah, 0, 0, 0F3h, 6
-	db	0Dh, 0, 0, 0, 0F8h, 6, 1, 33h, 0, 1, 3, 7, 1, 2Fh, 0, 0
-	db	0Eh, 7, 0Bh, 0, 0, 0, 15h, 7, 6, 5Bh, 0, 1, 1Bh, 7, 3, 6Ah
-	db	0, 0, 23h, 7, 1, 34h, 0, 0, 2Bh, 7, 3, 62h, 0, 0, 37h, 7
-	db	3, 64h, 0, 0, 42h, 7, 5, 5Bh, 0, 0, 47h, 7, 1, 4Ah, 0, 0
-	db	56h, 7, 0Bh, 0, 0, 0, 5Ah, 7, 1, 30h, 0, 0, 64h, 7, 0Bh, 0
-	db	0, 0, 70h, 7, 0Ch, 0, 0, 0, 77h, 7, 0Bh, 0, 0, 0, 7Fh, 7
-	db	6, 57h, 0, 1, 89h, 7, 5, 57h, 0, 0, 92h, 7, 2, 27h, 0, 0
-	db	98h, 7, 0Bh, 0, 0, 0, 9Ch, 7, 1, 91h, 0, 0
-S9FA	ends
+; FIRST_CALL: where the driver's far entry (DRV_START:0, M0) first leads: EXIT_CLEANUP_FLAG set and
+; CHECK_VCACHE run with AX 2 (it is the driver's start-up: the Vcache check, \CONFIG.286 and the
+; command line, read with CONFIG_KEYWORDS). On success (AX 0) the entry's pointer (DRV_START:5) is
+; made DRIVER_HEADER:SVC_ENTRY (0E88h) and the call goes on there; else AX is returned.
+FIRST_CALL:	push	ax	;@0A471
+	push	ds	;@0A472
+	mov	ax, seg DRV_DATA_START	;@0A473
+	mov	ds, ax	;@0A476
+	mov	byte ptr ds:[EXIT_CLEANUP_FLAG], 1	;@0A478
+	mov	ax, 2	;@0A47D
+	call	CHECK_VCACHE	;@0A480
+	cmp	ax, 0	;@0A483
+	jne	@@1	;@0A486
+	jmp	@@3	;@0A488
+@@1:	cmp	ax, 0FFFFh	;@0A48B
+	jne	@@2	;@0A48E
+	jmp	short @@2	;@0A490
+	jmp	@@3	; (not reached)	;@0A492
+@@2:	pop	ds	;@0A495
+	add	sp, 2	;@0A496
+	retf	;@0A499
+@@3:	mov	word ptr cs:[5], 0E88h	;@0A49A
+	mov	word ptr cs:[7], seg DRIVER_HEADER	;@0A4A1
+	pop	ds	;@0A4A8
+	pop	ax	;@0A4A9
+	jmp	dword ptr cs:[5]	;@0A4AA
+	db	0	;@0A4AF
+AIA_ENV_NAME	db	'AIA=', 0	; (inferred: an environment variable name; not read here by address)
+CFG_DATA_PTR	dd	0	; the far pointer SVC_DATA_AREA returns (the parameter block the keywords' fields are in)
+CMDLINE_SEG	dw	0	; the PSP whose command tail is read (DOS function 62h)
+CMDLINE_POS	dw	0	; the offset of the next character of the tail (from 81h)
+CMDLINE_LEFT	dw	0	; the characters of the tail still to read
+CFG_TOKEN	db	0	; the reader's state: 0, 0Ah, FEh, FFh (inferred: the kind of the last token)
+CFG_MODE	db	0	; the AL CHECK_VCACHE was called with (2 from FIRST_CALL)
+CFG_IDTR	db	6 dup (0)	; SIDT's limit and base; its last byte the base's top (CFG_IDTR+5)
+	db	0, 0
+CFG_QUIET	db	0	; the QUIET setting (the parameter block's 91h); the start-up banner is not shown when set
+CFG_CHAR	db	0	; the character just read ('#' starts a comment)
+CFG_LINE	db	0C7h dup (0), '$'	; a line buffer printed by DOS function 9 (inferred)
+CFG_LINE_2	db	0C8h dup (0), '$'	; another
+; CONFIG_KEYWORDS: the names of CHECK_VCACHE's \CONFIG.286 and command line options, then
+; CONFIG_OPTIONS: one six-byte entry for each: the name's offset, its kind (1 a byte flag, 2 and 3
+; numbers, 5 and 6 more numbers, 7 and 0Ah to 0Dh options handled by code; inferred from the
+; values), the field it sets in the parameter block (the kernel data's offsets: 2Ah KD_EXEC_MODE,
+; 30h KD_REAL_PSP_MODE, 62h and 64h the conventional memory wanted and left, 91h QUIET), and a byte.
+KW_CHARACTERISTICS	db	'CHARACTERISTICS', 0	;@0A65C
+KW_CONFIG	db	'CONFIG', 0
+KW_DEBUG	db	'DEBUG', 0
+KW_DEVICE	db	'DEVICE', 0
+KW_ENVSIZE	db	'ENVSIZE', 0
+KW_EXPWINDOWS	db	'EXPWINDOWS', 0
+KW_HELP	db	'HELP', 0
+KW_HIGHKERNEL	db	'HIGHKERNEL', 0
+KW_IGNOREINTS	db	'IGNOREINTS', 0
+KW_KERNEL	db	'KERNEL', 0
+KW_KILOS	db	'KILOS', 0
+KW_LDTSIZE	db	'LDTSIZE', 0
+KW_LOADLOW	db	'LOADLOW', 0
+KW_LOWALLOCATE	db	'LOWALLOCATE', 0
+KW_LOWRESERVE	db	'LOWRESERVE', 0
+KW_MEGS	db	'MEGS', 0
+KW_PRGALLOWSINT68	db	'PRGALLOWSINT68', 0
+KW_PS2	db	'PS2', 0
+KW_PSPSWITCH	db	'PSPSWITCH', 0
+KW_REENABLEA20	db	'REENABLEA20', 0
+KW_REMOVE	db	'REMOVE', 0
+KW_RKERNEL	db	'RKERNEL', 0
+KW_STARTKILO	db	'STARTKILO', 0
+KW_STARTMEG	db	'STARTMEG', 0
+KW_TRACE	db	'TRACE', 0
+KW_X87	db	'X87', 0
+KW_QUIET	db	'QUIET', 0
+CONFIG_OPTIONS	label	byte
+	dw	offset KW_CHARACTERISTICS
+	db	7
+	dw	0
+	db	0
+	dw	offset KW_CONFIG
+	db	0Ah
+	dw	0
+	db	0
+	dw	offset KW_DEBUG
+	db	2
+	dw	60h
+	db	0
+	dw	offset KW_DEVICE
+	db	1
+	dw	6Ch
+	db	0
+	dw	offset KW_ENVSIZE
+	db	0Bh
+	dw	0
+	db	0
+	dw	offset KW_EXPWINDOWS
+	db	1
+	dw	2Ah
+	db	0
+	dw	offset KW_HELP
+	db	0Dh
+	dw	0
+	db	0
+	dw	offset KW_HIGHKERNEL
+	db	1
+	dw	33h
+	db	1
+	dw	offset KW_IGNOREINTS
+	db	1
+	dw	2Fh
+	db	0
+	dw	offset KW_KERNEL
+	db	0Bh
+	dw	0
+	db	0
+	dw	offset KW_KILOS
+	db	6
+	dw	5Bh
+	db	1
+	dw	offset KW_LDTSIZE
+	db	3
+	dw	6Ah
+	db	0
+	dw	offset KW_LOADLOW
+	db	1
+	dw	34h
+	db	0
+	dw	offset KW_LOWALLOCATE
+	db	3
+	dw	62h
+	db	0
+	dw	offset KW_LOWRESERVE
+	db	3
+	dw	64h
+	db	0
+	dw	offset KW_MEGS
+	db	5
+	dw	5Bh
+	db	0
+	dw	offset KW_PRGALLOWSINT68
+	db	1
+	dw	4Ah
+	db	0
+	dw	offset KW_PS2
+	db	0Bh
+	dw	0
+	db	0
+	dw	offset KW_PSPSWITCH
+	db	1
+	dw	30h
+	db	0
+	dw	offset KW_REENABLEA20
+	db	0Bh
+	dw	0
+	db	0
+	dw	offset KW_REMOVE
+	db	0Ch
+	dw	0
+	db	0
+	dw	offset KW_RKERNEL
+	db	0Bh
+	dw	0
+	db	0
+	dw	offset KW_STARTKILO
+	db	6
+	dw	57h
+	db	1
+	dw	offset KW_STARTMEG
+	db	5
+	dw	57h
+	db	0
+	dw	offset KW_TRACE
+	db	2
+	dw	27h
+	db	0
+	dw	offset KW_X87
+	db	0Bh
+	dw	0
+	db	0
+	dw	offset KW_QUIET
+	db	1
+	dw	91h
+	db	0
+DRV_START	ends
 	end	start

@@ -1,12 +1,28 @@
 	.286p
 	locals
+; SVC_ARG1 to SVC_ARG10: the word arguments of the far services (SVC_TABLE), which are called
+; with a frame: BP pushed after the far return address, the first argument at BP+6.
+SVC_ARG1	equ	6
+SVC_ARG2	equ	8
+SVC_ARG3	equ	0Ah
+SVC_ARG4	equ	0Ch
+SVC_ARG5	equ	0Eh
+SVC_ARG6	equ	10h
+SVC_ARG7	equ	12h
+SVC_ARG8	equ	14h
+SVC_ARG9	equ	16h
+SVC_ARG10	equ	18h
+; TM_NUMBER, TM_ARG_BYTES: the two words a TRACE_MESSAGE call reserves below its arguments and
+; writes through BP: the message number, and the bytes of arguments pushed before (0 or 2).
+TM_NUMBER	equ	2
+TM_ARG_BYTES	equ	4
 ; The fields this module names by equ, by where they are (the word after the semicolon):
-;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's S5FD)
+;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's COMM_SEG)
 ;   BIOS_DATA: the BIOS data (segment 40h)
 ;   LOW_MEMORY: the interrupt vectors and BIOS data in low memory
 ;   BIOS_ROM: the BIOS ROM (F000h)
-;   DRIVER_DATA: the driver's data (S589)
-;   DRIVER_VARS: the driver's data (S589)
+;   DRIVER_DATA: the driver's data (DRV_DATA)
+;   DRIVER_VARS: the driver's data (DRV_DATA)
 ;   DRIVER_HEADER: the driver's code segment, from its header
 ;   DRIVER_PM_CODE: the segment of SHL_32_C (the driver code MACHINE_INIT is in)
 ;   DRIVER_STRINGS: the driver's messages segment
@@ -64,8 +80,8 @@ EXT_MEM_SIZE	equ	48h	; DRIVER_DATA: Bytes of usable extended memory, low word.
 CLIENT_CALLBACK	equ	80h	; DRIVER_DATA: Far pointer to the client callback called for each packet.
 CLIENT_CALLBACK_ON	equ	84h	; DRIVER_DATA: Byte set when a client callback is installed.
 COMM_AREA_SEG	equ	90h	; DRIVER_DATA: Segment of the communication area shared with the base.
-INFO_BLOCK_SEG	equ	90h	; DRIVER_DATA: Segment of the S5FD information block handed to the kernel.
-PM_DATA_SEGMENT	equ	90h	; DRIVER_DATA: Real mode segment of the protected mode data area S5FD, stored by DRIVER_INIT.
+INFO_BLOCK_SEG	equ	90h	; DRIVER_DATA: Segment of the COMM_SEG information block handed to the kernel.
+PM_DATA_SEGMENT	equ	90h	; DRIVER_DATA: Real mode segment of the protected mode data area COMM_SEG, stored by DRIVER_INIT.
 EXT_MEMORY_METHOD	equ	0A8h	; DRIVER_DATA: Bits choosing how extended memory is found, 10h meaning XMS.
 PARAM_SYSTEM_FLAGS	equ	0A8h	; DRIVER_DATA: Parameter block flags for the memory method: 10h XMS, 4 FMR, 60h no extended memory.
 PARAM_KERNEL_IP	equ	0B4h	; DRIVER_DATA: Parameter block entry offset of the loaded kernel.
@@ -120,6 +136,7 @@ SLOT_EXE_CS	equ	1C56h	; DRIVER_HEADER: Initial CS field of the module's EXE head
 SLOT_OVL_LOAD_SEG	equ	1C60h	; DRIVER_HEADER: Load segment word of the DOS overlay parameter block used to load a module.
 SLOT_OVL_RELOC_SEG	equ	1C62h	; DRIVER_HEADER: Relocation factor word of the DOS overlay parameter block used to load a module.
 PM_POOL_BASE	equ	26h	; DRIVER_PM_CODE: In the segment of SHL_32_C: the linear base of the memory pool, a dword (inferred from the copy of PARAM_POOL_BASE).
+TRACE_CHAR_BUFFER	equ	30h	; DRIVER_STRINGS: the byte TRACE_FILE_CHAR writes from.
 TRACE_FILE_HANDLE	equ	31h	; DRIVER_STRINGS: DOS handle of the trace file, FFFFh while not open.
 MCB_OWNER	equ	1	; RECORD: A DOS memory control block's owner PSP.
 MCB_SIZE	equ	3	; RECORD: A DOS memory control block's size in paragraphs.
@@ -152,38 +169,46 @@ PK_REG_FLAGS	dw	?	; the flags given back
 PK_DATA	db	0C0h dup (?)	; the packet's own data area
 PACKET	ends
 
-S000	segment byte public 'CODE'
-S000	ends
-S50A	segment para public 'CODE'
-S50A	ends
-S589	segment para public 'CODE'
-S589	ends
-S59F	segment para public 'CODE'
-S59F	ends
-S5AD	segment para public 'CODE'
-S5AD	ends
-S5ED	segment para public 'CODE'
-S5ED	ends
-S5FD	segment para public 'CODE'
-S5FD	ends
-S8EF	segment para public 'CODE'
-S8EF	ends
-S8F6	segment para public 'CODE'
-S8F6	ends
-S908	segment para public 'CODE'
-S908	ends
-S9CF	segment para public 'CODE'
-S9CF	ends
-S9D2	segment para stack 'CODE'
-S9D2	ends
-S9F3	segment para public 'CODE'
-S9F3	ends
-S9FA	segment byte public 'CODE'
-S9FA	ends
-SBB9	segment para public 'CODE'
-SBB9	ends
-SD33	segment para public 'BSS'
-SD33	ends
+; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
+; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
+; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
+; handle; DRV_GDT; KSTACK_SEG, the kernel's start-up stack (descriptor 90h); COMM_SEG, the
+; communication area; PM_STACK_SEG, the stack of MACHINE_INIT's return path (descriptor 68h);
+; TMSG_SEG and TMSG_TEXT_SEG, the trace message table and texts; MACHINE_DB_CODE, FIND_MACHINE;
+; DRV_STACK; DRV_BANNER; DRV_START, the start-up code (the program's entry
+; and the far entry DRV_START:0); MACHINE_DB_SEG, the machine database; DRV_BSS.
+DRV_CODE	segment byte public 'CODE'
+DRV_CODE	ends
+DRV_PM_CODE	segment para public 'CODE'
+DRV_PM_CODE	ends
+DRV_DATA	segment para public 'CODE'
+DRV_DATA	ends
+DRV_STRINGS	segment para public 'CODE'
+DRV_STRINGS	ends
+DRV_GDT	segment para public 'CODE'
+DRV_GDT	ends
+KSTACK_SEG	segment para public 'CODE'
+KSTACK_SEG	ends
+COMM_SEG	segment para public 'CODE'
+COMM_SEG	ends
+PM_STACK_SEG	segment para public 'CODE'
+PM_STACK_SEG	ends
+TMSG_SEG	segment para public 'CODE'
+TMSG_SEG	ends
+TMSG_TEXT_SEG	segment para public 'CODE'
+TMSG_TEXT_SEG	ends
+MACHINE_DB_CODE	segment para public 'CODE'
+MACHINE_DB_CODE	ends
+DRV_STACK	segment para stack 'CODE'
+DRV_STACK	ends
+DRV_BANNER	segment para public 'CODE'
+DRV_BANNER	ends
+DRV_START	segment byte public 'CODE'
+DRV_START	ends
+MACHINE_DB_SEG	segment para public 'CODE'
+MACHINE_DB_SEG	ends
+DRV_BSS	segment para public 'BSS'
+DRV_BSS	ends
 
 	public	DRIVER_HEADER
 	public	BIND_KERNEL
@@ -217,39 +242,149 @@ FAR_CALL_TARGET_SEG	ends
 	extrn	HOOK_INT67:near
 	extrn	SHL_32_C:byte
 	extrn	MACHINE_INIT:far
-	extrn	S589_START:byte
-	extrn	S59F_START:byte
-	extrn	S5FD_START:byte
-	extrn	FIND_ALLOCATION:far
-	extrn	VCACHE_DATA:byte
+	extrn	DRV_DATA_START:byte
+	extrn	DRV_STRINGS_START:byte
+	extrn	COMM_SEG_START:byte
+	extrn	FIND_MACHINE:far
+	extrn	CFG_DATA_PTR:dword, CMDLINE_SEG:word, CMDLINE_POS:word, CMDLINE_LEFT:word
+	extrn	CFG_TOKEN:byte, CFG_MODE:byte, CFG_IDTR:byte, CFG_QUIET:byte, CFG_CHAR:byte
 	extrn	VCPI_INIT:far
 	extrn	VCPI_PAGE_TABLES:far
 
-S000	segment byte public 'CODE'
-	assume	cs:S000
+DRV_CODE	segment byte public 'CODE'
+	assume	cs:DRV_CODE
 
-; DRIVER_HEADER: the driver's header (its name "EMMXXXX0" for the EMS emulation).
-DRIVER_HEADER	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45h, 4Dh, 4Dh, 58h, 58h, 58h	;@00000
-	db	58h, 30h, 80h, 0FCh, 44h, 74h, 28h, 80h, 0FCh, 45h, 74h, 23h, 80h, 0FCh, 48h
-	db	74h, 1Eh, 80h, 0FCh, 4Eh, 74h, 19h, 80h, 0FCh, 4Fh, 74h, 14h, 80h, 0FCh, 50h
-	db	74h, 0Fh, 80h, 0FCh, 55h, 74h, 0Ah, 80h, 0FCh, 56h, 74h, 5, 2Eh, 0FFh, 2Eh, 0
-	db	0, 2Eh, 0C6h, 6, 4, 0, 1, 2Eh, 0FFh, 2Eh, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0C8h, 44h, 0, 53h, 0, 41h, 49h, 41h, 5Fh
-	db	4Fh, 53h, 20h, 20h, 0, 49h, 41h, 42h, 48h, 50h, 55h, 48h, 55h, 4Dh, 4Dh, 49h
-	db	4Eh, 47h, 42h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 65h, 2, 0E0h, 0
-	db	0E0h, 0, 0E0h, 0, 0E0h, 0, 0E0h, 0, 23h, 2, 0E0h, 0, 0E3h, 0, 27h, 2
-	db	27h, 2, 0E0h, 0, 0E0h, 0, 2Eh, 89h, 1Eh, 9Fh, 0, 2Eh, 8Ch, 6, 0A1h, 0
-	db	0CBh, 0, 0, 0, 0, 53h, 51h, 52h, 56h, 57h, 1Eh, 6, 0Eh, 1Fh, 2Eh, 0C4h
-	db	3Eh, 9Fh, 0, 26h, 8Ah, 5Dh, 2, 32h, 0FFh, 83h, 0FBh, 10h, 76h, 9, 26h, 0C7h
-	db	45h, 3, 3, 81h, 0EBh, 14h, 90h, 0D1h, 0E3h, 2Eh, 0FFh, 97h, 72h, 0, 2Eh, 0C4h
-	db	3Eh, 9Fh, 0, 0Dh, 0, 1, 26h, 89h, 45h, 3, 7, 1Fh, 5Fh, 5Eh, 5Ah, 59h
-	db	5Bh, 0CBh, 33h, 0C0h, 0C3h, 6, 57h, 1Eh, 56h, 26h, 0C4h, 7Dh, 0Eh, 26h, 8Ah, 25h
-	db	26h, 0C7h, 5, 49h, 41h, 26h, 0C7h, 45h, 2, 42h, 48h, 80h, 0FCh, 81h, 75h, 3
-	db	0EBh, 23h, 90h, 80h, 0FCh, 82h, 75h, 0Fh, 26h, 0C7h, 45h, 4, 88h, 0Eh, 26h, 0C7h
-	db	45h, 6
-	dw	seg DRIVER_HEADER
-	db	0EBh, 0Fh, 90h, 80h, 0FCh, 84h, 75h, 6, 0E8h, 15h, 0, 0EBh, 4, 90h, 0EBh, 8
-	db	90h, 33h, 0C0h, 5Eh, 1Fh, 5Fh, 7, 0C3h, 0B8h, 0Ch, 0, 5Eh, 1Fh, 5Fh, 7, 0C3h
+; DRIVER_HEADER: the driver's header: a DOS character device header named "EMMXXXX0" (the name
+; programs look for to find an EMS driver), its strategy and interrupt words still 0 here. Its
+; first doubleword then serves as INT67_HOOK's saved INT 67h vector, and its byte 4 as the flag
+; INT67_HOOK sets (M3 and M4 test and clear it: cs:DRIVER_HEADER+4).
+DRIVER_HEADER	dw	0, 0	; the next device; the saved INT 67h vector	;@00000
+	dw	0	; the attributes; byte 4 the EMS call flag
+	dw	0, 0	; the strategy and interrupt routines
+	db	'EMMXXXX0'	; the device name
+; INT67_HOOK: an INT 67h handler: for the EMS functions 44h, 45h, 48h, 4Eh, 4Fh, 50h, 55h and 56h
+; (the mapping and page frame calls) the flag at DRIVER_HEADER+4 is set; every call goes on to
+; the saved vector.
+INT67_HOOK:	cmp	ah, 44h	;@00012
+	je	@@1	;@00015
+	cmp	ah, 45h	;@00017
+	je	@@1	;@0001A
+	cmp	ah, 48h	;@0001C
+	je	@@1	;@0001F
+	cmp	ah, 4Eh	;@00021
+	je	@@1	;@00024
+	cmp	ah, 4Fh	;@00026
+	je	@@1	;@00029
+	cmp	ah, 50h	;@0002B
+	je	@@1	;@0002E
+	cmp	ah, 55h	;@00030
+	je	@@1	;@00033
+	cmp	ah, 56h	;@00035
+	je	@@1	;@00038
+	jmp	dword ptr cs:DRIVER_HEADER	;@0003A
+@@1:	mov	byte ptr cs:DRIVER_HEADER+4, 1	;@0003F
+	jmp	dword ptr cs:DRIVER_HEADER	;@00045
+; DRIVER_SIGNATURES: data the driver keeps after the device header, among them the names
+; "AIA_OS" and "IABHPUHUMMINGB" (not read by these modules by address).
+DRIVER_SIGNATURES	db	0, 0, 0, 0, 0, 0, 0FFh, 0FFh, 0FFh, 0FFh, 0, 0C8h, 44h, 0, 53h, 0	;@0004A
+	db	'AIA_OS  ', 0, 'IABHPUHUMMINGB', 0
+; DEVICE_COMMANDS: DEVICE_INTERRUPT's handler for each device driver command 0 to 10h: reading
+; (4) gives DEVICE_READ, IOCTL input (0Ch) DEVICE_IOCTL_IN, output status (0Ah) DEVICE_READY,
+; open and close (0Dh, 0Eh) DEVICE_DONE; the others DEVICE_NOTHING.
+DEVICE_COMMANDS	dw	offset DEVICE_NOTHING	; 0	;@00072
+	dw	offset DEVICE_NOTHING	; 1
+	dw	offset DEVICE_NOTHING	; 2
+	dw	offset DEVICE_NOTHING	; 3
+	dw	offset DEVICE_READ	; 4
+	dw	offset DEVICE_NOTHING	; 5
+	dw	offset DEVICE_NOTHING	; 6
+	dw	offset DEVICE_NOTHING	; 7
+	dw	offset DEVICE_NOTHING	; 8
+	dw	offset DEVICE_NOTHING	; 9
+	dw	offset DEVICE_READY	; 0Ah
+	dw	offset DEVICE_NOTHING	; 0Bh
+	dw	offset DEVICE_IOCTL_IN	; 0Ch
+	dw	offset DEVICE_DONE	; 0Dh
+	dw	offset DEVICE_DONE	; 0Eh
+	dw	offset DEVICE_NOTHING	; 0Fh
+	dw	offset DEVICE_NOTHING	; 10h
+; DEVICE_STRATEGY: the device driver's strategy routine: the request header ES:BX kept.
+DEVICE_STRATEGY:	mov	word ptr cs:DEVICE_REQUEST, bx	;@00094
+	mov	word ptr cs:DEVICE_REQUEST+2, es	;@00099
+	retf	;@0009E
+DEVICE_REQUEST	dd	0	; the request header DEVICE_STRATEGY was given	;@0009F
+; DEVICE_INTERRUPT: the device driver's interrupt routine: the command (request byte 2) run
+; through DEVICE_COMMANDS, its AX or-ed with 100h (done) as the status (+3); 8103h (error,
+; unknown command) for a command above 10h.
+DEVICE_INTERRUPT:	push	bx	;@000A3
+	push	cx	;@000A4
+	push	dx	;@000A5
+	push	si	;@000A6
+	push	di	;@000A7
+	push	ds	;@000A8
+	push	es	;@000A9
+	push	cs	;@000AA
+	pop	ds	;@000AB
+	les	di, dword ptr cs:DEVICE_REQUEST	;@000AC
+	mov	bl, byte ptr es:[di+2]	;@000B1
+	xor	bh, bh	;@000B5
+	cmp	bx, 10h	;@000B7
+	jbe	@@1	;@000BA
+	mov	word ptr es:[di+3], 8103h	;@000BC
+	jmp	@@2	;@000C2
+@@1:	shl	bx, 1	;@000C5
+	call	word ptr cs:[bx+DEVICE_COMMANDS]	;@000C7
+	les	di, dword ptr cs:DEVICE_REQUEST	;@000CC
+	or	ax, 100h	;@000D1
+	mov	word ptr es:[di+3], ax	;@000D4
+@@2:	pop	es	;@000D8
+	pop	ds	;@000D9
+	pop	di	;@000DA
+	pop	si	;@000DB
+	pop	dx	;@000DC
+	pop	cx	;@000DD
+	pop	bx	;@000DE
+	retf	;@000DF
+; DEVICE_NOTHING: a device command that does nothing: status 0 (done).
+DEVICE_NOTHING:	xor	ax, ax	;@000E0
+	ret	;@000E2
+; DEVICE_IOCTL_IN: device command 0Ch, IOCTL input: the buffer (request +0Eh) gets 'IABH' over
+; its first byte, the subfunction: 81h only answers, 82h gives the far service entry
+; SVC_ENTRY at +4, 84h fills the kernel's information block (FILL_KERNEL_INFO); others fail
+; with status 0Ch.
+DEVICE_IOCTL_IN:	push	es	;@000E3
+	push	di	;@000E4
+	push	ds	;@000E5
+	push	si	;@000E6
+	les	di, dword ptr es:[di+0Eh]	;@000E7
+	mov	ah, byte ptr es:[di]	;@000EB
+	mov	word ptr es:[di], 4149h	;@000EE
+	mov	word ptr es:[di+2], 4842h	;@000F3
+	cmp	ah, 81h	;@000F9
+	jne	@@1	;@000FC
+	jmp	@@4	;@000FE
+@@1:	cmp	ah, 82h	;@00101
+	jne	@@2	;@00104
+	mov	word ptr es:[di+4], offset SVC_ENTRY	;@00106
+	mov	word ptr es:[di+6], seg DRIVER_HEADER	;@0010C
+	jmp	@@4	;@00112
+@@2:	cmp	ah, 84h	;@00115
+	jne	@@3	;@00118
+	call	FILL_KERNEL_INFO	;@0011A
+	jmp	@@4	;@0011D
+@@3:	jmp	@@5	;@00120
+@@4:	xor	ax, ax	;@00123
+	pop	si	;@00125
+	pop	ds	;@00126
+	pop	di	;@00127
+	pop	es	;@00128
+	ret	;@00129
+@@5:	mov	ax, 0Ch	;@0012A
+	pop	si	;@0012D
+	pop	ds	;@0012E
+	pop	di	;@0012F
+	pop	es	;@00130
+	ret	;@00131
 
 ; FILL_KERNEL_INFO: the information block at ES:DI filled in for the kernel (its entry segment,
 ; memory sizes, the trace flag).
@@ -261,7 +396,7 @@ FILL_KERNEL_INFO:	push	ax	;@00132
 	push	di	;@00137
 	mov	ax, word ptr cs:KERNEL_ENTRY+2	;@00138
 	mov	word ptr es:[di+8], ax	;@0013C
-	mov	ax, seg S589_START	;@00140
+	mov	ax, seg DRV_DATA_START	;@00140
 	mov	ds, ax	;@00143
 	xor	ax, ax	;@00145
 	cmp	word ptr ds:[CONV_POOL_KB], 0	;@00147
@@ -270,7 +405,7 @@ FILL_KERNEL_INFO:	push	ax	;@00132
 @@1:	mov	word ptr es:[di+0Ah], ax	;@00151
 	xor	ax, ax	;@00155
 	push	es	;@00157
-	mov	ax, seg S5FD_START	;@00158
+	mov	ax, seg COMM_SEG_START	;@00158
 	mov	es, ax	;@0015B
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@0015D
 	pop	es	;@00163
@@ -350,18 +485,49 @@ UNHOOK_INT15:	push	es	;@001E5
 	pop	es	;@0021D
 	ret	;@0021E
 
-; KERNEL_ENTRY: the kernel's entry and small stubs.
-KERNEL_ENTRY	db	0, 0, 0, 0, 0B8h, 0, 0, 0C3h, 33h, 0C0h, 0C3h, 2Eh, 2	;@0021F
-	dw	seg DRIVER_HEADER
-	db	41h, 2Eh, 49h, 2Eh, 41h, 72h, 63h, 68h, 69h, 74h, 65h, 63h, 74h, 73h, 20h, 50h
-	db	72h, 6Fh, 74h, 65h, 63h, 74h, 65h, 64h, 20h, 4Dh, 6Fh, 64h, 65h, 20h, 44h, 72h
-	db	69h, 76h, 65h, 72h, 20h, 20h, 76h, 65h, 72h, 73h, 69h, 6Fh, 6Eh, 20h, 32h, 2Eh
-	db	30h, 2Eh, 33h, 34h, 0Ah, 0Dh, 1Ah, 6, 57h, 1Eh, 56h, 51h, 2Eh, 81h, 3Eh, 2Ah
-	db	2, 65h, 2, 72h, 7, 2Eh, 0C7h, 6, 2Ah, 2, 2Eh, 2, 26h, 8Bh, 4Dh, 12h
-	db	26h, 0C4h, 7Dh, 0Eh, 2Eh, 0C5h, 36h, 2Ah, 2, 2Eh, 1, 0Eh, 2Ah, 2, 0FCh, 0F3h
-	db	0A4h, 33h, 0C0h, 59h, 5Eh, 1Fh, 5Fh, 7, 0C3h, 0, 0, 0, 0, 3Dh, 0A1h, 0FBh
-	db	74h, 5, 2Eh, 0FFh, 2Eh, 97h, 2
-	push	bp	;@002A5
+; KERNEL_ENTRY: the kernel's entry (a far pointer, filled in when it is loaded).
+KERNEL_ENTRY	dd	0	;@0021F
+; DEVICE_READY: device command 0Ah (output status): status 0, ready.
+DEVICE_READY:	mov	ax, 0	;@00223
+	ret	;@00226
+; DEVICE_DONE: device commands 0Dh and 0Eh (open, close): status 0.
+DEVICE_DONE:	xor	ax, ax	;@00227
+	ret	;@00229
+; BANNER_POS: where DEVICE_READ reads next in BANNER (a far pointer).
+BANNER_POS	dw	$+4, seg DRIVER_HEADER	; $+4: BANNER, written so to keep TASM's fixup order	;@0022A
+BANNER	db	'A.I.Architects Protected Mode Driver  version 2.0.34', 0Ah, 0Dh, 1Ah
+; DEVICE_READ: device command 4 (read): the count (request +12h) of bytes copied from BANNER_POS
+; to the buffer (+0Eh), starting over at BANNER once the end is passed: reading the device
+; gives the banner.
+DEVICE_READ:	push	es	;@00265
+	push	di	;@00266
+	push	ds	;@00267
+	push	si	;@00268
+	push	cx	;@00269
+	cmp	word ptr cs:BANNER_POS, offset DEVICE_READ	;@0026A
+	jb	@@1	;@00271
+	mov	word ptr cs:BANNER_POS, offset BANNER	;@00273
+@@1:	mov	cx, word ptr es:[di+12h]	;@0027A
+	les	di, dword ptr es:[di+0Eh]	;@0027E
+	lds	si, dword ptr cs:BANNER_POS	;@00282
+	add	word ptr cs:BANNER_POS, cx	;@00287
+	cld	;@0028C
+	rep	movsb	;@0028D
+	xor	ax, ax	;@0028F
+	pop	cx	;@00291
+	pop	si	;@00292
+	pop	ds	;@00293
+	pop	di	;@00294
+	pop	es	;@00295
+	ret	;@00296
+SAVED_INT2F_VECTOR	dd	0	; the INT 2Fh vector INT2F_HOOK passes calls on to	;@00297
+I2F_FLAGS	equ	6	; the caller's flags in the interrupt frame (carry cleared on return)
+; INT2F_HOOK: the driver's INT 2Fh handler: AX FBA1h is answered (below), others go on to the
+; saved vector.
+INT2F_HOOK:	cmp	ax, 0FBA1h	;@0029B
+	je	@@1	;@0029E
+	jmp	dword ptr cs:SAVED_INT2F_VECTOR	;@002A0
+@@1:	push	bp	;@002A5
 	mov	bp, sp	;@002A6
 	mov	word ptr es:[di], 4149h	;@002A8
 	mov	word ptr es:[di+2], 4842h	;@002AD
@@ -370,7 +536,7 @@ KERNEL_ENTRY	db	0, 0, 0, 0, 0B8h, 0, 0, 0C3h, 33h, 0C0h, 0C3h, 2Eh, 2	;@0021F
 	jmp	@@7	;@002B9
 @@3:	cmp	bx, 82h	;@002BC
 	jne	@@4	;@002C0
-	mov	word ptr es:[di+4], 0E88h	;@002C2
+	mov	word ptr es:[di+4], offset SVC_ENTRY	;@002C2
 	mov	word ptr es:[di+6], seg DRIVER_HEADER	;@002C8
 	jmp	@@7	;@002CE
 @@4:	cmp	bx, 84h	;@002D1
@@ -397,7 +563,7 @@ KERNEL_ENTRY	db	0, 0, 0, 0, 0B8h, 0, 0, 0C3h, 33h, 0C0h, 0C3h, 2Eh, 2	;@0021F
 	pop	ds	;@00305
 	pop	dx	;@00306
 	pop	ax	;@00307
-@@7:	and	byte ptr [bp+6], 0FEh	;@00308
+@@7:	and	byte ptr [bp+I2F_FLAGS], 0FEh	;@00308
 	pop	bp	;@0030C
 	iret	;@0030D
 
@@ -451,7 +617,7 @@ KERNEL_HANDLE	dw	0FFFFh	; 95h: the open file's handle, FFFFh when closed
 ; BIND_KERNEL: the kernel's entry set up from the bind record ("hb: panic - kernel is not
 ; bound to driver").
 BIND_KERNEL:	mov	ax, seg DRIVER_HEADER	;@003A7
-	mov	bx, 0E88h	;@003AA
+	mov	bx, offset SVC_ENTRY	;@003AA
 	mov	word ptr cs:KERNEL_FAR_ENTRY, bx	;@003AD
 	mov	word ptr cs:KERNEL_FAR_ENTRY+2, ax	;@003B2
 	mov	byte ptr cs:KERNEL_UNLOCATED, 0	;@003B6
@@ -1101,7 +1267,7 @@ KERNEL_FUNC_04_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00AD9
 	jae	@@1	;@00AE4
 	call	ERROR_NO_KERNEL	;@00AE6
 @@1:	mov	ax, 4	;@00AE9
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00AEC
+@@2:	jmp	dword ptr cs:[35Bh]	;@00AEC
 ; KERNEL_CALL_05_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
 ; then jumps to the kernel's far entry with AX 5.
 KERNEL_CALL_05_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00AF1
@@ -1110,7 +1276,7 @@ KERNEL_CALL_05_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00AF1
 	jae	@@1	;@00AFC
 	call	ERROR_NO_KERNEL	;@00AFE
 @@1:	mov	ax, 5	;@00B01
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B04
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B04
 ; KERNEL_FUNC_06_STUB: Driver entry stub for kernel function 6. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 6.
 KERNEL_FUNC_06_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B09
@@ -1119,7 +1285,7 @@ KERNEL_FUNC_06_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B09
 	jae	@@1	;@00B14
 	call	ERROR_NO_KERNEL	;@00B16
 @@1:	mov	ax, 6	;@00B19
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B1C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B1C
 ; KERNEL_CALL_08_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
 ; error) and jumps to the kernel entry with AX=8.
 KERNEL_CALL_08_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B21
@@ -1128,7 +1294,7 @@ KERNEL_CALL_08_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B21
 	jae	@@1	;@00B2C
 	call	ERROR_NO_KERNEL	;@00B2E
 @@1:	mov	ax, 8	;@00B31
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B34
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B34
 ; KERNEL_CALL_09_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 9
 ; (AX = 9).
 KERNEL_CALL_09_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B39
@@ -1137,7 +1303,7 @@ KERNEL_CALL_09_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B39
 	jae	@@1	;@00B44
 	call	ERROR_NO_KERNEL	;@00B46
 @@1:	mov	ax, 9	;@00B49
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B4C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B4C
 ; KERNEL_CALL_0A_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
 ; if it cannot. Then calls kernel function 0Ah with AX set to 0Ah.
 KERNEL_CALL_0A_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B51
@@ -1146,7 +1312,7 @@ KERNEL_CALL_0A_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B51
 	jae	@@1	;@00B5C
 	call	ERROR_NO_KERNEL	;@00B5E
 @@1:	mov	ax, 0Ah	;@00B61
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B64
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B64
 ; KERNEL_REQUEST_0B_STUB: Driver entry stub for kernel request 0Bh. Makes sure the kernel is
 ; loaded if needed, sets AX = 0Bh and jumps to the kernel entry.
 KERNEL_REQUEST_0B_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B69
@@ -1155,7 +1321,7 @@ KERNEL_REQUEST_0B_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B69
 	jae	@@1	;@00B74
 	call	ERROR_NO_KERNEL	;@00B76
 @@1:	mov	ax, 0Bh	;@00B79
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B7C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B7C
 ; KERNEL_CALL_0C_STUB: Driver far entry for kernel function 0Ch. It makes sure the kernel is
 ; loaded if need be, sets AX=0Ch, and jumps through the kernel's far entry at cs:[35Bh].
 KERNEL_CALL_0C_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B81
@@ -1164,7 +1330,7 @@ KERNEL_CALL_0C_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B81
 	jae	@@1	;@00B8C
 	call	ERROR_NO_KERNEL	;@00B8E
 @@1:	mov	ax, 0Ch	;@00B91
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00B94
+@@2:	jmp	dword ptr cs:[35Bh]	;@00B94
 ; KERNEL_FUNC_0D_STUB: Driver stub for kernel function 0Dh. Makes sure the kernel is loaded if
 ; needed, then sets AX to 0Dh and jumps to the kernel's far entry.
 KERNEL_FUNC_0D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B99
@@ -1173,7 +1339,7 @@ KERNEL_FUNC_0D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00B99
 	jae	@@1	;@00BA4
 	call	ERROR_NO_KERNEL	;@00BA6
 @@1:	mov	ax, 0Dh	;@00BA9
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BAC
+@@2:	jmp	dword ptr cs:[35Bh]	;@00BAC
 ; KERNEL_CALL_0E_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
 ; then jumps to the kernel's far entry with AX 0Eh.
 KERNEL_CALL_0E_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BB1
@@ -1182,7 +1348,7 @@ KERNEL_CALL_0E_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BB1
 	jae	@@1	;@00BBC
 	call	ERROR_NO_KERNEL	;@00BBE
 @@1:	mov	ax, 0Eh	;@00BC1
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BC4
+@@2:	jmp	dword ptr cs:[35Bh]	;@00BC4
 ; KERNEL_FUNC_0F_STUB: Driver entry stub for kernel function 0Fh. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 0Fh.
 KERNEL_FUNC_0F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BC9
@@ -1191,7 +1357,7 @@ KERNEL_FUNC_0F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BC9
 	jae	@@1	;@00BD4
 	call	ERROR_NO_KERNEL	;@00BD6
 @@1:	mov	ax, 0Fh	;@00BD9
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BDC
+@@2:	jmp	dword ptr cs:[35Bh]	;@00BDC
 ; KERNEL_CALL_10_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
 ; error) and jumps to the kernel entry with AX=10h.
 KERNEL_CALL_10_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BE1
@@ -1200,7 +1366,7 @@ KERNEL_CALL_10_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BE1
 	jae	@@1	;@00BEC
 	call	ERROR_NO_KERNEL	;@00BEE
 @@1:	mov	ax, 10h	;@00BF1
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00BF4
+@@2:	jmp	dword ptr cs:[35Bh]	;@00BF4
 ; KERNEL_CALL_11_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 11h
 ; (AX = 11h).
 KERNEL_CALL_11_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BF9
@@ -1209,7 +1375,7 @@ KERNEL_CALL_11_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00BF9
 	jae	@@1	;@00C04
 	call	ERROR_NO_KERNEL	;@00C06
 @@1:	mov	ax, 11h	;@00C09
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C0C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C0C
 ; KERNEL_CALL_12_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
 ; if it cannot. Then calls kernel function 12h with AX set to 12h.
 KERNEL_CALL_12_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C11
@@ -1218,7 +1384,7 @@ KERNEL_CALL_12_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C11
 	jae	@@1	;@00C1C
 	call	ERROR_NO_KERNEL	;@00C1E
 @@1:	mov	ax, 12h	;@00C21
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C24
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C24
 ; KERNEL_REQUEST_13_STUB: Driver entry stub for kernel request 13h. Makes sure the kernel is
 ; loaded if needed, sets AX = 13h and jumps to the kernel entry.
 KERNEL_REQUEST_13_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C29
@@ -1227,7 +1393,7 @@ KERNEL_REQUEST_13_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C29
 	jae	@@1	;@00C34
 	call	ERROR_NO_KERNEL	;@00C36
 @@1:	mov	ax, 13h	;@00C39
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C3C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C3C
 ; KERNEL_CALL_14_STUB: Driver far entry for kernel function 14h. It makes sure the kernel is
 ; loaded if need be, sets AX=14h, and jumps through the kernel's far entry at cs:[35Bh].
 KERNEL_CALL_14_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C41
@@ -1236,7 +1402,7 @@ KERNEL_CALL_14_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C41
 	jae	@@1	;@00C4C
 	call	ERROR_NO_KERNEL	;@00C4E
 @@1:	mov	ax, 14h	;@00C51
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C54
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C54
 ; KERNEL_FUNC_15_STUB: Driver stub for kernel function 15h. Makes sure the kernel is loaded if
 ; needed, then sets AX to 15h and jumps to the kernel's far entry.
 KERNEL_FUNC_15_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C59
@@ -1245,7 +1411,7 @@ KERNEL_FUNC_15_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C59
 	jae	@@1	;@00C64
 	call	ERROR_NO_KERNEL	;@00C66
 @@1:	mov	ax, 15h	;@00C69
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C6C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C6C
 ; KERNEL_CALL_16_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
 ; then jumps to the kernel's far entry with AX 16h.
 KERNEL_CALL_16_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C71
@@ -1254,7 +1420,7 @@ KERNEL_CALL_16_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C71
 	jae	@@1	;@00C7C
 	call	ERROR_NO_KERNEL	;@00C7E
 @@1:	mov	ax, 16h	;@00C81
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C84
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C84
 ; KERNEL_FUNC_17_STUB: Driver entry stub for kernel function 17h. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 17h.
 KERNEL_FUNC_17_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C89
@@ -1263,7 +1429,7 @@ KERNEL_FUNC_17_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00C89
 	jae	@@1	;@00C94
 	call	ERROR_NO_KERNEL	;@00C96
 @@1:	mov	ax, 17h	;@00C99
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00C9C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00C9C
 ; KERNEL_CALL_1A_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
 ; error) and jumps to the kernel entry with AX=1Ah.
 KERNEL_CALL_1A_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CA1
@@ -1272,7 +1438,7 @@ KERNEL_CALL_1A_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CA1
 	jae	@@1	;@00CAC
 	call	ERROR_NO_KERNEL	;@00CAE
 @@1:	mov	ax, 1Ah	;@00CB1
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CB4
+@@2:	jmp	dword ptr cs:[35Bh]	;@00CB4
 ; KERNEL_CALL_1B_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 1Bh
 ; (AX = 1Bh).
 KERNEL_CALL_1B_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CB9
@@ -1281,7 +1447,7 @@ KERNEL_CALL_1B_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CB9
 	jae	@@1	;@00CC4
 	call	ERROR_NO_KERNEL	;@00CC6
 @@1:	mov	ax, 1Bh	;@00CC9
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CCC
+@@2:	jmp	dword ptr cs:[35Bh]	;@00CCC
 ; KERNEL_CALL_1C_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
 ; if it cannot. Then calls kernel function 1Ch with AX set to 1Ch.
 KERNEL_CALL_1C_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CD1
@@ -1290,7 +1456,7 @@ KERNEL_CALL_1C_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CD1
 	jae	@@1	;@00CDC
 	call	ERROR_NO_KERNEL	;@00CDE
 @@1:	mov	ax, 1Ch	;@00CE1
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CE4
+@@2:	jmp	dword ptr cs:[35Bh]	;@00CE4
 ; KERNEL_REQUEST_1D_STUB: Driver entry stub for kernel request 1Dh. Makes sure the kernel is
 ; loaded if needed, sets AX = 1Dh and jumps to the kernel entry.
 KERNEL_REQUEST_1D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CE9
@@ -1299,7 +1465,7 @@ KERNEL_REQUEST_1D_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00CE9
 	jae	@@1	;@00CF4
 	call	ERROR_NO_KERNEL	;@00CF6
 @@1:	mov	ax, 1Dh	;@00CF9
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00CFC
+@@2:	jmp	dword ptr cs:[35Bh]	;@00CFC
 ; KERNEL_CALL_1E_STUB: Driver far entry for kernel function 1Eh. It makes sure the kernel is
 ; loaded if need be, sets AX=1Eh, and jumps through the kernel's far entry at cs:[35Bh].
 KERNEL_CALL_1E_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D01
@@ -1308,7 +1474,7 @@ KERNEL_CALL_1E_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D01
 	jae	@@1	;@00D0C
 	call	ERROR_NO_KERNEL	;@00D0E
 @@1:	mov	ax, 1Eh	;@00D11
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D14
+@@2:	jmp	dword ptr cs:[35Bh]	;@00D14
 ; KERNEL_FUNC_1F_STUB: Driver stub for kernel function 1Fh. Makes sure the kernel is loaded if
 ; needed, then sets AX to 1Fh and jumps to the kernel's far entry.
 KERNEL_FUNC_1F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D19
@@ -1317,7 +1483,7 @@ KERNEL_FUNC_1F_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D19
 	jae	@@1	;@00D24
 	call	ERROR_NO_KERNEL	;@00D26
 @@1:	mov	ax, 1Fh	;@00D29
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D2C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00D2C
 ; KERNEL_CALL_20_STUB: Driver far entry stub: loads the kernel if needed (error if it cannot),
 ; then jumps to the kernel's far entry with AX 20h.
 KERNEL_CALL_20_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D31
@@ -1326,7 +1492,7 @@ KERNEL_CALL_20_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D31
 	jae	@@1	;@00D3C
 	call	ERROR_NO_KERNEL	;@00D3E
 @@1:	mov	ax, 20h	;@00D41
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D44
+@@2:	jmp	dword ptr cs:[35Bh]	;@00D44
 ; KERNEL_FUNC_21_STUB: Driver entry stub for kernel function 21h. Loads the kernel first if
 ; needed, then jumps to the kernel with AX set to 21h.
 KERNEL_FUNC_21_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D49
@@ -1335,7 +1501,7 @@ KERNEL_FUNC_21_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D49
 	jae	@@1	;@00D54
 	call	ERROR_NO_KERNEL	;@00D56
 @@1:	mov	ax, 21h	;@00D59
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D5C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00D5C
 ; KERNEL_CALL_22_STUB: Kernel call stub: loads the kernel if needed (failing with the no kernel
 ; error) and jumps to the kernel entry with AX=22h.
 KERNEL_CALL_22_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D61
@@ -1344,7 +1510,7 @@ KERNEL_CALL_22_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D61
 	jae	@@1	;@00D6C
 	call	ERROR_NO_KERNEL	;@00D6E
 @@1:	mov	ax, 22h	;@00D71
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D74
+@@2:	jmp	dword ptr cs:[35Bh]	;@00D74
 ; KERNEL_CALL_23_STUB: Driver stub. Loads the kernel if need be, then calls kernel function 23h
 ; (AX = 23h).
 KERNEL_CALL_23_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D79
@@ -1353,7 +1519,7 @@ KERNEL_CALL_23_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D79
 	jae	@@1	;@00D84
 	call	ERROR_NO_KERNEL	;@00D86
 @@1:	mov	ax, 23h	;@00D89
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00D8C
+@@2:	jmp	dword ptr cs:[35Bh]	;@00D8C
 ; KERNEL_CALL_24_STUB: Driver far entry stub. Loads the kernel if needed and stops with an error
 ; if it cannot. Then calls kernel function 24h with AX set to 24h.
 KERNEL_CALL_24_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D91
@@ -1362,7 +1528,7 @@ KERNEL_CALL_24_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00D91
 	jae	@@1	;@00D9C
 	call	ERROR_NO_KERNEL	;@00D9E
 @@1:	mov	ax, 24h	;@00DA1
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00DA4
+@@2:	jmp	dword ptr cs:[35Bh]	;@00DA4
 ; KERNEL_REQUEST_25_STUB: Driver entry stub for kernel request 25h. Makes sure the kernel is
 ; loaded if needed, sets AX = 25h and jumps to the kernel entry.
 KERNEL_REQUEST_25_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00DA9
@@ -1371,7 +1537,7 @@ KERNEL_REQUEST_25_STUB:	cmp	byte ptr cs:KERNEL_UNLOCATED, 0	;@00DA9
 	jae	@@1	;@00DB4
 	call	ERROR_NO_KERNEL	;@00DB6
 @@1:	mov	ax, 25h	;@00DB9
-	db	2Eh, 0FFh, 2Eh, 5Bh, 3	;@00DBC
+@@2:	jmp	dword ptr cs:[35Bh]	;@00DBC
 
 ; SHIFT_RIGHT_32, SHIFT_LEFT_32: the 32-bit value AX:BX shifted by CL.
 SHIFT_RIGHT_32:	mov	ch, cl	;@00DC1
@@ -1382,6 +1548,7 @@ SHIFT_RIGHT_32:	mov	ch, cl	;@00DC1
 	or	bx, ax	;@00DCB
 	xor	ax, ax	;@00DCD
 	ret	;@00DCF
+; SHIFT_LEFT_32: AX:BX shifted left by AL (the count taken from AL).
 SHIFT_LEFT_32:	push	cx	;@00DD0
 	mov	cl, al	;@00DD1
 	mov	ch, al	;@00DD3
@@ -1393,8 +1560,8 @@ SHIFT_LEFT_32:	push	cx	;@00DD0
 	pop	cx	;@00DDF
 	ret	;@00DE0
 	db	15 dup (0)	;@00DE1
-; the far entry points of the driver, as offset and segment pairs
-	dw	offset SVC_INIT, seg DRIVER_HEADER	;@00DF0
+; SVC_TABLE: the far routines of SVC_ENTRY, as offset and segment pairs
+SVC_TABLE	dw	offset SVC_INIT, seg DRIVER_HEADER	;@00DF0
 	dw	offset SVC_VERSION, seg DRIVER_HEADER	;@00DF4
 	dw	offset SVC_PACKET_SIZE, seg DRIVER_HEADER	;@00DF8
 	dw	offset SVC_EXEC, seg DRIVER_HEADER	;@00DFC
@@ -1432,15 +1599,39 @@ SHIFT_LEFT_32:	push	cx	;@00DD0
 	dw	offset SVC_FILE_OP_3, seg DRIVER_HEADER	;@00E7C
 	dw	offset SVC_SET_MODE, seg DRIVER_HEADER	;@00E80
 	dw	offset SVC_GET_MODE, seg DRIVER_HEADER	;@00E84
-	db	3Dh, 0FFh, 0FFh, 75h, 4, 0E8h, 1Ah, 0, 0CBh, 8Bh, 0D8h, 81h, 0E3h, 0FFh, 7Fh
-	db	0D1h, 0E3h, 0D1h, 0E3h, 81h, 0FBh, 98h, 0, 77h, 5, 2Eh, 0FFh, 0AFh, 0F0h, 0Dh
-	db	0B8h, 1, 0, 0CBh, 2Eh, 89h, 1Eh, 74h, 21h, 2Eh, 89h, 0Eh, 78h, 21h, 2Eh, 89h
-	db	36h, 72h, 21h, 2Eh, 89h, 3Eh, 76h, 21h, 0E8h, 88h, 34h, 0C3h, 0C3h, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; SVC_ENTRY: the driver's far service entry (the pointer DEVICE_IOCTL_IN gives out, and the one
+; DRV_START's first jump is patched to): AX FFFFh is SVC_SET_DOS_ENTRIES; else AX without its top bit
+; picks a far routine in SVC_TABLE (up to 26h); others return AX 1.
+SVC_ENTRY:	cmp	ax, 0FFFFh	;@00E88
+	jne	@@1	;@00E8B
+	call	SVC_SET_DOS_ENTRIES	;@00E8D
+	retf	;@00E90
+@@1:	mov	bx, ax	;@00E91
+	and	bx, 7FFFh	;@00E93
+	shl	bx, 1	;@00E97
+	shl	bx, 1	;@00E99
+	cmp	bx, 98h	;@00E9B
+	ja	@@2	;@00E9F
+	jmp	dword ptr cs:[bx+SVC_TABLE]	;@00EA1
+@@2:	mov	ax, 1	;@00EA6
+	retf	;@00EA9
+; SVC_SET_DOS_ENTRIES: the two far pointers in CTRL_C_STATE through which the driver calls DOS
+; (DOS_CALL_FAR, DOS_CALL_FAR_2) replaced by BX:SI and CX:DI, and the transfer target and packet
+; callback switched off (CLEAR_TARGET_AND_CALLBACK).
+SVC_SET_DOS_ENTRIES:	mov	word ptr cs:CTRL_C_STATE+10, bx	;@00EAA
+	mov	word ptr cs:CTRL_C_STATE+14, cx	;@00EAF
+	mov	word ptr cs:CTRL_C_STATE+8, si	;@00EB4
+	mov	word ptr cs:CTRL_C_STATE+12, di	;@00EB9
+	call	CLEAR_TARGET_AND_CALLBACK	;@00EBE
+	ret	;@00EC1
+	ret	; (not reached)	;@00EC2
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@00EC3
 
 ; DOS_CALL_FAR, DOS_CALL_FAR_2: INT 21h as a far routine.
 DOS_CALL_FAR:	int	21h	;@00ED0
 	retf	;@00ED2
+; DOS_CALL_FAR_2: the second copy (CTRL_C_STATE keeps a pointer to each; SVC_SET_DOS_ENTRIES can
+; replace them).
 DOS_CALL_FAR_2:	int	21h	;@00ED3
 	retf	;@00ED5
 
@@ -1449,7 +1640,7 @@ INIT_STATE	db	11h dup (0)	;@00ED6
 
 ; DRIVER_INIT: the driver's set-up: its data segment, conventional memory taken, the kernel's
 ; areas allocated.
-DRIVER_INIT:	mov	bx, seg S5FD_START	;@00EE7
+DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	mov	es, bx	;@00EEA
 	mov	word ptr ds:[COMM_AREA_SEG], bx	;@00EEC
 	call	@@68	;@00EF0
@@ -1491,8 +1682,8 @@ DRIVER_INIT:	mov	bx, seg S5FD_START	;@00EE7
 	sub	sp, 4	;@00F54
 	push	bp	;@00F57
 	mov	bp, sp	;@00F58
-	mov	word ptr [bp+4], 0	;@00F5A
-	mov	word ptr [bp+2], 5Bh	;@00F5F
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@00F5A
+	mov	word ptr [bp+TM_NUMBER], 5Bh	;@00F5F
 	pop	bp	;@00F64
 	call	far ptr TRACE_MESSAGE	;@00F65
 	add	sp, 4	;@00F6A
@@ -1535,7 +1726,7 @@ DRIVER_INIT:	mov	bx, seg S5FD_START	;@00EE7
 	mov	byte ptr ds:[MOVE_DST_BASE+2], al	;@00FCD
 	mov	word ptr ds:[MOVE_DST_BASE], bx	;@00FD0
 	mov	cx, 80h	;@00FD4
-	mov	ax, seg S589_START	;@00FD7
+	mov	ax, seg DRV_DATA_START	;@00FD7
 	mov	es, ax	;@00FDA
 	mov	si, 0	;@00FDC
 	call	@@49	;@00FDF
@@ -1718,14 +1909,14 @@ DRIVER_INIT:	mov	bx, seg S5FD_START	;@00EE7
 @@31:	mov	word ptr ds:[EXT_MEM_SIZE], bx	;@01195
 	mov	word ptr ds:[EXT_MEM_SIZE+2], ax	;@01199
 	ret	;@0119C
-@@32:	mov	ax, seg S5FD_START	;@0119D
+@@32:	mov	ax, seg COMM_SEG_START	;@0119D
 	mov	es, ax	;@011A0
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@011A2
 	je	@@33	;@011A8
 	call	far ptr VCPI_INIT	;@011AA
 	push	ax	;@011AF
 	push	bx	;@011B0
-	mov	ax, seg S589_START	;@011B1
+	mov	ax, seg DRV_DATA_START	;@011B1
 	mov	ds, ax	;@011B4
 	pop	bx	;@011B6
 	pop	ax	;@011B7
@@ -1841,7 +2032,7 @@ SAVED_INT15	db	6 dup (0)	;@01279
 	xor	ah, ah	;@012FB
 	shl	ax, 1	;@012FD
 	xor	bx, bx	;@012FF
-	mov	cx, seg S589_START	;@01301
+	mov	cx, seg DRV_DATA_START	;@01301
 	mov	ds, cx	;@01304
 	sub	bx, word ptr ds:[EXT_KERNEL_SIZE]	;@01306
 	sbb	ax, word ptr ds:[EXT_KERNEL_SIZE+2]	;@0130A
@@ -1913,6 +2104,12 @@ SAVED_INT15	db	6 dup (0)	;@01279
 	jmp	@@65	;@013A5
 @@54:	test	word ptr ds:[PARAM_SYSTEM_FLAGS], 10h	;@013A8
 	je	@@55	;@013AE
+; The XMS move structure built here on the stack (BP points at it), for the XMS function 0Bh:
+XMV_LENGTH	equ	0	; bytes to move (the kernel image), a dword
+XMV_SRC_HANDLE	equ	4	; source handle, 0: conventional memory
+XMV_SRC_OFFSET	equ	6	; source address, a real-mode far pointer (offset, then segment PARAM_KERNEL_SEG)
+XMV_DST_HANDLE	equ	0Ah	; destination handle, the extended memory block's
+XMV_DST_OFFSET	equ	0Ch	; offset in it, a dword (0)
 	push	ds	;@013B0
 	push	bp	;@013B1
 	sub	sp, 10h	;@013B2
@@ -1923,16 +2120,16 @@ SAVED_INT15	db	6 dup (0)	;@01279
 	mov	cl, 4	;@013BF
 	call	SHL_32_B	;@013C1
 	pop	cx	;@013C4
-	mov	word ptr [bp], bx	;@013C5
-	mov	word ptr [bp+2], ax	;@013C8
-	mov	word ptr [bp+4], 0	;@013CB
-	mov	word ptr [bp+6], 0	;@013D0
+	mov	word ptr [bp+XMV_LENGTH], bx	;@013C5
+	mov	word ptr [bp+XMV_LENGTH+2], ax	;@013C8
+	mov	word ptr [bp+XMV_SRC_HANDLE], 0	;@013CB
+	mov	word ptr [bp+XMV_SRC_OFFSET], 0	;@013D0
 	mov	ax, word ptr ds:[PARAM_KERNEL_SEG]	;@013D5
-	mov	word ptr [bp+8], ax	;@013D8
+	mov	word ptr [bp+XMV_SRC_OFFSET+2], ax	;@013D8
 	mov	ax, word ptr cs:INIT_STATE+15	;@013DB
-	mov	word ptr [bp+0Ah], ax	;@013DF
-	mov	word ptr [bp+0Ch], 0	;@013E2
-	mov	word ptr [bp+0Eh], 0	;@013E7
+	mov	word ptr [bp+XMV_DST_HANDLE], ax	;@013DF
+	mov	word ptr [bp+XMV_DST_OFFSET], 0	;@013E2
+	mov	word ptr [bp+XMV_DST_OFFSET+2], 0	;@013E7
 	push	ss	;@013EC
 	pop	ds	;@013ED
 	mov	si, bp	;@013EE
@@ -1957,7 +2154,7 @@ SAVED_INT15	db	6 dup (0)	;@01279
 	mov	ax, word ptr ds:[PARAM_POOL_BASE+2]	;@0141C
 	mov	byte ptr ds:[MOVE_DST_BASE+2], al	;@0141F
 	mov	word ptr ds:[MOVE_DST_BASE], bx	;@01422
-	mov	cx, seg S589_START	;@01426
+	mov	cx, seg DRV_DATA_START	;@01426
 	mov	es, cx	;@01429
 	mov	si, 0	;@0142B
 	pop	bx	;@0142E
@@ -2102,7 +2299,7 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 @@72:	call	@@5	;@01595
 	mov	es, word ptr ds:[INFO_BLOCK_SEG]	;@01598
 	mov	cx, 92h	;@0159C
-	mov	ax, seg S589_START	;@0159F
+	mov	ax, seg DRV_DATA_START	;@0159F
 	mov	ds, ax	;@015A2
 	mov	si, 0A1h	;@015A4
 	mov	di, 58h	;@015A7
@@ -2142,8 +2339,8 @@ CONTEXT_SAVE	db	0Eh dup (0)	;@01524
 	sub	sp, 4	;@01608
 	push	bp	;@0160B
 	mov	bp, sp	;@0160C
-	mov	word ptr [bp+4], 0	;@0160E
-	mov	word ptr [bp+2], 5Ch	;@01613
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0160E
+	mov	word ptr [bp+TM_NUMBER], 5Ch	;@01613
 	pop	bp	;@01618
 	call	far ptr TRACE_MESSAGE	;@01619
 	add	sp, 4	;@0161E
@@ -2217,7 +2414,7 @@ COPY_FROM_LINEAR:	push	ds	;@01690
 	shr	cx, 1	;@016B5
 	rep movsw	;@016B7
 	jmp	@@2	;@016B9
-@@1:	mov	ax, seg S589_START	;@016BC
+@@1:	mov	ax, seg DRV_DATA_START	;@016BC
 	mov	ds, ax	;@016BF
 	mov	ds, word ptr ds:[COMM_AREA_SEG]	;@016C1
 	pop	bx	;@016C5
@@ -2243,6 +2440,7 @@ COPY_FROM_LINEAR:	push	ds	;@01690
 	pop	di	;@016ED
 	pop	ds	;@016EE
 	ret	;@016EF
+; COPY_TO_LINEAR: CX bytes from DS:SI copied to the linear address AX:BX.
 COPY_TO_LINEAR:	push	es	;@016F0
 	push	ds	;@016F1
 	push	di	;@016F2
@@ -2285,7 +2483,7 @@ COPY_TO_LINEAR:	push	es	;@016F0
 	jmp	@@2	;@01727
 @@1:	mov	cx, es	;@0172A
 	mov	dx, di	;@0172C
-	mov	ax, seg S589_START	;@0172E
+	mov	ax, seg DRV_DATA_START	;@0172E
 	mov	es, ax	;@01731
 	mov	es, word ptr ds:[PM_DATA_SEGMENT]	;@01733
 	mov	al, 1	;@01737
@@ -2314,10 +2512,10 @@ COPY_TO_LINEAR:	push	es	;@016F0
 PSP_RESET:	push	ds	;@01770
 	push	cx	;@01771
 	push	ax	;@01772
-	mov	ax, seg S589_START	;@01773
+	mov	ax, seg DRV_DATA_START	;@01773
 	mov	ds, ax	;@01776
 	mov	word ptr ds:[ACTIVE_PSP], 0	;@01778
-	mov	ax, seg S589_START	;@0177E
+	mov	ax, seg DRV_DATA_START	;@0177E
 	mov	ds, ax	;@01781
 	mov	word ptr ds:[BASE_LINK_STATE], 4	;@01783
 	call	PSP_SYNC	;@01789
@@ -2325,6 +2523,7 @@ PSP_RESET:	push	ds	;@01770
 	pop	cx	;@0178D
 	pop	ds	;@0178E
 	ret	;@0178F
+; PSP_SYNC: the PSP DOS has made the active one again (the second of the pair).
 PSP_SYNC:	push	ds	;@01790
 	push	ax	;@01791
 	push	bx	;@01792
@@ -2333,7 +2532,7 @@ PSP_SYNC:	push	ds	;@01790
 	push	si	;@01795
 	push	di	;@01796
 	pushf	;@01797
-	mov	ax, seg S589_START	;@01798
+	mov	ax, seg DRV_DATA_START	;@01798
 	mov	ds, ax	;@0179B
 	mov	bx, word ptr ds:[ACTIVE_PSP]	;@0179D
 	cmp	bx, 0	;@017A1
@@ -2389,19 +2588,21 @@ BASE_REQUEST:	push	es	;@017D8
 	pop	bx	;@01819
 	pop	es	;@0181A
 	ret	;@0181B
+BRR_TSS	equ	-2	; AX at entry: the client TSS, put in COMM_CLIENT_TSS for each try
+; BASE_REQUEST_REPEAT: BASE_REQUEST retried while the base answers that it is busy (RETRY_COUNTER).
 BASE_REQUEST_REPEAT:	push	es	;@0181C
 	push	bx	;@0181D
 	push	bp	;@0181E
 	mov	bp, sp	;@0181F
 	sub	sp, 2	;@01821
-	mov	word ptr [bp-2], ax	;@01824
+	mov	word ptr [bp+BRR_TSS], ax	;@01824
 	mov	ax, word ptr ds:[COMM_AREA_SEG]	;@01827
 	mov	es, ax	;@0182A
 	push	cx	;@0182C
 	call	VECTOR_HOOK_ALL	;@0182D
 	pop	cx	;@01830
 @@1:	push	cx	;@01831
-	mov	ax, word ptr [bp-2]	;@01832
+	mov	ax, word ptr [bp+BRR_TSS]	;@01832
 	mov	word ptr es:[COMM_CLIENT_TSS], ax	;@01835
 	mov	word ptr ds:[BASE_LINK_STATE], 0	;@01839
 	mov	bx, 5	;@0183F
@@ -2413,7 +2614,7 @@ BASE_REQUEST_REPEAT:	push	es	;@0181C
 	cmp	ax, 101h	;@0184E
 	je	@@2	;@01851
 	jmp	@@3	;@01853
-@@2:	mov	ax, word ptr [bp-2]	;@01856
+@@2:	mov	ax, word ptr [bp+BRR_TSS]	;@01856
 	cmp	ax, word ptr es:[COMM_CLIENT_TSS]	;@01859
 	jne	@@3	;@0185E
 	cmp	cx, 0	;@01860
@@ -2432,6 +2633,8 @@ BASE_REQUEST_REPEAT:	push	es	;@0181C
 	pop	bx	;@01880
 	pop	es	;@01881
 	ret	;@01882
+; BASE_REQUEST_2: the request sent: nothing while the link is released (BASE_LINK_STATE 4), a resync
+; request first when it is 2.
 BASE_REQUEST_2:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
 	cmp	word ptr ds:[BASE_LINK_STATE], 4	;@01887
 	jne	@@1	;@0188C
@@ -2455,8 +2658,8 @@ BASE_REQUEST_2:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
 	sub	sp, 4	;@018BE
 	push	bp	;@018C1
 	mov	bp, sp	;@018C2
-	mov	word ptr [bp+4], 0	;@018C4
-	mov	word ptr [bp+2], 21h	;@018C9
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@018C4
+	mov	word ptr [bp+TM_NUMBER], 21h	;@018C9
 	pop	bp	;@018CE
 	call	far ptr TRACE_MESSAGE	;@018CF
 	add	sp, 4	;@018D4
@@ -2468,11 +2671,14 @@ BASE_REQUEST_2:	mov	es, word ptr ds:[COMM_AREA_SEG]	;@01883
 	popf	;@018E8
 @@4:	mov	word ptr ds:[BASE_LINK_STATE], 4	;@018E9
 	ret	;@018EF
-	db	0B8h, 2, 0, 0CDh, 10h, 0D1h, 0EBh, 83h, 0ECh, 4	;@018F0
+	mov	ax, 2	; (not reached: no jump comes here)	;@018F0
+	int	10h	;@018F3
+	shr	bx, 1	;@018F5
+	sub	sp, 4	;@018F7
 	push	bp	;@018FA
 	mov	bp, sp	;@018FB
-	mov	word ptr [bp+4], 0	;@018FD
-	mov	word ptr [bp+2], 27h	;@01902
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@018FD
+	mov	word ptr [bp+TM_NUMBER], 27h	;@01902
 	pop	bp	;@01907
 	call	far ptr TRACE_MESSAGE	;@01908
 	add	sp, 4	;@0190D
@@ -2492,6 +2698,7 @@ SLOT_ADDRESS:	push	ax	;@01C64
 	add	bx, 1920h	;@01C6B
 	pop	ax	;@01C6F
 	ret	;@01C70
+; FIND_SLOT_BY_NAME: AX = the slot whose name matches, FFFFh for none.
 FIND_SLOT_BY_NAME:	push	es	;@01C71
 	push	ds	;@01C72
 	push	si	;@01C73
@@ -2545,6 +2752,7 @@ FIND_SLOT_BY_NAME:	push	es	;@01C71
 	pop	ds	;@01CDA
 	pop	es	;@01CDB
 	ret	;@01CDC
+; CLOSE_SLOT_BY_NAME: the slot of that name closed, if there is one.
 CLOSE_SLOT_BY_NAME:	push	ax	;@01CDD
 	push	bx	;@01CDE
 	call	FIND_SLOT_BY_NAME	;@01CDF
@@ -2555,6 +2763,7 @@ CLOSE_SLOT_BY_NAME:	push	ax	;@01CDD
 @@2:	pop	bx	;@01CED
 	pop	ax	;@01CEE
 	ret	;@01CEF
+; CLOSE_OWNER_SLOTS: every slot owned by BX closed.
 CLOSE_OWNER_SLOTS:	push	ax	;@01CF0
 	push	bx	;@01CF1
 	push	cx	;@01CF2
@@ -2574,6 +2783,7 @@ CLOSE_OWNER_SLOTS:	push	ax	;@01CF0
 	pop	bx	;@01D14
 	pop	ax	;@01D15
 	ret	;@01D16
+; CLOSE_SLOT: the slot AX closed (its block freed, the slot marked free).
 CLOSE_SLOT:	push	ax	;@01D17
 	push	bx	;@01D18
 	push	cx	;@01D19
@@ -2585,16 +2795,16 @@ CLOSE_SLOT:	push	ax	;@01D17
 	sub	sp, 4	;@01D26
 	push	bp	;@01D29
 	mov	bp, sp	;@01D2A
-	mov	word ptr [bp+4], 0	;@01D2C
-	mov	word ptr [bp+2], 52h	;@01D31
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@01D2C
+	mov	word ptr [bp+TM_NUMBER], 52h	;@01D31
 	pop	bp	;@01D36
 	call	far ptr TRACE_MESSAGE	;@01D37
 	add	sp, 4	;@01D3C
 	sub	sp, 4	;@01D3F
 	push	bp	;@01D42
 	mov	bp, sp	;@01D43
-	mov	word ptr [bp+4], 0	;@01D45
-	mov	word ptr [bp+2], 53h	;@01D4A
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@01D45
+	mov	word ptr [bp+TM_NUMBER], 53h	;@01D4A
 	pop	bp	;@01D4F
 	call	far ptr TRACE_MESSAGE	;@01D50
 	add	sp, 4	;@01D55
@@ -2610,16 +2820,16 @@ CLOSE_SLOT:	push	ax	;@01D17
 	sub	sp, 4	;@01D72
 	push	bp	;@01D75
 	mov	bp, sp	;@01D76
-	mov	word ptr [bp+4], 0	;@01D78
-	mov	word ptr [bp+2], 52h	;@01D7D
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@01D78
+	mov	word ptr [bp+TM_NUMBER], 52h	;@01D7D
 	pop	bp	;@01D82
 	call	far ptr TRACE_MESSAGE	;@01D83
 	add	sp, 4	;@01D88
 	sub	sp, 4	;@01D8B
 	push	bp	;@01D8E
 	mov	bp, sp	;@01D8F
-	mov	word ptr [bp+4], 0	;@01D91
-	mov	word ptr [bp+2], 53h	;@01D96
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@01D91
+	mov	word ptr [bp+TM_NUMBER], 53h	;@01D96
 	pop	bp	;@01D9B
 	call	far ptr TRACE_MESSAGE	;@01D9C
 	add	sp, 4	;@01DA1
@@ -2667,11 +2877,24 @@ REQUEST_44	equ	$
 	mov	word ptr cs:[bx], dx	;@01DFF
 	mov	word ptr cs:[bx+2], cx	;@01E02
 @@4:	ret	;@01E06
+OPS_OWNER_HI	equ	4	; put in slot +17h and returned in DX (0 from SVC_OPEN_SLOT)
+OPS_OWNER	equ	6	; put in slot +15h, the owner CLOSE_OWNER_SLOTS compares (0 from SVC_OPEN_SLOT)
+OPS_CALLER_ES	equ	8	; the ES the slot's entry is called with (slot +0Ch)
+OPS_CALLER_DS	equ	0Ah	; the DS it is called with (slot +0Eh)
+OPS_ENTRY_SEG	equ	0Ch	; the far entry called for each packet (slot +0): segment
+OPS_ENTRY_OFF	equ	0Eh	; and offset
+OPS_WORD_4	equ	10h	; put in slot +4 (0 from SVC_OPEN_SLOT; meaning not known)
+OPS_HANDLER_SEG	equ	12h	; the handler CALL_SLOT_HANDLER calls (slot +8): segment
+OPS_HANDLER_OFF	equ	14h	; and offset
+OPS_NAME_SEG	equ	16h	; the module's name (slot +10h): segment
+OPS_NAME_OFF	equ	18h	; and offset
+; OPEN_SLOT: a module loaded into a free slot (DOS overlay load of the EXE named on the stack),
+; unless one of that name is open.
 OPEN_SLOT:	push	bp	;@01E07
 	mov	bp, sp	;@01E08
 	push	si	;@01E0A
-	mov	ax, word ptr [bp+16h]	;@01E0B
-	mov	bx, word ptr [bp+18h]	;@01E0E
+	mov	ax, word ptr [bp+OPS_NAME_SEG]	;@01E0B
+	mov	bx, word ptr [bp+OPS_NAME_OFF]	;@01E0E
 	call	FIND_SLOT_BY_NAME	;@01E11
 	cmp	ax, 0FFFFh	;@01E14
 	je	@@1	;@01E17
@@ -2685,27 +2908,27 @@ OPEN_SLOT:	push	bp	;@01E07
 @@2:	call	SLOT_ADDRESS	;@01E2D
 	or	byte ptr cs:[bx+14h], 2	;@01E30
 	or	byte ptr cs:[bx+14h], 4	;@01E35
-	mov	ax, word ptr [bp+0Eh]	;@01E3A
+	mov	ax, word ptr [bp+OPS_ENTRY_OFF]	;@01E3A
 	mov	word ptr cs:[bx], ax	;@01E3D
-	mov	cx, word ptr [bp+0Ch]	;@01E40
+	mov	cx, word ptr [bp+OPS_ENTRY_SEG]	;@01E40
 	mov	word ptr cs:[bx+2], cx	;@01E43
-	mov	ax, word ptr [bp+10h]	;@01E47
+	mov	ax, word ptr [bp+OPS_WORD_4]	;@01E47
 	mov	word ptr cs:[bx+4], ax	;@01E4A
-	mov	ax, word ptr [bp+14h]	;@01E4E
+	mov	ax, word ptr [bp+OPS_HANDLER_OFF]	;@01E4E
 	mov	word ptr cs:[bx+8], ax	;@01E51
-	mov	ax, word ptr [bp+12h]	;@01E55
+	mov	ax, word ptr [bp+OPS_HANDLER_SEG]	;@01E55
 	mov	word ptr cs:[bx+0Ah], ax	;@01E58
-	mov	ax, word ptr [bp+18h]	;@01E5C
+	mov	ax, word ptr [bp+OPS_NAME_OFF]	;@01E5C
 	mov	word ptr cs:[bx+10h], ax	;@01E5F
-	mov	ax, word ptr [bp+16h]	;@01E63
+	mov	ax, word ptr [bp+OPS_NAME_SEG]	;@01E63
 	mov	word ptr cs:[bx+12h], ax	;@01E66
-	mov	ax, word ptr [bp+8]	;@01E6A
+	mov	ax, word ptr [bp+OPS_CALLER_ES]	;@01E6A
 	mov	word ptr cs:[bx+0Ch], ax	;@01E6D
-	mov	ax, word ptr [bp+0Ah]	;@01E71
+	mov	ax, word ptr [bp+OPS_CALLER_DS]	;@01E71
 	mov	word ptr cs:[bx+0Eh], ax	;@01E74
-	mov	ax, word ptr [bp+6]	;@01E78
+	mov	ax, word ptr [bp+OPS_OWNER]	;@01E78
 	mov	word ptr cs:[bx+15h], ax	;@01E7B
-	mov	ax, word ptr [bp+4]	;@01E7F
+	mov	ax, word ptr [bp+OPS_OWNER_HI]	;@01E7F
 	mov	word ptr cs:[bx+17h], ax	;@01E82
 	mov	dx, ax	;@01E86
 	xor	ax, ax	;@01E88
@@ -2730,27 +2953,25 @@ SLOT_REQUEST_HANDLER:	mov	ax, word ptr es:[di+PK_FUNCTION]	;@01EA4
 	cmp	ax, 1	;@01EA8
 	jne	@@1	;@01EAB
 	call	CALL_SLOT_FROM_PACKET	;@01EAD
-	jmp	short @@3	;@01EB0
-	db	90h	;@01EB2
+	jmp	@@3	;@01EB0
 @@1:	cmp	ax, 2	;@01EB3
 	jne	@@2	;@01EB6
 	mov	ax, word ptr es:[di+PK_AX]	;@01EB8
 	call	CLOSE_SLOT	;@01EBC
-	jmp	short @@3	;@01EBF
-	db	90h	;@01EC1
+	jmp	@@3	;@01EBF
 @@2:	sub	sp, 4	;@01EC2
 	push	bp	;@01EC5
 	mov	bp, sp	;@01EC6
-	mov	word ptr [bp+4], 0	;@01EC8
-	mov	word ptr [bp+2], 52h	;@01ECD
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@01EC8
+	mov	word ptr [bp+TM_NUMBER], 52h	;@01ECD
 	pop	bp	;@01ED2
 	call	far ptr TRACE_MESSAGE	;@01ED3
 	add	sp, 4	;@01ED8
 	sub	sp, 4	;@01EDB
 	push	bp	;@01EDE
 	mov	bp, sp	;@01EDF
-	mov	word ptr [bp+4], 0	;@01EE1
-	mov	word ptr [bp+2], 53h	;@01EE6
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@01EE1
+	mov	word ptr [bp+TM_NUMBER], 53h	;@01EE6
 	pop	bp	;@01EEB
 	call	far ptr TRACE_MESSAGE	;@01EEC
 	add	sp, 4	;@01EF1
@@ -2767,14 +2988,12 @@ CALL_SLOT_FROM_PACKET:	mov	ax, word ptr es:[di+PK_AX]	;@01EFB
 	cmp	ax, 20h	;@01F01
 	jle	@@1	;@01F04
 	mov	word ptr es:[di+PK_AX], 6	;@01F06
-	jmp	short @@4	;@01F0C
-	db	90h	;@01F0E
+	jmp	@@5	;@01F0C
 @@1:	call	SLOT_ADDRESS	;@01F0F
 	test	byte ptr cs:[bx+14h], 1	;@01F12
 	jne	@@2	;@01F17
 	mov	word ptr es:[di+PK_AX], 6	;@01F19
-	jmp	short @@4	;@01F1F
-	db	90h	;@01F21
+	jmp	@@5	;@01F1F
 @@2:	mov	al, byte ptr es:[di+PK_BUFFER]	;@01F22
 	call	PACKET_DATA	;@01F26
 	mov	ax, word ptr es:[di+PK_BX]	;@01F29
@@ -2802,8 +3021,15 @@ CALL_SLOT_FROM_PACKET:	mov	ax, word ptr es:[di+PK_AX]	;@01EFB
 	mov	ds, word ptr cs:[di+0Eh]	;@01F55
 @@3:	mov	ax, bx	;@01F59
 	cld	;@01F5B
-	db	2Eh, 0FFh, 1Dh, 83h, 0C4h, 8, 9Dh, 7, 5Fh, 26h, 89h, 45h, 0Ch, 26h, 0C7h, 45h, 0Ah, 0, 0	;@01F5C
-@@4:	ret	;@01F6F
+@@4:	call	dword ptr cs:[di]	;@01F5C
+	add	sp, 8	;@01F5F
+	popf	;@01F62
+	pop	es	;@01F63
+	pop	di	;@01F64
+	mov	word ptr es:[di+PK_BX], ax	;@01F65
+	mov	word ptr es:[di+PK_AX], 0	;@01F69
+@@5:	ret	;@01F6F
+; CALL_SLOT_HANDLER: the handler of the slot AX called (its entry from the module's EXE header).
 CALL_SLOT_HANDLER:	push	ds	;@01F70
 	push	es	;@01F71
 	push	si	;@01F72
@@ -2822,6 +3048,7 @@ CALL_SLOT_HANDLER:	push	ds	;@01F70
 	pop	es	;@01F91
 	pop	ds	;@01F92
 	ret	;@01F93
+; ALLOC_SLOT: AX = a free slot (bit 0 of +14h clear), FFFFh for none.
 ALLOC_SLOT:	push	bx	;@01F94
 	xor	ax, ax	;@01F95
 	mov	bx, 1920h	;@01F97
@@ -2838,6 +3065,9 @@ ALLOC_SLOT:	push	bx	;@01F94
 @@4:	pop	bx	;@01FB6
 	ret	;@01FB7
 
+LSF_SLOT	equ	-2	; the slot taken (ALLOC_SLOT), FFFFh on failure; returned in AX
+LSF_IMAGE_SIZE	equ	-6	; the load image's size (the EXE's size less its header), a dword
+LSF_FILE_SIZE	equ	-0Ah	; the file's size (from seeking to its end), a dword
 ; LOAD_SLOT_FILE: a module file opened into a free slot and its 20h-byte header read.
 LOAD_SLOT_FILE:	push	ds	;@01FB8
 	push	di	;@01FB9
@@ -2848,7 +3078,7 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	mov	ds, ax	;@01FC1
 	mov	dx, bx	;@01FC3
 	call	ALLOC_SLOT	;@01FC5
-	mov	word ptr [bp-2], ax	;@01FC8
+	mov	word ptr [bp+LSF_SLOT], ax	;@01FC8
 	cmp	ax, 0FFFFh	;@01FCB
 	jne	@@1	;@01FCE
 	jmp	@@9	;@01FD0
@@ -2883,8 +3113,8 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 @@4:	push	bx	;@02014
 	mov	bx, ax	;@02015
 	mov	ax, dx	;@02017
-	mov	word ptr [bp-0Ah], bx	;@02019
-	mov	word ptr [bp-8], ax	;@0201C
+	mov	word ptr [bp+LSF_FILE_SIZE], bx	;@02019
+	mov	word ptr [bp+LSF_FILE_SIZE+2], ax	;@0201C
 	pop	bx	;@0201F
 	mov	ah, 3Eh	;@02020
 	int	21h	;@02022
@@ -2915,10 +3145,10 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	pop	cx	;@0205D
 	sub	bx, dx	;@0205E
 	sbb	ax, cx	;@02060
-	mov	word ptr [bp-6], bx	;@02062
-	mov	word ptr [bp-4], ax	;@02065
-	mov	bx, word ptr [bp-0Ah]	;@02068
-	mov	ax, word ptr [bp-8]	;@0206B
+	mov	word ptr [bp+LSF_IMAGE_SIZE], bx	;@02062
+	mov	word ptr [bp+LSF_IMAGE_SIZE+2], ax	;@02065
+	mov	bx, word ptr [bp+LSF_FILE_SIZE]	;@02068
+	mov	ax, word ptr [bp+LSF_FILE_SIZE+2]	;@0206B
 	pop	dx	;@0206E
 	pop	cx	;@0206F
 	sub	bx, dx	;@02070
@@ -2933,13 +3163,13 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	mov	ah, 48h	;@02082
 	call	dword ptr cs:CTRL_C_STATE+8	;@02084
 	jae	@@7	;@02089
-	mov	word ptr es:[di+0Ah], ax	;@0208B
+	mov	word ptr es:[di+PK_AX], ax	;@0208B
 	jmp	@@8	;@0208F
 @@7:	mov	word ptr ds:[SLOT_OVL_LOAD_SEG], ax	;@02092
 	mov	word ptr ds:[SLOT_OVL_RELOC_SEG], ax	;@02095
 	add	word ptr ds:[SLOT_EXE_CS], ax	;@02098
 	mov	bx, 1C60h	;@0209C
-	mov	al, byte ptr es:[di+4]	;@0209F
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@0209F
 	call	PACKET_DATA	;@020A3
 	push	ds	;@020A6
 	push	es	;@020A7
@@ -2953,8 +3183,8 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	push	es	;@020B3
 	pop	ds	;@020B4
 	pop	es	;@020B5
-	mov	bx, word ptr [bp-6]	;@020B6
-	mov	ax, word ptr [bp-4]	;@020B9
+	mov	bx, word ptr [bp+LSF_IMAGE_SIZE]	;@020B6
+	mov	ax, word ptr [bp+LSF_IMAGE_SIZE+2]	;@020B9
 	add	bx, 0Fh	;@020BC
 	adc	ax, 0	;@020BF
 	push	cx	;@020C2
@@ -2965,7 +3195,7 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	mov	es, word ptr ds:[SLOT_OVL_LOAD_SEG]	;@020CA
 	mov	ah, 4Ah	;@020CE
 	int	21h	;@020D0
-	mov	ax, word ptr [bp-2]	;@020D2
+	mov	ax, word ptr [bp+LSF_SLOT]	;@020D2
 	call	SLOT_ADDRESS	;@020D5
 	mov	ax, word ptr ds:[SLOT_EXE_IP]	;@020D8
 	mov	word ptr [bx+8], ax	;@020DB
@@ -2976,11 +3206,11 @@ LOAD_SLOT_FILE:	push	ds	;@01FB8
 	mov	word ptr [bx+17h], 0	;@020EC
 	or	byte ptr [bx+14h], 8	;@020F1
 	jmp	@@9	;@020F5
-@@8:	mov	ax, word ptr [bp-2]	;@020F8
+@@8:	mov	ax, word ptr [bp+LSF_SLOT]	;@020F8
 	call	SLOT_ADDRESS	;@020FB
 	and	byte ptr [bx+14h], 0FEh	;@020FE
-	mov	word ptr [bp-2], 0FFFFh	;@02102
-@@9:	mov	ax, word ptr [bp-2]	;@02107
+	mov	word ptr [bp+LSF_SLOT], 0FFFFh	;@02102
+@@9:	mov	ax, word ptr [bp+LSF_SLOT]	;@02107
 	mov	sp, bp	;@0210A
 	pop	bp	;@0210C
 	pop	es	;@0210D
@@ -2994,7 +3224,7 @@ SEND_DOS_REQUEST:	push	es	;@02111
 	push	ds	;@02112
 	push	di	;@02113
 	push	ax	;@02114
-	mov	ax, seg S589_START	;@02115
+	mov	ax, seg DRV_DATA_START	;@02115
 	mov	ds, ax	;@02118
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@0211A
 	mov	al, 5	;@0211E
@@ -3010,12 +3240,12 @@ SEND_DOS_REQUEST:	push	es	;@02111
 	pop	word ptr es:[di+PK_DI]	;@02140
 	mov	word ptr es:[di+PK_SI], si	;@02144
 	call	SEND_PACKET_WAIT	;@02148
-	mov	ax, word ptr es:[di+0Ah]	;@0214B
-	mov	bx, word ptr es:[di+0Ch]	;@0214F
-	mov	cx, word ptr es:[di+0Eh]	;@02153
-	mov	dx, word ptr es:[di+10h]	;@02157
-	mov	si, word ptr es:[di+12h]	;@0215B
-	push	word ptr es:[di+14h]	;@0215F
+	mov	ax, word ptr es:[di+PK_AX]	;@0214B
+	mov	bx, word ptr es:[di+PK_BX]	;@0214F
+	mov	cx, word ptr es:[di+PK_CX]	;@02153
+	mov	dx, word ptr es:[di+PK_DX]	;@02157
+	mov	si, word ptr es:[di+PK_SI]	;@0215B
+	push	word ptr es:[di+PK_DI]	;@0215F
 	call	FREE_PACKET	;@02163
 	pop	di	;@02166
 	pop	ds	;@02167
@@ -3047,6 +3277,8 @@ HOOK_CTRL_C:	push	ds	;@02181
 	pop	es	;@021A5
 	pop	ds	;@021A6
 	ret	;@021A7
+; UNHOOK_CTRL_C: the second of the pair: the PSP set back (DOS function 50h) and INT 23h given its
+; saved vector.
 UNHOOK_CTRL_C:	push	ax	;@021A8
 	push	dx	;@021A9
 	push	ds	;@021AA
@@ -3068,7 +3300,7 @@ SVC_RETURN_1:	push	bp	;@021BE
 	push	es	;@021C2
 	push	si	;@021C3
 	push	di	;@021C4
-	mov	ax, seg S589_START	;@021C5
+	mov	ax, seg DRV_DATA_START	;@021C5
 	mov	ds, ax	;@021C8
 	mov	ax, 1	;@021CA
 	pop	di	;@021CD
@@ -3085,9 +3317,9 @@ SVC_DATA_AREA:	push	bp	;@021D3
 	push	es	;@021D7
 	push	si	;@021D8
 	push	di	;@021D9
-	mov	ax, seg S589_START	;@021DA
+	mov	ax, seg DRV_DATA_START	;@021DA
 	mov	ds, ax	;@021DD
-	mov	dx, seg S589_START	;@021DF
+	mov	dx, seg DRV_DATA_START	;@021DF
 	mov	ax, 0A1h	;@021E2
 	pop	di	;@021E5
 	pop	si	;@021E6
@@ -3103,7 +3335,7 @@ SVC_QUEUE_PENDING:	push	bp	;@021EB
 	push	es	;@021EF
 	push	si	;@021F0
 	push	di	;@021F1
-	mov	ax, seg S589_START	;@021F2
+	mov	ax, seg DRV_DATA_START	;@021F2
 	mov	ds, ax	;@021F5
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@021F7
 	mov	al, byte ptr es:[COMM_REQUEST_HEAD]	;@021FB
@@ -3127,11 +3359,11 @@ SVC_DOS_CALL:	push	bp	;@02214
 	push	es	;@02218
 	push	si	;@02219
 	push	di	;@0221A
-	mov	ax, seg S589_START	;@0221B
+	mov	ax, seg DRV_DATA_START	;@0221B
 	mov	ds, ax	;@0221E
-	mov	ax, word ptr [bp+6]	;@02220
-	mov	es, word ptr [bp+0Ah]	;@02223
-	mov	di, word ptr [bp+8]	;@02226
+	mov	ax, word ptr [bp+SVC_ARG1]	;@02220
+	mov	es, word ptr [bp+SVC_ARG3]	;@02223
+	mov	di, word ptr [bp+SVC_ARG2]	;@02226
 	push	es	;@02229
 	push	di	;@0222A
 	mov	bx, word ptr es:[di+2]	;@0222B
@@ -3163,10 +3395,10 @@ SVC_SET_CALLBACK:	push	bp	;@02260
 	push	es	;@02264
 	push	si	;@02265
 	push	di	;@02266
-	mov	ax, seg S589_START	;@02267
+	mov	ax, seg DRV_DATA_START	;@02267
 	mov	ds, ax	;@0226A
-	mov	ax, word ptr [bp+8]	;@0226C
-	mov	bx, word ptr [bp+6]	;@0226F
+	mov	ax, word ptr [bp+SVC_ARG2]	;@0226C
+	mov	bx, word ptr [bp+SVC_ARG1]	;@0226F
 	mov	word ptr ds:[PACKET_CALLBACK+2], ax	;@02272
 	mov	word ptr ds:[PACKET_CALLBACK], bx	;@02275
 	or	ax, bx	;@02279
@@ -3184,14 +3416,14 @@ SVC_SET_CALLBACK:	push	bp	;@02260
 ; DRIVER_MODE: the driver's mode word.
 DRIVER_MODE	db	0, 0	;@02290
 
-; SVC_GET_MODE, SVC_SET_MODE: the driver's mode word (L02290) read, or set.
+; SVC_GET_MODE, SVC_SET_MODE: the driver's mode word (DRIVER_MODE) read, or set.
 SVC_GET_MODE:	push	bp	;@02292
 	mov	bp, sp	;@02293
 	push	ds	;@02295
 	push	es	;@02296
 	push	si	;@02297
 	push	di	;@02298
-	mov	ax, seg S589_START	;@02299
+	mov	ax, seg DRV_DATA_START	;@02299
 	mov	ds, ax	;@0229C
 	mov	ax, word ptr cs:DRIVER_MODE	;@0229E
 	pop	di	;@022A2
@@ -3200,15 +3432,16 @@ SVC_GET_MODE:	push	bp	;@02292
 	pop	ds	;@022A5
 	pop	bp	;@022A6
 	retf	;@022A7
+; SVC_SET_MODE: the setting half: DRIVER_MODE = the first argument.
 SVC_SET_MODE:	push	bp	;@022A8
 	mov	bp, sp	;@022A9
 	push	ds	;@022AB
 	push	es	;@022AC
 	push	si	;@022AD
 	push	di	;@022AE
-	mov	ax, seg S589_START	;@022AF
+	mov	ax, seg DRV_DATA_START	;@022AF
 	mov	ds, ax	;@022B2
-	mov	ax, word ptr [bp+6]	;@022B4
+	mov	ax, word ptr [bp+SVC_ARG1]	;@022B4
 	mov	word ptr cs:DRIVER_MODE, ax	;@022B7
 	pop	di	;@022BB
 	pop	si	;@022BC
@@ -3224,7 +3457,7 @@ SVC_VERSION:	push	bp	;@022C1
 	push	es	;@022C5
 	push	si	;@022C6
 	push	di	;@022C7
-	mov	ax, seg S589_START	;@022C8
+	mov	ax, seg DRV_DATA_START	;@022C8
 	mov	ds, ax	;@022CB
 	mov	ax, 200h	;@022CD
 	pop	di	;@022D0
@@ -3241,7 +3474,7 @@ SVC_PACKET_SIZE:	push	bp	;@022D6
 	push	es	;@022DA
 	push	si	;@022DB
 	push	di	;@022DC
-	mov	ax, seg S589_START	;@022DD
+	mov	ax, seg DRV_DATA_START	;@022DD
 	mov	ds, ax	;@022E0
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@022E2
 	cmp	byte ptr es:[COMM_TSS386], 0	;@022E6
@@ -3263,10 +3496,10 @@ SVC_INIT:	push	bp	;@022FD
 	push	es	;@02301
 	push	si	;@02302
 	push	di	;@02303
-	mov	ax, seg S589_START	;@02304
+	mov	ax, seg DRV_DATA_START	;@02304
 	mov	ds, ax	;@02307
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02309
-	mov	ax, word ptr [bp+6]	;@0230D
+	mov	ax, word ptr [bp+SVC_ARG1]	;@0230D
 	call	DRIVER_INIT	;@02310
 	mov	word ptr ds:[SVC_RESULT], ax	;@02313
 	mov	al, byte ptr es:[COMM_TSS386]	;@02316
@@ -3287,7 +3520,7 @@ SVC_EXEC:	push	bp	;@02329
 	push	es	;@0232D
 	push	si	;@0232E
 	push	di	;@0232F
-	mov	ax, seg S589_START	;@02330
+	mov	ax, seg DRV_DATA_START	;@02330
 	mov	ds, ax	;@02333
 	mov	ah, 51h	;@02335
 	int	21h	;@02337
@@ -3300,7 +3533,7 @@ SVC_EXEC:	push	bp	;@02329
 	mov	word ptr es:[di+PK_FUNCTION], 1	;@0234C
 	mov	word ptr es:[di+PK_BX], bx	;@02352
 	call	SEND_PACKET_WAIT	;@02356
-	mov	ax, word ptr es:[di+0Ah]	;@02359
+	mov	ax, word ptr es:[di+PK_AX]	;@02359
 	call	FREE_PACKET	;@0235D
 	cmp	ax, 0	;@02360
 	je	@@1	;@02363
@@ -3309,20 +3542,20 @@ SVC_EXEC:	push	bp	;@02329
 	jmp	@@9	;@0236B
 @@1:	push	ds	;@0236E
 	call	VECTOR_SAVE_CLEAR	;@0236F
-	mov	ds, word ptr [bp+8]	;@02372
-	mov	si, word ptr [bp+6]	;@02375
+	mov	ds, word ptr [bp+SVC_ARG2]	;@02372
+	mov	si, word ptr [bp+SVC_ARG1]	;@02375
 	mov	di, 1ADh	;@02378
 	cld	;@0237B
 @@2:	lodsb	;@0237C
 	stosb	;@0237D
 	cmp	al, 0	;@0237E
 	jne	@@2	;@02380
-	mov	ax, word ptr [bp+0Ch]	;@02382
-	mov	bx, word ptr [bp+0Ah]	;@02385
+	mov	ax, word ptr [bp+SVC_ARG4]	;@02382
+	mov	bx, word ptr [bp+SVC_ARG3]	;@02385
 	mov	word ptr es:[COMM_PROGRAM_POS], bx	;@02388
 	mov	word ptr es:[COMM_PROGRAM_POS+2], ax	;@0238D
-	mov	ds, word ptr [bp+10h]	;@02391
-	mov	si, word ptr [bp+0Eh]	;@02394
+	mov	ds, word ptr [bp+SVC_ARG6]	;@02391
+	mov	si, word ptr [bp+SVC_ARG5]	;@02394
 	mov	di, 7Fh	;@02397
 	mov	cl, byte ptr [si]	;@0239A
 	xor	ch, ch	;@0239C
@@ -3390,8 +3623,8 @@ SVC_EXEC:	push	bp	;@02329
 	sub	sp, 4	;@02451
 	push	bp	;@02454
 	mov	bp, sp	;@02455
-	mov	word ptr [bp+4], 0	;@02457
-	mov	word ptr [bp+2], 16h	;@0245C
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@02457
+	mov	word ptr [bp+TM_NUMBER], 16h	;@0245C
 	pop	bp	;@02461
 	call	far ptr TRACE_MESSAGE	;@02462
 	add	sp, 4	;@02467
@@ -3402,8 +3635,8 @@ SVC_EXEC:	push	bp	;@02329
 	push	es	;@02475
 	push	ds	;@02476
 	mov	di, si	;@02477
-	mov	ds, word ptr [bp+14h]	;@02479
-	mov	si, word ptr [bp+12h]	;@0247C
+	mov	ds, word ptr [bp+SVC_ARG8]	;@02479
+	mov	si, word ptr [bp+SVC_ARG7]	;@0247C
 	call	COPY_ENVIRONMENT	;@0247F
 	pop	ds	;@02482
 	pop	es	;@02483
@@ -3415,8 +3648,8 @@ SVC_EXEC:	push	bp	;@02329
 	mov	bx, word ptr es:[COMM_CLIENT_TSS]	;@02492
 	push	ds	;@02497
 	push	si	;@02498
-	mov	ds, word ptr [bp+18h]	;@02499
-	mov	si, word ptr [bp+16h]	;@0249C
+	mov	ds, word ptr [bp+SVC_ARG10]	;@02499
+	mov	si, word ptr [bp+SVC_ARG9]	;@0249C
 	mov	word ptr [si], bx	;@0249F
 	pop	si	;@024A1
 	pop	ds	;@024A2
@@ -3437,15 +3670,15 @@ SVC_READ_BLOCK:	push	bp	;@024B0
 	push	es	;@024B4
 	push	si	;@024B5
 	push	di	;@024B6
-	mov	ax, seg S589_START	;@024B7
+	mov	ax, seg DRV_DATA_START	;@024B7
 	mov	ds, ax	;@024BA
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@024BC
-	mov	ax, word ptr [bp+6]	;@024C0
+	mov	ax, word ptr [bp+SVC_ARG1]	;@024C0
 	call	CHECK_HANDLE	;@024C3
 	jb	@@1	;@024C6
-	mov	si, word ptr [bp+8]	;@024C8
-	mov	ds, word ptr [bp+0Ch]	;@024CB
-	mov	bx, word ptr [bp+0Ah]	;@024CE
+	mov	si, word ptr [bp+SVC_ARG2]	;@024C8
+	mov	ds, word ptr [bp+SVC_ARG4]	;@024CB
+	mov	bx, word ptr [bp+SVC_ARG3]	;@024CE
 	call	near ptr $+2509h	; to MAP_LINEAR	;@024D1
 @@1:	pop	di	;@024D4
 	pop	si	;@024D5
@@ -3461,13 +3694,13 @@ SVC_TERMINATE:	push	bp	;@024DA
 	push	es	;@024DE
 	push	si	;@024DF
 	push	di	;@024E0
-	mov	ax, seg S589_START	;@024E1
+	mov	ax, seg DRV_DATA_START	;@024E1
 	mov	ds, ax	;@024E4
 	mov	ah, 51h	;@024E6
 	int	21h	;@024E8
 	push	bx	;@024EA
 	call	HOOK_CTRL_C	;@024EB
-	mov	bx, word ptr [bp+8]	;@024EE
+	mov	bx, word ptr [bp+SVC_ARG2]	;@024EE
 	cmp	bx, 1	;@024F1
 	jne	@@1	;@024F4
 	mov	byte ptr cs:CTRL_C_STATE+22, 0	;@024F6
@@ -3477,12 +3710,12 @@ SVC_TERMINATE:	push	bp	;@024DA
 	mov	byte ptr cs:CTRL_C_STATE+22, 0	;@02504
 	jmp	@@3	;@0250A
 @@2:	mov	byte ptr cs:CTRL_C_STATE+22, 1	;@0250D
-@@3:	mov	ax, word ptr [bp+6]	;@02513
+@@3:	mov	ax, word ptr [bp+SVC_ARG1]	;@02513
 	call	CHECK_HANDLE	;@02516
 	jae	@@4	;@02519
 	mov	ax, 3	;@0251B
 	jmp	@@10	;@0251E
-@@4:	mov	bx, word ptr [bp+8]	;@02521
+@@4:	mov	bx, word ptr [bp+SVC_ARG2]	;@02521
 	cmp	bx, 0	;@02524
 	jne	@@5	;@02527
 	mov	byte ptr ds:[WAIT_MODE], 0	;@02529
@@ -3552,29 +3785,29 @@ SVC_FREE_HANDLE:	push	bp	;@025E2
 	push	es	;@025E6
 	push	si	;@025E7
 	push	di	;@025E8
-	mov	ax, seg S589_START	;@025E9
+	mov	ax, seg DRV_DATA_START	;@025E9
 	mov	ds, ax	;@025EC
 	mov	ah, 51h	;@025EE
 	int	21h	;@025F0
 	push	bx	;@025F2
 	call	HOOK_CTRL_C	;@025F3
-	mov	ax, word ptr [bp+6]	;@025F6
+	mov	ax, word ptr [bp+SVC_ARG1]	;@025F6
 	call	CHECK_HANDLE	;@025F9
 	jae	@@1	;@025FC
 	mov	ax, 3	;@025FE
 	jmp	@@2	;@02601
 @@1:	push	ds	;@02604
 	push	si	;@02605
-	mov	ds, word ptr [bp+0Ah]	;@02606
-	mov	si, word ptr [bp+8]	;@02609
+	mov	ds, word ptr [bp+SVC_ARG3]	;@02606
+	mov	si, word ptr [bp+SVC_ARG2]	;@02609
 	mov	cx, word ptr [si]	;@0260C
 	pop	si	;@0260E
 	pop	ds	;@0260F
 	call	BASE_REQUEST_REPEAT	;@02610
 	push	ds	;@02613
 	push	si	;@02614
-	mov	ds, word ptr [bp+0Ah]	;@02615
-	mov	si, word ptr [bp+8]	;@02618
+	mov	ds, word ptr [bp+SVC_ARG3]	;@02615
+	mov	si, word ptr [bp+SVC_ARG2]	;@02618
 	mov	word ptr [si], cx	;@0261B
 	pop	si	;@0261D
 	pop	ds	;@0261E
@@ -3588,6 +3821,8 @@ SVC_FREE_HANDLE:	push	bp	;@025E2
 	pop	bp	;@0262A
 	retf	;@0262B
 
+SOS_CALLER_DS	equ	-2	; the caller's DS (pushed), passed to OPEN_SLOT
+SOS_CALLER_ES	equ	-4	; the caller's ES (pushed), passed to OPEN_SLOT
 ; SVC_OPEN_SLOT, SVC_CLOSE_SLOT: far services over the module slots.
 SVC_OPEN_SLOT:	push	bp	;@0262C
 	mov	bp, sp	;@0262D
@@ -3595,25 +3830,25 @@ SVC_OPEN_SLOT:	push	bp	;@0262C
 	push	es	;@02630
 	push	si	;@02631
 	push	di	;@02632
-	mov	ax, seg S589_START	;@02633
+	mov	ax, seg DRV_DATA_START	;@02633
 	mov	ds, ax	;@02636
-	mov	ax, word ptr [bp+8]	;@02638
-	mov	bx, word ptr [bp+6]	;@0263B
+	mov	ax, word ptr [bp+SVC_ARG2]	;@02638
+	mov	bx, word ptr [bp+SVC_ARG1]	;@0263B
 	push	bx	;@0263E
 	push	ax	;@0263F
-	mov	ax, word ptr [bp+0Ch]	;@02640
-	mov	bx, word ptr [bp+0Ah]	;@02643
+	mov	ax, word ptr [bp+SVC_ARG4]	;@02640
+	mov	bx, word ptr [bp+SVC_ARG3]	;@02643
 	push	bx	;@02646
 	push	ax	;@02647
-	mov	ax, word ptr [bp+10h]	;@02648
-	mov	bx, word ptr [bp+0Eh]	;@0264B
+	mov	ax, word ptr [bp+SVC_ARG6]	;@02648
+	mov	bx, word ptr [bp+SVC_ARG5]	;@0264B
 	xor	cx, cx	;@0264E
 	push	cx	;@02650
 	push	bx	;@02651
 	push	ax	;@02652
-	mov	ax, word ptr [bp-2]	;@02653
+	mov	ax, word ptr [bp+SOS_CALLER_DS]	;@02653
 	push	ax	;@02656
-	mov	ax, word ptr [bp-4]	;@02657
+	mov	ax, word ptr [bp+SOS_CALLER_ES]	;@02657
 	push	ax	;@0265A
 	xor	ax, ax	;@0265B
 	push	ax	;@0265D
@@ -3626,16 +3861,17 @@ SVC_OPEN_SLOT:	push	bp	;@0262C
 	pop	ds	;@02668
 	pop	bp	;@02669
 	retf	;@0266A
+; SVC_CLOSE_SLOT: the slot named by the arguments closed (CLOSE_SLOT).
 SVC_CLOSE_SLOT:	push	bp	;@0266B
 	mov	bp, sp	;@0266C
 	push	ds	;@0266E
 	push	es	;@0266F
 	push	si	;@02670
 	push	di	;@02671
-	mov	ax, seg S589_START	;@02672
+	mov	ax, seg DRV_DATA_START	;@02672
 	mov	ds, ax	;@02675
-	mov	ax, word ptr [bp+8]	;@02677
-	mov	bx, word ptr [bp+6]	;@0267A
+	mov	ax, word ptr [bp+SVC_ARG2]	;@02677
+	mov	bx, word ptr [bp+SVC_ARG1]	;@0267A
 	call	CLOSE_SLOT_BY_NAME	;@0267D
 	pop	di	;@02680
 	pop	si	;@02681
@@ -3651,11 +3887,11 @@ SVC_SET_TARGET:	push	bp	;@02686
 	push	es	;@0268A
 	push	si	;@0268B
 	push	di	;@0268C
-	mov	ax, seg S589_START	;@0268D
+	mov	ax, seg DRV_DATA_START	;@0268D
 	mov	ds, ax	;@02690
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02692
-	mov	ax, word ptr [bp+0Ah]	;@02696
-	mov	bx, word ptr [bp+8]	;@02699
+	mov	ax, word ptr [bp+SVC_ARG3]	;@02696
+	mov	bx, word ptr [bp+SVC_ARG2]	;@02699
 	mov	word ptr ds:[TRANSFER_TARGET+2], ax	;@0269C
 	mov	word ptr ds:[TRANSFER_TARGET], bx	;@0269F
 	mov	cx, ax	;@026A3
@@ -3680,20 +3916,20 @@ SVC_GET_FIELD:	push	bp	;@026C1
 	push	es	;@026C5
 	push	si	;@026C6
 	push	di	;@026C7
-	mov	ax, seg S589_START	;@026C8
+	mov	ax, seg DRV_DATA_START	;@026C8
 	mov	ds, ax	;@026CB
-	mov	ax, word ptr [bp+6]	;@026CD
+	mov	ax, word ptr [bp+SVC_ARG1]	;@026CD
 	call	CHECK_HANDLE	;@026D0
 	jae	@@1	;@026D3
 	mov	ax, 3	;@026D5
 	jmp	@@2	;@026D8
-@@1:	mov	ax, word ptr [bp+0Ch]	;@026DB
-	mov	bx, word ptr [bp+0Ah]	;@026DE
-	mov	cx, word ptr [bp+0Eh]	;@026E1
-	mov	dx, word ptr [bp+6]	;@026E4
-	mov	si, word ptr [bp+8]	;@026E7
-	mov	es, word ptr [bp+12h]	;@026EA
-	mov	di, word ptr [bp+10h]	;@026ED
+@@1:	mov	ax, word ptr [bp+SVC_ARG4]	;@026DB
+	mov	bx, word ptr [bp+SVC_ARG3]	;@026DE
+	mov	cx, word ptr [bp+SVC_ARG5]	;@026E1
+	mov	dx, word ptr [bp+SVC_ARG1]	;@026E4
+	mov	si, word ptr [bp+SVC_ARG2]	;@026E7
+	mov	es, word ptr [bp+SVC_ARG7]	;@026EA
+	mov	di, word ptr [bp+SVC_ARG6]	;@026ED
 	call	near ptr $+23FFh	; to READ_LINEAR	;@026F0
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@026F3
 	pop	di	;@026F6
@@ -3702,26 +3938,27 @@ SVC_GET_FIELD:	push	bp	;@026C1
 	pop	ds	;@026F9
 	pop	bp	;@026FA
 	retf	;@026FB
+; SVC_PUT_FIELD: the writing half: a word written to a handle's block.
 SVC_PUT_FIELD:	push	bp	;@026FC
 	mov	bp, sp	;@026FD
 	push	ds	;@026FF
 	push	es	;@02700
 	push	si	;@02701
 	push	di	;@02702
-	mov	ax, seg S589_START	;@02703
+	mov	ax, seg DRV_DATA_START	;@02703
 	mov	ds, ax	;@02706
-	mov	ax, word ptr [bp+6]	;@02708
+	mov	ax, word ptr [bp+SVC_ARG1]	;@02708
 	call	CHECK_HANDLE	;@0270B
 	jae	@@1	;@0270E
 	mov	ax, 3	;@02710
 	jmp	@@2	;@02713
-@@1:	mov	ax, word ptr [bp+0Ch]	;@02716
-	mov	bx, word ptr [bp+0Ah]	;@02719
-	mov	cx, word ptr [bp+0Eh]	;@0271C
-	mov	dx, word ptr [bp+6]	;@0271F
-	mov	si, word ptr [bp+8]	;@02722
-	mov	es, word ptr [bp+12h]	;@02725
-	mov	di, word ptr [bp+10h]	;@02728
+@@1:	mov	ax, word ptr [bp+SVC_ARG4]	;@02716
+	mov	bx, word ptr [bp+SVC_ARG3]	;@02719
+	mov	cx, word ptr [bp+SVC_ARG5]	;@0271C
+	mov	dx, word ptr [bp+SVC_ARG1]	;@0271F
+	mov	si, word ptr [bp+SVC_ARG2]	;@02722
+	mov	es, word ptr [bp+SVC_ARG7]	;@02725
+	mov	di, word ptr [bp+SVC_ARG6]	;@02728
 	call	near ptr $+23E5h	; to WRITE_LINEAR	;@0272B
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@0272E
 	pop	di	;@02731
@@ -3739,24 +3976,24 @@ SVC_READ_LINEAR:	push	bp	;@02737
 	push	es	;@0273B
 	push	si	;@0273C
 	push	di	;@0273D
-	mov	ax, seg S589_START	;@0273E
+	mov	ax, seg DRV_DATA_START	;@0273E
 	mov	ds, ax	;@02741
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02743
 	xor	ax, ax	;@02747
 	xchg	word ptr es:[COMM_MAP_LOCK], ax	;@02749
 	push	ax	;@0274E
-	mov	ax, word ptr [bp+6]	;@0274F
+	mov	ax, word ptr [bp+SVC_ARG1]	;@0274F
 	call	CHECK_HANDLE	;@02752
 	jae	@@1	;@02755
 	mov	ax, 3	;@02757
 	jmp	@@2	;@0275A
-@@1:	mov	ax, word ptr [bp+0Ch]	;@0275D
-	mov	bx, word ptr [bp+0Ah]	;@02760
-	mov	cx, word ptr [bp+0Eh]	;@02763
-	mov	dx, word ptr [bp+6]	;@02766
-	mov	si, word ptr [bp+8]	;@02769
-	mov	es, word ptr [bp+12h]	;@0276C
-	mov	di, word ptr [bp+10h]	;@0276F
+@@1:	mov	ax, word ptr [bp+SVC_ARG4]	;@0275D
+	mov	bx, word ptr [bp+SVC_ARG3]	;@02760
+	mov	cx, word ptr [bp+SVC_ARG5]	;@02763
+	mov	dx, word ptr [bp+SVC_ARG1]	;@02766
+	mov	si, word ptr [bp+SVC_ARG2]	;@02769
+	mov	es, word ptr [bp+SVC_ARG7]	;@0276C
+	mov	di, word ptr [bp+SVC_ARG6]	;@0276F
 	call	near ptr $+237Dh	; to READ_LINEAR	;@02772
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@02775
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02778
@@ -3767,30 +4004,31 @@ SVC_READ_LINEAR:	push	bp	;@02737
 	pop	ds	;@02784
 	pop	bp	;@02785
 	retf	;@02786
+; SVC_WRITE_LINEAR: the writing half: a transfer to linear memory.
 SVC_WRITE_LINEAR:	push	bp	;@02787
 	mov	bp, sp	;@02788
 	push	ds	;@0278A
 	push	es	;@0278B
 	push	si	;@0278C
 	push	di	;@0278D
-	mov	ax, seg S589_START	;@0278E
+	mov	ax, seg DRV_DATA_START	;@0278E
 	mov	ds, ax	;@02791
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02793
 	xor	ax, ax	;@02797
 	xchg	word ptr es:[COMM_MAP_LOCK], ax	;@02799
 	push	ax	;@0279E
-	mov	ax, word ptr [bp+6]	;@0279F
+	mov	ax, word ptr [bp+SVC_ARG1]	;@0279F
 	call	CHECK_HANDLE	;@027A2
 	jae	@@1	;@027A5
 	mov	ax, 3	;@027A7
 	jmp	@@2	;@027AA
-@@1:	mov	ax, word ptr [bp+0Ch]	;@027AD
-	mov	bx, word ptr [bp+0Ah]	;@027B0
-	mov	cx, word ptr [bp+0Eh]	;@027B3
-	mov	dx, word ptr [bp+6]	;@027B6
-	mov	si, word ptr [bp+8]	;@027B9
-	mov	es, word ptr [bp+12h]	;@027BC
-	mov	di, word ptr [bp+10h]	;@027BF
+@@1:	mov	ax, word ptr [bp+SVC_ARG4]	;@027AD
+	mov	bx, word ptr [bp+SVC_ARG3]	;@027B0
+	mov	cx, word ptr [bp+SVC_ARG5]	;@027B3
+	mov	dx, word ptr [bp+SVC_ARG1]	;@027B6
+	mov	si, word ptr [bp+SVC_ARG2]	;@027B9
+	mov	es, word ptr [bp+SVC_ARG7]	;@027BC
+	mov	di, word ptr [bp+SVC_ARG6]	;@027BF
 	call	near ptr $+234Eh	; to WRITE_LINEAR	;@027C2
 @@2:	mov	word ptr ds:[SVC_RESULT], ax	;@027C5
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@027C8
@@ -3810,10 +4048,10 @@ SVC_READ_BYTES:	push	bp	;@027D7
 	push	es	;@027DB
 	push	si	;@027DC
 	push	di	;@027DD
-	mov	ax, seg S589_START	;@027DE
+	mov	ax, seg DRV_DATA_START	;@027DE
 	mov	ds, ax	;@027E1
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@027E3
-	mov	ax, word ptr [bp+6]	;@027E7
+	mov	ax, word ptr [bp+SVC_ARG1]	;@027E7
 	cmp	ax, 0	;@027EA
 	jne	@@1	;@027ED
 	mov	ax, word ptr es:[COMM_VALUES_2]	;@027EF
@@ -3837,18 +4075,19 @@ SVC_READ_BYTES:	push	bp	;@027D7
 	pop	ds	;@02825
 	pop	bp	;@02826
 	retf	;@02827
+; SVC_READ_BYTES_2: the second reading service.
 SVC_READ_BYTES_2:	push	bp	;@02828
 	mov	bp, sp	;@02829
 	push	ds	;@0282B
 	push	es	;@0282C
 	push	si	;@0282D
 	push	di	;@0282E
-	mov	ax, seg S589_START	;@0282F
+	mov	ax, seg DRV_DATA_START	;@0282F
 	mov	ds, ax	;@02832
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02834
-	mov	ax, word ptr [bp+0Ah]	;@02838
-	mov	bx, word ptr [bp+8]	;@0283B
-	mov	cx, word ptr [bp+6]	;@0283E
+	mov	ax, word ptr [bp+SVC_ARG3]	;@02838
+	mov	bx, word ptr [bp+SVC_ARG2]	;@0283B
+	mov	cx, word ptr [bp+SVC_ARG1]	;@0283E
 	cmp	cx, 0	;@02841
 	jne	@@1	;@02844
 	mov	word ptr es:[COMM_VALUES_2], bx	;@02846
@@ -3869,16 +4108,17 @@ SVC_READ_BYTES_2:	push	bp	;@02828
 	pop	ds	;@02874
 	pop	bp	;@02875
 	retf	;@02876
+; SVC_WRITE_BYTES: the writing services (with SVC_WRITE_BYTES_2).
 SVC_WRITE_BYTES:	push	bp	;@02877
 	mov	bp, sp	;@02878
 	push	ds	;@0287A
 	push	es	;@0287B
 	push	si	;@0287C
 	push	di	;@0287D
-	mov	ax, seg S589_START	;@0287E
+	mov	ax, seg DRV_DATA_START	;@0287E
 	mov	ds, ax	;@02881
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02883
-	mov	ax, word ptr [bp+6]	;@02887
+	mov	ax, word ptr [bp+SVC_ARG1]	;@02887
 	cmp	ax, 0	;@0288A
 	jne	@@1	;@0288D
 	mov	ax, word ptr es:[COMM_VALUES]	;@0288F
@@ -3927,18 +4167,19 @@ SVC_WRITE_BYTES:	push	bp	;@02877
 	pop	ds	;@0291A
 	pop	bp	;@0291B
 	retf	;@0291C
+; SVC_WRITE_BYTES_2: the second writing service.
 SVC_WRITE_BYTES_2:	push	bp	;@0291D
 	mov	bp, sp	;@0291E
 	push	ds	;@02920
 	push	es	;@02921
 	push	si	;@02922
 	push	di	;@02923
-	mov	ax, seg S589_START	;@02924
+	mov	ax, seg DRV_DATA_START	;@02924
 	mov	ds, ax	;@02927
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02929
-	mov	ax, word ptr [bp+0Ah]	;@0292D
-	mov	bx, word ptr [bp+8]	;@02930
-	mov	cx, word ptr [bp+6]	;@02933
+	mov	ax, word ptr [bp+SVC_ARG3]	;@0292D
+	mov	bx, word ptr [bp+SVC_ARG2]	;@02930
+	mov	cx, word ptr [bp+SVC_ARG1]	;@02933
 	cmp	cx, 0	;@02936
 	jne	@@1	;@02939
 	mov	word ptr es:[COMM_VALUES], bx	;@0293B
@@ -3995,7 +4236,7 @@ SVC_GET_STATUS:	push	bp	;@029C9
 	push	es	;@029CD
 	push	si	;@029CE
 	push	di	;@029CF
-	mov	ax, seg S589_START	;@029D0
+	mov	ax, seg DRV_DATA_START	;@029D0
 	mov	ds, ax	;@029D3
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@029D5
 	mov	ax, word ptr es:[COMM_GDT_ALIAS_SEL]	;@029D9
@@ -4005,13 +4246,14 @@ SVC_GET_STATUS:	push	bp	;@029C9
 	pop	ds	;@029E0
 	pop	bp	;@029E1
 	retf	;@029E2
+; SVC_GET_LAST_ERROR: COMM_LOAD_ERROR returned.
 SVC_GET_LAST_ERROR:	push	bp	;@029E3
 	mov	bp, sp	;@029E4
 	push	ds	;@029E6
 	push	es	;@029E7
 	push	si	;@029E8
 	push	di	;@029E9
-	mov	ax, seg S589_START	;@029EA
+	mov	ax, seg DRV_DATA_START	;@029EA
 	mov	ds, ax	;@029ED
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@029EF
 	mov	al, byte ptr es:[COMM_LOAD_ERROR]	;@029F3
@@ -4022,13 +4264,14 @@ SVC_GET_LAST_ERROR:	push	bp	;@029E3
 	pop	ds	;@029FC
 	pop	bp	;@029FD
 	retf	;@029FE
+; SVC_GET_FUNCTION: a further field of the communication area returned.
 SVC_GET_FUNCTION:	push	bp	;@029FF
 	mov	bp, sp	;@02A00
 	push	ds	;@02A02
 	push	es	;@02A03
 	push	si	;@02A04
 	push	di	;@02A05
-	mov	ax, seg S589_START	;@02A06
+	mov	ax, seg DRV_DATA_START	;@02A06
 	mov	ds, ax	;@02A09
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02A0B
 	mov	ax, word ptr es:[COMM_CLIENT_TSS]	;@02A0F
@@ -4046,14 +4289,14 @@ SVC_HANDLE_INFO:	push	bp	;@02A19
 	push	es	;@02A1D
 	push	si	;@02A1E
 	push	di	;@02A1F
-	mov	ax, seg S589_START	;@02A20
+	mov	ax, seg DRV_DATA_START	;@02A20
 	mov	ds, ax	;@02A23
 	push	es	;@02A25
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02A26
-	mov	ax, word ptr [bp+6]	;@02A2A
+	mov	ax, word ptr [bp+SVC_ARG1]	;@02A2A
 	call	CHECK_HANDLE	;@02A2D
 	jb	@@1	;@02A30
-	mov	ax, word ptr [bp+6]	;@02A32
+	mov	ax, word ptr [bp+SVC_ARG1]	;@02A32
 	jmp	@@2	;@02A35
 @@1:	xor	ax, ax	;@02A38
 @@2:	pop	es	;@02A3A
@@ -4071,13 +4314,13 @@ SVC_SEND_PACKET:	push	bp	;@02A41
 	push	es	;@02A45
 	push	si	;@02A46
 	push	di	;@02A47
-	mov	ax, seg S589_START	;@02A48
+	mov	ax, seg DRV_DATA_START	;@02A48
 	mov	ds, ax	;@02A4B
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02A4D
-	mov	si, word ptr [bp+8]	;@02A51
-	mov	ax, word ptr [bp+0Ch]	;@02A54
-	mov	bx, word ptr [bp+0Ah]	;@02A57
-	mov	cx, word ptr [bp+6]	;@02A5A
+	mov	si, word ptr [bp+SVC_ARG2]	;@02A51
+	mov	ax, word ptr [bp+SVC_ARG4]	;@02A54
+	mov	bx, word ptr [bp+SVC_ARG3]	;@02A57
+	mov	cx, word ptr [bp+SVC_ARG1]	;@02A5A
 	call	near ptr $+1F35h	; to LINEAR_TO_BUFFER	;@02A5D
 	jne	@@1	;@02A60
 	xor	ax, ax	;@02A62
@@ -4099,12 +4342,12 @@ SVC_SET_RETRIES:	push	bp	;@02A73
 	push	es	;@02A77
 	push	si	;@02A78
 	push	di	;@02A79
-	mov	ax, seg S589_START	;@02A7A
+	mov	ax, seg DRV_DATA_START	;@02A7A
 	mov	ds, ax	;@02A7D
-	cmp	word ptr [bp+6], 0	;@02A7F
+	cmp	word ptr [bp+SVC_ARG1], 0	;@02A7F
 	jne	@@1	;@02A83
-	mov	word ptr [bp+6], 1	;@02A85
-@@1:	mov	ax, word ptr [bp+6]	;@02A8A
+	mov	word ptr [bp+SVC_ARG1], 1	;@02A85
+@@1:	mov	ax, word ptr [bp+SVC_ARG1]	;@02A8A
 	mov	word ptr ds:[RETRY_COUNT], ax	;@02A8D
 	pop	di	;@02A90
 	pop	si	;@02A91
@@ -4121,14 +4364,14 @@ SVC_FILE_OP_0:	push	bp	;@02A96
 	push	es	;@02A9A
 	push	si	;@02A9B
 	push	di	;@02A9C
-	mov	ax, seg S589_START	;@02A9D
+	mov	ax, seg DRV_DATA_START	;@02A9D
 	mov	ds, ax	;@02AA0
-	mov	ds, word ptr [bp+8]	;@02AA2
-	mov	si, word ptr [bp+6]	;@02AA5
+	mov	ds, word ptr [bp+SVC_ARG2]	;@02AA2
+	mov	si, word ptr [bp+SVC_ARG1]	;@02AA5
 	call	START_FILE_REQUEST	;@02AA8
 	mov	word ptr es:[di+PK_FUNCTION], 0	;@02AAB
 	call	SEND_PACKET_WAIT	;@02AB1
-	mov	ax, word ptr es:[di+0Ah]	;@02AB4
+	mov	ax, word ptr es:[di+PK_AX]	;@02AB4
 	call	FREE_PACKET	;@02AB8
 	pop	di	;@02ABB
 	pop	si	;@02ABC
@@ -4136,24 +4379,25 @@ SVC_FILE_OP_0:	push	bp	;@02A96
 	pop	ds	;@02ABE
 	pop	bp	;@02ABF
 	retf	;@02AC0
+; SVC_FILE_OP_1: file request kind 1.
 SVC_FILE_OP_1:	push	bp	;@02AC1
 	mov	bp, sp	;@02AC2
 	push	ds	;@02AC4
 	push	es	;@02AC5
 	push	si	;@02AC6
 	push	di	;@02AC7
-	mov	ax, seg S589_START	;@02AC8
+	mov	ax, seg DRV_DATA_START	;@02AC8
 	mov	ds, ax	;@02ACB
-	mov	ds, word ptr [bp+8]	;@02ACD
-	mov	si, word ptr [bp+6]	;@02AD0
+	mov	ds, word ptr [bp+SVC_ARG2]	;@02ACD
+	mov	si, word ptr [bp+SVC_ARG1]	;@02AD0
 	call	START_FILE_REQUEST	;@02AD3
 	mov	word ptr es:[di+PK_FUNCTION], 1	;@02AD6
-	mov	ax, word ptr [bp+0Ch]	;@02ADC
+	mov	ax, word ptr [bp+SVC_ARG4]	;@02ADC
 	mov	word ptr es:[di+PK_CX], ax	;@02ADF
-	mov	ax, word ptr [bp+0Ah]	;@02AE3
+	mov	ax, word ptr [bp+SVC_ARG3]	;@02AE3
 	mov	word ptr es:[di+PK_DX], ax	;@02AE6
 	call	SEND_PACKET_WAIT	;@02AEA
-	mov	ax, word ptr es:[di+0Ah]	;@02AED
+	mov	ax, word ptr es:[di+PK_AX]	;@02AED
 	call	FREE_PACKET	;@02AF1
 	pop	di	;@02AF4
 	pop	si	;@02AF5
@@ -4161,26 +4405,27 @@ SVC_FILE_OP_1:	push	bp	;@02AC1
 	pop	ds	;@02AF7
 	pop	bp	;@02AF8
 	retf	;@02AF9
+; SVC_FILE_OP_2: file request kind 2.
 SVC_FILE_OP_2:	push	bp	;@02AFA
 	mov	bp, sp	;@02AFB
 	push	ds	;@02AFD
 	push	es	;@02AFE
 	push	si	;@02AFF
 	push	di	;@02B00
-	mov	ax, seg S589_START	;@02B01
+	mov	ax, seg DRV_DATA_START	;@02B01
 	mov	ds, ax	;@02B04
-	mov	ds, word ptr [bp+8]	;@02B06
-	mov	si, word ptr [bp+6]	;@02B09
+	mov	ds, word ptr [bp+SVC_ARG2]	;@02B06
+	mov	si, word ptr [bp+SVC_ARG1]	;@02B09
 	call	START_FILE_REQUEST	;@02B0C
 	mov	word ptr es:[di+PK_FUNCTION], 2	;@02B0F
 	call	SEND_PACKET_WAIT	;@02B15
-	mov	ds, word ptr [bp+0Ch]	;@02B18
-	mov	si, word ptr [bp+0Ah]	;@02B1B
-	mov	ax, word ptr es:[di+10h]	;@02B1E
+	mov	ds, word ptr [bp+SVC_ARG4]	;@02B18
+	mov	si, word ptr [bp+SVC_ARG3]	;@02B1B
+	mov	ax, word ptr es:[di+PK_DX]	;@02B1E
 	mov	word ptr [si], ax	;@02B22
-	mov	ax, word ptr es:[di+0Eh]	;@02B24
+	mov	ax, word ptr es:[di+PK_CX]	;@02B24
 	mov	word ptr [si+2], ax	;@02B28
-	mov	ax, word ptr es:[di+0Ah]	;@02B2B
+	mov	ax, word ptr es:[di+PK_AX]	;@02B2B
 	call	FREE_PACKET	;@02B2F
 	pop	di	;@02B32
 	pop	si	;@02B33
@@ -4188,20 +4433,21 @@ SVC_FILE_OP_2:	push	bp	;@02AFA
 	pop	ds	;@02B35
 	pop	bp	;@02B36
 	retf	;@02B37
+; SVC_FILE_OP_3: the last of the file requests.
 SVC_FILE_OP_3:	push	bp	;@02B38
 	mov	bp, sp	;@02B39
 	push	ds	;@02B3B
 	push	es	;@02B3C
 	push	si	;@02B3D
 	push	di	;@02B3E
-	mov	ax, seg S589_START	;@02B3F
+	mov	ax, seg DRV_DATA_START	;@02B3F
 	mov	ds, ax	;@02B42
-	mov	ds, word ptr [bp+8]	;@02B44
-	mov	si, word ptr [bp+6]	;@02B47
+	mov	ds, word ptr [bp+SVC_ARG2]	;@02B44
+	mov	si, word ptr [bp+SVC_ARG1]	;@02B47
 	call	START_FILE_REQUEST	;@02B4A
 	mov	word ptr es:[di+PK_FUNCTION], 0	;@02B4D
 	call	SEND_PACKET_WAIT	;@02B53
-	mov	ax, word ptr es:[di+0Ah]	;@02B56
+	mov	ax, word ptr es:[di+PK_AX]	;@02B56
 	call	FREE_PACKET	;@02B5A
 	pop	di	;@02B5D
 	pop	si	;@02B5E
@@ -4218,7 +4464,7 @@ START_FILE_REQUEST:	push	ax	;@02B63
 	push	ds	;@02B67
 	mov	bx, si	;@02B68
 	push	ds	;@02B6A
-	mov	ax, seg S589_START	;@02B6B
+	mov	ax, seg DRV_DATA_START	;@02B6B
 	mov	ds, ax	;@02B6E
 	mov	es, word ptr ds:[COMM_AREA_SEG]	;@02B70
 	pop	ds	;@02B74
@@ -4845,7 +5091,7 @@ CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	push	es	;@0304F
 	push	di	;@03050
 	push	ax	;@03051
-	mov	ax, seg S589_START	;@03052
+	mov	ax, seg DRV_DATA_START	;@03052
 	mov	es, ax	;@03055
 	cmp	word ptr es:[BASE_LINK_STATE], 0	;@03057
 	je	@@5	;@0305D
@@ -4878,14 +5124,14 @@ CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	inc	byte ptr cs:DOS_CALL_STATE+13	;@030A0
 	call	SEND_PACKET_WAIT	;@030A5
 	dec	byte ptr cs:DOS_CALL_STATE+13	;@030A8
-	push	word ptr es:[di+0Ah]	;@030AD
-	push	word ptr es:[di+0Ch]	;@030B1
-	push	word ptr es:[di+0Eh]	;@030B5
-	push	word ptr es:[di+10h]	;@030B9
-	push	word ptr es:[di+12h]	;@030BD
-	push	word ptr es:[di+14h]	;@030C1
+	push	word ptr es:[di+PK_AX]	;@030AD
+	push	word ptr es:[di+PK_BX]	;@030B1
+	push	word ptr es:[di+PK_CX]	;@030B5
+	push	word ptr es:[di+PK_DX]	;@030B9
+	push	word ptr es:[di+PK_SI]	;@030BD
+	push	word ptr es:[di+PK_DI]	;@030C1
 	clc	;@030C5
-	cmp	word ptr es:[di+8], 0	;@030C6
+	cmp	word ptr es:[di+PK_FUNCTION], 0	;@030C6
 	je	@@6	;@030CB
 	stc	;@030CD
 @@6:	pushf	;@030CE
@@ -4932,6 +5178,7 @@ VECTOR_SAVE_CLEAR:	push	es	;@0350A
 	pop	cx	;@0351F
 	pop	es	;@03520
 	ret	;@03521
+; VECTOR_SAVE_ONE: the real mode vector AL saved in SAVED_VECTORS.
 VECTOR_SAVE_ONE:	push	es	;@03522
 	push	ax	;@03523
 	push	bx	;@03524
@@ -4953,6 +5200,7 @@ VECTOR_SAVE_ONE:	push	es	;@03522
 	pop	ax	;@03552
 	pop	es	;@03553
 	ret	;@03554
+; VECTOR_RESTORE_ALL: every saved vector given back.
 VECTOR_RESTORE_ALL:	push	ds	;@03555
 	push	ax	;@03556
 	push	bx	;@03557
@@ -4987,6 +5235,9 @@ VECTOR_RESTORE_ALL:	push	ds	;@03555
 	pop	ax	;@03591
 	pop	ds	;@03592
 	ret	;@03593
+; VECTOR_RESTORE_ONE: the real mode vector AL given back its saved value (SAVED_VECTORS), if one
+; was saved, and the saved copy cleared.
+VECTOR_RESTORE_ONE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@03594
 	push	ax	;@03595
 	push	bx	;@03596
@@ -5017,6 +5268,7 @@ VECTOR_RESTORE_ALL:	push	ds	;@03555
 	pop	ax	;@035D1
 	pop	ds	;@035D2
 	ret	;@035D3
+; VECTOR_HOOK_ONE: the vector AL pointed at its entry in the driver's thunks.
 VECTOR_HOOK_ONE:	push	ds	;@035D4
 	push	ax	;@035D5
 	push	dx	;@035D6
@@ -5054,6 +5306,7 @@ VECTOR_HOOK_ONE:	push	ds	;@035D4
 	pop	ax	;@03621
 	pop	ds	;@03622
 	ret	;@03623
+; VECTOR_HOOK_ALL: every vector the driver handles saved and hooked.
 VECTOR_HOOK_ALL:	push	es	;@03624
 	push	ds	;@03625
 	push	ax	;@03626
@@ -5206,13 +5459,14 @@ REQUEST_TABLE	dw	offset UNKNOWN_KERNEL_REQUEST	; 00h	;@036D3
 	dw	offset MARK_PACKET_UNSUPPORTED	; 46h
 	dw	offset REQUEST_47	; 47h
 
+WFB_KIND	equ	-2	; AL at entry: the kind of wait (2 also ends on an answer)
 ; WAIT_FOR_BASE: the base's answer waited for (AL the kind of wait).
 WAIT_FOR_BASE:	push	ds	;@03763
 	push	bp	;@03764
 	mov	bp, sp	;@03765
 	sub	sp, 2	;@03767
-	mov	byte ptr [bp-2], al	;@0376A
-	mov	ax, seg S589_START	;@0376D
+	mov	byte ptr [bp+WFB_KIND], al	;@0376A
+	mov	ax, seg DRV_DATA_START	;@0376D
 	mov	ds, ax	;@03770
 @@1:	call	@@8	;@03772
 	jae	@@2	;@03775
@@ -5220,7 +5474,7 @@ WAIT_FOR_BASE:	push	ds	;@03763
 	jmp	short @@3	;@03779
 @@2:	cmp	ax, 0	;@0377B
 	je	@@1	;@0377E
-	cmp	byte ptr [bp-2], 2	;@03780
+	cmp	byte ptr [bp+WFB_KIND], 2	;@03780
 	jne	@@1	;@03784
 	mov	ah, 1	;@03786
 @@3:	mov	sp, bp	;@03788
@@ -5249,8 +5503,8 @@ WAIT_FOR_BASE:	push	ds	;@03763
 	sub	sp, 4	;@037B8
 	push	bp	;@037BB
 	mov	bp, sp	;@037BC
-	mov	word ptr [bp+4], 2	;@037BE
-	mov	word ptr [bp+2], 19h	;@037C3
+	mov	word ptr [bp+TM_ARG_BYTES], 2	;@037BE
+	mov	word ptr [bp+TM_NUMBER], 19h	;@037C3
 	pop	bp	;@037C8
 	call	far ptr TRACE_MESSAGE	;@037C9
 	add	sp, 6	;@037CE
@@ -5298,8 +5552,8 @@ WAIT_FOR_BASE:	push	ds	;@03763
 	sub	sp, 4	;@03826
 	push	bp	;@03829
 	mov	bp, sp	;@0382A
-	mov	word ptr [bp+4], 0	;@0382C
-	mov	word ptr [bp+2], 54h	;@03831
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0382C
+	mov	word ptr [bp+TM_NUMBER], 54h	;@03831
 	pop	bp	;@03836
 	call	far ptr TRACE_MESSAGE	;@03837
 	add	sp, 4	;@0383C
@@ -5324,8 +5578,8 @@ WAIT_FOR_BASE:	push	ds	;@03763
 @@12:	sub	sp, 4	;@0386F
 	push	bp	;@03872
 	mov	bp, sp	;@03873
-	mov	word ptr [bp+4], 0	;@03875
-	mov	word ptr [bp+2], 23h	;@0387A
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@03875
+	mov	word ptr [bp+TM_NUMBER], 23h	;@0387A
 	pop	bp	;@0387F
 	call	far ptr TRACE_MESSAGE	;@03880
 	add	sp, 4	;@03885
@@ -5343,12 +5597,12 @@ UNKNOWN_KERNEL_REQUEST	equ	$
 	sub	sp, 4	;@03897
 	push	bp	;@0389A
 	mov	bp, sp	;@0389B
-	mov	word ptr [bp+4], 2	;@0389D
-	mov	word ptr [bp+2], 19h	;@038A2
+	mov	word ptr [bp+TM_ARG_BYTES], 2	;@0389D
+	mov	word ptr [bp+TM_NUMBER], 19h	;@038A2
 	pop	bp	;@038A7
 	call	far ptr TRACE_MESSAGE	;@038A8
 	add	sp, 6	;@038AD
-	mov	word ptr es:[di+6], 3	;@038B0
+	mov	word ptr es:[di+PK_REQUEST], 3	;@038B0
 	ret	;@038B6
 ; REQUEST_03_RETURN: the driver's handler for kernel request 3, which needs nothing done.
 REQUEST_03_RETURN	equ	$
@@ -5373,8 +5627,8 @@ REQUEST_20	equ	$
 	sub	sp, 4	;@038DA
 	push	bp	;@038DD
 	mov	bp, sp	;@038DE
-	mov	word ptr [bp+4], 2	;@038E0
-	mov	word ptr [bp+2], 18h	;@038E5
+	mov	word ptr [bp+TM_ARG_BYTES], 2	;@038E0
+	mov	word ptr [bp+TM_NUMBER], 18h	;@038E5
 	pop	bp	;@038EA
 	call	far ptr TRACE_MESSAGE	;@038EB
 	add	sp, 6	;@038F0
@@ -5387,9 +5641,9 @@ REQUEST_20	equ	$
 	mov	ah, 48h	;@03901
 	call	dword ptr cs:CTRL_C_STATE+8	;@03903
 	jae	@@20	;@03908
-	mov	word ptr es:[di+0Ah], 0	;@0390A
+	mov	word ptr es:[di+PK_AX], 0	;@0390A
 	ret	;@03910
-@@20:	mov	word ptr es:[di+0Ah], ax	;@03911
+@@20:	mov	word ptr es:[di+PK_AX], ax	;@03911
 	mov	dx, ax	;@03915
 	mov	ah, 55h	;@03917
 	int	21h	;@03919
@@ -5498,12 +5752,11 @@ PORT_IO_PACKET_SERVICE	equ	$	; (an equate: a label would end the routine's @@ sc
 	mov	word ptr es:[di+PK_AX], ax	;@03A06
 	cli	;@03A0A
 	jmp	short @@7	;@03A0B
-	db	90h, 0EBh, 0Ah, 90h	;@03A0D
+	db	90h, 0EBh, 0Ah, 90h	; nop, then a jump (not reached) to 3A1Ah	;@03A0D
 @@1:	cmp	bh, 3	;@03A11
 	jne	@@2	;@03A14
 	sti	;@03A16
-	jmp	short @@7	;@03A17
-	db	90h	;@03A19
+	jmp	@@7	;@03A17
 @@2:	mov	ax, word ptr es:[di+PK_BX]	;@03A1A
 	mov	dx, word ptr es:[di+PK_DX]	;@03A1E
 	cmp	bh, 0	;@03A22
@@ -5511,54 +5764,201 @@ PORT_IO_PACKET_SERVICE	equ	$	; (an equate: a label would end the routine's @@ sc
 	cmp	bl, 0	;@03A27
 	jne	@@3	;@03A2A
 	in	al, dx	;@03A2C
-	jmp	short @@4	;@03A2D
-	db	90h	;@03A2F
+	jmp	@@4	;@03A2D
 @@3:	in	ax, dx	;@03A30
 @@4:	mov	word ptr es:[di+PK_BX], ax	;@03A31
 	jmp	short @@7	;@03A35
 @@5:	cmp	bl, 0	;@03A37
 	jne	@@6	;@03A3A
 	out	dx, al	;@03A3C
-	jmp	short @@7	;@03A3D
-	db	90h	;@03A3F
+	jmp	@@7	;@03A3D
 @@6:	out	dx, ax	;@03A40
 @@7:	ret	;@03A41
-	db	50h, 53h, 51h, 52h, 26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 0E8h, 0E5h, 0Dh, 50h	;@03A42
-	db	53h, 26h, 8Bh, 45h, 0Eh, 26h, 8Bh, 5Dh, 10h, 0E8h, 0D8h, 0Dh, 8Eh, 0C0h, 8Bh
-	db	0FBh, 5Eh, 1Fh, 5Ah, 59h, 5Bh, 58h, 0C3h, 50h, 53h, 51h, 52h, 33h, 0C0h, 0BBh
-	db	0F0h, 0FFh, 50h, 53h, 26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 5Ah, 59h, 3Bh
-	db	0C8h, 75h, 8, 3Bh, 0D3h, 73h, 0Ah, 8Bh, 0DAh, 0EBh, 6, 77h, 4, 8Bh, 0C1h, 8Bh
-	db	0DAh, 8Bh, 0D3h, 52h, 26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 2Bh, 0DAh, 1Dh, 0
-	db	0, 51h, 0B1h, 4, 0E8h, 7Dh, 0Dh, 59h, 26h, 8Bh, 45h, 0Ch, 25h, 0Fh, 0, 5Ah
-	db	0Bh, 0C2h, 50h, 53h, 33h, 0C0h, 0BBh, 0F0h, 0FFh, 50h, 53h, 26h, 8Bh, 45h, 0Eh
-	db	26h, 8Bh, 5Dh, 10h, 5Ah, 59h, 3Bh, 0C8h, 75h, 8, 3Bh, 0D3h, 73h, 0Ah, 8Bh, 0DAh
-	db	0EBh, 6, 77h, 4, 8Bh, 0C1h, 8Bh, 0DAh, 8Bh, 0D3h, 52h, 26h, 8Bh, 45h, 0Eh, 26h
-	db	8Bh, 5Dh, 10h, 2Bh, 0DAh, 1Dh, 0, 0, 51h, 0B1h, 4, 0E8h, 37h, 0Dh, 59h, 26h
-	db	8Bh, 45h, 10h, 25h, 0Fh, 0, 5Ah, 0Bh, 0C2h, 8Eh, 0C3h, 8Bh, 0F8h, 1Fh, 5Eh, 5Ah
-	db	59h, 5Bh, 58h, 0C3h
+; PACKET_LINEAR_PTRS: DS:SI = the packet's linear source address (PK_AX:PK_BX) and ES:DI = its
+; destination (PK_CX:PK_DX), as real mode pointers (LINEAR_TO_SEGMENTED).
+PACKET_LINEAR_PTRS	equ	$	; (an equate: a label would end the routine's @@ scope)
+	push	ax	;@03A42
+	push	bx	;@03A43
+	push	cx	;@03A44
+	push	dx	;@03A45
+	mov	ax, word ptr es:[di+PK_AX]	;@03A46
+	mov	bx, word ptr es:[di+PK_BX]	;@03A4A
+	call	LINEAR_TO_SEGMENTED	;@03A4E
+	push	ax	;@03A51
+	push	bx	;@03A52
+	mov	ax, word ptr es:[di+PK_CX]	;@03A53
+	mov	bx, word ptr es:[di+PK_DX]	;@03A57
+	call	LINEAR_TO_SEGMENTED	;@03A5B
+	mov	es, ax	;@03A5E
+	mov	di, bx	;@03A60
+	pop	si	;@03A62
+	pop	ds	;@03A63
+	pop	dx	;@03A64
+	pop	cx	;@03A65
+	pop	bx	;@03A66
+	pop	ax	;@03A67
+	ret	;@03A68
+; PACKET_LINEAR_PTRS_HIGH: the same pointers with as much of each address as fits (up to FFF0h
+; and its low nibble) in the offset, for the copies REQUEST_13 runs downwards.
+PACKET_LINEAR_PTRS_HIGH	equ	$	; (an equate: a label would end the routine's @@ scope)
+	push	ax	;@03A69
+	push	bx	;@03A6A
+	push	cx	;@03A6B
+	push	dx	;@03A6C
+	xor	ax, ax	;@03A6D
+	mov	bx, 0FFF0h	;@03A6F
+	push	ax	;@03A72
+	push	bx	;@03A73
+	mov	ax, word ptr es:[di+PK_AX]	;@03A74
+	mov	bx, word ptr es:[di+PK_BX]	;@03A78
+	pop	dx	;@03A7C
+	pop	cx	;@03A7D
+	cmp	cx, ax	;@03A7E
+	jne	@@8	;@03A80
+	cmp	dx, bx	;@03A82
+	jae	@@9	;@03A84
+	mov	bx, dx	;@03A86
+	jmp	short @@9	;@03A88
+@@8:	ja	@@9	;@03A8A
+	mov	ax, cx	;@03A8C
+	mov	bx, dx	;@03A8E
+@@9:	mov	dx, bx	;@03A90
+	push	dx	;@03A92
+	mov	ax, word ptr es:[di+PK_AX]	;@03A93
+	mov	bx, word ptr es:[di+PK_BX]	;@03A97
+	sub	bx, dx	;@03A9B
+	sbb	ax, 0	;@03A9D
+	push	cx	;@03AA0
+	mov	cl, 4	;@03AA1
+	call	SHR_32_B	;@03AA3
+	pop	cx	;@03AA6
+	mov	ax, word ptr es:[di+PK_BX]	;@03AA7
+	and	ax, 0Fh	;@03AAB
+	pop	dx	;@03AAE
+	or	ax, dx	;@03AAF
+	push	ax	;@03AB1
+	push	bx	;@03AB2
+	xor	ax, ax	;@03AB3
+	mov	bx, 0FFF0h	;@03AB5
+	push	ax	;@03AB8
+	push	bx	;@03AB9
+	mov	ax, word ptr es:[di+PK_CX]	;@03ABA
+	mov	bx, word ptr es:[di+PK_DX]	;@03ABE
+	pop	dx	;@03AC2
+	pop	cx	;@03AC3
+	cmp	cx, ax	;@03AC4
+	jne	@@10	;@03AC6
+	cmp	dx, bx	;@03AC8
+	jae	@@11	;@03ACA
+	mov	bx, dx	;@03ACC
+	jmp	short @@11	;@03ACE
+@@10:	ja	@@11	;@03AD0
+	mov	ax, cx	;@03AD2
+	mov	bx, dx	;@03AD4
+@@11:	mov	dx, bx	;@03AD6
+	push	dx	;@03AD8
+	mov	ax, word ptr es:[di+PK_CX]	;@03AD9
+	mov	bx, word ptr es:[di+PK_DX]	;@03ADD
+	sub	bx, dx	;@03AE1
+	sbb	ax, 0	;@03AE3
+	push	cx	;@03AE6
+	mov	cl, 4	;@03AE7
+	call	SHR_32_B	;@03AE9
+	pop	cx	;@03AEC
+	mov	ax, word ptr es:[di+PK_DX]	;@03AED
+	and	ax, 0Fh	;@03AF1
+	pop	dx	;@03AF4
+	or	ax, dx	;@03AF5
+	mov	es, bx	;@03AF7
+	mov	di, ax	;@03AF9
+	pop	ds	;@03AFB
+	pop	si	;@03AFC
+	pop	dx	;@03AFD
+	pop	cx	;@03AFE
+	pop	bx	;@03AFF
+	pop	ax	;@03B00
+	ret	;@03B01
 ; REQUEST_13: the driver's handler for kernel request 13h (from REQUEST_TABLE).
 REQUEST_13	equ	$
-	db	26h, 8Bh, 45h, 8, 3Ch, 0, 75h, 4Dh, 26h, 8Bh, 45h, 0Eh	;@03B02
-	db	26h, 8Bh, 5Dh, 10h, 50h, 53h, 26h, 8Bh, 45h, 0Ah, 26h, 8Bh, 5Dh, 0Ch, 5Ah, 59h
-	db	3Bh, 0C1h, 75h, 2, 3Bh, 0DAh, 26h, 8Bh, 4Dh, 12h, 73h, 1Bh, 0E8h, 3Ch, 0FFh, 3
-	db	0F1h, 3, 0F9h, 4Eh, 4Fh, 51h, 83h, 0E1h, 1, 0FDh, 0F3h, 0A4h, 59h, 4Eh, 4Fh
-	db	0D1h, 0E9h, 0F3h, 0A5h, 0FCh, 0EBh, 6Bh, 90h, 0E8h, 0FAh, 0FEh, 51h, 83h, 0E1h
-	db	1, 0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 0EBh, 59h, 90h, 0FCh, 26h, 8Bh
-	db	4Dh, 12h, 3Ch, 1, 75h, 8, 0E8h, 0DFh, 0FEh, 0F3h, 0A4h, 0EBh, 48h, 90h, 3Ch, 2
-	db	75h, 0Ah, 0E8h, 0FAh, 0FEh, 0FDh, 0F3h, 0A4h, 0FCh, 0EBh, 3Ah, 90h, 3Ch, 3, 75h
-	db	8, 0E8h, 0C5h, 0FEh, 0F3h, 0A5h, 0EBh, 2Eh, 90h, 3Ch, 4, 75h, 0Ah, 0E8h, 0E0h
-	db	0FEh, 0FDh, 0F3h, 0A5h, 0FCh, 0EBh, 20h, 90h, 83h, 0ECh, 4
+	mov	ax, word ptr es:[di+PK_FUNCTION]	;@03B02
+	cmp	al, 0	;@03B06
+	jne	@@14	;@03B08
+	mov	ax, word ptr es:[di+PK_CX]	;@03B0A
+	mov	bx, word ptr es:[di+PK_DX]	;@03B0E
+	push	ax	;@03B12
+	push	bx	;@03B13
+	mov	ax, word ptr es:[di+PK_AX]	;@03B14
+	mov	bx, word ptr es:[di+PK_BX]	;@03B18
+	pop	dx	;@03B1C
+	pop	cx	;@03B1D
+	cmp	ax, cx	;@03B1E
+	jne	@@12	;@03B20
+	cmp	bx, dx	;@03B22
+@@12:	mov	cx, word ptr es:[di+PK_SI]	;@03B24
+	jae	@@13	;@03B28
+	call	PACKET_LINEAR_PTRS_HIGH	;@03B2A
+	add	si, cx	;@03B2D
+	add	di, cx	;@03B2F
+	dec	si	;@03B31
+	dec	di	;@03B32
+	push	cx	;@03B33
+	and	cx, 1	;@03B34
+	std	;@03B37
+	rep	movsb	;@03B38
+	pop	cx	;@03B3A
+	dec	si	;@03B3B
+	dec	di	;@03B3C
+	shr	cx, 1	;@03B3D
+	rep	movsw	;@03B3F
+	cld	;@03B41
+	jmp	@@19	;@03B42
+@@13:	call	PACKET_LINEAR_PTRS	;@03B45
+	push	cx	;@03B48
+	and	cx, 1	;@03B49
+	cld	;@03B4C
+	rep	movsb	;@03B4D
+	pop	cx	;@03B4F
+	shr	cx, 1	;@03B50
+	rep	movsw	;@03B52
+	jmp	@@19	;@03B54
+@@14:	cld	;@03B57
+	mov	cx, word ptr es:[di+PK_SI]	;@03B58
+	cmp	al, 1	;@03B5C
+	jne	@@15	;@03B5E
+	call	PACKET_LINEAR_PTRS	;@03B60
+	rep	movsb	;@03B63
+	jmp	@@19	;@03B65
+@@15:	cmp	al, 2	;@03B68
+	jne	@@16	;@03B6A
+	call	PACKET_LINEAR_PTRS_HIGH	;@03B6C
+	std	;@03B6F
+	rep	movsb	;@03B70
+	cld	;@03B72
+	jmp	@@19	;@03B73
+@@16:	cmp	al, 3	;@03B76
+	jne	@@17	;@03B78
+	call	PACKET_LINEAR_PTRS	;@03B7A
+	rep	movsw	;@03B7D
+	jmp	@@19	;@03B7F
+@@17:	cmp	al, 4	;@03B82
+	jne	@@18	;@03B84
+	call	PACKET_LINEAR_PTRS_HIGH	;@03B86
+	std	;@03B89
+	rep	movsw	;@03B8A
+	cld	;@03B8C
+	jmp	@@19	;@03B8D
+@@18:	sub	sp, 4	;@03B90
 	push	bp	;@03B93
 	mov	bp, sp	;@03B94
-	mov	word ptr [bp+4], 0	;@03B96
-	mov	word ptr [bp+2], 1Dh	;@03B9B
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@03B96
+	mov	word ptr [bp+TM_NUMBER], 1Dh	;@03B9B
 	pop	bp	;@03BA0
 	call	far ptr TRACE_MESSAGE	;@03BA1
 	add	sp, 4	;@03BA6
 	mov	al, 1	;@03BA9
 	mov	ah, 4Ch	;@03BAB
 	int	21h	;@03BAD
-	ret	;@03BAF
+@@19:	ret	;@03BAF
 ; PACKET_REAL_INTERRUPT: Runs a real mode interrupt for a packet at ES:DI. The interrupt number
 ; at offset 8 is patched into an INT instruction. AX to DX and the flags are loaded from the
 ; packet, and after the call they are stored back into it.
@@ -5576,49 +5976,100 @@ PACKET_INT	equ	$	; the INT whose number PACKET_REAL_INTERRUPT patches
 	ret	;@03BC4
 ; REQUEST_0E: the driver's handler for kernel request 0Eh (from REQUEST_TABLE).
 REQUEST_0E	equ	$
-	db	26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0D1h, 3Bh, 0E8h, 0BAh, 0, 0CDh, 7Fh, 0C3h	;@03BC5
+	mov	ax, word ptr es:[di+PK_FUNCTION]	;@03BC5
+	mov	byte ptr cs:[3BD1h], al	;@03BC9
+	call	LOAD_PACKET_REGS	;@03BCD
+	int	7Fh	;@03BD0
+	ret	;@03BD2
 ; REQUEST_23: the driver's handler for kernel request 23h (from REQUEST_TABLE).
 REQUEST_23	equ	$
-	db	26h, 8Bh	;@03BD3
-	db	45h, 8, 2Eh, 0A2h, 0E8h, 3Bh, 26h, 8Ah, 45h, 4, 0E8h, 1Fh, 9, 0E8h, 0A5h, 0
-	db	8Bh, 0D6h, 0CDh, 7Fh, 0C3h
+	mov	ax, word ptr es:[di+PK_FUNCTION]	;@03BD3
+	mov	byte ptr cs:[3BE8h], al	;@03BD7
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03BDB
+	call	PACKET_DATA	;@03BDF
+	call	LOAD_PACKET_REGS	;@03BE2
+	mov	dx, si	;@03BE5
+	int	7Fh	;@03BE7
+	ret	;@03BE9
 ; REQUEST_1E: the driver's handler for kernel request 1Eh (from REQUEST_TABLE).
 REQUEST_1E	equ	$
-	db	55h, 26h, 8Bh, 45h, 8, 2Eh, 0A2h, 0, 3Ch, 26h, 8Ah	;@03BEA
-	db	45h, 4, 0E8h, 7, 9, 8Bh, 0EEh, 0E8h, 8Bh, 0, 0CDh, 7Fh, 5Dh, 0C3h
+	push	bp	;@03BEA
+	mov	ax, word ptr es:[di+PK_FUNCTION]	;@03BEB
+	mov	byte ptr cs:[3C00h], al	;@03BEF
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03BF3
+	call	PACKET_DATA	;@03BF7
+	mov	bp, si	;@03BFA
+	call	LOAD_PACKET_REGS	;@03BFC
+	int	7Fh	;@03BFF
+	pop	bp	;@03C01
+	ret	;@03C02
 ; REQUEST_12: the driver's handler for kernel request 12h (from REQUEST_TABLE).
 REQUEST_12	equ	$
-	db	6, 1Eh	;@03C03
-	db	57h, 80h, 3Eh, 55h, 0, 0, 75h, 8, 0E8h, 7Ah, 0, 0CDh, 16h, 0EBh, 0Eh, 90h
-	db	0E8h, 72h, 0, 50h, 0FFh, 1Eh, 5Ch, 0, 83h, 0C4h, 2, 0Bh, 0C0h, 5Fh, 1Fh, 7
-	db	0E8h, 78h, 0, 0C3h
+	push	es	;@03C03
+	push	ds	;@03C04
+	push	di	;@03C05
+	cmp	byte ptr ds:[55h], 0	;@03C06
+	jne	@@20	;@03C0B
+	call	LOAD_PACKET_REGS	;@03C0D
+	int	16h	;@03C10
+	jmp	@@21	;@03C12
+@@20:	call	LOAD_PACKET_REGS	;@03C15
+	push	ax	;@03C18
+	call	dword ptr ds:[5Ch]	;@03C19
+	add	sp, 2	;@03C1D
+	or	ax, ax	;@03C20
+@@21:	pop	di	;@03C22
+	pop	ds	;@03C23
+	pop	es	;@03C24
+	call	STORE_REGS_TO_PACKET	;@03C25
+	ret	;@03C28
 ; REQUEST_25: the driver's handler for kernel request 25h (from REQUEST_TABLE).
 REQUEST_25	equ	$
-	db	26h, 8Bh, 45h, 8, 2Eh, 0A2h, 36h, 3Ch, 0E8h, 56h, 0, 6	;@03C29
-	db	0CDh, 7Fh, 8Ch, 0C6h, 7, 0E8h, 63h, 0, 26h, 89h, 75h, 12h, 26h, 89h, 6Dh, 14h
-	db	0C3h
+	mov	ax, word ptr es:[di+PK_FUNCTION]	;@03C29
+	mov	byte ptr cs:[3C36h], al	;@03C2D
+	call	LOAD_PACKET_REGS	;@03C31
+	push	es	;@03C34
+	int	7Fh	;@03C35
+	mov	si, es	;@03C37
+	pop	es	;@03C39
+	call	STORE_REGS_TO_PACKET	;@03C3A
+	mov	word ptr es:[di+PK_SI], si	;@03C3D
+	mov	word ptr es:[di+PK_DI], bp	;@03C41
+	ret	;@03C45
 ; REQUEST_26: the driver's handler for kernel request 26h (from REQUEST_TABLE).
 REQUEST_26	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 0B4h, 8, 0E8h, 3Ah, 0, 53h, 8Bh, 0DEh, 0CDh, 13h	;@03C46
-	db	5Bh, 0E8h, 47h, 0, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03C46
+	call	PACKET_DATA	;@03C4A
+	call	LOAD_PACKET_REGS	;@03C4D
+	push	bx	;@03C50
+	mov	bx, si	;@03C51
+	int	13h	;@03C53
+	pop	bx	;@03C55
+	call	STORE_REGS_TO_PACKET	;@03C56
+	ret	;@03C59
 ; REQUEST_04: the driver's handler for kernel request 04h (from REQUEST_TABLE).
 REQUEST_04	equ	$
-	db	26h, 8Bh, 5Dh, 8, 0D1h, 0E3h, 83h, 0FBh, 3Ah, 72h, 1Fh	;@03C5A
-	db	0D1h, 0EBh, 53h, 83h, 0ECh, 4
+	mov	bx, word ptr es:[di+PK_FUNCTION]	;@03C5A
+	shl	bx, 1	;@03C5E
+	cmp	bx, 3Ah	;@03C60
+	jb	@@22	;@03C63
+	shr	bx, 1	;@03C65
+	push	bx	;@03C67
+	sub	sp, 4	;@03C68
 	push	bp	;@03C6B
 	mov	bp, sp	;@03C6C
-	mov	word ptr [bp+4], 2	;@03C6E
-	mov	word ptr [bp+2], 1Bh	;@03C73
+	mov	word ptr [bp+TM_ARG_BYTES], 2	;@03C6E
+	mov	word ptr [bp+TM_NUMBER], 1Bh	;@03C73
 	pop	bp	;@03C78
 	call	far ptr TRACE_MESSAGE	;@03C79
 	add	sp, 6	;@03C7E
-	jmp	@@8	;@03C81
-	db	2Eh, 0FFh, 97h, 29h, 37h	;@03C84
-@@8:	ret	;@03C89
+	jmp	@@23	;@03C81
+@@22:	call	word ptr cs:[bx+3729h]	;@03C84
+@@23:	ret	;@03C89
 ; LOAD_PACKET_REGS: Loads the flags and AX, BX, CX, DX from the request packet at ES:DI (+16h,
 ; +0Ah to +10h) before an interrupt is issued for the kernel.
 LOAD_PACKET_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
-@@9:	mov	ah, byte ptr es:[di+PK_REG_FLAGS]	;@03C8A
+@@24:	mov	ah, byte ptr es:[di+PK_REG_FLAGS]	;@03C8A
 	sahf	;@03C8E
 	mov	ax, word ptr es:[di+PK_AX]	;@03C8F
 	mov	bx, word ptr es:[di+PK_BX]	;@03C93
@@ -5628,7 +6079,7 @@ LOAD_PACKET_REGS	equ	$	; (an equate: a label would end the routine's @@ scope)
 ; STORE_REGS_TO_PACKET: Stores AX, BX, CX and DX at offsets 0Ah to 10h of the packet at ES:DI
 ; and the flags (from LAHF) at offset 16h. This is the reverse of LOAD_PACKET_REGS.
 STORE_REGS_TO_PACKET	equ	$	; (an equate: a label would end the routine's @@ scope)
-@@10:	mov	word ptr es:[di+PK_AX], ax	;@03CA0
+@@25:	mov	word ptr es:[di+PK_AX], ax	;@03CA0
 	mov	word ptr es:[di+PK_BX], bx	;@03CA4
 	mov	word ptr es:[di+PK_CX], cx	;@03CA8
 	mov	word ptr es:[di+PK_DX], dx	;@03CAC
@@ -5643,147 +6094,410 @@ MARK_PACKET_UNSUPPORTED	equ	$	; (an equate: a label would end the routine's @@ s
 	ret	;@03CBC
 ; REQUEST_2C: the driver's handler for kernel request 2Ch (from REQUEST_TABLE, not reached).
 REQUEST_2C	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 3Dh, 8, 6, 1Fh, 8Bh, 0D6h, 0B4h, 9, 0E8h, 56h, 5	;@03CBD
-	db	0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03CBD
+	call	PACKET_DATA	;@03CC1
+	push	es	;@03CC4
+	pop	ds	;@03CC5
+	mov	dx, si	;@03CC6
+	mov	ah, 9	;@03CC8
+	call	DOS_CALL_TRACKED	;@03CCA
+	ret	;@03CCD
 ; REQUEST_34: the driver's handler for kernel request 34h (from REQUEST_TABLE, not reached).
 REQUEST_34	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 2Ch, 8, 6, 1Fh, 0E8h, 0B0h, 0FFh, 87h, 0F2h, 0E8h	;@03CCE
-	db	44h, 5, 87h, 0F2h, 0E8h, 0BCh, 0FFh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03CCE
+	call	PACKET_DATA	;@03CD2
+	push	es	;@03CD5
+	pop	ds	;@03CD6
+	call	LOAD_PACKET_REGS	;@03CD7
+	xchg	si, dx	;@03CDA
+	call	DOS_CALL_TRACKED	;@03CDC
+	xchg	si, dx	;@03CDF
+	call	STORE_REGS_TO_PACKET	;@03CE1
+	ret	;@03CE4
 ; REQUEST_47: the driver's handler for kernel request 47h (from REQUEST_TABLE, not reached).
 REQUEST_47	equ	$
-	db	0E8h, 0A2h, 0FFh, 26h, 8Eh, 5Dh, 12h	;@03CE5
-	db	0E8h, 34h, 5, 0E8h, 0AEh, 0FFh, 0C3h
+	call	LOAD_PACKET_REGS	;@03CE5
+	mov	ds, word ptr es:[di+PK_SI]	;@03CE8
+	call	DOS_CALL_TRACKED	;@03CEC
+	call	STORE_REGS_TO_PACKET	;@03CEF
+	ret	;@03CF2
 ; REQUEST_3A: the driver's handler for kernel request 3Ah (from REQUEST_TABLE, not reached).
 REQUEST_3A	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 7, 8, 0E8h, 8Dh	;@03CF3
-	db	0FFh, 57h, 8Bh, 0FEh, 0E8h, 20h, 5, 5Fh, 0E8h, 99h, 0FFh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03CF3
+	call	PACKET_DATA	;@03CF7
+	call	LOAD_PACKET_REGS	;@03CFA
+	push	di	;@03CFD
+	mov	di, si	;@03CFE
+	call	DOS_CALL_TRACKED	;@03D00
+	pop	di	;@03D03
+	call	STORE_REGS_TO_PACKET	;@03D04
+	ret	;@03D07
 ; REQUEST_3B: the driver's handler for kernel request 3Bh (from REQUEST_TABLE, not reached).
 REQUEST_3B	equ	$
-	db	57h, 55h, 26h	;@03D08
-	db	8Ah, 45h, 5, 0E8h, 0F0h, 7, 56h, 26h, 8Ah, 45h, 4, 0E8h, 0E8h, 7, 56h, 0E8h
-	db	6Dh, 0FFh, 6, 1Fh, 5Eh, 5Fh, 0E8h, 0FFh, 4, 5Dh, 5Fh, 0E8h, 77h, 0FFh, 0C3h
+	push	di	;@03D08
+	push	bp	;@03D09
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03D0A
+	call	PACKET_DATA	;@03D0E
+	push	si	;@03D11
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D12
+	call	PACKET_DATA	;@03D16
+	push	si	;@03D19
+	call	LOAD_PACKET_REGS	;@03D1A
+	push	es	;@03D1D
+	pop	ds	;@03D1E
+	pop	si	;@03D1F
+	pop	di	;@03D20
+	call	DOS_CALL_TRACKED	;@03D21
+	pop	bp	;@03D24
+	pop	di	;@03D25
+	call	STORE_REGS_TO_PACKET	;@03D26
+	ret	;@03D29
 ; REQUEST_39: the driver's handler for kernel request 39h (from REQUEST_TABLE, not reached).
 REQUEST_39	equ	$
-	db	26h	;@03D2A
-	db	8Ah, 45h, 4, 0E8h, 0D0h, 7, 6, 1Fh, 0E8h, 54h, 0FFh, 0E8h, 0EAh, 4, 0E8h, 64h
-	db	0FFh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D2A
+	call	PACKET_DATA	;@03D2E
+	push	es	;@03D31
+	pop	ds	;@03D32
+	call	LOAD_PACKET_REGS	;@03D33
+	call	DOS_CALL_TRACKED	;@03D36
+	call	STORE_REGS_TO_PACKET	;@03D39
+	ret	;@03D3C
 ; REQUEST_2E: the driver's handler for kernel request 2Eh (from REQUEST_TABLE, not reached).
 REQUEST_2E	equ	$
-	db	0E8h, 4Ah, 0FFh, 0E8h, 0E0h, 4, 0E8h, 5Ah, 0FFh, 0C3h	;@03D3D
+	call	LOAD_PACKET_REGS	;@03D3D
+	call	DOS_CALL_TRACKED	;@03D40
+	call	STORE_REGS_TO_PACKET	;@03D43
+	ret	;@03D46
 ; REQUEST_35: the driver's handler for kernel request 35h (from REQUEST_TABLE, not reached).
 REQUEST_35	equ	$
-	db	26h, 8Ah, 45h	;@03D47
-	db	4, 0E8h, 0B3h, 7, 0E8h, 39h, 0FFh, 6, 1Fh, 0E8h, 0CDh, 4, 0E8h, 47h, 0FFh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D47
+	call	PACKET_DATA	;@03D4B
+	call	LOAD_PACKET_REGS	;@03D4E
+	push	es	;@03D51
+	pop	ds	;@03D52
+	call	DOS_CALL_TRACKED	;@03D53
+	call	STORE_REGS_TO_PACKET	;@03D56
+	ret	;@03D59
 ; REQUEST_36: the driver's handler for kernel request 36h (from REQUEST_TABLE, not reached).
 REQUEST_36	equ	$
-	db	57h, 26h, 8Ah, 45h, 4, 0E8h, 9Fh, 7, 8Ch, 0C2h, 8Eh, 0DAh, 8Bh, 0D6h, 56h, 26h	;@03D5A
-	db	8Ah, 45h, 5, 0E8h, 91h, 7, 26h, 8Bh, 45h, 0Ah, 8Bh, 0FEh, 5Eh, 0E8h, 0A9h, 4
-	db	5Fh, 50h, 8Ch, 0C0h, 9Fh, 26h, 88h, 65h, 16h, 58h, 26h, 89h, 45h, 0Ah, 0C3h
+	push	di	;@03D5A
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D5B
+	call	PACKET_DATA	;@03D5F
+	mov	dx, es	;@03D62
+	mov	ds, dx	;@03D64
+	mov	dx, si	;@03D66
+	push	si	;@03D68
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03D69
+	call	PACKET_DATA	;@03D6D
+	mov	ax, word ptr es:[di+PK_AX]	;@03D70
+	mov	di, si	;@03D74
+	pop	si	;@03D76
+	call	DOS_CALL_TRACKED	;@03D77
+	pop	di	;@03D7A
+	push	ax	;@03D7B
+	mov	ax, es	;@03D7C
+	lahf	;@03D7E
+	mov	byte ptr es:[di+PK_REG_FLAGS], ah	;@03D7F
+	pop	ax	;@03D83
+	mov	word ptr es:[di+PK_AX], ax	;@03D84
+	ret	;@03D88
 ; REQUEST_37: the driver's handler for kernel request 37h (from REQUEST_TABLE, not reached).
 REQUEST_37	equ	$
-	db	26h	;@03D89
-	db	8Ah, 45h, 4, 0E8h, 71h, 7, 6, 1Fh, 0E8h, 0F5h, 0FEh, 87h, 0F2h, 0E8h, 89h, 4
-	db	87h, 0F2h, 0E8h, 1, 0FFh, 8Bh, 44h, 14h, 2Eh, 0A3h, 0B0h, 3Dh, 8Bh, 44h, 12h
-	db	2Eh, 0A3h, 0AEh, 3Dh, 0C3h, 0, 0, 0, 0
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03D89
+	call	PACKET_DATA	;@03D8D
+	push	es	;@03D90
+	pop	ds	;@03D91
+	call	LOAD_PACKET_REGS	;@03D92
+	xchg	si, dx	;@03D95
+	call	DOS_CALL_TRACKED	;@03D97
+	xchg	si, dx	;@03D9A
+	call	STORE_REGS_TO_PACKET	;@03D9C
+	mov	ax, word ptr [si+14h]	;@03D9F
+	mov	word ptr cs:CASE_MAP_ROUTINE+2, ax	;@03DA2
+	mov	ax, word ptr [si+12h]	;@03DA6
+	mov	word ptr cs:CASE_MAP_ROUTINE, ax	;@03DA9
+	ret	;@03DAD
+CASE_MAP_ROUTINE	dd	0	; the country information's case map routine (+12h), kept by REQUEST_37	;@03DAE
 ; REQUEST_38: the driver's handler for kernel request 38h (from REQUEST_TABLE, not reached).
 REQUEST_38	equ	$
-	db	0E8h, 0D5h, 0FEh, 2Eh, 0FFh, 1Eh, 0AEh	;@03DB2
-	db	3Dh, 0E8h, 0E3h, 0FEh, 0C3h
+	call	LOAD_PACKET_REGS	;@03DB2
+	call	dword ptr cs:CASE_MAP_ROUTINE	;@03DB5
+	call	STORE_REGS_TO_PACKET	;@03DBA
+	ret	;@03DBD
 ; REQUEST_3C: the driver's handler for kernel request 3Ch (from REQUEST_TABLE, not reached).
 REQUEST_3C	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 3Ch, 7, 0E8h, 0C2h, 0FEh	;@03DBE
-	db	8Bh, 0D6h, 6, 1Fh, 26h, 8Ah, 45h, 5, 0E8h, 2Eh, 7, 0E8h, 0BEh, 0, 0E8h, 0AFh
-	db	0, 0E8h, 47h, 4, 0E8h, 0C1h, 0FEh, 0E8h, 0C9h, 0, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03DBE
+	call	PACKET_DATA	;@03DC2
+	call	LOAD_PACKET_REGS	;@03DC5
+	mov	dx, si	;@03DC8
+	push	es	;@03DCA
+	pop	ds	;@03DCB
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03DCC
+	call	PACKET_DATA	;@03DD0
+	call	SAVE_DTA	;@03DD3
+	call	SET_DTA_SI	;@03DD6
+	call	DOS_CALL_TRACKED	;@03DD9
+	call	STORE_REGS_TO_PACKET	;@03DDC
+	call	RESTORE_DTA	;@03DDF
+	ret	;@03DE2
 ; REQUEST_3D: the driver's handler for kernel request 3Dh (from REQUEST_TABLE, not reached).
 REQUEST_3D	equ	$
-	db	26h, 8Ah, 45h, 5, 0E8h	;@03DE3
-	db	17h, 7, 0E8h, 9Dh, 0FEh, 6, 1Fh, 0E8h, 0A2h, 0, 0E8h, 93h, 0, 0E8h, 2Bh, 4
-	db	0E8h, 0A5h, 0FEh, 0E8h, 0ADh, 0, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03DE3
+	call	PACKET_DATA	;@03DE7
+	call	LOAD_PACKET_REGS	;@03DEA
+	push	es	;@03DED
+	pop	ds	;@03DEE
+	call	SAVE_DTA	;@03DEF
+	call	SET_DTA_SI	;@03DF2
+	call	DOS_CALL_TRACKED	;@03DF5
+	call	STORE_REGS_TO_PACKET	;@03DF8
+	call	RESTORE_DTA	;@03DFB
+	ret	;@03DFE
 ; REQUEST_3E: the driver's handler for kernel request 3Eh (from REQUEST_TABLE, not reached).
 REQUEST_3E	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 0FBh, 6, 8Ch	;@03DFF
-	db	0C0h, 8Eh, 0D8h, 0E8h, 7Dh, 0FEh, 52h, 8Bh, 0D6h, 0E8h, 10h, 4, 5Ah, 0E8h, 89h
-	db	0FEh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03DFF
+	call	PACKET_DATA	;@03E03
+	mov	ax, es	;@03E06
+	mov	ds, ax	;@03E08
+	call	LOAD_PACKET_REGS	;@03E0A
+	push	dx	;@03E0D
+	mov	dx, si	;@03E0E
+	call	DOS_CALL_TRACKED	;@03E10
+	pop	dx	;@03E13
+	call	STORE_REGS_TO_PACKET	;@03E14
+	ret	;@03E17
 ; REQUEST_3F: the driver's handler for kernel request 3Fh (from REQUEST_TABLE, not reached).
 REQUEST_3F	equ	$
-	db	26h, 8Ah, 45h, 5, 0E8h, 0E2h, 6, 8Ch, 0C0h, 8Eh, 0D8h, 0E8h, 6Eh, 0	;@03E18
-	db	0E8h, 5Fh, 0, 26h, 8Ah, 45h, 4, 0E8h, 0D1h, 6, 0E8h, 57h, 0FEh, 52h, 8Bh, 0D6h
-	db	0E8h, 0EAh, 3, 5Ah, 0E8h, 63h, 0FEh, 0E8h, 6Bh, 0, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03E18
+	call	PACKET_DATA	;@03E1C
+	mov	ax, es	;@03E1F
+	mov	ds, ax	;@03E21
+	call	SAVE_DTA	;@03E23
+	call	SET_DTA_SI	;@03E26
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03E29
+	call	PACKET_DATA	;@03E2D
+	call	LOAD_PACKET_REGS	;@03E30
+	push	dx	;@03E33
+	mov	dx, si	;@03E34
+	call	DOS_CALL_TRACKED	;@03E36
+	pop	dx	;@03E39
+	call	STORE_REGS_TO_PACKET	;@03E3A
+	call	RESTORE_DTA	;@03E3D
+	ret	;@03E40
 ; REQUEST_40: the driver's handler for kernel request 40h (from REQUEST_TABLE, not reached).
 REQUEST_40	equ	$
-	db	57h, 26h, 8Ah, 45h, 5	;@03E41
-	db	0E8h, 0B8h, 6, 56h, 8Ch, 0C0h, 8Eh, 0D8h, 26h, 8Ah, 45h, 4, 0E8h, 0ACh, 6, 8Bh
-	db	0FEh, 5Eh, 56h, 0B4h, 29h, 0CDh, 21h, 5Bh, 2Bh, 0F3h, 5Fh, 26h, 89h, 45h, 0Ah
-	db	26h, 89h, 75h, 12h, 0C3h
+	push	di	;@03E41
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03E42
+	call	PACKET_DATA	;@03E46
+	push	si	;@03E49
+	mov	ax, es	;@03E4A
+	mov	ds, ax	;@03E4C
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03E4E
+	call	PACKET_DATA	;@03E52
+	mov	di, si	;@03E55
+	pop	si	;@03E57
+	push	si	;@03E58
+	mov	ah, 29h	;@03E59
+	int	21h	;@03E5B
+	pop	bx	;@03E5D
+	sub	si, bx	;@03E5E
+	pop	di	;@03E60
+	mov	word ptr es:[di+PK_AX], ax	;@03E61
+	mov	word ptr es:[di+PK_SI], si	;@03E65
+	ret	;@03E69
 ; REQUEST_41: the driver's handler for kernel request 41h (from REQUEST_TABLE, not reached).
 REQUEST_41	equ	$
-	db	0E8h, 1Dh, 0FEh, 0E8h, 0B3h, 3, 0E8h, 2Dh, 0FEh, 8Bh	;@03E6A
-	db	7, 26h, 89h, 45h, 12h, 0C3h
+	call	LOAD_PACKET_REGS	;@03E6A
+	call	DOS_CALL_TRACKED	;@03E6D
+	call	STORE_REGS_TO_PACKET	;@03E70
+	mov	ax, word ptr [bx]	;@03E73
+	mov	word ptr es:[di+PK_SI], ax	;@03E75
+	ret	;@03E79
 ; REQUEST_42: the driver's handler for kernel request 42h (from REQUEST_TABLE, not reached).
 REQUEST_42	equ	$
-	db	6, 0E8h, 0Ch, 0FEh, 8Eh, 0C1h, 0E8h, 0A0h, 3, 7	;@03E7A
-	db	0E8h, 19h, 0FEh, 0C3h, 50h, 52h, 8Bh, 0D6h, 0B4h, 1Ah, 0E8h, 92h, 3, 5Ah, 58h
-	db	0C3h, 6, 53h, 50h, 0B8h, 0, 2Fh, 0E8h, 86h, 3, 2Eh, 8Ch, 6, 0C6h, 36h, 2Eh
-	db	89h, 1Eh, 0C8h, 36h, 58h, 5Bh, 7, 0C3h, 50h, 53h, 6, 2Eh, 8Eh, 6, 0C6h, 36h
-	db	2Eh, 8Bh, 1Eh, 0C8h, 36h, 0B8h, 0, 1Ah, 0E8h, 65h, 3, 7, 5Bh, 58h, 0C3h
+	push	es	;@03E7A
+	call	LOAD_PACKET_REGS	;@03E7B
+	mov	es, cx	;@03E7E
+	call	DOS_CALL_TRACKED	;@03E80
+	pop	es	;@03E83
+	call	STORE_REGS_TO_PACKET	;@03E84
+	ret	;@03E87
+; SET_DTA_SI: DS:SI made the DOS disk transfer address (function 1Ah).
+SET_DTA_SI	equ	$	; (an equate: a label would end the routine's @@ scope)
+	push	ax	;@03E88
+	push	dx	;@03E89
+	mov	dx, si	;@03E8A
+	mov	ah, 1Ah	;@03E8C
+	call	DOS_CALL_TRACKED	;@03E8E
+	pop	dx	;@03E91
+	pop	ax	;@03E92
+	ret	;@03E93
+; SAVE_DTA: the DOS disk transfer address (function 2Fh) kept in DOS_CALL_STATE+19.
+SAVE_DTA	equ	$	; (an equate: a label would end the routine's @@ scope)
+	push	es	;@03E94
+	push	bx	;@03E95
+	push	ax	;@03E96
+	mov	ax, 2F00h	;@03E97
+	call	DOS_CALL_TRACKED	;@03E9A
+	mov	word ptr cs:DOS_CALL_STATE+19, es	;@03E9D
+	mov	word ptr cs:DOS_CALL_STATE+21, bx	;@03EA2
+	pop	ax	;@03EA7
+	pop	bx	;@03EA8
+	pop	es	;@03EA9
+	ret	;@03EAA
+; RESTORE_DTA: the disk transfer address SAVE_DTA kept made current again.
+RESTORE_DTA	equ	$	; (an equate: a label would end the routine's @@ scope)
+	push	ax	;@03EAB
+	push	bx	;@03EAC
+	push	es	;@03EAD
+	mov	es, word ptr cs:DOS_CALL_STATE+19	;@03EAE
+	mov	bx, word ptr cs:DOS_CALL_STATE+21	;@03EB3
+	mov	ax, 1A00h	;@03EB8
+	call	DOS_CALL_TRACKED	;@03EBB
+	pop	es	;@03EBE
+	pop	bx	;@03EBF
+	pop	ax	;@03EC0
+	ret	;@03EC1
 ; REQUEST_30: the driver's handler for kernel request 30h (from REQUEST_TABLE, not reached).
 REQUEST_30	equ	$
-	db	1Eh	;@03EC2
-	db	56h, 55h, 83h, 0ECh, 4, 8Bh, 0ECh, 89h, 7Eh, 0, 8Ch, 46h, 2, 0E8h, 0B7h, 0FDh
-	db	0E8h, 4Dh, 3, 8Bh, 7Eh, 0, 8Eh, 46h, 2, 0E8h, 0C1h, 0FDh, 83h, 0C4h, 4, 5Dh
-	db	5Eh, 1Fh, 0C3h
+R30_PACKET	equ	0	; the packet (DI, then ES), kept over the DOS call
+	push	ds	;@03EC2
+	push	si	;@03EC3
+	push	bp	;@03EC4
+	sub	sp, 4	;@03EC5
+	mov	bp, sp	;@03EC8
+	mov	word ptr [bp+R30_PACKET], di	;@03ECA
+	mov	word ptr [bp+R30_PACKET+2], es	;@03ECD
+	call	LOAD_PACKET_REGS	;@03ED0
+	call	DOS_CALL_TRACKED	;@03ED3
+	mov	di, word ptr [bp+R30_PACKET]	;@03ED6
+	mov	es, word ptr [bp+R30_PACKET+2]	;@03ED9
+	call	STORE_REGS_TO_PACKET	;@03EDC
+	add	sp, 4	;@03EDF
+	pop	bp	;@03EE2
+	pop	si	;@03EE3
+	pop	ds	;@03EE4
+	ret	;@03EE5
 ; REQUEST_31: the driver's handler for kernel request 31h (from REQUEST_TABLE, not reached).
 REQUEST_31	equ	$
-	db	80h, 3Eh, 0D0h, 0, 0, 74h, 1, 0C3h, 26h, 8Bh, 45h, 0Ah, 80h	;@03EE6
-	db	0FCh, 0, 74h, 4, 0E8h, 9Ah, 0F6h, 0C3h, 3Ch, 41h, 75h, 9, 0BBh, 0E8h, 30h, 0E8h
-	db	14h, 0, 0EBh, 0Bh, 90h, 3Ch, 46h, 75h, 6, 0BBh, 0F8h, 30h, 0E8h, 7, 0, 0E8h
-	db	0Dh, 0F6h, 0E8h, 0BCh, 0F6h, 0C3h, 50h, 56h, 57h, 1Eh, 6, 51h, 26h, 8Ah, 45h, 4
-	db	0E8h, 0DBh, 5, 6, 1Fh, 0Eh, 7, 8Bh, 0FBh, 0B9h, 10h, 0, 51h, 83h, 0E1h, 1
-	db	0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 59h, 7, 1Fh, 5Fh, 5Eh, 58h, 0C3h
+	cmp	byte ptr ds:[0D0h], 0	;@03EE6
+	je	@@26	;@03EEB
+	ret	;@03EED
+@@26:	mov	ax, word ptr es:[di+PK_AX]	;@03EEE
+	cmp	ah, 0	;@03EF2
+	je	@@27	;@03EF5
+	call	VECTOR_RESTORE_ONE	;@03EF7
+	ret	;@03EFA
+@@27:	cmp	al, 41h	;@03EFB
+	jne	@@28	;@03EFD
+	mov	bx, 30E8h	;@03EFF
+	call	COPY_DISK_TABLE	;@03F02
+	jmp	@@29	;@03F05
+@@28:	cmp	al, 46h	;@03F08
+	jne	@@29	;@03F0A
+	mov	bx, 30F8h	;@03F0C
+	call	COPY_DISK_TABLE	;@03F0F
+@@29:	call	VECTOR_SAVE_ONE	;@03F12
+	call	VECTOR_HOOK_ONE	;@03F15
+	ret	;@03F18
+; COPY_DISK_TABLE: the 16 bytes of the packet's data copied to CS:BX (the copies of the fixed
+; disk parameter tables of INT 41h and 46h at 30E8h and 30F8h).
+COPY_DISK_TABLE	equ	$	; (an equate: a label would end the routine's @@ scope)
+	push	ax	;@03F19
+	push	si	;@03F1A
+	push	di	;@03F1B
+	push	ds	;@03F1C
+	push	es	;@03F1D
+	push	cx	;@03F1E
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03F1F
+	call	PACKET_DATA	;@03F23
+	push	es	;@03F26
+	pop	ds	;@03F27
+	push	cs	;@03F28
+	pop	es	;@03F29
+	mov	di, bx	;@03F2A
+	mov	cx, 10h	;@03F2C
+	push	cx	;@03F2F
+	and	cx, 1	;@03F30
+	cld	;@03F33
+	rep	movsb	;@03F34
+	pop	cx	;@03F36
+	shr	cx, 1	;@03F37
+	rep	movsw	;@03F39
+	pop	cx	;@03F3B
+	pop	es	;@03F3C
+	pop	ds	;@03F3D
+	pop	di	;@03F3E
+	pop	si	;@03F3F
+	pop	ax	;@03F40
+	ret	;@03F41
 ; REQUEST_33: the driver's handler for kernel request 33h (from REQUEST_TABLE, not reached).
 REQUEST_33	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 0B8h, 5, 56h, 26h, 8Ah, 45h, 5, 0E8h, 0B0h, 5, 8Eh	;@03F42
-	db	0DEh, 5Eh, 0E8h, 33h, 0FDh, 57h, 8Ch, 0DFh, 6, 1Fh, 0E8h, 0C4h, 2, 5Fh, 0E8h
-	db	3Dh, 0FDh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03F42
+	call	PACKET_DATA	;@03F46
+	push	si	;@03F49
+	mov	al, byte ptr es:[di+PK_BUFFER_2]	;@03F4A
+	call	PACKET_DATA	;@03F4E
+	mov	ds, si	;@03F51
+	pop	si	;@03F53
+	call	LOAD_PACKET_REGS	;@03F54
+	push	di	;@03F57
+	mov	di, ds	;@03F58
+	push	es	;@03F5A
+	pop	ds	;@03F5B
+	call	DOS_CALL_TRACKED	;@03F5C
+	pop	di	;@03F5F
+	call	STORE_REGS_TO_PACKET	;@03F60
+	ret	;@03F63
 ; REQUEST_32: the driver's handler for kernel request 32h (from REQUEST_TABLE, not reached).
 REQUEST_32	equ	$
-	db	26h, 8Ah, 45h, 4, 0E8h, 96h, 5, 0E8h, 1Ch, 0FDh, 87h, 0FEh	;@03F64
-	db	0E8h, 0B0h, 2, 87h, 0FEh, 0E8h, 28h, 0FDh, 0C3h
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03F64
+	call	PACKET_DATA	;@03F68
+	call	LOAD_PACKET_REGS	;@03F6B
+	xchg	di, si	;@03F6E
+	call	DOS_CALL_TRACKED	;@03F70
+	xchg	di, si	;@03F73
+	call	STORE_REGS_TO_PACKET	;@03F75
+	ret	;@03F78
 ; REQUEST_2F: the driver's handler for kernel request 2Fh (from REQUEST_TABLE, not reached).
 REQUEST_2F	equ	$
+R2F_PACKET	equ	-2	; the packet's offset (DI), kept over the DOS call
 	push	bp	;@03F79
 	mov	bp, sp	;@03F7A
 	sub	sp, 2	;@03F7C
-	mov	word ptr [bp-2], di	;@03F7F
-	call	@@9	;@03F82
-	mov	si, word ptr es:[di+12h]	;@03F85
-	mov	di, word ptr es:[di+14h]	;@03F89
+	mov	word ptr [bp+R2F_PACKET], di	;@03F7F
+	call	@@24	;@03F82
+	mov	si, word ptr es:[di+PK_SI]	;@03F85
+	mov	di, word ptr es:[di+PK_DI]	;@03F89
 	call	DOS_CALL_TRACKED	;@03F8D
 	push	ax	;@03F90
 	mov	ax, di	;@03F91
-	mov	di, word ptr [bp-2]	;@03F93
-	mov	word ptr es:[di+12h], si	;@03F96
-	mov	word ptr es:[di+14h], ax	;@03F9A
+	mov	di, word ptr [bp+R2F_PACKET]	;@03F93
+	mov	word ptr es:[di+PK_SI], si	;@03F96
+	mov	word ptr es:[di+PK_DI], ax	;@03F9A
 	pop	ax	;@03F9E
-	call	@@10	;@03F9F
+	call	@@25	;@03F9F
 	mov	sp, bp	;@03FA2
 	pop	bp	;@03FA4
 	ret	;@03FA5
 ; REQUEST_2D: the driver's handler for kernel request 2Dh (from REQUEST_TABLE, not reached).
-REQUEST_2D	equ	$
-	db	0E8h, 0E1h, 0FCh, 0E8h, 77h, 2, 0C3h	;@03FA6
+REQUEST_2D:	call	LOAD_PACKET_REGS	;@03FA6
+	call	DOS_CALL_TRACKED	;@03FA9
+	ret	;@03FAC
 ; REQUEST_43: the driver's handler for kernel request 43h (from REQUEST_TABLE, not reached).
 REQUEST_43	equ	$
+R43_REGS	equ	-4	; far pointer to the register block in the packet's buffer (AX, BX, CX, DX, flags, SI, DI, DS, ES)
+R43_PACKET	equ	-6	; the packet's offset (DI)
 	push	bp	;@03FAD
 	mov	bp, sp	;@03FAE
 	sub	sp, 6	;@03FB0
-	mov	ax, word ptr es:[di+0Ah]	;@03FB3
+	mov	ax, word ptr es:[di+PK_AX]	;@03FB3
 	mov	byte ptr cs:CALL_INT7F+1, al	;@03FB7
-	mov	al, byte ptr es:[di+4]	;@03FBB
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@03FBB
 	call	PACKET_DATA	;@03FBF
-	mov	word ptr [bp-2], es	;@03FC2
-	mov	word ptr [bp-4], si	;@03FC5
-	mov	word ptr [bp-6], di	;@03FC8
+	mov	word ptr [bp+R43_REGS+2], es	;@03FC2
+	mov	word ptr [bp+R43_REGS], si	;@03FC5
+	mov	word ptr [bp+R43_PACKET], di	;@03FC8
 	mov	ax, word ptr es:[si]	;@03FCB
 	mov	bx, word ptr es:[si+2]	;@03FCE
 	mov	cx, word ptr es:[si+4]	;@03FD2
@@ -5804,7 +6518,7 @@ CALL_INT7F:	int	7Fh	;@03FF7
 	pushf	;@03FFA
 	push	es	;@03FFB
 	push	si	;@03FFC
-	les	si, dword ptr [bp-4]	;@03FFD
+	les	si, dword ptr [bp+R43_REGS]	;@03FFD
 	mov	word ptr es:[si], ax	;@04000
 	mov	word ptr es:[si+2], bx	;@04003
 	mov	word ptr es:[si+4], cx	;@04007
@@ -5814,7 +6528,7 @@ CALL_INT7F:	int	7Fh	;@03FF7
 	mov	word ptr es:[si+0Eh], ds	;@04017
 	pop	word ptr es:[si+10h]	;@0401B
 	pop	word ptr es:[si+8]	;@0401F
-	mov	di, word ptr [bp-6]	;@04023
+	mov	di, word ptr [bp+R43_PACKET]	;@04023
 	mov	sp, bp	;@04026
 	pop	bp	;@04028
 	ret	;@04029
@@ -5824,52 +6538,184 @@ VECTORS_HOOK_OR_RESTORE:	mov	ax, word ptr es:[di+PK_FUNCTION]	;@0402A
 	cmp	ax, 0	;@0402E
 	jne	@@1	;@04031
 	call	VECTOR_HOOK_ALL	;@04033
-	jmp	short @@2	;@04036
-	db	90h	;@04038
+	jmp	@@2	;@04036
 @@1:	call	VECTOR_RESTORE_ALL	;@04039
 @@2:	ret	;@0403C
 ; REQUEST_28: the driver's handler for kernel request 28h (from REQUEST_TABLE).
-REQUEST_28	equ	$
-	db	26h, 8Bh, 4Dh, 0Ah, 8Bh, 0D1h, 83h, 0F9h, 0, 74h, 16h, 26h, 8Ah, 45h, 4, 0E8h	;@0403D
-	db	0B2h, 4, 3, 0F1h, 83h, 0EEh, 2, 0D1h, 0E9h, 26h, 0FFh, 34h, 83h, 0EEh, 2, 0E2h
-	db	0F8h, 52h, 26h, 0FFh, 75h, 8, 9Ah
+REQUEST_28:	mov	cx, word ptr es:[di+PK_AX]	;@0403D
+	mov	dx, cx	;@04041
+	cmp	cx, 0	;@04043
+	je	@@2	;@04046
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@04048
+	call	PACKET_DATA	;@0404C
+	add	si, cx	;@0404F
+	sub	si, 2	;@04051
+	shr	cx, 1	;@04054
+@@1:	push	word ptr es:[si]	;@04056
+	sub	si, 2	;@04059
+	loop	@@1	;@0405C
+@@2:	push	dx	;@0405E
+	push	word ptr es:[di+PK_FUNCTION]	;@0405F
+	db	9Ah	;@04063
 	dd	TRACE_MESSAGE
-	db	83h, 0C4h, 4, 3, 0E2h, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8Fh, 41h, 2Fh, 41h
-	db	7Fh, 41h, 1Fh, 41h, 66h, 41h
-; REQUEST_21: the driver's handler for kernel request 21h (from REQUEST_TABLE).
-REQUEST_21	equ	$
-	db	26h, 8Bh, 5Dh, 8, 0D1h, 0E3h, 83h, 0FBh, 0Ah, 73h	;@0410E
-	db	5, 2Eh, 0FFh, 97h, 4, 41h, 0C3h, 57h, 0E8h, 67h, 0FBh, 26h, 8Bh, 75h, 12h, 26h
-	db	8Bh, 7Dh, 14h, 0CDh, 33h, 5Fh, 0C3h, 1Eh, 6, 57h, 26h, 8Ah, 45h, 4, 0E8h, 0C8h
-	db	3, 26h, 8Bh, 4Dh, 0Eh, 6, 1Fh, 0Eh, 7, 8Dh, 3Eh, 6Eh, 40h, 51h, 83h, 0E1h
-	db	1, 0FCh, 0F3h, 0A4h, 59h, 0D1h, 0E9h, 0F3h, 0A5h, 5Fh, 7, 1Fh, 6, 0E8h, 32h
-	db	0FBh, 0Eh, 7, 8Dh, 16h, 6Eh, 40h, 0CDh, 33h, 7, 26h, 89h, 45h, 0Ah, 0C3h, 0E8h
-	db	21h, 0FBh, 50h, 26h, 8Ah, 45h, 4, 0E8h, 90h, 3, 58h, 8Bh, 0D6h, 6, 57h, 0CDh
-	db	33h, 5Fh, 7, 26h, 89h, 45h, 0Ah, 0C3h, 6, 0B8h, 0Ch, 0, 33h, 0C9h, 0Eh, 7
-	db	8Dh, 16h, 7, 42h, 0CDh, 33h, 7, 0C3h, 6, 57h, 0E8h, 0F6h, 0FAh, 0Bh, 0DBh, 74h
-	db	0Eh, 2Eh, 89h, 16h, 0FEh, 40h, 0Eh, 7, 8Dh, 16h, 0C5h, 41h, 0EBh, 6, 90h, 2Eh
-	db	0C4h, 16h, 0, 41h, 0CDh, 33h, 2Eh, 83h, 3Eh, 2, 41h, 0, 75h, 0Ah, 2Eh, 89h
-	db	16h, 0, 41h, 2Eh, 8Ch, 6, 2, 41h, 5Fh, 7, 0E8h, 0DCh, 0FAh, 0C3h, 6, 57h
-	db	57h, 50h, 0B8h
-	dw	seg S589_START
-	db	8Eh, 0C0h, 26h, 8Eh, 6, 90h, 0, 0B0h, 5, 0E8h, 5Fh, 2, 26h, 0C7h, 45h, 6
-	db	22h, 0, 2Eh, 0A1h, 0FEh, 40h, 26h, 89h, 45h, 8, 58h, 26h, 89h, 45h, 0Ah, 26h
-	db	89h, 5Dh, 0Ch, 26h, 89h, 4Dh, 0Eh, 26h, 89h, 55h, 10h, 26h, 89h, 75h, 12h, 26h
-	db	8Fh, 45h, 14h, 0E8h, 80h, 1, 0E8h, 0C4h, 2, 5Fh, 7, 0CBh
+	add	sp, 4	;@04068
+	add	sp, dx	;@0406B
+	ret	;@0406D
+MOUSE_BUFFER	db	90h dup (0)	; the data MOUSE_CALL_BUFFER_IN passes to INT 33h at ES:DX	;@0406E
+MOUSE_CALLBACK	dw	0	; the kernel's number for its mouse event handler (packet DX of MOUSE_SET_HANDLER)	;@040FE
+MOUSE_OLD_HANDLER	dd	0	; the mouse event handler INT 33h function 14h gave back the first time	;@04100
+MOUSE_FUNCTIONS	dw	offset MOUSE_SET_HANDLER	; REQUEST_21's functions 0 to 4	;@04104
+	dw	offset MOUSE_CALL_BUFFER_IN
+	dw	offset MOUSE_REMOVE_HANDLER
+	dw	offset MOUSE_CALL
+	dw	offset MOUSE_CALL_PACKET_BUFFER
+; REQUEST_21: the driver's handler for kernel request 21h (from REQUEST_TABLE): the mouse, its
+; function in PK_FUNCTION (0 to 4) through MOUSE_FUNCTIONS; others are ignored.
+REQUEST_21:	mov	bx, word ptr es:[di+PK_FUNCTION]	;@0410E
+	shl	bx, 1	;@04112
+	cmp	bx, 0Ah	;@04114
+	jae	@@1	;@04117
+	call	word ptr cs:[bx+MOUSE_FUNCTIONS]	;@04119
+@@1:	ret	;@0411E
+; MOUSE_CALL: REQUEST_21 function 3: INT 33h with the packet's registers (SI and DI too); only
+; the registers LOAD_PACKET_REGS loads go in, nothing comes back.
+MOUSE_CALL:	push	di	;@0411F
+	call	LOAD_PACKET_REGS	;@04120
+	mov	si, word ptr es:[di+PK_SI]	;@04123
+	mov	di, word ptr es:[di+PK_DI]	;@04127
+	int	33h	;@0412B
+	pop	di	;@0412D
+	ret	;@0412E
+; MOUSE_CALL_BUFFER_IN: REQUEST_21 function 1: PK_CX bytes of the packet's data copied to
+; MOUSE_BUFFER, then INT 33h with the packet's registers and ES:DX = MOUSE_BUFFER (a cursor
+; shape or a saved state given to the mouse driver); AX goes back in the packet.
+MOUSE_CALL_BUFFER_IN:	push	ds	;@0412F
+	push	es	;@04130
+	push	di	;@04131
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@04132
+	call	PACKET_DATA	;@04136
+	mov	cx, word ptr es:[di+PK_CX]	;@04139
+	push	es	;@0413D
+	pop	ds	;@0413E
+	push	cs	;@0413F
+	pop	es	;@04140
+	nosmart	;@04141
+	lea	di, ds:MOUSE_BUFFER
+	smart
+	push	cx	;@04145
+	and	cx, 1	;@04146
+	cld	;@04149
+	rep	movsb	;@0414A
+	pop	cx	;@0414C
+	shr	cx, 1	;@0414D
+	rep	movsw	;@0414F
+	pop	di	;@04151
+	pop	es	;@04152
+	pop	ds	;@04153
+	push	es	;@04154
+	call	LOAD_PACKET_REGS	;@04155
+	push	cs	;@04158
+	pop	es	;@04159
+	nosmart	;@0415A
+	lea	dx, ds:MOUSE_BUFFER
+	smart
+	int	33h	;@0415E
+	pop	es	;@04160
+	mov	word ptr es:[di+PK_AX], ax	;@04161
+	ret	;@04165
+; MOUSE_CALL_PACKET_BUFFER: REQUEST_21 function 4: INT 33h with the packet's registers and ES:DX
+; its data area (where the mouse driver writes, as function 16h saves its state); AX goes back.
+MOUSE_CALL_PACKET_BUFFER:	call	LOAD_PACKET_REGS	;@04166
+	push	ax	;@04169
+	mov	al, byte ptr es:[di+PK_BUFFER]	;@0416A
+	call	PACKET_DATA	;@0416E
+	pop	ax	;@04171
+	mov	dx, si	;@04172
+	push	es	;@04174
+	push	di	;@04175
+	int	33h	;@04176
+	pop	di	;@04178
+	pop	es	;@04179
+	mov	word ptr es:[di+PK_AX], ax	;@0417A
+	ret	;@0417E
+; MOUSE_REMOVE_HANDLER: REQUEST_21 function 2: INT 33h function 0Ch with an empty event mask
+; and the far return at the end of MOUSE_EVENT_HANDLER as the handler.
+MOUSE_REMOVE_HANDLER:	push	es	;@0417F
+	mov	ax, 0Ch	;@04180
+	xor	cx, cx	;@04183
+	push	cs	;@04185
+	pop	es	;@04186
+	nosmart	;@04187
+	lea	dx, ds:MOUSE_EVENT_RETF
+	smart
+	int	33h	;@0418B
+	pop	es	;@0418D
+	ret	;@0418E
+; MOUSE_SET_HANDLER: REQUEST_21 function 0: INT 33h with the packet's registers (function 14h,
+; inferred: it swaps handlers), the handler ES:DX being MOUSE_EVENT_HANDLER when BX is nonzero
+; (the packet's DX kept as MOUSE_CALLBACK) or else MOUSE_OLD_HANDLER; the handler the first call
+; gives back is kept as MOUSE_OLD_HANDLER. The registers go back in the packet.
+MOUSE_SET_HANDLER:	push	es	;@0418F
+	push	di	;@04190
+	call	LOAD_PACKET_REGS	;@04191
+	or	bx, bx	;@04194
+	je	@@1	;@04196
+	mov	word ptr cs:MOUSE_CALLBACK, dx	;@04198
+	push	cs	;@0419D
+	pop	es	;@0419E
+	nosmart	;@0419F
+	lea	dx, ds:MOUSE_EVENT_HANDLER
+	smart
+	jmp	@@2	;@041A3
+@@1:	les	dx, dword ptr cs:MOUSE_OLD_HANDLER	;@041A6
+@@2:	int	33h	;@041AB
+	cmp	word ptr cs:MOUSE_OLD_HANDLER+2, 0	;@041AD
+	jne	@@3	;@041B3
+	mov	word ptr cs:MOUSE_OLD_HANDLER, dx	;@041B5
+	mov	word ptr cs:MOUSE_OLD_HANDLER+2, es	;@041BA
+@@3:	pop	di	;@041BF
+	pop	es	;@041C0
+	call	STORE_REGS_TO_PACKET	;@041C1
+	ret	;@041C4
+; MOUSE_EVENT_HANDLER: the far routine the mouse driver calls on an event: a packet (request
+; 22h, function MOUSE_CALLBACK) with the event's AX, BX, CX, DX, SI and DI sent to the kernel.
+MOUSE_EVENT_HANDLER:	push	es	;@041C5
+	push	di	;@041C6
+	push	di	;@041C7
+	push	ax	;@041C8
+	mov	ax, seg DRV_DATA_START	;@041C9
+	mov	es, ax	;@041CC
+	mov	es, word ptr es:[COMM_AREA_SEG]	;@041CE
+	mov	al, 5	;@041D3
+	call	SELECT_PACKET	;@041D5
+	mov	word ptr es:[di+PK_REQUEST], 22h	;@041D8
+	mov	ax, word ptr cs:MOUSE_CALLBACK	;@041DE
+	mov	word ptr es:[di+PK_FUNCTION], ax	;@041E2
+	pop	ax	;@041E6
+	mov	word ptr es:[di+PK_AX], ax	;@041E7
+	mov	word ptr es:[di+PK_BX], bx	;@041EB
+	mov	word ptr es:[di+PK_CX], cx	;@041EF
+	mov	word ptr es:[di+PK_DX], dx	;@041F3
+	mov	word ptr es:[di+PK_SI], si	;@041F7
+	pop	word ptr es:[di+PK_DI]	;@041FB
+	call	SEND_PACKET_WAIT	;@041FF
+	call	FREE_PACKET	;@04202
+	pop	di	;@04205
+	pop	es	;@04206
+; MOUSE_EVENT_RETF: the far return MOUSE_REMOVE_HANDLER gives the mouse driver as an empty handler.
+MOUSE_EVENT_RETF	equ	$
+	retf	;@04207
 ; REQUEST_29: the driver's handler for kernel request 29h (from REQUEST_TABLE).
-REQUEST_29	equ	$
-	db	0B4h, 32h, 26h, 8Bh	;@04208
-	db	55h, 0Ah, 0FEh, 0C2h, 0E8h, 10h, 0, 26h, 89h, 45h, 0Ah, 3Ch, 0FFh, 74h, 7, 8Bh
-	db	47h, 2, 26h, 89h, 45h, 0Ch, 0C3h
+REQUEST_29:	mov	ah, 32h	;@04208
+	mov	dx, word ptr es:[di+PK_AX]	;@0420A
+	inc	dl	;@0420E
+	call	DOS_CALL_TRACKED	;@04210
+	mov	word ptr es:[di+PK_AX], ax	;@04213
+	cmp	al, -1	;@04217
+	je	@@1	;@04219
+	mov	ax, word ptr [bx+2]	;@0421B
+	mov	word ptr es:[di+PK_BX], ax	;@0421E
+@@1:	ret	;@04222
 
 ; DOS_CALL_TRACKED: an INT 21h call with its stack saved (memory allocations, 48h and 49h,
 ; handled apart).
@@ -5897,13 +6743,13 @@ DOS_CALL_TRACKED:	mov	byte ptr cs:DOS_CALL_STATE+27, 1	;@04223
 	mov	es, word ptr cs:DOS_CALL_STATE+23	;@04269
 	mov	di, word ptr cs:DOS_CALL_STATE+25	;@0426E
 	mov	byte ptr es:[COMM_DOS_CALL_PENDING], 1	;@04273
-	test	byte ptr es:[di+1], 8	;@04279
+	test	byte ptr es:[di+PK_FLAGS], 8	;@04279
 	je	@@4	;@0427E
-	or	byte ptr es:[di+1], 10h	;@04280
+	or	byte ptr es:[di+PK_FLAGS], 10h	;@04280
 	pop	di	;@04285
 	pop	es	;@04286
 	jmp	@@1	;@04287
-	db	0EBh, 3, 90h	;@04289
+	db	0EBh, 3, 90h	; jmp 428Eh with a nop (not reached; no label there)	;@04289
 @@4:	pop	di	;@0428C
 	pop	es	;@0428D
 	jmp	@@6	;@0428E
@@ -5911,6 +6757,10 @@ DOS_CALL_TRACKED:	mov	byte ptr cs:DOS_CALL_STATE+27, 1	;@04223
 @@6:	iret	;@04292
 ; REQUEST_2A: the driver's handler for kernel request 2Ah (from REQUEST_TABLE).
 REQUEST_2A	equ	$
+R2A_EXEC_ENV	equ	2	; the DOS EXEC parameter block built here: environment segment (the block allocated here)
+R2A_EXEC_TAIL	equ	4	; command tail far pointer (offset, segment)
+R2A_EXEC_FCB1	equ	8	; first FCB far pointer (PSP:5Ch)
+R2A_EXEC_FCB2	equ	0Ch	; second FCB far pointer (PSP:6Ch)
 	sub	sp, 10h	;@04293
 	push	bp	;@04296
 	mov	bp, sp	;@04297
@@ -5923,13 +6773,13 @@ REQUEST_2A	equ	$
 	mov	ah, 48h	;@042A9
 	call	DOS_CALL_TRACKED	;@042AB
 	jae	@@7	;@042AE
-	mov	word ptr es:[di+0Ah], 8	;@042B0
-	or	word ptr es:[di+16h], 1	;@042B6
+	mov	word ptr es:[di+PK_AX], 8	;@042B0
+	or	word ptr es:[di+PK_REG_FLAGS], 1	;@042B6
 	jmp	@@13	;@042BB
 @@7:	push	bp	;@042BE
 	push	di	;@042BF
 	push	es	;@042C0
-	mov	cx, word ptr es:[di+0Ah]	;@042C1
+	mov	cx, word ptr es:[di+PK_AX]	;@042C1
 	push	es	;@042C5
 	mov	es, ax	;@042C6
 	pop	ds	;@042C8
@@ -5950,13 +6800,13 @@ REQUEST_2A	equ	$
 	cmp	al, 0	;@042E5
 	jne	@@10	;@042E7
 	inc	si	;@042E9
-	mov	word ptr [bp+4], si	;@042EA
+	mov	word ptr [bp+R2A_EXEC_TAIL], si	;@042EA
 	mov	bx, bp	;@042ED
-	add	bx, 2	;@042EF
-	mov	word ptr [bp+2], es	;@042F2
-	mov	word ptr [bp+6], es	;@042F5
-	mov	word ptr [bp+0Ah], es	;@042F8
-	mov	word ptr [bp+0Eh], es	;@042FB
+	add	bx, R2A_EXEC_ENV	;@042EF
+	mov	word ptr [bp+R2A_EXEC_ENV], es	;@042F2
+	mov	word ptr [bp+R2A_EXEC_TAIL+2], es	;@042F5
+	mov	word ptr [bp+R2A_EXEC_FCB1+2], es	;@042F8
+	mov	word ptr [bp+R2A_EXEC_FCB2+2], es	;@042FB
 	push	es	;@042FE
 	pop	ds	;@042FF
 	push	ss	;@04300
@@ -5964,10 +6814,10 @@ REQUEST_2A	equ	$
 	push	bx	;@04302
 	mov	ah, 62h	;@04303
 	call	DOS_CALL_TRACKED	;@04305
-	mov	word ptr [bp+8], 5Ch	;@04308
-	mov	word ptr [bp+0Ah], bx	;@0430D
-	mov	word ptr [bp+0Ch], 6Ch	;@04310
-	mov	word ptr [bp+0Eh], bx	;@04315
+	mov	word ptr [bp+R2A_EXEC_FCB1], 5Ch	;@04308
+	mov	word ptr [bp+R2A_EXEC_FCB1+2], bx	;@0430D
+	mov	word ptr [bp+R2A_EXEC_FCB2], 6Ch	;@04310
+	mov	word ptr [bp+R2A_EXEC_FCB2+2], bx	;@04315
 	pop	bx	;@04318
 	mov	ax, 4B00h	;@04319
 	call	DOS_CALL_TRACKED	;@0431C
@@ -5976,22 +6826,23 @@ REQUEST_2A	equ	$
 	jb	@@11	;@04321
 	mov	ah, 4Dh	;@04323
 	call	DOS_CALL_TRACKED	;@04325
-	and	word ptr es:[di+16h], -2	;@04328
+	and	word ptr es:[di+PK_REG_FLAGS], -2	;@04328
 	jmp	@@12	;@0432D
-@@11:	or	word ptr es:[di+16h], 1	;@04330
-@@12:	mov	word ptr es:[di+0Ah], ax	;@04335
+@@11:	or	word ptr es:[di+PK_REG_FLAGS], 1	;@04330
+@@12:	mov	word ptr es:[di+PK_AX], ax	;@04335
 	pop	bp	;@04339
 	push	es	;@0433A
-	mov	es, word ptr [bp+2]	;@0433B
+	mov	es, word ptr [bp+R2A_EXEC_ENV]	;@0433B
 	mov	ah, 49h	;@0433E
 	call	DOS_CALL_TRACKED	;@04340
 	pop	es	;@04343
 @@13:	pop	bp	;@04344
 	add	sp, 10h	;@04345
 	ret	;@04348
-	push	ds	;@04349
+; CLEAR_TARGET_AND_CALLBACK: TARGET_SET and PACKET_CALLBACK_ON cleared (SVC_SET_DOS_ENTRIES).
+CLEAR_TARGET_AND_CALLBACK:	push	ds	;@04349
 	push	ax	;@0434A
-	mov	ax, seg S589_START	;@0434B
+	mov	ax, seg DRV_DATA_START	;@0434B
 	mov	ds, ax	;@0434E
 	mov	byte ptr ds:[TARGET_SET], 0	;@04350
 	mov	byte ptr ds:[PACKET_CALLBACK_ON], 0	;@04355
@@ -6032,16 +6883,16 @@ QUEUE_PACKET:	push	ax	;@04394
 	sub	sp, 4	;@043BF
 	push	bp	;@043C2
 	mov	bp, sp	;@043C3
-	mov	word ptr [bp+4], 0	;@043C5
-	mov	word ptr [bp+2], 5Fh	;@043CA
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@043C5
+	mov	word ptr [bp+TM_NUMBER], 5Fh	;@043CA
 	pop	bp	;@043CF
 	call	far ptr TRACE_MESSAGE	;@043D0
 	add	sp, 4	;@043D5
 	sub	sp, 4	;@043D8
 	push	bp	;@043DB
 	mov	bp, sp	;@043DC
-	mov	word ptr [bp+4], 0	;@043DE
-	mov	word ptr [bp+2], 53h	;@043E3
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@043DE
+	mov	word ptr [bp+TM_NUMBER], 53h	;@043E3
 	pop	bp	;@043E8
 	call	far ptr TRACE_MESSAGE	;@043E9
 	add	sp, 4	;@043EE
@@ -6051,6 +6902,8 @@ QUEUE_PACKET:	push	ax	;@04394
 @@2:	pop	bx	;@043F7
 	pop	ax	;@043F8
 	ret	;@043F9
+; UNQUEUE_PACKET: the taking half: AL = the next request's packet number (FFh none), with interrupts
+; off.
 UNQUEUE_PACKET:	push	ax	;@043FA
 	push	bx	;@043FB
 	mov	al, 0FFh	;@043FC
@@ -6106,16 +6959,16 @@ SELECT_PACKET:	push	bx	;@04437
 	sub	sp, 4	;@0446A
 	push	bp	;@0446D
 	mov	bp, sp	;@0446E
-	mov	word ptr [bp+4], 0	;@04470
-	mov	word ptr [bp+2], 21h	;@04475
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@04470
+	mov	word ptr [bp+TM_NUMBER], 21h	;@04475
 	pop	bp	;@0447A
 	call	far ptr TRACE_MESSAGE	;@0447B
 	add	sp, 4	;@04480
 	sub	sp, 4	;@04483
 	push	bp	;@04486
 	mov	bp, sp	;@04487
-	mov	word ptr [bp+4], 0	;@04489
-	mov	word ptr [bp+2], 53h	;@0448E
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@04489
+	mov	word ptr [bp+TM_NUMBER], 53h	;@0448E
 	pop	bp	;@04493
 	call	far ptr TRACE_MESSAGE	;@04494
 	add	sp, 4	;@04499
@@ -6148,12 +7001,12 @@ FREE_PACKET:	push	bx	;@044C9
 	ret	;@044D9
 @@1:	push	bx	;@044DA
 	mov	bx, 0FFh	;@044DB
-	xchg	byte ptr es:[di+4], bl	;@044DE
+	xchg	byte ptr es:[di+PK_BUFFER], bl	;@044DE
 	test	bl, 80h	;@044E2
 	jne	@@2	;@044E5
 	mov	byte ptr es:[bx+COMM_BUFFER_BUSY], 0	;@044E7
 @@2:	mov	bx, 0FFh	;@044ED
-	xchg	byte ptr es:[di+5], bl	;@044F0
+	xchg	byte ptr es:[di+PK_BUFFER_2], bl	;@044F0
 	test	bl, 80h	;@044F4
 	jne	@@3	;@044F7
 	mov	byte ptr es:[bx+COMM_BUFFER_BUSY], 0	;@044F9
@@ -6164,7 +7017,7 @@ FREE_PACKET:	push	bx	;@044C9
 PACKET_DATA:	push	bx	;@04501
 	test	al, 80h	;@04502
 	je	@@1	;@04504
-	lea	si, [di+18h]	;@04506
+	lea	si, [di+PK_DATA]	;@04506
 	jmp	@@2	;@04509
 @@1:	xor	bx, bx	;@0450C
 	mov	bl, al	;@0450E
@@ -6181,7 +7034,7 @@ PACKET_BUFFER:	push	ax	;@04519
 	ret	;@04522
 	push	ax	;@04523
 	call	@@1	;@04524
-	mov	byte ptr es:[di+5], al	;@04527
+	mov	byte ptr es:[di+PK_BUFFER_2], al	;@04527
 	pop	ax	;@0452B
 	ret	;@0452C
 @@1:	push	bx	;@0452D
@@ -6199,7 +7052,7 @@ PACKET_BUFFER:	push	ax	;@04519
 	cmp	cx, dx	;@0454D
 	ja	@@4	;@0454F
 	xor	si, si	;@04551
-	lea	si, [di+18h]	;@04553
+	lea	si, [di+PK_DATA]	;@04553
 	mov	al, 80h	;@04556
 	jmp	short @@6	;@04558
 @@4:	mov	dx, 1000h	;@0455A
@@ -6209,8 +7062,8 @@ PACKET_BUFFER:	push	ax	;@04519
 	sub	sp, 4	;@04562
 	push	bp	;@04565
 	mov	bp, sp	;@04566
-	mov	word ptr [bp+4], 2	;@04568
-	mov	word ptr [bp+2], 22h	;@0456D
+	mov	word ptr [bp+TM_ARG_BYTES], 2	;@04568
+	mov	word ptr [bp+TM_NUMBER], 22h	;@0456D
 	pop	bp	;@04572
 	call	far ptr TRACE_MESSAGE	;@04573
 	add	sp, 6	;@04578
@@ -6218,8 +7071,8 @@ PACKET_BUFFER:	push	ax	;@04519
 	sub	sp, 4	;@0457E
 	push	bp	;@04581
 	mov	bp, sp	;@04582
-	mov	word ptr [bp+4], 0	;@04584
-	mov	word ptr [bp+2], 53h	;@04589
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@04584
+	mov	word ptr [bp+TM_NUMBER], 53h	;@04589
 	pop	bp	;@0458E
 	call	far ptr TRACE_MESSAGE	;@0458F
 	add	sp, 4	;@04594
@@ -6241,8 +7094,8 @@ PACKET_BUFFER:	push	ax	;@04519
 	sub	sp, 4	;@045B7
 	push	bp	;@045BA
 	mov	bp, sp	;@045BB
-	mov	word ptr [bp+4], 0	;@045BD
-	mov	word ptr [bp+2], 21h	;@045C2
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@045BD
+	mov	word ptr [bp+TM_NUMBER], 21h	;@045C2
 	pop	bp	;@045C7
 	call	far ptr TRACE_MESSAGE	;@045C8
 	add	sp, 4	;@045CD
@@ -6250,8 +7103,8 @@ PACKET_BUFFER:	push	ax	;@04519
 	sub	sp, 4	;@045D3
 	push	bp	;@045D6
 	mov	bp, sp	;@045D7
-	mov	word ptr [bp+4], 0	;@045D9
-	mov	word ptr [bp+2], 53h	;@045DE
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@045D9
+	mov	word ptr [bp+TM_NUMBER], 53h	;@045DE
 	pop	bp	;@045E3
 	call	far ptr TRACE_MESSAGE	;@045E4
 	add	sp, 4	;@045E9
@@ -6328,6 +7181,7 @@ PRINT_DECIMAL:	push	ax	;@04640
 	pop	bx	;@04674
 	pop	ax	;@04675
 	ret	;@04676
+; PRINT_HEX_WORD: CX printed in hex to the trace.
 PRINT_HEX_WORD:	push	ax	;@04677
 	push	bx	;@04678
 	push	cx	;@04679
@@ -6370,6 +7224,7 @@ PRINT_HEX_WORD:	push	ax	;@04677
 	pop	ax	;@046BF
 	pop	cx	;@046C0
 	ret	;@046C1
+; PRINT_CHAR: the character AL printed (DOS function 2).
 PRINT_CHAR:	push	ax	;@046C2
 	push	bx	;@046C3
 	push	cx	;@046C4
@@ -6384,9 +7239,10 @@ PRINT_CHAR:	push	ax	;@046C2
 	pop	bx	;@046D0
 	pop	ax	;@046D1
 	ret	;@046D2
+; PRINT_STRING: the $-ended string at DRV_STRINGS:DX printed (DOS function 9).
 PRINT_STRING:	push	ds	;@046D3
 	push	ax	;@046D4
-	mov	ax, seg S59F_START	;@046D5
+	mov	ax, seg DRV_STRINGS_START	;@046D5
 	mov	ds, ax	;@046D8
 	mov	ah, 9	;@046DA
 	int	21h	;@046DC
@@ -6400,7 +7256,7 @@ PRINT_STRING:	push	ds	;@046D3
 	mov	dx, 33h	;@046E5
 	call	PRINT_STRING	;@046E8
 	pop	dx	;@046EB
-	mov	ax, seg S59F_START	;@046EC
+	mov	ax, seg DRV_STRINGS_START	;@046EC
 	mov	ds, ax	;@046EF
 	mov	ax, word ptr ds:[TRACE_FILE_HANDLE]	;@046F1
 	cmp	ax, 0FFFFh	;@046F4
@@ -6459,7 +7315,7 @@ PRINT_HEX_WORD_SPACE:	push	ax	;@04733
 	mov	al, cl	;@04757
 	call	PRINT_HEX_DIGIT	;@04759
 	mov	al, 20h	;@0475C
-	db	0E8h, 33h, 0	;@0475E
+	call	TRACE_FILE_CHAR	;@0475E
 	pop	ds	;@04761
 	pop	dx	;@04762
 	pop	cx	;@04763
@@ -6474,25 +7330,64 @@ PRINT_HEX_DIGIT:	push	cx	;@04767
 	cmp	al, 9	;@0476B
 	jg	@@1	;@0476D
 	add	al, 30h	;@0476F
-	jmp	short @@2	;@04771
-	db	90h	;@04773
+	jmp	@@2	;@04771
 @@1:	sub	al, 0Ah	;@04774
 	add	al, 41h	;@04776
-@@2:	db	0E8h, 19h, 0	;@04778
+@@2:	call	TRACE_FILE_CHAR	;@04778
 	pop	ax	;@0477B
 	pop	cx	;@0477C
 	ret	;@0477D
-	db	1Eh, 50h, 53h, 51h, 0B8h	;@0477E
-	dw	seg S59F_START
-	db	8Eh, 0D8h, 8Bh, 1Eh, 31h, 0, 0B4h, 40h, 0CDh, 21h, 59h, 5Bh, 58h, 1Fh, 0C3h, 50h, 51h, 52h, 1Eh, 0BAh
-	dw	seg S59F_START
-	db	8Eh, 0DAh, 0A2h, 30h, 0, 0BAh, 30h, 0, 0B9h, 1, 0, 0E8h, 0D5h, 0FFh, 1Fh, 5Ah
-	db	59h, 58h, 0C3h, 50h, 53h, 1Eh, 0B8h
-	dw	seg S59F_START
-	db	8Eh, 0D8h, 8Bh, 1Eh, 31h, 0, 0B4h, 45h, 0CDh, 21h, 8Bh, 0D8h, 0B4h, 3Eh, 0CDh
-	db	21h, 1Fh, 5Bh, 58h, 0C3h, 0, 0, 0, 0, 0, 0, 0, 0, 24h, 2Ah, 24h
-	db	2Ah, 24h, 2Ah, 4, 34h, 0, 2, 50h, 52h, 4Fh, 54h, 20h, 4Bh, 45h, 52h, 4Eh
-	db	45h, 4Ch, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; TRACE_WRITE: CX bytes at DRV_STRINGS:DX written to the trace file (TRACE_FILE_HANDLE).
+TRACE_WRITE:	push	ds	;@0477E
+	push	ax	;@0477F
+	push	bx	;@04780
+	push	cx	;@04781
+	mov	ax, seg DRV_STRINGS_START	;@04782
+	mov	ds, ax	;@04785
+	mov	bx, word ptr ds:[TRACE_FILE_HANDLE]	;@04787
+	mov	ah, 40h	;@0478B
+	int	21h	;@0478D
+	pop	cx	;@0478F
+	pop	bx	;@04790
+	pop	ax	;@04791
+	pop	ds	;@04792
+	ret	;@04793
+; TRACE_FILE_CHAR: the character AL written to the trace file (through TRACE_CHAR_BUFFER).
+TRACE_FILE_CHAR:	push	ax	;@04794
+	push	cx	;@04795
+	push	dx	;@04796
+	push	ds	;@04797
+	mov	dx, seg DRV_STRINGS_START	;@04798
+	mov	ds, dx	;@0479B
+	mov	byte ptr ds:[TRACE_CHAR_BUFFER], al	;@0479D
+	mov	dx, TRACE_CHAR_BUFFER	;@047A0
+	mov	cx, 1	;@047A3
+	call	TRACE_WRITE	;@047A6
+	pop	ds	;@047A9
+	pop	dx	;@047AA
+	pop	cx	;@047AB
+	pop	ax	;@047AC
+	ret	;@047AD
+; TRACE_FLUSH: the trace file's handle duplicated and the duplicate closed, which makes DOS write
+; the file out.
+TRACE_FLUSH:	push	ax	;@047AE
+	push	bx	;@047AF
+	push	ds	;@047B0
+	mov	ax, seg DRV_STRINGS_START	;@047B1
+	mov	ds, ax	;@047B4
+	mov	bx, word ptr ds:[TRACE_FILE_HANDLE]	;@047B6
+	mov	ah, 45h	;@047BA
+	int	21h	;@047BC
+	mov	bx, ax	;@047BE
+	mov	ah, 3Eh	;@047C0
+	int	21h	;@047C2
+	pop	ds	;@047C4
+	pop	bx	;@047C5
+	pop	ax	;@047C6
+	ret	;@047C7
+; the module's stamp, the same as at the kernel's end ('$*$*$*', 4, '4', 0, 2, 'PROT KERNEL')
+	db	0, 0, 0, 0, 0, 0, 0, 0, '$*$*$*', 4, 34h, 0, 2, 'PROT KERNEL', 0	;@047C8
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
 ; SHL_32, SHL_32_B, SHR_32, SHR_32_B: AX:BX shifted by CL (or AL), left or right.
 SHL_32:	push	cx	;@047F0
@@ -6505,6 +7400,7 @@ SHL_32:	push	cx	;@047F0
 	shr	ax, cl	;@047FD
 	pop	cx	;@047FF
 	ret	;@04800
+; SHL_32_B: AX:BX shifted left by CL (both words).
 SHL_32_B:	push	dx	;@04801
 	mov	ch, cl	;@04802
 	shl	ax, cl	;@04804
@@ -6516,6 +7412,7 @@ SHL_32_B:	push	dx	;@04801
 	or	ax, dx	;@04810
 	pop	dx	;@04812
 	ret	;@04813
+; SHR_32: BX shifted right by CL with AX's low bits shifted in; AX cleared.
 SHR_32:	mov	ch, cl	;@04814
 	shr	bx, cl	;@04816
 	mov	cl, 10h	;@04818
@@ -6524,6 +7421,7 @@ SHR_32:	mov	ch, cl	;@04814
 	or	bx, ax	;@0481E
 	xor	ax, ax	;@04820
 	ret	;@04822
+; SHR_32_B: AX:BX shifted right by CL (both words).
 SHR_32_B:	push	dx	;@04823
 	mov	ch, cl	;@04824
 	shr	bx, cl	;@04826
@@ -6590,7 +7488,7 @@ LINEAR_TO_SEGMENTED:	push	cx	;@04836
 	push	es	;@04897
 	push	di	;@04898
 	push	bx	;@04899
-	mov	bx, seg S589_START	;@0489A
+	mov	bx, seg DRV_DATA_START	;@0489A
 	mov	es, bx	;@0489D
 	mov	ds, word ptr es:[PARAM_TRACE_SCREEN_SEG]	;@0489F
 	mov	bx, word ptr es:[PARAM_TRACE_SCREEN_END]	;@048A4
@@ -6617,31 +7515,33 @@ LINEAR_TO_SEGMENTED:	push	cx	;@04836
 	popf	;@048DC
 	ret	;@048DD
 	db	0, 0	;@048DE
-S000	ends
+DRV_CODE	ends
 
-S9FA	segment byte public 'CODE'
-	assume	cs:S9FA
+DRV_START	segment byte public 'CODE'
+	assume	cs:DRV_START
 
-; CHECK_VCACHE: a disk cache that conflicts with the driver ("Incompatible program loaded -
-; Vcache").
+; CHECK_VCACHE: the driver's start-up checks (called by FIRST_CALL and by M1's start with AL the
+; mode, CFG_MODE): a conflicting disk cache ("Incompatible program loaded - Vcache"), the machine
+; looked up in MACHINE_DB by its BIOS checksum, \CONFIG.286 and the command line read with
+; CONFIG_KEYWORDS into the parameter block (the name is from its first check only).
 CHECK_VCACHE:	push	es	;@0A7E4
 	push	ds	;@0A7E5
 	push	si	;@0A7E6
 	push	ax	;@0A7E7
 	call	far ptr SVC_DATA_AREA	;@0A7E8
-	mov	word ptr cs:VCACHE_DATA+70, dx	;@0A7ED
-	mov	word ptr cs:VCACHE_DATA+68, ax	;@0A7F2
+	mov	word ptr cs:CFG_DATA_PTR+2, dx	;@0A7ED
+	mov	word ptr cs:CFG_DATA_PTR, ax	;@0A7F2
 	pop	ax	;@0A7F6
-	mov	byte ptr cs:VCACHE_DATA+79, al	;@0A7F7
+	mov	byte ptr cs:CFG_MODE, al	;@0A7F7
 	cmp	al, 0	;@0A7FB
 	jne	@@1	;@0A7FD
 	jmp	@@8	;@0A7FF
-@@1:	les	si, dword ptr cs:VCACHE_DATA+68	;@0A802
+@@1:	les	si, dword ptr cs:CFG_DATA_PTR	;@0A802
 	call	@@25	;@0A807
 	jae	@@2	;@0A80A
 	mov	ax, 0Ah	;@0A80C
 	jmp	@@12	;@0A80F
-@@2:	lds	si, dword ptr cs:VCACHE_DATA+68	;@0A812
+@@2:	lds	si, dword ptr cs:CFG_DATA_PTR	;@0A812
 	test	word ptr [si+7], 64h	;@0A817
 	jne	@@3	;@0A81C
 	call	@@66	;@0A81E
@@ -6666,7 +7566,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	jae	@@6	;@0A868
 	mov	ax, 0Ah	;@0A86A
 	jmp	@@12	;@0A86D
-@@6:	cmp	byte ptr cs:VCACHE_DATA+79, 2	;@0A870
+@@6:	cmp	byte ptr cs:CFG_MODE, 2	;@0A870
 	jne	@@7	;@0A876
 	jmp	@@10	;@0A878
 @@7:	mov	ax, 1	;@0A87B
@@ -6675,7 +7575,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	je	@@9	;@0A884
 	jmp	short @@12	;@0A886
 	jmp	@@10	;@0A888
-@@9:	cmp	byte ptr cs:VCACHE_DATA+79, 0	;@0A88B
+@@9:	cmp	byte ptr cs:CFG_MODE, 0	;@0A88B
 	jne	@@10	;@0A891
 	jmp	short @@12	;@0A893
 @@10:	call	@@13	;@0A895
@@ -6685,9 +7585,9 @@ CHECK_VCACHE:	push	es	;@0A7E4
 @@11:	xor	ax, ax	;@0A8A0
 	call	@@116	;@0A8A2
 @@12:	push	ax	;@0A8A5
-	lds	si, dword ptr cs:VCACHE_DATA+68	;@0A8A6
+	lds	si, dword ptr cs:CFG_DATA_PTR	;@0A8A6
 	mov	al, byte ptr [si+91h]	;@0A8AB
-	mov	byte ptr cs:VCACHE_DATA+88, al	;@0A8AF
+	mov	byte ptr cs:CFG_QUIET, al	;@0A8AF
 	pop	ax	;@0A8B3
 	or	ax, ax	;@0A8B4
 	pop	si	;@0A8B6
@@ -6697,11 +7597,11 @@ CHECK_VCACHE:	push	es	;@0A7E4
 @@13:	push	ax	;@0A8BA
 	push	es	;@0A8BB
 	push	si	;@0A8BC
-	les	si, dword ptr cs:VCACHE_DATA+68	;@0A8BD
+	les	si, dword ptr cs:CFG_DATA_PTR	;@0A8BD
 	call	@@18	;@0A8C2
 	jb	@@16	;@0A8C5
 	push	es	;@0A8C7
-	mov	ax, seg S5FD_START	;@0A8C8
+	mov	ax, seg COMM_SEG_START	;@0A8C8
 	mov	es, ax	;@0A8CB
 	mov	ax, word ptr es:[VCPI_ENTRY_SELECTOR]	;@0A8CD
 	pop	es	;@0A8D1
@@ -6735,18 +7635,18 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	jne	@@20	;@0A908
 	mov	byte ptr es:[si+22h], 1	;@0A90A
 	push	es	;@0A90F
-	mov	ax, seg S5FD_START	;@0A910
+	mov	ax, seg COMM_SEG_START	;@0A910
 	mov	es, ax	;@0A913
 	mov	word ptr es:[VCPI_ENTRY_SELECTOR], 128h	;@0A915
 	pop	es	;@0A91C
 	jmp	@@22	;@0A91D
 @@20:	push	es	;@0A920
-	mov	ax, seg S5FD_START	;@0A921
+	mov	ax, seg COMM_SEG_START	;@0A921
 	mov	es, ax	;@0A924
 	mov	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@0A926
 	pop	es	;@0A92D
-	sidt	fword ptr cs:VCACHE_DATA+80	;@0A92E
-	mov	al, byte ptr cs:VCACHE_DATA+85	;@0A934
+	sidt	fword ptr cs:CFG_IDTR	;@0A92E
+	mov	al, byte ptr cs:CFG_IDTR+5	;@0A934
 	cbw	;@0A938
 	cmp	ax, 0	;@0A939
 	jne	@@21	;@0A93C
@@ -6773,7 +7673,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 @@27:	clc	;@0A96D
 	jmp	short @@30	;@0A96E
 @@28:	mov	di, si	;@0A970
-	call	far ptr FIND_ALLOCATION	;@0A972
+	call	far ptr FIND_MACHINE	;@0A972
 	cmc	;@0A977
 	jae	@@30	;@0A978
 	call	@@272	;@0A97A
@@ -6792,8 +7692,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0A9A6
 	push	bp	;@0A9A9
 	mov	bp, sp	;@0A9AA
-	mov	word ptr [bp+4], 0	;@0A9AC
-	mov	word ptr [bp+2], 5Ah	;@0A9B1
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0A9AC
+	mov	word ptr [bp+TM_NUMBER], 5Ah	;@0A9B1
 	pop	bp	;@0A9B6
 	call	far ptr TRACE_MESSAGE	;@0A9B7
 	add	sp, 4	;@0A9BC
@@ -6851,8 +7751,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 @@40:	stc	;@0AA54
 	jmp	@@37	;@0AA55
 @@41:	push	ax	;@0AA57
-	sidt	fword ptr cs:VCACHE_DATA+80	;@0AA58
-	mov	al, byte ptr cs:VCACHE_DATA+85	;@0AA5E
+	sidt	fword ptr cs:CFG_IDTR	;@0AA58
+	mov	al, byte ptr cs:CFG_IDTR+5	;@0AA5E
 	cbw	;@0AA62
 	cmp	ax, 0	;@0AA63
 	jne	@@42	;@0AA66
@@ -6953,8 +7853,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0AB1B
 	push	bp	;@0AB1E
 	mov	bp, sp	;@0AB1F
-	mov	word ptr [bp+4], 0	;@0AB21
-	mov	word ptr [bp+2], 5Dh	;@0AB26
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0AB21
+	mov	word ptr [bp+TM_NUMBER], 5Dh	;@0AB26
 	pop	bp	;@0AB2B
 	call	far ptr TRACE_MESSAGE	;@0AB2C
 	add	sp, 4	;@0AB31
@@ -6979,7 +7879,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	ax, word ptr es:[BIOS_ROM_TAIL]	;@0AB5B
 	cmp	ax, bx	;@0AB5F
 	je	@@65	;@0AB61
-	les	si, dword ptr cs:VCACHE_DATA+68	;@0AB63
+	les	si, dword ptr cs:CFG_DATA_PTR	;@0AB63
 	mov	byte ptr es:[si+4], 5	;@0AB68
 @@65:	popf	;@0AB6D
 	pop	si	;@0AB6E
@@ -6994,7 +7894,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	push	si	;@0AB77
 	int	11h	;@0AB78
 	and	al, 30h	;@0AB7A
-	lds	si, dword ptr cs:VCACHE_DATA+68	;@0AB7C
+	lds	si, dword ptr cs:CFG_DATA_PTR	;@0AB7C
 	cmp	al, 30h	;@0AB81
 	jne	@@67	;@0AB83
 	mov	word ptr [si+4Dh], 1	;@0AB85
@@ -7122,7 +8022,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	ah, 3Dh	;@0AC92
 	int	21h	;@0AC94
 	jmp	@@88	;@0AC96
-	db	0F8h	;@0AC99
+	db	0F8h	; clc	;@0AC99
 @@88:	pop	dx	;@0AC9A
 	pop	cx	;@0AC9B
 	pop	bx	;@0AC9C
@@ -7146,19 +8046,19 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	bx, ax	;@0ACE0
 	push	cs	;@0ACE2
 	pop	ds	;@0ACE3
-	mov	byte ptr cs:VCACHE_DATA+78, 0	;@0ACE4
+	mov	byte ptr cs:CFG_TOKEN, 0	;@0ACE4
 @@90:	call	di	;@0ACEA
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0ACEC
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0ACEC
 	jb	@@91	;@0ACF2
 	jmp	@@98	;@0ACF4
 @@91:	mov	si, 52Ah	;@0ACF7
 	call	@@122	;@0ACFA
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0ACFD
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0ACFD
 	jb	@@92	;@0AD03
 	jmp	@@98	;@0AD05
-@@92:	cmp	byte ptr cs:VCACHE_DATA+89, 23h	;@0AD08
+@@92:	cmp	byte ptr cs:CFG_CHAR, 23h	;@0AD08
 	je	@@95	;@0AD0E
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FFh	;@0AD10
+	cmp	byte ptr cs:CFG_TOKEN, 0FFh	;@0AD10
 	jne	@@93	;@0AD16
 	push	ax	;@0AD18
 	mov	ax, 52Ah	;@0AD19
@@ -7167,33 +8067,33 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0AD1E
 	push	bp	;@0AD21
 	mov	bp, sp	;@0AD22
-	mov	word ptr [bp+4], 4	;@0AD24
-	mov	word ptr [bp+2], 5	;@0AD29
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0AD24
+	mov	word ptr [bp+TM_NUMBER], 5	;@0AD29
 	pop	bp	;@0AD2E
 	call	far ptr TRACE_MESSAGE	;@0AD2F
 	add	sp, 8	;@0AD34
 	pop	ax	;@0AD37
-	mov	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AD38
+	mov	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD38
 	jmp	@@98	;@0AD3E
 @@93:	mov	si, 5F3h	;@0AD41
 	call	@@122	;@0AD44
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AD47
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD47
 	jne	@@94	;@0AD4D
 	jmp	@@98	;@0AD4F
 @@94:	call	@@190	;@0AD52
 	jae	@@95	;@0AD55
-	mov	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AD57
+	mov	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD57
 	jmp	@@98	;@0AD5D
-@@95:	cmp	byte ptr cs:VCACHE_DATA+78, 0Ah	;@0AD60
+@@95:	cmp	byte ptr cs:CFG_TOKEN, 0Ah	;@0AD60
 	je	@@97	;@0AD66
 	call	di	;@0AD68
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AD6A
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD6A
 	jb	@@96	;@0AD70
 	jmp	@@98	;@0AD72
 @@96:	jmp	@@95	;@0AD75
 @@97:	jmp	@@90	;@0AD77
 @@98:	clc	;@0AD7A
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AD7B
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD7B
 	jne	@@99	;@0AD81
 	stc	;@0AD83
 @@99:	pop	ds	;@0AD84
@@ -7213,21 +8113,21 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	call	@@115	;@0AD92
 	mov	di, 0F28h	;@0AD95
 @@101:	call	di	;@0AD98
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AD9A
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AD9A
 	jne	@@102	;@0ADA0
 	mov	ax, 1	;@0ADA2
 	jmp	@@114	;@0ADA5
-@@102:	cmp	byte ptr cs:VCACHE_DATA+78, 0FFh	;@0ADA8
+@@102:	cmp	byte ptr cs:CFG_TOKEN, 0FFh	;@0ADA8
 	jne	@@103	;@0ADAE
 	xor	ax, ax	;@0ADB0
 	jmp	@@114	;@0ADB2
 @@103:	mov	si, 52Ah	;@0ADB5
 	call	@@122	;@0ADB8
-	cmp	byte ptr cs:VCACHE_DATA+89, 0	;@0ADBB
+	cmp	byte ptr cs:CFG_CHAR, 0	;@0ADBB
 	jne	@@104	;@0ADC1
 	xor	ax, ax	;@0ADC3
 	jmp	@@114	;@0ADC5
-@@104:	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0ADC8
+@@104:	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0ADC8
 	jne	@@105	;@0ADCE
 	mov	ax, 1	;@0ADD0
 	jmp	@@114	;@0ADD3
@@ -7251,9 +8151,9 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	jne	@@109	;@0AE06
 	mov	ax, 1	;@0AE08
 	jmp	@@114	;@0AE0B
-@@109:	cmp	byte ptr cs:VCACHE_DATA+78, 0FFh	;@0AE0E
+@@109:	cmp	byte ptr cs:CFG_TOKEN, 0FFh	;@0AE0E
 	jne	@@111	;@0AE14
-	mov	al, byte ptr cs:VCACHE_DATA+89	;@0AE16
+	mov	al, byte ptr cs:CFG_CHAR	;@0AE16
 	cmp	al, 0	;@0AE1A
 	jne	@@110	;@0AE1C
 	xor	ax, ax	;@0AE1E
@@ -7265,8 +8165,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0AE29
 	push	bp	;@0AE2C
 	mov	bp, sp	;@0AE2D
-	mov	word ptr [bp+4], 4	;@0AE2F
-	mov	word ptr [bp+2], 5	;@0AE34
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0AE2F
+	mov	word ptr [bp+TM_NUMBER], 5	;@0AE34
 	pop	bp	;@0AE39
 	call	far ptr TRACE_MESSAGE	;@0AE3A
 	add	sp, 8	;@0AE3F
@@ -7275,7 +8175,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	jmp	@@114	;@0AE46
 @@111:	mov	si, 5F3h	;@0AE49
 	call	@@122	;@0AE4C
-	cmp	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AE4F
+	cmp	byte ptr cs:CFG_TOKEN, 0FEh	;@0AE4F
 	jne	@@112	;@0AE55
 	mov	ax, 1	;@0AE57
 	jmp	@@114	;@0AE5A
@@ -7296,11 +8196,11 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	ah, 62h	;@0AE74
 	int	21h	;@0AE76
 	mov	es, bx	;@0AE78
-	mov	word ptr cs:VCACHE_DATA+72, bx	;@0AE7A
-	mov	word ptr cs:VCACHE_DATA+74, 81h	;@0AE7F
+	mov	word ptr cs:CMDLINE_SEG, bx	;@0AE7A
+	mov	word ptr cs:CMDLINE_POS, 81h	;@0AE7F
 	xor	ch, ch	;@0AE86
 	mov	cl, byte ptr es:[PSP_COMMAND_TAIL]	;@0AE88
-	mov	word ptr cs:VCACHE_DATA+76, cx	;@0AE8D
+	mov	word ptr cs:CMDLINE_LEFT, cx	;@0AE8D
 	pop	cx	;@0AE92
 	pop	bx	;@0AE93
 	pop	ax	;@0AE94
@@ -7309,7 +8209,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	ret	;@0AE97
 @@116:	push	es	;@0AE98
 	push	si	;@0AE99
-	les	si, dword ptr cs:VCACHE_DATA+68	;@0AE9A
+	les	si, dword ptr cs:CFG_DATA_PTR	;@0AE9A
 	cmp	word ptr es:[si+6Ah], 1FFFh	;@0AE9F
 	jbe	@@117	;@0AEA5
 	mov	word ptr es:[si+6Ah], 1FFFh	;@0AEA7
@@ -7325,16 +8225,16 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	push	es	;@0AEC8
 	push	ax	;@0AEC9
 	push	bx	;@0AECA
-	cmp	word ptr cs:VCACHE_DATA+76, 0	;@0AECB
+	cmp	word ptr cs:CMDLINE_LEFT, 0	;@0AECB
 	jne	@@120	;@0AED1
-	mov	byte ptr cs:VCACHE_DATA+78, 0FFh	;@0AED3
+	mov	byte ptr cs:CFG_TOKEN, 0FFh	;@0AED3
 	jmp	@@121	;@0AED9
-@@120:	dec	word ptr cs:VCACHE_DATA+76	;@0AEDC
-	mov	es, word ptr cs:VCACHE_DATA+72	;@0AEE1
-	mov	bx, word ptr cs:VCACHE_DATA+74	;@0AEE6
+@@120:	dec	word ptr cs:CMDLINE_LEFT	;@0AEDC
+	mov	es, word ptr cs:CMDLINE_SEG	;@0AEE1
+	mov	bx, word ptr cs:CMDLINE_POS	;@0AEE6
 	mov	al, byte ptr es:[bx]	;@0AEEB
-	mov	byte ptr cs:VCACHE_DATA+78, al	;@0AEEE
-	inc	word ptr cs:VCACHE_DATA+74	;@0AEF2
+	mov	byte ptr cs:CFG_TOKEN, al	;@0AEEE
+	inc	word ptr cs:CMDLINE_POS	;@0AEF2
 @@121:	pop	bx	;@0AEF7
 	pop	ax	;@0AEF8
 	pop	es	;@0AEF9
@@ -7345,23 +8245,23 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	push	dx	;@0AEFE
 	push	si	;@0AEFF
 	mov	cx, 0C8h	;@0AF00
-@@123:	cmp	byte ptr cs:VCACHE_DATA+78, 20h	;@0AF03
+@@123:	cmp	byte ptr cs:CFG_TOKEN, 20h	;@0AF03
 	ja	@@124	;@0AF09
 	call	di	;@0AF0B
 	jmp	@@123	;@0AF0D
-@@124:	cmp	byte ptr cs:VCACHE_DATA+78, 3Dh	;@0AF0F
+@@124:	cmp	byte ptr cs:CFG_TOKEN, 3Dh	;@0AF0F
 	jne	@@125	;@0AF15
 	call	di	;@0AF17
 	jmp	@@123	;@0AF19
-@@125:	cmp	byte ptr cs:VCACHE_DATA+78, 2Dh	;@0AF1B
+@@125:	cmp	byte ptr cs:CFG_TOKEN, 2Dh	;@0AF1B
 	jne	@@126	;@0AF21
 	call	di	;@0AF23
 	jmp	@@123	;@0AF25
-@@126:	cmp	byte ptr cs:VCACHE_DATA+78, 2Fh	;@0AF27
+@@126:	cmp	byte ptr cs:CFG_TOKEN, 2Fh	;@0AF27
 	jne	@@127	;@0AF2D
 	call	di	;@0AF2F
 	jmp	@@123	;@0AF31
-@@127:	mov	al, byte ptr cs:VCACHE_DATA+78	;@0AF33
+@@127:	mov	al, byte ptr cs:CFG_TOKEN	;@0AF33
 	cmp	al, 0FEh	;@0AF37
 	jae	@@132	;@0AF39
 	cmp	al, 3Dh	;@0AF3B
@@ -7380,7 +8280,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	dec	cx	;@0AF56
 	cmp	cx, 0	;@0AF57
 	jne	@@131	;@0AF5A
-	mov	byte ptr cs:VCACHE_DATA+78, 0FEh	;@0AF5C
+	mov	byte ptr cs:CFG_TOKEN, 0FEh	;@0AF5C
 	jmp	@@132	;@0AF62
 @@131:	call	di	;@0AF65
 	jmp	@@127	;@0AF67
@@ -7427,8 +8327,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0AFA7
 	push	bp	;@0AFAA
 	mov	bp, sp	;@0AFAB
-	mov	word ptr [bp+4], 4	;@0AFAD
-	mov	word ptr [bp+2], 7	;@0AFB2
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0AFAD
+	mov	word ptr [bp+TM_NUMBER], 7	;@0AFB2
 	pop	bp	;@0AFB7
 	call	far ptr TRACE_MESSAGE	;@0AFB8
 	add	sp, 8	;@0AFBD
@@ -7446,8 +8346,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0AFD3
 	push	bp	;@0AFD6
 	mov	bp, sp	;@0AFD7
-	mov	word ptr [bp+4], 4	;@0AFD9
-	mov	word ptr [bp+2], 0Bh	;@0AFDE
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0AFD9
+	mov	word ptr [bp+TM_NUMBER], 0Bh	;@0AFDE
 	pop	bp	;@0AFE3
 	call	far ptr TRACE_MESSAGE	;@0AFE4
 	add	sp, 8	;@0AFE9
@@ -7487,8 +8387,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B021
 	push	bp	;@0B024
 	mov	bp, sp	;@0B025
-	mov	word ptr [bp+4], 4	;@0B027
-	mov	word ptr [bp+2], 6	;@0B02C
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B027
+	mov	word ptr [bp+TM_NUMBER], 6	;@0B02C
 	pop	bp	;@0B031
 	call	far ptr TRACE_MESSAGE	;@0B032
 	add	sp, 8	;@0B037
@@ -7512,8 +8412,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B05A
 	push	bp	;@0B05D
 	mov	bp, sp	;@0B05E
-	mov	word ptr [bp+4], 4	;@0B060
-	mov	word ptr [bp+2], 0Bh	;@0B065
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B060
+	mov	word ptr [bp+TM_NUMBER], 0Bh	;@0B065
 	pop	bp	;@0B06A
 	call	far ptr TRACE_MESSAGE	;@0B06B
 	add	sp, 8	;@0B070
@@ -7562,8 +8462,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B0BD
 	push	bp	;@0B0C0
 	mov	bp, sp	;@0B0C1
-	mov	word ptr [bp+4], 4	;@0B0C3
-	mov	word ptr [bp+2], 0Bh	;@0B0C8
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B0C3
+	mov	word ptr [bp+TM_NUMBER], 0Bh	;@0B0C8
 	pop	bp	;@0B0CD
 	call	far ptr TRACE_MESSAGE	;@0B0CE
 	add	sp, 8	;@0B0D3
@@ -7678,8 +8578,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B1BD
 	push	bp	;@0B1C0
 	mov	bp, sp	;@0B1C1
-	mov	word ptr [bp+4], 4	;@0B1C3
-	mov	word ptr [bp+2], 9	;@0B1C8
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B1C3
+	mov	word ptr [bp+TM_NUMBER], 9	;@0B1C8
 	pop	bp	;@0B1CD
 	call	far ptr TRACE_MESSAGE	;@0B1CE
 	add	sp, 8	;@0B1D3
@@ -7741,8 +8641,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	cmp	bx, 1	;@0B23F
 	je	@@191	;@0B242
 	jmp	@@208	;@0B244
-@@191:	mov	es, word ptr cs:VCACHE_DATA+70	;@0B247
-	mov	di, word ptr cs:VCACHE_DATA+68	;@0B24C
+@@191:	mov	es, word ptr cs:CFG_DATA_PTR+2	;@0B247
+	mov	di, word ptr cs:CFG_DATA_PTR	;@0B24C
 	cmp	byte ptr [si+2], 1	;@0B251
 	jne	@@193	;@0B255
 	add	di, word ptr [si+3]	;@0B257
@@ -7830,8 +8730,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B32F
 	push	bp	;@0B332
 	mov	bp, sp	;@0B333
-	mov	word ptr [bp+4], 4	;@0B335
-	mov	word ptr [bp+2], 3	;@0B33A
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B335
+	mov	word ptr [bp+TM_NUMBER], 3	;@0B33A
 	pop	bp	;@0B33F
 	call	far ptr TRACE_MESSAGE	;@0B340
 	add	sp, 8	;@0B345
@@ -7842,8 +8742,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B350
 	push	bp	;@0B353
 	mov	bp, sp	;@0B354
-	mov	word ptr [bp+4], 4	;@0B356
-	mov	word ptr [bp+2], 0Ah	;@0B35B
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B356
+	mov	word ptr [bp+TM_NUMBER], 0Ah	;@0B35B
 	pop	bp	;@0B360
 	call	far ptr TRACE_MESSAGE	;@0B361
 	add	sp, 8	;@0B366
@@ -7876,7 +8776,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	call	@@219	;@0B3A5
 	pop	si	;@0B3A8
 	jmp	@@216	;@0B3A9
-	db	0EBh, 7, 90h	;@0B3AC
+	jmp	@@215	; (not reached)	;@0B3AC
 @@214:	sub	si, 6	;@0B3AF
 	jmp	@@218	;@0B3B2
 @@215:	cmp	si, 844h	;@0B3B5
@@ -7894,8 +8794,8 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B3CE
 	push	bp	;@0B3D1
 	mov	bp, sp	;@0B3D2
-	mov	word ptr [bp+4], 0	;@0B3D4
-	mov	word ptr [bp+2], 0Dh	;@0B3D9
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0B3D4
+	mov	word ptr [bp+TM_NUMBER], 0Dh	;@0B3D9
 	pop	bp	;@0B3DE
 	call	far ptr TRACE_MESSAGE	;@0B3DF
 	add	sp, 4	;@0B3E4
@@ -7945,13 +8845,13 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	sub	sp, 4	;@0B436
 	push	bp	;@0B439
 	mov	bp, sp	;@0B43A
-	mov	word ptr [bp+4], 4	;@0B43C
-	mov	word ptr [bp+2], 8	;@0B441
+	mov	word ptr [bp+TM_ARG_BYTES], 4	;@0B43C
+	mov	word ptr [bp+TM_NUMBER], 8	;@0B441
 	pop	bp	;@0B446
 	call	far ptr TRACE_MESSAGE	;@0B447
 	add	sp, 8	;@0B44C
 	jmp	@@226	;@0B44F
-@@225:	mov	cl, byte ptr cs:VCACHE_DATA+78	;@0B452
+@@225:	mov	cl, byte ptr cs:CFG_TOKEN	;@0B452
 	push	cx	;@0B457
 	call	@@89	;@0B458
 	pop	cx	;@0B45B
@@ -7959,7 +8859,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	bx, ax	;@0B45D
 	mov	ah, 3Eh	;@0B45F
 	int	21h	;@0B461
-	mov	byte ptr cs:VCACHE_DATA+78, cl	;@0B463
+	mov	byte ptr cs:CFG_TOKEN, cl	;@0B463
 	popf	;@0B468
 @@226:	pop	dx	;@0B469
 	pop	cx	;@0B46A
@@ -8164,7 +9064,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	pop	ax	;@0B5DE
 	pop	dx	;@0B5DF
 	pop	ds	;@0B5E0
-	mov	es, word ptr cs:VCACHE_DATA+70	;@0B5E1
+	mov	es, word ptr cs:CFG_DATA_PTR+2	;@0B5E1
 	push	cs	;@0B5E6
 	pop	ds	;@0B5E7
 	mov	si, 7A2h	;@0B5E8
@@ -8211,7 +9111,7 @@ CHECK_VCACHE:	push	es	;@0A7E4
 	mov	dl, 20h	;@0B640
 @@262:	int	21h	;@0B642
 	loop	@@262	;@0B644
-	mov	di, word ptr cs:VCACHE_DATA+68	;@0B646
+	mov	di, word ptr cs:CFG_DATA_PTR	;@0B646
 	add	di, word ptr [si+3]	;@0B64B
 	mov	cx, word ptr es:[di]	;@0B64E
 	mov	bl, byte ptr [si+2]	;@0B651
@@ -8322,5 +9222,5 @@ CHECK_VCACHE:	push	es	;@0A7E4
 
 ; VCPI_DATA: VCPI's interface data.
 VCPI_DATA	db	16h dup (0)	;@0B739
-S9FA	ends
+DRV_START	ends
 	end

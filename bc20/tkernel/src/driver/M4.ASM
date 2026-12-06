@@ -1,16 +1,16 @@
 	.286p
 	locals
 ; The fields this module names by equ, by where they are (the word after the semicolon):
-;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's S5FD)
+;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's COMM_SEG)
 ;   LOW_MEMORY: the interrupt vectors and BIOS data in low memory
-;   DRIVER_DATA: the driver's data (S589)
-;   ALLOC_TABLE: the allocation table
+;   DRIVER_DATA: the driver's data (DRV_DATA)
+;   MACHINE_DB: the machine database (MACHINE_DB_SEG)
 VCPI_ENTRY_SELECTOR	equ	4Dh	; COMM_AREA: Selector half of the VCPI far entry at 49h, nonzero when the driver runs under VCPI.
 IVT_INT67_SEGMENT	equ	19Eh	; LOW_MEMORY: Segment word of the INT 67h vector.
 EMS_PT_HANDLE	equ	140h	; DRIVER_DATA: EMS handle whose page holds the VCPI page tables.
 EMS_MEM_HANDLE	equ	142h	; DRIVER_DATA: Second EMS handle, the memory taken from EMS, freed on exit.
 VCPI_PAGE_TABLE_SEG	equ	14Ah	; DRIVER_DATA: Segment of the page table buffer passed to VCPI and filled by SWITCH_STACK.
-ALLOC_TABLE_COUNT	equ	0Eh	; ALLOC_TABLE: Number of 16 byte entries in the allocation table that starts at 10h.
+MACHINE_DB_COUNT	equ	0Eh	; MACHINE_DB: the number of 16-byte records, which start at 10h.
 
 ; DESCRIPTOR: an 80286 descriptor (8 bytes), with the two bytes the 80386 gives to the limit's top
 ; and granularity and to the base's top.
@@ -23,56 +23,64 @@ D_LIMIT_HI	db	0	; limit bits 16 to 19, 80h the granularity bit
 D_BASE_HI	db	0	; base, bits 24 to 31
 DESCRIPTOR	ends
 
-S000	segment byte public 'CODE'
-S000	ends
-S50A	segment para public 'CODE'
-S50A	ends
-S589	segment para public 'CODE'
-S589	ends
-S59F	segment para public 'CODE'
-S59F	ends
-S5AD	segment para public 'CODE'
-S5AD	ends
-S5ED	segment para public 'CODE'
-S5ED	ends
-S5FD	segment para public 'CODE'
-S5FD	ends
-S8EF	segment para public 'CODE'
-S8EF	ends
-S8F6	segment para public 'CODE'
-S8F6	ends
-S908	segment para public 'CODE'
-S908	ends
-S9CF	segment para public 'CODE'
-S9CF	ends
-S9D2	segment para stack 'CODE'
-S9D2	ends
-S9F3	segment para public 'CODE'
-S9F3	ends
-S9FA	segment byte public 'CODE'
-S9FA	ends
-SBB9	segment para public 'CODE'
-SBB9	ends
-SD33	segment para public 'BSS'
-SD33	ends
+; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
+; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
+; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
+; handle; DRV_GDT; KSTACK_SEG, the kernel's start-up stack (descriptor 90h); COMM_SEG, the
+; communication area; PM_STACK_SEG, the stack of MACHINE_INIT's return path (descriptor 68h);
+; TMSG_SEG and TMSG_TEXT_SEG, the trace message table and texts; MACHINE_DB_CODE, FIND_MACHINE;
+; DRV_STACK; DRV_BANNER; DRV_START, the start-up code (the program's entry
+; and the far entry DRV_START:0); MACHINE_DB_SEG, the machine database; DRV_BSS.
+DRV_CODE	segment byte public 'CODE'
+DRV_CODE	ends
+DRV_PM_CODE	segment para public 'CODE'
+DRV_PM_CODE	ends
+DRV_DATA	segment para public 'CODE'
+DRV_DATA	ends
+DRV_STRINGS	segment para public 'CODE'
+DRV_STRINGS	ends
+DRV_GDT	segment para public 'CODE'
+DRV_GDT	ends
+KSTACK_SEG	segment para public 'CODE'
+KSTACK_SEG	ends
+COMM_SEG	segment para public 'CODE'
+COMM_SEG	ends
+PM_STACK_SEG	segment para public 'CODE'
+PM_STACK_SEG	ends
+TMSG_SEG	segment para public 'CODE'
+TMSG_SEG	ends
+TMSG_TEXT_SEG	segment para public 'CODE'
+TMSG_TEXT_SEG	ends
+MACHINE_DB_CODE	segment para public 'CODE'
+MACHINE_DB_CODE	ends
+DRV_STACK	segment para stack 'CODE'
+DRV_STACK	ends
+DRV_BANNER	segment para public 'CODE'
+DRV_BANNER	ends
+DRV_START	segment byte public 'CODE'
+DRV_START	ends
+MACHINE_DB_SEG	segment para public 'CODE'
+MACHINE_DB_SEG	ends
+DRV_BSS	segment para public 'BSS'
+DRV_BSS	ends
 
 	public	HOOK_INT67
 	public	SWITCH_STACK
-	public	S589_START
-	public	S59F_START
-	public	S5AD_START
-	public	S5ED_START
-	public	S5FD_START
-	public	S8EF_START
-	public	S8F6_START
-	public	S908_START
-	public	FIND_ALLOCATION
+	public	DRV_DATA_START
+	public	DRV_STRINGS_START
+	public	DRV_GDT_START
+	public	KSTACK_SEG_START
+	public	COMM_SEG_START
+	public	PM_STACK_SEG_START
+	public	TMSG_SEG_START
+	public	TMSG_TEXT_SEG_START
+	public	FIND_MACHINE
 	public	STACK_RETURN
-	public	S9F3_START
+	public	DRV_BANNER_START
 	extrn	DRIVER_HEADER:byte
 
-S000	segment byte public 'CODE'
-	assume	cs:S000
+DRV_CODE	segment byte public 'CODE'
+	assume	cs:DRV_CODE
 
 ; PIC_REMAP: the interrupt controllers' bases set (BH, BL).
 PIC_REMAP:	pushf	;@04F13
@@ -134,13 +142,13 @@ HOOK_INT67:	push	dx	;@04F70
 @@1:	lds	dx, dword ptr cs:DRIVER_HEADER	;@04F85
 	mov	ax, 2567h	;@04F8A
 	int	21h	;@04F8D
-@@2:	mov	ax, S5FD	;@04F8F
+@@2:	mov	ax, COMM_SEG	;@04F8F
 	mov	es, ax	;@04F92
 	cmp	word ptr es:[VCPI_ENTRY_SELECTOR], 0	;@04F94
 	jne	@@3	;@04F9A
 	xor	ax, ax	;@04F9C
 	jmp	@@4	;@04F9E
-@@3:	mov	ax, S589	;@04FA1
+@@3:	mov	ax, DRV_DATA	;@04FA1
 	mov	ds, ax	;@04FA4
 	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@04FA6
 	mov	ah, 45h	;@04FAA
@@ -165,7 +173,7 @@ SWITCH_STACK:	push	ax	;@04FBC
 	push	bp	;@04FC3
 	sub	sp, 40h	;@04FC4
 	mov	bp, sp	;@04FC7
-	mov	ax, S589	;@04FC9
+	mov	ax, DRV_DATA	;@04FC9
 	mov	ds, ax	;@04FCC
 	mov	bx, 10h	;@04FCE
 	mov	cx, word ptr ds:[VCPI_PAGE_TABLE_SEG]	;@04FD1
@@ -205,7 +213,7 @@ SWITCH_STACK:	push	ax	;@04FBC
 	cld	;@0501C
 	mov	cx, 20h	;@0501D
 	rep movsw	;@05020
-	mov	ax, S589	;@05022
+	mov	ax, DRV_DATA	;@05022
 	mov	ds, ax	;@05025
 	mov	dx, word ptr ds:[EMS_PT_HANDLE]	;@05027
 	mov	ah, 48h	;@0502B
@@ -226,21 +234,22 @@ SWITCH_STACK:	push	ax	;@04FBC
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2Eh, 0FFh, 2Eh, 2Fh, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-S000	ends
+DRV_CODE	ends
 
-S9CF	segment para public 'CODE'
-	assume	cs:S9CF
+MACHINE_DB_CODE	segment para public 'CODE'
+	assume	cs:MACHINE_DB_CODE
 
-; FIND_ALLOCATION: a memory allocation of the owner DX found in the table in SBB9.
-FIND_ALLOCATION:	push	ax	;@09CF0
+; FIND_MACHINE: the MACHINE_DB record whose key is BX:DX copied to ES:DI, with carry; no carry
+; when there is none.
+FIND_MACHINE:	push	ax	;@09CF0
 	push	cx	;@09CF1
 	push	ds	;@09CF2
 	push	si	;@09CF3
 	push	es	;@09CF4
 	push	di	;@09CF5
-	mov	ax, SBB9	;@09CF6
+	mov	ax, MACHINE_DB_SEG	;@09CF6
 	mov	ds, ax	;@09CF9
-	mov	cx, word ptr ds:[ALLOC_TABLE_COUNT]	;@09CFB
+	mov	cx, word ptr ds:[MACHINE_DB_COUNT]	;@09CFB
 	jcxz	@@3	;@09CFF
 	mov	si, 10h	;@09D01
 @@1:	cmp	word ptr [si+7], dx	;@09D04
@@ -257,14 +266,14 @@ FIND_ALLOCATION:	push	ax	;@09CF0
 	loop	@@1	;@09D1B
 @@3:	clc	;@09D1D
 	jmp	short $+2	; to STACK_RETURN	;@09D1E
-S9CF	ends
+MACHINE_DB_CODE	ends
 
-S589	segment para public 'CODE'
-	assume	cs:S589
-; S589: the driver's data (DRIVER_DATA; the other modules name its fields by equates). It starts
+DRV_DATA	segment para public 'CODE'
+	assume	cs:DRV_DATA
+; DRV_DATA: the driver's data (DRIVER_DATA; the other modules name its fields by equates). It starts
 ; with the GDT for INT 15h function 87h block moves (six descriptors), and holds the parameter
 ; block for the kernel from A1h, after its marker '!!PARAM-BLOCK!!'.
-S589_START	DESCRIPTOR	<>	; 00h	;@05890
+DRV_DATA_START	DESCRIPTOR	<>	; 00h	;@05890
 	DESCRIPTOR	<>	; 08h
 	DESCRIPTOR	<0FFFFh, 0, 10h, 93h, 0, 0>	; 10h: the source (MOVE_SRC_BASE at 12h)
 	DESCRIPTOR	<0FFFFh, 0, 0, 93h, 0, 0>	; 18h: the destination (MOVE_DST_BASE at 1Ah)
@@ -284,23 +293,23 @@ PARAM_BLOCK	db	4, 2, 2, 2, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 70h, 0, 0, 0, 0
 	db	0, 0, 0, 0, 0
-S589	ends
+DRV_DATA	ends
 
-S59F	segment para public 'CODE'
-	assume	cs:S59F
-S59F_START	db	'Sorry, cannot move kernel high on FMR system', 0Dh, 0Ah, 24h	;@059F0
+DRV_STRINGS	segment para public 'CODE'
+	assume	cs:DRV_STRINGS
+DRV_STRINGS_START	db	'Sorry, cannot move kernel high on FMR system', 0Dh, 0Ah, 24h	;@059F0
 	db	0, 0, 0FFh, 0FFh, 'Opening trace file..$. file already open', 0Dh
 	db	0Ah, '$CREATE error $ ', 0Dh, 0Ah, '$. [ok]', 0Dh, 0Ah, 24h, 0
 	db	0, 0, 0, 0, 0, 0, 'System: $', 0, 0, 0, 0, 0, 0, 0, 'Unknown A20 Enable method requested'
 	db	0Dh, 0Ah, '$Unknown A20 Disable method requested', 0Dh, 0Ah, 24h
 	db	0, 0, 0
-S59F	ends
+DRV_STRINGS	ends
 
-S5AD	segment para public 'CODE'
-	assume	cs:S5AD
-; S5AD: the GDT (selector 8 is its alias), 80h descriptors; DESCRIPTORS_INIT and the kernel fill in
+DRV_GDT	segment para public 'CODE'
+	assume	cs:DRV_GDT
+; DRV_GDT: the GDT (selector 8 is its alias), 80h descriptors; DESCRIPTORS_INIT and the kernel fill in
 ; the bases and limits.
-S5AD_START	DESCRIPTOR	<>	; 00h	;@05AD0
+DRV_GDT_START	DESCRIPTOR	<>	; 00h	;@05AD0
 	DESCRIPTOR	<3FFh, 0, 0, 92h, 0, 0>	; 08h: the GDT alias
 	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 10h: the communication area (64K)
 	DESCRIPTOR	<0, 0, 0, 90h, 0, 0>	; 18h
@@ -313,7 +322,7 @@ S5AD_START	DESCRIPTOR	<>	; 00h	;@05AD0
 	DESCRIPTOR	<0, 0, 0, 0F2h, 0, 0>	; 50h
 	DESCRIPTOR	<0FFFFh, 0, 0, 0FAh, 0, 0>	; 58h: K226
 	DESCRIPTOR	<7FFh, 0, 0, 92h, 0, 0>	; 60h: the IDT alias
-	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 68h: the driver's protected-mode stack (S8EF)
+	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 68h: the driver's protected-mode stack (PM_STACK_SEG)
 	DESCRIPTOR	<4000h, 8000h, 0Bh, 0F2h, 0, 0>	; 70h
 	DESCRIPTOR	<4000h, 0, 0Bh, 0F2h, 0, 0>	; 78h
 	DESCRIPTOR	<>	; 80h
@@ -342,32 +351,32 @@ S5AD_START	DESCRIPTOR	<>	; 00h	;@05AD0
 	DESCRIPTOR	<0FFFFh, 0, 0, 92h, 0, 0>	; 138h
 	DESCRIPTOR	<0FFFFh, 0, 0, 89h, 0, 0>	; 140h
 	DESCRIPTOR	57h dup (<>)	; 148h to 3F8h
-S5AD	ends
+DRV_GDT	ends
 
-S5ED	segment para public 'CODE'
-	assume	cs:S5ED
-S5ED_START	db	100h dup (0)	;@05ED0
-S5ED	ends
+KSTACK_SEG	segment para public 'CODE'
+	assume	cs:KSTACK_SEG
+KSTACK_SEG_START	db	100h dup (0)	;@05ED0
+KSTACK_SEG	ends
 
-S5FD	segment para public 'CODE'
-	assume	cs:S5FD
-S5FD_START	db	2F20h dup (0)	;@05FD0
-S5FD	ends
+COMM_SEG	segment para public 'CODE'
+	assume	cs:COMM_SEG
+COMM_SEG_START	db	2F20h dup (0)	;@05FD0
+COMM_SEG	ends
 
-S8EF	segment para public 'CODE'
-	assume	cs:S8EF
-S8EF_START	db	70h dup (0)	;@08EF0
-S8EF	ends
+PM_STACK_SEG	segment para public 'CODE'
+	assume	cs:PM_STACK_SEG
+PM_STACK_SEG_START	db	70h dup (0)	;@08EF0
+PM_STACK_SEG	ends
 
-S8F6	segment para public 'CODE'
-	assume	cs:S8F6
-; S8F6: TRACE_MESSAGE's table: for message n (from 1) at (n-1)*3, a byte TRACE_MESSAGE does not
-; read (0, 1 or 2), and the offset of its text in S908.
+TMSG_SEG	segment para public 'CODE'
+	assume	cs:TMSG_SEG
+; TMSG_SEG: TRACE_MESSAGE's table: for message n (from 1) at (n-1)*3, a byte TRACE_MESSAGE does not
+; read (0, 1 or 2), and the offset of its text in TMSG_TEXT_SEG.
 TMSG	macro	kind, text
 	db	kind
 	dw	offset text
 	endm
-S8F6_START	label	byte
+TMSG_SEG_START	label	byte
 	TMSG	2, TM_PAGING_MUST_BE_ENABLED	; 01h: Paging must be enabled	;@08F60
 	TMSG	0, TM_CANNOT_ENABLE_A20	; 02h: Cannot enable A20
 	TMSG	0, TM_S_PARAMETER_OBSOLETE_IGNO	; 03h: %s parameter obsolete, ignored
@@ -464,12 +473,12 @@ S8F6_START	label	byte
 	TMSG	1, TM_CANNOT_DETERMINE_MEMORY_S	; 5Eh: Cannot determine memory size
 	TMSG	2, TM_CANNOT_RECOVER_FROM_EXCEP	; 5Fh: Cannot recover from exception
 	db	0, 0, 0
-S8F6	ends
+TMSG_SEG	ends
 
-S908	segment para public 'CODE'
-	assume	cs:S908
-; S908: the texts of TRACE_MESSAGE's messages (%x a hex word, %d a decimal one, %s a string).
-S908_START	label	byte
+TMSG_TEXT_SEG	segment para public 'CODE'
+	assume	cs:TMSG_TEXT_SEG
+; TMSG_TEXT_SEG: the texts of TRACE_MESSAGE's messages (%x a hex word, %d a decimal one, %s a string).
+TMSG_TEXT_SEG_START	label	byte
 TM_PAGING_MUST_BE_ENABLED	db	'Paging must be enabled', 0	;@09080
 TM_CANNOT_ENABLE_A20	db	'Cannot enable A20', 0
 TM_S_PARAMETER_OBSOLETE_IGNO	db	'%s parameter obsolete, ignored', 0
@@ -566,10 +575,10 @@ TM_MACHINE_IS_RUNNING_INCOMP	db	'Machine is running incompatible expanded memory
 TM_CANNOT_DETERMINE_MEMORY_S	db	'Cannot determine memory size', 0
 TM_CANNOT_RECOVER_FROM_EXCEP	db	'Cannot recover from exception', 0
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-S908	ends
+TMSG_TEXT_SEG	ends
 
-S9D2	segment para stack 'CODE'
-	assume	cs:S9D2
+DRV_STACK	segment para stack 'CODE'
+	assume	cs:DRV_STACK
 
 ; STACK_RETURN: the registers popped and a far return; then the driver's stack (200h bytes).
 STACK_RETURN:	pop	di	;@09D20
@@ -580,335 +589,406 @@ STACK_RETURN:	pop	di	;@09D20
 	pop	ax	;@09D25
 	retf	;@09D26
 	db	200h dup (0)	;@09D27
-S9D2	ends
+DRV_STACK	ends
 
-S9F3	segment para public 'CODE'
-	assume	cs:S9F3
-S9F3_START	db	'Protected Mode Driver  version $2$9$.$0$7$.$3$:$4$', ';$ ', 0Ah	;@09F30
+DRV_BANNER	segment para public 'CODE'
+	assume	cs:DRV_BANNER
+DRV_BANNER_START	db	'Protected Mode Driver  version $2$9$.$0$7$.$3$:$4$', ';$ ', 0Ah	;@09F30
 	db	0Dh, '$Copyright (c) 1991 Borland International', 0Ah, 0Dh, 24h
 	db	20h, 0Ah, 0Dh, 24h, 0, 0, 0, 0, 0, 0, 0, 0, 0
-S9F3	ends
+DRV_BANNER	ends
 
-SBB9	segment para public 'CODE'
-	assume	cs:SBB9
-	db	'!!MACHINE_DB!!y', 1, 2, 2, 4, 0, 0, 0, 0, 41h, 0B0h, 7Dh, 1, 0	;@0BB90
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0FCh, 2, 0EBh, 1, 0, 0, 0, 0
-	db	0, 2, 2, 4, 0, 0, 0, 0, 63h, 0A3h, 0Fh, 2, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, '3rR', 3, 0, 0, 0, 0, 0, 3, 3, 2, 0, 0, 0, 0, 18h
-	db	56h, 67h, 3, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 40h, 0A6h, 2Ah
-	db	4, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 37h, 0D8h, 7Eh, 4, 0, 0
-	db	0, 0, 0, 2, 2, 2, 6, 0, 0, 0, 0BAh, 0B2h, 0DEh, 6, 0, 0, 0, 0
-	db	0, 3, 3, 4, 0, 0, 0, 0, 0D7h, 0DDh, 0A2h, 8, 0, 0, 0, 0, 0, 2
-	db	2, 2, 0, 0, 0, 0, 0C1h, 57h, 3Eh, 0Ah, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 0F1h, 97h, 0EDh, 0Bh, 0, 0, 0, 0, 0, 2, 2, 2, 4, 0
-	db	0, 0, 0ABh, 0C4h, 0CFh, 0Eh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0
-	db	0E5h, 39h, 7Ch, 0Fh, 0, 0, 0, 0, 0, 2, 2, 1, 4, 0, 0, 0, 59h, 0F0h
-	db	1Dh, 10h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 14h, 9Dh, 5Ah, 10h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 26h, 5Bh, 0B8h, 12h, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 'XNX', 13h, 0, 0, 0, 0, 0, 2, 2
-	db	4, 0, 0, 0, 0, 0B8h, 0AEh, 0BEh, 13h, 0, 0, 0, 0, 0, 2, 2, 2, 0
-	db	0, 0, 0, 84h, 98h, 0EAh, 13h, 0, 0, 0, 0, 0, 2, 2, 1, 6, 0, 0
-	db	0, 1, 1Dh, 9Ch, 16h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 9Bh, 45h
-	db	52h, 18h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0D4h, 0C7h, 0FEh
-	db	18h, 0, 0, 0, 0, 0, 2, 2, 2, 6, 0, 0, 0, 0C8h, 0CEh, 0FFh, 19h
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0E2h, 11h, 17h, 1Ah, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0A5h, 50h, 49h, 1Bh, 0, 0, 0, 0
-	db	0, 3, 3, 4, 0, 0, 0, 0, 9Fh, 67h, 2, 1Dh, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 77h, 0FBh, 0A6h, 1Dh, 0, 0, 0, 0, 0, 2, 2, 2, 6
-	db	0, 0, 0, 4Fh, 0FBh, 4Bh, 1Fh, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0
-	db	0, 1Eh, 87h, 5Ch, 1Fh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 17h
-	db	0C3h, 5Dh, 1Fh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 4Ch, 0E7h
-	db	0B8h, 1Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0CAh, 2, 11h, 20h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, '+oc ', 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 2Eh, 5, 67h, 20h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0
-	db	0, 0, 60h, 6Dh, 0A1h, 20h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0
-	db	5Ch, 0D1h, 0C6h, 20h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 19h
-	db	35h, 0F0h, 20h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0D9h, 69h
-	db	90h, 22h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 1Ah, 2, 19h, 25h
-	db	0, 0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 52h, 3Ah, 0B3h, 25h, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 'Q2#&', 0, 0, 0, 0, 0, 2, 2, 4, 0
-	db	0, 0, 0, 7, 0CDh, 69h, 26h, 0, 0, 0, 0, 0, 6, 6, 1, 0, 0, 0, 0
-	db	9, 0D5h, 94h, 27h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 48h, 0B6h
-	db	66h, 29h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0AAh, 0DFh, 83h
-	db	2Ah, 0, 0, 0, 0, 0, 1, 1, 4, 0, 0, 0, 0, 29h, 9Fh, 99h, 2Bh, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 9Ah, 0EFh, 0DCh, 2Ch, 0, 0, 0
-	db	0, 0, 2, 2, 2, 0, 0, 0, 0, 0F9h, 12h, 0FAh, 2Ch, 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 0Ch, 0D6h, 92h, 2Dh, 0, 0, 0, 0, 0, 2, 2
-	db	1, 0, 0, 0, 0, 0B9h, 7Fh, 0A7h, 2Dh, 0, 0, 0, 0, 0, 2, 2, 2, 6
-	db	0, 0, 0, 64h, 2Ch, 0C9h, 2Dh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 0A1h, 0ECh, 0D9h, 2Dh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 'TS*.'
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 'ENR/', 0, 0, 0, 0, 0, 2, 2
-	db	4, 0, 0, 0, 0, 48h, 84h, 56h, 2Fh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0
-	db	0, 0, 8, 0D8h, 94h, 2Fh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0E4h
-	db	5Fh, 0E6h, 32h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 46h, 0AAh
-	db	0D4h, 34h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 46h, 0B0h, 0D4h
-	db	34h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 44h, 7Dh, 83h, 37h, 0
-	db	0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 12h, 37h, 0ADh, 39h, 0, 0, 0
-	db	0, 0, 2, 2, 2, 0, 0, 0, 0, 1Ch, 0D3h, 86h, 3Ah, 0, 0, 0, 0, 0
-	db	2, 2, 2, 2, 0, 0, 0, 24h, 8, 21h, 3Bh, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 0EDh, 55h, 0BCh, 3Ch, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0
-	db	0, 0, 95h, 8Eh, 0EBh, 3Ch, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0
-	db	1Bh, '@C=', 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 30h, 0A4h, 86h
-	db	3Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 6Eh, 10h, 0BFh, 3Fh, 0
-	db	0, 0, 0, 0, 2, 2, 1, 0, 0, 0, 0, 56h, 46h, 1Ch, 40h, 0, 0, 0, 0
-	db	0, 2, 2, 1, 6, 0, 0, 0, 0C1h, '7:@', 0, 0, 0, 0, 0, 2, 2, 1, 6
-	db	0, 0, 0, 0CCh, 0F4h, 94h, 43h, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0
-	db	0, 0D7h, 0D2h, 0A3h, 43h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 74h
-	db	0F4h, 0DEh, 43h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 6Eh, 0CBh
-	db	0Fh, 44h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 27h, 0D6h, 0DFh
-	db	44h, 0, 0, 0, 0, 0, 2, 2, 2, 6, 0, 0, 0, 'pVfE', 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 33h, 2Dh, 85h, 45h, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 7, 0EAh, 0BDh, 49h, 0, 0, 0, 0, 0, 2, 2, 2, 6, 0, 0
-	db	0, 0, 2, 0B4h, 4Ch, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 51h, 2Ah
-	db	0A4h, 4Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 63h, 0DFh, 11h
-	db	51h, 0, 0, 0, 0, 0, 3, 3, 4, 0, 0, 0, 0, 9, 'SSQ', 0, 0, 0, 0
-	db	0, 2, 2, 4, 0, 0, 0, 0, 0FAh, 6Ch, 94h, 51h, 0, 0, 0, 0, 0, 2
-	db	2, 4, 0, 0, 0, 0, 25h, 0DEh, 87h, 53h, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 0B6h, 0FFh, 8, 55h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 0BDh, 0Eh, 0E8h, 55h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, '@UEV'
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0A3h, 36h, 86h, 57h, 0, 0
-	db	0, 0, 0, 3, 3, 4, 0, 0, 0, 0, 3Ch, 66h, 87h, 57h, 0, 0, 0, 0, 0
-	db	2, 2, 4, 0, 0, 0, 0, 75h, 0D2h, 0E3h, 59h, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 0A1h, 98h, 0Bh, 5Ah, 0, 0, 0, 0, 0, 2, 2, 2, 0
-	db	0, 0, 0, 79h, 8Eh, 0D3h, 5Bh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 8Fh, 9Ah, 0D1h, 5Eh, 0, 0, 0, 0, 0, 2, 2, 2, 6, 0, 0, 0, 90h
-	db	19h, 38h, 5Fh, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0, 0, 0B2h, 3Dh, 0F2h
-	db	5Fh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 3Ah, 0B7h, 59h, 60h, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0A7h, 0B3h, 0C8h, 60h, 0, 0, 0
-	db	0, 0, 2, 2, 2, 4, 0, 0, 0, 0F4h, 12h, 38h, 61h, 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 80h, 0D7h, 20h, 64h, 0, 0, 0, 0, 0, 2, 2
-	db	4, 0, 0, 0, 0, 0CCh, 16h, 92h, 66h, 0, 0, 0, 0, 0, 2, 2, 2, 0
-	db	0, 0, 0, 97h, 0C9h, 9Fh, 66h, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0
-	db	0, 0B4h, 0BEh, 0F8h, 66h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 8Ch
-	db	'Y6g', 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 74h, 80h, 0C7h, 68h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0Ah, 77h, 1Bh, 6Ah, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 'wD9j', 0, 0, 0, 0, 0, 2, 2, 4, 0, 0
-	db	0, 0, 71h, 0D6h, 47h, 6Ah, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0
-	db	84h, 36h, 0EAh, 6Bh, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0, 0, 9Ah, '52l'
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0F6h, 0FDh, 0C6h, 6Fh, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 99h, 0E3h, 0DBh, 6Fh, 0, 0, 0, 0
-	db	0, 2, 2, 4, 0, 0, 0, 0, 0F8h, 28h, 0FDh, 6Fh, 0, 0, 0, 0, 0, 2
-	db	2, 4, 0, 0, 0, 0, 0F8h, 2Bh, 0FDh, 6Fh, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 0F8h, 2Dh, 0FDh, 6Fh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0
-	db	0, 0, 0F1h, 0E2h, 10h, 70h, 0, 0, 0, 0, 0, 2, 2, 2, 6, 0, 0, 0
-	db	0FEh, 81h, 4Ah, 70h, 0, 0, 0, 0, 0, 1, 1, 4, 0, 0, 0, 0, 0E0h
-	db	7Eh, 0F6h, 72h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 'g~!u', 0
-	db	0, 0, 0, 0, 2, 2, 1, 0, 0, 0, 0, 74h, 4Ah, 80h, 75h, 0, 0, 0, 0
-	db	0, 2, 2, 2, 0, 0, 0, 0, 0C9h, 0C0h, 0E8h, 76h, 0, 0, 0, 0, 0, 2
-	db	2, 4, 0, 0, 0, 0, 7Dh, 0E9h, 0BFh, 78h, 0, 0, 0, 0, 0, 2, 2, 2
-	db	0, 0, 0, 0, 6, '%Pz', 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 'ILPz'
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 4Eh, 93h, 61h, 7Ah, 0, 0, 0
-	db	0, 0, 3, 3, 2, 0, 0, 0, 0, 98h, 0EEh, 0D2h, 7Ah, 0, 0, 0, 0, 0
-	db	2, 2, 4, 0, 0, 0, 0, 0Ch, 'AH{', 0, 0, 0, 0, 0, 2, 2, 4, 0, 0
-	db	0, 0, 1Ch, 1Ch, 6Ah, 7Dh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 40h
-	db	0BFh, 2, 7Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0FBh, 64h, 3Dh
-	db	80h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 57h, 31h, 0C9h, 80h, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0ADh, 0F7h, 2Bh, 81h, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 1Eh, 9Bh, 60h, 81h, 0, 0, 0, 0, 0, 2
-	db	2, 4, 0, 0, 0, 0, 0Ah, 0AAh, 0DDh, 82h, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 0A8h, 0Bh, 0ECh, 82h, 0, 0, 0, 0, 0, 3, 3, 2, 0, 0
-	db	0, 0, 0A1h, 2Eh, 72h, 83h, 0, 0, 0, 0, 0, 3, 3, 4, 0, 0, 0, 0
-	db	84h, 70h, 22h, 84h, 0, 0, 0, 0, 0, 1, 1, 4, 0, 0, 0, 0, 69h, 4Ch
-	db	0C9h, 84h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0C0h, 0, 0D7h, 84h
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 5Ah, 0A7h, 99h, 85h, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 'PZ&', 88h, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 0DEh, 38h, 0CEh, 88h, 0, 0, 0, 0, 0, 2, 2, 4, 0
-	db	0, 0, 0, 5Bh, 35h, 1Dh, 89h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0
-	db	1Dh, 71h, 5Fh, 89h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0CEh, 34h
-	db	0FEh, 89h, 0, 0, 0, 0, 0, 1, 1, 3, 0, 0, 0, 0, 73h, 7Fh, 5Bh, 8Bh
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 73h, 7Fh, 5Ch, 8Bh, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 0B0h, 6Ch, 0B1h, 8Dh, 0, 0, 0, 0, 0
-	db	2, 2, 4, 0, 0, 0, 0, 4Ch, 8, 52h, 8Eh, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 5Fh, 32h, 97h, 8Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 86h, 0F6h, 0E8h, 8Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 2Fh
-	db	66h, 0C1h, 90h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 61h, 4Ch, 19h
-	db	92h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0F7h, 5, 0FFh, 92h, 0
-	db	0, 0, 0, 0, 2, 2, 2, 6, 0, 0, 0, 4Ah, 0BBh, 6Eh, 93h, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 0C3h, 0DDh, 8Dh, 93h, 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 17h, 0A1h, 0E3h, 94h, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 0Eh, 1Ch, 0FEh, 95h, 0, 0, 0, 0, 0, 2, 2, 4, 0
-	db	0, 0, 0, '>n/', 97h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 1Ch, 3Ah
-	db	86h, 97h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 82h, 0E9h, 60h, 98h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 76h, 12h, 38h, 9Ah, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 0F0h, 0FDh, 0, 9Bh, 0, 0, 0, 0, 0, 2
-	db	2, 2, 0, 0, 0, 0, 0E7h, 7Bh, 49h, 9Bh, 0, 0, 0, 0, 0, 2, 2, 2
-	db	0, 0, 0, 0, 0E1h, 0CAh, 6, 9Ch, 0, 0, 0, 0, 0, 1, 1, 4, 0, 0, 0
-	db	0, 0B0h, 39h, 0ECh, 9Dh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 7Bh
-	db	90h, 0EAh, 9Fh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 31h, 0D1h
-	db	0BEh, 0A0h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0AEh, 61h, 0DEh
-	db	0A0h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 95h, 0Ah, 0E7h, 0A2h
-	db	0, 0, 0, 0, 0, 3, 3, 4, 0, 0, 0, 0, 0EAh, 0EAh, 0B6h, 0A3h, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0Fh, 0Ch, 8Dh, 0A5h, 0, 0, 0
-	db	0, 0, 2, 2, 1, 0, 0, 0, 0, 0BCh, 25h, 8Eh, 0A6h, 0, 0, 0, 0, 0
-	db	2, 2, 4, 0, 0, 0, 0, 81h, 67h, 0C7h, 0A6h, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 5Ch, 15h, 0F3h, 0A6h, 0, 0, 0, 0, 0, 2, 2, 4, 0
-	db	0, 0, 0, '(iN', 0A7h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 2Bh
-	db	0DEh, 6Dh, 0A8h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 79h, 0C8h
-	db	1, 0AAh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 1Bh, 94h, 0A6h, 0AAh
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0E4h, 0D8h, 0C7h, 0AAh, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 93h, 6Dh, 59h, 0ABh, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 0D2h, 2Eh, 55h, 0ACh, 0, 0, 0, 0, 0
-	db	2, 2, 1, 0, 0, 0, 0, 6Eh, 0F3h, 0BAh, 0ADh, 0, 0, 0, 0, 0, 2, 2
-	db	4, 0, 0, 0, 0, 97h, 50h, 5Fh, 0AEh, 0, 0, 0, 0, 0, 2, 2, 2, 0
-	db	0, 0, 0, 88h, 60h, 0CBh, 0AEh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 0B9h, 41h, 0DFh, 0B0h, 0, 0, 0, 0, 0, 3, 3, 4, 0, 0, 0, 0, 3Bh
-	db	91h, 4Fh, 0B3h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0E7h, 4Bh
-	db	1Fh, 0B4h, 0, 0, 0, 0, 0, 3, 3, 4, 0, 0, 0, 0, 96h, 7Ch, 0D0h
-	db	0B4h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0EFh, 18h, 3Bh, 0B5h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0ADh, 29h, 0EFh, 0B5h, 0, 0
-	db	0, 0, 0, 2, 2, 1, 6, 0, 0, 0, 0BCh, 9Ah, 2, 0B7h, 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 55h, 0CCh, 7Ch, 0B7h, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 17h, 6, 0A2h, 0B8h, 0, 0, 0, 0, 0, 2, 2, 2, 4, 0
-	db	0, 0, 2, 63h, 47h, 0B9h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0AAh
-	db	0F2h, 9Ah, 0B9h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 22h, 75h
-	db	8Ch, 0BAh, 0, 0, 0, 0, 0, 2, 2, 1, 6, 0, 0, 0, 0CFh, 0B2h, 0DBh
-	db	0BDh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 7Eh, 0F8h, 8Bh, 0BEh
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0A6h, 0A9h, 0A5h, 0BFh, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0FFh, 61h, 0B5h, 0BFh, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 4Dh, 0E8h, 0Fh, 0C0h, 0, 0, 0, 0, 0
-	db	2, 2, 4, 0, 0, 0, 0, 0E4h, 80h, 98h, 0C0h, 0, 0, 0, 0, 0, 2, 2
-	db	4, 0, 0, 0, 0, 6, 97h, 0E8h, 0C0h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0
-	db	0, 0, 47h, 80h, 77h, 0C1h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0
-	db	0F1h, 4Bh, 15h, 0C2h, 0, 0, 0, 0, 0, 3, 3, 4, 0, 0, 0, 0, 0B2h
-	db	0E4h, 0A4h, 0C2h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 6Bh, 6Bh
-	db	0C5h, 0C2h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0A6h, 7Bh, 0D6h
-	db	0C2h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0BBh, 0CCh, 1Ah, 0C3h
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0F7h, 0A2h, 0B9h, 0C3h, 0
-	db	0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0F9h, 0E9h, 1, 0C4h, 0, 0, 0
-	db	0, 0, 2, 2, 2, 0, 0, 0, 0, 8Ch, 3Ah, 8Ah, 0C5h, 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 0E7h, 0A6h, 0AEh, 0C6h, 0, 0, 0, 0, 0, 2
-	db	2, 2, 0, 0, 0, 0, 0E7h, 0A3h, 7, 0C7h, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 55h, 5, 3Eh, 0C8h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 51h, 0B0h, 87h, 0C8h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, '(iK'
-	db	0C9h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 9, 64h, 63h, 0CAh, 0
-	db	0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0B0h, 53h, 6Ch, 0CAh, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 'Dsx', 0CAh, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 5, 0EFh, 0D3h, 0CBh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0
-	db	0, 0, 77h, 0F8h, 39h, 0CDh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0
-	db	19h, 74h, 6Dh, 0CDh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, ',6j'
-	db	0CEh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0ABh, 49h, 0C1h, 0D0h
-	db	0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 49h, 3, 42h, 0D2h, 0, 0, 0
-	db	0, 0, 2, 2, 2, 0, 0, 0, 0, 0B2h, 40h, 7Eh, 0D2h, 0, 0, 0, 0, 0
-	db	2, 2, 4, 0, 0, 0, 0, 88h, 8Bh, 0BCh, 0D2h, 0, 0, 0, 0, 0, 2, 2
-	db	2, 0, 0, 0, 0, 55h, 0BDh, 0CBh, 0D2h, 0, 0, 0, 0, 0, 2, 2, 2, 0
-	db	0, 0, 0, 0Dh, 0C2h, 18h, 0D3h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 'e(H', 0D4h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 99h, 30h, 97h
-	db	0D4h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0CEh, 0E8h, 90h, 0D5h
-	db	0, 0, 0, 0, 0, 2, 2, 1, 6, 0, 0, 0, 4, 24h, 44h, 0D6h, 0, 0, 0
-	db	0, 0, 2, 2, 4, 0, 0, 0, 0, 0C8h, 6Bh, 8Eh, 0D7h, 0, 0, 0, 0, 0
-	db	2, 2, 2, 0, 0, 0, 0, 2, 32h, 4Dh, 0DCh, 0, 0, 0, 0, 0, 2, 2, 2
-	db	0, 0, 0, 0, 0F0h, 34h, 13h, 0DEh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0
-	db	0, 0, 0C4h, 0C1h, 0A6h, 0DFh, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0
-	db	0, 0B2h, 9Ah, 0C2h, 0DFh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 9Fh
-	db	0F9h, 0E5h, 0DFh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0B9h, 80h
-	db	0, 0E0h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0E3h, 23h, 0EEh, 0E1h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0B3h, 8Ah, 2Fh, 0E2h, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0B0h, 81h, 50h, 0E4h, 0, 0, 0, 0
-	db	0, 2, 2, 2, 6, 0, 0, 0, 49h, 95h, 0B5h, 0E4h, 0, 0, 0, 0, 0, 1
-	db	1, 3, 0, 0, 0, 0, 1Fh, 1Dh, 5, 0E5h, 0, 0, 0, 0, 0, 2, 2, 4, 0
-	db	0, 0, 0, 'vZ*', 0E5h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, '#$B'
-	db	0E5h, 0, 0, 0, 0, 0, 2, 2, 1, 0, 0, 0, 0, 0E7h, 0D7h, 0F3h, 0E5h
-	db	0, 0, 0, 0, 0, 2, 2, 2, 4, 0, 0, 0, 3Dh, 8Ah, 8Ah, 0E6h, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 2Bh, 5Ch, 8Dh, 0E8h, 0, 0, 0, 0
-	db	0, 2, 2, 4, 0, 0, 0, 0, 26h, 0CEh, 0D6h, 0E8h, 0, 0, 0, 0, 0, 2
-	db	2, 1, 6, 0, 0, 0, '97*', 0E9h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 0A4h, 2Ah, 0Ah, 0EAh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 44h
-	db	1Bh, 0A7h, 0EAh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0C4h, 2Ah
-	db	0A7h, 0EAh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0F7h, 0ABh, 0B9h
-	db	0EAh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0EEh, 22h, 0C6h, 0EAh
-	db	0, 0, 0, 0, 0, 2, 2, 2, 6, 0, 0, 0, 0D8h, 59h, 36h, 0EBh, 0, 0
-	db	0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 9Fh, 0AAh, 0E1h, 0EBh, 0, 0, 0, 0
-	db	0, 2, 2, 4, 0, 0, 0, 0, 'Tw ', 0EFh, 0, 0, 0, 0, 0, 2, 2, 4, 0
-	db	0, 0, 0, 0C7h, 40h, 7Eh, 0F0h, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0
-	db	0, 0C8h, 4, 0ECh, 0F1h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 'hd/'
-	db	0F2h, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 74h, 17h, 0F4h, 0F4h
-	db	0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0BFh, 79h, 0FFh, 0F6h, 0, 0
-	db	0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0C0h, 54h, 0EDh, 0F9h, 0, 0, 0, 0
-	db	0, 2, 2, 2, 0, 0, 0, 0, 0BAh, 5Bh, 1Ah, 0FAh, 0, 0, 0, 0, 0, 2
-	db	2, 4, 0, 0, 0, 0, 4Bh, 46h, 83h, 0FBh, 0, 0, 0, 0, 0, 2, 2, 4
-	db	0, 0, 0, 0, 40h, 76h, 86h, 0FBh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0
-	db	0, 0, 87h, 0ECh, 67h, 0FCh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0
-	db	0FDh, 5Dh, 3Fh, 0FDh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 2Ch
-	db	0F5h, 6Eh, 0FDh, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 6Eh, 0E1h
-	db	84h, 0FDh, 0, 0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 0AEh, 63h, 96h
-	db	0FDh, 0, 0, 0, 0, 0, 2, 2, 1, 6, 0, 0, 0, 7Fh, 0D5h, 3, 0FFh, 0
-	db	0, 0, 0, 0, 2, 2, 4, 0, 0, 0, 0, 62h, 0F7h, 5Eh, 0FFh, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0
-SBB9	ends
+MACHINE_DB_SEG	segment para public 'CODE'
+	assume	cs:MACHINE_DB_SEG
+; MACHINE_DB: the machines the driver knows, looked up by FIND_MACHINE: after the marker, a count
+; and one 16-byte record per machine (MDB), in order of its key: the A20 enable and disable
+; methods (the A20_METHODS M3 uses; 5 is set for XMS), a third byte and a fourth (meaning not
+; known), three zero bytes, the key, a doubleword the start-up computes from the BIOS ROM (a
+; rotate-and-add sum of the words at F000:8000h to FFFFh), and five zero bytes. The record found
+; is copied into the parameter block.
+MDB	macro	a20_on, a20_off, b2, b3, key
+	db	a20_on, a20_off, b2, b3, 0, 0, 0
+	dd	key
+	db	5 dup (0)
+	endm
+	db	'!!MACHINE_DB!!'	;@0BB90
+	dw	377	; MACHINE_DB_COUNT: the number of records
+	MDB	2, 2, 4, 0, 017DB041h	;@0BBA0
+	MDB	2, 2, 4, 0, 01EB02FCh
+	MDB	2, 2, 4, 0, 020FA363h
+	MDB	2, 2, 2, 0, 03527233h
+	MDB	3, 3, 2, 0, 03675618h
+	MDB	2, 2, 4, 0, 042AA640h
+	MDB	2, 2, 2, 0, 047ED837h
+	MDB	2, 2, 2, 6, 06DEB2BAh
+	MDB	3, 3, 4, 0, 08A2DDD7h
+	MDB	2, 2, 2, 0, 0A3E57C1h
+	MDB	2, 2, 4, 0, 0BED97F1h
+	MDB	2, 2, 2, 4, 0ECFC4ABh
+	MDB	2, 2, 4, 0, 0F7C39E5h
+	MDB	2, 2, 1, 4, 101DF059h
+	MDB	2, 2, 4, 0, 105A9D14h
+	MDB	2, 2, 4, 0, 12B85B26h
+	MDB	2, 2, 4, 0, 13584E58h
+	MDB	2, 2, 4, 0, 13BEAEB8h
+	MDB	2, 2, 2, 0, 13EA9884h
+	MDB	2, 2, 1, 6, 169C1D01h
+	MDB	2, 2, 2, 0, 1852459Bh
+	MDB	2, 2, 2, 0, 18FEC7D4h
+	MDB	2, 2, 2, 6, 19FFCEC8h
+	MDB	2, 2, 2, 0, 1A1711E2h
+	MDB	2, 2, 4, 0, 1B4950A5h
+	MDB	3, 3, 4, 0, 1D02679Fh
+	MDB	2, 2, 2, 0, 1DA6FB77h
+	MDB	2, 2, 2, 6, 1F4BFB4Fh
+	MDB	2, 2, 1, 0, 1F5C871Eh
+	MDB	2, 2, 2, 0, 1F5DC317h
+	MDB	2, 2, 2, 0, 1FB8E74Ch
+	MDB	2, 2, 4, 0, 201102CAh
+	MDB	2, 2, 4, 0, 20636F2Bh
+	MDB	2, 2, 2, 0, 2067052Eh
+	MDB	2, 2, 2, 0, 20A16D60h
+	MDB	2, 2, 2, 0, 20C6D15Ch
+	MDB	2, 2, 4, 0, 20F03519h
+	MDB	2, 2, 4, 0, 229069D9h
+	MDB	2, 2, 4, 0, 2519021Ah
+	MDB	2, 2, 2, 2, 25B33A52h
+	MDB	2, 2, 4, 0, 26233251h
+	MDB	2, 2, 4, 0, 2669CD07h
+	MDB	6, 6, 1, 0, 2794D509h
+	MDB	2, 2, 4, 0, 2966B648h
+	MDB	2, 2, 2, 0, 2A83DFAAh
+	MDB	1, 1, 4, 0, 2B999F29h
+	MDB	2, 2, 4, 0, 2CDCEF9Ah
+	MDB	2, 2, 2, 0, 2CFA12F9h
+	MDB	2, 2, 2, 0, 2D92D60Ch
+	MDB	2, 2, 1, 0, 2DA77FB9h
+	MDB	2, 2, 2, 6, 2DC92C64h
+	MDB	2, 2, 4, 0, 2DD9ECA1h
+	MDB	2, 2, 4, 0, 2E2A5354h
+	MDB	2, 2, 2, 0, 2F524E45h
+	MDB	2, 2, 4, 0, 2F568448h
+	MDB	2, 2, 2, 0, 2F94D808h
+	MDB	2, 2, 2, 0, 32E65FE4h
+	MDB	2, 2, 4, 0, 34D4AA46h
+	MDB	2, 2, 4, 0, 34D4B046h
+	MDB	2, 2, 4, 0, 37837D44h
+	MDB	2, 2, 2, 0, 39AD3712h
+	MDB	2, 2, 2, 0, 3A86D31Ch
+	MDB	2, 2, 2, 2, 3B210824h
+	MDB	2, 2, 4, 0, 3CBC55EDh
+	MDB	2, 2, 2, 0, 3CEB8E95h
+	MDB	2, 2, 2, 0, 3D43401Bh
+	MDB	2, 2, 4, 0, 3F86A430h
+	MDB	2, 2, 4, 0, 3FBF106Eh
+	MDB	2, 2, 1, 0, 401C4656h
+	MDB	2, 2, 1, 6, 403A37C1h
+	MDB	2, 2, 1, 6, 4394F4CCh
+	MDB	2, 2, 1, 0, 43A3D2D7h
+	MDB	2, 2, 4, 0, 43DEF474h
+	MDB	2, 2, 2, 0, 440FCB6Eh
+	MDB	2, 2, 4, 0, 44DFD627h
+	MDB	2, 2, 2, 6, 45665670h
+	MDB	2, 2, 2, 0, 45852D33h
+	MDB	2, 2, 4, 0, 49BDEA07h
+	MDB	2, 2, 2, 6, 4CB40200h
+	MDB	2, 2, 4, 0, 4FA42A51h
+	MDB	2, 2, 4, 0, 5111DF63h
+	MDB	3, 3, 4, 0, 51535309h
+	MDB	2, 2, 4, 0, 51946CFAh
+	MDB	2, 2, 4, 0, 5387DE25h
+	MDB	2, 2, 4, 0, 5508FFB6h
+	MDB	2, 2, 4, 0, 55E80EBDh
+	MDB	2, 2, 4, 0, 56455540h
+	MDB	2, 2, 4, 0, 578636A3h
+	MDB	3, 3, 4, 0, 5787663Ch
+	MDB	2, 2, 4, 0, 59E3D275h
+	MDB	2, 2, 2, 0, 5A0B98A1h
+	MDB	2, 2, 2, 0, 5BD38E79h
+	MDB	2, 2, 4, 0, 5ED19A8Fh
+	MDB	2, 2, 2, 6, 5F381990h
+	MDB	2, 2, 1, 0, 5FF23DB2h
+	MDB	2, 2, 2, 0, 6059B73Ah
+	MDB	2, 2, 4, 0, 60C8B3A7h
+	MDB	2, 2, 2, 4, 613812F4h
+	MDB	2, 2, 2, 0, 6420D780h
+	MDB	2, 2, 4, 0, 669216CCh
+	MDB	2, 2, 2, 0, 669FC997h
+	MDB	2, 2, 1, 0, 66F8BEB4h
+	MDB	2, 2, 2, 0, 6736598Ch
+	MDB	2, 2, 4, 0, 68C78074h
+	MDB	2, 2, 4, 0, 6A1B770Ah
+	MDB	2, 2, 4, 0, 6A394477h
+	MDB	2, 2, 4, 0, 6A47D671h
+	MDB	2, 2, 4, 0, 6BEA3684h
+	MDB	2, 2, 1, 0, 6C32359Ah
+	MDB	2, 2, 4, 0, 6FC6FDF6h
+	MDB	2, 2, 4, 0, 6FDBE399h
+	MDB	2, 2, 4, 0, 6FFD28F8h
+	MDB	2, 2, 4, 0, 6FFD2BF8h
+	MDB	2, 2, 4, 0, 6FFD2DF8h
+	MDB	2, 2, 2, 0, 7010E2F1h
+	MDB	2, 2, 2, 6, 704A81FEh
+	MDB	1, 1, 4, 0, 72F67EE0h
+	MDB	2, 2, 4, 0, 75217E67h
+	MDB	2, 2, 1, 0, 75804A74h
+	MDB	2, 2, 2, 0, 76E8C0C9h
+	MDB	2, 2, 4, 0, 78BFE97Dh
+	MDB	2, 2, 2, 0, 7A502506h
+	MDB	2, 2, 4, 0, 7A504C49h
+	MDB	2, 2, 2, 0, 7A61934Eh
+	MDB	3, 3, 2, 0, 7AD2EE98h
+	MDB	2, 2, 4, 0, 7B48410Ch
+	MDB	2, 2, 4, 0, 7D6A1C1Ch
+	MDB	2, 2, 4, 0, 7F02BF40h
+	MDB	2, 2, 4, 0, 803D64FBh
+	MDB	2, 2, 2, 0, 80C93157h
+	MDB	2, 2, 4, 0, 812BF7ADh
+	MDB	2, 2, 4, 0, 81609B1Eh
+	MDB	2, 2, 4, 0, 82DDAA0Ah
+	MDB	2, 2, 4, 0, 82EC0BA8h
+	MDB	3, 3, 2, 0, 83722EA1h
+	MDB	3, 3, 4, 0, 84227084h
+	MDB	1, 1, 4, 0, 84C94C69h
+	MDB	2, 2, 4, 0, 84D700C0h
+	MDB	2, 2, 2, 0, 8599A75Ah
+	MDB	2, 2, 4, 0, 88265A50h
+	MDB	2, 2, 2, 0, 88CE38DEh
+	MDB	2, 2, 4, 0, 891D355Bh
+	MDB	2, 2, 4, 0, 895F711Dh
+	MDB	2, 2, 4, 0, 89FE34CEh
+	MDB	1, 1, 3, 0, 8B5B7F73h
+	MDB	2, 2, 2, 0, 8B5C7F73h
+	MDB	2, 2, 4, 0, 8DB16CB0h
+	MDB	2, 2, 4, 0, 8E52084Ch
+	MDB	2, 2, 4, 0, 8F97325Fh
+	MDB	2, 2, 4, 0, 8FE8F686h
+	MDB	2, 2, 4, 0, 90C1662Fh
+	MDB	2, 2, 4, 0, 92194C61h
+	MDB	2, 2, 4, 0, 92FF05F7h
+	MDB	2, 2, 2, 6, 936EBB4Ah
+	MDB	2, 2, 4, 0, 938DDDC3h
+	MDB	2, 2, 2, 0, 94E3A117h
+	MDB	2, 2, 2, 0, 95FE1C0Eh
+	MDB	2, 2, 4, 0, 972F6E3Eh
+	MDB	2, 2, 2, 0, 97863A1Ch
+	MDB	2, 2, 2, 0, 9860E982h
+	MDB	2, 2, 4, 0, 9A381276h
+	MDB	2, 2, 4, 0, 9B00FDF0h
+	MDB	2, 2, 2, 0, 9B497BE7h
+	MDB	2, 2, 2, 0, 9C06CAE1h
+	MDB	1, 1, 4, 0, 9DEC39B0h
+	MDB	2, 2, 2, 0, 9FEA907Bh
+	MDB	2, 2, 4, 0, 0A0BED131h
+	MDB	2, 2, 4, 0, 0A0DE61AEh
+	MDB	2, 2, 4, 0, 0A2E70A95h
+	MDB	3, 3, 4, 0, 0A3B6EAEAh
+	MDB	2, 2, 4, 0, 0A58D0C0Fh
+	MDB	2, 2, 1, 0, 0A68E25BCh
+	MDB	2, 2, 4, 0, 0A6C76781h
+	MDB	2, 2, 2, 0, 0A6F3155Ch
+	MDB	2, 2, 4, 0, 0A74E6928h
+	MDB	2, 2, 4, 0, 0A86DDE2Bh
+	MDB	2, 2, 4, 0, 0AA01C879h
+	MDB	2, 2, 4, 0, 0AAA6941Bh
+	MDB	2, 2, 4, 0, 0AAC7D8E4h
+	MDB	2, 2, 4, 0, 0AB596D93h
+	MDB	2, 2, 4, 0, 0AC552ED2h
+	MDB	2, 2, 1, 0, 0ADBAF36Eh
+	MDB	2, 2, 4, 0, 0AE5F5097h
+	MDB	2, 2, 2, 0, 0AECB6088h
+	MDB	2, 2, 4, 0, 0B0DF41B9h
+	MDB	3, 3, 4, 0, 0B34F913Bh
+	MDB	2, 2, 2, 0, 0B41F4BE7h
+	MDB	3, 3, 4, 0, 0B4D07C96h
+	MDB	2, 2, 2, 0, 0B53B18EFh
+	MDB	2, 2, 4, 0, 0B5EF29ADh
+	MDB	2, 2, 1, 6, 0B7029ABCh
+	MDB	2, 2, 2, 0, 0B77CCC55h
+	MDB	2, 2, 2, 0, 0B8A20617h
+	MDB	2, 2, 2, 4, 0B9476302h
+	MDB	2, 2, 2, 0, 0B99AF2AAh
+	MDB	2, 2, 4, 0, 0BA8C7522h
+	MDB	2, 2, 1, 6, 0BDDBB2CFh
+	MDB	2, 2, 2, 0, 0BE8BF87Eh
+	MDB	2, 2, 2, 0, 0BFA5A9A6h
+	MDB	2, 2, 4, 0, 0BFB561FFh
+	MDB	2, 2, 4, 0, 0C00FE84Dh
+	MDB	2, 2, 4, 0, 0C09880E4h
+	MDB	2, 2, 4, 0, 0C0E89706h
+	MDB	2, 2, 4, 0, 0C1778047h
+	MDB	2, 2, 2, 0, 0C2154BF1h
+	MDB	3, 3, 4, 0, 0C2A4E4B2h
+	MDB	2, 2, 4, 0, 0C2C56B6Bh
+	MDB	2, 2, 4, 0, 0C2D67BA6h
+	MDB	2, 2, 2, 0, 0C31ACCBBh
+	MDB	2, 2, 2, 0, 0C3B9A2F7h
+	MDB	2, 2, 2, 0, 0C401E9F9h
+	MDB	2, 2, 2, 0, 0C58A3A8Ch
+	MDB	2, 2, 2, 0, 0C6AEA6E7h
+	MDB	2, 2, 2, 0, 0C707A3E7h
+	MDB	2, 2, 4, 0, 0C83E0555h
+	MDB	2, 2, 4, 0, 0C887B051h
+	MDB	2, 2, 2, 0, 0C94B6928h
+	MDB	2, 2, 2, 0, 0CA636409h
+	MDB	2, 2, 2, 0, 0CA6C53B0h
+	MDB	2, 2, 4, 0, 0CA787344h
+	MDB	2, 2, 4, 0, 0CBD3EF05h
+	MDB	2, 2, 4, 0, 0CD39F877h
+	MDB	2, 2, 4, 0, 0CD6D7419h
+	MDB	2, 2, 4, 0, 0CE6A362Ch
+	MDB	2, 2, 4, 0, 0D0C149ABh
+	MDB	2, 2, 2, 0, 0D2420349h
+	MDB	2, 2, 2, 0, 0D27E40B2h
+	MDB	2, 2, 4, 0, 0D2BC8B88h
+	MDB	2, 2, 2, 0, 0D2CBBD55h
+	MDB	2, 2, 2, 0, 0D318C20Dh
+	MDB	2, 2, 4, 0, 0D4482865h
+	MDB	2, 2, 2, 0, 0D4973099h
+	MDB	2, 2, 4, 0, 0D590E8CEh
+	MDB	2, 2, 1, 6, 0D6442404h
+	MDB	2, 2, 4, 0, 0D78E6BC8h
+	MDB	2, 2, 2, 0, 0DC4D3202h
+	MDB	2, 2, 2, 0, 0DE1334F0h
+	MDB	2, 2, 4, 0, 0DFA6C1C4h
+	MDB	2, 2, 1, 0, 0DFC29AB2h
+	MDB	2, 2, 4, 0, 0DFE5F99Fh
+	MDB	2, 2, 2, 0, 0E00080B9h
+	MDB	2, 2, 4, 0, 0E1EE23E3h
+	MDB	2, 2, 4, 0, 0E22F8AB3h
+	MDB	2, 2, 4, 0, 0E45081B0h
+	MDB	2, 2, 2, 6, 0E4B59549h
+	MDB	1, 1, 3, 0, 0E5051D1Fh
+	MDB	2, 2, 4, 0, 0E52A5A76h
+	MDB	2, 2, 4, 0, 0E5422423h
+	MDB	2, 2, 1, 0, 0E5F3D7E7h
+	MDB	2, 2, 2, 4, 0E68A8A3Dh
+	MDB	2, 2, 4, 0, 0E88D5C2Bh
+	MDB	2, 2, 4, 0, 0E8D6CE26h
+	MDB	2, 2, 1, 6, 0E92A3739h
+	MDB	2, 2, 4, 0, 0EA0A2AA4h
+	MDB	2, 2, 4, 0, 0EAA71B44h
+	MDB	2, 2, 4, 0, 0EAA72AC4h
+	MDB	2, 2, 4, 0, 0EAB9ABF7h
+	MDB	2, 2, 4, 0, 0EAC622EEh
+	MDB	2, 2, 2, 6, 0EB3659D8h
+	MDB	2, 2, 4, 0, 0EBE1AA9Fh
+	MDB	2, 2, 4, 0, 0EF207754h
+	MDB	2, 2, 4, 0, 0F07E40C7h
+	MDB	2, 2, 4, 0, 0F1EC04C8h
+	MDB	2, 2, 2, 0, 0F22F6468h
+	MDB	2, 2, 2, 0, 0F4F41774h
+	MDB	2, 2, 4, 0, 0F6FF79BFh
+	MDB	2, 2, 2, 0, 0F9ED54C0h
+	MDB	2, 2, 2, 0, 0FA1A5BBAh
+	MDB	2, 2, 4, 0, 0FB83464Bh
+	MDB	2, 2, 4, 0, 0FB867640h
+	MDB	2, 2, 4, 0, 0FC67EC87h
+	MDB	2, 2, 2, 0, 0FD3F5DFDh
+	MDB	2, 2, 4, 0, 0FD6EF52Ch
+	MDB	2, 2, 2, 0, 0FD84E16Eh
+	MDB	2, 2, 4, 0, 0FD9663AEh
+	MDB	2, 2, 1, 6, 0FF03D57Fh
+	MDB	2, 2, 4, 0, 0FF5EF762h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+	MDB	0, 0, 0, 0, 00000000h
+MACHINE_DB_SEG	ends
 	end

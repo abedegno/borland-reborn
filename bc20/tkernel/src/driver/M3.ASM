@@ -1,26 +1,30 @@
 	.286p
 	locals
+; TM_NUMBER, TM_ARG_BYTES: the two words a TRACE_MESSAGE call reserves below its arguments and
+; writes through BP: the message number, and the bytes of arguments pushed before (0 or 2).
+TM_NUMBER	equ	2
+TM_ARG_BYTES	equ	4
 ; The fields this module names by equ, by where they are (the word after the semicolon):
-;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's S5FD)
+;   COMM_AREA: the communication area shared with the driver (the kernel's selector 28h, the driver's COMM_SEG)
 ;   GDT: the GDT through its alias
 ;   LOW_MEMORY: the interrupt vectors and BIOS data in low memory
 ;   BIOS_ROM: the BIOS ROM (F000h)
-;   DRIVER_DATA: the driver's data (S589)
-;   DRIVER_VARS: the driver's data (S589)
+;   DRIVER_DATA: the driver's data (DRV_DATA)
+;   DRIVER_VARS: the driver's data (DRV_DATA)
 ;   DRIVER_HEADER: the driver's code segment, from its header
-;   DRIVER_PM_DATA: the communication area (S5FD)
+;   DRIVER_PM_DATA: the communication area (COMM_SEG)
 ;   MACHINE_DATA: the machine data segment (120h)
 COMM_DRIVER_SS	equ	0	; COMM_AREA: The driver's SS while the kernel runs (ENTER_PROTECTED, CALL_PROTECTED save it, MACHINE_INIT's return path reloads it).
 COMM_DRIVER_SP	equ	2	; COMM_AREA: The driver's SP, with COMM_DRIVER_SS.
 COMM_KERNEL_ENTRY	equ	8	; COMM_AREA: The kernel's entry offset (from DRIVER_DATA B4h), which ENTER_PROTECTED patches into PROTECTED_RETURN's far jump.
 COMM_DRIVER_PM_ENTRY	equ	0Bh	; COMM_AREA: The offset in selector 118h of the driver's protected-mode return path (47Dh, set by MACHINE_INIT), patched into the kernel's jump at BASE_SWITCH_JMP_OFS.
-COMM_GDT_SEG	equ	0Dh	; COMM_AREA: Segment of the driver's GDT segment (S5AD), base of descriptors 8 and D0h (high word 0).
-COMM_SELF_SEG	equ	11h	; COMM_AREA: Segment of the communication area itself (S5FD), base of descriptors 28h and 10h.
-COMM_PM_STACK_SEG	equ	15h	; COMM_AREA: Segment of S8EF, base of descriptor 68h, the stack MACHINE_INIT's return path runs on.
+COMM_GDT_SEG	equ	0Dh	; COMM_AREA: Segment of the driver's GDT segment (DRV_GDT), base of descriptors 8 and D0h (high word 0).
+COMM_SELF_SEG	equ	11h	; COMM_AREA: Segment of the communication area itself (COMM_SEG), base of descriptors 28h and 10h.
+COMM_PM_STACK_SEG	equ	15h	; COMM_AREA: Segment of PM_STACK_SEG, base of descriptor 68h, the stack MACHINE_INIT's return path runs on.
 COMM_DRIVER_CODE_SEG	equ	19h	; COMM_AREA: Segment of the driver code that holds SHL_32_C and MACHINE_INIT, base of code descriptors 118h and 120h.
 COMM_IDT_BASE	equ	21h	; COMM_AREA: Linear base of the kernel's IDT (K001), base of descriptors 60h and D8h.
 COMM_KDATA_BASE	equ	25h	; COMM_AREA: Linear base of the kernel's data (K081), descriptor 38h; its size is COMM_KSTUB_BASE less this.
-COMM_KSTACK_SEG	equ	29h	; COMM_AREA: Segment of S5ED, base of descriptor 90h, the kernel's start-up stack.
+COMM_KSTACK_SEG	equ	29h	; COMM_AREA: Segment of KSTACK_SEG, base of descriptor 90h, the kernel's start-up stack.
 COMM_KSTUB_BASE	equ	2Dh	; COMM_AREA: Linear base of K226 (INT_STUBS), descriptors 100h, 108h, 110h and 58h.
 COMM_KCODE_BASE	equ	31h	; COMM_AREA: Linear base of the kernel's code (K284), descriptors 20h, 48h, 88h, A0h and 80h.
 COMM_KCODE_END	equ	39h	; COMM_AREA: Linear end of the kernel's code, the limit of descriptors 48h, 88h and A0h.
@@ -65,8 +69,8 @@ VCPI_MEM_PAGES	equ	152h	; DRIVER_VARS: Number of 16K EMS pages taken for kernel 
 VCPI_MASTER_BASE	equ	154h	; DRIVER_VARS: Master PIC vector base reported by VCPI DE0Ah.
 VCPI_SLAVE_BASE	equ	156h	; DRIVER_VARS: Slave PIC vector base reported by VCPI DE0Ah.
 SAVED_INT67	equ	0h	; DRIVER_HEADER: Previous INT 67h vector, kept in the device header's link field.
-VCPI_ENTRY_SELECTOR	equ	4Dh	; DRIVER_PM_DATA: Selector half of the VCPI far entry at 49h in S5FD, nonzero when the driver runs under VCPI.
-SAVED_GDTR	equ	16Fh	; DRIVER_PM_DATA: GDT register saved with sgdt in S5FD before leaving protected mode.
+VCPI_ENTRY_SELECTOR	equ	4Dh	; DRIVER_PM_DATA: Selector half of the VCPI far entry at 49h in COMM_SEG, nonzero when the driver runs under VCPI.
+SAVED_GDTR	equ	16Fh	; DRIVER_PM_DATA: GDT register saved with sgdt in COMM_SEG before leaving protected mode.
 MD_RESET_SP	equ	43Ch	; MACHINE_DATA: Stack pointer kept across the processor reset, read back as MACHINE_DATA+50.
 MD_SAVED_INT_FF_SEG	equ	43Eh	; MACHINE_DATA: The INT FFh vector's segment saved across the reset, MACHINE_DATA+52.
 MD_RESET_CODE_0	equ	440h	; MACHINE_DATA: First word of the BIOS reset code saved before patching, restored from MACHINE_DATA+54.
@@ -85,38 +89,46 @@ D_LIMIT_HI	db	0	; limit bits 16 to 19, 80h the granularity bit
 D_BASE_HI	db	0	; base, bits 24 to 31
 DESCRIPTOR	ends
 
-S000	segment byte public 'CODE'
-S000	ends
-S50A	segment para public 'CODE'
-S50A	ends
-S589	segment para public 'CODE'
-S589	ends
-S59F	segment para public 'CODE'
-S59F	ends
-S5AD	segment para public 'CODE'
-S5AD	ends
-S5ED	segment para public 'CODE'
-S5ED	ends
-S5FD	segment para public 'CODE'
-S5FD	ends
-S8EF	segment para public 'CODE'
-S8EF	ends
-S8F6	segment para public 'CODE'
-S8F6	ends
-S908	segment para public 'CODE'
-S908	ends
-S9CF	segment para public 'CODE'
-S9CF	ends
-S9D2	segment para stack 'CODE'
-S9D2	ends
-S9F3	segment para public 'CODE'
-S9F3	ends
-S9FA	segment byte public 'CODE'
-S9FA	ends
-SBB9	segment para public 'CODE'
-SBB9	ends
-SD33	segment para public 'BSS'
-SD33	ends
+; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
+; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
+; driver's data and the kernel's parameter block; DRV_STRINGS, messages and the trace file
+; handle; DRV_GDT; KSTACK_SEG, the kernel's start-up stack (descriptor 90h); COMM_SEG, the
+; communication area; PM_STACK_SEG, the stack of MACHINE_INIT's return path (descriptor 68h);
+; TMSG_SEG and TMSG_TEXT_SEG, the trace message table and texts; MACHINE_DB_CODE, FIND_MACHINE;
+; DRV_STACK; DRV_BANNER; DRV_START, the start-up code (the program's entry
+; and the far entry DRV_START:0); MACHINE_DB_SEG, the machine database; DRV_BSS.
+DRV_CODE	segment byte public 'CODE'
+DRV_CODE	ends
+DRV_PM_CODE	segment para public 'CODE'
+DRV_PM_CODE	ends
+DRV_DATA	segment para public 'CODE'
+DRV_DATA	ends
+DRV_STRINGS	segment para public 'CODE'
+DRV_STRINGS	ends
+DRV_GDT	segment para public 'CODE'
+DRV_GDT	ends
+KSTACK_SEG	segment para public 'CODE'
+KSTACK_SEG	ends
+COMM_SEG	segment para public 'CODE'
+COMM_SEG	ends
+PM_STACK_SEG	segment para public 'CODE'
+PM_STACK_SEG	ends
+TMSG_SEG	segment para public 'CODE'
+TMSG_SEG	ends
+TMSG_TEXT_SEG	segment para public 'CODE'
+TMSG_TEXT_SEG	ends
+MACHINE_DB_CODE	segment para public 'CODE'
+MACHINE_DB_CODE	ends
+DRV_STACK	segment para stack 'CODE'
+DRV_STACK	ends
+DRV_BANNER	segment para public 'CODE'
+DRV_BANNER	ends
+DRV_START	segment byte public 'CODE'
+DRV_START	ends
+MACHINE_DB_SEG	segment para public 'CODE'
+MACHINE_DB_SEG	ends
+DRV_BSS	segment para public 'BSS'
+DRV_BSS	ends
 
 	public	TRACE_MESSAGE
 	public	LINEAR_TO_BUFFER
@@ -149,20 +161,22 @@ KERNEL_CODE_SEL_SEG	ends
 	extrn	PRINT_STRING:near
 	extrn	SHL_32:near
 	extrn	SWITCH_STACK:near
-	extrn	S589_START:byte
-	extrn	S59F_START:byte
-	extrn	S5AD_START:byte
-	extrn	S5ED_START:byte
-	extrn	S5FD_START:byte
-	extrn	S8EF_START:byte
-	extrn	S8F6_START:byte
-	extrn	S908_START:byte
+	extrn	DRV_DATA_START:byte
+	extrn	DRV_STRINGS_START:byte
+	extrn	DRV_GDT_START:byte
+	extrn	KSTACK_SEG_START:byte
+	extrn	COMM_SEG_START:byte
+	extrn	PM_STACK_SEG_START:byte
+	extrn	TMSG_SEG_START:byte
+	extrn	TMSG_TEXT_SEG_START:byte
 	extrn	VCPI_DATA:byte
 
-S000	segment byte public 'CODE'
-	assume	cs:S000
+DRV_CODE	segment byte public 'CODE'
+	assume	cs:DRV_CODE
 
-; TRACE_MESSAGE: message number n (from the table in S8F6) printed to the trace (with its
+TMF_NUMBER	equ	6	; the message number (the caller's TM_NUMBER word)
+TMF_ARG_BYTES	equ	8	; bytes of arguments pushed above it (the caller's TM_ARG_BYTES word)
+; TRACE_MESSAGE: message number n (from the table in TMSG_SEG) printed to the trace (with its
 ; arguments).
 TRACE_MESSAGE:	push	bp	;@048E0
 	mov	bp, sp	;@048E1
@@ -172,18 +186,18 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	push	dx	;@048E6
 	push	si	;@048E7
 	push	ds	;@048E8
-	mov	ax, word ptr [bp+6]	;@048E9
+	mov	ax, word ptr [bp+TMF_NUMBER]	;@048E9
 	dec	ax	;@048EC
 	mov	cx, 3	;@048ED
 	mul	cx	;@048F0
 	mov	bx, ax	;@048F2
-	mov	ax, seg S8F6_START	;@048F4
+	mov	ax, seg TMSG_SEG_START	;@048F4
 	mov	ds, ax	;@048F7
 	mov	bx, word ptr [bx+1]	;@048F9
-	mov	ax, seg S908_START	;@048FC
+	mov	ax, seg TMSG_TEXT_SEG_START	;@048FC
 	mov	ds, ax	;@048FF
-	mov	si, word ptr [bp+8]	;@04901
-	add	si, 8	;@04904
+	mov	si, word ptr [bp+TMF_ARG_BYTES]	;@04901
+	add	si, TMF_ARG_BYTES	; BP+SI: the first argument pushed (the highest)	;@04904
 	push	cx	;@04907
 	push	dx	;@04908
 	mov	dx, 80h	;@04909
@@ -256,8 +270,9 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	pop	bp	;@0498B
 	retf	;@0498C
 	db	0	;@0498D
-	dd	S59F_START
+	dd	DRV_STRINGS_START
 
+LTB_DESC	equ	-8	; the descriptor MAP_LINEAR fills in (a DESCRIPTOR)
 ; LINEAR_TO_BUFFER: a linear address made reachable (through the transfer buffer when it is high).
 LINEAR_TO_BUFFER:	push	es	;@04992
 	push	si	;@04993
@@ -274,16 +289,16 @@ LINEAR_TO_BUFFER:	push	es	;@04992
 	push	ax	;@049A4
 	mov	ax, ss	;@049A5
 	mov	ds, ax	;@049A7
-	lea	bx, [bp-8]	;@049A9
+	lea	bx, [bp+LTB_DESC]	;@049A9
 	mov	ax, cx	;@049AC
 	call	MAP_LINEAR	;@049AE
 	pop	ax	;@049B1
 	pop	ds	;@049B2
 	jb	@@1	;@049B3
-	lea	si, [bp-8]	;@049B5
-	mov	bx, word ptr ss:[si+2]	;@049B8
-	mov	al, byte ptr ss:[si+4]	;@049BC
-	mov	ah, byte ptr ss:[si+7]	;@049C0
+	lea	si, [bp+LTB_DESC]	;@049B5
+	mov	bx, word ptr ss:[si+D_BASE_LO]	;@049B8
+	mov	al, byte ptr ss:[si+D_BASE_MID]	;@049BC
+	mov	ah, byte ptr ss:[si+D_BASE_HI]	;@049C0
 	pop	dx	;@049C4
 	pop	cx	;@049C5
 	add	bx, dx	;@049C6
@@ -302,6 +317,8 @@ LINEAR_TO_BUFFER:	push	es	;@04992
 	pop	es	;@049D8
 	ret	;@049D9
 
+MAPL_TASK	equ	-2	; AX at entry: the task (TSS selector) whose LDT an LDT selector is read from (inferred)
+MAPL_LDT	equ	-4	; that task's LDT selector, read from its TSS (offset 2Ah, or 60h for a 386 TSS)
 ; MAP_LINEAR: the real-mode address of linear memory, or a window onto it.
 MAP_LINEAR:	push	ax	;@049DA
 	push	cx	;@049DB
@@ -313,7 +330,7 @@ MAP_LINEAR:	push	ax	;@049DA
 	push	bp	;@049E1
 	mov	bp, sp	;@049E2
 	sub	sp, 4	;@049E4
-	mov	word ptr [bp-2], ax	;@049E7
+	mov	word ptr [bp+MAPL_TASK], ax	;@049E7
 	mov	di, bx	;@049EA
 	cmp	word ptr es:[COMM_MAP_LOCK], 0	;@049EC
 	je	@@1	;@049F2
@@ -322,9 +339,9 @@ MAP_LINEAR:	push	ax	;@049DA
 	mov	al, 4	;@049F8
 	call	near ptr $+-522	; to SHL_32	;@049FA
 	mov	si, di	;@049FD
-	mov	word ptr [si+2], bx	;@049FF
-	mov	byte ptr [si+4], al	;@04A02
-	mov	byte ptr [si+7], ah	;@04A05
+	mov	word ptr [si+D_BASE_LO], bx	;@049FF
+	mov	byte ptr [si+D_BASE_MID], al	;@04A02
+	mov	byte ptr [si+D_BASE_HI], ah	;@04A05
 	mov	ax, 1	;@04A08
 	xor	bx, bx	;@04A0B
 	push	cx	;@04A0D
@@ -333,11 +350,11 @@ MAP_LINEAR:	push	ax	;@049DA
 	sub	bx, 1	;@04A10
 	sbb	ax, 0	;@04A13
 	mov	word ptr [si], bx	;@04A16
-	mov	cl, byte ptr [si+6]	;@04A18
+	mov	cl, byte ptr [si+D_LIMIT_HI]	;@04A18
 	and	cl, 0F0h	;@04A1B
 	and	al, 0Fh	;@04A1E
 	or	cl, al	;@04A20
-	mov	byte ptr [si+6], cl	;@04A22
+	mov	byte ptr [si+D_LIMIT_HI], cl	;@04A22
 	pop	bx	;@04A25
 	pop	ax	;@04A26
 	pop	cx	;@04A27
@@ -350,8 +367,8 @@ MAP_LINEAR:	push	ax	;@049DA
 	shl	cl, 1	;@04A34
 	shl	cl, 1	;@04A36
 	shl	cl, 1	;@04A38
-	and	byte ptr [si+6], 0BFh	;@04A3A
-	or	byte ptr [si+6], cl	;@04A3E
+	and	byte ptr [si+D_LIMIT_HI], 0BFh	;@04A3A
+	or	byte ptr [si+D_LIMIT_HI], cl	;@04A3E
 	pop	cx	;@04A41
 	push	cx	;@04A42
 	mov	cl, 0	;@04A43
@@ -362,10 +379,10 @@ MAP_LINEAR:	push	ax	;@049DA
 	shl	cl, 1	;@04A4D
 	shl	cl, 1	;@04A4F
 	shl	cl, 1	;@04A51
-	and	byte ptr [si+6], 7Fh	;@04A53
-	or	byte ptr [si+6], cl	;@04A57
+	and	byte ptr [si+D_LIMIT_HI], 7Fh	;@04A53
+	or	byte ptr [si+D_LIMIT_HI], cl	;@04A57
 	pop	cx	;@04A5A
-	mov	byte ptr [si+5], 0F2h	;@04A5B
+	mov	byte ptr [si+D_ACCESS], 0F2h	;@04A5B
 	mov	ax, 0	;@04A5F
 	clc	;@04A62
 	jmp	@@6	;@04A63
@@ -382,7 +399,7 @@ MAP_LINEAR:	push	ax	;@049DA
 	adc	ax, 0	;@04A82
 	jmp	@@5	;@04A85
 @@2:	push	ss	;@04A88
-	lea	ax, [bp-4]	;@04A89
+	lea	ax, [bp+MAPL_LDT]	;@04A89
 	push	ax	;@04A8C
 	mov	ax, 2	;@04A8D
 	push	ax	;@04A90
@@ -394,8 +411,8 @@ MAP_LINEAR:	push	ax	;@049DA
 	jmp	@@4	;@04A9F
 @@3:	mov	ax, 2Ah	;@04AA2
 @@4:	push	ax	;@04AA5
-	push	word ptr [bp-2]	;@04AA6
-	push	word ptr [bp-2]	;@04AA9
+	push	word ptr [bp+MAPL_TASK]	;@04AA6
+	push	word ptr [bp+MAPL_TASK]	;@04AA9
 	call	far ptr SVC_READ_LINEAR	;@04AAC
 	add	sp, 0Eh	;@04AB1
 	push	ds	;@04AB4
@@ -407,8 +424,8 @@ MAP_LINEAR:	push	ax	;@049DA
 	mov	ax, si	;@04ABD
 	and	ax, 0FFF8h	;@04ABF
 	push	ax	;@04AC2
-	push	word ptr [bp-4]	;@04AC3
-	push	word ptr [bp-2]	;@04AC6
+	push	word ptr [bp+MAPL_LDT]	;@04AC3
+	push	word ptr [bp+MAPL_TASK]	;@04AC6
 	call	far ptr SVC_READ_LINEAR	;@04AC9
 	add	sp, 0Eh	;@04ACE
 	jmp	@@6	;@04AD1
@@ -436,7 +453,7 @@ READ_LINEAR:	push	ds	;@04AEF
 	push	bx	;@04AF0
 	push	dx	;@04AF1
 	push	ax	;@04AF2
-	mov	ax, seg S589_START	;@04AF3
+	mov	ax, seg DRV_DATA_START	;@04AF3
 	mov	ds, ax	;@04AF6
 	pop	ax	;@04AF8
 	push	cx	;@04AF9
@@ -454,12 +471,13 @@ READ_LINEAR:	push	ds	;@04AEF
 	pop	bx	;@04B0D
 	pop	ds	;@04B0E
 	ret	;@04B0F
+; WRITE_LINEAR: the writing half: CX bytes from DS:SI to the linear address AX:BX.
 WRITE_LINEAR:	push	ds	;@04B10
 	push	bx	;@04B11
 	push	cx	;@04B12
 	push	dx	;@04B13
 	push	ax	;@04B14
-	mov	ax, seg S589_START	;@04B15
+	mov	ax, seg DRV_DATA_START	;@04B15
 	mov	ds, ax	;@04B18
 	pop	ax	;@04B1A
 	push	cx	;@04B1B
@@ -513,6 +531,8 @@ ENTER_PROTECTED:	mov	ax, word ptr es:[COMM_KERNEL_ENTRY]	;@04B57
 	je	@@1	;@04B85
 	jmp	far ptr VCPI_PM_ENTRY	;@04B87
 @@1:	jmp	near ptr $+65Ah	; to PROTECTED_START	;@04B8C
+; CALL_PROTECTED: the switch itself: registers saved, A20 enabled (unless under VCPI), the GDT and
+; IDT loaded, protected mode entered at the kernel's entry.
 CALL_PROTECTED:	pusha	;@04B8F
 	push	ds	;@04B90
 	push	es	;@04B91
@@ -542,6 +562,8 @@ CALL_PROTECTED:	pusha	;@04B8F
 	smsw	ax	;@04BE5
 	or	ax, 3	;@04BE8
 	lmsw	ax	;@04BEB
+; PROTECTED_RETURN: where protected mode comes back: a far jump to reload CS, then the registers and
+; the driver's stack restored.
 PROTECTED_RETURN:	jmp	far ptr PROTECTED_CODE_SELECTOR	;@04BEE
 	db	90h	;@04BF3
 	pop	word ptr es:[COMM_DRIVER_SP]	;@04BF4
@@ -551,10 +573,17 @@ PROTECTED_RETURN:	jmp	far ptr PROTECTED_CODE_SELECTOR	;@04BEE
 	popa	;@04C00
 	ret	;@04C01
 
+VSW_CR3	equ	0	; the VCPI mode switch structure built on the stack: CR3
+VSW_GDTR	equ	4	; linear address of the GDTR image (DRV_PM_CODE:40Ah)
+VSW_IDTR	equ	8	; linear address of the IDTR image (DRV_PM_CODE:410h)
+VSW_LDTR	equ	0Ch	; the LDT selector (0)
+VSW_TR	equ	0Eh	; the task register (COMM_KERNEL_TSS, or 140h)
+VSW_EIP	equ	10h	; the protected-mode entry, a dword (COMM_KERNEL_ENTRY)
+VSW_CS	equ	14h	; and its selector (20h)
 ; PROTECTED_ENTRY: the kernel entered from real mode (its registers and stack set up).
 PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	mov	bp, sp	;@04C05
-	mov	ax, seg S589_START	;@04C07
+	mov	ax, seg DRV_DATA_START	;@04C07
 	mov	ds, ax	;@04C0A
 	xor	dl, dl	;@04C0C
 	xchg	byte ptr cs:DRIVER_HEADER+4, dl	;@04C0E
@@ -565,12 +594,12 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	mov	eax, dword ptr ds:[VCPI_CR3]
 	.286p
 	.386p
-	mov	dword ptr [bp], eax	;@04C1F
+	mov	dword ptr [bp+VSW_CR3], eax	;@04C1F
 	.286p
 	.386p
 	xor	ebx, ebx	;@04C23
 	.286p
-	mov	bx, S50A	;@04C26
+	mov	bx, DRV_PM_CODE	;@04C26
 	.386p
 	shl	ebx, 4	;@04C29
 	.286p
@@ -582,12 +611,12 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	add	ebx, eax	;@04C33
 	.286p
 	.386p
-	mov	dword ptr [bp+4], ebx	;@04C36
+	mov	dword ptr [bp+VSW_GDTR], ebx	;@04C36
 	.286p
 	.386p
 	xor	ebx, ebx	;@04C3A
 	.286p
-	mov	bx, S50A	;@04C3D
+	mov	bx, DRV_PM_CODE	;@04C3D
 	.386p
 	shl	ebx, 4	;@04C40
 	.286p
@@ -599,26 +628,26 @@ PROTECTED_ENTRY:	sub	sp, 16h	;@04C02
 	add	ebx, eax	;@04C4A
 	.286p
 	.386p
-	mov	dword ptr [bp+8], ebx	;@04C4D
+	mov	dword ptr [bp+VSW_IDTR], ebx	;@04C4D
 	.286p
-	mov	word ptr [bp+0Ch], 0	;@04C51
+	mov	word ptr [bp+VSW_LDTR], 0	;@04C51
 	mov	ax, word ptr es:[COMM_KERNEL_TSS]	;@04C56
 	cmp	ax, 0	;@04C5A
 	jne	@@2	;@04C5D
 	push	ds	;@04C5F
-	mov	ax, seg S5AD_START	;@04C60
+	mov	ax, seg DRV_GDT_START	;@04C60
 	mov	ds, ax	;@04C63
 	mov	ax, 140h	;@04C65
 	mov	bx, ax	;@04C68
-	and	byte ptr [bx+5], 0FDh	;@04C6A
+	and	byte ptr [bx+D_ACCESS], 0FDh	; the TSS's busy bit cleared	;@04C6A
 	pop	ds	;@04C6E
-@@2:	mov	word ptr [bp+0Eh], ax	;@04C6F
+@@2:	mov	word ptr [bp+VSW_TR], ax	;@04C6F
 	xor	ax, ax	;@04C72
 	mov	bx, word ptr es:[COMM_KERNEL_ENTRY]	;@04C74
-	mov	word ptr [bp+10h], bx	;@04C79
-	mov	word ptr [bp+12h], ax	;@04C7C
+	mov	word ptr [bp+VSW_EIP], bx	;@04C79
+	mov	word ptr [bp+VSW_EIP+2], ax	;@04C7C
 	mov	ax, 20h	;@04C7F
-	mov	word ptr [bp+14h], ax	;@04C82
+	mov	word ptr [bp+VSW_CS], ax	;@04C82
 	.386p
 	xor	esi, esi	;@04C85
 	.286p
@@ -683,6 +712,7 @@ A20_INIT:	push	ax	;@04CAF
 ; the same byte when the A20 line is off.
 A20_TEST_LOW	dw	20h, 0	;@04CFE
 A20_TEST_HIGH	dw	30h, 0FFFFh	;@04D02
+; A20_TEST: carry when the A20 line is off (A20_TEST_LOW and A20_TEST_HIGH read the same memory).
 A20_TEST:	push	ds	;@04D06
 	push	es	;@04D07
 	push	cx	;@04D08
@@ -706,18 +736,21 @@ A20_TEST:	push	ds	;@04D06
 
 ; A20_WAS_ON: 1 when A20 was already enabled.
 A20_WAS_ON	db	0	;@04D27
+; A20_SET_FLAG: A20_WAS_ON = whether A20 was on at start.
 A20_SET_FLAG:	call	A20_TEST	;@04D28
 	jae	@@1	;@04D2B
 	mov	byte ptr cs:A20_WAS_ON, 1	;@04D2D
 	jmp	@@2	;@04D33
 @@1:	mov	byte ptr cs:A20_WAS_ON, 0	;@04D36
 @@2:	ret	;@04D3C
+; A20_RESTORE: A20 set back to what A20_SET_FLAG found.
 A20_RESTORE:	cmp	byte ptr cs:A20_WAS_ON, 0	;@04D3D
 	jne	@@1	;@04D43
 	call	A20_DISABLE	;@04D45
 	jmp	@@2	;@04D48
 @@1:	call	A20_ENABLE	;@04D4B
 @@2:	ret	;@04D4E
+; A20_ENABLE: A20 switched on, by the method A20_INIT chose (A20_METHODS), and tested.
 A20_ENABLE:	push	ax	;@04D4F
 	push	bx	;@04D50
 	push	cx	;@04D51
@@ -803,8 +836,8 @@ A20_ENABLE:	push	ax	;@04D4F
 @@16:	sub	sp, 4	;@04E07
 	push	bp	;@04E0A
 	mov	bp, sp	;@04E0B
-	mov	word ptr [bp+4], 0	;@04E0D
-	mov	word ptr [bp+2], 2	;@04E12
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@04E0D
+	mov	word ptr [bp+TM_NUMBER], 2	;@04E12
 	pop	bp	;@04E17
 	nosmart
 	call	far ptr TRACE_MESSAGE	;@04E18
@@ -813,6 +846,7 @@ A20_ENABLE:	push	ax	;@04D4F
 	mov	al, 1	;@04E20
 	mov	ah, 4Ch	;@04E22
 	int	21h	;@04E24
+; A20_DISABLE: A20 switched off, by the same method.
 A20_DISABLE:	push	ax	;@04E26
 	push	bx	;@04E27
 	push	cx	;@04E28
@@ -888,6 +922,8 @@ A20_DISABLE:	push	ax	;@04E26
 	pop	bx	;@04EC8
 	pop	ax	;@04EC9
 	ret	;@04ECA
+; KBC_COMMAND: the keyboard controller sent the command and data in AX (the A20 gate through port
+; 64h and 60h).
 KBC_COMMAND:	push	ax	;@04ECB
 	push	bx	;@04ECC
 	mov	bx, ax	;@04ECD
@@ -918,6 +954,8 @@ KBC_COMMAND:	push	ax	;@04ECB
 @@10:	pop	bx	;@04F04
 	pop	ax	;@04F05
 	ret	;@04F06
+; KBC_WAIT: waits (10000 tries) for the keyboard controller's input buffer to empty; ZF set when it
+; did.
 KBC_WAIT:	push	cx	;@04F07
 	mov	cx, 2710h	;@04F08
 @@1:	in	al, 64h	;@04F0B
@@ -925,10 +963,10 @@ KBC_WAIT:	push	cx	;@04F07
 	loopne	@@1	;@04F0F
 	pop	cx	;@04F11
 	ret	;@04F12
-S000	ends
+DRV_CODE	ends
 
-S50A	segment para public 'CODE'
-	assume	cs:S50A
+DRV_PM_CODE	segment para public 'CODE'
+	assume	cs:DRV_PM_CODE
 
 ; SHL_32_C, SHR_32_C: AX:BX shifted by CL.
 SHL_32_C:	push	dx	;@050A0
@@ -942,6 +980,7 @@ SHL_32_C:	push	dx	;@050A0
 	or	ax, dx	;@050AF
 	pop	dx	;@050B1
 	ret	;@050B2
+; SHR_32_C: AX:BX shifted right by CL.
 SHR_32_C:	push	dx	;@050B3
 	mov	ch, cl	;@050B4
 	shr	bx, cl	;@050B6
@@ -967,16 +1006,16 @@ BUILD_DESCRIPTORS:	push	ax	;@050D8
 	mov	bx, es	;@050DF
 	mov	word ptr es:[COMM_SELF_SEG], bx	;@050E1
 	mov	word ptr es:[COMM_SELF_SEG+2], ax	;@050E6
-	mov	bx, seg S5ED_START	;@050EA
+	mov	bx, seg KSTACK_SEG_START	;@050EA
 	mov	word ptr es:[COMM_KSTACK_SEG], bx	;@050ED
 	mov	word ptr es:[COMM_KSTACK_SEG+2], ax	;@050F2
 	mov	bx, seg SHL_32_C	;@050F6
 	mov	word ptr es:[COMM_DRIVER_CODE_SEG], bx	;@050F9
 	mov	word ptr es:[COMM_DRIVER_CODE_SEG+2], ax	;@050FE
-	mov	bx, seg S8EF_START	;@05102
+	mov	bx, seg PM_STACK_SEG_START	;@05102
 	mov	word ptr es:[COMM_PM_STACK_SEG], bx	;@05105
 	mov	word ptr es:[COMM_PM_STACK_SEG+2], ax	;@0510A
-	mov	bx, seg S5AD_START	;@0510E
+	mov	bx, seg DRV_GDT_START	;@0510E
 	mov	word ptr es:[COMM_GDT_SEG], bx	;@05111
 	mov	word ptr es:[COMM_GDT_SEG+2], ax	;@05116
 	push	cx	;@0511A
@@ -1396,7 +1435,7 @@ MACHINE_INIT:	push	ax	;@054E8
 @@9:	cmp	al, 7	;@055BF
 	jne	@@10	;@055C1
 	jmp	SHUTDOWN_RETURN	;@055C3
-	db	0EBh, 4, 90h	;@055C6
+	jmp	@@11	; (not reached)	;@055C6
 @@10:	jmp	SHUTDOWN_RESET_3	;@055C9
 @@11:	mov	ax, 10h	;@055CC
 	mov	ds, ax	;@055CF
@@ -1431,8 +1470,7 @@ MACHINE_INIT:	push	ax	;@054E8
 ; LOAD_GDT: the GDT loaded and the stack switched.
 LOAD_GDT:	nop	;@05610
 	db	66h, 2Eh, 0Fh, 1, 1Eh, 16h, 4	; .386p  lidt fword ptr cs:MACHINE_DATA+12  .286p	;@05611
-	db	0B8h	;@05618
-	dw	seg S8EF_START
+	mov	ax, seg PM_STACK_SEG_START	;@05618
 	mov	ss, ax	;@0561B
 	nop	;@0561D
 	test	word ptr cs:MACHINE_DATA+37, 60h	;@0561E
@@ -1466,11 +1504,11 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	push	0	;@0565F
 	push	0	;@05661
 	push	0	;@05663
-	push	seg S5AD_START	;@05665
+	push	seg DRV_GDT_START	;@05665
 	push	0	;@05668
-	push	seg S5FD_START	;@0566A
+	push	seg COMM_SEG_START	;@0566A
 	push	0	;@0566D
-	push	seg S8EF_START	;@0566F
+	push	seg PM_STACK_SEG_START	;@0566F
 	push	0	;@05672
 	push	ax	;@05674
 	push	2	;@05675
@@ -1488,10 +1526,11 @@ SHUTDOWN_RESET:	mov	ax, 8	;@0562C
 	.386p
 	pop	dword ptr ds:[GDT_SEL30_LIMIT]	;@05694
 	.286p
-	db	0B8h	;@05699
-	dw	seg S5FD_START
+	mov	ax, seg COMM_SEG_START	;@05699
 	mov	ds, ax	;@0569C
 	ret	;@0569E
+; SHUTDOWN_RETURN: where the processor comes back from a reset: bit 7 of port 35h cleared (a
+; machine-specific latch, inferred), then the driver's code resumed.
 SHUTDOWN_RETURN:	in	al, 35h	;@0569F
 	jmp	short @@1	;@056A1
 @@1:	jmp	short @@2	;@056A3
@@ -1502,7 +1541,7 @@ SHUTDOWN_RETURN:	in	al, 35h	;@0569F
 	push	62Ah	;@056AE
 	mov	ax, 98h	;@056B1
 	mov	ds, ax	;@056B4
-	mov	ax, seg S8EF_START	;@056B6
+	mov	ax, seg PM_STACK_SEG_START	;@056B6
 	mov	word ptr ds:[PC98_RESET_SS], ax	;@056B9
 	mov	word ptr ds:[PC98_RESET_SP], sp	;@056BC
 	cli	;@056C0
@@ -1515,6 +1554,8 @@ SHUTDOWN_RETURN:	in	al, 35h	;@0569F
 	out	52h, al	;@056CB
 	nop	;@056CD
 	ret	;@056CE
+; SHUTDOWN_RESET_2: the reset way back from protected mode: the stack kept in the machine data
+; (MD_RESET_SP), then the reset.
 SHUTDOWN_RESET_2:	pusha	;@056CF
 	mov	ax, 120h	;@056D0
 	mov	ds, ax	;@056D3
@@ -1544,7 +1585,7 @@ SHUTDOWN_RESET_2:	pusha	;@056CF
 	jmp	@@7	;@05710
 	cli	;@05712
 	cld	;@05713
-	mov	ax, seg S8EF_START	;@05714
+	mov	ax, seg PM_STACK_SEG_START	;@05714
 	mov	ss, ax	;@05717
 	mov	sp, word ptr cs:MACHINE_DATA+50	;@05719
 	xor	ax, ax	;@0571E
@@ -1553,6 +1594,7 @@ SHUTDOWN_RESET_2:	pusha	;@056CF
 	mov	word ptr ds:[IVT_INT_FF_SEGMENT], ax	;@05726
 	popa	;@05729
 	ret	;@0572A
+; SHUTDOWN_RESET_3: another entry to the reset return, with a return frame for 6C5h pushed first.
 SHUTDOWN_RESET_3:	pushf	;@0572B
 	push	seg SHL_32_C	;@0572C
 	push	6C5h	;@0572F
@@ -1561,7 +1603,7 @@ SHUTDOWN_RESET_3:	pushf	;@0572B
 	push	0	;@05735
 	mov	ax, 98h	;@05737
 	mov	ds, ax	;@0573A
-	mov	ax, seg S8EF_START	;@0573C
+	mov	ax, seg PM_STACK_SEG_START	;@0573C
 	mov	word ptr ds:[BIOS_RESET_VECTOR_SEG], ax	;@0573F
 	mov	word ptr ds:[BIOS_RESET_VECTOR_OFF], sp	;@05742
 	mov	al, 8Fh	;@05746
@@ -1582,6 +1624,7 @@ SHUTDOWN_RESET_3:	pushf	;@0572B
 	cli	;@05765
 	cld	;@05766
 	ret	;@05767
+; SHUTDOWN_RESET_4: another, with a return frame for 703h and AX pushed.
 SHUTDOWN_RESET_4:	pushf	;@05768
 	push	seg SHL_32_C	;@05769
 	push	703h	;@0576C
@@ -1591,7 +1634,7 @@ SHUTDOWN_RESET_4:	pushf	;@05768
 	push	0	;@05773
 	mov	ax, 98h	;@05775
 	mov	ds, ax	;@05778
-	mov	ax, seg S8EF_START	;@0577A
+	mov	ax, seg PM_STACK_SEG_START	;@0577A
 	mov	word ptr ds:[BIOS_RESET_VECTOR_SEG], ax	;@0577D
 	mov	word ptr ds:[BIOS_RESET_VECTOR_OFF], sp	;@05780
 	mov	al, 8Fh	;@05784
@@ -1612,6 +1655,7 @@ SHUTDOWN_RESET_4:	pushf	;@05768
 	cli	;@057A3
 	cld	;@057A4
 	ret	;@057A5
+; CMOS_SHUTDOWN: CMOS byte 0Fh (shutdown status) set, then the processor reset.
 CMOS_SHUTDOWN:	cli	;@057A6
 	mov	al, 8Fh	;@057A7
 	out	70h, al	;@057A9
@@ -1650,7 +1694,7 @@ CMOS_SHUTDOWN:	cli	;@057A6
 @@4:	hlt	;@0580B
 	jmp	@@4	;@0580C
 	cli	;@0580E
-	mov	ax, seg S8EF_START	;@0580F
+	mov	ax, seg PM_STACK_SEG_START	;@0580F
 	mov	ss, ax	;@05812
 	mov	sp, word ptr cs:MACHINE_DATA+50	;@05814
 	mov	ax, 0F000h	;@05819
@@ -1682,16 +1726,19 @@ SAVE_IRQ_MASKS:	push	bx	;@05849
 	pop	ds	;@05857
 	pop	bx	;@05858
 	ret	;@05859
+; RESTORE_IRQ_MASKS: the interrupt masks saved in the machine data (MACHINE_DATA+60) set again.
 RESTORE_IRQ_MASKS:	push	bx	;@0585A
 	mov	bx, word ptr cs:MACHINE_DATA+60	;@0585B
 	call	SET_IRQ_MASKS	;@05860
 	pop	bx	;@05863
 	ret	;@05864
+; MASK_ALL_IRQS: every IRQ masked (both PICs).
 MASK_ALL_IRQS:	push	bx	;@05865
 	mov	bx, 0FFFFh	;@05866
 	call	SET_IRQ_MASKS	;@05869
 	pop	bx	;@0586C
 	ret	;@0586D
+; SET_IRQ_MASKS: the PICs' masks set from BX (BH the master's, BL the slave's).
 SET_IRQ_MASKS:	push	ax	;@0586E
 	mov	al, bh	;@0586F
 	out	21h, al	;@05871
@@ -1705,6 +1752,7 @@ SET_IRQ_MASKS:	push	ax	;@0586E
 @@5:	jmp	short @@6	;@05881
 @@6:	pop	ax	;@05883
 	ret	;@05884
+; GET_IRQ_MASKS: BX = the PICs' masks (BH the master's, BL the slave's).
 GET_IRQ_MASKS:	push	ax	;@05885
 	in	al, 21h	;@05886
 	mov	bh, al	;@05888
@@ -1712,15 +1760,15 @@ GET_IRQ_MASKS:	push	ax	;@05885
 	mov	bl, al	;@0588C
 	pop	ax	;@0588E
 	ret	;@0588F
-S50A	ends
+DRV_PM_CODE	ends
 
-S9FA	segment byte public 'CODE'
-	assume	cs:S9FA
+DRV_START	segment byte public 'CODE'
+	assume	cs:DRV_START
 
 ; VCPI_PM_ENTRY: VCPI's protected-mode interface fetched (INT 67h AX=DE0Ah: the master PIC
 ; bases) and noted.
 VCPI_PM_ENTRY:	push	ds	;@0B74F
-	mov	ax, seg S589_START	;@0B750
+	mov	ax, seg DRV_DATA_START	;@0B750
 	mov	ds, ax	;@0B753
 	mov	ax, 0DE0Ah	;@0B755
 	int	67h	;@0B758
@@ -1758,7 +1806,7 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	.286p
 	mov	word ptr cs:VCPI_DATA+12, 0	;@0B797
 	mov	word ptr cs:VCPI_DATA+14, 140h	;@0B79E
-	mov	ax, seg S589_START	;@0B7A5
+	mov	ax, seg DRV_DATA_START	;@0B7A5
 	mov	ds, ax	;@0B7A8
 	mov	ax, word ptr ds:[KERNEL_START_OFF]	;@0B7AA
 	mov	word ptr cs:VCPI_DATA+16, ax	;@0B7AD
@@ -1786,6 +1834,7 @@ VCPI_PM_ENTRY:	push	ds	;@0B74F
 	pop	ax	;@0B7DA
 	xor	byte ptr [bx+si], al	;@0B7DB
 
+VCI_PD_LEFT	equ	-2	; page directory entries still to fill (2 more than the 4M units below the server's highest page, at most 4)
 ; VCPI_INIT: EMS memory taken through VCPI (INT 67h 43h, DE02h: pages and their physical
 ; addresses).
 VCPI_INIT:	push	si	;@0B7DD
@@ -1795,7 +1844,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	push	bp	;@0B7E1
 	mov	bp, sp	;@0B7E2
 	sub	sp, 2	;@0B7E4
-	mov	ax, seg S589_START	;@0B7E7
+	mov	ax, seg DRV_DATA_START	;@0B7E7
 	mov	ds, ax	;@0B7EA
 	mov	ah, 43h	;@0B7EC
 	mov	bx, 1	;@0B7EE
@@ -1818,7 +1867,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	cmp	dx, 4	;@0B80F
 	jbe	@@1	;@0B812
 	mov	dx, 4	;@0B814
-@@1:	mov	word ptr [bp-2], dx	;@0B817
+@@1:	mov	word ptr [bp+VCI_PD_LEFT], dx	;@0B817
 	inc	dx	;@0B81A
 	shr	dx, 2	;@0B81B
 	inc	dx	;@0B81E
@@ -1832,16 +1881,16 @@ VCPI_INIT:	push	si	;@0B7DD
 	sub	sp, 4	;@0B82D
 	push	bp	;@0B830
 	mov	bp, sp	;@0B831
-	mov	word ptr [bp+4], 0	;@0B833
-	mov	word ptr [bp+2], 59h	;@0B838
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0B833
+	mov	word ptr [bp+TM_NUMBER], 59h	;@0B838
 	pop	bp	;@0B83D
 	call	far ptr TRACE_MESSAGE	;@0B83E
 	add	sp, 4	;@0B843
 	sub	sp, 4	;@0B846
 	push	bp	;@0B849
 	mov	bp, sp	;@0B84A
-	mov	word ptr [bp+4], 0	;@0B84C
-	mov	word ptr [bp+2], 53h	;@0B851
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0B84C
+	mov	word ptr [bp+TM_NUMBER], 53h	;@0B851
 	pop	bp	;@0B856
 	call	far ptr TRACE_MESSAGE	;@0B857
 	add	sp, 4	;@0B85C
@@ -1880,7 +1929,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	.286p
 	inc	cx	;@0B8A2
 	mov	si, 0	;@0B8A3
-@@5:	cmp	word ptr [bp-2], 0	;@0B8A6
+@@5:	cmp	word ptr [bp+VCI_PD_LEFT], 0	;@0B8A6
 	jbe	@@6	;@0B8AA
 	mov	ax, 0DE06h	;@0B8AC
 	int	67h	;@0B8AF
@@ -1890,23 +1939,23 @@ VCPI_INIT:	push	si	;@0B7DD
 	mov	dword ptr es:[si], edx	;@0B8B8
 	.286p
 	add	si, 4	;@0B8BC
-	dec	word ptr [bp-2]	;@0B8BF
+	dec	word ptr [bp+VCI_PD_LEFT]	;@0B8BF
 	inc	cx	;@0B8C2
 	jmp	@@5	;@0B8C3
 @@6:	mov	di, 1000h	;@0B8C5
 	mov	word ptr ds:[VCPI_FRAME_SEG], es	;@0B8C8
 	mov	word ptr ds:[VCPI_PT_START], di	;@0B8CC
-	mov	ax, seg S5AD_START	;@0B8D0
+	mov	ax, seg DRV_GDT_START	;@0B8D0
 	mov	ds, ax	;@0B8D3
 	mov	si, 128h	;@0B8D5
 	mov	ax, 0DE01h	;@0B8D8
 	int	67h	;@0B8DB
-	mov	ax, seg S5FD_START	;@0B8DD
+	mov	ax, seg COMM_SEG_START	;@0B8DD
 	mov	es, ax	;@0B8E0
 	.386p
 	mov	dword ptr es:[COMM_VCPI_ENTRY], ebx	;@0B8E2
 	.286p
-	mov	ax, seg S589_START	;@0B8E8
+	mov	ax, seg DRV_DATA_START	;@0B8E8
 	mov	ds, ax	;@0B8EB
 	mov	word ptr ds:[VCPI_PT_FREE], di	;@0B8ED
 	.386p
@@ -1964,6 +2013,10 @@ VCPI_INIT:	push	si	;@0B7DD
 	pop	di	;@0B94D
 	pop	si	;@0B94E
 	retf	;@0B94F
+; The frame of @@7, which returns BX:AX = VIM_BASE and DX:CX = VIM_SIZE:
+VIM_FRAME_PAGE	equ	-0Ah	; the 4K page number of the EMS frame's page 2 (frame segment plus 800h, over 100h)
+VIM_SIZE	equ	-8	; bytes of EMS memory taken (pages times 16K), a dword
+VIM_BASE	equ	-4	; the linear address the page tables map it at, a dword
 @@7:	push	es	;@0B950
 	push	bp	;@0B951
 	mov	bp, sp	;@0B952
@@ -1972,9 +2025,9 @@ VCPI_INIT:	push	si	;@0B7DD
 	xor	eax, eax	;@0B957
 	.286p
 	.386p
-	mov	dword ptr [bp-8], eax	;@0B95A
+	mov	dword ptr [bp+VIM_SIZE], eax	;@0B95A
 	.286p
-	mov	ax, seg S589_START	;@0B95E
+	mov	ax, seg DRV_DATA_START	;@0B95E
 	mov	ds, ax	;@0B961
 	.386p
 	xor	ebx, ebx	;@0B963
@@ -1985,7 +2038,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	shl	ebx, 0Ah	;@0B96C
 	.286p
 	.386p
-	mov	dword ptr [bp-4], ebx	;@0B970
+	mov	dword ptr [bp+VIM_BASE], ebx	;@0B970
 	.286p
 	.386p
 	mov	ebx, dword ptr ds:[EXT_KERNEL_SIZE]	;@0B974
@@ -2009,16 +2062,16 @@ VCPI_INIT:	push	si	;@0B7DD
 @@10:	sub	sp, 4	;@0B994
 	push	bp	;@0B997
 	mov	bp, sp	;@0B998
-	mov	word ptr [bp+4], 0	;@0B99A
-	mov	word ptr [bp+2], 59h	;@0B99F
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0B99A
+	mov	word ptr [bp+TM_NUMBER], 59h	;@0B99F
 	pop	bp	;@0B9A4
 	call	far ptr TRACE_MESSAGE	;@0B9A5
 	add	sp, 4	;@0B9AA
 	sub	sp, 4	;@0B9AD
 	push	bp	;@0B9B0
 	mov	bp, sp	;@0B9B1
-	mov	word ptr [bp+4], 0	;@0B9B3
-	mov	word ptr [bp+2], 53h	;@0B9B8
+	mov	word ptr [bp+TM_ARG_BYTES], 0	;@0B9B3
+	mov	word ptr [bp+TM_NUMBER], 53h	;@0B9B8
 	pop	bp	;@0B9BD
 	call	far ptr TRACE_MESSAGE	;@0B9BE
 	add	sp, 4	;@0B9C3
@@ -2034,13 +2087,13 @@ VCPI_INIT:	push	si	;@0B7DD
 	mov	es, word ptr ds:[VCPI_FRAME_SEG]	;@0B9DB
 	mov	ax, es	;@0B9DF
 	add	ah, 8	;@0B9E1
-	mov	byte ptr [bp-0Ah], ah	;@0B9E4
+	mov	byte ptr [bp+VIM_FRAME_PAGE], ah	;@0B9E4
 	mov	word ptr ds:[VCPI_MEM_PAGES], cx	;@0B9E7
 	.386p
 	shl	ecx, 0Eh	;@0B9EB
 	.286p
 	.386p
-	mov	dword ptr [bp-8], ecx	;@0B9EF
+	mov	dword ptr [bp+VIM_SIZE], ecx	;@0B9EF
 	.286p
 	xor	cx, cx	;@0B9F3
 	xor	si, si	;@0B9F5
@@ -2069,7 +2122,7 @@ VCPI_INIT:	push	si	;@0B7DD
 	xor	bx, bx	;@0BA1F
 @@13:	push	cx	;@0BA21
 	xor	cx, cx	;@0BA22
-	mov	cl, byte ptr [bp-0Ah]	;@0BA24
+	mov	cl, byte ptr [bp+VIM_FRAME_PAGE]	;@0BA24
 	add	cx, bx	;@0BA27
 	push	ax	;@0BA29
 	mov	ax, 0DE06h	;@0BA2A
@@ -2100,15 +2153,16 @@ VCPI_INIT:	push	si	;@0B7DD
 	jl	@@13	;@0BA5C
 	inc	si	;@0BA5E
 	jmp	@@12	;@0BA5F
-@@15:	mov	bx, word ptr [bp-4]	;@0BA61
-	mov	ax, word ptr [bp-2]	;@0BA64
-	mov	cx, word ptr [bp-6]	;@0BA67
-	mov	dx, word ptr [bp-8]	;@0BA6A
+@@15:	mov	bx, word ptr [bp+VIM_BASE]	;@0BA61
+	mov	ax, word ptr [bp+VIM_BASE+2]	;@0BA64
+	mov	cx, word ptr [bp+VIM_SIZE+2]	;@0BA67
+	mov	dx, word ptr [bp+VIM_SIZE]	;@0BA6A
 	mov	sp, bp	;@0BA6D
 	pop	bp	;@0BA6F
 	pop	es	;@0BA70
 	ret	;@0BA71
 
+VPT_SRC_SEG	equ	-2	; the segment the kernel image is copied from, 64K at a time
 ; VCPI_PAGE_TABLES: the page tables built over the VCPI server's.
 VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	push	bx	;@0BA73
@@ -2121,7 +2175,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	push	bp	;@0BA7A
 	mov	bp, sp	;@0BA7B
 	sub	sp, 2	;@0BA7D
-	mov	ax, seg S589_START	;@0BA80
+	mov	ax, seg DRV_DATA_START	;@0BA80
 	mov	ds, ax	;@0BA83
 	mov	es, word ptr ds:[VCPI_FRAME_SEG]	;@0BA85
 	.386p
@@ -2131,7 +2185,7 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	shl	eax, 3	;@0BA8D
 	.286p
 	mov	bx, word ptr ds:[KERNEL_IMAGE_SEG]	;@0BA91
-	mov	word ptr [bp-2], bx	;@0BA95
+	mov	word ptr [bp+VPT_SRC_SEG], bx	;@0BA95
 	.386p
 	xor	ecx, ecx	;@0BA98
 	.286p
@@ -2197,12 +2251,12 @@ VCPI_PAGE_TABLES:	push	ax	;@0BA72
 	sub	eax, ecx
 	.286p
 	push	ds	;@0BAFC
-	mov	ds, word ptr [bp-2]	;@0BAFD
+	mov	ds, word ptr [bp+VPT_SRC_SEG]	;@0BAFD
 	xor	si, si	;@0BB00
 	xor	di, di	;@0BB02
 	cld	;@0BB04
 	rep movsw	;@0BB05
-	add	word ptr [bp-2], 1000h	;@0BB07
+	add	word ptr [bp+VPT_SRC_SEG], 1000h	;@0BB07
 	pop	ds	;@0BB0C
 	pop	cx	;@0BB0D
 	jmp	@@1	;@0BB0E
@@ -2281,5 +2335,5 @@ HOOK_EMM_VECTOR:	push	ax	;@0BB60
 	pop	ax	;@0BB8B
 	ret	;@0BB8C
 	db	0, 0, 0	;@0BB8D
-S9FA	ends
+DRV_START	ends
 	end
