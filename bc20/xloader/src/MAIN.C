@@ -25,7 +25,7 @@ struct task_regs {                      /* the task's registers, as KERNEL_CALL_
     char r0[0x0E];
     unsigned ip;
     char r1[0x08];
-    unsigned ax;
+    unsigned bx;                        /* the request's function number (80286 TSS order) */
     char r2[0x0A];
     unsigned cs;
     char rest[0x172 - 0x26];
@@ -213,7 +213,7 @@ int main(int argc, char *argv[], char *envp[])
                 KERNEL_CALL_15(task, frame_size = KERNEL_CALL_11(task), 0L, 0x172, &our_task_regs);
                 continue;
             }
-            printf("Internal error:  unhandled server function %04X.", our_task_regs.ax);
+            printf("Internal error:  unhandled server function %04X.", our_task_regs.bx);
             break;
         }
         if (event == 0x103)
