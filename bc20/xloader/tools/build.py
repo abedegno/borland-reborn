@@ -94,8 +94,9 @@ OVY = {'tlinkx.ovy': 'tlinkx', 'bccx.ovy': 'bccx'}
 
 def build_ovy(prog):
     """the protected-mode image: TASM 2.51 assembles src/ovy/<program>/*.ASM, TLINK 4.0 links
-    them as a DOS program (the image, then the overlay block), and ../tools/mz2yo.py writes the YO
-    file with the descriptors and header values of tools/<program>_ovy.py"""
+    them as a DOS program (the image, then the overlay block), tools/<program>_ovy.py computes
+    the descriptors and header values from TLINK's map of it, and ../tools/mz2yo.py writes the
+    YO file"""
     name = OVY[prog]
     src = os.path.join(R, 'src', 'ovy', name)
     w = os.path.join(B, name + '_ovy')
@@ -118,14 +119,16 @@ def build_ovy(prog):
         for m in mods:
             args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m]
     open(os.path.join(B, name + '_ovy.rsp'), 'w', newline='\r\n').write(' +\n'.join(mods) + ',IMAGE,IMAGE\n')
-    args += ['-f', os.path.join(B, name + '_ovy.rsp') + '=IMAGE.RSP', '-c', 'TLINK @IMAGE.RSP', '-o', 'IMAGE.EXE']
+    args += ['-f', os.path.join(B, name + '_ovy.rsp') + '=IMAGE.RSP', '-c', 'TLINK @IMAGE.RSP', '-o', 'IMAGE.EXE', '-o', 'IMAGE.MAP']
     r, log = run(w, args)
     exe = os.path.join(w, 'IMAGE.EXE')
     if not os.path.exists(exe):
         print(log)
         sys.exit('bc20/xloader: building %s failed' % prog)
     out = os.path.join(w, name.upper() + '.OVY')
-    subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2yo.py'), os.path.join(R, 'tools', name + '_ovy.py'), exe, out], check=True)
+    cfg = os.path.join(w, 'YO.PY')
+    subprocess.run([sys.executable, os.path.join(R, 'tools', name + '_ovy.py'), os.path.join(w, 'IMAGE.MAP'), src, cfg], check=True)
+    subprocess.run([sys.executable, os.path.join(R, '..', 'tools', 'mz2yo.py'), cfg, exe, out], check=True)
     orig = os.path.join(BIN, name.upper() + '.OVY')
     if open(out, 'rb').read() == open(orig, 'rb').read():
         print('%s.OVY: byte-identical to the original (SHA-256 %s)' % (name.upper(), hashlib.sha256(open(out, 'rb').read()).hexdigest()))

@@ -38,18 +38,22 @@ sys.path.insert(0, os.path.join(BC20, 'bcc', 'tools'))
 import omfedit as omf
 sys.path.insert(0, os.path.join(R, 'tools'))
 from bccx_link import fixups
-from tlinkx_ovy import DESCRIPTORS
+import ovylayout
+from tlinkx_ovy import SEGMENTS
+STARTS = []        # (address, segment) of each object of tlinkx/objects.csv
 
 
 def code_selector(addr):
-    """the code selector whose segment frame holds this image address: the code descriptor
-    with the highest base at or below it (base = frame + 100h)"""
+    """the code selector of the segment this original image address is in: the segment of the
+    object at or below it in tlinkx/objects.csv, as tools/tlinkx_ovy.py's SEGMENTS gives it
+    (the selectors are fixed; the addresses are the original's, as in the tables)"""
+    if not STARTS:
+        STARTS.extend((int(r['start'], 16), r['segment']) for r in tables()[0] if r['start'] != '-')
     best = None
-    for i, (limit, base, access) in enumerate(DESCRIPTORS):
-        if access == 0xFA and 0 < base - 0x100 <= addr <= base - 0x100 + limit:
-            if best is None or base > DESCRIPTORS[best][1]: best = i
+    for start, segment in STARTS:
+        if start <= addr: best = segment
     if best is None: raise ValueError('no code selector for %05X' % addr)
-    return best * 8 | 7
+    return ovylayout.selector_of(SEGMENTS, best)
 
 
 def tables():

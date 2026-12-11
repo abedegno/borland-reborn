@@ -73,9 +73,16 @@ How they are built:
 - **Assembled and linked:** TASM 2.51 assembles [src/ovy/](src/ovy/), and TLINK 4.0 links it
   into a DOS program holding the image and the overlay block.
 - **Our YO writer:** [../tools/mz2yo.py](../tools/mz2yo.py) adds the header and the descriptor table.
-  The descriptors and the header's start-up values are written out in
-  [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) and [tools/bccx_ovy.py](tools/bccx_ovy.py).
-  This is a native difference: the tool is ours, not Borland's.
+  The descriptors and the header's start-up values are computed from TLINK's map of the
+  linked program by [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) and
+  [tools/bccx_ovy.py](tools/bccx_ovy.py) (with [tools/ovylayout.py](tools/ovylayout.py)):
+  each keeps only the fixed part, the list of segments in selector order (30 in TLINKX.OVY,
+  189 in BCCX.OVY, two descriptors each); every base is the segment's frame plus 100h and
+  every limit its end less the frame, read from the map, with the few limits the originals
+  give as plain numbers (FFFFh, FFFEh, ...) kept as numbers. The image size and the entry
+  point (CS:EIP) come from the map too, the stack (SS:ESP) from its segment. build.py writes
+  the result to build/link/<program>_ovy/YO.PY. This is a native difference: the tool is
+  ours, not Borland's.
 
 The sources are a first draft, thinner than the loaders':
 - The selectors are plain numbers, because the binding tool left no relocation table to show
@@ -165,7 +172,7 @@ The sources are a first draft, thinner than the loaders':
   overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
   one-byte mark overlays, and a few gaps between objects.
 
-[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The loaders' sources are no longer exactly the generated drafts (M1 is C, the kernel routines are named for C), so `genloop.py --check` no longer matches them. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record.
+[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The loaders' sources are no longer exactly the generated drafts (M1 is C, the kernel routines are named for C), so `genloop.py --check` no longer matches them. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record. The names in tlinkx_names.tsv, bccx_names.tsv, tlinkx_ovy_names.tsv and ovy_entries.json were updated to the reviewed source's on 2026-12-11 (each address takes the label the source has at that `;@` address; those the source no longer labels, such as PRINT_BANNER, now C, keep the draft's name); the drafts still do not equal the source. bccx_ovy_names.tsv and bccx_entries.json name addresses BCCX.OVY's source no longer labels (its code is C) and are unchanged.
 
 ## Changing the source
 
@@ -190,9 +197,29 @@ it is an instruction again. TLINKX.OVY stays byte-identical.
 Still numbers: the selectors (1D7h, 1A7h, 197h, 1Fh ...), the offsets in selector 197h that the
 core passes for built-in names (`mov si, 0B6h`: BUILTIN_NAME_TEXT comes after the core, and
 TASM's one pass cannot take a forward reference to it), and offsets in TLINK's tables (TLBSS),
-as in TLINK.ASM. The descriptors in [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) give every
-segment's base and limit as numbers, so if the core changes size they must change with it
-(CORE_TEXT's limit and the base of every segment after it).
+as in TLINK.ASM.
+
+The descriptors follow the source: [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) reads every
+segment's base and limit from TLINK's map of the link (and the tables' limit from
+TABLES_SIZE), so when the core changes size CORE_TEXT's limit, the base of every segment after
+it, the image size and the entry point (EIP) follow by themselves. What it cannot follow is
+written in TLINKX.ASM as numbers, so **keep the core's size a multiple of 16 bytes** (change
+the zeros at its end, `db 0Ch dup (0)` at 0BC94h, to make up the difference):
+- the core's far calls into the C code go to `org n` offsets in the SEL_ segments (31 of
+  them, e.g. `org 5` / `F_LXMUL@`), and SELECTOR_TABLE gives each C segment's offset in its
+  paragraph: both hold only while the code after the core moves by whole paragraphs;
+- OVRGROUP_DATA's table gives selector 1Fh's size as 0BCA0h (CORE_TEXT's) and FBOV_HEADER
+  gives an image offset, 11230h; neither changes with the core.
+
+A padded build checks this (2026-12-11, scratch copies, statically): TLINKX.ASM's core got
+pads of 3, 16, 299, 5 and 301 bytes (624, 270h in all: before SET_DEFAULTS, P1_LCOMDEF,
+TABLE_OVERFLOW, DELETE_OUTPUT and RESOLVE_EXPORTS). All 30 descriptor pairs of the padded
+TLINKX.OVY matched the padded map (CORE_TEXT 0..0BF0Fh; bases _TEXT 0C010h, CODE2 0D0A0h,
+TLINK's tables 11A80h; image 21660h bytes), EIP became 285h, and every other byte
+of the image was the original's at its new place except 877 bytes of relative calls and jumps
+and 827 of address words, each giving its target's new place; nothing after the core
+changed. With 3, 16 and 300 bytes (319, not a multiple of 16) the descriptors were right
+too, but the 31 far entry points above were all stale.
 
 TLINKX.OVY cannot easily be run headless, so the check was static: a copy of TLINKX.ASM got pads
 of 3, 5, 5, 7, 16, 16, 299 and 301 bytes through the core (at its start, in the middle, before

@@ -5,22 +5,22 @@
 04349	KERNEL_REQUEST	KERNEL_REQUEST: a request (the packet at ES:DI) made of the protected-mode program, the|loader's stack saved for its return.
 047E0	KERNEL_STATE	KERNEL_STATE: the kernel stubs' state: present and loaded flags, the switches, the kernel's|entry (+75).
 0489A	FIND_KERNEL	FIND_KERNEL: a resident OS/x86 kernel looked for (the EMM, Hummingboard and AIA_OS|signatures).
-05012	KERNEL_START	KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
-05060	KERNEL_INFO	KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes|its request number (AX) to the kernel's entry. KERNEL_INFO is request 19h.
-050CB	KERNEL_CALL_03	KERNEL_CALL_03: kernel request 3.
-05111	KERNEL_CALL_05	KERNEL_CALL_05: kernel request 5.
-0526F	KERNEL_CALL_10	KERNEL_CALL_10: kernel request 10h.
-05292	KERNEL_CALL_11	KERNEL_CALL_11: kernel request 11h.
-052FB	KERNEL_CALL_14	KERNEL_CALL_14: kernel request 14h.
-0531E	KERNEL_CALL_15	KERNEL_CALL_15: kernel request 15h.
-054E5	KERNEL_CALL_24	KERNEL_CALL_24: kernel request 24h.
-05508	KERNEL_CALL_25	KERNEL_CALL_25: kernel request 25h.
-0553A	SHL_32_BY_AL	SHL_32_BY_AL: AX:BX shifted left by AL.
+05012	_KERNEL_START	_KERNEL_START: the kernel loaded and started (request 0Bh when it fails).
+05060	_KERNEL_INFO	_KERNEL_INFO and the request stubs after it: each loads the kernel if need be, then passes|its request number (AX) to the kernel's entry. _KERNEL_INFO is request 19h.
+050CB	_KERNEL_CALL_03	_KERNEL_CALL_03: kernel request 3.
+05111	_KERNEL_CALL_05	_KERNEL_CALL_05: kernel request 5.
+0526F	_KERNEL_CALL_10	_KERNEL_CALL_10: kernel request 10h.
+05292	_KERNEL_CALL_11	_KERNEL_CALL_11: kernel request 11h.
+052FB	_KERNEL_CALL_14	_KERNEL_CALL_14: kernel request 14h.
+0531E	_KERNEL_CALL_15	_KERNEL_CALL_15: kernel request 15h.
+054E5	_KERNEL_CALL_24	_KERNEL_CALL_24: kernel request 24h.
+05508	_KERNEL_CALL_25	_KERNEL_CALL_25: kernel request 25h.
+0553A	SHIFT_LEFT_32	SHIFT_LEFT_32: AX:BX shifted left by AL.
 0554B	DOS_HOOK_STATE	DOS_HOOK_STATE: the DOS memory hooks' state (the first allocation answered once).
 05552	DOS_ALLOC_HOOK	DOS_ALLOC_HOOK, DOS_FREE_HOOK: INT 21h allocate and free, the loader's own block answered|without DOS.
 0556C	DOS_FREE_HOOK
 05579	LOADER_DATA_SEG	LOADER_DATA_SEG: the loader's data segment.
-056C7	LOAD_PROGRAM	LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
+056C7	_LOAD_PROGRAM	_LOAD_PROGRAM: the protected-mode program (the .OVY file) opened and loaded.
 05AD7	SEND_REG_PACKET	SEND_REG_PACKET: the register packet at 64Eh sent with kernel request 15h.
 05DD4	GET_RESULT	GET_RESULT, RETURN_RESULT: the call's result (DX:AX, CX) returned.
 05DDB	RETURN_RESULT
@@ -37,10 +37,10 @@
 0696A	SAVE_TO_PACKET
 06AF0	HOOK_INT1	HOOK_INT1, UNHOOK_INT1: the single-step vector taken over, and given back.
 06B15	UNHOOK_INT1
-06B35	REQUEST_READ	REQUEST_READ, REQUEST_WRITE: kernel memory requests 1 and 3 through the block at 400h.
-06B87	REQUEST_WRITE
+06B35	REQUEST_RANGE	REQUEST_RANGE, REQUEST_3: kernel memory requests 1 and 3 through the block at 400h.
+06B87	REQUEST_3
 06BB2	CALL_USER_HOOK	CALL_USER_HOOK: the debugger's address hook (0AE4h) called when one is set.
 06BC9	REQUEST_REGISTERS	REQUEST_REGISTERS: the registers sent with kernel request 5.
 06C45	DEBUG_ATTACH	DEBUG_ATTACH: the debugger attached to the loaded program.
-042A6	FILL_KERNEL_PARAMS	FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
+042A6	_FILL_KERNEL_PARAMS	_FILL_KERNEL_PARAMS: the kernel's parameter block filled from the loader's settings.
 032C0	RETURN_FAR	RETURN_FAR: an empty far routine.

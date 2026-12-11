@@ -39,7 +39,8 @@ BC20 = os.path.join(R, '..')
 sys.path.insert(0, os.path.join(BC20, 'bcc', 'tools'))
 import omfedit as omf
 sys.path.insert(0, os.path.join(R, 'tools'))
-from bccx_ovy import DESCRIPTORS
+import ovylayout
+from bccx_ovy import SEGMENTS
 
 RESIDENT_END = 0xB400      # resident code ends here; the thunk segments and tables follow
 DEFINES = '#define STACK_FLOOR 0x912C\n#define DS_NUM(a) ((a)+0x20)\n'
@@ -80,11 +81,9 @@ def fixups(records):
                        fm, fi, tm, ti, disp)
 
 
-def code_selector(frame):
-    """the resident code selector whose segment has this frame"""
-    for i, (limit, base, access) in enumerate(DESCRIPTORS):
-        if access == 0xFA and base - 0x100 == frame: return i * 8 | 7
-    raise ValueError('no code selector for frame %05X' % frame)
+def code_selector(segment):
+    """the resident code selector of this segment (tools/bccx_ovy.py's SEGMENTS)"""
+    return ovylayout.selector_of(SEGMENTS, segment)
 
 
 # ---- turning an object into one of BCCX's ----
@@ -133,7 +132,7 @@ def convert(path, row, ds, code, renames, segment_ranges, segment_of):
             if resident:
                 pn = [n for n, of in publics if of == target]
                 keep.append(('ext', off, loc, '%s_%X' % (pn[0] if pn else 'L%05X' % (start + target),
-                                                         code_selector(frame)), 0))
+                                                         code_selector(row['segment'])), 0))
                 image[off:off + 4] = b'\0\0\0\0'
             else:
                 op = off - 1
