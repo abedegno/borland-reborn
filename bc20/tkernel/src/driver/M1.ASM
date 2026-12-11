@@ -25,6 +25,8 @@ DH_STRATEGY	dw	?
 DH_INTERRUPT	dw	?
 DH_NAME	db	8 dup (?)
 DEVICE_HEADER	ends
+DH_AIA_SIGNATURE	equ	DH_NAME+9	; 13h: in the driver's AIA_OS header, 'IABHPU' after the name and a 0 byte (AIA_OS_NAME)
+PB_DEVICE	equ	6Ch	; the parameter block's DEVICE option (CONFIG_OPTIONS, M2's PB_*): nonzero to link AIA_OS into DOS's device chain
 
 ; DRIVER_ANSWER: the record a resident driver fills for an IOCTL write (DOS 4403h, device command
 ; 0Ch, IOCTL output: the driver writes its answer back into the buffer) or INT 2Fh FBA1h, BX 84h
@@ -78,7 +80,7 @@ MACHINE_DB_SEG	ends
 DRV_BSS	segment para public 'BSS'
 DRV_BSS	ends
 
-	public	FIRST_CALL, CFG_DATA_PTR, CMDLINE_SEG, CMDLINE_POS, CMDLINE_LEFT
+	public	FIRST_CALL, CFG_DATA_PTR, CMDLINE_SEG, CMDLINE_POS, CMDLINE_LEFT, AIA_ENV_NAME
 	public	CFG_TOKEN, CFG_MODE, CFG_IDTR, CFG_QUIET, CFG_CHAR
 	extrn	DRIVER_HEADER:byte
 	extrn	BIND_KERNEL:far
@@ -361,7 +363,7 @@ start:	mov	ax, seg STACK_RETURN	;@09FA9
 @@19:	mov	ds, word ptr cs:CFG_DATA_PTR+2	;@0A1B4
 	mov	si, word ptr cs:CFG_DATA_PTR	;@0A1B9
 	pop	ax	;@0A1BE
-	cmp	byte ptr [si+6Ch], 0	;@0A1BF
+	cmp	byte ptr [si+PB_DEVICE], 0	;@0A1BF
 	je	@@20	;@0A1C3
 	call	LINK_DRIVER_DEVICE	;@0A1C5
 	jmp	@@21	;@0A1C8
@@ -522,11 +524,11 @@ UNLINK_DRIVER_DEVICE:	push	es	;@0A301
 	mov	es, ax	;@0A317
 	cmp	bx, -1	;@0A319
 	je	@@2	;@0A31C
-	db	26h, 81h, 0BFh, 13h, 0, 49h, 41h	; cmp word ptr es:[bx+13h], 4149h	;@0A31E
+	db	26h, 81h, 0BFh, DH_AIA_SIGNATURE, 0, 49h, 41h	; cmp word ptr es:[bx+DH_AIA_SIGNATURE], 4149h ('IA')	;@0A31E
 	jne	@@1	;@0A325
-	db	26h, 81h, 0BFh, 15h, 0, 42h, 48h	; cmp word ptr es:[bx+15h], 4842h	;@0A327
+	db	26h, 81h, 0BFh, DH_AIA_SIGNATURE+2, 0, 42h, 48h	; cmp word ptr es:[bx+DH_AIA_SIGNATURE+2], 4842h ('BH')	;@0A327
 	jne	@@1	;@0A32E
-	db	26h, 81h, 0BFh, 17h, 0, 50h, 55h	; cmp word ptr es:[bx+17h], 5550h	;@0A330
+	db	26h, 81h, 0BFh, DH_AIA_SIGNATURE+4, 0, 50h, 55h	; cmp word ptr es:[bx+DH_AIA_SIGNATURE+4], 5550h ('PU')	;@0A330
 	jne	@@1	;@0A337
 	mov	ax, word ptr es:[bx+DH_NEXT]	;@0A339
 	mov	word ptr [si+DH_NEXT], ax	;@0A33C
@@ -717,7 +719,7 @@ FIRST_CALL:	push	ax	;@0A471
 	pop	ax	;@0A4A9
 	jmp	dword ptr cs:ENTRY_PTR	;@0A4AA
 	db	0	;@0A4AF
-AIA_ENV_NAME	db	'AIA=', 0	; (inferred: an environment variable name; not read here by address)
+AIA_ENV_NAME	db	'AIA=', 0	; the environment variable M2's STARTUP_CHECKS looks for (0AC63): the file it names is read in place of \CONFIG.286
 CFG_DATA_PTR	dd	0	; the far pointer SVC_DATA_AREA returns (the parameter block the keywords' fields are in)
 CMDLINE_SEG	dw	0	; the PSP whose command tail is read (DOS function 62h)
 CMDLINE_POS	dw	0	; the offset of the next character of the tail (from 81h)
@@ -777,7 +779,7 @@ CONFIG_OPTIONS	label	byte
 	db	0
 	dw	offset KW_DEVICE
 	db	1
-	dw	6Ch
+	dw	PB_DEVICE
 	db	0
 	dw	offset KW_ENVSIZE
 	db	0Bh

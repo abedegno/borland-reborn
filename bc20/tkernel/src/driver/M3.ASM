@@ -168,6 +168,7 @@ DRV_CODE	segment byte public 'CODE'
 
 TMF_NUMBER	equ	6	; the message number (the caller's TM_NUMBER word)
 TMF_ARG_BYTES	equ	8	; bytes of arguments pushed above it (the caller's TM_ARG_BYTES word)
+TMSG_TEXT_OFS	equ	1	; RECORD: in a 3-byte TMSG_SEG entry, the offset of the message's text (after its unread byte); the table is read from TMSG_SEG's offset 0, so TMSG_SEG_START must stay first in it
 ; TRACE_MESSAGE: message n (TM_NUMBER; its text through the table in TMSG_SEG) printed on standard
 ; output after "System: " (DOS functions 9 and 2; not the trace file), its %x, %d and %s taking the
 ; arguments pushed before it (%s a far pointer), then CR LF. Far call; registers kept. A minor bug:
@@ -187,7 +188,7 @@ TRACE_MESSAGE:	push	bp	;@048E0
 	mov	bx, ax	;@048F2
 	mov	ax, seg TMSG_SEG_START	;@048F4
 	mov	ds, ax	;@048F7
-	mov	bx, word ptr [bx+1]	;@048F9
+	mov	bx, word ptr [bx+TMSG_TEXT_OFS]	;@048F9
 	mov	ax, seg TMSG_TEXT_SEG_START	;@048FC
 	mov	ds, ax	;@048FF
 	mov	si, word ptr [bp+TMF_ARG_BYTES]	;@04901
@@ -1393,6 +1394,8 @@ MD_SAVED_INT_FF_SEG	equ	MACHINE_DATA+52	; The INT FFh vector's segment saved acr
 MD_RESET_CODE_0	equ	MACHINE_DATA+54	; First word of the BIOS reset code saved before patching.
 MD_RESET_CODE_2	equ	MACHINE_DATA+56	; Second word of the saved BIOS reset code.
 MD_RESET_CODE_4	equ	MACHINE_DATA+58	; Third word of the saved BIOS reset code.
+FJ_OFFSET	equ	1	; RECORD: a far jump instruction (EAh, then the target's offset and segment): the offset
+FJ_SEGMENT	equ	3	; RECORD: its segment
 MD_SAVED_IRQ_MASKS	equ	MACHINE_DATA+60	; Both interrupt controller masks saved by SAVE_IRQ_MASKS.
 
 ; MACHINE_INIT: the machine record (16 bytes from DS:SI+2) copied to MACHINE_DATA+32 and the
@@ -1753,16 +1756,16 @@ RESET_PATCHED_BIOS:	cli	;@057A6
 	mov	ds, ax	;@057C2
 	mov	ax, word ptr es:[di]	;@057C4
 	mov	word ptr ds:[MD_RESET_CODE_0], ax	;@057C7
-	mov	ax, word ptr es:[di+2]	;@057CA
+	mov	ax, word ptr es:[di+MD_RESET_CODE_2-MD_RESET_CODE_0]	;@057CA
 	mov	word ptr ds:[MD_RESET_CODE_2], ax	;@057CE
-	mov	ax, word ptr es:[di+4]	;@057D1
+	mov	ax, word ptr es:[di+MD_RESET_CODE_4-MD_RESET_CODE_0]	;@057D1
 	mov	word ptr ds:[MD_RESET_CODE_4], ax	;@057D5
 	mov	ax, 0C0h	;@057D8
 	mov	ds, ax	;@057DB
 	mov	byte ptr es:[di], 0EAh	;@057DD
-	mov	word ptr es:[di+1], offset RESET_PATCHED_BIOS+RESET_PATCHED_RESUME_OFS	; = RESET_PATCHED_RESUME (a forward label here would change TLINK's relocation order)	;@057E1
+	mov	word ptr es:[di+FJ_OFFSET], offset RESET_PATCHED_BIOS+RESET_PATCHED_RESUME_OFS	; = RESET_PATCHED_RESUME (a forward label here would change TLINK's relocation order)	;@057E1
 	mov	ax, seg SHL_32_C	;@057E7
-	mov	word ptr es:[di+3], ax	;@057EA
+	mov	word ptr es:[di+FJ_SEGMENT], ax	;@057EA
 	mov	ax, word ptr ds:[CACHE_FLUSH_READ_1]	;@057EE
 	mov	ax, word ptr ds:[CACHE_FLUSH_READ_2]	;@057F1
 	mov	ax, word ptr ds:[CACHE_FLUSH_READ_1]	;@057F4
@@ -1787,9 +1790,9 @@ RESET_PATCHED_RESUME	equ	$	; the patched BIOS reset code jumps here
 	mov	es, ax	;@05821
 	mov	di, word ptr ds:[BIOS_RESET_JMP_OFFSET]	;@05823
 	mov	ax, word ptr cs:MACHINE_DATA+58	;@05827
-	mov	word ptr es:[di+4], ax	;@0582B
+	mov	word ptr es:[di+MD_RESET_CODE_4-MD_RESET_CODE_0], ax	;@0582B
 	mov	ax, word ptr cs:MACHINE_DATA+56	;@0582F
-	mov	word ptr es:[di+2], ax	;@05833
+	mov	word ptr es:[di+MD_RESET_CODE_2-MD_RESET_CODE_0], ax	;@05833
 	mov	ax, word ptr cs:MACHINE_DATA+54	;@05837
 	mov	word ptr es:[di], ax	;@0583B
 	mov	al, 0Fh	;@0583E

@@ -1207,7 +1207,7 @@ KERNEL_SELECTORS	db	90h, 90h	;@02842
 	dw	KCODE
 	dw	KCODE
 	dw	KBSS
-	dw	34C6h	; +14
+	dw	offset KERNEL_REENTRY	; +14: the kernel's re-entry offset (34C6h), which the driver copies to COMM_KERNEL_ENTRY
 CODE_FLAG	db	0	; +16: copied at start from KD_CODE_FLAG; nothing here reads it
 OPTION_WORD	dw	0	; +17: the options, copied at start from the kernel data's 60h (KD_KERNEL_OPTIONS
 			; through the code alias); GET_PACKET tests bit 0
@@ -1331,7 +1331,11 @@ INSTALL_INT68_GATES:	push	ds	;@0296D
 
 ; The memory regions: MEM_REGION_TABLE holds each region's linear base (a dword each, a zero
 ; entry ends the list), FREE_HINT where the next allocation starts looking; then the join
-; lock count and COMPACT_ALLOWED.
+; lock count and COMPACT_ALLOWED. RG_LO and RG_HI are an entry's low and high words, RG_NEXT the
+; next entry.
+RG_LO	equ	0
+RG_HI	equ	2
+RG_NEXT	equ	4
 MEM_REGION_TABLE	dd	4 dup (0)	; 150h	;@02990
 FREE_HINT	dd	0	; 160h: the linear address of the last split free block
 JOIN_LOCK_COUNT	db	0	; 164h: while nonzero FREE_LINEAR does not join free blocks; when JOIN_LOCK lowers it to zero they are joined (JOIN_FREE_BLOCKS)
@@ -1393,7 +1397,7 @@ ADD_MEMORY_REGION:	push	ax	;@029EB
 	lea	si, ds:[MEM_REGION_TABLE]	;@029FA
 	smart
 @@1:	mov	bx, word ptr [si]	;@029FE
-	mov	ax, word ptr [si+2]	;@02A00
+	mov	ax, word ptr [si+RG_HI]	;@02A00
 	or	ax, bx	;@02A03
 	je	@@2	;@02A05
 	add	si, 4	;@02A07
@@ -1402,13 +1406,13 @@ ADD_MEMORY_REGION:	push	ax	;@029EB
 	je	@@3	;@02A10
 	sub	si, 4	;@02A12
 	mov	bx, word ptr [si]	;@02A15
-	mov	ax, word ptr [si+2]	;@02A17
-	mov	word ptr [si+4], bx	;@02A1A
-	mov	word ptr [si+6], ax	;@02A1D
+	mov	ax, word ptr [si+RG_HI]	;@02A17
+	mov	word ptr [si+RG_NEXT+RG_LO], bx	;@02A1A
+	mov	word ptr [si+RG_NEXT+RG_HI], ax	;@02A1D
 @@3:	pop	bx	;@02A20
 	pop	ax	;@02A21
 	mov	word ptr [si], bx	;@02A22
-	mov	word ptr [si+2], ax	;@02A24
+	mov	word ptr [si+RG_HI], ax	;@02A24
 	call	SET_WINDOW_BASE	;@02A27
 	mov	ds, word ptr cs:SEL_WINDOW	;@02A2A
 	pop	bx	;@02A2F
@@ -1452,7 +1456,7 @@ LARGEST_FREE_BLOCK:	push	cx	;@02A50
 	lea	si, ds:[MEM_REGION_TABLE]	;@02A74
 	smart
 @@1:	mov	bx, word ptr cs:[si]	;@02A78
-	mov	ax, word ptr cs:[si+2]	;@02A7B
+	mov	ax, word ptr cs:[si+RG_HI]	;@02A7B
 	mov	cx, ax	;@02A7F
 	or	cx, bx	;@02A81
 	jne	@@2	;@02A83
@@ -1559,7 +1563,7 @@ ALLOCATE_LINEAR:	push	ds	;@02B05
 	lea	si, ds:[MEM_REGION_TABLE]
 	smart
 @@3:	mov	bx, word ptr cs:[si]	;@02B78
-	mov	ax, word ptr cs:[si+2]	;@02B7B
+	mov	ax, word ptr cs:[si+RG_HI]	;@02B7B
 	mov	cx, ax	;@02B7F
 	or	cx, bx	;@02B81
 	jne	@@4	;@02B83
@@ -1887,7 +1891,7 @@ JOIN_FREE_BLOCKS:	push	ds	;@02E52
 	lea	si, ds:[MEM_REGION_TABLE]	;@02E68
 	smart
 @@1:	mov	bx, word ptr cs:[si]	;@02E6C
-	mov	ax, word ptr cs:[si+2]	;@02E6F
+	mov	ax, word ptr cs:[si+RG_HI]	;@02E6F
 	mov	cx, ax	;@02E73
 	or	cx, bx	;@02E75
 	jne	@@2	;@02E77
@@ -5803,6 +5807,10 @@ COPY_CHECK_DS_LIMIT:	push	es	;@04FA5
 	db	0, 0, 0, 0, 0	;@04FEB
 ; VECTOR_THUNKS: 8 bytes per interrupt vector: a mode byte (0 free, 1 a 16-bit handler, 2 a 32-bit one, set by INT21_25 from the handler's default size bit), then a far jump (EAh) to the task's handler
 VECTOR_THUNKS	equ	$
+VT_MODE	equ	0	; a VECTOR_THUNKS entry's mode byte
+VT_JUMP	equ	1	; its far jump's opcode (EAh)
+VT_OFFSET	equ	2	; the jump's target offset
+VT_SELECTOR	equ	4	; and selector
 	db	0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0	;@04FF0
 	db	0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0
 	db	0, 0, 0, 0, 0, 0, 0EAh, 0, 0, 0, 0, 0, 0, 0, 0EAh, 0
@@ -5956,7 +5964,7 @@ REFLECT_FAULT_TO_THUNK:	mov	bx, word ptr [bp+CHT_SS]	;@05134
 	mov	word ptr [bx], ax	;@05185
 @@2:	mov	word ptr [bp+CHT_SP], bx	;@05187
 	mov	word ptr [bp+CHT_CS], 0A3h	;@0518A
-	add	si, offset VECTOR_THUNKS+1	;@0518F
+	add	si, offset VECTOR_THUNKS+VT_JUMP	;@0518F
 	mov	word ptr [bp+CHT_IP], si	;@05193
 	pop	bp	;@05196
 	pop	ds	;@05197
@@ -5977,7 +5985,7 @@ REFLECT_FAULT_TO_THUNK:	mov	bx, word ptr [bp+CHT_SS]	;@05134
 	mov	si, bx	;@051AE
 	shl	si, 3	;@051B0
 	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@051B3
-	mov	byte ptr ds:[si+VECTOR_THUNKS], 0	;@051B8
+	mov	byte ptr ds:[si+VECTOR_THUNKS+VT_MODE], 0	;@051B8
 	pop	si	;@051BD
 	pop	cx	;@051BE
 	pop	bx	;@051BF
@@ -5995,15 +6003,15 @@ REFLECT_FAULT_TO_THUNK:	mov	bx, word ptr [bp+CHT_SS]	;@05134
 	shl	si, 3	;@051D5
 	mov	ds, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@051D8
 	mov	ax, word ptr [bp+FR_DX]	;@051DD
-	mov	byte ptr ds:[si+VECTOR_THUNKS+1], 0EAh	;@051E0
+	mov	byte ptr ds:[si+VECTOR_THUNKS+VT_JUMP], 0EAh	;@051E0
 	add	si, offset VECTOR_THUNKS	;@051E5
 	cmp	cl, 0	;@051E9
 	jne	@@5	;@051EC
 	mov	byte ptr [si], 1	;@051EE
 	jmp	@@6	;@051F1
 @@5:	mov	byte ptr [si], 2	;@051F4
-@@6:	mov	word ptr [si+2], ax	;@051F7
-	mov	word ptr [si+4], dx	;@051FA
+@@6:	mov	word ptr [si+VT_OFFSET], ax	;@051F7
+	mov	word ptr [si+VT_SELECTOR], dx	;@051FA
 	pop	si	;@051FD
 	pop	cx	;@051FE
 	pop	bx	;@051FF
@@ -6194,11 +6202,11 @@ DOS_GET_PM_VECTOR	equ	$	; (an equate: a label would end the routine's @@ scope)
 	push	ds	;@053AA
 	mov	ax, word ptr cs:SEL_KERNEL_CODE_ALIAS	;@053AB
 	mov	ds, ax	;@053AF
-	cmp	byte ptr ds:[bx+VECTOR_THUNKS], 0	;@053B1
+	cmp	byte ptr ds:[bx+VECTOR_THUNKS+VT_MODE], 0	;@053B1
 	je	@@37	;@053B6
-	mov	ax, word ptr ds:[bx+VECTOR_THUNKS+2]	;@053B8
+	mov	ax, word ptr ds:[bx+VECTOR_THUNKS+VT_OFFSET]	;@053B8
 	mov	word ptr [bp+FR_BX], ax	;@053BC
-	mov	ax, word ptr ds:[bx+VECTOR_THUNKS+4]	;@053BF
+	mov	ax, word ptr ds:[bx+VECTOR_THUNKS+VT_SELECTOR]	;@053BF
 	mov	word ptr [bp+FR_ES], ax	;@053C3
 	pop	ds	;@053C6
 	jmp	@@42	;@053C7
@@ -7399,6 +7407,9 @@ DRIVER_SWITCH_RETURN	equ	$
 	push	ax	;@05D03
 	popf	;@05D04
 	ret	;@05D05
+; KERNEL_REENTRY: where the driver comes back into the kernel (KERNEL_SELECTORS+14, the driver's
+; COMM_KERNEL_ENTRY): its stack restored and an iret.
+KERNEL_REENTRY	equ	$	; (an equate: a label would end the routine's @@ scope)
 	db	90h	;@05D06
 	mov	ax, 10h	;@05D07
 	mov	ds, ax	;@05D0A

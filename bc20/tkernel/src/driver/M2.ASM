@@ -221,8 +221,15 @@ MACHINE_RECORD	ends
 ; offsets are the same; the PARAM_* equates give some as DRIVER_DATA offsets).
 PB_MACHINE	equ	2	; the MACHINE_RECORD
 PB_SYSTEM_FLAGS	equ	7	; PARAM_SYSTEM_FLAGS (KD_MACHINE_FLAGS), the record's MR_FLAGS
+PB_KERNEL_IP	equ	13h	; PARAM_KERNEL_IP: the loaded kernel's entry offset (LOAD_KERNEL)
+PB_KERNEL_CS	equ	15h	; PARAM_KERNEL_CS: its entry segment
+PB_KERNEL_SEG	equ	17h	; PARAM_KERNEL_SEG: the DOS block holding the kernel image
+PB_KERNEL_PARAS	equ	19h	; PARAM_KERNEL_PARAS: the image's size in paragraphs
+PB_KERNEL_HANDLE	equ	1Bh	; with PB_KERNEL_LATER set: the open handle of the file the kernel is bound into
+PB_KERNEL_POS	equ	1Dh	; with it: the kernel's offset in that file (a dword, BIND_KERNEL_POS)
 PB_CPU_386	equ	22h	; KD_QUERY_MODE: 1 on a 386: under VCPI, or when SIDT leaves the base's top byte 0 (a 286 stores FFh there)
 PB_LOAD_HIGH	equ	33h	; PARAM_LOAD_HIGH: set when conventional memory is wanted (PB_LOW_MEM_KB nonzero)
+PB_KERNEL_LATER	equ	35h	; when set, LOAD_KERNEL does not load the kernel but leaves PB_KERNEL_HANDLE and PB_KERNEL_POS for it to be read later (no option sets it; inferred from LOAD_KERNEL)
 PB_VIDEO_KIND	equ	4Dh	; 1 monochrome, 2 colour (INT 11h's video bits), with 4 and 8 added (inferred)
 PB_LOW_MEM_KB	equ	62h	; PARAM_LOW_MEM_KB: the conventional memory wanted
 PB_WORD_6A	equ	6Ah	; a word kept at most 1FFFh (meaning not known)
@@ -238,6 +245,19 @@ CO_KIND	db	?	; how its value is read (1 a byte flag, 2 and 3 numbers, ...)
 CO_FIELD	dw	?	; the PB_* offset it sets in the parameter block
 CO_BYTE	db	?	; (meaning not known; tested for 0 by the help listing)
 CONFIG_OPTION	ends
+
+; FAR_PTR: a far pointer as it is stored (an interrupt vector, SAVED_VECTORS' copies, REQUEST_09's
+; address): offset, then segment.
+FAR_PTR	struc
+FP_OFF	dw	?
+FP_SEG	dw	?
+FAR_PTR	ends
+DD_HI	equ	2	; a doubleword's high word (the low word is at +0): a name's value, a CONFIG_OPTIONS number of kind 5 or 6
+DPB_SECTOR_SIZE	equ	2	; RECORD: a DOS drive parameter block's bytes per sector (DOS function 32h)
+MSR_FIRST	equ	40h	; RECORD: in the 'MICROSOFT' header DRIVER_INIT reads from the communication area (when EXT_MEMORY_METHOD has a 64h bit), the first of its 0Ah-byte memory entries, which end at one whose MSR_KB is 0 (inferred)
+MSR_BASE	equ	4	; RECORD: such an entry's linear base (a dword)
+MSR_KB	equ	8	; RECORD: its size in kilobytes: the last entry's base plus its size is where free extended memory starts
+MSR_ENTRY_SIZE	equ	0Ah	; RECORD: the size of an entry
 
 ; The driver's segments (named from what they hold): DRV_CODE, the device header, the far
 ; services and the kernel requests; DRV_PM_CODE, the code MACHINE_INIT runs in; DRV_DATA, the
@@ -329,7 +349,7 @@ FAR_CALL_TARGET_SEG	ends
 	extrn	CFG_TOKEN:byte, CFG_MODE:byte, CFG_IDTR:byte, CFG_QUIET:byte, CFG_CHAR:byte
 	extrn	VCPI_INIT:far
 	extrn	VCPI_COPY_KERNEL:far
-	extrn	CFG_LINE_2:byte, CONFIG_OPTIONS:byte, CONFIG_OPTIONS_END:byte
+	extrn	CFG_LINE_2:byte, CONFIG_OPTIONS:byte, CONFIG_OPTIONS_END:byte, AIA_ENV_NAME:byte
 	extrn	PARAM_BLOCK:byte, DESCRIPTOR_TEMPLATE:byte, EMM_DEVICE_NAME:byte
 
 DRV_CODE	segment byte public 'CODE'
@@ -1092,7 +1112,7 @@ MSG_READ_RELOC_2	equ	$
 
 ; LOAD_KERNEL: the kernel overlay bound into the program's own file loaded: the file opened if it
 ; is not (OPEN_KERNEL); the parameter block got by function 19h (KERNEL_CALL_STUBS:
-; SVC_DATA_AREA). When its byte 35h is 0 the overlay at BIND_KERNEL_POS is loaded into a kept DOS
+; SVC_DATA_AREA). When its byte 35h (PB_KERNEL_LATER) is 0 the overlay at BIND_KERNEL_POS is loaded into a kept DOS
 ; block (LOAD_EXE_AT) and its start, load segment and paragraphs are put at its 13h to 19h
 ; (PARAM_KERNEL_IP, _CS, _SEG, _PARAS) and in KERNEL_START_IP/CS, KERNEL_SEG_LOADED, and the file
 ; closed; else the open handle and BIND_KERNEL_POS are put at its 1Bh and 1Dh for the overlay to
@@ -1110,17 +1130,17 @@ LOAD_KERNEL:	push	ds	;@007CC
 	smart
 	mov	si, ax	;@007E0
 	mov	es, dx	;@007E2
-	cmp	byte ptr es:[si+35h], 0	;@007E4
+	cmp	byte ptr es:[si+PB_KERNEL_LATER], 0	;@007E4
 	jne	@@2	;@007E9
 	call	@@4	;@007EB
 	call	CLOSE_KERNEL	;@007EE
 	jmp	@@3	;@007F1
 @@2:	mov	ax, word ptr ds:[KERNEL_HANDLE]	;@007F4
-	mov	word ptr es:[si+1Bh], ax	;@007F7
+	mov	word ptr es:[si+PB_KERNEL_HANDLE], ax	;@007F7
 	mov	bx, word ptr ds:[BIND_KERNEL_POS]	;@007FB
 	mov	ax, word ptr ds:[BIND_KERNEL_POS+2]	;@007FF
-	mov	word ptr es:[si+1Dh], bx	;@00802
-	mov	word ptr es:[si+1Fh], ax	;@00806
+	mov	word ptr es:[si+PB_KERNEL_POS], bx	;@00802
+	mov	word ptr es:[si+PB_KERNEL_POS+2], ax	;@00806
 	mov	word ptr ds:[KERNEL_HANDLE], 0FFFFh	;@0080A
 @@3:	pop	si	;@00810
 	pop	es	;@00811
@@ -1133,13 +1153,13 @@ LOAD_KERNEL:	push	ds	;@007CC
 	mov	byte ptr cs:KERNEL_KEEP_BLOCK, 0	;@00824
 	mov	word ptr ds:[KERNEL_START_IP], bx	;@0082A
 	mov	word ptr ds:[KERNEL_START_CS], ax	;@0082E
-	mov	word ptr es:[si+13h], bx	;@00831
-	mov	word ptr es:[si+15h], ax	;@00835
+	mov	word ptr es:[si+PB_KERNEL_IP], bx	;@00831
+	mov	word ptr es:[si+PB_KERNEL_CS], ax	;@00835
 	mov	ax, word ptr cs:KERNEL_LOAD_SEG	;@00839
-	mov	word ptr es:[si+17h], ax	;@0083D
+	mov	word ptr es:[si+PB_KERNEL_SEG], ax	;@0083D
 	mov	word ptr cs:KERNEL_SEG_LOADED, ax	;@00841
 	mov	ax, word ptr cs:KERNEL_IMAGE_PARAS	;@00845
-	mov	word ptr es:[si+19h], ax	;@00849
+	mov	word ptr es:[si+PB_KERNEL_PARAS], ax	;@00849
 	ret	;@0084D
 
 ; READ_BIND_RECORD: the program's own EXE header read (OWN_EXE_HEADER, "MZ") and the binder's
@@ -2038,17 +2058,17 @@ DRIVER_INIT:	mov	bx, seg COMM_SEG_START	;@00EE7
 	cld	;@01116
 	repe cmpsb	;@01117
 	jne	@@25	;@01119
-	mov	di, 40h	;@0111B
-@@23:	cmp	word ptr es:[di+8], 0	;@0111E
+	mov	di, MSR_FIRST	;@0111B
+@@23:	cmp	word ptr es:[di+MSR_KB], 0	;@0111E
 	je	@@24	;@01123
-	add	di, 0Ah	;@01125
+	add	di, MSR_ENTRY_SIZE	;@01125
 	jmp	@@23	;@01128
-@@24:	sub	di, 0Ah	;@0112A
-	mov	bx, word ptr es:[di+8]	;@0112D
+@@24:	sub	di, MSR_ENTRY_SIZE	;@0112A
+	mov	bx, word ptr es:[di+MSR_KB]	;@0112D
 	mov	al, 0Ah	;@01131
 	call	SHL_32	;@01133
-	add	bx, word ptr es:[di+4]	;@01136
-	adc	ax, word ptr es:[di+6]	;@0113A
+	add	bx, word ptr es:[di+MSR_BASE]	;@01136
+	adc	ax, word ptr es:[di+MSR_BASE+2]	;@0113A
 	clc	;@0113E
 	jmp	@@26	;@0113F
 @@25:	stc	;@01142
@@ -4708,7 +4728,7 @@ SVC_NAME_GET_VALUE:	push	bp	;@02AFA
 	mov	ax, word ptr es:[di+PK_DX]	;@02B1E
 	mov	word ptr [si], ax	;@02B22
 	mov	ax, word ptr es:[di+PK_CX]	;@02B24
-	mov	word ptr [si+2], ax	;@02B28
+	mov	word ptr [si+DD_HI], ax	;@02B28
 	mov	ax, word ptr es:[di+PK_AX]	;@02B2B
 	call	FREE_PACKET	;@02B2F
 	pop	di	;@02B32
@@ -4866,10 +4886,12 @@ CHECK_HANDLE:	cmp	byte ptr cs:CTRL_C_STATE+22, 0	;@02BEC
 	ret	;@02C2D
 @@3:	stc	;@02C2E
 	jmp	@@2	;@02C2F
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 90h	;@02C31
-; From 02C40 (the 90h above; no label, which would end CHECK_HANDLE's @@ scope): a "nop; call
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	;@02C31
+REFLECTORS	equ	$	; (an equate: a label would end CHECK_HANDLE's @@ scope)
+	db	90h	;@02C40
+; From 02C40 (REFLECTORS): a "nop; call
 ; @@4" per interrupt (inferred: the driver's real mode interrupt reflectors). @@4 makes BX the
-; interrupt's number times 4 from the call's return address (less 2C44h) and, unless the link
+; interrupt's number times 4 from the call's return address (less REFLECTORS+4) and, unless the link
 ; with the base is down (BASE_LINK_STATE), passes the interrupt to the kernel as request 5 (the
 ; registers in the packet, BP in PK_BP, the number in PK_FUNCTION), then returns by iret.
 RFL_AX	equ	2	; @@4, BP after push ax and push bp: the AX slot, popped before the iret (the result goes there)
@@ -5390,7 +5412,7 @@ RFL_BX	equ	4	; the call's return address, exchanged for the caller's BX (popped 
 	mov	bp, sp	;@03042
 	xchg	word ptr [bp+RFL_AX], ax	;@03044
 	xchg	word ptr [bp+RFL_BX], bx	;@03047
-	sub	bx, 2C44h	;@0304A
+	sub	bx, offset REFLECTORS+4	;@0304A
 	pop	bp	;@0304E
 	push	es	;@0304F
 	push	di	;@03050
@@ -5500,7 +5522,7 @@ VECTOR_SAVE_ONE:	push	es	;@03522
 	mov	es, word ptr cs:VECTOR_SAVE_AREA+32	;@0353A
 	mov	ax, word ptr es:[si]	;@0353F
 	mov	word ptr cs:[si+SAVED_VECTORS], ax	;@03542
-	mov	ax, word ptr es:[si+2]	;@03547
+	mov	ax, word ptr es:[si+FP_SEG]	;@03547
 	mov	word ptr cs:[si+SAVED_VECTORS+2], ax	;@0354B
 @@1:	pop	si	;@03550
 	pop	bx	;@03551
@@ -5529,7 +5551,7 @@ VECTOR_RESTORE_ALL:	push	ds	;@03555
 	or	si, dx	;@03577
 	je	@@2	;@03579
 	mov	word ptr es:[bx], dx	;@0357B
-	mov	word ptr es:[bx+2], cx	;@0357E
+	mov	word ptr es:[bx+FP_SEG], cx	;@0357E
 @@2:	inc	al	;@03582
 	add	bx, 4	;@03584
 	cmp	al, 0	;@03587
@@ -5568,7 +5590,7 @@ VECTOR_RESTORE_ONE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pushf	;@035C6
 	cli	;@035C7
 	mov	word ptr [bx], dx	;@035C8
-	mov	word ptr [bx+2], cx	;@035CA
+	mov	word ptr [bx+FP_SEG], cx	;@035CA
 	popf	;@035CD
 @@3:	pop	si	;@035CE
 	pop	dx	;@035CF
@@ -5576,7 +5598,7 @@ VECTOR_RESTORE_ONE	equ	$	; (an equate: a label would end the routine's @@ scope)
 	pop	ax	;@035D1
 	pop	ds	;@035D2
 	ret	;@035D3
-; VECTOR_HOOK_ONE: the vector AL pointed at the driver's reflector for it (2C40h+4n). The fixed
+; VECTOR_HOOK_ONE: the vector AL pointed at the driver's reflector for it (REFLECTORS+4n, 2C40h+4n). The fixed
 ; disk table vectors 41h and 46h are pointed instead at the driver's copies of the tables (30E8h,
 ; 30F8h, which COPY_DISK_TABLE fills). BX is destroyed.
 VECTOR_HOOK_ONE:	push	ds	;@035D4
@@ -5607,10 +5629,10 @@ VECTOR_HOOK_ONE:	push	ds	;@035D4
 	shl	dx, 1	;@0360B
 	shl	dx, 1	;@0360D
 	mov	bx, dx	;@0360F
-	add	dx, 2C40h	;@03611
+	add	dx, offset REFLECTORS	;@03611
 	mov	ds, word ptr cs:VECTOR_SAVE_AREA+32	;@03615
 	mov	word ptr [bx], dx	;@0361A
-	mov	word ptr [bx+2], cs	;@0361C
+	mov	word ptr [bx+FP_SEG], cs	;@0361C
 @@3:	popf	;@0361F
 	pop	dx	;@03620
 	pop	ax	;@03621
@@ -5631,7 +5653,7 @@ VECTOR_HOOK_ALL:	push	es	;@03624
 	xor	al, al	;@03630
 	mov	si, offset SAVED_VECTORS	;@03632
 @@1:	mov	cx, word ptr [si]	;@03635
-	or	cx, word ptr [si+2]	;@03637
+	or	cx, word ptr [si+FP_SEG]	;@03637
 	je	@@2	;@0363A
 	call	VECTOR_SAVE_ONE	;@0363C
 	call	VECTOR_HOOK_ONE	;@0363F
@@ -6017,7 +6039,7 @@ REQUEST_09	equ	$
 	mov	bx, word ptr es:[di+PK_FUNCTION]	;@0398C
 	mov	ax, word ptr [bx]	;@03990
 	mov	word ptr cs:FAR_CALL_STUB+1, ax	;@03992
-	mov	ax, word ptr [bx+2]	;@03996
+	mov	ax, word ptr [bx+FP_SEG]	;@03996
 	mov	word ptr cs:FAR_CALL_STUB+3, ax	;@03999
 	jmp	FAR_CALL_STUB	;@0399D
 
@@ -7050,7 +7072,7 @@ REQUEST_29:	mov	ah, 32h	;@04208
 	mov	word ptr es:[di+PK_AX], ax	;@04213
 	cmp	al, -1	;@04217
 	je	@@1	;@04219
-	mov	ax, word ptr [bx+2]	;@0421B
+	mov	ax, word ptr [bx+DPB_SECTOR_SIZE]	;@0421B
 	mov	word ptr es:[di+PK_BX], ax	;@0421E
 @@1:	ret	;@04222
 
@@ -8368,7 +8390,7 @@ MSG_VCACHE_CONFLICT	equ	$
 	pop	ds	;@0AC5E
 @@85:	push	di	;@0AC5F
 	mov	cx, 4	;@0AC60
-	mov	si, 510h	;@0AC63
+	mov	si, offset AIA_ENV_NAME	; 'AIA=' (M1, DRV_START:510h)	;@0AC63
 	repe cmpsb	;@0AC66
 	pop	ax	;@0AC68
 	cmp	cx, 0	;@0AC69
@@ -9103,7 +9125,7 @@ KW_VAL_N	equ	$
 	mov	cl, 6	;@0B2DF
 	shr	ax, cl	;@0B2E1
 	mov	word ptr es:[di], bx	;@0B2E3
-	mov	word ptr es:[di+2], ax	;@0B2E6
+	mov	word ptr es:[di+DD_HI], ax	;@0B2E6
 	jmp	@@210	;@0B2EA
 @@203:	cmp	byte ptr [si+CO_KIND], 5	;@0B2ED
 	jne	@@205	;@0B2F1
@@ -9118,7 +9140,7 @@ KW_VAL_N	equ	$
 	shl	ax, 1	;@0B306
 	shl	ax, 1	;@0B308
 	mov	word ptr es:[di], bx	;@0B30A
-	mov	word ptr es:[di+2], ax	;@0B30D
+	mov	word ptr es:[di+DD_HI], ax	;@0B30D
 	jmp	@@210	;@0B311
 @@205:	cmp	byte ptr [si+CO_KIND], 0Ah	;@0B314
 	jne	@@207	;@0B318
@@ -9547,7 +9569,7 @@ MSG_SETTINGS	equ	$
 @@265:	cmp	bx, 5	;@0B67F
 	jne	@@266	;@0B682
 	mov	bx, word ptr es:[di]	;@0B684
-	mov	ax, word ptr es:[di+2]	;@0B687
+	mov	ax, word ptr es:[di+DD_HI]	;@0B687
 	mov	cx, ax	;@0B68B
 	shr	cx, 1	;@0B68D
 	shr	cx, 1	;@0B68F
@@ -9558,7 +9580,7 @@ MSG_SETTINGS	equ	$
 @@266:	cmp	bx, 6	;@0B69B
 	jne	@@267	;@0B69E
 	mov	bx, word ptr es:[di]	;@0B6A0
-	mov	ax, word ptr es:[di+2]	;@0B6A3
+	mov	ax, word ptr es:[di+DD_HI]	;@0B6A3
 	mov	cl, 0Ah	;@0B6A7
 	shr	bx, cl	;@0B6A9
 	mov	cl, 6	;@0B6AB

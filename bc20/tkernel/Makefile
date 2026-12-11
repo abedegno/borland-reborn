@@ -4,4 +4,8 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 check:
 	$(PYTHON) tools/build.py
 
-.PHONY: check
+# Borland's TKERNEL.EXE, ours and padded builds run in DOSBox-X (tools/padtest.py)
+padtest:
+	$(PYTHON) tools/padtest.py
+
+.PHONY: check padtest
