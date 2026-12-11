@@ -209,3 +209,203 @@ ERR_SOURCE	equ	6	; The source record of its line (LINE_SOURCE).
 ERR_LINE	equ	8	; Its line (SOURCE_LINE_NUMBER).
 ERR_ARG	equ	0Ah	; Its first operand, a symbol or number for the message (DI).
 ERR_ARG2	equ	0Ch	; Its second operand (DX).
+; More fields, named in TASM's source (../../tasm/src/DGROUP.INC and FIELDS.INC) where its code
+; addresses these blocks, and carried here at the same instructions (the two programs' code aligned
+; routine by routine), with the same offsets. As above, a block TASM holds in ES is ES:BP (or ES:DI,
+; DS:SI...) here; the routine names in the comments are TASM's, which TASMX's share.
+; A structure save block (one paragraph, PUSH_STRUCTURE; chained at STRUCTURE_STACK, freed by FINISH_STRUCTURE).
+SSAVE_NEXT	equ	0	; The block of the enclosing structure, 0 for none (PUSH_STRUCTURE: STRUCTURE_STACK).
+SSAVE_LIST	equ	2	; The enclosing CURRENT_DATA_LIST (FINISH_STRUCTURE restores it).
+SSAVE_LOC	equ	4	; The enclosing location counter, a doubleword.
+SSAVE_MAX	equ	8	; The enclosing STRUC_MAX_MEMBER_SIZE, a doubleword.
+SSAVE_UNION	equ	0Ch	; The enclosing STRUC_IS_UNION, a byte.
+; A procedure save block (two paragraphs, OPEN_PROCEDURE; chained at PROC_STACK, freed by CLOSE_PROCEDURE).
+PSAVE_NEXT	equ	0	; The block of the procedure further out, 0 for none (OPEN_PROCEDURE: PROC_STACK).
+PSAVE_PROC	equ	2	; The enclosing CURRENT_PROC.
+PSAVE_SCOPE	equ	4	; Its LOCAL_SCOPE_PROC.
+PSAVE_LOCALS	equ	6	; Its PROC_LOCAL_SIZE, a doubleword.
+PSAVE_ARGS	equ	0Ah	; Its PROC_ARG_SIZE, a doubleword.
+PSAVE_LANG	equ	0Eh	; Its PROC_LANGUAGE_FLAGS, a byte.
+PSAVE_USES	equ	0Fh	; Its USES_COUNT, a byte; that many words of USES_REGISTERS follow from +10h (rep movsw).
+; A segment save block (one paragraph, SWITCH_SEGMENT; chained at SEGMENT_STACK, freed by CLOSE_SEGMENT).
+GSAVE_NEXT	equ	0	; The block of the segment further out, 0 for none (SWITCH_SEGMENT: SEGMENT_STACK).
+GSAVE_SEG	equ	2	; The enclosing CURRENT_SEGMENT.
+; A DUP save block (one paragraph, NOTE_DUP_START; chained at DUP_STACK, freed by NOTE_DUP_END; not the DUP stream entry).
+DSAVE_NEXT	equ	0	; The block of the DUP further out, 0 for none (NOTE_DUP_START: DUP_STACK).
+DSAVE_LIST	equ	2	; The outer CURRENT_DATA_LIST.
+DSAVE_LOC	equ	4	; The outer location counter, a doubleword (DOLLAR_LOCATION reads the outermost one).
+DSAVE_COUNT	equ	8	; The DUP count, a doubleword (NOTE_DUP_START: AX, CX; NOTE_DUP_END multiplies the block size by it).
+; A multi-pass (/m) list entry (PASS_ENTRY_ALLOC: 1 paragraph, PASS_ENTRY_LOCATION, or 2, PASS_ENTRY_STATE; cut from 100h-paragraph blocks; chained from PASS_LIST_HEAD).
+PE_NEXT	equ	0	; The next entry (PASS_ENTRY_ALLOC: the link at PASS_TAIL_LINK).
+PE_TEXT	equ	2	; The handle of the line's saved text (SAVE_LINE_TEXT: AX).
+PE_TEXT_LEN	equ	4	; Its length in the low 13 bits (SAVE_LINE_TEXT: CX); the high byte is PE_FLAGS.
+PE_FLAGS	equ	5	; 80h a location entry (PASS_ENTRY_LOCATION), else a state entry; 40h LINE_STATUS_FLAGS bit 1, 20h its bit 3 when made (PASS_ENTRY_ALLOC).
+PE_LINE	equ	6	; The line number (SOURCE_LINE_NUMBER); in a state entry the start of the 0Dh-word copy of the state from SOURCE_LINE_NUMBER on.
+PE_LOC	equ	8	; A location, a doubleword: a location entry's line start (LINE_START_LOCATION); a state entry's copy of LOCATION_COUNTER.
+PE_LENGTH	equ	0Ch	; A location entry: the line's code length (PASS_ENTRY_LOCATION: DX).
+PE_SCOPE	equ	0Eh	; A location entry: LOCAL_SCOPE_PROC.
+PE_START	equ	0Ch	; A state entry: its copy of LINE_START_LOCATION, a doubleword.
+PE_SOURCE	equ	12h	; A state entry: its copy of LINE_SOURCE (PASS_SAME_STATE compares 7 words from here).
+; An operand pool block (61h paragraphs, OPERAND_POOL_REFILL, OPERAND_POOL_BLOCK; chained at OPERAND_BLOCK_LIST; operands from its second paragraph).
+OPOOL_NEXT	equ	0	; The older block (OPERAND_BLOCK_LIST when made).
+OPOOL_PARAS	equ	2	; Its size in paragraphs (ALLOC_BLOCK: CX; RESET_OPERANDS frees it with this).
+; An extended real being worked on (10 bytes: NUMBER_BUFFER, or a FLOAT_POWERS entry; PARSE_REAL, REAL_MULTIPLY): an 8-byte mantissa, then the exponent.
+RW_TOP	equ	7	; The mantissa's top byte, bit 7 its integer bit (REAL_NORMALIZE, REAL_ROUND).
+RW_EXP	equ	8	; The exponent, biased by 3FFFh, with the sign in bit 15 (REAL_MULTIPLY, REAL_TO_DOUBLE).
+RW_SIGN	equ	9	; The exponent's high byte: bit 7 the sign.
+; A free block of TASM's heap (any number of paragraphs; HEAP_INIT makes the first, FREE_BLOCK links them in address order from FREE_LIST).
+FBLK_NEXT	equ	0	; The next free block's segment, 0 at the end (FREE_BLOCK, ALLOC_EXACT, ALLOC_BLOCK: ES/DS = the block).
+FBLK_PARAS	equ	2	; Its size in paragraphs (HEAP_INIT: CX; FREE_BLOCK: DX).
+; A handle table (up to 1000h paragraphs from ALLOC_EXACT, made by ALLOC_HANDLE_SPACE; chained from FIRST_HANDLE_TABLE to LAST_HANDLE_TABLE): this 8-byte header, then the small blocks, a doubleword per handle.
+HTAB_BASE	equ	0	; The handle number of its first doubleword: the previous table's HTAB_BASE plus its HTAB_USED (ALLOC_HANDLE_SPACE; ADDRESS_HANDLE adds it).
+; A free small block in a handle table (on HANDLE_FREE_LIST, in handle order; FREE_HANDLE writes it, at ES:DI from its handle).
+HFREE_SIZE	equ	2	; Its size in doublewords (FREE_HANDLE: DX; ALLOC_HANDLE takes from its end).
+; The program segment prefix (ES at the entry, start; PSP_SEGMENT).
+PSP_ENV	equ	2Ch	; The environment's segment (start, DOS 3 and later).
+PSP_TAIL_LENGTH	equ	80h	; The command tail's length, a byte; the tail follows at 81h (start).
+; An option set of the command line (in the block at FIRST_OPTION_SET, from FREE_MEMORY_SEGMENT): this 16-byte header (START_FILE_SET writes the defaults), the option texts, then the file entries (four zero-ended names each) ended by a byte FFh (END_OPTION_SET). The header's first word is 1.
+OPTSET_FLAGS	equ	2	; The OPTION_FLAGS for its files, 40h by default (SET_OPTION_FLAGS, MERGE_OPTION_FLAGS; ASSEMBLE_FILE_SETS).
+OPTSET_PASSES	equ	4	; The passes, 1 by default (/m#: OPT_M; ASSEMBLE_FILE_SETS: PASSES_LEFT, MAX_PASSES).
+OPTSET_SIGLEN	equ	6	; The significant length of names, 0FFh by default (/mv#: OPT_M; ASSEMBLE_FILE_SETS: SIGNIFICANT_LENGTH).
+OPTSET_HEAP	equ	8	; /ks# times 40h, 0 by default (OPT_K); passed in DX to FAR_HEAP_INIT, which does not use it.
+OPTSET_HASH	equ	0Ah	; The hash table capacity, 1FFFh by default (/kh#: OPT_K; ASSEMBLE_FILE_SETS passes it in BX to FAR_ASSEMBLE_INIT).
+OPTSET_TEXT_END	equ	0Ch	; The end of the texts ADD_OPTION_TEXT added (kind byte and zero-ended text each); /i paths from TASM.CFG follow them (ADD_OPTION_STRING).
+OPTSET_FILES	equ	0Eh	; The start of its file entries, the end of all its option texts (ADD_OPTION_TEXT, ADD_OPTION_STRING; ASSEMBLE_FILE_SETS).
+OPTSET_TEXT	equ	10h	; Its option texts begin here, after the header (START_FILE_SET, ASSEMBLE_FILE_SETS).
+; An entry of the @file reader's stack (6 bytes at RESPONSE_STACK_TOP, 16 levels; OPEN_RESPONSE_FILE pushes, END_RESPONSE_FILE pops): the word at +0 is the interrupted reader's handle (RESPONSE_HANDLE, 0 for the command line).
+RSTK_POS	equ	2	; Its file position to go back to, low word; for the command line, ARG_POINTER's offset.
+RSTK_POS_HIGH	equ	4	; The position's high word; for the command line, ARG_POINTER's segment.
+; An option table in CS (FIND_OPTION: CS:SI): a header (the word at +0 the handler of a letter not in it) and 3-byte entries.
+OPTTAB_COUNT	equ	2	; The number of entries, a byte (FIND_OPTION: CL).
+OPTENT_HANDLER	equ	1	; An entry: the handler's offset, after the option letter byte (FIND_OPTION).
+; A listing text buffer block (a field's buffer size plus 6, in paragraphs; NEW_TEXT_BUFFER, chained from a field descriptor's LFLD_*): this header, then the text.
+TBUF_NEXT	equ	0	; The next block of the field's chain, 0 at the end (NEW_TEXT_BUFFER, TEXT_BUFFER_NEXT_BLOCK, BUFFER_NEXT_BLOCK).
+TBUF_LENGTH	equ	2	; The length of its text not yet listed (BUFFER_SET_LENGTH, BUFFER_ADVANCE; PUT_FIELD takes from it).
+TBUF_START	equ	4	; The offset of that text in the block, 6 when empty (BUFFER_CLEAR; BUFFER_POINTER writes there; PUT_FIELD moves it on).
+; A listing field descriptor (10 bytes in DGROUP, e.g. DEPTH_FIELD, LIST_TEXT_FIELD, XREF_FIELD; BX), set from a layout entry (SET_BUFFER_WIDTHS); the word at +0 is its first text buffer block (TBUF_*).
+LFLD_CURRENT	equ	2	; The text buffer block being written or listed (BUFFER_POINTER, PUT_FIELD, BUFFER_NEXT_BLOCK).
+LFLD_GAP	equ	4	; The blanks after the field (SET_BUFFER_WIDTHS: LAY_GAP; PUT_FIELD_PADDED).
+LFLD_WIDTH	equ	6	; The field's width in columns (SET_BUFFER_WIDTHS: LAY_WIDTH; SET_FIELD_WIDTH; LIST_TABLE_FIELDS).
+LFLD_SIZE	equ	8	; The size in bytes of a text buffer block's text (SET_BUFFER_WIDTHS: LAY_SIZE; NEW_TEXT_BUFFER).
+; A listing layout entry (6 bytes in M7's LAYOUT_PAGE_HEADINGS, LAYOUT_SOURCE_LINE, ...; SET_BUFFER_WIDTHS: SI): the word at +0 is the field descriptor's address, 0FFFFh at the end.
+LAY_SIZE	equ	2	; The field's buffer size, to LFLD_SIZE.
+LAY_WIDTH	equ	4	; Its width, a byte, to LFLD_WIDTH.
+LAY_GAP	equ	5	; Its gap, a byte, to LFLD_GAP.
+; A symbol-table column layout entry (6 bytes in M7's LAYOUT_SYMTAB_XREF and LAYOUT_SYMTAB_PLAIN; LIST_TABLE_FIELDS: SI): the word at +0 is the field descriptor's address.
+SCOL_SHARE	equ	2	; The column's width is the page width times 100 over this; 0FFFFh marks the last column, which gets what the others leave.
+SCOL_MAX	equ	4	; The most columns it gets, a byte; in the last entry, the columns of the gaps.
+SCOL_MIN	equ	5	; The fewest columns it gets, a byte.
+; A symbol-table section entry (6 bytes in M7's SYMTAB_SECTIONS; LIST_SYMBOLS: BX = SYMTAB_SECTION_PTR): the byte at +0 is the symbol kind.
+SSEC_HEADING	equ	2	; The routine writing the section's heading.
+SSEC_LINE	equ	4	; The routine writing a symbol's line.
+; A cross-reference entry (one paragraph from the pool at XREF_POOL_NEXT; NEW_XREF_ENTRY, ES = it). The first entry of a symbol is its node in the name-ordered tree at XREF_TREE_ROOT; the others are chained from it.
+XENT_AFTER	equ	0	; A node: the subtree of names after its own (XREF_ADD, XREF_NOTE_NAME; LIST_SYMBOLS takes the nodes out in order).
+XENT_SORTED	equ	0	; Once taken out of the tree: the next entry of the sorted list at SORTED_SYMBOLS (LIST_SYMBOLS, XREF_WRITE_ENTRIES).
+XENT_BEFORE	equ	2	; A node: the subtree of names before its own (XREF_ADD).
+XENT_NEXT	equ	4	; The next entry of the same symbol, 0 at the end (XREF_ADD appends; SYMTAB_XREF_FIELD).
+XENT_FLAGS	equ	6	; 1 a definition, 2 %NOCREF (later uses not kept), 4 a name-only entry (XREF_NOTE_NAME); a node takes flag 2 from a later entry of its symbol (XREF_ADD).
+XENT_SYMBOL	equ	8	; The symbol (NEW_XREF_ENTRY: BX).
+XENT_SOURCE	equ	0Ah	; The source record of the line (LINE_SOURCE).
+XENT_LINE	equ	0Ch	; The source line (SOURCE_LINE_NUMBER).
+XENT_LIST_LINE	equ	0Eh	; The listing line (LIST_LINE_NUMBER; SYMTAB_XREF_FIELD lists it plus 1).
+; A record of the cross-reference file, built in the listing output buffer (XREF_BEGIN_RECORD; ES:[XREF_RECORD_START]): its type byte, then this.
+XREC_LENGTH	equ	1	; The length of the record's data, a word (XREF_END_RECORD).
+; An include path entry (one paragraph, ADD_INCLUDE_PATH; the list at INCLUDE_PATH_HEAD, INCLUDE_PATH_TAIL).
+INCP_PREV	equ	0	; The previous entry (ADD_INCLUDE_PATH: the old INCLUDE_PATH_TAIL).
+INCP_NEXT	equ	2	; The next entry, 0 for the last (ADD_INCLUDE_PATH; FIND_INCLUDE walks it).
+INCP_NAME	equ	4	; The handle of the directory's text (ADD_INCLUDE_PATH: ALLOC_HANDLE; FIND_INCLUDE: HANDLE_ADDRESS).
+INCP_LENGTH	equ	6	; The length of that text with its 0 (ADD_INCLUDE_PATH: CX).
+; A source text block (TEXT_QUEUE_BLOCK: ALLOC_BLOCK, a 6-byte header, then text): a file buffer (SOURCE_REOPEN) or queued lines (QUEUE_TEXT_LINE), chained from SRC_BLOCKS.
+TBLK_NEXT	equ	0	; The next block of the chain, 0 for the last (TEXT_QUEUE_CLOSE; NEXT_TEXT_BLOCK, FREE_SOURCE_BLOCKS).
+TBLK_SIZE	equ	2	; The block's size in bytes (TEXT_QUEUE_BLOCK; TEXT_QUEUE_TRIM shrinks it).
+TBLK_END	equ	4	; The offset the text fills it to, 6 when empty (TEXT_QUEUE_BLOCK, QUEUE_TEXT_LINE, SOURCE_REOPEN; READ_LINE: DS).
+; DOS country information (int 21h function 38h, into COUNTRY_INFO by DOS_INIT).
+CTRY_DATE_SEP	equ	0Bh	; The date separator, replaced by "/" from DOS 2.11 up (DOS_INIT: DI; also read as COUNTRY_INFO+11).
+CTRY_TIME_SEP	equ	0Dh	; The time separator, replaced by ":" from DOS 2.11 up (DOS_INIT: DI; also read as COUNTRY_INFO+13).
+; A data list (M4): a segment item (kind 0), a structure data entry (kind 1) or a DUP entry (kind 2); they share these offsets (OSEG_FIRST..OSEG_FIXUPS), and code given any of them (CURRENT_DATA_LIST) uses these names.
+DLIST_FIRST	equ	0Ch	; The first entry of its stream (SEGMENT_NEW_ENTRY, FREE_OBJ_CHILDREN; FOR_EACH_MEMBER, WRITE_DUP_BLOCK walk it).
+DLIST_LAST	equ	0Eh	; The last entry of its stream (SEGMENT_NEW_ENTRY, SEGMENT_FLUSH_LIST).
+DLIST_SIZE	equ	10h	; Its size, low word (SEGMENT_MOVE_TO raises it; a DUP entry's block size, DUP_BLOCK_FIXUPS).
+DLIST_SIZE_HIGH	equ	12h	; Its size, high word.
+DLIST_SEARCH	equ	1Ah	; The entry the end-of-pass replay's search goes on from (FIXUP_LINK_NEXT, SEGMENT_FLUSH_FIXUPS).
+DLIST_PENDING	equ	1Ch	; The entry not yet in the stream (RESERVE_ENTRY, STORE_DATA_BYTES, SEGMENT_FLUSH_PENDING).
+DLIST_FIXUPS	equ	1Eh	; The fixup block (kind 6) not yet in the stream (NEW_FIXUP_ENTRY, SEGMENT_FLUSH_FIXUPS).
+; A DUP entry (kind 2, 2 paragraphs; NEW_DUP_ENTRY): a data list (DLIST_*) of the block's items, repeated.
+DUP_LOC	equ	6	; Its location, low word (NEW_DUP_ENTRY: BX; OBJ_WRITE_SEGMENT_DATA).
+DUP_LOC_HIGH	equ	8	; Its location, high word (DX).
+DUP_COUNT	equ	14h	; The repeat count, low word (NEW_DUP_ENTRY: SI; WRITE_DUP_BLOCK).
+DUP_COUNT_HIGH	equ	16h	; The repeat count, high word (DI).
+; A structure data entry (kind 1, 2 paragraphs; NEW_DATA_ENTRY): the STRUC_ fields, and where it begins.
+STRUC_LOC	equ	6	; Its location in the enclosing data list, low word (NEW_DATA_ENTRY: BX; FOR_EACH_MEMBER kind 1).
+STRUC_LOC_HIGH	equ	8	; Its location, high word (NEW_DATA_ENTRY: DX).
+; A data entry (kind 3, STORE_DATA_BYTES) or room entry (kind 7, RESERVE_ENTRY) of a stream: OBJ_ALLOC, SENT_PARAS paragraphs.
+DENT_LOC	equ	8	; Its location, low word (STORE_DATA_BYTES, RESERVE_ENTRY: BX).
+DENT_LOC_HIGH	equ	0Ah	; Its location, high word (DX).
+DENT_COUNT	equ	0Ch	; Its byte count (CX; TRIM_PENDING_DATA; WRITE_LIDATA_ZEROS for a room entry); a data entry's bytes follow at 0Eh.
+; An ORG entry (kind 0Fh, 2 paragraphs; SEGMENT_ORG_ENTRY) of a stream.
+ORG_LOC	equ	6	; The new location, low word (SEGMENT_ORG_ENTRY: BX).
+ORG_LOC_HIGH	equ	8	; The new location, high word (DX).
+; A fixup block (kind 6; NEW_FIXUP_ENTRY, OBJ_ALLOC 0Dh or 2 paragraphs): 9-byte fixups (FIX_*) from FIXB_FIRST to SENT_USED.
+FIXB_SEARCH	equ	8	; The offset of the fixup the end-of-pass replay compares next (FIXUP_FIND_BLOCK, FIXUP_NOT_FOUND); 0Ah when made.
+FIXB_FIRST	equ	0Ah	; The first fixup (NEW_FIXUP_ENTRY; FOR_EACH_MEMBER kind 6 reads the one of a fixup entry).
+; A fixup in a fixup block (9 bytes; NOTE_DATA_FIXUP: CL, BX:DX, SI, DI).
+FIX_KIND	equ	0	; Its kind (CL), WRITE_FIXUP's DL (OBJ_WRITE_FIXUP).
+FIX_LOC	equ	1	; Its location, low word (BX).
+FIX_LOC_HIGH	equ	3	; Its location, high word (DX).
+FIX_FRAME	equ	5	; The object item of its frame (SI; OBJ_WRITE_FIXUP: its index to SI, its method to CL).
+FIX_TARGET	equ	7	; The object item of its target (DI; OBJ_WRITE_FIXUP: its index to DI, its method to CH).
+; A full entry of the line stream (object items of kind 4, STREAM_NOTE_LINE), at ES:SI past its 0 byte; the file item (kind 8) is at +0.
+LNE_SEGMENT	equ	2	; The segment item (STREAM_NOTE_LINE: CX; OBJ_WRITE_LINE_DELTAS).
+LNE_GROUP	equ	4	; The group item (BP).
+LNE_OFFSET	equ	6	; The offset, low word (BX).
+LNE_OFFSET_HIGH	equ	8	; The offset, high word (DX).
+LNE_LINE	equ	0Ah	; The line (DI).
+; Entries of the debug entry stream (object items of kind 5, OBJ_DATA_ROOM), at ES:SI on the entry's kind byte; WRITE_DEBUG_STREAMS calls their handlers.
+DQC_TEXT	equ	1	; Kind 0, a ?DEBUG C record: the handle of its hex text (DEBUG_ENTRY_COMMENT: AX; STREAM_COMMENT).
+DQC_LENGTH	equ	3	; Its length, a byte (CL).
+DLINE_GROUP	equ	1	; Kind 2, a ?DEBUG line: the group item (STREAM_NOTE_QDEBUG_LINE: BP; STREAM_LINE).
+DLINE_SEGMENT	equ	3	; The segment item (LINE_SEGMENT).
+DLINE_LINE	equ	5	; The line (LINE_NUMBER).
+DLINE_OFFSET	equ	7	; The offset, low word (BX).
+DLINE_OFFSET_HIGH	equ	9	; The offset, high word (DX).
+DSTEP_LINE	equ	1	; Kind 3, a line step: the line increment, a byte (STREAM_NOTE_QDEBUG_LINE; STREAM_LINE_STEP).
+DSTEP_OFFSET	equ	2	; The offset increment, a byte.
+DSCOPE_LIST	equ	1	; Kind 4, a scope begins: the data list (DEBUG_ENTRY_BEGIN_SCOPE: AX; STREAM_BEGIN_SCOPE writes its OBJ_INDEX).
+DSCOPE_OFFSET	equ	3	; The offset, low word (BX).
+DSCOPE_OFFSET_HIGH	equ	5	; The offset, high word (DX).
+DSEND_OFFSET	equ	1	; Kind 5, a scope ends: the offset, low word (DEBUG_ENTRY_END_SCOPE: BX; STREAM_END_SCOPE).
+DSEND_OFFSET_HIGH	equ	3	; The offset, high word (DX).
+DLOC_NAME	equ	1	; Kind 6, a symbol with an address: the handle of its name (DEBUG_ENTRY_LOCALS: AX; STREAM_LOCALS to WRITE_LOCALS).
+DLOC_NAME_LENGTH	equ	3	; Its name's length, a word (CX).
+DLOC_TYPE	equ	5	; Its type (BP).
+DLOC_GROUP	equ	7	; Its group item, the segment item itself when none (DX).
+DLOC_SEGMENT	equ	9	; Its segment item (BX).
+DLOC_OFFSET	equ	0Bh	; Its offset, low word (SI).
+DLOC_OFFSET_HIGH	equ	0Dh	; Its offset, high word (DI).
+DSYM_NAME	equ	1	; Kinds 7 (a local symbol) and 8 (a structure's name): the handle of its name (DEBUG_ENTRY_LOCALS_2, _3: AX; STREAM_LOCALS_2, _3).
+DSYM_NAME_LENGTH	equ	3	; Its name's length, a byte (CL).
+DSYM_TYPE	equ	4	; Its type (BP).
+DSYM_OFFSET	equ	6	; Kind 7: its offset, low word, WRITE_LOCALS_2's BX (SI).
+DSYM_OFFSET_HIGH	equ	8	; Kind 7: its offset, high word (DI).
+; Object items for Turbo Debugger's types and local symbols (NEW_OBJ_ITEM, then the part of the kind); +8 (OBJ_INDEX) holds their type index from BP.
+OMEM_OFFSET	equ	0Ch	; A structure member (kind 17h, NEW_OBJ_STRUC_MEMBER): its offset, low word (SI; NOTE_DATA_DEBUG: AX).
+OMEM_OFFSET_HIGH	equ	0Eh	; Its offset, high word (DI).
+OFLD_WIDTH	equ	0Ch	; A record field (kind 18h, NEW_OBJ_RECORD_FIELD): its width in bits, a byte (BL: RFNODE_WIDTH).
+OSTR_SIZE	equ	0Ch	; A structure or record type (kind 19h) or union type (1Ah) (NEW_OBJ_STRUC_TYPE): its size, low word (SI), WRITE_TYPEDEF's BX.
+OSTR_SIZE_HIGH	equ	0Eh	; Its size, high word (DI).
+OTYPE_COUNT	equ	6	; An array type (kind 1Fh, NEW_OBJ_ARRAY_TYPE): its element count, low word (AX), over OBJ_NAME.
+OTYPE_COUNT_HIGH	equ	8	; Its element count, high word (DX).
+OTYPE_INDEX	equ	14h	; A pointer type (kinds 1Bh-1Eh) or array type: its own type index (SET_TYPE_INDEX: NEXT_TYPE_INDEX).
+OTYPE_BASE	equ	16h	; The type it points to, or the element type (BX).
+OLOC_SEGMENT	equ	0Ah	; A local symbol with an address (kind 14h, NEW_OBJ_LOCALS): its segment item (BX; OBJ_WRITE_LOCALS_SEG).
+OLOC_OFFSET	equ	0Ch	; Kinds 14h and 15h: its offset, low word (SI).
+OLOC_OFFSET_HIGH	equ	0Eh	; Its offset, high word (DI).
+OLOC_GROUP	equ	10h	; Kind 14h: its group item, the segment item itself when none (DX).
+; The MODEND item (kind 0Eh, NEW_OBJ_MODEND), over the name fields.
+OMOD_TYPE	equ	5	; The MODEND type: 0, or 0C1h with a start address (CL; OBJ_WRITE_MODEND).
+OMOD_OFFSET	equ	6	; The start address, offset low word (BX).
+OMOD_OFFSET_HIGH	equ	8	; Its high word (DX).
+OMOD_FRAME	equ	0Ah	; The object item of its frame (SI).
+OMOD_TARGET	equ	0Ch	; The object item of its target (DI).
+; An OMF record in the object buffer (OMF_BEGIN_RECORD; ES:OBJ_BUFFER_USED): type byte, length word, contents, checksum.
+OMFR_LENGTH	equ	1	; The record length, contents and checksum (OMF_END_RECORD).

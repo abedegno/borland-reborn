@@ -1073,7 +1073,7 @@ SEGREG_REACHES_OPERAND:	push	di	;@0A8AA
 	pop	ds	;@0A8B5
 	pop	bp	;@0A8B6
 	pop	es	;@0A8B7
-	mov	ax, word ptr es:[bp+16h]	;@0A8B8
+	mov	ax, word ptr es:[bp+OPND_FIELD_16]	;@0A8B8
 	cwd	;@0A8BC
 	nop	;@0A8BD
 	cmp	ax, word ptr [di+OPND_VALUE]	;@0A8BE
@@ -1084,13 +1084,13 @@ SEGREG_REACHES_OPERAND:	push	di	;@0A8AA
 	jne	@@4	;@0A8CB
 	test	byte ptr [di+OPND_FLAGS], 4	;@0A8CD
 	je	@@5	;@0A8D1
-	mov	al, byte ptr es:[bp+1]	;@0A8D3
+	mov	al, byte ptr es:[bp+OPND_RELOC]	;@0A8D3
 	and	al, 7	;@0A8D7
 	cmp	al, 3	;@0A8D9
 	je	@@1	;@0A8DB
 	cmp	al, 2	;@0A8DD
 	jne	@@4	;@0A8DF
-@@1:	mov	ax, word ptr es:[bp+18h]	;@0A8E1
+@@1:	mov	ax, word ptr es:[bp+OPND_FRAME]	;@0A8E1
 	push	es	;@0A8E5
 	push	bp	;@0A8E6
 	call	far ptr HANDLE_ADDRESS	;@0A8E7
@@ -1118,10 +1118,10 @@ SEGREG_REACHES_OPERAND:	push	di	;@0A8AA
 	call	SEGMENT_FRAME_SYMBOL	;@0A922
 	pop	bp	;@0A925
 	pop	es	;@0A926
-	cmp	ax, word ptr es:[bp+18h]	;@0A927
+	cmp	ax, word ptr es:[bp+OPND_FRAME]	;@0A927
 	jne	@@4	;@0A92B
 @@2:	mov	ax, word ptr [di+OPND_SEGMENT]	;@0A92D
-	mov	word ptr es:[bp+18h], ax	;@0A930
+	mov	word ptr es:[bp+OPND_FRAME], ax	;@0A930
 	jmp	short @@4	;@0A934
 @@3:	xor	al, al	;@0A936
 	dec	al	;@0A938
@@ -1129,7 +1129,7 @@ SEGREG_REACHES_OPERAND:	push	di	;@0A8AA
 	pop	ds	;@0A93B
 	pop	di	;@0A93C
 	ret	;@0A93D
-@@5:	mov	al, byte ptr es:[bp+1]	;@0A93E
+@@5:	mov	al, byte ptr es:[bp+OPND_RELOC]	;@0A93E
 	and	al, 7	;@0A942
 	cmp	al, 3	;@0A944
 	je	@@3	;@0A946
@@ -1167,14 +1167,14 @@ EMULATOR_FIXUP:	mov	ax, word ptr [di+2Ah]	;@0A950
 	ret	;@0A981
 
 ; NOTE_FIXUP: a relocatable operand's fixup recorded for the bytes about to be emitted (DH of them).
-NOTE_FIXUP:	test	byte ptr es:[bp+4], 4	;@0A982
+NOTE_FIXUP:	test	byte ptr es:[bp+OPND_FLAGS], 4	;@0A982
 	jne	@@2	;@0A987
 @@1:	ret	;@0A989
 @@2:	test	byte ptr ds:[LINE_STATUS_FLAGS], 1	;@0A98A
 	jne	@@1	;@0A98F
-	mov	bx, word ptr es:[bp+18h]	;@0A991
-	mov	di, word ptr es:[bp+1Ah]	;@0A995
-	mov	al, byte ptr es:[bp+1]	;@0A999
+	mov	bx, word ptr es:[bp+OPND_FRAME]	;@0A991
+	mov	di, word ptr es:[bp+OPND_SEGMENT]	;@0A995
+	mov	al, byte ptr es:[bp+OPND_RELOC]	;@0A999
 	test	word ptr ds:[OPTION_FLAGS], 800h	;@0A99D
 	jne	@@4	;@0A9A3
 	and	al, 0EFh	;@0A9A5
@@ -1191,7 +1191,7 @@ NOTE_FIXUP:	test	byte ptr es:[bp+4], 4	;@0A982
 @@5:	push	es	;@0A9B7
 	push	bp	;@0A9B8
 	push	ax	;@0A9B9
-	mov	ax, word ptr es:[bp+26h]	;@0A9BA
+	mov	ax, word ptr es:[bp+OPND_STRUC]	;@0A9BA
 	call	far ptr HANDLE_ADDRESS	;@0A9BE
 	pop	ax	;@0A9C3
 	call	MARK_REFERENCED	;@0A9C4
@@ -1226,15 +1226,15 @@ SIZE_FROM_TYPE:	test	ah, 80h	;@0A9CB
 ; (OPERAND_FRAME_CHECK), for OPND_RELOC kinds 1, 3, 5 and 6, when the reference is self-relative or
 ; the frame is not an address symbol (IS_ADDRESS_SYMBOL zero flag), an OPND_RELOC of 3 becomes 2 and
 ; any other loses its fixup; in all other cases the fixup is kept.
-OPERAND_FRAME:	test	byte ptr es:[bp+4], 4	;@0A9EE
+OPERAND_FRAME:	test	byte ptr es:[bp+OPND_FLAGS], 4	;@0A9EE
 	je	SIZE_FROM_TYPE_RET	;@0A9F3
-	cmp	word ptr es:[bp+6], 0	;@0A9F5
+	cmp	word ptr es:[bp+OPND_SYMBOL], 0	;@0A9F5
 	jne	OPERAND_NO_FRAME	;@0A9FA
-	mov	bx, word ptr es:[bp+18h]	;@0A9FC
-	test	byte ptr es:[bp+1], 8	;@0AA00
+	mov	bx, word ptr es:[bp+OPND_FRAME]	;@0A9FC
+	test	byte ptr es:[bp+OPND_RELOC], 8	;@0AA00
 	je	OPERAND_FRAME_TYPE	;@0AA05
 	mov	ax, word ptr ds:[CURRENT_SEGMENT]	;@0AA07
-	cmp	ax, word ptr es:[bp+1Ah]	;@0AA0A
+	cmp	ax, word ptr es:[bp+OPND_SEGMENT]	;@0AA0A
 	jne	SIZE_FROM_TYPE_RET	;@0AA0E
 	cmp	ax, bx	;@0AA10
 OPERAND_FRAME_GROUP	label	near
@@ -1259,10 +1259,10 @@ OPERAND_FRAME_GROUP	label	near
 SIZE_FROM_TYPE_RET	label	near
 @@1:	ret	;@0AA34
 OPERAND_FRAME_TYPE	label	near
-@@2:	cmp	bx, word ptr es:[bp+1Ah]	;@0AA35
+@@2:	cmp	bx, word ptr es:[bp+OPND_SEGMENT]	;@0AA35
 	jne	SIZE_FROM_TYPE_RET_2	;@0AA39
 OPERAND_FRAME_CHECK	label	near
-@@3:	mov	al, byte ptr es:[bp+1]	;@0AA3B
+@@3:	mov	al, byte ptr es:[bp+OPND_RELOC]	;@0AA3B
 	and	al, 7	;@0AA3F
 	cmp	al, 1	;@0AA41
 	je	@@4	;@0AA43
@@ -1275,18 +1275,18 @@ OPERAND_FRAME_CHECK	label	near
 @@4:	mov	ax, bx	;@0AA51
 	call	IS_ADDRESS_SYMBOL	;@0AA53
 	je	@@5	;@0AA56
-	test	byte ptr es:[bp+1], 8	;@0AA58
+	test	byte ptr es:[bp+OPND_RELOC], 8	;@0AA58
 	je	SIZE_FROM_TYPE_RET_2	;@0AA5D
-@@5:	cmp	byte ptr es:[bp+1], 3	;@0AA5F
+@@5:	cmp	byte ptr es:[bp+OPND_RELOC], 3	;@0AA5F
 	jne	OPERAND_NO_FRAME	;@0AA64
-	sub	byte ptr es:[bp+1], 1	;@0AA66
+	sub	byte ptr es:[bp+OPND_RELOC], 1	;@0AA66
 	ret	;@0AA6B
 OPERAND_NO_FRAME	label	near
-@@6:	and	byte ptr es:[bp+4], 0FBh	;@0AA6C
+@@6:	and	byte ptr es:[bp+OPND_FLAGS], 0FBh	;@0AA6C
 	xor	ax, ax	;@0AA71
-	mov	byte ptr es:[bp+1], al	;@0AA73
-	mov	word ptr es:[bp+1Ah], ax	;@0AA77
-	mov	word ptr es:[bp+18h], ax	;@0AA7B
+	mov	byte ptr es:[bp+OPND_RELOC], al	;@0AA73
+	mov	word ptr es:[bp+OPND_SEGMENT], ax	;@0AA77
+	mov	word ptr es:[bp+OPND_FRAME], ax	;@0AA7B
 ; SIZE_FROM_TYPE_RET_2: return: a jump island placed after SIZE_FROM_TYPE.
 SIZE_FROM_TYPE_RET_2	label	near
 @@7:	ret	;@0AA7F
@@ -1335,14 +1335,14 @@ CHECK_RANGE_32:	mov	al, byte ptr es:[bp+OPND_VALUE_HIGH+1]	;@0AAD0
 	ret	;@0AADB
 ; CHECK_OVERFLOW: the value's overflow byte (+24h) made its sign (and +0Ch too, unless
 ; [MODE_FLAGS] 1008h); warns "Arithmetic overflow" when that warning is on.
-CHECK_OVERFLOW:	mov	al, byte ptr es:[bp+24h]	;@0AADC
+CHECK_OVERFLOW:	mov	al, byte ptr es:[bp+OPND_VALUE_TOP]	;@0AADC
 	cbw	;@0AAE0
-	mov	byte ptr es:[bp+24h], ah	;@0AAE1
+	mov	byte ptr es:[bp+OPND_VALUE_TOP], ah	;@0AAE1
 	test	word ptr ds:[MODE_FLAGS], 1008h	;@0AAE5
 	jne	@@1	;@0AAEB
 	mov	al, ah	;@0AAED
 	cbw	;@0AAEF
-	mov	word ptr es:[bp+0Ch], ax	;@0AAF0
+	mov	word ptr es:[bp+OPND_VALUE_HIGH], ax	;@0AAF0
 @@1:	test	word ptr ds:[WARNING_FLAGS], 1000h	;@0AAF4
 	je	@@2	;@0AAFA
 	mov	cx, 802Ch	;@0AAFC
@@ -1359,7 +1359,7 @@ VALUE_ERROR:	xor	ax, ax	;@0AB06
 	jmp	ERROR_REPORT	;@0AB14
 
 ; CHECK_VALUE_SIGN: a value's upper part must be its sign: else CHECK_OVERFLOW.
-CHECK_VALUE_SIGN:	mov	al, byte ptr es:[bp+24h]	;@0AB17
+CHECK_VALUE_SIGN:	mov	al, byte ptr es:[bp+OPND_VALUE_TOP]	;@0AB17
 	and	al, al	;@0AB1B
 	je	@@1	;@0AB1D
 	cmp	al, 0FFh	;@0AB1F
@@ -1367,7 +1367,7 @@ CHECK_VALUE_SIGN:	mov	al, byte ptr es:[bp+24h]	;@0AB17
 @@1:	test	word ptr ds:[MODE_FLAGS], 1008h	;@0AB23
 	jne	@@2	;@0AB29
 	cbw	;@0AB2B
-	cmp	ax, word ptr es:[bp+0Ch]	;@0AB2C
+	cmp	ax, word ptr es:[bp+OPND_VALUE_HIGH]	;@0AB2C
 	jne	CHECK_OVERFLOW	;@0AB30
 @@2:	ret	;@0AB32
 	even	;@0AB33
@@ -1376,9 +1376,9 @@ CHECK_VALUE_SIGN:	mov	al, byte ptr es:[bp+24h]	;@0AB17
 ; kind 0Bh symbol named by the number) gets its value: NUMBER_VALUE_BUFFER (AH = OPND_FLAGS bit 1)
 ; converts the text into OPND_VALUE, OPND_VALUE_HIGH and OPND_VALUE_TOP, and OPND_NUMBER_NAME and
 ; the flag are cleared; any other operand is left as it is.
-RESOLVE_OPERAND:	test	byte ptr es:[bp+4], 1	;@0AB34
+RESOLVE_OPERAND:	test	byte ptr es:[bp+OPND_FLAGS], 1	;@0AB34
 	je	@@1	;@0AB39
-	mov	ah, byte ptr es:[bp+4]	;@0AB3B
+	mov	ah, byte ptr es:[bp+OPND_FLAGS]	;@0AB3B
 	and	ah, 2	;@0AB3F
 	push	es	;@0AB42
 	push	bp	;@0AB43
@@ -1391,13 +1391,13 @@ RESOLVE_OPERAND:	test	byte ptr es:[bp+4], 1	;@0AB34
 	pop	bp	;@0AB55
 	pop	es	;@0AB56
 	mov	ax, word ptr [bx]	;@0AB57
-	mov	word ptr es:[bp+0Ah], ax	;@0AB59
+	mov	word ptr es:[bp+OPND_VALUE], ax	;@0AB59
 	mov	al, byte ptr [bx+4]	;@0AB5D
-	mov	byte ptr es:[bp+24h], al	;@0AB60
+	mov	byte ptr es:[bp+OPND_VALUE_TOP], al	;@0AB60
 	mov	ax, word ptr [bx+2]	;@0AB64
-	mov	word ptr es:[bp+0Ch], ax	;@0AB67
-	mov	word ptr es:[bp+8], 0	;@0AB6B
-	and	byte ptr es:[bp+4], 0FEh	;@0AB71
+	mov	word ptr es:[bp+OPND_VALUE_HIGH], ax	;@0AB67
+	mov	word ptr es:[bp+OPND_NUMBER_NAME], 0	;@0AB6B
+	and	byte ptr es:[bp+OPND_FLAGS], 0FEh	;@0AB71
 @@1:	ret	;@0AB76
 	db	0	; a zero byte to a word boundary: the end of an original module (inferred)	;@0AB77
 

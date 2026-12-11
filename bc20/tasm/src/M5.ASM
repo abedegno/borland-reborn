@@ -151,13 +151,13 @@ FAR32_PTR_TYPE:	mov	es, ax	;@03280
 ; DATA_VALUE_HANDLERS: SI = 1F9Eh, 1FA8h, 1FB2h, 1FBCh, 1FC6h, 1FD0h, 1FDAh or 1FE4h (every 0Ah
 ; from 1F9Eh).
 FOR_EACH_MEMBER:	push	es	;@0329E
-	mov	ax, word ptr es:[0Ch]	;@0329F
+	mov	ax, word ptr es:[DLIST_FIRST]	;@0329F
 	jmp	short @@2	;@032A3
-@@1:	mov	ax, word ptr es:[2]	;@032A5
+@@1:	mov	ax, word ptr es:[OBJ_NEXT]	;@032A5
 @@2:	or	ax, ax	;@032A9
 	je	@@4	;@032AB
 	mov	es, ax	;@032AD
-	mov	al, byte ptr es:[4]	;@032AF
+	mov	al, byte ptr es:[OBJ_KIND]	;@032AF
 	push	es	;@032B3
 	push	si	;@032B4
 	cmp	al, 2	;@032B5
@@ -175,35 +175,35 @@ FOR_EACH_MEMBER:	push	es	;@0329E
 	pop	es	;@032CB
 	jae	@@1	;@032CC
 @@4:	pop	es	;@032CE
-	mov	ax, word ptr es:[10h]	;@032CF
-	mov	dx, word ptr es:[12h]	;@032D3
+	mov	ax, word ptr es:[DLIST_SIZE]	;@032CF
+	mov	dx, word ptr es:[DLIST_SIZE_HIGH]	;@032D3
 	ret	;@032D8
-@@5:	mov	bx, word ptr es:[6]	;@032D9
-	mov	dx, word ptr es:[8]	;@032DE
-	mov	ax, word ptr es:[14h]	;@032E3
-	mov	cx, word ptr es:[16h]	;@032E7
+@@5:	mov	bx, word ptr es:[DUP_LOC]	;@032D9
+	mov	dx, word ptr es:[DUP_LOC_HIGH]	;@032DE
+	mov	ax, word ptr es:[DUP_COUNT]	;@032E3
+	mov	cx, word ptr es:[DUP_COUNT_HIGH]	;@032E7
 	call	word ptr [si]	;@032EC
 	jmp	@@3	;@032EE
-@@6:	mov	bx, word ptr es:[8]	;@032F0
-	mov	dx, word ptr es:[0Ah]	;@032F5
-	mov	cx, word ptr es:[0Ch]	;@032FA
+@@6:	mov	bx, word ptr es:[DENT_LOC]	;@032F0
+	mov	dx, word ptr es:[DENT_LOC_HIGH]	;@032F5
+	mov	cx, word ptr es:[DENT_COUNT]	;@032FA
 	mov	di, 0Eh	;@032FF
 	call	word ptr [si+2]	;@03302
 	jmp	@@3	;@03305
-@@7:	mov	bx, word ptr es:[8]	;@03307
-	mov	dx, word ptr es:[0Ah]	;@0330C
-	mov	cx, word ptr es:[0Ch]	;@03311
+@@7:	mov	bx, word ptr es:[DENT_LOC]	;@03307
+	mov	dx, word ptr es:[DENT_LOC_HIGH]	;@0330C
+	mov	cx, word ptr es:[DENT_COUNT]	;@03311
 	call	word ptr [si+4]	;@03316
 	jmp	@@3	;@03319
-@@8:	mov	cl, byte ptr es:[0Ah]	;@0331B
-	mov	bx, word ptr es:[0Bh]	;@03320
-	mov	dx, word ptr es:[0Dh]	;@03325
-	mov	ax, word ptr es:[0Fh]	;@0332A
-	mov	di, word ptr es:[11h]	;@0332E
+@@8:	mov	cl, byte ptr es:[FIXB_FIRST+FIX_KIND]	;@0331B
+	mov	bx, word ptr es:[FIXB_FIRST+FIX_LOC]	;@03320
+	mov	dx, word ptr es:[FIXB_FIRST+FIX_LOC_HIGH]	;@03325
+	mov	ax, word ptr es:[FIXB_FIRST+FIX_FRAME]	;@0332A
+	mov	di, word ptr es:[FIXB_FIRST+FIX_TARGET]	;@0332E
 	call	word ptr [si+6]	;@03333
 	jmp	@@3	;@03336
-@@9:	mov	bx, word ptr es:[6]	;@03338
-	mov	dx, word ptr es:[8]	;@0333D
+@@9:	mov	bx, word ptr es:[STRUC_LOC]	;@03338
+	mov	dx, word ptr es:[STRUC_LOC_HIGH]	;@0333D
 	call	word ptr [si+8]	;@03342
 	jmp	@@3	;@03345
 	db	0	; a 0 to an even address: TLINK's fill before a word-aligned segment piece, so likely a boundary of Borland's modules (inferred)	;@03347
@@ -1591,7 +1591,7 @@ OMF_END_RECORD:	push	bx	;@144C7
 	mov	ax, di	;@144CD
 	sub	ax, 2	;@144CF
 	sub	ax, bx	;@144D2
-	mov	word ptr es:[bx+1], ax	;@144D4
+	mov	word ptr es:[bx+OMFR_LENGTH], ax	;@144D4
 	mov	cx, di	;@144D8
 	mov	si, word ptr ds:[OBJ_BUFFER_USED]	;@144DA
 	sub	cx, si	;@144DE

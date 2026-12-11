@@ -194,8 +194,8 @@ PRINT_LINE_STUB	equ	$	; equ $, not a label, to keep the @@ scope
 HEAP_INIT:	mov	word ptr ds:[FREE_LIST], ax	;@0F9CA
 	mov	es, ax	;@0F9CD
 	xor	ax, ax	;@0F9CF
-	mov	word ptr es:[0], ax	;@0F9D1
-	mov	word ptr es:[2], cx	;@0F9D5
+	mov	word ptr es:[FBLK_NEXT], ax	;@0F9D1
+	mov	word ptr es:[FBLK_PARAS], cx	;@0F9D5
 	mov	word ptr ds:[HANDLE_FREE_LIST], ax	;@0F9DA
 	mov	word ptr ds:[FIRST_HANDLE_TABLE], ax	;@0F9DD
 	mov	word ptr ds:[LAST_HANDLE_TABLE], ax	;@0F9E0
@@ -215,31 +215,31 @@ HEAP_FREE_PARAS:	xor	ax, ax	;@0F9E5
 @@1:	jcxz	@@4	;@0F9EB
 	mov	di, cx	;@0F9ED
 	mov	es, word ptr ds:[FIRST_HANDLE_TABLE]	;@0F9EF
-@@2:	sub	di, word ptr es:[4]	;@0F9F3
+@@2:	sub	di, word ptr es:[HTAB_USED]	;@0F9F3
 	jb	@@3	;@0F9F8
-	mov	es, word ptr es:[2]	;@0F9FA
+	mov	es, word ptr es:[HTAB_NEXT]	;@0F9FA
 	jmp	@@2	;@0F9FF
-@@3:	add	di, word ptr es:[4]	;@0FA01
+@@3:	add	di, word ptr es:[HTAB_USED]	;@0FA01
 	shl	di, 1	;@0FA06
 	shl	di, 1	;@0FA08
-	add	ax, word ptr es:[di+2]	;@0FA0A
+	add	ax, word ptr es:[di+HFREE_SIZE]	;@0FA0A
 	mov	cx, word ptr es:[di]	;@0FA0E
 	jmp	@@1	;@0FA11
 @@4:	mov	cx, word ptr ds:[LAST_HANDLE_TABLE]	;@0FA13
 	jcxz	@@5	;@0FA17
 	mov	es, cx	;@0FA19
-	mov	cx, word ptr es:[6]	;@0FA1B
+	mov	cx, word ptr es:[HTAB_PARAS]	;@0FA1B
 	shl	cx, 1	;@0FA20
 	shl	cx, 1	;@0FA22
-	sub	cx, word ptr es:[4]	;@0FA24
+	sub	cx, word ptr es:[HTAB_USED]	;@0FA24
 	add	ax, cx	;@0FA29
 @@5:	shr	ax, 1	;@0FA2B
 	shr	ax, 1	;@0FA2D
 	mov	cx, word ptr ds:[FREE_LIST]	;@0FA2F
 @@6:	jcxz	@@7	;@0FA33
 	mov	es, cx	;@0FA35
-	add	ax, word ptr es:[2]	;@0FA37
-	mov	cx, word ptr es:[0]	;@0FA3C
+	add	ax, word ptr es:[FBLK_PARAS]	;@0FA37
+	mov	cx, word ptr es:[FBLK_NEXT]	;@0FA3C
 	jmp	@@6	;@0FA41
 @@7:	retf	;@0FA43
 C0F9B	ends
@@ -357,7 +357,7 @@ EXIT_PROGRAM:	call	RESTORE_INT18	;@14600
 ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 @@1:	cmp	word ptr es:[di], 1	;@1460F
 	jne	@@3	;@14613
-	mov	si, word ptr es:[di+0Eh]	;@14615
+	mov	si, word ptr es:[di+OPTSET_FILES]	;@14615
 @@2:	call	@@4	;@14619
 	jb	@@3	;@1461C
 	cmp	byte ptr es:[si], 0FFh	;@1461E
@@ -381,7 +381,7 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	and	word ptr ds:[CONSOLE_FLAGS], -3	;@1464D
 	mov	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@14652
 	mov	cx, word ptr ds:[FREE_MEMORY_PARAS]	;@14655
-	mov	dx, word ptr es:[di+8]	;@14659
+	mov	dx, word ptr es:[di+OPTSET_HEAP]	;@14659
 	call	far ptr FAR_HEAP_INIT	;@1465D
 	jae	@@6	;@14662
 	pop	si	;@14664
@@ -426,13 +426,13 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	pop	es	;@146BB
 	pop	di	;@146BC
 	push	si	;@146BD
-	mov	bx, word ptr es:[di+0Ah]	;@146BE
-	mov	ax, word ptr es:[di+2]	;@146C2
+	mov	bx, word ptr es:[di+OPTSET_HASH]	;@146BE
+	mov	ax, word ptr es:[di+OPTSET_FLAGS]	;@146C2
 	mov	word ptr ds:[OPTION_FLAGS], ax	;@146C6
-	mov	ax, word ptr es:[di+4]	;@146C9
+	mov	ax, word ptr es:[di+OPTSET_PASSES]	;@146C9
 	mov	word ptr ds:[PASSES_LEFT], ax	;@146CD
 	mov	word ptr ds:[MAX_PASSES], ax	;@146D0
-	mov	ax, word ptr es:[di+6]	;@146D3
+	mov	ax, word ptr es:[di+OPTSET_SIGLEN]	;@146D3
 	mov	word ptr ds:[SIGNIFICANT_LENGTH], ax	;@146D7
 	mov	word ptr ds:[MAX_RECORDED_ERRORS], 64h	;@146DA
 	mov	word ptr ds:[MAX_RECORDED_MESSAGES], 0FFFFh	;@146E0
@@ -471,10 +471,10 @@ ASSEMBLE_FILE_SETS:	les	di, dword ptr ds:[FIRST_OPTION_SET]	;@1460B
 	push	di	;@1473C
 	push	es	;@1473D
 	push	si	;@1473E
-	lea	si, [di+10h]	;@1473F
+	lea	si, [di+OPTSET_TEXT]	;@1473F
 	push	es	;@14742
 	pop	ds	;@14743
-@@12:	cmp	si, word ptr es:[di+0Eh]	;@14744
+@@12:	cmp	si, word ptr es:[di+OPTSET_FILES]	;@14744
 	jae	@@15	;@14748
 	lodsb	;@1474A
 	push	ds	;@1474B
@@ -976,20 +976,20 @@ start:	cld	;@15217
 	mov	cx, ds	;@1522E
 	add	ax, cx	;@15230
 	mov	word ptr ds:[FREE_MEMORY_SEGMENT], ax	;@15232
-	mov	ax, word ptr es:[2]	;@15235
+	mov	ax, word ptr es:[PSP_MEM_TOP]	;@15235
 	sub	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@15239
 	mov	word ptr ds:[FREE_MEMORY_PARAS], ax	;@1523D
 	mov	bx, 81h	;@15240
 	mov	word ptr ds:[COMMAND_TAIL_PTR], bx	;@15243
 	mov	word ptr ds:[PSP_SEGMENT], es	;@15247
-	add	bl, byte ptr es:[80h]	;@1524B
+	add	bl, byte ptr es:[PSP_TAIL_LENGTH]	;@1524B
 	mov	byte ptr es:[bx], 0	;@15250
 	mov	word ptr ds:[ENVIRONMENT_SEGMENT], 0	;@15254
 	mov	ah, 30h	;@1525A
 	int	21h	;@1525C
 	cmp	al, 3	;@1525E
 	jb	@@2	;@15260
-	mov	ax, word ptr es:[2Ch]	;@15262
+	mov	ax, word ptr es:[PSP_ENV]	;@15262
 	mov	word ptr ds:[ENVIRONMENT_SEGMENT], ax	;@15266
 	push	ds	;@15269
 	mov	ds, ax	;@1526A
@@ -1453,17 +1453,17 @@ OPTION_SETS_INIT:	mov	ax, word ptr ds:[FREE_MEMORY_SEGMENT]	;@1559D
 ; [OPTION_BLOCK_END] past it (out of memory when [OPTION_BLOCK_LIMIT] is reached).
 START_FILE_SET:	push	es	;@155C4
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@155C5
-	lea	ax, [di+10h]	;@155C9
+	lea	ax, [di+OPTSET_TEXT]	;@155C9
 	cmp	ax, word ptr ds:[OPTION_BLOCK_LIMIT]	;@155CC
 	jae	@@1	;@155D0
 	mov	word ptr es:[di], 1	;@155D2
-	mov	word ptr es:[di+2], 40h	;@155D7
-	mov	word ptr es:[di+4], 1	;@155DD
-	mov	word ptr es:[di+6], 0FFh	;@155E3
-	mov	word ptr es:[di+8], 0	;@155E9
-	mov	word ptr es:[di+0Ah], 1FFFh	;@155EF
-	mov	word ptr es:[di+0Ch], ax	;@155F5
-	mov	word ptr es:[di+0Eh], ax	;@155F9
+	mov	word ptr es:[di+OPTSET_FLAGS], 40h	;@155D7
+	mov	word ptr es:[di+OPTSET_PASSES], 1	;@155DD
+	mov	word ptr es:[di+OPTSET_SIGLEN], 0FFh	;@155E3
+	mov	word ptr es:[di+OPTSET_HEAP], 0	;@155E9
+	mov	word ptr es:[di+OPTSET_HASH], 1FFFh	;@155EF
+	mov	word ptr es:[di+OPTSET_TEXT_END], ax	;@155F5
+	mov	word ptr es:[di+OPTSET_FILES], ax	;@155F9
 	mov	word ptr ds:[OPTION_BLOCK_END], ax	;@155FD
 	pop	es	;@15600
 	ret	;@15601
@@ -1551,7 +1551,7 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	inc	cx	;@156A9
 	inc	cx	;@156AA
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@156AB
-	mov	si, word ptr es:[di+0Ch]	;@156AF
+	mov	si, word ptr es:[di+OPTSET_TEXT_END]	;@156AF
 	push	si	;@156B3
 	push	cx	;@156B4
 	call	OPTION_ROOM	;@156B5
@@ -1563,8 +1563,8 @@ ADD_OPTION_TEXT:	push	es	;@156A1
 	stosb	;@156BD
 	call	COPY_STRING_Z	;@156BE
 	mov	si, word ptr ds:[CURRENT_OPTION_SET]	;@156C1
-	mov	word ptr es:[si+0Ch], di	;@156C5
-	add	word ptr es:[si+0Eh], cx	;@156C9
+	mov	word ptr es:[si+OPTSET_TEXT_END], di	;@156C5
+	add	word ptr es:[si+OPTSET_FILES], cx	;@156C9
 	pop	es	;@156CD
 	ret	;@156CE
 ; ADD_OPTION_STRING: the byte AL and the zero-ended string SI inserted in the current option set
@@ -1579,7 +1579,7 @@ ADD_OPTION_STRING	label	near
 	inc	cx	;@156D7
 	inc	cx	;@156D8
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@156D9
-	mov	si, word ptr es:[di+0Eh]	;@156DD
+	mov	si, word ptr es:[di+OPTSET_FILES]	;@156DD
 	push	si	;@156E1
 	call	OPTION_ROOM	;@156E2
 	pop	di	;@156E5
@@ -1588,7 +1588,7 @@ ADD_OPTION_STRING	label	near
 	stosb	;@156E8
 	call	COPY_STRING_Z	;@156E9
 	mov	si, word ptr ds:[CURRENT_OPTION_SET]	;@156EC
-	mov	word ptr es:[si+0Eh], di	;@156F0
+	mov	word ptr es:[si+OPTSET_FILES], di	;@156F0
 	pop	es	;@156F4
 	ret	;@156F5
 ; OPTION_ROOM: a gap of CX bytes opened at ES:SI in the option sets' block: the bytes from SI to
@@ -1660,7 +1660,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15787
 	mov	di, word ptr ds:[OPTION_BLOCK_END]	;@1578B
 	lds	si, dword ptr ds:[CURRENT_OPTION_SET]	;@1578F
-	mov	si, word ptr [si+0Eh]	;@15793
+	mov	si, word ptr [si+OPTSET_FILES]	;@15793
 @@6:	push	ss	;@15796
 	pop	es	;@15797
 	mov	di, SOURCE_FILE_NAME	;@15798
@@ -1755,7 +1755,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0	;@15724
 @@20:	call	@@23	;@1588E
 @@21:	push	es	;@15891
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15892
-	or	word ptr es:[di+2], 20h	;@15896
+	or	word ptr es:[di+OPTSET_FLAGS], 20h	;@15896
 	pop	es	;@1589B
 @@22:	clc	;@1589C
 	ret	;@1589D
@@ -1965,14 +1965,14 @@ OPEN_RESPONSE_FILE:	cmp	word ptr ds:[RESPONSE_STACK_TOP], XREF_FILE_NAME+0BCh	;@
 	sub	bx, word ptr ds:[ARG_POINTER]	;@15A86
 	sub	ax, bx	;@15A8A
 	sbb	dx, 0	;@15A8C
-	mov	word ptr [si+2], ax	;@15A8F
-	mov	word ptr [si+4], dx	;@15A92
+	mov	word ptr [si+RSTK_POS], ax	;@15A8F
+	mov	word ptr [si+RSTK_POS_HIGH], dx	;@15A92
 	pop	bx	;@15A95
 	jmp	short @@2	;@15A96
 @@1:	mov	ax, word ptr ds:[ARG_POINTER]	;@15A98
-	mov	word ptr [si+2], ax	;@15A9B
+	mov	word ptr [si+RSTK_POS], ax	;@15A9B
 	mov	ax, word ptr ds:[ARG_POINTER+2]	;@15A9E
-	mov	word ptr [si+4], ax	;@15AA1
+	mov	word ptr [si+RSTK_POS_HIGH], ax	;@15AA1
 @@2:	mov	word ptr ds:[RESPONSE_HANDLE], bx	;@15AA4
 	mov	word ptr ds:[ARG_POINTER+2], ds	;@15AA8
 	call	READ_RESPONSE_BLOCK	;@15AAC
@@ -2025,8 +2025,8 @@ END_RESPONSE_FILE:	mov	bx, word ptr ds:[RESPONSE_HANDLE]	;@15AFB
 	mov	word ptr ds:[RESPONSE_STACK_TOP], si	;@15B14
 	mov	ax, word ptr [si]	;@15B18
 	mov	word ptr ds:[RESPONSE_HANDLE], ax	;@15B1A
-	mov	dx, word ptr [si+2]	;@15B1D
-	mov	cx, word ptr [si+4]	;@15B20
+	mov	dx, word ptr [si+RSTK_POS]	;@15B1D
+	mov	cx, word ptr [si+RSTK_POS_HIGH]	;@15B20
 	and	ax, ax	;@15B23
 	je	@@1	;@15B25
 	mov	bx, ax	;@15B27
@@ -2123,14 +2123,14 @@ PEEK_ARG_CHAR:	mov	al, byte ptr ds:[PEEKED_ARG_CHAR]	;@15BB9
 ; FIND_OPTION: jump to the handler of the option letter AL in the table at CS:SI (OPTIONS):
 ; the table's first word is the handler of a letter it does not have.
 FIND_OPTION:	mov	bx, word ptr cs:[si]	;@15BC8
-	mov	cl, byte ptr cs:[si+2]	;@15BCB
+	mov	cl, byte ptr cs:[si+OPTTAB_COUNT]	;@15BCB
 	xor	ch, ch	;@15BCF
 @@1:	add	si, 3	;@15BD1
 	cmp	al, byte ptr cs:[si]	;@15BD4
 	je	@@2	;@15BD7
 	loop	@@1	;@15BD9
 	jmp	bx	;@15BDB
-@@2:	mov	bx, word ptr cs:[si+1]	;@15BDD
+@@2:	mov	bx, word ptr cs:[si+OPTENT_HANDLER]	;@15BDD
 	clc	;@15BE1
 	jmp	bx	;@15BE2
 ; ARG_ERROR: a command-line error: the message DX (in CS), the text SI (in DGROUP, the switch at
@@ -2296,7 +2296,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 @@1:	call	PARSE_ARG_NUMBER	;@15D01
 	jb	@@3	;@15D04
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15D06
-	mov	word ptr es:[di+0Ah], ax	;@15D0A
+	mov	word ptr es:[di+OPTSET_HASH], ax	;@15D0A
 	clc	;@15D0E
 	ret	;@15D0F
 @@2:	call	PARSE_ARG_NUMBER	;@15D10
@@ -2304,7 +2304,7 @@ OPT_K:	call	NEXT_ARG_CHAR	;@15CE0
 	mov	bx, 40h	;@15D15
 	mul	bx	;@15D18
 	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15D1A
-	mov	word ptr es:[di+8], ax	;@15D1E
+	mov	word ptr es:[di+OPTSET_HEAP], ax	;@15D1E
 	clc	;@15D22
 	ret	;@15D23
 @@3:	jmp	near ptr ERROR_INVALID_NUMBER_ARG	;@15D24
@@ -2341,7 +2341,7 @@ OPT_M:	call	PEEK_ARG_CHAR	;@15D49
 	jne	@@2	;@15D69
 	inc	ax	;@15D6B
 @@2:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15D6C
-	mov	word ptr es:[di+4], ax	;@15D70
+	mov	word ptr es:[di+OPTSET_PASSES], ax	;@15D70
 	clc	;@15D74
 	ret	;@15D75
 @@3:	call	NEXT_ARG_CHAR	;@15D76
@@ -2365,7 +2365,7 @@ OPT_M:	call	PEEK_ARG_CHAR	;@15D49
 	jae	@@7	;@15DA8
 	mov	ax, 20h	;@15DAA
 @@7:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15DAD
-	mov	word ptr es:[di+6], ax	;@15DB1
+	mov	word ptr es:[di+OPTSET_SIGLEN], ax	;@15DB1
 	clc	;@15DB5
 	ret	;@15DB6
 ; OPT_N: the option /n: no symbol tables in the listing.
@@ -2449,8 +2449,8 @@ ERROR_BAD_SWITCH_ARG	label	near
 ; bits AX (or kept under the mask BX, then given AX).
 SET_OPTION_FLAGS:	mov	bx, 0FFFFh	;@15E4A
 MERGE_OPTION_FLAGS:	les	di, dword ptr ds:[CURRENT_OPTION_SET]	;@15E4D
-	and	word ptr es:[di+2], bx	;@15E51
-	or	word ptr es:[di+2], ax	;@15E55
+	and	word ptr es:[di+OPTSET_FLAGS], bx	;@15E51
+	or	word ptr es:[di+OPTSET_FLAGS], ax	;@15E55
 	clc	;@15E59
 	ret	;@15E5A
 ; OPT_I_PATH, OPT_DJ_TEXT: /i's path, and /d's or /j's text, added as option text.
