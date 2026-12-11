@@ -60,16 +60,22 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   symbol (`SYM_`, and by its kind `LABEL_`, `SEG_`, `MEMBER_`, `FIELD_`, `STRUC_`, `MLABEL_`...),
   its data block (`DATA_`, `TEXT_`, `MAC_`, `REC_`...) and the lists hung off it, the value record
   (`VALUE_`), the operand (`OPND_`), the source record (`SRC_`), the object item and stream entry
-  (`OBJ_`, `OSEG_`, `OPUB_`...) and the error record (`ERR_`). The offsets are TASM's: each kind
+  (`OBJ_`, `OSEG_`, `OPUB_`...), the error record (`ERR_`), and the kinds named later in TASM's
+  source (its FIELDS.INC: the heap's free blocks, the listing buffers, cross-reference entries,
+  include paths, text blocks, data lists, stream, debug and type entries; its DGROUP.INC: the
+  save blocks, pass list entries, operand pool and real-number work record). The offsets are TASM's: each kind
   was checked against the TASMX routine that builds it (NEW_SYMBOL, NEW_OPERAND,
   INIT_SOURCE_RECORD, NEW_OBJ_ITEM, ERROR_REPORT_FAR...), and at each of the 1,400-odd
   instructions where TASM's code names a field and TASMX's has the same instruction, the offset is
   the same. The code writes a field's name (`es:[bp+SYM_KIND]`, `[di+SRC_FLAGS]`) where TASM's
   writes it at the same instruction, where TASMX's own instructions differ but the block is plain
   (after NEW_OBJ_ITEM, say), and where another named field of the same block is used in the same
-  straight run of code. The `[bp+N]` and `[reg+N]` references left as numbers (about 1,200) are
-  where TASM's source also writes a number (its dataflow could not tell the block's kind), and the
-  heap's own block headers in TASMX's heap routines.
+  straight run of code (about 3,050 references; 1,071 of them carried from TASM's later naming
+  at the aligned instructions, and 59 more where TASMX's instructions differ from TASM's in the
+  same routine: a link TASM loads into ES that TASMX passes to HANDLE_ADDRESS, say). The 71
+  `[bp+N]`, `[bp]` and `[reg+N]` references left as numbers are the heap's own block headers in
+  TASMX's heap routines, and the offsets TASM's source also leaves as numbers (bytes of text,
+  words of multiword numbers, DGROUP tables called through, a hash table slot at ES:BP).
 - **The data segment** (TASMX3.ASM): every variable and table is a label with its description,
   the initialized data up to 36A0h and the uninitialized data (from DATA_END) after it, then the
   stack (STACK_BOTTOM, 400h bytes, to STACK_TOP); each label of TASM's M7.ASM is here under the same name, at its
@@ -103,7 +109,7 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   - the checksum is the 32-bit sum of the file's doublewords.
   This is a native difference: Borland built the file with another linker, which we don't
   have.
-- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py` regenerates the draft that src/TASMX1.ASM and TASMX2.ASM started from (stub.py: src/STUB.ASM); the source has been edited by hand since (names, comments, the module split and the changes below), so `--check` no longer gives the committed source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.
+- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py` regenerates the draft that src/TASMX1.ASM and TASMX2.ASM started from (stub.py: src/STUB.ASM); the source has been edited by hand since (names, comments, the module split and the changes below), so `--check` no longer gives the committed source. The routine names in tools/gen/tasmx_names.tsv were updated to the reviewed source's on 2026-12-11 (each address takes the label the source has at that `;@` address), so a regenerated draft has today's names; it still does not equal the source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.
 
 ## Changing the source
 
@@ -158,3 +164,16 @@ conditionals, FPU instructions, EXTRN and PUBLIC, local labels, a listing with c
 /zi; Ideal mode with ARG, USES and LOCAL): the object files and listings (dates and times
 aside) were the same as the original TASMX.EXE's in every case. The same pads in the source
 before these changes give a TASMX.EXE that does not assemble the tests.
+
+**Run the padded builds yourself:** `make padtest` (or `../../.venv/bin/python tools/padtest.py`).
+It copies src/ to a scratch directory, puts in the pads, builds the copy with tools/build.py and
+compares the padded TASMX.EXE with Borland's on the sources in [tests/](tests/), in about half a
+minute: a control without pads, 1 to 7 bytes, 16 bytes and 300 bytes at the points above, 137
+bytes in SEG1, and a negative control (2 bytes inside STATEMENT_HANDLER_TABLE, which must make
+the outputs differ). It exits with 0 when all of them come out as expected. It needs DOSBox-X and
+a DPMI host: Borland C++ 3.0's DPMIRES.EXE, DPMI16BI.OVL and DPMILOAD.EXE, from the directory
+named by BC30_BIN or from toolchains/BC30/BIN (BC 3.0 is not one of the toolchains
+scripts/setup-toolchains.py installs). Each assembly runs in a DOSBox-X session of its own: with
+several in one session the host loses memory, and a padded TASMX could hang or list a `[BP+n]`
+symbol without its "+". The host's "Protected mode error 8003" as TASMX exits comes or goes with
+the offset of the stack, so the comparison leaves it out.

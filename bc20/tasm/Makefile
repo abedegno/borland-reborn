@@ -5,3 +5,10 @@ check:
 	$(PYTHON) tools/build.py
 
 .PHONY: check
+
+# padded builds: src/ copied, padded and built in a scratch directory, the result compared with
+# Borland's program on tests/ (tools/padtest.py; --list shows the pads)
+padtest:
+	$(PYTHON) tools/padtest.py
+
+.PHONY: padtest

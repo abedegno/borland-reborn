@@ -41,6 +41,15 @@ From a project directory, for example:
 The check holds only while a draft is as generated. Once names and comments are added to a
 project's source, the spec and the fallback list stay as the record of how it began.
 
+## Checking that a source can change size
+
+- [padlib.py](padlib.py): the padded-build test the assembler projects share (`make padtest` in
+  tasm, tasmx and tlink). It copies a project's src/ to a scratch directory, puts in pads of
+  chosen sizes at points named by their `;@` addresses, builds the copy with the project's own
+  tools/build.py, runs the padded program and Borland's on the project's tests/, and compares the
+  outputs. Each project's tools/padtest.py says where the pads go and what to run. tkernel has
+  its own padtest.py, which runs the kernel in DOSBox-X.
+
 ## Image formats
 
 - [ne2mz.py](ne2mz.py), [mz2ne.py](mz2ne.py): a New Executable's segments as a DOS image for

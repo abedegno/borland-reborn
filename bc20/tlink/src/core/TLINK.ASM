@@ -2450,7 +2450,7 @@ GET_OPTIONS:	mov	di, 11Eh	;@00B15
 	mov	byte ptr ds:[PACK_CODE_SEGMENTS], 1	;@00B21
 	mov	word ptr ds:[PACK_CODE_LIMIT], 2000h	;@00B26
 	mov	word ptr ds:[NE_SEGMENT_ALIGNMENT], 200h	;@00B2C
-	mov	word ptr ds:[DATA_SEGMENT_PTR], 10h	;@00B32
+	mov	word ptr ds:[DATA_SEGMENT_PTR], offset DATA_SEGMENT	;@00B32
 	mov	word ptr ds:[DATA_SEGMENT_PTR+2], seg CORE_START	;@00B38
 	call GET_SWITCH_CHAR	;@00B3E
 	mov	byte ptr ds:[SWITCH_CHAR], al	;@00B41

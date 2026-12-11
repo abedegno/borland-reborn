@@ -167,10 +167,24 @@ output (the screen log, the five programs and the five maps) was the same, byte 
 unpadded TLINK.EXE's. The same pads without these changes failed at once (`Fatal: Unable to open
 file 'm1...'`, `Fatal: t.def (1) : Syntax error`).
 
+**Run the padded builds yourself:** `make padtest` (or `../../.venv/bin/python tools/padtest.py`).
+It copies src/ to a scratch directory, puts in the pads, builds the copy with tools/build.py and
+links six jobs with the padded TLINK.EXE and with Borland's, in about half a minute: the five
+above (inputs in [tests/](tests/), assembled, compiled and put in libraries with Borland's tools
+at the start of the run; TASM's objects from ../tasm/src) and TLINK's own objects. It runs a
+control without pads, pads of 3 to 7 bytes, of 16 and of about 300 bytes with TLBSS made larger,
+TLBSS alone, and a negative control (3 bytes inside BUILTIN_NAMES, which must make the outputs
+differ), and exits with 0 when all of them come out as expected. The pads at "the start of the
+code" go before SET_DEFAULTS, and a further run (corestart) puts 301 bytes before CORE_START and
+DATA_SEGMENT. That run found GET_OPTIONS setting DATA_SEGMENT_PTR to the number 10h; it now says
+`offset DATA_SEGMENT`.
+
 ## Tools
 
 - [tools/build.py](tools/build.py): the build and the comparison.
 - [tools/gate.sh](tools/gate.sh): matches every file, checks the core, runs the build.
+- [tools/padtest.py](tools/padtest.py): the padded-build tests (`make padtest`), with
+  [../tools/padlib.py](../tools/padlib.py).
 - [tools/segdiff.py](tools/segdiff.py): one file's code against its target, with a diff.
 - [tools/asmcheck.py](tools/asmcheck.py): an assembly module against the image, line by line.
 - [tools/disasm.py](tools/disasm.py): a range of the image, with relocations marked.
