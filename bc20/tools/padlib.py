@@ -70,12 +70,14 @@ class Suite:
     None, original bytes or None)}; required: outputs the original must give (a check that the
     tests ran at all); prepare(shared): optional, run once before the configurations;
     requirements(): optional, a message when something needed is missing, else None;
-    mask(name, data): optional, more masking after padlib.mask."""
+    mask(name, data): optional, more masking after padlib.mask; build_args: arguments for the
+    main() of the project's tools/build.py."""
     def __init__(self, name, project, built, original, points, configs, run_tests, required=(),
-                 prepare=None, requirements=None, mask=None):
+                 prepare=None, requirements=None, mask=None, build_args=()):
         self.name, self.project, self.built, self.original = name, project, built, original
         self.points, self.configs, self.run_tests, self.required = points, configs, run_tests, list(required)
         self.prepare, self.requirements, self.mask = prepare, requirements, mask
+        self.build_args = build_args
 
 
 # ---------------------------------------------------------------------------------------
@@ -120,19 +122,24 @@ def apply(srcdir, points, config):
 # build
 
 def stage_project(project, work):
-    """WORK/bc20/NAME: src/ copied, everything else linked to the project (tools/build.py
-    finds ../tools from R, so WORK/bc20/tools links to bc20/tools)"""
+    """WORK/bc20/NAME: src/ copied, everything else linked to the project; the other projects
+    and exhume/, scripts/ and toolchains/ are linked beside it, where tools/build.py looks"""
     proj = os.path.join(work, 'bc20', os.path.basename(project))
     os.makedirs(proj)
     for e in os.listdir(project):
         if e not in ('src', 'build', 'tests'):
             os.symlink(os.path.join(project, e), os.path.join(proj, e))
     shutil.copytree(os.path.join(project, 'src'), os.path.join(proj, 'src'))
-    os.symlink(os.path.join(BC20, 'tools'), os.path.join(work, 'bc20', 'tools'))
+    # the other projects, and what the build takes from the repository's root
+    for e in os.listdir(BC20):
+        if e != os.path.basename(project) and os.path.isdir(os.path.join(BC20, e)):
+            os.symlink(os.path.join(BC20, e), os.path.join(work, 'bc20', e))
+    for e in ('exhume', 'scripts', 'toolchains'):
+        os.symlink(os.path.join(ROOT, e), os.path.join(work, e))
     return proj
 
 
-def build(project, proj):
+def build(project, proj, args=()):
     """run PROJECT's tools/build.py on the copy PROJ; (status, output): status 'identical',
     'differs' or 'failed'"""
     spec = importlib.util.spec_from_file_location('padtest_build', os.path.join(project, 'tools', 'build.py'))
@@ -142,7 +149,7 @@ def build(project, proj):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         try:
-            rc = mod.main()
+            rc = mod.main(*args)
         except SystemExit as e:
             rc = e.code
             if not isinstance(rc, int):
@@ -239,7 +246,7 @@ def run_config(suite, config, work, shared):
     try:
         proj = stage_project(suite.project, work)
         res['pads'] = apply(os.path.join(proj, 'src'), suite.points, config)
-        status, out = build(suite.project, proj)
+        status, out = build(suite.project, proj, suite.build_args)
         res['build'] = status
         open(os.path.join(work, 'build.log'), 'w').write(out)
         exe = os.path.join(proj, 'build', 'link', suite.built)

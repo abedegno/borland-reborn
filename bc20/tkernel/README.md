@@ -151,7 +151,7 @@ the install), the driver's real mode interrupt reflectors (`add dx, 2C40h` and `
 now REFLECTORS) and the `AIA=` name STARTUP_CHECKS looks for (`mov si, 510h`, now AIA_ENV_NAME
 in M1).
 
-`make padtest` ([tools/padtest.py](tools/padtest.py)) runs TKERNEL.EXE in DOSBox-X: Borland's,
+`make padtest` ([tools/padtest.py](tools/padtest.py)) runs TKERNEL.EXE in DOSBox-X and in QEMU: Borland's,
 ours, and three builds with 18 pads each (odd sizes, 16 bytes, about 300 bytes) at the end of
 each module's piece of a segment and between routines, in DRV_CODE, DRV_PM_CODE, DRV_DATA,
 DRV_STRINGS, TMSG_TEXT_SEG, DRV_BANNER, DRV_START, MACHINE_DB_SEG, KDATA, KSTUBS and KCODE.
@@ -159,10 +159,23 @@ DRV_CODE before the `$+65Ah` jump gets only multiples of 16 bytes (DRV_PM_CODE s
 paragraph, so the jump and its target move together), MACHINE_DB_CODE none. Each build installs
 the kernel, is started again, removes it and is asked to remove it again, with DOSBox-X's EMS
 on and off, and must print what Borland's prints. A fourth build with a pad between the `$+65Ah`
-jump and its target must hang, and does (with the jump's number corrected, it runs). It needs
-DOSBox-X on the PATH (or EXHUME_DOSBOX_X) besides what the build needs; work files go to
-build/padtest/. Compiling and linking through BCCX and TLINKX (`tools/padtest.py --workload`,
-with [tests/HELLO.C](tests/HELLO.C)) does not run in DOSBox-X: when the loader starts its task,
-TKERNEL switches tasks by a far jump to a 286 TSS (CREATE_TASK, JUMP_TO_TASK), which DOSBox-X
-does not emulate ("E_Exit: JMP Illegal descriptor type 1"; DOSBox Staging stops the same way).
-The kernel's task and request code is so far checked only by the byte comparison.
+jump and its target must hang, and does (with the jump's number corrected, it runs). 
+
+Then each build but the last runs real work in QEMU ([../tools/pmjobs.py](../tools/pmjobs.py)): BCCX
+compiles seven C and C++ sources (debug information, optimization, three memory models, one file
+with errors) and TLINKX links six programs (TASM's modules, a Windows program, a .COM file and
+others), so the kernel creates and ends 13 tasks and serves their DOS, memory and disk requests.
+All 34 objects, programs, maps and logs must be what Borland's TKERNEL gives. With Borland's,
+BCCX's objects and TLINKX's programs must also be the real-mode BCC's and TLINK's (TASM's link
+aside: TLINK reports fixup overflows there and TLINKX does not). DOSBox-X cannot run this: the
+kernel switches tasks by a far jump to a 286 TSS (CREATE_TASK, JUMP_TO_TASK), at which it stops
+("E_Exit: JMP Illegal descriptor type 1").
+
+This found one more address written as a number: the PSP terminate address the driver gives an
+ending program (03938, `3970h`, now PROCESS_ENDED). With a pad before it in DRV_CODE, the first
+program under the kernel ran and every later one was refused ("TKERNEL.EXE is already in use").
+Installing and removing the kernel never reaches it.
+
+It needs DOSBox-X (or EXHUME_DOSBOX_X), QEMU, mtools and the FreeDOS boot floppy
+([../../docs/SETUP.md](../../docs/SETUP.md)) besides what the build needs; `--no-workload` leaves
+the QEMU part out. Work files go to build/padtest/. It takes about a minute.

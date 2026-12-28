@@ -2,6 +2,7 @@
 """Install the Borland toolchains this repository needs from the WinWorld downloads.
 
     python3 scripts/setup-toolchains.py --bc20 PATH --tc201 PATH [--tc101 PATH]
+                                        [--bc30 PATH] [--freedos PATH]
 
 PATH is the downloaded .7z archive, or a folder holding its floppy images:
   --bc20   Borland C++ 2.0, the "Borland CPP 2.0 (1991) (3.5-720k)" set (DISK01.IMG ... DISK11.IMG)
@@ -12,7 +13,14 @@ PATH is the downloaded .7z archive, or a folder holding its floppy images:
            https://winworldpc.com/product/turbo-c/1x
            Only the Borland C++ 2.0 utilities (bc20/touch and the others) need it: Borland built
            them with Turbo C++.
-Each product is unpacked into toolchains/BC20, toolchains/TC201 or toolchains/TC101 at the
+  --bc30   Borland C++ 3.0, the "Borland CPP 3.0 (3.5-1.44mb)" set (disk01.img ... disk08.img)
+           https://winworldpc.com/product/borland-c/30
+           Only its DPMI host is installed, which bc20/tasmx's padded-build test runs TASMX on.
+  --freedos  FreeDOS 1.3's Floppy Edition, FD13-FloppyEdition.zip (or its 144m/x86BOOT.img)
+           https://www.freedos.org/download/
+           Only the boot floppy is installed, which the tests that run in QEMU start from
+           (bc20/tkernel and bc20/xloader; bc20/tools/qemudos.py).
+Each product is unpacked into its folder of toolchains/ (BC20, TC201, TC101, BC30, FREEDOS) at the
 repository root, and every file is checked against scripts/toolchain-manifest.sha256: the
 builds reproduce the originals byte for byte only with exactly these compilers, assemblers,
 linkers, libraries and headers. Products can be installed in separate runs.
@@ -36,9 +44,11 @@ DEST = ROOT / 'toolchains'
 MANIFEST = Path(__file__).with_name('toolchain-manifest.sha256')
 REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20/LIB/CS.LIB',
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
-            'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM'}
+            'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
+            'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
-NEEDED_BY = {'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)'}
+NEEDED_BY = {'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
+             'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
 
 
 def die(msg):
@@ -201,6 +211,36 @@ def setup_tc101(path, work):
         shutil.copy(f, tc / sub / f.name.upper())
 
 
+# Borland C++ 3.0's DPMI host (BC 2.0's own DPMILOAD.EXE has no server with it)
+BC30_DPMI = ('DPMIRES.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL', 'DPMIINST.EXE')
+
+
+def setup_bc30(path, work):
+    disks = work / 'bc30-disks'
+    for img in images(path, work):
+        copy_all(img, disks / img.stem.upper())
+    z = find(disks, 'BIN.ZIP')
+    if not z:
+        die('BIN.ZIP not found: is this the 3.5" "Borland CPP 3.0" set?')
+    unzip(z, DEST / 'BC30' / 'BIN', list(BC30_DPMI))
+
+
+def setup_freedos(path, work):
+    p = Path(path).expanduser()
+    if p.is_file() and zipfile.is_zipfile(p):
+        with zipfile.ZipFile(p) as z:
+            hits = [n for n in z.namelist() if n.lower() == '144m/x86boot.img']
+            if not hits:
+                die(f'no 144m/x86BOOT.img in {p.name}: is it FD13-FloppyEdition.zip?')
+            data = z.read(hits[0])
+    elif p.is_file():
+        data = p.read_bytes()
+    else:
+        die(f'{path} is not a file')
+    (DEST / 'FREEDOS').mkdir(parents=True, exist_ok=True)
+    (DEST / 'FREEDOS' / 'X86BOOT.IMG').write_bytes(data)
+
+
 def verify():
     bad, missing, ok = [], [], 0
     absent = set()
@@ -233,11 +273,13 @@ def main():
     ap.add_argument('--bc20', help='Borland C++ 2.0 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc201', help='Turbo C 2.01 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc101', help='Turbo C++ 1.01 download (.7z) or folder of its floppy images')
+    ap.add_argument('--bc30', help='Borland C++ 3.0 download (.7z) or folder of its floppy images (its DPMI host only)')
+    ap.add_argument('--freedos', help="FreeDOS 1.3's FD13-FloppyEdition.zip (its boot floppy only)")
     ap.add_argument('--verify-only', action='store_true', help='only check an existing toolchains/ folder')
     a = ap.parse_args()
     if not a.verify_only:
-        if not (a.bc20 or a.tc201 or a.tc101):
-            ap.error('name at least one of --bc20, --tc201 and --tc101 (or --verify-only)')
+        if not (a.bc20 or a.tc201 or a.tc101 or a.bc30 or a.freedos):
+            ap.error('name at least one of --bc20, --tc201, --tc101, --bc30 and --freedos (or --verify-only)')
         with tempfile.TemporaryDirectory() as tmp:
             if a.bc20:
                 setup_bc20(a.bc20, Path(tmp))
@@ -245,6 +287,10 @@ def main():
                 setup_tc201(a.tc201, Path(tmp))
             if a.tc101:
                 setup_tc101(a.tc101, Path(tmp))
+            if a.bc30:
+                setup_bc30(a.bc30, Path(tmp))
+            if a.freedos:
+                setup_freedos(a.freedos, Path(tmp))
     verify()
     link_projects()
 

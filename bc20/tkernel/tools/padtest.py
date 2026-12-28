@@ -1,9 +1,10 @@
 """Run TKERNEL.EXE in DOSBox-X: Borland's, ours (from src/), and builds with pads put into a copy
 of src/, and compare what each one prints.
 
-    python3 tools/padtest.py [--workload] [--only NAME] [--keep]
+    python3 tools/padtest.py [--no-workload] [--only NAME] [-j N] [--keep]
 
-Needs: DOSBox-X (`dosbox-x` on the PATH, or EXHUME_DOSBOX_X naming the binary), and what
+Needs: DOSBox-X (`dosbox-x` on the PATH, or EXHUME_DOSBOX_X naming the binary), QEMU and the
+FreeDOS boot floppy for the workload (../tools/qemudos.py), and what
 tools/build.py needs (toolchains/BC20 and toolchains/TC201, Node.js). Work files go to
 build/padtest/ (never into tests/).
 
@@ -32,22 +33,26 @@ the driver's start-up, its machine database, the switch to protected mode, the k
 and start-up, the resident driver found again through INT 2Fh and AIA_OS, and its removal. Each
 variant's output must be Borland's, in both modes; the break variant's must not be.
 
---workload adds a compile and link through the protected-mode tools: BCC and TLINK (real mode)
-compile and link tests/HELLO.C, then BCCX and TLINKX (on the installed TKERNEL) do the same, and
-the objects and programs are compared, with each other and with Borland's TKERNEL's. DOSBox-X
-cannot run this yet: when the loader creates its task, TKERNEL's CREATE_TASK (and JUMP_TO_TASK)
-switch tasks by a far jump to a 286 TSS (descriptor type 1), which DOSBox-X does not emulate; it
-stops with "E_Exit: JMP Illegal descriptor type 1". DOSBox Staging stops the same way.
+Each variant also runs the workload, in QEMU (../tools/pmjobs.py): with the kernel installed,
+BCCX compiles C and C++ programs and TLINKX links six programs, so the kernel creates and
+switches tasks, loads the overlay files and serves DOS, memory and disk requests from protected
+mode. Every object, program, map and log must be what Borland's TKERNEL gives; with Borland's,
+BCCX's objects and TLINKX's programs are also compared with the real-mode BCC's and TLINK's.
+DOSBox-X cannot run this: CREATE_TASK and JUMP_TO_TASK switch tasks by a far jump to a 286 TSS
+(descriptor type 1), at which it stops ("E_Exit: JMP Illegal descriptor type 1"). The break
+variant is not run there (the DOSBox-X runs show it hangs). --no-workload leaves this out.
 
 Exit status 0 when every comparison came out as expected."""
-import argparse, os, re, shutil, subprocess, sys, time
+import argparse, os, re, shutil, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build
+sys.path.insert(0, os.path.join(R, '..', 'tools'))
+import pmjobs, qemudos
+from concurrent.futures import ThreadPoolExecutor
 
 WORK = os.path.join(R, 'build', 'padtest')
-BIN = os.path.join(build.TC, 'BC20', 'BIN')
 
 # (file, anchor, size per variant): the pad goes on a line of its own before the last line
 # that starts with anchor (for `SEG ends`, the end of the module's piece, not the declaration
@@ -98,14 +103,6 @@ ems=%s
 
 SMOKE = ['TKERNEL > T1.LOG', 'TKERNEL > T2.LOG', 'TKERNEL REMOVE > T3.LOG', 'TKERNEL REMOVE > T4.LOG']
 SMOKE_LOGS = ['T1.LOG', 'T2.LOG', 'T3.LOG', 'T4.LOG']
-WORKLOAD = ['BCC -c -IINCLUDE -oHELLOR.OBJ HELLO.C > BCC.LOG',
-            'TLINK LIB\\C0S HELLOR,HELLOR,,LIB\\CS > TLINK.LOG',
-            'TKERNEL > W1.LOG',
-            'BCCX -c -IINCLUDE -oHELLOX.OBJ HELLO.C > BCCX.LOG',
-            'TLINKX LIB\\C0S HELLOX,HELLOX,,LIB\\CS > TLINKX.LOG',
-            'HELLOX > HELLOX.OUT',
-            'TKERNEL REMOVE > W2.LOG']
-WORKLOAD_OUT = ['HELLOR.OBJ', 'HELLOR.EXE', 'HELLOX.OBJ', 'HELLOX.EXE', 'HELLOX.OUT', 'BCCX.LOG', 'TLINKX.LOG']
 
 
 def dosbox():
@@ -143,14 +140,6 @@ def run_dos(exe, run, ems, lines, timeout):
     shutil.rmtree(run, ignore_errors=True)
     os.makedirs(run)
     shutil.copy(exe, os.path.join(run, 'TKERNEL.EXE'))
-    if any('BCC' in l for l in lines):
-        for f in ['BCC.EXE', 'TLINK.EXE', 'BCCX.EXE', 'BCCX.OVY', 'TLINKX.EXE', 'TLINKX.OVY']:
-            shutil.copy(os.path.join(BIN, f), run)
-        shutil.copytree(os.path.join(build.TC, 'BC20', 'INCLUDE'), os.path.join(run, 'INCLUDE'))
-        os.makedirs(os.path.join(run, 'LIB'))
-        for f in ['C0S.OBJ', 'CS.LIB']:
-            shutil.copy(os.path.join(build.TC, 'BC20', 'LIB', f), os.path.join(run, 'LIB'))
-        shutil.copy(os.path.join(R, 'tests', 'HELLO.C'), run)
     with open(os.path.join(run, 'RUN.BAT'), 'w', newline='') as f:
         f.write('\r\n'.join(['@echo off'] + lines + ['echo done > DONE.TXT', '']))
     conf = run + '.conf'
@@ -177,44 +166,56 @@ def read(run, name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--workload', action='store_true', help='also compile and link tests/HELLO.C with BCCX and TLINKX')
+    ap.add_argument('--no-workload', action='store_true', help='leave out the BCCX and TLINKX jobs in QEMU')
+    ap.add_argument('-j', '--jobs', type=int, default=4, help='builds and DOS sessions at once (default 4)')
     ap.add_argument('--only', help='run only this variant (and borland)')
     ap.add_argument('--keep', action='store_true', help='keep build/padtest afterwards')
     ap.add_argument('--timeout', type=int, default=30)
     a = ap.parse_args()
     dosbox()
+    if not a.no_workload and qemudos.missing():
+        sys.exit('padtest: %s (or use --no-workload)' % qemudos.missing())
+    pool = ThreadPoolExecutor(a.jobs)
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK)
 
-    exes = {'borland': build.ORIGINAL}
-    print('building ours from src/')
-    exes['ours'] = build_tree(os.path.join(R, 'src'), os.path.join(WORK, 'ours'))
-    if open(exes['ours'], 'rb').read() != open(build.ORIGINAL, 'rb').read():
-        sys.exit('padtest: our build is not byte-identical to Borland\'s (run tools/build.py)')
-    variants = [('odd', [(f, an, n[0]) for f, an, n in PADS]),
+    variants = [('ours', []),
+                ('odd', [(f, an, n[0]) for f, an, n in PADS]),
                 ('p16', [(f, an, n[1]) for f, an, n in PADS]),
                 ('big', [(f, an, n[2]) for f, an, n in PADS]),
                 ('break', BREAK)]
-    for name, pads in variants:
-        if a.only and name != a.only:
-            continue
-        print('building %s: %d pads, %d bytes' % (name, len(pads), sum(p[2] for p in pads)))
-        tree = os.path.join(WORK, name, 'src')
-        pad_tree(tree, pads)
-        exes[name] = build_tree(tree, os.path.join(WORK, name))
-        if open(exes[name], 'rb').read() == open(build.ORIGINAL, 'rb').read():
-            sys.exit('padtest: the %s build did not change (were the pads put in?)' % name)
+    variants = [v for v in variants if a.only in (None, v[0]) or v[0] == 'ours']
+
+    def make(name, pads):
+        src = os.path.join(R, 'src')
+        if pads:
+            src = os.path.join(WORK, name, 'src')
+            pad_tree(src, pads)
+        return build_tree(src, os.path.join(WORK, name))
+    built = [(name, pads, pool.submit(make, name, pads)) for name, pads in variants]
+    workload = pool.submit(pmjobs.prepare, os.path.join(WORK, 'jobs')) if not a.no_workload else None
+    exes = {'borland': build.ORIGINAL}
+    original = open(build.ORIGINAL, 'rb').read()
+    for name, pads, f in built:
+        exes[name] = f.result()
+        print('built %s: %d pads, %d bytes' % (name, len(pads), sum(p[2] for p in pads)))
+        if (open(exes[name], 'rb').read() == original) != (not pads):
+            sys.exit('padtest: ' + ('the %s build did not change (were the pads put in?)' % name if pads else
+                                    'our build is not byte-identical to Borland\'s (run tools/build.py)'))
+    names = [n for n in exes if a.only in (None, n) or n == 'borland']
 
     failures = 0
     ref = {}
-    for name, exe in exes.items():
-        if a.only and name not in ('borland', a.only):
-            continue
+    runs = {}
+    for name in names:
+        for ems in (True, False):
+            run = os.path.join(WORK, 'run', '%s_%s' % (name, 'ems' if ems else 'raw'))
+            runs[name, ems] = run, pool.submit(run_dos, exes[name], run, ems, SMOKE, a.timeout)
+    for name in names:
         for ems in (True, False):
             mode = 'EMS on' if ems else 'EMS off'
-            run = os.path.join(WORK, 'run', '%s_%s' % (name, 'ems' if ems else 'raw'))
-            t = time.time()
-            finished, stop = run_dos(exe, run, ems, SMOKE, a.timeout)
+            run, f = runs[name, ems]
+            finished, stop = f.result()
             logs = [read(run, l) for l in SMOKE_LOGS]
             if name == 'borland':
                 ref[ems] = logs
@@ -227,37 +228,31 @@ def main():
                 else:
                     ok, expect = same, "same as Borland's"
             failures += not ok
-            print('%-8s %-8s %-4s %s%s (%.0f s)' % (name, mode, 'ok' if ok else 'FAIL', expect,
-                  '' if finished else '; stopped: ' + stop, time.time() - t))
+            print('%-8s %-8s %-4s %s%s' % (name, mode, 'ok' if ok else 'FAIL', expect,
+                  '' if finished else '; stopped: ' + stop))
             if not finished or (name == 'borland' and not ok):
                 for l, b in zip(SMOKE_LOGS, logs):
                     if b:
                         print('    %s: %s' % (l, b.decode('latin1').strip().replace('\r\n', ' | ')))
 
-    if a.workload:
-        wref = None
-        for name, exe in exes.items():
-            if a.only and name not in ('borland', a.only):
-                continue
-            run = os.path.join(WORK, 'run', '%s_workload' % name)
-            finished, stop = run_dos(exe, run, True, WORKLOAD, a.timeout * 3)
-            outs = {o: read(run, o) for o in WORKLOAD_OUT}
-            if not finished:
-                failures += 1
-                print('%-8s workload FAIL: stopped: %s' % (name, stop))
-                continue
-            note = []
-            if outs['HELLOR.OBJ'] != outs['HELLOX.OBJ']:
-                note.append('BCCX object differs from BCC\'s')
-            if outs['HELLOR.EXE'] != outs['HELLOX.EXE']:
-                note.append('TLINKX program differs from TLINK\'s')
-            if wref is None:
-                wref = outs
-                ok = all(outs[o] for o in ('HELLOX.OBJ', 'HELLOX.EXE'))
+    if workload:
+        inputs = workload.result()
+        job = lambda name, **k: pool.submit(pmjobs.run, os.path.join(WORK, 'run', name + '_workload'), inputs, **k)
+        real = job('real', real=True)
+        jobs = {n: job(n, programs={'TKERNEL.EXE': exes[n]}) for n in names if n != 'break'}
+        first = jobs['borland'].result()
+        for name, f in jobs.items():
+            r = f.result()
+            if name == 'borland':
+                bad = [n for n, d in r.out.items() if d is None]
+                bad += pmjobs.differ(real.result(), r, pmjobs.same_as_real())
+                expect = "%d outputs, objects and programs as BCC's and TLINK's" % len(r.out)
             else:
-                ok = outs == wref
+                bad, expect = pmjobs.differ(first, r), "same as with Borland's"
+            ok = r.finished and not bad
             failures += not ok
-            print('%-8s workload %s %s' % (name, 'ok' if ok else 'FAIL', '; '.join(note)))
+            print('%-8s workload %-4s %s' % (name, 'ok' if ok else 'FAIL', expect if ok else
+                  '; '.join(x for x in (r.why, 'missing or different: ' + ', '.join(bad) if bad else '') if x)))
 
     if not a.keep:
         shutil.rmtree(os.path.join(WORK, 'run'), ignore_errors=True)

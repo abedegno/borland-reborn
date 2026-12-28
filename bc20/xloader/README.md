@@ -221,7 +221,16 @@ and 827 of address words, each giving its target's new place; nothing after the 
 changed. With 3, 16 and 300 bytes (319, not a multiple of 16) the descriptors were right
 too, but the 31 far entry points above were all stale.
 
-TLINKX.OVY cannot easily be run headless, so the check was static: a copy of TLINKX.ASM got pads
+**Run the padded builds yourself:** `make padtest` ([tools/padtest.py](tools/padtest.py)) pads a copy
+of TLINKX.ASM's core at seven points (3 to 7, 16, and about 300 bytes at each; 301 bytes before
+CORE_START; TLINK's tables 256 bytes bigger), rounds the total up to 16 bytes at the core's end,
+builds TLINKX.OVY and runs it on Borland's TKERNEL in QEMU ([../tools/pmjobs.py](../tools/pmjobs.py)):
+six links, whose programs, maps and logs must be what Borland's TLINKX.OVY gives. They are, for
+every build. A negative control, 3 bytes not rounded up, must fail and does. It needs QEMU, mtools
+and the FreeDOS boot floppy ([../../docs/SETUP.md](../../docs/SETUP.md)), and takes about a minute
+and a half. BCCX.OVY is not padded: its objects take their data addresses from bccx/symbols.tsv.
+
+Before that the check was static: a copy of TLINKX.ASM got pads
 of 3, 5, 5, 7, 16, 16, 299 and 301 bytes through the core (at its start, in the middle, before
 code tables and data tables, late in the .DEF code) and was linked. Every line of the padded core
 matched the original's, with each relative branch (3,800) and each address word (489) moved to

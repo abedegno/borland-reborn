@@ -6006,7 +6006,7 @@ REQUEST_20	equ	$
 	mov	ah, 50h	;@03930
 	int	21h	;@03932
 	mov	ds, word ptr es:[di+PK_AX]	;@03934
-	mov	word ptr ds:[PSP_TERMINATE_OFF], 3970h	;@03938
+	mov	word ptr ds:[PSP_TERMINATE_OFF], offset PROCESS_ENDED	;@03938
 	mov	word ptr ds:[PSP_TERMINATE_SEG], cs	;@0393E
 	dec	bx	;@03942
 	mov	es, bx	;@03943
@@ -6023,6 +6023,8 @@ REQUEST_20	equ	$
 	mov	word ptr es:[PSP_STACK], sp	;@03966
 	mov	ah, 4Ch	;@0396B
 	call	DOS_CALL_TRACKED	;@0396D
+; DOS comes back here from the ended program's AH=4Ch (its PSP's terminate address, set above).
+PROCESS_ENDED	label	near
 	mov	ss, word ptr cs:DOS_CALL_STATE+15	;@03970
 	mov	sp, word ptr cs:DOS_CALL_STATE+17	;@03975
 	pop	bx	;@0397A

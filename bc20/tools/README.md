@@ -48,7 +48,10 @@ project's source, the spec and the fallback list stay as the record of how it be
   chosen sizes at points named by their `;@` addresses, builds the copy with the project's own
   tools/build.py, runs the padded program and Borland's on the project's tests/, and compares the
   outputs. Each project's tools/padtest.py says where the pads go and what to run. tkernel has
-  its own padtest.py, which runs the kernel in DOSBox-X.
+  its own padtest.py, which runs the kernel in DOSBox-X and QEMU.
+- [qemudos.py](qemudos.py): runs a batch of DOS commands under FreeDOS in QEMU, for the programs
+  that switch tasks through 286 task state segments (TKERNEL and all it runs).
+- [pmjobs.py](pmjobs.py): the BCCX and TLINKX jobs tkernel's and xloader's tests run there.
 
 ## Image formats
 

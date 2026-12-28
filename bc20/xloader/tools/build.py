@@ -107,7 +107,9 @@ def build_ovy(prog):
     if os.path.exists(os.path.join(src, 'LINK.LST')):
         # C objects compiled from source and converted (tools/bccx_link.py, tools/tlinkx_link.py)
         # with the assembler
+        sys.path.insert(0, os.path.join(R, 'tools'))
         link = __import__(name + '_link')
+        link.R = R          # tools/padtest.py builds a copy of the project
         order = link.prepare(os.path.join(B, name + '_objects'))
         mods = []
         for kind, m, path in order:
@@ -137,8 +139,8 @@ def build_ovy(prog):
     return False
 
 
-def main():
-    progs = sys.argv[1:] or ['tlinkx', 'bccx', 'tlinkx.ovy', 'bccx.ovy']
+def main(progs=None):
+    progs = progs or ['tlinkx', 'bccx', 'tlinkx.ovy', 'bccx.ovy']
     if not os.path.exists(os.path.join(BIN, 'TLINKX.EXE')):
         sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)
@@ -150,4 +152,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

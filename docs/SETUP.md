@@ -12,6 +12,7 @@ Borland's. Expect about 20 minutes, most of it the DOS emulator assembling and c
 | DOSBox-X | runs Borland's DOS compiler, assembler and linker | `brew install --cask dosbox-x`, `apt install dosbox-x`, dosbox-x.com |
 | 7-Zip | unpacks the WinWorld archives | `brew install p7zip`, `apt install p7zip-full` |
 | mtools | reads files off the floppy images | `brew install mtools`, `apt install mtools` |
+| QEMU (optional) | runs TKERNEL, BCCX and TLINKX for their padded-build tests | `brew install qemu`, `apt install qemu-system-x86` |
 | unzip | unpacks Borland's disk archives | usually preinstalled |
 
 Tested on macOS (Apple silicon) and Linux. Windows users can use WSL.
@@ -39,6 +40,11 @@ historic software:
 | Borland C++ 2.0 (DOS) | [winworldpc.com/product/borland-c/20](https://winworldpc.com/product/borland-c/20) | **Borland CPP 2.0 (1991) (3.5-720k)**: eleven 3.5" 720 KB floppy images | 12 MB |
 | Borland Turbo C 2.01 | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.01 (1989) (3.5-720k)**: three 3.5" 720 KB floppy images | 3 MB |
 | Borland Turbo C++ 1.01 (only for the utilities: `bc20/touch`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Turbo C++ 1.01 (3.5)**: four 3.5" 720 KB floppy images | 3 MB |
+| Borland C++ 3.0 (optional: its DPMI host, for `bc20/tasmx`'s padded-build test) | [winworldpc.com/product/borland-c/30](https://winworldpc.com/product/borland-c/30) | **Borland CPP 3.0 (3.5-1.44mb)**: eight 3.5" 1.44 MB floppy images | 10 MB |
+
+The padded-build tests of `bc20/tkernel` and `bc20/xloader` run in QEMU, which starts from the
+boot floppy of FreeDOS 1.3 (free software): `FD13-FloppyEdition.zip`, 21 MB, from
+[freedos.org](https://www.freedos.org/download/).
 
 Pick exactly these sets. Other disk sets of the same products exist, and a different release
 (even a 5.25" set) may contain different files. The setup script checks every file it
@@ -57,11 +63,14 @@ utilities (TOUCH and the others) with Turbo C++ 1.01, so their directories need 
 python3 scripts/setup-toolchains.py \
     --bc20  ~/Downloads/"Borland CPP 2.0 (1991) (3.5-720k).7z" \
     --tc201 ~/Downloads/"Borland Turbo C 2.01 (1989) (3.5-720k).7z" \
-    --tc101 ~/Downloads/"Borland Turbo C++ 1.01 (3.5).7z"
+    --tc101 ~/Downloads/"Borland Turbo C++ 1.01 (3.5).7z" \
+    --bc30  ~/Downloads/"Borland CPP 3.0 (3.5-1.44mb).7z" \
+    --freedos ~/Downloads/FD13-FloppyEdition.zip
 ```
 
-This unpacks the floppy images into `toolchains/BC20`, `toolchains/TC201` and
-`toolchains/TC101` (git ignores all three). `--tc101` is optional, and each product can be
+This unpacks the floppy images into folders of `toolchains/` (BC20, TC201, TC101, BC30 and
+FREEDOS; git ignores them all). `--tc101`, `--bc30` (five files of its DPMI host) and
+`--freedos` (one boot floppy) are optional, and each product can be
 installed in a run of its own. It also installs the sources of Borland's example programs and container class
 library, which the modding build's tests compile. It verifies every installed file against the manifest, then links each version's
 `toolchain/` folder to them. No DOS installer is run. The command-line tools are in an

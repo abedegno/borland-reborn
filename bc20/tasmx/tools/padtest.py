@@ -23,8 +23,8 @@ with dates, times and the memory left masked.
 TASMX is a protected-mode program: it needs a DPMI host. The tests run in DOSBox-X (on the
 PATH, or EXHUME_DOSBOX_X), each assembly under Borland C++ 3.0's DPMIRES.EXE (with its
 DPMI16BI.OVL and DPMILOAD.EXE in a directory D3\\), which runs TASMX's stub, which starts
-BC 2.0's DPMILOAD.EXE. BC 3.0 is not one of the toolchains scripts/setup-toolchains.py sets
-up: point BC30_BIN at its BIN directory, or put those three files in toolchains/BC30/BIN.
+BC 2.0's DPMILOAD.EXE. scripts/setup-toolchains.py --bc30 puts them in toolchains/BC30/BIN;
+BC30_BIN names another directory.
 Every run ends with "Protected mode error 8003 ... Insufficient stack space" as TASMX exits
 under this host, the original as much as the padded build; the outputs are written by then.
 

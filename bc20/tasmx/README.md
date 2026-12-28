@@ -172,8 +172,8 @@ minute: a control without pads, 1 to 7 bytes, 16 bytes and 300 bytes at the poin
 bytes in SEG1, and a negative control (2 bytes inside STATEMENT_HANDLER_TABLE, which must make
 the outputs differ). It exits with 0 when all of them come out as expected. It needs DOSBox-X and
 a DPMI host: Borland C++ 3.0's DPMIRES.EXE, DPMI16BI.OVL and DPMILOAD.EXE, from the directory
-named by BC30_BIN or from toolchains/BC30/BIN (BC 3.0 is not one of the toolchains
-scripts/setup-toolchains.py installs). Each assembly runs in a DOSBox-X session of its own: with
+named by BC30_BIN or from toolchains/BC30/BIN, where scripts/setup-toolchains.py --bc30 puts
+them. Each assembly runs in a DOSBox-X session of its own: with
 several in one session the host loses memory, and a padded TASMX could hang or list a `[BP+n]`
 symbol without its "+". The host's "Protected mode error 8003" as TASMX exits comes or goes with
 the offset of the stack, so the comparison leaves it out.
