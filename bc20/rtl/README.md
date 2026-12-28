@@ -1,4 +1,83 @@
-# bc20/rtl: the run-time library Borland's own utilities were linked with
+# bc20/rtl: Borland C++ 2.0's run-time libraries, as source
+
+Everything in Borland C++ 2.0's LIB directory for DOS programs, as C, C++ and assembler source
+that rebuilds the shipped files with the original tools. A second, older library, the one
+Borland linked its own utilities with, is [described below](#the-library-borland-linked-its-own-utilities-with).
+
+## Status
+
+| Files | Modules in each | Status |
+|---|---|---|
+| `CS`, `CC`, `CM`, `CL`, `CH.LIB` (C, iostreams and C++ support) | 522 | byte-identical |
+| `MATHS` to `MATHH.LIB` | 45 (huge: 44) | byte-identical |
+| `OLDSTRMS` to `OLDSTRMH.LIB` (the older `stream.h` streams) | 8 | byte-identical |
+| `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
+| `GRAPHICS.LIB` | 4 | links the same; two modules' object files are arranged differently |
+| `OVERLAY.LIB` | 10 | links the same; the object files are arranged differently |
+| `C0*.OBJ`, 16 start-up objects | | byte-identical, from the source Borland shipped |
+| `WILDARGS.OBJ` | | byte-identical |
+
+"Links the same" means that code, data, segments, names and relocations are all equal, so TLINK
+makes the same program from either; only comment records, the places where data records are cut
+or the order of names and relocations differ. Borland assembled OVERLAY.LIB with Turbo Assembler
+1.01, as its comment records say, and Borland C++ 2.0 has version 2.51. BGIOVR in GRAPHICS.LIB
+seems to have been converted from a finished binary.
+
+`IMPORT.LIB`, the Windows import library, has no code of its own and is not here.
+
+## Building
+
+Install Borland C++ 2.0 and Turbo C++ 1.01 with `scripts/setup-toolchains.py`
+([docs/SETUP.md](../../docs/SETUP.md)); then:
+
+    make check      every library and start-up object, compared with Borland's (half a minute)
+    make modules    every module on its own
+
+    python3 tools/libmatch.py --dis lib/clib/FREAD.C    one module, with the differences in its code
+    python3 tools/libmatch.py --dump C FREAD            what Borland's module holds
+
+The libraries are left in build/libs/. A changed source can be of any size: TLIB makes a new
+library from it.
+
+## The sources
+
+| Directory | What | How it was built |
+|---|---|---|
+| [lib/clib](lib/clib) | the C library, 260 modules | `-O -Z`, or `-B -Tm2 -O -Z` where the source has inline assembler |
+| [lib/helpers](lib/helpers) | the compiler's helpers, the heaps, `exec` and `spawn`, the far string functions | TASM with Borland's `RULES.ASI`; the far strings in C |
+| [lib/cxx](lib/cxx) | `new`, `delete`, vectors of objects, `complex` | `-O -Z` |
+| [lib/iostream](lib/iostream) | the `iostream.h` streams, 191 modules | `-O -Z -Vs` |
+| [lib/oldstrm](lib/oldstrm) | the older `stream.h` streams | `-O -Z -Vs` |
+| [lib/math](lib/math) | the maths functions | Turbo C++ 1.01's compiler |
+| [lib/emu](lib/emu) | the 8087 emulator and its start-up | TASM |
+| [lib/overlay](lib/overlay) | the overlay manager (VROOMM) | TASM |
+| [lib/graphics](lib/graphics) | the BGI library | C and TASM |
+| [lib/startup](lib/startup) | WILDARGS | TASM |
+| [lib/include](lib/include) | the internal declarations | |
+
+One source makes a module in all five memory models. Each says in its first lines which switches
+it needs besides the model; `tools/libmatch.py` explains the fields.
+
+The names of functions and variables that are visible to the linker are Borland's. The names of
+static functions, local variables, and most structure fields are ours, as are all comments. The
+compiler lays out static variables by a key made from their names, so a few names were chosen to
+fit. `match:` marks a line whose form is there for the bytes, and `bug:` a mistake of Borland's.
+
+## What the code shows
+
+- **The maths library is Turbo C++ 1.01's.** 42 of its 45 modules are byte for byte the older
+  product's. Three sources match only with that version's compiler: it stores the two halves
+  of a far pointer in the other order.
+- About a third of the other C library modules are also unchanged from Turbo C++ 1.01.
+- The far string functions (`_fstrcpy` and so on) are the ordinary ones compiled once in the
+  large model; the same object is in all five libraries.
+- The overlay modules' comment records keep their original names: `YALTA.ASM` is the overlay
+  manager, `YALTAMEM.ASM` its swapping to expanded and extended memory, `YOMDETEC.ASM` the
+  hardware detection.
+
+Borland's mistakes are listed in [../FINDINGS.md](../FINDINGS.md).
+
+## The library Borland linked its own utilities with
 
 Borland's utilities of 1990-91 (TOUCH, TLIB and MAKE of Borland C++ 2.0, so far) were not linked
 with a library that Borland released. Their startup code is Borland C++ 2.0's with Turbo
@@ -23,7 +102,7 @@ Turbo C++ 1.01's VPRINTER and the FNSPLIT and SEARCHP above, where TLIB.EXE has 
 [../../scripts/interim_rtl.py](../../scripts/interim_rtl.py), and MAKE's adds its own two
 ([../make/tools/build.py](../make/tools/build.py)).
 
-## What the code shows
+### What the code shows
 
 - They are Turbo C++ 1.01's library source, changed a little, compiled with **Borland C++
   2.0's BCC**. Their code follows Turbo C++ 1.01's modules instruction for instruction

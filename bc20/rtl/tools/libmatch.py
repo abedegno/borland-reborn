@@ -24,7 +24,10 @@ is searched before Borland's INCLUDE.
 Each source is compiled in every model with Borland's own tools and put in a library with TLIB,
 as Borland did (TLIB drops the compiler's comment records), and the module read back must be the
 library's, every byte: code, data, segments, public and external names, relocations. Where it is
-not, the report says which part differs."""
+not, the report says which part differs. A module is reported as SAME LINK when only the object
+file's own arrangement differs (comment records, where data records are cut, the order of names or
+of relocations): TLINK makes the same program from both. OVERLAY.LIB has such modules, because
+Borland assembled it with Turbo Assembler 1.01, which is not in Borland C++ 2.0."""
 import argparse, os, re, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -121,6 +124,79 @@ def compare(ours, theirs):
         if [x for x in a if x[0] == k] != [x for x in b if x[0] == k] and not (k == 0xA0 and what):
             what.append(KINDS.get(k, '%02X' % k))
     return ', '.join(what) or 'record order'
+
+
+def content(recs):
+    """what TLINK takes from a module, whatever the arrangement of its records"""
+    ln, segs, groups, ext, data, fix, pub, other, th, last = [''], [''], [''], [''], {}, set(), set(), [], {}, None
+    def index(b, i): return (b[i], i + 1) if b[i] < 0x80 else ((b[i] & 127) << 8 | b[i + 1], i + 2)
+    def block(b, i):
+        """a repeated data block: (its bytes, the next one's place)"""
+        n, m = b[i] | b[i + 1] << 8, b[i + 2] | b[i + 3] << 8
+        i += 4
+        if m == 0: return bytes(b[i + 1:i + 1 + b[i]]) * n, i + 1 + b[i]
+        out = b''
+        for _ in range(m):
+            x, i = block(b, i); out += x
+        return out * n, i
+    for k, b in recs:
+        if k == 0x96: ln += names([(k, b)], k)
+        elif k == 0x98:
+            i = 1 + (3 if b[0] >> 5 == 0 else 0)
+            length = b[i] | b[i + 1] << 8
+            n, j = index(b, i + 2); c, j = index(b, j); o, j = index(b, j)
+            segs.append((ln[n], ln[c], ln[o], b[0], bytes(b[1:i]), length))
+        elif k == 0x9A:
+            n, i = index(b, 0); g = []
+            while i < len(b):
+                x, i = index(b, i + 1); g.append(segs[x][0])
+            groups.append((ln[n], tuple(g)))
+        elif k in (0x8C, 0xB4):
+            i = 0
+            while i < len(b): ext.append(bytes(b[i + 1:i + 1 + b[i]])); i += 2 + b[i]
+        elif k in (0x90, 0xB6):
+            g, i = index(b, 0); x, i = index(b, i); frame = b''
+            if x == 0: frame = bytes(b[i:i + 2]); i += 2
+            while i < len(b):
+                n = bytes(b[i + 1:i + 1 + b[i]]); i += 1 + b[i]
+                pub.add((k, groups[g], segs[x], frame, n, b[i] | b[i + 1] << 8)); i += 3
+        elif k in (0xA0, 0xA2):
+            x, i = index(b, 0); at = b[i] | b[i + 1] << 8; i += 2
+            last = (x, at)
+            if k == 0xA0: d = bytes(b[i:])
+            else:
+                d = b''
+                while i < len(b):
+                    y, i = block(b, i); d += y
+            data.setdefault(x, {}).update(enumerate(d, at))
+        elif k == 0x9C:
+            i = 0
+            what = lambda m, x: (segs if m == 0 else groups if m == 1 else ext)[x] if m < 3 else x
+            while i < len(b):
+                c = b[i]
+                if not c & 0x80:
+                    m, x = c >> 2 & 7, None; i += 1
+                    if not c & 0x40 or m < 3: x, i = index(b, i)
+                    th[c >> 6 & 1, c & 3] = (m & 3 if not c & 0x40 else m), x
+                    continue
+                at = last[1] + ((c & 3) << 8 | b[i + 1]); fd = b[i + 2]; i += 3
+                if fd & 0x80: fm, fx = th[1, fd >> 4 & 3]
+                else:
+                    fm, fx = fd >> 4 & 7, None
+                    if fm < 3: fx, i = index(b, i)
+                if fd & 8: tm, tx = th[0, fd & 3]
+                else:
+                    tm = fd & 3; tx, i = index(b, i)
+                disp = 0
+                if not fd & 4: disp = b[i] | b[i + 1] << 8; i += 2
+                frame = what(fm, fx) if fm < 3 else segs[last[0]] if fm == 4 else what(tm, tx)
+                fix.add((last[0], at, c >> 2 & 31, 0 if fm == 5 else fm, frame, tm, what(tm, tx), disp))
+        elif k not in (0x80, 0x88): other.append((k, b))
+    return segs, sorted(groups[1:]), sorted(ext[1:]), data, fix, pub, other
+
+
+def same_link(ours, theirs):
+    return content(records(ours)) == content(records(theirs))
 
 
 def names(recs, kind):
@@ -297,22 +373,25 @@ def main():
     sources = [Source(p, a.opts) for p in paths]
     work = a.work or os.path.join(WORK, 'p%d' % os.getpid())
     result, built, logs = match(sources, a.models, a.jobs, work)
-    bad = 0
+    bad = alike = 0
     for s in sources:
         r = result[s]
         ok = [m for m in r if not r[m]]
         if len(ok) == len(r):
             if not a.all: print('MATCH  %-10s all %d models' % (s.module, len(ok)))
             continue
-        bad += 1
-        print('DIFF   %-10s %s' % (s.module, '; '.join('%s: %s' % (m, r[m] or 'same') for m in r)))
+        same = all(built[s, m] and s.module in library(s.library(m)) and same_link(built[s, m], library(s.library(m))[s.module]) for m in r if r[m])
+        if same: alike += 1
+        else: bad += 1
+        print('%-6s %-10s %s' % ('SAME LINK' if same else 'DIFF', s.module, '; '.join('%s: %s' % (m, r[m] or 'same') for m in r)))
         m = next(m for m in r if r[m])
         if 'did not compile' in r.values():
             print('\n'.join(l for log in logs for l in log.splitlines() if re.search(r'Error|Fatal|Warning', l))[:3000])
-        elif a.dis:
+        elif a.dis and not same:
             print('model %s: ours | library' % m)
             print(side_by_side(built[s, m], library(s.library(m))[s.module]))
-    print('%d of %d sources match in every model' % (len(sources) - bad, len(sources)))
+    print('%d of %d sources match in every model' % (len(sources) - bad - alike, len(sources)) +
+          ('; %d more link the same' % alike if alike else ''))
     if not a.work: shutil.rmtree(work, ignore_errors=True)
     return 1 if bad else 0
 

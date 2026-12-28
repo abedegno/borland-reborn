@@ -8,8 +8,10 @@ Borland's, byte for byte.
 2. TLIB puts each library's modules together, in the order Borland's file has them.
 3. STARTUP: the start-up objects C0*.OBJ come from the source Borland ships (STARTUP/C0.ASM and
    C0D.ASM), assembled with the commands in Borland's BUILD-C0.BAT; WILDARGS.OBJ from lib/startup.
-4. SHA-256 against toolchains/BC20/LIB. The libraries stay in build/libs/. Exit status 0 when all
-   are identical."""
+4. SHA-256 against toolchains/BC20/LIB. The libraries stay in build/libs/. OVERLAY.LIB and
+   GRAPHICS.LIB have modules whose object files are arranged differently (libmatch's SAME LINK);
+   they are reported as such, and count as right when nothing else differs. Exit status 0 when
+   all are right."""
 import argparse, hashlib, os, re, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,8 +23,10 @@ LIBRARIES = [k + m for k in ('C', 'MATH', 'OLDSTRM') for m in 'SCMLH'] + ['EMU',
 STARTUP = 'STARTUP'
 # TLIB's switches: /0 leaves the comment records out, /E adds the extended dictionary, /C: names
 # differ in case
-SWITCHES = {'C': '/0 /C', 'OVERLAY': '/C'}
+SWITCHES = {'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
 DEFAULT = '/0 /C /E'
+# FP87.LIB is EMU.LIB with other start-up and no emulator: it has these modules of it
+FROM_EMU = ['EMU087', 'E87TRAP', 'PROTFLAG', 'DEFLT87']
 
 
 def kind(name):
@@ -91,12 +95,15 @@ def main():
     bad = startup() if STARTUP in names else 0
     names = [n for n in names if n != STARTUP]
     if not names: return 1 if bad else 0
-    sources = [s for s in map(lm.Source, lm.all_sources()) if any(s.library(m) in names for m in s.models)]
+    sources = [s for s in map(lm.Source, lm.all_sources()) if any(s.library(m) in names for m in s.models)
+               or 'FP87' in names and s.module in FROM_EMU]
     work = os.path.join(lm.WORK, 'b%d' % os.getpid())
     result, built, logs = lm.match(sources, 'scmlh', a.jobs, work)
     shutil.rmtree(work, ignore_errors=True)
     ours = {(s.library(m), s.module): d for (s, m), d in built.items()}
+    for n in FROM_EMU: ours['FP87', n] = ours.get(('EMU', n))
     wrong = {(s.library(m), s.module): w for s in sources for m, w in result[s].items() if w}
+    alike = {(l, n) for l, n in wrong if ours.get((l, n)) and n in lm.library(l) and lm.same_link(ours[l, n], lm.library(l)[n])}
 
     def one(name):
         order = list(lm.library(name))
@@ -107,8 +114,13 @@ def main():
         for name, why, d in pool.map(one, names):
             orig = lm.padlib.read(os.path.join(lm.TC, 'LIB', name + '.LIB'))
             same = d == orig
-            bad += not same
-            if same:
+            other = [n for l, n in wrong if l == name]
+            links = d is not None and not same and other and all((name, n) in alike for n in other)
+            bad += not (same or links)
+            if links:
+                print('%s.LIB: links the same as the original; %d of %d modules are byte-identical, and in %s only the object files are arranged differently'
+                      % (name, len(lm.library(name)) - len(other), len(lm.library(name)), ', '.join(other)))
+            elif same:
                 print('%s.LIB: byte-identical to the original, %d modules (SHA-256 %s)' % (name, len(lm.library(name)), hashlib.sha256(d).hexdigest()))
             else:
                 w = ['%s (%s)' % (n, t) for (l, n), t in wrong.items() if l == name]

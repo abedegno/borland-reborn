@@ -197,6 +197,79 @@ byte, so XMS is always tried.
   works only because DOS gives back the same number (inferred).
 - The run-time's `__searchpath` tests `file != NULL || *file` where `&&` was meant.
 
+## The run-time libraries
+
+The library's mistakes are in every program linked with it. The first list was seen by running
+a test program linked with Borland's own library; the second was only read in the code.
+
+Seen running:
+
+- **`mktime`** never returns for 29 February (tried with 1988 and 1992).
+- **`unixtodos`** gives month 13 in the first hour of the year after a leap year: midnight on
+  1 January 1993 becomes 1992-13-1.
+- **`strftime`**: `%U` is one too low in a year that starts on a Sunday, and `%W` in one that
+  starts on a Sunday or a Monday.
+- **`ldiv`** gives the remainder the wrong sign when the divisor is negative: 7 / -2 leaves -1.
+  `div` and the `%` operator are right.
+- **`write`** in text mode returns -2, not -1, when the file cannot be written.
+- **`fputs("")`** returns EOF, as if it had failed.
+- **`strxfrm`** does not end its result with a 0.
+- **`realloc`** and **`farrealloc`** do not check for overflow: a request for 65,534 bytes, or
+  for 4 GB, gives a small block as if it had worked. `farcalloc` does not check its product.
+- **`heapcheckfree`** reports a corrupt heap (-1) where a wrong value (-3) was meant.
+  `heapchecknode` calls an empty heap a bad node.
+- **`scanf`**: `%[abc]` that matches no character goes on instead of stopping; `%p` takes text
+  without a hexadecimal digit for the number 0; after `%*n` the rest of the format is misread;
+  `%]` starts a set as `%[` does.
+- **`sinh`** has the wrong sign below about -704: `sinh(-705)` is +7.5e305. `ldexp` returns a
+  denormal number unscaled. `pow(2, -infinity)` is -infinity and `pow(0.5, +infinity)`
+  +infinity; both should be 0.
+- **Streams**: `ios::bitalloc()` always returns 0. A buffered `stdiobuf` returns zeros or
+  old memory in place of the file's text. `ostrstream::seekp()` changes what `pcount()` counts from.
+  `long double` input cannot read exponents beyond a `double`'s, up or down. `double` input leaves
+  the variable unset when the number is out of range. `filebuf::sync()` on a text file does not
+  count the carriage returns, so text is lost or read again. An unbuffered `filebuf` returns an old
+  character on the read after the end of the file. `istream(int size, char *, int)` ignores
+  the size. `istream::get` does not find a delimiter above 127.
+
+- **The 8087 emulator**, compared with a coprocessor:
+  - Storing a 32-bit integer (`FIST` and `FISTP dword`) with the default rounding, to nearest, gives
+    80000000h for almost any number: 5, 2.5 and -5 among those tried. C programs do not notice,
+    because a cast to `long` sets the rounding to chop first, which works.
+  - `FDECSTP` does what `FINCSTP` should, and `FINCSTP` is an invalid operation.
+  - `FSCALE` that overflows or underflows can have the wrong sign: 1 * 2^17000 is -infinity.
+  - The square root of a negative number is infinity, not a NaN. `FYL2X` takes log2(0) for -16384.
+    The shortcut for logarithms gives +infinity for 0.
+  - `FSAVE` leaves the control and status words as they were.
+- **`exp`** with a coprocessor leaves the rounding and precision changed.
+- **`_fpreset`** and the start-up do not take over interrupt 75h on DOS 3.20, the version they test for:
+  the two halves of the version number are the wrong way round.
+- **Overlays**: `_OvrInitEms` allocates too little when its first page is not 0, and the program stops
+  at the first swap. The test of the DOS version always passes.
+- **Graphics** (with a test driver that only counts calls): `imagesize` gives 0 without an error for
+  an image that is too large, and `installuserfont` loads the same name again as a new font.
+- **Old streams**: `form()` writes past its 256-byte buffer; `snextc` loses the eighth bit; `get(char *, n)`
+  writes its 0 one byte too far; a `filebuf` on a read/write handle cannot be read; an
+  `ostream` on the caller's memory loses its buffer object.
+
+Read in the code only:
+
+- `ftell` changes an error from `tell`; `fopen` can look past the table of streams when all are in
+  use; `fread` of a text stream with a one-byte buffer may never end.
+- `open` with neither read nor write permission sets `errno` and goes on; `chsize` gives a
+  byte count as the error code when the disk is full, and leaves the file position moved.
+- `absread` and `abswrite` keep the drive's kind 12 bytes past their own variable. `hardretn`
+  loses its argument. `clock` misses a second midnight. `delay` can be wrong when the timer wraps.
+- A one-line scroll of the text window never writes the blank line. `puttext` does not check
+  its box as `gettext` does. `cgets` takes a size of 128 or more for a negative one.
+- `printf("%.5s")` reads on to the end of an unterminated string.
+- `farheapchecknode` can walk past the end of the heap. `new` of an array multiplies in 16 bits.
+- The argument parser takes a quote inside an argument as its end, so `a"b"` is two arguments.
+- `atan2` passes its arguments to `matherr` the wrong way round.
+- `strstreambuf` never sets `next_alloc`; when its array grows the old one is not freed.
+  `stdiobuf`'s buffer end is 4 bytes past the memory. Float output does not recognise infinity or
+  NaN.
+
 ## TCREF
 
 - On DOS 3, the country information call writes 34 bytes into a 32-byte buffer, over XRF_FIRST
@@ -209,3 +282,42 @@ byte, so XMS is always tried.
 - The reset methods 9, 0Ah and 9P load their IDTR through CS, so they read 6 bytes of
   analyze()'s own code as the IDTR. It works anyway, because any bad IDT resets the machine.
 - VCPI_PRESENT is never set, so the VCPI path can never run.
+
+## PRJCFG, PRJ2MAK and PRJCNVT
+
+All seen running unless marked.
+
+- PRJCFG deletes its files after any error, the user's own too: `PRJCFG X.CFG` without an
+  X.CFG deletes a good X.PRJ.
+- PRJCFG cuts a project short when it updates it: the end mark goes over the next section.
+- PRJCFG misreads options: `-2-` as `-2`, `-W` as nothing, `-a-` as 39h (the code takes the value for a
+  pointer). `-V` options do nothing. `-j` clears `-g`'s number, and `-g` clears `-i`'s. Long
+  options overrun its buffers and stop it.
+- PRJ2MAK deletes a .CFG with the project's name after an error, though it has not made it.
+  `PRJ2MAK A B` uses A.CFG, where its usage text says B.CFG.
+- PRJ2MAK writes a rule without `-c` or the file name for a C file with options of its own, and
+  takes any library whose name starts with CS, CM, CC, CL or CH for the run-time library.
+- PRJCNVT writes an option that the old file does not have as 0, not as the IDE's default. It
+  drops dependencies in parentheses, which its usage text says it keeps, and a stray `)` ends the
+  project without a message.
+
+## BCX.EXE
+
+Both read in the code only.
+
+- After a version mismatch it puts its keyboard handler in instead of taking it out, and ends;
+  the next key goes to freed memory.
+- `-X` or `/X` is taken for its option anywhere in the command line, so MY-X.PRJ becomes MY.PRJ.
+
+## IMPLIB and IMPDEF
+
+Seen running, unless marked.
+
+- `IMPLIB X.LIB` without a source file fails, and deletes an X.LIB that was there.
+- IMPLIB gives `@5 RESIDENTNAME` in a `.DEF` file the ordinal 0, keeps the quotes in a quoted
+  name, and drops letters above 7Fh. Its line numbers are too high after comments.
+- IMPLIB refuses a DLL whose table of nonresident names is the last thing in the file.
+- IMPLIB does not notice a full disk (read in the code only).
+- An apostrophe in a DLL's description makes IMPDEF write a `.DEF` file that IMPLIB rejects.
+- IMPDEF leaves an empty `.DEF` file after an error, and prints the message for a file that is no
+  DLL with the name and the text swapped.

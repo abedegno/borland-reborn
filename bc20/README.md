@@ -59,13 +59,16 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`prjcfg/`](prjcfg/) | `PRJCFG.EXE`, project files to configuration files and back | Complete: C, byte-identical |
 | [`prjcnvt/`](prjcnvt/) | `PRJCNVT.EXE`, Turbo C's project files to the IDE's | Complete: C, byte-identical |
 | [`prj2mak/`](prj2mak/) | `PRJ2MAK.EXE`, project files to makefiles | Complete: C, byte-identical |
+| [`implib/`](implib/) | `IMPLIB.EXE`, import libraries for Windows DLLs | Complete: C, byte-identical, but only with one byte of the compiler changed: Borland used a compiler that was not released |
+| [`impdef/`](impdef/) | `IMPDEF.EXE`, `.DEF` files from DLLs | Complete: C++, byte-identical in the same way |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support
 
 | Directory | Program | Status |
 |---|---|---|
-| [`rtl/`](rtl/) | the run-time library Borland linked its own 1990-91 utilities with | The modules no released library has, as C (used by `bc20/tlib` and `bc20/make`) |
+| [`rtl/`](rtl/) | the run-time libraries: C, C++, iostreams, maths, emulator, overlay manager, graphics | Complete: every module as source; the library files rebuild byte-identical, but `OVERLAY.LIB` and `GRAPHICS.LIB`, which link the same |
+| [`rtl/src/`](rtl/) | the run-time library Borland linked its own 1990-91 utilities with | The modules no released library has, as C (used by `bc20/tlib` and `bc20/make`) |
 | [`port/`](port/) | `BCC.EXE` as a native compiler and library, for decompiling Borland-built games | Complete: every function checked against BCC.EXE; 1874 of 1880 corpus compiles identical; native binaries and a library |
 
 ## The compiler at a glance
