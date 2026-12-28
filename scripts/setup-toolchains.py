@@ -129,7 +129,21 @@ def setup_bc20(path, work):
     for name in ('STAT.H', 'TIMEB.H', 'TYPES.H'):
         if (bc / 'INCLUDE' / name).exists():
             shutil.move(str(bc / 'INCLUDE' / name), bc / 'INCLUDE' / 'SYS' / name)
+    # the programs that are not command-line tools, kept apart from BIN: the IDE and its helpers, the
+    # Windows tools, Turbo Debugger and Turbo Profiler, and the disks' own programs
+    ide = bc / 'IDE'
+    for parts in (('BC.CA1', 'BC.CA2', 'BC.CA3'), ('WBIN.CA1', 'WBIN.CA2'), ('TD.CA1', 'TD.CA2')):
+        joined = work / (parts[0].split('.')[0] + '-joined.ZIP')
+        joined.write_bytes(b''.join(find(disks, p).read_bytes()[4:] for p in parts))
+        unzip(joined, ide, IDE_FILES)
+    for name in ('IDE.ZIP', 'TDW.ZIP', 'TPROF.ZIP', 'TDUTIL.ZIP'):
+        unzip(find(disks, name), ide, IDE_FILES)
+    for name in ('INSTALL.EXE', 'UNZIP.EXE', 'README.COM', 'TDH386.SYS'):
+        shutil.copy(find(disks, name), ide / name)
     install_examples(disks, bc)
+
+
+IDE_FILES = ['*.EXE', '*.COM', '*.OVY', '*.DLL']
 
 
 # Borland's example programs and class library: source the modding build's tests compile

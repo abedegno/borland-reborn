@@ -1,6 +1,6 @@
 # Borland C++ 2.0 (1991)
 
-Every executable of Borland C++ 2.0, recovered as source that rebuilds it byte for byte with
+Every command-line program of Borland C++ 2.0, recovered as source that rebuilds it byte for byte with
 Borland's own tools. One directory per program. The shared tooling is [`../scripts/`](../scripts/) and
 [Exhume](https://github.com/abedegno/Exhume) (`../exhume`); the toolchains are installed in
 `../toolchains` ([../docs/SETUP.md](../docs/SETUP.md)).
@@ -47,6 +47,15 @@ Borland's code are listed in [FINDINGS.md](FINDINGS.md).
 | [`trigraph/`](trigraph/) | **Borland C++ 2.0** (1991), `TRIGRAPH.EXE` 1.0, the converter of ANSI trigraphs (C++) | Complete: rebuilds byte-identical (SHA-256 `b9810f09...`) |
 | [`thelp/`](thelp/) | **Borland C++ 2.0** (1991), `THELP.COM` 2.0, the help TSR (assembler) | Complete: rebuilds byte-identical (SHA-256 `f2559182...`) |
 | [`trancopy/`](trancopy/) | **Borland C++ 2.0** (1991), `TRANCOPY.EXE` 2.0, the copier of the IDE's Transfer menu (C++) | Complete: rebuilds byte-identical (SHA-256 `bb66a1e9...`) |
+
+## The IDE's programs
+
+The integrated environment (`BC.EXE`), Turbo Debugger, Turbo Profiler and the Windows tools are
+also on the Borland C++ 2.0 disks. They are only begun:
+
+| Directory | Program | Status |
+|---|---|---|
+| [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support
 
