@@ -1,18 +1,19 @@
-"""Build TLINKX.EXE and BCCX.EXE (the real-mode loaders of Borland C++ 2.0's protected-mode
-linker and compiler) from src/ with the original tools, then compare them with Borland's.
+"""Build TLINKX.EXE, BCCX.EXE and BCX.EXE (the real-mode loaders of Borland C++ 2.0's
+protected-mode linker, compiler and IDE) from src/ with the original tools, then compare them with Borland's.
 
-    python3 tools/build.py [tlinkx|bccx]
+    python3 tools/build.py [tlinkx|bccx|bcx|tlinkx.ovy|bccx.ovy ...]
 
 For each program:
 1. The library: every module of Borland C++ 2.0's CL.LIB (large model), in that library's
    order, with PUTC compiled from ../trancopy/src/PUTC.C instead (the loaders have the
    same fputc as TRANCOPY.EXE); TLIB puts them together as CLI.LIB.
-2. BCC 2.0 compiles src/MAIN.C, main and the function after it (with -DBCCX for BCCX), as
+2. BCC 2.0 compiles src/MAIN.C, main and the function after it (with -DBCCX for BCCX, -DBCX for BCX), as
    M1.OBJ; TASM 2.51 assembles ORDER.ASM (the code segments, declared empty in image order)
-   and the four assembler modules of src/<program>/.
+   and the four assembler modules of src/<program>/.  BCX has BCCX's (assembled with /dBCX) and
+   two of its own in src/bcx/: FIRST.ASM, linked before C0L, and KEYS.ASM, before M3B.
 3. (gone: the draft's M1 was assembler, and ../tools/revfix.py re-cut its records as BCC does.)
 4. TLINK 4.0 links C0L.OBJ, M1, ORDER, M2, M2B, M3, M3B and CLI.LIB.
-5. SHA-256 against toolchains/BC20/BIN/<program>.EXE. Exit status 0 when all are identical."""
+5. SHA-256 against toolchains/BC20/BIN/<program>.EXE (BCX.EXE: BC20/IDE). Exit status 0 when all are identical."""
 import hashlib, os, re, shutil, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -22,7 +23,8 @@ TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
 BIN = os.path.join(TC, 'BC20', 'BIN')
 MODULES = ['M1', 'ORDER', 'M2', 'M2B', 'M3', 'M3B']
-LOADERS = ['tlinkx', 'bccx']
+LOADERS = ['tlinkx', 'bccx', 'bcx']
+IDE = os.path.join(TC, 'BC20', 'IDE')
 DOSRUN = os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs')
 
 
@@ -58,30 +60,37 @@ def library():
 
 def build(prog, cli):
     name = prog.upper()
-    src = os.path.join(R, 'src', prog)
+    # each module and the directory of its source; the first list is linked before C0L
+    dirs = {m: prog for m in MODULES[1:]}
+    before, after, defines = [], list(MODULES), ''
+    if prog == 'bcx':
+        dirs = {m: 'bccx' for m in MODULES[1:]}
+        dirs.update(FIRST='bcx', KEYS='bcx')
+        before, defines = ['FIRST'], ' /dBCX'
+        after.insert(after.index('M3B'), 'KEYS')
     w = os.path.join(B, prog)
     main = os.path.join(R, 'src', 'MAIN.C')
     opts = re.search(r'/\* opts: (.*?) \*/', open(main, encoding='latin1').read()).group(1)
-    if prog == 'bccx': opts += ' -DBCCX'
+    if prog != 'tlinkx': opts += ' -D' + name
     args = ['--stage', BIN, '-f', os.path.join(TC, 'BC20', 'INCLUDE') + '=INCLUDE',
             '-f', main, '-c', 'BCC %s -IINCLUDE -oM1.OBJ MAIN.C' % opts, '-o', 'M1.OBJ']
-    for m in MODULES[1:]:
-        args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml %s.ASM' % m, '-o', m + '.OBJ']
+    for m, d in dirs.items():
+        args += ['-f', os.path.join(R, 'src', d, m + '.ASM'), '-c', 'TASM /ml%s %s.ASM' % (defines, m), '-o', m + '.OBJ']
     r, log = run(os.path.join(w, 'obj'), args)
-    objs = [os.path.join(w, 'obj', m + '.OBJ') for m in MODULES]
+    objs = [os.path.join(w, 'obj', m + '.OBJ') for m in before + after]
     if not all(os.path.exists(o) for o in objs):
         print(log)
         sys.exit('bc20/xloader: building %s failed' % prog)
     args = ['-f', os.path.join(BIN, 'TLINK.EXE'), '-f', os.path.join(TC, 'BC20', 'LIB', 'C0L.OBJ'), '-f', cli]
     for o in objs:
         args += ['-f', o]
-    args += ['-c', 'TLINK /c /m C0L %s,%s,%s,CLI' % (' '.join(MODULES), name, name), '-o', name + '.EXE', '-o', name + '.MAP']
+    args += ['-c', 'TLINK /c /m %s,%s,%s,CLI' % (' '.join(before + ['C0L'] + after), name, name), '-o', name + '.EXE', '-o', name + '.MAP']
     r, log = run(os.path.join(w, 'out'), args)
     exe = os.path.join(w, 'out', name + '.EXE')
     if not os.path.exists(exe):
         print(log)
         sys.exit('bc20/xloader: linking %s failed' % prog)
-    orig = os.path.join(BIN, name + '.EXE')
+    orig = os.path.join(IDE if prog == 'bcx' else BIN, name + '.EXE')
     if open(exe, 'rb').read() == open(orig, 'rb').read():
         print('%s.EXE: byte-identical to the original (SHA-256 %s)' % (name, hashlib.sha256(open(exe, 'rb').read()).hexdigest()))
         return True
@@ -140,7 +149,7 @@ def build_ovy(prog):
 
 
 def main(progs=None):
-    progs = progs or ['tlinkx', 'bccx', 'tlinkx.ovy', 'bccx.ovy']
+    progs = progs or ['tlinkx', 'bccx', 'bcx', 'tlinkx.ovy', 'bccx.ovy']
     if not os.path.exists(os.path.join(BIN, 'TLINKX.EXE')):
         sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)

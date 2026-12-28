@@ -127,7 +127,7 @@ SRV_PSP	dw	0	; C0's _psp
 SRV_ENVSEG	dw	0	; and _envseg
 SRV_PACKET	REQ_PACKET	<>	; the request being served: the task's registers (REQ_PACKET)
 SAVED_STACK	db	3BCh dup (0)	; KERNEL_REQUEST: the server routine's stack, kept while the task works
-KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_RANGE, REQUEST_3, REQUEST_REGISTERS make (at frame offset 400h in both programs: SAVED_STACK sizes it)
+KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_RANGE, REQUEST_3, REQUEST_REGISTERS make (at frame offset 400h in all three programs: SAVED_STACK sizes it)
 	db	12h dup (0)
 SAVED_SP	dw	0	; KERNEL_REQUEST: the server routine's SP,
 SAVED_BP	dw	0	; BP,
@@ -2160,7 +2160,9 @@ S686	segment byte public 'CODE'
 ; version stamp, and the vectors the debugger hooks while the program runs.
 S686_START	dw	S2F4	;@06866
 DEBUG_STAMP	db	'$*$*$*', 0, 1, 0, 2, 'DEBUG', 0
-VECTOR_HOOK_COUNT	dw	5
+; where BCX's main reads the version of the .OVY: an offset in the segment the task starts in
+; (BCX.OVY starts with a jump over it).  Nothing here reads it, though there are five hooks too.
+_task_version_ofs	dw	5
 VECTOR_HOOKS	dw	IVT_INT1, 0, 0, offset INT1_HOOK	; VH_VECTOR, VH_OLD, VH_HANDLER
 	dw	3*4, 0, 0, offset INT3_HOOK
 	dw	9*4, 0, 0, offset INT9_HOOK

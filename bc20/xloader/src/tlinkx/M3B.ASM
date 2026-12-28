@@ -100,7 +100,6 @@ _DATA_START	db	5 dup (0)	; after MAIN.C's data	;@073C3
 _DATA	ends
 
 _BSS	segment word public 'BSS'
-	db	4 dup (?)	; after MAIN.C's _BSS	;@07A9C
 _BSS	ends
 
 S446	segment para public 'CODE'

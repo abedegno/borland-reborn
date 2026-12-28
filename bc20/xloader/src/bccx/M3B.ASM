@@ -96,11 +96,13 @@ S6F2_START	db	440h dup (0)	;@06F20
 S6F2	ends
 
 _DATA	segment byte public 'DATA'
-_DATA_START	db	5 dup (0)	; after MAIN.C's data	;@07883
+_DATA_START	label	byte
+ifndef BCX
+	db	5 dup (0)	; after MAIN.C's data	;@07883
+endif
 _DATA	ends
 
 _BSS	segment word public 'BSS'
-	db	4 dup (?)	; after MAIN.C's _BSS	;@07D9E
 _BSS	ends
 
 S47E	segment para public 'CODE'

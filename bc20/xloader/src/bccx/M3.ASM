@@ -443,6 +443,9 @@ TERMINATE_DONE	label	near
 	pop	bp	;@046B3
 	retf	;@046B4
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; (to S46C's paragraph)	;@046B5
+ifdef BCX
+	db	0, 0	; (BCX.EXE's S438 starts two bytes lower)
+endif
 S438	ends
 
 S736	segment byte public 'CODE'

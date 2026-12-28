@@ -1,9 +1,10 @@
-# bc20/xloader: Borland C++ 2.0's TLINKX and BCCX (loaders and protected-mode images), as source
+# bc20/xloader: Borland C++ 2.0's TLINKX, BCCX and BCX (loaders and protected-mode images), as source
 
 Borland C++ 2.0 ships protected-mode versions of its linker and compiler for big jobs:
 TLINKX and BCCX. Each one is two files. The `.EXE` is a real-mode DOS program, the loader,
 and the `.OVY` is the protected-mode program it runs on TKERNEL.EXE (see
-[../tkernel/](../tkernel/)). This project is all four files. Their sources in
+[../tkernel/](../tkernel/)). This project is all four files, and BCX.EXE, the loader of the
+protected-mode IDE (its image, BCX.OVY, is not here). Their sources in
 [src/](src/) rebuild them byte for byte: the loaders with Borland's tools alone, the `.OVY`
 images with Borland's tools and our own YO writer.
 
@@ -13,7 +14,8 @@ images with Borland's tools and our own YO writer.
 |---|---|
 | TLINKX.EXE | 31,568 bytes, SHA-256 `cbe244063f5ca3687b6e0235c7a79b8ed40a755ca995137b4af3dbc67a8c14f6`: **byte-identical** |
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
-| Source | `main` is C again, one file for both programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`). The rest is four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/), with a comment on each routine. The data the code reaches is named: the server's data segment (S2F4, S32C in BCCX) and the debugger's vector hooks (S686) as labelled fields, the kernel stubs' state (KERNEL_STATE, with the names of TKERNEL.EXE's driver, which has the same block) and the data of `_LOAD_PROGRAM`, MAIN.C's and C0's variables by their C names (`extrn`, through DGROUP), and the register packets, the task's state, breakpoints and other records as STRUCs or equates. Each line carries its image address (`;@nnnnn`). All the code is instructions, the routines the generator did not reach too (the debugger's code walker and breakpoint handling, the server functions 1100h..1106h, the request stubs nothing calls, the EMS and extended-memory routines); the only instructions left as `db` are two `mov dx, S686`, where TASM pads the forward segment reference with a NOP. The other bytes are data: messages, tables, padding. BCCX's modules are TLINKX's at other addresses, with the same module boundaries. |
+| BCX.EXE | 33,918 bytes, SHA-256 `913811d854124b2ff184e923d2a13caf616cd8f30af770c12afbf7663a0d5eed`: **byte-identical** (see "BCX.EXE" below) |
+| Source | `main` is C again, one file for all three programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`, BCX's with `-DBCX`). The rest is four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/), with a comment on each routine. The data the code reaches is named: the server's data segment (S2F4, S32C in BCCX) and the debugger's vector hooks (S686) as labelled fields, the kernel stubs' state (KERNEL_STATE, with the names of TKERNEL.EXE's driver, which has the same block) and the data of `_LOAD_PROGRAM`, MAIN.C's and C0's variables by their C names (`extrn`, through DGROUP), and the register packets, the task's state, breakpoints and other records as STRUCs or equates. Each line carries its image address (`;@nnnnn`). All the code is instructions, the routines the generator did not reach too (the debugger's code walker and breakpoint handling, the server functions 1100h..1106h, the request stubs nothing calls, the EMS and extended-memory routines); the only instructions left as `db` are two `mov dx, S686`, where TASM pads the forward segment reference with a NOP. The other bytes are data: messages, tables, padding. BCCX's modules are TLINKX's at other addresses, with the same module boundaries; BCX is built from BCCX's modules and one of its own. |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer; the core (src/ovy/tlinkx/TLINKX.ASM) uses TLINK.EXE's names for its variables, record fields (STRUCs) and stack frames, and names its segments |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
@@ -45,14 +47,51 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
 - **M1 is [src/MAIN.C](src/MAIN.C)**, compiled by BCC 2.0 with `-ml -N -O -y -d -r-`: large
   model, stack checking, jump optimisation, line numbers, merged strings, no register
   variables. The line numbers matter: with them BCC merges common code only within a
-  statement, as the original does. One source gives both programs; BCCX's has the -Qx option
-  (`#ifdef BCCX`), and both have the same _BSS. Its data are all of the loader's _DATA and
+  statement, as the original does. One source gives all three programs; BCCX's has the -Qx option
+  and BCX's the -X option (`#ifdef OPTION`), and all have the same _BSS. Its data are all of the loader's _DATA and
   _BSS; BC 2.0 lays out _BSS by a hash of each name, so the variables' names are chosen for
   their places (see its header).
 - **ORDER.ASM** declares the other code segments, empty, in image order, linked after M1: a
   device of ours, as the original got the order some other way.
 - **Data.** C0's `_DATA` is 91h bytes; the loader's own data follows it, byte-aligned, before
   the library's.
+
+## BCX.EXE
+
+BCX.EXE starts the protected-mode IDE, BCX.OVY. It is in the IDE directory of the disks, not
+in BIN. It is the same loader as BCCX.EXE, and the build makes it from the same sources:
+MAIN.C compiled with `-DBCX`, and the five assembler files of [src/bccx/](src/bccx/) assembled
+with `/dBCX`. In those files only a few sizes differ (`ifdef BCX`): the data segment has no
+byte before it, so the data is one place lower. The segment names and the `;@` addresses in them are
+BCCX.EXE's. [src/bcx/](src/bcx/) has what only BCX.EXE has.
+
+What BCX.EXE does differently:
+- **It has a keyboard module, [KEYS.ASM](src/bcx/KEYS.ASM).** BC.EXE and BCX.OVY contain the same
+  module. While the IDE runs, its INT 9 handler puts the IDE's own codes in the BIOS keyboard
+  buffer for the shifted editing keys (Shift, Ctrl or Alt with Ins, Del, the arrows, and so on).
+  It can also find SideKick and make it pop up, but BCX.EXE does not call the pop-up routine.
+- **It does not start from a DOS shell of the IDE.** KEYS.ASM asks through INT 12h whether a
+  copy is running, and a copy that is running answers through INT 11h. Then BCX.EXE prints
+  "Cannot load BCX.OVY because real-mode version is already running."
+- **It checks the version of the .OVY.** BCX.OVY has a version number at offset 5 of its first
+  segment. BCX.EXE compares it with the version in its own debugger module (M2B.ASM), all but
+  the low byte, and stops when they differ.
+- **It needs more memory:** 576 KB from a kernel that is already loaded (BCCX: 320 KB), or 706 KB of
+  extended memory (BCCX: 450 KB).
+- **Its option is `-X`,** also written `-x`, `/X` or `/x`, with the same numbers as BCCX's `-Qx`.
+
+KEYS.ASM's code is at the start of the image, before the start-up code, though C0L.OBJ comes
+first in the order of the relocations. We do this with [FIRST.ASM](src/bcx/FIRST.ASM), which
+declares the segment, empty, and is linked before C0L. It is our device, like ORDER.ASM; how
+Borland did it is not known. Twelve bytes of data after MAIN.C's are in KEYS.ASM. Only one of
+them is used, and which module the others belong to is not known.
+
+Bugs in Borland's code (marked `bug:` in MAIN.C):
+- After a version mismatch, the program calls the routine that takes the INT 9 handler out.
+  The handler is not in yet, and the routine only exchanges two addresses, so it puts the
+  handler in. The program then ends, and the next key press runs memory that is free.
+- The option is looked for anywhere in the command line, so a `-x` inside a file name is taken
+  for it: `MY-X.PRJ` becomes `MY.PRJ`.
 
 ## The `.OVY` files
 

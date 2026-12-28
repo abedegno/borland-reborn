@@ -12,6 +12,7 @@
 	public	REQUEST_REGISTERS
 	public	S6BE_START
 	public	DEBUG_ATTACH
+	public	_debug_version, _task_version_ofs	; for MAIN.C
 	extrn	KERNEL_REQUEST:far
 	extrn	_KERNEL_CALL_14:far
 	extrn	_KERNEL_CALL_15:far
@@ -118,7 +119,10 @@ S32C	segment byte public 'CODE'
 	assume	cs:S32C
 ; S32C: the server's data (DS while a server function runs, DATA_SEG). Most of it serves the
 ; debugger functions (1000h, 1001h, DEBUG_DISPATCH); the rest the server functions in M3.
-S32C_START	db	0	; (BCCX only: the data starts at an even address)
+S32C_START	label	byte
+ifndef BCX
+	db	0	; (BCCX.EXE only: the data starts at an even address)
+endif
 SERVER_BP	dw	0	; the loader's BP and SP in _FILL_KERNEL_PARAMS, for KERNEL_REQUEST	;@032C1
 SERVER_SP	dw	0	; to return to while the task serves a request
 SRV_TASK	dw	0	; _FILL_KERNEL_PARAMS: MAIN.C's task,
@@ -126,9 +130,18 @@ SRV_FRAME_SIZE	dw	0	; frame_size,
 SRV_PSP	dw	0	; C0's _psp
 SRV_ENVSEG	dw	0	; and _envseg
 SRV_PACKET	REQ_PACKET	<>	; the request being served: the task's registers (REQ_PACKET)
-SAVED_STACK	db	3C0h dup (0)	; KERNEL_REQUEST: the server routine's stack, kept while the task works
-KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_RANGE, REQUEST_3, REQUEST_REGISTERS make (at frame offset 400h in both programs: SAVED_STACK sizes it)
+SAVED_STACK	label	byte	; KERNEL_REQUEST: the server routine's stack, kept while the task works
+ifdef BCX
+	db	3C2h dup (0)
+else
+	db	3C0h dup (0)
+endif
+KREQ_PACKET	REQ_PACKET	<>	; the request REQUEST_RANGE, REQUEST_3, REQUEST_REGISTERS make (at frame offset 400h in all three programs: SAVED_STACK sizes it)
+ifdef BCX
+	db	0Ch dup (0)
+else
 	db	0Eh dup (0)
+endif
 SAVED_SP	dw	0	; KERNEL_REQUEST: the server routine's SP,
 SAVED_BP	dw	0	; BP,
 SAVED_WORDS	dw	0	; the words of stack kept in SAVED_STACK,
@@ -2159,8 +2172,12 @@ S6BE	segment byte public 'CODE'
 ; S6BE's data: the server data's segment for the handlers here (they load DS from it), a
 ; version stamp, and the vectors the debugger hooks while the program runs.
 S6BE_START	dw	S32C	;@06BE6
-DEBUG_STAMP	db	'$*$*$*', 0, 1, 0, 2, 'DEBUG', 0
-VECTOR_HOOK_COUNT	dw	5
+DEBUG_STAMP	db	'$*$*$*'
+_debug_version	db	0, 1, 0, 2	; the version (MAIN.C compares it with the .OVY's in BCX.EXE)
+	db	'DEBUG', 0
+; where BCX's main reads the version of the .OVY: an offset in the segment the task starts in
+; (BCX.OVY starts with a jump over it).  Nothing here reads it, though there are five hooks too.
+_task_version_ofs	dw	5
 VECTOR_HOOKS	dw	IVT_INT1, 0, 0, offset INT1_HOOK	; VH_VECTOR, VH_OLD, VH_HANDLER
 	dw	3*4, 0, 0, offset INT3_HOOK
 	dw	9*4, 0, 0, offset INT9_HOOK
