@@ -129,7 +129,7 @@ def setup_bc20(path, work):
     # the run-time libraries of every memory model, and the startup code's source
     for name, sub in (('TASM.ZIP', 'BIN'), ('BIN.ZIP', 'BIN'), ('BCC.ZIP', 'BIN'), ('INCLUDE.ZIP', 'INCLUDE'),
                       ('SLIB.ZIP', 'LIB'), ('CLIB.ZIP', 'LIB'), ('MLIB.ZIP', 'LIB'), ('LLIB.ZIP', 'LIB'),
-                      ('HLIB.ZIP', 'LIB'), ('XLIB.ZIP', 'LIB'), ('STARTUP.ZIP', 'STARTUP')):
+                      ('HLIB.ZIP', 'LIB'), ('XLIB.ZIP', 'LIB'), ('WINLIB.ZIP', 'LIB'), ('STARTUP.ZIP', 'STARTUP')):
         z = find(disks, name)
         if not z:
             die(f'{name} not found on the Borland C++ 2.0 disks')
@@ -160,7 +160,7 @@ def setup_bc20(path, work):
     install_examples(disks, bc)
 
 
-IDE_FILES = ['*.EXE', '*.COM', '*.OVY', '*.DLL']
+IDE_FILES = ['*.EXE', '*.COM', '*.OVY', '*.DLL', 'RCPP.ERR']      # RCPP.ERR: the resource compiler's messages
 
 
 # Borland's example programs and class library: source the modding build's tests compile

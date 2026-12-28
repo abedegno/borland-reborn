@@ -1,0 +1,8 @@
+NAME            WRemote
+DESCRIPTION     'Turbo Debugger Remote Driver'
+EXETYPE         WINDOWS
+STUB            'WINSTUB.EXE'
+CODE            PRELOAD MOVEABLE
+DATA            PRELOAD MOVEABLE MULTIPLE
+HEAPSIZE        2048
+STACKSIZE       5120

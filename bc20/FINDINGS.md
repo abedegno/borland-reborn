@@ -382,3 +382,12 @@ Seen running. Its README lists more.
 - The line numbers of a 32-bit object file come out as garbage.
 - An object file with more than 50 segments, or 500 names, writes past its tables.
 - It shows the end mark of a class's member list as a member, "_abort Bad Type ID".
+
+## WREMOTE
+
+Read in the code only: it needs Windows and a second machine.
+
+- The drive of the starting directory is never selected: DOS is asked for drive 60h.
+- The request to move memory takes the offset to move to for the length.
+- The numeric processor's registers are neither read from the debugged program nor written to it.
+- A packet with a length above 129 writes past its buffer.

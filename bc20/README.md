@@ -74,6 +74,9 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`tdnmi/`](tdnmi/) | `TDNMI.COM`, for boards with a breakout switch | Complete: TASM, byte-identical |
 | [`winstub/`](winstub/) | `WINSTUB.EXE`, the DOS part of a Windows program | Complete: TASM, byte-identical |
 | [`readme/`](readme/) | `README.COM`, shows the README file | Complete: TASM, byte-identical |
+| [`wremote/`](wremote/) | `WREMOTE.EXE`, the Windows end of the debugger's serial link | Complete: C, byte-identical, but only with about 50 bytes of Borland C++ 2.0's compiler changed, for three general rules: again one that was not released |
+| [`wrsetup/`](wrsetup/) | `WRSETUP.EXE`, its settings | Complete: C, byte-identical in the same way |
+| [`windebug/`](windebug/) | `WINDEBUG.DLL`, lets one Windows program debug another | Not recovered: probably Microsoft's |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support
