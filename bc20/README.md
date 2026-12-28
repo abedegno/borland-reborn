@@ -56,6 +56,7 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | Directory | Program | Status |
 |---|---|---|
 | [`xloader/`](xloader/) | `BCX.EXE`, the loader of the protected-mode IDE | Complete: `main` in C, one source with `TLINKX.EXE` and `BCCX.EXE`; the rest in TASM; byte-identical |
+| [`prjcfg/`](prjcfg/) | `PRJCFG.EXE`, project files to configuration files and back | Complete: C, byte-identical |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support
