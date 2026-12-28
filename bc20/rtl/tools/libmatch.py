@@ -14,6 +14,9 @@ A source gives its build in comments near its top:
     /* library: C */                C (C?.LIB, the default), MATH, OLDSTRM, or a library with no
                                     model in its name: EMU, FP87, OVERLAY, GRAPHICS
     /* models: s c m l h */         the models it is in (default: all five)
+    /* cc: TC101 */                 the compiler's directory in toolchains/: BC20, or TC101 (Turbo
+                                    C++ 1.01), which is the default for MATH: Borland took that
+                                    library over from Turbo C++ and did not compile it again
 An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
 on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
 is searched before Borland's INCLUDE.
@@ -38,6 +41,7 @@ MODELS = {'s': 'SMALL', 'c': 'COMPACT', 'm': 'MEDIUM', 'l': 'LARGE', 'h': 'HUGE'
 SEGMENTS = ('-zC_TEXT', '-zC_TEXT -zR_DATA -zTDATA')
 KINDS = {0x80: 'THEADR', 0x88: 'COMENT', 0x8A: 'MODEND', 0x8C: 'EXTDEF', 0x90: 'PUBDEF', 0x96: 'LNAMES', 0x98: 'SEGDEF',
          0x9A: 'GRPDEF', 0x9C: 'FIXUPP', 0xA0: 'LEDATA', 0xA2: 'LIDATA', 0xB0: 'COMDEF', 0xB4: 'LEXTDEF', 0xB6: 'LPUBDEF'}
+COMPILERS = {'BC20': 'BCC', 'TC101': 'TCC'}       # {directory in toolchains/: command}
 _libs = {}
 
 
@@ -59,6 +63,8 @@ class Source:
         self.opts = opts if opts is not None else field('opts', '')
         self.lib = field('library', 'C')
         self.models = field('models', 's c m l h').replace(' ', '')
+        self.cc = field('cc', 'TC101' if self.lib == 'MATH' else 'BC20')
+        if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
     def library(self, model):
         return self.lib + (model.upper() if self.lib in ('C', 'MATH', 'OLDSTRM') else '')
@@ -234,11 +240,11 @@ def session(work, sources, models):
             if s.ext == '.ASM':
                 lines.append('TASM /MX %s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % (s.opts, MODELS[m], s.stem, s.module))
             else:
-                lines.append('BCC -c -m%s %s %s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (m, SEGMENTS[m == 'h'], s.opts, s.module, s.stem, s.ext))
+                lines.append('%s -c -m%s %s %s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (COMPILERS[s.cc], m, SEGMENTS[m == 'h'], s.opts, s.module, s.stem, s.ext))
             lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
             outs.append(lib + '.LIB')
     files = [f for f in files if os.path.exists(f[0])]
-    rc, log = padlib.dosrun(work, files, lines, outs, stage=[os.path.join(TC, 'BIN')], timeout=60 + 3 * len(lines), retries=1)
+    rc, log = padlib.dosrun(work, files, lines, outs, stage=[os.path.join(TC, 'BIN'), os.path.join(ROOT, 'toolchains', 'TC101', 'BIN', 'TCC.EXE')], timeout=60 + 3 * len(lines), retries=1)
     p = os.path.join(work, 'RUN.LOG')
     log = open(p, encoding='latin1').read() if os.path.exists(p) else log
     res = {}

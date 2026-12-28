@@ -1,0 +1,37 @@
+/* opts: -B -O -Z -zR* -zTDATA */
+/* library: MATH */
+/* The natural logarithm. */
+#include <math.h>
+#include <_math.h>
+
+static unsigned nan_log[4] = { 0, 0, 0x0480, 0xFFF0 };          /* not a number: argument below 0 */
+
+/* log: the natural logarithm of x */
+double log(double x)
+{
+    double result;                      /* SI holds the kind of error */
+
+    asm fld     qword ptr x
+    asm mov     ax, word ptr x+6
+    asm shl     ax, 1
+    asm jz      zero
+    asm jc      negative
+    asm cmp     ax, 0FFE0h
+    asm je      infinite
+    SHORTCUT(FAST_LOG);
+    return;
+zero:
+    asm mov     si, SING
+    result = -HUGE_VAL;
+    asm jmp     short error             /* match: BCC would merge the stores before a goto */
+infinite:
+    asm mov     si, OVERFLOW
+    result = HUGE_VAL;
+    asm jmp     short error             /* match: BCC would merge the stores before a goto */
+negative:
+    asm mov     si, DOMAIN
+    result = *(double *) nan_log;
+error:
+    asm fstp    st(0)
+    return _matherr(_SI, "log", &x, NULL, result);
+}

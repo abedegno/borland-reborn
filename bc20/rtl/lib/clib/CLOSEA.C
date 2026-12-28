@@ -1,0 +1,15 @@
+/* opts: -B -Tm2 -O -Z */
+/* _close: closes a DOS file handle. */
+#include <io.h>
+#include <_clib3.h>
+int _close(int handle)
+{
+    asm mov ah, 3Eh
+    asm mov bx, handle
+    asm int 21h
+    asm jc failed
+    _openfd[_BX] = 0xFFFF;      /* the mark of a free handle */
+    return 0;
+failed:
+    return __IOerror(_AX);
+}

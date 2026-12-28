@@ -1,0 +1,70 @@
+/* What the math library's modules share and Borland's headers do not declare. */
+#ifndef ___MATH_H
+#define ___MATH_H
+
+#include <dos.h>                /* __emit__ */
+#include <stddef.h>             /* NULL */
+
+/* prefixes for inline assembler, so one source serves near and far data */
+#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+#define LDATA 1
+#define LES_ les                /* load a data pointer */
+#define ES_  es:                /* reach what it points to */
+#define SS_  ss:                /* reach the stack through BX or SI */
+#else
+#define LDATA 0
+#define LES_ mov
+#define ES_
+#define SS_
+#endif
+
+/* a function that is far in the far code models, called from assembler that is in its segment:
+   pushes CS and calls near */
+#if defined(__MEDIUM__) || defined(__LARGE__) || defined(__HUGE__)
+#define CALL_(f) { asm push cs; asm call near ptr f; }
+#else
+#define CALL_(f) { asm call near ptr f; }
+#endif
+
+/* The emulator's shortcuts: INT 3Eh and a function number, for work that takes several 8087
+   instructions. The fourth byte is padding. */
+#define SHORTCUT(n) __emit__((char) 0xCD, (char) 0x3E, (char) (n), (char) 0x90)
+#define FAST_SIN    0xEC
+#define FAST_COS    0xEE
+#define FAST_TAN    0xF0
+#define FAST_ATAN   0xF2
+#define FAST_LOG    0xF4
+#define FAST_LOG10  0xF8
+#define FAST_EXP    0xFA
+
+/* the formats __xcvt and __realcvt convert, given as the offset of the word with the sign */
+#define F_4BYTE   2             /* float */
+#define F_8BYTE   6             /* double */
+#define F_10BYTE  8             /* long double */
+
+/* the emulator's variables, in the stack segment (EMUVARS.ASM) */
+extern char _emu[0x110];
+#define EMU_CONTROL  2          /* the control word it works with */
+#define EMU_8087     6          /* the kind of coprocessor: 0 none, 1 8087, 2 80287, 3 80387 */
+#define EMU_STATUS   0x22       /* the exceptions it has seen */
+
+extern int _8087;               /* the kind of coprocessor, as in EMU_8087 */
+
+/* store a long double as a double (is_double 1) or a float (0); what does not fit becomes
+   infinity or 0 and sets errno */
+double near pascal __ldtrunc(int is_double, long double x, double infinity);
+
+/* e to the power x, for pow */
+double near pascal __expl(long double x);
+
+/* number to digits: the position of the decimal point */
+int near pascal __xcvt(void *value, int digits, int *sign, char *str, int type);
+
+/* number to text in printf's format; the C library's, which jumps to the one in REALCVT.C */
+void near pascal __realcvt(void *value, int digits, char *str, char format, char keep_zeros, int type);
+
+/* text to number, from any source of characters; the C library's, which jumps to SCANTOD.C */
+long double near _scantod(int near (*get)(void *), void near (*unget)(int, void *),
+                           void *source, int width, int *count, int *status);
+
+#endif
