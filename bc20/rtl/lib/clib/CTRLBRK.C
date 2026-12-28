@@ -1,0 +1,20 @@
+/* opts: -O -Z -k- */
+/* match: -k- leaves out the stack frame of functions that do not need one */
+/* CTRLBRK: a C function as the Ctrl-Break handler */
+#include <dos.h>
+#include <process.h>
+
+static int (*handler)(void);
+
+/* int 23h: calls the program's function and leaves the program if it gives 0 */
+static void interrupt cbreak(void)
+{
+    if ((*handler)() == 0) _exit(0);
+}
+
+/* sets the function to call when Ctrl-Break is pressed */
+void ctrlbrk(int (*func)(void))
+{
+    handler = func;
+    setvect(0x23, cbreak);
+}

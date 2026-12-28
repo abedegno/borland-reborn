@@ -1,7 +1,10 @@
 /* opts: -O -Z */
+/* ACCESS: may a file be used? */
 #include <io.h>
 #include <dos.h>
 #include <errno.h>
+
+/* gives 0 if the file exists and, when amode asks to write, is not read-only; else -1 */
 int access(const char *path, int amode)
 {
     register int attrib;
