@@ -1,0 +1,20 @@
+/* opts: -B -Tm2 -O -Z */
+/* READA.C: _read() */
+#include <io.h>
+#include <_clib4.h>
+
+/* reads len bytes from handle into buf by DOS, with no text translation; the count read, or -1 with errno set */
+int _read(int handle, void *buf, unsigned len)
+{
+	PUSH_DS
+	asm	mov	ah, 3Fh
+	asm	mov	bx, handle
+	asm	mov	cx, len
+	asm	LDS_	dx, buf
+	asm	int	21h
+	POP_DS
+	asm	jc	failed
+	return _AX;
+failed:
+	return __IOerror(_AX);
+}

@@ -1,0 +1,83 @@
+/* opts: -B -Tm2 -Z */
+/* READ.C: read() */
+#include <io.h>
+#include <fcntl.h>
+#include <_clib4.h>
+
+#define CTRL_Z	1Ah
+#define O_EOF	0x0200		/* in _openfd: the end of a text file has been read */
+
+/* reads len bytes from handle into buf; in text mode without the carriage returns, and only as far
+ * as a Ctrl-Z; the count left, 0 at the end of the file, or -1 with errno set */
+int read(int handle, void *buf, unsigned len)
+{
+	int got;
+	char c;
+
+	if (len + 1 < 2 || (_openfd[handle] & O_EOF))
+		return 0;
+again:
+	if ((unsigned)((got = _read(handle, buf, len)) + 1) < 2 || (_openfd[handle] & O_BINARY))
+		return got;
+	asm	mov	cx, got
+	asm	LES_	si, buf
+#if !LDATA
+	asm	push	ds
+	asm	pop	es
+#endif
+	_DI = _SI;
+	_BX = _SI;
+	asm	cld
+next:
+	asm	lods	byte ptr ES_ [si]
+	asm	cmp	al, CTRL_Z
+	asm	je	ctrlz
+	asm	cmp	al, 0Dh
+	asm	je	cr
+	asm	stosb
+	asm	loop	next
+	asm	jmp	short full
+cr:
+	asm	loop	next
+	asm	push	es			/* the return was the last: one more character */
+	asm	push	bx
+	asm	mov	ax, 1			/* _read(handle, &c, 1) */
+	asm	push	ax
+	asm	lea	ax, c
+#if LDATA
+	asm	push	ss
+#endif
+	asm	push	ax
+	asm	push	word ptr handle
+	asm	call	_read
+#if LDATA
+	asm	add	sp, 8
+#else
+	asm	add	sp, 6
+#endif
+	asm	pop	bx
+	asm	pop	es
+	asm	cld
+	_AL = c;
+	asm	stosb
+full:
+	if (_DI == _BX)
+		goto again;			/* nothing but returns */
+	goto done;
+ctrlz:
+	asm	push	bx
+	asm	mov	ax, SEEK_CUR		/* lseek(handle, -(long)_CX, SEEK_CUR): back to the Ctrl-Z */
+	asm	push	ax
+	asm	neg	cx
+	asm	sbb	ax, ax
+	asm	push	ax
+	asm	push	cx
+	asm	push	word ptr handle
+	asm	call	lseek
+	asm	add	sp, 8
+	_openfd[handle] |= O_EOF;
+	asm	pop	bx
+done:
+	asm	sub	di, bx
+	asm	xchg	ax, di
+}
