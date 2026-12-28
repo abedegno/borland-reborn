@@ -1,0 +1,853 @@
+/* opts: -mm -O -d */
+/* TDREMOTE.C: carries out what Turbo Debugger asks for from the other end of a serial line. With TFREMOTE
+   defined it is the Turbo Profiler's TFREMOTE */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <bios.h>
+#include <dir.h>
+#include <dos.h>
+#include <fcntl.h>
+#include <io.h>
+#include <sys\stat.h>
+#include "REMOTE.H"
+#include "TDREMOTE.H"
+
+#ifndef TFREMOTE
+#define PROGRAM		"TDREMOTE"
+#define CALLER		"Debugger"
+#define TITLE		"TD Remote Program Loader Version "
+#define VERSION		"2.51"
+#define COPYRIGHT	"  Copyright (c) 1988, 1991 Borland Intl\n\n"
+#else
+#define PROGRAM		"TFREMOTE"
+#define CALLER		"Profiler"
+#define TITLE		"TF Remote Program Loader Version "
+#define VERSION		"1.11"
+#define COPYRIGHT	" Copyright (c) 1990,91 Borland International\n\n"
+#endif
+#define BUFFERSIZE	2048
+
+/* the usage message; afterwards the buffer of a file being received */
+char buffer[BUFFERSIZE] =
+	"Syntax: " PROGRAM " [options]\n"
+	"\n"
+	"  -rp<#>      Set COM # port for remote link: 1=COM1, 2=COM2\n"
+	"  -rs<#>      Set link speed: 1=9600 bps, 2=19Kbps, 3=38Kbps, 4=115Kbps\n"
+	"  -w          Write options to exe file\n"
+	"\n"
+	"The default is -rp%d and -rs%d (use COM%d at %sbps).\n"
+	"\n"
+	PROGRAM " needs a \"null modem\" or \"printer\" cable connecting the\n"
+	"serial ports of the two systems.  A \"straight through\" cable will not\n"
+	"work.  The cable must swap the transmit data (pin 2) and receive data\n"
+	"(pin 3) signals.\n"
+	"\n"
+	"You must also make sure that the speed (set by the -rs switch) is the same\n"
+	"on both ends.  First, try running the link at the highest speed (-rs4).\n"
+	"If this doesn't work, switch to a lower speed (-rs3, -rs2 or -rs1) and try\n"
+	"again.  The faster you run the link, the quicker the response of Turbo\n"
+	CALLER ".\n"
+	"\n";char writeFlag = 0;			/* -w */
+unsigned _stklen = 256;
+unsigned _heaplen = 512;
+char connected = 0;
+
+void interrupt breakHandler(void);
+struct handler {
+	unsigned char number;
+	routine new;
+	vector old;
+};
+struct handler breakKey = { 0x1B, (routine)breakHandler, 0 };
+#ifdef TFREMOTE
+struct handler divide = { 0, divideHandler, 0 };
+#endif
+struct handler step = { 1, stepHandler, 0 };
+struct handler breakpoint = { 3, breakpointHandler, 0 };
+struct options options = { "$(*!@#$", 0, 3 };
+char breakHit = 0;
+
+/* match: the compiler puts these in the order of a sum over their names */
+char oldName[82];
+unsigned savedSP;
+char savedMode;				/* of the screen */
+struct ffblk fileFound;
+
+/* the screen's mode */
+int far getMode(void)
+{
+	_AH = 0xF;
+	geninterrupt(0x10);
+	return _AL;
+}
+
+void far setMode(int mode)
+{
+	_DX = mode;
+	_AH = 0;
+	_AL = _DL;
+	geninterrupt(0x10);
+}
+
+void far restoreMode(void)
+{
+	if (getMode() != savedMode)
+		setMode(savedMode);
+}
+
+void interrupt breakHandler(void)
+{
+	breakHit = 1;
+}
+
+static void near acknowledge(void)
+{
+	answer.length = 0;
+	sendPacket();
+}
+
+static void near pascal install(register struct handler *h)
+{
+	h->old = getvect(h->number);
+	setvect(h->number, (vector)h->new);
+}
+
+static void near pascal uninstall(register struct handler *h)
+{
+	setvect(h->number, h->old);
+}
+
+void far quit(register int code)
+{
+	endProgram();
+	restoreMode();
+	if (connected) {
+		restoreVectors();
+		uninstall(&breakKey);
+#ifdef TFREMOTE
+		uninstall(&divide);
+#endif
+		uninstall(&step);
+		uninstall(&breakpoint);
+	}
+#ifdef TFREMOTE
+	unhookAll();
+#endif
+	closeLink();
+#ifdef TFREMOTE
+	normalTimer();
+#endif
+	exit(code);
+}
+
+#ifdef TFREMOTE
+/* prints straight to the screen. Not used */
+void far screenPrintf(char *format, ...)
+{
+	char line[80];
+	register char *p;
+	register va_list args;
+
+	p = line;
+	args = _va_ptr;
+	vsprintf(line, format, args);
+	while (*p) {
+		_AL = *p++;
+		_AH = 0xE;
+		geninterrupt(0x10);
+	}
+}
+#endif
+
+/* prints a message and ends the program */
+void far fatal(register char *format, ...)
+{
+	register va_list args;
+
+	args = _va_ptr;
+	vprintf(format, args);
+	quit(1);
+}
+
+static void near pascal badOption(register char *arg)
+{
+	fatal("Invalid command line option: %s (" PROGRAM " -? for help)\n", arg);
+}
+
+char *speeds[] = { "9600 ", "19 K", "38 K", "115 K" };
+
+static void near pascal option(register char *arg)
+{
+	char *p;
+
+	p = arg + 2;
+	switch (arg[1]) {
+	case '?':
+	case 'h':
+		fatal(buffer, options.port + 1, options.speed + 1, options.port + 1, speeds[options.speed]);
+	case 'w':		/* fatal() does not return */
+		writeFlag++;
+		break;
+	case 'r':
+		switch (*p++) {
+		case 'p':
+			if ((options.port = atoi(p) - 1) < 0 || options.port > 1) {
+				badOption(arg);
+				(void)0;	/* match: keeps this call apart from the next ones */
+			}
+			break;
+		case 's':
+			if ((options.speed = atoi(p) - 1) < 0 || options.speed > 3) {
+				badOption(arg);
+				(void)arg;	/* match: as above */
+			}
+			break;
+		default:
+			badOption(arg);
+		}
+		break;
+	default:
+		badOption(arg);
+	}
+}
+
+#ifndef TFREMOTE
+struct portArguments {
+	int port;
+	char isWord;
+	int value;
+};
+
+static void near readPort(void)
+{
+	*(int *)answer.data = ARGUMENTS(struct portArguments)->isWord ? inport(ARGUMENTS(struct portArguments)->port)
+		: inportb(ARGUMENTS(struct portArguments)->port);
+	answer.length = 2;
+	sendPacket();
+}
+
+static void near writePort(void)
+{
+	if (ARGUMENTS(struct portArguments)->isWord)
+		outport(ARGUMENTS(struct portArguments)->port, ARGUMENTS(struct portArguments)->value);
+	else
+		outportb(ARGUMENTS(struct portArguments)->port, ARGUMENTS(struct portArguments)->value);
+	acknowledge();
+}
+
+#endif
+
+struct memoryArguments {
+	unsigned char length;
+	unsigned offset, segment;
+	char data[1];			/* R_WRITEMEMORY */
+};
+
+static void near readMemory(void)
+{
+	movedata(ARGUMENTS(struct memoryArguments)->segment, ARGUMENTS(struct memoryArguments)->offset,
+		_DS, (unsigned)answer.data, ARGUMENTS(struct memoryArguments)->length);
+	answer.length = ARGUMENTS(struct memoryArguments)->length;
+	sendPacket();
+}
+
+static void near readRegs(void)
+{
+	answer.length = sizeof programRegs;
+	ANSWER_AS(struct regs) = programRegs;
+	sendPacket();
+}
+
+static void near writeRegs(void)
+{
+	programRegs = *ARGUMENTS(struct regs);
+	acknowledge();
+}
+
+static void near writeMemory(void)
+{
+	movedata(_DS, (unsigned)ARGUMENTS(struct memoryArguments)->data, ARGUMENTS(struct memoryArguments)->segment,
+		ARGUMENTS(struct memoryArguments)->offset, ARGUMENTS(struct memoryArguments)->length);
+	acknowledge();
+}
+
+#ifndef TFREMOTE
+static void near readFpu(void)
+{
+	ANSWER_AS(struct fpu) = savedFpu;
+	answer.length = sizeof savedFpu + 1;
+	sendPacket();
+}
+
+static void near writeFpu(void)
+{
+	savedFpu = *ARGUMENTS(struct fpu);
+	acknowledge();
+}
+
+#else
+
+/* R_TIMER: how to measure time */
+static void near setTimer(void)
+{
+	timerRate = ARGUMENTS(struct timerArguments)->rate;
+	useTicksOnly = ARGUMENTS(struct timerArguments)->countTicks;
+	startTimer();
+	acknowledge();
+}
+
+/* R_HOOK: calls of an interrupt are to be timed */
+static void near doHook(void)
+{
+	hookInterrupt(request.data[1]);
+	acknowledge();
+}
+
+static void near doUnhook(void)
+{
+	unhookInterrupt(request.data[1]);
+	acknowledge();
+}
+
+#endif
+
+/* R_RECEIVEFILE: writes a file that the debugger sends */
+static void near receiveFile(void)
+{
+	long count;
+	char failed;
+	long time;
+	char name[82];
+	register int file;
+	register char *p;
+
+	count = 0;
+	failed = 0;
+	file = open(ARGUMENTS(struct fileArguments)->name, O_RDWR | O_CREAT | O_TRUNC | O_BINARY, S_IWRITE);
+	strcpy(name, ARGUMENTS(struct fileArguments)->name);
+	printf("Reading file \"%s\" from Turbo " CALLER "\n", ARGUMENTS(struct fileArguments)->name);
+	time = ARGUMENTS(struct fileArguments)->time;
+	acknowledge();
+	p = buffer;
+	for (;;) {
+		waitReply();
+		if (request.length > 0)
+			request.length--;
+		memcpy(p, request.data + 1, request.length);
+		p += request.length;
+		if (p >= buffer + sizeof buffer || request.length == 0) {
+			if (file >= 0 && write(file, buffer, p - buffer) != p - buffer)
+				failed = 1;
+			count += p - buffer;
+			printf("\r%ld bytes downloaded", count);
+			p = buffer;
+			if (request.length == 0)
+				break;
+		}
+		acknowledge();
+	}
+	if (file >= 0) {
+		setftime(file, (struct ftime *)&time);
+		close(file);
+	}
+	answer.length = 1;
+	answer.data[0] = file >= 0 && !failed ? 1 : 0;
+	sendPacket();
+	if (file >= 0) {
+		printf("\nDownload %s\n", failed ? "failed, write error on disk (disk may be full)" : "complete");
+		if (failed) {
+			unlink(name);
+			(void)0;	/* match: keeps this call's end apart from the next one's */
+		}
+	} else
+		printf("\nCan't create file\n");
+}
+
+/* R_FILETIME: the time of a file; 0 if there is none, or if it is empty */
+static void near fileTime(void)
+{
+	register int file;
+
+	file = open(request.data + 1, O_RDONLY | O_BINARY);
+	*(long *)answer.data = 0;
+	if (file >= 0) {
+		if (lseek(file, 0L, SEEK_END))
+			getftime(file, (struct ftime *)answer.data);
+		close(file);
+	}
+	answer.length = 5;
+	sendPacket();
+}
+
+char *loadErrors[] = {		/* from -1; DOS's error codes */
+	"EXEC failure", NULL, NULL, "Not enough memory", "Program not found", NULL, NULL, "Not enough memory"
+};
+
+/* R_LOAD: loads the program with the name in the request; its arguments follow the name */
+static void near load(void)
+{
+	printf("Loading program \"%s\" from disk\n", request.data + 1);
+	((struct loaded *)answer.data)->result = loadProgram(request.data + 1,
+		request.data + 2 + strlen(request.data + 1), &((struct loaded *)answer.data)->segment);
+#ifndef TFREMOTE
+	((struct loaded *)answer.data)->fpu = fpuType();
+#endif
+	answer.length = sizeof(struct loaded);
+	sendPacket();
+	printf("Program load ");
+	if (((struct loaded *)answer.data)->result == 0)
+		printf("successful\n");
+	else
+		printf("failed, %s\n", loadErrors[((struct loaded *)answer.data)->result + 1]);
+}
+
+/* R_OVERLAYHOOK: has the program's overlay manager call overlayHook */
+void far setOverlayHook(void)
+{
+	routine far *hook;
+
+	hook = *ARGUMENTS(routine far *);
+	if (FP_SEG(hook) || FP_OFF(hook))
+		*hook = overlayHook;
+#ifdef TFREMOTE
+	hasStubs = 1;
+#endif
+	acknowledge();
+}
+
+static void near moveMemory(void)
+{
+	movedata(ARGUMENTS(struct moveArguments)->fromSegment, ARGUMENTS(struct moveArguments)->fromOffset,
+		ARGUMENTS(struct moveArguments)->toSegment, ARGUMENTS(struct moveArguments)->toOffset,
+		ARGUMENTS(struct moveArguments)->length);
+	acknowledge();
+}
+
+static void near doFill(void)
+{
+	fillMemory(ARGUMENTS(struct fillArguments)->segment, ARGUMENTS(struct fillArguments)->offset,
+		ARGUMENTS(struct fillArguments)->value, ARGUMENTS(struct fillArguments)->length);
+	acknowledge();
+}
+
+/* answers with one byte */
+void far sendResult(char result)
+{
+	answer.data[0] = result;
+	answer.length = 1;
+	sendPacket();
+}
+
+/* is path a directory or only a drive? 1 yes, 0 no, -1 there is no such drive.
+   bug: a directory on another drive becomes the current one there, for only the current drive's
+   directory is put back. */
+int far localDir(register char *path)
+{
+	register int result;
+	char oldDrive;
+	char drive;
+	char cwd[82];
+
+	result = 0;
+	oldDrive = drive = getdisk();
+	if (strlen(path) > 1 && path[1] == ':') {
+		drive = path[0];
+		drive -= drive >= 'a' && drive <= 'z' ? 'a' : 'A';
+		setdisk(drive);
+		if (drive < 0 || drive > 25 || getdisk() != drive)
+			result = -1;
+		else if (path[2] == 0)
+			result = 1;
+	}
+	if (!result) {
+		getcurdir(oldDrive + 1, cwd + 3);
+		if (chdir(path) == 0)
+			result = 1;
+		cwd[0] = oldDrive + 'A';
+		cwd[1] = ':';
+		cwd[2] = '\\';
+		chdir(cwd);
+	}
+	setdisk(oldDrive);
+	return result;
+}
+
+void far isDirectory(void)
+{
+	sendResult(localDir(request.data + 1));
+}
+
+/* R_RECEIVE: sends a file */
+void far sendFile(void)
+{
+	int n;
+	register int file;
+
+	if ((file = open(request.data + 1, O_RDONLY | O_BINARY)) >= 0) {
+		sendResult(1);
+		waitSecond();
+		while ((n = read(file, answer.data + 1, 128)) > 0) {
+			answer.length = n + 1;
+			sendPacket();
+			waitReply();
+		}
+		close(file);
+		acknowledge();
+	} else
+		sendResult(0);
+}
+
+void far makeDirectory(void)
+{
+	sendResult(mkdir(request.data + 1) == 0 ? 1 : 0);
+}
+
+void far removeDirectory(void)
+{
+	sendResult(rmdir(request.data + 1) == 0 ? 1 : 0);
+}
+
+void far deleteFile(void)
+{
+	sendResult(unlink(request.data + 1) == 0 ? 1 : 0);
+}
+
+static void near currentDirectory(void)
+{
+	register char *path;
+
+	path = answer.data;
+	path[0] = getdisk() + 'A';
+	path[1] = ':';
+	path[2] = '\\';
+	getcurdir(0, path + 3);
+	answer.length = strlen(path) + 2;
+	sendPacket();
+}
+
+static void near changeDirectory(void)
+{
+	char failed;
+	char oldDrive;
+	char onlyDrive;
+	char drive;
+	register char *path;
+
+	path = request.data + 1;
+	failed = 0;
+	oldDrive = getdisk();
+	onlyDrive = 0;
+	if (strlen(path) > 1 && path[1] == ':') {
+		drive = path[0];
+		onlyDrive = path[2] == 0;
+		drive -= drive >= 'a' && drive <= 'z' ? 'a' : 'A';
+		setdisk(drive);
+		if (getdisk() != drive)
+			failed = 1;
+	}
+	if (!failed && !onlyDrive)
+		failed = chdir(path);
+	if (failed)
+		setdisk(oldDrive);
+	sendResult(failed ? 0 : 1);
+}
+
+/* R_RENAME: the old name has come; the new one follows in a second packet */
+static void near renameFile(void)
+{
+	strcpy(oldName, request.data + 1);
+	acknowledge();
+	waitSecond();
+	sendResult(rename(oldName, request.data + 1) == 0 ? 1 : 0);
+}
+
+/* R_DIR: an answer for each file, and one with the free space at the end */
+void far directory(void)
+{
+	char drive;
+	struct ffblk ff;
+	struct dfree space;
+	register int count;
+
+	count = 0;
+	drive = 0;
+	if (findfirst(request.data + 1, &ff, FA_DIREC | FA_ARCH | FA_RDONLY) == 0) {
+		if (request.data[2] == ':') {
+			drive = request.data[1];
+			drive -= drive >= 'a' && drive <= 'z' ? 'a' - 1 : 'A' - 1;
+		}
+		do {
+			memcpy(answer.data, &ff.ff_attrib, sizeof(struct entry));
+			answer.length = sizeof(struct entry);
+			sendPacket();
+			waitReply();
+			count++;
+			if (request.length)
+				break;
+		} while (findnext(&ff) == 0);
+	}
+	acknowledge();
+	if (count > 0) {
+		getdfree(drive, &space);
+		*(long *)answer.data = (unsigned long)space.df_avail * space.df_bsec * space.df_sclus;
+		answer.length = sizeof(struct entry);
+		sendPacket();
+	}
+}
+
+void far findFirst(void)
+{
+	((struct found *)answer.data)->result = findfirst(request.data + 1, &fileFound, FA_DIREC | FA_ARCH | FA_RDONLY);
+	((struct found *)answer.data)->file = *(struct entry *)&fileFound.ff_attrib;
+	answer.length = sizeof(struct found);
+	sendPacket();
+}
+
+void far findNext(void)
+{
+	((struct found *)answer.data)->result = findnext(&fileFound);
+	((struct found *)answer.data)->file = *(struct entry *)&fileFound.ff_attrib;
+	answer.length = sizeof(struct found);
+	sendPacket();
+}
+
+/* carries out requests for ever */
+void far serve(void)
+{
+	for (;;) {
+		while (!received())
+			if (breakHit) {
+#ifndef TFREMOTE
+				restorePsp();
+#endif
+				fatal("Interrupted");
+			}
+		dispatch();
+	}
+}
+
+/* carries out the request that has come in */
+void far dispatch(void)
+{
+	static char unknown[] = "Unknown request: x";
+
+	if (request.length == 0)
+		request.data[0] = R_HELLO;
+	switch ((unsigned char)request.data[0]) {
+	case R_QUIT:
+#ifndef TFREMOTE
+		puts("Link broken");
+		if (resident)
+			freeResident();
+		usePsp();
+#else
+		usePsp();
+		puts("Link broken");
+#endif
+		break;
+	case R_HELLO:
+		answer.data[0] = 'A';
+		answer.length = 4;
+		answer.data[1] = detectCpu();
+#ifndef TFREMOTE
+		answer.data[2] = fpuType();
+#endif
+		answer.data[3] = 2;			/* TDRF's REMOTE.H: version */
+		sendPacket();
+		puts("Link established");
+		break;
+	case R_READMEMORY:
+		readMemory();
+		break;
+	case R_WRITEMEMORY:
+		writeMemory();
+		break;
+	case R_READREGS:
+		readRegs();
+		break;
+	case R_WRITEREGS:
+		writeRegs();
+		break;
+	case R_RECEIVEFILE:
+		usePsp();
+		receiveFile();
+		break;
+	case R_FILETIME:
+		usePsp();
+		fileTime();
+		break;
+	case R_NEWPROGRAM:
+		usePsp();
+		newProgram();
+		acknowledge();
+		break;
+	case R_ENDPROGRAM:
+		usePsp();
+		endProgram();
+		restoreMode();
+		acknowledge();
+		break;
+	case R_FILLMEMORY:
+		doFill();
+		break;
+	case R_MOVEMEMORY:
+		moveMemory();
+		break;
+	case R_MEMORYINFO:
+		memoryInfo();
+		break;
+	case R_LOAD:
+		usePsp();
+		load();
+		break;
+	case R_OVERLAYHOOK:
+		setOverlayHook();
+		break;
+	case R_RUN:
+		runProgram();
+#ifdef TFREMOTE
+	case R_STOP:			/* runProgram() does not return */
+		stopTimer();
+		break;
+#else
+	case R_READPORT:		/* runProgram() does not return */
+		readPort();
+		break;
+	case R_WRITEPORT:
+		writePort();
+		break;
+	case R_READFPU:
+		readFpu();
+		break;
+	case R_WRITEFPU:
+		writeFpu();
+		break;
+#endif
+	case R_ISDIR:
+		usePsp();
+		isDirectory();
+		break;
+	case R_RECEIVE:
+		usePsp();
+		sendFile();
+		break;
+	case R_MKDIR:
+		usePsp();
+		makeDirectory();
+		break;
+	case R_RMDIR:
+		usePsp();
+		removeDirectory();
+		break;
+	case R_DELETE:
+		usePsp();
+		deleteFile();
+		break;
+	case R_RENAME:
+		usePsp();
+		renameFile();
+		break;
+	case R_DIR:
+		usePsp();
+		directory();
+		break;
+	case R_CHDIR:
+		usePsp();
+		changeDirectory();
+		break;
+	case R_GETCWD:
+		usePsp();
+		currentDirectory();
+		break;
+	case R_FINDFIRST:
+		usePsp();
+		findFirst();
+		break;
+	case R_FINDNEXT:
+		usePsp();
+		findNext();
+		break;
+#ifndef TFREMOTE
+	case R_RESIDENT:
+		stayResident();
+		break;
+	case R_STOP:
+		break;
+#else
+	case R_TIMER:
+		setTimer();
+		break;
+	case R_HOOK:
+		doHook();
+		break;
+	case R_UNHOOK:
+		doUnhook();
+		break;
+#endif
+	default:
+		unknown[strlen(unknown) - 1] = request.data[0];
+		fatal(unknown);
+	}
+}
+
+void far main(register int argc, register char **argv)
+{
+	char *program;
+
+	program = argv[0];
+	savedMode = getMode();
+	savedSP = _SP;
+	printf("%s%s%s", TITLE, VERSION, COPYRIGHT);
+	while (--argc && (**++argv == '-' || **argv == '/'))
+		option(*argv);
+	if (writeFlag)
+		writeOptions(program);
+	install(&breakKey);
+#ifdef TFREMOTE
+	install(&divide);
+#endif
+	install(&step);
+	install(&breakpoint);
+	detectCpu();
+#ifndef TFREMOTE
+	detectFpu();
+#endif
+	openLink(options.port, options.speed);
+	setHandler(packetHandler);
+#ifdef TFREMOTE
+	timeTimer();
+	timeHooks();
+#endif
+	emsInit();
+	saveVectors();
+	findPsp();
+#ifdef TFREMOTE
+	initHooks();
+#endif
+	connected++;
+	puts("Waiting for handshake (press Ctrl-Break to quit)");
+#ifndef TFREMOTE
+	saveFpu();
+#endif
+	serve();
+}
+
+long far ticks(void)
+{
+	return biostime(0, 0L);
+}
+
+/* the same as the library's, which is linked too, for setvect(); but SERIAL.C calls this one */
+void interrupt (far *getvect(register int number))()
+{
+	return *(vector far *)MK_FP(0, number * 4);
+}
+
+#ifdef TFREMOTE
+void setvect(register int number, vector handler)
+{
+	*(vector far *)MK_FP(0, number * 4) = handler;
+}
+#endif

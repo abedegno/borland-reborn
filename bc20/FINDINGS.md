@@ -401,3 +401,13 @@ Seen running, unless marked.
 - INSTALL's check of a disk's label never asks DOS for it (read in the code only).
 - When TD286INS cannot write to TD286.EXE it says both "Cannot access" and "Cannot find": a `break` is missing.
 - TD286INS misses the mark of its database when another `!` stands in front of it.
+
+## TDCONVRT, TDREMOTE and TFREMOTE
+
+Seen running, unless marked.
+
+- `TDCONVRT X X` deletes X.EXE.
+- TDCONVRT skips the second entry of every module but the first. When that is the line numbers, the module
+  loses its lines and symbols, and other tables are damaged.
+- TDCONVRT gives a label inside a function its place in the input file as its address.
+- TFREMOTE keeps a program's 32-bit registers on a 386 but not on a 486 (read in the code only).

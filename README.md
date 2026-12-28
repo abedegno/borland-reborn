@@ -10,7 +10,7 @@ wrong.
 
 | Directory | Product | Status |
 |---|---|---|
-| [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 28 of the programs that came with its IDE and debugger; the source of all its DOS run-time libraries; and a native port of the compiler | Every one of these programs rebuilds byte-identical, seven of them only with a changed compiler, as Borland used versions it did not release; [bc20/README.md](bc20/README.md) lists each one |
+| [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 31 of the programs that came with its IDE and debugger; the source of all its DOS run-time libraries; and a native port of the compiler | Every one of these programs rebuilds byte-identical, ten of them only with a changed compiler, as Borland used versions it did not release; [bc20/README.md](bc20/README.md) lists each one |
 
 More Borland and Turbo versions will join as further top-level directories (`tc201/`, ...), sharing the
 [`scripts/`](scripts/) and the [Exhume](https://github.com/abedegno/Exhume) build tools.

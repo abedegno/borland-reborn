@@ -48,7 +48,7 @@ static int near readByte(void)
 	return inportb(port);
 }
 
-static void near pascal writeByte(char c)
+static void near pascal writeByte(register char c)
 {
 	while (!(inportb(port + STATUS) & SENT))
 		;

@@ -58,12 +58,12 @@ MANIFEST = Path(__file__).with_name('toolchain-manifest.sha256')
 REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20/LIB/CS.LIB',
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
             'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
-            'TC100/BIN/TCC.EXE', 'TC100/BIN/TLINK.EXE', 'TC100/LIB/CL.LIB', 'TC100/LIB/C0L.OBJ', 'TASM101/BIN/TASM.EXE',
+            'TC100/BIN/TCC.EXE', 'TC100/BIN/TLINK.EXE', 'TC100/LIB/CL.LIB', 'TC100/LIB/CM.LIB', 'TC100/LIB/C0L.OBJ', 'TASM101/BIN/TASM.EXE',
             'TP55/TPC.EXE', 'TP55/TURBO.TPL', 'TP60/TPC.EXE', 'TP60/TURBO.TPL',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
 NEEDED_BY = {'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
-             'TC100': 'bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/td286ins', 'TASM101': 'bc20/rtl/tools/overlay101.py',
+             'TC100': 'bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl/tools/overlay101.py',
              'TP55': 'bc20/tdmem, bc20/tddev', 'TP60': 'bc20/tdmap, bc20/tdpack',
              'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
 
