@@ -68,6 +68,11 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`tdpack/`](tdpack/) | `TDPACK.EXE`, takes duplicates out of the symbols | Complete: Turbo Pascal 6.0 and one assembler module, byte-identical |
 | [`tdmem/`](tdmem/) | `TDMEM.EXE`, shows what is in memory | Complete: Turbo Pascal 5.5, byte-identical |
 | [`tddev/`](tddev/) | `TDDEV.EXE`, shows the device drivers | Complete: Turbo Pascal 5.5, byte-identical |
+| [`td386/`](td386/) | `TD386.EXE` and `TF386.EXE`, the virtual-86 monitors of the debugger and the profiler | Complete: one source in TASM, both byte-identical; its records as structures |
+| [`tdh386/`](tdh386/) | `TDH386.SYS`, the device driver for the 386's debug registers | Complete: TASM, byte-identical |
+| [`tdnmi/`](tdnmi/) | `TDNMI.COM`, for boards with a breakout switch | Complete: TASM, byte-identical |
+| [`winstub/`](winstub/) | `WINSTUB.EXE`, the DOS part of a Windows program | Complete: TASM, byte-identical |
+| [`readme/`](readme/) | `README.COM`, shows the README file | Complete: TASM, byte-identical |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support

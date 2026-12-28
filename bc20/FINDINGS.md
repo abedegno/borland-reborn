@@ -361,3 +361,14 @@ Seen running. Their READMEs list more, some found in the code only.
   for the symbol's name.
 - TDDEV shows segment 0000 for every driver's entry points, and counts unused interrupt vectors as
   the NUL device's.
+
+## TD386, TDH386 and TDNMI
+
+Seen running (TD386 and TDH386 in QEMU). Their READMEs list more, found in the code only.
+
+- With `TD386 -b`, a program that has switched the interrupts off still gets the timer's: one jump has the
+  wrong condition.
+- TD386's EMS driver gives out 2,000 pages on a machine with 8 MB, its number of free pages never changes,
+  and after a block is freed the next one can lie over one that is in use.
+- A TD386 breakpoint on 4 bytes cannot have a condition for the data; on 3 bytes it can.
+- TDNMI takes the characters `:;<=>?@` for hexadecimal digits, and `-p 280` as address 0.
