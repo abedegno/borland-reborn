@@ -49,6 +49,7 @@ tools/build.py`). The build makes the changed compiler itself, in `build/`. It u
   from source here (eleven are in this program, and two only in TDRF). Ten have older source than any
   released library. Three have the source of Borland C++ 2.0's, and only the compiler shows. All are
   compiled with Turbo C++ 1.00 unchanged.
+  With Turbo C++ 1.00's own library and start-up module neither program comes out the same.
 - **Linker: TLINK 3.0**, from Turbo C++ 1.00.
 - **Names.** The program has no symbols, so all names are descriptive. The names of the uninitialised
   variables also give the original's order, as the compiler places those by a sum over the name.

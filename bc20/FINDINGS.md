@@ -372,3 +372,13 @@ Seen running (TD386 and TDH386 in QEMU). Their READMEs list more, found in the c
   and after a block is freed the next one can lie over one that is in use.
 - A TD386 breakpoint on 4 bytes cannot have a condition for the data; on 3 bytes it can.
 - TDNMI takes the characters `:;<=>?@` for hexadecimal digits, and `-p 280` as address 0.
+
+## TDUMP
+
+Seen running. Its README lists more.
+
+- `-oc` is meant to check the checksums of object records, and never does.
+- In a protected-mode overlay it shows only the low half of each 32-bit register, and calls EIP "EDI".
+- The line numbers of a 32-bit object file come out as garbage.
+- An object file with more than 50 segments, or 500 names, writes past its tables.
+- It shows the end mark of a class's member list as a member, "_abort Bad Type ID".

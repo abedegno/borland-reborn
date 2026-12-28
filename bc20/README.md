@@ -62,6 +62,7 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`temc/`](temc/) | `TEMC.EXE`, the editor macro compiler | Complete: C, byte-identical |
 | [`implib/`](implib/) | `IMPLIB.EXE`, import libraries for Windows DLLs | Complete: C, byte-identical, but only with one byte of the compiler changed: Borland used a compiler that was not released |
 | [`impdef/`](impdef/) | `IMPDEF.EXE`, `.DEF` files from DLLs | Complete: C++, byte-identical in the same way |
+| [`tdump/`](tdump/) | `TDUMP.EXE`, shows what is in EXE, OBJ, LIB and overlay files | Complete: C, byte-identical, with Turbo C++ 1.00 as sold |
 | [`tdstrip/`](tdstrip/) | `TDSTRIP.EXE`, takes Turbo Debugger's symbols out of a program | Complete: C and one assembler module, byte-identical, but only with six bytes of Turbo C++ 1.00's compiler changed: again one that was not released |
 | [`tdrf/`](tdrf/) | `TDRF.EXE`, Turbo Debugger's file transfer over a serial line | Complete: C, byte-identical in the same way |
 | [`tdmap/`](tdmap/) | `TDMAP.EXE`, makes Turbo Debugger's symbols from a linker's map | Complete: Turbo Pascal 6.0 and one assembler module, byte-identical |
