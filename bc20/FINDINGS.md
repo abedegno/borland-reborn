@@ -321,3 +321,17 @@ Seen running, unless marked.
 - An apostrophe in a DLL's description makes IMPDEF write a `.DEF` file that IMPLIB rejects.
 - IMPDEF leaves an empty `.DEF` file after an error, and prints the message for a file that is no
   DLL with the name and the text swapped.
+
+## TEMC
+
+All seen running.
+
+- The exit code is the wrong way round: 1 after a good run, 0 after errors, so MAKE stops when it worked.
+- If the configuration file has no command table, the new one goes after the file's end mark, where
+  TEMC itself does not find it; every run adds another.
+- More than 8 keys that start a sequence (`Ctrl-K+...`) give a damaged table without a message.
+- `InsertText;` and `MoveToMark;` without their parameter run on into the next macro.
+- `0x10` is read as 0 and `1.5` as 1. Lines in comments are not counted, so the line numbers in later
+  messages are too low.
+- `Alt--`, `Alt-=` and some plain keys (`'`, `~`, `#` and others) cannot be assigned.
+- Very long names, strings or parameters end or hang the program.

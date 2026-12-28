@@ -59,6 +59,7 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`prjcfg/`](prjcfg/) | `PRJCFG.EXE`, project files to configuration files and back | Complete: C, byte-identical |
 | [`prjcnvt/`](prjcnvt/) | `PRJCNVT.EXE`, Turbo C's project files to the IDE's | Complete: C, byte-identical |
 | [`prj2mak/`](prj2mak/) | `PRJ2MAK.EXE`, project files to makefiles | Complete: C, byte-identical |
+| [`temc/`](temc/) | `TEMC.EXE`, the editor macro compiler | Complete: C, byte-identical |
 | [`implib/`](implib/) | `IMPLIB.EXE`, import libraries for Windows DLLs | Complete: C, byte-identical, but only with one byte of the compiler changed: Borland used a compiler that was not released |
 | [`impdef/`](impdef/) | `IMPDEF.EXE`, `.DEF` files from DLLs | Complete: C++, byte-identical in the same way |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
