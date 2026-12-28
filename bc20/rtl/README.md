@@ -74,6 +74,9 @@ fit. `match:` marks a line whose form is there for the bytes, and `bug:` a mista
 - The overlay modules' comment records keep their original names: `YALTA.ASM` is the overlay
   manager, `YALTAMEM.ASM` its swapping to expanded and extended memory, `YOMDETEC.ASM` the
   hardware detection.
+- They also say that Borland assembled them with Turbo Assembler 1.01. With that version
+  (`tools/overlay101.py`) all ten modules are the same as Borland's in every record but the module's
+  name and the source files' names and dates. `tools/build.py` uses Borland C++ 2.0's TASM 2.51.
 
 Borland's mistakes are listed in [../FINDINGS.md](../FINDINGS.md).
 

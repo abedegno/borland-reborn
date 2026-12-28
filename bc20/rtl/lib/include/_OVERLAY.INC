@@ -21,18 +21,26 @@ _OVRGROUP_	GROUP	_EXEINFO_, _OVRDATA_, _STUB_, _EXTSEG_, _EMSSEG_, _VDISKSEG_
 		ENDM
 
 ; lea with a plain variable, which TASM would turn into a shorter mov.
-; match: the TASM 1.01 these modules were assembled with did not do that yet.
+; match: the TASM 1.01 these modules were assembled with did not do that yet, and has no NOSMART.
 LeaMem@	MACRO	register, variable
+	IF ??version GE 200h
 	NOSMART
+	ENDIF
 	lea	register, variable
+	IF ??version GE 200h
 	SMART
+	ENDIF
 	ENDM
 
 ; a far call within the segment, which TASM would turn into push cs and a near call.
 CallFar@	MACRO	procedure
+	IF ??version GE 200h
 	NOSMART
+	ENDIF
 	call	far ptr procedure
+	IF ??version GE 200h
 	SMART
+	ENDIF
 	ENDM
 
 ;---- an overlay's header, a segment of its own which TLINK makes. _STUB_'s data starts like one.

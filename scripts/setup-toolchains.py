@@ -2,6 +2,7 @@
 """Install the Borland toolchains this repository needs from the WinWorld downloads.
 
     python3 scripts/setup-toolchains.py --bc20 PATH --tc201 PATH [--tc101 PATH]
+                                        [--tc100 PATH] [--tasm101 PATH]
                                         [--bc30 PATH] [--freedos PATH]
 
 PATH is the downloaded .7z archive, or a folder holding its floppy images:
@@ -13,6 +14,12 @@ PATH is the downloaded .7z archive, or a folder holding its floppy images:
            https://winworldpc.com/product/turbo-c/1x
            Only the Borland C++ 2.0 utilities (bc20/touch and the others) need it: Borland built
            them with Turbo C++.
+  --tc100  Borland Turbo C++ 1.00, the "Borland Turbo CPP 1.00 (5.25-360k)" set
+           https://winworldpc.com/product/turbo-c/1x
+           Only its compiler and headers are installed, for bc20/tdstrip and bc20/tdrf.
+  --tasm101  Turbo Assembler 1.01, the "Borland Turbo Assembler 1.01 (5.25-360k)" set
+           https://winworldpc.com/product/turbo-assembler/1x
+           Only TASM.EXE is installed, for bc20/rtl/tools/overlay101.py.
   --bc30   Borland C++ 3.0, the "Borland CPP 3.0 (3.5-1.44mb)" set (disk01.img ... disk08.img)
            https://winworldpc.com/product/borland-c/30
            Only its DPMI host is installed, which bc20/tasmx's padded-build test runs TASMX on.
@@ -20,7 +27,7 @@ PATH is the downloaded .7z archive, or a folder holding its floppy images:
            https://www.freedos.org/download/
            Only the boot floppy is installed, which the tests that run in QEMU start from
            (bc20/tkernel and bc20/xloader; bc20/tools/qemudos.py).
-Each product is unpacked into its folder of toolchains/ (BC20, TC201, TC101, BC30, FREEDOS) at the
+Each product is unpacked into its folder of toolchains/ (BC20, TC201, TC101, ...) at the
 repository root, and every file is checked against scripts/toolchain-manifest.sha256: the
 builds reproduce the originals byte for byte only with exactly these compilers, assemblers,
 linkers, libraries and headers. Products can be installed in separate runs.
@@ -45,9 +52,11 @@ MANIFEST = Path(__file__).with_name('toolchain-manifest.sha256')
 REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20/LIB/CS.LIB',
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
             'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
+            'TC100/BIN/TCC.EXE', 'TASM101/BIN/TASM.EXE',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
 NEEDED_BY = {'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
+             'TC100': 'bc20/tdstrip, bc20/tdrf', 'TASM101': 'bc20/rtl/tools/overlay101.py',
              'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
 
 
@@ -225,6 +234,37 @@ def setup_tc101(path, work):
         shutil.copy(f, tc / sub / f.name.upper())
 
 
+def setup_tc100(path, work):
+    disks = work / 'tc100-disks'
+    for img in images(path, work):
+        copy_all(img, disks / img.stem.upper())
+    for name, sub in (('TCC', 'BIN'), ('BIN1', 'BIN'), ('BIN2', 'BIN'), ('INCLUDE', 'INCLUDE')):
+        z = find(disks, name + '.ZIP')
+        if not z:
+            die(f'{name}.ZIP not found on the Turbo C++ 1.00 disks')
+        files = work / 'tc100-files' / name
+        unzip(z, files)
+        for f in files.rglob('*'):
+            if not f.is_file() or (sub == 'BIN' and f.suffix.upper() not in ('.EXE', '.COM')):
+                continue
+            to = DEST / 'TC100' / sub
+            if sub == 'INCLUDE' and f.name.upper() in ('STAT.H', 'TIMEB.H', 'TYPES.H'):
+                to = to / 'SYS'
+            to.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, to / f.name.upper())
+
+
+def setup_tasm101(path, work):
+    disks = work / 'tasm101-disks'
+    for img in images(path, work):
+        copy_all(img, disks / img.stem.upper())
+    f = find(disks, 'TASM.EXE')
+    if not f:
+        die('TASM.EXE not found on the Turbo Assembler 1.01 disks')
+    (DEST / 'TASM101' / 'BIN').mkdir(parents=True, exist_ok=True)
+    shutil.copy(f, DEST / 'TASM101' / 'BIN' / 'TASM.EXE')
+
+
 # Borland C++ 3.0's DPMI host (BC 2.0's own DPMILOAD.EXE has no server with it)
 BC30_DPMI = ('DPMIRES.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL', 'DPMIINST.EXE')
 
@@ -287,13 +327,15 @@ def main():
     ap.add_argument('--bc20', help='Borland C++ 2.0 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc201', help='Turbo C 2.01 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc101', help='Turbo C++ 1.01 download (.7z) or folder of its floppy images')
+    ap.add_argument('--tc100', help='Turbo C++ 1.00 download (.7z) or folder of its floppy images (its compiler and headers only)')
+    ap.add_argument('--tasm101', help='Turbo Assembler 1.01 download (.7z) or folder of its floppy images (TASM.EXE only)')
     ap.add_argument('--bc30', help='Borland C++ 3.0 download (.7z) or folder of its floppy images (its DPMI host only)')
     ap.add_argument('--freedos', help="FreeDOS 1.3's FD13-FloppyEdition.zip (its boot floppy only)")
     ap.add_argument('--verify-only', action='store_true', help='only check an existing toolchains/ folder')
     a = ap.parse_args()
     if not a.verify_only:
-        if not (a.bc20 or a.tc201 or a.tc101 or a.bc30 or a.freedos):
-            ap.error('name at least one of --bc20, --tc201, --tc101, --bc30 and --freedos (or --verify-only)')
+        if not (a.bc20 or a.tc201 or a.tc101 or a.tc100 or a.tasm101 or a.bc30 or a.freedos):
+            ap.error('name at least one of --bc20, --tc201, --tc101, --tc100, --tasm101, --bc30 and --freedos (or --verify-only)')
         with tempfile.TemporaryDirectory() as tmp:
             if a.bc20:
                 setup_bc20(a.bc20, Path(tmp))
@@ -301,6 +343,10 @@ def main():
                 setup_tc201(a.tc201, Path(tmp))
             if a.tc101:
                 setup_tc101(a.tc101, Path(tmp))
+            if a.tc100:
+                setup_tc100(a.tc100, Path(tmp))
+            if a.tasm101:
+                setup_tasm101(a.tasm101, Path(tmp))
             if a.bc30:
                 setup_bc30(a.bc30, Path(tmp))
             if a.freedos:

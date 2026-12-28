@@ -335,3 +335,16 @@ All seen running.
   messages are too low.
 - `Alt--`, `Alt-=` and some plain keys (`'`, `~`, `#` and others) cannot be assigned.
 - Very long names, strings or parameters end or hang the program.
+
+## TDSTRIP and TDRF
+
+Seen running, unless marked. Their READMEs list some more, found in the code only.
+
+- `TDSTRIP -s X.EXE X.EXE` writes the symbols to a file named `.TDS`.
+- `TDSTRIP -c` accepts a program that starts at 0, not 100h, and makes a `.COM` file that does not work.
+- `TDSTRIP -c` takes every header for 512 bytes long, so it refuses a small program with a 32-byte one.
+- TDRF hangs when midnight passes while it waits for TDREMOTE.
+- TDRF's `copyfrom X D:\SUB` makes `D:\SUB` the current directory of drive D.
+- TDRF's `dir` shows the year 2026 as 126.
+- Their library is older than Turbo C++ 1.0's; its `printf` pads past the end of its buffer and gives
+  `%.f` the default precision (both read in the code only).
