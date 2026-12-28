@@ -51,7 +51,9 @@ Borland's code are listed in [FINDINGS.md](FINDINGS.md).
 ## The IDE's programs
 
 The integrated environment (`BC.EXE`), Turbo Debugger, Turbo Profiler and the Windows tools are
-also on the Borland C++ 2.0 disks. They are only begun:
+also on the Borland C++ 2.0 disks. Their smaller programs
+are done; `BC.EXE`, Turbo Debugger and Turbo Profiler are not. `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
+Borland's either, and `UNZIP` is PKWARE's:
 
 | Directory | Program | Status |
 |---|---|---|
