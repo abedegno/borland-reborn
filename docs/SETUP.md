@@ -42,6 +42,8 @@ historic software:
 | Borland Turbo C++ 1.01 (only for the utilities: `bc20/touch`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Turbo C++ 1.01 (3.5)**: four 3.5" 720 KB floppy images | 3 MB |
 | Borland Turbo C++ 1.00 (only for `bc20/tdstrip` and `bc20/tdrf`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Borland Turbo CPP 1.00 (5.25-360k)**: eight 5.25" 360 KB floppy images | 3 MB |
 | Turbo Assembler 1.01 (optional: for `bc20/rtl/tools/overlay101.py`) | [winworldpc.com/product/turbo-assembler/1x](https://winworldpc.com/product/turbo-assembler/1x) | **Borland Turbo Assembler 1.01 (5.25-360k)**: two 5.25" 360 KB floppy images | 1 MB |
+| Turbo Pascal 5.5 (only for `bc20/tdmem` and `bc20/tddev`) | [winworldpc.com/product/turbo-pascal/5x](https://winworldpc.com/product/turbo-pascal/5x) | **Turbo Pascal 5.5 (5.25)** | 1 MB |
+| Turbo Pascal 6.0 (only for `bc20/tdmap` and `bc20/tdpack`) | [winworldpc.com/product/turbo-pascal/6x](https://winworldpc.com/product/turbo-pascal/6x) | **Borland Turbo Pascal 6.0 (10-23-1990) (3.5-720k)** | 2 MB |
 | Borland C++ 3.0 (optional: its DPMI host, for `bc20/tasmx`'s padded-build test) | [winworldpc.com/product/borland-c/30](https://winworldpc.com/product/borland-c/30) | **Borland CPP 3.0 (3.5-1.44mb)**: eight 3.5" 1.44 MB floppy images | 10 MB |
 
 The padded-build tests of `bc20/tkernel` and `bc20/xloader` run in QEMU, which starts from the
@@ -68,13 +70,15 @@ python3 scripts/setup-toolchains.py \
     --tc101 ~/Downloads/"Borland Turbo C++ 1.01 (3.5).7z" \
     --tc100 ~/Downloads/"Borland Turbo CPP 1.00 (5.25-360k).7z" \
     --tasm101 ~/Downloads/"Borland Turbo Assembler 1.01 (5.25-360k).7z" \
+    --tp55 ~/Downloads/"Turbo Pascal 5.5 (5.25).7z" \
+    --tp60 ~/Downloads/"Borland Turbo Pascal 6.0 (10-23-1990) (3.5-720k).7z" \
     --bc30  ~/Downloads/"Borland CPP 3.0 (3.5-1.44mb).7z" \
     --freedos ~/Downloads/FD13-FloppyEdition.zip
 ```
 
 This unpacks the floppy images into folders of `toolchains/` (BC20, TC201, TC101, TC100,
-TASM101, BC30 and FREEDOS; git ignores them all). `--tc101`, `--tc100` (its compiler and headers),
-`--tasm101` (`TASM.EXE` only), `--bc30` (five files of its DPMI host) and
+TASM101, TP55, TP60, BC30 and FREEDOS; git ignores them all). `--tc101`, `--tc100` (its compiler and headers),
+`--tasm101` (`TASM.EXE` only), `--tp55` and `--tp60` (`TPC.EXE` and `TURBO.TPL`), `--bc30` (five files of its DPMI host) and
 `--freedos` (one boot floppy) are optional, and each product can be
 installed in a run of its own. It also installs the sources of Borland's example programs and container class
 library, which the modding build's tests compile. It verifies every installed file against the manifest, then links each version's

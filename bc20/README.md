@@ -64,6 +64,10 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`impdef/`](impdef/) | `IMPDEF.EXE`, `.DEF` files from DLLs | Complete: C++, byte-identical in the same way |
 | [`tdstrip/`](tdstrip/) | `TDSTRIP.EXE`, takes Turbo Debugger's symbols out of a program | Complete: C and one assembler module, byte-identical, but only with six bytes of Turbo C++ 1.00's compiler changed: again one that was not released |
 | [`tdrf/`](tdrf/) | `TDRF.EXE`, Turbo Debugger's file transfer over a serial line | Complete: C, byte-identical in the same way |
+| [`tdmap/`](tdmap/) | `TDMAP.EXE`, makes Turbo Debugger's symbols from a linker's map | Complete: Turbo Pascal 6.0 and one assembler module, byte-identical |
+| [`tdpack/`](tdpack/) | `TDPACK.EXE`, takes duplicates out of the symbols | Complete: Turbo Pascal 6.0 and one assembler module, byte-identical |
+| [`tdmem/`](tdmem/) | `TDMEM.EXE`, shows what is in memory | Complete: Turbo Pascal 5.5, byte-identical |
+| [`tddev/`](tddev/) | `TDDEV.EXE`, shows the device drivers | Complete: Turbo Pascal 5.5, byte-identical |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support

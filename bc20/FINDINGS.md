@@ -348,3 +348,16 @@ Seen running, unless marked. Their READMEs list some more, found in the code onl
 - TDRF's `dir` shows the year 2026 as 126.
 - Their library is older than Turbo C++ 1.0's; its `printf` pads past the end of its buffer and gives
   `%.f` the default precision (both read in the code only).
+
+## TDMAP, TDPACK, TDMEM and TDDEV
+
+Seen running. Their READMEs list more, some found in the code only.
+
+- TDPACK makes one type of all C++ references of the same size: `char &` and `long &` become `int &`.
+- TDPACK gives wrong type numbers to a type that is the only one of its kind, such as one array.
+- TDPACK misses the end of a C++ struct's list of members and writes over its own tables.
+- TDPACK says "not found" of a read-only file.
+- TDMAP takes the word `idle`, which TLINK 4.0 writes before unused publics in a detailed map (`/s`, `/l`),
+  for the symbol's name.
+- TDDEV shows segment 0000 for every driver's entry points, and counts unused interrupt vectors as
+  the NUL device's.

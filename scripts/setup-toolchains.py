@@ -3,6 +3,7 @@
 
     python3 scripts/setup-toolchains.py --bc20 PATH --tc201 PATH [--tc101 PATH]
                                         [--tc100 PATH] [--tasm101 PATH]
+                                        [--tp55 PATH] [--tp60 PATH]
                                         [--bc30 PATH] [--freedos PATH]
 
 PATH is the downloaded .7z archive, or a folder holding its floppy images:
@@ -20,6 +21,11 @@ PATH is the downloaded .7z archive, or a folder holding its floppy images:
   --tasm101  Turbo Assembler 1.01, the "Borland Turbo Assembler 1.01 (5.25-360k)" set
            https://winworldpc.com/product/turbo-assembler/1x
            Only TASM.EXE is installed, for bc20/rtl/tools/overlay101.py.
+  --tp55   Turbo Pascal 5.5, the "Turbo Pascal 5.5 (5.25)" set
+  --tp60   Turbo Pascal 6.0, the "Borland Turbo Pascal 6.0 (10-23-1990) (3.5-720k)" set
+           https://winworldpc.com/product/turbo-pascal/5x and .../6x
+           Only TPC.EXE and TURBO.TPL are installed, for bc20/tdmem and bc20/tddev (5.5) and
+           bc20/tdmap and bc20/tdpack (6.0).
   --bc30   Borland C++ 3.0, the "Borland CPP 3.0 (3.5-1.44mb)" set (disk01.img ... disk08.img)
            https://winworldpc.com/product/borland-c/30
            Only its DPMI host is installed, which bc20/tasmx's padded-build test runs TASMX on.
@@ -53,10 +59,12 @@ REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
             'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
             'TC100/BIN/TCC.EXE', 'TASM101/BIN/TASM.EXE',
+            'TP55/TPC.EXE', 'TP55/TURBO.TPL', 'TP60/TPC.EXE', 'TP60/TURBO.TPL',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
 NEEDED_BY = {'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
              'TC100': 'bc20/tdstrip, bc20/tdrf', 'TASM101': 'bc20/rtl/tools/overlay101.py',
+             'TP55': 'bc20/tdmem, bc20/tddev', 'TP60': 'bc20/tdmap, bc20/tdpack',
              'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
 
 
@@ -265,6 +273,21 @@ def setup_tasm101(path, work):
     shutil.copy(f, DEST / 'TASM101' / 'BIN' / 'TASM.EXE')
 
 
+def setup_pascal(path, work, name):
+    """the command-line compiler and its library of units, loose on the disks or in a ZIP"""
+    disks = work / (name + '-disks')
+    for img in images(path, work):
+        copy_all(img, disks / img.stem.upper())
+    for z in [p for p in disks.rglob('*') if p.suffix.upper() == '.ZIP']:
+        unzip(z, work / (name + '-files'), ['TPC.EXE', 'TURBO.TPL'])
+    for wanted in ('TPC.EXE', 'TURBO.TPL'):
+        f = find(work / (name + '-files'), wanted) or find(disks, wanted)
+        if not f:
+            die(f'{wanted} not found on the {name} disks')
+        (DEST / name).mkdir(parents=True, exist_ok=True)
+        shutil.copy(f, DEST / name / wanted)
+
+
 # Borland C++ 3.0's DPMI host (BC 2.0's own DPMILOAD.EXE has no server with it)
 BC30_DPMI = ('DPMIRES.EXE', 'DPMI16BI.OVL', 'DPMILOAD.EXE', 'DPMIMEM.DLL', 'DPMIINST.EXE')
 
@@ -329,13 +352,15 @@ def main():
     ap.add_argument('--tc101', help='Turbo C++ 1.01 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc100', help='Turbo C++ 1.00 download (.7z) or folder of its floppy images (its compiler and headers only)')
     ap.add_argument('--tasm101', help='Turbo Assembler 1.01 download (.7z) or folder of its floppy images (TASM.EXE only)')
+    ap.add_argument('--tp55', help='Turbo Pascal 5.5 download (.7z) or folder of its floppy images (TPC.EXE and TURBO.TPL only)')
+    ap.add_argument('--tp60', help='Turbo Pascal 6.0 download (.7z) or folder of its floppy images (TPC.EXE and TURBO.TPL only)')
     ap.add_argument('--bc30', help='Borland C++ 3.0 download (.7z) or folder of its floppy images (its DPMI host only)')
     ap.add_argument('--freedos', help="FreeDOS 1.3's FD13-FloppyEdition.zip (its boot floppy only)")
     ap.add_argument('--verify-only', action='store_true', help='only check an existing toolchains/ folder')
     a = ap.parse_args()
     if not a.verify_only:
-        if not (a.bc20 or a.tc201 or a.tc101 or a.tc100 or a.tasm101 or a.bc30 or a.freedos):
-            ap.error('name at least one of --bc20, --tc201, --tc101, --tc100, --tasm101, --bc30 and --freedos (or --verify-only)')
+        if not (a.bc20 or a.tc201 or a.tc101 or a.tc100 or a.tasm101 or a.tp55 or a.tp60 or a.bc30 or a.freedos):
+            ap.error('name at least one of --bc20, --tc201, --tc101, --tc100, --tasm101, --tp55, --tp60, --bc30 and --freedos (or --verify-only)')
         with tempfile.TemporaryDirectory() as tmp:
             if a.bc20:
                 setup_bc20(a.bc20, Path(tmp))
@@ -347,6 +372,10 @@ def main():
                 setup_tc100(a.tc100, Path(tmp))
             if a.tasm101:
                 setup_tasm101(a.tasm101, Path(tmp))
+            if a.tp55:
+                setup_pascal(a.tp55, Path(tmp), 'TP55')
+            if a.tp60:
+                setup_pascal(a.tp60, Path(tmp), 'TP60')
             if a.bc30:
                 setup_bc30(a.bc30, Path(tmp))
             if a.freedos:
