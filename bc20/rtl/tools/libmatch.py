@@ -1,0 +1,314 @@
+"""Compile run-time library sources and compare them with Borland C++ 2.0's libraries, byte for byte.
+
+    ../../.venv/bin/python tools/libmatch.py lib/STRING/STRCPY.C ...   compare these sources
+        [--models schml]   only these memory models
+        [--dis]            show the first differing model's code, ours beside the library's
+        [--opts "..."]     try these switches instead of the source's
+        --dump LIBRARY MODULE ...  what the library's modules hold (LIBRARY: C, MATH, EMU ...)
+        [-j N]             DOS sessions at once (default 4)
+    ../../.venv/bin/python tools/libmatch.py --all        every source under lib/, with a summary
+
+A source gives its build in comments near its top:
+    /* module: STRCPY */            the library module (default: the file's name)
+    /* opts: -O -Z -G */            BCC's switches besides -c, the memory model and SEGMENTS
+    /* library: C */                C (C?.LIB, the default), MATH, OLDSTRM, or a library with no
+                                    model in its name: EMU, FP87, OVERLAY, GRAPHICS
+    /* models: s c m l h */         the models it is in (default: all five)
+An assembler source has the same in `;` comments; TASM gets /MX and /D__SMALL__ and so
+on, and can include RULES.ASI (the macros and model symbols Borland ships in STARTUP). lib/include
+is searched before Borland's INCLUDE.
+
+Each source is compiled in every model with Borland's own tools and put in a library with TLIB,
+as Borland did (TLIB drops the compiler's comment records), and the module read back must be the
+library's, every byte: code, data, segments, public and external names, relocations. Where it is
+not, the report says which part differs."""
+import argparse, os, re, shutil, sys
+from concurrent.futures import ThreadPoolExecutor
+
+R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+ROOT = os.path.abspath(os.path.join(R, '..', '..'))
+sys.path[:0] = [os.path.join(R, '..', 'tools'), os.path.join(ROOT, 'scripts')]
+import padlib
+import interim_rtl as rtl
+
+TC = os.path.join(ROOT, 'toolchains', 'BC20')
+WORK = os.path.join(R, 'build', 'libmatch')
+MODELS = {'s': 'SMALL', 'c': 'COMPACT', 'm': 'MEDIUM', 'l': 'LARGE', 'h': 'HUGE'}
+# the library's code is all in _TEXT, and the huge model's data in _DATA, class DATA
+SEGMENTS = ('-zC_TEXT', '-zC_TEXT -zR_DATA -zTDATA')
+KINDS = {0x80: 'THEADR', 0x88: 'COMENT', 0x8A: 'MODEND', 0x8C: 'EXTDEF', 0x90: 'PUBDEF', 0x96: 'LNAMES', 0x98: 'SEGDEF',
+         0x9A: 'GRPDEF', 0x9C: 'FIXUPP', 0xA0: 'LEDATA', 0xA2: 'LIDATA', 0xB0: 'COMDEF', 0xB4: 'LEXTDEF', 0xB6: 'LPUBDEF'}
+_libs = {}
+
+
+def library(name):
+    if name not in _libs:
+        _libs[name] = dict(rtl.lib_modules(os.path.join(TC, 'LIB', name + '.LIB')))
+    return _libs[name]
+
+
+class Source:
+    def __init__(self, path, opts=None):
+        self.path = os.path.abspath(path)
+        head = open(path, encoding='latin1').read(4000)
+        def field(k, default):
+            m = re.search(r'(?:/\*|;|//)\s*%s:\s*(.*?)\s*(?:\*/|$)' % k, head, re.M)
+            return m[1].strip() if m else default
+        self.stem, self.ext = os.path.splitext(os.path.basename(path).upper())
+        self.module = field('module', self.stem)
+        self.opts = opts if opts is not None else field('opts', '')
+        self.lib = field('library', 'C')
+        self.models = field('models', 's c m l h').replace(' ', '')
+
+    def library(self, model):
+        return self.lib + (model.upper() if self.lib in ('C', 'MATH', 'OLDSTRM') else '')
+
+
+def records(d):
+    out, p = [], 0
+    while p + 3 <= len(d):
+        n = d[p + 1] | d[p + 2] << 8
+        out.append((d[p], bytes(d[p + 3:p + 2 + n])))
+        p += 3 + n
+        if out[-1][0] == 0x8A: break
+    return out
+
+
+def code(recs, segment=1):
+    """the bytes of one segment, and the offsets fixups write"""
+    data, fix, last = bytearray(), set(), 0
+    for k, b in recs:
+        if k in (0xA0,) and b[0] == segment:
+            last = b[1] | b[2] << 8
+            data.extend(bytes(max(0, last - len(data))))       # a gap: uninitialized bytes
+            data[last:last + len(b) - 3] = b[3:]
+        elif k in (0xA0, 0xA2): last = None
+        elif k == 0x9C and last is not None:
+            i = 0
+            while i < len(b):
+                if not b[i] & 0x80:
+                    method = b[i] >> 2 & 7
+                    i += 1
+                    if not (b[i - 1] & 0x40 and method >= 4): i += 1 + (b[i] >> 7)
+                    continue
+                off = last + ((b[i] & 3) << 8 | b[i + 1])
+                loc = b[i] >> 2 & 15
+                fix.update(range(off, off + {0: 1, 1: 2, 2: 2, 3: 4, 5: 2}.get(loc, 2)))
+                fd = b[i + 2]; i += 3
+                if not fd & 0x80 and (fd >> 4 & 7) < 3: i += 1 + (b[i] >> 7)
+                if not fd & 8: i += 1 + (b[i] >> 7)
+                if not fd & 4: i += 2
+    return bytes(data), fix
+
+
+def compare(ours, theirs):
+    """'' when the modules are the same, else what differs"""
+    a, b = records(ours), records(theirs)
+    if a == b: return ''
+    ca, cb = code(a), code(b)
+    what = []
+    if ca[0] != cb[0]:
+        n = sum(x != y for x, y in zip(ca[0], cb[0])) + abs(len(ca[0]) - len(cb[0]))
+        at = next((i for i, (x, y) in enumerate(zip(ca[0], cb[0])) if x != y), min(len(ca[0]), len(cb[0])))
+        what.append('code %d/%d bytes, %d differ from +%X' % (len(ca[0]), len(cb[0]), n, at))
+    for k in sorted({k for k, _ in a + b}):
+        if [x for x in a if x[0] == k] != [x for x in b if x[0] == k] and not (k == 0xA0 and what):
+            what.append(KINDS.get(k, '%02X' % k))
+    return ', '.join(what) or 'record order'
+
+
+def names(recs, kind):
+    out = []
+    for k, b in recs:
+        if k != kind: continue
+        i = 0
+        while i < len(b): out.append(b[i + 1:i + 1 + b[i]].decode('latin1')); i += 1 + b[i] + (1 if kind == 0x8C else 0)
+    return out
+
+
+def disassemble(d):
+    from iced_x86 import Decoder, Formatter, FormatterSyntax
+    recs = records(d)
+    data, fix = code(recs)
+    ext = names(recs, 0x8C)
+    f = Formatter(FormatterSyntax.MASM)
+    out, full = [], []
+    for ins in Decoder(16, data, ip=0):
+        full.append((ins.ip, f.format(ins), ins.len))
+        mark = ' *' if any(o in fix for o in range(ins.ip, ins.ip + ins.len)) else ''
+        out.append((ins.ip, f.format(ins) + mark))
+    return out, ext, full
+
+
+def side_by_side(ours, theirs):
+    import difflib
+    a, ea, _ = disassemble(ours); b, eb, _ = disassemble(theirs)
+    rel = lambda l: [re.sub(r'^(j\w+|loop\w*) .*', r'\1', t) for _, t in l]
+    lines = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, rel(a), rel(b), False).get_opcodes():
+        for k in range(max(i2 - i1, j2 - j1)):
+            l = '%04X %s' % a[i1 + k] if i1 + k < i2 else ''
+            r = '%04X %s' % b[j1 + k] if j1 + k < j2 else ''
+            lines.append('%s %-44s| %s' % (' ' if op == 'equal' else '*', l, r))
+    lines.append('externals: ours %s | library %s' % (ea, eb))
+    return '\n'.join(lines)
+
+
+def dump(name, lib, models):
+    """what the library's module holds, model by model"""
+    for m in models:
+        d = library(lib + (m.upper() if lib in ('C', 'MATH', 'OLDSTRM') else '')).get(name)
+        if d is None: print('%s: not in model %s' % (name, m)); continue
+        r = records(d); ln = [''] ; [ln.extend(names(r[i:i + 1], 0x96)) for i in range(len(r)) if r[i][0] == 0x96]
+        ln = ln[1:]
+        compiled = any(k == 0x96 and b.startswith(b'\0\5_TEXT\4CODE') for k, b in r)
+        print('==== %s, model %s: %s' % (name, m, 'compiled' if compiled else 'assembled'))
+        segs = []
+        for k, b in r:
+            if k == 0x98:
+                a, i = b[0], 1 + (3 if b[0] >> 5 == 0 else 0)
+                segs.append(ln[b[i + 2] - 1]); print('segment %d %s class %s length %Xh acbp %02X' % (len(segs), segs[-1], ln[b[i + 3] - 1], b[i] | b[i + 1] << 8, a))
+            elif k in (0x90, 0xB6):
+                g, sg, i = b[0], b[1], 2 + (2 if b[1] == 0 else 0)
+                while i < len(b):
+                    n = b[i + 1:i + 1 + b[i]].decode('latin1'); i += 1 + b[i]
+                    print('%s %s = %s:%04X' % ('public' if k == 0x90 else 'local', n, segs[sg - 1] if sg else 'abs', b[i] | b[i + 1] << 8)); i += 3
+            elif k == 0xB0: print('comdef', b)
+        for i, n in enumerate(names(r, 0x8C), 1): print('external %d %s' % (i, n))
+        for k, b in r:
+            if k == 0xA0 and segs[b[0] - 1] != '_TEXT':
+                print('data %s:%04X %s  %r' % (segs[b[0] - 1], b[1] | b[2] << 8, b[3:].hex(' '), b[3:]))
+            elif k == 0xA2: print('repeated data %s' % b.hex(' '))
+            elif k == 0x88: print('comment', b)
+        fix = fixups(r)
+        for ip, t, nb in disassemble(d)[2]:
+            print('  %04X  %-40s%s' % (ip, t, '  ; ' + ', '.join(fix[o] for o in range(ip, ip + nb) if o in fix) if any(o in fix for o in range(ip, ip + nb)) else ''))
+
+
+def fixups(recs):
+    """{offset in _TEXT: what the fixup there refers to}"""
+    ln, segs, groups, ext, out, last, th = [], [], [], [], {}, None, {}
+    for k, b in recs:
+        if k == 0x96:
+            i = 0
+            while i < len(b): ln.append(b[i + 1:i + 1 + b[i]].decode('latin1')); i += 1 + b[i]
+        elif k == 0x98: segs.append(ln[b[(3 if b[0] >> 5 == 0 else 0) + 3] - 1])
+        elif k == 0x9A: groups.append(ln[b[0] - 1])
+        elif k == 0x8C: ext += names([(k, b)], 0x8C)
+        elif k == 0xA0: last = (b[0], b[1] | b[2] << 8)
+        elif k == 0xA2: last = None
+        elif k == 0x9C and last:
+            i = 0
+            def index(i): return (b[i], i + 1) if b[i] < 0x80 else ((b[i] & 127) << 8 | b[i + 1], i + 2)
+            while i < len(b):
+                c = b[i]
+                if not c & 0x80:
+                    m = c >> 2 & 7; i += 1; x = None
+                    if not c & 0x40 or m < 3: x, i = index(i)
+                    th[c >> 6 & 1, c & 3] = m, x; continue
+                off = last[1] + ((c & 3) << 8 | b[i + 1]); fd = b[i + 2]; i += 3
+                if not fd & 0x80 and (fd >> 4 & 7) < 3: _, i = index(i)
+                if fd & 8: m, x = th[0, fd & 3]; m &= 3
+                else: m = fd & 3; x, i = index(i)
+                disp = 0
+                if not fd & 4: disp = b[i] | b[i + 1] << 8; i += 2
+                t = (segs if m == 0 else groups if m == 1 else ext)[x - 1]
+                kind = {0: 'low byte', 1: 'offset', 2: 'seg', 3: 'far'}.get(c >> 2 & 15, '?')
+                if last[0] == 1: out[off] = '%s %s%s%s' % (kind, t, '+%X' % disp if disp else '', '' if c & 0x40 else ' (near rel)')
+    return out
+
+
+def session(work, sources, models):
+    """compile the sources in one DOS session; {(source, model): module bytes or None}, log"""
+    shutil.rmtree(work, ignore_errors=True)
+    files = [(os.path.join(TC, 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'STARTUP', 'RULES.ASI'), 'RULES.ASI')]
+    inc = os.path.join(R, 'lib', 'include')
+    files += [(os.path.join(inc, f), 'LIBINC/' + f.upper()) for f in sorted(os.listdir(inc)) if not f.startswith('.')]
+    lines, outs = [], []
+    for i, s in enumerate(sources):
+        files.append((s.path, '%s%s' % (s.stem, s.ext)))
+        for m in s.models:
+            if m not in models: continue
+            lib = 'L%d%s' % (i, m.upper())
+            # the object must have the module's name: TLIB names the module after the file
+            if s.ext == '.ASM':
+                lines.append('TASM /MX %s /D__%s__ /ILIBINC %s.ASM,%s.OBJ' % (s.opts, MODELS[m], s.stem, s.module))
+            else:
+                lines.append('BCC -c -m%s %s %s -ILIBINC -IINCLUDE -o%s.OBJ %s%s' % (m, SEGMENTS[m == 'h'], s.opts, s.module, s.stem, s.ext))
+            lines += ['TLIB /0 /C %s.LIB +%s.OBJ' % (lib, s.module), 'DEL %s.OBJ' % s.module]
+            outs.append(lib + '.LIB')
+    files = [f for f in files if os.path.exists(f[0])]
+    rc, log = padlib.dosrun(work, files, lines, outs, stage=[os.path.join(TC, 'BIN')], timeout=60 + 3 * len(lines), retries=1)
+    p = os.path.join(work, 'RUN.LOG')
+    log = open(p, encoding='latin1').read() if os.path.exists(p) else log
+    res = {}
+    for i, s in enumerate(sources):
+        for m in s.models:
+            if m not in models: continue
+            p = os.path.join(work, 'L%d%s.LIB' % (i, m.upper()))
+            mods = list(rtl.lib_modules(p)) if os.path.exists(p) else []
+            res[s, m] = mods[0][1] if mods else None
+    return res, log
+
+
+def match(sources, models='scmlh', jobs=4, work=WORK):
+    """{source: {model: '' or what differs}}, {(source, model): bytes}, logs"""
+    size = max(1, min(12, -(-len(sources) // jobs)))
+    groups = [sources[i:i + size] for i in range(0, len(sources), size)]
+    result, built, logs = {s: {} for s in sources}, {}, []
+    with ThreadPoolExecutor(jobs) as pool:
+        for res, log in pool.map(lambda g: session(os.path.join(work, '%d_%s' % (g[0], g[1][0].stem)), g[1], models),
+                                 enumerate(groups)):
+            logs.append(log); built.update(res)
+            for (s, m), d in res.items():
+                want = library(s.library(m)).get(s.module)
+                result[s][m] = 'no such module' if want is None else 'did not compile' if d is None else compare(d, want)
+    return result, built, logs
+
+
+def all_sources():
+    return sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
+                  if f.upper().endswith(('.C', '.CPP', '.ASM')))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('sources', nargs='*')
+    ap.add_argument('--all', action='store_true')
+    ap.add_argument('--models', default='scmlh')
+    ap.add_argument('--opts')
+    ap.add_argument('--dump', metavar='LIBRARY', help='print the named modules of a library (C, MATH, EMU ...) instead')
+    ap.add_argument('--dis', action='store_true')
+    ap.add_argument('-j', '--jobs', type=int, default=4)
+    ap.add_argument('--work', default=None, help='scratch directory (default: one of its own under build/)')
+    a = ap.parse_args()
+    if a.dump:
+        for n in a.sources: dump(n.upper(), a.dump, a.models)
+        return 0
+    paths = all_sources() if a.all else a.sources
+    if not paths: ap.error('name a source, or --all')
+    sources = [Source(p, a.opts) for p in paths]
+    work = a.work or os.path.join(WORK, 'p%d' % os.getpid())
+    result, built, logs = match(sources, a.models, a.jobs, work)
+    bad = 0
+    for s in sources:
+        r = result[s]
+        ok = [m for m in r if not r[m]]
+        if len(ok) == len(r):
+            if not a.all: print('MATCH  %-10s all %d models' % (s.module, len(ok)))
+            continue
+        bad += 1
+        print('DIFF   %-10s %s' % (s.module, '; '.join('%s: %s' % (m, r[m] or 'same') for m in r)))
+        m = next(m for m in r if r[m])
+        if 'did not compile' in r.values():
+            print('\n'.join(l for log in logs for l in log.splitlines() if re.search(r'Error|Fatal|Warning', l))[:3000])
+        elif a.dis:
+            print('model %s: ours | library' % m)
+            print(side_by_side(built[s, m], library(s.library(m))[s.module]))
+    print('%d of %d sources match in every model' % (len(sources) - bad, len(sources)))
+    if not a.work: shutil.rmtree(work, ignore_errors=True)
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
