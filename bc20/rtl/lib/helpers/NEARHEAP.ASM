@@ -1,5 +1,4 @@
 ; opts: /T
-; models: s m
 ; malloc, free, realloc: the near heap of the small data models.
 ;
 ; The heap is one run of blocks between _first and _last, grown and shrunk with __sbrk and __brk. A
@@ -16,6 +15,8 @@ FREE_NEXT	EQU	6		; starts in the others
 USED		EQU	1
 HEADER		EQU	4
 SMALLEST	EQU	8
+
+IF LDATA EQ 0		; with far data malloc is farmalloc, and the module is empty
 
 	EXTRN	___brk:NEAR, ___sbrk:NEAR
 
@@ -418,4 +419,13 @@ PubProc@	realloc, __CDECL__
 	ret
 EndProc@	realloc, __CDECL__
 Code_EndS@
+
+ELSE
+
+Code_Seg@
+Code_EndS@
+Data_Seg@
+Data_EndS@
+
+ENDIF
 	END

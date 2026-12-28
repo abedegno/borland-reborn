@@ -273,8 +273,9 @@ def match(sources, models='scmlh', jobs=4, work=WORK):
 
 
 def all_sources():
+    # (lib/startup is no library's: tools/build.py makes it)
     return sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
-                  if f.upper().endswith(('.C', '.CPP', '.ASM')))
+                  if f.upper().endswith(('.C', '.CPP', '.ASM')) and os.path.basename(d) != 'startup')
 
 
 def main():

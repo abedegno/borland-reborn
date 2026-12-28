@@ -1,5 +1,4 @@
 ; opts: /T
-; models: s m
 ; heapcheck, heapchecknode, heapfillfree, heapcheckfree, heapwalk: checks of the near heap that
 ; NEARHEAP keeps.
 	INCLUDE	RULES.ASI
@@ -26,6 +25,8 @@ BADVALUE	EQU	-3
 HI_PTR		EQU	0
 HI_SIZE		EQU	2
 HI_IN_USE	EQU	4
+
+IF LDATA EQ 0		; with far data malloc is farmalloc, and the module is empty
 
 dPtrExt@	_first, __CDECL__
 dPtrExt@	_last, __CDECL__
@@ -309,4 +310,13 @@ PubProc@	heapwalk, __CDECL__
 	ret
 EndProc@	heapwalk, __CDECL__
 Code_EndS@
+
+ELSE
+
+Code_Seg@
+Code_EndS@
+Data_Seg@
+Data_EndS@
+
+ENDIF
 	END

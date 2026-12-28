@@ -1,0 +1,121 @@
+"""Build Borland C++ 2.0's libraries from lib/ with the original tools and compare each .LIB file with
+Borland's, byte for byte.
+
+    ../../.venv/bin/python tools/build.py [CS MATHL EMU STARTUP ...] [-j N]
+
+1. Every source of the libraries asked for (default: all) is compiled or assembled in the models it
+   is in, as tools/libmatch.py does (its text says how), and each module is compared with Borland's.
+2. TLIB puts each library's modules together, in the order Borland's file has them.
+3. STARTUP: the start-up objects C0*.OBJ come from the source Borland ships (STARTUP/C0.ASM and
+   C0D.ASM), assembled with the commands in Borland's BUILD-C0.BAT; WILDARGS.OBJ from lib/startup.
+4. SHA-256 against toolchains/BC20/LIB. The libraries stay in build/libs/. Exit status 0 when all
+   are identical."""
+import argparse, hashlib, os, re, shutil, sys
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import libmatch as lm
+
+OUT = os.path.join(lm.R, 'build', 'libs')
+LIBRARIES = [k + m for k in ('C', 'MATH', 'OLDSTRM') for m in 'SCMLH'] + ['EMU', 'FP87', 'OVERLAY', 'GRAPHICS']
+STARTUP = 'STARTUP'
+# TLIB's switches: /0 leaves the comment records out, /E adds the extended dictionary, /C: names
+# differ in case
+SWITCHES = {'C': '/0 /C', 'OVERLAY': '/C'}
+DEFAULT = '/0 /C /E'
+
+
+def kind(name):
+    return re.sub(r'(C|MATH|OLDSTRM)[SCMLH]$', r'\1', name)
+
+
+def put_together(name, modules):
+    """the .LIB file of [(module name, bytes)], or None"""
+    w = os.path.join(OUT, name + '_work')
+    src = w + '_in'
+    for d in (w, src): shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(src)
+    files = []
+    for n, d in modules:
+        p = os.path.join(src, n + '.OBJ')
+        open(p, 'wb').write(d)
+        files.append((p, n + '.OBJ'))
+    p = os.path.join(src, 'MODULES.RSP')
+    open(p, 'w', newline='').write(' &\r\n'.join('+' + n for n, _ in modules) + '\r\n')
+    lib = name + '.LIB'
+    lm.padlib.dosrun(w, files + [(p, 'MODULES.RSP')], ['TLIB %s %s @MODULES.RSP' % (SWITCHES.get(kind(name), DEFAULT), lib)],
+                     [lib], stage=[os.path.join(lm.TC, 'BIN')], timeout=100)
+    d = lm.padlib.read(os.path.join(w, lib))
+    if d is not None: open(os.path.join(OUT, lib), 'wb').write(d)
+    for x in (w, src): shutil.rmtree(x, ignore_errors=True)
+    return d
+
+
+def startup():
+    """assemble the start-up objects; how many differ"""
+    d = os.path.join(lm.TC, 'STARTUP')
+    lines, outs = [], []
+    for l in open(os.path.join(d, 'BUILD-C0.BAT'), encoding='latin1').read().splitlines():
+        m = re.match(r'%TASM% (.*?) (c0d?), %objdir%.(\w+)$', l.strip())
+        if m:
+            lines.append('TASM %s %s, %s' % (' '.join(m[1].split()), m[2], m[3]))
+            outs.append(m[3].upper() + '.OBJ')
+    wild = os.path.join(lm.R, 'lib', 'startup', 'WILDARGS.ASM')
+    lines.append('TASM /MX %s WILDARGS.ASM,WILDARGS.OBJ' % lm.Source(wild).opts)
+    outs.append('WILDARGS.OBJ')
+    w = os.path.join(OUT, 'startup_work')
+    lm.padlib.dosrun(w, [(os.path.join(d, f), f) for f in ('C0.ASM', 'C0D.ASM', 'RULES.ASI')] + [(wild, 'WILDARGS.ASM')],
+                     lines, outs, stage=[os.path.join(lm.TC, 'BIN')], timeout=100)
+    bad = 0
+    for o in outs:
+        x, orig = lm.padlib.read(os.path.join(w, o)), lm.padlib.read(os.path.join(lm.TC, 'LIB', o))
+        if x is not None: open(os.path.join(OUT, o), 'wb').write(x)
+        same = x is not None and x == orig
+        bad += not same
+        print('%s: %s' % (o, 'byte-identical to the original (SHA-256 %s)' % hashlib.sha256(x).hexdigest() if same else
+                          'did not assemble' if x is None else 'differs from the original'))
+    shutil.rmtree(w, ignore_errors=True)
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('libraries', nargs='*', default=LIBRARIES + [STARTUP])
+    ap.add_argument('-j', '--jobs', type=int, default=6)
+    a = ap.parse_args()
+    names = [n.upper() for n in a.libraries]
+    if set(names) - set(LIBRARIES + [STARTUP]): ap.error('choose from ' + ' '.join(LIBRARIES + [STARTUP]))
+    if not os.path.isdir(os.path.join(lm.TC, 'LIB')):
+        sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
+    os.makedirs(OUT, exist_ok=True)
+    bad = startup() if STARTUP in names else 0
+    names = [n for n in names if n != STARTUP]
+    if not names: return 1 if bad else 0
+    sources = [s for s in map(lm.Source, lm.all_sources()) if any(s.library(m) in names for m in s.models)]
+    work = os.path.join(lm.WORK, 'b%d' % os.getpid())
+    result, built, logs = lm.match(sources, 'scmlh', a.jobs, work)
+    shutil.rmtree(work, ignore_errors=True)
+    ours = {(s.library(m), s.module): d for (s, m), d in built.items()}
+    wrong = {(s.library(m), s.module): w for s in sources for m, w in result[s].items() if w}
+
+    def one(name):
+        order = list(lm.library(name))
+        lost = [n for n in order if ours.get((name, n)) is None]
+        if lost: return name, 'no module %s' % ', '.join(lost[:8]), None
+        return name, '', put_together(name, [(n, ours[name, n]) for n in order])
+    with ThreadPoolExecutor(a.jobs) as pool:
+        for name, why, d in pool.map(one, names):
+            orig = lm.padlib.read(os.path.join(lm.TC, 'LIB', name + '.LIB'))
+            same = d == orig
+            bad += not same
+            if same:
+                print('%s.LIB: byte-identical to the original, %d modules (SHA-256 %s)' % (name, len(lm.library(name)), hashlib.sha256(d).hexdigest()))
+            else:
+                w = ['%s (%s)' % (n, t) for (l, n), t in wrong.items() if l == name]
+                print('%s.LIB: %s' % (name, why or ('TLIB made nothing' if d is None else 'differs from the original: %d bytes, not %d; %s'
+                                                    % (len(d), len(orig), '; '.join(w[:5]) or 'every module is right, the file around them is not'))))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
