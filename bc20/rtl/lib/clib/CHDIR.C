@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* chdir, getdisk, setdisk: the current directory and drive. */
+/* CHDIR.C: chdir(), getdisk() and setdisk(), the current directory and drive */
 #include <dir.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 /* makes path the current directory */
 int chdir(const char *path)
 {

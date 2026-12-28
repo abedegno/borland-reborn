@@ -1,6 +1,6 @@
 /* opts: -O -Z */
-/* SSCANF.C: sscanf() and vsscanf(). */
-#include "_clib2.h"
+/* SSCANF.C: sscanf() and vsscanf() */
+#include <_io.h>
 
 static int near strget(unsigned char **src)	/* the string's next character, or EOF at its end */
 {

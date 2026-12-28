@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FILES2: the flags of each file handle */
+/* FILES2.C: _openfd, the flags of each file handle */
 #include <io.h>
 #include <fcntl.h>
 

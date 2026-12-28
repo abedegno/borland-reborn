@@ -2,7 +2,8 @@
 /* OPENA.C: _open() */
 #include <io.h>
 #include <fcntl.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* opens a file by DOS, with oflag's access (O_RDONLY ...) and sharing bits; the handle, or -1 with errno set */
 int _open(const char *path, int oflag)

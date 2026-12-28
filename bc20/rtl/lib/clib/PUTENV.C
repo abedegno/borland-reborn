@@ -4,9 +4,8 @@
 #include <string.h>
 #include <alloc.h>
 #include <dos.h>
-#include <_clib4.h>
-
-#define SLOT	(size (char *))
+#include <_asm.h>
+#include <_process.h>
 
 /* puts a copy of name, "variable=value", in the environment; 0, or -1 */
 int putenv(const char *name)

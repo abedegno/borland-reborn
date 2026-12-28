@@ -1,6 +1,6 @@
 /* opts: -O -Z */
-/* PRINTF.C: printf(). */
-#include "_clib2.h"
+/* PRINTF.C: printf() */
+#include <_io.h>
 
 int printf(const char *fmt, ...)	/* formatted output to stdout */
 {

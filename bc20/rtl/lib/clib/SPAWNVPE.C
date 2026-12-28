@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* SPAWNVPE.C: spawnvpe(). */
+/* SPAWNVPE.C: spawnvpe() */
 #include <process.h>
 #include <errno.h>
-#include "_clib2.h"
+#include <_process.h>
 
 int spawnvpe(int mode, char *path, char *argv[], char **envp)	/* finds a program in PATH and runs it with the arguments argv and environment envp: its exit code, or -1 */
 {

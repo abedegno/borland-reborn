@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRLWR.C: strlwr() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* changes the letters of s to lower case; returns s */
 char *strlwr(char *s)

@@ -1,10 +1,11 @@
 /* opts: -O -Z */
-/* FFLUSH: empty a stream's buffer */
+/* FFLUSH.C: fflush(), which empties a stream's buffer */
 #include <stdio.h>
 #include <io.h>
 
-/* writes the buffer of an output stream; an input stream forgets a character put back
-   in a stream without a buffer. NULL flushes every stream. Gives 0, or EOF. */
+/* writes the buffer of an output stream; an input stream that is line buffered, or that has
+   a character put back and no buffer, forgets what it holds. NULL flushes every stream.
+   Gives 0, or EOF. */
 int fflush(FILE *fp)
 {
     int n;

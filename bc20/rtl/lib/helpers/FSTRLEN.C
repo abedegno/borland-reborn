@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRLEN.C: _fstrlen(), the length of a string; 0 for a null pointer */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrlen: the length of a string; 0 for a null pointer. */
 #include <string.h>
 
 size_t far _fstrlen(const char far *s)

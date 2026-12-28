@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* __DOStimeToU: turns the date and time words of a DOS directory entry into seconds since
-   1 January 1970, UTC. */
+/* DOSTIMU.C: __DOStimeToU() turns the date and time words of a DOS directory entry into seconds
+   since 1 January 1970, UTC. */
 #include <time.h>
-#include <_clib3.h>
+#include <_time.h>
 long pascal near __DOStimeToU(unsigned date, unsigned time)
 {
     unsigned hour, yday, year;

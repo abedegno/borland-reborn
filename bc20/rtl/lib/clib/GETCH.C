@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* getch, getche, ungetch: read the keyboard through DOS. */
+/* GETCH.C: getch(), getche() and ungetch() read the keyboard through DOS */
 #include <conio.h>
-#include <_clib3.h>
+#include <_asm.h>
 static unsigned char waiting = 0;       /* ungetch has put a character back */
 static unsigned char ungotten = 0;      /* this one */
 /* reads a key without showing it */

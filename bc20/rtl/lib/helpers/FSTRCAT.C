@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRCAT.C: _fstrcat() appends src to dest */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrcat: appends src to dest. */
 #include <string.h>
 
 char far * far _fstrcat(char far *dest, const char far *src)

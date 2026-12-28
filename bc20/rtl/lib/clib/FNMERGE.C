@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FNMERGE: put a path together */
+/* FNMERGE.C: fnmerge(), which puts a path together */
 #include <dir.h>
 #include <string.h>
 

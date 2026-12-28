@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* SETJMP.C: setjmp() and longjmp() */
 #include <setjmp.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* [bp]: the caller's bp; [bp + 2]: the return address */
 

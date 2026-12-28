@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* EXECL: replace the program with another */
+/* EXECL.C: execl(), which replaces the program with another */
 #include <stdio.h>
 #include <process.h>
-#include <_clib1.h>
+#include <_process.h>
 
 /* runs a program: arguments listed in the call; gives -1 if it cannot */
 int execl(char *path, char *arg0, ...)

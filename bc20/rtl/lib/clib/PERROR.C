@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* PERROR.C: perror() and the messages for errno. */
+/* PERROR.C: perror() and the messages for errno */
 #include <stdio.h>
 #include <errno.h>
 #include <stdlib.h>

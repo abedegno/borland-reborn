@@ -1,17 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* SCANNER.C: _scanner(), the format interpreter of the scanf() family */
-#include <stdarg.h>
-#include <_clib4.h>
-
-/* reads a floating point number, which stays in the coprocessor or emulator; otherwise as _scantol() */
-extern void near _scantod(int near (*get)(void *src), void near (*unget)(int c, void *src), void *src,
-	int width, int *countP, int *statusP);
-extern long near _scantol(int near (*get)(void *src), void near (*unget)(int c, void *src), void *src,
-	int radix, int width, int *countP, int *statusP);
-/* stores the number of _scantod() as a float, a double (type 4) or a long double (type 8) */
-extern void near _scanrslt(void *result, int type);
-/* throws that number away */
-extern void near _scanpop(void);
+#include <_asm.h>
+#include <_io.h>
 
 /* what a character of the format means */
 #define END	0
@@ -78,11 +68,9 @@ static unsigned char class[128] = {
 
 #if LDATA
 #define FORMAT_ES asm mov es, word ptr format + 2
-#define LODSB_	lods byte ptr es:[si]
 #define ADDRESSES IS_FAR
 #else
 #define FORMAT_ES
-#define LODSB_	lodsb
 #define ADDRESSES 0
 #endif
 
@@ -97,8 +85,7 @@ static unsigned char class[128] = {
  * say; unget(c, src) takes a character back. The count of items stored, or -1 (EOF) at the input's end
  * before any. Three parts are subroutines inside the function, called by asm; a label that
  * asm calls has to be the assembler's own, for BCC translates its labels in jumps only. */
-int near _scanner(int near (*get)(void *src), void near (*unget)(int c, void *src), void *src,
-	const char *format, va_list argp)
+int near _scanner(getfunc get, ungetfunc unget, void *src, const char *format, va_list argp)
 {
 	char flags;
 	int stored, used, status, width;

@@ -1,9 +1,9 @@
 /* opts: -O -Z */
-/* TMPNAM.C: tmpnam(), and __mkname(), which makes its names. */
+/* TMPNAM.C: tmpnam(), and __mkname(), which makes its names */
 #include <stdlib.h>
 #include <string.h>
 #include <io.h>
-#include "_clib2.h"
+#include <_io.h>
 
 int _tmpnum;			/* the number in the last name */
 static char namebuf[L_tmpnam];

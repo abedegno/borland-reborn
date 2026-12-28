@@ -1,6 +1,6 @@
 /* opts: -O -Z -k- */
+/* CTRLBRK.C: ctrlbrk(), a C function as the Ctrl-Break handler */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* CTRLBRK: a C function as the Ctrl-Break handler */
 #include <dos.h>
 #include <process.h>
 

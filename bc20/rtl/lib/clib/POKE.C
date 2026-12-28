@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* POKE.C: poke() and pokeb() as functions; DOS.H has them as macros too. */
+/* POKE.C: poke() and pokeb() as functions; DOS.H has them as macros too */
 #include <dos.h>
 #undef poke
 #undef pokeb

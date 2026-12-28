@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* _lrotl: rotate a long left by count bits (count taken modulo 32). */
+/* LROTL.C: _lrotl() rotates a long left by count bits (count taken modulo 32) */
 #include <stdlib.h>
 #undef _lrotl
 unsigned long _lrotl(unsigned long value, int count)

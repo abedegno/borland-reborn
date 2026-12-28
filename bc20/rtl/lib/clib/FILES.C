@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FILES: the table of streams */
+/* FILES.C: _streams, the table of streams */
 #include <stdio.h>
 
 #define STREAM(i, fd, flags) { 0, flags, fd, 0, 0, NULL, NULL, 0, (short)&_streams[i] }

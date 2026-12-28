@@ -2,7 +2,8 @@
 /* WRITEA.C: _write() */
 #include <io.h>
 #include <fcntl.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* writes len bytes of buf to handle by DOS, with no text translation; the count written, or -1 with errno set */
 int _write(int handle, void *buf, unsigned len)

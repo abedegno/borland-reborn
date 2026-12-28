@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FLUSHALL: flush every open stream */
+/* FLUSHALL.C: flushall(), which flushes every open stream */
 #include <stdio.h>
 
 /* gives the number of open streams */

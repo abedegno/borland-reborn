@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* SPAWNLP.C: spawnlp(). */
+/* SPAWNLP.C: spawnlp() */
 #include <process.h>
 #include <errno.h>
-#include "_clib2.h"
+#include <_process.h>
 
 int spawnlp(int mode, char *path, char *arg0, ...)	/* finds a program in PATH and runs it with these arguments: its exit code, or -1 */
 {

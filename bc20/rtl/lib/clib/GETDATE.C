@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* GETDATE: the date and time from DOS */
+/* GETDATE.C: getdate() and gettime(), the date and time from DOS */
 #include <dos.h>
 
 /* stores the year, and the day and month together as DOS gives them */

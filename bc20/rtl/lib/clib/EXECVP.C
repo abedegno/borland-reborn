@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* EXECVP: replace the program with another */
+/* EXECVP.C: execvp(), which replaces the program with another */
 #include <stdio.h>
 #include <process.h>
-#include <_clib1.h>
+#include <_process.h>
 
 /* runs a program: arguments in an array, looked for in the PATH; gives -1 if it cannot */
 int execvp(char *path, char *argv[])

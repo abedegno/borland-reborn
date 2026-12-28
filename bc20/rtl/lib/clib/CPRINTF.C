@@ -1,12 +1,13 @@
 /* opts: -O -Z */
-/* CPRINTF: formatted output to the console, and the function that writes to the window */
+/* CPRINTF.C: cprintf(), formatted output to the console, and __cputn(), which writes to the window */
 #include <stdio.h>
 #include <dos.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_io.h>
+#include <_video.h>
 
 /* writes n characters in the text window and moves the cursor; gives the last character */
-int pascal near __cputn(const void *s, unsigned n, void *stream)
+int pascal near __cputn(const void *s, unsigned n, void *unused)
 {
     int x, y;
     unsigned char c;
@@ -59,7 +60,7 @@ int pascal near __cputn(const void *s, unsigned n, void *stream)
             y += _wscroll;
         }
         if (_video.windowy2 < y) {          /* past the bottom: scroll */
-            __scroll(6, _video.windowx1, _video.windowy1, _video.windowx2, _video.windowy2, 1);
+            __scroll(SCROLL_UP, _video.windowx1, _video.windowy1, _video.windowx2, _video.windowy2, 1);
             y--;
         }
     }
@@ -74,5 +75,5 @@ int pascal near __cputn(const void *s, unsigned n, void *stream)
 /* printf to the console */
 int cprintf(const char *format, ...)
 {
-    return __vprinter(__cputn, NULL, format, (void _ss *)(&format + 1));
+    return __vprinter((putnfunc)__cputn, NULL, format, _va_ptr);
 }

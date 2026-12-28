@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRUPR.C: _fstrupr() changes a string to upper case in place */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrupr: changes a string to upper case in place. */
 #include <string.h>
 
 char far * far _fstrupr(char far *s)

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* CLEARERR: forget a stream's error and end-of-file marks */
+/* CLEARERR.C: clearerr(), which forgets a stream's error and end-of-file marks */
 #include <stdio.h>
 
 /* clears both flags */

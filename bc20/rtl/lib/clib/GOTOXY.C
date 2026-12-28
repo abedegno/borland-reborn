@@ -1,9 +1,9 @@
 /* opts: -O -Z */
-/* GOTOXY: move the cursor */
+/* GOTOXY.C: gotoxy(), which moves the cursor */
 #include <stdio.h>
 #include <dos.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_video.h>
 
 /* moves to a column and row of the window, counted from 1; does nothing outside it */
 void gotoxy(int x, int y)

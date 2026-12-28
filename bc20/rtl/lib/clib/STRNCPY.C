@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRNCPY.C: strncpy() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* copies at most maxlen characters of src to dest and fills up with zeros; returns dest */
 char *strncpy(char *dest, const char *src, size_t maxlen)

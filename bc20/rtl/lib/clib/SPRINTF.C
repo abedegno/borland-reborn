@@ -1,7 +1,7 @@
 /* opts: -O -Z */
-/* SPRINTF.C: sprintf() and vsprintf(). */
+/* SPRINTF.C: sprintf() and vsprintf() */
 #include <string.h>
-#include "_clib2.h"
+#include <_io.h>
 
 static unsigned pascal near strputn(const void *s, unsigned n, char **dest)	/* adds n bytes to the string that ends at *dest: n */
 {

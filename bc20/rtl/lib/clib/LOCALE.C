@@ -1,5 +1,5 @@
 /* opts: -O -Z -k- */
-/* LOCALE.C: setlocale() and localeconv(), which know the "C" locale only. */
+/* LOCALE.C: setlocale() and localeconv(), which know the "C" locale only */
 #include <locale.h>
 #include <string.h>
 #include <limits.h>

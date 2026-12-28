@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRSTR.C: _fstrstr() finds s2 in s1; 0 if it is not there */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrstr: finds s2 in s1; 0 if it is not there. */
 #include <string.h>
 
 char far * far _fstrstr(const char far *s1, const char far *s2)

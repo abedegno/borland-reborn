@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRCMP.C: strcmp() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* less than, equal to or greater than 0 as s1 is to s2, by unsigned characters */
 int strcmp(const char *s1, const char *s2)

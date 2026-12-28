@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* WINDOW.C: window(). */
+/* WINDOW.C: window() */
 #include <dos.h>
 #include <conio.h>
-#include "_clib2.h"
+#include <_video.h>
 
 void window(int left, int top, int right, int bottom)	/* sets the text window, corners from 1, and puts the cursor in its first cell; does nothing if it is not on the screen */
 {

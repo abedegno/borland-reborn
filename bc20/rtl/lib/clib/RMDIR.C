@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* RMDIR.C: rmdir() */
 #include <dir.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* removes the empty directory path; 0, or -1 with errno set */
 int rmdir(const char *path)

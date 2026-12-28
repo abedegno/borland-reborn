@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* bdos: makes the DOS call dosfun with dosdx in DX and dosal in AL. */
+/* BDOS.C: bdos() makes the DOS call dosfun with dosdx in DX and dosal in AL */
 #include <dos.h>
 int bdos(int dosfun, unsigned dosdx, unsigned dosal)
 {

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* GEXIT: how the graphics library leaves the program */
+/* GEXIT.C: _graphexit(), how the graphics library leaves the program */
 #include <process.h>
 
 /* exit, called far in every model */

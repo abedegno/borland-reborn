@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* movedata: copies n bytes between any two far addresses. */
+/* MOVEDATA.C: movedata() copies n bytes between any two far addresses */
 #include <mem.h>
 void movedata(unsigned srcseg, unsigned srcoff, unsigned dstseg, unsigned dstoff, size_t n)
 {

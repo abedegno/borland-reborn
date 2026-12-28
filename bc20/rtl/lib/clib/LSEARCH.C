@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* LSEARCH.C: lsearch() and lfind(), linear search of a table. */
+/* LSEARCH.C: lsearch() and lfind(), linear search of a table */
 #include <stdlib.h>
 #include <mem.h>
 

@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* fgetc and its relations: read a character from a stream. */
+/* GETC.C: fgetc() and its relations, which read a character from a stream */
 #include <stdio.h>
 #include <io.h>
-#include <_clib3.h>
+#include <_asm.h>
 /* writes out what the terminal streams hold, before the program waits for input */
 static void near flushTerminals(void)
 {

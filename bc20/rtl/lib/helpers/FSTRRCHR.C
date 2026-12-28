@@ -1,6 +1,6 @@
 /* opts: -O -Z -ml */
+/* FSTRRCHR.C: _fstrrchr() finds the last ch in s, its final 0 included; 0 if it is not there */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrrchr: finds the last ch in s, its final 0 included; 0 if it is not there. */
 #include <string.h>
 
 char far * far _fstrrchr(const char far *s, int ch)

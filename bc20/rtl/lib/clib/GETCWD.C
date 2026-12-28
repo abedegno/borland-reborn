@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* GETCWD: the current directory */
+/* GETCWD.C: getcwd(), the current directory */
 #include <dir.h>
 #include <errno.h>
 #include <stdlib.h>

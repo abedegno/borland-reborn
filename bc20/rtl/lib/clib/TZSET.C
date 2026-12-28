@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include <_clib4.h>
+#include <_time.h>
 
 /* the days of the year before each month */
 unsigned _monthDay[] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365 };

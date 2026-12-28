@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* CHMOD: make a file read-only or writable */
+/* CHMOD.C: chmod(), which makes a file read-only or writable */
 #include <io.h>
 #include <dos.h>
 #include <sys\stat.h>

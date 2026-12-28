@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* getftime: the time and date of an open file. */
+/* GETFTIME.C: getftime(), the time and date of an open file */
 #include <io.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 int getftime(int handle, struct ftime *ftimep)
 {
     asm mov ax, 5700h

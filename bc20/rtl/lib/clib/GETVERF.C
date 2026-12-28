@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* getverify, setverify: DOS's flag for checking what is written to disk. */
+/* GETVERF.C: getverify() and setverify(), DOS's flag for checking what is written to disk */
 #include <dos.h>
 int getverify(void)
 {

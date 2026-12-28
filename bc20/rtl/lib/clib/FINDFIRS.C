@@ -1,8 +1,9 @@
 /* opts: -B -Tm2 -O -Z */
-/* findfirst, findnext: search a directory. The caller's disk transfer address is saved,
-   pointed at the ffblk for the DOS call, and put back. */
+/* FINDFIRS.C: findfirst() and findnext() search a directory. The caller's disk transfer address is
+   saved, pointed at the ffblk for the DOS call, and put back. */
 #include <dir.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 /* finds the first file that fits path and attrib */
 int findfirst(const char *path, struct ffblk *ffblk, int attrib)
 {

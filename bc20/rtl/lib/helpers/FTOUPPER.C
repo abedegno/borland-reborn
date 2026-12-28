@@ -1,9 +1,8 @@
 /* opts: -O -Z -ml */
+/* FTOUPPER.C: _ftoupper(), toupper for the far string functions, far in every model */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _ftoupper: toupper for the far string functions, far in every model. */
 #include <stdio.h>
 #include <ctype.h>
-#include <_HELP.H>
 
 int far _ftoupper(int ch)
 {

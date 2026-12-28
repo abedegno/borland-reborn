@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRNCAT.C: strncat(). */
+/* STRNCAT.C: strncat() */
 #include <string.h>
 #include <mem.h>
 

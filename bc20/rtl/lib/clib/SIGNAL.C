@@ -1,9 +1,10 @@
 /* opts: -O -Z -k- */
-/* SIGNAL.C: signal() and raise(), and the interrupt handlers that raise signals. */
+/* SIGNAL.C: signal() and raise(), and the interrupt handlers that raise signals */
 #include <signal.h>
 #include <dos.h>
 #include <errno.h>
 #include <process.h>
+#include <_process.h>
 
 typedef void (*handler)();
 
@@ -18,8 +19,6 @@ typedef void (*handler)();
 
 #define BOUND_OPCODE	0x62
 #define NSIGNALS	6
-
-extern	handler __SignalPtr;		/* signal()'s address, for other modules */
 
 /* where each signal is in the tables */
 enum { INT_X, ILL_X, FPE_X, SEGV_X, TERM_X, ABRT_X };

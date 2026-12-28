@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRCHR.C: strchr() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* the first c in s, or NULL; for c 0 the terminator */
 char *strchr(const char *s, int c)

@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* biosequip, biosmemory, biostime: small BIOS calls. */
+/* BIOSEQU.C: biosequip(), biosmemory() and biostime(), small BIOS calls */
 #include <bios.h>
 /* the equipment word */
 int biosequip(void)

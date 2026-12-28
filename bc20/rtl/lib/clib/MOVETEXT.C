@@ -1,7 +1,7 @@
 /* opts: -O -Z */
-/* MOVETEXT.C: movetext(). */
+/* MOVETEXT.C: movetext() */
 #include <conio.h>
-#include "_clib2.h"
+#include <_video.h>
 
 int movetext(int left, register int top, int right, int bottom, int destleft, int desttop)	/* copies a box of text to another place on the screen: 1, or 0 if either box is off the screen */
 {

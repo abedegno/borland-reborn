@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* dup2, dup: make a second handle for an open file. */
+/* DUP2.C: dup2() and dup() make a second handle for an open file */
 #include <io.h>
-#include <_clib3.h>
+#include <_io.h>
+#include <_process.h>
 /* makes newhandle a copy of oldhandle, closing what it was; returns 0 */
 int dup2(int oldhandle, int newhandle)
 {

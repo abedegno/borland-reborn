@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* GGETMEM: how the graphics library gets memory */
+/* GGETMEM.C: _graphgetmem(), how the graphics library gets memory */
 #include <alloc.h>
 #include <graphics.h>
 

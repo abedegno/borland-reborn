@@ -1,9 +1,9 @@
 /* opts: -O -Z -k- */
+/* COLOR.C: textcolor() and its relations, the colours of new text */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* COLOR: the colours of new text */
 #include <stdio.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_video.h>
 
 /* sets the foreground colour and the blink bit */
 void textcolor(int color)

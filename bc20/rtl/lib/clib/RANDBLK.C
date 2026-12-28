@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* RANDBLK.C: randbrd() and randbwr() */
 #include <dos.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* reads rcnt records from the file of fcb to the disk transfer area; DOS's status, 0 when all went well */
 int randbrd(struct fcb *fcb, int rcnt)

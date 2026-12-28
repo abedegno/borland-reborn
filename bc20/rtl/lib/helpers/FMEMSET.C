@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FMEMSET.C: _fsetmem() and _fmemset() fill memory with a byte, by words at even addresses */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fsetmem, _fmemset: fill memory with a byte, by words at even addresses. */
 #include <string.h>
 
 void far _fsetmem(void far *dest, unsigned length, char value)

@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* clock: timer ticks since the program started. */
+/* CLOCK.C: clock(), timer ticks since the program started */
 #include <time.h>
-#include <_clib3.h>
+#include <_time.h>
 /* bug: the count of midnights only says whether there was one, so a program that runs
    past a second midnight gets a time that is a day short. */
 clock_t clock(void)

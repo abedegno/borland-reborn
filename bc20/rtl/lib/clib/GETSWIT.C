@@ -1,6 +1,6 @@
 /* opts: -O -Z -k- */
+/* GETSWIT.C: getswitchar() and setswitchar(), the character that starts a DOS option, usually / */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* GETSWIT: the character that starts a DOS option, usually / */
 #include <dos.h>
 
 /* gives the character */

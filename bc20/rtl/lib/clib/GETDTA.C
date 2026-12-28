@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* getdta: the address of the disk transfer area. */
+/* GETDTA.C: getdta(), the address of the disk transfer area */
 #include <dos.h>
 char far *getdta(void)
 {

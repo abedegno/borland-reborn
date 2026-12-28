@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* GETS: read a line from stdin */
+/* GETS.C: gets(), which reads a line from stdin */
 #include <stdio.h>
 
 /* reads through a line feed, which it drops; NULL at the end of the file */

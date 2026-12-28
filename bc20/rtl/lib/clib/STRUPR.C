@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRUPR.C: strupr() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* changes the letters of s to upper case; returns s */
 char *strupr(char *s)

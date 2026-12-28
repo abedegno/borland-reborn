@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRCHR.C: _fstrchr() finds the first c in s, its final 0 included; 0 if it is not there */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrchr: finds the first c in s, its final 0 included; 0 if it is not there. */
 #include <string.h>
 
 char far * far _fstrchr(const char far *s, int c)

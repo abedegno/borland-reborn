@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* SCANTOL.C: _scantol(), which reads a number for scanf(), strtol() and atol() */
+/* SCANTOL.C: _scantol(), which reads a number for scanf(), strtol() and strtoul() */
 #include <ctype.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* bl: a character, cx: the radix. Gives the digit's value in bx and no carry, or bl as it was and the carry */
 static void near Digit(void)
@@ -37,8 +38,8 @@ done:	;
 /* reads a number of at most width characters in radix, or with radix 0 in C's own forms, by get(src);
  * unget(c, src) takes back the character after it. Adds the characters used to *countP; *statusP: 1,
  * 0 no number, -1 the end of the input, 2 too large, when the largest or smallest long is returned */
-long near _scantol(int near (*get)(void *src), void near (*unget)(int c, void *src), void *src,
-	int radix, int width, int *countP, int *statusP)
+long near _scantol(getfunc get, ungetfunc unget, void *src, int radix, int width, int *countP,
+	int *statusP)
 {
 	char minus;
 	int count, status;

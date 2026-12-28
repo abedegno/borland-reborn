@@ -1,14 +1,15 @@
 /* opts: -O -Z */
-/* DOSCMD: the command line for a child process */
+/* DOSCMD.C: __DOScmd(), the command line for a child process */
 #include <string.h>
 #include <stdlib.h>
+#include <_process.h>
 #define MAXCMD 127              /* longest command tail DOS takes */
 
 /* joins argv[1], argv[2] ... with a space before each, a length byte in front and a
    carriage return at the end. Gives a block from malloc, or NULL.
    bug: when the arguments are too long for DOS the first loop stops counting, but the
    second still copies them all, past the end of the block. */
-char * pascal near __DOSCMD(char **argv)
+char * pascal near __DOScmd(char **argv)
 {
     register char **arg;
     unsigned total;

@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* EXECV: replace the program with another */
+/* EXECV.C: execv(), which replaces the program with another */
 #include <stdio.h>
 #include <process.h>
-#include <_clib1.h>
+#include <_process.h>
 
 /* runs a program: arguments in an array; gives -1 if it cannot */
 int execv(char *path, char *argv[])

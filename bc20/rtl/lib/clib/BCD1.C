@@ -1,11 +1,11 @@
 /* opts: -B -O -Z */
-/* BCD1: the binary side of the bcd class: a bcd number is a 64-bit integer and a power of
-   ten it is divided by */
+/* BCD1.C: the binary side of the bcd class: a bcd number is a 64-bit integer times a power of
+   ten */
 #include <dos.h>
 
 struct bcd {
     long mantissa[2];
-    int expo;                   /* decimals + BIAS, or one of the special values */
+    int expo;                   /* the power + BIAS, or one of the special values */
 };
 #define BIAS     0x93
 #define ISZERO   0              /* special exponents */

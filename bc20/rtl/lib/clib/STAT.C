@@ -3,7 +3,9 @@
 #include <sys\stat.h>
 #include <dir.h>
 #include <dos.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
+#include <_time.h>
 
 #define FA_DEVICE	40h		/* what DOS's find first gives for a device */
 

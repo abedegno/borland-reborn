@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* eof: 1 if an open file is at its end, 0 if not, -1 on an error. */
+/* EOF.C: eof(), 1 if an open file is at its end, 0 if not, -1 on an error */
 #include <io.h>
 #include <fcntl.h>
-#include <_clib3.h>
+#include <_io.h>
 int eof(int handle)
 {
     long length;

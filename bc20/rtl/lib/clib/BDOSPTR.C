@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* bdosptr: makes the DOS call dosfun with a pointer argument in DS:DX and dosal in AL. */
+/* BDOSPTR.C: bdosptr() makes the DOS call dosfun with a pointer argument in DS:DX and dosal in AL */
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 int bdosptr(int dosfun, void *argument, unsigned dosal)
 {
     PUSH_DS

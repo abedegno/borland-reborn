@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* GFREEMEM: how the graphics library frees memory */
+/* GFREEMEM.C: _graphfreemem(), how the graphics library frees memory */
 #include <alloc.h>
 #include <graphics.h>
 

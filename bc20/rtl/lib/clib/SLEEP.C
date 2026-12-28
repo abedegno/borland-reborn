@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* SLEEP.C: sleep(). */
+/* SLEEP.C: sleep() */
 #include <dos.h>
 
 void sleep(unsigned seconds)	/* waits, by DOS's clock */

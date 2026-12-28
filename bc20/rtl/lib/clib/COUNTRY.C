@@ -1,9 +1,9 @@
 /* opts: -B -Tm2 -O -Z */
-/* country: gets country-dependent data into *cp, or with cp of offset -1 sets the country.
-   Returns cp, or NULL if DOS refuses. */
+/* COUNTRY.C: country() gets country-dependent data into *cp, or with cp of offset -1 sets the
+   country. Returns cp, or NULL if DOS refuses. */
 #include <stddef.h>
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
 struct COUNTRY *country(int xcode, struct COUNTRY *cp)
 {
     PUSH_DS

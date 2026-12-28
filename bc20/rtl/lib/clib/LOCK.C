@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* lock, unlock: close part of an open file to other programs, and free it again. */
+/* LOCK.C: lock() and unlock() close part of an open file to other programs, and free it again */
 #include <io.h>
-#include <_clib3.h>
+#include <_io.h>
 /* locks length bytes from offset on */
 int lock(int handle, long offset, long length)
 {

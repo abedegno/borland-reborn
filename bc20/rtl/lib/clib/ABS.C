@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* abs: absolute value of an int. */
+/* ABS.C: abs(), absolute value of an int */
 #include <stdlib.h>
 #undef abs
 int abs(int x)

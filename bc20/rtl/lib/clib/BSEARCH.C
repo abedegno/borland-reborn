@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* BSEARCH: binary search in a sorted array */
+/* BSEARCH.C: bsearch(), binary search in a sorted array */
 #include <stdlib.h>
 
 /* finds the element that equals *key; base[0..n-1] is what is left to search */

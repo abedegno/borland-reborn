@@ -4,7 +4,8 @@
 #include <dos.h>
 #include <stdlib.h>
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_process.h>
 
 static char s_ext[MAXEXT + 1];
 static char s_dirs[MAXDIR + 1];

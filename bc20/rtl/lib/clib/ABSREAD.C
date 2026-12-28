@@ -1,8 +1,9 @@
 /* opts: -B -Tm2 -O -Z */
-/* absread, abswrite: read or write disk sectors by number with DOS interrupts 25h and 26h. */
+/* ABSREAD.C: absread() and abswrite() read or write disk sectors by number with DOS interrupts 25h
+   and 26h */
 #include <dos.h>
 #include <errno.h>
-#include <_clib3.h>
+#include <_asm.h>
 
 /* The packet of the big form: its size, and the sector count that says it is one.
    match: BCC adds 6 to its count of initialized data for every assembler statement outside a

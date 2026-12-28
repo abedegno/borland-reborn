@@ -1,6 +1,6 @@
 /* opts: -O -Z -k- */
+/* GETCBRK.C: getcbrk() and setcbrk(), whether DOS checks for Ctrl-Break on every call */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* GETCBRK: whether DOS checks for Ctrl-Break on every call */
 #include <dos.h>
 
 /* gives the setting */

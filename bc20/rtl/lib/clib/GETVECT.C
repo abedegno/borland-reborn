@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* getvect, setvect: read and change an interrupt vector. */
+/* GETVECT.C: getvect() and setvect() read and change an interrupt vector */
 #include <dos.h>
 void interrupt (*getvect(int intno))()
 {

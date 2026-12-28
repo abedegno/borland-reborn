@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* PARSFNM.C: parsfnm() */
 #include <dos.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* parses a file name in cmdline into fcb, with DOS's option bits opt; what follows the name, or NULL when the drive is not valid */
 char *parsfnm(const char *cmdline, struct fcb *fcb, int opt)

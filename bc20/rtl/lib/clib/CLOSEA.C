@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* _close: closes a DOS file handle. */
+/* CLOSEA.C: _close() closes a DOS file handle */
 #include <io.h>
-#include <_clib3.h>
+#include <_io.h>
 int _close(int handle)
 {
     asm mov ah, 3Eh

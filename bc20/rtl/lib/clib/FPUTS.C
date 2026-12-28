@@ -1,10 +1,11 @@
 /* opts: -O -Z */
-/* FPUTS: write a string to a stream */
+/* FPUTS.C: fputs(), which writes a string to a stream */
 #include <stdio.h>
 #include <string.h>
-#include <_clib1.h>
+#include <_io.h>
 
-/* gives the last character written, or EOF */
+/* gives the last character written, or EOF.
+   bug: for an empty string too, as __fputn then gives 0. */
 int fputs(const char *s, FILE *fp)
 {
     unsigned n;

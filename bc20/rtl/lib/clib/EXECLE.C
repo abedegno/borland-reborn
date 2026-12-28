@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* EXECLE: replace the program with another */
+/* EXECLE.C: execle(), which replaces the program with another */
 #include <stdio.h>
 #include <process.h>
-#include <_clib1.h>
+#include <_process.h>
 
 /* runs a program: arguments listed in the call, with its own environment; gives -1 if it cannot */
 int execle(char *path, char *arg0, ...)

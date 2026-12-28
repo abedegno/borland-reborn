@@ -1,9 +1,9 @@
 /* opts: -O -Z */
-/* CPUTS: write a string to the console */
+/* CPUTS.C: cputs(), which writes a string to the console */
 #include <stdio.h>
 #include <string.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_video.h>
 
 /* writes the string in the text window; gives the last character */
 int cputs(const char *s)

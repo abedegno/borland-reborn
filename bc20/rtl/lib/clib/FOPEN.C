@@ -1,11 +1,12 @@
 /* opts: -O -Z -k- */
+/* FOPEN.C: fopen(), freopen() and fdopen(), which open a stream */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* FOPEN: open a stream */
 #include <stdio.h>
 #include <fcntl.h>
 #include <io.h>
 #include <sys\stat.h>
-#include <_clib1.h>
+#include <_io.h>
+#include <_process.h>
 
 /* reads a type string such as "r+b"; stores the flags and the permission for open, and
    gives the stream's flags, or 0 if the string is wrong */

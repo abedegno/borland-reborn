@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRNCMP.C: strncmp() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* strcmp() of at most maxlen characters */
 int strncmp(const char *s1, const char *s2, size_t maxlen)

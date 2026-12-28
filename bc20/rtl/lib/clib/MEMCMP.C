@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* memcmp: compares n bytes; below, equal to or above 0 as s1 is less, equal or more. */
+/* MEMCMP.C: memcmp() compares n bytes; below, equal to or above 0 as s1 is less, equal or more */
 #include <mem.h>
-#include <_clib3.h>
+#include <_asm.h>
 int memcmp(const void *s1, const void *s2, size_t n)
 {
     PUSH_DS

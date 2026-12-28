@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRREV.C: _fstrrev() turns a string round in place */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrrev: turns a string round in place. */
 #include <string.h>
 
 char far * far _fstrrev(char far *s)

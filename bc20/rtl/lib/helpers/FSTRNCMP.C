@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRNCMP.C: _fstrncmp() compares at most n characters of two strings */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrncmp: compares at most n characters of two strings. */
 #include <string.h>
 
 int far _fstrncmp(const char far *s1, const char far *s2, size_t n)

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* TOUPPER.C: toupper(). */
+/* TOUPPER.C: toupper() */
 #include <stdio.h>
 #include <ctype.h>
 #undef toupper

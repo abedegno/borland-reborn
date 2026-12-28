@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* memchr: finds the first byte equal to c in the n bytes at s; NULL if there is none. */
+/* MEMCHR.C: memchr() finds the first byte equal to c in the n bytes at s; NULL if there is none */
 #include <mem.h>
-#include <_clib3.h>
+#include <_asm.h>
 void *memchr(const void *s, int c, size_t n)
 {
 #if !LDATA

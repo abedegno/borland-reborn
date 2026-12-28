@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* lseek: moves the position in an open file; returns it, or -1. */
+/* LSEEK.C: lseek() moves the position in an open file; returns it, or -1 */
 #include <io.h>
 #include <fcntl.h>
-#include <_clib3.h>
+#include <_io.h>
 long lseek(int handle, long offset, int fromwhere)
 {
     _openfd[handle] &= ~_O_EOF;

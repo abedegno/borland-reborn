@@ -1,7 +1,8 @@
 /* opts: -B -O -Z */
-/* FREAD: read an array from a stream */
+/* FREAD.C: fread(), which reads an array from a stream */
 #include <stdio.h>
 #include <io.h>
+#include <_asm.h>
 
 /* reads n bytes; gives how many are missing.
    bug: in a text stream whose buffer is one byte the inner loop ends before it reads
@@ -45,7 +46,7 @@ static unsigned pascal near getbytes(register void *s, unsigned n, FILE *fp)
 size_t fread(void *ptr, register size_t size, size_t n, FILE *fp)
 {
     unsigned long total;
-#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
+#if LDATA
     register unsigned left;
 
     if (size == 0) return 0;

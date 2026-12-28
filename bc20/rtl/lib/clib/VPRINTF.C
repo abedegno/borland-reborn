@@ -1,6 +1,6 @@
 /* opts: -O -Z */
-/* VPRINTF.C: vprintf(). */
-#include "_clib2.h"
+/* VPRINTF.C: vprintf() */
+#include <_io.h>
 
 int vprintf(const char *fmt, va_list args)	/* printf() with its arguments in a list */
 {

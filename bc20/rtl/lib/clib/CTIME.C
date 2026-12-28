@@ -1,10 +1,10 @@
 /* opts: -O -Z */
-/* CTIME: turn times into dates and text, and back */
+/* CTIME.C: ctime() and its relations, which turn times into dates and text, and back */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <_clib1.h>
+#include <_time.h>
 #define HOURS4YEARS (1461L * 24)            /* hours in four years, one a leap year */
 
 static char monthdays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -51,7 +51,7 @@ static struct tm *split(long time, int local)
         time -= yearhours;
     }
     if (local && daylight &&
-        __ISDST((int)(time % 24), (int)(time / 24), 0, result.tm_year - 70)) {
+        __isDST((int)(time % 24), (int)(time / 24), 0, result.tm_year - 70)) {
         time++;
         result.tm_isdst = 1;
     }
@@ -154,7 +154,7 @@ static long near join(int year, int mon, int day, int hour, int min, int sec)
     if (((year + 70) & 3) == 0 && mon < 2) leaps--;
     days = year * 365L + leaps + daysbefore[mon] + day;
     time = days * 86400L + hour * 3600L + min * 60L + sec + timezone;
-    if (daylight && __ISDST(hour, day, mon + 1, year)) time -= 3600L;
+    if (daylight && __isDST(hour, day, mon + 1, year)) time -= 3600L;
     return time > 0 ? time : -1L;
 }
 

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FGETPOS: where a stream is */
+/* FGETPOS.C: fgetpos(), where a stream is */
 #include <stdio.h>
 
 /* stores the position; gives -1 on an error */

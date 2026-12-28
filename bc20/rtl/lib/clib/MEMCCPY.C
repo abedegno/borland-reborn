@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* memccpy: copies at most n bytes from src to dest, up to and with the first byte equal to
-   c. Returns the address after that one in dest, or NULL if it was not found. */
+/* MEMCCPY.C: memccpy() copies at most n bytes from src to dest, up to and with the first byte equal
+   to c. Returns the address after that one in dest, or NULL if it was not found. */
 #include <mem.h>
-#include <_clib3.h>
+#include <_asm.h>
 void *memccpy(void *dest, const void *src, int c, size_t n)
 {
 #if !LDATA

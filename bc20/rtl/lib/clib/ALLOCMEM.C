@@ -1,8 +1,9 @@
 /* opts: -B -Tm2 -O -Z */
-/* allocmem: allocates size paragraphs from DOS and stores the block's segment at *segp.
-   Returns -1, or the size of the largest free block if DOS refused. */
+/* ALLOCMEM.C: allocmem() allocates size paragraphs from DOS and stores the block's segment at
+   *segp. Returns -1, or the size of the largest free block if DOS refused. */
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 int allocmem(unsigned size, unsigned *segp)
 {
     asm mov ah, 48h

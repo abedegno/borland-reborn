@@ -1,12 +1,9 @@
 /* opts: -O -Z -k- */
+/* EXIT.C: exit(), which leaves the program, and its hooks */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* EXIT: leave the program */
 #include <stdlib.h>
 #include <stdio.h>
-#include <_clib1.h>
-
-extern int _atexitcnt;
-extern atexit_t _atexittbl[];
+#include <_process.h>
 
 /* stands in for the parts of the library a program does not use */
 static void dummy(void)

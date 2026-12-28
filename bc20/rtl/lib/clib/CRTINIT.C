@@ -1,8 +1,9 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* _crtinit: finds out about the video hardware for the text window functions. */
+/* CRTINIT.C: _crtinit() and _VideoInt(), the video hardware for the text window functions */
 #include <dos.h>
 #include <conio.h>
-#include <_clib3.h>
+#define __IN_CRTINIT            /* _video.h: leave _video out, which is defined here */
+#include <_video.h>
 
 /* a program refers to this to have the module linked in */
 asm public __turboCrt;

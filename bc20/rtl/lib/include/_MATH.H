@@ -5,18 +5,7 @@
 #include <dos.h>                /* __emit__ */
 #include <stddef.h>             /* NULL */
 
-/* prefixes for inline assembler, so one source serves near and far data */
-#if defined(__COMPACT__) || defined(__LARGE__) || defined(__HUGE__)
-#define LDATA 1
-#define LES_ les                /* load a data pointer */
-#define ES_  es:                /* reach what it points to */
-#define SS_  ss:                /* reach the stack through BX or SI */
-#else
-#define LDATA 0
-#define LES_ mov
-#define ES_
-#define SS_
-#endif
+#include <_asm.h>               /* LDATA, LES_, ES_, SS_ */
 
 /* a function that is far in the far code models, called from assembler that is in its segment:
    pushes CS and calls near */

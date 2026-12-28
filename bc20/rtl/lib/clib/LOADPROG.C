@@ -1,19 +1,19 @@
 /* opts: -O -Z */
-/* LOADPROG.C: _LoadProg(), the work the spawn and exec functions share. */
+/* LOADPROG.C: _LoadProg(), the work the spawn and exec functions share */
 #include <stdlib.h>
 #include <dos.h>
 #include <errno.h>
-#include "_clib2.h"
+#include <_process.h>
 
-/* Finds path (in PATH too if search is 1), makes its command tail and environment and
+/* Finds path (in PATH too if usepath is 1), makes its command tail and environment and
  * gives them to load: what load returns, or -1 with errno set. */
-int near _LoadProg(loader load, char *path, char **argv, char **envp, int search)
+int near _LoadProg(loader load, char *path, char **argv, char **envp, int usepath)
 {
 	char *cmd, *env;
 	void *block;
 	int ret;
 
-	if ((path = __searchpath(path, search | 2)) == NULL) {
+	if ((path = __searchpath(path, usepath | 2)) == NULL) {
 		errno = ENOENT;
 		return -1;
 	}

@@ -1,7 +1,6 @@
 /* opts: -B -Tm2 -O -Z */
-/* getfatd, getfat, getdfree: the size of a disk. */
+/* GETFAT.C: getfatd(), getfat() and getdfree(), the size of a disk */
 #include <dos.h>
-#include <_clib3.h>
 /* getfat for the current drive */
 void getfatd(struct fatinfo *dtable)
 {
@@ -11,12 +10,16 @@ void getfatd(struct fatinfo *dtable)
    bug: an invalid drive is not noticed, and the media byte is then read from anywhere. */
 void getfat(unsigned char drive, struct fatinfo *dtable)
 {
-    KEEP_DS
+#ifndef __HUGE__                /* a huge model function saves DS itself */
+    asm push ds
+#endif
     asm mov ah, 1Ch
     asm mov dl, drive
     asm int 21h
     asm mov ah, [bx]
-    RESTORE_DS
+#ifndef __HUGE__
+    asm pop ds
+#endif
     *(int *)dtable = _AX;       /* fi_sclus and fi_fatid */
     dtable->fi_nclus = _DX;
     dtable->fi_bysec = _CX;

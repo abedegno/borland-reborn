@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* MKTEMP.C: mktemp(). */
+/* MKTEMP.C: mktemp() */
 #include <io.h>
 #include <string.h>
 

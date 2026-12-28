@@ -1,8 +1,8 @@
 /* opts: -O -Z -ml */
+/* FSTRDUP.C: _fstrdup(), a copy of a string in the far heap; 0 if there is no room */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrdup: a copy of a string in the far heap; 0 if there is no room. */
 #include <string.h>
-#include <_HELP.H>
+#include <_heap.h>
 
 char far * far _fstrdup(const char far *s)
 {

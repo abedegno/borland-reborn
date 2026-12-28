@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRSPN.C: strspn(). */
+/* STRSPN.C: strspn() */
 #include <string.h>
 
 size_t strspn(const char *s, const char *set)	/* how many characters s starts with that are all in set */

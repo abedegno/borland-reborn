@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRREV.C: strrev() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* turns s round in place; returns s */
 char *strrev(char *s)

@@ -1,10 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* VPRINTER.C: __vprinter(), the format interpreter of the printf() family */
-#include <_clib4.h>
-
-/* number conversions; both write a string with its terminator to buf */
-extern char *pascal near __longtoa(long value, char *buf, int radix, char isSigned, char letterA);
-extern void pascal near __realcvt(void *value, int precision, char *buf, char type, char alternate, int kind);
+#include <_asm.h>
+#include <_io.h>
 
 /* what a character of the format means */
 #define SIGN	0		/* + or a space */
@@ -71,10 +68,8 @@ static char class[96] = {
 #define IS_LDOUBLE 100h		/* L */
 
 #if LDATA
-#define LODSB_	lods byte ptr es:[si]
 #define PUSH_SS	asm push ss
 #else
-#define LODSB_	lodsb
 #define PUSH_SS
 #endif
 
@@ -105,12 +100,11 @@ asm	ret
 asm	_TEXT	ends
 asm	_DATA	segment
 
-/* writes the arguments args points to on the stack as format says, by calls of writer(s, n, dest), which
+/* writes the arguments args points to on the stack as format says, by calls of putn(s, n, dest), which
  * gives 0 for an error; the count of characters, or -1 after an error. Three parts are subroutines
  * inside the function, called by asm; their labels are the assembler's own, for BCC translates
  * its labels in jumps only. */
-int pascal near __vprinter(int pascal near (*writer)(const void *s, unsigned n, void *dest),
-	void *dest, const char *format, void _ss *args)
+int pascal near __vprinter(putnfunc putn, void *dest, const char *format, void _ss *args)
 {
 	int flags;
 	char _ss *item;			/* where this item goes in buffer */
@@ -156,7 +150,7 @@ int pascal near __vprinter(int pascal near (*writer)(const void *s, unsigned n, 
 	asm	push	es
 	asm	lea	ax, buffer
 	asm	sub	di, ax
-	if (writer(buffer, _DI, dest) == 0)
+	if (putn(buffer, _DI, dest) == 0)
 		failed = 1;
 	room = BUFFER;
 	asm	add	total, di

@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* SWAB.C: swab() */
 #include <stdlib.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* copies nbytes / 2 words from from to to with the bytes of each exchanged */
 void swab(char *from, char *to, int nbytes)

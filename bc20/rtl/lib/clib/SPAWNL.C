@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* SPAWNL.C: spawnl(). */
+/* SPAWNL.C: spawnl() */
 #include <process.h>
 #include <errno.h>
-#include "_clib2.h"
+#include <_process.h>
 
 int spawnl(int mode, char *path, char *arg0, ...)	/* runs a program with these arguments: its exit code, or -1 */
 {

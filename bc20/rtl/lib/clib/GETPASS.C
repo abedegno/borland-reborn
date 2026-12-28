@@ -1,6 +1,6 @@
 /* opts: -O -Z -k- */
+/* GETPASS.C: getpass(), which reads a password */
 /* match: -k- leaves out the stack frame of functions that do not need one */
-/* GETPASS: read a password */
 #include <stdio.h>
 #include <dos.h>
 #include <conio.h>

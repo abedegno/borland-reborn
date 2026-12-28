@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* _lrotr: rotate a long right by count bits (count taken modulo 32). */
+/* LROTR.C: _lrotr() rotates a long right by count bits (count taken modulo 32) */
 #include <stdlib.h>
 #undef _lrotr
 unsigned long _lrotr(unsigned long value, int count)

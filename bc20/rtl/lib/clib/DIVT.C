@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* div: quotient and remainder of two ints. */
+/* DIVT.C: div(), quotient and remainder of two ints */
 #include <stdlib.h>
 div_t div(int numer, int denom)
 {

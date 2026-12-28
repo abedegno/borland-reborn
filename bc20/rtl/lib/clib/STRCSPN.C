@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRCSPN.C: strcspn(). */
+/* STRCSPN.C: strcspn() */
 #include <string.h>
 
 size_t strcspn(const char *s, const char *set)	/* how many characters s starts with that are not in set */

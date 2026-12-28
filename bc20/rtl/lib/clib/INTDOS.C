@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* intdos, intdosx: make a DOS call with given registers. */
+/* INTDOS.C: intdos() and intdosx() make a DOS call with given registers */
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 /* intdosx with the segment registers as they are */
 int intdos(union REGS *inregs, union REGS *outregs)
 {

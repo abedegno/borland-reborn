@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* REMOVE.C: remove() */
 #include <stdio.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* deletes the file filename; 0, or -1 with errno set */
 int remove(const char *filename)

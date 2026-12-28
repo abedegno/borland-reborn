@@ -1,6 +1,7 @@
 /* opts: -O -Z -ml */
+/* FSTRNSET.C: _fstrnset() sets the first n characters of a string, or all of it if it is shorter,
+   to ch */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrnset: sets the first n characters of a string, or all of it if it is shorter, to ch. */
 #include <string.h>
 
 char far * far _fstrnset(char far *s, int ch, register size_t n)

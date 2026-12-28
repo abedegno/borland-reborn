@@ -1,6 +1,7 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRCMP.C: _fstrcmp() compares two strings; below 0, 0, or above 0 as s1 is less, equal, or
+   greater */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrcmp: compares two strings; below 0, 0, or above 0 as s1 is less, equal, or greater. */
 #include <string.h>
 
 int far _fstrcmp(const char far *s1, const char far *s2)

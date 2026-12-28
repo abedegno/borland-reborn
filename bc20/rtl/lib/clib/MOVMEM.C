@@ -1,14 +1,14 @@
 /* opts: -B -Tm2 -O -Z */
-/* movmem, memmove: copy a block that may overlap its destination. */
+/* MOVMEM.C: movmem() and memmove() copy a block that may overlap its destination */
 #include <mem.h>
-#include <_clib3.h>
+#include <_asm.h>
 /* Copies up from the start, or down from the end if dest lies above src. AX is 0 or 1 to
    match: the string instructions work on the byte or word at SI and DI, so going down they
    start 1 below. Downwards every word copied is at an odd address, which costs time. */
 void movmem(void *src, void *dest, unsigned length)
 {
 #if LDATA
-    KEEP_DS
+    SAVE_DS
     if ((void huge *)src < (void huge *)dest) {
 #else
     _ES = _DS;

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* TELL.C: tell(). */
+/* TELL.C: tell() */
 #include <io.h>
 
 long tell(int fd)	/* the file's position */

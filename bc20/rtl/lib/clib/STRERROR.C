@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRERROR.C: strerror() and _strerror(). */
+/* STRERROR.C: strerror() and _strerror() */
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>

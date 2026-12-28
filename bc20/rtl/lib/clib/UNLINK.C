@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* UNLINK.C: unlink() */
 #include <dos.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* deletes the file path; 0, or -1 with errno set */
 int unlink(const char *path)

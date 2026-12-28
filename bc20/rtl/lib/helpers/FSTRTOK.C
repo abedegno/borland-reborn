@@ -1,7 +1,7 @@
 /* opts: -O -Z -ml */
+/* FSTRTOK.C: _fstrtok() returns the next token of s1, or of the string of the last call if s1 is 0.
+   Tokens are separated by characters of s2; the one after the token is overwritten with 0. */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrtok: returns the next token of s1, or of the string of the last call if s1 is 0. Tokens are
-   separated by characters of s2; the one after the token is overwritten with 0. */
 #include <string.h>
 
 static char far *next;

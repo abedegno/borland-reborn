@@ -1,10 +1,10 @@
 /* opts: -O -Z */
-/* SYSTEM.C: system(). */
+/* SYSTEM.C: system() */
 #include <stdlib.h>
 #include <string.h>
 #include <dos.h>
 #include <errno.h>
-#include "_clib2.h"
+#include <_process.h>
 
 int system(const char *command)	/* runs command with COMMAND.COM: 0, or -1; for NULL, whether there is a COMMAND.COM */
 {

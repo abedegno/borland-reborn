@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* farcalloc: allocates nunits * unitsz bytes from the far heap and clears them. */
+/* FCALLOC.C: farcalloc() allocates nunits * unitsz bytes from the far heap and clears them */
 #include <alloc.h>
 #include <mem.h>
-#include <_clib3.h>
+#include <_asm.h>
 #define CHUNK 64000U            /* bytes cleared at a time */
 #if LDATA
 #define fill(p, n, c) setmem(p, n, c)

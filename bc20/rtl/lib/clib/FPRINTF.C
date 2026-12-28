@@ -1,10 +1,10 @@
 /* opts: -O -Z */
-/* FPRINTF: formatted output to a stream */
+/* FPRINTF.C: fprintf(), formatted output to a stream */
 #include <stdio.h>
-#include <_clib1.h>
+#include <_io.h>
 
 /* printf to a stream */
 int fprintf(FILE *fp, const char *format, ...)
 {
-    return __vprinter(__fputn, fp, format, (void _ss *)(&format + 1));
+    return __vprinter((putnfunc)__fputn, fp, format, _va_ptr);
 }

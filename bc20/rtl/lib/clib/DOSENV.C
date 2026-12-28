@@ -1,13 +1,14 @@
 /* opts: -O -Z */
-/* DOSENV: the environment block for a child process */
+/* DOSENV.C: __DOSenv(), the environment block for a child process */
 #include <string.h>
 #include <stdlib.h>
+#include <_process.h>
 #define MAXENV 0x2000           /* 8K */
 
 /* builds the block at a paragraph boundary: the strings, an empty string, and the
    program's name as DOS 3 keeps it. *block gets the address to free later. Gives NULL
    when there is no memory or the environment is too large. */
-char * pascal near __DOSENV(char **environment, char *program, char **block)
+char * pascal near __DOSenv(char **environment, char *program, void **block)
 {
     register char **env;
     char *s;

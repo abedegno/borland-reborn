@@ -1,10 +1,8 @@
 /* opts: -O -Z */
-/* SCROLL.C: __scroll(), scrolling part of the text screen. */
+/* SCROLL.C: __scroll(), scrolling part of the text screen */
 #include <dos.h>
 #include <conio.h>
-#include "_clib2.h"
-
-#define SCROLL_UP	6	/* the BIOS's function */
+#include <_video.h>
 
 static void pascal near blankline(int *line, int left, int right)	/* fills line with blank cells for columns left to right */
 {

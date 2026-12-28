@@ -1,7 +1,7 @@
 /* opts: -O -Z */
-/* VIDINFO.C: gettextinfo(). */
+/* VIDINFO.C: gettextinfo() */
 #include <conio.h>
-#include "_clib2.h"
+#include <_video.h>
 
 void gettextinfo(struct text_info *r)	/* fills r with the text window, attributes, mode, screen size and cursor */
 {

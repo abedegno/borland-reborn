@@ -1,7 +1,7 @@
 /* opts: -B -O -Z -k- */
-/* SETUPIO.C: _setupio(), which the startup code calls to give stdin and stdout their buffers. */
+/* SETUPIO.C: _setupio(), which the startup code calls to give stdin and stdout their buffers */
+#include <stdio.h>
 #include <io.h>
-#include "_clib2.h"
 
 void near _setupio(void)	/* buffers stdin and stdout: by the line, or not at all for output, on a terminal */
 {

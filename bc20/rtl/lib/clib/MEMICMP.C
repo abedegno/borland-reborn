@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* MEMICMP.C: memicmp(). */
+/* MEMICMP.C: memicmp() */
 #include <mem.h>
 #include <ctype.h>
 

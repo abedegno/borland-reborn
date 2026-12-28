@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* ldiv: quotient and remainder of two longs. */
+/* LDIVT.C: ldiv(), quotient and remainder of two longs */
 #include <stdlib.h>
 /* Divides the absolute values bit by bit: DX:AX is the dividend and becomes the quotient,
    DI:SI is the remainder, BP:BX the divisor, and the arguments are out of reach meanwhile.

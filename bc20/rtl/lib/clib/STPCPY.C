@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STPCPY.C: stpcpy(). */
+/* STPCPY.C: stpcpy() */
 #include <string.h>
 
 char *stpcpy(char *dest, const char *src)	/* copies src to dest: the end of dest, its terminator */

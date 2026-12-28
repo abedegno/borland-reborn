@@ -1,7 +1,7 @@
 /* opts: -O -Z */
-/* TEXTMODE.C: textmode(). */
+/* TEXTMODE.C: textmode() */
 #include <conio.h>
-#include "_clib2.h"
+#include <_video.h>
 
 void textmode(int mode)	/* sets the video mode; LASTMODE: the current one again */
 {

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* TOLOWER.C: tolower(). */
+/* TOLOWER.C: tolower() */
 #include <stdio.h>
 #include <ctype.h>
 #undef tolower

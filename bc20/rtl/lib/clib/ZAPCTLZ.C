@@ -1,9 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* ZAPCTLZ.C: __trimCtlZ() and __appendCtlZ() */
 #include <io.h>
-#include <_clib4.h>
-
-#define CTRL_Z	0x1A
+#include <_asm.h>
+#include <_io.h>
 
 /* goes to the last byte of the file; its position */
 static long pascal near LastByte(int handle)

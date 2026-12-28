@@ -1,9 +1,9 @@
 /* opts: -O -Z */
-/* STRTOUL.C: strtoul(). */
+/* STRTOUL.C: strtoul() */
 #include <errno.h>
 #include <ctype.h>
 #include <limits.h>
-#include "_clib2.h"
+#include <_io.h>
 
 static int near strget(char **src)	/* the string's next character, or EOF at its end */
 {

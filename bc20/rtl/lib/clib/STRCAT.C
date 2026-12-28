@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRCAT.C: strcat() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* appends src to dest; returns dest */
 char *strcat(char *dest, const char *src)

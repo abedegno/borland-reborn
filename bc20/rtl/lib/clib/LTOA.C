@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* itoa, ltoa, ultoa: write a number in any base from 2 to 36. */
+/* LTOA.C: itoa(), ltoa() and ultoa() write a number in any base from 2 to 36 */
 #include <stdlib.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 /* Writes value to str. A negative one gets a minus if isSigned; the digits after 9 begin
    with the letter hexStart. A bad radix gives an empty string. Returns str. */
 char *pascal near __longtoa(long value, char *str, int radix, char isSigned, char hexStart)

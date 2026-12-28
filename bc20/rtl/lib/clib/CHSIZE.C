@@ -1,9 +1,10 @@
 /* opts: -B -Tm2 -O -Z */
-/* chsize: makes an open file size bytes long, cutting it or adding zero bytes; the file
+/* CHSIZE.C: chsize() makes an open file size bytes long, cutting it or adding zero bytes; the file
    position stays where it was. */
 #include <io.h>
 #include <fcntl.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 #define CHUNK 128
 int chsize(int handle, long size)
 {

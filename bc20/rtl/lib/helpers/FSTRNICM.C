@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRNICM.C: _fstrnicmp() compares at most n characters without regard to upper and lower case */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrnicmp: compares at most n characters without regard to upper and lower case. */
 #include <string.h>
 
 int far _fstrnicmp(const char far *s1, const char far *s2, size_t n)

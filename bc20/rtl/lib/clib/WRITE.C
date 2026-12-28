@@ -1,9 +1,8 @@
 /* opts: -O -Z */
-/* WRITE.C: write(). */
+/* WRITE.C: write() */
 #include <io.h>
 #include <fcntl.h>
 
-#define O_CTRLZ	0x0200		/* a flag of _openfd[]: at a Ctrl-Z, the end of a text file */
 #define ALMOST	128		/* write the buffer out when it holds this much */
 
 /* bug: done is unsigned, so done < 0 is never true: after a failed _write() in text mode the
@@ -22,7 +21,7 @@ int write(int fd, void *buf, unsigned len)	/* writes len bytes, in text mode wit
 		return 0;
 	if (_openfd[fd] & O_BINARY)
 		return _write(fd, buf, len);
-	_openfd[fd] &= ~O_CTRLZ;
+	_openfd[fd] &= ~_O_EOF;
 	in = buf;
 	left = len;
 	out = text;

@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* QSORT.C: qsort(), a quicksort with the median of three */
 #include <stdlib.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 typedef int (*Compare)(const void *, const void *);
 

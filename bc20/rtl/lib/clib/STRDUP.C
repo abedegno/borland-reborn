@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRDUP.C: strdup(). */
+/* STRDUP.C: strdup() */
 #include <string.h>
 #include <stdlib.h>
 

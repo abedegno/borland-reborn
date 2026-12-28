@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* GPTEXT: copy a box of text between the screen and memory */
+/* GPTEXT.C: gettext() and puttext(), which copy a box of text between the screen and memory */
 #include <stdio.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_video.h>
 
 /* copies from the screen; gives 0 if the box is not on it */
 int gettext(int left, int top, int right, int bottom, void *dest)

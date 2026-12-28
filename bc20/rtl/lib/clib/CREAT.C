@@ -1,10 +1,12 @@
 /* opts: -B -Tm2 -O -Z */
-/* creat: makes a new file, or empties an old one, and opens it for reading and writing. */
+/* CREAT.C: creat() makes a new file, or empties an old one, and opens it for reading and writing */
 #include <io.h>
 #include <fcntl.h>
 #include <dos.h>
 #include <sys\stat.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
+#include <_process.h>
 /* the DOS call: a handle, or -1 */
 static int pascal near createFile(const char *path, int attrib)
 {

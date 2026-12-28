@@ -1,14 +1,13 @@
 /* opts: -B -O -Z */
-/* CLOSE: close a file handle */
+/* CLOSE.C: close(), which closes a file handle */
 #include <io.h>
 #include <stdio.h>
-#include <_clib1.h>
-#define EBADH 6         /* DOS error: invalid handle */
+#include <_io.h>
 
 /* marks the handle's flags as unused and closes it */
 int close(int handle)
 {
-    if (handle < 0 || handle >= HANDLE_MAX) return __IOerror(EBADH);
+    if (handle < 0 || handle >= HANDLE_MAX) return __IOerror(DOS_EBADF);
     _openfd[handle] = -1;
     return _close(handle);
 }

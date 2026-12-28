@@ -1,6 +1,6 @@
 /* opts: -O -Z */
-/* TMPFILE.C: tmpfile(). */
-#include "_clib2.h"
+/* TMPFILE.C: tmpfile() */
+#include <_io.h>
 
 FILE *tmpfile(void)	/* a new file open for update that fclose() deletes, or NULL */
 {

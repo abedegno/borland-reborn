@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* filelength: the size of an open file, or -1; the position is left as it was. */
+/* FLENGTH.C: filelength(), the size of an open file, or -1; the position is left as it was */
 #include <io.h>
-#include <_clib3.h>
+#include <_io.h>
 long filelength(int handle)
 {
     long length;

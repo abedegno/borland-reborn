@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FMEMCHR.C: _fmemchr() finds c in the first n bytes at s; 0 if it is not there */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fmemchr: finds c in the first n bytes at s; 0 if it is not there. */
 #include <string.h>
 
 void far * far _fmemchr(const void far *s, int c, size_t n)

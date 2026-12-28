@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* coreleft: memory not yet given to the heap. */
+/* CORELEFT.C: coreleft(), memory not yet given to the heap */
 #include <alloc.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_heap.h>
 #if LDATA
 unsigned long coreleft(void)
 {

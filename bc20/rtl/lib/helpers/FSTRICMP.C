@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRICMP.C: _fstricmp() compares two strings without regard to upper and lower case */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstricmp: compares two strings without regard to upper and lower case. */
 #include <string.h>
 
 int far _fstricmp(const char far *s1, const char far *s2)

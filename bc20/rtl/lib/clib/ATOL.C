@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* atol, atoi: convert a decimal string to a number. */
+/* ATOL.C: atol() and atoi() convert a decimal string to a number */
 #include <stdlib.h>
 #include <ctype.h>
-#include <_clib3.h>
+#include <_asm.h>
 #undef atoi
 /* Skips white space, takes a sign and then digits up to the first other character.
    BP counts the sign, so the arguments are out of reach once the string is in SI. */

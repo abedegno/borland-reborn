@@ -1,6 +1,6 @@
 /* opts: -O -Z -ml */
+/* FSTRSPN.C: _fstrspn(), the length of the start of s1 that has only characters of s2 */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrspn: the length of the start of s1 that has only characters of s2. */
 #include <string.h>
 
 size_t far _fstrspn(const char far *s1, const char far *s2)

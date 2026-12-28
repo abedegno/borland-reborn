@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* CLREOL: clear the rest of a line */
+/* CLREOL.C: clreol(), which clears the rest of a line */
 #include <stdio.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_video.h>
 
 /* clears from the cursor to the right side of the window */
 void clreol(void)
@@ -10,5 +10,5 @@ void clreol(void)
     int row;
 
     row = (unsigned char)(_wherexy() >> 8);
-    __scroll(6, _wherexy(), row, _video.windowx2, row, 0);
+    __scroll(SCROLL_UP, _wherexy(), row, _video.windowx2, row, 0);
 }

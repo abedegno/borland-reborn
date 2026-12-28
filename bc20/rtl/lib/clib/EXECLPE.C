@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* EXECLPE: replace the program with another */
+/* EXECLPE.C: execlpe(), which replaces the program with another */
 #include <stdio.h>
 #include <process.h>
-#include <_clib1.h>
+#include <_process.h>
 
 /* runs a program: arguments listed in the call, looked for in the PATH, with its own environment; gives -1 if it cannot */
 int execlpe(char *path, char *arg0, ...)

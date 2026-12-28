@@ -1,9 +1,10 @@
 /* opts: -B -Tm2 -O -Z */
-/* ioctl: DOS call 44h, control of a device. Returns DX for func 0 (device information) and
-   AX for the others. */
+/* IOCTL.C: ioctl(), DOS call 44h, control of a device. Returns DX for func 0 (device information)
+   and AX for the others. */
 #define __IN_IOCTL      /* io.h: declare ioctl without its arguments */
 #include <io.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 int ioctl(handle, func, argdx, argcx)
 int handle;
 int func;

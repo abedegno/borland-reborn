@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* dosexterr: stores DOS's extended error information; returns the error number. */
+/* DOSEXT.C: dosexterr() stores DOS's extended error information; returns the error number */
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
 int dosexterr(struct DOSERROR *eblkp)
 {
     _SI;                        /* match: the DOS call may change it, so have it saved */

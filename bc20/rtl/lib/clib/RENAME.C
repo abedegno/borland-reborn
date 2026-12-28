@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* RENAME.C: rename() */
 #include <stdio.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* renames oldname to newname; 0, or -1 with errno set */
 int rename(const char *oldname, const char *newname)

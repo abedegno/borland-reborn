@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* setmem, memset: fill a block of memory with one byte value. */
+/* MEMSET.C: setmem() and memset() fill a block of memory with one byte value */
 #include <mem.h>
-#include <_clib3.h>
+#include <_asm.h>
 #undef setmem
 #undef memset
 /* fills length bytes at dest with value: an odd first byte alone, then whole words */

@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* SETDATE.C: setdate() and settime() */
 #include <dos.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* sets DOS's date from *datep */
 void setdate(struct date *datep)

@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* TIMECVT.C: dostounix() and unixtodos(), DOS's date and time to and from seconds. */
+/* TIMECVT.C: dostounix() and unixtodos(), DOS's date and time to and from seconds */
 #include <time.h>
 #include <dos.h>
-#include "_clib2.h"
+#include <_time.h>
 
 #define MINUTE		60L
 #define HOUR		(60 * MINUTE)

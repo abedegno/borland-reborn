@@ -1,10 +1,10 @@
 /* opts: -O -Z */
-/* FSCANF: formatted input from a stream */
+/* FSCANF.C: fscanf(), formatted input from a stream */
 #include <stdio.h>
-#include <_clib1.h>
+#include <_io.h>
 
 /* scanf from a stream */
 int fscanf(FILE *fp, const char *format, ...)
 {
-    return _scanner(_Nfgetc, _Nungetc, fp, format, &format + 1);
+    return _scanner((getfunc)_Nfgetc, (ungetfunc)_Nungetc, fp, format, _va_ptr);
 }

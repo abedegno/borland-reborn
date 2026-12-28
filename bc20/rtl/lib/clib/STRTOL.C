@@ -1,7 +1,7 @@
 /* opts: -O -Z */
-/* STRTOL.C: strtol(). */
+/* STRTOL.C: strtol() */
 #include <errno.h>
-#include "_clib2.h"
+#include <_io.h>
 
 static int near strget(char **src)	/* the string's next character, or EOF at its end */
 {

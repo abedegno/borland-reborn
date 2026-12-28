@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z */
-/* bioskey: keyboard BIOS call (interrupt 16h). cmd 0 waits for a key, 1 looks whether one
-   is there (0 if not), 2 returns the shift state. */
+/* BIOSKEY.C: bioskey(), keyboard BIOS call (interrupt 16h). cmd 0 waits for a key, 1 looks whether
+   one is there (0 if not), 2 returns the shift state. */
 #include <bios.h>
 int bioskey(int cmd)
 {

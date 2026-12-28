@@ -1,11 +1,12 @@
 /* opts: -B -Tm2 -O -Z */
-/* open: opens a file, creating or emptying it if access says so. */
+/* OPEN.C: open() opens a file, creating or emptying it if access says so */
 #define __IN_OPEN       /* io.h: declare open without its arguments */
 #include <io.h>
 #include <fcntl.h>
 #include <dos.h>
 #include <sys\stat.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 #define SHARING 0x00F0          /* the bits of access for O_DENYALL and so on */
 /* creates a file with DOS attributes: a handle, or -1 */
 static int pascal near createFile(const char *path, int attrib)
@@ -42,7 +43,7 @@ unsigned mode;
         access |= _fmode & (O_TEXT | O_BINARY);
     if (access & O_CREAT) {
         if (((mode &= _notUmask) & (S_IREAD | S_IWRITE)) == 0)
-            __IOerror(1);       /* bug: sets errno but goes on */
+            __IOerror(DOS_EINVFNC);     /* bug: sets errno but goes on */
         if ((readOnly = _chmod(path, 0)) == -1) {       /* no such file */
             readOnly = (mode & S_IWRITE) ? 0 : 1;
             if ((access & SHARING) == 0)
@@ -54,7 +55,7 @@ unsigned mode;
         }
         if ((access & O_EXCL) == 0)
             goto exists;
-        return __IOerror(0x50);
+        return __IOerror(DOS_EEXIST);
 reopen:                         /* match: the pieces are in this order in the library */
         _close(fd);
         goto openIt;

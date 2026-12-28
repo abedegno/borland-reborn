@@ -1,5 +1,5 @@
 /* opts: -O -Z -k- */
-/* RAND.C: rand() and srand(), a linear congruential generator. */
+/* RAND.C: rand() and srand(), a linear congruential generator */
 #include <stdlib.h>
 
 #define MULTIPLIER	0x015A4E35L

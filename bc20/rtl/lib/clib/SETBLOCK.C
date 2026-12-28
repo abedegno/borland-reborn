@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* SETBLOCK.C: setblock() */
 #include <dos.h>
-#include <_clib4.h>
+#include <_io.h>
 
 /* resizes the DOS memory block at segx to newsize paragraphs; -1, or with errno set the most it could be */
 int setblock(unsigned segx, unsigned newsize)

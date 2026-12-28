@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* kbhit: nonzero if DOS has a key waiting. */
+/* KBHIT.C: kbhit(), nonzero if DOS has a key waiting */
 #include <conio.h>
 int kbhit(void)
 {

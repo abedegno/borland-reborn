@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* biosprint: printer BIOS call (interrupt 17h); returns the printer status. */
+/* BIOSPRIN.C: biosprint(), printer BIOS call (interrupt 17h); returns the printer status */
 #include <bios.h>
 int biosprint(int cmd, int abyte, int port)
 {

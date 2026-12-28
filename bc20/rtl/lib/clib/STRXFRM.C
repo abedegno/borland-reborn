@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRXFRM.C: strxfrm(). */
+/* STRXFRM.C: strxfrm() */
 #include <string.h>
 
 /* bug: dest gets no terminator when src is not empty; when src is empty, the test comes

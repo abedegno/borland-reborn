@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* int86, int86x: make a software interrupt with given registers. */
+/* INT86.C: int86() and int86x() make a software interrupt with given registers */
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 /* int86x with the segment registers as they are */
 int int86(int intno, union REGS *inregs, union REGS *outregs)
 {

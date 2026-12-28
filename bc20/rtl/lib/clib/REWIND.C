@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* REWIND.C: rewind(). */
+/* REWIND.C: rewind() */
 #include <stdio.h>
 
 void rewind(FILE *fp)	/* goes back to the start of the file and clears its error */

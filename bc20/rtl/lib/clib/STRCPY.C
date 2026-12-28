@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRCPY.C: strcpy() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* copies src with its terminator to dest; returns dest */
 char *strcpy(char *dest, const char *src)

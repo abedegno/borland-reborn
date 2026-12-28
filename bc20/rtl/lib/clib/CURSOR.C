@@ -1,9 +1,9 @@
 /* opts: -O -Z */
-/* CURSOR: the shape of the cursor */
+/* CURSOR.C: _setcursortype(), the shape of the cursor */
 #include <stdio.h>
 #include <dos.h>
 #include <conio.h>
-#include <_clib1.h>
+#include <_video.h>
 #define LINES43 43
 
 /* sets no cursor, a solid block or the normal underline */

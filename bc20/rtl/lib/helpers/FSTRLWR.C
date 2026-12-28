@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRLWR.C: _fstrlwr() changes a string to lower case in place */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrlwr: changes a string to lower case in place. */
 #include <string.h>
 
 char far * far _fstrlwr(char far *s)

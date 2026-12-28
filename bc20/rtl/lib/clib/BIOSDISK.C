@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* biosdisk: disk BIOS call (interrupt 13h); returns the status byte. */
+/* BIOSDISK.C: biosdisk(), disk BIOS call (interrupt 13h); returns the status byte */
 #include <bios.h>
-#include <_clib3.h>
+#include <_asm.h>
 int biosdisk(int cmd, int drive, int head, int track, int sector, int nsects, void *buffer)
 {
 #if !LDATA

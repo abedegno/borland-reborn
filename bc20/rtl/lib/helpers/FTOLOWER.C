@@ -1,9 +1,8 @@
 /* opts: -O -Z -ml */
+/* FTOLOWER.C: _ftolower(), tolower for the far string functions, far in every model */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _ftolower: tolower for the far string functions, far in every model. */
 #include <stdio.h>
 #include <ctype.h>
-#include <_HELP.H>
 
 int far _ftolower(int ch)
 {

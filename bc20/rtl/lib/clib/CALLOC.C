@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* CALLOC: allocate cleared memory */
+/* CALLOC.C: calloc(), which allocates cleared memory */
 #include <stdlib.h>
 #include <mem.h>
 

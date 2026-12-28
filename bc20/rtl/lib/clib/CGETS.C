@@ -1,5 +1,5 @@
 /* opts: -B -O -Z */
-/* CGETS: read a line from the console */
+/* CGETS.C: cgets(), which reads a line from the console */
 #include <conio.h>
 #define LEFTARROW 75            /* its scan code */
 

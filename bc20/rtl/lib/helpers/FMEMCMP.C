@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FMEMCMP.C: _fmemcmp() compares n bytes; below 0, 0, or above 0 as s1 is less, equal, or greater */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fmemcmp: compares n bytes; below 0, 0, or above 0 as s1 is less, equal, or greater. */
 #include <string.h>
 
 int far _fmemcmp(const void far *s1, const void far *s2, size_t n)

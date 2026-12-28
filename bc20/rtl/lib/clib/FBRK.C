@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* FBRK: the end of the far heap */
+/* FBRK.C: _brk() and _sbrk(), the end of the far heap */
 #include <stdio.h>
 #include <dos.h>
-#include <_clib1.h>
+#include <_heap.h>
 #define KBYTES(paragraphs) ((paragraphs) >> 6)
 
 static unsigned lastsize = 0;       /* the program's size in K when DOS last gave memory */

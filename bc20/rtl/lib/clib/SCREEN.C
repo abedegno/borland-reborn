@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* SCREEN.C: __screenio() and __validatexy(), access to the text screen's cells. */
+/* SCREEN.C: __screenio() and __validatexy(), access to the text screen's cells */
 #include <dos.h>
 #include <conio.h>
-#include "_clib2.h"
+#include <_video.h>
 
 static unsigned pascal near ptr2pos(void far *p)	/* the row (high byte) and column of the cell at p in the screen's memory */
 {
@@ -41,9 +41,9 @@ static void pascal near biosio(unsigned far *dst, unsigned far *src, int n)	/* c
 	unsigned cell;
 
 	cursor = save = _wherexy();
-	if ((dstscreen = (FP_SEG(dst) == FP_SEG(_video.displayptr))) != 0)
+	if ((dstscreen = (FP_SEG(dst) == _video.displayseg)) != 0)
 		dstpos = ptr2pos(dst);
-	if ((srcscreen = (FP_SEG(src) == FP_SEG(_video.displayptr))) != 0)
+	if ((srcscreen = (FP_SEG(src) == _video.displayseg)) != 0)
 		srcpos = ptr2pos(src);
 	while (n--) {
 		if (srcscreen) {

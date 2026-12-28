@@ -1,9 +1,9 @@
 /* opts: -O -Z */
-/* FCLOSE: close a stream */
+/* FCLOSE.C: fclose(), which closes a stream */
 #include <stdio.h>
 #include <stdlib.h>
 #include <io.h>
-#include <_clib1.h>
+#include <_io.h>
 
 /* writes what is left in the buffer, frees it, closes the file, and deletes it if it
    came from tmpfile. Gives 0, or EOF. */
@@ -23,7 +23,7 @@ int fclose(FILE *fp)
     fp->level = 0;
     fp->fd = -1;
     if (fp->istemp) {
-        unlink(__MKNAME(NULL, fp->istemp));
+        unlink(__mkname(NULL, fp->istemp));
         fp->istemp = 0;
     }
     return result;

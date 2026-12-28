@@ -1,8 +1,10 @@
 /* opts: -B -Tm2 -O -Z */
-/* fstat: fills a stat structure for an open file. */
+/* FSTAT.C: fstat() fills a stat structure for an open file */
 #include <sys\stat.h>
 #include <io.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
+#include <_time.h>
 int fstat(int handle, struct stat *statbuf)
 {
     asm mov bx, handle

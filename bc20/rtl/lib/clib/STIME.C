@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STIME.C: stime() and time(). */
+/* STIME.C: stime() and time() */
 #include <time.h>
 #include <dos.h>
 

@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRNCPY.C: _fstrncpy() copies at most n characters, and fills up with 0 to n */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrncpy: copies at most n characters, and fills up with 0 to n. */
 #include <string.h>
 
 char far * far _fstrncpy(char far *dest, const char far *src, size_t n)

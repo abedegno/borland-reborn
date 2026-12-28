@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* FCORELFT: how much far heap is left */
+/* FCORELFT.C: farcoreleft(), how much far heap is left */
 #include <stdio.h>
 #include <alloc.h>
-#include <_clib1.h>
+#include <_heap.h>
 
 /* gives the bytes between the end of the far heap and the end of the program's memory,
    less one paragraph for a block's header */

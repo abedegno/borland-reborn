@@ -1,7 +1,6 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* delay: waits some milliseconds by watching the timer chip. */
+/* DELAY.C: delay() waits some milliseconds by watching the timer chip */
 #include <dos.h>
-#include <_clib3.h>
 /* The time in steps of 1/1193182 second: the low word of the BIOS's tick count in DX, and in
    AX how far timer 0 has counted down since the last tick. If a tick is due that interrupts
    have not let through yet, it is added here. */

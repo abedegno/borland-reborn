@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* PEEK.C: peek() and peekb() as functions; DOS.H has them as macros too. */
+/* PEEK.C: peek() and peekb() as functions; DOS.H has them as macros too */
 #include <dos.h>
 #undef peek
 #undef peekb

@@ -1,6 +1,6 @@
 /* opts: -O -Z */
-/* SCANF.C: scanf(). */
-#include "_clib2.h"
+/* SCANF.C: scanf() */
+#include <_io.h>
 
 int scanf(const char *fmt, ...)	/* formatted input from stdin */
 {

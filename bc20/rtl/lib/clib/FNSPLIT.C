@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FNSPLIT: take a path apart */
+/* FNSPLIT.C: fnsplit(), which takes a path apart */
 #include <dir.h>
 #include <string.h>
 

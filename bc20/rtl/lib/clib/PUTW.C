@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* PUTW.C: putw(). */
+/* PUTW.C: putw() */
 #include <stdio.h>
 
 int putw(int w, FILE *fp)	/* writes a word, low byte first: w, or EOF on an error */

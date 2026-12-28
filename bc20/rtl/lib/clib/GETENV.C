@@ -1,8 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* getenv: the value of an environment variable, or NULL. */
+/* GETENV.C: getenv(), the value of an environment variable, or NULL */
 #include <stdlib.h>
-#include <_clib3.h>
-extern char **environ;
+#include <_asm.h>
 /* AH holds the name's first letter, CX its length and DI the string in hand. */
 char *getenv(const char *name)
 {

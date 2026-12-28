@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z -k- */
-/* The functions behind the macros of ctype.h and stdio.h, for programs that take their
+/* IS.C: the functions behind the macros of ctype.h and stdio.h, for programs that take their
    address or undefine the macros. A name in brackets is not taken for the macro. */
 #include <ctype.h>
 #include <stdio.h>

@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FGETS: read a line from a stream */
+/* FGETS.C: fgets(), which reads a line from a stream */
 #include <stdio.h>
 
 /* reads up to n-1 characters or through a line feed; NULL at the end of the file */

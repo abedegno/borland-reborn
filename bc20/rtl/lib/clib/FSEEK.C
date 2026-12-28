@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* FSEEK: the position of a stream */
+/* FSEEK.C: fseek() and ftell(), the position of a stream */
 #include <stdio.h>
 #include <stdlib.h>
 #include <io.h>

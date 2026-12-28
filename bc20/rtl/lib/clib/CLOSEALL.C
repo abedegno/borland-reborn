@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* CLOSEALL: close every stream a program opened */
+/* CLOSEALL.C: fcloseall(), which closes every stream a program opened */
 #include <stdio.h>
 
 /* closes all streams but the five standard ones; gives the number closed, or EOF */

@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FMOVMEM.C: _fmovmem() and _fmemmove() copy memory that may overlap: from the last byte down if
+   the source is below the destination. */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fmovmem, _fmemmove: copy memory that may overlap: from the last byte down if the source is below
-   the destination. */
 #include <string.h>
 
 void far _fmovmem(void far *src, void far *dest, unsigned length)

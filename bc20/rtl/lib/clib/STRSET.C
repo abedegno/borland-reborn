@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRSET.C: strset(). */
+/* STRSET.C: strset() */
 #include <string.h>
 #include <mem.h>
 

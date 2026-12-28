@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
-/* __IOerror: turns a DOS error into a value for errno. */
+/* IOERROR.C: __IOerror() turns a DOS error into a value for errno */
 #include <errno.h>
-#include <_clib3.h>
+#include <_io.h>
 int _doserrno = 0;
 /* the errno for each DOS error, 0 to 58h; -1 where there is none */
 signed char _dosErrorToSV[] = {
@@ -26,7 +26,7 @@ int pascal near __IOerror(int dosErr)
     if (dosErr >= 0) {
         if (dosErr > 0x58)
 invalid:
-            dosErr = 0x57;
+            dosErr = DOS_EINVAL;
         _doserrno = dosErr;
         dosErr = _dosErrorToSV[dosErr];
     } else {

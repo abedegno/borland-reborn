@@ -1,8 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* intr: makes a software interrupt with all registers, BP and the flags too, taken from and
-   stored in *preg. */
+/* INTR.C: intr() makes a software interrupt with all registers, BP and the flags too, taken from
+   and stored in *preg. */
 #include <dos.h>
-#include <_clib3.h>
+#include <_asm.h>
 /* As in int86x, a far routine is made on the stack. It loads BP from the copy pushed for it:
        mov bp, [bp - 34] / int intno / retf 2
    and for interrupts 25h and 26h, which leave the flags on the stack,

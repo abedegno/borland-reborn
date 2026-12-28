@@ -1,7 +1,7 @@
 /* opts: -O -Z -k- */
-/* WHEREXY.C: wherex() and wherey(), and _wherexy(). */
+/* WHEREXY.C: wherex() and wherey(), and _wherexy() */
 #include <dos.h>
-#include "_clib2.h"
+#include <_video.h>
 #include <conio.h>
 
 unsigned near _wherexy(void)	/* the cursor's row (high byte) and column on the screen, from 0 */

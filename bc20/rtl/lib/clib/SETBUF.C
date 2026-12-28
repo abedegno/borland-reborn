@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* SETBUF.C: setbuf(). */
+/* SETBUF.C: setbuf() */
 #include <stdio.h>
 
 void setbuf(FILE *fp, char *buf)	/* gives fp the buffer buf, of BUFSIZ bytes; NULL: none */

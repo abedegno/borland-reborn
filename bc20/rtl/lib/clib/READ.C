@@ -2,10 +2,8 @@
 /* READ.C: read() */
 #include <io.h>
 #include <fcntl.h>
-#include <_clib4.h>
-
-#define CTRL_Z	1Ah
-#define O_EOF	0x0200		/* in _openfd: the end of a text file has been read */
+#include <_asm.h>
+#include <_io.h>
 
 /* reads len bytes from handle into buf; in text mode without the carriage returns, and only as far
  * as a Ctrl-Z; the count left, 0 at the end of the file, or -1 with errno set */
@@ -14,7 +12,7 @@ int read(int handle, void *buf, unsigned len)
 	int got;
 	char c;
 
-	if (len + 1 < 2 || (_openfd[handle] & O_EOF))
+	if (len + 1 < 2 || (_openfd[handle] & _O_EOF))
 		return 0;
 again:
 	if ((unsigned)((got = _read(handle, buf, len)) + 1) < 2 || (_openfd[handle] & O_BINARY))
@@ -29,7 +27,7 @@ again:
 	_BX = _SI;
 	asm	cld
 next:
-	asm	lods	byte ptr ES_ [si]
+	asm	LODSB_
 	asm	cmp	al, CTRL_Z
 	asm	je	ctrlz
 	asm	cmp	al, 0Dh
@@ -75,7 +73,7 @@ ctrlz:
 	asm	push	word ptr handle
 	asm	call	lseek
 	asm	add	sp, 8
-	_openfd[handle] |= O_EOF;
+	_openfd[handle] |= _O_EOF;
 	asm	pop	bx
 done:
 	asm	sub	di, bx

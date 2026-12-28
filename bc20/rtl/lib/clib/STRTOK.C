@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRTOK.C: strtok(). */
+/* STRTOK.C: strtok() */
 #include <string.h>
 
 static char *rest;		/* where the last token ended */

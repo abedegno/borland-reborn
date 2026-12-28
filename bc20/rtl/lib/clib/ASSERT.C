@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* ASSERT: what the assert macro calls */
+/* ASSERT.C: __assertfail(), what the assert macro calls */
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>

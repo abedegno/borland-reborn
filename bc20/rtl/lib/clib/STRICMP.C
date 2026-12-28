@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRICMP.C: stricmp() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* strcmp() with small letters taken as capitals */
 int stricmp(const char *s1, const char *s2)

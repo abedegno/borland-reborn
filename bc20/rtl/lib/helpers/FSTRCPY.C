@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z -ml */
+/* FSTRCPY.C: _fstrcpy() copies a string */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrcpy: copies a string. */
 #include <string.h>
 
 char far * far _fstrcpy(char far *dest, const char far *src)

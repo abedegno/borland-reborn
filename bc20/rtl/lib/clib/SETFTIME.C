@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* SETFTIME.C: setftime() */
 #include <io.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* sets the time and date of an open file from *ftimep; 0, or -1 with errno set */
 int setftime(int handle, struct ftime *ftimep)

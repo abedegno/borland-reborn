@@ -1,13 +1,13 @@
 /* opts: -B -Tm2 -O -Z */
 /* VRAM.C: __vptr() and __vram() */
 #include <dos.h>
-#include <_clib4.h>
+#include <_video.h>
 
 /* the address of column x, row y of the screen, counted from 1 */
 void far * pascal near __vptr(int x, int y)
 {
-	/* bug: the 2 multiplies _video.offset too, which is right only while it is 0 */
-	return MK_FP(_video.segment, (_video.offset + (y - 1) * _video.screenwidth + (x - 1)) * 2);
+	/* bug: the 2 multiplies _video.displayofs too, which is right only while it is 0 */
+	return MK_FP(_video.displayseg, (_video.displayofs + (y - 1) * _video.screenwidth + (x - 1)) * 2);
 }
 
 /* copies len characters with their attributes from src to dst, with no snow when one is a CGA's screen */

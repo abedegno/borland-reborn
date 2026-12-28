@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
-/* mkdir: makes a directory. */
+/* MKDIR.C: mkdir() makes a directory */
 #include <dir.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_io.h>
 int mkdir(const char *path)
 {
     PUSH_DS

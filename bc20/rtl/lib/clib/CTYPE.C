@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* CTYPE: the table behind the isalpha, isdigit ... macros */
+/* CTYPE.C: _ctype, the table behind the isalpha, isdigit ... macros */
 #include <ctype.h>
 
 #define SP _IS_SP                   /* the space */

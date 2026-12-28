@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* SPAWNVE.C: spawnve(). */
+/* SPAWNVE.C: spawnve() */
 #include <process.h>
 #include <errno.h>
-#include "_clib2.h"
+#include <_process.h>
 
 int spawnve(int mode, char *path, char *argv[], char **envp)	/* runs a program with the arguments argv and environment envp: its exit code, or -1 */
 {

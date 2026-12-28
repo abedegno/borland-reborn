@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* ACCESS: may a file be used? */
+/* ACCESS.C: access(), whether a file may be used */
 #include <io.h>
 #include <dos.h>
 #include <errno.h>

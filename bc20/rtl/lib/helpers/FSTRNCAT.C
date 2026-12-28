@@ -1,6 +1,6 @@
 /* opts: -O -Z -ml */
+/* FSTRNCAT.C: _fstrncat() appends at most n characters of src, and a 0 */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fstrncat: appends at most n characters of src, and a 0. */
 #include <string.h>
 
 char far * far _fstrncat(char far *dest, const char far *src, size_t n)

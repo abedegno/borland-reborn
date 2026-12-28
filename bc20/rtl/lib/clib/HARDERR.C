@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* harderr, hardresume, hardretn: handle DOS critical errors (interrupt 24h) in C. */
+/* HARDERR.C: harderr(), hardresume() and hardretn() handle DOS critical errors (interrupt 24h) in C */
 #include <dos.h>
 static int (*userHandler)(int errval, int ax, int bp, int si);
 static unsigned savedSp;        /* where int24 has pushed the registers */

@@ -1,8 +1,8 @@
 /* opts: -O -Z -ml */
+/* FMEMICMP.C: _fmemicmp() compares n bytes without regard to upper and lower case */
 /* match: -ml, as the library has the large model's object in every model. */
-/* _fmemicmp: compares n bytes without regard to upper and lower case. */
 #include <string.h>
-#include <_HELP.H>
+#include <ctype.h>
 
 int far _fmemicmp(const void far *s1, const void far *s2, register size_t n)
 {

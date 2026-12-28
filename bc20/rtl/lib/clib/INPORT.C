@@ -1,5 +1,5 @@
 /* opts: -B -Tm2 -O -Z */
-/* inport, inportb: read a word or a byte from a hardware port. */
+/* INPORT.C: inport() and inportb() read a word or a byte from a hardware port */
 #include <dos.h>
 #undef inport
 #undef inportb

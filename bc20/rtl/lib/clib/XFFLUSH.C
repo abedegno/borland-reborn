@@ -1,6 +1,6 @@
 /* opts: -O -Z -k- */
-/* XFFLUSH.C: _xfflush(). */
-#include "_clib2.h"
+/* XFFLUSH.C: _xfflush() */
+#include <_io.h>
 
 void _xfflush(void)	/* flushes the first four streams only: stdin, stdout, stderr and stdaux */
 {

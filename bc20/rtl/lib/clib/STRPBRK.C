@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRPBRK.C: strpbrk(). */
+/* STRPBRK.C: strpbrk() */
 #include <string.h>
 
 char *strpbrk(const char *s, const char *set)	/* the first character of s that is in set, or NULL */

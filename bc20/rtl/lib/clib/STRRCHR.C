@@ -1,5 +1,5 @@
 /* opts: -O -Z */
-/* STRRCHR.C: strrchr(). */
+/* STRRCHR.C: strrchr() */
 #include <string.h>
 
 char *strrchr(const char *s, int c)	/* the last c in s (the terminator counts), or NULL */

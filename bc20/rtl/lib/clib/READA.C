@@ -1,7 +1,8 @@
 /* opts: -B -Tm2 -O -Z */
 /* READA.C: _read() */
 #include <io.h>
-#include <_clib4.h>
+#include <_asm.h>
+#include <_io.h>
 
 /* reads len bytes from handle into buf by DOS, with no text translation; the count read, or -1 with errno set */
 int _read(int handle, void *buf, unsigned len)

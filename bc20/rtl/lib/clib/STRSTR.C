@@ -1,7 +1,7 @@
 /* opts: -B -Tm2 -O -Z */
 /* STRSTR.C: strstr() */
 #include <string.h>
-#include <_clib4.h>
+#include <_asm.h>
 
 /* the first place s2 is in s1, or NULL; s1 when s2 is empty */
 char *strstr(const char *s1, const char *s2)

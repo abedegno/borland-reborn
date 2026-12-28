@@ -1,9 +1,10 @@
 /* opts: -B -Tm2 -O -Z */
-/* brk, sbrk: move the end of the heap. In the small data models the near heap lies between
-   __brklvl and the stack; the large data models have __brk and __sbrk in another module. */
+/* BRK.C: brk() and sbrk() move the end of the heap. In the small data models the near heap lies
+   between __brklvl and the stack; the large data models have __brk and __sbrk in another module. */
 #include <alloc.h>
 #include <errno.h>
-#include <_clib3.h>
+#include <_asm.h>
+#include <_heap.h>
 #if !LDATA
 #define MARGIN 512              /* bytes kept free below the stack pointer */
 /* sets the end of the heap; -1 if that is too near the stack */

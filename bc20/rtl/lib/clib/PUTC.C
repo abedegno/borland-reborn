@@ -1,8 +1,8 @@
 /* opts: -O -Z */
-/* PUTC.C: fputc(), fputchar(), _fputc() and __fputn(), writing to a stream. */
+/* PUTC.C: fputc(), fputchar(), _fputc() and __fputn(), writing to a stream */
 #include <string.h>
 #include <io.h>
-#include "_clib2.h"
+#include <_io.h>
 
 static volatile unsigned char ch;	/* the character being written; match: volatile, as fputc() loads it again after setting it */
 static char cr = '\r';
