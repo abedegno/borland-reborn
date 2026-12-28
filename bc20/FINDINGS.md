@@ -391,3 +391,13 @@ Read in the code only: it needs Windows and a second machine.
 - The request to move memory takes the offset to move to for the length.
 - The numeric processor's registers are neither read from the debugged program nor written to it.
 - A packet with a length above 129 writes past its buffer.
+
+## INSTALL and TD286INS
+
+Seen running, unless marked.
+
+- INSTALL's menus go up with Right, and in the code down with Left.
+- INSTALL loses the second and later files of the tenth subdirectory of the disk it copies from.
+- INSTALL's check of a disk's label never asks DOS for it (read in the code only).
+- When TD286INS cannot write to TD286.EXE it says both "Cannot access" and "Cannot find": a `break` is missing.
+- TD286INS misses the mark of its database when another `!` stands in front of it.

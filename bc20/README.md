@@ -77,6 +77,8 @@ also on the Borland C++ 2.0 disks. They are only begun:
 | [`wremote/`](wremote/) | `WREMOTE.EXE`, the Windows end of the debugger's serial link | Complete: C, byte-identical, but only with about 50 bytes of Borland C++ 2.0's compiler changed, for three general rules: again one that was not released |
 | [`wrsetup/`](wrsetup/) | `WRSETUP.EXE`, its settings | Complete: C, byte-identical in the same way |
 | [`windebug/`](windebug/) | `WINDEBUG.DLL`, lets one Windows program debug another | Not recovered: probably Microsoft's |
+| [`install/`](install/) | `INSTALL.EXE`, puts Borland C++ on the hard disk: an interpreter and its script | Complete: C and assembler, byte-identical |
+| [`td286ins/`](td286ins/) | `TD286INS.EXE`, the earlier `TKINST`, for the 286 debugger's kernel | Complete: C and assembler, byte-identical, but only with one byte of Turbo C++ 1.00's compiler changed: again one that was not released |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support
