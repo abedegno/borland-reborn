@@ -32,6 +32,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "FIELDS.H"
+#include "IDE.H"
 /* One command-line option: letter, level, handler, variable, value. */
 typedef struct Option Option;
 struct Option {
@@ -42,13 +43,27 @@ struct Option {
     unsigned int value;
 };
 
+/* One extra TASM argument (see ADD_NAME_LIST_OPTION). */
+typedef struct NameEntry NameEntry;
+struct NameEntry {
+    NameEntry far *next;
+    char text[1];
+};
+extern NameEntry far *ARGUMENT_LIST;
+extern NameEntry far *ARGUMENT_LIST_TAIL;
+
 /* ---- COMPILE_ONE_FILE (listing B960) ---- */
 /* row X02E_08 (offset 0x0): stub 0C85:002A = COMPILE_ONE_FILE */
 /* The 0x90-byte option settings and their saved copy; copied whole. */
-typedef struct OptionBlock { char data[0x90]; } OptionBlock;
+#ifdef IDE
+#define OPTION_BLOCK_SIZE 0x82
+#else
+#define OPTION_BLOCK_SIZE 0x90
+#endif
+typedef struct OptionBlock { char data[OPTION_BLOCK_SIZE]; } OptionBlock;
 extern char OPTION_BLOCK[];
-extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_COMPILE_VIA_ASM,OPTION_WINDOWS_MODE,C31_MEMORY_OPTION;
-extern unsigned char  COMPILER_MODE;
+extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_WINDOWS_MODE,C31_MEMORY_OPTION;
+extern unsigned char  COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
 extern unsigned char  ERROR_JUMP_BUFFER[];
 extern unsigned int INIT_OPTION; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
 extern int  SESSION_PHASE;
@@ -69,6 +84,152 @@ extern void far pascal ADOPT_EXTERNAL_REGIONS(unsigned int,unsigned int);
 extern void far CPP_REGION_START_MARK(void),CPP_REGION_END_MARK(void),INIT_END_C_START_MARK(void),C_REGION_END_MARK(void);
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
 
+#ifdef IDE
+/* What the IDE keeps for a compile. */
+extern char far *INCLUDE_DIRECTORIES;   /* DS:66F7: the "Include directories" box */
+#include "MSG.H"
+extern unsigned int near C31_BANKS[];   /* the banks of name texts (NAMEPOOL.C); starts with the first one's handle */
+extern char far *FUNCTION_NAME_TEXT;
+extern char far *OPTION_OBJECT_NAME;
+extern char far *OPTION_OUTPUT_DIR;
+extern unsigned int DIAGNOSTIC_COUNT;
+extern unsigned int far pascal FREE_HANDLE_BLOCK(unsigned int far *);
+extern unsigned long IDE_MEMORY_LIMIT;  /* DS:C7EA: the heap's limit before the compile */
+/* For the TASM run that follows a compile to assembly; all three lie in TOKEN_TEXT_BUFFER. */
+extern char far *TASM_SOURCE_NAME;      /* DS:C80A */
+extern char far *TASM_OPTIONS;          /* DS:C806 */
+extern char far *TASM_OBJECT_NAME;      /* DS:C7F2 */
+extern void far pascal BUILD_TASM_OPTIONS(char near *);         /* 1569:0000, DRVLINK.C */
+
+/* 14BC:0000, only in the IDE: leaves the names and options for TASM, which the IDE runs after
+   the compiler has returned.  BCC.EXE's PATH_PROCESS (DRVLINK.C) builds one command line of
+   them and runs TASM itself.  Shortens path to the bare name when there is no object name. */
+static void near pascal SET_TASM_NAMES(char far *path)
+{
+    TASM_SOURCE_NAME=TOKEN_TEXT_BUFFER;
+    STRING_COPY(TOKEN_TEXT_BUFFER,path);
+    TASM_OPTIONS=TOKEN_TEXT_BUFFER+400;
+    BUILD_TASM_OPTIONS((char near *)TASM_OPTIONS);
+    TASM_OBJECT_NAME=TOKEN_TEXT_BUFFER+200;
+    if(OPTION_OBJECT_NAME)
+        STRING_COPY(TASM_OBJECT_NAME,OPTION_OBJECT_NAME);
+    else {
+        *TASM_OBJECT_NAME=0;
+        if(OPTION_OUTPUT_DIR) {
+            STRING_COPY(TASM_OBJECT_NAME,OPTION_OUTPUT_DIR);
+            ADD_TRAILING_BACKSLASH(TASM_OBJECT_NAME);
+        }
+        FNSPLIT(TASM_SOURCE_NAME,0,0,path,0);
+        STRING_APPEND(TASM_OBJECT_NAME,path);
+    }
+}
+
+/* Compiles one source file for the IDE. Returns 0 on success, 1 when there were warnings,
+   2 when there were errors or the compile was abandoned, 3 when it was abandoned with
+   code 4, and 4 when TASM must still assemble the output (see SET_TASM_NAMES). */
+int far pascal COMPILE_ONE_FILE(char far *name)
+{
+    int option_state;
+    unsigned long limit;
+    char path[80];
+    int result;
+    int is_cpp;
+    FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
+    if((OPTION_FLAGS&1) || STRING_COMPARE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+        is_cpp=1;
+    else
+        is_cpp=0;
+    COMPILER_USE=1;
+    INIT_OPTION=ALLOCATE_OWNER_TAG();
+    ARGUMENT_LIST=0;
+    *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
+    HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
+    option_state=GET_DEFAULT_OWNER_TAG();
+    result=C45_SETJUMP(ERROR_JUMP_BUFFER);
+    if(result!=0) {
+        if(CURRENT_FILE_CONTEXT!=0) {
+            while(POP_INPUT_CONTEXT(1)!=0)
+                ;
+        }
+        if(result==2 || result==4) {
+            FINISH_COMPILATION_HOOK(1);
+            if(result==2)
+                result=2;
+            else
+                result=3;
+        }
+        else if(result!=3) {
+            /* Out of memory (code 1, from ABANDON_COMPILE): give the name texts back for the message. */
+            FREE_HANDLE_BLOCK(C31_BANKS);
+            FUNCTION_NAME_TEXT=0;
+            REPORT_ERROR(MSG_OUT_MEMORY);
+            FINISH_COMPILATION_HOOK(1);
+            result=2;
+        }
+        else {
+            /* Again from the start, now writing assembly. */
+            FINISH_COMPILATION_HOOK(1);
+            COMPILER_MODE=OPTION_COMPILE_VIA_ASM=1;
+            if(is_cpp)
+                BEGIN_SESSION(name);
+            else
+                COMPILE_C_SOURCE(name);
+            if(ERROR_COUNT==0) {
+                BEGIN_BACKEND_OUTPUT_HOOK();
+                STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
+            }
+            FINISH_COMPILATION_HOOK(ERROR_COUNT);
+            if(ERROR_COUNT!=0)
+                result=2;
+            else {
+                result=4;
+                SET_TASM_NAMES(path);
+            }
+        }
+    }
+    else {
+        /* Leave conventional memory free for the overlays: 90000 bytes, or 16K more than now. */
+        IDE_MEMORY_LIMIT=C31_MEMORY_LIMIT();
+        if(C31_MEMORY_OPTION!=0) {
+            limit=IDE_MEMORY_LIMIT+0x4000;
+            if(C31_SET_MEMORY_LIMIT(limit)<limit)
+                REPORT_FATAL(MSG_OUT_MEMORY);
+        }
+        else {
+            if(C31_SET_MEMORY_LIMIT(90000L)<90000L)
+                REPORT_FATAL(MSG_OUT_MEMORY);
+        }
+        HEAP_RESERVE_BYTES=90000L-C31_MEMORY_LIMIT();
+        if(is_cpp)
+            BEGIN_SESSION(name);
+        else
+            COMPILE_C_SOURCE(name);
+        if(ERROR_COUNT==0) {
+            BEGIN_BACKEND_OUTPUT_HOOK();
+            STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
+        }
+        if(ERROR_COUNT==0)
+            STOP_COMPILING(0);
+        FINISH_COMPILATION_HOOK(ERROR_COUNT);
+        if(ERROR_COUNT!=0)
+            result=2;
+        else if(OPTION_COMPILE_VIA_ASM!=0) {
+            result=4;
+            SET_TASM_NAMES(path);
+        }
+        else
+            result=DIAGNOSTIC_COUNT!=0;
+    }
+    SESSION_PHASE=0;
+    *(OptionBlock *)OPTION_BLOCK=*(OptionBlock *)SAVED_OPTION_BLOCK;
+    CURRENT_FILE_NAME=0;
+    CURRENT_LINE=0;
+    C31_SET_MEMORY_LIMIT(IDE_MEMORY_LIMIT);
+    COMPILER_USE=0;
+    SET_DEFAULT_OWNER_TAG(option_state);
+    return result;
+}
+#else
 /* Compiles one source file. Returns 0 on success, 2 when there were errors or the
    compile was abandoned by a long jump with code 2, 3 when abandoned with code 4. The variable
    is_object is misnamed: it is 1 when the file is compiled as C++ (-P given, OPTION_FLAGS
@@ -179,7 +340,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     SET_DEFAULT_OWNER_TAG(option_state);
     return result;
 }
-
+#endif
 /* ---- MODE_FALLBACK (listing BB95) ---- */
 /* row X02E_09 (offset 0x235): stub 0C85:002F = MODE_FALLBACK */
 extern void far pascal C45_LONGJUMP(void far *,int);
@@ -190,6 +351,15 @@ void far pascal MODE_FALLBACK(unsigned int mode)
 {
     C45_LONGJUMP(ERROR_JUMP_BUFFER,mode);
 }
+#ifdef IDE
+/* 14BC:039E, only in the IDE: gives up the compile with code 1, for
+   COMPILE_ONE_FILE's "Out of memory". */
+void far ABANDON_COMPILE(void)
+{
+    if(COMPILER_USE==1)
+        C45_LONGJUMP(ERROR_JUMP_BUFFER,1);
+}
+#endif
 
 /* ---- RECORD_SOURCE_NAME (listing BBA9) ---- */
 /* row X02E_06 (offset 0x249): stub 0C85:0043 = RECORD_SOURCE_NAME */
@@ -229,6 +399,65 @@ void far pascal RECORD_SOURCE_NAME(void)
 }
 #undef W
 
+#ifdef IDE
+/* The next five are only here in the IDE.  It keeps RESET_WARNINGS_TO_DEFAULT and
+   SAVE_WARNINGS_AS_DEFAULT with its other start-up functions, at 1322:01A3 and 1322:01C2. */
+extern void far pascal RESET_WARNINGS_TO_DEFAULT(void);
+extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
+
+/* 14BC:0451: does nothing. */
+void far NO_ACTION(void)
+{
+}
+
+static int near pascal OPEN_IN_DIRECTORIES(char far *directories,char far *name);
+/* Tries to open name in each directory of the "Include directories" box. */
+int far pascal OPEN_INCLUDE_FILE(char far *name)
+{
+    return OPEN_IN_DIRECTORIES(INCLUDE_DIRECTORIES,name);
+}
+
+#define MSG_USER_BREAK 98       /* User break; BCC.EXE does not have this message */
+/* 14BC:0470: stops the compile after Ctrl-Break, and after a DOS critical error that the
+   user cancelled (the DOS call at 02C3:0008; inferred). */
+void far USER_BREAK(void)
+{
+    if(COMPILER_USE==1)
+        REPORT_FATAL(MSG_USER_BREAK);
+}
+
+/* directories: names separated by ';', with blanks around them allowed.  Returns 1 when
+   name was opened in one of them, else 0. */
+static int near pascal OPEN_IN_DIRECTORIES(char far *directories,char far *name)
+{
+    char near *cursor;
+    while(*directories) {
+        cursor=TOKEN_TEXT_BUFFER;
+        while(*directories && *directories!=';') {
+            *cursor=*directories;
+            ++directories;
+            ++cursor;
+        }
+        if(*directories==';')
+            ++directories;
+        *cursor=0;
+        while(cursor>TOKEN_TEXT_BUFFER && (cursor[-1]==' ' || cursor[-1]=='\t')) {
+            --cursor;
+            *cursor=0;
+        }
+        ADD_TRAILING_BACKSLASH(TOKEN_TEXT_BUFFER);
+        cursor=TOKEN_TEXT_BUFFER+STRING_LENGTH(TOKEN_TEXT_BUFFER);
+        RTL_STRUPR(TOKEN_TEXT_BUFFER);
+        STRING_COPY(cursor,name);
+        cursor=TOKEN_TEXT_BUFFER;
+        while(*cursor==' ' || *cursor=='\t')
+            ++cursor;
+        if(OPEN_SOURCE_FILE(cursor))
+            return 1;
+    }
+    return 0;
+}
+#else
 /* ---- RESET_WARNINGS_TO_DEFAULT (listing BC3C) ---- */
 /* row RESET_WARNINGS_TO_DEFAULT (offset 0x2DC): stub 0C85:003E = RESET_WARNINGS_TO_DEFAULT */
 
@@ -255,7 +484,7 @@ void far pascal SAVE_WARNINGS_AS_DEFAULT(void)
     for(i=0;i<=59;i++)
         WARNING_SWITCH_TABLE[i*4+3]=WARNING_SWITCH_STATE[i];
 }
-
+#endif
 /* ---- APPLY_OPTION (listing BC7A) ---- */
 static int near pascal DISPATCH_OPTION_TABLE(Option near *option,char far *argument);
 /* row X02E_04 (offset 0x31A): stub 0C85:004D = APPLY_OPTION */
@@ -287,13 +516,14 @@ static int near pascal DISPATCH_OPTION_TABLE(Option near *option,char far *argum
     int found;
 
     found=0;
-    while(option->handler!=0) {
-        if(option->letter==*argument && option->level>=SESSION_PHASE) {
+    for(;option->handler!=0;option++) {
+        if(option->letter==*argument) {
+            if(option->level<SESSION_PHASE)
+                continue;
             if(option->handler(option,argument+1)==0)
                 return 0;
             found=1;
         }
-        option++;
     }
     return found;
 }
@@ -386,7 +616,10 @@ static int near pascal HANDLE_WARNING_OPTION(Option near *option,char far *argum
     else {
         for(i=0,entry=WARNING_SWITCH_TABLE;*entry!=0;entry+=4,i++) {
             if(argument[0]==entry[0] && argument[1]==entry[1] && argument[2]==entry[2])
-                WARNING_SWITCH_STATE[i]=(first=='.') ? entry[3] : value;
+                if(first=='.')
+                    WARNING_SWITCH_STATE[i]=entry[3];
+                else
+                    WARNING_SWITCH_STATE[i]=value;
         }
     }
     return 1;
@@ -491,14 +724,6 @@ static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char f
 
 /* ---- ADD_NAME_LIST_OPTION (listing BFFB) ---- */
 /* row ADD_NAME_LIST_OPTION (offset 0x69B): private, no stub */
-typedef struct NameEntry NameEntry;
-struct NameEntry {
-    NameEntry far *next;
-    char text[1];
-};
-extern NameEntry far *ARGUMENT_LIST;
-extern NameEntry far *ARGUMENT_LIST_TAIL;
-
 /* Appends the text to ARGUMENT_LIST, the list of extra TASM arguments that PATH_PROCESS
    (DRVLINK.C) adds; the text "-" alone empties the list. A node is a far link (4 bytes)
    and the text, hence MALLOC(length+5). */
@@ -506,21 +731,22 @@ static int near pascal ADD_NAME_LIST_OPTION(Option near *option,char far *argume
 {
     NameEntry far *entry;
 
-    if(argument[0]=='-' && argument[1]==0)
+    if(argument[0]=='-' && argument[1]==0) {
         ARGUMENT_LIST=0;
-    else {
-        entry=(NameEntry far *)MALLOC(STRING_LENGTH(argument)+5);
-        if(ARGUMENT_LIST!=0)
-            ARGUMENT_LIST_TAIL->next=entry;
-        else
-            ARGUMENT_LIST=entry;
-        ARGUMENT_LIST_TAIL=entry;
-        entry->next=0;
-        STRING_COPY(entry->text,argument);
+        return 1;
     }
+    entry=(NameEntry far *)MALLOC(STRING_LENGTH(argument)+5);
+    if(ARGUMENT_LIST!=0)
+        ARGUMENT_LIST_TAIL->next=entry;
+    else
+        ARGUMENT_LIST=entry;
+    ARGUMENT_LIST_TAIL=entry;
+    entry->next=0;
+    STRING_COPY(entry->text,argument);
     return 1;
 }
 
+#ifndef IDE
 /* ---- HANDLE_CPP_EXT_OPTION (listing C09D) ---- */
 /* row HANDLE_CPP_EXT_OPTION (offset 0x73D): private, no stub */
 
@@ -630,8 +856,13 @@ next_library_character:
     return 1;
 }
 #pragma option -G- -y
+#endif
 
 /* ---- DEFINE_MACROS_OPTION (listing C289) ---- */
+#ifdef IDE
+extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
+extern void far pascal MACRO_REMOVE(char far *);
+#endif
 void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value);
 /* row DEFINE_MACROS_OPTION (offset 0x929): private, no stub */
 /* -Dname, -Dname=value, several separated by ';' (a backslash protects the next
@@ -642,6 +873,9 @@ static int near pascal DEFINE_MACROS_OPTION(Option near *option, char far *argum
     char far *name;
     char far *value;
     char far *cursor;
+#ifdef IDE
+    char far *end;
+#endif
 
     cursor = argument;
     while (*cursor != 0) {
@@ -651,7 +885,7 @@ static int near pascal DEFINE_MACROS_OPTION(Option near *option, char far *argum
                 cursor++;
                 break;
             }
-            if (*cursor == '\\' && cursor[1] != 0)
+            else if (*cursor == '\\' && cursor[1] != 0)
                 cursor += 2;
             else
                 cursor++;
@@ -667,7 +901,17 @@ static int near pascal DEFINE_MACROS_OPTION(Option near *option, char far *argum
             }
             argument++;
         }
+#ifdef IDE
+        /* Defined at once: the options come with the compile here. */
+        STRING_COPY(TOKEN_TEXT_BUFFER, value);
+        end = TOKEN_TEXT_BUFFER + STRING_LENGTH(TOKEN_TEXT_BUFFER);
+        *end = 0xFB;
+        end++;
+        *end = 0;
+        MACRO_DEFINE(name, TOKEN_TEXT_BUFFER, -1, 0);
+#else
         ADD_COMMAND_LINE_MACRO(name, value);
+#endif
         argument = cursor;
     }
     return 1;
@@ -679,10 +923,15 @@ void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name);
 /* -Uname: removes name from the -D list. */
 static int near pascal UNDEFINE_MACRO_OPTION(Option near *option, char far *argument)
 {
+#ifdef IDE
+    MACRO_REMOVE(argument);
+#else
     REMOVE_COMMAND_LINE_MACRO(argument);
+#endif
     return 1;
 }
 
+#ifndef IDE
 /* ---- PATHS (listing C35D) ---- */
 /* PATHS: accepted module carried over; its original options were -mm -G -O -Z -p -Y.
    The pragmas switch to -G and no line records, then back to the unit default. */
@@ -981,3 +1230,4 @@ static int near pascal HANDLE_EXT_MEMORY_OPTION(Option near *option, char far *a
     }
     return 1;
 }
+#endif

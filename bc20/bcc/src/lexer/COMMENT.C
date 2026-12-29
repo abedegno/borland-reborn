@@ -18,6 +18,7 @@
    comment began on.  SCAN_EMPTY is an empty function from the same
    source, probably a placeholder hook. */
 /* ---- LEXCBLK (listing E0B3) ---- */
+#include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
 extern unsigned char far pascal INPUT_REFILL(void);
@@ -25,6 +26,59 @@ extern void far pascal LEX_NEWLINE(char);
 extern unsigned int  INPUT_INDEX;
 extern unsigned int  INPUT_LIMIT;
 
+#ifdef IDE
+/* The IDE has both functions in C, with one INPUT_REFILL test per character.  BCC.EXE's are the
+   faster assembly versions below. */
+#define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
+/* Skips a block comment.  Called after the opening delimiter; returns with INPUT_INDEX just past
+   the closing one.  nesting counts the comments opened inside it, when COMMENT_NESTED is set. */
+void far pascal COMMENT_BLOCK(void)
+{
+    int value;
+    unsigned int line;
+    register int nesting;
+    line=CURRENT_LINE;
+    nesting=0;
+    for(;;) {
+        switch(value=GETBYTE) {
+        case 26:
+            REPORT_ERROR(41,line);
+            return;
+        case 10:case 13:
+            LEX_NEWLINE((char)value);
+            break;
+        case '/':
+            if(!COMMENT_NESTED) break;
+            if(GETBYTE=='*') ++nesting;
+            else --INPUT_INDEX;
+            break;
+        case '*':
+            if(GETBYTE=='/') {
+                --nesting;
+                if(nesting<0) return;
+            } else --INPUT_INDEX;
+        }
+    }
+}
+
+/* Skips a line comment (two slashes) up to, but not including, the line end. */
+void far pascal COMMENT_LINE(void)
+{
+    unsigned int line;
+    line=CURRENT_LINE;
+    for(;;) {
+        switch(GETBYTE) {
+        case 26:
+            REPORT_ERROR(41,line);
+            return;
+        case 10:case 13:
+            --INPUT_INDEX;
+            return;
+        }
+    }
+}
+#undef GETBYTE
+#else
 /* COMMENT_BLOCK and COMMENT_LINE skip a comment in the input buffer.  Both
    are hand-written assembly inside this C file (the compiler supplies only
    the frame and the SI/DI saves).  The file went through TASM (-B): the
@@ -201,6 +255,8 @@ unexpected_eof:
 done:
     ;
 }
+
+#endif
 
 /* ---- LEXNONE (listing E1CC) ---- */
 /* Does nothing; value is ignored.  Probably installed where a scanner

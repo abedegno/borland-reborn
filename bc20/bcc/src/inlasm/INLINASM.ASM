@@ -26,7 +26,14 @@
 ;
 ; The segment starts 4 bytes into paragraph 1775h (CODE_7 ends there), so
 ; code offsets the module loads as numbers are written as `offset label`;
-; the linker adds the 4.  The section comments name the listing modules
+; the linker adds the 4.
+;
+; BC.EXE, the IDE, holds the same module in an overlay (12E0:0000).  It differs in
+; two flag tests, on a word where BCC.EXE has a byte, and so in the padding.  The
+; source is the same otherwise; probably one of the two was assembled from a
+; slightly later version.
+;
+; The section comments name the listing modules
 ; the earlier reconstruction split this module into.
 
 DGROUP		group	_DATA,_BSS
@@ -1035,7 +1042,11 @@ ASM_TERM_SYMBOL	proc	near
 		dec	cx
 		mov	word ptr [si+8],ax
 		mov	word ptr [si+0Ah],cx
+ifdef IDE
+		test	word ptr [bp-3Ch],1
+else
 		test	byte ptr [bp-3Ch],1
+endif
 		je	short ASM_SYMBOL_MARK_MEMORY
 		mov	byte ptr [si+0Fh],2Eh
 ASM_SYMBOL_MARK_MEMORY:
@@ -1936,7 +1947,9 @@ ASM_DIV32_DONE:
 ASM_DIV32	endp
 
 ; ---- R8PAD1 (CODE_8:0B4B) ----
+ifndef IDE
 		db	0			; pad byte: ASM_ENCODE_INSTRUCTION starts on a word
+endif						; (in BC.EXE it does without one)
 ; ---- R8EVAL (CODE_8:0B4C) ----
 
 		public	ASM_ENCODE_INSTRUCTION
@@ -2183,7 +2196,11 @@ ASM_ENCODE_ENTER	endp
 
 ASM_ENCODE_RETURN	proc	near
 		call	ASM_BEGIN_OPCODE
+ifdef IDE
+		test	word ptr [bp+6],100h
+else
 		test	byte ptr [bp+7],1
+endif
 		je	short ASM_RET_CHECK_OPERAND
 		or	byte ptr [bp-24h],8
 ASM_RET_CHECK_OPERAND:
@@ -3304,6 +3321,9 @@ ASM_GET_FORM_FLAGS	endp
 
 ; ---- R8TAB2 (CODE_8:1354) ----
 
+ifdef IDE
+		even				; one byte: the table starts on a word
+endif
 		public	ASM_FORM_HANDLER_TABLE
 ASM_FORM_HANDLER_TABLE	label	word
 		dw	ASM_ENCODE_NO_OPERANDS

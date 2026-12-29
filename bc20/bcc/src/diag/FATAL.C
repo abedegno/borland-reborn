@@ -7,7 +7,9 @@
    calls it directly (for example "Out of memory" in BEGIN_SESSION). It prints the line
    through BCC_FORMAT_DIAGNOSTIC (DIAGFMT.C), counts it as an error and long-jumps with
    code 2 to ERROR_JUMP_BUFFER, set by COMPILE_ONE_FILE (OPTIONS.C), which then gives up
-   on the file. It never returns. */
+   on the file. It never returns.
+   BC.EXE, the IDE, has its own function (12EC:1000), which adds the message to the message
+   window; it is one source with that window and is not recovered. */
 #include "DATA.H"
 extern unsigned int ERROR_COUNT,DIAGNOSTIC_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];

@@ -23,6 +23,11 @@
 #include "MSG.H"
 extern unsigned int STRING_POOL_SEG;
 extern unsigned char CURRENT_OWNER_TAG;
+#ifdef IDE
+/* the IDE's file functions, which also write to an editor window's text; see IDE.H */
+extern int far pascal IDE_CREATE(unsigned int far *,unsigned int,int);              /* 12B5:00C8 */
+extern int far pascal IDE_WRITE(int,unsigned int far *,unsigned int,unsigned int);  /* 12B5:014C */
+#endif
 extern int far pascal RTL_CREAT(char far *,unsigned int);
 extern void far pascal POOL_INIT(unsigned int far *,unsigned int);
 extern unsigned int far pascal FREE_HANDLE_BLOCK(unsigned int far *);
@@ -31,6 +36,11 @@ extern int far pascal RTL_CLOSE(int);
 extern int far pascal DELETE_FILE(char far *);
 extern void far cdecl REPORT_FATAL(int,...);
 void far pascal OUTPUT_CHAR(char value);
+#ifdef IDE
+#define WRITE_BUFFER(size) IDE_WRITE(OUTPUT_FILE_HANDLE,&OUTPUT_BUFFER_SEG,0,size)
+#else
+#define WRITE_BUFFER(size) RTL_WRITE(OUTPUT_FILE_HANDLE,MK_FP(OUTPUT_BUFFER_SEG,0),size)
+#endif
 /* Create name for writing and set up the 4096-byte buffer.  The buffer is
    allocated under CURRENT_OWNER_TAG: the default heap owner tag is
    switched for the POOL_INIT call and then put back.  The variable option
@@ -40,7 +50,12 @@ void far pascal OUTPUT_CHAR(char value);
 int far pascal CREATE_OUTPUT_FILE(char far *name)
 {
     unsigned int option;
+#ifdef IDE
+    unsigned int segment=FP_SEG(name);
+    OUTPUT_FILE_HANDLE=IDE_CREATE(&segment,FP_OFF(name),0);
+#else
     OUTPUT_FILE_HANDLE=RTL_CREAT(name,0);
+#endif
     option=GET_DEFAULT_OWNER_TAG();
     SET_DEFAULT_OWNER_TAG(CURRENT_OWNER_TAG);
     POOL_INIT(&OUTPUT_BUFFER_SEG,4096);
@@ -61,7 +76,7 @@ void far pascal OUTPUT_CHAR(char value)
     ((char far *)MK_FP(OUTPUT_BUFFER_SEG,0))[OUTPUT_BUFFER_FILL]=value;
     ++OUTPUT_BUFFER_FILL;
     if(OUTPUT_BUFFER_FILL>=4096) {
-        if(RTL_WRITE(OUTPUT_FILE_HANDLE,MK_FP(OUTPUT_BUFFER_SEG,0),4096)!=4096) {
+        if(WRITE_BUFFER(4096)!=4096) {
             OUTPUT_BUFFER_FILL=0;
             REPORT_FATAL(MSG_ERROR_WRITING_OUTPUT);
         }
@@ -74,14 +89,13 @@ void far pascal OUTPUT_CHAR(char value)
 void far pascal CLOSE_OUTPUT_FILE(void)
 {
     register int error;
-    if(OUTPUT_FILE_HANDLE>=0) {
-        if(OUTPUT_BUFFER_FILL) error=RTL_WRITE(OUTPUT_FILE_HANDLE,MK_FP(OUTPUT_BUFFER_SEG,0),OUTPUT_BUFFER_FILL)!=OUTPUT_BUFFER_FILL;
-        else error=0;
-        FREE_HANDLE_BLOCK(&OUTPUT_BUFFER_SEG);
-        RTL_CLOSE(OUTPUT_FILE_HANDLE);
-        OUTPUT_FILE_HANDLE=-1;
-        if(error) REPORT_FATAL(MSG_ERROR_WRITING_OUTPUT);
-    }
+    if(OUTPUT_FILE_HANDLE<0) return;
+    if(OUTPUT_BUFFER_FILL) error=WRITE_BUFFER(OUTPUT_BUFFER_FILL)!=OUTPUT_BUFFER_FILL;
+    else error=0;
+    FREE_HANDLE_BLOCK(&OUTPUT_BUFFER_SEG);
+    RTL_CLOSE(OUTPUT_FILE_HANDLE);
+    OUTPUT_FILE_HANDLE=-1;
+    if(error) REPORT_FATAL(MSG_ERROR_WRITING_OUTPUT);
 }
 /* Abandon the open output file: close it without writing the buffer,
    free the buffer and delete the file at ASM_OUTPUT_PATH (an offset in the

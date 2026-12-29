@@ -10,9 +10,21 @@
 extern unsigned int far pascal RTL_TOUPPER(int);
 void far pascal RTL_STRUPR(char far *text)   /* strupr: changes a far string to upper case in place. */
 {
+#ifndef IDE
     if (!text) return;
+#endif
     while (*text) {
         *text=RTL_TOUPPER(*text);
         ++text;
     }
 }
+#ifdef IDE
+extern unsigned int far pascal TOLOWER(int);
+void far pascal RTL_STRLWR(char far *text)   /* strlwr: 0ED1:0033, only in the IDE. */
+{
+    while (*text) {
+        *text=TOLOWER(*text);
+        ++text;
+    }
+}
+#endif

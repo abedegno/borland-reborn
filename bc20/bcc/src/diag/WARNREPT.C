@@ -9,7 +9,9 @@
    ERROR_COUNT is the number of warnings. When a warning limit is set
    (OPTION_WARNING_LIMIT, the -g option) and reached, message 61 "Too many error or
    warning messages" is printed as an error and the compile of the file ends through a
-   long jump with code 2 to ERROR_JUMP_BUFFER (COMPILE_ONE_FILE in OPTIONS.C). */
+   long jump with code 2 to ERROR_JUMP_BUFFER (COMPILE_ONE_FILE in OPTIONS.C).
+   BC.EXE, the IDE, has its own function (12EC:10AE), which adds the message to the message
+   window; it is one source with that window and is not recovered. */
 #include "DATA.H"
 extern int DIAGNOSTIC_COUNT,ERROR_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];

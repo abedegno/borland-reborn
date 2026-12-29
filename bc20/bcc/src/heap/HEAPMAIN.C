@@ -485,6 +485,14 @@ void near pascal RH_SELF_CALL_BEFORE_SWAP(void)
 unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size);
 HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size);
 
+/* The IDE prepares the swap file in HEAP_ALLOC_NODE (HPALLOC.C) and SWAP_EXTEND_FILE,
+   which look at the result; BCC.EXE does it in every swap routine and ignores it. */
+#ifdef IDE
+#define PREPARE_SWAP_FILE()
+#else
+#define PREPARE_SWAP_FILE() SWAP_PREPARE_FILE()
+#endif
+
 /* Called at the start of every swap-bank operation.  The first time (the
    program-DS counter SWAP_FILE_PREPARED, shared by banks 1 and 2) it grows the
    swap file by 128K.  When that fails the bank is closed and deleted
@@ -523,7 +531,11 @@ unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size)
 {
     unsigned int buffer;
     unsigned int chunk;
+#ifdef IDE
+    if(SWAP_PREPARE_FILE()) return 0x1003;
+#else
     SWAP_PREPARE_FILE();
+#endif
     buffer=0x4000;
     if(RH_DOS_SEEK(ACTIVE_HEAP.page_segment,0UL,2)!=0xFFFFFFFFUL) {
         while(size) {
@@ -590,7 +602,7 @@ done: ;
    the paragraph target. */
 void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned int target)
 {
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_READ,0E000h)
     }
@@ -600,7 +612,7 @@ void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned int target)
    target to its place in the swap file. */
 void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned int target)
 {
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_WRITE,0E001h)
     }
@@ -611,7 +623,7 @@ void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned int target)
 void near pascal SWAP_MOVE_NODE(HeapNode near *node,unsigned int key)
 {
     unsigned int base;
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     _ES=ACTIVE_HEAP.program_segment;
     asm mov es,es:[offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS];
     asm mov ax,es:[0];
@@ -641,7 +653,7 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size)
     count=0;
     delta=0;
     bank=ACTIVE_HEAP.bank_number;
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     /* First choice: grow the file by 64K and add those 80h units to the
        bank (EXTEND_HEAP). */
     if(SWAP_GROW_FILE_ALLOWED && !SWAP_EXTEND_FILE(0x10000UL)) {

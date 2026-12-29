@@ -16,6 +16,11 @@ ROOT = os.path.abspath(os.path.join(BC, '..', '..'))
 EXE = os.path.join(ROOT, 'toolchains', 'BC20', 'IDE', 'BC.EXE')
 
 
+# These segments hold code, but their class is not CODE, so TLINK left the code flag out: string and
+# vector functions of the run-time library, and code of the IDE. The ones after them are data.
+UNFLAGGED = {0x0E86, 0x0EBC, 0x0ED1, 0x0ED6, 0x0EE6, 0x0F0B, 0x0F10, 0x0F1E, 0x0F93}
+
+
 class Seg:
     """para: load paragraph; org: offset of the first byte from it; code; overlay: bool;
     entries: {stub offset: code offset}; far: {site: paragraph}"""
@@ -39,7 +44,7 @@ class Image:
         self.table = [struct.unpack_from('<4H', d, table + 8 * i) for i in range(count)]
         self.code = []
         for para, mx, flags, mn in self.table:
-            if not flags & 1: continue
+            if not flags & 1 and para not in UNFLAGGED: continue
             if flags & 2:
                 s = h + para * 16
                 pos, ln, fix, jumps = struct.unpack_from('<IHHH', d, s + 4)

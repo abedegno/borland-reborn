@@ -219,7 +219,7 @@ class Result: pass
 
 
 def compare(path, data, I, F):
-    r = Result(); r.path = path; r.obj = o = Obj(data); r.names = functions(path) if path.endswith('.C') else []
+    r = Result(); r.path = path; r.order = False; r.obj = o = Obj(data); r.names = functions(path) if path.endswith('.C') else []
     r.seg, r.at = F.find(o); r.exact = r.seg is not None and r.at is not None and masked_equal(o, r.seg, r.at)
     r.whole = r.exact and len(o.code) == len(r.seg.code)
     r.funcs, r.extra = [], []
@@ -231,6 +231,30 @@ def compare(path, data, I, F):
         ops = align(x, y); eq = sum(j - i for op, i, j, _, _ in ops if op in ('equal', 'length'))
         r.funcs.append((n, s, e, t, u, 2 * eq / max(len(x) + len(y), 1) if any(q[0] != 'equal' for q in ops) else 1.0, ops, (x, y)))
     return r
+
+
+def by_order(res, I):
+    """places modules too short to be found by their bytes: where TLINK's order leaves room for exactly them.
+    A run of such modules must lie between two exact ones that are its neighbours in BCC.EXE as well, fill the
+    gap between them in the IDE to the byte, and have the same code. The first modules of a segment have no left
+    neighbour: they must end where the next one starts, and a function must end before them. Sets .seg, .at, .order"""
+    at = {}
+    for r in res:
+        f = os.path.join(B.SRC, '..', 'targets', (B.field(B.text(r.path), 'target') or '?') + '.tsv')
+        m = re.match(r'# segment \S+ base (0x[0-9A-Fa-f]+) size (0x[0-9A-Fa-f]+)', open(f).readline()) if os.path.exists(f) else None
+        if m: at[r] = int(m[1], 16), int(m[2], 16)
+    s = sorted(at, key=at.get); i = 0
+    while i < len(s):
+        j = i
+        while j < len(s) and not s[j].exact and len(s[j].obj.code) <= 15: j += 1
+        if 0 < i < j < len(s) and s[i - 1].exact and s[j].exact:
+            n = [len(r.obj.code) for r in s[i:j]]; g = s[j].seg; p = s[j].at - sum(n); first = s[i - 1].seg is not g
+            c = g.code[max(p - 3, 0):max(p, 0)]
+            q = [p + sum(n[:k]) for k in range(len(n))]
+            near = all(at[a][0] + at[a][1] == at[b][0] for a, b in zip(s[i - 1:j], s[i:j + 1]))
+            if near and (c[-1:] in (b'\xc3', b'\xcb') or c[:1] in (b'\xc2', b'\xca') if first else p == s[i - 1].at + len(s[i - 1].obj.code)) and all(masked_equal(r.obj, g, x) for r, x in zip(s[i:j], q)):
+                for r, x in zip(s[i:j], q): r.seg, r.at, r.exact, r.order, r.funcs, r.extra = g, x, True, True, [], []
+        i = max(j, i + 1)
 
 
 def ratio(r):
@@ -379,6 +403,7 @@ def main():
     for p in src:
         if objs.get(p) is None: print('does not compile:', p, B.errors.get(p, '')[-300:]); continue
         res.append(compare(p, objs[p], I, F))
+    by_order(res, I)
     m, bad, odd = symbols(res, I, a.symbols)
     if a.symbols:
         for b in bad: print('TWO ADDRESSES', *b)
@@ -389,13 +414,13 @@ def main():
     for r in res:
         ok = sum(f[5] == 1.0 for f in r.funcs); n = len(r.funcs)
         if r.exact: ok = n = max(len(split(bytes(r.obj.code), r.obj.pubs)), 1)
-        rows.append(dict(hunks=sum(op[0] not in ('equal', 'length') for f in r.funcs if f[6] for op in f[6]), missing=sum(f[3] is None for f in r.funcs), extra=len(r.extra), file=os.path.relpath(r.path, B.SRC), seg=str(r.seg) if r.seg else None, at=r.at, ratio=ratio(r), exact=r.exact, whole=r.whole,
+        rows.append(dict(hunks=sum(op[0] not in ('equal', 'length') for f in r.funcs if f[6] for op in f[6]), missing=sum(f[3] is None for f in r.funcs), extra=len(r.extra), file=os.path.relpath(r.path, B.SRC), seg=str(r.seg) if r.seg else None, at=r.at, ratio=ratio(r), exact=r.exact, order=r.order, whole=r.whole,
                          size=len(r.obj.code), ide=len(r.seg.code) if r.seg else 0, ok=ok, n=n, okbytes=len(r.obj.code) if r.exact else sum(f[2] - f[1] for f in r.funcs if f[5] == 1.0)))
     rows.sort(key=lambda x: (-x['exact'], -x['ratio'])); json.dump(rows, open(os.path.join(BC, 'build', 'state.json'), 'w'), indent=0)
-    for x in rows: print('%s %.4f %-24s %-5s %6d %6d  %d/%d functions  %d differences%s%s' % ('EXACT' if x['exact'] else '     ', x['ratio'], x['file'], x['seg'], x['size'], x['ide'], x['ok'], x['n'], x['hunks'], ', %d functions not in the IDE' % x['missing'] if x['missing'] else '', ', %d only in the IDE' % x['extra'] if x['extra'] and x['ratio'] > .5 and x['seg'] != '0596' else ''))
+    for x in rows: print('%s %.4f %-24s %-5s %6d %6d  %d/%d functions  %d differences%s%s' % ('EXACT' if x['exact'] else '     ', x['ratio'], x['file'], x['seg'], x['size'], x['ide'], x['ok'], x['n'], x['hunks'], ', %d functions not in the IDE' % x['missing'] if x['missing'] else '', ', %d only in the IDE' % x['extra'] if x['extra'] and x['ratio'] > .5 and x['seg'] != '0596' else '') + (', placed by link order' if x['order'] else ''))
     ex = [x for x in rows if x['exact']]
-    print('%d of %d sources exact (%d of them a whole segment), %d bytes; %d functions of %d in found sources the same, %d bytes; symbols: %d with two addresses, %d odd' % (
-        len(ex), len(rows), sum(x['whole'] for x in ex), sum(x['size'] for x in ex), sum(x['ok'] for x in rows if x['seg']), sum(x['n'] for x in rows if x['seg']), sum(x['okbytes'] for x in rows), len(bad), len(odd)))
+    print('%d of %d sources exact (%d of them a whole segment, %d placed by link order only), %d bytes; %d functions of %d in found sources the same, %d bytes; symbols: %d with two addresses, %d odd' % (
+        len(ex), len(rows), sum(x['whole'] for x in ex), sum(x['order'] for x in ex), sum(x['size'] for x in ex), sum(x['ok'] for x in rows if x['seg']), sum(x['n'] for x in rows if x['seg']), sum(x['okbytes'] for x in rows), len(bad), len(odd)))
 
 
 if __name__ == '__main__': main()

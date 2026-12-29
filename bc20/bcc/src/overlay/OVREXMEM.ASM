@@ -84,7 +84,11 @@ VDISK_FREE_START	equ	003Ah	; 3 bytes: the start of the free memory
 VDISK_INT19_HANDLER	equ	003Fh	; our int 19h handler: on to VDISK_SAVED_INT19
 
 ; ---- the program's data segment (DGROUP), bcc's offset (bcc/symbols.tsv) ----
+ifdef IDE
+HEAP_DEFAULT_OWNER_TAG	equ	8780h	; byte, written as a number as in BC.EXE
+else
 HEAP_DEFAULT_OWNER_TAG	equ	06C0h	; byte, written as a number as in BCC.EXE
+endif
 
 ; ---- a VDISK boot record, read from linear 1M onto the stack (inferred names) ----
 VDISK_BOOT_BUFFER	equ	-20h	; [bp-20h]: its first 20h bytes
@@ -277,8 +281,13 @@ FREE_EMS_HANDLE:
 		test	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE		; 40B1
 		je	@@done		; 40B6
 		mov	dx, word ptr ds:[OVR_EMS_HANDLE]		; 40B8
+ifdef IDE
+		cmp	dx, -1
+		je	@@done
+else
 		or	dx, dx		; 40BC
 		js	@@done		; 40BE
+endif
 		mov	ah, 45h		; 40C0: EMS: deallocate pages
 		int	67h		; 40C2
 		mov	word ptr ds:[OVR_EMS_HANDLE], 0FFFFh		; 40C4

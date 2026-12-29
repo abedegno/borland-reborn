@@ -4,7 +4,7 @@
    DECODE_ASM_SYMBOL, ASM_COLON_LABEL_STUB, EMIT_ASM_BYTE, EMIT_ASM_FIXUP_OPERAND,
    ASM_FLUSH_KIND2_STUB, EMIT_SEGMENT_PREFIX. Map of all sources: docs/SOURCE-MAP.md. */
 /* Original CO079 (ovr_1ded_b4a9) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the services BCC's resident inline assembler (INLINASM.ASM,
    ASM_ASSEMBLE_STATEMENT) calls back into while it assembles an asm statement straight
    to machine code (object mode).
@@ -55,7 +55,9 @@ int far pascal DECODE_ASM_SYMBOL(char far *text,struct Decoded far *out)
             out->match=GET_SYMBOL_SEGMENT_HOOK(index)==CODE_SEGMENT_ID;
         } else {
             index=HEX(text);
-            if((VAR_B(index,VAR_FLAGS)&2)==0) {
+            if(VAR_B(index,VAR_FLAGS)&2)
+                ;                       /* a register variable: nothing to do here */
+            else {
                 out->operand=(void far *)-3L;
                 out->value=VAR_W(index,VAR_FRAME_OFFSET);
                 out->match=0;

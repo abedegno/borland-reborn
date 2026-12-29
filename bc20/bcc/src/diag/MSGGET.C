@@ -8,7 +8,8 @@
    loads it if needed and returns a far pointer to its start. The image starts with a
    table of word offsets, one per message number, so the text of message index is at
    segment of the image : table[index]. Called only by BCC_FORMAT_DIAGNOSTIC
-   (DIAGFMT.C), which is built in the same object. */
+   (DIAGFMT.C), which is built in the same object.
+   BC.EXE, the IDE, has a larger one (117C:082A), which serves more message tables than this. */
 #include <dos.h>
 extern unsigned char far BCC_MESSAGE_IMAGE[];
 extern unsigned int far * far pascal OVR_ENSURE_IMAGE_LOADED(void far *);

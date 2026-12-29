@@ -72,7 +72,14 @@ CODE0		segment byte public 'CODE'
 ; (under the extender the old stack is taken to start at STACK_BOTTOM), clears the
 ; stack below SP down to STACK_BOTTOM and calls COMPILER_MAIN_ENTRY(argc, argv),
 ; cdecl, with BP = 0.  Its result falls into C0_TERMINATE as the exit status.
+ifdef IDE
 BCC_START:
+		jmp	short @@start
+		db	0,0,0,0,1,0,2		; seven bytes that only the IDE has
+@@start:
+else
+BCC_START:
+endif
 		mov	dx,DGROUP		; 0000
 		mov	es, dx		; 0003
 		mov	di, sp		; 0005
@@ -218,12 +225,14 @@ BCC_START:
 		mov	ss, bx		; 012A
 		add	sp, ax		; 012C
 		sti		; 012E
+ifndef IDE			; the IDE leaves its stack as it is
 		xor	ax, ax		; 012F
 		mov	es, bx		; 0131
 		mov	cx, sp		; 0133: clear the stack below SP
 		mov	di, offset DGROUP:STACK_BOTTOM		; 0135
 		sub	cx, di		; 0138
 		rep stosb		; 013A
+endif
 		xor	bp, bp		; 013C
 		call	far ptr COMPILER_MAIN_ENTRY		; 013E
 		push	ax		; 0143: status, for C0_TERMINATE
@@ -280,6 +289,12 @@ HANDLER_TABLE	label	word		; 0180: 128 words filled at run time; the handler at
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
 		dw	9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h,9090h
+ifdef IDE
+CODE0		ends
+; The rest is behind the run-time library's long arithmetic in the IDE, at 0000:03E9.
+CODE1		segment byte public 'CODE'
+		assume	cs:CODE1
+endif
 		retf		; 0280: OVR_HEAP_HOOK's default
 		int	40h		; 0281
 		retf		; 0283
@@ -314,5 +329,10 @@ _abort:
 		call	far ptr C0_TERMINATE
 		smart		; 02C4
 
+ifdef IDE
+CODE1		ends
+else
 CODE0		ends
+endif
+		ends
 		end

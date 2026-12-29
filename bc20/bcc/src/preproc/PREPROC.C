@@ -39,6 +39,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "FIELDS.H"
+#include "IDE.H"
 
 /* ---- LG091 (listing CC30) ---- */
 extern signed char  LANGUAGE_MODE;
@@ -75,11 +76,13 @@ void far pascal DIRECTIVE_START(unsigned int process)
         if(value==10 || value==13) --INPUT_INDEX;
         return;
     }
-    LOGICAL_LINE=CURRENT_LINE;
+    MARK_LOGICAL_LINE();
     if(!(_CTYPE[value+1]&12)) {
         TOKEN_TEXT_BUFFER[0]=(char)value;
         TOKEN_TEXT_BUFFER[1]=0;
-        goto diagnose;
+        REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
+        SCAN_FINISH(value);
+        return;
     }
     text=TOKEN_TEXT_BUFFER;
     while(_CTYPE[value+1]&12) {
@@ -91,7 +94,7 @@ void far pascal DIRECTIVE_START(unsigned int process)
     for(entry=DIRECTIVE_TABLE;entry<DIRECTIVE_TABLE+12;entry++) {
         if(COMPARE_NAME(entry->name,TOKEN_TEXT_BUFFER)==0) {
             if(process) {
-                LOGICAL_LINE=CURRENT_LINE;
+                MARK_LOGICAL_LINE();
                 entry->function(value);
                 return;
             } else {
@@ -102,11 +105,9 @@ void far pascal DIRECTIVE_START(unsigned int process)
         }
     }
     DIRECTIVE_MODE=0;
-    if(process) {
- diagnose:
-        REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
-    }
+    if(process) REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
     SCAN_FINISH(value);
+    return;
 }
 #undef GETBYTE
 
@@ -127,10 +128,16 @@ static int near pascal PRAGMA_WARN(int input)
     unsigned char far *entry;
     unsigned int index;
     register int value=input;
-    if(value!='-' && value!='+' && value!='.') goto invalid;
+    if(value!='-' && value!='+' && value!='.') {
+        REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
+        return value;
+    }
     prefix=value;
     value=SCAN_NEXT(32);
-    if(!(_CTYPE[value+1]&12)) goto invalid;
+    if(!(_CTYPE[value+1]&12)) {
+        REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
+        return value;
+    }
     value=SCAN_TOKEN(value);
     for(index=0,entry=WARNING_SWITCH_TABLE;*entry;entry+=4,++index) {
         if(entry[0]==NAME_BUFFER[0] && entry[1]==NAME_BUFFER[1] && entry[2]==NAME_BUFFER[2]) {
@@ -141,7 +148,6 @@ static int near pascal PRAGMA_WARN(int input)
     }
     if(*(unsigned int far *)MK_FP(CONTEXT_SEG,CONTEXT_PTR+CTX_PREV)) SAVE_WARNING_SWITCH(NAME_BUFFER,(unsigned char)prefix);
     if(!entry) {
-invalid:
         REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
     }
     return value;
@@ -152,7 +158,7 @@ invalid:
 
 extern void far CONTEXT_DIAGNOSTIC(void);
 extern void far MODE_FALLBACK(int mode);
-extern char  COMPILER_MODE;
+extern unsigned char COMPILER_MODE;
 
 /* Probably the #pragma inline handler: inline assembly needs the compile
    to go through the assembler, so unless that is already the case
@@ -164,7 +170,7 @@ static int near pascal CHECK_NAME_CONTEXT(int value)
 {
     if (((int far *)MK_FP(CONTEXT_SEG, (int near *)CONTEXT_PTR + CTX_PREV_WORD_INDEX))[0] != 0)
         CONTEXT_DIAGNOSTIC();
-    if (!(int)COMPILER_MODE)
+    if (!(char)COMPILER_MODE)
         MODE_FALLBACK(3);
     return value;
 }
@@ -190,30 +196,30 @@ static int near pascal PARSE_STARTUP_EXIT(int input,unsigned int mode)
 
     if(!(_CTYPE[value+1]&12) && value!='_') {
         REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_MISSING_FUNCTION);
-    } else {
-        value=SCAN_TOKEN(value);
-        found=PRAGMA_FUNC_LOOKUP_HOOK(0);
-        if(found!=-1) {
-            if(found) {
-                value=SCAN_NEXT(value);
-                if(_CTYPE[value+1]&2) {
-                    number=0;
-                    while(_CTYPE[value+1]&2) {
-                        number=number*10+value-'0';
-                        value=GETBYTE;
-                    }
-                    value=SCAN_NEXT(value);
-                } else number=100;
-                if(value!=10 && value!=13 && value!=26) {
-                    REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
-                } else {
-                    if(mode) ADD_EXIT_ENTRY(found,number);
-                    else ADD_STARTUP_ENTRY(found,number);
-                    return value;
-                }
-            } else REPORT_PRAGMA_ERROR(MSG_NOT_ALLOWED_TYPE,(char far *)0);
-        }
+        return value;
     }
+    value=SCAN_TOKEN(value);
+    found=PRAGMA_FUNC_LOOKUP_HOOK(0);
+    if(found==-1) return value;
+    else if(found) {
+        value=SCAN_NEXT(value);
+        if(_CTYPE[value+1]&2) {
+            number=0;
+            while(_CTYPE[value+1]&2) {
+                number=number*10+value-'0';
+                value=GETBYTE;
+            }
+            value=SCAN_NEXT(value);
+        } else number=100;
+        if(value!=10 && value!=13 && value!=26) {
+            REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
+            return value;
+        }
+        if(mode) ADD_EXIT_ENTRY(found,number);
+        else ADD_STARTUP_ENTRY(found,number);
+        return value;
+    }
+    REPORT_PRAGMA_ERROR(MSG_NOT_ALLOWED_TYPE,(char far *)0);
     return value;
 }
 #undef GETBYTE
@@ -271,6 +277,25 @@ static int near pascal PRAGMA_OPTION(int value)
     return value;
 }
 #undef GETBYTE
+
+#ifdef IDE
+/* 14C1:04AD, only in the IDE: applies the options in text, separated by blanks, as #pragma option
+   does.  For the options that the project file has for one source; messages call them "project override". */
+void far pascal APPLY_OPTION_TEXT(char far *text)
+{
+    while(*text) {
+        TOKEN_PTR=TOKEN_TEXT_BUFFER;
+        while(*text && CHAR_CLASS[*text+1]!=(char)0xF7) {
+            SCAN_EMIT_FAR(*text);
+            ++text;
+        }
+        if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=1)
+            REPORT_ERROR(MSG_INCORRECT_OPTION,(char far *)"project override",(char far *)TOKEN_TEXT_BUFFER);
+        while(CHAR_CLASS[*text+1]==(char)0xF7) ++text;
+    }
+    TOKEN_PTR=TOKEN_TEXT_BUFFER;
+}
+#endif
 
 /* ---- PRAGMA_ARGSUSED (listing D073) ---- */
 extern char  PRAGMA_ARGSUSED_PENDING;
@@ -337,49 +362,47 @@ static int near pascal PRAGMA_CODESEG(int input)
     value=SCAN_NEXT(value);
     if(value==10 || value==13 || value==26) {
         CODE_SEGMENT_ID=DEFAULT_CODE_SEGMENT_ID;
-        goto parse_error;
-    }
-    if((_CTYPE[value+1]&14)==0 && value!=95) goto invalid_identifier;
-    TOKEN_PTR=TOKEN_TEXT_BUFFER;
-    value=SCAN_ALNUM(value);
-    RTL_STRUPR(TOKEN_TEXT_BUFFER);
-    name=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
-    for(;;) {
-        value=SCAN_NEXT(value);
-        if((_CTYPE[value+1]&14)!=0 || value==95) {
-            if(extra) REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
-            TOKEN_PTR=TOKEN_TEXT_BUFFER;
-            value=SCAN_ALNUM(value);
-            RTL_STRUPR(TOKEN_TEXT_BUFFER);
-            extra=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
-        } else if(value==34) {
-            if(quoted) REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
-            value=GETBYTE;
-            TOKEN_PTR=TOKEN_TEXT_BUFFER;
-            value=SCAN_ALNUM(value);
-            RTL_STRUPR(TOKEN_TEXT_BUFFER);
-            quoted=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
-            if(value==34) value=GETBYTE;
+    } else if((_CTYPE[value+1]&14)!=0 || value==95) {
+        TOKEN_PTR=TOKEN_TEXT_BUFFER;
+        value=SCAN_ALNUM(value);
+        RTL_STRUPR(TOKEN_TEXT_BUFFER);
+        name=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
+        for(;;) {
+            value=SCAN_NEXT(value);
+            if((_CTYPE[value+1]&14)!=0 || value==95) {
+                if(extra) REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
+                TOKEN_PTR=TOKEN_TEXT_BUFFER;
+                value=SCAN_ALNUM(value);
+                RTL_STRUPR(TOKEN_TEXT_BUFFER);
+                extra=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
+            } else if(value==34) {
+                if(quoted) REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
+                value=GETBYTE;
+                TOKEN_PTR=TOKEN_TEXT_BUFFER;
+                value=SCAN_ALNUM(value);
+                RTL_STRUPR(TOKEN_TEXT_BUFFER);
+                quoted=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
+                if(value==34) value=GETBYTE;
+                else {
+                    REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
+                    TOKEN_PTR=TOKEN_TEXT_BUFFER;
+                    return value;
+                }
+            } else if(value==10 || value==13 || value==26) break;
             else {
                 REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
-                goto finish;
+                TOKEN_PTR=TOKEN_TEXT_BUFFER;
+                return value;
             }
-        } else break;
-    }
-    if(value!=10 && value!=13 && value!=26) {
+        }
+        if(!quoted) quoted=CODE_CLASS_NAME;
+        CODE_SEGMENT_ID=DEFINE_SEGMENT(OPTION_WINDOWS_MODE?2:1,name,extra,quoted);
+    } else {
         REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
-        goto finish;
+        TOKEN_PTR=TOKEN_TEXT_BUFFER;
+        return value;
     }
-    if(!quoted) quoted=CODE_CLASS_NAME;
-    CODE_SEGMENT_ID=DEFINE_SEGMENT(OPTION_WINDOWS_MODE?2:1,name,extra,quoted);
-    goto parse_error;
-invalid_identifier:
-    REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
-    goto finish;
-parse_error:
     CLONE_NODE_KEEP_SERIAL(LEX_FILE_SERIAL_NODE);
-    goto finish;
-finish:
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
     return value;
 }
@@ -501,6 +524,9 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
     }
     path=NAME_BUFFER-(length+1);
     STRING_COPY(path,text);
+#ifdef IDE
+    STRING_TO_UPPER(path);          /* the project manager keeps file names in capitals (inferred) */
+#endif
     STRING_COPY(TOKEN_TEXT_BUFFER,path);
     if(delimiter==34 || path[1]==58 || *path==47 || *path==92 || *INCLUDE_OPTION_TEXT_PTR==0) {
         if(OPEN_SOURCE_FILE(path)) {
@@ -524,9 +550,11 @@ char *far pascal TOKEN_TRIM(void)
         return TOKEN_TEXT_BUFFER;
     p = TOKEN_TEXT_BUFFER + STRING_LENGTH((char far *)TOKEN_TEXT_BUFFER) - 1;
     while (p >= TOKEN_TEXT_BUFFER) {
-        if (*p != 32 && *p != 9 && *p != -5)
+        if (*p == 32 || *p == 9 || *p == -5)
+            *p = 0;
+        else
             break;
-        *p-- = 0;
+        p--;
     }
     p = TOKEN_TEXT_BUFFER;
     while (*p == 32 || *p == 9)
@@ -595,7 +623,7 @@ static void near pascal BCC_PARSE_MACRO(int input)
         ++parameters;
         value=SCAN_NEXT(value);
         if(value==41) break;
-        if(value!=44) {
+        else if(value!=44) {
             REPORT_ERROR(MSG_INVALID_MACRO_ARGUMENT);
             SCAN_FINISH(value);
             return;
@@ -713,9 +741,8 @@ static void near pascal PARSE_IFDEF(register int value, register int expected)
         SAVE_LINE_MARKER(2);
         return;
     }
-    if (DIRECTIVE_MODE != 10)
-        return;
-    SAVE_LINE_MARKER(1);
+    if (DIRECTIVE_MODE == 10)
+        SAVE_LINE_MARKER(1);
 }
 
 /* ---- LEXIF (listing D95A) ---- */
@@ -795,6 +822,17 @@ static void near pascal PARSE_ENDIF(int value)
 
 /* ---- LEXLNUM (listing DA67) ---- */
 #include <dos.h>
+#ifdef IDE
+/* #line in the IDE: the line is read and nothing is done with it, so that the message window and
+   the debugger keep to the lines of the file being edited (inferred). */
+static void near pascal BCC_PARSE_LINE(int input)
+{
+    TOKEN_PTR=TOKEN_TEXT_BUFFER;
+    --INPUT_INDEX;
+    LEX_READ(0,1);
+    TOKEN_PTR=TOKEN_TEXT_BUFFER;
+}
+#else
 extern unsigned int STRING_POOL_SEG;
 /* #line number ["file"]: the line is read with macros expanded.  The next
    line will be number; the file name, if given and different, becomes
@@ -834,6 +872,7 @@ static void near pascal BCC_PARSE_LINE(int input)
     }
     LOGICAL_LINE=CURRENT_LINE=line-1;
 }
+#endif
 
 /* ---- LEXTKN (listing DB5E) ---- */
 #include <dos.h>
@@ -883,8 +922,7 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
         if(value==26) {
             REPORT_ERROR(MSG_UNEXPECTED_END_FILE_42,line);
             return;
-        }
-        if(value=='#') {
+        } else if(value=='#') {
             DIRECTIVE_START(0);
             if(DIRECTIVE_MODE==7 || DIRECTIVE_MODE==4 || DIRECTIVE_MODE==5) ++depth;
             else if(DIRECTIVE_MODE==6) --depth;
@@ -897,8 +935,7 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
                 if(!enabled) REPORT_ERROR(MSG_MISPLACED_ELIF);
                 else if(!skip) {
                     --INPUT_INDEX;
-                    if(!EVAL_EXPRESSION()) continue;
-                    if(TOKEN_CONST_VALUE!=0L) break;
+                    if(EVAL_EXPRESSION() && TOKEN_CONST_VALUE!=0L) break;
                     continue;
                 }
             }
@@ -941,6 +978,7 @@ void far pascal SCAN_EMIT_FAR(char value)
 }
 
 /* ---- LEXNEXT (listing DD97) ---- */
+#ifndef IDE     /* the IDE has the same function in another overlay, 140F:0B51 */
 #include <dos.h>
 
 extern void far pascal COMMENT_BLOCK_BODY(void);
@@ -983,3 +1021,4 @@ int far pascal SCAN_NEXT(volatile int value)
 return_character:
     return value;
 }
+#endif

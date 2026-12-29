@@ -9,7 +9,9 @@
    reached, it also prints message 61 "Too many error or warning messages" and long-jumps
    with code 2 to ERROR_JUMP_BUFFER, which ends the compile of the file (COMPILE_ONE_FILE
    in OPTIONS.C). Driver code that must always show a message sets the limits to 0 first.
-   The printf arguments follow error on the stack; arguments points at them. */
+   The printf arguments follow error on the stack; arguments points at them.
+   BC.EXE, the IDE, has its own function (12EC:104E), which adds the message to the message
+   window; it is one source with that window and is not recovered. */
 #include "DATA.H"
 extern int DIAGNOSTIC_COUNT,ERROR_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];

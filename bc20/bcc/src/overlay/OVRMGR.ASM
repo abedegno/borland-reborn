@@ -87,7 +87,11 @@ OVR_HEAP_END		equ	0136h	; word: the segment past the heap (end_seg; the port's
 OVR_FILE_HANDLE		equ	0138h	; word: the open overlay file, 0 when it is closed
 OVR_CURRENT_HEADER	equ	013Ch	; word: the header OVR_READ_AT_OFFSET reads for
 OVR_SEGMENT_TABLE	equ	01B0h	; TLINK's segment table, SEGTAB_SIZE bytes per segment
+ifdef IDE
+OVR_SEGMENT_TABLE_END	equ	0DD8h	; the IDE has more overlays
+else
 OVR_SEGMENT_TABLE_END	equ	0790h
+endif
 
 ; ---- an entry of OVR_SEGMENT_TABLE ----
 SEGTAB_SEGMENT		equ	0	; word: the segment (an overlay's: its header) (the
@@ -124,8 +128,12 @@ BLOCK_OWNER		equ	000Ch	; word: the overlay header the block's code belongs to
 					; (inferred)
 
 ; ---- elsewhere ----
+ifdef IDE
+SEGTABLE_OVR_NAME	equ	0C28h	; as below, after the IDE's longer table
+else
 SEGTABLE_OVR_NAME	equ	05E0h	; __SEGTABLE__:5E0h, the overlay file name __OVRINIT
 					; uses when it is given none
+endif
 ENVIRONMENT_SEG		equ	0014h	; DGROUP word: the environment's segment
 PROGRAM_PSP		equ	0016h	; DGROUP word: the PSP's segment
 DGROUP		group	_DATA,_BSS
@@ -176,6 +184,91 @@ RH_DOS_DUP:
 @@done:
 		pop	bp		; 4690
 		ret	2		; 4691
+ifdef IDE
+		extrn	HEAP_STATUS:word
+; The next three are only in the IDE and no direct call to them was found there.  The first
+; calls only itself, probably a leftover.  The other two are DOS's allocate and free with
+; the interface of the port's heap functions.
+DOS_UNUSED:
+		push	bp
+		mov	bp, sp
+		call	DOS_UNUSED
+		pop	bp
+		ret
+
+; DOS_ALLOCATE(long size): far pascal.  DOS function 48h.  Returns a far pointer to at least
+; size bytes, 0 when there is no such block (or size is 1M or more), and for size -1 the
+; largest block there is.
+DOS_ALLOCATE:
+		push	bp
+		mov	bp, sp
+		sub	sp, 4
+		push	ds
+		mov	ax, DGROUP
+		mov	ds, ax
+		cmp	word ptr [bp+8], -1
+		jne	@@round
+		cmp	word ptr [bp+6], -1
+		jne	@@round
+		mov	bx, 0FFFFh		; fails with the largest size in BX; ask again for that
+		mov	ax, 4800h
+		int	21h
+		mov	ax, 4800h
+		int	21h
+		mov	word ptr [bp-4], 0
+		mov	word ptr [bp-2], ax
+		jmp	short @@allocated
+@@round:
+		mov	cx, word ptr [bp+8]		; BX = the paragraphs, rounded up
+		mov	bx, word ptr [bp+6]
+		add	bx, 0Fh
+		adc	cx, 0
+		mov	bl, bh
+		mov	bh, cl
+		or	ch, ch
+		je	@@ask
+		xor	dx, dx
+		xor	ax, ax
+		jmp	short @@return
+@@ask:
+		mov	ax, 4800h
+		int	21h
+		mov	word ptr [bp-4], 0
+		mov	word ptr [bp-2], ax
+		jae	@@allocated
+		xor	dx, dx
+		xor	ax, ax
+		jmp	short @@return
+@@allocated:
+		mov	dx, word ptr [bp-2]
+		mov	ax, word ptr [bp-4]
+@@return:
+		pop	ds
+		mov	sp, bp
+		pop	bp
+		retf	4
+
+; DOS_FREE(void far *block): far pascal.  DOS function 49h.  Returns 0, or HEAP_STATUS when
+; DOS refuses.
+DOS_FREE:
+		push	bp
+		mov	bp, sp
+		push	ds
+		mov	ax, DGROUP
+		mov	ds, ax
+		mov	es, word ptr [bp+8]
+		mov	ax, 4900h
+		int	21h
+		jae	@@freed
+		mov	ax, word ptr ds:HEAP_STATUS
+		jmp	short @@return
+@@freed:
+		xor	ax, ax
+@@return:
+		pop	ds
+		pop	bp
+		retf	4
+endif
 __OVRGROUP	dw	seg BCC_SEG_46		; 4694: the overlay manager's data segment
 HEAP_PROGRAM_DS	dw	DGROUP		; 4696: the program's DS (DGROUP)
 PATH_PREFIX	db	'PATH='		; 4698
@@ -251,6 +344,11 @@ __OVRINIT:
 		mov	dx, 200h		; 4720
 		mul	dx		; 4723
 		add	ax, cx		; 4725
+ifdef IDE
+		add	ax, 0Fh		; the IDE's overlay data starts at a multiple of 16
+		adc	dx, 0
+		and	ax, 0FFF0h
+endif
 @@next_block:
 		push	dx		; 4727: DX:AX = the next block
 		push	ax		; 4728
@@ -270,7 +368,13 @@ __OVRINIT:
 		adc	dx, 0		; 4745
 		cmp	word ptr [bp-14h], 4246h		; 4748: 'FB'
 		mov	cx, 0FFFCh		; 474D
+ifdef IDE
+		je	@@block		; the jump below, written the long way round
+		jmp	@@close_fail
+@@block:
+else
 		jne	@@close_fail		; 4750
+endif
 		cmp	word ptr [bp-12h], 564Fh		; 4752: 'OV'
 		je	@@found		; 4757
 		add	ax, word ptr [bp-10h]		; 4759: skip this block

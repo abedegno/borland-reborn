@@ -20,52 +20,38 @@
 
 #include <dos.h>
 #include "DATA.H"
+#include "IDE.H"
 
 extern int far FIND_SYMBOL_IN_SCOPES(unsigned int type);
 extern int far FIND_NAME_IN_LIST(unsigned int type, unsigned int context);
 extern int far FIND_MEMBER_QUIET(unsigned int type, unsigned int context);
 
+#define STORAGE_CLASS(symbol) ((int)((unsigned char far *)MK_FP(SYMBOL_POOL_SEG, symbol))[7] >> 3)
 /* TYPE_LOOKUP: returns the type record named by the name record "type" when that
-   identifier currently names a type, else 0. The odd shapes (_AX=_AX, node=node, the
-   goto chain, the _ES reread of the symbol segment) are kept for byte matching. */
-static int far pascal TYPE_LOOKUP(register unsigned int type)
+   identifier currently names a type, else 0.  An expression of the IDE's debugger asks
+   the debugged program's symbol table instead. */
+static int far pascal TYPE_LOOKUP(unsigned int type)
 {
-    register unsigned int node;
-
+    unsigned int node;
+#ifdef IDE
+    if (!COMPILING)
+        return FIND_DEBUG_TYPE(type, 0);
+#endif
     node = FIND_SYMBOL_IN_SCOPES(type);
-    if (node != 0)
-        goto have_type;
-    if (CURRENT_CLASS_TYPE == 0)
-        goto have_type;
-    if (FIND_MEMBER_QUIET(type, CURRENT_CLASS_TYPE) != 0) {
-        _AX=_AX;goto return_zero;
-    }
-have_type:
+    /* a member of the current class hides an outer type of that name */
+    if (!node && CURRENT_CLASS_TYPE && FIND_MEMBER_QUIET(type, CURRENT_CLASS_TYPE))
+        return 0;
     /* nothing in the open scopes: try the global name list */
-    if (node != 0)
-        goto found;
-    node = FIND_NAME_IN_LIST(type, GLOBAL_SCOPE_NAMES);
-found:
-    if (node == 0)
-        goto fallback_check;
-    /* storage class 8: probably a typedef; its SYM_TYPE is the answer */
-    if ((int)((unsigned char far *)MK_FP(SYMBOL_POOL_SEG, node))[7] >> 3 == 8)
-        goto load_value;
-    if (CPP_MODE == 0)
-        goto fallback_check;
-    /* C++ only: storage class 11, probably a class name, also names a type */
-    if (((int)*(unsigned char far *)MK_FP(_ES,node+7) >> 3) != 11)
-        goto fallback_check;
-load_value:
-    return ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[2];
-fallback_check:
+    if (!node)
+        node = FIND_NAME_IN_LIST(type, GLOBAL_SCOPE_NAMES);
+    /* storage class 8: probably a typedef; in C++ also 11, probably a class name */
+    if (node && (STORAGE_CLASS(node) == 8 || CPP_MODE && STORAGE_CLASS(node) == 11))
+        return ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[2];
     /* C++ only: an unhidden struct/union/enum tag name names its type too */
-    if (CPP_MODE == 0)
-        goto return_zero;
-    if (node != 0)
-        goto return_zero;
-    node = FIND_NAME_IN_LIST(type, GLOBAL_SCOPE_TAGS);
-    if (node != 0) {node=node;goto load_value;}
-return_zero:
+    if (CPP_MODE && !node) {
+        node = FIND_NAME_IN_LIST(type, GLOBAL_SCOPE_TAGS);
+        if (node)
+            return ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[2];
+    }
     return 0;
 }

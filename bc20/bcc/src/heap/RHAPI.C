@@ -335,9 +335,20 @@ retry:
     else node=HEAP_ALLOC_NODE(request);
     ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&~1;
     if(!node) {
+#ifdef IDE      /* here DS is bank 0's again after a hook that freed nothing: the code below reads node */
+        asm push ds;
+        asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
+        HEAP_HOOK_CALLSITE(1,0x100);
+        if(HEAP_STATUS==0) {
+            asm pop ds;
+            goto retry;
+        }
+        asm pop ds;
+#else
         asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
         HEAP_HOOK_CALLSITE(1,0x100);
         if(HEAP_STATUS==0) goto retry;     /* shape goto: the hook freed memory */
+#endif
     }
     if(node) {
         ((struct HeapOutputNodeView near *)node)->output=output;

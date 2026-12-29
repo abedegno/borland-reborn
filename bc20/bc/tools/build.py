@@ -67,6 +67,13 @@ def for_ide(path):
     return ''.join(r)
 
 
+def own(path):
+    """heap/ and rtl/: compiled with BCC's switches in the IDE too; a copy elsewhere counts as its original"""
+    r = os.path.relpath(path, SRC)
+    if r.startswith('..'): r = os.path.relpath(find(os.path.basename(path)), SRC)
+    return OWN.match(r)
+
+
 def headers(t, seen=None):
     seen = {} if seen is None else seen
     for n in re.findall(r'^\s*#\s*include\s+"([^"]+)"', t, re.M):
@@ -86,12 +93,12 @@ def _command(path, drop, add, define):
     """(toolchain, command line with %s for the DOS name)"""
     t = text(path)
     if path.endswith('.ASM'):
-        ide = '/dIDE ' if define and not OWN.match(os.path.relpath(path, SRC)) else ''
+        ide = '/dIDE ' if define and not own(path) else ''
         return 'BC20', 'TASM %s%s %%s.ASM' % (ide, field(t, 'opts') or '/ml')
     cc = 'TC201' if 'compiler: TC201' in t[:6000] else 'BC20'
     o = (field(t, 'opts') or DEFAULT).split()
     if cc == 'TC201': return cc, 'TCC -c %s -IC:\\ %%s.C' % ' '.join(o)
-    if OWN.match(os.path.relpath(path, SRC)) and drop is IDE_DROP: drop = ()
+    if own(path) and drop is IDE_DROP: drop = ()
     elif define: define += '-d '         # the IDE's copy has equal strings merged (INITPOOL, SYMSCANC)
     if drop is IDE_DROP and 'DGROUP:' in for_ide(path): drop = IDE_DROP - {'-B'}     # inline asm that needs TASM
     return cc, 'BCC -c ' + define + '%s -IC:\\ %%s.C' % ' '.join([x for x in o if x not in drop] + add.split())

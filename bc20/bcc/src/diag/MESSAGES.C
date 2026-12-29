@@ -16,8 +16,11 @@
      layout, and so every offset, comes out as in the original.
    Ranges by number: 0 is "Noerror"; 1..9 are fatal (REPORT_DIAGNOSTIC_AT in DIAG.C sends
    them to REPORT_FATAL); 10..331 are errors; 332 is unused; 333..392 are warnings. The
-   typedef payload_size_must_be_13406 fails to compile if the size ever changes.
-   The message_NNN numbers count the strings in order; they are not message numbers. */
+   typedef payload_size_must_be_right fails to compile if the size ever changes.
+   The message_NNN numbers count the strings in order; they are not message numbers.
+   BC.EXE, the IDE, has the same block (13676 bytes) with 11 more messages, for expressions
+   evaluated in the debugger and for its Break key, and without three that only the command-line
+   compiler prints. In ide_message_NNN the number is the message number. */
 #include <stddef.h>
 /* Loader resource: relative WORD offsets followed by literal NUL strings.
  * Zero entries remain offset zero; entry 182 deliberately shares a suffix.
@@ -69,12 +72,17 @@ struct diagnostic_message_payload {
     char message_041[53];
     char message_042[57];
     char message_043[18];
+#ifndef IDE
     char message_044[31];
+#endif
     char message_045[27];
     char message_046[35];
     char message_047[30];
     char message_048[19];
     char message_049[27];
+#ifdef IDE
+    char ide_message_050[35];
+#endif
     char message_050[29];
     char message_051[34];
     char message_052[27];
@@ -83,7 +91,9 @@ struct diagnostic_message_payload {
     char message_055[23];
     char message_056[33];
     char message_057[20];
+#ifndef IDE
     char message_058[28];
+#endif
     char message_059[16];
     char message_060[35];
     char message_061[23];
@@ -96,7 +106,12 @@ struct diagnostic_message_payload {
     char message_068[19];
     char message_069[22];
     char message_070[28];
+#ifdef IDE
+    char ide_message_072[20];
+#endif
+#ifndef IDE
     char message_071[20];
+#endif
     char message_072[24];
     char message_073[27];
     char message_074[20];
@@ -116,9 +131,19 @@ struct diagnostic_message_payload {
     char message_088[22];
     char message_089[24];
     char message_090[25];
+#ifdef IDE
+    char ide_message_093[29];
+#endif
     char message_091[31];
+#ifdef IDE
+    char ide_message_095[29];
+#endif
     char message_092[24];
     char message_093[30];
+#ifdef IDE
+    char ide_message_098[11];
+    char ide_message_099[39];
+#endif
     char message_094[51];
     char message_095[32];
     char message_096[39];
@@ -201,6 +226,9 @@ struct diagnostic_message_payload {
     char message_173[52];
     char message_174[30];
     char message_175[13];
+#ifdef IDE
+    char ide_message_183[32];
+#endif
     char message_176[44];
     char message_177[37];
     char message_178[44];
@@ -303,6 +331,12 @@ struct diagnostic_message_payload {
     char message_275[42];
     char message_276[41];
     char message_277[46];
+#ifdef IDE
+    char ide_message_286[29];
+    char ide_message_287[45];
+    char ide_message_288[33];
+    char ide_message_289[47];
+#endif
     char message_278[38];
     char message_279[65];
     char message_280[52];
@@ -383,7 +417,12 @@ struct diagnostic_message_payload {
     char message_355[52];
     char message_356[28];
 };
-typedef char payload_size_must_be_13406[(sizeof(struct diagnostic_message_payload)==13406)?1:-1];
+#ifdef IDE
+#define PAYLOAD_SIZE 13676
+#else
+#define PAYLOAD_SIZE 13406
+#endif
+typedef char payload_size_must_be_right[(sizeof(struct diagnostic_message_payload)==PAYLOAD_SIZE)?1:-1];
 /* The data: the offset table (each line notes its message number), then the strings
    in the order of the message_NNN fields. */
 static struct diagnostic_message_payload far private_message_payload = {
@@ -432,13 +471,21 @@ static struct diagnostic_message_payload far private_message_payload = {
         offsetof(struct diagnostic_message_payload, message_041), /* 41 */
         offsetof(struct diagnostic_message_payload, message_042), /* 42 */
         offsetof(struct diagnostic_message_payload, message_043), /* 43 */
+#ifdef IDE
+        0, /* 44 */
+#else
         offsetof(struct diagnostic_message_payload, message_044), /* 44 */
+#endif
         offsetof(struct diagnostic_message_payload, message_045), /* 45 */
         offsetof(struct diagnostic_message_payload, message_046), /* 46 */
         offsetof(struct diagnostic_message_payload, message_047), /* 47 */
         offsetof(struct diagnostic_message_payload, message_048), /* 48 */
         offsetof(struct diagnostic_message_payload, message_049), /* 49 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_050), /* 50 */
+#else
         0, /* 50 */
+#endif
         offsetof(struct diagnostic_message_payload, message_050), /* 51 */
         offsetof(struct diagnostic_message_payload, message_051), /* 52 */
         offsetof(struct diagnostic_message_payload, message_052), /* 53 */
@@ -447,7 +494,11 @@ static struct diagnostic_message_payload far private_message_payload = {
         offsetof(struct diagnostic_message_payload, message_055), /* 56 */
         offsetof(struct diagnostic_message_payload, message_056), /* 57 */
         offsetof(struct diagnostic_message_payload, message_057), /* 58 */
+#ifdef IDE
+        0, /* 59 */
+#else
         offsetof(struct diagnostic_message_payload, message_058), /* 59 */
+#endif
         offsetof(struct diagnostic_message_payload, message_059), /* 60 */
         offsetof(struct diagnostic_message_payload, message_060), /* 61 */
         offsetof(struct diagnostic_message_payload, message_061), /* 62 */
@@ -460,8 +511,16 @@ static struct diagnostic_message_payload far private_message_payload = {
         offsetof(struct diagnostic_message_payload, message_068), /* 69 */
         offsetof(struct diagnostic_message_payload, message_069), /* 70 */
         offsetof(struct diagnostic_message_payload, message_070), /* 71 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_072), /* 72 */
+#else
         0, /* 72 */
+#endif
+#ifdef IDE
+        0, /* 73 */
+#else
         offsetof(struct diagnostic_message_payload, message_071), /* 73 */
+#endif
         offsetof(struct diagnostic_message_payload, message_072), /* 74 */
         offsetof(struct diagnostic_message_payload, message_073), /* 75 */
         offsetof(struct diagnostic_message_payload, message_074), /* 76 */
@@ -481,13 +540,26 @@ static struct diagnostic_message_payload far private_message_payload = {
         offsetof(struct diagnostic_message_payload, message_088), /* 90 */
         offsetof(struct diagnostic_message_payload, message_089), /* 91 */
         offsetof(struct diagnostic_message_payload, message_090), /* 92 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_093), /* 93 */
+#else
         0, /* 93 */
+#endif
         offsetof(struct diagnostic_message_payload, message_091), /* 94 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_095), /* 95 */
+#else
         0, /* 95 */
+#endif
         offsetof(struct diagnostic_message_payload, message_092), /* 96 */
         offsetof(struct diagnostic_message_payload, message_093), /* 97 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_098), /* 98 */
+        offsetof(struct diagnostic_message_payload, ide_message_099), /* 99 */
+#else
         0, /* 98 */
         0, /* 99 */
+#endif
         offsetof(struct diagnostic_message_payload, message_094), /* 100 */
         offsetof(struct diagnostic_message_payload, message_095), /* 101 */
         offsetof(struct diagnostic_message_payload, message_096), /* 102 */
@@ -571,7 +643,11 @@ static struct diagnostic_message_payload far private_message_payload = {
         offsetof(struct diagnostic_message_payload, message_174), /* 180 */
         offsetof(struct diagnostic_message_payload, message_175), /* 181 */
         offsetof(struct diagnostic_message_payload, message_160)+15, /* 182 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_183), /* 183 */
+#else
         0, /* 183 */
+#endif
         offsetof(struct diagnostic_message_payload, message_176), /* 184 */
         offsetof(struct diagnostic_message_payload, message_177), /* 185 */
         offsetof(struct diagnostic_message_payload, message_178), /* 186 */
@@ -674,10 +750,17 @@ static struct diagnostic_message_payload far private_message_payload = {
         offsetof(struct diagnostic_message_payload, message_275), /* 283 */
         offsetof(struct diagnostic_message_payload, message_276), /* 284 */
         offsetof(struct diagnostic_message_payload, message_277), /* 285 */
+#ifdef IDE
+        offsetof(struct diagnostic_message_payload, ide_message_286), /* 286 */
+        offsetof(struct diagnostic_message_payload, ide_message_287), /* 287 */
+        offsetof(struct diagnostic_message_payload, ide_message_288), /* 288 */
+        offsetof(struct diagnostic_message_payload, ide_message_289), /* 289 */
+#else
         0, /* 286 */
         0, /* 287 */
         0, /* 288 */
         0, /* 289 */
+#endif
         offsetof(struct diagnostic_message_payload, message_278), /* 290 */
         offsetof(struct diagnostic_message_payload, message_279), /* 291 */
         offsetof(struct diagnostic_message_payload, message_280), /* 292 */
@@ -826,12 +909,17 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Unexpected end of file in comment started on line %d",
     "Unexpected end of file in conditional started on line %d",
     "Expression syntax",
+#ifndef IDE
     "Unable to execute command '%s'",
+#endif
     "Too few parameters in call",
     "Too few parameters in call to '%s'",
     "Illegal use of floating point",
     "File name too long",
     "Conflicting type modifiers",
+#ifdef IDE
+    "Not a valid expression format type",
+#endif
     "Goto statement missing label",
     "Group overflowed maximum size: %s",
     "Bad ifdef directive syntax",
@@ -840,7 +928,9 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Illegal initialization",
     "Unable to open include file '%s'",
     "No file name ending",
+#ifndef IDE
     "Unable to create turboc.$ln",
+#endif
     "Lvalue required",
     "Too many error or warning messages",
     "%s statement missing (",
@@ -853,7 +943,12 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Too many exponents",
     "Too many initializers",
     "Inline assembly not allowed",
+#ifdef IDE
+    "No type information",
+#endif
+#ifndef IDE
     "No file names given",
+#endif
     "Incorrect number format",
     "Numeric constant too large",
     "Illegal octal digit",
@@ -873,9 +968,19 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Undefined symbol '%s'",
     "Incorrect %s option: %s",
     "Could not find file '%s'",
+#ifdef IDE
+    "Repeat count needs an lvalue",
+#endif
     "Nonportable pointer conversion",
+#ifdef IDE
+    "Side effects are not allowed",
+#endif
     "Extra parameter in call",
     "Extra parameter in call to %s",
+#ifdef IDE
+    "User break",
+    "Conversion of near pointer not allowed",
+#endif
     "Multiple base classes require explicit class names",
     "Field '%s' is ambiguous in '%s'",
     "'%s' cannot be distinguished from '%s'",
@@ -958,6 +1063,9 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Declaration does not specify a tag or an identifier",
     "Expression is too complicated",
     "Unexpected }",
+#ifdef IDE
+    "Cannot access an inactive scope",
+#endif
     "Union members cannot require initialization",
     "Expression of integral type expected",
     "Function defined inline after use as extern",
@@ -1060,6 +1168,12 @@ static struct diagnostic_message_payload far private_message_payload = {
     "Pure function '%s' not overridden in '%s'",
     "Bad virtual function type match for '%s'",
     "Ambiguous conversion functions: '%s' and '%s'",
+#ifdef IDE
+    "Function calls not supported",
+    "Overloaded function resolution not supported",
+    "'new' and 'delete' not supported",
+    "Cannot evaluate; requires a temporary variable",
+#endif
     "Function '%s' should have a prototype",
     "Overlays only supported in medium, large, and huge memory models",
     "Cannot define a pointer or reference to a reference",
