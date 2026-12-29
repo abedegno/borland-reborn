@@ -183,7 +183,7 @@ What must keep its place, all of it Borland's design:
 - An overlay of class `@OVYDATA` must be one object. There are 25: most of the files of `dialogs/`, the menus, the texts and the key table. Give a new dialog a source file, and so an overlay, of its own, or add it to an
   existing file; never put a second object into one of these overlays. TLINK makes a stub only for the first object of such an overlay (`MAKE_STUB_SEGMENTS` in [../tlink/src/core/LINK.ASM](../tlink/src/core/LINK.ASM)).
   The relocations of the second then go into the header, where TLINK has not counted them, and the table lies over the beginning of the program: 4,799 entries with room for 2,032 when nearly all of these
-  overlays had two objects. **TLINK gives no message.** The table lay over 618 bytes of the start-up code (`C0.ASM`), so such a program cannot start. The number of relocations as such is no limit: TLINK makes the header as large as it has counted. Overlays of code may have any number of objects.
+  overlays had two objects. **TLINK gives no message.** The table lay over 618 bytes of the start-up code (`C0.ASM`); nobody has tried to run that program. The number of relocations as such is no limit: TLINK makes the header as large as it has counted. Overlays of code may have any number of objects.
   `tools/pad.py` checks the size of the table; for a program linked in another way compare the words at 06h (entries) and 08h (size of the header in paragraphs): entries * 4 + 3Eh must fit.
 - `BCINST` finds the options in `BC.EXE` by the mark `$*$*$*` and by distances from it, so the block of `main/SETTINGS.C` from `fileMark` to `sectionTable` stays together.
 - Three files hold variables that other code takes as one block, so nothing may come between them (their headings say it too): the colours in `screen/SCRCOLRS.C` from `menuBarColours` to `dialogColours`, all of
@@ -192,6 +192,9 @@ What must keep its place, all of it Borland's design:
 
 No check of the bytes shows an address that a source has as a number, because the number is right in Borland's program. The first run of a padded program found eight: near calls from one assembler module
 of the run-time library to another, written as a distance (`call near ptr $-0CFh`). They have names now. So after a change like that, run the padded program as well.
+
+Two files that the IDE writes are not the same byte for byte in a padded program, and that is no fault of the padding. `noteDependency()` in `project/PROJITEM.C` makes a new list by copying a whole `struct dependencies` from a variable of
+one byte, so what is on the stack after it goes into the `.PRJ` file, addresses too. The `.DSK` file has a few such bytes in the records of the windows; there two runs of Borland's own `BC.EXE` differ as well.
 
 ## The switches
 

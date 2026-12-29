@@ -110,7 +110,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tfinst/`](tfinst/) | `TFINST.EXE`, the same for Turbo Profiler | Complete: one source with `TDINST`, byte-identical; `make check` in `tdinst` builds both |
 | [`tdw/`](tdw/) | `TDW.EXE`, Turbo Debugger for Windows | Complete: C, one source with `td`, byte-identical, but only with Borland C++ 2.0's compiler changed: again one that was not released |
 | [`td286/`](td286/) | `TD286.EXE`, Turbo Debugger in the 286's protected mode | Partly: one source with `td`, and the file comes out byte-identical, but A.I. Architects' driver and kernel in it are taken from the original |
-| [`bc/`](bc/) | `BC.EXE`, the IDE | Nearly: all of its code has a source. `make trial` links it, with some objects corrected first, and 14 of 1,018,928 bytes differ |
+| [`bc/`](bc/) | `BC.EXE`, the IDE | Nearly: all of its code has a source. `make trial` links it, with some objects corrected first, and 14 of 1,018,928 bytes differ. A build 54,000 bytes larger ran like the original (`make padded`) |
 | [`bcx/`](bcx/) | `BCX.OVY`, the IDE in protected mode | Links identical: one source with `bc`; `make trial-bcx` there links it from the sources, with some objects corrected first |
 | [`bcinst/`](bcinst/) | `BCINST.EXE`, which changes the settings of the IDE | Complete: Turbo Pascal 5.5 and TASM, byte-identical, 110,608 bytes |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |

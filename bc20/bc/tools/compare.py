@@ -205,10 +205,20 @@ class Finder:
         self.keys = [[k for k, _, _ in shape(bytes(g.code))] for g in I.code]
         for j, m in enumerate(self.keys):
             for i in range(len(m) - self.N + 1): self.ix[self.key(m, i)].add(j)
+        # the offsets in link/link.tsv come first: two routines can have the same bytes (rtl/ULDIV10.ASM, and divideBy10 in NUMTEXT.ASM)
+        self.listed = {}
+        for line in open(os.path.join(BC, 'link', 'link.tsv')):
+            f = line.split('\t')
+            if not line.startswith('#') and len(f) > 1:
+                self.listed[os.path.realpath(os.path.join(BC, '..', f[0]))] = [int(x, 16) for x in re.findall(r'\bseg\d+:([0-9A-F]{4})\b', f[1])]
 
     def key(self, m, i): return tuple(bare(x) for x in m[i:i + self.N])
 
-    def find(self, o):
+    def find(self, o, path=None):
+        for at in self.listed.get(os.path.realpath(path) if path else None, ()):
+            for g in self.I.code:
+                p = at - g.org
+                if len(o.code) > 12 and 0 <= p <= len(g.code) - len(o.code) and masked_equal(o, g, p): return g, p
         for g in self.I.code:
             if len(o.code) == len(g.code) and masked_equal(o, g): return g, 0
         if len(o.code) > 12:
@@ -267,7 +277,7 @@ class Result: pass
 
 def compare(path, data, I, F):
     r = Result(); r.path = path; r.order = False; r.obj = o = Obj(data); r.names = functions(path) if path.endswith('.C') else []
-    r.seg, r.at = F.find(o); r.exact = r.seg is not None and r.at is not None and masked_equal(o, r.seg, r.at)
+    r.seg, r.at = F.find(o, path); r.exact = r.seg is not None and r.at is not None and masked_equal(o, r.seg, r.at)
     r.whole = r.exact and len(o.code) == len(r.seg.code); r.tables = []
     r.funcs, r.extra = [], []; r.data = wrong_data(r, I) if r.exact else []
     if r.data: r.exact = r.whole = False
