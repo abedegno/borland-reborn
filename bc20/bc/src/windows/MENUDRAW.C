@@ -5,7 +5,7 @@
 #include "HANDLES.H"
 #include "FILENAME.H"
 #include "SCREEN.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "MENUS.H"
 #include "SHORTNAM.H"
 #include "COMPILER.H"

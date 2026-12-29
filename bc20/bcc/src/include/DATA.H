@@ -5,7 +5,7 @@
    bytes) are declared in each source as it compiled, not here. */
 #ifndef DATA_H
 #define DATA_H
-#ifdef IDE      /* the IDE's variables: these spellings give their places in its _BSS (bc20/bc/src/MESSAGE.C) */
+#ifdef IDE      /* the IDE's variables: these spellings give their places in its _BSS (bc20/bc/src/make/MESSAGE.C) */
 #define LOGICAL_LINE reportedLine
 #define DIAGNOSTIC_COUNT reportedCount
 #endif

@@ -8,14 +8,14 @@ BCX = os.path.dirname(HERE)
 COPY = os.path.join(BCX, 'build', 'controls')
 # file, what it is, the text as a pattern, what comes in its place (every time it is there)
 IDE = [
-    ('BREAKTAB.C', 'no mistake', None, None),
-    ('BREAKTAB.C', 'another constant', r'== *0\)', '== 1)'),
-    ('BREAKTAB.C', 'the call of another function', r'!fileExists\(', '!IN_EDITOR('),
-    ('ENABLE.C', 'no mistake', None, None),
-    ('ENABLE.C', 'a test turned round', r'if *\((\w)', r'if (!\1'),
-    ('SELECTOR.ASM', 'no mistake', None, None),
-    ('SELECTOR.ASM', 'another constant', r'mov\tdx, 16', 'mov\tdx, 8'),
-    ('SELECTOR.ASM', 'another variable', r'haveExtended', 'EXTENDEDSIZE'),
+    ('debugger/BREAKTAB.C', 'no mistake', None, None),
+    ('debugger/BREAKTAB.C', 'another constant', r'== *0\)', '== 1)'),
+    ('debugger/BREAKTAB.C', 'the call of another function', r'!fileExists\(', '!IN_EDITOR('),
+    ('main/ENABLE.C', 'no mistake', None, None),
+    ('main/ENABLE.C', 'a test turned round', r'if *\((\w)', r'if (!\1'),
+    ('screen/SELECTOR.ASM', 'no mistake', None, None),
+    ('screen/SELECTOR.ASM', 'another constant', r'mov\tdx, 16', 'mov\tdx, 8'),
+    ('screen/SELECTOR.ASM', 'another variable', r'haveExtended', 'EXTENDEDSIZE'),
 ]
 COMPILER = [
     ('parser/TYPSTART.C', 'no mistake', None, None),

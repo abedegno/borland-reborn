@@ -27,7 +27,7 @@ typedef struct transferProgram {	/* 323 bytes */
 extern transferProgram far transferPrograms[];		/* TRANSFER.C */
 extern transferProgram far defaultTranslators[];	/* TRANSLAT.C */
 
-/* ---- TOOLS.C. match: in the order of the overlay's stub, whose key the linker makes from these names */
+/* ---- RUNTRANS.C. match: in the order of the overlay's stub, whose key the linker makes from these names */
 #define NOT_THERE	(-1)
 
 /* what the functions for macros do with a line */

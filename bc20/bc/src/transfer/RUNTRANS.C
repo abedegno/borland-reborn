@@ -1,6 +1,6 @@
 /* target: ovr182 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* TOOLS.C: the transfer programs: the system menu's items for them, the macros of their command lines, how they run and what
+/* RUNTRANS.C: the transfer programs: the system menu's items for them, the macros of their command lines, how they run and what
    becomes of their output, and the dialogs of Options|Transfer.
 
    The output goes to a file, PIPE. $CAP EDIT shows that in an editor window. $CAP MSG() gives it to a filter, a program that reads it and

@@ -90,7 +90,7 @@ extern int takeNextWindowCommand(void);
 extern int repaintWholeScreenCommand(void);
 extern int emptyAllWindowsCommand(void);
 
-/* ---- TOOLS.C */
+/* ---- RUNTRANS.C */
 extern int commandRunTransfer(void);
 
 /* ---- WATCH.C */

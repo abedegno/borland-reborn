@@ -120,7 +120,7 @@ extern int leaveAddItem(int answer);
 extern void drawWindowLine(void far *list, int line, int event);
 extern int pressedDelete(void);
 
-/* ---- TOOLS.C */
+/* ---- RUNTRANS.C */
 extern int pressedEditProgram(void);
 extern int pressedDeleteProgram(void);
 extern int pressedTransferNew(void);

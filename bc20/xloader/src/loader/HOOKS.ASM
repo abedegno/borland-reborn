@@ -1,5 +1,5 @@
 ; HOOKS.ASM: the interrupts of the program that is being debugged.  DEBUGGER.ASM lets the program run; the handlers here stop it.
-; The real-mode IDE has the same code in ../../../bc/src/TRAPINTS.ASM, and the names here are that file's.
+; The real-mode IDE has the same code in ../../../bc/src/debugger/TRAPINTS.ASM, and the names here are that file's.
 ;
 ; INT 1 and INT 3 save the program's registers, take the stack of whoever let the program go on, and return to him.  The
 ; keyboard's INT 9 is watched for Ctrl-Break.  INT 10h, 13h and 21h are counted while they work (inSystem): Ctrl-Break must not

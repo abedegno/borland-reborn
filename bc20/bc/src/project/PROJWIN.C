@@ -24,7 +24,7 @@
 #include "HELPNUMS.H"
 #include "LISTKEY.H"
 #include "MENUS.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "IDEMAIN.H"
 #include "EDITOR.H"
 #include "SAVEDWIN.H"

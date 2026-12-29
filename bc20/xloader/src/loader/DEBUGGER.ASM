@@ -3,7 +3,7 @@
 ;
 ; The protected-mode IDE cannot do this itself: the program runs in real mode, and so must the code that starts, steps and stops it.
 ; BCX.OVY asks for it with server function 1000h (serveRun).  This is the IDE's own debugger: the real-mode BC.EXE has nearly the
-; same code in ../../../bc/src/RUNDEBUG.ASM, and the names here are that file's.  What only the IDE knows (the symbols, the
+; same code in ../../../bc/src/debugger/RUNDEBUG.ASM, and the names here are that file's.  What only the IDE knows (the symbols, the
 ; conditions of the breakpoints, the screen) the loader asks it for: lookUpLine and the functions after it, at the end of this file.
 ; TLINKX.EXE and BCCX.EXE have the module too, and their programs do not use it.
 ;

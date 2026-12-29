@@ -1,6 +1,6 @@
-/* COMMANDS.H: the commands of the menus */
-#ifndef COMMANDS_H
-#define COMMANDS_H
+/* ENABLE.H: the commands of the menus */
+#ifndef ENABLE_H
+#define ENABLE_H
 
 /* a command that is not always possible, and its bit in disabledCommands */
 struct commandBit { int command; char bit; char unused; };

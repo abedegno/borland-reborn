@@ -56,7 +56,7 @@ def compile_bcc(paths):
         cc, cmd = b.command(p); t = b.text(p)
         n = hashlib.sha1(repr((cc, cmd, b.for_ide(p) if ' -DIDE ' in cmd else t, sorted(b.headers(t).items()))).encode('latin1')).hexdigest()[:20] + '.OBJ'
         if not os.path.exists(os.path.join(b.WORK, n)) and os.path.exists(os.path.join(b.STORE, n)): shutil.copy(os.path.join(b.STORE, n), b.WORK)
-    r = b.compile_many(paths, jobs=1)
+    r = b.compile_many(paths, jobs=4)
     r = {p: d and named(d, p) for p, d in r.items()}
     for p in paths:
         if not r.get(p): print('NOT compiled:', p, (b.errors.get(p) or '')[-600:])
@@ -80,7 +80,7 @@ def compile_ide(paths, B):
         if os.path.exists(k): out[p] = open(k, 'rb').read()
         else: todo.append((p, k))
     if todo:
-        r = build(c, [p for p, _ in todo], jobs=1)
+        r = build(c, [p for p, _ in todo], jobs=4)
         for p, k in todo:
             ok, said = r[c.stem(p)]
             if ok: shutil.copy(c.obj(c.stem(p)), k); out[p] = open(k, 'rb').read()

@@ -22,7 +22,7 @@
 #include "KEYS.H"
 #include "MOUSE.H"
 #include "CATCH.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "IDEWIN.H"
 #include "MENUCMDS.H"
 #include "MENUS.H"

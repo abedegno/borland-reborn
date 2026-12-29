@@ -14,7 +14,7 @@
 #include "TEXTS.H"
 #include "NOTICE.H"
 #include "KEYS.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "MENUS.H"
 #include "IDEWIN.H"
 #include "IDEMAIN.H"

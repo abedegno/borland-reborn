@@ -6,7 +6,7 @@ typedef struct {
 	char far *text;			/* the letter of a ~ is its key */
 	char letter;			/* the key that chooses it; its first place in the text has another colour */
 	int (far *run)(void);		/* the command. Gives a key back: -1 goes back to the menu, other ones leave all menus */
-	unsigned char bit;		/* CB_: the bit in disabledCommands (COMMANDS.H) */
+	unsigned char bit;		/* CB_: the bit in disabledCommands (ENABLE.H) */
 	unsigned char kind;		/* MK_ */
 	void far *argument;		/* the menu that opens, the dialog that showGivenDialog() shows, or what stands beside the text */
 	int help;			/* HC_ */

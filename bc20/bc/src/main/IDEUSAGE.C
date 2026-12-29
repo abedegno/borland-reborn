@@ -1,6 +1,6 @@
 /* target: ovr162 */
-/* opts: -mm -p -Y -O -Z -d -y -zRSYNTAX_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
-/* SYNTAX.C: what BC /? and BC /H show */
+/* opts: -mm -p -Y -O -Z -d -y -zRIDEUSAGE_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
+/* IDEUSAGE.C: what BC /? and BC /H show */
 
 char commandLineHelp[] =
 	"Borland C++ Version 2.0  Copyright (c) 1990, 1991 Borland International\n"

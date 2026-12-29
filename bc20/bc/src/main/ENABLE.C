@@ -6,7 +6,7 @@
 #include "MENUS.H"
 #include "MAINLOOP.H"
 #include "DEBUGGER.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 
 unsigned long disabledCommands = 0;
 

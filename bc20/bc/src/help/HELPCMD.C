@@ -11,7 +11,7 @@
 #include "HELPFILE.H"
 #include "HANDLES.H"
 #include "CATCH.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "MENUS.H"
 #include "IDEMAIN.H"
 #include "EDBUFFER.H"

@@ -20,7 +20,8 @@ import contextlib, glob, importlib, io
 OUTSIDE = [os.path.join('..', 'tlink', 'src', 'core', f + '.ASM') for f in (
     'TLSTART PASS1 PASS2 DEBUGINF POOLS LINK SUPPORT TEXTOUT NEWEXE DEFFILE IDEHOST LASTERR REPORT TLDATA').split()]
 # folders of src/ besides include/
-FOLDERS = ['', 'pages', 'editor', 'overlay']
+FOLDERS = ['debugger', 'dialogs', 'editor', 'eval', 'float', 'help', 'keys', 'main', 'make', 'overlay', 'pages',
+           'project', 'screen', 'symbols', 'texts', 'tools', 'transfer', 'windows']
 # the overlay manager's data. Not equal yet by this check, for bytes that only a link can show; not counted
 OPEN = ['OVRDAT.ASM',    # seg112:01A2, an offset that the check counts from the group
         'OVRDATA.ASM']   # seg112:0120, the int 3Fh that TLINK fills in

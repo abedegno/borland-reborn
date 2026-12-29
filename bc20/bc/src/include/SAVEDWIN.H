@@ -1,4 +1,4 @@
-/* SAVEDWIN.H: windows that are kept while they are not on the screen (SCREENS.C): for each of the lists one block, with
+/* SAVEDWIN.H: windows that are kept while they are not on the screen (SAVEDWIN.C): for each of the lists one block, with
    one record behind the other */
 #ifndef SAVEDWIN_H
 #define SAVEDWIN_H
@@ -36,7 +36,7 @@ extern struct savedView savedView;
 extern char specialText;		/* SAVED_ of the text whose window opens now */
 extern unsigned savedHandle[2];
 
-/* ---- SCREENS.C */
+/* ---- SAVEDWIN.C */
 extern void forgetRecord(struct saved far *p);
 extern struct saved far *getRecord(int n, int kind, int state);
 extern struct saved far *usualRecord(int n, int kind);		/* state is SAVED_FILE */

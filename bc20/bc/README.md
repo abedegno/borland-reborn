@@ -14,6 +14,31 @@ and what is known, and `../../.venv/bin/python tools/idetest.py` checks these fi
 
 The tables below are about the compiler, the part that was done first.
 
+## The directories of src
+
+| | |
+|---|---|
+| [main](src/main/) | the start and the main loop, the commands, the options, the memory, errors |
+| [make](src/make/) | making the project: the compiler, the linker, their messages |
+| [project](src/project/) | the project and its files, its window |
+| [transfer](src/transfer/) | the programs of the system menu (Options, Transfer) |
+| [debugger](src/debugger/) | breakpoints, running the program, the Watch, Inspector and Register windows |
+| [symbols](src/symbols/) | the symbol table of the debugged program, its stack and its classes |
+| [eval](src/eval/) | expressions of the debugger, and values as text |
+| [editor](src/editor/) | the editor's engine in assembler, and the C around it: windows, files, blocks |
+| [help](src/help/) | the help window and its file |
+| [dialogs](src/dialogs/) | the dialogs, their controls, and the functions behind them |
+| [windows](src/windows/) | the windows, the menus, the status line |
+| [pages](src/pages/) | the screen library in assembler: windows that cover one another |
+| [screen](src/screen/) | the video adapter, the user's screen, the colours |
+| [keys](src/keys/) | the keyboard and the mouse |
+| [texts](src/texts/) | texts and hints |
+| [tools](src/tools/) | small functions for texts, files and numbers |
+| [float](src/float/) | long double, to text and back |
+| [overlay](src/overlay/) | the overlay manager's part of the IDE |
+| [data](src/data/) | variables for the trial link that no C source defines |
+| [include](src/include/) | the headers |
+
 ## Status
 
 | | |

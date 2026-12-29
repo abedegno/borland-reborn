@@ -522,7 +522,7 @@ SHA-256: the first 12 digits. Archives that are split over several disks have al
 | 10 | TDW | `WRSETUP.EXE` | 10,752 | `bc1d64323cf0` | source | [`wrsetup/`](wrsetup/) |
 | 10 | TPROF | `TF386.EXE` | 24,614 | `65e4b20b3211` | source | [`td386/`](td386/) |
 | 10 | TPROF | `TFHELP.TFH` | 69,887 | `b176455d9cfd` | data |  |
-| 10 | TPROF | `TFINST.EXE` | 105,822 | `c239276a9436` | source | [`tdinst/`](tdinst/) |
+| 10 | TPROF | `TFINST.EXE` | 105,822 | `c239276a9436` | source | [`tfinst/`](tfinst/) |
 | 10 | TPROF | `TFREMOTE.EXE` | 24,170 | `d5caf5db5581` | source | [`tfremote/`](tfremote/) |
 | 10 | TPROF | `TPROF.EXE` | 331,104 | `efb56ba6da63` | source | [`tprof/`](tprof/) |
 | 11 | CLASSSRC | `ABSTARRY.CPP` | 13,791 | `11ca2d221667` | shipped |  |

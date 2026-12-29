@@ -1,6 +1,6 @@
 /* target: ovr146 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* SCREENS.C: the saved windows: for each of the lists one block, in which the records of the windows stand one after
+/* SAVEDWIN.C: the saved windows: for each of the lists one block, in which the records of the windows stand one after
    another.  List 0 has the windows that were closed one by one, so that each opens again at its place; list 1 has all
    windows, while another project or program needs the screen.  A block can move: a pointer to a record has the handle for
    its segment, and farAddress() gives the address */

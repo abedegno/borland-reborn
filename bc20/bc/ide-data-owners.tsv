@@ -25,7 +25,7 @@
 16E0	1FCD	_DATA	RUNDEBUG.ASM	assembler	
 1FCE	2013	_DATA	DEBUGCMD.C	proved	the checker compares it
 2014	2015	_DATA	DEBUGRUN.C	proved	the checker compares it
-2016	2018	_DATA	SCREENS.C	proved	the checker compares it
+2016	2018	_DATA	SAVEDWIN.C	proved	the checker compares it
 2019	2019	_DATA	-	pad	a word begins behind it
 201A	203D	_DATA	ENVIROPT.C	proved	the checker compares it
 203E	2157	_DATA	DIALOG.C	proved	the checker compares it
@@ -70,7 +70,7 @@
 298F	298F	_DATA	-	pad	a word begins behind it
 2990	29F3	_DATA	ENABLE.C	proved	the checker compares it
 29F4	2A03	_DATA	NUMTEXT.ASM	assembler	
-2A04	2A8C	_DATA	TOOLS.C	proved	the checker compares it
+2A04	2A8C	_DATA	RUNTRANS.C	proved	the checker compares it
 2A8D	2A8D	_DATA	-	pad	a word begins behind it
 2A8E	2AB9	_DATA	VIDEO.C	proved	the checker compares it
 2ABA	2AC3	_DATA	WATCH.C	proved	the checker compares it
@@ -180,7 +180,7 @@
 8EFC	8F09	_BSS	CTRLBRK.C	proved	the checker compares it
 8F0A	921D	_BSS	DEBUGCMD.C	proved	the checker compares it
 921E	921F	_BSS	DEBUGRUN.C	proved	the checker compares it
-9220	9239	_BSS	SCREENS.C	proved	the checker compares it
+9220	9239	_BSS	SAVEDWIN.C	proved	the checker compares it
 923A	923D	_BSS	ENVIROPT.C	proved	the checker compares it
 923E	927D	_BSS	DIALOG.C	proved	the checker compares it
 927E	9423	_BSS	FILEBOX.C	proved	the checker compares it
@@ -216,7 +216,7 @@ A006	A06D	_BSS	FILENAME.C	proved	the checker compares it
 A06E	A06E	_BSS	SWITCHAR.C	proved	the checker compares it
 A06F	A06F	_BSS	-	pad	a word begins behind it
 A070	A075	_BSS	KEYTIMER.C	proved	the checker compares it
-A076	A395	_BSS	TOOLS.C	proved	the checker compares it
+A076	A395	_BSS	RUNTRANS.C	proved	the checker compares it
 A396	A397	_BSS	IDEFILE.C	proved	the checker compares it
 A398	A587	_BSS	VIDEO.C	proved	the checker compares it
 A588	A599	_BSS	WATCH.C	proved	the checker compares it

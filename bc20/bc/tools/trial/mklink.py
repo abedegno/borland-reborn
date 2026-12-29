@@ -9,7 +9,7 @@ for x in json.load(open(os.path.join(BC, 'build', 'state.json'))):
     s = [z for z in s if z.flags & 2 or z.start <= x['at'] + z.start < z.end]
     out.append((s[0].index, x['at'], 'bcc/src/' + x['file'], '%s:%04X' % (im.name(s[0].index), x['at'] + (0 if s[0].flags & 2 else s[0].start)), x['size']))
 L = [os.path.join(TREE, 'src', n) for n in open(os.path.join(TREE, 'ide-matched.txt')).read().split()]
-for f in sorted(glob.glob(TREE + '/src/*.C') + glob.glob(TREE + '/src/*.ASM') + glob.glob(TREE + '/src/pages/*.ASM') + glob.glob(TREE + '/src/editor/*.ASM')) + sorted(glob.glob(BC + '/../tlink/src/core/*.ASM')):
+for f in sorted([f for f in glob.glob(TREE + '/src/*/*.C') + glob.glob(TREE + '/src/*/*.ASM') if os.path.basename(os.path.dirname(f)) not in ('overlay', 'data')]) + sorted(glob.glob(BC + '/../tlink/src/core/*.ASM')):
     t = open(f, encoding='latin1').read(4000); g = ideimage.segments(f)
     pl = re.findall(r'/\* place: (\w+) (\w+:\w+) \*/', t); m = re.search(r'/\* part: (\w+)-', t)
     if not g or not re.match('seg|ovr', g[0]): print('no target in this program', f); continue

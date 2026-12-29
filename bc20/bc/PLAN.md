@@ -71,7 +71,7 @@ extension, 410 full menus, 415 display mode, 419 search flags. Option names are 
 | HELPFILE.C | ovr160, whole | help | 339 |
 | EVALEND.C, SHOWCHAR.C | ovr200, ovr202, whole | debugger | 32, 230 |
 | BREAKTAB.C | ovr136, 0000-0054 | breakpoints | 84 |
-| SCREENS.C | ovr146, 0000-02A3 | windows | 675 |
+| SAVEDWIN.C | ovr146, 0000-02A3 | windows | 675 |
 | SAVENAME.C | ovr155, 0000-001B | editor | 27 |
 | td/src/float/FLTTOLD.C | seg097, whole | library; not in src/, because the source belongs to TD | 309 |
 | MESSAGE.C (another agent) | ovr191, whole | messages | 4,549 |
@@ -225,5 +225,5 @@ which alone can prove the order of the modules and the key of the names.
 - `bc/segments.tsv` guesses some segments wrongly: 03A0 is DOS file calls, not messages; 0C25, 053C and 15DA are screen and video, not memory.
 - Roles marked "calls" or "weak" come from callers alone and can be wrong: 0503 was called a screen exchange here, until its listing showed that it loads the program to debug.
 - Texts of dialogs are not in DGROUP: `mov ax,480h` is a segment number of an overlay (number * 8), not a constant.
-- A few forms in SCREENS.C are there only to match (`_AX = at`), with a comment. A better source may exist.
+- A few forms in SAVEDWIN.C are there only to match (`_AX = at`), with a comment. A better source may exist.
 - A name in the compiler part may stand for an IDE function: `MALLOC` is the IDE's own allocation in a locked handle (0524:0008).

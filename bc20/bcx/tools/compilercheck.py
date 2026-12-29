@@ -17,7 +17,7 @@ WORK = os.path.join(BCX, 'build', 'compiler')
 SIZE = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2}
 
 
-# in ../xloader/pm for BCCX.OVY only: the IDE has its own code for these (../bc/src/MEMORY.C, IDEMAIN.C)
+# in ../xloader/pm for BCCX.OVY only: the IDE has its own code for these (../bc/src/main/MEMORY.C, IDEMAIN.C)
 NOT_HERE = {'MEMINIT.C', 'BANKINIT.C', 'POOLMARK.C'}
 
 MANAGER = 'OVREXMEM.ASM', 'OVRMGR.ASM'     # the overlay manager

@@ -18,7 +18,7 @@
 #include "IDEWIN.H"
 #include "IDEMEM.H"
 #include "EDITOR.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "OPTIONS.H"
 #include "PROJECT.H"
 #include "MESSAGE.H"

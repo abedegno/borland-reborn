@@ -15,7 +15,7 @@
 #include "KEYS.H"
 #include "MOUSE.H"
 #include "FILENAME.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "MENUS.H"
 #include "MENUCMDS.H"
 #include "LISTKEY.H"

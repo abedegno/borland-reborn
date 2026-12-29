@@ -3,7 +3,7 @@
 #define INITPOOL_H
 #include "RTL.H"
 #include "HEAP.H"
-#ifdef IDE      /* the IDE's variables: these spellings give their places in its _BSS (bc20/bc/src/MESSAGE.C) */
+#ifdef IDE      /* the IDE's variables: these spellings give their places in its _BSS (bc20/bc/src/make/MESSAGE.C) */
 #define DIAGNOSTIC_COUNT reportedCount
 #endif
 struct OutputHooks { unsigned char representation[196]; };

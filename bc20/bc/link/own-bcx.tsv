@@ -7,7 +7,7 @@ rtl/lib/helpers/H_LURSH.ASM	seg000:03B4	measured
 rtl/lib/helpers/F_LXMUL.ASM	seg000:03D5	measured
 rtl/lib/helpers/H_SPUSH.ASM	seg000:03EC	measured
 rtl/lib/helpers/H_SCOPY.ASM	seg000:0413	measured
-bc/src/LONGTEXT.C	seg062:0009	only in BCX.OVY
+bc/src/tools/LONGTEXT.C	seg062:0009	only in BCX.OVY
 bcc/src/rtl/ULDIV10.ASM	seg053:0110	the library's own, beside the one in NUMTEXT.ASM, as in BC.EXE
 bcc/src/heap/RHCYCLE.C	seg044:005A	the one module of BC.EXE's heap that is here too
 bc/src/data/CIDREST.ASM	-	BC.EXE's 48 bytes behind the heap's variables; here they are in CIDHEAP.ASM

@@ -332,7 +332,7 @@ extern unsigned int far pascal blockWithOffset(unsigned int far *segment,unsigne
 
 /* beginEvaluation: gets the compiler ready for one expression of the debugger, at the place where the debugged program
    stands. Calls may be nested; only the first one does the work. Returns 1 after a fatal error, else 0.
-   endEvaluation in bc20/bc/src/EVALEND.C is the opposite. */
+   endEvaluation in bc20/bc/src/eval/EVALEND.C is the opposite. */
 int far beginEvaluation(void)
 {
     struct DebugSymbol function;

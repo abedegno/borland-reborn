@@ -7,7 +7,7 @@
 #include "KEYS.H"
 #include "MOUSE.H"
 #include "SCREEN.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "HELPNUMS.H"
 #include "MENUS.H"
 #include "MAINLOOP.H"

@@ -1,5 +1,5 @@
 ; PROGRAM.ASM: server functions 1100h to 1106h: loading a real-mode program for the protected-mode IDE, starting it, giving it to the
-; debugger, and ending it.  The real-mode IDE has the same code in ../../../bc/src/LOADPROG.ASM, and the names here are that file's.
+; debugger, and ending it.  The real-mode IDE has the same code in ../../../bc/src/debugger/LOADPROG.ASM, and the names here are that file's.
 ;
 ; DOS keeps in every program's prefix, at 2Eh, the stack of the program's last call.  When a loaded
 ; program ends, DOS goes on with the stack of its parent's prefix, and that must be the one of the load.  So

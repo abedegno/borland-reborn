@@ -32,7 +32,7 @@
 #include "TRANSFER.H"
 #include "DEBUGGER.H"
 #include "MENUS.H"
-#include "COMMANDS.H"
+#include "ENABLE.H"
 #include "MENUCMDS.H"
 #include "MAINLOOP.H"
 #include "EDBUFFER.H"
