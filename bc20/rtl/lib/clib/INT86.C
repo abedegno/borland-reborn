@@ -1,8 +1,14 @@
 /* opts: -B -Tm2 -O -Z */
+/* windows: -WE -B -Tm2 -O -Z */
 /* INT86.C: int86() and int86x() make a software interrupt with given registers */
 #include <dos.h>
 #include <_asm.h>
 #include <_io.h>
+#ifdef _Windows
+#include <windows.h>
+WORD far pascal AllocDStoCSAlias(WORD selector);
+WORD far pascal FreeSelector(WORD selector);
+#endif
 /* int86x with the segment registers as they are */
 int int86(int intno, union REGS *inregs, union REGS *outregs)
 {
@@ -19,9 +25,11 @@ int int86x(int intno, union REGS *inregs, union REGS *outregs, struct SREGS *seg
     void far *routine;
     unsigned char code[10];
     asm push ds
+#ifndef _Windows
     asm lea cx, code
     asm mov word ptr routine, cx
     asm mov word ptr routine + 2, ss
+#endif
     asm mov byte ptr code, 55h          /* push bp */
     asm mov byte ptr code + 1, 0CDh     /* int */
     asm mov ax, intno
@@ -33,9 +41,15 @@ int int86x(int intno, union REGS *inregs, union REGS *outregs, struct SREGS *seg
     asm ja ready
     asm mov byte ptr code + 3, 36h      /* pop word ptr ss:[...] */
     asm mov word ptr code + 4, 068Fh
-    asm mov word ptr code + 6, cx
+    asm mov word ptr code + 6, cx       /* bug: under Windows CX is not set yet (only read) */
     asm mov word ptr code + 8, 0CB5Dh
 ready:
+#ifdef _Windows
+    asm lea cx, code                    /* the stack is no code segment, so it needs an alias */
+    asm mov word ptr routine, cx
+    GlobalFix(_SS);
+    *((unsigned *) &routine + 1) = AllocDStoCSAlias(_SS);
+#endif
     asm LDS_ si, segregs
     asm push word ptr [si + S_ES]
     asm push word ptr [si + S_DS]
@@ -48,7 +62,13 @@ ready:
     asm mov si, [si + X_SI]
     asm pop ds
     asm pop es
+#ifdef _Windows
+    asm push bp
+#endif
     asm call dword ptr routine
+#ifdef _Windows
+    asm pop bp
+#endif
     asm pushf
     asm pushf
     asm push si
@@ -70,6 +90,14 @@ ready:
     asm mov [si + X_CX], cx
     asm mov [si + X_BX], bx
     asm mov [si + X_AX], ax
+#ifdef _Windows
+    asm pushf
+    asm push ax
+    FreeSelector(FP_SEG(routine));
+    GlobalUnfix(_SS);
+    asm pop ax
+    asm popf
+#endif
     asm pop ds
     asm jz done
     asm push ax

@@ -15,6 +15,28 @@
 #define CALL_(f) { asm call near ptr f; }
 #endif
 
+#ifdef _Windows
+
+/* What the emulator does by itself for DOS: E87TRANS.ASM's functions, which work on the 8087's stack. */
+void near _f87_Sine(void);
+void near _f87_Cosine(void);
+void near _f87_Tangent(void);
+void near _f87_ArcTan(void);
+void near _f87_Log(void);
+void near _f87_Log10(void);
+void near _f87_Exp(void);
+
+#define SHORTCUT(f) asm call near ptr f
+#define FAST_SIN    _f87_Sine
+#define FAST_COS    _f87_Cosine
+#define FAST_TAN    _f87_Tangent
+#define FAST_ATAN   _f87_ArcTan
+#define FAST_LOG    _f87_Log
+#define FAST_LOG10  _f87_Log10
+#define FAST_EXP    _f87_Exp
+
+#else
+
 /* The emulator's shortcuts: INT 3Eh and a function number, for work that takes several 8087
    instructions. The fourth byte is padding. */
 #define SHORTCUT(n) __emit__((char) 0xCD, (char) 0x3E, (char) (n), (char) 0x90)
@@ -25,6 +47,8 @@
 #define FAST_LOG    0xF4
 #define FAST_LOG10  0xF8
 #define FAST_EXP    0xFA
+
+#endif
 
 /* the formats __xcvt and __realcvt convert, given as the offset of the word with the sign */
 #define F_4BYTE   2             /* float */

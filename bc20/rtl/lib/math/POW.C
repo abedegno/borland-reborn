@@ -1,5 +1,6 @@
 /* opts: -B -O -Z -zR* -zTDATA */
 /* library: MATH */
+/* windows: -WE -B -Tm2 -O -Z */
 /* The power function. */
 #include <math.h>
 #include <_math.h>
@@ -115,7 +116,9 @@ by_log:
     asm mov     ax, status
     asm sahf
     asm jae     positive
+#ifndef _Windows                        /* bug: without it x stays on the 8087's stack (only read) */
     asm fstp    st(0)
+#endif
     result = *(double *) nan_pow;
     asm mov     si, DOMAIN
     asm jmp     error

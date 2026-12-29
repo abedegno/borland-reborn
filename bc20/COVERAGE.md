@@ -6,9 +6,9 @@ first table.
 
 | Word | Files | Bytes | |
 |---|---:|---:|---|
-| source | 85 | 5,272,293 | the repository has source that rebuilds the file, or links the same (its README says which) |
+| source | 89 | 5,481,701 | the repository has source that rebuilds the file, or links the same (its README says which) |
 | partly | 4 | 3,011,137 | the repository has a part of the source, but does not build the file |
-| none | 4 | 209,408 | Borland's, and there is no source here |
+| none | 0 | 0 | Borland's, and there is no source here |
 | shipped | 422 | 2,249,139 | source that Borland shipped, or built from source on the same disks |
 | data | 97 | 4,531,557 | not a program: text, help, pictures, fonts, project files, import libraries |
 | Microsoft | 4 | 365,846 | Microsoft's program, or probably so |
@@ -18,10 +18,6 @@ first table.
 
 | File | Bytes | | |
 |---|---:|---|---|
-| `CWINC.LIB` | 52,736 | none |  |
-| `CWINL.LIB` | 52,736 | none |  |
-| `CWINM.LIB` | 52,224 | none |  |
-| `CWINS.LIB` | 51,712 | none |  |
 | `TDW.EXE` | 461,824 | partly | [`tdw/`](tdw/) |
 | `TD286.EXE` | 509,661 | partly | [`td286/`](td286/) |
 | `BC.EXE` | 1,018,928 | partly | [`bc/`](bc/) |
@@ -384,10 +380,10 @@ SHA-256: the first 12 digits. Archives that are split over several disks have al
 | 8 | WINLIB | `C0WL.OBJ` | 1,641 | `5a1f39915886` | shipped | C0.ASM, C0D.ASM, C0W.ASM in STARTUP.ZIP; rebuilt in rtl/ |
 | 8 | WINLIB | `C0WM.OBJ` | 1,668 | `25ff12aef9e5` | shipped | C0.ASM, C0D.ASM, C0W.ASM in STARTUP.ZIP; rebuilt in rtl/ |
 | 8 | WINLIB | `C0WS.OBJ` | 1,665 | `9490c990299c` | shipped | C0.ASM, C0D.ASM, C0W.ASM in STARTUP.ZIP; rebuilt in rtl/ |
-| 8 | WINLIB | `CWINC.LIB` | 52,736 | `0c448fdd70a6` | none |  |
-| 8 | WINLIB | `CWINL.LIB` | 52,736 | `117ff393d1df` | none |  |
-| 8 | WINLIB | `CWINM.LIB` | 52,224 | `0706020b3278` | none |  |
-| 8 | WINLIB | `CWINS.LIB` | 51,712 | `8c2bcccac75b` | none |  |
+| 8 | WINLIB | `CWINC.LIB` | 52,736 | `0c448fdd70a6` | source | [`rtl/`](rtl/) |
+| 8 | WINLIB | `CWINL.LIB` | 52,736 | `117ff393d1df` | source | [`rtl/`](rtl/) |
+| 8 | WINLIB | `CWINM.LIB` | 52,224 | `0706020b3278` | source | [`rtl/`](rtl/) |
+| 8 | WINLIB | `CWINS.LIB` | 51,712 | `8c2bcccac75b` | source | [`rtl/`](rtl/) |
 | 9 | CHAPXMPL | `ADD.ASM` | 1,294 | `95773f656338` | shipped |  |
 | 9 | CHAPXMPL | `ADDPRO.PRO` | 429 | `3e9aa36a072d` | shipped |  |
 | 9 | CHAPXMPL | `ASMPROC.ASM` | 1,061 | `8600942d7f20` | shipped |  |

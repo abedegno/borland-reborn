@@ -1,5 +1,6 @@
 /* opts: -O -Z -zR* -zTDATA */
 /* library: MATH */
+/* windows: -WE -O -Z */
 /* The function a program can replace to handle math errors itself. */
 #include <math.h>
 

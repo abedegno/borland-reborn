@@ -1,5 +1,6 @@
 /* opts: -B -O -Z -zR* -zTDATA */
 /* library: MATH */
+/* windows: -WE -B -Tm2 -O -Z */
 /* The logarithm to base 10. */
 #include <math.h>
 #include <_math.h>

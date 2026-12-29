@@ -22,6 +22,8 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
 - [dosbuild.py](dosbuild.py): TASM and TLINK in headless DOS, and a TASM listing parser.
 - [libscan.py](libscan.py): finds the library modules an executable was linked with, and
   their public names by address.
+- [coverage.py](coverage.py): writes [../COVERAGE.md](../COVERAGE.md), every file on the disks with the source it has here;
+  `--check` says whether the page is up to date.
 - [fbcheck.py](fbcheck.py): checks that every instruction left as bytes is one TASM cannot write (see below).
 - [rawdecode.py](rawdecode.py), [rawfix.py](rawfix.py), [lstcheck.py](lstcheck.py): decode a
   hand-edited draft's remaining bytes in place, from entry points found in its tables (an IDT,

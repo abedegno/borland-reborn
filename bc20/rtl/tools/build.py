@@ -19,18 +19,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import libmatch as lm
 
 OUT = os.path.join(lm.R, 'build', 'libs')
-LIBRARIES = [k + m for k in ('C', 'MATH', 'OLDSTRM') for m in 'SCMLH'] + ['EMU', 'FP87', 'OVERLAY', 'GRAPHICS']
+LIBRARIES = [k + m for k in ('C', 'MATH', 'OLDSTRM') for m in 'SCMLH'] + ['CWIN' + m for m in 'SCML'] + ['EMU', 'FP87', 'OVERLAY', 'GRAPHICS']
 STARTUP = 'STARTUP'
 # TLIB's switches: /0 leaves the comment records out, /E adds the extended dictionary, /C: names
 # differ in case
-SWITCHES = {'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
+SWITCHES = {'CWIN': '/0', 'C': '/0 /C', 'OLDSTRM': '/0 /C', 'OVERLAY': '/C'}
 DEFAULT = '/0 /C /E'
 # FP87.LIB is EMU.LIB with other start-up and no emulator: it has these modules of it
 FROM_EMU = ['EMU087', 'E87TRAP', 'PROTFLAG', 'DEFLT87']
 
 
 def kind(name):
-    return re.sub(r'(C|MATH|OLDSTRM)[SCMLH]$', r'\1', name)
+    return re.sub(r'(C|MATH|OLDSTRM|CWIN)[SCMLH]$', r'\1', name)
 
 
 def put_together(name, modules):
@@ -60,7 +60,7 @@ def startup():
     d = os.path.join(lm.TC, 'STARTUP')
     lines, outs = [], []
     for l in open(os.path.join(d, 'BUILD-C0.BAT'), encoding='latin1').read().splitlines():
-        m = re.match(r'%TASM% (.*?) (c0d?), %objdir%.(\w+)$', l.strip())
+        m = re.match(r'%TASM% (.*?) (c0[dw]?), %objdir%.(\w+)$', l.strip())
         if m:
             lines.append('TASM %s %s, %s' % (' '.join(m[1].split()), m[2], m[3]))
             outs.append(m[3].upper() + '.OBJ')
@@ -68,7 +68,7 @@ def startup():
     lines.append('TASM /MX %s WILDARGS.ASM,WILDARGS.OBJ' % lm.Source(wild).opts)
     outs.append('WILDARGS.OBJ')
     w = os.path.join(OUT, 'startup_work')
-    lm.padlib.dosrun(w, [(os.path.join(d, f), f) for f in ('C0.ASM', 'C0D.ASM', 'RULES.ASI')] + [(wild, 'WILDARGS.ASM')],
+    lm.padlib.dosrun(w, [(os.path.join(d, f), f) for f in ('C0.ASM', 'C0D.ASM', 'C0W.ASM', 'RULES.ASI')] + [(wild, 'WILDARGS.ASM')],
                      lines, outs, stage=[os.path.join(lm.TC, 'BIN')], timeout=100)
     bad = 0
     for o in outs:
@@ -95,7 +95,7 @@ def main():
     bad = startup() if STARTUP in names else 0
     names = [n for n in names if n != STARTUP]
     if not names: return 1 if bad else 0
-    sources = [s for s in map(lm.Source, lm.all_sources()) if any(s.library(m) in names for m in s.models)
+    sources = [s for s in lm.sources_of(lm.all_sources()) if any(s.library(m) in names for m in s.models)
                or 'FP87' in names and s.module in FROM_EMU]
     work = os.path.join(lm.WORK, 'b%d' % os.getpid())
     result, built, logs = lm.match(sources, 'scmlh', a.jobs, work)

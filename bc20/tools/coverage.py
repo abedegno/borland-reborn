@@ -50,7 +50,7 @@ BUILT = [('', r'C0\w+\.OBJ', 'C0.ASM, C0D.ASM, C0W.ASM in STARTUP.ZIP; rebuilt i
          ('TFEXMPL', r'.*\.(EXE|OVR)', 'the same archive'), ('WEXAMPLE', r'.*\.DLL', 'the same archive'),
          ('IDE', r'(GREP2MSG|TASM2MSG)\.EXE', None), ('WBIN', r'(IMPL2MSG|RC2MSG)\.EXE', None)]
 # the libraries of rtl/README.md's table
-LIBRARIES = r'(C[SCMLH]|MATH[SCMLH]|OLDSTRM[SCMLH]|EMU|FP87|GRAPHICS|OVERLAY)\.LIB|WILDARGS\.OBJ'
+LIBRARIES = r'(C[SCMLH]|CWIN[SCML]|MATH[SCMLH]|OLDSTRM[SCMLH]|EMU|FP87|GRAPHICS|OVERLAY)\.LIB|WILDARGS\.OBJ'
 
 
 def read_disks(path):

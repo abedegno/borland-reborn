@@ -284,6 +284,32 @@ Read in the code only:
   `stdiobuf`'s buffer end is 4 bytes past the memory. Float output does not recognise infinity or
   NaN.
 
+## The run-time libraries for Windows (CWINS, CWINC, CWINM, CWINL.LIB)
+
+Source: bc20/rtl/lib/win, and the `#ifdef _Windows` parts of lib/clib and lib/math.
+
+- **Numbers are rounded wrongly when they are made into text** (UCVT.C, `__xcvt`; run). When rounding up turns an 8
+  into a 9, the code takes the 9 for a 10: it writes 0 and carries one to the digit before. `sprintf("%.2g", 1.86)`
+  gives 2 instead of 1.9, and `"%.3e"` of 3.88888 gives 4.000e+00 instead of 3.889e+00. The comparison is
+  `cmp ..., '9'` with `jl`; it wants `jle`. BCC links this module into every program for Windows that prints
+  floating-point numbers (seen in a link map).
+- **A 5 after the last digit is rounded to the even digit even when more digits follow** (the same module; run).
+  123.456 with one decimal gives 123.4, not 123.5; 1.25001 gives 1.2.
+- **A long double is printed as nonsense** (the same module; run). The exponent is read where a double has it. 1.86L
+  with `%.4Lg` gives 6.723e+221.
+- **`ioctl` never reports an error in the compact and large models** (run). The test of whether DS has to be restored
+  clears the carry flag before the jump that looks at it. For a handle that is not open it returns whatever DOS left in
+  the registers, and errno stays 0.
+- **`int86x` and `intr` with interrupts 25h and 26h** store CX in the code they make on the stack before CX is set (only
+  read). The version for DOS sets CX first; the lines were moved when the alias selector was added.
+- **`pow` leaves x on the 8087's stack** for a negative x with a power that is not whole (only read). The version for
+  DOS has the missing instruction.
+- **`_FpeDefault`'s text for a denormal number** is "DeNoraml" (read in the data).
+- `assert` without memory for its message writes the message over a constant string that is shorter (only read).
+
+The UCVT and ioctl runs used Borland's own object modules, linked into test programs for DOS, not a program running
+under Windows.
+
 ## TCREF
 
 - On DOS 3, the country information call writes 34 bytes into a 32-byte buffer, over XRF_FIRST

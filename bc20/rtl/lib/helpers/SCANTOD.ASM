@@ -1,4 +1,5 @@
 ; opts: /T
+; windows: /T /D_Windows
 ; __scantod, __scanrslt, __scanpop: scanf's way to the floating point conversions, through a table
 ; of three vectors which either the real conversion or CVTFAK's fault handler defines.
 	INCLUDE	RULES.ASI
@@ -9,9 +10,11 @@ IFDEF __HUGE__
 	EXTRN	DGROUP@:WORD
 ENDIF
 
+IFNDEF _Windows
 SCN_Seg@				; empty here: the table is in the module that is linked
 SCN_EndS@
 DGROUP	GROUP	_SCNSEG
+ENDIF
 
 ; jump through a vector of the table
 Through	MACRO	vector

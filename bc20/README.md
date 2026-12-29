@@ -94,7 +94,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 
 | Directory | Program | Status |
 |---|---|---|
-| [`rtl/`](rtl/) | the run-time libraries: C, C++, iostreams, maths, emulator, overlay manager, graphics | Complete: every module as source; the library files rebuild byte-identical, but `OVERLAY.LIB` and `GRAPHICS.LIB`, which link the same |
+| [`rtl/`](rtl/) | the run-time libraries: C, C++, iostreams, maths, emulator, overlay manager, graphics, and the four for Windows (`CWINS`, `CWINC`, `CWINM`, `CWINL.LIB`) | Complete: every module as source; the library files rebuild byte-identical, but `OVERLAY.LIB` and `GRAPHICS.LIB`, which link the same |
 | [`rtl/src/`](rtl/) | the run-time library Borland linked its own 1990-91 utilities with | The modules no released library has, as C (used by `bc20/tlib` and `bc20/make`) |
 | [`port/`](port/) | `BCC.EXE` as a native compiler and library, for decompiling Borland-built games | Complete: every function checked against BCC.EXE; 1874 of 1880 corpus compiles identical; native binaries and a library |
 

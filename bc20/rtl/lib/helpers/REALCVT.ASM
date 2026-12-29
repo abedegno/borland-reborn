@@ -1,4 +1,5 @@
 ; opts: /T
+; windows: /T /D_Windows
 ; __REALCVT: printf's way to the floating point conversion. It jumps through a vector, which either
 ; the real conversion or CVTFAK's fault handler defines.
 	INCLUDE	RULES.ASI
@@ -8,9 +9,11 @@ IFDEF __HUGE__
 	EXTRN	DGROUP@:WORD
 ENDIF
 
+IFNDEF _Windows
 CVT_Seg@				; empty here: the vector is in the module that is linked
 CVT_EndS@
 DGROUP	GROUP	_CVTSEG
+ENDIF
 
 Code_Seg@
 	ASSUME	DS:DGROUP

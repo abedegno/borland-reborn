@@ -11,9 +11,10 @@
 A source gives its build in comments near its top:
     /* module: STRCPY */            the library module (default: the file's name)
     /* opts: -O -Z -G */            BCC's switches besides -c, the memory model and SEGMENTS
-    /* library: C */                C (C?.LIB, the default), MATH, OLDSTRM, or a library with no
+    /* library: C */                C (C?.LIB, the default), MATH, OLDSTRM, CWIN, or a library with no
                                     model in its name: EMU, FP87, OVERLAY, GRAPHICS
-    /* models: s c m l h */         the models it is in (default: all five)
+    /* models: s c m l h */         the models it is in (default: all five; CWIN: s c m l)
+    /* windows: -W -O -Z */        the source is in CWIN?.LIB too, compiled with BC 2.0 and these switches
     /* cc: TC101 */                 the compiler's directory in toolchains/: BC20, or TC101 (Turbo
                                     C++ 1.01), which is the default for MATH: Borland took that
                                     library over from Turbo C++ and did not compile it again
@@ -28,7 +29,7 @@ not, the report says which part differs. A module is reported as SAME LINK when 
 file's own arrangement differs (comment records, where data records are cut, the order of names or
 of relocations): TLINK makes the same program from both. OVERLAY.LIB has such modules, because
 Borland assembled it with Turbo Assembler 1.01, which is not in Borland C++ 2.0."""
-import argparse, os, re, shutil, sys
+import argparse, os, re, shutil, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -44,6 +45,7 @@ MODELS = {'s': 'SMALL', 'c': 'COMPACT', 'm': 'MEDIUM', 'l': 'LARGE', 'h': 'HUGE'
 SEGMENTS = ('-zC_TEXT', '-zC_TEXT -zR_DATA -zTDATA')
 KINDS = {0x80: 'THEADR', 0x88: 'COMENT', 0x8A: 'MODEND', 0x8C: 'EXTDEF', 0x90: 'PUBDEF', 0x96: 'LNAMES', 0x98: 'SEGDEF',
          0x9A: 'GRPDEF', 0x9C: 'FIXUPP', 0xA0: 'LEDATA', 0xA2: 'LIDATA', 0xB0: 'COMDEF', 0xB4: 'LEXTDEF', 0xB6: 'LPUBDEF'}
+MODEL_LIBRARIES = ('C', 'MATH', 'OLDSTRM', 'CWIN')       # one for each memory model
 COMPILERS = {'BC20': 'BCC', 'TC101': 'TCC'}       # {directory in toolchains/: command}
 _libs = {}
 
@@ -55,22 +57,38 @@ def library(name):
 
 
 class Source:
-    def __init__(self, path, opts=None):
+    def __init__(self, path, opts=None, windows=False):
         self.path = os.path.abspath(path)
+        self.text = None                # a source made here: its text
         head = open(path, encoding='latin1').read(4000)
         def field(k, default):
             m = re.search(r'(?:/\*|;|//)\s*%s:\s*(.*?)\s*(?:\*/|$)' % k, head, re.M)
             return m[1].strip() if m else default
         self.stem, self.ext = os.path.splitext(os.path.basename(path).upper())
         self.module = field('module', self.stem)
-        self.opts = opts if opts is not None else field('opts', '')
-        self.lib = field('library', 'C')
-        self.models = field('models', 's c m l h').replace(' ', '')
-        self.cc = field('cc', 'TC101' if self.lib == 'MATH' else 'BC20')
+        self.windows = field('windows', None)
+        self.opts = opts if opts is not None else self.windows if windows else field('opts', '')
+        self.lib = 'CWIN' if windows else field('library', 'C')
+        self.models = 'scml' if windows else field('models', 's c m l' if self.lib == 'CWIN' else 's c m l h').replace(' ', '')
+        self.cc = 'BC20' if windows else field('cc', 'TC101' if self.lib == 'MATH' else 'BC20')
         if self.cc not in COMPILERS: sys.exit('%s: cc: must be one of %s' % (path, ', '.join(COMPILERS)))
 
     def library(self, model):
-        return self.lib + (model.upper() if self.lib in ('C', 'MATH', 'OLDSTRM') else '')
+        return self.lib + (model.upper() if self.lib in MODEL_LIBRARIES else '')
+
+
+class Stub(Source):
+    """one of the modules made from lib/win/NOTIMP.LST; it is the same in every model"""
+    def __init__(self, path, number, function):
+        self.path, self.ext = os.path.abspath(path), '.ASM'
+        self.stem = self.module = 'NOTIMP%c%c' % (65 + number // 26, 65 + number % 26)
+        self.text = '\tINCLUDE\tNOTIMP.INC\r\n\tNotImp\t%s\r\n\tEND\r\n' % function
+        self.opts, self.lib, self.models, self.cc, self.windows = '', 'CWIN', 'scml', 'BC20', None
+
+
+def stubs(path):
+    names = [l.strip() for l in open(path) if l.strip() and l[0] != ';']
+    return [Stub(path, i, n) for i, n in enumerate(names)]
 
 
 def records(d):
@@ -239,7 +257,7 @@ def side_by_side(ours, theirs):
 def dump(name, lib, models):
     """what the library's module holds, model by model"""
     for m in models:
-        d = library(lib + (m.upper() if lib in ('C', 'MATH', 'OLDSTRM') else '')).get(name)
+        d = library(lib + (m.upper() if lib in MODEL_LIBRARIES else '')).get(name)
         if d is None: print('%s: not in model %s' % (name, m)); continue
         r = records(d); ln = [''] ; [ln.extend(names(r[i:i + 1], 0x96)) for i in range(len(r)) if r[i][0] == 0x96]
         ln = ln[1:]
@@ -306,11 +324,18 @@ def session(work, sources, models):
     files = [(os.path.join(TC, 'INCLUDE'), 'INCLUDE'), (os.path.join(TC, 'STARTUP', 'RULES.ASI'), 'RULES.ASI')]
     inc = os.path.join(R, 'lib', 'include')
     files += [(os.path.join(inc, f), 'LIBINC/' + f.upper()) for f in sorted(os.listdir(inc)) if not f.startswith('.')]
+    if any(s.text for s in sources): files.append((os.path.join(R, 'lib', 'win', 'NOTIMP.INC'), 'NOTIMP.INC'))
     lines, outs = [], []
+    made = tempfile.mkdtemp()
+    def models_of(s):
+        ms = [m for m in s.models if m in models]
+        return ms[:1] if s.text else ms
     for i, s in enumerate(sources):
-        files.append((s.path, '%s%s' % (s.stem, s.ext)))
-        for m in s.models:
-            if m not in models: continue
+        if s.text:
+            p = os.path.join(made, s.stem + s.ext)
+            open(p, 'w', newline='').write(s.text)
+        files.append((p if s.text else s.path, '%s%s' % (s.stem, s.ext)))
+        for m in models_of(s):
             lib = 'L%d%s' % (i, m.upper())
             # the object must have the module's name: TLIB names the module after the file
             if s.ext == '.ASM':
@@ -325,12 +350,27 @@ def session(work, sources, models):
     log = open(p, encoding='latin1').read() if os.path.exists(p) else log
     res = {}
     for i, s in enumerate(sources):
-        for m in s.models:
-            if m not in models: continue
+        for m in models_of(s):
             p = os.path.join(work, 'L%d%s.LIB' % (i, m.upper()))
             mods = list(rtl.lib_modules(p)) if os.path.exists(p) else []
-            res[s, m] = mods[0][1] if mods else None
+            for x in s.models if s.text else m:
+                if x in models: res[s, x] = mods[0][1] if mods else None
+    shutil.rmtree(made, ignore_errors=True)
     return res, log
+
+
+def sources_of(paths, opts=None, windows=None):
+    """the sources to build: one that has a `windows:` line is in two libraries. windows: True or False
+    for only those of Windows or DOS"""
+    out = []
+    for p in paths:
+        if p.upper().endswith('.LST'):
+            if windows is not False: out += stubs(p)
+            continue
+        s = Source(p, opts)
+        if windows is None or windows == (s.lib == 'CWIN'): out.append(s)
+        if s.windows is not None and windows is not False: out.append(Source(p, opts, True))
+    return out
 
 
 def match(sources, models='scmlh', jobs=4, work=WORK):
@@ -351,7 +391,7 @@ def match(sources, models='scmlh', jobs=4, work=WORK):
 def all_sources():
     # (lib/startup is no library's: tools/build.py makes it)
     return sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(R, 'lib')) for f in fs
-                  if f.upper().endswith(('.C', '.CPP', '.ASM')) and os.path.basename(d) != 'startup')
+                  if f.upper().endswith(('.C', '.CPP', '.ASM', '.LST')) and os.path.basename(d) != 'startup')
 
 
 def main():
@@ -361,6 +401,7 @@ def main():
     ap.add_argument('--models', default='scmlh')
     ap.add_argument('--opts')
     ap.add_argument('--dump', metavar='LIBRARY', help='print the named modules of a library (C, MATH, EMU ...) instead')
+    ap.add_argument('--windows', action='store_true', help='only the modules of CWIN?.LIB')
     ap.add_argument('--dis', action='store_true')
     ap.add_argument('-j', '--jobs', type=int, default=4)
     ap.add_argument('--work', default=None, help='scratch directory (default: one of its own under build/)')
@@ -370,7 +411,7 @@ def main():
         return 0
     paths = all_sources() if a.all else a.sources
     if not paths: ap.error('name a source, or --all')
-    sources = [Source(p, a.opts) for p in paths]
+    sources = sources_of(paths, a.opts, True if a.windows else None)
     work = a.work or os.path.join(WORK, 'p%d' % os.getpid())
     result, built, logs = match(sources, a.models, a.jobs, work)
     bad = alike = 0

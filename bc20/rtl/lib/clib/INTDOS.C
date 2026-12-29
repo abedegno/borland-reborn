@@ -1,8 +1,15 @@
 /* opts: -B -Tm2 -O -Z */
+/* windows: -WE -B -Tm2 -O -Z */
 /* INTDOS.C: intdos() and intdosx() make a DOS call with given registers */
 #include <dos.h>
 #include <_asm.h>
 #include <_io.h>
+#ifdef _Windows
+void far pascal Dos3Call(void);
+#define CALL_DOS asm call far ptr Dos3Call
+#else
+#define CALL_DOS asm int 21h
+#endif
 /* intdosx with the segment registers as they are */
 int intdos(union REGS *inregs, union REGS *outregs)
 {
@@ -26,7 +33,7 @@ int intdosx(union REGS *inregs, union REGS *outregs, struct SREGS *segregs)
     asm pop ds
     asm pop es
     asm push bp
-    asm int 21h
+    CALL_DOS;
     asm pop bp
     asm pushf
     asm pushf

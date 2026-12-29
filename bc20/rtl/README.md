@@ -1,6 +1,6 @@
 # bc20/rtl: Borland C++ 2.0's run-time libraries, as source
 
-Everything in Borland C++ 2.0's LIB directory for DOS programs, as C, C++ and assembler source
+Everything in Borland C++ 2.0's LIB directory but the import library, as C, C++ and assembler source
 that rebuilds the shipped files with the original tools. A second, older library, the one
 Borland linked its own utilities with, is [described below](#the-library-borland-linked-its-own-utilities-with).
 
@@ -11,10 +11,11 @@ Borland linked its own utilities with, is [described below](#the-library-borland
 | `CS`, `CC`, `CM`, `CL`, `CH.LIB` (C, iostreams and C++ support) | 522 | byte-identical |
 | `MATHS` to `MATHH.LIB` | 45 (huge: 44) | byte-identical |
 | `OLDSTRMS` to `OLDSTRMH.LIB` (the older `stream.h` streams) | 8 | byte-identical |
+| `CWINS`, `CWINC`, `CWINM`, `CWINL.LIB` (what is different for Windows) | 226 | byte-identical |
 | `EMU.LIB`, `FP87.LIB` | 6, 5 | byte-identical |
 | `GRAPHICS.LIB` | 4 | links the same; two modules' object files are arranged differently |
 | `OVERLAY.LIB` | 10 | links the same; the object files are arranged differently |
-| `C0*.OBJ`, 16 start-up objects | | byte-identical, from the source Borland shipped |
+| `C0*.OBJ`, 20 start-up objects for DOS, Windows and DLLs | | byte-identical, from the source Borland shipped |
 | `WILDARGS.OBJ` | | byte-identical |
 
 "Links the same" means that code, data, segments, names and relocations are all equal, so TLINK
@@ -30,7 +31,8 @@ seems to have been converted from a finished binary.
 Install Borland C++ 2.0 and Turbo C++ 1.01 with `scripts/setup-toolchains.py`
 ([docs/SETUP.md](../../docs/SETUP.md)); then:
 
-    make check      every library and start-up object, compared with Borland's (half a minute)
+    make check      every library and start-up object, compared with Borland's (six DOS sessions at once;
+                    with one, build.py -j 1, it takes six minutes)
     make modules    every module on its own
 
     python3 tools/libmatch.py --dis lib/clib/FREAD.C    one module, with the differences in its code
@@ -52,11 +54,13 @@ library from it.
 | [lib/emu](lib/emu) | the 8087 emulator and its start-up | TASM |
 | [lib/overlay](lib/overlay) | the overlay manager (VROOMM) | TASM |
 | [lib/graphics](lib/graphics) | the BGI library | C and TASM |
+| [lib/win](lib/win) | the modules only CWIN?.LIB has | `-WE -O -Z`, with inline assembler `-WE -B -Tm2 -O -Z`; TASM |
 | [lib/startup](lib/startup) | WILDARGS | TASM |
 | [lib/include](lib/include) | the internal declarations | |
 
 One source makes a module in all five memory models. Each says in its first lines which switches
-it needs besides the model; `tools/libmatch.py` explains the fields.
+it needs besides the model; `tools/libmatch.py` explains the fields. A `windows:` line gives the
+switches for CWIN?.LIB, for a source that is in that library too.
 
 The names of functions and variables that are visible to the linker are Borland's. The names of
 static functions, local variables, and most structure fields are ours, as are all comments. The
@@ -77,6 +81,19 @@ fit. `match:` marks a line whose form is there for the bytes, and `bug:` a mista
 - They also say that Borland assembled them with Turbo Assembler 1.01. With that version
   (`tools/overlay101.py`) all ten modules are the same as Borland's in every record but the module's
   name and the source files' names and dates. `tools/build.py` uses Borland C++ 2.0's TASM 2.51.
+- **The libraries for Windows** have 42 modules with code of their own. A Windows program is linked
+  with CWIN?.LIB before MATH?.LIB and C?.LIB, so these take the place of the modules there.
+  - 20 come from a source that the libraries for DOS have too: the maths functions, `int86`,
+    `intdos`, `intr`, `exit`. The maths functions call E87TRANS where the ones for DOS use the emulator's
+    interrupt 3Eh, and E87TRANS is the emulator's own code for that interrupt
+    ([_F87FUNC.INC](lib/include/_F87FUNC.INC) is in both). They were compiled with Borland C++ 2.0,
+    not with Turbo C++ 1.01 as for DOS.
+  - The other 184 modules, NOTIMPAA to NOTIMPHB, are functions that do not work under Windows. Each
+    calls an undefined name, `printf_Not_Windows` for `printf`, so that the linker reports it.
+    They come from a list, [NOTIMP.LST](lib/win/NOTIMP.LST).
+  - Number to text has a new source, [UCVT.C](lib/win/UCVT.C), and it rounds wrongly: 1.86 with two
+    digits gives 2.0 instead of 1.9. Run with Borland's own module.
+  - In the compact and large models `ioctl` never reports an error. Run with Borland's own module.
 
 Borland's mistakes are listed in [../FINDINGS.md](../FINDINGS.md).
 

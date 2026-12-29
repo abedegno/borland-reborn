@@ -1,5 +1,6 @@
 /* opts: -B -O -Z -zR* -zTDATA */
 /* library: MATH */
+/* windows: -WE -B -Tm2 -O -Z */
 /* The tangent. */
 #include <math.h>
 #include <_math.h>
@@ -14,11 +15,14 @@ double tan(double x)
     asm and     ax, word ptr x+6
     asm cmp     ax, 4340h               /* from 2^53 on the angle means nothing */
     asm jae     too_large
+#ifndef _Windows
     if (_8087 >= 3) {
         asm db  0D9h, 0FBh               /* fsincos, which TASM knows only under .387 */
         asm fdiv
     }
-    else SHORTCUT(FAST_TAN);
+    else
+#endif
+    SHORTCUT(FAST_TAN);
     return;
 too_large:
     asm fstp    st(0)
