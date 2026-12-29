@@ -39,12 +39,12 @@ CPP.EXE is built from the same source files as BCC.EXE, conditionally compiled.
 - the swap-file heap bank;
 - the C front end's hook table.
 
-**Hooks became direct calls:** TOKEN_CONVERT became CODE_MASK, BEGIN_BACKEND_OUTPUT_HOOK
-became BEGIN_BACKEND_PHASE, and FINISH_COMPILATION_HOOK became END_SESSION. CPP's start-up
+**Hooks became direct calls:** TOKEN_CONVERT became CPP_TRUNCATE_CONSTANT, BEGIN_BACKEND_OUTPUT_HOOK
+became CPP_BEGIN_OUTPUT, and FINISH_COMPILATION_HOOK became CPP_END_COMPILE. CPP's start-up
 exports a cdecl `exit` (0000:00B1), which every driver file calls where BCC calls a pascal
 EXIT.
 
-**Kept for `#if`:** the whole expression machinery. EVAL_CONSTANT_CONDITION parses with the
+**Kept for `#if`:** the whole expression machinery. CPP_EVAL_PP_CONDITION parses with the
 compiler's operator-precedence parser, analyses and simplifies the tree, and needs sizes, so
 type sizes and basic types stay too.
 

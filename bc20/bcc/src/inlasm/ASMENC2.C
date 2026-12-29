@@ -1,12 +1,12 @@
 /* target: ovr088_C227UNIT */
 /* opts: -mm -O -Z -p -Y -y */
 /* Role: inline assembly encoder (second copy, other pools). Entry points: FIND_ASM_MEMBER,
-   ENCODE_ASM_SYMBOL_ALT, PARSE_ASM_MEMBER, PARSE_ASM_JUMP_LABEL. Map of all sources:
+   CPP_ENCODE_ASM_SYMBOL, CPP_PARSE_ASM_MEMBER, CPP_PARSE_ASM_JUMP. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: the C++ front end's twin of ASMENC.C: the hooks the asm statement scanner
-   (parser/ASMSTMT.C) calls for C names (ENCODE_ASM_SYMBOL_ALT, through
-   ASM_IDENTIFIER_HOOK) and for '.' member selections (PARSE_ASM_MEMBER, through
-   ASM_TOKEN_2F_HOOK), and the jump to a C label from asm code (PARSE_ASM_JUMP_LABEL).
+   (parser/ASMSTMT.C) calls for C names (CPP_ENCODE_ASM_SYMBOL, through
+   ASM_IDENTIFIER_HOOK) and for '.' member selections (CPP_PARSE_ASM_MEMBER, through
+   ASM_TOKEN_2F_HOOK), and the jump to a C label from asm code (CPP_PARSE_ASM_JUMP).
    They read the C++ symbol records (SYMBOL_POOL_SEG, scopes from CURRENT_SCOPE) and
    leave the replacement text in TOKEN_TEXT_BUFFER: "@S"/"@V" coded names for object output
    (decoded by DECODE_ASM_SYMBOL in ASMOPND.C), real spellings or the 1Ah marker for
@@ -82,7 +82,7 @@ extern void far cdecl REPORT_ERROR(unsigned int);
    the linker spelling; class 3 data gets the group prefix too and falls into classes
    4-6, which become the 1Ah marker + variable entry; other classes are "Improper use of
    a typedef symbol". C++ mangled names are not produced here. */
-void far pascal ENCODE_ASM_SYMBOL_ALT(void)
+void far pascal CPP_ENCODE_ASM_SYMBOL(void)
 {
     char far *p;
     unsigned int symbol;
@@ -183,7 +183,7 @@ extern void far pascal BCC_LEX_SPECIAL(unsigned char);
    struct). A data member (MEMB_FLAGS kind 0) found in the type, or by FIND_ASM_MEMBER,
    turns TOKEN_TEXT_BUFFER into "+offset" (MEMB_VALUE); otherwise the '.' is passed on as an
    ordinary character. Returns 1 when done, 0 at end of line or ';', 2 after an error. */
-int far pascal PARSE_ASM_MEMBER(void)
+int far pascal CPP_PARSE_ASM_MEMBER(void)
 {
     unsigned int name;
     int token;
@@ -243,7 +243,7 @@ extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int
    a sentinel, so the search loop always stops; ending at 0 means not found) or creates
    it, and while code is being generated (NO_ERRORS_YET) adds a jump block of jump kind
    value (flag 0x100) to the function's block chain (BCC_PARSE_BUFFER). */
-void far pascal PARSE_ASM_JUMP_LABEL(unsigned int value)
+void far pascal CPP_PARSE_ASM_JUMP(unsigned int value)
 {
     unsigned int name;
     register unsigned int label;

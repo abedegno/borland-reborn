@@ -1,12 +1,12 @@
 /* target: ovr170_C222UNIT */
-/* Role: inline assembly encoder. Entry points: ENCODE_ASM_SYMBOL. Map of all sources:
+/* Role: inline assembly encoder. Entry points: C_ENCODE_ASM_SYMBOL. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: front-end support for asm statements in C compiles (the C front end's
    symbol records, CSYM_POOL_SEG; ASMENC2.C holds the same three jobs for C++). The asm
    statement scanner (parser/ASMSTMT.C) rebuilds each statement as text; when it meets a
-   C name it calls ENCODE_ASM_SYMBOL through ASM_IDENTIFIER_HOOK, and for a '.' it calls
-   PARSE_ASM_MEMBER_ALT through ASM_TOKEN_2F_HOOK. Both work on the token text in
+   C name it calls C_ENCODE_ASM_SYMBOL through ASM_IDENTIFIER_HOOK, and for a '.' it calls
+   C_PARSE_ASM_MEMBER through ASM_TOKEN_2F_HOOK. Both work on the token text in
    TOKEN_TEXT_BUFFER and leave there what goes into the statement:
    - for object output a coded name the inline assembler can resolve later
      (DECODE_ASM_SYMBOL in ASMOPND.C): "@S" + 4 letters (a static or global symbol
@@ -17,7 +17,7 @@
      later replaces by the name, register or [bp+n];
    - an enum constant becomes its decimal value; a member selection ".name" becomes
      "+offset".
-   PARSE_ASM_JUMP_LABEL_ALT handles a jump from asm code to a C label: it makes the
+   C_PARSE_ASM_JUMP handles a jump from asm code to a C label: it makes the
    label known and adds a jump block to the function's flow graph. */
 #include <dos.h>
 #include "DATA.H"
@@ -50,7 +50,7 @@ extern void far cdecl REPORT_ERROR(unsigned int);
    external case, which writes the linker spelling (upper case for pascal, '@' for flag
    0x2000, '_' under -u); statics, autos and parameters become the 1Ah marker; any other
    class is "Improper use of a typedef symbol". Nothing changes for an unknown name. */
-void far pascal ENCODE_ASM_SYMBOL(void)
+void far pascal C_ENCODE_ASM_SYMBOL(void)
 {
     long number;
     char far *p;
@@ -146,7 +146,7 @@ extern void far pascal BCC_LEX_SPECIAL(unsigned char);
    character (BCC_LEX_SPECIAL). Returns 1 when done, 0 at end of line or ';' (tokens 7Ch
    and 7), 2 after a syntax error. The token numbers are the asm scanner's (0x31 a name,
    0x74..0x81 keyword classes). */
-int far pascal PARSE_ASM_MEMBER_ALT(void)
+int far pascal C_PARSE_ASM_MEMBER(void)
 {
     unsigned int first,second;
     register unsigned int node;
@@ -201,7 +201,7 @@ extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int
    text, finds or declares the label in the function scope (with a new code label), marks
    it used, and adds a jump block of jump kind value (flag 0x100) at the current line to
    the function's block chain. */
-void far pascal PARSE_ASM_JUMP_LABEL_ALT(unsigned int value)
+void far pascal C_PARSE_ASM_JUMP(unsigned int value)
 {
     unsigned int name;
     register unsigned int symbol;

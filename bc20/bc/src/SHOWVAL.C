@@ -17,8 +17,6 @@
 #include "INSPITEM.H"
 
 #define FAILED		1		/* for ERROR_JUMP_BUFFER */
-#define UNSIGNED_KIND	0x20		/* in EXPR_FLAGS */
-#define INTEGER_KIND	1
 
 
 extern unsigned EXPR_POOL_SEG;

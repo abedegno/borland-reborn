@@ -1,16 +1,16 @@
 /* target: ovr080_C24UNIT */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: preprocessor (C++ mode): evaluates a #if constant condition, and looks up the
-   function named in #pragma startup/exit. Entry points: EVAL_CONSTANT_CONDITION,
-   FIND_NAMED_FUNCTION_PREPARED. Map of all sources: docs/SOURCE-MAP.md. */
+   function named in #pragma startup/exit. Entry points: CPP_EVAL_PP_CONDITION,
+   CPP_FIND_FUNCTION. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: two services the C++ front end provides to the preprocessor.
-   EVAL_CONSTANT_CONDITION evaluates the expression of an #if or #elif with
+   CPP_EVAL_PP_CONDITION evaluates the expression of an #if or #elif with
    the compiler's own expression parser (PARSE_ASSIGNMENT_EXPR), so #if
    accepts what a constant expression in the language accepts; with
    MACRO_MODE set the lexer returns token 10 at the end of the directive
    line, which ends the expression.  The parser's token state is saved
    around it, because a directive can occur while the parser holds a
-   lookahead token.  FIND_NAMED_FUNCTION_PREPARED looks up the function
+   lookahead token.  CPP_FIND_FUNCTION looks up the function
    named in #pragma startup or #pragma exit.  The C front end has its own
    versions in CPRAGFN.C; PREPROC.C reaches the right one through function
    pointers (EVAL_EXPRESSION, PRAGMA_FUNC_LOOKUP_HOOK).  The E, EL, S and T
@@ -30,7 +30,7 @@
    reports "constant expression required" and returns 0.  The expression is
    converted to long first.  Recording of tokens is switched off while the
    directive is read, so directive tokens never enter a token stream. */
-int far pascal EVAL_CONSTANT_CONDITION(void)
+int far pascal CPP_EVAL_PP_CONDITION(void)
 {
     unsigned char saved_mode;
     struct TokenRecord saved;
@@ -61,7 +61,7 @@ int far pascal EVAL_CONSTANT_CONDITION(void)
 /* Looks up the name in NAME_BUFFER.  Returns 0xFFFF if it is undefined
    (reported), the prepared symbol if it is a function (TK_FUNCTION) that
    takes no parameters (or any function if allow_parameters), else 0. */
-unsigned int far pascal FIND_NAMED_FUNCTION_PREPARED(unsigned int allow_parameters)
+unsigned int far pascal CPP_FIND_FUNCTION(unsigned int allow_parameters)
 {
     register unsigned int symbol;
     symbol=LOOKUP_NAME(BCC_SYMBOL_CREATE(NAME_BUFFER,0));

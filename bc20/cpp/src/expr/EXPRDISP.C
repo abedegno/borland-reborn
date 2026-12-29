@@ -18,7 +18,7 @@
    The checkers live in expr/UNARYOP.C (unary operators), expr/EXPRCHK.C (binary
    operators) and expr/CONVERT.C. This file itself handles symbol references, the
    conditional operator, casts, sizeof and constants. In CPP.EXE the caller is
-   EVAL_CONSTANT_CONDITION (CPPIFEXP.C), through ANALYZE_AND_DECAY.
+   CPP_EVAL_PP_CONDITION (CPPIFEXP.C), through ANALYZE_AND_DECAY.
    Every analysed node gets EXPR_NODE_FLAGS bit 1, and an already analysed node (other
    than a constant) is returned at once, so a tree may safely be analysed twice.
    Parameters used throughout: "type" is the type the value is wanted in, if known
@@ -34,8 +34,8 @@
 extern unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int requested,unsigned int expression);
 
 /* CPP.EXE edit: TOKEN_CONVERT is not a hook here; both callers call TRUNCVAL.C's
-   CODE_MASK (CPP 0475:0004) directly, with the type kind pushed as a byte. */
-extern long far pascal CODE_MASK(long,unsigned char);
+   CPP_TRUNCATE_CONSTANT (CPP 0475:0004) directly, with the type kind pushed as a byte. */
+extern long far pascal CPP_TRUNCATE_CONSTANT(long,unsigned char);
 
 
 /* RESOLVE_SYMBOL_REFERENCE: analyses a symbol leaf (operator 1): its type becomes the
@@ -186,14 +186,14 @@ static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsign
 }
 
 /* RETYPE_IF_VALUE_KEPT: an int constant wanted as a smaller integer type (char, short)
-   takes that type when its value survives the truncation (CODE_MASK), so that for
+   takes that type when its value survives the truncation (CPP_TRUNCATE_CONSTANT), so that for
    example c == 'a' can be done on bytes. */
 static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,unsigned int type)
 {
     long converted;
     if(!type || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&1) || (int)TYPE_W(type,TYPE_KIND)>=TK_INT ||
        TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)!=TK_INT) return expression;
-    converted=CODE_MASK(EXPR_L(expression,EXPR_VALUE),TYPE_W(type,TYPE_KIND));
+    converted=CPP_TRUNCATE_CONSTANT(EXPR_L(expression,EXPR_VALUE),TYPE_W(type,TYPE_KIND));
     if(EXPR_L(expression,EXPR_VALUE)==converted) EXPR_W(expression,EXPR_TYPE)=type;
     EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
     return expression;
@@ -278,7 +278,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
             break;
         }
         result=MAKE_INT_CONSTANT(SIZE_T_TYPE,
-            CODE_MASK(TYPE_SIZE(child_type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
+            CPP_TRUNCATE_CONSTANT(TYPE_SIZE(child_type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
         FREE_EXPR_TREE(expression);
         expression=result;
         if(!TYPE_SIZE(child_type)) {

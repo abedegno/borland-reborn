@@ -2,22 +2,22 @@
 /* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: expression builder dispatch. Entry points: RESOLVE_SYMBOL_REFERENCE,
    ANALYZE_EXPRESSION, ANALYZE_AND_DECAY. Map of all sources: docs/SOURCE-MAP.md. */
-/* Overview: the centre of semantic analysis in the C++-mode front end (the one built
-   on the 0x1A-byte nodes of expr/EXPRPOOL.C; it also keeps C branches, taken when
-   CPP_MODE, the C++ flag, is 0). The parser builds a raw tree; ANALYZE_EXPRESSION
-   is then called on it (from about 20 files) and dispatches on the node's operator to
-   the checker for that operator, which analyses the operands (calling back into ANALYZE_EXPRESSION),
-   applies the conversions, sets the node's type and reports errors. The checkers live in
+/* Overview: the centre of semantic analysis in the C++-mode front end (the one built on
+   the nodes of expr/EXPRPOOL.C; it also keeps C branches, taken when CPP_MODE, the C++
+   flag, is 0). The parser builds a raw tree; ANALYZE_EXPRESSION is then called on it
+   (from about 20 files) and dispatches on the node's operator to the checker for that
+   operator, which analyses the operands (calling back into ANALYZE_EXPRESSION), applies
+   the conversions, sets the node's type and reports errors. The checkers live in
    expr/UNARYOP.C (unary operators), expr/EXPRCHK.C (binary operators, assignment,
    members), expr/CALLCHK.C (calls), expr/COMMAEXP.C (commas), expr/CONVERT.C and the
    cpp/ files (new, delete, casts, temporaries). This file itself handles symbol
    references, the conditional operator, casts, sizeof and constants.
-   Every analysed node gets EXPR_NODE_FLAGS bit 1, and an already analysed node (other
-   than a constant) is returned at once, so a tree may safely be analysed twice.
-   Parameters used throughout: "type" is the type the value is wanted in, if known
-   (0 = no preference, VOID_TYPE = value discarded), used to keep arithmetic narrow and
-   to pick overloads; "context" is passed on unchanged (for calls it is a destination
-   for a returned structure, for others probably similar).
+   Every analysed node gets NODEF_ANALYSED, and an already analysed node (other than a
+   constant) is returned at once, so a tree may safely be analysed twice. Parameters
+   used throughout: "type" is the type the value is wanted in, if known (0 = no
+   preference, VOID_TYPE = value discarded), used to keep arithmetic narrow and to pick
+   overloads; "context" is passed on unchanged (for calls it is a destination for a
+   returned structure, for others probably similar).
    The stack check at the top of ANALYZE_EXPRESSION stops very deep recursion with
    MSG_OUT_MEMORY instead of running out of stack. */
 #include <dos.h>
@@ -30,14 +30,15 @@
 #include "IDE.H"
 
 
-/* RESOLVE_SYMBOL_REFERENCE: analyses a symbol leaf (operator 1): its type becomes the
+/* RESOLVE_SYMBOL_REFERENCE: analyses a symbol leaf (EOP_SYMBOL): its type becomes the
    symbol's type. In C++ RESOLVE_SYMBOL_NODE does the work (overloads, members, wanted
-   type "type"); in C a symbol of storage class 0x0F (probably an enumerator) is
-   replaced by an int constant of its value. A leaf without symbol is returned as is. */
+   type "type"); in C a symbol of storage class 15 (a constant, its value in
+   SYM_CONST_VALUE) is replaced by an int constant of its value. A leaf without symbol
+   is returned as is. */
 unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigned int type)
 {
     unsigned int symbol;
-    if((EXPR_B(expression,EXPR_NODE_FLAGS)&1) || EXPR_W(expression,EXPR_LEFT)==0) return expression;
+    if((EXPR_B(expression,EXPR_NODE_FLAGS)&NODEF_ANALYSED) || EXPR_W(expression,EXPR_LEFT)==0) return expression;
     symbol=EXPR_W(expression,EXPR_LEFT);
     EXPR_W(expression,EXPR_TYPE)=SYM_W(symbol,SYM_TYPE);
     if(CPP_MODE) return RESOLVE_SYMBOL_NODE(expression,type);
@@ -45,28 +46,27 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
         FREE_EXPR_NODE(expression);
         expression=MAKE_INT_CONSTANT(SYM_W(symbol,SYM_TYPE),(long)(int)SYM_W(symbol,SYM_CONST_VALUE));
     }
-    EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return expression;
 }
 
-/* IS_FLAGGED_PARAMETER: 1 for a symbol leaf of storage class 6 with SYM_FLAGS bit 0x20
-   (probably a parameter with some special property); such arms of ?: are always read
-   as rvalues. */
+/* IS_FLAGGED_PARAMETER: 1 for a parameter (SC_PARAM) that the compiler made
+   (SFLAG_COMPILER_MADE); such arms of ?: are always read as rvalues. */
 static int near pascal IS_FLAGGED_PARAMETER(unsigned int expression)
 {
     return EXPR_W(expression,EXPR_OP)==EOP_SYMBOL && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PARAM &&
-       (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20) ? 1 : 0;
+       (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&SFLAG_COMPILER_MADE) ? 1 : 0;
 }
 
 /* RECONCILE_OPERANDS: analyses a conditional parent = cond ? (first : second) (parent
-   op EOP_QUESTION or 0x45, right operand an EOP_COLON node "tree"). The condition must
-   be scalar; the arms are analysed with the wanted type (CONDITIONAL_ARM_DEPTH counts
-   the nesting). Both arms stay lvalues only when both are references; void arms give a
-   void result; with operator 0x45 (probably a conditional the compiler made, whose value
-   is not used) and a void wanted type both arms are converted to void. Otherwise the
-   arms are balanced to a common type (BALANCE_BINARY_OPERANDS), pointer arms must have
-   compatible targets (MSG_TWO_OPERANDS_MUST), and a pointer result gets the union of
-   both targets' const/volatile bits. The node always ends as EOP_QUESTION. */
+   op EOP_QUESTION or EOP_IF, right operand an EOP_COLON node "tree"). The condition
+   must be scalar; the arms are analysed with the wanted type (CONDITIONAL_ARM_DEPTH
+   counts the nesting). Both arms stay lvalues only when both are references; void arms
+   give a void result; with operator EOP_IF and a void wanted type both arms are
+   converted to void. Otherwise the arms are balanced to a common type
+   (BALANCE_BINARY_OPERANDS), pointer arms must have compatible targets
+   (MSG_TWO_OPERANDS_MUST), and a pointer result gets the union of both targets'
+   const/volatile bits. The node always ends as EOP_QUESTION. */
 static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned int type)
 {
     unsigned int second;
@@ -79,7 +79,7 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
     if(CPP_MODE) first=CONVERT_CLASS_TO_SCALAR(first);
     if(TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)==TK_VOID) {
         first=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,first);
-    } else if(!(EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&7)) {
+    } else if(!(EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&SCALAR_KIND)) {
         first=REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SCALAR_TYPE,first);
     }
     EXPR_W(parent,EXPR_LEFT)=first;
@@ -89,10 +89,10 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
     second=ANALYZE_EXPRESSION(EXPR_W(tree,EXPR_RIGHT),type,0);
     --CONDITIONAL_ARM_DEPTH;
 
-    if(!((EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&0x14) &&
-         (TYPE_B(EXPR_W(first,EXPR_TYPE),TYPE_ATTRS)&0x20) &&
-         (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&0x14) &&
-         (TYPE_B(EXPR_W(second,EXPR_TYPE),TYPE_ATTRS)&0x20)) ||
+    if(!((EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+         (TYPE_B(EXPR_W(first,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) &&
+         (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+         (TYPE_B(EXPR_W(second,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)) ||
        (unsigned char)IS_FLAGGED_PARAMETER(first) ||
        (unsigned char)IS_FLAGGED_PARAMETER(second)) {
         first=CONVERT_TO_RVALUE(first);
@@ -121,8 +121,8 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
     }
 
     if(selected_type!=VOID_TYPE && EXPR_W(parent,EXPR_OP)==EOP_QUESTION) {
-        if((EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&0x14) &&
-           (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&0x14)) {
+        if((EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+           (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)) {
             first_type=TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_TARGET);
             second_type=TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_TARGET);
         } else {
@@ -134,33 +134,33 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
     }
 
     EXPR_W(parent,EXPR_OP)=EOP_QUESTION;
-    if(EXPR_FLAGS[TYPE_W(selected_type,TYPE_KIND)]&0x14) {
+    if(EXPR_FLAGS[TYPE_W(selected_type,TYPE_KIND)]&POINTER_KIND) {
         first_type=EXPR_W(first,EXPR_TYPE);
-        if((EXPR_FLAGS[TYPE_W(first_type,TYPE_KIND)]&0x14) &&
+        if((EXPR_FLAGS[TYPE_W(first_type,TYPE_KIND)]&POINTER_KIND) &&
            TYPE_W(TYPE_W(first_type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) {
-            if(TYPE_B(TYPE_W(first_type,TYPE_TARGET),TYPE_FUNC_FLAGS)&8) selected_type=EXPR_W(second,EXPR_TYPE);
+            if(TYPE_B(TYPE_W(first_type,TYPE_TARGET),TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE) selected_type=EXPR_W(second,EXPR_TYPE);
             else selected_type=first_type;
         } else {
             first_type=TYPE_W(first_type,TYPE_TARGET);
             second_type=TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_TARGET);
             first_type=ADD_CV_QUALIFIERS(TYPE_W(selected_type,TYPE_TARGET),
-                (TYPE_B(first_type,TYPE_ATTRS)|TYPE_B(second_type,TYPE_ATTRS))&2,
-                (TYPE_B(first_type,TYPE_ATTRS)|TYPE_B(second_type,TYPE_ATTRS))&1);
+                (TYPE_B(first_type,TYPE_ATTRS)|TYPE_B(second_type,TYPE_ATTRS))&TYPEF_VOLATILE,
+                (TYPE_B(first_type,TYPE_ATTRS)|TYPE_B(second_type,TYPE_ATTRS))&TYPEF_CONST);
             selected_type=MAKE_POINTER_TYPE(first_type,TYPE_W(selected_type,TYPE_KIND),
-                (TYPE_B(selected_type,TYPE_ATTRS)&0x20)!=0);
+                (TYPE_B(selected_type,TYPE_ATTRS)&TYPEF_REFERENCE)!=0);
         }
         EXPR_W(tree,EXPR_TYPE)=selected_type;
     }
     EXPR_W(parent,EXPR_TYPE)=selected_type;
-    EXPR_B(tree,EXPR_NODE_FLAGS)|=1;
-    EXPR_B(parent,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(tree,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
+    EXPR_B(parent,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return parent;
 }
 
-/* LOWER_CHILD_VALUE: analyses a cast node (operator 0x35) to the type stored in it: in
-   C++ CAST_EXPRESSION may handle it (class conversions); otherwise the operand is
-   analysed with the target type as wanted type, read as an rvalue unless casting to a
-   reference, and CHECK_CAST validates the conversion. */
+/* LOWER_CHILD_VALUE: analyses a cast node (EOP_CAST) to the type stored in it: in C++
+   CAST_EXPRESSION may handle it (class conversions); otherwise the operand is analysed
+   with the target type as wanted type, read as an rvalue unless casting to a reference,
+   and CHECK_CAST validates the conversion. */
 static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsigned int type)
 {
     unsigned int result=0;
@@ -170,15 +170,15 @@ static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsign
         if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_MEMBER_NAME)
             result=FIND_DEBUG_STATIC(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_W(expression,EXPR_TYPE));
         else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
-            result=FIND_DEBUG_STATIC(SYM_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),2),EXPR_W(expression,EXPR_TYPE));
+            result=FIND_DEBUG_STATIC(SYM_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_NAME),EXPR_W(expression,EXPR_TYPE));
         if(result) return result;
     }
 #endif
     result=CPP_MODE?CAST_EXPRESSION(expression,type):0;
     if(!result) {
         result=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),EXPR_W(expression,EXPR_TYPE),0);
-        if((EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&0x14)==0 ||
-           (TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_ATTRS)&0x20)==0) result=CONVERT_TO_RVALUE(result);
+        if((EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)==0 ||
+           (TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)==0) result=CONVERT_TO_RVALUE(result);
         EXPR_W(expression,EXPR_LEFT)=result;
         result=CHECK_CAST(expression);
     }
@@ -191,11 +191,11 @@ static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsign
 static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,unsigned int type)
 {
     long converted;
-    if(!type || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&1) || (int)TYPE_W(type,TYPE_KIND)>=TK_INT ||
+    if(!type || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&INTEGER_KIND) || (int)TYPE_W(type,TYPE_KIND)>=TK_INT ||
        TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)!=TK_INT) return expression;
     converted=TOKEN_CONVERT(EXPR_L(expression,EXPR_VALUE),(int)TYPE_W(type,TYPE_KIND));
     if(EXPR_L(expression,EXPR_VALUE)==converted) EXPR_W(expression,EXPR_TYPE)=type;
-    EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return expression;
 }
 
@@ -209,11 +209,11 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
 
     /* The stack depth is checked by reading SP, not by the -N option. */
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
-    if(!expression || ((EXPR_B(expression,EXPR_NODE_FLAGS)&1) && EXPR_W(expression,EXPR_OP)!=EOP_CONST)) return expression;
+    if(!expression || ((EXPR_B(expression,EXPR_NODE_FLAGS)&NODEF_ANALYSED) && EXPR_W(expression,EXPR_OP)!=EOP_CONST)) return expression;
     switch(EXPR_W(expression,EXPR_OP)) {
     case EOP_DEREF:
         expression=BUILD_DEREF(expression,context,
-            (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && (TYPE_B(type,TYPE_ATTRS)&0x20));
+            (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE));
         break;
     case EOP_ADDR:case EOP_REF_DEREF:
         expression=BUILD_ADDRESS_OF(expression,context,type);
@@ -301,7 +301,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=ANALYZE_TEMP_OBJECT_NODE(expression,context);
         break;
-    case EOP_QUESTION:case 0x45:
+    case EOP_QUESTION:case EOP_IF:
         expression=RECONCILE_OPERANDS(expression,type);
         break;
     /* sizeof expr: analyse the operand, refuse bitfields and functions, look through a
@@ -309,7 +309,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     case EOP_SIZEOF:
         EXPR_W(expression,EXPR_LEFT)=child=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),0,0);
         if(EXPR_W(child,EXPR_OP)==EOP_DOT && EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==EOP_MEMBER &&
-           (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&4)) {
+           (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&NODEF_BIT_FIELD)) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED,expression);
             break;
         }
@@ -319,9 +319,9 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
             break;
         }
         child_type=EXPR_W(child,EXPR_TYPE);
-        if((EXPR_FLAGS[TYPE_W(child_type,TYPE_KIND)]&0x14) && (TYPE_B(child_type,TYPE_ATTRS)&0x20))
+        if((EXPR_FLAGS[TYPE_W(child_type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(child_type,TYPE_ATTRS)&TYPEF_REFERENCE))
             child_type=TYPE_W(child_type,TYPE_TARGET);
-        if(EXPR_W(child,EXPR_OP)==EOP_DOT && (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&4))
+        if(EXPR_W(child,EXPR_OP)==EOP_DOT && (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&NODEF_BIT_FIELD))
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED,expression);
         if(TYPE_W(child_type,TYPE_KIND)==TK_FUNCTION) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED_257,expression);
@@ -349,13 +349,13 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
 #else
     case EOP_MEMBER_NAME:
 #endif
-    case EOP_REAL_CONST:case 4:case EOP_LOCAL:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
-    case 0x29:case EOP_LIST:case EOP_PTR_DIFF:case EOP_FAR_ADDR:case EOP_BITFIELD:case 0x34:
+    case EOP_REAL_CONST:case EOP_REGISTER:case EOP_LOCAL:case 6:case EOP_ELLIPSIS:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
+    case EOP_POST_UPDATE:case EOP_LIST:case EOP_PTR_DIFF:case EOP_FAR_ADDR:case EOP_BITFIELD:case EOP_C_INIT:
     case EOP_MEMBER:case EOP_MEMBER_PTR:
     default:
         break;
     }
-    EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return expression;
 }
 

@@ -21,13 +21,13 @@ static u16 type_kind(u16 type) { return (u8)CALL_FAR(GET_TYPE_KIND_HOOK, A16(typ
 static u16 new_node(void) { return POOL_ALLOC(EXPR_POOL_SEG_P, 20); }
 
 /* empty the expression pool */
-void BCC_NODE_RESET(void)
+void CPP_RESET_NODES(void)
 {
     EXPR_EXTRA = 0;
     EXPR_USED = 2;
 }
 
-/* a node with operator kind, type and operands; BCC_NODE_MODE also sets the qualifier
+/* a node with operator kind, type and operands; CPP_NEW_NODE_WITH_FLAGS also sets the qualifier
    flags word to mode */
 static u16 node_with(i8 kind, u16 type, u16 left, u16 right, i8 mode)
 {
@@ -44,11 +44,11 @@ static u16 node_with(i8 kind, u16 type, u16 left, u16 right, i8 mode)
     return node;
 }
 
-u16 BCC_NODE_BINARY(i8 kind, u16 type, u16 left, u16 right) { return node_with(kind, type, left, right, 0); }
-u16 BCC_NODE_MODE(i8 kind, u16 type, u16 left, u16 right, i8 mode) { return node_with(kind, type, left, right, mode); }
+u16 CPP_NEW_NODE(i8 kind, u16 type, u16 left, u16 right) { return node_with(kind, type, left, right, 0); }
+u16 CPP_NEW_NODE_WITH_FLAGS(i8 kind, u16 type, u16 left, u16 right, i8 mode) { return node_with(kind, type, left, right, mode); }
 
 /* an integer constant node (operator 2) */
-u16 BCC_NODE_INTEGER(u16 type, i32 value)
+u16 CPP_NEW_CONSTANT_NODE(u16 type, i32 value)
 {
     u16 node = new_node();
     NW(node, 8) = type;
@@ -63,7 +63,7 @@ u16 BCC_NODE_INTEGER(u16 type, i32 value)
 }
 
 /* a bitfield access node (operator 51) of left: first the width, second the shift */
-u16 NEW_BITFIELD_NODE_ALT(u16 left, u16 type, u8 first, u8 second)
+u16 CPP_NEW_BITFIELD_NODE(u16 left, u16 type, u8 first, u8 second)
 {
     u16 node = new_node();
     NW(node, 8) = type;
@@ -161,7 +161,7 @@ u16 BCC_NODE_NORMALIZE(u16 node)
 }
 
 /* x op= y into x = x op y (the operator code goes down by 11) */
-u16 EXPAND_COMPOUND_ASSIGN_ALT(u16 node)
+u16 CPP_EXPAND_COMPOUND_ASSIGN(u16 node)
 {
     u16 left = NW(node, 10);
     NW(node, 0) += (u16)-11;
@@ -178,7 +178,7 @@ u16 EXPAND_COMPOUND_ASSIGN_ALT(u16 node)
 }
 
 /* x++ and x-- into sequence(old x, x += 1) (the operator code goes down by 16) */
-u16 BCC_NODE_CONVERT(u16 node)
+u16 CPP_EXPAND_POST_INC_DEC(u16 node)
 {
     u16 result, left = NW(node, 10);
     NW(node, 0) += (u16)-16;
@@ -193,7 +193,7 @@ u16 BCC_NODE_CONVERT(u16 node)
 }
 
 /* 1 when the tree has a side effect */
-i16 TREE_HAS_SIDE_EFFECTS_ALT(u16 node)
+i16 CPP_HAS_SIDE_EFFECTS(u16 node)
 {
     while (node) {
         switch (K(node)) {

@@ -1,7 +1,7 @@
 /* asmenc2.c: from bc20/bcc/src/inlasm/ASMENC2.C: the C++ front end's twin of asmenc.c: the hooks
-   the asm statement scanner (parser/asmstmt.c) calls for C names (ENCODE_ASM_SYMBOL_ALT,
-   through ASM_IDENTIFIER_HOOK) and for '.' member selections (PARSE_ASM_MEMBER, through
-   ASM_TOKEN_2F_HOOK), and the jump to a C label from asm code (PARSE_ASM_JUMP_LABEL).  They
+   the asm statement scanner (parser/asmstmt.c) calls for C names (CPP_ENCODE_ASM_SYMBOL,
+   through ASM_IDENTIFIER_HOOK) and for '.' member selections (CPP_PARSE_ASM_MEMBER, through
+   ASM_TOKEN_2F_HOOK), and the jump to a C label from asm code (CPP_PARSE_ASM_JUMP).  They
    read the C++ symbol records (SYMBOL_POOL_SEG, scopes from CURRENT_SCOPE) and leave the
    replacement text in TOKEN_TEXT_BUFFER: "@S"/"@V" coded names for object output (decoded
    by DECODE_ASM_SYMBOL in asmopnd.c), real spellings or the 1Ah marker for assembly output,
@@ -74,7 +74,7 @@ static u16 asm_variable(u16 node)
    prefix "DGROUP:") go on as externals with the linker spelling; class 3 data gets the
    group prefix too and goes on as classes 4-6, which become the 1Ah marker and the variable
    entry; other classes are "Improper use of a typedef symbol" */
-void ENCODE_ASM_SYMBOL_ALT(void)
+void CPP_ENCODE_ASM_SYMBOL(void)
 {
     u16 symbol = BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER_P, 0x31);
     u16 node = LOOKUP_NAME(symbol);
@@ -176,7 +176,7 @@ void ENCODE_ASM_SYMBOL_ALT(void)
    member (MEMB_FLAGS kind 0) found in the type, or by FIND_ASM_MEMBER, turns
    TOKEN_TEXT_BUFFER into "+offset" (MEMB_VALUE); otherwise the '.' goes on as an ordinary
    character.  Returns 1 when done, 0 at the end of the line or ';', 2 after an error */
-i16 PARSE_ASM_MEMBER(void)
+i16 CPP_PARSE_ASM_MEMBER(void)
 {
     u16 node = 0;
     i16 token = SCAN_ASM_TOKEN();
@@ -240,7 +240,7 @@ i16 PARSE_ASM_MEMBER(void)
    first, as a sentinel, so the search always stops; stopping at 0 means not found) or
    creates it, and while code is being generated (NO_ERRORS_YET) adds a jump block of jump
    kind kind (flag 100h) to the function's block chain (BCC_PARSE_BUFFER) */
-void PARSE_ASM_JUMP_LABEL(u16 kind)
+void CPP_PARSE_ASM_JUMP(u16 kind)
 {
     BCC_LEX_SPECIAL(0x40);
     u16 name = BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER_P, 0x31);

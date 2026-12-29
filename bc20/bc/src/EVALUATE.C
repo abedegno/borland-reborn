@@ -68,10 +68,6 @@ extern void RTL_LDOUBLE_TO_FLOAT(extended far *from, float far *to);
 extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 
 
-#define POINTER_KIND	0x14		/* in EXPR_FLAGS, by TK_: these */
-#define NUMBER_KIND	3
-#define TAG_KIND	0x40		/* struct or union */
-#define TO_MEMBER	0x0B		/* TYPE_PTR_MODE of a pointer to a member */
 #define SS_POINTER	3
 #define REFERENCE	0x20		/* in TYPE_ATTRS: the pointer stands for a reference */
 #define HUGE_ARRAY	0x40		/* the same of an array (inferred) */

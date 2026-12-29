@@ -20,7 +20,7 @@
    Symbol flag bits seen here (CSYM_FLAGS): 0x20 has a definition (two definitions are a
    "multiple declaration"), 0x40 assigned, 0x80 used, 0x200 declared at file level and
    visible, 0x1000 lives in a register (CSYM_SEGMENT then holds the register). Bit 0x10
-   is read into a variable called isconst, but DECLARE_NAMED_GLOBAL sets it for far
+   is read into a variable called isconst, but C_DECLARE_RUNTIME_SYMBOL sets it for far
    helper calls and it makes CSYM_SEGMENT 0xFFFF (no fixed segment), so it probably means
    "far". The many small accessors at the end exist so that the back end can reach the
    C symbol fields through the hook table. */
@@ -555,7 +555,7 @@ unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scop
     return result;
 }
 
-/* DECLARE_NAMED_GLOBAL: declares (or marks as used) an extern the compiler itself needs,
+/* C_DECLARE_RUNTIME_SYMBOL: declares (or marks as used) an extern the compiler itself needs,
    given by its text, such as a run-time helper. _stklen (STR_STKLEN) gets the type
    MODE_HOOK(6) (probably unsigned int), every other name the helper function type
    C_HELPER_FUNC_TYPE. Flag 0x10 is added when helpers are called far, 0x400 when extra
@@ -563,7 +563,7 @@ unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scop
 
 extern signed char  NEAR_HELPER_CALLS;
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
-unsigned int far pascal DECLARE_NAMED_GLOBAL(char *text,int extra)   /* declares an extern the compiler needs, by its text */
+unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)   /* declares an extern the compiler needs, by its text */
 {
     unsigned int name;
     unsigned int type;
@@ -583,10 +583,10 @@ unsigned int far pascal DECLARE_NAMED_GLOBAL(char *text,int extra)   /* declares
     return node;
 }
 
-/* DECLARE_UNNAMED_SYMBOL: declares an unnamed class-5 symbol of the given type in the
+/* C_NEW_TEMPORARY: declares an unnamed class-5 symbol of the given type in the
    current declaration scope, probably a compiler temporary. */
 
-unsigned int far pascal DECLARE_UNNAMED_SYMBOL(unsigned int type)
+unsigned int far pascal C_NEW_TEMPORARY(unsigned int type)
 {
     return DECLARE_SYMBOL(0,C_DECL_SCOPE,0,5,type,0,0);
 }
@@ -600,9 +600,9 @@ void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)   /* warns: p
     REPORT_WARNING(MSG_POSSIBLE_USE_BEFORE,NAME_TEXT_COPY(*(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_NAME)));
 }
 
-/* SYMBOL_ELEMENT_KIND: type kind of the symbol, looking through arrays to the element. */
+/* C_SYMBOL_ELEMENT_KIND: type kind of the symbol, looking through arrays to the element. */
 
-unsigned char far pascal SYMBOL_ELEMENT_KIND(register unsigned int input)   /* type kind, arrays looked through */
+unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)   /* type kind, arrays looked through */
 {
     register unsigned int node;
     node=*(unsigned int far *)MK_FP(CSYM_POOL_SEG,input+CSYM_TYPE);
@@ -611,72 +611,72 @@ unsigned char far pascal SYMBOL_ELEMENT_KIND(register unsigned int input)   /* t
 }
 
 /* The functions from here on are one-line accessors of C symbol fields, used by the back
-   end (probably through the hook table): SET_SYMBOL_FLAG_20 sets flag 0x20 (probably
+   end (probably through the hook table): C_MARK_HAS_FRAME sets flag 0x20 (probably
    "has a definition"); *_WORD_10 read and write CSYM_VAR_ENTRY (offset 10 decimal);
-   SET_SYMBOL_SEGMENT_FLAGGED puts a symbol in a register (flag 0x1000). */
+   C_SET_SYMBOL_REGISTER puts a symbol in a register (flag 0x1000). */
 
-void far pascal SET_SYMBOL_FLAG_20(register unsigned int node)   /* sets flag 0x20 (probably has a definition) */
+void far pascal C_MARK_HAS_FRAME(register unsigned int node)   /* sets flag 0x20 (probably has a definition) */
 {
     CSYM_W(node,CSYM_FLAGS)|=0x20;
 }
 
 
-unsigned int far pascal GET_SYMBOL_OFFSET(register unsigned int node)   /* returns CSYM_OFFSET */
+unsigned int far pascal C_SYMBOL_OFFSET(register unsigned int node)   /* returns CSYM_OFFSET */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_OFFSET);
 }
 
 
-unsigned int far pascal GET_SYMBOL_SEGMENT(register unsigned int node)   /* returns CSYM_SEGMENT */
+unsigned int far pascal C_SYMBOL_SEGMENT(register unsigned int node)   /* returns CSYM_SEGMENT */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_SEGMENT);
 }
 
 
-void far pascal SET_SYMBOL_OFFSET(register unsigned int node,unsigned int value)   /* sets CSYM_OFFSET */
+void far pascal C_SET_SYMBOL_OFFSET(register unsigned int node,unsigned int value)   /* sets CSYM_OFFSET */
 {
     CSYM_W(node,CSYM_OFFSET)=value;
 }
 
 
-void far pascal SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int value)   /* sets CSYM_SEGMENT */
+void far pascal C_SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int value)   /* sets CSYM_SEGMENT */
 {
     CSYM_W(node,CSYM_SEGMENT)=value;
 }
 
 
-void far pascal SET_SYMBOL_WORD_10(register unsigned int node,unsigned int value)   /* sets CSYM_VAR_ENTRY (variable table entry) */
+void far pascal C_SET_SYMBOL_VAR_ENTRY(register unsigned int node,unsigned int value)   /* sets CSYM_VAR_ENTRY (variable table entry) */
 {
     CSYM_W(node,CSYM_VAR_ENTRY)=value;
 }
 
 
-unsigned int far pascal GET_SYMBOL_KIND(register unsigned int node)   /* returns the class byte CSYM_CLASS */
+unsigned int far pascal C_SYMBOL_CLASS(register unsigned int node)   /* returns the class byte CSYM_CLASS */
 {
     return *(unsigned char far *)MK_FP(CSYM_POOL_SEG,node+CSYM_CLASS);
 }
 
 
-unsigned int far pascal GET_SYMBOL_TYPE(register unsigned int node)   /* returns CSYM_TYPE */
+unsigned int far pascal C_SYMBOL_TYPE(register unsigned int node)   /* returns CSYM_TYPE */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_TYPE);
 }
 
 
-unsigned int far pascal GET_SYMBOL_WORD_10(register unsigned int node)   /* returns CSYM_VAR_ENTRY (variable table entry) */
+unsigned int far pascal C_SYMBOL_VAR_ENTRY(register unsigned int node)   /* returns CSYM_VAR_ENTRY (variable table entry) */
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_VAR_ENTRY);
 }
 
 
-void far pascal SET_SYMBOL_SEGMENT_FLAGGED(register unsigned int node,unsigned int value)   /* puts the symbol in register value (flag 0x1000) */
+void far pascal C_SET_SYMBOL_REGISTER(register unsigned int node,unsigned int value)   /* puts the symbol in register value (flag 0x1000) */
 {
     CSYM_W(node,CSYM_SEGMENT)=value;
     CSYM_W(node,CSYM_FLAGS)|=0x1000;
 }
 
 
-unsigned int far pascal GET_STRING_LITERAL_SYMBOL(void)   /* returns the symbol (STR_S) that string literals are stored under */
+unsigned int far pascal C_LITERAL_SYMBOL(void)   /* returns the symbol (STR_S) that string literals are stored under */
 {
     return C_STRING_LITERAL_SYMBOL;
 }

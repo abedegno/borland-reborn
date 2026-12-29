@@ -8,10 +8,10 @@
    the symbol, name, hash, expression and string pools and enters every keyword into the
    name table (TOKEN_NAMES[token] = its name record), and the lexer and precompiled-header
    state are reset.  SESSION_PHASE tracks the session: 0 none, 1 parsing, 2 back end
-   running.  BEGIN_BACKEND_PHASE is the switch from 1 to 2, made once when the first code
+   running.  CPP_BEGIN_OUTPUT is the switch from 1 to 2, made once when the first code
    or data must be written: it sets up segment names, starts the back end and defines the
    code, data and BSS segments; then it passes every source file name seen so far
-   (SOURCE_FILE_LIST in the string pool) to EMIT_DEPENDENCY_HOOK.  END_SESSION records the
+   (SOURCE_FILE_LIST in the string pool) to EMIT_DEPENDENCY_HOOK.  CPP_END_COMPILE records the
    free-memory low-water mark, shuts the back end down and frees everything allocated under
    the session's owner tag (INIT_OPTION).  A pool descriptor is segment, growth step
    ("capacity"), unit ("used") and an extra word. */
@@ -53,7 +53,7 @@ void BEGIN_SESSION(farptr name)
 /* status: nonzero when the compile failed (passed to SHUT_DOWN_BACKEND, which then deletes
    the output file).  The free heap left now goes into MIN_FREE_HEAP when it is the lowest
    seen, printed at the end as "Available memory" */
-void END_SESSION(u16 status)
+void CPP_END_COMPILE(u16 status)
 {
     i32 left = HEAP_SPACE_BELOW_LIMIT() - HEAP_RESERVE_BYTES;
     if (MIN_FREE_HEAP > left)
@@ -93,7 +93,7 @@ void OPEN_SESSION_SOURCE(farptr name)
    finds the record made by the first, so DEFAULT_CODE_SEGMENT_ID and CODE_SEGMENT_ID get
    the same id and the first alignment stays: word for Windows code, else byte.  Data and
    BSS are word aligned.  BSS gets its own segment only when BSS_SEGMENT_SEPARATE is set */
-void BEGIN_BACKEND_PHASE(void)
+void CPP_BEGIN_OUTPUT(void)
 {
     if (SESSION_PHASE == 2)
         return;

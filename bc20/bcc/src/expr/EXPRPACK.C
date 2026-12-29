@@ -11,12 +11,11 @@
    use gets its own nodes). A packed record has a header (byte 0 operator, byte 1 node
    flags, word 2 type, words 4..9 the source position, struct PackedExprHeader) followed
    from offset 10 (PEXPR_OPERANDS) by what the operator needs: the long value of a
-   constant, the 10-byte long double of a floating constant (operator 3), the operand
-   words of a leaf (operators 1 and 7 symbols, 0x48, 0x38 member names, 0x4A, 0x39
-   members), or for every other operator the packed records of its two operands.
-   Leaves are therefore 14 to 20 bytes instead of a full 0x1A-byte node. Error nodes and
-   empty trees pack to 0. EXPR_BANK_MARK / EXPR_BANK_RESET let a caller free everything
-   packed after a mark. */
+   constant, the 10-byte long double of a floating constant (EOP_REAL_CONST), the
+   operand words of a leaf (a symbol, "...", a member, its name or a pointer to one), or
+   for every other operator the packed records of its two operands. Leaves are therefore
+   14 to 20 bytes instead of a full node. Error nodes and empty trees pack to 0.
+   EXPR_BANK_MARK / EXPR_BANK_RESET let a caller free everything packed after a mark. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "EXPRPACK.H"
@@ -37,7 +36,7 @@ unsigned int far pascal PACK_EXPR_TREE(unsigned int expression)
     switch(EXPR_W(expression,EXPR_OP)) {
     case EOP_CONST:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,14);
-        RL(record,10)=AT_L(EXPR_POOL_SEG,expression+10);
+        RL(record,10)=AT_L(EXPR_POOL_SEG,expression+EXPR_VALUE);
         break;
     case EOP_REAL_CONST:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,20);
@@ -49,7 +48,7 @@ unsigned int far pascal PACK_EXPR_TREE(unsigned int expression)
         R(record,12)=EXPR_W(expression,EXPR_RIGHT);
         R(record,14)=EXPR_W(expression,EXPR_SCOPE_CLASS);
         break;
-    case EOP_SYMBOL:case 7:
+    case EOP_SYMBOL:case EOP_ELLIPSIS:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,16);
         R(record,10)=EXPR_W(expression,EXPR_LEFT);
         R(record,12)=EXPR_W(expression,EXPR_RIGHT);
@@ -97,33 +96,33 @@ unsigned int far pascal UNPACK_EXPR_TREE(register unsigned int record)
     EXPR_W(expression,EXPR_TYPE)=R(record,2);
     LOCATION(EXPR_POOL_SEG,expression+20)=RECORD(record).location;
     switch(RB(record,0)) {
-    case 2:
-        AT_L(EXPR_POOL_SEG,expression+10)=RL(record,10);
+    case EOP_CONST:
+        AT_L(EXPR_POOL_SEG,expression+EXPR_VALUE)=RL(record,10);
         break;
-    case 3:
+    case EOP_REAL_CONST:
         RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,expression+EXPR_LEFT),MK_FP(PACKED_EXPR_POOL_SEG,record+PEXPR_OPERANDS),10);
         break;
-    case 0x48:
+    case EOP_MEMBER_PTR:
         EXPR_W(expression,EXPR_LEFT)=R(record,10);
         EXPR_W(expression,EXPR_RIGHT)=R(record,12);
         EXPR_W(expression,EXPR_SCOPE_CLASS)=R(record,14);
         break;
-    case 1:case 7:
+    case EOP_SYMBOL:case EOP_ELLIPSIS:
         EXPR_W(expression,EXPR_LEFT)=R(record,10);
         EXPR_W(expression,EXPR_RIGHT)=R(record,12);
         EXPR_W(expression,EXPR_SCOPE_CLASS)=R(record,14);
         break;
-    case 0x38:
+    case EOP_MEMBER_NAME:
         EXPR_W(expression,EXPR_LEFT)=R(record,10);
         EXPR_W(expression,EXPR_RIGHT)=R(record,12);
         EXPR_W(expression,EXPR_SCOPE_CLASS)=R(record,14);
         EXPR_W(expression,EXPR_NAME_KIND)=R(record,16);
         break;
-    case 0x4A:
+    case EOP_FIELD_REF:
         EXPR_W(expression,EXPR_LEFT)=R(record,10);
         EXPR_W(expression,EXPR_RIGHT)=R(record,12);
         break;
-    case 0x39:
+    case EOP_MEMBER:
         EXPR_W(expression,EXPR_LEFT)=R(record,10);
         EXPR_B(expression,EXPR_BIT_WIDTH)=RB(record,12);
         EXPR_B(expression,EXPR_BIT_SHIFT)=RB(record,13);

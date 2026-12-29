@@ -1,8 +1,8 @@
 /* asmenc.c: from bc20/bcc/src/inlasm/ASMENC.C: front-end support for asm statements in C
    compiles (the C front end's symbol records in CSYM_POOL_SEG; asmenc2.c does the same
    three jobs for C++).  The asm statement scanner (parser/asmstmt.c) rebuilds each statement
-   as text; for a C name it calls ENCODE_ASM_SYMBOL through ASM_IDENTIFIER_HOOK, and for a
-   '.' PARSE_ASM_MEMBER_ALT through ASM_TOKEN_2F_HOOK.  Both work on the token text in
+   as text; for a C name it calls C_ENCODE_ASM_SYMBOL through ASM_IDENTIFIER_HOOK, and for a
+   '.' C_PARSE_ASM_MEMBER through ASM_TOKEN_2F_HOOK.  Both work on the token text in
    TOKEN_TEXT_BUFFER and leave there what goes into the statement:
    - for object output a coded name the inline assembler resolves later (DECODE_ASM_SYMBOL
      in asmopnd.c): "@S" and 4 letters (a static or global symbol record) or "@V" and 4
@@ -13,7 +13,7 @@
      replaces by the name, register or [bp+n];
    - an enum constant becomes its decimal value; a member selection ".name" becomes
      "+offset".
-   PARSE_ASM_JUMP_LABEL_ALT handles a jump from asm code to a C label: it makes the label
+   C_PARSE_ASM_JUMP handles a jump from asm code to a C label: it makes the label
    known and adds a jump block to the function's flow graph. */
 #include "port.h"
 #include "data.h"
@@ -60,7 +60,7 @@ static farptr name_text(u16 name)
    for pascal, '@' for flag 2000h, '_' under -u); statics, autos and parameters become the
    1Ah marker; any other class is "Improper use of a typedef symbol".  Nothing changes for
    an unknown name */
-void ENCODE_ASM_SYMBOL(void)
+void C_ENCODE_ASM_SYMBOL(void)
 {
     u16 symbol = BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER_P, 0x31);
     u16 record = LOOKUP_SYMBOL(symbol, C_DECL_SCOPE, 0);
@@ -152,7 +152,7 @@ void ENCODE_ASM_SYMBOL(void)
    MEMB_FLAGS).  Otherwise the '.' goes on as an ordinary character (BCC_LEX_SPECIAL).
    Returns 1 when done, 0 at the end of the line or ';' (tokens 7Ch and 7), 2 after a syntax
    error.  Token numbers are the asm scanner's (31h a name, 74h..81h keyword classes) */
-i16 PARSE_ASM_MEMBER_ALT(void)
+i16 C_PARSE_ASM_MEMBER(void)
 {
     u16 node = 0;
     i16 token = SCAN_ASM_TOKEN();
@@ -219,7 +219,7 @@ i16 PARSE_ASM_MEMBER_ALT(void)
    statement text, finds or declares the label in the function scope (with a new code
    label), marks it used, and adds a jump block of jump kind kind (flag 100h) at the
    current line to the function's block chain */
-void PARSE_ASM_JUMP_LABEL_ALT(u16 kind)
+void C_PARSE_ASM_JUMP(u16 kind)
 {
     BCC_LEX_SPECIAL(0x40);
     u16 name = BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER_P, 0x31);

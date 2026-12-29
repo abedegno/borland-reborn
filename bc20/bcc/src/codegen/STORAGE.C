@@ -2,9 +2,9 @@
 /* opts: -mm -y -G -O -Z -p -Y -rd */
 /* Role: code generation: queries and setters for symbol storage records and type classes,
    runtime helper symbol declaration, parameter counts; probably called through back-end
-   hooks. Entry points: STORAGE_INTRINSIC_NUMBER, STORAGE_SEGMENT, SYMBOL_CATEGORY,
-   TYPE_CLASS_BYTE, STORAGE_TYPE_CLASS, STORAGE_FIRST_WORD, SET_STORAGE_FLAG_20,
-   SET_STORAGE_ARG_COUNT (+17 more). Map of all sources: docs/SOURCE-MAP.md. */
+   hooks. Entry points: CPP_SYMBOL_OFFSET, CPP_SYMBOL_SEGMENT, CPP_SYMBOL_CLASS,
+   CPP_TYPE_KIND, CPP_SYMBOL_ELEMENT_KIND, CPP_SYMBOL_VAR_ENTRY, CPP_MARK_HAS_FRAME,
+   CPP_SET_SYMBOL_OFFSET (+17 more). Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: small services the back end asks of the front end, outside the back-end
    overlays (C76UNIT); the existing comments give each function's offset in the original
    module. Most take a 'storage' handle: the prepared storage record of a symbol, made by
@@ -13,7 +13,7 @@
    CSYM_POOL_SEG and the handle is the plain offset (hence the repeated 'storage&1' test).
    The 10-byte record is {head, value, extra, symbol, flags} at offsets 0, 2, 4, 6, 8:
    'value' is the segment id, 'extra' the intrinsic number of an intrinsic function (read
-   here as STORAGE_INTRINSIC_NUMBER), 'symbol' the front-end symbol, 'flags' a flag word.
+   here as CPP_SYMBOL_OFFSET), 'symbol' the front-end symbol, 'flags' a flag word.
    The rest are type queries (class byte, near-pointer mode, function flags, size),
    declaration of run-time helper symbols, the parameter count of a function type, an
    address-of node builder and a temporary allocator. Probably all reached through the
@@ -27,30 +27,30 @@
 
 /* The number of the intrinsic function that storage stands for. In this file storage with bit 0
    set is a record in STORAGE_POOL_SEG, without it a record of the C symbol table. */
-unsigned int far pascal STORAGE_INTRINSIC_NUMBER(register unsigned int storage)
+unsigned int far pascal CPP_SYMBOL_OFFSET(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+4);
     else return AT_W(CSYM_POOL_SEG,storage+4);
 }
 
 /* The segment of a storage record. */
-unsigned int far pascal STORAGE_SEGMENT(register unsigned int storage)
+unsigned int far pascal CPP_SYMBOL_SEGMENT(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+2);
     else return AT_W(CSYM_POOL_SEG,storage+2);
 }
 
-/* SYMBOL_CATEGORY: returns the storage class of the record's symbol (SYM_STORAGE_CLASS
+/* CPP_SYMBOL_CLASS: returns the storage class of the record's symbol (SYM_STORAGE_CLASS
    shifted right by 3). */
-unsigned int far pascal SYMBOL_CATEGORY(unsigned int storage)
+unsigned int far pascal CPP_SYMBOL_CLASS(unsigned int storage)
 {
     return (int)SYM_B(GET_PREPARED_SYMBOL(storage),SYM_STORAGE_CLASS)>>3;
 }
 
-/* TYPE_CLASS_BYTE: returns the type kind the back end works with for 'type': the kind
+/* CPP_TYPE_KIND: returns the type kind the back end works with for 'type': the kind
    itself, the base kind for an enum, and 0x13 for a near pointer of mode 0x0B (member
    pointer) to a function when CPP_MODE is set. */
-unsigned char far pascal TYPE_CLASS_BYTE(register unsigned int type)
+unsigned char far pascal CPP_TYPE_KIND(register unsigned int type)
 {
     if(CPP_MODE && TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==0x0B &&
        (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
@@ -58,9 +58,9 @@ unsigned char far pascal TYPE_CLASS_BYTE(register unsigned int type)
     return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
-/* STORAGE_TYPE_CLASS: the same classification for the type TYPE_HOOK gives for
+/* CPP_SYMBOL_ELEMENT_KIND: the same classification for the type TYPE_HOOK gives for
    'storage', after stripping array levels to the element type. */
-unsigned char far pascal STORAGE_TYPE_CLASS(unsigned int storage)
+unsigned char far pascal CPP_SYMBOL_ELEMENT_KIND(unsigned int storage)
 {
     register unsigned int type;
     type=TYPE_HOOK(storage);
@@ -72,35 +72,35 @@ unsigned char far pascal STORAGE_TYPE_CLASS(unsigned int storage)
 }
 
 /* The first word of a storage record. */
-unsigned int far pascal STORAGE_FIRST_WORD(register unsigned int storage)
+unsigned int far pascal CPP_SYMBOL_VAR_ENTRY(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,storage&0xFFFE);
     else return AT_W(CSYM_POOL_SEG,storage);
 }
 
-/* SET_STORAGE_FLAG_20: sets bit 0x20 in the record's flag word. */
-void far pascal SET_STORAGE_FLAG_20(register unsigned int storage)
+/* CPP_MARK_HAS_FRAME: sets bit 0x20 in the record's flag word. */
+void far pascal CPP_MARK_HAS_FRAME(register unsigned int storage)
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+8)|=0x20;
     else AT_W(CSYM_POOL_SEG,storage+8)|=0x20;
 }
 
-/* SET_STORAGE_ARG_COUNT: stores 'value' in word 4 of the record (see STORAGE_INTRINSIC_NUMBER). */
-void far pascal SET_STORAGE_ARG_COUNT(register unsigned int storage,register unsigned int value)
+/* CPP_SET_SYMBOL_OFFSET: stores 'value' in word 4 of the record (see CPP_SYMBOL_OFFSET). */
+void far pascal CPP_SET_SYMBOL_OFFSET(register unsigned int storage,register unsigned int value)
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+4)=value;
     else AT_W(CSYM_POOL_SEG,storage+4)=value;
 }
 
-/* SET_STORAGE_SEGMENT: sets the record's segment id. */
-void far pascal SET_STORAGE_SEGMENT(register unsigned int storage,register unsigned int segment)
+/* CPP_SET_SYMBOL_SEGMENT: sets the record's segment id. */
+void far pascal CPP_SET_SYMBOL_SEGMENT(register unsigned int storage,register unsigned int segment)
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+2)=segment;
     else AT_W(CSYM_POOL_SEG,storage+2)=segment;
 }
 
-/* SET_STORAGE_SEGMENT_FLAG_8: sets bit 8 in the flag word and the segment id. */
-void far pascal SET_STORAGE_SEGMENT_FLAG_8(register unsigned int storage,register unsigned int segment)
+/* CPP_SET_SYMBOL_REGISTER: sets bit 8 in the flag word and the segment id. */
+void far pascal CPP_SET_SYMBOL_REGISTER(register unsigned int storage,register unsigned int segment)
 {
     if(storage&1) {
         AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+8)|=8;
@@ -111,51 +111,51 @@ void far pascal SET_STORAGE_SEGMENT_FLAG_8(register unsigned int storage,registe
     }
 }
 
-/* SET_STORAGE_FIRST_WORD: sets word 0 of the record. */
-void far pascal SET_STORAGE_FIRST_WORD(register unsigned int storage,register unsigned int value)
+/* CPP_SET_SYMBOL_VAR_ENTRY: sets word 0 of the record. */
+void far pascal CPP_SET_SYMBOL_VAR_ENTRY(register unsigned int storage,register unsigned int value)
 {
     if(storage&1) AT_W(STORAGE_POOL_SEG,storage&0xFFFE)=value;
     else AT_W(CSYM_POOL_SEG,storage)=value;
 }
 
-/* IS_BASED_NEAR_PTR: true for a near pointer with a base (TYPE_PTR_BASE set). */
-int far pascal IS_BASED_NEAR_PTR(register unsigned int type)
+/* CPP_IS_BASED_POINTER: true for a near pointer with a base (TYPE_PTR_BASE set). */
+int far pascal CPP_IS_BASED_POINTER(register unsigned int type)
 {
     return TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_W(type,TYPE_PTR_BASE)!=0;
 }
 
-/* NEAR_PTR_SUBKIND: the pointer mode byte (TYPE_PTR_MODE) of a near pointer, else 0. */
-int far pascal NEAR_PTR_SUBKIND(register unsigned int type)
+/* CPP_POINTER_MODE: the pointer mode byte (TYPE_PTR_MODE) of a near pointer, else 0. */
+int far pascal CPP_POINTER_MODE(register unsigned int type)
 {
     return TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR ? TYPE_SC(type,TYPE_PTR_MODE) : 0;
 }
 
-/* TYPE_ATTR_BYTE_0C: the function flags byte of a function type (TYPE_FUNC_FLAGS). */
-int far pascal TYPE_ATTR_BYTE_0C(unsigned int type)
+/* CPP_FUNCTION_FLAGS: the function flags byte of a function type (TYPE_FUNC_FLAGS). */
+int far pascal CPP_FUNCTION_FLAGS(unsigned int type)
 {
     return TYPE_B(type,TYPE_FUNC_FLAGS);
 }
 
-/* TYPE_ATTR_BYTE_0B: the calling-convention byte of a function type (TYPE_CALL_CONV). */
-int far pascal TYPE_ATTR_BYTE_0B(unsigned int type)
+/* CPP_CALL_CONVENTION: the calling-convention byte of a function type (TYPE_CALL_CONV). */
+int far pascal CPP_CALL_CONVENTION(unsigned int type)
 {
     return TYPE_B(type,TYPE_CALL_CONV);
 }
 
 /* The size of a type in bytes. */
-long far pascal STORAGE_TYPE_SIZE(unsigned int type)
+long far pascal CPP_SIZE_OF_TYPE(unsigned int type)
 {
     return TYPE_SIZE(type);
 }
 
 /* The basic type of kind index. */
-unsigned int far pascal BASIC_TYPE_FOR_KIND(unsigned char index)
+unsigned int far pascal CPP_BASIC_TYPE(unsigned char index)
 {
     return BCC_TYPE_PTR[index];
 }
 
-/* SYMBOL_TYPE_OF_STORAGE: the type of the record's symbol. */
-unsigned int far pascal SYMBOL_TYPE_OF_STORAGE(unsigned int storage)
+/* CPP_SYMBOL_TYPE: the type of the record's symbol. */
+unsigned int far pascal CPP_SYMBOL_TYPE(unsigned int storage)
 {
     return SYM_W(GET_PREPARED_SYMBOL(storage),SYM_TYPE);
 }
@@ -188,11 +188,11 @@ unsigned char far pascal TYPE_KIND_OF(register unsigned int type)
 #endif
 
 #ifndef IDE     /* from here on in segment 13E8 there */
-/* DECLARE_RUNTIME_SYMBOL: returns the storage record for the run-time helper named
+/* CPP_DECLARE_RUNTIME_SYMBOL: returns the storage record for the run-time helper named
    'text', declaring it as a global function of type RUNTIME_HELPER_FUNC_TYPE the first
    time. The symbol gets SYM_FLAGS 4; on first declaration flag 0x40 follows 'mark', and
    with CPP_MODE the linkage is set to 2 (as for main). */
-unsigned int far pascal DECLARE_RUNTIME_SYMBOL(register char near *text,unsigned int mark)
+unsigned int far pascal CPP_DECLARE_RUNTIME_SYMBOL(register char near *text,unsigned int mark)
 {
     register unsigned int symbol;
 
@@ -211,23 +211,23 @@ unsigned int far pascal DECLARE_RUNTIME_SYMBOL(register char near *text,unsigned
 }
 
 /* Whether storage is that of a string literal. Nothing is known to call it. */
-int far pascal IS_STRING_LITERAL_STORAGE(unsigned int storage)
+int far pascal CPP_IS_STRING_LITERAL(unsigned int storage)
 {
     return PREPARE_SYMBOL(STRING_LITERAL_SYMBOL)==storage;
 }
 
-/* STRING_LITERAL_STORAGE: the storage record of STRING_LITERAL_SYMBOL. */
-unsigned int far pascal STRING_LITERAL_STORAGE(void)
+/* CPP_LITERAL_SYMBOL: the storage record of STRING_LITERAL_SYMBOL. */
+unsigned int far pascal CPP_LITERAL_SYMBOL(void)
 {
     return PREPARE_SYMBOL(STRING_LITERAL_SYMBOL);
 }
 
-/* PARAMETER_COUNT: number of parameters of function type 'type' (or of the function a
+/* CPP_COUNT_PARAMETERS: number of parameters of function type 'type' (or of the function a
    pointer type points to). Returns 0x7FFF when TYPE_FUNC_FLAGS has 8 (no prototype).
    One is added for a hidden parameter when the function returns a struct (EXPR_FLAGS bit
    0x40) that is not returned in registers: size above 4 or exactly 3, or a class with a
    constructor (TYPE_ATTRS 4). */
-unsigned int far pascal PARAMETER_COUNT(register unsigned int type)
+unsigned int far pascal CPP_COUNT_PARAMETERS(register unsigned int type)
 {
     unsigned int parameter;
     unsigned int result_type;
@@ -250,12 +250,12 @@ unsigned int far pascal PARAMETER_COUNT(register unsigned int type)
     return count;
 }
 
-/* MAKE_ADDRESS_OF_TYPED: builds '&expression' (token 0x1B is '&') whose type is a pointer
+/* CPP_ADDRESS_OF: builds '&expression' (token 0x1B is '&') whose type is a pointer
    to 'type': pointer mode 0x10 with 'force', 0x0F when the expression is a symbol whose
    storage flags have 0x10, else 0. Taking the address of an auto, parameter or register
    variable (ops 4, 5, 7) when DS is not SS (OPTION_DS_NOT_SS, MODEL_FAR_DATA clear) gives
    pointer mode 3, probably an SS-relative pointer. Returns the new node. */
-unsigned int far pascal MAKE_ADDRESS_OF_TYPED(unsigned int type,register unsigned int expression,
+unsigned int far pascal CPP_ADDRESS_OF(unsigned int type,register unsigned int expression,
     unsigned int force)
 {
     unsigned int mode;
@@ -275,9 +275,9 @@ unsigned int far pascal MAKE_ADDRESS_OF_TYPED(unsigned int type,register unsigne
     return node;
 }
 
-/* TEMP_STORAGE_FOR_TYPE: creates a local temporary of 'type' and returns its storage
+/* CPP_NEW_TEMPORARY: creates a local temporary of 'type' and returns its storage
    record. */
-unsigned int far pascal TEMP_STORAGE_FOR_TYPE(unsigned int type)
+unsigned int far pascal CPP_NEW_TEMPORARY(unsigned int type)
 {
     return PREPARE_SYMBOL(CREATE_LOCAL_TEMP(type));
 }

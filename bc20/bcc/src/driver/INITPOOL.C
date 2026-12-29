@@ -1,7 +1,7 @@
 /* target: ovr087_C31UNIT */
 /* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
-/* Role: compiler initialisation: pools, keywords. Entry points: BEGIN_SESSION, END_SESSION,
-   BEGIN_BACKEND_PHASE. Map of all sources: docs/SOURCE-MAP.md. */
+/* Role: compiler initialisation: pools, keywords. Entry points: BEGIN_SESSION, CPP_END_COMPILE,
+   CPP_BEGIN_OUTPUT. Map of all sources: docs/SOURCE-MAP.md. */
 #include <dos.h>
 #include "INITPOOL.H"
 #include "MSG.H"
@@ -24,12 +24,12 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
    string pools and enters every keyword into the name table (TOKEN_NAMES[token] =
    its name record), and the lexer and precompiled-header state are reset.
    SESSION_PHASE tracks the session: 0 none, 1 parsing, 2 back end running.
-   BEGIN_BACKEND_PHASE is the switch from 1 to 2, made once when the first code or data
+   CPP_BEGIN_OUTPUT is the switch from 1 to 2, made once when the first code or data
    must be written: it sets up segment names, starts the back end (INIT_BACKEND) and
    defines the code, data and BSS segments; then it passes every source file name seen
    so far (SOURCE_FILE_LIST in the string pool) to EMIT_DEPENDENCY_HOOK, which probably
    writes them as dependency records into the object file.
-   END_SESSION records the free-memory low-water mark, shuts the back end down and frees
+   CPP_END_COMPILE records the free-memory low-water mark, shuts the back end down and frees
    everything allocated under the session's owner tag (INIT_OPTION). */
 /* Compiles the C++ source file name. Unless a memory limit was given (MEMORY_LIMIT_GIVEN)
    it asks the heap to leave 135000 bytes (the IDE: 125000) of conventional memory free, probably for the
@@ -50,7 +50,7 @@ void far pascal BEGIN_SESSION(char far *name)
    keeps the lowest value seen, printed at the end as "Available memory". The calls
    through casts to FREE_TAG_NODES and FREE_OWNER_TAG are the same functions; the casts
    only give the prototype this unit needs. */
-void far pascal END_SESSION(unsigned int status)
+void far pascal CPP_END_COMPILE(unsigned int status)
 {
 #ifndef IDE
     long elapsed;
@@ -166,7 +166,7 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
    first alignment stays: word for Windows code, else byte. Data and BSS are word
    aligned. BSS gets its own segment only when BSS_SEGMENT_SEPARATE is set
    (INIT_SEGMENT_NAMES clears it for the huge model). */
-void far pascal BEGIN_BACKEND_PHASE(void)
+void far pascal CPP_BEGIN_OUTPUT(void)
 {
     register unsigned int entry;
     if(SESSION_PHASE==2)

@@ -2,7 +2,7 @@
 /* opts: -mm -G- -O -Z -p */
 /* CPP.EXE module MACROS (image 0xA040..0xA35D, frame 0A04h): source taken from the
    BCC.EXE reconstruction (bc20/bcc/src/preproc/MACROS.C), with one edit
-   (see BEGIN_BACKEND_PHASE); otherwise its code is the same in both programs. */
+   (see CPP_BEGIN_OUTPUT); otherwise its code is the same in both programs. */
 /* Role: preprocessor: macro table; define (warns on incompatible redefinition), undefine,
    test if defined, and find a name in a macro's parameter list. Entry points: MACRO_DEFINE,
    MACRO_REMOVE, MACRO_DEFINED, BCC_SYMBOL_CURRENT_TEST, MACRO_LOOKUP. */
@@ -27,9 +27,9 @@
 #include "MSG.H"
 #include "POOL.H"
 /* CPP.EXE edit: CPP.EXE has no back-end hook table; MACRO_DEFINED calls the session
-   code's BEGIN_BACKEND_PHASE (INITPOOL module, CPP 05D4:00E5) directly, where BCC calls
+   code's CPP_BEGIN_OUTPUT (INITPOOL module, CPP 05D4:00E5) directly, where BCC calls
    through BEGIN_BACKEND_OUTPUT_HOOK (call far 9A in CPP.EXE, call dword ptr in BCC.EXE). */
-extern void far pascal BEGIN_BACKEND_PHASE(void);
+extern void far pascal CPP_BEGIN_OUTPUT(void);
 /* Size in bytes of the parameter name list at offset in POOL_A, including
    its final empty string; 0 when not in strict ANSI mode, so the names are
    then not stored. */
@@ -110,13 +110,13 @@ void far pascal MACRO_REMOVE(char far *text)
     HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO)=0;
 }
 /* Nonzero if text names a macro, counting the predefined names.  Names
-   beginning "__" or "_W" first start the output phase (BEGIN_BACKEND_PHASE), because
+   beginning "__" or "_W" first start the output phase (CPP_BEGIN_OUTPUT), because
    the predefined memory-model and Windows macros are only defined then
    (INIT_SEGMENT_NAMES, SEGNAMES.C). */
 int far pascal MACRO_DEFINED(char far *text)
 {
     if(NAME_VALIDATE(text)) return 1;
-    if(text[0]=='_' && (text[1]=='_' || text[1]=='W')) BEGIN_BACKEND_PHASE();
+    if(text[0]=='_' && (text[1]=='_' || text[1]=='W')) CPP_BEGIN_OUTPUT();
     if(HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO)) return 1;
     return 0;
 }

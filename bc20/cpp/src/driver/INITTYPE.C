@@ -17,7 +17,7 @@
    - BUILD_BASIC_TYPES builds the basic types: SCALAR_TYPE_GRID[v][c][kind] holds every scalar kind
      1..12 in four variants (v=0 volatile, c=0 const; [1][1] is the plain type, which
      BCC_TYPE_PTR points at), then names the common ones (INT_TYPE, LONG_TYPE ...),
-     starts the output (BEGIN_BACKEND_PHASE), reads the first token and sets
+     starts the output (CPP_BEGIN_OUTPUT), reads the first token and sets
      PTRDIFF_TYPE.
    BCC's version also built the derived types, the built-in symbols, the C++ classes,
    the pseudo-registers and the intrinsics; CPP.EXE has none of these.
@@ -32,9 +32,9 @@
 #define BANK(name) (*(struct C9Bank near *)&(name))
 #define FIRST(segment) (*(unsigned int far *)MK_FP((segment),0))
 
-/* CPP.EXE edit: BEGIN_BACKEND_PHASE (INITPOOL module, CPP 05D4:00E5) is called directly where
+/* CPP.EXE edit: CPP_BEGIN_OUTPUT (INITPOOL module, CPP 05D4:00E5) is called directly where
    BCC calls BEGIN_BACKEND_OUTPUT_HOOK. */
-extern void far pascal BEGIN_BACKEND_PHASE(void);
+extern void far pascal CPP_BEGIN_OUTPUT(void);
 
 /* Creates the parser's basic pools, each with its growth step (BCC: also the symbol,
    cons-cell, member, formal and label pools, most with a dummy record 0). */
@@ -83,7 +83,7 @@ static unsigned int near pascal MAKE_SCALAR_TYPE(register unsigned int kind,
    and built-in symbols, and in the middle loaded the precompiled header (TRY_PCH_LOAD),
    read the first token and called BEGIN_BACKEND_OUTPUT_HOOK. */
 /* CPP.EXE edit: ends after the scalar types and PTRDIFF_TYPE (CPP 0495:0090..019B). No
-   precompiled header; BEGIN_BACKEND_PHASE (CPP 05D4:00E5) is called directly and before
+   precompiled header; CPP_BEGIN_OUTPUT (CPP 05D4:00E5) is called directly and before
    LEX_NEXT_TOKEN (CPP 0DE2:0108), where BCC reads the token first and then calls the hook.
    The derived types, built-in symbols, pseudo-registers and intrinsics are gone. */
 static void near pascal BUILD_BASIC_TYPES(void)
@@ -118,7 +118,7 @@ static void near pascal BUILD_BASIC_TYPES(void)
     DOUBLE_TYPE_SIZE=TYPE_SIZE(DOUBLE_TYPE);
     VOID_TYPE=BCC_TYPE_PTR[12];
     SIZE_T_TYPE=UNSIGNED_INT_TYPE;
-    BEGIN_BACKEND_PHASE();
+    CPP_BEGIN_OUTPUT();
     LEX_NEXT_TOKEN();
     PTRDIFF_TYPE=MODEL_FAR_DATA?LONG_TYPE:INT_TYPE;
 }

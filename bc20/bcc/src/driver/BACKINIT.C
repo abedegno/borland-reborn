@@ -8,12 +8,12 @@
    CLEAR_BACKEND_STATE runs early in every compile (from INIT_POOLS_AND_KEYWORDS in
    INITPOOL.C) and zeroes a 0x43-byte block of back-end globals that starts at
    NODE_SERIAL_COUNTER. INIT_BACKEND runs once the front end reaches the back-end phase
-   (BEGIN_BACKEND_PHASE in INITPOOL.C): it takes two fresh heap owner tags, makes the
+   (CPP_BEGIN_OUTPUT in INITPOOL.C): it takes two fresh heap owner tags, makes the
    back-end tag the heap's default owner (SET_DEFAULT_OWNER_TAG, which sets
    HEAP_DEFAULT_OWNER_TAG), sets up the ten back-end pools (flow blocks, case entries,
    code ops and operands, data bytes, live values, register history, line numbers,
    variables and a spare pool) and then calls INIT_CODEGEN_POOLS (codegen/OUTINIT.C).
-   SHUT_DOWN_BACKEND is called from END_SESSION; it closes or discards the output file
+   SHUT_DOWN_BACKEND is called from CPP_END_COMPILE; it closes or discards the output file
    and frees every heap node carried by the two tags, which releases all back-end pools
    at once.
    Each pool is a four-word descriptor (segment, step, unit, used); the INIT_POOL macro
@@ -45,7 +45,7 @@ extern void far pascal INIT_CODEGEN_POOLS(char far *);
     POOL_INIT(&(pool).segment,(amount)); \
 }
 /* Sets up the back end for a module. filename is the module's source name (from
-   BEGIN_BACKEND_PHASE); it is passed on to INIT_CODEGEN_POOLS. Allocates two owner
+   CPP_BEGIN_OUTPUT); it is passed on to INIT_CODEGEN_POOLS. Allocates two owner
    tags: CURRENT_OWNER_TAG and BACKEND_OWNER_TAG. The second becomes the heap's default
    owner, so every later allocation belongs to the back end until it is freed. */
 void far pascal INIT_BACKEND(char far *filename)

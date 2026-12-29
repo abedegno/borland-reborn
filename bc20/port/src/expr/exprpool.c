@@ -54,7 +54,7 @@ u16 ALLOC_EXPR_NODE(void)
     return node;
 }
 
-/* the whole pool emptied at once (RESET_EXPR_POOL's body) */
+/* the whole pool emptied at once (C_RESET_NODES's body) */
 void RESET_EXPR_POOL_ALT(void)
 {
     EXPR_POOL_USED = 0;

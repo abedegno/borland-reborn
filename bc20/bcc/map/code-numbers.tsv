@@ -2,7 +2,7 @@
 # fixup) BC compiles the code around them differently.  tools/gendata.py labels each target
 # DATA_xxxx; tools/modlink.py writes the target's offset in the new layout into the word.
 # module	offset	target	note
-ASMCODE	0538	54E7	"FIARQQ", COMMENT() in ENCODE_ASM_INSTRUCTION's segment-prefix switch
+ASMCODE	0538	54E7	"FIARQQ", COMMENT() in OBJ_PUT_INSTRUCTION's segment-prefix switch
 ASMCODE	0547	54EE	"FJARQQ"
 ASMCODE	0553	54F5	"FIERQQ"
 ASMCODE	0566	54FC	"FISRQQ"

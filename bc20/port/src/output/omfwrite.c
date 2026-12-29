@@ -15,7 +15,7 @@
    the first, attribute, is 0): 00h translator name, E8h source file, E9h dependency (file
    time and name), EAh Turbo Debugger version and memory model, EEh a list of code offsets,
    A1h written for overlay code.
-   OBJ_WRITE_MODULE writes the whole module at the end: the string literals into the data
+   OBJ_FINISH_OUTPUT writes the whole module at the end: the string literals into the data
    segment, LNAMES, SEGDEF, GRPDEF, the external and public records (OBJ_WRITE_MODULE_HOOK),
    the data of every segment with its fixups, the line numbers, and MODEND. */
 #include "port.h"
@@ -266,7 +266,7 @@ void OBJ_WRITE_MODULE_HEADER(farptr text)
 
 /* writes a dependency COMENT (class E9h: file time, name length, name) for source file
    text, unless auto-dependencies are off */
-void OBJ_WRITE_FILE_STAMP(farptr text)
+void OBJ_WRITE_DEPENDENCY(farptr text)
 {
     if (OPTION_NO_AUTODEPEND != 0)
         return;
@@ -295,13 +295,13 @@ void OBJ_WRITE_FILE_STAMP(farptr text)
    (SEGDEF_PARENT_ID set) is written as a B0h record naming its parent segment.  A group
    over 64 KB is fatal ("Group overflowed maximum size"); its name is copied to the 64-byte
    buffer at bp-4Ch in BCC's frame for the message */
-void OBJ_WRITE_MODULE(void)
+void OBJ_FINISH_OUTPUT(void)
 {
-    SELECT_SEGMENT(DATA_SEGMENT_ID);
-    SET_SYMBOL_AT_CURRENT_POS((u16)CALL_FAR0(STRING_LITERAL_SYMBOL_HOOK));
+    OBJ_SELECT_SEGMENT(DATA_SEGMENT_ID);
+    OBJ_DEFINE_SYMBOL((u16)CALL_FAR0(STRING_LITERAL_SYMBOL_HOOK));
     u16 saved = SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_SIZE);
     for (u16 position = 0, count = 0; count < DATA_BYTE_POOL_LENGTH; ++position, ++count)
-        EMIT_DATA_BYTE(B(MK_FP(DATA_BYTE_POOL_SEG, position)));
+        OBJ_PUT_DATA_BYTE(B(MK_FP(DATA_BYTE_POOL_SEG, position)));
     if (!OPTION_NO_AUTODEPEND) {
         CURSOR = BUFFER;
         put_raw_word(0xE900);
@@ -379,7 +379,7 @@ void OBJ_WRITE_MODULE(void)
 }
 
 /* an empty hook entry */
-void OBJ_NOP(void)
+void OBJ_END_PROC(void)
 {
 }
 

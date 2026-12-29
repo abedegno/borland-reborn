@@ -1,8 +1,8 @@
 /* target: ovr122_C127UNIT */
 /* opts: -mm -O -Z -p -Y -y */
 /* Role: debug information records. Entry points: BCC_SYMBOL_SWEEP, EMIT_DEBUG_TYPE,
-   EMIT_DEBUG_MEMBER_PTR_TYPE, EMIT_DEBUG_METHOD_TYPE, EMIT_DEBUG_BEGIN_SCOPE,
-   EMIT_DEBUG_SCOPE_SYMBOLS, EMIT_DEBUG_TREE_LOCALS, EMIT_DEBUG_GLOBALS. Map of all sources:
+   EMIT_DEBUG_MEMBER_PTR_TYPE, EMIT_DEBUG_METHOD_TYPE, CPP_DEBUG_SCOPE_START,
+   CPP_DEBUG_SCOPE_SYMBOLS, CPP_DEBUG_PARAMETERS, CPP_DEBUG_GLOBALS. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: Turbo Debugger information (-v) for C++ compiles; OBJSYMS.C does the same for
    C. The records are OMF COMENT records (88h) built with the OMFWRITE.C helpers; in
@@ -21,7 +21,7 @@
    Symbols: E6h lists hold name, type id and a storage byte (0 static + group, segment,
    offset; 2 auto + frame offset; 4 register + register code; 5 constant + long value;
    6 typedef; 7 tag; with 8 added for a parameter).
-   Whole-module walks (BCC_SYMBOL_SWEEP at the end of the object, EMIT_DEBUG_GLOBALS)
+   Whole-module walks (BCC_SYMBOL_SWEEP at the end of the object, CPP_DEBUG_GLOBALS)
    visit every name of the name hash table (1024 buckets, chains in HASH_CHAIN_LINK_SEG,
    symbols of a name linked by word 0), and for C++ functions also each overload (word
    19, SYM_NEXT_OVERLOAD). Symbols are read with raw offsets: 2 SYM_NAME, 4 SYM_TYPE,
@@ -68,7 +68,7 @@ extern void far pascal OBJ_PUT_NAME(char far *);
 #define TAG(n) (AT_B(SYMBOL_POOL_SEG,(n)+7)>>3)
 #define LINK(t,n) AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,(t)+5)+(n))
 /* End-of-module debug information for a C++ compile (called from
-   EMIT_EXTDEF_PUBDEF_RECORDS under -v): the class types, the types of defined symbols,
+   CPP_WRITE_OBJ_SYMBOLS under -v): the class types, the types of defined symbols,
    member aliases and enum constants, then E6h lists of the module's statics, the types of
    inline member functions (SYM_FUNC_FLAGS bit 2, not when VTABLE_MODE is 3), the
    typedefs and integral enum constants, and the tags. "opened" tells whether an E6h
@@ -715,7 +715,7 @@ done:
 extern unsigned int  CODE_SEGMENT_ID;
 
 /* COMENT E5h: a scope begins at offset value of the code segment. */
-void far pascal EMIT_DEBUG_BEGIN_SCOPE(unsigned int value)
+void far pascal CPP_DEBUG_SCOPE_START(unsigned int value)
 {
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xE500);
@@ -736,7 +736,7 @@ int far pascal BCC_TOKEN_FLAG(signed char);
    symbols, class 15, unused autos, bit-field aliases, non-integral constants. For "this"
    in a scope with byte 14h set, the symbol's type is replaced by a plain pointer to the
    class (MAKE_POINTER_TYPE). Parameters get storage 10/12 except "this" (2/4). */
-void far pascal EMIT_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
+void far pascal CPP_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
 {
     unsigned int record;
     int count;
@@ -871,7 +871,7 @@ extern unsigned int  BCC_TREE_SPECIAL;
 /* Debug information for the parameters of the function being compiled: an F8h record
    with the function's name when it is a member of a class (CURRENT_CLASS_TYPE), the
    parameter types, then their E6h list. */
-void far pascal EMIT_DEBUG_TREE_LOCALS(void)
+void far pascal CPP_DEBUG_PARAMETERS(void)
 {
     register unsigned int sym;
 
@@ -912,7 +912,7 @@ static void near pascal EMIT_DEBUG_END_SCOPE(void)
    writes those): class types, EBh for used externals, ECh for publics and for defined
    symbols with prepared flag 0x100, member-function types and E6h entries of statics,
    ECh records for defined static member functions, then typedefs and tags. */
-void far pascal EMIT_DEBUG_GLOBALS(void)
+void far pascal CPP_DEBUG_GLOBALS(void)
 {
     int opened;
     int bucket;

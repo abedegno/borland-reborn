@@ -1,19 +1,19 @@
 /* target: ovr137_C100UNIT */
 /* Role: object output: OMF symbol records and Turbo Debugger comment records. Entry points:
-   EMIT_OBJ_SYMBOLS, WRITE_LINKER_NAME, BCC_DEBUG_VALUE_MARK, EMIT_SCOPE_DEBUG_INFO,
-   EMIT_LOCALS_DEBUG_INFO, EMIT_GLOBALS_DEBUG_INFO. Map of all sources: docs/SOURCE-MAP.md. */
+   C_WRITE_OBJ_SYMBOLS, WRITE_LINKER_NAME, C_DEBUG_SCOPE_START, C_DEBUG_SCOPE_SYMBOLS,
+   C_DEBUG_PARAMETERS, C_DEBUG_GLOBALS. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: symbol and Turbo Debugger records of the object file for C compiles; the
    C front end's twin of OBJPUBS.C and DEBUGREC.C. It reads the C symbol records
    (CSYM_POOL_SEG, the C global scope's list SCOPE_C_SYMBOLS) and C-layout types; note
    that the code reads the C layout's offset 3 (pointee, or array count as a long)
    through the C++ field name TYPE_MEMBER_CLASS.
-   - EMIT_OBJ_SYMBOLS (end of module): EXTDEF/COMDEF records for used externals, the
+   - C_WRITE_OBJ_SYMBOLS (end of module): EXTDEF/COMDEF records for used externals, the
      extra "__turboFloat" external when floating point was used, PUBDEF for publics,
      LPUBDEF for far static functions (overlay or Windows code), export COMENTs, and with
      -v the debug records of all module-level symbols.
-   - EMIT_SCOPE_DEBUG_INFO, EMIT_LOCALS_DEBUG_INFO, BCC_DEBUG_VALUE_MARK and
-     EMIT_GLOBALS_DEBUG_INFO write -v records as code is generated, through the hook
+   - C_DEBUG_SCOPE_SYMBOLS, C_DEBUG_PARAMETERS, C_DEBUG_SCOPE_START and
+     C_DEBUG_GLOBALS write -v records as code is generated, through the hook
      table.
    Turbo Debugger information travels in COMENT (88h) records whose class byte follows
    a 0 attribute byte: E0h type of an external, E1h type of a public, E2h struct
@@ -57,7 +57,7 @@ extern void far pascal OBJ_PUT_WORD(unsigned int);
    (probably after its initialized data). External indexes count from 1 in list order
    and are stored in CSYM_OFFSET. COMDEF entries: name, type 0, 61h far (element count,
    element size) or 62h near (size), lengths as one byte, 81h + word or 88h + dword. */
-void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
+void far pascal C_WRITE_OBJ_SYMBOLS(unsigned int offset)
 {
     register unsigned int handle;
     unsigned long extent;
@@ -470,7 +470,7 @@ void far pascal WRITE_LINKER_NAME(unsigned int node)
 extern unsigned char CODE_SEGMENT_ID;
 /* Writes COMENT E5h with the code segment and offset value, probably the start of a
    debug scope (block). */
-void far pascal BCC_DEBUG_VALUE_MARK(unsigned int value)
+void far pascal C_DEBUG_SCOPE_START(unsigned int value)
 {
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xE500);
@@ -486,7 +486,7 @@ extern int far pascal BCC_TOKEN_FLAG(signed char);
    scope with an E7h record holding the current code offset (not in assembly mode). list
    -2 only writes the E7h end. Skipped: externals, statics, enum constants, and autos
    that are neither in a register nor used. */
-void far pascal EMIT_SCOPE_DEBUG_INFO(int list)
+void far pascal C_DEBUG_SCOPE_SYMBOLS(int list)
 {
     register unsigned int record,item;
     int count;
@@ -562,7 +562,7 @@ extern unsigned int VARIABLE_TABLE_SEG;
    frame offsets. A float parameter of a function without prototype list
    (CODEGEN_PARAM_LIST 0) is given type index 15, probably double, since it is passed as
    a double. Variable table entries are 29 bytes (FIELDS.H VAR_*). */
-void far pascal EMIT_LOCALS_DEBUG_INFO(void)
+void far pascal C_DEBUG_PARAMETERS(void)
 {
     register unsigned int item;
     register int count;
@@ -617,8 +617,8 @@ static void near pascal EMIT_DEBUG_SYMBOLS_END(void)
 /* Debug records for all module-level symbols without writing EXTDEF/PUBDEF (probably
    for assembly output, where TASM writes those): EBh for used externals and ECh for
    publics, each with type; then the E6h lists of statics, typedefs and tags as in
-   EMIT_OBJ_SYMBOLS. */
-void far pascal EMIT_GLOBALS_DEBUG_INFO(void)
+   C_WRITE_OBJ_SYMBOLS. */
+void far pascal C_DEBUG_GLOBALS(void)
 {
     unsigned int head;
     register unsigned int record;

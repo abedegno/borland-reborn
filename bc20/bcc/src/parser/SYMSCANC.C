@@ -1,7 +1,7 @@
 /* target: ovr126_C240UNIT */
 /* opts: -mm -G -O -Z -p -Y -y */
 /* Role: end-of-file symbol scan (C mode); initialisation. Entry points: COMPILE_C_SOURCE,
-   FINISH_COMPILATION, BEGIN_BACKEND_OUTPUT. Map of all sources: docs/SOURCE-MAP.md. */
+   C_END_COMPILE, C_BEGIN_OUTPUT. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: start and end of a compilation by the C-mode front end.  BCC
    2.0 has two front ends: the C front end (this directory's CDECL.C,
    CDECLR.C and STMTC.C, with C symbol records CSYM_* and scopes
@@ -11,15 +11,15 @@
      COMPILE_C_SOURCE -> BEGIN_SOURCE_FILE -> INIT_COMPILER_TABLES
        (pools, keyword names, pseudo-register symbols _AX.., intrinsics),
        then TRY_PCH_LOAD and BCC_STATEMENT_MAIN, which parses the file;
-     BEGIN_BACKEND_OUTPUT (called through BEGIN_BACKEND_OUTPUT_HOOK from
+     C_BEGIN_OUTPUT (called through BEGIN_BACKEND_OUTPUT_HOOK from
        several places: BCC_STATEMENT_MAIN, some directive and macro paths in
        src/preproc, and the driver at the end) opens the back end: segment names, the code, data and BSS segments, the
        dependency records, and a few types and symbols the parser needs;
-     FINISH_COMPILATION -> SCAN_FILE_SYMBOLS_C reports unused and undefined
+     C_END_COMPILE -> SCAN_FILE_SYMBOLS_C reports unused and undefined
        names and reserves storage for tentative definitions, then shuts the
        back end down and frees the compile's memory.
    SESSION_PHASE tracks progress: 1 after the source is open, 2 once the
-   back end has been started (BEGIN_BACKEND_OUTPUT returns at once if it
+   back end has been started (C_BEGIN_OUTPUT returns at once if it
    is already 2).  The C++ front end has its own scan, CHECK_FILE_SYMBOLS
    in SYMSCAN.C. */
 #include <dos.h>
@@ -65,7 +65,7 @@ extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
    and on success makes sure the back end is open and runs the
    end-of-file symbol scan.  Then closes the back end if it was started
    and frees all memory owned by the compile's owner tag INIT_OPTION. */
-void far pascal FINISH_COMPILATION(unsigned int status)
+void far pascal C_END_COMPILE(unsigned int status)
 {
 #ifndef IDE
     long elapsed;
@@ -303,7 +303,7 @@ extern unsigned int far pascal DEFINE_SEGMENT(unsigned int,unsigned int,unsigned
    segments (BSS shares the data segment unless BSS_SEGMENT_SEPARATE),
    emits one dependency record per source file seen so far, and creates
    the name "main" (MAIN_SYMBOL) so the parser can recognise it. */
-void far pascal BEGIN_BACKEND_OUTPUT(void)
+void far pascal C_BEGIN_OUTPUT(void)
 {
     register unsigned int entry;
     if(SESSION_PHASE==2)

@@ -2,7 +2,7 @@
    (INLINASM.ASM, ASM_ASSEMBLE_STATEMENT) calls back while it assembles an asm statement
    straight to machine code (object mode).
    DECODE_ASM_SYMBOL turns the coded name a front end put in the statement text in place of
-   a C variable (ENCODE_ASM_SYMBOL in asmenc.c, ENCODE_ASM_SYMBOL_ALT in asmenc2.c) back into
+   a C variable (C_ENCODE_ASM_SYMBOL in asmenc.c, CPP_ENCODE_ASM_SYMBOL in asmenc2.c) back into
    an operand: "@S" and 4 letters for a static or global symbol, "@V" and 4 letters for an
    auto or parameter (a variable table entry), each followed by a size letter.  A letter
    stands for one hex digit ('a' = 0 ... 'p' = 15).
@@ -82,7 +82,7 @@ u16 EMIT_ASM_BYTE(u8 value)
     if (FIND_SEGMENT(DATA_SEGMENT_ID) == SELECTED_SEGDEF_ENTRY)
         CALL_FAR(BYTE_HOOK, A16(value));
     else
-        EMIT_CODE_BYTE(value);
+        OBJ_PUT_CODE_BYTE(value);
     return 0;
 }
 
@@ -137,40 +137,40 @@ i16 EMIT_SEGMENT_PREFIX(u8 character, i8 prefix, u8 annotated)
     case 0x3E:
         if (annotated != 0) {
             ADD_NAMED_FIXUP(FP_OFF(STR_FIARQQ_P));
-            EMIT_CODE_BYTE(0x9B);
+            OBJ_PUT_CODE_BYTE(0x9B);
             ADD_NAMED_FIXUP(FP_OFF(STR_FJARQQ_P));
         }
-        EMIT_CODE_BYTE(0x3E);
+        OBJ_PUT_CODE_BYTE(0x3E);
         break;
     case 0x26:
         if (annotated != 0) {
             ADD_NAMED_FIXUP(FP_OFF(STR_FIERQQ_P));
-            EMIT_CODE_BYTE(0x9B);
+            OBJ_PUT_CODE_BYTE(0x9B);
         }
-        EMIT_CODE_BYTE(0x26);
+        OBJ_PUT_CODE_BYTE(0x26);
         break;
     case 0x36:
         if (annotated != 0) {
             ADD_NAMED_FIXUP(FP_OFF(STR_FISRQQ_P));
-            EMIT_CODE_BYTE(0x9B);
+            OBJ_PUT_CODE_BYTE(0x9B);
             ADD_NAMED_FIXUP(FP_OFF(STR_FJSRQQ_P));
         }
-        EMIT_CODE_BYTE(0x36);
+        OBJ_PUT_CODE_BYTE(0x36);
         break;
     case 0x2E:
         if (annotated != 0) {
             ADD_NAMED_FIXUP(FP_OFF(STR_FICRQQ_P));
-            EMIT_CODE_BYTE(0x9B);
+            OBJ_PUT_CODE_BYTE(0x9B);
             ADD_NAMED_FIXUP(FP_OFF(STR_FJCRQQ_P));
         }
-        EMIT_CODE_BYTE(0x2E);
+        OBJ_PUT_CODE_BYTE(0x2E);
         break;
     default:
         if (annotated != 0) {
             ADD_NAMED_FIXUP(FP_OFF(STR_FIDRQQ_P));
-            EMIT_CODE_BYTE(0x9B);
+            OBJ_PUT_CODE_BYTE(0x9B);
         }
     }
-    EMIT_CODE_BYTE(character);
+    OBJ_PUT_CODE_BYTE(character);
     return 0;
 }

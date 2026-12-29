@@ -1,8 +1,8 @@
 /* target: ovr136_C111UNIT */
 /* Role: types: builds array, function, pointer and struct type records, type sizes,
    alignment, flags and compatibility, and reserves array storage. Entry points:
-   KIND_TIMES_10, NEW_ARRAY_TYPE, MAKE_ENUM_TYPE, NEW_FUNCTION_TYPE, NEW_POINTER_TYPE,
-   NEW_STRUCT_TYPE, SIZE_OF_TYPE_CHECKED, TYPE_RECORDS_COMPATIBLE (+12 more). Map of all
+   C_BASIC_TYPE, NEW_ARRAY_TYPE, MAKE_ENUM_TYPE, NEW_FUNCTION_TYPE, NEW_POINTER_TYPE,
+   NEW_STRUCT_TYPE, C_SIZE_OF_TYPE, TYPE_RECORDS_COMPATIBLE (+12 more). Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: the C-mode type records and the storage of huge arrays. In C mode (not C++)
    types are 10-byte TYPE_POOL records in the "C layout" (FIELDS.H fields TYPE_C_*), a
@@ -21,13 +21,13 @@
    say what each offset means for the kind at hand.
    The constructors are called by the C declaration parser (parser/CDECL.C, CDECLR.C) and
    the expression parser (string literal arrays). The rest of the file sizes types
-   (SIZE_OF_TYPE_CHECKED, reached through SIZE_OF_TYPE_CHECKED_HOOK), compares them
+   (C_SIZE_OF_TYPE, reached through SIZE_OF_TYPE_CHECKED_HOOK), compares them
    (TYPE_RECORDS_COMPATIBLE), and reserves storage for arrays larger than 64K, which must
    be split over several far segments (ARRAY_DATA_LENGTH and the RESERVE_* functions,
    which emit through the back-end hooks STREAM_HOOK, RESERVE_BYTES_HOOK and
    DEFINE_SYMBOL_HERE_HOOK). KIND_INFO_TABLE (DS:3928) has a 4-byte row per kind: byte 2
    is the alignment, byte 3 the size (the same byte TYPESIZE.C reads as KIND_SIZE_TABLE,
-   DS:392B). BCC_INTEGER_COERCE is a copy of CODE_MASK in expr/TRUNCVAL.C. */
+   DS:392B). C_TRUNCATE_CONSTANT is a copy of CPP_TRUNCATE_CONSTANT in expr/TRUNCVAL.C. */
 /* opts: -mm -G -O -Z -p -Y */
 #include <dos.h>
 #include "RTL.H"
@@ -38,10 +38,10 @@
 #include "POOL.H"
 
 
-/* KIND_TIMES_10: probably the byte offset of a kind's 10-byte entry in some per-kind
+/* C_BASIC_TYPE: probably the byte offset of a kind's 10-byte entry in some per-kind
    table; it has no other logic. */
 
-int far pascal KIND_TIMES_10(unsigned char kind)
+int far pascal C_BASIC_TYPE(unsigned char kind)
 {
     return kind*10;
 }
@@ -137,7 +137,7 @@ unsigned int far pascal NEW_STRUCT_TYPE(signed char value)
     return node;
 }
 
-/* SIZE_OF_TYPE_CHECKED: size in bytes of a C type (1 for a null type). Arrays multiply
+/* C_SIZE_OF_TYPE: size in bytes of a C type (1 for a null type). Arrays multiply
    their counts down to the element type. A struct/union whose size is still 0 has not
    been defined: MSG_UNDEFINED_STRUCTURE is reported with its tag name and the size is set
    to 1 so the error is given only once. Enums use their own size word; other kinds take
@@ -146,7 +146,7 @@ unsigned int far pascal NEW_STRUCT_TYPE(signed char value)
 extern unsigned int DIAG_NAME_BUFFER;
 extern signed char KIND_INFO_TABLE[];
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
-long far pascal SIZE_OF_TYPE_CHECKED(unsigned int node)   /* size in bytes; reports undefined structs */
+long far pascal C_SIZE_OF_TYPE(unsigned int node)   /* size in bytes; reports undefined structs */
 {
     long length;
     register unsigned int current=node;
@@ -284,13 +284,13 @@ children:
 #undef K
 #undef L
 
-/* BCC_INTEGER_COERCE: truncates a constant to an integer width; same body and mode
-   numbers as CODE_MASK in expr/TRUNCVAL.C (1/2 signed/unsigned int, 3/4 char,
+/* C_TRUNCATE_CONSTANT: truncates a constant to an integer width; same body and mode
+   numbers as CPP_TRUNCATE_CONSTANT in expr/TRUNCVAL.C (1/2 signed/unsigned int, 3/4 char,
    5/6 long). */
 
 extern long MASK_C;
 
-long far pascal BCC_INTEGER_COERCE(long value, unsigned char mode)   /* truncates value to the width of mode */
+long far pascal C_TRUNCATE_CONSTANT(long value, unsigned char mode)   /* truncates value to the width of mode */
 {
     switch (mode) {
     case 1:
@@ -450,11 +450,11 @@ void far pascal RESERVE_ARRAY_REMAINDER(unsigned int node,unsigned int offset)  
     }
 }
 
-/* TYPE_ALIGNMENT_OR_HUGE_PAD: for a huge array returns its padding byte count
+/* C_TYPE_ALIGNMENT: for a huge array returns its padding byte count
    (see ARRAY_DATA_LENGTH); otherwise the alignment of the innermost element kind from
    KIND_INFO_TABLE. */
 
-int far pascal TYPE_ALIGNMENT_OR_HUGE_PAD(register unsigned int node)   /* huge-array padding, else element alignment */
+int far pascal C_TYPE_ALIGNMENT(register unsigned int node)   /* huge-array padding, else element alignment */
 {
     unsigned int result;
     if(TYPE_B(node,TYPE_KIND)==TK_ARRAY && TYPE_B(node,TYPE_C_BYTE9)!=0) {
@@ -465,48 +465,48 @@ int far pascal TYPE_ALIGNMENT_OR_HUGE_PAD(register unsigned int node)   /* huge-
     return KIND_INFO_TABLE[(unsigned int)TYPE_B(node,TYPE_KIND)*4+2];
 }
 
-/* GET_TYPE_FLAGS, GET_TYPE_FLAGS_ALT (identical), IS_BASED_POINTER, GET_TYPE_QUALIFIERS,
-   GET_TYPE_KIND: small accessors of the C layout, probably for code that cannot use the
+/* C_FUNCTION_FLAGS, C_POINTER_MODE (identical), C_IS_BASED_POINTER, C_CALL_CONVENTION,
+   C_TYPE_KIND: small accessors of the C layout, probably for code that cannot use the
    field macros; the _BX loads are kept for byte matching. */
 
-int far pascal GET_TYPE_FLAGS(unsigned int node)
+int far pascal C_FUNCTION_FLAGS(unsigned int node)
 {
     _BX=node;
     return *(signed char far *)MK_FP(TYPE_POOL,_BX+TYPE_C_FUNC_FLAGS);
 }
-/* IS_BASED_POINTER: 1 when node is a near pointer with a based-pointer base name (+5). */
+/* C_IS_BASED_POINTER: 1 when node is a near pointer with a based-pointer base name (+5). */
 
-int far pascal IS_BASED_POINTER(register unsigned int node)
+int far pascal C_IS_BASED_POINTER(register unsigned int node)
 {
     if(TYPE_B(node,TYPE_KIND)==TK_NEAR_PTR && TYPE_W(node,TYPE_C_PARAMS)!=0) return 1;
     else return 0;
 }
-/* GET_TYPE_QUALIFIERS: returns the pointer qualifier byte (+7, const and volatile bits) of node. */
+/* C_CALL_CONVENTION: returns the pointer qualifier byte (+7, const and volatile bits) of node. */
 
-int far pascal GET_TYPE_QUALIFIERS(unsigned int node)
+int far pascal C_CALL_CONVENTION(unsigned int node)
 {
     _BX=node;
     return *(signed char far *)MK_FP(TYPE_POOL,_BX+TYPE_C_PTR_QUALS);
 }
-/* GET_TYPE_FLAGS_ALT: same as GET_TYPE_FLAGS, returns the signed flags byte at +8 of node. */
+/* C_POINTER_MODE: same as C_FUNCTION_FLAGS, returns the signed flags byte at +8 of node. */
 
-int far pascal GET_TYPE_FLAGS_ALT(unsigned int node)
+int far pascal C_POINTER_MODE(unsigned int node)
 {
     _BX=node;
     return *(signed char far *)MK_FP(TYPE_POOL,_BX+TYPE_C_FUNC_FLAGS);
 }
-/* GET_TYPE_KIND: returns the kind byte (TK_*) of node. */
+/* C_TYPE_KIND: returns the kind byte (TK_*) of node. */
 
-unsigned char far pascal GET_TYPE_KIND(register unsigned int node)
+unsigned char far pascal C_TYPE_KIND(register unsigned int node)
 {
     return *(unsigned char far *)MK_FP(TYPE_POOL,node);
 }
 
-/* COUNT_PARAMETERS: number of parameters of the C function type input, or 0x7FFF for a
+/* C_COUNT_PARAMETERS: number of parameters of the C function type input, or 0x7FFF for a
    function without a prototype (any count accepted). One is added for the hidden
    return-slot pointer when the function returns a struct that is not 1, 2 or 4 bytes. */
 
-int far pascal COUNT_PARAMETERS(unsigned int input)
+int far pascal C_COUNT_PARAMETERS(unsigned int input)
 {
     unsigned int node=input;
     unsigned int item;

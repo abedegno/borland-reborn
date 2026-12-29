@@ -150,7 +150,7 @@ u8 TYPES_COMPATIBLE(u16 first, u16 second, u16 mode)
 }
 
 /* 2 when word alignment is on and the type is bigger than a byte, else 1 */
-u16 TYPE_ALIGNMENT(u16 type)
+u16 CPP_TYPE_ALIGNMENT(u16 type)
 {
     return BCC_PACK_FLAG && TYPE_SIZE(type) > 1 ? 2 : 1;
 }

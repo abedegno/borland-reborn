@@ -535,7 +535,7 @@ void SAVE_LINE_MARKER(i16 value)
     LINE_RECORD = offset + 4;
 }
 
-/* the hook is PARSE_PP_IF_EXPRESSION (C) or EVAL_CONSTANT_CONDITION (C++) */
+/* the hook is C_EVAL_PP_CONDITION (C) or CPP_EVAL_PP_CONDITION (C++) */
 static i16 eval_expression(void)
 {
     return (i16)CALL_FAR0(EVAL_EXPRESSION);

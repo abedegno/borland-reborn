@@ -69,7 +69,7 @@ does:
   PARSE_INLINE_STATEMENT's result for a stray `else`, PARSE_EXPRESSION_PREC's counts in its
   error recovery: the port uses 0 (marked unset for the replay). No corpus output depends on
   them.
-- **FIND_NAMED_FUNCTION** (CPRAGFN.C) tests whether a `#pragma startup` function takes
+- **C_FIND_FUNCTION** (CPRAGFN.C) tests whether a `#pragma startup` function takes
   parameters, then returns the symbol either way; the port does the same.
 - **PARSE_ARRAY_DECLARATOR** (DECLSPEC.C) keeps an unset count when the bound is not a
   constant (an error): the port uses 2.

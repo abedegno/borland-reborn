@@ -4,7 +4,7 @@
    BUILD_IDENTIFIER_NODE, PARSE_TYPE_NAME, PARSE_ASSIGNMENT_EXPR, PARSE_COMMA_EXPRESSION,
    PARSE_ARGUMENT_LIST, RESET_EXPR_PARSER. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the expression parser of the C++ front end (it also parses C
-   expressions, and #if expressions through EVAL_CONSTANT_CONDITION).  It
+   expressions, and #if expressions through CPP_EVAL_PP_CONDITION).  It
    is an operator-precedence parser, not recursive descent: one loop
    (PARSE_EXPRESSION_PREC) reads tokens left to right, pushing operands on
    an operand stack and operators on an operator stack, and before pushing

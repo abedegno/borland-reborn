@@ -1,6 +1,6 @@
 /* segnames.c: from bc20/bcc/src/driver/SEGNAMES.C: names and set-up that depend on the memory
    model and the -z options, done once per module when the back end starts
-   (INIT_SEGMENT_NAMES, from BEGIN_BACKEND_PHASE), plus a few small services used later.
+   (INIT_SEGMENT_NAMES, from CPP_BEGIN_OUTPUT), plus a few small services used later.
    INIT_SEGMENT_NAMES fills the code, data and BSS segment, group and class names
    (CODE_SEGMENT_NAME ... BSS_CLASS_NAME, all offsets of strings in STRING_POOL_SEG): _TEXT/
    CODE, _DATA/DGROUP/DATA, _BSS/DGROUP/BSS by default; medium, large and huge models use

@@ -14,7 +14,7 @@
    Symbols: E6h lists hold name, type id and a storage byte (0 static + group, segment,
    offset; 2 auto + frame offset; 4 register + register code; 5 constant + long value; 6
    typedef; 7 tag; with 8 added for a parameter).
-   Whole-module walks (BCC_SYMBOL_SWEEP at the end of the object, EMIT_DEBUG_GLOBALS) visit
+   Whole-module walks (BCC_SYMBOL_SWEEP at the end of the object, CPP_DEBUG_GLOBALS) visit
    every name of the name hash table (1024 buckets, chains in HASH_CHAIN_LINK_SEG, symbols
    of a name linked by word 0), and for C++ functions also each overload (word 19).  Symbol
    offsets: 2 name, 4 type, 6 flags (2 defined, 4 used, 10h member, 20h not referenced), 7
@@ -650,7 +650,7 @@ void BCC_TYPE_EMIT_SPECIAL(u16 node)
 }
 
 /* COMENT E5h: a scope begins at offset value of the code segment */
-void EMIT_DEBUG_BEGIN_SCOPE(u16 value)
+void CPP_DEBUG_SCOPE_START(u16 value)
 {
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xE500);
@@ -677,7 +677,7 @@ static void put_local_storage(u16 handle, u8 base)
    15, unused autos, bit-field aliases, non-integral constants.  For "this" in a scope with
    byte 14h set, the symbol's type is replaced by a plain pointer to the class
    (MAKE_POINTER_TYPE).  Parameters get storage 10/12 except "this" (2/4) */
-void EMIT_DEBUG_SCOPE_SYMBOLS(u16 frame)
+void CPP_DEBUG_SCOPE_SYMBOLS(u16 frame)
 {
     if (frame == 0xFFFE) {
         if (!SB(COMPILER_MODE_P))
@@ -784,7 +784,7 @@ i16 EMIT_DEBUG_PARAM_LIST(u16 node, i16 count)
 /* debug information for the parameters of the function being compiled: an F8h record with
    the function's name when it is a member of a class (CURRENT_CLASS_TYPE), the parameter
    types, then their E6h list */
-void EMIT_DEBUG_TREE_LOCALS(void)
+void CPP_DEBUG_PARAMETERS(void)
 {
     if (CURRENT_CLASS_TYPE != 0) {
         OBJ_RESET_RECORD();
@@ -823,7 +823,7 @@ static u8 function_flag(u16 item, u16 type)
    writes those): class types, EBh for used externals, ECh for publics and for defined
    symbols with prepared flag 100h, member-function types and E6h entries of statics, ECh
    records for defined static member functions, then typedefs and tags */
-void EMIT_DEBUG_GLOBALS(void)
+void CPP_DEBUG_GLOBALS(void)
 {
     if (CPP_MODE)
         for (i16 bucket = 0; bucket < 0x400; ++bucket)

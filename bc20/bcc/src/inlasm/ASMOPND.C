@@ -8,7 +8,7 @@
    ASM_ASSEMBLE_STATEMENT) calls back into while it assembles an asm statement straight
    to machine code (object mode).
    - DECODE_ASM_SYMBOL turns the coded name a front end put into the statement text in
-     place of a C variable (ENCODE_ASM_SYMBOL in ASMENC.C, ENCODE_ASM_SYMBOL_ALT in
+     place of a C variable (C_ENCODE_ASM_SYMBOL in ASMENC.C, CPP_ENCODE_ASM_SYMBOL in
      ASMENC2.C) back into an operand: "@S" + 4 letters for a static or global symbol,
      "@V" + 4 letters for an auto or parameter (a variable table entry), each followed by a
      size letter. A letter stands for one hex digit ('a' = 0 ... 'p' = 15).
@@ -80,7 +80,7 @@ int far pascal ASM_COLON_LABEL_STUB(unsigned int first, unsigned int second)
 
 extern void (far pascal *BYTE_HOOK)(unsigned char value);
 extern unsigned int far pascal FIND_SEGMENT(unsigned int value);
-extern void far pascal EMIT_CODE_BYTE(unsigned char value);
+extern void far pascal OBJ_PUT_CODE_BYTE(unsigned char value);
 
 /* Stores one assembled byte: to the data segment through BYTE_HOOK when the data segment
    is selected (an asm statement at file level), else into the code buffer. Returns 0. */
@@ -89,7 +89,7 @@ unsigned int far pascal EMIT_ASM_BYTE(unsigned char value)
     if (FIND_SEGMENT(DATA_SEGMENT_ID) == SELECTED_SEGDEF_ENTRY)
         BYTE_HOOK(value);
     else
-        EMIT_CODE_BYTE(value);
+        OBJ_PUT_CODE_BYTE(value);
     return 0;
 }
 
@@ -137,7 +137,7 @@ int far pascal ASM_FLUSH_KIND2_STUB(unsigned int first, unsigned int second, uns
 }
 
 
-extern void far pascal EMIT_CODE_BYTE(unsigned char);
+extern void far pascal OBJ_PUT_CODE_BYTE(unsigned char);
 extern void far pascal ADD_NAMED_FIXUP(char near *);
 #define TEXT(n) ((char near *)(n))
 /* Writes the segment-override prefix byte prefix (3Eh DS, 26h ES, 36h SS, 2Eh CS, or
@@ -150,26 +150,26 @@ int far pascal EMIT_SEGMENT_PREFIX(unsigned char character,signed char prefix,un
     switch((int)prefix) {
     case 0x3E:
         if(annotated!=0) {
-            ADD_NAMED_FIXUP(TEXT(STR_FIARQQ));EMIT_CODE_BYTE(0x9B);ADD_NAMED_FIXUP(TEXT(STR_FJARQQ));
+            ADD_NAMED_FIXUP(TEXT(STR_FIARQQ));OBJ_PUT_CODE_BYTE(0x9B);ADD_NAMED_FIXUP(TEXT(STR_FJARQQ));
         }
-        EMIT_CODE_BYTE(0x3E);break;
+        OBJ_PUT_CODE_BYTE(0x3E);break;
     case 0x26:
-        if(annotated!=0) {ADD_NAMED_FIXUP(TEXT(STR_FIERQQ));EMIT_CODE_BYTE(0x9B);}
-        EMIT_CODE_BYTE(0x26);break;
+        if(annotated!=0) {ADD_NAMED_FIXUP(TEXT(STR_FIERQQ));OBJ_PUT_CODE_BYTE(0x9B);}
+        OBJ_PUT_CODE_BYTE(0x26);break;
     case 0x36:
         if(annotated!=0) {
-            ADD_NAMED_FIXUP(TEXT(STR_FISRQQ));EMIT_CODE_BYTE(0x9B);ADD_NAMED_FIXUP(TEXT(STR_FJSRQQ));
+            ADD_NAMED_FIXUP(TEXT(STR_FISRQQ));OBJ_PUT_CODE_BYTE(0x9B);ADD_NAMED_FIXUP(TEXT(STR_FJSRQQ));
         }
-        EMIT_CODE_BYTE(0x36);break;
+        OBJ_PUT_CODE_BYTE(0x36);break;
     case 0x2E:
         if(annotated!=0) {
-            ADD_NAMED_FIXUP(TEXT(STR_FICRQQ));EMIT_CODE_BYTE(0x9B);ADD_NAMED_FIXUP(TEXT(STR_FJCRQQ));
+            ADD_NAMED_FIXUP(TEXT(STR_FICRQQ));OBJ_PUT_CODE_BYTE(0x9B);ADD_NAMED_FIXUP(TEXT(STR_FJCRQQ));
         }
-        EMIT_CODE_BYTE(0x2E);break;
+        OBJ_PUT_CODE_BYTE(0x2E);break;
     default:
-        if(annotated!=0) {ADD_NAMED_FIXUP(TEXT(STR_FIDRQQ));EMIT_CODE_BYTE(0x9B);}
+        if(annotated!=0) {ADD_NAMED_FIXUP(TEXT(STR_FIDRQQ));OBJ_PUT_CODE_BYTE(0x9B);}
     }
-    EMIT_CODE_BYTE(character);
+    OBJ_PUT_CODE_BYTE(character);
     return 0;
 }
 #undef TEXT

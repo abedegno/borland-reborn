@@ -2,9 +2,9 @@
    front end.  COMPILE_C_SOURCE installs the C front end's hook table, opens the file and
    sets up every table (INIT_COMPILER_TABLES: pools, keyword names, the pseudo-register
    symbols _AX..., the intrinsics), loads a precompiled header if one applies and parses
-   the file.  BEGIN_BACKEND_OUTPUT (through BEGIN_BACKEND_OUTPUT_HOOK, from several places)
+   the file.  C_BEGIN_OUTPUT (through BEGIN_BACKEND_OUTPUT_HOOK, from several places)
    opens the back end once: segment names, the code, data and BSS segments, the dependency
-   records, and a few types and symbols the parser needs.  FINISH_COMPILATION runs the
+   records, and a few types and symbols the parser needs.  C_END_COMPILE runs the
    end-of-file symbol scan, shuts the back end down and frees the compile's memory.
    SESSION_PHASE: 1 once the source is open, 2 once the back end has started. */
 #include "port.h"
@@ -49,7 +49,7 @@ void COMPILE_C_SOURCE(farptr name)
    (MIN_FREE_HEAP, for the statistics); on success the back end is opened if need be and
    the end-of-file scan run.  Then the back end is closed if it was started and the memory
    of the compile's owner tag INIT_OPTION freed */
-void FINISH_COMPILATION(u16 status)
+void C_END_COMPILE(u16 status)
 {
     i32 elapsed = (i32)((u32)HEAP_SPACE_BELOW_LIMIT() - (u32)HEAP_RESERVE_BYTES);
     if (MIN_FREE_HEAP > elapsed)
@@ -164,7 +164,7 @@ void BEGIN_SOURCE_FILE(farptr name)
    the back end set up with the source file's name, the code, data and BSS segments (BSS
    shares the data segment unless BSS_SEGMENT_SEPARATE), a dependency record per source
    file seen, and the name "main" (MAIN_SYMBOL) */
-void BEGIN_BACKEND_OUTPUT(void)
+void C_BEGIN_OUTPUT(void)
 {
     if (SESSION_PHASE == 2)
         return;

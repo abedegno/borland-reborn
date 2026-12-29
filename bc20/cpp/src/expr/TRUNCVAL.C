@@ -5,9 +5,9 @@
    is the same in both programs. The function's switch table follows it, so the module
    is 0xFC bytes. */
 /* Role: expressions: truncates a long constant to a given width, with or without sign
-   extension, using the int, char and long masks. Entry point: CODE_MASK (public: called
+   extension, using the int, char and long masks. Entry point: CPP_TRUNCATE_CONSTANT (public: called
    far from SIMPLIFY, EXPRDISP, OPPREC and LEXER). */
-/* Overview: CODE_MASK cuts a long constant down to the width of a smaller integer type,
+/* Overview: CPP_TRUNCATE_CONSTANT cuts a long constant down to the width of a smaller integer type,
    as storing it into that type would, probably for the constant folder when it converts
    a constant. The masks are globals set up for the target: INT_LIMIT for int (probably
    0xFFFF), MASK_B for char (probably 0xFF) and MASK_C for long. For the signed modes the
@@ -17,11 +17,11 @@
 #include "DATA.H"
 extern long MASK_C;
 
-/* CODE_MASK: mode 1 signed int, 2 unsigned int, 3 signed char, 4 unsigned char, 5 signed
+/* CPP_TRUNCATE_CONSTANT: mode 1 signed int, 2 unsigned int, 3 signed char, 4 unsigned char, 5 signed
    long, 6 unsigned long; any other mode returns the value unchanged. */
 /* CPP.EXE edit: public here; CPP's SIMPLIFY calls it by far call (CPP 0475:0004), where BCC
    reaches it through the TOKEN_CONVERT pointer. Same code either way. */
-long far pascal CODE_MASK(long value, unsigned char mode)
+long far pascal CPP_TRUNCATE_CONSTANT(long value, unsigned char mode)
 {
     switch (mode) {
     case 1:

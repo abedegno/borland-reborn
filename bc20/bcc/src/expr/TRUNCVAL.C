@@ -2,7 +2,7 @@
 /* opts: -mm -G- -O -Z -p -B */
 /* Role: expressions: truncates a long constant to a given width, with or without sign
    extension, using the int, char and long masks. Map of all sources: docs/SOURCE-MAP.md. */
-/* Overview: CODE_MASK cuts a long constant down to the width of a smaller integer type,
+/* Overview: CPP_TRUNCATE_CONSTANT cuts a long constant down to the width of a smaller integer type,
    as storing it into that type would, probably for the constant folder when it converts
    a constant. The masks are globals set up for the target: INT_LIMIT for int (probably
    0xFFFF), MASK_B for char (probably 0xFF) and MASK_C for long. For the signed modes the
@@ -12,9 +12,9 @@
 #include "DATA.H"
 extern long MASK_C;
 
-/* CODE_MASK: mode 1 signed int, 2 unsigned int, 3 signed char, 4 unsigned char, 5 signed
+/* CPP_TRUNCATE_CONSTANT: mode 1 signed int, 2 unsigned int, 3 signed char, 4 unsigned char, 5 signed
    long, 6 unsigned long; any other mode returns the value unchanged. */
-long far pascal CODE_MASK(long value, unsigned char mode)
+long far pascal CPP_TRUNCATE_CONSTANT(long value, unsigned char mode)
 {
     switch (mode) {
     case 1:

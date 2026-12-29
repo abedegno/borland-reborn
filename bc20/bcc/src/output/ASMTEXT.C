@@ -1,28 +1,28 @@
 /* target: ovr179_C107UNIT */
 /* Role: assembly text output (-S): instruction and operand text. Entry points:
-   EMIT_HEX_BYTE, EMIT_DEBUG_B_DIRECTIVE, EMIT_DEBUG_E_DIRECTIVE, DEFINE_LABEL_ASM,
-   ADD_JUMP_ASM, EMIT_THIS_ADJUST_THUNK_ASM, EMIT_ASM_TRAILER, EMIT_SWITCH_JUMP_ASM (+8
+   EMIT_HEX_BYTE, ASM_ENTER_SCOPE, ASM_LEAVE_SCOPE, ASM_DEFINE_LABEL,
+   ASM_ADD_JUMP, ASM_THIS_ADJUST_THUNK, ASM_FINISH_OUTPUT, ASM_SWITCH_JUMP (+8
    more). Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the core of BCC's assembly-text output, used when COMPILER_MODE is set (-S,
    or -B where TASM assembles the result). The back end calls everything through a table
-   of output hooks: for assembly output CREATE_ASM_OUTPUT copies ASM_TEXT_DEFAULT_HOOKS
+   of output hooks: for assembly output ASM_OPEN_OUTPUT copies ASM_TEXT_DEFAULT_HOOKS
    (96 bytes of far function pointers) over the live table that starts at
    EMIT_DEPENDENCY_HOOK (BEGIN_SESSION in INITPOOL.C installs the default table, probably
    the object-file one). So most functions here have an object-file twin with the same
    job.
    What is written, in file order:
-   - CREATE_ASM_OUTPUT: creates <name>.asm, writes .286/.287 or .286p for the CPU and
+   - ASM_OPEN_OUTPUT: creates <name>.asm, writes .286/.287 or .286p for the CPU and
      float options and the header (a dummy ?debug macro for assemblers other than TASM,
-     then ?debug S "file"); EMIT_DEPENDENCY_RECORD adds a ?debug C E9 line (file time
+     then ?debug S "file"); ASM_WRITE_DEPENDENCY adds a ?debug C E9 line (file time
      and name) per source file unless auto-dependencies are off.
    - EMIT_ASM_HEADER (on first output): group directives, "assume cs:..,ds:..", and the
      d@/d@w and b@/b@w base labels of the data and BSS segments.
-   - per instruction: EMIT_ASM_INSTRUCTION writes one line from the opcode number and the
+   - per instruction: ASM_PUT_INSTRUCTION writes one line from the opcode number and the
      two operands FIRST_ASM_OPERAND / SECOND_ASM_OPERAND, and adds the instruction's
      length (INSTRUCTION_SIZE) to the segment size, since the assembly path must know
      offsets without assembling.
-   - EMIT_ASM_TRAILER (end): the string-literal block "s@ label byte" with every literal
+   - ASM_FINISH_OUTPUT (end): the string-literal block "s@ label byte" with every literal
      byte as db lines (printable runs quoted, up to 61 characters), extrn DGROUP@ and
      __turboFloat when needed, then "end".
    Strings are addressed by DS offset; 0x7846 handed to PUT_FAR_STRING is probably the
@@ -55,20 +55,20 @@ extern void far pascal PUT_CODE_STRING(char far *text);
 
 /* Writes the STR_DEBUG_B text, probably the "?debug B" line that opens a block's debug
    scope. */
-void far pascal EMIT_DEBUG_B_DIRECTIVE(void)
+void far pascal ASM_ENTER_SCOPE(void)
 {
     PUT_CODE_STRING(&STR_DEBUG_B);
 }
 
 
-void far pascal EMIT_DEBUG_E_DIRECTIVE(unsigned int value);
-extern void far pascal INSERT_NODE_MARK_FRAGMENT(unsigned int value);
+void far pascal ASM_LEAVE_SCOPE(unsigned int value);
+extern void far pascal OBJ_LEAVE_SCOPE(unsigned int value);
 
 /* Marks code node value in the fragment list, then writes STR_DEBUG_E, probably the
    matching "?debug E" line. */
-void far pascal EMIT_DEBUG_E_DIRECTIVE(unsigned int value)
+void far pascal ASM_LEAVE_SCOPE(unsigned int value)
 {
-    INSERT_NODE_MARK_FRAGMENT(value);
+    OBJ_LEAVE_SCOPE(value);
     PUT_CODE_STRING(&STR_DEBUG_E);
 }
 
@@ -77,24 +77,24 @@ extern void far pascal DEFINE_LABEL(unsigned int value);
 
 /* Assembly-output hook entries that just pass on to the common code: DEFINE_LABEL and,
    below, ADD_JUMP. */
-void far pascal DEFINE_LABEL_ASM(unsigned int value)
+void far pascal ASM_DEFINE_LABEL(unsigned int value)
 {
     DEFINE_LABEL(value);
 }
 
 
-void far pascal ADD_JUMP_ASM( unsigned int first, unsigned int second, unsigned int third);
+void far pascal ASM_ADD_JUMP( unsigned int first, unsigned int second, unsigned int third);
 extern void far pascal ADD_JUMP(
     unsigned int first, unsigned int second, unsigned int third);
 /* Assembly-output hook: passes a jump on to ADD_JUMP. */
-void far pascal ADD_JUMP_ASM(
+void far pascal ASM_ADD_JUMP(
     unsigned int first, unsigned int second, unsigned int third)
 {
     ADD_JUMP(first, second, third);
 }
 
 
-void far pascal EMIT_THIS_ADJUST_THUNK_ASM(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth);
+void far pascal ASM_THIS_ADJUST_THUNK(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth);
 extern void (far pascal *NAME_HOOK)(unsigned int value);
 extern void far pascal EMIT_DECIMAL(unsigned int value);
 
@@ -102,7 +102,7 @@ extern void far pascal EMIT_DECIMAL(unsigned int value);
      mov bx,sp / add ss:[bx+<fourth + 4 or 2>],<second> / jmp far|near ptr <first>
    third set means a far function (the return address is 4 bytes, the jump far);
    second is the adjustment, fourth the offset of this among the arguments. */
-void far pascal EMIT_THIS_ADJUST_THUNK_ASM(unsigned int first, unsigned int second,
+void far pascal ASM_THIS_ADJUST_THUNK(unsigned int first, unsigned int second,
                          unsigned int third, unsigned int fourth)
 {
     PUT_CODE_STRING((char near *)(STR_MOV_BX_SP));
@@ -116,7 +116,7 @@ void far pascal EMIT_THIS_ADJUST_THUNK_ASM(unsigned int first, unsigned int seco
 }
 
 
-static void far pascal CREATE_ASM_OUTPUT(char far *filename);
+static void far pascal ASM_OPEN_OUTPUT(char far *filename);
 #ifdef IDE
 extern int far pascal FNSPLIT(char far *,char far *,char far *,char far *,char far *);
 #endif
@@ -135,7 +135,7 @@ extern void far pascal PUT_CODE_STRING(char far *);
 /* Installs the assembly hook table and opens the .asm file. ASM_OUTPUT_PATH gets ".asm"
    added unless CODE_OUTPUT_FLAGS bit 0 is set (probably when -o gave a full name). A file
    that cannot be created is fatal. filename is the source name written into the header. */
-static void far pascal CREATE_ASM_OUTPUT(char far *filename)
+static void far pascal ASM_OPEN_OUTPUT(char far *filename)
 {
     char path[80];
     STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
@@ -193,7 +193,7 @@ static void near pascal EMIT_GROUP_DEFINITION(unsigned int value)
 
 static void far pascal EMIT_ASM_HEADER(void);
 extern unsigned int CODE_SEGMENT_ID;
-extern unsigned int far pascal EMIT_PROC_BEGIN(unsigned int);
+extern unsigned int far pascal ASM_SELECT_SEGMENT(unsigned int);
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
 /* The first part of the file body (ASM_OUTPUT_FLAGS bit 0 marks it done): opens and
@@ -205,8 +205,8 @@ static void far pascal EMIT_ASM_HEADER(void)
     register unsigned int item;
     register unsigned int node;
     ASM_OUTPUT_FLAGS|=1;
-    EMIT_PROC_BEGIN(CODE_SEGMENT_ID);
-    EMIT_PROC_BEGIN(0);
+    ASM_SELECT_SEGMENT(CODE_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(0);
     for(item=GROUP_LIST_HEAD;item!=0;item=SEGDEF_W(item,SEGDEF_NEXT)) {
         SEGDEF_W(item,SEGDEF_GROUP)=0;
         EMIT_GROUP_DEFINITION(item);
@@ -218,15 +218,15 @@ static void far pascal EMIT_ASM_HEADER(void)
     node=FIND_SEGMENT(DATA_SEGMENT_ID);
     PUT_FAR_STRING(SEGDEF_W(node,SEGDEF_GROUP)!=0 ? SEGDEF_W(SEGDEF_W(node,SEGDEF_GROUP),SEGDEF_INDEX) : SEGDEF_W(node,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
     PUT_CODE_STRING((char near *)&STR_DB_LINE_CRLF);
-    EMIT_PROC_BEGIN(DATA_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(DATA_SEGMENT_ID);
     PUT_CODE_STRING((char near *)(STR_D_LABEL_BYTE_D_W_LABEL_WORD));
-    EMIT_PROC_BEGIN(BSS_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(BSS_SEGMENT_ID);
     PUT_CODE_STRING((char near *)(STR_B_LABEL_BYTE_B_W_LABEL_WORD));
     LINE_MARK_LAST_FILE=0;
 }
 
 
-void far pascal EMIT_ASM_TRAILER(void);
+void far pascal ASM_FINISH_OUTPUT(void);
 extern unsigned int DATA_BYTE_POOL_SEG; extern unsigned int CODE_SEGMENT_ID;
 extern void (far pascal *ASM_TRAILER_HOOK)(void);
 extern void far pascal PUT_CODE_CHAR(unsigned int);
@@ -238,7 +238,7 @@ extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
    "s@ label byte", "extrn DGROUP@:word" if a DS load needed it (ASM_OUTPUT_FLAGS bit 1),
    "extrn __turboFloat:word" if floating point was used, ASM_TRAILER_HOOK, and
    "\tend" followed by ^Z. */
-void far pascal EMIT_ASM_TRAILER(void)
+void far pascal ASM_FINISH_OUTPUT(void)
 {
     register unsigned int current;
     register unsigned int offset,index;
@@ -247,7 +247,7 @@ void far pascal EMIT_ASM_TRAILER(void)
     for(current=GROUP_LIST_HEAD;current;current=SEGDEF_W(current,SEGDEF_NEXT)) {
         if(SEGDEF_W(current,SEGDEF_GROUP)) EMIT_GROUP_DEFINITION(current);
     }
-    EMIT_PROC_BEGIN(DATA_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(DATA_SEGMENT_ID);
     PUT_CODE_STRING(TEXT(STR_S_LABEL_BYTE));
     offset=0;
     index=0;
@@ -274,9 +274,9 @@ void far pascal EMIT_ASM_TRAILER(void)
         ++offset;
         ++index;
     }
-    EMIT_PROC_BEGIN(CODE_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(CODE_SEGMENT_ID);
     if(ASM_OUTPUT_FLAGS&2) PUT_CODE_STRING(TEXT(STR_EXTRN_DGROUP_WORD));
-    EMIT_PROC_BEGIN(0);
+    ASM_SELECT_SEGMENT(0);
     if(CODE_OUTPUT_FLAGS&2) PUT_CODE_STRING(TEXT(STR_EXTRN_TURBOFLOAT_WORD));
     ASM_TRAILER_HOOK();
     PUT_CODE_STRING(TEXT(STR_END_CRLF_EOF));
@@ -285,11 +285,11 @@ void far pascal EMIT_ASM_TRAILER(void)
 #undef TEXT
 
 
-void far pascal EMIT_SWITCH_JUMP_ASM(unsigned int value);
+void far pascal ASM_SWITCH_JUMP(unsigned int value);
 
 /* Switch dispatch through a jump table: "\tjmp\tword ptr cs:@<serial>@C<value>[bx]"; the
    segment size grows by 5 (the instruction's length). */
-void far pascal EMIT_SWITCH_JUMP_ASM(unsigned int value)
+void far pascal ASM_SWITCH_JUMP(unsigned int value)
 {
     PUT_CODE_STRING((char near *)(STR_JMP_WORD_PTR_CS));
     EMIT_DECIMAL(FUNCTION_SERIAL);
@@ -300,10 +300,10 @@ void far pascal EMIT_SWITCH_JUMP_ASM(unsigned int value)
 }
 
 
-void far pascal EMIT_SWITCH_TABLE_LOAD_ASM(unsigned int value);
+void far pascal ASM_LOAD_SWITCH_TABLE(unsigned int value);
 
 /* "\tmov\tbx,offset @<serial>@C<value>": loads the address of a switch table. */
-void far pascal EMIT_SWITCH_TABLE_LOAD_ASM(unsigned int value)
+void far pascal ASM_LOAD_SWITCH_TABLE(unsigned int value)
 {
     PUT_CODE_STRING((char near *)(STR_MOV_BX_OFFSET));
     PUT_CODE_CHAR(0x40);
@@ -314,13 +314,13 @@ void far pascal EMIT_SWITCH_TABLE_LOAD_ASM(unsigned int value)
 }
 
 
-void far pascal EMIT_LOAD_DATA_SEGMENT_ASM(unsigned char value);
+void far pascal ASM_LOAD_DATA_SEGMENT(unsigned char value);
 extern unsigned char OPTION_MEMORY_MODEL;
 extern char far * far pascal REGISTER_NAME(unsigned char,unsigned char);
 #define TEXT(n) ((char near *)(n))
 /* Loads DS's value into register value: tiny model "mov reg,cs:DGROUP@" (and notes that
    DGROUP@ must be declared extrn), else "mov reg,<data group or segment>". */
-void far pascal EMIT_LOAD_DATA_SEGMENT_ASM(unsigned char value)
+void far pascal ASM_LOAD_DATA_SEGMENT(unsigned char value)
 {
     register unsigned int entry;
     if (OPTION_MEMORY_MODEL==MM_TINY) {
@@ -343,10 +343,10 @@ void far pascal EMIT_LOAD_DATA_SEGMENT_ASM(unsigned char value)
 #undef TEXT
 
 
-void far pascal EMIT_CS_JMP_BX_DISP_ASM(unsigned int value);
+void far pascal ASM_JUMP_CS_BX(unsigned int value);
 
 /* "\tjmp\tword ptr cs:[bx+<value>]", 5 bytes. */
-void far pascal EMIT_CS_JMP_BX_DISP_ASM(unsigned int value)
+void far pascal ASM_JUMP_CS_BX(unsigned int value)
 {
     PUT_CODE_STRING((char near *)(STR_JMP_WORD_PTR_CS_BX));
     EMIT_DECIMAL(value);
@@ -355,12 +355,12 @@ void far pascal EMIT_CS_JMP_BX_DISP_ASM(unsigned int value)
 }
 
 
-void far pascal EMIT_PUSH_RETURN_ADDRESS_ASM(void);
+void far pascal ASM_PUSH_RETURN_ADDRESS(void);
 
 /* Pushes a return address that points past the next instruction: on an 8086 through CX
    (STR_MOV_CX_OFFSET_7_PUSH), from the 186 on with push immediate (STR_PUSH_OFFSET_6),
    as the string names say. */
-void far pascal EMIT_PUSH_RETURN_ADDRESS_ASM(void)
+void far pascal ASM_PUSH_RETURN_ADDRESS(void)
 {
     if (OPTION_TARGET_CPU == 0)
         PUT_CODE_STRING(&STR_MOV_CX_OFFSET_7_PUSH);
@@ -369,14 +369,14 @@ void far pascal EMIT_PUSH_RETURN_ADDRESS_ASM(void)
 }
 
 
-void far pascal EMIT_DEPENDENCY_RECORD(char far *text);
+void far pascal ASM_WRITE_DEPENDENCY(char far *text);
 extern unsigned int DEBUG_STATE;
 extern long far pascal FILE_TIME(char far *);
 /* Writes "\t?debug\tC E9" + the file time of source file text (4 bytes) + name length +
    the name, in hex, continued every 21 bytes; the same bytes a COMENT class E9h
    dependency record holds in an object file. Not written with OPTION_NO_AUTODEPEND.
    DEBUG_STATE is -1 while writing. */
-void far pascal EMIT_DEPENDENCY_RECORD(char far *text)
+void far pascal ASM_WRITE_DEPENDENCY(char far *text)
 {
     long timestamp;
     unsigned int saved;
@@ -483,7 +483,7 @@ static int near pascal OPERAND_SIZE(register struct Operand near *operand,unsign
 }
 
 
-void far pascal EMIT_ASM_INSTRUCTION(int opcode);
+void far pascal ASM_PUT_INSTRUCTION(int opcode);
 static int near pascal INSN_OPERAND_FORMAT(int index);
 static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,int type);
 void far pascal EMIT_GROUP_PREFIX(unsigned int value);
@@ -500,7 +500,7 @@ extern void far pascal EMIT_DECIMAL(unsigned int);
    function is written as "db 0cbh" (a far return); C8h..CAh are prefixes written with a
    space and no line end; x87 forms (descriptor flag 2) are "FCOMPP" or "nameP st(n),st(0)".
    Operands follow in the switch, by opcode. */
-void far pascal EMIT_ASM_INSTRUCTION(int opcode)
+void far pascal ASM_PUT_INSTRUCTION(int opcode)
 {
     struct Descriptor near *descriptor;
     int format;
@@ -747,11 +747,11 @@ void far pascal EMIT_GROUP_PREFIX(unsigned int value)
 }
 
 
-void far pascal EMIT_DB_LINE(unsigned char value);
+void far pascal ASM_PUT_CODE_BYTE(unsigned char value);
 extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int value);
 
 /* Writes one "db value" line. */
-void far pascal EMIT_DB_LINE(unsigned char value)
+void far pascal ASM_PUT_CODE_BYTE(unsigned char value)
 {
     PUT_CODE_STRING(&STR_DB);
     EMIT_SIGNED_DECIMAL(value);

@@ -1,7 +1,7 @@
 /* target: ovr169_C218UNIT */
 /* Role: assembly text output (-S): externals and COMM declarations, function debug
-   information, hex byte lists, symbol names. Entry points: EMIT_HEX_BYTE_LIST,
-   EMIT_ASM_EXTERNALS, EMIT_ASM_SYMBOL_NAME. Map of all sources: docs/SOURCE-MAP.md. */
+   information, hex byte lists, symbol names. Entry points: C_WRITE_DEBUG_BYTES,
+   C_WRITE_ASM_EXTERNALS, C_PUT_SYMBOL_NAME. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -G -O -Z -p -Y */
 #include <dos.h>
 #include "RTL.H"
@@ -17,12 +17,12 @@
    reads the C front end's records (CSYM_POOL_SEG). Text goes out through
    PUT_CODE_STRING/PUT_CODE_CHAR; most literal strings are named by their DS offset
    (TEXT(0x....)), with their contents noted below.
-   - EMIT_HEX_BYTE_LIST writes a debug record as "?debug C xx,xx,..." lines, the TASM
+   - C_WRITE_DEBUG_BYTES writes a debug record as "?debug C xx,xx,..." lines, the TASM
      directive that copies bytes into an object COMENT record.
-   - EMIT_ASM_EXTERNALS walks the module's symbol records (the C_GLOBAL_SCOPE list in
+   - C_WRITE_ASM_EXTERNALS walks the module's symbol records (the C_GLOBAL_SCOPE list in
      CSYM_POOL_SEG) at the end of the file and writes extrn, COMM, public, publicdll and
      equ lines, then the per-function ?debug lines when -v is on.
-   - EMIT_ASM_SYMBOL_NAME writes how a symbol is spelled in the assembly text.
+   - C_PUT_SYMBOL_NAME writes how a symbol is spelled in the assembly text.
    CSYM_CLASS values as this file uses them: 1 public, 2 external, 3 defined here and
    written under its plain name (probably the module's own functions and variables),
    4 static data addressed from the d@ / b@ base labels. CSYM_FLAGS bits
@@ -43,7 +43,7 @@ extern void far pascal EMIT_HEX_BYTE(int value);
    the COMENT attribute, is skipped, so count - 1 bytes are written. Unless the first
    byte written (the comment class) is E6h, DEBUG_STATE is set to FFFFh while the bytes
    are written, and restored after. */
-void far pascal EMIT_HEX_BYTE_LIST(int count)
+void far pascal C_WRITE_DEBUG_BYTES(int count)
 {
     register unsigned int index;
     unsigned int saved;
@@ -97,7 +97,7 @@ extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
    assembly spelling differs from its plain name (a pascal name with lower-case letters,
    or any name under -u) gets "public-spelling\tequ\tname"; the class byte is changed to 1
    and back to 3 so NAME_HOOK writes both spellings. */
-void far pascal EMIT_ASM_EXTERNALS(void)
+void far pascal C_WRITE_ASM_EXTERNALS(void)
 {
     register unsigned int symbol,type_node;
     unsigned int number;
@@ -221,7 +221,7 @@ extern unsigned int NAME_POOL_SEG;
    a kind above 2. Other classes: the name is copied to BCC_DEBUG_NAME (DS:5F50); class 3
    as it is; a pascal name (0x400) in upper case; else with a leading '@' (flag 0x2000)
    or '_' (under -u). */
-void far pascal EMIT_ASM_SYMBOL_NAME(register unsigned int node)
+void far pascal C_PUT_SYMBOL_NAME(register unsigned int node)
 {
     char far *p;
     if (CSYM_B(node,CSYM_CLASS)==SC_BLOCK_STATIC) {

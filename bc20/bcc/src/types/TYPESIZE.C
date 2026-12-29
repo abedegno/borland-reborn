@@ -1,7 +1,7 @@
 /* target: ovr066_C10TYPE */
 /* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: type size and compatibility. Entry points: MAKE_POINTER_TYPE, TYPES_COMPATIBLE,
-   TYPE_ALIGNMENT, TYPE_SIZE. Map of all sources: docs/SOURCE-MAP.md. */
+   CPP_TYPE_ALIGNMENT, TYPE_SIZE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: basic questions about type records (TYPE_POOL, the C++ layout, fields
    TYPE_*), asked all over the front end: "make a pointer to T", "are these two types
    compatible", "how big is T", "how is T aligned". Types are shared records:
@@ -204,9 +204,9 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     }
 }
 
-/* TYPE_ALIGNMENT: returns 2 when word alignment is on and the type is bigger than one
+/* CPP_TYPE_ALIGNMENT: returns 2 when word alignment is on and the type is bigger than one
    byte, else 1 (bytes). */
-unsigned int far pascal TYPE_ALIGNMENT(unsigned int type)
+unsigned int far pascal CPP_TYPE_ALIGNMENT(unsigned int type)
 {
     return BCC_PACK_FLAG && TYPE_SIZE(type)>1L?2:1;
 }

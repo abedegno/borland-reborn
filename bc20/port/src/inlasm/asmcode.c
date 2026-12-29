@@ -3,11 +3,11 @@
    inline assembler describe each instruction the same way: an opcode number (an index into
    OPCODE_DESCRIPTOR_TABLE) and two operand records, FIRST_ASM_OPERAND (LEFT) and
    SECOND_ASM_OPERAND (RIGHT).  In object mode the output hook table points here and
-   ENCODE_ASM_INSTRUCTION turns that description into bytes; in assembly mode the same calls
+   OBJ_PUT_INSTRUCTION turns that description into bytes; in assembly mode the same calls
    reach asmtext.c, which prints the instruction instead.  Most functions here have such a
-   text twin (EMIT_SWITCH_JUMP and EMIT_SWITCH_JUMP_ASM, OPEN_OUTPUT_FILE and
-   CREATE_ASM_OUTPUT, ...).
-   Code bytes go to the code buffer CODE_BYTE_POOL_SEG (EMIT_CODE_BYTE/WORD), which grows
+   text twin (OBJ_SWITCH_JUMP and ASM_SWITCH_JUMP, OBJ_OPEN_OUTPUT and
+   ASM_OPEN_OUTPUT, ...).
+   Code bytes go to the code buffer CODE_BYTE_POOL_SEG (OBJ_PUT_CODE_BYTE/WORD), which grows
    past OUTPUT_BUFFER_LIMIT through POOL_ALLOC, and the selected segment's size grows with
    them.  Addresses not known yet become fixups (ADD_FIXUP, by kind: 1 offset of a symbol,
    3 its segment, 5 offset of a code label or switch table, 6 near call (self-relative), 7
@@ -53,7 +53,7 @@
 #define DESC_OPCODE(d) W(fp_add((d), 15))
 #define DESC_MODE(d) W(fp_add((d), 17))
 
-#define CODE(n) EMIT_CODE_BYTE((u8)(n))
+#define CODE(n) OBJ_PUT_CODE_BYTE((u8)(n))
 #define WORD(n) EMIT_CODE_WORD((u16)(n))
 #define COMMENT(n) ADD_NAMED_FIXUP(n)
 #define FORMAT(p, n) EMIT_MODRM((p), (u16)(n))
@@ -62,7 +62,7 @@
 #define SELECTED_SEGMENT_SIZE D(MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE))
 
 /* one byte to the code buffer; the selected segment's size grows by 1 */
-void EMIT_CODE_BYTE(u8 value)
+void OBJ_PUT_CODE_BYTE(u8 value)
 {
     if (OUTPUT_BUFFER_POS >= OUTPUT_BUFFER_LIMIT) {
         u16 at_offset = POOL_ALLOC(CODE_BYTE_POOL_SEG_P, 1);
@@ -95,12 +95,12 @@ i16 REGISTER_ENCODING(i8 reg)
 
 /* object-mode hook entries passing straight on to DEFINE_LABEL and ADD_JUMP; the small
    ADD_*_FIXUP helpers after them name the fixup kinds */
-void DEFINE_ASM_LABEL(u16 node)
+void OBJ_DEFINE_LABEL(u16 node)
 {
     DEFINE_LABEL(node);
 }
 
-void ADD_ASM_JUMP(u16 kind, u16 node, u16 flag)
+void OBJ_ADD_JUMP(u16 kind, u16 node, u16 flag)
 {
     ADD_JUMP(kind, node, flag);
 }
@@ -135,35 +135,35 @@ void ADD_FIXUP_KIND(i8 kind, u16 node)
    with the short (83h, 8-bit) or long (81h) add and an 8- or 16-bit displacement as the
    values need.  far_jump selects the far jump (EAh with a far address) and the 4-byte
    return address; the near jump (E9h) gets a self-relative fixup.  Text twin:
-   EMIT_THIS_ADJUST_THUNK_ASM */
-void EMIT_THIS_ADJUST_THUNK(u16 target, i16 addend, i16 far_jump, i16 offset)
+   ASM_THIS_ADJUST_THUNK */
+void OBJ_THIS_ADJUST_THUNK(u16 target, i16 addend, i16 far_jump, i16 offset)
 {
-    EMIT_DATA_BYTE(0x8B);
-    EMIT_DATA_BYTE(0xDC);
-    EMIT_DATA_BYTE(0x36);
-    EMIT_DATA_BYTE(addend > 127 || addend < -128 ? 0x81 : 0x83);
+    OBJ_PUT_DATA_BYTE(0x8B);
+    OBJ_PUT_DATA_BYTE(0xDC);
+    OBJ_PUT_DATA_BYTE(0x36);
+    OBJ_PUT_DATA_BYTE(addend > 127 || addend < -128 ? 0x81 : 0x83);
     offset += far_jump ? 4 : 2;
     if (offset > 127) {
-        EMIT_DATA_BYTE(0x87);
-        EMIT_DATA_BYTE((u8)offset);
-        EMIT_DATA_BYTE((u8)(offset >> 8));
+        OBJ_PUT_DATA_BYTE(0x87);
+        OBJ_PUT_DATA_BYTE((u8)offset);
+        OBJ_PUT_DATA_BYTE((u8)(offset >> 8));
     } else {
-        EMIT_DATA_BYTE(0x47);
-        EMIT_DATA_BYTE((u8)offset);
+        OBJ_PUT_DATA_BYTE(0x47);
+        OBJ_PUT_DATA_BYTE((u8)offset);
     }
     if (addend > 127 || addend < -128) {
-        EMIT_DATA_BYTE((u8)addend);
-        EMIT_DATA_BYTE((u8)(addend >> 8));
+        OBJ_PUT_DATA_BYTE((u8)addend);
+        OBJ_PUT_DATA_BYTE((u8)(addend >> 8));
     } else
-        EMIT_DATA_BYTE((u8)addend);
+        OBJ_PUT_DATA_BYTE((u8)addend);
     if (far_jump) {
-        EMIT_DATA_BYTE(0xEA);
-        EMIT_DWORD_RELOC(target, 0);
+        OBJ_PUT_DATA_BYTE(0xEA);
+        OBJ_PUT_FAR_ADDRESS(target, 0);
     } else {
-        EMIT_DATA_BYTE(0xE9);
+        OBJ_PUT_DATA_BYTE(0xE9);
         ADD_RELOCATION(6, target);
-        EMIT_DATA_BYTE(0);
-        EMIT_DATA_BYTE(0);
+        OBJ_PUT_DATA_BYTE(0);
+        OBJ_PUT_DATA_BYTE(0);
     }
 }
 
@@ -172,7 +172,7 @@ void EMIT_THIS_ADJUST_THUNK(u16 target, i16 addend, i16 far_jump, i16 offset)
    bit 0 is set), stores the final name back in ASM_OUTPUT_PATH and writes the module header
    (THEADR, translator name) for the source file filename.  Failing to create it is fatal.
    The 80-byte path sits at bp-50h in BCC's frame */
-void OPEN_OUTPUT_FILE(farptr filename)
+void OBJ_OPEN_OUTPUT(farptr filename)
 {
     u16 mark = scratch_mark();
     farptr path = scratch_alloc(0x50);
@@ -188,19 +188,19 @@ void OPEN_OUTPUT_FILE(farptr filename)
 }
 
 /* jmp word ptr cs:[bx+table] (2Eh FFh A7h disp16) through switch table node */
-void EMIT_SWITCH_JUMP(u16 node)
+void OBJ_SWITCH_JUMP(u16 node)
 {
-    EMIT_CODE_BYTE(0x2E);
-    EMIT_CODE_BYTE(0xFF);
-    EMIT_CODE_BYTE(0xA7);
+    OBJ_PUT_CODE_BYTE(0x2E);
+    OBJ_PUT_CODE_BYTE(0xFF);
+    OBJ_PUT_CODE_BYTE(0xA7);
     ADD_FIXUP_KIND(5, node);
     EMIT_CODE_WORD(0);
 }
 
 /* mov bx,offset table (BBh imm16) for switch table node */
-void EMIT_SWITCH_TABLE_LOAD(u16 node)
+void OBJ_LOAD_SWITCH_TABLE(u16 node)
 {
-    EMIT_CODE_BYTE(0xBB);
+    OBJ_PUT_CODE_BYTE(0xBB);
     ADD_FIXUP_KIND(5, node);
     EMIT_CODE_WORD(0);
 }
@@ -208,15 +208,15 @@ void EMIT_SWITCH_TABLE_LOAD(u16 node)
 /* loads the data segment's value into BP (kind 10) or AX: in the tiny model from the word
    DGROUP@ in the code segment (mov reg,cs:DGROUP@), else as an immediate fixed up to the
    data group (mov reg,seg DGROUP, fixup kind 10) */
-void EMIT_LOAD_DATA_SEGMENT(u8 kind)
+void OBJ_LOAD_DATA_SEGMENT(u8 kind)
 {
     if (OPTION_MEMORY_MODEL == 0) {
-        EMIT_CODE_BYTE(0x2E);
-        EMIT_CODE_BYTE(0x8B);
-        EMIT_CODE_BYTE((u8)((kind == 10 ? 0x28 : 0) + 6));
+        OBJ_PUT_CODE_BYTE(0x2E);
+        OBJ_PUT_CODE_BYTE(0x8B);
+        OBJ_PUT_CODE_BYTE((u8)((kind == 10 ? 0x28 : 0) + 6));
         ADD_OFFSET_FIXUP((u16)CALL_FAR(DECLARE_NAMED_GLOBAL_HOOK, A16(FP_OFF(STR_DGROUP_2_P)), A16(1)));
     } else {
-        EMIT_CODE_BYTE(kind == 10 ? 0xBD : 0xB8);
+        OBJ_PUT_CODE_BYTE(kind == 10 ? 0xBD : 0xB8);
         ADD_FIXUP_KIND(10, 0);
     }
     EMIT_CODE_WORD(0);
@@ -225,30 +225,30 @@ void EMIT_LOAD_DATA_SEGMENT(u8 kind)
 /* pushes the address just past the following jump as a return address: on an 8086
    "mov cx,offset $+6 / push cx", else "push offset $+5" (fixup kind 16 adds the location's
    own offset) */
-void EMIT_PUSH_RETURN_ADDRESS(void)
+void OBJ_PUSH_RETURN_ADDRESS(void)
 {
     if (OPTION_TARGET_CPU == 0) {
-        EMIT_CODE_BYTE(0xB9);
+        OBJ_PUT_CODE_BYTE(0xB9);
         ADD_FIXUP_KIND(16, 0);
         EMIT_CODE_WORD(6);
         EMIT_INSN_REG(0x94, 6);
     } else {
-        EMIT_CODE_BYTE(0x68);
+        OBJ_PUT_CODE_BYTE(0x68);
         ADD_FIXUP_KIND(16, 0);
         EMIT_CODE_WORD(5);
     }
 }
 
 /* jmp word ptr cs:[bx+value], with an 8-bit displacement when value is below 80h */
-void EMIT_CS_JMP_BX_DISP(i16 value)
+void OBJ_JUMP_CS_BX(i16 value)
 {
-    EMIT_CODE_BYTE(0x2E);
-    EMIT_CODE_BYTE(0xFF);
+    OBJ_PUT_CODE_BYTE(0x2E);
+    OBJ_PUT_CODE_BYTE(0xFF);
     if (value < 0x80) {
-        EMIT_CODE_BYTE(0x67);
-        EMIT_CODE_BYTE((u8)value);
+        OBJ_PUT_CODE_BYTE(0x67);
+        OBJ_PUT_CODE_BYTE((u8)value);
     } else {
-        EMIT_CODE_BYTE(0xA7);
+        OBJ_PUT_CODE_BYTE(0xA7);
         EMIT_CODE_WORD((u16)value);
     }
 }
@@ -277,7 +277,7 @@ static void out_modrm(u16 value, u16 operand, i16 bits)
    is in the function's own code segment), A4h/A5h dw/dd with relocation, 7Ah a single data
    byte, and the long list of x87 instructions.  COMMENT(n) adds an emulator fixup named by
    the string at DS offset n (FIARQQ..FIWRQQ at DS:54E7..551F) */
-void ENCODE_ASM_INSTRUCTION(i16 instruction)
+void OBJ_PUT_INSTRUCTION(i16 instruction)
 {
     farptr description = fp_add(OPCODE_DESCRIPTOR_TABLE_P, instruction * 19);
     i8 segment = OPERAND_SEGMENT_OVERRIDE(LEFT);
@@ -300,10 +300,10 @@ void ENCODE_ASM_INSTRUCTION(i16 instruction)
         EMIT_IMMEDIATE_OPERAND(1);
         break;
     case 0xA4:
-        EMIT_WORD_RELOC(OPD_SYMBOL(LEFT), OPD_OFFSET(LEFT));
+        OBJ_PUT_NEAR_ADDRESS(OPD_SYMBOL(LEFT), OPD_OFFSET(LEFT));
         break;
     case 0xA5:
-        EMIT_DWORD_RELOC(OPD_SYMBOL(LEFT), OPD_OFFSET(LEFT));
+        OBJ_PUT_FAR_ADDRESS(OPD_SYMBOL(LEFT), OPD_OFFSET(LEFT));
         break;
     case 0x7A:
         CODE(OPD_OFFSET(LEFT));
@@ -672,7 +672,7 @@ i16 ENCODE_IMMEDIATE_FORM(i16 opcode, farptr desc)
     case 3:
     case 4:
         if (OPD_KIND(LEFT) == 1 && OPD_REG(LEFT) == 0) {
-            EMIT_CODE_BYTE((u8)DESC_MODE(desc));
+            OBJ_PUT_CODE_BYTE((u8)DESC_MODE(desc));
             mode = DESC_OPCODE(desc) & 1;
         } else {
             mode = (i16)(OPD_OFFSET(RIGHT) & 0xFF80);
@@ -682,10 +682,10 @@ i16 ENCODE_IMMEDIATE_FORM(i16 opcode, farptr desc)
                 mode = 0;
             mode = mode + (DESC_OPCODE(desc) & 1);
             if (opcode >= 0x85) {
-                EMIT_CODE_BYTE((u8)((u8)mode + 0xF6));
+                OBJ_PUT_CODE_BYTE((u8)((u8)mode + 0xF6));
                 EMIT_MODRM(LEFT, 0);
             } else {
-                EMIT_CODE_BYTE((u8)((u8)mode + 0x80));
+                OBJ_PUT_CODE_BYTE((u8)((u8)mode + 0x80));
                 EMIT_MODRM(LEFT, DESC_OPCODE(desc) & 0xFFFE);
             }
         }
@@ -701,9 +701,9 @@ void EMIT_IMMEDIATE_OPERAND(i16 mode)
 {
     switch (OPD_KIND(RIGHT)) {
     case 4:
-        EMIT_CODE_BYTE((u8)OPD_OFFSET(RIGHT));
+        OBJ_PUT_CODE_BYTE((u8)OPD_OFFSET(RIGHT));
         if (mode == 1)
-            EMIT_CODE_BYTE((u8)((i16)OPD_OFFSET(RIGHT) >> 8));
+            OBJ_PUT_CODE_BYTE((u8)((i16)OPD_OFFSET(RIGHT) >> 8));
         break;
     case 2:
         ADD_OFFSET_FIXUP(OPD_SYMBOL(RIGHT));
@@ -730,7 +730,7 @@ void EMIT_IMMEDIATE_OPERAND(i16 mode)
 void EMIT_MODRM(u16 operand, u16 format)
 {
     if (OPD_KIND(operand) == 1) {
-        EMIT_CODE_BYTE((u8)(REGISTER_ENCODING(OPD_REG(operand)) + format + 0xC0));
+        OBJ_PUT_CODE_BYTE((u8)(REGISTER_ENCODING(OPD_REG(operand)) + format + 0xC0));
         return;
     }
     u16 mode;
@@ -757,11 +757,11 @@ void EMIT_MODRM(u16 operand, u16 format)
                 format |= 3;
         }
     }
-    EMIT_CODE_BYTE((u8)format);
+    OBJ_PUT_CODE_BYTE((u8)format);
     if (mode == 0x80) {
         if (OPD_SYMBOL(operand))
             ADD_OFFSET_FIXUP(OPD_SYMBOL(operand));
         EMIT_CODE_WORD(OPD_OFFSET(operand));
     } else if (mode == 0x40)
-        EMIT_CODE_BYTE((u8)OPD_OFFSET(operand));
+        OBJ_PUT_CODE_BYTE((u8)OPD_OFFSET(operand));
 }

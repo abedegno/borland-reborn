@@ -4,7 +4,7 @@
    BCC.EXE reconstruction (bc20/bcc/src/expr/SIMPLIFY.C). CPP.EXE has only
    some of its functions, in the same order; left out here: SIMPLIFY_MEMBER,
    SIMPLIFY_ASSIGN, SIMPLIFY_COMMA. Other CPP.EXE edits (each marked "CPP.EXE edit"
-   below): CODE_MASK called directly instead of through TOKEN_CONVERT;
+   below): CPP_TRUNCATE_CONSTANT called directly instead of through TOKEN_CONVERT;
    SIMPLIFY_COMPARISON without the EXPRESSIONS_EQUAL fold; SIMPLIFY_LOGICAL_AND / _OR
    without the IS_SIDE_EFFECT_FREE rewrites; SIMPLIFY_BINARY without the "." and "="
    cases; SIMPLIFY_CONDITIONAL without the equal-arms fold and the void conversion;
@@ -15,7 +15,7 @@
    COMPARE_SIGNED_LONG, COMPARE_UNSIGNED_LONG). */
 /* Overview: the tree simplifier, SIMPLIFY_EXPRESSION, run on analysed expressions
    (0x1A-byte nodes of expr/EXPRPOOL.C). In CPP.EXE its caller is
-   EVAL_CONSTANT_CONDITION (CPPIFEXP.C), which folds an #if expression to a constant.
+   CPP_EVAL_PP_CONDITION (CPPIFEXP.C), which folds an #if expression to a constant.
    It walks the tree once (SIMPLIFY_NODE dispatches by operator) and does these jobs at
    the same time:
    1. Constant folding and algebraic simplification: constant operands are computed
@@ -262,9 +262,9 @@ static unsigned int near pascal REPLACE_WITH_LEFT(unsigned int expr)
 }
 
 /* ---- NEGATE_CONSTANT (CPP 0B46:0381) ---- */
-/* CPP.EXE edit: CPP.EXE has no TOKEN_CONVERT pointer; this file calls CODE_MASK
+/* CPP.EXE edit: CPP.EXE has no TOKEN_CONVERT pointer; this file calls CPP_TRUNCATE_CONSTANT
    (expr/TRUNCVAL.C, CPP 0475:0004) directly, pushing the type kind as a byte (mov al,es:[bx]). */
-extern long far pascal CODE_MASK(long,unsigned char);
+extern long far pascal CPP_TRUNCATE_CONSTANT(long,unsigned char);
 
 /* NEGATE_CONSTANT: negates an integer or floating constant node in place (for floating
    values by flipping the sign bit of the 10-byte long double). */
@@ -273,7 +273,7 @@ static void near pascal NEGATE_CONSTANT(register unsigned int expr)
     unsigned int value[5];
 
     if (EXPR_W(expr,EXPR_OP)==EOP_CONST)
-        EXPR_L(expr,EXPR_VALUE)=CODE_MASK(-EXPR_L(expr,EXPR_VALUE),TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND));
+        EXPR_L(expr,EXPR_VALUE)=CPP_TRUNCATE_CONSTANT(-EXPR_L(expr,EXPR_VALUE),TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND));
     else if (EXPR_W(expr,EXPR_OP)==3) {
         RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
         value[4]^=0x8000;
@@ -361,7 +361,7 @@ static unsigned int near pascal SIMPLIFY_CAST(register unsigned int expr,unsigne
             if ((EXPR_FLAGS[type]&1) && kind==2) {
                 old=expr;
                 expr=EXPR_W(expr,EXPR_LEFT);
-                EXPR_L(expr,EXPR_VALUE)=CODE_MASK(EXPR_L(expr,EXPR_VALUE),type);
+                EXPR_L(expr,EXPR_VALUE)=CPP_TRUNCATE_CONSTANT(EXPR_L(expr,EXPR_VALUE),type);
             } else if ((EXPR_FLAGS[type]&2) && kind==3) {
             take_operand:
                 old=expr;
@@ -373,7 +373,7 @@ static unsigned int near pascal SIMPLIFY_CAST(register unsigned int expr,unsigne
                 RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
                 EXPR_L(expr,EXPR_VALUE)=(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20) ?
                     RTL_LDOUBLE_TO_ULONG(value) : RTL_LDOUBLE_TO_LONG(value);
-                EXPR_L(expr,EXPR_VALUE)=CODE_MASK(EXPR_L(expr,EXPR_VALUE),type);
+                EXPR_L(expr,EXPR_VALUE)=CPP_TRUNCATE_CONSTANT(EXPR_L(expr,EXPR_VALUE),type);
             } else if ((EXPR_FLAGS[type]&2) && kind==2) {
                 old=expr;
                 expr=EXPR_W(old,EXPR_LEFT);
@@ -522,7 +522,7 @@ static unsigned int near pascal SIMPLIFY_UNARY(unsigned int expr,unsigned int fl
             if (EXPR_W(child,EXPR_OP)==EOP_CONST) {
                 old=expr;
                 expr=child;
-                EXPR_L(expr,EXPR_VALUE)=CODE_MASK(~EXPR_L(expr,EXPR_VALUE),TYPE_W(EXPR_W(old,EXPR_TYPE),TYPE_KIND));
+                EXPR_L(expr,EXPR_VALUE)=CPP_TRUNCATE_CONSTANT(~EXPR_L(expr,EXPR_VALUE),TYPE_W(EXPR_W(old,EXPR_TYPE),TYPE_KIND));
             }
             break;
         case 0x49:
@@ -562,7 +562,7 @@ static unsigned int near pascal APPLY_CONSTANT_OP(unsigned int left,unsigned int
         value=(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x20) ?
             (*unsigned_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE)) :
             (*signed_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
-        result=MAKE_INT_CONSTANT(type,CODE_MASK(value,TYPE_W(type,TYPE_KIND)));
+        result=MAKE_INT_CONSTANT(type,CPP_TRUNCATE_CONSTANT(value,TYPE_W(type,TYPE_KIND)));
     } else {
         RTL_MEMMOVE(left_value,MK_FP(EXPR_POOL_SEG,left+EXPR_LEFT),10);
         RTL_MEMMOVE(right_value,MK_FP(EXPR_POOL_SEG,right+EXPR_LEFT),10);
@@ -659,7 +659,7 @@ static unsigned int near pascal SIMPLIFY_MULTIPLY(unsigned int expr,unsigned int
                     EXPR_L(constant,EXPR_VALUE)=FOLD_MUL_UNSIGNED(value,EXPR_L(constant,EXPR_VALUE));
                 else
                     EXPR_L(constant,EXPR_VALUE)=FOLD_MUL_SIGNED(value,EXPR_L(constant,EXPR_VALUE));
-                EXPR_L(constant,EXPR_VALUE)=CODE_MASK(EXPR_L(constant,EXPR_VALUE),TYPE_W(EXPR_W(constant,EXPR_TYPE),TYPE_KIND));
+                EXPR_L(constant,EXPR_VALUE)=CPP_TRUNCATE_CONSTANT(EXPR_L(constant,EXPR_VALUE),TYPE_W(EXPR_W(constant,EXPR_TYPE),TYPE_KIND));
                 EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_MULTIPLY(old,mode);
             } else {
                 if (value<0 && !(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20)) {

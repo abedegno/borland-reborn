@@ -11,7 +11,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)ACCUMULATE_BASE_OFFSET, 0x24, 0x0},
     {(void *)ACQUIRE_POOLED_NODE, 0x22, 0x0},
     {(void *)ACQUIRE_VALUE_REGISTER, 0x9A, 0x0},
-    {(void *)ADD_ASM_JUMP, 0x10, 0x0},
+    {(void *)OBJ_ADD_JUMP, 0x10, 0x0},
     {(void *)ADD_BITFIELD_MEMBER, 0xC, 0x0},
     {(void *)ADD_COMMAND_LINE_MACRO, 0x1A, 0x0},
     {(void *)ADD_CONDITIONAL_ENTRY, 0x8, 0x0},
@@ -27,10 +27,10 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)ADD_HIDDEN_PARAMETER, 0x38, 0x0},
     {(void *)ADD_HIDDEN_RETURN_ARG, 0x1B4, 0x0},
     {(void *)ADD_JUMP, 0xC, 0x0},
-    {(void *)ADD_JUMP_18_NEXT_FRAGMENT, 0x16, 0x0},
-    {(void *)ADD_JUMP_18_NEXT_FRAGMENT_ALT, 0x16, 0x0},
-    {(void *)ADD_JUMP_ASM, 0x10, 0x0},
-    {(void *)ADD_LINENUM_ENTRY, 0xA, 0x0},
+    {(void *)ASM_JUMP_TO_BLOCK, 0x16, 0x0},
+    {(void *)OBJ_JUMP_TO_BLOCK, 0x16, 0x0},
+    {(void *)ASM_ADD_JUMP, 0x10, 0x0},
+    {(void *)OBJ_ADD_LINE_NUMBER, 0xA, 0x0},
     {(void *)ADD_LIVE_VALUE, 0x18, 0x0},
     {(void *)ADD_NAMED_FIXUP, 0x40, 0x0},
     {(void *)ADD_NAME_LIST_OPTION, 0x158, 0x0},
@@ -54,8 +54,8 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)ADJUST_THIS_ARGUMENT, 0xE, 0x0},
     {(void *)ADVANCE_IF_SEGMENT_FULL, 0x14, 0x0},
     {(void *)ADVANCE_TOKEN, 0xA, 0x0},
-    {(void *)ALIGN_ASM_DATA_EVEN, 0x1A, 0x0},
-    {(void *)ALIGN_SEGMENT_EVEN, 0x1A, 0x0},
+    {(void *)ASM_ALIGN_SEGMENT, 0x1A, 0x0},
+    {(void *)OBJ_ALIGN_SEGMENT, 0x1A, 0x0},
     {(void *)ALLOCATE_BLOCK_REGISTERS, 0x8, 0x0},
     {(void *)ALLOCATE_DATA_BLOCK, 0x10, 0x0},
     {(void *)ALLOCATE_OWNER_TAG, 0x5C, 0x0},
@@ -124,12 +124,12 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)ATTACH_DECLARATOR_BASE, 0x28, 0x0},
     {(void *)BACKEND_NOOP_HOOK, 0xA, 0x0},
     {(void *)BALANCE_BINARY_OPERANDS, 0xE, 0x0},
-    {(void *)BASIC_TYPE_FOR_KIND, 0xC, 0x0},
+    {(void *)CPP_BASIC_TYPE, 0xC, 0x0},
     {(void *)BCC_ADD_PATHS, 0xC, 0x0},
     {(void *)BCC_BINARY_SEARCH, 0x22, 0x0},
     {(void *)BCC_COPY_PATH, 0x10, 0x0},
     {(void *)BCC_COUNTED_COMPARE, 0x96, 0x0},
-    {(void *)BCC_DEBUG_VALUE_MARK, 0x1E, 0x0},
+    {(void *)C_DEBUG_SCOPE_START, 0x1E, 0x0},
     {(void *)BCC_EXTENDED_HAS_PAYLOAD, 0x5C, 0x0},
     {(void *)BCC_FORMAT_DIAGNOSTIC, 0x2A, 0x0},
     {(void *)BCC_INPUT_BYTE, 0x1C, 0x0},
@@ -138,7 +138,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)BCC_INPUT_PUSH, 0xA, 0x0},
     {(void *)BCC_INPUT_STRING, 0xE, 0x0},
     {(void *)BCC_INPUT_STRING_PTR, 0x10E, 0x0},
-    {(void *)BCC_INTEGER_COERCE, 0x14, 0x0},
+    {(void *)C_TRUNCATE_CONSTANT, 0x14, 0x0},
     {(void *)BCC_INTERN_STRING, 0x10, 0x0},
     {(void *)BCC_LEX_ADVANCE, 0x8, 0x0},
     {(void *)BCC_LEX_RESTORE, 0x16, 0x0},
@@ -149,12 +149,12 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)BCC_MEMBER_LOOKUP, 0xE, 0x0},
     {(void *)BCC_MESSAGE_TEXT, 0x8, 0x0},
     {(void *)BCC_NAME_COMPARE, 0x1C, 0x0},
-    {(void *)BCC_NODE_BINARY, 0x16, 0x0},
+    {(void *)CPP_NEW_NODE, 0x16, 0x0},
     {(void *)BCC_NODE_CLONE, 0xA, 0x0},
     {(void *)BCC_NODE_COPY_NEAR, 0x8, 0x0},
-    {(void *)BCC_NODE_INTEGER, 0x1A, 0x0},
+    {(void *)CPP_NEW_CONSTANT_NODE, 0x1A, 0x0},
     {(void *)BCC_NODE_REBUILD, 0xA, 0x0},
-    {(void *)BCC_NODE_RESET, 0xC, 0x0},
+    {(void *)CPP_RESET_NODES, 0xC, 0x0},
     {(void *)BCC_NODE_TEST2, 0xA, 0x0},
     {(void *)BCC_OUTPUT_STRING, 0xA, 0x0},
     {(void *)BCC_PACKED_LIST_LENGTH, 0x84, 0x0},
@@ -214,8 +214,8 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)BCC_TYPE_RESOLVE_NAME, 0x9E, 0x0},
     {(void *)BCC_TYPE_VALIDATE, 0x18, 0x0},
     {(void *)BEGIN_ARRAY_DATA, 0x14, 0x0},
-    {(void *)BEGIN_BACKEND_OUTPUT, 0x6, 0x0},
-    {(void *)BEGIN_BACKEND_PHASE, 0xC, 0x0},
+    {(void *)C_BEGIN_OUTPUT, 0x6, 0x0},
+    {(void *)CPP_BEGIN_OUTPUT, 0xC, 0x0},
     {(void *)BEGIN_CODE_STREAM, 0xA, 0x0},
     {(void *)BEGIN_FUNCTION_BODY, 0x16, 0x0},
     {(void *)BEGIN_SESSION, 0x60, 0x0},
@@ -324,7 +324,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)MANGLE_STRING, 0x16, 0x0},
     {(void *)MANGLE_TYPE, 0x5A, 0x0},
     {(void *)PADDED_ARRAY_SIZE, 0x12, 0x0},
-    {(void *)EMIT_SYMBOL_SPELLING, 0xC, 0x0},
+    {(void *)CPP_PUT_SYMBOL_NAME, 0xC, 0x0},
     {(void *)GET_PREPARED_SYMBOL_FLAGS, 0x12, 0x0},
     {(void *)RESOLVE_CALLEE, 0x2E, 0x0},
     {(void *)ADD_RESULT_ARGUMENT, 0x20, 0x0},
@@ -409,7 +409,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)CLONE_NODE_NEW_SERIAL, 0xC, 0x0},
     {(void *)CLOSE_CODE_FRAGMENT, 0x8, 0x0},
     {(void *)CLOSE_OUTPUT_FILE, 0x6, 0x0},
-    {(void *)CODE_MASK, 0x14, 0x0},
+    {(void *)CPP_TRUNCATE_CONSTANT, 0x14, 0x0},
     {(void *)CODE_OP_FOR_NODE, 0x28, 0x0},
     {(void *)COLLECT_MACRO_ARGUMENTS, 0x44, 0x0},
     {(void *)COLLECT_POOL_SIZES, 0x80, 0x0},
@@ -460,10 +460,10 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)COPY_TYPE_RECORD, 0x12, 0x0},
     {(void *)COUNT_BASE_PATHS, 0x138, 0x0},
     {(void *)COUNT_BLOCK_HISTORY_ENTRIES, 0x24, 0x0},
-    {(void *)COUNT_PARAMETERS, 0x1A, 0x0},
+    {(void *)C_COUNT_PARAMETERS, 0x1A, 0x0},
     {(void *)COUNT_REGISTER_USES, 0xA, 0x0},
     {(void *)COUNT_SYMBOL_USES, 0xE, 0x0},
-    {(void *)CREATE_ASM_OUTPUT, 0xA, 0x0},
+    {(void *)ASM_OPEN_OUTPUT, 0xA, 0x0},
     {(void *)CREATE_LOCAL_TEMP, 0x1E, 0x0},
     {(void *)CREATE_OUTPUT_FILE, 0x5A, 0x0},
     {(void *)CREATE_PARAM_RECORD, 0x10, 0x0},
@@ -473,7 +473,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)CROSS_JUMP_PASS, 0xA, 0x0},
     {(void *)CTORBODY, 0x3A, 0x0},
     {(void *)CURRENT_SEGMENT_SIZE, 0x8, 0x0},
-    {(void *)DEBUG_NUMBERS, 0xE, 0x0},
+    {(void *)CPP_WRITE_DEBUG_BYTES, 0xE, 0x0},
     {(void *)DECAY_TO_POINTER, 0xA, 0x0},
     {(void *)DECLARE_FUNCTION, 0x22, 0x0},
     {(void *)DECLARE_GLOBAL_SYMBOL, 0x16, 0x0},
@@ -482,26 +482,26 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)DECLARE_IMPLICIT_MEMBERS, 0x44, 0x0},
     {(void *)DECLARE_MEMBER, 0xE, 0x0},
     {(void *)DECLARE_MEMBER_ALIAS, 0x3C, 0x0},
-    {(void *)DECLARE_NAMED_GLOBAL, 0x2E, 0x0},
+    {(void *)C_DECLARE_RUNTIME_SYMBOL, 0x2E, 0x0},
     {(void *)DECLARE_PARAMETERS, 0x16, 0x0},
-    {(void *)DECLARE_RUNTIME_SYMBOL, 0x2E, 0x0},
+    {(void *)CPP_DECLARE_RUNTIME_SYMBOL, 0x2E, 0x0},
     {(void *)DECLARE_SYMBOL, 0x28, 0x0},
     {(void *)DECLARE_TAG, 0x10, 0x0},
     {(void *)DECLARE_TAG_SYMBOL, 0x10, 0x0},
     {(void *)DECLARE_TYPEDEF, 0x3A, 0x0},
-    {(void *)DECLARE_UNNAMED_SYMBOL, 0x1B2, 0x0},
+    {(void *)C_NEW_TEMPORARY, 0x1B2, 0x0},
     {(void *)DECLARE_VARIABLE, 0x44, 0x0},
     {(void *)DECODE_ASM_SYMBOL, 0x428, 0x0},
     {(void *)DECODE_ESCAPE_CHAR, 0xC, 0x0},
     {(void *)DEFAULT_ARGUMENT, 0x1E, 0x0},
     {(void *)DEFAULT_SEGMENT_NODE, 0xE, 0x0},
-    {(void *)DEFINE_ASM_LABEL, 0xC, 0x0},
+    {(void *)OBJ_DEFINE_LABEL, 0xC, 0x0},
     {(void *)DEFINE_COMMAND_LINE_MACROS, 0x6, 0x0},
     {(void *)DEFINE_FAR_SEGMENT, 0x12, 0x0},
     {(void *)DEFINE_HUGE_DATA_SEGMENTS, 0x1C, 0x0},
     {(void *)DEFINE_LABEL, 0x8, 0x0},
-    {(void *)DEFINE_LABEL_ASM, 0xC, 0x0},
-    {(void *)DEFINE_LABEL_ENTRY, 0x16, 0x0},
+    {(void *)ASM_DEFINE_LABEL, 0xC, 0x0},
+    {(void *)OBJ_DEFINE_LOCAL_LABEL, 0x16, 0x0},
     {(void *)DEFINE_MACROS_OPTION, 0x158, 0x0},
     {(void *)DEFINE_SCALAR_INITIALIZER, 0x10, 0x0},
     {(void *)DEFINE_SEGMENT, 0x10, 0x0},
@@ -514,7 +514,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)DISCARD_OUTPUT_FILE, 0x6, 0x0},
     {(void *)DISPATCH_OPTION_TABLE, 0x14A, 0x0},
     {(void *)DROP_TARGET_REF, 0x8, 0x0},
-    {(void *)DUMP_ALL, 0xE, 0x0},
+    {(void *)CPP_WRITE_ASM_EXTERNALS, 0xE, 0x0},
     {(void *)DUMP_FINISH, 0x6, 0x0},
     {(void *)DUMP_NODE, 0x12, 0x0},
     {(void *)DUMP_ONE, 0x8, 0x0},
@@ -524,67 +524,67 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)ELIMINATE_REDUNDANT_LOADS, 0xA, 0x0},
     {(void *)EMIT_ARGS, 0x42, 0x0},
     {(void *)EMIT_ASM_BYTE, 0x1CC, 0x0},
-    {(void *)EMIT_ASM_EXTERNALS, 0xE, 0x0},
+    {(void *)C_WRITE_ASM_EXTERNALS, 0xE, 0x0},
     {(void *)EMIT_ASM_FIXUP_OPERAND, 0x3FC, 0x0},
     {(void *)EMIT_ASM_FUNCTION_DEBUG, 0x16, 0x0},
     {(void *)EMIT_ASM_HEADER, 0xE, 0x0},
-    {(void *)EMIT_ASM_INSTRUCTION, 0x26, 0x0},
-    {(void *)EMIT_ASM_LINE_MARK, 0xA, 0x0},
+    {(void *)ASM_PUT_INSTRUCTION, 0x26, 0x0},
+    {(void *)ASM_ADD_LINE_NUMBER, 0xA, 0x0},
     {(void *)EMIT_ASM_OPERAND, 0x10, 0x0},
     {(void *)EMIT_ASM_STATEMENT, 0xC, 0x0},
-    {(void *)EMIT_ASM_SYMBOL_NAME, 0xC, 0x0},
-    {(void *)EMIT_ASM_TRAILER, 0x6, 0x0},
+    {(void *)C_PUT_SYMBOL_NAME, 0xC, 0x0},
+    {(void *)ASM_FINISH_OUTPUT, 0x6, 0x0},
     {(void *)EMIT_BLOCK_INSTRUCTIONS, 0xA, 0x0},
     {(void *)EMIT_BYTE_IF_ENABLED, 0x16, 0x0},
     {(void *)EMIT_CALL_INSTRUCTION, 0x18, 0x0},
-    {(void *)EMIT_CODE_BYTE, 0x14, 0x0},
+    {(void *)OBJ_PUT_CODE_BYTE, 0x14, 0x0},
     {(void *)EMIT_CODE_WORD, 0x8, 0x0},
     {(void *)EMIT_COMPARE, 0x12, 0x0},
     {(void *)EMIT_COND_JUMP_FALSE, 0xE, 0x0},
     {(void *)EMIT_COND_JUMP_TRUE, 0x10, 0x0},
     {(void *)EMIT_CONST_INIT_VALUE, 0x10, 0x0},
-    {(void *)EMIT_CS_JMP_BX_DISP, 0x86, 0x0},
-    {(void *)EMIT_CS_JMP_BX_DISP_ASM, 0x86, 0x0},
-    {(void *)EMIT_DATA_BYTE, 0x1E, 0x0},
+    {(void *)OBJ_JUMP_CS_BX, 0x86, 0x0},
+    {(void *)ASM_JUMP_CS_BX, 0x86, 0x0},
+    {(void *)OBJ_PUT_DATA_BYTE, 0x1E, 0x0},
     {(void *)EMIT_DATA_SPANS, 0x18, 0x0},
-    {(void *)EMIT_DB_DATA, 0x28, 0x0},
-    {(void *)EMIT_DD_ADDRESS, 0x2A, 0x0},
-    {(void *)EMIT_DEBUG_BEGIN_SCOPE, 0x1E, 0x0},
-    {(void *)EMIT_DEBUG_B_DIRECTIVE, 0x6, 0x0},
+    {(void *)ASM_PUT_DATA_BYTE, 0x28, 0x0},
+    {(void *)ASM_PUT_FAR_ADDRESS, 0x2A, 0x0},
+    {(void *)CPP_DEBUG_SCOPE_START, 0x1E, 0x0},
+    {(void *)ASM_ENTER_SCOPE, 0x6, 0x0},
     {(void *)EMIT_DEBUG_CLASS, 0x32, 0x0},
     {(void *)EMIT_DEBUG_END_SCOPE, 0x12, 0x0},
     {(void *)EMIT_DEBUG_ENUM_MEMBERS, 0x62, 0x0},
-    {(void *)EMIT_DEBUG_E_DIRECTIVE, 0xC, 0x0},
-    {(void *)EMIT_DEBUG_GLOBALS, 0x12, 0x0},
+    {(void *)ASM_LEAVE_SCOPE, 0xC, 0x0},
+    {(void *)CPP_DEBUG_GLOBALS, 0x12, 0x0},
     {(void *)EMIT_DEBUG_MEMBER_PTR_TYPE, 0x30, 0x0},
     {(void *)EMIT_DEBUG_METHOD_TYPE, 0x1A, 0x0},
     {(void *)EMIT_DEBUG_PARAM_LIST, 0xE, 0x0},
-    {(void *)EMIT_DEBUG_SCOPE_SYMBOLS, 0xA, 0x0},
+    {(void *)CPP_DEBUG_SCOPE_SYMBOLS, 0xA, 0x0},
     {(void *)EMIT_DEBUG_STRUCT_MEMBERS, 0x38, 0x0},
     {(void *)EMIT_DEBUG_SYMBOLS_END, 0xA, 0x0},
     {(void *)EMIT_DEBUG_SYMBOL_ENTRY, 0xC, 0x0},
-    {(void *)EMIT_DEBUG_TREE_LOCALS, 0x1C, 0x0},
+    {(void *)CPP_DEBUG_PARAMETERS, 0x1C, 0x0},
     {(void *)EMIT_DEBUG_TYPE, 0x18, 0x0},
     {(void *)EMIT_DECIMAL, 0xA, 0x0},
-    {(void *)EMIT_DEPENDENCY_RECORD, 0xC, 0x0},
-    {(void *)EMIT_DWORD_RELOC, 0x2A, 0x0},
-    {(void *)EMIT_DW_ADDRESS, 0x2A, 0x0},
+    {(void *)ASM_WRITE_DEPENDENCY, 0xC, 0x0},
+    {(void *)OBJ_PUT_FAR_ADDRESS, 0x2A, 0x0},
+    {(void *)ASM_PUT_NEAR_ADDRESS, 0x2A, 0x0},
     {(void *)EMIT_ENUM_DEBUG_INFO, 0x3A, 0x0},
     {(void *)EMIT_EPILOGUE, 0xE, 0x0},
     {(void *)EMIT_EVAL_STACK_INSN, 0x84, 0x0},
-    {(void *)EMIT_EXTDEF_PUBDEF_RECORDS, 0x58, 0x0},
+    {(void *)CPP_WRITE_OBJ_SYMBOLS, 0x58, 0x0},
     {(void *)EMIT_FLOAT_CONSTANT, 0x28, 0x0},
     {(void *)EMIT_FPU_OP_ON_OPERAND, 0x1E, 0x0},
     {(void *)EMIT_FRAME_SETUP, 0x4, 0x0},
     {(void *)EMIT_FRAME_TEARDOWN, 0x8, 0x0},
     {(void *)EMIT_FUNCTION_BODY, 0xA, 0x0},
     {(void *)EMIT_FUNCTION_DEBUG_RECORD, 0xC, 0x0},
-    {(void *)EMIT_GLOBALS_DEBUG_INFO, 0xA, 0x0},
+    {(void *)C_DEBUG_GLOBALS, 0xA, 0x0},
     {(void *)EMIT_GROUP_DEFINITION, 0xA, 0x0},
     {(void *)EMIT_GROUP_PREFIX, 0x4E, 0x0},
     {(void *)EMIT_HELPER_CALL, 0x1A, 0x0},
     {(void *)EMIT_HEX_BYTE, 0x16, 0x0},
-    {(void *)EMIT_HEX_BYTE_LIST, 0xE, 0x0},
+    {(void *)C_WRITE_DEBUG_BYTES, 0xE, 0x0},
     {(void *)EMIT_HUGE_DATA, 0x1A, 0x0},
     {(void *)EMIT_IMMEDIATE_OPERAND, 0x8, 0x0},
     {(void *)EMIT_INITIALIZER_VALUE, 0xC, 0x0},
@@ -601,65 +601,65 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)EMIT_INSN_REG_REG, 0xC, 0x0},
     {(void *)EMIT_INSN_REG_STACK, 0x7C, 0x0},
     {(void *)EMIT_JUMP, 0x60, 0x0},
-    {(void *)EMIT_LOAD_DATA_SEGMENT, 0x8, 0x0},
-    {(void *)EMIT_LOAD_DATA_SEGMENT_ASM, 0x8, 0x0},
-    {(void *)EMIT_LOCALS_DEBUG_INFO, 0x6, 0x0},
-    {(void *)EMIT_LOCAL_LABEL, 0x16, 0x0},
+    {(void *)OBJ_LOAD_DATA_SEGMENT, 0x8, 0x0},
+    {(void *)ASM_LOAD_DATA_SEGMENT, 0x8, 0x0},
+    {(void *)C_DEBUG_PARAMETERS, 0x6, 0x0},
+    {(void *)ASM_DEFINE_LOCAL_LABEL, 0x16, 0x0},
     {(void *)EMIT_MODRM, 0x40, 0x0},
-    {(void *)EMIT_OBJ_SYMBOLS, 0x58, 0x0},
+    {(void *)C_WRITE_OBJ_SYMBOLS, 0x58, 0x0},
     {(void *)EMIT_OPERATOR_HELPER, 0x118, 0x0},
-    {(void *)EMIT_PROC_BEGIN, 0xC, 0x0},
-    {(void *)EMIT_PROC_ENDP, 0xA, 0x0},
-    {(void *)EMIT_PROC_OR_LABEL, 0x8, 0x0},
+    {(void *)ASM_SELECT_SEGMENT, 0xC, 0x0},
+    {(void *)ASM_END_PROC, 0xA, 0x0},
+    {(void *)ASM_DEFINE_SYMBOL, 0x8, 0x0},
     {(void *)EMIT_PROLOGUE, 0xA, 0x0},
     {(void *)EMIT_PUBDEF_RECORD, 0xE, 0x0},
-    {(void *)EMIT_PUSH_RETURN_ADDRESS, 0x24, 0x0},
-    {(void *)EMIT_PUSH_RETURN_ADDRESS_ASM, 0x24, 0x0},
+    {(void *)OBJ_PUSH_RETURN_ADDRESS, 0x24, 0x0},
+    {(void *)ASM_PUSH_RETURN_ADDRESS, 0x24, 0x0},
     {(void *)EMIT_REGISTER_HISTORY, 0x1A, 0x0},
     {(void *)EMIT_REGISTER_PARAM_MOVES, 0x4, 0x0},
     {(void *)EMIT_REG_ASSIGNED_BINARY, 0x86, 0x0},
     {(void *)EMIT_RETURN_VALUE, 0xE, 0x0},
     {(void *)EMIT_SAVED_REG_POPS, 0xC, 0x0},
     {(void *)EMIT_SAVED_REG_PUSHES, 0x6, 0x0},
-    {(void *)EMIT_SCOPE_DEBUG_INFO, 0xA, 0x0},
+    {(void *)C_DEBUG_SCOPE_SYMBOLS, 0xA, 0x0},
     {(void *)EMIT_SEGMENT_END, 0xC, 0x0},
     {(void *)EMIT_SEGMENT_PREFIX, 0x3F8, 0x0},
     {(void *)EMIT_SIGNED_DECIMAL, 0x4E, 0x0},
     {(void *)EMIT_STACK_CHECK, 0xA, 0x0},
     {(void *)EMIT_STARTUP_EXIT_RECORD, 0xE, 0x0},
     {(void *)EMIT_STRUCT_DEBUG_INFO, 0x1E, 0x0},
-    {(void *)EMIT_SWITCH_JUMP, 0x6C, 0x0},
-    {(void *)EMIT_SWITCH_JUMP_ASM, 0x6C, 0x0},
+    {(void *)OBJ_SWITCH_JUMP, 0x6C, 0x0},
+    {(void *)ASM_SWITCH_JUMP, 0x6C, 0x0},
     {(void *)EMIT_SWITCH_JUMP_TABLE, 0x68, 0x0},
     {(void *)EMIT_SWITCH_TABLES, 0xA, 0x0},
-    {(void *)EMIT_SWITCH_TABLE_LOAD, 0x86, 0x0},
-    {(void *)EMIT_SWITCH_TABLE_LOAD_ASM, 0x86, 0x0},
+    {(void *)OBJ_LOAD_SWITCH_TABLE, 0x86, 0x0},
+    {(void *)ASM_LOAD_SWITCH_TABLE, 0x86, 0x0},
     {(void *)EMIT_SWITCH_VALUE_TABLE, 0x68, 0x0},
     {(void *)EMIT_TEST_ZERO, 0x22, 0x0},
-    {(void *)EMIT_THIS_ADJUST_THUNK, 0x1C, 0x0},
-    {(void *)EMIT_THIS_ADJUST_THUNK_ASM, 0x1C, 0x0},
+    {(void *)OBJ_THIS_ADJUST_THUNK, 0x1C, 0x0},
+    {(void *)ASM_THIS_ADJUST_THUNK, 0x1C, 0x0},
     {(void *)EMIT_TYPE_DEBUG_INFO, 0xA, 0x0},
     {(void *)EMIT_VALUE, 0xE, 0x0},
     {(void *)EMIT_WINDOWS_EPILOGUE, 0x8, 0x0},
     {(void *)EMIT_WINDOWS_PROLOGUE, 0x4, 0x0},
-    {(void *)EMIT_WORD_RELOC, 0x2A, 0x0},
+    {(void *)OBJ_PUT_NEAR_ADDRESS, 0x2A, 0x0},
     {(void *)EMIT_ZERO_BYTES, 0x8, 0x0},
-    {(void *)ENCODE_ASM_INSTRUCTION, 0x26, 0x0},
-    {(void *)ENCODE_ASM_SYMBOL, 0x10, 0x0},
-    {(void *)ENCODE_ASM_SYMBOL_ALT, 0x10, 0x0},
+    {(void *)OBJ_PUT_INSTRUCTION, 0x26, 0x0},
+    {(void *)C_ENCODE_ASM_SYMBOL, 0x10, 0x0},
+    {(void *)CPP_ENCODE_ASM_SYMBOL, 0x10, 0x0},
     {(void *)ENCODE_IMMEDIATE_FORM, 0x42, 0x0},
     {(void *)END_BRACE_INIT, 0x12, 0x0},
     {(void *)END_EXPR_PARSER, 0x20, 0x0},
     {(void *)END_FUNCTION_BODY, 0x12, 0x0},
-    {(void *)END_SESSION, 0x5E, 0x0},
+    {(void *)CPP_END_COMPILE, 0x5E, 0x0},
     {(void *)ENSURE_REGISTERS_FREE, 0x16, 0x0},
     {(void *)ENTER_LOOP_WEIGHT, 0x56, 0x0},
     {(void *)ENUM_BUILD, 0x26, 0x0},
     {(void *)ENUM_UNDERLYING_TYPE, 0x1E, 0x0},
-    {(void *)EVAL_CONSTANT_CONDITION, 0x8, 0x0},
+    {(void *)CPP_EVAL_PP_CONDITION, 0x8, 0x0},
     {(void *)EXIT, 0x14, 0x0},
-    {(void *)EXPAND_COMPOUND_ASSIGN, 0x18A, 0x0},
-    {(void *)EXPAND_COMPOUND_ASSIGN_ALT, 0x8, 0x0},
+    {(void *)C_EXPAND_COMPOUND_ASSIGN, 0x18A, 0x0},
+    {(void *)CPP_EXPAND_COMPOUND_ASSIGN, 0x8, 0x0},
     {(void *)EXPAND_CONSTRUCTOR_BODY, 0x3E, 0x0},
     {(void *)EXPAND_DESTRUCTOR_BODY, 0x3E, 0x0},
     {(void *)EXPAND_FUNCTION_BODY, 0x3E, 0x0},
@@ -703,8 +703,8 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)FIND_MEMBER_IN_STRUCT, 0x3A, 0x0},
     {(void *)FIND_MEMBER_QUIET, 0xE, 0x0},
     {(void *)FIND_MEMBER_REPORT, 0x14, 0x0},
-    {(void *)FIND_NAMED_FUNCTION, 0xE, 0x0},
-    {(void *)FIND_NAMED_FUNCTION_PREPARED, 0xE, 0x0},
+    {(void *)C_FIND_FUNCTION, 0xE, 0x0},
+    {(void *)CPP_FIND_FUNCTION, 0xE, 0x0},
     {(void *)FIND_NAME_IN_LIST, 0xE, 0x0},
     {(void *)FIND_NODE_BY_SERIAL, 0xC, 0x0},
     {(void *)FIND_OR_ADD_PREAMBLE, 0x80, 0x0},
@@ -716,7 +716,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)FIND_SYMBOL_IN_SCOPES, 0xC, 0x0},
     {(void *)FIND_USER_CONVERSION, 0x26, 0x0},
     {(void *)FIND_VALUE_REGISTER, 0xE, 0x0},
-    {(void *)FINISH_COMPILATION, 0x5E, 0x0},
+    {(void *)C_END_COMPILE, 0x5E, 0x0},
     {(void *)FINISH_CONSTRUCTOR_BODY, 0x18, 0x0},
     {(void *)FINISH_FUNCTION_BLOCKS, 0x1A, 0x0},
     {(void *)FINISH_FUNCTION_STATE, 0x6, 0x0},
@@ -786,17 +786,17 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)GET_DEFAULT_OWNER_TAG, 0x5C, 0x0},
     {(void *)GET_PREPARED_FLAGS, 0x14, 0x0},
     {(void *)GET_PREPARED_SYMBOL, 0x8, 0x0},
-    {(void *)GET_STRING_LITERAL_SYMBOL, 0x56, 0x0},
-    {(void *)GET_SYMBOL_KIND, 0xE, 0x0},
-    {(void *)GET_SYMBOL_OFFSET, 0x16, 0x0},
-    {(void *)GET_SYMBOL_SEGMENT, 0xE, 0x0},
-    {(void *)GET_SYMBOL_TYPE, 0xE, 0x0},
-    {(void *)GET_SYMBOL_WORD_10, 0xE, 0x0},
+    {(void *)C_LITERAL_SYMBOL, 0x56, 0x0},
+    {(void *)C_SYMBOL_CLASS, 0xE, 0x0},
+    {(void *)C_SYMBOL_OFFSET, 0x16, 0x0},
+    {(void *)C_SYMBOL_SEGMENT, 0xE, 0x0},
+    {(void *)C_SYMBOL_TYPE, 0xE, 0x0},
+    {(void *)C_SYMBOL_VAR_ENTRY, 0xE, 0x0},
     {(void *)GET_TYPE_DEBUG_ID, 0x18, 0x0},
-    {(void *)GET_TYPE_FLAGS, 0x18, 0x0},
-    {(void *)GET_TYPE_FLAGS_ALT, 0x1C, 0x0},
-    {(void *)GET_TYPE_KIND, 0xC, 0x0},
-    {(void *)GET_TYPE_QUALIFIERS, 0x1A, 0x0},
+    {(void *)C_FUNCTION_FLAGS, 0x18, 0x0},
+    {(void *)C_POINTER_MODE, 0x1C, 0x0},
+    {(void *)C_TYPE_KIND, 0xC, 0x0},
+    {(void *)C_CALL_CONVENTION, 0x1A, 0x0},
     {(void *)GUARD_STATIC_LOCAL_INIT, 0x3A, 0x0},
     {(void *)HANDLE_CPP_EXT_OPTION, 0x158, 0x0},
     {(void *)HANDLE_EMS_OPTION, 0x172, 0x0},
@@ -834,8 +834,8 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)INPUT_POSITION, 0x8, 0x0},
     {(void *)INPUT_REFILL, 0x8, 0x0},
     {(void *)INPUT_UNGET, 0xC, 0x0},
-    {(void *)INSERT_NODE_MARK_FRAGMENT, 0x8, 0x0},
-    {(void *)INSERT_OFFSET_MARK_FRAGMENT, 0x6, 0x0},
+    {(void *)OBJ_LEAVE_SCOPE, 0x8, 0x0},
+    {(void *)OBJ_ENTER_SCOPE, 0x6, 0x0},
     {(void *)INSN_OPERAND_FORMAT, 0xE, 0x0},
     {(void *)INSTRUCTION_SIZE, 0xE, 0x0},
     {(void *)INTERN_QUALIFIED_TYPE, 0x34, 0x0},
@@ -845,7 +845,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)IS_ADDRESSABLE_EXPR, 0x42, 0x0},
     {(void *)IS_ADDRESSABLE_NODE, 0x1C, 0x0},
     {(void *)IS_BARE_DECLARATOR, 0x2C, 0x0},
-    {(void *)IS_BASED_POINTER, 0x1C, 0x0},
+    {(void *)C_IS_BASED_POINTER, 0x1C, 0x0},
     {(void *)IS_BASE_CLASS, 0x16, 0x0},
     {(void *)IS_BIT_FIELD_NODE, 0x18, 0x0},
     {(void *)IS_BLOCK_EMPTY, 0x16, 0x0},
@@ -878,7 +878,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)IS_VOID_PARAM_LIST, 0x26, 0x0},
     {(void *)JOIN_BLOCK_CHAINS, 0x5E, 0x0},
     {(void *)JOIN_COMMA_EXPR, 0x20, 0x0},
-    {(void *)KIND_TIMES_10, 0x24, 0x0},
+    {(void *)C_BASIC_TYPE, 0x24, 0x0},
     {(void *)LABEL_REGISTER_NEED, 0x14, 0x0},
     {(void *)LEAVE_LOOP_WEIGHT, 0x56, 0x0},
     {(void *)LEX_CHARACTER, 0x176, 0x0},
@@ -991,25 +991,25 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)NARROW_REGISTER_HINT, 0x1E, 0x0},
     {(void *)NARROW_STRUCT_TO_SCALAR, 0xC, 0x0},
     {(void *)NEAR_PTR_BASES_MATCH, 0x19E, 0x0},
-    {(void *)NEAR_PTR_SUBKIND, 0xC, 0x0},
+    {(void *)CPP_POINTER_MODE, 0xC, 0x0},
     {(void *)NEEDS_CPP_MANGLING, 0x10, 0x0},
     {(void *)NEEDS_REFERENCE_TEMP, 0x210, 0x0},
     {(void *)NEGATE_CONSTANT, 0x52, 0x0},
     {(void *)NESTING_CHECK, 0x8, 0x0},
     {(void *)NEW_ARRAY_TYPE, 0x40, 0x0},
     {(void *)NEW_ASM_STATEMENT_BLOCK, 0x20, 0x0},
-    {(void *)NEW_BITFIELD_NODE, 0x1A, 0x0},
+    {(void *)C_NEW_BITFIELD_NODE, 0x1A, 0x0},
     {(void *)NEW_BLOCK, 0x8, 0x0},
     {(void *)NEW_BRANCH_BLOCK, 0x1A, 0x0},
     {(void *)NEW_CODE_FRAGMENT, 0x6, 0x0},
     {(void *)NEW_CODE_NODE, 0x14, 0x0},
-    {(void *)NEW_CONSTANT_EXPR, 0x10, 0x0},
+    {(void *)C_NEW_CONSTANT_NODE, 0x10, 0x0},
     {(void *)NEW_CONSTANT_NODE, 0x1E, 0x0},
     {(void *)NEW_DECLARATOR_NODE, 0x2E, 0x0},
     {(void *)NEW_EXPRESSION_BLOCK, 0x54, 0x0},
     {(void *)NEW_EXPR_LEAF, 0x88, 0x0},
-    {(void *)NEW_EXPR_NODE, 0x20, 0x0},
-    {(void *)NEW_EXPR_NODE_MODE, 0x16, 0x0},
+    {(void *)C_NEW_NODE, 0x20, 0x0},
+    {(void *)C_NEW_NODE_WITH_FLAGS, 0x16, 0x0},
     {(void *)NEW_FUNCTION_TYPE, 0x10, 0x0},
     {(void *)NEW_JUMP_BLOCK, 0x18, 0x0},
     {(void *)NEW_LABEL, 0x6, 0x0},
@@ -1039,7 +1039,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)OBJ_BEGIN_RECORD, 0xE, 0x0},
     {(void *)OBJ_END_RECORD, 0xA, 0x0},
     {(void *)OBJ_FLUSH_QUEUED_WORDS, 0x1C, 0x0},
-    {(void *)OBJ_NOP, 0xA, 0x0},
+    {(void *)OBJ_END_PROC, 0xA, 0x0},
     {(void *)OBJ_OUT_BYTE, 0x6, 0x0},
     {(void *)OBJ_PATCH_FIXUP_WORD, 0x34, 0x0},
     {(void *)OBJ_PUT_BYTE, 0x8, 0x0},
@@ -1052,17 +1052,17 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)OBJ_RECORD_LENGTH, 0xE, 0x0},
     {(void *)OBJ_RESET_RECORD, 0x1C, 0x0},
     {(void *)OBJ_WRITE_FILE_ENTRY, 0x18, 0x0},
-    {(void *)OBJ_WRITE_FILE_STAMP, 0xC, 0x0},
+    {(void *)OBJ_WRITE_DEPENDENCY, 0xC, 0x0},
     {(void *)OBJ_WRITE_FIXUP, 0x1A, 0x0},
     {(void *)OBJ_WRITE_LINE_NUMBERS, 0x54, 0x0},
-    {(void *)OBJ_WRITE_MODULE, 0x6, 0x0},
+    {(void *)OBJ_FINISH_OUTPUT, 0x6, 0x0},
     {(void *)OBJ_WRITE_MODULE_HEADER, 0x5A, 0x0},
     {(void *)OBJ_WRITE_RECORD, 0x8, 0x0},
     {(void *)OBJ_WRITE_SEGMENT_DATA, 0x56, 0x0},
     {(void *)OFFSET_SEGMENT_RECORDS, 0x92, 0x0},
     {(void *)REGISTER_CLASS_FOR_SIZE, 0x82, 0x0},
     {(void *)OPEN_INCLUDE_FILE, 0x14, 0x0},
-    {(void *)OPEN_OUTPUT_FILE, 0xA, 0x0},
+    {(void *)OBJ_OPEN_OUTPUT, 0xA, 0x0},
     {(void *)OPEN_SESSION_SOURCE, 0x8, 0x0},
     {(void *)OPEN_SOURCE_FILE, 0xA, 0x0},
     {(void *)OPERAND_FROM_NODE, 0xA, 0x0},
@@ -1076,15 +1076,15 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)PACK_EXPR_TREE, 0xE, 0x0},
     {(void *)PAD_INIT_DATA, 0x1A, 0x0},
     {(void *)PAD_TO_POSITION, 0x1A, 0x0},
-    {(void *)PARAMETER_COUNT, 0x1A, 0x0},
+    {(void *)CPP_COUNT_PARAMETERS, 0x1A, 0x0},
     {(void *)PARAMS_UNCHANGED_BY_PROMOTE, 0x76, 0x0},
     {(void *)PARSE_ABSTRACT_DECLARATOR, 0xA, 0x0},
     {(void *)PARSE_ARGUMENT_LIST, 0x160, 0x0},
     {(void *)PARSE_ARRAY_DECLARATOR, 0x7E, 0x0},
-    {(void *)PARSE_ASM_JUMP_LABEL, 0xE, 0x0},
-    {(void *)PARSE_ASM_JUMP_LABEL_ALT, 0xE, 0x0},
-    {(void *)PARSE_ASM_MEMBER, 0x10, 0x0},
-    {(void *)PARSE_ASM_MEMBER_ALT, 0x7A, 0x0},
+    {(void *)CPP_PARSE_ASM_JUMP, 0xE, 0x0},
+    {(void *)C_PARSE_ASM_JUMP, 0xE, 0x0},
+    {(void *)CPP_PARSE_ASM_MEMBER, 0x10, 0x0},
+    {(void *)C_PARSE_ASM_MEMBER, 0x7A, 0x0},
     {(void *)PARSE_ASM_MNEMONIC, 0x6A, 0x0},
     {(void *)PARSE_ASM_STATEMENT, 0x58, 0x0},
     {(void *)PARSE_ASSIGNMENT_EXPR, 0x20, 0x0},
@@ -1142,7 +1142,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)PARSE_PARAM_DECLARATOR, 0x12, 0x0},
     {(void *)PARSE_PARAM_LIST, 0x18, 0x0},
     {(void *)PARSE_POINTER_DECLARATOR, 0xA4, 0x0},
-    {(void *)PARSE_PP_IF_EXPRESSION, 0x8, 0x0},
+    {(void *)C_EVAL_PP_CONDITION, 0x8, 0x0},
     {(void *)PARSE_PRAGMA, 0x22, 0x0},
     {(void *)PARSE_QUALIFIED_NAME, 0x22, 0x0},
     {(void *)PARSE_RECORD_SPECIFIER, 0xA, 0x0},
@@ -1284,10 +1284,10 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)RESERVE_ALL_REGISTERS, 0xA, 0x0},
     {(void *)RESERVE_ARRAY_REMAINDER, 0x18, 0x0},
     {(void *)RESERVE_ARRAY_STORAGE, 0x12, 0x0},
-    {(void *)RESERVE_BYTES, 0x1A, 0x0},
-    {(void *)RESERVE_DATA_BYTES, 0x1A, 0x0},
+    {(void *)OBJ_RESERVE_BYTES, 0x1A, 0x0},
+    {(void *)ASM_RESERVE_BYTES, 0x1A, 0x0},
     {(void *)RESET_EXPR_PARSER, 0xA, 0x0},
-    {(void *)RESET_EXPR_POOL, 0xA, 0x0},
+    {(void *)C_RESET_NODES, 0xA, 0x0},
     {(void *)RESET_EXPR_POOL_ALT, 0xA, 0x0},
     {(void *)RESET_PCH_STATE, 0x108, 0x0},
     {(void *)RESET_TEMP_POOL, 0x8, 0x0},
@@ -1370,7 +1370,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)SEGMENT_REGISTER_CODE, 0x10, 0x0},
     {(void *)SEG_PTR_FROM_FAR_ADJUST, 0x20, 0x0},
     {(void *)SELECT_OVERLOAD, 0x1C0, 0x0},
-    {(void *)SELECT_SEGMENT, 0x10, 0x0},
+    {(void *)OBJ_SELECT_SEGMENT, 0x10, 0x0},
     {(void *)SELECT_SYMBOL_STREAM, 0x12, 0x0},
     {(void *)SET_BLOCK_1C_FLAG_1, 0x5A, 0x0},
     {(void *)SET_BLOCK_JUMP, 0x22, 0x0},
@@ -1381,21 +1381,21 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)SET_OPTION_VALUE, 0x1A, 0x0},
     {(void *)SET_PREPARED_FLAGS, 0x12, 0x0},
     {(void *)SET_SEGMENT_OVERRIDE, 0x42, 0x0},
-    {(void *)SET_STORAGE_ARG_COUNT, 0x12, 0x0},
-    {(void *)SET_STORAGE_FIRST_WORD, 0xE, 0x0},
-    {(void *)SET_STORAGE_FLAG_20, 0x8, 0x0},
-    {(void *)SET_STORAGE_SEGMENT, 0x12, 0x0},
-    {(void *)SET_STORAGE_SEGMENT_FLAG_8, 0x1A, 0x0},
+    {(void *)CPP_SET_SYMBOL_OFFSET, 0x12, 0x0},
+    {(void *)CPP_SET_SYMBOL_VAR_ENTRY, 0xE, 0x0},
+    {(void *)CPP_MARK_HAS_FRAME, 0x8, 0x0},
+    {(void *)CPP_SET_SYMBOL_SEGMENT, 0x12, 0x0},
+    {(void *)CPP_SET_SYMBOL_REGISTER, 0x1A, 0x0},
     {(void *)SET_STREAM, 0x12, 0x0},
     {(void *)SET_STRING_OPTION, 0x172, 0x0},
     {(void *)SET_SWITCH_BLOCK_INFO, 0xA4, 0x0},
     {(void *)SET_SWITCH_INFO_IF_ENABLED, 0x2E, 0x0},
-    {(void *)SET_SYMBOL_AT_CURRENT_POS, 0xC, 0x0},
-    {(void *)SET_SYMBOL_FLAG_20, 0x8, 0x0},
-    {(void *)SET_SYMBOL_OFFSET, 0xE, 0x0},
-    {(void *)SET_SYMBOL_SEGMENT, 0xE, 0x0},
-    {(void *)SET_SYMBOL_SEGMENT_FLAGGED, 0x1A, 0x0},
-    {(void *)SET_SYMBOL_WORD_10, 0x10, 0x0},
+    {(void *)OBJ_DEFINE_SYMBOL, 0xC, 0x0},
+    {(void *)C_MARK_HAS_FRAME, 0x8, 0x0},
+    {(void *)C_SET_SYMBOL_OFFSET, 0xE, 0x0},
+    {(void *)C_SET_SYMBOL_SEGMENT, 0xE, 0x0},
+    {(void *)C_SET_SYMBOL_REGISTER, 0x1A, 0x0},
+    {(void *)C_SET_SYMBOL_VAR_ENTRY, 0x10, 0x0},
     {(void *)SET_TYPE_DEBUG_ID, 0xE, 0x0},
     {(void *)SHRINK_JUMPS_AND_EMIT, 0xA, 0x0},
     {(void *)SHUT_DOWN_BACKEND, 0xE, 0x0},
@@ -1424,7 +1424,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)SIMPLIFY_UNARY, 0xE, 0x0},
     {(void *)SIMPLIFY_XOR, 0x46, 0x0},
     {(void *)SIMPLIFY_ZERO_CONST_INSNS, 0xA, 0x0},
-    {(void *)SIZE_OF_TYPE_CHECKED, 0x24, 0x0},
+    {(void *)C_SIZE_OF_TYPE, 0x24, 0x0},
     {(void *)SKIP_BALANCED_TOKENS, 0x82, 0x0},
     {(void *)SKIP_BLANKS_AND_NEWLINES, 0xA, 0x0},
     {(void *)SKIP_BRACE_GROUP, 0xE, 0x0},
@@ -1458,15 +1458,15 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)STCVTA, 0xE, 0x0},
     {(void *)STCVTB, 0x1A, 0x0},
     {(void *)STCVTC, 0xC, 0x0},
-    {(void *)STCVTD, 0xE, 0x0},
+    {(void *)C_ADDRESS_OF, 0xE, 0x0},
     {(void *)STDEFARG, 0x10, 0x0},
     {(void *)STEVALN, 0x12, 0x10},
     {(void *)STINIT, 0x1A, 0x0},
-    {(void *)STORAGE_FIRST_WORD, 0xE, 0x0},
-    {(void *)STORAGE_INTRINSIC_NUMBER, 0x14, 0x0},
-    {(void *)STORAGE_SEGMENT, 0x14, 0x0},
-    {(void *)STORAGE_TYPE_CLASS, 0xC, 0x0},
-    {(void *)STORAGE_TYPE_SIZE, 0xA, 0x0},
+    {(void *)CPP_SYMBOL_VAR_ENTRY, 0xE, 0x0},
+    {(void *)CPP_SYMBOL_OFFSET, 0x14, 0x0},
+    {(void *)CPP_SYMBOL_SEGMENT, 0x14, 0x0},
+    {(void *)CPP_SYMBOL_ELEMENT_KIND, 0xC, 0x0},
+    {(void *)CPP_SIZE_OF_TYPE, 0xA, 0x0},
     {(void *)STREAM_COPY_STATE, 0x94, 0x0},
     {(void *)STREAM_CREATE, 0x10, 0x0},
     {(void *)STREAM_DECODE_TOKEN, 0xC, 0x0},
@@ -1490,7 +1490,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)STRING_COPY, 0x140, 0x0},
     {(void *)STRING_FIND_CHAR, 0xC, 0x0},
     {(void *)STRING_LENGTH, 0x10, 0x0},
-    {(void *)STRING_LITERAL_STORAGE, 0x56, 0x0},
+    {(void *)CPP_LITERAL_SYMBOL, 0x56, 0x0},
     {(void *)STRIP_CV_QUALIFIERS, 0x14, 0x0},
     {(void *)STRIP_EXTENSION, 0x1A, 0x0},
     {(void *)STRIP_REFERENCE, 0x14, 0x0},
@@ -1501,10 +1501,10 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)SWAP_OPERANDS, 0xA, 0x0},
     {(void *)SWAP_OPERAND_OPCODE, 0x10, 0x0},
     {(void *)SYMBOL_ACCESSIBLE, 0x16, 0x0},
-    {(void *)SYMBOL_CATEGORY, 0xE, 0x0},
-    {(void *)SYMBOL_ELEMENT_KIND, 0xC, 0x0},
+    {(void *)CPP_SYMBOL_CLASS, 0xE, 0x0},
+    {(void *)C_SYMBOL_ELEMENT_KIND, 0xC, 0x0},
     {(void *)SYMBOL_NAME_TEXT, 0xA, 0x0},
-    {(void *)SYMBOL_TYPE_OF_STORAGE, 0xE, 0x0},
+    {(void *)CPP_SYMBOL_TYPE, 0xE, 0x0},
     {(void *)TALLY_WEIGHTED_USES, 0xA, 0x0},
     {(void *)TOKEN_FROM_NAME, 0xC, 0x0},
     {(void *)TOKEN_IS_TYPE_START_BODY, 0x36, 0x0},
@@ -1513,7 +1513,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)TOKEN_TRIM, 0x10, 0x0},
     {(void *)TOLOWER, 0xA, 0x0},
     {(void *)TREE_ASSERT, 0x34, 0x0},
-    {(void *)TREE_HAS_SIDE_EFFECTS, 0x20, 0x0},
+    {(void *)C_HAS_SIDE_EFFECTS, 0x20, 0x0},
     {(void *)TREE_INVOKE, 0x22, 0x0},
     {(void *)TREE_USES_REGISTER_MASK, 0x1E, 0x0},
     {(void *)TRY_BINARY_OPERATOR_CALL, 0x12, 0x0},
@@ -1521,17 +1521,17 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)TRY_UNARY_OPERATOR_CALL, 0x12, 0x0},
     {(void *)TYPECHECK_OPERATOR, 0x94, 0x0},
     {(void *)TYPES_COMPATIBLE, 0x18, 0x0},
-    {(void *)TYPE_ALIGNMENT, 0x1A, 0x0},
-    {(void *)TYPE_ALIGNMENT_OR_HUGE_PAD, 0x12, 0x0},
+    {(void *)CPP_TYPE_ALIGNMENT, 0x1A, 0x0},
+    {(void *)C_TYPE_ALIGNMENT, 0x12, 0x0},
     {(void *)TYPE_APPLY, 0xE, 0x0},
     {(void *)TYPE_ARRAY, 0xCC, 0x0},
     {(void *)TYPE_ATTACH, 0x28, 0x0},
-    {(void *)TYPE_ATTR_BYTE_0B, 0x1A, 0x0},
-    {(void *)TYPE_ATTR_BYTE_0C, 0x18, 0x0},
+    {(void *)CPP_CALL_CONVENTION, 0x1A, 0x0},
+    {(void *)CPP_FUNCTION_FLAGS, 0x18, 0x0},
     {(void *)TYPE_BASE, 0x44, 0x0},
     {(void *)TYPE_BUILD, 0x1A, 0x0},
     {(void *)TYPE_CLASSIFY, 0x6, 0x0},
-    {(void *)TYPE_CLASS_BYTE, 0xE, 0x0},
+    {(void *)CPP_TYPE_KIND, 0xE, 0x0},
     {(void *)TYPE_CLOSE, 0x44, 0x0},
     {(void *)TYPE_COMMIT, 0xE, 0x0},
     {(void *)TYPE_DECLARE, 0xBC, 0x0},
@@ -1615,14 +1615,14 @@ const StackDrop STACK_DROPS[] = {
     {5, 291, 0x122},   /* ACQUIRE_VALUE_REGISTER from COMPILE_PENDING_DEFINITIONS */
     {5, 764, 0x44},   /* ACQUIRE_VALUE_REGISTER from GENERATE_FUNCTION_CODE */
     {5, 1109, 0xBA},   /* ACQUIRE_VALUE_REGISTER from PARSE_EXTERNAL_DECLARATIONS */
-    {6, 166, 0x70},   /* ADD_ASM_JUMP from BCC_STATEMENT_MAIN */
-    {6, 186, 0x42},   /* ADD_ASM_JUMP from BCC_STMT_MEMBER_NEAR */
-    {6, 291, 0xF8},   /* ADD_ASM_JUMP from COMPILE_PENDING_DEFINITIONS */
-    {6, 294, 0x48},   /* ADD_ASM_JUMP from COMPILE_SPECIAL_MEMBER */
-    {6, 424, 0x4C},   /* ADD_ASM_JUMP from COMPILE_FUNCTION_DEFINITION */
-    {6, 572, 0x10},   /* ADD_ASM_JUMP from EMIT_FUNCTION_BODY */
-    {6, 764, 0x1A},   /* ADD_ASM_JUMP from GENERATE_FUNCTION_CODE */
-    {6, 1109, 0x90},   /* ADD_ASM_JUMP from PARSE_EXTERNAL_DECLARATIONS */
+    {6, 166, 0x70},   /* OBJ_ADD_JUMP from BCC_STATEMENT_MAIN */
+    {6, 186, 0x42},   /* OBJ_ADD_JUMP from BCC_STMT_MEMBER_NEAR */
+    {6, 291, 0xF8},   /* OBJ_ADD_JUMP from COMPILE_PENDING_DEFINITIONS */
+    {6, 294, 0x48},   /* OBJ_ADD_JUMP from COMPILE_SPECIAL_MEMBER */
+    {6, 424, 0x4C},   /* OBJ_ADD_JUMP from COMPILE_FUNCTION_DEFINITION */
+    {6, 572, 0x10},   /* OBJ_ADD_JUMP from EMIT_FUNCTION_BODY */
+    {6, 764, 0x1A},   /* OBJ_ADD_JUMP from GENERATE_FUNCTION_CODE */
+    {6, 1109, 0x90},   /* OBJ_ADD_JUMP from PARSE_EXTERNAL_DECLARATIONS */
     {7, 1109, 0xC8},   /* ADD_BITFIELD_MEMBER from PARSE_EXTERNAL_DECLARATIONS */
     {7, 1140, 0x56},   /* ADD_BITFIELD_MEMBER from PARSE_RECORD_SPECIFIER */
     {7, 1527, 0x12},   /* ADD_BITFIELD_MEMBER from TYPE_CLOSE */
@@ -1647,7 +1647,7 @@ const StackDrop STACK_DROPS[] = {
     {12, 1199, 0x12},   /* ADD_DEFAULT_EXTENSION from PROCESS_FILE_ARGUMENT */
     {13, 301, 0xC},   /* ADD_EXIT_ENTRY from BUILD_STATIC_DESTRUCTORS */
     {13, 1186, 0x18},   /* ADD_EXIT_ENTRY from PRAGMA_EXIT */
-    {14, 567, 0xC},   /* ADD_EXTDEF_ENTRY from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {14, 567, 0xC},   /* ADD_EXTDEF_ENTRY from CPP_WRITE_OBJ_SYMBOLS */
     {15, 166, 0xC6},   /* ADD_FAR_CALL_FIXUP from BCC_STATEMENT_MAIN */
     {15, 186, 0x98},   /* ADD_FAR_CALL_FIXUP from BCC_STMT_MEMBER_NEAR */
     {15, 424, 0xA2},   /* ADD_FAR_CALL_FIXUP from COMPILE_FUNCTION_DEFINITION */
@@ -1664,9 +1664,9 @@ const StackDrop STACK_DROPS[] = {
     {17, 27, 0x8},   /* ADD_FIXUP_KIND from ADD_NAMED_FIXUP */
     {17, 29, 0x8},   /* ADD_FIXUP_KIND from ADD_NEAR_CALL_FIXUP */
     {17, 32, 0x8},   /* ADD_FIXUP_KIND from ADD_OFFSET_FIXUP */
-    {17, 596, 0x8},   /* ADD_FIXUP_KIND from EMIT_LOAD_DATA_SEGMENT */
-    {17, 623, 0x8},   /* ADD_FIXUP_KIND from EMIT_SWITCH_JUMP */
-    {17, 627, 0x8},   /* ADD_FIXUP_KIND from EMIT_SWITCH_TABLE_LOAD */
+    {17, 596, 0x8},   /* ADD_FIXUP_KIND from OBJ_LOAD_DATA_SEGMENT */
+    {17, 623, 0x8},   /* ADD_FIXUP_KIND from OBJ_SWITCH_JUMP */
+    {17, 627, 0x8},   /* ADD_FIXUP_KIND from OBJ_LOAD_SWITCH_TABLE */
     {18, 166, 0xCE},   /* ADD_FIXUP_KIND_3 from BCC_STATEMENT_MAIN */
     {18, 529, 0x66},   /* ADD_FIXUP_KIND_3 from EMIT_BLOCK_INSTRUCTIONS */
     {18, 572, 0x70},   /* ADD_FIXUP_KIND_3 from EMIT_FUNCTION_BODY */
@@ -1687,22 +1687,22 @@ const StackDrop STACK_DROPS[] = {
     {20, 236, 0x18},   /* ADD_HIDDEN_RETURN_ARG from BUILD_FUNCTION_CALL */
     {20, 1083, 0xC6},   /* ADD_HIDDEN_RETURN_ARG from PARSE_BLOCK_BODY */
     {20, 1145, 0xB8},   /* ADD_HIDDEN_RETURN_ARG from PARSE_STATEMENT_C */
-    {21, 6, 0xC},   /* ADD_JUMP from ADD_ASM_JUMP */
-    {21, 24, 0xC},   /* ADD_JUMP from ADD_JUMP_ASM */
-    {22, 625, 0x16},   /* ADD_JUMP_18_NEXT_FRAGMENT from EMIT_SWITCH_JUMP_TABLE */
-    {22, 629, 0x14},   /* ADD_JUMP_18_NEXT_FRAGMENT from EMIT_SWITCH_VALUE_TABLE */
-    {23, 625, 0x16},   /* ADD_JUMP_18_NEXT_FRAGMENT_ALT from EMIT_SWITCH_JUMP_TABLE */
-    {23, 629, 0x14},   /* ADD_JUMP_18_NEXT_FRAGMENT_ALT from EMIT_SWITCH_VALUE_TABLE */
-    {24, 166, 0x70},   /* ADD_JUMP_ASM from BCC_STATEMENT_MAIN */
-    {24, 186, 0x42},   /* ADD_JUMP_ASM from BCC_STMT_MEMBER_NEAR */
-    {24, 291, 0xF8},   /* ADD_JUMP_ASM from COMPILE_PENDING_DEFINITIONS */
-    {24, 294, 0x48},   /* ADD_JUMP_ASM from COMPILE_SPECIAL_MEMBER */
-    {24, 424, 0x4C},   /* ADD_JUMP_ASM from COMPILE_FUNCTION_DEFINITION */
-    {24, 572, 0x10},   /* ADD_JUMP_ASM from EMIT_FUNCTION_BODY */
-    {24, 764, 0x1A},   /* ADD_JUMP_ASM from GENERATE_FUNCTION_CODE */
-    {24, 1109, 0x90},   /* ADD_JUMP_ASM from PARSE_EXTERNAL_DECLARATIONS */
-    {25, 166, 0x6A},   /* ADD_LINENUM_ENTRY from BCC_STATEMENT_MAIN */
-    {25, 606, 0xA},   /* ADD_LINENUM_ENTRY from EMIT_PROLOGUE */
+    {21, 6, 0xC},   /* ADD_JUMP from OBJ_ADD_JUMP */
+    {21, 24, 0xC},   /* ADD_JUMP from ASM_ADD_JUMP */
+    {22, 625, 0x16},   /* ASM_JUMP_TO_BLOCK from EMIT_SWITCH_JUMP_TABLE */
+    {22, 629, 0x14},   /* ASM_JUMP_TO_BLOCK from EMIT_SWITCH_VALUE_TABLE */
+    {23, 625, 0x16},   /* OBJ_JUMP_TO_BLOCK from EMIT_SWITCH_JUMP_TABLE */
+    {23, 629, 0x14},   /* OBJ_JUMP_TO_BLOCK from EMIT_SWITCH_VALUE_TABLE */
+    {24, 166, 0x70},   /* ASM_ADD_JUMP from BCC_STATEMENT_MAIN */
+    {24, 186, 0x42},   /* ASM_ADD_JUMP from BCC_STMT_MEMBER_NEAR */
+    {24, 291, 0xF8},   /* ASM_ADD_JUMP from COMPILE_PENDING_DEFINITIONS */
+    {24, 294, 0x48},   /* ASM_ADD_JUMP from COMPILE_SPECIAL_MEMBER */
+    {24, 424, 0x4C},   /* ASM_ADD_JUMP from COMPILE_FUNCTION_DEFINITION */
+    {24, 572, 0x10},   /* ASM_ADD_JUMP from EMIT_FUNCTION_BODY */
+    {24, 764, 0x1A},   /* ASM_ADD_JUMP from GENERATE_FUNCTION_CODE */
+    {24, 1109, 0x90},   /* ASM_ADD_JUMP from PARSE_EXTERNAL_DECLARATIONS */
+    {25, 166, 0x6A},   /* OBJ_ADD_LINE_NUMBER from BCC_STATEMENT_MAIN */
+    {25, 606, 0xA},   /* OBJ_ADD_LINE_NUMBER from EMIT_PROLOGUE */
     {26, 51, 0x18},   /* ADD_LIVE_VALUE from ALLOCATE_BLOCK_REGISTERS */
     {26, 54, 0x20},   /* ADD_LIVE_VALUE from ALLOCATE_REGISTERS */
     {26, 166, 0x82},   /* ADD_LIVE_VALUE from BCC_STATEMENT_MAIN */
@@ -1771,8 +1771,8 @@ const StackDrop STACK_DROPS[] = {
     {36, 1109, 0xD8},   /* ADD_REGISTER_REQUEST from PARSE_EXTERNAL_DECLARATIONS */
     {37, 166, 0x92},   /* ADD_RELOCATION from BCC_STATEMENT_MAIN */
     {37, 424, 0x6E},   /* ADD_RELOCATION from COMPILE_FUNCTION_DEFINITION */
-    {37, 562, 0xA},   /* ADD_RELOCATION from EMIT_DWORD_RELOC */
-    {37, 637, 0xA},   /* ADD_RELOCATION from EMIT_WORD_RELOC */
+    {37, 562, 0xA},   /* ADD_RELOCATION from OBJ_PUT_FAR_ADDRESS */
+    {37, 637, 0xA},   /* ADD_RELOCATION from OBJ_PUT_NEAR_ADDRESS */
     {37, 764, 0x3C},   /* ADD_RELOCATION from GENERATE_FUNCTION_CODE */
     {37, 1109, 0xB2},   /* ADD_RELOCATION from PARSE_EXTERNAL_DECLARATIONS */
     {37, 1564, 0x20},   /* ADD_RELOCATION from WRITE_OBJECT_CODE */
@@ -1808,29 +1808,29 @@ const StackDrop STACK_DROPS[] = {
     {48, 1107, 0x22},   /* ADVANCE_TOKEN from PARSE_EXPRESSION_PREC */
     {48, 1126, 0xE},   /* ADVANCE_TOKEN from PARSE_LITERAL */
     {48, 1139, 0x44},   /* ADVANCE_TOKEN from PARSE_QUALIFIED_NAME */
-    {49, 264, 0x58},   /* ALIGN_ASM_DATA_EVEN from PARSE_EXTERNAL_DECLARATION */
-    {49, 485, 0x1A},   /* ALIGN_ASM_DATA_EVEN from DECLARE_VARIABLE */
-    {49, 625, 0x16},   /* ALIGN_ASM_DATA_EVEN from EMIT_SWITCH_JUMP_TABLE */
-    {49, 1094, 0x5E},   /* ALIGN_ASM_DATA_EVEN from PARSE_DECLARATION */
-    {49, 1109, 0x5C},   /* ALIGN_ASM_DATA_EVEN from PARSE_EXTERNAL_DECLARATIONS */
-    {49, 1147, 0x6E},   /* ALIGN_ASM_DATA_EVEN from PARSE_STATEMENT_LIST */
-    {49, 1352, 0x14},   /* ALIGN_ASM_DATA_EVEN from SCAN_FILE_SYMBOLS */
-    {49, 1353, 0x12},   /* ALIGN_ASM_DATA_EVEN from SCAN_FILE_SYMBOLS_C */
-    {50, 264, 0x58},   /* ALIGN_SEGMENT_EVEN from PARSE_EXTERNAL_DECLARATION */
-    {50, 485, 0x1A},   /* ALIGN_SEGMENT_EVEN from DECLARE_VARIABLE */
-    {50, 625, 0x16},   /* ALIGN_SEGMENT_EVEN from EMIT_SWITCH_JUMP_TABLE */
-    {50, 1094, 0x5E},   /* ALIGN_SEGMENT_EVEN from PARSE_DECLARATION */
-    {50, 1109, 0x5C},   /* ALIGN_SEGMENT_EVEN from PARSE_EXTERNAL_DECLARATIONS */
-    {50, 1147, 0x6E},   /* ALIGN_SEGMENT_EVEN from PARSE_STATEMENT_LIST */
-    {50, 1352, 0x14},   /* ALIGN_SEGMENT_EVEN from SCAN_FILE_SYMBOLS */
-    {50, 1353, 0x12},   /* ALIGN_SEGMENT_EVEN from SCAN_FILE_SYMBOLS_C */
+    {49, 264, 0x58},   /* ASM_ALIGN_SEGMENT from PARSE_EXTERNAL_DECLARATION */
+    {49, 485, 0x1A},   /* ASM_ALIGN_SEGMENT from DECLARE_VARIABLE */
+    {49, 625, 0x16},   /* ASM_ALIGN_SEGMENT from EMIT_SWITCH_JUMP_TABLE */
+    {49, 1094, 0x5E},   /* ASM_ALIGN_SEGMENT from PARSE_DECLARATION */
+    {49, 1109, 0x5C},   /* ASM_ALIGN_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
+    {49, 1147, 0x6E},   /* ASM_ALIGN_SEGMENT from PARSE_STATEMENT_LIST */
+    {49, 1352, 0x14},   /* ASM_ALIGN_SEGMENT from SCAN_FILE_SYMBOLS */
+    {49, 1353, 0x12},   /* ASM_ALIGN_SEGMENT from SCAN_FILE_SYMBOLS_C */
+    {50, 264, 0x58},   /* OBJ_ALIGN_SEGMENT from PARSE_EXTERNAL_DECLARATION */
+    {50, 485, 0x1A},   /* OBJ_ALIGN_SEGMENT from DECLARE_VARIABLE */
+    {50, 625, 0x16},   /* OBJ_ALIGN_SEGMENT from EMIT_SWITCH_JUMP_TABLE */
+    {50, 1094, 0x5E},   /* OBJ_ALIGN_SEGMENT from PARSE_DECLARATION */
+    {50, 1109, 0x5C},   /* OBJ_ALIGN_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
+    {50, 1147, 0x6E},   /* OBJ_ALIGN_SEGMENT from PARSE_STATEMENT_LIST */
+    {50, 1352, 0x14},   /* OBJ_ALIGN_SEGMENT from SCAN_FILE_SYMBOLS */
+    {50, 1353, 0x12},   /* OBJ_ALIGN_SEGMENT from SCAN_FILE_SYMBOLS_C */
     {51, 54, 0x8},   /* ALLOCATE_BLOCK_REGISTERS from ALLOCATE_REGISTERS */
     {51, 424, 0x46},   /* ALLOCATE_BLOCK_REGISTERS from COMPILE_FUNCTION_DEFINITION */
     {51, 645, 0x34},   /* ALLOCATE_BLOCK_REGISTERS from END_FUNCTION_BODY */
     {51, 764, 0x14},   /* ALLOCATE_BLOCK_REGISTERS from GENERATE_FUNCTION_CODE */
     {51, 1109, 0x8A},   /* ALLOCATE_BLOCK_REGISTERS from PARSE_EXTERNAL_DECLARATIONS */
     {52, 37, 0xC},   /* ALLOCATE_DATA_BLOCK from ADD_RELOCATION */
-    {52, 540, 0x10},   /* ALLOCATE_DATA_BLOCK from EMIT_DATA_BYTE */
+    {52, 540, 0x10},   /* ALLOCATE_DATA_BLOCK from OBJ_PUT_DATA_BYTE */
     {52, 1564, 0x2E},   /* ALLOCATE_DATA_BLOCK from WRITE_OBJECT_CODE */
     {53, 426, 0x5C},   /* ALLOCATE_OWNER_TAG from COMPILE_ONE_FILE */
     {54, 764, 0xC},   /* ALLOCATE_REGISTERS from GENERATE_FUNCTION_CODE */
@@ -1857,7 +1857,7 @@ const StackDrop STACK_DROPS[] = {
     {69, 364, 0xC},   /* ANALYZE_AND_DECAY from CHECK_CONDITION_EXPR */
     {69, 420, 0x1E},   /* ANALYZE_AND_DECAY from COMPILE_CONSTRUCTOR */
     {69, 432, 0xC},   /* ANALYZE_AND_DECAY from CONST_EXPR_VALUE_BODY */
-    {69, 651, 0x22},   /* ANALYZE_AND_DECAY from EVAL_CONSTANT_CONDITION */
+    {69, 651, 0x22},   /* ANALYZE_AND_DECAY from CPP_EVAL_PP_CONDITION */
     {69, 658, 0x2A},   /* ANALYZE_AND_DECAY from EXPAND_INLINE_CALL */
     {69, 660, 0xC},   /* ANALYZE_AND_DECAY from EXPAND_SPECIAL_MEMBER_BODY */
     {69, 806, 0x18},   /* ANALYZE_AND_DECAY from INIT_CLASS_OBJECT */
@@ -2187,25 +2187,25 @@ const StackDrop STACK_DROPS[] = {
     {118, 388, 0xE},   /* BALANCE_BINARY_OPERANDS from CHECK_SUBTRACTION */
     {118, 906, 0x8A},   /* BALANCE_BINARY_OPERANDS from LOWER_MEMBER_POINTER_CALL */
     {118, 1109, 0x21A},   /* BALANCE_BINARY_OPERANDS from PARSE_EXTERNAL_DECLARATIONS */
-    {119, 86, 0xD8},   /* BASIC_TYPE_FOR_KIND from APPEND_EXPRESSION_BLOCK */
-    {119, 264, 0x88},   /* BASIC_TYPE_FOR_KIND from PARSE_EXTERNAL_DECLARATION */
-    {119, 291, 0x146},   /* BASIC_TYPE_FOR_KIND from COMPILE_PENDING_DEFINITIONS */
-    {119, 294, 0xB6},   /* BASIC_TYPE_FOR_KIND from COMPILE_SPECIAL_MEMBER */
-    {119, 422, 0xDC},   /* BASIC_TYPE_FOR_KIND from COMPILE_DESTRUCTOR */
-    {119, 427, 0xC},   /* BASIC_TYPE_FOR_KIND from COMPUTE_PARAMS_SIZE */
-    {119, 535, 0x12},   /* BASIC_TYPE_FOR_KIND from EMIT_COND_JUMP_FALSE */
-    {119, 536, 0x12},   /* BASIC_TYPE_FOR_KIND from EMIT_COND_JUMP_TRUE */
-    {119, 613, 0x3A},   /* BASIC_TYPE_FOR_KIND from EMIT_RETURN_VALUE */
-    {119, 763, 0x2A},   /* BASIC_TYPE_FOR_KIND from GENERATE_EXPRESSION */
-    {119, 764, 0x16},   /* BASIC_TYPE_FOR_KIND from GENERATE_FUNCTION_CODE */
-    {119, 984, 0xE},   /* BASIC_TYPE_FOR_KIND from NARROW_STRUCT_TO_SCALAR */
-    {119, 1001, 0x66},   /* BASIC_TYPE_FOR_KIND from NEW_EXPRESSION_BLOCK */
-    {119, 1088, 0x100},   /* BASIC_TYPE_FOR_KIND from PARSE_COMPOUND_STATEMENT */
-    {119, 1109, 0x132},   /* BASIC_TYPE_FOR_KIND from PARSE_EXTERNAL_DECLARATIONS */
-    {119, 1110, 0x68},   /* BASIC_TYPE_FOR_KIND from PARSE_FOR */
-    {119, 1147, 0x66},   /* BASIC_TYPE_FOR_KIND from PARSE_STATEMENT_LIST */
-    {119, 1198, 0x14A},   /* BASIC_TYPE_FOR_KIND from PROCESS_DEFERRED_DECLS */
-    {119, 1204, 0xA6},   /* BASIC_TYPE_FOR_KIND from PUSH_ARGUMENT */
+    {119, 86, 0xD8},   /* CPP_BASIC_TYPE from APPEND_EXPRESSION_BLOCK */
+    {119, 264, 0x88},   /* CPP_BASIC_TYPE from PARSE_EXTERNAL_DECLARATION */
+    {119, 291, 0x146},   /* CPP_BASIC_TYPE from COMPILE_PENDING_DEFINITIONS */
+    {119, 294, 0xB6},   /* CPP_BASIC_TYPE from COMPILE_SPECIAL_MEMBER */
+    {119, 422, 0xDC},   /* CPP_BASIC_TYPE from COMPILE_DESTRUCTOR */
+    {119, 427, 0xC},   /* CPP_BASIC_TYPE from COMPUTE_PARAMS_SIZE */
+    {119, 535, 0x12},   /* CPP_BASIC_TYPE from EMIT_COND_JUMP_FALSE */
+    {119, 536, 0x12},   /* CPP_BASIC_TYPE from EMIT_COND_JUMP_TRUE */
+    {119, 613, 0x3A},   /* CPP_BASIC_TYPE from EMIT_RETURN_VALUE */
+    {119, 763, 0x2A},   /* CPP_BASIC_TYPE from GENERATE_EXPRESSION */
+    {119, 764, 0x16},   /* CPP_BASIC_TYPE from GENERATE_FUNCTION_CODE */
+    {119, 984, 0xE},   /* CPP_BASIC_TYPE from NARROW_STRUCT_TO_SCALAR */
+    {119, 1001, 0x66},   /* CPP_BASIC_TYPE from NEW_EXPRESSION_BLOCK */
+    {119, 1088, 0x100},   /* CPP_BASIC_TYPE from PARSE_COMPOUND_STATEMENT */
+    {119, 1109, 0x132},   /* CPP_BASIC_TYPE from PARSE_EXTERNAL_DECLARATIONS */
+    {119, 1110, 0x68},   /* CPP_BASIC_TYPE from PARSE_FOR */
+    {119, 1147, 0x66},   /* CPP_BASIC_TYPE from PARSE_STATEMENT_LIST */
+    {119, 1198, 0x14A},   /* CPP_BASIC_TYPE from PROCESS_DEFERRED_DECLS */
+    {119, 1204, 0xA6},   /* CPP_BASIC_TYPE from PUSH_ARGUMENT */
     {120, 163, 0xC},   /* BCC_ADD_PATHS from BCC_SET_OPTION_INCLUDE */
     {120, 165, 0xC},   /* BCC_ADD_PATHS from BCC_SET_OPTION_LIBRARY_PATH */
     {121, 1346, 0x32},   /* BCC_BINARY_SEARCH from SCAN_ASM_OPERANDS */
@@ -2215,7 +2215,7 @@ const StackDrop STACK_DROPS[] = {
     {123, 264, 0xCC},   /* BCC_COUNTED_COMPARE from PARSE_EXTERNAL_DECLARATION */
     {123, 883, 0x82},   /* BCC_COUNTED_COMPARE from LEX_NEXT_TOKEN */
     {123, 1109, 0x96},   /* BCC_COUNTED_COMPARE from PARSE_EXTERNAL_DECLARATIONS */
-    {124, 1564, 0x1E},   /* BCC_DEBUG_VALUE_MARK from WRITE_OBJECT_CODE */
+    {124, 1564, 0x1E},   /* C_DEBUG_SCOPE_START from WRITE_OBJECT_CODE */
     {125, 1325, 0x5C},   /* BCC_EXTENDED_HAS_PAYLOAD from RTL_SCAN_LDOUBLE */
     {126, 166, 0x78},   /* BCC_FORMAT_DIAGNOSTIC from BCC_STATEMENT_MAIN */
     {126, 186, 0x2A},   /* BCC_FORMAT_DIAGNOSTIC from BCC_STMT_MEMBER_NEAR */
@@ -2235,22 +2235,22 @@ const StackDrop STACK_DROPS[] = {
     {132, 166, 0x12E},   /* BCC_INPUT_STRING_PTR from BCC_STATEMENT_MAIN */
     {132, 1109, 0x19C},   /* BCC_INPUT_STRING_PTR from PARSE_EXTERNAL_DECLARATIONS */
     {132, 1256, 0x10E},   /* BCC_INPUT_STRING_PTR from REPLAY_PREAMBLE */
-    {133, 166, 0x13E},   /* BCC_INTEGER_COERCE from BCC_STATEMENT_MAIN */
-    {133, 176, 0x4A},   /* BCC_INTEGER_COERCE from BCC_STMT_CONVERT_NEAR */
-    {133, 186, 0xD6},   /* BCC_INTEGER_COERCE from BCC_STMT_MEMBER_NEAR */
-    {133, 438, 0x20},   /* BCC_INTEGER_COERCE from CONVERT_EXPRESSION_TYPE */
-    {133, 725, 0x30},   /* BCC_INTEGER_COERCE from FOLD_CONSTANT_NODE */
-    {133, 876, 0x14},   /* BCC_INTEGER_COERCE from LEX_CHARACTER */
-    {133, 1083, 0xDA},   /* BCC_INTEGER_COERCE from PARSE_BLOCK_BODY */
-    {133, 1106, 0x64},   /* BCC_INTEGER_COERCE from PARSE_EXPRESSION */
-    {133, 1145, 0xA2},   /* BCC_INTEGER_COERCE from PARSE_STATEMENT_C */
-    {133, 1303, 0x14},   /* BCC_INTEGER_COERCE from RETYPE_EXPR_TREE */
-    {133, 1343, 0x4A},   /* BCC_INTEGER_COERCE from SCALE_INDEX */
-    {133, 1435, 0x3A},   /* BCC_INTEGER_COERCE from STASSIGN */
-    {133, 1438, 0x4A},   /* BCC_INTEGER_COERCE from STBIN3 */
-    {133, 1439, 0x10},   /* BCC_INTEGER_COERCE from STBIN4 */
-    {133, 1456, 0x52},   /* BCC_INTEGER_COERCE from STINIT */
-    {133, 1489, 0xB0},   /* BCC_INTEGER_COERCE from STUNARY */
+    {133, 166, 0x13E},   /* C_TRUNCATE_CONSTANT from BCC_STATEMENT_MAIN */
+    {133, 176, 0x4A},   /* C_TRUNCATE_CONSTANT from BCC_STMT_CONVERT_NEAR */
+    {133, 186, 0xD6},   /* C_TRUNCATE_CONSTANT from BCC_STMT_MEMBER_NEAR */
+    {133, 438, 0x20},   /* C_TRUNCATE_CONSTANT from CONVERT_EXPRESSION_TYPE */
+    {133, 725, 0x30},   /* C_TRUNCATE_CONSTANT from FOLD_CONSTANT_NODE */
+    {133, 876, 0x14},   /* C_TRUNCATE_CONSTANT from LEX_CHARACTER */
+    {133, 1083, 0xDA},   /* C_TRUNCATE_CONSTANT from PARSE_BLOCK_BODY */
+    {133, 1106, 0x64},   /* C_TRUNCATE_CONSTANT from PARSE_EXPRESSION */
+    {133, 1145, 0xA2},   /* C_TRUNCATE_CONSTANT from PARSE_STATEMENT_C */
+    {133, 1303, 0x14},   /* C_TRUNCATE_CONSTANT from RETYPE_EXPR_TREE */
+    {133, 1343, 0x4A},   /* C_TRUNCATE_CONSTANT from SCALE_INDEX */
+    {133, 1435, 0x3A},   /* C_TRUNCATE_CONSTANT from STASSIGN */
+    {133, 1438, 0x4A},   /* C_TRUNCATE_CONSTANT from STBIN3 */
+    {133, 1439, 0x10},   /* C_TRUNCATE_CONSTANT from STBIN4 */
+    {133, 1456, 0x52},   /* C_TRUNCATE_CONSTANT from STINIT */
+    {133, 1489, 0xB0},   /* C_TRUNCATE_CONSTANT from STUNARY */
     {134, 821, 0x10},   /* BCC_INTERN_STRING from INIT_SEGMENT_NAMES */
     {135, 139, 0x8},   /* BCC_LEX_ADVANCE from BCC_LEX_TOKEN */
     {136, 166, 0x122},   /* BCC_LEX_RESTORE from BCC_STATEMENT_MAIN */
@@ -2278,52 +2278,52 @@ const StackDrop STACK_DROPS[] = {
     {141, 1557, 0xE},   /* BCC_MEMBER_LOOKUP from VIRTUAL_TABLE_ENTRY */
     {142, 126, 0x8},   /* BCC_MESSAGE_TEXT from BCC_FORMAT_DIAGNOSTIC */
     {143, 121, 0x1C},   /* BCC_NAME_COMPARE from BCC_BINARY_SEARCH */
-    {144, 86, 0xDC},   /* BCC_NODE_BINARY from APPEND_EXPRESSION_BLOCK */
-    {144, 90, 0x4A},   /* BCC_NODE_BINARY from APPEND_JUMP_IF_FALSE_BLOCK */
-    {144, 91, 0x4A},   /* BCC_NODE_BINARY from APPEND_JUMP_IF_TRUE_BLOCK */
-    {144, 291, 0x14A},   /* BCC_NODE_BINARY from COMPILE_PENDING_DEFINITIONS */
-    {144, 294, 0xBA},   /* BCC_NODE_BINARY from COMPILE_SPECIAL_MEMBER */
-    {144, 422, 0xE0},   /* BCC_NODE_BINARY from COMPILE_DESTRUCTOR */
-    {144, 535, 0x16},   /* BCC_NODE_BINARY from EMIT_COND_JUMP_FALSE */
-    {144, 536, 0x16},   /* BCC_NODE_BINARY from EMIT_COND_JUMP_TRUE */
-    {144, 613, 0x40},   /* BCC_NODE_BINARY from EMIT_RETURN_VALUE */
-    {144, 654, 0x12},   /* BCC_NODE_BINARY from EXPAND_COMPOUND_ASSIGN_ALT */
-    {144, 763, 0x30},   /* BCC_NODE_BINARY from GENERATE_EXPRESSION */
-    {144, 1001, 0x6A},   /* BCC_NODE_BINARY from NEW_EXPRESSION_BLOCK */
-    {144, 1088, 0x104},   /* BCC_NODE_BINARY from PARSE_COMPOUND_STATEMENT */
-    {144, 1109, 0x136},   /* BCC_NODE_BINARY from PARSE_EXTERNAL_DECLARATIONS */
-    {144, 1110, 0x6C},   /* BCC_NODE_BINARY from PARSE_FOR */
-    {144, 1147, 0x6A},   /* BCC_NODE_BINARY from PARSE_STATEMENT_LIST */
-    {144, 1198, 0x14E},   /* BCC_NODE_BINARY from PROCESS_DEFERRED_DECLS */
-    {144, 1204, 0xAC},   /* BCC_NODE_BINARY from PUSH_ARGUMENT */
+    {144, 86, 0xDC},   /* CPP_NEW_NODE from APPEND_EXPRESSION_BLOCK */
+    {144, 90, 0x4A},   /* CPP_NEW_NODE from APPEND_JUMP_IF_FALSE_BLOCK */
+    {144, 91, 0x4A},   /* CPP_NEW_NODE from APPEND_JUMP_IF_TRUE_BLOCK */
+    {144, 291, 0x14A},   /* CPP_NEW_NODE from COMPILE_PENDING_DEFINITIONS */
+    {144, 294, 0xBA},   /* CPP_NEW_NODE from COMPILE_SPECIAL_MEMBER */
+    {144, 422, 0xE0},   /* CPP_NEW_NODE from COMPILE_DESTRUCTOR */
+    {144, 535, 0x16},   /* CPP_NEW_NODE from EMIT_COND_JUMP_FALSE */
+    {144, 536, 0x16},   /* CPP_NEW_NODE from EMIT_COND_JUMP_TRUE */
+    {144, 613, 0x40},   /* CPP_NEW_NODE from EMIT_RETURN_VALUE */
+    {144, 654, 0x12},   /* CPP_NEW_NODE from CPP_EXPAND_COMPOUND_ASSIGN */
+    {144, 763, 0x30},   /* CPP_NEW_NODE from GENERATE_EXPRESSION */
+    {144, 1001, 0x6A},   /* CPP_NEW_NODE from NEW_EXPRESSION_BLOCK */
+    {144, 1088, 0x104},   /* CPP_NEW_NODE from PARSE_COMPOUND_STATEMENT */
+    {144, 1109, 0x136},   /* CPP_NEW_NODE from PARSE_EXTERNAL_DECLARATIONS */
+    {144, 1110, 0x6C},   /* CPP_NEW_NODE from PARSE_FOR */
+    {144, 1147, 0x6A},   /* CPP_NEW_NODE from PARSE_STATEMENT_LIST */
+    {144, 1198, 0x14E},   /* CPP_NEW_NODE from PROCESS_DEFERRED_DECLS */
+    {144, 1204, 0xAC},   /* CPP_NEW_NODE from PUSH_ARGUMENT */
     {145, 145, 0x8},   /* BCC_NODE_CLONE from BCC_NODE_CLONE */
-    {145, 654, 0xA},   /* BCC_NODE_CLONE from EXPAND_COMPOUND_ASSIGN_ALT */
+    {145, 654, 0xA},   /* BCC_NODE_CLONE from CPP_EXPAND_COMPOUND_ASSIGN */
     {146, 148, 0x8},   /* BCC_NODE_COPY_NEAR from BCC_NODE_REBUILD */
-    {147, 86, 0xE0},   /* BCC_NODE_INTEGER from APPEND_EXPRESSION_BLOCK */
-    {147, 90, 0x4E},   /* BCC_NODE_INTEGER from APPEND_JUMP_IF_FALSE_BLOCK */
-    {147, 91, 0x4E},   /* BCC_NODE_INTEGER from APPEND_JUMP_IF_TRUE_BLOCK */
-    {147, 291, 0x14E},   /* BCC_NODE_INTEGER from COMPILE_PENDING_DEFINITIONS */
-    {147, 294, 0xBE},   /* BCC_NODE_INTEGER from COMPILE_SPECIAL_MEMBER */
-    {147, 422, 0xE4},   /* BCC_NODE_INTEGER from COMPILE_DESTRUCTOR */
-    {147, 535, 0x1A},   /* BCC_NODE_INTEGER from EMIT_COND_JUMP_FALSE */
-    {147, 536, 0x1A},   /* BCC_NODE_INTEGER from EMIT_COND_JUMP_TRUE */
-    {147, 613, 0x3E},   /* BCC_NODE_INTEGER from EMIT_RETURN_VALUE */
-    {147, 763, 0x2E},   /* BCC_NODE_INTEGER from GENERATE_EXPRESSION */
-    {147, 1001, 0x6E},   /* BCC_NODE_INTEGER from NEW_EXPRESSION_BLOCK */
-    {147, 1088, 0x108},   /* BCC_NODE_INTEGER from PARSE_COMPOUND_STATEMENT */
-    {147, 1109, 0x13A},   /* BCC_NODE_INTEGER from PARSE_EXTERNAL_DECLARATIONS */
-    {147, 1110, 0x70},   /* BCC_NODE_INTEGER from PARSE_FOR */
-    {147, 1147, 0x6E},   /* BCC_NODE_INTEGER from PARSE_STATEMENT_LIST */
-    {147, 1198, 0x152},   /* BCC_NODE_INTEGER from PROCESS_DEFERRED_DECLS */
-    {147, 1204, 0xAA},   /* BCC_NODE_INTEGER from PUSH_ARGUMENT */
+    {147, 86, 0xE0},   /* CPP_NEW_CONSTANT_NODE from APPEND_EXPRESSION_BLOCK */
+    {147, 90, 0x4E},   /* CPP_NEW_CONSTANT_NODE from APPEND_JUMP_IF_FALSE_BLOCK */
+    {147, 91, 0x4E},   /* CPP_NEW_CONSTANT_NODE from APPEND_JUMP_IF_TRUE_BLOCK */
+    {147, 291, 0x14E},   /* CPP_NEW_CONSTANT_NODE from COMPILE_PENDING_DEFINITIONS */
+    {147, 294, 0xBE},   /* CPP_NEW_CONSTANT_NODE from COMPILE_SPECIAL_MEMBER */
+    {147, 422, 0xE4},   /* CPP_NEW_CONSTANT_NODE from COMPILE_DESTRUCTOR */
+    {147, 535, 0x1A},   /* CPP_NEW_CONSTANT_NODE from EMIT_COND_JUMP_FALSE */
+    {147, 536, 0x1A},   /* CPP_NEW_CONSTANT_NODE from EMIT_COND_JUMP_TRUE */
+    {147, 613, 0x3E},   /* CPP_NEW_CONSTANT_NODE from EMIT_RETURN_VALUE */
+    {147, 763, 0x2E},   /* CPP_NEW_CONSTANT_NODE from GENERATE_EXPRESSION */
+    {147, 1001, 0x6E},   /* CPP_NEW_CONSTANT_NODE from NEW_EXPRESSION_BLOCK */
+    {147, 1088, 0x108},   /* CPP_NEW_CONSTANT_NODE from PARSE_COMPOUND_STATEMENT */
+    {147, 1109, 0x13A},   /* CPP_NEW_CONSTANT_NODE from PARSE_EXTERNAL_DECLARATIONS */
+    {147, 1110, 0x70},   /* CPP_NEW_CONSTANT_NODE from PARSE_FOR */
+    {147, 1147, 0x6E},   /* CPP_NEW_CONSTANT_NODE from PARSE_STATEMENT_LIST */
+    {147, 1198, 0x152},   /* CPP_NEW_CONSTANT_NODE from PROCESS_DEFERRED_DECLS */
+    {147, 1204, 0xAA},   /* CPP_NEW_CONSTANT_NODE from PUSH_ARGUMENT */
     {148, 148, 0x8},   /* BCC_NODE_REBUILD from BCC_NODE_REBUILD */
-    {148, 654, 0xA},   /* BCC_NODE_REBUILD from EXPAND_COMPOUND_ASSIGN_ALT */
-    {149, 582, 0x26},   /* BCC_NODE_RESET from EMIT_INITIALIZER_VALUE */
-    {149, 1001, 0xC},   /* BCC_NODE_RESET from NEW_EXPRESSION_BLOCK */
-    {149, 1014, 0xC},   /* BCC_NODE_RESET from NEW_RETURN_JUMP_BLOCK */
-    {149, 1020, 0xE},   /* BCC_NODE_RESET from NEW_SWITCH_BLOCK */
+    {148, 654, 0xA},   /* BCC_NODE_REBUILD from CPP_EXPAND_COMPOUND_ASSIGN */
+    {149, 582, 0x26},   /* CPP_RESET_NODES from EMIT_INITIALIZER_VALUE */
+    {149, 1001, 0xC},   /* CPP_RESET_NODES from NEW_EXPRESSION_BLOCK */
+    {149, 1014, 0xC},   /* CPP_RESET_NODES from NEW_RETURN_JUMP_BLOCK */
+    {149, 1020, 0xE},   /* CPP_RESET_NODES from NEW_SWITCH_BLOCK */
     {150, 150, 0x8},   /* BCC_NODE_TEST2 from BCC_NODE_TEST2 */
-    {150, 654, 0xA},   /* BCC_NODE_TEST2 from EXPAND_COMPOUND_ASSIGN_ALT */
+    {150, 654, 0xA},   /* BCC_NODE_TEST2 from CPP_EXPAND_COMPOUND_ASSIGN */
     {151, 1218, 0xA},   /* BCC_OUTPUT_STRING from PUT_CODE_STRING */
     {152, 156, 0x5A},   /* BCC_PACKED_LIST_LENGTH from BCC_PARSE_MACRO */
     {152, 166, 0x84},   /* BCC_PACKED_LIST_LENGTH from BCC_STATEMENT_MAIN */
@@ -2454,7 +2454,7 @@ const StackDrop STACK_DROPS[] = {
     {191, 808, 0x20},   /* BCC_SYMBOL_CREATE from INIT_COMPILER_TABLES */
     {191, 818, 0x16},   /* BCC_SYMBOL_CREATE from INIT_POOLS_AND_KEYWORDS */
     {192, 393, 0x20},   /* BCC_SYMBOL_CURRENT_TEST from CLASSIFY_IDENTIFIER */
-    {192, 651, 0x4A},   /* BCC_SYMBOL_CURRENT_TEST from EVAL_CONSTANT_CONDITION */
+    {192, 651, 0x4A},   /* BCC_SYMBOL_CURRENT_TEST from CPP_EVAL_PP_CONDITION */
     {192, 883, 0x74},   /* BCC_SYMBOL_CURRENT_TEST from LEX_NEXT_TOKEN */
     {193, 166, 0x80},   /* BCC_SYMBOL_MATCH from BCC_STATEMENT_MAIN */
     {193, 264, 0xC2},   /* BCC_SYMBOL_MATCH from PARSE_EXTERNAL_DECLARATION */
@@ -2462,10 +2462,10 @@ const StackDrop STACK_DROPS[] = {
     {193, 917, 0x10},   /* BCC_SYMBOL_MATCH from MACRO_LOOKUP */
     {193, 1109, 0x8C},   /* BCC_SYMBOL_MATCH from PARSE_EXTERNAL_DECLARATIONS */
     {193, 1275, 0x8C},   /* BCC_SYMBOL_MATCH from REQUIRE_TOKEN_BODY */
-    {194, 567, 0xC},   /* BCC_SYMBOL_SWEEP from EMIT_EXTDEF_PUBDEF_RECORDS */
-    {195, 554, 0x16},   /* BCC_TOKEN_FLAG from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {194, 567, 0xC},   /* BCC_SYMBOL_SWEEP from CPP_WRITE_OBJ_SYMBOLS */
+    {195, 554, 0x16},   /* BCC_TOKEN_FLAG from CPP_DEBUG_SCOPE_SYMBOLS */
     {195, 572, 0x2C},   /* BCC_TOKEN_FLAG from EMIT_FUNCTION_BODY */
-    {195, 616, 0xE},   /* BCC_TOKEN_FLAG from EMIT_SCOPE_DEBUG_INFO */
+    {195, 616, 0xE},   /* BCC_TOKEN_FLAG from C_DEBUG_SCOPE_SYMBOLS */
     {195, 764, 0x3A},   /* BCC_TOKEN_FLAG from GENERATE_FUNCTION_CODE */
     {195, 1109, 0xB8},   /* BCC_TOKEN_FLAG from PARSE_EXTERNAL_DECLARATIONS */
     {195, 1564, 0x34},   /* BCC_TOKEN_FLAG from WRITE_OBJECT_CODE */
@@ -2476,7 +2476,7 @@ const StackDrop STACK_DROPS[] = {
     {197, 268, 0x14},   /* BCC_TYPE_CREATE from DECLARE_IN_SCOPE */
     {197, 341, 0x1A},   /* BCC_TYPE_CREATE from DECLARE_INTRINSICS */
     {198, 194, 0x16},   /* BCC_TYPE_EMIT_SPECIAL from BCC_SYMBOL_SWEEP */
-    {198, 550, 0x16},   /* BCC_TYPE_EMIT_SPECIAL from EMIT_DEBUG_GLOBALS */
+    {198, 550, 0x16},   /* BCC_TYPE_EMIT_SPECIAL from CPP_DEBUG_GLOBALS */
     {199, 200, 0x14},   /* BCC_TYPE_LINK from BCC_TYPE_MATCH */
     {199, 264, 0x70},   /* BCC_TYPE_LINK from PARSE_EXTERNAL_DECLARATION */
     {199, 424, 0x30},   /* BCC_TYPE_LINK from COMPILE_FUNCTION_DEFINITION */
@@ -2536,23 +2536,23 @@ const StackDrop STACK_DROPS[] = {
     {207, 1533, 0x40},   /* BCC_TYPE_VALIDATE from TYPE_ENUM */
     {207, 1534, 0x54},   /* BCC_TYPE_VALIDATE from TYPE_FINALIZE */
     {208, 809, 0x14},   /* BEGIN_ARRAY_DATA from INIT_DECLARATOR */
-    {209, 166, 0x8},   /* BEGIN_BACKEND_OUTPUT from BCC_STATEMENT_MAIN */
-    {209, 426, 0x5C},   /* BEGIN_BACKEND_OUTPUT from COMPILE_ONE_FILE */
-    {209, 878, 0x14},   /* BEGIN_BACKEND_OUTPUT from LEX_DEFINED */
-    {209, 883, 0x3E},   /* BEGIN_BACKEND_OUTPUT from LEX_NEXT_TOKEN */
-    {209, 898, 0x92},   /* BEGIN_BACKEND_OUTPUT from LOAD_PCH_FILE */
-    {209, 916, 0x6},   /* BEGIN_BACKEND_OUTPUT from MACRO_DEFINED */
-    {209, 1115, 0x1C},   /* BEGIN_BACKEND_OUTPUT from PARSE_IFDEF_DIRECTIVE */
-    {209, 1116, 0x1C},   /* BEGIN_BACKEND_OUTPUT from PARSE_IFNDEF_DIRECTIVE */
-    {209, 1185, 0xE},   /* BEGIN_BACKEND_OUTPUT from PRAGMA_CODESEG */
-    {209, 1258, 0x48},   /* BEGIN_BACKEND_OUTPUT from REPORT_AND_SKIP */
-    {210, 348, 0xC},   /* BEGIN_BACKEND_PHASE from BUILD_BASIC_TYPES */
-    {210, 426, 0x5C},   /* BEGIN_BACKEND_PHASE from COMPILE_ONE_FILE */
-    {210, 878, 0x14},   /* BEGIN_BACKEND_PHASE from LEX_DEFINED */
-    {210, 883, 0x3E},   /* BEGIN_BACKEND_PHASE from LEX_NEXT_TOKEN */
-    {210, 898, 0x92},   /* BEGIN_BACKEND_PHASE from LOAD_PCH_FILE */
-    {210, 916, 0x6},   /* BEGIN_BACKEND_PHASE from MACRO_DEFINED */
-    {210, 1115, 0x1C},   /* BEGIN_BACKEND_PHASE from PARSE_IFDEF_DIRECTIVE */
+    {209, 166, 0x8},   /* C_BEGIN_OUTPUT from BCC_STATEMENT_MAIN */
+    {209, 426, 0x5C},   /* C_BEGIN_OUTPUT from COMPILE_ONE_FILE */
+    {209, 878, 0x14},   /* C_BEGIN_OUTPUT from LEX_DEFINED */
+    {209, 883, 0x3E},   /* C_BEGIN_OUTPUT from LEX_NEXT_TOKEN */
+    {209, 898, 0x92},   /* C_BEGIN_OUTPUT from LOAD_PCH_FILE */
+    {209, 916, 0x6},   /* C_BEGIN_OUTPUT from MACRO_DEFINED */
+    {209, 1115, 0x1C},   /* C_BEGIN_OUTPUT from PARSE_IFDEF_DIRECTIVE */
+    {209, 1116, 0x1C},   /* C_BEGIN_OUTPUT from PARSE_IFNDEF_DIRECTIVE */
+    {209, 1185, 0xE},   /* C_BEGIN_OUTPUT from PRAGMA_CODESEG */
+    {209, 1258, 0x48},   /* C_BEGIN_OUTPUT from REPORT_AND_SKIP */
+    {210, 348, 0xC},   /* CPP_BEGIN_OUTPUT from BUILD_BASIC_TYPES */
+    {210, 426, 0x5C},   /* CPP_BEGIN_OUTPUT from COMPILE_ONE_FILE */
+    {210, 878, 0x14},   /* CPP_BEGIN_OUTPUT from LEX_DEFINED */
+    {210, 883, 0x3E},   /* CPP_BEGIN_OUTPUT from LEX_NEXT_TOKEN */
+    {210, 898, 0x92},   /* CPP_BEGIN_OUTPUT from LOAD_PCH_FILE */
+    {210, 916, 0x6},   /* CPP_BEGIN_OUTPUT from MACRO_DEFINED */
+    {210, 1115, 0x1C},   /* CPP_BEGIN_OUTPUT from PARSE_IFDEF_DIRECTIVE */
     {211, 764, 0xA},   /* BEGIN_CODE_STREAM from GENERATE_FUNCTION_CODE */
     {212, 296, 0xC},   /* BEGIN_FUNCTION_BODY from BEGIN_STARTUP_FUNCTION */
     {212, 424, 0x16},   /* BEGIN_FUNCTION_BODY from COMPILE_FUNCTION_DEFINITION */
@@ -2717,7 +2717,7 @@ const StackDrop STACK_DROPS[] = {
     {236, 1145, 0x84},   /* BUILD_FUNCTION_CALL from PARSE_STATEMENT_C */
     {236, 1455, 0x28},   /* BUILD_FUNCTION_CALL from STEVALN */
     {236, 1489, 0x12},   /* BUILD_FUNCTION_CALL from STUNARY */
-    {237, 209, 0x10},   /* BUILD_FUNCTION_TYPE from BEGIN_BACKEND_OUTPUT */
+    {237, 209, 0x10},   /* BUILD_FUNCTION_TYPE from C_BEGIN_OUTPUT */
     {238, 279, 0x15C},   /* BUILD_IDENTIFIER_NODE from COMPILE_RECORDED_BODIES */
     {238, 420, 0xCC},   /* BUILD_IDENTIFIER_NODE from COMPILE_CONSTRUCTOR */
     {238, 432, 0x84},   /* BUILD_IDENTIFIER_NODE from CONST_EXPR_VALUE_BODY */
@@ -2764,7 +2764,7 @@ const StackDrop STACK_DROPS[] = {
     {242, 364, 0x30},   /* BUILD_LOGICAL_NOT from CHECK_CONDITION_EXPR */
     {242, 378, 0x22},   /* BUILD_LOGICAL_NOT from CHECK_LOGICAL_OP */
     {242, 414, 0x2C},   /* BUILD_LOGICAL_NOT from COMPARE_MEMBER_POINTERS */
-    {242, 651, 0x46},   /* BUILD_LOGICAL_NOT from EVAL_CONSTANT_CONDITION */
+    {242, 651, 0x46},   /* BUILD_LOGICAL_NOT from CPP_EVAL_PP_CONDITION */
     {242, 883, 0x70},   /* BUILD_LOGICAL_NOT from LEX_NEXT_TOKEN */
     {242, 1109, 0xBE},   /* BUILD_LOGICAL_NOT from PARSE_EXTERNAL_DECLARATIONS */
     {242, 1117, 0x4A},   /* BUILD_LOGICAL_NOT from PARSE_IF_STATEMENT */
@@ -2968,8 +2968,8 @@ const StackDrop STACK_DROPS[] = {
     {305, 309, 0x16},   /* MANGLE_ARGUMENTS from MANGLE_WHOLE_NAME */
     {305, 317, 0x10},   /* MANGLE_ARGUMENTS from MANGLE_TYPE */
     {305, 529, 0x9C},   /* MANGLE_ARGUMENTS from EMIT_BLOCK_INSTRUCTIONS */
-    {305, 543, 0x3E},   /* MANGLE_ARGUMENTS from EMIT_DD_ADDRESS */
-    {305, 567, 0x52},   /* MANGLE_ARGUMENTS from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {305, 543, 0x3E},   /* MANGLE_ARGUMENTS from ASM_PUT_FAR_ADDRESS */
+    {305, 567, 0x52},   /* MANGLE_ARGUMENTS from CPP_WRITE_OBJ_SYMBOLS */
     {305, 572, 0xA6},   /* MANGLE_ARGUMENTS from EMIT_FUNCTION_BODY */
     {305, 606, 0x46},   /* MANGLE_ARGUMENTS from EMIT_PROLOGUE */
     {305, 607, 0x46},   /* MANGLE_ARGUMENTS from EMIT_PUBDEF_RECORD */
@@ -2981,9 +2981,9 @@ const StackDrop STACK_DROPS[] = {
     {306, 311, 0xC},   /* MANGLE_CHAR from MANGLE_CLASS_PREFIX */
     {307, 14, 0x7E},   /* MANGLE_CONVERSION from ADD_EXTDEF_ENTRY */
     {307, 292, 0x96},   /* MANGLE_CONVERSION from EMIT_VTABLE_SLOTS */
-    {307, 319, 0x44},   /* MANGLE_CONVERSION from EMIT_SYMBOL_SPELLING */
-    {307, 550, 0x9A},   /* MANGLE_CONVERSION from EMIT_DEBUG_GLOBALS */
-    {307, 567, 0x66},   /* MANGLE_CONVERSION from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {307, 319, 0x44},   /* MANGLE_CONVERSION from CPP_PUT_SYMBOL_NAME */
+    {307, 550, 0x9A},   /* MANGLE_CONVERSION from CPP_DEBUG_GLOBALS */
+    {307, 567, 0x66},   /* MANGLE_CONVERSION from CPP_WRITE_OBJ_SYMBOLS */
     {307, 607, 0x58},   /* MANGLE_CONVERSION from EMIT_PUBDEF_RECORD */
     {307, 952, 0x12},   /* MANGLE_CONVERSION from MANGLE_FUNCTION_PREFIX */
     {307, 1109, 0xD8},   /* MANGLE_CONVERSION from PARSE_EXTERNAL_DECLARATIONS */
@@ -2992,9 +2992,9 @@ const StackDrop STACK_DROPS[] = {
     {308, 305, 0x66},   /* MANGLE_COUNTED_NAME from MANGLE_ARGUMENTS */
     {308, 307, 0x22},   /* MANGLE_COUNTED_NAME from MANGLE_CONVERSION */
     {308, 317, 0xC},   /* MANGLE_COUNTED_NAME from MANGLE_TYPE */
-    {308, 567, 0xC4},   /* MANGLE_COUNTED_NAME from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {308, 567, 0xC4},   /* MANGLE_COUNTED_NAME from CPP_WRITE_OBJ_SYMBOLS */
     {308, 572, 0x118},   /* MANGLE_COUNTED_NAME from EMIT_FUNCTION_BODY */
-    {308, 605, 0xB0},   /* MANGLE_COUNTED_NAME from EMIT_PROC_OR_LABEL */
+    {308, 605, 0xB0},   /* MANGLE_COUNTED_NAME from ASM_DEFINE_SYMBOL */
     {308, 606, 0xB8},   /* MANGLE_COUNTED_NAME from EMIT_PROLOGUE */
     {308, 607, 0xB8},   /* MANGLE_COUNTED_NAME from EMIT_PUBDEF_RECORD */
     {308, 764, 0x122},   /* MANGLE_COUNTED_NAME from GENERATE_FUNCTION_CODE */
@@ -3003,7 +3003,7 @@ const StackDrop STACK_DROPS[] = {
     {309, 955, 0xA},   /* MANGLE_WHOLE_NAME from MANGLE_SYMBOL_NAME */
     {310, 249, 0xA6},   /* MANGLE_BINARY_OPERATOR from BUILD_SYMBOL_EXPR */
     {310, 529, 0xAE},   /* MANGLE_BINARY_OPERATOR from EMIT_BLOCK_INSTRUCTIONS */
-    {310, 567, 0x64},   /* MANGLE_BINARY_OPERATOR from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {310, 567, 0x64},   /* MANGLE_BINARY_OPERATOR from CPP_WRITE_OBJ_SYMBOLS */
     {310, 572, 0xB8},   /* MANGLE_BINARY_OPERATOR from EMIT_FUNCTION_BODY */
     {310, 607, 0x58},   /* MANGLE_BINARY_OPERATOR from EMIT_PUBDEF_RECORD */
     {310, 764, 0xC2},   /* MANGLE_BINARY_OPERATOR from GENERATE_FUNCTION_CODE */
@@ -3018,12 +3018,12 @@ const StackDrop STACK_DROPS[] = {
     {312, 291, 0x1E4},   /* HAS_SHORT_CODE from COMPILE_PENDING_DEFINITIONS */
     {312, 302, 0x124},   /* HAS_SHORT_CODE from EMIT_VIRTUAL_BASE_VTABLES */
     {312, 305, 0x56},   /* HAS_SHORT_CODE from MANGLE_ARGUMENTS */
-    {312, 319, 0x88},   /* HAS_SHORT_CODE from EMIT_SYMBOL_SPELLING */
+    {312, 319, 0x88},   /* HAS_SHORT_CODE from CPP_PUT_SYMBOL_NAME */
     {312, 424, 0x138},   /* HAS_SHORT_CODE from COMPILE_FUNCTION_DEFINITION */
     {312, 529, 0xF2},   /* HAS_SHORT_CODE from EMIT_BLOCK_INSTRUCTIONS */
-    {312, 567, 0xA8},   /* HAS_SHORT_CODE from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {312, 567, 0xA8},   /* HAS_SHORT_CODE from CPP_WRITE_OBJ_SYMBOLS */
     {312, 572, 0xFC},   /* HAS_SHORT_CODE from EMIT_FUNCTION_BODY */
-    {312, 605, 0x94},   /* HAS_SHORT_CODE from EMIT_PROC_OR_LABEL */
+    {312, 605, 0x94},   /* HAS_SHORT_CODE from ASM_DEFINE_SYMBOL */
     {312, 606, 0x9C},   /* HAS_SHORT_CODE from EMIT_PROLOGUE */
     {312, 607, 0x9C},   /* HAS_SHORT_CODE from EMIT_PUBDEF_RECORD */
     {312, 1040, 0x86},   /* HAS_SHORT_CODE from OBJ_PUT_SYMBOL_NAME */
@@ -3031,13 +3031,13 @@ const StackDrop STACK_DROPS[] = {
     {312, 1198, 0x1E8},   /* HAS_SHORT_CODE from PROCESS_DEFERRED_DECLS */
     {312, 1564, 0xAE},   /* HAS_SHORT_CODE from WRITE_OBJECT_CODE */
     {313, 955, 0xA},   /* SHORTEN_NAME from MANGLE_SYMBOL_NAME */
-    {314, 319, 0x44},   /* MANGLE_UNARY_OPERATOR from EMIT_SYMBOL_SPELLING */
+    {314, 319, 0x44},   /* MANGLE_UNARY_OPERATOR from CPP_PUT_SYMBOL_NAME */
     {314, 424, 0x94},   /* MANGLE_UNARY_OPERATOR from COMPILE_FUNCTION_DEFINITION */
     {314, 529, 0xAE},   /* MANGLE_UNARY_OPERATOR from EMIT_BLOCK_INSTRUCTIONS */
-    {314, 550, 0x82},   /* MANGLE_UNARY_OPERATOR from EMIT_DEBUG_GLOBALS */
-    {314, 567, 0x64},   /* MANGLE_UNARY_OPERATOR from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {314, 550, 0x82},   /* MANGLE_UNARY_OPERATOR from CPP_DEBUG_GLOBALS */
+    {314, 567, 0x64},   /* MANGLE_UNARY_OPERATOR from CPP_WRITE_OBJ_SYMBOLS */
     {314, 572, 0xB8},   /* MANGLE_UNARY_OPERATOR from EMIT_FUNCTION_BODY */
-    {314, 605, 0x50},   /* MANGLE_UNARY_OPERATOR from EMIT_PROC_OR_LABEL */
+    {314, 605, 0x50},   /* MANGLE_UNARY_OPERATOR from ASM_DEFINE_SYMBOL */
     {314, 606, 0x58},   /* MANGLE_UNARY_OPERATOR from EMIT_PROLOGUE */
     {314, 607, 0x58},   /* MANGLE_UNARY_OPERATOR from EMIT_PUBDEF_RECORD */
     {314, 660, 0x120},   /* MANGLE_UNARY_OPERATOR from EXPAND_SPECIAL_MEMBER_BODY */
@@ -3058,12 +3058,12 @@ const StackDrop STACK_DROPS[] = {
     {317, 305, 0x5A},   /* MANGLE_TYPE from MANGLE_ARGUMENTS */
     {317, 307, 0xA},   /* MANGLE_TYPE from MANGLE_CONVERSION */
     {317, 317, 0xC},   /* MANGLE_TYPE from MANGLE_TYPE */
-    {317, 319, 0x8C},   /* MANGLE_TYPE from EMIT_SYMBOL_SPELLING */
+    {317, 319, 0x8C},   /* MANGLE_TYPE from CPP_PUT_SYMBOL_NAME */
     {317, 424, 0x13C},   /* MANGLE_TYPE from COMPILE_FUNCTION_DEFINITION */
     {317, 529, 0xF6},   /* MANGLE_TYPE from EMIT_BLOCK_INSTRUCTIONS */
-    {317, 567, 0xAC},   /* MANGLE_TYPE from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {317, 567, 0xAC},   /* MANGLE_TYPE from CPP_WRITE_OBJ_SYMBOLS */
     {317, 572, 0x100},   /* MANGLE_TYPE from EMIT_FUNCTION_BODY */
-    {317, 605, 0x98},   /* MANGLE_TYPE from EMIT_PROC_OR_LABEL */
+    {317, 605, 0x98},   /* MANGLE_TYPE from ASM_DEFINE_SYMBOL */
     {317, 606, 0xA0},   /* MANGLE_TYPE from EMIT_PROLOGUE */
     {317, 607, 0xA0},   /* MANGLE_TYPE from EMIT_PUBDEF_RECORD */
     {317, 1040, 0x8A},   /* MANGLE_TYPE from OBJ_PUT_SYMBOL_NAME */
@@ -3071,17 +3071,17 @@ const StackDrop STACK_DROPS[] = {
     {317, 1198, 0x1EC},   /* MANGLE_TYPE from PROCESS_DEFERRED_DECLS */
     {317, 1564, 0xB2},   /* MANGLE_TYPE from WRITE_OBJECT_CODE */
     {318, 493, 0x12},   /* PADDED_ARRAY_SIZE from DEFINE_HUGE_DATA_SEGMENTS */
-    {319, 512, 0x1C},   /* EMIT_SYMBOL_SPELLING from DUMP_ONE */
-    {319, 529, 0x6A},   /* EMIT_SYMBOL_SPELLING from EMIT_BLOCK_INSTRUCTIONS */
-    {319, 543, 0xC},   /* EMIT_SYMBOL_SPELLING from EMIT_DD_ADDRESS */
-    {319, 572, 0x74},   /* EMIT_SYMBOL_SPELLING from EMIT_FUNCTION_BODY */
-    {319, 585, 0x4C},   /* EMIT_SYMBOL_SPELLING from EMIT_INSN_NODE */
-    {319, 587, 0x4C},   /* EMIT_SYMBOL_SPELLING from EMIT_INSN_NODE_NODE */
-    {319, 592, 0x4E},   /* EMIT_SYMBOL_SPELLING from EMIT_INSN_REG_NODE */
-    {319, 604, 0x8},   /* EMIT_SYMBOL_SPELLING from EMIT_PROC_ENDP */
-    {319, 605, 0xC},   /* EMIT_SYMBOL_SPELLING from EMIT_PROC_OR_LABEL */
-    {319, 606, 0x14},   /* EMIT_SYMBOL_SPELLING from EMIT_PROLOGUE */
-    {320, 319, 0x12},   /* GET_PREPARED_SYMBOL_FLAGS from EMIT_SYMBOL_SPELLING */
+    {319, 512, 0x1C},   /* CPP_PUT_SYMBOL_NAME from DUMP_ONE */
+    {319, 529, 0x6A},   /* CPP_PUT_SYMBOL_NAME from EMIT_BLOCK_INSTRUCTIONS */
+    {319, 543, 0xC},   /* CPP_PUT_SYMBOL_NAME from ASM_PUT_FAR_ADDRESS */
+    {319, 572, 0x74},   /* CPP_PUT_SYMBOL_NAME from EMIT_FUNCTION_BODY */
+    {319, 585, 0x4C},   /* CPP_PUT_SYMBOL_NAME from EMIT_INSN_NODE */
+    {319, 587, 0x4C},   /* CPP_PUT_SYMBOL_NAME from EMIT_INSN_NODE_NODE */
+    {319, 592, 0x4E},   /* CPP_PUT_SYMBOL_NAME from EMIT_INSN_REG_NODE */
+    {319, 604, 0x8},   /* CPP_PUT_SYMBOL_NAME from ASM_END_PROC */
+    {319, 605, 0xC},   /* CPP_PUT_SYMBOL_NAME from ASM_DEFINE_SYMBOL */
+    {319, 606, 0x14},   /* CPP_PUT_SYMBOL_NAME from EMIT_PROLOGUE */
+    {320, 319, 0x12},   /* GET_PREPARED_SYMBOL_FLAGS from CPP_PUT_SYMBOL_NAME */
     {320, 529, 0x7C},   /* GET_PREPARED_SYMBOL_FLAGS from EMIT_BLOCK_INSTRUCTIONS */
     {320, 572, 0x86},   /* GET_PREPARED_SYMBOL_FLAGS from EMIT_FUNCTION_BODY */
     {320, 606, 0x26},   /* GET_PREPARED_SYMBOL_FLAGS from EMIT_PROLOGUE */
@@ -3361,7 +3361,7 @@ const StackDrop STACK_DROPS[] = {
     {362, 364, 0x30},   /* CHECK_COMPARISON from CHECK_CONDITION_EXPR */
     {362, 378, 0x22},   /* CHECK_COMPARISON from CHECK_LOGICAL_OP */
     {362, 386, 0x28},   /* CHECK_COMPARISON from CHECK_RETURN_VALUE */
-    {362, 651, 0x46},   /* CHECK_COMPARISON from EVAL_CONSTANT_CONDITION */
+    {362, 651, 0x46},   /* CHECK_COMPARISON from CPP_EVAL_PP_CONDITION */
     {362, 1108, 0x36},   /* CHECK_COMPARISON from PARSE_EXPRESSION_STATEMENT */
     {362, 1109, 0x180},   /* CHECK_COMPARISON from PARSE_EXTERNAL_DECLARATIONS */
     {362, 1117, 0x4A},   /* CHECK_COMPARISON from PARSE_IF_STATEMENT */
@@ -3491,7 +3491,7 @@ const StackDrop STACK_DROPS[] = {
     {378, 378, 0x22},   /* CHECK_LOGICAL_OP from CHECK_LOGICAL_OP */
     {378, 386, 0x28},   /* CHECK_LOGICAL_OP from CHECK_RETURN_VALUE */
     {378, 414, 0x2C},   /* CHECK_LOGICAL_OP from COMPARE_MEMBER_POINTERS */
-    {378, 651, 0x46},   /* CHECK_LOGICAL_OP from EVAL_CONSTANT_CONDITION */
+    {378, 651, 0x46},   /* CHECK_LOGICAL_OP from CPP_EVAL_PP_CONDITION */
     {378, 883, 0x70},   /* CHECK_LOGICAL_OP from LEX_NEXT_TOKEN */
     {378, 1108, 0x62},   /* CHECK_LOGICAL_OP from PARSE_EXPRESSION_STATEMENT */
     {378, 1109, 0x84},   /* CHECK_LOGICAL_OP from PARSE_EXTERNAL_DECLARATIONS */
@@ -3632,7 +3632,7 @@ const StackDrop STACK_DROPS[] = {
     {392, 220, 0xC},   /* CLASSIFY_CONDITION from BRANCH_IF_TRUE */
     {392, 1083, 0x58},   /* CLASSIFY_CONDITION from PARSE_BLOCK_BODY */
     {392, 1145, 0x4A},   /* CLASSIFY_CONDITION from PARSE_STATEMENT_C */
-    {393, 651, 0x2A},   /* CLASSIFY_IDENTIFIER from EVAL_CONSTANT_CONDITION */
+    {393, 651, 0x2A},   /* CLASSIFY_IDENTIFIER from CPP_EVAL_PP_CONDITION */
     {393, 883, 0xC},   /* CLASSIFY_IDENTIFIER from LEX_NEXT_TOKEN */
     {393, 1090, 0x16},   /* CLASSIFY_IDENTIFIER from PARSE_CONSTANT_EXPR */
     {393, 1107, 0x3C},   /* CLASSIFY_IDENTIFIER from PARSE_EXPRESSION_PREC */
@@ -3664,28 +3664,28 @@ const StackDrop STACK_DROPS[] = {
     {400, 1198, 0xE6},   /* CLONE_NODE_KEEP_SERIAL from PROCESS_DEFERRED_DECLS */
     {401, 166, 0x22},   /* CLONE_NODE_NEW_SERIAL from BCC_STATEMENT_MAIN */
     {401, 1178, 0xC},   /* CLONE_NODE_NEW_SERIAL from POP_INPUT_CONTEXT */
-    {402, 830, 0xE},   /* CLOSE_CODE_FRAGMENT from INSERT_OFFSET_MARK_FRAGMENT */
+    {402, 830, 0xE},   /* CLOSE_CODE_FRAGMENT from OBJ_ENTER_SCOPE */
     {402, 1434, 0x8},   /* CLOSE_CODE_FRAGMENT from START_NEXT_FRAGMENT */
     {403, 426, 0x72},   /* CLOSE_OUTPUT_FILE from COMPILE_ONE_FILE */
     {403, 1393, 0x6},   /* CLOSE_OUTPUT_FILE from SHUT_DOWN_BACKEND */
-    {404, 71, 0x9E},   /* CODE_MASK from ANALYZE_COMMA_EXPR */
-    {404, 74, 0x18},   /* CODE_MASK from ANALYZE_EXPRESSION */
-    {404, 104, 0x2C},   /* CODE_MASK from APPLY_CONSTANT_OP */
-    {404, 325, 0x36},   /* CODE_MASK from PREPARE_OPERAND */
-    {404, 327, 0x14},   /* CODE_MASK from RETYPE_IF_VALUE_KEPT */
-    {404, 354, 0x48},   /* CODE_MASK from CAST_EXPRESSION */
-    {404, 712, 0x80},   /* CODE_MASK from FINISH_CONSTRUCTOR_BODY */
-    {404, 876, 0x14},   /* CODE_MASK from LEX_CHARACTER */
-    {404, 989, 0x18},   /* CODE_MASK from NEGATE_CONSTANT */
-    {404, 1085, 0x16},   /* CODE_MASK from PARSE_CASE */
-    {404, 1094, 0x1B8},   /* CODE_MASK from PARSE_DECLARATION */
-    {404, 1109, 0x102},   /* CODE_MASK from PARSE_EXTERNAL_DECLARATIONS */
-    {404, 1135, 0x62},   /* CODE_MASK from PARSE_PARAM_LIST */
-    {404, 1143, 0x12},   /* CODE_MASK from PARSE_SIZEOF_TYPE */
-    {404, 1193, 0x36},   /* CODE_MASK from PREPARE_BINARY_OPERANDS */
-    {404, 1397, 0x8C},   /* CODE_MASK from SIMPLIFY_BINARY */
-    {404, 1400, 0x1E},   /* CODE_MASK from SIMPLIFY_CAST */
-    {404, 1401, 0xF4},   /* CODE_MASK from SIMPLIFY_COMMA */
+    {404, 71, 0x9E},   /* CPP_TRUNCATE_CONSTANT from ANALYZE_COMMA_EXPR */
+    {404, 74, 0x18},   /* CPP_TRUNCATE_CONSTANT from ANALYZE_EXPRESSION */
+    {404, 104, 0x2C},   /* CPP_TRUNCATE_CONSTANT from APPLY_CONSTANT_OP */
+    {404, 325, 0x36},   /* CPP_TRUNCATE_CONSTANT from PREPARE_OPERAND */
+    {404, 327, 0x14},   /* CPP_TRUNCATE_CONSTANT from RETYPE_IF_VALUE_KEPT */
+    {404, 354, 0x48},   /* CPP_TRUNCATE_CONSTANT from CAST_EXPRESSION */
+    {404, 712, 0x80},   /* CPP_TRUNCATE_CONSTANT from FINISH_CONSTRUCTOR_BODY */
+    {404, 876, 0x14},   /* CPP_TRUNCATE_CONSTANT from LEX_CHARACTER */
+    {404, 989, 0x18},   /* CPP_TRUNCATE_CONSTANT from NEGATE_CONSTANT */
+    {404, 1085, 0x16},   /* CPP_TRUNCATE_CONSTANT from PARSE_CASE */
+    {404, 1094, 0x1B8},   /* CPP_TRUNCATE_CONSTANT from PARSE_DECLARATION */
+    {404, 1109, 0x102},   /* CPP_TRUNCATE_CONSTANT from PARSE_EXTERNAL_DECLARATIONS */
+    {404, 1135, 0x62},   /* CPP_TRUNCATE_CONSTANT from PARSE_PARAM_LIST */
+    {404, 1143, 0x12},   /* CPP_TRUNCATE_CONSTANT from PARSE_SIZEOF_TYPE */
+    {404, 1193, 0x36},   /* CPP_TRUNCATE_CONSTANT from PREPARE_BINARY_OPERANDS */
+    {404, 1397, 0x8C},   /* CPP_TRUNCATE_CONSTANT from SIMPLIFY_BINARY */
+    {404, 1400, 0x1E},   /* CPP_TRUNCATE_CONSTANT from SIMPLIFY_CAST */
+    {404, 1401, 0xF4},   /* CPP_TRUNCATE_CONSTANT from SIMPLIFY_COMMA */
     {405, 166, 0x118},   /* CODE_OP_FOR_NODE from BCC_STATEMENT_MAIN */
     {405, 424, 0x184},   /* CODE_OP_FOR_NODE from COMPILE_FUNCTION_DEFINITION */
     {405, 534, 0x76},   /* CODE_OP_FOR_NODE from EMIT_COMPARE */
@@ -3775,8 +3775,8 @@ const StackDrop STACK_DROPS[] = {
     {412, 1547, 0x30},   /* COMMENT_LINE from TYPE_SCOPE */
     {413, 1192, 0x16},   /* COMPARE_CONVERSIONS from PREFER_CANDIDATE */
     {414, 362, 0xC},   /* COMPARE_MEMBER_POINTERS from CHECK_COMPARISON */
-    {415, 209, 0x22},   /* COMPARE_NAME from BEGIN_BACKEND_OUTPUT */
-    {415, 210, 0x22},   /* COMPARE_NAME from BEGIN_BACKEND_PHASE */
+    {415, 209, 0x22},   /* COMPARE_NAME from C_BEGIN_OUTPUT */
+    {415, 210, 0x22},   /* COMPARE_NAME from CPP_BEGIN_OUTPUT */
     {415, 505, 0x14},   /* COMPARE_NAME from DIRECTIVE_START */
     {415, 979, 0xE},   /* COMPARE_NAME from NAME_VALIDATE */
     {415, 1226, 0x140},   /* COMPARE_NAME from READ_CONFIG_AND_ARGS */
@@ -3938,7 +3938,7 @@ const StackDrop STACK_DROPS[] = {
     {440, 264, 0x9C},   /* CONVERT_NUMBER_TOKEN from PARSE_EXTERNAL_DECLARATION */
     {440, 424, 0x3E},   /* CONVERT_NUMBER_TOKEN from COMPILE_FUNCTION_DEFINITION */
     {440, 649, 0x3A},   /* CONVERT_NUMBER_TOKEN from ENUM_BUILD */
-    {440, 651, 0x2A},   /* CONVERT_NUMBER_TOKEN from EVAL_CONSTANT_CONDITION */
+    {440, 651, 0x2A},   /* CONVERT_NUMBER_TOKEN from CPP_EVAL_PP_CONDITION */
     {440, 806, 0x26},   /* CONVERT_NUMBER_TOKEN from INIT_CLASS_OBJECT */
     {440, 824, 0x2E},   /* CONVERT_NUMBER_TOKEN from INIT_UNSIZED_ARRAY */
     {440, 848, 0x3E},   /* CONVERT_NUMBER_TOKEN from IS_DECLARATION_AHEAD */
@@ -4049,9 +4049,9 @@ const StackDrop STACK_DROPS[] = {
     {448, 1083, 0x58},   /* COPY_STRUCT_RETURN from PARSE_BLOCK_BODY */
     {449, 719, 0xE},   /* COPY_TO_END from FNMERGE */
     {450, 450, 0x8},   /* COPY_TREE_SKIP_ASSIGNS from COPY_TREE_SKIP_ASSIGNS */
-    {450, 653, 0xA},   /* COPY_TREE_SKIP_ASSIGNS from EXPAND_COMPOUND_ASSIGN */
+    {450, 653, 0xA},   /* COPY_TREE_SKIP_ASSIGNS from C_EXPAND_COMPOUND_ASSIGN */
     {451, 451, 0x8},   /* COPY_TREE_SKIP_POSTINC from COPY_TREE_SKIP_POSTINC */
-    {451, 653, 0xA},   /* COPY_TREE_SKIP_POSTINC from EXPAND_COMPOUND_ASSIGN */
+    {451, 653, 0xA},   /* COPY_TREE_SKIP_POSTINC from C_EXPAND_COMPOUND_ASSIGN */
     {452, 833, 0x12},   /* COPY_TYPE_RECORD from INTERN_QUALIFIED_TYPE */
     {452, 1094, 0x8C},   /* COPY_TYPE_RECORD from PARSE_DECLARATION */
     {452, 1095, 0x38},   /* COPY_TYPE_RECORD from PARSE_DECLARATOR */
@@ -4084,7 +4084,7 @@ const StackDrop STACK_DROPS[] = {
     {453, 1495, 0x54},   /* COUNT_BASE_PATHS from SYMBOL_ACCESSIBLE */
     {453, 1527, 0x138},   /* COUNT_BASE_PATHS from TYPE_CLOSE */
     {454, 1432, 0x24},   /* COUNT_BLOCK_HISTORY_ENTRIES from SPLIT_COMMON_TAIL */
-    {455, 760, 0x1A},   /* COUNT_PARAMETERS from GENERATE_CALL */
+    {455, 760, 0x1A},   /* C_COUNT_PARAMETERS from GENERATE_CALL */
     {456, 51, 0x16},   /* COUNT_REGISTER_USES from ALLOCATE_BLOCK_REGISTERS */
     {456, 54, 0x1E},   /* COUNT_REGISTER_USES from ALLOCATE_REGISTERS */
     {456, 166, 0x80},   /* COUNT_REGISTER_USES from BCC_STATEMENT_MAIN */
@@ -4098,8 +4098,8 @@ const StackDrop STACK_DROPS[] = {
     {456, 1109, 0xA0},   /* COUNT_REGISTER_USES from PARSE_EXTERNAL_DECLARATIONS */
     {457, 215, 0xB6},   /* COUNT_SYMBOL_USES from BIND_INLINE_PARAMETERS */
     {457, 457, 0xE},   /* COUNT_SYMBOL_USES from COUNT_SYMBOL_USES */
-    {458, 209, 0x20},   /* CREATE_ASM_OUTPUT from BEGIN_BACKEND_OUTPUT */
-    {458, 807, 0xA},   /* CREATE_ASM_OUTPUT from INIT_CODEGEN_POOLS */
+    {458, 209, 0x20},   /* ASM_OPEN_OUTPUT from C_BEGIN_OUTPUT */
+    {458, 807, 0xA},   /* ASM_OPEN_OUTPUT from INIT_CODEGEN_POOLS */
     {459, 70, 0x4C},   /* CREATE_LOCAL_TEMP from ANALYZE_CALL */
     {459, 71, 0x74},   /* CREATE_LOCAL_TEMP from ANALYZE_COMMA_EXPR */
     {459, 76, 0x26},   /* CREATE_LOCAL_TEMP from ANALYZE_NEW_EXPRESSION */
@@ -4128,8 +4128,8 @@ const StackDrop STACK_DROPS[] = {
     {459, 1490, 0x14},   /* CREATE_LOCAL_TEMP from SUBSTITUTE_LVALUE_PARAM */
     {459, 1511, 0x5A},   /* CREATE_LOCAL_TEMP from TRY_BINARY_OPERATOR_CALL */
     {459, 1513, 0x58},   /* CREATE_LOCAL_TEMP from TRY_UNARY_OPERATOR_CALL */
-    {460, 458, 0x5A},   /* CREATE_OUTPUT_FILE from CREATE_ASM_OUTPUT */
-    {460, 1057, 0x5A},   /* CREATE_OUTPUT_FILE from OPEN_OUTPUT_FILE */
+    {460, 458, 0x5A},   /* CREATE_OUTPUT_FILE from ASM_OPEN_OUTPUT */
+    {460, 1057, 0x5A},   /* CREATE_OUTPUT_FILE from OBJ_OPEN_OUTPUT */
     {461, 41, 0x10},   /* CREATE_PARAM_RECORD from ADD_THIS_PARAMETER */
     {461, 276, 0x10},   /* CREATE_PARAM_RECORD from DECLARE_ASSIGNMENT */
     {462, 166, 0xFC},   /* CREATE_SCOPE from BCC_STATEMENT_MAIN */
@@ -4153,7 +4153,7 @@ const StackDrop STACK_DROPS[] = {
     {466, 1127, 0x1C},   /* CTORBODY from PARSE_MEMBER_INITIALIZERS */
     {467, 47, 0x8},   /* CURRENT_SEGMENT_SIZE from ADVANCE_IF_SEGMENT_FULL */
     {467, 1023, 0x8},   /* CURRENT_SEGMENT_SIZE from NEXT_DATA_BANK */
-    {468, 1052, 0xE},   /* DEBUG_NUMBERS from OBJ_WRITE_RECORD */
+    {468, 1052, 0xE},   /* CPP_WRITE_DEBUG_BYTES from OBJ_WRITE_RECORD */
     {469, 221, 0x14},   /* DECAY_TO_POINTER from BUILD_ADDRESS_OF */
     {469, 376, 0xC},   /* DECAY_TO_POINTER from CHECK_INITIALIZATION */
     {469, 441, 0xA},   /* DECAY_TO_POINTER from CONVERT_TO_RVALUE */
@@ -4188,13 +4188,13 @@ const StackDrop STACK_DROPS[] = {
     {476, 205, 0x10},   /* DECLARE_MEMBER_ALIAS from BCC_TYPE_RELATION */
     {476, 264, 0x46},   /* DECLARE_MEMBER_ALIAS from PARSE_EXTERNAL_DECLARATION */
     {476, 1094, 0x3C},   /* DECLARE_MEMBER_ALIAS from PARSE_DECLARATION */
-    {477, 27, 0xC},   /* DECLARE_NAMED_GLOBAL from ADD_NAMED_FIXUP */
-    {477, 186, 0x18},   /* DECLARE_NAMED_GLOBAL from BCC_STMT_MEMBER_NEAR */
-    {477, 577, 0x2E},   /* DECLARE_NAMED_GLOBAL from EMIT_HELPER_CALL */
-    {477, 620, 0x1C},   /* DECLARE_NAMED_GLOBAL from EMIT_STACK_CHECK */
+    {477, 27, 0xC},   /* C_DECLARE_RUNTIME_SYMBOL from ADD_NAMED_FIXUP */
+    {477, 186, 0x18},   /* C_DECLARE_RUNTIME_SYMBOL from BCC_STMT_MEMBER_NEAR */
+    {477, 577, 0x2E},   /* C_DECLARE_RUNTIME_SYMBOL from EMIT_HELPER_CALL */
+    {477, 620, 0x1C},   /* C_DECLARE_RUNTIME_SYMBOL from EMIT_STACK_CHECK */
     {478, 212, 0x16},   /* DECLARE_PARAMETERS from BEGIN_FUNCTION_BODY */
-    {479, 27, 0xC},   /* DECLARE_RUNTIME_SYMBOL from ADD_NAMED_FIXUP */
-    {479, 577, 0x2E},   /* DECLARE_RUNTIME_SYMBOL from EMIT_HELPER_CALL */
+    {479, 27, 0xC},   /* CPP_DECLARE_RUNTIME_SYMBOL from ADD_NAMED_FIXUP */
+    {479, 577, 0x2E},   /* CPP_DECLARE_RUNTIME_SYMBOL from EMIT_HELPER_CALL */
     {480, 808, 0x28},   /* DECLARE_SYMBOL from INIT_COMPILER_TABLES */
     {481, 649, 0x22},   /* DECLARE_TAG from ENUM_BUILD */
     {481, 902, 0x10},   /* DECLARE_TAG from LOOKUP_OR_DECLARE_TAG */
@@ -4207,10 +4207,10 @@ const StackDrop STACK_DROPS[] = {
     {483, 264, 0x3A},   /* DECLARE_TYPEDEF from PARSE_EXTERNAL_DECLARATION */
     {483, 1109, 0x3E},   /* DECLARE_TYPEDEF from PARSE_EXTERNAL_DECLARATIONS */
     {483, 1518, 0xE},   /* DECLARE_TYPEDEF from TYPE_APPLY */
-    {484, 166, 0x1B2},   /* DECLARE_UNNAMED_SYMBOL from BCC_STATEMENT_MAIN */
-    {484, 236, 0x16},   /* DECLARE_UNNAMED_SYMBOL from BUILD_FUNCTION_CALL */
-    {484, 1083, 0xC4},   /* DECLARE_UNNAMED_SYMBOL from PARSE_BLOCK_BODY */
-    {484, 1145, 0xB6},   /* DECLARE_UNNAMED_SYMBOL from PARSE_STATEMENT_C */
+    {484, 166, 0x1B2},   /* C_NEW_TEMPORARY from BCC_STATEMENT_MAIN */
+    {484, 236, 0x16},   /* C_NEW_TEMPORARY from BUILD_FUNCTION_CALL */
+    {484, 1083, 0xC4},   /* C_NEW_TEMPORARY from PARSE_BLOCK_BODY */
+    {484, 1145, 0xB6},   /* C_NEW_TEMPORARY from PARSE_STATEMENT_C */
     {485, 264, 0x3E},   /* DECLARE_VARIABLE from PARSE_EXTERNAL_DECLARATION */
     {485, 1094, 0x44},   /* DECLARE_VARIABLE from PARSE_DECLARATION */
     {485, 1109, 0x42},   /* DECLARE_VARIABLE from PARSE_EXTERNAL_DECLARATIONS */
@@ -4253,7 +4253,7 @@ const StackDrop STACK_DROPS[] = {
     {489, 1149, 0x110},   /* DEFAULT_SEGMENT_NODE from PARSE_SWITCH */
     {489, 1155, 0x18E},   /* DEFAULT_SEGMENT_NODE from PARSE_WHILE */
     {489, 1204, 0xB6},   /* DEFAULT_SEGMENT_NODE from PUSH_ARGUMENT */
-    {490, 572, 0xC},   /* DEFINE_ASM_LABEL from EMIT_FUNCTION_BODY */
+    {490, 572, 0xC},   /* OBJ_DEFINE_LABEL from EMIT_FUNCTION_BODY */
     {491, 214, 0x6},   /* DEFINE_COMMAND_LINE_MACROS from BEGIN_SOURCE_FILE */
     {491, 1058, 0x6},   /* DEFINE_COMMAND_LINE_MACROS from OPEN_SESSION_SOURCE */
     {492, 55, 0xC},   /* DEFINE_FAR_SEGMENT from ALLOC_ARRAY_SEGMENTS */
@@ -4263,15 +4263,15 @@ const StackDrop STACK_DROPS[] = {
     {492, 501, 0x12},   /* DEFINE_FAR_SEGMENT from DEFINE_STATIC_DATA_MEMBER */
     {492, 1109, 0x5C},   /* DEFINE_FAR_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
     {493, 485, 0x1C},   /* DEFINE_HUGE_DATA_SEGMENTS from DECLARE_VARIABLE */
-    {494, 490, 0x8},   /* DEFINE_LABEL from DEFINE_ASM_LABEL */
-    {494, 495, 0x8},   /* DEFINE_LABEL from DEFINE_LABEL_ASM */
-    {495, 572, 0xC},   /* DEFINE_LABEL_ASM from EMIT_FUNCTION_BODY */
-    {496, 625, 0x16},   /* DEFINE_LABEL_ENTRY from EMIT_SWITCH_JUMP_TABLE */
-    {496, 629, 0x14},   /* DEFINE_LABEL_ENTRY from EMIT_SWITCH_VALUE_TABLE */
+    {494, 490, 0x8},   /* DEFINE_LABEL from OBJ_DEFINE_LABEL */
+    {494, 495, 0x8},   /* DEFINE_LABEL from ASM_DEFINE_LABEL */
+    {495, 572, 0xC},   /* ASM_DEFINE_LABEL from EMIT_FUNCTION_BODY */
+    {496, 625, 0x16},   /* OBJ_DEFINE_LOCAL_LABEL from EMIT_SWITCH_JUMP_TABLE */
+    {496, 629, 0x14},   /* OBJ_DEFINE_LOCAL_LABEL from EMIT_SWITCH_VALUE_TABLE */
     {497, 1226, 0x158},   /* DEFINE_MACROS_OPTION from READ_CONFIG_AND_ARGS */
     {498, 1091, 0x10},   /* DEFINE_SCALAR_INITIALIZER from PARSE_CONST_INITIALIZER */
-    {499, 209, 0x10},   /* DEFINE_SEGMENT from BEGIN_BACKEND_OUTPUT */
-    {499, 210, 0x10},   /* DEFINE_SEGMENT from BEGIN_BACKEND_PHASE */
+    {499, 209, 0x10},   /* DEFINE_SEGMENT from C_BEGIN_OUTPUT */
+    {499, 210, 0x10},   /* DEFINE_SEGMENT from CPP_BEGIN_OUTPUT */
     {500, 73, 0xAA},   /* DEFINE_SEGMENT_FIXED_ID from ANALYZE_DOT_STAR */
     {500, 249, 0x74},   /* DEFINE_SEGMENT_FIXED_ID from BUILD_SYMBOL_EXPR */
     {500, 288, 0x18},   /* DEFINE_SEGMENT_FIXED_ID from EMIT_VTABLE */
@@ -4315,10 +4315,10 @@ const StackDrop STACK_DROPS[] = {
     {508, 1109, 0x9C},   /* DROP_TARGET_REF from PARSE_EXTERNAL_DECLARATIONS */
     {508, 1302, 0x8},   /* DROP_TARGET_REF from RETARGET_JUMP */
     {508, 1554, 0x8},   /* DROP_TARGET_REF from UNLINK_NODE */
-    {509, 528, 0xE},   /* DUMP_ALL from EMIT_ASM_TRAILER */
-    {510, 509, 0x6},   /* DUMP_FINISH from DUMP_ALL */
+    {509, 528, 0xE},   /* CPP_WRITE_ASM_EXTERNALS from ASM_FINISH_OUTPUT */
+    {510, 509, 0x6},   /* DUMP_FINISH from CPP_WRITE_ASM_EXTERNALS */
     {511, 510, 0x12},   /* DUMP_NODE from DUMP_FINISH */
-    {512, 509, 0x8},   /* DUMP_ONE from DUMP_ALL */
+    {512, 509, 0x8},   /* DUMP_ONE from CPP_WRITE_ASM_EXTERNALS */
     {513, 1561, 0x16},   /* DUMP_SOURCE_LINES from WRITE_ASM_LISTING */
     {514, 451, 0x8},   /* DUPLICATE_EXPR_NODE from COPY_TREE_SKIP_POSTINC */
     {515, 356, 0xE},   /* ELIDE_COPY_ASSIGN from CHECK_ASSIGNMENT */
@@ -4344,27 +4344,27 @@ const StackDrop STACK_DROPS[] = {
     {518, 110, 0x1CC},   /* EMIT_ASM_BYTE from ASM_ASSEMBLE_STATEMENT */
     {518, 166, 0x40A},   /* EMIT_ASM_BYTE from BCC_STATEMENT_MAIN */
     {518, 572, 0x3F4},   /* EMIT_ASM_BYTE from EMIT_FUNCTION_BODY */
-    {519, 528, 0xE},   /* EMIT_ASM_EXTERNALS from EMIT_ASM_TRAILER */
+    {519, 528, 0xE},   /* C_WRITE_ASM_EXTERNALS from ASM_FINISH_OUTPUT */
     {520, 110, 0x1D4},   /* EMIT_ASM_FIXUP_OPERAND from ASM_ASSEMBLE_STATEMENT */
     {520, 166, 0x45C},   /* EMIT_ASM_FIXUP_OPERAND from BCC_STATEMENT_MAIN */
     {520, 572, 0x3FC},   /* EMIT_ASM_FIXUP_OPERAND from EMIT_FUNCTION_BODY */
-    {521, 519, 0x16},   /* EMIT_ASM_FUNCTION_DEBUG from EMIT_ASM_EXTERNALS */
-    {522, 603, 0xE},   /* EMIT_ASM_HEADER from EMIT_PROC_BEGIN */
-    {523, 589, 0x26},   /* EMIT_ASM_INSTRUCTION from EMIT_INSN_OPTIMIZED */
-    {524, 572, 0x28},   /* EMIT_ASM_LINE_MARK from EMIT_FUNCTION_BODY */
-    {524, 606, 0xA},   /* EMIT_ASM_LINE_MARK from EMIT_PROLOGUE */
-    {525, 523, 0x10},   /* EMIT_ASM_OPERAND from EMIT_ASM_INSTRUCTION */
+    {521, 519, 0x16},   /* EMIT_ASM_FUNCTION_DEBUG from C_WRITE_ASM_EXTERNALS */
+    {522, 603, 0xE},   /* EMIT_ASM_HEADER from ASM_SELECT_SEGMENT */
+    {523, 589, 0x26},   /* ASM_PUT_INSTRUCTION from EMIT_INSN_OPTIMIZED */
+    {524, 572, 0x28},   /* ASM_ADD_LINE_NUMBER from EMIT_FUNCTION_BODY */
+    {524, 606, 0xA},   /* ASM_ADD_LINE_NUMBER from EMIT_PROLOGUE */
+    {525, 523, 0x10},   /* EMIT_ASM_OPERAND from ASM_PUT_INSTRUCTION */
     {526, 166, 0x6C},   /* EMIT_ASM_STATEMENT from BCC_STATEMENT_MAIN */
     {526, 186, 0x3E},   /* EMIT_ASM_STATEMENT from BCC_STMT_MEMBER_NEAR */
     {526, 572, 0xC},   /* EMIT_ASM_STATEMENT from EMIT_FUNCTION_BODY */
     {526, 764, 0x16},   /* EMIT_ASM_STATEMENT from GENERATE_FUNCTION_CODE */
     {526, 1081, 0x16},   /* EMIT_ASM_STATEMENT from PARSE_ASM_STATEMENT */
-    {527, 166, 0x38},   /* EMIT_ASM_SYMBOL_NAME from BCC_STATEMENT_MAIN */
-    {527, 543, 0xC},   /* EMIT_ASM_SYMBOL_NAME from EMIT_DD_ADDRESS */
-    {527, 605, 0xC},   /* EMIT_ASM_SYMBOL_NAME from EMIT_PROC_OR_LABEL */
-    {527, 606, 0x14},   /* EMIT_ASM_SYMBOL_NAME from EMIT_PROLOGUE */
-    {528, 426, 0x72},   /* EMIT_ASM_TRAILER from COMPILE_ONE_FILE */
-    {528, 1393, 0x6},   /* EMIT_ASM_TRAILER from SHUT_DOWN_BACKEND */
+    {527, 166, 0x38},   /* C_PUT_SYMBOL_NAME from BCC_STATEMENT_MAIN */
+    {527, 543, 0xC},   /* C_PUT_SYMBOL_NAME from ASM_PUT_FAR_ADDRESS */
+    {527, 605, 0xC},   /* C_PUT_SYMBOL_NAME from ASM_DEFINE_SYMBOL */
+    {527, 606, 0x14},   /* C_PUT_SYMBOL_NAME from EMIT_PROLOGUE */
+    {528, 426, 0x72},   /* ASM_FINISH_OUTPUT from COMPILE_ONE_FILE */
+    {528, 1393, 0x6},   /* ASM_FINISH_OUTPUT from SHUT_DOWN_BACKEND */
     {529, 424, 0x46},   /* EMIT_BLOCK_INSTRUCTIONS from COMPILE_FUNCTION_DEFINITION */
     {529, 572, 0xA},   /* EMIT_BLOCK_INSTRUCTIONS from EMIT_FUNCTION_BODY */
     {529, 645, 0x34},   /* EMIT_BLOCK_INSTRUCTIONS from END_FUNCTION_BODY */
@@ -4374,8 +4374,8 @@ const StackDrop STACK_DROPS[] = {
     {530, 823, 0x28},   /* EMIT_BYTE_IF_ENABLED from INIT_STRUCT_MEMBERS */
     {530, 824, 0x16},   /* EMIT_BYTE_IF_ENABLED from INIT_UNSIZED_ARRAY */
     {531, 760, 0x18},   /* EMIT_CALL_INSTRUCTION from GENERATE_CALL */
-    {532, 596, 0x8},   /* EMIT_CODE_BYTE from EMIT_LOAD_DATA_SEGMENT */
-    {532, 639, 0x14},   /* EMIT_CODE_BYTE from ENCODE_ASM_INSTRUCTION */
+    {532, 596, 0x8},   /* OBJ_PUT_CODE_BYTE from OBJ_LOAD_DATA_SEGMENT */
+    {532, 639, 0x14},   /* OBJ_PUT_CODE_BYTE from OBJ_PUT_INSTRUCTION */
     {533, 166, 0xC6},   /* EMIT_CODE_WORD from BCC_STATEMENT_MAIN */
     {533, 424, 0xA2},   /* EMIT_CODE_WORD from COMPILE_FUNCTION_DEFINITION */
     {533, 520, 0xA},   /* EMIT_CODE_WORD from EMIT_ASM_FIXUP_OPERAND */
@@ -4389,9 +4389,9 @@ const StackDrop STACK_DROPS[] = {
     {533, 588, 0x40},   /* EMIT_CODE_WORD from EMIT_INSN_NO_OPERANDS */
     {533, 591, 0x40},   /* EMIT_CODE_WORD from EMIT_INSN_REG_IMM */
     {533, 592, 0x4E},   /* EMIT_CODE_WORD from EMIT_INSN_REG_NODE */
-    {533, 596, 0x8},   /* EMIT_CODE_WORD from EMIT_LOAD_DATA_SEGMENT */
-    {533, 623, 0x8},   /* EMIT_CODE_WORD from EMIT_SWITCH_JUMP */
-    {533, 627, 0x8},   /* EMIT_CODE_WORD from EMIT_SWITCH_TABLE_LOAD */
+    {533, 596, 0x8},   /* EMIT_CODE_WORD from OBJ_LOAD_DATA_SEGMENT */
+    {533, 623, 0x8},   /* EMIT_CODE_WORD from OBJ_SWITCH_JUMP */
+    {533, 627, 0x8},   /* EMIT_CODE_WORD from OBJ_LOAD_SWITCH_TABLE */
     {533, 642, 0x16},   /* EMIT_CODE_WORD from ENCODE_IMMEDIATE_FORM */
     {533, 764, 0x72},   /* EMIT_CODE_WORD from GENERATE_FUNCTION_CODE */
     {533, 1109, 0xF2},   /* EMIT_CODE_WORD from PARSE_EXTERNAL_DECLARATIONS */
@@ -4436,94 +4436,94 @@ const StackDrop STACK_DROPS[] = {
     {537, 819, 0x16},   /* EMIT_CONST_INIT_VALUE from INIT_REFERENCE */
     {537, 820, 0x1C},   /* EMIT_CONST_INIT_VALUE from INIT_SCALAR */
     {537, 1109, 0x6E},   /* EMIT_CONST_INIT_VALUE from PARSE_EXTERNAL_DECLARATIONS */
-    {538, 166, 0x86},   /* EMIT_CS_JMP_BX_DISP from BCC_STATEMENT_MAIN */
-    {538, 186, 0x58},   /* EMIT_CS_JMP_BX_DISP from BCC_STMT_MEMBER_NEAR */
-    {538, 572, 0x26},   /* EMIT_CS_JMP_BX_DISP from EMIT_FUNCTION_BODY */
-    {538, 764, 0x30},   /* EMIT_CS_JMP_BX_DISP from GENERATE_FUNCTION_CODE */
-    {538, 1109, 0xA6},   /* EMIT_CS_JMP_BX_DISP from PARSE_EXTERNAL_DECLARATIONS */
-    {539, 166, 0x86},   /* EMIT_CS_JMP_BX_DISP_ASM from BCC_STATEMENT_MAIN */
-    {539, 186, 0x58},   /* EMIT_CS_JMP_BX_DISP_ASM from BCC_STMT_MEMBER_NEAR */
-    {539, 572, 0x26},   /* EMIT_CS_JMP_BX_DISP_ASM from EMIT_FUNCTION_BODY */
-    {539, 764, 0x30},   /* EMIT_CS_JMP_BX_DISP_ASM from GENERATE_FUNCTION_CODE */
-    {539, 1109, 0xA6},   /* EMIT_CS_JMP_BX_DISP_ASM from PARSE_EXTERNAL_DECLARATIONS */
-    {540, 136, 0x12},   /* EMIT_DATA_BYTE from BCC_LEX_RESTORE */
-    {540, 187, 0x8},   /* EMIT_DATA_BYTE from BCC_STMT_OUTPUT_NEAR */
-    {540, 518, 0x8},   /* EMIT_DATA_BYTE from EMIT_ASM_BYTE */
-    {540, 530, 0x8},   /* EMIT_DATA_BYTE from EMIT_BYTE_IF_ENABLED */
-    {540, 562, 0x8},   /* EMIT_DATA_BYTE from EMIT_DWORD_RELOC */
-    {540, 582, 0x28},   /* EMIT_DATA_BYTE from EMIT_INITIALIZER_VALUE */
-    {540, 621, 0xC},   /* EMIT_DATA_BYTE from EMIT_STARTUP_EXIT_RECORD */
-    {540, 629, 0x14},   /* EMIT_DATA_BYTE from EMIT_SWITCH_VALUE_TABLE */
-    {540, 637, 0x8},   /* EMIT_DATA_BYTE from EMIT_WORD_RELOC */
-    {540, 638, 0xA},   /* EMIT_DATA_BYTE from EMIT_ZERO_BYTES */
-    {540, 1564, 0x1E},   /* EMIT_DATA_BYTE from WRITE_OBJECT_CODE */
+    {538, 166, 0x86},   /* OBJ_JUMP_CS_BX from BCC_STATEMENT_MAIN */
+    {538, 186, 0x58},   /* OBJ_JUMP_CS_BX from BCC_STMT_MEMBER_NEAR */
+    {538, 572, 0x26},   /* OBJ_JUMP_CS_BX from EMIT_FUNCTION_BODY */
+    {538, 764, 0x30},   /* OBJ_JUMP_CS_BX from GENERATE_FUNCTION_CODE */
+    {538, 1109, 0xA6},   /* OBJ_JUMP_CS_BX from PARSE_EXTERNAL_DECLARATIONS */
+    {539, 166, 0x86},   /* ASM_JUMP_CS_BX from BCC_STATEMENT_MAIN */
+    {539, 186, 0x58},   /* ASM_JUMP_CS_BX from BCC_STMT_MEMBER_NEAR */
+    {539, 572, 0x26},   /* ASM_JUMP_CS_BX from EMIT_FUNCTION_BODY */
+    {539, 764, 0x30},   /* ASM_JUMP_CS_BX from GENERATE_FUNCTION_CODE */
+    {539, 1109, 0xA6},   /* ASM_JUMP_CS_BX from PARSE_EXTERNAL_DECLARATIONS */
+    {540, 136, 0x12},   /* OBJ_PUT_DATA_BYTE from BCC_LEX_RESTORE */
+    {540, 187, 0x8},   /* OBJ_PUT_DATA_BYTE from BCC_STMT_OUTPUT_NEAR */
+    {540, 518, 0x8},   /* OBJ_PUT_DATA_BYTE from EMIT_ASM_BYTE */
+    {540, 530, 0x8},   /* OBJ_PUT_DATA_BYTE from EMIT_BYTE_IF_ENABLED */
+    {540, 562, 0x8},   /* OBJ_PUT_DATA_BYTE from OBJ_PUT_FAR_ADDRESS */
+    {540, 582, 0x28},   /* OBJ_PUT_DATA_BYTE from EMIT_INITIALIZER_VALUE */
+    {540, 621, 0xC},   /* OBJ_PUT_DATA_BYTE from EMIT_STARTUP_EXIT_RECORD */
+    {540, 629, 0x14},   /* OBJ_PUT_DATA_BYTE from EMIT_SWITCH_VALUE_TABLE */
+    {540, 637, 0x8},   /* OBJ_PUT_DATA_BYTE from OBJ_PUT_NEAR_ADDRESS */
+    {540, 638, 0xA},   /* OBJ_PUT_DATA_BYTE from EMIT_ZERO_BYTES */
+    {540, 1564, 0x1E},   /* OBJ_PUT_DATA_BYTE from WRITE_OBJECT_CODE */
     {541, 809, 0x18},   /* EMIT_DATA_SPANS from INIT_DECLARATOR */
-    {542, 136, 0x12},   /* EMIT_DB_DATA from BCC_LEX_RESTORE */
-    {542, 166, 0xDC},   /* EMIT_DB_DATA from BCC_STATEMENT_MAIN */
-    {542, 187, 0x8},   /* EMIT_DB_DATA from BCC_STMT_OUTPUT_NEAR */
-    {542, 530, 0x8},   /* EMIT_DB_DATA from EMIT_BYTE_IF_ENABLED */
-    {542, 537, 0x34},   /* EMIT_DB_DATA from EMIT_CONST_INIT_VALUE */
-    {542, 582, 0x28},   /* EMIT_DB_DATA from EMIT_INITIALIZER_VALUE */
-    {542, 621, 0xC},   /* EMIT_DB_DATA from EMIT_STARTUP_EXIT_RECORD */
-    {542, 629, 0x14},   /* EMIT_DB_DATA from EMIT_SWITCH_VALUE_TABLE */
-    {542, 638, 0xA},   /* EMIT_DB_DATA from EMIT_ZERO_BYTES */
-    {542, 822, 0x8A},   /* EMIT_DB_DATA from INIT_SIZED_ARRAY */
-    {542, 824, 0x8A},   /* EMIT_DB_DATA from INIT_UNSIZED_ARRAY */
-    {542, 1109, 0xB6},   /* EMIT_DB_DATA from PARSE_EXTERNAL_DECLARATIONS */
-    {543, 292, 0x46},   /* EMIT_DD_ADDRESS from EMIT_VTABLE_SLOTS */
-    {543, 582, 0x2A},   /* EMIT_DD_ADDRESS from EMIT_INITIALIZER_VALUE */
-    {543, 621, 0xE},   /* EMIT_DD_ADDRESS from EMIT_STARTUP_EXIT_RECORD */
-    {543, 717, 0x46},   /* EMIT_DD_ADDRESS from FLUSH_PENDING_INITIALIZERS */
-    {543, 819, 0x4C},   /* EMIT_DD_ADDRESS from INIT_REFERENCE */
-    {543, 820, 0x52},   /* EMIT_DD_ADDRESS from INIT_SCALAR */
-    {543, 823, 0x9E},   /* EMIT_DD_ADDRESS from INIT_STRUCT_MEMBERS */
-    {543, 1109, 0xA4},   /* EMIT_DD_ADDRESS from PARSE_EXTERNAL_DECLARATIONS */
-    {543, 1456, 0x5C},   /* EMIT_DD_ADDRESS from STINIT */
-    {544, 1564, 0x1E},   /* EMIT_DEBUG_BEGIN_SCOPE from WRITE_OBJECT_CODE */
-    {545, 606, 0x6},   /* EMIT_DEBUG_B_DIRECTIVE from EMIT_PROLOGUE */
+    {542, 136, 0x12},   /* ASM_PUT_DATA_BYTE from BCC_LEX_RESTORE */
+    {542, 166, 0xDC},   /* ASM_PUT_DATA_BYTE from BCC_STATEMENT_MAIN */
+    {542, 187, 0x8},   /* ASM_PUT_DATA_BYTE from BCC_STMT_OUTPUT_NEAR */
+    {542, 530, 0x8},   /* ASM_PUT_DATA_BYTE from EMIT_BYTE_IF_ENABLED */
+    {542, 537, 0x34},   /* ASM_PUT_DATA_BYTE from EMIT_CONST_INIT_VALUE */
+    {542, 582, 0x28},   /* ASM_PUT_DATA_BYTE from EMIT_INITIALIZER_VALUE */
+    {542, 621, 0xC},   /* ASM_PUT_DATA_BYTE from EMIT_STARTUP_EXIT_RECORD */
+    {542, 629, 0x14},   /* ASM_PUT_DATA_BYTE from EMIT_SWITCH_VALUE_TABLE */
+    {542, 638, 0xA},   /* ASM_PUT_DATA_BYTE from EMIT_ZERO_BYTES */
+    {542, 822, 0x8A},   /* ASM_PUT_DATA_BYTE from INIT_SIZED_ARRAY */
+    {542, 824, 0x8A},   /* ASM_PUT_DATA_BYTE from INIT_UNSIZED_ARRAY */
+    {542, 1109, 0xB6},   /* ASM_PUT_DATA_BYTE from PARSE_EXTERNAL_DECLARATIONS */
+    {543, 292, 0x46},   /* ASM_PUT_FAR_ADDRESS from EMIT_VTABLE_SLOTS */
+    {543, 582, 0x2A},   /* ASM_PUT_FAR_ADDRESS from EMIT_INITIALIZER_VALUE */
+    {543, 621, 0xE},   /* ASM_PUT_FAR_ADDRESS from EMIT_STARTUP_EXIT_RECORD */
+    {543, 717, 0x46},   /* ASM_PUT_FAR_ADDRESS from FLUSH_PENDING_INITIALIZERS */
+    {543, 819, 0x4C},   /* ASM_PUT_FAR_ADDRESS from INIT_REFERENCE */
+    {543, 820, 0x52},   /* ASM_PUT_FAR_ADDRESS from INIT_SCALAR */
+    {543, 823, 0x9E},   /* ASM_PUT_FAR_ADDRESS from INIT_STRUCT_MEMBERS */
+    {543, 1109, 0xA4},   /* ASM_PUT_FAR_ADDRESS from PARSE_EXTERNAL_DECLARATIONS */
+    {543, 1456, 0x5C},   /* ASM_PUT_FAR_ADDRESS from STINIT */
+    {544, 1564, 0x1E},   /* CPP_DEBUG_SCOPE_START from WRITE_OBJECT_CODE */
+    {545, 606, 0x6},   /* ASM_ENTER_SCOPE from EMIT_PROLOGUE */
     {546, 14, 0x90},   /* EMIT_DEBUG_CLASS from ADD_EXTDEF_ENTRY */
-    {546, 550, 0x32},   /* EMIT_DEBUG_CLASS from EMIT_DEBUG_GLOBALS */
+    {546, 550, 0x32},   /* EMIT_DEBUG_CLASS from CPP_DEBUG_GLOBALS */
     {546, 552, 0x42},   /* EMIT_DEBUG_CLASS from EMIT_DEBUG_METHOD_TYPE */
     {546, 607, 0x2E},   /* EMIT_DEBUG_CLASS from EMIT_PUBDEF_RECORD */
-    {547, 554, 0x12},   /* EMIT_DEBUG_END_SCOPE from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {547, 554, 0x12},   /* EMIT_DEBUG_END_SCOPE from CPP_DEBUG_SCOPE_SYMBOLS */
     {548, 14, 0x62},   /* EMIT_DEBUG_ENUM_MEMBERS from ADD_EXTDEF_ENTRY */
     {548, 291, 0x10E},   /* EMIT_DEBUG_ENUM_MEMBERS from COMPILE_PENDING_DEFINITIONS */
-    {548, 550, 0x7E},   /* EMIT_DEBUG_ENUM_MEMBERS from EMIT_DEBUG_GLOBALS */
+    {548, 550, 0x7E},   /* EMIT_DEBUG_ENUM_MEMBERS from CPP_DEBUG_GLOBALS */
     {548, 1198, 0x13A},   /* EMIT_DEBUG_ENUM_MEMBERS from PROCESS_DEFERRED_DECLS */
-    {549, 565, 0xC},   /* EMIT_DEBUG_E_DIRECTIVE from EMIT_EPILOGUE */
-    {549, 572, 0xC},   /* EMIT_DEBUG_E_DIRECTIVE from EMIT_FUNCTION_BODY */
-    {550, 510, 0x12},   /* EMIT_DEBUG_GLOBALS from DUMP_FINISH */
-    {551, 554, 0x30},   /* EMIT_DEBUG_MEMBER_PTR_TYPE from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {549, 565, 0xC},   /* ASM_LEAVE_SCOPE from EMIT_EPILOGUE */
+    {549, 572, 0xC},   /* ASM_LEAVE_SCOPE from EMIT_FUNCTION_BODY */
+    {550, 510, 0x12},   /* CPP_DEBUG_GLOBALS from DUMP_FINISH */
+    {551, 554, 0x30},   /* EMIT_DEBUG_MEMBER_PTR_TYPE from CPP_DEBUG_SCOPE_SYMBOLS */
     {552, 14, 0x4E},   /* EMIT_DEBUG_METHOD_TYPE from ADD_EXTDEF_ENTRY */
-    {552, 550, 0x52},   /* EMIT_DEBUG_METHOD_TYPE from EMIT_DEBUG_GLOBALS */
+    {552, 550, 0x52},   /* EMIT_DEBUG_METHOD_TYPE from CPP_DEBUG_GLOBALS */
     {552, 552, 0x62},   /* EMIT_DEBUG_METHOD_TYPE from EMIT_DEBUG_METHOD_TYPE */
     {552, 555, 0x22},   /* EMIT_DEBUG_METHOD_TYPE from EMIT_DEBUG_STRUCT_MEMBERS */
-    {552, 567, 0x1A},   /* EMIT_DEBUG_METHOD_TYPE from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {552, 567, 0x1A},   /* EMIT_DEBUG_METHOD_TYPE from CPP_WRITE_OBJ_SYMBOLS */
     {552, 573, 0xE},   /* EMIT_DEBUG_METHOD_TYPE from EMIT_FUNCTION_DEBUG_RECORD */
     {553, 553, 0xE},   /* EMIT_DEBUG_PARAM_LIST from EMIT_DEBUG_PARAM_LIST */
-    {553, 558, 0xA},   /* EMIT_DEBUG_PARAM_LIST from EMIT_DEBUG_TREE_LOCALS */
+    {553, 558, 0xA},   /* EMIT_DEBUG_PARAM_LIST from CPP_DEBUG_PARAMETERS */
     {553, 1109, 0x94},   /* EMIT_DEBUG_PARAM_LIST from PARSE_EXTERNAL_DECLARATIONS */
-    {554, 829, 0xA},   /* EMIT_DEBUG_SCOPE_SYMBOLS from INSERT_NODE_MARK_FRAGMENT */
-    {554, 1564, 0x1E},   /* EMIT_DEBUG_SCOPE_SYMBOLS from WRITE_OBJECT_CODE */
-    {555, 550, 0x30},   /* EMIT_DEBUG_STRUCT_MEMBERS from EMIT_DEBUG_GLOBALS */
+    {554, 829, 0xA},   /* CPP_DEBUG_SCOPE_SYMBOLS from OBJ_LEAVE_SCOPE */
+    {554, 1564, 0x1E},   /* CPP_DEBUG_SCOPE_SYMBOLS from WRITE_OBJECT_CODE */
+    {555, 550, 0x30},   /* EMIT_DEBUG_STRUCT_MEMBERS from CPP_DEBUG_GLOBALS */
     {555, 552, 0x58},   /* EMIT_DEBUG_STRUCT_MEMBERS from EMIT_DEBUG_METHOD_TYPE */
-    {555, 554, 0x2E},   /* EMIT_DEBUG_STRUCT_MEMBERS from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {555, 554, 0x2E},   /* EMIT_DEBUG_STRUCT_MEMBERS from CPP_DEBUG_SCOPE_SYMBOLS */
     {555, 555, 0x38},   /* EMIT_DEBUG_STRUCT_MEMBERS from EMIT_DEBUG_STRUCT_MEMBERS */
     {555, 559, 0x16},   /* EMIT_DEBUG_STRUCT_MEMBERS from EMIT_DEBUG_TYPE */
     {555, 1109, 0xDE},   /* EMIT_DEBUG_STRUCT_MEMBERS from PARSE_EXTERNAL_DECLARATIONS */
-    {556, 616, 0xA},   /* EMIT_DEBUG_SYMBOLS_END from EMIT_SCOPE_DEBUG_INFO */
-    {557, 574, 0xC},   /* EMIT_DEBUG_SYMBOL_ENTRY from EMIT_GLOBALS_DEBUG_INFO */
-    {557, 601, 0x1C},   /* EMIT_DEBUG_SYMBOL_ENTRY from EMIT_OBJ_SYMBOLS */
-    {558, 606, 0x6},   /* EMIT_DEBUG_TREE_LOCALS from EMIT_PROLOGUE */
-    {558, 636, 0x6},   /* EMIT_DEBUG_TREE_LOCALS from EMIT_WINDOWS_PROLOGUE */
-    {558, 1564, 0x1C},   /* EMIT_DEBUG_TREE_LOCALS from WRITE_OBJECT_CODE */
-    {559, 554, 0x18},   /* EMIT_DEBUG_TYPE from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {556, 616, 0xA},   /* EMIT_DEBUG_SYMBOLS_END from C_DEBUG_SCOPE_SYMBOLS */
+    {557, 574, 0xC},   /* EMIT_DEBUG_SYMBOL_ENTRY from C_DEBUG_GLOBALS */
+    {557, 601, 0x1C},   /* EMIT_DEBUG_SYMBOL_ENTRY from C_WRITE_OBJ_SYMBOLS */
+    {558, 606, 0x6},   /* CPP_DEBUG_PARAMETERS from EMIT_PROLOGUE */
+    {558, 636, 0x6},   /* CPP_DEBUG_PARAMETERS from EMIT_WINDOWS_PROLOGUE */
+    {558, 1564, 0x1C},   /* CPP_DEBUG_PARAMETERS from WRITE_OBJECT_CODE */
+    {559, 554, 0x18},   /* EMIT_DEBUG_TYPE from CPP_DEBUG_SCOPE_SYMBOLS */
     {559, 555, 0x22},   /* EMIT_DEBUG_TYPE from EMIT_DEBUG_STRUCT_MEMBERS */
-    {559, 558, 0xC},   /* EMIT_DEBUG_TYPE from EMIT_DEBUG_TREE_LOCALS */
+    {559, 558, 0xC},   /* EMIT_DEBUG_TYPE from CPP_DEBUG_PARAMETERS */
     {559, 559, 0x18},   /* EMIT_DEBUG_TYPE from EMIT_DEBUG_TYPE */
     {560, 529, 0x6E},   /* EMIT_DECIMAL from EMIT_BLOCK_INSTRUCTIONS */
     {560, 537, 0x42},   /* EMIT_DECIMAL from EMIT_CONST_INIT_VALUE */
-    {560, 543, 0xC},   /* EMIT_DECIMAL from EMIT_DD_ADDRESS */
+    {560, 543, 0xC},   /* EMIT_DECIMAL from ASM_PUT_FAR_ADDRESS */
     {560, 560, 0xA},   /* EMIT_DECIMAL from EMIT_DECIMAL */
     {560, 572, 0x78},   /* EMIT_DECIMAL from EMIT_FUNCTION_BODY */
     {560, 585, 0x4C},   /* EMIT_DECIMAL from EMIT_INSN_NODE */
@@ -4533,27 +4533,27 @@ const StackDrop STACK_DROPS[] = {
     {560, 592, 0x4E},   /* EMIT_DECIMAL from EMIT_INSN_REG_NODE */
     {560, 619, 0xA},   /* EMIT_DECIMAL from EMIT_SIGNED_DECIMAL */
     {560, 764, 0x32},   /* EMIT_DECIMAL from GENERATE_FUNCTION_CODE */
-    {560, 1280, 0x10},   /* EMIT_DECIMAL from RESERVE_DATA_BYTES */
+    {560, 1280, 0x10},   /* EMIT_DECIMAL from ASM_RESERVE_BYTES */
     {560, 1456, 0x4E},   /* EMIT_DECIMAL from STINIT */
     {560, 1561, 0x16},   /* EMIT_DECIMAL from WRITE_ASM_LISTING */
-    {561, 209, 0xC},   /* EMIT_DEPENDENCY_RECORD from BEGIN_BACKEND_OUTPUT */
-    {561, 210, 0xC},   /* EMIT_DEPENDENCY_RECORD from BEGIN_BACKEND_PHASE */
-    {562, 292, 0x46},   /* EMIT_DWORD_RELOC from EMIT_VTABLE_SLOTS */
-    {562, 582, 0x2A},   /* EMIT_DWORD_RELOC from EMIT_INITIALIZER_VALUE */
-    {562, 621, 0xE},   /* EMIT_DWORD_RELOC from EMIT_STARTUP_EXIT_RECORD */
-    {562, 717, 0x46},   /* EMIT_DWORD_RELOC from FLUSH_PENDING_INITIALIZERS */
-    {562, 819, 0x4C},   /* EMIT_DWORD_RELOC from INIT_REFERENCE */
-    {562, 820, 0x52},   /* EMIT_DWORD_RELOC from INIT_SCALAR */
-    {562, 823, 0x9E},   /* EMIT_DWORD_RELOC from INIT_STRUCT_MEMBERS */
-    {562, 1109, 0xA4},   /* EMIT_DWORD_RELOC from PARSE_EXTERNAL_DECLARATIONS */
-    {562, 1456, 0x5C},   /* EMIT_DWORD_RELOC from STINIT */
-    {563, 292, 0x46},   /* EMIT_DW_ADDRESS from EMIT_VTABLE_SLOTS */
-    {563, 582, 0x2A},   /* EMIT_DW_ADDRESS from EMIT_INITIALIZER_VALUE */
+    {561, 209, 0xC},   /* ASM_WRITE_DEPENDENCY from C_BEGIN_OUTPUT */
+    {561, 210, 0xC},   /* ASM_WRITE_DEPENDENCY from CPP_BEGIN_OUTPUT */
+    {562, 292, 0x46},   /* OBJ_PUT_FAR_ADDRESS from EMIT_VTABLE_SLOTS */
+    {562, 582, 0x2A},   /* OBJ_PUT_FAR_ADDRESS from EMIT_INITIALIZER_VALUE */
+    {562, 621, 0xE},   /* OBJ_PUT_FAR_ADDRESS from EMIT_STARTUP_EXIT_RECORD */
+    {562, 717, 0x46},   /* OBJ_PUT_FAR_ADDRESS from FLUSH_PENDING_INITIALIZERS */
+    {562, 819, 0x4C},   /* OBJ_PUT_FAR_ADDRESS from INIT_REFERENCE */
+    {562, 820, 0x52},   /* OBJ_PUT_FAR_ADDRESS from INIT_SCALAR */
+    {562, 823, 0x9E},   /* OBJ_PUT_FAR_ADDRESS from INIT_STRUCT_MEMBERS */
+    {562, 1109, 0xA4},   /* OBJ_PUT_FAR_ADDRESS from PARSE_EXTERNAL_DECLARATIONS */
+    {562, 1456, 0x5C},   /* OBJ_PUT_FAR_ADDRESS from STINIT */
+    {563, 292, 0x46},   /* ASM_PUT_NEAR_ADDRESS from EMIT_VTABLE_SLOTS */
+    {563, 582, 0x2A},   /* ASM_PUT_NEAR_ADDRESS from EMIT_INITIALIZER_VALUE */
     {564, 572, 0x3A},   /* EMIT_ENUM_DEBUG_INFO from EMIT_FUNCTION_BODY */
     {564, 1564, 0x3A},   /* EMIT_ENUM_DEBUG_INFO from WRITE_OBJECT_CODE */
     {565, 764, 0xE},   /* EMIT_EPILOGUE from GENERATE_FUNCTION_CODE */
     {566, 166, 0x84},   /* EMIT_EVAL_STACK_INSN from BCC_STATEMENT_MAIN */
-    {567, 1050, 0x58},   /* EMIT_EXTDEF_PUBDEF_RECORDS from OBJ_WRITE_MODULE */
+    {567, 1050, 0x58},   /* CPP_WRITE_OBJ_SYMBOLS from OBJ_FINISH_OUTPUT */
     {568, 86, 0xF6},   /* EMIT_FLOAT_CONSTANT from APPEND_EXPRESSION_BLOCK */
     {568, 95, 0x82},   /* EMIT_FLOAT_CONSTANT from APPEND_RETURN_JUMP_BLOCK */
     {568, 166, 0x164},   /* EMIT_FLOAT_CONSTANT from BCC_STATEMENT_MAIN */
@@ -4575,13 +4575,13 @@ const StackDrop STACK_DROPS[] = {
     {571, 565, 0x8},   /* EMIT_FRAME_TEARDOWN from EMIT_EPILOGUE */
     {571, 635, 0x8},   /* EMIT_FRAME_TEARDOWN from EMIT_WINDOWS_EPILOGUE */
     {572, 764, 0xA},   /* EMIT_FUNCTION_BODY from GENERATE_FUNCTION_CODE */
-    {573, 567, 0xC},   /* EMIT_FUNCTION_DEBUG_RECORD from EMIT_EXTDEF_PUBDEF_RECORDS */
-    {574, 521, 0xA},   /* EMIT_GLOBALS_DEBUG_INFO from EMIT_ASM_FUNCTION_DEBUG */
+    {573, 567, 0xC},   /* EMIT_FUNCTION_DEBUG_RECORD from CPP_WRITE_OBJ_SYMBOLS */
+    {574, 521, 0xA},   /* C_DEBUG_GLOBALS from EMIT_ASM_FUNCTION_DEBUG */
     {575, 522, 0xA},   /* EMIT_GROUP_DEFINITION from EMIT_ASM_HEADER */
-    {575, 528, 0xE},   /* EMIT_GROUP_DEFINITION from EMIT_ASM_TRAILER */
+    {575, 528, 0xE},   /* EMIT_GROUP_DEFINITION from ASM_FINISH_OUTPUT */
     {576, 529, 0x6E},   /* EMIT_GROUP_PREFIX from EMIT_BLOCK_INSTRUCTIONS */
-    {576, 543, 0xC},   /* EMIT_GROUP_PREFIX from EMIT_DD_ADDRESS */
-    {576, 563, 0xC},   /* EMIT_GROUP_PREFIX from EMIT_DW_ADDRESS */
+    {576, 543, 0xC},   /* EMIT_GROUP_PREFIX from ASM_PUT_FAR_ADDRESS */
+    {576, 563, 0xC},   /* EMIT_GROUP_PREFIX from ASM_PUT_NEAR_ADDRESS */
     {576, 572, 0x78},   /* EMIT_GROUP_PREFIX from EMIT_FUNCTION_BODY */
     {576, 585, 0x4C},   /* EMIT_GROUP_PREFIX from EMIT_INSN_NODE */
     {576, 587, 0x4C},   /* EMIT_GROUP_PREFIX from EMIT_INSN_NODE_NODE */
@@ -4597,8 +4597,8 @@ const StackDrop STACK_DROPS[] = {
     {577, 770, 0x1A},   /* EMIT_HELPER_CALL from GENERATE_STRUCT_ASSIGN */
     {577, 1083, 0x130},   /* EMIT_HELPER_CALL from PARSE_BLOCK_BODY */
     {577, 1216, 0x12},   /* EMIT_HELPER_CALL from PUSH_STRUCT_VALUE */
-    {578, 561, 0x16},   /* EMIT_HEX_BYTE from EMIT_DEPENDENCY_RECORD */
-    {579, 1052, 0xE},   /* EMIT_HEX_BYTE_LIST from OBJ_WRITE_RECORD */
+    {578, 561, 0x16},   /* EMIT_HEX_BYTE from ASM_WRITE_DEPENDENCY */
+    {579, 1052, 0xE},   /* C_WRITE_DEBUG_BYTES from OBJ_WRITE_RECORD */
     {580, 485, 0x1A},   /* EMIT_HUGE_DATA from DECLARE_VARIABLE */
     {581, 166, 0xC8},   /* EMIT_IMMEDIATE_OPERAND from BCC_STATEMENT_MAIN */
     {581, 529, 0x60},   /* EMIT_IMMEDIATE_OPERAND from EMIT_BLOCK_INSTRUCTIONS */
@@ -4683,20 +4683,20 @@ const StackDrop STACK_DROPS[] = {
     {595, 219, 0x14},   /* EMIT_JUMP from BRANCH_IF_FALSE */
     {595, 1083, 0x60},   /* EMIT_JUMP from PARSE_BLOCK_BODY */
     {595, 1145, 0x52},   /* EMIT_JUMP from PARSE_STATEMENT_C */
-    {596, 606, 0x8},   /* EMIT_LOAD_DATA_SEGMENT from EMIT_PROLOGUE */
-    {596, 636, 0x8},   /* EMIT_LOAD_DATA_SEGMENT from EMIT_WINDOWS_PROLOGUE */
-    {597, 166, 0x68},   /* EMIT_LOAD_DATA_SEGMENT_ASM from BCC_STATEMENT_MAIN */
-    {597, 606, 0x8},   /* EMIT_LOAD_DATA_SEGMENT_ASM from EMIT_PROLOGUE */
-    {597, 636, 0x8},   /* EMIT_LOAD_DATA_SEGMENT_ASM from EMIT_WINDOWS_PROLOGUE */
-    {598, 606, 0x6},   /* EMIT_LOCALS_DEBUG_INFO from EMIT_PROLOGUE */
-    {598, 636, 0x6},   /* EMIT_LOCALS_DEBUG_INFO from EMIT_WINDOWS_PROLOGUE */
-    {598, 1564, 0x1C},   /* EMIT_LOCALS_DEBUG_INFO from WRITE_OBJECT_CODE */
-    {599, 625, 0x16},   /* EMIT_LOCAL_LABEL from EMIT_SWITCH_JUMP_TABLE */
-    {599, 629, 0x14},   /* EMIT_LOCAL_LABEL from EMIT_SWITCH_VALUE_TABLE */
+    {596, 606, 0x8},   /* OBJ_LOAD_DATA_SEGMENT from EMIT_PROLOGUE */
+    {596, 636, 0x8},   /* OBJ_LOAD_DATA_SEGMENT from EMIT_WINDOWS_PROLOGUE */
+    {597, 166, 0x68},   /* ASM_LOAD_DATA_SEGMENT from BCC_STATEMENT_MAIN */
+    {597, 606, 0x8},   /* ASM_LOAD_DATA_SEGMENT from EMIT_PROLOGUE */
+    {597, 636, 0x8},   /* ASM_LOAD_DATA_SEGMENT from EMIT_WINDOWS_PROLOGUE */
+    {598, 606, 0x6},   /* C_DEBUG_PARAMETERS from EMIT_PROLOGUE */
+    {598, 636, 0x6},   /* C_DEBUG_PARAMETERS from EMIT_WINDOWS_PROLOGUE */
+    {598, 1564, 0x1C},   /* C_DEBUG_PARAMETERS from WRITE_OBJECT_CODE */
+    {599, 625, 0x16},   /* ASM_DEFINE_LOCAL_LABEL from EMIT_SWITCH_JUMP_TABLE */
+    {599, 629, 0x14},   /* ASM_DEFINE_LOCAL_LABEL from EMIT_SWITCH_VALUE_TABLE */
     {600, 589, 0x3A},   /* EMIT_MODRM from EMIT_INSN_OPTIMIZED */
     {600, 593, 0x40},   /* EMIT_MODRM from EMIT_INSN_REG_REG */
-    {600, 639, 0x14},   /* EMIT_MODRM from ENCODE_ASM_INSTRUCTION */
-    {601, 1050, 0x58},   /* EMIT_OBJ_SYMBOLS from OBJ_WRITE_MODULE */
+    {600, 639, 0x14},   /* EMIT_MODRM from OBJ_PUT_INSTRUCTION */
+    {601, 1050, 0x58},   /* C_WRITE_OBJ_SYMBOLS from OBJ_FINISH_OUTPUT */
     {602, 166, 0x206},   /* EMIT_OPERATOR_HELPER from BCC_STATEMENT_MAIN */
     {602, 186, 0x1E2},   /* EMIT_OPERATOR_HELPER from BCC_STMT_MEMBER_NEAR */
     {602, 291, 0x1F2},   /* EMIT_OPERATOR_HELPER from COMPILE_PENDING_DEFINITIONS */
@@ -4708,49 +4708,49 @@ const StackDrop STACK_DROPS[] = {
     {602, 1110, 0x170},   /* EMIT_OPERATOR_HELPER from PARSE_FOR */
     {602, 1145, 0x15E},   /* EMIT_OPERATOR_HELPER from PARSE_STATEMENT_C */
     {602, 1198, 0x1C8},   /* EMIT_OPERATOR_HELPER from PROCESS_DEFERRED_DECLS */
-    {603, 166, 0x2C},   /* EMIT_PROC_BEGIN from BCC_STATEMENT_MAIN */
-    {603, 179, 0x2C},   /* EMIT_PROC_BEGIN from BCC_STMT_DECL_PARSE */
-    {603, 182, 0x16},   /* EMIT_PROC_BEGIN from BCC_STMT_FINISH_NEAR */
-    {603, 188, 0x20},   /* EMIT_PROC_BEGIN from BCC_STMT_PARSE_NEXT */
-    {603, 211, 0x8},   /* EMIT_PROC_BEGIN from BEGIN_CODE_STREAM */
-    {603, 264, 0x58},   /* EMIT_PROC_BEGIN from PARSE_EXTERNAL_DECLARATION */
-    {603, 485, 0x1A},   /* EMIT_PROC_BEGIN from DECLARE_VARIABLE */
-    {603, 522, 0xC},   /* EMIT_PROC_BEGIN from EMIT_ASM_HEADER */
-    {603, 528, 0x10},   /* EMIT_PROC_BEGIN from EMIT_ASM_TRAILER */
-    {603, 580, 0x18},   /* EMIT_PROC_BEGIN from EMIT_HUGE_DATA */
-    {603, 621, 0xC},   /* EMIT_PROC_BEGIN from EMIT_STARTUP_EXIT_RECORD */
-    {603, 1081, 0x16},   /* EMIT_PROC_BEGIN from PARSE_ASM_STATEMENT */
-    {603, 1083, 0x38},   /* EMIT_PROC_BEGIN from PARSE_BLOCK_BODY */
-    {603, 1094, 0x5E},   /* EMIT_PROC_BEGIN from PARSE_DECLARATION */
-    {603, 1109, 0x5C},   /* EMIT_PROC_BEGIN from PARSE_EXTERNAL_DECLARATIONS */
-    {603, 1147, 0x6E},   /* EMIT_PROC_BEGIN from PARSE_STATEMENT_LIST */
-    {603, 1352, 0x14},   /* EMIT_PROC_BEGIN from SCAN_FILE_SYMBOLS */
-    {603, 1353, 0x12},   /* EMIT_PROC_BEGIN from SCAN_FILE_SYMBOLS_C */
-    {603, 1366, 0xE},   /* EMIT_PROC_BEGIN from SELECT_SYMBOL_STREAM */
-    {604, 565, 0xA},   /* EMIT_PROC_ENDP from EMIT_EPILOGUE */
-    {605, 166, 0x2C},   /* EMIT_PROC_OR_LABEL from BCC_STATEMENT_MAIN */
-    {605, 179, 0x2C},   /* EMIT_PROC_OR_LABEL from BCC_STMT_DECL_PARSE */
-    {605, 182, 0x16},   /* EMIT_PROC_OR_LABEL from BCC_STMT_FINISH_NEAR */
-    {605, 188, 0x20},   /* EMIT_PROC_OR_LABEL from BCC_STMT_PARSE_NEXT */
-    {605, 264, 0x58},   /* EMIT_PROC_OR_LABEL from PARSE_EXTERNAL_DECLARATION */
-    {605, 485, 0x1A},   /* EMIT_PROC_OR_LABEL from DECLARE_VARIABLE */
-    {605, 580, 0x18},   /* EMIT_PROC_OR_LABEL from EMIT_HUGE_DATA */
-    {605, 606, 0x8},   /* EMIT_PROC_OR_LABEL from EMIT_PROLOGUE */
-    {605, 1083, 0x38},   /* EMIT_PROC_OR_LABEL from PARSE_BLOCK_BODY */
-    {605, 1094, 0x5E},   /* EMIT_PROC_OR_LABEL from PARSE_DECLARATION */
-    {605, 1109, 0x5C},   /* EMIT_PROC_OR_LABEL from PARSE_EXTERNAL_DECLARATIONS */
-    {605, 1147, 0x6E},   /* EMIT_PROC_OR_LABEL from PARSE_STATEMENT_LIST */
-    {605, 1352, 0x14},   /* EMIT_PROC_OR_LABEL from SCAN_FILE_SYMBOLS */
-    {605, 1353, 0x12},   /* EMIT_PROC_OR_LABEL from SCAN_FILE_SYMBOLS_C */
-    {605, 1366, 0xE},   /* EMIT_PROC_OR_LABEL from SELECT_SYMBOL_STREAM */
+    {603, 166, 0x2C},   /* ASM_SELECT_SEGMENT from BCC_STATEMENT_MAIN */
+    {603, 179, 0x2C},   /* ASM_SELECT_SEGMENT from BCC_STMT_DECL_PARSE */
+    {603, 182, 0x16},   /* ASM_SELECT_SEGMENT from BCC_STMT_FINISH_NEAR */
+    {603, 188, 0x20},   /* ASM_SELECT_SEGMENT from BCC_STMT_PARSE_NEXT */
+    {603, 211, 0x8},   /* ASM_SELECT_SEGMENT from BEGIN_CODE_STREAM */
+    {603, 264, 0x58},   /* ASM_SELECT_SEGMENT from PARSE_EXTERNAL_DECLARATION */
+    {603, 485, 0x1A},   /* ASM_SELECT_SEGMENT from DECLARE_VARIABLE */
+    {603, 522, 0xC},   /* ASM_SELECT_SEGMENT from EMIT_ASM_HEADER */
+    {603, 528, 0x10},   /* ASM_SELECT_SEGMENT from ASM_FINISH_OUTPUT */
+    {603, 580, 0x18},   /* ASM_SELECT_SEGMENT from EMIT_HUGE_DATA */
+    {603, 621, 0xC},   /* ASM_SELECT_SEGMENT from EMIT_STARTUP_EXIT_RECORD */
+    {603, 1081, 0x16},   /* ASM_SELECT_SEGMENT from PARSE_ASM_STATEMENT */
+    {603, 1083, 0x38},   /* ASM_SELECT_SEGMENT from PARSE_BLOCK_BODY */
+    {603, 1094, 0x5E},   /* ASM_SELECT_SEGMENT from PARSE_DECLARATION */
+    {603, 1109, 0x5C},   /* ASM_SELECT_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
+    {603, 1147, 0x6E},   /* ASM_SELECT_SEGMENT from PARSE_STATEMENT_LIST */
+    {603, 1352, 0x14},   /* ASM_SELECT_SEGMENT from SCAN_FILE_SYMBOLS */
+    {603, 1353, 0x12},   /* ASM_SELECT_SEGMENT from SCAN_FILE_SYMBOLS_C */
+    {603, 1366, 0xE},   /* ASM_SELECT_SEGMENT from SELECT_SYMBOL_STREAM */
+    {604, 565, 0xA},   /* ASM_END_PROC from EMIT_EPILOGUE */
+    {605, 166, 0x2C},   /* ASM_DEFINE_SYMBOL from BCC_STATEMENT_MAIN */
+    {605, 179, 0x2C},   /* ASM_DEFINE_SYMBOL from BCC_STMT_DECL_PARSE */
+    {605, 182, 0x16},   /* ASM_DEFINE_SYMBOL from BCC_STMT_FINISH_NEAR */
+    {605, 188, 0x20},   /* ASM_DEFINE_SYMBOL from BCC_STMT_PARSE_NEXT */
+    {605, 264, 0x58},   /* ASM_DEFINE_SYMBOL from PARSE_EXTERNAL_DECLARATION */
+    {605, 485, 0x1A},   /* ASM_DEFINE_SYMBOL from DECLARE_VARIABLE */
+    {605, 580, 0x18},   /* ASM_DEFINE_SYMBOL from EMIT_HUGE_DATA */
+    {605, 606, 0x8},   /* ASM_DEFINE_SYMBOL from EMIT_PROLOGUE */
+    {605, 1083, 0x38},   /* ASM_DEFINE_SYMBOL from PARSE_BLOCK_BODY */
+    {605, 1094, 0x5E},   /* ASM_DEFINE_SYMBOL from PARSE_DECLARATION */
+    {605, 1109, 0x5C},   /* ASM_DEFINE_SYMBOL from PARSE_EXTERNAL_DECLARATIONS */
+    {605, 1147, 0x6E},   /* ASM_DEFINE_SYMBOL from PARSE_STATEMENT_LIST */
+    {605, 1352, 0x14},   /* ASM_DEFINE_SYMBOL from SCAN_FILE_SYMBOLS */
+    {605, 1353, 0x12},   /* ASM_DEFINE_SYMBOL from SCAN_FILE_SYMBOLS_C */
+    {605, 1366, 0xE},   /* ASM_DEFINE_SYMBOL from SELECT_SYMBOL_STREAM */
     {606, 764, 0xA},   /* EMIT_PROLOGUE from GENERATE_FUNCTION_CODE */
-    {607, 567, 0xE},   /* EMIT_PUBDEF_RECORD from EMIT_EXTDEF_PUBDEF_RECORDS */
-    {608, 264, 0xA0},   /* EMIT_PUSH_RETURN_ADDRESS from PARSE_EXTERNAL_DECLARATION */
-    {608, 572, 0x24},   /* EMIT_PUSH_RETURN_ADDRESS from EMIT_FUNCTION_BODY */
-    {608, 1109, 0xA4},   /* EMIT_PUSH_RETURN_ADDRESS from PARSE_EXTERNAL_DECLARATIONS */
-    {609, 264, 0xA0},   /* EMIT_PUSH_RETURN_ADDRESS_ASM from PARSE_EXTERNAL_DECLARATION */
-    {609, 572, 0x24},   /* EMIT_PUSH_RETURN_ADDRESS_ASM from EMIT_FUNCTION_BODY */
-    {609, 1109, 0xA4},   /* EMIT_PUSH_RETURN_ADDRESS_ASM from PARSE_EXTERNAL_DECLARATIONS */
+    {607, 567, 0xE},   /* EMIT_PUBDEF_RECORD from CPP_WRITE_OBJ_SYMBOLS */
+    {608, 264, 0xA0},   /* OBJ_PUSH_RETURN_ADDRESS from PARSE_EXTERNAL_DECLARATION */
+    {608, 572, 0x24},   /* OBJ_PUSH_RETURN_ADDRESS from EMIT_FUNCTION_BODY */
+    {608, 1109, 0xA4},   /* OBJ_PUSH_RETURN_ADDRESS from PARSE_EXTERNAL_DECLARATIONS */
+    {609, 264, 0xA0},   /* ASM_PUSH_RETURN_ADDRESS from PARSE_EXTERNAL_DECLARATION */
+    {609, 572, 0x24},   /* ASM_PUSH_RETURN_ADDRESS from EMIT_FUNCTION_BODY */
+    {609, 1109, 0xA4},   /* ASM_PUSH_RETURN_ADDRESS from PARSE_EXTERNAL_DECLARATIONS */
     {610, 529, 0x1A},   /* EMIT_REGISTER_HISTORY from EMIT_BLOCK_INSTRUCTIONS */
     {611, 606, 0x4},   /* EMIT_REGISTER_PARAM_MOVES from EMIT_PROLOGUE */
     {611, 636, 0x4},   /* EMIT_REGISTER_PARAM_MOVES from EMIT_WINDOWS_PROLOGUE */
@@ -4771,16 +4771,16 @@ const StackDrop STACK_DROPS[] = {
     {614, 635, 0xC},   /* EMIT_SAVED_REG_POPS from EMIT_WINDOWS_EPILOGUE */
     {615, 606, 0x6},   /* EMIT_SAVED_REG_PUSHES from EMIT_PROLOGUE */
     {615, 636, 0x6},   /* EMIT_SAVED_REG_PUSHES from EMIT_WINDOWS_PROLOGUE */
-    {616, 829, 0xA},   /* EMIT_SCOPE_DEBUG_INFO from INSERT_NODE_MARK_FRAGMENT */
-    {616, 1564, 0x1E},   /* EMIT_SCOPE_DEBUG_INFO from WRITE_OBJECT_CODE */
-    {617, 603, 0xC},   /* EMIT_SEGMENT_END from EMIT_PROC_BEGIN */
+    {616, 829, 0xA},   /* C_DEBUG_SCOPE_SYMBOLS from OBJ_LEAVE_SCOPE */
+    {616, 1564, 0x1E},   /* C_DEBUG_SCOPE_SYMBOLS from WRITE_OBJECT_CODE */
+    {617, 603, 0xC},   /* EMIT_SEGMENT_END from ASM_SELECT_SEGMENT */
     {618, 572, 0x3F8},   /* EMIT_SEGMENT_PREFIX from EMIT_FUNCTION_BODY */
     {619, 166, 0xD6},   /* EMIT_SIGNED_DECIMAL from BCC_STATEMENT_MAIN */
     {619, 186, 0xA8},   /* EMIT_SIGNED_DECIMAL from BCC_STMT_MEMBER_NEAR */
     {619, 526, 0x216},   /* EMIT_SIGNED_DECIMAL from EMIT_ASM_STATEMENT */
-    {619, 528, 0x10},   /* EMIT_SIGNED_DECIMAL from EMIT_ASM_TRAILER */
+    {619, 528, 0x10},   /* EMIT_SIGNED_DECIMAL from ASM_FINISH_OUTPUT */
     {619, 529, 0x6E},   /* EMIT_SIGNED_DECIMAL from EMIT_BLOCK_INSTRUCTIONS */
-    {619, 542, 0xA},   /* EMIT_SIGNED_DECIMAL from EMIT_DB_DATA */
+    {619, 542, 0xA},   /* EMIT_SIGNED_DECIMAL from ASM_PUT_DATA_BYTE */
     {619, 569, 0x5C},   /* EMIT_SIGNED_DECIMAL from EMIT_FPU_OP_ON_OPERAND */
     {619, 572, 0x78},   /* EMIT_SIGNED_DECIMAL from EMIT_FUNCTION_BODY */
     {619, 584, 0x4E},   /* EMIT_SIGNED_DECIMAL from EMIT_INSN_LOCAL */
@@ -4793,32 +4793,32 @@ const StackDrop STACK_DROPS[] = {
     {620, 81, 0xA},   /* EMIT_STACK_CHECK from APPEND_BLOCK_CHAIN */
     {621, 13, 0xE},   /* EMIT_STARTUP_EXIT_RECORD from ADD_EXIT_ENTRY */
     {621, 38, 0xE},   /* EMIT_STARTUP_EXIT_RECORD from ADD_STARTUP_ENTRY */
-    {622, 616, 0x1E},   /* EMIT_STRUCT_DEBUG_INFO from EMIT_SCOPE_DEBUG_INFO */
+    {622, 616, 0x1E},   /* EMIT_STRUCT_DEBUG_INFO from C_DEBUG_SCOPE_SYMBOLS */
     {622, 622, 0x20},   /* EMIT_STRUCT_DEBUG_INFO from EMIT_STRUCT_DEBUG_INFO */
     {622, 633, 0x12},   /* EMIT_STRUCT_DEBUG_INFO from EMIT_TYPE_DEBUG_INFO */
-    {623, 166, 0x6C},   /* EMIT_SWITCH_JUMP from BCC_STATEMENT_MAIN */
-    {623, 572, 0xC},   /* EMIT_SWITCH_JUMP from EMIT_FUNCTION_BODY */
-    {623, 764, 0x16},   /* EMIT_SWITCH_JUMP from GENERATE_FUNCTION_CODE */
-    {623, 1109, 0x8C},   /* EMIT_SWITCH_JUMP from PARSE_EXTERNAL_DECLARATIONS */
-    {624, 166, 0x6C},   /* EMIT_SWITCH_JUMP_ASM from BCC_STATEMENT_MAIN */
-    {624, 572, 0xC},   /* EMIT_SWITCH_JUMP_ASM from EMIT_FUNCTION_BODY */
-    {624, 764, 0x16},   /* EMIT_SWITCH_JUMP_ASM from GENERATE_FUNCTION_CODE */
-    {624, 1109, 0x8C},   /* EMIT_SWITCH_JUMP_ASM from PARSE_EXTERNAL_DECLARATIONS */
+    {623, 166, 0x6C},   /* OBJ_SWITCH_JUMP from BCC_STATEMENT_MAIN */
+    {623, 572, 0xC},   /* OBJ_SWITCH_JUMP from EMIT_FUNCTION_BODY */
+    {623, 764, 0x16},   /* OBJ_SWITCH_JUMP from GENERATE_FUNCTION_CODE */
+    {623, 1109, 0x8C},   /* OBJ_SWITCH_JUMP from PARSE_EXTERNAL_DECLARATIONS */
+    {624, 166, 0x6C},   /* ASM_SWITCH_JUMP from BCC_STATEMENT_MAIN */
+    {624, 572, 0xC},   /* ASM_SWITCH_JUMP from EMIT_FUNCTION_BODY */
+    {624, 764, 0x16},   /* ASM_SWITCH_JUMP from GENERATE_FUNCTION_CODE */
+    {624, 1109, 0x8C},   /* ASM_SWITCH_JUMP from PARSE_EXTERNAL_DECLARATIONS */
     {625, 166, 0x68},   /* EMIT_SWITCH_JUMP_TABLE from BCC_STATEMENT_MAIN */
     {625, 626, 0x8},   /* EMIT_SWITCH_JUMP_TABLE from EMIT_SWITCH_TABLES */
     {625, 764, 0x12},   /* EMIT_SWITCH_JUMP_TABLE from GENERATE_FUNCTION_CODE */
     {625, 1109, 0x88},   /* EMIT_SWITCH_JUMP_TABLE from PARSE_EXTERNAL_DECLARATIONS */
     {626, 764, 0xA},   /* EMIT_SWITCH_TABLES from GENERATE_FUNCTION_CODE */
-    {627, 166, 0x86},   /* EMIT_SWITCH_TABLE_LOAD from BCC_STATEMENT_MAIN */
-    {627, 186, 0x58},   /* EMIT_SWITCH_TABLE_LOAD from BCC_STMT_MEMBER_NEAR */
-    {627, 572, 0x26},   /* EMIT_SWITCH_TABLE_LOAD from EMIT_FUNCTION_BODY */
-    {627, 764, 0x30},   /* EMIT_SWITCH_TABLE_LOAD from GENERATE_FUNCTION_CODE */
-    {627, 1109, 0xA6},   /* EMIT_SWITCH_TABLE_LOAD from PARSE_EXTERNAL_DECLARATIONS */
-    {628, 166, 0x86},   /* EMIT_SWITCH_TABLE_LOAD_ASM from BCC_STATEMENT_MAIN */
-    {628, 186, 0x58},   /* EMIT_SWITCH_TABLE_LOAD_ASM from BCC_STMT_MEMBER_NEAR */
-    {628, 572, 0x26},   /* EMIT_SWITCH_TABLE_LOAD_ASM from EMIT_FUNCTION_BODY */
-    {628, 764, 0x30},   /* EMIT_SWITCH_TABLE_LOAD_ASM from GENERATE_FUNCTION_CODE */
-    {628, 1109, 0xA6},   /* EMIT_SWITCH_TABLE_LOAD_ASM from PARSE_EXTERNAL_DECLARATIONS */
+    {627, 166, 0x86},   /* OBJ_LOAD_SWITCH_TABLE from BCC_STATEMENT_MAIN */
+    {627, 186, 0x58},   /* OBJ_LOAD_SWITCH_TABLE from BCC_STMT_MEMBER_NEAR */
+    {627, 572, 0x26},   /* OBJ_LOAD_SWITCH_TABLE from EMIT_FUNCTION_BODY */
+    {627, 764, 0x30},   /* OBJ_LOAD_SWITCH_TABLE from GENERATE_FUNCTION_CODE */
+    {627, 1109, 0xA6},   /* OBJ_LOAD_SWITCH_TABLE from PARSE_EXTERNAL_DECLARATIONS */
+    {628, 166, 0x86},   /* ASM_LOAD_SWITCH_TABLE from BCC_STATEMENT_MAIN */
+    {628, 186, 0x58},   /* ASM_LOAD_SWITCH_TABLE from BCC_STMT_MEMBER_NEAR */
+    {628, 572, 0x26},   /* ASM_LOAD_SWITCH_TABLE from EMIT_FUNCTION_BODY */
+    {628, 764, 0x30},   /* ASM_LOAD_SWITCH_TABLE from GENERATE_FUNCTION_CODE */
+    {628, 1109, 0xA6},   /* ASM_LOAD_SWITCH_TABLE from PARSE_EXTERNAL_DECLARATIONS */
     {629, 166, 0x68},   /* EMIT_SWITCH_VALUE_TABLE from BCC_STATEMENT_MAIN */
     {629, 186, 0x3A},   /* EMIT_SWITCH_VALUE_TABLE from BCC_STMT_MEMBER_NEAR */
     {629, 626, 0x8},   /* EMIT_SWITCH_VALUE_TABLE from EMIT_SWITCH_TABLES */
@@ -4844,9 +4844,9 @@ const StackDrop STACK_DROPS[] = {
     {630, 1149, 0x140},   /* EMIT_TEST_ZERO from PARSE_SWITCH */
     {630, 1155, 0x86},   /* EMIT_TEST_ZERO from PARSE_WHILE */
     {630, 1204, 0x9A},   /* EMIT_TEST_ZERO from PUSH_ARGUMENT */
-    {631, 287, 0x1C},   /* EMIT_THIS_ADJUST_THUNK from EMIT_THUNKS */
-    {632, 287, 0x1C},   /* EMIT_THIS_ADJUST_THUNK_ASM from EMIT_THUNKS */
-    {633, 598, 0xA},   /* EMIT_TYPE_DEBUG_INFO from EMIT_LOCALS_DEBUG_INFO */
+    {631, 287, 0x1C},   /* OBJ_THIS_ADJUST_THUNK from EMIT_THUNKS */
+    {632, 287, 0x1C},   /* ASM_THIS_ADJUST_THUNK from EMIT_THUNKS */
+    {633, 598, 0xA},   /* EMIT_TYPE_DEBUG_INFO from C_DEBUG_PARAMETERS */
     {633, 622, 0xE},   /* EMIT_TYPE_DEBUG_INFO from EMIT_STRUCT_DEBUG_INFO */
     {633, 633, 0x10},   /* EMIT_TYPE_DEBUG_INFO from EMIT_TYPE_DEBUG_INFO */
     {634, 136, 0x12},   /* EMIT_VALUE from BCC_LEX_RESTORE */
@@ -4868,8 +4868,8 @@ const StackDrop STACK_DROPS[] = {
     {634, 1489, 0x24},   /* EMIT_VALUE from STUNARY */
     {635, 565, 0x8},   /* EMIT_WINDOWS_EPILOGUE from EMIT_EPILOGUE */
     {636, 606, 0x4},   /* EMIT_WINDOWS_PROLOGUE from EMIT_PROLOGUE */
-    {637, 292, 0x46},   /* EMIT_WORD_RELOC from EMIT_VTABLE_SLOTS */
-    {637, 582, 0x2A},   /* EMIT_WORD_RELOC from EMIT_INITIALIZER_VALUE */
+    {637, 292, 0x46},   /* OBJ_PUT_NEAR_ADDRESS from EMIT_VTABLE_SLOTS */
+    {637, 582, 0x2A},   /* OBJ_PUT_NEAR_ADDRESS from EMIT_INITIALIZER_VALUE */
     {638, 291, 0x16C},   /* EMIT_ZERO_BYTES from COMPILE_PENDING_DEFINITIONS */
     {638, 501, 0x12},   /* EMIT_ZERO_BYTES from DEFINE_STATIC_DATA_MEMBER */
     {638, 809, 0x20},   /* EMIT_ZERO_BYTES from INIT_DECLARATOR */
@@ -4877,13 +4877,13 @@ const StackDrop STACK_DROPS[] = {
     {638, 820, 0x1C},   /* EMIT_ZERO_BYTES from INIT_SCALAR */
     {638, 1069, 0x8},   /* EMIT_ZERO_BYTES from PAD_INIT_DATA */
     {638, 1070, 0x8},   /* EMIT_ZERO_BYTES from PAD_TO_POSITION */
-    {639, 589, 0x26},   /* ENCODE_ASM_INSTRUCTION from EMIT_INSN_OPTIMIZED */
-    {640, 166, 0xC0},   /* ENCODE_ASM_SYMBOL from BCC_STATEMENT_MAIN */
-    {640, 186, 0x92},   /* ENCODE_ASM_SYMBOL from BCC_STMT_MEMBER_NEAR */
-    {640, 1083, 0x7A},   /* ENCODE_ASM_SYMBOL from PARSE_BLOCK_BODY */
-    {640, 1145, 0x6C},   /* ENCODE_ASM_SYMBOL from PARSE_STATEMENT_C */
-    {640, 1346, 0x10},   /* ENCODE_ASM_SYMBOL from SCAN_ASM_OPERANDS */
-    {641, 1346, 0x10},   /* ENCODE_ASM_SYMBOL_ALT from SCAN_ASM_OPERANDS */
+    {639, 589, 0x26},   /* OBJ_PUT_INSTRUCTION from EMIT_INSN_OPTIMIZED */
+    {640, 166, 0xC0},   /* C_ENCODE_ASM_SYMBOL from BCC_STATEMENT_MAIN */
+    {640, 186, 0x92},   /* C_ENCODE_ASM_SYMBOL from BCC_STMT_MEMBER_NEAR */
+    {640, 1083, 0x7A},   /* C_ENCODE_ASM_SYMBOL from PARSE_BLOCK_BODY */
+    {640, 1145, 0x6C},   /* C_ENCODE_ASM_SYMBOL from PARSE_STATEMENT_C */
+    {640, 1346, 0x10},   /* C_ENCODE_ASM_SYMBOL from SCAN_ASM_OPERANDS */
+    {641, 1346, 0x10},   /* CPP_ENCODE_ASM_SYMBOL from SCAN_ASM_OPERANDS */
     {642, 166, 0xCC},   /* ENCODE_IMMEDIATE_FORM from BCC_STATEMENT_MAIN */
     {642, 186, 0x80},   /* ENCODE_IMMEDIATE_FORM from BCC_STMT_MEMBER_NEAR */
     {642, 424, 0xAA},   /* ENCODE_IMMEDIATE_FORM from COMPILE_FUNCTION_DEFINITION */
@@ -4905,7 +4905,7 @@ const StackDrop STACK_DROPS[] = {
     {645, 294, 0xE},   /* END_FUNCTION_BODY from COMPILE_SPECIAL_MEMBER */
     {645, 299, 0xA},   /* END_FUNCTION_BODY from BUILD_STATIC_CONSTRUCTORS */
     {645, 424, 0x12},   /* END_FUNCTION_BODY from COMPILE_FUNCTION_DEFINITION */
-    {646, 426, 0x5E},   /* END_SESSION from COMPILE_ONE_FILE */
+    {646, 426, 0x5E},   /* CPP_END_COMPILE from COMPILE_ONE_FILE */
     {647, 51, 0x16},   /* ENSURE_REGISTERS_FREE from ALLOCATE_BLOCK_REGISTERS */
     {647, 54, 0x1E},   /* ENSURE_REGISTERS_FREE from ALLOCATE_REGISTERS */
     {647, 166, 0x80},   /* ENSURE_REGISTERS_FREE from BCC_STATEMENT_MAIN */
@@ -4921,20 +4921,20 @@ const StackDrop STACK_DROPS[] = {
     {650, 118, 0x18},   /* ENUM_UNDERLYING_TYPE from BALANCE_BINARY_OPERANDS */
     {650, 377, 0xC},   /* ENUM_UNDERLYING_TYPE from CHECK_INTEGRAL_OP */
     {650, 1556, 0x1E},   /* ENUM_UNDERLYING_TYPE from USUAL_ARITHMETIC_CONVERSIONS */
-    {651, 1089, 0x8},   /* EVAL_CONSTANT_CONDITION from PARSE_CONDITIONAL */
+    {651, 1089, 0x8},   /* CPP_EVAL_PP_CONDITION from PARSE_CONDITIONAL */
     {652, 670, 0x8},   /* EXIT from FATAL_EXIT */
     {652, 672, 0x8},   /* EXIT from FILE_FATAL */
     {652, 1308, 0x14},   /* EXIT from RMAIN13C */
     {652, 1331, 0x1C},   /* EXIT from RUN_PROGRAM */
-    {653, 166, 0x18A},   /* EXPAND_COMPOUND_ASSIGN from BCC_STATEMENT_MAIN */
-    {653, 186, 0x15C},   /* EXPAND_COMPOUND_ASSIGN from BCC_STMT_MEMBER_NEAR */
-    {653, 758, 0x8},   /* EXPAND_COMPOUND_ASSIGN from GENERATE_BITFIELD_OP_ASSIGN */
-    {653, 773, 0x14},   /* EXPAND_COMPOUND_ASSIGN from GEN_FLOAT_POSTINC_DEC */
-    {653, 1083, 0x9E},   /* EXPAND_COMPOUND_ASSIGN from PARSE_BLOCK_BODY */
-    {653, 1145, 0xBE},   /* EXPAND_COMPOUND_ASSIGN from PARSE_STATEMENT_C */
-    {653, 1514, 0x1A},   /* EXPAND_COMPOUND_ASSIGN from TYPECHECK_OPERATOR */
-    {654, 758, 0x8},   /* EXPAND_COMPOUND_ASSIGN_ALT from GENERATE_BITFIELD_OP_ASSIGN */
-    {654, 1109, 0x114},   /* EXPAND_COMPOUND_ASSIGN_ALT from PARSE_EXTERNAL_DECLARATIONS */
+    {653, 166, 0x18A},   /* C_EXPAND_COMPOUND_ASSIGN from BCC_STATEMENT_MAIN */
+    {653, 186, 0x15C},   /* C_EXPAND_COMPOUND_ASSIGN from BCC_STMT_MEMBER_NEAR */
+    {653, 758, 0x8},   /* C_EXPAND_COMPOUND_ASSIGN from GENERATE_BITFIELD_OP_ASSIGN */
+    {653, 773, 0x14},   /* C_EXPAND_COMPOUND_ASSIGN from GEN_FLOAT_POSTINC_DEC */
+    {653, 1083, 0x9E},   /* C_EXPAND_COMPOUND_ASSIGN from PARSE_BLOCK_BODY */
+    {653, 1145, 0xBE},   /* C_EXPAND_COMPOUND_ASSIGN from PARSE_STATEMENT_C */
+    {653, 1514, 0x1A},   /* C_EXPAND_COMPOUND_ASSIGN from TYPECHECK_OPERATOR */
+    {654, 758, 0x8},   /* CPP_EXPAND_COMPOUND_ASSIGN from GENERATE_BITFIELD_OP_ASSIGN */
+    {654, 1109, 0x114},   /* CPP_EXPAND_COMPOUND_ASSIGN from PARSE_EXTERNAL_DECLARATIONS */
     {655, 76, 0x118},   /* EXPAND_CONSTRUCTOR_BODY from ANALYZE_NEW_EXPRESSION */
     {655, 233, 0xE6},   /* EXPAND_CONSTRUCTOR_BODY from BUILD_DEREF */
     {655, 299, 0xD6},   /* EXPAND_CONSTRUCTOR_BODY from BUILD_STATIC_CONSTRUCTORS */
@@ -5016,7 +5016,7 @@ const StackDrop STACK_DROPS[] = {
     {664, 420, 0x1C},   /* EXPR_BANK_RESET from COMPILE_CONSTRUCTOR */
     {664, 1109, 0x126},   /* EXPR_BANK_RESET from PARSE_EXTERNAL_DECLARATIONS */
     {664, 1255, 0x3A},   /* EXPR_BANK_RESET from REPLAY_FUNCTION_BODY */
-    {665, 653, 0xA},   /* EXPR_CONTAINS_CALL from EXPAND_COMPOUND_ASSIGN */
+    {665, 653, 0xA},   /* EXPR_CONTAINS_CALL from C_EXPAND_COMPOUND_ASSIGN */
     {665, 665, 0x8},   /* EXPR_CONTAINS_CALL from EXPR_CONTAINS_CALL */
     {666, 70, 0x2E},   /* EXPR_HAS_ERROR from ANALYZE_CALL */
     {666, 71, 0x78},   /* EXPR_HAS_ERROR from ANALYZE_COMMA_EXPR */
@@ -5045,7 +5045,7 @@ const StackDrop STACK_DROPS[] = {
     {666, 420, 0xF0},   /* EXPR_HAS_ERROR from COMPILE_CONSTRUCTOR */
     {666, 431, 0x54},   /* EXPR_HAS_ERROR from CONSTRUCT_TEMP_OBJECT */
     {666, 432, 0x5E},   /* EXPR_HAS_ERROR from CONST_EXPR_VALUE_BODY */
-    {666, 651, 0x74},   /* EXPR_HAS_ERROR from EVAL_CONSTANT_CONDITION */
+    {666, 651, 0x74},   /* EXPR_HAS_ERROR from CPP_EVAL_PP_CONDITION */
     {666, 660, 0xB2},   /* EXPR_HAS_ERROR from EXPAND_SPECIAL_MEMBER_BODY */
     {666, 666, 0xA},   /* EXPR_HAS_ERROR from EXPR_HAS_ERROR */
     {666, 806, 0x86},   /* EXPR_HAS_ERROR from INIT_CLASS_OBJECT */
@@ -5083,11 +5083,11 @@ const StackDrop STACK_DROPS[] = {
     {671, 661, 0xD2},   /* FILE_APPEND_CALLBACK from EXPAND_WILDCARDS */
     {672, 1226, 0x13E},   /* FILE_FATAL from READ_CONFIG_AND_ARGS */
     {673, 1226, 0x13A},   /* FILE_TEST from READ_CONFIG_AND_ARGS */
-    {674, 561, 0x18},   /* FILE_TIME from EMIT_DEPENDENCY_RECORD */
-    {674, 1047, 0x14},   /* FILE_TIME from OBJ_WRITE_FILE_STAMP */
+    {674, 561, 0x18},   /* FILE_TIME from ASM_WRITE_DEPENDENCY */
+    {674, 1047, 0x14},   /* FILE_TIME from OBJ_WRITE_DEPENDENCY */
     {674, 1157, 0x5C},   /* FILE_TIME from PCH_DEPENDENCIES_CHANGED */
     {674, 1256, 0x170},   /* FILE_TIME from REPLAY_PREAMBLE */
-    {675, 1078, 0x12},   /* FIND_ASM_MEMBER from PARSE_ASM_MEMBER */
+    {675, 1078, 0x12},   /* FIND_ASM_MEMBER from CPP_PARSE_ASM_MEMBER */
     {676, 166, 0x80},   /* FIND_ASSIGNED_REGISTER from BCC_STATEMENT_MAIN */
     {676, 516, 0x20},   /* FIND_ASSIGNED_REGISTER from ELIMINATE_REDUNDANT_LOADS */
     {676, 764, 0x2A},   /* FIND_ASSIGNED_REGISTER from GENERATE_FUNCTION_CODE */
@@ -5179,9 +5179,9 @@ const StackDrop STACK_DROPS[] = {
     {693, 696, 0x1C},   /* FIND_MEMBER_IN_BASES from FIND_MEMBER_QUIET */
     {693, 697, 0x1C},   /* FIND_MEMBER_IN_BASES from FIND_MEMBER_REPORT */
     {694, 900, 0x12},   /* FIND_MEMBER_IN_SCOPE from LOOKUP_MEMBER */
-    {694, 1079, 0x26},   /* FIND_MEMBER_IN_SCOPE from PARSE_ASM_MEMBER_ALT */
+    {694, 1079, 0x26},   /* FIND_MEMBER_IN_SCOPE from C_PARSE_ASM_MEMBER */
     {695, 900, 0x26},   /* FIND_MEMBER_IN_STRUCT from LOOKUP_MEMBER */
-    {695, 1079, 0x3A},   /* FIND_MEMBER_IN_STRUCT from PARSE_ASM_MEMBER_ALT */
+    {695, 1079, 0x3A},   /* FIND_MEMBER_IN_STRUCT from C_PARSE_ASM_MEMBER */
     {696, 234, 0x18},   /* FIND_MEMBER_QUIET from BUILD_DESTRUCTOR_BODY */
     {696, 844, 0x20},   /* FIND_MEMBER_QUIET from IS_CAST_AHEAD */
     {696, 896, 0x2E},   /* FIND_MEMBER_QUIET from LIST_PARSE */
@@ -5217,14 +5217,14 @@ const StackDrop STACK_DROPS[] = {
     {697, 1511, 0x1E},   /* FIND_MEMBER_REPORT from TRY_BINARY_OPERATOR_CALL */
     {697, 1513, 0x1C},   /* FIND_MEMBER_REPORT from TRY_UNARY_OPERATOR_CALL */
     {697, 1529, 0x16},   /* FIND_MEMBER_REPORT from TYPE_DECLARE */
-    {698, 1144, 0xE},   /* FIND_NAMED_FUNCTION from PARSE_STARTUP_EXIT */
-    {699, 1144, 0xE},   /* FIND_NAMED_FUNCTION_PREPARED from PARSE_STARTUP_EXIT */
+    {698, 1144, 0xE},   /* C_FIND_FUNCTION from PARSE_STARTUP_EXIT */
+    {699, 1144, 0xE},   /* CPP_FIND_FUNCTION from PARSE_STARTUP_EXIT */
     {700, 343, 0xE},   /* FIND_NAME_IN_LIST from DECLARE_NAMED_TYPE */
     {700, 1139, 0x48},   /* FIND_NAME_IN_LIST from PARSE_QUALIFIED_NAME */
-    {701, 25, 0x12},   /* FIND_NODE_BY_SERIAL from ADD_LINENUM_ENTRY */
+    {701, 25, 0x12},   /* FIND_NODE_BY_SERIAL from OBJ_ADD_LINE_NUMBER */
     {701, 400, 0xC},   /* FIND_NODE_BY_SERIAL from CLONE_NODE_KEEP_SERIAL */
     {701, 401, 0xC},   /* FIND_NODE_BY_SERIAL from CLONE_NODE_NEW_SERIAL */
-    {701, 524, 0xC},   /* FIND_NODE_BY_SERIAL from EMIT_ASM_LINE_MARK */
+    {701, 524, 0xC},   /* FIND_NODE_BY_SERIAL from ASM_ADD_LINE_NUMBER */
     {701, 1464, 0xE},   /* FIND_NODE_BY_SERIAL from STREAM_DECODE_TOKEN */
     {702, 1566, 0x80},   /* FIND_OR_ADD_PREAMBLE from WRITE_PCH_ENTRY */
     {703, 166, 0x58},   /* FIND_OR_ADD_VARIABLE from BCC_STATEMENT_MAIN */
@@ -5237,7 +5237,7 @@ const StackDrop STACK_DROPS[] = {
     {703, 473, 0x30},   /* FIND_OR_ADD_VARIABLE from DECLARE_HIDDEN_RETURN_PARAM */
     {703, 478, 0x22},   /* FIND_OR_ADD_VARIABLE from DECLARE_PARAMETERS */
     {703, 485, 0x2C},   /* FIND_OR_ADD_VARIABLE from DECLARE_VARIABLE */
-    {703, 640, 0x1C},   /* FIND_OR_ADD_VARIABLE from ENCODE_ASM_SYMBOL */
+    {703, 640, 0x1C},   /* FIND_OR_ADD_VARIABLE from C_ENCODE_ASM_SYMBOL */
     {703, 1021, 0x10},   /* FIND_OR_ADD_VARIABLE from NEW_VARIABLE_NODE */
     {703, 1083, 0x96},   /* FIND_OR_ADD_VARIABLE from PARSE_BLOCK_BODY */
     {703, 1094, 0x70},   /* FIND_OR_ADD_VARIABLE from PARSE_DECLARATION */
@@ -5253,7 +5253,7 @@ const StackDrop STACK_DROPS[] = {
     {706, 1109, 0x8C},   /* FIND_REAL_TARGET from PARSE_EXTERNAL_DECLARATIONS */
     {706, 1289, 0xC},   /* FIND_REAL_TARGET from RESOLVE_JUMP_TARGETS */
     {707, 620, 0x1A},   /* FIND_SEGMENT from EMIT_STACK_CHECK */
-    {707, 1365, 0xC},   /* FIND_SEGMENT from SELECT_SEGMENT */
+    {707, 1365, 0xC},   /* FIND_SEGMENT from OBJ_SELECT_SEGMENT */
     {708, 901, 0xC},   /* FIND_SYMBOL_IN_SCOPES from LOOKUP_NAME */
     {708, 1139, 0x46},   /* FIND_SYMBOL_IN_SCOPES from PARSE_QUALIFIED_NAME */
     {708, 1536, 0xC},   /* FIND_SYMBOL_IN_SCOPES from TYPE_LOOKUP */
@@ -5270,7 +5270,7 @@ const StackDrop STACK_DROPS[] = {
     {709, 1364, 0x52},   /* FIND_USER_CONVERSION from SELECT_OVERLOAD */
     {710, 36, 0xE},   /* FIND_VALUE_REGISTER from ADD_REGISTER_REQUEST */
     {710, 54, 0x1E},   /* FIND_VALUE_REGISTER from ALLOCATE_REGISTERS */
-    {711, 426, 0x5E},   /* FINISH_COMPILATION from COMPILE_ONE_FILE */
+    {711, 426, 0x5E},   /* C_END_COMPILE from COMPILE_ONE_FILE */
     {712, 655, 0x18},   /* FINISH_CONSTRUCTOR_BODY from EXPAND_CONSTRUCTOR_BODY */
     {712, 660, 0x12},   /* FINISH_CONSTRUCTOR_BODY from EXPAND_SPECIAL_MEMBER_BODY */
     {712, 1100, 0x20A},   /* FINISH_CONSTRUCTOR_BODY from PARSE_DO */
@@ -5350,7 +5350,7 @@ const StackDrop STACK_DROPS[] = {
     {725, 1083, 0x62},   /* FOLD_CONSTANT_NODE from PARSE_BLOCK_BODY */
     {725, 1090, 0x22},   /* FOLD_CONSTANT_NODE from PARSE_CONSTANT_EXPR */
     {725, 1106, 0x84},   /* FOLD_CONSTANT_NODE from PARSE_EXPRESSION */
-    {725, 1137, 0x2A},   /* FOLD_CONSTANT_NODE from PARSE_PP_IF_EXPRESSION */
+    {725, 1137, 0x2A},   /* FOLD_CONSTANT_NODE from C_EVAL_PP_CONDITION */
     {725, 1145, 0x62},   /* FOLD_CONSTANT_NODE from PARSE_STATEMENT_C */
     {725, 1343, 0x54},   /* FOLD_CONSTANT_NODE from SCALE_INDEX */
     {725, 1435, 0x2E},   /* FOLD_CONSTANT_NODE from STASSIGN */
@@ -5548,7 +5548,7 @@ const StackDrop STACK_DROPS[] = {
     {745, 1265, 0xC},   /* FREE_EXPR_TREE from REPORT_EXPR_ERROR */
     {745, 1411, 0xC},   /* FREE_EXPR_TREE from SIMPLIFY_NODE */
     {746, 258, 0x12},   /* FREE_INIT_LIST from BUILD_VBASE_INITS */
-    {747, 711, 0xE},   /* FREE_OWNER_TAG from FINISH_COMPILATION */
+    {747, 711, 0xE},   /* FREE_OWNER_TAG from C_END_COMPILE */
     {747, 1393, 0x8},   /* FREE_OWNER_TAG from SHUT_DOWN_BACKEND */
     {748, 264, 0xD8},   /* FREE_PARAM_ITEM from PARSE_EXTERNAL_DECLARATION */
     {748, 474, 0x26},   /* FREE_PARAM_ITEM from DECLARE_IMPLICIT_MEMBERS */
@@ -5841,7 +5841,7 @@ const StackDrop STACK_DROPS[] = {
     {778, 426, 0x5C},   /* GET_DEFAULT_OWNER_TAG from COMPILE_ONE_FILE */
     {779, 86, 0x46},   /* GET_PREPARED_FLAGS from APPEND_EXPRESSION_BLOCK */
     {779, 95, 0x44},   /* GET_PREPARED_FLAGS from APPEND_RETURN_JUMP_BLOCK */
-    {779, 319, 0x12},   /* GET_PREPARED_FLAGS from EMIT_SYMBOL_SPELLING */
+    {779, 319, 0x12},   /* GET_PREPARED_FLAGS from CPP_PUT_SYMBOL_NAME */
     {779, 424, 0x80},   /* GET_PREPARED_FLAGS from COMPILE_FUNCTION_DEFINITION */
     {779, 819, 0x5A},   /* GET_PREPARED_FLAGS from INIT_REFERENCE */
     {779, 820, 0x60},   /* GET_PREPARED_FLAGS from INIT_SCALAR */
@@ -5857,74 +5857,74 @@ const StackDrop STACK_DROPS[] = {
     {779, 1155, 0x72},   /* GET_PREPARED_FLAGS from PARSE_WHILE */
     {779, 1346, 0x2A},   /* GET_PREPARED_FLAGS from SCAN_ASM_OPERANDS */
     {779, 1352, 0x14},   /* GET_PREPARED_FLAGS from SCAN_FILE_SYMBOLS */
-    {780, 509, 0xA},   /* GET_PREPARED_SYMBOL from DUMP_ALL */
-    {780, 567, 0xE},   /* GET_PREPARED_SYMBOL from EMIT_EXTDEF_PUBDEF_RECORDS */
-    {780, 1496, 0x8},   /* GET_PREPARED_SYMBOL from SYMBOL_CATEGORY */
-    {780, 1499, 0x8},   /* GET_PREPARED_SYMBOL from SYMBOL_TYPE_OF_STORAGE */
-    {781, 166, 0x1DE},   /* GET_STRING_LITERAL_SYMBOL from BCC_STATEMENT_MAIN */
-    {781, 534, 0xB2},   /* GET_STRING_LITERAL_SYMBOL from EMIT_COMPARE */
-    {781, 535, 0xD4},   /* GET_STRING_LITERAL_SYMBOL from EMIT_COND_JUMP_FALSE */
-    {781, 568, 0x3A},   /* GET_STRING_LITERAL_SYMBOL from EMIT_FLOAT_CONSTANT */
-    {781, 1050, 0x56},   /* GET_STRING_LITERAL_SYMBOL from OBJ_WRITE_MODULE */
-    {781, 1083, 0x144},   /* GET_STRING_LITERAL_SYMBOL from PARSE_BLOCK_BODY */
-    {782, 577, 0x50},   /* GET_SYMBOL_KIND from EMIT_HELPER_CALL */
-    {782, 605, 0xC},   /* GET_SYMBOL_KIND from EMIT_PROC_OR_LABEL */
-    {782, 703, 0xE},   /* GET_SYMBOL_KIND from FIND_OR_ADD_VARIABLE */
-    {782, 766, 0x3E},   /* GET_SYMBOL_KIND from GENERATE_INTRINSIC_CALL */
-    {782, 767, 0xA0},   /* GET_SYMBOL_KIND from GENERATE_OPERATOR */
-    {783, 166, 0xE2},   /* GET_SYMBOL_OFFSET from BCC_STATEMENT_MAIN */
-    {783, 186, 0xB4},   /* GET_SYMBOL_OFFSET from BCC_STMT_MEMBER_NEAR */
-    {783, 486, 0xA},   /* GET_SYMBOL_OFFSET from DECODE_ASM_SYMBOL */
-    {783, 534, 0x76},   /* GET_SYMBOL_OFFSET from EMIT_COMPARE */
-    {783, 536, 0x9C},   /* GET_SYMBOL_OFFSET from EMIT_COND_JUMP_TRUE */
-    {783, 572, 0x40A},   /* GET_SYMBOL_OFFSET from EMIT_FUNCTION_BODY */
-    {783, 613, 0x62},   /* GET_SYMBOL_OFFSET from EMIT_RETURN_VALUE */
-    {783, 763, 0x2A},   /* GET_SYMBOL_OFFSET from GENERATE_EXPRESSION */
-    {783, 766, 0x3E},   /* GET_SYMBOL_OFFSET from GENERATE_INTRINSIC_CALL */
-    {783, 767, 0x28},   /* GET_SYMBOL_OFFSET from GENERATE_OPERATOR */
-    {783, 1001, 0x3A},   /* GET_SYMBOL_OFFSET from NEW_EXPRESSION_BLOCK */
-    {783, 1048, 0x16},   /* GET_SYMBOL_OFFSET from OBJ_WRITE_FIXUP */
-    {783, 1053, 0x30},   /* GET_SYMBOL_OFFSET from OBJ_WRITE_SEGMENT_DATA */
-    {783, 1083, 0x9C},   /* GET_SYMBOL_OFFSET from PARSE_BLOCK_BODY */
-    {783, 1145, 0x8E},   /* GET_SYMBOL_OFFSET from PARSE_STATEMENT_C */
-    {784, 576, 0xC},   /* GET_SYMBOL_SEGMENT from EMIT_GROUP_PREFIX */
-    {784, 577, 0x50},   /* GET_SYMBOL_SEGMENT from EMIT_HELPER_CALL */
-    {784, 703, 0xE},   /* GET_SYMBOL_SEGMENT from FIND_OR_ADD_VARIABLE */
-    {784, 767, 0xA0},   /* GET_SYMBOL_SEGMENT from GENERATE_OPERATOR */
-    {785, 577, 0x50},   /* GET_SYMBOL_TYPE from EMIT_HELPER_CALL */
-    {785, 605, 0xC},   /* GET_SYMBOL_TYPE from EMIT_PROC_OR_LABEL */
-    {785, 621, 0xC},   /* GET_SYMBOL_TYPE from EMIT_STARTUP_EXIT_RECORD */
-    {785, 703, 0xE},   /* GET_SYMBOL_TYPE from FIND_OR_ADD_VARIABLE */
-    {785, 767, 0xA0},   /* GET_SYMBOL_TYPE from GENERATE_OPERATOR */
-    {786, 703, 0xE},   /* GET_SYMBOL_WORD_10 from FIND_OR_ADD_VARIABLE */
+    {780, 509, 0xA},   /* GET_PREPARED_SYMBOL from CPP_WRITE_ASM_EXTERNALS */
+    {780, 567, 0xE},   /* GET_PREPARED_SYMBOL from CPP_WRITE_OBJ_SYMBOLS */
+    {780, 1496, 0x8},   /* GET_PREPARED_SYMBOL from CPP_SYMBOL_CLASS */
+    {780, 1499, 0x8},   /* GET_PREPARED_SYMBOL from CPP_SYMBOL_TYPE */
+    {781, 166, 0x1DE},   /* C_LITERAL_SYMBOL from BCC_STATEMENT_MAIN */
+    {781, 534, 0xB2},   /* C_LITERAL_SYMBOL from EMIT_COMPARE */
+    {781, 535, 0xD4},   /* C_LITERAL_SYMBOL from EMIT_COND_JUMP_FALSE */
+    {781, 568, 0x3A},   /* C_LITERAL_SYMBOL from EMIT_FLOAT_CONSTANT */
+    {781, 1050, 0x56},   /* C_LITERAL_SYMBOL from OBJ_FINISH_OUTPUT */
+    {781, 1083, 0x144},   /* C_LITERAL_SYMBOL from PARSE_BLOCK_BODY */
+    {782, 577, 0x50},   /* C_SYMBOL_CLASS from EMIT_HELPER_CALL */
+    {782, 605, 0xC},   /* C_SYMBOL_CLASS from ASM_DEFINE_SYMBOL */
+    {782, 703, 0xE},   /* C_SYMBOL_CLASS from FIND_OR_ADD_VARIABLE */
+    {782, 766, 0x3E},   /* C_SYMBOL_CLASS from GENERATE_INTRINSIC_CALL */
+    {782, 767, 0xA0},   /* C_SYMBOL_CLASS from GENERATE_OPERATOR */
+    {783, 166, 0xE2},   /* C_SYMBOL_OFFSET from BCC_STATEMENT_MAIN */
+    {783, 186, 0xB4},   /* C_SYMBOL_OFFSET from BCC_STMT_MEMBER_NEAR */
+    {783, 486, 0xA},   /* C_SYMBOL_OFFSET from DECODE_ASM_SYMBOL */
+    {783, 534, 0x76},   /* C_SYMBOL_OFFSET from EMIT_COMPARE */
+    {783, 536, 0x9C},   /* C_SYMBOL_OFFSET from EMIT_COND_JUMP_TRUE */
+    {783, 572, 0x40A},   /* C_SYMBOL_OFFSET from EMIT_FUNCTION_BODY */
+    {783, 613, 0x62},   /* C_SYMBOL_OFFSET from EMIT_RETURN_VALUE */
+    {783, 763, 0x2A},   /* C_SYMBOL_OFFSET from GENERATE_EXPRESSION */
+    {783, 766, 0x3E},   /* C_SYMBOL_OFFSET from GENERATE_INTRINSIC_CALL */
+    {783, 767, 0x28},   /* C_SYMBOL_OFFSET from GENERATE_OPERATOR */
+    {783, 1001, 0x3A},   /* C_SYMBOL_OFFSET from NEW_EXPRESSION_BLOCK */
+    {783, 1048, 0x16},   /* C_SYMBOL_OFFSET from OBJ_WRITE_FIXUP */
+    {783, 1053, 0x30},   /* C_SYMBOL_OFFSET from OBJ_WRITE_SEGMENT_DATA */
+    {783, 1083, 0x9C},   /* C_SYMBOL_OFFSET from PARSE_BLOCK_BODY */
+    {783, 1145, 0x8E},   /* C_SYMBOL_OFFSET from PARSE_STATEMENT_C */
+    {784, 576, 0xC},   /* C_SYMBOL_SEGMENT from EMIT_GROUP_PREFIX */
+    {784, 577, 0x50},   /* C_SYMBOL_SEGMENT from EMIT_HELPER_CALL */
+    {784, 703, 0xE},   /* C_SYMBOL_SEGMENT from FIND_OR_ADD_VARIABLE */
+    {784, 767, 0xA0},   /* C_SYMBOL_SEGMENT from GENERATE_OPERATOR */
+    {785, 577, 0x50},   /* C_SYMBOL_TYPE from EMIT_HELPER_CALL */
+    {785, 605, 0xC},   /* C_SYMBOL_TYPE from ASM_DEFINE_SYMBOL */
+    {785, 621, 0xC},   /* C_SYMBOL_TYPE from EMIT_STARTUP_EXIT_RECORD */
+    {785, 703, 0xE},   /* C_SYMBOL_TYPE from FIND_OR_ADD_VARIABLE */
+    {785, 767, 0xA0},   /* C_SYMBOL_TYPE from GENERATE_OPERATOR */
+    {786, 703, 0xE},   /* C_SYMBOL_VAR_ENTRY from FIND_OR_ADD_VARIABLE */
     {787, 559, 0x16},   /* GET_TYPE_DEBUG_ID from EMIT_DEBUG_TYPE */
-    {787, 567, 0x18},   /* GET_TYPE_DEBUG_ID from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {787, 567, 0x18},   /* GET_TYPE_DEBUG_ID from CPP_WRITE_OBJ_SYMBOLS */
     {787, 573, 0xC},   /* GET_TYPE_DEBUG_ID from EMIT_FUNCTION_DEBUG_RECORD */
-    {788, 531, 0x18},   /* GET_TYPE_FLAGS from EMIT_CALL_INSTRUCTION */
-    {788, 605, 0xC},   /* GET_TYPE_FLAGS from EMIT_PROC_OR_LABEL */
-    {788, 606, 0x14},   /* GET_TYPE_FLAGS from EMIT_PROLOGUE */
-    {788, 621, 0xC},   /* GET_TYPE_FLAGS from EMIT_STARTUP_EXIT_RECORD */
-    {789, 166, 0xB6},   /* GET_TYPE_FLAGS_ALT from BCC_STATEMENT_MAIN */
-    {789, 176, 0x46},   /* GET_TYPE_FLAGS_ALT from BCC_STMT_CONVERT_NEAR */
-    {789, 182, 0x6C},   /* GET_TYPE_FLAGS_ALT from BCC_STMT_FINISH_NEAR */
-    {789, 186, 0xDA},   /* GET_TYPE_FLAGS_ALT from BCC_STMT_MEMBER_NEAR */
-    {789, 438, 0x1C},   /* GET_TYPE_FLAGS_ALT from CONVERT_EXPRESSION_TYPE */
-    {789, 489, 0xC},   /* GET_TYPE_FLAGS_ALT from DEFAULT_SEGMENT_NODE */
-    {789, 1083, 0xF0},   /* GET_TYPE_FLAGS_ALT from PARSE_BLOCK_BODY */
-    {789, 1106, 0xB0},   /* GET_TYPE_FLAGS_ALT from PARSE_EXPRESSION */
-    {789, 1145, 0xE2},   /* GET_TYPE_FLAGS_ALT from PARSE_STATEMENT_C */
-    {789, 1204, 0x10},   /* GET_TYPE_FLAGS_ALT from PUSH_ARGUMENT */
-    {789, 1435, 0x36},   /* GET_TYPE_FLAGS_ALT from STASSIGN */
-    {789, 1440, 0x2A},   /* GET_TYPE_FLAGS_ALT from STBIN5 */
-    {789, 1444, 0x5A},   /* GET_TYPE_FLAGS_ALT from STCVT4 */
-    {789, 1450, 0x32},   /* GET_TYPE_FLAGS_ALT from STCVTA */
-    {789, 1514, 0x52},   /* GET_TYPE_FLAGS_ALT from TYPECHECK_OPERATOR */
-    {790, 565, 0xC},   /* GET_TYPE_KIND from EMIT_EPILOGUE */
-    {790, 703, 0xE},   /* GET_TYPE_KIND from FIND_OR_ADD_VARIABLE */
-    {790, 998, 0xC},   /* GET_TYPE_KIND from NEW_CONSTANT_EXPR */
-    {790, 1004, 0xC},   /* GET_TYPE_KIND from NEW_EXPR_NODE_MODE */
-    {790, 1012, 0xC},   /* GET_TYPE_KIND from NEW_REAL_CONSTANT_NODE */
-    {791, 760, 0x1A},   /* GET_TYPE_QUALIFIERS from GENERATE_CALL */
+    {788, 531, 0x18},   /* C_FUNCTION_FLAGS from EMIT_CALL_INSTRUCTION */
+    {788, 605, 0xC},   /* C_FUNCTION_FLAGS from ASM_DEFINE_SYMBOL */
+    {788, 606, 0x14},   /* C_FUNCTION_FLAGS from EMIT_PROLOGUE */
+    {788, 621, 0xC},   /* C_FUNCTION_FLAGS from EMIT_STARTUP_EXIT_RECORD */
+    {789, 166, 0xB6},   /* C_POINTER_MODE from BCC_STATEMENT_MAIN */
+    {789, 176, 0x46},   /* C_POINTER_MODE from BCC_STMT_CONVERT_NEAR */
+    {789, 182, 0x6C},   /* C_POINTER_MODE from BCC_STMT_FINISH_NEAR */
+    {789, 186, 0xDA},   /* C_POINTER_MODE from BCC_STMT_MEMBER_NEAR */
+    {789, 438, 0x1C},   /* C_POINTER_MODE from CONVERT_EXPRESSION_TYPE */
+    {789, 489, 0xC},   /* C_POINTER_MODE from DEFAULT_SEGMENT_NODE */
+    {789, 1083, 0xF0},   /* C_POINTER_MODE from PARSE_BLOCK_BODY */
+    {789, 1106, 0xB0},   /* C_POINTER_MODE from PARSE_EXPRESSION */
+    {789, 1145, 0xE2},   /* C_POINTER_MODE from PARSE_STATEMENT_C */
+    {789, 1204, 0x10},   /* C_POINTER_MODE from PUSH_ARGUMENT */
+    {789, 1435, 0x36},   /* C_POINTER_MODE from STASSIGN */
+    {789, 1440, 0x2A},   /* C_POINTER_MODE from STBIN5 */
+    {789, 1444, 0x5A},   /* C_POINTER_MODE from STCVT4 */
+    {789, 1450, 0x32},   /* C_POINTER_MODE from STCVTA */
+    {789, 1514, 0x52},   /* C_POINTER_MODE from TYPECHECK_OPERATOR */
+    {790, 565, 0xC},   /* C_TYPE_KIND from EMIT_EPILOGUE */
+    {790, 703, 0xE},   /* C_TYPE_KIND from FIND_OR_ADD_VARIABLE */
+    {790, 998, 0xC},   /* C_TYPE_KIND from C_NEW_CONSTANT_NODE */
+    {790, 1004, 0xC},   /* C_TYPE_KIND from C_NEW_NODE_WITH_FLAGS */
+    {790, 1012, 0xC},   /* C_TYPE_KIND from NEW_REAL_CONSTANT_NODE */
+    {791, 760, 0x1A},   /* C_CALL_CONVENTION from GENERATE_CALL */
     {792, 291, 0x122},   /* GUARD_STATIC_LOCAL_INIT from COMPILE_PENDING_DEFINITIONS */
     {792, 1094, 0x3A},   /* GUARD_STATIC_LOCAL_INIT from PARSE_DECLARATION */
     {793, 1226, 0x158},   /* HANDLE_CPP_EXT_OPTION from READ_CONFIG_AND_ARGS */
@@ -5950,8 +5950,8 @@ const StackDrop STACK_DROPS[] = {
     {802, 797, 0x1A},   /* IGNORE_OPTION from HANDLE_SUBTABLE_OPTION */
     {803, 282, 0xE},   /* IMPLMEMB from CAN_DEFAULT_CONSTRUCT */
     {804, 337, 0x4},   /* INITTYPE from INIT_TYPE_POOLS */
-    {805, 209, 0xC},   /* INIT_BACKEND from BEGIN_BACKEND_OUTPUT */
-    {805, 210, 0xC},   /* INIT_BACKEND from BEGIN_BACKEND_PHASE */
+    {805, 209, 0xC},   /* INIT_BACKEND from C_BEGIN_OUTPUT */
+    {805, 210, 0xC},   /* INIT_BACKEND from CPP_BEGIN_OUTPUT */
     {806, 1097, 0x10},   /* INIT_CLASS_OBJECT from PARSE_DECL_INITIALIZER */
     {806, 1109, 0x4C},   /* INIT_CLASS_OBJECT from PARSE_EXTERNAL_DECLARATIONS */
     {807, 805, 0xA},   /* INIT_CODEGEN_POOLS from INIT_BACKEND */
@@ -5987,8 +5987,8 @@ const StackDrop STACK_DROPS[] = {
     {820, 498, 0x1A},   /* INIT_SCALAR from DEFINE_SCALAR_INITIALIZER */
     {820, 815, 0x1A},   /* INIT_SCALAR from INIT_OBJECT */
     {820, 1142, 0x1A},   /* INIT_SCALAR from PARSE_SCALAR_INITIALIZER */
-    {821, 209, 0xC},   /* INIT_SEGMENT_NAMES from BEGIN_BACKEND_OUTPUT */
-    {821, 210, 0xC},   /* INIT_SEGMENT_NAMES from BEGIN_BACKEND_PHASE */
+    {821, 209, 0xC},   /* INIT_SEGMENT_NAMES from C_BEGIN_OUTPUT */
+    {821, 210, 0xC},   /* INIT_SEGMENT_NAMES from CPP_BEGIN_OUTPUT */
     {822, 809, 0x42},   /* INIT_SIZED_ARRAY from INIT_DECLARATOR */
     {822, 815, 0x24},   /* INIT_SIZED_ARRAY from INIT_OBJECT */
     {823, 815, 0x18},   /* INIT_STRUCT_MEMBERS from INIT_OBJECT */
@@ -6001,12 +6001,12 @@ const StackDrop STACK_DROPS[] = {
     {826, 882, 0x8},   /* INPUT_POSITION from LEX_NEWLINE */
     {827, 882, 0x8},   /* INPUT_REFILL from LEX_NEWLINE */
     {828, 513, 0xC},   /* INPUT_UNGET from DUMP_SOURCE_LINES */
-    {829, 549, 0x8},   /* INSERT_NODE_MARK_FRAGMENT from EMIT_DEBUG_E_DIRECTIVE */
-    {829, 565, 0xC},   /* INSERT_NODE_MARK_FRAGMENT from EMIT_EPILOGUE */
-    {829, 572, 0xC},   /* INSERT_NODE_MARK_FRAGMENT from EMIT_FUNCTION_BODY */
-    {830, 606, 0x6},   /* INSERT_OFFSET_MARK_FRAGMENT from EMIT_PROLOGUE */
-    {831, 523, 0xE},   /* INSN_OPERAND_FORMAT from EMIT_ASM_INSTRUCTION */
-    {832, 523, 0xE},   /* INSTRUCTION_SIZE from EMIT_ASM_INSTRUCTION */
+    {829, 549, 0x8},   /* OBJ_LEAVE_SCOPE from ASM_LEAVE_SCOPE */
+    {829, 565, 0xC},   /* OBJ_LEAVE_SCOPE from EMIT_EPILOGUE */
+    {829, 572, 0xC},   /* OBJ_LEAVE_SCOPE from EMIT_FUNCTION_BODY */
+    {830, 606, 0x6},   /* OBJ_ENTER_SCOPE from EMIT_PROLOGUE */
+    {831, 523, 0xE},   /* INSN_OPERAND_FORMAT from ASM_PUT_INSTRUCTION */
+    {832, 523, 0xE},   /* INSTRUCTION_SIZE from ASM_PUT_INSTRUCTION */
     {833, 10, 0x12},   /* INTERN_QUALIFIED_TYPE from ADD_CV_QUALIFIERS */
     {833, 275, 0x34},   /* INTERN_QUALIFIED_TYPE from DECLARE_COPY_CONSTRUCTOR */
     {833, 276, 0x34},   /* INTERN_QUALIFIED_TYPE from DECLARE_ASSIGNMENT */
@@ -6077,20 +6077,20 @@ const StackDrop STACK_DROPS[] = {
     {838, 1489, 0xAC},   /* IS_ADDRESSABLE_NODE from STUNARY */
     {838, 1514, 0x1A},   /* IS_ADDRESSABLE_NODE from TYPECHECK_OPERATOR */
     {839, 166, 0x2C},   /* IS_BARE_DECLARATOR from BCC_STATEMENT_MAIN */
-    {840, 166, 0x1F6},   /* IS_BASED_POINTER from BCC_STATEMENT_MAIN */
-    {840, 176, 0x46},   /* IS_BASED_POINTER from BCC_STMT_CONVERT_NEAR */
-    {840, 182, 0x6C},   /* IS_BASED_POINTER from BCC_STMT_FINISH_NEAR */
-    {840, 186, 0x11C},   /* IS_BASED_POINTER from BCC_STMT_MEMBER_NEAR */
-    {840, 438, 0x1C},   /* IS_BASED_POINTER from CONVERT_EXPRESSION_TYPE */
-    {840, 1083, 0xF0},   /* IS_BASED_POINTER from PARSE_BLOCK_BODY */
-    {840, 1106, 0xB0},   /* IS_BASED_POINTER from PARSE_EXPRESSION */
-    {840, 1145, 0xE2},   /* IS_BASED_POINTER from PARSE_STATEMENT_C */
-    {840, 1435, 0x36},   /* IS_BASED_POINTER from STASSIGN */
-    {840, 1440, 0x2A},   /* IS_BASED_POINTER from STBIN5 */
-    {840, 1444, 0x46},   /* IS_BASED_POINTER from STCVT4 */
-    {840, 1450, 0x32},   /* IS_BASED_POINTER from STCVTA */
-    {840, 1456, 0x68},   /* IS_BASED_POINTER from STINIT */
-    {840, 1514, 0x52},   /* IS_BASED_POINTER from TYPECHECK_OPERATOR */
+    {840, 166, 0x1F6},   /* C_IS_BASED_POINTER from BCC_STATEMENT_MAIN */
+    {840, 176, 0x46},   /* C_IS_BASED_POINTER from BCC_STMT_CONVERT_NEAR */
+    {840, 182, 0x6C},   /* C_IS_BASED_POINTER from BCC_STMT_FINISH_NEAR */
+    {840, 186, 0x11C},   /* C_IS_BASED_POINTER from BCC_STMT_MEMBER_NEAR */
+    {840, 438, 0x1C},   /* C_IS_BASED_POINTER from CONVERT_EXPRESSION_TYPE */
+    {840, 1083, 0xF0},   /* C_IS_BASED_POINTER from PARSE_BLOCK_BODY */
+    {840, 1106, 0xB0},   /* C_IS_BASED_POINTER from PARSE_EXPRESSION */
+    {840, 1145, 0xE2},   /* C_IS_BASED_POINTER from PARSE_STATEMENT_C */
+    {840, 1435, 0x36},   /* C_IS_BASED_POINTER from STASSIGN */
+    {840, 1440, 0x2A},   /* C_IS_BASED_POINTER from STBIN5 */
+    {840, 1444, 0x46},   /* C_IS_BASED_POINTER from STCVT4 */
+    {840, 1450, 0x32},   /* C_IS_BASED_POINTER from STCVTA */
+    {840, 1456, 0x68},   /* C_IS_BASED_POINTER from STINIT */
+    {840, 1514, 0x52},   /* C_IS_BASED_POINTER from TYPECHECK_OPERATOR */
     {841, 2, 0x16},   /* IS_BASE_CLASS from ACCESS_MODE_VIA_BASES */
     {841, 73, 0x14},   /* IS_BASE_CLASS from ANALYZE_DOT_STAR */
     {841, 75, 0x20},   /* IS_BASE_CLASS from ANALYZE_MEMBER_SELECT */
@@ -6154,7 +6154,7 @@ const StackDrop STACK_DROPS[] = {
     {843, 1109, 0x9C},   /* IS_BLOCK_EMPTY from PARSE_EXTERNAL_DECLARATIONS */
     {843, 1289, 0x16},   /* IS_BLOCK_EMPTY from RESOLVE_JUMP_TARGETS */
     {844, 264, 0x9E},   /* IS_CAST_AHEAD from PARSE_EXTERNAL_DECLARATION */
-    {844, 651, 0x4A},   /* IS_CAST_AHEAD from EVAL_CONSTANT_CONDITION */
+    {844, 651, 0x4A},   /* IS_CAST_AHEAD from CPP_EVAL_PP_CONDITION */
     {844, 806, 0x5A},   /* IS_CAST_AHEAD from INIT_CLASS_OBJECT */
     {844, 820, 0x46},   /* IS_CAST_AHEAD from INIT_SCALAR */
     {844, 824, 0xCA},   /* IS_CAST_AHEAD from INIT_UNSIZED_ARRAY */
@@ -6180,7 +6180,7 @@ const StackDrop STACK_DROPS[] = {
     {847, 420, 0x7A},   /* IS_CONSTRUCTOR_CALL_AHEAD from COMPILE_CONSTRUCTOR */
     {847, 432, 0x32},   /* IS_CONSTRUCTOR_CALL_AHEAD from CONST_EXPR_VALUE_BODY */
     {847, 649, 0x58},   /* IS_CONSTRUCTOR_CALL_AHEAD from ENUM_BUILD */
-    {847, 651, 0x48},   /* IS_CONSTRUCTOR_CALL_AHEAD from EVAL_CONSTANT_CONDITION */
+    {847, 651, 0x48},   /* IS_CONSTRUCTOR_CALL_AHEAD from CPP_EVAL_PP_CONDITION */
     {847, 819, 0x3E},   /* IS_CONSTRUCTOR_CALL_AHEAD from INIT_REFERENCE */
     {847, 820, 0x44},   /* IS_CONSTRUCTOR_CALL_AHEAD from INIT_SCALAR */
     {847, 823, 0x90},   /* IS_CONSTRUCTOR_CALL_AHEAD from INIT_STRUCT_MEMBERS */
@@ -6430,7 +6430,7 @@ const StackDrop STACK_DROPS[] = {
     {871, 761, 0x46},   /* JOIN_BLOCK_CHAINS from GENERATE_CONVERSION */
     {871, 763, 0x2C},   /* JOIN_BLOCK_CHAINS from GENERATE_EXPRESSION */
     {871, 1014, 0x10},   /* JOIN_BLOCK_CHAINS from NEW_RETURN_JUMP_BLOCK */
-    {871, 1077, 0x20},   /* JOIN_BLOCK_CHAINS from PARSE_ASM_JUMP_LABEL_ALT */
+    {871, 1077, 0x20},   /* JOIN_BLOCK_CHAINS from C_PARSE_ASM_JUMP */
     {871, 1081, 0x28},   /* JOIN_BLOCK_CHAINS from PARSE_ASM_STATEMENT */
     {871, 1083, 0x6C},   /* JOIN_BLOCK_CHAINS from PARSE_BLOCK_BODY */
     {871, 1109, 0x7A},   /* JOIN_BLOCK_CHAINS from PARSE_EXTERNAL_DECLARATIONS */
@@ -6457,7 +6457,7 @@ const StackDrop STACK_DROPS[] = {
     {872, 1122, 0x10},   /* JOIN_COMMA_EXPR from PARSE_INLINE_STATEMENTS */
     {872, 1127, 0x1E},   /* JOIN_COMMA_EXPR from PARSE_MEMBER_INITIALIZERS */
     {872, 1305, 0x10},   /* JOIN_COMMA_EXPR from REVERSE_LIST_TO_COMMA */
-    {873, 808, 0x24},   /* KIND_TIMES_10 from INIT_COMPILER_TABLES */
+    {873, 808, 0x24},   /* C_BASIC_TYPE from INIT_COMPILER_TABLES */
     {874, 534, 0x22},   /* LABEL_REGISTER_NEED from EMIT_COMPARE */
     {874, 613, 0xE},   /* LABEL_REGISTER_NEED from EMIT_RETURN_VALUE */
     {874, 630, 0x1A},   /* LABEL_REGISTER_NEED from EMIT_TEST_ZERO */
@@ -6489,12 +6489,12 @@ const StackDrop STACK_DROPS[] = {
     {878, 166, 0x6E},   /* LEX_DEFINED from BCC_STATEMENT_MAIN */
     {878, 186, 0xB8},   /* LEX_DEFINED from BCC_STMT_MEMBER_NEAR */
     {878, 393, 0x1E},   /* LEX_DEFINED from CLASSIFY_IDENTIFIER */
-    {878, 651, 0x48},   /* LEX_DEFINED from EVAL_CONSTANT_CONDITION */
+    {878, 651, 0x48},   /* LEX_DEFINED from CPP_EVAL_PP_CONDITION */
     {878, 883, 0x66},   /* LEX_DEFINED from LEX_NEXT_TOKEN */
     {878, 1083, 0xA0},   /* LEX_DEFINED from PARSE_BLOCK_BODY */
     {878, 1090, 0x34},   /* LEX_DEFINED from PARSE_CONSTANT_EXPR */
     {878, 1109, 0xC0},   /* LEX_DEFINED from PARSE_EXTERNAL_DECLARATIONS */
-    {878, 1137, 0x3C},   /* LEX_DEFINED from PARSE_PP_IF_EXPRESSION */
+    {878, 1137, 0x3C},   /* LEX_DEFINED from C_EVAL_PP_CONDITION */
     {879, 406, 0x1A},   /* LEX_ERROR from COLLECT_MACRO_ARGUMENTS */
     {880, 166, 0x16},   /* LEX_HASH from BCC_STATEMENT_MAIN */
     {880, 883, 0xE},   /* LEX_HASH from LEX_NEXT_TOKEN */
@@ -6507,7 +6507,7 @@ const StackDrop STACK_DROPS[] = {
     {883, 168, 0x22},   /* LEX_NEXT_TOKEN from BCC_STMT_ALLOC */
     {883, 173, 0x1A},   /* LEX_NEXT_TOKEN from BCC_STMT_BUILD */
     {883, 348, 0xC},   /* LEX_NEXT_TOKEN from BUILD_BASIC_TYPES */
-    {883, 651, 0x1E},   /* LEX_NEXT_TOKEN from EVAL_CONSTANT_CONDITION */
+    {883, 651, 0x1E},   /* LEX_NEXT_TOKEN from CPP_EVAL_PP_CONDITION */
     {883, 884, 0x8},   /* LEX_NEXT_TOKEN from LEX_READ */
     {883, 1090, 0xA},   /* LEX_NEXT_TOKEN from PARSE_CONSTANT_EXPR */
     {883, 1098, 0x1E},   /* LEX_NEXT_TOKEN from PARSE_DECL_SPECIFIERS */
@@ -6519,7 +6519,7 @@ const StackDrop STACK_DROPS[] = {
     {884, 156, 0x3C},   /* LEX_READ from BCC_PARSE_MACRO */
     {885, 166, 0x92},   /* LEX_STRING_ESCAPE from BCC_STATEMENT_MAIN */
     {886, 166, 0x9E},   /* LEX_WARNING from BCC_STATEMENT_MAIN */
-    {887, 651, 0x2C},   /* LEX_WHITESPACE from EVAL_CONSTANT_CONDITION */
+    {887, 651, 0x2C},   /* LEX_WHITESPACE from CPP_EVAL_PP_CONDITION */
     {887, 883, 0xE},   /* LEX_WHITESPACE from LEX_NEXT_TOKEN */
     {887, 1090, 0x18},   /* LEX_WHITESPACE from PARSE_CONSTANT_EXPR */
     {887, 1165, 0x14},   /* LEX_WHITESPACE from PEEK_TOKEN */
@@ -6577,7 +6577,7 @@ const StackDrop STACK_DROPS[] = {
     {899, 1455, 0x92},   /* LOG2_POWER_OF_TWO from STEVALN */
     {899, 1456, 0x9E},   /* LOG2_POWER_OF_TWO from STINIT */
     {899, 1514, 0x4C},   /* LOG2_POWER_OF_TWO from TYPECHECK_OPERATOR */
-    {900, 1079, 0x14},   /* LOOKUP_MEMBER from PARSE_ASM_MEMBER_ALT */
+    {900, 1079, 0x14},   /* LOOKUP_MEMBER from C_PARSE_ASM_MEMBER */
     {900, 1449, 0x10},   /* LOOKUP_MEMBER from STCVT9 */
     {901, 206, 0xC},   /* LOOKUP_NAME from BCC_TYPE_RESOLVE_NAME */
     {901, 264, 0x62},   /* LOOKUP_NAME from PARSE_EXTERNAL_DECLARATION */
@@ -6599,10 +6599,10 @@ const StackDrop STACK_DROPS[] = {
     {903, 185, 0x1C},   /* LOOKUP_SYMBOL from BCC_STMT_LOOKUP */
     {903, 189, 0xE},   /* LOOKUP_SYMBOL from BCC_STMT_SPECIAL_CHECK */
     {903, 250, 0x12},   /* LOOKUP_SYMBOL from BUILD_SYMBOL_OPERAND */
-    {903, 477, 0x14},   /* LOOKUP_SYMBOL from DECLARE_NAMED_GLOBAL */
-    {903, 640, 0x1C},   /* LOOKUP_SYMBOL from ENCODE_ASM_SYMBOL */
-    {903, 698, 0xE},   /* LOOKUP_SYMBOL from FIND_NAMED_FUNCTION */
-    {903, 1077, 0x12},   /* LOOKUP_SYMBOL from PARSE_ASM_JUMP_LABEL_ALT */
+    {903, 477, 0x14},   /* LOOKUP_SYMBOL from C_DECLARE_RUNTIME_SYMBOL */
+    {903, 640, 0x1C},   /* LOOKUP_SYMBOL from C_ENCODE_ASM_SYMBOL */
+    {903, 698, 0xE},   /* LOOKUP_SYMBOL from C_FIND_FUNCTION */
+    {903, 1077, 0x12},   /* LOOKUP_SYMBOL from C_PARSE_ASM_JUMP */
     {903, 1133, 0x54},   /* LOOKUP_SYMBOL from PARSE_PARAMETER_LIST */
     {903, 1454, 0x10},   /* LOOKUP_SYMBOL from STDEFARG */
     {904, 79, 0xC},   /* LOWER_EXPRESSION from APPEND_ANALYZED_EXPRESSION */
@@ -7031,7 +7031,7 @@ const StackDrop STACK_DROPS[] = {
     {948, 424, 0x72},   /* MAKE_UNARY_NODE from COMPILE_FUNCTION_DEFINITION */
     {948, 431, 0x10},   /* MAKE_UNARY_NODE from CONSTRUCT_TEMP_OBJECT */
     {948, 469, 0xE},   /* MAKE_UNARY_NODE from DECAY_TO_POINTER */
-    {948, 651, 0x5E},   /* MAKE_UNARY_NODE from EVAL_CONSTANT_CONDITION */
+    {948, 651, 0x5E},   /* MAKE_UNARY_NODE from CPP_EVAL_PP_CONDITION */
     {948, 819, 0x18},   /* MAKE_UNARY_NODE from INIT_REFERENCE */
     {948, 820, 0x20},   /* MAKE_UNARY_NODE from INIT_SCALAR */
     {948, 823, 0xA6},   /* MAKE_UNARY_NODE from INIT_STRUCT_MEMBERS */
@@ -7065,8 +7065,8 @@ const StackDrop STACK_DROPS[] = {
     {952, 289, 0xE6},   /* MANGLE_FUNCTION_PREFIX from EMIT_USED_VTABLES */
     {952, 309, 0x16},   /* MANGLE_FUNCTION_PREFIX from MANGLE_WHOLE_NAME */
     {952, 529, 0x9C},   /* MANGLE_FUNCTION_PREFIX from EMIT_BLOCK_INSTRUCTIONS */
-    {952, 543, 0x3E},   /* MANGLE_FUNCTION_PREFIX from EMIT_DD_ADDRESS */
-    {952, 567, 0x52},   /* MANGLE_FUNCTION_PREFIX from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {952, 543, 0x3E},   /* MANGLE_FUNCTION_PREFIX from ASM_PUT_FAR_ADDRESS */
+    {952, 567, 0x52},   /* MANGLE_FUNCTION_PREFIX from CPP_WRITE_OBJ_SYMBOLS */
     {952, 572, 0xA6},   /* MANGLE_FUNCTION_PREFIX from EMIT_FUNCTION_BODY */
     {952, 606, 0x46},   /* MANGLE_FUNCTION_PREFIX from EMIT_PROLOGUE */
     {952, 607, 0x46},   /* MANGLE_FUNCTION_PREFIX from EMIT_PUBDEF_RECORD */
@@ -7078,12 +7078,12 @@ const StackDrop STACK_DROPS[] = {
     {954, 288, 0x38},   /* MANGLE_PLAIN_NAME from EMIT_VTABLE */
     {954, 291, 0x190},   /* MANGLE_PLAIN_NAME from COMPILE_PENDING_DEFINITIONS */
     {954, 309, 0x16},   /* MANGLE_PLAIN_NAME from MANGLE_WHOLE_NAME */
-    {954, 319, 0x32},   /* MANGLE_PLAIN_NAME from EMIT_SYMBOL_SPELLING */
+    {954, 319, 0x32},   /* MANGLE_PLAIN_NAME from CPP_PUT_SYMBOL_NAME */
     {954, 376, 0xC0},   /* MANGLE_PLAIN_NAME from CHECK_INITIALIZATION */
     {954, 529, 0xB0},   /* MANGLE_PLAIN_NAME from EMIT_BLOCK_INSTRUCTIONS */
-    {954, 567, 0x68},   /* MANGLE_PLAIN_NAME from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {954, 567, 0x68},   /* MANGLE_PLAIN_NAME from CPP_WRITE_OBJ_SYMBOLS */
     {954, 572, 0xA8},   /* MANGLE_PLAIN_NAME from EMIT_FUNCTION_BODY */
-    {954, 605, 0x52},   /* MANGLE_PLAIN_NAME from EMIT_PROC_OR_LABEL */
+    {954, 605, 0x52},   /* MANGLE_PLAIN_NAME from ASM_DEFINE_SYMBOL */
     {954, 606, 0x5A},   /* MANGLE_PLAIN_NAME from EMIT_PROLOGUE */
     {954, 607, 0x5A},   /* MANGLE_PLAIN_NAME from EMIT_PUBDEF_RECORD */
     {954, 952, 0x14},   /* MANGLE_PLAIN_NAME from MANGLE_FUNCTION_PREFIX */
@@ -7092,11 +7092,11 @@ const StackDrop STACK_DROPS[] = {
     {955, 73, 0xAA},   /* MANGLE_SYMBOL_NAME from ANALYZE_DOT_STAR */
     {955, 249, 0x74},   /* MANGLE_SYMBOL_NAME from BUILD_SYMBOL_EXPR */
     {955, 288, 0x18},   /* MANGLE_SYMBOL_NAME from EMIT_VTABLE */
-    {955, 319, 0x12},   /* MANGLE_SYMBOL_NAME from EMIT_SYMBOL_SPELLING */
-    {955, 509, 0x36},   /* MANGLE_SYMBOL_NAME from DUMP_ALL */
+    {955, 319, 0x12},   /* MANGLE_SYMBOL_NAME from CPP_PUT_SYMBOL_NAME */
+    {955, 509, 0x36},   /* MANGLE_SYMBOL_NAME from CPP_WRITE_ASM_EXTERNALS */
     {955, 529, 0x7C},   /* MANGLE_SYMBOL_NAME from EMIT_BLOCK_INSTRUCTIONS */
-    {955, 543, 0x1E},   /* MANGLE_SYMBOL_NAME from EMIT_DD_ADDRESS */
-    {955, 567, 0x34},   /* MANGLE_SYMBOL_NAME from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {955, 543, 0x1E},   /* MANGLE_SYMBOL_NAME from ASM_PUT_FAR_ADDRESS */
+    {955, 567, 0x34},   /* MANGLE_SYMBOL_NAME from CPP_WRITE_OBJ_SYMBOLS */
     {955, 572, 0x86},   /* MANGLE_SYMBOL_NAME from EMIT_FUNCTION_BODY */
     {955, 587, 0x5E},   /* MANGLE_SYMBOL_NAME from EMIT_INSN_NODE_NODE */
     {955, 606, 0x26},   /* MANGLE_SYMBOL_NAME from EMIT_PROLOGUE */
@@ -7256,7 +7256,7 @@ const StackDrop STACK_DROPS[] = {
     {980, 980, 0x14},   /* NARROWEST_EXPR_KIND from NARROWEST_EXPR_KIND */
     {980, 982, 0xA},   /* NARROWEST_EXPR_KIND from NARROW_INTEGER_EXPR */
     {980, 1083, 0xDC},   /* NARROWEST_EXPR_KIND from PARSE_BLOCK_BODY */
-    {980, 1137, 0x34},   /* NARROWEST_EXPR_KIND from PARSE_PP_IF_EXPRESSION */
+    {980, 1137, 0x34},   /* NARROWEST_EXPR_KIND from C_EVAL_PP_CONDITION */
     {980, 1145, 0x82},   /* NARROWEST_EXPR_KIND from PARSE_STATEMENT_C */
     {981, 166, 0x1D8},   /* NARROW_FAR_POINTER from BCC_STATEMENT_MAIN */
     {981, 176, 0x28},   /* NARROW_FAR_POINTER from BCC_STMT_CONVERT_NEAR */
@@ -7335,11 +7335,11 @@ const StackDrop STACK_DROPS[] = {
     {985, 1147, 0x78},   /* NEAR_PTR_BASES_MATCH from PARSE_STATEMENT_LIST */
     {985, 1193, 0x88},   /* NEAR_PTR_BASES_MATCH from PREPARE_BINARY_OPERANDS */
     {985, 1513, 0x74},   /* NEAR_PTR_BASES_MATCH from TRY_UNARY_OPERATOR_CALL */
-    {986, 489, 0xC},   /* NEAR_PTR_SUBKIND from DEFAULT_SEGMENT_NODE */
-    {986, 761, 0x1C},   /* NEAR_PTR_SUBKIND from GENERATE_CONVERSION */
-    {986, 1109, 0x114},   /* NEAR_PTR_SUBKIND from PARSE_EXTERNAL_DECLARATIONS */
-    {986, 1204, 0x10},   /* NEAR_PTR_SUBKIND from PUSH_ARGUMENT */
-    {987, 319, 0x10},   /* NEEDS_CPP_MANGLING from EMIT_SYMBOL_SPELLING */
+    {986, 489, 0xC},   /* CPP_POINTER_MODE from DEFAULT_SEGMENT_NODE */
+    {986, 761, 0x1C},   /* CPP_POINTER_MODE from GENERATE_CONVERSION */
+    {986, 1109, 0x114},   /* CPP_POINTER_MODE from PARSE_EXTERNAL_DECLARATIONS */
+    {986, 1204, 0x10},   /* CPP_POINTER_MODE from PUSH_ARGUMENT */
+    {987, 319, 0x10},   /* NEEDS_CPP_MANGLING from CPP_PUT_SYMBOL_NAME */
     {987, 512, 0x1A},   /* NEEDS_CPP_MANGLING from DUMP_ONE */
     {988, 70, 0x8A},   /* NEEDS_REFERENCE_TEMP from ANALYZE_CALL */
     {988, 71, 0xB2},   /* NEEDS_REFERENCE_TEMP from ANALYZE_COMMA_EXPR */
@@ -7384,9 +7384,9 @@ const StackDrop STACK_DROPS[] = {
     {991, 1489, 0x18},   /* NEW_ARRAY_TYPE from STUNARY */
     {992, 1081, 0x20},   /* NEW_ASM_STATEMENT_BLOCK from PARSE_ASM_STATEMENT */
     {992, 1145, 0x6A},   /* NEW_ASM_STATEMENT_BLOCK from PARSE_STATEMENT_C */
-    {993, 166, 0x102},   /* NEW_BITFIELD_NODE from BCC_STATEMENT_MAIN */
-    {993, 1083, 0x134},   /* NEW_BITFIELD_NODE from PARSE_BLOCK_BODY */
-    {993, 1450, 0x1A},   /* NEW_BITFIELD_NODE from STCVTA */
+    {993, 166, 0x102},   /* C_NEW_BITFIELD_NODE from BCC_STATEMENT_MAIN */
+    {993, 1083, 0x134},   /* C_NEW_BITFIELD_NODE from PARSE_BLOCK_BODY */
+    {993, 1450, 0x1A},   /* C_NEW_BITFIELD_NODE from STCVTA */
     {994, 1007, 0x8},   /* NEW_BLOCK from NEW_LABEL */
     {995, 86, 0xAE},   /* NEW_BRANCH_BLOCK from APPEND_EXPRESSION_BLOCK */
     {995, 90, 0x16},   /* NEW_BRANCH_BLOCK from APPEND_JUMP_IF_FALSE_BLOCK */
@@ -7448,23 +7448,23 @@ const StackDrop STACK_DROPS[] = {
     {997, 1203, 0x12},   /* NEW_CODE_NODE from PUSH_ADDRESS_ARGUMENT */
     {997, 1204, 0x16},   /* NEW_CODE_NODE from PUSH_ARGUMENT */
     {997, 1211, 0x1A},   /* NEW_CODE_NODE from PUSH_FLOAT_ARGUMENT */
-    {998, 166, 0x8C},   /* NEW_CONSTANT_EXPR from BCC_STATEMENT_MAIN */
-    {998, 182, 0x52},   /* NEW_CONSTANT_EXPR from BCC_STMT_FINISH_NEAR */
-    {998, 186, 0xDC},   /* NEW_CONSTANT_EXPR from BCC_STMT_MEMBER_NEAR */
-    {998, 536, 0x1A},   /* NEW_CONSTANT_EXPR from EMIT_COND_JUMP_TRUE */
-    {998, 725, 0x30},   /* NEW_CONSTANT_EXPR from FOLD_CONSTANT_NODE */
-    {998, 763, 0x2E},   /* NEW_CONSTANT_EXPR from GENERATE_EXPRESSION */
-    {998, 1083, 0xC4},   /* NEW_CONSTANT_EXPR from PARSE_BLOCK_BODY */
-    {998, 1090, 0x3E},   /* NEW_CONSTANT_EXPR from PARSE_CONSTANT_EXPR */
-    {998, 1137, 0x46},   /* NEW_CONSTANT_EXPR from PARSE_PP_IF_EXPRESSION */
-    {998, 1145, 0x88},   /* NEW_CONSTANT_EXPR from PARSE_STATEMENT_C */
-    {998, 1288, 0x10},   /* NEW_CONSTANT_EXPR from RESOLVE_IDENTIFIER */
-    {998, 1438, 0x12},   /* NEW_CONSTANT_EXPR from STBIN3 */
-    {998, 1445, 0x10},   /* NEW_CONSTANT_EXPR from STCVT5 */
-    {998, 1450, 0x18},   /* NEW_CONSTANT_EXPR from STCVTA */
-    {998, 1455, 0x2C},   /* NEW_CONSTANT_EXPR from STEVALN */
-    {998, 1489, 0x16},   /* NEW_CONSTANT_EXPR from STUNARY */
-    {998, 1514, 0x1E},   /* NEW_CONSTANT_EXPR from TYPECHECK_OPERATOR */
+    {998, 166, 0x8C},   /* C_NEW_CONSTANT_NODE from BCC_STATEMENT_MAIN */
+    {998, 182, 0x52},   /* C_NEW_CONSTANT_NODE from BCC_STMT_FINISH_NEAR */
+    {998, 186, 0xDC},   /* C_NEW_CONSTANT_NODE from BCC_STMT_MEMBER_NEAR */
+    {998, 536, 0x1A},   /* C_NEW_CONSTANT_NODE from EMIT_COND_JUMP_TRUE */
+    {998, 725, 0x30},   /* C_NEW_CONSTANT_NODE from FOLD_CONSTANT_NODE */
+    {998, 763, 0x2E},   /* C_NEW_CONSTANT_NODE from GENERATE_EXPRESSION */
+    {998, 1083, 0xC4},   /* C_NEW_CONSTANT_NODE from PARSE_BLOCK_BODY */
+    {998, 1090, 0x3E},   /* C_NEW_CONSTANT_NODE from PARSE_CONSTANT_EXPR */
+    {998, 1137, 0x46},   /* C_NEW_CONSTANT_NODE from C_EVAL_PP_CONDITION */
+    {998, 1145, 0x88},   /* C_NEW_CONSTANT_NODE from PARSE_STATEMENT_C */
+    {998, 1288, 0x10},   /* C_NEW_CONSTANT_NODE from RESOLVE_IDENTIFIER */
+    {998, 1438, 0x12},   /* C_NEW_CONSTANT_NODE from STBIN3 */
+    {998, 1445, 0x10},   /* C_NEW_CONSTANT_NODE from STCVT5 */
+    {998, 1450, 0x18},   /* C_NEW_CONSTANT_NODE from STCVTA */
+    {998, 1455, 0x2C},   /* C_NEW_CONSTANT_NODE from STEVALN */
+    {998, 1489, 0x16},   /* C_NEW_CONSTANT_NODE from STUNARY */
+    {998, 1514, 0x1E},   /* C_NEW_CONSTANT_NODE from TYPECHECK_OPERATOR */
     {999, 166, 0x11C},   /* NEW_CONSTANT_NODE from BCC_STATEMENT_MAIN */
     {999, 186, 0x134},   /* NEW_CONSTANT_NODE from BCC_STMT_MEMBER_NEAR */
     {999, 420, 0x74},   /* NEW_CONSTANT_NODE from COMPILE_CONSTRUCTOR */
@@ -7523,24 +7523,24 @@ const StackDrop STACK_DROPS[] = {
     {1001, 1147, 0x36},   /* NEW_EXPRESSION_BLOCK from PARSE_STATEMENT_LIST */
     {1001, 1149, 0x98},   /* NEW_EXPRESSION_BLOCK from PARSE_SWITCH */
     {1002, 1145, 0x88},   /* NEW_EXPR_LEAF from PARSE_STATEMENT_C */
-    {1003, 166, 0xFC},   /* NEW_EXPR_NODE from BCC_STATEMENT_MAIN */
-    {1003, 176, 0x14},   /* NEW_EXPR_NODE from BCC_STMT_CONVERT_NEAR */
-    {1003, 182, 0x1C},   /* NEW_EXPR_NODE from BCC_STMT_FINISH_NEAR */
-    {1003, 438, 0x22},   /* NEW_EXPR_NODE from CONVERT_EXPRESSION_TYPE */
-    {1003, 1343, 0x14},   /* NEW_EXPR_NODE from SCALE_INDEX */
-    {1003, 1448, 0xE},   /* NEW_EXPR_NODE from STCVT8 */
-    {1003, 1450, 0x1A},   /* NEW_EXPR_NODE from STCVTA */
-    {1003, 1453, 0x12},   /* NEW_EXPR_NODE from STCVTD */
-    {1003, 1514, 0x20},   /* NEW_EXPR_NODE from TYPECHECK_OPERATOR */
-    {1004, 182, 0x1E},   /* NEW_EXPR_NODE_MODE from BCC_STMT_FINISH_NEAR */
-    {1004, 186, 0xCE},   /* NEW_EXPR_NODE_MODE from BCC_STMT_MEMBER_NEAR */
-    {1004, 250, 0x16},   /* NEW_EXPR_NODE_MODE from BUILD_SYMBOL_OPERAND */
-    {1004, 1083, 0xB6},   /* NEW_EXPR_NODE_MODE from PARSE_BLOCK_BODY */
-    {1004, 1090, 0x5E},   /* NEW_EXPR_NODE_MODE from PARSE_CONSTANT_EXPR */
-    {1004, 1106, 0x5A},   /* NEW_EXPR_NODE_MODE from PARSE_EXPRESSION */
-    {1004, 1145, 0xA8},   /* NEW_EXPR_NODE_MODE from PARSE_STATEMENT_C */
-    {1004, 1455, 0x96},   /* NEW_EXPR_NODE_MODE from STEVALN */
-    {1004, 1489, 0x1A},   /* NEW_EXPR_NODE_MODE from STUNARY */
+    {1003, 166, 0xFC},   /* C_NEW_NODE from BCC_STATEMENT_MAIN */
+    {1003, 176, 0x14},   /* C_NEW_NODE from BCC_STMT_CONVERT_NEAR */
+    {1003, 182, 0x1C},   /* C_NEW_NODE from BCC_STMT_FINISH_NEAR */
+    {1003, 438, 0x22},   /* C_NEW_NODE from CONVERT_EXPRESSION_TYPE */
+    {1003, 1343, 0x14},   /* C_NEW_NODE from SCALE_INDEX */
+    {1003, 1448, 0xE},   /* C_NEW_NODE from STCVT8 */
+    {1003, 1450, 0x1A},   /* C_NEW_NODE from STCVTA */
+    {1003, 1453, 0x12},   /* C_NEW_NODE from C_ADDRESS_OF */
+    {1003, 1514, 0x20},   /* C_NEW_NODE from TYPECHECK_OPERATOR */
+    {1004, 182, 0x1E},   /* C_NEW_NODE_WITH_FLAGS from BCC_STMT_FINISH_NEAR */
+    {1004, 186, 0xCE},   /* C_NEW_NODE_WITH_FLAGS from BCC_STMT_MEMBER_NEAR */
+    {1004, 250, 0x16},   /* C_NEW_NODE_WITH_FLAGS from BUILD_SYMBOL_OPERAND */
+    {1004, 1083, 0xB6},   /* C_NEW_NODE_WITH_FLAGS from PARSE_BLOCK_BODY */
+    {1004, 1090, 0x5E},   /* C_NEW_NODE_WITH_FLAGS from PARSE_CONSTANT_EXPR */
+    {1004, 1106, 0x5A},   /* C_NEW_NODE_WITH_FLAGS from PARSE_EXPRESSION */
+    {1004, 1145, 0xA8},   /* C_NEW_NODE_WITH_FLAGS from PARSE_STATEMENT_C */
+    {1004, 1455, 0x96},   /* C_NEW_NODE_WITH_FLAGS from STEVALN */
+    {1004, 1489, 0x1A},   /* C_NEW_NODE_WITH_FLAGS from STUNARY */
     {1005, 237, 0x10},   /* NEW_FUNCTION_TYPE from BUILD_FUNCTION_TYPE */
     {1006, 86, 0xAC},   /* NEW_JUMP_BLOCK from APPEND_EXPRESSION_BLOCK */
     {1006, 89, 0x12},   /* NEW_JUMP_BLOCK from APPEND_JUMP_BLOCK */
@@ -7560,7 +7560,7 @@ const StackDrop STACK_DROPS[] = {
     {1006, 933, 0x96},   /* NEW_JUMP_BLOCK from MAKE_JUMP_IF_TRUE_BLOCK */
     {1006, 1001, 0x44},   /* NEW_JUMP_BLOCK from NEW_EXPRESSION_BLOCK */
     {1006, 1014, 0x18},   /* NEW_JUMP_BLOCK from NEW_RETURN_JUMP_BLOCK */
-    {1006, 1077, 0x16},   /* NEW_JUMP_BLOCK from PARSE_ASM_JUMP_LABEL_ALT */
+    {1006, 1077, 0x16},   /* NEW_JUMP_BLOCK from C_PARSE_ASM_JUMP */
     {1006, 1083, 0xFA},   /* NEW_JUMP_BLOCK from PARSE_BLOCK_BODY */
     {1006, 1094, 0x194},   /* NEW_JUMP_BLOCK from PARSE_DECLARATION */
     {1006, 1109, 0xD0},   /* NEW_JUMP_BLOCK from PARSE_EXTERNAL_DECLARATIONS */
@@ -7714,64 +7714,64 @@ const StackDrop STACK_DROPS[] = {
     {1031, 1052, 0xE},   /* OBJ_BEGIN_RECORD from OBJ_WRITE_RECORD */
     {1032, 1052, 0xA},   /* OBJ_END_RECORD from OBJ_WRITE_RECORD */
     {1033, 1564, 0x1C},   /* OBJ_FLUSH_QUEUED_WORDS from WRITE_OBJECT_CODE */
-    {1034, 565, 0xA},   /* OBJ_NOP from EMIT_EPILOGUE */
+    {1034, 565, 0xA},   /* OBJ_END_PROC from EMIT_EPILOGUE */
     {1035, 1031, 0x6},   /* OBJ_OUT_BYTE from OBJ_BEGIN_RECORD */
     {1036, 1048, 0x1A},   /* OBJ_PATCH_FIXUP_WORD from OBJ_WRITE_FIXUP */
     {1036, 1053, 0x34},   /* OBJ_PATCH_FIXUP_WORD from OBJ_WRITE_SEGMENT_DATA */
     {1037, 1039, 0x8},   /* OBJ_PUT_BYTE from OBJ_PUT_NAME */
-    {1038, 544, 0x8},   /* OBJ_PUT_INDEX from EMIT_DEBUG_BEGIN_SCOPE */
+    {1038, 544, 0x8},   /* OBJ_PUT_INDEX from CPP_DEBUG_SCOPE_START */
     {1038, 555, 0x20},   /* OBJ_PUT_INDEX from EMIT_DEBUG_STRUCT_MEMBERS */
-    {1038, 558, 0x22},   /* OBJ_PUT_INDEX from EMIT_DEBUG_TREE_LOCALS */
+    {1038, 558, 0x22},   /* OBJ_PUT_INDEX from CPP_DEBUG_PARAMETERS */
     {1038, 559, 0x16},   /* OBJ_PUT_INDEX from EMIT_DEBUG_TYPE */
-    {1038, 598, 0x1C},   /* OBJ_PUT_INDEX from EMIT_LOCALS_DEBUG_INFO */
+    {1038, 598, 0x1C},   /* OBJ_PUT_INDEX from C_DEBUG_PARAMETERS */
     {1038, 633, 0x12},   /* OBJ_PUT_INDEX from EMIT_TYPE_DEBUG_INFO */
-    {1038, 1050, 0x58},   /* OBJ_PUT_INDEX from OBJ_WRITE_MODULE */
+    {1038, 1050, 0x58},   /* OBJ_PUT_INDEX from OBJ_FINISH_OUTPUT */
     {1039, 1046, 0x64},   /* OBJ_PUT_NAME from OBJ_WRITE_FILE_ENTRY */
     {1039, 1051, 0xA},   /* OBJ_PUT_NAME from OBJ_WRITE_MODULE_HEADER */
     {1040, 14, 0x16},   /* OBJ_PUT_SYMBOL_NAME from ADD_EXTDEF_ENTRY */
-    {1040, 550, 0x1A},   /* OBJ_PUT_SYMBOL_NAME from EMIT_DEBUG_GLOBALS */
-    {1040, 558, 0xC},   /* OBJ_PUT_SYMBOL_NAME from EMIT_DEBUG_TREE_LOCALS */
-    {1040, 567, 0x1A},   /* OBJ_PUT_SYMBOL_NAME from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {1040, 550, 0x1A},   /* OBJ_PUT_SYMBOL_NAME from CPP_DEBUG_GLOBALS */
+    {1040, 558, 0xC},   /* OBJ_PUT_SYMBOL_NAME from CPP_DEBUG_PARAMETERS */
+    {1040, 567, 0x1A},   /* OBJ_PUT_SYMBOL_NAME from CPP_WRITE_OBJ_SYMBOLS */
     {1040, 573, 0xE},   /* OBJ_PUT_SYMBOL_NAME from EMIT_FUNCTION_DEBUG_RECORD */
     {1040, 606, 0x12},   /* OBJ_PUT_SYMBOL_NAME from EMIT_PROLOGUE */
     {1040, 607, 0x16},   /* OBJ_PUT_SYMBOL_NAME from EMIT_PUBDEF_RECORD */
     {1040, 1564, 0x28},   /* OBJ_PUT_SYMBOL_NAME from WRITE_OBJECT_CODE */
-    {1041, 124, 0x8},   /* OBJ_PUT_WORD from BCC_DEBUG_VALUE_MARK */
-    {1041, 544, 0x8},   /* OBJ_PUT_WORD from EMIT_DEBUG_BEGIN_SCOPE */
-    {1041, 558, 0xA},   /* OBJ_PUT_WORD from EMIT_DEBUG_TREE_LOCALS */
+    {1041, 124, 0x8},   /* OBJ_PUT_WORD from C_DEBUG_SCOPE_START */
+    {1041, 544, 0x8},   /* OBJ_PUT_WORD from CPP_DEBUG_SCOPE_START */
+    {1041, 558, 0xA},   /* OBJ_PUT_WORD from CPP_DEBUG_PARAMETERS */
     {1041, 559, 0x16},   /* OBJ_PUT_WORD from EMIT_DEBUG_TYPE */
-    {1041, 567, 0x18},   /* OBJ_PUT_WORD from EMIT_EXTDEF_PUBDEF_RECORDS */
+    {1041, 567, 0x18},   /* OBJ_PUT_WORD from CPP_WRITE_OBJ_SYMBOLS */
     {1041, 573, 0xC},   /* OBJ_PUT_WORD from EMIT_FUNCTION_DEBUG_RECORD */
-    {1041, 598, 0x1C},   /* OBJ_PUT_WORD from EMIT_LOCALS_DEBUG_INFO */
-    {1041, 601, 0x1E},   /* OBJ_PUT_WORD from EMIT_OBJ_SYMBOLS */
+    {1041, 598, 0x1C},   /* OBJ_PUT_WORD from C_DEBUG_PARAMETERS */
+    {1041, 601, 0x1E},   /* OBJ_PUT_WORD from C_WRITE_OBJ_SYMBOLS */
     {1041, 607, 0x14},   /* OBJ_PUT_WORD from EMIT_PUBDEF_RECORD */
     {1041, 633, 0x12},   /* OBJ_PUT_WORD from EMIT_TYPE_DEBUG_INFO */
     {1042, 1564, 0x1E},   /* OBJ_QUEUE_WORD from WRITE_OBJECT_CODE */
-    {1043, 468, 0xC},   /* OBJ_RECORD_BUFFER from DEBUG_NUMBERS */
-    {1043, 579, 0xC},   /* OBJ_RECORD_BUFFER from EMIT_HEX_BYTE_LIST */
-    {1044, 554, 0x14},   /* OBJ_RECORD_LENGTH from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {1043, 468, 0xC},   /* OBJ_RECORD_BUFFER from CPP_WRITE_DEBUG_BYTES */
+    {1043, 579, 0xC},   /* OBJ_RECORD_BUFFER from C_WRITE_DEBUG_BYTES */
+    {1044, 554, 0x14},   /* OBJ_RECORD_LENGTH from CPP_DEBUG_SCOPE_SYMBOLS */
     {1044, 622, 0xE},   /* OBJ_RECORD_LENGTH from EMIT_STRUCT_DEBUG_INFO */
     {1044, 1538, 0x6},   /* OBJ_RECORD_LENGTH from TYPE_MEMCHECK */
-    {1045, 124, 0x6},   /* OBJ_RESET_RECORD from BCC_DEBUG_VALUE_MARK */
-    {1045, 544, 0x6},   /* OBJ_RESET_RECORD from EMIT_DEBUG_BEGIN_SCOPE */
-    {1045, 558, 0x8},   /* OBJ_RESET_RECORD from EMIT_DEBUG_TREE_LOCALS */
+    {1045, 124, 0x6},   /* OBJ_RESET_RECORD from C_DEBUG_SCOPE_START */
+    {1045, 544, 0x6},   /* OBJ_RESET_RECORD from CPP_DEBUG_SCOPE_START */
+    {1045, 558, 0x8},   /* OBJ_RESET_RECORD from CPP_DEBUG_PARAMETERS */
     {1045, 559, 0x14},   /* OBJ_RESET_RECORD from EMIT_DEBUG_TYPE */
-    {1045, 567, 0xC},   /* OBJ_RESET_RECORD from EMIT_EXTDEF_PUBDEF_RECORDS */
-    {1045, 598, 0x1A},   /* OBJ_RESET_RECORD from EMIT_LOCALS_DEBUG_INFO */
-    {1045, 601, 0x1C},   /* OBJ_RESET_RECORD from EMIT_OBJ_SYMBOLS */
+    {1045, 567, 0xC},   /* OBJ_RESET_RECORD from CPP_WRITE_OBJ_SYMBOLS */
+    {1045, 598, 0x1A},   /* OBJ_RESET_RECORD from C_DEBUG_PARAMETERS */
+    {1045, 601, 0x1C},   /* OBJ_RESET_RECORD from C_WRITE_OBJ_SYMBOLS */
     {1045, 633, 0x10},   /* OBJ_RESET_RECORD from EMIT_TYPE_DEBUG_INFO */
-    {1046, 524, 0xC},   /* OBJ_WRITE_FILE_ENTRY from EMIT_ASM_LINE_MARK */
+    {1046, 524, 0xC},   /* OBJ_WRITE_FILE_ENTRY from ASM_ADD_LINE_NUMBER */
     {1046, 1049, 0x18},   /* OBJ_WRITE_FILE_ENTRY from OBJ_WRITE_LINE_NUMBERS */
-    {1047, 209, 0xC},   /* OBJ_WRITE_FILE_STAMP from BEGIN_BACKEND_OUTPUT */
-    {1047, 210, 0xC},   /* OBJ_WRITE_FILE_STAMP from BEGIN_BACKEND_PHASE */
-    {1048, 1050, 0x70},   /* OBJ_WRITE_FIXUP from OBJ_WRITE_MODULE */
+    {1047, 209, 0xC},   /* OBJ_WRITE_DEPENDENCY from C_BEGIN_OUTPUT */
+    {1047, 210, 0xC},   /* OBJ_WRITE_DEPENDENCY from CPP_BEGIN_OUTPUT */
+    {1048, 1050, 0x70},   /* OBJ_WRITE_FIXUP from OBJ_FINISH_OUTPUT */
     {1048, 1053, 0x1A},   /* OBJ_WRITE_FIXUP from OBJ_WRITE_SEGMENT_DATA */
-    {1049, 1050, 0x54},   /* OBJ_WRITE_LINE_NUMBERS from OBJ_WRITE_MODULE */
-    {1050, 1393, 0x6},   /* OBJ_WRITE_MODULE from SHUT_DOWN_BACKEND */
-    {1051, 1057, 0x5A},   /* OBJ_WRITE_MODULE_HEADER from OPEN_OUTPUT_FILE */
+    {1049, 1050, 0x54},   /* OBJ_WRITE_LINE_NUMBERS from OBJ_FINISH_OUTPUT */
+    {1050, 1393, 0x6},   /* OBJ_FINISH_OUTPUT from SHUT_DOWN_BACKEND */
+    {1051, 1057, 0x5A},   /* OBJ_WRITE_MODULE_HEADER from OBJ_OPEN_OUTPUT */
     {1052, 1046, 0x62},   /* OBJ_WRITE_RECORD from OBJ_WRITE_FILE_ENTRY */
     {1052, 1051, 0x8},   /* OBJ_WRITE_RECORD from OBJ_WRITE_MODULE_HEADER */
-    {1053, 1050, 0x56},   /* OBJ_WRITE_SEGMENT_DATA from OBJ_WRITE_MODULE */
+    {1053, 1050, 0x56},   /* OBJ_WRITE_SEGMENT_DATA from OBJ_FINISH_OUTPUT */
     {1054, 898, 0x92},   /* OFFSET_SEGMENT_RECORDS from LOAD_PCH_FILE */
     {1055, 54, 0x20},   /* REGISTER_CLASS_FOR_SIZE from ALLOCATE_REGISTERS */
     {1055, 166, 0x82},   /* REGISTER_CLASS_FOR_SIZE from BCC_STATEMENT_MAIN */
@@ -7783,7 +7783,7 @@ const StackDrop STACK_DROPS[] = {
     {1055, 1109, 0xA2},   /* REGISTER_CLASS_FOR_SIZE from PARSE_EXTERNAL_DECLARATIONS */
     {1056, 504, 0x14},   /* OPEN_INCLUDE_FILE from DIRECTIVE_INCLUDE */
     {1056, 1256, 0x10E},   /* OPEN_INCLUDE_FILE from REPLAY_PREAMBLE */
-    {1057, 807, 0xA},   /* OPEN_OUTPUT_FILE from INIT_CODEGEN_POOLS */
+    {1057, 807, 0xA},   /* OBJ_OPEN_OUTPUT from INIT_CODEGEN_POOLS */
     {1058, 213, 0x8},   /* OPEN_SESSION_SOURCE from BEGIN_SESSION */
     {1059, 214, 0xA},   /* OPEN_SOURCE_FILE from BEGIN_SOURCE_FILE */
     {1059, 1058, 0xA},   /* OPEN_SOURCE_FILE from OPEN_SESSION_SOURCE */
@@ -7793,7 +7793,7 @@ const StackDrop STACK_DROPS[] = {
     {1061, 743, 0xA},   /* OPERAND_KIND_OPCODE_DELTA from FPU_STORE_NODE_6C */
     {1061, 774, 0xE},   /* OPERAND_KIND_OPCODE_DELTA from GEN_FPU_BINARY_OP */
     {1061, 775, 0x8},   /* OPERAND_KIND_OPCODE_DELTA from GEN_FPU_COMPARE */
-    {1062, 639, 0x12},   /* OPERAND_SEGMENT_OVERRIDE from ENCODE_ASM_INSTRUCTION */
+    {1062, 639, 0x12},   /* OPERAND_SEGMENT_OVERRIDE from OBJ_PUT_INSTRUCTION */
     {1063, 832, 0x10},   /* OPERAND_SIZE from INSTRUCTION_SIZE */
     {1064, 166, 0x9C},   /* OPERAND_TREES_EQUAL from BCC_STATEMENT_MAIN */
     {1064, 465, 0x3C},   /* OPERAND_TREES_EQUAL from CROSS_JUMP_PASS */
@@ -7823,7 +7823,7 @@ const StackDrop STACK_DROPS[] = {
     {1069, 824, 0x1A},   /* PAD_INIT_DATA from INIT_UNSIZED_ARRAY */
     {1070, 430, 0x18},   /* PAD_TO_POSITION from CONSTRUCT_ARRAY_ELEMENTS */
     {1070, 806, 0x1A},   /* PAD_TO_POSITION from INIT_CLASS_OBJECT */
-    {1071, 760, 0x1A},   /* PARAMETER_COUNT from GENERATE_CALL */
+    {1071, 760, 0x1A},   /* CPP_COUNT_PARAMETERS from GENERATE_CALL */
     {1072, 166, 0x76},   /* PARAMS_UNCHANGED_BY_PROMOTE from BCC_STATEMENT_MAIN */
     {1072, 186, 0x48},   /* PARAMS_UNCHANGED_BY_PROMOTE from BCC_STMT_MEMBER_NEAR */
     {1072, 1456, 0xB6},   /* PARAMS_UNCHANGED_BY_PROMOTE from STINIT */
@@ -7865,12 +7865,12 @@ const StackDrop STACK_DROPS[] = {
     {1075, 1527, 0x68},   /* PARSE_ARRAY_DECLARATOR from TYPE_CLOSE */
     {1075, 1532, 0x54},   /* PARSE_ARRAY_DECLARATOR from TYPE_DISPATCH */
     {1075, 1537, 0x62},   /* PARSE_ARRAY_DECLARATOR from TYPE_LOOP_FAR */
-    {1076, 1080, 0xE},   /* PARSE_ASM_JUMP_LABEL from PARSE_ASM_MNEMONIC */
-    {1077, 1080, 0xE},   /* PARSE_ASM_JUMP_LABEL_ALT from PARSE_ASM_MNEMONIC */
-    {1078, 1346, 0x10},   /* PARSE_ASM_MEMBER from SCAN_ASM_OPERANDS */
-    {1079, 166, 0xC0},   /* PARSE_ASM_MEMBER_ALT from BCC_STATEMENT_MAIN */
-    {1079, 1083, 0x7A},   /* PARSE_ASM_MEMBER_ALT from PARSE_BLOCK_BODY */
-    {1079, 1346, 0x10},   /* PARSE_ASM_MEMBER_ALT from SCAN_ASM_OPERANDS */
+    {1076, 1080, 0xE},   /* CPP_PARSE_ASM_JUMP from PARSE_ASM_MNEMONIC */
+    {1077, 1080, 0xE},   /* C_PARSE_ASM_JUMP from PARSE_ASM_MNEMONIC */
+    {1078, 1346, 0x10},   /* CPP_PARSE_ASM_MEMBER from SCAN_ASM_OPERANDS */
+    {1079, 166, 0xC0},   /* C_PARSE_ASM_MEMBER from BCC_STATEMENT_MAIN */
+    {1079, 1083, 0x7A},   /* C_PARSE_ASM_MEMBER from PARSE_BLOCK_BODY */
+    {1079, 1346, 0x10},   /* C_PARSE_ASM_MEMBER from SCAN_ASM_OPERANDS */
     {1080, 166, 0xB0},   /* PARSE_ASM_MNEMONIC from BCC_STATEMENT_MAIN */
     {1080, 186, 0x82},   /* PARSE_ASM_MNEMONIC from BCC_STMT_MEMBER_NEAR */
     {1080, 1081, 0x12},   /* PARSE_ASM_MNEMONIC from PARSE_ASM_STATEMENT */
@@ -7886,7 +7886,7 @@ const StackDrop STACK_DROPS[] = {
     {1081, 1147, 0xE},   /* PARSE_ASM_STATEMENT from PARSE_STATEMENT_LIST */
     {1082, 264, 0xBC},   /* PARSE_ASSIGNMENT_EXPR from PARSE_EXTERNAL_DECLARATION */
     {1082, 432, 0xA},   /* PARSE_ASSIGNMENT_EXPR from CONST_EXPR_VALUE_BODY */
-    {1082, 651, 0x20},   /* PARSE_ASSIGNMENT_EXPR from EVAL_CONSTANT_CONDITION */
+    {1082, 651, 0x20},   /* PARSE_ASSIGNMENT_EXPR from CPP_EVAL_PP_CONDITION */
     {1082, 819, 0x16},   /* PARSE_ASSIGNMENT_EXPR from INIT_REFERENCE */
     {1082, 820, 0x1C},   /* PARSE_ASSIGNMENT_EXPR from INIT_SCALAR */
     {1082, 1075, 0x14},   /* PARSE_ASSIGNMENT_EXPR from PARSE_ARRAY_DECLARATOR */
@@ -7963,7 +7963,7 @@ const StackDrop STACK_DROPS[] = {
     {1090, 188, 0x4C},   /* PARSE_CONSTANT_EXPR from BCC_STMT_PARSE_NEXT */
     {1090, 1083, 0x64},   /* PARSE_CONSTANT_EXPR from PARSE_BLOCK_BODY */
     {1090, 1096, 0x22},   /* PARSE_CONSTANT_EXPR from PARSE_DECLARATOR_TREE */
-    {1090, 1137, 0x8},   /* PARSE_CONSTANT_EXPR from PARSE_PP_IF_EXPRESSION */
+    {1090, 1137, 0x8},   /* PARSE_CONSTANT_EXPR from C_EVAL_PP_CONDITION */
     {1090, 1145, 0x4C},   /* PARSE_CONSTANT_EXPR from PARSE_STATEMENT_C */
     {1091, 1097, 0x10},   /* PARSE_CONST_INITIALIZER from PARSE_DECL_INITIALIZER */
     {1091, 1109, 0x4C},   /* PARSE_CONST_INITIALIZER from PARSE_EXTERNAL_DECLARATIONS */
@@ -8154,7 +8154,7 @@ const StackDrop STACK_DROPS[] = {
     {1126, 279, 0x13A},   /* PARSE_LITERAL from COMPILE_RECORDED_BODIES */
     {1126, 420, 0x7A},   /* PARSE_LITERAL from COMPILE_CONSTRUCTOR */
     {1126, 432, 0x32},   /* PARSE_LITERAL from CONST_EXPR_VALUE_BODY */
-    {1126, 651, 0x48},   /* PARSE_LITERAL from EVAL_CONSTANT_CONDITION */
+    {1126, 651, 0x48},   /* PARSE_LITERAL from CPP_EVAL_PP_CONDITION */
     {1126, 820, 0x44},   /* PARSE_LITERAL from INIT_SCALAR */
     {1126, 1074, 0x2C},   /* PARSE_LITERAL from PARSE_ARGUMENT_LIST */
     {1126, 1082, 0x28},   /* PARSE_LITERAL from PARSE_ASSIGNMENT_EXPR */
@@ -8241,7 +8241,7 @@ const StackDrop STACK_DROPS[] = {
     {1136, 1537, 0x110},   /* PARSE_POINTER_DECLARATOR from TYPE_LOOP_FAR */
     {1136, 1540, 0x8E},   /* PARSE_POINTER_DECLARATOR from TYPE_OPERATOR */
     {1136, 1541, 0x1C},   /* PARSE_POINTER_DECLARATOR from TYPE_PATH */
-    {1137, 1089, 0x8},   /* PARSE_PP_IF_EXPRESSION from PARSE_CONDITIONAL */
+    {1137, 1089, 0x8},   /* C_EVAL_PP_CONDITION from PARSE_CONDITIONAL */
     {1138, 166, 0x2A},   /* PARSE_PRAGMA from BCC_STATEMENT_MAIN */
     {1138, 505, 0xC},   /* PARSE_PRAGMA from DIRECTIVE_START */
     {1138, 883, 0x22},   /* PARSE_PRAGMA from LEX_NEXT_TOKEN */
@@ -8249,7 +8249,7 @@ const StackDrop STACK_DROPS[] = {
     {1139, 420, 0x7C},   /* PARSE_QUALIFIED_NAME from COMPILE_CONSTRUCTOR */
     {1139, 432, 0x34},   /* PARSE_QUALIFIED_NAME from CONST_EXPR_VALUE_BODY */
     {1139, 649, 0x5A},   /* PARSE_QUALIFIED_NAME from ENUM_BUILD */
-    {1139, 651, 0x4A},   /* PARSE_QUALIFIED_NAME from EVAL_CONSTANT_CONDITION */
+    {1139, 651, 0x4A},   /* PARSE_QUALIFIED_NAME from CPP_EVAL_PP_CONDITION */
     {1139, 819, 0x40},   /* PARSE_QUALIFIED_NAME from INIT_REFERENCE */
     {1139, 820, 0x46},   /* PARSE_QUALIFIED_NAME from INIT_SCALAR */
     {1139, 823, 0x60},   /* PARSE_QUALIFIED_NAME from INIT_STRUCT_MEMBERS */
@@ -8533,7 +8533,7 @@ const StackDrop STACK_DROPS[] = {
     {1202, 1083, 0x54},   /* PTR_TYPE_FOR_MODIFIER from PARSE_BLOCK_BODY */
     {1202, 1106, 0xDC},   /* PTR_TYPE_FOR_MODIFIER from PARSE_EXPRESSION */
     {1202, 1133, 0x30},   /* PTR_TYPE_FOR_MODIFIER from PARSE_PARAMETER_LIST */
-    {1202, 1453, 0x14},   /* PTR_TYPE_FOR_MODIFIER from STCVTD */
+    {1202, 1453, 0x14},   /* PTR_TYPE_FOR_MODIFIER from C_ADDRESS_OF */
     {1202, 1455, 0x6A},   /* PTR_TYPE_FOR_MODIFIER from STEVALN */
     {1202, 1456, 0xCE},   /* PTR_TYPE_FOR_MODIFIER from STINIT */
     {1203, 86, 0x8A},   /* PUSH_ADDRESS_ARGUMENT from APPEND_EXPRESSION_BLOCK */
@@ -8629,7 +8629,7 @@ const StackDrop STACK_DROPS[] = {
     {1214, 279, 0x114},   /* PUSH_OPERATOR from COMPILE_RECORDED_BODIES */
     {1214, 420, 0x7C},   /* PUSH_OPERATOR from COMPILE_CONSTRUCTOR */
     {1214, 649, 0x5A},   /* PUSH_OPERATOR from ENUM_BUILD */
-    {1214, 651, 0x4A},   /* PUSH_OPERATOR from EVAL_CONSTANT_CONDITION */
+    {1214, 651, 0x4A},   /* PUSH_OPERATOR from CPP_EVAL_PP_CONDITION */
     {1214, 820, 0x46},   /* PUSH_OPERATOR from INIT_SCALAR */
     {1214, 823, 0x92},   /* PUSH_OPERATOR from INIT_STRUCT_MEMBERS */
     {1214, 883, 0x74},   /* PUSH_OPERATOR from LEX_NEXT_TOKEN */
@@ -8657,9 +8657,9 @@ const StackDrop STACK_DROPS[] = {
     {1216, 1204, 0x10},   /* PUSH_STRUCT_VALUE from PUSH_ARGUMENT */
     {1216, 1206, 0x24},   /* PUSH_STRUCT_VALUE from PUSH_ARGUMENT_LIST */
     {1217, 578, 0xC},   /* PUT_CODE_CHAR from EMIT_HEX_BYTE */
-    {1218, 458, 0x5A},   /* PUT_CODE_STRING from CREATE_ASM_OUTPUT */
+    {1218, 458, 0x5A},   /* PUT_CODE_STRING from ASM_OPEN_OUTPUT */
     {1219, 575, 0xE},   /* PUT_FAR_STRING from EMIT_GROUP_DEFINITION */
-    {1219, 603, 0x12},   /* PUT_FAR_STRING from EMIT_PROC_BEGIN */
+    {1219, 603, 0x12},   /* PUT_FAR_STRING from ASM_SELECT_SEGMENT */
     {1220, 1330, 0x1E},   /* PUT_PATH from RUN_LINKER */
     {1221, 1220, 0x8},   /* PUT_STRING from PUT_PATH */
     {1222, 71, 0x7A},   /* QUEUE_DEFERRED_SYMBOL from ANALYZE_COMMA_EXPR */
@@ -8754,7 +8754,7 @@ const StackDrop STACK_DROPS[] = {
     {1235, 279, 0x112},   /* REDUCE_OPERATOR from COMPILE_RECORDED_BODIES */
     {1235, 420, 0x7A},   /* REDUCE_OPERATOR from COMPILE_CONSTRUCTOR */
     {1235, 649, 0x58},   /* REDUCE_OPERATOR from ENUM_BUILD */
-    {1235, 651, 0x48},   /* REDUCE_OPERATOR from EVAL_CONSTANT_CONDITION */
+    {1235, 651, 0x48},   /* REDUCE_OPERATOR from CPP_EVAL_PP_CONDITION */
     {1235, 820, 0x44},   /* REDUCE_OPERATOR from INIT_SCALAR */
     {1235, 823, 0x90},   /* REDUCE_OPERATOR from INIT_STRUCT_MEMBERS */
     {1235, 883, 0x72},   /* REDUCE_OPERATOR from LEX_NEXT_TOKEN */
@@ -8786,7 +8786,7 @@ const StackDrop STACK_DROPS[] = {
     {1236, 764, 0x2E},   /* REFINE_KIND_10_OPERAND from GENERATE_FUNCTION_CODE */
     {1236, 1109, 0xA4},   /* REFINE_KIND_10_OPERAND from PARSE_EXTERNAL_DECLARATIONS */
     {1237, 600, 0xA},   /* REGISTER_ENCODING from EMIT_MODRM */
-    {1237, 639, 0x12},   /* REGISTER_ENCODING from ENCODE_ASM_INSTRUCTION */
+    {1237, 639, 0x12},   /* REGISTER_ENCODING from OBJ_PUT_INSTRUCTION */
     {1238, 54, 0x22},   /* REGISTER_HINT_CODE from ALLOCATE_REGISTERS */
     {1238, 166, 0x84},   /* REGISTER_HINT_CODE from BCC_STATEMENT_MAIN */
     {1238, 186, 0x56},   /* REGISTER_HINT_CODE from BCC_STMT_MEMBER_NEAR */
@@ -8798,7 +8798,7 @@ const StackDrop STACK_DROPS[] = {
     {1239, 516, 0x24},   /* REGISTER_HOLDS_VALUE from ELIMINATE_REDUNDANT_LOADS */
     {1239, 764, 0x2E},   /* REGISTER_HOLDS_VALUE from GENERATE_FUNCTION_CODE */
     {1240, 525, 0x12},   /* REGISTER_NAME from EMIT_ASM_OPERAND */
-    {1240, 597, 0xC},   /* REGISTER_NAME from EMIT_LOAD_DATA_SEGMENT_ASM */
+    {1240, 597, 0xC},   /* REGISTER_NAME from ASM_LOAD_DATA_SEGMENT */
     {1241, 264, 0x7C},   /* REGISTER_SYMBOL_VARIABLE from PARSE_EXTERNAL_DECLARATION */
     {1241, 424, 0x3C},   /* REGISTER_SYMBOL_VARIABLE from COMPILE_FUNCTION_DEFINITION */
     {1241, 459, 0xA},   /* REGISTER_SYMBOL_VARIABLE from CREATE_LOCAL_TEMP */
@@ -8967,7 +8967,7 @@ const StackDrop STACK_DROPS[] = {
     {1262, 470, 0x54},   /* REPORT_DIAGNOSTIC from DECLARE_FUNCTION */
     {1262, 501, 0x1A},   /* REPORT_DIAGNOSTIC from DEFINE_STATIC_DATA_MEMBER */
     {1262, 645, 0x26},   /* REPORT_DIAGNOSTIC from END_FUNCTION_BODY */
-    {1262, 651, 0x7C},   /* REPORT_DIAGNOSTIC from EVAL_CONSTANT_CONDITION */
+    {1262, 651, 0x7C},   /* REPORT_DIAGNOSTIC from CPP_EVAL_PP_CONDITION */
     {1262, 697, 0x16},   /* REPORT_DIAGNOSTIC from FIND_MEMBER_REPORT */
     {1262, 803, 0x14},   /* REPORT_DIAGNOSTIC from IMPLMEMB */
     {1262, 819, 0x1E},   /* REPORT_DIAGNOSTIC from INIT_REFERENCE */
@@ -9121,40 +9121,40 @@ const StackDrop STACK_DROPS[] = {
     {1276, 764, 0xA},   /* RESERVE_ALL_REGISTERS from GENERATE_FUNCTION_CODE */
     {1277, 1456, 0x18},   /* RESERVE_ARRAY_REMAINDER from STINIT */
     {1278, 1353, 0x12},   /* RESERVE_ARRAY_STORAGE from SCAN_FILE_SYMBOLS_C */
-    {1279, 166, 0x7E},   /* RESERVE_BYTES from BCC_STATEMENT_MAIN */
-    {1279, 179, 0x2C},   /* RESERVE_BYTES from BCC_STMT_DECL_PARSE */
-    {1279, 264, 0x58},   /* RESERVE_BYTES from PARSE_EXTERNAL_DECLARATION */
-    {1279, 485, 0x1A},   /* RESERVE_BYTES from DECLARE_VARIABLE */
-    {1279, 580, 0x18},   /* RESERVE_BYTES from EMIT_HUGE_DATA */
-    {1279, 1083, 0x38},   /* RESERVE_BYTES from PARSE_BLOCK_BODY */
-    {1279, 1094, 0x5E},   /* RESERVE_BYTES from PARSE_DECLARATION */
-    {1279, 1109, 0x5C},   /* RESERVE_BYTES from PARSE_EXTERNAL_DECLARATIONS */
-    {1279, 1147, 0x6E},   /* RESERVE_BYTES from PARSE_STATEMENT_LIST */
-    {1279, 1277, 0x14},   /* RESERVE_BYTES from RESERVE_ARRAY_REMAINDER */
-    {1279, 1352, 0x14},   /* RESERVE_BYTES from SCAN_FILE_SYMBOLS */
-    {1279, 1353, 0x12},   /* RESERVE_BYTES from SCAN_FILE_SYMBOLS_C */
-    {1279, 1456, 0x16},   /* RESERVE_BYTES from STINIT */
-    {1280, 49, 0x8},   /* RESERVE_DATA_BYTES from ALIGN_ASM_DATA_EVEN */
-    {1280, 166, 0x7E},   /* RESERVE_DATA_BYTES from BCC_STATEMENT_MAIN */
-    {1280, 179, 0x2C},   /* RESERVE_DATA_BYTES from BCC_STMT_DECL_PARSE */
-    {1280, 264, 0x58},   /* RESERVE_DATA_BYTES from PARSE_EXTERNAL_DECLARATION */
-    {1280, 485, 0x1A},   /* RESERVE_DATA_BYTES from DECLARE_VARIABLE */
-    {1280, 580, 0x18},   /* RESERVE_DATA_BYTES from EMIT_HUGE_DATA */
-    {1280, 1083, 0x38},   /* RESERVE_DATA_BYTES from PARSE_BLOCK_BODY */
-    {1280, 1094, 0x5E},   /* RESERVE_DATA_BYTES from PARSE_DECLARATION */
-    {1280, 1109, 0x5C},   /* RESERVE_DATA_BYTES from PARSE_EXTERNAL_DECLARATIONS */
-    {1280, 1147, 0x6E},   /* RESERVE_DATA_BYTES from PARSE_STATEMENT_LIST */
-    {1280, 1277, 0x14},   /* RESERVE_DATA_BYTES from RESERVE_ARRAY_REMAINDER */
-    {1280, 1352, 0x14},   /* RESERVE_DATA_BYTES from SCAN_FILE_SYMBOLS */
-    {1280, 1353, 0x12},   /* RESERVE_DATA_BYTES from SCAN_FILE_SYMBOLS_C */
-    {1280, 1456, 0x16},   /* RESERVE_DATA_BYTES from STINIT */
+    {1279, 166, 0x7E},   /* OBJ_RESERVE_BYTES from BCC_STATEMENT_MAIN */
+    {1279, 179, 0x2C},   /* OBJ_RESERVE_BYTES from BCC_STMT_DECL_PARSE */
+    {1279, 264, 0x58},   /* OBJ_RESERVE_BYTES from PARSE_EXTERNAL_DECLARATION */
+    {1279, 485, 0x1A},   /* OBJ_RESERVE_BYTES from DECLARE_VARIABLE */
+    {1279, 580, 0x18},   /* OBJ_RESERVE_BYTES from EMIT_HUGE_DATA */
+    {1279, 1083, 0x38},   /* OBJ_RESERVE_BYTES from PARSE_BLOCK_BODY */
+    {1279, 1094, 0x5E},   /* OBJ_RESERVE_BYTES from PARSE_DECLARATION */
+    {1279, 1109, 0x5C},   /* OBJ_RESERVE_BYTES from PARSE_EXTERNAL_DECLARATIONS */
+    {1279, 1147, 0x6E},   /* OBJ_RESERVE_BYTES from PARSE_STATEMENT_LIST */
+    {1279, 1277, 0x14},   /* OBJ_RESERVE_BYTES from RESERVE_ARRAY_REMAINDER */
+    {1279, 1352, 0x14},   /* OBJ_RESERVE_BYTES from SCAN_FILE_SYMBOLS */
+    {1279, 1353, 0x12},   /* OBJ_RESERVE_BYTES from SCAN_FILE_SYMBOLS_C */
+    {1279, 1456, 0x16},   /* OBJ_RESERVE_BYTES from STINIT */
+    {1280, 49, 0x8},   /* ASM_RESERVE_BYTES from ASM_ALIGN_SEGMENT */
+    {1280, 166, 0x7E},   /* ASM_RESERVE_BYTES from BCC_STATEMENT_MAIN */
+    {1280, 179, 0x2C},   /* ASM_RESERVE_BYTES from BCC_STMT_DECL_PARSE */
+    {1280, 264, 0x58},   /* ASM_RESERVE_BYTES from PARSE_EXTERNAL_DECLARATION */
+    {1280, 485, 0x1A},   /* ASM_RESERVE_BYTES from DECLARE_VARIABLE */
+    {1280, 580, 0x18},   /* ASM_RESERVE_BYTES from EMIT_HUGE_DATA */
+    {1280, 1083, 0x38},   /* ASM_RESERVE_BYTES from PARSE_BLOCK_BODY */
+    {1280, 1094, 0x5E},   /* ASM_RESERVE_BYTES from PARSE_DECLARATION */
+    {1280, 1109, 0x5C},   /* ASM_RESERVE_BYTES from PARSE_EXTERNAL_DECLARATIONS */
+    {1280, 1147, 0x6E},   /* ASM_RESERVE_BYTES from PARSE_STATEMENT_LIST */
+    {1280, 1277, 0x14},   /* ASM_RESERVE_BYTES from RESERVE_ARRAY_REMAINDER */
+    {1280, 1352, 0x14},   /* ASM_RESERVE_BYTES from SCAN_FILE_SYMBOLS */
+    {1280, 1353, 0x12},   /* ASM_RESERVE_BYTES from SCAN_FILE_SYMBOLS_C */
+    {1280, 1456, 0x16},   /* ASM_RESERVE_BYTES from STINIT */
     {1281, 816, 0xA},   /* RESET_EXPR_PARSER from INIT_PARSER */
-    {1282, 166, 0x8},   /* RESET_EXPR_POOL from BCC_STATEMENT_MAIN */
-    {1282, 582, 0x26},   /* RESET_EXPR_POOL from EMIT_INITIALIZER_VALUE */
-    {1282, 1001, 0xC},   /* RESET_EXPR_POOL from NEW_EXPRESSION_BLOCK */
-    {1282, 1014, 0xC},   /* RESET_EXPR_POOL from NEW_RETURN_JUMP_BLOCK */
-    {1282, 1020, 0xE},   /* RESET_EXPR_POOL from NEW_SWITCH_BLOCK */
-    {1282, 1090, 0xA},   /* RESET_EXPR_POOL from PARSE_CONSTANT_EXPR */
+    {1282, 166, 0x8},   /* C_RESET_NODES from BCC_STATEMENT_MAIN */
+    {1282, 582, 0x26},   /* C_RESET_NODES from EMIT_INITIALIZER_VALUE */
+    {1282, 1001, 0xC},   /* C_RESET_NODES from NEW_EXPRESSION_BLOCK */
+    {1282, 1014, 0xC},   /* C_RESET_NODES from NEW_RETURN_JUMP_BLOCK */
+    {1282, 1020, 0xE},   /* C_RESET_NODES from NEW_SWITCH_BLOCK */
+    {1282, 1090, 0xA},   /* C_RESET_NODES from PARSE_CONSTANT_EXPR */
     {1283, 79, 0xA},   /* RESET_EXPR_POOL_ALT from APPEND_ANALYZED_EXPRESSION */
     {1283, 86, 0xA},   /* RESET_EXPR_POOL_ALT from APPEND_EXPRESSION_BLOCK */
     {1283, 90, 0x8},   /* RESET_EXPR_POOL_ALT from APPEND_JUMP_IF_FALSE_BLOCK */
@@ -9181,7 +9181,7 @@ const StackDrop STACK_DROPS[] = {
     {1288, 1083, 0x90},   /* RESOLVE_IDENTIFIER from PARSE_BLOCK_BODY */
     {1288, 1090, 0x66},   /* RESOLVE_IDENTIFIER from PARSE_CONSTANT_EXPR */
     {1288, 1106, 0x34},   /* RESOLVE_IDENTIFIER from PARSE_EXPRESSION */
-    {1288, 1137, 0x40},   /* RESOLVE_IDENTIFIER from PARSE_PP_IF_EXPRESSION */
+    {1288, 1137, 0x40},   /* RESOLVE_IDENTIFIER from C_EVAL_PP_CONDITION */
     {1288, 1145, 0x82},   /* RESOLVE_IDENTIFIER from PARSE_STATEMENT_C */
     {1288, 1258, 0x74},   /* RESOLVE_IDENTIFIER from REPORT_AND_SKIP */
     {1288, 1455, 0x26},   /* RESOLVE_IDENTIFIER from STEVALN */
@@ -9232,8 +9232,8 @@ const StackDrop STACK_DROPS[] = {
     {1296, 1511, 0x1E},   /* RESOLVE_SYMBOL_REFERENCE from TRY_BINARY_OPERATOR_CALL */
     {1296, 1513, 0x1C},   /* RESOLVE_SYMBOL_REFERENCE from TRY_UNARY_OPERATOR_CALL */
     {1297, 1561, 0x14},   /* RESTORE_ECHO_POSITION from WRITE_ASM_LISTING */
-    {1298, 646, 0xA},   /* RESTORE_MALLOC_POOL_MARK from END_SESSION */
-    {1298, 711, 0xC},   /* RESTORE_MALLOC_POOL_MARK from FINISH_COMPILATION */
+    {1298, 646, 0xA},   /* RESTORE_MALLOC_POOL_MARK from CPP_END_COMPILE */
+    {1298, 711, 0xC},   /* RESTORE_MALLOC_POOL_MARK from C_END_COMPILE */
     {1299, 1188, 0x40},   /* RESTORE_OPTION_DEFAULT from PRAGMA_OPTION */
     {1300, 764, 0xC},   /* RESTORE_RESERVED_REGISTERS from GENERATE_FUNCTION_CODE */
     {1301, 166, 0x12C},   /* RESULT_SETS_FLAGS from BCC_STATEMENT_MAIN */
@@ -9259,7 +9259,7 @@ const StackDrop STACK_DROPS[] = {
     {1303, 735, 0x56},   /* RETYPE_EXPR_TREE from FOLD_STATEMENT_EXPR */
     {1303, 982, 0xC},   /* RETYPE_EXPR_TREE from NARROW_INTEGER_EXPR */
     {1303, 1083, 0xD6},   /* RETYPE_EXPR_TREE from PARSE_BLOCK_BODY */
-    {1303, 1137, 0x36},   /* RETYPE_EXPR_TREE from PARSE_PP_IF_EXPRESSION */
+    {1303, 1137, 0x36},   /* RETYPE_EXPR_TREE from C_EVAL_PP_CONDITION */
     {1303, 1145, 0x84},   /* RETYPE_EXPR_TREE from PARSE_STATEMENT_C */
     {1303, 1303, 0x10},   /* RETYPE_EXPR_TREE from RETYPE_EXPR_TREE */
     {1303, 1343, 0x46},   /* RETYPE_EXPR_TREE from SCALE_INDEX */
@@ -9531,7 +9531,7 @@ const StackDrop STACK_DROPS[] = {
     {1351, 1512, 0xE},   /* SCAN_EXTERN_LINKAGE from TRY_PCH_LOAD */
     {1352, 375, 0x4},   /* SCAN_FILE_SYMBOLS from CHECK_FILE_SYMBOLS */
     {1353, 426, 0x68},   /* SCAN_FILE_SYMBOLS_C from COMPILE_ONE_FILE */
-    {1353, 711, 0xA},   /* SCAN_FILE_SYMBOLS_C from FINISH_COMPILATION */
+    {1353, 711, 0xA},   /* SCAN_FILE_SYMBOLS_C from C_END_COMPILE */
     {1354, 880, 0x8},   /* SCAN_NEXT from LEX_HASH */
     {1354, 1024, 0xA},   /* SCAN_NEXT from NEXT_LINE_IS_DIRECTIVE */
     {1355, 7, 0x30},   /* SCAN_NUMBER_TEXT from ADD_BITFIELD_MEMBER */
@@ -9545,7 +9545,7 @@ const StackDrop STACK_DROPS[] = {
     {1355, 264, 0x9C},   /* SCAN_NUMBER_TEXT from PARSE_EXTERNAL_DECLARATION */
     {1355, 424, 0x3E},   /* SCAN_NUMBER_TEXT from COMPILE_FUNCTION_DEFINITION */
     {1355, 649, 0x3A},   /* SCAN_NUMBER_TEXT from ENUM_BUILD */
-    {1355, 651, 0x2A},   /* SCAN_NUMBER_TEXT from EVAL_CONSTANT_CONDITION */
+    {1355, 651, 0x2A},   /* SCAN_NUMBER_TEXT from CPP_EVAL_PP_CONDITION */
     {1355, 806, 0x26},   /* SCAN_NUMBER_TEXT from INIT_CLASS_OBJECT */
     {1355, 824, 0x2E},   /* SCAN_NUMBER_TEXT from INIT_UNSIZED_ARRAY */
     {1355, 883, 0x72},   /* SCAN_NUMBER_TEXT from LEX_NEXT_TOKEN */
@@ -9623,7 +9623,7 @@ const StackDrop STACK_DROPS[] = {
     {1361, 592, 0x42},   /* SEGMENT_PREFIX_OFFSET from EMIT_INSN_REG_NODE */
     {1361, 606, 0x48},   /* SEGMENT_PREFIX_OFFSET from EMIT_PROLOGUE */
     {1361, 612, 0x50},   /* SEGMENT_PREFIX_OFFSET from EMIT_REG_ASSIGNED_BINARY */
-    {1361, 639, 0x14},   /* SEGMENT_PREFIX_OFFSET from ENCODE_ASM_INSTRUCTION */
+    {1361, 639, 0x14},   /* SEGMENT_PREFIX_OFFSET from OBJ_PUT_INSTRUCTION */
     {1361, 764, 0x70},   /* SEGMENT_PREFIX_OFFSET from GENERATE_FUNCTION_CODE */
     {1361, 1109, 0xE6},   /* SEGMENT_PREFIX_OFFSET from PARSE_EXTERNAL_DECLARATIONS */
     {1362, 166, 0x120},   /* SEGMENT_REGISTER_CODE from BCC_STATEMENT_MAIN */
@@ -9678,25 +9678,25 @@ const StackDrop STACK_DROPS[] = {
     {1364, 1290, 0x1E},   /* SELECT_OVERLOAD from RESOLVE_OVERLOADED_CALL */
     {1364, 1511, 0x22},   /* SELECT_OVERLOAD from TRY_BINARY_OPERATOR_CALL */
     {1364, 1513, 0x20},   /* SELECT_OVERLOAD from TRY_UNARY_OPERATOR_CALL */
-    {1365, 166, 0x2C},   /* SELECT_SEGMENT from BCC_STATEMENT_MAIN */
-    {1365, 179, 0x2C},   /* SELECT_SEGMENT from BCC_STMT_DECL_PARSE */
-    {1365, 182, 0x16},   /* SELECT_SEGMENT from BCC_STMT_FINISH_NEAR */
-    {1365, 188, 0x20},   /* SELECT_SEGMENT from BCC_STMT_PARSE_NEXT */
-    {1365, 211, 0x8},   /* SELECT_SEGMENT from BEGIN_CODE_STREAM */
-    {1365, 264, 0x58},   /* SELECT_SEGMENT from PARSE_EXTERNAL_DECLARATION */
-    {1365, 485, 0x1A},   /* SELECT_SEGMENT from DECLARE_VARIABLE */
-    {1365, 580, 0x18},   /* SELECT_SEGMENT from EMIT_HUGE_DATA */
-    {1365, 603, 0x10},   /* SELECT_SEGMENT from EMIT_PROC_BEGIN */
-    {1365, 621, 0xC},   /* SELECT_SEGMENT from EMIT_STARTUP_EXIT_RECORD */
-    {1365, 1050, 0x58},   /* SELECT_SEGMENT from OBJ_WRITE_MODULE */
-    {1365, 1081, 0x16},   /* SELECT_SEGMENT from PARSE_ASM_STATEMENT */
-    {1365, 1083, 0x38},   /* SELECT_SEGMENT from PARSE_BLOCK_BODY */
-    {1365, 1094, 0x5E},   /* SELECT_SEGMENT from PARSE_DECLARATION */
-    {1365, 1109, 0x5C},   /* SELECT_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
-    {1365, 1147, 0x6E},   /* SELECT_SEGMENT from PARSE_STATEMENT_LIST */
-    {1365, 1352, 0x14},   /* SELECT_SEGMENT from SCAN_FILE_SYMBOLS */
-    {1365, 1353, 0x12},   /* SELECT_SEGMENT from SCAN_FILE_SYMBOLS_C */
-    {1365, 1366, 0xE},   /* SELECT_SEGMENT from SELECT_SYMBOL_STREAM */
+    {1365, 166, 0x2C},   /* OBJ_SELECT_SEGMENT from BCC_STATEMENT_MAIN */
+    {1365, 179, 0x2C},   /* OBJ_SELECT_SEGMENT from BCC_STMT_DECL_PARSE */
+    {1365, 182, 0x16},   /* OBJ_SELECT_SEGMENT from BCC_STMT_FINISH_NEAR */
+    {1365, 188, 0x20},   /* OBJ_SELECT_SEGMENT from BCC_STMT_PARSE_NEXT */
+    {1365, 211, 0x8},   /* OBJ_SELECT_SEGMENT from BEGIN_CODE_STREAM */
+    {1365, 264, 0x58},   /* OBJ_SELECT_SEGMENT from PARSE_EXTERNAL_DECLARATION */
+    {1365, 485, 0x1A},   /* OBJ_SELECT_SEGMENT from DECLARE_VARIABLE */
+    {1365, 580, 0x18},   /* OBJ_SELECT_SEGMENT from EMIT_HUGE_DATA */
+    {1365, 603, 0x10},   /* OBJ_SELECT_SEGMENT from ASM_SELECT_SEGMENT */
+    {1365, 621, 0xC},   /* OBJ_SELECT_SEGMENT from EMIT_STARTUP_EXIT_RECORD */
+    {1365, 1050, 0x58},   /* OBJ_SELECT_SEGMENT from OBJ_FINISH_OUTPUT */
+    {1365, 1081, 0x16},   /* OBJ_SELECT_SEGMENT from PARSE_ASM_STATEMENT */
+    {1365, 1083, 0x38},   /* OBJ_SELECT_SEGMENT from PARSE_BLOCK_BODY */
+    {1365, 1094, 0x5E},   /* OBJ_SELECT_SEGMENT from PARSE_DECLARATION */
+    {1365, 1109, 0x5C},   /* OBJ_SELECT_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
+    {1365, 1147, 0x6E},   /* OBJ_SELECT_SEGMENT from PARSE_STATEMENT_LIST */
+    {1365, 1352, 0x14},   /* OBJ_SELECT_SEGMENT from SCAN_FILE_SYMBOLS */
+    {1365, 1353, 0x12},   /* OBJ_SELECT_SEGMENT from SCAN_FILE_SYMBOLS_C */
+    {1365, 1366, 0xE},   /* OBJ_SELECT_SEGMENT from SELECT_SYMBOL_STREAM */
     {1366, 288, 0x12},   /* SELECT_SYMBOL_STREAM from EMIT_VTABLE */
     {1366, 498, 0x12},   /* SELECT_SYMBOL_STREAM from DEFINE_SCALAR_INITIALIZER */
     {1366, 501, 0x12},   /* SELECT_SYMBOL_STREAM from DEFINE_STATIC_DATA_MEMBER */
@@ -9757,19 +9757,19 @@ const StackDrop STACK_DROPS[] = {
     {1375, 612, 0x2A},   /* SET_SEGMENT_OVERRIDE from EMIT_REG_ASSIGNED_BINARY */
     {1375, 764, 0x4E},   /* SET_SEGMENT_OVERRIDE from GENERATE_FUNCTION_CODE */
     {1375, 1109, 0xC4},   /* SET_SEGMENT_OVERRIDE from PARSE_EXTERNAL_DECLARATIONS */
-    {1376, 347, 0x12},   /* SET_STORAGE_ARG_COUNT from DECLARE_PSEUDO_REGISTERS */
-    {1377, 703, 0x10},   /* SET_STORAGE_FIRST_WORD from FIND_OR_ADD_VARIABLE */
-    {1377, 1241, 0xE},   /* SET_STORAGE_FIRST_WORD from REGISTER_SYMBOL_VARIABLE */
-    {1378, 606, 0x8},   /* SET_STORAGE_FLAG_20 from EMIT_PROLOGUE */
-    {1378, 636, 0x8},   /* SET_STORAGE_FLAG_20 from EMIT_WINDOWS_PROLOGUE */
-    {1379, 347, 0x12},   /* SET_STORAGE_SEGMENT from DECLARE_PSEUDO_REGISTERS */
-    {1380, 115, 0x1A},   /* SET_STORAGE_SEGMENT_FLAG_8 from ASSIGN_REGISTER_VARIABLES */
-    {1380, 291, 0x102},   /* SET_STORAGE_SEGMENT_FLAG_8 from COMPILE_PENDING_DEFINITIONS */
-    {1380, 294, 0x52},   /* SET_STORAGE_SEGMENT_FLAG_8 from COMPILE_SPECIAL_MEMBER */
-    {1380, 645, 0x44},   /* SET_STORAGE_SEGMENT_FLAG_8 from END_FUNCTION_BODY */
-    {1380, 764, 0x24},   /* SET_STORAGE_SEGMENT_FLAG_8 from GENERATE_FUNCTION_CODE */
-    {1380, 1109, 0x9A},   /* SET_STORAGE_SEGMENT_FLAG_8 from PARSE_EXTERNAL_DECLARATIONS */
-    {1380, 1198, 0x106},   /* SET_STORAGE_SEGMENT_FLAG_8 from PROCESS_DEFERRED_DECLS */
+    {1376, 347, 0x12},   /* CPP_SET_SYMBOL_OFFSET from DECLARE_PSEUDO_REGISTERS */
+    {1377, 703, 0x10},   /* CPP_SET_SYMBOL_VAR_ENTRY from FIND_OR_ADD_VARIABLE */
+    {1377, 1241, 0xE},   /* CPP_SET_SYMBOL_VAR_ENTRY from REGISTER_SYMBOL_VARIABLE */
+    {1378, 606, 0x8},   /* CPP_MARK_HAS_FRAME from EMIT_PROLOGUE */
+    {1378, 636, 0x8},   /* CPP_MARK_HAS_FRAME from EMIT_WINDOWS_PROLOGUE */
+    {1379, 347, 0x12},   /* CPP_SET_SYMBOL_SEGMENT from DECLARE_PSEUDO_REGISTERS */
+    {1380, 115, 0x1A},   /* CPP_SET_SYMBOL_REGISTER from ASSIGN_REGISTER_VARIABLES */
+    {1380, 291, 0x102},   /* CPP_SET_SYMBOL_REGISTER from COMPILE_PENDING_DEFINITIONS */
+    {1380, 294, 0x52},   /* CPP_SET_SYMBOL_REGISTER from COMPILE_SPECIAL_MEMBER */
+    {1380, 645, 0x44},   /* CPP_SET_SYMBOL_REGISTER from END_FUNCTION_BODY */
+    {1380, 764, 0x24},   /* CPP_SET_SYMBOL_REGISTER from GENERATE_FUNCTION_CODE */
+    {1380, 1109, 0x9A},   /* CPP_SET_SYMBOL_REGISTER from PARSE_EXTERNAL_DECLARATIONS */
+    {1380, 1198, 0x106},   /* CPP_SET_SYMBOL_REGISTER from PROCESS_DEFERRED_DECLS */
     {1381, 288, 0x12},   /* SET_STREAM from EMIT_VTABLE */
     {1381, 498, 0x12},   /* SET_STREAM from DEFINE_SCALAR_INITIALIZER */
     {1381, 501, 0x12},   /* SET_STREAM from DEFINE_STATIC_DATA_MEMBER */
@@ -9787,41 +9787,41 @@ const StackDrop STACK_DROPS[] = {
     {1383, 1149, 0x3A},   /* SET_SWITCH_BLOCK_INFO from PARSE_SWITCH */
     {1383, 1384, 0xC},   /* SET_SWITCH_BLOCK_INFO from SET_SWITCH_INFO_IF_ENABLED */
     {1384, 1149, 0x2E},   /* SET_SWITCH_INFO_IF_ENABLED from PARSE_SWITCH */
-    {1385, 166, 0x2C},   /* SET_SYMBOL_AT_CURRENT_POS from BCC_STATEMENT_MAIN */
-    {1385, 179, 0x2C},   /* SET_SYMBOL_AT_CURRENT_POS from BCC_STMT_DECL_PARSE */
-    {1385, 182, 0x16},   /* SET_SYMBOL_AT_CURRENT_POS from BCC_STMT_FINISH_NEAR */
-    {1385, 188, 0x20},   /* SET_SYMBOL_AT_CURRENT_POS from BCC_STMT_PARSE_NEXT */
-    {1385, 264, 0x58},   /* SET_SYMBOL_AT_CURRENT_POS from PARSE_EXTERNAL_DECLARATION */
-    {1385, 485, 0x1A},   /* SET_SYMBOL_AT_CURRENT_POS from DECLARE_VARIABLE */
-    {1385, 580, 0x18},   /* SET_SYMBOL_AT_CURRENT_POS from EMIT_HUGE_DATA */
-    {1385, 605, 0xC},   /* SET_SYMBOL_AT_CURRENT_POS from EMIT_PROC_OR_LABEL */
-    {1385, 606, 0x8},   /* SET_SYMBOL_AT_CURRENT_POS from EMIT_PROLOGUE */
-    {1385, 1050, 0x58},   /* SET_SYMBOL_AT_CURRENT_POS from OBJ_WRITE_MODULE */
-    {1385, 1083, 0x38},   /* SET_SYMBOL_AT_CURRENT_POS from PARSE_BLOCK_BODY */
-    {1385, 1094, 0x5E},   /* SET_SYMBOL_AT_CURRENT_POS from PARSE_DECLARATION */
-    {1385, 1109, 0x5C},   /* SET_SYMBOL_AT_CURRENT_POS from PARSE_EXTERNAL_DECLARATIONS */
-    {1385, 1147, 0x6E},   /* SET_SYMBOL_AT_CURRENT_POS from PARSE_STATEMENT_LIST */
-    {1385, 1352, 0x14},   /* SET_SYMBOL_AT_CURRENT_POS from SCAN_FILE_SYMBOLS */
-    {1385, 1353, 0x12},   /* SET_SYMBOL_AT_CURRENT_POS from SCAN_FILE_SYMBOLS_C */
-    {1385, 1366, 0xE},   /* SET_SYMBOL_AT_CURRENT_POS from SELECT_SYMBOL_STREAM */
-    {1386, 606, 0x8},   /* SET_SYMBOL_FLAG_20 from EMIT_PROLOGUE */
-    {1386, 636, 0x8},   /* SET_SYMBOL_FLAG_20 from EMIT_WINDOWS_PROLOGUE */
-    {1387, 112, 0x12},   /* SET_SYMBOL_OFFSET from ASSIGN_LOCAL_OFFSETS */
-    {1387, 764, 0x22},   /* SET_SYMBOL_OFFSET from GENERATE_FUNCTION_CODE */
-    {1387, 1385, 0xE},   /* SET_SYMBOL_OFFSET from SET_SYMBOL_AT_CURRENT_POS */
-    {1388, 1385, 0xE},   /* SET_SYMBOL_SEGMENT from SET_SYMBOL_AT_CURRENT_POS */
-    {1389, 115, 0x1A},   /* SET_SYMBOL_SEGMENT_FLAGGED from ASSIGN_REGISTER_VARIABLES */
-    {1389, 166, 0x7A},   /* SET_SYMBOL_SEGMENT_FLAGGED from BCC_STATEMENT_MAIN */
-    {1389, 186, 0x4C},   /* SET_SYMBOL_SEGMENT_FLAGGED from BCC_STMT_MEMBER_NEAR */
-    {1389, 764, 0x24},   /* SET_SYMBOL_SEGMENT_FLAGGED from GENERATE_FUNCTION_CODE */
-    {1390, 577, 0x52},   /* SET_SYMBOL_WORD_10 from EMIT_HELPER_CALL */
-    {1390, 703, 0x10},   /* SET_SYMBOL_WORD_10 from FIND_OR_ADD_VARIABLE */
-    {1390, 767, 0xA2},   /* SET_SYMBOL_WORD_10 from GENERATE_OPERATOR */
+    {1385, 166, 0x2C},   /* OBJ_DEFINE_SYMBOL from BCC_STATEMENT_MAIN */
+    {1385, 179, 0x2C},   /* OBJ_DEFINE_SYMBOL from BCC_STMT_DECL_PARSE */
+    {1385, 182, 0x16},   /* OBJ_DEFINE_SYMBOL from BCC_STMT_FINISH_NEAR */
+    {1385, 188, 0x20},   /* OBJ_DEFINE_SYMBOL from BCC_STMT_PARSE_NEXT */
+    {1385, 264, 0x58},   /* OBJ_DEFINE_SYMBOL from PARSE_EXTERNAL_DECLARATION */
+    {1385, 485, 0x1A},   /* OBJ_DEFINE_SYMBOL from DECLARE_VARIABLE */
+    {1385, 580, 0x18},   /* OBJ_DEFINE_SYMBOL from EMIT_HUGE_DATA */
+    {1385, 605, 0xC},   /* OBJ_DEFINE_SYMBOL from ASM_DEFINE_SYMBOL */
+    {1385, 606, 0x8},   /* OBJ_DEFINE_SYMBOL from EMIT_PROLOGUE */
+    {1385, 1050, 0x58},   /* OBJ_DEFINE_SYMBOL from OBJ_FINISH_OUTPUT */
+    {1385, 1083, 0x38},   /* OBJ_DEFINE_SYMBOL from PARSE_BLOCK_BODY */
+    {1385, 1094, 0x5E},   /* OBJ_DEFINE_SYMBOL from PARSE_DECLARATION */
+    {1385, 1109, 0x5C},   /* OBJ_DEFINE_SYMBOL from PARSE_EXTERNAL_DECLARATIONS */
+    {1385, 1147, 0x6E},   /* OBJ_DEFINE_SYMBOL from PARSE_STATEMENT_LIST */
+    {1385, 1352, 0x14},   /* OBJ_DEFINE_SYMBOL from SCAN_FILE_SYMBOLS */
+    {1385, 1353, 0x12},   /* OBJ_DEFINE_SYMBOL from SCAN_FILE_SYMBOLS_C */
+    {1385, 1366, 0xE},   /* OBJ_DEFINE_SYMBOL from SELECT_SYMBOL_STREAM */
+    {1386, 606, 0x8},   /* C_MARK_HAS_FRAME from EMIT_PROLOGUE */
+    {1386, 636, 0x8},   /* C_MARK_HAS_FRAME from EMIT_WINDOWS_PROLOGUE */
+    {1387, 112, 0x12},   /* C_SET_SYMBOL_OFFSET from ASSIGN_LOCAL_OFFSETS */
+    {1387, 764, 0x22},   /* C_SET_SYMBOL_OFFSET from GENERATE_FUNCTION_CODE */
+    {1387, 1385, 0xE},   /* C_SET_SYMBOL_OFFSET from OBJ_DEFINE_SYMBOL */
+    {1388, 1385, 0xE},   /* C_SET_SYMBOL_SEGMENT from OBJ_DEFINE_SYMBOL */
+    {1389, 115, 0x1A},   /* C_SET_SYMBOL_REGISTER from ASSIGN_REGISTER_VARIABLES */
+    {1389, 166, 0x7A},   /* C_SET_SYMBOL_REGISTER from BCC_STATEMENT_MAIN */
+    {1389, 186, 0x4C},   /* C_SET_SYMBOL_REGISTER from BCC_STMT_MEMBER_NEAR */
+    {1389, 764, 0x24},   /* C_SET_SYMBOL_REGISTER from GENERATE_FUNCTION_CODE */
+    {1390, 577, 0x52},   /* C_SET_SYMBOL_VAR_ENTRY from EMIT_HELPER_CALL */
+    {1390, 703, 0x10},   /* C_SET_SYMBOL_VAR_ENTRY from FIND_OR_ADD_VARIABLE */
+    {1390, 767, 0xA2},   /* C_SET_SYMBOL_VAR_ENTRY from GENERATE_OPERATOR */
     {1391, 346, 0xE},   /* SET_TYPE_DEBUG_ID from MAKE_SCALAR_TYPE */
     {1392, 764, 0xA},   /* SHRINK_JUMPS_AND_EMIT from GENERATE_FUNCTION_CODE */
     {1393, 426, 0x6C},   /* SHUT_DOWN_BACKEND from COMPILE_ONE_FILE */
-    {1393, 646, 0xC},   /* SHUT_DOWN_BACKEND from END_SESSION */
-    {1393, 711, 0xE},   /* SHUT_DOWN_BACKEND from FINISH_COMPILATION */
+    {1393, 646, 0xC},   /* SHUT_DOWN_BACKEND from CPP_END_COMPILE */
+    {1393, 711, 0xE},   /* SHUT_DOWN_BACKEND from C_END_COMPILE */
     {1394, 71, 0xC6},   /* SIMPLIFY_ADD from ANALYZE_COMMA_EXPR */
     {1394, 79, 0xE8},   /* SIMPLIFY_ADD from APPEND_ANALYZED_EXPRESSION */
     {1394, 215, 0x154},   /* SIMPLIFY_ADD from BIND_INLINE_PARAMETERS */
@@ -9870,7 +9870,7 @@ const StackDrop STACK_DROPS[] = {
     {1397, 420, 0x3A},   /* SIMPLIFY_BINARY from COMPILE_CONSTRUCTOR */
     {1397, 424, 0x80},   /* SIMPLIFY_BINARY from COMPILE_FUNCTION_DEFINITION */
     {1397, 649, 0x4E},   /* SIMPLIFY_BINARY from ENUM_BUILD */
-    {1397, 651, 0x3E},   /* SIMPLIFY_BINARY from EVAL_CONSTANT_CONDITION */
+    {1397, 651, 0x3E},   /* SIMPLIFY_BINARY from CPP_EVAL_PP_CONDITION */
     {1397, 819, 0x58},   /* SIMPLIFY_BINARY from INIT_REFERENCE */
     {1397, 820, 0x3A},   /* SIMPLIFY_BINARY from INIT_SCALAR */
     {1397, 1075, 0x40},   /* SIMPLIFY_BINARY from PARSE_ARRAY_DECLARATOR */
@@ -10006,7 +10006,7 @@ const StackDrop STACK_DROPS[] = {
     {1405, 420, 0x1E},   /* SIMPLIFY_EXPRESSION from COMPILE_CONSTRUCTOR */
     {1405, 422, 0x10},   /* SIMPLIFY_EXPRESSION from COMPILE_DESTRUCTOR */
     {1405, 432, 0xC},   /* SIMPLIFY_EXPRESSION from CONST_EXPR_VALUE_BODY */
-    {1405, 651, 0x22},   /* SIMPLIFY_EXPRESSION from EVAL_CONSTANT_CONDITION */
+    {1405, 651, 0x22},   /* SIMPLIFY_EXPRESSION from CPP_EVAL_PP_CONDITION */
     {1405, 819, 0x18},   /* SIMPLIFY_EXPRESSION from INIT_REFERENCE */
     {1405, 820, 0x1E},   /* SIMPLIFY_EXPRESSION from INIT_SCALAR */
     {1405, 1091, 0xE},   /* SIMPLIFY_EXPRESSION from PARSE_CONST_INITIALIZER */
@@ -10029,7 +10029,7 @@ const StackDrop STACK_DROPS[] = {
     {1406, 1411, 0xC},   /* SIMPLIFY_LOGICAL_AND from SIMPLIFY_NODE */
     {1407, 264, 0xB0},   /* SIMPLIFY_LOGICAL_OR from PARSE_EXTERNAL_DECLARATION */
     {1407, 364, 0x26},   /* SIMPLIFY_LOGICAL_OR from CHECK_CONDITION_EXPR */
-    {1407, 651, 0x3C},   /* SIMPLIFY_LOGICAL_OR from EVAL_CONSTANT_CONDITION */
+    {1407, 651, 0x3C},   /* SIMPLIFY_LOGICAL_OR from CPP_EVAL_PP_CONDITION */
     {1407, 883, 0x66},   /* SIMPLIFY_LOGICAL_OR from LEX_NEXT_TOKEN */
     {1407, 1108, 0x4A},   /* SIMPLIFY_LOGICAL_OR from PARSE_EXPRESSION_STATEMENT */
     {1407, 1109, 0x7A},   /* SIMPLIFY_LOGICAL_OR from PARSE_EXTERNAL_DECLARATIONS */
@@ -10141,7 +10141,7 @@ const StackDrop STACK_DROPS[] = {
     {1416, 420, 0x54},   /* SIMPLIFY_UNARY from COMPILE_CONSTRUCTOR */
     {1416, 424, 0x52},   /* SIMPLIFY_UNARY from COMPILE_FUNCTION_DEFINITION */
     {1416, 433, 0x94},   /* SIMPLIFY_UNARY from CONVERT_ARGUMENT */
-    {1416, 651, 0x3E},   /* SIMPLIFY_UNARY from EVAL_CONSTANT_CONDITION */
+    {1416, 651, 0x3E},   /* SIMPLIFY_UNARY from CPP_EVAL_PP_CONDITION */
     {1416, 819, 0x34},   /* SIMPLIFY_UNARY from INIT_REFERENCE */
     {1416, 820, 0x5C},   /* SIMPLIFY_UNARY from INIT_SCALAR */
     {1416, 823, 0xD4},   /* SIMPLIFY_UNARY from INIT_STRUCT_MEMBERS */
@@ -10164,23 +10164,23 @@ const StackDrop STACK_DROPS[] = {
     {1416, 1416, 0x24},   /* SIMPLIFY_UNARY from SIMPLIFY_UNARY */
     {1417, 1141, 0x46},   /* SIMPLIFY_XOR from PARSE_RETURN */
     {1418, 764, 0xA},   /* SIMPLIFY_ZERO_CONST_INSNS from GENERATE_FUNCTION_CODE */
-    {1419, 108, 0xA},   /* SIZE_OF_TYPE_CHECKED from ARGUMENT_STACK_SIZE */
-    {1419, 166, 0x46},   /* SIZE_OF_TYPE_CHECKED from BCC_STATEMENT_MAIN */
-    {1419, 168, 0x24},   /* SIZE_OF_TYPE_CHECKED from BCC_STMT_ALLOC */
-    {1419, 179, 0x2C},   /* SIZE_OF_TYPE_CHECKED from BCC_STMT_DECL_PARSE */
-    {1419, 182, 0x6C},   /* SIZE_OF_TYPE_CHECKED from BCC_STMT_FINISH_NEAR */
-    {1419, 186, 0x52},   /* SIZE_OF_TYPE_CHECKED from BCC_STMT_MEMBER_NEAR */
-    {1419, 188, 0x20},   /* SIZE_OF_TYPE_CHECKED from BCC_STMT_PARSE_NEXT */
-    {1419, 427, 0xC},   /* SIZE_OF_TYPE_CHECKED from COMPUTE_PARAMS_SIZE */
-    {1419, 438, 0x1C},   /* SIZE_OF_TYPE_CHECKED from CONVERT_EXPRESSION_TYPE */
-    {1419, 991, 0x10},   /* SIZE_OF_TYPE_CHECKED from NEW_ARRAY_TYPE */
-    {1419, 1083, 0x92},   /* SIZE_OF_TYPE_CHECKED from PARSE_BLOCK_BODY */
-    {1419, 1145, 0xC2},   /* SIZE_OF_TYPE_CHECKED from PARSE_STATEMENT_C */
-    {1419, 1346, 0x28},   /* SIZE_OF_TYPE_CHECKED from SCAN_ASM_OPERANDS */
-    {1419, 1353, 0x12},   /* SIZE_OF_TYPE_CHECKED from SCAN_FILE_SYMBOLS_C */
-    {1419, 1445, 0xC},   /* SIZE_OF_TYPE_CHECKED from STCVT5 */
-    {1419, 1489, 0x12},   /* SIZE_OF_TYPE_CHECKED from STUNARY */
-    {1419, 1514, 0x52},   /* SIZE_OF_TYPE_CHECKED from TYPECHECK_OPERATOR */
+    {1419, 108, 0xA},   /* C_SIZE_OF_TYPE from ARGUMENT_STACK_SIZE */
+    {1419, 166, 0x46},   /* C_SIZE_OF_TYPE from BCC_STATEMENT_MAIN */
+    {1419, 168, 0x24},   /* C_SIZE_OF_TYPE from BCC_STMT_ALLOC */
+    {1419, 179, 0x2C},   /* C_SIZE_OF_TYPE from BCC_STMT_DECL_PARSE */
+    {1419, 182, 0x6C},   /* C_SIZE_OF_TYPE from BCC_STMT_FINISH_NEAR */
+    {1419, 186, 0x52},   /* C_SIZE_OF_TYPE from BCC_STMT_MEMBER_NEAR */
+    {1419, 188, 0x20},   /* C_SIZE_OF_TYPE from BCC_STMT_PARSE_NEXT */
+    {1419, 427, 0xC},   /* C_SIZE_OF_TYPE from COMPUTE_PARAMS_SIZE */
+    {1419, 438, 0x1C},   /* C_SIZE_OF_TYPE from CONVERT_EXPRESSION_TYPE */
+    {1419, 991, 0x10},   /* C_SIZE_OF_TYPE from NEW_ARRAY_TYPE */
+    {1419, 1083, 0x92},   /* C_SIZE_OF_TYPE from PARSE_BLOCK_BODY */
+    {1419, 1145, 0xC2},   /* C_SIZE_OF_TYPE from PARSE_STATEMENT_C */
+    {1419, 1346, 0x28},   /* C_SIZE_OF_TYPE from SCAN_ASM_OPERANDS */
+    {1419, 1353, 0x12},   /* C_SIZE_OF_TYPE from SCAN_FILE_SYMBOLS_C */
+    {1419, 1445, 0xC},   /* C_SIZE_OF_TYPE from STCVT5 */
+    {1419, 1489, 0x12},   /* C_SIZE_OF_TYPE from STUNARY */
+    {1419, 1514, 0x52},   /* C_SIZE_OF_TYPE from TYPECHECK_OPERATOR */
     {1420, 848, 0x1A},   /* SKIP_BALANCED_TOKENS from IS_DECLARATION_AHEAD */
     {1420, 1109, 0x82},   /* SKIP_BALANCED_TOKENS from PARSE_EXTERNAL_DECLARATIONS */
     {1420, 1110, 0x56},   /* SKIP_BALANCED_TOKENS from PARSE_FOR */
@@ -10258,7 +10258,7 @@ const StackDrop STACK_DROPS[] = {
     {1432, 1109, 0x96},   /* SPLIT_COMMON_TAIL from PARSE_EXTERNAL_DECLARATIONS */
     {1433, 212, 0x12},   /* START_FUNCTION_STATE from BEGIN_FUNCTION_BODY */
     {1434, 494, 0xA},   /* START_NEXT_FRAGMENT from DEFINE_LABEL */
-    {1434, 830, 0x6},   /* START_NEXT_FRAGMENT from INSERT_OFFSET_MARK_FRAGMENT */
+    {1434, 830, 0x6},   /* START_NEXT_FRAGMENT from OBJ_ENTER_SCOPE */
     {1435, 166, 0xCE},   /* STASSIGN from BCC_STATEMENT_MAIN */
     {1435, 168, 0x13E},   /* STASSIGN from BCC_STMT_ALLOC */
     {1435, 172, 0x12},   /* STASSIGN from BCC_STMT_BITFIELD_NEAR */
@@ -10391,24 +10391,24 @@ const StackDrop STACK_DROPS[] = {
     {1452, 1145, 0x8E},   /* STCVTC from PARSE_STATEMENT_C */
     {1452, 1288, 0xC},   /* STCVTC from RESOLVE_IDENTIFIER */
     {1452, 1455, 0x7C},   /* STCVTC from STEVALN */
-    {1453, 166, 0xF0},   /* STCVTD from BCC_STATEMENT_MAIN */
-    {1453, 182, 0x66},   /* STCVTD from BCC_STMT_FINISH_NEAR */
-    {1453, 186, 0x10E},   /* STCVTD from BCC_STMT_MEMBER_NEAR */
-    {1453, 1083, 0xAA},   /* STCVTD from PARSE_BLOCK_BODY */
-    {1453, 1106, 0x6A},   /* STCVTD from PARSE_EXPRESSION */
-    {1453, 1145, 0x9C},   /* STCVTD from PARSE_STATEMENT_C */
-    {1453, 1452, 0xE},   /* STCVTD from STCVTC */
-    {1453, 1455, 0x40},   /* STCVTD from STEVALN */
-    {1453, 1456, 0x70},   /* STCVTD from STINIT */
-    {1453, 1489, 0x16},   /* STCVTD from STUNARY */
-    {1453, 1514, 0x1E},   /* STCVTD from TYPECHECK_OPERATOR */
+    {1453, 166, 0xF0},   /* C_ADDRESS_OF from BCC_STATEMENT_MAIN */
+    {1453, 182, 0x66},   /* C_ADDRESS_OF from BCC_STMT_FINISH_NEAR */
+    {1453, 186, 0x10E},   /* C_ADDRESS_OF from BCC_STMT_MEMBER_NEAR */
+    {1453, 1083, 0xAA},   /* C_ADDRESS_OF from PARSE_BLOCK_BODY */
+    {1453, 1106, 0x6A},   /* C_ADDRESS_OF from PARSE_EXPRESSION */
+    {1453, 1145, 0x9C},   /* C_ADDRESS_OF from PARSE_STATEMENT_C */
+    {1453, 1452, 0xE},   /* C_ADDRESS_OF from STCVTC */
+    {1453, 1455, 0x40},   /* C_ADDRESS_OF from STEVALN */
+    {1453, 1456, 0x70},   /* C_ADDRESS_OF from STINIT */
+    {1453, 1489, 0x16},   /* C_ADDRESS_OF from STUNARY */
+    {1453, 1514, 0x1E},   /* C_ADDRESS_OF from TYPECHECK_OPERATOR */
     {1454, 166, 0x72},   /* STDEFARG from BCC_STATEMENT_MAIN */
     {1454, 182, 0x4C},   /* STDEFARG from BCC_STMT_FINISH_NEAR */
     {1454, 186, 0x7C},   /* STDEFARG from BCC_STMT_MEMBER_NEAR */
     {1454, 1083, 0x90},   /* STDEFARG from PARSE_BLOCK_BODY */
     {1454, 1090, 0x66},   /* STDEFARG from PARSE_CONSTANT_EXPR */
     {1454, 1106, 0x34},   /* STDEFARG from PARSE_EXPRESSION */
-    {1454, 1137, 0x40},   /* STDEFARG from PARSE_PP_IF_EXPRESSION */
+    {1454, 1137, 0x40},   /* STDEFARG from C_EVAL_PP_CONDITION */
     {1454, 1145, 0x82},   /* STDEFARG from PARSE_STATEMENT_C */
     {1454, 1258, 0x74},   /* STDEFARG from REPORT_AND_SKIP */
     {1454, 1455, 0x26},   /* STDEFARG from STEVALN */
@@ -10424,47 +10424,47 @@ const StackDrop STACK_DROPS[] = {
     {1456, 188, 0x24},   /* STINIT from BCC_STMT_PARSE_NEXT */
     {1456, 1083, 0x3C},   /* STINIT from PARSE_BLOCK_BODY */
     {1456, 1456, 0x1A},   /* STINIT from STINIT */
-    {1457, 703, 0xE},   /* STORAGE_FIRST_WORD from FIND_OR_ADD_VARIABLE */
-    {1458, 291, 0x170},   /* STORAGE_INTRINSIC_NUMBER from COMPILE_PENDING_DEFINITIONS */
-    {1458, 319, 0x12},   /* STORAGE_INTRINSIC_NUMBER from EMIT_SYMBOL_SPELLING */
-    {1458, 529, 0x80},   /* STORAGE_INTRINSIC_NUMBER from EMIT_BLOCK_INSTRUCTIONS */
-    {1458, 553, 0xE},   /* STORAGE_INTRINSIC_NUMBER from EMIT_DEBUG_PARAM_LIST */
-    {1458, 554, 0x16},   /* STORAGE_INTRINSIC_NUMBER from EMIT_DEBUG_SCOPE_SYMBOLS */
-    {1458, 572, 0x8A},   /* STORAGE_INTRINSIC_NUMBER from EMIT_FUNCTION_BODY */
-    {1458, 587, 0x5E},   /* STORAGE_INTRINSIC_NUMBER from EMIT_INSN_NODE_NODE */
-    {1458, 607, 0x14},   /* STORAGE_INTRINSIC_NUMBER from EMIT_PUBDEF_RECORD */
-    {1458, 764, 0x94},   /* STORAGE_INTRINSIC_NUMBER from GENERATE_FUNCTION_CODE */
-    {1458, 1048, 0x16},   /* STORAGE_INTRINSIC_NUMBER from OBJ_WRITE_FIXUP */
-    {1458, 1109, 0x10A},   /* STORAGE_INTRINSIC_NUMBER from PARSE_EXTERNAL_DECLARATIONS */
-    {1459, 264, 0x54},   /* STORAGE_SEGMENT from PARSE_EXTERNAL_DECLARATION */
-    {1459, 424, 0x14},   /* STORAGE_SEGMENT from COMPILE_FUNCTION_DEFINITION */
-    {1459, 485, 0x1A},   /* STORAGE_SEGMENT from DECLARE_VARIABLE */
-    {1459, 512, 0x1C},   /* STORAGE_SEGMENT from DUMP_ONE */
-    {1459, 567, 0xE},   /* STORAGE_SEGMENT from EMIT_EXTDEF_PUBDEF_RECORDS */
-    {1459, 580, 0x18},   /* STORAGE_SEGMENT from EMIT_HUGE_DATA */
-    {1459, 703, 0xE},   /* STORAGE_SEGMENT from FIND_OR_ADD_VARIABLE */
-    {1459, 1094, 0x5E},   /* STORAGE_SEGMENT from PARSE_DECLARATION */
-    {1459, 1109, 0x58},   /* STORAGE_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
-    {1459, 1147, 0x6E},   /* STORAGE_SEGMENT from PARSE_STATEMENT_LIST */
-    {1459, 1352, 0x14},   /* STORAGE_SEGMENT from SCAN_FILE_SYMBOLS */
-    {1459, 1366, 0xE},   /* STORAGE_SEGMENT from SELECT_SYMBOL_STREAM */
-    {1460, 605, 0xC},   /* STORAGE_TYPE_CLASS from EMIT_PROC_OR_LABEL */
-    {1460, 606, 0x14},   /* STORAGE_TYPE_CLASS from EMIT_PROLOGUE */
-    {1460, 1048, 0x16},   /* STORAGE_TYPE_CLASS from OBJ_WRITE_FIXUP */
-    {1460, 1053, 0x30},   /* STORAGE_TYPE_CLASS from OBJ_WRITE_SEGMENT_DATA */
-    {1461, 86, 0x4E},   /* STORAGE_TYPE_SIZE from APPEND_EXPRESSION_BLOCK */
-    {1461, 108, 0xA},   /* STORAGE_TYPE_SIZE from ARGUMENT_STACK_SIZE */
-    {1461, 112, 0x10},   /* STORAGE_TYPE_SIZE from ASSIGN_LOCAL_OFFSETS */
-    {1461, 264, 0x88},   /* STORAGE_TYPE_SIZE from PARSE_EXTERNAL_DECLARATION */
-    {1461, 424, 0x88},   /* STORAGE_TYPE_SIZE from COMPILE_FUNCTION_DEFINITION */
-    {1461, 427, 0xC},   /* STORAGE_TYPE_SIZE from COMPUTE_PARAMS_SIZE */
-    {1461, 613, 0x3A},   /* STORAGE_TYPE_SIZE from EMIT_RETURN_VALUE */
-    {1461, 763, 0x2A},   /* STORAGE_TYPE_SIZE from GENERATE_EXPRESSION */
-    {1461, 764, 0x16},   /* STORAGE_TYPE_SIZE from GENERATE_FUNCTION_CODE */
-    {1461, 1109, 0xCC},   /* STORAGE_TYPE_SIZE from PARSE_EXTERNAL_DECLARATIONS */
-    {1461, 1147, 0xC4},   /* STORAGE_TYPE_SIZE from PARSE_STATEMENT_LIST */
-    {1461, 1198, 0xF8},   /* STORAGE_TYPE_SIZE from PROCESS_DEFERRED_DECLS */
-    {1461, 1352, 0x14},   /* STORAGE_TYPE_SIZE from SCAN_FILE_SYMBOLS */
+    {1457, 703, 0xE},   /* CPP_SYMBOL_VAR_ENTRY from FIND_OR_ADD_VARIABLE */
+    {1458, 291, 0x170},   /* CPP_SYMBOL_OFFSET from COMPILE_PENDING_DEFINITIONS */
+    {1458, 319, 0x12},   /* CPP_SYMBOL_OFFSET from CPP_PUT_SYMBOL_NAME */
+    {1458, 529, 0x80},   /* CPP_SYMBOL_OFFSET from EMIT_BLOCK_INSTRUCTIONS */
+    {1458, 553, 0xE},   /* CPP_SYMBOL_OFFSET from EMIT_DEBUG_PARAM_LIST */
+    {1458, 554, 0x16},   /* CPP_SYMBOL_OFFSET from CPP_DEBUG_SCOPE_SYMBOLS */
+    {1458, 572, 0x8A},   /* CPP_SYMBOL_OFFSET from EMIT_FUNCTION_BODY */
+    {1458, 587, 0x5E},   /* CPP_SYMBOL_OFFSET from EMIT_INSN_NODE_NODE */
+    {1458, 607, 0x14},   /* CPP_SYMBOL_OFFSET from EMIT_PUBDEF_RECORD */
+    {1458, 764, 0x94},   /* CPP_SYMBOL_OFFSET from GENERATE_FUNCTION_CODE */
+    {1458, 1048, 0x16},   /* CPP_SYMBOL_OFFSET from OBJ_WRITE_FIXUP */
+    {1458, 1109, 0x10A},   /* CPP_SYMBOL_OFFSET from PARSE_EXTERNAL_DECLARATIONS */
+    {1459, 264, 0x54},   /* CPP_SYMBOL_SEGMENT from PARSE_EXTERNAL_DECLARATION */
+    {1459, 424, 0x14},   /* CPP_SYMBOL_SEGMENT from COMPILE_FUNCTION_DEFINITION */
+    {1459, 485, 0x1A},   /* CPP_SYMBOL_SEGMENT from DECLARE_VARIABLE */
+    {1459, 512, 0x1C},   /* CPP_SYMBOL_SEGMENT from DUMP_ONE */
+    {1459, 567, 0xE},   /* CPP_SYMBOL_SEGMENT from CPP_WRITE_OBJ_SYMBOLS */
+    {1459, 580, 0x18},   /* CPP_SYMBOL_SEGMENT from EMIT_HUGE_DATA */
+    {1459, 703, 0xE},   /* CPP_SYMBOL_SEGMENT from FIND_OR_ADD_VARIABLE */
+    {1459, 1094, 0x5E},   /* CPP_SYMBOL_SEGMENT from PARSE_DECLARATION */
+    {1459, 1109, 0x58},   /* CPP_SYMBOL_SEGMENT from PARSE_EXTERNAL_DECLARATIONS */
+    {1459, 1147, 0x6E},   /* CPP_SYMBOL_SEGMENT from PARSE_STATEMENT_LIST */
+    {1459, 1352, 0x14},   /* CPP_SYMBOL_SEGMENT from SCAN_FILE_SYMBOLS */
+    {1459, 1366, 0xE},   /* CPP_SYMBOL_SEGMENT from SELECT_SYMBOL_STREAM */
+    {1460, 605, 0xC},   /* CPP_SYMBOL_ELEMENT_KIND from ASM_DEFINE_SYMBOL */
+    {1460, 606, 0x14},   /* CPP_SYMBOL_ELEMENT_KIND from EMIT_PROLOGUE */
+    {1460, 1048, 0x16},   /* CPP_SYMBOL_ELEMENT_KIND from OBJ_WRITE_FIXUP */
+    {1460, 1053, 0x30},   /* CPP_SYMBOL_ELEMENT_KIND from OBJ_WRITE_SEGMENT_DATA */
+    {1461, 86, 0x4E},   /* CPP_SIZE_OF_TYPE from APPEND_EXPRESSION_BLOCK */
+    {1461, 108, 0xA},   /* CPP_SIZE_OF_TYPE from ARGUMENT_STACK_SIZE */
+    {1461, 112, 0x10},   /* CPP_SIZE_OF_TYPE from ASSIGN_LOCAL_OFFSETS */
+    {1461, 264, 0x88},   /* CPP_SIZE_OF_TYPE from PARSE_EXTERNAL_DECLARATION */
+    {1461, 424, 0x88},   /* CPP_SIZE_OF_TYPE from COMPILE_FUNCTION_DEFINITION */
+    {1461, 427, 0xC},   /* CPP_SIZE_OF_TYPE from COMPUTE_PARAMS_SIZE */
+    {1461, 613, 0x3A},   /* CPP_SIZE_OF_TYPE from EMIT_RETURN_VALUE */
+    {1461, 763, 0x2A},   /* CPP_SIZE_OF_TYPE from GENERATE_EXPRESSION */
+    {1461, 764, 0x16},   /* CPP_SIZE_OF_TYPE from GENERATE_FUNCTION_CODE */
+    {1461, 1109, 0xCC},   /* CPP_SIZE_OF_TYPE from PARSE_EXTERNAL_DECLARATIONS */
+    {1461, 1147, 0xC4},   /* CPP_SIZE_OF_TYPE from PARSE_STATEMENT_LIST */
+    {1461, 1198, 0xF8},   /* CPP_SIZE_OF_TYPE from PROCESS_DEFERRED_DECLS */
+    {1461, 1352, 0x14},   /* CPP_SIZE_OF_TYPE from SCAN_FILE_SYMBOLS */
     {1462, 425, 0x94},   /* STREAM_COPY_STATE from COMPILE_INLINE_BODY */
     {1463, 816, 0x10},   /* STREAM_CREATE from INIT_PARSER */
     {1464, 1470, 0xC},   /* STREAM_DECODE_TOKEN from STREAM_GET_TOKEN */
@@ -10543,10 +10543,10 @@ const StackDrop STACK_DROPS[] = {
     {1482, 1226, 0x140},   /* STRING_COPY from READ_CONFIG_AND_ARGS */
     {1483, 1487, 0xC},   /* STRING_FIND_CHAR from STRIP_EXTENSION */
     {1484, 1567, 0x10},   /* STRING_LENGTH from WRITE_STDOUT_STRING */
-    {1485, 568, 0x3A},   /* STRING_LITERAL_STORAGE from EMIT_FLOAT_CONSTANT */
-    {1485, 763, 0x164},   /* STRING_LITERAL_STORAGE from GENERATE_EXPRESSION */
-    {1485, 1050, 0x56},   /* STRING_LITERAL_STORAGE from OBJ_WRITE_MODULE */
-    {1485, 1109, 0x142},   /* STRING_LITERAL_STORAGE from PARSE_EXTERNAL_DECLARATIONS */
+    {1485, 568, 0x3A},   /* CPP_LITERAL_SYMBOL from EMIT_FLOAT_CONSTANT */
+    {1485, 763, 0x164},   /* CPP_LITERAL_SYMBOL from GENERATE_EXPRESSION */
+    {1485, 1050, 0x56},   /* CPP_LITERAL_SYMBOL from OBJ_FINISH_OUTPUT */
+    {1485, 1109, 0x142},   /* CPP_LITERAL_SYMBOL from PARSE_EXTERNAL_DECLARATIONS */
     {1486, 73, 0x7A},   /* STRIP_CV_QUALIFIERS from ANALYZE_DOT_STAR */
     {1486, 105, 0x7A},   /* STRIP_CV_QUALIFIERS from APPLY_CONVERSION_FUNCTION */
     {1486, 321, 0x14},   /* STRIP_CV_QUALIFIERS from RESOLVE_CALLEE */
@@ -10644,14 +10644,14 @@ const StackDrop STACK_DROPS[] = {
     {1495, 1147, 0x78},   /* SYMBOL_ACCESSIBLE from PARSE_STATEMENT_LIST */
     {1495, 1194, 0x24},   /* SYMBOL_ACCESSIBLE from PREPARE_CALL */
     {1495, 1513, 0x30},   /* SYMBOL_ACCESSIBLE from TRY_UNARY_OPERATOR_CALL */
-    {1496, 605, 0xC},   /* SYMBOL_CATEGORY from EMIT_PROC_OR_LABEL */
-    {1496, 703, 0xE},   /* SYMBOL_CATEGORY from FIND_OR_ADD_VARIABLE */
-    {1496, 766, 0x3E},   /* SYMBOL_CATEGORY from GENERATE_INTRINSIC_CALL */
-    {1497, 166, 0x38},   /* SYMBOL_ELEMENT_KIND from BCC_STATEMENT_MAIN */
-    {1497, 605, 0xC},   /* SYMBOL_ELEMENT_KIND from EMIT_PROC_OR_LABEL */
-    {1497, 606, 0x14},   /* SYMBOL_ELEMENT_KIND from EMIT_PROLOGUE */
-    {1497, 1048, 0x16},   /* SYMBOL_ELEMENT_KIND from OBJ_WRITE_FIXUP */
-    {1497, 1053, 0x30},   /* SYMBOL_ELEMENT_KIND from OBJ_WRITE_SEGMENT_DATA */
+    {1496, 605, 0xC},   /* CPP_SYMBOL_CLASS from ASM_DEFINE_SYMBOL */
+    {1496, 703, 0xE},   /* CPP_SYMBOL_CLASS from FIND_OR_ADD_VARIABLE */
+    {1496, 766, 0x3E},   /* CPP_SYMBOL_CLASS from GENERATE_INTRINSIC_CALL */
+    {1497, 166, 0x38},   /* C_SYMBOL_ELEMENT_KIND from BCC_STATEMENT_MAIN */
+    {1497, 605, 0xC},   /* C_SYMBOL_ELEMENT_KIND from ASM_DEFINE_SYMBOL */
+    {1497, 606, 0x14},   /* C_SYMBOL_ELEMENT_KIND from EMIT_PROLOGUE */
+    {1497, 1048, 0x16},   /* C_SYMBOL_ELEMENT_KIND from OBJ_WRITE_FIXUP */
+    {1497, 1053, 0x30},   /* C_SYMBOL_ELEMENT_KIND from OBJ_WRITE_SEGMENT_DATA */
     {1498, 235, 0x16},   /* SYMBOL_NAME_TEXT from BUILD_DESTRUCTOR_CALL */
     {1498, 364, 0x28},   /* SYMBOL_NAME_TEXT from CHECK_CONDITION_EXPR */
     {1498, 368, 0x14},   /* SYMBOL_NAME_TEXT from CHECK_CPP_INITIALIZATION */
@@ -10665,12 +10665,12 @@ const StackDrop STACK_DROPS[] = {
     {1498, 1407, 0x1E},   /* SYMBOL_NAME_TEXT from SIMPLIFY_LOGICAL_OR */
     {1498, 1411, 0xE},   /* SYMBOL_NAME_TEXT from SIMPLIFY_NODE */
     {1498, 1416, 0x24},   /* SYMBOL_NAME_TEXT from SIMPLIFY_UNARY */
-    {1499, 621, 0xC},   /* SYMBOL_TYPE_OF_STORAGE from EMIT_STARTUP_EXIT_RECORD */
-    {1499, 703, 0xE},   /* SYMBOL_TYPE_OF_STORAGE from FIND_OR_ADD_VARIABLE */
-    {1499, 1460, 0xA},   /* SYMBOL_TYPE_OF_STORAGE from STORAGE_TYPE_CLASS */
+    {1499, 621, 0xC},   /* CPP_SYMBOL_TYPE from EMIT_STARTUP_EXIT_RECORD */
+    {1499, 703, 0xE},   /* CPP_SYMBOL_TYPE from FIND_OR_ADD_VARIABLE */
+    {1499, 1460, 0xA},   /* CPP_SYMBOL_TYPE from CPP_SYMBOL_ELEMENT_KIND */
     {1500, 764, 0xA},   /* TALLY_WEIGHTED_USES from GENERATE_FUNCTION_CODE */
     {1501, 207, 0x14},   /* TOKEN_FROM_NAME from BCC_TYPE_VALIDATE */
-    {1501, 319, 0x42},   /* TOKEN_FROM_NAME from EMIT_SYMBOL_SPELLING */
+    {1501, 319, 0x42},   /* TOKEN_FROM_NAME from CPP_PUT_SYMBOL_NAME */
     {1501, 952, 0x10},   /* TOKEN_FROM_NAME from MANGLE_FUNCTION_PREFIX */
     {1501, 1542, 0xC},   /* TOKEN_FROM_NAME from TYPE_RECORD */
     {1502, 264, 0x36},   /* TOKEN_IS_TYPE_START_BODY from PARSE_EXTERNAL_DECLARATION */
@@ -10689,7 +10689,7 @@ const StackDrop STACK_DROPS[] = {
     {1507, 279, 0xFA},   /* TREE_ASSERT from COMPILE_RECORDED_BODIES */
     {1507, 1109, 0x38},   /* TREE_ASSERT from PARSE_EXTERNAL_DECLARATIONS */
     {1507, 1127, 0x1C},   /* TREE_ASSERT from PARSE_MEMBER_INITIALIZERS */
-    {1508, 756, 0x20},   /* TREE_HAS_SIDE_EFFECTS from GENERATE_BITFIELD_INC_DEC */
+    {1508, 756, 0x20},   /* C_HAS_SIDE_EFFECTS from GENERATE_BITFIELD_INC_DEC */
     {1509, 655, 0x16},   /* TREE_INVOKE from EXPAND_CONSTRUCTOR_BODY */
     {1509, 656, 0x1A},   /* TREE_INVOKE from EXPAND_DESTRUCTOR_BODY */
     {1509, 657, 0x12},   /* TREE_INVOKE from EXPAND_FUNCTION_BODY */
@@ -10730,7 +10730,7 @@ const StackDrop STACK_DROPS[] = {
     {1514, 1083, 0x84},   /* TYPECHECK_OPERATOR from PARSE_BLOCK_BODY */
     {1514, 1090, 0x5A},   /* TYPECHECK_OPERATOR from PARSE_CONSTANT_EXPR */
     {1514, 1106, 0x28},   /* TYPECHECK_OPERATOR from PARSE_EXPRESSION */
-    {1514, 1137, 0x34},   /* TYPECHECK_OPERATOR from PARSE_PP_IF_EXPRESSION */
+    {1514, 1137, 0x34},   /* TYPECHECK_OPERATOR from C_EVAL_PP_CONDITION */
     {1514, 1145, 0x76},   /* TYPECHECK_OPERATOR from PARSE_STATEMENT_C */
     {1514, 1438, 0xE},   /* TYPECHECK_OPERATOR from STBIN3 */
     {1514, 1450, 0x18},   /* TYPECHECK_OPERATOR from STCVTA */
@@ -10763,17 +10763,17 @@ const StackDrop STACK_DROPS[] = {
     {1515, 1527, 0x36},   /* TYPES_COMPATIBLE from TYPE_CLOSE */
     {1515, 1531, 0x16},   /* TYPES_COMPATIBLE from TYPE_DEFINE */
     {1515, 1533, 0x58},   /* TYPES_COMPATIBLE from TYPE_ENUM */
-    {1516, 264, 0x58},   /* TYPE_ALIGNMENT from PARSE_EXTERNAL_DECLARATION */
-    {1516, 485, 0x1A},   /* TYPE_ALIGNMENT from DECLARE_VARIABLE */
-    {1516, 1094, 0x5E},   /* TYPE_ALIGNMENT from PARSE_DECLARATION */
-    {1516, 1109, 0x5C},   /* TYPE_ALIGNMENT from PARSE_EXTERNAL_DECLARATIONS */
-    {1516, 1147, 0x6E},   /* TYPE_ALIGNMENT from PARSE_STATEMENT_LIST */
-    {1516, 1352, 0x14},   /* TYPE_ALIGNMENT from SCAN_FILE_SYMBOLS */
-    {1517, 166, 0x60},   /* TYPE_ALIGNMENT_OR_HUGE_PAD from BCC_STATEMENT_MAIN */
-    {1517, 168, 0x24},   /* TYPE_ALIGNMENT_OR_HUGE_PAD from BCC_STMT_ALLOC */
-    {1517, 186, 0x98},   /* TYPE_ALIGNMENT_OR_HUGE_PAD from BCC_STMT_MEMBER_NEAR */
-    {1517, 1353, 0x12},   /* TYPE_ALIGNMENT_OR_HUGE_PAD from SCAN_FILE_SYMBOLS_C */
-    {1517, 1456, 0x16},   /* TYPE_ALIGNMENT_OR_HUGE_PAD from STINIT */
+    {1516, 264, 0x58},   /* CPP_TYPE_ALIGNMENT from PARSE_EXTERNAL_DECLARATION */
+    {1516, 485, 0x1A},   /* CPP_TYPE_ALIGNMENT from DECLARE_VARIABLE */
+    {1516, 1094, 0x5E},   /* CPP_TYPE_ALIGNMENT from PARSE_DECLARATION */
+    {1516, 1109, 0x5C},   /* CPP_TYPE_ALIGNMENT from PARSE_EXTERNAL_DECLARATIONS */
+    {1516, 1147, 0x6E},   /* CPP_TYPE_ALIGNMENT from PARSE_STATEMENT_LIST */
+    {1516, 1352, 0x14},   /* CPP_TYPE_ALIGNMENT from SCAN_FILE_SYMBOLS */
+    {1517, 166, 0x60},   /* C_TYPE_ALIGNMENT from BCC_STATEMENT_MAIN */
+    {1517, 168, 0x24},   /* C_TYPE_ALIGNMENT from BCC_STMT_ALLOC */
+    {1517, 186, 0x98},   /* C_TYPE_ALIGNMENT from BCC_STMT_MEMBER_NEAR */
+    {1517, 1353, 0x12},   /* C_TYPE_ALIGNMENT from SCAN_FILE_SYMBOLS_C */
+    {1517, 1456, 0x16},   /* C_TYPE_ALIGNMENT from STINIT */
     {1518, 1109, 0xCA},   /* TYPE_APPLY from PARSE_EXTERNAL_DECLARATIONS */
     {1518, 1140, 0x58},   /* TYPE_APPLY from PARSE_RECORD_SPECIFIER */
     {1518, 1527, 0x14},   /* TYPE_APPLY from TYPE_CLOSE */
@@ -10783,12 +10783,12 @@ const StackDrop STACK_DROPS[] = {
     {1519, 1537, 0x10},   /* TYPE_ARRAY from TYPE_LOOP_FAR */
     {1520, 649, 0x28},   /* TYPE_ATTACH from ENUM_BUILD */
     {1520, 1109, 0x148},   /* TYPE_ATTACH from PARSE_EXTERNAL_DECLARATIONS */
-    {1521, 760, 0x1A},   /* TYPE_ATTR_BYTE_0B from GENERATE_CALL */
-    {1522, 531, 0x18},   /* TYPE_ATTR_BYTE_0C from EMIT_CALL_INSTRUCTION */
-    {1522, 605, 0xC},   /* TYPE_ATTR_BYTE_0C from EMIT_PROC_OR_LABEL */
-    {1522, 606, 0x14},   /* TYPE_ATTR_BYTE_0C from EMIT_PROLOGUE */
-    {1522, 621, 0xC},   /* TYPE_ATTR_BYTE_0C from EMIT_STARTUP_EXIT_RECORD */
-    {1522, 1109, 0x68},   /* TYPE_ATTR_BYTE_0C from PARSE_EXTERNAL_DECLARATIONS */
+    {1521, 760, 0x1A},   /* CPP_CALL_CONVENTION from GENERATE_CALL */
+    {1522, 531, 0x18},   /* CPP_FUNCTION_FLAGS from EMIT_CALL_INSTRUCTION */
+    {1522, 605, 0xC},   /* CPP_FUNCTION_FLAGS from ASM_DEFINE_SYMBOL */
+    {1522, 606, 0x14},   /* CPP_FUNCTION_FLAGS from EMIT_PROLOGUE */
+    {1522, 621, 0xC},   /* CPP_FUNCTION_FLAGS from EMIT_STARTUP_EXIT_RECORD */
+    {1522, 1109, 0x68},   /* CPP_FUNCTION_FLAGS from PARSE_EXTERNAL_DECLARATIONS */
     {1523, 264, 0xB2},   /* TYPE_BASE from PARSE_EXTERNAL_DECLARATION */
     {1523, 1109, 0xB6},   /* TYPE_BASE from PARSE_EXTERNAL_DECLARATIONS */
     {1523, 1140, 0x44},   /* TYPE_BASE from PARSE_RECORD_SPECIFIER */
@@ -10800,9 +10800,9 @@ const StackDrop STACK_DROPS[] = {
     {1525, 1109, 0xBC},   /* TYPE_CLASSIFY from PARSE_EXTERNAL_DECLARATIONS */
     {1525, 1525, 0x8C},   /* TYPE_CLASSIFY from TYPE_CLASSIFY */
     {1525, 1527, 0x6},   /* TYPE_CLASSIFY from TYPE_CLOSE */
-    {1526, 147, 0xC},   /* TYPE_CLASS_BYTE from BCC_NODE_INTEGER */
-    {1526, 565, 0xC},   /* TYPE_CLASS_BYTE from EMIT_EPILOGUE */
-    {1526, 703, 0xE},   /* TYPE_CLASS_BYTE from FIND_OR_ADD_VARIABLE */
+    {1526, 147, 0xC},   /* CPP_TYPE_KIND from CPP_NEW_CONSTANT_NODE */
+    {1526, 565, 0xC},   /* CPP_TYPE_KIND from EMIT_EPILOGUE */
+    {1526, 703, 0xE},   /* CPP_TYPE_KIND from FIND_OR_ADD_VARIABLE */
     {1527, 264, 0xB2},   /* TYPE_CLOSE from PARSE_EXTERNAL_DECLARATION */
     {1527, 1109, 0xB6},   /* TYPE_CLOSE from PARSE_EXTERNAL_DECLARATIONS */
     {1527, 1140, 0x44},   /* TYPE_CLOSE from PARSE_RECORD_SPECIFIER */
@@ -10842,7 +10842,7 @@ const StackDrop STACK_DROPS[] = {
     {1537, 1109, 0xBC},   /* TYPE_LOOP_FAR from PARSE_EXTERNAL_DECLARATIONS */
     {1537, 1525, 0x8C},   /* TYPE_LOOP_FAR from TYPE_CLASSIFY */
     {1537, 1527, 0x6},   /* TYPE_LOOP_FAR from TYPE_CLOSE */
-    {1538, 554, 0x16},   /* TYPE_MEMCHECK from EMIT_DEBUG_SCOPE_SYMBOLS */
+    {1538, 554, 0x16},   /* TYPE_MEMCHECK from CPP_DEBUG_SCOPE_SYMBOLS */
     {1538, 555, 0x20},   /* TYPE_MEMCHECK from EMIT_DEBUG_STRUCT_MEMBERS */
     {1539, 276, 0xE},   /* TYPE_OFFSET from DECLARE_ASSIGNMENT */
     {1539, 1531, 0x14},   /* TYPE_OFFSET from TYPE_DEFINE */
@@ -10942,10 +10942,10 @@ const StackDrop STACK_DROPS[] = {
     {1560, 1083, 0x66},   /* WARN_USE_BEFORE_ASSIGN from PARSE_BLOCK_BODY */
     {1560, 1145, 0x70},   /* WARN_USE_BEFORE_ASSIGN from PARSE_STATEMENT_C */
     {1561, 1392, 0x12},   /* WRITE_ASM_LISTING from SHRINK_JUMPS_AND_EMIT */
-    {1562, 598, 0xA},   /* WRITE_DEBUG_NAME from EMIT_LOCALS_DEBUG_INFO */
+    {1562, 598, 0xA},   /* WRITE_DEBUG_NAME from C_DEBUG_PARAMETERS */
     {1562, 622, 0xE},   /* WRITE_DEBUG_NAME from EMIT_STRUCT_DEBUG_INFO */
-    {1563, 574, 0xE},   /* WRITE_LINKER_NAME from EMIT_GLOBALS_DEBUG_INFO */
-    {1563, 601, 0x1E},   /* WRITE_LINKER_NAME from EMIT_OBJ_SYMBOLS */
+    {1563, 574, 0xE},   /* WRITE_LINKER_NAME from C_DEBUG_GLOBALS */
+    {1563, 601, 0x1E},   /* WRITE_LINKER_NAME from C_WRITE_OBJ_SYMBOLS */
     {1564, 1392, 0x12},   /* WRITE_OBJECT_CODE from SHRINK_JUMPS_AND_EMIT */
     {1565, 1566, 0x82},   /* WRITE_PCH_DATA from WRITE_PCH_ENTRY */
     {1566, 166, 0x128},   /* WRITE_PCH_ENTRY from BCC_STATEMENT_MAIN */

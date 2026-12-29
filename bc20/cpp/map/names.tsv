@@ -88,7 +88,7 @@ CPP_05334	HANDLE_NEGATED_FLAG_OPTION	BCC source	OPTIONS: the same function as in
 IGNORE_OPTION	IGNORE_OPTION_2	descriptive	OPTIONS.C: second handler with IGNORE_OPTION's code, where BCC has -T/-P/-l handlers
 IGNORE_OPTION	IGNORE_OPTION_3	descriptive	OPTIONS.C: third such handler
 CPP_05D4A	BEGIN_SESSION	BCC source	INITPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_05E25	BEGIN_BACKEND_PHASE	BCC source	INITPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_05E25	CPP_BEGIN_OUTPUT	BCC source	INITPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_064CE	IS_VOID_PARAM_LIST	BCC source	DECLSPEC: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_064E1	PARSE_PARAM_LIST	BCC source	DECLSPEC: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 REPORT_WARNING	_REPORT_WARNING	BCC source	DIAGFMT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
@@ -96,7 +96,7 @@ CPP_07A49	REDUCE_OPERATOR	BCC source	OPPREC: the same function as in BCC.EXE's r
 X022_04	PARSE_TYPE_NAME	BCC source	OPPREC: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_081AD	PARSE_EXPRESSION_PREC	BCC source	OPPREC: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 X022_00	PARSE_ASSIGNMENT_EXPR	BCC source	OPPREC: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-RESET_EXPR_POOL	RESET_EXPR_POOL_ALT	BCC source	EXPRPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+C_RESET_NODES	RESET_EXPR_POOL_ALT	BCC source	EXPRPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 X023_20	FREE_EXPR_TREE	BCC source	EXPRPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 X023_1D	FREE_EXPR_NODE	BCC source	EXPRPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 X023_02	MAKE_LIST_NODE	BCC source	EXPRPOOL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan

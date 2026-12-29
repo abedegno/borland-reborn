@@ -158,6 +158,17 @@ in an IDE. That is inferred from TLINK's source, not tried.
 - TLINK's demangler, [../tlink/src/UNMANGLE.C](../tlink/src/UNMANGLE.C), is in the IDE a second time (segment 1333), compiled with `-mm! -p -Y -d`.
 - The assembler takes the output file's extension from its name, not from a flag.
 
+## What the order of the stubs tells about the names
+
+- The entries of an overlay's stub are in the order of a key of the functions' names, so Borland's names left a trace. Our names do not fit it:
+  for 834 functions in 97 modules the longest runs in the right order are no longer than those of shuffled names.
+- Pairs of functions that stand in the same place of two tables of pointers (object file and assembler text; C and C++) are in the same order in
+  their two modules: 51 of 54, in ten pairs of modules. For the two largest pairs none of 20,000 shuffles did as well. So the two had nearly the same
+  name, with another mark for the side. Our names follow that: `OBJ_` and `ASM_`, `C_` and `CPP_` before the same words.
+- In `EMITINSN` the order of the nine functions fits one word followed by a letter for each operand (inferred: memory, register, immediate).
+- The words themselves cannot be got back. A list of words given to the wrong functions fits as well (16 to 18 of 19 in order) as given to the
+  right ones (17 to 19), and one list puts random orders right to 18.8 of 23 names on average. The link has its own list for the stubs.
+
 ## What is left
 
 - Every source of the compiler itself that is in `BC.EXE` gives the same code. Six small ones around it are different:

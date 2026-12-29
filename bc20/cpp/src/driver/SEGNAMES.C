@@ -9,7 +9,7 @@
 /* Role: per-file set-up: predefined macros, the memory model's pointer sizes, and the
    name and creation of the .i output file. Entry points: INIT_SEGMENT_NAMES,
    BCC_INTERN_STRING. */
-/* Overview: INIT_SEGMENT_NAMES is called once per source file from BEGIN_BACKEND_PHASE
+/* Overview: INIT_SEGMENT_NAMES is called once per source file from CPP_BEGIN_OUTPUT
    (INITPOOL.C). It defines the predefined macros (__SMALL__ and the like, __MSDOS__ or
    __OS2__, _Windows, __TURBOC__ 0x0297, __BORLANDC__ 0x0200, __TCPLUSPLUS__ and
    __BCPLUSPLUS__ when OPTION_FLAGS is set, __OVERLAY__, __CDECL__/__PASCAL__/__FASTCALL__),

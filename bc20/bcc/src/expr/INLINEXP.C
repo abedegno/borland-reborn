@@ -35,10 +35,8 @@
    return". struct InlineContext: returned (a return was already seen on this path, so
    what follows is dead and is freed), type (the return type), by_ref (returns a
    reference), temps (list of conditional results that still need the code after them).
-   MAKE_UNARY_NODE / MAKE_BINARY_NODE / MAKE_CONDITIONAL_NODE take token codes: 0x18
-   TOK_STAR, 0x2A TOK_NOT; 0x6B (named TOK_INLINE in TOKEN.H) as a conditional's operator
-   probably maps to operator 0x45, the conditional the compiler builds itself; 5 probably
-   maps to the initialisation operator 0x47. */
+   MAKE_UNARY_NODE, MAKE_BINARY_NODE and MAKE_CONDITIONAL_NODE take token codes;
+   TOK_INLINE as the code of a conditional stands for EOP_IF, 5 probably for EOP_INIT. */
 
 
 /* 6-byte statement context passed down the inline-body parser. */
@@ -126,7 +124,7 @@ static void near pascal APPEND_TAIL_TO_BRANCHES(register unsigned int node,unsig
         EXPR_W(inner,EXPR_RIGHT)=JOIN_COMMA_EXPR(EXPR_W(inner,EXPR_RIGHT),copy);
         if(flag)
             EXPR_W(node,EXPR_RIGHT)=0;
-        else if(EXPR_W(copy,EXPR_OP)==0x45)
+        else if(EXPR_W(copy,EXPR_OP)==EOP_IF)
             EXPR_W(node,EXPR_RIGHT)=copy;
     }
     return;
@@ -169,9 +167,9 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
     context->temps=0;
     IN_ERROR_RECOVERY=0;
     ADVANCE_TOKEN();
-    EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_IF_2);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_IF_2);
     condition=PARSE_COMMA_EXPRESSION(2);
-    EXPECT_TOKEN_ELSE_REPORT(2,0x3F,STR_IF_2);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_IF_2);
     then_part=PARSE_INLINE_STATEMENT(&then_flag,context);
     context->returned=saved;
     any=then_flag && context->temps;
@@ -219,7 +217,7 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
         then_part=MAKE_INT_CONSTANT(INT_TYPE,0L);
     if(else_part==0)
         else_part=MAKE_INT_CONSTANT(INT_TYPE,0L);
-    result=MAKE_CONDITIONAL_NODE(0x6B,condition,then_part,else_part);
+    result=MAKE_CONDITIONAL_NODE(TOK_INLINE,condition,then_part,else_part);
     if(else_flag) {
         context->returned=1;
         *flag=1;
@@ -238,8 +236,8 @@ extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
 
 /* PARSE_INLINE_STATEMENT: parses one statement of an inline body into an expression
    (see the overview). Labels ("name :" and stray ":") are skipped. For "else" and for
-   tokens that cannot start a statement, result is returned without being set, as in the
-   original. Returns 0 for dead code (after a return). */
+   tokens that cannot start a statement, result is returned without being set. Returns 0
+   for dead code (after a return). */
 unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct InlineContext far *context)
 {
     unsigned char saved;
@@ -263,7 +261,7 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct In
     case TOK_IF:
         result=PARSE_INLINE_IF(1,flag,context);
         break;
-    case TOK_ELSE:   /* the original leaves result (SI) unset here and returns it */
+    case TOK_ELSE:   /* bug (read, not run): result is returned without a value */
         ADVANCE_TOKEN();
         break;
     case TOK_RETURN:
@@ -274,7 +272,7 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct In
             result=MAKE_INT_CONSTANT(INT_TYPE,0L);
             ADVANCE_TOKEN();
         }
-        REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
+        REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
         if(!context->returned) {
             if(context->by_ref)
                 result=MAKE_UNARY_NODE(TOK_XOR,result);
@@ -289,9 +287,9 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct In
     case TOK_IDENT: case TOK_INT_CONST: case TOK_FLOAT_CONST: case TOK_STRING:
     case TOK_CHAR_CONST: case TOK_SCOPE: case TOK_DELETE: case TOK_NEW: case TOK_OPERATOR: case TOK_THIS:
         result=MAKE_CAST_NODE(VOID_TYPE,PARSE_COMMA_EXPRESSION(7));
-        REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
+        REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
         break;
-    default:   /* the original reports error 7 and, as in case 0x5A, returns result (SI) unset */
+    default:   /* bug (read, not run): here too result is returned without a value */
         SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);
         break;
     }
@@ -324,7 +322,7 @@ unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct Inline
 }
 
 
-/* 9-byte parameter binding and the 0x9F-byte binding table. */
+/* one parameter with its argument, and the table of them */
 struct InlineParameter {
     unsigned int name;          /* 0 */
     unsigned int type;          /* 2 */
@@ -380,7 +378,7 @@ unsigned int far pascal SUBSTITUTE_LVALUE_PARAM(register unsigned int node,struc
         if(index!=-1) {
             entry=&map->entry[index];
             if((entry->by_ref || IS_NAMED_OBJECT_EXPR(entry->value)) &&
-               ((EXPR_B(node,EXPR_NODE_FLAGS)&1)==0 || index || CURRENT_CLASS_TYPE==0)) {
+               ((EXPR_B(node,EXPR_NODE_FLAGS)&NODEF_ANALYSED)==0 || index || CURRENT_CLASS_TYPE==0)) {
                 if(entry->temp)
                     EXPR_W(node,EXPR_LEFT)=entry->temp;
                 else {
@@ -423,9 +421,9 @@ static unsigned int far pascal SUBSTITUTE_PARAMETER(register unsigned int node,s
 
     index=EXPR_REGISTER_NEED(EXPR_W(node,EXPR_LEFT),map);
     if(index!=-1) {
-        SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)|=4;
-        convert=(EXPR_B(node,EXPR_NODE_FLAGS)&1) && index==0 && CURRENT_CLASS_TYPE &&
-                ((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14)==0 || (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&0x20)==0);
+        SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)|=SFLAG_USED;
+        convert=(EXPR_B(node,EXPR_NODE_FLAGS)&NODEF_ANALYSED) && index==0 && CURRENT_CLASS_TYPE &&
+                ((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)==0 || (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)==0);
         entry=&map->entry[index];
         if(entry->temp)
             EXPR_W(node,EXPR_LEFT)=entry->temp;
@@ -453,7 +451,7 @@ unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct 
         return node;
     if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL)
         return SUBSTITUTE_PARAMETER(node,map);
-    if(EXPR_OP_FLAGS[EXPR_W(node,EXPR_OP)]&4)
+    if(EXPR_OP_FLAGS[EXPR_W(node,EXPR_OP)]&OPF_LEAF)
         return node;
     if(EXPR_W(node,EXPR_OP)==EOP_INC || EXPR_W(node,EXPR_OP)==EOP_DEC || (EXPR_I(node,EXPR_OP)>=EOP_ASSIGN && EXPR_I(node,EXPR_OP)<=EOP_XOR_ASSIGN))
         EXPR_W(node,EXPR_LEFT)=SUBSTITUTE_LVALUE_PARAM(EXPR_W(node,EXPR_LEFT),map,1);
@@ -481,7 +479,7 @@ static unsigned int far pascal FIND_LVALUE_SYMBOL(register unsigned int node)
 
 
 /* IS_TRIVIAL_ARGUMENT: 1 for arguments cheap enough to repeat: symbols, constants,
-   member pointer constants (0x48) and &symbol. */
+   member pointer constants and &symbol. */
 static unsigned char far pascal IS_TRIVIAL_ARGUMENT(register unsigned int node)
 {
     switch(EXPR_W(node,EXPR_OP)) {
@@ -494,7 +492,6 @@ static unsigned char far pascal IS_TRIVIAL_ARGUMENT(register unsigned int node)
     }
 }
 
-/* The 0x9B3 row also holds this function (listing 1976, offset 0xA16). */
 /* COUNT_SYMBOL_USES: number of leaves in the tree that name symbol "name". */
 static unsigned int far pascal COUNT_SYMBOL_USES(register unsigned int name,register unsigned int node)
 {
@@ -502,7 +499,7 @@ static unsigned int far pascal COUNT_SYMBOL_USES(register unsigned int name,regi
         return 0;
     if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL)
         return EXPR_W(node,EXPR_LEFT)==name;
-    if(EXPR_OP_FLAGS[EXPR_W(node,EXPR_OP)]&4)
+    if(EXPR_OP_FLAGS[EXPR_W(node,EXPR_OP)]&OPF_LEAF)
         return 0;
     return COUNT_SYMBOL_USES(name,EXPR_W(node,EXPR_LEFT))+COUNT_SYMBOL_USES(name,EXPR_W(node,EXPR_RIGHT));
 }
@@ -515,11 +512,11 @@ extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
 
 /* BIND_INLINE_PARAMETERS: builds the binding table from the parameters of the function
    being expanded (BCC_TREE_SPECIAL) and the call's arguments, then substitutes them
-   into body. Class arguments passed by value that need construction (TYPE_ATTRS 4) are
+   into body. Class arguments passed by value that need construction (TYPEF_CTOR) are
    taken by address. Arguments used more than once and not trivial are evaluated first
-   into a temporary (or, for a named object, evaluated for side effects and then reused).
-   Returns (argument setup, body). Also substitutes into MEMBER_INIT_EXPR when the
-   constructor assigned to "this". */
+   into a temporary (or, for a named object, evaluated for side effects and then
+   reused). Returns (argument setup, body). Also substitutes into MEMBER_INIT_EXPR when
+   the constructor assigned to "this". */
 static unsigned int far pascal BIND_INLINE_PARAMETERS(unsigned int call,unsigned int body)
 {
     unsigned char reference;
@@ -539,8 +536,8 @@ static unsigned int far pascal BIND_INLINE_PARAMETERS(unsigned int call,unsigned
         entry=(struct InlineParameter far *)map.entry+map.count++;
         entry->name=FIND_NAME_IN_LIST(FORMAL_W(parameter,FORMAL_NAME),SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
         entry->type=FORMAL_W(parameter,FORMAL_TYPE);
-        entry->by_ref=(EXPR_FLAGS[TYPE_W(entry->type,TYPE_KIND)]&0x14) && (TYPE_B(entry->type,TYPE_ATTRS)&0x20);
-        reference=(EXPR_FLAGS[TYPE_W(entry->type,TYPE_KIND)]&0x40) && (TYPE_B(entry->type,TYPE_ATTRS)&4);
+        entry->by_ref=(EXPR_FLAGS[TYPE_W(entry->type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(entry->type,TYPE_ATTRS)&TYPEF_REFERENCE);
+        reference=(EXPR_FLAGS[TYPE_W(entry->type,TYPE_KIND)]&TAG_KIND) && (TYPE_B(entry->type,TYPE_ATTRS)&TYPEF_CTOR);
         if(reference)
             EXPR_W(argument,EXPR_RIGHT)=ANALYZE_AND_DECAY(MAKE_UNARY_NODE(TOK_STAR,EXPR_W(argument,EXPR_RIGHT)),0);
         EXPR_W(argument,EXPR_RIGHT)=SIMPLIFY_EXPRESSION(EXPR_W(argument,EXPR_RIGHT),0);
@@ -578,7 +575,7 @@ static unsigned int far pascal EXPAND_FUNCTION_BODY(unsigned int call,struct Inl
     register unsigned int body;
 
     IN_ERROR_RECOVERY=0;
-    EXPECT_TOKEN_ELSE_REPORT(5,0xD8,(char far *)0);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LBRACE,MSG_EXPECTED_216,(char far *)0);
     BLOCK_NEST_LEVEL++;
     body=PARSE_INLINE_STATEMENTS(&sub,context);
     if(body==0)
@@ -592,10 +589,10 @@ static unsigned int far pascal EXPAND_FUNCTION_BODY(unsigned int call,struct Inl
    the old C++ way for a constructor to choose its own storage. */
 static unsigned char far pascal ASSIGNS_TO_THIS(register unsigned int node)
 {
-    if(node==0 || EXPR_W(node,EXPR_OP)==0 || (EXPR_OP_FLAGS[EXPR_W(node,EXPR_OP)]&4))
+    if(node==0 || EXPR_W(node,EXPR_OP)==0 || (EXPR_OP_FLAGS[EXPR_W(node,EXPR_OP)]&OPF_LEAF))
         return 0;
     if((EXPR_W(node,EXPR_OP)==EOP_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_LOCAL) && EXPR_W(node,EXPR_LEFT) && EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL &&
-       (EXPR_B(EXPR_W(node,EXPR_LEFT),EXPR_NODE_FLAGS)&1))
+       (EXPR_B(EXPR_W(node,EXPR_LEFT),EXPR_NODE_FLAGS)&NODEF_ANALYSED))
         return EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT)==CTOR_THIS_SYMBOL;
     return ASSIGNS_TO_THIS(EXPR_W(node,EXPR_LEFT)) || ASSIGNS_TO_THIS(EXPR_W(node,EXPR_RIGHT));
 }
@@ -628,7 +625,7 @@ extern unsigned int far pascal BUILD_THIS_ALLOCATION(unsigned int,unsigned int);
    object argument is a null pointer (construct on the heap), the body runs only if the
    allocation BUILD_THIS_ALLOCATION succeeds; member initialisers (MEMBER_INIT_EXPR) go
    in front; the value of the whole is "this". flag means the class probably uses
-   assignment to this (TAG_CLASS_FLAGS bit 2). */
+   assignment to this (TAGF_SIMPLE_BASES). */
 static void far pascal FINISH_CONSTRUCTOR_BODY(unsigned char flag,unsigned int far *list,
     unsigned int far *call)
 {
@@ -647,7 +644,7 @@ static void far pascal FINISH_CONSTRUCTOR_BODY(unsigned char flag,unsigned int f
         if(changed) {
             node=BUILD_THIS_ALLOCATION(CTOR_THIS_SYMBOL,CURRENT_CLASS_TYPE);
             *list=JOIN_COMMA_EXPR(MEMBER_INIT_EXPR,*list);
-            *list=MAKE_CONDITIONAL_NODE(0x6B,node,*list,MAKE_INT_CONSTANT(INT_TYPE,0L));
+            *list=MAKE_CONDITIONAL_NODE(TOK_INLINE,node,*list,MAKE_INT_CONSTANT(INT_TYPE,0L));
             MEMBER_INIT_EXPR=0;
         } else {
             *list=JOIN_COMMA_EXPR(MEMBER_INIT_EXPR,*list);
@@ -674,10 +671,10 @@ static unsigned int far pascal EXPAND_CONSTRUCTOR_BODY(unsigned int call,struct 
     CTOR_DTOR_MODE=1;
     IN_ERROR_RECOVERY=0;
     CTOR_THIS_SYMBOL=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
-    member=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&2)!=0;
+    member=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     name=FIND_NAME_IN_LIST(VTABLE_PTR_NAME,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
     MEMBER_INIT_EXPR=PARSE_MEMBER_INITIALIZERS(member,name);
-    EXPECT_TOKEN_ELSE_REPORT(5,0xD8,(char far *)0);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LBRACE,MSG_EXPECTED_216,(char far *)0);
     BLOCK_NEST_LEVEL++;
     body=PARSE_INLINE_STATEMENTS(&sub,context);
     CTOR_THIS_ASSIGNED=0;
@@ -706,13 +703,13 @@ static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct I
     name=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
     alias=FIND_NAME_IN_LIST(OPERATOR_DELETE_NAME,SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
     IN_ERROR_RECOVERY=0;
-    EXPECT_TOKEN_ELSE_REPORT(5,0xD8,(char far *)0);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LBRACE,MSG_EXPECTED_216,(char far *)0);
     BLOCK_NEST_LEVEL++;
     body=PARSE_INLINE_STATEMENTS(&sub,context);
     body=JOIN_COMMA_EXPR(body,BUILD_DESTRUCTOR_BODY(CURRENT_CLASS_TYPE,name,ASSIGNS_TO_THIS(body),alias));
     value=BUILD_THIS_NODE(name);
-    result=MAKE_CONDITIONAL_NODE(0x6B,value,body,MAKE_INT_CONSTANT(VOID_TYPE,0L));
-    CTOR_CHECK_THIS_ASSIGN=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&2)!=0;
+    result=MAKE_CONDITIONAL_NODE(TOK_INLINE,value,body,MAKE_INT_CONSTANT(VOID_TYPE,0L));
+    CTOR_CHECK_THIS_ASSIGN=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     result=BIND_INLINE_PARAMETERS(call,result);
     return result;
 }
@@ -809,7 +806,7 @@ static unsigned int far pascal EXPAND_SPECIAL_MEMBER_BODY(unsigned int call)
     unsigned int body;
 
     body=BUILD_SPECIAL_MEMBER_BODY(EXPR_W(EXPR_W(call,EXPR_LEFT),EXPR_LEFT));
-    if(SYM_W(EXPR_W(EXPR_W(call,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_KIND)==3)
+    if(SYM_W(EXPR_W(EXPR_W(call,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_KIND)==FK_CONSTRUCTOR)
         FINISH_CONSTRUCTOR_BODY(0,&body,&call);
     body=ANALYZE_AND_DECAY(BIND_INLINE_PARAMETERS(call,body),0);
     POP_SCOPE(1);
@@ -839,7 +836,7 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
     unsigned char is_inline;
     struct InlineContext context;
     unsigned int saved_class_type;
-    unsigned int function;      /* the called function, then the saved BCC_TREE_SPECIAL: one stack slot in the original */
+    unsigned int function;      /* the called function, then the saved BCC_TREE_SPECIAL */
     unsigned int saved_root;
     unsigned int saved_ctor_mode;
     unsigned char saved_this_assigned;
@@ -854,7 +851,7 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
         SYM_W(function,SYM_FUNC_FLAGS)&=0xFFFB;
         node=ANALYZE_AND_DECAY(node,TYPE_W(SYM_W(function,SYM_TYPE),TYPE_TARGET));
         if(EXPR_W(node,EXPR_OP)==EOP_CALL)
-            SYM_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_FLAGS)|=4;
+            SYM_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT),SYM_FUNC_FLAGS)|=SYMF_INLINE_ACTIVE;
     } else {
         INLINE_EXPANSION_DEPTH++;
         saved_class_type=CURRENT_CLASS_TYPE;
@@ -869,7 +866,7 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
         SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)=SCOPE_W(SCOPE_W(CURRENT_SCOPE,SCOPE_PARENT),SCOPE_ENTER_BLOCK);
         BCC_TREE_SPECIAL=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT);
         is_inline=(SYM_B(BCC_TREE_SPECIAL,SYM_INLINE_ACCESS)&3)==2;
-        CURRENT_CLASS_TYPE=(SYM_B(BCC_TREE_SPECIAL,SYM_FLAGS)&0x10) ? SYM_W(SYM_W(BCC_TREE_SPECIAL,SYM_OWNER_CLASS),SYM_TYPE) : 0;
+        CURRENT_CLASS_TYPE=(SYM_B(BCC_TREE_SPECIAL,SYM_FLAGS)&SFLAG_MEMBER) ? SYM_W(SYM_W(BCC_TREE_SPECIAL,SYM_OWNER_CLASS),SYM_TYPE) : 0;
         CURRENT_FUNCTION_TYPE=SYM_W(BCC_TREE_SPECIAL,SYM_TYPE);
         CTOR_DTOR_MODE=0;
         CTOR_THIS_ASSIGNED=0;
@@ -885,11 +882,11 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
         }
         context.type=TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_TARGET);
         function_type=TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_PARAMS);
-        if(EXPR_FLAGS[TYPE_W(TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_TARGET),TYPE_KIND)]&0x40)
+        if(EXPR_FLAGS[TYPE_W(TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_TARGET),TYPE_KIND)]&TAG_KIND)
             DECLARE_HIDDEN_RETURN_PARAM(CURRENT_FUNCTION_TYPE,1);
         DECLARE_PARAMETERS(function_type,1);
         CTOR_THIS_SYMBOL=LOOKUP_NAME(THIS_NAME);
-        context.by_ref=(EXPR_FLAGS[TYPE_W(context.type,TYPE_KIND)]&0x14) && (TYPE_B(context.type,TYPE_ATTRS)&0x20);
+        context.by_ref=(EXPR_FLAGS[TYPE_W(context.type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(context.type,TYPE_ATTRS)&TYPEF_REFERENCE);
         if(context.by_ref)
             context.type=TYPE_W(context.type,TYPE_TARGET);
         context.temps=0;

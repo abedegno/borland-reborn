@@ -13,7 +13,7 @@
    expressions. Entry points: PARSE_TYPE_NAME, PARSE_ASSIGNMENT_EXPR,
    PARSE_ARGUMENT_LIST, RESET_EXPR_PARSER. */
 /* Overview: the expression parser. In CPP.EXE it parses #if expressions, called
-   through PARSE_ASSIGNMENT_EXPR from EVAL_CONSTANT_CONDITION (CPPIFEXP.C); in BCC it
+   through PARSE_ASSIGNMENT_EXPR from CPP_EVAL_PP_CONDITION (CPPIFEXP.C); in BCC it
    was the C++ front end's expression parser.  It
    is an operator-precedence parser, not recursive descent: one loop
    (PARSE_EXPRESSION_PREC) reads tokens left to right, pushing operands on
@@ -508,7 +508,7 @@ static unsigned int far pascal PARSE_CAST_TYPE(void)
 
 /* ---- PARSE_SIZEOF_TYPE (CPP 0792:07F1) ---- */
 #include <dos.h>
-extern long far pascal CODE_MASK(long,unsigned char);
+extern long far pascal CPP_TRUNCATE_CONSTANT(long,unsigned char);
 extern long far pascal TYPE_SIZE(unsigned int);
 unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
 
@@ -528,9 +528,9 @@ static unsigned int near pascal PARSE_SIZEOF_TYPE(void)
         type=PARSE_TYPE_NAME(3);
         if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && (TYPE_B(type,TYPE_ATTRS)&0x20)) type=TYPE_W(type,TYPE_TARGET);
         if(!TYPE_SIZE(type)) REPORT_CURRENT_TOKEN(MSG_SIZE_TYPE_UNKNOWN_ZERO);
-        /* CPP.EXE edit: CODE_MASK is called directly (CPP 0475:0004), not through the
+        /* CPP.EXE edit: CPP_TRUNCATE_CONSTANT is called directly (CPP 0475:0004), not through the
            TOKEN_CONVERT pointer, so the kind is passed as unsigned char */
-        node=MAKE_INT_CONSTANT(SIZE_T_TYPE,CODE_MASK(TYPE_SIZE(type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
+        node=MAKE_INT_CONSTANT(SIZE_T_TYPE,CPP_TRUNCATE_CONSTANT(TYPE_SIZE(type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
         REQUIRE_TOKEN_ELSE_ERROR(2,0xE9);
     } else node=0;
     return node;

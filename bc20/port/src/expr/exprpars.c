@@ -1010,7 +1010,7 @@ u16 STCVTC(u16 node)
 /* &node, the pointer modifier for PTR_TYPE_FOR_MODIFIER: force 10 (huge), a far symbol
    (CSYM flag 10h) 9 (far), a local or parameter when DS may differ from SS and data is
    near 3 (probably an SS-based near pointer) */
-u16 STCVTD(u16 type, u16 node, u16 force)
+u16 C_ADDRESS_OF(u16 type, u16 node, u16 force)
 {
     u16 mode = 0;
     if (force)
@@ -1450,7 +1450,7 @@ i16 STBIN9(u16 node)
 }
 
 /* 1 when value is the string literal symbol C_STRING_LITERAL_SYMBOL */
-i16 STBIN10(u16 value)
+i16 C_IS_STRING_LITERAL(u16 value)
 {
     return value == C_STRING_LITERAL_SYMBOL;
 }

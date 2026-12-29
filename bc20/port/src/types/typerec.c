@@ -25,7 +25,7 @@
 #define LANGUAGE_MODE B(LANGUAGE_MODE_P)
 #define TP(n) MK_FP(TYPE_POOL, (n))
 
-/* the size of a type, through the front end's hook (SIZE_OF_TYPE_CHECKED here): its low
+/* the size of a type, through the front end's hook (C_SIZE_OF_TYPE here): its low
    word, as the original declares the hook */
 static u16 size_hook(u16 type)
 {
@@ -41,7 +41,7 @@ static u16 new_record(void)
 }
 
 /* probably the offset of a kind's 10-byte entry in some per-kind table */
-i16 KIND_TIMES_10(u8 kind)
+i16 C_BASIC_TYPE(u8 kind)
 {
     return (i16)(kind * 10);
 }
@@ -113,7 +113,7 @@ u16 NEW_STRUCT_TYPE(i8 value)
    element type; a struct still of size 0 is undefined (reported with its tag name, and
    set to 1 so the error comes once); enums use their size word, other kinds
    KIND_INFO_TABLE's.  The factor is a 16-bit unsigned int, sign-extended from the table. */
-i32 SIZE_OF_TYPE_CHECKED(u16 node)
+i32 C_SIZE_OF_TYPE(u16 node)
 {
     if (!node)
         return 1;
@@ -255,8 +255,8 @@ i16 TYPE_RECORDS_COMPATIBLE(u16 left, u16 right, i8 mode)
 #undef L
 
 /* truncate a constant to an integer width: 1/2 signed/unsigned int, 3/4 char, 5/6 long
-   (the same as CODE_MASK in expr/TRUNCVAL.C) */
-i32 BCC_INTEGER_COERCE(i32 value, u8 mode)
+   (the same as CPP_TRUNCATE_CONSTANT in expr/TRUNCVAL.C) */
+i32 C_TRUNCATE_CONSTANT(i32 value, u8 mode)
 {
     switch (mode) {
     case 1:
@@ -402,7 +402,7 @@ void RESERVE_ARRAY_REMAINDER(u16 node, u16 offset)
 }
 
 /* for a huge array its padding byte count, else the alignment of its innermost kind */
-i16 TYPE_ALIGNMENT_OR_HUGE_PAD(u16 node)
+i16 C_TYPE_ALIGNMENT(u16 node)
 {
     if (TYPE_B(node, TYPE_KIND) == TK_ARRAY && TYPE_B(node, TYPE_C_BYTE9) != 0) {
         u16 mark = scratch_mark();
@@ -418,12 +418,12 @@ i16 TYPE_ALIGNMENT_OR_HUGE_PAD(u16 node)
 }
 
 /* small accessors of the C layout */
-i16 GET_TYPE_FLAGS(u16 node) { return SB(TP(node + TYPE_C_FUNC_FLAGS)); }
-i16 GET_TYPE_FLAGS_ALT(u16 node) { return SB(TP(node + TYPE_C_FUNC_FLAGS)); }
-i16 GET_TYPE_QUALIFIERS(u16 node) { return SB(TP(node + TYPE_C_PTR_QUALS)); }
-u8 GET_TYPE_KIND(u16 node) { return B(TP(node)); }
+i16 C_FUNCTION_FLAGS(u16 node) { return SB(TP(node + TYPE_C_FUNC_FLAGS)); }
+i16 C_POINTER_MODE(u16 node) { return SB(TP(node + TYPE_C_FUNC_FLAGS)); }
+i16 C_CALL_CONVENTION(u16 node) { return SB(TP(node + TYPE_C_PTR_QUALS)); }
+u8 C_TYPE_KIND(u16 node) { return B(TP(node)); }
 
-i16 IS_BASED_POINTER(u16 node)
+i16 C_IS_BASED_POINTER(u16 node)
 {
     return B(TP(node)) == 0x0D && W(TP(node + TYPE_C_PARAMS)) != 0;
 }
@@ -431,7 +431,7 @@ i16 IS_BASED_POINTER(u16 node)
 /* the number of parameters of a function type, 7FFFh without a prototype (any count);
    one more for the hidden return-slot pointer when it returns a struct that is not 1, 2
    or 4 bytes */
-i16 COUNT_PARAMETERS(u16 input)
+i16 C_COUNT_PARAMETERS(u16 input)
 {
     u16 node = input;
     if (TYPE_B(node, TYPE_C_FUNC_FLAGS) & 8)

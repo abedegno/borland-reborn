@@ -1,11 +1,11 @@
 /* exprmake.c: from bc20/bcc/src/expr/EXPRMAKE.C: expression nodes for the C front end (STMTC.C;
    the C++ front end has EXPRPOOL.C): 20-byte records from EXPR_POOL_SEG, never freed one by
-   one, the whole pool emptied by RESET_EXPR_POOL.  Most of these are installed in the
+   one, the whole pool emptied by C_RESET_NODES.  Most of these are installed in the
    front end's hook table (NEW_EXPR_NODE_HOOK...), so callers reach them through it.  Also
    CONVERT_EXPRESSION_TYPE, C's conversion of a node to another type (constants folded, a
    node retyped in place where the bits do not change, else a cast node, operator 35h);
    NARROW_INTEGER_EXPR, which finds the narrowest integer kind an expression can be
-   computed in; the expansion of x op= y and x++; TREE_HAS_SIDE_EFFECTS.  Leaf operators
+   computed in; the expansion of x op= y and x++; C_HAS_SIDE_EFFECTS.  Leaf operators
    below 8: 1, 4, 5 and 6 symbol leaves, 2 an integer constant, 3 a long double constant.
    EXPR_RETYPE_SHAPE and EXPR_NARROW_SHAPE say per operator how a node may be retyped or
    narrowed (0 not at all, 1 a leaf, 2 a cast, 3 a constant, else bits for "into the left
@@ -49,7 +49,7 @@ i16 EXPR_POOL_IS_RESET(void)
 }
 
 /* every expression node freed at once */
-void RESET_EXPR_POOL(void)
+void C_RESET_NODES(void)
 {
     EXPR_POOL_USED = 0;
     EXPR_POOL_UNIT = 2;
@@ -74,8 +74,8 @@ static u16 node_with(i8 kind, u16 type, u16 left, u16 right, i8 mode)
     return node;
 }
 
-u16 NEW_EXPR_NODE(i8 kind, u16 type, u16 left, u16 right) { return node_with(kind, type, left, right, 0); }
-u16 NEW_EXPR_NODE_MODE(i8 kind, u16 type, u16 left, u16 right, i8 mode) { return node_with(kind, type, left, right, mode); }
+u16 C_NEW_NODE(i8 kind, u16 type, u16 left, u16 right) { return node_with(kind, type, left, right, 0); }
+u16 C_NEW_NODE_WITH_FLAGS(i8 kind, u16 type, u16 left, u16 right, i8 mode) { return node_with(kind, type, left, right, mode); }
 
 /* a leaf with operator kind and type: value in EXPR_RIGHT, EXPR_LEFT 0 */
 u16 NEW_EXPR_LEAF(i8 kind, u16 type, u16 value)
@@ -96,7 +96,7 @@ u16 NEW_EXPR_LEAF(i8 kind, u16 type, u16 value)
 }
 
 /* an integer constant of type with the long value */
-u16 NEW_CONSTANT_EXPR(u16 type, i32 value)
+u16 C_NEW_CONSTANT_NODE(u16 type, i32 value)
 {
     u16 node = POOL_ALLOC(EXPR_POOL_SEG_P, 20);
     EXPR_I(node, EXPR_TYPE) = (i16)type;
@@ -127,7 +127,7 @@ u16 NEW_REAL_CONSTANT_NODE(farptr value, u16 type)
 }
 
 /* a bitfield access (operator 33h) of value: left the width, right the shift */
-u16 NEW_BITFIELD_NODE(u16 value, u16 type, u8 left, u8 right)
+u16 C_NEW_BITFIELD_NODE(u16 value, u16 type, u8 left, u8 right)
 {
     u16 node = POOL_ALLOC(EXPR_POOL_SEG_P, 20);
     EXPR_W(node, EXPR_TYPE) = type;
@@ -494,7 +494,7 @@ u16 HOIST_LVALUE_ADDR_TO_TEMP(u16 node)
    contains a call its address is computed once into a temporary; else x is copied, the
    copy read losing its post-increments and the copy assigned losing its assignments, so
    that each side effect happens once */
-u16 EXPAND_COMPOUND_ASSIGN(u16 node)
+u16 C_EXPAND_COMPOUND_ASSIGN(u16 node)
 {
     u16 child = EXPR_W(node, EXPR_LEFT);
     EXPR_W(node, EXPR_OP) += (u16)-11;
@@ -513,7 +513,7 @@ u16 EXPAND_COMPOUND_ASSIGN(u16 node)
 /* x++ and x-- (node) into x += 1 and x -= 1 (the operator less 16), in operator 29h with a
    copy of x, probably a sequence that yields its left operand, so that the old value is
    the result */
-u16 EXPAND_POST_INC_DEC(u16 node)
+u16 C_EXPAND_POST_INC_DEC(u16 node)
 {
     u16 converted, operand = EXPR_W(node, EXPR_LEFT);
     EXPR_W(node, EXPR_OP) += (u16)-16;
@@ -529,7 +529,7 @@ u16 EXPAND_POST_INC_DEC(u16 node)
 
 /* 1 when the tree has an assignment, x++ or x--, or a call (operator 54); leaves have
    none.  The left spine in a loop, right operands through TREE_HAS_SIDE_EFFECTS_HOOK */
-i16 TREE_HAS_SIDE_EFFECTS(u16 node)
+i16 C_HAS_SIDE_EFFECTS(u16 node)
 {
     while (node) {
         switch (EXPR_W(node, EXPR_OP)) {

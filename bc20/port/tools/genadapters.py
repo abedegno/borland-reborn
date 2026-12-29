@@ -106,7 +106,7 @@ DECLARATION_OVERRIDES = {
     "EXPAND_WILDCARDS": ("i16", ["farptr", "u16"], True, False),
 }
 RETURN_OVERRIDES = {
-    "PARSE_PP_IF_EXPRESSION": "i16",    # CPRAGFN.C: EVAL_EXPRESSION hook, PARSE_CONSTANT_EXPR's AX
+    "C_EVAL_PP_CONDITION": "i16",    # CPRAGFN.C: EVAL_EXPRESSION hook, PARSE_CONSTANT_EXPR's AX
 }
 KEYWORDS = {"if", "while", "for", "switch", "return", "sizeof", "char", "int", "short", "long",
             "unsigned", "signed", "void", "far", "near", "huge", "pascal", "cdecl", "struct",

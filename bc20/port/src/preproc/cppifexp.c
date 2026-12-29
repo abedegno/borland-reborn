@@ -15,7 +15,7 @@
    constant (an EOP_CONST node, its long value at offset 10); else "constant expression
    required" and 0.  Token recording is off while the directive is read, so its tokens
    never enter a token stream. */
-i16 EVAL_CONSTANT_CONDITION(void)
+i16 CPP_EVAL_PP_CONDITION(void)
 {
     u8 saved[TOKEN_SIZE];
     u8 saved_mode = RECORDING_TOKENS;
@@ -46,7 +46,7 @@ i16 EVAL_CONSTANT_CONDITION(void)
 
 /* the name in NAME_BUFFER: FFFFh if undefined (reported), the prepared symbol if it is a
    function (TK_FUNCTION) taking no parameters (any function with allow_parameters), else 0 */
-u16 FIND_NAMED_FUNCTION_PREPARED(u16 allow_parameters)
+u16 CPP_FIND_FUNCTION(u16 allow_parameters)
 {
     u16 symbol = LOOKUP_NAME(BCC_SYMBOL_CREATE(NAME_BUFFER_P, 0));
     if (!symbol) {

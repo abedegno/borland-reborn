@@ -24,7 +24,7 @@ the naming agents were checked against the code where marked.
 - **Enumeration constants fail in C++ inline assembly** (confirmed by running Borland's
   BCC.EXE, `tests/modbuild/ASMENUM.CPP`): `asm mov cx, second`, where `second` is an
   enumerator, stops with "Improper use of a typedef symbol" in C++, while C takes it.
-  `ENCODE_ASM_SYMBOL_ALT` (`ASMENC2.C`, the C++ twin of the asm name encoder) has a branch
+  `CPP_ENCODE_ASM_SYMBOL` (`ASMENC2.C`, the C++ twin of the asm name encoder) has a branch
   that writes an enumerator's value, which this error keeps from being reached. Effect:
   write the number instead; a port could fix it.
 - **Output that depends on the program's own layout** (likely, found by the modding build's
@@ -60,11 +60,11 @@ the naming agents were checked against the code where marked.
 
 ## Duplicated code (confirmed: identical bodies)
 - `STAOV198` (`ASMDATA.C`) and `BCC_FAR_06A5` (`OBJSEGS.C`).
-- `GET_TYPE_FLAGS` and `GET_TYPE_FLAGS_ALT` (`TYPEREC.C`): both return the byte at
+- `C_FUNCTION_FLAGS` and `C_POINTER_MODE` (`TYPEREC.C`): both return the byte at
   record+8.
 - `FIND_INIT_BY_MEMBER` and `FIND_INIT_BY_BASE` (`CPPCTOR.C`).
-- `RESET_EXPR_POOL` (`EXPRMAKE.C`) and `RESET_EXPR_POOL_ALT` (`EXPRPOOL.C`).
-- `ADD_JUMP_18_NEXT_FRAGMENT` (`ASMDATA.C`) and `ADD_JUMP_18_NEXT_FRAGMENT_ALT` (`OBJSEGS.C`).
+- `C_RESET_NODES` (`EXPRMAKE.C`) and `RESET_EXPR_POOL_ALT` (`EXPRPOOL.C`).
+- `ASM_JUMP_TO_BLOCK` (`ASMDATA.C`) and `OBJ_JUMP_TO_BLOCK` (`OBJSEGS.C`).
 - Parallel implementations of the same job: the inline-assembly encoders in `ASMENC.C` and
   `ASMENC2.C` (`_ALT` names), the end-of-file symbol scans `SCAN_FILE_SYMBOLS` (`SYMSCAN.C`)
   and `SCAN_FILE_SYMBOLS_C` (`SYMSCANC.C`), and the statement parsers for C++ and C mode
@@ -76,7 +76,7 @@ the naming agents were checked against the code where marked.
   strings or tables. See [SUBSYSTEMS.md](SUBSYSTEMS.md).
 - **Two record layouts for types** (likely): `TYPEREC.C` reads the target at +3 and flags at
   +7/+8 where `TYPESIZE.C` uses `TYPE_TARGET` (+7) and byte 12. Names keep them apart
-  (`TYPE_SIZE` / `SIZE_OF_TYPE_CHECKED`).
+  (`TYPE_SIZE` / `C_SIZE_OF_TYPE`).
 - **Heap banks** (likely): conventional, swap file, EMS, extended memory and an empty bank,
   each with its own hooks; nodes moved between banks are locked with flag 8000h
   (`LOCK_HEAP_NODE`).
@@ -140,7 +140,7 @@ Likely bugs or odd behaviour in the original (likely: read from the byte-matched
 - **SPECMEMB.C**: CHECK_MEMBER_CLASS_CALLABLE returns 0 for an array member even when the
   member is found.
 
-More duplicated code: BCC_INTEGER_COERCE (TYPEREC.C) and CODE_MASK (TRUNCVAL.C); EXPRNOD2.C
+More duplicated code: C_TRUNCATE_CONSTANT (TYPEREC.C) and CPP_TRUNCATE_CONSTANT (TRUNCVAL.C); EXPRNOD2.C
 copies nine EXPRMAKE.C functions (the `_ALT` names). Never called: RTL_ATOI, RTL_STRCHR,
 STRING_APPEND_N.
 

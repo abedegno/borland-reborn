@@ -4398,7 +4398,7 @@ BCC_NEAR_48F6   endp
 CO047_TEXT	     ends
 
 ; END STCVTC
-; BEGIN STCVTD (listing ovr_1cf8_92bb:495F)
+; BEGIN C_ADDRESS_OF (listing ovr_1cf8_92bb:495F)
 
    	     extrn   X04D_05:far
 
@@ -4478,7 +4478,7 @@ M01D_L_49C4:
 BCC_NEAR_495F   endp
 CO047_TEXT	     ends
 
-; END STCVTD
+; END C_ADDRESS_OF
 ; BEGIN STBINOP (listing ovr_1cf8_92bb:49F2)
 
    	     extrn   BCC_FAR_5B8B:far
@@ -6618,7 +6618,7 @@ BCC_FAR_5A47    endp
 CO047_TEXT	     ends
 
 ; END STBIN9
-; BEGIN STBIN10 (listing ovr_1cf8_92bb:5A6C)
+; BEGIN C_IS_STRING_LITERAL (listing ovr_1cf8_92bb:5A6C)
 
 CO047_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO047_TEXT,ds:DGROUP
@@ -6644,5 +6644,5 @@ M029_L_5A7F:
 BCC_FAR_5A6C    endp
 CO047_TEXT	     ends
 
-; END STBIN10
+; END C_IS_STRING_LITERAL
    	     end

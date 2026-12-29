@@ -24,18 +24,18 @@ static farptr storage_word(u16 storage, u16 offset)
     return MK_FP(CSYM_POOL_SEG, storage + offset);
 }
 
-u16 STORAGE_INTRINSIC_NUMBER(u16 storage)
+u16 CPP_SYMBOL_OFFSET(u16 storage)
 {
     return W(storage_word(storage, 4));
 }
 
-u16 STORAGE_SEGMENT(u16 storage)
+u16 CPP_SYMBOL_SEGMENT(u16 storage)
 {
     return W(storage_word(storage, 2));
 }
 
 /* the storage class of the record's symbol */
-u16 SYMBOL_CATEGORY(u16 storage)
+u16 CPP_SYMBOL_CLASS(u16 storage)
 {
     return SYM_B(GET_PREPARED_SYMBOL(storage), SYM_STORAGE_CLASS) >> 3;
 }
@@ -52,13 +52,13 @@ static u8 class_of(u16 type)
     return TYPE_B(type, TYPE_KIND);
 }
 
-u8 TYPE_CLASS_BYTE(u16 type)
+u8 CPP_TYPE_KIND(u16 type)
 {
     return class_of(type);
 }
 
 /* the same for the type TYPE_HOOK gives for storage, after stripping array levels */
-u8 STORAGE_TYPE_CLASS(u16 storage)
+u8 CPP_SYMBOL_ELEMENT_KIND(u16 storage)
 {
     u16 type = (u16)CALL_FAR(TYPE_HOOK, A16(storage));
     while (TYPE_W(type, TYPE_KIND) == TK_ARRAY)
@@ -66,73 +66,73 @@ u8 STORAGE_TYPE_CLASS(u16 storage)
     return class_of(type);
 }
 
-u16 STORAGE_FIRST_WORD(u16 storage)
+u16 CPP_SYMBOL_VAR_ENTRY(u16 storage)
 {
     return W(storage_word(storage, 0));
 }
 
-void SET_STORAGE_FLAG_20(u16 storage)
+void CPP_MARK_HAS_FRAME(u16 storage)
 {
     W(storage_word(storage, 8)) |= 0x20;
 }
 
-void SET_STORAGE_ARG_COUNT(u16 storage, u16 value)
+void CPP_SET_SYMBOL_OFFSET(u16 storage, u16 value)
 {
     W(storage_word(storage, 4)) = value;
 }
 
-void SET_STORAGE_SEGMENT(u16 storage, u16 segment)
+void CPP_SET_SYMBOL_SEGMENT(u16 storage, u16 segment)
 {
     W(storage_word(storage, 2)) = segment;
 }
 
-void SET_STORAGE_SEGMENT_FLAG_8(u16 storage, u16 segment)
+void CPP_SET_SYMBOL_REGISTER(u16 storage, u16 segment)
 {
     W(storage_word(storage, 8)) |= 8;
     W(storage_word(storage, 2)) = segment;
 }
 
-void SET_STORAGE_FIRST_WORD(u16 storage, u16 value)
+void CPP_SET_SYMBOL_VAR_ENTRY(u16 storage, u16 value)
 {
     W(storage_word(storage, 0)) = value;
 }
 
 /* true for a near pointer with a base */
-i16 IS_BASED_NEAR_PTR(u16 type)
+i16 CPP_IS_BASED_POINTER(u16 type)
 {
     return TYPE_W(type, TYPE_KIND) == TK_NEAR_PTR && TYPE_W(type, TYPE_PTR_BASE) != 0;
 }
 
 /* the pointer mode byte of a near pointer, else 0 */
-i16 NEAR_PTR_SUBKIND(u16 type)
+i16 CPP_POINTER_MODE(u16 type)
 {
     if (TYPE_W(type, TYPE_KIND) == TK_NEAR_PTR)
         return TYPE_SC(type, TYPE_PTR_MODE);
     return 0;
 }
 
-i16 TYPE_ATTR_BYTE_0C(u16 type)
+i16 CPP_FUNCTION_FLAGS(u16 type)
 {
     return TYPE_B(type, TYPE_FUNC_FLAGS);
 }
 
-i16 TYPE_ATTR_BYTE_0B(u16 type)
+i16 CPP_CALL_CONVENTION(u16 type)
 {
     return TYPE_B(type, TYPE_CALL_CONV);
 }
 
-i32 STORAGE_TYPE_SIZE(u16 type)
+i32 CPP_SIZE_OF_TYPE(u16 type)
 {
     return TYPE_SIZE(type);
 }
 
-u16 BASIC_TYPE_FOR_KIND(u8 index)
+u16 CPP_BASIC_TYPE(u8 index)
 {
     return TYPE_PTR(index);
 }
 
 /* the type of the record's symbol */
-u16 SYMBOL_TYPE_OF_STORAGE(u16 storage)
+u16 CPP_SYMBOL_TYPE(u16 storage)
 {
     return SYM_W(GET_PREPARED_SYMBOL(storage), SYM_TYPE);
 }
@@ -140,7 +140,7 @@ u16 SYMBOL_TYPE_OF_STORAGE(u16 storage)
 /* the storage record for the run-time helper named text (a near string), declaring it as
    a global function the first time.  The symbol gets SYM_FLAGS 4; on first declaration flag
    40h follows mark, and in C++ the linkage is 2 */
-u16 DECLARE_RUNTIME_SYMBOL(u16 text, u16 mark)
+u16 CPP_DECLARE_RUNTIME_SYMBOL(u16 text, u16 mark)
 {
     u16 name = BCC_SYMBOL_CREATE(DSPTR(text), 0);
     u16 symbol = FIND_NAME_IN_LIST(name, GLOBAL_SCOPE_NAMES);
@@ -160,12 +160,12 @@ u16 DECLARE_RUNTIME_SYMBOL(u16 text, u16 mark)
     return PREPARE_SYMBOL(symbol);
 }
 
-i16 IS_STRING_LITERAL_STORAGE(u16 storage)
+i16 CPP_IS_STRING_LITERAL(u16 storage)
 {
     return PREPARE_SYMBOL(STRING_LITERAL_SYMBOL) == storage;
 }
 
-u16 STRING_LITERAL_STORAGE(void)
+u16 CPP_LITERAL_SYMBOL(void)
 {
     return PREPARE_SYMBOL(STRING_LITERAL_SYMBOL);
 }
@@ -174,7 +174,7 @@ u16 STRING_LITERAL_STORAGE(void)
    7FFFh without a prototype.  One more for the hidden parameter of a function returning a
    struct not returned in registers (size above 4 or exactly 3, or a class with a
    constructor) */
-u16 PARAMETER_COUNT(u16 type)
+u16 CPP_COUNT_PARAMETERS(u16 type)
 {
     if (EXPR_FLAGS_AT(TYPE_W(type, TYPE_KIND)) & 0x14)
         type = TYPE_W(type, TYPE_TARGET);
@@ -194,7 +194,7 @@ u16 PARAMETER_COUNT(u16 type)
    0Fh when the expression is a symbol whose storage flags have 10h, else 0.  The address
    of an auto, parameter or register variable (ops 4, 5, 7) when DS is not SS gives pointer
    mode 3, an SS-relative pointer */
-u16 MAKE_ADDRESS_OF_TYPED(u16 type, u16 expression, u16 force)
+u16 CPP_ADDRESS_OF(u16 type, u16 expression, u16 force)
 {
     u16 mode = 0;
     u16 node = MAKE_UNARY_NODE(0x1B, expression);
@@ -213,7 +213,7 @@ u16 MAKE_ADDRESS_OF_TYPED(u16 type, u16 expression, u16 force)
 }
 
 /* creates a local temporary of type and returns its storage record */
-u16 TEMP_STORAGE_FOR_TYPE(u16 type)
+u16 CPP_NEW_TEMPORARY(u16 type)
 {
     return PREPARE_SYMBOL(CREATE_LOCAL_TEMP(type));
 }

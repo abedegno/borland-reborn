@@ -58,20 +58,29 @@
 /* not in the table of tokens */
 #define EOP_SYMBOL 0x01 /* a symbol: EXPR_LEFT is the symbol */
 #define EOP_REAL_CONST 0x03 /* floating constant, 10 bytes from EXPR_LEFT on */
+#define EOP_REGISTER 0x04 /* a pseudo-register, _AX and the others (storage class 7) */
 #define EOP_LOCAL 0x05 /* a symbol on the stack or in a register (storage class 5 or 6) */
+#define EOP_ELLIPSIS 0x07 /* "..." in a function with a variable number of arguments: where they start */
+#define EOP_POST_UPDATE 0x29 /* the value of the left operand, after which the right one is evaluated */
 #define EOP_LIST 0x2B /* one cell of an argument list */
 #define EOP_PTR_DIFF 0x2C /* pointer - pointer */
 #define EOP_FAR_ADDR 0x2D /* segment : offset */
 #define EOP_BITFIELD 0x33 /* bit-field access; its width and shift are in EXPR_BIT_WIDTH and EXPR_BIT_SHIFT */
+#define EOP_C_INIT 0x34 /* initialization in C; the code generator makes it a plain = */
 #define EOP_CAST 0x35 /* cast to the type of the node */
 #define EOP_CALL 0x36 /* function call */
 #define EOP_TEMP_OBJECT 0x37 /* temporary object of a class, type(arguments) */
 #define EOP_MEMBER_NAME 0x38 /* name after . or ->, not yet looked up */
 #define EOP_MEMBER 0x39 /* class member */
 #define EOP_REF_DEREF 0x42 /* dereferences a reference (probably) */
+#define EOP_IF 0x45 /* a ? : that the compiler made for an if; its value is not used */
 #define EOP_RETURN_VALUE 0x46 /* value of a return statement */
 #define EOP_INIT 0x47 /* initialization, object = value in a declaration */
 #define EOP_MEMBER_PTR 0x48 /* member pointer constant */
 #define EOP_POS 0x49 /* + (unary) */
 #define EOP_FIELD_REF 0x4A /* reference to a field */
+/* the bits of EXPR_OP_FLAGS[operator] */
+#define OPF_SIDE_EFFECT 1 /* assigns, calls or allocates */
+#define OPF_COMMUTES 2    /* a op b is b op a */
+#define OPF_LEAF 4        /* its operand words are data, not nodes */
 #endif

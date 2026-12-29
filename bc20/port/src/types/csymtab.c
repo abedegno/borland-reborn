@@ -450,7 +450,7 @@ u16 BUILD_SYMBOL_OPERAND(u16 name, u16 scope, u8 kind)
 /* declare (or mark used) an extern the compiler needs, given by its text (a run-time
    helper): _stklen gets the type MODE_HOOK(6), everything else C_HELPER_FUNC_TYPE; flag
    10h when helpers are called far, 400h when extra is set */
-u16 DECLARE_NAMED_GLOBAL(u16 text, i16 extra)
+u16 C_DECLARE_RUNTIME_SYMBOL(u16 text, i16 extra)
 {
     u16 name = BCC_SYMBOL_CREATE(DSPTR(text), 0);
     u16 node = LOOKUP_SYMBOL(name, C_GLOBAL_SCOPE, 0);
@@ -468,7 +468,7 @@ u16 DECLARE_NAMED_GLOBAL(u16 text, i16 extra)
 }
 
 /* an unnamed class-5 symbol of the type in the current declaration scope (a temporary) */
-u16 DECLARE_UNNAMED_SYMBOL(u16 type)
+u16 C_NEW_TEMPORARY(u16 type)
 {
     return DECLARE_SYMBOL(0, C_DECL_SCOPE, 0, 5, type, 0, 0);
 }
@@ -481,7 +481,7 @@ void WARN_USE_BEFORE_ASSIGN(u16 node)
 }
 
 /* the symbol's type kind, through arrays to the element */
-u8 SYMBOL_ELEMENT_KIND(u16 input)
+u8 C_SYMBOL_ELEMENT_KIND(u16 input)
 {
     u16 node = CSYM_W(input, CSYM_TYPE);
     while (TYPE_B(node, TYPE_KIND) == TK_ARRAY)
@@ -490,18 +490,18 @@ u8 SYMBOL_ELEMENT_KIND(u16 input)
 }
 
 /* one-line accessors the back end reaches through the hook table */
-void SET_SYMBOL_FLAG_20(u16 node) { CSYM_W(node, CSYM_FLAGS) |= 0x20; }
-u16 GET_SYMBOL_OFFSET(u16 node) { return CSYM_W(node, CSYM_OFFSET); }
-u16 GET_SYMBOL_SEGMENT(u16 node) { return CSYM_W(node, CSYM_SEGMENT); }
-void SET_SYMBOL_OFFSET(u16 node, u16 value) { CSYM_W(node, CSYM_OFFSET) = value; }
-void SET_SYMBOL_SEGMENT(u16 node, u16 value) { CSYM_W(node, CSYM_SEGMENT) = value; }
-void SET_SYMBOL_WORD_10(u16 node, u16 value) { CSYM_W(node, CSYM_VAR_ENTRY) = value; }
-u16 GET_SYMBOL_KIND(u16 node) { return CSYM_B(node, CSYM_CLASS); }
-u16 GET_SYMBOL_TYPE(u16 node) { return CSYM_W(node, CSYM_TYPE); }
-u16 GET_SYMBOL_WORD_10(u16 node) { return CSYM_W(node, CSYM_VAR_ENTRY); }
-u16 GET_STRING_LITERAL_SYMBOL(void) { return C_STRING_LITERAL_SYMBOL; }
+void C_MARK_HAS_FRAME(u16 node) { CSYM_W(node, CSYM_FLAGS) |= 0x20; }
+u16 C_SYMBOL_OFFSET(u16 node) { return CSYM_W(node, CSYM_OFFSET); }
+u16 C_SYMBOL_SEGMENT(u16 node) { return CSYM_W(node, CSYM_SEGMENT); }
+void C_SET_SYMBOL_OFFSET(u16 node, u16 value) { CSYM_W(node, CSYM_OFFSET) = value; }
+void C_SET_SYMBOL_SEGMENT(u16 node, u16 value) { CSYM_W(node, CSYM_SEGMENT) = value; }
+void C_SET_SYMBOL_VAR_ENTRY(u16 node, u16 value) { CSYM_W(node, CSYM_VAR_ENTRY) = value; }
+u16 C_SYMBOL_CLASS(u16 node) { return CSYM_B(node, CSYM_CLASS); }
+u16 C_SYMBOL_TYPE(u16 node) { return CSYM_W(node, CSYM_TYPE); }
+u16 C_SYMBOL_VAR_ENTRY(u16 node) { return CSYM_W(node, CSYM_VAR_ENTRY); }
+u16 C_LITERAL_SYMBOL(void) { return C_STRING_LITERAL_SYMBOL; }
 
-void SET_SYMBOL_SEGMENT_FLAGGED(u16 node, u16 value)
+void C_SET_SYMBOL_REGISTER(u16 node, u16 value)
 {
     CSYM_W(node, CSYM_SEGMENT) = value;
     CSYM_W(node, CSYM_FLAGS) |= 0x1000;

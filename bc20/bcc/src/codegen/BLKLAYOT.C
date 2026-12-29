@@ -1,7 +1,7 @@
 /* target: ovr153_C114UNIT */
 /* Role: block layout, jump shortening, assembly or object byte output. Entry points:
    BEGIN_CODE_STREAM, NEW_CODE_FRAGMENT, CLOSE_CODE_FRAGMENT, START_NEXT_FRAGMENT,
-   ADD_FIXUP, INSERT_OFFSET_MARK_FRAGMENT, INSERT_NODE_MARK_FRAGMENT, DEFINE_LABEL_ENTRY (+7
+   ADD_FIXUP, OBJ_ENTER_SCOPE, OBJ_LEAVE_SCOPE, OBJ_DEFINE_LOCAL_LABEL (+7
    more). Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the last stage of a function's code: collecting the emitted bytes into code
@@ -130,9 +130,9 @@ void far pascal ADD_FIXUP(unsigned int first, unsigned int second)
 }
 
 
-/* INSERT_OFFSET_MARK_FRAGMENT: inserts a mark fragment (value 0xFFFF) that reports the
+/* OBJ_ENTER_SCOPE: inserts a mark fragment (value 0xFFFF) that reports the
    code offset at this point to the output layer (OBJ_FRAGMENT_LABEL_HOOK). */
-void far pascal INSERT_OFFSET_MARK_FRAGMENT(void)
+void far pascal OBJ_ENTER_SCOPE(void)
 {
     START_NEXT_FRAGMENT();
     *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) = 0xFFFF;
@@ -143,10 +143,10 @@ void far pascal INSERT_OFFSET_MARK_FRAGMENT(void)
 
 extern void (far pascal *OBJ_FRAGMENT_NODE_HOOK)(unsigned int node);
 
-/* INSERT_NODE_MARK_FRAGMENT: hands 'node' to OBJ_FRAGMENT_NODE_HOOK at this point of the
+/* OBJ_LEAVE_SCOPE: hands 'node' to OBJ_FRAGMENT_NODE_HOOK at this point of the
    code: at once in assembler mode, otherwise through a mark fragment when the object
    bytes are written. */
-void far pascal INSERT_NODE_MARK_FRAGMENT(unsigned int node)
+void far pascal OBJ_LEAVE_SCOPE(unsigned int node)
 {
     register unsigned int value;
 
@@ -163,8 +163,8 @@ void far pascal INSERT_NODE_MARK_FRAGMENT(unsigned int node)
 
 
 void far pascal DEFINE_LABEL(unsigned int node);
-/* DEFINE_LABEL_ENTRY: entry point for DEFINE_LABEL. */
-void far pascal DEFINE_LABEL_ENTRY(unsigned int value)
+/* OBJ_DEFINE_LOCAL_LABEL: entry point for DEFINE_LABEL. */
+void far pascal OBJ_DEFINE_LOCAL_LABEL(unsigned int value)
 {
     DEFINE_LABEL(value);
 }
@@ -337,10 +337,10 @@ extern void (far pascal *OBJ_FRAGMENT_LABEL_HOOK)(unsigned int);
 extern void (far pascal *EMIT_LOCALS_DEBUG_HOOK)(void);
 extern void far pascal OBJ_QUEUE_WORD(unsigned int);
 extern void far pascal OBJ_FLUSH_QUEUED_WORDS(void);
-extern void far pascal EMIT_DATA_BYTE(unsigned char);
+extern void far pascal OBJ_PUT_DATA_BYTE(unsigned char);
 extern void far pascal ADD_RELOCATION(unsigned int,unsigned int);
 
-/* WRITE_OBJECT_CODE: writes the function's bytes to the object output (EMIT_DATA_BYTE),
+/* WRITE_OBJECT_CODE: writes the function's bytes to the object output (OBJ_PUT_DATA_BYTE),
    starting again at the first fragment's offset. Mark fragments call their hooks (the
    first offset mark also emits the locals debug records). For a code fragment: its start
    offset is queued for debug information, its bytes are written with a relocation at each
@@ -390,7 +390,7 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 total += chunk;
                 left -= chunk;
                 while (chunk--)
-                    EMIT_DATA_BYTE(*((unsigned char far *)MK_FP(CODE_BYTE_POOL_SEG,text++)));
+                    OBJ_PUT_DATA_BYTE(*((unsigned char far *)MK_FP(CODE_BYTE_POOL_SEG,text++)));
                 if (num) {
                     if (FRAG_W(fix,FRAGFIX_KIND)==5 && FRAG_W(fix,FRAGFIX_TARGET)) {
                         unsigned int ref, entry;
@@ -408,21 +408,21 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 if (kind==0x118) {
                     displacement = FRAG_W(FRAG_W(cur,FRAG_JUMP_TARGET),FRAG_START_OFFSET);
                     ADD_RELOCATION(5,0);
-                    EMIT_DATA_BYTE(displacement&0xFF);
-                    EMIT_DATA_BYTE(displacement>>8);
+                    OBJ_PUT_DATA_BYTE(displacement&0xFF);
+                    OBJ_PUT_DATA_BYTE(displacement>>8);
                 } else {
                     if (kind&0x100) {
-                        EMIT_DATA_BYTE(JUMP_OPCODE_BYTE[kind&0xFEFF]);
-                        EMIT_DATA_BYTE(displacement);
+                        OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE[kind&0xFEFF]);
+                        OBJ_PUT_DATA_BYTE(displacement);
                         continue;
                     }
                     if (kind!=1) {
-                        EMIT_DATA_BYTE(JUMP_OPCODE_BYTE[INVERT_JUMP_KIND(kind)]);
-                        EMIT_DATA_BYTE(3);
+                        OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE[INVERT_JUMP_KIND(kind)]);
+                        OBJ_PUT_DATA_BYTE(3);
                     }
-                    EMIT_DATA_BYTE(0xE9);
-                    EMIT_DATA_BYTE(displacement&0xFF);
-                    EMIT_DATA_BYTE(displacement>>8);
+                    OBJ_PUT_DATA_BYTE(0xE9);
+                    OBJ_PUT_DATA_BYTE(displacement&0xFF);
+                    OBJ_PUT_DATA_BYTE(displacement>>8);
                 }
             }
         }

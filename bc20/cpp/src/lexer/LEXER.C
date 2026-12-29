@@ -1501,10 +1501,10 @@ extern long (far pascal *TOKEN_CONVERT)(long value, int type);
 /* CPP.EXE edit: CPP first copies the constant's text, quotes included, to
    the token buffer (for the output) and pushes it back into the input
    (CPP 0DE2:1B9C..1C3B); an unterminated constant gives LEX_WARNING and the
-   value 0.  The value is converted by calling CODE_MASK (TRUNCVAL.C,
+   value 0.  The value is converted by calling CPP_TRUNCATE_CONSTANT (TRUNCVAL.C,
    CPP 0475:0004) directly; BCC calls it through the TOKEN_CONVERT pointer. */
 static void near LEX_WARNING(void);
-extern long far pascal CODE_MASK(long value, unsigned char mode);
+extern long far pascal CPP_TRUNCATE_CONSTANT(long value, unsigned char mode);
 
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 static int near pascal LEX_CHARACTER(void)   /* Scans a character constant into the token buffer and TOKEN_CONST_VALUE, and returns its token type. */
@@ -1546,7 +1546,7 @@ static int near pascal LEX_CHARACTER(void)   /* Scans a character constant into 
         else
             value = (signed char)value;
     }
-    TOKEN_CONST_VALUE = CODE_MASK((int)value, 5);
+    TOKEN_CONST_VALUE = CPP_TRUNCATE_CONSTANT((int)value, 5);
     TOKEN_AUX = 5;
     return count == 1 ? 101 : 50;
 }

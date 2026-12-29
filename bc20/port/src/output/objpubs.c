@@ -1,5 +1,5 @@
 /* objpubs.c: from bc20/bcc/src/output/OBJPUBS.C: the external and public symbol records of an
-   OMF object file, written at the end of a C++ compile (EMIT_EXTDEF_PUBDEF_RECORDS, reached
+   OMF object file, written at the end of a C++ compile (CPP_WRITE_OBJ_SYMBOLS, reached
    through the back end's hook table; OBJSYMS.C has the C version).  Records are built with
    the OMFWRITE.C helpers: OBJ_RESET_RECORD starts a record body, OBJ_PUT_BYTE/WORD/INDEX/
    NAME add to it and OBJ_WRITE_RECORD(type) writes it.  Record types used: 8Ch EXTDEF, B0h
@@ -61,7 +61,7 @@ static void debug_types(u16 symbol, u16 tp)
    floating-point start-up code.  Second pass: PUBDEF for publics; for overlay or Windows
    code also LPUBDEF for far static functions whose address is taken (SYM_FUNC_FLAGS 8),
    probably so the linker can make entry thunks for them.  Then the -v symbol records */
-void EMIT_EXTDEF_PUBDEF_RECORDS(u16 base)
+void CPP_WRITE_OBJ_SYMBOLS(u16 base)
 {
     i16 mode = 0;
     OBJ_RESET_RECORD();

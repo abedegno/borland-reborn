@@ -12,7 +12,7 @@
    preprocessor output (the .i file): driver/SEGNAMES.C names and creates
    it, the lexer, input, preprocessor and token output code (LEXER, INPUT,
    PREPROC, TOKADV) write the text through OUTPUT_CHAR and
-   BCC_OUTPUT_STRING, and END_SESSION (driver/INITPOOL.C) closes it.  (In
+   BCC_OUTPUT_STRING, and CPP_END_COMPILE (driver/INITPOOL.C) closes it.  (In
    BCC.EXE the same code writes the assembler output and the linker
    response file.)  Only one such file is open at a time:
    OUTPUT_FILE_HANDLE is its DOS handle (-1 when none),

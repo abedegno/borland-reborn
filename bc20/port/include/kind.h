@@ -26,4 +26,12 @@
 #define TK_STRUCT 0x13    /* struct */
 #define TK_UNION 0x14     /* union */
 #define TK_ENUM 0x15      /* enum */
+/* groups of kinds: the bits of EXPR_FLAGS[kind] */
+#define INTEGER_KIND 0x01  /* char to unsigned long, and enum */
+#define REAL_KIND 0x02     /* float, double, long double */
+#define NUMBER_KIND 0x03   /* either of these */
+#define SCALAR_KIND 0x07   /* a number or a near, far or huge pointer (4) */
+#define POINTER_KIND 0x14  /* any pointer, _seg (0x10) too */
+#define UNSIGNED_KIND 0x20 /* unsigned char to unsigned long */
+#define TAG_KIND 0x40      /* struct or union */
 #endif

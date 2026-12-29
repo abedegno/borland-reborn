@@ -8,7 +8,7 @@ unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(unsigned int value1,unsigned int
 long far pascal CURRENT_SEGMENT_SIZE(void);                                    /* OBJSEGS.C */
 unsigned char far pascal TYPES_COMPATIBLE(unsigned int first, unsigned int second,unsigned int mode); /* TYPESIZE.C */
 unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type, unsigned int kind,unsigned char reference); /* TYPESIZE.C */
-unsigned int far pascal TYPE_ALIGNMENT(unsigned int type);                    /* TYPESIZE.C */
+unsigned int far pascal CPP_TYPE_ALIGNMENT(unsigned int type);                    /* TYPESIZE.C */
 long far pascal TYPE_SIZE(unsigned int type);                            /* TYPESIZE.C */
 unsigned char far pascal MEMBER_ACCESSIBLE(unsigned int node, unsigned int value); /* ACCESS.C */
 unsigned char far pascal SYMBOL_ACCESSIBLE(unsigned int value1,unsigned int value2); /* ACCESS.C */
@@ -146,8 +146,8 @@ void far pascal RESET_WARNINGS_TO_DEFAULT(void);                                
 unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int expr,unsigned char mode); /* SIMPLIFY.C */
 unsigned int far pascal MAKE_INITIALIZED_TEMP(unsigned int expression);              /* MEMBPTR.C */
 unsigned int far pascal MAKE_MEMBER_POINTER(unsigned int expression,unsigned char fresh); /* MEMBPTR.C */
-unsigned int far pascal FIND_NAMED_FUNCTION_PREPARED(unsigned int allow_parameters);        /* CPPIFEXP.C */
-int far pascal EVAL_CONSTANT_CONDITION(void);                                          /* CPPIFEXP.C */
+unsigned int far pascal CPP_FIND_FUNCTION(unsigned int allow_parameters);        /* CPPIFEXP.C */
+int far pascal CPP_EVAL_PP_CONDITION(void);                                          /* CPPIFEXP.C */
 char far * far pascal MEMBER_NAME_TEXT(unsigned int member);               /* DIAG.C */
 char far * far pascal NAME_TEXT_COPY(unsigned int name);                  /* DIAG.C */
 void far pascal SKIP_TO_SYNC_TOKEN(unsigned int token);                           /* DIAG.C */
@@ -227,14 +227,14 @@ unsigned int far pascal BCC_INTERN_STRING(char far *text);             /* SEGNAM
 void far pascal ADD_STARTUP_ENTRY(unsigned int first,unsigned int second);       /* SEGNAMES.C */
 void far pascal ADD_EXIT_ENTRY(unsigned int first,unsigned int second);       /* SEGNAMES.C */
 char far * far pascal READ_CONFIG_AND_ARGS(int argc,char far * far *argv); /* CONFIG.C */
-unsigned int far pascal BCC_NODE_BINARY(signed char kind,unsigned int type,unsigned int left,unsigned int right); /* EXPRNOD2.C */
-unsigned int far pascal BCC_NODE_CONVERT(unsigned int node);           /* EXPRNOD2.C */
-unsigned int far pascal BCC_NODE_INTEGER(unsigned int type,long value); /* EXPRNOD2.C */
-unsigned int far pascal BCC_NODE_MODE(signed char kind,unsigned int type,unsigned int left,unsigned int right,signed char mode); /* EXPRNOD2.C */
-unsigned int far pascal NEW_BITFIELD_NODE_ALT(unsigned int left,unsigned int type,unsigned char first,unsigned char second); /* EXPRNOD2.C */
-void far pascal BCC_NODE_RESET(void);                                  /* EXPRNOD2.C */
-unsigned int far pascal EXPAND_COMPOUND_ASSIGN_ALT(unsigned int node);           /* EXPRNOD2.C */
-int far pascal TREE_HAS_SIDE_EFFECTS_ALT(unsigned int node);                       /* EXPRNOD2.C */
+unsigned int far pascal CPP_NEW_NODE(signed char kind,unsigned int type,unsigned int left,unsigned int right); /* EXPRNOD2.C */
+unsigned int far pascal CPP_EXPAND_POST_INC_DEC(unsigned int node);           /* EXPRNOD2.C */
+unsigned int far pascal CPP_NEW_CONSTANT_NODE(unsigned int type,long value); /* EXPRNOD2.C */
+unsigned int far pascal CPP_NEW_NODE_WITH_FLAGS(signed char kind,unsigned int type,unsigned int left,unsigned int right,signed char mode); /* EXPRNOD2.C */
+unsigned int far pascal CPP_NEW_BITFIELD_NODE(unsigned int left,unsigned int type,unsigned char first,unsigned char second); /* EXPRNOD2.C */
+void far pascal CPP_RESET_NODES(void);                                  /* EXPRNOD2.C */
+unsigned int far pascal CPP_EXPAND_COMPOUND_ASSIGN(unsigned int node);           /* EXPRNOD2.C */
+int far pascal CPP_HAS_SIDE_EFFECTS(unsigned int node);                       /* EXPRNOD2.C */
 unsigned int far pascal ANALYZE_CALL(unsigned int expression,unsigned int other); /* CALLCHK.C */
 unsigned int far pascal BUILD_LOGICAL_NOT(unsigned int expression,unsigned int context); /* UNARYOP.C */
 unsigned int far pascal BUILD_DEREF(unsigned int expression,unsigned int context, unsigned char keep); /* UNARYOP.C */

@@ -25,8 +25,8 @@ extern unsigned int DEBUG_TYPE_COUNTER,CODE_OUTPUT_FLAGS;
 extern unsigned char COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
 extern char far *OPTION_OBJECT_NAME;
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
-extern void far pascal CREATE_ASM_OUTPUT_FAR(char far *);
-extern void far pascal OPEN_OUTPUT_FILE(char far *);
+extern void far pascal ASM_OPEN_OUTPUT_FAR(char far *);
+extern void far pascal OBJ_OPEN_OUTPUT(char far *);
 #define INIT_POOL(pool,amount) { \
     (pool).unit=(pool).step=(amount); \
     (pool).used=0; \
@@ -55,6 +55,6 @@ void far pascal INIT_CODEGEN_POOLS(char far *filename)
     RTL_MEMSET(&SEGMENT_LIST_HEAD,0,sizeof(SEGMENT_LIST_HEAD));
     if(OPTION_OBJECT_NAME && (COMPILER_MODE==0 || OPTION_COMPILE_VIA_ASM==0))
         CODE_OUTPUT_FLAGS|=1;
-    if(COMPILER_MODE) CREATE_ASM_OUTPUT_FAR(filename);
-    else OPEN_OUTPUT_FILE(filename);
+    if(COMPILER_MODE) ASM_OPEN_OUTPUT_FAR(filename);
+    else OBJ_OPEN_OUTPUT(filename);
 }

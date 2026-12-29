@@ -1,6 +1,6 @@
 /* objsegs.c: from bc20/bcc/src/output/OBJSEGS.C (overlay CO056): the segment and group table
    of the module being compiled, and the in-memory image of each segment's data, kept until
-   OBJ_WRITE_MODULE writes it out.  Records live in SEGDEF_POOL_SEG (SEGDEF_* for segments,
+   OBJ_FINISH_OUTPUT writes it out.  Records live in SEGDEF_POOL_SEG (SEGDEF_* for segments,
    SEGGRP_* for the 6-byte group records).  Segment ids are numbered from 1 (SEGMENT_COUNT)
    and are the OMF segment indexes; group ids likewise (GROUP_COUNT).  Segments are listed
    from SEGMENT_LIST_HEAD, groups from GROUP_LIST_HEAD.
@@ -12,7 +12,7 @@
    blocks only counts its size (uninitialized data).  Relocations (RELOCATION_POOL_SEG, 8
    bytes: next, offset in block, symbol or value, kind) become FIXUPP entries.  While code
    is being generated (CODE_OUTPUT_FLAGS bit 2) bytes go to the code buffer instead
-   (EMIT_CODE_BYTE).  ADD_LINENUM_ENTRY records line numbers per source-file record for the
+   (OBJ_PUT_CODE_BYTE).  OBJ_ADD_LINE_NUMBER records line numbers per source-file record for the
    LINNUM records.  Every segment is limited to 64 KB. */
 #include "port.h"
 #include "data.h"
@@ -99,7 +99,7 @@ u16 DEFINE_SEGMENT_FIXED_ID(u16 id, u16 parent, u16 align, u16 name)
 
 /* makes segment id value the selected one (value 0 changes nothing) and returns the
    previously selected id */
-u16 SELECT_SEGMENT(u16 value)
+u16 OBJ_SELECT_SEGMENT(u16 value)
 {
     u16 old = SELECTED_SEGMENT_ID;
     if (!value)
@@ -149,7 +149,7 @@ u16 ALLOCATE_DATA_BLOCK(u16 value)
    smaller line already recorded, is not added again.  The stored offset is made relative
    to the current code fragment, which counts its lines, because fragments still move when
    jumps are shortened */
-void ADD_LINENUM_ENTRY(u16 name, u16 value)
+void OBJ_ADD_LINE_NUMBER(u16 name, u16 value)
 {
     u16 file = FIND_NODE_BY_SERIAL(name);
     if (!file)
@@ -210,7 +210,7 @@ void ADD_RELOCATION(u16 kind, u16 value)
 
 /* adds count bytes of zeros: only the size grows while the segment has no data blocks
    (uninitialized data); otherwise real zero bytes are written */
-void RESERVE_BYTES(u16 count)
+void OBJ_RESERVE_BYTES(u16 count)
 {
     u16 node = SELECTED_SEGDEF_ENTRY;
     if (SEGDEF_W(node, SEGDEF_FIRST_BLOCK) == 0) {
@@ -221,36 +221,36 @@ void RESERVE_BYTES(u16 count)
     } else
         while (count) {
             count--;
-            EMIT_DATA_BYTE(0);
+            OBJ_PUT_DATA_BYTE(0);
         }
 }
 
 /* for an alignment of 2 or more, makes the selected segment's size even: a 0 code byte, a
    size round-up (no data yet), or a 0 data byte */
-void ALIGN_SEGMENT_EVEN(i16 value)
+void OBJ_ALIGN_SEGMENT(i16 value)
 {
     if (value < 2)
         return;
     u16 node = SELECTED_SEGDEF_ENTRY;
     if (CODE_OUTPUT_FLAGS & 4) {
         if (SEGDEF_L(node, SEGDEF_SIZE) & 1)
-            EMIT_CODE_BYTE(0);
+            OBJ_PUT_CODE_BYTE(0);
     } else if (SEGDEF_W(node, SEGDEF_FIRST_BLOCK) == 0) {
         SEGDEF_L(node, SEGDEF_SIZE) += 1;
         SEGDEF_L(node, SEGDEF_SIZE) &= (i32)0xFFFFFFFEu;
     } else if (SEGDEF_L(node, SEGDEF_SIZE) & 1)
-        EMIT_DATA_BYTE(0);
+        OBJ_PUT_DATA_BYTE(0);
 }
 
 /* appends one byte to the selected segment: to the code buffer while code is being
    generated, else to the last data block (a new one every 400h bytes) and the segment's
    heap buffer, which is created on first use and grown by 1 KB whenever the offset from
    SEGDEF_BUFFER_BASE reaches a multiple of 400h (a full 64 KB request becomes FFFFh) */
-void EMIT_DATA_BYTE(u8 value)
+void OBJ_PUT_DATA_BYTE(u8 value)
 {
     u16 node = SELECTED_SEGDEF_ENTRY;
     if (CODE_OUTPUT_FLAGS & 4) {
-        EMIT_CODE_BYTE(value);
+        OBJ_PUT_CODE_BYTE(value);
         return;
     }
     u16 block = SEGDEF_W(node, SEGDEF_LAST_BLOCK);
@@ -278,38 +278,38 @@ void EMIT_DATA_BYTE(u8 value)
 
 /* places symbol value at the current position: the selected segment id, and its current
    size as the offset */
-void SET_SYMBOL_AT_CURRENT_POS(u16 value)
+void OBJ_DEFINE_SYMBOL(u16 value)
 {
     u16 item = SELECTED_SEGDEF_ENTRY;
     CALL_FAR(SET_SYMBOL_SEGMENT_HOOK, A16(value), A16(SEGDEF_W(item, SEGDEF_INDEX)));
     CALL_FAR(SET_SYMBOL_OFFSET_HOOK, A16(value), A16(SEGDEF_W(item, SEGDEF_SIZE)));
 }
 
-/* the same as ADD_JUMP_18_NEXT_FRAGMENT in ASMDATA.C, for the object-file hook table: a
+/* the same as ASM_JUMP_TO_BLOCK in ASMDATA.C, for the object-file hook table: a
    jump (kind 18h) to flow block value, then a new code fragment */
-void ADD_JUMP_18_NEXT_FRAGMENT_ALT(u16 value)
+void OBJ_JUMP_TO_BLOCK(u16 value)
 {
     ADD_JUMP(0x18, value, CNODE_W(value, CNODE_FLAGS) & 0x100);
     START_NEXT_FRAGMENT();
 }
 
 /* writes a 16-bit address of target mode plus value (relocation kind 1) */
-void EMIT_WORD_RELOC(u16 mode, u16 value)
+void OBJ_PUT_NEAR_ADDRESS(u16 mode, u16 value)
 {
     ADD_RELOCATION(1, mode);
-    EMIT_DATA_BYTE((u8)value);
-    EMIT_DATA_BYTE((u8)(value >> 8));
+    OBJ_PUT_DATA_BYTE((u8)value);
+    OBJ_PUT_DATA_BYTE((u8)(value >> 8));
 }
 
 /* writes a 32-bit far address of target mode with offset value (relocation kind 7); the
    segment word is left 0 for the linker */
-void EMIT_DWORD_RELOC(u16 mode, u16 value)
+void OBJ_PUT_FAR_ADDRESS(u16 mode, u16 value)
 {
     ADD_RELOCATION(7, mode);
-    EMIT_DATA_BYTE((u8)value);
-    EMIT_DATA_BYTE((u8)(value >> 8));
-    EMIT_DATA_BYTE(0);
-    EMIT_DATA_BYTE(0);
+    OBJ_PUT_DATA_BYTE((u8)value);
+    OBJ_PUT_DATA_BYTE((u8)(value >> 8));
+    OBJ_PUT_DATA_BYTE(0);
+    OBJ_PUT_DATA_BYTE(0);
 }
 
 /* 1 if any segment has a nonzero size, else 0 */

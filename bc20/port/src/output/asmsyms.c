@@ -1,13 +1,13 @@
 /* asmsyms.c: from bc20/bcc/src/output/ASMSYMS.C: the C++ front end's twin of ASMEXTRN.C.  When
    BCC writes assembly text (-S, or -B for TASM), these write the end-of-module declarations
    and the symbol spellings, reading the C++ symbol records (SYMBOL_POOL_SEG).
-   - DEBUG_NUMBERS writes a debug record as "?debug C xx,xx,..." lines (the same code as
-     EMIT_HEX_BYTE_LIST).
-   - DUMP_ALL walks every prepared storage record (GET_PREPARED_SYMBOL, 10 bytes apart) and
+   - CPP_WRITE_DEBUG_BYTES writes a debug record as "?debug C xx,xx,..." lines (the same code as
+     C_WRITE_DEBUG_BYTES).
+   - CPP_WRITE_ASM_EXTERNALS walks every prepared storage record (GET_PREPARED_SYMBOL, 10 bytes apart) and
      DUMP_ONE writes extrn, COMM, public, publicdll and equ lines for it; with -v
      DUMP_FINISH then writes the Turbo Debugger header and one "?debug F" line per
      function.
-   - EMIT_SYMBOL_SPELLING writes the assembly spelling of a symbol: the mangled name for C++ names,
+   - CPP_PUT_SYMBOL_NAME writes the assembly spelling of a symbol: the mangled name for C++ names,
      the upper-case name for pascal ones, "_name" under -u, "d@+n"/"b@+n" for static data
      addressed from the data or BSS base labels.
    The storage class is byte 7 >> 3 of a symbol; as used here: 1 public, 2 external, 3
@@ -54,7 +54,7 @@ i16 NEEDS_CPP_MANGLING(u16 node)
    as hex values after "\t?debug\tC ", 20 per line, continuing with "+\r\n\t?debug\tC ";
    count is the record length, so count - 1 bytes are written (at least one).  DEBUG_STATE
    is -1 while writing unless the comment class is E6h */
-void DEBUG_NUMBERS(i16 count)
+void CPP_WRITE_DEBUG_BYTES(i16 count)
 {
     i16 saved = DEBUG_STATE;
     u16 p = OBJ_RECORD_BUFFER() + 1;
@@ -158,7 +158,7 @@ void DUMP_ONE(u16 node)
 
 /* end of module: declarations for every prepared symbol (10 bytes each, from 10 up to
    NODE_COUNT), then the -v debug lines */
-void DUMP_ALL(void)
+void CPP_WRITE_ASM_EXTERNALS(void)
 {
     for (u16 node = 10; node < NODE_COUNT; node += 10)
         DUMP_ONE(GET_PREPARED_SYMBOL(node));
@@ -235,7 +235,7 @@ void DUMP_FINISH(void)
    written as is (after an optional '@'); class 4 as "d@+n", "b@+n", or with "w+" for kinds
    above 2; a pascal name (GET_PREPARED_SYMBOL_FLAGS 64) in upper case; else '_' is added under -u
    unless the name is mangled */
-void EMIT_SYMBOL_SPELLING(u16 name)
+void CPP_PUT_SYMBOL_NAME(u16 name)
 {
     u16 node = GET_PREPARED_SYMBOL(name);
     i16 special = NEEDS_CPP_MANGLING(node);

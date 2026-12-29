@@ -10,7 +10,7 @@
    probably the expected type, TK_INT).  The original is declared void and leaves
    PARSE_CONSTANT_EXPR's result in AX for its caller through EVAL_EXPRESSION; the port
    returns it (genadapters.py, RETURN_OVERRIDES). */
-i16 PARSE_PP_IF_EXPRESSION(void)
+i16 C_EVAL_PP_CONDITION(void)
 {
     return (i16)PARSE_CONSTANT_EXPR(5);
 }
@@ -21,7 +21,7 @@ i16 PARSE_PP_IF_EXPRESSION(void)
    fails it returns what is left in AX, which is the symbol: the test changes nothing
    (probably a bug: a function with parameters was meant to be refused; replay shows the
    symbol returned). */
-u16 FIND_NAMED_FUNCTION(u16 required)
+u16 C_FIND_FUNCTION(u16 required)
 {
     (void)required;
     u16 node = LOOKUP_SYMBOL(BCC_SYMBOL_CREATE(NAME_BUFFER_P, 0), C_DECL_SCOPE, 0);

@@ -27,7 +27,7 @@
    in DIRECTIVE_TABLE: 4, 5 and 7 open a group (#ifdef, #ifndef, #if),
    6 is #endif, 8 #else and 10 #elif (read from how the codes are used).
    The #if expression is evaluated through EVAL_EXPRESSION, a pointer to
-   the front end's evaluator (EVAL_CONSTANT_CONDITION in CPPIFEXP.C for the
+   the front end's evaluator (CPP_EVAL_PP_CONDITION in CPPIFEXP.C for the
    C++ front end), which leaves the value in TOKEN_CONST_VALUE.
    Text is collected in the token text buffer (TOKEN_PTR, in the buffer
    named TOKEN_TEXT_BUFFER); names go to NAME_BUFFER.  Many #pragma settings made
@@ -184,8 +184,8 @@ extern void far pascal ADD_EXIT_ENTRY(unsigned int,unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 
 /* #pragma startup name [priority] (mode 0) or #pragma exit (mode 1).  The
-   function is looked up through PRAGMA_FUNC_LOOKUP_HOOK (FIND_NAMED_FUNCTION
-   or FIND_NAMED_FUNCTION_PREPARED, by front end), which returns -1 if the
+   function is looked up through PRAGMA_FUNC_LOOKUP_HOOK (C_FIND_FUNCTION
+   or CPP_FIND_FUNCTION, by front end), which returns -1 if the
    name is undefined (already reported), 0 if it is not a suitable
    function, or the symbol.  The priority defaults to 100.  The entry is
    added to the startup or exit table. */

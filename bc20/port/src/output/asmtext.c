@@ -1,21 +1,21 @@
 /* asmtext.c: from bc20/bcc/src/output/ASMTEXT.C (overlay CO076): the core of BCC's
    assembly-text output, used when COMPILER_MODE is set (-S, or -B where TASM assembles the
    result).  The back end calls everything through a table of output hooks: for assembly
-   output CREATE_ASM_OUTPUT copies ASM_TEXT_DEFAULT_HOOKS (96 bytes of far function
+   output ASM_OPEN_OUTPUT copies ASM_TEXT_DEFAULT_HOOKS (96 bytes of far function
    pointers) over the live table that starts at EMIT_DEPENDENCY_HOOK.  So most functions
    here have an object-file twin with the same job.
    What is written, in file order:
-   - CREATE_ASM_OUTPUT: creates <name>.asm, writes .286/.287 or .286p for the CPU and float
+   - ASM_OPEN_OUTPUT: creates <name>.asm, writes .286/.287 or .286p for the CPU and float
      options and the header (a dummy ?debug macro for assemblers other than TASM, then
-     ?debug S "file"); EMIT_DEPENDENCY_RECORD adds a ?debug C E9 line (file time and name)
+     ?debug S "file"); ASM_WRITE_DEPENDENCY adds a ?debug C E9 line (file time and name)
      per source file unless auto-dependencies are off.
    - EMIT_ASM_HEADER (on first output): group directives, "assume cs:..,ds:..", and the
      d@/d@w and b@/b@w base labels of the data and BSS segments.
-   - per instruction: EMIT_ASM_INSTRUCTION writes one line from the opcode number and the
+   - per instruction: ASM_PUT_INSTRUCTION writes one line from the opcode number and the
      two operands FIRST_ASM_OPERAND / SECOND_ASM_OPERAND, and adds the instruction's length
      (INSTRUCTION_SIZE) to the segment size, since the assembly path must know offsets
      without assembling.
-   - EMIT_ASM_TRAILER (end): the string-literal block "s@ label byte" with every literal
+   - ASM_FINISH_OUTPUT (end): the string-literal block "s@ label byte" with every literal
      byte as db lines (printable runs quoted, up to 61 characters), extrn DGROUP@ and
      __turboFloat when needed, then "end".
    Segment and group names are passed to PUT_FAR_STRING as string-pool offsets with the
@@ -45,26 +45,26 @@ void EMIT_HEX_BYTE(u16 value)
 }
 
 /* the STR_DEBUG_B text, probably the "?debug B" line that opens a block's debug scope */
-void EMIT_DEBUG_B_DIRECTIVE(void)
+void ASM_ENTER_SCOPE(void)
 {
     PUT_CODE_STRING(STR_DEBUG_B_P);
 }
 
 /* marks code node value in the fragment list, then writes STR_DEBUG_E, probably the
    matching "?debug E" line */
-void EMIT_DEBUG_E_DIRECTIVE(u16 value)
+void ASM_LEAVE_SCOPE(u16 value)
 {
-    INSERT_NODE_MARK_FRAGMENT(value);
+    OBJ_LEAVE_SCOPE(value);
     PUT_CODE_STRING(STR_DEBUG_E_P);
 }
 
 /* assembly-output hook entries that just pass on to the common code */
-void DEFINE_LABEL_ASM(u16 value)
+void ASM_DEFINE_LABEL(u16 value)
 {
     DEFINE_LABEL(value);
 }
 
-void ADD_JUMP_ASM(u16 kind, u16 node, u16 flag)
+void ASM_ADD_JUMP(u16 kind, u16 node, u16 flag)
 {
     ADD_JUMP(kind, node, flag);
 }
@@ -72,7 +72,7 @@ void ADD_JUMP_ASM(u16 kind, u16 node, u16 flag)
 /* a C++ thunk that adjusts "this" on the stack and jumps to the real function:
      mov bx,sp / add ss:[bx+<offset + 4 or 2>],<adjustment> / jmp far|near ptr <function>
    far set means a far function (the return address is 4 bytes, the jump far) */
-void EMIT_THIS_ADJUST_THUNK_ASM(u16 function, u16 adjustment, u16 far_call, u16 offset)
+void ASM_THIS_ADJUST_THUNK(u16 function, u16 adjustment, u16 far_call, u16 offset)
 {
     PUT_CODE_STRING(STR_MOV_BX_SP_P);
     PUT_CODE_STRING(STR_ADD_SS_BX_P);
@@ -88,7 +88,7 @@ void EMIT_THIS_ADJUST_THUNK_ASM(u16 function, u16 adjustment, u16 far_call, u16 
    added unless CODE_OUTPUT_FLAGS bit 0 is set (probably when -o gave a full name).  A file
    that cannot be created is fatal.  filename is the source name written into the header.
    The 80-byte path sits at bp-50h in BCC's frame */
-void CREATE_ASM_OUTPUT(farptr filename)
+void ASM_OPEN_OUTPUT(farptr filename)
 {
     u16 mark = scratch_mark();
     farptr path = scratch_alloc(0x50);
@@ -148,8 +148,8 @@ static u16 group_or_segment_name(u16 node)
 void EMIT_ASM_HEADER(void)
 {
     ASM_OUTPUT_FLAGS |= 1;
-    EMIT_PROC_BEGIN(W(CODE_SEGMENT_ID_P));
-    EMIT_PROC_BEGIN(0);
+    ASM_SELECT_SEGMENT(W(CODE_SEGMENT_ID_P));
+    ASM_SELECT_SEGMENT(0);
     for (u16 item = GROUP_LIST_HEAD; item != 0; item = SEGDEF_W(item, SEGDEF_NEXT)) {
         SEGDEF_W(item, SEGDEF_GROUP) = 0;
         EMIT_GROUP_DEFINITION(item);
@@ -159,9 +159,9 @@ void EMIT_ASM_HEADER(void)
     PUT_CODE_STRING(STR_DS_P);
     put_pool_string(group_or_segment_name(FIND_SEGMENT(DATA_SEGMENT_ID)));
     PUT_CODE_STRING(STR_DB_LINE_CRLF_P);
-    EMIT_PROC_BEGIN(DATA_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(DATA_SEGMENT_ID);
     PUT_CODE_STRING(STR_D_LABEL_BYTE_D_W_LABEL_WORD_P);
-    EMIT_PROC_BEGIN(BSS_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(BSS_SEGMENT_ID);
     PUT_CODE_STRING(STR_B_LABEL_BYTE_B_W_LABEL_WORD_P);
     LINE_MARK_LAST_FILE = 0;
 }
@@ -175,13 +175,13 @@ static int printable(i8 c) { return c >= 0x20 && c <= 0x7E && c != '\''; }
    followed by ^Z.  A printable byte starts a quoted run; it ends at a non-printable byte, a
    quote, the end, or after 60 more characters.  Other bytes are written as signed decimal
    numbers */
-void EMIT_ASM_TRAILER(void)
+void ASM_FINISH_OUTPUT(void)
 {
     PUT_CODE_STRING(STR_DEBUG_C_E9_P);
     for (u16 current = GROUP_LIST_HEAD; current; current = SEGDEF_W(current, SEGDEF_NEXT))
         if (SEGDEF_W(current, SEGDEF_GROUP))
             EMIT_GROUP_DEFINITION(current);
-    EMIT_PROC_BEGIN(DATA_SEGMENT_ID);
+    ASM_SELECT_SEGMENT(DATA_SEGMENT_ID);
     PUT_CODE_STRING(STR_S_LABEL_BYTE_P);
     u16 pool = W(DATA_BYTE_POOL_SEG_P);
 #define C(n) SB(MK_FP(pool, offset + (n)))
@@ -203,10 +203,10 @@ void EMIT_ASM_TRAILER(void)
         PUT_CODE_STRING(STR_DB_LINE_CRLF_P);
     }
 #undef C
-    EMIT_PROC_BEGIN(W(CODE_SEGMENT_ID_P));
+    ASM_SELECT_SEGMENT(W(CODE_SEGMENT_ID_P));
     if (ASM_OUTPUT_FLAGS & 2)
         PUT_CODE_STRING(STR_EXTRN_DGROUP_WORD_P);
-    EMIT_PROC_BEGIN(0);
+    ASM_SELECT_SEGMENT(0);
     if (CODE_OUTPUT_FLAGS & 2)
         PUT_CODE_STRING(STR_EXTRN_TURBOFLOAT_WORD_P);
     CALL_FAR0(ASM_TRAILER_HOOK);
@@ -215,7 +215,7 @@ void EMIT_ASM_TRAILER(void)
 
 /* switch dispatch through a jump table: "\tjmp\tword ptr cs:@<serial>@C<value>[bx]"; the
    segment size grows by 5 (the instruction's length) */
-void EMIT_SWITCH_JUMP_ASM(u16 value)
+void ASM_SWITCH_JUMP(u16 value)
 {
     PUT_CODE_STRING(STR_JMP_WORD_PTR_CS_P);
     EMIT_DECIMAL(FUNCTION_SERIAL);
@@ -226,7 +226,7 @@ void EMIT_SWITCH_JUMP_ASM(u16 value)
 }
 
 /* "\tmov\tbx,offset @<serial>@C<value>": loads the address of a switch table */
-void EMIT_SWITCH_TABLE_LOAD_ASM(u16 value)
+void ASM_LOAD_SWITCH_TABLE(u16 value)
 {
     PUT_CODE_STRING(STR_MOV_BX_OFFSET_P);
     PUT_CODE_CHAR('@');
@@ -238,7 +238,7 @@ void EMIT_SWITCH_TABLE_LOAD_ASM(u16 value)
 
 /* loads DS's value into register value: tiny model "mov reg,cs:DGROUP@" (and notes that
    DGROUP@ must be declared extrn), else "mov reg,<data group or segment>" */
-void EMIT_LOAD_DATA_SEGMENT_ASM(u8 value)
+void ASM_LOAD_DATA_SEGMENT(u8 value)
 {
     PUT_CODE_STRING(STR_MOV_P);
     PUT_CODE_STRING(REGISTER_NAME((i8)value, 6));
@@ -253,7 +253,7 @@ void EMIT_LOAD_DATA_SEGMENT_ASM(u8 value)
 }
 
 /* "\tjmp\tword ptr cs:[bx+<value>]", 5 bytes */
-void EMIT_CS_JMP_BX_DISP_ASM(u16 value)
+void ASM_JUMP_CS_BX(u16 value)
 {
     PUT_CODE_STRING(STR_JMP_WORD_PTR_CS_BX_P);
     EMIT_DECIMAL(value);
@@ -263,7 +263,7 @@ void EMIT_CS_JMP_BX_DISP_ASM(u16 value)
 
 /* pushes a return address that points past the next instruction: on an 8086 through CX,
    from the 186 on with push immediate */
-void EMIT_PUSH_RETURN_ADDRESS_ASM(void)
+void ASM_PUSH_RETURN_ADDRESS(void)
 {
     if (OPTION_TARGET_CPU == 0)
         PUT_CODE_STRING(STR_MOV_CX_OFFSET_7_PUSH_P);
@@ -275,7 +275,7 @@ void EMIT_PUSH_RETURN_ADDRESS_ASM(void)
    in hex, continued every 21 bytes; the same bytes a COMENT class E9h dependency record
    holds in an object file.  Not written with OPTION_NO_AUTODEPEND.  DEBUG_STATE is -1
    while writing */
-void EMIT_DEPENDENCY_RECORD(farptr text)
+void ASM_WRITE_DEPENDENCY(farptr text)
 {
     if (OPTION_NO_AUTODEPEND != 0)
         return;
@@ -388,7 +388,7 @@ i16 OPERAND_SIZE(u16 operand, u16 type)
    call"; A1h in a near function is written as "db 0cbh" (a far return); C8h..CAh are
    prefixes written with a space and no line end; x87 forms (descriptor flag 2) are
    "FCOMPP" or "nameP st(n),st(0)".  Operands follow by opcode */
-void EMIT_ASM_INSTRUCTION(i16 opcode)
+void ASM_PUT_INSTRUCTION(i16 opcode)
 {
     u16 op = (u16)opcode;
     SEGDEF_L(SELECTED_SEGDEF_ENTRY, SEGDEF_SIZE) += INSTRUCTION_SIZE(op);
@@ -632,7 +632,7 @@ void EMIT_GROUP_PREFIX(u16 value)
 }
 
 /* one "db value" line */
-void EMIT_DB_LINE(u8 value)
+void ASM_PUT_CODE_BYTE(u8 value)
 {
     PUT_CODE_STRING(STR_DB_P);
     EMIT_SIGNED_DECIMAL(value);

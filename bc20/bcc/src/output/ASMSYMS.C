@@ -1,18 +1,18 @@
 /* target: ovr114_C56UNIT */
 /* opts: -mm -G- -O -Z -p -Y */
 /* Role: assembly text output (-S): end-of-module symbol declarations (EXTRN, PUBLIC, COMM,
-   EQU), ?debug hex records and symbol name text. Entry points: DEBUG_NUMBERS, DUMP_ALL,
-   EMIT_SYMBOL_SPELLING. Map of all sources: docs/SOURCE-MAP.md. */
+   EQU), ?debug hex records and symbol name text. Entry points: CPP_WRITE_DEBUG_BYTES, CPP_WRITE_ASM_EXTERNALS,
+   CPP_PUT_SYMBOL_NAME. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the C++ front end's twin of ASMEXTRN.C. When BCC writes assembly text (-S,
    or -B for TASM), these write the end-of-module declarations and the symbol spellings,
    reading the C++ symbol records (SYMBOL_POOL_SEG) where ASMEXTRN.C reads the C ones.
-   - DEBUG_NUMBERS writes a debug record as "?debug C xx,xx,..." lines (the same code as
-     EMIT_HEX_BYTE_LIST).
-   - DUMP_ALL walks every prepared storage record (GET_PREPARED_SYMBOL, 10 bytes apart)
+   - CPP_WRITE_DEBUG_BYTES writes a debug record as "?debug C xx,xx,..." lines (the same code as
+     C_WRITE_DEBUG_BYTES).
+   - CPP_WRITE_ASM_EXTERNALS walks every prepared storage record (GET_PREPARED_SYMBOL, 10 bytes apart)
      and DUMP_ONE writes extrn, COMM, public, publicdll and equ lines for it; with -v
      DUMP_FINISH then writes the Turbo Debugger header and one "?debug F" line per
      function.
-   - EMIT_SYMBOL_SPELLING writes the assembly spelling of a symbol: the mangled name for C++
+   - CPP_PUT_SYMBOL_NAME writes the assembly spelling of a symbol: the mangled name for C++
      names, the upper-case name for pascal ones, "_name" under -u, "d@+n"/"b@+n" for
      static data addressed from the data or BSS base labels.
    The storage class is byte 7 >> 3 of a symbol (SYM_STORAGE_CLASS); as used here: 1
@@ -53,7 +53,7 @@ static int near pascal NEEDS_CPP_MANGLING(register unsigned int node)
    "\t?debug\tC ", 20 per line, continuing with "+\r\n\t?debug\tC ". count is the record
    length; the first byte (the COMENT attribute) is skipped, so count - 1 bytes are
    written. DEBUG_STATE is -1 while writing unless the comment class is E6h. */
-void far pascal DEBUG_NUMBERS(int count)
+void far pascal CPP_WRITE_DEBUG_BYTES(int count)
 {
     int saved;
     register char near *p;
@@ -168,7 +168,7 @@ static void near pascal DUMP_ONE(register unsigned int node)
 /* End of module: declarations for every prepared symbol, then the -v debug lines. The
    gotos form an ordinary loop over the prepared records (10 bytes each, from 10 up to
    NODE_COUNT). */
-void far pascal DUMP_ALL(void)
+void far pascal CPP_WRITE_ASM_EXTERNALS(void)
 {
     register unsigned int node;
 
@@ -261,7 +261,7 @@ static void near pascal DUMP_FINISH(void)
    written as is (after an optional '@'); class 4 as "d@+n", "b@+n", or with "w+" for
    kinds above 2; a pascal name (GET_PREPARED_SYMBOL_FLAGS 64) in upper case; else '_' is added
    under -u unless the name is mangled. */
-void far pascal EMIT_SYMBOL_SPELLING(unsigned int name)
+void far pascal CPP_PUT_SYMBOL_NAME(unsigned int name)
 {
     char far *text;
     int special;

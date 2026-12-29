@@ -11,7 +11,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\ASMSYMS.H 3: Unable to open include file 'dos.h'\nError C:\\PROJ\\POOL.H 14: Unable to open include file 'dos.h'\n*** 2 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\ASMSYMS.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\POOL.H 13: Unable to open include file 'dos.h'\n*** 2 errors in Compile ***",
   "files": [],
   "source": "bcc/src/output/ASMSYMS.C",
   "status": 1
@@ -28,7 +28,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 91: Undefined structure 'ffblk'",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 87: Undefined structure 'ffblk'",
   "files": [
    "T.OBJ"
   ],
@@ -53,23 +53,6 @@
   "source": "bcc/src/heap/BANKINIT.C",
   "status": 0
  },
- "bcc20-COMMENT-c": {
-  "args": [
-   "-c",
-   "-mm",
-   "-O-",
-   "-Z",
-   "-p",
-   "-Y",
-   "-y",
-   "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
-   "T.C"
-  ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'refill_sub' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'refill_sub' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'refill_sub' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Expression syntax in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nError t.c 145: Undefined symbol 'DGROUP' in function COMMENT_BLOCK\nWarning t.c 210: Parameter 'value' is never used in function SCAN_EMPTY\n*** 15 errors in Compile ***",
-  "files": [],
-  "source": "bcc/src/lexer/COMMENT.C",
-  "status": 1
- },
  "bcc20-CONFIG-c": {
   "args": [
    "-c",
@@ -82,7 +65,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\CONFIG.H 3: Unable to open include file 'dos.h'\nError C:\\PROJ\\CONFIG.H 4: Unable to open include file 'dir.h'\nError t.c 34: Undefined symbol 'MAXDRIVE' in function READ_CONFIG_AND_ARGS\nError t.c 34: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 41: Undefined symbol 'MAXDIR' in function READ_CONFIG_AND_ARGS\nError t.c 41: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 42: Undefined symbol 'MAXPATH' in function READ_CONFIG_AND_ARGS\nError t.c 42: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 102: Type mismatch in parameter 2 in call to 'RTL_READ' in function READ_CONFIG_AND_ARGS\nError t.c 172: Undefined structure 'ffblk' in function FILE_TEST\nError t.c 172: Size of 'info' is unknown or zero in function FILE_TEST\n*** 11 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\CONFIG.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\CONFIG.H 5: Unable to open include file 'dir.h'\nError t.c 33: Undefined symbol 'MAXDRIVE' in function READ_CONFIG_AND_ARGS\nError t.c 33: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 40: Undefined symbol 'MAXDIR' in function READ_CONFIG_AND_ARGS\nError t.c 40: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 41: Undefined symbol 'MAXPATH' in function READ_CONFIG_AND_ARGS\nError t.c 41: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 101: Type mismatch in parameter 2 in call to 'RTL_READ' in function READ_CONFIG_AND_ARGS\nError t.c 171: Undefined structure 'ffblk' in function FILE_TEST\nError t.c 171: Size of 'info' is unknown or zero in function FILE_TEST\n*** 11 errors in Compile ***",
   "files": [],
   "source": "bcc/src/driver/CONFIG.C",
   "status": 1
@@ -99,7 +82,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\DRVLINK.H 3: Unable to open include file 'dos.h'\nError C:\\PROJ\\DRVLINK.H 4: Unable to open include file 'dir.h'\nError t.c 228: Undefined symbol 'MAXEXT' in function FILE_APPEND_CALLBACK\nError t.c 228: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 229: Undefined symbol 'MAXFILE' in function FILE_APPEND_CALLBACK\nError t.c 229: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 492: Undefined structure 'ffblk' in function EXPAND_WILDCARDS\nError t.c 492: Size of 'search' is unknown or zero in function EXPAND_WILDCARDS\nError t.c 498: Undefined symbol 'ff_name' in function EXPAND_WILDCARDS\n*** 9 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\DRVLINK.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\DRVLINK.H 5: Unable to open include file 'dir.h'\nError t.c 260: Undefined symbol 'MAXEXT' in function FILE_APPEND_CALLBACK\nError t.c 260: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 261: Undefined symbol 'MAXFILE' in function FILE_APPEND_CALLBACK\nError t.c 261: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 524: Undefined structure 'ffblk' in function EXPAND_WILDCARDS\nError t.c 524: Size of 'search' is unknown or zero in function EXPAND_WILDCARDS\nError t.c 530: Undefined symbol 'ff_name' in function EXPAND_WILDCARDS\n*** 9 errors in Compile ***",
   "files": [],
   "source": "bcc/src/driver/DRVLINK.C",
   "status": 1
@@ -144,6 +127,7 @@
   "args": [
    "-c",
    "-mm",
+   "-y",
    "-G-",
    "-O",
    "-Z",
@@ -152,7 +136,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\EXPRNOD2.H 3: Unable to open include file 'dos.h'\n*** 1 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\EXPRNOD2.H 4: Unable to open include file 'dos.h'\n*** 1 errors in Compile ***",
   "files": [],
   "source": "bcc/src/expr/EXPRNOD2.C",
   "status": 1
@@ -224,7 +208,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 66: Possibly incorrect assignment in function HEAP_ALLOC_NODE",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 71: Possibly incorrect assignment in function HEAP_ALLOC_NODE",
   "files": [
    "T.OBJ"
   ],
@@ -335,7 +319,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 41: Possibly incorrect assignment in function ALLOC_FIXED_HIGH",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 39: Possibly incorrect assignment in function ALLOC_FIXED_HIGH",
   "files": [
    "T.OBJ"
   ],
@@ -354,7 +338,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 41: Possibly incorrect assignment in function ALLOC_FIXED_LOW",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 38: Possibly incorrect assignment in function ALLOC_FIXED_LOW",
   "files": [
    "T.OBJ"
   ],
@@ -373,7 +357,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 65: Undefined structure 'PoolNode'",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 64: Undefined structure 'PoolNode'",
   "files": [
    "T.OBJ"
   ],
@@ -787,6 +771,25 @@
   "source": "bcc/src/float/LDISNAN.C",
   "status": 0
  },
+ "bcc20-LMULOVF-c": {
+  "args": [
+   "-c",
+   "-mm",
+   "-G",
+   "-O",
+   "-Z",
+   "-p",
+   "-Y",
+   "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
+   "T.C"
+  ],
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 34: Function should return a value in function LMUL_WITH_OVERFLOW\nError: Unable to execute command 'tasm.exe'",
+  "files": [
+   "T.ASM"
+  ],
+  "source": "bcc/src/float/LMULOVF.C",
+  "status": 1
+ },
  "bcc20-LOOKAHD-c": {
   "args": [
    "-c",
@@ -818,7 +821,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\MACROS.H 3: Unable to open include file 'dos.h'\nError C:\\PROJ\\POOL.H 14: Unable to open include file 'dos.h'\nError t.c 97: Type mismatch in parameter 'source' in call to 'RTL_MEMMOVE' in function MACRO_DEFINE\n*** 3 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\MACROS.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\POOL.H 13: Unable to open include file 'dos.h'\nError t.c 98: Type mismatch in parameter 'source' in call to 'RTL_MEMMOVE' in function MACRO_DEFINE\n*** 3 errors in Compile ***",
   "files": [],
   "source": "bcc/src/preproc/MACROS.C",
   "status": 1
@@ -913,24 +916,6 @@
   "source": "bcc/src/rtl/RARGV0F0.C",
   "status": 0
  },
- "bcc20-RCTRL23-c": {
-  "args": [
-   "-c",
-   "-mm",
-   "-G",
-   "-O",
-   "-Z",
-   "-p",
-   "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
-   "T.C"
-  ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:",
-  "files": [
-   "T.OBJ"
-  ],
-  "source": "bcc/src/rtl/RCTRL23.C",
-  "status": 0
- },
  "bcc20-RDRV388-c": {
   "args": [
    "-c",
@@ -953,7 +938,6 @@
   "args": [
    "-c",
    "-mm",
-   "-G",
    "-O",
    "-Z",
    "-p",
@@ -1127,7 +1111,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 95: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 101: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 103: Nonportable pointer conversion in function RMAIN13C",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 90: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 96: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 98: Nonportable pointer conversion in function RMAIN13C",
   "files": [
    "T.OBJ"
   ],
@@ -1311,7 +1295,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\SEGNAMES.H 3: Unable to open include file 'dos.h'\n*** 1 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\SEGNAMES.H 4: Unable to open include file 'dos.h'\n*** 1 errors in Compile ***",
   "files": [],
   "source": "bcc/src/driver/SEGNAMES.C",
   "status": 1

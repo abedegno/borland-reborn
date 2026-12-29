@@ -9,16 +9,16 @@
    place where possible:
    - enum types become their underlying integer type; member function pointers become
      the struct MEMBER_PTR_CLASS_TYPE;
-   - operator 0x42 (probably dereferencing a reference) becomes EOP_DEREF;
-   - "." with a bitfield member becomes a bitfield node (0x33);
-   - symbol leaves become the back end's leaf kinds (5 for automatic and register
-     variables, 4 with a segment for storage class 7) and point at the symbol's prepared
-     storage record (PREPARE_SYMBOL);
+   - EOP_REF_DEREF (probably dereferencing a reference) becomes EOP_DEREF;
+   - "." with a bitfield member becomes an EOP_BITFIELD node;
+   - symbol leaves become the back end's leaf kinds (EOP_LOCAL for automatic variables,
+     EOP_REGISTER with the register's number for pseudo-registers) and point at the
+     symbol's prepared storage record (PREPARE_SYMBOL);
    - ++ / -- become x++ / x-- (EOP_POSTINC/EOP_POSTDEC) or x += step / x -= step;
-   - pointer minus pointer gets its own operator 0x2C;
+   - pointer minus pointer gets its own EOP_PTR_DIFF;
    - assignment of arrays is marked as a struct copy;
    - call argument lists are reversed (see the comment in LOWER_EXPR_TREE);
-   - a member pointer constant (operator 0x48) becomes a static temporary of type
+   - a member pointer constant (EOP_MEMBER_PTR) becomes a static temporary of type
      MEMBER_PTR_CLASS_TYPE whose initialiser is queued on PENDING_INIT_LIST (emitted
      later by cpp/CPPFINAL.C).
    Finally every node gets EXPR_KIND set from its type and its flag bytes cleared. */
@@ -37,8 +37,8 @@
    initialiser record {next, symbol, packed value list} on PENDING_INIT_LIST. The value
    list (built back to front with MAKE_LIST_NODE) holds the member offset (EXPR_LEFT),
    the virtual function index and then either the vtable slot data (virtual) or the
-   function's address (with a 0 for a flag 0x40 function type); a null member pointer
-   (no symbol) is two long zeros. */
+   function's address (with a 0 for a function type with flag 0x40); a null member
+   pointer (no symbol) is two long zeros. */
 static void far pascal LOWER_OP48_TO_TEMP_SYMBOL(unsigned int expression)
 {
     unsigned int record,symbol,type;
@@ -46,41 +46,41 @@ static void far pascal LOWER_OP48_TO_TEMP_SYMBOL(unsigned int expression)
     record=POOL_ALLOC_REUSE(&INIT_RECORD_POOL_SEG,6);
     AT_W(INIT_RECORD_POOL_SEG,record)=PENDING_INIT_LIST;
     PENDING_INIT_LIST=record;
-    AT_W(INIT_RECORD_POOL_SEG,record+2)=CREATE_TEMP_SYMBOL(MEMBER_PTR_CLASS_TYPE,1);
-    SYM_B(AT_W(INIT_RECORD_POOL_SEG,record+2),SYM_STORAGE_CLASS)=(SYM_B(AT_W(INIT_RECORD_POOL_SEG,record+2),SYM_STORAGE_CLASS)&7)|0x20;
+    AT_W(INIT_RECORD_POOL_SEG,record+MINIT_TARGET)=CREATE_TEMP_SYMBOL(MEMBER_PTR_CLASS_TYPE,1);
+    SYM_B(AT_W(INIT_RECORD_POOL_SEG,record+MINIT_TARGET),SYM_STORAGE_CLASS)=(SYM_B(AT_W(INIT_RECORD_POOL_SEG,record+MINIT_TARGET),SYM_STORAGE_CLASS)&7)|0x20;
     arguments=0;
     symbol=EXPR_W(expression,EXPR_SCOPE_CLASS);
     type=SYM_W(symbol,SYM_TYPE);
     if(!symbol) {
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(LONG_TYPE,0L),arguments);
-        EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+        EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(LONG_TYPE,0L),arguments);
-        EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+        EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     } else {
         if(SYM_W(symbol,SYM_VIRTUAL_INDEX)) {
             arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
-            EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+            EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
             arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)(int)EXPR_W(expression,EXPR_RIGHT)),arguments);
-            EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+            EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
         } else {
-            if(TYPE_B(type,TYPE_FUNC_FLAGS)&0x40) {
+            if(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_NEAR) {
                 arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
-                EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+                EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
             }
             arguments=MAKE_LIST_NODE(BUILD_SYMBOL_EXPR(symbol),arguments);
-            EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+            EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
         }
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)SYM_W(symbol,SYM_VIRTUAL_INDEX)),arguments);
-        EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+        EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)(int)EXPR_W(expression,EXPR_LEFT)),arguments);
-        EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
+        EXPR_B(arguments,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     }
     EXPR_W(expression,EXPR_OP)=EOP_SYMBOL;
-    EXPR_W(expression,EXPR_LEFT)=AT_W(INIT_RECORD_POOL_SEG,record+2);
+    EXPR_W(expression,EXPR_LEFT)=AT_W(INIT_RECORD_POOL_SEG,record+MINIT_TARGET);
     EXPR_W(expression,EXPR_SCOPE_CLASS)=0;
     EXPR_W(expression,EXPR_RIGHT)=0;
     EXPR_W(expression,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
-    AT_W(INIT_RECORD_POOL_SEG,record+4)=PACK_EXPR_TREE(arguments);
+    AT_W(INIT_RECORD_POOL_SEG,record+MINIT_EXPR)=PACK_EXPR_TREE(arguments);
     KEEP_POOL_RECORDS(1);
     return;
 }
@@ -88,13 +88,13 @@ static void far pascal LOWER_OP48_TO_TEMP_SYMBOL(unsigned int expression)
    types, the size of the target for pointers (as long for huge pointers), 1 otherwise. */
 static unsigned int far pascal MAKE_STEP_CONSTANT(register unsigned int type)
 {
-    if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&2) return MAKE_REAL_CONSTANT(type,&REAL_ONE);
-    if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14)
+    if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&REAL_KIND) return MAKE_REAL_CONSTANT(type,&REAL_ONE);
+    if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND)
         return MAKE_INT_CONSTANT(TYPE_W(type,TYPE_KIND)==TK_HUGE_PTR?LONG_TYPE:INT_TYPE,TYPE_SIZE(TYPE_W(type,TYPE_TARGET)));
     return MAKE_INT_CONSTANT(type,1L);
 }
 /* LOWER_EXPR_TREE: lowers one tree recursively (see the overview) and returns it. The
-   stack check guards against very deep trees: below SP 0x8F0C it gives up with
+   stack check guards against very deep trees: below STACK_FLOOR it gives up with
    MSG_OUT_MEMORY. Operands are normally lowered right before left. */
 static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
 {
@@ -114,11 +114,11 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
             ;
         else
 #endif
-        EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TAG_BODY)+4);
-    else if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(result,EXPR_TYPE),TYPE_PTR_MODE)==0xB && TYPE_W(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
+        EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TAG_BODY)+TAG_ENUM_BASE);
+    else if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(result,EXPR_TYPE),TYPE_PTR_MODE)==TO_MEMBER && TYPE_W(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         EXPR_W(result,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
     switch(EXPR_W(result,EXPR_OP)) {
-    case 0:case EOP_CONST:case EOP_REAL_CONST:case 7:case EOP_BITFIELD:
+    case 0:case EOP_CONST:case EOP_REAL_CONST:case EOP_ELLIPSIS:case EOP_BITFIELD:
         break;
     case EOP_MEMBER:
         break;
@@ -154,10 +154,10 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
             EXPR_W(result,EXPR_OP)=EOP_LOCAL;
             break;
         case SC_GLOBAL:case SC_EXTERN:case SC_STATIC:
-            SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)|=4;
+            SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)|=SFLAG_USED;
             break;
         case SC_PSEUDO_REG:
-            EXPR_W(result,EXPR_OP)=4;
+            EXPR_W(result,EXPR_OP)=EOP_REGISTER;
             EXPR_W(result,EXPR_RIGHT)=GET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(EXPR_W(expression,EXPR_LEFT)));
             break;
         default:
@@ -197,25 +197,23 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
             return result;
         }
         break;
-    /* flag 2 marks the postfix form */
     case EOP_INC:
-        EXPR_W(result,EXPR_OP)=(EXPR_B(expression,EXPR_NODE_FLAGS)&2)?0x23:0x13;
+        EXPR_W(result,EXPR_OP)=(EXPR_B(expression,EXPR_NODE_FLAGS)&NODEF_POSTFIX)?EOP_POSTINC:EOP_ADD_ASSIGN;
         EXPR_W(result,EXPR_LEFT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_LEFT));
         EXPR_W(result,EXPR_RIGHT)=LOWER_EXPR_TREE(MAKE_STEP_CONSTANT(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE)));
         break;
     case EOP_DEC:
-        EXPR_W(result,EXPR_OP)=(EXPR_B(expression,EXPR_NODE_FLAGS)&2)?0x24:0x14;
+        EXPR_W(result,EXPR_OP)=(EXPR_B(expression,EXPR_NODE_FLAGS)&NODEF_POSTFIX)?EOP_POSTDEC:EOP_SUB_ASSIGN;
         EXPR_W(result,EXPR_LEFT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_LEFT));
         EXPR_W(result,EXPR_RIGHT)=LOWER_EXPR_TREE(MAKE_STEP_CONSTANT(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE)));
         break;
     case EOP_CAST:
         EXPR_W(result,EXPR_LEFT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_LEFT));
         break;
-    /* pointer - pointer: operator 0x2C (probably divided by the element size later) */
+    /* pointer - pointer: EOP_PTR_DIFF (probably divided by the element size later) */
     case EOP_SUB:
-        if((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14)&&
-           (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x14)) EXPR_W(result,EXPR_OP)=EOP_PTR_DIFF;
-        /* Both outcomes enter the original common right-before-left recursion. */
+        if((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)&&
+           (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)) EXPR_W(result,EXPR_OP)=EOP_PTR_DIFF;
     default:
         EXPR_W(result,EXPR_RIGHT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_RIGHT));
         EXPR_W(result,EXPR_LEFT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_LEFT));

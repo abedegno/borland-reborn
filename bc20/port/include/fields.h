@@ -11,7 +11,17 @@
 /* expression node (EXPR_x) */
 #define EXPR_OP         0x00   /* operator */
 #define EXPR_KIND       0x02   /* kind of the node's value (a type kind) */
-#define EXPR_NODE_FLAGS 0x06   /* flag byte */
+#define EXPR_NODE_FLAGS 0x06   /* flag byte: NODEF_* bits below */
+/* EXPR_NODE_FLAGS bits */
+#define NODEF_ANALYSED  0x01   /* the semantic analysis is done */
+#define NODEF_POSTFIX   0x02   /* ++ and --: x++, not ++x */
+#define NODEF_QUALIFIED 0x02   /* symbol or member: written with its class, class::name */
+#define NODEF_BIT_FIELD 0x04   /* member: a bit field */
+#define NODEF_IN_PARENS 0x08   /* written in parentheses */
+#define NODEF_SETS_THIS 0x10   /* the compiler's own assignment to this: no warning */
+#define NODEF_OPERATOR  0x20   /* not analysed yet, may be an overloaded operator */
+#define NODEF_OBJECT    0x40   /* argument list: its first cell is the object of the call */
+#define NODEF_PUSHED    0x80   /* on a stack of the walk through the tree */
 #define EXPR_TYPE       0x08   /* type (a TYPE_POOL record) */
 #define EXPR_LEFT       0x0A   /* left operand (a node) */
 #define EXPR_VALUE      0x0A   /* a constant node's long value, at the same offset */
@@ -43,7 +53,15 @@
    items 4 bytes lower: 3 target, return type or size, 5 params or based-pointer name, 7
    qualifier or call convention, 8 flags, 9 array flag. Names for the C layout start
    TYPE_C_. Prefix TYPE_. */
-#define TYPE_ATTRS                   0x02   /* attribute byte: 1 const, 2 volatile, 4/8/0x10 class has ctor/dtor/assign, 0x20 reference, 0x40 far array */
+#define TYPE_ATTRS                   0x02   /* attribute byte: TYPEF_* bits below */
+/* TYPE_ATTRS bits */
+#define TYPEF_CONST                  0x01   /* const */
+#define TYPEF_VOLATILE               0x02   /* volatile */
+#define TYPEF_CTOR                   0x04   /* class with a constructor */
+#define TYPEF_DTOR                   0x08   /* class with a destructor */
+#define TYPEF_ASSIGN                 0x10   /* class with an assignment operator */
+#define TYPEF_REFERENCE              0x20   /* pointer that stands for a reference */
+#define TYPEF_FAR_ARRAY              0x40   /* far array */
 #define TYPE_C_SIZE                  0x03   /* size or array extent (C layout) */
 #define TYPE_C_TARGET                0x03   /* pointee or return type (C layout) */
 #define TYPE_FREE_NEXT               0x03   /* next record on the free list of duplicate pointer types */
@@ -60,9 +78,15 @@
 #define TYPE_PARAMS                  0x09   /* function parameter list (FORMAL/SYM2 records) */
 #define TYPE_PTR_BASE                0x09   /* based pointer's base name */
 #define TYPE_CALL_CONV               0x0B   /* function calling-convention byte */
-#define TYPE_FUNC_FLAGS              0x0C   /* function flags: 1 far, 4 ellipsis, 8 no prototype, 0x40 near */
+#define TYPE_FUNC_FLAGS              0x0C   /* function flags: FUNCF_* bits below */
+/* TYPE_FUNC_FLAGS and TYPE_C_FUNC_FLAGS bits */
+#define FUNCF_FAR                    0x01   /* far function */
+#define FUNCF_ELLIPSIS               0x04   /* takes more arguments, ... */
+#define FUNCF_NO_PROTOTYPE           0x08   /* declared without a prototype */
+#define FUNCF_NEAR                   0x40   /* near function (not in the C layout) */
 #define TYPE_DIM_EXPR                0x0D   /* array: dimension expression when the size is not constant */
-#define TYPE_PTR_MODE                0x0D   /* pointer mode: 2 code, 4 data, 3, 0x0B member pointer */
+#define TYPE_PTR_MODE                0x0D   /* pointer mode: 2 code, 4 data, 3, or TO_MEMBER */
+#define TO_MEMBER                    0x0B   /* TYPE_PTR_MODE of a pointer to a member */
 #define TYPE_PTR_WORD_B              0x0B   /* pointer: word at 0x0B, compared when interning (INTERN_QUALIFIED_TYPE); purpose not shown */
 /* SYM_x records: (SYMBOL_POOL_SEG): C++ symbol record (CPPSCOPE.C ALLOC_SYMBOL_ENTRY,
    DECLARE_GLOBAL_SYMBOL, DECLARE_MEMBER_ALIAS; EXTDECL.C SET_FUNCTION_SYMBOL_TYPE): name-
@@ -72,7 +96,16 @@
 #define SYM_OWNER_CLASS              0x00   /* member symbol: the class (tag) symbol it belongs to */
 #define SYM_NAME                     0x02   /* name (NAME_POOL record) */
 #define SYM_TYPE                     0x04   /* type (TYPE_POOL record) */
-#define SYM_FLAGS                    0x06   /* symbol flag byte (1 initialised, 4 used, 0x10 member, 0x40, 0x80 far) */
+#define SYM_FLAGS                    0x06   /* symbol flag byte: SFLAG_* bits below */
+/* SYM_FLAGS bits */
+#define SFLAG_INITIALIZED            0x01   /* has an initialiser or a body */
+#define SFLAG_DEFINED                0x02   /* defined; of a variable also: has been given a value */
+#define SFLAG_USED                   0x04   /* used */
+#define SFLAG_REGISTER               0x08   /* declared register */
+#define SFLAG_MEMBER                 0x10   /* member of a class */
+#define SFLAG_COMPILER_MADE          0x20   /* made by the compiler */
+#define SFLAG_PASCAL                 0x40   /* pascal: its name is written in upper case */
+#define SFLAG_FAR                    0x80   /* far */
 #define SYM_STORAGE_CLASS            0x07   /* storage class in bits 3-7, name-space kind in bits 0-2 */
 #define SYM_ALIAS_MEMBER             0x08   /* member record of a member alias */
 #define SYM_CONST_VALUE              0x08   /* enumerator / constant value (int or long) */
@@ -105,7 +138,12 @@
 #define CSYM_NAME                    0x02   /* name (NAME_POOL record) */
 #define CSYM_NAMESPACE               0x04   /* name space: 0 ordinary, 1 label, 2 tag */
 #define CSYM_CLASS                   0x05   /* symbol class (2 extern/global, 3 label, 4 auto, 6 param, 9 enum const, 11 tag ...) */
-#define CSYM_FLAGS                   0x06   /* flag word (0x40 assigned, 0x80 used, 0x200 defined, 0x1000 register ...) */
+#define CSYM_FLAGS                   0x06   /* flag word: the CFLAG_* bits below, and others */
+/* CSYM_FLAGS bits whose meaning is known */
+#define CFLAG_ASSIGNED               0x0040 /* given a value */
+#define CFLAG_USED                   0x0080 /* used */
+#define CFLAG_DEFINED                0x0200 /* defined */
+#define CFLAG_IN_REGISTER            0x1000 /* lives in a register: CSYM_SEGMENT is its number */
 #define CSYM_PREP_FLAGS              0x08   /* C++ prepared storage record: flag word */
 #define CSYM_PREP_SYMBOL             0x06   /* C++ prepared storage record: its symbol */
 #define CSYM_TYPE                    0x08   /* type (TYPE_POOL record) */
@@ -144,7 +182,15 @@
 #define MEMB_NEXT                    0x00   /* next member */
 #define MEMB_NAME                    0x02   /* member name */
 #define MEMB_C_OFFSET                0x04   /* C layout: field offset, or enumerator value */
-#define MEMB_FLAGS                   0x04   /* bits 0-1 kind (0 field, 1 enumerator, 2 static, 3 function), bits 2-4 access, 0x40 bit field, 0x80 */
+#define MEMB_FLAGS                   0x04   /* flag byte: MEMBF_* bits below */
+/* MEMB_FLAGS bits */
+#define MEMBF_KIND                   0x03   /* what the member is, one of these: */
+#define MEMBER_IS_FIELD              0      /*   field */
+#define MEMBER_IS_ENUMERATOR         1      /*   enumerator */
+#define MEMBER_IS_STATIC             2      /*   static member */
+#define MEMBER_IS_FUNCTION           3      /*   function */
+#define MEMBF_ACCESS                 0x1C   /* access, shifted left by 2 */
+#define MEMBF_BIT_FIELD              0x40   /* bit field */
 #define MEMB_BITFIELD                0x05   /* bit field: shift in bits 0-2, width in bits 3-7 */
 #define MEMB_C_BIT_OFFSET            0x06   /* C layout: bit offset of a bit field */
 #define MEMB_VALUE                   0x06   /* field offset, enumerator value, or the function/static symbol */
@@ -287,7 +333,7 @@
 #define CPARM_NAME                   0x04   /* parameter name */
 #define CPARM_NEXT                   0x06   /* next parameter */
 /* LINE_NUMBER_POOL_SEG records (reached through ES): 4-byte line-number entry (OBJSEGS.C
-   ADD_LINENUM_ENTRY; OMFWRITE.C writes both words into LINNUM 0x94 records): line, code
+   OBJ_ADD_LINE_NUMBER; OMFWRITE.C writes both words into LINNUM 0x94 records): line, code
    offset. Prefix LINENUM_. */
 #define LINENUM_LINE                 0x00   /* source line number */
 #define LINENUM_OFFSET               0x02   /* code offset of the line */
@@ -340,7 +386,7 @@
 #define SEGDEF_PARENT_ID             0x19   /* code segment id a virtual segment belongs to (bit 15 flag) */
 /* SRCFILE_POOL_SEG records (reached through ES): a source-file line-
    number record, 14 bytes (SRCSEGS.C NEW_SERIAL_NODE / CLONE_NODE_*; OBJSEGS.C
-   ADD_LINENUM_ENTRY; OMFWRITE.C OBJ_WRITE_FILE_ENTRY and OBJ_WRITE_LINE_NUMBERS): file
+   OBJ_ADD_LINE_NUMBER; OMFWRITE.C OBJ_WRITE_FILE_ENTRY and OBJ_WRITE_LINE_NUMBERS): file
    name, line count, serial, debug file index, code segment id, first node of the same
    file, first line entry. Prefix SRCFILE_. */
 #define SRCFILE_NAME                 0x00   /* source file name (STRING_POOL_SEG) */
@@ -546,7 +592,7 @@
 #define HLINK_TOKEN                  0x04   /* keyword token value of the name (0 plain identifier) */
 /* LABEL_POOL_SEG records: goto label records. Two records share the pool: the label record
    (CPPSCOPE.C ALLOC_LABEL_RECORD, 13 bytes, LABEL_LIST_HEAD list; STMTCPP.C
-   PARSE_LABEL/PARSE_GOTO/CHECK_UNDEFINED_LABELS, ASMENC2.C PARSE_ASM_JUMP_LABEL,
+   PARSE_LABEL/PARSE_GOTO/CHECK_UNDEFINED_LABELS, ASMENC2.C CPP_PARSE_ASM_JUMP,
    CPPSCOPE.C POP_SCOPE): 0 next, 2 name, 4 code label block, 6/8 range of declaration-init
    serials a goto may come from without bypassing an initialization, 0x0A defined byte,
    0x0B temporaries live at the label. The pending-goto record (CPPSCOPE.C

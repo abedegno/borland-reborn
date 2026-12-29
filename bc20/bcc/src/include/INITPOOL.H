@@ -43,8 +43,8 @@ extern void far pascal INIT_LEXER_POOLS(void);
 extern void far pascal CLEAR_BACKEND_STATE(void);
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 void far pascal BEGIN_SESSION(char far *);
-void far pascal END_SESSION(unsigned int);
+void far pascal CPP_END_COMPILE(unsigned int);
 static void near pascal OPEN_SESSION_SOURCE(char far *);
-void far pascal BEGIN_BACKEND_PHASE(void);
+void far pascal CPP_BEGIN_OUTPUT(void);
 static void near pascal INIT_POOLS_AND_KEYWORDS(void);
 #endif

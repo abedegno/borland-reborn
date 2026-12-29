@@ -5,9 +5,9 @@
    FOLD_MUL_UNSIGNED, FOLD_DIV_SIGNED, FOLD_DIV_UNSIGNED (+10 more). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Overview: the tree simplifier of the C++-mode front end, SIMPLIFY_EXPRESSION, run on
-   analysed expressions (0x1A-byte nodes of expr/EXPRPOOL.C) before they are kept or
-   handed on, from about 15 files. It walks the tree once (SIMPLIFY_NODE dispatches by
-   operator) and does three jobs at the same time:
+   analysed expressions (nodes of expr/EXPRPOOL.C) before they are kept or handed on,
+   from about 15 files. It walks the tree once (SIMPLIFY_NODE dispatches by operator)
+   and does three jobs at the same time:
    1. Constant folding and algebraic simplification: constant operands are computed
       (the FOLD_* helpers below, reached through the function pointers *_FN, with the
       long double helpers for floating constants), and identities are applied: x+0,
@@ -18,17 +18,14 @@
    2. Removal of unused values: "mode" 0 means the value of the subtree is discarded;
       subtrees without side effects are then deleted altogether (SIMPLIFY_NODE
       returns 0 for them), x++ in a discarded position becomes ++x, and so on.
-   3. Use tracking for warnings: every symbol leaf ORs "flags" into its SYM_FLAGS
-      (4 = value read, 2 = value assigned), and a read before any assignment, outside
-      loops (LOOP_NEST_FACTOR 1), gives "possible use of 'x' before definition".
-   The two parameters passed down the walk: mode (called level in places) 0 value
-   discarded, 1 value used, 2 the subtree is used as an object (an lvalue under &, the
-   target of an assignment, a callee); flags the use bits for symbols below, as above.
-   Error nodes (operator 0) propagate: an operator with an error operand becomes the
-   error node. CONSTANT_TRUTH_VALUE answers 0 (false), 1 (true) or 2 (unknown).
-   EXPR_FLAGS bit 0x20 marks unsigned kinds; operator 3 is a long double constant,
-   0x2D a _seg:offset combination, 0x49 unary plus, 0x35 cast, 0x36 call;
-   INT_TYPE is the int type. */
+   3. Use tracking for warnings: every symbol leaf ORs "flags" into its SYM_FLAGS (4 =
+      value read, 2 = value assigned), and a read before any assignment, outside loops
+      (LOOP_NEST_FACTOR 1), gives "possible use of 'x' before definition". The two
+      parameters passed down the walk: mode (called level in places) 0 value discarded,
+      1 value used, 2 the subtree is used as an object (an lvalue under &, the target of
+      an assignment, a callee); flags the use bits for symbols below, as above. Error
+      nodes propagate: an operator with an error operand becomes the error node.
+      CONSTANT_TRUTH_VALUE answers 0 (false), 1 (true) or 2 (unknown). */
 #include <dos.h>
 #include "BUILD.H"
 #include "RTL.H"
@@ -280,8 +277,8 @@ static void near pascal NEGATE_CONSTANT(register unsigned int expr)
 extern unsigned int far pascal ALLOC_EXPR_NODE(void);
 struct ExprNode { unsigned int words[13]; };
 
-/* WRAP_IN_UNARY_NODE: a new node with operator op (e.g. 0x2E EOP_NEG, 0x2F EOP_COMPL)
-   over expr, copying expr's type and source position. */
+/* WRAP_IN_UNARY_NODE: a new node with operator op (e.g. EOP_NEG) over expr, copying
+   expr's type and source position. */
 static unsigned int near pascal WRAP_IN_UNARY_NODE(unsigned int op,unsigned int expr)
 {
     register unsigned int node;
@@ -301,7 +298,7 @@ static unsigned int near pascal WRAP_IN_UNARY_NODE(unsigned int op,unsigned int 
 #ifdef IDE
 #define NODE_PART unsigned int far
 #define NODE_DISPATCHER unsigned int far
-extern unsigned int far pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,unsigned int mode);   /* 140F:0416 */
+extern unsigned int far pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,unsigned int mode);
 #else
 #define NODE_PART static unsigned int near
 #define NODE_DISPATCHER static unsigned int near
@@ -360,41 +357,41 @@ NODE_PART pascal SIMPLIFY_CAST(register unsigned int expr,unsigned int flags,
         type=TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND);
         kind=EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP);
         if (EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST) {
-            if ((EXPR_FLAGS[type]&1) && kind==2) {
+            if ((EXPR_FLAGS[type]&INTEGER_KIND) && kind==EOP_CONST) {
                 old=expr;
                 expr=EXPR_W(expr,EXPR_LEFT);
                 EXPR_L(expr,EXPR_VALUE)=TOKEN_CONVERT(EXPR_L(expr,EXPR_VALUE),type);
-            } else if ((EXPR_FLAGS[type]&2) && kind==3) {
+            } else if ((EXPR_FLAGS[type]&REAL_KIND) && kind==EOP_REAL_CONST) {
                 old=expr;
                 expr=EXPR_W(expr,EXPR_LEFT);
-            } else if ((EXPR_FLAGS[type]&1) && kind==3) {
+            } else if ((EXPR_FLAGS[type]&INTEGER_KIND) && kind==EOP_REAL_CONST) {
                 old=expr;
                 expr=EXPR_W(old,EXPR_LEFT);
                 EXPR_W(expr,EXPR_OP)=EOP_CONST;
                 RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
-                if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20)
+                if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND)
                     EXPR_L(expr,EXPR_VALUE)=RTL_LDOUBLE_TO_ULONG(value);
                 else
                     EXPR_L(expr,EXPR_VALUE)=RTL_LDOUBLE_TO_LONG(value);
                 EXPR_L(expr,EXPR_VALUE)=TOKEN_CONVERT(EXPR_L(expr,EXPR_VALUE),type);
-            } else if ((EXPR_FLAGS[type]&2) && kind==2) {
+            } else if ((EXPR_FLAGS[type]&REAL_KIND) && kind==EOP_CONST) {
                 old=expr;
                 expr=EXPR_W(old,EXPR_LEFT);
                 EXPR_W(expr,EXPR_OP)=EOP_REAL_CONST;
-                if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20)
+                if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND)
                     RTL_ULONG_TO_LDOUBLE(EXPR_L(expr,EXPR_VALUE),value);
                 else
                     RTL_LONG_TO_LDOUBLE(EXPR_L(expr,EXPR_VALUE),value);
                 RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),value,10);
-            } else if ((EXPR_FLAGS[type]&0x15) && kind==2 &&
+            } else if ((EXPR_FLAGS[type]&(INTEGER_KIND|POINTER_KIND)) && kind==EOP_CONST &&
                     TYPE_SIZE(EXPR_W(expr,EXPR_TYPE))==TYPE_SIZE(EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_TYPE))) {
                 old=expr;
                 expr=EXPR_W(old,EXPR_LEFT);
             }
-        } else if ((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x14) &&
+        } else if ((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
                 TYPE_W(TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION && kind==EOP_ADDR)
             ;                       /* &function to another function pointer type: the cast stays */
-        else if ((EXPR_FLAGS[type]&0x14) && TYPE_W(EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==type) {
+        else if ((EXPR_FLAGS[type]&POINTER_KIND) && TYPE_W(EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==type) {
             old=expr;
             expr=EXPR_W(old,EXPR_LEFT);
         }
@@ -425,8 +422,8 @@ static unsigned int near pascal SIMPLIFY_NOT(unsigned int expr)
         break;
     }
     kind=EXPR_W(child,EXPR_OP);
-    if (kind>=0x1D && kind<=0x22) {
-        if (kind==0x1E && (int)TYPE_W(EXPR_W(EXPR_W(child,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)<TK_LONG &&
+    if (kind>=EOP_EQ && kind<=EOP_LE) {
+        if (kind==EOP_NE && (int)TYPE_W(EXPR_W(EXPR_W(child,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)<TK_LONG &&
             EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==EOP_CONST && EXPR_L(EXPR_W(child,EXPR_RIGHT),EXPR_VALUE)==0) {
             EXPR_W(expr,EXPR_LEFT)=EXPR_W(child,EXPR_LEFT);
             FREE_EXPR_NODE(EXPR_W(child,EXPR_RIGHT));
@@ -443,7 +440,7 @@ static unsigned int near pascal SIMPLIFY_NOT(unsigned int expr)
 
 /* SIMPLIFY_UNARY: simplifies a unary node. The operand of &, ++ and -- counts as read
    and written (flags 6), except a function under &. In a discarded position (mode 0) *p
-   and &x reduce to p and x, and x++ / x-- become ++x / --x (node flag 2 cleared).
+   and &x reduce to p and x, and x++ / x-- become ++x / --x (NODEF_POSTFIX cleared).
    Otherwise *&x and &*p cancel, -constant, ~constant and --x fold, unary plus
    disappears, and ! goes to SIMPLIFY_NOT. */
 NODE_PART pascal SIMPLIFY_UNARY(unsigned int expr,unsigned int flags,
@@ -462,7 +459,7 @@ NODE_PART pascal SIMPLIFY_UNARY(unsigned int expr,unsigned int flags,
 
         want=4;
         if (EXPR_W(expr,EXPR_OP)==EOP_ADDR || EXPR_W(expr,EXPR_OP)==EOP_INC || EXPR_W(expr,EXPR_OP)==EOP_DEC) {
-            if ((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x14)==0 ||
+            if ((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)==0 ||
                 TYPE_W(TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
                 want=6;
         } else if (mode==0)
@@ -506,7 +503,7 @@ NODE_PART pascal SIMPLIFY_UNARY(unsigned int expr,unsigned int flags,
         case EOP_INC:
         case EOP_DEC:
             if (mode==0)
-                EXPR_B(expr,EXPR_NODE_FLAGS)&=0xFD;
+                EXPR_B(expr,EXPR_NODE_FLAGS)&=~NODEF_POSTFIX;
             break;
         case EOP_NEG:
             if (EXPR_W(child,EXPR_OP)==EOP_CONST || EXPR_W(child,EXPR_OP)==EOP_REAL_CONST) {
@@ -560,7 +557,7 @@ static unsigned int near pascal APPLY_CONSTANT_OP(unsigned int left,unsigned int
     unsigned int result;
 
     if (EXPR_W(left,EXPR_OP)==EOP_CONST) {
-        if (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x20)
+        if (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&UNSIGNED_KIND)
             value=(*unsigned_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
         else
             value=(*signed_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
@@ -606,17 +603,16 @@ extern unsigned int far pascal MAKE_DEREFERENCE(unsigned int);
 
 /* SIMPLIFY_MEMBER: object.member after its operands were simplified. For a variable the
    member offset is added to the symbol leaf's offset; otherwise the member is reached
-   as *(&object + offset), with a long offset through a huge pointer (variable
-   far_ptr) and the far-pointer form 0x2D through a _seg pointer (variable near_ptr; both
-   names say less than the tests). A ?:, = or 0x48 object is used through its address.
+   as *(&object + offset), with a long offset through a huge pointer and as EOP_FAR_ADDR
+   through a _seg pointer. A ?:, = or EOP_MEMBER_PTR object is used through its address.
    A bitfield member keeps its member node, with the offset now 0. A member node naming
-   a symbol (operator 1) is turned into a silent error. */
+   a symbol (EOP_SYMBOL) is turned into a silent error. */
 static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int mode)
 {
     unsigned int right;
     unsigned char direct;
-    unsigned char near_ptr;
-    unsigned char far_ptr;
+    unsigned char seg_ptr;
+    unsigned char huge_ptr;
     unsigned int left;
     unsigned int temp;
 
@@ -625,29 +621,29 @@ static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int m
     if (EXPR_W(right,EXPR_OP)==EOP_SYMBOL)
         return REPORT_EXPR_ERROR_PLAIN(0,expr);
     direct=EXPR_W(left,EXPR_OP)==EOP_QUESTION || EXPR_W(left,EXPR_OP)==EOP_ASSIGN || EXPR_W(left,EXPR_OP)==EOP_MEMBER_PTR;
-    near_ptr=EXPR_W(left,EXPR_OP)==EOP_DEREF && TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR;
-    far_ptr=EXPR_W(left,EXPR_OP)==EOP_DEREF && TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_HUGE_PTR;
+    seg_ptr=EXPR_W(left,EXPR_OP)==EOP_DEREF && TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR;
+    huge_ptr=EXPR_W(left,EXPR_OP)==EOP_DEREF && TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_HUGE_PTR;
     if (EXPR_W(left,EXPR_OP)==EOP_SYMBOL)
         EXPR_W(left,EXPR_RIGHT)+=EXPR_W(right,EXPR_LEFT);
-    else if (EXPR_W(right,EXPR_LEFT)!=0 || near_ptr || direct) {
+    else if (EXPR_W(right,EXPR_LEFT)!=0 || seg_ptr || direct) {
         temp=MAKE_ADDRESS_OF(left);
         if (!direct) {
             temp=MAKE_BINARY_NODE(TOK_PLUS,temp,
-                MAKE_INT_CONSTANT(far_ptr ? LONG_TYPE : SIZE_T_TYPE,EXPR_W(right,EXPR_LEFT)));
+                MAKE_INT_CONSTANT(huge_ptr ? LONG_TYPE : SIZE_T_TYPE,EXPR_W(right,EXPR_LEFT)));
             EXPR_W(temp,EXPR_TYPE)=EXPR_W(EXPR_W(temp,EXPR_LEFT),EXPR_TYPE);
-            if (near_ptr) {
+            if (seg_ptr) {
                 EXPR_W(temp,EXPR_OP)=EOP_FAR_ADDR;
-                EXPR_W(temp,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(temp,EXPR_TYPE),TYPE_TARGET),0x0F,0);
+                EXPR_W(temp,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(temp,EXPR_TYPE),TYPE_TARGET),TK_FAR_PTR,0);
             }
-            EXPR_B(temp,EXPR_NODE_FLAGS)=1;
+            EXPR_B(temp,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
             left=SIMPLIFY_NODE(MAKE_DEREFERENCE(temp),mode==0 ? 0 : 4,mode);
         } else {
             left=MAKE_ADDRESS_OF(temp);
-            EXPR_B(left,EXPR_NODE_FLAGS)=1;
+            EXPR_B(left,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
         }
     }
     EXPR_W(left,EXPR_TYPE)=EXPR_W(expr,EXPR_TYPE);
-    if (EXPR_B(right,EXPR_NODE_FLAGS)&4) {
+    if (EXPR_B(right,EXPR_NODE_FLAGS)&NODEF_BIT_FIELD) {
         EXPR_W(right,EXPR_LEFT)=0;
         EXPR_W(expr,EXPR_LEFT)=left;
     } else {
@@ -699,7 +695,7 @@ static unsigned int near pascal SIMPLIFY_MULTIPLY(unsigned int expr,unsigned int
             } else if (RTL_LDOUBLE_COMPARE(real,&REAL_ONE)==0)
                 expr=REPLACE_WITH_LEFT(expr);
             else if (RTL_LDOUBLE_COMPARE(real,&REAL_MINUS_ONE)==0)
-                expr=WRAP_IN_UNARY_NODE(0x2E,REPLACE_WITH_LEFT(expr));
+                expr=WRAP_IN_UNARY_NODE(EOP_NEG,REPLACE_WITH_LEFT(expr));
         } else if (EXPR_W(right,EXPR_OP)==EOP_CONST) {
             left=EXPR_W(expr,EXPR_LEFT);
             nested=EXPR_W(left,EXPR_OP)==EOP_ADD && EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_OP)==EOP_CONST;
@@ -709,14 +705,14 @@ static unsigned int near pascal SIMPLIFY_MULTIPLY(unsigned int expr,unsigned int
                 old=expr;
                 expr=EXPR_W(expr,EXPR_LEFT);
                 EXPR_W(old,EXPR_LEFT)=EXPR_W(expr,EXPR_LEFT);
-                if(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20)
+                if(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND)
                     EXPR_L(constant,EXPR_VALUE)=FOLD_MUL_UNSIGNED(value,EXPR_L(constant,EXPR_VALUE));
                 else
                     EXPR_L(constant,EXPR_VALUE)=FOLD_MUL_SIGNED(value,EXPR_L(constant,EXPR_VALUE));
                 EXPR_L(constant,EXPR_VALUE)=TOKEN_CONVERT(EXPR_L(constant,EXPR_VALUE),TYPE_W(EXPR_W(constant,EXPR_TYPE),TYPE_KIND));
                 EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_MULTIPLY(old,mode);
             } else {
-                if (value<0 && !(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20)) {
+                if (value<0 && !(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND)) {
                     negate=1;
                     value=-value;
                 } else
@@ -735,7 +731,7 @@ static unsigned int near pascal SIMPLIFY_MULTIPLY(unsigned int expr,unsigned int
                         negate=0;
                 }
                 if (negate)
-                    expr=WRAP_IN_UNARY_NODE(0x2E,expr);
+                    expr=WRAP_IN_UNARY_NODE(EOP_NEG,expr);
             }
         }
     }
@@ -758,7 +754,7 @@ static unsigned int near pascal SIMPLIFY_DIVIDE(unsigned int expr)
 
     right=EXPR_W(expr,EXPR_RIGHT);
     if (EXPR_W(right,EXPR_OP)==EOP_CONST || EXPR_W(right,EXPR_OP)==EOP_REAL_CONST) {
-        if (CONSTANT_TRUTH_VALUE(right)==0 && !(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&2))
+        if (CONSTANT_TRUTH_VALUE(right)==0 && !(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&REAL_KIND))
             expr=REPORT_EXPR_ERROR_PLAIN(MSG_DIVISION_ZERO,expr);
         else if (EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST)
             expr=FOLD_CONSTANT_OPERANDS(expr,FOLD_DIV_UNSIGNED_FN,FOLD_DIV_SIGNED_FN,REAL_DIV_FN);
@@ -767,12 +763,12 @@ static unsigned int near pascal SIMPLIFY_DIVIDE(unsigned int expr)
             if (RTL_LDOUBLE_COMPARE(real,&REAL_ONE)==0)
                 expr=REPLACE_WITH_LEFT(expr);
             else if (RTL_LDOUBLE_COMPARE(real,&REAL_MINUS_ONE)==0)
-                expr=WRAP_IN_UNARY_NODE(0x2E,REPLACE_WITH_LEFT(expr));
+                expr=WRAP_IN_UNARY_NODE(EOP_NEG,REPLACE_WITH_LEFT(expr));
         } else if (EXPR_L(right,EXPR_VALUE)==1)
             expr=REPLACE_WITH_LEFT(expr);
         else if (EXPR_L(right,EXPR_VALUE)==-1)
-            expr=WRAP_IN_UNARY_NODE(0x2E,REPLACE_WITH_LEFT(expr));
-        else if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20) {
+            expr=WRAP_IN_UNARY_NODE(EOP_NEG,REPLACE_WITH_LEFT(expr));
+        else if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND) {
             POWER_OF_TWO_SHIFT(EXPR_L(right,EXPR_VALUE),&single,&shift);
             if (single) {
                 EXPR_W(expr,EXPR_OP)=EOP_SHR;
@@ -806,7 +802,7 @@ static unsigned int near pascal SIMPLIFY_MODULO(unsigned int expr)
         else if (EXPR_W(EXPR_W(expr,EXPR_RIGHT),EXPR_OP)==EOP_CONST) {
             if (EXPR_L(right,EXPR_VALUE)==1)
                 expr=REPLACE_WITH_TYPED_CONSTANT(0L,expr);
-            else if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20) {
+            else if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND) {
                 POWER_OF_TWO_SHIFT(EXPR_L(right,EXPR_VALUE),&single,&shift);
                 if (single) {
                     EXPR_W(expr,EXPR_OP)=EOP_AND;
@@ -858,22 +854,22 @@ static unsigned int near pascal SIMPLIFY_ADD(unsigned int expr)
     size=(unsigned int)TYPE_SIZE(type);
     left_offset=0;
     right_offset=0;
-    if (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&1) {
+    if (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&INTEGER_KIND) {
         if (EXPR_W(left,EXPR_OP)==EOP_ADD)
             left_offset=(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_TYPE))==size;
         else if (EXPR_W(left,EXPR_OP)==EOP_SUB)
             left_offset=(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE))==size;
         if (EXPR_W(right,EXPR_OP)==EOP_ADD)
             right_offset=(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_TYPE))==size;
         else if (EXPR_W(right,EXPR_OP)==EOP_SUB)
             right_offset=(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_TYPE))==size;
     }
     if (BOTH_SAME_KIND_CONSTANT(left,right)) {
@@ -950,8 +946,8 @@ static unsigned int near pascal SIMPLIFY_ADD(unsigned int expr)
 }
 
 
-/* FOLD_FAR_POINTER_CONSTANT: segment:offset (operator 0x2D) of two constants becomes
-   one 32-bit constant (segment in the high word). */
+/* FOLD_FAR_POINTER_CONSTANT: segment:offset (EOP_FAR_ADDR) of two constants becomes one
+   32-bit constant (segment in the high word). */
 static unsigned int near pascal FOLD_FAR_POINTER_CONSTANT(unsigned int expr)
 {
     if (EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_CONST && EXPR_W(EXPR_W(expr,EXPR_RIGHT),EXPR_OP)==EOP_CONST)
@@ -988,23 +984,23 @@ static unsigned int near pascal SIMPLIFY_SUBTRACT(unsigned int expr)
     size=(unsigned int)TYPE_SIZE(EXPR_W(expr,EXPR_TYPE));
     left_offset=0;
     right_offset=0;
-    if ((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&1) && (EXPR_FLAGS[TYPE_W(EXPR_W(left,EXPR_TYPE),TYPE_KIND)]&1) &&
-        (EXPR_FLAGS[TYPE_W(EXPR_W(right,EXPR_TYPE),TYPE_KIND)]&1)) {
+    if ((EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) && (EXPR_FLAGS[TYPE_W(EXPR_W(left,EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
+        (EXPR_FLAGS[TYPE_W(EXPR_W(right,EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND)) {
         if (EXPR_W(left,EXPR_OP)==EOP_ADD)
             left_offset=(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(left,EXPR_RIGHT),EXPR_TYPE))==size;
         else if (EXPR_W(left,EXPR_OP)==EOP_SUB)
             left_offset=(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(left,EXPR_LEFT),EXPR_TYPE))==size;
         if (EXPR_W(right,EXPR_OP)==EOP_ADD)
             right_offset=(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(right,EXPR_RIGHT),EXPR_TYPE))==size;
         else if (EXPR_W(right,EXPR_OP)==EOP_SUB)
             right_offset=(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_OP)==EOP_CONST || EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_OP)==EOP_REAL_CONST) &&
-                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&1) &&
+                (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND) &&
                 (unsigned int)TYPE_SIZE(EXPR_W(EXPR_W(right,EXPR_LEFT),EXPR_TYPE))==size;
     }
     if ((right_offset && !left_const) || (left_offset && !right_const)) {
@@ -1068,7 +1064,7 @@ static unsigned int near pascal SIMPLIFY_SUBTRACT(unsigned int expr)
         } else if (CONSTANT_TRUTH_VALUE(left)==0) {
             FREE_EXPR_NODE(left);
             FREE_EXPR_NODE(expr);
-            expr=WRAP_IN_UNARY_NODE(0x2E,right);
+            expr=WRAP_IN_UNARY_NODE(EOP_NEG,right);
         }
     } else if (left_offset && right_offset) {
         if (EXPR_W(left,EXPR_OP)==EOP_SUB)
@@ -1158,7 +1154,7 @@ static unsigned int near pascal SIMPLIFY_XOR(unsigned int expr)
         if (EXPR_L(EXPR_W(expr,EXPR_RIGHT),EXPR_VALUE)==0)
             expr=REPLACE_WITH_LEFT(expr);
         else if (EXPR_L(EXPR_W(expr,EXPR_RIGHT),EXPR_VALUE)==-1)
-            expr=WRAP_IN_UNARY_NODE(0x2F,REPLACE_WITH_LEFT(expr));
+            expr=WRAP_IN_UNARY_NODE(EOP_COMPL,REPLACE_WITH_LEFT(expr));
     }
     return expr;
 }
@@ -1186,7 +1182,7 @@ static unsigned int near pascal SIMPLIFY_SHIFT(unsigned int expr,int direction)
         if (distance==0)
             expr=REPLACE_WITH_LEFT(expr);
         else if ((TYPE_SIZE(EXPR_W(expr,EXPR_TYPE))<<3)<distance) {
-            if (direction*count<0 || (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20))
+            if (direction*count<0 || (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND))
                 expr=REPLACE_WITH_TYPED_CONSTANT(0L,expr);
         }
     }
@@ -1198,11 +1194,10 @@ struct Range { long minimum,maximum; };
 extern struct Range  TYPE_RANGE_TABLE[];
 extern void far pascal REPORT_DIAGNOSTIC_AT(int,long,long,unsigned int,unsigned int);
 
-/* CHECK_COMPARE_RANGE: warns "constant out of range in comparison" when a comparison
-   of an integer variable (smaller than long) with a constant is always true or false.
-   A constant on the left is handled by swapping the comparison, which is done through
-   COMPARE_NEGATE_TABLE: used this way it holds the mirrored operator (a < b as b > a),
-   despite its name. */
+/* CHECK_COMPARE_RANGE: warns "constant out of range in comparison" when a comparison of
+   an integer variable (smaller than long) with a constant is always true or false. A
+   constant on the left is handled by swapping the comparison, which is done through
+   COMPARE_NEGATE_TABLE, which holds the mirrored operator (a < b as b > a). */
 static void near pascal CHECK_COMPARE_RANGE(unsigned int expr)
 {
     long value;
@@ -1219,15 +1214,15 @@ static void near pascal CHECK_COMPARE_RANGE(unsigned int expr)
         value=EXPR_L(EXPR_W(expr,EXPR_RIGHT),EXPR_VALUE);
         kind=TYPE_W(EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_TYPE),TYPE_KIND);
     }
-    if (kind<7) {
-        if (EXPR_FLAGS[kind]&0x20) {
+    if (kind<TK_LONG) {
+        if (EXPR_FLAGS[kind]&UNSIGNED_KIND) {
             low=(unsigned int)value;
-            if (low>TYPE_RANGE_TABLE[kind].maximum || (op==0x21 && value==0) ||
-                (op==0x22 && low>=TYPE_RANGE_TABLE[kind].maximum))
+            if (low>TYPE_RANGE_TABLE[kind].maximum || (op==EOP_GE && value==0) ||
+                (op==EOP_LE && low>=TYPE_RANGE_TABLE[kind].maximum))
                 REPORT_DIAGNOSTIC_AT(MSG_CONSTANT_OUT_RANGE,0L,0L,EXPR_W(expr,EXPR_SRC_LINE),0);
         } else if (TYPE_RANGE_TABLE[kind].maximum<value || TYPE_RANGE_TABLE[kind].minimum>value ||
-            (op==0x21 && TYPE_RANGE_TABLE[kind].minimum==value) ||
-            (op==0x22 && TYPE_RANGE_TABLE[kind].maximum==value))
+            (op==EOP_GE && TYPE_RANGE_TABLE[kind].minimum==value) ||
+            (op==EOP_LE && TYPE_RANGE_TABLE[kind].maximum==value))
             REPORT_DIAGNOSTIC_AT(MSG_CONSTANT_OUT_RANGE,0L,0L,EXPR_W(expr,EXPR_SRC_LINE),0);
     }
 }
@@ -1255,7 +1250,7 @@ static unsigned int near pascal SIMPLIFY_COMPARISON(unsigned int expr,unsigned c
         return REPLACE_WITH_INT_CONSTANT((long)(int)equal,expr);
     if ((EXPR_W(left,EXPR_OP)==EOP_CONST || EXPR_W(left,EXPR_OP)==EOP_REAL_CONST) && EXPR_W(left,EXPR_OP)==EXPR_W(right,EXPR_OP)) {
         if (EXPR_W(left,EXPR_OP)==EOP_CONST) {
-            if ((EXPR_FLAGS[TYPE_W(EXPR_W(left,EXPR_TYPE),TYPE_KIND)]&0x20) || (EXPR_FLAGS[TYPE_W(EXPR_W(right,EXPR_TYPE),TYPE_KIND)]&0x20))
+            if ((EXPR_FLAGS[TYPE_W(EXPR_W(left,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND) || (EXPR_FLAGS[TYPE_W(EXPR_W(right,EXPR_TYPE),TYPE_KIND)]&UNSIGNED_KIND))
                 result=COMPARE_UNSIGNED_LONG(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
             else
                 result=COMPARE_SIGNED_LONG(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
@@ -1264,7 +1259,7 @@ static unsigned int near pascal SIMPLIFY_COMPARISON(unsigned int expr,unsigned c
             RTL_MEMMOVE(right_value,MK_FP(EXPR_POOL_SEG,right+EXPR_LEFT),10);
             result=RTL_LDOUBLE_COMPARE(left_value,right_value);
         }
-        /* The call is written in each branch; BC cross-jumps the shared tail. */
+        /* match: the call stands in each branch */
         if (sign==0 && !equal)
             expr=REPLACE_WITH_INT_CONSTANT((long)(result!=0),expr);
         else
@@ -1407,8 +1402,8 @@ static unsigned int near pascal SIMPLIFY_ASSIGN(unsigned int expr)
 
 /* SIMPLIFY_COMMA: simplifies a chain of commas without recursion, in the same threaded
    stack style as ANALYZE_COMMA_EXPR (expr/COMMAEXP.C): left_stack and right_stack are
-   kept in the EXPR_LEFT / EXPR_RIGHT words of the pushed nodes and node flag 0x80 marks
-   a node pushed from the right. Left operands are simplified as discarded values; the
+   kept in the EXPR_LEFT / EXPR_RIGHT words of the pushed nodes and NODEF_PUSHED marks a
+   node pushed from the right. Left operands are simplified as discarded values; the
    last right operand gets the caller's mode. Commas whose left (or right) part
    disappeared are removed. */
 NODE_PART pascal SIMPLIFY_COMMA(unsigned int expr,unsigned int mode)
@@ -1441,15 +1436,15 @@ NODE_PART pascal SIMPLIFY_COMMA(unsigned int expr,unsigned int mode)
                 EXPR_W(expr,EXPR_RIGHT)=right_stack;
                 right_stack=expr;
                 expr=child;
-                EXPR_B(expr,EXPR_NODE_FLAGS)|=0x80;
+                EXPR_B(expr,EXPR_NODE_FLAGS)|=NODEF_PUSHED;
                 left_done=0;
                 continue;
             }
             EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(child,(left_stack && mode) ? 4 : 0,
                 left_stack ? 0 : mode);
         }
-        marked=EXPR_B(expr,EXPR_NODE_FLAGS)&0x80;
-        EXPR_B(expr,EXPR_NODE_FLAGS)&=0x7F;
+        marked=EXPR_B(expr,EXPR_NODE_FLAGS)&NODEF_PUSHED;
+        EXPR_B(expr,EXPR_NODE_FLAGS)&=~NODEF_PUSHED;
         if (EXPR_W(expr,EXPR_LEFT)==0) {
             child=expr;
             expr=EXPR_W(expr,EXPR_RIGHT);
@@ -1481,35 +1476,33 @@ NODE_PART pascal SIMPLIFY_COMMA(unsigned int expr,unsigned int mode)
 }
 
 
-/* This row also holds MAKE_VOID_ZERO_NODE (offset 0x2A2A, after the switch table), which has no row of its own. */
 extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
 
 /* SIMPLIFY_BINARY: simplifies the operands of a binary node and dispatches to the
-   operator's rule. "relation" is set for operators with a side effect (EXPR_OP_FLAGS
-   bit 1), i.e. assignments, not comparisons as the name suggests: their left operand
-   is an object (mode 2) that is read and written (flags 6); for plain = it is only
-   written (flags 2 added). The left of "." keeps the caller's mode and flags. An error
-   operand makes the node an error node. */
+   operator's rule. "assigns" is set for operators with a side effect (OPF_SIDE_EFFECT):
+   their left operand is an object (mode 2) that is read and written (flags 6); for
+   plain = it is only written (flags 2 added). The left of "." keeps the caller's mode
+   and flags. An error operand makes the node an error node. */
 NODE_PART pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int flags,
     unsigned int mode)
 {
     unsigned int level;
     unsigned int want;
-    unsigned char relation;
+    unsigned char assigns;
     unsigned int old;
 
     old=0;
-    relation=EXPR_OP_FLAGS[EXPR_W(expr,EXPR_OP)]&1;
-    want=(mode==0 && !relation) ? 0 : 4;
+    assigns=EXPR_OP_FLAGS[EXPR_W(expr,EXPR_OP)]&OPF_SIDE_EFFECT;
+    want=(mode==0 && !assigns) ? 0 : 4;
     if (EXPR_W(expr,EXPR_OP)==EOP_DOT)
         level=mode;
-    else if (relation)
+    else if (assigns)
         level=2;
     else
         level=1;
     if (EXPR_W(expr,EXPR_OP)==EOP_ASSIGN)
         flags|=2;
-    else if (relation)
+    else if (assigns)
         flags=6;
     else if (EXPR_W(expr,EXPR_OP)!=EOP_DOT)
         flags=want;
@@ -1679,7 +1672,7 @@ NODE_PART pascal SIMPLIFY_CONDITIONAL(unsigned int expr,unsigned int mode)
     return expr;
 }
 
-#ifndef IDE     /* in segment 140F there */
+#ifndef IDE     /* in another segment there */
 
 extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 
@@ -1731,18 +1724,18 @@ NODE_DISPATCHER pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
                 if (TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION)
                     flags&=~2;
                 SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_FLAGS)|=flags;
-                if (LOOP_NEST_FACTOR==1 && (flags&4) && !(SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_FLAGS)&2)) {
+                if (LOOP_NEST_FACTOR==1 && (flags&4) && !(SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_FLAGS)&SFLAG_DEFINED)) {
                     REPORT_DIAGNOSTIC_AT(MSG_POSSIBLE_USE_BEFORE,(long)SYMBOL_NAME_TEXT(EXPR_W(expr,EXPR_LEFT)),0L,EXPR_W(expr,EXPR_SRC_LINE),EXPR_W(expr,EXPR_SRC_WORD3));
-                    SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_FLAGS)|=2;
+                    SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_FLAGS)|=SFLAG_DEFINED;
                 }
                 break;
             }
             break;
 #ifdef IDE  /* it lists the operators for which there is nothing to do; BCC.EXE's has no case 0, for its table starts at 1 */
-        case 0: case EOP_CONST: case EOP_REAL_CONST: case 7: case EOP_MEMBER: case EOP_REF_DEREF: case EOP_MEMBER_PTR:
+        case 0: case EOP_CONST: case EOP_REAL_CONST: case EOP_ELLIPSIS: case EOP_MEMBER: case EOP_REF_DEREF: case EOP_MEMBER_PTR:
             break;
-        case EOP_POSTINC: case EOP_POSTDEC: case EOP_COLON: case 0x29: case EOP_PTR_DIFF: case EOP_BITFIELD: case 0x34: case EOP_TEMP_OBJECT: case EOP_MEMBER_NAME: case EOP_INDEX:
-        case EOP_DOT_STAR: case EOP_ARROW: case EOP_ARROW_STAR: case EOP_NEW: case EOP_DELETE: case EOP_SIZEOF: case 0x45: case EOP_RETURN_VALUE: case EOP_INIT:
+        case EOP_POSTINC: case EOP_POSTDEC: case EOP_COLON: case EOP_POST_UPDATE: case EOP_PTR_DIFF: case EOP_BITFIELD: case EOP_C_INIT: case EOP_TEMP_OBJECT: case EOP_MEMBER_NAME: case EOP_INDEX:
+        case EOP_DOT_STAR: case EOP_ARROW: case EOP_ARROW_STAR: case EOP_NEW: case EOP_DELETE: case EOP_SIZEOF: case EOP_IF: case EOP_RETURN_VALUE: case EOP_INIT:
             break;
 #endif
         }

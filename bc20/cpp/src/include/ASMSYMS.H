@@ -40,10 +40,10 @@ extern long far pascal TYPE_SIZE(unsigned int);
 extern char far * far pascal MANGLE_SYMBOL_NAME(unsigned int);
 extern void far pascal EMIT_COMM_DECLARATION(unsigned int,unsigned int,unsigned int,unsigned long);
 static int near pascal NEEDS_CPP_MANGLING(unsigned int);
-void far pascal DEBUG_NUMBERS(int);
+void far pascal CPP_WRITE_DEBUG_BYTES(int);
 static void near pascal DUMP_ONE(unsigned int);
-void far pascal DUMP_ALL(void);
+void far pascal CPP_WRITE_ASM_EXTERNALS(void);
 static void near pascal DUMP_NODE(unsigned int);
 static void near pascal DUMP_FINISH(void);
-void far pascal EMIT_SYMBOL_SPELLING(unsigned int);
+void far pascal CPP_PUT_SYMBOL_NAME(unsigned int);
 #endif

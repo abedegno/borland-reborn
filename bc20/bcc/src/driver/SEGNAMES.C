@@ -7,7 +7,7 @@
    ADD_STARTUP_ENTRY (+1 more). Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: names and set-up that depend on the memory model and the -z options, done
    once per module when the back end starts (INIT_SEGMENT_NAMES, called from
-   BEGIN_BACKEND_PHASE in INITPOOL.C), plus a few small services used later.
+   CPP_BEGIN_OUTPUT in INITPOOL.C), plus a few small services used later.
    INIT_SEGMENT_NAMES fills the code, data and BSS segment, group and class names
    (CODE_SEGMENT_NAME ... BSS_CLASS_NAME, all offsets of strings in STRING_POOL_SEG):
    _TEXT/CODE, _DATA/DGROUP/DATA, _BSS/DGROUP/BSS by default; medium, large and huge

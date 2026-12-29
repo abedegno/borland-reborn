@@ -3,12 +3,12 @@
    it), reached through the back end's hook table.  ASMSYMS.C does the same work on the C++
    symbol records; this file reads the C front end's records (CSYM_POOL_SEG).  Text goes out
    through PUT_CODE_STRING/PUT_CODE_CHAR.
-   - EMIT_HEX_BYTE_LIST writes a debug record as "?debug C xx,xx,..." lines, the TASM
+   - C_WRITE_DEBUG_BYTES writes a debug record as "?debug C xx,xx,..." lines, the TASM
      directive that copies bytes into an object COMENT record.
-   - EMIT_ASM_EXTERNALS walks the module's symbol records (the C_GLOBAL_SCOPE list) at the
+   - C_WRITE_ASM_EXTERNALS walks the module's symbol records (the C_GLOBAL_SCOPE list) at the
      end of the file and writes extrn, COMM, public, publicdll and equ lines, then the
      per-function ?debug lines when -v is on.
-   - EMIT_ASM_SYMBOL_NAME writes how a symbol is spelled in the assembly text.
+   - C_PUT_SYMBOL_NAME writes how a symbol is spelled in the assembly text.
    CSYM_CLASS values as this file uses them: 1 public, 2 external, 3 defined here and
    written under its plain name, 4 static data addressed from the d@ / b@ base labels.
    CSYM_FLAGS bits used: 80h/40h used or assigned, 400h pascal name (upper case), 800h
@@ -41,7 +41,7 @@ static farptr name_text(u16 symbol)
    "+\r\n\t?debug\tC ", ending with "\r\n"; count is the record length, so count - 1 bytes
    are written (at least one).  Unless the first byte written (the comment class) is E6h,
    DEBUG_STATE is FFFFh while the bytes are written, and restored after */
-void EMIT_HEX_BYTE_LIST(i16 count)
+void C_WRITE_DEBUG_BYTES(i16 count)
 {
     u16 saved = DEBUG_STATE;
     u16 byte = OBJ_RECORD_BUFFER() + 1;
@@ -75,7 +75,7 @@ void EMIT_HEX_BYTE_LIST(i16 count)
    name (a pascal name with lower-case letters, or any name under -u) gets
    "public-spelling\tequ\tname"; the class byte is changed to 1 and back to 3 so NAME_HOOK
    writes both spellings */
-void EMIT_ASM_EXTERNALS(void)
+void C_WRITE_ASM_EXTERNALS(void)
 {
     u16 first = SCOPE_W(C_GLOBAL_SCOPE, SCOPE_TAGS);
     for (u16 symbol = first; symbol; symbol = CSYM_W(symbol, CSYM_NEXT)) {
@@ -181,7 +181,7 @@ void EMIT_ASM_FUNCTION_DEBUG(u16 records)
    kind above 2.  Other classes: the name is copied to BCC_DEBUG_NAME; class 3 as it is; a
    pascal name (400h) in upper case; else with a leading '@' (flag 2000h) or '_' (under
    -u) */
-void EMIT_ASM_SYMBOL_NAME(u16 node)
+void C_PUT_SYMBOL_NAME(u16 node)
 {
     if (CSYM_B(node, CSYM_CLASS) == 4) {
         if (CSYM_W(node, CSYM_SEGMENT) == DATA_SEGMENT_ID)

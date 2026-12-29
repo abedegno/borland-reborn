@@ -109,7 +109,7 @@ void ADD_FIXUP(u16 kind, u16 target)
 
 /* inserts a mark fragment with value FFFFh, which reports the code offset at this point to
    the output layer (OBJ_FRAGMENT_LABEL_HOOK) */
-void INSERT_OFFSET_MARK_FRAGMENT(void)
+void OBJ_ENTER_SCOPE(void)
 {
     START_NEXT_FRAGMENT();
     FRAG_W(CUR, FRAG_FIXUP_COUNT) = 0xFFFF;
@@ -119,7 +119,7 @@ void INSERT_OFFSET_MARK_FRAGMENT(void)
 
 /* hands node to OBJ_FRAGMENT_NODE_HOOK at this point of the code: at once in assembler
    mode, otherwise through a mark fragment when the object bytes are written */
-void INSERT_NODE_MARK_FRAGMENT(u16 node)
+void OBJ_LEAVE_SCOPE(u16 node)
 {
     if (COMPILER_MODE != 0)
         CALL_FAR(OBJ_FRAGMENT_NODE_HOOK, A16(node));
@@ -132,7 +132,7 @@ void INSERT_NODE_MARK_FRAGMENT(u16 node)
 }
 
 /* an entry point for DEFINE_LABEL */
-void DEFINE_LABEL_ENTRY(u16 value)
+void OBJ_DEFINE_LOCAL_LABEL(u16 value)
 {
     DEFINE_LABEL(value);
 }
@@ -258,7 +258,7 @@ void WRITE_ASM_LISTING(void)
     RESTORE_ECHO_POSITION();
 }
 
-/* writes the function's bytes to the object output (EMIT_DATA_BYTE), starting again at the
+/* writes the function's bytes to the object output (OBJ_PUT_DATA_BYTE), starting again at the
    first fragment's offset.  Mark fragments call their hooks (the first offset mark also
    emits the locals debug records).  For a code fragment: its start offset is queued for
    debug information, its bytes are written with a relocation at each fixup (a kind 5 fixup
@@ -308,7 +308,7 @@ void WRITE_OBJECT_CODE(void)
             total += chunk;
             left -= chunk;
             while (chunk--)
-                EMIT_DATA_BYTE(CODE_BYTE(text++));
+                OBJ_PUT_DATA_BYTE(CODE_BYTE(text++));
             if (num) {
                 if (FRAG_W(fix, FRAGFIX_KIND) == 5 && FRAG_W(fix, FRAGFIX_TARGET)) {
                     u16 entry = CNODE_W(FRAG_W(fix, FRAGFIX_TARGET), CNODE_FRAGMENT);
@@ -327,18 +327,18 @@ void WRITE_OBJECT_CODE(void)
             displacement = (i16)FRAG_W(FRAG_W(cur, FRAG_JUMP_TARGET), FRAG_START_OFFSET);
             ADD_RELOCATION(5, 0);
         } else if (kind & 0x100) {
-            EMIT_DATA_BYTE(JUMP_OPCODE_BYTE_AT(kind & 0xFEFF));
-            EMIT_DATA_BYTE((u8)displacement);
+            OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE_AT(kind & 0xFEFF));
+            OBJ_PUT_DATA_BYTE((u8)displacement);
             continue;
         } else {
             if (kind != 1) {
-                EMIT_DATA_BYTE(JUMP_OPCODE_BYTE_AT(INVERT_JUMP_KIND(kind)));
-                EMIT_DATA_BYTE(3);
+                OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE_AT(INVERT_JUMP_KIND(kind)));
+                OBJ_PUT_DATA_BYTE(3);
             }
-            EMIT_DATA_BYTE(0xE9);
+            OBJ_PUT_DATA_BYTE(0xE9);
         }
-        EMIT_DATA_BYTE((u8)(displacement & 0xFF));
-        EMIT_DATA_BYTE((u8)(displacement >> 8));
+        OBJ_PUT_DATA_BYTE((u8)(displacement & 0xFF));
+        OBJ_PUT_DATA_BYTE((u8)(displacement >> 8));
     }
     if (OPTION_SOURCE_DEBUG)
         OBJ_FLUSH_QUEUED_WORDS();

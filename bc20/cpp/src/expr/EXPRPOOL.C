@@ -93,7 +93,7 @@ unsigned int far pascal ALLOC_EXPR_NODE(void)
 /* ---- RESET_EXPR_POOL_ALT (CPP 0874:00A8) ---- */
 
 /* RESET_EXPR_POOL_ALT: empties the whole expression pool at once (same body as
-   RESET_EXPR_POOL in expr/EXPRMAKE.C). */
+   C_RESET_NODES in expr/EXPRMAKE.C). */
 void far pascal RESET_EXPR_POOL_ALT(void)
 {
     EXPR_POOL_USED=0;

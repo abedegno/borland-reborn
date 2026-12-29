@@ -4,7 +4,7 @@
    BCC.EXE reconstruction (bc20/bcc/src/types/TYPESIZE.C), with CPP.EXE's
    edits marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same
    order; left out here: MAKE_POINTER_TYPE. */
-/* Role: type size and compatibility. Entry points: TYPES_COMPATIBLE, TYPE_ALIGNMENT,
+/* Role: type size and compatibility. Entry points: TYPES_COMPATIBLE, CPP_TYPE_ALIGNMENT,
    TYPE_SIZE. */
 /* Overview: basic questions about type records (TYPE_POOL, fields TYPE_*), asked by the
    expression code of #if: "are these two types compatible", "how big is T", "how is T
@@ -91,9 +91,9 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     return 0;
 }
 
-/* TYPE_ALIGNMENT: returns 2 when word alignment is on and the type is bigger than one
+/* CPP_TYPE_ALIGNMENT: returns 2 when word alignment is on and the type is bigger than one
    byte, else 1 (bytes). */
-unsigned int far pascal TYPE_ALIGNMENT(unsigned int type)
+unsigned int far pascal CPP_TYPE_ALIGNMENT(unsigned int type)
 {
     return BCC_PACK_FLAG && TYPE_SIZE(type)>1L?2:1;
 }

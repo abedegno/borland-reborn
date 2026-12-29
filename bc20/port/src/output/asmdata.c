@@ -2,18 +2,18 @@
    assembly-text output (BCC's .asm file under -S or -B), reached mostly through the back
    end's hook table.  They keep the segment records (SEGDEF_POOL_SEG) up to date while
    writing, so the assembly path tracks segment sizes the same way the object path does.
-   - EMIT_PROC_BEGIN switches the text to another segment: "name ends" for the open one
+   - ASM_SELECT_SEGMENT switches the text to another segment: "name ends" for the open one
      (EMIT_SEGMENT_END), then "name\tsegment byte|word|para public 'class'".  A virtual
      segment (SEGDEF_PARENT_ID set) is opened inside its parent code segment as
      "name\tsegment\tvirtual".
-   - RESERVE_DATA_BYTES, EMIT_DB_DATA, EMIT_DW_ADDRESS, EMIT_DD_ADDRESS write db/dw/dd data
+   - ASM_RESERVE_BYTES, ASM_PUT_DATA_BYTE, ASM_PUT_NEAR_ADDRESS, ASM_PUT_FAR_ADDRESS write db/dw/dd data
      and grow the segment's size, with the fatal "Too much global data defined in file"
      past 64 KB.  SEGDEF_FIRST_BLOCK is used here only as a "has initialized data" mark:
      reserved space is written as "dup (0)" after real data, "dup (?)" before.
-   - EMIT_PROC_OR_LABEL writes the label line of a public or static symbol: for a function
+   - ASM_DEFINE_SYMBOL writes the label line of a public or static symbol: for a function
      "assume cs:group" and "name\tproc\tfar|near", else "name\tlabel\ttype".
-   - EMIT_LOCAL_LABEL writes a jump label "@<function serial>@C<n>\tlabel\tword",
-     EMIT_ASM_LINE_MARK a source-line marker.
+   - ASM_DEFINE_LOCAL_LABEL writes a jump label "@<function serial>@C<n>\tlabel\tword",
+     ASM_ADD_LINE_NUMBER a source-line marker.
    - EMIT_DECIMAL and EMIT_SIGNED_DECIMAL print numbers.
    Segment and class names are passed to PUT_FAR_STRING as offsets in the string pool with
    the address of the string-pool segment word. */
@@ -37,8 +37,8 @@ static void name_of(u16 symbol) { CALL_FAR(NAME_HOOK, A16(symbol)); }
 /* makes segment id value the one the text is written into, writing the segment header
    first (and the file header on first use, ASM_OUTPUT_FLAGS bit 0).  value 0 only closes
    the open segment.  DEBUG_STATE is -1 during the switch and then holds the new segment's
-   index.  Returns the id selected (by SELECT_SEGMENT), or the previous id when value is 0 */
-u16 EMIT_PROC_BEGIN(u16 value)
+   index.  Returns the id selected (by OBJ_SELECT_SEGMENT), or the previous id when value is 0 */
+u16 ASM_SELECT_SEGMENT(u16 value)
 {
     if (!(ASM_OUTPUT_FLAGS & 1))
         EMIT_ASM_HEADER();
@@ -51,7 +51,7 @@ u16 EMIT_PROC_BEGIN(u16 value)
         SELECTED_SEGMENT_ID = 0;
         return old;
     }
-    value = SELECT_SEGMENT(value);
+    value = OBJ_SELECT_SEGMENT(value);
     u16 entry = SELECTED_SEGDEF_ENTRY;
     u16 outer = SEGDEF_W(entry, SEGDEF_PARENT_ID) & 0x7FFF;
     if (outer)
@@ -81,7 +81,7 @@ u16 EMIT_PROC_BEGIN(u16 value)
 
 /* writes "\tdb\t<amount> dup (0)" (or "dup (?)" if the segment has no initialized data
    yet) and grows the segment.  More than 64 KB in a segment is fatal */
-void RESERVE_DATA_BYTES(u16 amount)
+void ASM_RESERVE_BYTES(u16 amount)
 {
     u16 record = SELECTED_SEGDEF_ENTRY;
     i32 total = SEGDEF_L(record, SEGDEF_SIZE) + amount;
@@ -94,14 +94,14 @@ void RESERVE_DATA_BYTES(u16 amount)
 }
 
 /* for an alignment of 2 or more, adds one byte when the segment size is odd */
-void ALIGN_ASM_DATA_EVEN(i16 value)
+void ASM_ALIGN_SEGMENT(i16 value)
 {
     if (value >= 2 && (SEGDEF_L(SELECTED_SEGDEF_ENTRY, SEGDEF_SIZE) & 1))
-        RESERVE_DATA_BYTES(1);
+        ASM_RESERVE_BYTES(1);
 }
 
 /* writes "\tdb\t<value>" for one data byte and marks the segment as holding data */
-void EMIT_DB_DATA(u8 value)
+void ASM_PUT_DATA_BYTE(u8 value)
 {
     u16 node = SELECTED_SEGDEF_ENTRY;
     if (SEGDEF_L(node, SEGDEF_SIZE) >= 0x10000L)
@@ -117,9 +117,9 @@ void EMIT_DB_DATA(u8 value)
    here), writes its label: a function (element kind 18) gets "\tassume\tcs:<group or code
    segment>" and "name\tproc\tfar" or "near" (FLAG_HOOK bit 0 = far); data gets
    "name\tlabel\t<type>" */
-void EMIT_PROC_OR_LABEL(u16 value)
+void ASM_DEFINE_SYMBOL(u16 value)
 {
-    SET_SYMBOL_AT_CURRENT_POS(value);
+    OBJ_DEFINE_SYMBOL(value);
     u16 kind = (u16)CALL_FAR(GET_SYMBOL_KIND_HOOK, A16(value));
     if (kind != 1 && (u16)CALL_FAR(GET_SYMBOL_KIND_HOOK, A16(value)) != 3)
         return;
@@ -151,7 +151,7 @@ void EMIT_PROC_OR_LABEL(u16 value)
 }
 
 /* writes "name endp" for the function being generated */
-void EMIT_PROC_ENDP(void)
+void ASM_END_PROC(void)
 {
     name_of(CODEGEN_FUNCTION_SYMBOL);
     PUT_CODE_STRING(STR_ENDP_P);
@@ -176,20 +176,20 @@ static void emit_address(u16 name, u16 value, u16 size, farptr directive)
 }
 
 /* "\tdw\t[group:]name[+value]", a near address */
-void EMIT_DW_ADDRESS(u16 name, u16 value)
+void ASM_PUT_NEAR_ADDRESS(u16 name, u16 value)
 {
     emit_address(name, value, 2, STR_DW_2_P);
 }
 
 /* "\tdd\t[group:]name[+value]", a far address */
-void EMIT_DD_ADDRESS(u16 name, u16 value)
+void ASM_PUT_FAR_ADDRESS(u16 name, u16 value)
 {
     emit_address(name, value, 4, STR_DD_P);
 }
 
 /* the definition of local jump label value of the current function:
    "@<FUNCTION_SERIAL>@C<value>\tlabel\tword" */
-void EMIT_LOCAL_LABEL(u16 value)
+void ASM_DEFINE_LOCAL_LABEL(u16 value)
 {
     PUT_CODE_CHAR('@');
     EMIT_DECIMAL(FUNCTION_SERIAL);
@@ -200,7 +200,7 @@ void EMIT_LOCAL_LABEL(u16 value)
 
 /* adds a jump (kind 18h) to flow block value, passing the block's flag 100h, and starts a
    new code fragment */
-void ADD_JUMP_18_NEXT_FRAGMENT(u16 value)
+void ASM_JUMP_TO_BLOCK(u16 value)
 {
     ADD_JUMP(0x18, value, CNODE_W(value, CNODE_FLAGS) & 0x100);
     START_NEXT_FRAGMENT();
@@ -210,7 +210,7 @@ void ADD_JUMP_18_NEXT_FRAGMENT(u16 value)
    7-byte marker FFh, 01h, the line as four letters 'a'..'p' (one per hex digit) and '1' if
    node is the function's own file, else '0'.  With -v a file-name record is written first
    when the file changes */
-void EMIT_ASM_LINE_MARK(u16 node, u16 value)
+void ASM_ADD_LINE_NUMBER(u16 node, u16 value)
 {
     u16 found = FIND_NODE_BY_SERIAL(node);
     if (!found)

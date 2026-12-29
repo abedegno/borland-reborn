@@ -72,18 +72,18 @@ extern void far pascal ADOPT_EXTERNAL_REGIONS(unsigned int,unsigned int);
 extern void far CPP_REGION_START_MARK(void),CPP_REGION_END_MARK(void),INIT_END_C_START_MARK(void),C_REGION_END_MARK(void);
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
 /* CPP.EXE edit: no C front end, no back end, no hook table: COMPILE_ONE_FILE runs the
-   session code directly (INITPOOL module: BEGIN_SESSION CPP 05D4:000A, END_SESSION
-   CPP 05D4:001F, BEGIN_BACKEND_PHASE CPP 05D4:00E5) and never restarts a compile through TASM. The
+   session code directly (INITPOOL module: BEGIN_SESSION CPP 05D4:000A, CPP_END_COMPILE
+   CPP 05D4:001F, CPP_BEGIN_OUTPUT CPP 05D4:00E5) and never restarts a compile through TASM. The
    C++/C test survives, but its result (is_object, a stack word now) is never read. */
-extern void far pascal END_SESSION(int);
-extern void far pascal BEGIN_BACKEND_PHASE(void);
+extern void far pascal CPP_END_COMPILE(int);
+extern void far pascal CPP_BEGIN_OUTPUT(void);
 
 /* Preprocesses one source file. Returns 0 on success, 2 when there were errors or the
    file was abandoned by a long jump. is_object (BCC's misnomer) is 1 when OPTION_FLAGS
    bit 0 is set or the extension is .cpp; in BCC it chose the C++ front end, here it is
    set and never read. INIT_OPTION gets a new heap owner tag for everything the file
    allocates; option_state keeps the previous default tag so it can be restored at the
-   end. BEGIN_SESSION runs the whole preprocessing; BEGIN_BACKEND_PHASE afterwards does
+   end. BEGIN_SESSION runs the whole preprocessing; CPP_BEGIN_OUTPUT afterwards does
    nothing when the output was already started (SESSION_PHASE 2). */
 /* CPP.EXE edit: see the note above the declarations; this is CPP.EXE's whole compile. */
 int far pascal COMPILE_ONE_FILE(char far *name)
@@ -108,15 +108,15 @@ int far pascal COMPILE_ONE_FILE(char far *name)
             while(POP_INPUT_CONTEXT(1)!=0)
                 ;
         }
-        END_SESSION(1);
+        CPP_END_COMPILE(1);
         RESTORE_MALLOC_POOL_MARK();
         result=2;
     }
     else {
         BEGIN_SESSION(name);
         if(ERROR_COUNT==0)
-            BEGIN_BACKEND_PHASE();
-        END_SESSION(ERROR_COUNT);
+            CPP_BEGIN_OUTPUT();
+        CPP_END_COMPILE(ERROR_COUNT);
         if(ERROR_COUNT!=0)
             result=2;
         else
@@ -148,7 +148,7 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 #define W(o) (*(unsigned int far *)MK_FP(STRING_POOL_SEG,(o)))
 
 /* Appends CURRENT_FILE_NAME to SOURCE_FILE_LIST, a list in the string pool (link word,
-   then the text; W() reads a word there). BEGIN_BACKEND_PHASE takes the first entry as
+   then the text; W() reads a word there). CPP_BEGIN_OUTPUT takes the first entry as
    the module name. (BCC's version also passed the names to its object-file dependency
    records.) */
 /* CPP.EXE edit: CPP.EXE has only the list-append half (no ADD_PCH_DEPENDENCY, no

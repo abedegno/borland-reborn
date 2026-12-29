@@ -15,7 +15,7 @@ extern unsigned int (far pascal *NEW_SYMBOL_NODE_HOOK)(signed char,unsigned int,
 extern unsigned int (far pascal *NEW_BITFIELD_NODE_HOOK)(unsigned int,unsigned int,unsigned char,unsigned char);
 extern unsigned int (far pascal *NEW_TEMPORARY_HOOK)(unsigned int);
 extern int (far pascal *TREE_HAS_SIDE_EFFECTS_HOOK)(unsigned int);
-/* NEW_EXPR_NODE and NEW_SYMBOL_NODE take chars; the calls that pass whole words go through
+/* C_NEW_NODE and NEW_SYMBOL_NODE take chars; the calls that pass whole words go through
    these types. */
 typedef unsigned int (far pascal *NewNodeWithWords)(unsigned int,unsigned int,unsigned int,unsigned int);
 typedef unsigned int (far pascal *NewSymbolNodeWithWords)(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);

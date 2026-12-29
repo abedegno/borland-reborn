@@ -44,7 +44,7 @@ void INIT_CODEGEN_POOLS(farptr filename)
     if (D(OPTION_OBJECT_NAME_P) && (COMPILER_MODE == 0 || OPTION_COMPILE_VIA_ASM == 0))
         CODE_OUTPUT_FLAGS |= 1;
     if (COMPILER_MODE)
-        CREATE_ASM_OUTPUT(filename);
+        ASM_OPEN_OUTPUT(filename);
     else
-        OPEN_OUTPUT_FILE(filename);
+        OBJ_OPEN_OUTPUT(filename);
 }

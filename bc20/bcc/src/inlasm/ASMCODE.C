@@ -1,7 +1,7 @@
 /* target: ovr142_C84UNIT */
-/* Role: code-byte emitter and inline-asm instruction encoder. Entry points: EMIT_CODE_BYTE,
-   EMIT_CODE_WORD, DEFINE_ASM_LABEL, ADD_ASM_JUMP, EMIT_THIS_ADJUST_THUNK, OPEN_OUTPUT_FILE,
-   EMIT_SWITCH_JUMP, EMIT_SWITCH_TABLE_LOAD (+5 more). Map of all sources:
+/* Role: code-byte emitter and inline-asm instruction encoder. Entry points: OBJ_PUT_CODE_BYTE,
+   EMIT_CODE_WORD, OBJ_DEFINE_LABEL, OBJ_ADD_JUMP, OBJ_THIS_ADJUST_THUNK, OBJ_OPEN_OUTPUT,
+   OBJ_SWITCH_JUMP, OBJ_LOAD_SWITCH_TABLE (+5 more). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* opts: -mm -y -G -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
@@ -15,11 +15,11 @@
    file directly. The code generator (EMITINSN.C) and the inline assembler describe each
    instruction the same way: an opcode number (an index into OPCODE_DESCRIPTOR_TABLE)
    and two operand records, FIRST_ASM_OPERAND (LEFT) and SECOND_ASM_OPERAND (RIGHT). In
-   object mode the output hook table points here and ENCODE_ASM_INSTRUCTION turns that
+   object mode the output hook table points here and OBJ_PUT_INSTRUCTION turns that
    description into bytes; in assembly mode the same calls reach ASMTEXT.C, which prints
-   the instruction instead. Most functions here have such a text twin (EMIT_SWITCH_JUMP
-   and EMIT_SWITCH_JUMP_ASM, OPEN_OUTPUT_FILE and CREATE_ASM_OUTPUT, ...).
-   Code bytes go to the code buffer CODE_BYTE_POOL_SEG (EMIT_CODE_BYTE/WORD), which grows
+   the instruction instead. Most functions here have such a text twin (OBJ_SWITCH_JUMP
+   and ASM_SWITCH_JUMP, OBJ_OPEN_OUTPUT and ASM_OPEN_OUTPUT, ...).
+   Code bytes go to the code buffer CODE_BYTE_POOL_SEG (OBJ_PUT_CODE_BYTE/WORD), which grows
    past OUTPUT_BUFFER_LIMIT through POOL_ALLOC, and the selected segment's size grows
    with them. Addresses not known yet become fixups (ADD_FIXUP, by kind: 1 offset of a
    symbol, 3 its segment, 5 offset of a code label or switch table, 6 near call
@@ -51,10 +51,10 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern void far pascal DEFINE_LABEL(unsigned int);
 extern void far pascal ADD_JUMP(unsigned int,unsigned int,unsigned int);
 extern void far pascal ADD_FIXUP(unsigned int,unsigned int);
-extern void far pascal EMIT_DATA_BYTE(unsigned char);
+extern void far pascal OBJ_PUT_DATA_BYTE(unsigned char);
 extern void far pascal ADD_RELOCATION(unsigned int,unsigned int);
-extern void far pascal EMIT_WORD_RELOC(unsigned int,unsigned int);
-extern void far pascal EMIT_DWORD_RELOC(unsigned int,unsigned int);
+extern void far pascal OBJ_PUT_NEAR_ADDRESS(unsigned int,unsigned int);
+extern void far pascal OBJ_PUT_FAR_ADDRESS(unsigned int,unsigned int);
 extern char far * far pascal STRING_COPY(char far *,char far *);
 extern void far pascal STRING_APPEND(char far *,char far *);
 extern int far pascal CREATE_OUTPUT_FILE(char far *);
@@ -70,7 +70,7 @@ static void near pascal EMIT_IMMEDIATE_OPERAND(int mode);
 static void near pascal EMIT_MODRM(struct Operand near *operand,unsigned int format);
 
 /* Appends one byte to the code buffer and grows the selected segment's size by 1. */
-void far pascal EMIT_CODE_BYTE(unsigned char value)
+void far pascal OBJ_PUT_CODE_BYTE(unsigned char value)
 {
     if(OUTPUT_BUFFER_POS>=OUTPUT_BUFFER_LIMIT)
         *(unsigned char far *)MK_FP(CODE_BYTE_POOL_SEG,POOL_ALLOC(&CODE_BYTE_POOL_SEG,1))=value;
@@ -102,12 +102,12 @@ static int near pascal REGISTER_ENCODING(signed char kind)
 
 /* Object-mode hook entries passing straight on to DEFINE_LABEL and ADD_JUMP; the small
    ADD_*_FIXUP helpers below just name the fixup kinds. */
-void far pascal DEFINE_ASM_LABEL(unsigned int node)
+void far pascal OBJ_DEFINE_LABEL(unsigned int node)
 {
     DEFINE_LABEL(node);
 }
 /* Object-mode hook: passes a jump on to ADD_JUMP. */
-void far pascal ADD_ASM_JUMP(unsigned int kind,unsigned int node,unsigned int flag)
+void far pascal OBJ_ADD_JUMP(unsigned int kind,unsigned int node,unsigned int flag)
 {
     ADD_JUMP(kind,node,flag);
 }
@@ -142,37 +142,37 @@ static void near pascal ADD_FIXUP_KIND(signed char kind,unsigned int node)
    using the short (83h, 8-bit) or long (81h) add and an 8- or 16-bit displacement as the
    values need. far_jump selects the far jump (EAh with a far address) and the 4-byte
    return address; the near jump (E9h) gets a self-relative fixup. Text twin:
-   EMIT_THIS_ADJUST_THUNK_ASM. */
-void far pascal EMIT_THIS_ADJUST_THUNK(register unsigned int target,int addend,register int far_jump,int offset)
+   ASM_THIS_ADJUST_THUNK. */
+void far pascal OBJ_THIS_ADJUST_THUNK(register unsigned int target,int addend,register int far_jump,int offset)
 {
-    EMIT_DATA_BYTE(0x8B);
-    EMIT_DATA_BYTE(0xDC);
-    EMIT_DATA_BYTE(0x36);
+    OBJ_PUT_DATA_BYTE(0x8B);
+    OBJ_PUT_DATA_BYTE(0xDC);
+    OBJ_PUT_DATA_BYTE(0x36);
     if(addend>127 || addend<-128)
-        EMIT_DATA_BYTE(0x81);
+        OBJ_PUT_DATA_BYTE(0x81);
     else
-        EMIT_DATA_BYTE(0x83);
+        OBJ_PUT_DATA_BYTE(0x83);
     offset+=far_jump ? 4 : 2;
     if(offset>127) {
-        EMIT_DATA_BYTE(0x87);
-        EMIT_DATA_BYTE((unsigned char)offset);
-        EMIT_DATA_BYTE((unsigned char)(offset>>8));
+        OBJ_PUT_DATA_BYTE(0x87);
+        OBJ_PUT_DATA_BYTE((unsigned char)offset);
+        OBJ_PUT_DATA_BYTE((unsigned char)(offset>>8));
     } else {
-        EMIT_DATA_BYTE(0x47);
-        EMIT_DATA_BYTE((unsigned char)offset);
+        OBJ_PUT_DATA_BYTE(0x47);
+        OBJ_PUT_DATA_BYTE((unsigned char)offset);
     }
     if(addend>127 || addend<-128) {
-        EMIT_DATA_BYTE((unsigned char)addend);
-        EMIT_DATA_BYTE((unsigned char)(addend>>8));
-    } else EMIT_DATA_BYTE((unsigned char)addend);
+        OBJ_PUT_DATA_BYTE((unsigned char)addend);
+        OBJ_PUT_DATA_BYTE((unsigned char)(addend>>8));
+    } else OBJ_PUT_DATA_BYTE((unsigned char)addend);
     if(far_jump) {
-        EMIT_DATA_BYTE(0xEA);
-        EMIT_DWORD_RELOC(target,0);
+        OBJ_PUT_DATA_BYTE(0xEA);
+        OBJ_PUT_FAR_ADDRESS(target,0);
     } else {
-        EMIT_DATA_BYTE(0xE9);
+        OBJ_PUT_DATA_BYTE(0xE9);
         ADD_RELOCATION(6,target);
-        EMIT_DATA_BYTE(0);
-        EMIT_DATA_BYTE(0);
+        OBJ_PUT_DATA_BYTE(0);
+        OBJ_PUT_DATA_BYTE(0);
     }
 }
 
@@ -183,7 +183,7 @@ void far pascal EMIT_THIS_ADJUST_THUNK(register unsigned int target,int addend,r
 #ifdef IDE
 extern int far pascal FNSPLIT(char far *,char far *,char far *,char far *,char far *);
 #endif
-void far pascal OPEN_OUTPUT_FILE(char far *filename)
+void far pascal OBJ_OPEN_OUTPUT(char far *filename)
 {
     char path[80];
     STRING_COPY(path,(char far *)MK_FP(STRING_POOL_SEG,ASM_OUTPUT_PATH));
@@ -199,19 +199,19 @@ void far pascal OPEN_OUTPUT_FILE(char far *filename)
 }
 
 /* jmp word ptr cs:[bx+table] (2Eh FFh A7h disp16) through switch table node. */
-void far pascal EMIT_SWITCH_JUMP(unsigned int node)
+void far pascal OBJ_SWITCH_JUMP(unsigned int node)
 {
-    EMIT_CODE_BYTE(0x2E);
-    EMIT_CODE_BYTE(0xFF);
-    EMIT_CODE_BYTE(0xA7);
+    OBJ_PUT_CODE_BYTE(0x2E);
+    OBJ_PUT_CODE_BYTE(0xFF);
+    OBJ_PUT_CODE_BYTE(0xA7);
     ADD_FIXUP_KIND(5,node);
     EMIT_CODE_WORD(0);
 }
 
 /* mov bx,offset table (BBh imm16) for switch table node. */
-void far pascal EMIT_SWITCH_TABLE_LOAD(unsigned int node)
+void far pascal OBJ_LOAD_SWITCH_TABLE(unsigned int node)
 {
-    EMIT_CODE_BYTE(0xBB);
+    OBJ_PUT_CODE_BYTE(0xBB);
     ADD_FIXUP_KIND(5,node);
     EMIT_CODE_WORD(0);
 }
@@ -219,16 +219,16 @@ void far pascal EMIT_SWITCH_TABLE_LOAD(unsigned int node)
 /* Loads the data segment's value into BP (kind 10) or AX: in the tiny model from the
    word DGROUP@ in the code segment (mov reg,cs:DGROUP@), else as an immediate fixed up
    to the data group (mov reg,seg DGROUP, fixup kind 10). */
-void far pascal EMIT_LOAD_DATA_SEGMENT(unsigned char kind)
+void far pascal OBJ_LOAD_DATA_SEGMENT(unsigned char kind)
 {
     if(OPTION_MEMORY_MODEL==MM_TINY) {
-        EMIT_CODE_BYTE(0x2e);
-        EMIT_CODE_BYTE(0x8b);
-        EMIT_CODE_BYTE((kind==10 ? 0x28 : 0)+6);
+        OBJ_PUT_CODE_BYTE(0x2e);
+        OBJ_PUT_CODE_BYTE(0x8b);
+        OBJ_PUT_CODE_BYTE((kind==10 ? 0x28 : 0)+6);
         ADD_OFFSET_FIXUP(DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_DGROUP_2),1));
         EMIT_CODE_WORD(0);
     } else {
-        EMIT_CODE_BYTE(kind==10 ? 0xbd : 0xb8);
+        OBJ_PUT_CODE_BYTE(kind==10 ? 0xbd : 0xb8);
         ADD_FIXUP_KIND(10,0);
         EMIT_CODE_WORD(0);
     }
@@ -237,30 +237,30 @@ void far pascal EMIT_LOAD_DATA_SEGMENT(unsigned char kind)
 /* Pushes the address just past the following jump as a return address: on an 8086
    "mov cx,offset $+6 / push cx", else "push offset $+5" (fixup kind 16 adds the
    location's own offset). */
-void far pascal EMIT_PUSH_RETURN_ADDRESS(void)
+void far pascal OBJ_PUSH_RETURN_ADDRESS(void)
 {
     if(OPTION_TARGET_CPU==0) {
-        EMIT_CODE_BYTE(0xB9);
+        OBJ_PUT_CODE_BYTE(0xB9);
         ADD_FIXUP_KIND(16,0);
         EMIT_CODE_WORD(6);
         EMIT_INSN_REG(0x94,6);
     } else {
-        EMIT_CODE_BYTE(0x68);
+        OBJ_PUT_CODE_BYTE(0x68);
         ADD_FIXUP_KIND(16,0);
         EMIT_CODE_WORD(5);
     }
 }
 
 /* jmp word ptr cs:[bx+value], with an 8-bit displacement when value is below 80h. */
-void far pascal EMIT_CS_JMP_BX_DISP(int value)
+void far pascal OBJ_JUMP_CS_BX(int value)
 {
-    EMIT_CODE_BYTE(0x2E);
-    EMIT_CODE_BYTE(0xFF);
+    OBJ_PUT_CODE_BYTE(0x2E);
+    OBJ_PUT_CODE_BYTE(0xFF);
     if(value<0x80) {
-        EMIT_CODE_BYTE(0x67);
-        EMIT_CODE_BYTE((unsigned char)value);
+        OBJ_PUT_CODE_BYTE(0x67);
+        OBJ_PUT_CODE_BYTE((unsigned char)value);
     } else {
-        EMIT_CODE_BYTE(0xA7);
+        OBJ_PUT_CODE_BYTE(0xA7);
         EMIT_CODE_WORD(value);
     }
 }
@@ -274,7 +274,7 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 
 #define LEFT FIRST_ASM_OPERAND
 #define RIGHT SECOND_ASM_OPERAND
-#define OUT(n) EMIT_CODE_BYTE(n)
+#define OUT(n) OBJ_PUT_CODE_BYTE(n)
 #define WORD(n) EMIT_CODE_WORD(n)
 #define TEXT(n) ((char near *)(n))
 #ifdef IDE   /* the same strings lie 2FCh lower in the IDE's data segment */
@@ -296,7 +296,7 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
    when the target is in the function's own code segment), A4h/A5h dw/dd with
    relocation, 7Ah a single data byte, and the long list of x87 instructions. COMMENT(n)
    adds an emulator fixup named by the string at DS offset n (FIDRQQ etc.). */
-void far pascal ENCODE_ASM_INSTRUCTION(register int instruction)
+void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
 {
     unsigned int symbol;
     int value,bits;
@@ -319,10 +319,10 @@ void far pascal ENCODE_ASM_INSTRUCTION(register int instruction)
         EMIT_IMMEDIATE_OPERAND(1);
         break;
     case 0xa4:
-        EMIT_WORD_RELOC(LEFT.symbol,LEFT.offset);
+        OBJ_PUT_NEAR_ADDRESS(LEFT.symbol,LEFT.offset);
         break;
     case 0xa5:
-        EMIT_DWORD_RELOC(LEFT.symbol,LEFT.offset);
+        OBJ_PUT_FAR_ADDRESS(LEFT.symbol,LEFT.offset);
         break;
     case 0x73:case 0x7e:case 0xa3:case 0xa6:case 0xa7:case 0xa9:case 0xab:case 0xac:
     case 0xc8:case 0xc9:case 0xca:case 0xcb:case 0xcc:case 0xcd:case 0xce:case 0xcf:case 0xd0:case 0xd1:case 0xd2:
@@ -568,7 +568,7 @@ static int near pascal ENCODE_IMMEDIATE_FORM(int opcode,struct Descriptor far *d
     case 2: case 3: case 4:
         /* The original tests reg==0 twice (cmp/je then cmp/jne at 0ECC/0ED3). */
         if(FIRST_ASM_OPERAND.kind==1 && (FIRST_ASM_OPERAND.reg==0 || FIRST_ASM_OPERAND.reg==0)) {
-            EMIT_CODE_BYTE(desc->mode);
+            OBJ_PUT_CODE_BYTE(desc->mode);
             mode=desc->opcode&1;
         } else {
             mode=SECOND_ASM_OPERAND.offset&0xFF80;
@@ -577,10 +577,10 @@ static int near pascal ENCODE_IMMEDIATE_FORM(int opcode,struct Descriptor far *d
             else mode=0;
             mode=mode+(desc->opcode&1);
             if(opcode>=0x85) {
-                EMIT_CODE_BYTE((unsigned char)mode+0xF6);
+                OBJ_PUT_CODE_BYTE((unsigned char)mode+0xF6);
                 EMIT_MODRM(&FIRST_ASM_OPERAND,0);
             } else {
-                EMIT_CODE_BYTE((unsigned char)mode+0x80);
+                OBJ_PUT_CODE_BYTE((unsigned char)mode+0x80);
                 EMIT_MODRM(&FIRST_ASM_OPERAND,desc->opcode&0xFFFE);
             }
         }
@@ -596,8 +596,8 @@ static void near pascal EMIT_IMMEDIATE_OPERAND(int mode)
 {
     switch(SECOND_ASM_OPERAND.kind) {
     case 4:
-        EMIT_CODE_BYTE(SECOND_ASM_OPERAND.offset&0xFF);
-        if(mode==1) EMIT_CODE_BYTE((int)SECOND_ASM_OPERAND.offset>>8);
+        OBJ_PUT_CODE_BYTE(SECOND_ASM_OPERAND.offset&0xFF);
+        if(mode==1) OBJ_PUT_CODE_BYTE((int)SECOND_ASM_OPERAND.offset>>8);
         break;
     case 2:
         ADD_OFFSET_FIXUP(SECOND_ASM_OPERAND.symbol);
@@ -624,7 +624,7 @@ static void near pascal EMIT_MODRM(struct Operand near *operand,unsigned int for
     register struct Operand near *current=operand;
     register unsigned int mode;
     if(current->kind==1) {
-        EMIT_CODE_BYTE(REGISTER_ENCODING(current->reg)+format+0xC0);
+        OBJ_PUT_CODE_BYTE(REGISTER_ENCODING(current->reg)+format+0xC0);
     } else {
         if(current->reg==-1 && current->scale==-1) {
             format+=6;
@@ -643,10 +643,10 @@ static void near pascal EMIT_MODRM(struct Operand near *operand,unsigned int for
                 if(current->reg==4) format|=3;
             }
         }
-        EMIT_CODE_BYTE(format);
+        OBJ_PUT_CODE_BYTE(format);
         if(mode==0x80) {
             if(current->symbol) ADD_OFFSET_FIXUP(current->symbol);
             EMIT_CODE_WORD(current->offset);
-        } else if(mode==0x40) EMIT_CODE_BYTE(current->offset);
+        } else if(mode==0x40) OBJ_PUT_CODE_BYTE(current->offset);
     }
 }

@@ -367,7 +367,7 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 /* Notes CURRENT_FILE_NAME as a source file of this compile, after ADD_PCH_DEPENDENCY.
    Before the back end runs (SESSION_PHASE not 2) the name is appended to
    SOURCE_FILE_LIST, a list in the string pool (link word, then the text; W() reads a
-   word there); BEGIN_BACKEND_PHASE later hands the whole list to EMIT_DEPENDENCY_HOOK.
+   word there); CPP_BEGIN_OUTPUT later hands the whole list to EMIT_DEPENDENCY_HOOK.
    Once the back end runs the name goes to EMIT_DEPENDENCY_HOOK at once. */
 void far pascal RECORD_SOURCE_NAME(void)
 {

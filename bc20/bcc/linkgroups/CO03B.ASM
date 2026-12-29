@@ -97,7 +97,7 @@ CO03B_TEXT	segment byte public 'CODE'
 
 		public	X03B_02
 X03B_02	label	far
-BCC_NODE_CONVERT	proc	far
+CPP_EXPAND_POST_INC_DEC	proc	far
 	push	bp
 	mov	bp,sp
 	dec	sp
@@ -138,7 +138,7 @@ M001_@@REPLACE:
 	mov	sp,bp
 	pop	bp
 	retf	2
-BCC_NODE_CONVERT	endp
+CPP_EXPAND_POST_INC_DEC	endp
 CO03B_TEXT	ends
 
 

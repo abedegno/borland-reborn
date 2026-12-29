@@ -10,7 +10,7 @@
    INDEX / NAME append, and OBJ_WRITE_RECORD(type) writes "type, length, body, checksum"
    through the buffered output file (OUTPUT_CHAR). When assembly text is written instead
    (COMPILER_MODE set) OBJ_WRITE_RECORD hands the body to OBJ_RECORD_HOOK, which writes it
-   as a "?debug C" line (EMIT_HEX_BYTE_LIST), so debug records reach TASM unchanged.
+   as a "?debug C" line (C_WRITE_DEBUG_BYTES), so debug records reach TASM unchanged.
    OBJ_BEGIN_RECORD / OBJ_OUT_BYTE / OBJ_END_RECORD write a record directly to the file,
    keeping the checksum, for records too big for the buffer (LEDATA, file stamps).
    Record types used: 80h THEADR, 88h COMENT, 8Ah MODEND, 94h LINNUM, 96h LNAMES,
@@ -18,9 +18,9 @@
    byte; the first, attribute, is 0): 00h translator name, E8h source file, E9h
    dependency (file time and name), EAh Turbo Debugger version and memory model, EEh a
    list of code offsets, A1h written for overlay code.
-   OBJ_WRITE_MODULE writes the whole module at the end: the string literals into the data
+   OBJ_FINISH_OUTPUT writes the whole module at the end: the string literals into the data
    segment, LNAMES, SEGDEF, GRPDEF, the external and public records (OBJ_WRITE_MODULE_HOOK,
-   probably EMIT_EXTDEF_PUBDEF_RECORDS of OBJPUBS.C or its C twin), the data of every segment with its
+   probably CPP_WRITE_OBJ_SYMBOLS of OBJPUBS.C or its C twin), the data of every segment with its
    fixups, the line numbers, and MODEND. The segment records are FIELDS.H SEGDEF_*;
    NAME(n,o) reads a string-pool name whose offset is at offset o of segment record n
    (17 = SEGDEF_NAME, 10 = SEGDEF_CLASS_NAME, 4 = a group's name). */
@@ -277,7 +277,7 @@ void far pascal OBJ_WRITE_MODULE_HEADER(char far *text)
 
 /* Writes a dependency COMENT (class E9h: file time, name length, name) for source file
    text, unless auto-dependencies are off (OPTION_NO_AUTODEPEND). */
-void far pascal OBJ_WRITE_FILE_STAMP(char far *text)
+void far pascal OBJ_WRITE_DEPENDENCY(char far *text)
 {
     unsigned int length;
     char far *p;
@@ -314,9 +314,9 @@ extern unsigned int STRING_POOL_SEG; extern unsigned int DATA_BYTE_POOL_SEG; ext
 extern unsigned char OPTION_MEMORY_MODEL,OPTION_UNDERSCORES,OPTION_FLAGS;
 extern unsigned int (far pascal *STRING_LITERAL_SYMBOL_HOOK)(void);
 extern void (far pascal *OBJ_WRITE_MODULE_HOOK)(unsigned int);
-extern void far pascal EMIT_DATA_BYTE(unsigned char);
-extern void far pascal SET_SYMBOL_AT_CURRENT_POS(unsigned int);
-extern void far pascal SELECT_SEGMENT(unsigned int);
+extern void far pascal OBJ_PUT_DATA_BYTE(unsigned char);
+extern void far pascal OBJ_DEFINE_SYMBOL(unsigned int);
+extern void far pascal OBJ_SELECT_SEGMENT(unsigned int);
 #define NAME(n,o) AT_NAME(STRING_POOL_SEG,SEGDEF_W(n,o))
 /* Writes everything after the code (see the overview). Details: the literal pool
    (DATA_BYTE_POOL_SEG) is appended to the data segment and the string-literal symbol
@@ -328,7 +328,7 @@ extern void far pascal SELECT_SEGMENT(unsigned int);
    5-7 (paragraph alignment 16 is stored as 3), 2 = exactly 64 KB, 8 = public combine.
    A virtual segment (SEGDEF_PARENT_ID set) is written as a B0h record naming its parent
    segment. A group over 64 KB is fatal ("Group overflowed maximum size"). */
-void far pascal OBJ_WRITE_MODULE(void)
+void far pascal OBJ_FINISH_OUTPUT(void)
 {
     long total;
     unsigned int index,count,position,saved;
@@ -338,13 +338,13 @@ void far pascal OBJ_WRITE_MODULE(void)
     char path[64];
     unsigned int node;
     unsigned int group;
-    SELECT_SEGMENT(DATA_SEGMENT_ID);
-    SET_SYMBOL_AT_CURRENT_POS(STRING_LITERAL_SYMBOL_HOOK());
+    OBJ_SELECT_SEGMENT(DATA_SEGMENT_ID);
+    OBJ_DEFINE_SYMBOL(STRING_LITERAL_SYMBOL_HOOK());
     saved=SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE);
     position=0;
     count=0;
     while(count<DATA_BYTE_POOL_LENGTH) {
-        EMIT_DATA_BYTE(*(unsigned char far *)MK_FP(DATA_BYTE_POOL_SEG,position));
+        OBJ_PUT_DATA_BYTE(*(unsigned char far *)MK_FP(DATA_BYTE_POOL_SEG,position));
         ++position;
         ++count;
     }
@@ -427,7 +427,7 @@ void far pascal OBJ_WRITE_MODULE(void)
 
 
 /* Empty hook entry. */
-void far pascal OBJ_NOP(void)
+void far pascal OBJ_END_PROC(void)
 {
 }
 

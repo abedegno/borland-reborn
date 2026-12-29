@@ -1,10 +1,10 @@
 /* target: ovr115_C231UNIT */
 /* opts: -mm -O -Z -p -Y -y */
 /* Role: object output: EXTDEF and PUBDEF records with mangled names, and function debug
-   records. Entry points: EMIT_EXTDEF_PUBDEF_RECORDS, OBJ_PUT_SYMBOL_NAME. Map of all
+   records. Entry points: CPP_WRITE_OBJ_SYMBOLS, OBJ_PUT_SYMBOL_NAME. Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: the external and public symbol records of an OMF object file, written at the
-   end of a C++ compile (EMIT_EXTDEF_PUBDEF_RECORDS, reached through the back end's hook
+   end of a C++ compile (CPP_WRITE_OBJ_SYMBOLS, reached through the back end's hook
    table; OBJSYMS.C has the C version). Records are built with the OMFWRITE.C helpers:
    OBJ_RESET_RECORD starts a record body, OBJ_PUT_BYTE/WORD/INDEX/NAME add to it and
    OBJ_WRITE_RECORD(type) writes it. Record types used: 8Ch EXTDEF (external names),
@@ -58,7 +58,7 @@ extern void far pascal BCC_SYMBOL_SWEEP(void);
    code also LPUBDEF for far static functions whose address is taken (SYM_FUNC_FLAGS 8),
    probably so the linker can make entry thunks for them. Then the -v symbol records
    (BCC_SYMBOL_SWEEP in DEBUGREC.C). */
-void far pascal EMIT_EXTDEF_PUBDEF_RECORDS(unsigned int base)
+void far pascal CPP_WRITE_OBJ_SYMBOLS(unsigned int base)
 {
     int mode;
     register unsigned int node,type;

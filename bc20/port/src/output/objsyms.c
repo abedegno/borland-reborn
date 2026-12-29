@@ -3,12 +3,12 @@
    DEBUGREC.C.  It reads the C symbol records (CSYM_POOL_SEG, the C global scope's list
    SCOPE_C_SYMBOLS) and C-layout types (offset 3 is the pointee, or an array count as a
    long).
-   - EMIT_OBJ_SYMBOLS (end of module): EXTDEF/COMDEF records for used externals, the extra
+   - C_WRITE_OBJ_SYMBOLS (end of module): EXTDEF/COMDEF records for used externals, the extra
      "__turboFloat" external when floating point was used, PUBDEF for publics, LPUBDEF for
      far static functions (overlay or Windows code), export COMENTs, and with -v the debug
      records of all module-level symbols.
-   - EMIT_SCOPE_DEBUG_INFO, EMIT_LOCALS_DEBUG_INFO, BCC_DEBUG_VALUE_MARK and
-     EMIT_GLOBALS_DEBUG_INFO write -v records as code is generated, through the hook table.
+   - C_DEBUG_SCOPE_SYMBOLS, C_DEBUG_PARAMETERS, C_DEBUG_SCOPE_START and
+     C_DEBUG_GLOBALS write -v records as code is generated, through the hook table.
    Turbo Debugger information travels in COMENT (88h) records whose class byte follows a 0
    attribute byte: E0h type of an external, E1h type of a public, E2h struct members, E3h a
    type definition, E4h enum members, E5h a scope start, E6h a list of symbols, E7h end of a
@@ -118,7 +118,7 @@ static void module_symbol_lists(u16 head)
    initialized data).  External indexes count from 1 in list order and are stored in
    CSYM_OFFSET.  COMDEF entries: name, type 0, 61h far (element count, element size) or 62h
    near (size), lengths as one byte, 81h + word or 88h + dword */
-void EMIT_OBJ_SYMBOLS(u16 offset)
+void C_WRITE_OBJ_SYMBOLS(u16 offset)
 {
     u16 head = SCOPE_W(C_GLOBAL_SCOPE, SCOPE_C_SYMBOLS);
     OBJ_RESET_RECORD();
@@ -482,7 +482,7 @@ void WRITE_LINKER_NAME(u16 node)
 
 /* COMENT E5h with the code segment and offset value, probably the start of a debug scope
    (block) */
-void BCC_DEBUG_VALUE_MARK(u16 value)
+void C_DEBUG_SCOPE_START(u16 value)
 {
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xE500);
@@ -507,7 +507,7 @@ static int global_class(u16 record)
    scope with an E7h record holding the current code offset (not in assembly mode).  list
    -2 only writes the E7h end.  Skipped: externals, statics, enum constants, and autos that
    are neither in a register nor used */
-void EMIT_SCOPE_DEBUG_INFO(i16 list)
+void C_DEBUG_SCOPE_SYMBOLS(i16 list)
 {
     if (list == -2) {
         if (!COMPILER_MODE)
@@ -569,7 +569,7 @@ void EMIT_SCOPE_DEBUG_INFO(i16 list)
    outer scope block, walked from the end) as an E6h list with storage 10 and their frame
    offsets.  A float parameter of a function without prototype list is given type index
    15, probably double, since it is passed as a double */
-void EMIT_LOCALS_DEBUG_INFO(void)
+void C_DEBUG_PARAMETERS(void)
 {
     for (u16 item = 2; item < VARIABLE_TABLE_END; item += 29)
         if (VAR_B(item, VAR_SYMBOL_KIND) == 6 && CSYM_W(VAR_W(item, VAR_SYMBOL), CSYM_NAME))
@@ -608,8 +608,8 @@ void EMIT_DEBUG_SYMBOLS_END(void)
 /* debug records for all module-level symbols without writing EXTDEF/PUBDEF (probably for
    assembly output, where TASM writes those): EBh for used externals and ECh for publics,
    each with type; then the E6h lists of statics, typedefs and tags as in
-   EMIT_OBJ_SYMBOLS */
-void EMIT_GLOBALS_DEBUG_INFO(void)
+   C_WRITE_OBJ_SYMBOLS */
+void C_DEBUG_GLOBALS(void)
 {
     u16 head = SCOPE_W(C_GLOBAL_SCOPE, SCOPE_C_SYMBOLS);
     for (u16 record = head; record; record = CSYM_W(record, CSYM_NEXT)) {

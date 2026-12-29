@@ -1,11 +1,11 @@
 old file	new file	kind	evidence
 C100UNIT.C	OBJSYMS.C	inferred	object output: OMF symbols and Turbo Debugger records
 C101UNIT.C	PEEPHOLE.C	descriptive	ELIMINATE_REDUNDANT_LOADS, register-slot tracking
-C102UNIT.C	ASMDATA.C	descriptive	assembly text output: data, procs, externs (EMIT_DB_DATA, EMIT_PROC_BEGIN)
+C102UNIT.C	ASMDATA.C	descriptive	assembly text output: data, procs, externs (ASM_PUT_DATA_BYTE, ASM_SELECT_SEGMENT)
 C104UNIT.C	EMITINSN.C	descriptive	EMIT_INSN_* instruction emitters
 C105UNIT.C	JUMPOPT.C	descriptive	OPTIMIZE_JUMPS, RESOLVE_JUMP_TARGETS, MERGE_JUMP_OVER_JUMP
 C106UNIT.C	CROSSJMP.C	descriptive	CROSS_JUMP_PASS, SPLIT_COMMON_TAIL
-C107UNIT.C	ASMTEXT.C	descriptive	assembly text output: header, trailer, instructions (CREATE_ASM_OUTPUT)
+C107UNIT.C	ASMTEXT.C	descriptive	assembly text output: header, trailer, instructions (ASM_OPEN_OUTPUT)
 C108UNIT.C	OBJSEGS.C	inferred	object output: segment, group and data-buffer manager
 C109UNIT.C	SAVEREGS.C	inferred	saved registers and temporaries around calls
 C10TYPE.C	TYPESIZE.C	descriptive	type sizes and compatibility (TYPE_SIZE)
@@ -48,7 +48,7 @@ C28UNIT.C	TOKSTRM.C	descriptive	token record and playback stream
 C31UNIT.C	INITPOOL.C	descriptive	compiler initialisation: pools and keywords
 C6BUILD.C	UNARYOP.C	descriptive	unary-operator expression builders
 C78UNIT.C	EXPRDISP.C	inferred	expression builder dispatch
-C84UNIT.C	ASMCODE.C	descriptive	code bytes and inline-asm instruction encoding (EMIT_CODE_BYTE)
+C84UNIT.C	ASMCODE.C	descriptive	code bytes and inline-asm instruction encoding (OBJ_PUT_CODE_BYTE)
 C71MSG.C	MESSAGES.C	descriptive	diagnostic message table
 C9INIT.C	INITTYPE.C	descriptive	basic types and token tables initialisation
 include/C10TYPE.H	include/TYPESIZE.H	descriptive	header of the renamed unit TYPESIZE

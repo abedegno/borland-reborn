@@ -1,16 +1,16 @@
 /* target: ovr145_C108UNIT */
 /* Role: object output: segment, group and data-buffer manager. Entry points:
-   DEFINE_SEGMENT, DEFINE_SEGMENT_FIXED_ID, SELECT_SEGMENT, CURRENT_SEGMENT_SIZE,
-   FIND_SEGMENT, ADD_LINENUM_ENTRY, ADD_RELOCATION, RESERVE_BYTES (+7 more). Map of all
+   DEFINE_SEGMENT, DEFINE_SEGMENT_FIXED_ID, OBJ_SELECT_SEGMENT, CURRENT_SEGMENT_SIZE,
+   FIND_SEGMENT, OBJ_ADD_LINE_NUMBER, ADD_RELOCATION, OBJ_RESERVE_BYTES (+7 more). Map of all
    sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: the segment and group table of the module being compiled, and the in-memory
-   image of each segment's data, kept until OBJ_WRITE_MODULE (OMFWRITE.C) writes it out.
+   image of each segment's data, kept until OBJ_FINISH_OUTPUT (OMFWRITE.C) writes it out.
    Records live in SEGDEF_POOL_SEG (layout: FIELDS.H SEGDEF_* for segments, SEGGRP_* for
    the 6-byte group records). Segment ids are numbered from 1 (SEGMENT_COUNT) and are the
    OMF segment indexes; group ids likewise (GROUP_COUNT). Segments are listed from
    SEGMENT_LIST_HEAD, groups from GROUP_LIST_HEAD.
-   One segment is "selected" (SELECT_SEGMENT: SELECTED_SEGMENT_ID and its record
+   One segment is "selected" (OBJ_SELECT_SEGMENT: SELECTED_SEGMENT_ID and its record
    SELECTED_SEGDEF_ENTRY); data and relocations go to it. Its data is a chain of data
    blocks (SEG_DATA_BLOCK_POOL_SEG, 10 bytes: start offset, length up to 400h,
    relocation list, next), each written later as one LEDATA record; the bytes themselves
@@ -18,8 +18,8 @@
    A segment without data blocks only counts its size (uninitialized data). Relocations
    (RELOCATION_POOL_SEG, 8 bytes: next, offset in block, symbol or value, kind) become
    FIXUPP entries. While code is being generated (CODE_OUTPUT_FLAGS bit 2) bytes go to
-   the code buffer instead (EMIT_CODE_BYTE).
-   ADD_LINENUM_ENTRY records line numbers per source-file record (SRCFILE_POOL_SEG, see
+   the code buffer instead (OBJ_PUT_CODE_BYTE).
+   OBJ_ADD_LINE_NUMBER records line numbers per source-file record (SRCFILE_POOL_SEG, see
    SRCSEGS.C) for the LINNUM records. Every segment is limited to 64 KB ("Too much global
    data defined in file"). The register pseudo-variable code (_SI, _DI, _ES, _BX) is kept
    as written for byte matching; _SI=_SI does nothing. */
@@ -91,7 +91,7 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsig
 unsigned int far pascal FIND_SEGMENT(unsigned int);
 
 /* Keeps the number of the source's last line in the record of segment 1, the code segment;
-   OBJ_WRITE_MODULE puts it in the object file. */
+   OBJ_FINISH_OUTPUT puts it in the object file. */
 void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
 {
     SEGDEF_W(FIND_SEGMENT(1),SEGDEF_LAST_LINE)=line;
@@ -120,7 +120,7 @@ unsigned int far pascal FIND_SEGMENT(unsigned int value);
 
 /* Makes segment id value the selected one (value 0 changes nothing) and returns the
    previously selected id. */
-unsigned int far pascal SELECT_SEGMENT(register unsigned int value)
+unsigned int far pascal OBJ_SELECT_SEGMENT(register unsigned int value)
 {
     register unsigned int old=SELECTED_SEGMENT_ID;
     if (!value) return old;
@@ -185,7 +185,7 @@ extern unsigned int far pascal FIND_NODE_BY_SERIAL(unsigned int);
    smaller line already recorded, is not added again. The stored offset is made relative
    to the current code fragment (CURRENT_CODE_FRAGMENT), which counts its lines, probably
    because fragments still move when jumps are shortened. */
-void far pascal ADD_LINENUM_ENTRY(unsigned int name, unsigned int value)
+void far pascal OBJ_ADD_LINE_NUMBER(unsigned int name, unsigned int value)
 {
     unsigned int slot;
     unsigned int limit;
@@ -273,12 +273,12 @@ void far pascal ADD_RELOCATION(unsigned int kind, unsigned int value)
 }
 
 
-void far pascal EMIT_DATA_BYTE(unsigned char value);
+void far pascal OBJ_PUT_DATA_BYTE(unsigned char value);
 extern void far cdecl REPORT_FATAL(unsigned int kind, unsigned int message);
 
 /* Adds count bytes of zeros: only the size grows while the segment has no data blocks
    (uninitialized data); otherwise real zero bytes are written. */
-void far pascal RESERVE_BYTES(register unsigned int count)
+void far pascal OBJ_RESERVE_BYTES(register unsigned int count)
 {
     register unsigned int node = SELECTED_SEGDEF_ENTRY;
     long value;
@@ -291,17 +291,17 @@ void far pascal RESERVE_BYTES(register unsigned int count)
     } else {
         while (count) {
             count--;
-            EMIT_DATA_BYTE(0);
+            OBJ_PUT_DATA_BYTE(0);
         }
     }
 }
 
 
-extern void far pascal EMIT_CODE_BYTE(unsigned char value);
+extern void far pascal OBJ_PUT_CODE_BYTE(unsigned char value);
 
 /* For an alignment of 2 or more, makes the selected segment's size even: a 0 code byte,
    a size round-up (no data yet), or a 0 data byte. */
-void far pascal ALIGN_SEGMENT_EVEN(int value)
+void far pascal OBJ_ALIGN_SEGMENT(int value)
 {
     register unsigned int node;
 
@@ -310,18 +310,18 @@ void far pascal ALIGN_SEGMENT_EVEN(int value)
     node = SELECTED_SEGDEF_ENTRY;
     if (CODE_OUTPUT_FLAGS & 4) {
         if ((*((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) & 1UL) != 0L)
-            EMIT_CODE_BYTE(0);
+            OBJ_PUT_CODE_BYTE(0);
     } else if (*((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_FIRST_BLOCK)) == 0) {
         *((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) += 1;
         *((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) &= 0xFFFFFFFEUL;
     } else {
         if ((*((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) & 1UL) != 0L)
-            EMIT_DATA_BYTE(0);
+            OBJ_PUT_DATA_BYTE(0);
     }
 }
 
 
-extern void far pascal EMIT_CODE_BYTE(unsigned char);
+extern void far pascal OBJ_PUT_CODE_BYTE(unsigned char);
 extern unsigned int far * far pascal HEAP_ALLOC_HANDLE(unsigned int);
 extern void far pascal RESIZE_POOL_BLOCK(unsigned int far *,unsigned int);
 extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
@@ -331,14 +331,14 @@ extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
    generated, else to the last data block (a new one every 400h bytes) and the segment's
    heap buffer, which is created on first use and grown by 1 KB whenever the offset from
    SEGDEF_BUFFER_BASE reaches a multiple of 400h (a full 64 KB request becomes FFFFh). */
-void far pascal EMIT_DATA_BYTE(unsigned char value)
+void far pascal OBJ_PUT_DATA_BYTE(unsigned char value)
 {
     unsigned int delta,position,size;
     register unsigned int node;
     register unsigned int block;
     node=SELECTED_SEGDEF_ENTRY;
     if (CODE_OUTPUT_FLAGS&4) {
-        EMIT_CODE_BYTE(value);
+        OBJ_PUT_CODE_BYTE(value);
         return;
     }
     block=SEGDEF_W(node,SEGDEF_LAST_BLOCK);
@@ -369,7 +369,7 @@ extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int, unsigned int);
 
 /* Places symbol value at the current position: segment = selected segment id (word 2),
    offset = its current size (word 6, the low word of SEGDEF_SIZE). */
-void far pascal SET_SYMBOL_AT_CURRENT_POS(unsigned int value)
+void far pascal OBJ_DEFINE_SYMBOL(unsigned int value)
 {
     register unsigned int item;
     item = SELECTED_SEGDEF_ENTRY;
@@ -383,9 +383,9 @@ extern void far pascal ADD_JUMP(unsigned int first, unsigned int second,
                                unsigned int third);
 extern void far pascal START_NEXT_FRAGMENT(void);
 
-/* Same as ADD_JUMP_18_NEXT_FRAGMENT in ASMDATA.C, for the object-file hook table: a jump
+/* Same as ASM_JUMP_TO_BLOCK in ASMDATA.C, for the object-file hook table: a jump
    (code-op 18h) to flow block value, then a new code fragment. */
-void far pascal ADD_JUMP_18_NEXT_FRAGMENT_ALT(unsigned int value)
+void far pascal OBJ_JUMP_TO_BLOCK(unsigned int value)
 {
     register unsigned int node = value;
 
@@ -396,23 +396,23 @@ void far pascal ADD_JUMP_18_NEXT_FRAGMENT_ALT(unsigned int value)
 
 
 /* Writes a 16-bit address of target mode plus value (relocation kind 1). */
-void far pascal EMIT_WORD_RELOC(unsigned int mode, unsigned int value)
+void far pascal OBJ_PUT_NEAR_ADDRESS(unsigned int mode, unsigned int value)
 {
     ADD_RELOCATION(1, mode);
-    EMIT_DATA_BYTE((unsigned char)value);
-    EMIT_DATA_BYTE((unsigned char)(value >> 8));
+    OBJ_PUT_DATA_BYTE((unsigned char)value);
+    OBJ_PUT_DATA_BYTE((unsigned char)(value >> 8));
 }
 
 
 /* Writes a 32-bit far address of target mode with offset value (relocation kind 7); the
    segment word is left 0 for the linker. */
-void far pascal EMIT_DWORD_RELOC(unsigned int mode, unsigned int value)
+void far pascal OBJ_PUT_FAR_ADDRESS(unsigned int mode, unsigned int value)
 {
     ADD_RELOCATION(7, mode);
-    EMIT_DATA_BYTE((unsigned char)value);
-    EMIT_DATA_BYTE((unsigned char)(value >> 8));
-    EMIT_DATA_BYTE(0);
-    EMIT_DATA_BYTE(0);
+    OBJ_PUT_DATA_BYTE((unsigned char)value);
+    OBJ_PUT_DATA_BYTE((unsigned char)(value >> 8));
+    OBJ_PUT_DATA_BYTE(0);
+    OBJ_PUT_DATA_BYTE(0);
 }
 
 

@@ -286,7 +286,7 @@
 #define CPARM_NAME                   0x04   /* parameter name */
 #define CPARM_NEXT                   0x06   /* next parameter */
 /* LINE_NUMBER_POOL_SEG records (reached through ES): 4-byte line-number entry (OBJSEGS.C
-   ADD_LINENUM_ENTRY; OMFWRITE.C writes both words into LINNUM 0x94 records): line, code
+   OBJ_ADD_LINE_NUMBER; OMFWRITE.C writes both words into LINNUM 0x94 records): line, code
    offset. Prefix LINENUM_. */
 #define LINENUM_LINE                 0x00   /* source line number */
 #define LINENUM_OFFSET               0x02   /* code offset of the line */
@@ -339,7 +339,7 @@
 #define SEGDEF_PARENT_ID             0x19   /* code segment id a virtual segment belongs to (bit 15 flag) */
 /* SRCFILE_POOL_SEG records (reached through ES): a source-file line-
    number record, 14 bytes (SRCSEGS.C NEW_SERIAL_NODE / CLONE_NODE_*; OBJSEGS.C
-   ADD_LINENUM_ENTRY; OMFWRITE.C OBJ_WRITE_FILE_ENTRY and OBJ_WRITE_LINE_NUMBERS): file
+   OBJ_ADD_LINE_NUMBER; OMFWRITE.C OBJ_WRITE_FILE_ENTRY and OBJ_WRITE_LINE_NUMBERS): file
    name, line count, serial, debug file index, code segment id, first node of the same
    file, first line entry. Prefix SRCFILE_. */
 #define SRCFILE_NAME                 0x00   /* source file name (STRING_POOL_SEG) */
@@ -543,7 +543,7 @@
 #define HLINK_TOKEN                  0x04   /* keyword token value of the name (0 plain identifier) */
 /* LABEL_POOL_SEG records: goto label records. Two records share the pool: the label record
    (CPPSCOPE.C ALLOC_LABEL_RECORD, 13 bytes, LABEL_LIST_HEAD list; STMTCPP.C
-   PARSE_LABEL/PARSE_GOTO/CHECK_UNDEFINED_LABELS, ASMENC2.C PARSE_ASM_JUMP_LABEL,
+   PARSE_LABEL/PARSE_GOTO/CHECK_UNDEFINED_LABELS, ASMENC2.C CPP_PARSE_ASM_JUMP,
    CPPSCOPE.C POP_SCOPE): 0 next, 2 name, 4 code label block, 6/8 range of declaration-init
    serials a goto may come from without bypassing an initialization, 0x0A defined byte,
    0x0B temporaries live at the label. The pending-goto record (CPPSCOPE.C

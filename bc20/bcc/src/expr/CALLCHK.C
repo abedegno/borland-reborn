@@ -4,20 +4,20 @@
    (count, types, void values, structures passed by value, const/volatile this). Entry
    points: REPORT_ARGUMENT_MISMATCH, CHECK_CALL_ARGUMENTS, ANALYZE_CALL. Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Overview: semantic analysis of a function call node (operator 0x36: EXPR_LEFT the
-   callee, EXPR_RIGHT the argument list of MAKE_LIST_NODE cells, item in EXPR_RIGHT and
-   next cell in EXPR_LEFT). ANALYZE_CALL is reached from the expression analyser
+/* Overview: semantic analysis of a function call node (EOP_CALL: EXPR_LEFT the callee,
+   EXPR_RIGHT the argument list of MAKE_LIST_NODE cells, item in EXPR_RIGHT and next
+   cell in EXPR_LEFT). ANALYZE_CALL is reached from the expression analyser
    (expr/EXPRDISP.C): it analyses the callee (in C++ PREPARE_CALL may pick an overload
-   and give back extra code to run first, "selected"), checks that it is a function or
-   a pointer to one, and lets CHECK_CALL_ARGUMENTS walk the arguments against the
+   and give back extra code to run first, "selected"), checks that it is a function or a
+   pointer to one, and lets CHECK_CALL_ARGUMENTS walk the arguments against the
    parameter list (FORMAL records of the function type). Each argument is converted to
-   its parameter's type (CONVERT_CALL_ARGUMENT in C, CONVERT_ARGUMENT in C++); arguments beyond the
-   prototype, or to a function without one, get the default promotions (PROMOTE_CALL_ARGUMENT). Wrong
-   counts give "Too few / Extra parameter in call" (messages 45/46 and 96/97). In C++
-   missing trailing arguments come from the default arguments (DEFAULT_ARGUMENT), calls
-   to inline functions may be expanded in place (EXPAND_INLINE_CALL), and a function
-   returning a class or a member function pointer gets a hidden return slot (ADD_RESULT_ARGUMENT).
-   Storage class 0x0A, probably an intrinsic/built-in function, is exempt from the
+   its parameter's type (CONVERT_CALL_ARGUMENT in C, CONVERT_ARGUMENT in C++); arguments
+   beyond the prototype, or to a function without one, get the default promotions
+   (PROMOTE_CALL_ARGUMENT). Wrong counts give "Too few / Extra parameter in call" . In
+   C++ missing trailing arguments come from the default arguments (DEFAULT_ARGUMENT),
+   calls to inline functions may be expanded in place (EXPAND_INLINE_CALL), and a
+   function returning a class or a member function pointer gets a hidden return slot
+   (ADD_RESULT_ARGUMENT). An intrinsic function (SC_INTRINSIC) is exempt from the
    promotion and "no prototype" checks. */
 #include <dos.h>
 #include "CALLCHK.H"
@@ -27,9 +27,10 @@
 #include "MSG.H"
 #include "POOL.H"
 
-/* PROMOTE_CALL_ARGUMENT: the default argument promotions for an argument with no parameter to match:
-   analyse it, reject void and classes that need a constructor (TYPE_ATTRS bit 4), turn
-   enums and small integers into int (or long for long kinds) and float into double. */
+/* PROMOTE_CALL_ARGUMENT: the default argument promotions for an argument with no
+   parameter to match: analyse it, reject void and classes that need a constructor
+   (TYPEF_CTOR), turn enums and small integers into int (or long for long kinds) and
+   float into double. */
 static unsigned int far pascal PROMOTE_CALL_ARGUMENT(unsigned int expression)
 {
     register unsigned int node=expression;
@@ -37,12 +38,12 @@ static unsigned int far pascal PROMOTE_CALL_ARGUMENT(unsigned int expression)
     node=NODE_ENUM_TO_INT(CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(node,0,0)));
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_VOID)
         node=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
-    else if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x40) &&
-            (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&4))
+    else if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&TAG_KIND) &&
+            (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_CTOR))
         node=REPORT_EXPR_ERROR(MSG_ITEMS_TYPE_NEED,FORMAT_TYPE(EXPR_W(node,EXPR_TYPE)),0L,node);
-    else if(EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&1)
+    else if(EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND)
         node=CONVERT_EXPR_TO_TYPE((int)TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)>TK_UINT?LONG_TYPE:INT_TYPE,node,0);
-    else if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&2) &&
+    else if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&REAL_KIND) &&
             (int)TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)<TK_LDOUBLE)
         node=CONVERT_EXPR_TO_TYPE(DOUBLE_TYPE,node,0);
     return node;
@@ -89,26 +90,26 @@ static void far pascal RESOLVE_CALLEE(unsigned int input,unsigned int far *selec
         if(symbol) LOWER_VIRTUAL_CALL(node,selected);
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL && (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_INTRINSIC &&
             ((SYM_B(symbol,SYM_INLINE_ACCESS)&3)==1 || (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==2)) {
-            *restricted=(SYM_W(symbol,SYM_FUNC_FLAGS)&4) && NO_ERRORS_YET &&
+            *restricted=(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_INLINE_ACTIVE) && NO_ERRORS_YET &&
                 (EXPAND_INLINES_FLAG || (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==2);
-            if(!(SYM_B(symbol,SYM_FLAGS)&2)) {
+            if(!(SYM_B(symbol,SYM_FLAGS)&SFLAG_DEFINED)) {
                 REPORT_DIAGNOSTIC_AT(MSG_NO_BODY_DEFINED_THIS,FORMAT_SYMBOL(symbol),0L,EXPR_W(node,EXPR_SRC_LINE),0);
                 *restricted=0;
             } else if(!*restricted)
                 QUEUE_DEFERRED_SYMBOL(symbol);
         }
     }
-    if((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14) &&
-        TYPE_W(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==0x12)
+    if((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+        TYPE_W(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         EXPR_W(node,EXPR_LEFT)=MAKE_DEREFERENCE(EXPR_W(node,EXPR_LEFT));
     *type_out=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
     EXPR_W(node,EXPR_TYPE)=TYPE_W(*type_out,TYPE_KIND)==TK_FUNCTION?TYPE_W(*type_out,TYPE_TARGET):0;
 }
 
-/* REPORT_ARGUMENT_MISMATCH: reports a bad argument at its source line. error is the base
-   message (77, MSG_TYPE_MISMATCH_77): one is added when the parameter has a name (then
-   printed instead of the position), two when the called symbol is unknown, which picks
-   among messages 77..80. */
+/* REPORT_ARGUMENT_MISMATCH: reports a bad argument at its source line. error is the
+   first of four messages in a row, MSG_TYPE_MISMATCH_77: one is added when the
+   parameter has a name (then printed instead of the position), two when the called
+   symbol is unknown. */
 void far pascal REPORT_ARGUMENT_MISMATCH(unsigned int expression,register unsigned int formal,
     unsigned int symbol,int position,register unsigned int error)
 {
@@ -145,16 +146,16 @@ static unsigned int far pascal CONVERT_CALL_ARGUMENT(unsigned int expression,uns
     node=NULL_CONSTANT_TO_POINTER(type,node);
     if(IS_ASSIGNABLE_TYPE(type,EXPR_W(node,EXPR_TYPE),1))
         return CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(node),0);
-    REPORT_ARGUMENT_MISMATCH(node,formal,symbol,position,0x4D);
+    REPORT_ARGUMENT_MISMATCH(node,formal,symbol,position,MSG_TYPE_MISMATCH_77);
     return REPORT_EXPR_ERROR_PLAIN(0,node);
 }
 
-/* ADD_RESULT_ARGUMENT: for a call node returning a struct/class (other than a plain 1, 2 or 4 byte
-   one) or a member function pointer, passes the address of a place for the result as
-   a hidden extra argument and rewrites the call into *(call, &place). The place is
-   "other" (a copy of it) when the caller already has a compatible destination, else a
-   new local temporary, destroyed at the end of the full expression in C++. The cast
-   uses a far pointer (kind 0x0F); token 0x18 (TOK_STAR) makes the dereference. */
+/* ADD_RESULT_ARGUMENT: for a call node returning a struct/class (other than a plain 1,
+   2 or 4 byte one) or a member function pointer, passes the address of a place for the
+   result as a hidden extra argument and rewrites the call into *(call, &place). The
+   place is "other" (a copy of it) when the caller already has a compatible destination,
+   else a new local temporary, destroyed at the end of the full expression in C++. The
+   cast uses a far pointer (kind TK_FAR_PTR); TOK_STAR makes the dereference. */
 static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,register unsigned int other)
 {
     unsigned int first;
@@ -162,9 +163,9 @@ static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,re
     unsigned int size;
     unsigned int record;
 
-    /* Original deliberately retains only AX of the DX:AX size result. */
+    /* the size is cut to a word */
     size=(unsigned int)TYPE_SIZE(EXPR_W(node,EXPR_TYPE));
-    if(!(TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&4) && (size==1 || size==2 || size==4)) return node;
+    if(!(TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_CTOR) && (size==1 || size==2 || size==4)) return node;
     if(other && !TYPES_COMPATIBLE(EXPR_W(other,EXPR_TYPE),EXPR_W(node,EXPR_TYPE),1)) other=0;
     if(!other) {
         record=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
@@ -173,9 +174,9 @@ static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,re
             SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS)=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(record),EXPR_W(node,EXPR_TYPE),SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS));
     } else
         first=COPY_EXPR_TREE(other);
-    second=ANALYZE_EXPRESSION(MAKE_CAST_NODE(MAKE_POINTER_TYPE(EXPR_W(node,EXPR_TYPE),0x0F,0),MAKE_ADDRESS_OF(first)),0,0);
+    second=ANALYZE_EXPRESSION(MAKE_CAST_NODE(MAKE_POINTER_TYPE(EXPR_W(node,EXPR_TYPE),TK_FAR_PTR,0),MAKE_ADDRESS_OF(first)),0,0);
     EXPR_W(node,EXPR_RIGHT)=MAKE_LIST_NODE(COPY_EXPR_TREE(second),EXPR_W(node,EXPR_RIGHT));
-    EXPR_B(EXPR_W(node,EXPR_RIGHT),EXPR_NODE_FLAGS)|=1;
+    EXPR_B(EXPR_W(node,EXPR_RIGHT),EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_STAR,JOIN_COMMA_EXPR(node,second)),0,0);
     return node;
 }
@@ -200,15 +201,15 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0)
         return REPORT_EXPR_ERROR_PLAIN(0,node);
     RESOLVE_CALLEE(node,&selected,&restricted,&symbol,&type);
-    if(!CPP_MODE && (TYPE_B(type,TYPE_FUNC_FLAGS)&8)) {
+    if(!CPP_MODE && (TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE)) {
         if(symbol) {
             if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_INTRINSIC)
                 REPORT_DIAGNOSTIC(MSG_CALL_FUNCTION_NO,SYMBOL_NAME_TEXT(symbol),0L);
         } else
             REPORT_CURRENT_TOKEN(MSG_CALL_FUNCTION_NO_360);
     }
-    warned=(TYPE_B(type,TYPE_FUNC_FLAGS)&4) || (TYPE_B(type,TYPE_FUNC_FLAGS)&8);
-    parameters=(TYPE_B(type,TYPE_FUNC_FLAGS)&8)?0:TYPE_W(type,TYPE_PARAMS);
+    warned=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS) || (TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE);
+    parameters=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE)?0:TYPE_W(type,TYPE_PARAMS);
     argument=EXPR_W(node,EXPR_RIGHT);
     if(TYPE_SIZE(EXPR_W(node,EXPR_TYPE))==0L && EXPR_W(node,EXPR_TYPE)!=VOID_TYPE &&
             TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)!=TK_UNDEFINED)
@@ -224,17 +225,17 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     if(CPP_MODE && TYPE_W(type,TYPE_MEMBER_CLASS)!=0) {
         position=0;
         if(symbol && SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR &&
-                (TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4))
+                (TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
             position=-1;
     }
     while(argument) {
-        EXPR_B(argument,EXPR_NODE_FLAGS)|=1;
+        EXPR_B(argument,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
         if(!parameters) {
             if(!warned) {
                 text=0L;
-                error=0x60;
+                error=MSG_EXTRA_PARAMETER_CALL;
                 if(symbol) {
-                    error=0x61;
+                    error=MSG_EXTRA_PARAMETER_CALL_97;
                     text=(long)(CPP_MODE?FORMAT_SYMBOL(symbol):SYMBOL_NAME_TEXT(symbol));
                 }
                 REPORT_DIAGNOSTIC_AT(error,(char far *)text,0L,EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_SRC_LINE),0);
@@ -246,7 +247,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
             EXPR_W(argument,EXPR_RIGHT)=CONVERT_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
         else
             EXPR_W(argument,EXPR_RIGHT)=CONVERT_CALL_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
-        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40)
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&TAG_KIND)
             REPORT_DIAGNOSTIC_AT(MSG_STRUCTURE_PASSED_VALUE,(char far *)0,0L,EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_SRC_LINE),0);
         if(parameters)
             parameters=FORMAL_W(parameters,FORMAL_NEXT);
@@ -258,22 +259,22 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     /* parameters left over: too few arguments */
     if(parameters) {
         text=0L;
-        error=0x2D;
+        error=MSG_TOO_FEW_PARAMETERS;
         if(symbol) {
-            error=0x2E;
+            error=MSG_TOO_FEW_PARAMETERS_46;
             text=(long)(CPP_MODE?FORMAT_SYMBOL(symbol):SYMBOL_NAME_TEXT(symbol));
         }
         node=REPORT_EXPR_ERROR(error,text,0L,node);
     }
-    EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     if(restricted && EXPR_W(node,EXPR_OP)==EOP_CALL && NO_ERRORS_YET) {
         ++SUPPRESS_WARNINGS_DEPTH;
         node=EXPAND_INLINE_CALL(node);
         --SUPPRESS_WARNINGS_DEPTH;
-    } else if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x40) ||
-            (((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14) &&
+    } else if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&TAG_KIND) ||
+            (((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
               TYPE_W(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) &
-             (TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_PTR_MODE)==0x0B)))
+             (TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_PTR_MODE)==TO_MEMBER)))
         node=ADD_RESULT_ARGUMENT(node,other);
     return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(selected,node),0,0);
 }
@@ -291,7 +292,7 @@ unsigned int far pascal ANALYZE_CALL(unsigned int expression,unsigned int other)
         node=PREPARE_CALL(node,&selected);
     type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
     if(TYPE_W(type,TYPE_KIND)!=TK_FUNCTION &&
-            !((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) &&
+            !((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) &&
             TYPE_W(type,TYPE_KIND)!=TK_UNDEFINED)
         return REPORT_EXPR_ERROR_PLAIN(MSG_CALL_NONFUNCTION,node);
     if(EXPR_W(node,EXPR_OP)==EOP_CALL)

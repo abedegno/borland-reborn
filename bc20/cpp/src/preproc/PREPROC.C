@@ -37,7 +37,7 @@
    #endif.  DIRECTIVE_MODE tells it which directive it found, by the code
    in DIRECTIVE_TABLE: 4, 5 and 7 open a group (#ifdef, #ifndef, #if),
    6 is #endif, 8 #else and 10 #elif (read from how the codes are used).
-   The #if expression is evaluated by EVAL_CONSTANT_CONDITION (CPPIFEXP.C),
+   The #if expression is evaluated by CPP_EVAL_PP_CONDITION (CPPIFEXP.C),
    called directly, which leaves the value in TOKEN_CONST_VALUE.
    Text is collected in the token text buffer (TOKEN_PTR, in the buffer
    named TOKEN_TEXT_BUFFER); names go to NAME_BUFFER. */
@@ -486,9 +486,9 @@ static void near pascal SAVE_LINE_MARKER(int value)
 }
 
 /* ---- PARSE_CONDITIONAL (CPP 0A35:072A) ---- */
-/* CPP.EXE edit: #if and #elif call EVAL_CONSTANT_CONDITION (CPPIFEXP.C, CPP 0B39:000D) directly
+/* CPP.EXE edit: #if and #elif call CPP_EVAL_PP_CONDITION (CPPIFEXP.C, CPP 0B39:000D) directly
    with a far call; BCC calls through the pointer EVAL_EXPRESSION. */
-extern int far pascal EVAL_CONSTANT_CONDITION(void);
+extern int far pascal CPP_EVAL_PP_CONDITION(void);
 static void near CONDITIONAL_SCAN();
 static void near SAVE_LINE_MARKER(int value);
 extern unsigned long  TOKEN_CONST_VALUE;
@@ -500,7 +500,7 @@ extern unsigned long  TOKEN_CONST_VALUE;
 static void near pascal PARSE_CONDITIONAL(int value)
 {
     INPUT_INDEX--;
-    value = EVAL_CONSTANT_CONDITION();
+    value = CPP_EVAL_PP_CONDITION();
     INPUT_INDEX--;
     if (value != 0 && TOKEN_CONST_VALUE != 0L) {
         SAVE_LINE_MARKER(1);
@@ -722,7 +722,7 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
                 if(!enabled) REPORT_ERROR(MSG_MISPLACED_ELIF);
                 else if(!skip) {
                     --INPUT_INDEX;
-                    if(!EVAL_CONSTANT_CONDITION()) continue;
+                    if(!CPP_EVAL_PP_CONDITION()) continue;
                     if(TOKEN_CONST_VALUE!=0L) break;
                     continue;
                 }

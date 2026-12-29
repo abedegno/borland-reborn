@@ -9,7 +9,6 @@
 /* EXPR_OP of a node: those of the compiler's that the debugger looks at */
 #define EOP_SYMBOL	1		/* EXPR_LEFT is its number, EXPR_RIGHT a distance from it */
 #define EOP_REAL	3		/* a constant of 80 bits */
-#define EOP_REGISTER	4		/* EXPR_RIGHT is the register's place in `registers' */
 #define EOP_5		5		/* not known; SHOWVAL.C does not look for these two */
 #define EOP_6		6
 #define EOP_BOTH	0x29		/* works out both and has the value of the left one */

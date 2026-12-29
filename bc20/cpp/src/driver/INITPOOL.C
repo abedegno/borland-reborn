@@ -3,10 +3,10 @@
 /* CPP.EXE module INITPOOL (image 0x5D4A..0x601B, frame 05D4h): source taken from the
    BCC.EXE reconstruction (bc20/bcc/src/driver/INITPOOL.C), all five
    functions in BCC's order, with CPP.EXE's edits marked "CPP.EXE edit" (BEGIN_SESSION,
-   END_SESSION, OPEN_SESSION_SOURCE, BEGIN_BACKEND_PHASE and removed calls in
+   CPP_END_COMPILE, OPEN_SESSION_SOURCE, CPP_BEGIN_OUTPUT and removed calls in
    INIT_POOLS_AND_KEYWORDS). */
 /* Role: start and end of preprocessing one file: pools, keywords, opening the source and
-   the output. Entry points: BEGIN_SESSION, END_SESSION, BEGIN_BACKEND_PHASE. */
+   the output. Entry points: BEGIN_SESSION, CPP_END_COMPILE, CPP_BEGIN_OUTPUT. */
 #include <dos.h>
 #include "INITPOOL.H"
 #include "MSG.H"
@@ -19,10 +19,10 @@
    expression and string pools and enters every keyword into the name table
    (TOKEN_NAMES[token] = its name record), and the lexer state is reset.
    SESSION_PHASE tracks the session: 0 none, 1 source open, 2 output started.
-   BEGIN_BACKEND_PHASE is the switch from 1 to 2 (the name is BCC's: there it started the
+   CPP_BEGIN_OUTPUT is the switch from 1 to 2 (the name is BCC's: there it started the
    code generator). In CPP.EXE it only calls INIT_SEGMENT_NAMES (SEGNAMES.C), which
    defines the predefined macros and creates the .i output file.
-   END_SESSION records the free-memory low-water mark, closes the output file and frees
+   CPP_END_COMPILE records the free-memory low-water mark, closes the output file and frees
    everything allocated under the session's owner tag (INIT_OPTION).
    BCC's BEGIN_SESSION also reserved memory for its overlays and installed the back-end
    hook table; CPP.EXE has neither. */
@@ -47,7 +47,7 @@ void far pascal BEGIN_SESSION(char far *name)   /* Opens the source file name an
    instead of SHUT_DOWN_BACKEND(status) under SESSION_PHASE==2 the output file is closed
    unconditionally (CLOSE_OUTPUT_FILE, CPP 11FF:00C1, no arguments; status is unused but
    still popped: retf 2). */
-void far pascal END_SESSION(unsigned int status)
+void far pascal CPP_END_COMPILE(unsigned int status)
 {
     long elapsed;
     elapsed=HEAP_SPACE_BELOW_LIMIT();
@@ -86,7 +86,7 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
    a 6-byte table by the model byte, like BCC's INIT_SEGMENT_NAMES), so BCC's name is
    kept (SEGNAMES.C). No INIT_BACKEND, segment definitions or dependency list, and
    no register variable (no push si). */
-void far pascal BEGIN_BACKEND_PHASE(void)
+void far pascal CPP_BEGIN_OUTPUT(void)
 {
     if(SESSION_PHASE==2)
         return;
