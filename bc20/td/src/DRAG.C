@@ -1,4 +1,5 @@
 /* target: ovr169 */
+/* tprof: ovr120 */
 /* opts: -mm -O -d -Y -Z */
 /* DRAG.C: moves or sizes a window by an outline, with the keys or the mouse */
 #include "MOUSE.H"

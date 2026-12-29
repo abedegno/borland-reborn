@@ -264,7 +264,7 @@ void far waitForRemote(void)
 			breakWanted = 0;
 			remoteStop();
 		}
-		if (!received())
+		if (!havePacket())
 			continue;
 		programState = arrived.state;
 		exitCode = arrived.exitCode;
@@ -279,7 +279,7 @@ void far waitForRemote(void)
 		if (programState == PS_OVERLAY) {
 			overlayEvent(arrived.overlaySegment, arrived.overlayOffset, arrived.exitCode);
 			send.length = 0;
-			sendPacket();
+			transmitWholePacket();
 			continue;
 		}
 		if (stopped != 0) {

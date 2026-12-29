@@ -99,14 +99,14 @@ char remoteHasFpu;
 static void near acknowledge(void)
 {
 	send.length = 0;
-	sendPacket();
+	transmitWholePacket();
 }
 
 void far pascal commandRemote(char command)
 {
 	send.length = 1;
 	COMMAND = command;
-	sendPacket();
+	transmitWholePacket();
 }
 
 void far awaitHello(void)
@@ -116,12 +116,12 @@ void far awaitHello(void)
 			fatal("\nInterrupted");
 		acknowledge();
 		waitTicks(HELLO_TICKS);
-	} while (!received() || ANSWER(struct hello).mark != R_HELLO);
+	} while (!havePacket() || ANSWER(struct hello).mark != R_HELLO);
 	remoteCpu = ANSWER(struct hello).cpu;
 	remoteHasFpu = ANSWER(struct hello).fpu;
 	if (ANSWER(struct hello).version != VERSION_DOS)
 		if (ANSWER(struct hello).version == VERSION_WINDOWS)
-			setNoWait();
+			doWithoutWaiting();
 		else
 			fatal("Wrong version of TDREMOTE");
 }
@@ -132,8 +132,8 @@ char far pascal getByteFromRemote(register address *from)
 	COMMAND = R_READMEMORY;
 	ARGUMENTS(struct memoryArguments)->length = 1;
 	ARGUMENTS(struct memoryArguments)->at = *from;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	return ANSWER(char);
 }
 
@@ -144,22 +144,22 @@ void far pascal writeRemoteByteTo(register address *to, char c)
 	ARGUMENTS(struct memoryArguments)->length = 1;
 	ARGUMENTS(struct memoryArguments)->at = *to;
 	ARGUMENTS(struct memoryArguments)->data[0] = c;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 }
 
 void far readRemoteState(void)
 {
 	send.length = 1;
 	COMMAND = R_READREGS;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	programRegs = ANSWER(struct regs);
 	if (remoteHasFpu) {
 		send.length = 1;
 		COMMAND = R_READFPU;
-		sendPacket();
-		waitSecond();
+		transmitWholePacket();
+		waitReplyInOneSecond();
 		savedFpu = ANSWER(fpuState);
 	}
 }
@@ -169,14 +169,14 @@ void far sendProgramState(void)
 	send.length = sizeof(struct regs) + 2;		/* one byte more than is needed */
 	COMMAND = R_WRITEREGS;
 	*ARGUMENTS(struct regs) = programRegs;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	if (remoteHasFpu) {
 		send.length = sizeof(fpuState) + 2;
 		COMMAND = R_WRITEFPU;
 		*ARGUMENTS(fpuState) = savedFpu;
-		sendPacket();
-		waitSecond();
+		transmitWholePacket();
+		waitReplyInOneSecond();
 	}
 }
 
@@ -185,8 +185,8 @@ long far pascal remoteStampOfFile(register char *path)
 	send.length = strlen(path) + 3;
 	COMMAND = R_FILETIME;
 	strcpy(ARGUMENTS(char), nameIn(path));
-	sendPacket();
-	waitReply();
+	transmitWholePacket();
+	waitForReply();
 	return ANSWER(long);
 }
 
@@ -207,7 +207,7 @@ void far killRemoteProgram(void)
 		do {
 			if (goOn)
 				runRemote();
-			waitSecond();
+			waitReplyInOneSecond();
 			programState = ANSWER(char);
 			answer = whatArrived();
 			goOn = answer == AR_GO_ON;
@@ -217,19 +217,19 @@ void far killRemoteProgram(void)
 	if (isWindows()) {
 		state = programState;
 		do {
-			waitSecond();
+			waitReplyInOneSecond();
 			programState = ANSWER(char);
 			answer = whatArrived();
 		} while (answer != AR_STOPPED);
 		programState = state;
 	} else
-		waitSecond();
+		waitReplyInOneSecond();
 }
 
 void far emptyRemoteProgram(void)
 {
 	commandRemote(R_NEWPROGRAM);
-	waitSecond();
+	waitReplyInOneSecond();
 }
 
 int far pascal upload(register char *path)
@@ -244,8 +244,8 @@ int far pascal upload(register char *path)
 	COMMAND = R_RECEIVEFILE;
 	ARGUMENTS(struct fileArguments)->time = fileTime(path);
 	strcpy(ARGUMENTS(struct fileArguments)->name, nameIn(path));
-	sendPacket();
-	waitReply();
+	transmitWholePacket();
+	waitForReply();
 	left = positionInfo(file);
 	lseek(file, 0L, SEEK_SET);
 	while (left > 0) {
@@ -254,13 +254,13 @@ int far pascal upload(register char *path)
 			n = left;
 		send.length = n + 1;
 		read(file, ARGUMENTS(char), n);
-		sendPacket();
-		waitReply();
+		transmitWholePacket();
+		waitForReply();
 		left -= n;
 	}
 	close(file);
 	acknowledge();
-	waitReply();
+	waitForReply();
 	return ANSWER(char);
 }
 
@@ -277,9 +277,9 @@ int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 	send.length = strlen(name) + strlen(arguments) + 7;
 	strcpy(ARGUMENTS(char), name);
 	strcpy(ARGUMENTS(char) + strlen(name) + 1, arguments);
-	sendPacket();
+	transmitWholePacket();
 	do {
-		waitReply();
+		waitForReply();
 		result = ANSWER(struct loaded).result;
 		switch (result) {
 		case TELL_MESSAGE:
@@ -318,8 +318,8 @@ void far pascal reportOverlays(void far *hook)
 	COMMAND = R_OVERLAYHOOK;
 	send.length = 5;
 	*ARGUMENTS(void far *) = hook;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 }
 
 void far runRemote(void)
@@ -339,8 +339,8 @@ static void far pascal writePort(register int port, register int value, char isW
 	ARGUMENTS(struct portArguments)->port = port;
 	ARGUMENTS(struct portArguments)->value = value;
 	send.length = 6;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 }
 
 void far outputRemoteByte(register int port, unsigned char value)
@@ -359,8 +359,8 @@ static int far pascal readPort(register int port, char isWord)
 	ARGUMENTS(struct portArguments)->isWord = isWord;
 	ARGUMENTS(struct portArguments)->port = port;
 	send.length = 4;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	if (!isWord)
 		ANSWER(int) &= 0xFF;
 	return ANSWER(int);
@@ -383,8 +383,8 @@ void far pascal fillRemote(address to, char c, register int n)
 	ARGUMENTS(struct fillArguments)->value = c;
 	COMMAND = R_FILLMEMORY;
 	send.length = 8;
-	sendPacket();
-	waitReply();
+	transmitWholePacket();
+	waitForReply();
 }
 
 void far pascal remoteMoveBytes(address to, address from, register int n)
@@ -394,15 +394,15 @@ void far pascal remoteMoveBytes(address to, address from, register int n)
 	ARGUMENTS(struct moveArguments)->length = n;
 	COMMAND = R_MOVEMEMORY;
 	send.length = 11;
-	sendPacket();
-	waitReply();
+	transmitWholePacket();
+	waitForReply();
 }
 
 /* TDREMOTE's answer is a memoryInfo. WREMOTE's has only 18 bytes with another meaning */
 void far pascal readMemoryInfo(register memoryInfo *to)
 {
 	commandRemote(R_MEMORYINFO);
-	waitSecond();
+	waitReplyInOneSecond();
 	*to = ANSWER(memoryInfo);
 }
 
@@ -420,8 +420,8 @@ int far pascal sendRemoteBytes(register int file, address to, long n)
 		COMMAND = R_WRITEMEMORY;
 		ARGUMENTS(struct memoryArguments)->length = part;
 		ARGUMENTS(struct memoryArguments)->at = to;
-		sendPacket();
-		waitSecond();
+		transmitWholePacket();
+		waitReplyInOneSecond();
 		n -= MEMORY_PART;
 		to.segment += MEMORY_PART >> 4;
 	}
@@ -439,8 +439,8 @@ int far pascal copyToDisk(register int file, address from, long n)
 		COMMAND = R_READMEMORY;
 		ARGUMENTS(struct memoryArguments)->length = part;
 		ARGUMENTS(struct memoryArguments)->at = from;
-		sendPacket();
-		waitSecond();
+		transmitWholePacket();
+		waitReplyInOneSecond();
 		if (write(file, reply.data, part) != part)
 			return -1;
 		n -= MEMORY_PART;
@@ -511,8 +511,8 @@ void far * far blockOfHandle(register int handle, int isLocal)
 	ARGUMENTS(struct handleArguments)->handle = handle;
 	ARGUMENTS(struct handleArguments)->isLocal = isLocal;
 	send.length = 4;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	return ANSWER(void far *);
 }
 
@@ -521,8 +521,8 @@ void far procedureOfWindow(register int window, register address *to)
 	COMMAND = R_WINDOWPROC;
 	*ARGUMENTS(int) = window;
 	send.length = 3;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	*to = ANSWER(address);
 }
 
@@ -532,8 +532,8 @@ void far procedureThere(int module, register int number, register address *to)
 	ARGUMENTS(struct moduleArguments)->module = module;
 	ARGUMENTS(struct moduleArguments)->number = number;
 	send.length = 5;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	*to = ANSWER(address);
 }
 
@@ -544,9 +544,9 @@ void far getLines(int what, register int handle, void (far *visit)(char *line))
 	ARGUMENTS(struct listArguments)->what = what;
 	ARGUMENTS(struct listArguments)->handle = handle;
 	send.length = 4;
-	sendPacket();
+	transmitWholePacket();
 	for (;;) {
-		waitSecond();
+		waitReplyInOneSecond();
 		if (ANSWER(struct line).isLast)
 			break;
 		visit(ANSWER(struct line).text);
@@ -559,8 +559,8 @@ void far answerChoice(char key)
 	COMMAND = R_SELECT;
 	send.length = 2;
 	*ARGUMENTS(char) = key;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	readRemoteState();
 }
 
@@ -570,8 +570,8 @@ int far moduleSegment(register int number, register int module)
 	ARGUMENTS(struct segmentArguments)->number = number;
 	ARGUMENTS(struct segmentArguments)->module = module;
 	send.length = 5;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	return ANSWER(int);
 }
 
@@ -582,8 +582,8 @@ int far usersOfModule(register int module)
 	COMMAND = R_MODULE;
 	*ARGUMENTS(int) = module;
 	send.length = 3;
-	sendPacket();
-	waitSecond();
+	transmitWholePacket();
+	waitReplyInOneSecond();
 	return ANSWER(int);
 }
 
@@ -592,8 +592,8 @@ int far dllFromPath(register char *path)
 	send.length = strlen(path) + 3;
 	COMMAND = R_MODULENAME;
 	strcpy(ARGUMENTS(char), path);
-	sendPacket();
-	waitReply();
+	transmitWholePacket();
+	waitForReply();
 	return ANSWER(int);
 }
 
@@ -602,14 +602,14 @@ void far tellStop(void)
 {
 	*ARGUMENTS(char) = stopsAtStart(ANSWER(struct stopped).module);
 	send.length = 2;
-	sendPacket();
+	transmitWholePacket();
 }
 
 void far moduleArrived(void)
 {
 	*ARGUMENTS(char) = moduleAdded(ANSWER(struct stopped).text, ANSWER(struct stopped).module, ANSWER(struct stopped).isLibrary);
 	send.length = 2;
-	sendPacket();
+	transmitWholePacket();
 }
 
 void far forgetLibrary(void)

@@ -1,4 +1,5 @@
 /* target: ovr143 */
+/* tprof: ovr091 */
 /* opts: -mm -O -d -Y -Z */
 /* NAMELIST.C: all names of the symbol table that begin with what was typed */
 #include "SYMBOLS.H"

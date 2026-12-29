@@ -86,7 +86,7 @@ int far pascal openSizedLog(place *size)
 				logLines = newList(0);
 			l = w->data;
 			redraw = 1;
-			if ((*l = newListPane(0, logLines, LP_LIST)) == 0)
+			if ((*l = buildListPane(0, logLines, LP_LIST)) == 0)
 				return noRoomForWindow(w);
 			showLogTitle(w);
 			changePane(w, 1);
@@ -402,7 +402,7 @@ void far drawLog(register window *w, register int what)
 
 int far markLogLine(register window *w, register int what)
 {
-	return markList(w, *(listPane **)w->data, what, 0);
+	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
 void far arrangeLogPane(register window *w)

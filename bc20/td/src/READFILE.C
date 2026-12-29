@@ -1,4 +1,5 @@
 /* target: ovr107 */
+/* tprof: ovr138 */
 /* opts: -mm -O -d -Y -Z */
 /* READFILE.C: files that are read through a buffer */
 #include <fcntl.h>
@@ -306,6 +307,7 @@ int far pascal readFileBlock(char *to, register int n, readFile *f)
 	return wanted - n;
 }
 
+#ifndef PROFILER
 /* ---- all files, when the program ends */
 
 int far markFile(register readFile *f)
@@ -349,6 +351,7 @@ void far reopenFiles(void)
 	forEach(openFiles, (visitor)openIfClosed, 0);
 	findWindow((windowTest)reopenItsFile, 0);
 }
+#endif
 
 int far closeFileQuietly(register readFile *f)
 {

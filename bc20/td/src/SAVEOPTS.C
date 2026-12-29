@@ -1,4 +1,5 @@
 /* target: ovr130 */
+/* tprof: ovr118 */
 /* opts: -mm -O -d -Y -Z */
 /* SAVEOPTS.C: "Save options" of the Options menu */
 #include "CONFIG.H"

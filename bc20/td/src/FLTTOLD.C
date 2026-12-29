@@ -1,4 +1,5 @@
 /* target: seg051 */
+/* tprof: seg051 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* FLTTOLD.C: float and double to long double */

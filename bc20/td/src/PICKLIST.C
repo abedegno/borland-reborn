@@ -1,4 +1,5 @@
 /* target: ovr166 */
+/* tprof: ovr123 */
 /* opts: -mm -O -d -Y -Z */
 /* PICKLIST.C: lets the user select a line of a list, in a dialog */
 #include "DIALOG.H"
@@ -16,7 +17,11 @@ extern dialog listDialog;		/* 663Eh: the list, OK, Cancel and Help */
 #define LEAST_WIDTH	21
 #define MOST_WIDTH	60
 #define MOST_ROWS	15
+#ifdef PROFILER
+#define LIST_LINE	180
+#else
 #define LIST_LINE	231		/* number of the text in the last line of the screen */
+#endif
 
 int far listDialogEvent(register dialog *d, int item, int event, register request *r)
 {

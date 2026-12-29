@@ -1,4 +1,5 @@
 /* target: ovr188 */
+/* tprof: ovr134 */
 /* opts: -mh -O -d -Y -Z -zRMSGNAMES_TEXT -zTCODE */
 /* MSGNAMES.C: the names of Windows's messages, their numbers, and the classes in which the user can choose them. The file is
    compiled for the huge model, where a file has a data segment of its own, and the switches -zR and -zT give this segment the

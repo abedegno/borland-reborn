@@ -1,0 +1,27 @@
+# Turbo Profiler, TPROF.EXE of Borland C++ 2.0. Its sources are those of ../td with a line `tprof:`; src/ here is for the
+# ones that only TPROF.EXE has. ../td/tools/image.py reads this file, adds -DPROFILER to the compile command and
+# ../td/src/include to the directories of headers. Exhume's match.py and verify.py are not used for this program:
+# ../td/tools/multiseg.py compares with the image alone
+[project]
+name = "Turbo Profiler, TPROF.EXE of Borland C++ 2.0"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build/obj"
+
+[binary]
+exe = "../../toolchains/BC20/IDE/TPROF.EXE"
+dgroup_para = 0x1C3E
+overlay_segment = "ovr(\\d{3})"
+
+[toolchain]
+profile = "../../bc20/td/profile"
+stage = ["../td/build/toolchain"]
+dos = "auto"
+
+[toolchain.compilers.TC201]
+stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "../td/build/toolchain/TASM.EXE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"

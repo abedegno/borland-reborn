@@ -261,7 +261,7 @@ int far doInStatusList(register window *w, register int key)
 
 int far markRegister(register window *w, register int what)
 {
-	return markList(w, LISTS(w)->registers, what, 0);
+	return markCurrentItem(w, LISTS(w)->registers, what, 0);
 }
 
 /* these two panes have no horizontal bar */
@@ -271,7 +271,7 @@ int far markControl(register window *w, register int what)
 		what |= BA_DRAW_VERTICAL;
 	else if (what & PM_SIDEWAYS)
 		return 0;
-	return markList(w, LISTS(w)->control, what, 0);
+	return markCurrentItem(w, LISTS(w)->control, what, 0);
 }
 
 int far markStatusBar(register window *w, register int what)
@@ -280,7 +280,7 @@ int far markStatusBar(register window *w, register int what)
 		what |= BA_DRAW_VERTICAL;
 	else if (what & PM_SIDEWAYS)
 		return 0;
-	return markList(w, LISTS(w)->status, what, 0);
+	return markCurrentItem(w, LISTS(w)->status, what, 0);
 }
 
 /* the control bits and the status bits get 7 columns each, at the right */

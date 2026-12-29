@@ -1,4 +1,5 @@
 /* target: seg009 */
+/* tprof: seg026 */
 /* opts: -mm -O -d -Y -Z */
 /* HINTLINE.C: the last line of the screen, which says what the function keys do, and the debugger's state at the right of
    the menu line */

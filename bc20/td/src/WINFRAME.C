@@ -1,4 +1,5 @@
 /* target: ovr106 */
+/* tprof: ovr136 */
 /* opts: -mm -O -d -Y */
 /* WINFRAME.C: opens windows with their panes, changes their size, and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
@@ -371,6 +372,7 @@ void far fitAllWindows(void)
 	bringToFront(front);
 }
 
+#ifndef PROFILER
 /* write the title and the lines of the current pane into the Log window, but no empty lines */
 int far logContents(register window *w)
 {
@@ -408,6 +410,7 @@ int far logContents(register window *w)
 	}
 	return 1;
 }
+#endif
 
 /* the size of W is changed by hand: the Module window and the Watches window no longer share the screen */
 void far pascal leaveTiling(register window *w)

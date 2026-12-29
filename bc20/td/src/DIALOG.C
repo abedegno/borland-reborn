@@ -1,4 +1,5 @@
 /* target: ovr117 */
+/* tprof: ovr133 */
 /* opts: -mm -O -d -Y -Z */
 /* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened
    below them. The names of the uninitialised variables and of the functions with stubs are chosen to fit their order */
@@ -46,7 +47,7 @@ int far lineWasClicked(window *w, int row, int line);
 int far scrollListPane(window *w, int what);
 int far dialogToKey(window *w, int key);
 
-static listKeys keyFunctions[] = { listKey, findSortedKey, findKey };
+static listKeys keyFunctions[] = { listKey, findSortedLine, findAnyLine };
 /* keys that belong to the text and not to its history */
 static int editingKeys[] = { K_LEFT, K_RIGHT, K_HOME, K_END, K_BACKSPACE, K_CTRL_S, K_CTRL_D, K_CTRL_H, 0 };
 static paneType inputPane = { showPane, inputKey, lineWasClicked, scrollListPane, 0, 0 };
@@ -94,7 +95,7 @@ static int near canType(void)
 /* does the current pane have an arrow that opens the history? */
 static int near pascal hasArrow(register window *w)
 {
-	return insideHeight(w) == 1 && lineCount(dialogFocus->lines) > 1;
+	return insideHeight(w) == 1 && getSizeOfList(dialogFocus->lines) > 1;
 }
 
 /* the pane without the place of the arrow; gives back whether it was so before */
@@ -136,7 +137,7 @@ void far showPane(register window *w, register int what)
 		w->colours->background = w->colours->barBackground;
 	was = reserveRight(w);
 	if (listFunction)
-		showLinesAndCursor(w, dialogFocus->lines, what);
+		showListAndCursor(w, dialogFocus->lines, what);
 	else
 		showList(w, dialogFocus->lines, what);
 	releaseRight(w, was);
@@ -228,7 +229,7 @@ int far scrollListPane(register window *w, register int what)
 			}
 		}
 	} else if (canType() && hasArrow(w)) {
-		int several = lineCount(dialogFocus->lines) > 1;
+		int several = getSizeOfList(dialogFocus->lines) > 1;
 
 		if (what == BA_DRAW) {
 			place at;
@@ -248,7 +249,7 @@ int far scrollListPane(register window *w, register int what)
 		} else if (several && what == BA_PRESSED)
 			result = historyWanted = 1;
 	} else if (what == BA_DRAW) {
-		int count = lineCount(dialogFocus->lines);
+		int count = getSizeOfList(dialogFocus->lines);
 		int position;
 		place at;
 		int height;
@@ -288,7 +289,7 @@ int far scrollListPane(register window *w, register int what)
 			dialogDepth = 2;
 			listFunction = 1;
 		}
-		result = markList(w, dialogFocus->lines, what, listFunction);
+		result = markCurrentItem(w, dialogFocus->lines, what, listFunction);
 		scrollListPane(w, 0);
 		dialogDepth = depth;
 		listFunction = function;
@@ -575,7 +576,7 @@ toColumn:
 				cursor = text + smaller(strlen(text), shift + column);
 				if (currentRow() != (key & 0xFF)) {
 					dialogFocus->lines->typed = column;
-					if (lineCount(dialogFocus->lines) > 1) {
+					if (getSizeOfList(dialogFocus->lines) > 1) {
 						showPane(w, SL_ALL);
 						clearSides(w, at.row, width, colour);
 						inputKey(w, key);
@@ -683,7 +684,7 @@ int far inputKey(register window *w, register int key)
 		if (key & K_MOUSE)
 			key -= 0x101;				/* the frame */
 		was = reserveRight(w);
-		result = historyKey(w, dialogFocus->lines, key);
+		result = keyForHistory(w, dialogFocus->lines, key);
 		releaseRight(w, was);
 		if (!(key & K_MOUSE)) {
 			dialogFocus->lines->typed = strlen(listItem(dialogFocus->lines->from.items.lines, dialogFocus->lines->line));
@@ -730,7 +731,7 @@ static int near pascal itemAt(dialog *d, place *at)
 			r.right += strlen(i->text) + 4;
 			break;
 		case DI_INPUT:
-			if (heightOf((rectangle *)&i->at) == 1 && lineCount(STATEOF(i)->lines) > 1)
+			if (heightOf((rectangle *)&i->at) == 1 && getSizeOfList(STATEOF(i)->lines) > 1)
 				r.right += 2;
 		case DI_LIST:
 			LAST(&r) += FIRST(&r) + 1;
@@ -923,7 +924,7 @@ drawBox:
 
 				if (framed)
 					drawInnerBox(w, &r, WB_BLANK, w->attribute);
-				if (height > 1 && lineCount(dialogFocus->lines) > height)
+				if (height > 1 && getSizeOfList(dialogFocus->lines) > height)
 					r.right--;
 			}
 			placePane(w, &r);
@@ -1208,7 +1209,7 @@ static void near pascal openHistory(register dialog *d, register dialogItem *i)
 	if (historyWanted != 0 && !(i->flags & DF_OPEN)) {
 		historyWanted = 0;
 		i->flags |= DF_OPEN | DF_CHANGED;
-		i->size.row = smaller(lineCount(dialogFocus->lines), smaller(5, heightOf((rectangle *)d) - 2 - i->at.row));
+		i->size.row = smaller(getSizeOfList(dialogFocus->lines), smaller(5, heightOf((rectangle *)d) - 2 - i->at.row));
 	}
 }
 
@@ -1313,8 +1314,8 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 				initial = noText;
 			s->added = forEach(s->history = history, (visitor)removeCopy, initial);
 			pushAndDispose(history, copyText(initial), historyLength + 1);
-			s->lines = newListPane(0L, history, LP_LIST);
-			firstLine(s->lines);
+			s->lines = buildListPane(0L, history, LP_LIST);
+			selectFirst(s->lines);
 			s->lines->typed = strlen(listItem(s->lines->from.items.lines, s->lines->line));
 			s->untouched = 1;
 			s->title = i->text;
@@ -1328,7 +1329,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 
 			s = dialogFocus = newZeroed(sizeof(itemState));
 			if (i->of.choice.flags & DC_LIST)
-				s->lines = newListPane(0L, *LISTOF(i), LP_LIST);
+				s->lines = buildListPane(0L, *LISTOF(i), LP_LIST);
 			else {
 				s->lines = newFunctionPane(i->of.choice.source->text, i->of.choice.source->value,
 					i->of.choice.source->count, i->of.choice.source->context);
@@ -1813,7 +1814,7 @@ int far chosenNumber(register dialog *d, int item)
 {
 	register listPane *l = STATEOF(&d->items[item])->lines;
 
-	return lineCount(l) > 0 ? l->line : 0;
+	return getSizeOfList(l) > 0 ? l->line : 0;
 }
 
 char * far itemText(dialog *d, int item)
@@ -1856,7 +1857,7 @@ void far changeList(dialog *d, int item)
 	register itemState *s = STATEOF(i);
 
 	i->flags |= DF_CHANGED;
-	firstLine(s->lines);
+	selectFirst(s->lines);
 	s->lines->typed = 0;
 	s->lines->from.items.lines = *LISTOF(i);
 }
@@ -1905,7 +1906,7 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 				if (text != 0) {
 					disposeItems(s->history);
 					addItem(s->history, new);
-					firstLine(s->lines);
+					selectFirst(s->lines);
 				}
 			} else {
 				if (text != 0)
@@ -1936,7 +1937,7 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 				} else
 					dispose(new);
 			s->untouched = 1;
-			firstLine(s->lines);
+			selectFirst(s->lines);
 		}
 }
 

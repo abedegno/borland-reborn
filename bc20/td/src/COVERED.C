@@ -1,4 +1,5 @@
 /* target: seg012 */
+/* tprof: seg040 */
 /* opts: -mm -O -d -Y -Z */
 /* COVERED.C: areas of memory for the contents of windows, in one block that is kept without gaps, and the message
    that memory is out. The block is in the far heap, or in expanded memory */

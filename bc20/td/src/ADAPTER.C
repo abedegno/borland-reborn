@@ -1,4 +1,5 @@
 /* target: seg028 */
+/* tprof: seg047 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* ADAPTER.C: the registers of the video adapters */
 #include <dos.h>

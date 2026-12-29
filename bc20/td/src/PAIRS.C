@@ -1,4 +1,5 @@
 /* target: ovr153 */
+/* tprof: ovr105 */
 /* opts: -mm -O -d -Y -Z */
 /* PAIRS.C: lists of pairs of pointers */
 #include "MEMORY.H"

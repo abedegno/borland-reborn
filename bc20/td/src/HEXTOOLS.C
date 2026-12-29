@@ -1,4 +1,5 @@
 /* target: seg022 */
+/* tprof: seg044 */
 /* opts: -mm -O -d -Y -Z */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
 #include "EXPR.H"
@@ -111,6 +112,7 @@ int far pascal lookUp(unsigned char *pairs, register unsigned char key)
 	return -1;
 }
 
+#ifndef PROFILER
 int far pascal twoNumbers(char *text, int *first, register int *second)
 {
 	address number;
@@ -131,6 +133,7 @@ int far pascal twoNumbers(char *text, int *first, register int *second)
 	}
 	return found;
 }
+#endif
 
 int far pascal compareNumbers(register unsigned a, register unsigned b)
 {

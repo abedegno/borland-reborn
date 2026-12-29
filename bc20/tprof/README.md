@@ -1,0 +1,18 @@
+# bc20/tprof: Turbo Profiler's TPROF.EXE
+
+TPROF.EXE is the profiler that shipped with Borland C++ 2.0. It is made from the same sources as Turbo Debugger, so its
+recovered code is in [../td/src](../td/src/): a source that both programs use has a line `/* tprof: ovrNNN */` with its
+segments here, and `#ifdef PROFILER` where the two differ. `src/` in this directory is for what only the profiler has.
+
+| | |
+|---|---|
+| The original | `IDE/TPROF.EXE` of Borland C++ 2.0; 128 code segments, 258,281 bytes |
+| Matched | 61 sources, 90,855 bytes, all shared with Turbo Debugger |
+| Left | about 44 more sources that have a counterpart in Turbo Debugger but differ, the profiler's own code (about 78,500 bytes), the rest of the library, the data and the link |
+
+"Matched" means the same as in [../td](../td/README.md): every byte, address and overlay entry of the segments is right. In
+`../td`, `../../.venv/bin/python tools/check.py --tprof` checks all of them, with the same changed compiler.
+
+`symbols.tsv`, `dgroup.tsv` and `matched.txt` are the tables of this program; [map/segments.tsv](map/segments.tsv) has every
+code segment with its counterpart in TD.EXE. The names are descriptive, not Borland's. Those in `LISTPANE.C` and `SERIAL.C`
+were chosen to fit the order of the overlay entries here.

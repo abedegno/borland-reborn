@@ -100,7 +100,11 @@ typedef struct window {
 #define W_VARIABLES	4
 #define W_LOG		5
 #define W_INSPECTOR	7
+#ifdef PROFILER
+#define W_WATCHES	99		/* no such window */
+#else
 #define W_WATCHES	8
+#endif
 #define W_COPROCESSOR	9
 #define W_STACK		10
 #define W_BREAKPOINTS	11
@@ -110,7 +114,11 @@ typedef struct window {
 #define W_CLASS		15
 #define W_HISTORY	16
 #define W_MESSAGES	17		/* of Windows */
+#ifdef PROFILER
+#define W_EVERY		17
+#else
 #define W_EVERY		18		/* for changedKind(): every window */
+#endif
 
 /* what buildWindow() makes a window from */
 typedef struct windowType {

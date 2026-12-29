@@ -1,4 +1,5 @@
 /* target: seg054 */
+/* tprof: seg053 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDPOW10.C: multiply a long double by a power of ten.

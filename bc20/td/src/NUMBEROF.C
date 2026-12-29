@@ -1,4 +1,5 @@
 /* target: ovr087 */
+/* tprof: ovr131 */
 /* opts: -mm -O -d -Y -Z */
 /* NUMBEROF.C: the number of a record of the symbol table */
 #include <dos.h>

@@ -24,6 +24,8 @@ taskCount	dw	1		; the tasks up to the last one in use
 		ALIGN	16
 swapFlags	db	0
 
+; in TPROF.EXE the data of OVRDATA comes after that of the other modules
+ifndef PROFILER
 ;---- of module OVRDATA
 		ALIGN	16
 	PUBLIC	__OVRHOOK__, __OVRBACKLINK__, __OVRFILENAME
@@ -33,6 +35,7 @@ __OVRBACKLINK__	dw	BLOCK_HEADER, seg _1STUB_
 		dw	4077h		; not used by the manager; its meaning is not known
 __OVRFILENAME	db	128 dup (0)	; the .EXE's path
 
+endif
 ;---- of module OVRDAT: expanded and extended memory
 		ALIGN	16
 	PUBLIC	__EmsPages
@@ -76,6 +79,17 @@ __XMSGDT	label	byte
 		ALIGN	16
 vdiskName	db	'VDISK'
 VDISK_NAME_SIZE	equ	$ - vdiskName
+ifdef PROFILER
+;---- of module OVRDATA
+		ALIGN	16
+	PUBLIC	__OVRHOOK__, __OVRBACKLINK__, __OVRFILENAME
+__OVRHOOK__	dd	__FAR_RETURN	; called when an overlay is called or loaded
+; for a debugger: the offset of BLOCK_HEADER, and the segment of the first header
+__OVRBACKLINK__	dw	BLOCK_HEADER, seg _1STUB_
+		dw	4077h		; not used by the manager; its meaning is not known
+__OVRFILENAME	db	128 dup (0)	; the .EXE's path
+
+endif
 _OVRDATA_	ENDS
 
 ;---- of module OVRDATA

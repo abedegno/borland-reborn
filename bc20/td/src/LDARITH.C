@@ -1,4 +1,5 @@
 /* target: seg048 */
+/* tprof: seg050 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDARITH.C: add, subtract, multiply and divide long doubles.

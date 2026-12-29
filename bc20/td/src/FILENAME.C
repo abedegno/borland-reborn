@@ -1,4 +1,5 @@
 /* target: ovr075 */
+/* tprof: ovr110 */
 /* opts: -mm -O -d -Y -Z */
 /* FILENAME.C: names of files and their parts, and the directories where a file may be */
 #include <dir.h>

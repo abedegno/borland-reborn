@@ -1,4 +1,5 @@
 /* target: seg019 */
+/* tprof: seg031 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
@@ -7,6 +8,11 @@
 #include "HELP.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
+#ifdef PROFILER
+#define BORDER_PARTS	3
+#else
+#define BORDER_PARTS	2
+#endif
 
 #define MOUSE		0x33		/* the driver's interrupt, and its functions */
 #define M_RESET		0
@@ -610,7 +616,7 @@ void far pascal clickBreakpoint(window *w, register char *line)
 
 	waitForRelease();
 	at = (e = lastMouseEvent())->at;
-	if ((found = paneAt(w, &at, 0)) >= 0 && found >> 8 < 2) {
+	if ((found = paneAt(w, &at, 0)) >= 0 && found >> 8 < BORDER_PARTS) {
 		*line = found & 0xFF;
 		toggleBreakpointAtCursor();
 		*line = old;

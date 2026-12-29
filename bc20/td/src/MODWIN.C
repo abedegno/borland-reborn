@@ -833,7 +833,7 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 				;
 			if (windowsModules() < n)
 				n = 1;
-			markOneLine(LINES(DLL_LIST), n);
+			highlightALine(LINES(DLL_LIST), n);
 		}
 		n = moduleHasSymbols(chosenNumber(d, DLL_LIST));
 		if (whichIsOn(d, SYMBOLS_NO) != n)
@@ -903,7 +903,7 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 						showMessage(&errors[CANNOT_ADD]);
 						return DLL_NAME + 1;
 					}
-					markOneLine(LINES(DLL_LIST), 1);
+					highlightALine(LINES(DLL_LIST), 1);
 					setHasSymbols(1, 1);
 					setStopsAtStart(1, 1);
 					FLAGS(DLL_LIST) |= DF_CHANGED;

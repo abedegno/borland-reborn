@@ -1,4 +1,6 @@
 /* target: seg001_0842 */
+/* tprof: seg001_072D */
+/* tprof part: 072D-095D */
 /* part: 0842-0A72 */
 /* opts: -ms -O -d -Z */
 /* REALCVT.C: a floating point number to text, for printf. A part of the library's segment.

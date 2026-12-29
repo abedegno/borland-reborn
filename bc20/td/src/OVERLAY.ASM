@@ -1,4 +1,5 @@
 ; /* target: seg002 */
+; /* tprof: seg002 */
 ; /* opts: /ml */
 ; OVERLAY.ASM: Turbo Debugger 2.5's overlay manager, a version of VROOMM older than any released
 ; OVERLAY.LIB. ../../rtl/lib/overlay has the released one; names are the same where the code is.

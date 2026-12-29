@@ -1,4 +1,5 @@
 ; /* target: seg001 */
+; /* tprof: seg001 */
 ; /* opts: /ml */
 ; /* at: 03FC */
 ; OVRHALT.ASM: ends the program when the overlay manager cannot go on. It is part of the library's

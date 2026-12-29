@@ -1,4 +1,5 @@
 /* target: seg056 */
+/* tprof: seg054 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDTOTEXT.C: a long double to its decimal digits */

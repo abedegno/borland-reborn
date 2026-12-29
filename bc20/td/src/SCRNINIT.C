@@ -1,4 +1,5 @@
 /* target: ovr116 */
+/* tprof: ovr139 */
 /* opts: -mm -O -d -Z -Y */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>

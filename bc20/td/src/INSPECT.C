@@ -748,7 +748,7 @@ int far setInspectorPanes(register window *w)
 			SET_PANES(w, addMethodsPanes);
 			i->typePane = 3;
 		}
-		firstLine(i->parts);
+		selectFirst(i->parts);
 		if (!enoughMemory(cellsOf(&frame) * 2) || !useRectangle(w, &frame))
 			return 1;
 		showTitle(w);
@@ -1028,7 +1028,7 @@ int far markParts(register window *w, int what)
 	register inspector *i = w->data;
 
 	showInherited = i->inherited;
-	result = markList(w, i->parts, what, 0);
+	result = markCurrentItem(w, i->parts, what, 0);
 	showInherited = 1;
 	return result;
 }
@@ -1077,7 +1077,7 @@ int far selectMethods(register window *w, int what)
 	register inspector *i = w->data;
 
 	showInherited = i->inherited;
-	result = markList(w, i->methodLines, what, 0);
+	result = markCurrentItem(w, i->methodLines, what, 0);
 	showInherited = 1;
 	return result;
 }

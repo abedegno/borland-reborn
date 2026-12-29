@@ -29,7 +29,7 @@ int far pascal callInStack(window *w, register activation **to)
 {
 	register listPane *l = *(listPane **)w->data;
 
-	if (lineCount(l) > 0) {
+	if (getSizeOfList(l) > 0) {
 		*to = selectedValue(l);
 		return 1;
 	}
@@ -63,7 +63,7 @@ int far pascal openStack(place *size)
 		if ((w = buildWindow(&frame, &stackWindow)) != 0) {
 			l = w->data;
 			staleStack = 1;
-			if ((*l = newListPane(0, stackCalls, LP_PAIRS)) == 0)
+			if ((*l = buildListPane(0, stackCalls, LP_PAIRS)) == 0)
 				return noRoomForWindow(w);
 			redraw = 1;
 			setCurrentTitle(w, stackTitle);
@@ -109,7 +109,7 @@ void far showActiveCalls(register window *w, register int what)
 
 int far markCallLine(register window *w, register int what)
 {
-	return markList(w, *(listPane **)w->data, what, 0);
+	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
 int far callStackKey(register window *w, int key)

@@ -1,4 +1,5 @@
 /* target: ovr127 */
+/* tprof: ovr103 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFFILE.C: reads and writes the records of a configuration file. CONFIG.H describes the file */
 #include <io.h>
@@ -11,7 +12,11 @@
 
 #define FROM_HERE	1		/* for lseek() */
 
+#ifdef PROFILER
+static char mark[] = "rw&cw";
+#else
 static char mark[] = "cw&rw";
+#endif
 
 static int near pascal readOneByte(register int file)
 {

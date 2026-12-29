@@ -1,4 +1,5 @@
 /* target: ovr167 */
+/* tprof: seg036 */
 /* opts: -mm -O -d -Y -Z */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"

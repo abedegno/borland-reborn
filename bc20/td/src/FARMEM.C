@@ -1,4 +1,5 @@
 /* target: seg023 */
+/* tprof: seg045 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>
@@ -250,10 +251,12 @@ int far pascal farWrite(int file, void far *from, long n)
 int far biosKey(int function)
 {
 	asm	mov	ah, byte ptr function
+#ifndef PROFILER
 	if (hookKeyboard) {
 		asm	pushf
 		keyboardHook();
 	} else
+#endif
 		asm	int	KEYBOARD
 	asm	jnz	ready
 	if (function == BIOS_PEEK)

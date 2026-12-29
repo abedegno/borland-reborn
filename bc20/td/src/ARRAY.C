@@ -1,4 +1,5 @@
 /* target: seg037 */
+/* tprof: seg020 */
 /* opts: -mm -O -d -Y -Z */
 /* ARRAY.C: arrays that grow. A structure whose first members are an array's can be used as one */
 #include "TD.H"

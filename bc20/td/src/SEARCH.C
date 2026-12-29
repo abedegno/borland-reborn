@@ -1,4 +1,5 @@
 /* target: ovr140 */
+/* tprof: seg012 */
 /* opts: -mm -O -d -Y -Z */
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "LISTS.H"
@@ -40,3 +41,13 @@ void far * far pascal findSorted(void *key, char far *array, int count, int size
 	}
 	return 0;
 }
+
+#ifdef PROFILER
+#include "SYMTAB.H"
+
+/* the record of a segment in the symbol table */
+segmentRecord far * far pascal segmentRecordAt(register int number)
+{
+	return recordAt(number, T_SEGMENTS);
+}
+#endif

@@ -320,7 +320,7 @@ int far scrollRegisterList(window *w, register int what)
 		what |= 0x4000;
 	else if (what & PM_SIDEWAYS)
 		return 0;
-	return markList(w, CPU(w)->registers, what, 0);
+	return markCurrentItem(w, CPU(w)->registers, what, 0);
 }
 
 int far selectInCode(register window *w, register int what)
@@ -344,7 +344,7 @@ int far flagsPaneSelected(window *w, register int what)
 		what |= 0x4000;
 	else if (what & PM_SIDEWAYS)
 		return 0;
-	return markList(w, CPU(w)->flags, what, 0);
+	return markCurrentItem(w, CPU(w)->flags, what, 0);
 }
 
 static void far disposeMemoryPane(register memoryPane *p)

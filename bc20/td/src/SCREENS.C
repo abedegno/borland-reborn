@@ -1,4 +1,5 @@
 /* target: seg010 */
+/* tprof: seg027 */
 /* opts: -mm -O -d -Y -Z */
 /* SCREENS.C: the debugger's screen and the program's. Either they are pages of one adapter, or on two adapters, or
    the contents are copied */

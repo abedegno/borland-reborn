@@ -1,4 +1,5 @@
 /* target: seg015 */
+/* tprof: seg029 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */
@@ -63,8 +64,12 @@ int far pascal altCharacter(register int key)
 
 void far askLeave(void)
 {
+#ifdef PROFILER
+	leave();
+#else
 	if (mayLeaveWindows())
 		leave();
+#endif
 }
 
 /* the keys that work everywhere: 0 when KEY was one and is done with, K_MENU when it opens a menu, else KEY */
@@ -99,7 +104,11 @@ static int near pascal everywhereKey(register int key)
 			} else if (!dialogDepth) {
 				if (key == K_ALT_X) {
 					takeKey();
+#ifdef PROFILER
+					leave();
+#else
 					askLeave();
+#endif
 					key = 0;
 				} else if (boxShows != BOX_MESSAGE && !menuHasNext) {
 					if (key == K_ALT_BLANK)
@@ -240,7 +249,11 @@ static int near pascal findMacro(int key, int what)
 				playedKey = &macroKeys[m->first];
 				return 1;
 			}
+#ifdef PROFILER
+			if (what == FM_DELETE || askQuestion(&messages[OVERWRITE_MACRO]) == 1) {
+#else
 			if (what == FM_DELETE || recordsKeys || playsKeys || askQuestion(&messages[OVERWRITE_MACRO]) == 1) {
+#endif
 				removeMacro(m);
 				playedKey = &macroKeys[keysUsed];
 				return 2;

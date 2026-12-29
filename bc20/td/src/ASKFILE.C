@@ -1,4 +1,5 @@
 /* target: ovr159 */
+/* tprof: ovr128 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKFILE.C: the dialog that asks for a file */
 #include <dir.h>

@@ -729,7 +729,7 @@ int far pascal showCentred(window *w, register fileView *v)
 	return 0;
 }
 
-/* draws or uses the scroll bars, as markList() of LISTPANE.C does */
+/* draws or uses the scroll bars, as markCurrentItem() of LISTPANE.C does */
 int far pascal markView(window *w, register fileView *v, int what)
 {
 	if (v) {

@@ -1,4 +1,5 @@
 /* target: seg025 */
+/* tprof: seg049 */
 /* opts: -mm -O -d -Y -Z */
 /* CURSOR.C: the BIOS's cursor and pages */
 #include <dos.h>

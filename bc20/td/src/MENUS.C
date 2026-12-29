@@ -1,4 +1,5 @@
 /* target: ovr076 */
+/* tprof: ovr116 */
 /* opts: -mm -O -d -Y -Z */
 /* MENUS.C: shows the menu line, the menus that hang from it and the local menus, lets the user pick a command, and runs it */
 #include "MESSAGES.H"

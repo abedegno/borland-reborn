@@ -273,7 +273,7 @@ int far markInData(register window *w, int what)
 	register classInspector *c = w->data;
 
 	showInherited = c->inherited;
-	result = markList(w, c->dataPane, what, 0);
+	result = markCurrentItem(w, c->dataPane, what, 0);
 	showInherited = 1;
 	return result;
 }
@@ -312,7 +312,7 @@ int far markFunction(register window *w, int what)
 	register classInspector *c = w->data;
 
 	showInherited = c->inherited;
-	result = markList(w, c->functionPane, what, 0);
+	result = markCurrentItem(w, c->functionPane, what, 0);
 	showInherited = 1;
 	return result;
 }

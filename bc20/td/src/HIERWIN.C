@@ -96,7 +96,7 @@ void far pascal refreshParentPane(register window *w)
 
 	if (multipleParents && !h->parentsHidden) {
 		listParentsOfClass(classLineText(h->tree->line, 0));
-		firstLine(h->parents);
+		selectFirst(h->parents);
 		showParentsPane(w, PS_DRAW);
 		selectPane(w, TREE_PANE);
 	}
@@ -264,7 +264,7 @@ void far showClassList(register window *w, int what)
 	hierarchy *h = w->data;
 
 	selectPane(w, CLASS_PANE);
-	showLinesAndCursor(w, h->classes, what);
+	showListAndCursor(w, h->classes, what);
 }
 
 int far classesKey(register window *w, int key)
@@ -275,12 +275,12 @@ int far classesKey(register window *w, int key)
 		inspectListedClass(w);
 		return 1;
 	}
-	return findSortedKey(w, h->classes, key);
+	return findSortedLine(w, h->classes, key);
 }
 
 int far selectClass(register window *w, register int what)
 {
-	return markList(w, ((hierarchy *)w->data)->classes, what, 0);
+	return markCurrentItem(w, ((hierarchy *)w->data)->classes, what, 0);
 }
 
 void far showTheTreeLines(register window *w, int what)
@@ -322,7 +322,7 @@ int far treeKeyIn(register window *w, int key)
 
 int far markTreeLine(register window *w, register int what)
 {
-	return markList(w, ((hierarchy *)w->data)->tree, what, 0);
+	return markCurrentItem(w, ((hierarchy *)w->data)->tree, what, 0);
 }
 
 int far parentsKey(register window *w, int key)
@@ -342,7 +342,7 @@ int far parentsKey(register window *w, int key)
 
 int far selectParent(register window *w, register int what)
 {
-	return markList(w, ((hierarchy *)w->data)->parents, what, 0);
+	return markCurrentItem(w, ((hierarchy *)w->data)->parents, what, 0);
 }
 
 void far showParentsPane(register window *w, int what)

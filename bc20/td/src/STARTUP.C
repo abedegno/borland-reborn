@@ -1,4 +1,5 @@
 /* target: ovr129 */
+/* tprof: ovr112 */
 /* opts: -mm -O -d -Y -Z */
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */

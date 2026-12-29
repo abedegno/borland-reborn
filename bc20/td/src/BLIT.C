@@ -1,4 +1,5 @@
 /* target: seg014 */
+/* tprof: seg028 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* BLIT.C: copies a rectangle between a buffer and the screen's memory. On a CGA that shows snow each cell waits for
    the retrace. -Tm2: TASM has to pass twice, or there is a nop behind the forward jumps */

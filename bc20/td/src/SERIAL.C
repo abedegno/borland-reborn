@@ -1,4 +1,5 @@
 /* target: seg003 */
+/* tprof: ovr104 */
 /* opts: -mm -O -d -Y -Z */
 /* SERIAL.C: the link to TDREMOTE over a serial port: packets come in by interrupt and go out by waiting. TDREMOTE and
    TDRF have the same file */
@@ -24,12 +25,12 @@
 
 #define SECOND		18	/* ticks */
 
-void far noHandler(void);
+void far emptyHandler(void);
 
 static char noWait = 0;		/* the other side does not answer a packet's length */
 static char irq = 4;
 static int port = 0x3F8;
-static void (far *whenReceived)(void) = noHandler;	/* called when a packet has come in */
+static void (far *whenReceived)(void) = emptyHandler;	/* called when a packet has come in */
 static char timedOut = 0;
 char linkOpen = 0;
 static char divisors[4] = { 12, 6, 3, 1 };
@@ -39,7 +40,7 @@ struct packet send, reply;
 static void interrupt (far *oldVector)();
 static unsigned char savedMask;	/* of the interrupt controller */
 
-void far noHandler(void)
+void far emptyHandler(void)
 {
 }
 
@@ -134,7 +135,7 @@ void far closeLink(void)
 }
 
 /* has a packet come in since the last call? */
-int far received(void)
+int far havePacket(void)
 {
 	char got;
 
@@ -146,7 +147,7 @@ int far received(void)
 }
 
 /* sends the packet in send */
-void far sendPacket(void)
+void far transmitWholePacket(void)
 {
 	unsigned n;
 	long start;
@@ -160,7 +161,7 @@ void far sendPacket(void)
 		if (n > 0 && !noWait) {		/* wait for the answer, but no longer than a second */
 			start = ticks();
 			do
-				if (received())
+				if (havePacket())
 					break;
 			while (ticks() <= start + SECOND);
 		}
@@ -170,19 +171,19 @@ void far sendPacket(void)
 }
 
 /* waits for a packet, which is in reply then */
-void far waitReply(void)
+void far waitForReply(void)
 {
-	while (!timedOut && !received())
+	while (!timedOut && !havePacket())
 		;
 }
 
 /* the same, but gives up after a second */
-void far waitSecond(void)
+void far waitReplyInOneSecond(void)
 {
 	long start;
 
 	start = ticks();
-	while (!timedOut && !received())
+	while (!timedOut && !havePacket())
 		if (ticks() > start + SECOND) {
 			timedOut++;
 			fatal("Remote link timeout");
@@ -190,7 +191,7 @@ void far waitSecond(void)
 }
 
 /* from now on do not wait for the answer to a packet's length */
-void far setNoWait(void)
+void far doWithoutWaiting(void)
 {
 	noWait++;
 }

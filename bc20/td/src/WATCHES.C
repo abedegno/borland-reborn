@@ -85,7 +85,7 @@ int far pascal openWatchesWindow(place *size)
 			if (tiled)
 				shrinkModuleLines(smaller(mostLinesOfWatches(), lines ? lines : 1) + 2);
 			l = w->data;
-			if ((*l = newListPane((lineFormatter)buildWatch, watches, LP_LIST)) == 0)
+			if ((*l = buildListPane((lineFormatter)buildWatch, watches, LP_LIST)) == 0)
 				return noRoomForWindow(w);
 			redraw = 1;
 			setCurrentTitle(w, watchesTitle);
@@ -353,7 +353,7 @@ int far doWatchesKey(register window *w, int key)
 	char *text;
 	register listPane **l = w->data;
 
-	if (key == K_INS || key == K_ENTER && lineCount(*l) == (*l)->line) {
+	if (key == K_INS || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
 		if ((text = askForWatch()) != 0)
 			storeWatchLine(text);
 	} else if (isDeleteKey(key))
@@ -375,9 +375,9 @@ int far markWatches(register window *w, int what)
 {
 	register listPane **l = w->data;
 
-	if (lineCount(*l) == 1)
+	if (getSizeOfList(*l) == 1)
 		return 0;
-	return markList(w, *(listPane **)w->data, what, 0);
+	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
 void far arrangeWatches(register window *w)

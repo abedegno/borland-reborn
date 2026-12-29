@@ -1,4 +1,5 @@
 /* target: seg007 */
+/* tprof: seg032 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */
 #include <alloc.h>
@@ -26,8 +27,10 @@ void * far pascal newBlock(register unsigned size)
 	block = malloc(size);
 	if (block == 0) {
 		forgetClosed();
+#ifndef PROFILER
 		if (findKind(10) == 0)
 			dropHistory();
+#endif
 		block = malloc(size);
 	}
 	return block;

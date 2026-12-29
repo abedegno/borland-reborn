@@ -1,4 +1,5 @@
 /* target: seg032 */
+/* tprof: seg017 */
 /* opts: -mm -O -d -Y -Z */
 /* BEEP.C: the loudspeaker */
 #include <dos.h>

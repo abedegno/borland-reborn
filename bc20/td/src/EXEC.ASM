@@ -1,4 +1,5 @@
 ; /* target: seg001 */
+; /* tprof: seg001 */
 ; /* opts: /ml */
 ; /* at: 2C7B */
 ; EXEC.ASM: a module of the library's segment, from 2C7B to 2FC9, in an older version than any released

@@ -536,6 +536,7 @@ _dotWillDo	DS:97AA	provisional
 _doubleText	DS:5B22	provisional
 _doubleTopLeft	DS:09E3	provisional
 _doWatchesKey	16FE:002F	provisional
+_doWithoutWaiting	04CF:030B	provisional
 _downCells	DS:9DCA	provisional
 _draft	DS:967A	provisional
 _dragging	DS:9DCE	provisional
@@ -591,6 +592,7 @@ _editWatch	16F7:0048	provisional
 _editWatchExpression	1A9B:0000	provisional
 _edxText	DS:59CB	provisional
 _emitPrefixes	177F:0052	provisional
+_emptyHandler	04CF:000E	provisional
 _emptyPane	DS:2D02	provisional
 _emptyRegister	1977:0043	provisional
 _emptyRemoteProgram	191E:0057	provisional
@@ -883,6 +885,7 @@ _hasProgramName	12F4:0097	provisional
 _hasSegment	14C3:0474	provisional
 _hasSymbolTable	DS:5DA6	provisional
 _haveMemory	06D0:00EB	provisional
+_havePacket	04CF:021A	provisional
 _headings	1ADD:0000	provisional
 _heapMemoryLeft	1893:0020	provisional
 _heapStart	DS:808C	provisional
@@ -1439,7 +1442,6 @@ _nodeCount	DS:8093	provisional
 _nodes	DS:80A2	provisional
 _noEditProgram	1B02:0000	provisional
 _noFiles	06BA:0154	provisional
-_noHandler	04CF:000E	provisional
 _noHardwareDebugging	1A54:0000	provisional
 _noHelpHere	1AFA:0000	provisional
 _noHints	DS:0766	provisional
@@ -1771,7 +1773,6 @@ _realDos	135E:0068	provisional
 _realFormat	DS:54EF	provisional
 _realText	DS:5AE8	provisional
 _receive	04CF:0052	provisional
-_received	04CF:021A	provisional
 _recordAgain	0897:0440	provisional
 _recordAll	DS:2D49	provisional
 _recordBuffer	DS:95E6	provisional
@@ -1976,7 +1977,6 @@ _selectParent	17E7:0066	provisional
 _selectRadioButton	1812:0052	provisional
 _selectText	DS:58A5	provisional
 _send	DS:7DEA	provisional
-_sendPacket	04CF:022C	provisional
 _sendPortByte	179F:002A	provisional
 _sendPortWord	179F:0025	provisional
 _sendProgramOverLink	1B34:0000	provisional
@@ -2003,7 +2003,6 @@ _setLines	0748:04A9	provisional
 _setManyLines	0748:05CE	provisional
 _setmem	0000:1FAE	provisional
 _setMouseLimits	099E:034B	provisional
-_setNoWait	04CF:030B	provisional
 _setOption	1864:0020	provisional
 _setOwnTypes	1771:0098	provisional
 _setPointer	099E:02C4	provisional
@@ -2308,6 +2307,7 @@ _traceInto	112D:0C6C	provisional
 _traceIntoInts	112D:0C9F	provisional
 _traceText	DS:58F3	provisional
 _trackMemoryBars	1848:0070	provisional
+_transmitWholePacket	04CF:022C	provisional
 _treeAndParentsItems	DS:36A2	provisional
 _treeAndParentsMenu	DS:369A	provisional
 _treeItems	DS:367A	provisional
@@ -2430,10 +2430,10 @@ _vsprintf	0000:172D	provisional
 _waitForKey	099E:0426	provisional
 _waitForRelease	099E:0370	provisional
 _waitForRemote	135E:0637	provisional
+_waitForReply	04CF:02A6	provisional
 _waitForRetrace	DS:871A	provisional
 _waitingKey	DS:89F2	provisional
-_waitReply	04CF:02A6	provisional
-_waitSecond	04CF:02BB	provisional
+_waitReplyInOneSecond	04CF:02BB	provisional
 _waitsForOverlay	1402:01DC	provisional
 _wantedClass	DS:98A0	provisional
 _wantedItem	DS:8082	provisional
@@ -2554,6 +2554,7 @@ BREAKPOINTATPLACE	0F4F:0149	provisional
 BREAKPOINTNUMBERED	0F4F:0661	provisional
 BREAKPOINTOFHARDWARE	0F4F:0191	provisional
 BRINGTOFRONT	0A60:053F	provisional
+BUILDLISTPANE	1038:0021	provisional
 BUILDMODULEWINDOW	1960:002A	provisional
 BUILDNAME	17F9:0093	provisional
 BUILDWINDOW	17C8:0075	provisional
@@ -2751,6 +2752,7 @@ FILLPROGRAMMEMORY	191A:0020	provisional
 FILLREMOTE	191E:00D9	provisional
 FILLWORDS	0D7A:00FD	provisional
 FINDADDRESSINVIRTUALTABLE	17F9:008E	provisional
+FINDANYLINE	1038:0BE2	provisional
 FINDANYWHERENAME	18E6:002A	provisional
 FINDCALLER	0D49:00AA	provisional
 FINDCLASSINMODULEWITHNAME	17F9:0098	provisional
@@ -2758,7 +2760,6 @@ FINDCLASSMEMBER	17F9:002A	provisional
 FINDFIRST	18A9:0025	provisional
 FINDGLOBALSYMBOLNAMED	18B3:0052	provisional
 FINDITEM	095A:017F	provisional
-FINDKEY	1038:0BE2	provisional
 FINDKIND	07DA:0133	provisional
 FINDMARK	1867:002F	provisional
 FINDNAMED	18E6:004D	provisional
@@ -2766,7 +2767,7 @@ FINDNUMBER	1769:006B	provisional
 FINDPLACEINMODULE	1970:003E	provisional
 FINDSELECTEDPARTVALUE	1991:0061	provisional
 FINDSORTED	18A9:0020	provisional
-FINDSORTEDKEY	1038:0BAA	provisional
+FINDSORTEDLINE	1038:0BAA	provisional
 FINDSOURCEFILE	189C:0020	provisional
 FINDSPELLINGIGNORING	1729:0039	provisional
 FINDSYMBOLAT	18AC:004D	provisional
@@ -2774,7 +2775,6 @@ FINDTARGET	18C0:0098	provisional
 FINDTHIS	18E6:0048	provisional
 FINDVISIBLE	18E6:005C	provisional
 FINDWINDOW	0A60:04FA	provisional
-FIRSTLINE	1038:0008	provisional
 FIRSTOFPAIR	18FD:002F	provisional
 FLOATMNEMONIC	178B:0084	provisional
 FLOATTOEXTENDED	15AB:0008	provisional
@@ -2815,6 +2815,7 @@ GETPLACE	0FFC:0158	provisional
 GETPOINTER	18C0:009D	provisional
 GETREAL	1729:00CA	provisional
 GETROOMIN	1729:005C	provisional
+GETSIZEOFLIST	1038:00B5	provisional
 GLOBALNAME	1886:002F	provisional
 GLOBALSYMBOLATADDRESS	18AC:002F	provisional
 GOTOLINE	0500:168F	provisional
@@ -2830,7 +2831,7 @@ HEXBYTESHERE	18C0:00E8	provisional
 HEXDIGIT	0D49:023A	provisional
 HEXVALUE	0CAE:054E	provisional
 HEXWORD	0D49:0214	provisional
-HISTORYKEY	1038:0BFE	provisional
+HIGHLIGHTALINE	1038:0C23	provisional
 HOLDPARSERPLACE	1729:00D9	provisional
 HOWCPUMIXES	1835:0061	provisional
 IDENTIFYVIDEO	0EAB:0023	provisional
@@ -2895,6 +2896,7 @@ KEEPEXPRESSION	174A:0025	provisional
 KEEPINSIDE	0EE9:0409	provisional
 KEYABOVEBELOW	099E:0ABA	provisional
 KEYBEFOREVALUE	177F:0025	provisional
+KEYFORHISTORY	1038:0BFE	provisional
 KEYLEFTRIGHT	099E:0B49	provisional
 KEYTOPANE	0A60:12D2	provisional
 KEYTOWINDOW	0A60:1315	provisional
@@ -2907,7 +2909,6 @@ LIFTFROM	0F4F:0806	provisional
 LIFTTEMPORARYIN	0F4F:07E8	provisional
 LIMITPLACE	0EE9:04D4	provisional
 LINEBELOWCURSOR	0A60:192A	provisional
-LINECOUNT	1038:00B5	provisional
 LINEFORGLOBALSYMBOL	18C0:002F	provisional
 LINEFORVARIABLEENTRY	18C0:0043	provisional
 LINEOFCALL	1402:025F	provisional
@@ -2954,8 +2955,7 @@ MAKEPOINTERTO	173A:002A	provisional
 MAKESCOMPARISONRESULT	1729:0098	provisional
 MAKEWATCHTEXT	16FE:0025	provisional
 MAPPAGE	068F:01FF	provisional
-MARKLIST	1038:0C40	provisional
-MARKONELINE	1038:0C23	provisional
+MARKCURRENTITEM	1038:0C40	provisional
 MARKVIEW	0500:141F	provisional
 MATCHMEMBERBYNAMEINSTRUCTURE	18D5:0057	provisional
 MATCHWITHWILDCARD	193C:0025	provisional
@@ -2995,7 +2995,6 @@ NEWFILEWINDOW	1859:0020	provisional
 NEWFUNCTIONPANE	1038:005E	provisional
 NEWHISTORYWINDOW	1955:0039	provisional
 NEWLIST	095A:007E	provisional
-NEWLISTPANE	1038:0021	provisional
 NEWNAMEWITH	12F4:00BA	provisional
 NEWPAIRLIST	18F9:0039	provisional
 NEWZEROED	06D0:000E	provisional
@@ -3190,6 +3189,7 @@ SELECTEDBREAKPOINT	1829:005C	provisional
 SELECTEDITEM	1038:0140	provisional
 SELECTEDVALUE	1038:0153	provisional
 SELECTEDVARIABLE	1984:002F	provisional
+SELECTFIRST	1038:0008	provisional
 SELECTPANE	0A60:1725	provisional
 SENDREMOTEBYTES	191E:002A	provisional
 SERVESAS	177F:0034	provisional
@@ -3237,8 +3237,8 @@ SHOWKIND	07DA:00B8	provisional
 SHOWLINE	0A60:0D92	provisional
 SHOWLINEINMODULE	1970:006B	provisional
 SHOWLINES	0A60:0D66	provisional
-SHOWLINESANDCURSOR	1038:04F8	provisional
 SHOWLIST	1038:0514	provisional
+SHOWLISTANDCURSOR	1038:04F8	provisional
 SHOWLOCALSAT	198A:002F	provisional
 SHOWMODULE	1970:0052	provisional
 SHOWNEWPROGRAM	187C:0034	provisional

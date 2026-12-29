@@ -1,4 +1,5 @@
 /* target: seg020 */
+/* tprof: seg042 */
 /* opts: -mm -O -d -Y -Z */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
@@ -995,6 +996,7 @@ window * far activeWindow(void)
 void far programChanged(void)
 {
 	redraw = 1;
+#ifndef PROFILER
 	if (!windowsDrawn) {
 		redrawCpu();
 		redrawDumps();
@@ -1006,6 +1008,7 @@ void far programChanged(void)
 		staleStack++;
 		changedKind(W_STACK);
 	}
+#endif
 }
 
 int far markLine(register window *w, register int what)

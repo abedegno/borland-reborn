@@ -1,4 +1,5 @@
 /* target: seg029 */
+/* tprof: seg046 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
    palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C */

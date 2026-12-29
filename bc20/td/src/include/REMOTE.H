@@ -15,11 +15,11 @@ extern char linkOpen;
 void far pascal setHandler(void (far *f)(void));
 int far pascal openLink(int port, int speed);
 void far closeLink(void);
-int far received(void);
-void far sendPacket(void);
-void far waitReply(void);
-void far waitSecond(void);
-void far setNoWait(void);
+int far havePacket(void);
+void far transmitWholePacket(void);
+void far waitForReply(void);
+void far waitReplyInOneSecond(void);
+void far doWithoutWaiting(void);
 
 /* ---- the protocol: that of ../tdrf/src/include/REMOTE.H and ../tdremote/src/include/TDREMOTE.H, and for Windows of
    ../wremote/src/include/WREMOTE.H. The first byte of a request says what is wanted */

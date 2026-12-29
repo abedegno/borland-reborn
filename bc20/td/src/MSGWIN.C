@@ -162,7 +162,7 @@ int far markTargets(register window *w, int what)
 	int result;
 	messagePanes *panes = w->data;
 
-	result = markList(w, panes->targets, what, 0);
+	result = markCurrentItem(w, panes->targets, what, 0);
 	targetChanged(w);
 	return result;
 }
@@ -192,7 +192,7 @@ int far highlightLog(register window *w, int what)
 {
 	messagePanes *panes = w->data;
 
-	return markList(w, panes->log, what, 0);
+	return markCurrentItem(w, panes->log, what, 0);
 }
 
 static void far filtersChanged(register window *w)
@@ -249,7 +249,7 @@ int far markFiltersBar(register window *w, int what)
 {
 	messagePanes *panes = w->data;
 
-	return markList(w, panes->filters, what, 0);
+	return markCurrentItem(w, panes->filters, what, 0);
 }
 
 /* the lines of the three panes */
@@ -329,9 +329,9 @@ int far pascal openMessagesWindowSized(place *size)
 			}
 			redraw = 1;
 			panes = w->data;
-			panes->targets = newListPane((lineFormatter)putTargetText, messageBreaks, LP_LIST);
-			panes->log = newListPane((lineFormatter)messageLine, messageLog, LP_LIST);
-			panes->filters = newListPane((lineFormatter)describeTheFilter, 0, LP_LIST);
+			panes->targets = buildListPane((lineFormatter)putTargetText, messageBreaks, LP_LIST);
+			panes->log = buildListPane((lineFormatter)messageLine, messageLog, LP_LIST);
+			panes->filters = buildListPane((lineFormatter)describeTheFilter, 0, LP_LIST);
 			if (!panes->targets || !panes->log || !panes->filters)
 				return noRoomForWindow(w);
 			setCurrentTitle(w, "Windows messages");
@@ -540,7 +540,7 @@ int far enterTargetWindow(register window *w)
 
 	targets = ((messagePanes *)w->data)->targets;
 	if ((done = runDialogBox(&targetDialog, (dialogHandler)targetWindowDialog, 0)) != 0)
-		markOneLine(targets, listCount(messageBreaks));
+		highlightALine(targets, listCount(messageBreaks));
 	targetsChanged(w);
 	return done;
 }

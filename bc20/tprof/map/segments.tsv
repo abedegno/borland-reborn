@@ -1,0 +1,129 @@
+# segment	para	file	size	functions	near	stubs	td	tdsize	similar	tdpackage	tdrole
+seg001	0000	2800	18697	176	48	0	seg001	14165	82.5	-	start-up module and run-time library (library.tsv)
+seg002	0490	7109	5545	49	30	0	seg002	5545	100.0	A1	VROOMM overlay manager, older than any released OVERLAY.LIB, with its EMS and extended memory
+seg003	05EB	86B2	1634	11	1	0	-	-	0.0	-	-
+seg004	0651	8D14	1178	14	1	0	-	-	0.0	-	-
+seg005	069A	91AE	306	1	0	0	seg034	412	85.2	C5	main; start of the overlay manager
+seg007	06AE	92E0	5055	45	1	0	ovr179	1448	19.7	D7	Numeric Processor window: its panes
+seg008	07E9	A69F	4895	33	17	0	seg039	7265	14.6	C1	runs, steps and stops the program
+seg009	091B	B9BE	2801	19	2	0	seg041	2616	16.5	C1	interrupt handlers while the program runs; switches between the two
+seg010	09CA	C4AF	5092	46	11	0	-	-	0.0	-	-
+seg011	0B09	D893	2051	25	3	0	-	-	0.0	-	-
+seg012	0B89	E096	227	3	0	0	ovr140	205	94.0	done	binary search in a table
+seg013	0B97	E179	247	3	0	0	-	-	0.0	-	-
+seg015	0BA7	E270	833	16	2	0	seg024	837	68.7	A3	interrupt vectors; services of TD386 (INT 0FFh)
+seg016	0BDB	E5B1	1523	20	0	0	seg031	1523	100.0	B1	rectangles and boxes in a screen buffer
+seg017	0C3A	EBA4	112	3	1	0	seg032	112	100.0	done	loudspeaker
+seg018	0C41	EC14	55	3	0	0	ovr100	75	55.4	D4	what several windows do when the program has stopped
+seg019	0C44	EC4B	755	14	0	0	seg035	758	94.6	B1	the state (READY, WAIT ...) at the end of the menu line; redraws
+seg020	0C73	EF3E	195	2	0	0	seg037	195	100.0	done	growing arrays
+seg021	0C80	F001	5970	39	14	0	ovr094	6934	85.7	F2	disassembler
+seg022	0DF5	10753	597	3	1	0	ovr095	711	69.2	F2	disassembler: address text
+seg023	0E1A	109A8	1327	5	1	0	ovr096	1481	92.2	F2	disassembler: tables
+seg024	0E6D	10ED7	6117	30	6	0	seg004	6381	95.8	D3	pane that shows a file as text or as bytes
+seg025	0FEB	126BC	613	13	1	0	seg005	701	94.1	A4	expanded memory (EMS)
+seg026	1012	12921	1241	10	3	0	seg009	1241	100.0	B2	the hint line, and the state shown in the menu line
+seg027	105F	12DFA	1552	28	2	0	seg010	1552	100.0	B1	Turbo Debugger's screen and the program's screen
+seg028	10C0	1340A	394	3	0	0	seg014	394	100.0	B1	copies between a screen buffer and the screen
+seg029	10D9	13594	2280	26	9	0	seg015	2302	99.6	B2	keys: reads them, records and plays macros
+seg030	1167	13E7C	1101	20	1	0	seg018	1101	100.0	done	lists
+seg031	11AC	142C9	3103	36	4	0	seg019	3103	100.0	B2	mouse and events
+seg032	126E	14EE8	427	9	0	0	seg007	445	98.4	done	near heap and far blocks
+seg033	1289	15093	220	6	0	0	seg008	220	100.0	done	least and greatest
+seg034	1296	1516F	1717	26	5	0	seg040	1704	96.3	C2	reads and writes the program's memory and registers
+seg036	1302	15824	926	14	1	0	ovr167	926	99.8	done	strings
+seg037	133C	15BC2	1491	12	1	0	ovr152	1587	88.0	C3	symbols of the program's run-time library: overlays, PSP
+seg038	1399	16195	404	7	0	0	seg027	404	100.0	A4	sort and searches
+seg039	13B2	16329	241	3	0	0	seg011	241	100.0	done	timer and time of day
+seg040	13C1	1641A	551	5	1	0	seg012	551	100.0	B1	memory for what windows cover; "out of memory"
+seg041	13E4	16641	396	8	0	0	seg013	325	88.2	done	closes windows and reopens them
+seg042	13FC	167CD	9354	85	19	0	seg020	9436	99.4	B5	window manager
+seg043	1645	18C57	1801	24	3	0	seg021	2479	84.7	A4	characters, numbers, DOS services, running COMMAND.COM
+seg044	16B6	19360	676	7	0	0	seg022	781	54.1	D7	coprocessor registers
+seg045	16E0	19604	868	19	3	0	seg023	883	99.4	A3	far copy, compare and fill; DOS and keyboard calls
+seg046	1716	19968	1846	17	5	0	seg029	1846	100.0	B1	saves and restores the video state
+seg047	1789	1A09E	814	13	4	0	seg028	814	100.0	A3	video adapter and its registers
+seg048	17BC	1A3CC	999	14	12	0	seg030	999	100.0	A3	finds out the video adapters
+seg049	17FB	1A7B3	95	5	0	0	seg025	95	100.0	done	BIOS cursor
+seg050	1801	1A812	1718	7	3	0	seg048	1718	100.0	A2	long double: unpack, add, multiply, divide (bc20/bcc/src/float R9UNIT, R9UNPACK, R9SPEC)
+seg051	186C	1AEC8	309	2	0	0	seg051	309	100.0	A2	float and double to long double
+seg052	187F	1AFFD	458	6	0	0	seg052	458	100.0	A2	long double to and from integers (R12EXT, R12TRUNC, R12I16, R12I32, R12FROMI, R12FROMU)
+seg053	189C	1B1C7	139	1	0	0	seg054	139	100.0	A2	powers of ten (RPOW10)
+seg054	18A5	1B252	479	1	0	0	seg056	479	100.0	A2	long double to digits
+ovr065	1962	28450	983	6	3	3	ovr126	1139	88.2	C5	command line, configuration, first screen
+ovr066	1965	28890	3040	34	0	34	ovr105	2533	32.3	B2	commands of the main menu
+ovr067	1972	29590	1440	12	3	9	ovr108	1815	21.3	C3	stack frames of the program
+ovr068	1977	29BA0	1817	2	0	2	-	-	0.0	-	-
+ovr069	197A	2A380	426	5	0	5	ovr131	593	78.9	C3	loads a program: the dialog
+ovr070	197E	2A560	1747	21	4	17	ovr069	1807	22.2	D3	Log window
+ovr071	1986	2ACC0	2291	35	2	29	ovr181	810	36.3	D2	Variables window: its panes
+ovr072	1992	2B690	3160	37	2	31	ovr175	3249	37.1	D6	commands that several windows share: go to, inspect, module
+ovr073	199E	2C400	1348	14	1	13	ovr110	1112	23.5	D5	Hierarchy window
+ovr074	19A5	2C9E0	1010	11	2	9	ovr177	1656	49.3	D6	Module window
+ovr075	19AA	2CE20	1555	24	1	23	ovr176	590	21.2	D6	all windows after a change: redraw, open for an address
+ovr076	19B4	2D4B0	579	7	0	7	ovr068	563	41.0	D2	Watches window: its pane
+ovr077	19B9	2D730	2331	29	1	28	ovr178	1034	19.0	D7	Numeric Processor window
+ovr078	19C4	2E110	1494	8	2	6	ovr098	1641	20.7	D4	Dump pane: commands, blocks, ports
+ovr079	19C8	2E780	4869	30	1	28	ovr122	5466	5.5	D4	CPU window
+ovr080	19D3	2FBA0	2201	13	1	12	ovr113	955	18.4	D5	object type window: its panes
+ovr081	19D9	304E0	2569	25	5	20	-	-	0.0	-	-
+ovr082	19E2	30FB0	3715	42	6	34	ovr187	2449	25.5	C4	Windows Messages window
+ovr083	19EF	31F50	1616	24	2	21	ovr180	1237	28.3	D2	Variables window
+ovr084	19F8	32630	503	11	0	11	ovr174	480	53.9	D6	Execution History window: its panes
+ovr085	19FE	32860	5776	45	10	30	ovr123	7927	54.1	D4	CPU window: the panes for code, registers, flags and stack
+ovr086	1A0A	34020	1884	16	8	8	ovr118	3181	13.5	D5	tree of the classes
+ovr087	1A0F	347D0	5679	26	5	20	-	-	0.0	-	-
+ovr088	1A18	35EF0	5524	51	3	47	ovr141	4190	73.2	E1	lines, files and modules for an address
+ovr089	1A29	37580	173	3	0	3	-	-	0.0	-	-
+ovr090	1A2C	37640	3271	26	3	23	ovr142	3088	91.7	E1	symbols and scopes for an address or a name
+ovr091	1A36	383C0	558	5	1	3	ovr143	558	100.0	E1	finds a module by its name
+ovr092	1A39	38630	4358	40	11	27	ovr114	8738	66.0	E3	finds symbols by name; members of classes
+ovr093	1A44	39820	381	2	0	2	ovr115	1395	41.2	E3	calls of member functions
+ovr094	1A47	399C0	3421	38	7	29	ovr139	1960	18.4	E1	records of the symbol table by number
+ovr095	1A53	3A7E0	222	2	0	2	ovr172	105	33.3	done	asks for bytes
+ovr096	1A56	3A8D0	508	6	0	6	ovr161	394	28.9	C2	fills, copies and compares the program's memory
+ovr097	1A5A	3AB00	702	6	1	5	ovr184	403	23.7	D6	Stack window
+ovr098	1A5E	3AE00	575	2	1	1	ovr109	811	14.2	C2	reads a saved image of memory that lies in a ring buffer, for seg040 and ovr108
+ovr099	1A61	3B060	1607	12	3	8	ovr146	2273	28.0	E3	members of structures
+ovr100	1A66	3B700	65	1	0	1	ovr186	65	100.0	done	shows the program's screen
+ovr101	1A69	3B750	7616	1	0	1	ovr104	9920	100.0	B2	far table of dialogs' texts and one function
+ovr102	1A6C	3D520	1931	12	5	7	ovr119	1931	93.9	E1	far memory for tables, in EMS or not
+ovr103	1A71	3DCF0	513	7	1	6	ovr127	513	100.0	C5	finds and reads the parts of a configuration file (its mark is "cw&rw")
+ovr104	1A75	3DF10	774	13	3	10	seg003	774	100.0	A4	serial link to TDREMOTE
+ovr105	1A7B	3E230	287	6	0	6	ovr153	287	100.0	done	lists of pairs
+ovr106	1A7F	3E370	199	4	0	4	ovr154	199	100.0	done	lists of pairs: more functions
+ovr107	1A83	3E440	3927	21	7	14	seg038	3927	98.5	B3	list pane: keys, scrolling, drawing
+ovr108	1A8A	3F430	807	3	0	3	ovr073	1438	53.6	D3	commands of the file pane: search, go to, change bytes
+ovr109	1A8D	3F7B0	15	1	0	1	ovr074	15	100.0	A4	"Fatal EMS error"
+ovr110	1A90	3F7D0	1211	15	0	15	ovr075	1211	100.0	A4	file names: directory, extension, searching the path
+ovr111	1A97	3FCE0	3394	22	14	7	ovr156	3394	100.0	B4	Help window
+ovr112	1A9C	40AB0	333	4	0	4	ovr129	333	100.0	B4	reads the help file
+ovr113	1AA0	40C20	3656	16	5	9	ovr128	3780	88.1	C5	saves and loads the configuration
+ovr114	1AA5	41B90	448	1	0	1	ovr160	454	95.1	C3	figures about memory for "Get info"
+ovr115	1AA8	41D60	2542	5	4	1	ovr072	2542	100.0	E7	C++ names in readable form
+ovr116	1AAB	427B0	5126	19	1	18	ovr076	5126	100.0	B2	menus
+ovr117	1AB3	43C90	2792	14	6	8	ovr103	2794	99.3	B2	the screen's frame: menu line, hints, waiting for a command
+ovr118	1AB8	44860	244	2	0	2	ovr130	244	100.0	B4	a dialog of two lines
+ovr119	1ABB	44970	588	8	0	8	ovr168	588	100.0	B4	asks for a line, with a title and history
+ovr120	1AC0	44BE0	1569	3	2	1	ovr169	1569	100.0	B5	moves and sizes a window with keys or mouse
+ovr121	1AC3	45260	633	6	1	5	ovr170	633	100.0	B4	message boxes, for errors and questions
+ovr122	1AC7	45500	222	2	0	2	ovr171	222	100.0	B4	asks to overwrite a file
+ovr123	1ACA	455F0	443	2	0	2	ovr166	443	100.0	B4	asks for a text, in a dialog
+ovr124	1ACD	457C0	67	2	0	2	ovr189	199	31.7	C3	puts the state of one symbol table away and takes another
+ovr125	1AD0	45810	1327	5	1	4	ovr155	1404	90.4	C3	loads the program
+ovr126	1AD4	45DD0	889	4	2	2	ovr102	915	97.7	C5	DOS shell and editor, with the program swapped to disk
+ovr127	1AD7	461B0	1597	31	1	28	ovr162	2575	74.9	C4	requests to TDREMOTE
+ovr128	1AE2	46880	3191	17	11	5	ovr159	3191	100.0	B4	list of files; file dialog
+ovr129	1AE6	47600	9792	47	20	22	ovr089	10148	97.0	E7	loads the symbol table
+ovr130	1AEF	49DC0	675	9	0	9	ovr086	675	100.0	E1	pages of the symbol table in EMS or conventional memory
+ovr131	1AF4	4A080	293	1	0	1	ovr087	293	100.0	E1	copies from a paged table
+ovr132	1AF7	4A1B0	1366	11	3	8	ovr158	2159	67.8	C3	overlays of the program: which are loaded
+ovr133	1AFC	4A770	13635	61	31	28	ovr117	13635	100.0	B3	dialog boxes
+ovr134	1B07	4DEB0	2875	4	0	3	ovr188	2875	100.0	C4	table of the Windows messages' names, and functions to look them up
+ovr135	1B0A	4EA00	1323	19	0	19	ovr088	1345	95.4	B5	icons; "Window pick"
+ovr136	1B12	4EFA0	2972	22	3	18	ovr106	3199	96.5	B5	opens, sizes, moves and numbers windows
+ovr137	1B1A	4FC00	5	1	0	1	ovr071	5	100.0	E1	an empty function that nothing calls
+ovr138	1B1D	4FC10	1673	20	3	15	ovr107	1874	94.2	B4	lines to type in, with a history
+ovr139	1B24	502F0	1626	13	9	4	ovr116	1626	100.0	A3	set-up of the screen, from the configuration
+ovr140	1B28	50990	651	13	2	11	ovr124	986	74.5	D3	File window
+ovr141	1B2E	50C60	231	7	0	7	ovr125	197	93.5	D3	File window: its pane, over seg004

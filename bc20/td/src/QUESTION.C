@@ -1,4 +1,5 @@
 /* target: ovr171 */
+/* tprof: ovr122 */
 /* opts: -mm -O -d -Y -Z */
 /* QUESTION.C: a question with Yes, No and Help */
 #include <stdarg.h>

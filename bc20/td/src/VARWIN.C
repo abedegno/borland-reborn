@@ -315,7 +315,7 @@ void far showGlobals(register window *w, int what)
 	if (v->unitSymbols)
 		showList(w, v->globals, what);
 	else
-		showLinesAndCursor(w, v->globals, what);
+		showListAndCursor(w, v->globals, what);
 }
 
 void far showLocalList(register window *w, register int what)
@@ -333,7 +333,7 @@ int far globalsKey(register window *w, int key)
 	else if (v->unitSymbols)
 		return listKey(w, v->globals, key);
 	else
-		return findSortedKey(w, v->globals, key);
+		return findSortedLine(w, v->globals, key);
 	return 1;
 }
 
@@ -350,12 +350,12 @@ int far markGlobals(register window *w, int what)
 {
 	register variables *v = w->data;
 
-	return markList(w, v->globals, what, v->unitSymbols ? 0 : 1);
+	return markCurrentItem(w, v->globals, what, v->unitSymbols ? 0 : 1);
 }
 
 int far markInLocals(register window *w, register int what)
 {
-	return markList(w, ((variables *)w->data)->locals, what, 0);
+	return markCurrentItem(w, ((variables *)w->data)->locals, what, 0);
 }
 
 void far addVariablePanes(register window *w)

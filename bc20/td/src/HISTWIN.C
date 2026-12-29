@@ -191,7 +191,7 @@ void far showStepPane(register window *w, register int what)
 
 int far markSteps(register window *w, register int what)
 {
-	return markList(w, DATA(w)->steps, what, 0);
+	return markCurrentItem(w, DATA(w)->steps, what, 0);
 }
 
 int far stopsPaneKey(register window *w, register int key)
@@ -207,7 +207,7 @@ void far showKeystrokes(register window *w, register int what)
 
 int far markStopLine(register window *w, register int what)
 {
-	return markList(w, DATA(w)->stops, what, 0);
+	return markCurrentItem(w, DATA(w)->stops, what, 0);
 }
 
 /* the keys have the lower half */

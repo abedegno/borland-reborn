@@ -1,4 +1,5 @@
 /* target: seg011 */
+/* tprof: seg039 */
 /* opts: -mm -O -d -Y -Z */
 /* CLOCK.C: the timer, and the time of day as text */
 #include <dos.h>

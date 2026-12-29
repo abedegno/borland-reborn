@@ -1,4 +1,5 @@
 /* target: ovr086 */
+/* tprof: ovr130 */
 /* opts: -mm -O -d -Y -Z */
 /* TABPAGES.C: finds a record of the symbol table, which may lie in far memory, in expanded memory, or in the file */
 #include <dos.h>

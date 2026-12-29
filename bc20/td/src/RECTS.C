@@ -1,4 +1,5 @@
 /* target: seg031 */
+/* tprof: seg016 */
 /* opts: -mm -O -d -Y -Z */
 /* RECTS.C: rectangles, and drawing in a buffer of cells */
 #include "SCREEN.H"

@@ -14,4 +14,8 @@ map: setup
 	$(PYTHON) tools/evidence.py > map/compiler.tsv
 	$(PYTHON) tools/linktest.py > map/linker.txt
 
-.PHONY: check setup map
+# the same for Turbo Profiler, whose tables are in ../tprof
+tprof:
+	$(PYTHON) tools/check.py --tprof
+
+.PHONY: check setup map tprof

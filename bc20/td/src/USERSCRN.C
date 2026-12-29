@@ -1,4 +1,5 @@
 /* target: ovr186 */
+/* tprof: ovr100 */
 /* opts: -mm -O -d -Y -Z */
 /* USERSCRN.C: the command that shows the program's screen */
 #include "MOUSE.H"

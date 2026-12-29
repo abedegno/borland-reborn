@@ -1,4 +1,5 @@
 /* target: seg008 */
+/* tprof: seg033 */
 /* opts: -mm -O -d -Y -Z */
 /* MINMAX.C: the larger, the smaller, and limits */
 #include "TD.H"

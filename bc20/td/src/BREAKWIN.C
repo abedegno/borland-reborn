@@ -181,7 +181,7 @@ int far markSelectedBreakpoint(window *w, int what)
 	register listPane **l = w->data;
 
 	before = (*l)->line;
-	answer = markList(w, *l, what, 0);
+	answer = markCurrentItem(w, *l, what, 0);
 	if ((*l)->line != before)
 		drawDetails(w);
 	return answer;
@@ -230,7 +230,7 @@ static void near pascal selectNumber(register window *w, int n)
 
 	selectPane(w, 1);
 	changeOfKind(w, W_BREAKPOINTS);
-	markOneLine(l, n);
+	highlightALine(l, n);
 	listKey(w, l, K_INS);
 	drawDetails(w);
 }
@@ -250,7 +250,7 @@ int far pascal openBreakpointWindow(int n, place *size)
 				breakpointMenu.items[HARDWARE_COMMAND].flags |= MF_DISABLED;
 			redraw = 1;
 			l = w->data;
-			if ((*l = newListPane((lineFormatter)breakpointText, breakpointList(), LP_LIST)) == 0)
+			if ((*l = buildListPane((lineFormatter)breakpointText, breakpointList(), LP_LIST)) == 0)
 				return noRoomForWindow(w);
 			selectNumber(w, n);
 			setCurrentTitle(w, breakpointsTitle);
@@ -625,7 +625,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 					return isGlobal ? GO_TO(ITEM_GLOBAL) : GO_TO(ITEM_ADDRESS);
 				if ((w = findKind(W_BREAKPOINTS)) != 0) {
 					l = *(listPane **)w->data;
-					markOneLine(l, n);
+					highlightALine(l, n);
 					redraw = 1;
 					changeOfKind(w, W_BREAKPOINTS);
 					updateScreen(0);
