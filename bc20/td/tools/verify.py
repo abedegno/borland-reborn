@@ -1,6 +1,6 @@
 """exhume's verify.py, with one more rule. An overlaid function that its own file calls can have two addresses: the one in
 the overlay, for a far call that the linker made near, and its entry in the overlay's stub. PARSER.C has such a call. They
-are one function when the entry in TD.EXE leads to that place, and then the name has the address of the entry.
+are one function when the entry in the program leads to that place, and then the name has the address of the entry.
 
     ../../.venv/bin/python tools/verify.py src/FILE.C [--update] --config exhume.toml"""
 import os, runpy, sys
@@ -27,7 +27,7 @@ def update(syms, pubs, problems, write=True):
     syms = dict(syms); im = None
     for n, (v, k) in list(syms.items()):
         if n in pubs and V.fmt(v).startswith('OVL:') and V.fmt(v) != V.fmt(pubs[n]):
-            im = im or I.Image()
+            im = im or I.Image(I.program_at(os.path.dirname(V.CFG.file)))
             if place(V.fmt(v), im) == place(V.fmt(pubs[n]), im):
                 syms[n] = (pubs[n], k)
     return theirs(syms, pubs, problems, write)

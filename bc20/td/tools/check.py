@@ -1,11 +1,15 @@
-"""Compile every source, and require that its whole segment equals Turbo Debugger's, that every address and datum in it
+"""Compile every source, and require that its whole segment equals Turbo Debugger's (or Turbo Profiler's), that every address and datum in it
 is the right one, and that a name has the same address in all of them.
 
-    ../../.venv/bin/python tools/check.py [-q] [--update] [src/FILE.C ...]
+    ../../.venv/bin/python tools/check.py [--tprof] [-q] [--update] [src/FILE.C ...]
 
 --update writes the addresses found into symbols.tsv and dgroup.tsv. With no file named, matched.txt must list exactly
 the sources of src/, and is written by --update. An .ASM source is checked by asmcheck.py, and need not be a whole
-segment; a source for several segments (`also target:`) or with data in its code segment (`-zT`) by multiseg.py. -q shows only the totals. Exit status 0 when all agree."""
+segment; a source for several segments (`also target:`) or with data in its code segment (`-zT`) by multiseg.py. -q shows only the totals. Exit status 0 when all agree.
+
+--tprof checks against TPROF.EXE the sources that have a line `tprof:` with its segments there. They are compiled with
+PROFILER defined, all C files are checked by multiseg.py, and the tables are those of ../tprof: symbols.tsv, dgroup.tsv,
+matched.txt."""
 import contextlib, glob, io, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image, targets
@@ -20,36 +24,39 @@ def tool(name, *args):
 
 
 def main(a):
+    a = list(a); program = image.choose(a); td = program is image.PROGRAMS['td']
     quiet, update = '-q' in a, '--update' in a
     some = [x for x in a if x[0] != '-']
     if set(a) - set(some) - {'-q', '--update'}:
         sys.exit(__doc__)
-    if not os.path.exists(os.path.join(R, 'build', 'TD.EXE')):
+    if not os.path.exists(os.path.join(R, 'build', 'TD.EXE')) or not td and not os.path.isdir(os.path.join(R, 'build', 'toolchain')):
         subprocess.run([sys.executable, os.path.join(R, 'tools', 'setup.py')], check=True)
-    im = image.Image()
-    sources = [os.path.relpath(os.path.abspath(f), R) for f in some] or sorted(os.path.relpath(f, R) for f in glob.glob(os.path.join(R, 'src', '*.C')) + glob.glob(os.path.join(R, 'src', '*.ASM')))
+    im = image.Image(program)
+    sources = [os.path.relpath(os.path.abspath(f), R) for f in some] or sorted(os.path.relpath(f, R) for f in targets.sources(program))
     good, size, funcs, bad = [], 0, 0, []
     for f in sources:
+        if not td and not targets.segments(os.path.join(R, f), program):
+            bad.append(f); print('%s has no line `%s:`' % (f, program.keyword)); continue
         if f.upper().endswith('.ASM'):
-            import asmcheck, config
-            cfg, said = config.load(os.path.join(R, 'exhume.toml')), io.StringIO()
+            import asmcheck
+            cfg, said = program.config(), io.StringIO()
             with contextlib.redirect_stdout(said):
                 ok = not asmcheck.check(os.path.join(R, f), im, cfg, update=update)
             n = asmcheck.code_size(f, im) if ok else 0
             size += n; (good if ok else bad).append(f)
             if not quiet or not ok:
-                print('%-18s %-7s %5d bytes  assembler    %s' % (f, targets.names(os.path.join(R, f))[0], n, 'equal and verified' if ok else 'DIFFERS'))
+                print('%-18s %-7s %5d bytes  assembler    %s' % (f, targets.names(os.path.join(R, f), program)[0], n, 'equal and verified' if ok else 'DIFFERS'))
             if not ok:
                 print('\n'.join('    ' + l for l in said.getvalue().splitlines() if l.strip()))
             continue
         head = open(os.path.join(R, f), encoding='latin1').read(2000)
-        if 'also target:' in head or re.search(r'opts:.* -zT', head):
+        if not td or 'also target:' in head or re.search(r'opts:.* -zT', head):
             import multiseg
-            segs, said = multiseg.segments(os.path.join(R, f)), io.StringIO()
+            segs, said = multiseg.segments(os.path.join(R, f), program), io.StringIO()
             with contextlib.redirect_stdout(said):
                 ok = multiseg.run(os.path.join(R, f), segs, quiet=True, im=im, update=update)
             for t in segs:
-                s = im.segs[im.index(t)]; n = len(im.functions(s)) if len(segs) > 1 else len(targets.names(os.path.join(R, f))[1])
+                s = im.segs[im.index(t)] if td or '_' not in t else targets.part(im, os.path.join(R, f))[0]; n = len(im.functions(s)) if len(segs) > 1 else len(targets.names(os.path.join(R, f), program)[1])
                 if ok:
                     size += len(s.code); funcs += n
                 if not quiet or not ok:
@@ -77,7 +84,7 @@ def main(a):
             print('%-18s %-7s %5d bytes %3d functions  %s' % (f, seg, len(s.code), n, 'equal and verified' if ok else 'DIFFERS'))
         if not ok:
             print('\n'.join('    ' + l for l in m.splitlines()[-4:] + [l for l in v.splitlines() if 'PROBLEM' in l or 'rror' in l]))
-    path = os.path.join(R, 'matched.txt')
+    path = program.path('matched.txt')
     if not some:
         if update and not bad:
             open(path, 'w').write(''.join(f + '\n' for f in good))

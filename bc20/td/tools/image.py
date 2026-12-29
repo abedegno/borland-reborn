@@ -11,7 +11,11 @@ Image(path) reads any Borland MZ program with an FBOV block (TD.EXE and TPROF.EX
                 an overlay stub is followed to the function's body.
 .functions(seg) [(offset, size, near?)] of a code segment, by following the code from the entries that
                 calls, stubs and pointers name; the bytes between functions that nothing reaches are listed as well
-.symbols(path)  names from symbols.tsv, for listings"""
+.symbols(path)  names from the program's symbols.tsv, for listings
+.program        what belongs to the program: see Program
+
+The tools serve two programs that Borland built from one source tree: TD.EXE, whose tables are here, and TPROF.EXE,
+whose tables are in ../tprof. choose(arguments) takes the switch --tprof out of a list of arguments and gives the program."""
 import bisect, collections, os, re, struct, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -21,11 +25,67 @@ TPROF = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TPROF.EXE')
 
 from iced_x86 import Code, Decoder, FlowControl, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
 
+
+class Program:
+    """One of the programs that are made of these sources.
+
+    home     the directory of its tables: exhume.toml, symbols.tsv, dgroup.tsv, matched.txt, map/, and src/ and build/
+    keyword  the line in a source that names its segments there: `target:` or `tprof:`
+    define   the macro that its files are compiled with, or None"""
+    def __init__(self, key, title, exe, sha, home, keyword, define):
+        self.key, self.title, self.exe, self.sha, self.home, self.keyword, self.define = key, title, exe, sha, home, keyword, define
+        self._cfg = None
+
+    def path(self, *names):
+        return os.path.join(self.home, *names)
+
+    def config(self):
+        """Exhume's configuration for it, with the macro and the directories of headers"""
+        if self._cfg is None:
+            tools = os.path.join(R, '..', '..', 'exhume', 'tools')
+            if tools not in sys.path:
+                sys.path.append(tools)
+            import config
+            c = config.load(self.path('exhume.toml'))
+            if self is not PROGRAMS['td']:          # its own headers come first, then the shared ones
+                c.includes.insert(1, os.path.join(R, 'src', 'include'))
+            if self.define:
+                cc, asm = c.profile['c'], c.profile['asm']
+                cc['command'] = cc['command'].replace('{opts}', '{opts} -D' + self.define)
+                asm['command'] = asm['command'].replace('{opts}', '{opts} /d' + self.define)
+                for x in c.compilers.values():
+                    x['c_command'] = x['c_command'].replace('{opts}', '{opts} -D' + self.define)
+            self._cfg = c
+        return self._cfg
+
+
+PROGRAMS = {
+    'td': Program('td', 'TD.EXE', TD, 'f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c', R, 'target', None),
+    'tprof': Program('tprof', 'TPROF.EXE', TPROF, 'efb56ba6da635c8ac0defeea819457a8a37cd5d221d410cf7806ef5ef1b5ac6a',
+                     os.path.abspath(os.path.join(R, '..', 'tprof')), 'tprof', 'PROFILER')}
+
+
+def choose(arguments):
+    """the program that a tool shall work on; takes --tprof out of the list"""
+    if '--tprof' in arguments:
+        arguments.remove('--tprof')
+        return PROGRAMS['tprof']
+    return PROGRAMS['td']
+
+
+def program_at(directory):
+    """the program whose tables are in a directory"""
+    return next((p for p in PROGRAMS.values() if os.path.realpath(p.home) == os.path.realpath(directory)), PROGRAMS['td'])
+
+
 Seg = collections.namedtuple('Seg', 'index para start end flags base code stubs relocs')
 
 
 class Image:
     def __init__(self, path=TD):
+        if isinstance(path, Program):
+            path = path.exe
+        self.program = next((p for p in PROGRAMS.values() if p.exe == path), None)     # None for any other file
         d = self.d = open(path, 'rb').read()
         last, pages, nrel, hp = struct.unpack_from('<4H', d, 2)
         self.hdr = hdr = hp * 16
@@ -216,8 +276,9 @@ class Image:
         return [w(t + 2 * k) for k in range(n)] if n < 600 else []
 
     # ---- names and listings
-    def symbols(self, path=os.path.join(R, 'symbols.tsv')):
-        if os.path.exists(path):
+    def symbols(self, path=None):
+        path = path or self.program and self.program.path('symbols.tsv')
+        if path and os.path.exists(path):
             for l in open(path):
                 if l[0] == '#' or not l.strip():
                     continue

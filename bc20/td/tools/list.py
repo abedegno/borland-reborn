@@ -1,4 +1,4 @@
-"""List a segment of TD.EXE, or one function of it, with names from symbols.tsv.
+"""List a segment of TD.EXE, or one function of it, with names from the program's symbols.tsv.
 
     ../../.venv/bin/python tools/list.py SEGMENT [OFFSET ...] [--tprof] [--funcs]
 
@@ -12,9 +12,7 @@ if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     if not a:
         sys.exit(__doc__)
-    im = image.Image(image.TPROF if '--tprof' in sys.argv else image.TD)
-    if '--tprof' not in sys.argv:
-        im.symbols()
+    im = image.Image(image.choose(list(sys.argv))); im.symbols()
     s = im.segs[im.index(a[0])]
     want = {int(x, 16) for x in a[1:]}
     print('; %s para %04X %04X-%04X file %X, %d bytes' % (im.name(s.index), s.para, s.start, s.end, s.base, len(s.code)))

@@ -1,23 +1,25 @@
 """Assemble an assembler source, place its segments where Turbo Debugger has them, apply every fixup as TLINK
-does, and compare every byte with TD.EXE. Stronger than exhume's match and verify, which mask fixups and do
+does, and compare every byte with TD.EXE, or with TPROF.EXE. Stronger than exhume's match and verify, which mask fixups and do
 not know data in segments of a module's own.
 
-    ../../.venv/bin/python tools/asmcheck.py [-v] [src/FILE.ASM ...]
+    ../../.venv/bin/python tools/asmcheck.py [--tprof] [-v] [src/FILE.ASM ...]
 
-PLACE has the address of each segment of each source; a new source needs an entry. The names a source makes public
+PLACES has the address of each segment of each source in each program; a new source needs an entry. The names a source makes public
 must have the same address in symbols.tsv, if they are there. tools/check.py runs this for every .ASM file. -v also
 shows the order of the relocations."""
-import difflib, glob, os, struct, sys
+import collections, difflib, glob, os, struct, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path[:0] = [os.path.join(R, 'tools'), os.path.join(R, '..', '..', 'exhume', 'tools')]
-import image, config
+import image, targets
 from build import build
 from fixups import fixups, target_name
 from iced_x86 import Decoder, Formatter, FormatterSyntax
 
-# where TD.EXE has the segments: (paragraph, offset). Every address is proved by the bytes that depend on it
+# where the program has the segments, groups and outside names: (paragraph, offset). Every address is proved by the bytes that
+# depend on it. DG is the paragraph of DGROUP, LINKER what TLINK fills in
+Places = collections.namedtuple('Places', 'DG PLACE GROUPS EXTERN LINKER')
 DG = 0x1B67
-PLACE = {
+TD = Places(DG, {
     'OVERLAY': {'_OVRTEXT_': (0x375, 5), '_DATA': (DG, 0xAC), '_OVRDATA_': (0x1625, 0), '_STUB_': (0x1639, 0),
                 '_EXTSEG_': (0x163B, 0), '_EMSSEG_': (0x163C, 0), '_VDISKSEG_': (0x163D, 0),
                 '_EXEINFO_': (0x1642, 0), '_1STUB_': (0x16F7, 0)},
@@ -25,9 +27,9 @@ PLACE = {
     'IDADAPT': {'IDADAPT_TEXT': (0xEAB, 4), '_DATA': (DG, 0x38B6)},
     'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)},
     'SETARGV': {'_TEXT': (0, 0x72D), '_DATA': (DG, 0x74C2), '_INIT_': (0x1B65, 6)},
-    'EXEC': {'_TEXT': (0, 0x2C7B), '_DATA': (DG, 0x7DD8)}}          # its _DATA is empty: the address does not matter
-GROUPS = {'DGROUP': DG, '_OVRGROUP_': 0x1625}
-EXTERN = {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
+    'EXEC': {'_TEXT': (0, 0x2C7B), '_DATA': (DG, 0x7DD8)}},         # its _DATA is empty: the address does not matter
+    {'DGROUP': DG, '_OVRGROUP_': 0x1625},
+         {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
           '__FAR_RETURN': (0, 0x47C), '__exit': (0, 0x1AE), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
           '__SEGTABLE__': (0x1642, 0), '__SEGTABEND__': (0x1642, 0xB40), '__EXENAME__': (0x1642, 0xB40),
           'STARTOFLINE': (0x1402, 0x1FF), 'LINEOFCALL': (0x1402, 0x25F), 'READBYTE': (0x12F4, 0x3D2),
@@ -35,8 +37,24 @@ EXTERN = {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__
           '_restoreEmsMap': (0x68F, 0x1D5), '_saveEmsMap': (0x68F, 0x1A6), '_overlayInstruction': (DG, 0x5631),
           '_moduleLanguage': (DG, 0x97C8), '_startsPassed': (DG, 0x9DBB), '_kindAtStart': (DG, 0x9DBA),
           '__C0argc': (DG, 0x80), '__C0argv': (DG, 0x82), '__envLng': (DG, 0x86), '__osmajor': (DG, 0x8E),
-          '__version': (DG, 0x8E), '_abort': (0, 0x2B2), '__IOERROR': (0, 0x1E0A)}
-LINKER = {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'}
+          '__version': (DG, 0x8E), '_abort': (0, 0x2B2), '__IOERROR': (0, 0x1E0A)},
+    {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'})
+DG = 0x1C3E
+TPROF = Places(DG, {
+    'OVERLAY': {'_OVRTEXT_': (0x490, 9), '_DATA': (DG, 0xAC), '_OVRDATA_': (0x18C4, 0), '_STUB_': (0x18D8, 0),
+                '_EXTSEG_': (0x18DA, 0), '_EMSSEG_': (0x18DB, 0), '_VDISKSEG_': (0x18DC, 0),
+                '_EXEINFO_': (0x18E1, 0), '_1STUB_': (0x1962, 0)},
+    'IDADAPT': {'IDADAPT_TEXT': (0x17BC, 0xC), '_DATA': (DG, 0x660A)},
+    'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)},
+    'EXEC': {'_TEXT': (0, 0x3D65), '_DATA': (DG, 0)}},              # as in TD.EXE
+    {'DGROUP': DG, '_OVRGROUP_': 0x18C4},
+         {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
+          '__FAR_RETURN': (0, 0x47C), '__exit': (0, 0x1AE), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
+          '__SEGTABLE__': (0x18E1, 0), '__SEGTABEND__': (0x18E1, 0x800), '__EXENAME__': (0x18E1, 0x800),
+          '__envLng': (DG, 0x86), '__osmajor': (DG, 0x8E), '__version': (DG, 0x8E), '__IOERROR': (0, 0x2C9B)},
+    {(0x18D8, 0): '__OVRTRAP__, which TLINK fills in'})
+del DG
+PLACES = {'td': TD, 'tprof': TPROF}
 
 
 def text(code, ip):
@@ -47,7 +65,7 @@ def text(code, ip):
     return out
 
 
-def publics(o, place):
+def publics(o, place, DG):
     """{name: 'segment:offset', or 'DS:offset'} of what the object makes public"""
     out = {}
     for n, (s, off) in o['pubs'].items():
@@ -60,6 +78,7 @@ def publics(o, place):
 
 def check(path, im, cfg, verbose=False, update=False):
     """0 when every byte of the source's segments, every relocation and every public name's address is right"""
+    program = im.program; DG, PLACE, GROUPS, EXTERN, LINKER = PLACES[program.key]
     stem = cfg.stem(path)
     if stem not in PLACE:
         print('PROBLEM %s: tools/asmcheck.py does not know where its segments are' % path)
@@ -121,14 +140,14 @@ def check(path, im, cfg, verbose=False, update=False):
     if verbose:
         n = struct.unpack_from('<H', im.d, 6)[0]; rt = struct.unpack_from('<H', im.d, 0x18)[0]
         order = [s * 16 + q for q, s in (struct.unpack_from('<2H', im.d, rt + 4 * k) for k in range(n))]
-        print('order in TD.EXE:', [hex(x - 0x3750) for x in order if x in relocs]); print('order in the object:', [hex(x - 0x3750) for x in relocs])
+        print('order in %s:' % program.title, [hex(x - 0x3750) for x in order if x in relocs]); print('order in the object:', [hex(x - 0x3750) for x in relocs])
     size = im.segs[2].end - im.segs[2].start
     if stem == 'OVERLAY' and len(data[next(i for i, s in enumerate(o['segs']) if s and s[0] == '_OVRTEXT_')]) != size:
         print('_OVRTEXT_ should have', size, 'bytes'); bad += 1
-    table = os.path.join(R, 'symbols.tsv')
+    table = program.path('symbols.tsv')
     lines = open(table).read().splitlines()
     known = dict(l.split('\t')[:2] for l in lines if l and l[0] != '#')
-    names = publics(o, place)
+    names = publics(o, place, DG)
     spot = lambda t: t if t[:3] == 'DS:' else int(t.split(':')[0], 16) * 16 + int(t.split(':')[1], 16)
     for n, a in sorted(names.items()):
         if n in known and spot(known[n]) != spot(a):        # one place can be written in several ways
@@ -147,12 +166,12 @@ def check(path, im, cfg, verbose=False, update=False):
 
 def code_size(path, im):
     """bytes of code that the source answers for"""
-    o = config.load(os.path.join(R, 'exhume.toml'))
+    o = im.program.config()
     f = fixups(open(o.obj(o.stem(path)), 'rb').read())
     return sum(s[2] for s in f['segs'] if s and s[1] == 'CODE')
 
 
 if __name__ == '__main__':
-    a = [x for x in sys.argv[1:] if x != '-v'] or sorted(glob.glob(os.path.join(R, 'src', '*.ASM')))
-    im = image.Image(); cfg = config.load(os.path.join(R, 'exhume.toml'))
+    a = sys.argv[1:]; im = image.Image(image.choose(a)); cfg = im.program.config()
+    a = [x for x in a if x != '-v'] or targets.sources(im.program, '*.ASM')
     sys.exit(max([check(p, im, cfg, '-v' in sys.argv) for p in a]))

@@ -91,6 +91,8 @@ def check(s, known, derived):
             else:                                       # what the pointer in TD.EXE says, less what the object adds
                 a = (word(base + at) - struct.unpack_from('<H', b, at)[0] - x['disp']) & 0xFFFF
                 to = derived.setdefault(name, (word(base + at + 2) if far else dg, a)) if x['loc'] != 2 else None
+            if far and x['frame'][0] == 1 and to and to[0] != dg:       # `extern char far a[], b[]' makes only a[] far
+                bad.append('%s is not declared far' % name)
             if not to:
                 bad.append('no address for %s at %04X' % (name or o['segs'][ti][0], off + at)); continue
             if x['loc'] == 2:

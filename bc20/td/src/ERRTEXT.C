@@ -9,8 +9,9 @@ typedef struct {
 } message;
 
 /* MSGTEXT.C has these, because its tables use them as well */
-extern char far pickSymbolName[], noPreviousSearch[], searchNotFound[],
-	noProgramLoaded[], enterSearchBytes[];
+/* `far' belongs to one name only: with it in front of the list the linker would look for the others in DGROUP */
+extern char far pickSymbolName[], far noPreviousSearch[], far searchNotFound[], far noProgramLoaded[],
+	far enterSearchBytes[];
 
 /* near texts, which other files use too */
 extern char cannotChangeText[];		/* "Cannot be changed" */

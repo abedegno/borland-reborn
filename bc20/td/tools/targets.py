@@ -1,4 +1,5 @@
-"""Write targets/SEGMENT.tsv, exhume's table of a segment's functions, with the names a source gives them.
+"""What a source says of itself: its segments and its functions, for either program. And targets/SEGMENT.tsv, exhume's
+table of a segment's functions with the names a source gives them, which only TD.EXE's check needs.
 
     ../../.venv/bin/python tools/targets.py src/.../FILE.C ...
 
@@ -7,27 +8,81 @@ same order and of the same number. A function is recognised by a line that start
 with '{' on the next one, or after the declarations of old-style parameters. A pascal function is NAME in the object file, any other _name.
 `/* also at: 0064 0155 */` gives the offsets of functions that the tools do not find, because only a pointer leads to them.
 `/* part: 0322-0A40 */` says that the source has only the part of the segment from one offset to before the other. Its
-`target:` is then the segment and the first offset, as in seg041_0322."""
-import os, re, sys
+`target:` is then the segment and the first offset, as in seg041_0322.
+
+A source for TPROF.EXE has `/* tprof: ovr133 */`, with all its segments there in the order of its code segments, and when it is
+only a part of one, `/* tprof part: 0322-0A40 */`. Functions under the other program's #ifdef are left out."""
+import glob, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image
 
 DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*)\)[ \t]*(?:\r?\n[a-z][^\n(){}]*;)*\r?\n\{', re.M)
 
 
-def names(path):
+TD = image.PROGRAMS['td']
+MACROS = {p.define for p in image.PROGRAMS.values() if p.define}
+IF = re.compile(r'\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$')
+
+
+def decide(kind, what, define):
+    """is the condition of an #if about a program's macro true? None when it is about something else"""
+    m = re.fullmatch(r'(\w+)', what) if kind != 'if' else re.fullmatch(r'(!?)\s*defined\s*\(?\s*(\w+)\s*\)?', what)
+    if not m or m.group(m.lastindex) not in MACROS:
+        return None
+    return (m.group(m.lastindex) == define) != (kind == 'ifndef' or kind == 'if' and m.group(1) == '!')
+
+
+def active(text, define):
+    """TEXT, with the lines that the compiler skips for want of a program's macro (or because of it) made empty. Conditions about
+    anything else are left alone"""
+    out, stack = [], []                 # for each open #if: True, False, or None when it is not ours
+    for line in text.split('\n'):
+        m = IF.match(line)
+        if m:
+            kind, what = m.groups()
+            if kind[:2] == 'if':
+                stack.append(decide(kind, what, define))
+            elif kind == 'endif' and stack:
+                stack.pop()
+            elif kind == 'else' and stack and stack[-1] is not None:
+                stack[-1] = not stack[-1]
+        out.append(re.sub(r'[^\r]', '', line) if False in stack else line)
+    return '\n'.join(out)
+
+
+def segments(path, program=TD):
+    """the segments that a source goes into, in the order of the object's; none when it has no line for the program"""
+    t = open(path, encoding='latin1').read()
+    if program is not TD:
+        m = re.search(r'/\* %s: ([\w ]+?) \*/' % program.keyword, t)
+        return m.group(1).split() if m else []
+    m, a = re.search(r'target:\s*(\w+)', t), re.search(r'/\* also target: ([\w ]+) \*/', t)
+    return ([m.group(1)] if m else []) + (a.group(1).split() if a else [])
+
+
+def sources(program=TD, *kinds):
+    """the files of src/ that are for the program: for TD.EXE all, for TPROF.EXE those with a line `tprof:`, in either src/"""
+    found = [f for d in (image.R, program.home) for k in kinds or ('*.C', '*.ASM') for f in glob.glob(os.path.join(d, 'src', k))]
+    return sorted(f for f in set(found) if program is TD or segments(f, program))
+
+
+def names(path, program=TD):
+    """(its first segment, the names of its functions as the object spells them)"""
     text = open(path, encoding='latin1').read()
     out = []
-    for m in DEF.finditer(re.sub(r'/\*.*?\*/', lambda c: re.sub(r'[^\n]', ' ', c.group()), text, flags=re.S)):
+    for m in DEF.finditer(active(re.sub(r'/\*.*?\*/', lambda c: re.sub(r'[^\n]', ' ', c.group()), text, flags=re.S), program.define)):
         n = m.group(2)[:32]
         out.append(n.upper() if re.search(r'\bpascal\b', m.group(1)) else '_' + n)
+    if program is not TD:
+        return segments(path, program)[0], out
     return re.search(r'target:\s*(\w+)', text).group(1), out
 
 
 def part(im, path):
     """the segment of a source, or its part of the segment, and the functions there"""
-    seg = names(path)[0]; s = im.segs[im.index(seg)]; f = im.functions(s)
-    m = re.search(r'/\* part: (\w+)-(\w+) \*/', open(path, encoding='latin1').read())
+    program = im.program
+    seg = names(path, program)[0]; s = im.segs[im.index(seg)]; f = im.functions(s)
+    m = re.search(r'/\* %spart: (\w+)-(\w+) \*/' % ('' if program is TD else program.keyword + ' '), open(path, encoding='latin1').read())
     if not m:
         return s, f
     a, b = int(m.group(1), 16), int(m.group(2), 16)

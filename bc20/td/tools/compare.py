@@ -32,6 +32,10 @@ def main(a):
         i = a.index('-n'); n = int(a[i + 1]); del a[i:i + 2]
     if not a:
         sys.exit(__doc__)
+    if image.choose(a) is not image.PROGRAMS['td']:     # exhume's tables are only for TD.EXE
+        import multiseg
+        p = image.PROGRAMS['tprof']
+        return not multiseg.run(a[0], targets.segments(a[0], p), ('all',) if every else (), im=image.Image(p))
     import config, match
     from build import build
     from omf import module_masked

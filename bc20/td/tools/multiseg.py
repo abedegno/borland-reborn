@@ -1,30 +1,44 @@
-"""Check a source whose code goes into several segments with #pragma codeseg.
+"""Check a source against the image alone, without exhume's tables: whole segments, every address, the data. For TD.EXE that
+is a source whose code goes into several segments with #pragma codeseg; for TPROF.EXE every C source.
 
-    ../../.venv/bin/python tools/multiseg.py FILE.C [-d FUNCTION|all] [-n] [-q]
+    ../../.venv/bin/python tools/multiseg.py [--tprof] FILE.C [-d FUNCTION|all] [-n] [-q]
 
-The segments are those of the lines `target:` and `also target:`. -d shows a function's difference, -n compares the last
+The segments are those of the lines `target:` and `also target:`, or `tprof:`. -d shows a function's difference, -n compares the last
 build, -q shows less. tools/check.py runs this for such a source.
 
-The code segments of the object are taken in their order. Every fixup is resolved with the bytes of TD.EXE: a name must
+The code segments of the object are taken in their order. Every fixup is resolved with the bytes of the program: a name must
 have one address, and that of symbols.tsv; the file's own names the address that the object gives them; _DATA and _BSS
-one base each; _DATA must be equal; the publics in the order of the stubs."""
+one base each; _DATA must be equal; the publics in the order of the stubs. For TPROF.EXE it also keeps dgroup.tsv, as exhume's
+verify.py does for TD.EXE: _DATA and _BSS must have a place, and not lie in another file's."""
 import sys,os,re,struct,difflib,collections
 H=os.path.dirname(os.path.abspath(__file__)); R=os.path.abspath(os.path.join(H,'..'))
 sys.path[:0]=[os.path.join(R,'tools'),os.path.join(R,'..','..','exhume','tools')]
-import image,config,compare
+import image,targets as source,compare
 from build import build
 from fixups import fixups
 from omf import module_masked
-cfg=config.load(os.path.join(R,'exhume.toml'))
-def segments(path):
-    """the segments that a source goes into, in the order of the object's"""
-    t=open(path,encoding='latin1').read()
-    a=re.search(r'/\* also target: ([\w ]+) \*/',t)
-    return [re.search(r'target:\s*(\w+)',t).group(1)]+(a.group(1).split() if a else [])
+TD=image.PROGRAMS['td']
+segments=source.segments
+def own_data(program,stem,segs,base,update):
+    """problems with the places of a file's _DATA and _BSS; with UPDATE they go into dgroup.tsv"""
+    table=program.path('dgroup.tsv'); out=[]; mine=[]; rows=[]
+    if os.path.exists(table):
+        rows=[(f[0],f[1],int(f[2],16),int(f[3],16)) for f in (l.rstrip('\n').split('\t') for l in open(table) if l.strip() and l[0]!='#') if f[0]!=stem]
+    for n,_,z in segs:
+        if n not in ('_DATA','_BSS') or not z: continue
+        if n not in base: out.append('%s has %d bytes, but no reference shows where they are'%(n,z)); continue
+        mine.append((stem,n,base[n],z))
+        out+=['%s DS:%04X-%04X lies in the %s of %s, DS:%04X-%04X'%(n,base[n],base[n]+z-1,q,other,p,p+k-1) for other,q,p,k in rows if base[n]<p+k and p<base[n]+z]
+    if update and not out:
+        with open(table,'w') as f:
+            f.write('# near data of each verified file (check.py --update): file, segment, DS offset, length\n')
+            f.write(''.join('%s\t%s\t%04X\t%X\n'%r for r in sorted(rows+mine,key=lambda r:(r[2],r[0]))))
+    return out
 
 
 def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     im=im or image.Image()
+    program=im.program; cfg=program.config(); table=program.path('symbols.tsv')
     stem=cfg.stem(path)
     if not nobuild:
         ok,msgs=build(cfg,[os.path.abspath(path)])[stem]
@@ -33,10 +47,11 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         if not ok: return None
     d=open(cfg.obj(stem),'rb').read(); o=fixups(d); _,segs,data,mask,_=module_masked(d)
     codes=[i+1 for i,s in enumerate(segs) if s[1]=='CODE']
-    T=dict(zip(codes,[im.segs[im.index(t)] for t in targets]))
+    if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
+    T=dict(zip(codes,[source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for t in targets]))
     pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
     prob=[]; raw={}
-    dg=[s for s in im.segs if s.para==0x1B67][0]
+    dg=im.dgroup
     funcs={}
     for ci,s in T.items():
         want=bytes(s.code); code=bytearray(data[ci]); m=bytearray(mask[ci])
@@ -106,11 +121,15 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                     v=im.resolve(min(sg),(w-add)&0xffff,ov)
                     names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('?',w))
                     if v: raw[o['ext'][ti]]='%04X:%04X'%(im.segs[v[0]].para,(w-add)&0xffff)
+                elif tm==2 and not f['rel']:     # a near call of another module's function in the same segment
+                    v=(w-add+s.start+at+2)&0xffff
+                    names.setdefault(o['ext'][ti],set()).add(('F',s.index,v)); raw[o['ext'][ti]]='%04X:%04X'%(s.para,v)
                 elif tm==2:
-                    if not f['rel']: prob.append('self relative '+o['ext'][ti])
                     names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff))
                 elif tm==0:
-                    if ti in T:
+                    if ti in T and not f['rel']:
+                        if w!=(T[ti].start+add-s.start-at-2)&0xffff: prob.append('near call at %04X'%(s.start+at))
+                    elif ti in T:
                         if f['rel'] and w!=(T[ti].start+add)&0xffff and T[ti].stubs.get(w)!=add: prob.append('table at %04X: %04X %04X'%(at,w,add))
                     else: bases[segs[ti-1][0]][(w-add)&0xffff]+=1
                 elif tm==1: prob.append('group offset')
@@ -151,7 +170,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         if n:
             prob.append('data')
             i=n[0]&~1; print('   want',want[i:i+48]); print('   have',bytes(b[i:i+48]))
-    known=dict(l.split('\t')[:2] for l in open(os.path.join(R,'symbols.tsv')).read().splitlines() if l and l[0]!='#')
+    known=dict(l.split('\t')[:2] for l in open(table).read().splitlines() if l and l[0]!='#')
     seg_of={s.index:s for s in im.segs}
     out={}
     for n,v in sorted(names.items()):
@@ -189,9 +208,9 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             while i<len(b):
                 l=b[i]; nme=b[i+1:i+1+l].decode('latin1'); i+=1+l+2; _,i=idx(b,i); order.append((si,nme))
     for ci,s in T.items():
-        if not getattr(s,'stubs',None): continue
         have=[n for si,n in order if si==ci][::-1]
-        st=s.stubs; items=sorted(st.items()) if isinstance(st,dict) else list(st)
+        if not s.flags&2 or not s.stubs and not have: continue       # a public function always has a stub
+        st=s.stubs or {}; items=sorted(st.items()) if isinstance(st,dict) else list(st)
         offs=[ (v if isinstance(v,int) else v[-1]) for _,v in items] if items and isinstance(items[0],tuple) else items
         want=[next((n for n,(si,off) in pubs.items() if si==ci and T[si].start+off==x),'%04X'%x) for x in offs]
         ok=have==want
@@ -201,6 +220,10 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     if not quiet:
         for n,v in sorted(out.items(),key=lambda z:str(z[1])):
             if n not in kb: print('   new', n, 'DS:%04X'%v[1] if v[0]=='D' else '%s_%04X'%(im.name(v[1]),v[2]) if v[0]=='F' else v)
+    if program is not TD and not bad:
+        more=own_data(program,stem,segs,base,update and not prob)
+        for p in more: print('PROBLEM '+p)
+        prob+=more
     good=not bad and not prob
     if update and good:
         for n,(si,off) in pubs.items():
@@ -211,11 +234,11 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             elif segs[si-1][0] in base: raw[n]='DS:%04X'%(base[segs[si-1][0]]+off)
         for n,v in out.items():
             if v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
-        p=os.path.join(R,'symbols.tsv'); L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
+        p=table; L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
         for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
         open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n')
     return good
 if __name__=='__main__':
-    a=sys.argv[1:]; nb='-n' in a; q='-q' in a; a=[x for x in a if x not in('-n','-q')]; show=()
+    a=sys.argv[1:]; prog=image.choose(a); nb='-n' in a; q='-q' in a; a=[x for x in a if x not in('-n','-q')]; show=()
     if '-d' in a: i=a.index('-d'); show=a[i+1].split(','); del a[i:i+2]
-    sys.exit(0 if run(a[0],a[1:] or segments(a[0]),show,nb,q) else 1)
+    sys.exit(0 if run(a[0],a[1:] or segments(a[0],prog),show,nb,q,image.Image(prog)) else 1)
