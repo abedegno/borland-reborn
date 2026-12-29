@@ -1,0 +1,588 @@
+/* tprof: ovr094 */
+/* opts: -mm -O -d -Y -Z */
+/* ROUTINES.C: where routines begin and end, and lists of modules, units and routines by number, for the windows that show the
+   program's parts.
+
+   The symbol nearest to an address is looked for in three places: among the global symbols, among those of the module and
+   among the scopes, for nested procedures of Turbo Pascal. The best of the three is taken */
+#include "P4.H"
+#include "MESSAGES.H"
+#include "TEXTS.H"
+#include "OVERLAYS.H"
+
+#define SOURCES		3		/* the three places */
+#define IN_GLOBALS	0
+#define IN_MODULE	1
+#define IN_SCOPES	2
+
+/* which of the offsets is the largest */
+static int near pascal largestOf(register unsigned *offsets)
+{
+	if (offsets[0] > offsets[1]) {
+		if (offsets[0] > offsets[2])
+			return 0;
+	} else if (offsets[1] > offsets[2])
+		return 1;
+	return 2;
+}
+
+/* the first symbol behind AT, when S is the one at AT or before it. S 0: the search has found nothing, and
+   ended at lastProbe */
+static symbol far * near pascal symbolBehind(symbol far *s, register address *at)
+{
+	register int n;
+
+	if (!s) {
+		s = lastProbe;
+		if (tablesOnDisk)
+			n = numberOfRecord(s, T_SYMBOLS);
+		if (s && compareWithSymbol(at, s) > 0)
+			s = tablesOnDisk ? symbolEntryAt(n + 1) : s + 1;
+	} else if (tablesOnDisk)
+		s = symbolEntryAt(numberOfRecord(s, T_SYMBOLS) + 1);
+	else
+		s++;
+	return s;
+}
+
+/* the last symbol at AT or before it, or 0 */
+static symbol far * near pascal symbolBefore(register address *at)
+{
+	address where;
+	moduleRecord far *module;
+	symbol far *s;
+	int numbers[SOURCES];
+	unsigned offsets[SOURCES];
+	moduleRecord m;
+	register int n;
+
+	where = *at;
+	module = moduleRecordOf(&where);
+	m = *module;
+	numbers[IN_GLOBALS] = numbers[IN_MODULE] = numbers[IN_SCOPES] = 0;
+	offsets[IN_GLOBALS] = offsets[IN_MODULE] = offsets[IN_SCOPES] = 0;
+	if (symbolTable->globalCount) {
+		s = symbolBehind(globalRoutineAt(at), at);
+		if (s) {
+			n = numberOfRecord(s, T_SYMBOLS) - 1;
+			if (tablesOnDisk)
+				s = symbolEntryAt(n);
+			else
+				s--;
+			if (s->segment == at->segment) {
+				offsets[IN_GLOBALS] = s->offset;
+				numbers[IN_GLOBALS] = n;
+			}
+		}
+	}
+	if (module && m.symbolCount) {
+		s = symbolBehind(routineInModuleAt(at), at);
+		if (s) {
+			n = numberOfRecord(s, T_SYMBOLS) - 1;
+			if (tablesOnDisk)
+				s = symbolEntryAt(n);
+			else
+				s--;
+			if (s->segment == at->segment && n >= m.symbols) {
+				offsets[IN_MODULE] = s->offset;
+				numbers[IN_MODULE] = n;
+			}
+		}
+	}
+	if (module && symbolTable->units) {
+		s = procedureAt(at, 0);
+		if (s) {
+			numbers[IN_SCOPES] = numberOfRecord(s, T_SYMBOLS);
+			offsets[IN_SCOPES] = s->offset;
+		}
+	}
+	return (n = numbers[largestOf(offsets)]) != 0 ? symbolEntryAt(n) : 0;
+}
+
+/* moves AT back to where its routine begins. 0: there is none */
+int far pascal backToRoutine(register address *at)
+{
+	symbol far *s;
+
+	while ((s = symbolBefore(at)) != 0 && !isRoutine(s)) {
+		if ((at->offset = s->offset) != 0)
+			at->offset--;
+		else
+			return 0;
+	}
+	if (!s)
+		return 0;
+	at->offset = s->offset;
+	return 1;
+}
+
+/* which of the offsets is the smallest that is not 0 */
+static int near pascal smallestOf(register unsigned *offsets)
+{
+	if (offsets[0] && (!offsets[1] || offsets[0] < offsets[1])) {
+		if (!offsets[2] || offsets[0] < offsets[2])
+			return 0;
+	} else if (offsets[1] && (!offsets[2] || offsets[1] < offsets[2]))
+		return 1;
+	return 2;
+}
+
+/* the last symbol at AT or before it, when S is what a search has found. S 0: the search ended at lastProbe */
+static symbol far * near pascal symbolAtOrBefore(symbol far *s, register address *at)
+{
+	register int n;
+
+	if (!s) {
+		s = lastProbe;
+		if (tablesOnDisk)
+			n = numberOfRecord(s, T_SYMBOLS);
+		if (s && compareWithSymbol(at, s) < 0)
+			if (tablesOnDisk)
+				s = symbolEntryAt(n - 1);
+			else
+				s--;
+	}
+	return s;
+}
+
+/* the first symbol behind AT in its segment, or 0 */
+static symbol far * far pascal symbolAfter(address far *at)
+{
+	address where;
+	moduleRecord far *module;
+	symbol far *s;
+	int numbers[SOURCES];
+	unsigned offsets[SOURCES];
+	moduleRecord m;
+	register unsigned n, last;
+
+	where = *at;
+	if ((module = moduleRecordOf(&where)) != 0)
+		m = *module;
+	numbers[IN_GLOBALS] = numbers[IN_MODULE] = numbers[IN_SCOPES] = 0;
+	offsets[IN_GLOBALS] = offsets[IN_MODULE] = offsets[IN_SCOPES] = 0;
+	if (symbolTable->globalCount) {
+		s = symbolAtOrBefore(globalRoutineAt(&where), &where);
+		if (s) {
+			n = numberOfRecord(s, T_SYMBOLS) + 1;
+			if (tablesOnDisk)
+				s = symbolEntryAt(n);
+			else
+				s++;
+			if (s->segment == at->segment && s->offset != at->offset) {
+				offsets[IN_GLOBALS] = s->offset;
+				numbers[IN_GLOBALS] = n;
+			}
+		}
+	}
+	if (module && m.symbolCount) {
+		s = symbolAtOrBefore(routineInModuleAt(&where), &where);
+		if (s) {
+			last = m.symbols + m.symbolCount - 1;
+			n = numberOfRecord(s, T_SYMBOLS);
+			do {
+				n++;
+				if (tablesOnDisk)
+					s = symbolEntryAt(n);
+				else
+					s++;
+			} while ((classOf(s) != SC_STATIC || s->offset == at->offset) && n <= last);
+			if (s->segment == at->segment && n <= last) {
+				offsets[IN_MODULE] = s->offset;
+				numbers[IN_MODULE] = n;
+			}
+		}
+	}
+	if (module && symbolTable->units) {
+		s = procedureAt(&where, 1);
+		if (s) {
+			numbers[IN_SCOPES] = numberOfRecord(s, T_SYMBOLS);
+			offsets[IN_SCOPES] = s->offset;
+		}
+	}
+	return (n = numbers[smallestOf(offsets)]) != 0 ? symbolEntryAt(n) : 0;
+}
+
+/* the bytes between two addresses, at most 0xFFFF */
+unsigned far pascal distance(address far *from, address far *to)
+{
+	unsigned long bytes;
+
+	bytes = (((unsigned long)to->segment << 4) + to->offset) - (((unsigned long)from->segment << 4) + from->offset);
+	if (bytes > 0xFFFF)
+		bytes = 0xFFFF;
+	return bytes;
+}
+
+/* moves AT to the end of its segment, or of the program when it is in none */
+static void near pascal toSegmentEnd(register address *at)
+{
+	segmentRecord far *s;
+
+	s = segmentHoldingAddress(at);
+	if (s) {
+		at->segment = s->segment;
+		at->offset = s->offset + s->length;
+	} else
+		*at = programEnd;
+}
+
+/* moves AT on by the length of the function whose scope it is in. 0: it is in none */
+static int far pascal toScopeEnd(register address *at)
+{
+	segmentRecord far *segment;
+	unsigned end;
+	scope s;
+	register unsigned n;
+
+	segment = segmentHoldingAddress(at);
+	if (segment) {
+		n = segment->scopes;
+		end = n + segment->scopeCount;
+		for (; n < end; n++) {
+			s = *scopeRecordAt(n);
+			if (!isNotFunction(&s) && isInScope(at->offset, &s)) {
+				s = *scopeRecordAt(n);
+				if (s.function && !isNotFunction(&s)) {
+					at->offset += s.length;		/* right only if AT is where it begins */
+					return 1;
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+/* the length of an area that begins at AT: up to the next symbol or the next area, which is left in *NEXT (0: none) */
+unsigned far pascal lengthOfArea(area far * far *next, address far *at)
+{
+	symbol far *s;
+	address far *from;
+	address end;
+
+	s = symbolAfter(at);
+	from = at;
+	end = *at;
+	*next = areaNotBefore(&end);
+	if (!s) {
+		if (!toScopeEnd(&end))
+			toSegmentEnd(&end);
+	} else
+		symbolPlace(s, &end);
+	if (*next && compareFarAddresses(&(*next)->at, &end) < 0)
+		end = (*next)->at;
+	return distance(from, &end);
+}
+
+unsigned far pascal lengthOfCode(address far *at)
+{
+	symbol far *s;
+	address far *from;
+	address end;
+
+	s = symbolAfter(at);
+	from = at;
+	end = *at;
+	if (s)
+		symbolPlace(s, &end);
+	else if (!toScopeEnd(&end))
+		toSegmentEnd(&end);
+	return distance(from, &end);
+}
+
+/* symbolicAddress() for a far address */
+int far pascal addressText(address far *at, register char *to, char what)
+{
+	address where;
+
+	where = *at;
+	*to = 0;
+	return symbolicAddress(&where, to, what);
+}
+
+/* how many symbols of a module have an address */
+int far pascal symbolsInModule(register int module)
+{
+	sortedSymbols far *s;
+
+	s = *(symbolTable->moduleSymbols + module - 1);
+	if (!s)
+		return 0;
+	return s->byAddress;
+}
+
+int far pascal unitSymbolCount(register int unit)
+{
+	return scopeRecordAt(unit)->symbolCount;
+}
+
+int far numberOfGlobalNames(void)
+{
+	return debugInfo.globals;
+}
+
+int far countModuleRecords(void)
+{
+	return debugInfo.modules;
+}
+
+char * far moduleNameSorted(register int number)
+{
+	return moduleNameAt(sortedNameNumber(number));
+}
+
+int far pascal compareSegmentsNumerically(register unsigned segment, segmentRecord far *s)
+{
+	return compareNumbers(segment, s->segment);
+}
+
+int far pascal whichModuleHoldingSegment(register unsigned segment)
+{
+	segmentRecord far *s;
+
+	s = findSorted((void *)segment, (char far *)segmentRecordAt(1), debugInfo.segments, sizeof(segmentRecord), (comparison)compareSegmentsNumerically);
+	if (s)
+		return s->module;
+	return 0;
+}
+
+int far pascal moduleNumber(register address *at)
+{
+	moduleRecord far *m;
+
+	m = moduleRecordOf(at);
+	if (m)
+		return numberOfRecord(m, T_MODULES);
+	return 0;
+}
+
+int far numberOfOverlays(void)
+{
+	segmentRecord far *s;
+	register int count, n;
+
+	count = 0;
+	if (programOverlaid) {
+		s = segmentRecordAt(1);
+		for (n = 1; n <= (int)debugInfo.segments; n++, s++)
+			if (inStub(s->segment))
+				count++;
+	}
+	return count;
+}
+
+unsigned far pascal lengthOfSegmentNumber(register int number)
+{
+	return segmentRecordAt(number)->length;
+}
+
+/* whether segment NUMBER is in memory, if it is an overlay's */
+int far segmentInMemory(register int number)
+{
+	unsigned segment;
+
+	segment = segmentRecordAt(number)->segment;
+	return adjustSegment(&segment);
+}
+
+/* the number of the first routine behind symbol NUMBER, up to LAST (0: up to the last global one), or 0. With INCLUSIVE, symbol
+   NUMBER may be the one */
+int far pascal nextRoutineSymbolFrom(register unsigned number, register unsigned last, int inclusive)
+{
+	symbol far *s;
+
+	s = symbolEntryAt(number);
+	if (inclusive && isRoutine(s))
+		return number;
+	while (number) {
+		number++;
+		if (last && number > last)
+			return 0;
+		if (tablesOnDisk)
+			s = symbolEntryAt(number);
+		else
+			s++;
+		if (isRoutine(s))
+			break;
+	}
+	return number;
+}
+
+/* isRoutine() for symbol NUMBER, without disturbing the page of the tables */
+static int near pascal isRoutineNumber(int number)
+{
+	register int page, is;
+
+	page = holdPageOrMark();
+	is = isRoutine(symbolEntryAt(number));
+	switchToPage(page);
+	return is;
+}
+
+/* as nextRoutineSymbolFrom(), but with places in the list of the global symbols by name */
+int far pascal nextRoutineInTheNameOrder(register unsigned number, register unsigned last, int inclusive)
+{
+	unsigned far *s;
+
+	s = recordAt(number, T_GLOBALS_BY_NAME);
+	if (inclusive && isRoutineNumber(*s))
+		return number;
+	while (number) {
+		number++;
+		if (last && number > last)
+			return 0;
+		s++;
+		if (isRoutineNumber(*s))
+			break;
+	}
+	return number;
+}
+
+/* NUMBER counts within the module if INCLUSIVE, otherwise it is that of a symbol, as is the result */
+int far pascal nextFunctionInAModule(register int number, int module, int inclusive)
+{
+	moduleRecord far *m;
+	int first;
+
+	m = moduleRecordAt(module);
+	if (!m)
+		return 0;
+	first = m->symbols;
+	if (inclusive)
+		number += first - 1;
+	return nextRoutineSymbolFrom(number, first + m->symbolCount - 1, inclusive);
+}
+
+/* the number of the last routine before symbol NUMBER, down to FIRST, or 0 */
+int far pascal previousRoutineFrom(register unsigned number, register unsigned first)
+{
+	symbol far *s;
+
+	s = symbolEntryAt(number);
+	while (number) {
+		number--;
+		if (number < first)
+			return 0;
+		if (tablesOnDisk)
+			s = symbolEntryAt(number);
+		else
+			s--;
+		if (isRoutine(s))
+			break;
+	}
+	return number;
+}
+
+int far pascal previousGlobalByName(register unsigned number, register unsigned first)
+{
+	unsigned far *s;
+
+	s = recordAt(number, T_GLOBALS_BY_NAME);
+	while (number) {
+		number--;
+		if (number < first)
+			return 0;
+		s--;
+		if (isRoutineNumber(*s))
+			break;
+	}
+	return number;
+}
+
+int far pascal precedingInAModule(register int number, register int module)
+{
+	return previousRoutineFrom(number, moduleRecordAt(module)->symbols);
+}
+
+/* the number of the global symbol whose place in the list by name is PLACE */
+int far pascal symbolNumberWithName(register int place)
+{
+	return *(unsigned far *)recordAt(place, T_GLOBALS_BY_NAME);
+}
+
+/* the number of the symbol that is routine NUMBER of those in all units, or 0 */
+int far pascal procedureInUnit(int number)
+{
+	int unit;
+	int count;
+	symbol far *s;
+	scope u;
+	register int n, end;
+
+	unit = number;
+	count = unitWithNumberedRoutine(&unit);
+	u = *scopeRecordAt(unit);
+	n = 0;
+	end = u.symbolCount;
+	s = symbolEntryAt(n = u.symbols);
+	end += n;
+	do {
+		if (isRoutine(s)) {
+			if (count == number)
+				return n;
+			count++;
+		}
+		n++;
+		if (tablesOnDisk)
+			s = symbolEntryAt(n);
+		else
+			s++;
+	} while (n < end);
+	return 0;
+}
+
+/* the name of symbol NUMBER */
+char * far pascal routineNameOf(register int number, int unused)
+{
+	return number ? symbolNumberName(number) : noText;
+}
+
+/* the same, with its unit and a dot before it */
+char * far pascal qualifiedNameWithUnit(register int number, int unused)
+{
+	int unit;
+
+	if (number) {
+		if ((unit = moduleOfSymbol(number)) != 0) {
+			strcpy(routineText, moduleNameAt(unit));
+			strcat(routineText, dotText);
+		} else
+			routineText[0] = 0;
+		strncat(routineText, symbolNumberName(number), NAME_SIZE - strlen(routineText) - 1);
+		return routineText;
+	}
+	return noText;
+}
+
+/* *NUMBER counts the routines of all units: replaces it by the unit that has this one, and gives the number of the
+   unit's first. countRoutinesInUnit() has left the number of routines in the length of each unit's scope */
+int far pascal unitWithNumberedRoutine(int *number)
+{
+	scope far *s;
+	register unsigned before;
+	register int n;
+
+	before = 0;
+	for (n = 1; countModuleRecords() >= n; n++) {
+		s = scopeRecordAt(n);
+		if (s->symbolCount) {
+			if (before + s->length < *number)
+				before += s->length;
+			else {
+				*number = n;
+				return before + 1;
+			}
+		}
+	}
+	return 0;
+}
+
+int far countUnits(void)
+{
+	return symbolTable->units;
+}
+
+int far lineCount(void)
+{
+	return debugInfo.lines;
+}

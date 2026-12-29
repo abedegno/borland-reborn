@@ -1,6 +1,6 @@
 /* P2.H: the areas as a list (AREALIST.C, seg011), times and percentages as text, and the order of far arrays (TIMES.C, seg003), the start
    and the end of a run (RUNNING.C, seg004), and the commands of the main menu and of the keys (MAINCMDS.C, ovr066, and
-   MAINKEYS.C, ovr067). The records `area' and `counter' are in P1.H */
+   MAINKEYS.C, ovr067). The records `area' and `counter' are in AREAS.H */
 #ifndef P2_H
 #define P2_H
 
@@ -17,20 +17,7 @@
 #include "MESSAGES.H"
 
 
-/* ---- what P1.H has as unknown bytes. area.unknown, from +5 on: where the area comes from. ovr087_04E2 selects the areas of a module
-   by `module', which ovr087_05C0 gets from ovr094_08E2; ovr087_0000 orders those with nameKind 3 by file and then by number */
-typedef struct {
-	int module;			/* +5: number of the module that it is in */
-	unsigned char file;		/* +7: of that module, when the area is a line */
-	int name;			/* +8: number of the name; with nameKind 3 the number of the line */
-} areaSource;
-#define SOURCE_OF(a)	((areaSource far *)(a)->unknown)
-/* area.unknownD, +0Dh: not 0: the area is left out in the Execution Profile window (ovr079_0926) */
-/* counter.unknown, +0: the address of the area. A counter stays when its area is removed, and finds it again by this
-   (ovr087_030F) */
-#define COUNTED_AT(c)	(*(address far *)(c)->unknown)
-
-#define COUNTER_OF(a)	(&counters[(a)->number])
+#define COUNTER_OF(a)	(&counters[(a)->counter])
 
 /* ---- the profiler's kinds of windows (window.kind) */
 #define W_INTERRUPTS	0x5F

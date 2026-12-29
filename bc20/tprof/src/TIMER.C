@@ -207,7 +207,7 @@ void far stop(void)
 		asm	mov	al, byte ptr cs:_oldMask
 		asm	out	PIC_MASK, al
 		asm	pop	ax
-		asm	iret			/* bug: without a jump here, a program under the monitor returns the same way */
+		asm	iret			/* bug (read, not run): without a jump here, a program under the monitor returns the same way */
 		asm	push	bx
 		asm	mov	bx, MONITOR_RUN
 		asm	int	MONITOR
@@ -788,7 +788,7 @@ byMonitor:
 	asm	int	MONITOR
 }
 
-/* interrupts per second; below 19 the timer runs as slowly as it can, 18.2 times. bug: the divisor goes through an int, so
+/* interrupts per second; below 19 the timer runs as slowly as it can, 18.2 times. bug (read, not run): the divisor goes through an int, so
    from 19 to 36 countsPerTick is negative and the BIOS gets no ticks */
 void far pascal setTimer(int rate)
 {

@@ -1,0 +1,135 @@
+/* tprof: ovr097 */
+/* opts: -mm -O -d -Y -Z */
+/* ROUTCNT.C: what is counted once when a program was loaded: its routines, for the largest number of areas that are allowed, and
+   the module of each global symbol */
+#include "P4.H"
+
+#define FEWEST_AREAS	20
+#define FEW_LINES	200		/* so many are added for the lines of the program, or fewer if it has fewer */
+
+/* bug: in all four loops, while tablesOnDisk, symbol n is read again instead of the next one, since n goes up only after
+   that. The first symbol counts twice and the last one never */
+
+static void near pascal countGlobalRoutines(void)
+{
+	symbol far *s;
+	register int n, last;
+
+	last = symbolTable->globalCount;
+	s = symbolEntryAt(1);
+	globalRoutines = 0;
+	for (n = 1; n <= last; n++) {
+		if (isRoutine(s))
+			globalRoutines++;
+		if (tablesOnDisk)
+			s = symbolEntryAt(n);
+		else
+			s++;
+	}
+}
+
+int far pascal routinesInModule(int module)
+{
+	int end;
+	symbol far *s;
+	moduleRecord m;
+	register int n, count;
+
+	m = *moduleRecordAt(module);
+	end = m.symbolCount;
+	count = 0;
+	s = symbolEntryAt(n = m.symbols);
+	end += n;
+	for (; n < end; n++) {
+		if (isRoutine(s))
+			count++;
+		if (tablesOnDisk)
+			s = symbolEntryAt(n);
+		else
+			s++;
+	}
+	return count;
+}
+
+/* leaves the number in the length of the unit's scope, which has no other use: unitWithNumberedRoutine() needs it */
+int far pascal countRoutinesInUnit(int unit)
+{
+	int end;
+	symbol far *s;
+	scope u;
+	register int n, count;
+
+	u = *scopeRecordAt(unit);
+	end = u.symbolCount;
+	count = 0;
+	s = symbolEntryAt(n = u.symbols);
+	end += n;
+	for (; n < end; n++) {
+		if (isRoutine(s))
+			count++;
+		if (tablesOnDisk)
+			s = symbolEntryAt(n);
+		else
+			s++;
+	}
+	return scopeRecordAt(unit)->length = count;
+}
+
+void far findProgramEnd(void)
+{
+	segmentRecord far *s;
+
+	s = segmentRecordAt(debugInfo.segments);
+	programEnd.segment = s->segment;
+	programEnd.offset = s->offset + s->length;
+}
+
+void far countRoutines(void)
+{
+	int modules, inUnit;
+	register int n, count;
+
+	modules = countModuleRecords();
+	countGlobalRoutines();
+	count = globalRoutines;
+	if (symbolTable->units)
+		for (n = 1; n <= modules; n++) {
+			count += inUnit = countRoutinesInUnit(n);
+			globalRoutines += inUnit;
+		}
+	for (n = 1; n <= modules; n++)
+		count += routinesInModule(n);
+	routineCount = count;
+	if (debugInfo.lines < FEW_LINES)
+		count += debugInfo.lines;
+	else
+		count = larger(FEW_LINES, larger(count * 2 + 10, symbolTable->globalCount * 2));
+	setMostAreas(larger(count, FEWEST_AREAS));
+}
+
+/* fills globalModules */
+void far findModules(void)
+{
+	unsigned far *to;
+	int last;
+	symbol far *s;
+	address at;
+	register int n, page;
+
+	to = globalModules;
+	last = numberOfGlobalNames();
+	s = symbolEntryAt(1);
+	for (n = 1; n <= last; n++, to++) {
+		if (classOf(s) == SC_STATIC) {
+			page = holdPageOrMark();
+			symbolPlace(s, &at);
+			*to = whichModule(&at);
+			switchToPage(page);
+		} else
+			*to = 0;
+		if (tablesOnDisk)
+			s = symbolEntryAt(n);
+		else
+			s++;
+	}
+}

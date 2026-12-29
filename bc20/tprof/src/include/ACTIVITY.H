@@ -154,14 +154,16 @@ void far measureHooks(void);		/* 134C: how long the counting itself takes */
 
 /* ---- INTWIN.C (ovr082) */
 int far pascal openInterruptWindow(place *size);	/* 05C6: 0 when there is no memory for it; SIZE can be 0 */
-void far pascal refreshInterrupts(window *w);		/* 081F: the counts have changed */
+void far pascal renewInterruptCounts(window *w);		/* 081F: the counts have changed */
 void far watchUsualInterrupts(void);	/* 09CD: 10h, 16h and 21h, if there are none */
 void far printInterrupts(window *w);	/* 0E0F */
-extern char staleInterrupts;		/* 70BCh: the sums and the greatest counts have to be found again */
+extern char staleSums;		/* 70BCh: the sums and the greatest counts have to be found again */
 
 /* ---- of other packages. The names of the variables are provisional; those of the clock and the settings are in P1.H, the texts of
    times in P2.H */
 extern char filesTitle[];		/* DS:199F: "Files" */
+extern char removeText[], deleteAllText[];	/* TEXTS.H has them, but its percentText is a text, and that of P2.H a function */
+extern char interruptsTitle[];		/* DS:1994: "Interrupts" */
 extern char *settingTexts[];		/* DS:19FA: "Enabled", "Disabled" */
 extern unsigned char printsGraphics;	/* DS:5F63: 1: the printer has the characters of the IBM PC */
 extern char printedTimeBars[];		/* DS:1356: by printsGraphics, as the next two */
@@ -174,7 +176,9 @@ extern char printedLines[];		/* DS:135A */
 void far countRemotely(int number);			/* TDREMOTE hooks an interrupt */
 void far stopRemotely(int number);
 void far pascal clearMonitorVector(int number);		/* for setMonitorVector() */
-void far seg009_0A2E(void);				/* as readClock(), but AX is destroyed */
+void far readClockHere(void);				/* as readClock(), but AX is destroyed */
+#define hexNumber	ovr086_0697
+int far hexNumber(char *text);			/* 0 when another character is in it */
 void far ovr070_01CC(char *format, ...);		/* prints a line */
 void far ovr070_0245(char *line);			/* the same without a format */
 int far ovr070_0291(void);				/* columns of the paper */

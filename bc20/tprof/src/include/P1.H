@@ -5,6 +5,8 @@
 
 #include "PROGRAM.H"
 #include "VECTORS.H"
+#include "AREAS.H"
+#define nameKind	kind		/* its first name: for AREALIST.C, until it is changed there */
 
 /* ---- how the program is profiled */
 extern unsigned char profileMode;	/* 5F5Eh */
@@ -14,56 +16,8 @@ extern unsigned char profileMode;	/* 5F5Eh */
 extern unsigned char collectingOff;	/* 5F5Ah: nothing is counted now; areas switch it (ACTION_) */
 extern int ticksPerSecond;		/* 5F5Fh: for MODE_PASSIVE */
 
-/* ---- areas and their counters */
-typedef struct {
-	unsigned timing : 2;		/* TIMING_ */
-	unsigned returns : 2;		/* RETURNS_ */
-	unsigned callers : 2;		/* CALLERS_ */
-	unsigned action : 2;		/* ACTION_ */
-} areaOptions;
-#define TIMING_SEPARATE	0		/* an area that is called from here has its own time */
-#define TIMING_COMBINED	1		/* its time counts for this one */
-#define TIMING_ACTIVE	2		/* the same, and the program is in the area now */
-#define RETURNS_NEAR	0		/* how the area is left */
-#define RETURNS_FAR	1
-#define RETURNS_NEVER	2		/* it is not a function: it lasts until the next area begins */
-#define RETURNS_UNKNOWN	3		/* a function: look at the call when it is reached */
-#define CALLERS_NONE	0
-#define CALLERS_ONE	1		/* count by the area that has called this one */
-#define CALLERS_ALL	2		/* count by all areas that the program is in */
-#define ACTION_NORMAL	0
-#define ACTION_STOP	1
-#define ACTION_ENABLE	2		/* collectingOff = 0 */
-#define ACTION_DISABLE	3
-
-typedef struct {
-	address at;
-	char nameKind;			/* for ovr094_07CF(), which makes the text of the address */
-	char unknown[5];
-	unsigned length;		/* 0FFFFh: up to the next area */
-	areaOptions options;
-	char unknownD;
-	char instruction;		/* the byte that INT 3 has replaced */
-	int number;			/* in counters[] */
-} area;
-
-/* the area pointers in a chain of callers begin with the caller; those for CALLERS_ALL begin with the outermost */
-typedef struct callPath {
-	char depth;			/* areas in from[]; 0: only a count, "<Unknown>" */
-	struct callPath *next;
-	long calls;
-	area far *from[1];
-} callPath;
-
-typedef struct {
-	int unknown[2];
-	unsigned long calls;		/* how often the area was reached */
-	unsigned long time;		/* in ticks of the timer, or of ticksPerSecond */
-	unsigned long longest;		/* the longest time of one call */
-	unsigned long timeBefore;	/* time when it was reached last */
-	unsigned long longestCall;	/* calls when that was noted */
-	callPath *paths;
-} counter;
+/* ---- areas and their counters: AREAS.H. In a chain of callers the area pointers begin with the caller; those for CALLERS_ALL
+   begin with the outermost */
 extern counter far *counters;		/* 845Ah */
 
 /* an area that the program is in, and has to return from. A structure for each is on callStack */
@@ -94,7 +48,7 @@ void far startProfiling(void);		/* sets the timer and the interrupts */
 void far stopProfiling(void);
 void far forgetCalls(void);
 void far forgetPaths(void);
-callPath * far pascal newPath(int size);	/* or 0 */
+callerRecord * far pascal newPath(int size);	/* or 0 */
 void far continueProgram(void);
 void far runWithSwitch(void);
 void far runMeasured(void);
@@ -142,7 +96,7 @@ extern handler biosTimer;		/* 866Eh: INT 8 before timerHandler() */
 #define switchMonitor	seg015_0060
 #define countAtAddress	seg013_00C0
 #define remoteClock	ovr127_05D7
-#define nameOfArea	ovr094_07CF
+#define nameOfArea	addressText
 #define noteOverlay	ovr081_0512
 area far * far pascal areaFrom(address *a);		/* the area that begins there, or 0 */
 area far * far pascal areaAround(address *a);		/* the area that it is in, or 0 */

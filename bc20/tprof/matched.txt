@@ -1,5 +1,10 @@
+../tprof/src/AREAS.C
 ../tprof/src/COLLECT.C
 ../tprof/src/FILEACT.C
+../tprof/src/MODLINES.C
+../tprof/src/ROUTCNT.C
+../tprof/src/ROUTINES.C
+../tprof/src/ROUTSYM.C
 ../tprof/src/TIMER.C
 src/ADAPTER.C
 src/ARRAY.C

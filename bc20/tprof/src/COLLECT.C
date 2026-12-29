@@ -110,7 +110,7 @@ void far sampleProgram(void)
 			toStubAddress(&programAt);
 		}
 		if ((a = areaAround(&programAt)) != 0)
-			counters[a->number].time++;
+			counters[a->counter].time++;
 		countAtAddress(&programAt);
 	}
 }
@@ -165,14 +165,14 @@ void far forgetPaths(void)
 	freePath = pathSpace;
 }
 
-callPath * far pascal newPath(register int size)
+callerRecord * far pascal newPath(register int size)
 {
 	register char *p = freePath;
 
 	freePath += size;
 	if (freePath > pathSpace + PATH_BYTES)
 		return 0;
-	return (callPath *)p;
+	return (callerRecord *)p;
 }
 
 /* ---- the program's memory. Where the program shares it with the profiler this is quicker than readByte() */
@@ -301,7 +301,7 @@ static void near leaveArea(void)
 	setCodeByte(&backAddress, callsNext->instruction);
 	if (timingOn != 0) {
 		currentTimed = callsNext->timedBefore;
-		timeCounter = &counters[callsNext->timedBefore->number];
+		timeCounter = &counters[callsNext->timedBefore->counter];
 	}
 	enteredArea = callsNext->caller;
 	backAddress = callsNext[-1].returnTo;
@@ -359,7 +359,7 @@ static void near pascal enterArea(area far *a)
 	if (timingOn != 0) {
 		callsNext->timedBefore = currentTimed;
 		currentTimed = a;
-		timeCounter = &counters[a->number];
+		timeCounter = &counters[a->counter];
 	}
 	enteredArea = a;
 	if (a->options.timing == TIMING_COMBINED) {
@@ -438,7 +438,7 @@ static void near pascal findReturn(area far *a)
 			isFar = 1;
 	}
 	if (!isFar && !isNear) {
-		/* bug: target may have no value here */
+		/* bug (read, not run): target may have no value here */
 		if (programOverlaid && inStub(target.segment)) {
 			if (peekWord(target.segment, target.offset) == overlayInstruction)
 				target.offset += 2;
@@ -502,7 +502,7 @@ static void near atBreakpoint(void)
 		collectingOff = 1;
 		break;
 	}
-	itsCounter = &counters[a->number];
+	itsCounter = &counters[a->counter];
 	if (timingOn != 0 && !collectingOff) {
 		itsCounter->calls++;
 		NOTE_LONGEST()
@@ -524,7 +524,7 @@ again:
 	if (returns == RETURNS_NEVER || callsNext[-1].sp == programSp) {
 		if (timingOn != 0) {
 			currentTimed = a;
-			timeCounter = &counters[a->number];
+			timeCounter = &counters[a->counter];
 		}
 	} else {
 		switch (returns) {
@@ -563,20 +563,20 @@ again:
 		setCodeByte(&backAddress, I_INT3);
 	}
 	if (!collectingOff && callersWanted != 0 && options.returns != RETURNS_NEVER && callsNext != callsBottom) {
-		callPath * far *link;
+		callerRecord * far *link;
 		area far **from;
-		register callPath *path;
+		register callerRecord *path;
 		register callFrame *f;
 
 		switch (options.callers) {
 		case CALLERS_ONE:
-			for (link = &itsCounter->paths; *link != 0; link = &(*link)->next)
+			for (link = &itsCounter->callers; *link != 0; link = &(*link)->next)
 				if ((*link)->from[0] == callsNext[-1].caller) {
 					(*link)->calls++;
 					break;
 				}
 			if (*link == 0) {
-				if ((path = newPath(sizeof(callPath))) == 0)
+				if ((path = newPath(sizeof(callerRecord))) == 0)
 					stopForUser(PS_FULL);
 				*link = path;
 				path->calls = 1;
@@ -586,7 +586,7 @@ again:
 			}
 			break;
 		case CALLERS_ALL:
-			for (link = &itsCounter->paths; *link != 0; link = &(*link)->next) {
+			for (link = &itsCounter->callers; *link != 0; link = &(*link)->next) {
 				from = (*link)->from;
 				for (f = callsBottom + 1; f < callsNext; f++, from++)
 					if (*from != f->caller)
@@ -598,7 +598,7 @@ again:
 			}
 			if (*link == 0) {
 				/* one more than is needed */
-				if ((path = newPath((callsNext - callsBottom) * sizeof(area far *) + sizeof(callPath))) == 0)
+				if ((path = newPath((callsNext - callsBottom) * sizeof(area far *) + sizeof(callerRecord))) == 0)
 					stopForUser(PS_FULL);
 				*link = path;
 				path->calls = 1;
@@ -638,7 +638,7 @@ counted:
 			programRegs.flags.interrupts = 0;
 			plantAgain();
 		} else if (!stopPlanted) {
-			/* the emulator writes over its interrupts. bug: no INT 3 is written to resumePlace, so the program does not stop there */
+			/* the emulator writes over its interrupts. bug (read, not run): no INT 3 is written to resumePlace, so the program does not stop there */
 			resumePlace.segment = programCounter.segment;
 			resumePlace.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
 			resumeByte = byteOf(&resumePlace);
@@ -690,10 +690,10 @@ void far pascal listCallers(pairs *list, area far *a)
 {
 	int number, i;
 	char text[200];
-	register callPath *path;
+	register callerRecord *path;
 	register char *to;
 
-	path = counters[a->number].paths;
+	path = counters[a->counter].callers;
 	for (number = 1; path != 0; number++) {
 		sprintf(text, "%6lu", path->calls);
 		to = text + strlen(text);
@@ -706,7 +706,7 @@ void far pascal listCallers(pairs *list, area far *a)
 				if (path->from[i] == &noArea)
 					strcpy(to, "<Unknown>");
 				else {
-					nameOfArea(path->from[i], to, path->from[i]->nameKind);
+					nameOfArea(path->from[i], to, path->from[i]->kind);
 					if (!*to)
 						strcpy(to, "PROGRAM");
 				}
@@ -723,10 +723,10 @@ void far pascal listCallers(pairs *list, area far *a)
 /* paths are counted from 1. 0: there are not so many */
 area far ** far pascal callersOfPath(area far *a, register int number)
 {
-	register callPath *path;
+	register callerRecord *path;
 	register int i = 0;
 
-	for (path = counters[a->number].paths; path != 0; path = path->next) {
+	for (path = counters[a->counter].callers; path != 0; path = path->next) {
 		i++;
 		if (number == i)
 			return path->from;
@@ -736,10 +736,10 @@ area far ** far pascal callersOfPath(area far *a, register int number)
 
 int far pascal depthOfPath(area far *a, register int number)
 {
-	register callPath *path;
+	register callerRecord *path;
 	register int i = 0;
 
-	for (path = counters[a->number].paths; path != 0; path = path->next) {
+	for (path = counters[a->counter].callers; path != 0; path = path->next) {
 		i++;
 		if (number == i)
 			return path->depth;
