@@ -514,14 +514,16 @@ unsigned char far pascal GET_TYPE_KIND(register unsigned int node)
 /* ---- STOVR121 (listing ovr_1d22_9b84:C2F5) ---- */
 int far pascal COUNT_PARAMETERS(unsigned int input)
 {
-    register unsigned int node=input;
-    register unsigned int item;
+    unsigned int node=input;
+    unsigned int item;
     int count;
     if(TYPE_B(node,TYPE_C_FUNC_FLAGS)&8) return 0x7FFF;
     count=0;
     item=TYPE_W(node,TYPE_C_PARAMS);
     while(item) {
-        item=item;
+#ifndef IDE
+        item=item;      /* match: does nothing, but keeps item in the register BCC.EXE has it in */
+#endif
         item=*(unsigned int far *)MK_FP(C_PARAM_POOL_SEG,item+CPARM_NEXT);
         count++;
     }

@@ -6,6 +6,9 @@
 void far * far pascal MALLOC(unsigned int size);                       /* R5ALLOC.C */
 void far cdecl REPORT_FATAL(int error,...);                          /* FATAL.C */
 void far cdecl REPORT_ERROR(int error,...);                            /* ERRREPT.C */
+#ifdef IDE
+#define REPORT_WARNING ADD_WARNING_LINE     /* the IDE's puts a line into the Message window, 12EC:10AE */
+#endif
 void far cdecl REPORT_WARNING(unsigned int error,...);                    /* WARNREPT.C */
 void far pascal ADD_TRAILING_BACKSLASH(char far *path);                          /* RADDSL.C */
 long far pascal RTL_ATOL(char far *string);                    /* RATOL.C */

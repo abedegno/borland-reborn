@@ -177,10 +177,12 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
         while(firstparameter && secondparameter) {
             firsttype=FORMAL_W(firstparameter,FORMAL_TYPE);
             secondtype=FORMAL_W(secondparameter,FORMAL_TYPE);
+            /* match: the "|| 0" does nothing, but the IDE has the extra jump it gives. Probably what
+               is left of a macro (inferred) */
             if((TYPE_W(firsttype,TYPE_KIND)==TK_ARRAY ||
                     ((EXPR_FLAGS[TYPE_W(firsttype,TYPE_KIND)]&0x14) && TYPE_B(firsttype,TYPE_ATTRS)==0)) &&
                 (TYPE_W(secondtype,TYPE_KIND)==TK_ARRAY ||
-                    ((EXPR_FLAGS[TYPE_W(secondtype,TYPE_KIND)]&0x14) && TYPE_B(secondtype,TYPE_ATTRS)==0))) {
+                    ((EXPR_FLAGS[TYPE_W(secondtype,TYPE_KIND)]&0x14) && (TYPE_B(secondtype,TYPE_ATTRS)==0 || 0)))) {
                 if(TYPE_W(firsttype,TYPE_KIND)==TK_ARRAY)
                     firsttype=ARRAY_ELEMENT(firsttype);
                 else
@@ -214,6 +216,7 @@ unsigned int far pascal TYPE_ALIGNMENT(unsigned int type)
     return BCC_PACK_FLAG && TYPE_SIZE(type)>1L?2:1;
 }
 
+#ifndef IDE     /* at the start of the name pool's segment, 1423, there */
 /* TYPE_SIZE: size of type in bytes (0 for a null type). Arrays multiply the element size
    by the count (0 for an array of unknown size); struct/union read their size from the
    tag body (offset 4, the same word FIELDS.H names TAG_SIZE; the code here uses the enum
@@ -244,3 +247,4 @@ long far pascal TYPE_SIZE(register unsigned int type)
     }
     return KIND_SIZE_TABLE[TYPE_W(type,TYPE_KIND)*4];
 }
+#endif

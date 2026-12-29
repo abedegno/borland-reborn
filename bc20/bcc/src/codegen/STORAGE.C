@@ -21,6 +21,7 @@
 #include <dos.h>
 #include "STORAGE.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* 0000: tagged storage argument count. */
 unsigned int far pascal STORAGE_INTRINSIC_NUMBER(register unsigned int storage)
@@ -169,6 +170,34 @@ unsigned int far pascal SYMBOL_TYPE_OF_STORAGE(unsigned int storage)
     return SYM_W(GET_PREPARED_SYMBOL(storage),SYM_TYPE);
 }
 
+#ifdef IDE
+/* Four more reads of a type record, only in the IDE. */
+/* TYPE_TARGET_OF: the pointed-to or element type, or a function's result type. */
+unsigned int far pascal TYPE_TARGET_OF(unsigned int type)
+{
+    return TYPE_W(type,TYPE_TARGET);
+}
+
+/* ARRAY_COUNT_OF: the number of elements of an array type. */
+unsigned long far pascal ARRAY_COUNT_OF(unsigned int type)
+{
+    return TYPE_L(type,TYPE_ARRAY_COUNT);
+}
+
+/* ELEMENT_TYPE_OF: the same as TYPE_TARGET_OF, probably meant for arrays. */
+unsigned int far pascal ELEMENT_TYPE_OF(unsigned int type)
+{
+    return TYPE_W(type,TYPE_TARGET);
+}
+
+/* TYPE_KIND_OF: the kind of a type, as a byte. */
+unsigned char far pascal TYPE_KIND_OF(register unsigned int type)
+{
+    return TYPE_B(type,TYPE_KIND);
+}
+#endif
+
+#ifndef IDE     /* from here on in segment 13E8 there */
 /* 031B: name creation precedes the fresh context read. */
 /* DECLARE_RUNTIME_SYMBOL: returns the storage record for the run-time helper named
    'text', declaring it as a global function of type RUNTIME_HELPER_FUNC_TYPE the first
@@ -179,15 +208,16 @@ unsigned int far pascal DECLARE_RUNTIME_SYMBOL(register char near *text,unsigned
     register unsigned int symbol;
 
     symbol=FIND_NAME_IN_LIST(BCC_SYMBOL_CREATE((char far *)text,0),GLOBAL_SCOPE_NAMES);
-    if(symbol) SYM_B(symbol,SYM_FLAGS)|=4;
-    else {
-        symbol=DECLARE_GLOBAL_SYMBOL((char far *)text,RUNTIME_HELPER_FUNC_TYPE,0,0);
+    if(symbol) {
         SYM_B(symbol,SYM_FLAGS)|=4;
-        if(mark) SYM_B(symbol,SYM_FLAGS)|=0x40;
-        else SYM_B(symbol,SYM_FLAGS)&=0xBF;
-        if(CPP_MODE) SYM_W(symbol,SYM_LINKAGE)=2;
-        C0MARK((unsigned char)0);
+        return PREPARE_SYMBOL(symbol);
     }
+    symbol=DECLARE_GLOBAL_SYMBOL((char far *)text,RUNTIME_HELPER_FUNC_TYPE,0,0);
+    SYM_B(symbol,SYM_FLAGS)|=4;
+    if(mark) SYM_B(symbol,SYM_FLAGS)|=0x40;
+    else SYM_B(symbol,SYM_FLAGS)&=0xBF;
+    if(CPP_MODE) SYM_W(symbol,SYM_LINKAGE)=2;
+    C0MARK((unsigned char)0);
     return PREPARE_SYMBOL(symbol);
 }
 
@@ -272,3 +302,4 @@ unsigned int far pascal STORAGE_IDENTITY(unsigned int value)
 {
     return value;
 }
+#endif

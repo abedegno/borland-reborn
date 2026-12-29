@@ -187,6 +187,10 @@ void far pascal COMPILE_FUNCTION_DEFINITION(register unsigned int type,register 
             prepared=PREPARE_SYMBOL(symbol);
             if(VTABLE_MODE!=3 || GET_SYMBOL_SEGMENT_HOOK(prepared)==0xFFFF)
                 SET_SYMBOL_SEGMENT_HOOK(prepared,CODE_SEGMENT_ID);
+#ifdef IDE
+            else ;      /* match: does nothing, but the IDE has the extra jump it gives. Probably a
+                           macro of Borland's that ended in else (inferred) */
+#endif
         }
         BEGIN_FUNCTION_BODY(symbol,type);
         CW(CURRENT_SCOPE,2)=BLOCK_NEST_LEVEL+1;

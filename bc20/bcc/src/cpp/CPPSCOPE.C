@@ -85,7 +85,12 @@ extern int  FUNCTION_BODY_DEPTH;
 /* FIND_EQUIVALENT_TYPE: returns an existing identical pointer or reference type record in place of type (which goes on the free list), else type itself. */
 #ifdef IDE
 /* The C that the assembly below stands for. The assembly compares TYPE_TARGET a second time where
-   this compares TYPE_PTR_BASE. */
+   this compares TYPE_PTR_BASE, so BCC.EXE has a bug that BC.EXE has not: in C++, outside functions,
+   pointer types that differ only in their base become one. Run with both programs:
+       int _seg *sa;  int near * "sa" a;
+       int _seg *sb;  int near * "sb" b;  int fb(void) { return *b; }
+   fb reads through sb when BC.EXE compiles it and through sa when BCC.EXE does. As C, BCC.EXE
+   compiles it correctly. */
 unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
 {
     unsigned int cur;

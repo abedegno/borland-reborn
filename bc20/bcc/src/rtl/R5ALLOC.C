@@ -14,13 +14,13 @@
 /* The IDE has no malloc pool.  Each block is one of the memory manager's handles, 0F000h and
    up, and MALLOC gives a pointer to it; the handle itself is lost, so nothing frees the block.
    ROOM_IN_WORD and ROOM_LEFT are only in the IDE's version. */
-extern unsigned int far pascal ALLOCATE_HANDLE(unsigned int size);  /* 0AC8:009E */
-extern void far * far pascal HANDLE_POINTER(unsigned int handle);   /* 0AC8:01F3 */
+extern unsigned int far pascal allocHandle(unsigned int size);  /* 0AC8:009E */
+extern void far * far pascal lockHandle(unsigned int handle);   /* 0AC8:01F3 */
 extern long far pascal HEAP_SPACE_BELOW_LIMIT(void);
 
 void far * far pascal MALLOC(unsigned int size)
 {
-    return HANDLE_POINTER(ALLOCATE_HANDLE(size));
+    return lockHandle(allocHandle(size));
 }
 
 /* The bytes the heap still has, 65535 at most. */

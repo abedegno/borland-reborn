@@ -198,7 +198,7 @@ paragraph	kind	bytes	state	source or guess	basis
 13CB	overlaid	4459	exact	output/ASMTEXT.C	compiled
 13D4	overlaid	3372	exact	diag/TYPESPEL.C	compiled
 13DA	overlaid	6629	exact	parser/EXTDECL.C	compiled
-13DF	overlaid	972	partial	codegen/STORAGE.C (63.1%)	compiled
+13DF	overlaid	972	exact	codegen/STORAGE.C	compiled
 13E8	overlaid	594	none	compiler: code that BCC.EXE does not have, or has elsewhere	from its calls
 13ED	overlaid	1646	exact	codegen/STMTBLK.C	compiled
 13F7	overlaid	2969	exact	expr/EXPRDISP.C	compiled
@@ -209,7 +209,7 @@ paragraph	kind	bytes	state	source or guess	basis
 140F	overlaid	3406	none	not known	weak
 1419	overlaid	10264	exact	parser/STMTCPP.C	compiled
 141D	overlaid	4444	exact	driver/INITTYPE.C	compiled
-1420	overlaid	1661	partial	types/TYPESIZE.C (88.5%)	compiled
+1420	overlaid	1661	exact	types/TYPESIZE.C	compiled
 1423	overlaid	708	partial	types/NAMEPOOL.C	compiled
 1426	overlaid	2274	exact	cpp/CTORBODY.C	compiled
 1429	overlaid	3447	exact	cpp/IMPLMEMB.C	compiled
@@ -229,7 +229,7 @@ paragraph	kind	bytes	state	source or guess	basis
 1469	overlaid	651	exact	parser/SYMSCAN.C	compiled
 146C	overlaid	825	exact	diag/DIAG.C	compiled
 1472	overlaid	1006	exact	cpp/INLINEBD.C	compiled
-1475	overlaid	2577	partial	parser/FUNCDEF.C (99.9%)	compiled
+1475	overlaid	2577	exact	parser/FUNCDEF.C	compiled
 1479	overlaid	2287	exact	lexer/TOKSTRM.C	compiled
 147F	overlaid	1118	exact	parser/LOOKAHD.C	compiled
 1483	overlaid	2302	exact	cpp/CPPINIT.C	compiled
@@ -267,9 +267,9 @@ paragraph	kind	bytes	state	source or guess	basis
 1526	overlaid	5359	exact	output/OBJSYMS.C	compiled
 152A	overlaid	1326	exact	output/ASMEXTRN.C	compiled
 152D	overlaid	4136	exact	types/CSYMTAB.C	compiled
-1537	overlaid	3128	partial	types/TYPEREC.C (99.1%)	compiled
+1537	overlaid	3128	exact	types/TYPEREC.C	compiled
 1540	overlaid	4583	exact	expr/EXPRMAKE.C	compiled
-1547	overlaid	13083	partial	expr/EXPRPARS.C (99.8%)	compiled
+1547	overlaid	13083	exact	expr/EXPRPARS.C	compiled
 154E	overlaid	3645	exact	parser/CDECLR.C types/PTRMOD.C	compiled
 1553	overlaid	50	partial	float/LMULOVF.ASM (94.0%)	compiled
 1556	overlaid	11483	exact	parser/CDECL.C	compiled

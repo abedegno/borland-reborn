@@ -5,8 +5,9 @@ program. The compiler in it is the command-line compiler `BCC.EXE`, whose comple
 [../bcc/src/](../bcc/src/). This directory shows which of those sources give `BC.EXE`'s code too. The aim is
 one source for both programs, with `#ifdef IDE` only where the IDE really has different code.
 
-**This is not a source of `BC.EXE`.** Nothing here builds the program. The compiler is partly matched, and the
-rest of the IDE has no source.
+**This is not a complete source of `BC.EXE`,** and nothing here builds the program. The compiler is matched except for a few small
+files. Work on the IDE's own code (menus, editor, debugger, project manager) has begun in [src/](src/): [PLAN.md](PLAN.md) has the plan
+and what is known, and `../../.venv/bin/python tools/idetest.py` is its test.
 
 ## Status
 
@@ -14,48 +15,47 @@ rest of the IDE has no source.
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
 | Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 258 of 297, 428,825 bytes |
-| Functions that are the same | 1,963 of 1,987, 443,725 bytes |
+| Sources of BCC that give the same code | 263 of 297, 450,246 bytes |
+| Functions that are the same | 1,973 of 1,983, 450,246 bytes |
 
 "The same" means every byte of the code outside the linker's fixups. The fixups of the exact sources are
-checked against each other as well: each of their 2,617 names has one address, in
+checked against each other as well: each of their 2,675 names has one address, in
 [symbols.tsv](symbols.tsv). Tables and variables in the data segment are not compared.
 
 The 297 sources:
 
 | | Sources | Bytes | |
 |---|---|---|---|
-| exact | 258 | 428,825 | 133 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
-| close | 5 | 22,126 | at least half of the functions are the same |
-| different | 7 | 485 | less than half of the functions the same |
+| exact | 263 | 450,246 | 138 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
+| different | 7 | 485 | five assembler files of the run-time library, one heap and one message function |
 | not found | 27 | 8,917 | see [below](#the-sources-that-were-not-found) |
 
 By directory, exact sources and equal functions:
 
 | | Sources | Functions |
 |---|---|---|
-| codegen | 33 of 34 | 297 of 304 |
+| codegen | 34 of 34 | 301 of 301 |
 | cpp | 20 of 20 | 297 of 297 |
 | diag | 3 of 7 | 32 of 33 |
 | driver | 6 of 11 | 62 of 62 |
-| expr | 16 of 17 | 264 of 267 |
+| expr | 17 of 17 | 267 of 267 |
 | float | 16 of 17 | 20 of 21 |
 | heap | 73 of 78 | 137 of 138 |
 | inlasm | 5 of 5 | 206 of 206 |
 | lexer | 6 of 6 | 75 of 75 |
 | output | 11 of 11 | 132 of 132 |
 | overlay | 3 of 3 | 31 of 31 |
-| parser | 16 of 17 | 185 of 186 |
+| parser | 17 of 17 | 186 of 186 |
 | preproc | 7 of 7 | 99 of 99 |
 | rtl | 38 of 57 | 65 of 72 |
-| types | 5 of 7 | 61 of 64 |
+| types | 7 of 7 | 63 of 63 |
 
 [segments.tsv](segments.tsv) has every code segment of `BC.EXE` with its BCC source, or a guess of what it is:
 
 | | Segments | Bytes |
 |---|---|---|
-| exact: one or more BCC sources and nothing else | 145 | 406,473 |
-| partial: has a BCC source, not all of it the same | 10 | 44,303 |
+| exact: one or more BCC sources and nothing else | 150 | 427,894 |
+| partial: has a BCC source, not all of it the same | 5 | 22,882 |
 | none: no BCC source | 139 | 430,469 |
 | empty: an overlay's header only | 49 | 0 |
 
@@ -91,6 +91,7 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
   missing `-y` or a wrong `-G`, and are gone.
 - `-d` (equal strings are stored once), which `BCC.EXE` does not have. Two sources show it, `driver/INITPOOL.C` and
   `parser/SYMSCANC.C`, the only exact ones with the same string twice. The other sources come out the same with it.
+- `-rd` (only variables declared `register` are kept in registers) was on in the last part of `expr/EXPRPARS.C`.
 - `-G` was on in one more place, the first functions of `lexer/LEXER.C`. The comparison leaves out the `#pragma option` lines,
   which are for `BCC.EXE`, except in an `#ifdef IDE` part.
 - `IDE` as the name of the `#ifdef` is ours.
@@ -108,15 +109,17 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
   seek and close them.
 - The search for equal types, the member cache, the name pool and the search for equal strings are in C, where `BCC.EXE` has
   assembly. The C version of the first compares one more field: the assembly compares `TYPE_TARGET` twice, and never `TYPE_PTR_BASE`.
-- `SIMPLIFY_EXPRESSION` and other small functions that are called often lie together in two segments, 140F and 1322, not beside
+  This is a bug of `BCC.EXE`, seen by running both programs: in C++, two global pointers that differ only in their base (`int near * "sa" a;` and
+  `int near * "sb" b;`) get the first one's base. The comment in `cpp/CPPSCOPE.C` has the example.
+- `SIMPLIFY_EXPRESSION` and other small functions that are called often lie together in three segments, 140F, 1322 and 13E8, not beside
   the rest of their source.
 - The assembler takes the output file's extension from its name, not from a flag.
 
 ## What is left
 
-- Five compiler sources are nearly the same: `parser/FUNCDEF.C`, `expr/EXPRPARS.C`, `types/TYPEREC.C`, `types/TYPESIZE.C` and
-  `codegen/STORAGE.C`. `FUNCDEF.C` lacks one jump; the only way found to get it is an empty statement, so the file stays as it is.
-- Seven small sources of the run-time library, the heap and `diag/WARNREPT.C` are different.
+- Every source of the compiler itself that is in `BC.EXE` gives the same code. Seven small ones around it are different:
+  `float/LMULOVF.ASM`, `heap/OOMHAND.C`, `diag/WARNREPT.C` and four assembler files of the run-time library.
+- A few statements do nothing and are there only because the IDE's code shows an extra jump. Each has a comment that begins with `match:`.
 - `diag/DIAGFMT.C` is not compared. The build of `BCC.EXE` compiles it together with another file, which the tools here do not do.
 - The other 430,469 bytes of the IDE.
 

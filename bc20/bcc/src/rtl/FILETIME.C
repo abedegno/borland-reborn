@@ -29,7 +29,7 @@ extern int far pascal IN_EDITOR(char far *);                     /* 1205:0076 */
 extern long far pascal EDITOR_FILE_TIME(char far *);             /* 1205:010C */
 extern void far pascal SET_EDITOR_FILE_TIME(char far *,long);    /* 1205:0159 */
 extern char near * far pascal WINDOW_FILE_NAME(void far *);      /* 11F4:3150 */
-extern struct EditWindow far * far pascal WINDOW_RECORD(void far *);   /* 0AC8:0251 */
+extern struct EditWindow far * far pascal farAddress(void far *);   /* 0AC8:0251: the address of a pointer whose segment is a handle */
 extern void far pascal HEAP_MODE_SET_BIT13(void far *);
 extern void far pascal RTL_GETDATE(struct date far *);
 extern void far pascal RTL_GETTIME(struct time far *);
@@ -105,7 +105,7 @@ void far UPDATE_EDITOR_FILE_TIME(void)
 {
     unsigned int far *text;
     long stamp;
-    text=WINDOW_RECORD(EDITED_WINDOW)->text;
+    text=farAddress(EDITED_WINDOW)->text;
     if(*text<=0x1000)                   /* not in conventional memory: load it (inferred) */
         HEAP_MODE_SET_BIT13(text);
     if(((struct EditText _seg *)*text)->changed&1)

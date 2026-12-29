@@ -833,7 +833,11 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 expect=1;
                 break;
             case 0x69:
-                NOT_IN_DEBUGGER_ELSE(MSG_NO_NEW_AND_DELETE);
+#ifdef IDE
+                if(!COMPILING) _REPORT_ERROR(MSG_NO_NEW_AND_DELETE);
+                else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
+                               of Borland's that ended in else (inferred) */
+#endif
                 expect=1;
                 prec=0x0A;
                 break;

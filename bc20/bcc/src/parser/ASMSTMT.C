@@ -30,6 +30,9 @@
 
 /* ---- R6970 (listing 6970) ---- */
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
+#ifdef IDE
+#define REPORT_WARNING ADD_WARNING_LINE     /* as in RTL.H */
+#endif
 extern void far cdecl REPORT_WARNING(unsigned int,...);
 /* Reports error as an error in C++ and as a warning in C. */
 static void near pascal BCC_PARSE_DIAGNOSTIC(register unsigned int error)

@@ -119,11 +119,19 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
         if(TRY_BINARY_OPERATOR_CALL(output,mask,mode))
             return 1;
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40) {
-            NOT_IN_DEBUGGER_ELSE(MSG_NO_FUNCTION_CALLS);
+#ifdef IDE
+            if(!COMPILING) _REPORT_ERROR(MSG_NO_FUNCTION_CALLS);
+            else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
+                           of Borland's that ended in else (inferred) */
+#endif
             EXPR_W(node,EXPR_LEFT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_LEFT),mask,0);
         }
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40) {
-            NOT_IN_DEBUGGER_ELSE(MSG_NO_FUNCTION_CALLS);
+#ifdef IDE
+            if(!COMPILING) _REPORT_ERROR(MSG_NO_FUNCTION_CALLS);
+            else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
+                           of Borland's that ended in else (inferred) */
+#endif
             EXPR_W(node,EXPR_RIGHT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_RIGHT),mask,0);
         }
     }

@@ -1558,6 +1558,9 @@ int far pascal IS_ADDRESSABLE_EXPR(register unsigned int node)
     }
 }
 
+#ifdef IDE
+#pragma option -rd      /* from here on only variables declared register are in registers */
+#endif
 /* ---- STBIN7 (listing ovr_1cf8_92bb:5962) ---- */
 /* STBIN7: 1 when a member of the struct type has a flag in mask (the byte read through
    MEMB_TYPE, offset 8, is MEMB_C_FLAGS in the C layout; mask 1 probably "const"). */
