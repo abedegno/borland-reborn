@@ -1,0 +1,33 @@
+/* target: ovr154 */
+/* opts: -mm -O -d -Y */
+/* PAIRS2.C: more functions for the lists of pairs of PAIRS.C. The first pair is number 1 */
+#include "TD.H"
+
+void * far pascal secondOf(register pairs *l, register int n)
+{
+	if (n < 1 || l->count < n)
+		return 0;
+	return l->items[n - 1].second;
+}
+
+void * far pascal firstOfPair(register pairs *l, register int n)
+{
+	if (n < 1 || l->count < n)
+		return 0;
+	return l->items[n - 1].first;
+}
+
+void far sortPairList(register pairs *l, int (far *compare)(void *a, void *b))
+{
+	quickSort(l->items, l->count, sizeof(pair), compare);
+}
+
+/* take N pairs out, from number FIRST on; what they point to stays */
+void far pascal cutPairs(register pairs *l, int first, int n)
+{
+	register pair *place;
+
+	place = l->items + first - 1;
+	if (l && (l->count -= n) > 0)
+		movmem(place + n, place, (l->count - (first - 1)) * sizeof(pair));
+}

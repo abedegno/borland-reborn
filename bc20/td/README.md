@@ -1,0 +1,86 @@
+# bc20/td: Turbo Debugger 2.5's TD.EXE, a start
+
+TD.EXE is the debugger that shipped with Borland C++ 2.0: 433,008 bytes, written mostly in C, with 175 code segments of
+which 123 are overlays. **This is not a recovered program.** It is the foundation for one: what TD.EXE was built with,
+a map of all its segments, the tools to match them, and the first files. [PLAN.md](PLAN.md) has the rest of the work.
+
+## Status
+
+| | |
+|---|---|
+| The original | `IDE/TD.EXE` of Borland C++ 2.0, 433,008 bytes, SHA-256 `f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c` |
+| Matched | 16 of 175 code segments, 87 of about 2,547 functions, 4,947 of 344,442 bytes of code |
+| Not started | the other program segments, the overlay manager, DGROUP as a whole, the link |
+
+"Matched" means that the whole segment compiles to the same bytes and that every address, string and overlay entry in
+it is the right one.
+
+## Checking
+
+Install Turbo C++ 1.00, Turbo C++ 1.01 and Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)).
+Then run `make check`. It makes the changed compiler and a copy of TD.EXE in `build/` the first time, and compiles and
+compares every source in `src/`. That one command must stay green.
+
+In the copy of TD.EXE the 1,437 `INT 0FEh` in the overlay stubs are `INT 3Fh`, because Exhume looks for that number. The
+comparison is with this copy; nothing else in it is changed.
+
+## The files
+
+| | |
+|---|---|
+| `src/*.C` | the matched sources, one for each segment; the first two lines name the segment and the switches |
+| [src/include/TD.H](src/include/TD.H) | declarations and structures found so far |
+| `targets/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt` | Exhume's tables; `tools/check.py --update` writes them |
+| `profile/`, `exhume.toml` | the settings for Exhume |
+| [map/](map/README.md) | the map: every segment, library module and data segment, and the tests of compiler and linker |
+| [tools/](tools/) | each has its description at the top |
+
+## How Borland built it
+
+Tested here:
+
+- **Compiler: the changed Turbo C++ 1.00 that also builds [../tdstrip](../tdstrip/README.md)**, medium model, with
+  `-mm -O -Y`. It is Turbo C++ 1.00 with six bytes changed, so that it stores the high word of a `long` or far pointer
+  first. All 16 files match with it, resident and overlaid ones. With Turbo C++ 1.00 as it was sold 11 match, with 1.01
+  8, with Borland C++ 2.0 5, and with Turbo C 2.01 none. No released compiler builds these files.
+  That Borland used a pre-release compiler is an inference.
+- **Switches** ([map/compiler.tsv](map/compiler.tsv)). `-O` and `-Y` are needed, `-Y` in resident files too: it makes the
+  `inc bp` in near functions. `-G`, `-K`, `-N`, `-a`, `-1`, `-r-` and `-ml` can be ruled out. `-d`, `-Z` and `-v` make no
+  difference in these files. We use `-d` as TDSTRIP does.
+- **Linker: a TLINK from 3.0 to 4.0, with `/o#fe`** ([map/linker.txt](map/linker.txt)). That switch puts `INT 0FEh` in the
+  stubs. The reason must be that the debugged program may use 3Fh itself. All three versions sign the file with the same
+  bytes, so the version is not known. The smaller programs of the same product used 3.0.
+- **Library** ([map/library.tsv](map/library.tsv)). Segment `seg001` is the start-up module and the library of TDSTRIP
+  and TDCONVRT, which is older than any released one. `NEARHEAP` is the changed one of
+  [../tdconvrt/rtl](../tdconvrt/rtl/). It matches with Borland C++ 2.0's TASM and `NOSMART`, and not without that switch.
+- **Four parts of the library have no equal module anywhere**: `SETARGV`, `REALCVT` and `EXEC` in older versions, and the
+  error messages of the overlay manager. The first three names rest on the parts that are the same.
+
+Inferred:
+
+- The overlay manager (`seg002`) is VROOMM in a version older than any released `OVERLAY.LIB`. No released module of it
+  was found in the file. Some of its functions resemble those in `../bcc`.
+- `seg048` to `seg056` are the software `long double` library of BCC.EXE, whose source is in `../bcc/src/float`. Only
+  `seg053`, for Turbo Pascal's `Real`, has no counterpart there. The two were compared by the shape of the instructions,
+  not assembled.
+- Inline assembler goes through TASM with `NOSMART` in the smaller programs, and the profile is set up that way here. No
+  file with inline assembler has been matched in this directory yet.
+
+## Names
+
+No name of Borland's was found: not in TD.EXE, nor in the TD.EXE of TASM 1.0, TDREMOTE, TDINST or TDW.EXE that we
+looked at. All names here are descriptive. The compiler lists the functions of a file by a sum over the
+letters of the name, and TLINK gives out the overlay stubs in that order. So the names of overlaid functions must also
+give the right order, and some are odd for that reason (`changeName`, `cutPairs`). They are not evidence of the original
+names. The sum is made of the name as the source spells it, which
+Exhume does not know for `pascal` functions; `profile/bssorder.py` looks the spelling up.
+
+`match:` marks an odd shape that is there only for the bytes. There is one, two unused bytes in CLOCK.C.
+
+## Bugs
+
+| | Where | |
+|---|---|---|
+| A wait that goes over midnight lasts about a day. | `waitTicks` | read |
+| When the text that was typed holds no bytes, its memory is not given back. | `askBytes` | read |
+| When a name is replaced by a longer one, the rest of the line is copied upwards over itself and is damaged. | `changeName` | read |

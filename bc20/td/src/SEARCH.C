@@ -1,0 +1,44 @@
+/* target: ovr140 */
+/* opts: -mm -O -d -Y */
+/* SEARCH.C: looks for a key in an array, one element after the other or by halves */
+#include "TD.H"
+
+extern void far *lastProbe;
+
+/* the first of COUNT elements that compare() finds equal to KEY, or 0 */
+void far * far pascal findFirst(void *key, char far *element, int count, register int size, comparison compare)
+{
+	register int i;
+
+	for (i = 0; i < count; i++, element += size)
+		if (compare(key, element) == 0)
+			return element;
+	return 0;
+}
+
+/* the same in a sorted array. lastProbe is left at the last element it looked at */
+void far * far pascal findSorted(void *key, char far *array, int count, int size, comparison compare)
+{
+	register int left = count, half;
+	char far *base, far *probe;
+	int order;
+
+	lastProbe = 0;
+	if (left > 0)
+		base = array;
+	while (left > 0) {
+		half = left >> 1;
+		probe = base + half * size;
+		lastProbe = probe;
+		order = compare(key, probe);
+		if (order == 0)
+			return probe;
+		if (order < 0)
+			left = half;
+		else {
+			base = probe + size;
+			left = left - half - 1;
+		}
+	}
+	return 0;
+}

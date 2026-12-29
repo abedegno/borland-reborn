@@ -1,0 +1,15 @@
+# TD.EXE of Turbo Debugger 2.5: compile every source written so far and compare its segment with Borland's.
+PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3)
+
+check:
+	$(PYTHON) tools/check.py
+
+setup:
+	$(PYTHON) tools/setup.py
+
+map: setup
+	$(PYTHON) tools/survey.py
+	$(PYTHON) tools/evidence.py > map/compiler.tsv
+	$(PYTHON) tools/linktest.py > map/linker.txt
+
+.PHONY: check setup map

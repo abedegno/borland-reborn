@@ -1,0 +1,32 @@
+# Exhume profile for Turbo Debugger 2.5's C files: Turbo C++ 1.00's TCC with six bytes changed (../README.md).
+# exhume.toml names this directory, so exhume's own tools read it.
+name = "Turbo Debugger 2.5: changed Turbo C++ 1.00 / TASM 2.51"
+
+[c]
+command = "TCC -c -TjNOSMART {opts} -IC:\\ {file}"
+default_opts = "-mm -O -d -Y"
+code_class = "CODE"
+# the program has pascal functions and cdecl ones, so the tables have names as the object spells them:
+# NAME for pascal, _name for cdecl
+public_prefix = ""
+name_limit = 33
+
+[asm]
+command = "TASM /jNOSMART {opts} {file}"
+default_opts = "/mx"
+
+[log]
+problem = "(Error|Warning|Fatal)"
+benign = "messages:\\s+None"
+fatal = "(Error|Fatal)"
+
+[link]
+overlay_call_rewrite = true
+library_name_patterns = ["^F_", "^N_", "@$"]
+far_return = 0xCB
+
+[fingerprint]
+strings = ["Turbo C - Copyright 1989 Borland Intl."]
+dgroup_anchor = "Turbo C - Copyright 1989 Borland Intl."
+dgroup_anchor_offset = 4
+c_prologue = "55 8B EC"

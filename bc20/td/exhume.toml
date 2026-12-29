@@ -1,0 +1,23 @@
+[project]
+name = "Turbo Debugger 2.5, TD.EXE of Borland C++ 2.0"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build/obj"
+
+[binary]
+# a copy of toolchains/BC20/IDE/TD.EXE in which the overlay stubs have INT 3Fh, which exhume looks for, and not
+# INT 0FEh. tools/setup.py makes it
+exe = "build/TD.EXE"
+dgroup_para = 0x1B67
+overlay_segment = "ovr(\\d{3})"
+
+[toolchain]
+# this project's own profile, as a path from exhume/profiles
+profile = "../../bc20/td/profile"
+# tools/setup.py fills it: the changed compiler, TASM, the headers
+stage = ["build/toolchain"]
+dos = "auto"

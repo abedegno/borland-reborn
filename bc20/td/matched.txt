@@ -1,0 +1,16 @@
+src/ARRAY.C
+src/ASKBYTES.C
+src/BEEP.C
+src/BITFIELD.C
+src/CLOCK.C
+src/CURSOR.C
+src/LIST.C
+src/MEMORY.C
+src/MINMAX.C
+src/PAIRS.C
+src/PAIRS2.C
+src/SEARCH.C
+src/STRINGS.C
+src/TYPENAME.C
+src/UNDOCLOS.C
+src/USERSCRN.C

@@ -1,0 +1,282 @@
+"""TD.EXE as TLINK laid it out: segments, overlay stubs, functions, references.
+
+Image(path) reads any Borland MZ program with an FBOV block (TD.EXE and TPROF.EXE here).
+
+.segs           list of Seg, one for each entry of TLINK's segment table: index, para (load paragraph), start and
+                end offsets in it, flags (1 code, 2 overlaid, 4 uninitialised), base (file offset of its bytes), code
+.name(index)    segNNN for a resident segment, ovrNNN for an overlaid one: NNN is the index in that table
+.resolve(value, off, overlaid)
+                what a far address in code means: (segment index, offset of the body). In overlaid code the
+                segment word is 8 * the index; in resident code and data it is a load paragraph. An address of
+                an overlay stub is followed to the function's body.
+.functions(seg) [(offset, size, near?)] of a code segment, by following the code from the entries that
+                calls, stubs and pointers name; the bytes between functions that nothing reaches are listed as well
+.symbols(path)  names from symbols.tsv, for listings"""
+import bisect, collections, os, re, struct, sys
+
+R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+TOOLCHAINS = os.path.join(R, 'toolchain') if os.path.isdir(os.path.join(R, 'toolchain')) else os.path.join(R, '..', '..', 'toolchains')
+TD = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD.EXE')
+TPROF = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TPROF.EXE')
+
+from iced_x86 import Code, Decoder, FlowControl, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
+
+Seg = collections.namedtuple('Seg', 'index para start end flags base code stubs relocs')
+
+
+class Image:
+    def __init__(self, path=TD):
+        d = self.d = open(path, 'rb').read()
+        last, pages, nrel, hp = struct.unpack_from('<4H', d, 2)
+        self.hdr = hdr = hp * 16
+        self.end = end = (pages - 1) * 512 + last if last else pages * 512
+        if d[end:end + 4] != b'FBOV':
+            sys.exit(path + ': no FBOV block')
+        self.ovr = end + 16
+        self.segtab, n = struct.unpack_from('<II', d, end + 8)
+        rt = struct.unpack_from('<H', d, 0x18)[0]
+        self.rel = sorted(hdr + s * 16 + o for o, s in (struct.unpack_from('<2H', d, rt + 4 * i) for i in range(nrel)))
+        self.segs = []
+        for i in range(n):
+            para, mx, fl, mn = struct.unpack_from('<4H', d, self.segtab + 8 * i)
+            stubs, relocs = {}, []
+            if fl & 2:
+                s = hdr + para * 16
+                pos, size, relsize, count = struct.unpack_from('<IHHH', d, s + 4)
+                base = self.ovr + pos
+                code = d[base:base + size]
+                relocs = list(struct.unpack_from('<%dH' % (relsize // 2), d, base + size))
+                stubs = {0x20 + 5 * k: struct.unpack_from('<H', d, s + 0x22 + 5 * k)[0] for k in range(count)}
+                start, stop = 0, size
+            else:
+                base = hdr + para * 16 + mn; start, stop = mn, mx
+                code = d[base:hdr + para * 16 + mx] if mx > mn and not fl & 4 and mx != 0xffff else b''
+                if fl & 1:
+                    a, b = bisect.bisect_left(self.rel, base), bisect.bisect_left(self.rel, base + len(code))
+                    relocs = [x - base + mn for x in self.rel[a:b]]
+            self.segs.append(Seg(i, para, start, stop, fl, base, code, stubs, relocs))
+        self.bypara = collections.defaultdict(list)
+        for s in self.segs:
+            if s.end > s.start or s.stubs:
+                self.bypara[s.para].append(s)
+        # DGROUP: the segment with the start-up module's banner 4 bytes in
+        banner = d.find(b' - Copyright 1989 Borland Intl.')
+        self.dgroup = next(s for s in self.segs if not s.flags & 1 and s.base <= banner < s.base + len(s.code))
+        self._names = {}
+        self._funcs = None
+
+    def name(self, i):
+        return ('ovr' if self.segs[i].flags & 2 else 'seg') + '%03d' % i
+
+    def index(self, name):
+        return int(re.fullmatch(r'(?:seg|ovr)?(\d+)', name).group(1))
+
+    def codesegs(self):
+        return [s for s in self.segs if s.flags & 1 and s.code]
+
+    def ds(self, off, n):
+        return self.d[self.dgroup.base + off:self.dgroup.base + off + n]
+
+    def resolve(self, value, off, overlaid):
+        if overlaid:
+            if value % 8 or value // 8 >= len(self.segs):
+                return None
+            s = self.segs[value // 8]
+        else:
+            c = [s for s in self.bypara.get(value, []) if s.stubs or s.start <= off < max(s.end, s.start + 1)]
+            if not c:
+                return None
+            s = c[0]
+        if s.stubs:
+            return (s.index, s.stubs[off]) if off in s.stubs else None
+        # an overlaid caller may name one of several segments that share a paragraph
+        if not s.start <= off < s.end:
+            for t in self.bypara.get(s.para, []):
+                if t.start <= off < t.end:
+                    s = t
+        return s.index, off
+
+    # ---- functions
+    def far_targets(self):
+        """{segment index: {offset}}: every far address held in a relocated place of code or data"""
+        out = collections.defaultdict(set)
+        for s in self.segs:
+            for a, b in s.stubs.items():
+                out[s.index].add(b)
+        word = lambda p: struct.unpack_from('<H', self.d, p)[0]
+        for s in self.codesegs():
+            for r in s.relocs:
+                p = s.base + r - s.start
+                if self.d[p - 3] in (0x9A, 0xEA):
+                    t = self.resolve(word(p), word(p - 2), s.flags & 2)
+                    if t:
+                        out[t[0]].add(t[1])
+        for s in self.segs:
+            if not s.flags & 1 and s.code:
+                a, b = bisect.bisect_left(self.rel, s.base), bisect.bisect_left(self.rel, s.base + len(s.code))
+                for p in self.rel[a:b]:
+                    t = self.resolve(word(p), word(p - 2), 0)
+                    if t and self.segs[t[0]].flags & 1:
+                        out[t[0]].add(t[1])
+        return out
+
+    def functions(self, s):
+        if self._funcs is None:
+            self._funcs = {}
+            self._targets = self.far_targets()
+        if s.index not in self._funcs:
+            self._funcs[s.index] = self._follow(s, self._targets[s.index])
+        return self._funcs[s.index]
+
+    def _follow(self, s, entries):
+        done, todo, spans = set(), sorted(entries), []
+        cut = lambda o: s.code[o - s.start:o - s.start + 16]
+        while True:
+            while todo:
+                f = todo.pop(0)
+                if f in done or not s.start <= f < s.end:
+                    continue
+                done.add(f)
+                end, calls, near = self._one(s, f)
+                spans.append((f, end - f, near))
+                todo += calls
+            # what follows a function directly is a function when it starts like one
+            spans.sort(); ends = {a + n for a, n, _ in spans} | {s.start}
+            starts = [a for a, _, _ in spans]
+            for e in sorted(ends):
+                k = bisect.bisect_left(starts, e)
+                inside = k and spans[k - 1][0] + spans[k - 1][1] > e
+                if e in done or inside or e >= s.end:
+                    continue
+                h = cut(e)
+                if h[:3] == b'\x55\x8b\xec' or h[:2] in (b'\x56\x57', b'\x50\x53') or h[:1] in (b'\x56', b'\x57', b'\x1e', b'\x55'):
+                    todo.append(e)
+            if not todo:
+                break
+        # one that begins inside another is an entry or a label of it, not a function
+        out = []
+        for a, n, near in spans:
+            if out and a < out[-1][0] + out[-1][1]:
+                continue
+            out.append((a, n, near))
+        return out
+
+    def _one(self, s, f):
+        """follow one function from F: (end, near functions it calls, returns near?)"""
+        seen, todo, end, calls, near = set(), [f], f, [], None
+        while todo:
+            p = todo.pop()
+            while p not in seen and s.start <= p < s.end:
+                ins = Decoder(16, s.code[p - s.start:p - s.start + 16], ip=p).decode()
+                if ins.is_invalid:
+                    break
+                seen.add(p); end = max(end, p + ins.len)
+                fc = ins.flow_control
+                nxt = p + ins.len
+                if fc == FlowControl.RETURN:
+                    near = ins.mnemonic == Mnemonic.RET; break
+                if fc in (FlowControl.CONDITIONAL_BRANCH, FlowControl.UNCONDITIONAL_BRANCH) and ins.op0_kind == OpKind.NEAR_BRANCH16:
+                    t = ins.near_branch16
+                    if fc == FlowControl.CONDITIONAL_BRANCH or t >= f:
+                        todo.append(t)
+                    if fc == FlowControl.UNCONDITIONAL_BRANCH:
+                        break
+                elif fc == FlowControl.CALL and ins.op0_kind == OpKind.NEAR_BRANCH16:
+                    calls.append(ins.near_branch16)
+                elif fc == FlowControl.INDIRECT_BRANCH:
+                    if ins.op0_kind == OpKind.MEMORY and ins.segment_prefix == Register.CS and ins.memory_base == Register.BX:
+                        t = ins.memory_displacement
+                        ent = self._table(s, f, p, t)
+                        todo += ent; end = max(end, t + 2 * len(ent))
+                    break
+                elif ins.mnemonic in (Mnemonic.IRET, Mnemonic.JMP) and ins.op0_kind != OpKind.NEAR_BRANCH16:
+                    break
+                p = nxt
+        return end, calls, near
+
+    def _table(self, s, f, at, t):
+        """the targets in a switch's jump table at T"""
+        w = lambda o: struct.unpack_from('<H', s.code, o - s.start)[0] if s.start <= o <= s.end - 2 else 0xffff
+        head = s.code[max(0, at - 32 - s.start):at - s.start]
+        m = list(re.finditer(rb'\xb9(..)\xbb(..)\x2e\x8b\x07', head, re.S))        # values and addresses
+        if m:
+            n = struct.unpack('<H', m[-1].group(1))[0]
+        else:
+            m = list(re.finditer(rb'\x83\xfb(.)', head, re.S)) or list(re.finditer(rb'\x3d(..)|\x81\xfb(..)', head, re.S))
+            if not m:
+                n = 0
+            else:
+                g = next(x for x in m[-1].groups() if x)
+                n = int.from_bytes(g, 'little') + 1
+        return [w(t + 2 * k) for k in range(n)] if n < 600 else []
+
+    # ---- names and listings
+    def symbols(self, path=os.path.join(R, 'symbols.tsv')):
+        if os.path.exists(path):
+            for l in open(path):
+                if l[0] == '#' or not l.strip():
+                    continue
+                n, a = l.split('\t')[:2]
+                self._names[a.strip()] = n
+        return self._names
+
+    def label(self, i, off):
+        s = self.segs[i]
+        keys = ['%04X:%04X' % (s.para, off)]
+        if s.stubs:
+            keys = ['%04X:%04X' % (s.para, e) for e, b in s.stubs.items() if b == off] + ['OVL:%04X:%04X' % (i, off)]
+        for k in keys:
+            if k in self._names:
+                return self._names[k]
+        return '%s_%04X' % (self.name(i), off)
+
+    def listing(self, s, start, size):
+        f = Formatter(FormatterSyntax.MASM)
+        out, p, end, rel = [], start, start + size, set(s.relocs)
+        tables = {}
+        while p < end:
+            if p in tables:
+                n = tables[p]
+                for k in range(n):
+                    if p >= end: break
+                    out.append((p, 'dw', '%04X' % struct.unpack_from('<H', s.code, p - s.start)[0])); p += 2
+                continue
+            ins = Decoder(16, s.code[p - s.start:p - s.start + 16], ip=p).decode()
+            t = f.format(ins); note = ''
+            if ins.mnemonic == Mnemonic.CALL and ins.op0_kind == OpKind.FAR_BRANCH16:
+                r = self.resolve(ins.far_branch_selector, ins.far_branch16, s.flags & 2)
+                t = 'call far ' + (self.label(*r) if r else '?%04X:%04X' % (ins.far_branch_selector, ins.far_branch16))
+            elif ins.op0_kind == OpKind.NEAR_BRANCH16 and ins.op_count:
+                if ins.mnemonic == Mnemonic.CALL:
+                    t = 'call near ' + self.label(s.index, ins.near_branch16)
+                else:
+                    t = t.split()[0] + ' %04X' % ins.near_branch16
+            else:
+                off = None
+                for k in range(ins.op_count):
+                    kd = ins.op_kind(k)
+                    if kd == OpKind.MEMORY and ins.memory_base != Register.BP and ins.memory_displ_size == 2:
+                        off = ins.memory_displacement
+                    elif kd == OpKind.IMMEDIATE16 and ins.immediate(k) > 0x90:
+                        off = ins.immediate(k)
+                sg = next((p + k for k in range(1, ins.len - 1) if p + k in rel), None)
+                if sg is not None:
+                    v = struct.unpack_from('<H', s.code, sg - s.start)[0]
+                    q = self.segs[v // 8] if s.flags & 2 and v // 8 < len(self.segs) else next(iter(self.bypara.get(v, [])), None)
+                    note = 'segment ' + (self.name(q.index) if q else '?')
+                elif off is not None and ins.segment_prefix != Register.CS:
+                    nm = self._names.get('DS:%04X' % off)
+                    raw = self.ds(off, 40)
+                    z = raw.split(b'\0')[0]
+                    if nm:
+                        note = nm
+                    elif len(z) > 2 and all(32 <= c < 127 or c in (10, 13, 9) for c in z) and off < len(self.dgroup.code):
+                        note = repr(z.decode('latin1'))
+                if ins.flow_control == FlowControl.INDIRECT_BRANCH and ins.segment_prefix == Register.CS and ins.memory_displ_size:
+                    n = len(self._table(s, start, p, ins.memory_displacement)); T = ins.memory_displacement
+                    tables[T] = n
+                    head = s.code[max(0, p - 32 - s.start):p - s.start]
+                    m = list(re.finditer(rb'\xb9(..)\xbb(..)\x2e\x8b\x07', head, re.S))
+                    if m: tables[T - 2 * n] = n
+            out.append((p, t, note)); p += max(ins.len, 1)
+        return out

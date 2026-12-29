@@ -84,6 +84,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tdconvrt/`](tdconvrt/) | `TDCONVRT.EXE`, makes Turbo Debugger's symbols from Microsoft CodeView's | Complete: C, byte-identical with the same changed compiler as `tdstrip` |
 | [`tdremote/`](tdremote/) | `TDREMOTE.EXE`, the other machine's end of remote debugging | Complete: C, byte-identical in the same way |
 | [`tfremote/`](tfremote/) | `TFREMOTE.EXE`, the same for Turbo Profiler | Complete: one source with `TDREMOTE`, byte-identical in the same way |
+| [`td/`](td/) | `TD.EXE`, Turbo Debugger 2.5 | Begun: 16 of 175 code segments are C, checked byte for byte, with the same changed compiler as `tdstrip`; the rest is mapped and planned |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support

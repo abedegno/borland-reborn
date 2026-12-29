@@ -1,0 +1,7 @@
+TD.EXE                 INT 3Fh    4  INT 0FEh 1439  01 00 fb 30 6a 72 00 00
+TLINK of TC100         INT 3Fh    3  INT 0FEh    0  01 00 fb 30 6a 72 00 00
+TLINK of TC100 /o#fe   INT 3Fh    0  INT 0FEh    3  01 00 fb 30 6a 72 00 00
+TLINK of TC101         INT 3Fh    3  INT 0FEh    0  01 00 fb 30 6a 72 00 00
+TLINK of TC101 /o#fe   INT 3Fh    0  INT 0FEh    3  01 00 fb 30 6a 72 00 00
+TLINK of BC20          INT 3Fh    3  INT 0FEh    0  01 00 fb 30 6a 72 00 00
+TLINK of BC20 /o#fe    INT 3Fh    0  INT 0FEh    3  01 00 fb 30 6a 72 00 00

@@ -1,0 +1,170 @@
+# made by tools/survey.py: the segments without code
+# segment	para	file	size	kind	used by	contents
+seg059	1625	18E50	3360	overlay manager	seg002 seg034	k u | w@ VDISK VDISK FAKE . ./ U7 u n H ( M 1 Z M , ` $ I z w L k = 7 C H ~ O C 
+seg060	1639	18F90	-	uninitialised	seg002	
+seg061	163B	18FB0	-	uninitialised	seg002	
+seg062	163C	18FC0	-	uninitialised	seg002	
+seg063	163D	18FD0	-	uninitialised	seg002	
+seg064	1642	19020	-	uninitialised	seg002	
+seg191	19C1	1C810	28	text	seg304	Enter memory address, count
+seg192	19C3	1C830	25	text	seg303	Video mode not available
+seg193	19C5	1C850	23	text	seg303	Unexpected end of line
+seg194	19C7	1C870	29	text	seg303	Extra input after expression
+seg195	19C9	1C890	13	text	seg303	']' expected
+seg196	19CA	1C8A0	19	text	seg303	Invalid operand(s)
+seg197	19CC	1C8C0	34	text	seg303	Invalid operator/data combination
+seg198	19CF	1C8F0	29	text	seg304	Enter address to position to
+seg199	19D1	1C910	29	text	seg303	Invalid instruction mnemonic
+seg200	19D3	1C930	26	text	seg303	Invalid operand separator
+seg201	19D5	1C950	43	text	seg303	Register cannot be used with this operator
+seg202	19D8	1C980	30	text	seg303	Can't use same register twice
+seg203	19DA	1C9A0	39	text	seg303	Invalid register in address expression
+seg204	19DD	1C9D0	34	text	seg303	Register or displacement expected
+seg205	19E0	1CA00	51	text	seg303	Invalid register combination in address expression
+seg206	19E4	1CA40	24	text	seg303	Invalid FARDATA address
+seg207	19E6	1CA60	42	text	seg303	Can't have more than one segment override
+seg208	19E9	1CA90	17	text	seg303	Invalid register
+seg209	19EB	1CAB0	26	text	seg303	Invalid symbol in operand
+seg210	19ED	1CAD0	30	text	seg303	Only one operand size allowed
+seg211	19EF	1CAF0	21	text	seg303	Operand size unknown
+seg212	19F1	1CB10	31	text	seg303	Immediate operand out of range
+seg213	19F3	1CB30	25	text	seg303	Destination too far away
+seg214	19F5	1CB50	20	text	seg303	Invalid instruction
+seg215	19F7	1CB70	39	text	seg303	Can't set a breakpoint at this address
+seg216	19FA	1CBA0	26	text	seg303	Invalid passcount entered
+seg217	19FC	1CBC0	32	text	seg303	Error reading block into memory
+seg218	19FE	1CBE0	28	text	seg303	Error writing block to disk
+seg219	1A00	1CC00	22	text	seg303	Count value too large
+seg220	1A02	1CC20	19	text	seg303	Overlay not loaded
+seg221	1A04	1CC40	22	text	seg303	Error opening file %s
+seg222	1A06	1CC60	26	text	seg303	Error writing log file %s
+seg223	1A08	1CC80	26	text	seg303	Already logging to a file
+seg224	1A0A	1CCA0	25	text	seg303	Source file %s not found
+seg225	1A0C	1CCC0	40	text	seg303	No modules have line number information
+seg226	1A0F	1CCF0	37	text	seg303	No coprocessor or emulator installed
+seg227	1A12	1CD20	22	text	seg303	Error writing to file
+seg228	1A14	1CD40	15	text	seg303	Path not found
+seg229	1A15	1CD50	41	text	seg303	Reload program so arguments take effect?
+seg230	1A18	1CD80	20	text	seg303	Unterminated string
+seg231	1A1A	1CDA0	27	text	seg303	Invalid character constant
+seg232	1A1C	1CDC0	18	text	seg303	Unknown character
+seg233	1A1E	1CDE0	32	text	seg303	Operand must be memory location
+seg234	1A20	1CE00	23	text	seg303	Expression too complex
+seg235	1A22	1CE20	17	text	seg303	Symbol not found
+seg236	1A24	1CE40	36	text	seg303	No type information for this symbol
+seg237	1A27	1CE70	21	text	seg303	Keyword not a symbol
+seg238	1A29	1CE90	13	text	seg303	')' expected
+seg239	1A2A	1CEA0	15	text	seg303	Unknown symbol
+seg240	1A2B	1CEB0	22	text	seg303	Invalid argument list
+seg241	1A2D	1CED0	20	text	seg303	Not a function name
+seg242	1A2F	1CEF0	30	text	seg303	Invalid function parameter(s)
+seg243	1A31	1CF10	43	text	seg303	Left side not a record, structure or union
+seg244	1A34	1CF40	40	text	seg303	Not a record, structure or union member
+seg245	1A37	1CF70	40	text	seg303	Unknown record, structure or union name
+seg246	1A3A	1CFA0	18	text	seg303	Invalid type cast
+seg247	1A3C	1CFC0	13	text	seg303	':' expected
+seg248	1A3D	1CFD0	13	text	seg303	Syntax error
+seg249	1A3E	1CFE0	15	text	seg303	Divide by zero
+seg250	1A3F	1CFF0	32	text	seg303	Cannot access an inactive scope
+seg251	1A41	1D010	28	text	seg303	Initialization not complete
+seg252	1A43	1D030	22	text	seg303	Ambiguous symbol name
+seg253	1A45	1D050	19	text	seg303	Value out of range
+seg254	1A47	1D070	43	text	seg303	Expression with side effects not permitted
+seg255	1A4A	1D0A0	35	text	seg303	Illegal procedure or function call
+seg256	1A4D	1D0D0	46	text	seg303	Constructors and destructors cannot be called
+seg257	1A50	1D100	22	text	seg303	Invalid format string
+seg258	1A52	1D120	22	text	seg303	Invalid value entered
+seg259	1A54	1D140	32	text	seg303	No hardware debugging available
+seg260	1A56	1D160	40	text	seg303	Can't set any more hardware breakpoints
+seg261	1A59	1D190	43	text	seg303	Can't set that sort of hardware breakpoint
+seg262	1A5C	1D1C0	48	text	seg303	Can't set hardware condition on this breakpoint
+seg263	1A5F	1D1F0	34	text	seg303	Program has no objects or classes
+seg264	1A62	1D220	48	text	seg303	Can't go resident until user program terminates
+seg265	1A65	1D250	46	text	seg303	Can't do this when Turbo Debugger is resident
+seg266	1A68	1D280	44	text	seg303	Can't do this when user program is resident
+seg267	1A6B	1D2B0	22	text	seg303	Invalid window handle
+seg268	1A6D	1D2D0	20	text	seg303	DLL already in list
+seg269	1A6F	1D2F0	15	text	seg303	DLL not loaded
+seg270	1A70	1D300	34	text	seg304	Enter search instruction or bytes
+seg271	1A73	1D330	21	text	seg304	Enter new data bytes
+seg272	1A75	1D350	30	text	seg304	Enter instruction to assemble
+seg273	1A77	1D370	16	text	seg304	Enter new value
+seg274	1A78	1D380	18	text	seg304	Enter port number
+seg275	1A7A	1D3A0	35	text	seg304	Enter port number, value to output
+seg276	1A7D	1D3D0	41	text	seg304	Enter source address, destination, count
+seg277	1A80	1D400	33	text	seg304	Enter address, count, byte value
+seg278	1A83	1D430	21	text	seg304	Enter read file name
+seg279	1A85	1D450	22	text	seg304	Enter write file name
+seg280	1A87	1D470	27	text	seg304	Enter name of file to view
+seg281	1A89	1D490	20	text	seg304	Enter log file name
+seg282	1A8B	1D4B0	35	text	seg304	Enter comment to add to end of log
+seg283	1A8E	1D4E0	14	text	seg304	Pick a module
+seg284	1A8F	1D4F0	19	text	seg304	Pick a source file
+seg285	1A91	1D510	37	text	seg304	Enter new coprocessor register value
+seg286	1A94	1D540	27	text	seg304	Enter program name to load
+seg287	1A96	1D560	26	text	seg304	Enter variable to inspect
+seg288	1A98	1D580	16	text	seg304	Enter type cast
+seg289	1A99	1D590	26	text	seg304	Enter expression to watch
+seg290	1A9B	1D5B0	22	text	seg304	Edit watch expression
+seg291	1A9D	1D5D0	20	text	seg304	Enter new directory
+seg292	1A9F	1D5F0	29	text	seg304	Enter expression to evaluate
+seg293	1AA1	1D610	29	text	seg304	Enter command line arguments
+seg294	1AA3	1D630	28	text	seg304	Enter source directory path
+seg295	1AA5	1D650	25	text	seg304	Enter tab column spacing
+seg296	1AA7	1D670	33	text	seg304	Enter code address to execute to
+seg297	1AAA	1D6A0	35	text	seg304	Enter animate delay (10ths of sec)
+seg298	1AAD	1D6D0	33	text	seg304	Enter inspect start index, range
+seg299	1AB0	1D700	21	text	seg304	Enter memory address
+seg300	1AB2	1D720	35	text	seg304	Enter new relocation segment value
+seg301	1AB5	1D750	24	text	seg304	Enter symbol table name
+seg302	1AB7	1D770	37	text	seg304	Enter DLL name to debug startup code
+seg303	1ABA	1D7A0	552	table	seg006 seg033 seg039 ovr067 ovr069 ovr073 ovr079 ovr080 ovr081 ovr097 ovr098 ovr102 ovr105 ovr110 ovr120 ovr122 ovr124 ovr131 ovr132 ovr163 ovr175 ovr176 ovr178 ovr180 ovr182 ovr187	> ? @ A B C K D E F G H I J L M N O P Q a W X = m [g y 6 :   d " s $ * ( ' f ) +
+seg304	1ADD	1D9D0	264	table	seg039 ovr067 ovr069 ovr098 ovr105 ovr122 ovr124 ovr131 ovr132 ovr148 ovr151 ovr163 ovr175 ovr176 ovr178 ovr182	U 2gg p s l u w x z } V { v t 7 p x 8 9 r S 5 ; < x
+seg305	1AEE	1DAE0	19	text	seg304 seg349	Pick a symbol name
+seg306	1AF0	1DB00	30	text	seg303 seg348	No previous search expression
+seg307	1AF2	1DB20	28	text	seg303 seg348	Search expression not found
+seg308	1AF4	1DB40	18	text	seg303 seg348	No program loaded
+seg309	1AF6	1DB60	19	text	seg304 seg349	Enter search bytes
+seg310	1AF8	1DB80	23	text	seg348	Invalid number entered
+seg311	1AFA	1DBA0	25	text	seg348	No help for this context
+seg312	1AFC	1DBC0	23	text	seg348	Help file %s not found
+seg313	1AFE	1DBE0	49	text	seg348	Error swapping in user program, program reloaded
+seg314	1B02	1DC20	27	text	seg348	Edit program not specified
+seg315	1B04	1DC40	32	text	seg348	Can't swap user program to disk
+seg316	1B06	1DC60	36	text	seg348	Can't execute DOS command processor
+seg317	1B09	1DC90	33	text	seg348	Program has invalid symbol table
+seg318	1B0C	1DCC0	39	text	seg348	Not enough memory to load symbol table
+seg319	1B0F	1DCF0	18	text	seg348	Program not found
+seg320	1B11	1DD10	41	text	seg348	Program linked with wrong linker version
+seg321	1B14	1DD40	28	text	seg348	Program has no symbol table
+seg322	1B16	1DD60	34	text	seg348	Not enough memory to load program
+seg323	1B19	1DD90	41	text	seg348	Not enough memory for selected operation
+seg324	1B1C	1DDC0	35	text	seg348	Too many files match wildcard mask
+seg325	1B1F	1DDF0	23	text	seg348	Path or file not found
+seg326	1B21	1DE10	14	text	seg348	Overwrite %s?
+seg327	1B22	1DE20	41	text	seg348	Video mode switched while flipping pages
+seg328	1B25	1DE50	38	text	seg348	Run out of space for keystroke macros
+seg329	1B28	1DE80	29	text	seg348	Press key to assign macro to
+seg330	1B2A	1DEA0	41	text	seg348	Already recording, do you want to abort?
+seg331	1B2D	1DED0	41	text	seg348	Overwrite existing macro on selected key
+seg332	1B30	1DF00	31	text	seg348	Press key to delete macro from
+seg333	1B32	1DF20	27	text	seg348	Error saving configuration
+seg334	1B34	1DF40	47	text	seg348	Program out of date on remote, send over link?
+seg335	1B37	1DF70	36	text	seg348	Program already terminated, Reload?
+seg336	1B3A	1DFA0	28	text	seg348	Bad configuration file name
+seg337	1B3C	1DFC0	28	text	seg348	Symbol table file not found
+seg338	1B3E	1DFE0	32	text	seg348	Value must be between %d and %d
+seg339	1B40	1E000	22	text	seg349	Enter new file offset
+seg340	1B42	1E020	22	text	seg349	Enter new line number
+seg341	1B44	1E040	20	text	seg349	Enter search string
+seg342	1B46	1E060	16	text	seg349	Enter new bytes
+seg343	1B47	1E070	14	text	seg349	Pick a window
+seg344	1B48	1E080	33	text	seg349	Enter name of configuration file
+seg345	1B4B	1E0B0	19	text	seg349	Pick a method name
+seg346	1B4D	1E0D0	40	text	seg348	You are not debugging a Windows program
+seg347	1B50	1E100	60	text	seg348	Ctrl-Alt-Sysreq interrupt, system crash possible, continue?
+seg348	1B54	1E140	210	table	seg010 seg012 seg015 seg021 seg039 ovr073 ovr102 ovr105 ovr128 ovr132 ovr155 ovr156 ovr159 ovr170 ovr173 ovr175	( ) * + ' ) Wg , ! " % ( * - 0 2 4 7 :   < = > M 4 P 5
+seg349	1B62	1E220	54	table	ovr073 ovr088 ovr114 ovr117 ovr128	@ B D F G H 3 E K 6
+seg350	1B65	1E256	12	data	seg001	/ I6
+seg354	1B67	1E270	40946	DGROUP	seg001 seg002 seg003 seg017 seg019 seg021 seg023 seg041 ovr129 ovr156 seg303 seg304 seg348 seg354	see segments.tsv, data and bss
+seg359	2567	28270	128	stack	-	

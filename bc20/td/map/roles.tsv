@@ -1,0 +1,176 @@
+# segment	class	package	role (what it seems to do, from its strings, callers and callees; see README.md)
+seg001	library	-	start-up module and run-time library (library.tsv)
+seg002	overlay manager	A1	VROOMM overlay manager, older than any released OVERLAY.LIB, with its EMS and extended memory
+seg003	C	A4	serial link to TDREMOTE
+seg004	C	D3	pane that shows a file as text or as bytes
+seg005	C	A4	expanded memory (EMS)
+seg006	C	A4	becomes resident, and comes back
+seg007	C	done	near heap and far blocks
+seg008	C	done	least and greatest
+seg009	C	B2	the hint line, and the state shown in the menu line
+seg010	C	B1	Turbo Debugger's screen and the program's screen
+seg011	C	done	timer and time of day
+seg012	C	B1	memory for what windows cover; "out of memory"
+seg013	C	done	closes windows and reopens them
+seg014	C	B1	copies between a screen buffer and the screen
+seg015	C	B2	keys: reads them, records and plays macros
+seg016	C	C1	records keystrokes and the execution history (.tdk, .tk2)
+seg017	TASM or C with asm	A3	keyboard interrupt hook
+seg018	C	done	lists
+seg019	C	B2	mouse and events
+seg020	C	B5	window manager
+seg021	C with asm	A4	characters, numbers, DOS services, running COMMAND.COM
+seg022	C	D7	coprocessor registers
+seg023	TASM or C with asm	A3	far copy, compare and fill; DOS and keyboard calls
+seg024	C with asm	A3	interrupt vectors; services of TD386 (INT 0FFh)
+seg025	C	done	BIOS cursor
+seg027	C	A4	sort and searches
+seg028	C with asm	A3	video adapter and its registers
+seg029	C	B1	saves and restores the video state
+seg030	TASM	A3	finds out the video adapters
+seg031	C	B1	rectangles and boxes in a screen buffer
+seg032	C	done	loudspeaker
+seg033	C	C2	breakpoints: the list, setting and testing them
+seg034	C	C5	main; start of the overlay manager
+seg035	C	B1	the state (READY, WAIT ...) at the end of the menu line; redraws
+seg037	C	done	growing arrays
+seg038	C	B3	list pane: keys, scrolling, drawing
+seg039	C	C1	runs, steps and stops the program
+seg040	C with asm	C2	reads and writes the program's memory and registers
+seg041	C with asm	C1	interrupt handlers while the program runs; switches between the two
+seg042	C	C1	decides why and whether a step is over
+seg043	TASM or C with asm	C1	looks at an instruction before it runs, with a table of operands
+seg046	C	C2	list of breakpoints on Windows messages
+seg047	C	C3	list of the DLLs and modules of a Windows program
+seg048	library	A2	long double: unpack, add, multiply, divide (bc20/bcc/src/float R9UNIT, R9UNPACK, R9SPEC)
+seg049	library	A2	long double: compare (R10CMP)
+seg050	library	A2	long double: normalise, pack, round (R11NORM, R11P32, R11ROUND, R11P64)
+seg051	library	A2	float and double to long double
+seg052	library	A2	long double to and from integers (R12EXT, R12TRUNC, R12I16, R12I32, R12FROMI, R12FROMU)
+seg053	library	A2	Turbo Pascal's 6-byte real to and from long double
+seg054	library	A2	powers of ten (RPOW10)
+seg055	library	A2	text to long double (RSTRTOD)
+seg056	library	A2	long double to digits
+ovr067	C	D2	Watches window
+ovr068	C	D2	Watches window: its pane
+ovr069	C	D3	Log window
+ovr070	C	D3	Log window: its pane, over the list pane
+ovr071	C	E1	an empty function that nothing calls
+ovr072	C	E7	C++ names in readable form
+ovr073	C	D3	commands of the file pane: search, go to, change bytes
+ovr074	C	A4	"Fatal EMS error"
+ovr075	C	A4	file names: directory, extension, searching the path
+ovr076	C	B2	menus
+ovr077	C	E2	expressions: tokens, types and operators that the three languages share
+ovr078	C	E2	expressions: type of a result
+ovr079	C	E2	assigns a value
+ovr080	C	E2	evaluates an expression for a command, and reports its error
+ovr081	C	E2	evaluates text as a value, an address or bytes
+ovr082	C	E2	operators on values
+ovr083	C	E2	calls a function of the program
+ovr084	C	E2	conversions of arguments
+ovr085	C	E7	hardware debugging driver (TDHDEBUG)
+ovr086	C	E1	pages of the symbol table in EMS or conventional memory
+ovr087	C	E1	copies from a paged table
+ovr088	C	B5	icons; "Window pick"
+ovr089	C	E7	loads the symbol table
+ovr090	C	C3	makes a PSP for the program
+ovr091	C	F1	assembler: the line
+ovr092	C	F1	assembler: encoding
+ovr093	C	F1	assembler: operands
+ovr094	C	F2	disassembler
+ovr095	C	F2	disassembler: address text
+ovr096	C	F2	disassembler: tables
+ovr097	C	D1	dialogs of the breakpoint options
+ovr098	C	D4	Dump pane: commands, blocks, ports
+ovr099	C	D4	Dump window
+ovr100	C	D4	what several windows do when the program has stopped
+ovr101	C	D2	"Evaluate/modify"
+ovr102	C	C5	DOS shell and editor, with the program swapped to disk
+ovr103	C	B2	the screen's frame: menu line, hints, waiting for a command
+ovr104	C	B2	far table of dialogs' texts and one function
+ovr105	C	B2	commands of the main menu
+ovr106	C	B5	opens, sizes, moves and numbers windows
+ovr107	C	B4	lines to type in, with a history
+ovr108	C	C3	stack frames of the program
+ovr109	C	C2	reads a saved image of memory that lies in a ring buffer, for seg040 and ovr108
+ovr110	C	D5	Hierarchy window
+ovr111	C	D5	Hierarchy window: its panes
+ovr112	C	D5	object type window
+ovr113	C	D5	object type window: its panes
+ovr114	C	E3	finds symbols by name; members of classes
+ovr115	C	E3	calls of member functions
+ovr116	C	A3	set-up of the screen, from the configuration
+ovr117	C	B3	dialog boxes
+ovr118	C	D5	tree of the classes
+ovr119	C	E1	far memory for tables, in EMS or not
+ovr120	C	D1	Breakpoints window
+ovr121	C	D1	text about a breakpoint
+ovr122	C	D4	CPU window
+ovr123	C	D4	CPU window: the panes for code, registers, flags and stack
+ovr124	C	D3	File window
+ovr125	C	D3	File window: its pane, over seg004
+ovr126	C	C5	command line, configuration, first screen
+ovr127	C	C5	finds and reads the parts of a configuration file (its mark is "cw&rw")
+ovr128	C	C5	saves and loads the configuration
+ovr129	C	B4	reads the help file
+ovr130	C	B4	a dialog of two lines
+ovr131	C	C3	loads a program: the dialog
+ovr132	C	C3	after the program stopped or was loaded: updates the windows
+ovr133	C	E4	C expressions
+ovr134	C	E4	C expressions: casts and types
+ovr135	C	E5	Pascal expressions
+ovr136	C	E5	Pascal expressions: sets, strings
+ovr137	C	E5	Pascal's own variables (HEAPPTR, FREEPTR)
+ovr138	C	E6	assembler expressions
+ovr139	C	E1	records of the symbol table by number
+ovr140	C	done	binary search in a table
+ovr141	C	E1	lines, files and modules for an address
+ovr142	C	E1	symbols and scopes for an address or a name
+ovr143	C	E1	finds a module by its name
+ovr144	C	E8	a value as text
+ovr145	C	E8	text for an address
+ovr146	C	E3	members of structures
+ovr147	C	done	names of an enumeration's values
+ovr148	C	E8	what an operand refers to, with its value
+ovr149	C	E8	a type as text
+ovr150	C	E8	reads and converts a value
+ovr151	C	E8	evaluates for a window, and opens an inspector
+ovr152	C	C3	symbols of the program's run-time library: overlays, PSP
+ovr153	C	done	lists of pairs
+ovr154	C	done	lists of pairs: more functions
+ovr155	C	C3	loads the program
+ovr156	C	B4	Help window
+ovr157	C	done	bit fields
+ovr158	C	C3	overlays of the program: which are loaded
+ovr159	C	B4	list of files; file dialog
+ovr160	C	C3	figures about memory for "Get info"
+ovr161	C	C2	fills, copies and compares the program's memory
+ovr162	C	C4	requests to TDREMOTE
+ovr163	C	D1	"Get info"
+ovr164	C	C5	keys that a pane gets before the window does; log to a file
+ovr165	C	B4	asks for a text, a number or an address
+ovr166	C	B4	asks for a text, in a dialog
+ovr167	C	done	strings
+ovr168	C	B4	asks for a line, with a title and history
+ovr169	C	B5	moves and sizes a window with keys or mouse
+ovr170	C	B4	message boxes, for errors and questions
+ovr171	C	B4	asks to overwrite a file
+ovr172	C	done	asks for bytes
+ovr173	C	D6	Execution History window
+ovr174	C	D6	Execution History window: its panes
+ovr175	C	D6	commands that several windows share: go to, inspect, module
+ovr176	C	D6	all windows after a change: redraw, open for an address
+ovr177	C	D6	Module window
+ovr178	C	D7	Numeric Processor window
+ovr179	C	D7	Numeric Processor window: its panes
+ovr180	C	D2	Variables window
+ovr181	C	D2	Variables window: its panes
+ovr182	C	D2	Inspector windows
+ovr183	C	D2	Inspector windows: their panes
+ovr184	C	D6	Stack window
+ovr185	C	D6	Stack window: its pane; history of a command
+ovr186	C	done	shows the program's screen
+ovr187	C	C4	Windows Messages window
+ovr188	C	C4	table of the Windows messages' names, and functions to look them up
+ovr189	C	C3	puts the state of one symbol table away and takes another

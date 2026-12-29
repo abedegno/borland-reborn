@@ -1,0 +1,43 @@
+/* target: seg037 */
+/* opts: -mm -O -d -Y */
+/* ARRAY.C: arrays that grow. A structure whose first members are an array's can be used as one */
+#include "TD.H"
+
+/* a new array with room for ROOM elements of ITEMSIZE bytes, under a header of HEADERSIZE; 0 without memory */
+void * far pascal newArray(int room, int headerSize, int itemSize)
+{
+	register array *a;
+
+	a = newZeroed(headerSize);
+	if (a && room) {
+		if ((a->items = newZeroed(itemSize * room)) != 0)
+			a->room = room;
+		else {
+			dispose(a);
+			a = 0;
+		}
+	}
+	return a;
+}
+
+/* make room for MORE elements; at least ten more when it has to grow */
+int far pascal growArray(array *a, int more, int itemSize)
+{
+	char *items;
+	int full = a->count + more > a->room;
+
+	if (full || a->items == 0) {
+		if (full)
+			a->room += larger(10, more);
+		items = newZeroed(a->room * itemSize);
+		if (items) {
+			if (a->count > 0) {
+				movmem(a->items, items, a->count * itemSize);
+				dispose(a->items);
+			}
+			a->items = items;
+		} else
+			return 0;
+	}
+	return 1;
+}
