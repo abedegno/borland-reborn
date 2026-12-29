@@ -281,3 +281,95 @@ void far pascal BEGIN_DEBUG_EXPRESSIONS(void)
     INIT_POOLS_AND_KEYWORDS();
 }
 #endif
+
+#ifdef IDE_GATHERED     /* only in the IDE, at the start of segment 1322 */
+/* The registers of the debugged program. */
+struct DebuggedRegisters {
+    unsigned int ax,bx,cx,dx,bp,si,di,ds,es;
+    unsigned int ip,cs,flags,sp,ss;
+};
+/* These functions and records are the IDE's own: bc20/bc/src/include/DEBUGTAB.H has all of them.
+   A symbol of the debugged program, as Turbo Debugger's information in the .EXE file has it. */
+struct DebugSymbol {
+    unsigned int name,type,offset,segment;
+    unsigned int storage:3;
+    unsigned int has_return:1;          /* return_words is valid */
+    unsigned int return_words:3;        /* words between the place of BP and the return address */
+};
+struct DebugModule { unsigned int words[8]; };   /* a module's record in the same information */
+extern struct DebuggedRegisters savedRegisters;             /* DS:A778: the evaluator's own copy */
+extern struct DebuggedRegisters far *programRegisters;         /* DS:18FC */
+extern unsigned char evalDepth;  /* DS:A944 */
+extern unsigned int USE_STATE;          /* DS:2F4E: 2 during an expression; purpose not known */
+extern unsigned int CALLER_OWNER_TAG;   /* DS:A952 */
+extern unsigned int EVALUATION_COUNT;   /* DS:A940: purpose not known; counted up in segment 131A */
+extern unsigned int EVALUATION_JUMP_BUFFER[];                   /* DS:A8DE */
+/* where the debugged program stands */
+extern struct {
+    unsigned int module;                /* offset of the module's record, 16 bytes each */
+    unsigned int scope;
+    unsigned int function;              /* the symbol, 0 when there is none */
+    unsigned int has_module:1;
+    unsigned int from_program:1;        /* set together with has_module; purpose not known */
+} DEBUG_PLACE;                          /* DS:A74C */
+extern unsigned char CPP_MODE;
+extern int far pascal C45_SETJUMP(void far *);
+extern void far pascal INIT_LEXER_POOLS(void);
+extern void far pascal INIT_PARSER(void);
+extern void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int id);
+extern void far firstFrame(void);       /* 1300:0184: starts at the place where the program stopped */
+extern int far nextFrame(void);         /* 1300:02A4: goes to the next function on the stack */
+extern unsigned int far pascal whichFunction(char far *address,int is_function,struct DebugSymbol far *found);   /* 1300:0086 */
+extern unsigned int far * far pascal findSegment(char far *address);     /* 1300:0000: its record, or 0 */
+extern unsigned int far pascal blockWithOffset(unsigned int far *segment,unsigned int offset,unsigned int);       /* 12F5:0392 */
+
+/* beginEvaluation: gets the compiler ready for one expression of the debugger, at the place where the debugged program
+   stands. Calls may be nested; only the first one does the work. Returns 1 after a fatal error, else 0.
+   endEvaluation in bc20/bc/src/EVALEND.C is the opposite. */
+int far beginEvaluation(void)
+{
+    struct DebugSymbol function;
+    unsigned int far *segment;
+
+    evalDepth++;
+    if(evalDepth>1) return 0;
+    COMPILER_USE=3;
+    USE_STATE=2;
+    CPP_MODE=DEBUG_LANGUAGE;
+    CALLER_OWNER_TAG=GET_DEFAULT_OWNER_TAG();
+    INIT_OPTION=(signed char)ALLOCATE_OWNER_TAG();
+    if(C45_SETJUMP(EVALUATION_JUMP_BUFFER)) {
+        COMPILER_USE=0;
+        USE_STATE=0;
+        ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(INIT_OPTION);
+        return 1;
+    }
+    BEGIN_DEBUG_EXPRESSIONS();
+    SET_MODEL_POINTER_SIZES();
+    INIT_LEXER_POOLS();
+    INIT_PARSER();
+    SET_TYPE_DEBUG_ID(0,0);
+    EVALUATION_COUNT=0;
+    savedRegisters=*programRegisters;
+    firstFrame();
+    nextFrame();
+    DEBUG_PLACE.function=whichFunction(MK_FP(savedRegisters.cs,savedRegisters.ip),1,&function);
+    segment=findSegment(MK_FP(savedRegisters.cs,savedRegisters.ip));
+    if(segment) {
+        DEBUG_PLACE.has_module=1;
+        DEBUG_PLACE.from_program=1;
+        DEBUG_PLACE.module=(unsigned int)((struct DebugModule near *)0+*segment-1);     /* they count from 1 */
+        DEBUG_PLACE.scope=blockWithOffset(segment,savedRegisters.ip,0);
+    } else {
+        DEBUG_PLACE.has_module=0;
+        DEBUG_PLACE.scope=0;
+    }
+    /* at the first instruction of a function BP is still the caller's: what it will be follows from SP */
+    if(DEBUG_PLACE.function && function.offset==savedRegisters.ip && function.segment==savedRegisters.cs && function.has_return)
+        savedRegisters.bp=savedRegisters.sp-function.return_words*2;
+    SET_DEFAULT_OWNER_TAG((unsigned char)CALLER_OWNER_TAG);
+    COMPILER_USE=0;
+    USE_STATE=0;
+    return 0;
+}
+#endif

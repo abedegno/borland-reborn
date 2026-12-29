@@ -324,9 +324,11 @@ static unsigned int near pascal WRAP_IN_UNARY_NODE(unsigned int op,unsigned int 
    functions; it calls the functions marked NODE_PART from there. */
 #ifdef IDE
 #define NODE_PART unsigned int far
+#define NODE_DISPATCHER unsigned int far
 extern unsigned int far pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,unsigned int mode);   /* 140F:0416 */
 #else
 #define NODE_PART static unsigned int near
+#define NODE_DISPATCHER static unsigned int near
 static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,unsigned int mode);
 #endif
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
@@ -1745,7 +1747,7 @@ extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
    probably the ones that are always initialised, such as statics and functions). In a
    discarded position a side-effect-free result is freed and 0 returned. The stack check
    stops very deep trees with MSG_OUT_MEMORY. */
-static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
+NODE_DISPATCHER pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
     unsigned int mode)
 {
     if (_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
@@ -1795,6 +1797,13 @@ static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int fla
                 break;
             }
             break;
+#ifdef IDE  /* it lists the operators for which there is nothing to do; BCC.EXE's has no case 0, for its table starts at 1 */
+        case 0: case EOP_CONST: case 3: case 7: case 0x39: case 0x42: case 0x48:
+            break;
+        case 0x23: case 0x24: case 0x26: case 0x29: case 0x2C: case 0x33: case 0x34: case 0x37: case 0x38: case 0x3A:
+        case 0x3C: case 0x3D: case 0x3E: case 0x41: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47:
+            break;
+#endif
         }
     }
     if (mode==0 && IS_SIDE_EFFECT_FREE(expr)) {

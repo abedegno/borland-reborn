@@ -29,10 +29,111 @@ _BSS		ends
 		extrn	OVR_LOAD_OVERLAY_FAR:far
 		extrn	HEAP_MODE_SET_BIT13:far
 
+ifdef IDE
+		extrn	FREE_HANDLE_BLOCK:far
+		extrn	HANDLE_SIZE:far			; 0AC8:0115
+		extrn	HANDLEADDRESS:far		; 0AC8:01E4
+endif
+
 CODE_3		segment byte public 'CODE'
 		assume	cs:CODE_3,ds:DGROUP
 
 HOST_MODE	equ	001Ah			; DS:001A, 8 under the DOS extender (as SETTOP)
+
+ifdef IDE
+; Six more routines, only in the IDE (0AAB:0006): overlays that hold data, such as menus and texts.  A far
+; pointer to an overlay is its header's segment, with any offset; its bytes begin at offset 10h.
+		public	OVR_DATA_ADDRESS,IMAGESIZE,OVR_NEW_DATA,OVR_GET_FLAGS,OVR_SET_FLAGS,OVR_STORE_DATA
+
+; char far *OVR_DATA_ADDRESS(void far *overlay)
+OVR_DATA_ADDRESS proc	far
+		push	bp
+		mov	bp,sp
+		push	bx
+		mov	dx,word ptr [bp+8]
+		mov	ax,10h
+		pop	bx
+		pop	bp
+		ret	4
+OVR_DATA_ADDRESS endp
+
+; unsigned IMAGESIZE(void far *overlay)
+IMAGESIZE	proc	far
+		push	bp
+		mov	bp,sp
+		push	bx
+		les	bx,dword ptr [bp+6]
+		mov	ax,word ptr es:[8]
+		pop	bx
+		pop	bp
+		ret	4
+IMAGESIZE	endp
+
+; char far *OVR_NEW_DATA(void far *overlay, unsigned size): drops what is loaded of the overlay and gives it
+; new, empty memory
+OVR_NEW_DATA	proc	far
+		push	bp
+		mov	bp,sp
+		push	bx
+		les	bx,dword ptr [bp+8]
+		mov	bx,es
+		xor	bl,byte ptr DGROUP:HOST_MODE
+		mov	es,bx
+		mov	bx,10h
+		push	es
+		push	es
+		push	bx
+		cmp	word ptr es:[10h],0
+		je	N_ALLOC
+		push	es
+		push	bx
+		call	far ptr FREE_HANDLE_BLOCK
+N_ALLOC:
+		push	word ptr [bp+6]
+		call	far ptr POOL_INIT
+		pop	es
+		mov	ax,word ptr [bp+6]
+		mov	word ptr es:[8],ax
+		mov	dx,word ptr es:[10h]
+		mov	word ptr es:[1Eh],1
+		xor	ax,ax
+		pop	bx
+		pop	bp
+		ret	6
+OVR_NEW_DATA	endp
+
+; unsigned OVR_GET_FLAGS(void far *overlay)
+OVR_GET_FLAGS	proc	far
+		push	bp
+		mov	bp,sp
+		push	es
+		les	bx,dword ptr [bp+6]
+		mov	ax,word ptr es:[1Eh]
+		pop	es
+		pop	bp
+		ret	4
+OVR_GET_FLAGS	endp
+
+; void OVR_SET_FLAGS(void far *overlay, unsigned flags)
+OVR_SET_FLAGS	proc	far
+		push	bp
+		mov	bp,sp
+		push	bx
+		les	bx,dword ptr [bp+8]
+		mov	ax,word ptr [bp+6]
+		push	bx
+		push	es
+		mov	bx,es
+		xor	bl,byte ptr DGROUP:HOST_MODE
+		mov	es,bx
+		mov	word ptr es:[1Eh],ax
+		pop	es
+		pop	bx
+		pop	bx
+		pop	bp
+		ret	6
+OVR_SET_FLAGS	endp
+endif
 
 		public	OVR_ENSURE_IMAGE_LOADED
 
@@ -148,6 +249,63 @@ M_RETURN:
 		pop	bp
 		retf	4
 OVR_ENSURE_IMAGE_LOADED	endp
+
+ifdef IDE
+; char far *OVR_STORE_DATA(void far *overlay, unsigned handle, unsigned): makes the block of handle the
+; overlay's bytes.  Bit 1 of the flags is set: probably "changed, do not load from the file" (inferred)
+OVR_STORE_DATA	proc	far
+		push	bp
+		mov	bp,sp
+		sub	sp,2
+		push	bx
+		push	cx
+		push	si
+		push	di
+		push	ds
+		les	bx,dword ptr [bp+6]
+		push	es
+		push	es
+		call	far ptr HANDLE_SIZE
+		les	bx,dword ptr [bp+0Ah]
+		mov	word ptr [bp-2],ax
+		push	es			; the arguments of the four calls
+		push	bx
+		push	es
+		push	bx
+		push	es
+		push	bx
+		push	es
+		push	bx
+		push	cs
+		call	near ptr OVR_GET_FLAGS
+		or	ax,2
+		push	ax
+		push	cs
+		call	near ptr OVR_SET_FLAGS
+		push	word ptr [bp-2]
+		push	cs
+		call	near ptr OVR_NEW_DATA
+		push	cs
+		call	near ptr OVR_ENSURE_IMAGE_LOADED
+		mov	word ptr [bp+0Ah],ax
+		mov	word ptr [bp+0Ch],dx
+		call	far ptr HANDLEADDRESS
+		mov	ds,dx
+		mov	si,ax
+		les	di,dword ptr [bp+0Ah]
+		mov	cx,word ptr [bp-2]
+		cld
+		rep	movsb
+		pop	ds
+		pop	di
+		pop	si
+		pop	cx
+		pop	bx
+		mov	sp,bp
+		pop	bp
+		ret	8
+OVR_STORE_DATA	endp
+endif
 
 CODE_3		ends
 		end

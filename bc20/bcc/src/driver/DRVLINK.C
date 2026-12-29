@@ -118,6 +118,37 @@ void far pascal PROCESS_FILE_ARGUMENT(char far *path)
     }
 }
 
+#ifdef IDE_GATHERED     /* only in the IDE, in a segment of its own, 1569 */
+/* ASSEMBLER_OPTIONS: puts the options for TASM into command. It is the middle of PATH_PROCESS below, made
+   a function, without the /zi. */
+void far pascal ASSEMBLER_OPTIONS(register char *command)
+{
+    struct Argument far *argument;
+    register char *model;
+
+    *command=0;
+    if(OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) STRING_APPEND(command,STR_O);
+    switch(OPTION_MEMORY_MODEL) {
+    case 0:model=STR_D_TINY;break;
+    case 1:model=STR_D_SMALL;break;
+    case 2:model=STR_D_MEDIUM;break;
+    case 3:model=STR_D_COMPACT;break;
+    case 4:model=STR_D_LARGE;break;
+    case 5:model=STR_D_HUGE;break;
+    }
+    STRING_APPEND(command,model);
+    if(OPTION_CALLING_CONVENTION==1) STRING_APPEND(command,STR_D_PASCAL);
+    else if(OPTION_CALLING_CONVENTION==2) STRING_APPEND(command,STR_D_FASTCALL);
+    else STRING_APPEND(command,STR_D_CDECL);
+    STRING_APPEND(command,OPTION_FLOAT_MODE==1 ? STR_E : STR_R);
+    STRING_APPEND(command,STR_ML);
+    for(argument=ARGUMENT_LIST;argument;argument=argument->next) {
+        STRING_APPEND(command,STR_SPACE_SLASH);
+        STRING_APPEND(command,argument->text);
+    }
+}
+#endif
+
 /* Assembles path with TASM. The command tail is built in arguments+1 (RUN_PROGRAM puts
    the length in arguments[0]):
      path [/o] /D__model__ /D__conv__ /e|/r [/zi] /ml [ /arg ...] ,object  ;

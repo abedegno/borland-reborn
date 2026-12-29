@@ -115,13 +115,14 @@ int far pascal MACRO_DEFINED(char far *text)
     else
         return 0;
 }
-#ifndef IDE  /* the IDE does not have this function */
+#ifndef IDE     /* in segment 140F there */
 /* Looks up the name just scanned (in the token text buffer), leaves its
    name record in CURRENT_SYMBOL and returns nonzero if it is a macro. */
 int far pascal BCC_SYMBOL_CURRENT_TEST(void)
 {
     CURRENT_SYMBOL=BCC_SYMBOL_CREATE((char far *)TOKEN_PTR,0);
-    return HLINK_W(CURRENT_SYMBOL,HLINK_MACRO)!=0;
+    if(HLINK_W(CURRENT_SYMBOL,HLINK_MACRO)!=0) return 1;
+    return 0;
 }
 #endif
 static int near pascal BCC_SYMBOL_MATCH(unsigned char far *,unsigned char far *);

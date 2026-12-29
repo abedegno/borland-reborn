@@ -457,7 +457,9 @@ static int near pascal OPEN_IN_DIRECTORIES(char far *directories,char far *name)
     }
     return 0;
 }
-#else
+#endif
+
+#ifndef IDE     /* in segment 1322 there */
 /* ---- RESET_WARNINGS_TO_DEFAULT (listing BC3C) ---- */
 /* row RESET_WARNINGS_TO_DEFAULT (offset 0x2DC): stub 0C85:003E = RESET_WARNINGS_TO_DEFAULT */
 

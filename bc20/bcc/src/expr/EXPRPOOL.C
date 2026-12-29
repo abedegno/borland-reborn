@@ -184,6 +184,27 @@ unsigned int far pascal MAKE_INT_CONSTANT(unsigned int type,long value)
     return node;
 }
 
+#ifdef IDE_GATHERED     /* only in the IDE, in segment 140F */
+extern unsigned char (far pascal *GET_TYPE_KIND_HOOK)(unsigned int);
+/* MAKE_DEBUG_VALUE_NODE: a node with operator 2, the type and a value, probably the address of a
+   variable of the debugged program (inferred). The fields are set one by one here. */
+unsigned int far pascal MAKE_DEBUG_VALUE_NODE(unsigned int type,long value)
+{
+    unsigned int node;
+
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,0x14);
+    EXPR_W(node,EXPR_TYPE)=type;
+    EXPR_W(node,EXPR_OP)=2;
+    EXPR_W(node,EXPR_QUAL_FLAGS)=0;
+    EXPR_B(node,EXPR_NODE_FLAGS)=0;
+    EXPR_B(node,EXPR_NODE_FLAGS2)=0;
+    if(type) EXPR_W(node,EXPR_KIND)=GET_TYPE_KIND_HOOK(type);
+    else EXPR_W(node,EXPR_KIND)=0;
+    EXPR_L(node,EXPR_VALUE)=value;
+    return node;
+}
+#endif
+
 /* ---- MAKE_REAL_CONSTANT (listing E1FC) ---- */
 /* row MAKE_REAL_CONSTANT (offset 0x1AC): stub 0C43:0098 = MAKE_REAL_CONSTANT */
 typedef struct { unsigned char bytes[10]; } C40RealStorage;

@@ -377,6 +377,7 @@ void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
         break;
     default:
         TYPE_W(type,TYPE_DEBUG_ID)=value;
+        break;
     }
 }
 
@@ -929,13 +930,12 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
     case 4:
         if (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
             record.value=0xFFFF;    /* cross-jumped onto the copy in case 2 */
-            break;
-        }
-        if (flags&0x80) record.value=DEFINE_FAR_SEGMENT();
+        } else if (flags&0x80) record.value=DEFINE_FAR_SEGMENT();
         else record.value=flags&1 ? DATA_SEGMENT_ID : BSS_SEGMENT_ID;
         break;
     default:
         record.value=BSS_SEGMENT_ID;
+        break;
     }
     if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION && (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==3)
         record.extra=SYM_W(symbol,SYM_INTRINSIC_NUM);
@@ -972,7 +972,7 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
 unsigned int far pascal GET_PREPARED_FLAGS(unsigned int record)
 {
     if (record&1) return PSTOR_W(record&~1,PSTOR_FLAGS);
-    return CSYM_W(record,CSYM_PREP_FLAGS);
+    else return CSYM_W(record,CSYM_PREP_FLAGS);
 }
 
 /* ---- SET_PREPARED_FLAGS (listing B6AB) ---- */

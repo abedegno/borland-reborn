@@ -25,6 +25,7 @@
 #include "SEGNAMES.H"
 #include "MSG.H"
 #include "IDE.H"
+#include "FIELDS.H"
 
 /* Returns the lower-case assembler name ("ax", "dl" ...) of register number kind for
    an operand of type kind suffix (the pseudo-register entry whose flags field is kind and
@@ -57,6 +58,35 @@ int far pascal BCC_TOKEN_FLAG(signed char kind)
     }
     return 0;
 }
+
+#ifdef IDE_GATHERED     /* only in the IDE, in segments 140F and 1322 */
+extern unsigned int NAME_POOL_SEG;
+extern int far pascal COMPARE_NAME(char far *,char far *);
+#define NAME_RECORD_W(name,field) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(name)+(field)))
+#define NAME_RECORD_TEXT(name) ((char far *)MK_FP(*(unsigned int near *)NAME_RECORD_W(name,NAME_TEXT_BANK),NAME_RECORD_W(name,NAME_TEXT_OFFSET)))
+/* FIND_PSEUDO_REGISTER: the register that a name of the debugged expression stands for (_AX, _DL ...).
+   name is an offset in NAME_POOL_SEG. Returns the debugger's register code and stores the type of the register,
+   or returns -1. */
+int far pascal FIND_PSEUDO_REGISTER(unsigned int name,int far *type)
+{
+    struct C9Token near *entry;
+    char far *text=NAME_RECORD_TEXT(name);
+
+    for(entry=PSEUDO_REGISTER_TABLE;entry<PSEUDO_REGISTER_TABLE+22;entry++)
+        if(entry->name && COMPARE_NAME(entry->name,text)==0) {
+            *type=MODE_HOOK(entry->type);
+            return (signed char)entry->reserved[1];
+        }
+    return -1;
+}
+
+/* SET_MODEL_POINTER_SIZES: the default pointer sizes of the memory model, which BCC.EXE sets in INIT_SEGMENT_NAMES. */
+void far SET_MODEL_POINTER_SIZES(void)
+{
+    MODEL_FAR_DATA=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_data;
+    MODEL_FAR_CODE=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_code;
+}
+#endif
 
 /* filename: the module's source name; its base name becomes C52_MODULE_NAME. Also resets
    the far-segment counter and the startup/exit segment names. See the overview. */

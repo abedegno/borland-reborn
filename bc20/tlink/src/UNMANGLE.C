@@ -15,6 +15,9 @@
    function; a decimal length then that many characters: a class name;
    t<digit> repeats an earlier argument type (1-9, then a-z for 10-35).
 
+   BC.EXE, the IDE, has this file too, for its debugger (segment 1333; see
+   bc20/bc): medium model, a far call for UNMANGLE.
+
    Built by Borland C++ 2.0 in the compact model (near code, far data) with
    pascal calls and no optimisation; the stack is its own segment, so
    pointers into the argument arena are _ss pointers.  The string routines
@@ -111,8 +114,6 @@ static void near pascal decode_arguments(char far * far *source,
 static void near pascal decode_type(char far * far *source,
 	char far * far *destination, unsigned far *room, char far *name)
 {
-	register unsigned n;
-	register int is_function;
 	char far *word;
 	char far *s;
 	char far *d;
@@ -210,6 +211,13 @@ compound:
 			*room = 0;
 		s += length + 1;
 	} else if (*s == 'p' || *s == 'r' || *s == 'm' || *s == 'n') {
+#ifdef IDE	/* match: BC.EXE has the two in each other's register, which this order gives */
+		register int is_function;
+		register unsigned n;
+#else
+		register unsigned n;
+		register int is_function;
+#endif
 		/* a pointer or a reference: the type pointed to, then the
 		   declarator */
 		int is_reference;
@@ -268,6 +276,7 @@ compound:
 			}
 		}
 	} else if (*s == 'a') {
+		register unsigned n;
 		/* an array: the element type, then the dimensions */
 		char dimensions[90];
 
@@ -297,6 +306,7 @@ compound:
 		} else
 			*room = 0;
 	} else if (*s == 'q') {
+		register unsigned n;
 		/* a function: "(name*)(arguments)", then the return type
 		   moved to the front */
 		char far *t;
@@ -348,8 +358,13 @@ done:
 static void near pascal decode_arguments(char far * far *source,
 	char far * far *destination, unsigned far *roomp)
 {
+#ifdef IDE	/* match: as in decode_type */
+	register int k;
+	register int count;
+#else
 	register int count;
 	register int k;
+#endif
 	char far *s;
 	char far *d;
 	unsigned room;

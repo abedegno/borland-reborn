@@ -20,7 +20,7 @@ paragraph	kind	bytes	state	source or guess	basis
 053C	resident	753	none	memory manager	from its calls
 056B	resident	683	none	memory manager	from its calls
 0596	resident	20821	partial	heap/RHCYCLE.C heap/HPDESC.C heap/RNEWNODE.C heap/RRETNDES.C heap/HPNEWPG.C heap/HPGETITM.C heap/HPPUTITM.C heap/RHSWAP.C heap/HPCOPYD.C heap/HPADDFRE.C heap/RHUNLINK.C heap/RHLINK.C heap/RHSETCUR.C heap/HPSLICE.C heap/HPUNFXLO.C heap/HPUNFXHI.C heap/HPRELFIX.C heap/HPRELND.C heap/HPEVICT.C heap/HPTAG.C heap/HPUNTAG.C heap/HPRING.C heap/HPAVAIL.C heap/HPRCLNOD.C heap/HPRCLSPC.C heap/HPGATHHI.C heap/HPGATHLO.C heap/HPALLOC.C heap/HPFIXLO.C heap/HPFIXHI.C heap/HPSHRNKN.C heap/HPRESIZH.C heap/HPRESIZE.C heap/HPEXTEND.C heap/HPINITBK.C heap/HPNEWB5.C heap/HPRELCB.C heap/HPGATHER.C heap/HPSHRNKH.C heap/HPSHRINK.C heap/HPGROW.C heap/POOLINIT.C heap/HPALLOCH.C heap/HPFREEHB.C heap/HPFREETG.C heap/RHAPI.C heap/OWNERTAG.C heap/HPDEFTAG.C heap/HPOWNTAG.C heap/HPHSIZE.C heap/HPINBNK5.C heap/HPSTUBIN.C heap/RHINIT.C heap/HPSHUTDN.C heap/GETSTAT.C heap/HPSPACE.C heap/HPDISP.C heap/RT2F09.C heap/HEAPMAIN.C heap/HPSWPDIS.C heap/HPSTUBSW.C heap/RNOOPS.C heap/EMSBANK.C heap/HPEMSREL.C heap/HPSTUBEM.C heap/EXTBANK.C heap/HPEXTREL.C overlay/OVREXMEM.ASM heap/HPSTUBOV.C heap/HPSTUBIO.C heap/HPDOSIO.ASM heap/HPDOSDEL.C heap/HPDOSCLS.C overlay/OVRMGR.ASM	compiled
-0AAB	resident	460	none	overlay manager; holds overlay/OVRLOAD.ASM	from its text
+0AAB	resident	460	exact	overlay/OVRLOAD.ASM	compiled
 0AC8	resident	688	none	handles of the memory manager	from its calls
 0AF3	resident	257	none	directory list	from its calls
 0B03	resident	3989	none	file names and paths; critical disk errors	from its text
@@ -157,11 +157,11 @@ paragraph	kind	bytes	state	source or guess	basis
 130B	overlaid	12456	none	debugger: types and values as text	from its text
 1314	overlaid	6223	none	debugger: values as text	from its text
 131A	overlaid	9824	none	debugger: evaluation of expressions	from its text
-1322	overlaid	708	none	start and end of the compiler's pools for the debugger	from its calls
+1322	overlaid	708	exact	driver/INITPOOL.C parser/OPPREC.C driver/OPTIONS.C lexer/LEXER.C driver/SEGNAMES.C (some functions of each)	compiled
 1326	overlaid	32	none	releases the debugger's pool	from its calls
 1329	overlaid	7555	none	debugger: format of values	from its text
 1330	overlaid	230	none	debugger: format of values	from its calls
-1333	overlaid	3586	none	debugger: names of types and operators	from its text
+1333	overlaid	3586	exact	bc20/tlink/src/UNMANGLE.C	compiled
 1336	overlaid	356	exact	rtl/RFILEIO.C	compiled
 133A	overlaid	181	exact	codegen/BYTEPOOL.C	compiled
 133D	overlaid	4319	exact	codegen/FLOWBLK.C	compiled
@@ -199,18 +199,18 @@ paragraph	kind	bytes	state	source or guess	basis
 13D4	overlaid	3372	exact	diag/TYPESPEL.C	compiled
 13DA	overlaid	6629	exact	parser/EXTDECL.C	compiled
 13DF	overlaid	972	exact	codegen/STORAGE.C	compiled
-13E8	overlaid	594	none	compiler: code that BCC.EXE does not have, or has elsewhere	from its calls
+13E8	overlaid	594	exact	codegen/STORAGE.C (some functions of it)	compiled
 13ED	overlaid	1646	exact	codegen/STMTBLK.C	compiled
 13F7	overlaid	2969	exact	expr/EXPRDISP.C	compiled
 13FA	overlaid	8436	exact	expr/EXPRCHK.C expr/COMMAEXP.C	compiled
 1401	overlaid	3008	exact	expr/CALLCHK.C	compiled
 1404	overlaid	4001	exact	expr/UNARYOP.C	compiled
 1408	overlaid	4407	exact	expr/CONVERT.C	compiled
-140F	overlaid	3406	none	not known	weak
+140F	overlaid	3406	exact	expr/CONVERT.C expr/EXPRPOOL.C expr/SIMPLIFY.C cpp/CPPSCOPE.C preproc/PREPROC.C preproc/MACROS.C driver/SEGNAMES.C (some functions of each)	compiled
 1419	overlaid	10264	exact	parser/STMTCPP.C	compiled
 141D	overlaid	4444	exact	driver/INITTYPE.C	compiled
 1420	overlaid	1661	exact	types/TYPESIZE.C	compiled
-1423	overlaid	708	partial	types/NAMEPOOL.C	compiled
+1423	overlaid	708	exact	types/TYPESIZE.C types/NAMEPOOL.C (some functions of each)	compiled
 1426	overlaid	2274	exact	cpp/CTORBODY.C	compiled
 1429	overlaid	3447	exact	cpp/IMPLMEMB.C	compiled
 142C	overlaid	4553	exact	cpp/CPPFINAL.C	compiled
@@ -277,7 +277,7 @@ paragraph	kind	bytes	state	source or guess	basis
 155F	overlaid	7560	exact	expr/CONSTFLD.C	compiled
 1563	overlaid	1344	exact	inlasm/ASMENC.C	compiled
 1566	overlaid	129	exact	preproc/CPRAGFN.C	compiled
-1569	overlaid	275	none	defines passed to TASM or the resource compiler	from its text
+1569	overlaid	275	exact	driver/DRVLINK.C (some functions of it)	compiled
 156C	overlaid	3186	exact	cpp/BASECONV.C	compiled
 1572	overlaid	3358	exact	cpp/SPECMEMB.C	compiled
 1575	overlaid	1387	exact	cpp/ACCESS.C	compiled

@@ -15,18 +15,18 @@ and what is known, and `../../.venv/bin/python tools/idetest.py` is its test.
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
 | Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 263 of 297, 450,246 bytes |
-| Functions that are the same | 1,973 of 1,983, 450,246 bytes |
+| Sources of BCC that give the same code | 263 of 297, 450,488 bytes |
+| Functions that are the same | 1,979 of 1,989, 450,488 bytes |
 
 "The same" means every byte of the code outside the linker's fixups. The fixups of the exact sources are
-checked against each other as well: each of their 2,675 names has one address, in
+checked against each other as well: each of their 2,737 names has one address, in
 [symbols.tsv](symbols.tsv). Tables and variables in the data segment are not compared.
 
 The 297 sources:
 
 | | Sources | Bytes | |
 |---|---|---|---|
-| exact | 263 | 450,246 | 138 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
+| exact | 263 | 450,488 | 139 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
 | different | 7 | 485 | five assembler files of the run-time library, one heap and one message function |
 | not found | 27 | 8,917 | see [below](#the-sources-that-were-not-found) |
 
@@ -54,9 +54,9 @@ By directory, exact sources and equal functions:
 
 | | Segments | Bytes |
 |---|---|---|
-| exact: one or more BCC sources and nothing else | 150 | 427,894 |
-| partial: has a BCC source, not all of it the same | 5 | 22,882 |
-| none: no BCC source | 139 | 430,469 |
+| exact: one or more BCC sources and nothing else | 157 | 437,631 |
+| partial: has a BCC source, not all of it the same | 4 | 22,174 |
+| none: no BCC source | 133 | 421,440 |
 | empty: an overlay's header only | 49 | 0 |
 
 The segments without a BCC source seem to be the linker (47,065 bytes, one segment), the menus and dialog boxes, the
@@ -73,6 +73,7 @@ Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP
 | `../../.venv/bin/python tools/compare.py STMTC` | the functions of one source that differ |
 | `../../.venv/bin/python tools/compare.py --dis STMTC` | the instructions that differ, with their source lines |
 | `../../.venv/bin/python tools/compare.py --symbols` | check the fixups and write `symbols.tsv` |
+| `../../.venv/bin/python tools/gather.py` | compare the segments made of single functions |
 | `../../.venv/bin/python tools/segments.py` | write `segments.tsv` from the last full comparison |
 | `../../.venv/bin/python tools/switches.py` | try each source with other switches |
 
@@ -111,8 +112,11 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
   assembly. The C version of the first compares one more field: the assembly compares `TYPE_TARGET` twice, and never `TYPE_PTR_BASE`.
   This is a bug of `BCC.EXE`, seen by running both programs: in C++, two global pointers that differ only in their base (`int near * "sa" a;` and
   `int near * "sb" b;`) get the first one's base. The comment in `cpp/CPPSCOPE.C` has the example.
-- `SIMPLIFY_EXPRESSION` and other small functions that are called often lie together in three segments, 140F, 1322 and 13E8, not beside
-  the rest of their source.
+- Functions that are called often, and those that the debugger's expressions need, lie in segments of their own: 1322, 13E8, 140F, 1569 and the
+  start of 1423, not beside the rest of their source. [gather.tsv](gather.tsv) lists them, and `tools/gather.py` puts these segments together from the
+  same sources and compares every byte. A few functions in them are only in the IDE; in the sources they are under `#ifdef IDE_GATHERED`.
+- The overlay manager has six more routines, for overlays that hold data (`overlay/OVRLOAD.ASM`).
+- TLINK's demangler, [../tlink/src/UNMANGLE.C](../tlink/src/UNMANGLE.C), is in the IDE a second time (segment 1333), compiled with `-mm! -p -Y`.
 - The assembler takes the output file's extension from its name, not from a flag.
 
 ## What is left
@@ -121,7 +125,7 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
   `float/LMULOVF.ASM`, `heap/OOMHAND.C`, `diag/WARNREPT.C` and four assembler files of the run-time library.
 - A few statements do nothing and are there only because the IDE's code shows an extra jump. Each has a comment that begins with `match:`.
 - `diag/DIAGFMT.C` is not compared. The build of `BCC.EXE` compiles it together with another file, which the tools here do not do.
-- The other 430,469 bytes of the IDE.
+- The other 421,440 bytes of the IDE.
 
 ## The sources that were not found
 

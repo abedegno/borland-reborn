@@ -101,13 +101,13 @@ class Piece(C.Result):
 
 
 def starts(o, names):
-    """{name: (start, end)} of the functions of object O; NAMES are the source's functions in order"""
+    """{name in capitals, as pascal functions have it: (start, end)} of the functions of object O; NAMES are the source's functions in order"""
     s = C.split(bytes(o.code), o.pubs)
     s = [x - 1 if x and o.code[x - 1] == 0x45 and x not in o.pubs else x for x in s]        # a near function of -Y starts with inc bp
     s = sorted(set(s) - {x for x in s if x + 1 in s})
     nm = [o.pubs.get(x) for x in s]
     if len(names) == len(s): nm = [n or names[i] for i, n in enumerate(nm)]
-    return {n: (x, y) for n, x, y in zip(nm, s, s[1:] + [len(o.code)]) if n}
+    return {n.upper(): (x, y) for n, x, y in zip(nm, s, s[1:] + [len(o.code)]) if n}
 
 
 def equal(o, s, e, g, at, calls):
@@ -142,8 +142,8 @@ def build(I, only=()):
             if objs[j[3]] is None: errors.append('%s does not compile\n%s' % (src, B.errors.get(j[3], ''))); continue
             o = C.Obj(objs[j[3]]); fn = starts(o, [n for n, *_ in definitions(branches(B.text(j[3]), True))]) if names else {'': (0, len(o.code))}
             for n in names or ['']:
-                if n not in fn: errors.append('%04X: %s: %s is not found in the object' % (para, src, n)); continue
-                s, e = fn[n]; near = []; at += 1 if g.code[at:at + 1] == b'\x45' and o.code[s] != 0x45 and not equal(o, s, e, g, at, []) else 0
+                if n.upper() not in fn: errors.append('%04X: %s: %s is not found in the object' % (para, src, n)); continue
+                s, e = fn[n.upper()]; near = []; at += 1 if g.code[at:at + 1] == b'\x45' and o.code[s] != 0x45 and not equal(o, s, e, g, at, []) else 0
                 r = Piece(); r.path, r.seg, r.at, r.obj = j[0], g, at - s, C.Obj(objs[j[3]]); r.exact = equal(o, s, e, g, at, near)
                 r.obj.fix = [f for f in o.fix if s <= f['off'] < e]; r.obj.pubs = {x: y for x, y in o.pubs.items() if s <= x < e}
                 where[j[3], s] = at; calls += [(j[3], n, x, y) for x, y in near] if names else []
