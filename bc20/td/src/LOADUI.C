@@ -37,7 +37,7 @@ void far pascal showNewProgram(register int isNew)
 		if (isNew)
 			currentPlace = line;
 		switchToModule(line.module);
-		if (!ovr128_0EA8(0)) {
+		if (!loadWindowsFromFile(0)) {
 			if (!ovr175_02CC(-1, &line, 0))
 				ovr105_02B2(0);
 			else {
@@ -54,7 +54,7 @@ void far pascal showNewProgram(register int isNew)
 			runToAddress(&start);
 		} else
 			ovr177_04E4(&currentPlace, 0);
-	} else if (!ovr128_0EA8(0))
+	} else if (!loadWindowsFromFile(0))
 		ovr105_02B2(0);
 	if (programShown)
 		moveCursor(&cursor);
@@ -109,7 +109,7 @@ static void near forgetProgram(void)
 	ovr067_04D0();
 	dropHistory();
 	eraseAllWindows();
-	seg004_17A3();
+	forgetSourceFile();
 }
 
 /* LOADED or the number of a message */

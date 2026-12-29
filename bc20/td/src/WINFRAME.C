@@ -386,7 +386,7 @@ int far logContents(register window *w)
 		frameWidth = widthOf(&w->frame);
 		from = (int far *)areaAt(w->image) + p->area.top * frameWidth + p->area.left;
 		width = widthOf(&p->area);
-		logText(w->title);
+		recordLine(w->title);
 		for (row = 0; row < height; row++) {
 			to = line;
 			left = width;
@@ -400,7 +400,7 @@ int far logContents(register window *w)
 			*to = 0;
 			from += frameWidth;
 			if (hasText)
-				logText(line);
+				recordLine(line);
 		}
 	}
 	return 1;

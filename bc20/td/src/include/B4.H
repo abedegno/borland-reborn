@@ -213,8 +213,8 @@ typedef struct {
 } fileView;
 fileView * far ovr175_065C(window *w);			/* of a Module window */
 void far ovr175_066B(window *w);			/* opens its file again */
-fileView * far ovr124_0389(window *w);			/* of a File window */
-void far ovr124_0398(window *w);			/* opens its file again */
+fileView * far viewOfFileWindow(window *w);			/* of a File window */
+void far openItsFile(window *w);			/* opens its file again */
 
 void far waitForRelease(void);				/* seg019_0370: until no button of the mouse is pressed */
 void far pascal putBackEvent(mouseEvent *e);		/* seg019_0388 */

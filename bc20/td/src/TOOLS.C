@@ -515,8 +515,8 @@ static void near logLine(void)
 {
 	if (lineEnd > line) {
 		*lineEnd = 0;
-		writeLog(line);
-		ovr069_0145();
+		reportLog(line);
+		showNewestLine();
 		redrawOrShow();
 		lineEnd = line;
 	}
@@ -546,7 +546,7 @@ int far remoteConsole(int what)
 		break;
 	case 1:
 		logLine();
-		ovr069_0145();
+		showNewestLine();
 		redrawOrShow();
 		key = biosKey(0);
 		break;

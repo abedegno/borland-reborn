@@ -1,0 +1,338 @@
+/* target: ovr126 */
+/* opts: -mm -O -d -Y -Z */
+/* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
+
+   What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.
+   The options that have names here are the variables of switchOptions in C5.H, so the configuration file sets them too,
+   and the command line comes after it.
+
+	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
+	-do -dp -ds	displayMode = DISPLAY_TWO, DISPLAY_FLIP, DISPLAY_SWAP
+	-h -?		shows the options and ends
+	-i		allowPspSwitch
+	-k		allowKeyLog
+	-l		startAtEntry
+	-m<n>		the size of the near heap in KB: the start-up module reads it (seg001_0000), and nothing here does.
+			0 is all there is, other numbers up to 6 are 7, and those above 18 are 0
+	-p		useMouse
+	-r		useRemote
+	-rp<n>		useRemote, and remotePort = n - 1
+	-rs<n>		useRemote, and remoteSpeed = n - 1
+	-sc		ignoreCase
+	-sd<dirs>	adds source directories; there may be several, with ; between them
+	-sm<n>		symbolMemory = n, in KB
+	-vg		saveGraphics
+	-vn		fewLines
+	-vp		savePalette							before the screen is looked at
+	-w		windowsProgram
+	-y<n>		the size of the buffer for overlays in KB, 20 to 256: MAIN.C
+	-ye<n>		overlayPages = n, 16 KB each: MAIN.C */
+#include <dos.h>
+#include <io.h>
+#include "B5.H"
+#include "E1.H"
+#include "A3.H"
+#include "A4.H"
+#include "C1.H"
+#include "C2.H"
+#include "C3.H"
+#include "C5.H"
+
+unsigned _stklen = 0x800;
+unsigned _heaplen = 0x5000;
+char savePalette = 0;			/* SCRNINIT.C reads it */
+char configurationRead;			/* 0: the main loop has to say that the file was not found (ovr103) */
+static int usageLength = 1;
+static char usage[] =
+	"\n"
+	"Syntax: TD [options] [program [arguments]]   -x-  = turn option x off\n"
+	"\n"
+	"  -c<file>     Use configuration file <file>\n"
+	"  -do,-dp,-ds  Screen updating: do=Other display, dp=Page flip, ds=Screen swap\n"
+	"  -h,-?        Display this help screen\n"
+	"  -i           Allow process id switching\n"
+	"  -k           Allow keystroke recording\n"
+	"  -l           Assembler startup\n"
+	"  -m<#>        Set heap size to # kbytes\n"
+	"  -p           Use mouse\n"
+	"  -r           Use remote debugging\n"
+	"  -rp<#>       Set COM # port for remote link\n"
+	"  -rs<#>       Remote link speed: 1=slowest, 2=slow, 3=medium, 4=fast\n"
+	"  -sc          No case checking on symbols\n"
+	"  -sd<dir>     Source file directory <dir>\n"
+	"  -sm<#>       Set spare symbol memory to # Kbytes (max 256Kb)\n"
+	"  -vg          Complete graphics screen save\n"
+	"  -vn          43/50 line display not allowed\n"
+	"  -vp          Enable EGA/VGA palette save\n"
+	"  -w           Debug remote Windows program (must use -r as well)\n"
+	"  -y<#>        Set overlay area size in Kb\n"
+	"  -ye<#>       Set EMS overlay area size to # 16Kb pages\n"
+;
+
+#define PORT_IRQ_MASK	0x21
+#define IRQ_KEYBOARD	2
+#define MONITOR_SPLIT_MEMORY	0x18	/* AX: the debugger's PSP. From here on the program has memory of its own */
+#define MONITOR_SET_BREAK_KEY	0x30	/* DX:AX: what is called; CL: scan code; CH: shift keys */
+#define MOST_SYMBOL_MEMORY	256
+#define LINE_SIZE	128		/* of DOS's command line */
+
+/* shared texts, which the window "About" shows, too */
+extern char productText[];		/* 634Ah: "Turbo Debugger " */
+extern char versionText[];		/* 635Ah: "Version 2.51" */
+extern char copyrightText[];		/* 6367h: " Copyright (c) 1988,91" */
+extern char companyText[];		/* 637Eh: "Borland International" */
+
+extern targetRoutines remoteTarget;	/* 45Ah: SERIAL.C has these tables: a program on the other machine */
+extern targetRoutines monitorTarget;	/* 496h: a program under TD386 */
+extern int ownSP;
+extern unsigned char remoteCpu;		/* 9DB2h: cpuType of the other machine */
+
+int printf(char *format, ...);
+int puts(char *s);
+void far startOwnScreen(void);		/* SCRNINIT.C */
+void far initScreen(void);
+void far setErrorHandler(void);		/* HANDLERS.C: TD386 goes there when the debugger itself fails */
+void far stop(void);			/* SWITCH.C */
+void far startFarBlocks(void);		/* MEMORY.C */
+void far reserveSymbolMemory(void);	/* SYMLOAD.C: symbolMemory */
+void far ovr162_0028(void);		/* waits until TDREMOTE answers, and fills remoteCpu */
+void far ovr067_05C7(void);		/* makes the list of watches, with an empty line in it */
+void far ovr185_010D(void);		/* makes an empty list of pairs, 9EB4h */
+void far ovr105_0029(void);		/* turns off the commands that do not go with -r and -w */
+void far ovr103_01E4(void);		/* the main loop; it does not come back */
+
+void far earlySwitch(char *option);
+void far setOption(char *option);
+
+/* the options that have to be known before the configuration is read and the screen is looked at */
+static void near pascal readEarlyOptions(register int argc, register char **argv)
+{
+	while (--argc && (**++argv == '-' || **argv == '/')) {
+		lowerCase(*argv);
+		earlySwitch(*argv);
+	}
+}
+
+void far runDebugger(int argc, char **argv)
+{
+	int failed = LOADED;
+
+	startTasks();
+	ownSP = _SP;
+	checkNumberedCalls();
+	useNumberedCalls();
+	usageLength = sizeof(usage);
+	printf("%s %s %s %s\n", productText, versionText, copyrightText, companyText);
+	nameConfigurationFile(0);
+	readEarlyOptions(argc, argv);
+	detectCpu();
+	if (monitorRuns) {
+		unsigned psp = getPsp();
+
+		closeOverlays();
+		_BX = MONITOR_SPLIT_MEMORY;
+		_AX = psp;
+		geninterrupt(MONITOR);
+		setErrorHandler();
+	}
+	detectFpu();
+	initScreen();
+	configurationRead = loadInitialSetup(ownColours());
+	dropNumberedCalls();
+	outportb(PORT_IRQ_MASK, inportb(PORT_IRQ_MASK) | IRQ_KEYBOARD);
+	installVectors();
+	outportb(PORT_IRQ_MASK, inportb(PORT_IRQ_MASK) & ~IRQ_KEYBOARD);
+	if (monitorRuns) {
+		target = &monitorTarget;
+		_DX = FP_SEG(stop);
+		_AX = FP_OFF(stop);
+		_CL = interruptKey;
+		_CH = interruptShifts;
+		_BX = MONITOR_SET_BREAK_KEY;
+		geninterrupt(MONITOR);
+	}
+	while (--argc && (**++argv == '-' || **argv == '/'))
+		setOption(*argv);
+	followLanguage();
+	if (useRemote && !monitorRuns) {
+		target = &remoteTarget;
+		puts("Waiting for handshake from remote debugger (ctrl-break to quit)");
+		openLink(remotePort, remoteSpeed);
+		ovr162_0028();
+		cpuType = remoteCpu;
+	}
+	startOwnScreen();
+	clearDesktop();
+	startBreakpoints();
+	startEms();
+	startSavedAreas();
+	startHistory();
+	startKeyLog();
+	startFarBlocks();
+	startWindows();
+	openHelpFile();
+	ovr067_05C7();
+	ovr185_010D();
+	reserveSymbolMemory();
+	noProgram();
+	keepEmulatorVectors();
+	saveFpu();
+	if (argc > 0) {
+		char line[LINE_SIZE];
+
+		line[0] = 0;
+		while (argc > 0) {
+			strcat(line, *argv++);
+			if (--argc)
+				strcat(line, blankText);
+		}
+		failed = loadCommandLine(line);
+	}
+	startRecording();
+	redraw = 1;
+	showNewProgram(1);
+	if (failed != LOADED) {
+		int shown;
+
+		if (!programShown)
+			redrawOrShow();
+		else
+			takeScreenBack();
+		shown = hideCursor();
+		sayWhatFailed(failed);
+		setCursorShown(shown);
+	}
+	ovr105_0029();
+	ovr103_01E4();
+}
+
+static void near pascal setSwitch(register char *to, register char sign)
+{
+	if (sign == '-')
+		*to = 0;
+	else
+		*to = 1;
+}
+
+static void near pascal invalidSwitch(register char *option)
+{
+	fatal("Invalid switch: %s", option);
+}
+
+void far setOption(char *option)
+{
+	register char *p = option + 2;
+	int n;
+
+	switch (option[1]) {
+	case 'd':
+		switch (*p++) {
+		case 'o':
+			displayMode = DISPLAY_TWO;
+			break;
+		case 'p':
+			displayMode = DISPLAY_FLIP;
+			break;
+		case 's':
+			displayMode = DISPLAY_SWAP;
+			break;
+		default:
+			invalidSwitch(option);
+		}
+		break;
+	case 'i':
+		setSwitch(&allowPspSwitch, *p);
+		break;
+	case 'k':
+		setSwitch(&allowKeyLog, *p);
+		break;
+	case 'l':
+		setSwitch(&startAtEntry, *p);
+		break;
+	case 'p':
+		setSwitch(&useMouse, *p);
+		break;
+	case 'r':
+		switch (*p++) {
+		case 0:
+		case '-':
+			setSwitch(&useRemote, p[-1]);
+			break;
+		case 'p':
+			useRemote = 1;
+			remotePort = atol(p) - 1;
+			break;
+		case 's':
+			useRemote = 1;
+			remoteSpeed = atol(p) - 1;
+			break;
+		default:
+			invalidSwitch(option);
+		}
+		break;
+	case 's':
+		switch (*p++) {
+		case 'c':
+			setSwitch(&ignoreCase, *p);
+			break;
+		case 'd':
+			useSourceDirectories(p);
+			break;
+		case 'm':
+			/* bug: symbolMemory is a byte, so 256 and more, the most that the help text allows, become 0 */
+			if ((n = atol(p)) > MOST_SYMBOL_MEMORY)
+				n = MOST_SYMBOL_MEMORY;
+			symbolMemory = n;
+			break;
+		default:
+			invalidSwitch(option);
+		}
+		break;
+	case 'v':
+		switch (*p++) {
+		case 'g':
+			setSwitch(&saveGraphics, *p);
+			break;
+		case 'n':
+			setSwitch(&fewLines, *p);
+			break;
+		case 'p':
+			break;
+		default:
+			invalidSwitch(option);
+		}
+		break;
+	case 'w':
+		setSwitch(&windowsProgram, *p);
+		break;
+	case 'c':			/* done already: earlySwitch(), the start-up module, MAIN.C */
+	case 'm':
+	case 'y':
+		break;
+	case 'h':
+	case '?': {
+		place cursor;
+
+		_write(1, usage, usageLength);
+		readCursor(&cursor);
+		placeCursor(&cursor);
+		leave();
+	}
+	default:
+		invalidSwitch(option);
+	}
+}
+
+void far earlySwitch(char *option)
+{
+	register char *p = option + 2;
+
+	switch (option[1]) {
+	case 'c':
+		nameConfigurationFile(p);
+		break;
+	case 'v':
+		if (*p == 'p')
+			savePalette++;
+	}
+}

@@ -1320,7 +1320,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 			if (initial == 0)
 				initial = noText;
 			s->added = forEach(s->history = history, (visitor)removeCopy, initial);
-			pushAndDispose(history, copyText(initial), historyRoom + 1);
+			pushAndDispose(history, copyText(initial), historyLength + 1);
 			s->lines = newListPane(0L, history, LP_LIST);
 			firstLine(s->lines);
 			s->lines->typed = strlen(listItem(s->lines->from.items.lines, s->lines->line));
@@ -1940,7 +1940,7 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 			if (new != 0 && (always != 0 || line != 1))
 				if (*new != 0) {
 					forEach(history, (visitor)removeCopy, new);
-					pushAndDispose(history, new, historyRoom);
+					pushAndDispose(history, new, historyLength);
 				} else
 					dispose(new);
 			s->untouched = 1;

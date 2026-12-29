@@ -172,8 +172,8 @@ void far showState(void);
 void far showStartScreen(void);
 void far allowNmi(void);
 void far pascal __OvrExit(void);		/* seg002_019C: the overlay manager ends */
-void far writeLog(char *format, ...);		/* ovr069_048A */
-void far ovr069_0145(void);
+void far reportLog(char *format, ...);		/* ovr069_048A */
+void far showNewestLine(void);
 struct window * far pascal buildWindow(rectangle *frame, struct windowType *type);	/* ovr106_02DB */
 void far redrawOrShow(void);			/* seg020_1918 */
 void far breakpointsMoved(int segment, int number, int context);

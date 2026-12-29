@@ -23,7 +23,7 @@ int far pascal wordAt(unsigned segment, unsigned offset);		/* seg022_002C */
 void far pascal changedKind(int kind);					/* WINDOWS.C */
 void far pascal selectPane(window *w, int n);
 void far redrawOrShow(void);
-void far writeLog(char *format, ...);					/* ovr069 */
+void far reportLog(char *format, ...);					/* ovr069 */
 int far ovr188_02B2(int message, int class);				/* the message is of that class */
 void far ovr187_037B(char *to, messageRecord *m);			/* a line of the log */
 int far ovr187_01A2(window *w, int key);				/* a key for the pane of the log */
@@ -108,7 +108,7 @@ int far testMessage(register messageBreak *m, char *result)
 				changedKind(W_MESSAGES);
 				if (logsMessages) {
 					ovr187_037B(text, r);
-					writeLog(text);
+					reportLog(text);
 				}
 				if ((w = findKind(W_MESSAGES)) != 0) {
 					selectPane(w, LOG_PANE);

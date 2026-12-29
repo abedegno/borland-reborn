@@ -123,8 +123,9 @@ def check(path, im, cfg, verbose=False, update=False):
     lines = open(table).read().splitlines()
     known = dict(l.split('\t')[:2] for l in lines if l and l[0] != '#')
     names = publics(o, place)
+    spot = lambda t: t if t[:3] == 'DS:' else int(t.split(':')[0], 16) * 16 + int(t.split(':')[1], 16)
     for n, a in sorted(names.items()):
-        if known.get(n, a) != a:
+        if n in known and spot(known[n]) != spot(a):        # one place can be written in several ways
             print('PROBLEM %s: symbols.tsv has %s, this file gives %s' % (n, known[n], a)); bad += 1
         for k, v in known.items():
             if v == a and k != n and k not in names:

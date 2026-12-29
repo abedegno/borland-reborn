@@ -144,7 +144,7 @@ extern char startingUp;			/* 1FA6h: the screen has not been drawn yet */
 extern char statusToShow;		/* 89F0h: the reason for the stop is to be shown before the next key */
 
 /* views, of other packages */
-int far pascal ovr128_0EA8(int unused);	/* takes the windows that were saved for this program (inferred) */
+int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
 void far ovr105_02B2(window *w);		/* opens a CPU window for what W shows, or for the program */
 int far pascal ovr175_02CC(int size, sourcePlace *place, int unused);	/* opens a Module window; 0 when it cannot */
 void far pascal ovr175_03B6(sourcePlace *place, int unused);	/* shows a place in the Module window, or opens one */
@@ -153,7 +153,7 @@ void far pascal ovr067_0000(int size);		/* opens a Watches window */
 void far ovr067_04D0(void);			/* empties the list of watches */
 void far redrawCpu(void);
 void far ovr122_0EC1(void);			/* the CPU window, open or new, goes to the program */
-void far seg004_17A3(void);			/* forgets the file of the Module window */
+void far forgetSourceFile(void);			/* forgets the file of the Module window */
 
 /* ---- the program's overlays (OVERLAYS.C, ovr152). Each has a stub, a segment that stays, whose word at 0 is
    overlayInstruction. A debugger's address for code in an overlay has the segment of the stub */

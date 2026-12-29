@@ -237,7 +237,7 @@ typedef struct hints *hintTable;	/* keys and their texts, for the last line of t
 extern struct hints dragHints;		/* 683Ah */
 extern struct hints sizeHints;		/* 6862h */
 void far updateHints(void);						/* seg009_026C */
-void far pascal logText(char *text);					/* ovr069_03F1 */
+void far pascal recordLine(char *text);					/* ovr069_03F1 */
 hintTable far pascal setHints(hintTable new);				/* seg009_034B: gives back the old one */
 void far pascal pushAndDispose(list *l, void *item, int limit);		/* LIST.C */
 int far pascal isDigit(char c);						/* TOOLS.C */

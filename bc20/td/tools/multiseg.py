@@ -46,7 +46,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for at,f in fx.items():
             tm,ti=f['target']
             same=tm==0 and ti==ci or tm==2 and pubs.get(o['ext'][ti],(0,))[0]==ci
-            if f['loc']==3 and at and code[at-1]==0x9A and same:
+            if s.flags&2 and f['loc']==3 and at and code[at-1]==0x9A and same:
                 near.add(at)
                 to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if tm==2 else 0)
                 code[at-1:at+2]=b'\x90\x0e\xe8'; struct.pack_into('<H',code,at+2,(to+s.start-at-4-s.start)&0xffff)
@@ -79,13 +79,16 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                 print('== %04X'%(f+s.start), sum(t[4] in '+-' for t in l)); 
                 if not show or '%04X'%f in show or 'all' in show: print('\n'.join(l[:200 if show else 40]))
             continue
+        ov=bool(s.flags&2); farseg=collections.defaultdict(set)
+        for at,f in fx.items():
+            if f['loc']==2 and f['target'][0]==2: farseg[f['target'][1]].add(struct.unpack_from('<H',want,at)[0])
         for at,f in sorted(fx.items()):
             tm,ti=f['target']; loc=f['loc']
             if loc==3:
                 isnear=at in near
                 if isnear: v=(s.index,(struct.unpack_from('<H',want,at+2)[0]+at+4)&0xffff)
                 else:
-                    a,b=struct.unpack_from('<2H',want,at); v=im.resolve(b,a,True)
+                    a,b=struct.unpack_from('<2H',want,at); v=im.resolve(b,a,ov)
                 add=struct.unpack_from('<H',data[ci],at)[0]+f['disp']
                 if tm==2:
                     names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if add==0 else ('?',v,add))
@@ -96,16 +99,27 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                 else: prob.append('target %s'%(f,))
             elif loc in(1,5):
                 w=struct.unpack_from('<H',want,at)[0]; add=(struct.unpack_from('<H',data[ci],at)[0]+f['disp'])&0xffff
-                if tm==2:
+                if tm==2 and ti in farseg:
+                    # a far datum, or a pointer to a function: the segment is in another fixup
+                    sg=farseg[ti]
+                    if len(sg)>1: prob.append('%s in several segments'%o['ext'][ti])
+                    v=im.resolve(min(sg),(w-add)&0xffff,ov)
+                    names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('?',w))
+                    if v: raw[o['ext'][ti]]='%04X:%04X'%(im.segs[v[0]].para,(w-add)&0xffff)
+                elif tm==2:
                     if not f['rel']: prob.append('self relative '+o['ext'][ti])
                     names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff))
                 elif tm==0:
                     if ti in T:
-                        if f['rel'] and w!=(T[ti].start+add)&0xffff: prob.append('table at %04X: %04X %04X'%(at,w,add))
+                        if f['rel'] and w!=(T[ti].start+add)&0xffff and T[ti].stubs.get(w)!=add: prob.append('table at %04X: %04X %04X'%(at,w,add))
                     else: bases[segs[ti-1][0]][(w-add)&0xffff]+=1
                 elif tm==1: prob.append('group offset')
             elif loc==2:
-                pass
+                w=struct.unpack_from('<H',want,at)[0]
+                if tm==0 and ti in T: k=8*T[ti].index if ov else T[ti].para
+                elif tm in(0,1): k=8*dg.index if ov else dg.para
+                else: k=w
+                if w!=k: prob.append('segment at %04X: %04X, not %04X'%(at,w,k))
             else: prob.append('loc %d'%loc)
         # order of the stubs
     for n,c in bases.items():
@@ -117,6 +131,15 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for f in o['fixups']:
             if f['seg']!=di: continue
             at=f['off']; tm,ti=f['target']; w=struct.unpack_from('<H',want,at)[0]; add=struct.unpack_from('<H',b,at)[0]+f['disp']
+            if f['loc']==3:         # a pointer to a function
+                sg=struct.unpack_from('<H',want,at+2)[0]; v=im.resolve(sg,(w-add)&0xffff if tm==2 else w,False)
+                if tm==2:
+                    names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('?',w))
+                    b[at:at+4]=want[at:at+4]
+                elif ti in T and v and tuple(v[:2])==(T[ti].index,T[ti].start+add): b[at:at+4]=want[at:at+4]
+                elif segs[ti-1][0] in base and sg==dg.para and w==(add+base[segs[ti-1][0]])&0xffff: b[at:at+4]=want[at:at+4]
+                else: prob.append('pointer in _DATA at +%04X'%at)
+                continue
             if f['loc'] not in (1,5): prob.append('data fixup loc'); continue
             if tm==2: names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff)); b[at:at+2]=want[at:at+2]
             else:
@@ -182,6 +205,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     if update and good:
         for n,(si,off) in pubs.items():
             if si in T:
+                if not T[si].stubs: raw[n]='%04X:%04X'%(T[si].para,T[si].start+off)
                 for e,x in getattr(T[si],'stubs',{}).items():
                     if x==T[si].start+off: raw[n]='%04X:%04X'%(T[si].para,e)
             elif segs[si-1][0] in base: raw[n]='DS:%04X'%(base[segs[si-1][0]]+off)

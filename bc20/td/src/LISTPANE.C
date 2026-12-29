@@ -564,10 +564,10 @@ again:
 					shift++;
 					break;
 				case K_PAGE_RIGHT:
-					shift += pageWidth;
+					shift += tabSize;
 					break;
 				case K_PAGE_LEFT:
-					shift -= pageWidth;
+					shift -= tabSize;
 					break;
 				default:
 					if (key != 0)

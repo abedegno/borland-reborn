@@ -1231,7 +1231,7 @@ runOn:
 	}
 	if (programState != PS_STEP && programState != PS_LINE) {
 		stateText(text);
-		logText(text);
+		recordLine(text);
 	}
 	stopKind = UNTIL_NONE;
 	ovr103_01E4();

@@ -158,7 +158,7 @@ void far paneAreas(window *w, rectangle *vertical, rectangle *horizontal, idleSt
 int memcmp(void *a, void *b, unsigned n);
 int far pascal stillPressed(int action, int again);	/* seg019_0A5A: waits a moment, for BA_PRESSED and BA_HELD; is the button
 							   still down? AGAIN is 0 the first time, which waits longer */
-extern unsigned char pageWidth;				/* 2D41h: columns that a click into the horizontal bar goes on */
+extern unsigned char tabSize;				/* 2D41h: columns that a click into the horizontal bar goes on */
 
 #ifndef B2_H						/* these are in B2.H, too */
 typedef void (far *idler)(window *w, void *context);
@@ -169,7 +169,7 @@ int far pascal keyAboveBelow(mouseEvent *e, window *w);	/* seg019_0ABA: Up or Do
 #endif
 void far explain(int line);				/* ovr076_050B: a text in the last line of the screen; its number */
 int far explanation(void);				/* ovr076_0552: the number of the one that shows */
-extern unsigned char historyRoom;			/* 2D27h: lines that a history keeps */
+extern unsigned char historyLength;			/* 2D27h: lines that a history keeps */
 #ifndef E1_H
 extern unsigned char nameCase;				/* 2D26h: CASE_ of E1.H */
 list * far namesBeginning(char *with);			/* ovr142: numbers of names */

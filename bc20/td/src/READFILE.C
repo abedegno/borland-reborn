@@ -323,7 +323,7 @@ int far forgetWindowFile(register window *w)
 	if (w->kind == W_MODULE)
 		v = ovr175_065C(w);
 	else if (w->kind == W_FILE)
-		v = ovr124_0389(w);
+		v = viewOfFileWindow(w);
 	if (v) {
 		v->handle = 0;
 		v->unknown1D = 0;
@@ -343,7 +343,7 @@ int far reopenItsFile(register window *w)
 	if (w->kind == W_MODULE)
 		ovr175_066B(w);
 	else if (w->kind == W_FILE)
-		ovr124_0398(w);
+		openItsFile(w);
 	return 0;
 }
 
