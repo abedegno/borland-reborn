@@ -50,6 +50,7 @@ char constructorText[] = "CONSTRUCTOR ";
 char destructorText[] = "DESTRUCTOR ";
 #endif
 
+/* the records of the class tables by their numbers. The first two give 0 when there is none with that number */
 scopeClasses far * far pascal scopeClassesAtNumber(unsigned number)
 {
 	return number <= debugExtra.scopeClasses ? recordAt(number, T_SCOPE_CLASSES) : 0;
@@ -184,7 +185,8 @@ static int near pascal membersOfNth(list *l, int n)
 }
 
 #ifndef PROFILER
-/* put the values in the object at AT into TO, as { 1, 2 } or, in Pascal, ( 1, 2 ) */
+/* put the values in the object at AT into TO, as { 1, 2 } or, in Pascal, ( 1, 2 ). In C++ only the class's own, without those of
+   its parents */
 void far pascal textOfObject(address *at, int type, char *to)
 {
 	int n;
@@ -267,6 +269,7 @@ int far pascal countAllWithParents(int class, int which)
 	return count;
 }
 
+/* the same for the type of a class */
 int far pascal countMembers(int type, int which)
 {
 	return countAllWithParents(classByType(type), which);
@@ -303,6 +306,7 @@ void far pascal placeStaticMember(member far *m, address *to)
 	}
 }
 
+/* 1 when BITS are those of a member function, static or not */
 static int far isFunction(int bits)
 {
 	return has(bits, MB_FUNCTION) || has(bits, MB_STATIC_FUNCTION);
@@ -398,6 +402,7 @@ int far pascal valueOfMember(address *at, int class, int n, char *to, char *wher
 	return type;
 }
 
+/* the same for the type of a class */
 int far pascal getNthMember(address *at, int type, int n, char *to, char *where, unsigned *mask,
 	int which)
 {
@@ -504,7 +509,7 @@ void far pascal findAddressInVirtualTable(int class, address *at, unsigned slot,
 
 #ifndef PROFILER
 /* a thunk of C++ adds something to `this` on the stack and jumps to the function. If one is at AT, go on to the function,
-   and put into ADDED what is added */
+   and put into ADDED what is added. 0 when there is none */
 int far pascal passThunk(address *at, int *added)
 {
 	address a;
@@ -620,6 +625,7 @@ char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int t
 	return paneText(w, name, scratch);
 }
 
+/* how many member functions the class has that TYPE is or points to */
 int far pascal countFunctions(int type)
 {
 	return countMembers(typePointerClass(type), WANT_FUNCTIONS);
@@ -672,7 +678,7 @@ int far pascal findClassInModuleWithName(int module, char *name)
 	return 0;
 }
 
-/* is the parent CLASS missing in L? In C++ a virtual one counts, too. For forEach() */
+/* is the parent CLASS missing in L? In C++ a virtual one counts, too. 0 also without a list, and for Turbo Pascal. For forEach() */
 int far lacksParent(register int class, register list *l)
 {
 	int found;
@@ -735,16 +741,16 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 	return found;
 }
 
-/* visitInParent() for C++; Turbo Pascal has no virtual parents */
-#ifdef PROFILER
-static
-#endif
 #if defined(TDW) || defined(TD286)
 #define BASE_PART	2
 #include "VIRTBASE.C"
 #undef BASE_PART
 #endif
 
+/* visitInParent() for C++; Turbo Pascal has no virtual parents */
+#ifdef PROFILER
+static
+#endif
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class)
 {
 	return headerOfSymbols.flags & DF_CPP ? visitInParent(at, offset, class) : 0;
@@ -774,7 +780,7 @@ char * far pascal buildName(char *name, int class)
 	return copyText(scratch);
 }
 
-/* a line of the list to choose from, when a name has several meanings */
+/* line N of the list to choose from, when a name has several meanings */
 char * far choiceName(int n)
 {
 	n = (int)listItem(matchingNames, n);
@@ -1179,11 +1185,11 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 			virtualSlotOf(slot, bits, m->value);
 			if (m->name && (bits & ~LAST_MEMBER) != IS_FLAGGED) {
 				int i;
-				int its;
+				int newNumber;
 				list *to;
 				int page;
 
-				its = number;
+				newNumber = number;
 				to = isCode ? functions : data;
 				page = holdPageOrMark();
 				if (symbolTable->units && isCode && functions) {	/* it may replace the parent's */
@@ -1191,7 +1197,7 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 					int inner;
 
 					inner = holdPageOrMark();
-					readableNameOfMemberInto(its, spelledName);
+					readableNameOfMemberInto(newNumber, spelledName);
 					p = (classMember **)functions->items;
 					for (i = 1; functions->count >= i; i++, p++) {
 						e = *p;
@@ -1201,9 +1207,9 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 
 							drop = 1;
 							if (has(bits, MB_VIRTUAL)) {
-								e->number = its;
+								e->number = newNumber;
 								e->class = class;
-								drop = go = its = 0;
+								drop = go = newNumber = 0;
 							}
 							if (drop) {
 								removeItem(functions, e);
@@ -1216,12 +1222,12 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 					}
 					switchToPage(inner);
 				}
-				if (memoryRemains && its && to) {
+				if (memoryRemains && newNumber && to) {
 					if (at) {
 						if (isCode || has(bits, MB_STATIC)) {
 							where.segment = at->segment;
 							where.offset = offsetOfBase;
-							goToMember(its, class, *slot, &where);
+							goToMember(newNumber, class, *slot, &where);
 						} else {
 							where.segment = at->segment;
 							where.offset = offsetOfBase + offset + (end - start);
@@ -1231,7 +1237,7 @@ static int near pascal listOwn(int number, int class, int *slot, list *functions
 					e = newZeroed(sizeof(classMember));
 					if (!e)
 						break;
-					e->number = its;
+					e->number = newNumber;
 					e->class = class;
 					e->bit = bit;
 					e->at = where;
@@ -1334,6 +1340,7 @@ int far pascal isMemberFunction(typeRecord far *type)
 	return type && type->id == TID_SPECIAL && (((functionType far *)type)->kind & MF_MEMBER);
 }
 
+/* the same for the number of a type */
 int far pascal isMethod(int type)
 {
 	return isMemberFunction(typeNumbered(type));
@@ -1371,6 +1378,7 @@ int far pascal isParentType(int parent, int type)
 	return 0;
 }
 
+/* the record of a place where an overloaded function is used */
 overload far * far pascal overloadRecordNumber(int number)
 {
 	return recordAt(number, T_OVERLOADS);
@@ -1474,8 +1482,8 @@ int far hasFarVirtualTable(int class)
 }
 
 #ifndef PROFILER
-/* put the words that Pascal has in front of a method into TO. The result is 1 for a constructor or destructor, where
-   "function" and "procedure" are superfluous */
+/* add the words that Pascal has in front of a method to TO, which has to be empty. The result is 1 for a constructor or
+   destructor, where "function" and "procedure" are superfluous */
 int far keywordsKind(register char *to, int bits, int type)	/* match: register */
 {
 	int result = 0;

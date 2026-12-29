@@ -136,7 +136,7 @@ extern char treeSize;			/* the next free one. evaluateAs() leaves here which nod
 #define OP_ROUND	0x3D
 #define OP_TRUNC	0x3E
 #define OP_SCOPE	0x3F		/* :: */
-#define OP_THROUGH	0x40		/* the debugger's own: through a pointer to a member */
+#define OP_THROUGH	0x40		/* the debugger's own: to a virtual parent, whose offset is a word in the object */
 #define OP_NONE		0xFF
 
 /* ---- the token that nextToken() has read */
@@ -357,7 +357,8 @@ void far pascal setMemberFlags(node *p, char bits);
 int far isHandleCast(char *name);
 
 extern char registerPlaces[], *pseudoRegisters[];	/* by number: offsets in regsOfDebuggee, and _AX and so on */
-#define FIRST_BYTE_REGISTER	10			/* the numbers: IP, flags, 8 words, 8 bytes, 6 segments, 2 none, 8 longs */
+#define FIRST_WORD_REGISTER	2			/* the numbers: IP, flags, 8 words, 8 bytes, 6 segments, 2 none, 8 longs */
+#define FIRST_BYTE_REGISTER	10
 #define LAST_BYTE_REGISTER	17
 #define FIRST_SEGMENT_REGISTER	18
 #define FIRST_LONG_REGISTER	26
@@ -370,7 +371,7 @@ extern char usuallyDecimal;				/* a number without a base letter is decimal, not
 #define wordsAreNames untouchedNames			/* its name there has to fit another order of the variables */
 #endif
 extern char wordsAreNames;				/* an instruction is read; no operators in words, and names are not cut */
-extern char dotWillDo;					/* ovr138: a name may begin with a dot */
+extern char dotWillDo;					/* a name may begin with a dot (ASMPARSE.C) */
 
 /* ---- EVALUATE.C. What gives a `where' gives an AT_ of VALUETXT.H, or AT_NOWHERE */
 char * far pascal askForValue(message TEXT_FAR *title, list **history, int *type, address *to, char *where);

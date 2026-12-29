@@ -245,7 +245,7 @@ int far scanCToken(void)
 	if (isNameStart(c)) {
 		char *p = nameOfToken;
 
-		do {
+		do {			/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
 			*p++ = c;
 			exprText++;
 		} while (isNameCharacter(c = *exprText));
@@ -723,6 +723,7 @@ static char near pascal operatorLevel(level operand, int *list, int count)
 	return left;
 }
 
+/* the levels of the operators with two operands: each one calls the next for its operands */
 static char near productLevel(void)
 {
 	return operatorLevel(unaryLevel, products, COUNT(products));
@@ -854,7 +855,7 @@ char far readCExpression(void)
 	return conditionLevel();
 }
 
-/* parses TEXT and gives the number of the tree's top */
+/* parses all of TEXT and gives the number of the tree's top */
 char far pascal parseC(char *text)
 {
 	char number;

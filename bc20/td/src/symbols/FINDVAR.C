@@ -452,7 +452,7 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 		length = strlen(cppName);
 	}
 	*scopeFound = 0;
-	setState(1);
+	setState(STATE_WAIT);
 	segment = whichSegment(at);
 	if (inScope && segment && segment->module == chosenModule && name)
 		if ((type = findVisible(at, flags, name, scopeFound, 0, segment)) != UNKNOWN_TYPE)

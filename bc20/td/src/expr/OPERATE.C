@@ -53,7 +53,7 @@ int far pascal isMemory(node *p)
 	return 0;
 }
 
-/* P is the result of a comparison, or the difference of two pointers: an int */
+/* P is the result of a comparison or of && and ||, or the difference of two pointers: an int */
 static void near pascal makeInt(node *p)
 {
 	p->kind = NK_OPERAND;
@@ -92,7 +92,7 @@ static void near pascal storeNode(node *p)
 	programChanged();
 }
 
-/* the same, but nothing changes while an expression is only parsed */
+/* the same, but the program is not changed while an expression is only parsed */
 static void near pascal storeUnlessParsing(node *p)
 {
 	if (!onlyParse)
@@ -511,6 +511,8 @@ void far pascal applyTwoOperands(char number)
 				case OP_MULTIPLY:
 					q->v.n *= r->v.n;
 					break;
+				/* bug (read, not run): numbers of the type unsigned long are divided, and shifted to the right, as
+				   if they had a sign: with ul = 4000000000, ul / 2 gives 4147483648 */
 				case OP_DIVIDE:
 				case OP_DIV:
 					if (r->v.n == 0) {
@@ -791,7 +793,8 @@ void far finishPendingSteps(void)
 	}
 }
 
-/* works out the operator NUMBER, which comes behind its operand: ++, --, a member or a pointer to a member */
+/* works out the operator NUMBER, which comes behind its operand: ++, --, a member, or OP_THROUGH, the way to
+   a virtual parent */
 void far pascal postfixOperatorStep(char number)
 {
 	node *q, *p;
@@ -886,7 +889,7 @@ void far pascal useMemberPointer(char number)
 		} else {
 			p->flags |= NF_FUNCTION | NF_MEMORY;
 			p->at = value.at;
-			if ((t->info & 0x3F) <= 1)
+			if ((t->info & CONVENTION) <= NEAR_PASCAL)
 				p->at.segment = programAt.segment;
 		}
 		selfOffset += value.offset;

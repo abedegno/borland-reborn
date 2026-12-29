@@ -74,8 +74,8 @@ int far pascal inCurrentScope(int scope);
 /* ---- VALUES.C: the parts of a value, which are numbered from 2 on; 1 is the value itself */
 int far pascal askElements(int type);
 #define MOST_PARTS	0x7FFF		/* no list gets longer */
-char * far pascal partLine(window *w, int type, address *at, int from, unsigned first, int n, char where, unsigned mask);
-unsigned far pascal numberOfParts(int type, address *at, int inBytes, unsigned first, char where);
+char * far pascal partLine(window *w, int type, address *at, int from, unsigned count, int n, char where, unsigned mask);
+unsigned far pascal numberOfParts(int type, address *at, int from, unsigned count, char where);
 #define rangeStart	leastElement	/* match: the name that puts it where it is among the variables of INSPECT.C in TD286.EXE */
 extern int rangeStart, rangeCount;	/* the answer to askElements() */
 /* of the configuration (CONFIG.H): how many elements to show when nothing else is said, and digits of a real */
@@ -128,7 +128,7 @@ int far pascal innerScopeOf(address *at);
 int far pascal typeSize(int type);
 char * far pascal twoColumns(int width, char *left, char *right);
 char * far pascal paneText(window *w, char *left, char *right);
-typeRecord far * far pascal followToPointer(address *at, int *type, unsigned first, char *to, char *where);
+typeRecord far * far pascal followToPointer(address *at, int *type, unsigned count, char *to, char *where);
 #ifdef TD286
 static		/* match: all its callers are in VALUES.C, and those before the function know that there */
 #endif

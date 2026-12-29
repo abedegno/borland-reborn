@@ -53,6 +53,8 @@ void far findModules(void);			/* fills globalModules */
 #define EXTENSION_SIZE	sizeof(debugExtra)	/* a table of a newer version may have more: that is not read */
 #define MOST_SEGMENTS	512			/* in selectors[] */
 #define MOST_NAMES	0x3F80
+#define NAMES_SHARED	128			/* bytes of the names that two blocks have (TDW.EXE and TD286.EXE) */
+#define COPIED_AT_ONCE	128			/* bytes of the names, while tablesInFile */
 #define FAR_BLOCK_END	0xFF00			/* go no further with one pointer */
 #if defined(TDW) || defined(TD286)
 #define MOST_IN_BLOCK	0xFE00			/* bytes of a table in one tableBlock */
@@ -295,6 +297,7 @@ divided:
 	}
 }
 
+/* sort COUNT numbers by COMPARE, without a pause */
 void far sortArrayNow(unsigned far *numbers, unsigned count, numberComparison compare)
 {
 	sortedArray = numbers;
@@ -515,6 +518,7 @@ int far pascal compareGlobal(unsigned far *a, unsigned far *b)
 	return result;
 }
 
+/* the order of two modules, by name */
 int far pascal compareModule(unsigned far *a, unsigned far *b)
 {
 	moduleRecord far *modules;
@@ -610,7 +614,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 	forgetSymbolPage();
 }
 
-/* four functions that do nothing. The order of the overlay's entries needs the names */
+/* four functions that do nothing. match: their names give the order of the overlay's entries */
 void far nothingNeeded(void)
 {
 }
@@ -628,6 +632,7 @@ void far nothing(void)
 {
 }
 
+/* fill theGlobalNumbers with the global symbols that have an address or a value, by name */
 static void near sortGlobals(void)
 {
 	if (headerOfSymbols.globals) {
@@ -637,6 +642,7 @@ static void near sortGlobals(void)
 	}
 }
 
+/* fill symbolTable->modulesByName */
 static void near sortModules(void)
 {
 	unsigned far *p;
@@ -837,7 +843,7 @@ static void far * near newModuleIndexes(void)
 	table = newFarBlock(headerOfSymbols.modules * 2 * sizeof(void far *));
 	if (table)
 		for (n = 0; n < headerOfSymbols.modules; n++) {
-		moduleRecord far *m;
+			moduleRecord far *m;
 
 			m = moduleAt(n + 1);
 			if (m->language == LANGUAGE_CPP)
@@ -892,7 +898,7 @@ static void far * near newUnitIndexes(void)
 	table = newFarBlock(units * 2 * sizeof(void far *));
 	if (table)
 		for (n = 0; n < units; n++) {
-		scope far *s;
+			scope far *s;
 
 			s = scopeAt(n + 1);
 			if (!newSymbolIndex(s->symbols, s->symbolCount, table, n, units))
@@ -940,7 +946,7 @@ static void near pascal copyNames(int out)
 	left = headerOfSymbols.nameBytes;
 	position = symbolTable->names;
 	p = tablesInFile ? diskRecord(position, 0, T_NAMES) : recordAt(0, T_NAMES);
-	most = tablesInFile ? 128 : PAGE_SIZE;
+	most = tablesInFile ? COPIED_AT_ONCE : PAGE_SIZE;
 	while (left) {
 		part = most < left ? most : left;
 		if (out)
@@ -1010,7 +1016,7 @@ static int near pascal readTypes(int file)
 	return 1;
 }
 
-/* the last 128 bytes of a block are in the next one, too: a name can begin in them */
+/* the last bytes of a block are in the next one, too: a name can begin in them */
 static int near pascal readNames(int file)
 {
 	long left;
@@ -1028,9 +1034,9 @@ static int near pascal readNames(int file)
 		left -= size;
 		position += size;
 		if (left) {
-			left += 128;
-			block->size -= 128;
-			position -= 128;
+			left += NAMES_SHARED;
+			block->size -= NAMES_SHARED;
+			position -= NAMES_SHARED;
 			block->next = newZeroed(sizeof(tableBlock));
 			block = block->next;
 		}
@@ -1168,6 +1174,7 @@ static int near pascal readLines(int file)
 	return 1;
 }
 
+/* a block ends with a whole member */
 static int near pascal readMembers(int file)
 {
 	long left;
@@ -1192,7 +1199,7 @@ static int near pascal readMembers(int file)
 	return 1;
 }
 
-/* memory for the tables that are not in the file */
+/* memory for the three tables that are not in the file. 0 when there is none */
 static int near newNameOffsets(void)
 {
 	unsigned left;
@@ -1586,6 +1593,7 @@ void far disposeTables(void)
 }
 #endif
 
+/* give back all that belongs to the symbol table, and leave an empty one */
 void far forgetSymbols(void)
 {
 	if (tablesInFile) {
@@ -1655,7 +1663,7 @@ static int near pascal readSymbols(char *program, int load)
 	saved = headerOfSymbols;
 	if (load) {
 		if (!startingUp)
-			setState(1);
+			setState(STATE_WAIT);
 #if !defined(PROFILER) && !defined(TD286)
 		if (isWindows()) {
 			char name[128];

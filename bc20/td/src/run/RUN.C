@@ -104,7 +104,8 @@ sourcePlace nextLinePlace;
 #define MR_MODE		0xC0
 #define MR_BYTE		0x40		/* a displacement of one byte follows */
 #define MR_WORD		0x80
-#define MR_REGISTER	7
+#define MR_OPERAND	7
+#define MR_DIRECT	6		/* in MR_OPERAND, with the mode 0: an address of a word follows */
 #define EMULATOR_FIRST	0x34		/* interrupts of the 8087 emulator */
 #define EMULATOR_LAST	0x3D
 #define EMULATOR_VECTORS 0x3F		/* the last one that is kept */
@@ -175,13 +176,15 @@ static unsigned char writesMemory[15] = {	/* a bit for each instruction from 88h
 };
 #endif
 static char animateDelay = 3;		/* in tenths of a second */
-static char runsOn[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };	/* by resumeManner: a program loaded anew runs at once */
+/* by resumeManner: 1 when the command, in a program that is loaded again for it, only goes to the start of the source.
+   bug (read, not run): RUN_INTO_INTS is 11, behind the end: Alt-F7 after the end of the program */
+static char goesToStart[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };
 
 static int near watchLine(void);
 static void near goOn(void);
 static void near findPlace(void);
 
-/* the text for programState */
+/* puts the text for programState, with stoppedAt in it, into TO */
 void far pascal stateText(char *to)
 {
 	stoppedAt[STOPPED_AT - 1 - strlen(stateTexts[programState])] = 0;
@@ -201,12 +204,14 @@ static void near backOverBreakpoint(void)
 #endif
 }
 
+/* the reverse: goes on behind the INT 3 */
 static void near passBreakpoint(void)
 {
 	programCounter.offset++;
 	programAt.offset++;
 }
 
+/* with the trap flag the program runs only one instruction */
 static void near setTrap(void)
 {
 	regsOfDebuggee.flags.trap = 1;
@@ -218,6 +223,7 @@ static void near clearTrap(void)
 }
 
 #if !defined(TDW) && !defined(TD286)
+/* the PSP that DOS uses: of the program, or the debugger's own (ourPsp) */
 unsigned far getPsp(void)
 {
 	union REGS r;
@@ -245,6 +251,7 @@ void far pascal switchPsp(unsigned psp)
 }
 #endif
 
+/* puts WORD on the program's stack */
 static void near pascal push(int word)
 {
 	address at;
@@ -255,6 +262,7 @@ static void near pascal push(int word)
 	writeBlock(&word, &at, sizeof(word));
 }
 
+/* the program's flags, but with the trap flag off */
 static void near pushFlags(void)
 {
 	clearTrap();
@@ -290,7 +298,7 @@ static int near lengthOfCall(int prefixBytes)
 			unsigned char mode = modeByte & MR_MODE;
 
 			if (!mode)
-				return (modeByte & MR_REGISTER) == 6 ? 4 : 2;
+				return (modeByte & MR_OPERAND) == MR_DIRECT ? 4 : 2;
 			if (mode == MR_BYTE)
 				return 3;
 			if (mode == MR_WORD)
@@ -301,12 +309,13 @@ static int near lengthOfCall(int prefixBytes)
 	return 0;
 }
 
+/* 1 when a prefix is at AT */
 static int near pascal isPrefix(address *at)
 {
 	return lookUp(prefixes, readByte(at)) == -1 ? 0 : 1;
 }
 
-/* of an instruction that is run as a whole by "step over", or 0 */
+/* the length, with its prefixes, of an instruction that is run as a whole by "step over", or 0 */
 static int near lengthToStepOver(void)
 {
 	address at;
@@ -319,13 +328,14 @@ static int near lengthToStepOver(void)
 			return (length = lengthOfCall(prefixBytes)) != 0 ? length + prefixBytes : 0;
 }
 
+/* 1 when the program is run by lines of the source, not by instructions */
 int far runsByLines(void)
 {
 	return resumeManner >= RUN_TRACE_LINE && resumeManner <= RUN_CHECK_LINES;
 }
 
 #ifndef TD286
-/* the library functions of Windows are run as a whole */
+/* the library functions of Windows are run as a whole: 1 when the next instruction calls one, and a breakpoint waits behind it */
 static int near stepOverLibrary(void)
 {
 	address at;
@@ -394,6 +404,8 @@ static void near goOn(void)
 
 		isInt = (c = readByte(&programCounter)) == I_INT;
 		isReturn = 0;
+		/* bug (read, not run): with RUN_INTO_INTS the handler's address stays on the stack, where RETF would have taken it, and
+		   the handler's IRET returns to it. And NUMBER, below, has no value when no interrupt has this address */
 		if (c == I_RETF) {			/* used as a call of an interrupt: its address and flags are on the stack */
 			isReturn = 1;
 			at.segment = programStack;
@@ -563,6 +575,7 @@ static int near stepsInstructions(void)
 	return frontWindow->kind == W_CPU || !findKind(W_MODULE) && findKind(W_CPU) || programPlace.line == 0;
 }
 
+/* as if the program had run into the INT 3 where it stands */
 static void near breakpointHit(void)
 {
 #ifndef TDW
@@ -572,6 +585,7 @@ static void near breakpointHit(void)
 	stopHere();
 }
 
+/* 1 when a breakpoint, also the temporary one, is where the program stands */
 static int near isAtBreakpoint(void)
 {
 #ifdef TD286
@@ -635,6 +649,7 @@ static void near go(void)
 	}
 }
 
+/* runs until the function that is active returns to its caller */
 void far runToReturn(void)
 {
 	activation *caller;
@@ -653,6 +668,7 @@ void far runToReturn(void)
 		shortBeep();
 }
 
+/* runs until the program comes to A, if a breakpoint can be there */
 void far pascal runToAddress(address *a)
 {
 	if (canBreakAt(a)) {
@@ -663,7 +679,8 @@ void far pascal runToAddress(address *a)
 	}
 }
 
-/* 0, or the text of an address */
+/* asks where to run to. Gives the text of an address, or 0.
+   bug (read, not run): executeTo(), which calls this, never gives the memory of the text back */
 char * far askRunAddress(void)
 {
 	char *answer, *proposal;
@@ -678,6 +695,7 @@ char * far askRunAddress(void)
 	return answer;
 }
 
+/* runs until the program comes to the address TEXT. Comes back only when it could not: 0 when TEXT is no address */
 int far runToText(char *text)
 {
 	address at;
@@ -689,6 +707,7 @@ int far runToText(char *text)
 	return found;
 }
 
+/* the same for the address at the cursor of a Module or CPU window */
 int far runToCursor(void)
 {
 	address at;
@@ -699,6 +718,7 @@ int far runToCursor(void)
 	return 0;
 }
 
+/* runs the program freely; an INT 3 of its own, where it stands, is left out */
 void far runProgram(void)
 {
 	resumeManner = RUN_FREELY;
@@ -739,6 +759,7 @@ int far writesToScreen(void)
 #endif
 }
 
+/* "Step over": one instruction or line, with the calls in it as a whole */
 void far stepOver(void)
 {
 	if (mayLeaveWindows()) {
@@ -747,6 +768,7 @@ void far stepOver(void)
 	}
 }
 
+/* the first step of "Animate"; programStopped() does the others */
 void far animateStep(void)
 {
 	updateHints();
@@ -766,6 +788,7 @@ int far canRun(char mode)
 	return can;
 }
 
+/* asks how long to wait between the steps of "Animate". 1 when they can begin; stepDelay is set then */
 int far askAnimate(void)
 {
 	int can = 0;
@@ -776,6 +799,7 @@ int far askAnimate(void)
 	text = askLine(&headings[TITLE_ANIMATE], tenthsDigits);
 	if (text) {
 		if ((tenths = numberOf(text)) >= 0) {
+			/* bug (read, not run): it is a char, and only a negative one is cut: 150 tenths become 14 ticks */
 			stepDelay = tenths * 18 / 10;
 			if (stepDelay < 0)
 				stepDelay = 127;
@@ -788,6 +812,7 @@ int far askAnimate(void)
 	return can;
 }
 
+/* the same for two of the modes */
 int far canRunFreely(void)
 {
 	return canRun(RUN_FREELY);
@@ -798,6 +823,7 @@ int far canStep(void)
 	return canRun(RUN_TRACE);
 }
 
+/* "Trace into": one instruction or line, and into a function that is called */
 void far traceInto(void)
 {
 	if (mayLeaveWindows()) {
@@ -808,6 +834,7 @@ void far traceInto(void)
 	}
 }
 
+/* one instruction, and into an interrupt, too */
 void far traceIntoInts(void)
 {
 	resumeManner = RUN_INTO_INTS;
@@ -817,7 +844,7 @@ void far traceIntoInts(void)
 
 /* ---- breakpoints with conditions */
 
-/* an expression can call functions of the program */
+/* these two go round the evaluation of an expression, as that can call functions of the program */
 static void near beforeEvaluating(void)
 {
 	evaluating = 1;
@@ -954,6 +981,7 @@ static int near pascal decide(int how, breakpoint **which)
 
 /* ---- the program has stopped */
 
+/* the program has ended: puts its exit code into stoppedAt, and finds out whether it stays resident */
 static void near programHasEnded(void)
 {
 	char *text;
@@ -1333,6 +1361,7 @@ runOn:
 	mainLoop();
 }
 
+/* shows why the program has stopped */
 int far showStatus(void)
 {
 	message status;
@@ -1346,7 +1375,8 @@ int far showStatus(void)
 }
 
 /* runs a function of the program. It returns to its own first instruction: there an INT 3 waits after that has run once,
-   and SP shows whether it has returned. HOW: CALL_.
+   and SP shows whether it has returned. HOW: CALL_. With OWNSTACK the debugger gets another stack for that time, and the program its
+   screen.
    match: it is an int, but gives no value */
 int far pascal callProgram(address *function, int how, int ownStack)
 {
@@ -1395,16 +1425,17 @@ int far pascal callProgram(address *function, int how, int ownStack)
 		outOfMemory();
 }
 
-/* the program has ended: asks whether it is to be loaded again */
+/* when the program has ended, asks whether it is to be loaded again. 1 when it was; 0 also, with a message, when there is no program
+   to run */
 int far mayRun(void)
 {
-	char runs;
+	char stage;			/* RELOAD_TO_ENTRY or RELOAD_AND_RUN */
 
 	if (programState == PS_ENDED) {
 		statusToShow = 0;
 		if (askQuestion(&messages[PROGRAM_ENDED]) == 1) {
-			runs = runsOn[resumeManner] != 0 || stepDelay != NO_ANIMATION;
-			return reloadAndRun(runs);
+			stage = goesToStart[resumeManner] != 0 || stepDelay != NO_ANIMATION;
+			return reloadAndRun(stage);
 		}
 	} else
 		showMessage(&messages[NO_PROGRAM_TO_RUN]);
@@ -1414,6 +1445,7 @@ int far mayRun(void)
 /* ---- the 8087 emulator in the program */
 
 #if !defined(TDW) && !defined(TD286)
+/* the vectors that an emulator in the program sets */
 void far keepEmulatorVectors(void)
 {
 	int n;
@@ -1468,6 +1500,7 @@ int far emulatorLoaded(void)
 #endif
 #endif
 
+/* the program stands at its start, or not far from it: DS is still its PSP */
 int far isAtStart(void)
 {
 	return pspNow == regsOfDebuggee.ds;
@@ -1510,6 +1543,7 @@ void far pascal overlayEvent(int kind, unsigned segment, unsigned offset)
 
 /* ---- where the program stands */
 
+/* fills programPlace; the line is 0 in the stub of an overlay */
 static void near findPlace(void)
 {
 	if (withOverlays != 0 && inStub(programCs)) {
@@ -1519,6 +1553,7 @@ static void near findPlace(void)
 		placeOf(&programAt, &programPlace);
 }
 
+/* the same, unless it was done since the program has stopped */
 void far findPlaceOnce(void)
 {
 	if (!lineFoundAlready) {

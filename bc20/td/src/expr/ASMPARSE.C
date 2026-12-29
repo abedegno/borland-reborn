@@ -139,7 +139,8 @@ static void near pascal readString(char quote)
 }
 
 /* reads the next token into currentKind and what belongs to it, and gives currentKind, too. The letter behind a number says its
-   base: h, d, o or q, b; r is for the bits of a real. Without a letter it is hexadecimal.
+   base: h, d, o or q, b; r is for the bits of a real. Without a letter it is hexadecimal, or decimal
+   while usuallyDecimal is set.
    So the number is read twice: first up to the letter, to know the base, and then for its value */
 int far scanAssemblerToken(void)
 {
@@ -238,7 +239,7 @@ int far scanAssemblerToken(void)
 	} else if (isNameStart(c)) {
 		char *p = nameOfToken;
 
-		do {
+		do {			/* bug (read, not run): a name of more than 81 letters runs over the end of nameOfToken */
 			*p++ = c;
 			exprText++;
 		} while (isNameCharacter(c = *exprText));
@@ -817,7 +818,8 @@ static char near offsetLevel(void)
 /* node *NUMBER is to be assigned to node TARGET: numbers and pointers of another type get a cast. Whole structures and arrays
    cannot be assigned.
    bug (read, not run): a bracket is in the wrong place, so typeKind() gets the result of the comparison: 0 or 1. That is true
-   for every value but one of the type 1Ah. So structures and all others get a cast, too, and no message */
+   for every value but one whose type has the number that TID_ARRAY has as a kind. So structures and all others get a cast, too,
+   and no message */
 void far pascal adaptAsmValue(char target, char *number)
 {
 	node *to = &nodeList[target];

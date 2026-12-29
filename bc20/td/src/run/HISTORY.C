@@ -5,8 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* HISTORY.C: the execution history, from which the debugger can take instructions back. It is a ring of bytes, 32 KB of expanded
    memory or 4 KB without. For each instruction there is a stepRecord with the registers and the memory that it is going to change.
-   That this is one source is shown by TDW.EXE, where the functions of the second overlay lie between those of the first and are
-   called as functions of the same file */
+   In TD.EXE the functions that take instructions back are in an overlay of their own */
 #include <dos.h>
 #include <alloc.h>
 #include "PRIVATE.H"
@@ -32,13 +31,13 @@ int historyExists;
 PRIVATE unsigned endOfSteps;		/* where the newest bytes meet the oldest */
 PRIVATE unsigned pagesOfHistory;		/* of expanded memory */
 PRIVATE unsigned roomForSteps;		/* bytes in the ring */
-PRIVATE unsigned oldestStep;		/* offset of the first one */
+PRIVATE unsigned oldestStep;		/* offset of the start of the ring */
 PRIVATE char far *lastStep;		/* the newest record */
 PRIVATE unsigned historyLast;		/* offset of its last byte */
 int historyInEms;
 
 #define EMS_PAGES	2
-#define EMS_BYTES	0x8000
+#define EMS_BYTES	0x8000		/* in these pages */
 #define NEAR_BYTES	0x1000		/* without expanded memory */
 
 /* an offset that has gone back over the start of the ring; match: the two forms give different instructions */
@@ -293,6 +292,7 @@ static void near pascal putBytes(char far *record, unsigned *at, int n, char *fr
 			putByte(record, (*at)++, *from++);
 }
 
+/* write register NUMBER of the SET, SR_FPU ..., at *AT */
 static void near pascal putRegister(unsigned number, int set, char far *record, unsigned *at)
 {
 	int n;
@@ -323,6 +323,7 @@ static void near pascal putRegister(unsigned number, int set, char far *record, 
 	putBytes(record, at, n, from);
 }
 
+/* the same for a segment register, by its place in segmentRegisters[] */
 static void near pascal putSegmentRegister(int number, char far *record, unsigned *at)
 {
 	putBytes(record, at, 2, segmentRegisters[number]);
@@ -340,7 +341,7 @@ void far mapHistoryInFrame(void)
 	}
 }
 
-/* an address, a length and the bytes that are there */
+/* write the address PLACE, the length *N and the bytes that are there */
 static void near pascal putMemory(char far *record, unsigned *at, address *place, int *n)
 {
 	address from;
@@ -454,6 +455,7 @@ void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int w
 			*((char *)to)++ = byteOfRecord(record, (*at)++);
 }
 
+/* the reverse of putRegister() */
 static void near pascal takeRegister(unsigned number, int set, char far *record, unsigned *at, int wraps)
 {
 	int n;
@@ -484,12 +486,13 @@ static void near pascal takeRegister(unsigned number, int set, char far *record,
 	takeBytes(record, at, n, to, wraps);
 }
 
+/* the reverse of putSegmentRegister() */
 static void near pascal takeSegmentRegister(int number, char far *record, unsigned *at, int wraps)
 {
 	takeBytes(record, at, 2, segmentRegisters[number], wraps);
 }
 
-/* an address, a length and the bytes that were there */
+/* the reverse of putMemory(): the bytes go back to the program */
 static void near pascal takeMemory(char far *record, unsigned *at, int wraps)
 {
 	address to;
@@ -506,7 +509,7 @@ static void near pascal takeMemory(char far *record, unsigned *at, int wraps)
 	}
 }
 
-/* 1, or 0 when the history goes back no further; it is cleared then */
+/* take the last instruction back. 1, or 0 when the history goes back no further; it is cleared then */
 int far undoInstruction(void)
 {
 	stepRecord step;
@@ -557,7 +560,7 @@ int far undoInstruction(void)
 
 /* ---- the state of the history, and looking into it */
 
-/* SHOW: the History window shows that there is nothing any more */
+/* forget all instructions. SHOW: the History window shows that there is nothing any more */
 void far pascal clearHistory(int show)
 {
 	historyLast = endOfSteps = FP_OFF(historyBlock) + roomForSteps - 1;
@@ -567,6 +570,7 @@ void far pascal clearHistory(int show)
 		updateHistoryCounts();
 }
 
+/* get memory for the ring, in expanded memory if possible. Without any, historyExists stays 0 */
 void far startHistory(void)
 {
 	if ((historyInEms = emsForHistory(pagesOfHistory = EMS_PAGES)) == 0) {

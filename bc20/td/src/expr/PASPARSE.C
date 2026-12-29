@@ -5,9 +5,9 @@
 /* also target: ovr136 ovr137 */
 /* PASPARSE.C: expressions of Pascal: the parser, its parts, and the functions of Turbo Pascal that they may call.
 
-   One source for three overlays. It is one because the constants of all three lie together behind the tables (the name of the
-   file is not known). TD286.EXE has no overlays and all of it in one segment; it does not debug programs for Windows, and so
-   has nothing of Turbo Pascal for Windows: no PChar, no handles, no WordBool and LongBool */
+   One source for three overlays; #pragma codeseg says which one the functions behind it go to. TD286.EXE has no overlays and
+   all of it in one segment; it does not debug programs for Windows, and so has nothing of Turbo Pascal for Windows: no PChar,
+   no handles, no WordBool and LongBool */
 #include "EXPRPAS.H"
 #include "PASUNITS.H"
 #include "TEXTS.H"
@@ -246,7 +246,6 @@ int far scanPascalToken(void)
 /* ---- parts of the parser for Pascal: constants of sets, names of types, arguments, and what may be assigned */
 
 #define NO_ELEMENT	0xFFFF
-
 
 /* puts the elements from *FIRST to LAST into the set, and forgets the first one */
 static void near pascal addRange(unsigned *first, unsigned last)
@@ -846,7 +845,6 @@ char far readPascalOperand(void)
 		int type = UNKNOWN_TYPE;
 		int nameError = expressionError;
 
-
 		expressionError = NO_ERROR;
 		treeSize--;
 		if (readTypeName(&type)) {
@@ -894,7 +892,6 @@ char far pascal callArguments(char function)
 	commaIsOperator = 1;
 	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
 		char value = pascalExpression();
-
 
 		last = &nodeList[number];
 		number = makeNode(NK_CALL, CALL_OP, TYPE_VOID, value, NO_NODE, 0);
@@ -1166,7 +1163,7 @@ static void near pascal adaptResult(char *number, char op)
 		*number = makeNode(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *number, 0);
 }
 
-/* parses operands with scanPascalToken, and between them the operators that LIST has */
+/* operands that NEXT reads, with any of the COUNT operators in LIST between them; they belong together from the left */
 static char near pascal operatorLevel(level next, int *list, int count)
 {
 	char left;
@@ -1237,8 +1234,8 @@ void far pascal checkAssignment(char target, char *number)
 			return;
 		if (type != valueType && (class != TC_INTEGER || valueClass != TC_INTEGER)) {
 			if (class == TC_REAL && (valueClass == TC_REAL || valueClass == TC_INTEGER)
-			    /* bug (read, not run): 1Ah is meant as the kind TID_ARRAY, as in the function for C, but a type's
-			       number is compared with it */
+			    /* bug (read, not run): TID_ARRAY is a kind, as the function for C has it, but the number of a type is
+			       compared with it */
 			    || class == TC_POINTER && (valueClass == TC_POINTER || q->type == TID_ARRAY)
 			    || class == TC_SET && valueClass == TC_SET) {
 				if (class == TC_SET) {

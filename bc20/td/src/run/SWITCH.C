@@ -591,6 +591,7 @@ found:
 
 #endif
 
+/* not 0 when the program has a coprocessor or, where that is looked for, an emulator */
 int far hasFpu(void)
 {
 #ifdef TD286
@@ -662,6 +663,7 @@ still:
 	}
 }
 
+/* the reverse: savedFpu goes back there */
 void far restoreFpu(void)
 {
 #ifndef TDW

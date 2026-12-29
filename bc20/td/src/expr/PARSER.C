@@ -75,6 +75,7 @@ static void near noSuchSymbol(void)
 	noteMistakeOnce(ERROR_NO_SYMBOL);
 }
 
+/* the two errors that the parsers note most often */
 void far syntaxError(void)
 {
 	noteMistakeOnce(ERROR_SYNTAX);
@@ -85,7 +86,7 @@ void far wrongOperandType(void)
 	noteMistakeOnce(ERROR_OPERAND);
 }
 
-/* notes the number of a message; the first one stays.
+/* notes the number of a message; the first one stays, unless ERROR_SILENT comes.
    match: the name is spelled in another way than in the header. For the linker that is the same name, but the compiler takes the calls
    below for calls to a function of another file, and they are far calls in the original */
 void far pascal notemistakeOnce(int error)
@@ -136,7 +137,7 @@ int far pascal isOneOf(int n, int *list, int count)
 	return 0;
 }
 
-/* 1 when the value of P is not 0 */
+/* 1 when the value of P is not 0. After an error 0: a real, a number, a choice or a pointer is wanted */
 int far pascal nodeIsTrue(node *p)
 {
 	int class;
@@ -265,7 +266,7 @@ void far pascal useRegister(node *p, int number)
 		p->type = TYPE_UINT;
 }
 
-/* 1 when TYPE is one of whole numbers without a sign */
+/* 1 when TYPE is one of whole numbers without a sign, or Pascal's Char */
 int far pascal isUnsignedType(int type)
 {
 	int kind;
@@ -679,8 +680,8 @@ void far pascal getReal(char *text)
 	exprText = text + textToExtended(text, &tokenNumber.real);
 }
 
-/* looks for the longest operator of TABLE, which has COUNT entries with the end, at exprText, and goes on behind it. 0 when
-   there is none */
+/* looks for the longest operator of TABLE, which has COUNT entries with the end, at exprText, and goes on behind it: operatorOfToken
+   gets its place in the table, and operatorFlags its OF_. 0 when there is none, or a comma while commaIsOperator is 0 */
 int far pascal recognizeNextOperator(operatorEntry *table, int count)
 {
 	operatorEntry *best = 0;
@@ -765,7 +766,7 @@ int far registerName(void)
 {
 	int n;
 
-	if ((n = findTextIgnoringCase(registerNames, nameOfToken) + 2) < 2) {
+	if ((n = findTextIgnoringCase(registerNames, nameOfToken) + FIRST_WORD_REGISTER) < FIRST_WORD_REGISTER) {
 		if ((n = findTextIgnoringCase(segmentNames, nameOfToken)) >= 0)
 			n += FIRST_SEGMENT_REGISTER;
 		else if ((n = findTextIgnoringCase(longNames, nameOfToken)) >= 0)
@@ -808,7 +809,7 @@ void far pascal writeMemoryOrRegisters(void *from, address *to, int inDebugger, 
 				REGISTER_AT(registerPairs[low]) = ((int *)from)[1];
 			}
 		} else
-			movmem(from, (char *)&regsOfDebuggee + registerPlaces[to->offset + 2], size);
+			movmem(from, (char *)&regsOfDebuggee + registerPlaces[to->offset + FIRST_WORD_REGISTER], size);
 	} else
 		farMemmove(*(void far **)to, from, size);
 }
@@ -834,7 +835,7 @@ void far pascal readMemoryOrRegisters(void *to, address *from, int inDebugger, i
 				((int *)to)[1] = REGISTER_AT(registerPairs[high]);
 			}
 		} else
-			movmem((char *)&regsOfDebuggee + registerPlaces[from->offset + 2], to, size);
+			movmem((char *)&regsOfDebuggee + registerPlaces[from->offset + FIRST_WORD_REGISTER], to, size);
 	} else
 		farMemmove(to, *(void far **)from, size);
 }
@@ -913,7 +914,8 @@ int far nameIsAmbiguous(void)
 	noteMistakeOnce(ERROR_AMBIGUOUS);
 }
 
-/* P is the member with the number p->at.offset and BITS: finds out what has to be known for a function or static data */
+/* P is a member with BITS: sets its NF_. For static data, and for a function that is not virtual, p->at.offset is the number of the
+   member, and becomes its address */
 void far pascal setMemberFlags(node *p, char bits)
 {
 	if (has(bits, MB_VIRTUAL))
