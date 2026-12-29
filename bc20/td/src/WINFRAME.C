@@ -133,7 +133,7 @@ static int far pascal makeImage(register window *w, int help)
 				return 0;
 			cover(w);
 		}
-		w->kind = w->kind & ~0x8000;
+		w->kind &= ~0x8000;
 	}
 	disposeListAndItems(w->panes);
 	if ((w->panes = newList(0)) != 0 && (p = newPane()) != 0) {
@@ -276,7 +276,7 @@ int far pascal useRectangle(register window *w, register rectangle *to)
 			return 1;
 #ifndef INSTALLER
 		if (openingIcon)
-			w->flags = w->flags | WF_ICON;
+			w->flags |= WF_ICON;
 #endif
 		useRectangle(w, &old);
 	}
@@ -292,7 +292,7 @@ int far pascal changeRectangle(register window *w, rectangle *to)
 
 	n = w->pane;
 	done = useRectangle(w, to);
-	w->flags = w->flags & ~WF_ZOOMED;
+	w->flags &= ~WF_ZOOMED;
 	addWindow(w);
 	changePane(w, n);
 	return done;
@@ -338,7 +338,7 @@ void far fullOrNormal(void)
 			w->restored = w->frame;
 			windowsArea(&area);
 			if (changeRectangle(w, &area))
-				w->flags = w->flags | WF_ZOOMED;
+				w->flags |= WF_ZOOMED;
 			w->type->last = w->restored;
 		}
 	}
@@ -379,7 +379,7 @@ static void near pascal fitWindow(register window *w, register rectangle *area)
 	}
 	if (w->flags & WF_ZOOMED)
 		if (changeRectangle(w, area))
-			w->flags = w->flags | WF_ZOOMED;
+			w->flags |= WF_ZOOMED;
 }
 
 void far fitAllWindows(void)

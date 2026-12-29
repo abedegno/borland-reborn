@@ -201,7 +201,7 @@ void far toggleIcon(register window *w)
 			}
 			keepInside(&frame);
 			w->restored = w->frame;
-			w->flags = w->flags | WF_ICON;
+			w->flags |= WF_ICON;
 			changeRectangle(w, &frame);
 			w->type->last = w->restored;
 			w = old = frontWindow;
@@ -215,7 +215,7 @@ void far toggleIcon(register window *w)
 				hideCursor();
 			}
 		} else {
-			w->flags = w->flags & ~WF_ICON;
+			w->flags &= ~WF_ICON;
 			openingIcon++;
 			changeRectangle(w, &w->restored);
 			openingIcon = 0;
@@ -227,7 +227,7 @@ void far toggleIcon(register window *w)
 void far noZoom(register window *w)
 {
 	if (w)
-		w->flags = w->flags | WF_NOZOOM;
+		w->flags |= WF_NOZOOM;
 }
 
 #ifdef PROFILER

@@ -9,7 +9,7 @@ void far closeCurrent(void)
 {
 	register int n = 1;
 
-	frontWindow->flags = frontWindow->flags | WF_CLOSED;
+	frontWindow->flags |= WF_CLOSED;
 	forgetClosed();
 	yieldNumber(closedWindow = frontWindow);
 	do

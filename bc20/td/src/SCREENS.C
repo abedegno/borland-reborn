@@ -303,7 +303,7 @@ void far setLines(register int small)
 		mouseHidden++;
 	}
 	menusOpen = 0;
-	ourScreen.realMode = ourScreen.realMode | NO_CLEAR;
+	ourScreen.realMode |= NO_CLEAR;
 	changeMode(&ourScreen, &ourScreen);
 	ourScreen.page = page;
 	showPage(ourScreen.page);

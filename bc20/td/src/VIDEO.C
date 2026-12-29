@@ -151,7 +151,7 @@ int far pascal switchVideo(register videoState *from, register videoState *to)
 	setBiosData(to);
 	changed = to->realMode != now.realMode;
 	if (changed || to->rows != now.rows || to->columns != now.columns) {
-		to->realMode = to->realMode | NO_CLEAR;
+		to->realMode |= NO_CLEAR;
 		changeMode(&now, to);
 	}
 	restorePage(to);

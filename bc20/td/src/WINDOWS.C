@@ -93,7 +93,7 @@ void far pascal addCloseBox(register window *w)
 	*cell++ = CELL(colour, '[');
 	*cell++ = CELL(symbol, CLOSE_SIGN);
 	*cell++ = CELL(colour, ']');
-	w->flags = w->flags | WF_CLOSEBOX;
+	w->flags |= WF_CLOSEBOX;
 }
 
 /* the symbols and the number in the frame, and the corner that the mouse can pull */
@@ -262,14 +262,14 @@ static void near pascal drawPanes(register window *w)
 			n = w->pane;
 			w->flags = (w->flags | WF_CLOSED) & ~WF_CHANGED;
 			forEach(w->panes, (visitor)drawOnePane, w);
-			w->flags = w->flags & ~WF_CLOSED;
+			w->flags &= ~WF_CLOSED;
 			w->pane = n;
 			if (w == frontWindow)
 				enterPane(w);
 		}
 		drawSymbols(w);
 	} else
-		w->flags = w->flags | WF_CHANGED;
+		w->flags |= WF_CHANGED;
 }
 
 /* put W into the list, if it is not there yet, and in front */
@@ -277,14 +277,14 @@ void far pascal addWindow(register window *w)
 {
 	redraw = 1;
 	if (!findItem(windows, w)) {
-		w->flags = w->flags | WF_CLOSEBOX;
+		w->flags |= WF_CLOSEBOX;
 		leaveCurrent();
 		addItem(windows, w);
 		takeNumber(w);
 		frontWindow = w;
 	}
 	w->type->last = w->flags & WF_ZOOMED ? w->restored : w->frame;
-	w->flags = w->flags | WF_CHANGED;
+	w->flags |= WF_CHANGED;
 	bringToFront(w);
 }
 
@@ -715,7 +715,7 @@ int far changeOfKind(register window *w, register int kind)
 	int shown;
 
 	if ((w->kind == kind || kind == W_EVERY) && !(w->flags & WF_CHANGED)) {
-		w->flags = w->flags | WF_CHANGED;
+		w->flags |= WF_CHANGED;
 		if (!redraw) {
 			if (!isCovered(w) && !programShown) {
 				shown = cursorIsShown();

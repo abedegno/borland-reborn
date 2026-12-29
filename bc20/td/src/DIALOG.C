@@ -379,12 +379,12 @@ static void near pascal showSides(register window *w, char *text, int shift, int
 	textContinues = 0;
 	if (shift) {
 		*cell = CELLOF(colour, TO_LEFT);
-		textContinues = textContinues | TC_LEFT;
+		textContinues |= TC_LEFT;
 	}
 	if (strlen(text) > shift + width - 1) {
 		cell += width + 1;
 		*cell = CELLOF(colour, TO_RIGHT);
-		textContinues = textContinues | TC_RIGHT;
+		textContinues |= TC_RIGHT;
 	}
 }
 
@@ -1290,11 +1290,11 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 	dialogWindow = w;
 	cursorShown = cursorIsShown();
 	hideCursor();
-	w->flags = w->flags | WF_CLOSEBOX | WF_CENTRED;
+	w->flags |= WF_CLOSEBOX | WF_CENTRED;
 	if (d->title == 0)
 		d->title = noText;
 	showDialogTitle(w, d->title);
-	w->flags = w->flags | WF_CLOSED;
+	w->flags |= WF_CLOSED;
 	handler(d, NO_ITEM, DE_OPENED, context, 0);
 	item = d->first;
 	for (n = 0; n < count; n++) {
@@ -1347,7 +1347,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 		}
 		drawItem(i, DS_PLAIN, w);
 	}
-	w->flags = w->flags & ~WF_CLOSED;
+	w->flags &= ~WF_CLOSED;
 	windowChanged = 1;
 	d->open = 1;
 	for (;;) {

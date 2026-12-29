@@ -360,13 +360,13 @@ void far pascal readInstructionOperand(register operand *o)
 				o->sib = registers[0].scale > 1 ? scaleBits[registers[0].scale] | first | registers[1].number
 					: registers[1].scale > 1 ? scaleBits[registers[1].scale] | both : both;
 				if (offset == 0 && (o->sib & 7) == 5)
-					o->modrm = o->modrm | 0x40;
+					o->modrm |= 0x40;
 			} else if (registers[0].scale > 1)
 				o->sib = scaleBits[registers[0].scale] | first | 5;
 			else if (registers[0].number == 4)
 				o->sib = 0x24;
 			else if ((o->modrm = registers[0].number) == 5 && offset == 0)
-				o->modrm = o->modrm | 0x40;
+				o->modrm |= 0x40;
 		} else {
 			first = registers[0].number - FIRST_WORD_REGISTER;
 			if (registers[1].number)
@@ -403,7 +403,7 @@ void far pascal readInstructionOperand(register operand *o)
 			}
 		}
 		if (offset && (o->modrm & MOD) == 0)
-			o->modrm = o->modrm | (offset >= -0x80 && offset < 0x7F ? 0x40 : 0x80);
+			o->modrm |= offset >= -0x80 && offset < 0x7F ? 0x40 : 0x80;
 		o->number = offset;
 		takeSize(o, p);
 	} else if (p->flags & NF_OWN && p->scope == 0) {		/* a register */
@@ -432,7 +432,7 @@ void far pascal readInstructionOperand(register operand *o)
 				o->modrm = o->number = n - FIRST_SEGMENT_REGISTER;
 			} else
 				setError(ERROR_OPERANDS);
-			o->modrm = o->modrm | MOD;
+			o->modrm |= MOD;
 		}
 	} else if (p->flags & (NF_REGISTER | NF_MEMORY)
 		   && !(!memorySeen && (instructionNumber == INS_JMP || instructionNumber == INS_CALL))) {	/* memory at a number */

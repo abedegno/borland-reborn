@@ -401,7 +401,7 @@ void far pascal programStartPlace(register address *to)
 	if (type == UNKNOWN_TYPE) {
 		type = findGlobalSymbolNamed(to, "main_", 0);
 		if (type != UNKNOWN_TYPE)
-			headerOfSymbols.flags = headerOfSymbols.flags | DF_UNDERBAR;
+			headerOfSymbols.flags |= DF_UNDERBAR;
 	}
 	if (type != UNKNOWN_TYPE) {
 		m = moduleOfAddress(to);

@@ -1740,7 +1740,7 @@ int far pascal returnKind(int type, register int *result)
 		convention = t->info;
 		nested = convention & NESTED;
 		kind = RK_NEAR;
-		convention = convention & CONVENTION;
+		convention &= CONVENTION;
 		*result = t->to;
 		if (convention == FAR_C || convention == FAR_PASCAL)
 			kind = RK_FAR;
