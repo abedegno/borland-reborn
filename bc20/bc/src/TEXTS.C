@@ -1,0 +1,181 @@
+/* target: ovr180 */
+/* opts: -mm -p -Y -O -Z -d -y -zRTEXTS_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* TEXTS.C: questions, errors and titles of windows, for the whole IDE; and the names of the transfer macros.
+   With const a text stands behind the tables, among the texts that they point to, and -d merges it with those: that is how the names "LIB"
+   and "" of the first table are the ends of texts above it. */
+#include "TEXTS.H"
+#include "TRANSFER.H"
+
+const char pressEsc[] = ".  Press \xFF\x03""ESC\xFF\x04.";	/* the \xFF\x03 and \xFF\x04 change the colour, as in STATLINE.C */
+const char continueAsk[] = ".  Continue? ";
+const char noFileName[] = "No file name.";
+const char invalidDirectory[] = "Invalid drive or directory";
+const char fileCreationError[] = "File creation error";
+const char fileWriteError[] = "File write error or disk full";
+const char fileCloseError[] = "File close error";
+const char fileReadOnly[] = "File is read only";
+const char invalidBreakpoint[] = "Invalid breakpoint: line";
+const char inModule[] = "\nin module: ";
+const char insertBreakpointAsk[] = "\nInsert in breakpoint list anyway?";
+const char clearBreakpointsAsk[] = "Invalid breakpoint(s) encountered.\nClear all invalid breakpoints?";
+const char tooManyBreakpoints[] = "Too many breakpoints";
+const char blankLine[] = "                                                                                ";	/* 80 blanks */
+const char cannotFindFile[] = "Can't find file ";
+const char cannotAccess[] = "Can't access ";
+const char programTerminated[] = " Program terminated";
+const char lineTooComplex[] = "\nLine too complex for step or trace.";
+const char userBreak[] = " User break";
+const char andTerminated[] = ", program terminated";
+const char inText[] = " in ";
+const char noDebugInfoAtStart[] = "No debug info at program start.\nRun anyway?";
+const char noDebugInfoAsk[] = "No debug info.\nRun anyway?";
+const char noCodeForLine[] = "No code generated for this line";
+const char fileNotInProgram[] = "Program does not contain file ";
+const char dosExecError[] = "DOS error on execute.";
+const char programTooBig[] = "Debugging program does not leave\nenough memory. Use program reset\nor restart with larger program heap.";
+const char notAnExe[] = "Not an EXE: ";
+const char badDebugInfo[] = "Bad debug info in ";
+const char cannotLoad[] = "Can't load ";
+const char cannotRunWindows[] = "Can't run a Windows EXE file";
+const char pathNotFound[] = "Path not found";
+const char sourceModifiedAsk[] = "\nSource modified, rebuild?";
+const char symbolNotFound[] = "Symbol not found";
+const char watchTitle[] = " Watch ";
+const char messageTitle[] = " Message ";
+const char outputTitle[] = " Output ";
+const char helpTitle[] = " Help ";
+const char cpuTitle[] = " CPU ";
+const char inspectTitle[] = " Inspect ";
+const char projectWindowName[] = " Project ";
+const char compilingTitle[] = " Compiling ";
+const char unexpectedEnd[] = "Unexpected end of file on ";
+const char invalidConfigFile[] = "Invalid configuration file: ";
+const char cannotCreate[] = "Can't create ";
+const char cannotWriteTo[] = "Can't write to ";
+const char minorVersion[] = "Minor version differences in\n";
+const char useAnywayAsk[] = "\nUse anyway?";
+const char invalidHelpFile[] = "Invalid help file ";
+const char wrongHelpVersion[] = "Incorrect version of help file ";
+const char evaluateTitle[] = " Evaluate ";
+const char newValueTitle[] = " New value ";
+const char resultTitle[] = " Result ";
+const char cannotModify[] = "Can't be modified";
+const char notInRange[] = "Value is not within the legal range.\nLegal range is:\n        %6u - %-6u";	/* the numbers for printf */
+const char overwriteAsk[] = "Overwrite existing file:\n";
+const char changedOverwriteAsk[] = "Date/time of disk file has changed.\nOverwrite existing file:\n";
+const char configSaveError[] = "Error saving configuration";
+const char notSavedAsk[] = "\nnot saved.  Save?";
+const char changedReloadAsk[] = "\ndate/time of disk file has changed.\nReload from disk?";
+const char compilerTitle[] = "Borland C++ Integrated Compiler";
+const char illegalFileName[] = "Illegal file name: ";
+const char fileReadError[] = "Read error";
+const char loadingTitle[] = " Loading ";
+const char savingTitle[] = " Saving ";
+const char cannotOpen[] = "Unable to open ";
+const char searchNotFound[] = " Search string not found";
+const char replaceAsk[] = "Replace this occurrence?";
+const char noRoomForWatch[] = "Not enough room to add watch";
+const char addWatchTitle[] = " Add Watch ";
+const char editWatchTitle[] = " Edit Watch ";
+const char emulatorLibrary[] = "EMU.LIB";		/* libraries for the linker; %c is the letter of the memory model */
+const char graphicsLibrary[] = "GRAPHICS.LIB";
+const char fp87Library[] = "FP87.LIB";
+const char mathLibrary[] = "MATH%c.LIB";
+const char cLibrary[] = "C%c.LIB";
+const char startupObject[] = "C0%c.OBJ";		/* start-up modules: usual, F (inferred: all segments in _TEXT), Windows, DLL */
+const char fullStartupObject[] = "C0F%c.OBJ";
+const char windowsStartupObject[] = "C0W%c.OBJ";
+const char dllStartupObject[] = "C0D%c.OBJ";
+const char windowsLibrary[] = "CWIN%c.LIB";
+const char importLibrary[] = "IMPORT.LIB";
+const char overlayLibrary[] = "OVERLAY.LIB";
+const char transferOutputTitle[] = " Transfer Output";
+const char projectNotesTitle[] = " Project Notes";
+const char clipboardTitle[] = " Clipboard";
+
+/* the macros that can stand in the command line of a transfer program, after a $ */
+macroName transferMacros[] = {
+	{ "EDNAME", 0 },
+	{ "EXENAME", 1 },
+	{ "PRJNAME", 2 },
+	{ "ERRNAME", 3 },
+	{ "OUTNAME", 4 },
+	{ "NOSWAP", 5 },
+	{ "LINE", 6 },
+	{ "COL", 7 },
+	{ "ERRLINE", 8 },
+	{ "ERRCOL", 9 },
+	{ "TASM", 10 },
+	{ "SAVE", 11 },
+	{ "CONFIG", 12 },
+	{ "DRIVE(", 13 },
+	{ "DIR(", 14 },
+	{ "NAME(", 15 },
+	{ "EXT(", 16 },
+	{ "PROMPT", 17 },
+	{ "MEM(", 18 },
+	{ "CAP", 19 },
+	{ "RC", 20 },
+	{ "INC", 21 },
+	{ "LIB", 22 },
+	{ "DEF", 23 },
+	{ "DEP(", 24 },
+	{ "WRITEMSG(", 25 },
+	{ "IMPLIB", 26 },
+	{ "MSG(", 27 },
+	{ "EDIT", 28 },
+	{ "ALL", 29 },
+	{ "CUR", 30 },
+	{ "", -1 }
+};
+
+/* what can stand after $SAVE */
+macroName saveMacros[] = {
+	{ "PROMPT", 17 },
+	{ "ALL", 29 },
+	{ "CUR", 30 },
+	{ "", -1 }
+};
+
+/* what can stand after $CAP */
+macroName captureMacros[] = {
+	{ "MSG(", 27 },
+	{ "EDIT", 28 },
+	{ "", -1 }
+};
+
+char monthNames[12][4] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+const char editTitle[] = "1 Edit ";
+const char userScreenTitle[] = "User screen               Alt-F5";
+const char closedTitle[] = "  Closed ";
+const char amText[] = "am";
+const char lastBranch[] = "\xC0\xC4\xC4";		/* tree of the include files (inferred) */
+const char lastBranchShort[] = "\xC0\xC4";
+const char noFiles[] = "No files";
+const char tooManyEditors[] = "Cannot open more editors";
+const char tooManyToTile[] = "Cannot tile more than 36 editors";
+const char mouseTestLine[] = " Fast      Test       Slow ";
+const char noRoomForHistory[] = "Not enough memory to add to history";
+const char commandLineTooLong[] = "Command line is too long";
+const char sideKick[] = "SideKick";
+const char translatorMissing[] = "Translator not installed: ";
+const char executableMissing[] = "Cannot find executable: ";
+const char filterMissing[] = "Cannot find filter: ";
+const char cannotOpenTemporary[] = "Cannot open temporary file: ";
+const char redefineHotKey[] = "Hot key needs to be redefined.";
+const char notInstalledAsk[] = "\nnot installed.  Install?";
+const char onlyOneDefinitionFile[] = "Only one DEF, RC, RES file allowed";
+const char notBothRcAndRes[] = "Can't add both RC and RES files";
+const char projectFull[] = "Can't add any more files to project";
+const char noIncludeInformation[] = "No include file information available";
+const char noIncludeFiles[] = "No include files";
+const char implibNeedsDef[] = "IMPLIB:  add a DEF file to project";
+const char currentSettings[] = "Current Settings";
+const char linkerOutput[] = "Linker output";
+const char prologEpilog[] = "Prolog/Epilog";
+const char modelText[] = "Model";
+const char assumeSsEqualsDs[] = "Assume SS equals DS";
+const char graphicsLibraryAsk[] = "Graphics lib";
+const char optionYes[] = "Yes";
+const char optionNo[] = "No ";

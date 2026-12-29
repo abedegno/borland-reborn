@@ -80,7 +80,7 @@ static struct saved far *addRecord(struct window near *w, int kind, int size, in
 
     if (reuse || (p = visibleRecord(1, kind)) == 0) p = newRecord(size);
     else p = (struct saved far *)farAddress(p);
-    p->colour = windowColour;
+    p->colour = screenSize;
     p->zoomed = OF(w, zoomed);
     RTL_MEMMOVE(&p->place, (void _seg *)windowSeg + &w->place, 4);
     RTL_MEMMOVE(&p->unzoomed, (void _seg *)windowSeg + &w->unzoomed, 4);

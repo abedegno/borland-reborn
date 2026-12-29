@@ -1,0 +1,138 @@
+/* DLGFUNCS.H: the functions that the records of the dialogs name; DIALOG.H says when each kind is called */
+#ifndef DLGFUNCS_H
+#define DLGFUNCS_H
+
+/* ovr120, 115E */
+extern void drawInformation(void far *control, int event);        /* 0521 */
+
+/* ovr123, 1168 */
+extern int pressedPortability(void);                              /* 0000 */
+extern int pressedAnsi(void);                                     /* 0021 */
+extern int pressedMoreAnsi(void);                                 /* 0042 */
+extern int pressedFrequent(void);                                 /* 0063 */
+extern int pressedMoreFrequent(void);                             /* 0084 */
+extern int pressedCppWarnings(void);                              /* 00A5 */
+extern int hitWarnings(void far *control, int column, int row);   /* 014B */
+extern int letterWarnings(void far *control, char key);           /* 0173 */
+extern int runWarnings(void far *control);                        /* 01B9 */
+extern void drawWarnings(void far *control, int event);           /* 01FB */
+extern int doneMessages(int answer);                              /* 0233 */
+extern int checkIdentifierLength(void far *field, int key, int event);/* 025C */
+extern int checkErrorLimit(void far *field, int key, int event);  /* 0290 */
+extern int checkWarningLimit(void far *field, int key, int event);/* 02C3 */
+extern int checkFarThreshold(void far *field, int key, int event);/* 02F6 */
+extern int checkCodePackSize(void far *field, int key, int event);/* 0329 */
+extern int checkSegmentAlign(void far *field, int key, int event);/* 035C */
+extern int pressedMoreCodeGen(void);                              /* 0390 */
+extern int doneOutputKind(int answer);                            /* 03B1 */
+
+/* ovr136, 1197 */
+extern int pressedBreakOk(void);                                  /* 127E */
+extern int checkBreakFile(void far *field, int key, int event);   /* 1286 */
+extern int checkBreakLine(void far *field, int key, int event);   /* 1319 */
+extern int pressedBreakEdit(void);                                /* 1373 */
+extern int pressedBreakDelete(void);                              /* 16E1 */
+extern int pressedBreakView(void);                                /* 170A */
+extern int pressedBreakAt(void);                                  /* 17EB */
+extern int pressedBreakNew(void);                                 /* 1A5E */
+extern int pressedBreakModify(void);                              /* 1A71 */
+extern int listBreakpoints(void far *list, int line, int event);  /* 1A84 */
+extern int keyBreakpoints(void far *list, int key);               /* 1CEE */
+
+/* ovr143, 11B7 */
+extern int pressedIgnore(void);                                   /* 00BD */
+extern int listCallStack(void far *list, int line, int event);    /* 0223 */
+extern int checkExpression(void far *field, int key, int event);  /* 033D */
+extern int checkResult(void far *field, int key, int event);      /* 0374 */
+extern int checkNewValue(void far *field, int key, int event);    /* 03AB */
+extern int pressedEvaluate(void);                                 /* 0572 */
+extern int pressedModify(void);                                   /* 0594 */
+extern int checkHeapSize(void far *field, int key, int event);    /* 0AC0 */
+
+/* ovr148, 11CF */
+extern void beginPreferences(void far *control, int event);       /* 0028 */
+extern int checkTabSize(void far *field, int key, int event);     /* 007D */
+extern int donePreferences(int answer);                           /* 00B1 */
+extern void beginMouseOptions(void far *control, int event);      /* 00EA */
+extern int doneMouseOptions(int answer);                          /* 0105 */
+extern void beginEditorOptions(void far *control, int event);     /* 0134 */
+extern int doneEditorOptions(int answer);                         /* 0140 */
+extern int hitMouseSpeed(void far *control, int column, int row); /* 0162 */
+extern int letterMouseSpeed(void far *control, char key);         /* 018A */
+extern int runMouseSpeed(void far *control);                      /* 01B0 */
+extern void drawMouseSpeed(void far *control, int event);         /* 046C */
+extern int checkExtension(void far *field, int key, int event);   /* 0581 */
+extern int keyDeleteLine(void far *list, int key);                /* 05D6 */
+
+/* ovr150, 11EC */
+extern int listFiles(void far *list, int line, int event);        /* 00C2 */
+extern void drawFileInfo(void far *control, int event);           /* 1D98 */
+extern int checkFileName(void far *field, int key, int event);    /* 1EC2 */
+extern int pressedReplaceFile(void);                              /* 22E8 */
+extern int pressedOpenFile(void);                                 /* 22FE */
+extern int pressedFileOk(void);                                   /* 231A */
+extern int pressedChdir(void);                                    /* 23A3 */
+extern int pressedDirOk(void);                                    /* 23BB */
+extern int pressedRevert(void);                                   /* 23C7 */
+extern int checkDirectory(void far *field, int key, int event);   /* 24E1 */
+
+/* ovr151, 11F4 */
+extern int pressedReplaceOk(void);                                /* 1A1F */
+extern int pressedReplaceAll(void);                               /* 1A27 */
+extern int pressedLineOk(void);                                   /* 1B18 */
+extern int pressedAllTheRest(void);                               /* 1D21 */
+extern int pressedReplaceNo(void);                                /* 1D29 */
+
+/* ovr163, 123A */
+extern void drawAbout(void far *control, int event);              /* 01C8 */
+extern int letterAbout(void far *control, char key);              /* 0220 */
+
+/* ovr165, 1245 */
+extern int pressedInspectOk(void);                                /* 07C5 */
+
+/* ovr168, 1254 */
+extern void drawMessage(void far *control, int event);            /* 03B7 */
+extern int pressedYes(void);                                      /* 03CE */
+extern int pressedNo(void);                                       /* 03D6 */
+extern int pressedMsgCancel(void);                                /* 03DE */
+extern int pressedRetry(void);                                    /* 03E6 */
+extern int pressedEnter(void);                                    /* 03EE */
+
+/* ovr169, 125A */
+extern int pressedCrossRef(void);                                 /* 019C */
+extern int pressedPrevious(void);                                 /* 01AB */
+extern int pressedContents(void);                                 /* 01BA */
+extern int pressedIndex(void);                                    /* 01C9 */
+extern int hitHelpPage(void far *control, int column, int row);   /* 0324 */
+extern int letterHelpPage(void far *control, char key);           /* 0374 */
+extern int runHelpPage(void far *control);                        /* 037D */
+extern void drawHelpPage(void far *control, int event);           /* 0425 */
+
+/* ovr170, 125F */
+extern int listTranslators(void far *list, int line, int event);  /* 099C */
+extern int checkOutputPath(void far *field, int key, int event);  /* 0A26 */
+extern int listIncludes(void far *list, int line, int event);     /* 0C9E */
+extern void beginAddItem(void far *control, int event);           /* 0E37 */
+extern int pressedAddItem(void);                                  /* 0EAF */
+extern int doneAddItem(int answer);                               /* 0F65 */
+
+/* ovr172, 1268 */
+extern int listWindows(void far *list, int line, int event);      /* 080A */
+extern int pressedDeleteWindow(void);                             /* 0841 */
+
+/* ovr182, 12AB */
+extern int pressedTransferEdit(void);                             /* 2020 */
+extern int pressedTransferDelete(void);                           /* 23A2 */
+extern int pressedTransferNew(void);                              /* 241C */
+extern int pressedTransferModify(void);                           /* 244B */
+extern int checkProgramPath(void far *field, int key, int event); /* 2453 */
+extern int listTransfers(void far *list, int line, int event);    /* 24A6 */
+
+/* seg011, 0074 */
+extern void drawApplication(void far *control, int event);        /* 1370 */
+extern int pressedDosStandard(void);                              /* 1595 */
+extern int pressedDosOverlay(void);                               /* 15E1 */
+extern int pressedWindowsApp(void);                               /* 162D */
+extern int pressedWindowsDll(void);                               /* 1679 */
+
+#endif

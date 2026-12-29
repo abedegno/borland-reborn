@@ -20,7 +20,8 @@ import contextlib, glob, importlib, io
 def special(path):
     """the module that checks a file which is not C code, or None"""
     t = open(path, encoding='latin1').read(4000)
-    name = 'ideasm' if path.upper().endswith('.ASM') else 'idedata' if re.search(r'opts:.* -zT', t) else None
+    asm = path.upper().endswith('.ASM')
+    name = 'idedata' if asm and '; only data' in t else 'ideasm' if asm else 'idedata' if re.search(r'opts:.* -zT', t) else None
     if name and not os.path.exists(os.path.join(TOOLS, name + '.py')):
         sys.exit('%s needs tools/%s.py, which is not there yet' % (path, name))
     return name and importlib.import_module(name)

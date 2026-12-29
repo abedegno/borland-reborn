@@ -24,7 +24,7 @@ extern char systemPath[];		/* where BC.EXE is */
 /* DS:8AFA 8AFE: what the heap got; not IDEMAIN.C's own: the linker would have put them elsewhere */
 extern long extendedMemory, expandedMemory;
 
-extern int showMessageWindow(void);
+extern int removeMessages(void);
 extern void takeOptions(void);
 extern int compileFile(char *name);
 extern int translateFile(char *name);

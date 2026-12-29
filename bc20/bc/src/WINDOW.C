@@ -28,7 +28,7 @@ extern void listLines(struct window near *w);		/* 117C:0080 */
 #define DRAG_LEFT_BOTTOM 0xFFB3
 #define DRAG_CORNER	0xFFB4
 #define MOVE		0xFFB5
-#define SLIDER_MOVED	0xF100		/* MOUSE_AT has the new place of the slider */
+#define SLIDER_MOVED	0xF100		/* lastKey->at has the new place of the slider */
 #define LINE_UP		0x13
 #define LINE_DOWN	0x14
 #define COLUMN_LEFT	0x15
@@ -72,7 +72,7 @@ extern char arrowUp[], arrowDown[], barSlider[], arrowLeft[], arrowRight[], corn
 extern char editorColours[], outputColours[], messageColours[], watchColours[], helpColours[], clipboardColours[];	/* DS:1407, 1416, 1425, 1434, 1451, 1443 */
 extern char inspectorColours[], projectColours[];	/* DS:149D, 148E */
 extern char boxColours[], listBoxColours[];		/* DS:1461, 14E3 */
-extern char far outputTitle[], far messageTitle[], far watchTitle[], far helpTitle[], far registerTitle[], far thirdBoxTitle[];	/* 12A6:04C0, 04B6, 04AE, 04C9, 04D0, 04EA */
+extern char far outputTitle[], far messageTitle[], far watchTitle[], far helpTitle[], far cpuTitle[], far compilingTitle[];	/* 12A6:04C0, 04B6, 04AE, 04C9, 04D0, 04EA */
 extern char far blankLine[], far tooManyToTile[];		/* 12A6:0258, 095B */
 extern char projectTitle[];				/* DS:9F50 */
 extern void drawEditor(struct window near *w);		/* 11F4 */
@@ -86,7 +86,7 @@ extern void drawProject(struct window near *w);		/* 125F */
 struct box boxes[3] = {
 	{ boxColours, 0, -1, 0, 24, 79, 24, 0, ' ', 0 },
 	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, ' ', 1 },
-	{ listBoxColours, thirdBoxTitle, -1, 19, 7, 59, 19, 5, ' ', 1 }
+	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, ' ', 1 }
 };
 struct windowKind windowKinds[] = {
 	{ editorColours, 0, 1, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, ' ', drawEditor },
@@ -95,7 +95,7 @@ struct windowKind windowKinds[] = {
 	{ watchColours, watchTitle, 6, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, ' ', drawWatches },
 	{ helpColours, helpTitle, 8, 0, 25, 1, { 15, 5, 64, 21 }, USUAL_FLAGS, 1, 5, 0, drawHelp },
 	{ clipboardColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
-	{ messageColours, registerTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, ' ', drawRegisters },
+	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, ' ', drawRegisters },
 	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, ' ', drawInspector },
 	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, ' ', drawProject }
 };
@@ -676,22 +676,22 @@ static int near dragDown(struct window near *w, unsigned top, unsigned bottom, u
 	register unsigned part;
 
 	part = first = partAt(top, bottom, sliderAt(top, bottom, OF(w, down)));
-	showMouse(1);
+	watchMoves(1);
 	for (;;) {
 		if ((key = keyOf(nextEvent())) == MOUSE_UP) {
 			pushKey(command(DOWN_SLIDER_MOVED));
 			break;
 		}
 		if (key != MOUSE_MOVED) continue;
-		if ((column = (unsigned char)MOUSE_AT - 1) < barColumn - 2 || barColumn + 2 < column) {
+		if ((column = (unsigned char)lastKey->at - 1) < barColumn - 2 || barColumn + 2 < column) {
 			if (part != first) changeSliderDown(w, part = first);
-		} else if ((row = (unsigned char)(MOUSE_AT >> 8) - 1) < top) {
+		} else if ((row = (unsigned char)(lastKey->at >> 8) - 1) < top) {
 			if (part) changeSliderDown(w, part = 0);
 		} else if (bottom < row) {
 			if (part != WHOLE) changeSliderDown(w, part = WHOLE);
 		} else changeSliderDown(w, part = partAt(top, bottom, row));
 	}
-	showMouse(0);
+	watchMoves(0);
 	return part;
 }
 
@@ -702,22 +702,22 @@ static int near dragAcross(struct window near *w, unsigned left, unsigned right,
 	register unsigned part;
 
 	part = first = partAt(left, right, sliderAt(left, right, OF(w, across)));
-	showMouse(1);
+	watchMoves(1);
 	for (;;) {
 		if ((key = keyOf(nextEvent())) == MOUSE_UP) {
 			pushKey(command(ACROSS_SLIDER_MOVED));
 			break;
 		}
 		if (key != MOUSE_MOVED) continue;
-		if ((row = (unsigned char)(MOUSE_AT >> 8) - 1) < barRow - 2 || barRow + 2 < row) {
+		if ((row = (unsigned char)(lastKey->at >> 8) - 1) < barRow - 2 || barRow + 2 < row) {
 			if (part != first) changeAcrossSlider(w, part = first);
-		} else if ((column = (unsigned char)MOUSE_AT - 1) < left) {
+		} else if ((column = (unsigned char)lastKey->at - 1) < left) {
 			if (part) changeAcrossSlider(w, part = 0);
 		} else if (right < column) {
 			if (part != WHOLE) changeAcrossSlider(w, part = WHOLE);
 		} else changeAcrossSlider(w, part = partAt(left, right, column));
 	}
-	showMouse(0);
+	watchMoves(0);
 	return part;
 }
 
@@ -732,9 +732,9 @@ int keyForClick(int key)
 
 	w = 0;
 	raisePage(1);
-	if ((page = pageAt(MOUSE_AT, &hit)) != currentPage()) return 0;
+	if ((page = pageAt(lastKey->at, &hit)) != currentPage()) return 0;
 	for (w = 0, i = 0; i < windowCount; ++i, ++w) if (OF(w, page) == page) break;
-	if (i >= windowCount || !(flags = OF(w, flags)) || isInWindow(MOUSE_AT)) return 0;
+	if (i >= windowCount || !(flags = OF(w, flags)) || isInWindow(lastKey->at)) return 0;
 	isInspector = OF(w, inspector) ? 1 : 0;
 	if (OF(w, editor)) indent = EDITOR_INDENT;
 	else indent = 0;
@@ -744,8 +744,8 @@ int keyForClick(int key)
 	right = left + OF(w, place.right) - OF(w, place.left);
 	downSlider = sliderAt(top + 2, bottom - 2, OF(w, down));
 	acrossSlider = sliderAt(left + indent + 3, right - 2 - 1, OF(w, across));
-	row = (unsigned char)(MOUSE_AT >> 8) - 1;
-	column = (unsigned char)MOUSE_AT - 1;
+	row = (unsigned char)(lastKey->at >> 8) - 1;
+	column = (unsigned char)lastKey->at - 1;
 	if (right == column) {
 		if (flags & HAS_CORNER) {
 			if (bottom == row) return command(DRAG_CORNER);
@@ -756,7 +756,7 @@ int keyForClick(int key)
 			if (bottom - 1 == row) return mouseKey(LINE_DOWN);
 			if (downSlider == row) {
 				if (bottom < 4) return 0;
-				MOUSE_AT = dragDown(w, top + 2, bottom - 2, column);
+				lastKey->at = dragDown(w, top + 2, bottom - 2, column);
 				return SLIDER_MOVED;
 			}
 			if (top + 2 <= row && row < downSlider) return mouseKey(PAGE_UP);
@@ -771,7 +771,7 @@ int keyForClick(int key)
 			if (left + indent + 2 == column) return mouseKey(COLUMN_LEFT);
 			if (right - 2 == column) return mouseKey(COLUMN_RIGHT);
 			if (acrossSlider == column) {
-				MOUSE_AT = dragAcross(w, left + indent + 3, right - 2 - 1, row);
+				lastKey->at = dragAcross(w, left + indent + 3, right - 2 - 1, row);
 				return SLIDER_MOVED;
 			}
 			if (left + indent + 3 <= column && column < acrossSlider) return mouseKey(PAGE_LEFT);

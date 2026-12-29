@@ -76,7 +76,7 @@ extern unsigned windowCount;		/* DS:A5B0 */
 
 #define PAGE_OF(w)	OF(w, page)
 
-extern int windowColour;		/* DS:00A0 */
+extern int screenSize;		/* DS:00A0 */
 extern char far *lineColours;		/* DS:A5AA: the colours of the window whose lines are drawn */
 
 /* a small window without scroll bars, one of three: the bottom line of the screen, the list in a dialog (inferred),

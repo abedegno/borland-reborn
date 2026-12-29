@@ -576,7 +576,7 @@ void far putMessage(char far *arguments, unsigned number, char far *function, un
 	length = 10;
 	newFile = 0;
 	newFunction = 0;
-	if (JOB == EVALUATE_JOB) debuggerError(arguments, number);
+	if (JOB == EVALUATE_JOB) expressionError(arguments, number);
 	if (messagesFull) return;
 	if (CURRENT_FILE_NAME) {
 		STRING_COPY(file, MK_FP(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));

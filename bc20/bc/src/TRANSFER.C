@@ -1,0 +1,14 @@
+/* target: ovr188 */
+/* opts: -mm -p -Y -O -Z -d -y -zRTRANSFER_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* TRANSFER.C: the programs of the system menu, as the IDE comes; Options|Transfer changes them */
+#include "TRANSFER.H"
+
+transferProgram transferPrograms[] = {
+	{ 0, "~GREP", "grep", "-n+ $MEM(64) $NOSWAP $PROMPT $CAP MSG(GREP2MSG)void *.c ", SHIFT_F2 },
+	{ TRANSLATOR, "~Turbo Assembler", "TASM", "/MX /ZI /O $TASM", SHIFT_F3 },
+	{ 0, "Turbo ~Debugger", "td", "$EXENAME", SHIFT_F4 },
+	{ 0, "Turbo ~Profiler", "tprof", "$EXENAME", SHIFT_F5 },
+	{ TRANSLATOR, "R~esource Compiler", "RC", "$RC", SHIFT_F6 },
+	{ TRANSLATOR, "~Import Librarian", "IMPLIB", "$IMPLIB", SHIFT_F7 },
+	LAST_PROGRAM
+};

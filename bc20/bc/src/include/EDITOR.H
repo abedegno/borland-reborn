@@ -4,12 +4,31 @@
 
 typedef void far *windowHandle;		/* an editor window: its handle is the segment */
 
+struct textPlace { int column, line; };
+struct textMark { int line, column; };
+#define MARKS	4
+
+/* where a window stands in its text; the project keeps it for a file that is closed */
+struct windowState {
+	struct textPlace cursor, corner;
+	struct textMark marks[MARKS];
+	struct textPlace blockStart, blockEnd;
+	int blockHidden;		/* 0 or BLOCK_HIDDEN */
+};
+#define BLOCK_HIDDEN	0x0008
+
 struct editorWindow {
 	unsigned page;
-	char unused[22];
+	char unused[18];
+	int flags;			/* BLOCK_HIDDEN */
+	char unused2[2];
 	unsigned far *text;		/* segment and offset of the segment that has the text */
-	char unused2[64];
+	char unused3[56];
+	struct textPlace corner, cursor;	/* corner: what the window shows at the top left (inferred) */
 	int column, line;
+	struct textPlace blockStart, blockEnd;
+	char unused4[8];
+	struct textMark marks[MARKS];
 };
 struct editorText {
 	char unused[160];
@@ -21,6 +40,7 @@ struct editorText {
 
 /* orders for an editor window */
 #define SHOW_PLACE	0xFF35		/* the line and column in its record have changed */
+#define GO_TO_PLACE	0xFF61		/* int line, int column */
 #define REDRAW_WINDOW	0xFF3F
 #define REDRAW_CURSOR	0xFF08
 #define FILE_SEEK	0xFF3A		/* these four treat the text as an open file: long place, int from */

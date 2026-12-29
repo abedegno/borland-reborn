@@ -1,4 +1,4 @@
-/* SHOWVAL.H: the debugger shows values, types and names as text: SHOWVAL.C (1329). The text goes to a place in memory whose segment may
+/* SHOWVAL.H: the debugger works out expressions and shows values and names as text: SHOWVAL.C (1329). The text goes to a place in memory whose segment may
    move, or stops at its end with an error for C45_SETJUMP */
 #ifndef SHOWVAL_H
 #define SHOWVAL_H
@@ -13,9 +13,28 @@ extern char valueText[256];			/* DS:B962 */
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern int far pascal C45_SETJUMP(void far *frame);
 
-extern void showValue(unsigned type, void far *at, int depth);			/* 1329:1211 */
-extern int showAddress(symbol far *nearest, unsigned number, unsigned offset);	/* 1329:0E97 */
-extern void putText(char far *text);						/* 1329:1D63 */
+typedef struct { unsigned m0, m1, m2, m3, signAndExponent; } extended;	/* 80 bits, as in LONGDBL.H of td/src */
+
+extern signed char digitsWanted;			/* DS:A94B: from the format behind the expression: 2 to 18, or another number */
+extern int resultIsError;				/* DS:A94C: -1 before, 1: resultText is a message */
+extern char far *resultText;				/* DS:A94E: where the evaluator writes */
+extern unsigned repeatCount;				/* DS:A954: from the format; 0: one value */
+
+/* ---- SHOWVAL.C */
+extern void far *findAddress(unsigned node);
+extern void storeValue(void far *to, unsigned node);
+extern unsigned valueNode(unsigned node);
+extern void expressionError(char far *arguments, unsigned number);
+extern void showExpression(unsigned node, char far *to, int far *simple);
+extern int showSymbol(symbol far *nearest, unsigned number, unsigned offset);
+extern int showValueAt(unsigned type, char far *at, unsigned size);
+extern void putFloat(extended far *value, int digits);
+extern void putHex(long n, int kind);
+extern void showDigits(long n, unsigned digits);
+extern void putUnsigned(unsigned long n);
+extern void putDecimal(long n);
+extern void putText(char far *text);
+
 extern unsigned compilerType(unsigned type);					/* 131A:117A */
 
 #endif

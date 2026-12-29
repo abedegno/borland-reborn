@@ -19,6 +19,9 @@
 #include "FILENAME.H"
 #include "FILES.H"
 #include "HANDLES.H"
+#include "KEYS.H"
+#include "MOUSE.H"
+#include "VIDEO.H"
 #include "HEAPPOOL.H"
 #include "EDITOR.H"
 #include "IDEMEM.H"
@@ -43,7 +46,7 @@
 #define NO_MEMORY	0x1000
 #define NO_NODE_LEFT	0x1001
 #define NO_SWAP_FILE	0x1003
-#define NO_HANDLE	0x1005
+#define NO_WORD_LEFT	0x1005
 
 /* a heap block that a pool or a handle holds */
 typedef unsigned block;
@@ -69,33 +72,14 @@ extern void INSTALL_BREAK_HANDLERS(int);
 extern void RESTORE_BREAK_HANDLERS(int);
 extern void installErrorHandler(void);			/* 0496:04EB: INT 24h */
 extern void restoreErrorHandler(void);			/* 0496:050D */
-extern void switchInt9(void);				/* 0043:0103 */
-extern void installKeyboard(void);			/* 0043:021B */
-extern void restoreKeyboard(void);			/* 0043:0244 */
-extern unsigned char far sessionNumber;			/* 0043:0005: how many IDEs run under this one */
 extern int emulatorInterrupt;				/* DS:00A2 */
 extern unsigned far HANDLER_TABLE[];
 extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
 extern void cdecl C0_TERMINATE(int);
 
-/* the mouse */
-extern int mouseThere;					/* DS:9F36 */
-extern unsigned userMouse, firstMouse, ideMouse, currentMouse;	/* DS:9F3A 9F3C 9F3E 9F40: handles of saved states */
-extern void MOUSE_CALL(void);				/* 056B:0006: INT 33h */
-extern void saveMouse(unsigned);			/* 056B:003E */
-extern void restoreMouse(unsigned);			/* 056B:008B */
-extern int mousePlace(void);				/* 056B:010A */
-extern void setMousePlace(int, int);			/* 056B:0126 */
-extern void hideMouse(void);				/* 056B:015F */
-
 /* the screens */
-struct screenState { int mode; char other[0x4F]; unsigned char dosMode; char more[0x3A]; char changed; char rest[0x17]; };
-extern struct screenState startScreen;			/* DS:A39C */
-extern struct screenState userScreen;			/* DS:A440 */
 extern unsigned char otherMode;				/* DS:A535 */
 extern int userScreenLost;				/* DS:2AB6 */
-extern void VIDEO_CALL(void);				/* 02C3:0091 */
-extern void getScreenState(struct screenState far *);	/* 15DA:0000 */
 extern void endScreen(void);				/* 0C25:0454 */
 extern void clearIdeScreen(void);			/* 0C25:0695 */
 extern void showIdeScreen(void);			/* 0C25:0787 */
@@ -195,13 +179,13 @@ void leaveScreen(int toUserScreen)
 	hideMouse();
 	if (toUserScreen) {
 		showUserScreen();
-		restoreMouse(userMouse);
-	} else if (startScreen.changed) {
-		_AX = startScreen.dosMode;
+		restoreMouse(usersMouse);
+	} else if (startScreen.lastRow) {
+		_AX = startScreen.mode;
 		VIDEO_CALL();
 		if (mouseThere) {
 			_AX = 0;
-			MOUSE_CALL();
+			mouseCall();
 		}
 	}
 	endScreen();
@@ -267,7 +251,7 @@ void heapTrouble(int domain, int status)
 			formatInto(text, couldNot, (char far *)"read from disk");
 			message = text;
 			break;
-		case NO_MEMORY: case NO_NODE_LEFT: case NO_HANDLE:
+		case NO_MEMORY: case NO_NODE_LEFT: case NO_WORD_LEFT:
 			if (!runningJob) {
 				switch (noMemoryMode) {
 					case 1:
@@ -465,14 +449,14 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	void far *stopped;
 	int line;
 	int mouse;
-	struct screenState now;
+	videoState now;
 	int failed;
 
 	if (flags & RUN_NOW) {
-		saveMouse(currentMouse);
+		saveMouse(savedMouse);
 		if (mouseThere) {
 			mouse = mousePlace();
-			restoreMouse(firstMouse);
+			restoreMouse(mouseAtStart);
 			setMousePlace((unsigned char)mouse, (unsigned char)((unsigned)mouse >> 8));
 		}
 		if (!(flags & SAME_SCREEN)) {
@@ -483,14 +467,14 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 				if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) userScreenLost = 1;
 				showUserScreen();
 			}
-			restoreMouse(userMouse);
+			restoreMouse(usersMouse);
 		}
 		RESTORE_BREAK_HANDLERS(!(flags & RUN_NOW) || flags & DOS_SHELL ? 1 : 0);
 		restoreErrorHandler();
 		switchInt9();
 		restoreEmulatorVector();
 	} else {
-		saveMouse(currentMouse);
+		saveMouse(savedMouse);
 		hideMouse();
 		userScreenLost = 1;
 		showUserScreen();
@@ -520,11 +504,11 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		installErrorHandler();
 		INSTALL_BREAK_HANDLERS(flags & RUN_NOW && !(flags & DOS_SHELL) ? 1 : 0);
 		if (!(flags & SAME_SCREEN)) {
-			saveMouse(userMouse);
+			saveMouse(usersMouse);
 			hideMouse();
 			if (dualMonitor) {
 				getScreenState(&now);
-				if (now.mode == userScreen.mode) {
+				if (now.adapter == userScreen.adapter) {
 					RTL_MEMMOVE(&userScreen, &now, sizeof(now));
 					if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
 						RTL_MEMMOVE(&startScreen, &userScreen, sizeof(now));
@@ -536,7 +520,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 					RTL_MEMMOVE(&startScreen, &userScreen, sizeof(now));
 			}
 		}
-		restoreMouse(currentMouse);
+		restoreMouse(savedMouse);
 	} else {
 		DEBUG_PROGRAM_STATE = 0;
 		stopped = runDebugger(0, 0L, 2, &line);
@@ -547,7 +531,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		saveMouse(ideMouse);
 		hideMouse();
 		showIdeScreen();
-		restoreMouse(currentMouse);
+		restoreMouse(savedMouse);
 	}
 	if (failed != -1) {
 		closeFiles();

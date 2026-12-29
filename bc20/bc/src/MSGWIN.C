@@ -288,7 +288,7 @@ int far useMessages(void)
 		statusText = messageStatus;
 		if ((key = listKey(messageCount, lineCount, lineWidth, &leftColumn, &currentLine, &firstLine, textWidth, 3, 0, first)) < NO_KEY) break;
 		first = 0;
-		if (key == NO_KEY && *lastKey == ' ' || key == GO_TO_SOURCE) {
+		if (key == NO_KEY && (char)lastKey->key == ' ' || key == GO_TO_SOURCE) {
 			goSourceLine();
 			trackBar();
 		}

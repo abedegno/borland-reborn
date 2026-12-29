@@ -16,7 +16,7 @@ static void near putEscaped(unsigned char c, unsigned char quote)
         if ((unsigned)c - 7 < 7) putChar(escapeLetters[c - 7]);
         else {
             putChar('x');
-            putNumber(c, 1);
+            showDigits(c, 1);
         }
     } else {
         if (c == quote || c == '\\') putChar('\\');

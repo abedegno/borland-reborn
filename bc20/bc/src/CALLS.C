@@ -50,13 +50,13 @@ char far *describeCall(unsigned number)
 			if (!frames) {
 				functionNumber = whichFunction(savedRegisters.cs, savedRegisters.ip, 0, &currentFunction);
 				if (functionNumber) {
-					showAddress(&currentFunction, functionNumber, currentFunction.offset);
+					showSymbol(&currentFunction, functionNumber, currentFunction.offset);
 					return valueText;
 				}
 			}
 			return "none";
 		}
-	arguments = showAddress(&currentFunction, functionNumber, currentFunction.offset);
+	arguments = showSymbol(&currentFunction, functionNumber, currentFunction.offset);
 	if (arguments > 1)		/* the name has the types of the parameters with it: takes them off */
 		while (*((char _seg *)*outputSegment + --outputAt) != '(')
 			;
@@ -91,11 +91,11 @@ char far *describeCall(unsigned number)
 			type = compilerType(argument.type);
 			showFlags = 0;
 			if (argument.flags.class == SC_AUTO)
-				showValue(type, FAR_POINTER(savedRegisters.ss, frameBp + argument.offset), 1);
+				showValueAt(type, FAR_POINTER(savedRegisters.ss, frameBp + argument.offset), 1);
 			else if ((char)argument.offset == REGISTER_SI)
-				showValue(type, frameSi, 2);
+				showValueAt(type, frameSi, 2);
 			else
-				showValue(type, frameDi, 2);
+				showValueAt(type, frameDi, 2);
 		}
 		symbolNumber--;
 		readEntry(T_SYMBOLS, symbolNumber, &argument);

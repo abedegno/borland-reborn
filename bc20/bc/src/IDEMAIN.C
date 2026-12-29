@@ -52,15 +52,15 @@ struct warningSwitch { char name[3]; char on; };
 
 /* and as the dialogs keep them: texts, and one bit for the button that is on */
 extern char identifierText[], errorsText[], warningsText[];	/* DS:06AE 06B2 06B7 */
-extern char thresholdText[], stackText[], heapText[];		/* DS:0A6B 0A73 0A7B */
-extern unsigned stackSize, heapSize;		/* DS:0694 0696 */
-extern unsigned startupButton, debugButton, stackButton;	/* DS:00B8 00BA 00BE */
+extern char farThresholdText[], codePackSizeText[], segmentAlignText[];		/* DS:0A6B 0A73 0A7B */
+extern unsigned codePackSize, segmentAlign;		/* DS:0694 0696 */
+extern unsigned prologKind, outputKind, assumeSsIsDs;	/* DS:00B8 00BA 00BE */
 extern char linkerDebug, compilerDebug;		/* DS:067B 067A */
 extern int stopAfter;				/* DS:069A: the result that stops a make */
 extern int alwaysCpp;				/* DS:069C */
 extern char outputDirectory[];			/* DS:0927 */
 extern int isResource;				/* DS:8936 */
-extern int saveDesktopToo;			/* DS:00A6 */
+extern int autoSaveProject;			/* DS:00A6 */
 
 /* the assembler run that the compiler has prepared */
 extern char far *TASM_OBJECT_NAME;
@@ -79,7 +79,7 @@ extern char far *RTL_STRCHR(char far *text, int c);
 extern char objectExtension[], cppExtension[], exeExtension[];	/* DS:0CD5 0CDA 0CE4 */
 extern char dllExtension[], resourceExtension[];	/* DS:0CEE 0CF8 */
 extern char notEnoughMemory[], breakHint[];		/* DS:0D14 0F69 */
-extern char far cannotFind[];				/* 12A6:09DE: "Cannot find executable: " */
+extern char far translatorMissing[];				/* 12A6:09DE: "Translator not installed: " */
 
 /* the progress window (115E) */
 extern int progressReady;				/* DS:87C2: its texts for a compile are there */
@@ -146,7 +146,7 @@ char systemPath[68];
 char objName[80];
 
 /* the window with the messages, if there are any */
-int showMessageWindow(void)
+int removeMessages(void)
 {
 	if (messageCount) {
 		startMessages(0);
@@ -162,18 +162,18 @@ void takeOptions(void)
 	formatInto(identifierText, "%d", NAME_LIMIT);
 	formatInto(errorsText, "%d", OPTION_ERROR_LIMIT);
 	formatInto(warningsText, "%d", OPTION_WARNING_LIMIT);
-	formatInto(thresholdText, "%u", FAR_DATA_THRESHOLD);
-	formatInto(stackText, "%u", stackSize);
-	formatInto(heapText, "%u", heapSize);
+	formatInto(farThresholdText, "%u", FAR_DATA_THRESHOLD);
+	formatInto(codePackSizeText, "%u", codePackSize);
+	formatInto(segmentAlignText, "%u", segmentAlign);
 
-	if (!startupButton) startupButton = 0x8000;
-	if (!debugButton) debugButton = 0x8000;
-	if (startupButton & 0xF0) startupButton <<= 4;
-	if (debugButton & 0xF0) debugButton <<= 4;
+	if (!prologKind) prologKind = 0x8000;
+	if (!outputKind) outputKind = 0x8000;
+	if (prologKind & 0xF0) prologKind <<= 4;
+	if (outputKind & 0xF0) outputKind <<= 4;
 
 	OPTION_OVERLAY_CODE = 0;
 	OPTION_WINDOWS_MODE = 0;
-	switch (startupButton) {
+	switch (prologKind) {
 		case 1: OPTION_OVERLAY_CODE = 1; break;
 		case 0x100: OPTION_WINDOWS_MODE = 1; break;
 		case 0x200: OPTION_WINDOWS_MODE = 3; break;
@@ -183,19 +183,19 @@ void takeOptions(void)
 	}
 
 	compilerDebug = linkerDebug = 0;
-	if (debugButton & 0x8001) {
+	if (outputKind & 0x8001) {
 		linkerDebug = 2;
 		compilerDebug = 1;
-	} else if (debugButton & 0x700) {
+	} else if (outputKind & 0x700) {
 		linkerDebug = 2;
 		compilerDebug = 2;
-	} else if (debugButton & 0x4800) {
+	} else if (outputKind & 0x4800) {
 		linkerDebug = 3;
 		compilerDebug = 2;
 	}
 
 	OPTION_SS_EQUALS_DS = OPTION_DS_NOT_SS = 0;
-	switch (stackButton) {
+	switch (assumeSsIsDs) {
 		case 1: OPTION_DS_NOT_SS = 1; break;
 		case 0x100: OPTION_SS_EQUALS_DS = 1; break;
 	}
@@ -223,7 +223,7 @@ int compileFile(char *name)
 		splitName(currentFile);
 		OPTION_FLAGS = 1;
 		if (!alwaysCpp && compareTexts(pathSuffix, cppExtension)) OPTION_FLAGS = 0;
-		itemObject(object);
+		fetchCurrentOutput(object);
 		checkDirectories();
 		joinName(currentFile);
 		showFile(currentFile);
@@ -236,16 +236,16 @@ int compileFile(char *name)
 		}
 		WARNINGS[26].on = WARNINGS[27].on;
 		acceptAnyName = 1;
-		beginItem(1);
-		itemOptions(options);
+		dropResults(1);
+		getLocalOptions(options);
 		expandMacros(options, 7, 1);
 		IDE_EXTRA_OPTIONS = options;
 		PCH_FILE_NAME = pchFile;
-		if (itemFlags() & NO_DEBUG_INFO) noDebugInfo = 1;
+		if (currentFlagsOfItem() & NO_DEBUG_INFO) noDebugInfo = 1;
 		else noDebugInfo = 0;
 		result = COMPILE_ONE_FILE(currentFile);
 		IDE_EXTRA_OPTIONS = 0;
-		endItem(result <= stopAfter ? 1 : 0);
+		closeCompilation(result <= stopAfter ? 1 : 0);
 		acceptAnyName = 0;
 		RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, 14);
 		linesDone += LINES_COMPILED;
@@ -268,7 +268,7 @@ int translateFile(char *name)
 	int result, program;
 
 	splitName(name);
-	if (COMPARE_NAME(pathSuffix, exeExtension) && COMPARE_NAME(pathSuffix, dllExtension)) itemTranslator(title);
+	if (COMPARE_NAME(pathSuffix, exeExtension) && COMPARE_NAME(pathSuffix, dllExtension)) translatorOfItem(title);
 	else if (forWindows) STRING_COPY(title, "~Import Librarian");
 	else STRING_COPY(title, "R~esource Compiler");
 
@@ -278,12 +278,12 @@ int translateFile(char *name)
 			if ((program = findTransfer("~Turbo Assembler", 1)) == NOT_THERE) {
 				STRING_COPY(title, "~Turbo Assembler");
 				dropTilde(title);
-				showFatal(cannotFind, title);
+				showFatal(translatorMissing, title);
 				deleteFile(TASM_SOURCE_NAME);
 				result = FAILED;
 			} else {
 				result = runTransfer(program, line) == 0 ? 0 : stopAfter + 1;
-				endItem(result <= stopAfter ? 1 : 0);
+				closeCompilation(result <= stopAfter ? 1 : 0);
 				if (result) deleteFile(TASM_OBJECT_NAME);
 				else deleteFile(TASM_SOURCE_NAME);
 			}
@@ -299,11 +299,11 @@ int translateFile(char *name)
 		isResource = COMPARE_NAME(pathSuffix, resourceExtension) == 0;
 		if ((program = findTransfer(title, 1)) == NOT_THERE) {
 			dropTilde(title);
-			showFatal(cannotFind, title);
+			showFatal(translatorMissing, title);
 			result = FAILED;
 		} else {
-			itemOptions(line);
-			if (line[0] == 0 && !(itemFlags() & OWN_OPTIONS) && (number = transferByTitle(title)) != NOT_THERE)
+			getLocalOptions(line);
+			if (line[0] == 0 && !(currentFlagsOfItem() & OWN_OPTIONS) && (number = transferByTitle(title)) != NOT_THERE)
 				addTransferOptions(number, line);
 			copyText(shown, line);
 			expandMacros(shown, 7, 0);
@@ -316,7 +316,7 @@ int translateFile(char *name)
 			paintMark(3, (cursorPlace() >> 8) + 1, shown, 0);
 			showHint(breakHint);
 			result = runTransfer(program, line) == 0 ? 0 : stopAfter + 1;
-			endItem(result <= stopAfter ? 1 : 0);
+			closeCompilation(result <= stopAfter ? 1 : 0);
 		}
 		progressReady = 0;
 		prepareProgress(1);
@@ -336,7 +336,7 @@ char *programSource(char *to)
 
 	if (projectName[0]) {
 		if (projectOpen) {
-			if (programItem(&number) == -1) {	/* match: the same as after the if, so BCC joins the two */
+			if (findNextItem(&number) == -1) {	/* match: the same as after the if, so BCC joins the two */
 				STRING_COPY(to, WINDOW_FILE_NAME(editorOnTop()));
 				return to;
 			}
@@ -386,7 +386,7 @@ int buildAll(void)
 	int result;
 
 	deleteFile(pchFile);
-	forgetTimes();
+	removeAllLists();
 	restoreDebugger();
 	closeMenus(-1);
 	if ((result = buildProject()) == DONE) result = makeExe(result);
@@ -424,12 +424,12 @@ int compileOnTop(void)			/* the file of the editor on top */
 	progressReady = 0;
 	beginProgress(1);
 	prepareProgress(1);
-	selectItem(name);
+	setCurrentItem(name);
 	result = translateFile(name);
 	showRoom();
 	result = result == STOPPED ? INTERRUPTED : COMPILED;
 	key = closeProgress(result);
-	deselectItem();
+	stopMaking();
 	showProjectWindow();
 	catchDepth--;
 	return key;
@@ -570,7 +570,7 @@ int cdecl main(int count, char far * far *arguments)
 		showStatus(makingStatus);
 		if (batchMode == MAKE_ONLY) makeProgram();
 		else buildAll();
-		if (saveDesktopToo) saveProject();
+		if (autoSaveProject) saveProject();
 		leaveScreen(1);
 		for (i = 1; i <= messageCount; i++) {
 			writeMessageAsText(i);

@@ -3,6 +3,8 @@
 #ifndef HANDLES_H
 #define HANDLES_H
 
+#define NO_HANDLE	0xFFFF		/* there is no memory */
+
 extern void initHandles(void (*outOfHandles)(void));		/* 0AC8:0002 */
 extern unsigned allocHandle(unsigned size);			/* 0AC8:009E: 0xFFFF when there is no memory */
 extern void freeHandle(unsigned handle);			/* 0AC8:00CE */
