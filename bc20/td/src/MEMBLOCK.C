@@ -1,14 +1,14 @@
 /* target: ovr161 */
 /* tdw: seg039_0CF8 */
 /* opts: -mm -O -d -Y -Z */
-/* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. The names give the stub order */
+/* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. */
 #include <io.h>
 #include "PROGRAM.H"
 
 #define PART	128
 
-/* bug: goes upwards always, so a block that is copied to a higher address inside itself is damaged when it is longer than
-   PART */
+/* bug (read, not run): goes upwards always, so a block that is copied to a higher address inside itself is damaged when it
+   is longer than PART */
 void far pascal copyMemory(address to, address from, register int n)
 {
 	int part;

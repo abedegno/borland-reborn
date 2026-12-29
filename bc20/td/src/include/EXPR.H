@@ -353,7 +353,10 @@ void far pascal narrowReal(char number);
 void far lookInVisibleOnly(void);
 void far pascal placeOfResult(address *at, int *type, int *own, unsigned *mask);
 char * far lastComma(char *text);
-int far pascal parseRange(char **text, address *to, int what, int *scope);
+int far pascal parseTypedAddressOrValue(char **text, address *to, int what, int *scope);
+#define A_NUMBER	0		/* what it is to find */
+#define AN_ADDRESS	1
+#define A_PLACE		2		/* an address, or a place that is not in the program's memory, such as a register */
 int far tellError(void);
 void far forgetFrameAddress(void);
 int far pascal valueAtPlace(char *text, address *context, address *to, int *type, unsigned *mask, char report);

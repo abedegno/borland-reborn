@@ -50,7 +50,7 @@ void far * far pascal findSorted(void *key, char far *array, int count, int size
 #ifdef PROFILER
 #include "SYMTAB.H"
 
-/* the record of a segment in the symbol table */
+/* the record of a segment in the symbol table; nothing of a search, but it is in this segment */
 segmentRecord far * far pascal codeSegmentNumber(register int number)
 {
 	return recordAt(number, T_SEGMENTS);

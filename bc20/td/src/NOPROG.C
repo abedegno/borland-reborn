@@ -13,6 +13,8 @@
 
 #define MONITOR_NEWPSP	0x19		/* function of TD386: a new PSP for the one in AX; 0 when it cannot */
 #define DOS_CHILDPSP	0x5500		/* makes a PSP at DX; SI is the end of its memory */
+#define PSP_COMMAND	0x80		/* in a PSP: the arguments */
+#define PSP_BYTES	0x100
 #define DUMMY_SIZE	0x1000		/* paragraphs */
 
 /* target->makePsp when the program is on the other machine */
@@ -47,9 +49,9 @@ void far makeProgramPsp(void)
 	currentDta = getdta();
 	switchPsp(ourPsp);
 	programCs = programStack = regsOfDebuggee.ds = regsOfDebuggee.es = pspNow;
-	REG16(esp) = 0x80;
+	REG16(esp) = PSP_COMMAND;		/* so the stack is in the PSP, too */
 	setStartFlags();
-	programCounter.offset = 0x100;
+	programCounter.offset = PSP_BYTES;
 }
 
 void far startWithoutProgram(void)

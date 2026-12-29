@@ -496,8 +496,8 @@ _downCells	DS:940A	provisional
 _dragging	DS:940E	provisional
 _dragHints	DS:57CA	provisional
 _drawFile	1B2E:0039	provisional
-_drawKeyLine	1AB3:0025	provisional
-_drawMenuLine	1012:032D	provisional
+_drawTopLine	1AB3:0025	provisional
+_drawHintLine	1012:032D	provisional
 _drawnLine	DS:94FC	provisional
 _drawOnePane	13FC:05A0	provisional
 _drawProfileTotals	19D3:0048	provisional

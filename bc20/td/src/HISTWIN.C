@@ -3,7 +3,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr174 */
 /* HISTWIN.C: the Execution history window. Its first pane has the instructions that can be taken back (HISTORY.C), the second
-   the places where the program has read a key (KEYLOG.C); Turbo Debugger for Windows does not have it. The functions of the panes are in an overlay of their own, ovr174 */
+   the places where the program has read a key (KEYLOG.C); Turbo Debugger for Windows does not have it. The functions of the
+   panes are in an overlay of their own */
 #include "MSGWIN.H"
 #include "MESSAGES.H"
 #include "HINTTEXT.H"
@@ -32,7 +33,7 @@ typedef struct {
 #define DATA(w)		((historyData *)(w)->data)
 
 extern menuItem stepItems[], stopItems[];
-menu stepMenu = { stepItems, 0, 0, 0, ML_BAR, 0 };
+menu stepMenu = { stepItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem stepItems[] = {
 	{ "Inspect", 'I', showInstruction, 0, 0, 560, 0, 0, MI_CLOSES, HT_CALLS_INSPECT },
 	{ "Reverse execute", 'R', reverseExecute, 0, 0, 561, 0, 1, MI_CLOSES, HT_HISTORY_REVERSE },
@@ -40,7 +41,7 @@ menuItem stepItems[] = {
 	{ 0 }
 };
 #ifndef TDW
-menu stopMenu = { stopItems, 0, 0, 0, ML_BAR, 0 };
+menu stopMenu = { stopItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem stopItems[] = {
 	{ "Inspect", 'I', showKeystrokeCode, 0, 0, 563, 0, 0, MI_CLOSES, HT_HISTORY_INSPECT },
 	{ "Keystroke restore", 'K', restoreKeystroke, 0, 0, 564, 0, 0, MI_CLOSES, HT_HISTORY_REPLAY },
@@ -54,7 +55,7 @@ paneType stepsPane = { showStepPane, instructionPaneKey, 0, markSteps, &stepMenu
 paneType stopsPane = { showKeystrokes, stopsPaneKey, 0, markStopLine, &stopMenu, STOPS_HELP };
 #endif
 place leastHistory = { 30, 6 }, historyWindowSize = { 45, 8 };
-windowType historyWindow = { &leastHistory, 5, WB_SINGLE, arrangeHistory, disposeHistoryLists, W_HISTORY, sizeof(historyData) };
+windowType historyWindow = { &leastHistory, SET_OTHER, WB_SINGLE, arrangeHistory, disposeHistoryLists, W_HISTORY, sizeof(historyData) };
 
 /* ---- the panes */
 #ifndef TDW
@@ -233,7 +234,7 @@ int far restoreKeystroke(register window *w)
 				redrawCpu();
 				changedKind(W_EVERY);
 				forgetSourceFile();
-				reloadingPart = 2;
+				reloadingPart = RELOAD_TO_START;
 				runToStart();
 			} else {
 				recordAgain();

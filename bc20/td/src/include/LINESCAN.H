@@ -1,10 +1,10 @@
-/* LINESCAN.H: the points where the debugger has to look while a line runs (LINESCAN.ASM, seg043) */
+/* LINESCAN.H: the points where the debugger has to look while a line runs (LINESCAN.ASM) */
 #ifndef LINESCAN_H
 #define LINESCAN_H
 
 #include "TD.H"
 
-/* ---- LINESCAN.ASM (seg043): puts INT 3 at the instructions of a line where the debugger has to look, and at the places
+/* ---- LINESCAN.ASM: puts INT 3 at the instructions of a line where the debugger has to look, and at the places
    where the line can be left. Between them the program runs at full speed */
 typedef struct {
 	address at;
@@ -35,8 +35,8 @@ void far takeScanPoint(void);			/* the one that findScanPoint() has found */
 void far putScanPoint(void);
 void far addExit(unsigned segment, unsigned offset);
 int far isInLine(unsigned segment, unsigned offset);
-extern char startsPassed;		/* 9DBBh: POINT_AGAIN was reached */
-extern char startKind;		/* 9DBAh: what POINT_AGAIN has replaced, or -1 */
-extern char codeStops[];		/* 9B90h */
+extern char startsPassed;		/* POINT_AGAIN was reached */
+extern char startKind;		/* what POINT_AGAIN has replaced, or -1 */
+extern char codeStops[];
 
 #endif

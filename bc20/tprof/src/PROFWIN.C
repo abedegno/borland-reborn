@@ -69,7 +69,7 @@ place filterPlace = { 0, 1 }, runPlace = { 0, 2 }, sortPlace = { 31, 2 };
 paneType areasPane = { showTheAreas, profileKeyPressed, 0, markArea, &profileMenu, 120 };
 paneType totalsPane = { drawProfileTotals };
 place leastProfile = { 40, 7 }, usualProfile = { 60, 9 };
-windowType profileWindow = { &leastProfile, 3, WB_SINGLE, placeThePanes, disposeProfile, W_PROFILE, sizeof(profileData) };
+windowType profileWindow = { &leastProfile, SET_DATA, WB_SINGLE, placeThePanes, disposeProfile, W_PROFILE, sizeof(profileData) };
 
 char printsBoth;			/* SHOW_BOTH is printed: printOneArea() is called twice for each area */
 char staleProfile;			/* the list has to be made anew */
@@ -139,11 +139,10 @@ int far profileKeyPressed(register window *w, register int key)
 	return answer;
 }
 
-#define PM_KEEP		0x4000		/* what markCurrentItem() gets for PM_SHOW */
 int far markArea(register window *w, register int what)
 {
 	if (what == PM_SHOW)
-		what |= PM_KEEP;
+		what |= BA_DRAW_VERTICAL;	/* the list pane sees only the vertical bar */
 	else if (what & PM_SIDEWAYS)
 		return 0;
 	return markCurrentItem(w, DATA(w)->lines, what, 0);
@@ -901,8 +900,8 @@ dialogItem profileOptionItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Name", 'N', { 0 }, 112, HT_PROFILE_SORT },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Address", 'A', { 0 }, 112, HT_PROFILE_SORT },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Frequency", 'F', { 0 }, 112, HT_PROFILE_SORT },
-	{ DI_BUTTON, { 38, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 38, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 38, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 38, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 38, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 121, HT_HELP },
 	{ DI_END }
 };

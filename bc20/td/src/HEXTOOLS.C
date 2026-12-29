@@ -15,7 +15,6 @@
 #define GROUP5_CALL_FAR	(3 << 3)
 #define LONGEST_GROUP5	4
 
-#define A_NUMBER	0		/* for parseRange() */
 
 char far pascal byteAt(register unsigned segment, register unsigned offset)
 {
@@ -119,12 +118,12 @@ int far pascal twoNumbers(char *text, int *first, register int *second)
 	register int found = 0;
 
 	number.segment = 0;
-	if (parseRange(&text, &number, A_NUMBER, 0)) {
+	if (parseTypedAddressOrValue(&text, &number, A_NUMBER, 0)) {
 		found = 1;
 		*first = number.offset;
 		*second = 0;
 		if (*text) {
-			if (parseRange(&text, &number, A_NUMBER, 0)) {
+			if (parseTypedAddressOrValue(&text, &number, A_NUMBER, 0)) {
 				found = 2;
 				*second = number.offset;
 			} else
@@ -135,6 +134,7 @@ int far pascal twoNumbers(char *text, int *first, register int *second)
 }
 #endif
 
+/* a comparison for sorting: 1, 0 or -1 */
 int far pascal compareNumbers(register unsigned a, register unsigned b)
 {
 	if (a > b)

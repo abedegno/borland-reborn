@@ -101,7 +101,7 @@ menuItem sourceItems[] = {
 #define MODULE_HELP	106
 paneType sourcePane = { showModulePane, moduleWindowKey, 0, markInModule, &sourceMenu, MODULE_HELP };
 place leastSource = { 30, 3 }, usualSource = { 50, 12 };
-windowType sourceWindow = { &leastSource, 2, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
+windowType sourceWindow = { &leastSource, SET_TEXT, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
 
 list *printedModules;		/* numbers of modules; -1: all of them */
 char addWanted;			/* what the commands of changeMenu do: CH_ADD or CH_REMOVE */
@@ -271,7 +271,7 @@ int far pickWithSource(void)
 		showMessage(&errors[NO_PROGRAM]);
 	else if (!sourceModules())
 		showMessage(&errors[NO_MODULES]);
-	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0) {
+	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0) {
 		at.module = sourceModule(n);
 		at.file = 0;
 		if (checkFileFound(&at, 1))
@@ -287,9 +287,9 @@ int far pickModuleToUse(void)
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
 	else if (symbolTable->units) {
-		if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, 0, (lineCounter)countModuleRecords, 0, 0, 1)) != 0)
+		if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, 0, (lineCounter)countModuleRecords, 0, 0, FIND_SORTED)) != 0)
 			return sortedNameNumber(n);
-	} else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0)
+	} else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0)
 		return sourceModule(n);
 	return 0;
 }
@@ -612,7 +612,7 @@ int far pascal chooseFileIn(register int module)
 	register int n;
 
 	if ((n = pickFromList(&headings[PICK_FILE], (lineText)fileNameFor, 0, (lineCounter)filesCount, 0,
-	    (void far *)(unsigned long)(unsigned)module, 0)) != 0) {
+	    (void far *)(unsigned long)(unsigned)module, FIND_NOTHING)) != 0) {
 		at.file = n - 1;
 		at.module = module;
 		if (checkFileFound(&at, 1))
@@ -719,7 +719,7 @@ int far chooseModuleList(void)
 			addItem(printedModules, (void *)module);
 	}
 	if (listCount(printedModules) > 1) {
-		if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameToPrint, 0, (lineCounter)linesInList, 0, 0, 0)) != 0
+		if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameToPrint, 0, (lineCounter)linesInList, 0, 0, FIND_NOTHING)) != 0
 		 && openPrinter()) {
 			setState(STATE_WAIT);
 			module = (int)listItem(printedModules, module);
@@ -753,8 +753,8 @@ dialogItem optionsItems[] = {
 	{ DI_TEXT, { 19, 1 }, { 14, 2 }, BOX, "Timing" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 207, HT_MODULE_TIMING },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 207, HT_MODULE_TIMING },
-	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 13, 7 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 13, 7 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 353, HT_HELP },
 	{ DI_END }
 };
@@ -772,8 +772,8 @@ dialogItem stackItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "All callers", 'l', { 0 }, 351, HT_CALLERS_STACK },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate caller", 'I', { 0 }, 351, HT_CALLERS_STACK },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "None", 'N', { 0 }, 351, HT_CALLERS_STACK },
-	{ DI_BUTTON, { 3, 6 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 13, 6 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 3, 6 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 13, 6 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 27, 6 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 124, HT_HELP },
 	{ DI_END }
 };

@@ -2,7 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr123 */
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
-   window, which have some of these panes. The panes are in an overlay of their own, ovr123; ovr122 has the commands of the
+   window, which have some of these panes. The panes are in an overlay of their own; the other one has the commands of the
    local menus and opens the windows */
 #include "WINDOWS.H"
 #include "SYMBOLS.H"
@@ -83,7 +83,7 @@ registerEntry registers386[15] = {
 	{ fsText, VALUE(fs) }, { gsText, VALUE(gs) }, { ssText, VALUE(ss) }, { csText, VALUE(cs) }, { ipText, VALUE(ip) }
 };
 
-/* the fixed numbers of more types; which is which follows from itemTypes[] (inferred) */
+/* the fixed numbers of two more types */
 #define TYPE_EXTENDED	0x10
 #define TYPE_REAL48	0x11
 /* by DA_ */
@@ -319,7 +319,7 @@ int far flagsTakesKey(register window *w, register int key)
 int far scrollRegisterList(window *w, register int what)
 {
 	if (what == PM_SHOW || what == PM_HIDE)
-		what |= 0x4000;
+		what |= BA_DRAW_VERTICAL;	/* the list pane sees only the vertical bar */
 	else if (what & PM_SIDEWAYS)
 		return 0;
 	return markCurrentItem(w, CPU(w)->registers, what, 0);
@@ -343,7 +343,7 @@ int far selectInStack(register window *w, register int what)
 int far flagsPaneSelected(window *w, register int what)
 {
 	if (what == PM_SHOW || what == PM_HIDE)
-		what |= 0x4000;
+		what |= BA_DRAW_VERTICAL;	/* the list pane sees only the vertical bar */
 	else if (what & PM_SIDEWAYS)
 		return 0;
 	return markCurrentItem(w, CPU(w)->flags, what, 0);
@@ -802,7 +802,10 @@ int far countFlagsShown(void)
 }
 
 char flagLetters[8] = { 'c', 'z', 's', 'o', 'p', 'a', 'i', 'd' };
-int flagMasks[8] = { FLAG_CARRY, FLAG_ZERO, FLAG_SIGN, FLAG_OVERFLOW, FLAG_PARITY, 0x10, 0x200, 0x400 };
+#define FLAG_AUXILIARY	0x10		/* DISASM.H has the others */
+#define FLAG_INTERRUPTS	0x200
+#define FLAG_DIRECTION	0x400
+int flagMasks[8] = { FLAG_CARRY, FLAG_ZERO, FLAG_SIGN, FLAG_OVERFLOW, FLAG_PARITY, FLAG_AUXILIARY, FLAG_INTERRUPTS, FLAG_DIRECTION };
 
 char * far flagText(register int n)
 {
@@ -1042,11 +1045,11 @@ int far trackMemoryBars(register window *w, register memoryPane *p, int what)
 		else
 			columnAt = 0;
 	}
-	if ((what & 0x3FFFU) > PM_LINE) {
+	if ((what & PM_VALUE_U) > PM_LINE) {
 		int to;
 
 		if (what & PM_SIDEWAYS) {
-			to = (what & 0x3FFFU) - PM_LINE;
+			to = (what & PM_VALUE_U) - PM_LINE;
 			p->column = (widest - (TEXT_COLUMN - 1)) * (to - 1) / width + TEXT_COLUMN;
 		} else {
 			to = what - PM_LINE;
@@ -1562,8 +1565,8 @@ static int near pascal selectedData(register address *to, window *w)
 	return character;
 }
 
-/* bug: moves four bytes too many. It does no harm: they come from the fields behind previousData, and go to the last entry,
-   which is filled at once */
+/* bug (read, not run): moves four bytes too many. It does no harm: they come from the fields behind previousData, and go to
+   the last entry, which is filled at once */
 static void near pascal showData(window *w, address *at)
 {
 	register cpuData *d = CPU(w);
@@ -1597,7 +1600,7 @@ void far chooseDataFrom(register window *w)
 }
 
 /* look for P->wanted from FROM on, or with NEXT behind it, up to the end of the segment. P goes there.
-   bug: after a part of it was found, it goes on behind the byte that did not fit: "aab" is not found in "aaab" */
+   bug (seen by running): after a part of it was found, it goes on behind the byte that did not fit: "aab" is not found in "aaab" */
 static int near pascal findBytes(register memoryPane *p, register address *from, int next)
 {
 	char *s;
@@ -2081,7 +2084,8 @@ void far revealCpuWindow(void)
 }
 
 /* memory for N lines.
-   bug: only a failure at the last line gives 0. When there is no memory for the list or for an earlier line, this gives 1 */
+   bug (read, not run): only a failure at the last line gives 0. When there is no memory for the list or for an earlier line,
+   this gives 1 */
 static int near pascal newLines(register memoryPane *p, register int n, int size)
 {
 	char *s;
@@ -2112,11 +2116,12 @@ static int near pascal newCodeLines(window *w)
 }
 
 place leastCpu = { 50, 6 }, cpuSize = { 63, 19 };
-windowType cpuWindow = { &leastCpu, 4, WB_SINGLE, arrangeCpuPanes, disposeCpuPanes, W_CPU, sizeof(cpuData), CPU_HELP };
+windowType cpuWindow = { &leastCpu, SET_CODE, WB_SINGLE, arrangeCpuPanes, disposeCpuPanes, W_CPU, sizeof(cpuData), CPU_HELP };
 place leastDump = { 18, 2 }, dumpSize = { 45, 5 };
-windowType dumpWindow = { &leastDump, 4, WB_SINGLE, arrangeDumpPane, disposeCpuPanes, W_DUMP, sizeof(cpuData), DATA_HELP };
+windowType dumpWindow = { &leastDump, SET_CODE, WB_SINGLE, arrangeDumpPane, disposeCpuPanes, W_DUMP, sizeof(cpuData), DATA_HELP };
 place leastRegisters = { 17, 7 }, registersSize = { 17, 14 };
-windowType registersWindow = { &leastRegisters, 4, WB_SINGLE, divideRegistersPanes, disposeCpuPanes, W_REGISTERS, sizeof(cpuData), CPU_HELP };
+windowType registersWindow = { &leastRegisters, SET_CODE, WB_SINGLE, divideRegistersPanes, disposeCpuPanes, W_REGISTERS,
+	sizeof(cpuData), CPU_HELP };
 
 int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed)
 {

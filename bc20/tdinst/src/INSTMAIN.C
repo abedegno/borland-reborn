@@ -70,8 +70,8 @@ static char areUnused[4];
 char runningShell;
 static char unusedFlag[2];
 
-/* the last line of the screen, which explains the keys in the debugger, has the name of the program */
-void far drawKeyLine(void)
+/* the top line of the screen, where the debugger has its menu line, has the name of the program */
+void far drawTopLine(void)
 {
 	int *cells;
 	rectangle area;

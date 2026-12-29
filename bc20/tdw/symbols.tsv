@@ -181,8 +181,8 @@ _doWatchesKey	0015:004C	provisional
 _draft	DS:9608	provisional
 _drawBreakpoints	0012:02AA	provisional
 _drawFile	0012:0E8C	provisional
+_drawHintLine	0017:0B43	provisional
 _drawLog	0029:02F2	provisional
-_drawMenuLine	0017:0B43	provisional
 _drawnWatches	DS:7DCE	provisional
 _drawState	0017:0BBC	provisional
 _dropAllWatchLines	0015:07A2	provisional
@@ -1074,7 +1074,7 @@ PANEAT	0003:1E7B	provisional
 PANETEXT	000A:1F60	provisional
 PARENTLINETEXT	002A:10CA	provisional
 PARENTOFPARENTLINE	002A:1059	provisional
-PARSERANGE	001C:0CC2	provisional
+PARSETYPEDADDRESSORVALUE	001C:0CC2	provisional
 PARTLINE	000A:22A7	provisional
 PARTOF	000A:2917	provisional
 PASSBLANKS	0022:07F8	provisional

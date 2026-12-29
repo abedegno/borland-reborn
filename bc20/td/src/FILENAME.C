@@ -7,12 +7,13 @@
 #include <dos.h>
 #include <fcntl.h>
 #include <io.h>
+#include <sys\stat.h>
 #include "FILES.H"
 
 #define PATH_SIZE	80
-#define DOS_VERSION	0x30
+#define ENVIRONMENT	0x2C		/* in a PSP: the segment of the environment */
+#define DOS_VERSION	0x30		/* functions of DOS */
 #define DOS_DRIVE	0x19
-#define END_OF_FILE	2		/* for lseek() */
 
 /* make a full name of it, with drive and directory and without "." and ".."; 0 when the drive does not exist or there are
    too many ".." */
@@ -90,7 +91,7 @@ int far pascal searchDirectories(char *name, register char *found, int mode, int
 		file = open(found, mode);
 	}
 	if (file < 0 && (char)bdos(DOS_VERSION, 0, 0) >= 3) {
-		p = MK_FP(*(unsigned far *)MK_FP(_psp, 0x2C), 0);	/* the environment */
+		p = MK_FP(*(unsigned far *)MK_FP(_psp, ENVIRONMENT), 0);
 		while ((n = farStrlen(p)) != 0)
 			p += n + 1;
 		p += 3;							/* the program's name is after it */
@@ -192,7 +193,7 @@ int far pascal fileFound(register char *name)
 	return 0;
 }
 
-/* the name without drive and directory */
+/* a pointer into PATH: the name without drive and directory */
 char * far pascal nameIn(register char *path)
 {
 	register char *name;
@@ -208,8 +209,8 @@ long far pascal bytesOfOpenFile(register int file)
 {
 	long size;
 
-	size = lseek(file, 0L, END_OF_FILE);
-	lseek(file, 0L, 0);
+	size = lseek(file, 0L, SEEK_END);
+	lseek(file, 0L, SEEK_SET);
 	return size;
 }
 
@@ -235,7 +236,7 @@ int far pascal canCreate(register char *name)
 {
 	register int file;
 
-	if ((file = creat(name, 0x180)) >= 0) {		/* S_IREAD | S_IWRITE */
+	if ((file = creat(name, S_IREAD | S_IWRITE)) >= 0) {
 		close(file);
 		return 1;
 	}

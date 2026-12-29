@@ -34,17 +34,11 @@
 #define TITLE_SEGMENT	41			/* "Enter new relocation segment value" */
 #define TITLE_TABLE	42			/* "Enter symbol table name" */
 
-/* the results of loadTheTable(), and the messages for them */
-#define ST_LOADED	0
-#define ST_INVALID	1
-#define ST_NO_MEMORY	2
-#define ST_NO_FILE	3
-#define ST_WRONG_LINKER	4
-#define ST_NONE		5
-#define BAD_TABLE	9
-#define NO_MEMORY	10
-#define WRONG_LINKER	12
-#define NO_TABLE	13
+/* messages: what loadTheTable() may have to say */
+#define BAD_TABLE	9			/* "Program has invalid symbol table" */
+#define NO_MEMORY	10			/* "Not enough memory to load symbol table" */
+#define WRONG_LINKER	12			/* "Program linked with wrong linker version" */
+#define NO_TABLE	13			/* "Program has no symbol table" */
 #define NO_FILE		31
 
 /* the commands, in the order of the menus */
@@ -52,18 +46,16 @@ int far showAgain(void);
 int far chooseFromList(void);
 int far changeDisplayOptions(void);
 int far breakpointOnChangedMemory(void), far breakIfExpressionIsTrue(void);
-int far inspectNow(void), far askWatch(void);
+int far inspectNow(void);
 void far startRunning(void), far executeUpToHere(void), far stepOneInto(void), far stepOverThis(void), far executeTo(void);
 void far runReturn(void), far runAnimation(void), far stepBackOne(void), far oneStep(void);
 void far openShell(void), far getSymbols(void), far tableRelocate(void);
 int far openAnotherModuleWindow(void), far openFile(void), far viewAnyFile(void);
 void far viewCalls(void), far viewWatches(void), far lookVariables(void), far viewNumericRegisters(void), far openHierarchy(void);
 
-extern hint mainKeys[], altKeys[];
-
 #define OPEN(m)		(menuCommand)(void far *)&(m), 0, 0
 #define PULLED(items)	{ items, 0, 0, 0, ML_PULLED, 0 }
-#define INNER(items)	{ items, 0, 0, 0, 0, 0 }
+#define INNER(items)	{ items, 0, 0, 0, ML_LOCAL, 0 }
 /* after them come the number of the help text, whether the item opens a menu, and whether a line is drawn below it */
 
 extern menuItem systemItems[], windowItems[], macroItems[], optionItems[], breakpointItems[], dataItems[], runItems[], diskItems[];
@@ -241,8 +233,8 @@ hint mainKeys[] = {
 	{ 0 }
 };
 
-/* no code refers to it: a mark by which another program can find the place in the file (inferred). What the numbers mean
-   is not known */
+/* no code refers to it: perhaps a mark by which another program finds the place in the file. What the numbers mean is not
+   known */
 char programMark[] = "$*$*$*\3\063\5\2TURBODEBUGGER";
 
 extern dialogItem displayItems[];
@@ -266,8 +258,8 @@ dialogItem displayItems[] = {
 #define ITEM_TABS	11
 	{ DI_INPUT, { 28, 5 }, { 18, 1 }, DF_GROUP | DF_STOP, "Tab size", 'T', { 0 }, 112, HT_TAB_SIZE },
 #define ITEM_OK		12
-	{ DI_BUTTON, { 2, 8 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 11, 8 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 2, 8 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 11, 8 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 8 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, 555, HT_HELP },
 	{ DI_END }
 };
@@ -290,11 +282,11 @@ void far setBreakpointAt(void)
 void far disableMenuCommands(void)
 {
 	if (windowsProgram) {
-		diskMenu.items[RESIDENT_ITEM].flags = diskMenu.items[RESIDENT_ITEM].flags | MF_DISABLED;
-		diskMenu.items[RELOCATE_ITEM].flags = diskMenu.items[RELOCATE_ITEM].flags | MF_DISABLED;
+		diskMenu.items[RESIDENT_ITEM].flags |= MF_DISABLED;
+		diskMenu.items[RELOCATE_ITEM].flags |= MF_DISABLED;
 	}
 	if (useRemote)
-		breakpointsMenu.items[HARDWARE_ITEM].flags = breakpointsMenu.items[HARDWARE_ITEM].flags | MF_DISABLED;
+		breakpointsMenu.items[HARDWARE_ITEM].flags |= MF_DISABLED;
 }
 
 int far toggleBreakpointAtCursor(void)
@@ -313,11 +305,14 @@ int far toggleBreakpointAtCursor(void)
 	return 0;
 }
 
+/* ---- the commands. Most only call the function of another file, with what it needs: 0 as SIZE is the usual size of a window */
+
 void far openShell(void)
 {
 	runInShell(0, 1);
 }
 
+/* "Inspect": 0 when there is nothing to inspect */
 int far inspectNow(void)
 {
 	register char *name;
@@ -352,7 +347,8 @@ void far openHierarchy(void)
 	openHierarchyWindow(0, 0);
 }
 
-/* a source file shows as its module; for another the File window is used that is there, if ANOTHER is 0 */
+/* "File" of the View menu, and with ANOTHER that of its menu "Another". A source file shows as its module. Any other file goes
+   into the File window that is there, or with ANOTHER into a new one */
 static int far viewFile(int another)
 {
 	register char *name;
@@ -392,6 +388,7 @@ int far openAnotherModuleWindow(void)
 	return anotherModule(sourceModule(module));
 }
 
+/* "Close": an inspector takes the others and the class windows with it */
 void far closeCurrentWindow(void)
 {
 	if (frontWindow) {
@@ -411,6 +408,7 @@ void far restoreClosedWindow(void)
 		shortBeep();
 }
 
+/* "Window pick", the last item of the Window menu when more than nine windows are open */
 int far chooseFromList(void)
 {
 	register window *w;
@@ -424,14 +422,14 @@ int far chooseFromList(void)
 
 int far pascal pointerOfData(register window *w, address *at, register int *type)
 {
-	int unknown;
+	unsigned mask;			/* not used */
 
 	if (w->kind == W_INSPECTOR)
 		return findSelectedPartValue(w, at, type, 0) == 1;
 	if (w->kind == W_VARIABLES)
 		return selectedVariable(w, at, type);
 	if (w->kind == W_WATCHES)
-		return !valueOfSelectedWatch(w, at, type, 0, &unknown);
+		return !valueOfSelectedWatch(w, at, type, 0, &mask);
 	if (w->kind == W_DUMP) {
 		*type = 0;
 		return placeOfDump(w, at);
@@ -439,18 +437,18 @@ int far pascal pointerOfData(register window *w, address *at, register int *type
 	return 0;
 }
 
-/* panes of the CPU window, as makeCpuWindow() takes them */
+/* more panes of the CPU window, as makeCpuWindow() takes them */
 #define CPU_STACK	4
 #define CPU_DATA	5
-#define TYPE_FUNCTION	5		/* what classOfType() gives for one */
-#define ASSEMBLER	4		/* a language */
 
+/* The CPU window opens where W stands: at its code, and for data in the pane for data; else where the program has stopped. For a module
+   in assembler the code pane shows the lines of the source instead of instructions */
 void far showACpu(register window *w)
 {
 	unsigned sp;
 	address code;
 	address data;
-	int kind;
+	int mixed;
 	int type;
 	activation *call;
 	address at;
@@ -459,7 +457,7 @@ void far showACpu(register window *w)
 	sp = programSp;
 	code = programCounter;
 	pane = CPU_CODE;
-	kind = 1;
+	mixed = MIX_YES;
 	data.segment = programDs;
 	data.offset = 0;
 	if (w)
@@ -471,8 +469,8 @@ void far showACpu(register window *w)
 		case W_MODULE:
 			if (codeAtCursor(w, &at))
 				code = at;
-			if (sourceLanguage(w) == ASSEMBLER)
-				kind = 2;
+			if (sourceLanguage(w) == LANGUAGE_ASM)
+				mixed = MIX_BOTH;
 			break;
 		case W_STACK:
 			if (callInStack(w, &call)) {
@@ -483,7 +481,7 @@ void far showACpu(register window *w)
 			break;
 		default:
 			if (pointerOfData(w, &at, &type))
-				if (type && classOfType(type) == TYPE_FUNCTION)
+				if (type && classOfType(type) == TC_FUNCTION)
 					code = at;
 				else {
 					data = at;
@@ -492,7 +490,7 @@ void far showACpu(register window *w)
 		}
 	if (!adjustSegment(&code.segment))
 		code = programCounter;
-	makeCpuWindow(&code, &data, sp, pane, 0, kind);
+	makeCpuWindow(&code, &data, sp, pane, 0, mixed);
 }
 
 void far restoreStandardLayout(void)
@@ -501,6 +499,7 @@ void far restoreStandardLayout(void)
 	showNewProgram(0);
 }
 
+/* "Repaint desktop": the screen of the program, and then the debugger's again */
 int far showAgain(void)
 {
 	hideMouse();
@@ -573,6 +572,7 @@ int far updateNewTabs(register window *w)
 #define WIDEST_TAB	32
 #define HELP_TAB_SIZE	115		/* number of a help text */
 
+/* the handler of "Display options". All takes effect with OK, and the windows are drawn anew */
 int far displayDialogHandler(register dialog *d, int item, register int event)
 {
 	int size;
@@ -603,7 +603,7 @@ int far displayDialogHandler(register dialog *d, int item, register int event)
 			}
 			if ((size = inputNumber(d, ITEM_TABS)) < 1 || size > WIDEST_TAB) {
 				outOfRange(1, WIDEST_TAB, HELP_TAB_SIZE);
-				return ITEM_TABS + 1;
+				return GO_TO(ITEM_TABS);
 			}
 			tabSize = size;
 			if (whichIsOn(d, ITEM_LINES)) {
@@ -695,7 +695,7 @@ void far afterNewSymbolTable(void)
 }
 
 /* the program's segments begin somewhere else, as with a part that it moved.
-   bug: TEXT is never disposed of */
+   bug (read, not run): TEXT is never disposed of */
 void far tableRelocate(void)
 {
 	address at;
@@ -714,8 +714,6 @@ void far tableRelocate(void)
 	}
 }
 
-#define PSP_PARAGRAPHS	0x10		/* an .EXE file begins behind the PSP */
-
 void far loadNewTable(char *name, char tell)
 {
 	char wasExe;
@@ -726,25 +724,25 @@ void far loadNewTable(char *name, char tell)
 	result = loadTheTable(name);
 	exeProgram = wasExe;
 	switch (result) {
-	case ST_LOADED:
+	case SYMBOLS_LOADED:
 		if (isWindows())
 			fetchSelectors(name);
 		else
-			shiftSymbols(pspNow + (exeProgram ? PSP_PARAGRAPHS : 0));
+			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
 		break;
-	case ST_WRONG_LINKER:
+	case SYMBOLS_NEWER:
 		message = WRONG_LINKER;
 		break;
-	case ST_NO_FILE:
+	case SYMBOLS_NO_FILE:
 		message = NO_FILE;
 		break;
-	case ST_NONE:
+	case SYMBOLS_NONE:
 		message = NO_TABLE;
 		break;
-	case ST_INVALID:
+	case SYMBOLS_BAD:
 		message = BAD_TABLE;
 		break;
-	case ST_NO_MEMORY:
+	case SYMBOLS_NO_ROOM:
 		message = NO_MEMORY;
 		break;
 	}
@@ -762,6 +760,7 @@ void far loadNewTable(char *name, char tell)
 	}
 }
 
+/* "Symbol load": a table of symbols from a file .TDS */
 void far getSymbols(void)
 {
 	register char *name;

@@ -1,4 +1,4 @@
-/* EMS.H: expanded memory (EMS.C, seg005, and EMSERROR.C). Pages have 16 KB */
+/* EMS.H: expanded memory (EMS.C, and EMSERROR.C). Pages have 16 KB */
 #ifndef EMS_H
 #define EMS_H
 
@@ -18,10 +18,10 @@ extern int emsUsed, monitorMapsEms, firstEms, emsFound, savedEms, historyEms;
 extern unsigned emsSegment;
 extern char emsDevice[];		/* EMSERROR.C */
 extern char useEms;			/* the configuration allows it, and there is some */
-extern char symbolPages, symbolsInEms;	/* for the symbol table: ovr086 */
+extern char symbolPages, symbolsInEms;	/* for the symbol table */
 extern int symbolsEms;
-extern char savesInEms;		/* for what windows cover: seg012 */
-extern int historyInEms;			/* ovr108 */
+extern char savesInEms;		/* for what windows cover */
+extern int historyInEms;		/* for the execution history */
 int far findEms(void);
 int far emsPagesInUse(void);
 void far startEms(void);
@@ -37,6 +37,6 @@ void far freeSymbolsEms(void);
 void far freeHistoryEms(void);
 void far freeSavedAreasEms(void);
 void far emsError(void);		/* EMSERROR.C: does not return */
-void far forgetSymbolPage(void);	/* ovr086: no page of the symbol table is in the frame */
+void far forgetSymbolPage(void);	/* RECORDS.C: no page of the symbol table is in the frame */
 
 #endif

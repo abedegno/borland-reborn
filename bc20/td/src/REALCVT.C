@@ -7,10 +7,10 @@
    ../../rtl/lib/math/REALCVT.C is the released version. printf jumps to that one through a vector; this one has the name that
    VPRINTER.C calls. It gets the digits from XCVT.C, and is in the small model as that one.
 
-   bug: with the f format the zeros behind the last digit that is not one are missing: "%.2f" gives 1 for 100.0, and
+   bug (read, not run): with the f format the zeros behind the last digit that is not one are missing: "%.2f" gives 1 for 100.0, and
    1.5 for 1.5. The same for e: 1e+02.
-   bug: e gives one digit less than C asks for ("%.3e" is 1.23e+03 for 1234.0) and nothing at all for 0.0.
-   bug: 0 digits with e or g is no limit: "%.0e" is 1.234e+03 for 1234.0.
+   bug (read, not run): e gives one digit less than C asks for ("%.3e" is 1.23e+03 for 1234.0) and nothing at all for 0.0.
+   bug (read, not run): 0 digits with e or g is no limit: "%.0e" is 1.234e+03 for 1234.0.
    Turbo Debugger itself uses only the g format, with more than 0 digits */
 #include "LONGDBL.H"
 

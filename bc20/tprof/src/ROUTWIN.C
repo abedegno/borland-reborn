@@ -87,7 +87,7 @@ menuItem moduleRoutineItems[] = {
 paneType moduleRoutinePane = { showRoutinesLocal, keyInModule, 0, markInLocals, &moduleRoutineMenu, MODULE_HELP };
 paneType globalPane = { showProgramNames, keyInProgram, 0, markAllList, &globalMenu, PROGRAM_HELP };
 place leastRoutines = { 35, 3 }, usualRoutines = { 66, 9 };
-windowType routineWindow = { &leastRoutines, 3, WB_SINGLE, addRoutineLists, disposeRoutines, W_ROUTINES, sizeof(routinesData),
+windowType routineWindow = { &leastRoutines, SET_DATA, WB_SINGLE, addRoutineLists, disposeRoutines, W_ROUTINES, sizeof(routinesData),
 	PROGRAM_HELP };
 
 list *programNames;			/* typed for "Open" */
@@ -416,7 +416,7 @@ int far loadOther(register char *command)
 	placeCursor(&origin);
 	disposeOfAllAreas();
 	eraseAllWindows();
-	drawKeyLine();
+	drawTopLine();
 	forgetRun();
 	forgetSourceFile();
 	answer = loadCommandLine(command);

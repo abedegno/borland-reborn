@@ -40,7 +40,6 @@
 #define TEXT_ROOM	128
 
 #define SAVE_FAILED	26		/* messages: "Error saving configuration" */
-#define BAD_FILE_NAME	30		/* "Bad configuration file name" */
 #define TITLE_CONFIGURATION 6		/* listTitles: "Enter name of configuration file" */
 
 #ifndef PROFILER
@@ -64,7 +63,7 @@ static char paletteOfMode[] = { PALETTE_COLOUR, PALETTE_GREY, PALETTE_MONO, PALE
 static switchOptions loadedSwitches;	/* as the configuration had them, before the command line: these are saved */
 static char fileName[FILE_NAME_ROOM];
 
-/* the first variables of two blocks */
+/* the first variables of two blocks: a block is read and written as a whole, from its first variable on */
 #ifdef PROFILER
 #define FIRST_DISPLAY	collectingOff
 #define FIRST_HISTORY	nameWidth
@@ -73,6 +72,7 @@ static char fileName[FILE_NAME_ROOM];
 #define FIRST_HISTORY	recordAll
 #endif
 
+/* how a window was saved */
 #define NORMAL		0
 #define ZOOMED		1
 #define ICON		2
@@ -138,7 +138,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					name[taken] = 0;
 					break;
 				case CR_CPU_MODE:
-					/* bug: the limit is that of a text; a record with more than the 2 bytes that
+					/* bug (read, not run): the limit is that of a text; a record with more than the 2 bytes that
 					   saveWindow() writes would run over other variables */
 					readRecordFromFile(file, taken = smaller(length, TEXT_LIMIT), &mode);
 					name[taken] = 0;
@@ -251,7 +251,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 			done = 1;
 			taken = 0;
 		}
-		/* bug: taken is not set for a record that is not known, so not as much is skipped as there is */
+		/* bug (read, not run): taken is not set for a record that is not known, so not as much is skipped as there is */
 		if (!skipRecord(file, length - taken))
 			*failed = 1;
 	} while (!*failed && !*ended && !done);
@@ -407,6 +407,8 @@ static int near pascal readConfiguration(register int file, int wanted)
 	return failed ? 0 : found;
 }
 
+/* What the file sets, the command line can set anew afterwards. Then the palettes are chosen: colourSets for the debugger's screen, and
+   secondColours for the other adapter */
 int far pascal loadInitialSetup(register int colours)
 {
 	register int found = 1;
@@ -469,6 +471,7 @@ void far pascal nameConfigurationFile(register char *name)
 		strcpy(fileName, defaultConfiguration);
 }
 
+/* ask for the name of a configuration file. MODE is FILE_ANY; MASK is the proposal */
 static char * near pascal askFileName(int mode, register char *mask)
 {
 	if (!fileName[0])
@@ -519,6 +522,7 @@ char * far pickExistingConfiguration(void)
 	return name;
 }
 
+/* the records of a window that all kinds have. The frame of one that is zoomed or an icon is the one that it goes back to */
 static int far writeFrame(register window *w, register int file)
 {
 	writeRecordToFile(file, CR_KIND, sizeof(w->kind), &w->kind);
@@ -535,6 +539,7 @@ static int far writeFrame(register window *w, register int file)
 	return writeRecordToFile(file, CR_PANE, sizeof(w->pane), &w->pane);
 }
 
+/* one window, unless it is only kept for "Undo close" */
 static int far saveWindow(register window *w, register int file)
 {
 	char *name;
@@ -647,7 +652,7 @@ static int near pascal loadConfiguration(char *name, register int wanted)
 				setFewLines();
 		}
 		if (!startingUp && !found)
-			showMessage(&messages[BAD_FILE_NAME]);
+			showMessage(&messages[BAD_CONFIGURATION]);
 	}
 	return found & wanted;
 }

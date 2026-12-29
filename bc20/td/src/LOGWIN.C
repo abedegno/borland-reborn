@@ -3,11 +3,12 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr070 */
 /* LOGWIN.C: the Log window, and the file that the log can go to as well. The functions of the window's pane are in an
-   overlay of their own, ovr070 */
+   overlay of their own */
 #include <fcntl.h>
 #include <sys\stat.h>
 #include <io.h>
 #include "MESSAGES.H"
+#include "HINTTEXT.H"
 #include "ASK.H"
 #include "FILES.H"
 #include "PROGRAM.H"
@@ -19,6 +20,7 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 #define FREE_FOR_LINE	2048		/* bytes of memory that must be there for another line */
 #define ASK_FILE_NAME	20		/* headings: "Enter log file name" */
@@ -27,8 +29,8 @@
 #define ALREADY_LOGGING	30
 
 readFile *logFile;			/* or 0 */
-list *logLines;
-list *typedHandles;
+list *logLines;				/* texts; at most logLength of them */
+list *typedHandles;			/* what was typed as a starting handle */
 
 char *logTitles[] = { logTitle, "Log to " };
 char *pausedText = " (Paused)";
@@ -39,18 +41,18 @@ extern menuItem logItems[];
 
 menu logMenu = { logItems, 0, 0, 0, ML_FIRST, 'A' - '@' };
 menuItem logItems[] = {
-	{ "Open log file", 'O', openLogOutput, 0, MF_ASKS, 180, 0, 0, MI_CLOSES, 26 },
-	{ "Close log file", 'C', closeLogFile, 0, 0, 181, 0, 0, MI_CLOSES, 27 },
-	{ "Logging       On", 'L', (menuCommand)toggleLogging, pauseSetting, 0, 183, 0, 0, MI_SETTING, 28 },
-	{ "Add comment", 'A', (menuCommand)putComment, 0, MF_ASKS, 378, 0, 0, MI_CLOSES, 29 },
-	{ "Erase log", 'E', (menuCommand)dropLogContents, 0, 0, 182, 0, 0, MI_CLOSES, 30 },
-	{ "Display Windows info", 'D', (menuCommand)showWindowsHeaps, 0, MF_ASKS, 605, 0, 0, MI_CLOSES, 243 },
+	{ "Open log file", 'O', openLogOutput, 0, MF_ASKS, 180, 0, 0, MI_CLOSES, HT_LOG_OPEN },
+	{ "Close log file", 'C', closeLogFile, 0, 0, 181, 0, 0, MI_CLOSES, HT_LOG_CLOSE },
+	{ "Logging       On", 'L', (menuCommand)toggleLogging, pauseSetting, 0, 183, 0, 0, MI_SETTING, HT_LOG_LOGGING },
+	{ "Add comment", 'A', (menuCommand)putComment, 0, MF_ASKS, 378, 0, 0, MI_CLOSES, HT_LOG_COMMENT },
+	{ "Erase log", 'E', (menuCommand)dropLogContents, 0, 0, 182, 0, 0, MI_CLOSES, HT_LOG_ERASE },
+	{ "Display Windows info", 'D', (menuCommand)showWindowsHeaps, 0, MF_ASKS, 605, 0, 0, MI_CLOSES, HT_HEAP_DISPLAY },
 	{ 0 }
 };
-#define LOG_HELP	0x171
+#define LOG_HELP	369		/* number of a help text */
 paneType logPane = { drawLog, passLogKey, 0, markLogLine, (void *)&logMenu, LOG_HELP };
 place leastLog = { 30, 6 }, logSize = { 45, 8 };
-windowType logWindow = { &leastLog, 5, WB_SINGLE, arrangeLogPane, disposeLogList, W_LOG, sizeof(listPane *), LOG_HELP };
+windowType logWindow = { &leastLog, SET_OTHER, WB_SINGLE, arrangeLogPane, disposeLogList, W_LOG, sizeof(listPane *), LOG_HELP };
 char logBanner[] = "Turbo Debugger Log\r\n";
 
 /* ---- the window's pane: a list pane (LISTPANE.C) */
@@ -90,6 +92,7 @@ void far disposeLogList(register window *w)
 #ifndef TDW
 #pragma codeseg
 #endif
+/* the title has the name of the file, and says when the log is paused */
 static void near pascal showLogTitle(register window *w)
 {
 	char title[82];
@@ -112,6 +115,7 @@ void far closeLog(void)
 	}
 }
 
+/* the window that is there comes to the front; else a new one is opened, with the lines that the log has already */
 int far pascal openSizedLog(place *size)
 {
 	rectangle frame;
@@ -148,7 +152,7 @@ void far showNewestLine(void)
 		passLogKey(frontWindow, K_CTRL_PGDN);
 }
 
-/* 1 when TEXT is in the file. bug: there is room for 119 characters */
+/* 1 when TEXT is in the file. bug (read, not run): there is only room for 119 characters, and TEXT can have more */
 static int near pascal writeToFile(char *text)
 {
 	char line[122];
@@ -164,7 +168,7 @@ static int near pascal writeToFile(char *text)
 	return written;
 }
 
-/* asks for a name, and writes all that is in the window already */
+/* "Open log file": asks for a name, and writes all that is in the window already */
 int far openLogOutput(window *w)
 {
 	int opened = 0;
@@ -184,7 +188,7 @@ int far openLogOutput(window *w)
 				close(handle);
 				if ((logFile = openBufferedFile(name, O_RDWR | O_BINARY)) != 0) {
 					n = 0;
-					logFile->flags = logFile->flags | RF_KEEP;
+					logFile->flags |= RF_KEEP;
 					showLogTitle(w);
 					showWindow(w);
 					opened = 1;
@@ -208,10 +212,11 @@ failed:						showMessage(&errors[LOG_ERROR], logFile->name);
 	return opened;
 }
 
+/* "Close log file" */
 int far closeLogFile(register window *w)
 {
 	if (logFile) {
-		logFile->flags = logFile->flags & ~RF_KEEP;
+		logFile->flags &= ~RF_KEEP;
 		closeFile(logFile->handle);
 		logFile = 0;
 		showLogTitle(w);
@@ -220,6 +225,7 @@ int far closeLogFile(register window *w)
 	return 0;
 }
 
+/* "Erase log": only the window, not the file */
 int far dropLogContents(void)
 {
 	removeRange(logLines, 1, listCount(logLines), 1);
@@ -253,6 +259,7 @@ void far pascal recordLine(register char *text)
 		addLine(text);
 }
 
+/* "Add comment" */
 int far putComment(void)
 {
 	register char *text;
@@ -266,6 +273,7 @@ int far putComment(void)
 	return 0;
 }
 
+/* "Logging": while it is paused, nothing goes to the window or to the file */
 int far toggleLogging(void)
 {
 	logging = 1 - logging;
@@ -274,11 +282,14 @@ int far toggleLogging(void)
 	return 0;
 }
 
+/* the text of this setting, for the menu */
 char * far pauseSetting(void)
 {
 	return noYesBothTexts[logging];
 }
 
+/* a line for the log. FORMAT and what follows are as for printf().
+   bug (read, not run): a text of more than 79 characters runs over the stack */
 void far reportLog(register char *format, ...)
 {
 	char line[80];
@@ -318,20 +329,21 @@ extern dialogItem infoItems[];
 dialog infoDialog = { { 0, 0 }, { 35, 13 }, 1, 0, 0, 1, "Windows information", infoItems };
 dialogItem infoItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 3 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Display" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, globalHeapText, 'G', { 0 }, 606, 0xF4 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, localHeapText, 'L', { 0 }, 606, 0xF4 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, moduleListText, 'M', { 0 }, 606, 0xF4 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, globalHeapText, 'G', { 0 }, 606, HT_HEAP_LIST },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, localHeapText, 'L', { 0 }, 606, HT_HEAP_LIST },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, moduleListText, 'M', { 0 }, 606, HT_HEAP_LIST },
 	{ DI_TEXT, { 1, 5 }, { 20, 3 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Start at" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Top", 'T', { 0 }, 607, 0xF5 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Bottom", 'B', { 0 }, 607, 0xF5 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Handle", 'H', { 0 }, 607, 0xF5 },
-	{ DI_INPUT, { 2, 10 }, { 18, 1 }, DF_STOP | DF_GROUP, "Starting handle", 'S', { &typedHandles }, 608, 0xF6 },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 0xE2 },
-	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 0xE3 },
-	{ DI_BUTTON, { 24, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 609, 0xE4 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Top", 'T', { 0 }, 607, HT_HEAP_START },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Bottom", 'B', { 0 }, 607, HT_HEAP_START },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Handle", 'H', { 0 }, 607, HT_HEAP_START },
+	{ DI_INPUT, { 2, 10 }, { 18, 1 }, DF_STOP | DF_GROUP, "Starting handle", 'S', { &typedHandles }, 608, HT_HEAP_HANDLE },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 24, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 609, HT_HELP },
 	{ DI_END }
 };
 
+/* the handler of the dialog. Only the global heap has a place to start at, so the items for it are off for the other lists */
 int far windowsInfoBoxChange(register dialog *d, int item, int event, register infoChoice *choice)
 {
 	union {
@@ -392,7 +404,7 @@ int far windowsInfoBoxChange(register dialog *d, int item, int event, register i
 			if (valid)
 				choice->handle = start.handle;
 			else
-				return HANDLE_LINE + 1;
+				return GO_TO(HANDLE_LINE);
 		}
 	}
 	return 0;

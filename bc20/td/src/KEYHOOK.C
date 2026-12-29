@@ -11,18 +11,15 @@
 #include "TOOLS.H"
 
 #define KEYBOARD	0x16
-#define READ_KEY	0		/* functions of INT 16h; + 10h for keyboards with 101 keys */
-#define PEEK_KEY	1
-#define ENHANCED	0x10
 #define MONITOR_RETURN	13		/* back to the program, from a handler that the monitor has called */
 #define MONITOR_CALL	0x2D		/* the program's own handler of interrupt BH */
 
 char filesBusy = 0;			/* handleKeyFiles() runs */
 unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
 
-/* The hook's stack. bug: every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset in the segment
-   _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
-   assembler (0CA6h to 0D59h, ovr091 and ovr092): they are overwritten whenever a key is recorded or played back.
+/* The hook's stack. bug (read, not run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
+   in the segment _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
+   assembler: they are overwritten whenever a key is recorded or played back.
    In a changed program it is other data. With CORRECTED defined the stack is where it should be */
 #define HOOK_STACK_SIZE	256
 #ifdef CORRECTED
@@ -262,7 +259,7 @@ notRecording:
 	asm	push	es
 	playKey();
 	asm	mov	bx, DGROUP:biosRequest
-	asm	cmp	bh, PEEK_KEY		/* bug: not for function 11h, as above */
+	asm	cmp	bh, PEEK_KEY		/* bug (read, not run): not for function 11h, as above */
 	asm	pop	es
 	asm	pop	bx
 	asm	pop	cx

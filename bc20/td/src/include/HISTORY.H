@@ -1,5 +1,5 @@
-/* HISTORY.H: the execution history: what an instruction changes, so that it can be taken back. HISTORY.C (ovr108) keeps the old
-   contents, UNDOSTEP.C (ovr109) writes them back and has the tables */
+/* HISTORY.H: the execution history: what an instruction changes, so that it can be taken back. HISTORY.C keeps the old
+   contents, UNDOSTEP.C writes them back and has the tables */
 #ifndef HISTORY_H
 #define HISTORY_H
 
@@ -68,19 +68,19 @@ enum {
 	CH_LGS, CH_REG_FLAGS, CH_INSD, CH_EAX, CH_EAX_EDX
 };
 
-/* ---- the tables (UNDOSTEP.C), 32E0h to 3638h of DGROUP */
-extern stepChanges changeTable[96];	/* 32E0h: by CH_ */
-extern unsigned char opcodeChanges[256];	/* 3400h: CH_ by the first byte */
-extern unsigned char groupChanges[32];	/* 3500h: F6, F7, FE and FF, 8 for each */
-extern unsigned char floatChanges[131];	/* 3520h: as floatTable[]. The last three are not used */
-extern unsigned char changesD9E0[8], changesD9E8[8], changesD9F0[8], changesD9F8[8], changesDBE0[8];	/* 35A3h */
-extern unsigned char arplChanges[1];	/* 35CBh */
-extern unsigned char segmentChanges[4];	/* 35CCh: PUSH FS, POP FS, PUSH GS, POP GS */
-extern unsigned char changes386[44];	/* 35D0h: by OP386_, less FIRST_386 */
-extern unsigned char changes486[3];	/* 35FCh: there are none for the last three instructions */
-extern unsigned byteRegisterBits[8];	/* 3623h: SR_LOW_BYTES or SR_HIGH_BYTES, and the register's bit */
+/* ---- the tables (UNDOSTEP.C) */
+extern stepChanges changeTable[96];	/* by CH_ */
+extern unsigned char opcodeChanges[256];	/* CH_ by the first byte */
+extern unsigned char groupChanges[32];	/* F6, F7, FE and FF, 8 for each */
+extern unsigned char floatChanges[131];	/* as floatTable[]. The last three are not used */
+extern unsigned char changesD9E0[8], changesD9E8[8], changesD9F0[8], changesD9F8[8], changesDBE0[8];
+extern unsigned char arplChanges[1];
+extern unsigned char segmentChanges[4];	/* PUSH FS, POP FS, PUSH GS, POP GS */
+extern unsigned char changes386[44];	/* by OP386_, less FIRST_386 */
+extern unsigned char changes486[3];	/* there are none for the last three instructions */
+extern unsigned byteRegisterBits[8];	/* SR_LOW_BYTES or SR_HIGH_BYTES, and the register's bit */
 
-/* ---- the execution history (HISTORY.C, ovr108): a ring of bytes with a record for every instruction that can be taken
+/* ---- the execution history (HISTORY.C): a ring of bytes with a record for every instruction that can be taken
    back. Behind the record are the old contents of all that the instruction changed, in the order of the SR_ here */
 
 #define SR_MEMORY	0x80		/* in segments */
@@ -98,20 +98,20 @@ void far pascal clearHistory(int show);
 void far startHistory(void);
 /* match: HISTORY.C should define these ten, for no other file comes before it; but the names that they have in other
    sources do not give the original's order */
-extern int historyRecords;		/* 9360h: instructions that can be taken back; -1: not counted yet */
-extern unsigned undoOffset;		/* 9362h: of the memory that was got for the ring */
-extern unsigned recordSegment;		/* 9364h */
-extern int historyExists;		/* 9366h */
-extern unsigned endOfSteps;		/* 9368h: where the newest bytes meet the oldest */
-extern unsigned pagesOfHistory;		/* 936Ah: of expanded memory */
-extern unsigned roomForSteps;		/* 936Ch: bytes in the ring */
-extern unsigned oldestStep;		/* 936Eh: offset of the first one */
-extern char far *lastStep;		/* 9370h: the newest record */
-extern unsigned historyLast;		/* 9374h: offset of its last byte */
-extern char *fpuRegisters[];		/* 35FFh: ST(0) to ST(7) in savedFpu */
-extern char *segmentRegisters[];	/* 360Fh: ES, CS, SS, DS, FS, GS in regsOfDebuggee */
-extern unsigned char registerBits[];	/* 361Bh: 1, 2, 4 ... */
-extern char segmentBits[];		/* 3633h */
+extern int historyRecords;		/* instructions that can be taken back; -1: not counted yet */
+extern unsigned undoOffset;		/* of the memory that was got for the ring */
+extern unsigned recordSegment;
+extern int historyExists;
+extern unsigned endOfSteps;		/* where the newest bytes meet the oldest */
+extern unsigned pagesOfHistory;		/* of expanded memory */
+extern unsigned roomForSteps;		/* bytes in the ring */
+extern unsigned oldestStep;		/* offset of the first one */
+extern char far *lastStep;		/* the newest record */
+extern unsigned historyLast;		/* offset of its last byte */
+extern char *fpuRegisters[];		/* ST(0) to ST(7) in savedFpu */
+extern char *segmentRegisters[];	/* ES, CS, SS, DS, FS, GS in regsOfDebuggee */
+extern unsigned char registerBits[];	/* 1, 2, 4 ... */
+extern char segmentBits[];
 void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int wraps);
 int far undoInstruction(void);
 

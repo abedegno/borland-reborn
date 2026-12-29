@@ -1,15 +1,15 @@
-/* GETINFO.H: "Get info", "About" and "Change dir" (GETINFO.C, ovr163), and the memory in use (MEMINFO.C, ovr160) */
+/* GETINFO.H: "Get info", "About" and "Change dir" (GETINFO.C), and the memory in use (MEMINFO.C) */
 #ifndef GETINFO_H
 #define GETINFO_H
 
 #include "VECTORS.H"
 
-/* ---- GETINFO.C (ovr163) */
-int far getInfo(void);			/* 049C: the command of the File menu */
-void far showAbout(void);		/* 0517: also when the debugger starts, unless a box shows */
-int far askForDir(void);		/* 05EE: "Change dir" */
+/* ---- GETINFO.C */
+int far getInfo(void);			/* the command of the File menu */
+void far showAbout(void);		/* also when the debugger starts, unless a box shows */
+int far askForDir(void);		/* "Change dir" */
 
-/* ---- memory in use (MEMINFO.C, ovr160), for "Get info". The figures are in KB */
+/* ---- memory in use (MEMINFO.C), for "Get info". The figures are in KB */
 typedef struct {
 	int dos, debugger, symbols, program, available;
 	int emsDos, emsDebugger, emsProgram, emsAvailable;
@@ -19,7 +19,7 @@ typedef struct {
 	int dosVersion;
 } memoryInfo;
 void far pascal getMemoryInfo(memoryInfo *to);
-extern int overlayPages;		/* 4608h: of expanded memory, for the debugger's overlays: option -ye */
+extern int overlayPages;		/* of expanded memory, for the debugger's overlays: option -ye */
 extern char productText[];
 extern char versionText[];
 extern char companyText[];

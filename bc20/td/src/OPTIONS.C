@@ -11,28 +11,33 @@
 #include "EXPR.H"
 #include "LOADPROG.H"
 #include "CONFIG.H"
+#include "HINTTEXT.H"
 #include "TEXTS.H"
 
 #ifndef PROFILER
+#define HELP_CHOICES	156		/* numbers of help texts */
+#define HELP_LANGUAGE	105
+
 extern dialogItem languageItems[];
 
 static char *integerFormats[] = { hexText, "Decimal", bothText };
 static char *swappings[] = { "None", "Smart", "Always" };
 static dialog languageDialog = { { 0, 0 }, { 34, 7 }, 1, 0, 0, 5, "Expression Language", languageItems };
 dialogItem languageItems[] = {
-	{ DI_TEXT, { 1, 0 }, { 20, 4 }, 0x4C },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0xC, "Source", 'S', { 0, 0 }, 156, 148 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, cText, 'C', { 0, 0 }, 156, 148 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, pascalText, 'P', { 0, 0 }, 156, 148 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, assemblerText, 'A', { 0, 0 }, 156, 148 },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, 0x1E, okText, 'k', { 0, 0 }, 33, 226 },
-	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, 0x2C, cancelText, 0, { 0, 0 }, 34, 227 },
-	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, 0x80C, helpTitle, 0, { 0, 0 }, 105, 228 },
+	{ DI_TEXT, { 1, 0 }, { 20, 4 }, DF_HIDDEN | DF_STOP | DF_GROUP },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Source", 'S', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, cText, 'C', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, pascalText, 'P', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, assemblerText, 'A', { 0, 0 }, HELP_CHOICES, HT_CHOOSE_LANGUAGE },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0, 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0, 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0, 0 }, HELP_LANGUAGE, HT_HELP },
 	{ DI_END }
 };
 #define ITEM_CHOICES	1
 #define ITEM_OK		5		/* counted like this in the handler, and from 1 in dialog.first */
 
+/* the texts of two settings, made for a menu (inferred). Nothing here calls these two: "Display options" is a dialog */
 char * far integerFormatSetting(void)
 {
 	return integerFormats[integerFormat];
@@ -56,6 +61,7 @@ char * far collectingSetting(void)
 }
 #endif
 
+/* add each of the directories in NAMES to those where the source is looked for. Blanks or semicolons stand between them */
 void far pascal useSourceDirectories(register char *names)
 {
 	register char *p;
@@ -69,6 +75,7 @@ void far pascal useSourceDirectories(register char *names)
 	} while ((p = strtok(0, blankText)) != 0);
 }
 
+/* "Path for source": the new directories take the place of the old ones */
 int far askSourcePath(void)
 {
 	register char *names;
@@ -84,6 +91,10 @@ int far askSourcePath(void)
 	return 0;
 }
 
+#define LONGEST_ARGUMENTS 81		/* that are proposed */
+
+/* "Arguments": what follows the first blank of the command line is the proposal, and the answer takes its place. The program gets
+   them when it is loaded again */
 void far askArguments(void)
 {
 	char *arguments;
@@ -100,7 +111,7 @@ void far askArguments(void)
 		else
 			p = noText;
 		strcpy(line, p);
-		line[81] = 0;
+		line[LONGEST_ARGUMENTS] = 0;
 #ifdef PROFILER		/* so the limit of 81 characters, which LINE has, does not count here */
 		if ((arguments = askMaybeEmpty(&headings[TITLE_ARGUMENTS], p)) != 0) {
 #else
@@ -135,6 +146,7 @@ int far buttonForChosenLanguage(void)
 	return chosenLanguage == LANGUAGE_ASM ? 3 : (unsigned char)chosenLanguage;
 }
 
+/* the handler of the dialog "Expression Language" */
 int far languageAnswer(register dialog *d, int item, register int event)
 {
 	switch (event) {

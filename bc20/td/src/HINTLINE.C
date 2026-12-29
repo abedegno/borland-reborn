@@ -135,7 +135,7 @@ void far updateHints(void)
 }
 
 /* draw the hints, but only into the image of the screen: redrawAll() shows all of it at once then */
-void far drawMenuLine(void)
+void far drawHintLine(void)
 {
 	hintsStale = 1;
 	toScreenToo = 0;

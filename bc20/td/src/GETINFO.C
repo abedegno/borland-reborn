@@ -3,23 +3,26 @@
 /* GETINFO.C: "Get info", for a program of DOS and for one of Windows, "About", and "Change dir" */
 #include <dir.h>
 #include "ASK.H"
+#include "HINTTEXT.H"
 #include "FILES.H"
 #include "RUN.H"
 #include "SYMBOLS.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 /* ---- "Get info". Both dialogs have the same width, which is that of the text for the program's state */
 
-char clockShown;			/* 9DB6h: what formatTime() gave when the line with the time was made; or CLOCK_NEW */
-char windowsClock;			/* 9DB7h: the same in the other dialog */
+char clockShown;			/* what formatTime() gave when the line with the time was made; or CLOCK_NEW */
+char windowsClock;			/* the same in the other dialog */
 #define CLOCK_NEW	(-1)
 
 #define ITEM_PROGRAM	1		/* the same in both */
 #define ITEM_STATE	3
 #define LEAST_WIDTH	40
 #define MOST_WIDTH	65
+#define HELP_GET_INFO	382		/* number of a help text */
 #define TITLES_WIDTH	12		/* what is not free for the program's name */
 
 extern dialogItem systemLines[];
@@ -47,8 +50,8 @@ dialogItem systemLines[] = {
 	{ DI_LINE, { 1, 13 }, { 0, 0 }, INFO_LINE, "Breakpoints    : " },
 	{ DI_LINE, { 18, 13 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 14 }, { 0, 0 }, INFO_LINE, 0 },
-	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 226 },
-	{ DI_BUTTON, { 16, 16 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 382, 228 },
+	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 16, 16 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, HELP_GET_INFO, HT_HELP },
 	{ DI_END }
 };
 #define ITEM_MEMORY	5		/* five lines */
@@ -59,6 +62,8 @@ dialogItem systemLines[] = {
 #define ITEM_BREAKPOINTS 20
 #define ITEM_TIME	21
 
+/* the handler of the dialog for a program of DOS. The numbers are those of the moment when it opens; only the time goes on:
+   formatTime() gives 1 and 0 in turn, and when its answer is another one, the line is written again */
 int far infoAnswer(register dialog *d, int item, int event)
 {
 	int width;
@@ -142,8 +147,8 @@ dialogItem windowsLines[] = {
 	{ DI_LINE, { 1, 12 }, { 0, 0 }, INFO_LINE, "DOS version    : " },
 	{ DI_LINE, { 18, 12 }, { 0, 0 }, INFO_LINE, 0 },
 	{ DI_LINE, { 1, 14 }, { 0, 0 }, INFO_LINE, 0 },
-	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 226 },
-	{ DI_BUTTON, { 16, 16 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 382, 228 },
+	{ DI_BUTTON, { 2, 16 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 16, 16 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, HELP_GET_INFO, HT_HELP },
 	{ DI_END }
 };
 #define ITEM_GLOBAL_MEMORY	5	/* four lines */
@@ -162,6 +167,7 @@ typedef union {
 	windowsMemory windows;
 } anyMemory;
 
+/* the same for a program of Windows, whose numbers come from WREMOTE on the other machine */
 int far windowsAnswer(register dialog *d, int item, register int event)
 {
 	int width;
@@ -229,7 +235,6 @@ dialogItem aboutItems[] = {
 	{ DI_END }
 };
 #define ITEM_AUTHORS	4
-#define K_ALT_I		0x117
 
 /* Alt-I shows who wrote it */
 int far aboutBoxAnswer(register dialog *d, int item, int event, void *context, register int key)
@@ -256,7 +261,7 @@ void far showAbout(void)
 list *directories = 0;			/* what was typed for "Change dir" */
 #define ASK_DIRECTORY	31		/* headings: "Enter new directory" */
 
-/* 0 when it worked; the drive is the old one again otherwise */
+/* make NAME the current directory, and its drive the current one. 0 when it worked; the drive is the old one again otherwise */
 int far changeToDirectory(register char *name)
 {
 	char failed = 0;
@@ -280,6 +285,7 @@ int far changeToDirectory(register char *name)
 	return failed;
 }
 
+/* the command. It proposes the directory that is the current one */
 int far askForDir(void)
 {
 	char *current;

@@ -166,7 +166,7 @@ __OVRINIT	PROC	FAR
 @@close:
 	mov	ah, 3Eh
 	int	21h
-	mov	ax, FILE_ERROR		; bug: CX has the error, and nothing uses it
+	mov	ax, FILE_ERROR		; bug (read, not run): CX has the error, and nothing uses it
 	jmp	@@done
 @@opened:
 	mov	bx, ax
@@ -237,7 +237,7 @@ __OVRINIT	PROC	FAR
 	cmp	bx, __OvrMinHeapSize
 	jae	@@room
 	mov	cx, NO_ROOM
-	jmp	@@close			; bug: BX is the buffer's size here, so the file stays open
+	jmp	@@close			; bug (read, not run): BX is the buffer's size here, so the file stays open
 @@room:
 	shr	bx, 1			; a quarter of the buffer
 	shr	bx, 1
@@ -472,7 +472,7 @@ readHeader	PROC	NEAR
 	int	21h
 	pop	ds
 	pushf
-	mov	ax, cs:savedPsp		; bug: the count that was read is lost: setPsp leaves 50h in AH, so
+	mov	ax, cs:savedPsp		; bug (read, not run): the count that was read is lost: setPsp leaves 50h in AH, so
 	call	setPsp			; the comparison below never finds that there were fewer
 	popf
 	jb	@@done
@@ -510,7 +510,7 @@ initModules	PROC	NEAR
 	cmp	byte ptr es:[OVH_FLAGS], OVH_NOT_SET_UP
 	jne	@@set_up
 	pop	es			; not one for us. The next one takes its place in the list;
-	jmp	short @@next		; bug: when there is none, it stays in the list
+	jmp	short @@next		; bug (read, not run): when there is none, it stays in the list
 @@set_up:
 	pop	ax
 	mov	word ptr es:[OVH_LOADER], offset __ReadOvrDisk
@@ -952,7 +952,7 @@ __ReadOvrDisk	PROC	NEAR
 	mov	si, es:[OVH_CODE_SIZE]
 	xor	di, di
 	add	si, es:[OVH_FIXUP_SIZE]
-	add	di, 0			; bug: adc was meant (the released one has it)
+	add	di, 0			; bug (read, not run): adc was meant (the released one has it)
 	mov	dx, es:[OVH_FILE_POS]
 	mov	cx, es:[OVH_FILE_POS+2]
 	mov	ax, es:[OVH_LOADED]
@@ -1325,14 +1325,14 @@ moveCode	PROC	NEAR
 	pop	ds
 	mov	bx, cs:firstEntry
 	cmp	byte ptr es:[bx], INSN_INT
-	je	@@done			; bug: after a copy from the end the direction flag is still set
+	je	@@done			; bug (read, not run): after a copy from the end the direction flag is still set
 	lea	di, tasks
 	mov	cx, 0
 @@task:
 	push	bp
 	cmp	cx, currentTask
 	je	@@this_one
-	mov	bp, [di].ts_frame	; bug: this can be 0, for no task; the search then starts at SS:0
+	mov	bp, [di].ts_frame	; bug (read, not run): this can be 0, for no task; the search then starts at SS:0
 @@this_one:
 	push	cx
 	call	scanReturns
@@ -1580,7 +1580,7 @@ JUMPFRAME	PROC	FAR
 	mov	di, returnSlot
 	cmp	word ptr es:[di], 0
 	jne	@@next_staying
-	xchg	di, es:[di]		; bug: DI is no longer the frame's offset but returnSlot, 2 or 1Eh, so
+	xchg	di, es:[di]		; bug (read, not run): DI is no longer the frame's offset but returnSlot, 2 or 1Eh, so
 	mov	ss:[bx+2], di		; the header keeps that, and the return goes there. Released: right
 	jmp	@@next_staying
 @@go:
@@ -1697,7 +1697,7 @@ TASKCREATE	PROC	FAR
 	mov	es, entrySeg
 	mov	dx, __OVRTRAP__
 	cmp	dx, es:[OVH_TRAP]
-	jne	@@entry			; bug: leaves AX = 0, so a procedure that is not in an overlay is lost
+	jne	@@entry			; bug (read, not run): leaves AX = 0, so a procedure that is not in an overlay is lost
 	cmp	byte ptr es:[bx], INSN_INT
 	je	@@is_int
 	dec	bx			; jmp far has the offset one byte earlier
@@ -1710,7 +1710,7 @@ TASKCREATE	PROC	FAR
 	stosw				; ts_ip
 	xchg	bx, ax
 	stosw				; ts_cs
-	mov	ax, [bp-4]		; bug: DI and DS were meant, but these are DS and the task's number.
+	mov	ax, [bp-4]		; bug (read, not run): DI and DS were meant, but these are DS and the task's number.
 	stosw				; ts_di
 	mov	ax, [bp-2]		; Harmless: taskSwitch does not load DS from here
 	stosw				; ts_ds
@@ -1878,7 +1878,7 @@ _overlayFileClose	PROC	FAR
 _overlayFileClose	ENDP
 
 ; void far overlayFileOpen(void): opens it.
-; bug: an error is not noticed: DOS's error code becomes the handle.
+; bug (read, not run): an error is not noticed: DOS's error code becomes the handle.
 _overlayFileOpen	PROC	FAR
 	push	bp
 	mov	bp, sp

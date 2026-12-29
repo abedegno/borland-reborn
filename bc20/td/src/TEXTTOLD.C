@@ -10,8 +10,8 @@
    characters that belong to the number.
    Digits are collected in BX:CX:DX:DI and 8 bits above it, the first byte of TOP. Then TOP becomes a
    float: what the bits from 63 up are worth, since int64ToExtended() takes numbers with a sign.
-   bug: whether one more digit still fits is asked of N, which has no value yet, and not of TOP: from about 23 digits on
-   the result can be wrong, by what was on the stack */
+   bug (read, not run): whether one more digit still fits is asked of N, which has no value yet, and not of TOP: from about
+   23 digits on the result can be wrong, by what was on the stack */
 int far pascal textToExtended(char far *text, extended far *to)
 {
 	int power, step;		/* STEP is -1 after the point, and is added to POWER for each digit */

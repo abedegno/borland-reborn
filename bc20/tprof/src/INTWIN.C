@@ -114,7 +114,7 @@ paneType settingsPane = { explainSettings };
 paneType countsPane = { showCountList, lowerKeyPressed, 0, selectCount, &countsMenu, 283 };
 paneType interruptsPane = { drawWatchedInterrupts, interruptKeyPressed, allowClicks, markSelected, &interruptMenu, 282 };
 place leastInterruptWindow = { 40, 7 }, interruptWindowSize = { 65, 10 };
-windowType interruptWindowType = { &leastInterruptWindow, 3, WB_SINGLE, arrangeInterruptsPanes, closeInterruptLists, W_INTERRUPTS,
+windowType interruptWindowType = { &leastInterruptWindow, SET_DATA, WB_SINGLE, arrangeInterruptsPanes, closeInterruptLists, W_INTERRUPTS,
 	sizeof(interruptsData) };
 
 /* interrupts that cannot be watched: those of the processor and the timer (used by the profiler) */
@@ -526,7 +526,7 @@ int far selectCommonInterrupts(register window *w)
 			showMessage(&errors[TOO_MANY_INTERRUPTS]);
 			break;
 		}
-		if ((n = pickFromList(&headings[PICK_INTERRUPT], offeredInterrupt, 0, countUsualOnes, 0, 0, 0)) == 0)
+		if ((n = pickFromList(&headings[PICK_INTERRUPT], offeredInterrupt, 0, countUsualOnes, 0, 0, FIND_NOTHING)) == 0)
 			break;
 		watchNumber(commonInterrupts[n - 1].number, w);
 	}

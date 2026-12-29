@@ -94,7 +94,7 @@ paneType pathsPane = { showCallPaths, pathToKey, 0, markThePath, &pathMenu, 141 
 paneType calledPane = { showTheCalled, calledKey, 0, markTheArea, &calledMenu, 140 };
 place leastCallersWindow = { 40, 7 }, callersWindowSize = { 60, 9 };
 #define CALLERS_HELP	140		/* topic in the help file */
-windowType callersWindowType = { &leastCallersWindow, 3, WB_SINGLE, arrangeCallersWindow, closeCallersWindow, W_CALLERS,
+windowType callersWindowType = { &leastCallersWindow, SET_DATA, WB_SINGLE, arrangeCallersWindow, closeCallersWindow, W_CALLERS,
 	sizeof(callersData), CALLERS_HELP };
 
 void far pascal disposePathTexts(pairs *l);
@@ -283,7 +283,7 @@ static area far * far pickCaller(window *w)
 	path = (int)secondOf(d->paths, d->pathLines->line);
 	if ((calledArea = selectedArea(w)) != 0 && callerCount(path)
 	&& (n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, 0, (lineCounter)callerCount, 0,
-		(void far *)(long)path, 0)) != 0)
+		(void far *)(long)path, FIND_NOTHING)) != 0)
 		return *(callersOfPath(calledArea, path) + n - 1);
 	return 0;
 }

@@ -11,7 +11,7 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
-extern unsigned far interruptCode[];	/* seg001_02FA: a table of the start-up module; NOPs when it is not used */
+extern unsigned far interruptCode[];	/* a table of the start-up module; NOPs when it is not used */
 #define TWO_NOPS	0x9090
 #define NUMBERED_CALLS	128
 

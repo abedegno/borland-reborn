@@ -4,19 +4,19 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
-   overlay of their own, ovr125. VIEWFILE.C does the work.
+   overlay of their own. VIEWFILE.C does the work.
    Turbo Profiler shows only text there */
 #include <fcntl.h>
 #include "MESSAGES.H"
 #include "COMMANDS.H"
 #include "ASK.H"
 #include "FILEWIN.H"
+#include "HINTTEXT.H"
 #include "CONFIG.H"
 #include "SHELL.H"
 #include "TEXTS.H"
 #ifdef PROFILER
 #include "AREALIST.H"
-#include "HINTTEXT.H"
 
 #define ASK_FILE	22		/* headings: "Enter name of file to view" */
 #define CANNOT_OPEN	42		/* errors: "Error opening file %s" */
@@ -26,6 +26,7 @@
 #define CANNOT_OPEN	29		/* errors: "Error writing log file %s" */
 #endif
 #define TITLE_SIZE	81
+#define TITLE_FREE	26		/* columns of the frame that the name must leave free */
 
 /* what a File window keeps */
 typedef struct {
@@ -57,25 +58,25 @@ menuItem fileItems[] = {
 	{ "File", 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 374, 0, 0, MI_CLOSES, HT_TEXT_FILE },
 	{ editText, 'E', (menuCommand)editThisFile, 0, 0, 375, 0, 0, MI_CLOSES, HT_TEXT_EDIT },
 #else
-	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, 224, 0, 0, MI_CLOSES, 20 },
-	{ searchText, 'S', findText, 0, MF_ASKS, 225, 0, 0, MI_CLOSES, 21 },
-	{ nextText, 'N', repeatSearch, 0, 0, 226, 0, 1, MI_CLOSES, 22 },
-	{ "Display as        ", 'D', (menuCommand)changeDisplayMode, displayAs, 0, 227, 0, 0, MI_SETTING, 23 },
-	{ fileTitle, 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 355, 0, 0, MI_CLOSES, 24 },
+	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, 224, 0, 0, MI_CLOSES, HT_FILE_GOTO },
+	{ searchText, 'S', findText, 0, MF_ASKS, 225, 0, 0, MI_CLOSES, HT_FILE_SEARCH },
+	{ nextText, 'N', repeatSearch, 0, 0, 226, 0, 1, MI_CLOSES, HT_FILE_NEXT },
+	{ "Display as        ", 'D', (menuCommand)changeDisplayMode, displayAs, 0, 227, 0, 0, MI_SETTING, HT_FILE_DISPLAY_AS },
+	{ fileTitle, 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 355, 0, 0, MI_CLOSES, HT_FILE_FILE },
 #ifndef TDW				/* no editor can be started */
-	{ editText, 'E', (menuCommand)editThisFile, 0, MF_ASKS, 228, 0, 0, MI_CLOSES, 25 },
+	{ editText, 'E', (menuCommand)editThisFile, 0, MF_ASKS, 228, 0, 0, MI_CLOSES, HT_FILE_EDIT },
 #endif
 #endif
 	{ 0 }
 };
 #ifdef PROFILER
-#define FILE_HELP	376
+#define FILE_HELP	376		/* number of a help text */
 #else
-#define FILE_HELP	0x84
+#define FILE_HELP	132
 #endif
 paneType filePane = { drawFile, useFileKey, 0, markFileLine, (void *)&fileMenu, FILE_HELP };
 place leastFile = { 30, 4 }, usualFileSize = { 50, 8 };
-windowType fileWindow = { &leastFile, 2, WB_SINGLE, arrangeFile, fileWindowClosed, W_FILE, sizeof(fileData), FILE_HELP };
+windowType fileWindow = { &leastFile, SET_TEXT, WB_SINGLE, arrangeFile, fileWindowClosed, W_FILE, sizeof(fileData), FILE_HELP };
 
 /* ---- the window's pane */
 #ifndef TDW
@@ -165,7 +166,8 @@ static int far openForView(register fileData *d)
 }
 #endif
 
-/* open the file that the window's data names, and show it; 0 when that fails */
+/* open the file that the window's data names, and show it; 0 when that fails. Until the user has chosen, Turbo Debugger shows a file
+   as bytes when one of its first ones is above 7Fh */
 #ifdef PROFILER
 static int near pascal showFile(register window *w)
 {
@@ -221,7 +223,7 @@ static int near pascal showFile(window *w)
 		d->view->kind = *mode == FM_BYTES ? FV_BYTES : FV_ARROWS;
 		strcpy(title, "File ");
 		strncat(title, d->name, TITLE_SIZE - strlen(title));
-		shortenText(title + 5, widthOf(&w->frame) - 26);
+		shortenText(title + 5, widthOf(&w->frame) - TITLE_FREE);
 		setCurrentTitle(w, title);
 		drawFile(w, PS_DRAW);
 		return 1;
@@ -230,7 +232,7 @@ static int near pascal showFile(window *w)
 }
 #endif
 
-/* bug, in Turbo Debugger only: this says "Error writing log file". It is the message before that one, "Error opening file
+/* bug (read, not run), in Turbo Debugger only: this says "Error writing log file". It is the message before that one, "Error opening file
    %s", that belongs here, and LOGWIN.C shows that when it cannot write */
 static void near pascal sayCannotOpen(register char *name)
 {
@@ -261,7 +263,7 @@ int far pascal newFileWindow(char *name, register place *size)
 }
 
 /* in the current window, a File window.
-   bug: when NAME cannot be opened the window gets its old name back, but not its file, which showFile() has closed; and NAME
+   bug (read, not run): when NAME cannot be opened the window gets its old name back, but not its file, which showFile() has closed; and NAME
    is not given back */
 void far viewAnotherFile(char *name)
 {
@@ -282,6 +284,7 @@ void far viewAnotherFile(char *name)
 }
 
 /* ---- commands of the local menu */
+/* "File" */
 int far chooseOtherFile(void)
 {
 	register char *name;
@@ -292,6 +295,7 @@ int far chooseOtherFile(void)
 }
 
 #ifndef PROFILER
+/* "Display as" */
 int far changeDisplayMode(void)
 {
 	register fileData *d = DATA(frontWindow);
@@ -306,12 +310,14 @@ int far changeDisplayMode(void)
 
 char *modeNames[] = { "Ascii", hexText };
 
+/* the text of this setting, for the menu */
 char * far displayAs(void)
 {
 	return modeNames[DATA(frontWindow)->mode == FM_TEXT ? 0 : 1];
 }
 #endif
 
+/* "Goto": a line, or in a file of bytes an offset */
 int far jumpToLine(window *w)
 {
 	register fileData *d = DATA(w);
@@ -332,7 +338,7 @@ int far repeatSearch(register window *w)
 }
 
 #ifndef TDW
-/* bytes are changed here, and text by the user's editor */
+/* "Edit": bytes are changed here, and text by the user's editor */
 void far editThisFile(window *w)
 {
 	register fileData *d = DATA(w);

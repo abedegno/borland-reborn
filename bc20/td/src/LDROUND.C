@@ -103,8 +103,8 @@ underflowZero:
 }
 
 /* The same for the precision of a double. The words here begin at the second byte.
-   bug: SUB BX,BX clears the carry that the ADCs after it should add. When the 13 bits above the cut are all 1 and the
-   number is rounded up they become 0 and nothing is carried: 1-2^-64 becomes 1-2^-40 and not 1 */
+   bug (read, not run): SUB BX,BX clears the carry that the ADCs after it should add. When the 13 bits above the cut are all
+   1 and the number is rounded up they become 0 and nothing is carried: 1-2^-64 becomes 1-2^-40 and not 1 */
 void far pascal roundToDouble(extended far *x)
 {
 	asm push	ds

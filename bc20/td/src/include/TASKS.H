@@ -1,4 +1,4 @@
-/* TASKS.H: tasks in the background (TASKS.C), and the overlay manager (OVRMAN.ASM, seg002), which switches them */
+/* TASKS.H: tasks in the background (TASKS.C), and the overlay manager (OVRMAN.ASM), which switches them */
 #ifndef TASKS_H
 #define TASKS_H
 
@@ -9,7 +9,7 @@ void far endTask(int number);
 void far nextTask(void);
 void far pauseTask(void);
 int far taskCount(void);
-/* the overlay manager's part of it (seg002) */
+/* the overlay manager's part of it */
 int far pascal taskCreate(void (far *run)(void), void far *stack, int stackSize);
 void far pascal taskSwitch(int number);
 int far pascal taskRemove(int number);
@@ -17,7 +17,7 @@ void far overlayFileClose(void);
 void far overlayFileOpen(void);
 void far closeOverlays(void);
 void far openOverlays(void);
-void far pascal __OvrExit(void);		/* seg002_019C: the overlay manager ends */
+void far pascal __OvrExit(void);		/* the overlay manager ends */
 
 /* ---- the overlay manager's setjmp() and longjmp() */
 typedef struct {

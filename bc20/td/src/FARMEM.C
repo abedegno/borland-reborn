@@ -196,10 +196,10 @@ static int near pascal readFar(int file, void far *to, unsigned n)
 		lds	dx, to
 		int	21h
 		pop	ds
-		jc	badName
+		jc	failed
 	}
 	return _AX;
-badName:
+failed:
 	return -1;
 }
 
@@ -228,10 +228,10 @@ static int near pascal writeFar(int file, void far *from, unsigned n)
 		lds	dx, from
 		int	21h
 		pop	ds
-		jc	badName
+		jc	failed
 	}
 	return _AX;
-badName:
+failed:
 	return -1;
 }
 
@@ -281,11 +281,12 @@ void interrupt far int24Handler(unsigned bp, unsigned di, unsigned si, unsigned 
 
 /* goes back to the caller of the DOS function that had the critical error, with the carry flag set. Like the library's
    hardretn(): the stack of int24Handler() has its registers, DOS's return address and flags, and then the registers
-   that DOS has pushed */
-void far failDosCall(int unused)
+   that DOS has pushed.
+   bug (read, not run): RESULT does not arrive: the next instruction needs AX for something else */
+void far failDosCall(int result)
 {
 	bdos(0x54, 0, 0);			/* any function, so that DOS is in order again */
-	_AX = unused;
+	_AX = result;
 	asm {
 		mov	ax, DGROUP:criticalSP
 		add	ax, 26			/* what is on it up to DOS's AX, and AX */
@@ -306,7 +307,7 @@ void far failDosCall(int unused)
 	}
 withMonitor:
 	asm	push	bx
-	asm	mov	bx, 13
+	asm	mov	bx, MONITOR_RETURN
 	asm	int	MONITOR
 }
 

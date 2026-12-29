@@ -11,8 +11,9 @@
 char enterConditionText[] = "Enter expression for conditional breakpoint";	/* for ERRTEXT.C */
 #endif
 
-#define LINEWIDTH	80
+#define LINEWIDTH	80		/* the longest name, and the longest line that changeName() changes */
 
+/* *TO becomes a copy of S; its old string is disposed of */
 void far pascal assignString(register char **to, register char *s)
 {
 	dispose(*to);
@@ -33,6 +34,7 @@ char * far pascal copyText(register char *s)
 	return 0;
 }
 
+/* the same for any block */
 void * far pascal cloneBlock(void *from, register unsigned size)
 {
 	register void *copy;
@@ -58,7 +60,7 @@ void far pascal toCapitals(register char *s)
 }
 
 /* does S fit PATTERN, with its '*', '?' and '\' before a character that stands for itself?
-   With PREFIXWILLDO the pattern may end before S does */
+   With PREFIXWILLDO the pattern may end before S does; behind a '*' it always may */
 int far pascal matchWithWildcard(register char *pattern, register char *s, int prefixWillDo)
 {
 	if (strcmp(pattern, starText) == 0)
@@ -106,6 +108,7 @@ void far pascal nameRight(register char **at)
 	*at = p;
 }
 
+/* the first character of S that is no blank */
 char * far pascal passBlanks(register char *s)
 {
 	while (*s && *s == ' ')
@@ -126,7 +129,7 @@ void far pascal shortenText(register char *s, register int width)
 	}
 }
 
-/* -1 when there is anything but digits in S */
+/* the number that S says in decimal digits; -1 when there is anything else in it */
 long far numberOf(register char *s)
 {
 	long n;
@@ -196,7 +199,7 @@ char * far findName(char *line, register int *column)
 }
 
 /* put WITH in place of the first REMOVED characters of the name at COLUMN; by how much the line grew.
-   bug: memcpy copies upwards, so when the line grows its rest is overwritten before it is moved */
+   bug (read, not run): memcpy copies upwards, so when the line grows its rest is overwritten before it is moved */
 int far changeName(char *line, int column, int removed, char *with)
 {
 	register char *p;

@@ -2,7 +2,7 @@
 /* tprof: ovr118 */
 /* tdw: seg005_14C2 */
 /* opts: -mm -O -d -Y -Z */
-/* SAVEOPTS.C: "Save options" of the Options menu */
+/* SAVEOPTS.C: "Save options" of the Options menu: a dialog that asks what to save, and the name of the file. CONFIG.C writes it */
 #include "CONFIG.H"
 #include "HINTTEXT.H"
 #include "TEXTS.H"
@@ -15,8 +15,8 @@ dialogItem saveItems[] = {
 	{ DI_CHECK, { 2, 2 }, { 0, 0 }, DF_STOP | DF_GROUP, "Layout", 'L', { 0 }, 47, HT_SAVE_LAYOUT },
 	{ DI_CHECK, { 2, 3 }, { 0, 0 }, DF_STOP | DF_GROUP, "Macros", 'M', { 0 }, 48, HT_SAVE_MACROS },
 	{ DI_INPUT, { 2, 5 }, { 18, 1 }, DF_STOP | DF_GROUP, "Save To", 'S', { 0 }, 50, HT_SAVE_NAME },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 49, HT_HELP },
 	{ DI_END }
 };
@@ -28,6 +28,7 @@ dialogItem saveItems[] = {
 #define INPUT_ITEM	4
 #define OK_BUTTON	5
 
+/* the handler of the dialog. It stays open when nothing is checked, or when the file could not be written */
 int far saveDialogEvent(register dialog *d, int item, int event)
 {
 	switch (event) {
@@ -48,10 +49,10 @@ int far saveDialogEvent(register dialog *d, int item, int event)
 			if (isChecked(d, MACROS_BOX))
 				what |= SAVE_MACROS;
 			if (what == 0)
-				return OPTIONS_BOX + 1;
-			/* bug: itemText() gives a copy already, which is not given back */
+				return GO_TO(OPTIONS_BOX);
+			/* bug (read, not run): itemText() gives a copy already, which is not given back */
 			if (!saveConfiguration(copyText(itemText(d, INPUT_ITEM)), what))
-				return INPUT_ITEM + 1;
+				return GO_TO(INPUT_ITEM);
 		}
 	}
 	return 0;

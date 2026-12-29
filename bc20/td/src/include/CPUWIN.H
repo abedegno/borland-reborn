@@ -1,6 +1,5 @@
-/* CPUWIN.H: the CPU window and the Registers window (CPUWIN.C, ovr122 and ovr123), the Dump window (DUMPWIN.C, ovr099), its commands
-   for blocks of memory and for ports (DUMPCMDS.C, ovr098), and what these windows do when the program has changed (REDRAW.C,
-   ovr100) */
+/* CPUWIN.H: the CPU window and the Registers window (CPUWIN.C), the Dump window (DUMPWIN.C), its commands
+   for blocks of memory and for ports (DUMPCMDS.C), and what these windows do when the program has changed (REDRAW.C) */
 #ifndef CPUWIN_H
 #define CPUWIN_H
 
@@ -52,133 +51,133 @@ typedef struct {
 #define MIX_YES		1		/* the lines of the source, too */
 #define MIX_BOTH	2		/* the line of the source instead of the instruction */
 
-/* ---- REDRAW.C (ovr100) */
+/* ---- REDRAW.C */
 int far redrawIfDump(window *w);
 
-/* ---- DUMPWIN.C (ovr099) */
-int far pascal placeOfDump(window *w, address *to);	/* 0000 */
-void far dumpFollowsDs(window *w);			/* 0022 */
-void far openRegisters(void);				/* 0050 */
-void far dumpSelected(window *w);				/* 009D: what W shows, in the Dump window */
-void far openAnotherDump(window *w);			/* 00AE: the same in another one */
+/* ---- DUMPWIN.C */
+int far pascal placeOfDump(window *w, address *to);
+void far dumpFollowsDs(window *w);
+void far openRegisters(void);
+void far dumpSelected(window *w);				/* what W shows, in the Dump window */
+void far openAnotherDump(window *w);			/* the same in another one */
 
-/* ---- DUMPCMDS.C (ovr098): commands of the local menus. They give 1 when something was changed */
-int far readBytePort(void);				/* 05B4 */
-int far sendPortWord(void);				/* 063C */
-int far sendPortByte(void);				/* 05E0 */
-int far fillMemoryBlock(window *w);				/* 01BC */
-int far loadBlock(window *w);				/* 0343 */
-int far clearBlock(window *w);				/* 016D */
-int far moveMemoryBlock(window *w);				/* 0247 */
-int far storeToFile(window *w);				/* 0407 */
-int far inWord(void);				/* 060E */
+/* ---- DUMPCMDS.C: commands of the local menus. They give 1 when something was changed */
+int far readBytePort(void);
+int far sendPortWord(void);
+int far sendPortByte(void);
+int far fillMemoryBlock(window *w);
+int far loadBlock(window *w);
+int far clearBlock(window *w);
+int far moveMemoryBlock(window *w);
+int far storeToFile(window *w);
+int far inWord(void);
 
-/* ---- CPUWIN.C (ovr122) */
-int far alterSelectedFlag(window *w);	/* 0000 */
-void far useByteFormat(void);	/* 0058 */
-void far showWords(void);	/* 0065 */
-void far putLongs(void);	/* 0073 */
-void far putComp(void);	/* 0081 */
-void far showAsFloat(void);	/* 008F */
-void far putReals(void);	/* 009D */
-void far putAsDoubles(void);	/* 00AB */
-void far showDataAsExtended(void);	/* 00B9 */
-void far stackOrigin(window *w);	/* 01E2 */
-void far askForStackAddress(window *w);	/* 020A */
-void far findStackPointedAt(window *w);	/* 02A2 */
-void far moveToPreviousStack(window *w);	/* 02DB */
-void far modifyStackItem(window *w);	/* 030C */
-void far chooseDataFrom(window *w);	/* 0428 */
-int far locateBytesInDump(window *w);	/* 051A */
-void far nextInData(window *w);	/* 058F */
-void far changeDump(window *w);	/* 05C7 */
-int far takeSegmentBase(window *w);	/* 06E7 */
-int far showFarPointerToData(window *w);	/* 06F9 */
-int far jumpToNearTarget(window *w);	/* 07DB */
-int far jumpToFarTarget(window *w);	/* 07EC */
-void far oldDataShown(window *w);	/* 07FE */
-int far pascal instructionAddress(window *w, address *to);	/* 084A: of the selected line of the code pane; 0 when that is not the current pane */
-int far searchCode(window *w);	/* 0888 */
-void far assembleOneLine(window *w);	/* 0979 */
-void far cpuToOrigin(window *w);	/* 0A7F */
-void far showLineOfProgram(window *w);	/* 0A99 */
-void far requestCode(window *w);	/* 0B53 */
-void far moveToPreviousCode(window *w);	/* 0BB1 */
-void far continueHere(window *w);	/* 0BE4 */
-void far followToTargetOfJump(window *w);	/* 0C30 */
-void far callerInCode(window *w);	/* 0C65 */
-int far alterMix(void);	/* 0C99 */
-char * far mixingSetting(void);	/* 0CFB */
-int far showSourceOfCode(window *w);	/* 0D14 */
-void far incrementRegister(window *w);	/* 0E12 */
-void far reduceRegisterByOne(window *w);	/* 0E24 */
-void far clearARegister(window *w);	/* 0E36 */
-int far changeInRegister(window *w);	/* 0E47 */
-void far revealCpuWindow(void);	/* 0EC1: opens it when there is none; it goes to the program */
-int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* 0FC9: PANE is the one that becomes current; MIXED: MIX_. SIZE 0: the usual one */
-int far pascal howCpuMixes(window *w);	/* 11FC: MIX_ */
-void far arrangeDumpPane(window *w);	/* 1210 */
-int far pascal makeDumpWindow(address *data, place *size, char another);	/* 1235: ANOTHER: also when there is one */
-void far pascal dumpAddressAsText(window *w, char *to);	/* 1302 */
-void far divideRegistersPanes(window *w);	/* 1358 */
-int far pascal openRegistersAlone(place *size);	/* 138B: the Registers window */
-int far alter32Bits(void);	/* 1491 */
-char * far registersSetting(void);	/* 14EE */
-void far set32BitRegisters(void);	/* 1507 */
-int far longRegistersOf(window *w);	/* 1548 */
+/* ---- CPUWIN.C */
+int far alterSelectedFlag(window *w);
+void far useByteFormat(void);
+void far showWords(void);
+void far putLongs(void);
+void far putComp(void);
+void far showAsFloat(void);
+void far putReals(void);
+void far putAsDoubles(void);
+void far showDataAsExtended(void);
+void far stackOrigin(window *w);
+void far askForStackAddress(window *w);
+void far findStackPointedAt(window *w);
+void far moveToPreviousStack(window *w);
+void far modifyStackItem(window *w);
+void far chooseDataFrom(window *w);
+int far locateBytesInDump(window *w);
+void far nextInData(window *w);
+void far changeDump(window *w);
+int far takeSegmentBase(window *w);
+int far showFarPointerToData(window *w);
+int far jumpToNearTarget(window *w);
+int far jumpToFarTarget(window *w);
+void far oldDataShown(window *w);
+int far pascal instructionAddress(window *w, address *to);	/* of the selected line of the code pane; 0 when that is not the current pane */
+int far searchCode(window *w);
+void far assembleOneLine(window *w);
+void far cpuToOrigin(window *w);
+void far showLineOfProgram(window *w);
+void far requestCode(window *w);
+void far moveToPreviousCode(window *w);
+void far continueHere(window *w);
+void far followToTargetOfJump(window *w);
+void far callerInCode(window *w);
+int far alterMix(void);
+char * far mixingSetting(void);
+int far showSourceOfCode(window *w);
+void far incrementRegister(window *w);
+void far reduceRegisterByOne(window *w);
+void far clearARegister(window *w);
+int far changeInRegister(window *w);
+void far revealCpuWindow(void);	/* opens it when there is none; it goes to the program */
+int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* PANE is the one that becomes current; MIXED: MIX_. SIZE 0: the usual one */
+int far pascal howCpuMixes(window *w);	/* MIX_ */
+void far arrangeDumpPane(window *w);
+int far pascal makeDumpWindow(address *data, place *size, char another);	/* ANOTHER: also when there is one */
+void far pascal dumpAddressAsText(window *w, char *to);
+void far divideRegistersPanes(window *w);
+int far pascal openRegistersAlone(place *size);	/* the Registers window */
+int far alter32Bits(void);
+char * far registersSetting(void);
+void far set32BitRegisters(void);
+int far longRegistersOf(window *w);
 
-/* ---- CPUWIN.C (ovr123) */
-int far pascal dataHalves(window *w, char display);	/* 0000 */
-void far showRegisters(window *w, int what);	/* 0025 */
-int far memoryChanged(memoryPane *p, int size);	/* 004B */
-void far showProgramCode(window *w, int what);	/* 00B3 */
-void far showDumpInPane(window *w, int what);	/* 0112 */
-void far showStackRows(window *w, int what);	/* 018C */
-void far showFlagsOfCpu(window *w, int what);	/* 01DA */
-int far pressedInRegisters(window *w, int key);	/* 0201 */
-int far codePaneTakesKey(window *w, int key);	/* 021C */
-int far keyDump(window *w, int key);	/* 023C */
-int far stackGetsKey(window *w, int key);	/* 025B */
-int far flagsTakesKey(window *w, int key);	/* 027B */
-int far scrollRegisterList(window *w, int what);	/* 02B0 */
-int far selectInCode(window *w, int what);	/* 02E7 */
-int far placeDataCursor(window *w, int what);	/* 0307 */
-int far selectInStack(window *w, int what);	/* 0326 */
-int far flagsPaneSelected(window *w, int what);	/* 0346 */
-void far disposeCpuPanes(window *w);	/* 039C */
-void far dropCpuTexts(void);	/* 03E2 */
-void far dropCodeLines(cpuData *d);	/* 0401 */
-void far arrangeCpuPanes(window *w);	/* 0455 */
-void far stepStackPaneBy(window *w, int *lines);	/* 053F */
-void far putAddressInHex(char *to, address *at);	/* 0558 */
-void far prepareStackWord(char *to, int line, window *w);	/* 0601 */
-int far countBytesBefore(window *w, int n);	/* 0691 */
-void far codeLine(char *to, unsigned line, window *w);	/* 06BE */
-void far pascal writeCodePlace(address *at, char *to, int size, int both);	/* 094F */
-void far scrollCodePaneBy(window *w, int *lines);	/* 0A11 */
-int far findColourOfLine(window *w, int line);	/* 0BFB */
-void far scrollThroughDump(window *w, int *lines);	/* 0C5B */
-void far prepareDumpLineText(char *to, int line, window *w);	/* 0C94 */
-int far countRegisters(cpuData *d);	/* 0EAA */
-char * far formatRegister(int n, cpuData *d);	/* 0EC3 */
-int far countFlagsShown(void);	/* 0F48 */
-char * far flagText(int n);	/* 0F50 */
-void far cpuRegistersAreChanged(void);	/* 0FF1 */
-void far showStackAtPointer(window *w, unsigned sp);	/* 1022 */
-void far showDataPaneAgain(window *w);	/* 1083 */
-void far prepareLineTexts(window *w, memoryPane *p, int first, int count);	/* 10AC */
-int far trackMemoryBars(window *w, memoryPane *p, int what);	/* 156D */
-void far redrawLinesOfMemory(window *w, memoryPane *p, int what);	/* 17E6 */
-int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key);	/* 1A8B */
-void far pascal drawCodePaneAgain(window *w);	/* 1BF4 */
-void far goToCode(window *w, address *at, char how);	/* 1C1E */
-int far pascal showCodeAt(window *w, address *at);	/* 1D83 */
-void far pascal titleCpu(window *w);	/* 1DB8 */
-int far pascal displayProgramInCpu(window *w);	/* 1E1B: this CPU window goes to the program */
-void far refreshWholeCpu(window *w);	/* 1E8C */
-int far goToOffset(window *w);	/* 070B */
-void far redrawCpu(void);						/* ovr100_0000 */
-void far redrawDumps(void);						/* ovr100_0036 */
+/* ---- CPUWIN.C */
+int far pascal dataHalves(window *w, char display);
+void far showRegisters(window *w, int what);
+int far memoryChanged(memoryPane *p, int size);
+void far showProgramCode(window *w, int what);
+void far showDumpInPane(window *w, int what);
+void far showStackRows(window *w, int what);
+void far showFlagsOfCpu(window *w, int what);
+int far pressedInRegisters(window *w, int key);
+int far codePaneTakesKey(window *w, int key);
+int far keyDump(window *w, int key);
+int far stackGetsKey(window *w, int key);
+int far flagsTakesKey(window *w, int key);
+int far scrollRegisterList(window *w, int what);
+int far selectInCode(window *w, int what);
+int far placeDataCursor(window *w, int what);
+int far selectInStack(window *w, int what);
+int far flagsPaneSelected(window *w, int what);
+void far disposeCpuPanes(window *w);
+void far dropCpuTexts(void);
+void far dropCodeLines(cpuData *d);
+void far arrangeCpuPanes(window *w);
+void far stepStackPaneBy(window *w, int *lines);
+void far putAddressInHex(char *to, address *at);
+void far prepareStackWord(char *to, int line, window *w);
+int far countBytesBefore(window *w, int n);
+void far codeLine(char *to, unsigned line, window *w);
+void far pascal writeCodePlace(address *at, char *to, int size, int both);
+void far scrollCodePaneBy(window *w, int *lines);
+int far findColourOfLine(window *w, int line);
+void far scrollThroughDump(window *w, int *lines);
+void far prepareDumpLineText(char *to, int line, window *w);
+int far countRegisters(cpuData *d);
+char * far formatRegister(int n, cpuData *d);
+int far countFlagsShown(void);
+char * far flagText(int n);
+void far cpuRegistersAreChanged(void);
+void far showStackAtPointer(window *w, unsigned sp);
+void far showDataPaneAgain(window *w);
+void far prepareLineTexts(window *w, memoryPane *p, int first, int count);
+int far trackMemoryBars(window *w, memoryPane *p, int what);
+void far redrawLinesOfMemory(window *w, memoryPane *p, int what);
+int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key);
+void far pascal drawCodePaneAgain(window *w);
+void far goToCode(window *w, address *at, char how);
+int far pascal showCodeAt(window *w, address *at);
+void far pascal titleCpu(window *w);
+int far pascal displayProgramInCpu(window *w);	/* this CPU window goes to the program */
+void far refreshWholeCpu(window *w);
+int far goToOffset(window *w);
+void far redrawCpu(void);
+void far redrawDumps(void);
 
 #define CPU_CODE	1
 

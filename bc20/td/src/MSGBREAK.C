@@ -1,7 +1,7 @@
 /* target: seg046 */
 /* opts: -mm -O -d -Y -Z */
 /* MSGBREAK.C: breakpoints on messages that Windows sends to a window, and the log of these messages. There is an INT3 at
-   the start of the window's procedure. ovr187 has the window in which they are chosen */
+   the start of the window's procedure. MSGWIN.C has the window in which they are chosen */
 #include "LOGWIN.H"
 #include "MSGWIN.H"
 #include "BREAKS.H"
@@ -12,7 +12,6 @@
 #define ARG_LPARAM	4
 #define ARG_MESSAGE	10
 #define ARG_WINDOW	12
-
 
 int far plantMessageBreak(register messageBreak *m)
 {
@@ -40,7 +39,7 @@ void far liftMessageBreaks(void)
 }
 
 /* the program stands at a window procedure: is the message one that was chosen? *RESULT gets 1 to stop, or -1.
-   bug: newZeroed() may give 0, and then the message is written over the start of the debugger's data */
+   bug (read, not run): newZeroed() may give 0, and then the message is written over the start of the debugger's data */
 int far testMessage(register messageBreak *m, char *result)
 {
 	char wanted = 0;

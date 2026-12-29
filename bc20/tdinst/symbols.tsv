@@ -138,8 +138,8 @@ _doubleTopLeft	DS:2315	provisional
 _downCells	DS:4588	provisional
 _dragging	DS:458C	provisional
 _dragHints	DS:24D4	provisional
-_drawKeyLine	0594:0008	provisional
-_drawMenuLine	0BAC:032F	provisional
+_drawTopLine	0594:0008	provisional
+_drawHintLine	0BAC:032F	provisional
 _drawOnePane	11AF:0691	provisional
 _drawState	0BAC:0389	provisional
 _drawWindow	11AF:1F93	provisional

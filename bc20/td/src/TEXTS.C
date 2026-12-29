@@ -1,6 +1,6 @@
 /* data: DS:5700 */
 /* opts: -mm -O -d -Y -Z */
-/* TEXTS.C: texts that several files use, in DGROUP 5700h to 5C47h: titles of windows, words of menus, names of keys, registers and
+/* TEXTS.C: texts that several files use: titles of windows, words of menus, names of keys, registers and
    types, the signs of the languages; and the tables of the keys that every window has. Texts that only a table here uses are
    constants, and the compiler puts them behind everything else. */
 #include "MENUS.H"
@@ -239,6 +239,5 @@ char nilText[] = "nil";
 char questionMarks[] = "????";
 char text80486[] = "80486";
 
-/* for texts that are put together. 9996h of DGROUP, between the variables of CURSTATE.C and LISTPANE.C, as the texts here lie
-   between those of CURSTATE.C and RUN.C: that it is of this file is inferred. 81 or 82 bytes */
+/* for texts that are put together. That it is of this file is inferred, from where it lies; it can also have 81 bytes */
 char scratch[82];

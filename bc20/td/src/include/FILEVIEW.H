@@ -1,4 +1,4 @@
-/* FILEVIEW.H: the pane that shows a file, as text or as bytes (VIEWFILE.C, seg004 and ovr073) */
+/* FILEVIEW.H: the pane that shows a file, as text or as bytes (VIEWFILE.C) */
 #ifndef FILEVIEW_H
 #define FILEVIEW_H
 
@@ -40,40 +40,40 @@ typedef struct {
 #define ARROW_COLUMNS	2
 #endif
 
-/* ---- VIEWFILE.C (seg004 and ovr073) */
-fileView * far pascal newFileView(viewColourer colour);			/* 0004 */
-int far pascal openView(fileView *v, char *name, int access);		/* 002A: the handle, or 0 */
-void far pascal followFile(fileView *v);				/* 009D: the file was moved by others */
-void far pascal closeView(fileView *v);					/* 0136 */
-void far pascal disposeView(fileView *v);				/* 015F: closes it, too */
-long far pascal cursorLine(fileView *v);				/* 0242: from 1 on */
-int far pascal viewWidth(window *w, fileView *v);			/* 03EC */
-void far pascal showView(window *w, fileView *v, int what);		/* 040E: PS_ */
-int far pascal shiftInto(fileView *v, int shift, int width);		/* 05C6 */
-int far pascal moveByKey(int key, char *column, char *row, long *line, int page, int across);	/* 0652 */
-int far pascal viewKey(window *w, fileView *v, int key);		/* 0987 */
-long far pascal seekLine(fileView *v, long line);			/* 0EB1: the line it came to */
-int far pascal expandTabs(char *line, int column, int *shown);		/* 0F6D */
-long far pascal countLines(fileView *v);				/* 1094 */
-int far pascal readLines(fileView *v, list **to, long first, int n);	/* 112C */
-void far pascal forgetLines(fileView *v);				/* 1333 */
-int far pascal showCentred(window *w, fileView *v);			/* 1356 */
-int far pascal markView(window *w, fileView *v, int what);		/* 141F: PM_ */
-int far pascal goToLine(window *w, fileView *v, long line);		/* 168F */
-char * far pascal textAtCursor(fileView *v);				/* 16BE */
-void far pascal sourceLine(sourcePlace *place, char *to, int room);	/* 17BC */
-int far pascal placeInLine(fileView *v, unsigned line, int column);	/* 187A */
-int far columnFound(void);						/* 18E9 */
-int far pascal askWhereTo(window *w, fileView *v, list **history);	/* ovr073_0000 */
-int far pascal searchFileView(window *w, fileView *v, int again, list **history);	/* ovr073_01ED */
+/* ---- VIEWFILE.C */
+fileView * far pascal newFileView(viewColourer colour);
+int far pascal openView(fileView *v, char *name, int access);		/* the handle, or 0 */
+void far pascal followFile(fileView *v);				/* the file was moved by others */
+void far pascal closeView(fileView *v);
+void far pascal disposeView(fileView *v);				/* closes it, too */
+long far pascal cursorLine(fileView *v);				/* from 1 on */
+int far pascal viewWidth(window *w, fileView *v);
+void far pascal showView(window *w, fileView *v, int what);		/* PS_ */
+int far pascal shiftInto(fileView *v, int shift, int width);
+int far pascal moveByKey(int key, char *column, char *row, long *line, int page, int across);
+int far pascal viewKey(window *w, fileView *v, int key);
+long far pascal seekLine(fileView *v, long line);			/* the line it came to */
+int far pascal expandTabs(char *line, int column, int *shown);
+long far pascal countLines(fileView *v);
+int far pascal readLines(fileView *v, list **to, long first, int n);
+void far pascal forgetLines(fileView *v);
+int far pascal showCentred(window *w, fileView *v);
+int far pascal markView(window *w, fileView *v, int what);		/* PM_ */
+int far pascal goToLine(window *w, fileView *v, long line);
+char * far pascal textAtCursor(fileView *v);
+void far pascal sourceLine(sourcePlace *place, char *to, int room);
+int far pascal placeInLine(fileView *v, unsigned line, int column);
+int far columnFound(void);
+int far pascal askWhereTo(window *w, fileView *v, list **history);
+int far pascal searchFileView(window *w, fileView *v, int again, list **history);
 #ifdef PROFILER
-int far pascal printFileLine(fileView *v, unsigned line, char *text);	/* ovr108_027F: a line from 0, behind TEXT; 0 at the end of the file */
-extern char startMark;			/* 6E2Ah: stands before a line of source, behind areaCharacter: whether an area begins there */
+int far pascal printFileLine(fileView *v, unsigned line, char *text);	/* a line from 0, behind TEXT; 0 at the end of the file */
+extern char startMark;			/* stands before a line of source, behind areaCharacter: whether an area begins there */
 #endif
-void far pascal changeBytes(window *w, fileView *v, list **history);	/* ovr073_04D9 */
-extern unsigned char tabSize;		/* 2D41h: a tab goes to its next multiple. The scroll bars move by it, too */
+void far pascal changeBytes(window *w, fileView *v, list **history);
+extern unsigned char tabSize;		/* a tab goes to its next multiple. The scroll bars move by it, too */
 #define LINE_SIZE	192		/* longer lines are cut off */
-extern char oneLine[LINE_SIZE];					/* 7F0Ch */
-extern int textAtColumn;							/* 7FCCh */
+extern char oneLine[LINE_SIZE];
+extern int textAtColumn;
 
 #endif

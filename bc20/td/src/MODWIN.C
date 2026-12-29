@@ -2,8 +2,9 @@
 /* tdw: seg019_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr176 ovr177 */
-/* MODWIN.C: the Module window, which shows the source of a module. The commands of its local menu are in ovr175, the choice
-   of a module and what the tiled windows need in ovr176, and the functions of its pane in ovr177. VIEWFILE.C shows the file.
+/* MODWIN.C: the Module window, which shows the source of a module. It has three overlays: one with the commands of its local
+   menu, MODPICK_TEXT with the choice of a module and what the tiled windows need, and MODPANE_TEXT with the functions of its
+   pane. VIEWFILE.C shows the file.
    Turbo Debugger for Windows has no overlays, and all of it in one segment: that is probably the order in which Borland had
    the functions, with a change of overlay wherever the next one belongs to another */
 #include <fcntl.h>
@@ -47,6 +48,8 @@ typedef struct {
 
 #define READ_TEXT	(O_RDONLY | O_BINARY)
 #define TITLE_SIZE	81
+#define TITLE_FREE	22		/* columns of the frame that the names must leave free ... */
+#define FREE_WITH_MODIFIED 33		/* ... and with " (modified)" behind them */
 
 /* messages */
 #define NO_SOURCE	31		/* errors: "Source file %s not found" */
@@ -85,10 +88,10 @@ menuItem moduleItems[] = {
 #endif
 	{ 0 }
 };
-#define MODULE_HELP	133
+#define MODULE_HELP	133		/* number of a help text */
 paneType modulePane = { showModulePane, moduleWindowKey, 0, markInModule, &moduleMenu, MODULE_HELP };
 place leastModule = { 52, 3 }, usualModuleSize = { 59, 12 };
-windowType moduleWindow = { &leastModule, 2, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
+windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
 
 /* ---- the pane */
 #ifndef TDW
@@ -180,7 +183,7 @@ void far pascal loadSource(register window *w, register sourcePlace *place, int 
 	sprintf(title, "Module: %s File: ", moduleNameAt(place->module));
 	file = title + strlen(title);
 	strncat(title, d->name, TITLE_SIZE - strlen(title));
-	shortenText(file, widthOf(&w->frame) - (modified ? 33 : 22) - (file - title));
+	shortenText(file, widthOf(&w->frame) - (modified ? FREE_WITH_MODIFIED : TITLE_FREE) - (file - title));
 	if (modified)
 		strncat(title, " (modified)", TITLE_SIZE - strlen(title));
 	setTitle(w, title);
@@ -208,6 +211,7 @@ int far chooseLineColour(register window *w, int line)
 #ifndef TDW
 #pragma codeseg
 #endif
+/* "Watch": the word at the cursor, or else what the user types */
 int far watchWord(register window *w)
 {
 	register char *text;
@@ -287,6 +291,7 @@ void far pascal showModule(register window *w)
 #ifndef TDW
 #pragma codeseg
 #endif
+/* "Module" */
 int far showOther(void)
 {
 	return viewModuleNumber(askModule());
@@ -295,6 +300,8 @@ int far showOther(void)
 #ifndef TDW
 #pragma codeseg MODPICK_TEXT
 #endif
+/* "File": another file of the same module. It begins at line 1; but when the program
+   stands in that file, the line stays as it is in the window's place */
 int far switchSourceInWindow(window *w)
 {
 	int done = 0;
@@ -321,6 +328,7 @@ int far switchSourceInWindow(window *w)
 #ifndef TDW
 #pragma codeseg
 #endif
+/* "Previous": where the window was before the last jump */
 int far previousTo(register window *w)
 {
 	int done = 0;
@@ -334,6 +342,7 @@ int far previousTo(register window *w)
 	return done;
 }
 
+/* "Origin": where the program stands */
 int far showSourceOrigin(register window *w)
 {
 	register int done = 0;
@@ -345,6 +354,7 @@ int far showSourceOrigin(register window *w)
 	return done;
 }
 
+/* "Inspect" */
 int far inspectExpressionInSource(window *w)
 {
 	register char *text;
@@ -359,6 +369,7 @@ int far inspectExpressionInSource(window *w)
 }
 
 #ifndef TDW
+/* "Edit" */
 int far editModuleFile(register window *w)
 {
 	register moduleData *d = w->data;
@@ -372,6 +383,7 @@ int far editModuleFile(register window *w)
 }
 #endif
 
+/* "Line" */
 int far jumpAnyLine(register window *w)
 {
 	int moved;
@@ -397,7 +409,7 @@ int far searchNext(register window *w)
 	return searchFileView(w, DATA(w)->view, 1, 0);
 }
 
-/* bug: after Esc TEXT is 0, and strcmp() compares with what is at the start of the data segment */
+/* "Goto". bug (read, not run): after Esc TEXT is 0, and strcmp() compares with what is at the start of the data segment */
 int far showAnyRoutine(window *w)
 {
 	moduleData *d = w->data;
@@ -806,7 +818,7 @@ dialog moduleDialog = { { 7, 3 }, { 74, 19 }, 0, 0, 0, 0, "Load module source or
 dialogItem moduleDialogItems[] = {
 	{ DI_LIST, { 1, 1 }, { 15, 13 }, DF_STOP | DF_GROUP, "Source modules", 'S', { 0 }, 638, HT_PICK_MODULE },
 	{ DI_BUTTON, { 19, 2 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, "Load", 'L', { 0 }, 639, HT_MODULE_LOAD },
-	{ DI_BUTTON, { 19, 4 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 19, 4 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 19, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, 640, HT_HELP },
 	{ DI_LIST, { 31, 1 }, { 15, 10 }, DF_STOP | DF_GROUP, "DLLs & programs", 'p', { 0 }, 630, HT_DLL_PICK },
 	{ DI_INPUT, { 31, 13 }, { 15, 1 }, DF_STOP | DF_GROUP, "DLL name", 'a', { &dllHistory }, 635, HT_DLL_NAME },
@@ -823,7 +835,7 @@ dialogItem moduleDialogItems[] = {
 char symbolsMark[] = "\7", startupMark[] = "\x13";	/* behind the name of a DLL: it has symbols; it stops in the start-up code */
 
 /* the button that Enter presses follows the current item: the modules, the list of DLLs, or the name of a new one.
-   bug: the text of the name, a new block, is never given back */
+   bug (read, not run): the text of the name, a new block, is never given back */
 int far moduleDialogHandler(register dialog *d, int item, int event, void *context, int key)
 {
 	register moduleChoice *c = context;
@@ -833,10 +845,10 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 		dialogItem *i;
 
 		i = &d->items[DLL_LIST];
-		i->of.choice.flags = 2;
+		i->of.choice.flags = FIND_ANY;
 		i->of.choice.source = &c->dlls;
 		i = &d->items[MODULE_LIST];
-		i->of.choice.flags = 1;
+		i->of.choice.flags = FIND_SORTED;
 		i->of.choice.source = &c->modules;
 		FLAGS(SYMBOL_BUTTON) &= ~DF_AT_START;
 		FLAGS(SYMBOL_BUTTON) |= DF_CHANGED | DF_DEFAULT;
@@ -951,18 +963,18 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 					if (!moduleAdded(name, 0, 0)) {
 						setInputString(d, DLL_NAME, 0, KEEP_TEXT);
 						showMessage(&errors[CANNOT_ADD]);
-						return DLL_NAME + 1;
+						return GO_TO(DLL_NAME);
 					}
 					highlightALine(LINES(DLL_LIST), 1);
 					setHasSymbols(1, 1);
 					setStopsAtStart(1, 1);
 					FLAGS(DLL_LIST) |= DF_CHANGED;
-					return DLL_LIST + 1;
+					return GO_TO(DLL_LIST);
 				}
 				showMessage(&messages[FILE_NOT_FOUND]);
-				return DLL_NAME + 1;
+				return GO_TO(DLL_NAME);
 			}
-			return DLL_NAME + 1;
+			return GO_TO(DLL_NAME);
 		}
 		c->dll = 0;
 		c->module = 0;
@@ -972,7 +984,7 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 			c->dll = chosenNumber(d, DLL_LIST);
 			if (!moduleHandle(c->dll)) {
 				showMessage(&errors[NOT_LOADED]);
-				return SYMBOL_BUTTON + 1;
+				return GO_TO(SYMBOL_BUTTON);
 			}
 		}
 		break;
@@ -980,7 +992,7 @@ int far moduleDialogHandler(register dialog *d, int item, int event, void *conte
 	return 0;
 }
 
-/* bug: the name is the format of sprintf(), so a % in it does harm */
+/* bug (read, not run): the name is the format of sprintf(), so a % in it does harm */
 char * far dllListLine(register int n)
 {
 	sprintf(scratch, nameIn(dllName(n)));

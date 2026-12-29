@@ -20,7 +20,7 @@
 
 /* variables that the headers declare */
 #ifndef PROFILER
-unsigned programPsp;		/* in Turbo Profiler it is not with these, but at 6DCCh */
+unsigned programPsp;		/* MAIN.C has it in Turbo Profiler */
 #endif
 char *commandLine;
 char exeProgram;
@@ -30,13 +30,11 @@ unsigned *selectors;
 #endif
 void far *currentDta;
 
-/* functions of TD386, in BX */
-#define MONITOR_PEEK		9		/* AL = the byte at ES:DI in the program's memory */
+/* functions of TD386 that only this file uses; VECTORS.H has the others */
 #define MONITOR_POKE		0xA
 #define MONITOR_FREE_PSP	0x1A		/* CX: the program's PSP, DX: the debugger's */
 
 #define DOS_FILES	20
-#define PSP_MEMORY_END	2		/* offsets in the PSP */
 #define EMS_FRAME	0x1000		/* paragraphs: 64 Kbytes */
 
 /* linear addresses that a program finds other contents at than the debugger does */
@@ -60,7 +58,7 @@ void far pascal programSize(register int *kilobytes)
 {
 	address at;
 
-	at.offset = PSP_MEMORY_END;
+	at.offset = PSP_END;
 	at.segment = programPsp;
 	*kilobytes = (unsigned)(readWord(&at) - programPsp) >> 6;
 }
@@ -255,8 +253,8 @@ char far pascal readByte(register address *from)
 }
 
 /* a byte that the debugger has changed for itself; the program's is in a copy.
-   bug: the first byte of each of the two parts, 0000:0449 (the video mode) and 0000:0484 (the last row), is left out, here
-   and in writeHidden(). It is read and written where the debugger has its own */
+   bug (read, not run): the first byte of each of the two parts, 0000:0449 (the video mode) and 0000:0484 (the last row), is
+   left out, here and in writeHidden(). It is read and written where the debugger has its own */
 static int near pascal readHidden(register address *from, register char *to)
 {
 	long at;
@@ -298,8 +296,8 @@ char far pascal readHere(register address *from)
 	return c;
 }
 
-/* bug: nothing checks for BIOS_EGA_END, so that what is meant for an address from 0000:0490 on, with a segment below 50h, is
-   written into the debugger's own data, and the program's memory stays as it was */
+/* bug (read, not run): nothing checks for BIOS_EGA_END, so that what is meant for an address from 0000:0490 on, with a
+   segment below 50h, is written into the debugger's own data, and the program's memory stays as it was */
 static int near pascal writeHidden(register address *to, char c)
 {
 	long at;

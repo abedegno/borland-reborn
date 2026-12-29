@@ -134,7 +134,7 @@ void far pascal windowsArea(register rectangle *r)
 void far clearDesktop(void)
 {
 	fillBuffer(ourScreen.cells, &largestScreen, CELLOF(colourSets->text | colourSets->background, desktopCharacter));
-	drawKeyLine();
+	drawTopLine();
 }
 
 /* the debugger's screen on. SAVE: the state of the program's is kept */
@@ -314,7 +314,7 @@ void far setLines(register int small)
 	usePage(&ourScreen);
 	findWindow(unzoom, 0);
 	redraw = 1;
-	drawMenuLine();
+	drawHintLine();
 	showScreen();
 	if (frontWindow)
 		markLine(frontWindow, PM_SHOW);

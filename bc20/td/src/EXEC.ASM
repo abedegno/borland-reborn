@@ -2,8 +2,8 @@
 ; /* tprof: seg001 */
 ; /* opts: /ml */
 ; /* at: 2C7B */
-; EXEC.ASM: a module of the library's segment, from 2C7B to 2FC9, in an older version than any released
-; one: ../../rtl/lib/helpers/EXEC.ASM has Borland C++ 2.0's. That one keeps the program's own environment
+; EXEC.ASM: a module of the library's segment, in an older version than any released one:
+; ../../rtl/lib/helpers/EXEC.ASM has Borland C++ 2.0's. That one keeps the program's own environment
 ; block when the new environment fits into it. This one, like Turbo C 2.01's, always allocates a new block,
 ; but it frees the old one, which Turbo C 2.01's does not.
 ;
@@ -116,7 +116,7 @@ stubCode:
 	mov	ah, DOS_WRITE
 	mov	bx, 2
 	mov	cx, 15
-	xor	dx, dx			; bug: there is no message here, only the stub's stack
+	xor	dx, dx			; bug (read, not run): there is no message here, only the stub's stack
 	int	21h
 	mov	ax, DOS_EXIT+2
 	int	21h
@@ -338,7 +338,7 @@ __exec	PROC	NEAR
 	rep movsw
 	mov	es, oldEnv		; match: es is loaded again before it is used
 	mov	cx, envParas
-	; bug: without an environment the word on the stack is not this block's segment but the caller's
+	; bug (read, not run): without an environment the word on the stack is not this block's segment but the caller's
 	; ES, and the program gets that as its environment. The library's exec functions always give one.
 	jcxz	@@start
 	mov	ah, DOS_ALLOC

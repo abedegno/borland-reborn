@@ -6,6 +6,7 @@
 #define _OvrInitEms	released_OvrInitEms	/* DOS.H has it as it became later: not pascal */
 #include <dos.h>
 #undef _OvrInitEms
+#include "PROGRAM.H"
 #include "GETINFO.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
@@ -25,24 +26,25 @@ int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1
 #endif
 
 #ifdef PROFILER
-unsigned programPsp;		/* 6DCCh. That it is of this file is inferred: it lies alone between the variables of RUNNING.C and TEXTS.C */
+unsigned programPsp;		/* match: in Turbo Debugger it is with the other variables of PROGMEM.C; here it lies alone in memory, between
+				   those of RUNNING.C and TEXTS.C */
 #include "COLLECT.H"
 #endif
 
-/* the overlay manager (seg002) */
+/* the overlay manager (OVRMAN.ASM, OVRDETEC.ASM) */
 int far pascal __OvrInit(unsigned bufferStart, unsigned bufferEnd, char far *name);	/* 0 when it went well */
 int far pascal _OvrInitEms(int handle, int first, int pages);
 extern unsigned char far _OVRTRAP__[2];		/* the interrupt instruction of the stubs */
 extern unsigned far _EmsPages;			/* what _OvrInitEms() got */
 
 #ifndef PROFILER
-/* bug: nothing in TD.EXE writes this mark, so a second debugger is never noticed */
+/* bug (read, not run): nothing in TD.EXE writes this mark, so a second debugger is never noticed */
 int far isLoaded(void)
 {
 	unsigned far *handler;
 
 	handler = *(unsigned far * far *)MK_FP(0, _OVRTRAP__[1] * 4);
-	if (FP_SEG(handler) < 0xA000 && FP_OFF(handler) >= 4 && handler[-2] == (unsigned)MARK
+	if (FP_SEG(handler) < SCREEN_MEMORY && FP_OFF(handler) >= 4 && handler[-2] == (unsigned)MARK
 	 && handler[-1] == (unsigned)(MARK >> 16))
 		return 1;
 	return 0;

@@ -1,4 +1,4 @@
-/* VECTORS.H: interrupt vectors (VECTORS.C) and where the program's interrupts end up (HANDLERS.C, seg041); TD386, which hands them on */
+/* VECTORS.H: interrupt vectors (VECTORS.C) and where the program's interrupts end up (HANDLERS.C); TD386 hands them on */
 #ifndef VECTORS_H
 #define VECTORS_H
 
@@ -28,7 +28,7 @@ extern handler debuggerVectors[2][VECTORS];	/* one array, because MEMINFO.C take
 #define OWN		1		/* what they are while the debugger runs */
 extern handler programVectors[];
 #ifdef PROFILER
-extern handler biosTimerHandler;	/* 866Eh: INT 8 at the start, before timerHandler() */
+extern handler biosTimerHandler;	/* INT 8 at the start, before timerHandler() */
 #endif
 
 /* DOS.H declares setvect(), which is this file's and not the library's */
@@ -38,7 +38,7 @@ void far installVectors(void);
 void far restoreStartVectors(void);
 #ifdef PROFILER
 /* TIMER.C has the handlers */
-void far pascal clearMonitorVector(int number);		/* takes back what setMonitorVector() did (inferred) */
+void far pascal clearMonitorVector(int number);		/* takes back what setMonitorVector() did */
 void far pascal switchMonitor(int toProgram);
 void far plantHandlers(void);		/* of the breakpoints, before the program goes on */
 void far hookTimer(void);		/* INT 8 of the program goes to timerHandler(), unless profileMode is MODE_ACTIVE */
@@ -52,7 +52,7 @@ handler far programVector(unsigned number);
 /* ---- the keyboard hook (KEYHOOK.C) */
 void far hookProgramKeyboard(void);
 
-/* ---- where the program's interrupts end up (seg041) */
+/* ---- where the program's interrupts end up */
 /* HANDLERS.C has written the entry and the exit of these itself: with the word "interrupt" the compiler would push the registers */
 void far divideHandler(void);
 void far stepHandler(void);
@@ -61,7 +61,7 @@ void far breakpointHandler(void);
 void far keyboardHandler(void);
 void far dosHandler(void);
 void far hardwareStopHandler(void);
-extern handler far realDos;			/* INT 21h before dosHandler(), in seg041 itself */
+extern handler far realDos;			/* INT 21h before dosHandler(). It lies in the code, where the handler finds it without DS */
 void interrupt (far * far vectorOf(int number))();
 void far setErrorHandler(void);
 void far breakKeyHandler(void);		/* the program's INT 23h. An interrupt, but written in assembler: it saves nothing */

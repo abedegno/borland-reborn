@@ -14,13 +14,10 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 
+#define DOS		0x21
 #define DOS_KEEP	0x31
 
-/* programState (inferred: these two allow it) */
-#define NOTHING_LOADED	0
-#define HAS_ENDED	4
-#define IS_RESIDENT	6
-#define RESIDENT_HINT	3			/* for setHints() */
+#define PSP_PARENT	0x16		/* in a PSP: that of the program that has started it; COMMAND.COM's is its own */
 
 char isResident = 0;
 static unsigned residentPsp = 0;	/* of a program that DOS runs and that is not the one that was loaded */
@@ -32,28 +29,31 @@ static void near pascal keepMemory(register char code, register int paragraphs)
 	_DX = paragraphs;
 	_AL = code;
 	_AH = DOS_KEEP;
-	geninterrupt(0x21);
+	geninterrupt(DOS);
 }
 
+/* before the debugger ends, or loads another program */
 void far dropProgram(void)
 {
 	if (isResident) {
-		if (wordAt(pspNow, 0x16) != pspNow && pspNow != programPsp)
+		if (wordAt(pspNow, PSP_PARENT) != pspNow && pspNow != programPsp)
 			residentPsp = pspNow;
 	} else if (programIsResident)
 		(*target->endProgram)();
 }
 
+/* The command "Resident". The debugger stays in memory and comes back at a breakpoint or with the interrupt key. On this machine
+   the call of DOS does not return, so the message at the end is for a program that has not ended */
 void far goResident(void)
 {
-	if (programState == NOTHING_LOADED || programState == HAS_ENDED) {
-		if (programState == NOTHING_LOADED)
+	if (programState == PS_NONE || programState == PS_ENDED) {
+		if (programState == PS_NONE)
 			unloadProgram();
 		isResident++;
 		plantBreakpoints();
 		if (useRemote) {
-			programState = IS_RESIDENT;
-			setState(RESIDENT_HINT);
+			programState = PS_RUNNING;
+			setState(STATE_RUNNING);
 			makeResidentRemote();
 			waitForRemote();
 		} else {
@@ -83,7 +83,7 @@ void far leave(void)
 		cleanUp();
 		__OvrExit();
 		if (residentPsp) {
-			freemem(*(unsigned far *)MK_FP(ourPsp, 0x2C));		/* its environment */
+			freemem(*(unsigned far *)MK_FP(ourPsp, PSP_ENVIRONMENT));		/* its environment */
 			freemem(ourPsp);
 			setPsp(residentPsp);
 		}

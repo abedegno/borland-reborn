@@ -1,4 +1,4 @@
-/* TEXTS.H: texts that several files use. TEXTS.C has them in this order, from DGROUP 5700h on */
+/* TEXTS.H: texts that several files use. TEXTS.C has them in this order */
 #ifndef TEXTS_H
 #define TEXTS_H
 
@@ -183,7 +183,7 @@ extern char questionMarks[];		/* "????" */
 extern char text80486[];		/* "80486" */
 
 #ifdef PROFILER
-/* ---- texts that only Turbo Profiler has. The addresses are those in its DGROUP */
+/* ---- texts that only Turbo Profiler has */
 extern char statisticsMark[];		/* "Turbo Profiler statistics file\032": what a file .tfs begins with */
 extern char areasFileText[];		/* "Turbo Profiler areas file\032": the same for .tfa */
 extern char noCallersText[];		/* "No caller information for this area" */

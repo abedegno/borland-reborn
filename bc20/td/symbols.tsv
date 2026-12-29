@@ -574,9 +574,9 @@ _dragging	DS:9DCE	provisional
 _dragHints	DS:683A	provisional
 _drawBreakpoints	1831:0034	provisional
 _drawFile	1860:0034	provisional
-_drawKeyLine	17B1:0025	provisional
+_drawTopLine	17B1:0025	provisional
 _drawLog	170B:002F	provisional
-_drawMenuLine	06FA:0333	provisional
+_drawHintLine	06FA:0333	provisional
 _drawnLine	DS:8732	provisional
 _drawnWatches	DS:7DDA	provisional
 _drawOnePane	0A60:059F	provisional
@@ -3047,7 +3047,7 @@ PARENTOFPARENTLINE	181D:002A	provisional
 PARENTWITHIN	17F9:00E8	provisional
 PARSEC	1881:002F	provisional
 PARSECONSTANTSET	188F:0025	provisional
-PARSERANGE	1744:0043	provisional
+PARSETYPEDADDRESSORVALUE	1744:0043	provisional
 PARSESEGMENTEDVALUE	1729:003E	provisional
 PARTLINE	18DF:002F	provisional
 PARTOF	18DF:0025	provisional

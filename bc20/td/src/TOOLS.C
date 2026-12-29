@@ -28,22 +28,22 @@
 #endif
 
 #define ESC		27
-#define DOS_PRINT	9
+#define DOS_PRINT	9		/* functions of DOS */
 #define DOS_VERSION	0x30
 
 /* ---- the library's; its own headers do not go with TD.H */
 int far vprintf(char *format, va_list args);
-/* A3 has its own of these two (VECTORS.C) */
+/* the debugger has its own of this one (VECTORS.C) */
 void far setvect(int number, void interrupt (far *handler)());
 
-/* ---- the settings that TDINST changes in TD.EXE itself, 2D16h to 3236h of DGROUP; it finds them by the mark. CONFIG.H tells more.
+/* ---- the settings that TDINST changes in TD.EXE itself; it finds them by the mark. CONFIG.H tells more.
    They are of this source, because diskErrors[] follows them at an odd address */
 #ifdef INSTALLER
 char tdwSettingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 4, 1, 0 };	/* of TDW.EXE; TDINST -w puts it into settingsMark */
 #endif
 char settingsMark[] = { 1, 2, 'c', 'w', '&', 'r', 'w', 3, 1, 0 };
 
-/* the general options */
+/* the general options (generalOptions) */
 unsigned char desktopCharacter = 0xB0;
 char interruptKey = 0x46;		/* scan code: Break */
 char ctrlShortcuts = 1;			/* Ctrl and a letter choose from the local menu */
@@ -62,8 +62,8 @@ char interruptShifts = 4;		/* Ctrl */
 unsigned char noNmi = 1;
 char unusedOption1 = 0;
 
-/* the options of the command line */
-char displayMode = 2;			/* DISPLAY_SWAP */
+/* the options of the command line (switchOptions) */
+char displayMode = DISPLAY_SWAP;
 unsigned char startAtEntry = 0;
 unsigned char saveGraphics = 0;
 unsigned char allowPspSwitch = 1;
@@ -78,13 +78,13 @@ unsigned char windowsProgram = 0;
 char unusedOption2 = 0;
 char allowKeyLog = 0;
 
-/* the display options */
+/* the display options (displayOptions) */
 #ifdef PROFILER
 unsigned char collectingOff = 0;
 unsigned char tabSize = 8;
-char screenSwapping = 2;		/* SWAP_ALWAYS */
+char screenSwapping = SWAP_ALWAYS;
 unsigned char manyLines = 0;
-unsigned char profileMode = 0;		/* MODE_ACTIVE */
+unsigned char profileMode = MODE_ACTIVE;
 int ticksPerSecond = 100;
 char unusedOption3[2] = { 0 };
 unsigned char printsGraphics = 0;
@@ -93,7 +93,7 @@ unsigned nameWidth = 16;		/* columns for the name of an area */
 #else
 char chosenLanguage = 0;		/* that of the module */
 unsigned char tabSize = 8;
-char screenSwapping = 1;		/* SWAP_SMART */
+char screenSwapping = SWAP_SMART;
 unsigned char manyLines = 0;
 unsigned char integerFormat = 2;	/* both */
 char unusedOption3 = 0;
@@ -149,7 +149,7 @@ static char *diskErrors[] = {
 	"Disk error on drive %c - Retry? (Y/N)",
 	"Device error - Retry? (Y/N)"
 };
-static windowType errorWindow = { 0, 1, WB_SINGLE };
+static windowType errorWindow = { 0, SET_DIALOG, WB_SINGLE };
 char runOption[] = "/c ";		/* COMMAND.COM is to run one command */
 int numberedCallInt = 0x18;		/* the interrupt that numberedCall() serves */
 
@@ -192,6 +192,8 @@ static void interrupt (far *oldCall)();
 char ctrlBreakHit;
 static int (far *compareElements)(void *a, void *b);
 
+/* ---- files, and the end of the debugger */
+
 /* date and time of a file, as DOS has them */
 long far pascal fileTime(register char *name)
 {
@@ -215,6 +217,7 @@ void far pascal printable(register char *to, register char *from, register int n
 	*to = 0;
 }
 
+/* the screens and the interrupts are again as the debugger has found them */
 void far restoreScreens(void)
 {
 	freeScreens();
@@ -409,7 +412,7 @@ int far runShell(register char *command)
 }
 
 /* INT 18h, n: a far call to routine n of a table that lies before CS:3F8h in the start-up module. In this TD.EXE the place
-   is full of NOPs, so hasNumberedCalls stays 0 (ovr129 looks) and these two do nothing */
+   is full of NOPs, so hasNumberedCalls stays 0 (STARTUP.C looks) and these two do nothing */
 void far useNumberedCalls(void)
 {
 	if (hasNumberedCalls) {
@@ -647,6 +650,7 @@ int far isWindows(void)
 	return windowsProgram && linkOpen;
 }
 
+/* for forEachSegment() */
 void far compareSegment(register int segment, int number, register int wanted)
 {
 	if (segment == wanted)
@@ -667,6 +671,7 @@ int far mayLeaveWindows(void)
 	return !isWindows() || !stoppedBySysreq || isLoadedSegment(programCs) || askQuestion(&messages[SYSREQ_DANGER]);
 }
 
+/* what remoteConsole() has gathered goes to the Log window as one line */
 static void near logLine(void)
 {
 	if (lineEnd > line) {
@@ -681,7 +686,7 @@ static void near logLine(void)
 #define LINE	80
 
 /* what the Windows program sends to the console: 0 a text in reply, which goes to the log line by line; 1 a key is wanted.
-   bug: with 0 the result is not set */
+   bug (read, not run): with 0 the result is not set */
 int far remoteConsole(int what)
 {
 	char c;

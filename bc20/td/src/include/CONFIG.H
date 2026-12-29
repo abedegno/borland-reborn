@@ -5,12 +5,12 @@
 
 #include "DIALOG.H"
 
-/* ---- the configuration. It is a row of variables at 2D20h to 3037h of DGROUP, which TDINST changes in TD.EXE itself:
-   it finds them by the mark "cw&rw", 3, 1 in front of them (2D18h). A configuration file has the same blocks. The
+/* ---- the configuration. It is a row of variables of TOOLS.C, which TDINST changes in TD.EXE itself:
+   it finds them by the mark "cw&rw", 3, 1 in front of them (settingsMark). A configuration file has the same blocks. The
    structures here say what is in a block; the variables have names of their own, which the other files use.
    TDINST's words for a setting are in quotation marks */
 
-typedef struct {				/* CR_GENERAL: 2D20h */
+typedef struct {				/* CR_GENERAL */
 	unsigned char desktopCharacter;		/* what the desktop is filled with; B0h */
 	char interruptKey;			/* scan code of the key that stops the program; 46h: Break */
 	char controlKeys;			/* "Control key shortcuts": Ctrl and a letter for the local menus */
@@ -30,7 +30,7 @@ typedef struct {				/* CR_GENERAL: 2D20h */
 	char unused;
 } generalOptions;
 
-typedef struct {				/* CR_SWITCHES: 2D32h: what the command line can set, too */
+typedef struct {				/* CR_SWITCHES: what the command line can set, too */
 	unsigned char displayMode;		/* DISPLAY_: -do, -dp, -ds */
 	char startAtEntry;			/* -l */
 	unsigned char saveGraphics;		/* -vg */
@@ -48,7 +48,7 @@ typedef struct {				/* CR_SWITCHES: 2D32h: what the command line can set, too */
 } switchOptions;
 
 #ifdef PROFILER
-typedef struct {				/* CR_DISPLAY: 5F5Ah: what the menus and the display options of the profiler set */
+typedef struct {				/* CR_DISPLAY: what the menus and the display options of the profiler set */
 	unsigned char collectingOff;
 	unsigned char tabSize;
 	char screenSwapping;
@@ -59,14 +59,14 @@ typedef struct {				/* CR_DISPLAY: 5F5Ah: what the menus and the display options
 	char printsGraphics;
 } displayOptions;
 
-typedef struct {				/* CR_HISTORY: 5F64h: it has its number from Turbo Debugger, but there is no history */
+typedef struct {				/* CR_HISTORY: it has its number from Turbo Debugger, but there is no history */
 	int nameWidth;
 	int unused[30];
 } historyOptions;
 #else
-typedef struct {				/* CR_DISPLAY: 2D40h: Language and Display options of the Options menu */
+typedef struct {				/* CR_DISPLAY: Language and Display options of the Options menu */
 	char chosenLanguage;			/* 0: that of the module, or LANGUAGE_ */
-	unsigned char tabSize;			/* "Tab size": seg004_0F6D fills up to its multiples; scroll bars move by it, too. 8 */
+	unsigned char tabSize;			/* "Tab size": expandTabs() fills up to its multiples; scroll bars move by it, too. 8 */
 	char screenSwapping;			/* SWAP_ */
 	unsigned char manyLines;		/* 43 or 50 lines */
 	unsigned char integerFormat;		/* 0 hexadecimal, 1 decimal, 2 both */
@@ -76,7 +76,7 @@ typedef struct {				/* CR_DISPLAY: 2D40h: Language and Display options of the Op
 	char unused2;
 } displayOptions;
 
-typedef struct {				/* CR_HISTORY: 2D49h */
+typedef struct {				/* CR_HISTORY */
 	int recordAll;				/* "Full history" of the History window */
 	int unused[30];
 } historyOptions;

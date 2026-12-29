@@ -2,13 +2,14 @@
 /* tdw: seg021_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr068 */
-/* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own, ovr068 */
+/* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own */
 #include "ASK.H"
 #include "EXPR.H"
 #include "WATCHES.H"
 #include "INSPECT.H"
 #include "MODWIN.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 #define ASK_WATCH	29		/* headings: "Enter expression to watch" */
 #define EDIT_WATCH	30		/* "Edit watch expression" */
@@ -38,20 +39,20 @@ void far resetLanguage(void);
 int far mostLinesOfWatches(void);
 
 extern menuItem watchItems[];
-menu watchMenu = { watchItems, 0, 0, 0, ML_BAR, 'W' - '@' };
+menu watchMenu = { watchItems, 0, 0, 0, ML_FIRST, 'W' - '@' };
 menuItem watchItems[] = {
-	{ watchText, 'W', (menuCommand)addWatch, 0, MF_ASKS, 245, 0, 0, MI_CLOSES, 45 },
-	{ editText, 'E', editWatch, 0, MF_ASKS, 246, 0, 0, MI_CLOSES, 46 },
-	{ removeText, 'R', dropCurrentWatch, 0, 0, 247, 0, 0, MI_CLOSES, 47 },
-	{ deleteAllText, 'D', dropAllWatchLines, 0, 0, 248, 0, 1, MI_CLOSES, 48 },
-	{ inspectText, 'I', inspectWatchedVariable, 0, 0, 249, 0, 0, MI_CLOSES, 49 },
-	{ changeText, 'C', changeWatched, 0, MF_ASKS, 250, 0, 0, MI_CLOSES, 50 },
+	{ watchText, 'W', (menuCommand)addWatch, 0, MF_ASKS, 245, 0, 0, MI_CLOSES, HT_WATCH_WATCH },
+	{ editText, 'E', editWatch, 0, MF_ASKS, 246, 0, 0, MI_CLOSES, HT_WATCH_EDIT },
+	{ removeText, 'R', dropCurrentWatch, 0, 0, 247, 0, 0, MI_CLOSES, HT_WATCH_REMOVE },
+	{ deleteAllText, 'D', dropAllWatchLines, 0, 0, 248, 0, 1, MI_CLOSES, HT_WATCH_DELETE_ALL },
+	{ inspectText, 'I', inspectWatchedVariable, 0, 0, 249, 0, 0, MI_CLOSES, HT_WATCH_INSPECT },
+	{ changeText, 'C', changeWatched, 0, MF_ASKS, 250, 0, 0, MI_CLOSES, HT_WATCH_CHANGE },
 	{ 0 }
 };
 #define WATCHES_HELP	163
 paneType watchesPane = { showWatchList, doWatchesKey, clickWatches, markWatches, &watchMenu, WATCHES_HELP };
 place leastWatches = { 35, 2 }, watchesSize = { 50, 6 };
-windowType watchesWindow = { &leastWatches, 3, WB_SINGLE, arrangeWatches, disposeWatches, W_WATCHES, sizeof(listPane *) };
+windowType watchesWindow = { &leastWatches, SET_DATA, WB_SINGLE, arrangeWatches, disposeWatches, W_WATCHES, sizeof(listPane *) };
 
 /* ---- the window's pane: a list pane (LISTPANE.C) */
 #ifndef TDW
@@ -128,7 +129,7 @@ void far resetLanguage(void)
 	language = oldLanguage;
 }
 
-/* bug: there is room for 80 characters */
+/* bug (read, not run): there is room for 80 characters */
 char * far pascal makeWatchText(char *text)
 {
 	char line[82];

@@ -24,7 +24,8 @@ void * far pascal newZeroed(register unsigned size)
 	return block;
 }
 
-/* a block. When memory is out, first the last closed window goes, then a window of kind 10 */
+/* a block. When memory is out, first the last closed window goes, then, when no Stack window shows it, the
+   list of the active functions */
 void * far pascal newBlock(register unsigned size)
 {
 	register void *block;
@@ -32,7 +33,7 @@ void * far pascal newBlock(register unsigned size)
 	if ((block = malloc(size)) == 0) {
 		forgetClosed();
 #if !defined(PROFILER) && !defined(INSTALLER)
-		if (findKind(10) == 0)
+		if (findKind(W_STACK) == 0)
 			dropHistory();
 #endif
 		block = malloc(size);

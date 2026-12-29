@@ -34,9 +34,8 @@
 #define PSP_BREAK	0xE
 #define OWN_FILES	5		/* the handles below belong to DOS */
 #define DOS_FILES	20
-#define EXE_IMAGE	0x10		/* paragraphs from the PSP to the image of an .EXE file */
 
-/* what DOS's function 4B01h reads and fills in */
+/* the block of DOS's function that loads a program without running it */
 typedef struct {
 	unsigned environment;
 	char far *arguments;
@@ -56,7 +55,7 @@ int far loadRemote(register char *name, char *arguments, unsigned *psp)
 
 	if (remoteStampOfFile(name) != fileTime(name)) {
 		if (startingUp) {
-			drawMenuLine();
+			drawHintLine();
 			takeScreenBack();
 			placeCursor(&origin);
 			hideCursor();
@@ -64,7 +63,7 @@ int far loadRemote(register char *name, char *arguments, unsigned *psp)
 		} else
 			redrawOrShow();
 		if ((sent = askQuestion(&messages[LINK_OLD_COPY])) != 0) {
-			setState(1);
+			setState(STATE_WAIT);
 			sent = upload(name);
 			if (headerOfSymbols.flags & DF_OVERLAYS) {
 				strcpy(overlay, name);
@@ -90,7 +89,7 @@ int far execProgram(char *name, register char *arguments, unsigned *psp)
 	register int file;
 
 	if (!startingUp)
-		setState(1);
+		setState(STATE_WAIT);
 	block.environment = _envseg;
 	if (monitorRuns) {
 		block.fcb1 = programTerminated;
@@ -174,7 +173,7 @@ static int near pascal load(int isNew)
 	if (isNew) {
 		strcpy(name, command);
 		if (!absolutePath(name))
-			return LOAD_FAILED;	/* bug: COMMAND is not given back */
+			return LOAD_FAILED;	/* bug (read, not run): COMMAND is not given back */
 	} else
 		strcpy(name, path);
 	dispose(path);
@@ -208,7 +207,7 @@ static int near pascal load(int isNew)
 		symbols = answer;
 		ourPsp = getPsp();
 		if (!startingUp)
-			setState(1);
+			setState(STATE_WAIT);
 		hideMouse();
 		programMouse();
 		answer = target->load(name, line, &pspNow);

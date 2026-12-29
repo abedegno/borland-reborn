@@ -7,6 +7,10 @@
 #include "REMOTE.H"
 #include "TOOLS.H"
 
+#define DOS		0x21
+#define DOS_GET_VECTOR	0x35
+#define DEVICE_NAME	10		/* offset in the header of a device */
+#define DEVICE_NAME_LENGTH 8
 #define EMS		0x67
 /* functions of the EMS driver, in AH; in AH it returns 0 or an error */
 #define EMS_FRAME	0x41		/* the segment of the page frame in BX */
@@ -33,7 +37,7 @@ int historyEms;				/* the handle for the execution history. Turbo Profiler has i
 unsigned emsSegment;			/* segment of the page frame, 0 without EMS */
 int symbolsEms;				/* the handle for the symbol table */
 
-/* look for an EMS driver by the name of its device, which lies 10 bytes after its header's start */
+/* look for an EMS driver by the name in the header of its device, which is in the segment of its interrupt */
 int far findEms(void)
 {
 	asm	push	di
@@ -43,12 +47,12 @@ int far findEms(void)
 		geninterrupt(MONITOR);
 		monitorMapsEms = _AX;
 	}
-	asm	mov	ah, 35h
-	asm	mov	al, 67h
-	asm	int	21h
-	asm	mov	di, 10
+	asm	mov	ah, DOS_GET_VECTOR
+	asm	mov	al, EMS
+	asm	int	DOS
+	asm	mov	di, DEVICE_NAME
 	asm	lea	si, DGROUP:emsDevice
-	asm	mov	cx, 8
+	asm	mov	cx, DEVICE_NAME_LENGTH
 	asm	cld
 	asm	repe	cmpsb
 	asm	jne	none
@@ -207,7 +211,7 @@ void far pascal mapPage(int handle, unsigned page, char framePage, unsigned char
 void far pascal freeEms(int handle, int ofProgram)
 {
 	if (emsFound == 0 && ofProgram)
-		_AH = 5;
+		_AH = 5;		/* not known: no function of EMS, whose numbers begin at 40h. 45h may be meant */
 	else
 		_AH = EMS_FREE;
 	_DX = handle;

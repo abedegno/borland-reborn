@@ -89,7 +89,7 @@ paneType filesPane = { showFilesPane, filesPaneKey, 0, markFile, &collectionMenu
 paneType eventsPane = { showEventsPane, eventsPaneKey, 0, markEvent, &displayMenu, 313 };
 paneType filePane = { describeFile };
 place leastFilesWindow = { 40, 9 }, filesWindowSize = { 55, 11 };
-windowType filesWindowType = { &leastFilesWindow, 3, WB_SINGLE, arrangeFilesWindow, disposeFilesLists, W_FILES,
+windowType filesWindowType = { &leastFilesWindow, SET_DATA, WB_SINGLE, arrangeFilesWindow, disposeFilesLists, W_FILES,
 	sizeof(filesData) };
 
 /* ---- the panes */
@@ -861,8 +861,8 @@ dialogItem optionItems[] = {
 	{ DI_TEXT, { 1, 4 }, { 15, 2 }, BOX, "Sort" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Start time", 'S', { 0 }, 317, HT_FILES_SORT },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Duration", 'r', { 0 }, 317, HT_FILES_SORT },
-	{ DI_BUTTON, { 20, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 20, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 20, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 20, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 20, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 318, HT_HELP },
 	{ DI_END }
 };

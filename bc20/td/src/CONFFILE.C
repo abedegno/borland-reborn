@@ -7,14 +7,12 @@
 #include "CONFIG.H"
 
 #define MARK_LENGTH	5
-#define FORMAT		1
+#define FORMAT		1		/* the byte behind the mark */
 #define CTRL_Z		0x1A
-#define LONGEST_TITLE	100
-
-#define FROM_HERE	1		/* for lseek() */
+#define LONGEST_TITLE	100		/* the Ctrl-Z at its end has to come before */
 
 #ifdef PROFILER
-static char mark[] = "rw&cw";
+static char mark[] = "rw&cw";	/* each program has its own, so that it does not take the file of another */
 #elif defined(TDW)
 static char mark[] = "r&cjw";
 #else
@@ -28,6 +26,7 @@ extern char forWindows;			/* the settings are those of TDW */
 #define MARK		mark
 #endif
 
+/* or -1 at the end of the file */
 static int near pascal readOneByte(register int file)
 {
 	unsigned char c;
@@ -35,6 +34,7 @@ static int near pascal readOneByte(register int file)
 	return read(file, &c, 1) == 1 ? c : -1;
 }
 
+/* pass over the text at the start, which ends with a Ctrl-Z, and look at the mark and the format */
 int far pascal findMark(register int file)
 {
 	int length;
@@ -85,10 +85,10 @@ int far pascal readRecordFromFile(int file, register int length, register void *
 
 int far pascal skipRecord(register int file, register int length)
 {
-	return lseek(file, (long)length, FROM_HERE) != -1L;
+	return lseek(file, (long)length, SEEK_CUR) != -1L;
 }
 
-/* bug: only the data is checked, so a full disk goes unnoticed when it ends within a header */
+/* bug (read, not run): only the data is checked, so a full disk goes unnoticed when it ends within a header */
 int far pascal writeRecordToFile(register int file, int id, int length, register void *from)
 {
 	write(file, &id, 2);

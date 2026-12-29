@@ -24,6 +24,8 @@ unsigned subjectCount;
 
 #define COLUMNS_SHOWN	49
 #define LINES_SHOWN	15		/* the line below them has the buttons for the pages */
+#define INDEX_TOPIC	1
+#define HELP_TOPIC	2		/* "Help on help" */
 
 typedef struct {
 	int topic;
@@ -38,20 +40,20 @@ typedef struct {
 } visit;
 #define VISITS		20
 
-visit trailTopics[VISITS];		/* 9D54h */
-char markedLinkNumber;		/* 9D90h: from 1 on; 0 when the topic has none */
-char trailLength;			/* 9D91h */
-char endOfHistory;			/* 9D92h: the last entry that was filled when we went back */
-char pageButtonsShown;		/* 9D93h: PB_ */
+visit trailTopics[VISITS];
+char markedLinkNumber;		/* from 1 on; 0 when the topic has none */
+char trailLength;
+char endOfHistory;			/* the last entry that was filled when we went back */
+char pageButtonsShown;		/* PB_ */
 #define PB_PREVIOUS	1
 #define PB_NEXT		2
-char mouseOnLink;		/* 9D94h: the mouse was on a link */
-int topicBefore;			/* 9D96h: the one with which the window was opened */
-list *links;			/* 9D98h: of helpLink */
-int shownLink;			/* 9D9Ah: the one that has the other colour now, or -1 */
-window *helpWindow;		/* 9D9Eh */
-int restOfTopic;			/* 9DA0h: a topic, or 0 */
-char packedByte;			/* 9DA2h: the byte whose second half comes next */
+char mouseOnLink;		/* the mouse was on a link */
+int topicBefore;			/* the one with which the window was opened */
+list *links;			/* of helpLink */
+int shownLink;			/* the one that has the other colour now, or -1 */
+window *helpWindow;
+int restOfTopic;			/* a topic, or 0 */
+char packedByte;			/* the byte whose second half comes next */
 
 hint helpKeys[] = {
 	{ f1Text, "Index", K_F1 },
@@ -62,7 +64,7 @@ hint helpKeys[] = {
 	{ 0 }
 };
 struct hints helpHints = { helpKeys, altKeys };
-int helpId = 1;
+int helpId = INDEX_TOPIC;		/* the topic that F1 shows */
 char helpLoaded = 0;			/* 1 when the table is in memory, -1 when not */
 char atByte = 1;			/* the next half is the first of a byte */
 char frequentLetters[13] = { -1, 'e', 't', 'r', 'o', 'i', 'n', 'a', 's', 'l', 'c', 'h', ' ' };	/* from number 1 on */
@@ -70,13 +72,13 @@ char frequentLetters[13] = { -1, 'e', 't', 'r', 'o', 'i', 'n', 'a', 's', 'l', 'c
 int carriedLink = 0;			/* the text in brokenEnd is a link to this topic */
 char *buttonTexts[2] = { "PgUp", "PgDn" };
 char buttonWidths[3] = { 4, 4, 9 };	/* for each value of pageButtonsShown */
-windowType helpType = { 0, 1, WB_SINGLE };
+windowType helpType = { 0, SET_DIALOG, WB_SINGLE };
 int far helpKey(window *w, int key);
 int far helpButtons(window *w, int key);
 paneType helpPane = { 0, helpKey, 0, helpButtons };
 
-char keptHalfByte;			/* 9D20h */
-char brokenEnd[COLUMNS_SHOWN + 2];		/* 9D21h: the end of a line that was too long, for the next one */
+char keptHalfByte;
+char brokenEnd[COLUMNS_SHOWN + 2];		/* the end of a line that was too long, for the next one */
 
 /* ---- the topics that were shown */
 
@@ -352,6 +354,7 @@ static void near pascal otherLine(int up)
 	}
 }
 
+/* where the text of helpId begins: the number of topics and their lengths come before all texts */
 static long near topicPosition(void)
 {
 	long at = 0;
@@ -367,6 +370,7 @@ static void near helpBeep(void)
 	errorBeep();
 }
 
+/* which of the buttons PgUp and PgDn the topic has: PB_ */
 static void near pascal findButtons(register char *to)
 {
 	if (trailLength)
@@ -424,6 +428,7 @@ static int near pascal showTopic(register window *w)
 	return 1;
 }
 
+/* follow a link or go to the next page; back again when there is no such topic */
 static void far goToTopic(register int topic)
 {
 	rememberTopic(topic);
@@ -458,7 +463,7 @@ int far helpButtons(window *w, int key)
 	e = lastMouseEvent();
 	FIRST(&r) = LAST(&r) = LAST(&w->frame) - 1;
 	r.left -= pageButtonsShown == PB_PREVIOUS + PB_NEXT ? 9 : 4;
-	if (isInside(&r, &e->at) && e->changed & 4)
+	if (isInside(&r, &e->at) && e->changed & ME_LEFT_UP)
 		switch (pageButtonsShown) {
 		case PB_PREVIOUS:
 			page = K_PGUP;
@@ -565,6 +570,7 @@ int far helpKey(register window *w, int key)
 	return 1;
 }
 
+/* Opens the Help window and stays in it until Esc. It works like a dialog: dialogWindow is the window that updateScreen() keeps in front */
 void far pascal showHelp(register int back)
 {
 	hintTable oldHints;
@@ -588,7 +594,7 @@ void far pascal showHelp(register int back)
 		if (back)
 			previousTopic();
 		else {
-			rememberTopic(1);
+			rememberTopic(INDEX_TOPIC);
 			markedLinkNumber = 0;
 		}
 		showTopic(helpWindow);
@@ -644,7 +650,7 @@ int far helpIndexPage(void)
 {
 	register int old = helpId;
 
-	helpId = 1;
+	helpId = INDEX_TOPIC;
 	showHelp(0);
 	helpId = old;
 }
@@ -658,7 +664,7 @@ int far helpOnHelp(void)
 {
 	register int old = helpId;
 
-	helpId = 2;
+	helpId = HELP_TOPIC;
 	showHelp(0);
 	helpId = old;
 }

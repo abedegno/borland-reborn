@@ -3,11 +3,11 @@
 ; LINESCAN.ASM: runs a line of the program without stopping at each of its instructions. It follows the code of the
 ; line, and notes the points where the debugger has to look: calls, interrupts, memory that may be the screen's, and
 ; each place where the line can be left. Those get an INT 3 when the program runs; what is done at them is in
-; STEPDONE.C and RUN.C. C1.H has the functions for C and the kinds of points.
+; STEPDONE.C and RUN.C. LINESCAN.H has the functions for C and the kinds of points.
 ; A map has a bit for each byte of the line, which is 1 when it has been scanned.
 ; Near procedures have the frame that the compiler's option -Y makes, with INC BP: the overlay manager needs it
 
-; kinds of points: C1.H has the same
+; kinds of points: LINESCAN.H has the same
 POINT_DS	equ	0
 POINT_ES	equ	1
 POINT_DS_ES	equ	2
@@ -32,8 +32,8 @@ FLOW_DS_ES	equ	8
 FLOW_MASK	equ	7Fh
 FLOW_UNKNOWN	equ	80h		; with a jump or call: where it goes to is not known
 
-RUN_STEP_LINE	equ	5		; runMode in C1.H
-LANGUAGE_PASCAL	equ	2		; E1.H
+RUN_STEP_LINE	equ	5		; resumeManner in RUN.H
+LANGUAGE_PASCAL	equ	2		; SYMTAB.H
 INT3		equ	0CCh
 
 scanPoint	struc
@@ -390,7 +390,7 @@ addPointHere	proc	near
 	mov	bx, lineSegment
 
 ; AL: the kind, BX:DI: the address. Carry: there is no room.
-; bug: scan() does not look at that, and goes on without the point (read)
+; bug (read, not run): scan() does not look at that, and goes on without the point
 addPoint	label	near
 	inc	bp
 	push	bp
@@ -631,7 +631,7 @@ answered:
 _scanLine	endp
 
 ; void far moveScanPoints(unsigned from, unsigned to): a segment has moved. Nothing calls it.
-; bug: another segment leads to nextPoint in findScanPoint(), and not to the LOOP here (read)
+; bug (read, not run): another segment leads to nextPoint in findScanPoint(), and not to the LOOP here
 _moveScanPoints	proc	far
 	push	bp
 	mov	bp, sp

@@ -12,7 +12,7 @@
 /* variables that the headers declare */
 char startKind, startsPassed;
 
-char lastPoint;			/* 9DBCh: the point whose instruction has run alone, or -1 */
+char lastPoint;			/* the point whose instruction has run alone, or -1 */
 #define NO_POINT	-1
 
 int far pascal pointReached(int kind)

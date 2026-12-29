@@ -1,11 +1,11 @@
-/* BREAKS.H: breakpoints (BREAKS.C, seg033) */
+/* BREAKS.H: breakpoints (BREAKS.C) */
 #ifndef BREAKS_H
 #define BREAKS_H
 
 #include "SYMBOLS.H"
 #include "PROGRAM.H"
 
-/* ---- an expression that was typed, and compiled by ovr081_09BC() */
+/* ---- an expression that was typed, and what keepExpression() has made of it */
 typedef struct {
 	char *text;
 	void *code;			/* 24 bytes for each step */
@@ -76,7 +76,7 @@ typedef struct {
 #define BA_LOG		2
 
 #define BW_MEMORY	1		/* or 0 */
-#define BW_REGISTER	2		/* and more: a register that a function further up the stack uses (inferred) */
+#define BW_REGISTER	2		/* and more: a register of a function further up the stack; how far up is this number less 2 */
 
 #define HA_READ		0
 #define HA_WRITE	1
@@ -86,7 +86,7 @@ typedef struct {
 #define HA_PORT		5
 #define HA_EXECUTE	6
 
-/* ---- BREAKS.C (seg033) */
+/* ---- BREAKS.C */
 void far startBreakpoints(void);
 int far pascal breakpointAt(address *at);		/* its number, or 0, as from all that search */
 int far pascal isTemporary(address *at);

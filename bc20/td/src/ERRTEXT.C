@@ -2,7 +2,6 @@
 /* opts: -mm -O -d -Y -Z */
 /* ERRTEXT.C: the error messages, and the titles of the boxes that ask for something. Each text is a far variable, so it gets a
    segment of its own and takes no room in DGROUP. Code names a message by its number in errors[] or headings[]. */
-/* a text, and the number of its topic in the help file */
 #include "MESSAGES.H"
 #include "TEXTS.H"
 

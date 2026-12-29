@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr185 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
-   list are in an overlay of their own, ovr185 */
+   list are in an overlay of their own */
 #include "MENUS.H"
 #include "HINTTEXT.H"
 #include "WATCHES.H"
@@ -15,7 +15,7 @@ char staleStack;			/* stackCalls is not up to date */
 pairs *stackCalls;
 
 extern menuItem callItems[];
-menu callMenu = { callItems, 0, 0, 0, ML_BAR, 0 };
+menu callMenu = { callItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem callItems[] = {
 	{ inspectText, 'I', showCodeOfCall, 0, 0, 240, 0, 0, MI_CLOSES, HT_CALLS_SOURCE },
 	{ "Locals", 'L', showLocalsOfCall, 0, 0, 380, 0, 0, MI_CLOSES, HT_CALLS_LOCALS },
@@ -24,7 +24,7 @@ menuItem callItems[] = {
 #define STACK_HELP	138
 paneType callsPane = { showActiveCalls, callStackKey, 0, markCallLine, &callMenu, STACK_HELP };
 place leastStack = { 18, 6 }, usualStackSize = { 33, 7 };
-windowType stackWindow = { &leastStack, 3, WB_SINGLE, addStackPane, disposeCallPane, W_STACK, sizeof(listPane *), STACK_HELP };
+windowType stackWindow = { &leastStack, SET_DATA, WB_SINGLE, addStackPane, disposeCallPane, W_STACK, sizeof(listPane *), STACK_HELP };
 
 int far pascal callInStack(window *w, register activation **to)
 {

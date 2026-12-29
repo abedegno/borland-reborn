@@ -4,9 +4,8 @@
 /* also at: 0008 00B5 00C6 01AF 01D3 01DC 01E5 023D 0248 0251 0259 0262 */
 /* HANDLERS.C: the handlers of the program's interrupts. They run on the program's stack until they call stop() in
    SWITCH.C, which goes on in the debugger.
-   HANDLERS.C and SWITCH.C are two files whose code is in one segment. That there are two is proven: here a function
-   has no frame when it needs none, which the option -Y does not allow; there -Y is in use, and startProgram() calls
-   allowNmi() as a function of another file */
+   match: two files whose code is in one segment. Here a function has no frame when it needs none, which the option -Y does
+   not allow; SWITCH.C has -Y, and calls allowNmi() as a function of another file */
 #include <dos.h>
 #include "VECTORS.H"
 #include "KEYLOG.H"
@@ -17,11 +16,17 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 
-/* symbols.tsv has placeholders for these, which stay the names in the object file */
-
+#define PIC		20h		/* the interrupt controller */
+#define END_OF_INTERRUPT 20h
 #define KEYBOARD_DATA	0x60
 #define SPEAKER		0x61		/* bit 7: the keyboard's data have been read */
 #define KEY_BREAK	0x70		/* a scan code that counts as the interrupt key while the debugger runs */
+#define BIOS_KEYS_READ	41Ah		/* BIOS data: where the next key is taken from the buffer, */
+#define BIOS_KEYS_WRITTEN 41Ch		/* and where the next one goes. Equal: it is empty */
+#define BIOS_SEGMENT	40h
+#define BIOS_SHIFTS	17h		/* in BIOS_SEGMENT: the shift keys that are down now, in the low 4 bits */
+#define INT_BREAK	1Bh		/* the BIOS calls it for Ctrl-Break, */
+#define INT_CTRL_C	23h		/* and DOS this one when it finds that */
 #define PC_AT_MODEL	0xFC		/* the computer's model, a byte of the BIOS */
 
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
@@ -124,8 +129,8 @@ static void near endKey(void)
 	asm	out	SPEAKER, al
 	asm	mov	al, ah
 	asm	out	SPEAKER, al
-	asm	mov	al, 20h
-	asm	out	20h, al
+	asm	mov	al, END_OF_INTERRUPT
+	asm	out	PIC, al
 }
 
 /* IRQ 1. The interrupt key stops the program; any other goes to the old handler, whose address is put on the stack.
@@ -156,8 +161,8 @@ void far keyboardHandler(void)
 	asm	push	ax
 	asm	xor	ax, ax
 	asm	mov	ds, ax
-	asm	mov	ax, ds:[41Ah]
-	asm	cmp	ax, ds:[41Ch]
+	asm	mov	ax, ds:[BIOS_KEYS_READ]
+	asm	cmp	ax, ds:[BIOS_KEYS_WRITTEN]
 	asm	pop	ax
 	asm	pop	ds
 	asm	je	anotherKey
@@ -177,10 +182,10 @@ pressed:
 	asm	jne	toOldHandler
 testShifts:
 	asm	push	word ptr DGROUP:interruptShifts
-	asm	mov	ax, 40h
+	asm	mov	ax, BIOS_SEGMENT
 	asm	mov	ds, ax
 	asm	pop	ax
-	asm	mov	ah, ds:[17h]
+	asm	mov	ah, ds:[BIOS_SHIFTS]
 	asm	and	ah, 0Fh
 	asm	cmp	al, ah
 	asm	jne	toOldHandler
@@ -227,12 +232,12 @@ toOldHandler:
 secondTime:
 	asm	mov	DGROUP:breakWanted, 0
 	asm	pushf
-	asm	call	dword ptr DGROUP:debuggerVectors + 1Bh * 4
+	asm	call	dword ptr DGROUP:debuggerVectors + INT_BREAK * 4
 	asm	xor	ax, ax
 	asm	push	es
 	asm	mov	es, ax
-	asm	mov	es:[23h * 4 + 2], cs
-	asm	mov	word ptr es:[23h * 4], offset breakKeyHandler
+	asm	mov	es:[INT_CTRL_C * 4 + 2], cs
+	asm	mov	word ptr es:[INT_CTRL_C * 4], offset breakKeyHandler
 	asm	pop	es
 	asm	jmp	short leave
 }
@@ -247,10 +252,10 @@ void far breakKeyHandler(void)
 	asm	mov	es, ax
 	asm	mov	ax, DGROUP
 	asm	mov	ds, ax
-	asm	mov	ax, word ptr DGROUP:programVectors + 23h * 4 + 2
-	asm	mov	es:[23h * 4 + 2], ax
-	asm	mov	ax, word ptr DGROUP:programVectors + 23h * 4
-	asm	mov	es:[23h * 4], ax
+	asm	mov	ax, word ptr DGROUP:programVectors + INT_CTRL_C * 4 + 2
+	asm	mov	es:[INT_CTRL_C * 4 + 2], ax
+	asm	mov	ax, word ptr DGROUP:programVectors + INT_CTRL_C * 4
+	asm	mov	es:[INT_CTRL_C * 4], ax
 	asm	pop	ds
 	asm	pop	es
 	asm	mov	al, PS_BREAK_KEY

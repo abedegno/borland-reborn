@@ -1,4 +1,4 @@
-/* HWBREAK.H: breakpoints in hardware, which a driver looks after (HWBREAK.C, ovr085). ../tdh386 has the other side for the 80386 */
+/* HWBREAK.H: breakpoints in hardware, which a driver looks after (HWBREAK.C). ../tdh386 has the other side for the 80386 */
 #ifndef HWBREAK_H
 #define HWBREAK_H
 
@@ -14,8 +14,9 @@ typedef struct {
 			char access;		/* HA_ */
 			hardwareMatch address;
 			int passCount;
-			char size;		/* of the data (inferred: TDH386 does not look at these two) */
-			char unknown;		/* always 3 */
+			char size;		/* always 1. TDH386 does not look at it, nor at the next one; it may be the
+						   size of the data */
+			char unknown;		/* always 3; not known */
 			hardwareMatch data;
 			long mask;		/* the bits of the data that count */
 		} breaks;
@@ -57,8 +58,8 @@ typedef struct {
 #define HS_BAD_REQUEST	7
 #define HS_NOT_INSTALLED 8
 
-extern char hasHardware;		/* 86FAh: the driver is there, and has been installed */
-extern unsigned debugDriver;		/* 5DC0h: its flagSegment */
+extern char hasHardware;		/* the driver is there, and has been installed */
+extern unsigned debugDriver;		/* its flagSegment */
 
 void far pascal openHardwareDebugger(void far *whenItStops);
 int far pascal setInHardware(breakpoint *b);	/* a BC_HARDWARE: the driver's number for it, or an error below 0 */
@@ -68,7 +69,7 @@ int far activateHardwareBreaks(void);		/* the breakpoints begin to work */
 int far stopHardwareBreaks(void);
 void far closeDriver(void);
 int far hardwareCounts(void);			/* the driver looks at passCount */
-extern unsigned char hardwareIndex;	/* 86FBh: which hardware breakpoint, HARDWARE_ */
+extern unsigned char hardwareIndex;	/* which hardware breakpoint, HARDWARE_ */
 #define HARDWARE_KEY	0xFF		/* none: the button of the hardware debugger */
 #define HARDWARE_STUCK	0xFE
 

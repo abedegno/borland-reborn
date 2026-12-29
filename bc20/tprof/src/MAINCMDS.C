@@ -454,16 +454,7 @@ int far enterDirectoryNow(void)
 /* ---- the keys that work in every window, and Shift with an arrow, which moves the cursor freely inside the window */
 #pragma codeseg HOTKEYS_TEXT
 
-#define K_SHIFT_F6	0x159
 #define K_SHIFT_F10	0x15D
-#define K_CTRL_F2	0x15F
-#define K_CTRL_F9	0x166
-#define K_ALT_F2	0x169
-#define K_ALT_F3	0x16A
-#define K_ALT_F4	0x16B
-#define K_ALT_F5	0x16C
-#define K_ALT_F6	0x16D
-#define K_ALT_9		0x180
 
 /* those that let the program run. bug (read, not run): no 0 ends the table, so that kindOfHotKey() goes on into the dialog
    behind it, up to the first word that is 0; none of the words up to there is a hot key, so it does no harm */
@@ -1115,8 +1106,8 @@ dialogItem screenItems[] = {
 	{ DI_INPUT, { 27, 0 }, { 20, 1 }, DF_GROUP | DF_STOP, "Tab size", 'T', { 0 }, 252, HT_TAB_SIZE },
 #define ITEM_NAMES	7
 	{ DI_INPUT, { 27, 3 }, { 20, 1 }, DF_GROUP | DF_STOP, "Width of names", 'W', { 0 }, 249, HT_NAME_WIDTH },
-	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 11, 7 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 11, 7 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 7 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, 248, HT_HELP },
 	{ DI_END }
 };
@@ -1292,8 +1283,8 @@ dialogItem profilingItems[] = {
 #define ITEM_CLOCK	5
 	{ DI_INPUT, { 2, 9 }, { 27, 1 }, DF_GROUP | DF_STOP, "Clock speed", 'C', { 0 }, 266, HT_CLOCK_SPEED },
 #define ITEM_PROFILE_OK	6
-	{ DI_BUTTON, { 2, 12 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 11, 12 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 2, 12 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 11, 12 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 24, 12 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, 264, HT_HELP },
 	{ DI_END }
 };

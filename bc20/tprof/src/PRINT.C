@@ -308,8 +308,8 @@ dialogItem printOptionItems[] = {
 	{ DI_TEXT, { 17, 5 }, { 15, 2 }, BOX },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graphics", 'G', { 0, 0 }, 79, HT_PRINT_GRAPHICS },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "ASCII", 'A', { 0, 0 }, 79, HT_PRINT_GRAPHICS },
-	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0, 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 35, 4 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0, 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0, 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 35, 4 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0, 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 35, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0, 0 }, 368, HT_HELP },
 	{ DI_END }
 };

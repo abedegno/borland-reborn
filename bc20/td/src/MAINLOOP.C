@@ -1,26 +1,31 @@
 /* target: ovr103 */
 /* tprof: ovr117 */
 /* opts: -mm -O -d -Y -Z */
-/* MAINLOOP.C: waits for keys and the mouse, and gives what comes to the menus and to the current window; and the menu
-   line */
+/* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
+   window; the menu line; and updateScreen(), which draws everything anew */
 #include "TOOLS.H"
 #include "COMMANDS.H"
 #include "KEYLOG.H"
 #include "LOADPROG.H"
 #include "CONFIG.H"
 #include "MENUS.H"
+#include "MESSAGES.H"
 
-extern hint mainKeys[];			/* COMMANDS.C */
 struct hints mainHints = { mainKeys, altKeys, ctrlHints, 0 };
-
-#define BAD_CONFIGURATION 30		/* messages */
 
 #define HELP_NO_WINDOW	2		/* number of a help text */
 
 char scrolling;				/* the mouse is held at the edge of a pane, and the pane has scrolled already */
 
+#define FIRST_WAIT	4		/* ticks before it scrolls again: after the first time, and after the others */
+#define NEXT_WAIT	1
+
 #define BAR_WIDTH	68		/* columns for the menu line's items */
 
+/* ---- opening menus */
+
+/* Show the menu line as a menu, and run the command that is chosen. The pane has no cursor while a menu is open.
+   What it gives back, nobody looks at */
 static int near openMainMenu(void)
 {
 	menuCommand command;
@@ -63,6 +68,7 @@ static int near pascal menuUnder(register mouseEvent *e)
 	return 0;
 }
 
+/* the local menu, for the right button */
 static void near openPopupNow(void)
 {
 	register window *w;
@@ -89,6 +95,8 @@ static int near pascal isCtrlLetter(register int key)
 	return key >= 1 && key <= 26;
 }
 
+/* ---- the main loop */
+
 /* the first columns of the source, where a click sets a breakpoint, or in Turbo Profiler an area */
 #ifdef PROFILER
 #define EDGE		3
@@ -109,11 +117,16 @@ static int near pascal isOnEdge(register mouseEvent *e)
 #define BREAKPOINT_POINTER	0xF	/* the character for setPointer() */
 
 /* the symbols at the right end of the frame's top line: "[" up arrow, down arrow "]", or only one of them */
-#define ON_SECOND_ARROW	((w->flags & (WF_ICON | WF_NOZOOM)) || width == 6 && between(e->at.column, w->frame.right - 4, w->frame.right - 2))
+#define ONE_ARROW	3		/* columns */
+#define TWO_ARROWS	6
+#define ON_SECOND_ARROW	((w->flags & (WF_ICON | WF_NOZOOM)) || width == TWO_ARROWS && between(e->at.column, w->frame.right - 4, w->frame.right - 2))
 #define ON_CLOSE_BOX	between(e->at.column, w->frame.left + 2, w->frame.left + 4)
 /* the frame can be dragged at the top and the left; elsewhere it changes its size */
 #define DRAGS_SIZE	(e->at.row != w->frame.top && e->at.column != w->frame.left)
 
+/* It never comes back: leave() ends the debugger. Each time round it first opens the menu that was asked for. Then, until a key
+   is there, it handles the mouse; and then the key: Shift and an arrow go to another pane, a character or a letter with Ctrl may
+   choose from the local menu of the pane, and the window gets all others */
 void far mainLoop(void)
 {
 	window *current;
@@ -223,13 +236,13 @@ void far mainLoop(void)
 					}
 					if ((key = keyAboveBelow(e, w)) != 0) {
 						keyToWindow(key);
-						waitTicks(scrolling ? 1 : 4);
+						waitTicks(scrolling ? NEXT_WAIT : FIRST_WAIT);
 						scrolling = 1;
 						continue;
 					}
 					if ((key = keyLeftRight(e, w)) != 0) {
 						keyToWindow(key);
-						waitTicks(scrolling ? 1 : 4);
+						waitTicks(scrolling ? NEXT_WAIT : FIRST_WAIT);
 						scrolling = 1;
 						continue;
 					}
@@ -259,7 +272,7 @@ void far mainLoop(void)
 							int onSecond;
 							int stillThere;
 
-							width = w->flags & (WF_ZOOMED | WF_ICON | WF_NOZOOM) ? 3 : 6;
+							width = w->flags & (WF_ZOOMED | WF_ICON | WF_NOZOOM) ? ONE_ARROW : TWO_ARROWS;
 							onSecond = ON_SECOND_ARROW;
 							if (between(e->at.column, w->frame.right - width - 1, w->frame.right - 2)) {
 								if (isPress(e)) {
@@ -329,7 +342,7 @@ void far mainLoop(void)
 			readKey();
 			continue;
 		}
-		if ((key & 0xFF00) != 0x100 && (char)key >= ' ' && (char)key < 0x7F && local && local->typed) {
+		if (HAS_CHARACTER(key) && (char)key >= ' ' && (char)key < 0x7F && local && local->typed) {
 			typedKey = key;
 			key = local->typed;
 			typed++;
@@ -361,7 +374,9 @@ void far mainLoop(void)
 	}
 }
 
-/* draws everything anew, with the open menu and the open dialog. With HIDE the pane has lost the cursor */
+/* ---- the screen and the menu line */
+
+/* if something has changed, draws everything anew, with the open menu and the open dialog. With HIDE the pane has lost the cursor */
 void far pascal updateScreen(register int hide)
 {
 	place at;
@@ -416,7 +431,7 @@ int far menuBefore(void)
 }
 
 /* the menu line, but only into the image of the screen */
-void far drawKeyLine(void)
+void far drawTopLine(void)
 {
 	menuItem *item;
 	int *cells;

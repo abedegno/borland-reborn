@@ -15,8 +15,8 @@ typedef struct {
 } list;
 typedef int (far *visitor)(void *item, void *context, int number);
 
-void * far pascal newArray(int room, int headerSize, int itemSize);
-int far pascal growArray(array *a, int more, int itemSize);
+void * far pascal newArray(int room, int headerSize, int itemSize);	/* 0 without memory */
+int far pascal growArray(array *a, int more, int itemSize);	/* makes room for MORE elements; 0 without memory */
 void far pascal disposeList(list *l);
 void far pascal disposeItems(list *l);
 void far pascal disposeListAndItems(list *l);
@@ -47,16 +47,16 @@ typedef struct {
 typedef int (far *pairVisitor)(pair *item, void *context);
 
 pairs * far pascal newPairList(int room);
-void far pascal freeListOfPairs(pairs *l);
-void far pascal emptyPairList(pairs *l);
-int far pascal addPair(pairs *l, void *first, void *second);
-int far pascal visitPairs(pairs *l, pairVisitor visit, void *context);
+void far pascal freeListOfPairs(pairs *l);	/* disposes of the list, but not of what the pairs point to */
+void far pascal emptyPairList(pairs *l);	/* disposes of what the pairs point to, but not of the list */
+int far pascal addPair(pairs *l, void *first, void *second);	/* its number, or 0 */
+int far pascal visitPairs(pairs *l, pairVisitor visit, void *context);	/* until VISIT gives back 0; 1 when it never did */
 
 /* ---- more of the lists of pairs, which are numbered from 1 here (PAIRS2.C) */
 void * far pascal secondOf(pairs *l, int n);
 void * far pascal firstOfPair(pairs *l, int n);
 void far sortPairList(pairs *l, int (far *compare)(void *a, void *b));
-void far pascal cutPairs(pairs *l, int first, int n);
+void far pascal cutPairs(pairs *l, int first, int n);	/* takes N out, from number FIRST on */
 
 /* ---- sorting */
 void far pascal quickSort(void *array, int count, int size, int (far *compare)(void *a, void *b));

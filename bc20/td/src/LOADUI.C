@@ -54,7 +54,7 @@ void far pascal showNewProgram(register int isNew)
 			if (programShown)
 				moveCursor(&cursor);
 			rectanglesGiven = 0;
-			reloadingPart = 2;
+			reloadingPart = RELOAD_TO_START;
 			runToAddress(&start);
 		} else
 			findPlaceInModule(&programPlace, 0);
@@ -91,7 +91,7 @@ void far runToStart(void)
 	} else if (isWindows())
 		revealCpuWindow();
 	startStage = START_NORMAL;
-	reloadingPart = 0;
+	reloadingPart = RELOAD_TO_ENTRY;
 }
 
 /* say why a program was not loaded: the number of a message */
@@ -153,8 +153,7 @@ int far askForProgram(void)
 	}
 }
 
-/* load the program again; STAGE is for reloadingPart: 0 to leave it at its entry, 1 when the caller runs it, 2 to run it to
-   its start. 1 when it is loaded */
+/* load the program again; STAGE is for reloadingPart: RELOAD_. 1 when it is loaded */
 int far pascal reloadAndRun(int stage)
 {
 	register int answer;
@@ -173,7 +172,7 @@ int far pascal reloadAndRun(int stage)
 		changedKind(W_EVERY);
 		if (stage) {
 			reloadingPart = stage;
-			if (reloadingPart == 2)
+			if (reloadingPart == RELOAD_TO_START)
 				runToStart();
 		}
 	} else {
@@ -196,7 +195,7 @@ int far startAgain(void)
 		statusToShow = 0;
 		if (!isTableOfProgram())
 			loadNewTable(programPath(), 0);
-		return reloadAndRun(2);
+		return reloadAndRun(RELOAD_TO_START);
 	} else
 		showMessage(&errors[NO_PROGRAM_HERE]);
 	return 0;

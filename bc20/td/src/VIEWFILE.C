@@ -2,8 +2,8 @@
 /* tprof: seg024 ovr108 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr073 */
-/* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (ovr177), and
-   to get a line of the source (the CPU window). The commands that ask for something are in an overlay, ovr073.
+/* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (MODWIN.C), and
+   to get a line of the source (the CPU window). The commands that ask for something are in an overlay of their own.
 
    A file of text has no table of its lines. A view knows at which line its readFile stands (atLine), and goes on from there,
    forwards or backwards, or begins again at the start.
@@ -151,7 +151,7 @@ long far pascal cursorLine(register fileView *v)
 }
 
 /* colour the marked text.
-   bug: a mark of more than 80 characters does not show. The part next to where it was begun should, but the wrong one of the
+   bug (read, not run): a mark of more than 80 characters does not show. The part next to where it was begun should, but the wrong one of the
    two ends is moved */
 static void near pascal showMark(register window *w, register fileView *v, int height)
 {
@@ -395,7 +395,7 @@ static int near pascal scrollTo(window *w, register fileView *v, long line, int 
 }
 
 /* 0 when the key does nothing here.
-   bug: Ctrl-Left at the start of the first line that shows takes line 0 of the list. There is none, so the length is that of
+   bug (read, not run): Ctrl-Left at the start of the first line that shows takes line 0 of the list. There is none, so the length is that of
    what lies at the start of DGROUP */
 int far pascal viewKey(register window *w, register fileView *v, int key)
 {
@@ -561,7 +561,7 @@ end:			if ((shift = strlen(text)) >= width) {
 }
 
 /* go back over the line before the place in F. The line is put into BUFFER, but nobody uses it; 0 at the start of the file.
-   bug: the line in BUFFER lacks its first character */
+   bug (read, not run): the line in BUFFER lacks its first character */
 static char * near pascal lineBefore(register char *buffer, int room, readFile *f)
 {
 	int c;
@@ -790,9 +790,9 @@ int far pascal markView(window *w, register fileView *v, int what)
 		horizontal = (barWidth = widthOf(&horizontalBar) - 3) * v->shift / most + 1;
 		vertical = (vertical = barHeight = heightOf(&verticalBar) - 2) > 1 && last > 0
 			? (int)(v->top * (vertical - 1) / last) + 1 : 0;
-		if ((what & 0x3FFFU) > PM_LINE) {
+		if ((what & PM_VALUE_U) > PM_LINE) {
 			if (what & PM_SIDEWAYS) {
-				n = (what & 0x3FFFU) - PM_LINE;
+				n = (what & PM_VALUE_U) - PM_LINE;
 				shift = most * (n - 1) / barWidth;
 			} else {
 				n = what - PM_LINE;
@@ -859,7 +859,7 @@ int far pascal goToLine(register window *w, register fileView *v, long line)
 }
 
 /* a copy of the marked text, or the name at the cursor; 0 when there is none.
-   bug: when more than 80 characters are marked from right to left it should be the last 80, but it begins three too early */
+   bug (read, not run): when more than 80 characters are marked from right to left it should be the last 80, but it begins three too early */
 char * far pascal textAtCursor(register fileView *v)
 {
 	int n;
@@ -1025,7 +1025,9 @@ static int far pascal seekToCursor(register fileView *v)
 #endif
 
 /* asks for a text or for bytes, or with AGAIN looks for the last ones, from the cursor on; 1 when they are found.
-   bug: when bytes are asked for, the old ones are not given back */
+   bug (read, not run): when bytes are asked for, the old ones are not given back.
+   bug (read, not run): when bytes differ in the middle, the search goes on behind them and not one byte after the start, so 01 01 02 is not
+   found in 01 01 01 02 */
 int far pascal searchFileView(window *w, register fileView *v, int again, list **history)
 {
 	char *wanted = 0;

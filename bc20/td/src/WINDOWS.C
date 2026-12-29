@@ -1024,7 +1024,7 @@ int far redrawAll(void)
 		clearDesktop();
 		forEach(windows, (visitor)drawWindow, 0);
 		placeCursor(&cursor);
-		drawMenuLine();
+		drawHintLine();
 		drawState();
 		if (frontWindow)
 			markLine(frontWindow, PM_SHOW);

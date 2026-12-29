@@ -12,8 +12,8 @@
 #define NO_FILE		(-1)
 
 unsigned bufferSize = 512;
-list *openFiles;			/* 935Ah: of readFile */
-char searches;			/* 935Ch: look for the file in the program's directories, too */
+list *openFiles;			/* of readFile */
+char searches;			/* look for the file in the program's directories, too */
 
 /* fill the buffer from the place where its next byte belongs. When reading fails, open the file anew and try again */
 static void far loadBuffer(register readFile *f)
@@ -49,6 +49,7 @@ int far openIfClosed(register readFile *f)
 	return 0;
 }
 
+/* open a suspended file again and count it as used; 1 when it was one */
 static int far useAgain(register readFile *f)
 {
 	if (openIfClosed(f)) {
@@ -58,6 +59,7 @@ static int far useAgain(register readFile *f)
 	return 0;
 }
 
+/* close the file and forget it; one that is to be kept is only suspended */
 static void near pascal dropFile(register readFile *f)
 {
 	if (!(f->flags & RF_KEEP)) {
@@ -90,6 +92,7 @@ readFile * far pascal openAnywhere(char *name, register int access)
 	return f;
 }
 
+/* open NAME. When memory is short, or many files are open, one that nobody uses is given up for it */
 static readFile * near pascal newFile(char *name, register int access)
 {
 	char path[128];
@@ -208,7 +211,7 @@ void far pascal closeFile(int handle)
 		dropFile(f);
 }
 
-/* bug: when the new place is outside the buffer, SEEK_CUR counts from the end of the buffer and not from the next byte */
+/* bug (read, not run): when the new place is outside the buffer, SEEK_CUR counts from the end of the buffer and not from the next byte */
 long far pascal seekPosition(register readFile *f, long to, int from)
 {
 	long at;
@@ -277,6 +280,7 @@ int far pascal readLineFromFile(register char *to, int room, readFile *f)
 	return n;
 }
 
+/* the byte before the place, which goes back by one. At the start of the buffer, read the part of the file before it */
 int far pascal previousByteFrom(register readFile *f)
 {
 	long at;
@@ -312,7 +316,7 @@ int far pascal readFileBlock(char *to, register int n, readFile *f)
 #pragma codeseg SUSPEND_TEXT	/* a piece of its own there: it calls openIfClosed() as a function of another segment */
 #endif
 #ifndef PROFILER
-/* ---- all files, when the program ends */
+/* ---- all files, when the program ends: DOS closes them then. The windows forget their handles, and get new ones afterwards */
 
 int far markFile(register readFile *f)
 {

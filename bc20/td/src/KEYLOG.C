@@ -25,9 +25,11 @@ unsigned biosRequest, waitingAnswer;
 int rename(char *from, char *to);
 
 /* a recording is a list of words: keys as the BIOS gives them, and these */
-#define LOG_SHIFTS	-1		/* the state of the shift keys follows (function 2 of INT 16h) */
+#define LOG_SHIFTS	-1		/* the state of the shift keys follows (SHIFT_STATE) */
 #define LOG_END		-2
 #define LOG_STOP	-3		/* the program has stopped: three words follow, its address and programState */
+
+#define DOS_ACTIVE_FLAG	0x34		/* function of INT 21h: ES:BX is the address of the byte that tells whether DOS is at work */
 
 #define KEYS		256		/* in the buffer */
 #define STOPS		512
@@ -44,21 +46,25 @@ char playsKeys = 0;
 static unsigned playEnd = -1;		/* keyPosition where the playback ends */
 static char stopsWrap = 0;		/* there were more than STOPS: the oldest are written over */
 
-keyStop far *nextStopEntry;		/* 89F8h: where the next one goes */
+keyStop far *nextStopEntry;		/* where the next one goes */
 keyStop far *stops;
-int oldFile;			/* 8A04h: PROGRAM.TDK while keyFile is PROGRAM.TK2; otherwise 0 */
+int oldFile;			/* PROGRAM.TDK while keyFile is PROGRAM.TK2; otherwise 0 */
 int keyFile;
-long fileEnd;			/* 8A08h */
-int far *currentKey;			/* 8A0Ch: the next one in the buffer */
+long fileEnd;
+int far *currentKey;			/* the next one in the buffer */
 int far *keyMemory;
-long partStart;		/* 8A14h: of the buffer, in the file */
-int lastShifts;			/* 8A1Ah */
-char *newFileName;			/* 8A1Ch: PROGRAM.TK2 */
-unsigned keyPosition;		/* 8A1Eh: words recorded or played back */
-char *fileOfKeys;			/* 8A20h: PROGRAM.TDK */
+long partStart;		/* of the buffer, in the file */
+int lastShifts;
+char *newFileName;			/* PROGRAM.TK2 */
+unsigned keyPosition;		/* words recorded or played back */
+char *fileOfKeys;			/* PROGRAM.TDK */
 
 int far nextKey(void);
 
+/* These calls of DOS can come while the program itself is in one. So the files are used with the PSP of the debugger, and the
+   number of the program's function is kept over them */
+
+/* fill the buffer from the file */
 static void near readKeys(void)
 {
 	register int psp;
@@ -98,6 +104,7 @@ void far startPlayback(void)
 	}
 }
 
+/* one word of the recording */
 int far nextKey(void)
 {
 	register int key;
@@ -110,7 +117,7 @@ int far nextKey(void)
 	return key;
 }
 
-/* finds the stops of the old recording */
+/* fill stops[] from the old recording */
 static void near readStops(void)
 {
 	register int key, file;
@@ -140,7 +147,8 @@ static void near readStops(void)
 	}
 }
 
-/* bug: open() gives -1, and not 0, when a file cannot be made */
+/* record from now on. When there is a recording already, the new one goes to PROGRAM.TK2.
+   bug (read, not run): open() gives -1, and not 0, when a file cannot be made */
 void far startRecording(void)
 {
 	if (fileOfKeys == 0)
@@ -227,6 +235,7 @@ int far playsBack(void)
 	return playsKeys;
 }
 
+/* what is recorded from now on is written over the rest of the file */
 void far recordAgain(void)
 {
 	register int psp;
@@ -267,6 +276,7 @@ void far fillKeysIfNeeded(void)
 	readKeys();
 }
 
+/* the next word of the recording, or 0 at its end, where recording begins again. TAKE: go on behind it */
 int far playWord(register int take)
 {
 	register int key;
@@ -411,9 +421,9 @@ int far keyRead(void)
 	char function = biosRequest >> 8;
 
 	inHook++;
-	if (function == 0 || function == 0x10)
+	if (function == READ_KEY || function == READ_KEY + ENHANCED)
 		recordKey(waitingAnswer);
-	else if (function == 2 && waitingAnswer != lastShifts) {
+	else if (function == SHIFT_STATE && waitingAnswer != lastShifts) {
 		recordKey(LOG_SHIFTS);
 		recordKey(waitingAnswer);
 		lastShifts = waitingAnswer;
@@ -424,20 +434,20 @@ int far keyRead(void)
 	return waitingAnswer;
 }
 
-/* it calls INT 16h, and is to get a key of the recording */
+/* it calls INT 16h, and is to get what the recording has */
 int far playKey(void)
 {
 	inHook++;
 	switch (biosRequest >> 8) {	/* match: the answer stays in AX */
-	case 0:
-	case 0x10:
+	case READ_KEY:
+	case READ_KEY + ENHANCED:
 		playNext(1);
 		break;
-	case 1:
-	case 0x11:
+	case PEEK_KEY:
+	case PEEK_KEY + ENHANCED:
 		playNext(0);
 		break;
-	default:
+	default:				/* SHIFT_STATE */
 		_AX = lastShifts;
 	}
 	inHook--;
@@ -446,7 +456,7 @@ int far playKey(void)
 
 void far startKeyLog(void)
 {
-	_AH = 0x34;
+	_AH = DOS_ACTIVE_FLAG;
 	geninterrupt(0x21);
 	FP_SEG(dosActive) = _ES;
 	FP_OFF(dosActive) = _BX;

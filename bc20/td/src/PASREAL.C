@@ -40,7 +40,7 @@ store:
 }
 
 /* rounds the last bit up when the next one is 1.
-   bug: a number that is too large becomes the lowest one, all bits 1, whatever its sign */
+   bug (read, not run): a number that is too large becomes the lowest one, all bits 1, whatever its sign */
 void far pascal extendedToReal(extended far *from, pascalReal far *to)
 {
 	asm push	ds

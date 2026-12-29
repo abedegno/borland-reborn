@@ -226,7 +226,8 @@ void far pascal convertAssigned(char target, char *number)
 		class = classOfType(from->type);
 		if (to->type != from->type) {
 			if ((toClass == TC_REAL || toClass == TC_INTEGER || toClass == TC_POINTER)
-			    && (class == TC_REAL || class == TC_INTEGER || class == TC_POINTER || typeKind(from->type) == TID_ARRAY))
+			    && (class == TC_REAL || class == TC_INTEGER || class == TC_POINTER
+				|| typeKind(from->type) == TID_ARRAY))
 				*number = makeNode(NK_CAST, 0, to->type, NO_NODE, *number, 0);
 			else
 				wrongOperandType();

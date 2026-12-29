@@ -1,29 +1,29 @@
-/* FILES.H: names of files (FILENAME.C, ovr075) and files that are read through a buffer (READFILE.C, ovr107) */
+/* FILES.H: names of files (FILENAME.C) and files that are read through a buffer (READFILE.C) */
 #ifndef FILES_H
 #define FILES_H
 
 #include "TD.H"
 
 /* ---- parts of names of files (FILENAME.C) */
-int far pascal absolutePath(char *name);
-int far pascal searchDirectories(char *name, char *found, int mode, int hereLast);
-int far pascal readDirectory(char *to, char drive);
+int far pascal absolutePath(char *name);	/* makes it a full name with drive and directory; 0 when that cannot be */
+int far pascal searchDirectories(char *name, char *found, int mode, int hereLast);	/* opens it, and FOUND gets its full name; the handle, or -1 */
+int far pascal readDirectory(char *to, char drive);	/* the current one of that drive */
 char far currentDriveName(void);
-char * far pascal pathAndName(char *directory, char *name);
+char * far pascal pathAndName(char *directory, char *name);	/* adds NAME to DIRECTORY */
 char * far pascal addExt(char *name, char *extension);
 void far pascal cutExt(char *name);
 void far pascal changeExt(char *name, char *extension);
-int far pascal extensionIn(char *name);
+int far pascal extensionIn(char *name);	/* is there one? */
 int far pascal fileFound(char *name);
-char * far pascal nameIn(char *path);
+char * far pascal nameIn(char *path);	/* a pointer to the name in it, behind drive and directory */
 long far pascal bytesOfOpenFile(int file);
-int far pascal isRoot(char *path);
+int far pascal isRoot(char *path);	/* it is the root directory */
 void far pascal dropBackslash(char *path);
-int far pascal canCreate(char *name);
+int far pascal canCreate(char *name);	/* makes an empty file; 0 when that cannot be */
 extern char searchDirectory[];		/* where searchDirectories() looks after the current directory */
-long far pascal fileTime(char *name);
+long far pascal fileTime(char *name);	/* date and time, as DOS has them (TOOLS.C) */
 
-/* ---- READFILE.C (ovr107): files that are read through a buffer. Up to 4 that nobody uses stay open, in case that they are
+/* ---- READFILE.C: files that are read through a buffer. Up to 4 that nobody uses stay open, in case that they are
    wanted again. All of them can be closed for a while, when the program that is debugged ends and DOS closes them */
 typedef struct {
 	int handle;

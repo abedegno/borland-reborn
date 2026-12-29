@@ -13,12 +13,14 @@
 	-i		allowPspSwitch
 	-k		allowKeyLog
 	-l		startAtEntry
-	-m<n>		the size of the near heap in KB: the start-up module reads it (seg001_0000), and nothing here does.
+	-m<n>		the size of the near heap in KB: the start-up module reads it, and nothing here does.
 			0 is all there is, other numbers up to 6 are 7, and those above 18 are 0
 	-p		useMouse
 	-r		useRemote
 	-rp<n>		useRemote, and remotePort = n - 1
 	-rs<n>		useRemote, and remoteSpeed = n - 1
+			bug (seen by running, for -rs1), in Turbo Profiler only: these three do nothing. Its help text offers them,
+			and SERIAL.C is in the program, but nothing there reads the variables or calls openLink()
 	-sc		ignoreCase
 	-sd<dirs>	adds source directories; there may be several, with ; between them
 	-sm<n>		symbolMemory = n, in KB
@@ -64,7 +66,7 @@ unsigned _stklen = 0x800;
 unsigned _heaplen = 0x5000;
 #endif
 char mustSavePalette = 0;			/* SCRNINIT.C reads it */
-char configurationRead;			/* 0: the main loop has to say that the file was not found (ovr103) */
+char configurationRead;			/* 0: the main loop has to say that the file was not found */
 static int usageLength = 1;
 static char usage[] =
 	"\n"
@@ -114,7 +116,7 @@ static char usage[] =
 #define DOS_LINE	128		/* of DOS's command line */
 
 /* shared texts, which the window "About" shows, too */
-extern char copyrightText[];		/* 6367h: " Copyright (c) 1988,91" */
+extern char copyrightText[];		/* " Copyright (c) 1988,91" */
 
 /* the options that have to be known before the configuration is read and the screen is looked at */
 static void near pascal readEarlyOptions(register int argc, register char **argv)
@@ -326,7 +328,8 @@ void far setOption(char *option)
 			break;
 #ifndef PROFILER
 		case 'm':
-			/* bug: symbolMemory is a byte, so 256 and more, the most that the help text allows, become 0 */
+			/* bug (seen by running): symbolMemory is a byte, so 256 becomes 0, the most that the
+			   help text allows, and what is made 256 here, too */
 			if ((n = atol(p)) > MOST_SYMBOL_MEMORY)
 				n = MOST_SYMBOL_MEMORY;
 			symbolMemory = n;

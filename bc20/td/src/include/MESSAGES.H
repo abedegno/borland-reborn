@@ -38,6 +38,7 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define FILE_NOT_FOUND		18			/* messages: "Path or file not found" */
 #define MAY_OVERWRITE		19			/* "Overwrite %s?" */
 #define MODE_SWITCHED		20	/* "Video mode switched while flipping pages" */
+#define BAD_CONFIGURATION	30	/* "Bad configuration file name" */
 #define NO_WINDOWS_PROGRAM	33	/* messages: "You are not debugging a Windows program" */
 #define SYSREQ_DANGER		34	/* "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?" */
 #define NO_PROGRAM_TO_RUN 29		/* "No program loaded" */

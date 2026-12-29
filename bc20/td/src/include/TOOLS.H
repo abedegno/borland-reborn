@@ -6,38 +6,42 @@
 #include "TD.H"
 
 void far restoreScreens(void);
-void far cleanUp(void);
-int far askYesOrNo(void);
-int far askRetry(int ax);
+void far cleanUp(void);				/* undoes all that the debugger has done to the computer */
+void far fatal(char *format, ...);		/* ends the debugger with a message, as for printf() */
+int far askYesOrNo(void);			/* waits for the key: 1 for y, 0 for n, -1 for Esc */
+int far askRetry(int ax);			/* an error of a disk or a device, for INT 24h: 1 to try again */
 int far keepRunning(void);
-int far runShell(char *command);
+int far runShell(char *command);		/* COMMAND.COM, with one command or, for 0, until EXIT; -1 when it does not start */
+void far pascal setSearchDirectory(char *name);
+extern char ctrlBreakHit;		/* the user has pressed Ctrl-Break in the debugger */
+void interrupt far breakHandler();	/* sets it */
+void far failDosCall(int unused);
+
+/* ---- a call of a routine by its number, which this debugger does not use: TOOLS.C tells more */
 void far useNumberedCalls(void);
 void far dropNumberedCalls(void);
-void far pascal setSearchDirectory(char *name);
-int far debugsWindows(void);
-int far dllNumber(char *name);
-void far rememberDlls(void);
-void far forgetDlls(void);
-int far isWindows(void);
-int far isLoadedSegment(int segment);
-int far mayLeaveWindows(void);
-int far remoteConsole(int what);
-extern char ctrlBreakHit;
-extern char waitAfterMessage;		/* 1: Turbo Profiler waits for a key after some messages. Turbo Debugger never looks at it */
+void interrupt numberedCall(void);	/* in the start-up module */
 extern char hasNumberedCalls;
-void interrupt numberedCall(void);			/* seg001_02CA, in the start-up module */
-void far failDosCall(int unused);
-void interrupt far breakHandler();
-void far fatal(char *format, ...);
+
+/* ---- programs of Windows, which run on another machine */
+int far isWindows(void);			/* such a program is debugged */
+int far debugsWindows(void);			/* the same, with a message when it is not */
+int far isLoadedSegment(int segment);		/* it belongs to the program and not to Windows */
+int far mayLeaveWindows(void);			/* 0: the program was stopped within Windows, and the user does not want to go on */
+void far rememberDlls(void);			/* before the program is loaded again: the names of its modules */
+int far dllNumber(char *name);			/* the place of a name in them, or 0 */
+void far forgetDlls(void);			/* after that */
+int far remoteConsole(int what);		/* the program writes to its console, or reads a key from it */
+extern char waitAfterMessage;		/* 1: Turbo Profiler waits for a key after some messages. Turbo Debugger never looks at it */
 
 /* ---- the end of the program (RESIDENT.C) */
-void far dropProgram(void);
-void far goResident(void);
-void far leave(void);
-void far noFiles(void);
-void far quit(int code);
-extern char isResident;
-extern char programIsResident;
+void far goResident(void);			/* the command "Resident" */
+void far dropProgram(void);			/* a program that has gone resident comes to its end */
+void far leave(void);				/* ends the debugger, unless keys are being played back */
+void far quit(int code);			/* closes the files, and back to DOS with this code */
+void far noFiles(void);				/* does nothing: _exitopen until the library sets it */
+extern char isResident;				/* the debugger has gone resident */
+extern char programIsResident;			/* the program has */
 
 /* ---- HEXTOOLS.C */
 char far pascal byteAt(unsigned segment, unsigned offset);	/* of the program's memory */

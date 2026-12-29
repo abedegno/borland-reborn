@@ -93,7 +93,7 @@ static int near swapIn(void)
 	return ok;
 }
 
-/* bug: the editor's command (up to 81 characters) and the name together can be longer than the line */
+/* bug (read, not run): the editor's command (up to 81 characters) and the name together can be longer than the line */
 int far pascal editFile(register char *name)
 {
 	char line[DOS_LINE];
@@ -123,7 +123,7 @@ int far pascal runInShell(char *command, int showHint)
 	runningShell = 1;
 #ifndef PROFILER
 	if (isResident) {
-		showMessage(&errors[WHILE_RESIDENT]);	/* bug: runningShell stays 1 */
+		showMessage(&errors[WHILE_RESIDENT]);	/* bug (read, not run): runningShell stays 1 */
 		return 0;
 	}
 #endif

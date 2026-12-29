@@ -19,7 +19,7 @@ typedef struct hints {
 
 /* ---- HINTLINE.C */
 void far showHints(int shifts);		/* SHIFT_ */
-void far drawMenuLine(void);
+void far drawHintLine(void);		/* the hints, but only into the image of the screen */
 hintTable far pascal setHints(hintTable new);		/* gives back the old one */
 int far pressHint(int column, int press);	/* the code of the hint at COLUMN; with PRESS 0, but it shows as pressed */
 extern char hintsStale;
@@ -27,7 +27,8 @@ extern struct hints dragHints;
 extern struct hints sizeHints;
 extern struct hints mainHints;
 extern hint itemKeys[], altKeys[], ctrlKeys[];	/* TEXTS.C */
-void far drawKeyLine(void);		/* the last line, which explains the function keys */
+extern hint mainKeys[];			/* the keys of the debugger itself, beside the table of the menu line */
+void far drawTopLine(void);		/* the menu line, but only into the image of the screen. In the installers it is their title */
 
 /* ---- the state that shows at the end of the menu line */
 void far pascal setState(char state);	/* at the right of the menu line. STATE_ */

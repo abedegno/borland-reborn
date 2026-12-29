@@ -1,11 +1,11 @@
-/* RUN.H: running the program, and why it stopped (RUN.C, seg039; SWITCH.C, seg041; STEPDONE.C, seg042) */
+/* RUN.H: running the program, and why it stopped (RUN.C, SWITCH.C, STEPDONE.C) */
 #ifndef RUN_H
 #define RUN_H
 
 #include "PROGRAM.H"
 
 /* ---- what the debugger wants */
-extern char resumeManner;			/* 9CEEh: RUN_ */
+extern char resumeManner;			/* RUN_ */
 #define RUN_FREELY	1
 #define RUN_TRACE	2		/* one instruction */
 #define RUN_STEP	3		/* one instruction, and calls as a whole */
@@ -17,26 +17,29 @@ extern char resumeManner;			/* 9CEEh: RUN_ */
 #define RUN_CHECK	9		/* freely, but look at the global breakpoints after every instruction */
 #define RUN_TO_SOURCE	10		/* until there is source; keptRunMode goes on then */
 #define RUN_INTO_INTS	11		/* one instruction, and into interrupts, too */
-extern char keptRunMode;			/* 9CE4h */
-extern char typeOfStop;			/* 9CECh: what the temporary breakpoint of C2 is for: UNTIL_ */
+extern char keptRunMode;
+extern char typeOfStop;			/* what the temporary breakpoint of BREAKS.C is for: UNTIL_ */
 #define UNTIL_NONE	0
 #define UNTIL_INT	1		/* an interrupt has returned */
 #define UNTIL_CALL	2		/* a call has returned */
 #define UNTIL_ADDRESS	3		/* "go to cursor" */
 #define UNTIL_RETURN	4		/* the function has returned */
 #define UNTIL_OVERLAY	5		/* an overlay is in memory */
-extern char reloadingPart;		/* 9A24h: the program has been loaded to run on at once (1), or to its start (2) */
-extern char lineFoundAlready;			/* 9A34h: programPlace is up to date */
-extern char onStopPoint;		/* 9A35h: one instruction runs with the breakpoints away, and then the program */
-extern char evaluating;			/* 9A25h: a breakpoint's expression is being worked out */
-extern char callRuns;			/* 5C85h: a function of the program is called for an expression */
-extern char stepDelay;			/* 5C84h: ticks between the steps of "animate"; -1 when it is off */
+extern char reloadingPart;		/* what is done with the program that has just been loaded */
+#define RELOAD_TO_ENTRY	0		/* nothing: it stands at its entry. Also when nothing is being loaded */
+#define RELOAD_AND_RUN	1		/* the caller runs it */
+#define RELOAD_TO_START	2		/* it runs to the start of its own source */
+extern char lineFoundAlready;			/* programPlace is up to date */
+extern char onStopPoint;		/* one instruction runs with the breakpoints away, and then the program */
+extern char evaluating;			/* a breakpoint's expression is being worked out */
+extern char callRuns;			/* a function of the program is called for an expression */
+extern char stepDelay;			/* ticks between the steps of "animate"; -1 when it is off */
 #ifndef PROFILER				/* ownSP of COLLECT.H there */
-extern int savedStackPointer;			/* 9A8Ch: the debugger's stack, for the time when the program stops */
+extern int savedStackPointer;			/* the debugger's stack, for the time when the program stops */
 #endif
-extern address resumeFrom;		/* 9CE8h: after a call that is run as a whole and not recorded; segment 0: none */
+extern address resumeFrom;		/* after a call that is run as a whole and not recorded; segment 0: none */
 
-/* ---- RUN.C (seg039) */
+/* ---- RUN.C */
 void far pascal stateText(char *to);
 unsigned far getPsp(void);			/* DOS's */
 void far pascal setPsp(unsigned psp);
@@ -72,10 +75,12 @@ void far restoreEmulatorVectors(void);
 int far emulatorLoaded(void);			/* the program has the 8087 emulator */
 int far isAtStart(void);			/* DS is still the PSP */
 void far pascal overlayEvent(int kind, unsigned segment, unsigned offset);
+#define OVERLAY_CALLED	0			/* kinds: loaded for a call. Any other number: loaded for a return */
+#define OVERLAY_GONE	1
 void far findPlaceOnce(void);			/* fills programPlace */
 void far stepBack(void);
 
-/* ---- SWITCH.C (seg041): between the debugger and the program. VECTORS.H has the handlers */
+/* ---- SWITCH.C: between the debugger and the program. VECTORS.H has the handlers */
 int far dosDepth(void);				/* not 0: the program is in DOS */
 int far dosBusy(void);
 void far setDosFunction(int ax);
@@ -90,7 +95,7 @@ void far saveFpu(void);
 void far restoreFpu(void);
 void far setStartFlags(void);
 
-/* ---- STEPDONE.C (seg042): a point of LINESCAN.ASM was reached. Both answer with GO_ */
+/* ---- STEPDONE.C: a point of LINESCAN.ASM was reached. Both answer with GO_ */
 int far pascal pointReached(int kind);		/* before its instruction runs */
 int far pascal pointPassed(int kind);		/* after it has run alone */
 int far waitsForOverlay(void);			/* a call or an odd instruction was run last */

@@ -13,8 +13,6 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
-#define FROM_SEGMENT	1		/* parseRange(): what is asked for is an address; else a number */
-
 /* the longest block that a routine does at once, and an offset that is far enough from the end of the segment for it */
 #define PIECE		0x4000
 #define LAST_OFFSET	0xC000
@@ -60,13 +58,14 @@ static void near returnScreen(void)
 		takeScreenBack();
 }
 
-/* the address and the length of a block, out of *TEXT; 0 after a message */
+/* the address and the length of a block, out of *TEXT; 0 after a message. An offset alone is one of the program's DS: the
+   segment that the callers have put in AT is lost */
 static int far pascal blockIn(char **text, register address *at, register long *count)
 {
 	at->segment = programDs;
-	if (parseRange(text, at, 1, 0)) {
+	if (parseTypedAddressOrValue(text, at, AN_ADDRESS, 0)) {
 		*count = 0;
-		if (parseRange(text, (address *)count, 0, 0)) {
+		if (parseTypedAddressOrValue(text, (address *)count, A_NUMBER, 0)) {
 			if (*(unsigned long *)count <= LAST_ADDRESS)
 				return 1;
 			showMessage(&errors[COUNT_TOO_LARGE]);
@@ -133,7 +132,7 @@ int far fillMemoryBlock(window *w)
 	if ((text = askText(&headings[ASK_FILL], &oldBlocks)) != 0) {
 		s = text;
 		at.segment = d->data.at.segment;
-		if (blockIn(&s, &at, &count) && parseRange(&s, &value, 0, 0)) {
+		if (blockIn(&s, &at, &count) && parseTypedAddressOrValue(&s, &value, A_NUMBER, 0)) {
 			fill(&at, count, value.offset);
 			d->data.segment = -1;
 			programChanged();
@@ -157,7 +156,7 @@ int far moveMemoryBlock(window *w)
 	if ((text = askText(&headings[ASK_MOVE], &oldBlocks)) != 0) {
 		s = text;
 		from.segment = to.segment = d->data.at.segment;
-		if (parseRange(&s, &from, 1, 0) && blockIn(&s, &to, (long *)&count)) {
+		if (parseTypedAddressOrValue(&s, &from, AN_ADDRESS, 0) && blockIn(&s, &to, (long *)&count)) {
 			while (count > PIECE) {
 				NEXT_PIECE(from)
 				NEXT_PIECE(to)
@@ -176,7 +175,8 @@ int far moveMemoryBlock(window *w)
 	return done;
 }
 
-/* bug: does not look whether the file could be opened */
+/* bugs (read, not run), here and in storeToFile(): it does not look whether the file could be opened, and leaves it open when
+   no block is given */
 int far loadBlock(window *w)
 {
 	int done;

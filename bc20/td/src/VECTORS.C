@@ -203,7 +203,7 @@ void far installVectors(void)
 #endif
 }
 
-/* at the end. bug: does nothing when the offset of the first vector at the start was a multiple of 256; this
+/* at the end. bug (read, not run): does nothing when the offset of the first vector at the start was a multiple of 256; this
    byte is taken as the sign that the table has been filled */
 void far restoreStartVectors(void)
 {
@@ -268,8 +268,9 @@ void far resetProgramVectors(void)
 
 #ifdef PROFILER
 /* the program's INT 8: timerHandler(), but in MODE_ACTIVE the one that was there.
-   bug: the last test looks at the vectors from before the debugger, whose INT 8 is biosTimerHandler itself; programVectors must be meant. When the
-   user changes to MODE_ACTIVE without loading the program again, its INT 8 stays timerHandler() */
+   bug (read, not run): the last test looks at the vectors from before the debugger, whose INT 8 is biosTimerHandler itself;
+   programVectors must be meant. When the user changes to MODE_ACTIVE without loading the program again, its INT 8 stays
+   timerHandler() */
 void far hookTimer(void)
 {
 	if (monitorRuns) {

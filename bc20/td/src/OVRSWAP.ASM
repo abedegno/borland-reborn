@@ -40,10 +40,10 @@ _OVRTEXT_	SEGMENT
 	PUBLIC	_OVRINITEMS, __OvrInitExt
 
 ; int far pascal _OvrInitEms(unsigned handle, unsigned first, unsigned pages): keeps overlays in EMS.
-; handle 0 allocates `pages` pages, but not more than are free. Else it uses `pages` pages of the handle, from `first` on. Never takes more than the program's overlays need.
-; Returns 0 when it worked or when there is no such memory, or the memory manager's error.
-; bug: ends in ret, not ret 6, though main (seg034) leaves the arguments to it. There it only makes main
-; pop wrong values for SI and DI.
+; handle 0 allocates `pages` pages, but not more than are free. Else it uses `pages` pages of the handle, from `first` on.
+; Never takes more than the program's overlays need. Returns 0 when it worked or when there is no such memory, or the memory
+; manager's error. bug (read, not run): ends in ret, not ret 6, though main() of MAIN.C leaves the arguments to it. There it
+; only makes main pop wrong values for SI and DI.
 emsPages	equ	word ptr [bp+6]
 emsFirst	equ	word ptr [bp+8]
 emsHandle	equ	word ptr [bp+0Ah]
@@ -118,7 +118,7 @@ _OVRINITEMS	PROC	FAR
 _OVRINITEMS	ENDP
 
 ; writes the code of ES's overlay to EMS.
-; bug: an error of the memory manager is not noticed. takeSwapSpace has already set the overlay's loader to
+; bug (read, not run): an error of the memory manager is not noticed. takeSwapSpace has already set the overlay's loader to
 ; readFromEms, so bad code comes back.
 swapToEms	PROC	NEAR
 	mov	ax, _EMSSEG_
@@ -239,7 +239,7 @@ readFromEms	ENDP
 ; from `start` on (the first free address when it is 0), `size` bytes of it (all when size is 0). Never
 ; takes more than the overlays need. Returns 0, or something else when there is no such memory or `start`
 ; is not in it. Turbo Debugger does not call it.
-; bug: does not see that `start` leaves less than the size.
+; bug (read, not run): does not see that `start` leaves less than the size.
 extSize		equ	word ptr [bp+6]
 extSizeHigh	equ	word ptr [bp+8]
 extStart	equ	word ptr [bp+0Ah]
@@ -294,7 +294,7 @@ __OvrInitExt	PROC	FAR
 	mov	dx, word ptr es:__OvrSize+2
 	mov	ax, word ptr es:__OvrSize
 @@have_size:
-	push	extStartHigh		; bug: as it was given; __INITEXTMEM takes 0 as "the first free"
+	push	extStartHigh		; bug (read, not run): as it was given; __INITEXTMEM takes 0 as "the first free"
 	push	extStart
 	push	dx
 	push	ax
@@ -418,7 +418,7 @@ takeSwapSpace	PROC	NEAR
 	mov	word ptr ds:[swapFree], bx
 	mov	cx, word ptr ds:[swapStart+2]
 	mov	word ptr ds:[swapFree+2], cx
-	call	evenCodeSize		; bug: ES is not our overlay any more but the last one passed, or 0, so
+	call	evenCodeSize		; bug (read, not run): ES is not our overlay any more but the last one passed, or 0, so
 					; this is another one's size. The released version gets ES back first
 	jmp	short @@take
 @@fits:

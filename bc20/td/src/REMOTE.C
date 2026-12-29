@@ -1,8 +1,9 @@
 /* target: ovr162 */
 /* tprof: ovr127 */
 /* opts: -mm -O -d -Y -Z */
-/* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE there. SERIAL.C has the link itself.
-   A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote have the other end */
+/* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE
+   there. SERIAL.C has the link itself. A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote
+   have the other end */
 #include <io.h>
 #include <fcntl.h>
 #include "FILES.H"
@@ -455,8 +456,8 @@ void far pascal readMemoryInfo(register memoryInfo *to)
 	*to = ANSWER(memoryInfo);
 }
 
-/* bug: a packet has 122 bytes, but the address goes on by 7 paragraphs, which are 112. So each part is written over the last
-   10 bytes of the one before, and everything behind it lies too low */
+/* bug (read, not run): a packet has 122 bytes, but the address goes on by 7 paragraphs, which are 112. So each part is
+   written over the last 10 bytes of the one before, and everything behind it lies too low */
 int far pascal sendRemoteBytes(register int file, address to, long n)
 {
 	int part;
@@ -477,7 +478,7 @@ int far pascal sendRemoteBytes(register int file, address to, long n)
 	return 1;
 }
 
-/* bug: as in sendRemoteBytes(): the file gets 10 bytes twice after each 122 */
+/* bug (read, not run): as in sendRemoteBytes(): the file gets 10 bytes twice after each 122 */
 int far pascal copyToDisk(register int file, address from, long n)
 {
 	int part;

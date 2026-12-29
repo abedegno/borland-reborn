@@ -21,10 +21,13 @@ int codeAtExit;
 char wordsKept, cpuType;
 unsigned stackedCodes[2];
 
-/* symbols.tsv has placeholders for these, which stay the names in the object file */
-
 #define SPEAKER		0x61		/* bit 1: the loudspeaker is on */
 #define EMULATOR_INT	0x34
+#define DOS		0x21
+#define PIC		0x20		/* the interrupt controller */
+#define END_OF_INTERRUPT 0x20		/* tells it that the interrupt has been dealt with */
+#define DOS_LOAD	0x4B		/* with AL = 1: loads a program and does not run it */
+#define START_FLAGS	0B02Ah		/* the bits of the debugger's flags that a program starts with */
 
 /* functions of the monitor that only this file uses; VECTORS.H has the others */
 #define MONITOR_ARM_BREAKS	0x21
@@ -50,10 +53,9 @@ struct stopPacket {
 };
 
 #define arrived		(*(struct stopPacket *)&reply)	/* what has arrived (REMOTE.H) */
-char descriptorTable[6];		/* 9D08h: its last byte is 0FFh on a 286 */
-unsigned control;		/* 9D0Eh */
-unsigned keptSP;			/* 9D16h */
-unsigned savedSS;			/* 9D1Ah */
+char descriptorTable[6];		/* what SGDT stores: its last byte is 0FFh on a 286 */
+unsigned control;			/* the control word of the 8087 */
+unsigned keptSP, savedSS;		/* a stack that is taken again later */
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
 /* all that has to be set before the program runs */
@@ -136,8 +138,8 @@ void far stop(void)
 	asm	mov	DGROUP:programState, al
 	breakWanted = 0;
 	inDebugger = 1;
-	asm	mov	al, 20h			/* for the interrupt controller, when this is one of its */
-	asm	out	20h, al
+	asm	mov	al, END_OF_INTERRUPT	/* for the interrupt controller, when this is one of its */
+	asm	out	PIC, al
 	if (cpuType >= 3) {
 		asm	.386
 		asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
@@ -344,11 +346,11 @@ int far pascal exec(register char *name, register void *block)
 	asm	mov	es, ax
 	_BX = (unsigned)block;
 	_DX = (unsigned)name;
-	asm	mov	ah, 4Bh
+	asm	mov	ah, DOS_LOAD
 	asm	mov	al, 1
 	asm	mov	ss, cx
 	asm	mov	sp, 100h
-	asm	int	21h
+	asm	int	DOS
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
 	asm	mov	ss, DGROUP:savedSS
@@ -561,7 +563,7 @@ void far setStartFlags(void)
 {
 	asm	pushf
 	asm	pop	ax
-	asm	and	ax, 0B02Ah
+	asm	and	ax, START_FLAGS
 	asm	mov	word ptr DGROUP:regsOfDebuggee.flags, ax
 	regsOfDebuggee.flags.interrupts = 1;
 }

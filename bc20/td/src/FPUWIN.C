@@ -3,8 +3,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr179 */
 /* FPUWIN.C: the Numeric Processor window: the registers of the 8087 or its emulator, its control bits and its status bits,
-   each in a pane of its own. The functions of the panes are in an overlay of their own, ovr179. Some names
-   are odd because they have to give the order of the stubs (doInStatusList, mostStatusLines) */
+   each in a pane of its own. The functions of the panes are in an overlay of their own.
+   match: some names are odd because they have to give the order of the stubs (doInStatusList, mostStatusLines) */
 #include "ASK.H"
 #include "RUN.H"
 #include "EXPR.H"
@@ -12,6 +12,7 @@
 #include "FPUWIN.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 /* variables that the headers declare */
 fpuState savedFpu;
@@ -68,29 +69,32 @@ char *statusNames[STATUS_LINES] = { "ie", "de", "ze", "oe", "ue", "pe", "ir", "c
 char emptyText[] = "Empty";
 
 extern menuItem registerItems[], controlItems[], statusItems[];
-menu registerMenu = { registerItems, 0, 0, 0, ML_BAR, 'C' - '@' };
+menu registerMenu = { registerItems, 0, 0, 0, ML_FIRST, 'C' - '@' };
 menuItem registerItems[] = {
-	{ zeroText, 'Z', clearRegister, 0, 0, 348, 0, 0, MI_CLOSES, 31 },
-	{ emptyText, 'E', emptyRegister, 0, 0, 350, 0, 0, MI_CLOSES, 32 },
-	{ changeText, 'C', changeRegister, 0, 0, 349, 0, 0, MI_CLOSES, 33 },
+	{ zeroText, 'Z', clearRegister, 0, 0, 348, 0, 0, MI_CLOSES, HT_FPU_ZERO },
+	{ emptyText, 'E', emptyRegister, 0, 0, 350, 0, 0, MI_CLOSES, HT_FPU_EMPTY },
+	{ changeText, 'C', changeRegister, 0, 0, 349, 0, 0, MI_CLOSES, HT_FPU_CHANGE },
 	{ 0 }
 };
-menu controlMenu = { controlItems, 0, 0, 0, ML_BAR, 0 };
+menu controlMenu = { controlItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem controlItems[] = {
-	{ toggleText, 'T', toggleControlItem, 0, 0, 351, 0, 0, MI_CLOSES, 34 },
+	{ toggleText, 'T', toggleControlItem, 0, 0, 351, 0, 0, MI_CLOSES, HT_FPU_CONTROL },
 	{ 0 }
 };
-menu statusMenu = { statusItems, 0, 0, 0, ML_BAR, 0 };
+menu statusMenu = { statusItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem statusItems[] = {
-	{ toggleText, 'T', toggleStatusWord, 0, 0, 352, 0, 0, MI_CLOSES, 35 },
+	{ toggleText, 'T', toggleStatusWord, 0, 0, 352, 0, 0, MI_CLOSES, HT_FPU_STATUS },
 	{ 0 }
 };
 
 char *coprocessorNames[] = { "Emulator", "8087", "80287", "80387", text80486 };
 
-paneType controlPane = { showControl, useControlPane, 0, markControl, &controlMenu, 346 };
-paneType statusPane = { showStatusPane, doInStatusList, 0, markStatusBar, &statusMenu, 347 };
-paneType registersPane = { showRegister, useRegistersKey, 0, markRegister, &registerMenu, 345 };
+#define COPROCESSOR_HELP 345
+#define CONTROL_HELP	346
+#define STATUS_HELP	347
+paneType controlPane = { showControl, useControlPane, 0, markControl, &controlMenu, CONTROL_HELP };
+paneType statusPane = { showStatusPane, doInStatusList, 0, markStatusBar, &statusMenu, STATUS_HELP };
+paneType registersPane = { showRegister, useRegistersKey, 0, markRegister, &registerMenu, COPROCESSOR_HELP };
 
 /* the bit of each line, in both words; those with more than one bit have 0 */
 unsigned lineBits[CONTROL_LINES] = { 1, 2, 4, 8, 0x10, 0x20, 0x80, 0, 0, 0x1000 };
@@ -114,8 +118,8 @@ void far showCoprocessorInstruction(register window *w)
 
 char *tagNames[] = { "Valid", "Zero", "Spec.", emptyText };	/* by TAG_ */
 place leastCoprocessor = { 55, 3 }, coprocessorSize = { 55, 11 };
-windowType coprocessorWindow = { &leastCoprocessor, 4, WB_SINGLE, addCoprocessorPanes, disposeLists, W_COPROCESSOR,
-	sizeof(fpuLists), 345 };
+windowType coprocessorWindow = { &leastCoprocessor, SET_CODE, WB_SINGLE, addCoprocessorPanes, disposeLists, W_COPROCESSOR,
+	sizeof(fpuLists), COPROCESSOR_HELP };
 
 /* ---- the panes: list panes (LISTPANE.C) */
 #ifndef TDW

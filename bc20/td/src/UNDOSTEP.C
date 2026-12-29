@@ -1,13 +1,13 @@
 /* target: ovr109 */
 /* opts: -mm -O -d -Y -Z */
-/* UNDOSTEP.C: takes back one instruction with the help of the execution history. ovr108 writes a record of every
-   instruction into a ring of bytes: a stepRecord, and behind it the old contents of all that the instruction changed */
+/* UNDOSTEP.C: takes back one instruction with the help of the execution history. HISTORY.C writes a record of
+   every instruction into a ring of bytes: a stepRecord, and behind it the old contents of all that the instruction changed */
 #include <dos.h>
 #include "DISASM.H"
 #include "HISTORY.H"
 #include "PROGRAM.H"
 
-/* the history (ovr108) */
+/* the history (HISTORY.C) */
 #define mapHistory	mapHistoryInFrame
 void far mapHistory(void);		/* mapHistoryInFrame: its pages into the frame of the expanded memory */
 

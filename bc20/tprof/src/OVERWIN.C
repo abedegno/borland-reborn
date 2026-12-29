@@ -75,7 +75,7 @@ menuItem overlayItems[] = {
 paneType overlaysPane = { displayLoadedOverlays, overlaysListKeys, 0, markOverlay, &overlayMenu, 262 };
 paneType overlayTotalsPane = { (void (far *)(window *, int))showTotals };
 place leastOverlayWindow = { 45, 2 }, overlayWindowSize = { 60, 6 };
-windowType overlayWindowType = { &leastOverlayWindow, 3, WB_SINGLE, arrangeOverlayPanes, closeTheOverlays, W_OVERLAYS,
+windowType overlayWindowType = { &leastOverlayWindow, SET_DATA, WB_SINGLE, arrangeOverlayPanes, closeTheOverlays, W_OVERLAYS,
 	sizeof(overlaysData) };
 
 static void near pascal listOverlays(window *w);

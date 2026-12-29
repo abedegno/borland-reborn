@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr121 */
 /* BREAKWIN.C: the Breakpoints window, and the dialog "Breakpoint options". The functions of the window's panes are in an
-   overlay of their own, ovr121 */
+   overlay of their own */
 #include "DIALOG.H"
 #include "COMMANDS.H"
 #include "ASK.H"
@@ -19,6 +19,7 @@
 #include "STACKWIN.H"
 #include "CONFIG.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 list *typedConditions;			/* what was typed into the dialog before */
 list *actionHistory;
@@ -36,16 +37,16 @@ int far removeThisBreak(window *w);
 int far removeAllBreakpoints(window *w);
 int far inspectBreakpoint(window *w);
 extern menuItem breakpointCommands[];
-menu breakpointMenu = { breakpointCommands, 0, 0, 0, ML_BAR, 'A' - '@' };
+menu breakpointMenu = { breakpointCommands, 0, 0, 0, ML_FIRST, 'A' - '@' };
 menuItem breakpointCommands[] = {
-	{ "Set options", 'S', (menuCommand)editBreakpointOptions, 0, MF_ASKS, 556, 0, 0, MI_CLOSES, 58 },
+	{ "Set options", 'S', (menuCommand)editBreakpointOptions, 0, MF_ASKS, 556, 0, 0, MI_CLOSES, HT_BREAK_OPTIONS },
 #ifndef TDW
-	{ "Hardware options", 'H', (menuCommand)setHardwareOptions, 0, MF_ASKS, 557, 0, 1, MI_CLOSES, 59 },
+	{ "Hardware options", 'H', (menuCommand)setHardwareOptions, 0, MF_ASKS, 557, 0, 1, MI_CLOSES, HT_HARDWARE_OPTIONS },
 #endif
-	{ "Add", 'A', (menuCommand)addBreakpointDialog, 0, MF_ASKS, 173, 0, 0, MI_CLOSES, 66 },
-	{ removeText, 'R', removeThisBreak, 0, 0, 174, 0, 0, MI_CLOSES, 68 },
-	{ deleteAllText, 'D', removeAllBreakpoints, 0, 0, 175, 0, 0, MI_CLOSES, 69 },
-	{ inspectText, 'I', inspectBreakpoint, 0, 0, 315, 0, 0, MI_CLOSES, 70 },
+	{ "Add", 'A', (menuCommand)addBreakpointDialog, 0, MF_ASKS, 173, 0, 0, MI_CLOSES, HT_BREAK_ADD },
+	{ removeText, 'R', removeThisBreak, 0, 0, 174, 0, 0, MI_CLOSES, HT_BREAK_REMOVE },
+	{ deleteAllText, 'D', removeAllBreakpoints, 0, 0, 175, 0, 0, MI_CLOSES, HT_BREAK_DELETE_ALL },
+	{ inspectText, 'I', inspectBreakpoint, 0, 0, 315, 0, 0, MI_CLOSES, HT_BREAK_INSPECT },
 	{ 0 }
 };
 #ifndef TDW
@@ -53,7 +54,8 @@ menuItem breakpointCommands[] = {
 #endif
 
 /* writes "At PLACE EXPRESSION = VALUE" to the log.
-   bug: there is room for 127 characters, but the name of the place, the expression and the value can each have 80 */
+   bug (read, not run): there is room for 127 characters, but the name of the place, the expression and the value can each
+   have 80 */
 void far pascal logAction(register breakpoint *b)
 {
 	char line[128];
@@ -81,7 +83,7 @@ paneType breakpointsPane = { drawBreakpoints, breakpointKey, allowBreakpointClic
 place leastBreakpoints = { 30, 7 }, breakpointsSize = { 50, 7 };
 void far splitBreakpointPane(window *w);
 void far breaksClosed(window *w);
-windowType breakpointsWindow = { &leastBreakpoints, 5, WB_SINGLE, splitBreakpointPane, breaksClosed, W_BREAKPOINTS,
+windowType breakpointsWindow = { &leastBreakpoints, SET_OTHER, WB_SINGLE, splitBreakpointPane, breaksClosed, W_BREAKPOINTS,
 	sizeof(listPane *), BREAKPOINTS_HELP };
 
 breakpoint * far pascal selectedBreakpoint(register window *w)
@@ -98,10 +100,10 @@ void far breaksClosed(register window *w)
 }
 
 #ifndef TDW
-#pragma codeseg OVR121_TEXT
+#pragma codeseg BRKPANES_TEXT
 #endif
 /* describes the breakpoint, or `draft' while the dialog for hardware breakpoints is at work.
-   bug: a line of it is made in 100 bytes, but "Data changed" with an expression of 80 characters can have 117 */
+   bug (read, not run): a line of it is made in 100 bytes, but "Data changed" with an expression of 80 characters can have 117 */
 void far describeBreakpoint(register window *w)
 {
 	breakpoint *selected;
@@ -179,7 +181,7 @@ int far breakpointKey(register window *w, int key)
 	else {
 		answer = listKey(w, *l, key);
 		drawDetails(w);
-		listKey(w, *l, K_INS);		/* a key that does nothing (inferred) */
+		listKey(w, *l, K_INS);		/* no key of a list: only draws the line that is selected now */
 	}
 	return answer;
 }
@@ -461,30 +463,30 @@ typedef struct {
 extern dialogItem optionsItems[];
 dialog optionsDialog = { { 0, 0 }, { 59, 15 }, 1, 0, 1, 0, "Breakpoint options", optionsItems };
 dialogItem optionsItems[] = {
-	{ DI_INPUT, { 2, 0 }, { 28, 1 }, DF_STOP | DF_GROUP, "Address", 'A', { 0 }, 177, 51 },
-	{ DI_CHECK, { 34, 1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Global ", 'G', { 0 }, 354, 67 },
+	{ DI_INPUT, { 2, 0 }, { 28, 1 }, DF_STOP | DF_GROUP, "Address", 'A', { 0 }, 177, HT_BREAK_ADDRESS },
+	{ DI_CHECK, { 34, 1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Global ", 'G', { 0 }, 354, HT_BREAK_ADD_GLOBAL },
 	{ DI_TEXT, { 1, 3 }, { 20, 3 }, BOX, "Action" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Break", 'B', { 0 }, 178, 52 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Execute", 'E', { 0 }, 178, 52 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, logTitle, 'L', { 0 }, 178, 52 },
-	{ DI_INPUT, { 2, 9 }, { 18, 1 }, DF_STOP | DF_GROUP, "Action expression", 't', { &actionHistory }, 159, 54 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Break", 'B', { 0 }, 178, HT_BREAK_ACTION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Execute", 'E', { 0 }, 178, HT_BREAK_ACTION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, logTitle, 'L', { 0 }, 178, HT_BREAK_ACTION },
+	{ DI_INPUT, { 2, 9 }, { 18, 1 }, DF_STOP | DF_GROUP, "Action expression", 't', { &actionHistory }, 159, HT_BREAK_EXECUTE },
 #ifdef TDW
 	{ DI_TEXT, { 24, 3 }, { 21, 3 }, BOX, "Condition" },
 #else
 	{ DI_TEXT, { 24, 3 }, { 21, 4 }, BOX, "Condition" },
 #endif
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, alwaysText, 'w', { 0 }, 179, 53 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Changed memory", 'C', { 0 }, 179, 53 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Expression true", 'r', { 0 }, 179, 53 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, alwaysText, 'w', { 0 }, 179, HT_BREAK_CONDITION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Changed memory", 'C', { 0 }, 179, HT_BREAK_CONDITION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Expression true", 'r', { 0 }, 179, HT_BREAK_CONDITION },
 #ifndef TDW
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Hardware", 'H', { 0 }, 179, 53 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Hardware", 'H', { 0 }, 179, HT_BREAK_CONDITION },
 #endif
-	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &typedConditions }, 160, 55 },
-	{ DI_INPUT, { 2, 12 }, { 18, 1 }, DF_STOP | DF_GROUP, "Pass count", 'P', { 0 }, 176, 56 },
-	{ DI_CHECK, { 25, 13 }, { 0, 0 }, DF_STOP | DF_GROUP, "Breakpoint disabled ", 'd', { 0 }, 381, 65 },
-	{ DI_BUTTON, { 49, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 226 },
-	{ DI_BUTTON, { 49, 4 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 227 },
-	{ DI_BUTTON, { 49, 7 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 556, 228 },
+	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &typedConditions }, 160, HT_BREAK_EXPRESSION },
+	{ DI_INPUT, { 2, 12 }, { 18, 1 }, DF_STOP | DF_GROUP, "Pass count", 'P', { 0 }, 176, HT_BREAK_PASS_COUNT },
+	{ DI_CHECK, { 25, 13 }, { 0, 0 }, DF_STOP | DF_GROUP, "Breakpoint disabled ", 'd', { 0 }, 381, HT_BREAK_DISABLED },
+	{ DI_BUTTON, { 49, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 49, 4 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 49, 7 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 556, HT_HELP },
 	{ DI_END }
 };
 #define ITEM_ADDRESS	0
@@ -507,9 +509,9 @@ dialogItem optionsItems[] = {
 #define MADE_FROM_WINDOW	1
 #define MADE_BY_MODULE		2
 
-/* bugs: DE_DONE compares the address that was typed with `text', which DE_PREPARE has filled in; but that was another call,
-   and `text' is what lies on the stack now. And when a breakpoint is made a global one, b->isGlobal is read after the
-   memory of B was given back */
+/* bugs (read, not run): DE_DONE compares the address that was typed with `text', which DE_PREPARE has filled in; but that
+   was another call, and `text' is what lies on the stack now. And when a breakpoint is made a global one, b->isGlobal is
+   read after the memory of B was given back */
 int far breakpointAnswer(register dialog *d, int item, int event, register request *r, int key)
 {
 	char text[81];

@@ -202,8 +202,8 @@ void far pascal setExpression(register expression *e, char *text, void *code, re
 }
 
 /* dispose of what a breakpoint points to, and of its hardware; the record itself is left.
-   bug: format is never given back. And a BC_CHANGED that the hardware watches is taken for a BC_HARDWARE, so the text and
-   the contents of it are not given back either */
+   bug (read, not run): format is never given back. And a BC_CHANGED that the hardware watches is taken for a BC_HARDWARE, so
+   the text and the contents of it are not given back either */
 int far disposeBreakpoint(register breakpoint *b)
 {
 	setExpression(&b->action, 0, 0, 0);

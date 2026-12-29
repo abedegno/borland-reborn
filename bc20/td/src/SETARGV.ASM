@@ -1,8 +1,8 @@
 ; /* target: seg001 */
 ; /* opts: /ml */
 ; /* at: 072D */
-; SETARGV.ASM: makes argc and argv from the command line at start-up, a module of the library's segment
-; from 072D to 0841. The strings and the array stay on the stack, above main's frame.
+; SETARGV.ASM: makes argc and argv from the command line at start-up, a module of the library's segment.
+; The strings and the array stay on the stack, above main's frame.
 ; The released one is ../../rtl/lib/helpers/SETARGV.ASM. There a quote starts an argument with spaces
 ; in it. Here a quote is a character like any other, and blanks always end an argument; what is left of the
 ; test, a SUB and an ADD, does nothing. \" still loses its backslash.

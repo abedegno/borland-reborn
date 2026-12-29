@@ -137,10 +137,11 @@ int far pascal valueAtPlace(char *text, address *context, address *at, register 
 	return evaluateAt(text, context, at, type, mask, report);
 }
 
-/* works out the address or number that *TEXT begins with, and leaves *TEXT behind it and a comma. TO gets it: the address
-   of something in memory, or where a pointer leads, when WHAT is not 0; with 2 also a register's; with 0 the number.
+/* works out the address or number that *TEXT begins with, and leaves *TEXT behind it and a comma. TO gets it: with
+   AN_ADDRESS the address of something in memory, or where a pointer leads; with A_PLACE also a register's; with A_NUMBER
+   the number.
    SCOPE gets 1 when the address depends on a frame. Gives the size of what is there, or 0 after an error */
-int far pascal parseRange(char **text, register address *to, int what, int *scope)
+int far pascal parseTypedAddressOrValue(char **text, register address *to, int what, int *scope)
 {
 	register node *p;
 	int class, size;
@@ -157,7 +158,7 @@ int far pascal parseRange(char **text, register address *to, int what, int *scop
 			exprText++;
 		*text = exprText;
 		if (what) {
-			if (p->flags & NF_OWN && what == 2) {
+			if (p->flags & NF_OWN && what == A_PLACE) {
 				*to = p->at;
 				*scope = p->scope + 2;
 				return size;

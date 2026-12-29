@@ -542,11 +542,11 @@ int far trackMemoryBars(register window *w, register codePane *p, int what)
 		columnAt = larger(0, (width = widthOf(&horizontal) - 2) * (p->column - TEXT_COLUMN) / (widest - (TEXT_COLUMN - 1)) + 1);
 	else
 		columnAt = 0;
-	if ((what & 0x3FFFU) > PM_LINE) {
+	if ((what & PM_VALUE_U) > PM_LINE) {
 		int to;
 
 		if (what & PM_SIDEWAYS) {
-			to = (what & 0x3FFFU) - PM_LINE;
+			to = (what & PM_VALUE_U) - PM_LINE;
 			p->column = (widest - (TEXT_COLUMN - 1)) * to / width + TEXT_COLUMN;
 		} else {
 			to = what - PM_LINE;
@@ -973,7 +973,7 @@ static int near pascal newCodeLines(window *w)
 }
 
 place leastCpu = { 40, 6 }, cpuSize = { 60, 13 };
-windowType cpuWindow = { &leastCpu, 4, WB_SINGLE, arrangeCpuPanes, disposeCpuPanes, W_CPU, sizeof(codeData), CODE_HELP };
+windowType cpuWindow = { &leastCpu, SET_CODE, WB_SINGLE, arrangeCpuPanes, disposeCpuPanes, W_CPU, sizeof(codeData), CODE_HELP };
 
 int far pascal makeCpuWindow(address *code, place *size, int mixed)
 {

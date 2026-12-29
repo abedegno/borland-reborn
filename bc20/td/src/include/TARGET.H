@@ -24,7 +24,7 @@ typedef struct {
 	void (far *unused[3])(void);			/* emptyFunction() in all tables; no use was found */
 #endif
 } targetRoutines;
-extern targetRoutines *target;		/* 41Ch: CMDLINE.C sets it by the options */
+extern targetRoutines *target;		/* CMDLINE.C sets it by the options */
 extern targetRoutines localTarget;	/* a program on this machine, */
 extern targetRoutines remoteTarget;	/* on the one that TDREMOTE serves, */
 extern targetRoutines monitorTarget;	/* or under TD386 */

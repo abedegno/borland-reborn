@@ -1,4 +1,4 @@
-/* PROGRAM.H: the program that is debugged: its registers, its state and its memory (PROGMEM.C, seg040, and MEMBLOCK.C, ovr161) */
+/* PROGRAM.H: the program that is debugged: its registers, its state and its memory (PROGMEM.C, MEMBLOCK.C) */
 #ifndef PROGRAM_H
 #define PROGRAM_H
 
@@ -17,7 +17,7 @@ struct regs {
 	struct flags flags;
 	unsigned ip, cs, ds, ss, es, fs, gs;
 };
-extern struct regs regsOfDebuggee;		/* 99EEh */
+extern struct regs regsOfDebuggee;
 #define REG16(r)	(*(unsigned *)&regsOfDebuggee.r)	/* its low word */
 #define FLAGS16		(*(unsigned *)&regsOfDebuggee.flags)
 
@@ -57,11 +57,11 @@ typedef struct {
 	unsigned operandHigh : 4;
 	number80 registers[REGISTERS];		/* from ST(0) on */
 } fpuState;
-extern fpuState savedFpu;		/* 9E40h: the program's */
-extern char patchedFpu;			/* 9E9Eh: savedFpu is filled. With an emulator: it has put real 8087
+extern fpuState savedFpu;		/* the program's */
+extern char patchedFpu;			/* savedFpu is filled. With an emulator: it has put real 8087
 					   instructions in the place of its interrupts */
-extern int _8087;			/* 96h, the library's: 0 none, 1: 8087, 2: 287, 3: 387, 4: 486 */
-extern char cpuType;			/* 9D18h: 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
+extern int _8087;			/* the library's: 0 none, 1: 8087, 2: 287, 3: 387, 4: 486 */
+extern char cpuType;			/* 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
 
 #define programAx	(*(int *)&regsOfDebuggee)
 
@@ -74,10 +74,10 @@ extern char cpuType;			/* 9D18h: 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
 #define programDs	regsOfDebuggee.ds
 #define programStack	regsOfDebuggee.ss
 #define programEs	regsOfDebuggee.es
-extern unsigned staticsOfProgram;		/* 94CAh: segment of the program's data */
+extern unsigned staticsOfProgram;		/* segment of the program's data */
 
 /* ---- why the program has stopped */
-extern char programState;		/* 9D10h: PS_ */
+extern char programState;		/* PS_ */
 #define PS_REPLAYED	-1		/* in the history of keys only: the end of the recording */
 #define PS_NONE		0		/* there is no program */
 #define PS_BREAK_KEY	1
@@ -97,10 +97,11 @@ extern char programState;		/* 9D10h: PS_ */
 #define PS_DRIVER_STUCK	17
 #define PS_DIVIDE	18
 #define PS_MESSAGE	22		/* a breakpoint on a message of Windows */
-extern char *stateTexts[];		/* 5C5Eh: by programState; "%s" stands for stoppedAt */
-extern char stoppedAt[];		/* 9A3Ah: 82 characters */
-extern char breakWanted;		/* 5DBFh: the interrupt key came while DOS was busy */
-extern char inDebugger;			/* 5DBEh */
+extern char *stateTexts[];		/* by programState; "%s" stands for stoppedAt */
+extern char stoppedAt[];		/* STOPPED_AT characters */
+#define STOPPED_AT	82
+extern char breakWanted;		/* the interrupt key came while DOS was busy */
+extern char inDebugger;
 
 /* ---- its memory (PROGMEM.C) */
 int far pascal readWord(address *from);
@@ -125,18 +126,18 @@ void far pascal pokeMonitor(address *to, char c);
 char far pascal readHere(address *from);		/* readByte() and writeByte() for a program in this computer */
 void far pascal writeHere(address *to, char c);
 int far pascal codeSums(address *from, int length, int *sum5, int *sum3);
-extern char *commandLine;		/* PROGMEM.C, 9CF8h: the program and its arguments, as they were typed */
-extern char *path;			/* PROGMEM.C, 5DA7h: the program's */
-extern char exeProgram;			/* 9CFAh, from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
+extern char *commandLine;		/* PROGMEM.C: the program and its arguments, as they were typed */
+extern char *path;			/* PROGMEM.C: the program's */
+extern char exeProgram;			/* from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
 
-/* ---- MEMBLOCK.C (ovr161) */
+/* ---- MEMBLOCK.C */
 void far pascal copyMemory(address to, address from, int n);
 void far pascal fillProgramMemory(address to, char c, int n);
 int far pascal loadMemory(int file, address to, long n);	/* 1, or -1 when the file does not have as much */
 int far pascal storeMemory(int file, address from, long n);	/* 1, or -1 when the disk is full */
-extern unsigned programPsp;			/* 9CF6h: of the program that was loaded */
-extern unsigned ourPsp;				/* 9CDAh: the debugger's */
-extern unsigned pspNow;			/* 9A28h: DOS's, while the program runs */
+extern unsigned programPsp;			/* of the program that was loaded */
+extern unsigned ourPsp;				/* the debugger's */
+extern unsigned pspNow;			/* DOS's, while the program runs */
 
 /* a change of segments in all addresses that are kept. TOOLS.C turns the segments of a Windows program into their numbers
    while it is not loaded, and back */
@@ -144,10 +145,15 @@ typedef struct {
 	unsigned from, to;
 } segmentMove;
 
-extern int memoryMissing;		/* 79DEh: memory that was asked for is not there (inferred): the CPU window shows ?? */
+extern int memoryMissing;		/* memory that was asked for is not there: the CPU window shows ??. Nothing in the sources sets it */
 
 /* ---- offsets in its PSP */
-#define PSP_END		2		/* in a PSP: the segment behind the program's memory */
+#define PSP_END		2		/* the segment behind the program's memory */
 #define PSP_ENVIRONMENT	0x2C
+#define EXE_IMAGE	0x10		/* paragraphs from the PSP to the image of an .EXE file */
+
+/* ---- the memory of the screen adapters, as segments. DOS's memory ends where it begins */
+#define SCREEN_MEMORY	0xA000
+#define SCREEN_MEMORY_END 0xC000
 
 #endif

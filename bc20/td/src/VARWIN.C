@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr181 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
-   its panes are in an overlay of their own, ovr181 */
+   its panes are in an overlay of their own */
 #include "LISTPANE.H"
 #include "MENUS.H"
 #include "SYMLOAD.H"
@@ -14,6 +14,7 @@
 #include "MODWIN.H"
 #include "CONFIG.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 typedef struct {
 	int module;			/* whose variables are in the second pane, or 0 */
@@ -52,19 +53,19 @@ int far countLocals(window *w);
 char * far localLine(unsigned n, window *w);
 
 extern menuItem globalItems[], localItems[];
-menu globalsMenu = { globalItems, 0, 0, 0, ML_BAR, 0 };
+menu globalsMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem globalItems[] = {
-	{ inspectText, 'I', inspectSelectedGlobal, 0, 0, 238, 0, 0, MI_CLOSES, 133 },
-	{ changeText, 'C', changeGlobal, 0, MF_ASKS, 239, 0, 0, MI_CLOSES, 134 },
-	{ watchText, 'W', watchSelectedGlobal, 0, 0, 603, 0, 0, MI_CLOSES, 241 },
+	{ inspectText, 'I', inspectSelectedGlobal, 0, 0, 238, 0, 0, MI_CLOSES, HT_GLOBALS_INSPECT },
+	{ changeText, 'C', changeGlobal, 0, MF_ASKS, 239, 0, 0, MI_CLOSES, HT_GLOBALS_CHANGE },
+	{ watchText, 'W', watchSelectedGlobal, 0, 0, 603, 0, 0, MI_CLOSES, HT_GLOBALS_WATCH },
 	{ 0 }
 };
-menu localsMenu = { localItems, 0, 0, 0, ML_BAR, 0 };
+menu localsMenu = { localItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem localItems[] = {
-	{ inspectText, 'I', inspectLocalVariable, 0, 0, 236, 0, 0, MI_CLOSES, 135 },
-	{ changeText, 'C', changeSelectedLocalVariable, 0, MF_ASKS, 237, 0, 0, MI_CLOSES, 136 },
-	{ watchText, 'W', watchLocalVariable, 0, 0, 604, 0, 0, MI_CLOSES, 242 },
-	{ "Show", 'S', askWhatToShow, 0, MF_ASKS, 601, 0, 0, MI_CLOSES, 239 },
+	{ inspectText, 'I', inspectLocalVariable, 0, 0, 236, 0, 0, MI_CLOSES, HT_LOCALS_INSPECT },
+	{ changeText, 'C', changeSelectedLocalVariable, 0, MF_ASKS, 237, 0, 0, MI_CLOSES, HT_LOCALS_CHANGE },
+	{ watchText, 'W', watchLocalVariable, 0, 0, 604, 0, 0, MI_CLOSES, HT_LOCALS_WATCH },
+	{ "Show", 'S', askWhatToShow, 0, MF_ASKS, 601, 0, 0, MI_CLOSES, HT_PANE_CONTENTS },
 	{ 0 }
 };
 #define GLOBALS_HELP	136
@@ -72,7 +73,7 @@ menuItem localItems[] = {
 paneType localsPane = { showLocalList, useKeyOfLocals, 0, markInLocals, &localsMenu, LOCALS_HELP };
 paneType globalsPane = { showGlobals, globalsKey, 0, markGlobals, &globalsMenu, GLOBALS_HELP };
 place leastVariables = { 25, 7 }, variablesSize = { 46, 15 };
-windowType variablesWindow = { &leastVariables, 3, WB_SINGLE, addVariablePanes, variablesClosed, W_VARIABLES, sizeof(variables),
+windowType variablesWindow = { &leastVariables, SET_DATA, WB_SINGLE, addVariablePanes, variablesClosed, W_VARIABLES, sizeof(variables),
 	GLOBALS_HELP };
 
 #define FIRST_CHOICE	1		/* items of the dialog */
@@ -81,13 +82,13 @@ extern dialogItem showItems[];
 dialog showDialog = { { 0, 0 }, { 34, 7 }, 1, 0, 0, SHOW_OK, "Local Display", showItems };
 dialogItem showItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 4 }, DF_HIDDEN | DF_STOP | DF_GROUP, 0 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Static", 'S', { 0 }, 602, 240 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Auto", 'A', { 0 }, 602, 240 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, 602, 240 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Module", 'M', { 0 }, 602, 240 },
-	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 0xE2 },
-	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 0xE3 },
-	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 601, 0xE4 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Static", 'S', { 0 }, 602, HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Auto", 'A', { 0 }, 602, HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, 602, HT_VARIABLE_CATEGORY },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Module", 'M', { 0 }, 602, HT_VARIABLE_CATEGORY },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
+	{ DI_BUTTON, { 24, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 601, HT_HELP },
 	{ DI_END }
 };
 

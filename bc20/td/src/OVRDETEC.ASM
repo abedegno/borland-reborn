@@ -138,7 +138,7 @@ __INITEMS	ENDP
 
 ; int far pascal __INITEMSPAGE(unsigned handle, unsigned first, unsigned pages): claims pages of the
 ; handle, or of a new one when handle is 0. pages 0 is __EmsPages. Returns 0, or the manager's error.
-; bug: a new handle has only `pages` pages, so a `first` above 0 runs past them.
+; bug (read, not run): a new handle has only `pages` pages, so a `first` above 0 runs past them.
 pageHandle	equ	word ptr [bp+0Ah]
 pageFirst	equ	word ptr [bp+8]
 pageCount	equ	word ptr [bp+6]
@@ -197,7 +197,7 @@ __INITEMSPAGE	PROC	FAR
 __INITEMSPAGE	ENDP
 
 ; void far __EXITEMS(void): frees the handle.
-; bug: also when it was not allocated here but given to _OvrInitEms.
+; bug (read, not run): also when it was not allocated here but given to _OvrInitEms.
 __EXITEMS	PROC	FAR
 	push	bp
 	mov	bp, sp
@@ -309,7 +309,7 @@ __INITEXT	PROC	FAR
 	mov	word ptr __ExtStartAddress, ax
 	mov	byte ptr __ExtStartAddress+2, dl
 @@look_for_xms:
-	cmp	dosVersion, 31h		; bug: meant as DOS 3.1, which is 30Ah here; every version passes
+	cmp	dosVersion, 31h		; bug (read, not run): meant as DOS 3.1, which is 30Ah here; every version passes
 	jae	@@ask_driver
 @@to_size:
 	jmp	@@size
@@ -546,14 +546,14 @@ __EXTCOPY	PROC	NEAR
 	mov	es, cs:__OVRGROUP
 	cmp	es:__XmsHandle, 0
 	je	@@bios
-	add	si, 1			; bug: only this way rounds an odd size up
+	add	si, 1			; bug (read, not run): only this way rounds an odd size up
 	adc	di, 0
 	and	si, 0FFFEh
 	mov	word ptr es:__XMSGDT.xm_length, si
 	mov	word ptr es:__XMSGDT.xm_length+2, di
 	cmp	dl, 10h
 	jb	@@from_low
-	mov	si, __XmsHandle		; bug: here and below DS is the caller's; right because every caller
+	mov	si, __XmsHandle		; bug (read, not run): here and below DS is the caller's; right because every caller
 	mov	es:__XMSGDT.xm_fromHandle, si ; has it on _OVRGROUP_
 	sub	ax, word ptr __XmsBase
 	sbb	dx, word ptr __XmsBase+2

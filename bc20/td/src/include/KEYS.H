@@ -23,6 +23,7 @@
 #define K_ESC		0x1B
 #define K_SHIFT_TAB	0x10F
 #define K_ALT_Q		0x110
+#define K_ALT_I		0x117
 #define K_ALT_O		0x118
 #define K_ALT_D		0x120
 #define K_ALT_F		0x121

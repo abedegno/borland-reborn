@@ -56,11 +56,15 @@ explains them, so they are taken for the source's (inferred).
 | 12 | floating point and library: LDCMP FLTTOLD PASREAL XCVT REALCVT TABPAGES | 1,962 | 1,471 |
 | 13 | code of its own (about 24,900 bytes with the library), the assembler modules, the link | | |
 
-Start with 2: a wrong place or order is most of what is left in several of them, and they give names to all the others.
+Next is 3. What package 2 taught:
 
-- MODWIN: the order in seg019 is watchWord; goToSourceLine to showModule; showOther to anotherModule; codeAtCursor to updateArrowsIn;
-  leaveModuleWindow, shownPlace, viewPicked; pickSourceModule, askModule, pickModule; two or three more; resizeWatches; wordAtCursor ...
-- INSPECT: the panes are right but for 4 bytes; refreshInspectorValue comes last. si and di are exchanged in assignValueAt.
+- A window's pane functions lie before the window's own in TDW, in one segment. Look for the order of the functions first: most of what
+  seems to differ comes from a wrong place.
+- TDW's order fits TD.EXE, too, for each overlay keeps its own. But the order of the overlays is that in which the source first names
+  them (MODWIN.C), and only tools/link.py of TD sees it, not check.py.
+- TDW is compiled with -v: at the end of a block with variables the compiler does not join equal tails. Its code shows the inner blocks.
+- `b = f(); if (b)` and `if ((b = f()) != 0)` give the registers another order in TDW, and the same in TD.
+- Messages have other numbers in TDW from somewhere between 34 and 87 on: "DLL already in list" is 87 there and 90 in TD.
 - ASMPARSE: all code and _DATA are equal; the references to _BSS show two bases (7A5B, 7A60).
 - HEXTOOLS probably begins at 086E and not at 08CE.
 - HELP static_01B8 and ASMOPER readInstructionOperand: `|=` with a value that is worked out goes by a register, too. With a char

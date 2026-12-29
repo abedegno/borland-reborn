@@ -182,7 +182,7 @@ char * far describeAreaLine(register int n, register void *data)
 
 place leastAreasWindow = { 40, 7 }, areasWindowSize = { 60, 8 };
 #define AREAS_HELP	137		/* topic in the help file */
-windowType areasWindowType = { &leastAreasWindow, 3, WB_SINGLE, arrangeAreasWindow, disposeAreaList, W_AREAS, sizeof(areasData),
+windowType areasWindowType = { &leastAreasWindow, SET_DATA, WB_SINGLE, arrangeAreasWindow, disposeAreaList, W_AREAS, sizeof(areasData),
 	AREAS_HELP };
 
 int far applyOne(register areaChange *c)
@@ -791,7 +791,7 @@ int far useAModule(void)
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
-	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0
+	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, FIND_SORTED)) != 0
 	&& (module = sourceModule(module)) != 0) {
 		all = 0;
 		if (menuAdds == CH_REMOVE)
@@ -875,8 +875,8 @@ dialogItem areaOptionItems[] = {
 	{ DI_TEXT, { 39, 1 }, { 14, 2 }, BOX, "Timing" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 123, HT_AREA_TIMING },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 123, HT_AREA_TIMING },
-	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 12, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 12, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, 126, HT_HELP },
 	{ DI_END }
 };

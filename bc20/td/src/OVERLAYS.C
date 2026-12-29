@@ -36,7 +36,7 @@ int far pascal inStub(register unsigned segment)
 {
 	address at;
 
-	if (withOverlays && segment < 0xA000 && segment >= programPsp) {
+	if (withOverlays && segment < SCREEN_MEMORY && segment >= programPsp) {
 		at.segment = segment;
 		at.offset = 0;
 		if (readWord(&at) == overlayInstruction)
@@ -73,7 +73,7 @@ int far pascal compareInOverlayCode(register address *at, segmentRecord far *s)
 	    && (order = compareAddresses(at, &limit)) == 1) {
 		limit.offset = s->offset + s->length - 1;
 		if ((order = compareAddresses(at, &limit)) != 1) {
-			at->offset += (limit.segment - at->segment) << 4;	/* bug: the wrong sign */
+			at->offset += (limit.segment - at->segment) << 4;	/* bug (read, not run): the wrong sign */
 			at->segment = limit.segment;
 			order = 0;
 		}

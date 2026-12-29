@@ -6,7 +6,7 @@ as Turbo Profiler is. Where Windows needs something else, a source has `#ifdef T
 | | |
 |---|---|
 | Code | 43 segments, 323,936 bytes |
-| Equal and checked | **46 sources, 670 functions, 54,569 bytes** (matched.txt) |
+| Equal and checked | **47 sources, 724 functions, 60,266 bytes** (matched.txt) |
 | Same shape only | 1,884 of the 2,320 functions of the sources that compile, 196,741 bytes, addresses left out: a search, no proof |
 | Not linked yet | there is no build of the whole program |
 

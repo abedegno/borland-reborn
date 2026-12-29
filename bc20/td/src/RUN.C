@@ -45,7 +45,7 @@ char reloadingPart, evaluating;
 unsigned pspNow;
 sourcePlace programPlace;
 char lineFoundAlready, onStopPoint;
-char stoppedAt[82];
+char stoppedAt[STOPPED_AT];
 int savedStackPointer;
 char codeStops[POINT_BYTES];
 unsigned ourPsp;
@@ -54,8 +54,6 @@ char keptRunMode;
 address resumeFrom;
 char typeOfStop, resumeManner;
 sourcePlace nextLinePlace;
-
-int intdos(union REGS *in, union REGS *out);
 
 /* ---- instructions */
 #define I_RETF		0xCB
@@ -68,11 +66,16 @@ int intdos(union REGS *in, union REGS *out);
 #define MR_CALL		0x10
 #define MR_CALL_FAR	0x18
 #define MR_MODE		0xC0
+#define MR_BYTE		0x40		/* a displacement of one byte follows */
+#define MR_WORD		0x80
 #define MR_REGISTER	7
 #define EMULATOR_FIRST	0x34		/* interrupts of the 8087 emulator */
 #define EMULATOR_LAST	0x3D
 #define EMULATOR_VECTORS 0x3F		/* the last one that is kept */
+#define EMULATOR_MARK	0x87756D65L	/* "em", and 75h 87h: at the start of the emulator's data */
+#define I_IRET		0xCF
 
+#define DOS		0x21
 #define DOS_SET_PSP	0x50
 #define DOS_GET_PSP	0x51
 #define DOS_EXIT_CODE	0x4D
@@ -88,22 +91,23 @@ int intdos(union REGS *in, union REGS *out);
 #define HELP_STATUS	0x16F
 
 #define NO_ANIMATION	-1		/* stepDelay */
+#define CALL_STACK	512		/* bytes for the debugger, while a function of the program runs for it */
 
 /* ---- variables of the program that is debugged, or of the way it runs */
-address currentLineBegin;			/* 9A36h: where the scan of a line begins */
-char runToUnfinished;		/* 9A26h: gotoAddress has to get the temporary breakpoint again */
-long delayStartTicks;			/* 9A2Ah: ticks() when the program stopped */
-char scannedMap[MAP_WORDS];		/* 9A8Eh: for startScan() */
-int pointKind;			/* 9B8Eh: the kind of the point that was reached last */
-unsigned scanStart;		/* 9CC0h: offset of the line's first instruction */
-address callingAt;			/* 9CC2h: the function that callProgram() runs; it returns to here, too */
-address gotoAddress;		/* 9CC6h */
-int scannedLength;			/* 9CCAh */
-taskState jumpBack;		/* 9CCCh */
-unsigned stackAfterCall;			/* 9CE6h: when this is SP again, the function has returned */
-char hiddenByte;			/* 9CEDh: what INT 3 has replaced at callingAt */
-handler vectorsOfEmulator[EMULATOR_VECTORS - EMULATOR_FIRST + 1];	/* 9C90h: the program's */
-char tenthsDigits[4];		/* 99EAh */
+address currentLineBegin;			/* where the scan of a line begins */
+char runToUnfinished;		/* gotoAddress has to get the temporary breakpoint again */
+long delayStartTicks;			/* ticks() when the program stopped */
+char scannedMap[MAP_WORDS];		/* for startScan() */
+int pointKind;			/* the kind of the point that was reached last */
+unsigned scanStart;		/* offset of the line's first instruction */
+address callingAt;			/* the function that callProgram() runs; it returns to here, too */
+address gotoAddress;
+int scannedLength;
+taskState jumpBack;
+unsigned stackAfterCall;			/* when this is SP again, the function has returned */
+char hiddenByte;			/* what INT 3 has replaced at callingAt */
+handler vectorsOfEmulator[EMULATOR_VECTORS - EMULATOR_FIRST + 1];	/* the program's */
+char tenthsDigits[4];
 
 /* ---- data */
 char programIsResident = 0;
@@ -133,7 +137,7 @@ static void near findPlace(void);
 /* the text for programState */
 void far pascal stateText(register char *to)
 {
-	stoppedAt[81 - strlen(stateTexts[programState])] = 0;
+	stoppedAt[STOPPED_AT - 1 - strlen(stateTexts[programState])] = 0;
 	sprintf(to, stateTexts[programState], stoppedAt);
 }
 
@@ -197,7 +201,7 @@ static void near pascal push(int word)
 	at.segment = programStack;
 	REG16(esp) -= 2;
 	at.offset = REG16(esp);
-	writeBlock(&word, &at, 2);
+	writeBlock(&word, &at, sizeof(word));
 }
 
 static void near pushFlags(void)
@@ -234,9 +238,9 @@ static int near lengthOfCall(register int prefixBytes)
 
 			if (!mode)
 				return (modeByte & MR_REGISTER) == 6 ? 4 : 2;
-			if (mode == 0x40)
+			if (mode == MR_BYTE)
 				return 3;
-			if (mode == 0x80)
+			if (mode == MR_WORD)
 				return 4;
 			return 2;
 		}
@@ -358,7 +362,7 @@ static void near goOn(void)
 				at.offset -= 2;
 				readBlock(&at, &at, 4);
 				for (i = 0; i < 256; i++, table.offset += 4) {
-					readBlock(&entry, &table, 4);
+					readBlock(&entry, &table, sizeof(entry));
 					if (memcmp(&entry, &at, 4) == 0) {
 						number = i;
 						break;
@@ -368,8 +372,8 @@ static void near goOn(void)
 				target.offset++;
 				number = readByte(&target);
 			}
-			/* bug: no number is both below 34h and above 3Dh: with a breakpoint here an interrupt is never
-			   imitated (read) */
+			/* bug (read, not run): no number is both below EMULATOR_FIRST and above EMULATOR_LAST: with a
+			   breakpoint here an interrupt is never imitated */
 			if (!isWindows() && (resumeManner == RUN_INTO_INTS
 			 || onStopPoint != 0 && number < EMULATOR_FIRST && number > EMULATOR_LAST)) {
 				address here;
@@ -514,11 +518,11 @@ static void near go(void)
 	resumeFrom.segment = onStopPoint = 0;
 	if (programCanRun() || mayRun()) {
 		w = frontWindow;
-		if (reloadingPart == 1) {
+		if (reloadingPart == RELOAD_AND_RUN) {
 			clearTrap();
-			reloadingPart = 2;
+			reloadingPart = RELOAD_TO_START;
 			runToStart();
-			reloadingPart = 0;
+			reloadingPart = RELOAD_TO_ENTRY;
 		} else {
 			if (resumeManner == RUN_FREELY && needsStepping() && !reloadingPart)
 				if ((resumeManner = stepsInstructions() ? RUN_CHECK : RUN_CHECK_LINES) == RUN_CHECK)
@@ -628,10 +632,12 @@ void far runProgram(void)
 	go();
 }
 
-/* and DOS's, whose functions may write to it */
+#define DOS_SEGMENTS	0x500		/* below this DOS is taken to be */
+
+/* SEGMENT is the screen's, or DOS's, whose functions may write to the screen */
 int far pascal isScreenSegment(register unsigned segment)
 {
-	return segment >= 0xA000 && segment < 0xC000 || segment < 0x500;
+	return segment >= SCREEN_MEMORY && segment < SCREEN_MEMORY_END || segment < DOS_SEGMENTS;
 }
 
 /* the next instruction may write to the screen, by its segments */
@@ -767,7 +773,7 @@ static int near tryBreakpoint(register breakpoint *b)
 				statusToShow = 1;
 			}
 		} else {
-			if (b->when.memory.at.segment >= 0xA000 && b->when.memory.at.segment < 0xC000)
+			if (b->when.memory.at.segment >= SCREEN_MEMORY && b->when.memory.at.segment < SCREEN_MEMORY_END)
 				saveProgramScreen();
 			for (i = 0; i < b->when.memory.size; i++)
 				if (byteAt(b->when.memory.at.segment, b->when.memory.at.offset + i) != b->when.memory.contents[i]) {
@@ -872,13 +878,13 @@ static void near programHasEnded(void)
 		_AX = DOS_GET_DEVICE;
 		_BX = file;
 		_CX = 0;
-		geninterrupt(0x21);
+		geninterrupt(DOS);
 		_AX = DOS_SET_DEVICE;
 		_BX = file;
 		_CX = 0;
 		_DX |= NOT_AT_END;
 		_DH ^= _DH;		/* match: _DH = 0 gives a MOV */
-		geninterrupt(0x21);
+		geninterrupt(DOS);
 	}
 	r.h.ah = DOS_EXIT_CODE;
 	intdos(&r, &r);
@@ -1151,7 +1157,7 @@ runOn:
 		symbolicAddress(&programAt, stoppedAt, which->nameKind);
 		if (which->condition == BC_TRUE) {
 			sprintf(scratch, " \"%s\" true", which->when.test.text);
-			strncat(stoppedAt, scratch, 80 - strlen(stoppedAt));
+			strncat(stoppedAt, scratch, STOPPED_AT - 2 - strlen(stoppedAt));
 		}
 		break;
 	case PS_HARDWARE:
@@ -1181,7 +1187,7 @@ runOn:
 	if (stepDelay != NO_ANIMATION) {
 		if (programState == PS_STEP || programState == PS_LINE || reloadingPart != 0) {
 			menusOpen = 0;
-			reloadingPart = 0;
+			reloadingPart = RELOAD_TO_ENTRY;
 			redrawOrShow();
 			while (ticks() < delayStartTicks + stepDelay)
 				;
@@ -1193,7 +1199,7 @@ runOn:
 		stepDelay = NO_ANIMATION;
 	}
 	logStop(&programCounter);
-	reloadingPart = 0;
+	reloadingPart = RELOAD_TO_ENTRY;
 	runToUnfinished = 0;
 	if (!startingUp && !linkOpen && !playsBack()) {
 		while (biosKey(1))		/* keys that the program has not read */
@@ -1221,7 +1227,8 @@ int far showStatus(void)
 }
 
 /* runs a function of the program. It returns to its own first instruction: there an INT 3 waits after that has run once,
-   and SP shows whether it has returned. HOW: CALL_ */
+   and SP shows whether it has returned. HOW: CALL_.
+   match: it is an int, but gives no value */
 int far pascal callProgram(address *function, register int how, int ownStack)
 {
 	int keptSP = savedStackPointer;
@@ -1230,9 +1237,9 @@ int far pascal callProgram(address *function, register int how, int ownStack)
 	register char *stack;
 
 	callRuns = 1;
-	if ((stack = newZeroed(512)) != 0) {
+	if ((stack = newZeroed(CALL_STACK)) != 0) {
 		if (ownStack != 0)
-			savedStackPointer = (int)(stack + 512);
+			savedStackPointer = (int)(stack + CALL_STACK);
 		if (!saveFrame(&jumpBack)) {
 			saveBP = how & CALL_SAVE_BP;
 			how &= ~CALL_SAVE_BP;
@@ -1312,12 +1319,12 @@ int far emulatorLoaded(void)
 	address data;
 
 	v.pointer = (char far *)vectorOf(EMULATOR_FIRST);
-	if (v.pointer != 0 && *(unsigned char far *)v.pointer != 0xCF && v.pointer != (char far *)fpuHandlerAtStart) {
+	if (v.pointer != 0 && *(unsigned char far *)v.pointer != I_IRET && v.pointer != (char far *)fpuHandlerAtStart) {
 		v.at.offset -= 2;
 		data.segment = programStack;
 		data.offset = readWord(&v.at);
-		readBlock(&mark, &data, 4);
-		return mark == 0x87756D65L;	/* "em", and 75h 87h */
+		readBlock(&mark, &data, sizeof(mark));
+		return mark == EMULATOR_MARK;
 	}
 	return 0;
 }
@@ -1327,21 +1334,21 @@ int far isAtStart(void)
 	return pspNow == regsOfDebuggee.ds;
 }
 
-/* the overlay manager has done something with the overlay whose stub is SEGMENT. KIND: 0: loaded for a call to OFFSET,
-   1: gone; others: loaded for a return (inferred) */
+/* the overlay manager has done something with the overlay whose stub is SEGMENT. KIND: OVERLAY_CALLED, OVERLAY_GONE, or it
+   was loaded for a return. OFFSET: where the program goes on in it, or 0FFFFh when it does not go there now */
 void far pascal overlayEvent(register int kind, register unsigned segment, unsigned offset)
 {
 	int waits = 0;
 	address at;
 
-	if (kind == 1) {
+	if (kind == OVERLAY_GONE) {
 		if (runsByLines())
 			takePointsFrom(segment);
 		liftFrom(segment);
 	} else {
 		if (offset != 0xFFFF) {
 			if (runsByLines()) {
-				if (kind != 0)
+				if (kind != OVERLAY_CALLED)
 					putPointsIn(segment);
 				waits = waitsForOverlay();
 			}
@@ -1352,11 +1359,11 @@ void far pascal overlayEvent(register int kind, register unsigned segment, unsig
 				at.offset = offset;
 				typeOfStop = UNTIL_OVERLAY;
 				setTemporary(&at);
-				if (kind == 0)
+				if (kind == OVERLAY_CALLED)
 					plantTemporaryIn(segment);
 			}
 		}
-		if (kind != 0)
+		if (kind != OVERLAY_CALLED)
 			plantIn(segment);
 	}
 }

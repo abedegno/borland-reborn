@@ -1,4 +1,4 @@
-/* WINPROG.H: a Windows program and its libraries: their modules (DLLS.C, seg047). They are numbered from 1; the last one that was
+/* WINPROG.H: a Windows program and its libraries: their modules (DLLS.C). They are numbered from 1; the last one that was
    loaded comes first */
 #ifndef WINPROG_H
 #define WINPROG_H
@@ -17,7 +17,7 @@ void far setStopsAtStart(int number, int on);
 int far handleOfPath(char *path);
 int far segmentOfProgram(int number);
 void far windowProcedure(int window, address *to);
-extern char emulatorInUse;		/* 79EEh */
+extern char emulatorInUse;
 void far importAddress(char *module, int number, address *to);
 int far windowsModules(void);
 int far moduleHasSymbols(int number);		/* bit 0 of its flags */
@@ -28,6 +28,6 @@ char * far dllName(int number);
 int far moduleOfSegment(unsigned segment);
 extern int symbolsModuleHandle;			/* the module that the symbol table belongs to */
 typedef void (far *segmentVisitor)(int segment, int number, int context);
-void far forEachSegment(segmentVisitor visit, int context);	/* seg047_0506: segments of the Windows program */
+void far forEachSegment(segmentVisitor visit, int context);	/* segments of the Windows program */
 
 #endif

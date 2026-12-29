@@ -7,8 +7,12 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 
+#define DOS_VERSION	0x30		/* a function of DOS */
+#define KEYBOARD_IRQ	9		/* interrupts */
+#define DOS_CALL	0x21
 #define MONITOR_LARGEST	0x1E		/* function of TD386: the largest free block */
-#define KB(paragraphs)	((paragraphs) >> 6)
+#define KB(paragraphs)	((paragraphs) >> 6)	/* 64 of 16 bytes */
+#define EMS_PAGE	16		/* KB */
 
 void far pascal getMemoryInfo(register memoryInfo *to)
 {
@@ -47,16 +51,16 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 	to->available = KB(largest);
 	to->hasEms = emsSegment != 0;
 	if (to->hasEms) {
-		to->emsDos = firstEms * 16;
-		to->emsDebugger = emsUsed * 16;
-		to->emsDos -= overlayPages * 16;
-		to->emsDebugger += overlayPages * 16;
-		to->emsProgram = (emsPagesInUse() - (firstEms + emsUsed)) * 16;
+		to->emsDos = firstEms * EMS_PAGE;
+		to->emsDebugger = emsUsed * EMS_PAGE;
+		to->emsDos -= overlayPages * EMS_PAGE;
+		to->emsDebugger += overlayPages * EMS_PAGE;
+		to->emsProgram = (emsPagesInUse() - (firstEms + emsUsed)) * EMS_PAGE;
 		if (monitorMapsEms)
-			to->emsProgram += emsUsed * 16;
-		to->emsAvailable = emsPagesFree() * 16;
+			to->emsProgram += emsUsed * EMS_PAGE;
+		to->emsAvailable = emsPagesFree() * EMS_PAGE;
 	}
-	to->dosVersion = bdos(0x30, 0, 0);
+	to->dosVersion = bdos(DOS_VERSION, 0, 0);
 #ifndef PROFILER
 	to->hardware = hasHardware;
 #endif
@@ -66,8 +70,8 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 		changed = to->vectorChanged;
 		for (n = 0; n < VECTORS; n++)
 			/* 1 to 3 are compared with the debugger's own, the others with those from before it */
-			*changed++ = (!monitorRuns && n == 0x21 ? (handler)dosHandler
-				: !monitorRuns && n == 9 ? (handler)keyboardHandler
+			*changed++ = (!monitorRuns && n == DOS_CALL ? (handler)dosHandler
+				: !monitorRuns && n == KEYBOARD_IRQ ? (handler)keyboardHandler
 				: debuggerVectors[n >= 1 && n <= 3 ? OWN : EARLIEST][n]) != programVectors[n]
 				&& FP_SEG(programVectors[n]) >= programPsp;
 	}

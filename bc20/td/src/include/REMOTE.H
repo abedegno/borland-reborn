@@ -1,4 +1,4 @@
-/* REMOTE.H: the program on another machine: the serial link (SERIAL.C, seg003) and the talk with TDREMOTE or WREMOTE (REMOTE.C, ovr162) */
+/* REMOTE.H: the program on another machine: the serial link (SERIAL.C) and the talk with TDREMOTE or WREMOTE (REMOTE.C) */
 #ifndef REMOTE_H
 #define REMOTE_H
 
@@ -74,12 +74,12 @@ void far doWithoutWaiting(void);
 #define TELL_UNLOADED	0x1C
 #define TELL_END	0x1D		/* WINDEBUG.DLL is let go of */
 
-/* ---- REMOTE.C (ovr162). Those with the marks (n) are in remoteTarget, the table that target points to while the program is
+/* ---- REMOTE.C. Those with the marks (n) are in remoteTarget, the table that target points to while the program is
    on the other machine */
-extern address programStart;		/* 9DAEh: where the program stood when it was loaded */
-extern unsigned char remoteCpu;		/* 9DB2h: cpuType of the other machine */
-extern char stoppedBySysreq;		/* 9DB3h: Ctrl-Alt-SysReq has stopped the Windows program */
-extern char remoteHasFpu;		/* 9DB4h: the other machine has an 8087 or an emulator */
+extern address programStart;		/* where the program stood when it was loaded */
+extern unsigned char remoteCpu;		/* cpuType of the other machine */
+extern char stoppedBySysreq;		/* Ctrl-Alt-SysReq has stopped the Windows program */
+extern char remoteHasFpu;		/* the other machine has an 8087 or an emulator */
 
 void far pascal commandRemote(char command);		/* sends a request without arguments */
 void far awaitHello(void);				/* waits until TDREMOTE answers, and fills remoteCpu */

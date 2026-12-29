@@ -3,7 +3,6 @@
 /* opts: -mm -O -d -Y -Z */
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each
    text is a far variable with a segment of its own; code names it by its number in messages[] or listTitles[]. */
-/* a text, and the number of its topic in the help file */
 #include "MESSAGES.H"
 #include "TEXTS.H"
 
