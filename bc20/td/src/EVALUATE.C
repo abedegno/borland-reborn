@@ -1,13 +1,9 @@
 /* target: ovr080 */
 /* opts: -mm -O -d -Y -Z */
 /* EVALUATE.C: what the rest of the program calls to work out an expression */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
+#include "EXPR.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
 
 #define ERROR_INVALID_VALUE	80
 

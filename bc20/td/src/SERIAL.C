@@ -3,8 +3,8 @@
 /* SERIAL.C: the link to TDREMOTE over a serial port: packets come in by interrupt and go out by waiting. TDREMOTE and
    TDRF have the same file */
 #include <dos.h>
-#include "TD.H"
-#include "A4.H"
+#include "REMOTE.H"
+#include "TOOLS.H"
 
 /* the 8250's registers, from the port's address */
 #define DATA		0	/* with DIVISOR on: the speed, low and high byte */
@@ -29,7 +29,7 @@ void far noHandler(void);
 static char noWait = 0;		/* the other side does not answer a packet's length */
 static char irq = 4;
 static int port = 0x3F8;
-static void (far *handler)(void) = noHandler;	/* called when a packet has come in */
+static void (far *whenReceived)(void) = noHandler;	/* called when a packet has come in */
 static char timedOut = 0;
 char linkOpen = 0;
 static char divisors[4] = { 12, 6, 3, 1 };
@@ -58,7 +58,7 @@ static void near pascal writePort(register char c)
 }
 
 /* the port's interrupt: the first byte of a packet has come. Takes the rest here and now */
-static void interrupt receive(void)
+void interrupt receive(void)
 {
 	register unsigned char *p;
 	register unsigned n;
@@ -77,14 +77,14 @@ static void interrupt receive(void)
 			gotOne = 1;
 		}
 		outportb(PIC, END_INTERRUPT);
-		(*handler)();
+		(*whenReceived)();
 	}
 }
 
 /* call F, in the interrupt, for every packet that comes in */
 void far pascal setHandler(void (far *f)(void))
 {
-	handler = f;
+	whenReceived = f;
 }
 
 static void near startReceiving(void)

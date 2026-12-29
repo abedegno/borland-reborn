@@ -1,12 +1,9 @@
 /* target: ovr149 */
 /* opts: -mm -O -d -Y -Z */
 /* TYPETEXT.C: a type as text, in the language of the current module */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "E8.H"
-#include "E3.H"
-char *strcpy(char *to, char *from);
+#include "CLASSES.H"
+#include "VALUETXT.H"
+#include "TEXTS.H"
 
 /* ---- names of the simple types */
 typedef struct {

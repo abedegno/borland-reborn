@@ -9,8 +9,12 @@
    other character, and 0 is nothing. THELP's own files are made alike, but there
    0 to 13 are the characters, and 14 repeats one.
    A link is written as ^, two bytes with the number of the topic, the text of the link, and ^ */
-#include "B4.H"
-#include "A3.H"
+#include "MESSAGES.H"
+#include "MOUSE.H"
+#include "MENUS.H"
+#include "HELP.H"
+#include "STARTUP.H"
+#include "TEXTS.H"
 
 #define COLUMNS_SHOWN	49
 #define LINES_SHOWN	15		/* the line below them has the buttons for the pages */
@@ -39,14 +43,11 @@ extern char onLink;		/* 9D94h: the mouse was on a link */
 extern int firstTopic;			/* 9D96h: the one with which the window was opened */
 extern list *links;			/* 9D98h: of helpLink */
 extern int shownLink;			/* 9D9Ah: the one that has the other colour now, or -1 */
-extern readFile *helpFile;		/* 9D9Ch */
 extern window *helpWindow;		/* 9D9Eh */
 extern int nextPage;			/* 9DA0h: a topic, or 0 */
 extern char textByte;			/* 9DA2h: the byte whose second half comes next */
-extern unsigned topicCount;		/* 9DA4h */
 
 extern struct hints helpHints;		/* 5DE6h */
-extern char helpLoaded;			/* 5DF2h: 1 when the table is in memory, -1 when not */
 extern char atByte;			/* 5DF3h: the next half is the first of a byte */
 extern char frequentLetters[];		/* 5DF4h: "etroinaslch " and others, from number 1 on */
 #define pushedBack	frequentLetters[0]	/* a character to read again, or -1 */
@@ -263,7 +264,7 @@ static void near pascal showLinks(register window *w, int selected)
 			LAST(&r) = FIRST(&r) = WHOLE(l->at) + FIRST(&w->frame);
 			r.right += l->length;
 			colourPart(areaAt(w->image), &w->frame, &r, n == selected
-				? w->colours->unknown0 | w->colours->background2 : w->colours->unknown0 | w->colours->background);
+				? w->colours->selectedText | w->colours->background2 : w->colours->selectedText | w->colours->background);
 			if (w->colours->flat) {		/* no colours: arrows */
 				at.column = l->at.column - 2;
 				at.row = l->at.row - 1;
@@ -397,7 +398,7 @@ static int near pascal showTopic(register window *w)
 			at.column += 5;
 			putText(w, &at, buttonTexts[1]);
 			at.column--;
-			w->attribute = w->colours->unknown0 | w->colours->background;
+			w->attribute = w->colours->selectedText | w->colours->background;
 			putCharacter(w, &at, '/');
 		}
 		showLine(w, LINES_SHOWN);

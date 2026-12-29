@@ -2,13 +2,10 @@
 /* opts: -mm -O -d -Y -Z */
 /* UNITS.C: Turbo Pascal: the symbols of its units, values of sets and files, and where a run-time error was */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
+#include "EXPR.H"
+#include "OVERLAYS.H"
+#include "PASUNITS.H"
+#include "INSPECT.H"
 
 #define TYPE_BYTE	8		/* the number of the type (inferred) */
 #define SET_TEXT	0x49		/* no more elements when the text is that long */
@@ -79,8 +76,8 @@ void far pascal elementBrackets(typeRecord far *t, register char *value, char *t
 {
 	long low, count;
 
-	rangeValues(t->unknown8[0], &low, &count);
-	scalarTypeText(value, low + first + n - 2, typeNumbered(t->unknown8[0]));
+	rangeValues(t->more[0], &low, &count);
+	scalarTypeText(value, low + first + n - 2, typeNumbered(t->more[0]));
 	sprintf(to, "[%s]", value);
 }
 

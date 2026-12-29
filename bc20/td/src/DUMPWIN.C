@@ -1,7 +1,8 @@
 /* target: ovr099 */
 /* opts: -mm -O -d -Y -Z */
 /* DUMPWIN.C: opening the Dump and the Registers window. CPUWIN.C does the work */
-#include "D4.H"
+#include "COMMANDS.H"
+#include "CPUWIN.H"
 
 /* the first byte that shows */
 int far pascal placeOfDump(register window *w, register address *to)

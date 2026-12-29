@@ -2,8 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* NUMBEROF.C: the number of a record of the symbol table */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
+#include "SYMTAB.H"
 
 /* the number of RECORD in TABLE; the reverse of recordAt() */
 int far pascal numberOfRecord(void far *record, register int table)

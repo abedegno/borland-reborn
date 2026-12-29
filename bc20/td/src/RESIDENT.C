@@ -2,8 +2,17 @@
 /* opts: -mm -O -d -Y -Z */
 /* RESIDENT.C: the debugger stays in memory after its program did, and the end of the debugger */
 #include <dos.h>
-#include "TD.H"
-#include "A4.H"
+#include "MESSAGES.H"
+#include "MENUS.H"
+#include "FILES.H"
+#include "TASKS.H"
+#include "KEYLOG.H"
+#include "TARGET.H"
+#include "RUN.H"
+#include "REMOTE.H"
+#include "HWBREAK.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
 #define DOS_KEEP	0x31
 
@@ -12,8 +21,6 @@
 #define HAS_ENDED	4
 #define IS_RESIDENT	6
 #define RESIDENT_HINT	3			/* for setHints() */
-
-extern void far *_heapbase;		/* C0's: where the far heap begins */
 
 char isResident = 0;
 static unsigned residentPsp = 0;	/* of a program that DOS runs and that is not the one that was loaded */
@@ -63,7 +70,7 @@ void far goResident(void)
 				_BX = MONITOR_RESIDENT;
 				geninterrupt(MONITOR);
 			}
-			keepMemory(0, FP_SEG(_heapbase) - _psp);
+			keepMemory(0, FP_SEG(_brklvl) - _psp);
 		}
 	}
 	showMessage(&errors[NOT_RESIDENT]);

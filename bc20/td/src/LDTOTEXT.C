@@ -2,7 +2,7 @@
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDTOTEXT.C: a long double to its decimal digits */
-#include "A2.H"
+#include "LONGDBL.H"
 
 #define NO_LIMIT	8000h
 #define MOST_DIGITS	18

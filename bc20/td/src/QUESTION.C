@@ -2,8 +2,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* QUESTION.C: a question with Yes, No and Help */
 #include <stdarg.h>
-#include "B4.H"
-#include "A3.H"
+#include "MESSAGES.H"
+#include "DIALOG.H"
 
 typedef struct {
 	char *text;

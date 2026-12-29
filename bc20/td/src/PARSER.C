@@ -2,14 +2,10 @@
 /* opts: -mm -O -d -Y -Z */
 /* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "C1.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
+#include "EXPRC.H"
+#include "EXPRPAS.H"
+#include "EXPRASM.H"
+#include "TEXTS.H"
 
 #define MOST_NODES	48
 #define WORDS		10		/* bytes of tokenNumber */
@@ -423,7 +419,7 @@ static void near pascal followNames(register node **pp, int module, int *scope)
 /* the token is a name, or # behind which a name or the number of a line comes: MODULE#FILE#LINE#NAME with parts left out,
    or the name of a register. NEXT is the nextToken() of the language, NUMBER the node that gets it. Gives the number of the
    node */
-int far pascal symbolLineNameOperand(void (far *next)(void), int number)
+int far pascal symbolLineNameOperand(tokenReader next, int number)
 {
 	sourcePlace place;
 	int scope;
@@ -625,7 +621,7 @@ void far pascal storeFrom(extended *from, register void *to, register int kind)
 }
 
 /* parses an operand with OPERAND, and when a : follows it a second one: a segment and an offset, which make a pointer */
-char far pascal parseSegmentedValue(void (far *next)(void), char (far *operand)(void))
+char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 {
 	char number, second;
 

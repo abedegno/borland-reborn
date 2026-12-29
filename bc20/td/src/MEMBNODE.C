@@ -2,13 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* MEMBNODE.C: members of structures and classes, and pointers, in the tree of an expression */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
+#include "EXPR.H"
 
 /* makes the type of a pointer to TYPE, as the context has them, but never a near one when IS_FAR. Gives its number */
 int far pascal makePointerTo(int type, register int isFar)

@@ -2,9 +2,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* HINTLINE.C: the last line of the screen, which says what the function keys do, and the debugger's state at the right of
    the menu line */
-#include "B2.H"
-
-extern struct hints mainHints;		/* 1FE4h (ovr103) */
+#include "MENUS.H"
+#include "DIALOG.H"
 
 static hintTable current = &mainHints;
 char toScreenToo = 1;			/* 0: only into the image of the screen, unless a menu is open */
@@ -158,8 +157,6 @@ void far pascal setState(char state)
 		drawState();
 	}
 }
-
-#define STATE_WIDTH	11
 
 void far drawState(void)
 {

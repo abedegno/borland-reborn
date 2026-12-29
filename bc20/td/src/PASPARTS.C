@@ -1,15 +1,8 @@
 /* target: ovr136 */
 /* opts: -mm -O -d -Y -Z */
 /* PASPARTS.C: parts of the parser for Pascal: constants of sets, names of types, arguments, and what may be assigned */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
-#include "E4.H"
-#include "E5.H"
+#include "EXPRC.H"
+#include "EXPRPAS.H"
 
 #define SET_BYTES	32
 #define NO_ELEMENT	0xFFFF

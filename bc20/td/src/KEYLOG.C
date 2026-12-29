@@ -8,13 +8,14 @@
 #include <io.h>
 #include <fcntl.h>
 #include <sys\stat.h>
-#include "TD.H"
-#include "E1.H"
-#include "A3.H"
-#include "C2.H"
-#include "C1.H"
+#include "FILES.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "SYMTAB.H"
+#include "REMOTE.H"
+#include "HISTWIN.H"
+#include "CONFIG.H"
 
-void far *farmalloc(unsigned long n);
 int rename(char *from, char *to);
 
 /* a recording is a list of words: keys as the BIOS gives them, and these */
@@ -29,7 +30,7 @@ typedef struct {
 	address at;			/* the segment without the one where the program was loaded */
 	unsigned keys;			/* keysDone when it stopped */
 	char state;
-} stop;
+} keyStop;
 
 char hookKeyboard = 0;
 char recordsKeys = 0;
@@ -37,9 +38,8 @@ char playsKeys = 0;
 static unsigned playEnd = -1;		/* keysDone where the playback ends */
 static char stopsWrap = 0;		/* there were more than STOPS: the oldest are written over */
 
-extern stop far *stopAt;		/* 89F8h: where the next one goes */
-extern stop far *stops;
-extern char far *dosBusyFlag;		/* 8A00h: DOS's own */
+extern keyStop far *stopAt;		/* 89F8h: where the next one goes */
+extern keyStop far *stops;
 extern int oldFile;			/* 8A04h: PROGRAM.TDK while keyFile is PROGRAM.TK2; otherwise 0 */
 extern int keyFile;
 extern long fileSize;			/* 8A08h */
@@ -50,7 +50,6 @@ extern int lastShifts;			/* 8A1Ah */
 extern char *newName;			/* 8A1Ch: PROGRAM.TK2 */
 extern unsigned keysDone;		/* 8A1Eh: words recorded or played back */
 extern char *keyName;			/* 8A20h: PROGRAM.TDK */
-extern char allowKeyLog;		/* 2D3Fh: the option -k */
 
 int far nextKey(void);
 
@@ -358,7 +357,7 @@ void far logStop(register address *at)
 }
 
 /* the n-th, from 1; the oldest is the first */
-static stop far * near pascal stopNumbered(register int n)
+static keyStop far * near pascal stopNumbered(register int n)
 {
 	n--;
 	if (stopsWrap != 0) {
@@ -370,7 +369,7 @@ static stop far * near pascal stopNumbered(register int n)
 
 char far getStop(register int n, register address *at)
 {
-	stop far *s = stopNumbered(n);
+	keyStop far *s = stopNumbered(n);
 
 	*at = s->at;
 	at->segment += loadSegment;
@@ -447,7 +446,7 @@ void far startKeyLog(void)
 	FP_OFF(dosBusyFlag) = _BX;
 	if (!linkOpen && allowKeyLog != 0
 	 && (keyBuffer = farmalloc((unsigned long)(KEYS * sizeof(int)))) != 0
-	 && (stops = farmalloc((unsigned long)(STOPS * sizeof(stop)))) != 0) {
+	 && (stops = farmalloc((unsigned long)(STOPS * sizeof(keyStop)))) != 0) {
 		hookKeyboard++;
 		installKeyboardHook();
 	}

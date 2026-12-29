@@ -2,7 +2,10 @@
 /* opts: -mm -O -d -Y -Z */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
-#include "B5.H"
+#include "MENUS.H"
+#include "DIALOG.H"
+#include "INSPECT.H"
+#include "CPUWIN.H"
 
 #define TITLE_ROOM	80
 #define SHADOW_ROOM	80			/* cells for a side of a shadow */
@@ -18,8 +21,6 @@
 #define NOTE_MARK	0xFF			/* in a title, before the note */
 
 /* characters of scroll bars */
-#define TO_LEFT		0x11
-#define TO_RIGHT	0x10
 #define TO_TOP		0x1E
 #define TO_BOTTOM	0x1F
 #define THUMB		0xFE

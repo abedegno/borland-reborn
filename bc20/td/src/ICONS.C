@@ -2,7 +2,12 @@
 /* opts: -mm -O -d -Y -Z */
 /* ICONS.C: windows as icons, their names, and choosing one from the Window menu or a list. A window's number here
    goes on after 9, for the windows that have none of their own */
-#include "B4.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "FILEWIN.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "TEXTS.H"
 
 struct kind {
 	char kind;
@@ -41,7 +46,7 @@ int far pascal noRoomForWindow(register void *block)
 int far kindName(register window *w, register char *to)
 {
 	struct kind *k;
-	modulePlace at;
+	sourcePlace at;
 
 	for (k = kinds; k->name && k->kind != w->kind; k++)
 		;

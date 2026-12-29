@@ -2,19 +2,21 @@
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr068 */
 /* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own, ovr068 */
-#include "D2.H"
+#include "ASK.H"
+#include "EXPR.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "MODWIN.H"
+#include "TEXTS.H"
 
 #define ASK_WATCH	29		/* headings: "Enter expression to watch" */
 #define EDIT_WATCH	30		/* "Edit watch expression" */
-#define NOT_CHANGED	36		/* errors: "Cannot be changed" */
 #define FREE_FOR_WATCH	2048		/* bytes of memory that must be there for another line */
 
 window *drawnWatches;			/* the window that is drawn, for buildWatch() */
 list *watches;
 char oldLanguage;
 list *typedWatches;
-
-extern char watchText[], editText[], removeText[], deleteAllText[], inspectText[], changeText[];
 
 int far addWatch(void);
 int far editWatch(window *w);

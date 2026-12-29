@@ -1,9 +1,7 @@
 /* target: ovr140 */
 /* opts: -mm -O -d -Y -Z */
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
-#include "TD.H"
-
-extern void far *lastProbe;
+#include "LISTS.H"
 
 /* the first of COUNT elements that compare() finds equal to KEY, or 0 */
 void far * far pascal findFirst(void *key, char far *element, int count, register int size, comparison compare)

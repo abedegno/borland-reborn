@@ -3,26 +3,15 @@
 /* also at: 026A */
 /* HOTKEYS.C: the keys that work in every window, such as F7 and Alt-1; and Shift with an arrow, which moves the cursor
    freely inside the window */
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C3.H"
-#include "C5.H"
+#include "COMMANDS.H"
+#include "RUN.H"
+#include "LOADPROG.H"
+#include "INSPECT.H"
+#include "MODWIN.H"
 
-#define K_F2		0x13C
-#define K_F3		0x13D
-#define K_F4		0x13E
-#define K_F5		0x13F
-#define K_F6		0x140
-#define K_F7		0x141
-#define K_F8		0x142
-#define K_F9		0x143
 #define K_SHIFT_F6	0x159
 #define K_CTRL_F2	0x15F
 #define K_CTRL_F4	0x161
-#define K_CTRL_F5	0x162
 #define K_CTRL_F7	0x164
 #define K_CTRL_F8	0x165
 #define K_CTRL_F9	0x166
@@ -34,17 +23,7 @@
 #define K_ALT_F7	0x16E
 #define K_ALT_F8	0x16F
 #define K_ALT_F9	0x170
-#define K_ALT_1		0x178
 #define K_ALT_9		0x180
-
-/* commands of the menus */
-int far setBreakpointAt(void);		/* "At..." of the Breakpoints menu */
-int far toggleBreakpointAtCursor(void);		/* "Toggle" of the Breakpoints menu */
-int far closeCurrentWindow(void);		/* closes the current window */
-int far restoreClosedWindow(void);		/* opens the last closed window again */
-int far askWatch(void);		/* asks for a watch and adds it */
-int far askForModuleOrDll(void);		/* asks for a module and shows it; 0 when nothing was chosen (inferred) */
-int far evaluateCommand(void);		/* "Evaluate/modify" */
 
 static int runKeys[] = {		/* those that let the program run */
 	K_F7, K_F8, K_F9, K_ALT_F7, K_ALT_F8, K_ALT_F9, K_CTRL_F2, K_CTRL_F9, 0
@@ -148,7 +127,7 @@ void far pascal doHotKey(place *at)
 			runToReturn();
 			break;
 		case K_ALT_F9:
-			runToText(askWhereTo());
+			runToText(askRunAddress());
 			break;
 		case K_CTRL_F2:
 			startAgain();

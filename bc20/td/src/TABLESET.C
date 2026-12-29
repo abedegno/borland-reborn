@@ -3,12 +3,8 @@
 /* TABLESET.C: puts the current symbol table away, so that that of another module can take its place, and takes it again.
    No code calls these functions */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C3.H"
+#include "SYMLOAD.H"
+#include "LOADPROG.H"
 
 static savedTable *current = 0;
 

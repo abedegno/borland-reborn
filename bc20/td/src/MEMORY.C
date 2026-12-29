@@ -3,12 +3,9 @@
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */
 #include <alloc.h>
 #include <dos.h>
-#include "TD.H"
+#include "MENUS.H"
+#include "STACKWIN.H"
 
-extern char menusOpen;
-extern char boxShows;
-extern void far *_heapbase;		/* C0's: where the far heap begins */
-extern void far *heapStart;
 extern list *farBlocks;			/* segments and offsets in turn */
 
 /* a block of zeros, or 0 */
@@ -49,9 +46,9 @@ int far pascal enoughMemory(register int size)
 	register unsigned needed;
 
 	needed = menusOpen ? boxShows ? size * 2 : size * 3 / 2 + 512 : size + 1024;
-	if (needed && coreleft() < needed) {
+	if (needed && freeMemory() < needed) {
 		forgetClosed();
-		if (coreleft() < needed)
+		if (freeMemory() < needed)
 			return 0;
 	}
 	return 1;
@@ -68,7 +65,7 @@ int far haveMemory(void)
 
 void far startFarBlocks(void)
 {
-	heapStart = _heapbase;
+	heapStart = _brklvl;
 	farBlocks = newList(0);
 }
 

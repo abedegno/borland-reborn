@@ -2,8 +2,9 @@
 /* opts: -mm -O -d -Y -Z */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>
-#include "TD.H"
-#include "A4.H"
+#include "EMS.H"
+#include "REMOTE.H"
+#include "TOOLS.H"
 
 #define EMS		0x67
 /* functions of the EMS driver, in AH; in AH it returns 0 or an error */

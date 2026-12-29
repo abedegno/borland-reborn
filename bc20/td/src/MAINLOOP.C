@@ -2,28 +2,17 @@
 /* opts: -mm -O -d -Y -Z */
 /* MAINLOOP.C: waits for keys and the mouse, and gives what comes to the menus and to the current window; and the menu
    line */
-#include "B2.H"
-#include "B4.H"
-#include "C5.H"
+#include "TOOLS.H"
+#include "COMMANDS.H"
+#include "KEYLOG.H"
+#include "LOADPROG.H"
+#include "CONFIG.H"
 
-extern struct hints mainHints;		/* 1FE4h */
-extern char startingUp;			/* the screen has not been drawn yet */
-extern char ctrlBreakHit, breakWanted;
-extern char configurationRead;		/* 9730h: 0: the name of the configuration file was no good */
-extern char ctrlShortcuts;		/* 2D22h: an option: Ctrl and a letter choose from the local menu */
-
-int far upperCase(int c);
-int far hasProgramName(void);
-void far takeScreenBack(void);
-void far flushKeysIfNeeded(void);	/* KEYLOG.C */
-void far pascal sayWhatFailed(int number);	/* LOADUI.C */
 #define BAD_CONFIGURATION 30		/* messages */
 
 #define HELP_NO_WINDOW	2		/* number of a help text */
 
 char scrolling;				/* the mouse is held at the edge of a pane, and the pane has scrolled already */
-
-#define PANE(w)		((pane *)listItem((w)->panes, (w)->pane))
 
 #define BAR_WIDTH	68		/* columns for the menu line's items */
 
@@ -406,8 +395,6 @@ int far menuBefore(void)
 {
 	return previousItem(mainMenu);
 }
-
-#define STATE_WIDTH	11		/* columns at the right for drawState() */
 
 /* the menu line, but only into the image of the screen */
 void far drawKeyLine(void)

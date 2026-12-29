@@ -1,7 +1,8 @@
 /* target: ovr157 */
 /* opts: -mm -O -d -Y -Z */
 /* BITFIELD.C: bit fields in the memory of the debugged program */
-#include "TD.H"
+#include "PROGRAM.H"
+#include "TYPES.H"
 
 /* put VALUE into the bits of MASK of the word at WHERE */
 void far pascal writeBitField(register unsigned mask, register unsigned value, address *where)

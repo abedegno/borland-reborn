@@ -1,7 +1,7 @@
 /* data: DS:09DC */
 /* opts: -mm -O -d -Y -Z */
 /* WINCHARS.C: the characters of frames and lines, and how lines are joined where they meet */
-#include "B5.H"
+#include "WINDOWS.H"
 
 unsigned char lineArrow = 0x10;		/* marks the line where the program stands */
 unsigned char verticalLine = 0xB3;

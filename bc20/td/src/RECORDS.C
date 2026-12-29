@@ -2,8 +2,17 @@
 /* opts: -mm -O -d -Y -Z */
 /* RECORDS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
    current module and language. The odd names (symbolNumberName) give the overlay's entries their order */
-#include "TD.H"
-#include "E1.H"
+#include "SYMBOLS.H"
+#include "COMMANDS.H"
+#include "FILES.H"
+#include "PROGRAM.H"
+#include "SYMLOAD.H"
+#include "UNMANGLE.H"
+#include "CLASSES.H"
+#include "WINPROG.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 moduleRecord far * far pascal moduleRecordAt(register int number)
 {
@@ -167,7 +176,7 @@ void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
 	used = 0;
 	if (!(debugInfo.flags & DF_CPP)) {
 		if (isMemberFunction(type = typeNumbered(s->type))) {
-			nameText(typeNumbered(type->unknown8[0])->name, to);
+			nameText(typeNumbered(type->more[0])->name, to);
 			strcat(to, language == LANGUAGE_PASCAL ? dotText : colonsText);
 			used = strlen(to);
 			to += used;

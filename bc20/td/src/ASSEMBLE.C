@@ -7,16 +7,7 @@
    This one source fills two overlays: with #pragma codeseg the second one gets what came with the processors from the 80286
    on, except the few instructions of the 80186. The names of the variables and functions are chosen for the order in which the
    compiler lays them out */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "F2.H"
-#include "E3.H"
-#include "E2.H"
-#include "E6.H"
-#include "F1.H"
+#include "ASSEMBLE.H"
 
 /* ---- other names for instructions, and what they stand for */
 static char *setAliases[] = {
@@ -147,7 +138,7 @@ static unsigned char bitCodes[] = {4, 7, 6, 5};	/* bt, btc, btr, bts: the middle
 /* ---- the 8086: by the opcode, which operands it takes. The names are those of OK_, shorter */
 #define NONE		OK_NONE
 #define REG8		OK_REG8
-#define REG16		OK_REG16
+#define R16		OK_REG16
 #define SEGMENT		OK_SEGMENT
 #define CONSTANT	OK_CONSTANT
 #define MEMORY		OK_MEMORY
@@ -161,31 +152,31 @@ static unsigned char bitCodes[] = {4, 7, 6, 5};	/* bt, btc, btr, bts: the middle
 #define RM16		OK_RM16
 #define NEVER		OK_NEVER
 static unsigned char firstOperands[128] = {
-/* 00 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(SEGMENT, SEGMENT),
-/* 08 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(SEGMENT, NEVER),
-/* 10 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(SEGMENT, SEGMENT),
-/* 18 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(SEGMENT, SEGMENT),
-/* 20 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(NONE, NONE),
-/* 28 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(NONE, NONE),
-/* 30 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(NONE, NONE),
-/* 38 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(AL, AX), TWO(NONE, NONE),
-/* 40 */	TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16),
-/* 48 */	TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16),
-/* 50 */	TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16),
-/* 58 */	TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16),
+/* 00 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(SEGMENT, SEGMENT),
+/* 08 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(SEGMENT, NEVER),
+/* 10 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(SEGMENT, SEGMENT),
+/* 18 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(SEGMENT, SEGMENT),
+/* 20 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(NONE, NONE),
+/* 28 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(NONE, NONE),
+/* 30 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(NONE, NONE),
+/* 38 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(AL, AX), TWO(NONE, NONE),
+/* 40 */	TWO(R16, R16), TWO(R16, R16), TWO(R16, R16), TWO(R16, R16),
+/* 48 */	TWO(R16, R16), TWO(R16, R16), TWO(R16, R16), TWO(R16, R16),
+/* 50 */	TWO(R16, R16), TWO(R16, R16), TWO(R16, R16), TWO(R16, R16),
+/* 58 */	TWO(R16, R16), TWO(R16, R16), TWO(R16, R16), TWO(R16, R16),
 /* 60 */	TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(NEVER, NEVER),
 /* 68 */	TWO(CONSTANT, NEVER), TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(NEVER, NEVER),
 /* 70 */	TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT),
 /* 78 */	TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT),
 /* 80 */	TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(RM8, RM16), TWO(RM8, RM16),
-/* 88 */	TWO(RM8, RM16), TWO(REG8, REG16), TWO(RM16, REG16), TWO(SEGMENT, RM16),
-/* 90 */	TWO(NONE, REG16), TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16),
+/* 88 */	TWO(RM8, RM16), TWO(REG8, R16), TWO(RM16, R16), TWO(SEGMENT, RM16),
+/* 90 */	TWO(NONE, R16), TWO(R16, R16), TWO(R16, R16), TWO(R16, R16),
 /* 98 */	TWO(NONE, NONE), TWO(FAR, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
 /* A0 */	TWO(AL, AX), TWO(DIRECT, DIRECT), TWO(NONE, NONE), TWO(NONE, NONE),
 /* A8 */	TWO(AL, AX), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
 /* B0 */	TWO(REG8, REG8), TWO(REG8, REG8), TWO(REG8, REG8), TWO(REG8, REG8),
-/* B8 */	TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16), TWO(REG16, REG16),
-/* C0 */	TWO(NEVER, NEVER), TWO(CONSTANT, NONE), TWO(REG16, REG16), TWO(RM8, RM16),
+/* B8 */	TWO(R16, R16), TWO(R16, R16), TWO(R16, R16), TWO(R16, R16),
+/* C0 */	TWO(NEVER, NEVER), TWO(CONSTANT, NONE), TWO(R16, R16), TWO(RM8, RM16),
 /* C8 */	TWO(NEVER, NEVER), TWO(CONSTANT, NONE), TWO(NONE, CONSTANT), TWO(NONE, NONE),
 /* D0 */	TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(NONE, NONE), TWO(NEVER, NONE),
 /* D8 */	TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT), TWO(CONSTANT, CONSTANT),
@@ -195,14 +186,14 @@ static unsigned char firstOperands[128] = {
 /* F8 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NEVER, NEVER)
 };
 static unsigned char secondOperands[128] = {
-/* 00 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
-/* 08 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NEVER),
-/* 10 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
-/* 18 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
-/* 20 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
-/* 28 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
-/* 30 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
-/* 38 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 00 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 08 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NEVER),
+/* 10 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 18 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 20 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 28 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 30 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
+/* 38 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(CONSTANT, CONSTANT), TWO(NONE, NONE),
 /* 40 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
 /* 48 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
 /* 50 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
@@ -211,8 +202,8 @@ static unsigned char secondOperands[128] = {
 /* 68 */	TWO(NONE, NEVER), TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(NEVER, NEVER),
 /* 70 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
 /* 78 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
-/* 80 */	TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(REG8, REG16), TWO(REG8, REG16),
-/* 88 */	TWO(REG8, REG16), TWO(RM8, RM16), TWO(SEGMENT, MEMORY), TWO(RM16, NONE),
+/* 80 */	TWO(NEVER, NEVER), TWO(NEVER, NEVER), TWO(REG8, R16), TWO(REG8, R16),
+/* 88 */	TWO(REG8, R16), TWO(RM8, RM16), TWO(SEGMENT, MEMORY), TWO(RM16, NONE),
 /* 90 */	TWO(NONE, AX), TWO(AX, AX), TWO(AX, AX), TWO(AX, AX),
 /* 98 */	TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE), TWO(NONE, NONE),
 /* A0 */	TWO(DIRECT, DIRECT), TWO(AL, AX), TWO(NONE, NONE), TWO(NONE, NONE),
@@ -470,8 +461,8 @@ int far pascal encodeFloatOpcode(int n)
 			case FF_QWORD:
 			case FF_TBYTE:
 			case FF_NO_SIZE:
-				if ((operand1.size == KW_WORD && form == FF_WORD || operand1.size == KW_DWORD && form == FF_DWORD
-				     || operand1.size == KW_QWORD && form == FF_QWORD || operand1.size == KW_TBYTE && form == FF_TBYTE
+				if ((operand1.size == AK_WORD && form == FF_WORD || operand1.size == AK_DWORD && form == FF_DWORD
+				     || operand1.size == AK_QWORD && form == FF_QWORD || operand1.size == AK_TBYTE && form == FF_TBYTE
 				     || operand1.size == 0 && form == FF_NO_SIZE)
 				    && operand1.kind == OK_MEMORY && operand2.kind == OK_NONE) {
 					emitByte(fpuStart);
@@ -536,8 +527,8 @@ int far pascal servesAs(register operand *o, register unsigned char kind)
 {
 	if (o->kind == kind)
 		return 1;
-	if (o->kind == OK_MEMORY && (o->size != KW_BYTE && kind == OK_RM16
-				     || o->size != KW_WORD && o->size != KW_DWORD && kind == OK_RM8))
+	if (o->kind == OK_MEMORY && (o->size != AK_BYTE && kind == OK_RM16
+				     || o->size != AK_WORD && o->size != AK_DWORD && kind == OK_RM8))
 		return 1;
 	if (o->kind == OK_REG8 && (kind == OK_RM8 || kind == OK_AL && o->number == 0 || kind == OK_CL && o->number == 1))
 		return 1;
@@ -592,7 +583,7 @@ static void near pascal emitOpcode(int opcode)
 	if (opcode < 0x100)
 		emitByte(opcode);
 	else {
-		isWord = operand1.kind == OK_REG16 || operand1.kind == OK_MEMORY && operand1.size == KW_WORD;
+		isWord = operand1.kind == OK_REG16 || operand1.kind == OK_MEMORY && operand1.size == AK_WORD;
 		switch ((opcode - 0x100) >> 3) {
 		case 0:
 			if (isWord)
@@ -687,12 +678,12 @@ int far pascal encode8086Opcode(int n)
 						if ((operand1.kind == OK_MEMORY || operand1.kind == OK_REG16 || operand1.kind == OK_REG8)
 						    && operand2.kind == OK_CONSTANT) {
 							if (operand1.size == 0 && operand2.number > 0xFF)
-								operand1.size = KW_WORD;
+								operand1.size = AK_WORD;
 							if (operand1.size == 0)
 								setError(ERROR_SIZE);
-							if (operand1.size == KW_BYTE && (operand2.number > 0xFF || operand2.number < -0x7F))
+							if (operand1.size == AK_BYTE && (operand2.number > 0xFF || operand2.number < -0x7F))
 								setError(ERROR_CONSTANT);
-							opcode = operand1.size == KW_BYTE ? 0x80
+							opcode = operand1.size == AK_BYTE ? 0x80
 								: operand2.number >= -0x80 && operand2.number <= 0x7F ? 0x83 : 0x81;
 							form |= opcode == 0x81 ? F_GROUP_WORD : F_GROUP_BYTE;
 							goto found;
@@ -712,7 +703,7 @@ int far pascal encode8086Opcode(int n)
 								form |= F_GROUP;
 								opcode = 0xD0;
 							}
-							if (operand1.size == KW_WORD)
+							if (operand1.size == AK_WORD)
 								opcode |= 1;
 							if (operand2.kind == OK_REG8)
 								opcode |= 2;
@@ -722,10 +713,10 @@ int far pascal encode8086Opcode(int n)
 					case 2:				/* test, not, neg, mul, imul, div, idiv */
 						if (operand1.size == 0 && operand2.size == 0)
 							setError(ERROR_SIZE);
-						opcode = operand1.size == KW_WORD ? 0xF7 : 0xF6;
+						opcode = operand1.size == AK_WORD ? 0xF7 : 0xF6;
 						if (form == GROUP(5) && operand1.kind == OK_REG16
 						    && (operand3.kind == OK_CONSTANT && (operand2.kind == OK_REG16 || operand2.kind == OK_MEMORY)
-							&& operand2.size != KW_BYTE
+							&& operand2.size != AK_BYTE
 							|| operand3.kind == OK_NONE && (operand2.kind == OK_CONSTANT
 											|| operand2.kind == OK_REG16 || operand2.kind == OK_MEMORY))) {
 							form = operand2.kind == OK_CONSTANT || operand3.kind == OK_CONSTANT ? F_IMUL_BY : F_IMUL;
@@ -737,7 +728,7 @@ int far pascal encode8086Opcode(int n)
 								goto found;
 							}
 							if (operand2.kind == OK_CONSTANT) {
-								form |= operand1.size == KW_BYTE ? F_GROUP_BYTE : F_GROUP_WORD;
+								form |= operand1.size == AK_BYTE ? F_GROUP_BYTE : F_GROUP_WORD;
 								goto found;
 							}
 						}
@@ -747,7 +738,7 @@ int far pascal encode8086Opcode(int n)
 							switch (opcode & 7) {
 							case 2:		/* near */
 							case 4:
-								if (operand1.kind == OK_MEMORY && (operand1.size == 0 || operand1.size == KW_WORD)
+								if (operand1.kind == OK_MEMORY && (operand1.size == 0 || operand1.size == AK_WORD)
 								    || operand1.kind == OK_REG16) {
 									form |= F_GROUP;
 									opcode = 0xFF;
@@ -756,7 +747,7 @@ int far pascal encode8086Opcode(int n)
 								break;
 							case 3:		/* far */
 							case 5:
-								if (operand1.kind == OK_MEMORY && operand1.size == KW_DWORD) {
+								if (operand1.kind == OK_MEMORY && operand1.size == AK_DWORD) {
 									form |= F_GROUP;
 									opcode = 0xFF;
 									goto found;
@@ -770,11 +761,11 @@ int far pascal encode8086Opcode(int n)
 									goto wordOrByte;
 								break;
 							case 6:
-								if (operand1.size != KW_BYTE) {
+								if (operand1.size != AK_BYTE) {
 	wordOrByte:
 									form |= F_GROUP;
-									opcode = (opcode & 7) == 6 || operand1.size == KW_WORD ? 0xFF : 0xFE;
-									if (operand1.size == KW_DWORD)
+									opcode = (opcode & 7) == 6 || operand1.size == AK_WORD ? 0xFF : 0xFE;
+									if (operand1.size == AK_DWORD)
 										dwordOperands++;
 									goto found;
 								}
@@ -787,7 +778,7 @@ int far pascal encode8086Opcode(int n)
 			form = -1;
 		}
 found:
-		if ((opcode == 0x8F || opcode == 0xC7) && operand1.size == KW_DWORD)
+		if ((opcode == 0x8F || opcode == 0xC7) && operand1.size == AK_DWORD)
 			dwordOperands++;
 		emitPrefixes();
 		if (opcode == 0x68 && operand1.number < 0x80) {
@@ -911,7 +902,7 @@ found:
 			emitModrmBytes(&operand2, operand1.number & 7);
 			break;
 		case F_CALL:
-			if (operand1.size == KW_DWORD) {
+			if (operand1.size == AK_DWORD) {
 				assembledBytes[0] = 0x9A;
 				emitFar();
 			} else
@@ -920,7 +911,7 @@ found:
 		case F_JMP:
 			if (!emitShort())
 				assembledBytes[0] = 0xEB;
-			else if (operand1.size == KW_DWORD) {
+			else if (operand1.size == AK_DWORD) {
 				assembledBytes[0] = 0xEA;
 				emitFar();
 			} else
@@ -1032,7 +1023,7 @@ int far pascal encode386(int n)
 		emitNewByte(0x0F);
 		emitNewByte(old);
 		form = forms386[pairIndex];
-		if (form == F3_EXTEND_BYTE && operand2.size != KW_BYTE)
+		if (form == F3_EXTEND_BYTE && operand2.size != AK_BYTE)
 			form = F3_EXTEND_WORD;
 		if (!servesAs(&operand1, operands386[form].first) || !servesAs(&operand2, operands386[form].second))
 			wrong++;
@@ -1057,7 +1048,7 @@ int far pascal encode386(int n)
 			break;
 		case F3_EXTEND_BYTE:
 		case F3_EXTEND_WORD:
-			if (operand2.size == KW_WORD)
+			if (operand2.size == AK_WORD)
 				endAt[-1] |= 1;
 			emitModrmBytes(&operand2, operand1.number);
 			break;

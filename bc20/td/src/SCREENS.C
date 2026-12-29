@@ -3,10 +3,15 @@
 /* SCREENS.C: the debugger's screen and the program's. Either they are pages of one adapter, or on two adapters, or
    the contents are copied */
 #include <dos.h>
-#include "B5.H"
-#include "A3.H"
+#include "SCREEN.H"
+#include "PROGRAM.H"
+#include "MESSAGES.H"
+#include "VIDEO.H"
+#include "MOUSE.H"
+#include "MENUS.H"
+#include "VECTORS.H"
+#include "WATCHES.H"
 
-#define PIC_MASK	0x21
 #define IRQ0_1		3			/* the timer and the keyboard */
 #define BIOS_EQUIPMENT	(*(unsigned char far *)MK_FP(0x40, 0x10))
 #define EQ_DISPLAY	0x30
@@ -19,9 +24,6 @@
 rectangle ownScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 rectangle largestScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 unsigned screenSegment = 0;
-
-extern unsigned char desktopCharacter;	/* 2D20h */
-extern unsigned char allowSnow;			/* 2D28h: do not wait for the retrace */
 
 /* does the debugger's screen have more than 25 lines? */
 int far isTall(void)

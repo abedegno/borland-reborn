@@ -2,28 +2,21 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */
-#include "B2.H"
-#include "B4.H"
-#include "C5.H"
+#include "MESSAGES.H"
+#include "COMMANDS.H"
+#include "HELP.H"
+#include "TASKS.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "LOADPROG.H"
+#include "GETINFO.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
-extern char startingUp;			/* 1FA6h: the screen has not been drawn yet */
-extern char errorBoxRuns, outOfMemoryShows;
-extern char ctrlBreakHit, breakWanted;
-extern char recordsKeys, playsKeys;	/* the keys of the program are recorded or played */
-extern char statusToShow;		/* why the program stopped is still to be shown */
 extern char option2D25;			/* saved, set and restored here, and used nowhere else */
 
-int far biosKey(int function);
 #define GET_KEY		0
-#define KEY_WAITS	1
 #define GET_SHIFTS	2
-void far nextTask(void);
-void far leave(void);
-int far mayLeaveWindows(void);
-void far showMouseAgain(void);
-void far showState(void);
-void far cursorOff(void);
-int far showStatus(void);		/* RUN.C */
 
 #define HELP_INDEX	1		/* number of a help text: the index (inferred) */
 

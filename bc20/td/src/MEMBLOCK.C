@@ -1,12 +1,8 @@
 /* target: ovr161 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. The names give the stub order */
-#include "TD.H"
-#include "E1.H"
-#include "C2.H"
-
-int _read(int file, void *to, unsigned n);
-int _write(int file, void *from, unsigned n);
+#include <io.h>
+#include "PROGRAM.H"
 
 #define PART	128
 
@@ -48,7 +44,7 @@ int far pascal loadMemory(register int file, address to, long n)
 
 	while (n > 0) {
 		part = n < PART ? n : PART;
-		if (_read(file, buffer, part) != part)
+		if (read(file, buffer, part) != part)
 			return -1;
 		writeBlock(buffer, &to, part);
 		to.offset += PART;
@@ -65,7 +61,7 @@ int far pascal storeMemory(register int file, address from, long n)
 	while (n > 0) {
 		part = n < PART ? n : PART;
 		readBlock(buffer, &from, part);
-		if (_write(file, buffer, part) != part)
+		if (write(file, buffer, part) != part)
 			return -1;
 		from.offset += PART;
 		n -= part;

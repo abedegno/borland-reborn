@@ -3,10 +3,8 @@
 /* ERRTEXT.C: the error messages, and the titles of the boxes that ask for something. Each text is a far variable, so it gets a
    segment of its own and takes no room in DGROUP. Code names a message by its number in errors[] or headings[]. */
 /* a text, and the number of its topic in the help file */
-typedef struct {
-	char far *text;
-	int help;
-} message;
+#include "MESSAGES.H"
+#include "TEXTS.H"
 
 /* MSGTEXT.C has these, because its tables use them as well */
 /* `far' belongs to one name only: with it in front of the list the linker would look for the others in DGROUP */
@@ -14,7 +12,6 @@ extern char far pickSymbolName[], far noPreviousSearch[], far searchNotFound[], 
 	far enterSearchBytes[];
 
 /* near texts, which other files use too */
-extern char cannotChangeText[];		/* "Cannot be changed" */
 extern char enterConditionText[];	/* "Enter expression for conditional breakpoint" */
 
 /* those that the tables have more than once, or not in this order */

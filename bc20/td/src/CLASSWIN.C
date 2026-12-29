@@ -3,7 +3,14 @@
 /* also target: ovr113 */
 /* CLASSWIN.C: the window for a class or, in Pascal, an object type: its data members above, its functions below. The
    functions of the panes are in an overlay of their own, ovr113 */
-#include "D5.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
+#include "LISTPANE.H"
+#include "CLASSES.H"
+#include "VALUETXT.H"
+#include "INSPECT.H"
+#include "CLASSWIN.H"
+#include "TEXTS.H"
 
 typedef struct {
 	int class;

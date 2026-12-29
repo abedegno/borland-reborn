@@ -1,8 +1,15 @@
 /* target: ovr142 */
 /* opts: -mm -O -d -Y -Z */
 /* SYMBOLS.C: finds symbols by name and scopes by address, and works out where a symbol is */
-#include "TD.H"
-#include "E1.H"
+#include "FILES.H"
+#include "PROGRAM.H"
+#include "UNMANGLE.H"
+#include "CLASSES.H"
+#include "OVERLAYS.H"
+#include "PASUNITS.H"
+#include "WINPROG.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 /* the order of NAME and the name with this number. With prefixLength only so many characters count; then a longer
    name without a $ behind them and a member function do not count as found */
@@ -383,7 +390,7 @@ void far pascal programStartPlace(register address *to)
 		language = m ? m->language : -1;
 		if (!startAtEntry) {
 			type = typeKind(type);
-			if ((type == TID_FUNCTION || type == TID_MEMBER_POINTER || type == TID_LABEL)
+			if ((type == TID_FUNCTION || type == TID_PROTOTYPE || type == TID_LABEL)
 					&& (language == LANGUAGE_C || language == LANGUAGE_CPP || (debugInfo.flags & DF_UNDERBAR)))
 				return;
 		}

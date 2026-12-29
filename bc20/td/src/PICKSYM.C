@@ -1,10 +1,11 @@
 /* target: ovr151 */
 /* opts: -mm -O -d -Y -Z */
 /* PICKSYM.C: which symbol a name means, when the program stands in some place; entries of the lists of variables */
-#include "B4.H"
-#include "E1.H"
-#include "A2.H"
-#include "E8.H"
+#include "ASK.H"
+#include "UNMANGLE.H"
+#include "EXPR.H"
+#include "PASUNITS.H"
+#include "INSPECT.H"
 
 /* the first value of a TYPE that can number an array or a set, and how many there are; 0 if it cannot */
 int far pascal rangeValues(int type, register long *first, register long *count)
@@ -127,7 +128,6 @@ int far pascal lookForTypeName(register char *name, register address *at)
 }
 
 typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList() wants them. These two ignore CONTEXT */
-typedef int (far *lineCounter)(void far *context);
 
 /* the name of the Nth match, for the list to choose from */
 char * far matchName(register int n)

@@ -1,5 +1,8 @@
-/* HWBREAK.H: package E7: breakpoints in hardware, which a driver looks after (HWBREAK.C, ovr085). Include it after C2.H.
-   ../tdh386 has the other side for the 80386 */
+/* HWBREAK.H: breakpoints in hardware, which a driver looks after (HWBREAK.C, ovr085). ../tdh386 has the other side for the 80386 */
+#ifndef HWBREAK_H
+#define HWBREAK_H
+
+#include "BREAKS.H"
 
 /* ---- what is written to the driver */
 typedef struct {
@@ -65,3 +68,8 @@ int far activateHardwareBreaks(void);		/* the breakpoints begin to work */
 int far stopHardwareBreaks(void);
 void far closeDriver(void);
 int far hardwareCounts(void);			/* the driver looks at passCount */
+extern unsigned char hardwareNumber;	/* 86FBh: which hardware breakpoint, HARDWARE_ */
+#define HARDWARE_KEY	0xFF		/* none: the button of the hardware debugger */
+#define HARDWARE_STUCK	0xFE
+
+#endif

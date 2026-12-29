@@ -1,18 +1,29 @@
 /* target: ovr128 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
-   C5.H describes the file and the variables */
+   CONFIG.H describes the file and the variables */
+#include <io.h>
 #include <dos.h>
 #include <fcntl.h>
 #include <sys\stat.h>
-#include "B4.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
-#include "C5.H"
+#include "WINDOWS.H"
+#include "TOOLS.H"
+#include "ASK.H"
+#include "FILEWIN.H"
+#include "LOGWIN.H"
+#include "SYMLOAD.H"
+#include "LOADPROG.H"
+#include "MSGWIN.H"
+#include "BREAKWIN.H"
+#include "WATCHES.H"
+#include "CLASSWIN.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "HISTWIN.H"
+#include "FPUWIN.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 #define FILE_NAME_ROOM	82		/* for a name; the longest one is cut to leave room for the extension */
 #define LONGEST_NAME	76
@@ -21,36 +32,6 @@
 #define SAVE_FAILED	26		/* messages: "Error saving configuration" */
 #define BAD_FILE_NAME	30		/* "Bad configuration file name" */
 #define TITLE_CONFIGURATION 6		/* listTitles: "Enter name of configuration file" */
-
-int close(int file);
-int open(char *name, int access, ...);
-int far pascal readMacros(int file, int size);		/* KEYS.C: how many bytes were taken */
-int far pascal readMacroKeys(int file, int size);
-int far pascal writeMacros(int file);
-
-/* what opens a window of each kind, at a place whose size is AT; 0 for no place */
-int far pascal openSizedLog(place *at);		/* the Log window */
-int far pascal openWatchesWindow(place *size);		/* the Watches window */
-int far pascal openCoprocessorWindow(place *at);		/* the coprocessor window */
-int far pascal openStack(place *size);		/* the Stack window */
-int far pascal openRegistersAlone(place *at);		/* the Registers window */
-int far pascal newHistoryWindow(place *size);		/* the History window */
-int far pascal openMessagesWindowSized(place *at);		/* the window of Windows messages */
-int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* a CPU window */
-int far pascal makeDumpWindow(address *data, place *at, char another);	/* a Dump window */
-int far pascal newFileWindow(char *name, place *at);	/* a File window; NAME becomes its own */
-int far pascal openBreakpointWindow(int n, place *size);	/* the Breakpoints window */
-int far pascal openVariableWindow(place *at);			/* a Variables window */
-int far pascal openHierarchyWindow(place *size, int class);	/* the Hierarchy window */
-int far pascal howCpuMixes(window *w);			/* of a CPU window: the mode for makeCpuWindow() */
-void far set32BitRegisters(void);				/* the current window shows the registers of a 386 */
-int far longRegistersOf(window *w);				/* it does */
-
-extern char configurationText[];	/* 5939h: "Turbo Debugger configuration file" and Ctrl-Z */
-extern char configurationMask[];	/* 5B9Fh: "*.td" */
-extern char configurationExtension[];	/* 5BA4h: "td" */
-extern char defaultConfiguration[];	/* 580Dh: "tdconfig.td" */
-extern colourSet *secondColours;	/* TOOLS.C: for the other one of two screens */
 
 typedef int (far pascal *opener)(place *at);
 static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but a place */
@@ -475,7 +456,7 @@ char * far pickExistingConfiguration(void)
 	return name;
 }
 
-static int far saveFrame(register window *w, register int file)
+static int far writeFrame(register window *w, register int file)
 {
 	writeRecordToFile(file, CR_KIND, sizeof(w->kind), &w->kind);
 	if (w->flags & (WF_ZOOMED | WF_ICON)) {
@@ -500,10 +481,10 @@ static int far saveWindow(register window *w, register int file)
 	if (w->flags & WF_CLOSED)
 		return 1;
 	writeRecordToFile(file, CR_WINDOW, 0, 0);
-	if (saveFrame(w, file)) {
+	if (writeFrame(w, file)) {
 		switch (w->kind) {
 		case W_MODULE:
-			shownPlace(w, (modulePlace *)&line);
+			shownPlace(w, (sourcePlace *)&line);
 			writeRecordToFile(file, CR_PLACE, sizeof(line), &line);
 			break;
 		case W_FILE:

@@ -3,17 +3,16 @@
 /* NOPROG.C: the debugger without a program. There is still a PSP, with nothing behind it, so that the user can look at
    memory and run what he assembles */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C3.H"
+#include "TARGET.H"
+#include "RUN.H"
+#include "SYMBOLS.H"
+#include "SYMLOAD.H"
+#include "LOADPROG.H"
+#include "REMOTE.H"
+#include "TOOLS.H"
 
 #define MONITOR_NEWPSP	0x19		/* function of TD386: a new PSP for the one in AX; 0 when it cannot */
 #define DOS_CHILDPSP	0x5500		/* makes a PSP at DX; SI is the end of its memory */
-#define PSP_END		2		/* in a PSP: the segment behind the program's memory */
-#define PSP_ENVIRONMENT	0x2C
 #define DUMMY_SIZE	0x1000		/* paragraphs */
 
 /* target->makePsp when the program is on the other machine */
@@ -56,7 +55,7 @@ void far makeProgramPsp(void)
 void far startWithoutProgram(void)
 {
 	ownPsp = getPsp();
-	routines->makePsp();
+	target->makePsp();
 	programAt = programCounter;
 	programState = PS_NONE;
 	setOwnTypes();

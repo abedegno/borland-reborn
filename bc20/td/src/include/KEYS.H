@@ -1,0 +1,126 @@
+/* KEYS.H: keys and macros (KEYS.C, seg015) */
+#ifndef KEYS_H
+#define KEYS_H
+
+#include "TD.H"
+
+/* ---- keys: the BIOS's scan code and character; ordinary characters without their scan code.
+   Alt and a letter: 110h for Q to 132h for M, in the order of the keyboard; Alt and a digit: 178h to 181h */
+
+#define K_CTRL_A	1
+#define K_CTRL_C	3
+#define K_CTRL_D	4
+#define K_CTRL_E	5
+#define K_CTRL_F	6
+#define K_CTRL_H	8
+#define K_CTRL_R	0x12
+#define K_CTRL_S	0x13
+#define K_CTRL_X	0x18
+#define K_CTRL_Y	0x19
+#define K_ESC		0x1B
+#define K_SHIFT_TAB	0x10F
+#define K_ALT_Q		0x110
+#define K_ALT_O		0x118
+#define K_ALT_D		0x120
+#define K_ALT_F		0x121
+#define K_ALT_H		0x123
+#define K_ALT_X		0x12D
+#define K_ALT_M		0x132
+#define K_F1		0x13B
+#define K_F2		0x13C
+#define K_F3		0x13D
+#define K_F4		0x13E
+#define K_F5		0x13F
+#define K_F6		0x140
+#define K_F7		0x141
+#define K_F8		0x142
+#define K_F9		0x143
+#define K_F10		0x144
+#define K_HOME		0x147
+#define K_UP		0x148
+#define K_PGUP		0x149
+#define K_LEFT		0x14B
+#define K_RIGHT		0x14D
+#define K_END		0x14F
+#define K_DOWN		0x150
+#define K_PGDN		0x151
+#define K_INS		0x152
+#define K_DEL		0x153
+#define K_SHIFT_F1	0x154
+#define K_CTRL_F5	0x162
+#define K_CTRL_F10	0x167
+#define K_ALT_F1	0x168
+#define K_ALT_F10	0x171
+#define K_CTRL_LEFT	0x173
+#define K_CTRL_RIGHT	0x174
+#define K_CTRL_END	0x175
+#define K_CTRL_PGDN	0x176
+#define K_CTRL_HOME	0x177
+#define K_ALT_1		0x178
+#define K_ALT_0		0x181
+#define K_ALT_MINUS	0x182
+#define K_ALT_EQUALS	0x183
+#define K_CTRL_PGUP	0x184
+#define K_BACKSPACE	0xE08
+#define K_TAB		0xF09
+#define K_ENTER		0x1C0D
+#define K_SHIFT_HOME	0x4737
+#define K_SHIFT_UP	0x4838
+#define K_SHIFT_PGUP	0x4939
+#define K_SHIFT_LEFT	0x4B34
+#define K_SHIFT_RIGHT	0x4D36
+#define K_SHIFT_END	0x4F31
+#define K_SHIFT_DOWN	0x5032
+#define K_SHIFT_PGDN	0x5133
+
+/* made up by the debugger */
+#define K_MENU		0x200		/* made up: a button was pressed that opens the menu */
+#define K_ALT_BLANK	0x2000		/* made up by ownCode() */
+#define K_CLICK		0x4000		/* made up: the mouse was pressed and released on one place */
+#define K_RIGHT_CLICK	0x4001		/* made up, as K_CLICK: a button other than the left one was released */
+#define K_DOUBLE_CLICK	0x4002
+#define K_PAGE_RIGHT		0x4003	/* made up for useBars() */
+#define K_PAGE_LEFT		0x4004
+#define K_NONE			0x7FFF	/* the key was dealt with */
+#define K_MOUSE		0x8000		/* made up: the mouse was moved */
+
+/* the BIOS's shift flags */
+#define SHIFT_SHIFT	3
+#define SHIFT_CTRL	4
+#define SHIFT_ALT	8
+#define SHIFT_ALL	(SHIFT_SHIFT | SHIFT_CTRL | SHIFT_ALT)
+
+/* ---- KEYS.C (seg015) */
+/* The debugger waits with keyWaits(), which does all that goes on meanwhile and gives the keys that work everywhere to
+   their commands; readKey() then takes the key. Macros put their keys between these and the BIOS */
+int far pascal altCharacter(int key);		/* the letter or digit that was pressed together with Alt, or 0 */
+void far askLeave(void);
+int far pascal readMacros(int file, int size);	/* 1 when they were read */
+int far pascal readMacroKeys(int file, int size);
+int far pascal writeMacros(int file);
+int far fetchKey(void);			/* waits; from waitingKey, a macro, or the BIOS */
+int far takeKey(void);			/* the same, and does what macros need: records the key, or runs its macro */
+int far createMacro(void);		/* commands of the Options menu */
+int far stopRecordingMacro(void);
+int far deleteMacro(void);
+int far deleteAllMacros(void);
+int far peekKey(void);			/* the next key stays where it is; or 0 */
+int far shiftKeys(void);		/* the BIOS's flags, SHIFT_ among them */
+int far pascal ownCode(int key);	/* the BIOS's key as a K_ */
+
+extern char macroState;			/* MACRO_ */
+#define MACRO_NONE	0
+#define MACRO_ASKS	1		/* the next key gets the new macro */
+#define MACRO_RECORDS	2
+#define MACRO_PLAYS	3
+#define MACRO_DELETES	4		/* the next key loses its macro */
+
+int far keyWaits(void);							/* seg015_0228 */
+int far readKey(void);							/* seg015_02B2 */
+int far pascal isDeleteKey(int key);					/* seg015_08E7: Del or Ctrl-Y */
+extern int waitingKey;					/* 89F2h: the next key, or 0 (seg015) */
+int far biosKey(int function);
+
+#define KEY_WAITS	1
+
+#endif

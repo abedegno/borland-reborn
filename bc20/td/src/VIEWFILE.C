@@ -8,32 +8,22 @@
    forwards or backwards, or begins again at the start */
 #include <fcntl.h>
 #include <io.h>
-#include "D3.H"
-#include "A4.H"
+#include "ASK.H"
+#include "MODWIN.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-int cdecl __abs__(int x);
 #define abs(x)		__abs__(x)
 
-#define SEEK_SET	0
-#define SEEK_CUR	1
-#define SEEK_END	2
 #define END_OF_DOS_TEXT	0x1A		/* Ctrl-Z */
 #define MOST		(LINE_SIZE - 1)	/* characters of a line */
 #define LONGEST_MARK	80
-#define PLAIN(w)	((w)->colours->unknown2 | (w)->colours->background)
-#define MARKED(w)	((w)->colours->unknown0 | (w)->colours->background2)
+#define PLAIN(w)	((w)->colours->sourceText | (w)->colours->background)
+#define MARKED(w)	((w)->colours->selectedText | (w)->colours->background2)
 
 /* a line of bytes: "00000: 00 00 00 00 00 00 00 00  ........" */
 #define FIRST_BYTE	7		/* columns */
 #define FIRST_CHARACTER	32
-
-#define K_CTRL_A	1
-#define K_CTRL_F	6
-#define K_CTRL_LEFT	0x173
-#define K_CTRL_RIGHT	0x174
-#define K_INS		0x152
-
-extern unsigned char lineArrow;	/* 9DCh */
 
 static char squeeze = 0;		/* expandTabs() makes one blank of tabs and of several blanks */
 
@@ -62,7 +52,7 @@ int far pascal openView(register fileView *v, char *name, int access)
 	f = openBufferedFile(name, access);
 	if (v && f) {
 		v->count = UNKNOWN_COUNT;
-		v->known = v->atLine = FILE_LINE(f);
+		v->known = v->atLine = f->line;
 		v->top = v->column = v->row = 0;
 		v->knownAt = seekPosition(f, 0L, SEEK_CUR);
 		return v->handle = f->handle;
@@ -75,10 +65,10 @@ void far pascal followFile(register fileView *v)
 {
 	register readFile *f;
 
-	if (v && (f = fileOfHandle(&v->handle)) != 0 && v->atLine != FILE_LINE(f) && v->kind != FV_BYTES) {
+	if (v && (f = fileOfHandle(&v->handle)) != 0 && v->atLine != f->line && v->kind != FV_BYTES) {
 		long line = v->atLine;
 
-		v->atLine = FILE_LINE(f);
+		v->atLine = f->line;
 		if (v->known < v->atLine) {
 			v->known = v->atLine;
 			v->knownAt = seekPosition(f, 0L, SEEK_CUR);
@@ -595,7 +585,7 @@ long far pascal seekLine(register fileView *v, long line)
 		v->atLine--;
 	while (v->atLine < line && readLineFromFile(oneLine, MOST, f))
 		v->atLine++;
-	FILE_LINE(f) = v->atLine;
+	f->line = v->atLine;
 	return v->atLine;
 }
 
@@ -656,7 +646,7 @@ long far pascal countLines(register fileView *v)
 	v->atLine = v->known;
 	while (readLineFromFile(oneLine, MOST, f))
 		v->atLine++;
-	FILE_LINE(f) = v->atLine;
+	f->line = v->atLine;
 	return v->atLine;
 }
 
@@ -701,7 +691,7 @@ int far pascal readLines(register fileView *v, register list **to, long first, i
 			v->known = v->atLine;
 			v->knownAt = seekPosition(f, 0L, SEEK_CUR);
 		}
-		FILE_LINE(f) = v->atLine;
+		f->line = v->atLine;
 	}
 	if ((n = listCount(*to)) < wanted && v->count == UNKNOWN_COUNT)
 		v->count = first + n;
@@ -912,7 +902,7 @@ int far pascal placeInLine(register fileView *v, unsigned line, int column)
 		seekLine(v, (long)(line - 1));
 		readLineFromFile(oneLine, MOST, f);
 		expandTabs(oneLine, 0, &column);
-		FILE_LINE(f) = ++v->atLine;
+		f->line = ++v->atLine;
 		return column;
 	}
 	return -1;
@@ -1071,7 +1061,7 @@ int far pascal searchFileView(window *w, register fileView *v, int again, list *
 						showCentred(w, v);
 						v->column = expandTabs(line, n, 0);
 						v->shift = shiftInto(v, 0, viewWidth(w, v));
-						FILE_LINE(f) = v->atLine;
+						f->line = v->atLine;
 						showView(w, v, PS_DRAW);
 						dispose(line);
 						return 1;
@@ -1080,7 +1070,7 @@ int far pascal searchFileView(window *w, register fileView *v, int again, list *
 				}
 				n = 0;
 			}
-			FILE_LINE(f) = v->atLine;
+			f->line = v->atLine;
 			dispose(line);
 		}
 	}
@@ -1099,7 +1089,7 @@ void far pascal changeBytes(window *w, register fileView *v, list **history)
 	if ((size = askBytes(&bytes, &listTitles[ASK_NEW_BYTES], history)) > 0 && (f = fileOfHandle(&v->handle)) != 0) {
 		seekToCursor(v);
 		lseek(f->handle, at = seekPosition(f, 0L, SEEK_CUR), SEEK_SET);
-		if (_write(f->handle, bytes, size) != size)
+		if (write(f->handle, bytes, size) != size)
 			showMessage(&errors[WRITE_ERROR]);
 		seekPosition(f, at, SEEK_SET);
 		dispose(bytes);

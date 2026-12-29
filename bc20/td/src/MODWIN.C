@@ -4,21 +4,25 @@
 /* MODWIN.C: the Module window, which shows the source of a module. The commands of its local menu are in ovr175, the choice
    of a module and what the tiled windows need in ovr176, and the functions of its pane in ovr177. VIEWFILE.C shows the file */
 #include <fcntl.h>
-#include "D3.H"
-#include "A4.H"
-#include "C2.H"
-#include "C3.H"
-#include "D6.H"
+#include "WINPROG.H"
+#include "MESSAGES.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "FILEWIN.H"
+#include "SYMLOAD.H"
+#include "EXPR.H"
+#include "OVERLAYS.H"
+#include "BREAKS.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "CONFIG.H"
+#include "SHELL.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-/* D2.H, E2.H and E3.H, which do not go together with D3.H */
-char * far askForWatch(void);
-int far storeWatchLine(char *text);
-char * far getInspectedVariable(void);
-int far pascal evaluateText(char *text, int complete);
-int far overloadNameHere(sourcePlace *p, int offset);	/* the name with its arguments, or 0 */
-int far pascal inspectExpression(char *text);
-void far pascal toStubAddress(address *at);		/* C3.H: this part of it is only there with C1.H */
-int far pascal editFile(char *name);	/* DOSSHELL.C: runs the user's editor; 0 when he has given none */
 int getftime(int file, long *to);
 
 /* what a Module window keeps */
@@ -35,8 +39,8 @@ typedef struct {
 #define THE_LINE(v)	((int)(v)->top + (v)->row + 1)	/* of the cursor, from 1 on */
 
 /* the colours of a line, and of one with a breakpoint */
-#define C_LINE(w)	((w)->colours->unknown2 | (w)->colours->background)
-#define C_BREAKPOINT(w)	((w)->colours->unknown0 | (w)->colours->unknown12[1])
+#define C_LINE(w)	((w)->colours->sourceText | (w)->colours->background)
+#define C_BREAKPOINT(w)	((w)->colours->selectedText | (w)->colours->breakpointBackground)
 
 #define READ_TEXT	(O_RDONLY | O_BINARY)
 #define TITLE_SIZE	81
@@ -44,21 +48,17 @@ typedef struct {
 /* messages */
 #define NO_SOURCE	31		/* errors: "Source file %s not found" */
 #define NO_MODULES	32		/* "No modules have line number information" */
-#define NO_PROGRAM_YET	33		/* "No program loaded" */
 #define CANNOT_ADD	90		/* "DLL already in list" */
 #define NOT_LOADED	91		/* "DLL not loaded" */
 #define ASK_CODE	22		/* headings: "Enter address to position to" */
 #define PICK_MODULE	23		/* "Pick a module" */
 #define PICK_FILE	24		/* "Pick a source file" */
 
-extern unsigned programSp, programDs;	/* C1.H */
-
 char dialogNew;				/* the dialog has just been opened */
 window *tiledModule;
 sourcePlace selectedPlace;		/* the word that wordAtCursor() has found, with the number of the file ... */
 int namePosition;			/* ... and its column; -1: this is not to be used any more */
 
-extern char watchText[], inspectText[], gotoText[], searchText[], nextText[], editText[];
 extern menuItem moduleItems[];
 menu moduleMenu = { moduleItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
 menuItem moduleItems[] = {
@@ -293,12 +293,12 @@ void far pascal leaveModuleWindow(register window *w)
 	showModulePane(w, PS_LEAVE);
 }
 
-void far pascal shownPlace(window *w, modulePlace *to)
+void far pascal shownPlace(window *w, sourcePlace *to)
 {
 	register moduleData *d = w->data;
 
 	to->module = d->place.module;
-	to->unknown2 = d->place.file;
+	to->file = d->place.file;
 	to->line = cursorLine(d->view);
 }
 
@@ -421,7 +421,7 @@ static int near pickSourceModule(register int show)
 	register int n;
 
 	if (!hasProgramName() && !hasSymbolTable)
-		showMessage(&errors[NO_PROGRAM_YET]);
+		showMessage(&errors[NO_PROGRAM]);
 	else if (!sourceModules())
 		showMessage(&errors[NO_MODULES]);
 	else {
@@ -708,7 +708,6 @@ void far pascal updateArrowsIn(register sourcePlace *place)
 	findWindow((windowTest)redrawArrow, place);
 }
 
-#define CPU_CODE	1		/* a pane of the CPU window */
 int far pascal showCode(register address *at, char inside)
 {
 	sourcePlace place;
@@ -753,7 +752,7 @@ typedef struct {
 
 list *dllHistory = 0;
 extern dialogItem moduleDialogItems[];
-dialog moduleDialog = { { 7, 3 }, { 74, 19 }, 0, 0, 0, "Load module source or DLL symbols", moduleDialogItems };
+dialog moduleDialog = { { 7, 3 }, { 74, 19 }, 0, 0, 0, 0, "Load module source or DLL symbols", moduleDialogItems };
 dialogItem moduleDialogItems[] = {
 	{ DI_LIST, { 1, 1 }, { 15, 13 }, DF_STOP | DF_GROUP, "Source modules", 'S', { 0 }, 638, HT_PICK_MODULE },
 	{ DI_BUTTON, { 19, 2 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, "Load", 'L', { 0 }, 639, HT_MODULE_LOAD },

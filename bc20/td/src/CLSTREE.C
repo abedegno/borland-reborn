@@ -3,7 +3,8 @@
 /* CLSTREE.C: the tree of the classes, for the Hierarchy window. Each class has a list of its children here. The tree is
    not made as text: a line is looked for from the root when it is needed. No function that walks the tree calls itself:
    they keep on a list of their own where they were, all but the one that lists the parents of a class */
-#include "D5.H"
+#include "CLASSES.H"
+#include "CLASSWIN.H"
 
 /* where a walk goes on when it is through with the children of a class */
 typedef struct {
@@ -32,7 +33,7 @@ typedef struct {
 list *branchSizes;			/* for each line of the tree: how many lines its brothers have with all below them */
 list *parentLineList;			/* ancestors */
 int measuringDepth;			/* how many are in measuringParents */
-list *pendingParents;			/* visited: for countLines() and treeLineOfClass() */
+list *pendingParents;			/* visited: for countChildren() and treeLineOfClass() */
 char multipleParents;
 list *measuringParents;			/* visited: for measureTree() */
 unsigned levelOfLineDrawn;		/* from 1 on; also the level for listParents() */
@@ -137,7 +138,7 @@ static void near pascal goBack(int *place, list **children, list *walk, register
 		*children = 0;
 }
 
-/* one step of countLines(): as far as the next class that has children */
+/* one step of countChildren(): as far as the next class that has children */
 static void near pascal countStep(register list **children, int *place)
 {
 	unsigned n;
@@ -166,7 +167,7 @@ static void near pascal countStep(register list **children, int *place)
 }
 
 /* of the tree that begins with these classes */
-static int near pascal countLines(register list *children)
+static int near pascal countChildren(register list *children)
 {
 	int place = 1;
 	list *now = children;
@@ -194,7 +195,7 @@ static void near pascal measureStep(register list **children, int *place)
 			deepestLevel = openDepth;
 	}
 	for (; listCount(*children) >= n; n++, entry++) {
-		addItem(branchSizes, (void *)countLines(*children));
+		addItem(branchSizes, (void *)countChildren(*children));
 		if (DRAWN_BELOW(*entry) && (below = childrenOf(*entry & ~FIRST_PLACE)) != 0 && (v = newZeroed(sizeof(visited))) != 0) {
 			v->children = *children;
 			v->place = n;

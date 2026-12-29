@@ -1,7 +1,12 @@
 /* target: ovr101 */
 /* opts: -mm -O -d -Y -Z */
 /* EVALDLG.C: "Evaluate/modify" of the Data menu: works out an expression, and changes the variable that it names */
-#include "D2.H"
+#include "COMMANDS.H"
+#include "EXPR.H"
+#include "INSPECT.H"
+#include "MODWIN.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 #define EXPRESSION	0		/* the items of the dialog */
 #define RESULT		1
@@ -10,7 +15,6 @@
 #define CANCEL		4
 #define HELP		5
 #define MODIFY		6
-#define GO_TO(item)	((item) + 1)	/* answers of the handler: stay open, and go to that item */
 
 #define CAN_BE_CHANGED	2		/* evaluateText(): the expression is a variable */
 
@@ -21,11 +25,8 @@ unsigned evaluatedBitMask;
 list *oldTexts;
 int resultType;
 
-extern char cannotChangeText[];		/* 5B8Dh: "Cannot be changed" */
-extern char cText[], pascalText[], assemblerText[], cancelText[];
-
 extern dialogItem evaluateItems[];
-dialog evaluateDialog = { { 0, 0 }, { 61, 13 }, 1, 0, 0, 0, evaluateItems };
+dialog evaluateDialog = { { 0, 0 }, { 61, 13 }, 1, 0, 0, 0, 0, evaluateItems };
 dialogItem evaluateItems[] = {
 	{ DI_INPUT, { 1, 0 }, { 46, 3 }, DF_STOP | DF_GROUP, "Expression", 'p', { &oldTexts }, 167, 4 },
 	{ DI_INPUT, { 1, 5 }, { 46, 1 }, DF_STOP | DF_GROUP | DF_FROM_HISTORY, "Result", 'R', { 0 }, 168, 5 },

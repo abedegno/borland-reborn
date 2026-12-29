@@ -1,8 +1,8 @@
 /* target: ovr168 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line */
-#include "B4.H"
-#include "A3.H"
+#include "DIALOG.H"
+#include "ASK.H"
 
 typedef struct {
 	list **history;
@@ -11,7 +11,7 @@ typedef struct {
 	char *answer;
 } request;
 
-extern struct hints lineHints[];	/* 675Eh: the keys of an input line */
+extern hint lineHints[];	/* 675Eh: the keys of an input line */
 extern dialog textDialog;		/* 6776h: the input line, OK, Cancel and Help */
 
 #define LEAST_WIDTH	30
@@ -20,7 +20,7 @@ extern dialog textDialog;		/* 6776h: the input line, OK, Cancel and Help */
 #define HISTORY_LINES	5
 #define TEXT_LINE	232		/* number of the text in the last line of the screen */
 
-struct hints * far textHints(void)
+hint * far textHints(void)
 {
 	return lineHints;
 }

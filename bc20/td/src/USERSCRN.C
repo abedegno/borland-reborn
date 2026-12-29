@@ -1,9 +1,9 @@
 /* target: ovr186 */
 /* opts: -mm -O -d -Y -Z */
 /* USERSCRN.C: the command that shows the program's screen */
-#include "TD.H"
-
-extern char linkOpen, screenSwapping, displayMode;
+#include "MOUSE.H"
+#include "COMMANDS.H"
+#include "REMOTE.H"
 
 int far showUserScreen(void)
 {

@@ -1,11 +1,9 @@
 /* target: ovr146 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMBERS.C: the members of structures, unions and classes */
-#include "TD.H"
-#include "A2.H"
-#include "E1.H"
-#include "E8.H"
-#include "E3.H"
+#include "CLASSES.H"
+#include "VALUETXT.H"
+#include "TEXTS.H"
 
 /* the member after M; I is the number of M */
 #define following(m, i)	(tablesOnDisk ? memberAt(++i) : (m) + 1)

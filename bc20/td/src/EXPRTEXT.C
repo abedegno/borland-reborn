@@ -2,20 +2,20 @@
 /* opts: -mm -O -d -Y -Z */
 /* EXPRTEXT.C: expressions that are given as text, with a format behind the last comma, and their results as text */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
+#include "ASK.H"
+#include "EXPRC.H"
+#include "EXPRPAS.H"
+#include "EXPRASM.H"
+#include "INSPECT.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	172
 
 /* puts the value P, of the class CLASS, behind TO as FORMAT says: a count, a letter, and the digits behind the point.
    The letters: c characters, d decimal, x or h hexadecimal, f real, m bytes of memory (behind it c, d, s or nothing for
-   hexadecimal), p pointer, s string, r as always. WHERE is what the values of E8.H have */
+   hexadecimal), p pointer, s string, r as always. WHERE is what the values of VALUETXT.H have */
 static void near pascal formatValue(register node *p, char *to, char *format, int class, int where)
 {
 	register char *s;

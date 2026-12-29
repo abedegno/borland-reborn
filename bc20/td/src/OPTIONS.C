@@ -2,19 +2,19 @@
 /* opts: -mm -O -d -Y -Z */
 /* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "SYMLOAD.H"
+#include "EXPR.H"
+#include "LOADPROG.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 extern dialogItem languageItems[];
 
 static char *integerFormats[] = { hexText, "Decimal", bothText };
 static char *swappings[] = { "None", "Smart", "Always" };
-static dialog languageDialog = { { 0, 0 }, { 34, 7 }, 1, 0, 5, "Expression Language", languageItems };
+static dialog languageDialog = { { 0, 0 }, { 34, 7 }, 1, 0, 0, 5, "Expression Language", languageItems };
 dialogItem languageItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 4 }, 0x4C },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0xC, "Source", 'S', { 0, 0 }, 156, 148 },

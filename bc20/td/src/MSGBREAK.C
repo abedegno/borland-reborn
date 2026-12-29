@@ -2,32 +2,18 @@
 /* opts: -mm -O -d -Y -Z */
 /* MSGBREAK.C: breakpoints on messages that Windows sends to a window, and the log of these messages. There is an INT3 at
    the start of the window's procedure. ovr187 has the window in which they are chosen */
-#include "TD.H"
-#include "E1.H"
-#include "C1.H"
-#include "C2.H"
+#include "LOGWIN.H"
+#include "MSGWIN.H"
+#include "BREAKS.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 /* where the arguments of a window procedure are when it starts: above its far return address */
 #define ARG_LPARAM	4
 #define ARG_MESSAGE	10
 #define ARG_WINDOW	12
 
-#define K_CTRL_PGDN	0x176		/* to the end of the list */
-#define LOG_PANE	2
-
 char logsMessages = 0;
-
-extern char *logPlaceTexts[];		/* 5AA0h: "No", "Yes", "Both" */
-
-int far pascal wordAt(unsigned segment, unsigned offset);		/* seg022_002C */
-void far pascal changedKind(int kind);					/* WINDOWS.C */
-void far pascal selectPane(window *w, int n);
-void far redrawOrShow(void);
-void far reportLog(char *format, ...);					/* ovr069 */
-int far isOfClass(int message, int class);				/* the message is of that class */
-void far messageLine(char *to, messageRecord *m);			/* a line of the log */
-int far useMessagesLog(window *w, int key);				/* a key for the pane of the log */
-void far forgetEveryTarget(window *w);					/* drops all breakpoints on messages; W may be 0 */
 
 int far plantMessageBreak(register messageBreak *m)
 {

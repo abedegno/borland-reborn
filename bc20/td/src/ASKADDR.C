@@ -1,7 +1,8 @@
 /* target: ovr165 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKADDR.C: addresses and numbers that the user types */
-#include "B4.H"
+#include "ASK.H"
+#include "EXPR.H"
 
 /* what parseRange() is to find */
 #define A_NUMBER	0
@@ -38,20 +39,20 @@ int far pascal evaluateAddress(char *text, register address *to, register unsign
 	return evaluate(text, to, AN_ADDRESS, 0);
 }
 
-int far pascal nextAddress(register char **text, register address *to, unsigned segment, int *size)
+int far pascal nextAddress(register char **text, register address *to, unsigned segment, int *where)
 {
 	int done = 0;
 
 	to->segment = segment;
 	if (*text && **text)
-		done = parseRange(text, to, A_RANGE, size);
+		done = parseRange(text, to, A_RANGE, where);
 	return done;
 }
 
-int far pascal textToRange(char *text, register address *to, unsigned segment, register int *size)
+int far pascal textToRange(char *text, register address *to, unsigned segment, register int *where)
 {
 	to->segment = segment;
-	return evaluate(text, to, AN_ADDRESS, size);
+	return evaluate(text, to, AN_ADDRESS, where);
 }
 
 int far pascal readNumber(register char *text, register unsigned long *to)

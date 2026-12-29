@@ -6,8 +6,9 @@
    -Tm5 lets TASM go over the file again, which takes out the NOPs that it leaves behind short jumps forwards: the
    original has none */
 #include <dos.h>
-#include "TD.H"
-#include "A3.H"
+#include "VECTORS.H"
+#include "KEYLOG.H"
+#include "TOOLS.H"
 
 #define KEYBOARD	0x16
 #define READ_KEY	0		/* functions of INT 16h; + 10h for keyboards with 101 keys */
@@ -20,7 +21,7 @@
 #define MONITOR_CALL	0x2D		/* the program's own handler of interrupt BH */
 
 extern char filesBusy;			/* handleKeyFiles() runs */
-extern unsigned programSS, programSP;
+extern unsigned callersSS, callersSP;	/* 8A26h, 8A28h: the stack while the hook uses HOOK_STACK */
 
 /* dosHandler() calls this when DOS is free: reads or writes the file with the keys */
 void far handleKeyFiles(void)
@@ -28,8 +29,8 @@ void far handleKeyFiles(void)
 	if (!filesBusy) {
 		filesBusy++;
 		inKeyHook++;
-		asm	mov	DGROUP:programSS, ss
-		asm	mov	DGROUP:programSP, sp
+		asm	mov	DGROUP:callersSS, ss
+		asm	mov	DGROUP:callersSP, sp
 		asm	push	ds
 		asm	pop	ss
 		asm	mov	sp, HOOK_STACK
@@ -45,8 +46,8 @@ void far handleKeyFiles(void)
 		asm	pop	bx
 		asm	pop	cx
 		asm	pop	dx
-		asm	mov	ss, DGROUP:programSS
-		asm	mov	sp, DGROUP:programSP
+		asm	mov	ss, DGROUP:callersSS
+		asm	mov	sp, DGROUP:callersSP
 		inKeyHook--;
 		filesBusy--;
 	}
@@ -120,8 +121,8 @@ onlyPeeked:
 	asm	mov	ax, DGROUP:keyAnswer
 	goto done;
 record:
-	asm	mov	DGROUP:programSS, ss
-	asm	mov	DGROUP:programSP, sp
+	asm	mov	DGROUP:callersSS, ss
+	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
 	asm	mov	sp, HOOK_STACK
 	asm	push	cx
@@ -131,14 +132,14 @@ record:
 	asm	pop	es
 	asm	pop	bx
 	asm	pop	cx
-	asm	mov	ss, DGROUP:programSS
-	asm	mov	sp, DGROUP:programSP
+	asm	mov	ss, DGROUP:callersSS
+	asm	mov	sp, DGROUP:callersSP
 	goto done;
 notRecording:
 	asm	cmp	DGROUP:playsKeys, 0
 	asm	je	notOurs
-	asm	mov	DGROUP:programSS, ss
-	asm	mov	DGROUP:programSP, sp
+	asm	mov	DGROUP:callersSS, ss
+	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
 	asm	mov	sp, HOOK_STACK
 	asm	push	cx
@@ -153,8 +154,8 @@ compared:
 	asm	pop	es
 	asm	pop	bx
 	asm	pop	cx
-	asm	mov	ss, DGROUP:programSS
-	asm	mov	sp, DGROUP:programSP
+	asm	mov	ss, DGROUP:callersSS
+	asm	mov	sp, DGROUP:callersSP
 	asm	pop	dx
 	asm	pop	ds
 	asm	je	peeked
@@ -226,8 +227,8 @@ void far monitorKeyboardHook(void)
 	asm	mov	ax, DGROUP:keyAnswer
 	goto done;
 record:
-	asm	mov	DGROUP:programSS, ss
-	asm	mov	DGROUP:programSP, sp
+	asm	mov	DGROUP:callersSS, ss
+	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
 	asm	mov	sp, HOOK_STACK
 	asm	push	cx
@@ -237,14 +238,14 @@ record:
 	asm	pop	es
 	asm	pop	bx
 	asm	pop	cx
-	asm	mov	ss, DGROUP:programSS
-	asm	mov	sp, DGROUP:programSP
+	asm	mov	ss, DGROUP:callersSS
+	asm	mov	sp, DGROUP:callersSP
 	goto done;
 notRecording:
 	asm	cmp	DGROUP:playsKeys, 0
 	asm	je	notOurs
-	asm	mov	DGROUP:programSS, ss
-	asm	mov	DGROUP:programSP, sp
+	asm	mov	DGROUP:callersSS, ss
+	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
 	asm	mov	sp, HOOK_STACK
 	asm	push	cx
@@ -256,8 +257,8 @@ notRecording:
 	asm	pop	es
 	asm	pop	bx
 	asm	pop	cx
-	asm	mov	ss, DGROUP:programSS
-	asm	mov	sp, DGROUP:programSP
+	asm	mov	ss, DGROUP:callersSS
+	asm	mov	sp, DGROUP:callersSP
 	asm	pop	dx
 	asm	pop	ds
 	asm	je	peeked

@@ -182,11 +182,11 @@ def main(a):
     print('data at the places the code gives: %d bytes equal%s' % (ok, ''.join('\n  PROBLEM ' + b for b in bad)))
     other = []
     both = [n for n in syms if n in known and syms[n][0] != 'abs' and n not in PROGRAMS]
-    for n in both:
-        t = syms[n]
+    for x in both:
+        t = syms[x]
         q = (0, t[1]) if t[0] == 'code' else (DG, base[t[1:3]] + t[3]) if t[1:3] in base else None
-        if q and q != known[n]:
-            other.append('  note: %s is %04X:%04X in symbols.tsv, %04X:%04X here' % ((n,) + known[n] + q))
+        if q and q != known[x]:
+            other.append('  note: %s is %04X:%04X in symbols.tsv, %04X:%04X here' % ((x,) + known[x] + q))
     print('%d names are in symbols.tsv too, %d with the same address' % (len(both), len(both) - len(other)))
     print('\n'.join(other))
     pairs = [k for k in base if k[0] != 'para']

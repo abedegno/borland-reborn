@@ -2,69 +2,28 @@
 /* opts: -mm -O -d -Z -Y */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
-#include "B5.H"
-#include "A3.H"
+#include "VIDEO.H"
+#include "VECTORS.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
 #define CELL_BYTES(lines)	((lines) * COLUMNS * 2)
 #define PLANE_BYTES	0x2000		/* what savePlane() saves */
 #define ALL_LINES	25		/* what every adapter has */
 #define EGA_LINES	43
 #define VGA_LINES	50
-#define PALETTE		17		/* bytes: the 16 registers and the colour of the border */
-#define BD_EQUIPMENT	0x10		/* offsets in the BIOS's data */
-#define BD_PALETTE	0x66
 #define EQ_MONO		0x10		/* 20h is 80 columns in colour, 30h is the MDA */
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
-/* the colours of the two screens; VIDEO.C has the same */
-typedef struct {
-	void far *parameters;
-	char far *palette;
-	void far *others[6];
-} saveTable;
-typedef union {
-	struct {
-		unsigned char program, own;	/* the palette register */
-	} cga;
-	struct {
-		saveTable table;		/* a copy of the BIOS's, with palette in it */
-		char palette[256];
-		char program[PALETTE], own[PALETTE];
-		saveTable far *oldTable;
-	} ega;
-	struct {
-		char program[COLOUR_BYTES], own[COLOUR_BYTES];
-	} vga;
-} keptColours;
-extern int coloursKept;			/* VA_ of the adapters whose colours are kept */
-extern keptColours far *kept;
-extern saveTable far * far *biosSaveTable;
-
-extern int keepsFont;			/* starts as 1 */
 extern unsigned screenBytes;
 
-/* options of the command line and of the configuration */
-extern unsigned char saveGraphics;	/* -vg */
-extern unsigned char fewLines;		/* -vn: no 43 or 50 lines */
-extern char savePalette;		/* -vp */
-extern unsigned char chosenMode;	/* which of modes[]; 0 to find it out */
-extern unsigned char manyLines;		/* begin with 43 or 50 lines */
-
-extern unsigned char modes[];
-extern colourSet *secondColours;		/* for a second screen */
-extern char pagesOff;			/* cleared here and never used */
 extern char hasOther;			/* two adapters. Never used */
 extern char canFlip;			/* the adapter has pages */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
-#define MONO_MODE	7
 extern int nextMode;
 extern int triedOther;
-
-void far fatal(char *format, ...);
-void far *farmalloc(unsigned long n);
-void farfree(void far *block);
 
 static void near readScreen(void)
 {

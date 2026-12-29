@@ -2,8 +2,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* LOOKUP.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
-#include "TD.H"
-#include "E1.H"
+#include "SYMBOLS.H"
+#include "PROGRAM.H"
+#include "SYMLOAD.H"
+#include "OVERLAYS.H"
+#include "PASUNITS.H"
 
 #define BUFFERED_LINES	16		/* so many come at once from diskRecord() */
 

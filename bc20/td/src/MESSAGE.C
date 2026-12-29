@@ -2,8 +2,9 @@
 /* opts: -mm -O -d -Y -Z */
 /* MESSAGE.C: message boxes: errors, and questions that a key answers */
 #include <stdarg.h>
-#include "B4.H"
-#include "A3.H"
+#include "MESSAGES.H"
+#include "MENUS.H"
+#include "DIALOG.H"
 
 typedef struct {
 	char *text;

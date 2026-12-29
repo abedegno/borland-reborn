@@ -2,15 +2,9 @@
 /* opts: -mm -O -d -Y -Z */
 /* CASTS.C: changes the types of values in the tree of an expression */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
-
-extern char staleStack;		/* 9EB2h: the list of the active functions is old */
+#include "EXPR.H"
+#include "WINPROG.H"
+#include "STACKWIN.H"
 
 /* fills the long in P from the byte or word that its type has */
 void far pascal widenValue(register node *p)

@@ -1,16 +1,12 @@
 /* target: ovr144 */
 /* opts: -mm -O -d -Y -Z */
 /* VALTEXT.C: the value of a variable as text, and small questions about types and scopes */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "E8.H"
-#include "E3.H"
-char *strchr(char *s, int c);
-int far pascal insideWidth(window *w);			/* seg020_0FAE */
+#include "EXPR.H"
+#include "PASUNITS.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 /* ---- tables and texts in DGROUP */
-extern char escapeLetters[];		/* 4D4Ch: what C writes behind the \ for each of specialCharacters */
 extern char *hexMarks[];		/* 5348h: by language, from 1 on, what is before a hexadecimal number */
 /* by the base: hexadecimal, decimal, or decimal with the hexadecimal number behind it */
 extern char *characterFormats[], *shortFormats[], *integerFormats[], *longFormats[];	/* 5352h, 5358h, 535Eh, 5364h */
@@ -24,12 +20,9 @@ extern char realFormat[];		/* 54EFh: "%.*Lg" */
 extern char openSymbol[];		/* 54F5h: " [" */
 extern char inlineText[], atAddress[];	/* 54F8h, 54FFh: "@%.4X:%.4X" */
 extern char apostrophe[];		/* 5446h: "'" */
-extern char nilText[], questionMarks[];	/* 5BBEh, 5BC2h */
-extern unsigned char integerFormat;	/* 2D44h, the configuration: */
 #define BASE		0x7F		/* 0 hexadecimal, 1 decimal, 2 both */
 #define NUMBER_ONLY	0x80		/* a character as its number alone */
 extern unsigned char realDigits;	/* 2D47h, the same */
-extern char arrowCharacter;		/* 9E5h: marks a text that was cut */
 
 /* C as it stands in a string or character constant; 0 if it is a number, which Pascal writes outside the quotes */
 static int near pascal characterText(char c, register char *to)

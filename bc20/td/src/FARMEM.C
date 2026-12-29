@@ -2,8 +2,12 @@
 /* opts: -mm -O -d -Z -Y -r- */
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>
-#include "TD.H"
-#include "A3.H"
+#include "KEYS.H"
+#include "TASKS.H"
+#include "VECTORS.H"
+#include "KEYLOG.H"
+#include "PROGRAM.H"
+#include "TOOLS.H"
 
 #define PIECE		0xFE00		/* bytes that are read or written at a time */
 #define KEYBOARD	0x16

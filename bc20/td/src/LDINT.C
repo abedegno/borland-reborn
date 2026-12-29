@@ -5,7 +5,7 @@
    BCC.EXE of Borland C++ 2.0 has the same code: I642LD.ASM, LD2I64.ASM,
    LD2LONG.ASM, LD2ULONG.ASM, LONG2LD.ASM and ULONG2LD.ASM in ../bcc/src/float.
    Only the jump to the next instruction at the end of extendedToLong() and extendedToUnsigned() is not there */
-#include "A2.H"
+#include "LONGDBL.H"
 
 void far pascal int64ToExtended(int64 far *from, extended far *to)
 {

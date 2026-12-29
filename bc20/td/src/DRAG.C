@@ -1,7 +1,8 @@
 /* target: ovr169 */
 /* opts: -mm -O -d -Y -Z */
 /* DRAG.C: moves or sizes a window by an outline, with the keys or the mouse */
-#include "B5.H"
+#include "MOUSE.H"
+#include "MENUS.H"
 
 extern int *acrossCells;	/* 9DC8h: the cells of a horizontal line as wide as the screen */
 extern int *downCells;		/* 9DCAh: and of a vertical one */

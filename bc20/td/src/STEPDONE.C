@@ -2,13 +2,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* STEPDONE.C: what to do when the program reaches one of the points that LINESCAN.ASM has put into a line */
 #include <dos.h>
-#include "TD.H"
-#include "A2.H"
-#include "E1.H"
-#include "A3.H"
-#include "C1.H"
-#include "E8.H"
-#include "E3.H"
+#include "RUN.H"
+#include "LINESCAN.H"
+#include "CLASSES.H"
+#include "OVERLAYS.H"
+#include "TOOLS.H"
 
 extern char lastPoint;			/* 9DBCh: the point whose instruction has run alone, or -1 */
 #define NO_POINT	-1

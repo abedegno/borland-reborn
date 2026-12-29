@@ -1,15 +1,22 @@
 /* target: ovr155 */
 /* opts: -mm -O -d -Y -Z */
 /* LOADPROG.C: loads the program, here or on the other machine, with its symbols */
+#include <io.h>
 #include <dos.h>
 #include <errno.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
+#include "WINPROG.H"
+#include "SYMBOLS.H"
+#include "MESSAGES.H"
+#include "MENUS.H"
+#include "FILES.H"
+#include "TARGET.H"
+#include "RUN.H"
+#include "SYMLOAD.H"
+#include "LOADPROG.H"
+#include "OVERLAYS.H"
+#include "REMOTE.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
 #define LINK_OLD_COPY	27		/* messages: "Program out of date on remote, send over link?" */
 #define FIRST_LOAD_MESSAGE 8		/* messages: the texts for the answers 1 and more begin behind it */
@@ -182,7 +189,7 @@ static int near pascal load(int isNew)
 			setState(1);
 		hideMouse();
 		programMouse();
-		answer = routines->load(name, line, &currentPsp);
+		answer = target->load(name, line, &currentPsp);
 		if (keepsSymbols)
 			symbolsModuleHandle = handleOfPath(name);
 		if (answer == LOAD_GONE) {

@@ -5,8 +5,8 @@
    BCC.EXE of Borland C++ 2.0 has this source in another version: ../bcc/src/float has it as LDUNPACK.ASM, LDISNAN.C and
    LDARITH.ASM. There unpack() and addOrSubtract() are far, a sum is taken for 0 after 64 shifts without a look at the
    upper word, and the last bits of a quotient come from one division less. The rest is the same.
-   Compiled with Turbo C 2.01, as all of A2's files: see A2.H */
-#include "A2.H"
+   Compiled with Turbo C 2.01, as all files that begin with LD, and FLTTOLD, TEXTTOLD and PASREAL: see LONGDBL.H */
+#include "LONGDBL.H"
 
 /* an operand taken apart */
 typedef struct {

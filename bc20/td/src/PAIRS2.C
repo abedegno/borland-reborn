@@ -1,7 +1,8 @@
 /* target: ovr154 */
 /* opts: -mm -O -d -Y -Z */
 /* PAIRS2.C: more functions for the lists of pairs of PAIRS.C. The first pair is number 1 */
-#include "TD.H"
+#include "CLIB.H"
+#include "LISTS.H"
 
 void * far pascal secondOf(register pairs *l, register int n)
 {

@@ -1,11 +1,12 @@
 /* target: ovr145 */
 /* opts: -mm -O -d -Y -Z */
 /* CALLTEXT.C: the arguments of functions, the list of the functions that are active, and what a function gives back */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "E8.H"
-int memcmp(void *a, void *b, unsigned n);
+#include "EXPR.H"
+#include "DISASM.H"
+#include "OVERLAYS.H"
+#include "STACKWIN.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 /* ---- what eachArgument() calls. They give back 0 to end it */
 

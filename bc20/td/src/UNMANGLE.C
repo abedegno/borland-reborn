@@ -15,7 +15,8 @@
 	tN	the same as argument N: 1 to 9, and then a to z
    A name that does not have this form jumps back to readableName(), and "..." is put behind what there is. */
 #include <ctype.h>
-#include <string.h>
+#include "CLIB.H"
+#include "TASKS.H"
 #include "UNMANGLE.H"
 
 /* the operators: as they are written behind "$b", and in C++ */

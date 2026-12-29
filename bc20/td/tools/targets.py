@@ -63,7 +63,8 @@ def segments(path, program=TD):
 def sources(program=TD, *kinds):
     """the files of src/ that are for the program: for TD.EXE all, for TPROF.EXE those with a line `tprof:`, in either src/"""
     found = [f for d in (image.R, program.home) for k in kinds or ('*.C', '*.ASM') for f in glob.glob(os.path.join(d, 'src', k))]
-    return sorted(f for f in set(found) if program is TD or segments(f, program))
+    # the sources that are only data have a line `data:' instead; datacheck.py looks after them
+    return sorted(f for f in set(found) if segments(f, program) or program is TD and not open(f, encoding='latin1').read(9) == '/* data: ')
 
 
 def names(path, program=TD):

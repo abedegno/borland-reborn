@@ -1,8 +1,8 @@
 /* target: ovr166 */
 /* opts: -mm -O -d -Y -Z */
 /* PICKLIST.C: lets the user select a line of a list, in a dialog */
-#include "B4.H"
-#include "A3.H"
+#include "DIALOG.H"
+#include "ASK.H"
 
 typedef struct {
 	int chosen;			/* number of the line, from 1 on; 0 for none */
@@ -15,7 +15,7 @@ extern dialog listDialog;		/* 663Eh: the list, OK, Cancel and Help */
 
 #define LEAST_WIDTH	21
 #define MOST_WIDTH	60
-#define MOST_LINES	15
+#define MOST_ROWS	15
 #define LIST_LINE	231		/* number of the text in the last line of the screen */
 
 int far listDialogEvent(register dialog *d, int item, int event, register request *r)
@@ -42,7 +42,7 @@ int far listDialogEvent(register dialog *d, int item, int event, register reques
 		i->help = d->items[3].help = r->title->help;
 		i->line = LIST_LINE;
 		size->column = width;
-		size->row = smaller(count, MOST_LINES);
+		size->row = smaller(count, MOST_ROWS);
 		WHOLE(d->size) = WHOLE(*size);
 		WHOLE(d->size) += 0x404;
 		d->title = r->title->text;
@@ -61,13 +61,13 @@ int far listDialogEvent(register dialog *d, int item, int event, register reques
 	return 0;
 }
 
-int far pascal pickFromList(message far *title, char * (far *text)(int n, void far *context), void (far *unknown)(void),
+int far pascal pickFromList(message far *title, char * (far *text)(int n, void far *context), lineValue value,
 	int (far *count)(void far *context), int (far *key)(listPane *l, int key), void far *context, char flags)
 {
 	request r;
 
 	r.source.text = text;
-	r.source.unknown4 = unknown;
+	r.source.value = value;
 	r.source.count = count;
 	r.source.key = key;
 	r.source.context = context;

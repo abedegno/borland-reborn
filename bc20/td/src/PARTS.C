@@ -2,12 +2,12 @@
 /* opts: -mm -O -d -Y -Z */
 /* PARTS.C: the lines of an Inspector window: the elements of an array, the members of a structure, what a pointer leads to.
    Parts are numbered from 2 on, and part 1 is the value itself */
-#include "B4.H"
-#include "E1.H"
-#include "A2.H"
-#include "E8.H"
-#include "E3.H"
-char *strchr(char *s, int c);
+#include "ASK.H"
+#include "CLASSES.H"
+#include "VALUETXT.H"
+#include "PASUNITS.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 /* ask for the first element and how many, with LOW as the proposal; the answer goes to rangeStart and rangeCount */
 static int near pascal askFrom(int low, register int indexType)

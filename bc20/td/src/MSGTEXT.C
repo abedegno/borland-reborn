@@ -3,12 +3,8 @@
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each
    text is a far variable with a segment of its own; code names it by its number in messages[] or listTitles[]. */
 /* a text, and the number of its topic in the help file */
-typedef struct {
-	char far *text;
-	int help;
-} message;
-
-extern char cannotLoadText[];		/* "Error loading program", a near text */
+#include "MESSAGES.H"
+#include "TEXTS.H"
 
 /* ERRTEXT.C's tables use these too */
 char far pickSymbolName[] = "Pick a symbol name";

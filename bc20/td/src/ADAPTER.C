@@ -2,8 +2,7 @@
 /* opts: -mm -O -d -Z -Y -r- */
 /* ADAPTER.C: the registers of the video adapters */
 #include <dos.h>
-#include "TD.H"
-#include "A3.H"
+#include "VIDEO.H"
 
 #define VIDEO		0x10
 #define GRAPHICS_INDEX	0x3CE
@@ -17,9 +16,6 @@
 #define SHOW		0x20		/* as index: the screen is on again */
 #define VIDEO_ON	8		/* in the mode control register */
 #define DACS		(256 * 3)
-
-extern char herculesTiming[];		/* the 6845's registers 0 to 15 for the graphics of a Hercules */
-extern char far * far *timings;		/* interrupt 1Dh: the BIOS's tables of the 6845's registers */
 
 /* the video BIOS, which may change SI, DI and BP. The other registers are the caller's */
 void far int10(void)

@@ -1,9 +1,12 @@
 /* target: ovr097 */
 /* opts: -mm -O -d -Y -Z */
 /* HWDIALOG.C: the dialog "Hardware breakpoint options" */
-#include "D2.H"
-#include "C2.H"
-#include "D1.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "HWBREAK.H"
+#include "BREAKWIN.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 /* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
 char **stringAt;			/* 8922h: the text that is worked out now goes here ... */
@@ -31,7 +34,7 @@ char *accessTexts[] = { readText, writeText, accessText, inputPortText, outputPo
 char *matchTexts[] = { anyText, equalText, notEqualText, aboveText, belowText, notAboveText, notBelowText, insideText, outsideText };
 
 extern dialogItem hardwareItems[];
-markedDialog hardwareDialog = { { 0, 0 }, { 75, 14 }, 1, 0, 1, 0, "Hardware breakpoint options", hardwareItems };
+dialog hardwareDialog = { { 0, 0 }, { 75, 14 }, 1, 0, 1, 0, "Hardware breakpoint options", hardwareItems };
 dialogItem hardwareItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 23, 7 }, BOX, "Cycle" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, readText, 'R', { 0 }, 509, 60 },
@@ -74,7 +77,6 @@ dialogItem hardwareItems[] = {
 #define ITEM_DATA_MATCH	20		/* nine, by HM_ */
 #define ITEM_DATA	29
 #define ITEM_OK		30
-#define GO_TO(item)	((item) + 1)
 
 /* give DRAFT to the driver, and make B the same; 0 when the driver does not take it.
    bug: the driver answers HS_NO_MORE when it has no breakpoint left, but this looks for 2, a number that the driver does not

@@ -2,15 +2,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* MEMINFO.C: who has how much memory, for "Get info" */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C3.H"
+#include "GETINFO.H"
+#include "HWBREAK.H"
+#include "TOOLS.H"
 
 #define MONITOR_LARGEST	0x1E		/* function of TD386: the largest free block */
-#define PSP_END		2
 #define KB(paragraphs)	((paragraphs) >> 6)
 
 void far pascal getMemoryInfo(register memoryInfo *to)

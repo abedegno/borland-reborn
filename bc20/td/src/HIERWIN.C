@@ -4,9 +4,16 @@
 /* HIERWIN.C: the Hierarchy window: all classes by name, the tree of them, and below the tree the parents of the class that
    is selected there. The last pane is there only when a class has several parents, because the tree shows them otherwise.
    The functions of the panes are in an overlay of their own, ovr111 */
-#include "D5.H"
+#include "MESSAGES.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
+#include "LISTPANE.H"
+#include "PROGRAM.H"
+#include "CLASSES.H"
+#include "INSPECT.H"
+#include "CLASSWIN.H"
+#include "TEXTS.H"
 
-#define NO_PROGRAM_LOADED 33		/* errors: "No program loaded" */
 #define NO_CLASSES	85		/* "Program has no objects or classes" */
 
 typedef struct {
@@ -125,7 +132,7 @@ int far pascal openHierarchyWindow(place *size, int class)
 	register hierarchy *h;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 	else if (!debugMore.classes)
 		showMessage(&errors[NO_CLASSES]);
 	else {

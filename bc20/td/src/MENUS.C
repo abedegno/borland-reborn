@@ -1,18 +1,10 @@
 /* target: ovr076 */
 /* opts: -mm -O -d -Y -Z */
 /* MENUS.C: shows the menu line, the menus that hang from it and the local menus, lets the user pick a command, and runs it */
-#include "B2.H"
-#include "B4.H"
-#include "C5.H"
-
-#define K_CTRL_A	1
-#define K_CTRL_F	6
-
-extern char ctrlShortcuts;		/* 2D22h: an option: Ctrl and a letter choose from the local menu */
-extern char errorBoxRuns;
-/* hints of a file with those that many others share */
-extern hint itemKeys[];			/* 59F1h: one hint, for the text of the item */
-extern hint altKeys[], ctrlKeys[];	/* 5A39h and 5A75h: with Alt, and with Ctrl when that is for all windows */
+#include "MESSAGES.H"
+#include "MOUSE.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
 
 struct hints menuHints = { itemKeys, altKeys, menuCtrlHints, 0 };
 struct hints noHints = { 0, 0, 0, 0 };	/* while a box with an error shows */
@@ -717,7 +709,6 @@ int far pascal runCommand(menuCommand command)
 	return answer;
 }
 
-#define PANE(w)		((pane *)listItem((w)->panes, (w)->pane))
 #define LETTER_HINTS	12
 
 hint * far ctrlHints(void)

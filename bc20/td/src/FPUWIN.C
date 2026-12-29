@@ -4,63 +4,16 @@
 /* FPUWIN.C: the Numeric Processor window: the registers of the 8087 or its emulator, its control bits and its status bits,
    each in a pane of its own. The functions of the panes are in an overlay of their own, ovr179. Some names
    are odd because they have to give the order of the stubs (doInStatusList, mostStatusLines) */
-#include "B2.H"
-#include "B3.H"
-#include "D7.H"
+#include "ASK.H"
+#include "RUN.H"
+#include "EXPR.H"
+#include "REMOTE.H"
+#include "FPUWIN.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-/* what FSAVE writes. C1.H has the same variable as an array of bytes */
-#define REGISTERS	8
-typedef struct {
-	int words[5];			/* the mantissa, from the low word up, and the exponent with the sign. match: extended of A2.H
-					   has unsigned words, and setTag() needs signed ones */
-} number80;
-typedef struct {
-	union {
-		unsigned word;
-		struct {
-			unsigned masks : 6;
-			unsigned unused : 2;
-			unsigned precision : 2;
-			unsigned rounding : 2;
-			unsigned infinity : 1;
-		} bits;
-	} control;
-	union {
-		unsigned word;
-		struct {
-			unsigned exceptions : 8;
-			unsigned codes : 3;		/* C0 to C2 */
-			unsigned top : 3;		/* the register that is ST(0) */
-			unsigned code3 : 1;
-			unsigned busy : 1;
-		} bits;
-	} status;
-	int tags;				/* TAG_ of each register, two bits; they are not counted from the top */
-	unsigned instructionOffset;
-	unsigned opcode : 12;			/* without the first five bits, which are the same in all */
-	unsigned instructionHigh : 4;		/* bits 16 to 19 of the address */
-	unsigned operandOffset;
-	unsigned unused : 12;
-	unsigned operandHigh : 4;
-	number80 registers[REGISTERS];		/* from ST(0) on */
-} fpuState;
-extern fpuState savedFpu;		/* 9E40h: the program's */
-
-extern char linkOpen;
-extern char remoteHasFpu;			/* the remote machine's: 0 none, 1 an emulator, 2 an 8087 ... (inferred) */
-extern char fpuPatched;			/* the state is that of a real coprocessor (or of an emulator that has put real instructions into
-					   the program) */
-extern int _8087;			/* 0 none, 1: 8087, 2: 287, 3: 387, 4: 486 */
-extern char placesGiven;		/* the windows are being opened from a configuration */
-extern message far errors[], far headings[];
 #define NO_COPROCESSOR	34		/* errors */
 #define ENTER_NEW_VALUE	25		/* headings */
-#define TID_EXTENDED	0x10
-
-int far hasFpu(void);			/* SWITCH.C */
-int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask);	/* EXPRTEXT.C */
-extern char toggleText[], zeroText[], changeText[];	/* shared texts */
-extern char text80486[];				/* 5BC7h: "80486" */
 
 /* the window's data: the lists of its three panes */
 typedef struct {

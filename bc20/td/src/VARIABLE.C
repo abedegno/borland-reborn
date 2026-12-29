@@ -1,11 +1,10 @@
 /* target: ovr150 */
 /* opts: -mm -O -d -Y -Z */
 /* VARIABLE.C: finds the variable that a name means where the program stands; numbers as long doubles */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "E8.H"
-#include "E3.H"
+#include "MENUS.H"
+#include "EXPR.H"
+#include "PASUNITS.H"
+#include "STACKWIN.H"
 
 /* the N records of the data table from FIRST on, or as many as there are */
 void far pascal copyData(void *to, register int first, register int n)
@@ -212,7 +211,7 @@ int far pascal isElementaryValue(unsigned char id)
 
 /* the symbol NAME: if INSCOPE what can be seen from AT, then the current module, the units, the global symbols, and if
    EVERYWHERE the other modules. Its type or UNKNOWN_TYPE. SCOPEFOUND is -1 for a symbol of a module on the stack */
-static int near pascal lookUp(register address *at, int *flags, register char *name, int *scopeFound, char everywhere, int inScope)
+static int near pascal lookUpVariable(register address *at, int *flags, register char *name, int *scopeFound, char everywhere, int inScope)
 {
 	int type;
 	unsigned module;
@@ -297,12 +296,12 @@ found:
 
 int far pascal findNamed(address *at, int *flags, register char *name, register int *scopeFound, char everywhere)
 {
-	return lookUp(at, flags, name, scopeFound, everywhere, 1);
+	return lookUpVariable(at, flags, name, scopeFound, everywhere, 1);
 }
 
 int far pascal findAnywhereName(address *at, int *flags, register char *name, register int *scopeFound, char everywhere)
 {
-	return lookUp(at, flags, name, scopeFound, everywhere, 0);
+	return lookUpVariable(at, flags, name, scopeFound, everywhere, 0);
 }
 
 /* the number of the type ID at FROM as a long double */

@@ -3,16 +3,22 @@
 /* also target: ovr174 */
 /* HISTWIN.C: the Execution history window. Its first pane has the instructions that can be taken back (HISTORY.C), the second
    the places where the program has read a key (KEYLOG.C). The functions of the panes are in an overlay of their own, ovr174 */
-#include "B2.H"
-#include "B3.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
-#include "C5.H"
-#include "D6.H"
+#include "MSGWIN.H"
+#include "MESSAGES.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "HISTORY.H"
+#include "LOADPROG.H"
+#include "OVERLAYS.H"
+#include "BREAKS.H"
+#include "WATCHES.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "HISTWIN.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 /* what the window keeps. The lines of both lists are made in TEXT */
 typedef struct {

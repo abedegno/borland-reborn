@@ -2,8 +2,7 @@
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* BLIT.C: copies a rectangle between a buffer and the screen's memory. On a CGA that shows snow each cell waits for
    the retrace. -Tm2: TASM has to pass twice, or there is a nop behind the forward jumps */
-#include "TD.H"
-#include "B1.H"
+#include "MOUSE.H"
 
 /* DGROUP: is only so that check.py sees the offset's segment; the bytes are the same without it */
 #define CGA_STATUS	0x3DA

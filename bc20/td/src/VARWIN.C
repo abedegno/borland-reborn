@@ -3,9 +3,16 @@
 /* also target: ovr181 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
    its panes are in an overlay of their own, ovr181 */
-#include "D2.H"
-
-#define NO_PROGRAM_LOADED 35		/* errors: "No program loaded" */
+#include "LISTPANE.H"
+#include "MENUS.H"
+#include "SYMLOAD.H"
+#include "VALUETXT.H"
+#include "PASUNITS.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "MODWIN.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 typedef struct {
 	int module;			/* whose variables are in the second pane, or 0 */
@@ -70,7 +77,7 @@ windowType variablesWindow = { &leastVariables, 3, WB_SINGLE, addVariablePanes, 
 #define FIRST_CHOICE	1		/* items of the dialog */
 #define SHOW_OK		5
 extern dialogItem showItems[];
-dialog showDialog = { { 0, 0 }, { 34, 7 }, 1, 0, SHOW_OK, "Local Display", showItems };
+dialog showDialog = { { 0, 0 }, { 34, 7 }, 1, 0, 0, SHOW_OK, "Local Display", showItems };
 dialogItem showItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 4 }, DF_HIDDEN | DF_STOP | DF_GROUP, 0 },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Static", 'S', { 0 }, 602, 240 },
@@ -220,7 +227,7 @@ int far pascal openVariableWindow(place *size)
 	register variables *v;
 
 	if (!hasProgramName() && !hasSymbolTable) {
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM_HERE]);
 		return 0;
 	}
 	if (!showKind(W_VARIABLES)) {

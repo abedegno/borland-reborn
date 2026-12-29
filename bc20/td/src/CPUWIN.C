@@ -4,7 +4,22 @@
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
    window, which have some of these panes. The panes are in an overlay of their own, ovr123; ovr122 has the commands of the
    local menus and opens the windows */
-#include "D4.H"
+#include "WINDOWS.H"
+#include "SYMBOLS.H"
+#include "PROGRAM.H"
+#include "TEXTS.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "ASSEMBLE.H"
+#include "HISTORY.H"
+#include "OVERLAYS.H"
+#include "REMOTE.H"
+#include "BREAKS.H"
+#include "INSPECT.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "TOOLS.H"
 
 /* the numbers of the panes of a CPU window. In the other windows the registers, flags and data have others */
 #define CODE_PANE	1
@@ -27,7 +42,6 @@
 #define NO_SEARCH	22		/* "No previous search expression" */
 #define NOT_FOUND	23		/* "Search expression not found" */
 #define NOT_LOADED	27		/* "Overlay not loaded" */
-#define NO_PROGRAM_YET	33		/* "No program loaded" */
 /* and in headings */
 #define ASK_STACK	2		/* "Enter address to position to" */
 #define ASK_DATA	3
@@ -57,9 +71,6 @@ typedef struct {
 	unsigned *value;
 } registerEntry;
 #define LONG_ONES	8		/* the first of registers386[] have 32 bits */
-extern char axText[], bxText[], cxText[], dxText[], siText[], diText[], bpText[], spText[], dsText[], ssText[], esText[];
-extern char csText[], fsText[], gsText[], ipText[], eaxText[], ebxText[], ecxText[], edxText[], esiText[], ediText[], ebpText[];
-extern char espText[];
 #define VALUE(r)	(unsigned *)&programRegs.r
 registerEntry registers86[13] = {
 	{ axText, VALUE(eax) }, { bxText, VALUE(ebx) }, { cxText, VALUE(ecx) }, { dxText, VALUE(edx) }, { siText, VALUE(esi) },
@@ -73,25 +84,16 @@ registerEntry registers386[15] = {
 };
 
 /* the fixed numbers of more types; which is which follows from itemTypes[] (inferred) */
-#define TYPE_UINT	0x0A
-#define TYPE_ULONG	0x0C
-#define TYPE_FLOAT	0x0E
-#define TYPE_DOUBLE	0x0F
 #define TYPE_EXTENDED	0x10
 #define TYPE_REAL48	0x11
-#define TYPE_COMP	0x15
 /* by DA_ */
 char itemTypes[8] = { TYPE_UCHAR, TYPE_UINT, TYPE_ULONG, TYPE_COMP, TYPE_FLOAT, TYPE_REAL48, TYPE_DOUBLE, TYPE_EXTENDED };
 char itemKinds[8] = { TID_UCHAR, TID_UINT, TID_ULONG, TID_SQUAD, TID_FLOAT, TID_REAL48, TID_DOUBLE, TID_EXTENDED };
 char longByDefault = -1;		/* the last choice of "Registers 32-bit"; -1: none yet */
 char lineBytes[8] = { 8, 8, 8, 8, 8, 6, 8, 10 };	/* bytes in a line, or in half of a wide one */
 
-extern char zeroText[], changeText[], gotoText[], originText[], previousText[], searchText[], nextText[], toggleText[];
 extern menuItem registersItems[], portItems[], blockItems[], codeItems[], formatItems[], followItems[], dumpItems[];
 extern menuItem stackItems[], flagItems[];
-#define DO(f)		(menuCommand)(f), 0, 0
-#define DO_ASKS(f)	(menuCommand)(f), 0, MF_ASKS
-#define OPEN_ARROW(m)	(menuCommand)(void far *)&(m), 0, MF_ARROW
 #define CTRL(c)		((c) - '@')	/* menu.typed: a letter that is typed opens the item with this key */
 
 menu registersMenu = { registersItems, 0, 0, 0, 1, CTRL('C') };
@@ -672,7 +674,7 @@ int far findColourOfLine(register window *w, register int line)
 	at = CPU(w)->code.at;
 	at.offset += countBytesBefore(w, line);
 	at.segment = CPU(w)->codeSegment;
-	return (unsigned char)(breakpointAt(&at) ? w->colours->unknown0 | w->colours->unknown12[1]
+	return (unsigned char)(breakpointAt(&at) ? w->colours->selectedText | w->colours->breakpointBackground
 		: w->colours->text | w->colours->background);
 }
 
@@ -1147,7 +1149,7 @@ void far redrawLinesOfMemory(register window *w, register memoryPane *p, int wha
 				showCursor();
 			else {
 				hideCursor();
-				colour = w->colours->unknown0 | w->colours->background2;
+				colour = w->colours->selectedText | w->colours->background2;
 			}
 		} else if (isCode)
 			colour = findColourOfLine(w, p->row);
@@ -1190,10 +1192,6 @@ static void near pascal remakePane(register window *w, register memoryPane *p)
 	redrawLinesOfMemory(w, p, PS_DRAW);
 }
 
-#define K_CTRL_A	1
-#define K_CTRL_F	6
-#define K_CTRL_LEFT	0x173
-#define K_CTRL_RIGHT	0x174
 /* the key function of the panes with memory */
 int far obeyMemoryPaneKey(register window *w, register memoryPane *p, unsigned key)
 {
@@ -1314,8 +1312,6 @@ int far pascal showCodeAt(register window *w, register address *at)
 	showProgramCode(w, PS_LEAVE);
 	return 1;
 }
-
-extern char text80486[];				/* 5BC7h: "80486" */
 
 void far pascal titleCpu(register window *w)
 {
@@ -2128,7 +2124,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 	wanted = size ? size : &cpuSize;
 	if (windowsProgram && linkOpen && !hasProgramName()) {
 		if (!placesGiven)
-			showMessage(&errors[NO_PROGRAM_YET]);
+			showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	if (!showKind(W_CPU)) {

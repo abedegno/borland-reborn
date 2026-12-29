@@ -4,12 +4,14 @@
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
    overlay of their own, ovr125. VIEWFILE.C does the work */
 #include <fcntl.h>
-#include "D3.H"
-#include "A4.H"
+#include "MESSAGES.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "FILEWIN.H"
+#include "CONFIG.H"
+#include "SHELL.H"
+#include "TEXTS.H"
 
-int far pascal editFile(char *name);	/* DOSSHELL.C: runs the user's editor; 0 when he has given none */
-
-#define SEEK_SET	0
 #define ASK_FILE	19		/* headings: "Enter name of file to view" */
 #define CANNOT_OPEN	29		/* errors: "Error writing log file %s" */
 #define TITLE_SIZE	81
@@ -31,7 +33,6 @@ typedef struct {
 
 list *fileNames;			/* what was typed as the name of a file */
 
-extern char gotoText[], searchText[], nextText[], editText[], hexText[];	/* shared texts */
 extern menuItem fileItems[];
 
 menu fileMenu = { fileItems, 0, 0, 0, ML_FIRST, 'S' - '@' };

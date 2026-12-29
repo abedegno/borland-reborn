@@ -2,7 +2,7 @@
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* PASREAL.C: Turbo Pascal's Real, six bytes, to long double and back */
-#include "A2.H"
+#include "LONGDBL.H"
 
 void far pascal realToExtended(pascalReal far *from, extended far *to)
 {

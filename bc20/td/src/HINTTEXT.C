@@ -4,9 +4,10 @@
    The switches put the initialised data into the segment of the code, and into no group, so that the texts are only in
    memory when the overlay is: -zR and -zT give the name and the class of the segment for data, and -zS without a name
    takes it out of DGROUP. Tables in the DGROUP would have cost 10 KB of it. An address of a text is then an offset in this
-   segment. B2.H has the numbers, HT_ */
-int far pascal farStrlen(char far *s);		/* FARMEM.C */
-void far pascal farMemmove(void far *to, void far *from, unsigned n);
+   segment. HINTTEXT.H has the numbers, HT_ */
+#include "MEMORY.H"
+#include "HINTTEXT.H"
+#include "TEXTS.H"
 
 /* texts that are used more than once */
 static char startEditor[] = "Start external editor or modify file directly";

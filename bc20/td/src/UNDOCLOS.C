@@ -1,9 +1,7 @@
 /* target: seg013 */
 /* opts: -mm -O -d -Y -Z */
 /* UNDOCLOS.C: closing windows, and opening the last one closed again */
-#include "TD.H"
-
-extern window *closedWindow;		/* the last one closed, or 0 */
+#include "WINDOWS.H"
 
 /* take the current window off the screen, and make the next one that is on it the current one */
 void far closeCurrent(void)

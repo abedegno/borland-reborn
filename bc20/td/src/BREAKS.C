@@ -1,22 +1,13 @@
 /* target: seg033 */
 /* opts: -mm -O -d -Y -Z */
 /* BREAKS.C: breakpoints: the list of them, and the INT3s in the program */
-#include "TD.H"
-#include "B1.H"
-#include "E1.H"
-#include "C2.H"
-void far pascal moveSegment(void *code, int steps, segmentMove *move);	/* ovr082; E2.H has the real type of CODE */
+#include "EXPR.H"
+#include "OVERLAYS.H"
+#include "MSGWIN.H"
+#include "HWBREAK.H"
+#include "TOOLS.H"
 
 #define CANNOT_BREAK_HERE	20		/* errors: "Can't set a breakpoint here" */
-extern message far errors[];			/* seg303 */
-
-void far pascal changedKind(int kind);		/* WINDOWS.C */
-
-/* the driver for hardware breakpoints (ovr085): each gives back the driver's number, or an error below 0 */
-extern char hasHardware;			/* 86FAh: the driver is there */
-int far pascal watchMemoryBreak(breakpoint *b);	/* watches the memory of a BC_CHANGED */
-int far pascal setInHardware(breakpoint *b);	/* sets a BC_HARDWARE */
-int far pascal dropHardwareBreak(int hardware);	/* clears one */
 
 typedef int (far *breakpointTest)(breakpoint *b, void *context);
 

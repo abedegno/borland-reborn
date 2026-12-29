@@ -12,7 +12,7 @@
    bug: e gives one digit less than C asks for ("%.3e" is 1.23e+03 for 1234.0) and nothing at all for 0.0.
    bug: 0 digits with e or g is no limit: "%.0e" is 1.234e+03 for 1234.0.
    Turbo Debugger itself uses only the g format, with more than 0 digits */
-#include "A2.H"
+#include "LONGDBL.H"
 
 #define F_4BYTE		1		/* TYPE: float */
 #define F_8BYTE		6		/* double; any other is long double */

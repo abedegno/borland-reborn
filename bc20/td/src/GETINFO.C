@@ -2,15 +2,13 @@
 /* opts: -mm -O -d -Y -Z */
 /* GETINFO.C: "Get info", for a program of DOS and for one of Windows, "About", and "Change dir" */
 #include <dir.h>
-#include "B3.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
-#include "C4.H"
-#include "D1.H"
+#include "ASK.H"
+#include "FILES.H"
+#include "RUN.H"
+#include "SYMBOLS.H"
+#include "REMOTE.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 /* ---- "Get info". Both dialogs have the same width, which is that of the text for the program's state */
 
@@ -25,7 +23,7 @@ char windowsClock;			/* 9DB7h: the same in the other dialog */
 #define TITLES_WIDTH	12		/* what is not free for the program's name */
 
 extern dialogItem systemLines[];
-dialog systemDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 22, "System information", systemLines };
+dialog systemDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 0, 22, "System information", systemLines };
 dialogItem systemLines[] = {
 	{ DI_LINE, { 1, 0 }, { 0, 0 }, INFO_LINE, "Program:" },
 	{ DI_LINE, { 10, 0 }, { 0, 0 }, INFO_LINE, 0 },
@@ -60,9 +58,6 @@ dialogItem systemLines[] = {
 #define ITEM_VERSION	18
 #define ITEM_BREAKPOINTS 20
 #define ITEM_TIME	21
-#define GO_TO(item)	((item) + 1)
-
-extern char hardwareText[];		/* 58D3h: "Hardware" */
 
 int far infoAnswer(register dialog *d, int item, int event)
 {
@@ -133,7 +128,7 @@ int far infoAnswer(register dialog *d, int item, int event)
 }
 
 extern dialogItem windowsLines[];
-dialog windowsDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 12, "Windows system information", windowsLines };
+dialog windowsDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 0, 12, "Windows system information", windowsLines };
 dialogItem windowsLines[] = {
 	{ DI_LINE, { 1, 0 }, { 0, 0 }, INFO_LINE, "Program:" },
 	{ DI_LINE, { 10, 0 }, { 0, 0 }, INFO_LINE, 0 },
@@ -223,7 +218,7 @@ char copyrightText[] = " Copyright (c) 1988,91";
 char companyText[] = "Borland International";
 char authorsText[] = "Written by Chris & Rich Williams";
 extern dialogItem aboutItems[];
-dialog aboutDialog = { { 20, 7 }, { 58, 16 }, 0, 0, 5, 0, aboutItems };
+dialog aboutDialog = { { 20, 7 }, { 58, 16 }, 0, 0, 0, 5, 0, aboutItems };
 dialogItem aboutItems[] = {
 	{ DI_LINE, { 0, 1 }, { 0, 0 }, DF_CENTRED | INFO_LINE, productText },
 	{ DI_LINE, { 0, 3 }, { 0, 0 }, DF_CENTRED | INFO_LINE, versionText },

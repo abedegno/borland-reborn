@@ -2,10 +2,10 @@
 /* opts: -mm -O -d -Y -Z */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
    Windows loads one and drops one (ovr162), and is asked for everything that only Windows knows. Modules are numbered from 1 */
-#include "TD.H"
-#include "E1.H"
-#include "A4.H"
-#include "C3.H"
+#include "FILES.H"
+#include "WINPROG.H"
+#include "REMOTE.H"
+#include "TOOLS.H"
 
 typedef struct {
 	unsigned hasSymbols : 1;	/* "Load symbols" */

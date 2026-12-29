@@ -1,9 +1,17 @@
 /* target: ovr098 */
 /* opts: -mm -O -d -Y -Z */
 /* DUMPCMDS.C: commands of the local menus of the CPU and the Dump window: blocks of the program's memory, and ports */
+#include <io.h>
 #include <fcntl.h>
 #include <sys\stat.h>
-#include "D4.H"
+#include "ASK.H"
+#include "FILES.H"
+#include "TARGET.H"
+#include "EXPR.H"
+#include "REMOTE.H"
+#include "CPUWIN.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 #define FROM_SEGMENT	1		/* parseRange(): what is asked for is an address; else a number */
 
@@ -88,11 +96,11 @@ static void near pascal fill(register address *to, unsigned long count, char c)
 	at = *to;
 	while (count > PIECE) {
 		NEXT_PIECE(at)
-		memoryRoutines->fillMemory(at, c, PIECE);
+		target->fillMemory(at, c, PIECE);
 		at.offset += PIECE;
 		count -= PIECE;
 	}
-	memoryRoutines->fillMemory(at, c, count);
+	target->fillMemory(at, c, count);
 }
 
 int far clearBlock(register window *w)
@@ -153,12 +161,12 @@ int far moveMemoryBlock(window *w)
 			while (count > PIECE) {
 				NEXT_PIECE(from)
 				NEXT_PIECE(to)
-				memoryRoutines->moveMemory(to, from, PIECE);
+				target->moveMemory(to, from, PIECE);
 				from.offset += PIECE;
 				to.offset += PIECE;
 				count -= PIECE;
 			}
-			memoryRoutines->moveMemory(to, from, count);
+			target->moveMemory(to, from, count);
 			d->data.segment = -1;
 			programChanged();
 			done = 1;
@@ -185,7 +193,7 @@ int far loadBlock(window *w)
 		if (askBlock(ASK_LOAD, &at, &count)) {
 			if (count == 0)
 				count = bytesOfOpenFile(file);
-			if (memoryRoutines->loadMemory(file, at, count) == -1)
+			if (target->loadMemory(file, at, count) == -1)
 				showMessage(&errors[CANNOT_READ]);
 			else
 				done = 1;
@@ -212,7 +220,7 @@ int far storeToFile(window *w)
 		file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
 		at.segment = d->data.at.segment;
 		if (askBlock(ASK_STORE, &at, &count)) {
-			if (memoryRoutines->storeMemory(file, at, count) == -1)
+			if (target->storeMemory(file, at, count) == -1)
 				showMessage(&errors[CANNOT_WRITE]);
 			else
 				done = 1;
@@ -273,7 +281,7 @@ int far readBytePort(void)
 	int port;
 
 	if (askPort(&port))
-		showPort(port, memoryRoutines->readPortByte(port), 0);
+		showPort(port, target->readPortByte(port), 0);
 	return 0;
 }
 
@@ -282,7 +290,7 @@ int far sendPortByte(void)
 	int port, value;
 
 	if (askPortValue(&port, &value))
-		memoryRoutines->writePortByte(port, value);
+		target->writePortByte(port, value);
 	returnScreen();
 	return 0;
 }
@@ -292,7 +300,7 @@ int far inWord(void)
 	int port;
 
 	if (askPort(&port))
-		showPort(port, memoryRoutines->readPortWord(port), 1);
+		showPort(port, target->readPortWord(port), 1);
 	returnScreen();
 	return 0;
 }
@@ -302,7 +310,7 @@ int far sendPortWord(void)
 	int port, value;
 
 	if (askPortValue(&port, &value))
-		memoryRoutines->writePortWord(port, value);
+		target->writePortWord(port, value);
 	returnScreen();
 	return 0;
 }

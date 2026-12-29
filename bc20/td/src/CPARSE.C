@@ -4,14 +4,8 @@
 /* CPARSE.C: the scanner and the parser for expressions of C and C++. The parser goes down from an assignment through a level
    for each precedence to the operands, and builds the tree of nodes[] */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
-#include "E4.H"
+#include "EXPRC.H"
+#include "TEXTS.H"
 
 #define LONGEST_STRING	64
 
@@ -70,7 +64,6 @@ static operatorEntry operators[] = {
 	{"^=", OF_ASSIGN},
 	{0, 0}
 };
-#define COUNT(table)		(sizeof(table) / sizeof(table[0]))
 #define OP_SHIFT_LEFT_BY	0x26
 #define OP_SHIFT_RIGHT_BY	0x27
 #define OP_ADD_TO		0x28
@@ -346,7 +339,7 @@ char far cOperand(void)
 		break;
 	}
 	case TK_NAME:
-		number = symbolLineNameOperand((void (far *)(void))scanCToken, number);
+		number = symbolLineNameOperand(scanCToken, number);
 		break;
 	case TK_KEYWORD:
 		noteMistakeOnce(ERROR_KEYWORD);
@@ -356,7 +349,7 @@ char far cOperand(void)
 		break;
 	case TK_OPERATOR:
 		if (tokenOperator == OP_MODULE || tokenOperator == OP_DOT) {
-			number = symbolLineNameOperand((void (far *)(void))scanCToken, number);
+			number = symbolLineNameOperand(scanCToken, number);
 			break;
 		}
 		if (tokenOperator == OP_COLON) {
@@ -445,7 +438,7 @@ static char near postfixLevel(void)
 {
 	char number;
 
-	number = followReferred(parseSegmentedValue((void (far *)(void))scanCToken, cOperand));
+	number = followReferred(parseSegmentedValue(scanCToken, cOperand));
 	while (tokenKind == TK_OPERATOR && operatorFlags & OF_POSTFIX && expressionError == NO_ERROR) {
 		char op;
 		unsigned offset, mask;
@@ -592,7 +585,7 @@ static char near unaryLevel(void)
 			nodes[number].flags &= ~NF_OWN;
 			nodes[number].flags |= NF_MEMORY;
 		}
-	} else if (tokenKind == TK_KEYWORD && tokenOperator == KW_SIZEOF) {
+	} else if (tokenKind == TK_KEYWORD && tokenOperator == CK_SIZEOF) {
 		scanCToken();
 		if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
 			int type = UNKNOWN_TYPE;
@@ -689,8 +682,6 @@ static void near pascal typeOfResult(register char *result, char right, char op)
 			nodes[*result].type = nodes[right].type;
 	}
 }
-
-typedef char (near *level)(void);
 
 /* operands that OPERAND reads, with any of the COUNT operators in LIST between them; they belong together from the left */
 static char near pascal operatorLevel(register level operand, int *list, register int count)

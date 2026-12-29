@@ -3,14 +3,9 @@
 /* also at: 0FEE 1004 101A 1030 109B */
 /* ASMPARSE.C: the scanner and the parser for expressions of the assembler. The parser goes down from an assignment through a
    level for each precedence to the operands, and builds the tree of nodes[]. The operands of instructions are read here, too */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
-#include "E6.H"
+#include "TEXTS.H"
+#include "EXPRASM.H"
+#include "OVERLAYS.H"
 
 #define LONGEST_STRING	64
 
@@ -37,7 +32,6 @@ static operatorEntry operators[] = {
 	{hashText, 0},
 	{0, 0}
 };
-#define COUNT(table)		(sizeof(table) / sizeof(table[0]))
 
 /* the operators that are words, and what they are */
 static char *wordOperators[] = {
@@ -329,7 +323,7 @@ static char far readOperand(void)
 		break;
 	case TK_NAME:
 		p->at = contextAt;
-		number = symbolLineNameOperand((void (far *)(void))scanAssemblerToken, number);
+		number = symbolLineNameOperand(scanAssemblerToken, number);
 		p = &nodes[number];
 		if (expressionError == NO_ERROR && getClassKind(p->type) != TC_FUNCTION
 		    && (bracketDepth || wantsAddress || *textAt == '[')) {
@@ -341,11 +335,11 @@ static char far readOperand(void)
 		break;
 	case TK_KEYWORD:
 		switch (tokenOperator) {
-		case KW_HERE:
+		case AK_HERE:
 			p->v.at = *dollarAt;
 			makeFarPointer(p, TYPE_VOID);
 			break;
-		case KW_ST:
+		case AK_ST:
 			n = 0;
 			scanAssemblerToken();
 			if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
@@ -359,7 +353,7 @@ static char far readOperand(void)
 			p->at.segment = _DS;
 			p->flags = NF_REGISTER | NF_OWN;
 			p->op = n;
-			p->at.offset = (unsigned)&((extended *)(savedFpu.state + 14))[n];
+			p->at.offset = (unsigned)&((extended *)savedFpu.registers)[n];
 			p->type = TYPE_LONG_DOUBLE;
 			return number;
 		default:
@@ -372,7 +366,7 @@ static char far readOperand(void)
 		break;
 	case TK_OPERATOR:
 		if (tokenOperator == OP_MODULE || tokenOperator == OP_DOT) {
-			number = symbolLineNameOperand((void (far *)(void))scanAssemblerToken, number);
+			number = symbolLineNameOperand(scanAssemblerToken, number);
 			break;
 		}
 		if (tokenOperator == OP_OPEN) {
@@ -614,8 +608,6 @@ static void near pascal matchOperands(register char *left, register char *right,
 	}
 }
 
-typedef char (near *level)(void);
-
 /* operands that OPERAND reads, with any of the COUNT operators in LIST between them; they belong together from the left */
 static char near pascal operatorLevel(register level operand, int *list, register int count)
 {
@@ -692,7 +684,7 @@ static char near segmentLevel(void)
 
 /* reads the name of a type or a size, and a ptr behind it. *TYPE becomes UNKNOWN_TYPE for another name or keyword
    (0 for a keyword while onlyType is set), and stays as it is for another token */
-static void near pascal readTypeName(register int *type)
+static void near pascal readAssemblerType(register int *type)
 {
 	typeBuffer t;
 
@@ -705,28 +697,28 @@ static void near pascal readTypeName(register int *type)
 			*type = UNKNOWN_TYPE;
 	} else if (tokenKind == TK_KEYWORD) {
 		switch (tokenOperator) {
-		case KW_BYTE:
+		case AK_BYTE:
 			*type = TYPE_CHAR;
 			break;
-		case KW_WORD:
-		case KW_NEAR:
+		case AK_WORD:
+		case AK_NEAR:
 			*type = TYPE_INT;
 			break;
-		case KW_DWORD:
-		case KW_FAR:
+		case AK_DWORD:
+		case AK_FAR:
 			*type = TYPE_LONG;
 			break;
-		case KW_QWORD:
+		case AK_QWORD:
 			*type = TYPE_QUAD;
 			break;
-		case KW_FWORD:
-		case KW_PWORD:
+		case AK_FWORD:
+		case AK_PWORD:
 			setmem(&t, sizeof(t), 0);
 			t.type.size = 6;
 			t.type.id = TID_PWORD;
 			*type = addType(&t);
 			break;
-		case KW_TBYTE:
+		case AK_TBYTE:
 			*type = TYPE_TBYTE;
 			break;
 		default:
@@ -739,7 +731,7 @@ static void near pascal readTypeName(register int *type)
 		}
 		scanAssemblerToken();
 	}
-	if (tokenKind == TK_KEYWORD && tokenOperator == KW_PTR) {
+	if (tokenKind == TK_KEYWORD && tokenOperator == AK_PTR) {
 		if (onlyType) {
 			setmem(&t, sizeof(t), 0);
 			chooseModel(&t, *type == TYPE_INT ? 0 : 1);	/* near ptr, or far ptr */
@@ -756,7 +748,7 @@ static char near sizeLevel(void)
 	char number;
 	int type = UNKNOWN_TYPE;
 
-	readTypeName(&type);
+	readAssemblerType(&type);
 	if (type != UNKNOWN_TYPE) {
 		typeBuffer t;
 
@@ -787,13 +779,13 @@ static char near offsetLevel(void)
 {
 	char number;
 
-	if (tokenKind == TK_KEYWORD && (tokenOperator == KW_OFFSET || tokenOperator == KW_SEG)) {
+	if (tokenKind == TK_KEYWORD && (tokenOperator == AK_OFFSET || tokenOperator == AK_SEG)) {
 		char segment = segmentNode;
 		register int word = tokenOperator;
 
 		wantsAddress++;
 		scanAssemblerToken();
-		number = useNextEntry(NK_OPERATOR, word == KW_SEG ? OP_SEG : OP_OFS, TYPE_UINT, NO_NODE, sizeLevel(), 0);
+		number = useNextEntry(NK_OPERATOR, word == AK_SEG ? OP_SEG : OP_OFS, TYPE_UINT, NO_NODE, sizeLevel(), 0);
 		segmentNode = segment;
 		number = withSegment(number, TYPE_VOID);
 		wantsAddress--;
@@ -916,7 +908,7 @@ int far typeInAssembler(void)
 
 	scanAssemblerToken();
 	onlyType = 1;
-	readTypeName(&type);
+	readAssemblerType(&type);
 	onlyType = 0;
 	return type;
 }

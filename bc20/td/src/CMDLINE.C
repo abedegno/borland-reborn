@@ -3,7 +3,7 @@
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
    What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.
-   The options that have names here are the variables of switchOptions in C5.H, so the configuration file sets them too,
+   The options that have names here are the variables of switchOptions in CONFIG.H, so the configuration file sets them too,
    and the command line comes after it.
 
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
@@ -29,14 +29,23 @@
 	-ye<n>		overlayPages = n, 16 KB each: MAIN.C */
 #include <dos.h>
 #include <io.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
-#include "C5.H"
+#include "SYMBOLS.H"
+#include "COMMANDS.H"
+#include "TASKS.H"
+#include "KEYLOG.H"
+#include "TARGET.H"
+#include "RUN.H"
+#include "SYMLOAD.H"
+#include "HISTORY.H"
+#include "LOADPROG.H"
+#include "REMOTE.H"
+#include "BREAKS.H"
+#include "WATCHES.H"
+#include "STACKWIN.H"
+#include "CONFIG.H"
+#include "STARTUP.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 unsigned _stklen = 0x800;
 unsigned _heaplen = 0x5000;
@@ -74,35 +83,10 @@ static char usage[] =
 #define MONITOR_SPLIT_MEMORY	0x18	/* AX: the debugger's PSP. From here on the program has memory of its own */
 #define MONITOR_SET_BREAK_KEY	0x30	/* DX:AX: what is called; CL: scan code; CH: shift keys */
 #define MOST_SYMBOL_MEMORY	256
-#define LINE_SIZE	128		/* of DOS's command line */
+#define DOS_LINE	128		/* of DOS's command line */
 
 /* shared texts, which the window "About" shows, too */
-extern char productText[];		/* 634Ah: "Turbo Debugger " */
-extern char versionText[];		/* 635Ah: "Version 2.51" */
 extern char copyrightText[];		/* 6367h: " Copyright (c) 1988,91" */
-extern char companyText[];		/* 637Eh: "Borland International" */
-
-extern targetRoutines remoteTarget;	/* 45Ah: SERIAL.C has these tables: a program on the other machine */
-extern targetRoutines monitorTarget;	/* 496h: a program under TD386 */
-extern int ownSP;
-extern unsigned char remoteCpu;		/* 9DB2h: cpuType of the other machine */
-
-int printf(char *format, ...);
-int puts(char *s);
-void far startOwnScreen(void);		/* SCRNINIT.C */
-void far initScreen(void);
-void far setErrorHandler(void);		/* HANDLERS.C: TD386 goes there when the debugger itself fails */
-void far stop(void);			/* SWITCH.C */
-void far startFarBlocks(void);		/* MEMORY.C */
-void far reserveSymbolMemory(void);	/* SYMLOAD.C: symbolMemory */
-void far awaitHello(void);		/* waits until TDREMOTE answers, and fills remoteCpu */
-void far createWatches(void);		/* makes the list of watches, with an empty line in it */
-void far createCallList(void);		/* makes an empty list of pairs, 9EB4h */
-void far disableMenuCommands(void);		/* turns off the commands that do not go with -r and -w */
-void far mainLoop(void);		/* the main loop; it does not come back */
-
-void far earlySwitch(char *option);
-void far setOption(char *option);
 
 /* the options that have to be known before the configuration is read and the screen is looked at */
 static void near pascal readEarlyOptions(register int argc, register char **argv)
@@ -178,7 +162,7 @@ void far runDebugger(int argc, char **argv)
 	keepEmulatorVectors();
 	saveFpu();
 	if (argc > 0) {
-		char line[LINE_SIZE];
+		char line[DOS_LINE];
 
 		line[0] = 0;
 		while (argc > 0) {
@@ -313,7 +297,7 @@ void far setOption(char *option)
 	case '?': {
 		place cursor;
 
-		_write(1, usage, usageLength);
+		write(1, usage, usageLength);
 		readCursor(&cursor);
 		placeCursor(&cursor);
 		leave();

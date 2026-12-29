@@ -3,8 +3,10 @@
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
 #include <dos.h>
-#include "B2.H"
-#include "B4.H"
+#include "COMMANDS.H"
+#include "HELP.H"
+#include "REMOTE.H"
+#include "CONFIG.H"
 
 #define MOUSE		0x33		/* the driver's interrupt, and its functions */
 #define M_RESET		0
@@ -20,11 +22,6 @@
 #define M_RESTORE	0x17
 #define M_SOFT_RESET	0x21
 #define CELLSIZE	8		/* the driver counts in points */
-
-extern char useMouse;			/* 2D3Bh: an option */
-int far biosKey(int function);
-#define KEY_WAITS	1
-void far showMouseAgain(void);
 
 #define EVENTS		16
 #define DOUBLE_TIME	6		/* ticks */
@@ -541,7 +538,7 @@ void far keepProgramMouse(void)
 	}
 }
 
-void far seg019_0A3F(void)
+void far restoreStartMouse(void)
 {
 	if (mousePresent && mouseReady)
 		writeMouseState(startState);

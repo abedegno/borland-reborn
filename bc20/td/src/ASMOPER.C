@@ -3,16 +3,8 @@
 /* ASMOPER.C: the assembler's operands. The parser of ASMPARSE.C makes a tree out of the text. Here the tree is worked out in a
    way of its own: a register is not replaced by its contents, but noted as a part of the address, and counts as 0 in the sum.
    So [bx+si+4] becomes the number 4 and the two registers */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "F2.H"
-#include "E3.H"
-#include "E2.H"
-#include "E6.H"
-#include "F1.H"
+#include "ASSEMBLE.H"
+#include "TOOLS.H"
 
 /* numbers of registers as pseudoRegisters[] has them, in node.op. The processor's own number is what is left when the first
    one of the group is taken away */
@@ -33,12 +25,6 @@ static char memorySeen = 0;			/* there were brackets: the operand is in memory *
 static unsigned char override = NO_PREFIX;	/* the segment before a colon */
 
 /* what two operands can do together, by their TC_: which kinds of operators. As in OPERATE.C, but for three entries */
-#define WITH_REALS	1
-#define WITH_POINTERS	2
-#define WITH_OFFSET	4			/* a pointer and a number */
-#define WITH_INTEGERS	8
-#define WITH_SET	0x10
-#define WITH_CHOICES	0x20
 static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 	{WITH_INTEGERS, WITH_REALS, 0, WITH_OFFSET, 0, 0, WITH_SET, 0},
 	{WITH_REALS, WITH_REALS, 0, 0, 0, 0, 0, 0},
@@ -50,7 +36,7 @@ static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 	{0, 0, 0, 0, 0, 0, WITH_SET, WITH_CHOICES}
 };
 /* pairs for lookUp(): the bytes something has, and its KW_ */
-static unsigned char sizeWords[] = {6, 0, 0, 1, KW_BYTE, 2, KW_WORD, 4, KW_DWORD, 8, KW_QWORD, 10, KW_TBYTE};
+static unsigned char sizeWords[] = {6, 0, 0, 1, AK_BYTE, 2, AK_WORD, 4, AK_DWORD, 8, AK_QWORD, 10, AK_TBYTE};
 static unsigned char scaleBits[] = {0, 0, 0x40, 0, 0x80, 0, 0, 0, 0xC0};	/* for the third byte: by the scale */
 
 static char castSeen;				/* a type was given for the memory */
@@ -435,11 +421,11 @@ void far pascal readInstructionOperand(register operand *o)
 		} else {
 			if (n >= FIRST_WORD_REGISTER && n <= LAST_WORD_REGISTER) {
 				o->kind = OK_REG16;
-				o->size = KW_WORD;
+				o->size = AK_WORD;
 				o->modrm = o->number = n - FIRST_WORD_REGISTER;
 			} else if (n >= FIRST_BYTE_REGISTER && n <= LAST_BYTE_REGISTER) {
 				o->kind = OK_REG8;
-				o->size = KW_BYTE;
+				o->size = AK_BYTE;
 				o->modrm = o->number = n - FIRST_BYTE_REGISTER;
 			} else if (n >= FIRST_SEGMENT_REGISTER && n <= LAST_SEGMENT_REGISTER) {
 				o->kind = OK_SEGMENT;

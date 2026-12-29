@@ -17,6 +17,15 @@ still to do; [PLAN.md](PLAN.md) has what is left.
 "Matched" means that the whole segment compiles to the same bytes and that every address, string and overlay entry in
 it is the right one.
 
+## The order of the headers
+
+The compiler writes the public names, the outside names and the uninitialised variables in the order of a key that it makes of
+each name. When two names have the same key, the one seen later comes first. So in a few sources the order of the `#include`s
+decides about the object file: after a change there, `make check` must be green. A missing prototype is the other trap: the
+compiler then calls a `pascal` function as a C function and says nothing, unless `#pragma warn +pro` is on.
+
+`LONGDBL.H` and the files of Turbo C 2.01 that read it have lines that end with CR and LF; that compiler needs them.
+
 ## Checking
 
 Install Turbo C 2.01, Turbo C++ 1.00, Turbo C++ 1.01 and Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)).
@@ -31,7 +40,7 @@ comparison is with this copy; nothing else in it is changed.
 | | |
 |---|---|
 | `src/*.C`, `src/*.ASM` | the matched sources; the first lines name the segment or segments and the switches |
-| `src/include/` | the headers. Most are still named after the work packages of PLAN.md |
+| `src/include/` | 68 headers, one for each subject; the first comment says what for. Each reads the headers that it needs, so a source names only what it uses |
 | `targets/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt` | Exhume's tables; `tools/check.py --update` writes them |
 | `profile/`, `exhume.toml` | the settings for Exhume |
 | [map/](map/README.md) | the map: every segment, library module and data segment, and the tests of compiler and linker |

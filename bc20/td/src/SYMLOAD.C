@@ -15,26 +15,18 @@
 #include <io.h>
 #include <fcntl.h>
 #include <alloc.h>
-#include "TD.H"
-#include "E1.H"
-#include "A4.H"
+#include "MENUS.H"
+#include "FILES.H"
+#include "TASKS.H"
 #include "SYMLOAD.H"
-
-/* ---- of other packages, and the run-time library */
-int strncmp(char *a, char *b, unsigned n);
-int far handleOfPath(char *path);		/* DLLS.C, seg047 */
-list * far segmentsOf(char *path);
-int far segmentOfProgram(int number);
-int far allocateClassTree(void);			/* gets memory for the children of each class; 0 when there is none */
-int far pascal addString(list *l, char *s);	/* LIST.C */
-void far disposeFarBlocks(void);		/* MEMORY.C */
-extern char ignoreCase;				/* 2D3Ah: the option that capital and small letters are the same (inferred) */
-extern unsigned char symbolMemory;		/* 2D3Ch: option -sm: KB to reserve for symbols */
-extern char dialogDepth;			/* 95B0h */
-extern char startingUp;				/* 1FA6h */
-extern char hasSymbolTable;			/* 5DA6h: a table has been loaded */
-extern char isExe;				/* 9CFAh */
-extern char sourcePath[81];			/* 2F40h */
+#include "UNMANGLE.H"
+#include "CLASSES.H"
+#include "LOADPROG.H"
+#include "WINPROG.H"
+#include "REMOTE.H"
+#include "CLASSWIN.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
 #define DEBUG_MAGIC	0x52FB			/* debugHeader.magic */
 #define CODEVIEW_MAGIC	('N' | 'B' << 8)	/* "NB": what stands before and behind Microsoft's tables */
@@ -960,7 +952,7 @@ static int near pascal findAppended(register int file, long position)
 		if (strncmp(header.id, "FB", 2) == 0) {
 			if (strncmp(header.id + 2, "DB", 2) == 0) {
 readHeader:
-				if (_read(file, &debugInfo, sizeof(debugHeader)) != sizeof(debugHeader))
+				if (read(file, &debugInfo, sizeof(debugHeader)) != sizeof(debugHeader))
 					result = SYMBOLS_BAD;
 				else if (debugInfo.magic == DEBUG_MAGIC)
 					break;
@@ -971,7 +963,7 @@ readHeader:
 			if (lseek(file, position, SEEK_SET) == -1L)
 				result = SYMBOLS_BAD;
 			else {
-				got = _read(file, &header, sizeof(header));
+				got = read(file, &header, sizeof(header));
 				if (got == 0)
 					result = SYMBOLS_NONE;
 				else if (got != sizeof(header))
@@ -1005,7 +997,7 @@ static int near pascal findTable(register int file)
 			if (lseek(file, position, SEEK_SET) == -1L)
 				result = SYMBOLS_BAD;
 			else {
-				got = _read(file, &header, sizeof(header));
+				got = read(file, &header, sizeof(header));
 				if (got == 0)
 					result = SYMBOLS_NONE;
 				else if (got != sizeof(header))
@@ -1029,20 +1021,20 @@ long far positionInfo(register int file)
 
 	length = bytesOfOpenFile(file);
 	lseek(file, length - sizeof(tail), SEEK_SET);
-	_read(file, &tail, sizeof(tail));
+	read(file, &tail, sizeof(tail));
 	if (tail.id[0] == 'N' && tail.id[1] == 'B') {
 		lseek(file, length - tail.size, SEEK_SET);
-		_read(file, &tail, sizeof(tail.id));
+		read(file, &tail, sizeof(tail.id));
 		if (tail.id[0] == 'N' && tail.id[1] == 'B')
 			return length - tail.size;
 	}
 	lseek(file, 0L, SEEK_SET);
-	if (_read(file, &exe, sizeof(exe)) == sizeof(exe) && exe.magic == EXE_MAGIC) {
+	if (read(file, &exe, sizeof(exe)) == sizeof(exe) && exe.magic == EXE_MAGIC) {
 		position = exe.lastPage + ((unsigned long)(exe.pages - (exe.lastPage ? 1 : 0)) << 9);
 		position += 15;
 		position &= ~15L;
 		if (lseek(file, position, SEEK_SET) != -1L
-			&& _read(file, &debugInfo, sizeof(debugHeader)) == sizeof(debugHeader)) {
+			&& read(file, &debugInfo, sizeof(debugHeader)) == sizeof(debugHeader)) {
 			if (debugInfo.magic == DEBUG_MAGIC)
 				length = position;
 			else if (!findAppended(file, position))
@@ -1141,7 +1133,7 @@ static int near pascal readSymbols(char *program, int load)
 		isExe = 1;
 		if (bytesOfOpenFile(file) != position && lseek(file, position, SEEK_SET) != -1L) {
 again:
-			if (_read(file, &debugInfo, sizeof(debugHeader)) != sizeof(debugHeader))
+			if (read(file, &debugInfo, sizeof(debugHeader)) != sizeof(debugHeader))
 				result = SYMBOLS_NONE;
 			else if (debugInfo.magic == CODEVIEW_MAGIC) {
 				lseek(file, position + sizeof(appendedHeader), SEEK_SET);
@@ -1152,7 +1144,7 @@ again:
 				else {
 					if (debugInfo.extensionSize) {
 						size = smaller(debugInfo.extensionSize, EXTENSION_SIZE);
-						_read(file, &debugMore, size);
+						read(file, &debugMore, size);
 						lseek(file, (unsigned long)(debugInfo.extensionSize - size), SEEK_CUR);
 					}
 					if (load)
@@ -1239,7 +1231,7 @@ static int near findFarFunction(void)
 		register char kind;
 
 		id = t->id;
-		if (id == TID_FUNCTION || id == TID_MEMBER_POINTER) {
+		if (id == TID_FUNCTION || id == TID_PROTOTYPE) {
 			kind = t->info & 0x7F;
 			if (kind == 4 || kind == 5)
 				return n + 1;

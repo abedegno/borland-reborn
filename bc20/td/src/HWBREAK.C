@@ -4,9 +4,6 @@
    answer is read */
 #include <io.h>
 #include <fcntl.h>
-#include "TD.H"
-#include "E1.H"
-#include "C2.H"
 #include "HWBREAK.H"
 
 static char driverName[] = "TDHDEBUG";
@@ -15,7 +12,7 @@ static hardwareReply driverStatus;	/* the answer to HC_STATUS */
 
 static int near pascal ask(register hardwareRequest *request, register hardwareReply *reply)
 {
-	if (write(driver, request, sizeof(hardwareRequest)) != -1 && read(driver, reply, sizeof(hardwareReply)) != -1)
+	if (_write(driver, request, sizeof(hardwareRequest)) != -1 && _read(driver, reply, sizeof(hardwareReply)) != -1)
 		return reply->status;
 	return HS_NO_HARDWARE;
 }

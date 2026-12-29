@@ -7,20 +7,28 @@
 #include <io.h>
 #include <fcntl.h>
 #include <process.h>
-#include "B5.H"
-#include "A4.H"
+#include "MESSAGES.H"
+#include "VIDEO.H"
+#include "MOUSE.H"
+#include "FILES.H"
+#include "TASKS.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "LOGWIN.H"
+#include "SYMLOAD.H"
+#include "WINPROG.H"
+#include "REMOTE.H"
+#include "MSGWIN.H"
+#include "HWBREAK.H"
+#include "TOOLS.H"
 
 #define ESC		27
-#define KEY_WAITS	1		/* biosKey(): is there a key? With 0 it waits for one and gives it */
 #define DOS_PRINT	9
 #define DOS_VERSION	0x30
 
 /* ---- the library's; its own headers do not go with TD.H */
-char *getenv(char *name);
 int far vprintf(char *format, va_list args);
-int far stricmp(char *a, char *b);
 /* A3 has its own of these two (VECTORS.C) */
-void interrupt (far * far vectorOf(int number))();
 void far setvect(int number, void interrupt (far *handler)());
 
 static char *diskErrors[] = {
@@ -113,7 +121,7 @@ void far cleanUp(void)
 		breakSession();
 		closeLink();
 	}
-	seg019_0A3F();
+	restoreStartMouse();
 	showState();
 	if (!programShown) {
 		clearOwnScreen();

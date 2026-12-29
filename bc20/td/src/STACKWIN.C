@@ -3,23 +3,17 @@
 /* also target: ovr185 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
    list are in an overlay of their own, ovr185 */
-#include "B2.H"
-#include "B3.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "D6.H"
-
-int far pascal openVariableWindow(place *size);		/* VARWIN.C, as the next one */
-void far pascal showLocalsAt(window *w, address *at, unsigned bp, char toLocals);
+#include "MENUS.H"
+#include "HINTTEXT.H"
+#include "WATCHES.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "TEXTS.H"
 
 char staleStack;			/* stackCalls is not up to date */
 pairs *stackCalls;
 
 extern menuItem callItems[];
-extern char inspectText[];
 menu callMenu = { callItems, 0, 0, 0, ML_BAR, 0 };
 menuItem callItems[] = {
 	{ inspectText, 'I', showCodeOfCall, 0, 0, 240, 0, 0, MI_CLOSES, HT_CALLS_SOURCE },

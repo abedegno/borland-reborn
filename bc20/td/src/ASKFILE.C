@@ -7,9 +7,10 @@
 #include <fcntl.h>
 #include <io.h>
 #include <sys\stat.h>
-#include "B4.H"
-#include "A3.H"
-#include "A4.H"
+#include "DIALOG.H"
+#include "ASK.H"
+#include "FILES.H"
+#include "TEXTS.H"
 
 typedef struct {
 	list **history;
@@ -44,7 +45,7 @@ extern list *fileList;			/* 9DACh */
 extern char allBelow[];			/* 5F8Fh: "\\*.*" */
 
 /* the items of the dialog. Behind them, 4 is Cancel and 5 a button that is as OK here */
-#define NAME_LINE	0
+#define INPUT_ITEM	0
 #define FILES		1
 #define DIRECTORIES	2
 #define OK_BUTTON	3
@@ -91,7 +92,7 @@ static void near pascal fullName(register char *path)
 	pathAndName(path, fileMask);
 }
 
-static void near pascal appendIfFits(register char **to, char *more)
+static void near pascal appendName(register char **to, char *more)
 {
 	register char *s;
 
@@ -164,9 +165,9 @@ static int near pascal checkPath(register char **name)
 
 	dropBackslash(*name);
 	if (isDrive(*name) || isRoot(*name))
-		appendIfFits(name, anyFile);
+		appendName(name, anyFile);
 	else if ((attribute = directoryAttribute(*name)) == FA_DIREC)
-		appendIfFits(name, allBelow);
+		appendName(name, allBelow);
 	if (attribute == -1)
 		bad = 1;
 	else
@@ -311,8 +312,8 @@ static int far takeName(register dialog *d, register request *r)
 	int handle;
 	struct ffblk b;
 
-	name = itemText(d, NAME_LINE);
-	setInputString(d, NAME_LINE, 0, KEEP_TEXT);
+	name = itemText(d, INPUT_ITEM);
+	setInputString(d, INPUT_ITEM, 0, KEEP_TEXT);
 	old = name;
 	name = copyText(passBlanks(old));
 	dispose(old);
@@ -320,7 +321,7 @@ static int far takeName(register dialog *d, register request *r)
 		|| r->mode == FILE_EXISTS && (attribute = directoryAttribute(name)) == -1) {
 		dispose(name);
 		r->result = 0;
-		return NAME_LINE + 1;
+		return INPUT_ITEM + 1;
 	}
 	if (!hasWildcard(name) && attribute == 0 && !isDrive(name) && *(name + strlen(name) - 1) != '\\') {
 		if (r->mode != FILE_NEW || mayWrite(name)) {
@@ -328,21 +329,21 @@ static int far takeName(register dialog *d, register request *r)
 				if ((handle = open(name, O_RDONLY | O_CREAT, S_IREAD | S_IWRITE)) < 0) {
 					showMessage(&messages[FILE_NOT_FOUND]);
 					dispose(name);
-					return NAME_LINE + 1;
+					return INPUT_ITEM + 1;
 				}
 				close(handle);
 			}
 			r->result = name;
 		} else {
 			dispose(name);
-			return NAME_LINE + 1;
+			return INPUT_ITEM + 1;
 		}
 	} else if (directory || currentPathName(&directory)) {
 		toCapitals(name);
 		if (strcmp(name, fileMask)) {
 			if (findfirst(name, &b, ANY_FILES) && errno == EINVAL) {
 				dispose(name);
-				return NAME_LINE + 1;
+				return INPUT_ITEM + 1;
 			}
 			r->reread = 1;
 			assignString(&fileMask, name);
@@ -363,7 +364,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 	case DE_PREPARE: {
 		dialogItem *i;
 
-		i = &d->items[NAME_LINE];
+		i = &d->items[INPUT_ITEM];
 		i->help = r->title->help;
 		i->of.input.history = r->history;
 		i->of.input.initial = r->mask;
@@ -377,7 +378,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 		break;
 	}
 	case DE_OPENED:
-		d->first = NAME_LINE;
+		d->first = INPUT_ITEM;
 		d->items[MASK_TEXT].text = 0;
 		d->items[FILE_TEXT].text = 0;
 		if (currentPathName(&directory) && r->mask) {
@@ -397,10 +398,10 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 			refreshItem(d, FILE_TEXT);
 			stay = 1;
 		}
-		if (lastItem == NAME_LINE && item != NAME_LINE) {	/* the input line was left: its text is the new mask */
+		if (lastItem == INPUT_ITEM && item != INPUT_ITEM) {	/* the input line was left: its text is the new mask */
 			char *name;
 
-			name = itemText(d, NAME_LINE);
+			name = itemText(d, INPUT_ITEM);
 			toCapitals(name);
 			if (strcmp(name, fileMask) || d->items[FILES].flags & DF_NO_LINE) {
 				r->reread = 1;
@@ -415,11 +416,11 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 			return item + 1;
 		break;
 	case DE_KEY:
-		if (item == NAME_LINE && key != K_TAB && key != K_SHIFT_TAB && key != K_ALT_D && key != K_ALT_F && key != K_ALT_O
+		if (item == INPUT_ITEM && key != K_TAB && key != K_SHIFT_TAB && key != K_ALT_D && key != K_ALT_F && key != K_ALT_O
 			&& key != K_ALT_H && !(key & K_MOUSE)) {
 			itemState *s;
 
-			s = STATEOF(&d->items[NAME_LINE]);
+			s = STATEOF(&d->items[INPUT_ITEM]);
 			if (s->untouched) {
 				resetChoice(d, FILES);
 				d->items[FILES].flags |= DF_NO_LINE;
@@ -435,13 +436,13 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 			break;
 		}
 		switch (key) {			/* the item that was the current one */
-		case NAME_LINE:
+		case INPUT_ITEM:
 		case OK_BUTTON:
 		case OTHER_BUTTON:
 			return lastItem = takeName(d, r);
 		case FILES:
 			r->result = describeFile(itemText(d, FILES), 0);
-			setInputString(d, NAME_LINE, copyText(r->result), KEEP_TEXT);
+			setInputString(d, INPUT_ITEM, copyText(r->result), KEEP_TEXT);
 			dispose(fileMask);
 			fileMask = 0;
 			break;

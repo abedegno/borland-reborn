@@ -2,7 +2,10 @@
 /* opts: -mm -O -d -Y */
 /* WINFRAME.C: opens windows with their panes, changes their size, and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
-#include "B5.H"
+#include "MESSAGES.H"
+#include "MENUS.H"
+#include "DIALOG.H"
+#include "LOGWIN.H"
 
 /* ---- the numbers 1 to 9 */
 

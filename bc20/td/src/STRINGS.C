@@ -1,9 +1,8 @@
 /* target: ovr167 */
 /* opts: -mm -O -d -Y -Z */
 /* STRINGS.C: strings on the heap, and the words of a line */
-#include "TD.H"
-
-extern char scratch[];			/* a line that anyone may use for a moment */
+#include "SYMBOLS.H"
+#include "TEXTS.H"
 
 #define LINEWIDTH	80
 

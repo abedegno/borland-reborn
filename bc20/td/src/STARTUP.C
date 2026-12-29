@@ -3,31 +3,20 @@
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */
 #include <fcntl.h>
-#include "B4.H"
-#include "A4.H"
+#include "HELP.H"
+#include "EMS.H"
+#include "VECTORS.H"
+#include "STARTUP.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-extern char noMemoryText[];		/* 58FEh: "Not enough memory" */
-extern readFile *helpFile;		/* HELP.C */
-extern unsigned topicCount;
-extern char helpLoaded;			/* 1 when the table is there, -1 when not */
 extern unsigned far interruptCode[];	/* seg001_02FA: a table of the start-up module; NOPs when it is not used */
 #define TWO_NOPS	0x9090
 #define NUMBERED_CALLS	128
 
-/* COVERED.C: the block for what windows cover */
-extern unsigned blockSize;
-extern char blockPages;
-extern unsigned blockStart, blockSegment;
-extern unsigned blockEnd;
-extern unsigned char spareArea;		/* for the message box when memory is out */
-extern void *reserve;
-
 #define PAGE		0x4000		/* of expanded memory */
 #define MOST_ROWS	25
 #define SPARE_CELLS	700
-#define RESERVE		1400
-
-void far *farmalloc(unsigned long size);
 
 void far openHelpFile(void)
 {

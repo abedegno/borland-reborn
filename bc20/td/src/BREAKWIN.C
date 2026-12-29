@@ -3,9 +3,21 @@
 /* also target: ovr121 */
 /* BREAKWIN.C: the Breakpoints window, and the dialog "Breakpoint options". The functions of the window's panes are in an
    overlay of their own, ovr121 */
-#include "D2.H"
-#include "C2.H"
-#include "D1.H"
+#include "DIALOG.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "LOGWIN.H"
+#include "EXPR.H"
+#include "OVERLAYS.H"
+#include "HWBREAK.H"
+#include "BREAKWIN.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 list *typedConditions;			/* what was typed into the dialog before */
 list *actionHistory;
@@ -22,7 +34,6 @@ void far addBreakpointDialog(void);
 int far removeThisBreak(window *w);
 int far removeAllBreakpoints(window *w);
 int far inspectBreakpoint(window *w);
-extern char removeText[], deleteAllText[];	/* 5798h: "Remove", 579Fh: "Delete all" */
 extern menuItem breakpointCommands[];
 menu breakpointMenu = { breakpointCommands, 0, 0, 0, ML_BAR, 'A' - '@' };
 menuItem breakpointCommands[] = {
@@ -54,7 +65,6 @@ void far pascal logAction(register breakpoint *b)
 
 /* ---- the second pane: what the selected breakpoint does */
 
-extern char breakpointWord[];			/* 5770h: "Breakpoint" */
 char *actionTexts[] = { breakpointWord, "Execute \"%s\"", "Log \"%s\"", "Call", "Return" };	/* by BA_. No action
 							   uses the last two */
 char *conditionTexts[] = { alwaysText, "Data changed \"%s\" @%s, %d bytes", "Expression true \"%s\"", 0, "Not set" };	/* BC_ */
@@ -435,7 +445,7 @@ typedef struct {
 } request;
 
 extern dialogItem optionsItems[];
-markedDialog optionsDialog = { { 0, 0 }, { 59, 15 }, 1, 0, 1, 0, "Breakpoint options", optionsItems };
+dialog optionsDialog = { { 0, 0 }, { 59, 15 }, 1, 0, 1, 0, "Breakpoint options", optionsItems };
 dialogItem optionsItems[] = {
 	{ DI_INPUT, { 2, 0 }, { 28, 1 }, DF_STOP | DF_GROUP, "Address", 'A', { 0 }, 177, 51 },
 	{ DI_CHECK, { 34, 1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Global ", 'G', { 0 }, 354, 67 },
@@ -466,7 +476,6 @@ dialogItem optionsItems[] = {
 #define ITEM_PASS_COUNT	13
 #define ITEM_DISABLED	14
 #define ITEM_OK		15
-#define GO_TO(item)	((item) + 1)
 
 /* which way the text for ITEM_ADDRESS was made */
 #define MADE_FROM_BREAKPOINT	0

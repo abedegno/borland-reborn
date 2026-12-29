@@ -6,21 +6,38 @@
 
    A line is run by LINESCAN.ASM's points. If there are too many for it, the line is run by single instructions */
 #include <dos.h>
-#include "B4.H"			/* has TD.H, B1.H and B5.H */
-#include "E1.H"
-#include "A3.H"
-#include "C2.H"
-#include "C1.H"
+#include "LINESCAN.H"
+#include "WINDOWS.H"
+#include "BREAKS.H"
+#include "PROGRAM.H"
+#include "LOADPROG.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "TASKS.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "LOGWIN.H"
+#include "EXPR.H"
+#include "DISASM.H"
+#include "HISTORY.H"
+#include "OVERLAYS.H"
+#include "PASUNITS.H"
+#include "REMOTE.H"
+#include "MSGWIN.H"
+#include "HWBREAK.H"
+#include "BREAKWIN.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "CLASSWIN.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "HISTWIN.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 int intdos(union REGS *in, union REGS *out);
-int memcmp(void *a, void *b, unsigned n);
-
-/* the overlay manager's setjmp() and longjmp(). UNMANGLE.H has them, too, but does not go with E1.H */
-typedef struct {
-	int frame, bp, ip, cs, di, ds, si;
-} taskState;
-int far pascal saveFrame(taskState *state);
-void far pascal jumpFrame(taskState *state, int value);
 
 /* ---- instructions */
 #define I_RETF		0xCB
@@ -49,12 +66,9 @@ void far pascal jumpFrame(taskState *state, int value);
 #define TITLE_ADDRESS	36		/* headings: "Enter code address to execute to" */
 #define TITLE_ANIMATE	37		/* "Enter animate delay (10ths of sec)" */
 #define PROGRAM_ENDED	28		/* messages: "Program already terminated, Reload?" */
-#define NO_PROGRAM	29		/* "No program loaded" */
 #define SYNTAX_ERROR	63		/* errors */
 #define HELP_STATUS	0x16F
 
-#define SWAP_ALWAYS	2		/* screenSwapping */
-#define STATE_RUNNING	3		/* setState() */
 #define NO_ANIMATION	-1		/* stepDelay */
 
 /* ---- variables of the program that is debugged, or of the way it runs */
@@ -63,7 +77,6 @@ extern char gotoPending;		/* 9A26h: gotoAddress has to get the temporary breakpo
 extern long delayStart;			/* 9A2Ah: ticks() when the program stopped */
 extern char scanMap[MAP_WORDS];		/* 9A8Eh: for startScan() */
 extern int lineState;			/* 9B8Eh: the kind of the point that was reached last */
-extern scanPoint scanPoints[];		/* 9B90h */
 extern unsigned lineFrom;		/* 9CC0h: offset of the line's first instruction */
 extern address callAt;			/* 9CC2h: the function that callProgram() runs; it returns to here, too */
 extern address gotoAddress;		/* 9CC6h */
@@ -71,66 +84,8 @@ extern int lineLength;			/* 9CCAh */
 extern taskState callState;		/* 9CCCh */
 extern unsigned callSP;			/* 9CE6h: when this is SP again, the function has returned */
 extern char callByte;			/* 9CEDh: what INT 3 has replaced at callAt */
-extern int exitCode;			/* 9D12h: from the other machine */
-extern char keptCount;			/* 9D14h: the count of the temporary breakpoint, while the breakpoints are away */
-extern int errorCodes[2];		/* 9D1Ch */
-extern handler emulatorAtStart;		/* 9A20h */
 extern handler emulatorVectors[];	/* 9C90h: the program's */
 extern char animateText[];		/* 99EAh */
-extern int recordAll;			/* 2D49h: the option "full history" */
-extern unsigned char allowPspSwitch;	/* 2D35h: the option -i */
-extern char startStage;			/* 9794h */
-extern char statusToShow;		/* 89F0h: the reason for the stop is to be shown before the next key */
-extern int historyExists;		/* 9366h */
-extern char startingUp;			/* 1FA6h */
-extern char statusShows;		/* 9A1Eh */
-extern char ctrlBreakHit;
-extern unsigned programCs;		/* 9A12h */
-extern message far errors[];
-extern char noText[], traceText[], stepText[];
-
-/* ---- functions of other packages */
-void interrupt (far * far vectorOf(int number))();
-int far isWindows(void);
-int far isLoadedSegment(int segment);
-int far mayLeaveWindows(void);
-void far programChanged(void);
-int far pascal lookUp(unsigned char *pairs, unsigned char key);	/* the value of a key, or -1 */
-char far pascal byteAt(unsigned segment, unsigned offset);	/* a byte of the program's memory */
-void far dropMouseEvents(void);			/* the mouse: forgets what was pressed (inferred) */
-int far pascal testIsTrue(void *code, char steps, void *types, char typeCount);	/* the value: true or not */
-int far pascal disassemble(address *at, char *to, int size);	/* the length of the instruction there */
-void far saveStep(void);			/* records the state before the next instruction */
-int far pascal isCallTarget(address *at);	/* the length, when it is a call; AT becomes the target */
-void far mainLoop(void);
-void far pascal clearHistory(int show);		/* forgets the history of execution */
-int far distanceToSource(void);			/* steps back to the last line */
-void far refreshTheHierarchy(void);
-void far pascal logAction(breakpoint *b);		/* writes the expression of a BA_LOG to the log */
-void far revealCpuWindow(void);
-int far pascal displayProgramInCpu(window *w);	/* this CPU window goes to the program */
-void far runToStart(void);			/* LOADUI.C */
-int far pascal reloadAndRun(int stage);
-void far pascal scopeAddress(address *to, int number);	/* where a register is kept that a function further up uses (inferred) */
-int far pascal scopeOfAddress(address *at);	/* the function's number there (inferred) */
-void far pascal codeToStubSegment(address *at);	/* OVERLAYS.C */
-int far pascal whereError(address *to);	/* UNITS.C */
-void far updateHistoryCounts(void);
-int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size);
-void far pascal leaveModuleWindow(window *w);
-char * far pascal wordAtCursor(window *w, int full);	/* a name at the cursor, as a proposal */
-void far forgetCursorPlace(void);
-int far pascal findPlaceInModule(sourcePlace *place, char toFront);
-void far pascal updateArrowsIn(sourcePlace *place);
-int far pascal showCode(address *at, char inside);
-void far refreshVariables(void);
-int far pascal scopeOfNames(address *at);
-void far refreshStackWindows(void);
-typedef struct {
-	int unknown0;
-	unsigned offset, segment;	/* where it goes on */
-} activeCall;
-pairs * far callList(void);
 
 /* ---- data */
 char programIsResident = 0;
@@ -153,7 +108,6 @@ static unsigned char writesMemory[15] = {	/* a bit for each instruction from 88h
 static char animateDelay = 3;		/* in tenths of a second */
 static char runsOn[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };	/* by runMode: a program loaded anew runs at once */
 
-void far programStopped(void);
 static int near watchLine(void);
 static void near goOn(void);
 static void near findPlace(void);
@@ -584,14 +538,14 @@ static void near go(void)
 
 void far runToReturn(void)
 {
-	register activeCall *caller;
+	register activation *caller;
 	register pairs *calls;
 	address at;
 
 	calls = callList();
 	if ((caller = secondOf(calls, 2)) != 0) {
-		at.segment = caller->segment;
-		at.offset = caller->offset;
+		at.segment = caller->at.segment;
+		at.offset = caller->at.offset;
 		stopKind = UNTIL_RETURN;
 		setTemporary(&at);
 		runProgram();
@@ -610,7 +564,7 @@ void far pascal runToAddress(register address *a)
 }
 
 /* 0, or the text of an address */
-char * far askWhereTo(void)
+char * far askRunAddress(void)
 {
 	register char *answer, *proposal;
 
@@ -1309,7 +1263,7 @@ int far mayRun(void)
 			return reloadAndRun(runs);
 		}
 	} else
-		showMessage(&messages[NO_PROGRAM]);
+		showMessage(&messages[NO_PROGRAM_TO_RUN]);
 	return 0;
 }
 

@@ -1,11 +1,11 @@
 /* target: ovr114 */
 /* opts: -mm -O -d -Y -Z */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables */
-#include "TD.H"
-#include "A2.H"
-#include "E1.H"
-#include "E8.H"
-#include "E3.H"
+#include "ASK.H"
+#include "UNMANGLE.H"
+#include "EXPR.H"
+#include "OVERLAYS.H"
+#include "TEXTS.H"
 
 char showInherited = 1;
 char membersToo = 0;
@@ -904,7 +904,7 @@ static int near pascal startOfMembers(register int number)
 /* the type of the member NAME of CLASS or its parents, or 0. RESULT has the offset of the object, and gets that of the
    member; the slot of a virtual function; or the number of another function or static member. With NOOBJECT it finds
    only what has an address without an object */
-static int near pascal lookUp(int class, char *name, unsigned *result, unsigned *mask, char *bits, int noObject)
+static int near pascal lookUpMember(int class, char *name, unsigned *result, unsigned *mask, char *bits, int noObject)
 {
 	int found = 0;
 	address place;
@@ -948,7 +948,7 @@ static int near pascal lookUp(int class, char *name, unsigned *result, unsigned 
 			if (listCount(matches) == 1)
 				n = (int)listItem(matches, 1);
 			else if (mayAsk) {
-				n = pickFromList(&listTitles[PICK_MEMBER], choiceName, 0, matchCount, 0, 0, 0);
+				n = pickFromList(&listTitles[PICK_MEMBER], (lineText)choiceName, 0, (lineCounter)matchCount, 0, 0, 0);
 				if (n) {
 					hasAsked = 1;
 					n = (int)listItem(matches, n);
@@ -965,7 +965,7 @@ static int near pascal lookUp(int class, char *name, unsigned *result, unsigned 
 				disposeListAndItems(virtualParents);
 				virtualsSeen = parentsSeen = virtualParents = foundIn = 0;
 				place.offset = 0;
-				found = lookUp(class, (char *)n, &place.offset, mask, bits, noObject);
+				found = lookUpMember(class, (char *)n, &place.offset, mask, bits, noObject);
 			}
 		} else if (listCount(foundIn))
 			twoSymbolsFit();
@@ -983,7 +983,7 @@ static int near pascal lookUp(int class, char *name, unsigned *result, unsigned 
 
 int far pascal findClassMember(int class, char *name, unsigned *offset, register unsigned *mask, register char *bits)
 {
-	return lookUp(class, name, offset, mask, bits, 0);
+	return lookUpMember(class, name, offset, mask, bits, 0);
 }
 
 int far pascal staticInClass(int class, register char *name, register unsigned *offset)
@@ -991,7 +991,7 @@ int far pascal staticInClass(int class, register char *name, register unsigned *
 	unsigned mask = 0;
 	char bits = 0;
 
-	return lookUp(class, name, offset, &mask, &bits, 1);
+	return lookUpMember(class, name, offset, &mask, &bits, 1);
 }
 
 /* change a mangled name into the one that the source has, without class and arguments */

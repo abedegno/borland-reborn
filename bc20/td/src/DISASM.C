@@ -8,10 +8,12 @@
    newer processors into the third; the rest is in the first, before and behind them.
    Everything works on the variables below, and disassemble() begins anew each time. The names of these are also
    chosen for the order in which the compiler lays them out, and those of the functions for the overlay's entries. */
-#include "TD.H"
-#include "E1.H"
-#include "C1.H"
-#include "F2.H"
+#include "EXPRASM.H"
+#include "DISASM.H"
+#include "HISTORY.H"
+#include "OVERLAYS.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
 /* ---- tables */
 static unsigned char segmentOverride = 0xFF;	/* the prefix INS_ES to INS_GS, or the segment that is used without one */

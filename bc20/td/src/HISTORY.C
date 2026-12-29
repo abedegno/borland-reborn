@@ -5,13 +5,12 @@
    that it is going to change */
 #include <dos.h>
 #include <alloc.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
+#include "SYMBOLS.H"
+#include "DISASM.H"
+#include "HISTORY.H"
+#include "OVERLAYS.H"
+#include "HISTWIN.H"
+#include "TOOLS.H"
 
 #define EMS_PAGES	2
 #define EMS_BYTES	0x8000

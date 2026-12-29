@@ -3,33 +3,20 @@
 /* COVERED.C: areas of memory for the contents of windows, in one block that is kept without gaps, and the message
    that memory is out. The block is in the far heap, or in expanded memory */
 #include <dos.h>
-#include "B5.H"
+#include "MESSAGES.H"
+#include "COMMANDS.H"
+#include "DIALOG.H"
+#include "EMS.H"
+#include "STARTUP.H"
 
 #define AREAS		32
 #define FREE		0xFFFF
-#define RESERVE		1400		/* bytes, given back so that the message has memory */
 
 unsigned areas[AREAS] = {		/* where each one begins; area 1 is the first */
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE,
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE
 };
 int areaCount;
-
-/* ovr129 makes the block, and these */
-extern unsigned blockSize;
-extern void *reserve;
-extern unsigned char spareArea;		/* for the message box when memory is out */
-extern char blockPages;
-extern unsigned blockStart, blockSegment;
-extern unsigned blockEnd;		/* the first byte that no area has */
-
-extern char outOfMemoryShows;
-extern char savedAreasInEms;		/* EMS.C: the block is in expanded memory */
-extern int savedEms;			/* and its handle there */
-
-void far closeMenu(void);		/* ovr076_11C8 */
-void far forgetSymbolPage(void);	/* ovr086_0299: no page of the symbol table is in the frame */
-void far pascal mapPage(int handle, unsigned page, char framePage, unsigned char pages);	/* EMS.C */
 
 void far outOfMemory(void)
 {

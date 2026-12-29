@@ -2,21 +2,12 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 165B 1671 */
 /* PASPARSE.C: the parser for expressions of Pascal. It builds the tree that evaluateTree() works out */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "C3.H"
-#include "E2.H"
-#include "E4.H"
-#include "E5.H"
+#include "EXPRPAS.H"
+#include "PASUNITS.H"
+#include "TEXTS.H"
 
-#define NEXT	((void (far *)(void))scanPascalToken)	/* as E2.H has nextToken: without a value */
 #define DECIMAL	10
 #define HEXADECIMAL	16
-#define COUNT(a)	(sizeof(a) / sizeof((a)[0]))
 
 /* the operators, by OP_. A blank stands for those that Pascal does not have or that are words */
 static operatorEntry operators[] = {
@@ -555,7 +546,7 @@ char far readPascalOperand(void)
 		oldError = expressionError;
 		oldNumber = number;
 		oldOperator = tokenOperator;
-		number = symbolLineNameOperand(NEXT, number);
+		number = symbolLineNameOperand(scanPascalToken, number);
 		if (tokenKind == TK_NAME) {
 			if (expressionError != NO_ERROR)
 				number = builtInName(number);
@@ -593,7 +584,7 @@ char far readPascalOperand(void)
 			return number;
 		}
 		if (tokenOperator == OP_MODULE || tokenOperator == OP_DOT) {
-			number = symbolLineNameOperand(NEXT, number);
+			number = symbolLineNameOperand(scanPascalToken, number);
 			break;
 		}
 		if (tokenOperator == OP_INDEX) {
@@ -668,7 +659,7 @@ static char near operandWithParts(void)
 	register node *p;
 	register int class;
 
-	number = followReferred(parseSegmentedValue(NEXT, readPascalOperand));
+	number = followReferred(parseSegmentedValue(scanPascalToken, readPascalOperand));
 	while (tokenKind == TK_OPERATOR && operatorFlags & OF_POSTFIX && expressionError == NO_ERROR) {
 		p = &nodes[number];
 		before = *p;
@@ -878,9 +869,7 @@ static void near pascal adaptResult(register char *number, char op)
 		*number = useNextEntry(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *number, 0);
 }
 
-typedef char (near *level)(void);
-
-/* parses operands with NEXT, and between them the operators that LIST has */
+/* parses operands with scanPascalToken, and between them the operators that LIST has */
 static char near pascal operatorLevel(register level next, int *list, register int count)
 {
 	char left, op, right;

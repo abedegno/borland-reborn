@@ -3,7 +3,7 @@
 /* opts: -mm -d */
 /* LDCMP.C: compare two long doubles.
    BCC.EXE of Borland C++ 2.0 has the same code: LDCMP.ASM in ../bcc/src/float */
-#include "A2.H"
+#include "LONGDBL.H"
 
 /* -1, 0 or 1 as *a is less than, equal to or greater than *b */
 int far pascal compareExtended(extended far *a, extended far *b)

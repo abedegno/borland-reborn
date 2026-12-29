@@ -2,17 +2,21 @@
 /* opts: -mm -O -d -Y -Z */
 /* LOADUI.C: "Open", "Program reset", and what the screen shows when a program has been loaded */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
+#include "VIDEO.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "RUN.H"
+#include "LOADPROG.H"
+#include "MSGWIN.H"
+#include "BREAKS.H"
+#include "WATCHES.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
-#define WHILE_RESIDENT	87		/* errors: "Can't do this when Turbo Debugger is resident" */
 #define PROGRAM_IS_RESIDENT 88		/* "Can't do this when user program is resident" */
-#define NO_PROGRAM_TO_RESET 35		/* "No program loaded" */
 #define TITLE_PROGRAM	26		/* headings: "Enter program name to load" */
 
 static list *openNames;			/* the names typed for "Open" */
@@ -194,6 +198,6 @@ int far startAgain(void)
 			loadNewTable(programPath(), 0);
 		return reloadAndRun(2);
 	} else
-		showMessage(&errors[NO_PROGRAM_TO_RESET]);
+		showMessage(&errors[NO_PROGRAM_HERE]);
 	return 0;
 }

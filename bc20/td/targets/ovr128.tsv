@@ -7,7 +7,7 @@ NAMECONFIGURATIONFILE	ovr128_08CF	0x8CF	0x5D
 ASKFILENAME	ovr128_092C	0x92C	0x32
 _askForFileToSave	ovr128_095E	0x95E	0x6B
 _pickExistingConfiguration	ovr128_09C9	0x9C9	0x91
-_saveFrame	ovr128_0A5A	0xA5A	0x8B
+_writeFrame	ovr128_0A5A	0xA5A	0x8B
 _saveWindow	ovr128_0AE5	0xAE5	0xE3
 _storePathName	ovr128_0BC8	0xBC8	0x2C
 _saveConfiguration	ovr128_0BF4	0xBF4	0x1E3

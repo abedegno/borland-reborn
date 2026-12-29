@@ -4,8 +4,7 @@
    in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in recordBuffer,
    which the next call overwrites. saveMark() notes which record that was and restoreRecord() reads it again */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
+#include "SYMBOLS.H"
 
 #define BLOCK_SIZE	512
 
@@ -88,7 +87,7 @@ static int near pascal newBlocks(register int count)
 }
 
 /* make the block the first of the list */
-static void near pascal loadBlock(register int file, register int number)
+static void near pascal fillBlock(register int file, register int number)
 {
 	if (!findBlock(file, number)) {
 		lseek(blocks->file, (long)blocks->number << 9, 0);
@@ -105,10 +104,10 @@ void near pascal readBytes(int file, long position, char *to, register int size)
 	number = position / BLOCK_SIZE;
 	offset = position % BLOCK_SIZE;
 	two = (first = BLOCK_SIZE - offset) < size;
-	loadBlock(file, number);
+	fillBlock(file, number);
 	farMemmove(to, (char far *)blocks + offset, two ? first : size);
 	if (two) {
-		loadBlock(file, number + 1);
+		fillBlock(file, number + 1);
 		farMemmove(to + first, blocks, size - first);
 	}
 }

@@ -59,7 +59,7 @@ def main():
     for l in open(os.path.join(R, 'map', 'roles.tsv')):
         if l[0] != '#':
             n, *rest = l.rstrip('\n').split('\t'); roles[im.index(n)] = rest
-    src = {im.index(targets.names(f)[0]): os.path.relpath(f, R) for f in glob.glob(os.path.join(R, 'src', '*.C')) + glob.glob(os.path.join(R, 'src', '*.ASM'))}
+    src = {im.index(targets.names(f)[0]): os.path.relpath(f, R) for f in targets.sources() if targets.segments(f)}
     code = im.codesegs()
     odd = {s.index for s in code} ^ set(roles)
     if odd:

@@ -3,15 +3,16 @@
 /* MSGWIN.C: the "Windows messages" window. Its first pane has the targets: the windows and window procedures whose messages
    are watched. The second has the filters of the selected target: which messages, and whether they stop the program or only
    go to the log. The third pane is that log. MSGBREAK.C (seg046) sets the breakpoints and fills the log */
-#include "B2.H"
-#include "B3.H"
-#include "E1.H"
-#include "A4.H"
-#include "C2.H"
-#include "C3.H"
-#include "C4.H"
+#include "HINTTEXT.H"
+#include "ASK.H"
+#include "PROGRAM.H"
+#include "SYMBOLS.H"
+#include "WINPROG.H"
+#include "MSGWIN.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-#define K_INS		0x152
 #define NO_SUCH_HANDLE	89		/* errors: "Invalid window handle" */
 
 typedef struct {
@@ -20,7 +21,6 @@ typedef struct {
 	listPane *filters;		/* messageChoice: those of the selected target */
 } messagePanes;
 #define TARGETS_PANE	1		/* the numbers of the panes */
-#define LOG_PANE	2
 #define FILTERS_PANE	3
 
 list *messageBreaks;
@@ -28,8 +28,6 @@ static list *filterHistory;		/* names and numbers of messages that were typed */
 static window *messagesWindow;
 static list *watchedHistory;		/* procedures and handles that were typed */
 list *messageLog;
-
-extern char removeText[], deleteAllText[], okText[], cancelText[];
 
 int far dropTarget(window *w);
 int far removeOneFilter(window *w);
@@ -358,7 +356,7 @@ int far isOtherFilter(register messageChoice *a, register messageChoice *b)
 
 /* ---- the dialog of a filter */
 extern dialogItem filterDialogItems[];
-static dialog filterDialog = { { 0, 0 }, { 42, 16 }, 1, 0, 12, "Set message filter", filterDialogItems };
+static dialog filterDialog = { { 0, 0 }, { 42, 16 }, 1, 0, 0, 12, "Set message filter", filterDialogItems };
 static dialogItem filterDialogItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 11 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Message class" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "All messages", 'A', { 0 }, 627, HT_MESSAGES_CLASS },
@@ -387,7 +385,6 @@ static dialogItem filterDialogItems[] = {
 #define ITEM_MESSAGE	12
 #define ITEM_BREAK	14
 #define ITEM_FILTER_OK	16
-#define GO_TO(item)	((item) + 1)	/* an answer of the handler: stay open, and go to that item */
 /* the radio buttons from ITEM_ALL on */
 #define CHOSE_ALL	0
 #define CHOSE_SINGLE	(ITEM_SINGLE - ITEM_ALL)
@@ -480,7 +477,7 @@ int far wipeMessages(register window *w)
 
 /* ---- the dialog of a target */
 extern dialogItem targetDialogItems[];
-static dialog targetDialog = { { 0, 0 }, { 39, 8 }, 1, 0, 0, "Add window or handle to watch", targetDialogItems };
+static dialog targetDialog = { { 0, 0 }, { 39, 8 }, 1, 0, 0, 0, "Add window or handle to watch", targetDialogItems };
 static dialogItem targetDialogItems[] = {
 	{ DI_INPUT, { 2, 1 }, { 20, 1 }, DF_STOP | DF_GROUP, "Window identifier", 'W', { &watchedHistory }, 622, HT_MESSAGES_IDENTIFIER },
 	{ DI_TEXT, { 1, 4 }, { 20, 2 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Identify by" },

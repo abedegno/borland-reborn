@@ -9,17 +9,17 @@ what is known, [map/segments.tsv](map/segments.tsv) every segment.
 An agent takes one package. It may write only:
 
 - `src/NAME.C` or `src/NAME.ASM`, one for each of its segments. Eight letters, and no name that is in `src/` already;
-- `src/include/XX.H`, where XX is its package: its own structures, variables and functions, and those of other packages that it
-  calls and that TD.H does not have yet;
+- the headers of its own subjects in `src/include/`. (While the packages were in work each had a header named after it, A1.H to
+  F2.H; they are merged now);
 - `targets/SEGMENT.tsv` of its segments (the tools write them);
 - scratch in `build/XX/`.
 
-These belong to one person, who merges: `src/include/TD.H`, `symbols.tsv`, `dgroup.tsv`, `matched.txt`, `map/`, `tools/`,
+These belong to one person, who merges: the other headers of `src/include/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt`, `map/`, `tools/`,
 `profile/`, README.md and this file. So an agent never uses `--update`. What it wants changed there goes into its
-report: declarations for TD.H, better roles, bugs, traps.
+report: declarations for the headers, better roles, bugs, traps.
 
 To merge a package, run `tools/check.py --update`. It stops when two files give one address different names, or one
-name two addresses. Settle those, and move what several packages need into TD.H. Then `make check` must be green and
+name two addresses. Settle those, and move what several sources need into the header of its subject. Then `make check` must be green and
 `tools/survey.py` must have no notes. In `map/roles.tsv` the finished segments get `done`.
 
 ## Commands
@@ -142,18 +142,8 @@ largest. Give each of them an agent of its own if a package turns out too long.
 
 ## After the packages
 
-- One definition of the records that several headers have: `fullItemState`, `fullListPane` and the more `DF_` and `DC_` flags of B3.H
-  should replace those of B4.H and B5.H; `listSource.unknown4` is the value of a line, `void * (*)(void far *context, int n)`; a list with
-  flag 80h has a `list **` where an input line has `initial`. `readableName()` in E1.H as UNMANGLE.H has it. The colours that B3.H
-  explains belong into `colourSet` of TD.H.
-  `modulePlace` in B5.H is E1.H's `sourcePlace`. `activeCall` in RUN.C and `callOfStack` in COMMANDS.C
-  are E8.H's `activation`. E1.H has no include guard, and C1.H and D3.H both have an `askWhereTo` (two functions, one pascal).
-  Colours in TD.H: `unknown2` with `background` is a source line, `unknown0` with `unknown12[1]` one with a breakpoint.
-  `lockedHandle()`'s second argument seems to be `isGlobal`.
-  `hints`, `menuItem`, `menu` and `mouseEvent` in B5.H as B2.H has them; then the `#define`s at the start of B2.H can go. `dialog` in
-  B4.H has a third bit behind `open` (`markedDialog` in D1.H and COMMANDS.C); every initialised dialog needs a value for it then.
-  `nextAddress()` and `textToRange()` in B4.H: the last parameter says where the value is, not its size. A4.H and HWBREAK.H differ
-  about `activateHardwareBreaks()`. The scanners of all languages give an int (`tokenReader`), so the casts of `nextToken` can go.
+- Done: the headers are merged, one for each subject, and every record, constant and prototype is defined once. Fields that are
+  still called `unknown` have no use in the code that says what they are.
 - `ovr144` to `ovr151` share texts and variables: one source with `#pragma codeseg`, it seems, as `DISASM.C` is.
 - DGROUP: the initialised data of every file in link order, the shared texts, and the uninitialised part by the key of the names.
 - The 155 small data segments with messages, and their four tables.

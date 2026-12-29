@@ -1,0 +1,58 @@
+/* VECTORS.H: interrupt vectors (VECTORS.C) and where the program's interrupts end up (HANDLERS.C, seg041); TD386, which hands them on */
+#ifndef VECTORS_H
+#define VECTORS_H
+
+/* ---- the services of TD386, the monitor that runs the debugger and the program on a 386 in virtual 8086 mode:
+   INT 0FFh with the number in BX. Without it monitorRuns is 0 */
+extern char monitorRuns;
+#define MONITOR		0xFF
+#define MONITOR_SHELL	0x1F
+#define MONITOR_RESIDENT 0x31
+#define MONITOR_GET_STACK	0x13	/* the program's, in DX:EAX */
+#define MONITOR_SET_STACK	0x14
+#define OTHER_IRQS	0x1B		/* the timer, the keyboard and two serial ports: off while the debugger runs */
+#define PIC_MASK	0x21		/* the interrupt controller's mask */
+
+/* ---- interrupt vectors (VECTORS.C). The debugger, the program and DOS at the start each have a table of 0 to 33h */
+typedef void interrupt (far *handler)();
+#define VECTORS		52
+extern handler startVectors[];
+extern handler ownVectors[];
+extern handler programVectors[];
+
+/* DOS.H declares setvect(), which is this file's and not the library's */
+void far pascal setMonitorVector(int number, handler to);
+void far pascal setVector(int number, handler to);
+void far installVectors(void);
+void far restoreStartVectors(void);
+void far useOwnVectors(void);
+void far useProgramVectors(void);
+void far saveProgramVectors(void);
+void far resetProgramVectors(void);
+handler far programVector(unsigned number);
+
+/* ---- the keyboard hook (KEYHOOK.C) */
+void far hookProgramKeyboard(void);
+
+/* ---- where the program's interrupts end up (seg041) */
+/* HANDLERS.C has written the entry and the exit of these itself: with the word "interrupt" the compiler would push the registers */
+void far divideHandler(void);
+void far stepHandler(void);
+void far nmiHandler(void);
+void far breakpointHandler(void);
+void far keyboardHandler(void);
+void far dosHandler(void);
+void far hardwareStopHandler(void);
+extern handler far realDos;			/* INT 21h before dosHandler(), in seg041 itself */
+void interrupt (far * far vectorOf(int number))();
+void far setErrorHandler(void);
+void far breakKeyHandler(void);		/* the program's INT 23h. An interrupt, but written in assembler: it saves nothing */
+void far allowNmi(void);
+extern handler oldKeyboard;
+extern handler emulatorAtStart;
+extern char far *dosBusyFlag;
+extern unsigned char noNmi;
+void interrupt far int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx,
+	unsigned cx, unsigned bx, unsigned ax);	/* FARMEM.C: INT 24h */
+
+#endif

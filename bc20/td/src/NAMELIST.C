@@ -1,8 +1,8 @@
 /* target: ovr143 */
 /* opts: -mm -O -d -Y -Z */
 /* NAMELIST.C: all names of the symbol table that begin with what was typed */
-#include "TD.H"
-#include "E1.H"
+#include "SYMBOLS.H"
+#include "SYMLOAD.H"
 
 int far pascal comparePrefix(register char *prefix, unsigned far *number)
 {
@@ -78,7 +78,6 @@ list * far namesBeginning(register char *with)
 	list *l;
 	list *underscored;
 	char name[NAME_SIZE];
-
 
 	l = newList(0);
 	if (!sortingNames()) {

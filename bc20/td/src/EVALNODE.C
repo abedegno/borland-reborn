@@ -1,13 +1,7 @@
 /* target: ovr084 */
 /* opts: -mm -O -d -Y -Z */
 /* EVALNODE.C: works out the tree that the parser of an expression has built */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
+#include "EXPRPAS.H"
 
 /* works out node NUMBER and all below it. Nothing happens after an error */
 void far pascal evaluateNode(char number)
@@ -23,7 +17,7 @@ void far pascal evaluateNode(char number)
 	case NK_OPERAND:
 		if (flags & NF_COPROCESSOR) {
 			if (p->op == 0x0F)
-				p->v.n = freeMemory();
+				p->v.n = heapMemoryLeft();
 			else if (p->op == 0x10)
 				p->v.n = largestFreeBlock();
 			break;

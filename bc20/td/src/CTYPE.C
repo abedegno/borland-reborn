@@ -1,14 +1,7 @@
 /* target: ovr134 */
 /* opts: -mm -O -d -Y -Z */
 /* CTYPE.C: expressions of C: the types in casts, the arguments of calls, and what an assignment converts */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
-#include "E4.H"
+#include "EXPRC.H"
 
 /* makes T a reference, near or far as KIND has it: 0 near, 1 far, 2 huge */
 void far pascal chooseReference(register typeBuffer *t, register int kind)
@@ -47,10 +40,10 @@ void far pascal readCType(register int *type)
 			if (!isNone)
 				scanCToken();
 		} else {
-			if (tokenOperator == KW_UNSIGNED) {
+			if (tokenOperator == CK_UNSIGNED) {
 				sign++;
 				scanCToken();
-			} else if (tokenOperator == KW_SIGNED) {
+			} else if (tokenOperator == CK_SIGNED) {
 				sign = 2;
 				scanCToken();
 			}
@@ -59,10 +52,10 @@ void far pascal readCType(register int *type)
 				int isAlone = 1;	/* no int behind short or long */
 
 				switch (tokenOperator) {
-				case KW_STRUCT:
-				case KW_UNION:
-				case KW_CLASS:
-				case KW_ENUM:
+				case CK_STRUCT:
+				case CK_UNION:
+				case CK_CLASS:
+				case CK_ENUM:
 					scanCToken();
 					if (tokenKind == TK_NAME) {
 						if ((*type = lookByTagName(tokenText, &contextAt)) == 0) {
@@ -72,30 +65,30 @@ void far pascal readCType(register int *type)
 					} else
 						noteMistakeOnce(ERROR_CAST);
 					break;
-				case KW_CHAR:
+				case CK_CHAR:
 					*type = integerTypeForSize(1, sign);
 					break;
-				case KW_SHORT:
+				case CK_SHORT:
 					holdParserPlace(&behind);
 					scanCToken();
-					if (tokenKind == TK_KEYWORD && tokenOperator == KW_INT)
+					if (tokenKind == TK_KEYWORD && tokenOperator == CK_INT)
 						isAlone = 0;
 					if (isAlone) {
 						returnParser(&behind);
 						scanCToken();
 					}
-				case KW_INT:
+				case CK_INT:
 					*type = integerTypeForSize(2, sign);
 					break;
-				case KW_LONG:
+				case CK_LONG:
 					holdParserPlace(&behind);
 					scanCToken();
 					if (tokenKind == TK_KEYWORD) {
-						if (!sign && tokenOperator == KW_DOUBLE) {
+						if (!sign && tokenOperator == CK_DOUBLE) {
 							*type = TYPE_LONG_DOUBLE;
 							break;
 						}
-						if (tokenOperator == KW_INT)
+						if (tokenOperator == CK_INT)
 							isAlone = 0;
 					}
 					if (isAlone) {
@@ -104,22 +97,22 @@ void far pascal readCType(register int *type)
 					}
 					*type = integerTypeForSize(4, sign);
 					break;
-				case KW_FLOAT:
+				case CK_FLOAT:
 					*type = TYPE_FLOAT;
 					if (sign)
 						noteMistakeOnce(ERROR_CAST);
 					break;
-				case KW_DOUBLE:
+				case CK_DOUBLE:
 					*type = TYPE_DOUBLE;
 					if (sign)
 						noteMistakeOnce(ERROR_CAST);
 					break;
-				case KW_VOID:
+				case CK_VOID:
 					*type = TYPE_VOID;
 					if (sign)
 						noteMistakeOnce(ERROR_CAST);
 					break;
-				case KW_SIZEOF:
+				case CK_SIZEOF:
 					isNone = 1;
 					break;
 				default:
@@ -138,8 +131,8 @@ void far pascal readCType(register int *type)
 
 				kind = programModelType();
 				hasKind = 0;
-				if (tokenKind == TK_KEYWORD && tokenOperator >= KW_NEAR && tokenOperator <= KW_HUGE) {
-					kind = tokenOperator - KW_NEAR;
+				if (tokenKind == TK_KEYWORD && tokenOperator >= CK_NEAR && tokenOperator <= CK_HUGE) {
+					kind = tokenOperator - CK_NEAR;
 					hasKind = 1;
 					scanCToken();
 				}

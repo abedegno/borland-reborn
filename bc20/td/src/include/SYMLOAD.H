@@ -1,6 +1,10 @@
-/* SYMLOAD.H: package E7: reading the symbol table of a program (SYMLOAD.C, ovr089). Include it after TD.H and E1.H.
+/* SYMLOAD.H: reading the symbol table of a program (SYMLOAD.C, ovr089).
    The compiler puts the functions of an overlay, and the variables of a file, in the order of a sum over their names. That is
    why some of these names are odd */
+#ifndef SYMLOAD_H
+#define SYMLOAD_H
+
+#include "SYMTAB.H"
 
 /* ---- what loadTheTable() gives */
 #define SYMBOLS_LOADED	0
@@ -39,6 +43,7 @@ void far noOp1(void);
 void far nothing(void);
 int far always1(void);
 void far nothingNeeded(void);
+extern char hasSymbolTable;				/* SYMLOAD.C */
+extern list *sourceDirectories;
 
-extern int loadSegment;			/* 879Ah: while tablesOnDisk, what is to be added to the segments in the file */
-extern int nameLength;			/* 87AEh: of the longest name. E1.H calls it nameLength */
+#endif

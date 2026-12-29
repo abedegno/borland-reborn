@@ -3,6 +3,7 @@
 __8087	DS:0096	provisional
 __argc	DS:74C2	provisional
 __argv	DS:74C4	provisional
+__brklvl	DS:00A3	provisional
 __chmod	0000:1B4A	provisional
 __close	0000:1B65	provisional
 __ctype	DS:7A82	provisional
@@ -16,7 +17,7 @@ __EXITEMS	0375:11CD	provisional
 __EXITEXT	0375:146F	provisional
 __exitopen	DS:0757	provisional
 __FAR_RETURN	0000:047C	provisional
-__heapbase	DS:00A3	provisional
+__heapbase	DS:009F	provisional
 __heaplen	DS:4676	provisional
 __INITEMS	0375:10C8	provisional
 __INITEMSPAGE	0375:1155	provisional
@@ -34,10 +35,10 @@ __OvrInitExt	0375:0EB7	provisional
 __OvrSize	DS:00AC	provisional
 __OVRTRAP__	1625:0140	provisional
 __psp	DS:008C	provisional
-__read	0000:223F	provisional
+__read	0000:22FA	provisional
 __REALCVT	0000:08E5	provisional
 __stklen	DS:4674	provisional
-__write	0000:1898	provisional
+__write	0000:2C32	provisional
 _abortText	DS:58B1	provisional
 _aboutBoxAnswer	192C:002F	provisional
 _aboutDialog	DS:63B5	provisional
@@ -126,12 +127,12 @@ _askLeave	0807:0074	provisional
 _askModule	196C:0020	provisional
 _askQuestion	194F:0020	provisional
 _askRetry	0CAE:01D3	provisional
+_askRunAddress	112D:09D2	provisional
 _asks	DS:9DD0	provisional
 _askSaveConfiguration	1874:0025	provisional
 _askSourcePath	1877:002A	provisional
 _askWatch	17B9:0034	provisional
 _askWhatToShow	1984:003E	provisional
-_askWhereTo	112D:09D2	provisional
 _askYesOrNo	0CAE:0172	provisional
 _assembledBytes	DS:87E2	provisional
 _assembleOneLine	1835:00B6	provisional
@@ -238,6 +239,8 @@ _byteText	DS:5AC3	provisional
 _callAt	DS:9CC2	provisional
 _callByte	DS:9CED	provisional
 _callerInCode	1835:00FC	provisional
+_callersSP	DS:8A28	provisional
+_callersSS	DS:8A26	provisional
 _callItems	DS:7456	provisional
 _callList	19A7:003E	provisional
 _callMenu	DS:744E	provisional
@@ -398,7 +401,7 @@ _coprocessorNames	DS:6EBE	provisional
 _coprocessorSize	DS:6F22	provisional
 _coprocessorWindow	DS:6F24	provisional
 _copyrightText	DS:6367	provisional
-_coreleft	0000:054F	provisional
+_coreleft	0000:1B83	provisional
 _countAllClasses	181D:0039	provisional
 _countBytesBefore	1848:00C0	provisional
 _countData	17F2:002F	provisional
@@ -801,7 +804,7 @@ _freeFilters	19B0:0039	provisional
 _freeHistoryEms	068F:027D	provisional
 _freeLostMemory	0CAE:046C	provisional
 _freemem	0000:1C6E	provisional
-_freeMemory	1893:0020	provisional
+_freeMemory	0000:054F	provisional
 _freeModule	1970:0025	provisional
 _freeMonitorProgram	12F4:016C	provisional
 _freeProgram	12F4:0107	provisional
@@ -881,6 +884,7 @@ _hasSegment	14C3:0474	provisional
 _hasSymbolTable	DS:5DA6	provisional
 _haveMemory	06D0:00EB	provisional
 _headings	1ADD:0000	provisional
+_heapMemoryLeft	1893:0020	provisional
 _heapStart	DS:808C	provisional
 _heightInLines	181D:0057	provisional
 _helpButtons	1905:0039	provisional
@@ -1712,9 +1716,7 @@ _programPath	12F4:0076	provisional
 _programPsp	DS:9CF6	provisional
 _programRegs	DS:99EE	provisional
 _programShown	DS:56FD	provisional
-_programSP	DS:8A28	provisional
 _programSp	DS:99FE	provisional
-_programSS	DS:8A26	provisional
 _programStack	DS:9A16	provisional
 _programStart	DS:9DAE	provisional
 _programState	DS:9D10	provisional
@@ -1753,7 +1755,7 @@ _qwordText	DS:5AB2	provisional
 _rangeCount	DS:9EAC	provisional
 _rangeStart	DS:9EB0	provisional
 _rangeText	DS:574D	provisional
-_read	0000:22FA	provisional
+_read	0000:223F	provisional
 _readableNameOfMemberInto	17F9:009D	provisional
 _readBytePort	179F:0020	provisional
 _readCExpression	1881:0020	provisional
@@ -1768,6 +1770,7 @@ _realDigits	DS:2D47	provisional
 _realDos	135E:0068	provisional
 _realFormat	DS:54EF	provisional
 _realText	DS:5AE8	provisional
+_receive	04CF:0052	provisional
 _received	04CF:021A	provisional
 _recordAgain	0897:0440	provisional
 _recordAll	DS:2D49	provisional
@@ -1864,6 +1867,7 @@ _restoreKeystroke	1955:002F	provisional
 _restorePlane	0E04:011A	provisional
 _restoreScreens	0CAE:0071	provisional
 _restoreStandardLayout	17B9:0089	provisional
+_restoreStartMouse	099E:0A3F	provisional
 _restoreStartVectors	0DB1:0256	provisional
 _resultAddress	DS:9EA4	provisional
 _resultAt	DS:8934	provisional
@@ -1949,7 +1953,6 @@ _searchSource	1960:0098	provisional
 _searchText	DS:5758	provisional
 _secondColours	DS:90D2	provisional
 _secondOpcodes	DS:10C7	provisional
-_seg019_0A3F	099E:0A3F	provisional
 _segmentBits	DS:3633	provisional
 _segmentChanges	DS:35CC	provisional
 _segmentLetters	DS:537C	provisional
@@ -2473,7 +2476,7 @@ _wordRegisters	DS:1139	provisional
 _wordsAreNames	DS:97A3	provisional
 _wordText	DS:5ABE	provisional
 _worksOn	DS:8088	provisional
-_write	0000:2C32	provisional
+_write	0000:1898	provisional
 _writeLanguage	17B9:0043	provisional
 _writesToScreen	112D:0AE0	provisional
 _writeText	DS:1B35	provisional

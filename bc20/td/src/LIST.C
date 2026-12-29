@@ -1,7 +1,10 @@
 /* target: seg018 */
 /* opts: -mm -O -d -Y -Z */
 /* LIST.C: lists of pointers. The first element is number 1; 0 stands for none */
-#include "TD.H"
+#include "CLIB.H"
+#include "MEMORY.H"
+#include "LISTS.H"
+#include "STRINGS.H"
 
 void far pascal disposeList(register list *l)
 {

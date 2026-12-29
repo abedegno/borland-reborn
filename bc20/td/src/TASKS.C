@@ -2,8 +2,9 @@
 /* opts: -mm -O -d -Y -Z */
 /* TASKS.C: tasks that work while the debugger waits for a key. The only one is the sorting of the symbol table. The overlay
    manager makes the switches: its task 0 is the debugger itself, and each other one has a stack in the near heap */
-#include "TD.H"
-#include "A4.H"
+#include "MEMORY.H"
+#include "LISTS.H"
+#include "TASKS.H"
 
 typedef struct {
 	int unused[7];			/* no code uses them */

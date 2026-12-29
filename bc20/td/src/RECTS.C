@@ -1,8 +1,7 @@
 /* target: seg031 */
 /* opts: -mm -O -d -Y -Z */
 /* RECTS.C: rectangles, and drawing in a buffer of cells */
-#include "TD.H"
-#include "B1.H"
+#include "SCREEN.H"
 
 void far pascal fillBuffer(int far *buffer, register rectangle *area, register int cell)
 {

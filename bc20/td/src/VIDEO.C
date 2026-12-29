@@ -3,16 +3,12 @@
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
    palettes and the font. -Z shows in keepEgaPalette(): without it AX is loaded again; -Tm2 as in BLIT.C */
 #include <dos.h>
-#include "TD.H"
-#include "B1.H"
-#include "A3.H"
-
-void far pascal identifyVideo(videoState far *v);	/* seg030_0023 */
+#include "VIDEO.H"
+#include "REMOTE.H"
+#include "SHELL.H"
 
 /* offsets in the BIOS's data, from 0040:0000 */
-#define BD_EQUIPMENT	0x10
 #define BD_MODE		0x49		/* and what follows: 30 bytes */
-#define BD_PALETTE	0x66
 #define BD_LAST_ROW	0x84		/* and what follows: 12 bytes */
 
 /* 6845 registers */
@@ -23,39 +19,9 @@ void far pascal identifyVideo(videoState far *v);	/* seg030_0023 */
 #define EGA_CURSOR_AS_IS 1		/* in the BIOS's egaInfo: it does not fit the cursor to the characters */
 #define EGA_MEMORY	0x60		/* more than 64 KB */
 
-#define PALETTE		17		/* bytes: the 16 registers and the colour of the border */
 #define COLOUR_SELECT	0x20		/* in the CGA's palette register: the colours of mode 4 */
 
-/* the table that 0040:00A8 points to. When it has the address of a palette, the BIOS writes there what it sets */
-typedef struct {
-	void far *parameters;
-	char far *palette;
-	void far *others[6];
-} saveTable;
-
-/* where the colours of both screens are kept; which member is used depends on the adapter */
-typedef union {
-	struct {
-		unsigned char program, own;	/* the palette register */
-	} cga;
-	struct {
-		saveTable table;		/* a copy of the BIOS's, with palette in it */
-		char palette[256];
-		char program[PALETTE], own[PALETTE];
-		saveTable far *oldTable;
-	} ega;
-	struct {
-		char program[COLOUR_BYTES], own[COLOUR_BYTES];
-	} vga;
-} keptColours;
-
-extern int coloursKept;			/* 94D6h: VA_ of the adapters whose colours are kept */
-extern keptColours far *kept;		/* 38A2h */
-extern saveTable far * far *biosSaveTable;	/* 3896h: 0040:00A8 */
-extern int keepsFont;			/* 38A6h */
 extern videoState *lastVideo;		/* 9560h: nothing sets it */
-extern char inShell;			/* 89AAh: ovr102 runs the DOS shell */
-extern unsigned char allowSnow;		/* 2D28h */
 
 /* shows the page of V, with its cursor */
 static void near pascal restorePage(register videoState *v)

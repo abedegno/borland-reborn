@@ -1,8 +1,8 @@
 /* target: seg022 */
 /* opts: -mm -O -d -Y -Z */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
-#include "TD.H"
-#include "D7.H"
+#include "EXPR.H"
+#include "TOOLS.H"
 
 /* 8086 instructions */
 #define I_CALL_NEAR	0xE8		/* a word follows: the distance from the next instruction */
@@ -15,11 +15,6 @@
 #define LONGEST_GROUP5	4
 
 #define A_NUMBER	0		/* for parseRange() */
-
-void far restoreEmsMap(void);		/* EMS.C: the program's pages */
-void far saveEmsMap(void);		/* and the debugger's again */
-int far pascal parseRange(char **text, address *to, int what, int *scope);	/* EVALUATE.C */
-extern unsigned programStack;		/* 9A16h: its segment */
 
 char far pascal byteAt(register unsigned segment, register unsigned offset)
 {

@@ -8,52 +8,33 @@
    has no frame when it needs none, which the option -Y does not allow; there -Y is in use, and startProgram() calls
    allowNmi() as a function of another file */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "C2.H"
-#include "C1.H"
+#include "VECTORS.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "LOADPROG.H"
+#include "OVERLAYS.H"
+#include "HWBREAK.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
 /* symbols.tsv has placeholders for these, which stay the names in the object file */
 
-#define PIC_MASK	0x21		/* the interrupt controller's mask */
-#define OTHER_IRQS	0x1B		/* the timer, the keyboard and two serial ports: off while the debugger runs */
 #define KEYBOARD_DATA	0x60
 #define SPEAKER		0x61		/* bit 7: the keyboard's data have been read */
 #define KEY_BREAK	0x70		/* a scan code that counts as the interrupt key while the debugger runs */
 #define PC_AT_MODEL	0xFC		/* the computer's model, a byte of the BIOS */
 
 /* functions of the monitor: ../td386/src/TD386.ASM, MON_FUNCTIONS */
-#define MONITOR		0xFF		/* its interrupt, with the number in BX */
 #define MONITOR_RESUME		14
-#define MONITOR_GET_STACK	0x13	/* the program's, in DX:EAX */
-#define MONITOR_SET_STACK	0x14
 #define MONITOR_SET_CALL	0x1C	/* ES:DI: the overlay manager's pointer; DX:AX: what it is to call */
 #define MONITOR_SET_ERROR	0x28
-
-/* match: A3.H cannot be included, because its handlers have the word "interrupt", with which the compiler would push
-   the registers here */
-typedef void interrupt (far *handler)();
-extern char monitorRuns;		/* the debugger runs under TD386 */
 
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
 char neverUsed = 0;
 char inDebugger = 1;
 char breakWanted = 0;
 
-extern char isResident;
-extern char ctrlBreakHit;
-extern char noNmi;
-extern char interruptKey;		/* 2D21h: scan code */
-extern char interruptShifts;		/* 2D2Fh: and the shift keys with it */
-extern handler oldKeyboard, startVectors[], programVectors[];
-extern unsigned debugDriver;		/* 5DC0h: a segment, whose first byte tells the driver that the program runs */
-extern char far *dosBusyFlag;		/* 8A00h */
 extern unsigned _psp;
-
-void far stop(void);
-void far handleKeyFiles(void);
-void far breakKeyHandler(void);
-void far keepState(void);
 
 /* INT 21h while the program runs. When DOS is free afterwards, the interrupt key can stop the program, and the
    recorded keys can be written */

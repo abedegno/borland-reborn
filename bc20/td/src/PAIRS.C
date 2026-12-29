@@ -1,7 +1,8 @@
 /* target: ovr153 */
 /* opts: -mm -O -d -Y -Z */
 /* PAIRS.C: lists of pairs of pointers */
-#include "TD.H"
+#include "MEMORY.H"
+#include "LISTS.H"
 
 pairs * far pascal newPairList(register int room)
 {

@@ -1,11 +1,7 @@
 /* target: ovr115 */
 /* opts: -mm -O -d -Y -Z */
 /* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members */
-#include "TD.H"
-#include "A2.H"
-#include "E1.H"
-#include "E8.H"
-#include "E3.H"
+#include "EXPR.H"
 
 int far pascal moduleOfClass(register unsigned class)
 {

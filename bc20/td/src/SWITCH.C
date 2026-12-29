@@ -6,24 +6,23 @@
    -TjSMART gives TASM the short form of AND with a 32-bit register; ../tdremote was made with NOSMART */
 #include <dos.h>
 #include <errno.h>
-#include "TD.H"
-#include "E1.H"
-#include "A3.H"
-#include "C2.H"
-#include "C1.H"
+#include "BREAKS.H"
+#include "SCREEN.H"
+#include "TARGET.H"
+#include "RUN.H"
+#include "LOADPROG.H"
+#include "REMOTE.H"
+#include "HWBREAK.H"
+#include "TOOLS.H"
 
 /* symbols.tsv has placeholders for these, which stay the names in the object file */
 
-#define PIC_MASK	0x21		/* the interrupt controller's mask */
-#define OTHER_IRQS	0x1B		/* the timer, the keyboard and two serial ports: off while the debugger runs */
 #define SPEAKER		0x61		/* bit 1: the loudspeaker is on */
 #define EMULATOR_INT	0x34
 
 /* functions of the monitor: ../td386/src/TD386.ASM, MON_FUNCTIONS */
 #define MONITOR_DETECT		4	/* any that does no harm: is there a monitor? */
 #define MONITOR_RUN		13	/* back to the program */
-#define MONITOR_GET_STACK	0x13	/* the program's, in DX:EAX */
-#define MONITOR_SET_STACK	0x14
 #define MONITOR_ARM_BREAKS	0x21
 #define MONITOR_FPU		0x27	/* AL: FPU_SAVE or FPU_RESTORE */
 #define FPU_SAVE		0x36
@@ -31,10 +30,6 @@
 
 #define INSTRUCTION_INT		0xCD
 
-struct packet {				/* SERIAL.C */
-	unsigned char length;
-	char data[129];
-};
 /* what the other machine says when the program has stopped */
 struct stopPacket {
 	unsigned char length;
@@ -45,50 +40,13 @@ struct stopPacket {
 	unsigned overlayOffset, overlaySegment;
 	char sysreq;
 };
-typedef struct {
-	void (far *unknown0[8])(void);
-	void (far *goOn)(void);		/* resume() or resumeRemote() */
-} targetRoutines;
 
-
-extern targetRoutines *target;		/* 41Ch */
-extern struct packet send;
-extern struct stopPacket reply;
-extern char linkOpen;
-extern char ctrlBreakHit;
-extern unsigned debugDriver;		/* 5DC0h: a segment, whose first byte tells the driver that the program runs */
-extern char hasHardware;		/* 86FAh: there is such a driver */
-extern handler emulatorAtStart;		/* 9A20h: interrupt 34h before a program was loaded */
-extern void far *programDta;		/* 9D02h */
+#define arrived		(*(struct stopPacket *)&reply)	/* what has arrived (REMOTE.H) */
 extern char descriptorTable[6];		/* 9D08h: its last byte is 0FFh on a 286 */
 extern unsigned control;		/* 9D0Eh */
-extern int exitCode;			/* 9D12h: from the other machine */
-extern char keptCount;			/* 9D14h */
 extern unsigned keptSP;			/* 9D16h */
 extern unsigned keptSS;			/* 9D1Ah */
-extern unsigned errorCodes[2];		/* 9D1Ch: what the processor and TD386 push for an exception */
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
-extern char stoppedBySysreq;		/* 9DB3h */
-extern char remoteHasFpu;			/* 9DB4h: the other machine has an 8087 or an emulator */
-
-void far stop(void);
-void far startProgram(void);
-void far keepState(void);
-void interrupt (far * far vectorOf(int number))();
-int far received(void);
-void far sendPacket(void);
-void far maskKeyboard(void);
-void far unmaskKeyboard(void);
-void far saveEmsMap(void);
-void far restoreEmsMap(void);
-void far activateHardwareBreaks(void);		/* tells the hardware debugger's driver that the program runs */
-void far stopHardwareBreaks(void);		/* and that it has stopped */
-void far readRemoteState(void);		/* gets the registers from the other machine */
-void far sendProgramState(void);		/* sends them */
-void far runRemote(void);		/* the program is to run */
-void far remoteStop(void);		/* it is to stop */
-int far whatArrived(void);		/* what has come: 1: the program has stopped, 0: it goes on */
-
 
 /* all that has to be set before the program runs */
 void far startProgram(void)
@@ -308,10 +266,10 @@ void far waitForRemote(void)
 		}
 		if (!received())
 			continue;
-		programState = reply.state;
-		exitCode = reply.exitCode;
-		remoteHasFpu = reply.fpuType;
-		stoppedBySysreq = reply.sysreq;
+		programState = arrived.state;
+		exitCode = arrived.exitCode;
+		remoteHasFpu = arrived.fpuType;
+		stoppedBySysreq = arrived.sysreq;
 		{
 			register int answer = whatArrived();
 
@@ -319,7 +277,7 @@ void far waitForRemote(void)
 			ended = answer == 0;
 		}
 		if (programState == PS_OVERLAY) {
-			overlayEvent(reply.overlaySegment, reply.overlayOffset, reply.exitCode);
+			overlayEvent(arrived.overlaySegment, arrived.overlayOffset, arrived.exitCode);
 			send.length = 0;
 			sendPacket();
 			continue;

@@ -1,0 +1,48 @@
+/* EXPRPAS.H: expressions of Pascal (PASPARSE.C, ovr135; PASPARTS.C, ovr136; PASFUNC.C, ovr137) */
+#ifndef EXPRPAS_H
+#define EXPRPAS_H
+
+#include "EXPR.H"
+
+/* ---- tokenOperator for a TK_KEYWORD of Pascal: the names of types, and three more */
+#define PK_SHORTINT	0
+#define PK_BYTE		1
+#define PK_INTEGER	2
+#define PK_WORD		3
+#define PK_LONGINT	4
+#define PK_CHAR		5
+#define PK_REAL		6
+#define PK_SINGLE	7
+#define PK_DOUBLE	8
+#define PK_COMP		9
+#define PK_EXTENDED	0x0A
+#define PK_PCHAR	0x0B
+#define PK_NIL		0x0C
+#define PK_BOOLEAN	0x0D
+#define PK_STRING	0x0E
+#define PK_SIZEOF	0x0F
+
+/* ---- PASPARSE.C (ovr135) */
+int far pascalTypeNamed(void);			/* the type that is named at textAt, or UNKNOWN_TYPE */
+int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
+char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
+char far readPascalOperand(void);		/* a constant, a name, a function, a cast or an expression in brackets */
+int far scanPascalToken(void);			/* the nextToken() of Pascal. It also gives the TK_ */
+tokenReader far tokenReaderOfPascal(void);	/* scanPascalToken() */
+char far pascal wholePascalTree(char *text);	/* the top of the tree */
+
+/* ---- PASPARTS.C (ovr136) */
+char far pascal callArguments(char function);	/* behind the ( of a call. Gives the NK_CALL */
+void far pascal constantSet(node *p);		/* behind a [ */
+void far pascal checkAssignment(char target, char *number);	/* puts a cast above node *NUMBER when node TARGET needs it */
+int far pascal readTypeName(int *type);		/* 0 when the token is not the name of a type */
+extern char inSetConstant;			/* 979Ah: a dot does not belong to a number: 1..5 */
+extern char *setBits;				/* 8536h: the 32 bytes of the set that is being read */
+
+/* ---- PASFUNC.C (ovr137) */
+long far heapMemoryLeft(void);			/* MemAvail */
+long far largestFreeBlock(void);		/* MaxAvail */
+int far pascal isInRange(int type, long n);	/* 1 when N is a value of TYPE */
+void far pascal stepValue(node *p, int op);	/* Succ and Pred: OP_SUCC, OP_PRED */
+
+#endif

@@ -3,7 +3,20 @@
 /* also target: ovr183 */
 /* INSPECT.C: Inspector windows, which show a value and its parts: one on each line, and the type of the selected one at
    the bottom. The functions of the panes are in an overlay of their own, ovr183 */
-#include "D2.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "UNMANGLE.H"
+#include "EXPR.H"
+#include "OVERLAYS.H"
+#include "PASUNITS.H"
+#include "BREAKWIN.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "CLASSWIN.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "TEXTS.H"
 
 typedef struct {
 	int type;
@@ -43,7 +56,6 @@ typedef struct {
 
 #define ASK_VARIABLE	27		/* headings: "Enter variable to inspect" */
 #define ASK_CAST	28		/* "Enter type cast" */
-#define NOT_CHANGED	36		/* errors: "Cannot be changed" */
 #define VALUE_HELP	152
 
 /* what the Data menu, and the local menu's "New expression", inspect */
@@ -65,8 +77,6 @@ int rangeStart;
 typedef void (far *arranger)(window *w);
 /* match: the original reads both addresses from memory, a pair for each of the three functions that choose between them */
 #define LAYOUTS		static arranger parts = placeWithType, value = arrangeSimpleValue	/* when no methods show */
-
-extern char rangeText[], showInheritedText[];	/* 574Dh: "Range", 585Ch: "Show inherited      " */
 
 int far changeRange(window *w);
 int far changePart(window *w);

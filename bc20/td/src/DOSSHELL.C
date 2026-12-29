@@ -6,31 +6,29 @@
 #include <fcntl.h>
 #include <io.h>
 #include <sys\stat.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
-#include "C5.H"
+#include "MESSAGES.H"
+#include "VIDEO.H"
+#include "FILES.H"
+#include "LOADPROG.H"
+#include "REMOTE.H"
+#include "CONFIG.H"
+#include "SHELL.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-#define LINE_SIZE	128		/* of DOS's command line */
+#define DOS_LINE	128		/* of DOS's command line */
 #define KEPT_PARAGRAPHS	0x10		/* the program's PSP stays */
 
 #define SWAP_IN_FAILED	5		/* messages: "Error swapping in user program, program reloaded" */
 #define NO_EDITOR	6		/* "Edit program not specified" */
 #define SWAP_OUT_FAILED	7		/* "Can't swap user program to disk" */
 #define NO_SHELL	8		/* "Can't execute DOS command processor" */
-#define WHILE_RESIDENT	87		/* errors: "Can't do this when Turbo Debugger is resident" */
 
 typedef struct { char bytes[16]; } memoryBlock;		/* DOS's header of a block of memory */
 #define HEADEROF(segment)	(*(memoryBlock far *)MK_FP((segment) - 1, 0))
 
 static char swapName[] = "swap.$$$";
 static char swappedOut = 0;
-
-extern char exitText[];			/* 5910h: "Type EXIT to return to Turbo Debugger..." */
 
 static int swapFile;
 static unsigned swappedSize;		/* paragraphs */
@@ -39,9 +37,6 @@ static memoryBlock keptBlock;		/* the header of the program's block, which DOS c
 static char fileName[82];
 static unsigned fullSize;		/* paragraphs of the whole program */
 char inShell;
-
-int printf(char *format, ...);
-int far largestDosBlock(void);		/* MEMORY.C: in paragraphs */
 
 /* gives DOS the program's memory, or as much of it as shellSwapSize says. 0 when the disk fails */
 static int near swapOut(void)
@@ -100,7 +95,7 @@ static int near swapIn(void)
 /* bug: the editor's command (up to 81 characters) and the name together can be longer than the line */
 int far pascal editFile(register char *name)
 {
-	char line[LINE_SIZE];
+	char line[DOS_LINE];
 
 	if (editor[0] != 0) {
 		strcpy(line, editor);
@@ -142,7 +137,7 @@ int far pascal runInShell(char *command, int showHint)
 			started.page = own.page;
 		showStartScreen();
 	}
-	seg019_0A3F();
+	restoreStartMouse();
 	if (showHint)
 		printf("%s", exitText);
 	restoreStartVectors();

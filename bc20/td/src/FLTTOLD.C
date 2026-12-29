@@ -2,7 +2,7 @@
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* FLTTOLD.C: float and double to long double */
-#include "A2.H"
+#include "LONGDBL.H"
 
 /* bug: an infinity gets a mantissa of 0 and not 8000..., so isNaN() of LDARITH.C takes it for no number */
 void far pascal floatToExtended(float far *from, extended far *to)

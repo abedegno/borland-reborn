@@ -1,9 +1,8 @@
 /* target: ovr147 */
 /* opts: -mm -O -d -Y -Z */
 /* TYPENAME.C: names for values of types */
-#include "TD.H"
-
-extern char tablesOnDisk;
+#include "SYMTAB.H"
+#include "TEXTS.H"
 
 /* the name of VALUE of the enumeration TYPE, with the number behind it, in TO */
 void far pascal enumerationName(register char *to, int value, typeRecord far *type)

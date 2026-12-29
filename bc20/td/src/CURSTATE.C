@@ -2,7 +2,15 @@
 /* opts: -mm -O -d -Y -Z */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
-#include "B5.H"
+#include "MESSAGES.H"
+#include "MOUSE.H"
+#include "MENUS.H"
+#include "HELP.H"
+#include "TASKS.H"
+#include "KEYLOG.H"
+#include "RUN.H"
+#include "LOADPROG.H"
+#include "REMOTE.H"
 
 char cursorShown = 1;
 char programShown = 1;
@@ -11,19 +19,10 @@ char mouseIsNew = 0;			/* the mouse was reset for the debugger: there is no stat
 extern char cursorAllowed;		/* 9992h: not while the debugger is busy */
 extern place cursorPlace;		/* 9994h */
 
-extern char macroState;			/* 89F6h */
 #define MACRO_RECORDING	2
-extern char asks;			/* 9DD0h: the message box is a question */
-extern char helpShows;			/* 9DA3h */
-extern char statusShows;		/* 9A1Eh */
-extern char startingUp;			/* 1FA6h */
 extern struct {
 	unsigned stepping : 1;		/* the program does one instruction */
 } runFlags;				/* 9A0Fh */
-
-int far taskCount(void);		/* TASKS.C: tasks in the background */
-int far playsBack(void);		/* seg016_0437 */
-int far writesToScreen(void);		/* seg039_0AE0: may the next instruction do so? */
 
 /* the debugger waits for a key: the cursor may show, and the state says what kind of input is wanted */
 void far showState(void)

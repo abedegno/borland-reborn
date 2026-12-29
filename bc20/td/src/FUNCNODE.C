@@ -2,14 +2,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* FUNCNODE.C: function calls, ? : and the checks of ranges in the tree of an expression */
 #include <dos.h>
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "C1.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
+#include "RUN.H"
+#include "EXPRPAS.H"
+#include "OVERLAYS.H"
+#include "BREAKS.H"
+#include "TOOLS.H"
 
 #define STACK_ROOM	0x100		/* under the stack of a Windows program: its own functions may need it (inferred) */
 #define LONGEST_STRING	0x100		/* of Pascal */
@@ -114,7 +111,7 @@ void far pascal callNode(char number)
 	char arguments[128];
 	typeBuffer type;
 	struct regs registers;
-	struct fpu fpu;
+	fpuState fpu;
 	register node *p, *q;
 	static char toggle = 0;
 
@@ -248,7 +245,7 @@ void far pascal callNode(char number)
 				to += size;
 			} else
 				noteMistakeOnce(ERROR_PARAMETER);
-			if (!isParentType(type.type.unknown8[0], thisType))
+			if (!isParentType(type.type.more[0], thisType))
 				noteMistakeOnce(ERROR_PARAMETER);
 		}
 	}

@@ -2,8 +2,9 @@
 /* opts: -mm -O -d -Z -Y -r- */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
-#include "TD.H"
-#include "A3.H"
+#include "VECTORS.H"
+#include "HWBREAK.H"
+#include "TOOLS.H"
 
 #define INT_DIVIDE	0
 #define INT_STEP	1
@@ -21,13 +22,6 @@
 #define MONITOR_SET2	0x34
 
 extern handler keptVectors[];		/* the first four that the program had at the start */
-extern handler oldKeyboard;
-extern unsigned char noNmi;			/* INT 2 stays as it is */
-
-void interrupt far breakHandler();	/* seg021: Ctrl-Break */
-int far keepRunning(void);		/* seg021: for the library's harderr() */
-void far useNumberedCalls(void);		/* seg021 */
-void interrupt far int24Handler();	/* FARMEM.C */
 
 void interrupt (far * far vectorOf(int number))()
 {
@@ -103,33 +97,34 @@ void far installVectors(void)
 	oldKeyboard = startVectors[INT_KEYBOARD];
 	realDos = startVectors[INT_DOS];
 	if (!monitorRuns) {
-		setVector(INT_DIVIDE, divideHandler);
-		setVector(INT_STEP, stepHandler);
+		setVector(INT_DIVIDE, (handler)divideHandler);
+		setVector(INT_STEP, (handler)stepHandler);
 		if (!noNmi)
-			setVector(INT_NMI, nmiHandler);
-		setVector(INT_BREAKPOINT, breakpointHandler);
+			setVector(INT_NMI, (handler)nmiHandler);
+		setVector(INT_BREAKPOINT, (handler)breakpointHandler);
 	}
 	if (monitorRuns != 0) {
 		switchMonitor(0);
-		setMonitorVector(INT_DIVIDE, divideHandler);
-		setMonitorVector(INT_STEP, stepHandler);
+		setMonitorVector(INT_DIVIDE, (handler)divideHandler);
+		setMonitorVector(INT_STEP, (handler)stepHandler);
 		if (!noNmi)
-			setMonitorVector(INT_NMI, nmiHandler);
-		setMonitorVector(INT_BREAKPOINT, breakpointHandler);
+			setMonitorVector(INT_NMI, (handler)nmiHandler);
+		setMonitorVector(INT_BREAKPOINT, (handler)breakpointHandler);
 		ownVectors[INT_KEYBOARD] = keyboardHandler;
 		ownVectors[INT_BREAK] = breakHandler;
 	}
-	openHardwareDebugger((long)hardwareStopHandler);
+	/* match: with (long) the offset is loaded into DX */
+	openHardwareDebugger((void far *)(long)hardwareStopHandler);
 	saveVectors(programVectors);
 	movmem(programVectors, keptVectors, 4 * sizeof(handler));
 	setvect(INT_BREAK, breakHandler);
 	harderr(keepRunning);
 	useNumberedCalls();
-	setvect(INT_ERROR, int24Handler);
+	setvect(INT_ERROR, (handler)int24Handler);
 	if (!monitorRuns) {
-		setVector(INT_ERROR, int24Handler);
+		setVector(INT_ERROR, (handler)int24Handler);
 		programVectors[INT_KEYBOARD] = keyboardHandler;
-		setVector(INT_KEYBOARD, keyboardHandler);
+		setVector(INT_KEYBOARD, (handler)keyboardHandler);
 		programVectors[INT_DOS] = dosHandler;
 	}
 	saveVectors(ownVectors);

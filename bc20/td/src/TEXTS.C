@@ -3,7 +3,9 @@
 /* TEXTS.C: texts that several files use, in DGROUP 5700h to 5C47h: titles of windows, words of menus, names of keys, registers and
    types, the signs of the languages; and the tables of the keys that every window has. Texts that only a table here uses are
    constants, and the compiler puts them behind everything else. */
-#include "B2.H"
+#include "MENUS.H"
+#include "CONFIG.H"
+#include "TEXTS.H"
 
 place origin = { 0, 0 };
 

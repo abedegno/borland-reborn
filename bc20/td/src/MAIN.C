@@ -5,8 +5,9 @@
 #define _OvrInitEms	released_OvrInitEms	/* DOS.H has it as it became later: not pascal */
 #include <dos.h>
 #undef _OvrInitEms
-#include "TD.H"
-#include "A4.H"
+#include "GETINFO.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
 
 int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1: the usual number */
 #define USUAL_PAGES	12
@@ -16,16 +17,11 @@ int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1
 
 #define MARK		0xFEED7324L	/* in front of the handler of a debugger that is already loaded */
 
-int printf(char *format, ...);
-void far *farmalloc(unsigned long size);
-
 /* the overlay manager (seg002) */
 int far pascal __OvrInit(unsigned bufferStart, unsigned bufferEnd, char far *name);	/* 0 when it went well */
 int far pascal _OvrInitEms(int handle, int first, int pages);
 extern unsigned char far _OVRTRAP__[2];		/* the interrupt instruction of the stubs */
 extern unsigned far _EmsPages;			/* what _OvrInitEms() got */
-
-void far runDebugger(int argc, char **argv);	/* CMDLINE.C */
 
 /* bug: nothing in TD.EXE writes this mark, so a second debugger is never noticed */
 int far isLoaded(void)

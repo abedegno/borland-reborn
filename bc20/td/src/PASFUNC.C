@@ -2,15 +2,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0000 0072 */
 /* PASFUNC.C: functions of Turbo Pascal that expressions have: MemAvail, MaxAvail, Succ and Pred; and the check of ranges */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "E2.H"
-#include "E4.H"
-#include "E5.H"
+#include "EXPRPAS.H"
+#include "TOOLS.H"
 
 /* Turbo Pascal's heap grows up from HeapOrg to HeapPtr. The list of free blocks lies at the other end and grows down: it
    begins at FreePtr and ends at the end of the segment, so the offset 0 means that it is empty */
@@ -102,7 +95,7 @@ static long near pascal visitHeap(register blockVisitor visit)
 }
 
 /* MemAvail: all that is free */
-long far freeMemory(void)
+long far heapMemoryLeft(void)
 {
 	return visitHeap(addBlock);
 }

@@ -6,21 +6,21 @@
 #include <fcntl.h>
 #include <sys\stat.h>
 #include <io.h>
-#include "D3.H"
-#include "A4.H"
-#include "C2.H"
+#include "MESSAGES.H"
+#include "ASK.H"
+#include "FILES.H"
+#include "PROGRAM.H"
+#include "LOGWIN.H"
+#include "REMOTE.H"
+#include "CONFIG.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-int far openIfClosed(readFile *f);		/* READFILE.C */
-
-#define SEEK_END	2
 #define FREE_FOR_LINE	2048		/* bytes of memory that must be there for another line */
 #define ASK_FILE_NAME	20		/* headings: "Enter log file name" */
 #define ASK_COMMENT	21		/* "Enter comment to add to end of log" */
 #define LOG_ERROR	28		/* errors: "Error opening file %s" */
 #define ALREADY_LOGGING	30
-#define NO_PROGRAM	35
-
-void far getLines(int what, int handle, void (far *line)(char *s));	/* gets the lines over the link */
 
 readFile *logFile;			/* or 0 */
 list *logLines;
@@ -31,7 +31,6 @@ char *pausedText = " (Paused)";
 char logging = 1;			/* 0: paused */
 char globalHeapText[] = "Global heap", localHeapText[] = "Local heap", moduleListText[] = "Module list";
 
-extern char *logPlaceTexts[];		/* 5AA0h: "No", "Yes" */
 extern menuItem logItems[];
 
 menu logMenu = { logItems, 0, 0, 0, ML_FIRST, 'A' - '@' };
@@ -119,7 +118,7 @@ static int near pascal writeToFile(char *text)
 	seekPosition(logFile, 0L, SEEK_END);
 	sprintf(line, "%s\r\n", text);
 	n = strlen(line);
-	if (write(logFile->handle, line, n) != n)
+	if (_write(logFile->handle, line, n) != n)
 		written = 0;
 	return written;
 }
@@ -150,7 +149,7 @@ int far openLogOutput(window *w)
 					opened = 1;
 					seekPosition(logFile, 0L, SEEK_END);
 					length = strlen(logBanner);
-					if (write(logFile->handle, logBanner, length) != length)
+					if (_write(logFile->handle, logBanner, length) != length)
 failed:						showMessage(&errors[LOG_ERROR], logFile->name);
 					else
 						while ((text = listItem(logLines, ++n)) != 0)
@@ -275,7 +274,7 @@ typedef struct {
 #define START_BOTTOM		0
 
 extern dialogItem infoItems[];
-dialog infoDialog = { { 0, 0 }, { 35, 13 }, 1, 0, 1, "Windows information", infoItems };
+dialog infoDialog = { { 0, 0 }, { 35, 13 }, 1, 0, 0, 1, "Windows information", infoItems };
 dialogItem infoItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 20, 3 }, DF_HIDDEN | DF_STOP | DF_GROUP, "Display" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, globalHeapText, 'G', { 0 }, 606, 0xF4 },
@@ -364,7 +363,7 @@ int far showWindowsHeaps(void)
 
 	if (debugsWindows()) {
 		if (!hasProgramName())
-			showMessage(&errors[NO_PROGRAM]);
+			showMessage(&errors[NO_PROGRAM_HERE]);
 		if (runDialogBox(&infoDialog, (dialogHandler)windowsInfoBoxChange, &choice)) {
 			hidePointer();
 			switch (choice.what) {

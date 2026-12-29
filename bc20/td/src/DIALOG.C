@@ -2,13 +2,13 @@
 /* opts: -mm -O -d -Y -Z */
 /* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened
    below them. The names of the uninitialised variables and of the functions with stubs are chosen to fit their order */
-#include "B3.H"
-
-int far pascal altCharacter(int key);		/* KEYS.C (seg015, B2.H): the letter pressed together with Alt, or 0 */
+#include "DIALOG.H"
+#include "ASK.H"
+#include "HELP.H"
+#include "SYMBOLS.H"
+#include "TEXTS.H"
 
 /* characters */
-#define TO_LEFT		0x11			/* there is more text on that side */
-#define TO_RIGHT	0x10
 #define ARROW_DOWN	0x19
 #define LEFT_HALF	0xDD
 #define RIGHT_HALF	0xDE
@@ -20,23 +20,15 @@ int far pascal altCharacter(int key);		/* KEYS.C (seg015, B2.H): the letter pres
 #define PRESSED		'\xDB'
 
 /* keys of an input line */
-#define K_CTRL_A	1
-#define K_CTRL_F	6
 #define K_CTRL_G	7
 #define K_CTRL_L	12
 #define K_CTRL_N	14
-#define K_CTRL_Y	0x19
-#define K_INS		0x152
-#define K_DEL		0x153
-#define K_CTRL_LEFT	0x173
-#define K_CTRL_RIGHT	0x174
 #define K_SPACE		0x3920
 
 #define NAMES_TITLE	7			/* listTitles[]: of the names that could complete what is typed */
 #define BLANK_PLACE	(-1)			/* in an item's place: below or beside the last one */
 
 /* an attribute of the window's colours by its place in the set, where the place depends on something */
-#define COLOUR(w, n)	(((unsigned char *)(w)->colours)[n])
 #define C_INPUT_BACK	10
 #define C_LIST_BACK	11
 
@@ -141,7 +133,7 @@ void far showPane(register window *w, register int what)
 		else if (what == SL_ALL)
 			dialogFocus->lines->typed = strlen(listItem(dialogFocus->lines->from.items.lines, dialogFocus->lines->line));
 	} else
-		w->colours->background = w->colours->listBackground;
+		w->colours->background = w->colours->barBackground;
 	was = reserveRight(w);
 	if (listFunction)
 		showLinesAndCursor(w, dialogFocus->lines, what);
@@ -196,7 +188,7 @@ int far scrollListPane(register window *w, register int what)
 	if (canType())
 		w->colours->background = w->colours->inputBackground;
 	else
-		w->colours->background = w->colours->listBackground;
+		w->colours->background = w->colours->barBackground;
 	if (dialogFocus->lines == 0)
 		result = 0;
 	else if (what & PM_SIDEWAYS) {
@@ -353,7 +345,7 @@ int far dialogToKey(register window *w, register int key)
 		if (canType())
 			w->colours->background = w->colours->inputBackground;
 		else
-			w->colours->background = w->colours->listBackground;
+			w->colours->background = w->colours->barBackground;
 		showPane(w, SL_PLAIN);
 		was = reserveRight(w);
 		result = keyFunctions[listFunction](w, dialogFocus->lines, key);
@@ -662,7 +654,7 @@ int far inputKey(register window *w, register int key)
 	if (canType())
 		w->colours->background = w->colours->inputBackground;
 	else
-		w->colours->background = w->colours->listBackground;
+		w->colours->background = w->colours->barBackground;
 	switch (key) {
 	case K_DOWN:
 		if (!historyWanted && hasArrow(w)) {
@@ -784,10 +776,10 @@ static void near pascal drawItem(register dialogItem *i, int state, register win
 	inputColour = w->colours->markedText | w->colours->inputBackground;
 	if (state & DS_CURRENT) {
 		titleColour = w->colours->selectedText | w->colours->background;
-		listColour = w->colours->selectedText | w->colours->listBackground;
+		listColour = w->colours->selectedText | w->colours->barBackground;
 	} else {
 		titleColour = w->colours->titleText | w->colours->background;
-		listColour = w->colours->titleText | w->colours->listBackground;
+		listColour = w->colours->titleText | w->colours->barBackground;
 	}
 	FIRST(&r) += 0x101;
 	LAST(&r) = FIRST(&r);
@@ -1338,7 +1330,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 			if (i->of.choice.flags & DC_LIST)
 				s->lines = newListPane(0L, *LISTOF(i), LP_LIST);
 			else {
-				s->lines = newFunctionPane(i->of.choice.source->text, (lineValue)i->of.choice.source->unknown4,
+				s->lines = newFunctionPane(i->of.choice.source->text, i->of.choice.source->value,
 					i->of.choice.source->count, i->of.choice.source->context);
 				KEYOF(s) = i->of.choice.source->key;
 			}

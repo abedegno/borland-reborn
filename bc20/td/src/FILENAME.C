@@ -5,10 +5,9 @@
 #include <dos.h>
 #include <fcntl.h>
 #include <io.h>
-#include "TD.H"
-#include "A4.H"
+#include "FILES.H"
 
-#define NAME_SIZE	80
+#define PATH_SIZE	80
 #define DOS_VERSION	0x30
 #define DOS_DRIVE	0x19
 #define END_OF_FILE	2		/* for lseek() */
@@ -65,7 +64,7 @@ int far pascal absolutePath(register char *name)
 		} else
 			p++;
 	}
-	name[NAME_SIZE] = 0;
+	name[PATH_SIZE] = 0;
 	return 1;
 }
 

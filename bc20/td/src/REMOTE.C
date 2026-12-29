@@ -2,20 +2,20 @@
 /* opts: -mm -O -d -Y -Z */
 /* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine. SERIAL.C has the link itself.
    A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote have the other end */
+#include <io.h>
 #include <fcntl.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C3.H"
-#include "C4.H"
+#include "FILES.H"
+#include "RUN.H"
+#include "SYMBOLS.H"
+#include "SYMLOAD.H"
+#include "WINPROG.H"
+#include "REMOTE.H"
+#include "TOOLS.H"
 
 #define COMMAND		send.data[0]
 #define ARGUMENTS(type)	((type *)(send.data + 1))	/* what follows the command */
 #define ANSWER(type)	(*(type *)reply.data)
 
-#define SEEK_SET	0		/* for lseek() */
 #define HELLO_TICKS	10		/* between the empty packets that ask whether somebody is there */
 #define FILE_PART	128		/* bytes of a file in a packet */
 #define MEMORY_PART	122		/* bytes of memory in a packet */
@@ -89,16 +89,6 @@ struct line {
 	char text[1];
 };
 
-extern char ctrlBreakHit;
-
-int _close(int file);
-int open(char *name, int access, ...);
-int close(int file);
-int _read(int file, void *to, unsigned n);
-int _write(int file, void *from, unsigned n);
-long far positionInfo(int file);	/* SYMLOAD.C: the length of the file without its symbol table */
-extern unsigned errorCodes[2];		/* 9D1Ch */
-
 static char endInstructions[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch; int 21h */
 
 address programStart;
@@ -170,7 +160,7 @@ void far readRemoteState(void)
 		COMMAND = R_READFPU;
 		sendPacket();
 		waitSecond();
-		savedFpu = ANSWER(struct fpu);
+		savedFpu = ANSWER(fpuState);
 	}
 }
 
@@ -182,9 +172,9 @@ void far sendProgramState(void)
 	sendPacket();
 	waitSecond();
 	if (remoteHasFpu) {
-		send.length = sizeof(struct fpu) + 2;
+		send.length = sizeof(fpuState) + 2;
 		COMMAND = R_WRITEFPU;
-		*ARGUMENTS(struct fpu) = savedFpu;
+		*ARGUMENTS(fpuState) = savedFpu;
 		sendPacket();
 		waitSecond();
 	}
@@ -263,7 +253,7 @@ int far pascal upload(register char *path)
 		if (n > left)
 			n = left;
 		send.length = n + 1;
-		_read(file, ARGUMENTS(char), n);
+		read(file, ARGUMENTS(char), n);
 		sendPacket();
 		waitReply();
 		left -= n;
@@ -424,7 +414,7 @@ int far pascal sendRemoteBytes(register int file, address to, long n)
 
 	while (n > 0) {
 		part = n < MEMORY_PART ? n : MEMORY_PART;
-		if (_read(file, ARGUMENTS(struct memoryArguments)->data, part) != part)
+		if (read(file, ARGUMENTS(struct memoryArguments)->data, part) != part)
 			return -1;
 		send.length = part + 6;
 		COMMAND = R_WRITEMEMORY;
@@ -451,7 +441,7 @@ int far pascal copyToDisk(register int file, address from, long n)
 		ARGUMENTS(struct memoryArguments)->at = from;
 		sendPacket();
 		waitSecond();
-		if (_write(file, reply.data, part) != part)
+		if (write(file, reply.data, part) != part)
 			return -1;
 		n -= MEMORY_PART;
 		from.segment += MEMORY_PART >> 4;
@@ -548,7 +538,7 @@ void far procedureThere(int module, register int number, register address *to)
 }
 
 /* calls VISIT for each line of a list. HANDLE is only used with LIST_GLOBAL */
-void far getLines(char what, register int handle, void (far *visit)(char *line))
+void far getLines(int what, register int handle, void (far *visit)(char *line))
 {
 	COMMAND = R_LIST;
 	ARGUMENTS(struct listArguments)->what = what;

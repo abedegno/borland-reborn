@@ -1,0 +1,29 @@
+/* TARGET.H: how the debugger gets at the program, by where that runs (TARGETS.C) */
+#ifndef TARGET_H
+#define TARGET_H
+
+#include "TD.H"
+
+typedef struct {
+	unsigned char (far *readPortByte)(int port);
+	void (far *writePortByte)(int port, unsigned char value);
+	int (far *readPortWord)(int port);
+	void (far *writePortWord)(int port, int value);
+	void (far *endProgram)(void);			/* and give its memory back */
+	void (far *makePsp)(void);
+	int (far *load)(char *name, char *arguments, unsigned *psp);	/* LOAD_ or a number of DOS */
+	void (far pascal *hookOverlays)(void far *hook);	/* watch what its overlays do */
+	void (far *goOn)(void);				/* let it run */
+	char (far pascal *readByte)(address *from);
+	void (far pascal *writeByte)(address *to, char c);
+	void (far pascal *fillMemory)(address to, char c, int n);
+	void (far pascal *moveMemory)(address to, address from, int n);
+	int (far pascal *loadMemory)(int file, address to, long n);	/* 1, or -1 when the file does not have as much */
+	int (far pascal *storeMemory)(int file, address from, long n);	/* 1, or -1 when the disk is full */
+} targetRoutines;
+extern targetRoutines *target;		/* 41Ch: CMDLINE.C sets it by the options */
+extern targetRoutines localTarget;	/* a program on this machine, */
+extern targetRoutines remoteTarget;	/* on the one that TDREMOTE serves, */
+extern targetRoutines monitorTarget;	/* or under TD386 */
+
+#endif

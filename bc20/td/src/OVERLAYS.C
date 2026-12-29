@@ -2,13 +2,11 @@
 /* opts: -mm -O -d -Y -Z */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
-#include "B5.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
+#include "TARGET.H"
+#include "SYMBOLS.H"
+#include "DISASM.H"
+#include "OVERLAYS.H"
+#include "TOOLS.H"
 
 #define NO_BACK_LINK	0xFF
 #define INT_3F		0x3FCD		/* the instruction, as a word */
@@ -157,7 +155,7 @@ void far pascal toStubAddress(register address *at)
 static void near pascal hookManager(register address *hook)
 {
 	programOverlaid = 1;
-	routines->hookOverlays(debugInfo.hook = *(void far **)hook);
+	target->hookOverlays(debugInfo.hook = *(void far **)hook);
 }
 
 /* target->hookOverlays for a program here */
@@ -227,7 +225,7 @@ void far pascal behindStub(register address *at, int flow)
 {
 	register unsigned entry;
 
-	if (flow == FLOW_FAR_CALL && atMovableEntry(at)) {
+	if (flow == FLOW_CALL && atMovableEntry(at)) {
 		entry = at->offset;
 		if (wordAt(at->segment, at->offset + ENTRY_INT) == INT_3F) {
 			at->offset = wordAt(at->segment, entry + ENTRY_OFFSET);
@@ -237,7 +235,7 @@ void far pascal behindStub(register address *at, int flow)
 			at->offset = wordAt(at->segment, entry + FAR_JUMP_OFFSET);
 			at->segment = wordAt(at->segment, entry + FAR_JUMP_SEGMENT);
 		}
-	} else if (flow == FLOW_FAR_CALL && inStub(at->segment)) {
+	} else if (flow == FLOW_CALL && inStub(at->segment)) {
 		if (readWord(at) == overlayInstruction)
 			at->offset += 2;
 		else

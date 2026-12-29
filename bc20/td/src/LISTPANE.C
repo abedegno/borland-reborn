@@ -1,16 +1,15 @@
 /* target: seg038 */
 /* opts: -mm -O -d -Y -Z */
 /* LISTPANE.C: panes that show a list of lines, one of which is selected */
-#include "B3.H"
+#include "DIALOG.H"
+#include "FILEVIEW.H"
 
-int cdecl __abs__(int x);
 #define abs(x)		__abs__(x)
 
 #define ROOM		82		/* for the text of a line */
 #define CASE_BIT	0x20		/* between a capital and its small letter */
 
 /* an attribute of the window's colours by its place in the set, where the place depends on something */
-#define COLOUR(w, n)	(((unsigned char *)(w)->colours)[n])
 #define C_TEXT		1
 #define C_LIST		16		/* text of a list in a dialog */
 #define inDialog(w)	(dialogDepth != 0 && (w)->kind == W_NONE)
@@ -122,7 +121,7 @@ static int near pascal colourOfLine(register window *w, register listPane *l, in
 {
 	if (l->kind == LP_FUNCTIONS && l->from.functions.colour != 0 && n <= count)
 		return l->from.functions.colour(n, l->from.functions.context);
-	return l->marked == n ? w->colours->unknown4 | w->colours->background
+	return l->marked == n ? w->colours->markedText | w->colours->background
 		: COLOUR(w, inDialog(w) ? C_LIST : C_TEXT) | w->colours->background;
 }
 
@@ -171,7 +170,7 @@ static void near pascal showSome(register window *w, register listPane *l, int w
 			char colour;
 			char row;
 
-			colour = what == SL_SELECTED ? w->colours->unknown0 | w->colours->background2 : colourOfLine(w, l, l->line, count);
+			colour = what == SL_SELECTED ? w->colours->selectedText | w->colours->background2 : colourOfLine(w, l, l->line, count);
 			WHOLE(at) = FIRST(&w->inside);
 			at.row += row = l->line - l->top;
 			at.column += (inDialog(w) ? 1 : 0) + larger(0, smaller(l->typed - l->shift, insideWidth(w) - 1));
@@ -186,7 +185,7 @@ static void near pascal showSome(register window *w, register listPane *l, int w
 
 				/* the history of an input line: only the text is coloured, as in the line itself */
 				if ((text = textOfLine(l, l->line, scratch)) != 0) {
-					colourLine(w, row, w->colours->unknown0 | w->colours->background);
+					colourLine(w, row, w->colours->selectedText | w->colours->background);
 					FIRST(&r) = FIRST(&w->inside);
 					r.top += row;
 					r.bottom = r.top;

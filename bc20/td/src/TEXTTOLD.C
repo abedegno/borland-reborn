@@ -4,7 +4,7 @@
 /* TEXTTOLD.C: decimal text to long double.
    BCC.EXE of Borland C++ 2.0 has a simpler one, RSTRTOD.ASM in ../bcc/src/float: it stops at 64 bits, has no TOP,
    and scales in two steps when the power is below -4096 */
-#include "A2.H"
+#include "LONGDBL.H"
 
 /* Reads digits with or without a point, and an exponent after E or e, but no sign before it. Returns the number of
    characters that belong to the number.

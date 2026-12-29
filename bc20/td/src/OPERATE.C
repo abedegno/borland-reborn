@@ -1,30 +1,16 @@
 /* target: ovr082 */
 /* opts: -mm -O -d -Y -Z */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
-#include "TD.H"
-#include "E1.H"
-#include "A2.H"
-#include "A4.H"
-#include "E8.H"
-#include "E3.H"
-#include "C2.H"
-#include "E2.H"
+#include "EXPRPAS.H"
+#include "FPUWIN.H"
 
 #define STRING_TYPE	0x13		/* number of the type char */
 #define VALUE_FLAGS	(NF_MEMORY | NF_REGISTER | NF_BITS | NF_OWN)
-
-extern unsigned programData;		/* 94CAh: C1.H: segment of the program's data */
 
 static extended half = {0, 0, 0, 0x8000, 0x3FFE};		/* 0.5 */
 
 /* what an operator between two operands works on, by the TC_ of both */
 #define WITH_NONE	0
-#define WITH_REALS	1
-#define WITH_POINTERS	2
-#define WITH_OFFSET	4		/* a pointer and a number */
-#define WITH_INTEGERS	8
-#define WITH_SET	0x10
-#define WITH_CHOICES	0x20
 static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 	{WITH_INTEGERS, WITH_REALS, WITH_OFFSET, WITH_OFFSET, 0, 0, WITH_SET, 0},
 	{WITH_REALS, WITH_REALS, 0, 0, 0, 0, 0, 0},
@@ -781,7 +767,7 @@ void far pascal postfixOperatorStep(char number)
 		thisType = q->type;
 		q->type = p->type;
 		if (debugInfo.flags & DF_CPP && p->right == NO_NODE && isMethod(p->type))
-			thisOffset = offsetOfParent(typeNumbered(p->type)->unknown8[0], thisType, &thisObject);
+			thisOffset = offsetOfParent(typeNumbered(p->type)->more[0], thisType, &thisObject);
 		else
 			thisOffset = 0;
 		q->flags |= NF_MEMORY;

@@ -1,92 +1,38 @@
 /* target: ovr105 */
 /* opts: -mm -O -d -Y -Z */
 /* COMMANDS.C: the menus of the menu line, and the commands in them that do not belong to one window */
-#include "B2.H"
-#include "B3.H"
-#include "E1.H"
-#include "A3.H"
-#include "A4.H"
-#include "C1.H"
-#include "C2.H"
-#include "C3.H"
-#include "C5.H"
+#include "HINTTEXT.H"
+#include "COMMANDS.H"
+#include "ASK.H"
+#include "HELP.H"
+#include "RUN.H"
+#include "FILEWIN.H"
+#include "LOGWIN.H"
 #include "SYMLOAD.H"
+#include "EXPR.H"
+#include "LOADPROG.H"
+#include "OVERLAYS.H"
+#include "GETINFO.H"
+#include "MSGWIN.H"
+#include "BREAKWIN.H"
+#include "WATCHES.H"
+#include "INSPECT.H"
+#include "CLASSWIN.H"
+#include "CPUWIN.H"
+#include "MODWIN.H"
+#include "STACKWIN.H"
+#include "HISTWIN.H"
+#include "FPUWIN.H"
+#include "CONFIG.H"
+#include "SHELL.H"
+#include "TOOLS.H"
+#include "TEXTS.H"
 
-/* functions of files that are not finished; the first ones are commands of the menus */
-void far addHardwareBreakpoint(void);			/* Hardware breakpoint */
-void far openRegisters(void);			/* Registers */
-void far dumpSelected(window *w);			/* Dump */
-void far openAnotherDump(window *w);			/* another Dump */
-int far evaluateCommand(void);			/* Evaluate/modify... */
-void far showBreakpointList(void);			/* Breakpoints */
-int far getInfo(void);			/* Get info */
-int far askForDir(void);			/* Change dir */
-int far showRecordedSteps(void);			/* Execution history */
-int far askForModuleOrDll(void);			/* Module... */
-int far openMessagesWindow(void);			/* Windows messages */
-int far inspectReturnValue(void);		/* E8.H */
-int far showUserScreen(void);
-
-/* D3.H, which has another askWhereTo() than C1.H */
-int far openLog(void);
-int far pascal newFileWindow(char *name, place *size);
-void far viewAnotherFile(char *name);
-char * far askFileToView(void);
-void far pascal dropFileLines(window *w);
-
-int far pascal inspectExpression(char *name);	/* opens an inspector */
-void far storeWatchLine(char *name);		/* adds it to the watches */
-char * far askForWatch(void);			/* asks what to watch */
-int far pascal valueOfSelectedWatch(window *w, address *at, int *type, int unknown, int *unknown2);	/* pointerOfData() of these windows ... */
-int far pascal placeOfDump(window *w, address *at);
-int far pascal selectedVariable(window *w, address *at, int *type);
-int far pascal findSelectedPartValue(window *w, address *at, int *type, int unknown);	/* 1 when there is an address */
-int far pascal openHierarchyWindow(place *size, int class);		/* opens the Hierarchy window */
-void far closeClassWindows(void);			/* closes the windows of object types */
-int far pascal addressOfCurrentEntry(window *w, address *at);	/* of the selected breakpoint; 0 when it is a global one */
-int far breakOnMemory(char *text, breakpoint *b);	/* "address, count" becomes the condition of B; 0 when that is wrong */
-int far setConditionTrue(char *text, breakpoint *b);	/* the same with an expression */
-void far pascal codeAtHere(address *at);		/* of what the current window shows, or 0 */
-void far changeBreakpointDialog(int breakpoint);			/* the dialog with its options */
-int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* opens a CPU window */
-void far dropCpuTexts(void);
-int far pascal showCodeAt(window *w, address *at);	/* shows AT in the code pane */
-int far pascal viewModuleNumber(int module);			/* shows it in the Module window */
-int far pascal anotherModule(int module);			/* opens another Module window */
-char * far pascal wordAtCursor(window *w, int full);	/* a name at the cursor, as a proposal */
-void far forgetCursorPlace(void);
-int far pascal sourceLanguage(window *w);			/* the language of a Module window */
-void far modulesLoaded(char failed);			/* tells the Module windows about the new symbols */
-int far pickModule(void);				/* asks for a module; its number or 0 */
-void far pascal dropTextLines(window *w);			/* forgets the lines of a Module window (inferred) */
-int far pascal codeAtCursor(window *w, address *at);	/* of the line of the cursor */
-void far pascal openCoprocessorWindow(int unknown);		/* opens the Numeric processor window */
-int far pascal hasFunctionLine(window *w, address *at);	/* of the selected routine in the Variables window */
-void far pascal openVariableWindow(int unknown);		/* opens the Variables window */
-char * far getInspectedVariable(void);				/* asks what to inspect */
-void far removeInspectors(void);				/* closes all inspectors */
-int far pascal scopeOfNames(address *at);
-typedef struct {
-	int unknown0;
-	address at;
-	unsigned bp;
-} callOfStack;
-int far pascal callInStack(window *w, callOfStack **to);	/* the selected one in the Stack window */
-int far pascal openStack(place *size);		/* opens the Stack window */
-
-/* texts of a file with those that many others share */
-extern char inspectText[], deleteAllText[], numericTitle[], dataText[], bkptText[], runText[], basicText[];
-extern char traceText[], stepText[];
-extern char f1Text[], f3Text[], f4Text[], f5Text[], f6Text[], f7Text[], f8Text[], f9Text[], f10Text[];
-
-extern unsigned programSp, programDs;
-
-/* messages of B4.H's tables */
+/* numbers in the tables of MESSAGES.H */
 #define TITLE_CHANGED	0			/* headings: "Enter memory address, count" */
 #define TITLE_TRUE	1			/* "Enter expression for conditional breakpoint" */
 #define TITLE_SEGMENT	41			/* "Enter new relocation segment value" */
 #define TITLE_TABLE	42			/* "Enter symbol table name" */
-#define NO_PROGRAM_LOADED 35			/* errors */
 
 /* the results of loadTheTable(), and the messages for them */
 #define ST_LOADED	0
@@ -103,11 +49,8 @@ extern unsigned programSp, programDs;
 
 /* the commands, in the order of the menus */
 int far showAgain(void);
-void far restoreStandardLayout(void);
-void far closeCurrentWindow(void), far restoreClosedWindow(void);
 int far chooseFromList(void);
 int far changeDisplayOptions(void);
-void far setBreakpointAt(void);
 int far breakpointOnChangedMemory(void), far breakIfExpressionIsTrue(void);
 int far inspectNow(void), far askWatch(void);
 void far startRunning(void), far executeUpToHere(void), far stepOneInto(void), far stepOverThis(void), far executeTo(void);
@@ -119,10 +62,7 @@ void far viewCalls(void), far viewWatches(void), far lookVariables(void), far vi
 extern hint mainKeys[], altKeys[];
 struct hints mainHints = { mainKeys, altKeys, ctrlHints, 0 };
 
-#define DO(f)		(menuCommand)(f), 0, 0		/* what an item does: a command, or a menu */
-#define DO_ASKS(f)	(menuCommand)(f), 0, MF_ASKS
 #define OPEN(m)		(menuCommand)(void far *)&(m), 0, 0
-#define OPEN_ARROW(m)	(menuCommand)(void far *)&(m), 0, MF_ARROW
 #define PULLED(items)	{ items, 0, 0, 0, ML_PULLED, 0 }
 #define INNER(items)	{ items, 0, 0, 0, 0, 0 }
 /* after them come the number of the help text, whether the item opens a menu, and whether a line is drawn below it */
@@ -307,18 +247,7 @@ hint mainKeys[] = {
 char programMark[] = "$*$*$*\3\063\5\2TURBODEBUGGER";
 
 extern dialogItem displayItems[];
-/* a dialog as B4.H has it, but with a third bit, which is set here and which nothing reads */
-typedef struct {
-	place at;
-	place size;
-	unsigned atCursor : 1;
-	unsigned open : 1;
-	unsigned unknown2 : 1;
-	char first;
-	char far *title;
-	dialogItem *items;
-} markedDialog;
-markedDialog displayDialog = { { 0, 0 }, { 50, 10 }, 1, 0, 1, 12, "Display options", displayItems };
+dialog displayDialog = { { 0, 0 }, { 50, 10 }, 1, 0, 1, 12, "Display options", displayItems };
 dialogItem displayItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 21, 3 }, DF_HIDDEN | DF_GROUP | DF_STOP, "Display swapping" },
 #define ITEM_SWAPPING	1
@@ -512,7 +441,6 @@ int far pascal pointerOfData(register window *w, address *at, register int *type
 }
 
 /* panes of the CPU window, as makeCpuWindow() takes them */
-#define CPU_CODE	1
 #define CPU_STACK	4
 #define CPU_DATA	5
 #define TYPE_FUNCTION	5		/* what getClassKind() gives for one */
@@ -525,7 +453,7 @@ void far showACpu(register window *w)
 	address data;
 	int kind;
 	int type;
-	callOfStack *call;
+	activation *call;
 	address at;
 	register int pane;
 
@@ -595,7 +523,7 @@ int far askWatch(void)
 	return 0;
 }
 
-/* asks with the heading number TITLE. FILL makes the breakpoint's condition from the answer */
+/* asks with the message number TITLE. FILL makes the breakpoint's condition from the answer */
 static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoint *b), list **history)
 {
 	int done = 0;
@@ -731,7 +659,7 @@ void far executeTo(void)
 {
 	register char *address;
 
-	if ((address = askWhereTo()) != 0)
+	if ((address = askRunAddress()) != 0)
 		runToText(address);
 }
 
@@ -744,7 +672,7 @@ void far runReturn(void)
 void far runAnimation(void)
 {
 	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM_HERE]);
 	else if (askAnimate())
 		animateStep();
 }

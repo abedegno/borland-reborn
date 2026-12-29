@@ -3,7 +3,7 @@
 /* opts: -mm -d */
 /* LDPOW10.C: multiply a long double by a power of ten.
    BCC.EXE of Borland C++ 2.0 has RPOW10.ASM in ../bcc/src/float, which does the same with other instructions */
-#include "A2.H"
+#include "LONGDBL.H"
 
 #define MAX_POWER	4999
 

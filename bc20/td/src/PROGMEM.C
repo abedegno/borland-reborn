@@ -2,22 +2,25 @@
 /* opts: -mm -O -d -Y -Z */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE */
+#include <io.h>
 #include <dos.h>
-#include "TD.H"
-#include "B1.H"
-#include "E1.H"
-#include "C1.H"
-#include "C2.H"
+#include "SYMBOLS.H"
+#include "VIDEO.H"
+#include "FILES.H"
+#include "TARGET.H"
+#include "RUN.H"
+#include "HISTORY.H"
+#include "PASUNITS.H"
+#include "REMOTE.H"
+#include "CONFIG.H"
 
 /* functions of TD386, in BX */
-#define MONITOR			0xFF
 #define MONITOR_PEEK		9		/* AL = the byte at ES:DI in the program's memory */
 #define MONITOR_POKE		0xA
 #define MONITOR_FREE_PSP	0x1A		/* CX: the program's PSP, DX: the debugger's */
 
 #define DOS_FILES	20
 #define PSP_MEMORY_END	2		/* offsets in the PSP */
-#define PSP_ENVIRONMENT	0x2C
 #define EMS_FRAME	0x1000		/* paragraphs: 64 Kbytes */
 
 /* linear addresses that a program finds other contents at than the debugger does */
@@ -27,34 +30,6 @@
 #define BIOS_EGA	0x484		/* 12 bytes */
 #define BIOS_EGA_END	0x490
 #define BIOS_END_SEGMENT 0x50
-
-typedef struct {
-	void (far *unknown0[4])(void);
-	void (far *endProgram)(void);
-	void (far *unknown5[4])(void);
-	char (far pascal *readByte)(address *from);
-	void (far pascal *writeByte)(address *to, char c);
-} targetRoutines;			/* one table for a program here, one for a remote one */
-extern targetRoutines *target;
-
-extern char monitorRuns;
-extern unsigned programPsp, ownPsp, currentPsp;
-extern char *commandLine;		/* 9CF8h: the program and its arguments, as they were typed */
-extern char *path;			/* 5DA7h: the program's */
-extern char editor[];			/* 2FE5h: the configuration's command for the editor */
-extern int historyExists;		/* 9366h (ovr108) */
-extern void interrupt (far *programVectors[])();
-
-int _close(int file);
-void far restoreEmsMap(void);
-void far pascal changeExt(char *name, char *extension);	/* FILENAME.C */
-void far saveEmsMap(void);				/* EMS.C */
-void far resetProgramVectors(void);			/* VECTORS.C */
-void far freeLostMemory(void);				/* TOOLS.C */
-void far suspendFiles(void);
-void far reopenFiles(void);				/* tells the windows that show the program's data */
-void far pascal clearHistory(int show);				/* clears the execution history */
-void far freeUnitEms(void);				/* gives back the program's EMS for overlays */
 
 static char defaultName[] = "td";
 static address lowMemory = { 0x500, 0 };	/* where DOS begins. Before it are the vectors and the BIOS's variables */

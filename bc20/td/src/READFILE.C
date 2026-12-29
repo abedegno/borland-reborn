@@ -3,12 +3,10 @@
 /* READFILE.C: files that are read through a buffer */
 #include <fcntl.h>
 #include <io.h>
-#include "B4.H"
-#include "A4.H"
+#include "FILEWIN.H"
+#include "MODWIN.H"
 
 #define IDLE_FILES	4		/* so many stay open for later */
-#define SEEK_SET	0
-#define SEEK_CUR	1
 #define NO_FILE		(-1)
 
 extern unsigned bufferSize;		/* 32D6h: 512 */
@@ -21,12 +19,12 @@ static void far loadBuffer(register readFile *f)
 	long at;
 
 	at = lseek(f->handle, seekPosition(f, 0L, SEEK_CUR), SEEK_SET);
-	if ((f->got = _read(f->handle, f->buffer, bufferSize)) == -1) {
+	if ((f->got = read(f->handle, f->buffer, bufferSize)) == -1) {
 		close(f->handle);
 		f->handle = open(f->name, f->access);
-		f->unknown2 = 0;
+		f->line = 0;
 		lseek(f->handle, at, SEEK_SET);
-		if ((f->got = _read(f->handle, f->buffer, bufferSize)) == -1)
+		if ((f->got = read(f->handle, f->buffer, bufferSize)) == -1)
 			f->got = 0;
 	}
 	f->next = f->buffer;
@@ -42,7 +40,7 @@ int far openIfClosed(register readFile *f)
 		if (f->handle)
 			close(f->handle);
 		f->handle = open(f->name, f->access);
-		f->unknown2 = 0;
+		f->line = 0;
 		seekPosition(f, 0L, SEEK_SET);
 		return 1;
 	}
@@ -289,7 +287,7 @@ int far pascal previousByteFrom(register readFile *f)
 		n = bufferSize > at ? at : bufferSize;
 		at -= n;
 		lseek(f->handle, at, SEEK_SET);
-		if ((f->got = _read(f->handle, f->buffer, bufferSize)) <= 0)
+		if ((f->got = read(f->handle, f->buffer, bufferSize)) <= 0)
 			return END_OF_TEXT;
 		f->next = f->buffer + n;
 	}
