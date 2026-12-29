@@ -163,7 +163,7 @@ What the link does not prove:
 
 The six letters by which the end of the overlay manager's data differs are the names `BC.EXE` and `G:\`: they are in capitals in the original. TLINK makes its whole
 command line small, also in a response file. The linker inside the IDE has no command line and keeps the names as they are, so Borland probably linked `BC.EXE`
-in an IDE. That is inferred from TLINK's source, not tried.
+in an IDE. That is inferred from TLINK's source; a trial of both ways in an emulator agrees with it.
 
 ## The switches
 

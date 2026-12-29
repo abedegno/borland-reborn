@@ -24,7 +24,7 @@ static unsigned callersSS;		/* the stack while the hook uses its own */
 static unsigned callersSP;
 unsigned callersAX, returnedAX;
 
-/* The hook's stack. bug (read, not run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
+/* The hook's stack. bug (run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
    in the segment _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
    assembler: they are overwritten whenever a key is recorded or played back.
    In a changed program it is other data. With CORRECTED defined the stack is where it should be.

@@ -19,10 +19,27 @@ entry in it is the right one. That finds the place of a mistake, which the build
 
 ## Changing it
 
-A changed program may have another size. This was tried with FreeDOS in QEMU: a TD.EXE with two longer texts and with new data and functions in
-four sources (one of them an overlay), 592 bytes larger, loaded a small program, stepped through it, showed its variables, registers, stack and a
-watch, ran it to its end and left. The screens were those of Borland's file but for the new texts and the higher segment numbers. The other windows, remote debugging,
-Windows programs and the hardware breakpoints were not tried, and the sources were not searched for addresses written as numbers.
+A changed program may have another size and other addresses. Four things have to be kept, and `make build` reports them when they are broken
+(`LAYOUT`, `SAME_256` and `room()` in `tools/link.py`):
+
+- The settings in TOOLS.C are one row. TDINST finds them by the mark in front of them, and CONFIG.C reads and writes parts of them as blocks.
+- A few tables lie directly behind each other, because the code reads past the end of one into the next.
+- The table `slotDepth` of the profiler may not lie across a multiple of 256.
+- DGROUP with the stack and the heap (`_stklen`, `_heaplen` in CMDLINE.C) must fit into 64 KB. Turbo Debugger has 2,062 bytes left, Turbo
+  Profiler 4,142. Beyond that the program ends at once with "Abnormal program termination".
+
+`tools/link.py --corrected` repairs mistakes of Borland's that matter when addresses change; the file is then not Borland's. In each case the
+mistake was seen in a running program, and gone with `--corrected`:
+
+- The keyboard hook of `TD -k` has its stack at a wrong address and overwrites tables of the assembler (KEYHOOK.C).
+- Typing `jecxz 0108` in the CPU window ends the debugger with "Invalid Opcode" (ASSEMBLE.C). Borland's file does both of these.
+- The profiler counts interrupts under the wrong function when `slotDepth` lies across a multiple of 256 (INTCOUNT.C). Borland's does not.
+
+To find addresses written as numbers, `make pad` builds both programs with padding in front of nearly every function and module and between
+the variables, so that nearly everything moves. In QEMU, two such builds of each (seeds 1 and 2, the second with `--corrected`) went through the same script as
+Borland's files. For Turbo Debugger that was 61 screens: most windows, breakpoints, watches, the history, macros, the assembler and the options. For Turbo
+Profiler it was a whole profile with everything counted, its windows, the printed report and its saved files. The screens were the same but for
+segment numbers, free memory, the clock and measured times. Remote debugging, Windows programs, the hardware breakpoints and the mouse were not tried.
 
 ## The order of the headers
 

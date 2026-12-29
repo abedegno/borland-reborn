@@ -638,8 +638,9 @@ int far pascal encode486(int n)
 }
 
 /* instruction N of names386[].
-   bug (read, not run): JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in
-   this one, behind its end. With CORRECTED defined emitShort() is a far function */
+   bug (run): JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
+   behind its end, and Turbo Debugger ends with "Invalid Opcode". With CORRECTED defined emitShort() is a far function.
+   A second bug (run) is hidden by it: the prefix is counted in startOffset and in BYTES_SO_FAR, so the jump goes one byte too low */
 int far pascal encode386(int n)
 {
 	int old;
@@ -665,7 +666,9 @@ int far pascal encode386(int n)
 		code = OK_NONE;
 		emitNewByte(opcode);
 		if (old == INS_JCXZ) {
+#ifndef CORRECTED
 			startOffset++;
+#endif
 			emitShort();
 			code = OK_CONSTANT;
 		}

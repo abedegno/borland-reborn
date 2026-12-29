@@ -524,6 +524,11 @@ What a user of the debugger meets:
 - **The assembler of the CPU window makes other instructions than the ones typed**, without a message. All seen (ASSEMBLE.C, ASMOPER.C):
   `push -200d` becomes `push 38h`; `imul ax,bx,200d` multiplies by -56; `mov ax,[bx+cx]` becomes `mov ax,[bx]` and `mov ax,[bx+dx]`
   becomes `mov ax,[si]`, addresses that the processor does not have; `mov eax,[eax*4+10h]` gets EBP as its base.
+- **`jecxz` in the CPU window's assembler ends the debugger**: "Invalid Opcode", and DOS is back. Seen. The call to a near function of another
+  overlay lands behind the end of its own. The crash hides a second mistake: the jump would go one byte too low, seen with the first one
+  repaired (`encode386`, ASSEMBLE.C).
+- **`-k` damages the debugger's own data.** The stack of the keyboard hook lies in tables of the assembler, and each recorded key
+  overwrites them. Seen in the memory; what it does to a later assembled instruction was not looked at (KEYHOOK.C).
 - **A watch can change the program.** `number++` and `number += 1` are refused in a watch, but `++number` is taken, and counts up each time
   the watch is shown. Seen: 105 instead of 101 after three steps (`unaryLevel`, CPARSE.C).
 - **Search in the Dump window misses a text whose first letters repeat.** "aab" is not found in "aaab"; "aaab" and "aby" are. Seen
