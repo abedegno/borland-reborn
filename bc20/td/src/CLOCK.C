@@ -7,13 +7,14 @@
 #include <bios.h>
 #include "TD.H"
 
-/* the BIOS's count, 18.2 a second */
+/* the BIOS's count since midnight, 18.2 a second */
 long far ticks(void)
 {
 	return biostime(0, 0L);
 }
 
-/* bug: at midnight the count begins again at 0, and the wait takes a day */
+/* bug: at midnight the BIOS's count goes back from 1800AFh to 0. A wait over midnight never ends, because the count never
+   reaches END (read) */
 void far pascal waitTicks(register int n)
 {
 	long end = ticks() + n;
@@ -26,11 +27,13 @@ void far pascal waitTicks(register int n)
 #undef register		/* match: here Turbo C 2.01 needs the keyword (README.md, `register') */
 #endif
 
-/* put date and time in TO. In odd minutes the hour is followed by ':', in even ones by a blank; 1 for an odd one */
+/* puts date and time in TO, as "12-29-1990  3:05pm". In even seconds a blank stands for the colon, so that it blinks. Gives 1 in
+   odd seconds */
 int far pascal formatTime(register char *to)
 {
 	int odd;
-	char half = 'a', separator = ' ';
+	char half = 'a';			/* of the day */
+	char separator = ' ';
 #ifndef TD286
 	char unused[2];
 #endif

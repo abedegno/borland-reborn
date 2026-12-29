@@ -1,4 +1,4 @@
-/* KEYS.H: keys and macros (KEYS.C, seg015) */
+/* KEYS.H: keys and macros (KEYS.C) */
 #ifndef KEYS_H
 #define KEYS_H
 
@@ -74,15 +74,15 @@
 #define K_SHIFT_PGDN	0x5133
 
 /* made up by the debugger */
-#define K_MENU		0x200		/* made up: a button was pressed that opens the menu */
-#define K_ALT_BLANK	0x2000		/* made up by ownCode() */
-#define K_CLICK		0x4000		/* made up: the mouse was pressed and released on one place */
-#define K_RIGHT_CLICK	0x4001		/* made up, as K_CLICK: a button other than the left one was released */
+#define K_MENU		0x200		/* the menus are wanted, or a key was a command */
+#define K_ALT_BLANK	0x2000		/* by ownCode() */
+#define K_CLICK		0x4000		/* the mouse was pressed and released on one place */
+#define K_RIGHT_CLICK	0x4001		/* the same with a button other than the left one */
 #define K_DOUBLE_CLICK	0x4002
-#define K_PAGE_RIGHT		0x4003	/* made up for useBars() */
-#define K_PAGE_LEFT		0x4004
-#define K_NONE			0x7FFF	/* the key was dealt with */
-#define K_MOUSE		0x8000		/* made up: the mouse was moved */
+#define K_PAGE_RIGHT	0x4003		/* the mouse has pressed a scroll bar */
+#define K_PAGE_LEFT	0x4004
+#define K_NONE		0x7FFF		/* the key was dealt with */
+#define K_MOUSE		0x8000		/* the mouse is in the pane: the line is in the low byte, the column above it */
 
 /* the BIOS's shift flags */
 #define SHIFT_SHIFT	3
@@ -90,7 +90,7 @@
 #define SHIFT_ALT	8
 #define SHIFT_ALL	(SHIFT_SHIFT | SHIFT_CTRL | SHIFT_ALT)
 
-/* ---- KEYS.C (seg015) */
+/* ---- KEYS.C */
 /* The debugger waits with keyWaits(), which does all that goes on meanwhile and gives the keys that work everywhere to
    their commands; readKey() then takes the key. Macros put their keys between these and the BIOS */
 int far pascal altCharacter(int key);		/* the letter or digit that was pressed together with Alt, or 0 */
@@ -115,12 +115,13 @@ extern char macroState;			/* MACRO_ */
 #define MACRO_PLAYS	3
 #define MACRO_DELETES	4		/* the next key loses its macro */
 
-int far keyWaits(void);							/* seg015_0228 */
-int far readKey(void);							/* seg015_02B2 */
-int far pascal isDeleteKey(int key);					/* seg015_08E7: Del or Ctrl-Y */
-extern int waitingKey;					/* 89F2h: the next key, or 0 (seg015) */
-int far biosKey(int function);
-
+int far keyWaits(void);			/* does not wait: the next key, K_MENU, or 0 */
+int far readKey(void);			/* waits, and takes the key; or K_MENU */
+int far pascal isDeleteKey(int key);	/* Del or Ctrl-Y */
+extern int waitingKey;			/* a key that comes before the others, or 0 */
+int far biosKey(int function);		/* the BIOS's INT 16h (FARMEM.C) */
+#define GET_KEY		0
 #define KEY_WAITS	1
+#define GET_SHIFTS	2
 
 #endif

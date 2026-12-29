@@ -256,7 +256,7 @@ int far hideOrShowParents(void)
 
 char * far parentsSettingText(void)
 {
-	return logPlaceTexts[!((hierarchy *)frontWindow->data)->parentsHidden];
+	return noYesBothTexts[!((hierarchy *)frontWindow->data)->parentsHidden];
 }
 
 /* ---- the panes */

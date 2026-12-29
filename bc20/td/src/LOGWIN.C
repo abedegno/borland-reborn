@@ -235,7 +235,7 @@ int far toggleLogging(void)
 
 char * far pauseSetting(void)
 {
-	return logPlaceTexts[logging];
+	return noYesBothTexts[logging];
 }
 
 void far reportLog(register char *format, ...)

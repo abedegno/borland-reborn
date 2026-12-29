@@ -8,10 +8,12 @@
 #include "HELP.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
+
+/* columns at the left edge of a line of code in which a click sets a breakpoint */
 #ifdef PROFILER
-#define BORDER_PARTS	3
+#define MARK_COLUMNS	3
 #else
-#define BORDER_PARTS	2
+#define MARK_COLUMNS	2
 #endif
 
 #define MOUSE		0x33		/* the driver's interrupt, and its functions */
@@ -27,10 +29,18 @@
 #define M_SAVE		0x16
 #define M_RESTORE	0x17
 #define M_SOFT_RESET	0x21
-#define CELLSIZE	8		/* the driver counts in points */
+#define CELL_SHIFT	3		/* the driver counts in points, 8 to a cell */
+
+/* how setPointer() changes a cell: it is ANDed with the first and XORed with the second. All but the bits for
+   brightness and blinking change, so the colours are the other way round */
+#define KEEP_CHARACTER	0x77FF
+#define OTHER_CHARACTER	0x7700
+#define TURN_COLOURS	0x7700
 
 #define EVENTS		16
-#define DOUBLE_TIME	6		/* ticks */
+#define DOUBLE_TIME	6		/* ticks: a second press that comes sooner makes a double click */
+#define FIRST_DELAY	4		/* ticks before a button that is held counts again, and then each time */
+#define NEXT_DELAY	1
 
 char handlerMissing = 1;
 char mouseReady = 0;			/* initMouse() has been called */
@@ -79,7 +89,8 @@ void far pascal writeMouseState(register void *from)
 	}
 }
 
-/* The driver calls this: AX is what has changed, BX the buttons, CX and DX the place */
+/* The driver calls this: AX is what has changed, BX the buttons, CX and DX the place. A movement is only put into the queue when
+   the newest event is no movement; else that one gets the new place. When the queue is full the event is lost, with a beep */
 void far mouseHandler(void)
 {
 	place at;
@@ -91,8 +102,8 @@ void far mouseHandler(void)
 
 	changed = _AL;
 	buttons = _BL;
-	at.row = _DX >> 3;
-	at.column = _CX >> 3;
+	at.row = _DX >> CELL_SHIFT;
+	at.column = _CX >> CELL_SHIFT;
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
 	now = ticks();
@@ -123,6 +134,7 @@ void far mouseHandler(void)
 	lastEventTime = now;
 }
 
+/* the driver is to call mouseHandler() for all five kinds of events */
 static void near installHandler(void)
 {
 	if (mousePresent && handlerMissing) {
@@ -136,6 +148,7 @@ static void near installHandler(void)
 	}
 }
 
+/* where the mouse is and which buttons are down, without the queue */
 void far pascal readMouse(register mouseEvent *to)
 {
 	char buttons;
@@ -145,8 +158,8 @@ void far pascal readMouse(register mouseEvent *to)
 	_AX = M_READ;
 	geninterrupt(MOUSE);
 	buttons = (_AX = _BX) & (MB_LEFT | MB_RIGHT);	/* match: the detour over AX */
-	at.row = _DX >> 3;
-	at.column = _CX >> 3;
+	at.row = _DX >> CELL_SHIFT;
+	at.column = _CX >> CELL_SHIFT;
 	to->at = at;
 	to->buttons = buttons;
 }
@@ -154,14 +167,15 @@ void far pascal readMouse(register mouseEvent *to)
 #define VECTOR_OFFSET	(*(int far *)MK_FP(0, MOUSE * 4))
 #define VECTOR_SEGMENT	(*(int far *)MK_FP(0, MOUSE * 4 + 2))
 #define IRET		0xCF
+#define IN_BIOS		0xF000			/* a segment */
 
-/* find out whether there is a driver: its interrupt leads neither to nothing, nor to the BIOS, nor to an IRET */
+/* finds out whether there is a driver: its interrupt leads neither to nothing, nor to the BIOS, nor to an IRET */
 void far initMouse(void)
 {
 	register int segment;
 
 	lastEvent = events;
-	if (useMouse && !mouseReady && (segment = VECTOR_SEGMENT) != (int)0xF000 && segment != 0
+	if (useMouse && !mouseReady && (segment = VECTOR_SEGMENT) != (int)IN_BIOS && segment != 0
 	&& *(char far *)MK_FP(segment, VECTOR_OFFSET) != (char)IRET) {
 		_AX = M_STATE_SIZE;
 		geninterrupt(MOUSE);
@@ -196,11 +210,11 @@ void far setPointer(register int character)
 {
 	if (mousePresent) {
 		if (character) {
-			_CX = 0x7700;
-			_DX = character | 0x7700;
+			_CX = OTHER_CHARACTER;
+			_DX = character | TURN_COLOURS;
 		} else {
-			_CX = 0x77FF;
-			_DX = 0x7700;
+			_CX = KEEP_CHARACTER;
+			_DX = TURN_COLOURS;
 		}
 		_BX = 0;
 		_AX = M_POINTER;
@@ -224,11 +238,12 @@ void far hidePointer(void)
 	}
 }
 
+/* not when a scroll bar was used: the pointer would jump away from it */
 void far pascal moveMouse(register place *to)
 {
 	if (mousePresent && !barUsed) {
-		_CX = to->column << 3;
-		_DX = to->row << 3;
+		_CX = to->column << CELL_SHIFT;
+		_DX = to->row << CELL_SHIFT;
 		_AX = M_PLACE;
 		geninterrupt(MOUSE);
 	}
@@ -237,13 +252,14 @@ void far pascal moveMouse(register place *to)
 void far setMouseLimits(void)
 {
 	if (mousePresent) {
-		_DX = (heightOf(&ownScreen) << 3) - 1;
+		_DX = (heightOf(&ownScreen) << CELL_SHIFT) - 1;
 		_CX = 0;
 		_AX = M_ROWS;
 		geninterrupt(MOUSE);
 	}
 }
 
+/* until no button is down */
 void far waitForRelease(void)
 {
 	register mouseEvent *e;
@@ -252,6 +268,7 @@ void far waitForRelease(void)
 		;
 }
 
+/* E goes to the end of the queue: it is taken again after those that wait */
 void far pascal putBackEvent(register mouseEvent *e)
 {
 	register mouseEvent *to;
@@ -295,7 +312,8 @@ void far waitForKey(void)
 	fetchKey();
 }
 
-/* A click on the last line of the screen gives its key to waitingKey */
+/* Takes an event out of the queue. Those on the last line of the screen are dealt with here: a hint shows as pressed while the button
+   is down, and when it is released there its key goes to waitingKey, which readKey() gives next */
 mouseEvent * far nextMouseEvent(void)
 {
 	mouseEvent *e;
@@ -368,12 +386,16 @@ int far pascal isDoubleClick(register mouseEvent *e)
 	return (changed & ME_LEFT_DOWN) && (changed & ME_DOUBLE);
 }
 
+/* is E on the symbol that closes W? */
 static int near pascal onCloseBox(register mouseEvent *e, register window *w)
 {
 	return (w->flags & WF_CLOSEBOX) && e->at.row == w->frame.top && between(e->at.column, w->frame.left + 2, w->frame.left + 4);
 }
 
-/* see waitPaneKey(). IDLE is called again and again while nothing happens */
+/* Waits until there is a key, or something that the mouse does in W, which becomes a key. A press on a scroll bar is dealt with
+   by markLine(), one on the frame moves the window or changes its size, and one outside of W ends the wait with K_ESC when
+   the button is released, after the event was put back for the window that is there. In a dialog, which has CONTEXT for
+   paneAreas(), a button that is held outside of the pane scrolls it again and again */
 static int near pascal waitWindowKey(register window *w, idler idle, void *context)
 {
 	int key = 0;
@@ -421,8 +443,8 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 					}
 					if (dialogDepth) {
 						area = w->frame;
-						FIRST(&area) += 0x101;
-						LAST(&area) -= 0x101;
+						FIRST(&area) += FRAME_EDGE;
+						LAST(&area) -= FRAME_EDGE;
 						if (isInside(&area, &at)) {
 							key = (at.row - area.top) + (at.column - area.left << 8) | K_MOUSE;
 							break;
@@ -461,7 +483,7 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 				if ((key = keyAboveBelow(e, w)) == 0)
 					key = keyLeftRight(e, w);
 				if (isNew == 0 && key) {
-					waitTicks(repeating ? 1 : 4);
+					waitTicks(repeating ? NEXT_DELAY : FIRST_DELAY);
 					repeating = 1;
 				}
 			}
@@ -554,8 +576,8 @@ int far pascal stillPressed(int action, register int again)
 {
 	register mouseEvent *e;
 
-	if (((unsigned)action & 0x3FFF) <= 4) {
-		waitTicks(again ? 1 : 4);
+	if (((unsigned)action & PM_VALUE) <= PM_LINE) {
+		waitTicks(again ? NEXT_DELAY : FIRST_DELAY);
 		if ((e = nextMouseEvent()) != 0 && !(e->buttons & (MB_LEFT | MB_RIGHT))) {
 			putBackEvent(e);
 			return 0;
@@ -568,6 +590,7 @@ int far pascal stillPressed(int action, register int again)
 	return 0;
 }
 
+/* the event is put back, so that the key comes again while the button is held */
 int far pascal keyAboveBelow(register mouseEvent *e, register window *w)
 {
 	int key = 0;
@@ -607,6 +630,7 @@ int far pascal keyLeftRight(register mouseEvent *e, register window *w)
 	return key;
 }
 
+/* the command works on the selected line, so *LINE is the line of the click while it runs */
 void far pascal clickBreakpoint(window *w, register char *line)
 {
 	place at;
@@ -616,7 +640,7 @@ void far pascal clickBreakpoint(window *w, register char *line)
 
 	waitForRelease();
 	at = (e = lastMouseEvent())->at;
-	if ((found = paneAt(w, &at, 0)) >= 0 && found >> 8 < BORDER_PARTS) {
+	if ((found = paneAt(w, &at, 0)) >= 0 && found >> 8 < MARK_COLUMNS) {
 		*line = found & 0xFF;
 		toggleBreakpointAtCursor();
 		*line = old;

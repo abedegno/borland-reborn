@@ -112,7 +112,7 @@ extern char espText[];			/* 59DBh: "esp" */
 extern char *longNames[];		/* 59DFh: "eax" to "edi" */
 extern char noWord[];			/* 5A99h: "No" */
 extern char yesWord[];			/* 5A9Ch: "Yes" */
-extern char *logPlaceTexts[];		/* 5AA0h: "No", "Yes", "Both" */
+extern char *noYesBothTexts[];		/* 5AA0h: "No", "Yes", "Both" */
 
 /* types and signs of the languages */
 extern char tbyteText[];		/* 5AA6h: "tbyte" */

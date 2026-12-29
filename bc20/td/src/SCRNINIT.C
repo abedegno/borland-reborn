@@ -11,26 +11,29 @@
 
 #define CELL_BYTES(lines)	((lines) * COLUMNS * 2)
 #define PLANE_BYTES	0x2000		/* what savePlane() saves */
-#define ALL_LINES	25		/* what every adapter has */
 #define EGA_LINES	43
+#define SCAN_LINES_CGA	200		/* an EGA with the monitor of a CGA has no more */
 #define VGA_LINES	50
-#define EQ_MONO		0x10		/* 20h is 80 columns in colour, 30h is the MDA */
+#define EQ_OTHER	(EQ_MONO ^ EQ_COLOUR80)	/* changes one into the other */
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
 unsigned screenBytes;
 
-char hasOther;			/* two adapters. Never used */
+char hasOther;			/* there are two adapters. Nothing looks at it */
 char pagesFlip;			/* the adapter has pages */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
-int nextMode;
-int secondTried;
+int nextMode;				/* a mode, or ANY_MODE */
+int secondTried;			/* the second adapter was asked for already */
 
-char pagesOff = 1;				/* SCRNINIT.C clears it, and nothing uses it */
-char unknown38A9[7] = { 0x2C, 0x28, 0x2D, 0x29, 0, 0, 0 };	/* nothing was found that uses it */
-unsigned char modes[] = { 0x29, 0x03, 0x02, 0x07, 0x02 };	/* the video modes that the configuration can choose, by chosenMode; 0 means to find it out */
+char pagesOff = 1;			/* cleared below; nothing looks at it */
+/* for the modes 0 to 3 and 7, what belongs into the mode register of a CGA or an MDA. Nothing uses the table */
+unsigned char modeRegisters[8] = { 0x2C, 0x28, 0x2D, 0x29, 0, 0, 0, 0x29 };
+/* the video modes that the configuration can choose, by chosenMode less 1: with 0 the debugger finds one out */
+unsigned char modes[] = { COLOUR_MODE, GREY_MODE, MONO_MODE, GREY_MODE };
 
+/* all three states begin as what the adapter shows now */
 static void near readScreen(void)
 {
 	readVideo(&ourScreen);
@@ -46,18 +49,18 @@ static void near takeMemory(void)
 	screenBytes = planeBytes = colourBytes = 0;
 	switch (ourScreen.adapter & (VA_MDA | VA_CGA | VA_NEWER)) {
 	default:
-		screenBytes = CELL_BYTES(ALL_LINES);
+		screenBytes = CELL_BYTES(ROWS);
 		keepsFont = 0;
 		break;
 	case VA_CGA:
 		colourBytes = sizeof(kept->cga);
-		screenBytes = CELL_BYTES(ALL_LINES);
+		screenBytes = CELL_BYTES(ROWS);
 		keepsFont = 0;
 		coloursKept |= VA_CGA;
 		break;
 	case VA_EGA:
 		if (fewLines != 0)
-			screenBytes = CELL_BYTES(ALL_LINES);
+			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(EGA_LINES);
 		if (savePalette != 0 && ourScreen.colours != 0 && (*biosSaveTable)->palette == 0) {
@@ -68,7 +71,7 @@ static void near takeMemory(void)
 		goto plane;
 	case VA_VGA:
 		if (fewLines != 0)
-			screenBytes = CELL_BYTES(ALL_LINES);
+			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(VGA_LINES);
 		if (savePalette != 0 && ourScreen.colours != 0) {
@@ -78,7 +81,7 @@ static void near takeMemory(void)
 		planeBytes = PLANE_BYTES;
 		break;
 	case VA_MCGA:
-		screenBytes = CELL_BYTES(ALL_LINES);
+		screenBytes = CELL_BYTES(ROWS);
 		colourBytes = sizeof(kept->cga);
 plane:
 		planeBytes = PLANE_BYTES;
@@ -146,7 +149,7 @@ int far initScreen(void)
 {
 	prepare();
 	placeCursor(&screenOfProgram.cursors[screenOfProgram.page]);
-	return ourScreen.display;
+	return ourScreen.monitor;
 }
 
 void far freeScreens(void)
@@ -157,7 +160,7 @@ void far freeScreens(void)
 		farfree(kept);
 }
 
-/* gives back what the way in which the screen is shared does not need */
+/* frees what the way in which the screen is shared does not need */
 static void near freeUnused(void)
 {
 	if ((!saveGraphics || displayMode != DISPLAY_SWAP) && savedPlane != 0) {
@@ -171,24 +174,25 @@ static void near freeUnused(void)
 	}
 }
 
-/* sets a mode of the other adapter, which becomes the one in use */
+/* sets MODE on the other adapter, which becomes the one in use */
 static void near pascal useOther(int mode)
 {
-	*(int far *)(biosData + BD_EQUIPMENT) ^= EQ_MONO;
+	*(int far *)(biosData + BD_EQUIPMENT) ^= EQ_OTHER;
 	_BX = (char)mode;
 	if (ourScreen.adapter & VA_VIDEO7)
-		_AX = 0x6F05;
+		_AX = VIDEO7_SET_MODE;
 	else
 		_AX = _BX;
 	int10();
 }
 
+/* with DISPLAY_TWO the debugger is to have the other adapter */
 static void near tryOther(void)
 {
 	if (displayMode == DISPLAY_TWO)
 		if (ourScreen.otherAdapter != 0) {
 			if (secondTried == 0) {
-				nextMode = ourScreen.realMode == MONO_MODE ? 3 : MONO_MODE;
+				nextMode = ourScreen.realMode == MONO_MODE ? COLOUR_MODE : MONO_MODE;
 				secondTried = 1;
 			}
 		} else
@@ -200,27 +204,27 @@ static int near chooseMode(void)
 {
 	readVideo(&ourScreen);
 	ourScreen.realMode = ourScreen.mode;
-	_CL = ourScreen.displayCode;
-	if (chosenMode == 0 && ourScreen.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20)) {
+	_CL = ourScreen.computer;
+	if (chosenMode == 0 && ourScreen.adapter & VA_CGA && (_CL == PC_COMPAQ || _CL == 0x20)) {	/* as in ownColours() */
 		ourScreen.colours = 1;
-		ourScreen.realMode = 2;
+		ourScreen.realMode = GREY_MODE;
 	}
-	_CL = ourScreen.display;				/* not used */
+	_CL = ourScreen.monitor;				/* not used */
 	_CH = ourScreen.colours;
 	_DL = ourScreen.realMode;
 	_DH = ourScreen.modeRegister;
 	switch (_DL) {
-	case 2:
-	case 3:
+	case GREY_MODE:
+	case COLOUR_MODE:
 	case MONO_MODE:
 		break;
 	default:
-		_DL = 3;
-		_DH = 0x29;
+		_DL = COLOUR_MODE;
+		_DH = 0x29;			/* the values of modeRegisters[] */
 		if (_CH == 0)
 			_DL = MONO_MODE;
 		else if (_CH == 1) {
-			_DL = 2;
+			_DL = GREY_MODE;
 			_DH = 0x2D;
 		}
 	}
@@ -231,23 +235,24 @@ static int near chooseMode(void)
 	tryOther();
 	if (nextMode != ANY_MODE)
 		if (nextMode == MONO_MODE) {
-			if (ourScreen.otherDisplay & VD_MONO) {
+			if (ourScreen.otherMonitor & VD_MONO) {
 				useOther(nextMode);
 				return 0;
 			}
-		} else if (!(ourScreen.display & VD_MONO)) {
+		} else if (!(ourScreen.monitor & VD_MONO)) {
 			ourScreen.realMode = nextMode;
 			_AL = 2;
-			if (nextMode == 2)
+			if (nextMode == GREY_MODE)
 				_AL = 1;
 			ourScreen.colours = _AL;
-		} else if (ourScreen.otherDisplay != 0 && !(ourScreen.otherDisplay & VD_MONO)) {
+		} else if (ourScreen.otherMonitor != 0 && !(ourScreen.otherMonitor & VD_MONO)) {
 			useOther(nextMode);
 			return 0;
 		}
 	return 1;
 }
 
+/* the debugger's page is one that the program does not show */
 void far useOtherPage(void)
 {
 	if (!(ourScreen.adapter & VA_VIDEO7))
@@ -260,15 +265,16 @@ void far useOtherPage(void)
 
 static void near pascal setCursorLines(register videoState *v)
 {
-	register int shape = 0x607;
+	register int shape = COLOUR_CURSOR;
 
-	if (v->rows != ALL_LINES)
-		shape = 0x507;
+	if (v->rows != ROWS)
+		shape = SMALL_CURSOR;
 	else if (v->mode == MONO_MODE)
-		shape = 0xB0C;
+		shape = MONO_CURSOR;
 	v->cursorShape = v->shape = shape;
 }
 
+/* puts displayMode, the configuration and the adapter together: which mode, page and number of lines the debugger's screen gets */
 void far beginOwnScreen(void)
 {
 	register colourSet *other;
@@ -276,7 +282,7 @@ void far beginOwnScreen(void)
 	if (ourScreen.colours != 0)
 		pagesFlip = 1;
 	if (chosenMode != 0)
-		ourScreen.realMode = modes[chosenMode];
+		ourScreen.realMode = modes[chosenMode - 1];
 	nextMode = ANY_MODE;
 	secondTried = 0;
 	while (!chooseMode())
@@ -298,11 +304,11 @@ void far beginOwnScreen(void)
 		fewLines = 1;
 	}
 #ifdef INSTALLER
-	largestScreen.bottom = ALL_LINES - 1;
-	ownScreen.bottom = ALL_LINES - 1;
+	largestScreen.bottom = ROWS - 1;
+	ownScreen.bottom = ROWS - 1;
 #else
-	largestScreen.bottom = ALL_LINES - 1;
-	if (!fewLines && ourScreen.scanLines != 200)
+	largestScreen.bottom = ROWS - 1;
+	if (!fewLines && ourScreen.scanLines != SCAN_LINES_CGA)
 		if (ourScreen.adapter & VA_EGA)
 			largestScreen.bottom = EGA_LINES - 1;
 		else if (ourScreen.adapter & VA_VGA)
@@ -310,7 +316,7 @@ void far beginOwnScreen(void)
 	if (manyLines != 0 && !fewLines && canBeTall())
 		ownScreen.bottom = largestScreen.bottom;
 	else {
-		ownScreen.bottom = ALL_LINES - 1;
+		ownScreen.bottom = ROWS - 1;
 		manyLines = 0;
 	}
 #endif
@@ -318,7 +324,7 @@ void far beginOwnScreen(void)
 	setCursorLines(&ourScreen);
 	usePage(&ourScreen);
 	if (displayMode == DISPLAY_TWO) {
-		if (ourScreen.rows != ALL_LINES)
+		if (ourScreen.rows != ROWS)
 			setManyLines();
 		videoToProgram();
 	}

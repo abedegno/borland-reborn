@@ -13,10 +13,6 @@ unsigned char egaPlanes;
 int coloursKept;
 videoState screenOfProgram, ourScreen, firstVideo;
 
-/* offsets in the BIOS's data, from 0040:0000 */
-#define BD_MODE		0x49		/* and what follows: 30 bytes */
-#define BD_LAST_ROW	0x84		/* and what follows: 12 bytes */
-
 /* 6845 registers */
 #define CRT_START_HIGH	0xC
 #define CRT_START_LOW	0xD
@@ -26,30 +22,41 @@ videoState screenOfProgram, ourScreen, firstVideo;
 #define EGA_MEMORY	0x60		/* more than 64 KB */
 
 #define COLOUR_SELECT	0x20		/* in the CGA's palette register: the colours of mode 4 */
+#define BORDER_COLOUR	0x1F		/* the rest of it: the background or the border */
+
+/* fonts, for VB_FONT */
+#define FONT_14_LINES	0x11
+#define FONT_8_LINES	0x12
+#define FONT_16_LINES	0x14
+
+#define PRINT_ANY_LINES	0x20		/* for VB_ALTERNATE: print the screen with a routine for any number of lines */
+
+#define FIRST_EGA_MODE	13
+#define MODE_350_LINES	15		/* the first one */
 
 char far * far *timings = (char far * far *)0x00000074L;	/* interrupt 1Dh: the BIOS's tables of the 6845's registers */
 
 /* the BIOS's data */
 unsigned char far *biosData = (unsigned char far *)0x00000400L;
-unsigned char far *biosEquipment = (unsigned char far *)0x00000410L;	/* nothing uses it */
+unsigned char far *biosEquipment = (unsigned char far *)0x00000410L;	/* nothing looks at it */
 unsigned char far *biosModeControl = (unsigned char far *)0x00000465L;
 unsigned char far *biosEgaInfo = (unsigned char far *)0x00000487L;
 saveTable far * far *biosSaveTable = (saveTable far * far *)0x000004A8L;
-void far *unknown389A = 0;			/* nothing was found that uses it */
+void far *unusedInVideo = 0;			/* nothing looks at it */
 
-char far *savedPlane = 0;			/* 8 Kbytes of plane 2, which has the characters' shapes in text modes */
-keptColours far *kept = 0;				/* where the colours of both screens are kept */
+char far *savedPlane = 0;
+keptColours far *kept = 0;
 int keepsFont = 1;
 
-videoState *videoNow;		/* 9560h: nothing sets it */
+videoState *videoNow;		/* nothing sets it, so it is always 0 */
 
-/* shows the page of V, with its cursor */
 #ifdef INSTALLER
 #define OUT_AL		outportb(_DX, _AL);
 #else
 #define OUT_AL		asm	out	dx, al
 #endif
 
+/* shows the page of V, with its cursor */
 static void near pascal restorePage(register videoState *v)
 {
 	int page, start;
@@ -58,7 +65,7 @@ static void near pascal restorePage(register videoState *v)
 	start = v->pageStart >> 1;
 	if (!(v->adapter & VA_MDA)) {
 		_AL = page;
-		_AH = 5;
+		_AH = VB_SHOW_PAGE;
 		int10();
 	}
 	_DX = v->port;
@@ -75,10 +82,10 @@ static void near pascal restorePage(register videoState *v)
 	OUT_AL
 	_DX = WHOLE(v->cursors[page = v->page]);
 	_BH = page;
-	_AH = 2;
+	_AH = VB_SET_CURSOR;
 	int10();
 	_CX = v->shape;
-	_AH = 1;
+	_AH = VB_SET_SHAPE;
 	int10();
 }
 
@@ -101,25 +108,25 @@ void far pascal changeMode(register videoState *from, register videoState *to)
 	setBiosData(to);
 	setMode(from, to);
 	_AL = to->realMode;
-	if (_AL <= 3 || _AL == MONO_MODE) {
+	if (_AL <= COLOUR_MODE || _AL == MONO_MODE) {
 		_CL = to->rows;
 		_DX = to->adapter;
 		if ((unsigned char)(biosData[BD_LAST_ROW] + 1) != _CL && _DX & (VA_EGA | VA_VGA)) {
 			if (_CL == ROWS) {
 				_AL = to->scanLines / ROWS;
 				if (_AL == 8)
-					_AL = 0x12;	/* load the font of 8 lines */
+					_AL = FONT_8_LINES;
 				else if (_AL == 14)
-					_AL = 0x11;	/* ... of 14 lines */
+					_AL = FONT_14_LINES;
 				else if (_AL == 16)
-					_AL = 0x14;	/* ... of 16 lines */
+					_AL = FONT_16_LINES;
 			} else
-				_AL = 0x12;
-			_AH = 0x11;
+				_AL = FONT_8_LINES;
+			_AH = VB_FONT;
 			_BL = 0;
 			int10();
 		}
-		if ((to->adapter & (VA_EGA | VA_SPECIAL)) == VA_EGA) {
+		if ((to->adapter & (VA_EGA | VA_ATI)) == VA_EGA) {
 			if (biosData[BD_LAST_ROW] == ROWS - 1)
 				*biosEgaInfo = *biosEgaInfo & ~EGA_CURSOR_AS_IS;
 			else {
@@ -130,15 +137,15 @@ void far pascal changeMode(register videoState *from, register videoState *to)
 				_DX++;
 				_AL = 7;
 				OUT_AL
-				_AH = 0x12;		/* print the screen with a routine for any number of lines */
-				_BL = 0x20;
+				_AH = VB_ALTERNATE;
+				_BL = PRINT_ANY_LINES;
 				int10();
 			}
 		}
 	}
 }
 
-/* from one screen to the other. FROM is 0 when it is not known. 1 if the mode is another */
+/* from one screen to the other. FROM is 0 when it is not known. Gives 1 when the modes differ */
 int far pascal switchVideo(register videoState *from, register videoState *to)
 {
 	int changed;
@@ -159,7 +166,7 @@ int far pascal switchVideo(register videoState *from, register videoState *to)
 	return changed;
 }
 
-/* give the BIOS its own table back */
+/* gives the BIOS its own table back */
 void far dropPalettes(void)
 {
 	if (coloursKept & VA_EGA) {
@@ -203,14 +210,15 @@ static void near keepFont(void)
 	_CL = screenOfProgram.mode;
 	_CH = screenOfProgram.egaInfo;
 	_DX = screenOfProgram.adapter;
-	if (keepsFont && _CL >= 13 && _DX & VA_NEWER) {
-		if (_DX & VA_EGA && (_CH & EGA_MEMORY) == 0 && _CL >= 15)
-			egaPlanes = egaPlanes | PS_ODD_EVEN | 1;
+	if (keepsFont && _CL >= FIRST_EGA_MODE && _DX & VA_NEWER) {
+		if (_DX & VA_EGA && (_CH & EGA_MEMORY) == 0 && _CL >= MODE_350_LINES)
+			egaPlanes = egaPlanes | PS_ODD_EVEN | PS_64K;
 		savePlane();
 	}
 }
 
-/* match: here and in the two like it, || for the adapters would give a shorter jump. The two equal branches are joined
+/* the colours of the program's screen.
+   match: here and in the two functions like it, || for the adapters would give a shorter jump. The two equal branches are joined
    by the compiler */
 static void near keepColours(void)
 {
@@ -227,7 +235,7 @@ static void near keepColours(void)
 		readColours(kept->vga.program);
 }
 
-/* only the BIOS's data, the page and the cursor */
+/* back to V on the other adapter: only the BIOS's data, the page and the cursor */
 void far pascal restoreVideo(register videoState *v)
 {
 	setBiosData(v);
@@ -235,7 +243,8 @@ void far pascal restoreVideo(register videoState *v)
 	usePage(v);
 }
 
-/* bug: _DL does not live through the first call, for the compiler works out BX in DX. The second call gets the colour of
+/* the colours of the debugger's screen.
+   bug: _DL does not live through the first call, for the compiler works out BX in DX. The second call gets the colour of
    the border not from the palette register but from what is left there, 0 or 1 */
 static void near setOwnColours(void)
 {
@@ -244,25 +253,25 @@ static void near setOwnColours(void)
 	if (coloursKept & VA_CGA) {
 		_DL = kept->cga.own;
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
-		_AH = 0xB;
+		_AH = VB_SET_COLOUR;
 		int10();
-		_BX = _DL & 0x1F;
-		_AH = 0xB;
+		_BX = _DL & BORDER_COLOUR;
+		_AH = VB_SET_COLOUR;
 		int10();
 	} else if (coloursKept & VA_MCGA) {
 		_DL = kept->cga.own;
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
-		_AH = 0xB;
+		_AH = VB_SET_COLOUR;
 		int10();
-		_BX = _DL & 0x1F;
-		_AH = 0xB;
+		_BX = _DL & BORDER_COLOUR;
+		_AH = VB_SET_COLOUR;
 		int10();
 	}
 	if (coloursKept & VA_EGA) {
 		p = kept->ega.own;
 		_DX = FP_OFF(p);
 		_ES = FP_SEG(p);
-		_AX = 0x1002;
+		_AX = VB_SET_PALETTE;
 		int10();
 	} else if (coloursKept & VA_VGA)
 		writeColours(kept->vga.own);
@@ -273,7 +282,7 @@ void far pascal videoToOwn(register int save)
 {
 	int same;
 
-	egaPlanes = egaPlanes & 0xF8;
+	egaPlanes = egaPlanes & ~PS_ALL;
 	same = sameAdapter();
 	if (save)
 		readVideo(&screenOfProgram);
@@ -290,6 +299,7 @@ void far pascal videoToOwn(register int save)
 		restoreVideo(&ourScreen);
 }
 
+/* the same for the program */
 static void near setProgramColours(void)
 {
 	register int adapter;
@@ -299,31 +309,32 @@ static void near setProgramColours(void)
 	if (adapter & VA_CGA) {
 		_DL = kept->cga.program;		/* bug: as in setOwnColours() */
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
-		_AH = 0xB;
+		_AH = VB_SET_COLOUR;
 		int10();
-		_BX = _DL & 0x1F;
-		_AH = 0xB;
+		_BX = _DL & BORDER_COLOUR;
+		_AH = VB_SET_COLOUR;
 		int10();
 	} else if (adapter & VA_MCGA) {
 		_DL = kept->cga.program;
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
-		_AH = 0xB;
+		_AH = VB_SET_COLOUR;
 		int10();
-		_BX = _DL & 0x1F;
-		_AH = 0xB;
+		_BX = _DL & BORDER_COLOUR;
+		_AH = VB_SET_COLOUR;
 		int10();
 	}
 	if (adapter & VA_EGA) {
 		p = kept->ega.program;
 		_DX = FP_OFF(p);
 		_ES = FP_SEG(p);
-		_AX = 0x1002;
+		_AX = VB_SET_PALETTE;
 		int10();
 	}
 	if (adapter & VA_VGA)
 		writeColours(kept->vga.program);
 }
 
+/* from the debugger's screen to the program's */
 void far videoToProgram(void)
 {
 	register int isOwn;
@@ -352,8 +363,8 @@ void far clearOnShell(void)
 	if (inShell && now.page) {
 		_DH = now.rows;
 		_DL = now.columns;
-		_AX = 0x600;
-		_BH = 7;
+		_AX = VB_CLEAR;
+		_BH = GREY_BLANK >> 8;
 		_CX = 0;
 		int10();
 	} else

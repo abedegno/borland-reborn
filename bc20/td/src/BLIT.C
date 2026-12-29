@@ -2,14 +2,17 @@
 /* tprof: seg028 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* BLIT.C: copies a rectangle between a buffer and the screen's memory. On a CGA that shows snow each cell waits for
-   the retrace. -Tm2: TASM has to pass twice, or there is a nop behind the forward jumps */
+   the retrace.
+   match: -Tm2 makes TASM pass twice, or there is a nop behind the forward jumps. DGROUP: before a variable is only for
+   tools/check.py, which sees the segment by it; the bytes are the same without it */
 #include "MOUSE.H"
 
-/* DGROUP: is only so that check.py sees the offset's segment; the bytes are the same without it */
-#define CGA_STATUS	0x3DA
+#define CGA_STATUS	0x3DA		/* the port, and its bits */
 #define RETRACE		1		/* of a line */
-#define VERTICAL	8
+#define VERTICAL	8		/* of the whole screen: there is time for more than one cell */
 
+/* The mouse pointer has to be off while the cells below it change. The two functions that copy hide it, and it is shown again
+   here, when the debugger waits or toScreen() is done */
 void far showMouseAgain(void)
 {
 	if (mouseHidden) {

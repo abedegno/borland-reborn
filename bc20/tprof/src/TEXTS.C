@@ -106,7 +106,7 @@ hint ctrlKeys[] = {
 char noWord[] = "No";
 char yesWord[] = "Yes";
 
-char *logPlaceTexts[] = { noWord, yesWord, "Both" };
+char *noYesBothTexts[] = { noWord, yesWord, "Both" };
 
 /* keys */
 char f1Text[] = "F1";

@@ -155,7 +155,7 @@ int far toggleMessageLog(void)
 
 char * far messageLogText(void)
 {
-	return logPlaceTexts[logsMessages];
+	return noYesBothTexts[logsMessages];
 }
 
 void far clearMessages(void)

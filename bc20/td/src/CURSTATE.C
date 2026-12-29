@@ -15,14 +15,12 @@
 #include "REMOTE.H"
 #include "PROGRAM.H"
 
-char cursorShown = 1;
+char cursorShown = 1;			/* the debugger wants it to show; it does when cursorVisible is set, too */
 char programShown = 1;
 char mouseIsNew = 0;			/* the mouse was reset for the debugger: there is no state of the program's */
 
-char cursorVisible;		/* 9992h: not while the debugger is busy */
-place cursorPosition;		/* 9994h */
-
-#define MACRO_RECORDING	2
+char cursorVisible;		/* not while the debugger is busy */
+place cursorPosition;
 
 /* the debugger waits for a key: the cursor may show, and the state says what kind of input is wanted */
 void far showState(void)
@@ -30,7 +28,7 @@ void far showState(void)
 	cursorVisible = 1;
 	setCursorShown(cursorShown);
 	setState(taskCount() > 0 ? STATE_READY_TASKS
-		: macroState == MACRO_RECORDING ? STATE_RECORDING
+		: macroState == MACRO_RECORDS ? STATE_RECORDING
 		: dragging ? (dragging == DR_KEYS ? STATE_MOVE_RESIZE : STATE_MOVE)
 		: dialogWindow && boxShows != BOX_PROMPT && !helpActive && !messageShown ? (boxShows && !waitsForAnswer ? STATE_ERROR : STATE_PROMPT)
 		: messageShown ? STATE_STATUS
@@ -48,7 +46,7 @@ void far cursorOff(void)
 	setCursorShown(cursorShown);
 }
 
-/* what cursorShown was, for setCursorShown() */
+/* gives back what cursorShown was, for setCursorShown() */
 int far hideCursor(void)
 {
 	char was = cursorShown;
@@ -135,7 +133,7 @@ void far pascal borderToScreen(register int *cells, register rectangle *area, pl
 	copy(cells, &r);
 }
 
-/* the program's screen on */
+/* shows the program's screen, and gives the program the mouse as it had it */
 void far giveScreen(void)
 {
 	if (screenSwapping && !programShown && !linkOpen) {
@@ -164,6 +162,7 @@ void far giveScreenIfNeeded(void)
 }
 #endif
 
+/* the program has stopped: shows the debugger's screen */
 void far takeScreenBack(void)
 {
 	if (programShown) {

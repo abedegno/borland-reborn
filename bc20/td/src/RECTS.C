@@ -2,7 +2,8 @@
 /* tprof: seg016 */
 /* td286: seg054 */
 /* opts: -mm -O -d -Y -Z */
-/* RECTS.C: rectangles, and drawing in a buffer of cells */
+/* RECTS.C: rectangles, and drawing in a buffer that has the cells of a rectangle of the screen. SCREEN.H says how the places in it are
+   counted */
 #include "SCREEN.H"
 
 void far pascal fillBuffer(int far *buffer, register rectangle *area, register int cell)
@@ -23,7 +24,7 @@ void far pascal fillPart(int far *buffer, register rectangle *area, register rec
 		farFillWords(buffer + row * line + left, cell, width);
 }
 
-/* change only the colour */
+/* changes only the colour of the cells */
 void far pascal colourPart(int far *buffer, register rectangle *area, register rectangle *part, int colour)
 {
 	int row, width;
@@ -66,6 +67,7 @@ int far pascal heightOf(register rectangle *r)
 	return r->bottom - r->top + 1;
 }
 
+/* how many cells it has */
 int far pascal cellsOf(register rectangle *r)
 {
 	return widthOf(r) * heightOf(r);
@@ -129,7 +131,7 @@ void far pascal drawBox(int far *buffer, register rectangle *area, register boxC
 	putColumn(buffer, area, &at, cells->left, height - 2);
 }
 
-/* move R so that it lies between the menu and the last line, and not beyond the right edge */
+/* moves R so that it lies between the menu and the last line, and not beyond the right edge */
 void far pascal keepInside(register rectangle *r)
 {
 	int over;
@@ -150,7 +152,7 @@ void far pascal keepInside(register rectangle *r)
 	}
 }
 
-/* R, measured from ORIGIN */
+/* TO becomes R, but measured from ORIGIN; and the reverse */
 void far pascal subtractPlace(register rectangle *to, register rectangle *r, register place *origin)
 {
 	FIRST(to) = FIRST(r) - WHOLE(*origin);
@@ -163,7 +165,7 @@ void far pascal addPlace(register rectangle *to, register rectangle *r, register
 	LAST(to) = LAST(r) + WHOLE(*origin);
 }
 
-/* move P into R; how far it was moved */
+/* moves P into R, and gives back how far it was moved, as a place */
 int far pascal limitPlace(register place *p, register rectangle *r)
 {
 	place moved;
@@ -180,7 +182,7 @@ int far pascal limitPlace(register place *p, register rectangle *r)
 	return WHOLE(moved) = WHOLE(*p) - WHOLE(moved);
 }
 
-/* move R, whose size stays, so that it begins at TO */
+/* moves R, whose size stays, so that it begins at TO */
 void far pascal moveRectangle(register rectangle *r, register place *to)
 {
 	LAST(r) += WHOLE(*to) - FIRST(r);

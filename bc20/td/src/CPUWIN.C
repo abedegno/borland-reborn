@@ -1972,7 +1972,7 @@ int far alterMix(void)
 
 char * far mixingSetting(void)
 {
-	return logPlaceTexts[CPU(frontWindow)->mixed];
+	return noYesBothTexts[CPU(frontWindow)->mixed];
 }
 
 int far showSourceOfCode(register window *w)
@@ -2306,7 +2306,7 @@ int far alter32Bits(void)
 
 char * far registersSetting(void)
 {
-	return logPlaceTexts[CPU(frontWindow)->longRegisters];
+	return noYesBothTexts[CPU(frontWindow)->longRegisters];
 }
 
 /* the current window shows the registers of a 386, if it shows registers at all */

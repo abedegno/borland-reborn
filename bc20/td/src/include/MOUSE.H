@@ -1,4 +1,5 @@
-/* MOUSE.H: the mouse (MOUSE.C, seg019) */
+/* MOUSE.H: the mouse (MOUSE.C). The driver tells mouseHandler() what happens, which puts it into a queue of events. The rest of the
+   debugger takes them from there, and most of it waits with waitPaneKey(), which turns what the mouse does into keys */
 #ifndef MOUSE_H
 #define MOUSE_H
 
@@ -19,6 +20,8 @@ typedef struct {
 #define ME_DOWN		(ME_LEFT_DOWN | ME_RIGHT_DOWN)
 #define MB_LEFT		1
 #define MB_RIGHT	2
+
+/* ---- the driver and its state */
 void far pascal readMouseState(void *to);
 void far pascal writeMouseState(void *from);
 void far mouseHandler(void);
@@ -29,6 +32,8 @@ void far showPointer(void);
 void far hidePointer(void);
 void far pascal moveMouse(place *to);
 void far setMouseLimits(void);
+
+/* ---- the events */
 void far waitForRelease(void);
 void far pascal putBackEvent(mouseEvent *e);
 void far waitForKey(void);		/* or for a button */
@@ -38,22 +43,27 @@ void far dropMouseEvents(void);
 int far pascal isRelease(mouseEvent *e);
 int far pascal isPress(mouseEvent *e);
 int far pascal isDoubleClick(mouseEvent *e);
+
+/* ---- waiting for a key or the mouse in a window */
 typedef void (far *idler)(window *w, void *context);
 int far pascal waitPaneKey(window *w);	/* a key, or what the mouse does in W, as a K_: K_MOUSE with the place, K_CLICK ... */
-int far pascal waitDialogKey(window *w, idler idle, void *context);
-void far mouseToCursor(void);
-void far clickPlace(place *p);		/* in the current window */
-void far restoreStartMouse(void);		/* gives the driver back the state that it had when the debugger started */
-int far pascal stillPressed(int action, int again);
+int far pascal waitDialogKey(window *w, idler idle, void *context);	/* the same; IDLE is called while nothing happens */
+void far mouseToCursor(void);		/* the pointer goes to where the cursor is */
+void far clickPlace(place *p);		/* the pane of the current window that is at P gets K_MOUSE */
+void far restoreStartMouse(void);	/* gives the driver back the state that it had when the debugger started */
+int far pascal stillPressed(int action, int again);	/* waits a moment, longer unless AGAIN: is a button still down? ACTION is
+							   what a pane's mark() got: 0 at once if that was a line to go to */
 int far pascal keyAboveBelow(mouseEvent *e, window *w);	/* K_UP or K_DOWN when the left button is held just outside of the */
 int far pascal keyLeftRight(mouseEvent *e, window *w);	/* pane, K_LEFT or K_RIGHT; else 0 */
 void far pascal clickBreakpoint(window *w, char *line);	/* on the edge of a line of code: *LINE is the selected one */
-extern char hintHeld;		/* 9052h: a mouse button is down on a hint */
-extern char mousePresent;		/* 2CFDh */
-extern char mouseSetsPlace;		/* 904Fh: the key that a pane gets came from the mouse */
-void far hideMouse(void);
-void far showMouse(void);
-void far programMouse(void);		/* seg019_09C9: back to the state in which the program had the mouse */
-void far keepProgramMouse(void);	/* seg019_0A1F */
+extern char hintHeld;			/* a mouse button is down on a hint */
+extern char mousePresent;		/* there is a driver that works */
+extern char mouseSetsPlace;		/* the key that a pane gets came from the mouse */
+
+/* ---- who has the mouse, the debugger or the program */
+void far hideMouse(void);		/* the debugger stops using it, and its state is kept */
+void far showMouse(void);		/* the debugger has it again */
+void far programMouse(void);		/* back to the state in which the program had the mouse */
+void far keepProgramMouse(void);	/* and that state is kept */
 
 #endif

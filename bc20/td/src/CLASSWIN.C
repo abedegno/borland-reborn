@@ -154,7 +154,7 @@ int far toggleInheritedShown(void)
 
 char * far inheritedSetting(void)
 {
-	return logPlaceTexts[((classInspector *)frontWindow->data)->inherited];
+	return noYesBothTexts[((classInspector *)frontWindow->data)->inherited];
 }
 
 void far closeClassWindows(void)

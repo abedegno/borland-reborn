@@ -1230,7 +1230,7 @@ _logLength	DS:2D2B	provisional
 _logLines	DS:7DE4	provisional
 _logMenu	DS:0180	provisional
 _logPane	DS:01F8	provisional
-_logPlaceTexts	DS:5AA0	provisional
+_noYesBothTexts	DS:5AA0	provisional
 _logSize	DS:020E	provisional
 _logsMessages	DS:74D0	provisional
 _logStep	17D9:0025	provisional
@@ -1349,7 +1349,7 @@ _methodsText	1991:0084	provisional
 _minusText	DS:5B57	provisional
 _mixingSetting	1835:0025	provisional
 _modeNames	DS:45E4	provisional
-_modes	DS:38B0	provisional
+_modes	DS:38B1	provisional
 _modifyStackItem	1835:00A2	provisional
 _modText	DS:587A	provisional
 _moduleAdded	14C3:0130	provisional
@@ -1564,7 +1564,7 @@ _operand2	DS:87C2	provisional
 _operand3	DS:87CE	provisional
 _operandMustBeInMemory	1A1E:0000	provisional
 _operatorOfToken	DS:858E	provisional
-_option2D25	DS:2D25	provisional
+_waitAfterMessage	DS:2D25	provisional
 _optionItems	DS:21DE	provisional
 _optionsDialog	DS:3B06	provisional
 _optionsItems	DS:3B12	provisional
@@ -2338,10 +2338,10 @@ _unequalText	DS:5B33	provisional
 _unexpectedEndOfLine	19C5:0000	provisional
 _unitCount	18E6:0020	provisional
 _unitsFirst	DS:8094	provisional
-_unknown1FA5	DS:1FA5	provisional
-_unknown389A	DS:389A	provisional
-_unknown38A9	DS:38A9	provisional
-_unknown9E4	DS:09E4	provisional
+_unusedInKeys	DS:1FA5	provisional
+_unusedInVideo	DS:389A	provisional
+_modeRegisters	DS:38A9	provisional
+_unusedCharacter	DS:09E4	provisional
 _unknownCharacter	1A1C:0000	provisional
 _unknownOperandSize	19EF:0000	provisional
 _unknownRecordName	1A37:0000	provisional

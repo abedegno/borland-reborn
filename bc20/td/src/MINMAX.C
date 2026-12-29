@@ -2,10 +2,10 @@
 /* tprof: seg033 */
 /* td286: seg094 */
 /* opts: -mm -O -d -Y -Z */
-/* MINMAX.C: the larger, the smaller, and limits */
+/* MINMAX.C: the larger and the smaller of two numbers, and limits */
 #include "TD.H"
 
-/* put *N between LEAST and MOST, LEAST winning; 1 when that changed it */
+/* puts *N between LEAST and MOST. When these are the wrong way round, LEAST counts. Gives 1 when *N was changed */
 int far pascal clamp(int *n, int least, int most)
 {
 	if (most < least)
@@ -24,6 +24,7 @@ int far pascal larger(register int a, register int b)
 	return a > b ? a : b;
 }
 
+/* these two compare with the sign, though the result has none */
 unsigned long far pascal largerLong(long a, long b)
 {
 	return a > b ? a : b;

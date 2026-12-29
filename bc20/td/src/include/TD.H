@@ -16,6 +16,7 @@ typedef struct {
 #define WHOLE(p)	(*(int *)&(p))			/* a place as one int */
 #define FIRST(r)	(*(int *)&(r)->left)		/* the corners of a rectangle */
 #define LAST(r)		(*(int *)&(r)->right)
+#define FRAME_EDGE	0x101				/* a place: one column and one row, as wide as a frame */
 
 typedef struct {
 	char left, top, right, bottom;
@@ -45,7 +46,7 @@ int far pascal smaller(int a, int b);
 unsigned long far pascal largerLong(long a, long b);
 unsigned long far pascal smallerLong(long a, long b);
 int far pascal between(int n, int least, int most);
-int far pascal compareNumbers(unsigned a, unsigned b);		/* 02EF: -1, 0 or 1 */
+int far pascal compareNumbers(unsigned a, unsigned b);		/* -1, 0 or 1 */
 
 /* ---- time (CLOCK.C) and sound (BEEP.C) */
 long far ticks(void);

@@ -501,7 +501,7 @@ void far pascal explainWhyFailed(register int number)
 	getPlace(&cursor);
 	placeCursor(&origin);
 	showMessage(&messages[number]);
-	if (option2D25 == 1)
+	if (waitAfterMessage == 1)
 		readKey();
 	placeCursor(&cursor);
 }

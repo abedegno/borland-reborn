@@ -778,7 +778,7 @@ int far toggleMethodPanes(void)
 
 char * far methodsText(void)
 {
-	return logPlaceTexts[methodsShow];
+	return noYesBothTexts[methodsShow];
 }
 
 /* bug: for a pointer to an object, partOf() gets neither the address of the pointer nor where it is */
@@ -811,7 +811,7 @@ int far toggleInheritedMembers(void)
 
 char * far parentsYesOrNo(void)
 {
-	return logPlaceTexts[((inspector *)frontWindow->data)->inherited];
+	return noYesBothTexts[((inspector *)frontWindow->data)->inherited];
 }
 
 /* ---- the panes */

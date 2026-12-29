@@ -169,7 +169,7 @@ hint ctrlKeys[] = {
 char noWord[] = "No";
 char yesWord[] = "Yes";
 
-char *logPlaceTexts[] = { noWord, yesWord, bothText };
+char *noYesBothTexts[] = { noWord, yesWord, bothText };
 
 /* types and signs of the languages */
 char tbyteText[] = "tbyte";

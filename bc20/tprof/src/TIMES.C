@@ -34,7 +34,7 @@ static void far showUsualWindows(register address *at)
 	window *w;
 
 	placeCursor(&newWindows);
-	if (placeOf(at, &line) > 0 && !buildModuleWindow(-1, &line, 0) && option2D25 == 1)
+	if (placeOf(at, &line) > 0 && !buildModuleWindow(-1, &line, 0) && waitAfterMessage == 1)
 		readKey();
 	if (!frontWindow)
 		makeCpuWindow(at, 0, MIX_YES);
@@ -64,7 +64,7 @@ void far pascal showNewProgram(register int isNew)
 		programStartPlace(&start);
 		if (!loadWindowsFromFile(0))
 			showUsualWindows(&start);
-		else if (findKind(W_MODULE) && placeOf(&start, &line) > 0 && !bringSourceLine(&line, 0) && option2D25 == 1)
+		else if (findKind(W_MODULE) && placeOf(&start, &line) > 0 && !bringSourceLine(&line, 0) && waitAfterMessage == 1)
 			readKey();
 	} else
 		hideCursor();

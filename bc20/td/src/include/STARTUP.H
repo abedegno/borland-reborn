@@ -1,4 +1,4 @@
-/* STARTUP.H: what is called once at the start (STARTUP.C, ovr129) */
+/* STARTUP.H: what is called once at the start (STARTUP.C) */
 #ifndef STARTUP_H
 #define STARTUP_H
 

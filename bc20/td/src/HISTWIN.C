@@ -159,7 +159,7 @@ int far toggleFullHistory(void)
 
 char * far wholeHistorySetting(void)
 {
-	return logPlaceTexts[recordAll];
+	return noYesBothTexts[recordAll];
 }
 
 void far updateHistoryCounts(void)

@@ -1,8 +1,9 @@
 /* target: seg012 */
 /* tprof: seg040 */
 /* opts: -mm -O -d -Y -Z */
-/* COVERED.C: areas of memory for the contents of windows, in one block that is kept without gaps, and the message
-   that memory is out. The block is in the far heap, or in expanded memory */
+/* COVERED.C: areas of memory for the cells of the windows, and the message "Not enough memory". The areas lie in one block without
+   gaps: when one is given back, those behind it move, so areaAt() has to be called each time. The block is in the far heap
+   or in expanded memory (STARTUP.C) */
 #include <dos.h>
 #include "MESSAGES.H"
 #include "COMMANDS.H"
@@ -20,14 +21,16 @@ char savesInEms;
 unsigned limitOfBlock;
 
 #define AREAS		32
-#define FREE		0xFFFF
+#define FREE		0xFFFF			/* in areas[]: there is no such area */
+#define KEPT_FOR_BOXES	2048			/* bytes that only menus and dialog boxes may use */
 
-unsigned areas[AREAS] = {		/* where each one begins; area 1 is the first */
+unsigned areas[AREAS] = {		/* the offsets where they begin. Area 1 is areas[0] */
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE,
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE
 };
 int numberOfAreas;
 
+/* Shows the message. It needs memory itself, so a block in reserve is given back for it */
 void far outOfMemory(void)
 {
 	char oldRedraw = redraw;
@@ -49,14 +52,14 @@ void far outOfMemory(void)
 	}
 }
 
-/* an area of SIZE bytes at the end of the others, or 0. The last 2 KB are for menus and dialog boxes */
+/* an area of SIZE bytes behind the others, or 0. While the message about memory shows, it gets the area that is kept for it */
 static int near pascal newArea(register int size)
 {
 	register unsigned char n = 0;
 
 	if (memoryMessageShows)
 		return areaInReserve;
-	if (numberOfAreas < AREAS && blockStart + (menusOpen || dialogDepth ? areaSize : areaSize - 2048) > limitOfBlock + size) {
+	if (numberOfAreas < AREAS && blockStart + (menusOpen || dialogDepth ? areaSize : areaSize - KEPT_FOR_BOXES) > limitOfBlock + size) {
 		while (areas[n] != FREE)
 			n++;
 		numberOfAreas++;
@@ -67,7 +70,7 @@ static int near pascal newArea(register int size)
 	return n;
 }
 
-/* an area for CELLS cells, or 0 */
+/* an area for CELLS cells, or 0. If there is no room, the window that "Undo close" could bring back is given up */
 unsigned char far pascal takeArea(register int cells)
 {
 	unsigned char area;
@@ -80,7 +83,7 @@ unsigned char far pascal takeArea(register int cells)
 	return area;
 }
 
-/* give an area back, and close the gap */
+/* gives an area back and closes the gap */
 void far pascal freeArea(unsigned char area, register int cells)
 {
 	char far *p;
@@ -100,6 +103,7 @@ void far pascal freeArea(unsigned char area, register int cells)
 	}
 }
 
+/* where an area is now. In expanded memory all pages of the block are brought in first */
 void far * far pascal areaAt(register unsigned char area)
 {
 #ifndef INSTALLER

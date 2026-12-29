@@ -1,11 +1,11 @@
 /* target: seg028 */
 /* tprof: seg047 */
 /* opts: -mm -O -d -Z -Y -r- */
-/* ADAPTER.C: the registers of the video adapters */
+/* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
+   EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */
 #include <dos.h>
 #include "VIDEO.H"
 
-#define VIDEO		0x10
 #define GRAPHICS_INDEX	0x3CE
 #define SEQUENCER_INDEX	0x3C4
 #define DAC_READ	0x3C7
@@ -16,9 +16,11 @@
 #define OVERSCAN	0x11
 #define SHOW		0x20		/* as index: the screen is on again */
 #define VIDEO_ON	8		/* in the mode control register */
-#define DACS		(256 * 3)
+#define DACS		(256 * 3)	/* bytes of the colours: red, green and blue */
+#define MODE_NOT_CLEARED 0x80		/* in the BIOS's egaInfo: the last mode was set with NO_CLEAR */
+#define EGA_NOT_ACTIVE	8		/* and there, too */
 
-/* the 6845's registers 0 to 15 for the graphics of a Hercules */
+/* the 6845's registers 0 to 15 for the graphics of a Hercules. Only the first 12 are written */
 char herculesTiming[16] = {
 	0x35, 0x2D, 0x2E, 0x07, 0x5B, 0x02, 0x57, 0x57,
 	0x02, 0x03, 0, 0, 0, 0, 0, 0
@@ -36,7 +38,7 @@ void far int10(void)
 	asm	pop	bp
 }
 
-/* the screen of an MDA or CGA goes dark. Keeps the registers */
+/* the screen of an MDA or CGA goes dark, and comes back. Both keep the registers */
 void far pascal screenOff(videoState *v)
 {
 	asm	push	ax
@@ -111,6 +113,7 @@ single:
 	asm	pop	ds
 }
 
+/* the characters' shapes from plane 2 to savedPlane, and back */
 void far savePlane(void)
 {
 	_DX = GRAPHICS_INDEX;
@@ -173,15 +176,15 @@ static void near pascal setBiosMode(unsigned char mode)
 {
 	_AX = mode;
 	int10();
-	*biosEgaInfo = *biosEgaInfo & 0x7F;	/* forget that the screen was not cleared */
+	*biosEgaInfo = *biosEgaInfo & ~MODE_NOT_CLEARED;
 }
 
 void far pascal setVideo7Mode(unsigned char mode)
 {
 	_BL = mode;
-	_AX = 0x6F05;
+	_AX = VIDEO7_SET_MODE;
 	int10();
-	*biosEgaInfo = *biosEgaInfo & 0x7F;
+	*biosEgaInfo = *biosEgaInfo & ~MODE_NOT_CLEARED;
 }
 
 /* changes from the mode of one screen to that of another. On an MDA or CGA the 6845 is set here, because the BIOS
@@ -194,14 +197,14 @@ void far pascal setMode(videoState *from, videoState *to)
 		setVideo7Mode(_CL);
 		return;
 	}
-	if (to->adapter & VA_NEWER || to->displayCode & PC_JUNIOR) {
+	if (to->adapter & VA_NEWER || to->computer & PC_JUNIOR) {
 		setBiosMode(_CL);
 		return;
 	}
 	if (to->otherAdapter & VA_NEWER)
-		*biosEgaInfo = *biosEgaInfo | 8;	/* the EGA is not the one in use */
+		*biosEgaInfo = *biosEgaInfo | EGA_NOT_ACTIVE;
 	if (_CL & M_ANOTHER || from->realMode & M_ANOTHER || !(_CL & NO_CLEAR)) {
-		_AH = 0;
+		_AH = VB_SET_MODE;
 		_AL = _CL;
 		int10();
 	} else {
@@ -214,11 +217,11 @@ void far pascal setMode(videoState *from, videoState *to)
 		} else {
 			asm	les	bx, DGROUP:timings
 			asm	les	bx, es:[bx]		/* 40 columns */
-			if (_AL >= 2) {
+			if (_AL >= GREY_MODE) {
 				_BX += 16;			/* 80 columns */
 				if (_AL >= 4) {
 					_BX += 16;		/* graphics */
-					if (_AL == 7)
+					if (_AL == MONO_MODE)
 						_BX += 16;	/* MDA */
 				}
 			}
@@ -284,6 +287,7 @@ next:
 	asm	pop	di
 }
 
+/* sets what readColours() has read */
 void far pascal writeColours(char far *from)
 {
 	int i;

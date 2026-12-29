@@ -857,7 +857,7 @@ int far toggleMixedCode(void)
 
 char * far mixingSetting(void)
 {
-	return logPlaceTexts[CODE(frontWindow)->mixed];
+	return noYesBothTexts[CODE(frontWindow)->mixed];
 }
 
 int far showSourceHere(register window *w)

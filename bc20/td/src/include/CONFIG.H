@@ -16,7 +16,7 @@ typedef struct {				/* CR_GENERAL: 2D20h */
 	char controlKeys;			/* 2D22h: "Control key shortcuts": Ctrl and a letter for the local menus */
 	char useEms;				/* 2D23h */
 	char soundOn;				/* 2D24h: "Beep on error" */
-	char literalKeys;			/* 2D25h: saved, set and restored around some questions, and used nowhere */
+	char waitAfterMessage;			/* TOOLS.H */
 	unsigned char nameCase;			/* 2D26h: "Ignore symbol case": 0 when small and capital letters differ */
 	unsigned char historyLength;		/* 2D27h: "History list length": lines that the history of an input box keeps; 10 */
 	unsigned char allowSnow;		/* 2D28h: "Fast screen update" */

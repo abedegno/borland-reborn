@@ -1,4 +1,4 @@
-/* MENUS.H: the hints in the last line of the screen (HINTLINE.C, seg009) and the menus (MENUS.C, ovr076) */
+/* MENUS.H: the hints in the last line of the screen (HINTLINE.C) and the menus (MENUS.C) */
 #ifndef MENUS_H
 #define MENUS_H
 
@@ -17,20 +17,20 @@ typedef struct hints {
 	hint *shift;
 } *hintTable;
 
-/* HINTLINE.C (seg009) */
+/* HINTLINE.C */
 void far showHints(int shifts);		/* SHIFT_ */
 void far drawMenuLine(void);
 hintTable far pascal setHints(hintTable new);		/* gives back the old one */
 int far pressHint(int column, int press);	/* the code of the hint at COLUMN; with PRESS 0, but it shows as pressed */
-extern char hintsStale;			/* 8716h */
-extern struct hints dragHints;		/* 683Ah */
-extern struct hints sizeHints;		/* 6862h */
+extern char hintsStale;
+extern struct hints dragHints;
+extern struct hints sizeHints;
 extern struct hints mainHints;
 extern hint itemKeys[], altKeys[], ctrlKeys[];	/* TEXTS.C */
-void far drawKeyLine(void);		/* ovr103_09F0: the last line, which explains the function keys */
+void far drawKeyLine(void);		/* the last line, which explains the function keys */
 
 /* ---- the state that shows at the end of the menu line */
-void far pascal setState(char state);	/* seg009_036E: at the right of the menu line. STATE_ */
+void far pascal setState(char state);	/* at the right of the menu line. STATE_ */
 #define STATE_READY	0
 #define STATE_WAIT	1
 #define STATE_RECORDING	2
@@ -45,7 +45,7 @@ void far pascal setState(char state);	/* seg009_036E: at the right of the menu l
 #define STATE_PLAYBACK	11
 #define STATE_READY_TASKS 12		/* "READY...": ready, while tasks run in the background */
 
-void far drawState(void);		/* seg009_0391 */
+void far drawState(void);
 extern char messageShown;
 
 /* ---- colours. The menus, the hints and the state have the seventh set, which has fields of its own */
@@ -96,7 +96,7 @@ typedef struct menu {
 #define ML_BAR		1		/* inferred */
 #define ML_PULLED	2		/* it hangs from the menu line */
 
-/* MENUS.C (ovr076) */
+/* MENUS.C */
 typedef int (far *menuCommand)(window *w);
 int far onlyClose(void);
 hint * far menuCtrlHints(void);
@@ -116,11 +116,11 @@ int far pascal runCommand(menuCommand command);
 int far menuIsWanted(void);		/* one of the three, or a key of the program window */
 void far setItemHint(int n);
 int far paneMenuAsked(void);		/* openPopup() was called */
-extern menu *windowMenu;		/* 26C0h */
-extern window *worksOn;			/* 8088h: the window that the next command gets, if not the current one */
-extern place cursorInMenu;		/* 808Ah: where the cursor was when an item was chosen */
-extern window *menuWindow;		/* 8084h: the open menu, or 0 (ovr076) */
-extern char menuHasNext;		/* 9DD2h (ovr076) */
+extern menu *windowMenu;
+extern window *worksOn;			/* the window that the next command gets, if not the current one */
+extern place cursorInMenu;		/* where the cursor was when an item was chosen */
+extern window *menuWindow;		/* the open menu, or 0 */
+extern char menuHasNext;
 extern char menusOpen;
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
 void far addWindows(menuItem *items);	/* ICONS.C */

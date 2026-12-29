@@ -5,7 +5,7 @@
 ; in use. NOSMART (from the profile) keeps LEA with a direct address and the far call of fitCursor as they
 ; are written; /m takes out the NOPs that one pass leaves behind short jumps.
 ;
-; Everywhere DI has the offset of the caller's videoState (B1.H). Its segment is in ES, but most of the code
+; Everywhere DI has the offset of the caller's videoState (VIDEO.H). Its segment is in ES, but most of the code
 ; that fills in the monitors, and findActive, use DS: it must be in DGROUP.
 
 VIDEO		equ	10h		; the BIOS's interrupt
@@ -71,7 +71,7 @@ palette		db	?
 lastRow		db	?		; 12 bytes from 0040:0084
 charHeight	dw	?
 egaInfo		db	?
-unknown2C	db	8 dup (?)
+otherBytes	db	8 dup (?)	; the BIOS's, which only go back to it
 screenSegment	dw	?
 realMode	db	?
 rows		db	?

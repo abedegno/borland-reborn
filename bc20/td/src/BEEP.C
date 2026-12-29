@@ -2,38 +2,46 @@
 /* tprof: seg017 */
 /* td286: seg055 */
 /* opts: -mm -O -d -Y -Z */
-/* BEEP.C: the loudspeaker */
+/* BEEP.C: the loudspeaker. It is silent unless the option "Beep on error" is on */
 #include <dos.h>
 #include "TD.H"
 
 extern char soundOn;
 
+/* ports, and what is written to them */
 #define TIMER		0x42
 #define TIMERCONTROL	0x43
+#define SQUARE_WAVE	0xB6			/* of channel 2, whose divisor follows in two bytes */
 #define SPEAKER		0x61
+#define SPEAKER_ON	3			/* the loudspeaker is driven by the timer */
 
-/* DIVISOR of the timer's 1.19 MHz, for DURATION ticks */
+/* the timer's divisors for three octaves of a note: it counts 1193182 times in a second */
+#define TONE_LOW	5324			/* 224 Hz */
+#define TONE_MIDDLE	2662			/* 448 Hz */
+#define TONE_HIGH	1331			/* 896 Hz */
+
+/* sounds for DURATION ticks of the clock */
 static void near pascal tone(int divisor, register int duration)
 {
-	char old;
+	char wasOn;
 
 	if (soundOn) {
-		outportb(TIMERCONTROL, 0xB6);
+		outportb(TIMERCONTROL, SQUARE_WAVE);
 		outportb(TIMER, divisor);
 		outportb(TIMER, divisor >> 8);
-		outportb(SPEAKER, (old = inportb(SPEAKER)) | 3);
+		outportb(SPEAKER, (wasOn = inportb(SPEAKER)) | SPEAKER_ON);
 		waitTicks(duration);
-		outportb(SPEAKER, old);
+		outportb(SPEAKER, wasOn);
 	}
 }
 
 void far errorBeep(void)
 {
-	tone(2662, 2);
-	tone(5324, 2);
+	tone(TONE_MIDDLE, 2);
+	tone(TONE_LOW, 2);
 }
 
 void far shortBeep(void)
 {
-	tone(1331, 4);
+	tone(TONE_HIGH, 4);
 }

@@ -20,20 +20,17 @@ char statusToShow;
 int waitingKey;
 char macroState;
 
-
-#define GET_KEY		0
-#define GET_SHIFTS	2
-
 #define HELP_INDEX	1		/* number of a help text: the index (inferred) */
 
-#define SPACE_FOR_MACROS 21		/* messages */
+/* messages */
+#define SPACE_FOR_MACROS 21
 #define PRESS_KEY_TO_SET 22
 #define ALREADY_RECORDS	23
 #define OVERWRITE_MACRO	24
 #define PRESS_KEY_TO_DELETE 25
 
 char mouseHidden = 1;
-char unknown1FA5 = 0;			/* nothing was found that uses it */
+char unusedInKeys = 0;			/* nothing looks at it */
 char startingUp = 1;			/* the screen has not been drawn yet */
 char altLetters[K_ALT_M - K_ALT_Q + 1] = "QWERTYUIOP\0\0\0\0ASDFGHJKL\0\0\0\0\0ZXCVBNM";
 char altDigits[K_ALT_0 - K_ALT_1 + 1] = "1234567890";
@@ -44,14 +41,14 @@ typedef struct {
 	int key;
 	unsigned char first;		/* place of its first key in macroKeys */
 } macro;
-macro macros[MACROS + 1];	/* 89AEh. The first with key 0 ends them; it is the place for the next one */
-extern int macroKeys[MACRO_KEYS];	/* 3037h */
+macro macros[MACROS + 1];	/* the first with key 0 ends them; it is the place for the next one */
+extern int macroKeys[MACRO_KEYS];	/* TOOLS.C, among the settings */
 #ifndef INSTALLER
-int *playedKey;			/* 89ACh */
-int macroKey;		/* 89EEh: the key of the macro that is recorded */
+int *playedKey;			/* the next one of the macro that is played */
+int macroKey;			/* the key of the macro that is recorded */
 #endif
-unsigned char keysInUse;		/* 89F4h */
-char macroCount;			/* 89F5h */
+unsigned char keysInUse;		/* of macroKeys */
+char macroCount;
 
 static int near pascal isAltLetter(register int key)
 {
@@ -72,6 +69,7 @@ int far pascal altCharacter(register int key)
 	return 0;
 }
 
+/* Alt-X. The user is asked first when the program was stopped somewhere within Windows */
 void far askLeave(void)
 {
 #if defined(PROFILER) || defined(INSTALLER)
@@ -132,7 +130,6 @@ static int near pascal everywhereKey(register int key)
 						takeKey();
 						openNumbered(c);
 						key = K_MENU;
-					
 #ifndef INSTALLER
 					} else if (key == K_F10) {
 						takeKey();
@@ -142,7 +139,6 @@ static int near pascal everywhereKey(register int key)
 						takeKey();
 						openPopup();
 						key = K_MENU;
-					
 #endif
 					} else if (takeHotKey(key)) {
 						takeKey();
@@ -155,6 +151,7 @@ static int near pascal everywhereKey(register int key)
 	return key;
 }
 
+/* Also what goes on while the debugger waits: tasks, hints, the first drawing of the screen, a status that was put off */
 int far keyWaits(void)
 {
 	register int key;
@@ -199,6 +196,7 @@ int far readKey(void)
 	return key;
 }
 
+/* readMacros() and readMacroKeys() have to come in this order, as in the file: the end of the keys is found from the last macro */
 int far pascal readMacros(int file, int size)
 {
 	register macro *m = macros;
@@ -229,7 +227,8 @@ int far pascal readMacroKeys(int file, register int size)
 
 int far pascal writeMacros(register int file)
 {
-	return writeRecordToFile(file, 8, sizeof macros, macros) ? writeRecordToFile(file, 9, sizeof macroKeys, macroKeys) : 0;
+	return writeRecordToFile(file, CR_MACROS, sizeof macros, macros)
+		? writeRecordToFile(file, CR_MACRO_KEYS, sizeof macroKeys, macroKeys) : 0;
 }
 
 #ifndef INSTALLER
@@ -291,6 +290,7 @@ static int near biosGetKey(void)
 }
 
 #ifndef INSTALLER
+/* FULL: because there is no room for more keys */
 static void near pascal endRecording(register int full)
 {
 	macroState = MACRO_NONE;
@@ -329,7 +329,7 @@ int far fetchKey(void)
 }
 
 #ifndef INSTALLER
-/* add KEY to the macro. The macro's own key ends it, and the answer is 0 then */
+/* adds KEY to the macro. The macro's own key ends it, and the answer is 0 then */
 static int near pascal recordMacroKey(register int key)
 {
 	if (key == macroKey)
@@ -374,15 +374,17 @@ int far takeKey(void)
 }
 
 #ifndef INSTALLER
+/* "Create": the next key gets a macro, and the keys behind it are recorded. While one is being recorded already it can be given up for
+   the new one */
 int far createMacro(void)
 {
-	char old;
+	char waits;
 	register int ok = 1;
 
 	if (keysInUse >= MACRO_KEYS - 1 || macroCount == MACROS)
 		showMessage(&messages[SPACE_FOR_MACROS]);
 	else {
-		old = option2D25;
+		waits = waitAfterMessage;
 		if (macroState == MACRO_RECORDS) {
 			if (askQuestion(&messages[ALREADY_RECORDS]) != 1) {
 				keysInUse--;
@@ -390,11 +392,11 @@ int far createMacro(void)
 			}
 			findMacro(macroKey, FM_DELETE);
 		}
-		option2D25 = 1;
+		waitAfterMessage = 1;
 		macroState = MACRO_ASKS;
 		if ((ok = askForKey(&messages[PRESS_KEY_TO_SET])) == 0)
 			macroState = MACRO_NONE;
-		option2D25 = old;
+		waitAfterMessage = waits;
 	}
 	return ok;
 }
@@ -408,12 +410,12 @@ int far stopRecordingMacro(void)
 
 int far deleteMacro(void)
 {
-	char old = option2D25;
+	char waits = waitAfterMessage;
 
-	option2D25 = 1;
+	waitAfterMessage = 1;
 	macroState = MACRO_DELETES;
 	askForKey(&messages[PRESS_KEY_TO_DELETE]);
-	option2D25 = old;
+	waitAfterMessage = waits;
 	return 0;
 }
 
@@ -427,6 +429,7 @@ int far deleteAllMacros(void)
 }
 
 #endif
+/* the next key, or 0. It stays where it is, but a key that has a macro is taken, and the first key of the macro comes in its place */
 static int near waitingBiosKey(void)
 {
 	register int key;

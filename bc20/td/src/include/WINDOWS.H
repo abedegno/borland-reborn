@@ -1,4 +1,4 @@
-/* WINDOWS.H: windows and their panes: WINDOWS.C (seg020), ICONS.C (ovr088), WINFRAME.C (ovr106), DRAG.C (ovr169) and UNDOCLOS.C */
+/* WINDOWS.H: windows and their panes: WINDOWS.C, ICONS.C, WINFRAME.C, DRAG.C and UNDOCLOS.C */
 #ifndef WINDOWS_H
 #define WINDOWS_H
 
@@ -27,7 +27,7 @@ typedef struct {
 	unsigned char fieldText;	/* of lists */
 	unsigned char defaultText;	/* of the button that Enter presses */
 	unsigned char arrowText;	/* the ends of the arrow that opens a history */
-	unsigned char unknown19;	/* nothing uses it */
+	unsigned char unused;
 	char flat;			/* the window throws no shadow */
 } colourSet;
 extern colourSet *colourSets;		/* DS:90C6 */
@@ -54,6 +54,7 @@ typedef struct {
 #define PM_HIDE		1
 #define PM_LINE		4		/* and more: go to that line less 4 */
 #define PM_SIDEWAYS	0x8000		/* with the others: the column, not the line */
+#define PM_VALUE	0x3FFF		/* what is left without PM_SIDEWAYS and the bit 4000h of BA_ */
 
 /* ---- windows */
 typedef struct window {
@@ -69,7 +70,7 @@ typedef struct window {
 	colourSet *colours;
 	char flags;			/* WF_ */
 	int kind;			/* W_ */
-	unsigned char image;		/* what is in it: number of a block of seg012 */
+	unsigned char image;		/* what is in it: the number of an area of COVERED.C */
 	int *covered;			/* the cells that a window without kind covers */
 	char *title;
 	void (far *arrange)(struct window *w);	/* adds the panes, whenever the size is new */
@@ -155,20 +156,20 @@ extern list *windows;
 void far outOfMemory(void);
 extern window *numbers[9];		/* the windows that Alt-1 to Alt-9 go to */
 extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
-extern char openingIcon;		/* 8783h: an icon becomes a window again */
-extern unsigned char tiled;			/* 2D29h: the Module window and the Watches window share the screen ... */
-extern window *tiledModule;		/* 9DD6h: ... and this is the Module window */
+extern char openingIcon;		/* an icon becomes a window again */
+extern unsigned char tiled;			/* the Module window and the Watches window share the screen ... */
+extern window *tiledModule;		/* ... and this is the Module window */
 extern char dragging;			/* DR_ */
 #define DR_NONE		0
 #define DR_KEYS		1
 #define DR_MOUSE	2
-extern window *dialogWindow;		/* 9DBEh: the open dialog, or 0 (ovr117, ovr156) */
-extern int helpNumber;			/* 5DF0h: the help text for F1 */
-extern char rectanglesGiven;		/* 90A7h: windows open where they are told to, not where they were last */
-extern char windowsDrawn;		/* 90A6h: redrawAll() is at work */
-extern char staleStack;			/* 9EB2h: the Stack window has to look at the stack again */
-extern char framesDrawn;			/* 90AAh: 0 when there was no memory for all panes of a window */
-extern paneType emptyPane;		/* 2D02h: all 0 but for the help text */
+extern window *dialogWindow;		/* the open dialog, or 0 */
+extern int helpNumber;			/* the help text for F1 */
+extern char rectanglesGiven;		/* windows open where they are told to, not where they were last */
+extern char windowsDrawn;		/* redrawAll() is at work */
+extern char staleStack;			/* the Stack window has to look at the stack again */
+extern char framesDrawn;			/* 0 when there was no memory for all panes of a window */
+extern paneType emptyPane;		/* all 0 but for the help text */
 
 /* which ways a line character goes, from B3h on, and the character that goes the ways of the number */
 #define GOES_UP		1
@@ -176,16 +177,16 @@ extern paneType emptyPane;		/* 2D02h: all 0 but for the help text */
 #define GOES_DOWN	4
 #define GOES_LEFT	8
 #define FIRST_LINE	0xB3
-extern unsigned char otherLines[];	/* 9FEh: a double line for a single one, and the other way round */
-extern unsigned char lineWays[];	/* 0A36h */
-extern unsigned char lineOfWays[];	/* 0A26h */
+extern unsigned char otherLines[];	/* a double line for a single one, and the other way round */
+extern unsigned char lineWays[];
+extern unsigned char lineOfWays[];
 
 /* ---- characters of boxes, 9DDh and on */
-extern unsigned char verticalLine;	/* 9DDh */
+extern unsigned char verticalLine;
 extern unsigned char horizontalLine, topLeftCorner, bottomLeftCorner, topRightCorner, bottomRightCorner;
-extern unsigned char doubleTopLeft;	/* 9E3h */
+extern unsigned char doubleTopLeft;
 extern unsigned char borders[][8];	/* 9E6h, from WB_BLANK on, in the order of a boxCells */
-extern unsigned char lineArrow;				/* 09DCh: marks the line where the program stands */
+extern unsigned char lineArrow;				/* marks the line where the program stands */
 extern char arrowCharacter;
 
 #define PANE(w)		((pane *)listItem((w)->panes, (w)->pane))
@@ -193,7 +194,7 @@ extern char arrowCharacter;
 #define TO_LEFT		0x11
 #define TO_RIGHT	0x10
 
-/* ---- WINDOWS.C (seg020). A line and a column of a pane are counted from 0 */
+/* ---- WINDOWS.C. A line and a column of a pane are counted from 0 */
 pane * far pascal currentPane(window *w);
 window * far pascal numberedWindow(int n);		/* from 0 */
 int far pascal windowNumber(window *w);			/* 1 to 9, or 0 */
@@ -260,8 +261,6 @@ void far pascal showNewWindow(window *w);
 void far pascal shadowButton(window *w, rectangle *r);
 void far pascal putCharacter(window *w, place *at, unsigned char c);
 
-/* ---- closed windows (UNDOCLOSE.C) */
-void far forgetClosed(void);
 int far pascal showKind(int kind);
 void far pascal showLine(window *w, int line);
 window * far pascal findKind(int kind);
@@ -269,10 +268,13 @@ window * far pascal findKind(int kind);
 window * far pascal openWindowOfKind(int kind);	/* the same, but no window that is an icon */
 #endif
 void far pascal fillLine(window *w, int line, int c);
-void far closeCurrent(void);				/* UNDOCLOS.C: the current window */
-int far undoClose(void);				/* the last one that was closed comes back; 0 when there is none */
 
-/* ---- ICONS.C (ovr088) */
+/* ---- UNDOCLOS.C. The window that was closed last is kept */
+void far closeCurrent(void);
+int far undoClose(void);		/* the last one that was closed comes back; 0 when there is none */
+void far forgetClosed(void);		/* gives up the one that is kept */
+
+/* ---- ICONS.C */
 void far noZoom(window *w);
 int far countOpen(void);
 void far bringWindow1(void);
@@ -290,7 +292,7 @@ window * far pascal findNumber(int n);
 window * far pickWindow(void);
 char * far numberedName(int n);
 
-/* ---- WINFRAME.C (ovr106) */
+/* ---- WINFRAME.C */
 void far fitAllWindows(void);
 int far pascal frameWindow(window *w);
 int far pascal addPane(window *w, int split, place *size, paneType *type);
@@ -308,7 +310,7 @@ void far pascal restoreWindow(window *w);
 void far pascal leaveTiling(window *w);
 int far pascal changeRectangle(window *w, rectangle *to);
 
-/* ---- DRAG.C (ovr169) */
+/* ---- DRAG.C */
 int far pascal dragWindow(rectangle *to, rectangle *frame, place *least, int help, char hasShadow);
 
 #endif
