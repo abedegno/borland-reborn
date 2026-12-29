@@ -87,6 +87,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tfremote/`](tfremote/) | `TFREMOTE.EXE`, the same for Turbo Profiler | Complete: one source with `TDREMOTE`, byte-identical in the same way |
 | [`td/`](td/) | `TD.EXE`, Turbo Debugger 2.51 | Complete: C and assembler, byte-identical, 433,008 bytes, with the same changed compiler as `tdstrip` |
 | [`tprof/`](tprof/) | `TPROF.EXE`, Turbo Profiler 1.11 | Complete: one source with `td`, byte-identical, 331,104 bytes |
+| [`bcinst/`](bcinst/) | `BCINST.EXE`, which changes the settings of the IDE | Complete: Turbo Pascal 5.5 and TASM, byte-identical, 110,608 bytes |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support

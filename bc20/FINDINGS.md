@@ -24,6 +24,12 @@ byte, so XMS is always tried.
   with Turbo C 2.01, Turbo C++ 1.00 and 1.01 and Borland C++ 2.0; Turbo C 1.5 stores all of them correctly. Turbo
   Debugger has the same code.
 
+- **In C++, two based pointers with different bases count as one type.** After `int _seg *sa; int near * "sa" a;` and the same with `sb` and
+  `b`, the function `int fb(void) { return *b; }` loads its segment from `sa`: wrong code, without a message. As C the same source is
+  right, and so is the IDE's compiler (`BC /b`), which has the function in C. The compiler's assembly version compares one
+  field twice and the base never (`FIND_EQUIVALENT_TYPE`, [CPPSCOPE.C](bcc/src/cpp/CPPSCOPE.C)). It takes the undocumented
+  form with the base in quotation marks. Seen by compiling with the original `BCC.EXE`.
+
 ## TLINK and TLINKX.OVY's core
 
 - SUM_DEBUG_COUNTS (TLINK 04AD1; TLINKX.OVY 04AA1) adds the modules' coverage-record count to `es:[3E6h]`, which
@@ -419,3 +425,13 @@ Seen running, unless marked.
   loses its lines and symbols, and other tables are damaged.
 - TDCONVRT gives a label inside a function its place in the input file as its address.
 - TFREMOTE keeps a program's 32-bit registers on a 386 but not on a 486 (read in the code only).
+
+## BCINST
+
+All read in the code, not run.
+
+- After No to "Save changes to ...?" the message about `.TC` and `.PRJ` files comes all the same (`SaveInProgram`).
+- Black and White and LCD or Composite store the same value, so after LCD the menu opens with the bar on Black and White (`VideoModes`).
+- For an editor command of three keys, the third key's modifier is a variable that was never set (`ReadKeys`).
+- Only the first conflict between two editor commands is found at a time ([EDITCMDS.PAS](bcinst/src/EDITCMDS.PAS)).
+- The message about a seek error always has the number 0 (`SeekTo`).
