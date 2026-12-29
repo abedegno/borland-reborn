@@ -39,6 +39,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- ADD_PCH_DEPENDENCY (listing BEC0) ---- */
 #include <dos.h>
@@ -86,10 +87,8 @@ static unsigned int near pascal NEW_PREAMBLE_TRIE_NODE(unsigned int node)
                      STRING_LENGTH((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT))+15);
     PCHTRIE_W(entry,PCHTRIE_NEXT)=0;
     PCHTRIE_W(entry,PCHTRIE_CHILD)=0;
-    PCHTRIE_W(entry,PCHTRIE_FILE_POS_HI)=0;
-    PCHTRIE_W(entry,PCHTRIE_FILE_POS)=0;
-    PCHTRIE_W(entry,PCHTRIE_ALLOC_SIZE_HI)=0;
-    PCHTRIE_W(entry,PCHTRIE_ALLOC_SIZE)=0;
+    PCHTRIE_L(entry,PCHTRIE_FILE_POS)=0L;
+    PCHTRIE_L(entry,PCHTRIE_ALLOC_SIZE)=0L;
     PCHTRIE_W(entry,PCHTRIE_KIND)=PDIR_W(node,PDIR_KIND);
     STRING_COPY((char far *)MK_FP(PCH_INDEX_POOL_SEG,entry+PCHTRIE_TEXT),
                 (char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT));
@@ -174,14 +173,18 @@ static unsigned int near pascal FIND_PREAMBLE(register unsigned int tree,registe
             tree=PCHTRIE_W(tree,PCHTRIE_CHILD);
             node=PDIR_W(node,PDIR_NEXT);
             if (!node) return saved;
-            if (!tree) break;
+            if (!tree) {
+                PREAMBLE_MISMATCH_NODE=node;
+                return saved;
+            }
         } else {
             tree=PCHTRIE_W(tree,PCHTRIE_NEXT);
-            if (!tree) break;
+            if (!tree) {
+                PREAMBLE_MISMATCH_NODE=node;
+                return saved;
+            }
         }
     }
-    PREAMBLE_MISMATCH_NODE=node;
-    return saved;
 }
 
 /* ---- COLLECT_POOL_SIZES (listing C131) ---- */
@@ -275,9 +278,7 @@ static void near pascal SAVE_MACRO_SNAPSHOT(void)
 /* Returns a file position for size bytes: a block from the free list at
    offset 0 of PCH_INDEX_POOL_SEG, else the end of the file data
    (PCH_INDEX_FILE_OFFSET, which then moves up; the index itself is
-   written after the data).  Written with register pseudo-variables to
-   match the original: _SI walks the list, _DI is the best block.  Note
-   the best-fit test also takes a block smaller than size (a negative
+   written after the data).  Note the best-fit test also takes a block smaller than size (a negative
    difference); in practice the list is probably always empty, see
    FREE_PCH_FILE_SPACE. */
 static long near pascal ALLOC_PCH_FILE_SPACE(long size)
@@ -290,7 +291,7 @@ static long near pascal ALLOC_PCH_FILE_SPACE(long size)
     item = 0;
     item2 = 0;
     best = size;
-    while ((item = PCHTRIE_W(item, PCHFREE_NEXT), item)) {
+    for (item = PCHTRIE_W(item, PCHFREE_NEXT); item; item = PCHTRIE_W(item, PCHFREE_NEXT)) {
         difference = PCHTRIE_L(item, PCHFREE_SIZE) - size;
         if (difference < best) {
             best = difference;
@@ -298,9 +299,8 @@ static long near pascal ALLOC_PCH_FILE_SPACE(long size)
         }
     }
     if (item2) {
-        _ES = PCH_INDEX_POOL_SEG;
-        ES_L(item2, PCHFREE_SIZE) = 0L;
-        return ES_L(item2, PCHFREE_FILE_POS);
+        PCHTRIE_L(item2, PCHFREE_SIZE) = 0L;
+        return PCHTRIE_L(item2, PCHFREE_FILE_POS);
     } else {
         result = PCH_INDEX_FILE_OFFSET;
         PCH_INDEX_FILE_OFFSET += size;
@@ -570,15 +570,13 @@ extern unsigned int  NODE_SERIAL_COUNTER;
 static void near pascal OFFSET_SEGMENT_RECORDS(unsigned int value)
 {
     register unsigned int cursor;
+
     cursor=2;
-    goto check;
-do {
-    if(((unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor))[2]>NODE_SERIAL_COUNTER)
-        NODE_SERIAL_COUNTER=((unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor))[2];
-    *(unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor)+=value;
-check:
-    cursor+=14;
-} while(cursor<SEGMENT_POOL_USED);
+    for(cursor+=14;cursor<SEGMENT_POOL_USED;cursor+=14) {
+        if(((unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor))[2]>NODE_SERIAL_COUNTER)
+            NODE_SERIAL_COUNTER=((unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor))[2];
+        *(unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor)+=value;
+    }
 }
 
 /* ---- REPLAY_SAVED_OPTIONS (listing C83F) ---- */
@@ -613,7 +611,7 @@ static void near pascal REPLAY_SAVED_OPTIONS(void)
 /* ---- LOAD_PCH_FILE (listing C900) ---- */
 #include <dos.h>
 struct Save { char data[14]; };
-extern signed char COMPILER_MODE;
+extern unsigned char COMPILER_MODE;
 extern char NAME_HASH_TABLE[];
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
 extern int far pascal RTL_OPEN(char far *,unsigned int);
@@ -660,7 +658,7 @@ static int near pascal LOAD_PCH_FILE(void)
     if (!entry || FL(4)==0) return -1;
     if (RTL_LSEEK(PCH_FILE_HANDLE,FL(4),0)!=FL(4)) return -1;
     if (RTL_READ(PCH_FILE_HANDLE,header,112)!=112) return -1;
-    if (header[24] && !COMPILER_MODE) {
+    if (header[24] && !(signed char)COMPILER_MODE) {
         RTL_CLOSE(PCH_FILE_HANDLE);
         PCH_FILE_HANDLE=-1;
         MODE_FALLBACK(3);
@@ -717,7 +715,9 @@ static int near pascal LOAD_PCH_FILE(void)
     TOKEN_STREAM_POS=H(18);
     CACHE_HEAD=H(20);
     CURRENT_BANK_INDEX=H(22);
+#ifndef IDE
     RTL_DPRINTF(STR_LOADED_PRE_COMPILED);
+#endif
     return 0;
 }
 #undef FL
@@ -741,7 +741,7 @@ static int near pascal NEXT_LINE_IS_DIRECTIVE(void)
     for(;;) {
         c = SCAN_NEXT(0x20);
         if (c == '#') {
-            LOGICAL_LINE = CURRENT_LINE;
+            MARK_LOGICAL_LINE();
             c = SCAN_NEXT(0x20);
             if (CHAR_CLASS[c + 1] == (char)0xEC) {
                 LEX_NEWLINE(c);
@@ -849,10 +849,13 @@ static void near pascal ADD_PREAMBLE_ENTRY(unsigned int kind,char near *name)
 {
     register unsigned int entry;
 
-    entry=POOL_ALLOC(&PREAMBLE_POOL_SEG,STRING_LENGTH(name)+9);
+    entry=POOL_ALLOC(&PREAMBLE_POOL_SEG,STRING_LENGTH(name)+PDIR_TEXT+1);
     PDIR_W(entry,PDIR_NEXT)=0;
     PDIR_W(entry,PDIR_KIND)=kind;
     PDIR_W(entry,PDIR_LINE)=LOGICAL_LINE;
+#ifdef IDE
+    PDIR_UL(entry,PDIR_COLUMN)=LOGICAL_COLUMN;
+#endif
     STRING_COPY((char far *)MK_FP(PREAMBLE_POOL_SEG,entry+PDIR_TEXT),name);
     if (PREAMBLE_LIST_HEAD) {
         *((unsigned int far *)MK_FP(PREAMBLE_POOL_SEG,PREAMBLE_LIST_TAIL))=entry;
@@ -899,17 +902,17 @@ static int near pascal PCH_DIRECTIVE_INCLUDE(int value)
         }
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
         BCC_SCAN_FINISH_FAR(value);
-        name=TOKEN_TRIM();
-        last=name+STRING_LENGTH(name)-1;
-        if (*name!='"' && *name!='<') {
-            REPORT_ERROR(MSG_BAD_FILE_NAME_FORMAT);
-            return 0;
-        }
     } else {
         --INPUT_INDEX;
         STRING_COPY(PREAMBLE_PUSHBACK_BUFFER,STR_HASH);
         STRING_APPEND(PREAMBLE_PUSHBACK_BUFFER,TOKEN_TEXT_BUFFER);
         STRING_APPEND(PREAMBLE_PUSHBACK_BUFFER,STR_SPACE);
+        return 0;
+    }
+    name=TOKEN_TRIM();
+    last=name+STRING_LENGTH(name)-1;
+    if (*name!='"' && *name!='<') {
+        REPORT_ERROR(MSG_BAD_FILE_NAME_FORMAT);
         return 0;
     }
     if ((*name=='"' && *last!='"') || (*name=='<' && *last!='>')) {
@@ -1053,12 +1056,12 @@ static unsigned int near pascal SKIP_BLANKS_AND_NEWLINES(unsigned int value)
 {
     for (;;) {
         value = SCAN_NEXT(value);
-        if (CHAR_CLASS[value + 1] != (char)0xEC)
-            break;
-        LEX_NEWLINE(value);
-        value = GETBYTE;
+        if (CHAR_CLASS[value + 1] == (char)0xEC) {
+            LEX_NEWLINE(value);
+            value = GETBYTE;
+        } else
+            return value;
     }
-    return value;
 }
 #undef GETBYTE
 
@@ -1189,33 +1192,26 @@ static void near pascal RESET_PCH_STATE(void)
 
 /* ---- STAG002 (listing D504) ---- */
 #include <dos.h>
-/* Static near walker over 8-byte links in the pool segment (CO069). The 8-byte
-   switch table after the code is the compiler's; the link keeps the original's. */
-struct Link { unsigned int next,prev,line,kind; };
-#define N(n) ((struct Link far *)MK_FP(PREAMBLE_POOL_SEG,(n)))
 /* Returns the #endif record (kind 6) that closes the conditional whose
    body starts at record input, counting nested #if kinds (3 to 5); the
-   last record if there is none.  struct Link spells out the PDIR layout
-   (next, previous, line, kind). */
+   last record if there is none.  */
 static unsigned int near pascal FIND_MATCHING_ENDIF(unsigned int input)
 {
     register unsigned int node=input;
     register int depth=1;
     for(;;) {
-        switch(N(node)->kind) {
-        case 3:case 4:case 5:++depth;break;
-        case 6:if (!(--depth))
-            return node;
-        break;return node;
-        default:
+        switch(PDIR_W(node,PDIR_KIND)) {
+        case 3:case 4:case 5:
+            ++depth;
+            break;
+        case 6:
+            if(!--depth) return node;
             break;
         }
-        if(N(node)->next) node=N(node)->next;
-        else break;
+        if(PDIR_W(node,PDIR_NEXT)) node=PDIR_W(node,PDIR_NEXT);
+        else return node;
     }
-    return node;
 }
-#undef N
 
 /* ---- FIND_BALANCED_BLOCK_END (listing D54F) ---- */
 #include <dos.h>
@@ -1288,7 +1284,7 @@ static unsigned int near pascal FIND_PREAMBLE_END(register unsigned int value)
 
 /* ---- REBUILD_DIRECTIVE_TEXT (listing D635) ---- */
 #include <dos.h>
-#define NODETEXT ((char far *)MK_FP(PREAMBLE_POOL_SEG,node+8))
+#define NODETEXT ((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT))
 #define WORD(n) (*((int far *)MK_FP(PREAMBLE_POOL_SEG,node+(n))))
 /* Turns the directive records from node on back into source text in
    TOKEN_TEXT_BUFFER, one directive per line, adding line ends so each lands on
@@ -1305,7 +1301,7 @@ static void near pascal REBUILD_DIRECTIVE_TEXT(register unsigned int node)
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_CRLF);
             ++line;
         }
-        switch (WORD(6)) {
+        switch (WORD(PDIR_KIND)) {
         case 0:
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_INCLUDE);
             STRING_APPEND(TOKEN_TEXT_BUFFER,NODETEXT);
@@ -1468,21 +1464,23 @@ void far pascal REPLAY_PREAMBLE(void)
     while (node) {
         STRING_COPY(name,(char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT));
         LOGICAL_LINE=PDIR_W(node,PDIR_LINE);
+#ifdef IDE
+        LOGICAL_COLUMN=PDIR_W(node,PDIR_COLUMN);
+#endif
         switch (PDIR_W(node,PDIR_KIND)) {
         case 0:
         case 1:
+#ifdef IDE
+            STRING_TO_UPPER(name);
+#endif
             if ((PDIR_W(node,PDIR_KIND)==1 || name[1]==':' || name[0]=='/' || name[0]=='\\' ||
                  *INCLUDE_OPTION_TEXT_PTR==0) && OPEN_SOURCE_FILE(name)) {
                 RECORD_SOURCE_NAME();
                 PREAMBLE_REPLAY_NODE=PDIR_W(node,PDIR_NEXT);
                 return;
             }
-            if (!OPEN_INCLUDE_FILE(name)) {
+            if (!OPEN_INCLUDE_FILE(name))
                 REPORT_ERROR(MSG_UNABLE_OPEN_INCLUDE,(char far *)name);
-                RECORD_SOURCE_NAME();
-                PREAMBLE_REPLAY_NODE=PDIR_W(node,PDIR_NEXT);
-                return;
-            }
             RECORD_SOURCE_NAME();
             PREAMBLE_REPLAY_NODE=PDIR_W(node,PDIR_NEXT);
             return;

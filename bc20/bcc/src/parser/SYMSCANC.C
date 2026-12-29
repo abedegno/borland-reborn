@@ -1,5 +1,5 @@
 /* target: ovr126_C240UNIT */
-/* opts: -mm -O -Z -p -Y -y */
+/* opts: -mm -G -O -Z -p -Y -y */
 /* Role: end-of-file symbol scan (C mode); initialisation. Entry points: COMPILE_C_SOURCE,
    FINISH_COMPILATION, BEGIN_BACKEND_OUTPUT. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: start and end of a compilation by the C-mode front end.  BCC
@@ -27,6 +27,10 @@
 #include "RTL.H"
 #include "DATA.H"
 #include "MSG.H"
+#include "IDE.H"
+#ifdef IDE
+extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
+#endif
 #include "POOL.H"
 
 /* ---- COMPILE_C_SOURCE (row 0000, listing D5A0) ---- */
@@ -65,10 +69,12 @@ extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
    and frees all memory owned by the compile's owner tag INIT_OPTION. */
 void far pascal FINISH_COMPILATION(unsigned int status)
 {
+#ifndef IDE
     long elapsed;
     elapsed=HEAP_SPACE_BELOW_LIMIT()-HEAP_RESERVE_BYTES;
     if(MIN_FREE_HEAP>elapsed)
         MIN_FREE_HEAP=elapsed;
+#endif
     if(!status) {
         BEGIN_BACKEND_OUTPUT_HOOK();
         SCAN_FILE_SYMBOLS_C();
@@ -77,7 +83,9 @@ void far pascal FINISH_COMPILATION(unsigned int status)
         SHUT_DOWN_BACKEND(status);
     FREE_TAG_NODES(INIT_OPTION);
     FREE_OWNER_TAG(INIT_OPTION);
-    RESTORE_MALLOC_POOL_MARK();
+#ifndef IDE
+    RESTORE_MALLOC_POOL_MARK();     /* neither this nor the low-water mark is in the IDE */
+#endif
 }
 
 /* ---- SCAN_FILE_SYMBOLS_C (listing D63F) ---- */
@@ -114,9 +122,9 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
 {
     unsigned int next;
     int bucket;
+    unsigned int size;
     unsigned int chain;
-    register unsigned int record;
-    register unsigned int function;
+    unsigned int record;
     SCOPE_W(C_GLOBAL_SCOPE,SCOPE_TAGS)=0;
     for(bucket=0;bucket<0x400;bucket++) {
         for(chain=NAME_HASH_TABLE[bucket];chain;chain=HLINK_W(chain,HLINK_NEXT)) {
@@ -134,13 +142,13 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                     }
                     break;
                 case 2:
-                    if(!(CSYM_W(record,CSYM_FLAGS)&0x800)
-                       || SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))
+                    if(CSYM_W(record,CSYM_FLAGS)&0x800
+                       && !SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))
                        /* Exception: the original also tests the high word the
                           call leaves in DX (017E or ax,ax ... 0185 or dx,dx); no
                           long, far or huge return type gives that pair of tests. */
-                       || _DX) break;
-                    CSYM_W(record,CSYM_FLAGS)&=~0x800;
+                       && !_DX)
+                        CSYM_W(record,CSYM_FLAGS)&=~0x800;
                     break;
                 case 3: case 4:
                     if(!(CSYM_W(record,CSYM_FLAGS)&0x80)) {
@@ -167,12 +175,11 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                     }
                     ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(CSYM_W(record,CSYM_TYPE)));
                     DEFINE_SYMBOL_HERE_HOOK(record);
-                    function=SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE));
-                    if(!function) {
+                    size=SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE));
+                    if(size==0) {
                         DIAG_NAME_BUFFER=0;
                         REPORT_ERROR(MSG_SIZE_UNKNOWN_ZERO,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
-                    } else RESERVE_BYTES_HOOK(function);
-                    break;
+                    } else RESERVE_BYTES_HOOK(size);
                 }
             }
         }
@@ -194,19 +201,88 @@ extern void far pascal DEFINE_COMMAND_LINE_MACROS(void);
    -D macros from the command line. */
 static void near pascal BEGIN_SOURCE_FILE(char far *name)
 {
+#ifdef IDE
+    char far *text;
+    char far *macro;
+    char far *end;
+    COMPILER_USE=1;
+    SHOW_FILE_IN_MESSAGES(name);
+#endif
     NO_ERRORS_YET=1;
     C_UNNAMED_GLOBAL_LIST=0;
     INIT_COMPILER_TABLES();
     INIT_LEXER_STATE();
     INIT_PCH_STATE();
     CURRENT_FILE_NAME=POOL_ALLOC(&STRING_POOL_SEG,STRING_LENGTH(name)+1);
+#ifdef IDE
+    CURRENT_FILE_POOL=&STRING_POOL_SEG;
+#endif
     STRING_COPY((char far *)MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME),name);
     SOURCE_FILE_LIST=0;
     if(!OPEN_SOURCE_FILE(name))
         REPORT_FATAL(MSG_UNABLE_OPEN_INPUT_FILE,name);
     SESSION_PHASE=1;
     RECORD_SOURCE_NAME();
+#ifdef IDE
+    /* As in INITPOOL.C: no -D options but the text of the "Defines" box: name=value;name=value ...
+       A backslash takes the character after it as it is.  Name and value lose the spaces
+       around them, and the value ends with 0xFB. */
+    text=IDE_DEFINES;
+    while(*text) {
+        end=TOKEN_TEXT_BUFFER;
+        while(*text && *text!=';' && *text!='=') {
+            *end=*text;
+            ++text;
+            ++end;
+        }
+        while(end>TOKEN_TEXT_BUFFER && end[-1]==' ')
+            --end;
+        *end=0;
+        macro=TOKEN_TEXT_BUFFER;
+        while(*macro==' ')
+            ++macro;
+        if(*text==0) {
+            MACRO_DEFINE(macro,"",-1,0);
+            continue;
+        }
+        if(*text==';') {
+            ++text;
+            MACRO_DEFINE(macro,"",-1,0);
+            continue;
+        }
+        ++text;
+        end=TOKEN_TEXT_BUFFER+100;
+        while(*text && *text!=';') {
+            *end=*text;
+            ++text;
+            ++end;
+            if(text[-1]=='\\') {
+                if(*text==';')
+                    end[-1]=';';
+                else if(*text==0)
+                    break;
+                else {
+                    *end=*text;
+                    ++end;
+                }
+                ++text;
+            }
+        }
+        while(end>TOKEN_TEXT_BUFFER+100 && end[-1]==' ')
+            --end;
+        *end=0xFB;
+        ++end;
+        *end=0;
+        end=TOKEN_TEXT_BUFFER+100;
+        while(*end==' ')
+            ++end;
+        if(*text)
+            ++text;
+        MACRO_DEFINE(macro,end,-1,0);
+    }
+#else
     DEFINE_COMMAND_LINE_MACROS();
+#endif
 }
 
 /* ---- BEGIN_BACKEND_OUTPUT (listing D91C) ---- */
@@ -248,8 +324,12 @@ void far pascal BEGIN_BACKEND_OUTPUT(void)
     STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,SOURCE_FILE_LIST+STRPOOL_SRCLIST_NAME));
     INIT_BACKEND(BCC_DEBUG_NAME);
     DEFAULT_CODE_SEGMENT_ID=CODE_SEGMENT_ID=DEFINE_SEGMENT(OPTION_WINDOWS_MODE?2:1,CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
-    CSYM_W(C_STRING_LITERAL_SYMBOL,CSYM_SEGMENT)=DATA_SEGMENT_ID=DEFINE_SEGMENT(2,DATA_SEGMENT_NAME,DATA_GROUP_NAME,DATA_CLASS_NAME);
-    BSS_SEGMENT_ID=BSS_SEGMENT_SEPARATE?DEFINE_SEGMENT(2,BSS_SEGMENT_NAME,BSS_GROUP_NAME,BSS_CLASS_NAME):DATA_SEGMENT_ID;
+    DATA_SEGMENT_ID=DEFINE_SEGMENT(2,DATA_SEGMENT_NAME,DATA_GROUP_NAME,DATA_CLASS_NAME);
+    CSYM_W(C_STRING_LITERAL_SYMBOL,CSYM_SEGMENT)=DATA_SEGMENT_ID;
+    if(BSS_SEGMENT_SEPARATE)
+        BSS_SEGMENT_ID=DEFINE_SEGMENT(2,BSS_SEGMENT_NAME,BSS_GROUP_NAME,BSS_CLASS_NAME);
+    else
+        BSS_SEGMENT_ID=DATA_SEGMENT_ID;
     for(entry=SOURCE_FILE_LIST;entry;entry=FAR_W(STRING_POOL_SEG,entry,STRPOOL_CHAR)) {
         STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,entry+STRPOOL_SRCLIST_NAME));
         EMIT_DEPENDENCY_HOOK(BCC_DEBUG_NAME);
@@ -306,14 +386,14 @@ extern void far pascal INIT_LEXER_POOLS(void);
    language-level option (-A and similar). */
 static void near pascal INIT_COMPILER_TABLES(void)
 {
+    int index;
+    int number;
     struct C31Keyword far *words;
     struct C9Intrinsic far *entry;
     struct C9Token near *token;
     unsigned int symbol;
     unsigned int record;
     int extended;
-    register int index;
-    register int number;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
     SET_DEFAULT_OWNER_TAG((unsigned char)INIT_OPTION);
     BANK(TYPE_POOL).used=BANK(TYPE_POOL).capacity=0x82;
@@ -388,27 +468,35 @@ static void near pascal INIT_COMPILER_TABLES(void)
         CSYM_W(record,CSYM_OFFSET)=number;
     }
     FUNCTION_NAME_TEXT=0;
+#ifdef IDE
+    ERROR_TOTAL=ERROR_COUNT=DIAGNOSTIC_COUNT=0;
+    RESET_WARNINGS_TO_DEFAULT();
+    if(COMPILING) {
+        CLEAR_BACKEND_STATE();
+        INIT_LEXER_POOLS();
+        APPLY_OPTION_TEXT(IDE_EXTRA_OPTIONS);
+        COMPILER_MODE|=OPTION_COMPILE_VIA_ASM;
+    }
+#else
     ERROR_COUNT=DIAGNOSTIC_COUNT=0;
     RESET_WARNINGS_TO_DEFAULT();
     CLEAR_BACKEND_STATE();
     INIT_LEXER_POOLS();
+#endif
     C_GLOBAL_SCOPE=POOL_ALLOC(&BANK(SCOPE_POOL_SEG).segment,8);
     RTL_MEMSET(MK_FP(SCOPE_POOL_SEG,C_GLOBAL_SCOPE),0,8);
     C_FUNCTION_SCOPE=POOL_ALLOC(&BANK(SCOPE_POOL_SEG).segment,8);
     C_FUNC_DEF_SET_ONLY_FLAG=1;
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);
     C_DECL_SCOPE=C_GLOBAL_SCOPE;
-    CURRENT_SCOPE=GLOBAL_SCOPE=C_GLOBAL_SCOPE;
+    GLOBAL_SCOPE=C_GLOBAL_SCOPE;
+    CURRENT_SCOPE=GLOBAL_SCOPE;
     LOOP_BLOCK_WEIGHT=1;
     COMPILER_TABLES_INIT_FLAG=1;
     for(index=LANGUAGE_MODE;index<=3;++index) {
         words=C31_KEYWORD_GROUPS[index].entries;
-        number=C31_KEYWORD_GROUPS[index].count;
-        while(number) {
+        for(number=C31_KEYWORD_GROUPS[index].count;number;words++,number--)
             TOKEN_NAMES[words->token]=BCC_SYMBOL_CREATE(words->text,words->token);
-            ++words;
-            --number;
-        }
     }
     PLAIN_INT_TYPE=MODE_HOOK(5);
     STRING_CHAR_TYPE=MODE_HOOK(UNSIGNED_CHAR?2:1);

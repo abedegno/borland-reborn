@@ -50,9 +50,21 @@ def find(name):
 
 def for_ide(path):
     """the source as the IDE's copy is compiled: `#pragma option` lines left out, because they choose
-    -G, -O or -y for single functions of BCC.EXE. Not for the modules both programs share (OWN)"""
+    -G, -O or -y for single functions of BCC.EXE. Not for the modules both programs share (OWN), nor
+    in an #ifdef IDE part, where the line is meant for the IDE's copy"""
     t = text(path)
-    return t if OWN.match(os.path.relpath(path, SRC)) else re.sub(r'^#pragma option[^\r\n]*', '', t, flags=re.M)
+    if OWN.match(os.path.relpath(path, SRC)): return t
+    r, on = [], []                              # on: for each open #if, True in a part only the IDE has
+    bare = re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\r\n]', ' ', m[0]), t, flags=re.S)   # comments blanked
+    for l, b in zip(t.splitlines(True), bare.splitlines(True)):
+        m = re.match(r'\s*#\s*(ifdef|ifndef|if|else|elif|endif)\b\s*(\w*)', b)
+        if m and m[1] in ('if', 'ifdef', 'ifndef'): on.append({'ifdefIDE': True, 'ifndefIDE': False}.get(m[1] + m[2]))
+        elif m and m[1] == 'else' and on[-1] is not None: on[-1] = not on[-1]
+        elif m and m[1] == 'endif': on.pop()
+        elif False in on: l = re.sub(r'[^\r\n]', '', l)        # BCC.EXE's own part
+        elif True not in on: l = re.sub(r'^#pragma option[^\r\n]*', '', l)
+        r.append(l)
+    return ''.join(r)
 
 
 def headers(t, seen=None):
@@ -73,12 +85,15 @@ def command(path, drop=IDE_DROP, add=''):
 def _command(path, drop, add, define):
     """(toolchain, command line with %s for the DOS name)"""
     t = text(path)
-    if path.endswith('.ASM'): return 'BC20', 'TASM %s %%s.ASM' % (field(t, 'opts') or '/ml')
+    if path.endswith('.ASM'):
+        ide = '/dIDE ' if define and not OWN.match(os.path.relpath(path, SRC)) else ''
+        return 'BC20', 'TASM %s%s %%s.ASM' % (ide, field(t, 'opts') or '/ml')
     cc = 'TC201' if 'compiler: TC201' in t[:6000] else 'BC20'
     o = (field(t, 'opts') or DEFAULT).split()
     if cc == 'TC201': return cc, 'TCC -c %s -IC:\\ %%s.C' % ' '.join(o)
     if OWN.match(os.path.relpath(path, SRC)) and drop is IDE_DROP: drop = ()
-    if 'DGROUP:' in t and drop is IDE_DROP: drop = IDE_DROP - {'-B'}     # inline asm that needs TASM
+    elif define: define += '-d '         # the IDE's copy has equal strings merged (INITPOOL, SYMSCANC)
+    if drop is IDE_DROP and 'DGROUP:' in for_ide(path): drop = IDE_DROP - {'-B'}     # inline asm that needs TASM
     return cc, 'BCC -c ' + define + '%s -IC:\\ %%s.C' % ' '.join([x for x in o if x not in drop] + add.split())
 
 
@@ -99,7 +114,7 @@ def compile_many(paths, drop=IDE_DROP, add='', jobs=4, batch=12):
         lines, names = [], []
         for i, (p, cmd, k) in enumerate(js):
             n = 'S%d' % i; names.append(n); f = p
-            if ' -DIDE ' in cmd and '#pragma option' in text(p):
+            if ' -DIDE ' in cmd:
                 f = os.path.join(w, n + '.SRC'); open(f, 'w', encoding='latin1', newline='').write(for_ide(p))
             files.append((f, n + os.path.splitext(p)[1])); lines.append(cmd % n + ' > %s.LOG' % n)
         for n in names:

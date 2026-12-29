@@ -27,7 +27,7 @@
    target, 9 parameters, 12 function flags; tag body 2 members, 6 tag symbol, 24 class
    flags; member 0 next, 2 name, 4 flags, 6 value. */
 /* Original CO03E (ovr_1cce_8758) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -O -Z -p -Y */
 #include <dos.h>
 #include "DATA.H"
 #include "MSG.H"
@@ -51,7 +51,8 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
 {
     unsigned int converted;
     unsigned int member;
-    if(!type) return;
+    if(!type)
+        return;
     if(AT_W(TYPE_POOL,type)==0x14) {
         if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+6)+2)==0) {
             if(op!=0x35) REPORT_CURRENT_TOKEN(MSG_GLOBAL_ANONYMOUS_UNION);
@@ -66,9 +67,7 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
     } else if(AT_W(TYPE_POOL,type)==0x13) {
         if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+6)+2)==0) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
-            return;
-        }
-        if(op!=0x36 && op!=0x35 && op!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[op]);
+        } else if(op!=0x36 && op!=0x35 && op!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[op]);
     } else
         REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
 }
@@ -144,8 +143,7 @@ extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
    function type, right the old one. A parameter defaulted in both is an error (0xA1),
    a parameter without default after one with a default is MSG_DEFAULT_VALUE_MISSING
    (0x7A); the default found is stored in the new type. Type flag 0x80 is carried over
-   from the old type. Written with register pseudo-variables: _DI walks the old
-   parameters, _SI the new ones. */
+   from the old type. */
 void far pascal BCC_TYPE_LINK(unsigned int left,unsigned int right)
 {
     register unsigned int formal,formal2;
@@ -154,23 +152,14 @@ void far pascal BCC_TYPE_LINK(unsigned int left,unsigned int right)
     formal2=TYPE_W(right,TYPE_PARAMS);
     formal=TYPE_W(left,TYPE_PARAMS);
     while(formal2) {
-        if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)!=0 && FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) {
-            _AX=0xA1;
-raise:
-            REPORT_CURRENT_TOKEN(_AX);
+        if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)!=0 && FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0)
+            REPORT_CURRENT_TOKEN(0xA1);   /* default argument given twice */
+        else if(seen!=0 && FORMAL_W(formal2,FORMAL_DEFAULT_ARG)==0 && FORMAL_W(formal,FORMAL_DEFAULT_ARG)==0)
+            REPORT_CURRENT_TOKEN(MSG_DEFAULT_VALUE_MISSING);
+        else if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)!=0 || FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) {
+            if(FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) ++seen;
+            FORMAL_W(formal,FORMAL_DEFAULT_ARG)=FORMAL_W(formal2,FORMAL_DEFAULT_ARG)==0 ? FORMAL_W(formal,FORMAL_DEFAULT_ARG) : FORMAL_W(formal2,FORMAL_DEFAULT_ARG);
         }
-        else {
-            if(seen!=0) {
-                if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)==0 && FORMAL_W(formal,FORMAL_DEFAULT_ARG)==0) {_AX=0x7A;goto raise;}
-            }
-            if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)!=0 || FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) {
-                if(FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) ++seen;
-                if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)==0) _AX=FORMAL_W(formal,FORMAL_DEFAULT_ARG);
-                else {_AX=FORMAL_W(formal2,FORMAL_DEFAULT_ARG);}
-                FORMAL_W(formal,FORMAL_DEFAULT_ARG)=_AX;
-            }
-        }
-next:
         formal2=FORMAL_W(formal2,FORMAL_NEXT);formal=FORMAL_W(formal,FORMAL_NEXT);
     }
     _AL=0x80 & TYPE_B(right,TYPE_FUNC_FLAGS);
@@ -185,9 +174,9 @@ extern unsigned char far pascal BCC_TYPE_PRED(unsigned int, unsigned int);
    arithmetic type and the other a reference to it. The ellipsis flag must agree too. */
 unsigned char far pascal BCC_TYPE_COMPARE(unsigned int left, unsigned int right)
 {
+    unsigned int first, second;
     register unsigned int a;
     register unsigned int b;
-    unsigned int first, second;
     a = AT_W(TYPE_POOL,left+9);
     b = AT_W(TYPE_POOL,right+9);
     if (AT_W(TYPE_POOL,left+3) != AT_W(TYPE_POOL,right+3)) {
@@ -197,23 +186,20 @@ unsigned char far pascal BCC_TYPE_COMPARE(unsigned int left, unsigned int right)
     while (a && b) {
         first = AT_W(FORMAL_POOL_SEG,a+2);
         second = AT_W(FORMAL_POOL_SEG,b+2);
-        if (!BCC_TYPE_PRED(first,second)) {
+        if(!BCC_TYPE_PRED(first,second)) {
             if ((EXPR_FLAGS[AT_W(TYPE_POOL,first)] & 3) &&
                 (EXPR_FLAGS[AT_W(TYPE_POOL,second)] & 0x14) &&
                 (AT_B(TYPE_POOL,second+2) & 0x20)) {
-                if (!BCC_TYPE_PRED(first,AT_W(TYPE_POOL,second+7))) {
-                    different: return 1;
-                }
-            } else if ((EXPR_FLAGS[AT_W(TYPE_POOL,second)] & 3) &&
+                if (!BCC_TYPE_PRED(first,AT_W(TYPE_POOL,second+7)))
+                    return 1;
+            } else if((EXPR_FLAGS[AT_W(TYPE_POOL,second)] & 3) &&
                        (EXPR_FLAGS[AT_W(TYPE_POOL,first)] & 0x14) &&
                        (AT_B(TYPE_POOL,first+2) & 0x20)) {
-                _AX = BCC_TYPE_PRED(second,AT_W(TYPE_POOL,first+7));
-                if (_AX) goto next;
-                _AX = _AX;
-                goto different;
-            } else { _AX = _AX; goto different; }
+                if (!BCC_TYPE_PRED(second,AT_W(TYPE_POOL,first+7)))
+                    return 1;
+            } else
+                return 1;
         }
-next:
         a = AT_W(FORMAL_POOL_SEG,a);
         b = AT_W(FORMAL_POOL_SEG,b);
     }
@@ -315,59 +301,47 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     has_result=TYPE_W(type,TYPE_MEMBER_CLASS)!=0;
     switch(TOKEN_FROM_NAME((SYM_W(record,SYM_NAME)))) {
     case 108:
-        _ES=TYPE_POOL;
-        if((EXPR_FLAGS[ES_W(ES_W(type,TYPE_TARGET),TYPE_KIND)]&0x14)==0) goto first_bad;
-        if(ES_W(ES_W(ES_W(type,TYPE_TARGET),TYPE_TARGET),TYPE_KIND)!=0xC) {
-first_bad:
+        if((EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&0x14)==0 ||
+           TYPE_W(TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_TARGET),TYPE_KIND)!=0xC)
             REPORT_CURRENT_TOKEN(MSG_OPERATOR_NEW_MUST);
-        }
         if(count==0) {REPORT_DIAGNOSTIC(MSG_MUST_DECLARED_ONE,(char far *)STR_OPERATOR_NEW,0L);return;}
         formal=TYPE_W(type,TYPE_PARAMS);
-        if(!TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),SIZE_T_TYPE,1)) {REPORT_CURRENT_TOKEN(MSG_OPERATOR_NEW_MUST_HAVE);return;}
+        if(!TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),SIZE_T_TYPE,1)) REPORT_CURRENT_TOKEN(MSG_OPERATOR_NEW_MUST_HAVE);
         return;
     case 105:
         if(TYPE_W(type,TYPE_TARGET)!=VOID_TYPE) REPORT_CURRENT_TOKEN(MSG_OPERATOR_DELETE_MUST);
         if(count==0 || count>2) {REPORT_DIAGNOSTIC(MSG_MUST_DECLARED_ONE,(char far *)STR_OPERATOR_DELETE,0L);return;}
         formal=TYPE_W(type,TYPE_PARAMS);
-        if(EXPR_FLAGS[TYPE_W(FORMAL_W(formal,FORMAL_TYPE),TYPE_KIND)]&0x14 &&
-           TYPE_W(TYPE_W(FORMAL_W(formal,FORMAL_TYPE),TYPE_TARGET),TYPE_KIND)==0xC) {
-            if(count==2) {
-                if(!TYPES_COMPATIBLE(FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_TYPE),SIZE_T_TYPE,1)) goto second_failed;
-            }
-            return;
-        }
-second_failed:
-        REPORT_CURRENT_TOKEN(MSG_DECLARE_OPERATOR);return;
+        if((EXPR_FLAGS[TYPE_W(FORMAL_W(formal,FORMAL_TYPE),TYPE_KIND)]&0x14)==0 ||
+           TYPE_W(TYPE_W(FORMAL_W(formal,FORMAL_TYPE),TYPE_TARGET),TYPE_KIND)!=0xC ||
+           (count==2 && !TYPES_COMPATIBLE(FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_TYPE),SIZE_T_TYPE,1)))
+            REPORT_CURRENT_TOKEN(MSG_DECLARE_OPERATOR);
+        return;
     case 1:case 3:
         requires_result=1;break;
     case 5:
         requires_result=1;
         formal=FORMAL_W(TYPE_W(type,TYPE_PARAMS),FORMAL_NEXT);
         if(TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4) {formal=FORMAL_W(formal,FORMAL_NEXT);}
-        if(formal) {
-            if(FORMAL_W(formal,FORMAL_NEXT)!=0) {if(FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_DEFAULT_ARG)==0) break;}
-            if(TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),(TYPE_W(type,TYPE_MEMBER_CLASS)),1)) {
+        if(formal && (FORMAL_W(formal,FORMAL_NEXT)==0 || FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_DEFAULT_ARG)!=0) &&
+           TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),(TYPE_W(type,TYPE_MEMBER_CLASS)),1)) {
             REPORT_DIAGNOSTIC(MSG_CONSTRUCTOR_NOT,FORMAT_SYMBOL(record),0L);
             FORMAL_W(formal,FORMAL_TYPE)=MAKE_POINTER_TYPE(FORMAL_W(formal,FORMAL_TYPE),0,1);
-            }
         }
         break;
     case 48:
         if(!((unsigned int)EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&0x40)) {
             if(!((unsigned int)EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&0x14)) REPORT_CURRENT_TOKEN(MSG_OPERATOR_MUST_RETURN);
         }
-qualify:
-        requires_result=1;goto mode_one;
+        requires_result=1;mode=1;break;
     case 6:case 55:
-        type=type;goto qualify;
+        requires_result=1;mode=1;break;
     case 11:
-        requires_result=1;goto mode_two;
+        requires_result=1;mode=2;break;
     case 43:case 45:case 46:
-mode_one:
         mode=1;break;
     case 8:case 12:case 13:case 14:case 15:case 16:case 17:case 18:case 19:case 20:case 21:case 25:case 26:case 28:case 29:case 30:case 31:case 34:case 35:case 36:case 37:case 38:case 39:case 40:case 41:case 102:
-mode_two:
-        mode=2;type=type;break;
+        mode=2;break;
     case 22:case 23:case 24:case 27:case 42:
         if((has_result!=0 && count==0) || count==1 || (!has_result && count==2)) mode=count;
         else mode=2;
@@ -429,7 +403,6 @@ unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned
     member = FIND_MEMBER_BY_NAME(name,scope);
     result = 0;
     if (!member) {
-missing:
         REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(name,kind,type,scope),FORMAT_TYPE(scope));
         goto finish;
     }
@@ -453,10 +426,13 @@ missing:
             AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = type;
             while (!TYPES_COMPATIBLE(type,AT_W(SYMBOL_POOL_SEG,result+4),1))
                 result = AT_W(SYMBOL_POOL_SEG,result+19);
-            if (result && !(AT_W(SYMBOL_POOL_SEG,result+10) & 0x100)) { result = 0; _AX = _AX; }
+            if (result && (AT_W(SYMBOL_POOL_SEG,result+10) & 0x100)==0) { result = 0; }
         }
     } else result = 0;
-    if (!result) goto missing;
+    if (!result)  {
+    REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(name,kind,type,scope),FORMAT_TYPE(scope));
+    goto finish;
+    }
     if (AT_W(SYMBOL_POOL_SEG,result+4) != type) {
         previous = AT_W(SYMBOL_POOL_SEG,result+4);
         AT_W(SYMBOL_POOL_SEG,result+4) = type;

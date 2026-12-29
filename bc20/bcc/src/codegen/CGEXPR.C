@@ -4,7 +4,7 @@
    PUSH_STRUCT_VALUE, GENERATE_STRUCT_ASSIGN (+3 more). Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Original CO059 (ovr_1d5e_a195) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the entry to expression code generation. GENERATE_EXPRESSION turns an
    analysed expression tree (EXPR_POOL_SEG nodes, after LABEL_REGISTER_NEED has filled
    the register-need byte) into code ops for the current flow block and returns the
@@ -24,10 +24,7 @@
    0x0B not equal, 12-19 jump on a CPU flag (carry, overflow, sign, parity; even set,
    odd clear), probably. Probable op meanings: 0x80/0x81 CMP byte/word, 0x85/0x86 TEST
    byte/word, 0x4D OR word, 0xB5/0xB6 load DX:AX / CX:BX, 0xB4 a value for the 8087,
-   0xBE a far address for a helper, 0xC2/0xC3 a helper's result in AX/DX. Several
-   functions were compiled without -O or without register variables (#pragma lines) and
-   return their long result by loading _DX/_AX and falling off the end; these shapes are
-   kept for byte matching. */
+   0xBE a far address for a helper, 0xC2/0xC3 a helper's result in AX/DX. */
 #include <dos.h>
 #include "BUILD.H"
 #include "EMIT045.H"
@@ -40,20 +37,20 @@
 
 /* ---- STAOV045 (listing ovr_1d5e_a195:1950) ---- */
 unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int mode);
-static void near pascal NARROW_STRUCT_TO_SCALAR(register unsigned int node);
+static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node);
 void far pascal EMIT_OPERATOR_HELPER(unsigned int value);
 static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int first, unsigned int node, unsigned int amount);
 static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node);
 static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node);
 static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned char mode);
-static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsigned int high, unsigned int low);
+static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsigned long address);
 static unsigned long near pascal GEN_DEREF_FAR_ADD_ASSIGN(unsigned int node);
 /* GENERATE_EXPRESSION (below) owns its 88-byte compiler switch table. */
 
 /* GENERATE_EXPRESSION: generates expression 'input' (see the overview); stops with
    MSG_OUT_MEMORY when the stack runs low (the generator is deeply recursive). Small
    structs (up to 4 bytes) are handled as integers and enums as int. Compound assignments
-   to register pseudo-variables or awkward targets are first rewritten by
+   to pseudo-variables or awkward targets are first rewritten by
    EXPAND_COMPOUND_ASSIGN_HOOK into 'x = x op y'. */
 unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mode)
 {
@@ -62,14 +59,8 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
     EmissionPair temporary_pair;
     unsigned int temporary;
     EmissionPair left_pair;
-    EmissionPair right_pair;
-    unsigned int first_expression;
-    unsigned char expression_kind;
-    unsigned int second_expression;
-    unsigned int join_label;
-    unsigned int alternate_label;
-    register unsigned int node=input;
-    register unsigned int item;
+    unsigned int node=input;
+    unsigned int item;
 
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     result.words.low=result.words.high=0;
@@ -105,7 +96,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             for(;;) {
                 left_pair.words.low=EXPR_W(item,EXPR_LEFT);
                 {
-                    register unsigned int old_right=EXPR_W(item,EXPR_RIGHT);
+                    unsigned int old_right=EXPR_W(item,EXPR_RIGHT);
                     EXPR_W(item,EXPR_RIGHT)=left_pair.words.high;
                     EXPR_W(item,EXPR_LEFT)=old_right;
                 }
@@ -118,13 +109,15 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             GENERATE_EXPRESSION(left_pair.words.low,1);
             node=left_pair.words.high;
             do {
+                unsigned int next;
+
                 EXPR_SC(node,EXPR_NODE_FLAGS)=-1;
                 GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
-                right_pair.words.high=EXPR_W(node,EXPR_RIGHT);
+                next=EXPR_W(node,EXPR_RIGHT);
                 EXPR_W(node,EXPR_RIGHT)=EXPR_W(node,EXPR_LEFT);
                 EXPR_W(node,EXPR_LEFT)=left_pair.words.low;
                 left_pair.words.low=node;
-                node=right_pair.words.high;
+                node=next;
             } while(node!=temporary);
             EXPR_SC(node,EXPR_NODE_FLAGS)=-1;
             return GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
@@ -136,7 +129,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             temporary_pair.value=GENERATE_EXPRESSION(item,1);
             temporary_pair.words.high=temporary_pair.words.low;
             temporary_pair.words.low=NEW_CONSTANT_NODE(0x0A,0UL);
-            return GENERATE_INDIRECT_LOAD(node,temporary_pair.words.high,temporary_pair.words.low);
+            return GENERATE_INDIRECT_LOAD(node,temporary_pair.value);
         }
         if(EXPR_W(item,EXPR_OP)==EOP_ADDR)
             return GENERATE_DEREF_OF_ADDRESS(node,EXPR_W(item,EXPR_LEFT),0);
@@ -144,29 +137,29 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             return GENERATE_DEREF_OF_ADDRESS(node,EXPR_W(EXPR_W(item,EXPR_LEFT),EXPR_LEFT),EXPR_W(EXPR_W(item,EXPR_RIGHT),EXPR_LEFT));
         temporary_pair.value=GEN_DEREF_FAR_ADD_ASSIGN(item);
         if(!temporary_pair.words.low) temporary_pair.value=GENERATE_EXPRESSION(item,1);
-        return GENERATE_INDIRECT_LOAD(node,temporary_pair.words.high,temporary_pair.words.low);
+        return GENERATE_INDIRECT_LOAD(node,temporary_pair.value);
     /* Assignment: structs through GENERATE_STRUCT_ASSIGN, bit-fields through
        GENERATE_BITFIELD_STORE; a floating assignment drops a cast between floating kinds on
-       its right side; assigning to _FLAGS (register pseudo-variable 0xFFFF) pushes the value
+       its right side; assigning to _FLAGS (pseudo-variable 0xFFFF) pushes the value
        and pops it into the flags (op 0x74). */
     case EOP_ASSIGN: /* 1BCD */
         item=EXPR_W(node,EXPR_LEFT);
         if(EXPR_W(node,EXPR_KIND)==TK_UNION || EXPR_W(node,EXPR_KIND)==TK_STRUCT)
             return GENERATE_STRUCT_ASSIGN(node,mode);
         else if(EXPR_W(item,EXPR_OP)==0x33) return GENERATE_BITFIELD_STORE(item,EXPR_W(node,EXPR_RIGHT),mode);
-        if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) {
-            register unsigned int right=EXPR_W(node,EXPR_RIGHT);
+        else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) {
+            unsigned int right=EXPR_W(node,EXPR_RIGHT);
             if(EXPR_W(right,EXPR_OP)==0x35) {
-                register unsigned int child=EXPR_W(right,EXPR_LEFT);
+                unsigned int child=EXPR_W(right,EXPR_LEFT);
                 if(EXPR_FLAGS[EXPR_W(child,EXPR_KIND)]&2) EXPR_W(node,EXPR_RIGHT)=child;
             }
-            break;
+        } else if(EXPR_W(item,EXPR_OP)==4 && SYMBOL_INDEX_HOOK(EXPR_W(item,EXPR_LEFT))==0xFFFF) {
+            result.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
+            NEW_CODE_NODE(0x94,0,result.words.low,0);
+            NEW_CODE_NODE(0x74,0,0,0);
+            return result.value;
         }
-        if(EXPR_W(item,EXPR_OP)!=4 || SYMBOL_INDEX_HOOK(EXPR_W(item,EXPR_LEFT))!=0xFFFF) break;
-        result.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
-        NEW_CODE_NODE(0x94,0,result.words.low,0);
-        NEW_CODE_NODE(0x74,0,0,0);
-        return result.value;
+        break;
     case EOP_ADDR: /* 1CA4 */
         if(EXPR_FLAGS[EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)]&2) CODE_OUTPUT_FLAGS|=2;
         return GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),(unsigned char)EXPR_W(node,EXPR_KIND));
@@ -212,16 +205,12 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
     case EOP_MUL_ASSIGN:case EOP_SHL_ASSIGN:case EOP_SHR_ASSIGN: /* 1E5C */
         if((EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) && ((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)>7 || mode)) {
             node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
-            break;
-        }
-        if(EXPR_W(node,EXPR_KIND)==TK_LONG || EXPR_W(node,EXPR_KIND)==TK_ULONG) node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
+        } else if(EXPR_W(node,EXPR_KIND)==TK_LONG || EXPR_W(node,EXPR_KIND)==TK_ULONG) node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
         break;
     case EOP_ADD_ASSIGN:case EOP_SUB_ASSIGN: /* 1EA4 */
         if((EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) && ((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)>7 || mode)) {
             node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
-            break;
-        }
-        if(!HUGE_PTR_AHSHIFT_MODE && EXPR_W(node,EXPR_KIND)==TK_HUGE_PTR)
+        } else if(!HUGE_PTR_AHSHIFT_MODE && EXPR_W(node,EXPR_KIND)==TK_HUGE_PTR)
             EXPR_W(node,EXPR_LEFT)=DECAY_TO_POINTER_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),EXPR_W(node,EXPR_LEFT),1);
         break;
     /* Long shifts by the constants 16 and 1 are done inline: by 16 the words just move (CWD
@@ -276,6 +265,14 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         node=NEW_EXPR_NODE_HOOK(0x25,EXPR_W(item,EXPR_TYPE),node,temporary);
         /* fall through */
     case EOP_QUESTION: /* 2100 */
+    {
+        EmissionPair right_pair;
+        unsigned int first_expression;
+        unsigned char expression_kind;
+        unsigned int second_expression;
+        unsigned int join_label;
+        unsigned int alternate_label;
+
         first_expression=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_LEFT);
         expression_kind=(unsigned char)EXPR_W(first_expression,EXPR_KIND);
         second_expression=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_RIGHT);
@@ -316,6 +313,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         }
         return result.value;
     }
+    }
     /* Common generic handler22E7; rewritten nodes deliberately reach here without redispatch. */
     if((EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MOD) && (EXPR_W(node,EXPR_KIND)==TK_LONG || EXPR_W(node,EXPR_KIND)==TK_ULONG))
         NEW_CONSTANT_NODE(6,0x55UL);
@@ -330,7 +328,7 @@ union Result { unsigned long value; struct { unsigned int low,high; } words; };
 /* EMIT_RETURN_VALUE: generates 'return node;' value and moves it where the caller expects
    it: AX (op 0xB5 with the low word only), DX:AX for longs and far pointers, the 8087 for
    floats (op 0xB4). */
-void far pascal EMIT_RETURN_VALUE(register unsigned int node)
+void far pascal EMIT_RETURN_VALUE(unsigned int node)
 {
     union Result result;
         result.value=GENERATE_EXPRESSION(LABEL_REGISTER_NEED(node),1);
@@ -364,9 +362,9 @@ extern void far pascal GEN_FPU_COMPARE(unsigned int, unsigned int);
    the two words of a long or far pointer; TEST of the operands of an AND node; nothing
    extra when the last operation already set the flags (RESULT_SETS_FLAGS); otherwise CMP
    with 0; floating values are compared with 0.0 on the 8087 (GEN_FPU_COMPARE with FLDZ). */
-void far pascal EMIT_TEST_ZERO(register unsigned int node)
+void far pascal EMIT_TEST_ZERO(unsigned int node)
 {
-    register unsigned int item;
+    unsigned int item;
     unsigned int other;
     unsigned long first;
     unsigned long second;
@@ -431,7 +429,7 @@ void far pascal EMIT_TEST_ZERO(register unsigned int node)
 #undef HIGH
 
 /* ---- STAOV048 (listing ovr_1d5e_a195:25FC) ---- */
-/* SEGMENT_REGISTER_CODE: the segment register a pointer of segment kind 'value' (from the
+/* SEGMENT_REGISTER_CODE: the segment a pointer of segment kind 'value' (from the
    type flags) is relative to: 1 ES (12), 2 CS (14), 3 SS (15), 4 DS (13), else 0xFF. */
 signed char far pascal SEGMENT_REGISTER_CODE(unsigned int value)
 {
@@ -452,8 +450,8 @@ signed char far pascal SEGMENT_REGISTER_CODE(unsigned int value)
 /* ---- STAOV049 (listing ovr_1d5e_a195:262D) ---- */
 static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first, unsigned int second);
 static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int mode, unsigned int node);
-static int near pascal IS_IMMEDIATE_OPERAND(register unsigned int value);
-static int near pascal COMPARE_OP_TO_JUMP(register unsigned int index, int kind);
+static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value);
+static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind);
 void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value);
 extern unsigned int EXPR_POOL_SEG; extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int far pascal LABEL_REGISTER_NEED(unsigned int);
@@ -600,37 +598,41 @@ extern unsigned int FLOW_BLOCK_POOL_SEG;
 static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first,
                                                unsigned int second)
 {
-    _BX = CURRENT_CODE_BLOCK;
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX))[3] =
-        CODE_OP_NEXT_INDEX - ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX))[2];
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX))[4] = first;
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX))[8] = second;
+    CNODE_W(CURRENT_CODE_BLOCK,CNODE_OP_COUNT) =
+        CODE_OP_NEXT_INDEX - CNODE_W(CURRENT_CODE_BLOCK,CNODE_FIRST_OP);
+    CNODE_W(CURRENT_CODE_BLOCK,CNODE_JUMP_KIND) = first;
+    CNODE_W(CURRENT_CODE_BLOCK,CNODE_TARGET) = second;
     return CURRENT_CODE_BLOCK;
 }
 
 /* ---- STAOV051 (listing ovr_1d5e_a195:2AC9) ---- */
-#pragma option -O-   /* STAOV051 was compiled without -O */
 extern unsigned int EXPR_POOL_SEG;
-extern int far pascal LOG2_POWER_OF_TWO(unsigned int, unsigned int);
+extern int far pascal LOG2_POWER_OF_TWO(unsigned long);
 
 
 /* FLAGS_BIT_TEST_JUMP_KIND: for '(_FLAGS & mask) == 0' or '!= 0' ('mode' 10 or 11) with a
    one-bit mask of a CPU flag (carry, parity, zero, sign or overflow), returns the jump kind
    that tests that flag directly; otherwise generates EMIT_TEST_ZERO and returns 'mode'. */
-static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(register unsigned int mode,
-                                             register unsigned int node)
+static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int mode,
+                                             unsigned int node)
 {
     unsigned int child;
     int value;
 
-            if (mode != 10 && mode != 11) goto fallback;
-    _ES = EXPR_POOL_SEG;
-    child = ES_W(node, EXPR_RIGHT);
-    if (ES_W(child, EXPR_OP) != 2) goto fallback;
-    _BX = child;
-    _ES = EXPR_POOL_SEG;
-    value = LOG2_POWER_OF_TWO(ES_W(_BX, EXPR_RIGHT), ES_W(_BX, EXPR_LEFT));
-    if (value < 0) goto fallback;
+    if (mode != 10 && mode != 11) {
+        EMIT_TEST_ZERO(node);
+        return mode;
+    }
+    child = EXPR_W(node, EXPR_RIGHT);
+    if (EXPR_W(child, EXPR_OP) != 2) {
+        EMIT_TEST_ZERO(node);
+        return mode;
+    }
+    value = LOG2_POWER_OF_TWO(EXPR_L(child, EXPR_VALUE));
+    if (value < 0) {
+        EMIT_TEST_ZERO(node);
+        return mode;
+    }
     switch (value) {
     case 0:
         return mode == 10 ? 13 : 12;
@@ -643,13 +645,10 @@ static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(register unsigned int m
     case 11:
         return mode == 10 ? 15 : 14;
     }
-fallback:
     EMIT_TEST_ZERO(node);
-    /* Return through AX without the extra unoptimized return jump. */
-    _AX = mode;
+    return mode;
 }
 
-#pragma option -O
 /* ---- STAOV052 (listing ovr_1d5e_a195:2B9C) ---- */
 extern unsigned int EXPR_POOL_SEG;
 
@@ -658,7 +657,7 @@ extern unsigned int EXPR_POOL_SEG;
    'node' already leaves the zero flag matching its result, so no compare with 0 is needed:
    add or subtract (1 by 1 as INC/DEC, value 4), or, xor, the in-place forms (3 for += 1
    and -= 1). 0 for unsigned kinds (EXPR_FLAGS 0x20). */
-static unsigned int near pascal RESULT_SETS_FLAGS(register unsigned int node)
+static unsigned int near pascal RESULT_SETS_FLAGS(unsigned int node)
 {
         if (EXPR_FLAGS[EXPR_W(node, EXPR_KIND)] & 0x20)
         return 0;
@@ -667,8 +666,7 @@ static unsigned int near pascal RESULT_SETS_FLAGS(register unsigned int node)
         case 8:
         case 9:
             if (EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_OP) == 2) {
-                _BX = EXPR_W(node, EXPR_RIGHT);
-                if (EXPR_W(_BX, EXPR_RIGHT) == 0 && EXPR_W(_BX, EXPR_LEFT) == 1)
+                if (EXPR_L(EXPR_W(node, EXPR_RIGHT), EXPR_VALUE) == 1L)
                     return 4;
             }
         case 0x10:
@@ -677,8 +675,7 @@ static unsigned int near pascal RESULT_SETS_FLAGS(register unsigned int node)
         case 0x13:
         case 0x14:
             if (EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_OP) == 2) {
-                _BX = EXPR_W(node, EXPR_RIGHT);
-                if (EXPR_W(_BX, EXPR_RIGHT) == 0 && EXPR_W(_BX, EXPR_LEFT) == 1)
+                if (EXPR_L(EXPR_W(node, EXPR_RIGHT), EXPR_VALUE) == 1L)
                     return 3;
             }
         case 0x1A:
@@ -696,7 +693,7 @@ extern unsigned int EXPR_POOL_SEG;
 #define N(n) ((unsigned int far *)MK_FP(EXPR_POOL_SEG, (n)))
 /* IS_IMMEDIATE_OPERAND: looking through casts, 1 for a constant, 3 for the address of a
    symbol, else 0 (word 5 of a node is EXPR_LEFT). */
-static int near pascal IS_IMMEDIATE_OPERAND(register unsigned int value)
+static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value)
 {
     while (*N(value) == 0x35)
         value = N(value)[5];
@@ -715,7 +712,7 @@ static int near pascal IS_IMMEDIATE_OPERAND(register unsigned int value)
 /* COMPARE_OP_TO_JUMP: the jump kind for comparison operator 'index' on value kind 'kind':
    from the table at DS:5268 for signed kinds (char, short, int, long, enum), else from
    DS:5262 (unsigned comparisons). */
-static int near pascal COMPARE_OP_TO_JUMP(register unsigned int index, int kind)
+static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind)
 {
     switch (kind) {
     case 1:
@@ -751,7 +748,7 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsig
    too low. */
 void far pascal EMIT_STACK_CHECK(void)
 {
-    register unsigned int item,block;
+    unsigned int item,block;
     unsigned int code_segment,overflow_label,check_block,operand_node,condition,limit_symbol,done_label;
     code_segment=FIND_SEGMENT(FUNCTION_CODE_SEGMENT);
     _BX=code_segment;
@@ -809,9 +806,9 @@ extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
    into an integer and 1 is returned so the caller pushes it as such; otherwise its
    address goes to DX:AX, its even size to CX, the helper STR_SPUSH copies it onto the
    stack (the stack grows by the size, op 0xAE with -size) and 0 is returned. */
-unsigned int far pascal PUSH_STRUCT_VALUE(register unsigned int node)
+unsigned int far pascal PUSH_STRUCT_VALUE(unsigned int node)
 {
-    register unsigned int index;
+    unsigned int index;
     unsigned long value;
         index = SIZE_OF_TYPE_CHECKED_HOOK(*((unsigned int far *)MK_FP(EXPR_POOL_SEG, node + EXPR_TYPE)));
     if (index == 4 || index == 2 || index == 1) {
@@ -841,7 +838,7 @@ extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
    the value of the assignment, when 'mode' wants it, is the target generated again. */
 unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int mode)
 {
-    register unsigned int node2,cursor;
+    unsigned int node2,cursor;
     unsigned int right;
     unsigned int size;
     unsigned long first;
@@ -877,9 +874,9 @@ extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 /* NARROW_STRUCT_TO_SCALAR: retypes struct node 'node' of 1, 2 or 4 bytes as unsigned
    char, unsigned int or unsigned long, and does the same through struct assignments
    (op 0x34 becomes plain assignment 0x12) to both sides. */
-static void near pascal NARROW_STRUCT_TO_SCALAR(register unsigned int node)
+static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node)
 {
-    register unsigned int size;
+    unsigned int size;
     unsigned char kind;
 
     size = SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node, EXPR_TYPE));
@@ -914,8 +911,8 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsig
 void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value)
 {
     char buffer[32];
-    register unsigned int saved = value;
-    register unsigned int name;
+    unsigned int saved = value;
+    unsigned int name;
     if (OPTION_MEMORY_MODEL == 0 || (ASM_OUTPUT_FLAGS & 8) != 0)
         STRING_COPY(buffer,(char far *)MK_FP(_DS,(unsigned)(STR_N)));
     else
@@ -933,7 +930,7 @@ extern unsigned int EXPR_POOL_SEG;
 
 /* EMIT_OPERATOR_HELPER: calls the helper for operator node 'value' from
    OPERATOR_HELPER_NAME_TABLE, indexed by operator*4 + value kind*2 bytes. */
-void far pascal EMIT_OPERATOR_HELPER(register unsigned int value)
+void far pascal EMIT_OPERATOR_HELPER(unsigned int value)
 {
         _BX = ((unsigned int far *)MK_FP(EXPR_POOL_SEG, value))[0];
     _BX <<= 2;
@@ -953,10 +950,10 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsign
 /* GENERATE_DEREF_OF_ADDRESS: '*(&node + amount)' read as the type of 'first'. When 'node'
    is 3 bytes or more than 4 the address is formed and read normally. Otherwise the value
    is generated and the wanted part taken from its registers, assuming it sits in DX:AX
-   (probably a small struct returned by a function): byte 'amount' as register AL, AH, DL
-   or DH (register ops 7 with 0-3), the high word, or the middle two bytes moved into AX. */
-static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(register unsigned int first, unsigned int node,
-                                      register unsigned int amount)
+   (probably a small struct returned by a function): byte 'amount' as AL, AH, DL
+   or DH (ops 7 with 0-3), the high word, or the middle two bytes moved into AX. */
+static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int first, unsigned int node,
+                                      unsigned int amount)
 {
     unsigned int type;
     unsigned long result;
@@ -967,7 +964,7 @@ static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(register unsigned int
         if (amount)
             LOW(result) = NEW_CODE_NODE(0x1F,0,LOW(result),
                                       NEW_CONSTANT_NODE(10,(unsigned long)amount));
-        return GENERATE_INDIRECT_LOAD(first,HIGH(result),LOW(result));
+        return GENERATE_INDIRECT_LOAD(first,result);
     }
     switch (EXPR_W(first,EXPR_KIND)) {
     case 3: case 4: case 5: case 6: case 13: case 14:
@@ -977,15 +974,10 @@ static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(register unsigned int
                                  NEW_CODE_NODE(8,0,1,0));
             NEW_CODE_NODE(0x9B,2,NEW_CODE_NODE(8,0,1,0),
                                  NEW_CODE_NODE(8,0,2,0));
-            _AX = NEW_CONSTANT_NODE(0xC2,0L);
-            LOW(result) = _AX;
+            LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
             break;
         case 2:
-            _AX = HIGH(result);
-            LOW(result) = _AX;
-            break;
-        default:
-            break;
+            LOW(result) = HIGH(result);
         }
         HIGH(result) = 0;
         break;
@@ -1004,7 +996,6 @@ static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(register unsigned int
 #undef HIGH
 
 /* ---- STAOV062 (listing ovr_1d5e_a195:3340) ---- */
-#pragma option -O-   /* STAOV062 was compiled without -O */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *, unsigned int);
 extern void far cdecl REPORT_FATAL(unsigned int);
@@ -1019,9 +1010,9 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int, unsigned int, uns
    is a copy of the old value (ops 0x97+ / 0x98 / 0x99), then the variable is decreased in
    place by the right operand (SUB/SBB for longs; for huge pointers inline with __AHSHIFT,
    named at DS:52FD, or through the helpers STR_PDEA/STR_PINA). */
-static unsigned long near pascal GENERATE_POST_DECREMENT(register unsigned int node)
+static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node)
 {
-    register unsigned int item;
+    unsigned int item;
     unsigned long result, first, second;
     unsigned int temp1, temp2;
         first = GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
@@ -1051,30 +1042,35 @@ static unsigned long near pascal GENERATE_POST_DECREMENT(register unsigned int n
             HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
             temp1 = NEW_CONSTANT_NODE(10,0L);
             temp2 = NEW_VARIABLE_NODE(13,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
-            NEW_CODE_NODE(EXPR_W(node,EXPR_OP)==0x23 ? 0x1D : 0x26,0x12,LOW(first),LOW(second));
-            item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+            if (EXPR_W(node,EXPR_OP)==0x23) {
+                NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+            } else {
+                NEW_CODE_NODE(0x26,0x12,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+            }
             item = NEW_CODE_NODE(0x45,0,item,temp2);
             NEW_CODE_NODE(0x28,2,HIGH(first),item);
-        } else {
+            break;
+        } else
             first = GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),15);
-            NEW_CONSTANT_NODE(6,0x40L);
-            NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
-            NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
-            EMIT_HELPER_CALL(EXPR_W(node,EXPR_OP)==0x24 ? STR_PDEA : STR_PINA,0x1055);
-            LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
-            HIGH(result) = NEW_CONSTANT_NODE(0xC3,0L);
-        }
+        NEW_CONSTANT_NODE(6,0x40L);
+        NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
+        NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
+        if (EXPR_W(node,EXPR_OP)==0x24)
+            EMIT_HELPER_CALL(STR_PDEA,0x1055);
+        else
+            EMIT_HELPER_CALL(STR_PINA,0x1055);
+        LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
+        HIGH(result) = NEW_CONSTANT_NODE(0xC3,0L);
+        break;
     }
-    /* The unoptimized original returns directly through DX:AX. */
-    _DX = HIGH(result);
-    _AX = LOW(result);
+    return result;
 }
 #undef LOW
 #undef HIGH
 
-#pragma option -O
 /* ---- STAOV063 (listing ovr_1d5e_a195:35D1) ---- */
-#pragma option -O-   /* STAOV063 was compiled without -O */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *, unsigned int);
 extern void far cdecl REPORT_FATAL(unsigned int);
@@ -1086,9 +1082,9 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int, unsigned int, uns
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
 /* GENERATE_POST_INCREMENT: x++, the same with ADD/ADC. */
-static unsigned long near pascal GENERATE_POST_INCREMENT(register unsigned int node)
+static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node)
 {
-    register unsigned int item;
+    unsigned int item;
     unsigned long result, first, second;
     unsigned int temp2, temp1;
         first = GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
@@ -1118,30 +1114,34 @@ static unsigned long near pascal GENERATE_POST_INCREMENT(register unsigned int n
             HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
             temp1 = NEW_CONSTANT_NODE(10,0L);
             temp2 = NEW_VARIABLE_NODE(13,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
-            NEW_CODE_NODE(EXPR_W(node,EXPR_OP)==0x23 ? 0x1D : 0x26,0x12,LOW(first),LOW(second));
-            item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+            if (EXPR_W(node,EXPR_OP)==0x23) {
+                NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+            } else {
+                NEW_CODE_NODE(0x26,0x12,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+            }
             item = NEW_CODE_NODE(0x45,0,item,temp2);
             NEW_CODE_NODE(0x1F,2,HIGH(first),item);
-        } else {
+            break;
+        } else
             first = GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),15);
-            NEW_CONSTANT_NODE(6,0x40L);
-            NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
-            NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
-            EMIT_HELPER_CALL(EXPR_W(node,EXPR_OP)==0x24 ? STR_PDEA : STR_PINA,0x1055);
-            LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
-            HIGH(result) = NEW_CONSTANT_NODE(0xC3,0L);
-        }
+        NEW_CONSTANT_NODE(6,0x40L);
+        NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
+        NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
+        if (EXPR_W(node,EXPR_OP)==0x24)
+            EMIT_HELPER_CALL(STR_PDEA,0x1055);
+        else
+            EMIT_HELPER_CALL(STR_PINA,0x1055);
+        LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
+        HIGH(result) = NEW_CONSTANT_NODE(0xC3,0L);
     }
-    /* The unoptimized original returns directly through DX:AX. */
-    _DX = HIGH(result);
-    _AX = LOW(result);
+    return result;
 }
 #undef LOW
 #undef HIGH
 
-#pragma option -O
 /* ---- STAOV064 (listing ovr_1d5e_a195:3862) ---- */
-#pragma option -O-   /* STAOV064 was compiled without -O */
 extern unsigned int EXPR_POOL_SEG;
 
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
@@ -1151,50 +1151,52 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int, unsigned int, uns
 
 /* GENERATE_ADDRESS_OF: the address of object 'node' as a pointer of kind 'mode' (13 near:
    the offset only, 14 _seg: the segment only, 15/16 far and huge: both). '&*p' is just p.
-   The segment is that of the symbol (op 12) for a global, else SS (register 15); for
+   The segment is that of the symbol (op 12) for a global, else SS (15); for
    expression op 7 the offset is the parameter area (op 14). */
-static unsigned long near pascal GENERATE_ADDRESS_OF(register unsigned int node, unsigned char mode)
+static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned char mode)
 {
-    register unsigned int item;
+    unsigned int item;
     unsigned int other;
     unsigned long result;
-        _ES = EXPR_POOL_SEG;
-    if (ES_W(node,EXPR_OP) == 0x31)
-        return GENERATE_EXPRESSION(ES_W(node,EXPR_LEFT),1);
+    if (EXPR_W(node,EXPR_OP) == 0x31)
+        return GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
     if (mode != 0x0D) {
-        _ES = EXPR_POOL_SEG;
-        item = ES_W(node,EXPR_OP) == 1
-            ? NEW_VARIABLE_NODE(12,ES_W(node,EXPR_LEFT),ES_W(node,EXPR_RIGHT),ES_B(node,EXPR_QUAL_FLAGS))
-            : NEW_CODE_NODE(8,0,15,0);
+        if (EXPR_W(node,EXPR_OP) == 1)
+            item = NEW_VARIABLE_NODE(12,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+        else
+            item = NEW_CODE_NODE(8,0,15,0);
     }
     if (EXPR_W(node,EXPR_OP) == 7) {
         LOW(result) = NEW_CONSTANT_NODE(14,0L);
         HIGH(result) = item;
-    } else {
-        if (mode != 0x0E) {
-            _ES = EXPR_POOL_SEG;
-            /* Both empty arms are retained in the original code. */
-            if (ES_W(node,EXPR_OP) == 1) ; else ;
-            other = NEW_VARIABLE_NODE(13,
-                *((unsigned int far *)MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT)),
-                ES_W(node,EXPR_RIGHT),ES_B(node,EXPR_QUAL_FLAGS));
-        }
-        switch (mode) {
-        case 14: LOW(result) = item; goto zero;
-        case 15:
-        case 16: LOW(result) = other; HIGH(result) = item; break;
-        case 13: LOW(result) = other;
-zero:   HIGH(result) = 0;
-        }
+        return result;
     }
-    /* Leave the long result in DX:AX without an extra return jump. */
-    _DX = HIGH(result);
-    _AX = LOW(result);
+    if (mode != 0x0E) {
+        /* The original has the same call in both arms. */
+        if (EXPR_W(node,EXPR_OP) == 1)
+            other = NEW_VARIABLE_NODE(13,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+        else
+            other = NEW_VARIABLE_NODE(13,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+    }
+    switch (mode) {
+    case 14:
+        LOW(result) = item;
+        HIGH(result) = 0;
+        break;
+    case 15:
+    case 16:
+        LOW(result) = other;
+        HIGH(result) = item;
+        break;
+    case 13:
+        LOW(result) = other;
+        HIGH(result) = 0;
+    }
+    return result;
 }
 #undef LOW
 #undef HIGH
 
-#pragma option -O
 /* ---- STAOV065 (listing ovr_1d5e_a195:395C) ---- */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
@@ -1202,9 +1204,9 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                            unsigned int, unsigned int);
 
 /* DEFAULT_SEGMENT_NODE: for a dereference 'node' through a near pointer whose type names
-   a segment (type flags 1 ES, 2 CS, 3 SS), a register op for that segment register; else
+   a segment (type flags 1 ES, 2 CS, 3 SS), a op for that segment register; else
    0 (the default DS). */
-unsigned int far pascal DEFAULT_SEGMENT_NODE(register unsigned int node)
+unsigned int far pascal DEFAULT_SEGMENT_NODE(unsigned int node)
 {
     unsigned int kind;
     if (EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_KIND) == 13) {
@@ -1222,52 +1224,49 @@ unsigned int far pascal DEFAULT_SEGMENT_NODE(register unsigned int node)
 }
 
 /* ---- STAOV066 (listing ovr_1d5e_a195:39DC) ---- */
-#pragma option -r-   /* STAOV066 was compiled without register variables */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
 extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                            unsigned int, unsigned int);
 
-#define LOW(v) (((volatile unsigned int near *)&(v))[0])
-#define HIGH(v) (((volatile unsigned int near *)&(v))[1])
+#define LOW(v) (((unsigned int near *)&(v))[0])
+#define HIGH(v) (((unsigned int near *)&(v))[1])
 
-/* GENERATE_INDIRECT_LOAD: reads the object 'node' points to, given the address as offset
-   op 'low' and segment op 'high' (0 for the default): one indirect op of the node's kind,
+/* GENERATE_INDIRECT_LOAD: reads the object 'node' points to, given 'address', an offset op
+   (low word) and a segment op (high word, 0 for the default): one indirect op of the node's kind,
    or two (0x16 low word, 0x1B high word) for 32-bit values; a struct or union result is
    the address itself (with the segment its near pointer type implies, or offset 0 for a
    _seg pointer). */
-static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node,
-                                              unsigned int high,
-                                              unsigned int low)
+static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsigned long address)
 {
-    volatile unsigned long result;
-    _SI = node;
-    switch (EXPR_W(_SI, EXPR_KIND)) {
+    unsigned long result;
+
+    switch (EXPR_W(node, EXPR_KIND)) {
     default:
         HIGH(result) = 0;
-        if (!high)
-            high = DEFAULT_SEGMENT_NODE(_SI);
-        LOW(result) = NEW_CODE_NODE(CODE_OP_FOR_NODE(_SI), 0, low, high);
+        if (!HIGH(address))
+            HIGH(address) = DEFAULT_SEGMENT_NODE(node);
+        LOW(result) = NEW_CODE_NODE(CODE_OP_FOR_NODE(node), 0, LOW(address), HIGH(address));
         break;
     case 7: case 8: case 15: case 16:
-        if (!high)
-            high = DEFAULT_SEGMENT_NODE(_SI);
-        HIGH(result) = NEW_CODE_NODE(0x1B, 0, low, high);
-        LOW(result) = NEW_CODE_NODE(0x16, 0, low, high);
+        if (!HIGH(address))
+            HIGH(address) = DEFAULT_SEGMENT_NODE(node);
+        HIGH(result) = NEW_CODE_NODE(0x1B, 0, LOW(address), HIGH(address));
+        LOW(result) = NEW_CODE_NODE(0x16, 0, LOW(address), HIGH(address));
         break;
     case 19: case 20:
-        _SI = EXPR_W(_SI, EXPR_LEFT);
-        if (EXPR_W(_SI, EXPR_KIND) == 13) {
-            LOW(result) = low;
+        node = EXPR_W(node, EXPR_LEFT);
+        if (EXPR_W(node, EXPR_KIND) == 13) {
+            LOW(result) = LOW(address);
             HIGH(result) = NEW_CODE_NODE(8, 0,
-                SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(_SI, EXPR_TYPE))), 0);
+                SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(node, EXPR_TYPE))), 0);
         } else {
-            if (EXPR_W(_SI, EXPR_KIND) == 14) {
-                HIGH(result) = low;
+            if (EXPR_W(node, EXPR_KIND) == 14) {
+                HIGH(result) = LOW(address);
                 LOW(result) = NEW_CONSTANT_NODE(10, 0L);
             } else {
-                result = ((unsigned long)high << 16) | low;
+                result = address;
             }
         }
     }
@@ -1276,7 +1275,6 @@ static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node,
 #undef LOW
 #undef HIGH
 
-#pragma option -r
 /* ---- STAOV067 (listing ovr_1d5e_a195:3AF9) ---- */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
@@ -1288,7 +1286,7 @@ extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 /* GEN_DEREF_FAR_ADD_ASSIGN: for '*(p += n)' or '*(p -= n)' with a far pointer p, adds in
    place and returns a copy of p's new value as the address; returns low word 0 when
    'node' is not that shape (the high word is then left unset, as in the original). */
-static unsigned long near pascal GEN_DEREF_FAR_ADD_ASSIGN(register unsigned int node)
+static unsigned long near pascal GEN_DEREF_FAR_ADD_ASSIGN(unsigned int node)
 {
     unsigned long result;
     unsigned long left;

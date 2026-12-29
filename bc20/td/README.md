@@ -1,4 +1,4 @@
-# bc20/td: Turbo Debugger 2.5's TD.EXE
+# bc20/td: Turbo Debugger 2.51's TD.EXE
 
 TD.EXE is the debugger that shipped with Borland C++ 2.0: 433,008 bytes, written mostly in C, with 175 code segments of
 which 123 are overlays. **`make build` compiles all of it from source and links it, and the result is byte-identical to Borland's file.**

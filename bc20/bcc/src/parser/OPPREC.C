@@ -33,6 +33,7 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- INIT_EXPR_PARSER (listing CCD0) ---- */
 #include <dos.h>
@@ -47,7 +48,8 @@ static void near pascal INIT_EXPR_PARSER(void)
     OPERATOR_STACK_DEPTH=0;
     OPERATOR_STACK_OFFSET=POOL_ALLOC_REUSE(&OPERATOR_STACK_POOL,0x100);
     OPERAND_LIST_BASE=REPORT_EXPR_ERROR_PLAIN(0,0);
-    OPERAND_LIST_HEAD=OPERAND_LIST_BASE=MAKE_LIST_NODE(OPERAND_LIST_BASE,0);
+    OPERAND_LIST_BASE=MAKE_LIST_NODE(OPERAND_LIST_BASE,0);
+    OPERAND_LIST_HEAD=OPERAND_LIST_BASE;
 }
 
 /* ---- END_EXPR_PARSER (listing CD0C) ---- */
@@ -176,15 +178,15 @@ static void near pascal REDUCE_OPERATOR(void)
             PUSH_OPERATOR(next);
             REPORT_CURRENT_TOKEN(MSG_EXPRESSION_SYNTAX);
             IN_ERROR_RECOVERY=1;
-            break;
-        }
-        node=MAKE_BINARY_NODE(3,0,0);
-        if(next==0x60) {
-            EXPR_W(node,EXPR_OP)=EOP_DELETE;
-            EXPR_W(node,EXPR_LEFT)=POP_OPERAND();
         } else {
-            EXPR_W(node,EXPR_RIGHT)=POP_OPERAND();
-            EXPR_W(node,EXPR_LEFT)=POP_OPERAND();
+            node=MAKE_BINARY_NODE(3,0,0);
+            if(next==0x60) {
+                EXPR_W(node,EXPR_OP)=EOP_DELETE;
+                EXPR_W(node,EXPR_LEFT)=POP_OPERAND();
+            } else {
+                EXPR_W(node,EXPR_RIGHT)=POP_OPERAND();
+                EXPR_W(node,EXPR_LEFT)=POP_OPERAND();
+            }
         }
         break;
     case 0x63:
@@ -322,6 +324,7 @@ static void near pascal REDUCE_OPERATOR(void)
     default:
         REPORT_CURRENT_TOKEN(MSG_EXPRESSION_SYNTAX);
         IN_ERROR_RECOVERY=1;
+        break;
     }
     if(node) OPERAND_LIST_HEAD=MAKE_LIST_NODE(node,OPERAND_LIST_HEAD);
 }
@@ -356,6 +359,26 @@ static unsigned int near pascal PARSE_MEMBER_OPERATOR(void)
     EXPR_W(node,EXPR_RIGHT)=type;
     return node;
 }
+
+#ifdef IDE
+/* In a debugger expression: '.module.name' (the current token is the first point), a
+   name of another module.  Returns the node. */
+static unsigned int near pascal PARSE_MODULE_NAME(void)
+{
+    unsigned int module;
+    unsigned int name;
+
+    ADVANCE_TOKEN();
+    module=(unsigned int)CURRENT_TOKEN_VALUE;
+    ADVANCE_TOKEN();
+    if(CURRENT_TOKEN!=0x2F) _REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+    ADVANCE_TOKEN();
+    if(CURRENT_TOKEN!=TOK_IDENT) _REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+    name=(unsigned int)CURRENT_TOKEN_VALUE;
+    ADVANCE_TOKEN();
+    return MAKE_MODULE_NAME_NODE(module,name);
+}
+#endif
 
 /* ---- X022_05 (listing D3A2) ---- */
 #include <dos.h>
@@ -438,9 +461,19 @@ static unsigned int near pascal PARSE_IDENTIFIER(void)
 {
     unsigned int type;
     struct C77Record6 where;
+#ifdef IDE
+    unsigned int node;
+#endif
     struct C24Token token;
 
     if(CURRENT_TOKEN!=TOK_IDENT) return REPORT_EXPR_ERROR_PLAIN(MSG_IDENTIFIER_EXPECTED,0);
+#ifdef IDE
+    if(!COMPILING) {        /* a name of the program being debugged */
+        node=MAKE_DEBUG_NAME_NODE((unsigned int)CURRENT_TOKEN_VALUE,0,0);
+        ADVANCE_TOKEN();
+        return node;
+    } else
+#endif
     type=LOOKUP_NAME((unsigned int)CURRENT_TOKEN_VALUE);
     token=TOKEN;
     where.first=CURRENT_TOKEN_FILE;
@@ -497,6 +530,10 @@ static unsigned int near pascal PARSE_LITERAL(void)
         node=MAKE_REAL_CONSTANT(BCC_TYPE_PTR[CURRENT_TOKEN_FLAGS],(C40RealStorage far *)&CURRENT_TOKEN_VALUE);
         break;
     case 0x34:
+        if(!COMPILING) {
+            ADVANCE_TOKEN();
+            return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SYNTAX,0);
+        }
         COLLECT_STRING_LITERAL(&value,&width);
         node=MAKE_SYMBOL_NODE(STRING_LITERAL_SYMBOL);
         EXPR_B(node,EXPR_NODE_FLAGS)|=1;
@@ -570,8 +607,7 @@ static unsigned char far pascal IS_CAST_AHEAD(void)
 {
     PEEK_TOKEN();
     if(!TOKEN_IS_TYPE_START((void far *)&TOKEN_TYPE) || TOKEN_TYPE==0x2B) return 0;
-    if(CPP_MODE) return IS_PAREN_TYPE_NAME(3);
-    return 1;
+    return CPP_MODE ? IS_PAREN_TYPE_NAME(3) : 1;
 }
 
 /* ---- PARSE_CAST_TYPE (listing D7D8) ---- */
@@ -662,7 +698,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
     register int tok;
     register unsigned int node;
 
-    if(!(TYPE_FLAGS[CURRENT_TOKEN]&EXPR_START_FLAG_MASK)) {
+    if(!(TYPE_FLAGS[CURRENT_TOKEN]&EXPR_START_FLAG_MASK) && (COMPILING || CURRENT_TOKEN!=0x2F)) {
         result=REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_EXPECTED,0);
         IN_ERROR_RECOVERY=1;
     } else {
@@ -741,7 +777,12 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 break;
             case 0x72:
                 kind=0;
-                node=CTOR_THIS_SYMBOL==0 ? REPORT_EXPR_ERROR_PLAIN(MSG_THIS_CAN_ONLY_USED,0) : BUILD_THIS_NODE(CTOR_THIS_SYMBOL);
+#ifdef IDE
+                if(!COMPILING) node=MAKE_DEBUG_NAME_NODE(THIS_NAME,0,0);
+                else
+#endif
+                if(CTOR_THIS_SYMBOL==0) node=REPORT_EXPR_ERROR_PLAIN(MSG_THIS_CAN_ONLY_USED,0);
+                else node=BUILD_THIS_NODE(CTOR_THIS_SYMBOL);
                 ADVANCE_TOKEN();
                 expect=0;
                 prec=2;
@@ -763,6 +804,15 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 break;
             case 0x2F:
             case 0x30:
+#ifdef IDE
+                if(!COMPILING && expect && (PEEK_TOKEN(),TOKEN_TYPE)==TOK_IDENT) {
+                    node=PARSE_MODULE_NAME();
+                    kind=0;
+                    expect=0;
+                    prec=2;
+                    break;
+                }
+#endif
                 kind=1;
                 expect=0;
                 prec=BINARY_PRECEDENCE_BY_TOKEN[tok];
@@ -783,6 +833,10 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 expect=1;
                 break;
             case 0x69:
+#ifdef IDE
+                if(!COMPILING) _REPORT_ERROR(MSG_NO_NEW_AND_DELETE);
+                else ;
+#endif
                 expect=1;
                 prec=0x0A;
                 break;
@@ -801,8 +855,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
             /* ',': falls out with prec 0x7E (end of expression) unless a
                comma operator is allowed here. */
             case 0x08:
-                if(flag==0 && parens==0 && brackets==0 && questions==0) break;
-                else {
+                if(flag || parens || brackets || questions) {
                     expect=1;
                     prec=BINARY_PRECEDENCE_BY_TOKEN[tok];
                 }
@@ -927,6 +980,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                     }
                 }
                 expect=1;
+                break;
             }
             /* Reduce what binds tighter, then push this token's part. */
             while(!IN_ERROR_RECOVERY && STACK_PRECEDENCE_BY_OP[TOP()]<=prec) REDUCE_OPERATOR();
@@ -948,6 +1002,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                     if(node) OPERAND_LIST_HEAD=MAKE_LIST_NODE(node,OPERAND_LIST_HEAD);
                     if(!hold) ADVANCE_TOKEN();
                 }
+                break;
             }
         } while(prec!=0x7E);
         result=POP_OPERAND();
@@ -1029,6 +1084,7 @@ struct Pool { unsigned int segment,step,unit,used; };
 #define POOL(name) (*(struct Pool near *)&(name))
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
 
+#ifndef IDE       /* the IDE has it in another segment, 1322:0171 (see bc20/bc) */
 /* Resets the operator stack pool and both stacks for a new compile
    (called from INIT_PARSER). */
 void far pascal RESET_EXPR_PARSER(void)
@@ -1040,4 +1096,5 @@ void far pascal RESET_EXPR_PARSER(void)
     OPERAND_LIST_HEAD=0;
     OPERAND_LIST_BASE=0;
 }
+#endif
 #undef POOL

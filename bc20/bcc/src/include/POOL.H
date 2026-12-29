@@ -88,6 +88,7 @@
 #define PDEP_UL(r,o) (*(unsigned long far *)MK_FP(PCH_DEPENDENCY_POOL_SEG,(r)+(o)))
 #define PDEP_W(r,o) (*(unsigned int far *)MK_FP(PCH_DEPENDENCY_POOL_SEG,(r)+(o)))
 #define PDIR_W(r,o) (*(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG,(r)+(o)))
+#define PDIR_UL(r,o) (*(unsigned long far *)MK_FP(PREAMBLE_POOL_SEG,(r)+(o)))
 #define PSTOR_W(r,o) (*(unsigned int far *)MK_FP(STORAGE_POOL_SEG,(r)+(o)))
 #define QWORD_W(r,o) (*(unsigned int far *)MK_FP(QUEUED_WORD_POOL_SEG,(r)+(o)))
 #define RELOC_W(r,o) (*(unsigned int far *)MK_FP(RELOCATION_POOL_SEG,(r)+(o)))

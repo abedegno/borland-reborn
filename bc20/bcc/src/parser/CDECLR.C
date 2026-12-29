@@ -28,6 +28,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- STOVR83 (listing AAC0) ---- */
 static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int level);
@@ -120,7 +121,7 @@ struct Flags far pascal BCC_STMT_BEGIN(struct Flags flags)
             REPORT_ERROR(MSG_CONFLICTING_TYPE);flags.second=0;
         }
         NEXT();
-        LOGICAL_LINE=CURRENT_LINE;
+        MARK_LOGICAL_LINE();
     }
 }
 #undef NEXT
@@ -152,7 +153,9 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
     struct Flags local;
     unsigned int second;
     unsigned int node;
+#ifndef IDE
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
+#endif
     local=BCC_STMT_BEGIN(C_DECL_MODIFIERS);
     C_DECL_MODIFIERS.second=0;C_DECL_MODIFIERS.first=0;C_DECL_MODIFIERS.third=0;
     if(TOKEN_TYPE==0x18) {
@@ -195,7 +198,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
                 node=NEW_DECLARATOR_NODE(0,0L,0,0,0,local);
         }
     }
-    LOGICAL_LINE=CURRENT_LINE;
+    MARK_LOGICAL_LINE();
     if(TOKEN_TYPE!=1 && TOKEN_TYPE!=3 && local.second!=0 && local.second!=8 && local.second!=10 && local.second!=9)
         REPORT_ERROR(MSG_CONFLICTING_TYPE);
     array=0;
@@ -234,7 +237,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
             } else node=NEW_DECLARATOR_NODE(0x11,0L,node,0,array,local);
         }
         NEXT();
-        LOGICAL_LINE=CURRENT_LINE;
+        MARK_LOGICAL_LINE();
     }
     return node;
 }

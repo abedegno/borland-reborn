@@ -243,7 +243,6 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
     unsigned int kind;
     unsigned int model;
     unsigned char special;
-    unsigned int flags;
     register unsigned int result;
     special=0;
     if((EXPR_FLAGS[T(type,0)]&0x14) && (TB(type,13)&0x80))
@@ -274,11 +273,11 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
         break;
     case 0:
         if(T(type,0)==0x12) {
+            unsigned int flags;
             flags=TB(type,12);
             kind=(MODEL_FAR_CODE || (flags&1))?0x0F:0x0D;
         } else
             kind=MODEL_FAR_DATA?0x0F:0x0D;
-        break;
     }
     result=CREATE_TYPE(kind);
     if((EXPR_FLAGS[T(type,0)]&0x14) && (TB(type,2)&0x20))

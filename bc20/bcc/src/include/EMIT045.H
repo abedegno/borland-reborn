@@ -17,7 +17,6 @@ extern unsigned int (far pascal *NEW_CONST_NODE_HOOK)(unsigned int,unsigned long
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,unsigned int,unsigned int);
 extern void far cdecl REPORT_FATAL(unsigned int);
 extern void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int);
-extern unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int,unsigned int,unsigned int);
 extern unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int,unsigned int,unsigned int);
 extern unsigned long near pascal GEN_DEREF_FAR_ADD_ASSIGN(unsigned int);
 extern unsigned long far pascal GENERATE_STRUCT_ASSIGN_BODY(unsigned int,unsigned int);

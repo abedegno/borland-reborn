@@ -1,5 +1,5 @@
 /* target: ovr106_C226UNIT */
-/* opts: -mm -G -O -Z -p -Y -y -B -TjNOSMART */
+/* opts: -mm -G -O -Z -p -Y -B -TjNOSMART */
 /* Role: lexer. Entry points: INIT_LEXER_POOLS, INIT_LEXER_STATE, LEX_NEXT_TOKEN, LEX_HASH,
    LEX_READ, NAME_VALIDATE, LEX_NEWLINE, LEX_WHITESPACE (+7 more). Map of all sources:
    docs/SOURCE-MAP.md. */
@@ -39,12 +39,16 @@
    __STDC__ and defined(x) return '1' or '0', which then scans as a
    number; __FILE__ returns '"' with PENDING_STRING_TEXT pointing at the
    name; __LINE__ pushes its digits back into the input. */
+#ifdef IDE
+#pragma option -G
+#endif
 #include <dos.h>
 #include "DATA.H"
 #include "HEAP.H"
 #include "MSG.H"
 #include "FIELDS.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* CO031: the preprocessor lexer (token scanner, number, character and
    string scanning, macro-argument reading and the pool replay helpers).
@@ -59,6 +63,7 @@
 extern char  INIT_OPTION;
 extern void far POOL_INIT(unsigned int far *pool, unsigned int unit);
 
+#ifndef IDE     /* the IDE has this with other start-up functions, in segment 1322 */
 /* Sets up the lexer's six pools (the POOL_A list of macro arguments, the
    line pool, the input context pool, TOKEN_POOL for macro and string
    text, and the scratch pools POOL_E and POOL_F) for a new compile, under
@@ -91,6 +96,7 @@ void far pascal INIT_LEXER_POOLS(void)
     POOL_F_USED = 0;
     POOL_INIT(&POOL_F, 1);
 }
+#endif
 
 /* ---- INIT_LEXER_STATE: lexer state initialisation (00BA) ---- */
 extern signed char *CHAR_CLASS_PTR;
@@ -174,8 +180,8 @@ int far pascal LEX_NEXT_TOKEN(void)
     int c2;
     register int cls;
 
-    for (c = GETBYTE; ; c = GETBYTE) {
-reclass:
+    c = GETBYTE;
+    for (;;) {
         cls = CHAR_CLASS_PTR[c];
         switch (cls) {
         /* A letter: an identifier, keyword or macro name.  L' and L" start
@@ -188,7 +194,7 @@ reclass:
                     if (!CLASS_TABLE(0x001))
                         SCAN_EMIT_FAR(c);
                     c = c2;
-                    goto reclass;
+                    continue;
                 }
                 INPUT_INDEX--;
             }
@@ -200,21 +206,22 @@ reclass:
             /* c >= 0: the name was a macro or predefined name and c is the
                next character to scan; otherwise look up its keyword. */
             c = CLASSIFY_IDENTIFIER_BODY();
-            if (c >= 0)
-                goto reclass;
-            if (CLASS_TABLE(0x201))
-                return TOKEN_TYPE = 0x31;
-            /* an identifier token carries its symbol in the low word */
-            *(unsigned int *)&TOKEN_CONST_VALUE = CURRENT_SYMBOL;
-            /* HLINK_TOKEN is the keyword token of the name (0 if it is not
-               a keyword).  In strict ANSI mode keywords are not recognised
-               while reading text for the preprocessor. */
-            c = *(int far *)MK_FP(HASH_CHAIN_LINK_SEG, CURRENT_SYMBOL + HLINK_TOKEN);
-            if (c == 0)
-                return TOKEN_TYPE = 0x31;
-            if (MACRO_MODE && LANGUAGE_MODE == 1)
-                return TOKEN_TYPE = 0x31;
-            return TOKEN_TYPE = c;
+            if (c < 0) {
+                if (CLASS_TABLE(0x201))
+                    return TOKEN_TYPE = 0x31;
+                /* an identifier token carries its symbol in the low word */
+                *(unsigned int *)&TOKEN_CONST_VALUE = CURRENT_SYMBOL;
+                /* HLINK_TOKEN is the keyword token of the name (0 if it is not
+                   a keyword).  In strict ANSI mode keywords are not recognised
+                   while reading text for the preprocessor. */
+                c = *(int far *)MK_FP(HASH_CHAIN_LINK_SEG, CURRENT_SYMBOL + HLINK_TOKEN);
+                if (c == 0)
+                    return TOKEN_TYPE = 0x31;
+                if (MACRO_MODE && LANGUAGE_MODE == 1)
+                    return TOKEN_TYPE = 0x31;
+                return TOKEN_TYPE = c;
+            }
+            continue;
         default:
             MARK_TOKEN();
             return TOKEN_TYPE = cls;
@@ -232,6 +239,9 @@ reclass:
             }
             INPUT_INDEX--;
         case -18:
+#ifdef IDE
+            SET_LOGICAL_COLUMN();
+#endif
             REPORT_ERROR(MSG_ILLEGAL_CHARACTER_0X, c, c);
             break;
         /* End of the current input: pop back to the including file or
@@ -240,7 +250,6 @@ reclass:
             if (!POP_INPUT_CONTEXT(0))
                 return TOKEN_TYPE = 0;
             break;
-            return TOKEN_TYPE = 0;
         /* A line end.  LEX_HASH counts it and starts a directive if the
            next line begins with '#'.  In a text mode it ends the read
            instead (token 10). */
@@ -248,6 +257,8 @@ reclass:
             if (MACRO_MODE)
                 return TOKEN_TYPE = 10;
             LEX_HASH(c);
+            break;
+        case -9:
             break;
         case -11:
             MARK_TOKEN();
@@ -322,7 +333,7 @@ reclass:
                 return TOKEN_TYPE = 0x2E;
             else if (c == '=')
                 return TOKEN_TYPE = 0x0D;
-            if (c == '>') {
+            else if (c == '>') {
                 c = GETBYTE;
                 if (c == '*')
                     return TOKEN_TYPE = 0x66;
@@ -442,13 +453,10 @@ reclass:
             if (!COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 1))
                 return TOKEN_TYPE = 10;
             break;
-            return TOKEN_TYPE = 10;
         case -31:
             if (!COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 0))
                 return TOKEN_TYPE = 10;
             break;
-            TOKEN_TYPE = 10;
-            return TOKEN_TYPE;
         case -29:
             c = GETBYTE;
             if (c == '#') {
@@ -457,16 +465,14 @@ reclass:
                 SCAN_WRITE(0xFE);
                 SCAN_NEXT(' ');
                 INPUT_INDEX--;
-                break;
             } else {
                 SCAN_WRITE(0xFD);
                 SCAN_NEXT(c);
                 INPUT_INDEX--;
             }
             break;
-        case -9:
-            break;
         }
+        c = GETBYTE;
     }
 }
 #undef GETBYTE
@@ -491,8 +497,11 @@ void far pascal LEX_HASH(char value)
         INPUT_INDEX--;
 }
 
+#pragma option -G-   /* from here on for size; the first functions for speed */
+#ifdef IDE
+#pragma option -G-
+#endif
 /* ---- LEX_READ (0A83) ---- */
-#pragma option -G- -y-   /* LEX_READ: compiled without -G and without line numbers */
 
 extern int far MACRO_LOOKUP(int context);
 extern int far STRING_LENGTH(char far *text);
@@ -517,31 +526,24 @@ void far pascal LEX_READ(int context, int mode)
     MACRO_MODE = 1;
     for (;;) {
         switch (LEX_NEXT_TOKEN()) {
-        case 0:
-            goto finish;
-        case 10:
-            goto line_end;
         case 49:
+            if ((value = MACRO_LOOKUP(context)) != 0)
+                SCAN_WRITE(value + 128);
+            else
+                TOKEN_PTR += STRING_LENGTH((char far *)TOKEN_PTR);
             break;
-        default:
-            continue;
+        case 10:
+            INPUT_INDEX--;
+        case 0:
+            CHAR_CLASS_PTR = CHAR_CLASS + 1;
+            if (TOKEN_PTR >= &EMIT_LIMIT)
+                REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
+            MACRO_MODE = 0;
+            TOKEN_PTR = TOKEN_TEXT_BUFFER;
+            return;
         }
-        if ((value = MACRO_LOOKUP(context)) != 0)
-            SCAN_WRITE(value + 128);
-        else
-            TOKEN_PTR += STRING_LENGTH((char far *)TOKEN_PTR);
     }
-line_end:
-    INPUT_INDEX--;
-finish:
-    CHAR_CLASS_PTR = CHAR_CLASS + 1;
-    if (TOKEN_PTR >= &EMIT_LIMIT)
-        REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
-    MACRO_MODE = 0;
-    TOKEN_PTR = TOKEN_TEXT_BUFFER;
-    return;
 }
-#pragma option -G -y
 
 /* ---- COLLECT_MACRO_ARGUMENTS (0B15) ---- */
 static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset);
@@ -670,23 +672,15 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != 95 || text[1] != 95)
         return 0;
     text += 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == 1) {
-        return_one:
-                return 1;
-    } else if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0) {
-        if (OPTION_FLAGS & 1) {
-            /* Documented exception (dummy statement): keeps the original's
-               je 0D37 over its own jmp 0D14 (0D33 -> 0D35).  Without it BC
-               folds the goto into a jne 0D14. */
-            (void)0;
-            goto return_one;
-        }
-    }
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_3) == 0)
+    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == 1)
+        return 1;
+    else if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0 && (OPTION_FLAGS & 1))
+        return 1;
+    else if (COMPARE_NAME(text, (char far *)PRED_NAME_3) == 0)
         return 2;
     else if (COMPARE_NAME(text, (char far *)PRED_NAME_4) == 0)
         return 3;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_5) == 0)
+    else if (COMPARE_NAME(text, (char far *)PRED_NAME_5) == 0)
         return 4;
     else if (COMPARE_NAME(text, (char far *)PRED_NAME_6) == 0)
         return 5;
@@ -715,7 +709,6 @@ extern char  MACRO_MARK_FC_PENDING;
 /* The original searches a value table for this sparse switch (mov cx,15;
    loop), which BC emits only when optimizing for size; -G gives a compare
    tree instead. */
-#pragma option -G-
 static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads one macro argument up to ',' or ')', stores its raw and expanded text, returns the ending character (26 at end of input). */
 {
     int c;
@@ -731,7 +724,8 @@ static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads 
     *TOKEN_PTR = 0;
     depth = 0;
     for (;;) {
-        switch (c = GETBYTE) {
+        c = GETBYTE;
+        switch (c) {
         case ')':
             depth--;
             if (depth < 0)
@@ -754,46 +748,41 @@ static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads 
                 break;
             }
             COMMENT_BLOCK();
-            if (TOKEN_PTR > start && TOKEN_PTR[-1] == ' ')
-                continue;
-            else
+            if (!(TOKEN_PTR > start && TOKEN_PTR[-1] == ' '))
                 SCAN_EMIT_FAR(' ');
-            continue;
+            break;
         case '\\':
             c = GETBYTE;
             if (c == 13 || c == 10) {
                 LEX_NEWLINE_BODY(c);
-                if (TOKEN_PTR > start && TOKEN_PTR[-1] == ' ')
-                    continue;
-                else
+                if (!(TOKEN_PTR > start && TOKEN_PTR[-1] == ' '))
                     SCAN_EMIT_FAR(' ');
-                continue;
+                break;
             }
             INPUT_INDEX--;
             SCAN_EMIT_FAR('\\');
             break;
+        case 26:
+            goto done;
         case '"':
         case '\'':
-            if (COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 1))
-                continue;
-            SCAN_EMIT_FAR(c);
-            return 26;
+            if (!COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 1)) {
+                SCAN_EMIT_FAR(c);
+                return 26;
+            }
+            break;
         case 10:
         case 13:
             LEX_NEWLINE_BODY(c);
         case 9:
         case ' ':
-            if (TOKEN_PTR > start && TOKEN_PTR[-1] == ' ')
-                continue;
-            else
+            if (!(TOKEN_PTR > start && TOKEN_PTR[-1] == ' '))
                 SCAN_EMIT_FAR(' ');
-            continue;
+            break;
         case 0xFB:
         case 0xFC:
             SCAN_WRITE(c);
             break;
-        case 26:
-            goto done;
         case 0xFF:
             c = GETBYTE;
         default:
@@ -813,9 +802,8 @@ static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads 
                     *TOKEN_PTR = 0xFC;
                 }
                 TOKEN_PTR += STRING_LENGTH((char far *)TOKEN_PTR);
-                continue;
-            }
-            SCAN_EMIT_FAR(c);
+            } else
+                SCAN_EMIT_FAR(c);
         }
     }
 done:
@@ -833,7 +821,7 @@ done:
     }
     SCAN_EMIT_FAR(26);
     *offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)start) + 1);
-    STRING_COPY((char far *)MK_FP(TOKEN_POOL, *offset), (char far *)start);
+    STRING_COPY((char far *)AT_NAME(TOKEN_POOL, *offset), (char far *)start);
     saved_unit = POOL_F_UNIT;
     length = STRING_LENGTH((char far *)start) + 1;
     length += length & 1;
@@ -849,41 +837,38 @@ done:
     *TOKEN_PTR = 0;
     for (;;) {
         switch (LEX_NEXT_TOKEN()) {
-        case 8:
-            goto finish;
         case 49:
+            if (MACRO_NAME_UNEXPANDED && TOKEN_PTR < &TOKEN_LIMIT) {
+                RTL_MEMMOVE((char far *)(TOKEN_PTR + 1), (char far *)TOKEN_PTR,
+                             STRING_LENGTH((char far *)TOKEN_PTR) + 1);
+                *TOKEN_PTR = 0xFC;
+                TOKEN_PTR++;
+            }
+            TOKEN_PTR += STRING_LENGTH((char far *)TOKEN_PTR);
             break;
-        default:
-            continue;
+        case 8:
+            if (TOKEN_PTR >= &TOKEN_LIMIT)
+                REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
+            CHAR_CLASS_PTR = saved_class;
+            *TOKEN_PTR = 0;
+            TOKEN_PTR = saved_ptr;
+            (void)GETBYTE;
+            INPUT_INDEX--;
+            MACRO_MARK_FC_PENDING = 0;
+            POOL_F_USED = 0;
+            POOL_F_UNIT = saved_unit;
+            return c;
         }
-        if (MACRO_NAME_UNEXPANDED && TOKEN_PTR < &TOKEN_LIMIT) {
-            RTL_MEMMOVE((char far *)(TOKEN_PTR + 1), (char far *)TOKEN_PTR,
-                         STRING_LENGTH((char far *)TOKEN_PTR) + 1);
-            *TOKEN_PTR = 0xFC;
-            TOKEN_PTR++;
-        }
-        TOKEN_PTR += STRING_LENGTH((char far *)TOKEN_PTR);
     }
-finish:
-    if (TOKEN_PTR >= &TOKEN_LIMIT)
-        REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
-    CHAR_CLASS_PTR = saved_class;
-    *TOKEN_PTR = 0;
-    TOKEN_PTR = saved_ptr;
-    (void)GETBYTE;
-    INPUT_INDEX--;
-    MACRO_MARK_FC_PENDING = 0;
-    POOL_F_USED = 0;
-    POOL_F_UNIT = saved_unit;
-    return c;
 }
-#pragma option -G
 
 #undef GETBYTE
 
 /* ---- LEX_NEWLINE (118C) ---- */
 
+#ifndef IDE
 extern void far LINE_HOOK(void);
+#endif
 
 /* Consumes a line end whose first character value has been read: a CR LF
    or LF CR pair counts as one.  Advances CURRENT_LINE and LOGICAL_LINE,
@@ -905,6 +890,11 @@ void far pascal LEX_NEWLINE(char value)
     }
     CURRENT_LINE++;
     LOGICAL_LINE = CURRENT_LINE;
+#ifdef IDE
+    LINES_COMPILED++;
+    if ((LINES_COMPILED & 0x3F) == 0 && COMPILING)
+        LINE_HOOK();    /* also shows the progress in the status window (inferred) */
+#endif
     if (CTRL_BREAK_SEEN != 0)
         LINE_HOOK();
     TOKEN_POSITION = INPUT_POSITION();
@@ -924,7 +914,32 @@ extern char  NAME_LIMIT;
    the first other character, then NUL-terminate the copy, cut to
    NAME_LIMIT significant characters.  Characters past TOKEN_LIMIT are
    consumed but not stored; the lookup always uses the base table
-   CHAR_CLASS+1 (not CHAR_CLASS_PTR); TOKEN_PTR is left unchanged. */
+   CHAR_CLASS+1 (not CHAR_CLASS_PTR); TOKEN_PTR is left unchanged. The IDE has
+   it in plain C, for a buffer of 0x1000 characters. */
+#ifdef IDE
+void far pascal LEX_WHITESPACE(char value)
+{
+    register char *p;
+    register int remaining;
+
+    p = TOKEN_PTR;
+    remaining = (char far *)(TOKEN_TEXT_BUFFER + 0x1000) - (char far *)TOKEN_PTR;
+    if (NAME_LIMIT < remaining)
+        remaining = NAME_LIMIT;
+    while (remaining > 0 &&
+           (CHAR_CLASS[(unsigned char)value + 1] == -10 || CHAR_CLASS[(unsigned char)value + 1] == -11)) {
+        *p++ = value;
+        value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
+            ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
+        remaining--;
+    }
+    *p = 0;
+    while (CHAR_CLASS[(unsigned char)value + 1] == -10 || CHAR_CLASS[(unsigned char)value + 1] == -11)
+        value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
+            ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
+    INPUT_INDEX--;
+}
+#else
 void far pascal LEX_WHITESPACE(char value)
 {
     asm mov di,word ptr DGROUP:TOKEN_PTR;
@@ -1002,6 +1017,7 @@ terminate:
     asm xor al,al;
     asm stosb;
 }
+#endif
 
 /* ---- LEX_IDENTIFIER (1284) ---- */
 
@@ -1062,76 +1078,80 @@ int far pascal CLASSIFY_IDENTIFIER(void)
     register unsigned int offset;
     register char *start;
 
-    pending = MACRO_MARK_FC_PENDING;
-    MACRO_MARK_FC_PENDING = 0;
-    MACRO_NAME_UNEXPANDED = 0;
-    if (pending != 0 && MACRO_MARK_FE_SEEN == 0) {
-        CURRENT_SYMBOL = BCC_SYMBOL_CREATE((char far *)TOKEN_PTR, 0);
-        MACRO_NAME_UNEXPANDED = 1;
-        return -2;
-    }
-    switch (NAME_VALIDATE((char far *)TOKEN_PTR)) {
-    case 2:
-        start = TOKEN_PTR;
-        name = (char far *)MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME);
-        while (*name != 0) {
-            if (*name == '\\')
-                SCAN_EMIT_FAR('\\');
-            SCAN_EMIT_FAR(*name);
-            name++;
+    for (;;) {
+        pending = MACRO_MARK_FC_PENDING;
+        MACRO_MARK_FC_PENDING = 0;
+        MACRO_NAME_UNEXPANDED = 0;
+        if (pending != 0 && MACRO_MARK_FE_SEEN == 0) {
+            CURRENT_SYMBOL = BCC_SYMBOL_CREATE((char far *)TOKEN_PTR, 0);
+            MACRO_NAME_UNEXPANDED = 1;
+            return -2;
         }
-        offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)start) + 1);
-        STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)start);
-        TOKEN_PTR = start;
-set_string:
-        PENDING_STRING_TEXT = offset;
-        return 34;
-    case 3:
-        /* __LINE__: push back all digits but the first and return the
-           first. */
-        RTL_ITOA10(CURRENT_LINE, (char far *)NAME_BUFFER);
-        BCC_INPUT_STRING((char far *)(NAME_BUFFER + 1));
-        return NAME_BUFFER[0];
-    case 1:
-        return 49;
-    case 4:
-        RTL_MEMMOVE((void far *)buffer, (void far *)MONTH_ABBREVIATIONS[CURRENT_DATE.da_mon - 1], 3);
-        buffer[3] = ' ';
-        buffer[4] = CURRENT_DATE.da_day / 10 + '0';
-        buffer[5] = CURRENT_DATE.da_day % 10 + '0';
-        buffer[6] = ' ';
-        RTL_ITOA10(CURRENT_DATE.da_year, (char far *)(buffer + 7));
-        goto store;
-    case 5:
-        buffer[0] = CURRENT_TIME.ti_hour / 10 + '0';
-        buffer[1] = CURRENT_TIME.ti_hour % 10 + '0';
-        buffer[2] = ':';
-        buffer[3] = CURRENT_TIME.ti_min / 10 + '0';
-        buffer[4] = CURRENT_TIME.ti_min % 10 + '0';
-        buffer[5] = ':';
-        buffer[6] = CURRENT_TIME.ti_sec / 10 + '0';
-        buffer[7] = CURRENT_TIME.ti_sec % 10 + '0';
-        buffer[8] = 0;
-store:
-        offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)buffer) + 1);
-        STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)buffer);
-        goto set_string;
+        switch (NAME_VALIDATE((char far *)TOKEN_PTR)) {
+        case 2:
+            start = TOKEN_PTR;
+            name = (char far *)MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME);
+            while (*name != 0) {
+                if (*name == '\\')
+                    SCAN_EMIT_FAR('\\');
+                SCAN_EMIT_FAR(*name);
+                name++;
+            }
+            offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)start) + 1);
+            STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)start);
+            TOKEN_PTR = start;
+            PENDING_STRING_TEXT = offset;
+            return 34;
+        case 3:
+            /* __LINE__: push back all digits but the first and return the
+               first. */
+            RTL_ITOA10(CURRENT_LINE, (char far *)NAME_BUFFER);
+            BCC_INPUT_STRING((char far *)(NAME_BUFFER + 1));
+            return NAME_BUFFER[0];
+        case 1:
+            return 49;
+        case 4:
+            RTL_MEMMOVE((void far *)buffer, (void far *)MONTH_ABBREVIATIONS[CURRENT_DATE.da_mon - 1], 3);
+            buffer[3] = ' ';
+            buffer[4] = CURRENT_DATE.da_day / 10 + '0';
+            buffer[5] = CURRENT_DATE.da_day % 10 + '0';
+            buffer[6] = ' ';
+            RTL_ITOA10(CURRENT_DATE.da_year, (char far *)(buffer + 7));
+            offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)buffer) + 1);
+            STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)buffer);
+            PENDING_STRING_TEXT = offset;
+            return 34;
+        case 5:
+            buffer[0] = CURRENT_TIME.ti_hour / 10 + '0';
+            buffer[1] = CURRENT_TIME.ti_hour % 10 + '0';
+            buffer[2] = ':';
+            buffer[3] = CURRENT_TIME.ti_min / 10 + '0';
+            buffer[4] = CURRENT_TIME.ti_min % 10 + '0';
+            buffer[5] = ':';
+            buffer[6] = CURRENT_TIME.ti_sec / 10 + '0';
+            buffer[7] = CURRENT_TIME.ti_sec % 10 + '0';
+            buffer[8] = 0;
+            offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)buffer) + 1);
+            STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)buffer);
+            PENDING_STRING_TEXT = offset;
+            return 34;
+        }
+        if (MACRO_MODE != 0 && COMPARE_NAME((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
+            return LEX_DEFINED();
+        else if (BCC_SYMBOL_CURRENT_TEST()) {
+            if (COLLECT_MACRO_ARGUMENTS() == 0)
+                return -1;
+            return GETBYTE;
+        } else {
+            MACRO_NAME_UNEXPANDED = 1;
+            return -2;
+        }
     }
-    if (MACRO_MODE != 0 && COMPARE_NAME((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
-        return LEX_DEFINED();
-    else if (BCC_SYMBOL_CURRENT_TEST()) {
-        if (COLLECT_MACRO_ARGUMENTS() == 0)
-            return -1;
-        return GETBYTE;
-    } else
-        MACRO_NAME_UNEXPANDED = 1;
-    return -2;
 }
 
 #undef GETBYTE
 
 /* ---- LEX_DEFINED (1562) ---- */
-#pragma option -G- -y-   /* LEX_DEFINED: compiled without -G and without line numbers */
 
 extern int far pascal SCAN_TOKEN(int value);
 extern int far pascal MACRO_DEFINED(char far *name);
@@ -1183,7 +1203,6 @@ syntax_error:
             return 48;
     }
 }
-#pragma option -G -y
 
 /* ---- SCAN_NUMBER_TEXT (15F1) ---- */
 /* CO031 0x15F1: scan the rest of a numeric literal into the token buffer;
@@ -1200,7 +1219,6 @@ extern char  TOKEN_AUX;
 
 /* Built for size like LEX_DEFINED and READ_MACRO_ARGUMENT: the original pops cdecl arguments with
    pop cx (-G gives inc sp; inc sp) and cross-jumps the duplicate tails. */
-#pragma option -G-
 static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal into the token buffer; returns its base (0 for floating) and sets TOKEN_AUX to its type. */
 {
     int dot;
@@ -1230,11 +1248,10 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal in
         case '8':
         case '9':
             if (base == 8) {
-                if (!ANSI_CLASS) {
+                if (!ANSI_CLASS)
                     SCAN_EMIT_FAR(c);
-                    break;
-                }
-                REPORT_ERROR(MSG_ILLEGAL_OCTAL_DIGIT);
+                else
+                    REPORT_ERROR(MSG_ILLEGAL_OCTAL_DIGIT);
                 break;
             }
         case '0': case '1': case '2': case '3':
@@ -1268,21 +1285,19 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal in
                     SCAN_EMIT_FAR(c);
                     c = GETBYTE;
                 }
-                /* the original shares the emit in case 8/9 here; under -y the
-                   compiler does not merge a then-block tail, so jump to it */
-                if (CHAR_CLASS[c + 1] == (char)0xF5) {
+                if (CHAR_CLASS[c + 1] == (char)0xF5)
                     SCAN_EMIT_FAR(c);
-                    break;
+                else {
+                    if (ANSI_CLASS)
+                        REPORT_ERROR(MSG_INCORRECT_NUMBER);
+                    INPUT_INDEX--;
+                    TOKEN_AUX = 10;
+                    return 0;
                 }
-                if (ANSI_CLASS)
-                    REPORT_ERROR(MSG_INCORRECT_NUMBER);
-                INPUT_INDEX--;
-                TOKEN_AUX = 10;
-                return 0;
-            } else {
-                SCAN_EMIT_FAR(c);
                 break;
             }
+            SCAN_EMIT_FAR(c);
+            break;
         case 'A': case 'B': case 'C': case 'D':
         case 'a': case 'b': case 'c': case 'd':
             if (base != 16) {
@@ -1299,10 +1314,11 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal in
                 REPORT_ERROR(MSG_INCORRECT_NUMBER);
             MACRO_MARK_FC_PENDING = 0;
             SCAN_EMIT_FAR(c);
-            if (base == 16)
-                break;
-            TOKEN_AUX = 9;
-            return 0;
+            if (base != 16) {
+                TOKEN_AUX = 9;
+                return 0;
+            }
+            break;
         case 'L':
         case 'l':
             MACRO_MARK_FC_PENDING = 0;
@@ -1351,7 +1367,6 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal in
     }
 }
 
-#pragma option -G
 
 #undef GETBYTE
 #undef ANSI_CLASS
@@ -1397,7 +1412,6 @@ extern unsigned long  BCC_ENUM_LIMIT_LO;
 
 /* Built without -G from here to the end of the file: the original pops
    cdecl arguments with pop cx (-G gives inc sp; inc sp). */
-#pragma option -G-
 /* Returns token 0x33 for a floating constant (rounded to float or double
    by its suffix; out of range is an error in strict ANSI mode) or 0x32 for
    an integer.  An integer without a suffix that does not fit its type is
@@ -1485,7 +1499,11 @@ static int near pascal LEX_CHARACTER(void)
     long value;
     register int count;
 
+#ifdef IDE
+    value = 0;
+#else
     ((int *)&value)[0] = 0;
+#endif
     count = 0;
     while ((c = DECODE_ESCAPE_CHAR(39)) != -1) {
         if (count < 2)
@@ -1502,7 +1520,13 @@ static int near pascal LEX_CHARACTER(void)
         else
             value = (signed char)value;
     }
+#ifdef IDE
+    if (DEBUG_INT_SIZE != 4)
+        value = (int)value;
+    TOKEN_CONST_VALUE = TOKEN_CONVERT(value, 5);
+#else
     TOKEN_CONST_VALUE = TOKEN_CONVERT((int)value, 5);
+#endif
     TOKEN_AUX = 5;
     return count == 1 ? 101 : 50;
 }
@@ -1524,95 +1548,96 @@ int far pascal DECODE_ESCAPE_CHAR(char quote)
     register int value;
     register int count;
 
-restart:
-    error = 0;
-    c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
-        ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-    if (c == 26 || c == 10 || c == 13) {
-        LEX_WARNING();
-        INPUT_INDEX--;
-        return -1;
-    }
-    if (c == quote)
-        return -1;
-    else if (c == 92) {
+    for (;;) {
+        error = 0;
         c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
             ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-        switch (c) {
-        case 26:
+        if (c == 26 || c == 10 || c == 13) {
             LEX_WARNING();
+            INPUT_INDEX--;
             return -1;
-        case 'a': return 7;
-        case 't': return 9;
-        case 'n': return 10;
-        case 'b': return 8;
-        case 'r': return 13;
-        case 'f': return 12;
-        case 'v': return 11;
-        case 'x':
+        }
+        if (c == quote)
+            return -1;
+        else if (c == 92) {
             c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                 ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-            if (!(_CTYPE[c + 1] & 0x12)) {
-                INPUT_INDEX--;
-                return 'x';
-            }
-            value = 0;
-            count = 1;
-            do {
-                value <<= 4;
-                if (_CTYPE[c + 1] & 2)
-                    value +=c - 48;
-                else
-                    value +=TOLOWER(c) - 87;
-                if (!error && (long)value > INT_LIMIT) {
-                    LOGICAL_LINE = CURRENT_LINE;
-                    REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
-                    error = 1;
-                    value = 0;
-                }
+            switch (c) {
+            case 26:
+                LEX_WARNING();
+                return -1;
+            case 'a': return 7;
+            case 't': return 9;
+            case 'n': return 10;
+            case 'b': return 8;
+            case 'r': return 13;
+            case 'f': return 12;
+            case 'v': return 11;
+            case 'x':
                 c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
                 if (!(_CTYPE[c + 1] & 0x12)) {
                     INPUT_INDEX--;
-                    if (count > 3)
-                        REPORT_WARNING(MSG_HEXADECIMAL_VALUE);
-                    return value;
+                    return 'x';
                 }
-                count++;
-            } while (1);
-        case 10:
-        case 13:
-            LEX_NEWLINE(c);
-            goto restart;
-        case '0': case '1': case '2': case '3':
-        case '4': case '5': case '6': case '7':
-            value = 0;
-            count = 0;
-            while (count < 3) {
-                value = value * 8 + c - 48;
-                if (!error && (long)value > INT_LIMIT) {
-                    LOGICAL_LINE = CURRENT_LINE;
-                    REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
-                    error = 1;
-                    value = 0;
+                value = 0;
+                count = 1;
+                do {
+                    value <<= 4;
+                    if (_CTYPE[c + 1] & 2)
+                        value +=c - 48;
+                    else
+                        value +=TOLOWER(c) - 87;
+                    if (!error && (long)value > INT_LIMIT) {
+                        MARK_LOGICAL_LINE();
+                        REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
+                        error = 1;
+                        value = 0;
+                    }
+                    c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
+                        ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
+                    if (!(_CTYPE[c + 1] & 0x12)) {
+                        INPUT_INDEX--;
+                        if (count > 3)
+                            REPORT_WARNING(MSG_HEXADECIMAL_VALUE);
+                        return value;
+                    }
+                    count++;
+                } while (1);
+            case 10:
+            case 13:
+                LEX_NEWLINE(c);
+                break;
+            case '0': case '1': case '2': case '3':
+            case '4': case '5': case '6': case '7':
+                value = 0;
+                count = 0;
+                while (count < 3) {
+                    value = value * 8 + c - 48;
+                    if (!error && (long)value > INT_LIMIT) {
+                        MARK_LOGICAL_LINE();
+                        REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
+                        error = 1;
+                        value = 0;
+                    }
+                    c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
+                        ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
+                    if (c < '0' || c > '7')
+                        break;
+                    count++;
                 }
-                c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
-                    ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-                if (c < '0' || c > '7')
-                    break;
-                count++;
+                if (quote == 39 && c != 39) {
+                    MARK_LOGICAL_LINE();
+                    REPORT_ERROR(MSG_CHARACTER_CONSTANT_TOO);
+                }
+                INPUT_INDEX--;
+                return value;
+            default:
+                return c;
             }
-            if (quote == 39 && c != 39) {
-                LOGICAL_LINE = CURRENT_LINE;
-                REPORT_ERROR(MSG_CHARACTER_CONSTANT_TOO);
-            }
-            INPUT_INDEX--;
-            return value;
-        default:
+        } else
             return c;
-        }
     }
-    return c;
 }
 
 /* ---- LEX_WARNING (1FAC) ---- */
@@ -1664,7 +1689,7 @@ static char far pascal LEX_STRING_ESCAPE(unsigned int far *position)
             else
                 value +=TOLOWER(c) - 87;
             if ((long)value > INT_LIMIT) {
-                LOGICAL_LINE = CURRENT_LINE;
+                MARK_LOGICAL_LINE();
                 REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
                 value = 0;
             }
@@ -1686,7 +1711,7 @@ static char far pascal LEX_STRING_ESCAPE(unsigned int far *position)
         while (count < 3) {
             value = value * 8 + c - 48;
             if ((long)value > INT_LIMIT) {
-                LOGICAL_LINE = CURRENT_LINE;
+                MARK_LOGICAL_LINE();
                 REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
                 value = 0;
             }
@@ -1840,13 +1865,11 @@ unsigned int far pascal FLUSH_PENDING_POOL(void)
     count = 0;
     position = TOKEN_PTR;
     if (PENDING_POOL != 0) {
-        pending = PENDING_POOL;
-        while (*pending != 0) {
-            if ((unsigned char)*pending != 0xFC) {
-                count++;
-                SCAN_EMIT_FAR((unsigned char)*pending);
-            }
-            pending++;
+        for (pending = PENDING_POOL; *pending != 0; pending++) {
+            if ((unsigned char)*pending == 0xFC)
+                continue;
+            count++;
+            SCAN_EMIT_FAR((unsigned char)*pending);
         }
         PENDING_POOL = 0;
     } else
@@ -1860,4 +1883,3 @@ unsigned int far pascal FLUSH_PENDING_POOL(void)
     TOKEN_PTR = position;
     return result;
 }
-#pragma option -G

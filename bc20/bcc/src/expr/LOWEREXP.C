@@ -23,12 +23,13 @@
      later by cpp/CPPFINAL.C).
    Finally every node gets EXPR_KIND set from its type and its flag bytes cleared. */
 /* Lower expression forms and their saved symbol argument streams. */
-/* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "BUILD.H"
 #include "LOWEREXP.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 /* LOWER_OP48_TO_TEMP_SYMBOL: replaces the member pointer constant "expression" by a new
    static temporary (CREATE_TEMP_SYMBOL, storage class set to 4) and queues an
    initialiser record {next, symbol, packed value list} on PENDING_INIT_LIST. The value
@@ -97,15 +98,27 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
 {
     register unsigned int result=expression;
     unsigned int node,previous,next;
+#ifdef IDE
+    unsigned int qualifiers=EXPR_W(result,EXPR_QUAL_FLAGS);
+#endif
     /* The native routine observes the architectural stack pointer here. */
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!result) return result;
     EXPR_W(result,EXPR_QUAL_FLAGS)=0;
-    if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_ENUM) EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TAG_BODY)+4);
+    /* the debugger's enums have no tag body of the compiler's */
+    if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_ENUM)
+#ifdef IDE
+        if(!COMPILING)
+            ;
+        else
+#endif
+        EXPR_W(result,EXPR_TYPE)=AT_W(TAG_BODY_POOL_SEG,TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TAG_BODY)+4);
     else if(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(result,EXPR_TYPE),TYPE_PTR_MODE)==0xB && TYPE_W(TYPE_W(EXPR_W(result,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         EXPR_W(result,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
     switch(EXPR_W(result,EXPR_OP)) {
-    case 0:case EOP_CONST:case 3:case 5:case 7:case 0x33:case 0x39:
+    case 0:case EOP_CONST:case 3:case 7:case 0x33:
+        break;
+    case 0x39:
         break;
     case 0x42:
         EXPR_W(result,EXPR_OP)=EOP_DEREF;
@@ -124,8 +137,16 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
     }
     case 0x48:
         LOWER_OP48_TO_TEMP_SYMBOL(expression);
-        /* The original kind48 lowers to the same symbol operations as kind1. */
+        /* and on as a symbol */
     case 1:
+#ifdef IDE
+        /* The debugger's symbols that lie in no segment of their own: LEFT gets the word that
+           the node had in EXPR_QUAL_FLAGS (its meaning there is not known). */
+        if(!COMPILING && SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3!=7) {
+            EXPR_W(result,EXPR_LEFT)=qualifiers;
+            break;
+        }
+#endif
         switch(SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3) {
         case 5:case 6:
             EXPR_W(result,EXPR_OP)=5;
@@ -196,6 +217,8 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
     default:
         EXPR_W(result,EXPR_RIGHT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_RIGHT));
         EXPR_W(result,EXPR_LEFT)=LOWER_EXPR_TREE(EXPR_W(expression,EXPR_LEFT));
+        break;
+    case 5:
         break;
     }
     EXPR_B(result,EXPR_NODE_FLAGS)=0;EXPR_B(result,EXPR_NODE_FLAGS2)=0;

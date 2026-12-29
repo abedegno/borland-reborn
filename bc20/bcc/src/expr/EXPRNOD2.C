@@ -1,5 +1,5 @@
 /* target: ovr116_C58UNIT */
-/* opts: -mm -G- -O -Z -p -Y */
+/* opts: -mm -y -G- -O -Z -p -Y */
 /* Role: expressions: second set of expression-node constructors and rewriting of compound
    assignment and post-increment trees with temporaries; probably reached through back-end
    hooks. Entry points: BCC_NODE_RESET, BCC_NODE_BINARY, BCC_NODE_MODE, BCC_NODE_INTEGER,
@@ -73,6 +73,135 @@ unsigned int far pascal BCC_NODE_MODE(signed char kind,register unsigned int typ
     return node;
 }
 
+#ifdef IDE
+/* The debugger's expressions: the IDE has here, in place of BCC_NODE_INTEGER, the node of a
+   floating constant and C's conversion of an expression. */
+#include "DATA.H"
+#include "IDE.H"
+#include "MSG.H"
+#include "POOL.H"
+extern unsigned int INT_TYPE;
+extern void far * far pascal RTL_MEMMOVE(void far *,void far *,unsigned int);
+extern unsigned char KIND_INFO_TABLE[];
+extern unsigned int DEBUG_PROGRAM_STATE;        /* DS:A726: 2 when the debugged program is loaded (inferred) */
+extern unsigned int DEBUG_DATA_SEGMENT;         /* DS:A786: probably that program's data segment */
+extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
+extern long (far pascal *TOKEN_CONVERT)(long,int);
+extern void far pascal RTL_ULONG_TO_LDOUBLE(unsigned long,void far *);
+extern void far pascal RTL_LONG_TO_LDOUBLE(long,void far *);
+extern void far pascal RTL_LDOUBLE_ROUND_TO_FLOAT(void far *);
+extern void far pascal RTL_LDOUBLE_ROUND_TO_DOUBLE(void far *);
+extern unsigned long far pascal RTL_LDOUBLE_TO_ULONG(void far *);
+extern long far pascal RTL_LDOUBLE_TO_LONG(void far *);
+
+/* BCC_NODE_REAL: floating constant (operator 3) from the 10 bytes at value
+   (NEW_REAL_CONSTANT_NODE). */
+unsigned int far pascal BCC_NODE_REAL(void far *value,register unsigned int type)
+{
+    register unsigned int node;
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    W(node,8)=type;
+    K(node)=3;
+    W(node,2)=GET_TYPE_KIND_HOOK(type);
+    W(node,4)=0;
+    B(node,6)=0;
+    B(node,7)=0;
+    RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),value,10);
+    return node;
+}
+
+/* BCC_NODE_TO_TYPE: converts node to type (CONVERT_EXPRESSION_TYPE, for C only). For the
+   debugger a near constant becomes a far pointer: from a _seg constant with offset 0, from
+   an offset with the debugged program's data segment. */
+unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
+{
+    unsigned int oldkind,kind;
+    char temp[10];
+
+    if(K(node)==0) return node;
+    if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
+        type=INT_TYPE;
+    if(W(node,8)==type) return node;
+    oldkind=W(node,2);
+    kind=GET_TYPE_KIND_HOOK(type);
+    switch(kind) {
+    case TK_VOID:
+        return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
+    }
+    switch(oldkind) {
+    case TK_NEAR_PTR:case TK_SEG_PTR:case TK_FAR_PTR:case TK_HUGE_PTR:
+        if(K(node)==2 && kind==TK_FAR_PTR && oldkind!=TK_FAR_PTR) {
+            if(!COMPILING) {
+                if(oldkind==TK_SEG_PTR) {
+                    L(node,10)=(unsigned long)W(node,10)<<16;
+                    return node;
+                }
+                if(DEBUG_PROGRAM_STATE==2) {
+                    L(node,10)=((unsigned long)DEBUG_DATA_SEGMENT<<16)|W(node,10);
+                    return node;
+                } else
+                    _REPORT_ERROR(0x63);
+            }
+            return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
+        }
+        if(kind==oldkind && GET_TYPE_FLAGS_ALT_HOOK(W(node,8))==GET_TYPE_FLAGS_ALT_HOOK(type)) {
+            if(!COMPILING && K(node)==50)
+                W(W(node,10),2)=5;
+            W(node,8)=type;
+            return node;
+        }
+        break;
+    }
+    if(K(node)==50 && (EXPR_FLAGS[kind]&0x14)) {
+        if(!COMPILING)
+            W(W(node,10),2)=5;
+        W(node,2)=kind;
+        W(node,8)=type;
+        return node;
+    } else if(KIND_INFO_TABLE[oldkind*4]==KIND_INFO_TABLE[kind*4]) {
+        W(node,2)=kind;
+        W(node,8)=type;
+        return node;
+    } else if(K(node)==2) {
+        switch(kind) {
+        case 9:case 10:case 11:
+            if(EXPR_FLAGS[oldkind]&0x20)
+                RTL_ULONG_TO_LDOUBLE(L(node,10),temp);
+            else
+                RTL_LONG_TO_LDOUBLE(L(node,10),temp);
+            if(kind==9)
+                RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
+            else if(kind==10)
+                RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
+            return BCC_NODE_REAL(temp,type);
+        }
+        L(node,10)=TOKEN_CONVERT(L(node,10),kind);
+        W(node,2)=kind;
+        W(node,8)=type;
+        return node;
+    } else if(K(node)==3) {
+        RTL_MEMMOVE(temp,MK_FP(EXPR_POOL_SEG.segment,node+10),10);
+        if(kind==9) {
+            RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
+            RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),temp,10);
+        } else if(kind==10) {
+            RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
+            RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),temp,10);
+        } else if(kind!=11) {
+            if(EXPR_FLAGS[kind]&0x20)
+                L(node,10)=RTL_LDOUBLE_TO_ULONG(temp);
+            else
+                L(node,10)=RTL_LDOUBLE_TO_LONG(temp);
+            K(node)=2;
+        }
+        W(node,2)=kind;
+        W(node,8)=type;
+        return node;
+    } else if(kind==9 && oldkind==10 && K(node)==0x35 && W(W(node,10),2)==9)
+        return W(node,10);
+    return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
+}
+#else
 /* BCC_NODE_INTEGER: integer constant node (operator 2) of type with value. */
 unsigned int far pascal BCC_NODE_INTEGER(register unsigned int type,long value)
 {
@@ -88,6 +217,7 @@ unsigned int far pascal BCC_NODE_INTEGER(register unsigned int type,long value)
     L(node,10)=value;
     return node;
 }
+#endif
 
 /* NEW_BITFIELD_NODE_ALT: a bitfield access node (operator 51) of the
    object left; first = width, second = shift (NEW_BITFIELD_NODE). */
@@ -140,10 +270,10 @@ unsigned int far pascal BCC_NODE_CONVERT(register unsigned int node)
 static int near pascal BCC_NODE_TEST2(register unsigned int node)
 {
     if(!node) return 0;
-    if(K(node)<=7) return 0;
-    if(K(node)==51) return BCC_NODE_TEST2(W(node,10));
-    if(K(node)==54) return 1;
-    return BCC_NODE_TEST2(W(node,10)) || BCC_NODE_TEST2(W(node,12));
+    else if(K(node)<=7) return 0;
+    else if(K(node)==51) return BCC_NODE_TEST2(W(node,10));
+    else if(K(node)==54) return 1;
+    else return BCC_NODE_TEST2(W(node,10)) || BCC_NODE_TEST2(W(node,12));
 }
 
 /* BCC_NODE_REBUILD: copy of a tree with x++ / x-- replaced by x. */

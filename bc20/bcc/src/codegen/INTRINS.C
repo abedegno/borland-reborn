@@ -2,7 +2,7 @@
 /* Role: intrinsic calls, __emit__. Entry points: CHECK_EMIT_ARGUMENTS. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Original CO078 (ovr_1dea_b42c) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: inline code for calls of intrinsic functions (symbols of kind 10, numbered by
    SYMBOL_INDEX_HOOK) and for __emit__. GENERATE_INTRINSIC_CALL checks the call against
    the intrinsic's INTRINSIC_TABLE entry (result kind, argument count and argument kinds;
@@ -78,14 +78,13 @@ extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
 static long far pascal GENERATE_INTRINSIC_CALL(unsigned int input,unsigned int unused)
 {
     unsigned int head,args[4];
-    int count,flag;
+    int count,index,flag;
     unsigned int symbol;
     struct Builtin far *description;
     long result,temp;
     unsigned int value1,value2,value3;
     unsigned long values[4];
-    register unsigned int cursor;
-    register int index;
+    unsigned int cursor;
     LOW(result)=HIGH(result)=0;
     if(EXPR_W(EXPR_W(input,EXPR_LEFT),EXPR_OP)!=1) return result;
     head=EXPR_W(input,EXPR_LEFT);
@@ -148,7 +147,7 @@ static long far pascal GENERATE_INTRINSIC_CALL(unsigned int input,unsigned int u
                 REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
                 return result;
             }
-            LOW(result)=NEW_CONSTANT_NODE(0x72,(long)(EXPR_W(args[0],EXPR_LEFT)&255));
+            LOW(result)=NEW_CONSTANT_NODE(0x72,EXPR_L(args[0],EXPR_VALUE)&255L);
         } else {
             temp=values[0];
             value1=NEW_CODE_NODE(0x45,0,LOW(temp),NEW_CONSTANT_NODE(9,1L));
@@ -167,6 +166,7 @@ static long far pascal GENERATE_INTRINSIC_CALL(unsigned int input,unsigned int u
         break;
     default:
         REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
+        break;
     }
     /* 'flag' is never set above, so this POP DS (0x7F of register 13) is never generated. A
        far pointer result (kind 15) takes its high word from op 0xC7. */
@@ -197,14 +197,14 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
     register unsigned int cursor;
     unsigned char type;
     unsigned int node;
-        if(EXPR_W(value,EXPR_OP)==0x2B) {
+    if(EXPR_W(value,EXPR_OP)==0x2B) {
         EMIT_INLINE_ARGUMENTS(EXPR_W(value,EXPR_LEFT));
         value=EXPR_W(value,EXPR_RIGHT);
     }
     if((EXPR_W(value,EXPR_KIND)==3 || EXPR_W(value,EXPR_KIND)==5) &&
        *((unsigned int far *)MK_FP(EXPR_POOL_SEG,value))==2 &&
        EXPR_L(value,EXPR_LEFT)>=0L && *((long far *)MK_FP(EXPR_POOL_SEG,value+EXPR_LEFT))<=255L) type=1;
-    else { type=EXPR_B(value,EXPR_KIND); }
+    else type=EXPR_B(value,EXPR_KIND);
     switch(EXPR_W(value,EXPR_OP)) {
     case 50:
         cursor=EXPR_W(value,EXPR_LEFT);
@@ -215,45 +215,40 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
             else if(FUNCTION_OUTER_SCOPE_BLOCK) {FRAME_HEADER_SIZE=2;ASSIGN_PARAM_OFFSETS();}
             VAR_B(node,VAR_FLAGS)=4;
             NEW_CONSTANT_NODE(0x7A,(long)VAR_W(node,VAR_FRAME_OFFSET));
-            goto done;
+            return;
         }
         switch(type) {
         case 13:
             NEW_VARIABLE_NODE(0x7C,(EXPR_W(cursor,EXPR_LEFT)),EXPR_W(cursor,EXPR_RIGHT),EXPR_B(cursor,EXPR_QUAL_FLAGS));
-            break;
+            return;
         case 14:
             NEW_VARIABLE_NODE(0x7B,(EXPR_W(cursor,EXPR_LEFT)),0,EXPR_B(cursor,EXPR_QUAL_FLAGS));
-            break;
+            return;
         case 15: case 16:
             NEW_VARIABLE_NODE(0x7C,(EXPR_W(cursor,EXPR_LEFT)),EXPR_W(cursor,EXPR_RIGHT),EXPR_B(cursor,EXPR_QUAL_FLAGS));
             NEW_VARIABLE_NODE(0x7B,(EXPR_W(cursor,EXPR_LEFT)),0,EXPR_B(cursor,EXPR_QUAL_FLAGS));
-            break;
+            return;
         default:
             REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
-            /* Keep this warning separate from the outer default. */
-            value=value;
         }
         break;
     case 2:
         switch(type) {
         case 1: case 2:
-            NEW_CONSTANT_NODE(0x7A,(long)((EXPR_W(value,EXPR_LEFT))&0xFF));
-            goto done;
+            NEW_CONSTANT_NODE(0x7A,EXPR_L(value,EXPR_VALUE)&0xFFL);
+            return;
         default:
-            NEW_CONSTANT_NODE(0x79,(long)((EXPR_W(value,EXPR_LEFT))&0xFFFF));
-            goto done;
-        /* As written, this 'break' leaves only the inner switch, so a long or far constant falls
-           into the outer default and also reports MSG_BAD_CALL_INTRINSIC after its two words. */
+            NEW_CONSTANT_NODE(0x79,EXPR_L(value,EXPR_VALUE)&0xFFFFL);
+            return;
+        /* The original has no return here, so a long or far constant falls into
+           the outer default and also reports MSG_BAD_CALL_INTRINSIC after its two words. */
         case 7: case 8: case 15: case 16:
-            NEW_CONSTANT_NODE(0x79,(long)((EXPR_W(value,EXPR_LEFT))&0xFFFF));
-            NEW_CONSTANT_NODE(0x79,(long)(int)( EXPR_W(value,EXPR_RIGHT)));
-            break;
+            NEW_CONSTANT_NODE(0x79,EXPR_L(value,EXPR_VALUE)&0xFFFFL);
+            NEW_CONSTANT_NODE(0x79,(long)(int)EXPR_W(value,EXPR_RIGHT));
         }
     default:
         REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
     }
-done:
-    ;
 }
 
 /* ---- CHECK_EMIT_ARGUMENTS (listing ovr_1dea_b42c:49FD) ---- */
@@ -263,11 +258,11 @@ static void near pascal CHECK_EMIT_ARGUMENT_LIST(register unsigned int value);
    'value': at least one argument, and each a constant or an address, possibly cast. */
 void far pascal CHECK_EMIT_ARGUMENTS(unsigned int kind, unsigned int value)
 {
-    if (kind == 6) {
-        if (value == 0)
-            REPORT_ERROR(MSG_TOO_FEW_PARAMETERS_46, (char far *)STR_EMIT);
-        CHECK_EMIT_ARGUMENT_LIST(value);
-    }
+    if (kind != 6)
+        return;
+    if (value == 0)
+        REPORT_ERROR(MSG_TOO_FEW_PARAMETERS_46, (char far *)STR_EMIT);
+    CHECK_EMIT_ARGUMENT_LIST(value);
 }
 
 /* ---- CHECK_EMIT_ARGUMENT_LIST (listing ovr_1dea_b42c:4A28) ---- */
@@ -284,17 +279,16 @@ static void near pascal CHECK_EMIT_ARGUMENT_LIST(register unsigned int value)
         value = *((unsigned int far *)MK_FP(EXPR_POOL_SEG, value + EXPR_RIGHT));
     }
     for (;;) {
-        switch (*((int far *)MK_FP(EXPR_POOL_SEG, value))) {
+        switch (EXPR_I(value, EXPR_OP)) {
         case 0x32:
         case 2:
         case 3:
             return;
         case 0x35:
-            value = *((unsigned int far *)MK_FP(EXPR_POOL_SEG, value + EXPR_LEFT));
+            value = EXPR_W(value, EXPR_LEFT);
             break;
         default:
             REPORT_ERROR(MSG_ILLEGAL_PARAMETER_EMIT);
-            break;
         }
     }
 }

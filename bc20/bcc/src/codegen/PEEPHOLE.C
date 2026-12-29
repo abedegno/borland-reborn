@@ -2,7 +2,7 @@
 /* Role: peephole pass over the code-node list: tracks register contents, drops redundant
    loads. Entry points: ELIMINATE_REDUNDANT_LOADS. Map of all sources: docs/SOURCE-MAP.md. */
 /* Original CO071 (ovr_1dc8_b159) as one source. */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the redundant-load pass, run by GENERATE_FUNCTION_CODE after register
    allocation when optimising. It walks the function's code ops in block order and keeps,
    for each of the 16 registers, a slot (struct Slot at DS:8762, 4 bytes each: the op
@@ -21,8 +21,7 @@
    history entries (pops, moves, exchanges) also overwrite slots. Table entry bytes used:
    flags (1 variable leaf, 8 constant, 0x20 raw word operand, 4 writes its left operand,
    0x100, 0x400), tail[2]/tail[3] the register classes allowed for the left/right operand
-   (REG_CLASS_MASK_TABLE), tail[5] the destroyed-register set. The _SI/_DI/_ES register
-   code is a shape kept for byte matching. */
+   (REG_CLASS_MASK_TABLE), tail[5] the destroyed-register set. */
 #include <dos.h>
 #include "DATA.H"
 #include "POOL.H"
@@ -166,18 +165,15 @@ extern signed char far pascal GET_ASSIGNED_REGISTER(unsigned int);
    function. Stamps start at 0 for every variable. */
 void far pascal ELIMINATE_REDUNDANT_LOADS(void)
 {
-    register unsigned int op,item;
-    unsigned int current,left,right,node,index,leftIndex,rightIndex,count;
+    unsigned int op;
+    unsigned int current,left,right,item,node,index,leftIndex,rightIndex,count;
     struct Slot near *slot;
     struct Descriptor near *entry;
     CLEAR_REGISTER_SLOTS();
     PEEPHOLE_STORE_STAMP=0;
-    for (node=2;node<VARIABLE_TABLE_END;node+=29) {
-        _BX=node;
-        _ES=VARIABLE_TABLE_SEG;
-        ES_W(_BX,VAR_STORE_STAMP)=0;
-    }
-    for (current=CODE_BLOCK_LIST_HEAD;current;current=ES_W(_BX,CNODE_NEXT)) {
+    for (node=2;node<VARIABLE_TABLE_END;node+=29)
+        VAR_W(node,VAR_STORE_STAMP)=0;
+    for (current=CODE_BLOCK_LIST_HEAD;current;current=CNODE_W(current,CNODE_NEXT)) {
         if (CNODE_W(current,CNODE_FLAGS)&0x10) CLEAR_REGISTER_SLOTS();
         if (CNODE_W(current,CNODE_KIND)==5) CLEAR_REGISTER_SLOTS();
         if (CNODE_W(current,CNODE_KIND)==0 || CNODE_W(current,CNODE_KIND)==4) {
@@ -185,7 +181,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
             count=CNODE_W(current,CNODE_OP_COUNT);
             op=index<<2;
             item=CNODE_W(current,CNODE_HISTORY);
-            while (count) {
+            for (;count;++index,--count,op+=4) {
                 while (item<HISTORY_END_OFFSET && *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG,item+RHIST_INSN_INDEX))==index) {
                     switch ((unsigned int)RHIST_B(item,RHIST_ACTION)) {
                     case 6:
@@ -196,7 +192,7 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                     }
                     item+=9;
                 }
-                if (COP_B(op,COP_FLAGS)&0x41) goto advance;
+                if (COP_B(op,COP_FLAGS)&0x41) continue;
                 entry=&OPCODE_DESCRIPTOR_TABLE[COP_B(op,COP_OPCODE)];
                 /* An op computed into a register: if the register already holds the same value, drop the
                    op; otherwise the register now holds it. For the register-copy ops 0x97-0x99 the value
@@ -211,11 +207,8 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                     if (REGISTER_HOLDS_VALUE(slot->value,value,slot->stamp)) {
                         COP_B(op,COP_FLAGS)|=0x40;
                     } else {
-                        _BX=(unsigned int)slot;
-                        *((unsigned int near *)_BX)=value;
-                        ((unsigned int near *)_BX)[1]=PEEPHOLE_STORE_STAMP;
-                        /* Keep this slot update distinct from the alternate path. */
-                        _AX=_AX;
+                        slot->value=value;
+                        slot->stamp=PEEPHOLE_STORE_STAMP;
                     }
                 /* Table flag 0x100: the op leaves its own value in its left operand's register. */
                 } else if (entry->flags&0x100L) {
@@ -226,9 +219,8 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         if (REGISTER_HOLDS_VALUE(slot->value,index,slot->stamp)) {
                             COP_B(op,COP_FLAGS)|=0x40;
                         } else {
-                            _BX=(unsigned int)slot;
-                            *((unsigned int near *)_BX)=index;
-                            ((unsigned int near *)_BX)[1]=PEEPHOLE_STORE_STAMP;
+                            slot->value=index;
+                            slot->stamp=PEEPHOLE_STORE_STAMP;
                         }
                     }
                 }
@@ -243,9 +235,8 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                         node=OPND_W(left,OPND_LEFT);
                         VAR_W(node,VAR_STORE_STAMP)=PEEPHOLE_STORE_STAMP;
                         if (VAR_B(node,VAR_FLAGS)&2) SLOT((int)VAR_SC(node,VAR_REGISTER))->value=0;
-                        _AX=OPND_W(op,OPND_RIGHT);
-                        rightIndex=_AX;
-                        right=_AX<<2;
+                        rightIndex=OPND_W(op,OPND_RIGHT);
+                        right=rightIndex<<2;
                         if ((entry->flags&4L) && rightIndex) {
                             if (COP_B(right,COP_REGISTER)!=0xFF) {
                                 slot=SLOT((int)(signed char)FIND_ASSIGNED_REGISTER(rightIndex));
@@ -258,26 +249,22 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                             SLOT(OPND_W(left,OPND_LEFT))->value=0;
                         } else if (!OPTION_SUPPRESS_RELOADS) PEEPHOLE_MEMORY_STORE_STAMP=PEEPHOLE_STORE_STAMP;
                     }
-                    _AX=OPND_W(op,OPND_RIGHT);
-                    rightIndex=_AX;
-                    right=_AX<<2;
+                    rightIndex=OPND_W(op,OPND_RIGHT);
+                    right=rightIndex<<2;
                     if (rightIndex) {
-                        /* Preserve the call here before the alternate descriptor path. */
-                        if (COP_B(right,COP_FLAGS)&1) { MARK_REDUNDANT_OPERAND(rightIndex,(unsigned int)entry->tail[3]); _AX=_AX; }
+                        if (COP_B(right,COP_FLAGS)&1) MARK_REDUNDANT_OPERAND(rightIndex,(unsigned int)entry->tail[3]);
                     }
                 /* An ordinary operation (not a leaf, constant, raw-word op or 0x400 op, and not a
                    register copy): replace folded memory operands by registers holding the same value. */
                 } else if (!(entry->flags&0x429L)) {
                     if (COP_B(op,COP_OPCODE)<0x97 || COP_B(op,COP_OPCODE)>0x99) {
-                        _AX=OPND_W(op,OPND_LEFT);
-                        leftIndex=_AX;
-                        left=_AX<<2;
+                        leftIndex=OPND_W(op,OPND_LEFT);
+                        left=leftIndex<<2;
                         if (leftIndex) {
                             if (COP_B(left,COP_FLAGS)&1) MARK_REDUNDANT_OPERAND(leftIndex,(unsigned int)entry->tail[2]);
                         }
-                        _AX=OPND_W(op,OPND_RIGHT);
-                        rightIndex=_AX;
-                        right=_AX<<2;
+                        rightIndex=OPND_W(op,OPND_RIGHT);
+                        right=rightIndex<<2;
                         if (rightIndex) {
                             if (COP_B(right,COP_FLAGS)&1) MARK_REDUNDANT_OPERAND(rightIndex,(unsigned int)entry->tail[3]);
                         }
@@ -285,14 +272,8 @@ void far pascal ELIMINATE_REDUNDANT_LOADS(void)
                 }
                 if (entry->flags&0x400L) CLEAR_REGISTER_SLOTS();
                 else if (entry->tail[5]) CLEAR_SLOTS_BY_MASK(REGISTER_MASK_TABLE[entry->tail[5]]);
-advance:
-                ++index;
-                --count;
-                op+=4;
             }
         }
-        _BX=current;
-        _ES=FLOW_BLOCK_POOL_SEG;
     }
 }
 #undef SLOT

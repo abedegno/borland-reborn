@@ -1,5 +1,5 @@
 /* target: ovr175_STAOV15F */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm! -y -G -O -Z -p -Y */
 /* Role: code generation: emits the bytes of a constant initialiser (integers, float/double
    from long double, addresses through hooks); reports illegal initialisation. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -35,53 +35,50 @@ extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
 static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int direct)
 {
     unsigned int value;
-    register int index;
-    register unsigned int valueNode;
     EmitByte emit;
     unsigned char single[4],wide[8],extended[10];
-    valueNode=node;
+    int index;
     if(direct!=0) emit=EMIT_VALUE;
     else emit=BYTE_HOOK;
-    if(EXPR_W(valueNode,EXPR_OP)==2) {
-        switch(EXPR_W(valueNode,EXPR_KIND)) {
+    if(EXPR_W(node,EXPR_OP)==2) {
+        switch(EXPR_W(node,EXPR_KIND)) {
         case 1: case 2:
-            emit(EXPR_B(valueNode,EXPR_VALUE));break;
+            emit(EXPR_B(node,EXPR_VALUE));break;
         case 3: case 4: case 5: case 6: case 13: case 14: case 21:
-            emit(EXPR_B(valueNode,EXPR_VALUE));
-            emit(EXPR_L(valueNode,EXPR_LEFT)>>8);break;
+            emit(EXPR_B(node,EXPR_VALUE));
+            emit(EXPR_L(node,EXPR_LEFT)>>8);break;
         case 7: case 8: case 15: case 16:
-            emit(EXPR_B(valueNode,EXPR_VALUE));
-            emit(EXPR_L(valueNode,EXPR_LEFT)>>8);
-            emit(EXPR_L(valueNode,EXPR_LEFT)>>16);
-            emit(EXPR_L(valueNode,EXPR_LEFT)>>24);break;
+            emit(EXPR_B(node,EXPR_VALUE));
+            emit(EXPR_L(node,EXPR_LEFT)>>8);
+            emit(EXPR_L(node,EXPR_LEFT)>>16);
+            emit(EXPR_L(node,EXPR_LEFT)>>24);break;
         }
-    } else if(EXPR_W(valueNode,EXPR_OP)==3) {
-        switch(EXPR_W(valueNode,EXPR_KIND)) {
+    } else if(EXPR_W(node,EXPR_OP)==3) {
+        switch(EXPR_W(node,EXPR_KIND)) {
         case 9:
-            RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,valueNode+EXPR_LEFT),10);
+            RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT),10);
             RTL_LDOUBLE_TO_FLOAT(extended,single);
-            for(index=0;(int)index<4;index++) emit(single[index]);
+            for(index=0;index<4;index++) emit(single[index]);
             break;
         case 10:
-            RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,valueNode+EXPR_LEFT),10);
+            RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT),10);
             RTL_LDOUBLE_TO_DOUBLE(extended,wide);
-            for(index=0;(int)index<8;index++) emit(wide[index]);
+            for(index=0;index<8;index++) emit(wide[index]);
             break;
         case 11:
-            for(index=0;(int)index<10;index++) {
-                emit(((unsigned char far *)MK_FP(EXPR_POOL_SEG,valueNode+EXPR_LEFT))[index]);
+            for(index=0;index<10;index++) {
+                emit(((unsigned char far *)MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT))[index]);
             }
-            break;
         }
     } else {
-        value=valueNode;
+        value=node;
         while(EXPR_W(value,EXPR_OP)==0x35) value=EXPR_W(value,EXPR_LEFT);
         if(EXPR_W(value,EXPR_OP)!=0x32 ||
            EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_OP)!=1)
             REPORT_ERROR(MSG_ILLEGAL_INITIALIZATION);
         else {
             value=EXPR_W(value,EXPR_LEFT);
-            switch(EXPR_W(valueNode,EXPR_KIND)) {
+            switch(EXPR_W(node,EXPR_KIND)) {
             /* A _seg pointer cannot be initialised with an address: fatal error (if REPORT_FATAL ever
                returned, the case would fall into the near-address hook). */
             case 14:

@@ -24,7 +24,7 @@ extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 void far pascal TALLY_WEIGHTED_USES(void)
 {
     /* The original increments position without initializing or reading it. */
-    unsigned int node,position,count;
+    unsigned int node,child,position,count;
     register unsigned int entry,target;
     for (node=CODE_BLOCK_LIST_HEAD; node;) {
         if (CNODE_W(node,CNODE_KIND)==0 || CNODE_W(node,CNODE_KIND)==4) {
@@ -43,14 +43,12 @@ void far pascal TALLY_WEIGHTED_USES(void)
                    counts for x. */
                 } else if (COP_B(entry,COP_OPCODE)>=0x15 && COP_B(entry,COP_OPCODE)<=0x1A) {
                     if (OPND_W(entry,OPND_RIGHT)) {
-                        register unsigned int child;
                         child=OPND_W(entry,OPND_RIGHT)*4;
                         if ((FLAGS(child)&0x401L)==1L)
                             VAR_W(OPND_W(child,OPND_LEFT),VAR_ES_CLASS_WEIGHT) += CNODE_W(node,CNODE_LOOP_WEIGHT);
                     }
                     target=OPND_W(entry,OPND_LEFT)*4;
                     if (COP_B(target,COP_OPCODE)==0x1F) {
-                        register unsigned int child;
                         child=OPND_W(target,OPND_RIGHT)*4;
                         if ((FLAGS(child)&0x408L)==8L)
                             target=OPND_W(target,OPND_LEFT)*4;
@@ -58,7 +56,6 @@ void far pascal TALLY_WEIGHTED_USES(void)
                     if ((FLAGS(target)&0x401L)==1L)
                         VAR_W(OPND_W(target,OPND_LEFT),VAR_INDEX_WEIGHT) += CNODE_W(node,CNODE_LOOP_WEIGHT);
                 } else if (COP_B(entry,COP_OPCODE)>=0x44 && COP_B(entry,COP_OPCODE)<=0x49) {
-                    register unsigned int child;
                     child=OPND_W(entry,OPND_RIGHT)*4;
                     if ((FLAGS(child)&0x401L)==1L)
                         ++VAR_W(OPND_W(child,OPND_LEFT),VAR_SHIFT_COUNT_USES);

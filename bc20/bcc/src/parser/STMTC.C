@@ -34,6 +34,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- STOVR46 (listing 82E0) ---- */
 static void near pascal PARSE_STATEMENT_C(unsigned int far *flag);
@@ -88,7 +89,7 @@ int far pascal PARSE_BLOCK_BODY(unsigned int opened,unsigned int value)
         TYPE_POOL_LENGTH=TYPE_POOL_LENGTH_MARK;
         NEXT();
     }
-    LOGICAL_LINE=CURRENT_LINE;
+    MARK_LOGICAL_LINE();
     if(TOKEN_TYPE!=6) REPORT_ERROR(MSG_COMPOUND_STATEMENT);
     if(opened) {
         C_DECL_SCOPE=*(unsigned int far *)MK_FP(SCOPE_POOL_SEG,current+SCOPE_C_PARENT);
@@ -187,6 +188,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
     unsigned int steptree;
     unsigned int step;
     unsigned int ident;
+    unsigned int p;
     unsigned int prev;
     unsigned int saved_cases;
     unsigned int saved_cases2;
@@ -203,462 +205,461 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
     unsigned int line3;
     int ifcls;
     unsigned int saved;
-    int saved6458;
     struct loop_ctx ctx;
-    register unsigned int node;
-    register unsigned int p;
-restart:
-    NESTING_CHECK();
-    ident=0;
-    NEXT();
-    LOGICAL_LINE=CURRENT_LINE;
-    file=TOKEN_FILE_NODE;
-    line=TOKEN_LINE;
-    saved_cases=SWITCH_CASE_LIST;
-    saved_flag=STATEMENT_LABELED_FLAG;
-    saved_default=SWITCH_DEFAULT_LABEL;
-    switch(TOKEN_TYPE) {
-    /* case constant: the value is inserted in the sorted case list with a
-       new label, which is placed here. */
-    case 0x63:
-        *flag=1;
+    unsigned int node;
+
+    for(;;) {
+        NESTING_CHECK();
+        ident=0;
         NEXT();
-        if(!PARSE_CONSTANT_EXPR(3)) return;
-        if(CURRENT_SWITCH_CONTEXT==0) {
-            REPORT_ERROR(MSG_CASE_OUTSIDE_SWITCH);
-            goto restart;
-        }
-        prev=0;
-        for(p=SWITCH_CASE_LIST; p; p=SWCASE_W(p,SWCASE_NEXT)) {
-            if(SWCASE_L(p,SWCASE_VALUE)==TOKEN_CONST_VALUE) {
-                REPORT_ERROR(MSG_DUPLICATE_CASE);
-                break;
-            } else if(SWCASE_L(p,SWCASE_VALUE)>TOKEN_CONST_VALUE) {
-                p=0;
-                break;
-            }
-            prev=p;
-        }
-        if(p) goto restart;
-        label=NEW_LABEL();
-        p=POOL_ALLOC_REUSE(&CASE_ENTRY_POOL_SEG,8);
-        if(prev==0) {
-            SWCASE_W(p,SWCASE_NEXT)=SWITCH_CASE_LIST;
-            SWITCH_CASE_LIST=p;
-        } else {
-            SWCASE_W(p,SWCASE_NEXT)=SWCASE_W(prev,SWCASE_NEXT);
-            SWCASE_W(prev,SWCASE_NEXT)=p;
-        }
-        SWCASE_W(p,SWCASE_TARGET)=label;
-        SWCASE_L(p,SWCASE_VALUE)=TOKEN_CONST_VALUE;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        goto restart;
-    case 0x62:
-        *flag=1;
-        if(NEXT()!=0x21) {
-            REPORT_ERROR(MSG_INCORRECT_USE_DEFAULT);
-            TOKEN_PUSHED_BACK=1;
-            goto restart;
-        }
-        if(CURRENT_SWITCH_CONTEXT==0) {
-            REPORT_ERROR(MSG_DEFAULT_OUTSIDE_SWITCH);
-            goto restart;
-        }
-        if(SWITCH_DEFAULT_LABEL) {
-            REPORT_ERROR(MSG_TOO_MANY_DEFAULT_CASES);
-            goto restart;
-        }
-        SWITCH_DEFAULT_LABEL=NEW_LABEL();
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,SWITCH_DEFAULT_LABEL,LOOP_BLOCK_WEIGHT);
-        goto restart;
-    case 6:
-        TOKEN_PUSHED_BACK=1;
-    case 0:
-        REPORT_ERROR(MSG_STATEMENT_MISSING_234);
-        return;
-    case 0x57:
-        WARN_IF_UNREACHABLE(flag);
-        PARSE_ASM_STATEMENT();
-        return;
-    case 0x5A:
-        REPORT_ERROR(MSG_MISPLACED_ELSE_127);
-        goto restart;
-    case 0x59:
-        WARN_IF_UNREACHABLE(flag);
-        name=STR_IF_4;
-        if(NEXT()!=1) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
-            return;
-        }
-        NEXT();
-        label=NEW_LABEL();
-        node=PARSE_EXPRESSION(0,0);
-        if(!node) return;
-        node=FOLD_EXPRESSION(node);
-        MARK_SYMBOLS_REFERENCED(node);
-        ifcls=BRANCH_IF_FALSE(node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        *flag=ifcls>=0;
-        if(TOKEN_TYPE!=2) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
-            return;
-        }
-        PARSE_STATEMENT_C(flag);
+        MARK_LOGICAL_LINE();
         file=TOKEN_FILE_NODE;
         line=TOKEN_LINE;
-        if(NEXT()==0x5A) {
-            saved=*flag;
-            if(ifcls>0) *flag=0;
-            else *flag=1;
-            label2=NEW_LABEL();
-            EMIT_JUMP(label2,file,line,0,0);
+        saved_cases=SWITCH_CASE_LIST;
+        saved_flag=STATEMENT_LABELED_FLAG;
+        saved_default=SWITCH_DEFAULT_LABEL;
+        switch(TOKEN_TYPE) {
+        /* case constant: the value is inserted in the sorted case list with a
+           new label, which is placed here. */
+        case 0x63:
+            *flag=1;
+            NEXT();
+            if(!PARSE_CONSTANT_EXPR(3)) return;
+            if(CURRENT_SWITCH_CONTEXT==0) {
+                REPORT_ERROR(MSG_CASE_OUTSIDE_SWITCH);
+                break;
+            }
+            prev=0;
+            for(p=SWITCH_CASE_LIST; p; p=SWCASE_W(p,SWCASE_NEXT)) {
+                if(SWCASE_L(p,SWCASE_VALUE)==TOKEN_CONST_VALUE) {
+                    REPORT_ERROR(MSG_DUPLICATE_CASE);
+                    break;
+                } else if(SWCASE_L(p,SWCASE_VALUE)>TOKEN_CONST_VALUE) {
+                    p=0;
+                    break;
+                }
+                prev=p;
+            }
+            if(p) break;
+            label=NEW_LABEL();
+            p=POOL_ALLOC_REUSE(&CASE_ENTRY_POOL_SEG,8);
+            if(prev==0) {
+                SWCASE_W(p,SWCASE_NEXT)=SWITCH_CASE_LIST;
+                SWITCH_CASE_LIST=p;
+            } else {
+                SWCASE_W(p,SWCASE_NEXT)=SWCASE_W(prev,SWCASE_NEXT);
+                SWCASE_W(prev,SWCASE_NEXT)=p;
+            }
+            SWCASE_W(p,SWCASE_TARGET)=label;
+            SWCASE_L(p,SWCASE_VALUE)=TOKEN_CONST_VALUE;
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-            PARSE_STATEMENT_C(flag);
-            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label2,LOOP_BLOCK_WEIGHT);
-            if(ifcls>0) *flag=saved;
-            else *flag|=saved;
+            break;
+        case 0x62:
+            *flag=1;
+            if(NEXT()!=0x21) {
+                REPORT_ERROR(MSG_INCORRECT_USE_DEFAULT);
+                TOKEN_PUSHED_BACK=1;
+            } else if(CURRENT_SWITCH_CONTEXT==0)
+                REPORT_ERROR(MSG_DEFAULT_OUTSIDE_SWITCH);
+            else if(SWITCH_DEFAULT_LABEL)
+                REPORT_ERROR(MSG_TOO_MANY_DEFAULT_CASES);
+            else {
+                SWITCH_DEFAULT_LABEL=NEW_LABEL();
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,SWITCH_DEFAULT_LABEL,LOOP_BLOCK_WEIGHT);
+            }
+            break;
+        case 7:
             return;
-        }
-        if(ifcls<=0) *flag=1;
-        TOKEN_PUSHED_BACK=1;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        return;
-    /* for (init; test; step) body.  Layout: init, a jump to the test unless
-       it is constant, label2: body, continue label: step, then the test
-       (a branch back to label2), or a plain jump back for an always-true
-       test, then the break label.  cls is the test's CLASSIFY_CONDITION
-       result (1 always true, -1 always false, 0 unknown). */
-    case 0x5B:
-        WARN_IF_UNREACHABLE(flag);
-        name=STR_FOR_2;
-        ctx.prev_loop=CURRENT_LOOP_CONTEXT;
-        ctx.break_label=NEW_LABEL();
-        ctx.continue_label=NEW_LABEL();
-        ctx.kind=0x5B;
-        ctx.broken=0;
-        label2=NEW_LABEL();
-        if(NEXT()!=1) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
+        case 6:
+            TOKEN_PUSHED_BACK=1;
+        case 0:
+            REPORT_ERROR(MSG_STATEMENT_MISSING_234);
             return;
-        }
-        if(NEXT()!=7) {
+        case 0x57:
+            WARN_IF_UNREACHABLE(flag);
+            PARSE_ASM_STATEMENT();
+            return;
+        case 0x5A:
+            REPORT_ERROR(MSG_MISPLACED_ELSE_127);
+            break;
+        case 0x59:
+            WARN_IF_UNREACHABLE(flag);
+            name=STR_IF_4;
+            if(NEXT()!=1) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
+                return;
+            }
+            NEXT();
+            label=NEW_LABEL();
             node=PARSE_EXPRESSION(0,0);
+            if(!node) return;
+            node=FOLD_EXPRESSION(node);
+            MARK_SYMBOLS_REFERENCED(node);
+            ifcls=BRANCH_IF_FALSE(node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            *flag=ifcls>=0;
+            if(TOKEN_TYPE!=2) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
+                return;
+            }
+            PARSE_STATEMENT_C(flag);
+            file=TOKEN_FILE_NODE;
+            line=TOKEN_LINE;
+            if(NEXT()==0x5A) {
+                saved=*flag;
+                if(ifcls>0) *flag=0;
+                else *flag=1;
+                label2=NEW_LABEL();
+                EMIT_JUMP(label2,file,line,0,0);
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+                PARSE_STATEMENT_C(flag);
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label2,LOOP_BLOCK_WEIGHT);
+                if(ifcls>0) *flag=saved;
+                else *flag|=saved;
+            } else {
+                if(ifcls<=0) *flag=1;
+                TOKEN_PUSHED_BACK=1;
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+            }
+            return;
+        /* for (init; test; step) body.  Layout: init, a jump to the test unless
+           it is constant, label2: body, continue label: step, then the test
+           (a branch back to label2), or a plain jump back for an always-true
+           test, then the break label.  cls is the test's CLASSIFY_CONDITION
+           result (1 always true, -1 always false, 0 unknown). */
+        case 0x5B:
+            WARN_IF_UNREACHABLE(flag);
+            name=STR_FOR_2;
+            ctx.prev_loop=CURRENT_LOOP_CONTEXT;
+            ctx.break_label=NEW_LABEL();
+            ctx.continue_label=NEW_LABEL();
+            ctx.kind=0x5B;
+            ctx.broken=0;
+            label2=NEW_LABEL();
+            if(NEXT()!=1) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
+                return;
+            }
+            if(NEXT()!=7) {
+                node=PARSE_EXPRESSION(0,0);
+                if(!node) return;
+                CHECK_EXPRESSION_EFFECT(node);
+                node=FOLD_STATEMENT_EXPR(node);
+                label=NEW_EXPRESSION_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+                file=TOKEN_FILE_NODE;
+                line=TOKEN_LINE;
+                if(TOKEN_TYPE!=7) {
+                    REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
+                    return;
+                }
+            } else file=0;
+            ENTER_LOOP_WEIGHT();
+            if(NEXT()!=7) {
+                file2=TOKEN_FILE_NODE;
+                line2=TOKEN_LINE;
+                if(line==line2 && file==file2) file2=0;
+                node=PARSE_EXPRESSION(0,0);
+                if(!node) return;
+                if(TOKEN_TYPE!=7) {
+                    REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
+                    return;
+                }
+                if(file2) {
+                    file3=TOKEN_FILE_NODE;
+                    line3=TOKEN_LINE;
+                } else file3=0;   /* line3 is left unset when file3==0, as in the original */
+                node=FOLD_EXPRESSION(node);
+                cls=CLASSIFY_CONDITION(node);
+                MARK_SYMBOLS_REFERENCED(node);
+                if(cls==0) label3=NEW_BRANCH_BLOCK(1,node,label2,file2,line2,file3,line3);
+                else label3=0;
+            } else {
+                cls=1;
+                label3=0;
+            }
+            if(NEXT()!=2) {
+                int saved_cleared;
+
+                if(line!=TOKEN_LINE || file!=TOKEN_FILE_NODE) {
+                    file=TOKEN_FILE_NODE;
+                    line=TOKEN_LINE;
+                } else file=0;
+                step=PARSE_EXPRESSION(0,0);
+                if(!step) return;
+                if(TOKEN_TYPE!=2) {
+                    REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
+                    return;
+                }
+                step=FOLD_EXPRESSION(step);
+                saved_cleared=FOR_STEP_CLEARED_FLAG;
+                FOR_STEP_CLEARED_FLAG=0;
+                CHECK_EXPRESSION_EFFECT(step);
+                FOR_STEP_CLEARED_FLAG=saved_cleared;
+                steptree=NEW_EXPRESSION_BLOCK(step,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            } else steptree=0;
+            CURRENT_LOOP_CONTEXT=&ctx;
+            if(cls<0) *flag=0;
+            else {
+                if(cls==0) {
+                    label=NEW_LABEL();
+                    EMIT_JUMP(label,0,0,0,0);
+                }
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label2,LOOP_BLOCK_WEIGHT);
+            }
+            STATEMENT_LABELED_FLAG=0;
+            PARSE_STATEMENT_C(flag);
+            if(cls>=0 && saved_cases==SWITCH_CASE_LIST && STATEMENT_LABELED_FLAG==0 && saved_default==SWITCH_DEFAULT_LABEL) SET_BLOCK_1C_FLAG_1(label2);
+            STATEMENT_LABELED_FLAG|=saved_flag;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.continue_label,LOOP_BLOCK_WEIGHT);
+            if(steptree) APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,steptree,LOOP_BLOCK_WEIGHT);
+            if(cls==0) { APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT); APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label3,LOOP_BLOCK_WEIGHT); ctx.broken=1; } else if(cls>0) EMIT_JUMP(label2,0,0,0,0); else ctx.broken=1;
+            LEAVE_LOOP_WEIGHT();
+            *flag=ctx.broken;
+            CURRENT_LOOP_CONTEXT=ctx.prev_loop;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
+            return;
+        case 0x5D:
+            WARN_IF_UNREACHABLE(flag);
+            name=STR_DO_WHILE_2;
+            ctx.prev_loop=CURRENT_LOOP_CONTEXT;
+            ctx.kind=0x5D;
+            CURRENT_LOOP_CONTEXT=&ctx;
+            ctx.continue_label=NEW_LABEL();
+            ctx.break_label=NEW_LABEL();
+            ctx.broken=0;
+            label=NEW_LABEL();
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+            ENTER_LOOP_WEIGHT();
+            *flag=1;
+            STATEMENT_LABELED_FLAG=0;
+            PARSE_STATEMENT_C(flag);
+            if(saved_cases==SWITCH_CASE_LIST && STATEMENT_LABELED_FLAG==0 && saved_default==SWITCH_DEFAULT_LABEL) SET_BLOCK_1C_FLAG_1(label);
+            STATEMENT_LABELED_FLAG|=saved_flag;
+            if(NEXT()!=0x5C) {
+                REPORT_AND_SKIP(MSG_DO_STATEMENT_MUST_HAVE,0L);
+                return;
+            }
+            file=TOKEN_FILE_NODE;
+            line=TOKEN_LINE;
+            if(NEXT()!=1) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
+                return;
+            }
+            NEXT();
+            CURRENT_LOOP_CONTEXT=ctx.prev_loop;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.continue_label,LOOP_BLOCK_WEIGHT);
+            node=PARSE_EXPRESSION(0,0);
+            if(!node) return;
+            node=FOLD_EXPRESSION(node);
+            MARK_SYMBOLS_REFERENCED(node);
+            if(BRANCH_IF_TRUE(node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE)<=0) ctx.broken=1;
+            LEAVE_LOOP_WEIGHT();
+            *flag=ctx.broken;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
+            if(TOKEN_TYPE!=2) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
+                return;
+            }
+            if(NEXT()!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
+            return;
+        case 0x5C:
+            WARN_IF_UNREACHABLE(flag);
+            name=STR_WHILE_2;
+            if(NEXT()!=1) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
+                return;
+            }
+            NEXT();
+            ctx.prev_loop=CURRENT_LOOP_CONTEXT;
+            ctx.kind=0x5C;
+            CURRENT_LOOP_CONTEXT=&ctx;
+            ctx.continue_label=NEW_LABEL();
+            ctx.break_label=NEW_LABEL();
+            ctx.broken=0;
+            *flag=1;
+            node=PARSE_EXPRESSION(0,0);
+            if(!node) return;
+            if(TOKEN_TYPE!=2) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
+                return;
+            }
+            ENTER_LOOP_WEIGHT();
+            node=FOLD_EXPRESSION(node);
+            cls=CLASSIFY_CONDITION(node);
+            if(cls<=0) EMIT_JUMP(ctx.continue_label,0,0,0,0);
+            if(cls>=0) {
+                label=NEW_LABEL();
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+            }
+            MARK_SYMBOLS_REFERENCED(node);
+            if(cls==0) label3=NEW_BRANCH_BLOCK(1,node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            else label3=0;
+            if(cls<0) {
+                *flag=0;
+                ctx.broken=1;
+            }
+            STATEMENT_LABELED_FLAG=0;
+            PARSE_STATEMENT_C(flag);
+            if(saved_cases==SWITCH_CASE_LIST && STATEMENT_LABELED_FLAG==0 && saved_default==SWITCH_DEFAULT_LABEL) SET_BLOCK_1C_FLAG_1(ctx.continue_label);
+            STATEMENT_LABELED_FLAG|=saved_flag;
+            LEAVE_LOOP_WEIGHT();
+            CURRENT_LOOP_CONTEXT=ctx.prev_loop;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.continue_label,LOOP_BLOCK_WEIGHT);
+            if(cls==0) {
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label3,LOOP_BLOCK_WEIGHT);
+                ctx.broken=1;
+            } else if(cls>0) EMIT_JUMP(label,0,0,0,0);
+            *flag=ctx.broken;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
+            return;
+        /* switch: the selector is converted to int unless it is long, unsigned
+           long or unsigned; the cases and default found in the body are
+           attached to the switch block afterwards.  A switch without default
+           gets one at its end. */
+        case 0x5E:
+            WARN_IF_UNREACHABLE(flag);
+            name=STR_SWITCH_2;
+            if(NEXT()!=1) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
+                return;
+            }
+            NEXT();
+            node=PARSE_EXPRESSION(0,0);
+            if(!node) return;
+            if(EXPR_W(node,EXPR_KIND)!=TK_LONG && EXPR_W(node,EXPR_KIND)!=TK_ULONG && EXPR_W(node,EXPR_KIND)!=TK_UINT) node=STASSIGN(node,PLAIN_INT_TYPE);
+            saved_cases2=SWITCH_CASE_LIST;
+            saved_default2=SWITCH_DEFAULT_LABEL;
+            SWITCH_DEFAULT_LABEL=0;
+            SWITCH_CASE_LIST=0;
+            MARK_SYMBOLS_REFERENCED(node);
+            node=FOLD_EXPRESSION(node);
+            label=NEW_SWITCH_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+            if(TOKEN_TYPE!=2) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
+                return;
+            }
+            ctx.break_label=NEW_LABEL();
+            if(CURRENT_LOOP_CONTEXT) ctx.continue_label=CURRENT_LOOP_CONTEXT->continue_label;
+            else ctx.continue_label=0;
+            ctx.prev_loop=CURRENT_LOOP_CONTEXT;
+            ctx.prev_switch=CURRENT_SWITCH_CONTEXT;
+            ctx.kind=0x5E;
+            ctx.broken=0;
+            CURRENT_LOOP_CONTEXT=&ctx;
+            CURRENT_SWITCH_CONTEXT=&ctx;
+            *flag=0;
+            PARSE_STATEMENT_C(flag);
+            if(SWITCH_DEFAULT_LABEL==0) { SWITCH_DEFAULT_LABEL=NEW_LABEL(); APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,SWITCH_DEFAULT_LABEL,LOOP_BLOCK_WEIGHT); *flag=1; } else if(ctx.broken) *flag=1;
+            SET_SWITCH_BLOCK_INFO(label,SWITCH_DEFAULT_LABEL,SWITCH_CASE_LIST);
+            SWITCH_CASE_LIST=saved_cases2;
+            SWITCH_DEFAULT_LABEL=saved_default2;
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
+            CURRENT_LOOP_CONTEXT=ctx.prev_loop;
+            CURRENT_SWITCH_CONTEXT=ctx.prev_switch;
+            return;
+        case 0x60:
+            WARN_IF_UNREACHABLE(flag);
+            if(NEXT()!=7) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_BREAK);
+                return;
+            }
+            if(CURRENT_LOOP_CONTEXT==0 || CURRENT_LOOP_CONTEXT->break_label==0) REPORT_ERROR(MSG_MISPLACED_BREAK);
+            else {
+                EMIT_JUMP(CURRENT_LOOP_CONTEXT->break_label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+                CURRENT_LOOP_CONTEXT->broken=1;
+            }
+            *flag=0;
+            return;
+        case 0x61:
+            WARN_IF_UNREACHABLE(flag);
+            if(NEXT()!=7) {
+                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_CONTINUE);
+                return;
+            }
+            if(CURRENT_LOOP_CONTEXT==0 || CURRENT_LOOP_CONTEXT->continue_label==0) REPORT_ERROR(MSG_MISPLACED_CONTINUE);
+            else EMIT_JUMP(CURRENT_LOOP_CONTEXT->continue_label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            *flag=0;
+            return;
+        /* return: RETURN_FORM_SEEN remembers whether this function used
+           "return;" (1) or "return value;" (2), to warn about mixing them. */
+        case 0x5F:
+            WARN_IF_UNREACHABLE(flag);
+            *flag=0;
+            if(NEXT()!=7) {
+                node=PARSE_EXPRESSION(0,0);
+                if(!node) return;
+                if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==TK_VOID) REPORT_WARNING(MSG_VOID_FUNCTIONS_MAY_NOT);
+                else node=STASSIGN(node,CURRENT_FUNCTION_TYPE);
+                if(RETURN_FORM_SEEN==1) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
+                RETURN_FORM_SEEN=2;
+                if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_RETURN);
+            } else {
+                if(CURRENT_FUNCTION_TYPE!=PLAIN_INT_TYPE && TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)!=TK_VOID) REPORT_WARNING(MSG_FUNCTION_SHOULD_RETURN_367); else if(RETURN_FORM_SEEN==2) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
+                RETURN_FORM_SEEN=1;
+                node=0;
+            }
+            MARK_SYMBOLS_REFERENCED(node);
+            node=FOLD_EXPRESSION(node);
+            if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==TK_STRUCT) node=COPY_STRUCT_RETURN(node);
+            label=NEW_RETURN_JUMP_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
+            return;
+        case 5:
+            *flag=PARSE_BLOCK_BODY(0,*flag);
+            return;
+        case 0x58:
+            WARN_IF_UNREACHABLE(flag);
+            if(NEXT()!=0x31) {
+                REPORT_AND_SKIP(MSG_GOTO_STATEMENT_MISSING,0L);
+                return;
+            }
+            rec=LOOKUP_SYMBOL((unsigned int)TOKEN_CONST_VALUE,C_FUNCTION_SCOPE,1);
+            if(rec==0) {
+                rec=DECLARE_SYMBOL((unsigned int)TOKEN_CONST_VALUE,C_FUNCTION_SCOPE,1,3,0,0,0);
+                CSYM_W(rec,CSYM_LABEL)=NEW_LABEL();
+            }
+            CSYM_W(rec,CSYM_FLAGS)|=0x80;
+            EMIT_JUMP(CSYM_W(rec,CSYM_LABEL),file,line,TOKEN_FILE_NODE,TOKEN_LINE);
+            if(NEXT()!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_GOTO_2);
+            *flag=0;
+            return;
+        /* An identifier: a label if ':' follows (labels live in
+           C_FUNCTION_SCOPE, flag 0x40 = defined), else the start of an
+           expression statement, whose first name is passed to PARSE_EXPRESSION
+           because it has already been read. */
+        case 0x31:
+            ident=TOKEN_CONST_VALUE;
+            if(NEXT()==0x21) {
+                rec=LOOKUP_SYMBOL(ident,C_FUNCTION_SCOPE,1);
+                *flag=1;
+                STATEMENT_LABELED_FLAG=1;
+                if(rec==0) {
+                    rec=DECLARE_SYMBOL(ident,C_FUNCTION_SCOPE,1,3,0,0,0x40);
+                    CSYM_W(rec,CSYM_LABEL)=NEW_LABEL();
+                } else {
+                    if(CSYM_W(rec,CSYM_FLAGS)&0x40) {
+                        DIAG_NAME_BUFFER=0;
+                        REPORT_ERROR(MSG_MULTIPLE_DECLARATION,NAME_TEXT_COPY(CSYM_W(rec,CSYM_NAME)));
+                        break;
+                    } else
+                        CSYM_W(rec,CSYM_FLAGS)|=0x40;
+                }
+                APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,CSYM_W(rec,CSYM_LABEL),LOOP_BLOCK_WEIGHT);
+                break;
+            }
+        default:
+            WARN_IF_UNREACHABLE(flag);
+            node=PARSE_EXPRESSION(ident,0);
             if(!node) return;
             CHECK_EXPRESSION_EFFECT(node);
             node=FOLD_STATEMENT_EXPR(node);
             label=NEW_EXPRESSION_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-            file=TOKEN_FILE_NODE;
-            line=TOKEN_LINE;
-            if(TOKEN_TYPE!=7) {
-                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
-                return;
-            }
-        } else file=0;
-        ENTER_LOOP_WEIGHT();
-        if(NEXT()!=7) {
-            file2=TOKEN_FILE_NODE;
-            line2=TOKEN_LINE;
-            if(line==line2 && file==file2) file2=0;
-            node=PARSE_EXPRESSION(0,0);
-            if(!node) return;
-            if(TOKEN_TYPE!=7) {
-                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
-                return;
-            }
-            if(file2) {
-                file3=TOKEN_FILE_NODE;
-                line3=TOKEN_LINE;
-            } else file3=0;   /* line3 is left unset when file3==0, as in the original */
-            node=FOLD_EXPRESSION(node);
-            cls=CLASSIFY_CONDITION(node);
-            MARK_SYMBOLS_REFERENCED(node);
-            if(cls==0) label3=NEW_BRANCH_BLOCK(1,node,label2,file2,line2,file3,line3);
-            else label3=0;
-        } else {
-            cls=1;
-            label3=0;
-        }
-        if(NEXT()!=2) {
-            if(line!=TOKEN_LINE || file!=TOKEN_FILE_NODE) {
-                file=TOKEN_FILE_NODE;
-                line=TOKEN_LINE;
-            } else file=0;
-            step=PARSE_EXPRESSION(0,0);
-            if(!step) return;
-            if(TOKEN_TYPE!=2) {
-                REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
-                return;
-            }
-            step=FOLD_EXPRESSION(step);
-            saved6458=FOR_STEP_CLEARED_FLAG;
-            FOR_STEP_CLEARED_FLAG=0;
-            CHECK_EXPRESSION_EFFECT(step);
-            FOR_STEP_CLEARED_FLAG=saved6458;
-            steptree=NEW_EXPRESSION_BLOCK(step,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        } else steptree=0;
-        CURRENT_LOOP_CONTEXT=&ctx;
-        if(cls<0) *flag=0;
-        else {
-            if(cls==0) {
-                label=NEW_LABEL();
-                EMIT_JUMP(label,0,0,0,0);
-            }
-            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label2,LOOP_BLOCK_WEIGHT);
-        }
-        STATEMENT_LABELED_FLAG=0;
-        PARSE_STATEMENT_C(flag);
-        if(cls>=0 && saved_cases==SWITCH_CASE_LIST && STATEMENT_LABELED_FLAG==0 && saved_default==SWITCH_DEFAULT_LABEL) SET_BLOCK_1C_FLAG_1(label2);
-        STATEMENT_LABELED_FLAG|=saved_flag;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.continue_label,LOOP_BLOCK_WEIGHT);
-        if(steptree) APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,steptree,LOOP_BLOCK_WEIGHT);
-        if(cls==0) { APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT); APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label3,LOOP_BLOCK_WEIGHT); ctx.broken=1; } else if(cls>0) EMIT_JUMP(label2,0,0,0,0); else ctx.broken=1;
-        LEAVE_LOOP_WEIGHT();
-        *flag=ctx.broken;
-        CURRENT_LOOP_CONTEXT=ctx.prev_loop;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
-        return;
-    case 0x5D:
-        WARN_IF_UNREACHABLE(flag);
-        name=STR_DO_WHILE_2;
-        ctx.prev_loop=CURRENT_LOOP_CONTEXT;
-        ctx.kind=0x5D;
-        CURRENT_LOOP_CONTEXT=&ctx;
-        ctx.continue_label=NEW_LABEL();
-        ctx.break_label=NEW_LABEL();
-        ctx.broken=0;
-        label=NEW_LABEL();
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        ENTER_LOOP_WEIGHT();
-        *flag=1;
-        STATEMENT_LABELED_FLAG=0;
-        PARSE_STATEMENT_C(flag);
-        if(saved_cases==SWITCH_CASE_LIST && STATEMENT_LABELED_FLAG==0 && saved_default==SWITCH_DEFAULT_LABEL) SET_BLOCK_1C_FLAG_1(label);
-        STATEMENT_LABELED_FLAG|=saved_flag;
-        if(NEXT()!=0x5C) {
-            REPORT_AND_SKIP(MSG_DO_STATEMENT_MUST_HAVE,0L);
-            return;
-        }
-        file=TOKEN_FILE_NODE;
-        line=TOKEN_LINE;
-        if(NEXT()!=1) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
-            return;
-        }
-        NEXT();
-        CURRENT_LOOP_CONTEXT=ctx.prev_loop;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.continue_label,LOOP_BLOCK_WEIGHT);
-        node=PARSE_EXPRESSION(0,0);
-        if(!node) return;
-        node=FOLD_EXPRESSION(node);
-        MARK_SYMBOLS_REFERENCED(node);
-        if(BRANCH_IF_TRUE(node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE)<=0) ctx.broken=1;
-        LEAVE_LOOP_WEIGHT();
-        *flag=ctx.broken;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
-        if(TOKEN_TYPE!=2) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
-            return;
-        }
-        if(NEXT()!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
-        return;
-    case 0x5C:
-        WARN_IF_UNREACHABLE(flag);
-        name=STR_WHILE_2;
-        if(NEXT()!=1) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
-            return;
-        }
-        NEXT();
-        ctx.prev_loop=CURRENT_LOOP_CONTEXT;
-        ctx.kind=0x5C;
-        CURRENT_LOOP_CONTEXT=&ctx;
-        ctx.continue_label=NEW_LABEL();
-        ctx.break_label=NEW_LABEL();
-        ctx.broken=0;
-        *flag=1;
-        node=PARSE_EXPRESSION(0,0);
-        if(!node) return;
-        if(TOKEN_TYPE!=2) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
-            return;
-        }
-        ENTER_LOOP_WEIGHT();
-        node=FOLD_EXPRESSION(node);
-        cls=CLASSIFY_CONDITION(node);
-        if(cls<=0) EMIT_JUMP(ctx.continue_label,0,0,0,0);
-        if(cls>=0) {
-            label=NEW_LABEL();
-            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        }
-        MARK_SYMBOLS_REFERENCED(node);
-        if(cls==0) label3=NEW_BRANCH_BLOCK(1,node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        else label3=0;
-        if(cls<0) {
-            *flag=0;
-            ctx.broken=1;
-        }
-        STATEMENT_LABELED_FLAG=0;
-        PARSE_STATEMENT_C(flag);
-        if(saved_cases==SWITCH_CASE_LIST && STATEMENT_LABELED_FLAG==0 && saved_default==SWITCH_DEFAULT_LABEL) SET_BLOCK_1C_FLAG_1(ctx.continue_label);
-        STATEMENT_LABELED_FLAG|=saved_flag;
-        LEAVE_LOOP_WEIGHT();
-        CURRENT_LOOP_CONTEXT=ctx.prev_loop;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.continue_label,LOOP_BLOCK_WEIGHT);
-        if(cls==0) {
-            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label3,LOOP_BLOCK_WEIGHT);
-            ctx.broken=1;
-        } else if(cls>0) EMIT_JUMP(label,0,0,0,0);
-        *flag=ctx.broken;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
-        return;
-    /* switch: the selector is converted to int unless it is long, unsigned
-       long or unsigned; the cases and default found in the body are
-       attached to the switch block afterwards.  A switch without default
-       gets one at its end. */
-    case 0x5E:
-        WARN_IF_UNREACHABLE(flag);
-        name=STR_SWITCH_2;
-        if(NEXT()!=1) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING,name);
-            return;
-        }
-        NEXT();
-        node=PARSE_EXPRESSION(0,0);
-        if(!node) return;
-        if(EXPR_W(node,EXPR_KIND)!=TK_LONG && EXPR_W(node,EXPR_KIND)!=TK_ULONG && EXPR_W(node,EXPR_KIND)!=TK_UINT) node=STASSIGN(node,PLAIN_INT_TYPE);
-        saved_cases2=SWITCH_CASE_LIST;
-        saved_default2=SWITCH_DEFAULT_LABEL;
-        SWITCH_DEFAULT_LABEL=0;
-        SWITCH_CASE_LIST=0;
-        MARK_SYMBOLS_REFERENCED(node);
-        node=FOLD_EXPRESSION(node);
-        label=NEW_SWITCH_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        if(TOKEN_TYPE!=2) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
-            return;
-        }
-        ctx.break_label=NEW_LABEL();
-        if(CURRENT_LOOP_CONTEXT) ctx.continue_label=CURRENT_LOOP_CONTEXT->continue_label;
-        else ctx.continue_label=0;
-        ctx.prev_loop=CURRENT_LOOP_CONTEXT;
-        ctx.prev_switch=CURRENT_SWITCH_CONTEXT;
-        ctx.kind=0x5E;
-        ctx.broken=0;
-        CURRENT_LOOP_CONTEXT=&ctx;
-        CURRENT_SWITCH_CONTEXT=&ctx;
-        *flag=0;
-        PARSE_STATEMENT_C(flag);
-        if(SWITCH_DEFAULT_LABEL==0) { SWITCH_DEFAULT_LABEL=NEW_LABEL(); APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,SWITCH_DEFAULT_LABEL,LOOP_BLOCK_WEIGHT); *flag=1; } else if(ctx.broken) *flag=1;
-        SET_SWITCH_BLOCK_INFO(label,SWITCH_DEFAULT_LABEL,SWITCH_CASE_LIST);
-        SWITCH_CASE_LIST=saved_cases2;
-        SWITCH_DEFAULT_LABEL=saved_default2;
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
-        CURRENT_LOOP_CONTEXT=ctx.prev_loop;
-        CURRENT_SWITCH_CONTEXT=ctx.prev_switch;
-        return;
-    case 0x60:
-        WARN_IF_UNREACHABLE(flag);
-        if(NEXT()!=7) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_BREAK);
-            return;
-        }
-        if(CURRENT_LOOP_CONTEXT==0 || CURRENT_LOOP_CONTEXT->break_label==0) REPORT_ERROR(MSG_MISPLACED_BREAK);
-        else {
-            EMIT_JUMP(CURRENT_LOOP_CONTEXT->break_label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-            CURRENT_LOOP_CONTEXT->broken=1;
-        }
-        *flag=0;
-        return;
-    case 0x61:
-        WARN_IF_UNREACHABLE(flag);
-        if(NEXT()!=7) {
-            REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_CONTINUE);
-            return;
-        }
-        if(CURRENT_LOOP_CONTEXT==0 || CURRENT_LOOP_CONTEXT->continue_label==0) REPORT_ERROR(MSG_MISPLACED_CONTINUE);
-        else EMIT_JUMP(CURRENT_LOOP_CONTEXT->continue_label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        *flag=0;
-        return;
-    /* return: RETURN_FORM_SEEN remembers whether this function used
-       "return;" (1) or "return value;" (2), to warn about mixing them. */
-    case 0x5F:
-        WARN_IF_UNREACHABLE(flag);
-        *flag=0;
-        if(NEXT()!=7) {
-            node=PARSE_EXPRESSION(0,0);
-            if(!node) return;
-            if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==TK_VOID) REPORT_WARNING(MSG_VOID_FUNCTIONS_MAY_NOT);
-            else node=STASSIGN(node,CURRENT_FUNCTION_TYPE);
-            if(RETURN_FORM_SEEN==1) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
-            RETURN_FORM_SEEN=2;
-            if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_RETURN);
-        } else {
-            if(CURRENT_FUNCTION_TYPE!=PLAIN_INT_TYPE && TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)!=TK_VOID) REPORT_WARNING(MSG_FUNCTION_SHOULD_RETURN_367); else if(RETURN_FORM_SEEN==2) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
-            RETURN_FORM_SEEN=1;
-            node=0;
-        }
-        MARK_SYMBOLS_REFERENCED(node);
-        node=FOLD_EXPRESSION(node);
-        if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==TK_STRUCT) node=COPY_STRUCT_RETURN(node);
-        label=NEW_RETURN_JUMP_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        return;
-    case 5:
-        *flag=PARSE_BLOCK_BODY(0,*flag);
-        return;
-    case 0x58:
-        WARN_IF_UNREACHABLE(flag);
-        if(NEXT()!=0x31) {
-            REPORT_AND_SKIP(MSG_GOTO_STATEMENT_MISSING,0L);
-            return;
-        }
-        rec=LOOKUP_SYMBOL((unsigned int)TOKEN_CONST_VALUE,C_FUNCTION_SCOPE,1);
-        if(rec==0) {
-            rec=DECLARE_SYMBOL((unsigned int)TOKEN_CONST_VALUE,C_FUNCTION_SCOPE,1,3,0,0,0);
-            CSYM_W(rec,CSYM_LABEL)=NEW_LABEL();
-        }
-        CSYM_W(rec,CSYM_FLAGS)|=0x80;
-        EMIT_JUMP(CSYM_W(rec,CSYM_LABEL),file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        if(NEXT()!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_GOTO_2);
-        *flag=0;
-        return;
-    /* An identifier: a label if ':' follows (labels live in
-       C_FUNCTION_SCOPE, flag 0x40 = defined), else the start of an
-       expression statement, whose first name is passed to PARSE_EXPRESSION
-       because it has already been read. */
-    case 0x31:
-        ident=TOKEN_CONST_VALUE;
-        if(NEXT()==0x21) {
-            rec=LOOKUP_SYMBOL(ident,C_FUNCTION_SCOPE,1);
+            if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_234,0L);
             *flag=1;
-            STATEMENT_LABELED_FLAG=1;
-            if(rec==0) {
-                rec=DECLARE_SYMBOL(ident,C_FUNCTION_SCOPE,1,3,0,0,0x40);
-                CSYM_W(rec,CSYM_LABEL)=NEW_LABEL();
-            } else {
-                if(CSYM_W(rec,CSYM_FLAGS)&0x40) {
-                    DIAG_NAME_BUFFER=0;
-                    REPORT_ERROR(MSG_MULTIPLE_DECLARATION,NAME_TEXT_COPY(CSYM_W(rec,CSYM_NAME)));
-                    goto restart;
-                } else
-                    CSYM_W(rec,CSYM_FLAGS)|=0x40;
-            }
-            APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,CSYM_W(rec,CSYM_LABEL),LOOP_BLOCK_WEIGHT);
-            goto restart;
+            return;
         }
-    default:
-        WARN_IF_UNREACHABLE(flag);
-        node=PARSE_EXPRESSION(ident,0);
-        if(!node) return;
-        CHECK_EXPRESSION_EFFECT(node);
-        node=FOLD_STATEMENT_EXPR(node);
-        label=NEW_EXPRESSION_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
-        APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-        if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_234,0L);
-        *flag=1;
-    case 7:
-        break;
     }
 }
 #undef NEXT
@@ -754,16 +755,11 @@ void far pascal CHECK_EXPRESSION_EFFECT(register unsigned int node)
         CHECK_EXPRESSION_EFFECT(child);
         MARK_SYMBOLS_REFERENCED(EXPR_W(node,EXPR_LEFT));
         return;
-    } else {
-        if(EXPR_W(node,EXPR_OP)==EOP_POSTINC) EXPR_W(node,EXPR_OP)=EOP_ADD_ASSIGN;
-        else if(EXPR_W(node,EXPR_OP)==EOP_POSTDEC) EXPR_W(node,EXPR_OP)=EOP_SUB_ASSIGN;
-        else {
-            if(EXPR_W(node,EXPR_OP)==5 && CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_NAME)==0)
-                return;
-            else if(EXPR_W(node,EXPR_KIND)!=TK_VOID && !EXPR_OP_HAS_EFFECT[EXPR_W(node,EXPR_OP)]) REPORT_WARNING(MSG_CODE_HAS_NO_EFFECT);
-        }
-        MARK_SYMBOLS_REFERENCED(node);
-    }
+    } else if(EXPR_W(node,EXPR_OP)==EOP_POSTINC) EXPR_W(node,EXPR_OP)=EOP_ADD_ASSIGN;
+    else if(EXPR_W(node,EXPR_OP)==EOP_POSTDEC) EXPR_W(node,EXPR_OP)=EOP_SUB_ASSIGN;
+    else if(EXPR_W(node,EXPR_OP)==5 && CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_NAME)==0) return;
+    else if(EXPR_W(node,EXPR_KIND)!=TK_VOID && !EXPR_OP_HAS_EFFECT[EXPR_W(node,EXPR_OP)]) REPORT_WARNING(MSG_CODE_HAS_NO_EFFECT);
+    MARK_SYMBOLS_REFERENCED(node);
 }
 
 /* ---- STOVR57 (listing 98AC) ---- */
@@ -788,6 +784,7 @@ void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input)
             if(!(CSYM_W(EXPR_I(node,EXPR_LEFT),CSYM_FLAGS)&0x40)) WARN_USE_BEFORE_ASSIGN(EXPR_I(node,EXPR_LEFT));
         case 1:
             CSYM_W(EXPR_I(node,EXPR_LEFT),CSYM_FLAGS)|=0x80;
+        case EOP_CONST:case 3:case 4:case 7:
             return;
         case EOP_ASSIGN:
             if(EXPR_I(node,EXPR_RIGHT)) MARK_SYMBOLS_REFERENCED(EXPR_I(node,EXPR_RIGHT));
@@ -814,8 +811,6 @@ void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input)
         default:
             if(EXPR_I(node,EXPR_LEFT)) MARK_SYMBOLS_REFERENCED(EXPR_I(node,EXPR_LEFT));
             node=EXPR_I(node,EXPR_RIGHT);
-            continue;
-        case EOP_CONST:case 3:case 4:case 7:return;
         }
     }
 }

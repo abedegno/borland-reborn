@@ -1,5 +1,5 @@
 /* target: ovr063_C7UNIT */
-/* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: expressions: conversions; dereference, address-of, array/function decay, rvalue,
    casts, enum to int, usual arithmetic conversions, with pointer-conversion warnings. Entry
    points: MAKE_DEREF_NODE, MAKE_DEREFERENCE, MAKE_ADDRESS_OF, CONVERT_EXPR_TO_TYPE,
@@ -27,6 +27,7 @@
 #include "UNIT7.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 #define VALUE(n) (*(long far *)MK_FP(EXPR_POOL_SEG,(n)+10))
 #define RANK(k) KIND_SIZE_TABLE[(k)*4]
 #define PAYLOAD(n) (*(struct NodePayload far *)MK_FP(EXPR_POOL_SEG,(n)+20))
@@ -58,13 +59,18 @@ unsigned int far pascal MAKE_DEREFERENCE(register unsigned int node)
     return result;
 }
 
+#ifdef IDE
+#define C7CHAIN_CALL far pascal         /* also called by DECAY_TO_POINTER from 140F */
+#else
+#define C7CHAIN_CALL near pascal
+#endif
 /* C7CHAIN: builds the analysed &expression with pointed-to type "type". For a comma
    chain the & goes onto the last operand and every comma takes the pointer type. The
    pointer kind and TYPE_PTR_MODE follow the object: a *p keeps p's kind and mode (a
    _seg pointer gives far), a far variable gives a far pointer, an automatic variable
    gets mode 3 (probably SS-relative) when DS may differ from SS, a far array (TYPE_ATTRS
    0x40) gives a huge pointer; otherwise mode 2 (code) or 4 (data). */
-static unsigned int near pascal C7CHAIN(unsigned int expression,unsigned int type)
+static unsigned int C7CHAIN_CALL C7CHAIN(unsigned int expression,unsigned int type)
 {
     unsigned int kind;
     int attribute;
@@ -153,7 +159,6 @@ unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int ex
         expression=CHECK_NULL_CONSTANT(expression,&derived);
         if(!derived && (EXPR_FLAGS[TYPE_W(source_type,TYPE_KIND)]&1)) {
             if(TYPE_SIZE(destination)==TYPE_SIZE(source_type)) {
-warn_equal_size:
                 REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER_375);
             } else
                 REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER);
@@ -171,8 +176,9 @@ warn_equal_size:
         }
     } else if((EXPR_FLAGS[TYPE_W(destination,TYPE_KIND)]&1) && (EXPR_FLAGS[TYPE_W(source_type,TYPE_KIND)]&0x14)) {
         if(TYPE_SIZE(destination)==TYPE_SIZE(source_type))
-            goto warn_equal_size;
-        REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER);
+            REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER_375);
+        else
+            REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER);
     }
     if((TYPE_W(source_type,TYPE_KIND)==TK_ULONG || TYPE_W(source_type,TYPE_KIND)==TK_LONG) &&
         (int)TYPE_W(destination,TYPE_KIND)<=TK_UINT && (int)TYPE_W(destination,TYPE_KIND)>=TK_SHORT)
@@ -186,6 +192,7 @@ warn_equal_size:
     return ANALYZE_EXPRESSION(MAKE_CAST_NODE(destination,expression),0,mode);
 }
 
+#ifndef IDE       /* the IDE has these two in another segment, 140F (see bc20/bc) */
 /* DECAY_TO_POINTER: the value of an array is a pointer to its first element and the
    value of a function a pointer to it. A member (operator 0x4A) cannot be used here
    (MSG_FIELD_CANNOT_USED). object.function is only allowed in C++ for a qualified
@@ -229,6 +236,7 @@ unsigned int far pascal CONVERT_TO_RVALUE(register unsigned int node)
 {
     return DECAY_TO_POINTER(CPP_MODE?DEREF_REFERENCE_EXPR(node):node);
 }
+#endif
 
 /* ENUM_UNDERLYING_TYPE: an enum type's integer type; other types unchanged. */
 unsigned int far pascal ENUM_UNDERLYING_TYPE(register unsigned int type)
@@ -281,7 +289,7 @@ unsigned char far pascal IS_MODIFIABLE_NODE(register unsigned int node)
 {
     if(EXPR_W(node,EXPR_OP)==0)
         return 1;
-    if(C7CONST(EXPR_W(node,EXPR_TYPE)))
+    if(COMPILING && C7CONST(EXPR_W(node,EXPR_TYPE)))
         return 0;
     return (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&1)==0;
 }

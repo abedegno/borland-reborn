@@ -42,6 +42,10 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
+#ifdef IDE          /* a source may be an editor's text, which has a position of its own */
+#define RTL_LSEEK IDE_LSEEK
+#endif
 
 /* ---- INPOP (listing 2460) ---- */
 #include <dos.h>
@@ -96,7 +100,13 @@ unsigned int far pascal OPEN_SOURCE_FILE(char far *path)
 {
     register unsigned int context;
     register int handle;
+#ifdef IDE
+    unsigned int segment;
+    segment=FP_SEG(path);
+    handle=IDE_OPEN(&segment,FP_OFF(path),0);
+#else
     handle=RTL_OPEN(path,0);
+#endif
     if(handle==-1) return 0;
     context=POOL_ALLOC(&CONTEXT_SEG,0x1016);
     CTX_W(context,CTX_FILE_HANDLE)=handle;
@@ -110,10 +120,17 @@ unsigned int far pascal OPEN_SOURCE_FILE(char far *path)
     BCC_INPUT_PUSH(context);
     CURRENT_FILE_CONTEXT=context;
     CURRENT_FILE_NAME=POOL_ALLOC(&STRING_POOL_SEG,STRING_LENGTH(path)+1);
+#ifdef IDE
+    CURRENT_FILE_POOL=&STRING_POOL_SEG;
+#endif
     STRING_COPY((char far *)MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME),path);
     CURRENT_LINE=0;
     BCC_INPUT_STRING(STR_NEWLINE_INPUT);
     CTX_W(context,CTX_FILE_POS)=0;
+#ifdef IDE
+    STATUS_FILE_CHANGED=1;
+    LINE_HOOK();
+#endif
     CTX_W(context,CTX_SAVED_SERIAL_NODE)=LEX_FILE_SERIAL_NODE;
     LEX_FILE_SERIAL_NODE=NEW_SERIAL_NODE(CURRENT_FILE_NAME);
     return 1;
@@ -172,7 +189,13 @@ unsigned int far pascal POP_INPUT_CONTEXT(register unsigned int quiet)
     CURRENT_LINE=C(context,14);
     LEX_FILE_SERIAL_NODE=CLONE_NODE_NEW_SERIAL(C(context,16));
     LOGICAL_LINE=CURRENT_LINE;
+#ifdef IDE
+    STATUS_FILE_CHANGED=1;
+#endif
     CURRENT_FILE_NAME=C(context,12);
+#ifdef IDE
+    CURRENT_FILE_POOL=&STRING_POOL_SEG;
+#endif
     CONTEXT_SEG_USED=0;
     CONTEXT_SEG_UNIT=CONTEXT_PTR;
     BCC_INPUT_POP();
@@ -182,6 +205,54 @@ unsigned int far pascal POP_INPUT_CONTEXT(register unsigned int quiet)
     return 1;
 }
 #undef C
+
+#ifdef IDE
+/* 14CC:0316, only in the IDE: LOGICAL_COLUMN becomes the distance of the read position from
+   TOKEN_POSITION, probably the position of the line's start. */
+extern unsigned long TOKEN_POSITION;
+void far pascal SET_LOGICAL_COLUMN(void)
+{
+    LOGICAL_COLUMN=CTX_W(CURRENT_FILE_CONTEXT,CTX_FILE_POS) + (CONTEXT_PTR==CURRENT_FILE_CONTEXT ? INPUT_INDEX-((unsigned int far *)MK_FP(CONTEXT_SEG,CURRENT_FILE_CONTEXT))[4] : ((unsigned int far *)MK_FP(CONTEXT_SEG,CURRENT_FILE_CONTEXT))[2])-TOKEN_POSITION;
+}
+
+/* 14CC:0357, only in the IDE: makes the text at offset text of a pool the input, as context kind
+   203, and reads the first token.  For expressions of the debugger. */
+void far pascal BEGIN_EXPRESSION_TEXT(unsigned int near *pool,unsigned int text)
+{
+    unsigned int context;
+    COMPILER_USE=3;
+    INIT_LEXER_STATE();
+    context=POOL_ALLOC(&CONTEXT_SEG,22);
+    CTX_W(context,CTX_KIND)=203;
+    CTX_W(context,CTX_LENGTH)=STRING_LENGTH((char far *)MK_FP(*pool,text));
+    CTX_W(context,CTX_BUFFER_SEG_VAR)=(unsigned int)pool;
+    CTX_W(context,CTX_BUFFER_BASE)=text;
+    CTX_W(context,CTX_READ_POS)=0;
+    CTX_W(context,CTX_SAVED_FILE_NAME)=0;
+    CTX_W(context,CTX_SAVED_LINE)=0;
+    CTX_W(context,CTX_SAVED_LINE_RECORD)=0;
+    CONTEXT_PTR=0;
+    BCC_INPUT_PUSH(context);
+    CURRENT_FILE_CONTEXT=context;
+    CURRENT_FILE_NAME=0;
+    CURRENT_LINE=0;
+    LOGICAL_LINE=0;
+    CTX_W(context,CTX_FILE_POS)=0;
+    ADVANCE_TOKEN();
+}
+
+/* 14CC:0404, only in the IDE: the node of the expression in that text.  With one_expression set a
+   comma may follow (the rest is then probably a format, as in the Watch window). */
+unsigned int far pascal PARSE_EXPRESSION_TEXT(unsigned int near *pool,unsigned int text,int one_expression)
+{
+    unsigned int node;
+    BEGIN_EXPRESSION_TEXT(pool,text);
+    node=one_expression ? PARSE_ASSIGNMENT_EXPR(8) : PARSE_COMMA_EXPRESSION(7);
+    if(CURRENT_TOKEN!=0 && (!one_expression || CURRENT_TOKEN!=8))
+        REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+    return node;
+}
+#endif
 
 /* ---- PUSH_MACRO_EXPANSION (listing 26CB) ---- */
 /* CO032 0x026B PUSH_MACRO_EXPANSION: push a macro-expansion input context for a token. */
@@ -369,12 +440,16 @@ unsigned char far pascal INPUT_REFILL(void)
     register unsigned int cursor;
     int value;
     unsigned int argument;
-    do {
+    for(;;) {
         switch(C(CONTEXT_PTR,0)) {
         default:
             if(SEGMENT_OF(C(CONTEXT_PTR,6))==DATA_SEGMENT) value=0;
+#ifdef IDE
+            else value=IDE_READ(C(CONTEXT_PTR,0),(unsigned int near *)C(CONTEXT_PTR,6),C(CONTEXT_PTR,8),4096);
+#else
             else value=RTL_READ(C(CONTEXT_PTR,0),
                        MK_FP(SEGMENT_OF(C(CONTEXT_PTR,6)),C(CONTEXT_PTR,8)),4096);
+#endif
             if(value>0) {
                 C(CONTEXT_PTR,18)+=C(CONTEXT_PTR,2);
                 C(CONTEXT_PTR,2)=value;
@@ -383,6 +458,11 @@ unsigned char far pascal INPUT_REFILL(void)
                 INPUT_LIMIT=C(CONTEXT_PTR,8)+value;
                 return AT_B(BUFFER_SEGMENT,INPUT_INDEX++);
             }
+#ifdef IDE
+            /* fall through */
+        case 203:       /* the end of a debugger's expression */
+            --LINES_COMPILED;
+#endif
             STRING_DATA=DATA_SEGMENT;
             C(CONTEXT_PTR,6)=(unsigned int)&STRING_DATA;
             C(CONTEXT_PTR,4)=1;
@@ -425,6 +505,8 @@ unsigned char far pascal INPUT_REFILL(void)
                ## follows. */
             cursor=INPUT_LIMIT+1;
             switch(value) {
+            case 251:
+                break;
             case 254:
                 MACRO_MARK_FE_SEEN=1;
                 value=AT_B(BUFFER_SEGMENT,cursor);
@@ -459,8 +541,6 @@ unsigned char far pascal INPUT_REFILL(void)
             case 26:
                 if(C(context,16)==0) value=0;
                 break;
-            case 251:
-                break;
             default:
                 value&=0x7F;    /* the original masks twice (again in FIND_ARGUMENT) */
                 FIND_ARGUMENT();
@@ -486,8 +566,9 @@ unsigned char far pascal INPUT_REFILL(void)
             BCC_INPUT_POP();
             break;
         }
-    } while(INPUT_INDEX>=INPUT_LIMIT);
-    return AT_B(BUFFER_SEGMENT,INPUT_INDEX++);
+        if(INPUT_INDEX<INPUT_LIMIT)
+            return AT_B(BUFFER_SEGMENT,INPUT_INDEX++);
+    }
 }
 #undef C
 #undef CONTEXT
@@ -531,16 +612,16 @@ int far pascal COPY_STRING_LITERAL(signed char quote,EMIT emit,unsigned int diag
     while((value=NEXT_INPUT())!=26 && value!=10 && value!=13) {
         if(value=='\\') {
             value=NEXT_INPUT();
-            if(value!=13 && value!=10) emit('\\');
-            else {
+            if(value!=13 && value!=10) {
+                emit('\\');
+                emit(value);
+            } else
                 LEX_NEWLINE(value);
-                continue;
-            }
         } else if(value==quote) {
             emit(value);
             return 1;
-        }
-        emit(value);
+        } else
+            emit(value);
     }
     if(diagnose) {
         REPORT_ERROR(MSG_UNTERMINATED_STRING);
@@ -595,11 +676,18 @@ void far pascal SEEK_ECHO_FILE(unsigned int line,unsigned int source,long positi
 static int near pascal BCC_INPUT_GET(void)
 {
     int value;
+#ifdef IDE
+    unsigned int stack=_SS;
+#endif
     if (INPUT_UNGET_FLAG) {
         INPUT_UNGET_FLAG=0;
         return INPUT_UNGET_CHAR;
     }
+#ifdef IDE
+    if(IDE_READ(INPUT_ACTIVE,&stack,(unsigned int)&value,1)==1)
+#else
     if(RTL_READ(INPUT_ACTIVE,&value,1)==1)
+#endif
         return value&255;
     else
         return 26;

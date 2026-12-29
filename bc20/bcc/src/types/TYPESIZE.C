@@ -1,5 +1,5 @@
 /* target: ovr066_C10TYPE */
-/* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
+/* opts: -mm -y -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Role: type size and compatibility. Entry points: MAKE_POINTER_TYPE, TYPES_COMPATIBLE,
    TYPE_ALIGNMENT, TYPE_SIZE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: basic questions about type records (TYPE_POOL, the C++ layout, fields
@@ -137,8 +137,8 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
             return 0;
         if(TYPE_W(first,TYPE_PTR_BASE) || TYPE_W(second,TYPE_PTR_BASE)) {
             if(!TYPE_W(first,TYPE_PTR_BASE) || !TYPE_W(second,TYPE_PTR_BASE) ||
-                COMPARE_NAME(MK_FP(POOL_HASH,TYPE_W(first,TYPE_PTR_BASE)),
-                    MK_FP(POOL_HASH,TYPE_W(second,TYPE_PTR_BASE)))!=0)
+                COMPARE_NAME(AT_NAME(POOL_HASH,TYPE_W(first,TYPE_PTR_BASE)),
+                    AT_NAME(POOL_HASH,TYPE_W(second,TYPE_PTR_BASE)))!=0)
                 return 0;
         }
     case TK_SEG_PTR:

@@ -33,6 +33,13 @@
 #include "RTL.H"
 #include "DATA.H"
 #include "POOL.H"
+#include "MSG.H"
+#include "IDE.H"
+
+unsigned int far pascal ALLOC_EXPR_NODE(void);
+unsigned int far pascal MAKE_LIST_NODE(unsigned int item,unsigned int next);
+unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int symbol);
+unsigned char far pascal IS_LVALUE(register unsigned int expression);
 
 /* ---- TOKEN_TO_OPERATOR (listing E050) ---- */
 /* row TOKEN_TO_OPERATOR (offset 0x0): stub none (static) = TOKEN_TO_OPERATOR */
@@ -67,6 +74,7 @@ static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsign
 extern unsigned int  EXPR_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 
+#ifndef IDE     /* the IDE keeps these with other much used functions, in one segment (140F) */
 /* ALLOC_EXPR_NODE: returns a new zeroed node stamped with the current token's source
    position (file, line, third word) for later diagnostics. */
 unsigned int far pascal ALLOC_EXPR_NODE(void)
@@ -80,6 +88,7 @@ unsigned int far pascal ALLOC_EXPR_NODE(void)
     EXPR_W(node,EXPR_SRC_WORD3)=CURRENT_TOKEN_LOC_WORD3;
     return node;
 }
+#endif
 
 /* ---- RESET_EXPR_POOL_ALT (listing E0F4) ---- */
 /* row RESET_EXPR_POOL_ALT (offset 0xA4): stub 0C43:0070 = RESET_EXPR_POOL_ALT */
@@ -96,6 +105,7 @@ void far pascal RESET_EXPR_POOL_ALT(void)
 /* row X023_20 (offset 0xB5): stub 0C43:0043 = FREE_EXPR_TREE */
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 
+#ifndef IDE     /* in the IDE's segment 140F too */
 /* FREE_EXPR_TREE: frees every node of a tree without recursion. A node with a right
    operand is pushed on a stack threaded through its own EXPR_RIGHT word (variable
    stack) while the right subtree is freed; when it is popped its right word is cleared
@@ -155,6 +165,7 @@ unsigned int far pascal MAKE_LIST_NODE(unsigned int item,unsigned int next)
     EXPR_W(node,EXPR_LEFT)=next;
     return node;
 }
+#endif
 
 /* ---- FREE_EXPR_TREE (listing E1C8) ---- */
 /* row FREE_EXPR_TREE (offset 0x178): stub 0C43:00C5 = MAKE_INT_CONSTANT */
@@ -194,6 +205,7 @@ unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int type,C40RealStorage far 
 /* ---- X023_17 (listing E23B) ---- */
 /* row X023_17 (offset 0x1EB): stub 0C43:0093 = MAKE_SYMBOL_NODE */
 
+#ifndef IDE     /* in the IDE's segment 140F too */
 /* MAKE_SYMBOL_NODE: leaf (operator 1) naming symbol, not yet analysed. */
 unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int symbol)
 {
@@ -206,6 +218,7 @@ unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int symbol)
     EXPR_W(node,EXPR_SCOPE_CLASS)=0;
     return node;
 }
+#endif
 
 /* ---- X023_10 (listing E268) ---- */
 /* row X023_10 (offset 0x218): stub 0C43:007A = MAKE_MEMBER_NAME_NODE */
@@ -339,7 +352,8 @@ unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int op,unsigned int left,
     unsigned int node;
 
     node=MAKE_BINARY_NODE(0x21,first,second);
-    return node=MAKE_BINARY_NODE(op,left,node);
+    node=MAKE_BINARY_NODE(op,left,node);
+    return node;
 }
 
 /* ---- X023_12 (listing E479) ---- */
@@ -482,6 +496,7 @@ unsigned int far pascal CREATE_LOCAL_TEMP(unsigned int type)
 {
     register unsigned int symbol;
 
+    NOT_IN_DEBUGGER(MSG_EXPRESSION_SYNTAX)
     if (NO_ERRORS_YET && SCOPE_W(CURRENT_SCOPE,SCOPE_NEST_LEVEL)!=BLOCK_NEST_LEVEL) {
         PUSH_SCOPE(0);
         if (INLINE_EXPANSION_DEPTH)
@@ -518,6 +533,7 @@ static unsigned char far pascal EXPR_HAS_ERROR(register unsigned int node)
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 extern void far pascal REPORT_DIAGNOSTIC_AT(unsigned int,char far *,long,unsigned int,unsigned int);
 
+#ifndef IDE     /* in the IDE's segment 140F too */
 /* REPORT_EXPR_ERROR: reports message code (with arguments first and second) at the
    node's source line, unless code is 0 or the tree already contains an error, which
    was then reported before. Frees the tree and returns a fresh error node (operator 0,
@@ -544,6 +560,7 @@ unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int code,unsigned int n
 {
     return REPORT_EXPR_ERROR(code,(char far *)0,0L,node);
 }
+#endif
 
 /* ---- SWAP_OPERANDS (listing E82A) ---- */
 /* row SWAP_OPERANDS (offset 0x7DA): stub 0C43:0048 = SWAP_OPERANDS */
@@ -602,11 +619,12 @@ static unsigned char far pascal NEAR_PTR_BASES_MATCH(register unsigned int left,
             /* Bitwise & of a flag and a logical not, as in the original (08C2-08D1:
                cbw, neg/sbb/inc, test ax,dx); the signed char casts give its cbw. */
             return !(OPTION_DS_NOT_SS || ((signed char)MODEL_FAR_DATA & !(signed char)OPTION_SS_EQUALS_DS));
-        return 0;
+        else
+            return 0;
     }
     if (TYPE_W(left,TYPE_PTR_BASE)!=0 || TYPE_W(right,TYPE_PTR_BASE)!=0) {
         if (TYPE_W(left,TYPE_PTR_BASE)==0 || TYPE_W(right,TYPE_PTR_BASE)==0 ||
-                COMPARE_NAME(MK_FP(POOL_HASH,TYPE_W(left,TYPE_PTR_BASE)),MK_FP(POOL_HASH,TYPE_W(right,TYPE_PTR_BASE))))
+                COMPARE_NAME(AT_NAME(POOL_HASH,TYPE_W(left,TYPE_PTR_BASE)),AT_NAME(POOL_HASH,TYPE_W(right,TYPE_PTR_BASE))))
             return 0;
     }
     return 1;
@@ -618,15 +636,9 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
 extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 extern unsigned char far pascal SAME_SIGNATURE(unsigned int,unsigned int);
 
-/* The early returns share exits in the original: BC cross-jumps the identical
-   "return 1" and "return 0" copies onto one mov al,1 (0960) and one mov al,0
-   (0C48), and both IS_BASE_CLASS(...,1) tails onto one call (0C3C).  The
-   "if (BEC2(...)==0) return 0;" and the "==" test around the inner block keep
-   the original's branch shapes (a long-branch label does not reset -Z).  The
-   repeated EXPR_FLAGS&0x14 test on the left type is in the original too; it
-   reads like an IS_AGGREGATE(t) && TYPE_W(TYPE_W(t,TYPE_TARGET),TYPE_KIND)==TK_VOID idiom
-   (IS_AGGREGATE is the macro below, which despite its name tests for a pointer, so the
-   idiom means "is a void pointer"). */
+/* EXPR_FLAGS&0x14 followed by a test of the target's kind reads like an
+   IS_AGGREGATE(t) && ... idiom (IS_AGGREGATE is the macro below, which despite its name
+   tests for a pointer). */
 /* C7_TYPE_COMPAT: 1 when a value of type right may be assigned to (or initialise) type
    left without a cast. Arithmetic types always mix; with strict also integers and
    pointers (C only, or C++ when no reference is involved). Member pointers need a
@@ -655,25 +667,26 @@ unsigned char far pascal C7_TYPE_COMPAT(register unsigned int left,register unsi
     if (TYPE_W(left,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(left,TYPE_PTR_MODE)==0x0B && TYPE_W(right,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(right,TYPE_PTR_MODE)==0x0B) {
         lbase=TYPE_W(left,TYPE_TARGET);
         rbase=TYPE_W(right,TYPE_TARGET);
-        if (IS_BASE_CLASS(TYPE_W(rbase,TYPE_MEMBER_CLASS),TYPE_W(lbase,TYPE_MEMBER_CLASS),1)==0)
-            return 0;
-        if (TYPE_W(lbase,TYPE_KIND)==TYPE_W(rbase,TYPE_KIND) && TYPE_W(lbase,TYPE_KIND)==TK_FUNCTION)
-            return SAME_SIGNATURE(lbase,rbase);
-        lsave=TYPE_W(lbase,TYPE_MEMBER_CLASS);
-        rsave=TYPE_W(rbase,TYPE_MEMBER_CLASS);
-        TYPE_W(lbase,TYPE_MEMBER_CLASS)=0;
-        TYPE_W(rbase,TYPE_MEMBER_CLASS)=0;
-        same=TYPES_COMPATIBLE(lbase,rbase,1);
-        TYPE_W(lbase,TYPE_MEMBER_CLASS)=lsave;
-        TYPE_W(rbase,TYPE_MEMBER_CLASS)=rsave;
-        return same;
-    }
-    if ((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) &&
+        if (IS_BASE_CLASS(TYPE_W(rbase,TYPE_MEMBER_CLASS),TYPE_W(lbase,TYPE_MEMBER_CLASS),1)) {
+            if (TYPE_W(lbase,TYPE_KIND)==TYPE_W(rbase,TYPE_KIND) && TYPE_W(lbase,TYPE_KIND)==TK_FUNCTION)
+                return SAME_SIGNATURE(lbase,rbase);
+            else {
+                lsave=TYPE_W(lbase,TYPE_MEMBER_CLASS);
+                rsave=TYPE_W(rbase,TYPE_MEMBER_CLASS);
+                TYPE_W(lbase,TYPE_MEMBER_CLASS)=0;
+                TYPE_W(rbase,TYPE_MEMBER_CLASS)=0;
+                same=TYPES_COMPATIBLE(lbase,rbase,1);
+                TYPE_W(lbase,TYPE_MEMBER_CLASS)=lsave;
+                TYPE_W(rbase,TYPE_MEMBER_CLASS)=rsave;
+                return same;
+            }
+        }
+    } else if ((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) &&
             NEAR_PTR_BASES_MATCH(left,right)) {
         if (((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)==TK_VOID) ||
                 (!CPP_MODE && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(right,TYPE_TARGET),TYPE_KIND)==TK_VOID))
             return 1;
-        if ((TYPE_B(left,TYPE_ATTRS)&0x20)==(TYPE_B(right,TYPE_ATTRS)&0x20)) {
+        else if ((TYPE_B(left,TYPE_ATTRS)&0x20)==(TYPE_B(right,TYPE_ATTRS)&0x20)) {
             lbase=TYPE_W(left,TYPE_TARGET);
             rbase=TYPE_W(right,TYPE_TARGET);
             if ((TYPE_B(lbase,TYPE_ATTRS)&1)<(TYPE_B(rbase,TYPE_ATTRS)&1) || (TYPE_B(lbase,TYPE_ATTRS)&2)<(TYPE_B(rbase,TYPE_ATTRS)&2))
@@ -681,13 +694,13 @@ unsigned char far pascal C7_TYPE_COMPAT(register unsigned int left,register unsi
             if ((TYPE_B(left,TYPE_ATTRS)&0x20) && TYPE_W(lbase,TYPE_KIND)==TK_ARRAY && TYPE_W(rbase,TYPE_KIND)==TK_ARRAY) {
                 if (TYPE_L(lbase,TYPE_ARRAY_COUNT)==0 || TYPE_L(rbase,TYPE_ARRAY_COUNT)==TYPE_L(lbase,TYPE_ARRAY_COUNT))
                     return TYPES_COMPATIBLE(TYPE_W(lbase,TYPE_TARGET),TYPE_W(rbase,TYPE_TARGET),1);
-                return 0;
-            } else {
-                if (TYPES_COMPATIBLE(lbase,rbase,1))
-                    return 1;
-                if (CPP_MODE && (EXPR_FLAGS[TYPE_W(lbase,TYPE_KIND)]&0x40) && (EXPR_FLAGS[TYPE_W(rbase,TYPE_KIND)]&0x40))
-                    return IS_BASE_CLASS(lbase,rbase,1);
+                else
+                    return 0;
             }
+            if (TYPES_COMPATIBLE(lbase,rbase,1))
+                return 1;
+            else if (CPP_MODE && (EXPR_FLAGS[TYPE_W(lbase,TYPE_KIND)]&0x40) && (EXPR_FLAGS[TYPE_W(rbase,TYPE_KIND)]&0x40))
+                return IS_BASE_CLASS(lbase,rbase,1);
         }
     } else if (CPP_MODE && (EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x40) && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x40))
         return IS_BASE_CLASS(left,right,1);
@@ -703,9 +716,7 @@ unsigned int far pascal PICK_WIDER_TYPE(register unsigned int first,register uns
 {
     if (first==0 || second==0)
         return 0;
-    if (TYPE_I(first,TYPE_KIND)>TYPE_I(second,TYPE_KIND))
-        return first;
-    return second;
+    return TYPE_I(first,TYPE_KIND)>TYPE_I(second,TYPE_KIND) ? first : second;
 }
 
 /* ---- CHECK_NULL_CONSTANT (listing ECD1) ---- */
@@ -759,6 +770,7 @@ unsigned int far pascal NULL_CONSTANT_TO_POINTER(register unsigned int type,regi
 /* ---- X023_06 (listing EDB1) ---- */
 /* row X023_06 (offset 0xD61): stub 0C43:00CA = IS_LVALUE */
 
+#ifndef IDE     /* in the IDE's segment 140F too */
 /* IS_LVALUE: 1 for expressions that designate an object: symbols, *p, members, a[i],
    p->m, p->*m, and . / .* when both sides are lvalues. */
 unsigned char far pascal IS_LVALUE(register unsigned int expression)
@@ -773,6 +785,7 @@ unsigned char far pascal IS_LVALUE(register unsigned int expression)
     }
     return 0;
 }
+#endif
 
 /* ---- X023_00 (listing EE4A) ---- */
 /* row X023_00 (offset 0xDFA): stub 0C43:00AC = IS_SIDE_EFFECT_FREE */
@@ -1019,7 +1032,10 @@ void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *expression,unsigned int far 
         if (wrap)
             node=MAKE_UNARY_NODE(0x18,node);
     } else {
-        symbol=IS_NAMED_OBJECT_EXPR(node)?FIND_BASE_SYMBOL(node):CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
+        if (IS_NAMED_OBJECT_EXPR(node))
+            symbol=FIND_BASE_SYMBOL(node);
+        else
+            symbol=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
         value=MAKE_BINARY_NODE(0x0B,MAKE_SYMBOL_NODE(symbol),node);
         node=MAKE_SYMBOL_NODE(symbol);
     }

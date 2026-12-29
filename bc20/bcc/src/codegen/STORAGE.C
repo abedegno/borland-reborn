@@ -1,5 +1,5 @@
 /* target: ovr057_C76UNIT */
-/* opts: -mm -G -O -Z -p -Y -rd */
+/* opts: -mm -y -G -O -Z -p -Y -rd */
 /* Role: code generation: queries and setters for symbol storage records and type classes,
    runtime helper symbol declaration, parameter counts; probably called through back-end
    hooks. Entry points: STORAGE_INTRINSIC_NUMBER, STORAGE_SEGMENT, SYMBOL_CATEGORY,
@@ -26,14 +26,14 @@
 unsigned int far pascal STORAGE_INTRINSIC_NUMBER(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+4);
-    return AT_W(CSYM_POOL_SEG,storage+4);
+    else return AT_W(CSYM_POOL_SEG,storage+4);
 }
 
 /* 002A: tagged storage segment. */
 unsigned int far pascal STORAGE_SEGMENT(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+2);
-    return AT_W(CSYM_POOL_SEG,storage+2);
+    else return AT_W(CSYM_POOL_SEG,storage+2);
 }
 
 /* 0054: symbol category, transported as a full WORD. */
@@ -53,8 +53,7 @@ unsigned char far pascal TYPE_CLASS_BYTE(register unsigned int type)
     if(CPP_MODE && TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==0x0B &&
        (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         return 0x13;
-    if(TYPE_W(type,TYPE_KIND)==TK_ENUM) return TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND);
-    return TYPE_B(type,TYPE_KIND);
+    return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
 /* 00D7: resolve storage to a type before classifying it. */
@@ -68,15 +67,14 @@ unsigned char far pascal STORAGE_TYPE_CLASS(unsigned int storage)
     if(CPP_MODE && TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==0x0B &&
        (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
         return 0x13;
-    if(TYPE_W(type,TYPE_KIND)==TK_ENUM) return TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND);
-    return TYPE_B(type,TYPE_KIND);
+    return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
 /* 014F: tagged storage's first WORD. */
 unsigned int far pascal STORAGE_FIRST_WORD(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,storage&0xFFFE);
-    return AT_W(CSYM_POOL_SEG,storage);
+    else return AT_W(CSYM_POOL_SEG,storage);
 }
 
 /* 0177 */
@@ -135,8 +133,7 @@ int far pascal IS_BASED_NEAR_PTR(register unsigned int type)
 /* NEAR_PTR_SUBKIND: the pointer mode byte (TYPE_PTR_MODE) of a near pointer, else 0. */
 int far pascal NEAR_PTR_SUBKIND(register unsigned int type)
 {
-    if(TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR) return TYPE_SC(type,TYPE_PTR_MODE);
-    return 0;
+    return TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR ? TYPE_SC(type,TYPE_PTR_MODE) : 0;
 }
 
 /* 02B4: INT permits the alternate family's signed BYTE result too. */

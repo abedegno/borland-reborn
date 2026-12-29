@@ -26,23 +26,24 @@
    6 parameter, 7 pseudo-register, 8 typedef, 9 enumerator, 10 intrinsic,
    11 struct/union/enum tag, 13 register.  Types use the C layout of the
    type pool (TYPE_C_* fields).
-   Much of this file is written with register pseudo-variables (_SI, _DI,
+   Much of this file is written with pseudo-variables (_SI, _DI,
    _ES, _BX, _AX) and ES_W/ES_B accessors: that is how the original code
    used the registers (SI usually the symbol, DI the type or the flag word
    passed to DECLARE_SYMBOL), kept so the build matches byte for byte.
-   Statements like "_AX=NEXT();" or "_AX=_AX;" only reproduce the
-   original's register use. */
+   Statements like "NEXT();" or "_AX=_AX;" only reproduce the
+   original's use. */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 static unsigned int near pascal BCC_STMT_CHECK_TYPE_NEAR(unsigned int kind,unsigned int type);
 
 
 
 /* ---- STMAIN (listing ovr_1cf2_9000:0000) ---- */
-int far pascal TOKEN_STARTS_TYPE(register unsigned int kind);
+int far pascal TOKEN_STARTS_TYPE(unsigned int kind);
 unsigned int far pascal BCC_STMT_BUILD(void);
 static int near pascal BCC_STMT_PARSE_NEXT(unsigned int kind,unsigned int base,unsigned int allowed);
 extern unsigned int TOKEN_TYPE; extern unsigned int C_DECL_STORAGE_CLASS;
@@ -56,13 +57,13 @@ extern void far pascal PARSE_ASM_STATEMENT(void);
 #define NEXT() (TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN())
 /* Parses a whole C file: external declarations, file-level asm
    statements, stray '}' errors.  A declaration without storage class is a
-   global definition (class 1); auto and register are not allowed here.
+   global definition (class 1); auto and are not allowed here.
    The expression pool is reset after each declaration
    (RESET_EXPR_POOL_HOOK).  The back end is started first, as functions
    are compiled as soon as they are parsed. */
 void far pascal BCC_STATEMENT_MAIN(void)
 {
-    register unsigned int statement;
+    unsigned int statement;
     C_CURRENT_FUNCTION_SYMBOL=0;
     NEXT();
     BEGIN_BACKEND_OUTPUT_HOOK();
@@ -70,7 +71,7 @@ void far pascal BCC_STATEMENT_MAIN(void)
     for(;;) {
         NESTING_CHECK();
         if(TOKEN_TYPE==0) break;
-        LOGICAL_LINE=CURRENT_LINE;
+        MARK_LOGICAL_LINE();
         C_DECL_START_POSITION=TOKEN_POSITION;
         if(TOKEN_TYPE==0x57) PARSE_ASM_STATEMENT();
         else if(TOKEN_TYPE==6) REPORT_ERROR(MSG_UNEXPECTED);
@@ -93,6 +94,9 @@ void far pascal BCC_STATEMENT_MAIN(void)
 next:
         NEXT();
     }
+#ifdef IDE
+    SET_CODE_SEGMENT_LAST_LINE(CURRENT_LINE-1);
+#endif
 }
 #undef NEXT
 
@@ -102,7 +106,7 @@ extern long TOKEN_CONST_VALUE;
 /* Nonzero if token kind can start declaration specifiers: a keyword with
    flag 0x30 in TOKEN_START_FLAGS, or an identifier naming a typedef
    (BCC_STMT_SPECIAL_CHECK reads the identifier from TOKEN_CONST_VALUE). */
-int far pascal TOKEN_STARTS_TYPE(register unsigned int kind)
+int far pascal TOKEN_STARTS_TYPE(unsigned int kind)
 {
     if(TOKEN_START_FLAGS[kind]&0x30)
         return 1;
@@ -130,9 +134,9 @@ extern int far pascal LEX_NEXT_TOKEN(void);
    The first token after the specifiers is left pushed back. */
 unsigned int far pascal BCC_STMT_BUILD(void)
 {
-    register unsigned int node=0;
+    unsigned int node=0;
     unsigned int a=0,b=0,c=0,d=0;
-    register unsigned int kind=0;
+    unsigned int kind=0;
     unsigned int flags=0,done;
     C_DECL_MODIFIERS.first=0;C_DECL_MODIFIERS.second=0;C_DECL_MODIFIERS.third=0;C_DECL_STORAGE_CLASS=0;
     do {
@@ -168,23 +172,22 @@ unsigned int far pascal BCC_STMT_BUILD(void)
             node=BCC_STMT_ALLOC(2);if(!node) return 0;
             kind=19;TOKEN_PUSHED_BACK=1;break;
         case 49:
-            if(kind) { kind=kind; goto stop; }
+            if(kind) {
+                TOKEN_PUSHED_BACK=1;done=1;
+                break;
+            }
             node=BCC_STMT_SPECIAL_CHECK(TOKEN_CONST_VALUE);
             if(node) kind=-1;
-            else {TOKEN_PUSHED_BACK=1;done=1;node=node;}
+            else {TOKEN_PUSHED_BACK=1;done=1;}
             break;
         default:
-stop:
             TOKEN_PUSHED_BACK=1;done=1;
         }
-        _AX=TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN();
-        LOGICAL_LINE=CURRENT_LINE;
+        TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN();
+        MARK_LOGICAL_LINE();
     } while(!done);
-    if(d&&c) { node=node; goto conflict; }
-    if(b&&a) {
-conflict:
-        REPORT_ERROR(MSG_TOO_MANY_TYPES);
-    }
+    if(d&&c) REPORT_ERROR(MSG_TOO_MANY_TYPES);
+    else if(b&&a) REPORT_ERROR(MSG_TOO_MANY_TYPES);
     switch(kind) {
     case 1:
         if(a) kind=2;
@@ -218,7 +221,7 @@ extern unsigned int far pascal LOOKUP_SYMBOL(unsigned int,unsigned int,unsigned 
    far data, flag 0x10, also sets the far modifier); else 0. */
 static unsigned int near pascal BCC_STMT_SPECIAL_CHECK(unsigned int name)
 {
-    register unsigned int record;
+    unsigned int record;
     record=LOOKUP_SYMBOL(name,C_DECL_SCOPE,0);
     if(record && CSYM_B(record,CSYM_CLASS)==8) {
         if(CSYM_W(record,CSYM_FLAGS)&0x10) {
@@ -261,14 +264,12 @@ extern unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int,unsigned int,unsig
    position.  The tag symbol is class 11 in C_DECL_SCOPE. */
 static unsigned int near pascal BCC_STMT_ALLOC(int kind)
 {
-    unsigned int base,result,declaration,symbol,field,name,saved_kind;
+    unsigned int base,type,result,declaration,symbol,head,field,name,saved_kind;
     int width,bits;
     unsigned long size;
     int named=0;
-    register unsigned int type;
-    register unsigned int head;
     saved_kind=C_DECL_STORAGE_CLASS;
-    if(NEXT()==49) {name=TOKEN_CONST_VALUE;_AX=NEXT();}
+    if(NEXT()==49) {name=TOKEN_CONST_VALUE;NEXT();}
     else name=0;
     if(TOKEN_TYPE!=5) {
         if(name) {
@@ -280,20 +281,17 @@ static unsigned int near pascal BCC_STMT_ALLOC(int kind)
                 result=NEW_STRUCT_TYPE((signed char)kind);
                 TYPE_POOL_LENGTH_MARK=TYPE_POOL_LENGTH;
                 TYPE_W(result,TYPE_C_TAG_SYMBOL)=DECLARE_SYMBOL(name,C_DECL_SCOPE,2,11,result,0,0);
-                goto done;
+            } else {
+                result=CSYM_W(symbol,CSYM_TYPE);
+                if(TYPE_SC(result,TYPE_C_BYTE9)!=kind) {
+                    DIAG_NAME_BUFFER=0;
+                    REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
+                }
             }
-            result=CSYM_W(symbol,CSYM_TYPE);
-            if(TYPE_SC(result,TYPE_C_BYTE9)==kind) goto reference_done;
-            DIAG_NAME_BUFFER=0;
-            REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
-            goto done;
+        } else {
+            BCC_STMT_ERROR_NEAR(216,(char far *)0);
+            result=0;
         }
-        BCC_STMT_ERROR_NEAR(216,(char far *)0);
-        result=0;
-        C_DECL_STORAGE_CLASS=saved_kind;
-        return result;
-reference_done:
-        _AX=_AX;
         C_DECL_STORAGE_CLASS=saved_kind;
         return result;
     }
@@ -324,7 +322,7 @@ reference_done:
         if(base) {
             for(;;) {
                 if(TOKEN_TYPE==33) {
-                    _AX=NEXT();
+                    NEXT();
                     if(!PARSE_CONSTANT_EXPR(2)) continue;
                     width=TOKEN_CONST_VALUE;
                     if(width>16) {REPORT_ERROR(MSG_BIT_FIELD_TOO_LARGE);width=0;}
@@ -333,7 +331,6 @@ reference_done:
                             if(BCC_PACK_FLAG!=0) size+=BITFIELD_UNIT_BYTES;
                             else size+=1;
                             bits=0;
-                            _AX=_AX;
                         }
                     } else if(bits+width>16) {
                         if(BCC_PACK_FLAG!=0) size+=BITFIELD_UNIT_BYTES;
@@ -350,7 +347,7 @@ reference_done:
                             BCC_STMT_ERROR_NEAR(31,(char far *)0);
                         break;
                     }
-                    _AX=NEXT();
+                    NEXT();
                     continue;
                 }
                 declaration=BCC_STMT_DECL_NEW(0);
@@ -358,7 +355,7 @@ reference_done:
                 name=C_DECLARATOR_NAME;
                 type=BCC_STMT_BIND_TYPE(declaration,base);
                 if(TOKEN_TYPE==33) {
-                    _AX=NEXT();
+                    NEXT();
                     if(!PARSE_CONSTANT_EXPR(2)) break;
                     width=TOKEN_CONST_VALUE;
                     if(width==0) REPORT_ERROR(MSG_BIT_FIELDS_MUST);
@@ -395,7 +392,7 @@ reference_done:
                     field=ADD_STRUCT_MEMBER(name,head,type,0,0,(unsigned char)width,C_DECL_SYMBOL_FLAGS);
                     if(!head) head=field;
                     if(!width) {
-                        if(SIZE_OF_TYPE_CHECKED_HOOK(type)>size) {size=SIZE_OF_TYPE_CHECKED_HOOK(type);_AX=_AX;}
+                        if(SIZE_OF_TYPE_CHECKED_HOOK(type)>size) size=SIZE_OF_TYPE_CHECKED_HOOK(type);
                     } else {
                         if(BITFIELD_UNIT_BYTES>size) size=BITFIELD_UNIT_BYTES;
                     }
@@ -405,7 +402,7 @@ reference_done:
                         BCC_STMT_ERROR_NEAR(31,(char far *)0);
                     break;
                 }
-                _AX=NEXT();
+                NEXT();
             }
         }
         if(TOKEN_TYPE==6) break;
@@ -417,9 +414,8 @@ reference_done:
     if(BCC_PACK_FLAG!=0) {size+=1;size&=0xFFFFFFFEUL;}
     if(size&0xFFFF0000UL) {REPORT_ERROR(MSG_STRUCTURE_SIZE_TOO);size=1;}
     TYPE_W(result,TYPE_C_SIZE)=(unsigned int)size;TYPE_W(result,TYPE_C_MEMBERS)=head;
-    _AX=NEXT();
+    NEXT();
     if(named) TYPE_POOL_LENGTH_MARK=TYPE_POOL_LENGTH;
-done:
     C_DECL_STORAGE_CLASS=saved_kind;
     return result;
 }
@@ -446,10 +442,10 @@ extern void far cdecl BCC_STMT_ERROR_NEAR(unsigned int,char far *);
    kept as a field list (TYPE_TAG_BODY). */
 static unsigned int near pascal BCC_STMT_LOOKUP(void)
 {
-    register unsigned int type,record,head,field;
+    unsigned int type,record,head,field;
+    int value;
     int minimum,maximum;
-    register unsigned int name;
-    register int value;
+    unsigned int name;
     if(NEXT()==49) {
         name=TOKEN_CONST_VALUE;
         NEXT();
@@ -532,9 +528,9 @@ extern void far pascal BCC_LEX_RESTORE(unsigned int);
    the end of the line instead. */
 void far cdecl REPORT_AND_SKIP(unsigned int error,char far *text)
 {
-    register int token;
-    register int depth;
-    LOGICAL_LINE=CURRENT_LINE;
+    int token;
+    int depth;
+    MARK_LOGICAL_LINE();
     token=TOKEN_TYPE;
     REPORT_ERROR(error,text);
     if(MACRO_MODE) {
@@ -547,7 +543,7 @@ void far cdecl REPORT_AND_SKIP(unsigned int error,char far *text)
                     depth=1;
                     for(;;) {
                         token=NEXT();
-                        LOGICAL_LINE=CURRENT_LINE;
+                        MARK_LOGICAL_LINE();
                         if(!token) return;
                         if(token==6) {
                             depth--;
@@ -557,7 +553,7 @@ void far cdecl REPORT_AND_SKIP(unsigned int error,char far *text)
                     }
                 } else if(token==52) BCC_LEX_RESTORE(0);
                 token=NEXT();
-                LOGICAL_LINE=CURRENT_LINE;
+                MARK_LOGICAL_LINE();
             }
             if(token==6) TOKEN_PUSHED_BACK=1;
         }
@@ -570,7 +566,7 @@ extern unsigned int C_DECL_STORAGE_CLASS,TOKEN_TYPE;
 /* Parses one local declaration (no storage class means auto). */
 void far pascal BCC_STMT_DECL_PARSE(void)
 {
-    register unsigned int node=BCC_STMT_BUILD();
+    unsigned int node=BCC_STMT_BUILD();
     if(!node)
         return;
     if(C_DECL_STORAGE_CLASS==0) C_DECL_STORAGE_CLASS=5;
@@ -610,169 +606,159 @@ extern void (far pascal *RESERVE_BYTES_HOOK)(unsigned int);
    is declared (class 2 or 3; a definition goes to BCC_STMT_MEMBER_NEAR);
    an object gets its class, its segment (linkage: BSS, data, a far
    segment, or 0xFFFF for a communal variable with -Fc, OPTION_COMDEFS)
-   and its flag word (_DI: 4 near data, 0x10 far data, 0x20 initialised or
+   and its flag word (item: 4 near data, 0x10 far data, 0x20 initialised or
    local, 0x400 pascal naming, 8 register), possibly moved to far data by
    automatic far data (-Ff, FAR_DATA_THRESHOLD).  Then the initializer: a
    static object is written as data by STINIT (char arrays of strings with
    -d, OPTION_MERGE_STRINGS, go to the merged string pool instead), an auto or
-   register object is initialised by code (BCC_STMT_FINISH_NEAR); a block
+   object is initialised by code (BCC_STMT_FINISH_NEAR); a block
    static without initializer reserves its storage at once.  Returns 1 if
    the declaration ended with ';'. */
 static int near pascal BCC_STMT_PARSE_NEXT(unsigned int kind,unsigned int base,unsigned int allowed)
 {
-    register unsigned int symbol,item;
+    unsigned int symbol,item;
     unsigned int type,mode,decl,saved,flags,linkage,result,temporary,output,buffer;
     if(kind==13) {flags=8;kind=5;} else flags=0;
     saved=C_DECL_SYMBOL_FLAGS;
-again:
-    C_DECL_SYMBOL_FLAGS=saved;
-    decl=BCC_STMT_DECL_NEW(allowed);
-    item=0;
-    if(decl==0) return 0;
-    if((TOKEN_TYPE==7 || TOKEN_TYPE==8 || TOKEN_TYPE==11) && base==0 && IS_BARE_DECLARATOR(decl)) REPORT_ERROR(MSG_TYPE_NAME_EXPECTED);
-    if(base==0) base=PLAIN_INT_TYPE;
-    type=BCC_STMT_BIND_TYPE(decl,base);
-    mode=kind;
-    if(kind==8) {
-        if(C_DECL_DISTANCE==9) {if(TYPE_B(type,TYPE_KIND)!=0x12) item=0x10;}
-        goto define;
-    }
-    if(TYPE_B(type,TYPE_KIND)==0x12) {
-        if(C_DECL_SCOPE==C_GLOBAL_SCOPE && allowed!=0 && TOKEN_TYPE==5) BCC_STMT_FUNCTION_NEAR();
-        if(TYPE_B(type,TYPE_C_FUNC_FLAGS)&1) item=0x10;else item=4;
-        if(TYPE_B(type,TYPE_C_CALL_CONV)==2) flags|=0x400;
-        else {if(TYPE_B(type,TYPE_C_CALL_CONV)==3) flags|=0x2000;}
-        if(C_DECL_SCOPE!=C_GLOBAL_SCOPE && allowed!=0) {
-            if(LANGUAGE_MODE==1 && base==type) REPORT_ERROR(MSG_FUNCTION_DEFINITION);
-            return BCC_STMT_MEMBER_NEAR(kind,type,flags);
+    for(;;) {
+        C_DECL_SYMBOL_FLAGS=saved;
+        decl=BCC_STMT_DECL_NEW(allowed);
+        item=0;
+        if(decl==0) return 0;
+        if((TOKEN_TYPE==7 || TOKEN_TYPE==8 || TOKEN_TYPE==11) && base==0 && IS_BARE_DECLARATOR(decl)) REPORT_ERROR(MSG_TYPE_NAME_EXPECTED);
+        if(base==0) base=PLAIN_INT_TYPE;
+        type=BCC_STMT_BIND_TYPE(decl,base);
+        mode=kind;
+        if(kind==8) {
+            if(C_DECL_DISTANCE==9) {if(TYPE_B(type,TYPE_KIND)!=0x12) item=0x10;}
+        } else if(TYPE_B(type,TYPE_KIND)==0x12) {
+            if(C_DECL_SCOPE==C_GLOBAL_SCOPE && allowed!=0 && TOKEN_TYPE==5) BCC_STMT_FUNCTION_NEAR();
+            if(TYPE_B(type,TYPE_C_FUNC_FLAGS)&1) item=0x10;else item=4;
+            if(TYPE_B(type,TYPE_C_CALL_CONV)==2) flags|=0x400;
+            else {if(TYPE_B(type,TYPE_C_CALL_CONV)==3) flags|=0x2000;}
+            if(C_DECL_SCOPE!=C_GLOBAL_SCOPE && allowed!=0) {
+                if(LANGUAGE_MODE==1 && base==type) REPORT_ERROR(MSG_FUNCTION_DEFINITION);
+                return BCC_STMT_MEMBER_NEAR(kind,type,flags);
+            }
+            if(kind==3) {
+                if(allowed==0) {REPORT_ERROR(MSG_STORAGE_CLASS_NOT_258,(char far *)STR_STATIC);mode=2;}
+            } else mode=2;
+            symbol=DECLARE_SYMBOL(C_DECLARATOR_NAME,C_DECL_SCOPE,0,mode,type,0,flags|item);
+            if(TOKEN_TYPE==8) {NEXT();continue;}
+            if(TOKEN_TYPE!=7) {
+                DIAG_NAME_BUFFER=0;
+                REPORT_AND_SKIP(MSG_DECLARATION_SYNTAX,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
+                return 0;
+            }
+            return 1;
+        } else {
+            linkage=BSS_SEGMENT_ID;
+            if(TYPE_B(type,TYPE_KIND)==0x13) flags&=0xFFF7;
+            switch(mode) {
+            case 2:
+                if(TOKEN_TYPE!=11) {
+                    if(C_DECL_CALL_CONVENTION==2) item|=0x400;
+                    else if(C_DECL_CALL_CONVENTION==0 && OPTION_CALLING_CONVENTION==1) item|=0x400;
+                    if(C_DECL_DISTANCE==8) item|=4;
+                    else if(C_DECL_DISTANCE==9 || OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) {item|=0x10;linkage=0xFFFF;}
+                    else item|=4;
+                    break;
+                }
+                if(allowed==0) {REPORT_AND_SKIP(MSG_EXTERN_VARIABLE_CANNOT,(char far *)0);return 0;}
+                mode=1;
+            case 1:
+                if(C_DECL_CALL_CONVENTION==2) item|=0x400;
+                else if(C_DECL_CALL_CONVENTION==0 && OPTION_CALLING_CONVENTION==1) item|=0x400;
+            case 3:
+                if(C_DECL_SCOPE!=C_GLOBAL_SCOPE) {item|=0x20;mode=4;}
+                if(C_DECL_DISTANCE==9) {
+                    if(OPTION_COMDEFS!=0 && mode==1 && TOKEN_TYPE!=11) linkage=0xFFFF;
+                    else {
+                        if(TYPE_B(type,TYPE_KIND)==0x11 && TYPE_B(type,TYPE_C_BYTE9)!=0) 
+                            linkage=ALLOC_ARRAY_SEGMENTS(type);
+                        else
+                            linkage=DEFINE_FAR_SEGMENT();
+                    }
+                    item|=0x10;
+                } else if(DATA_BSS_GROUPS_DIFFER!=0 && TOKEN_TYPE!=11) item|=0x10;
+                else {item|=4;if(TOKEN_TYPE==11) linkage=DATA_SEGMENT_ID;}
+                if(TOKEN_TYPE==11) item|=0x20;
+                break;
+            case 5:
+                if(C_DECL_DISTANCE!=0) REPORT_ERROR(MSG_CONFLICTING_TYPE);
+                if(TOKEN_TYPE==11) item|=0x24;
+                else if(!SIZE_OF_TYPE_CHECKED_HOOK(type)) {
+                    DIAG_NAME_BUFFER=0;
+                    REPORT_ERROR(MSG_SIZE_UNKNOWN_ZERO,NAME_TEXT_COPY(C_DECLARATOR_NAME));
+                }
+            }
         }
-        if(kind==3) {
-            if(allowed==0) {REPORT_ERROR(MSG_STORAGE_CLASS_NOT_258,(char far *)STR_STATIC);mode=2;item=item;}
-        } else mode=2;
-        symbol=DECLARE_SYMBOL(C_DECLARATOR_NAME,C_DECL_SCOPE,0,mode,type,0,flags|item);
-        if(TOKEN_TYPE==8) {_AX=NEXT();goto again;}
+        if(OPTION_AUTO_FAR_DATA!=0 && MODEL_FAR_DATA!=0 && C_DECL_DISTANCE!=8 && !(item&0x10)) {
+            if(mode==2) {
+                linkage=0xFFFF;item&=0xFFFB;item|=0x10;
+            } else if(TOKEN_TYPE==11 || (!OPTION_COMDEFS && mode==1)) {
+                if(SIZE_OF_TYPE_CHECKED_HOOK(type)>=FAR_DATA_THRESHOLD) {
+                    linkage=DEFINE_FAR_SEGMENT();item&=0xFFFB;item|=0x10;
+                }
+            } else if(mode==1 && OPTION_COMDEFS!=0) {
+                linkage=0xFFFF;item&=0xFFFB;item|=0x10;
+            }
+        }
+        symbol=DECLARE_SYMBOL(C_DECLARATOR_NAME,C_DECL_SCOPE,0,mode,type,linkage,flags|item|C_DECL_SYMBOL_FLAGS);
+        if(mode==5 || mode==6) {
+            CSYM_W(symbol,CSYM_VAR_ENTRY)=FIND_OR_ADD_VARIABLE(symbol,(TYPE_B(type,TYPE_KIND)),(CSYM_B(symbol,CSYM_FLAGS)));
+        }
+        if(TOKEN_TYPE==11) {
+            NEXT();
+            if(mode==1 || mode==4 || mode==3) {
+                CSYM_W(symbol,CSYM_FLAGS)&=0xF7FF;
+                if((CSYM_W(symbol,CSYM_FLAGS)&1) && OPTION_MERGE_STRINGS && mode!=4 && TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_KIND)==0x11 && TYPE_B(TYPE_W(CSYM_W(symbol,CSYM_TYPE),TYPE_TARGET),TYPE_KIND)<=2) {
+                    temporary=1;buffer=BYTE_POOL_LENGTH();output=2;
+                    CSYM_W(symbol,CSYM_SEGMENT)=0;
+                } else {
+                    output=1;
+                    STREAM_HOOK(CSYM_W(symbol,CSYM_SEGMENT));
+                    if(BCC_PACK_FLAG) ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK((CSYM_W(symbol,CSYM_TYPE))));
+                    DEFINE_SYMBOL_HERE_HOOK(symbol);temporary=0;
+                }
+                result=STINIT((CSYM_W(symbol,CSYM_TYPE)),1,output);
+                if(temporary) {CSYM_W(symbol,CSYM_OFFSET)=MERGE_DUPLICATE_BYTES(buffer);}
+                if(result) {
+                    CSYM_W(symbol,CSYM_TYPE)=result;
+                    if(OPTION_AUTO_FAR_DATA!=0 && MODEL_FAR_DATA!=0 && C_DECL_DISTANCE!=8 && !(item&0x10) && SIZE_OF_TYPE_CHECKED_HOOK(result)>=FAR_DATA_THRESHOLD) {
+                        DIAG_NAME_BUFFER=0;
+                        REPORT_WARNING(MSG_ARRAY_VARIABLE_NEAR,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
+                    }
+                }
+                CSYM_W(symbol,CSYM_FLAGS)|=0x240;
+            } else if(mode==5 || mode==13) BCC_STMT_FINISH_NEAR(symbol);
+        } else if(mode==4) {
+            STREAM_HOOK(CSYM_W(symbol,CSYM_SEGMENT));
+            if(BCC_PACK_FLAG) ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK((CSYM_W(symbol,CSYM_TYPE))));
+            DEFINE_SYMBOL_HERE_HOOK(symbol);
+            result=SIZE_OF_TYPE_CHECKED_HOOK((CSYM_W(symbol,CSYM_TYPE)));
+            if(result==0) {
+                DIAG_NAME_BUFFER=0;
+                REPORT_ERROR(MSG_SIZE_UNKNOWN_ZERO,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
+            } else RESERVE_BYTES_HOOK(result);
+        } else if(OPTION_COMDEFS!=0 && mode==1) {
+            CSYM_B(symbol,CSYM_CLASS)=2;CSYM_W(symbol,CSYM_FLAGS)|=0x800;
+        }
+        if(TOKEN_TYPE==8) {NEXT();continue;}
         if(TOKEN_TYPE!=7) {
             DIAG_NAME_BUFFER=0;
-            REPORT_AND_SKIP(MSG_DECLARATION_SYNTAX,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
+            REPORT_AND_SKIP(mode==8?MSG_EXPECTED_202:MSG_DECLARATION_SYNTAX,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
             return 0;
         }
         return 1;
-    } else
-        linkage=BSS_SEGMENT_ID;
-    if(TYPE_B(type,TYPE_KIND)==0x13) flags&=0xFFF7;
-    switch(mode) {
-    case 2:
-        if(TOKEN_TYPE!=11) {
-            if(C_DECL_CALL_CONVENTION==2) {item=item;goto language_one;}
-            if(C_DECL_CALL_CONVENTION==0 && OPTION_CALLING_CONVENTION==1) {language_one:item|=0x400;}
-            if(C_DECL_DISTANCE==8) item|=4;
-            else if(C_DECL_DISTANCE==9 || OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) {item|=0x10;linkage=0xFFFF;}
-            else item|=4;
-            break;
-        }
-        if(allowed==0) {REPORT_AND_SKIP(MSG_EXTERN_VARIABLE_CANNOT,(char far *)0);return 0;}
-        mode=1;
-    case 1:
-        if(C_DECL_CALL_CONVENTION==2) {item=item;goto language_two;}
-        if(C_DECL_CALL_CONVENTION==0 && OPTION_CALLING_CONVENTION==1) {language_two:item|=0x400;}
-    case 3:
-        if(C_DECL_SCOPE!=C_GLOBAL_SCOPE) {item|=0x20;mode=4;}
-        if(C_DECL_DISTANCE==9) {
-            if(OPTION_COMDEFS!=0 && mode==1 && TOKEN_TYPE!=11) linkage=0xFFFF;
-            else {
-                if(TYPE_B(type,TYPE_KIND)==0x11 && TYPE_B(type,TYPE_C_BYTE9)!=0) {
-                    _AX=ALLOC_ARRAY_SEGMENTS(type);
-                    linkage=_AX;
-                } else {
-                    _AX=DEFINE_FAR_SEGMENT();
-                    linkage=_AX;
-                }
-            }
-            item|=0x10;
-        } else if(DATA_BSS_GROUPS_DIFFER!=0 && TOKEN_TYPE!=11) item|=0x10;
-        else {item|=4;if(TOKEN_TYPE==11) linkage=DATA_SEGMENT_ID;}
-        if(TOKEN_TYPE==11) item|=0x20;
-        break;
-    case 5:
-        if(C_DECL_DISTANCE!=0) REPORT_ERROR(MSG_CONFLICTING_TYPE);
-        if(TOKEN_TYPE==11) item|=0x24;
-        else if(!SIZE_OF_TYPE_CHECKED_HOOK(type)) {
-            DIAG_NAME_BUFFER=0;
-            REPORT_ERROR(MSG_SIZE_UNKNOWN_ZERO,NAME_TEXT_COPY(C_DECLARATOR_NAME));
-        }
     }
-define:
-    if(OPTION_AUTO_FAR_DATA!=0 && MODEL_FAR_DATA!=0 && C_DECL_DISTANCE!=8 && !(item&0x10)) {
-        if(mode==2) {item=item;goto external;}
-        if(TOKEN_TYPE==11 || (!OPTION_COMDEFS && mode==1)) {
-            if(SIZE_OF_TYPE_CHECKED_HOOK(type)>=FAR_DATA_THRESHOLD) {
-                linkage=DEFINE_FAR_SEGMENT();item&=0xFFFB;item|=0x10;item=item;
-            }
-        } else if(mode==1 && OPTION_COMDEFS!=0) {
-external:
-            linkage=0xFFFF;item&=0xFFFB;item|=0x10;
-        }
-    }
-    symbol=DECLARE_SYMBOL(C_DECLARATOR_NAME,C_DECL_SCOPE,0,mode,type,linkage,flags|item|C_DECL_SYMBOL_FLAGS);
-    if(mode==5 || mode==6) {
-        CSYM_W(symbol,CSYM_VAR_ENTRY)=FIND_OR_ADD_VARIABLE(symbol,(TYPE_B(type,TYPE_KIND)),(CSYM_B(symbol,CSYM_FLAGS)));
-    }
-    if(TOKEN_TYPE==11) {
-        _AX=NEXT();
-        if(mode==1 || mode==4 || mode==3) {
-            CSYM_W(symbol,CSYM_FLAGS)&=0xF7FF;
-            if((CSYM_W(symbol,CSYM_FLAGS)&1)==0 || OPTION_MERGE_STRINGS==0 || mode==4 || TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_KIND)!=0x11 || TYPE_B(TYPE_W(CSYM_W(symbol,CSYM_TYPE),TYPE_TARGET),TYPE_KIND)>2)
-                goto ordinary_output;
-            {
-                temporary=1;buffer=BYTE_POOL_LENGTH();output=2;
-                CSYM_W(symbol,CSYM_SEGMENT)=0;
-                goto output_ready;
-            }
-            {
-ordinary_output:
-                output=1;
-                STREAM_HOOK(CSYM_W(symbol,CSYM_SEGMENT));
-                if(BCC_PACK_FLAG) ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK((CSYM_W(symbol,CSYM_TYPE))));
-                DEFINE_SYMBOL_HERE_HOOK(symbol);temporary=0;
-            }
-output_ready:
-            result=STINIT((CSYM_W(symbol,CSYM_TYPE)),1,output);
-            if(temporary) {CSYM_W(symbol,CSYM_OFFSET)=MERGE_DUPLICATE_BYTES(buffer);}
-            if(result) {
-                CSYM_W(symbol,CSYM_TYPE)=result;
-                if(OPTION_AUTO_FAR_DATA!=0 && MODEL_FAR_DATA!=0 && C_DECL_DISTANCE!=8 && !(item&0x10) && SIZE_OF_TYPE_CHECKED_HOOK(result)>=FAR_DATA_THRESHOLD) {
-                    DIAG_NAME_BUFFER=0;
-                    REPORT_WARNING(MSG_ARRAY_VARIABLE_NEAR,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
-                }
-            }
-            CSYM_W(symbol,CSYM_FLAGS)|=0x240;
-        } else if(mode==5 || mode==13) BCC_STMT_FINISH_NEAR(symbol);
-    } else if(mode==4) {
-        STREAM_HOOK(CSYM_W(symbol,CSYM_SEGMENT));
-        if(BCC_PACK_FLAG) ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK((CSYM_W(symbol,CSYM_TYPE))));
-        DEFINE_SYMBOL_HERE_HOOK(symbol);
-        result=SIZE_OF_TYPE_CHECKED_HOOK((CSYM_W(symbol,CSYM_TYPE)));
-        if(result==0) {
-            DIAG_NAME_BUFFER=0;
-            REPORT_ERROR(MSG_SIZE_UNKNOWN_ZERO,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
-        } else RESERVE_BYTES_HOOK(result);
-    } else if(OPTION_COMDEFS!=0 && mode==1) {
-        CSYM_B(symbol,CSYM_CLASS)=2;CSYM_W(symbol,CSYM_FLAGS)|=0x800;
-    }
-    if(TOKEN_TYPE==8) {_AX=NEXT();goto again;}
-    if(TOKEN_TYPE!=7) {
-        DIAG_NAME_BUFFER=0;
-        REPORT_AND_SKIP(mode==8?MSG_EXPECTED_202:MSG_DECLARATION_SYNTAX,NAME_TEXT_COPY(CSYM_W(symbol,CSYM_NAME)));
-        return 0;
-    }
-    return 1;
 }
 #undef NEXT
 
 /* ---- STMEMBER (listing ovr_1cf2_9000:16CB) ---- */
-static void near pascal BCC_STMT_END_NEAR(unsigned int record,register unsigned int right,register unsigned int left);
-void far pascal STBEGIN(register unsigned int node);
-unsigned int far pascal BCC_STMT_COUNT_NEAR(register unsigned int item);
+static void near pascal BCC_STMT_END_NEAR(unsigned int record,unsigned int right,unsigned int left);
+void far pascal STBEGIN(unsigned int node);
+unsigned int far pascal BCC_STMT_COUNT_NEAR(unsigned int item);
 static void near pascal BCC_STMT_FLUSH_NEAR(void);
 extern unsigned int CODE_SEGMENT_ID; extern unsigned int DIAG_NAME_BUFFER; extern unsigned int BCC_TREE_SPECIAL; extern unsigned int TOKEN_TYPE; extern unsigned int C_DECL_STORAGE_CLASS; extern unsigned int LOOP_BLOCK_WEIGHT;
 extern unsigned char PRAGMA_SAVEREGS_PENDING; extern unsigned char TOKEN_PUSHED_BACK; extern unsigned char OPTION_UNDERSCORES; extern unsigned char RETURN_FORM_SEEN; extern unsigned char PRAGMA_ARGSUSED_PENDING;
@@ -833,7 +819,7 @@ static int near pascal BCC_STMT_MEMBER_NEAR(unsigned int kind,unsigned int bindi
                 REPORT_AND_SKIP(MSG_DECLARATION_WAS,(char far *)0);
                 if(TOKEN_TYPE==6) {TOKEN_PUSHED_BACK=1;break;}
             }
-            _AX=NEXT();
+            NEXT();
         }
         STBEGIN(parameters=C_OLD_STYLE_PARAM_LIST);
         unused=TYPE_W(_DI,TYPE_C_PARAMS);
@@ -857,7 +843,7 @@ static int near pascal BCC_STMT_MEMBER_NEAR(unsigned int kind,unsigned int bindi
         else if(RETURN_FORM_SEEN==2) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
     }
     APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,NEW_SCOPE_EXIT_BLOCK(STMT_SCOPE_BLOCK),LOOP_BLOCK_WEIGHT);
-    LOGICAL_LINE=CURRENT_LINE;
+    MARK_LOGICAL_LINE();
     FINISH_FUNCTION_BLOCKS(BCC_TREE_SPECIAL,TOKEN_FILE_NODE,TOKEN_LINE);
     FUNCTION_NAME_TEXT=0;
     C_FUNC_DEF_SET_ONLY_FLAG=1;PRAGMA_ARGSUSED_PENDING=0;
@@ -876,7 +862,7 @@ extern char far *far pascal NAME_TEXT_COPY(unsigned int);
    prototype parameter list right of function record, then the counts:
    with function flag 4 (the prototype ends in "...") only leftover
    prototype parameters are an error, otherwise any difference is. */
-static void near pascal BCC_STMT_END_NEAR(unsigned int record,register unsigned int right,register unsigned int left)
+static void near pascal BCC_STMT_END_NEAR(unsigned int record,unsigned int right,unsigned int left)
 {
     unsigned int size,type,expected;
     while(left && right) {
@@ -925,10 +911,10 @@ extern int far pascal LEX_NEXT_TOKEN(void);
    *b;") and gives each named parameter its type (functions become
    pointers); a typedef here (kind 8) is declared globally instead.
    Returns 0 after a syntax error. */
-static unsigned int near pascal BCC_STMT_CHECK_TYPE_NEAR(register unsigned int kind,unsigned int type)
+static unsigned int near pascal BCC_STMT_CHECK_TYPE_NEAR(unsigned int kind,unsigned int type)
 {
     unsigned int declaration,saved;
-    register unsigned int bound;
+    unsigned int bound;
     saved=C_DECL_SYMBOL_FLAGS;
     for(;;) {
         C_DECL_SYMBOL_FLAGS=saved;
@@ -940,7 +926,7 @@ static unsigned int near pascal BCC_STMT_CHECK_TYPE_NEAR(register unsigned int k
         else BCC_STMT_BIND_FIELD(C_OLD_STYLE_PARAM_LIST,C_DECLARATOR_NAME,kind,bound);
         if(TOKEN_TYPE!=8)
             break;
-        _AX=NEXT();
+        NEXT();
     }
     if(TOKEN_TYPE!=7) {
         REPORT_AND_SKIP(MSG_EXPECTED_202,(char far *)0);
@@ -976,9 +962,9 @@ extern char far *far pascal NAME_TEXT_COPY(unsigned int);
 /* Sets the type of parameter name in the old-style list field (arrays and
    functions become pointers; flag 8, register, marks it 0xFE).  A name not
    in the list, or declared twice, is an error. */
-void far pascal BCC_STMT_BIND_FIELD(unsigned int field,unsigned int name,unsigned int flags,register unsigned int type)
+void far pascal BCC_STMT_BIND_FIELD(unsigned int field,unsigned int name,unsigned int flags,unsigned int type)
 {
-        register unsigned int param;
+        unsigned int param;
         param=field;
     while(param) {
         if(CPARM_W(param,CPARM_NAME)==name) {
@@ -1006,7 +992,7 @@ void far pascal BCC_STMT_BIND_FIELD(unsigned int field,unsigned int name,unsigne
 
 /* ---- STBEGIN (listing ovr_1cf2_9000:1CF8) ---- */
 /* Gives every old-style parameter that was never declared the type int. */
-void far pascal STBEGIN(register unsigned int node)
+void far pascal STBEGIN(unsigned int node)
 {
     while(node!=0) {
         if(CPARM_W(node,CPARM_TYPE)==0) CPARM_W(node,CPARM_TYPE)=PLAIN_INT_TYPE;
@@ -1018,7 +1004,7 @@ void far pascal STBEGIN(register unsigned int node)
 extern unsigned int far pascal POOL_ALLOC_REUSE(char far *,unsigned int);
 extern unsigned int far pascal PTR_TYPE_FOR_MODIFIER(unsigned int,unsigned char,unsigned int,unsigned char);
 /* Appends a parameter (name, type adjusted as for BCC_STMT_BIND_FIELD,
-   register mark 0xFE if flags has 8, else 0xFF) to the C_PARAM_POOL_SEG
+   mark 0xFE if flags has 8, else 0xFF) to the C_PARAM_POOL_SEG
    list head and returns the list.  A repeated name is reported. */
 unsigned int far pascal BCC_STMT_ADD_FIELD(unsigned int head,unsigned int name,unsigned int type,unsigned int flags)
 {
@@ -1067,10 +1053,10 @@ extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int,unsigned char,u
    and returns their count.  A function returning a struct not of size 1,
    2 or 4 first gets the hidden parameter STRUCT_RETURN_PARAM, a far
    pointer to the result.  A parameter without a name is an error. */
-unsigned int far pascal BCC_STMT_COUNT_NEAR(register unsigned int item)
+unsigned int far pascal BCC_STMT_COUNT_NEAR(unsigned int item)
 {
-    register int count;
-    register unsigned int record;
+    int count;
+    unsigned int record;
     unsigned int type;
     if(TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)==19) {
         count=TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_MEMBER_CLASS);
@@ -1111,7 +1097,7 @@ extern char far * far pascal NAME_TEXT_COPY(unsigned int);
    defined). */
 static void near pascal BCC_STMT_FLUSH_NEAR(void)
 {
-    register unsigned int record;
+    unsigned int record;
     record=SCOPE_W(C_FUNCTION_SCOPE,SCOPE_C_SYMBOLS);
     while(record) {
         if(CSYM_B(record,CSYM_NAMESPACE)==1 && !(CSYM_W(record,CSYM_FLAGS)&0x40)) {
@@ -1164,7 +1150,7 @@ unsigned int far pascal STINIT(unsigned int type,unsigned int fixed,unsigned int
     unsigned int node;
     int alignment;
     unsigned int braces,limit,initialized;
-    if(TOKEN_TYPE==5) {braces=1;initialized=0;_AX=NEXT();}
+    if(TOKEN_TYPE==5) {braces=1;initialized=0;NEXT();}
     else braces=0;
     TYPE_POOL_LENGTH_MARK=TYPE_POOL_LENGTH;
     switch(TYPE_B(type,TYPE_KIND)) {
@@ -1184,7 +1170,7 @@ unsigned int far pascal STINIT(unsigned int type,unsigned int fixed,unsigned int
             if(index>limit) {REPORT_ERROR(MSG_TOO_MANY_INITIALIZERS);limit=0xFFFF;}
             if(braces) {
                 if(TOKEN_TYPE!=6) FAIL(0xE6);
-                _AX=NEXT();
+                NEXT();
             }
             goto array_done;
         }
@@ -1196,7 +1182,7 @@ unsigned int far pascal STINIT(unsigned int type,unsigned int fixed,unsigned int
                 if(TOKEN_TYPE!=8 && TOKEN_TYPE!=7 && TOKEN_TYPE!=6) FAIL(0xCA);
                 ++index;
                 if(TYPE_B(type,TYPE_C_BYTE9)) ADVANCE_IF_SEGMENT_FULL();
-                if(TOKEN_TYPE==8 && index<limit) _AX=NEXT();
+                if(TOKEN_TYPE==8 && index<limit) NEXT();
                 if(TOKEN_TYPE==6 || TOKEN_TYPE==7) break;
             }
             goto array_done;
@@ -1208,19 +1194,17 @@ unsigned int far pascal STINIT(unsigned int type,unsigned int fixed,unsigned int
             if(!STINIT((TYPE_W(type,TYPE_TARGET)),0,mode)) return 0;
             if(TOKEN_TYPE!=8 && TOKEN_TYPE!=6) FAIL(0xCA);
             if(TYPE_B(type,TYPE_C_BYTE9)) ADVANCE_IF_SEGMENT_FULL();
-            if(TOKEN_TYPE==8) _AX=NEXT();
+            if(TOKEN_TYPE==8) NEXT();
             ++index;
         }
-        _AX=NEXT();
+        NEXT();
 array_done:
         if(initialized==0) REPORT_ERROR(MSG_EXPRESSION_EXPECTED);
         if(TYPE_L(type,TYPE_C_SIZE)==0L) {
             if(fixed==0) REPORT_ERROR(MSG_SIZE_TYPE_UNKNOWN_ZERO);
             else type=NEW_ARRAY_TYPE((unsigned long)index,(TYPE_W(type,TYPE_TARGET)),0);
             TYPE_POOL_LENGTH_MARK=TYPE_POOL_LENGTH;
-            break;
-        }
-        if(TYPE_L(type,TYPE_C_SIZE)>(long)index) {
+        } else if(TYPE_L(type,TYPE_C_SIZE)>(long)index) {
             if(TYPE_B(type,TYPE_C_BYTE9)) RESERVE_ARRAY_REMAINDER(type,index);
             else {
                 RESERVE_BYTES_HOOK((unsigned int)(((*((long far *)MK_FP(TYPE_POOL,type+TYPE_MEMBER_CLASS)))-(long)index)*(unsigned long)SIZE_OF_TYPE_CHECKED_HOOK(TYPE_W(type,TYPE_TARGET))));
@@ -1238,7 +1222,7 @@ array_done:
             index=SIZE_OF_TYPE_CHECKED_HOOK(MEMBER_W(member,MEMB_C_TYPE));
             if(braces) {
                 if(TOKEN_TYPE!=6) FAIL(0xE6);
-                _AX=NEXT();
+                NEXT();
             }
             goto struct_done;
         }
@@ -1258,7 +1242,7 @@ array_done:
                 else if(!STINIT((MEMBER_W(member,MEMB_C_TYPE)),0,mode)) return 0;
                 if(TOKEN_TYPE!=8 && TOKEN_TYPE!=7 && TOKEN_TYPE!=6) FAIL(0xCA);
                 if(BITFIELD_INIT_PENDING==0) {index+=SIZE_OF_TYPE_CHECKED_HOOK(MEMBER_W(member,MEMB_C_TYPE));}
-                if(TOKEN_TYPE==8 && (MEMBER_W(member,MEMB_NEXT))) _AX=NEXT();
+                if(TOKEN_TYPE==8 && (MEMBER_W(member,MEMB_NEXT))) NEXT();
                 if(TOKEN_TYPE==7 || TOKEN_TYPE==6) break;
                 member=MEMBER_W(member,MEMB_NEXT);
             }
@@ -1278,12 +1262,12 @@ array_done:
             if(MEMBER_B(member,MEMB_C_BIT_WIDTH)) {if(!BCC_STMT_BITFIELD_NEAR(member)) return 0;}
             else if(!STINIT((MEMBER_W(member,MEMB_C_TYPE)),0,mode)) return 0;
             if(TOKEN_TYPE!=8 && TOKEN_TYPE!=6) FAIL(0xCA);
-            if(TOKEN_TYPE==8) _AX=NEXT();
+            if(TOKEN_TYPE==8) NEXT();
             if(BITFIELD_INIT_PENDING==0) {index+=SIZE_OF_TYPE_CHECKED_HOOK(MEMBER_W(member,MEMB_C_TYPE));}
             member=MEMBER_W(member,MEMB_NEXT);
         }
         if(TOKEN_TYPE!=6) FAIL(0x46);
-        _AX=NEXT();
+        NEXT();
 struct_done:
         if(initialized==0) REPORT_ERROR(MSG_EXPRESSION_EXPECTED);
         if(BITFIELD_INIT_PENDING) {
@@ -1301,7 +1285,7 @@ struct_done:
         TYPE_POOL_WORD6=0;TYPE_POOL_LENGTH=TYPE_POOL_LENGTH_MARK;
         if(braces) {
             if(TOKEN_TYPE!=6) FAIL(0xE6);
-            _AX=NEXT();
+            NEXT();
         }
     }
     return type;
@@ -1321,11 +1305,11 @@ extern unsigned int far pascal FOLD_EXPRESSION(unsigned int);
 /* Parses the constant value of bitfield member and adds it, masked to its
    width and shifted to its bit position, into BITFIELD_INIT_BITS (the
    bitfield's byte offset goes to BITFIELD_INIT_OFFSET). */
-static unsigned int near pascal BCC_STMT_BITFIELD_NEAR(register unsigned int member)
+static unsigned int near pascal BCC_STMT_BITFIELD_NEAR(unsigned int member)
 {
-    register unsigned int node;
+    unsigned int node;
     unsigned int braces,value;
-        if(TOKEN_TYPE==5) {braces=1;_AX=NEXT();}
+        if(TOKEN_TYPE==5) {braces=1;NEXT();}
     else braces=0;
     node=PARSE_EXPRESSION(0,2);
     if(node==0) return 0;
@@ -1338,7 +1322,7 @@ static unsigned int near pascal BCC_STMT_BITFIELD_NEAR(register unsigned int mem
     BITFIELD_INIT_OFFSET=MEMBER_W(member,MEMB_FLAGS);
     if(braces) {
         if(TOKEN_TYPE!=6) {REPORT_AND_SKIP(MSG_EXPECTED_230,(char far *)0);return 0;}
-        _AX=NEXT();
+        NEXT();
     }
     return 1;
 }
@@ -1355,7 +1339,7 @@ static void near pascal BCC_STMT_OUTPUT_NEAR(unsigned char value)
 }
 
 /* ---- STFIN (listing ovr_1cf2_9000:28DF) ---- */
-static unsigned int near pascal BCC_STMT_CONVERT_NEAR(register unsigned int left,unsigned int right);
+static unsigned int near pascal BCC_STMT_CONVERT_NEAR(unsigned int left,unsigned int right);
 extern unsigned int TOKEN_TYPE; extern unsigned int LOOP_BLOCK_WEIGHT; extern unsigned int BCC_TREE_SPECIAL;
 extern unsigned char TOKEN_PUSHED_BACK;
 extern unsigned int far pascal DECLARE_SYMBOL(unsigned int,unsigned int,unsigned char,unsigned int,unsigned int,unsigned int,unsigned int);
@@ -1383,7 +1367,7 @@ extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
    function. */
 static void near pascal BCC_STMT_FINISH_NEAR(unsigned int record)
 {
-    register unsigned int type_node,item;
+    unsigned int type_node,item;
     unsigned int node,result,oldlow,oldhigh,temporary;
     TYPE_POOL_LENGTH_MARK=TYPE_POOL_LENGTH;
     type_node=CSYM_W(record,CSYM_TYPE);
@@ -1412,10 +1396,10 @@ static void near pascal BCC_STMT_FINISH_NEAR(unsigned int record)
 ordinary:
     {
         if(TOKEN_TYPE==5) {
-            _AX=NEXT();
+            NEXT();
             item=PARSE_EXPRESSION(0,2);
             if(TOKEN_TYPE!=6) REPORT_AND_SKIP(MSG_EXPECTED_230,(char far *)0);
-            else _AX=NEXT();
+            else NEXT();
         } else item=PARSE_EXPRESSION(0,2);
         if(TYPE_B(type_node,TYPE_KIND)==0x15) {
             if(TYPE_W(type_node,TYPE_C_SIZE)==1) type_node=MODE_HOOK(1);
@@ -1443,7 +1427,7 @@ extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,u
 /* Builds the assignment node "left = right" for an initialisation,
    converting right to left's type (STASSIGN); struct values must have
    compatible types.  Error nodes (kind TK_UNDEFINED) pass through. */
-static unsigned int near pascal BCC_STMT_CONVERT_NEAR(register unsigned int left,unsigned int right)
+static unsigned int near pascal BCC_STMT_CONVERT_NEAR(unsigned int left,unsigned int right)
 {
     unsigned int result;
     if(EXPR_W(left,EXPR_KIND)==TK_UNDEFINED)
