@@ -111,11 +111,11 @@ int far pascal memberValues(int number, register char *text, char *to, address *
 				switchToPage(page);
 			}
 			if ((bits & IS_FLAGGED) || (bits = bits & WIDTH_MASK) == 0)
-				valueText(type, text, &place, 1, 0);
+				putValue(type, text, &place, 1, 0);
 			else if (m->name)
 				sprintf(text, numberText, readBitField(bits, bit, at, type));
 			if (*text) {
-				if (!appendText(to, text, count)) {
+				if (!appendIfFits(to, text, count)) {
 					fits = 0;
 					break;
 				}

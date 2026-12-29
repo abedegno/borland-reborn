@@ -222,7 +222,7 @@ int far pascal waitPaneKey(window *w);			/* seg019_091B */
 extern int waitingKey;					/* 89F2h: the next key, or 0 (seg015) */
 int far pascal addString(list *l, char *s);		/* LIST.C */
 
-extern message far headings[];				/* seg349 */
+extern message far headings[];				/* seg304 */
 #define FILE_NOT_FOUND		18			/* messages: "Path or file not found" */
 #define TOO_MANY_FILES		17
 #define MAY_OVERWRITE		19			/* "Overwrite %s?" */

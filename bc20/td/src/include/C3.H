@@ -183,10 +183,10 @@ char far pascal seg022_0007(unsigned segment, unsigned offset);	/* a byte of the
 #define TC_CHOICE	7		/* a character, a truth value or an enumeration */
 #endif
 int far pascal rangeValues(int type, long *first, long *count);		/* PICKSYM.C */
-void far pascal rangeValueText(char *to, long n, typeRecord far *t);	/* VALTEXT.C */
-int far pascal classOfType(int type);
+void far pascal scalarTypeText(char *to, long n, typeRecord far *t);	/* VALTEXT.C */
+int far pascal getClassKind(int type);
 int far pascal searchForClassNamedInScope(int scope, char *name);	/* findMemberNamed() for a scope: the member's number */
-int far pascal ovr077_04DB(int id);
+int far pascal isSubroutine(int id);
 int far pascal ovr182_0BF3(char *name);			/* opens the window of the object type of that name (inferred) */
 void far freeUnitEms(void);
 int far pascal symbolNumberInUnit(int unit, unsigned *n);

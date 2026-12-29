@@ -42,7 +42,7 @@ void far pascal putValueAsSet(address *at, register char *to, int type, int elem
 	*to++ = '[';
 	while (n <= last && start + SET_TEXT > to) {
 		if (bits & 1 && run++ == 0) {
-			rangeValueText(to, (long)n, t);
+			scalarTypeText(to, (long)n, t);
 			to += strlen(to);
 		}
 		if ((!(bits & 1) || n == last) && run) {
@@ -53,7 +53,7 @@ void far pascal putValueAsSet(address *at, register char *to, int type, int elem
 					*to++ = '.';
 					*to++ = '.';
 				}
-				rangeValueText(to, (long)(n - (n == last && bits & 1 ? 0 : 1)), t);
+				scalarTypeText(to, (long)(n - (n == last && bits & 1 ? 0 : 1)), t);
 				to += strlen(to);
 			}
 			*to++ = ',';
@@ -80,7 +80,7 @@ void far pascal elementBrackets(typeRecord far *t, register char *value, char *t
 	long low, count;
 
 	rangeValues(t->unknown8[0], &low, &count);
-	rangeValueText(value, low + first + n - 2, typeNumbered(t->unknown8[0]));
+	scalarTypeText(value, low + first + n - 2, typeNumbered(t->unknown8[0]));
 	sprintf(to, "[%s]", value);
 }
 
@@ -299,7 +299,7 @@ int far pascal inspectObjectSymbol(symbol far *s)
 
 	copy = *s;
 	t = typeNumbered(copy.type);
-	if (ovr077_04DB(t->id) && t->to != 1) {
+	if (isSubroutine(t->id) && t->to != 1) {
 		nameText(copy.name, name);
 		return ovr182_0BF3(copyText(name));
 	}
@@ -340,6 +340,6 @@ int far mayBePointer(register int type)
 {
 	register int class;
 
-	class = classOfType(type);
+	class = getClassKind(type);
 	return class == TC_INTEGER || class == TC_POINTER || class == TC_CHOICE;
 }

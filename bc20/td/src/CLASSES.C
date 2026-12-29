@@ -327,7 +327,7 @@ int far pascal valueOfMember(address *at, int class, int n, register char *to, c
 					if (to)
 						sprintf(to, widthFormat, readBitField(width, bit, at, type));
 				} else if (to)
-					briefValue(type, to, at, AT_MEMORY);
+					showAllText(type, to, at, AT_MEMORY);
 				break;
 			}
 		}
@@ -539,8 +539,8 @@ char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int t
 		bitFieldMask(bits, bit, &mask);
 		sprintf(scratch, widthFormat, readBitField(m->bits, bit, to, type));
 	} else
-		briefValue(typeOfMemberOf(m), scratch, to, AT_MEMORY);
-	return columnsOf(w, name, scratch);
+		showAllText(typeOfMemberOf(m), scratch, to, AT_MEMORY);
+	return paneText(w, name, scratch);
 }
 
 int far pascal countFunctions(register int type)
@@ -553,7 +553,7 @@ int far pascal typePointerClass(register int type)
 {
 	typeRecord far *t = 0;
 
-	return typeClass(type, &t) == TC_POINTER ? t->to : type;
+	return lookRecordType(type, &t) == TC_POINTER ? t->to : type;
 }
 
 void far pascal classNameTo(register int class, register char *to)

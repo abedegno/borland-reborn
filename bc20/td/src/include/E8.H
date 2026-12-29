@@ -91,7 +91,7 @@ typedef struct {
 #define FAR_PASCAL	5
 #define INTERRUPT	7
 
-/* typeClass(): how a value of the type is handled */
+/* lookRecordType(): how a value of the type is handled */
 #define TC_INTEGER	0
 #define TC_REAL		1		/* also a quad */
 #define TC_ARRAY	2
@@ -164,7 +164,8 @@ int far pascal typeOfObject(address *at, int scope);
 
 /* ---- VARIABLE.C (ovr150) */
 void far pascal copyData(void *to, int first, int n);
-int far pascal returnsNearCall(int convention);
+int far pascal isNumber(int class);
+#define returnsNearCall	isNumber		/* for isNumberClass of E2.H */
 unsigned far pascal addressSymbols(int module);
 int far unitCount(void);
 symbol far * far pascal findThis(int number, int count);
@@ -189,6 +190,21 @@ int far pascal partOf(address *at, int type, int n, char *to, char *where, unsig
 /* ---- TYPETEXT.C (ovr149) */
 void far pascal typeText(int type, char *to, char *name, int size);
 
+/* the earlier names, for the files of the expressions, which are not finished */
+#define typeClass		lookRecordType
+#define classOfType		getClassKind
+#define columnsOf		paneText
+#define valueText		putValue
+#define appendText		appendIfFits
+#define briefValue		showAllText
+#define fullValue		showShortLine
+#define isPointer		isOrdinaryKindPointer
+#define isPascalFunction	isPascalType
+#define dataPointerKind		modelDataKind
+#define pointsTo		findTarget
+#define pointerSegmentOf	pointerSegmentOfType
+#define hasInfoBit7		checkTopBit
+
 /* ---- VALTEXT.C (ovr144) */
 extern char quotes[];			/* 5345h: of a string: the second for Pascal */
 extern char *truthTexts[];		/* 5339h: "False", "True" */
@@ -196,47 +212,47 @@ extern char typeClasses[];		/* 53C9h: TC_ for each type */
 #define RK_NEAR		0		/* what returnKind() gives; NESTED can be added */
 #define RK_FAR		1
 #define RK_INTERRUPT	2
-int far pascal appendText(char *to, char *what, int comma);
-int far pascal looksLikeString(address *at);
+int far pascal appendIfFits(char *to, char *what, int comma);
+int far pascal hasText(address *at);
 void far pascal charactersText(address *at, char *to, int room, int limit, int where, int isPart);
-void far pascal rangeValueText(char *to, long n, typeRecord far *t);
+void far pascal scalarTypeText(char *to, long n, typeRecord far *t);
 unsigned far pascal elementCount(typeRecord far *t, unsigned size);
-void far pascal bytesText(char *to, char *prefix, char *from, int n);
-void far pascal valueText(int type, char *to, address *at, int brief, char where);
-void far pascal fullValue(int type, char *to, address *at, int where);
-void far pascal briefValue(int type, char *to, address *at, int where);
-void far symbolValue(int number, char *to);
-void far valueByAddress(int number, char *to, int module);
+void far pascal hexBytesHere(char *to, char *prefix, char *from, int n);
+void far pascal putValue(int type, char *to, address *at, int brief, char where);
+void far pascal showAllText(int type, char *to, address *at, int where);
+void far pascal showShortLine(int type, char *to, address *at, int where);
+void far showTextValue(int number, char *to);
+void far moduleSymbolValue(int number, char *to, int module);
 int far pascal scopeOfAddress(address *at);
-int far pascal isOutside(unsigned number, segmentRecord far *s);
+int far pascal notInSegment(unsigned number, segmentRecord far *s);
 void far pascal scopeAddress(address *to, int scope);
-char * far pascal nameAndAddress(address *to, int n, int module, int *type);
+char * far pascal symbolAndAddressType(address *to, int n, int module, int *type);
 int far pascal innerScopeOf(address *at);
 int far pascal typeSize(int type);
-char * far pascal inColumns(int width, char *left, char *right);
-char * far pascal columnsOf(window *w, char *left, char *right);
-typeRecord far * far pascal pointedType(address *at, int *type, unsigned first, char *to, char *where);
-unsigned far pascal segmentOfPointer(char info);
-void far pascal readPointer(typeRecord far *t, address *at, int where);
-int far pascal dataPointerKind(address *at);
-char * far pascal globalLine(int n, window *w);
-char * far pascal moduleLine(int n, int module, window *w);
-char * far pascal unitLine(int n, window *w);
-char * far pascal entryLine(window *w, int n, pairs *l);
-int far sameName(pair *item, char *name);
+char * far pascal twoColumnsHere(int width, char *left, char *right);
+char * far pascal paneText(window *w, char *left, char *right);
+typeRecord far * far pascal followToPointer(address *at, int *type, unsigned first, char *to, char *where);
+unsigned far pascal usualRegisterBase(char info);
+void far pascal getPointer(typeRecord far *t, address *at, int where);
+int far pascal modelDataKind(address *at);
+char * far pascal lineForGlobalSymbol(int n, window *w);
+char * far pascal lineOfModuleName(int n, int module, window *w);
+char * far pascal unitVariableColumns(int n, window *w);
+char * far pascal lineForVariableEntry(window *w, int n, pairs *l);
+int far compareName(pair *item, char *name);
 void far pascal followFarPointer(address *at);
-void far pascal localVariables(pairs *l, int scope, unsigned bp);
-int far pascal pointsTo(int type, address *at, int where);
+void far pascal localsOfFunction(pairs *l, int scope, unsigned bp);
+int far pascal findTarget(int type, address *at, int where);
 int far pascal returnKind(int type, int *result);
-int far pascal hasInfoBit7(int type);
-int far pascal isPascalFunction(int type);
-int far pointerSegment(typeRecord far *t);	/* -1 when it is part of the pointer */
-int far pascal pointerSegmentOf(int type);
-int far pascal typeClass(int type, typeRecord far **t);
-int far pascal classOfType(int type);
-int far pascal isClassType(int type, int *class);
+int far pascal checkTopBit(int type);
+int far pascal isPascalType(int type);
+int far pointerForSegment(typeRecord far *t);	/* -1 when it is part of the pointer */
+int far pascal pointerSegmentOfType(int type);
+int far pascal lookRecordType(int type, typeRecord far **t);
+int far pascal getClassKind(int type);
+int far pascal checkClass(int type, int *class);
 int far pascal isReference(int type);
-int far pascal isPointer(int type);
+int far pascal isOrdinaryKindPointer(int type);
 
 /* ---- CALLTEXT.C (ovr145) */
 typedef int (far *argumentVisitor)(symbol far *s, void *to, int n, char *counter, int context);
@@ -262,7 +278,7 @@ extern char lengthFormat[];		/* 555Ch: "[%u]" */
 extern char classText[], strucText[], structText[], unionText[];	/* 5561h: with a blank behind them */
 extern char objectText[], recordText[], textFileText[], fileText[];	/* 557Eh, 5585h, 558Ch, 5591h (the end of "TEXT FILE") */
 extern char callText[];			/* 5596h: "()" */
-extern char pascalText[], interruptText[], interruptBehind[];	/* 5599h: "pascal ", 55A1h: "interrupt ", 55ACh: " interrupt" */
+extern char pascalPrefix[], interruptText[], interruptBehind[];	/* 5599h: "pascal ", 55A1h: "interrupt ", 55ACh: " interrupt" */
 extern char procedureText[], functionText[];	/* 55B7h, 55C1h */
 extern char arrayText[], ofText[], arrayBehind[];	/* 55CAh: "ARRAY ", 55D1h: " OF ", 55D6h: " ARRAY " */
 extern char pointerText[], pcharText[], ptrText[];	/* 55DEh, 55E6h, 55ECh: "ptr " */

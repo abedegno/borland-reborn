@@ -91,7 +91,7 @@ static void near pascal fullName(register char *path)
 	pathAndName(path, fileMask);
 }
 
-static void near pascal appendText(register char **to, char *more)
+static void near pascal appendIfFits(register char **to, char *more)
 {
 	register char *s;
 
@@ -164,9 +164,9 @@ static int near pascal checkPath(register char **name)
 
 	dropBackslash(*name);
 	if (isDrive(*name) || isRoot(*name))
-		appendText(name, anyFile);
+		appendIfFits(name, anyFile);
 	else if ((attribute = directoryAttribute(*name)) == FA_DIREC)
-		appendText(name, allBelow);
+		appendIfFits(name, allBelow);
 	if (attribute == -1)
 		bad = 1;
 	else

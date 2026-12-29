@@ -112,8 +112,8 @@ void far ovr122_0EC1(void);
 void far pascal ovr123_1E1B(window *cpu);	/* the CPU window goes to the program's place (inferred) */
 void far runToStart(void);			/* LOADUI.C */
 int far pascal reloadAndRun(int stage);
-void far pascal ovr144_0DAE(address *to, int number);	/* where a register is kept that a function further up uses (inferred) */
-int far pascal ovr144_0D25(address *at);	/* the function's number there (inferred) */
+void far pascal scopeAddress(address *to, int number);	/* where a register is kept that a function further up uses (inferred) */
+int far pascal scopeOfAddress(address *at);	/* the function's number there (inferred) */
 void far pascal codeToStubSegment(address *at);	/* OVERLAYS.C */
 int far pascal whereError(address *to);	/* UNITS.C */
 void far ovr173_027E(void);
@@ -787,8 +787,8 @@ static int near tryBreakpoint(register breakpoint *b)
 	case BC_CHANGED:
 		if (b->when.memory.where > BW_MEMORY) {
 			if (b->when.memory.where > BW_REGISTER) {
-				ovr144_0DAE(&at, b->when.memory.where - 2);
-				if (ovr144_0D25(&at) != ovr144_0D25(&programAt))
+				scopeAddress(&at, b->when.memory.where - 2);
+				if (scopeOfAddress(&at) != scopeOfAddress(&programAt))
 					break;
 			}
 			if (memcmp((void *)b->when.memory.at.offset, b->when.memory.contents, b->when.memory.size)) {
