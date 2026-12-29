@@ -13,50 +13,50 @@ rest of the IDE has no source.
 | | |
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
-| Its code | 334 segments, 873,228 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 221 of 297, 360,039 bytes |
-| Functions that are the same | 1,665 of 1,980, 391,060 bytes |
+| Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
+| Sources of BCC that give the same code | 258 of 297, 428,825 bytes |
+| Functions that are the same | 1,963 of 1,987, 443,725 bytes |
 
 "The same" means every byte of the code outside the linker's fixups. The fixups of the exact sources are
-checked against each other as well: each of their 2,235 names has one address, in
+checked against each other as well: each of their 2,617 names has one address, in
 [symbols.tsv](symbols.tsv). Tables and variables in the data segment are not compared.
 
 The 297 sources:
 
 | | Sources | Bytes | |
 |---|---|---|---|
-| exact | 221 | 360,039 | 123 of them fill a whole segment of `BC.EXE` |
-| close | 15 | 61,065 | at least half of the functions are the same |
-| different | 22 | 32,072 | found in `BC.EXE`, less than half of the functions the same. `diag/MESSAGES.C` (13,406 bytes) is one: the IDE has more messages |
-| not found | 39 | 9,526 | mostly the run-time library, the stand-alone driver and very small files |
+| exact | 258 | 428,825 | 133 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
+| close | 5 | 22,126 | at least half of the functions are the same |
+| different | 7 | 485 | less than half of the functions the same |
+| not found | 27 | 8,917 | see [below](#the-sources-that-were-not-found) |
 
 By directory, exact sources and equal functions:
 
 | | Sources | Functions |
 |---|---|---|
-| codegen | 29 of 34 | 290 of 304 |
-| cpp | 19 of 20 | 286 of 307 |
-| diag | 2 of 7 | 31 of 33 |
-| driver | 4 of 11 | 44 of 71 |
-| expr | 15 of 17 | 246 of 269 |
+| codegen | 33 of 34 | 297 of 304 |
+| cpp | 20 of 20 | 297 of 297 |
+| diag | 3 of 7 | 32 of 33 |
+| driver | 6 of 11 | 62 of 62 |
+| expr | 16 of 17 | 264 of 267 |
 | float | 16 of 17 | 20 of 21 |
-| heap | 60 of 78 | 117 of 130 |
-| inlasm | 3 of 5 | 43 of 206 |
-| lexer | 5 of 6 | 72 of 72 |
-| output | 10 of 11 | 131 of 132 |
-| overlay | 1 of 3 | 12 of 28 |
+| heap | 73 of 78 | 137 of 138 |
+| inlasm | 5 of 5 | 206 of 206 |
+| lexer | 6 of 6 | 75 of 75 |
+| output | 11 of 11 | 132 of 132 |
+| overlay | 3 of 3 | 31 of 31 |
 | parser | 16 of 17 | 185 of 186 |
-| preproc | 6 of 7 | 85 of 99 |
-| rtl | 32 of 57 | 46 of 59 |
-| types | 3 of 7 | 57 of 63 |
+| preproc | 7 of 7 | 99 of 99 |
+| rtl | 38 of 57 | 65 of 72 |
+| types | 5 of 7 | 61 of 64 |
 
 [segments.tsv](segments.tsv) has every code segment of `BC.EXE` with its BCC source, or a guess of what it is:
 
 | | Segments | Bytes |
 |---|---|---|
-| exact: one or more BCC sources and nothing else | 129 | 339,285 |
-| partial: has a BCC source, not all of it the same | 20 | 101,353 |
-| none: no BCC source | 136 | 432,590 |
+| exact: one or more BCC sources and nothing else | 145 | 406,473 |
+| partial: has a BCC source, not all of it the same | 10 | 44,303 |
+| none: no BCC source | 139 | 430,469 |
 | empty: an overlay's header only | 49 | 0 |
 
 The segments without a BCC source seem to be the linker (47,065 bytes, one segment), the menus and dialog boxes, the
@@ -106,12 +106,26 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
 - Ctrl-Break calls a function with an argument, which `BCC.EXE`'s lacks.
 - A source may be the text of an editor window. Handles above 900 are such texts, and the IDE has its own functions to open, read,
   seek and close them.
+- The search for equal types, the member cache, the name pool and the search for equal strings are in C, where `BCC.EXE` has
+  assembly. The C version of the first compares one more field: the assembly compares `TYPE_TARGET` twice, and never `TYPE_PTR_BASE`.
+- `SIMPLIFY_EXPRESSION` and other small functions that are called often lie together in two segments, 140F and 1322, not beside
+  the rest of their source.
 - The assembler takes the output file's extension from its name, not from a flag.
 
 ## What is left
 
-- 37 sources are found but not exact. Most of the differences read so far come from how the C was written down again and not from
-  the IDE: a `goto` for an `else`, which variable is in which register, the order of the variables on the stack.
+- Five compiler sources are nearly the same: `parser/FUNCDEF.C`, `expr/EXPRPARS.C`, `types/TYPEREC.C`, `types/TYPESIZE.C` and
+  `codegen/STORAGE.C`. `FUNCDEF.C` lacks one jump; the only way found to get it is an empty statement, so the file stays as it is.
+- Seven small sources of the run-time library, the heap and `diag/WARNREPT.C` are different.
 - `diag/DIAGFMT.C` is not compared. The build of `BCC.EXE` compiles it together with another file, which the tools here do not do.
-- `inlasm/INLINASM.ASM` has 9 of 169 procedures the same. It has not been looked at, nor have the two assembler files of the overlay manager.
-- The other 432,590 bytes of the IDE.
+- The other 430,469 bytes of the IDE.
+
+## The sources that were not found
+
+27 of BCC's sources, 8,917 bytes together, are not in `BC.EXE` in BCC's form. The reasons, from reading the code:
+
+- **Newer library modules**: `RCOPY` and `RLMUL`, and also `RDIV`, `RLSHL`, `RSHAR` and `RLSHR` of the different ones. `BC.EXE` has the
+  modules of the released library instead.
+- **Another version in the IDE**: `ERRREPT`, `FATAL`, `MSGGET`, `MEMINIT`, `BANKINIT`, `SETTOP`, `EXECMEM`, `REXEC`, `RDRV388`, `RFFIND`,
+  `RCLOSE`, `RINIT`, `REXIT09F`, `RPUTS`, `RMAIN13C`, part of `DRVLINK`, and `USAGE`.
+- **Not in the IDE**: `CONFIG` (it reads no `turboc.cfg`), `DPRINTF`, `DVPRINTF`, `RARGV0F0`, `RVECGET`, `RVECSET`, `POOLMARK` and `INITMARK`.

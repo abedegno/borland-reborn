@@ -39,6 +39,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- C9_ALLOC_MEMBER (listing A720) ---- */
 /* row FIND_MEMBER_BY_NAME (offset 0000): called through stub 0C73:003E = C9_ALLOC_MEMBER */
@@ -82,6 +83,41 @@ unsigned int far pascal COPY_TYPE_RECORD(unsigned int type)
    through field 3 and return the copy. */
 extern int  FUNCTION_BODY_DEPTH;
 /* FIND_EQUIVALENT_TYPE: returns an existing identical pointer or reference type record in place of type (which goes on the free list), else type itself. */
+#ifdef IDE
+/* The C that the assembly below stands for. The assembly compares TYPE_TARGET a second time where
+   this compares TYPE_PTR_BASE. */
+unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
+{
+    unsigned int cur;
+    unsigned int kind;
+    unsigned int other;
+    register unsigned int pool;
+    unsigned int base;
+
+    if (type==0 || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14)) return type;
+    TYPE_B(type,TYPE_PTR_MODE)&=~0x80;
+    if (FUNCTION_BODY_DEPTH) return type;
+    pool=TYPE_POOL;
+    base=type;
+    kind=FAR_W(pool,base,TYPE_KIND);
+    for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_SIZE[other]) {
+        unsigned int entry=cur;
+        other=FAR_W(pool,entry,TYPE_KIND);
+        if (other==kind && FAR_W(pool,entry,TYPE_TARGET)==FAR_W(pool,base,TYPE_TARGET)
+                && FAR_B(pool,entry,TYPE_PTR_MODE)==FAR_B(pool,base,TYPE_PTR_MODE)
+                && FAR_B(pool,entry,TYPE_ATTRS)==FAR_B(pool,base,TYPE_ATTRS)
+                && FAR_W(pool,entry,TYPE_MEMBER_CLASS)==FAR_W(pool,base,TYPE_MEMBER_CLASS)
+                && FAR_W(pool,entry,TYPE_PTR_BASE)==FAR_W(pool,base,TYPE_PTR_BASE)) {
+            if (entry==base) return type;
+            FAR_B(pool,base,TYPE_PTR_MODE)|=0x80;
+            FAR_W(pool,base,TYPE_MEMBER_CLASS)=DUPLICATE_TYPE_FREE_LIST;
+            DUPLICATE_TYPE_FREE_LIST=type;
+            return cur;
+        }
+    }
+    return type;
+}
+#else
 unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
 {
     asm mov ax,word ptr type;
@@ -147,6 +183,7 @@ compare:
 done:
     return _AX;
 }
+#endif
 
 /* ---- INTERN_QUALIFIED_TYPE (listing A837) ---- */
 /* row INTERN_QUALIFIED_TYPE (offset 0117): stub 0C73:00C0 = INTERN_QUALIFIED_TYPE */
@@ -171,7 +208,8 @@ unsigned int far pascal INTERN_QUALIFIED_TYPE(unsigned int type,unsigned int qua
     qualifiers|=FAR_B(pool,base,TYPE_ATTRS)&0xfffc;
     for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_SIZE[other]) {
         unsigned int entry=cur;    /* block local: BC keeps it in CX, as the original does */
-        if ((other=FAR_W(pool,entry,TYPE_KIND))==kind && FAR_B(pool,entry,TYPE_ATTRS)==qualifiers
+        other=FAR_W(pool,entry,TYPE_KIND);
+        if (other==kind && FAR_B(pool,entry,TYPE_ATTRS)==qualifiers
                 && FAR_W(pool,entry,TYPE_MEMBER_CLASS)==FAR_W(pool,base,TYPE_MEMBER_CLASS))
         switch (kind) {
         case TK_STRUCT:
@@ -217,6 +255,7 @@ unsigned int far pascal TOKEN_FROM_NAME(unsigned int name)
     return entry->token;
 }
 
+#ifndef IDE     /* in segment 140F there */
 /* ---- ALLOC_TYPE_RECORD (listing A9B2) ---- */
 
 /* ALLOC_TYPE_RECORD: a zeroed type record of kind; a pointer-kind record is taken
@@ -351,6 +390,7 @@ unsigned int far pascal ALLOC_SYMBOL_ENTRY(unsigned int name,unsigned int kind)
     SYM_W(symbol,SYM_NAME)=name;
     return symbol;
 }
+#endif
 
 /* ---- BCC_TYPE_CREATE (listing ABBC) ---- */
 /* row LOOKUP_NAME (offset 049C): stub 0C73:004D = BCC_TYPE_CREATE */
@@ -478,8 +518,7 @@ int far pascal FIND_SYMBOL_IN_SCOPES(unsigned int name)
         found=FIND_NAME_IN_LIST(name,SCOPE_W(scope,SCOPE_NAMES));
         if (CPP_MODE && found==0)
             found=FIND_NAME_IN_LIST(name,SCOPE_W(scope,SCOPE_TAGS));
-        if (found!=0) break;
-        if (CPP_MODE && SCOPE_B(scope,SCOPE_IS_FUNCTION)!=0) break;
+        if (found!=0 || (CPP_MODE && SCOPE_B(scope,SCOPE_IS_FUNCTION)!=0)) break;
     }
     return found;
 }
@@ -541,6 +580,26 @@ void far pascal CACHE_MEMBER_LOOKUP(unsigned int name,unsigned int type,unsigned
    slot ((name^type)+((name^type)>>4))&0x1f; on a miss, store the key, find the
    member named `name` in the list at LW(TW(type,5),2) (sentinel MW(0,2)=name)
    and cache and return it. */
+#ifdef IDE
+/* The same in C, as the IDE has it. */
+unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
+{
+    int slot;
+    unsigned int member;
+
+    slot=((name^type)+((name^type)>>4))&0x1f;
+    if (MEMBER_CACHE_NAMES[slot]==name && MEMBER_CACHE_TYPES[slot]==type)
+        return MEMBER_CACHE_MEMBERS[slot];
+    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    MEMBER_W(0,2)=name;
+    while (MEMBER_W(member,2)!=name)
+        member=MEMBER_W(member,0);
+    MEMBER_CACHE_TYPES[slot]=type;
+    MEMBER_CACHE_NAMES[slot]=name;
+    MEMBER_CACHE_MEMBERS[slot]=member;
+    return member;
+}
+#else
 unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
 {
     asm mov ax,word ptr name;
@@ -580,6 +639,7 @@ test:
 done:
     return _AX;
 }
+#endif
 
 /* ---- BCC_TYPE_PRIMARY (listing AF69) ---- */
 /* row X02C_1F (offset 0849): stub 0C73:0039 = BCC_TYPE_PRIMARY */
@@ -743,6 +803,8 @@ void far pascal POP_SCOPE(unsigned char leaving)
                         message=(EXPR_FLAGS[TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)]&0x14) &&
                             (TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&0x20) ? 0x17C : 0x173;
                     break;
+                default:
+                    break;
                 }
                 if (message)
                     REPORT_DIAGNOSTIC(message,NAME_TEXT_COPY(SYM_W(symbol,SYM_NAME)),0L);
@@ -820,6 +882,7 @@ unsigned int far pascal ALLOC_JUMP_RECORD(void)
     return block;
 }
 
+#ifndef IDE     /* in segment 140F there */
 /* ---- PREPARE_SYMBOL (listing B4A7) ---- */
 /* row PREPARE_SYMBOL (offset 0D87): stub 0C73:0066 = PREPARE_SYMBOL */
 extern unsigned int  CODE_SEGMENT_ID;
@@ -915,6 +978,7 @@ void far pascal SET_PREPARED_FLAGS(unsigned int record,unsigned int bits)
     if (record&1) PSTOR_W(record&~1,PSTOR_FLAGS)|=bits;
     else CSYM_W(record,CSYM_PREP_FLAGS)|=bits;
 }
+#endif
 
 /* ---- GET_PREPARED_SYMBOL (listing B6D9) ---- */
 /* row X02C_0A (offset 0FB9): stub 0C73:006B = GET_PREPARED_SYMBOL */
@@ -922,7 +986,7 @@ void far pascal SET_PREPARED_FLAGS(unsigned int record,unsigned int bits)
 unsigned int far pascal GET_PREPARED_SYMBOL(unsigned int record)
 {
     if (record&1) return PSTOR_W(record&~1,PSTOR_SYMBOL);
-    return CSYM_W(record,CSYM_PREP_SYMBOL);
+    else return CSYM_W(record,CSYM_PREP_SYMBOL);
 }
 
 /* ---- CLEAR_PREPARED_FLAGS (listing B702) ---- */

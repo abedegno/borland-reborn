@@ -34,6 +34,9 @@ extern void far cdecl _REPORT_ERROR(unsigned int,...);
 extern void far SET_MODEL_POINTER_SIZES(void);   /* MODEL_FAR_DATA and MODEL_FAR_CODE, from the memory model */
 /* a construct the compiler takes but the debugger's expressions do not */
 #define NOT_IN_DEBUGGER(message) if(!COMPILING) _REPORT_ERROR(message);
+/* the same, but the IDE has an empty jump after it in three places (EXPRCHK.C, OPPREC.C), so there
+   the macro probably ended in an else that takes the semicolon (inferred) */
+#define NOT_IN_DEBUGGER_ELSE(message) if(!COMPILING) _REPORT_ERROR(message); else
 /* what the project manager keeps for the file being compiled */
 extern void far pascal ADD_PROJECT_DEPENDENCY(char far *,long);     /* 1281:22F8: a file read, and its time */
 extern void far pascal SET_PROJECT_SEGMENT(unsigned int far *,unsigned int,int,long,unsigned int);
@@ -76,4 +79,5 @@ extern signed char DEBUG_INT_SIZE;      /* DS:3643: bytes in an int, for the deb
 #define COMPILING 1
 #define MARK_LOGICAL_LINE() (LOGICAL_LINE=CURRENT_LINE)
 #define NOT_IN_DEBUGGER(message)
+#define NOT_IN_DEBUGGER_ELSE(message)
 #endif

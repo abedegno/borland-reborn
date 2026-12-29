@@ -62,8 +62,9 @@ void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
 {
     register unsigned int handle;
     unsigned long extent;
-    unsigned int head,count,value,previous,format,type;
+    unsigned int head,count,value,previous,format;
     register unsigned int record,item;
+    unsigned int type;
     head=SCOPE_W(C_GLOBAL_SCOPE,SCOPE_C_SYMBOLS);
     OBJ_RESET_RECORD();
     previous=0;

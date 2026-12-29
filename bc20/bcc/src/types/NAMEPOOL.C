@@ -17,8 +17,10 @@
    The note below and the per-function notes describe the inline asm, which is kept
    from the original. */
 #include <dos.h>
+#include "RTL.H"
 #include "DATA.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* CO02F: the symbol-name pool.  Names are interned once: BCC_SYMBOL_CREATE
    hashes a name, searches the hash chain and, if the name is new, copies it
@@ -42,6 +44,76 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int si
    NAME_POOL_SEG: +0 head of the symbols bound to this name, +2 offset of the
                text, +4 near pointer to its C31Bank entry. */
 
+#ifdef IDE
+/* The IDE has both functions without assembly, on the library's string functions. */
+struct NamePlace { unsigned int offset; struct C31Bank near *bank; };
+
+/* Copies text, length bytes with its NUL, into the current pool bank; opens the next bank when
+   used+length reaches 0xFF00. Returns the bank and the offset of the copy in its segment. */
+static struct NamePlace near pascal COPY_NAME_TO_BANK(char far *text,unsigned int length)
+{
+    struct NamePlace place;
+    struct C31Bank near *bank;
+
+    bank=&C31_BANKS[CURRENT_BANK_INDEX];
+    if(bank->used+length>=0xFF00) {
+        CURRENT_BANK_INDEX++;
+        bank++;
+        bank->used=bank->capacity=1;
+        bank->extra=0;
+        POOL_INIT(&bank->segment,1);
+    }
+    place.bank=bank;
+    place.offset=POOL_ALLOC(&bank->segment,length);
+    STRING_COPY(MK_FP(place.bank->segment,place.offset),text);
+    return place;
+}
+
+/* Return the record for the name text, creating it with value if it is new. */
+unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
+{
+    unsigned int node;
+    unsigned int created;
+    unsigned int length;
+    unsigned int hash;
+
+    length=STRING_LENGTH(text)+1;
+    /* the hash of the assembly version below */
+    if(length>2)
+        hash=((length<<6)+*(unsigned int far *)text
+              +(*(unsigned int far *)(text+(length-3))<<3))&0x3FF;
+    else
+        hash=*text;
+    if(NAME_HASH_TABLE[hash]==0) {
+        node=POOL_ALLOC(&NAME_POOL_SEG,6);
+        POOL_ALLOC(&HASH_CHAIN_LINK_SEG,6);
+        NAME_HASH_TABLE[hash]=node;
+        HLINK_W(node,HLINK_NEXT)=0;
+        NAME_W(node,NAME_SYMBOLS)=0;
+        HLINK_W(node,HLINK_MACRO)=0;
+        HLINK_W(node,HLINK_TOKEN)=value;
+        *(struct NamePlace far *)MK_FP(NAME_POOL_SEG,node+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text,length);
+        return node;
+    }
+    node=NAME_HASH_TABLE[hash];
+    for(;;) {
+        if(COMPARE_NAME(MK_FP(((struct C31Bank near *)NAME_W(node,4))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
+            return node;
+        if(HLINK_W(node,HLINK_NEXT)==0)
+            break;
+        node=HLINK_W(node,HLINK_NEXT);
+    }
+    created=POOL_ALLOC(&NAME_POOL_SEG,6);
+    POOL_ALLOC(&HASH_CHAIN_LINK_SEG,6);
+    HLINK_W(node,HLINK_NEXT)=created;
+    HLINK_W(created,HLINK_NEXT)=0;
+    NAME_W(created,NAME_SYMBOLS)=0;
+    HLINK_W(created,HLINK_MACRO)=0;
+    HLINK_W(created,HLINK_TOKEN)=value;
+    *(struct NamePlace far *)MK_FP(NAME_POOL_SEG,created+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text,length);
+    return created;
+}
+#else
 /* Copy length bytes of text into the current pool bank, opening the next
    bank when used+length reaches 0xFF00.  Returns DX = near pointer to the
    C31Bank entry and AX = offset of the copy within bank->segment.
@@ -155,3 +227,4 @@ next:
 done:
     ;
 }
+#endif

@@ -14,6 +14,7 @@
    The file is compiled with -B: MERGE_DUPLICATE_BYTES has inline assembler. */
 #include <dos.h>
 #include "DATA.H"
+#include "IDE.H"
 
 
 
@@ -52,6 +53,40 @@ extern unsigned int DATA_BYTE_POOL_SEG;
    the forward jmp BCC emits past the asm block.  It scans with repne scasb for the
    first byte and confirms the rest with repe cmpsb, with DS pointing at the
    pool. */
+#ifdef IDE
+/* The IDE has the search in C: it compares the string with every place before it. */
+unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
+{
+    unsigned int from;
+    unsigned int string;
+    unsigned char far *a;
+    int count;
+    unsigned char far *b;
+    unsigned int length;
+    unsigned int found;
+
+    length = DATA_BYTE_POOL_LENGTH - value;
+    if (value < length || length == 0) return value;
+    from = 0;
+    string = value;
+    found = 0;
+    for (;;) {
+        if (value - length < found) break;
+        a = MK_FP(DATA_BYTE_POOL_SEG, string);
+        b = MK_FP(DATA_BYTE_POOL_SEG, from);
+        count = length;
+        while (*a++ == *b++)
+            if (!--count) {
+                DATA_BYTE_POOL_WORD6 = 0;
+                DATA_BYTE_POOL_LENGTH = value;
+                return found;
+            }
+        found++;
+        from++;
+    }
+    return value;
+}
+#else
 unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
 {
     unsigned int remaining;
@@ -98,3 +133,4 @@ failed:
     asm pop ds;
     return value;
 }
+#endif

@@ -43,6 +43,9 @@ static void near pascal EMIT_HELPER_CALL_FOR_NODE(register unsigned int node,
     if(OPTION_MEMORY_MODEL==0) {
         EMIT_INSN_REG(0x94,14);
         EMIT_INSN_NODE(0x77,CURRENT_INSN_INDEX);
-    } else EMIT_INSN_NODE(NEAR_HELPER_CALLS ? 0x77 : 0x78,CURRENT_INSN_INDEX);
+    } else if(NEAR_HELPER_CALLS)
+        EMIT_INSN_NODE(0x77,CURRENT_INSN_INDEX);
+    else
+        EMIT_INSN_NODE(0x78,CURRENT_INSN_INDEX);
     COP_B(node,COP_REGISTER)=saved;
 }

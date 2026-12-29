@@ -833,10 +833,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 expect=1;
                 break;
             case 0x69:
-#ifdef IDE
-                if(!COMPILING) _REPORT_ERROR(MSG_NO_NEW_AND_DELETE);
-                else ;
-#endif
+                NOT_IN_DEBUGGER_ELSE(MSG_NO_NEW_AND_DELETE);
                 expect=1;
                 prec=0x0A;
                 break;

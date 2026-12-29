@@ -1,5 +1,5 @@
 /* target: ovr162_STAG001 */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -O -Z -p -Y */
 /* Role: code generation: picks one of two register-to-register opcodes for a code op from
    the opcode descriptor table. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: one small helper of the instruction emitter (overlay ovr162, with EMITBLK.C,
@@ -17,5 +17,6 @@ extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
    different register from the one the allocator gave the op. */
 static int near pascal REG_MOVE_OPCODE(int kind)
 {
-    return OPCODE_DESCRIPTOR_TABLE[kind].tail[0]!=1 ? 0x9C : 0x9B;
+    if(OPCODE_DESCRIPTOR_TABLE[kind].tail[0]!=1) return 0x9C;
+    else return 0x9B;
 }

@@ -9,8 +9,41 @@
    point.  EXIT (REXIT09F.C) puts the old vector back. */
 /* DOS INT 1Bh callback. The interrupt attribute preserves the interrupted
    register/DS state and returns through IRET; the handler only sets the flag. */
+#ifdef IDE
+/* The IDE's handlers for Ctrl-C and Ctrl-Break (038B:000A to 006A).  Neither ends the program:
+   the compiler, the linker and the others ask CTRL_BREAK_PRESSED (RCTRL23.C) and stop by
+   themselves.  The handlers were a module of their own, because RCTRL23.C's code reaches them
+   as functions of another file; the use of ES and BX suggests assembler. */
+#include "DATA.H"
+extern void far VIDEO_CALL(void);           /* 02C3:0091: int 10h */
+extern int IN_DOS_CALL;                     /* DS:8EFE: 1 while DOS works (02C3:0008) */
+
+/* INT 23h: DOS has written ^C and started a new line; puts the cursor back one line up (inferred). */
+void interrupt far CTRL_C_HANDLER(void)
+{
+    if(IN_DOS_CALL) {
+        _BH=0;
+        _AH=3;                  /* get the cursor's place */
+        VIDEO_CALL();
+        _DH--;
+        _BH=0;
+        _AH=2;                  /* and set it */
+        VIDEO_CALL();
+    }
+}
+
+/* INT 1Bh */
+void interrupt far CTRL_BREAK_HANDLER(void)
+{
+    _ES=0x40;
+    _BX=0x71;                   /* 0040:0071: the BIOS's own Ctrl-Break flag */
+    *(unsigned char _es *)_BX&=0x7F;
+    CTRL_BREAK_SEEN=1;
+}
+#else
 #include "DATA.H"
 static void interrupt RIRQ1B(void)   /* Ctrl-Break interrupt handler: sets CTRL_BREAK_SEEN. */
 {
     CTRL_BREAK_SEEN=1;
 }
+#endif

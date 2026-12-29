@@ -1,5 +1,5 @@
 /* target: CODE_7_R7HELP */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Role: code generation: GENERATE_CONVERSION generates code for a type conversion node
    through the CONVERSION_RULES table. Entry points: GENERATE_CONVERSION. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -55,10 +55,10 @@ unsigned long near pascal GENERATE_CONVERSION(unsigned int input)
     case 2:
         if(OPTION_FAST_FLOAT) {
             result.value=operand.value;
-            break;
+        } else {
+            NEW_CODE_NODE(EXPR_W(node,EXPR_KIND)+0x61,2,FLOAT_TEMP_NODE(EXPR_W(node,EXPR_KIND),0),operand.words.low);
+            result.words.low=FLOAT_TEMP_NODE(EXPR_W(node,EXPR_KIND),0);
         }
-        NEW_CODE_NODE(EXPR_W(node,EXPR_KIND)+0x61,2,FLOAT_TEMP_NODE(EXPR_W(node,EXPR_KIND),0),operand.words.low);
-        result.words.low=FLOAT_TEMP_NODE(EXPR_W(node,EXPR_KIND),0);
         break;
     case 3:
         result.words.low=NEW_CODE_NODE(0xAB,0,operand.words.low,0);
