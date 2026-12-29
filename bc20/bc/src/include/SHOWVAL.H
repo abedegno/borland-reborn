@@ -27,7 +27,10 @@ extern unsigned valueNode(unsigned node);
 extern void expressionError(char far *arguments, unsigned number);
 extern void showExpression(unsigned node, char far *to, int far *simple);
 extern int showSymbol(symbol far *nearest, unsigned number, unsigned offset);
-extern int showValueAt(unsigned type, char far *at, unsigned size);
+#ifndef BCX		/* only in protected mode it matters whether AT is in the program or, with INIDE, in the IDE's own memory */
+#define showValueAt(type, at, inIde, size)	showValueAt(type, at, size)
+#endif
+extern int showValueAt(unsigned type, char far *at, int inIde, unsigned size);
 extern void putFloat(extended far *value, int digits);
 extern void putHex(long n, int kind);
 extern void showDigits(long n, unsigned digits);

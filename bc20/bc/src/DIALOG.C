@@ -47,7 +47,6 @@
 
 extern void pause(int milliseconds);			/* 006C:0049 */
 extern int moveWindow(int what);			/* 1268:0E5A: the mouse moves the frame or a corner */
-extern int wordFromEditor;				/* DS:95A8 */
 extern unsigned char CTYPE_BY_CHAR[];			/* DS:2C69: for each character, as in <ctype.h> */
 #define IS_DIGIT	2
 #define IS_LETTER	0xC

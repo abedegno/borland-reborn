@@ -12,6 +12,7 @@ typedef struct {
 	int flags;			/* IF_, DIALOG.H */
 } inputEdit;
 
+extern int wordFromEditor;			/* DS:95A8, in EDBUFFER.C: the right arrow takes characters from the editor window */
 extern void displayInput(inputEdit *line);
 extern int editInput(inputEdit *line);		/* gives the key that ended it */
 /* for the function that checks an input field: the number in TEXT goes into the variable, and 1 comes back. When it is not from LEAST

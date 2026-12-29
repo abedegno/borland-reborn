@@ -67,7 +67,7 @@ static void far placeInspector(register struct window near *w)
 	if (width > 80) width = 80;
 	least = windowKinds[INSPECTOR_WINDOW].width + 2;
 	if (least > width) width = least;
-	at = (unsigned char)inspectAt + 1;
+	at = (unsigned char)newInspectorAt + 1;
 	if (at + width >= 80) at -= at + width - 80;
 	OF(w, place.left) = at;
 	OF(w, place.right) = OF(w, place.left) + width - 1;
@@ -92,7 +92,7 @@ static void far placeInspector(register struct window near *w)
 		height = ROWS(value.functions) + ROWS(value.lines) + 3;
 		break;
 	}
-	at = (unsigned char)(inspectAt >> 8) + 1;
+	at = (unsigned char)(newInspectorAt >> 8) + 1;
 	if (at + height >= ideScreen.rows - 2) at -= at + height - (ideScreen.rows - 1);
 	OF(w, place.bottom) = (OF(w, place.top) = at) + height - 1;
 	OF(w, unzoomed) = OF(w, place);
@@ -105,7 +105,7 @@ void chooseListsShown(void)
 	itemHead value;
 	struct inspector it;
 
-	it = INSPECTOR(currentInspector);
+	it = INSPECTOR(shownInspector);
 	value = VALUE(it.value);
 	if (value.flags & IF_CONSTANT) {
 		if (value.kind == ITEM_FUNCTION && value.lines) it.kind = IK_WITH_ADDRESS;
@@ -113,7 +113,7 @@ void chooseListsShown(void)
 	} else if (value.kind == ITEM_VALUE) it.kind = IK_ONE_LIST;
 	else if (value.lines && value.functions) it.kind = IK_BOTH_LISTS;
 	else it.kind = IK_WITH_ADDRESS;
-	INSPECTOR(currentInspector) = it;
+	INSPECTOR(shownInspector) = it;
 }
 
 /* opens a window for the expression TEXT or, with FOLLOW, for LINE of the list in the current inspector that has the bar */
@@ -140,23 +140,23 @@ int makeInspector(char far *text, int follow, register int line)
 	RTL_MEMSET(&it, 0, sizeof it);
 	it.line = it.topLine = it.function = it.topFunction = 1;
 	it.value = allocHandle(sizeof value);
-	it.format = formatFor(follow ? currentInspector : -1);
+	it.format = setInspectorFormat(follow ? shownInspector : -1);
 	INSPECTOR(made) = it;
 	RTL_MEMSET(&value, 0, sizeof value);
 	VALUE(it.value) = value;
 	if (follow) {
 		i = 0;				/* 1: a function */
-		n = INSPECTOR(currentInspector).value;
+		n = INSPECTOR(shownInspector).value;
 		count = VALUE(n).flags;
-		if (INSPECTOR(currentInspector).part == IP_LINES) {
+		if (INSPECTOR(shownInspector).part == IP_LINES) {
 			if (!(count & IF_CONSTANT)) --line;
 			if (count & IF_RANGE) line += VALUE(n).firstLine;
-		} else if (INSPECTOR(currentInspector).part == IP_FUNCTIONS) {
+		} else if (INSPECTOR(shownInspector).part == IP_FUNCTIONS) {
 			i = 1;
 			if (!(count & IF_CONSTANT) && !VALUE(n).lines) --line;
 		}
 		if (!openEvaluator()) {
-			result = itemFromLine(handleWord(INSPECTOR(currentInspector).value), handleWord(it.value), i, line - 1);
+			result = itemFromLine(handleWord(INSPECTOR(shownInspector).value), handleWord(it.value), i, line - 1);
 			closeEvaluator();
 		} else result = ITEM_NO_ROOM;
 	} else if (!openEvaluator()) {		/* bug: otherwise result has no value */
@@ -170,7 +170,7 @@ int makeInspector(char far *text, int follow, register int line)
 		return DONE;
 	}
 	value = VALUE(it.value);
-	currentInspector = made;
+	shownInspector = made;
 	if (windowCount) makeInactive(activeWindow);
 	w = addWindow(INSPECTOR_WINDOW);
 	OF(w, inspector) = made;
@@ -203,8 +203,8 @@ int inspectWord(register int withWord)
 	if (withWord) takeWordAtCursor(inspectText, sizeof inspectText);
 	if (inspectText[0]) {
 		if (!OF(activeWindow, inspector)) {
-			inspectAt = screenCursor();
-			if (!OF(activeWindow, editor)) inspectAt = inspectAt & 0xFF00 | OF(activeWindow, place.left) + 1;
+			newInspectorAt = screenCursor();
+			if (!OF(activeWindow, editor)) newInspectorAt = newInspectorAt & 0xFF00 | OF(activeWindow, place.left) + 1;
 		}
 		return makeInspector(inspectText, 0, 0);
 	}
@@ -226,7 +226,7 @@ int askWhatToInspect(int withWord)
 	if (withWord) takeWordAtCursor(inspectText, sizeof inspectText);
 	switch (showDialog(&inspectDialog)) {
 	case ANSWER_OK:
-		inspectAt = 1 << 8 | 40;
+		newInspectorAt = 1 << 8 | 40;
 		key = makeInspector(inspectText, 0, 0);
 		break;
 	default:

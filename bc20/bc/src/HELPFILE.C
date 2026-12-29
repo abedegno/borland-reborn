@@ -7,11 +7,11 @@
 #include "CATCH.H"
 #include "HELPFILE.H"
 
-extern char *indexWord;                         /* DS:9A38 */
-extern int entriesLeft;                         /* DS:9A3A */
-extern unsigned indexHandle;                    /* DS:9A3C */
-extern unsigned indexAt;                        /* DS:9A3E */
-extern int entryText;                           /* DS:9A40 */
+static char *indexWord;         /* the entry that was read last */
+static int entriesLeft;
+static unsigned indexHandle;
+static unsigned indexAt;        /* of the next entry */
+static int textNumber;          /* what the entry leads to */
 
 static void openIndex(unsigned handle, char *word)
 {
@@ -34,7 +34,7 @@ static int nextEntry(void)
     letters = shared & 0x1F;
     RTL_MEMMOVE(to = indexWord + (shared >>= 5), entry, letters);
     to[letters] = 0;
-    entryText = *(int far *)(entry + letters);
+    textNumber = *(int far *)(entry + letters);
     indexAt += letters + 3;
     return shared + letters;
 }
@@ -60,5 +60,5 @@ int findInIndex(char far *word)
     freeHandle(index);
     catchDepth--;
     noMemoryMode = oldMode;
-    return n < 0 ? 0 : entryText;
+    return n < 0 ? 0 : textNumber;
 }

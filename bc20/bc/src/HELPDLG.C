@@ -26,6 +26,7 @@ unsigned dialogHistory = NO_HANDLE;
 int helpShows = 0;			/* calls of showHelp() that run: F1 within the help does nothing */
 int keyForPage = -1;			/* what a button of the dialog stands for; the page gets it as its first key */
 struct windowKind pane;			/* windowKinds[HELP_PANE], with the place in the dialog */
+char helpWord[33];
 
 static void fitPane(struct window near *window)
 {

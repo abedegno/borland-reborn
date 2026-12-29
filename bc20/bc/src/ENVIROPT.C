@@ -27,6 +27,7 @@ extern unsigned char tabSize;				/* DS:21B5 */
 
 #define CANCELLED	(-1)
 
+int mouseReversed;		/* the dialog's buttonsSwapped */
 /* the double click's time as the dialog found it */
 static int oldClickTime;
 

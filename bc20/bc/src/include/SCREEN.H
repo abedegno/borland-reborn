@@ -109,10 +109,10 @@ extern unsigned placeInPage(unsigned place);	/* 15B6:0550 */
 extern unsigned placeOnScreen(unsigned place);	/* 1628:0000: the other way */
 extern struct screens far *startPages(void far *kinds, int count);	/* 15DA:0561 */
 extern void endPages(void);			/* 15DA:0518 */
-extern struct screens far *screenState;		/* DS:A59A */
+extern struct screens far *savedScreens;		/* DS:A59A */
 
 /* the characters of each kind of border */
-struct borderKind { char leftTop, rightTop, leftBottom, rightBottom, across, down, leftTee, rightTee; };
+struct borderKind { unsigned char leftTop, rightTop, leftBottom, rightBottom, across, down, leftTee, rightTee; };
 extern struct borderKind borderKinds[8];	/* DS:131C */
 
 #endif

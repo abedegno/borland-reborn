@@ -11,6 +11,7 @@
    Both lists are read by one function, readLists(), into two blocks of the heap with a struct foundFile for each line. */
 #include <dos.h>
 #include "RTL.H"
+#include "IDEMAIN.H"
 #include "HANDLES.H"
 #include "HEAPPOOL.H"
 #include "FILENAME.H"
@@ -71,7 +72,6 @@ struct searchRecord {
 
 extern void pause(int milliseconds);			/* 006C:0049 */
 extern void DOS_CALL(void);				/* 02C3:0008 */
-extern char chosenDirectory[];				/* DS:8B02: nothing in the program reads it */
 extern unsigned char CTYPE_BY_CHAR[];			/* <ctype.h> */
 #define IS_LOWER	8
 

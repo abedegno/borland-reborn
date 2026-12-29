@@ -94,7 +94,7 @@ int targetOfThunk(char far *code, int far *adjust, void far * far *target)
 	register int instruction;
 	register unsigned offset;
 
-	if (*(unsigned far *)code != MOV_BX_SP) {
+	if (PROGRAM_WORD(code) != MOV_BX_SP) {
 notThunk:
 		*adjust = 0;
 		*target = code;
@@ -102,29 +102,29 @@ notThunk:
 	}
 	code++;
 	code++;
-	if (*code == SS_PREFIX) code++;
-	instruction = *(int far *)code;
+	if (PROGRAM_BYTE(code) == SS_PREFIX) code++;
+	instruction = PROGRAM_WORD(code);
 	code++;
 	code++;
 	if (instruction < 0) code++;		/* a word to add to BX, and not a byte */
 	code++;
 	if (instruction & BYTE_VALUE)
-		*adjust = *code;
+		*adjust = (char)PROGRAM_BYTE(code);
 	else {
-		*adjust = *(int far *)code;
+		*adjust = PROGRAM_WORD(code);
 		code++;
 	}
 	code++;
-	instruction = *(unsigned char far *)code;
+	instruction = PROGRAM_BYTE(code);
 	code++;
-	offset = *(unsigned far *)code;
+	offset = PROGRAM_WORD(code);
 	if (instruction == JMP_NEAR) {
 		offset += (unsigned)code + 2;
 		segment = FP_SEG(code);
 	} else if (instruction == JMP_FAR) {
 		code++;
 		code++;
-		segment = *(unsigned far *)code;
+		segment = PROGRAM_WORD(code);
 	} else
 		goto notThunk;
 	*target = FAR_POINTER(segment, offset);
@@ -216,13 +216,13 @@ static classMember * near listOwnMembers(unsigned member, int inherited, unsigne
 				SEGMENT_OF(address) = SEGMENT_OF(objectAt);
 				OFFSET_OF(address) = tablePointer;
 				if (hasFarTable)
-					table = *(void far * far *)address;
+					table = (void far *)PROGRAM_LONG(address);
 				else {
 					SEGMENT_OF(table) = errnoSegment;
-					OFFSET_OF(table) = *(unsigned far *)address;
+					OFFSET_OF(table) = PROGRAM_WORD(address);
 				}
 				OFFSET_OF(table) += t.slot;
-				copyProgram(&address, table, sizeof(address));
+				readProgram(&address, table, sizeof(address));
 				if (!farCalls()) SEGMENT_OF(address) = mainSegment;
 				targetOfThunk(address, &adjust, &address);
 			}
@@ -300,7 +300,7 @@ static classMember * near listMembers(unsigned class, int inherited, unsigned st
 					*seenEnd = parent;
 					seenEnd++;
 				}
-				copyProgram(&place, at, sizeof(place));
+				readProgram(&place, at, sizeof(place));
 				part = listMembers(parent, 1, place, &partSize);
 visited:
 				OFFSET_OF(at) += 2;
@@ -455,7 +455,7 @@ int itemMethod(unsigned far *block, unsigned line, char * far *name, char * far 
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	itemUsed = ITEM(used);
 	itemSize = HEAPBLOCKSIZE(block);
-	*how = PART_CHANGES;
+	*how = PART_CAN_ENTER;
 	objectAt = ITEM(at);
 	readEntry(T_TYPES, ITEM(type), &t);
 	if (typeKinds[t.id] == KIND_POINTER) {
@@ -608,13 +608,13 @@ another:
 				SEGMENT_OF(address) = SEGMENT_OF(objectAt);
 				OFFSET_OF(address) = start + c->virtualPointer;
 				if (hasFarTable)
-					table = *(void far * far *)address;
+					table = (void far *)PROGRAM_LONG(address);
 				else {
 					SEGMENT_OF(table) = errnoSegment;
-					OFFSET_OF(table) = *(unsigned far *)address;
+					OFFSET_OF(table) = PROGRAM_WORD(address);
 				}
 				OFFSET_OF(table) += t.slot;
-				copyProgram(&address, table, sizeof(address));
+				readProgram(&address, table, sizeof(address));
 				if (!farCalls()) SEGMENT_OF(address) = mainSegment;
 				targetOfThunk(address, &adjust, &address);
 			}
@@ -693,7 +693,7 @@ static int near findInClass(int class, register unsigned start, unsigned _ss *si
 				*seenEnd = parent;
 				seenEnd++;
 			}
-			copyProgram(&place, FAR_POINTER(SEGMENT_OF(objectAt), start), sizeof(place));
+			readProgram(&place, FAR_POINTER(SEGMENT_OF(objectAt), start), sizeof(place));
 			switch (findInClass(parent, place, 0)) {
 			case AMBIGUOUS:
 				return AMBIGUOUS;
@@ -760,7 +760,7 @@ void objectAsText(unsigned class, void far *at)
 	for (n = c.parentCount; n != 0; i++, n--) {
 		parent = ((int _seg *)parents)[i - 1];
 		if (parent < 0) {
-			copyProgram(&base, at, 2);
+			readProgram(&base, at, 2);
 			OFFSET_OF(base) += OFFSET_OF(at);
 			SEGMENT_OF(base) = SEGMENT_OF(at);
 			objectAsText(parent & CLASS_NUMBER, base);
@@ -897,7 +897,7 @@ void memberPointerAsText(void far *at, unsigned type)
 	char text[82], name[66];
 	register unsigned member;
 
-	copyProgram(&pointed, at, sizeof(pointed));
+	readProgram(&pointed, at, sizeof(pointed));
 	readEntry(T_TYPES, type, &t);
 	to = readEntry(T_TYPES, t.to, 0);
 	if (to->id == TID_FUNCTION || to->id == TID_SPECIAL) {

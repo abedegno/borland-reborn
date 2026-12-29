@@ -166,9 +166,9 @@ extern int evaluateItemAgain(unsigned far *block);
 extern void showParts(unsigned member, void far *at, int isUnion, int braces);
 extern void far *whatItPointsTo(void far *at, wholeType far *type);
 extern int getPart(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *value, signed char far *how);
-#define PART_LAST	1		/* how: it has no parts itself */
-#define PART_CHANGES	2		/* it is no constant */
-extern void setFormat(char inherited, char functions, char decimal, char hex);
+#define PART_CAN_CHANGE	1		/* how: it is a number or a pointer, to which the user can give another value */
+#define PART_CAN_ENTER	2		/* an inspector for it alone is possible */
+extern void setFormat(int inherited, int functions, int decimal, int hex);
 extern void trim(unsigned far *block);
 extern int farCalls(void);
 extern int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigned line);

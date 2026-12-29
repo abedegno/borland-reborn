@@ -21,7 +21,6 @@
 
 struct helpPage helpPage = { 0 };		/* DS:2BFE: that of the help window */
 unsigned helpHistory = NO_HANDLE;
-char helpWord[33];
 
 static int isHelpActive(void)
 {

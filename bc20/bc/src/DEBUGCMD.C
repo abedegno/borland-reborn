@@ -348,7 +348,7 @@ int evaluateEvaluateDialog(int withWord)
 		closeEvaluator();
 		if (evaluateChanged) {
 			redrawWatches();
-			redrawInspectors();
+			redrawAllInspectors();
 			redrawRegisters();
 		}
 	} else
@@ -370,7 +370,7 @@ void endDebuggedProgram(void)
 		clearAllAddresses();
 		endProgram();
 		updateScreen(findTopmost());
-		redrawInspectors();
+		redrawAllInspectors();
 		redrawWatches();
 	}
 }

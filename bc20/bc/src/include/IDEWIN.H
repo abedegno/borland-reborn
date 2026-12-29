@@ -68,17 +68,18 @@ struct window {
 	void far *editor;		/* the editor's record, or 0 */
 	unsigned inspector;		/* the inspector's handle, or 0 */
 };
-extern struct window _seg *windowSeg;	/* DS:A5A8 */
+extern struct window _seg *windowSegment;	/* DS:A5A8 */
 extern struct window near *activeWindow;	/* DS:A5AE, or NO_WINDOW */
+extern unsigned char numbersInUse[9];	/* DS:A59E: of windows, from number 1 on */
 extern unsigned windowCount;		/* DS:A5B0 */
 #define NO_WINDOW	((struct window near *)-1)
 /* a member of a window's record */
-#define OF(w, member)	(*((void _seg *)windowSeg + &(w)->member))
+#define OF(w, member)	(*((void _seg *)windowSegment + &(w)->member))
 
 #define PAGE_OF(w)	OF(w, page)
 
 extern int screenSize;		/* DS:00A0 */
-extern char far *lineColours;		/* DS:A5AA: the colours of the window whose lines are drawn */
+extern char far *windowColours;		/* DS:A5AA: the colours of the window whose lines are drawn */
 
 /* a small window without scroll bars, one of three: the bottom line of the screen, the list in a dialog (inferred),
    and what the compiler is doing (COMPRUN.C) */

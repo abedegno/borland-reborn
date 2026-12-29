@@ -39,7 +39,6 @@
 #define NUMBERED(number)	(LOCKED(breakpoints) + (number))
 
 #define BREAK_COLOUR	13			/* in it */
-extern int wordFromEditor;			/* DS:95A8 */
 extern void enableControl(void far *control, int on);	/* 1168:00C6 */
 
 /* the list of coloured runs of an editor's text; its handle is for the word in the text's record */

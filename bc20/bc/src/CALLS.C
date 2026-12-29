@@ -14,6 +14,10 @@ int numberOfCalls(void)
 	int count;
 
 	savedRegisters = *programRegisters;
+#ifdef BCX
+	if (haveExtended)		/* frameSi and frameDi are to be addresses of the program */
+		storeInProgram(serverCopy, &savedRegisters, sizeof(registers));
+#endif
 	firstFrame();
 	for (count = 0; nextFrame(); count++)
 		;
@@ -91,11 +95,11 @@ char far *describeCall(unsigned number)
 			type = compilerType(argument.type);
 			showFlags = 0;
 			if (argument.flags.class == SC_AUTO)
-				showValueAt(type, FAR_POINTER(savedRegisters.ss, frameBp + argument.offset), 1);
+				showValueAt(type, FAR_POINTER(savedRegisters.ss, frameBp + argument.offset), 0, 1);
 			else if ((char)argument.offset == REGISTER_SI)
-				showValueAt(type, frameSi, 2);
+				showValueAt(type, frameSi, 0, 2);
 			else
-				showValueAt(type, frameDi, 2);
+				showValueAt(type, frameDi, 0, 2);
 		}
 		symbolNumber--;
 		readEntry(T_SYMBOLS, symbolNumber, &argument);

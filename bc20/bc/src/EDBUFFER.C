@@ -24,6 +24,7 @@
 #include "EDBUFFER.H"
 #include "BREAKS.H"
 #include "DEBUGGER.H"
+#include "INPUTLIN.H"
 
 #define READ_ONLY	0
 #define NEW_FILE	3
@@ -42,7 +43,9 @@ extern unsigned trackedLines;		/* DS:A6BE */
 extern void dropTracking(void);		/* 12EC:022A */
 
 extern char trackedFile[];		/* DS:87CC */
-extern char blockFile[];		/* DS:9428: the last name of openToRead() and openNewFile() */
+extern char lastBlockFile[];		/* DS:9428: the last name of openToRead() and openNewFile() */
+
+int wordFromEditor;			/* the input line may take the word at the cursor */
 
 void endTracking(windowHandle window)
 {
@@ -76,7 +79,7 @@ int openToRead(void)
 		--catchDepth;
 		return -1;
 	}
-	if (runFileDialog(name, blockFile, dottedExtension, &readBlockDialog) == -1) {
+	if (runFileDialog(name, lastBlockFile, dottedExtension, &readBlockDialog) == -1) {
 		--catchDepth;
 		return -1;
 	}
@@ -90,7 +93,7 @@ int openNewFile(void)
 
 	acceptPorts = 1;
 	if (CATCH_ERROR()) --catchDepth;
-	else if (runFileDialog(name, blockFile, dottedExtension, &writeBlockDialog) == -1) --catchDepth;
+	else if (runFileDialog(name, lastBlockFile, dottedExtension, &writeBlockDialog) == -1) --catchDepth;
 	else if (fileExists(name) && !mayOverwrite(name)) --catchDepth;
 	else file = openFor(name, NEW_FILE);
 	acceptPorts = 0;

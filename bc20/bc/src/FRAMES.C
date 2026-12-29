@@ -66,45 +66,55 @@ void firstFrame(void)
 	callerIp = savedRegisters.ip;
 	callerBp = programRegisters->bp;
 	callerSp = savedRegisters.sp;
+#ifdef BCX					/* addresses of the program: the values are read with loadWord() */
+	if (haveExtended) {
+		callerSi = &serverCopy->si;
+		callerDi = &serverCopy->di;
+	} else {				/* bug (read, not run): the same again; without the loader it should be savedRegisters */
+		callerSi = &serverCopy->si;
+		callerDi = &serverCopy->di;
+	}
+#else
 	callerSi = &savedRegisters.si;
 	callerDi = &savedRegisters.di;
+#endif
 }
 
 /* Reads the instructions at the begin of a function to see where it has saved SI and DI. STACK is the place of its BP */
 static void near findSavedRegisters(char far *stack, unsigned char far *code)
 {
-	if (*code == 0xC8) {				/* enter */
+	if (PROGRAM_BYTE(code) == 0xC8) {				/* enter */
 		stack -= 2;
 		code++;
-		stack -= *(int far *)code;
+		stack -= PROGRAM_WORD(code);
 		code += 3;
 	}
-	if (*code == 0x55) {				/* push bp */
+	if (PROGRAM_BYTE(code) == 0x55) {				/* push bp */
 		stack -= 2;
 		code++;
 	}
-	if (*code == 0x8B && code[1] == 0xEC)		/* mov bp,sp */
+	if (PROGRAM_BYTE(code) == 0x8B && PROGRAM_BYTE(code + 1) == 0xEC)		/* mov bp,sp */
 		code += 2;
-	if (*code == 0x83 && code[1] == 0xEC) {		/* sub sp,byte */
-		stack -= code[2];
+	if (PROGRAM_BYTE(code) == 0x83 && PROGRAM_BYTE(code + 1) == 0xEC) {		/* sub sp,byte */
+		stack -= PROGRAM_BYTE(code + 2);
 		code += 3;
-	} else if (*code == 0x81 && code[1] == 0xEC) {	/* sub sp,word */
-		stack -= *(int far *)(code + 2);
+	} else if (PROGRAM_BYTE(code) == 0x81 && PROGRAM_BYTE(code + 1) == 0xEC) {	/* sub sp,word */
+		stack -= PROGRAM_WORD(code + 2);
 		code += 4;
-	} else if (*code == 0x4C) {			/* dec sp */
+	} else if (PROGRAM_BYTE(code) == 0x4C) {			/* dec sp */
 		stack--;
 		code++;
-		if (*code == 0x4C) {
+		if (PROGRAM_BYTE(code) == 0x4C) {
 			stack--;
 			code++;
 		}
 	}
-	if (*code == 0x56) {				/* push si */
+	if (PROGRAM_BYTE(code) == 0x56) {				/* push si */
 		stack -= 2;
 		callerSi = (unsigned far *)stack;
 		code++;
 	}
-	if (*code == 0x57) {				/* push di */
+	if (PROGRAM_BYTE(code) == 0x57) {				/* push di */
 		stack -= 2;
 		callerDi = (unsigned far *)stack;
 	}
@@ -119,7 +129,7 @@ int nextFrame(void)
 	int info;
 
 	/* the stub of an overlay that is not in memory */
-	if (*(unsigned _seg *)callerCs == 0x3FCD && *(unsigned far *)FAR_POINTER(callerCs, 0x10) == 0) {
+	if (PROGRAM_WORD(FAR_POINTER(callerCs, 0)) == 0x3FCD && PROGRAM_WORD(FAR_POINTER(callerCs, 0x10)) == 0) {
 		functionNumber = 0;
 		return 0;
 	}
@@ -145,14 +155,14 @@ int nextFrame(void)
 		frameBp = frameSp - (currentFunction.flags.returnWords << 1);
 		stack = FAR_POINTER(savedRegisters.ss, frameSp);
 	} else {
-		callerBp = *(int far *)FAR_POINTER(savedRegisters.ss, frameBp);
+		callerBp = PROGRAM_WORD(FAR_POINTER(savedRegisters.ss, frameBp));
 		stack = FAR_POINTER(savedRegisters.ss, frameBp + (currentFunction.flags.returnWords << 1));
 		findSavedRegisters((char far *)stack, FAR_POINTER(currentFunction.segment, currentFunction.offset));
 	}
-	callerIp = *stack - 1;
+	callerIp = PROGRAM_WORD(stack) - 1;
 	callerSp = FP_OFF(stack) + 2;
 	if (returnSize > 2) {
-		callerCs = stack[1];
+		callerCs = PROGRAM_WORD(stack + 1);
 		callerSp += 2;
 	}
 	return 1;

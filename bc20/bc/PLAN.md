@@ -44,7 +44,7 @@ What does help:
 | Segments | Source | State |
 |---|---|---|
 | ovr323 47,065, ovr324 2,387 | bc20/tlink/src, bc20/xloader (TLINKX.OVY) | 82 to 100 per function; no function was compared after assembling |
-| ovr203 3,586 | tlink/src/UNMANGLE.C | tried with `-mm -p -Y`: 3,581 bytes; registers SI/DI exchanged in places. Not equal |
+| ovr203 3,586 | tlink/src/UNMANGLE.C | **proved** equal with `-mm! -p -Y -d`: code, `_DATA` 3390-35C4 and the place of its `_BSS`, A968 |
 | ovr190, 199, 241, 248, 319, seg047 | bcc/src: INLINASM, STORAGE, CONVERT, EXPRPOOL, CPPSCOPE, PREPROC, OPTIONS, LEXER, OVRLOAD | 90 to 100 for most functions; `inbcc.py` names them |
 | seg097 309 | td/src/float/FLTTOLD.C | **proved** equal, compiled by Turbo C 2.01: a library module |
 | seg101 472 | td/src/float/LDTOTEXT.C | **proved** equal as src/LDTOTEXT.C, a form of its own, compiled by BCC with -B |
@@ -164,9 +164,11 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 TLINK: the linker is the same source as TLINK.EXE's, the modules of `../tlink/src/core` with `/dIDE` (all but CMDLINE and EXTDICT); `idecheck.py` checks them here too, and the order of their stub entries. See `../tlink/README.md`, "The core".
 
-Done: A1 to A4; C; E4, E5 (ovr156 is FINDDLG.C), E6; G3; H1, H2; M2; the resident data; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
+Done: A1 to A4; C; E4, E5 (ovr156 is FINDDLG.C), E6; G3; H1, H2; M2; the resident data; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103), G4; V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
-At work on 29 December: G4.
+Since 29 December also G4 (ovr164, INSPWIN.C) and seg012 (IDESTATE.C): every package in the table has its sources. Open: OVRDAT.ASM and OVRDATA.ASM, 2 bytes each.
+Jump tables: `idecheck.py` and `ideasm.py` compare the entries of the tables too. A wrong entry was put into each of the 31 files with tables, and `idecheck.py` reported it every
+time; `ideasm.py` did so in all samples (measured). So "equal" holds for the files here without a reserve. The hole was only in `compare.py` and `gather.py` of the compiler part.
 
 ## What an identical BC.EXE still needs besides the packages
 
@@ -179,10 +181,10 @@ At work on 29 December: G4.
 | The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes; the byte at 05F5 is most likely alignment | in the link, an empty word-aligned LISTKEY_TEXT in the object behind LISTKEY.OBJ. A trial with TLINK /o gives the byte; the original object is unknown, and the real link has not tried it |
 | Names that both parts use | `ide-symbols.tsv` has in column 4 the compiler part's name where ours is another one | one of the two must give way: a header of `#define`s for the compiler's sources, or renames there |
 | Segment classes | the code of segments 103 to 111 is not in the overlay table; our sources have the class `code` for it | whether each class is right can only be seen in a link |
-| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0. The data of the resident files that have no code has sources now (SETTINGS, LINKOPTS, OPTVALUE, IDETEXT, BORDERS, SCRCOLRS, CATCH, KEYTABLE) | what is left of `_DATA` that no source claims; blockFile (DS:9428) is defined nowhere yet; the order of `_BSS` across all modules; which of the empty segments 007 to 017 belongs to which data file is inferred from the order |
-| Data outside DGROUP | segments 112 to 118: OVREXMEM, OVRDAT, OVRMGR, OVRDATA, in this order; 117 is TLINK's segment table. `src/overlay` has OVRDAT and OVRDATA; the part of OVREXMEM (20 bytes at 107C:0000) is in `bcc/src/overlay` under `ifdef IDE`; that of OVRMGR (20 bytes at 0070) comes with its division into two files. Segment 388: the variables of the built-in linker, 42D0h bytes of class __GHOST__ (inferred from the size) | OVRMGR's part; the declaration of 388 in the IDE part of the linker |
-| Library modules | seg000:027C-03E8 are seven modules of C?.LIB (H_LDIV, H_LLSH, H_LRSH, H_LURSH, F_LXMUL, H_SPUSH, H_SCOPY), the same bytes in BC 2.0, TC++ 1.00 and 1.01. No part of the segments 063 to 101 equals a module of the libraries compared (these and TC 2.0, 2.01); they are built from `bcc/src/rtl`, `bcc/src/float` and `src`. 069 to 088 stand in the alphabetical order of the library names, which suggests a private library (inferred). `ide-library.tsv` has a line for each | nothing for the bytes |
-| Compiler part | 264 of 297 sources are equal, jump tables and strings included; package C (seg047, ovr190 199 203 241 248 319) is done | six small sources that differ and 27 that were not found, see README.md |
+| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0. The data of the resident files that have no code has sources now (SETTINGS, LINKOPTS, OPTVALUE, IDETEXT, BORDERS, SCRCOLRS, CATCH, KEYTABLE) | `ide-data-owners.tsv` has an owner for every byte from 0020 on, "pad" or "open". open are a few words, and A6B8 to A967, the variables of MESSAGE.C and the debugger's files, which are only declared `extern` (sources for them are ready); the order of `_BSS` across all modules; which of the empty segments 007 to 017 belongs to which data file is inferred from the order |
+| Data outside DGROUP | segments 112 to 118: OVREXMEM, OVRDAT, OVRMGR, OVRDATA, in this order; 117 is TLINK's segment table. `src/overlay` has OVRDAT and OVRDATA; the parts of OVREXMEM and OVRMGR (20 bytes each at 107C:0000 and 0070) are missing in `bcc/src/overlay`. Segment 388: the variables of the built-in linker, 42D0h bytes of class __GHOST__ (inferred from the size) | these two parts; the declaration of 388 in the IDE part of the linker |
+| Library modules | seg000:027C-03E8 are seven modules of C?.LIB (H_LDIV, H_LLSH, H_LRSH, H_LURSH, F_LXMUL, H_SPUSH, H_SCOPY), the same bytes in BC 2.0, TC++ 1.00 and 1.01. No part of the segments 063 to 101 equals a module of the libraries compared (these and TC 2.0, 2.01); they are built from `bcc/src/rtl`, `bcc/src/float` and `src`. 069 to 088 stand in the alphabetical order of the library names, which suggests a private library (inferred). `ide-library.tsv` has a line for each | nothing for the bytes. DISK_FILE_TIME (118C:0000) is static in `bcc/src/rtl/FILETIME.C`, but EDBUFFER.C calls it, so it must be public in BC.EXE |
+| Compiler part | 263 of 297 sources are equal; seg047, ovr190 199 203 241 248 319 are the rests | package C |
 | Switches of the link | VROOMM overlays, TLINK 4.0 | the command line, the overlay options, and what wrote the header |
 
 A trial link can begin before this is complete: a segment without a source can be an object made from the original's bytes and relocations, with the names of the
@@ -215,7 +217,7 @@ They use `../td/tools/image.py`, `targets.py` and `multiseg.py` and replace five
 Tables: `ide-symbols.tsv` (names; checked against the compiler part's `symbols.tsv`), `ide-matched.txt` (sources that are equal), `ide-dgroup.tsv` (which bytes of
 `_DATA` and `_BSS` a source has; two sources cannot have the same), `ide-segments.tsv` (the survey), `ide.toml` (for Exhume).
 
-Still missing: a table of the gaps in DGROUP, and the link,
+`ide-data-owners.tsv` says who has each byte of DGROUP, `ide-library.tsv` lists the library modules. Still missing: the link,
 which alone can prove the order of the modules and the key of the names.
 
 ## Traps

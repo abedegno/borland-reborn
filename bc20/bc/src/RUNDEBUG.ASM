@@ -20,6 +20,13 @@
 ; segment of the overlay's stub, which starts with INT 3Fh and has at 10h the paragraph where the code is now, or 0.  When
 ; the overlay manager loads one, overlayHook() in TRAPINTS.ASM puts the traps in.
 
+; In BCX.OVY, the protected-mode IDE, BCX.EXE has the same code for real mode, and runUntilStop() only hands the work over.  Meanwhile
+; the loader asks for what only the IDE knows; the functions at the end of this file answer.
+
+ifdef	BCX
+	INCLUDE	BCXSERV.INC
+endif
+
 DOS_SET_PSP	EQU	50h
 DOS_GET_PSP	EQU	51h
 PSP_STACK	EQU	2Eh		; in the program segment prefix: the stack at the last call of DOS
@@ -105,6 +112,12 @@ DGROUP	GROUP	_DATA
 
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	programKept:WORD	; 1 when the program has no debugging information
+ifdef	BCX
+	EXTRN	haveExtended:BYTE	; the loader is there
+	EXTRN	overlaid:WORD		; the program has overlays
+	EXTRN	overlayAt:DWORD	; the program's own function that says where one is
+	EXTRN	inServer:WORD		; 1 while a request is answered
+endif
 
 	PUBLIC	stopped, hasSymbols, programPsp, programRegisters, programVectors, entryByte, entryAt, holdEntry
 	PUBLIC	userTrapCount, userTraps, codeSegment, ideData, inSystem, expected, inExec, breakFlags, lineFound
@@ -171,6 +184,9 @@ ideDosStack	DW	0, 0			; PSP_STACK of the IDE when the program was loaded
 startedAt	DW	0, 0			; where the program went on
 trapNumber	DW	0			; of the user's trap that stopped it, from 1
 hitUserTrap	DW	0
+ifdef	BCX
+serverRequests	DW	lineForServer, showForServer, hasLinesForServer, breakForServer, endForServer	; by the loader's request, from 1
+endif
 
 ; the planning
 timesAtStart	DB	0			; how often the program has come to a TRAP_AGAIN
@@ -327,12 +343,20 @@ seenPrefix	DW	0			; FLOW_ES after ES:, PREFIX_CS after CS:, or 0
 handlerSP	DW	0
 handlerSS	DW	0
 handlerBP	DW	0
+ifdef	BCX
+askedStart	DW	0, 0			; the line that the loader has asked for
+askedSize	DW	0
+		DW	4 DUP (0)		; not used
+endif
 _DATA	ENDS
 
 	EXTRN	lookUpLine:FAR, mapOverlay:FAR, hasLines:FAR	; the symbols
 	EXTRN	mustBreakHere:FAR	; BREAKTAB.C: pass count and condition of a breakpoint
 	EXTRN	startStepping:FAR	; DEBUGCMD.C: shows the program's screen
 	EXTRN	watchedVectors:FAR, traceHandler:FAR, keyboardHandler:FAR	; TRAPINTS.ASM
+ifdef	BCX
+	EXTRN	forgetProgram:FAR	; COPYPROG.C
+endif
 
 RUNDEBUG_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:RUNDEBUG_TEXT, DS:DGROUP
@@ -360,6 +384,43 @@ runUntilStop	PROC	FAR
 	mov	ownSS, ss	; leaveDebugger and programInterrupted come back to this stack
 	mov	ownSP, sp
 	mov	ownBP, bp
+ifdef	BCX
+	cmp	haveExtended, 0
+	je	runHere
+	push	si
+	push	di
+	mov	ax, WORD PTR overlayAt
+	mov	dx, WORD PTR overlayAt+2
+	mov	cx, overlaid
+	mov	bx, SERVE_HOOK
+	int	SERVER
+	mov	ax, stepWay
+	mov	cx, trapCount
+	les	di, trapList
+	mov	bx, SERVE_RUN
+serve:
+	int	SERVER
+	and	bx, bx
+	jne	request
+	mov	trapNumber, cx
+	and	ax, ax			; line 0: the program has ended
+	jne	served
+	push	ax
+	push	dx
+	call	forgetProgram
+	pop	dx
+	pop	ax
+served:
+	pop	di
+	pop	si
+	jmp	giveResult
+request:
+	shl	bx, 1
+	call	serverRequests[bx-2]
+	mov	bx, REQUEST_DONE
+	jmp	serve
+runHere:
+endif
 	mov	bx, DGROUP
 	mov	es, bx
 	ASSUME	ES:DGROUP
@@ -2173,6 +2234,69 @@ traceUnhooked:
 	pop	es
 	ret
 unhookTrace	ENDP
+
+ifdef	BCX
+; the loader's requests. Each works with the frame of runUntilStop
+; a line of the source for DX:AX: AX and DX are the line and the file, DI:SI its start and CX its size
+lineForServer	PROC	NEAR
+	push	bp
+	mov	bp, ownBP
+	mov	inServer, 1
+	push	dx
+	push	ax
+	push	ds
+	mov	ax, OFFSET DGROUP:askedStart
+	push	ax
+	push	ds
+	mov	ax, OFFSET DGROUP:askedSize
+	push	ax
+	call	FAR PTR lookUpLine
+	mov	cx, askedSize
+	mov	si, askedStart+2
+	mov	di, askedStart
+	mov	inServer, 0
+	pop	bp
+	ret
+lineForServer	ENDP
+
+showForServer	PROC	NEAR
+	push	bp
+	mov	bp, ownBP
+	call	FAR PTR startStepping
+	pop	bp
+	ret
+showForServer	ENDP
+
+; has the module of the function at segment AX lines?
+hasLinesForServer	PROC	NEAR
+	push	bp
+	mov	bp, ownBP
+	push	ax
+	call	FAR PTR hasLines
+	pop	bp
+	ret
+hasLinesForServer	ENDP
+
+; is the trap DX:AX one to stop at?
+breakForServer	PROC	NEAR
+	push	bp
+	mov	bp, ownBP
+	push	dx
+	push	ax
+	call	FAR PTR mustBreakHere
+	pop	bp
+	ret
+breakForServer	ENDP
+
+; the program has ended
+endForServer	PROC	NEAR
+	push	bp
+	mov	bp, ownBP
+	call	FAR PTR forgetProgram
+	pop	bp
+	ret
+endForServer	ENDP
+endif
 
 RUNDEBUG_TEXT	ENDS
 	END

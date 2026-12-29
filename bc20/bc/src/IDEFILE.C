@@ -26,7 +26,7 @@
 
 #define NEED(block)	if (*(block) <= 0x1000) HEAP_MODE_SET_BIT13(block)
 
-extern int fileError;				/* DS:A396: DOS's number of the last error */
+int fileError;				/* DOS's number of the last error */
 #define TOO_MANY_OPEN	4
 
 #define READ_ONLY	0

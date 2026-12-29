@@ -35,7 +35,6 @@
 
 extern void cdecl C0_TERMINATE(int);
 extern void restoreErrorHandler(void);		/* 0496:050D */
-extern int lcdColours;				/* DS:9A86 */
 extern int screenMode;				/* DS:009C: the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
 extern char anyProjectLoaded;				/* DS:8D8C: from the configuration (inferred) */
@@ -48,7 +47,8 @@ extern void makeBreakpoints(void);
 extern void readTransfers(void);		/* 12AB:0300 */
 extern void drawDesktop(void);			/* 0C25:0A12 */
 
-static int showNames;		/* the second page of the dialog About */
+static int creditsShown;	/* the second page of the dialog About */
+int lcdColours;			/* the switch /L: grey instead of colours */
 
 static int secondChosen = 0;
 
@@ -137,7 +137,7 @@ void leaveForGood(register int code)
 
 int commandAbout(void)
 {
-	showNames = 0;
+	creditsShown = 0;
 	showDialog(&aboutDialog);
 	return DONE;
 }
@@ -148,7 +148,7 @@ int commandAbout(void)
 void drawAbout(void far *control, register int event)
 {
 	addLetter(NAMES_LETTER);
-	if (showNames) {
+	if (creditsShown) {
 		(*controlDraws[CK_TEXT])(((ownControl far *)farAddress(control))->data, event);
 		(*controlDraws[CK_TEXT])((caption far *)((ownControl far *)farAddress(control))->data + 1, event);
 	}
@@ -157,7 +157,7 @@ void drawAbout(void far *control, register int event)
 int letterInAbout(void far *control, char key)
 {
 	if (key == NAMES_LETTER && (lastKey->key & 0xFF00) == NAMES_SCAN_CODE) {
-		showNames = 1;
+		creditsShown = 1;
 		paintControls();
 	}
 	return 0;
@@ -245,7 +245,7 @@ int startDesktop(void)
 	setColours(ideScreen.colours);
 	prepareMessageText();
 	if (!takeScreenRoom() || !initWatches() || !initMouse()) leaveForGood(1);
-	POOL_INIT((unsigned far *)&windowSeg, 0);
+	POOL_INIT((unsigned far *)&windowSegment, 0);
 	clearHiddenCells();
 	applyNewValues();
 	ideScreen.rows = screenSize;

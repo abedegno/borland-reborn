@@ -1,5 +1,6 @@
 ; /* target: seg039 */
 ; /* place: LOADPROG_TEXT seg039:0001 */
+; /* place: _DATA DS:2594 */
 ; /* place: _BSS DS:9E80 */
 ; /* opts: /mu */
 ; LOADPROG.ASM: loading a program, starting it, and ending it.  The IDE loads every program itself (INT 21h,
@@ -10,7 +11,17 @@
 ; keepDosStack and putDosStack save the two words and bring them back.  The address where DOS goes on is
 ; in the loaded program's prefix, at 0Ah; it is set here, and the IDE's own stack is back a little later.
 ;
+; In BCX.OVY, the protected-mode IDE, haveExtended is set and BCX.EXE does all this in real mode (BCXSERV.INC).
+;
 ; All functions are far and pascal, and called from C.
+
+ifdef	BCX
+	INCLUDE	BCXSERV.INC
+SERVED		MACRO	real			; to the label REAL when the IDE runs without the loader
+	cmp	haveExtended, 0
+	je	real
+	ENDM
+endif
 
 DOS_PARSE_NAME	EQU	2901h		; pass over separators in front
 DOS_VERSION	EQU	30h
@@ -43,8 +54,16 @@ _OVRGROUP_	GROUP	_OVRDATA_
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	ENVIRONMENT_SEG:WORD, PROGRAM_PSP:WORD, DEBUG_PROGRAM_STATE:WORD
 	EXTRN	debuggerStack:WORD	; SP for the load and after the debugged program
-	EXTRN	debuggedPsp:WORD	; the debugged program's prefix, or 0
 	EXTRN	programRegisters:DWORD	; to its registers: AX to BP, DS, ES, IP, CS, flags, SP, SS
+ifdef	BCX
+	EXTRN	haveExtended:BYTE, programKept:WORD, stopped:WORD
+endif
+
+	PUBLIC	debuggedPsp
+debuggedPsp	DW	0			; the debugged program's prefix, or 0
+ifdef	BCX
+ourData		DD	programKept, stopped	; for SERVE_INIT, which uses only the second one: the registers go there
+endif
 _DATA	ENDS
 
 _BSS	SEGMENT	WORD PUBLIC 'BSS'
@@ -57,6 +76,16 @@ programStart	DD	?
 
 ownSP		DW	?		; the IDE's, while the program has the machine
 dosStack	DW	2 DUP (?)	; from the IDE's prefix
+ifdef	BCX
+	PUBLIC	serverBlock, serverRegisters, serverCopy
+; the loader's data, from SERVE_INIT
+serverBlock	DD	?		; 20h bytes
+serverRegisters	DD	?		; the program's registers
+serverCopy	DD	?		; room for them once more
+endif
+	PUBLIC	programRoom
+programRoom	DD	?		; for PROGRESS.C and DEBUGRUN.C: the free memory before the program was loaded.  Its place is
+					; inferred: it lies behind the data of this module
 _BSS	ENDS
 
 	EXTRN	prepareVectors:FAR		; 0E86:005F
@@ -127,10 +156,57 @@ putDosStack	PROC	NEAR
 	ret
 putDosStack	ENDP
 
+ifdef	BCX
+; asks the loader where its data are
+initServer	PROC	NEAR
+	push	ds
+	pop	es
+	mov	di, OFFSET DGROUP:ourData
+	mov	bx, SERVE_INIT
+	int	SERVER
+	mov	WORD PTR serverBlock, ax
+	mov	WORD PTR serverBlock+2, dx
+	mov	WORD PTR serverRegisters, bx
+	mov	WORD PTR serverRegisters+2, cx
+	mov	WORD PTR serverCopy, si
+	mov	WORD PTR serverCopy+2, di
+	ret
+initServer	ENDP
+endif
+
 ; int loadProgram(char far *path): 0; -2 not found, -4 not enough memory, -6 another error
 loadProgram	PROC	FAR
 	push	bp
 	mov	bp, sp
+ifdef	BCX
+	SERVED	loadHere
+	push	si
+	push	di
+	call	initServer
+	les	di, [bp+6]
+	mov	cx, 0FFFFh
+	cld
+	xor	al, al
+	repne	scasb
+	neg	cx			; the length with the 0, and one more
+	les	di, [bp+6]
+	push	ds
+	mov	ds, PROGRAM_PSP
+	mov	si, ds			; the command line that loadCommandLine has made
+	mov	dl, ds:[PSP_TAIL]
+	pop	ds
+	xor	dh, dh
+	inc	dx			; the length, the 13 behind it, and one more
+	inc	dx
+	inc	dx
+	mov	bx, SERVE_LOAD
+	int	SERVER
+	pop	di
+	pop	si
+	pop	bp
+	ret	4
+loadHere:
+endif
 	push	si
 	push	di
 	mov	bx, OFFSET DGROUP:loadBlock
@@ -214,6 +290,18 @@ loadProgram	ENDP
 
 ; int startProgram(void): runs the loaded program to its end; the result is its exit code
 startProgram	PROC	FAR
+ifdef	BCX
+	SERVED	startHere
+	push	si
+	push	di
+	call	initServer
+	mov	bx, SERVE_START
+	int	SERVER
+	pop	di
+	pop	si
+	ret
+startHere:
+endif
 	push	bp
 	mov	bp, sp
 	push	si
@@ -253,6 +341,19 @@ startProgram	ENDP
 ; unsigned startDebugging(void): gives the loaded program to the debugger, with registers as DOS would
 ; start it; the result is the paragraph of its first segment
 startDebugging	PROC	FAR
+ifdef	BCX
+	SERVED	debugHere
+	push	si
+	push	di
+	call	initServer
+	mov	bx, SERVE_ATTACH
+	int	SERVER
+	mov	DEBUG_PROGRAM_STATE, PROGRAM_LOADED
+	pop	di
+	pop	si
+	ret
+debugHere:
+endif
 	push	bp
 	mov	bp, sp
 	push	si
@@ -313,6 +414,24 @@ startDebugging	ENDP
 
 ; endProgram(void): ends the debugged program, if there is one, by a DOS_END in its name
 endProgram	PROC	FAR
+ifdef	BCX
+	SERVED	endHere
+	push	si
+	push	di
+	mov	bx, SERVE_END
+	int	SERVER
+	cmp	bx, 5			; the loader's request to forget the program; there is no other here
+	jne	@@ended
+	call	forgetProgram
+	mov	bx, REQUEST_DONE
+	int	SERVER
+@@ended:
+	mov	DEBUG_PROGRAM_STATE, PROGRAM_ENDED
+	pop	di
+	pop	si
+	ret
+endHere:
+endif
 	push	bp
 	mov	bp, sp
 	push	si

@@ -4,7 +4,7 @@
 #include "EVALUATE.H"
 #include "DEBUGTAB.H"
 
-extern char escapeLetters[];                    /* DS:3388 */
+char escapeLetters[] = "abtnvfr";		/* for the characters 7 to 13 */
 
 static void near putEscaped(unsigned char c, unsigned char quote)
 {

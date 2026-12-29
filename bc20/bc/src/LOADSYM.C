@@ -44,6 +44,12 @@ extern long classesAt, parentsAt, overloadsAt, namesAt;		/* DS:A7E8, A800, A804,
 extern debugExtension extensionOfSymbols;			/* DS:A79E */
 extern int hasExtension;					/* DS:A824 */
 
+#ifdef BCX
+#define SPARE_BYTE	1	/* the last field of a symbol is one byte; reading it as a word must not fail at the end of the segment (inferred) */
+#else
+#define SPARE_BYTE	0
+#endif
+
 extern int ownerBefore;						/* DS:A826: of heap blocks, when loadSymbols() was called */
 extern int symbolsOwner, tablesOwner;				/* DS:A884, A886 */
 extern long timeOfProgram;					/* DS:A87C */
@@ -271,7 +277,7 @@ again:
 		needed += headerOfSymbols.names * 4;
 		needed += (unsigned long)(exe.pages * PAGE_PARAGRAPHS + paragraphs) << 4;
 		if (HEAP_SPACE_BELOW_LIMIT() * 2 / 3 > needed) {
-			failed = readTable(&symbols, symbolsAt, (unsigned)symbolBytes) |
+			failed = readTable(&symbols, symbolsAt, (unsigned)symbolBytes + SPARE_BYTE) |
 				readTable(&modules, modulesAt, (unsigned)moduleBytes) |
 				readTable(&lines, linesAt, (unsigned)lineBytes) |
 				readTable(&scopes, scopesAt, (unsigned)scopeBytes) |
@@ -431,6 +437,17 @@ loaded:
 		if (!found)
 			return failLoading(WRONG_SYMBOLS);
 		hook = FAR_POINTER(found->segment, found->offset);
+#ifdef BCX
+		if (haveExtended) {	/* the program calls its hook in real mode, where the IDE has no code: it gets the loader's */
+			void (far *loaders)(void);
+
+			_BX = SERVE_OVERLAY_HOOK;
+			geninterrupt(0x41);
+			loaders = MK_FP(_DX, _AX);
+			_AX = 0;		/* nothing uses it; match: the original clears AX here, and no other form is known that does */
+			storeLong(hook, (long)loaders);
+		} else
+#endif
 		*hook = overlayHook;
 		found = findSymbol("__ISOVERLAYMOD", 0, 1, 0, 0);
 		if (!found)

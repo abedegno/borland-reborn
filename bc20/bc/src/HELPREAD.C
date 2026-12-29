@@ -56,7 +56,7 @@ struct topic {
 
 extern char helpFileName[];			/* DS:0CB8 */
 extern char helpFileMark[];			/* DS:0D01 */
-extern char helpStamp[];			/* DS:2244 */
+char helpStamp[] = "$*$* &&&&$*$";		/* the help file begins with it, behind a byte (inferred) */
 
 /* ---- while a page is read */
 unsigned room;					/* size of the block with its lines */

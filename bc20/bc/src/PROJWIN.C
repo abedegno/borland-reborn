@@ -114,7 +114,7 @@ static void near drawItem(register int line, int colour, register int *leftColum
 			(char far *)notKnown, (char far *)notKnown, (char far *)notKnown);
 	}
 	else text[0] = 0;
-	lineColours = windowKinds[PROJECT_WINDOW].colours;
+	windowColours = windowKinds[PROJECT_WINDOW].colours;
 	paintEntryLine(text, line + 2, colour, projectWidth, &shown);
 }
 
@@ -137,7 +137,7 @@ void showItemsList(register struct window near *window)
 		setTitle(OF(window, kind)->title, window == activeWindow ? projectColours[ACTIVE_TITLE] : projectColours[TITLE_COLOUR]);
 		if (window == activeWindow) drawFrameIcons();
 	}
-	lineColours = windowKinds[PROJECT_WINDOW].colours;
+	windowColours = windowKinds[PROJECT_WINDOW].colours;
 	column = projectLeftColumn;
 	paintEntryLine(projectHeading, 1, PLAIN, projectWidth, &column);
 	lines = LINES_IN(window, window);

@@ -49,8 +49,16 @@ signed char typeKinds[] = {
 static char segmentLetters[] = { 'd', 'e', 'c', 's', 'd', 'f', 'g' };	/* by the register of a near pointer */
 
 static int near countMembers(unsigned member);
-static void near tryShowValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size);
-static void near showValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size);
+/* INIDE: the value lies in the IDE's own memory, not in the program. Only BCX.OVY needs to know: see DEBUGTAB.H */
+#ifdef BCX
+#define NOTE_PLACE(inside)	inIde = inside
+#else
+#define NOTE_PLACE(inside)
+#define tryShowValue(type, place, inIde, how, index, text, segment, size)	tryShowValue(type, place, how, index, text, segment, size)
+#define showValue(type, place, inIde, how, index, text, segment, size)	showValue(type, place, how, index, text, segment, size)
+#endif
+static void near tryShowValue(unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size);
+static void near showValue(unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size);
 
 /* SIZE bytes more in the item's block: their offset. Without memory the program goes to the last SETJUMP(EVALUATION_JUMP_BUFFER) */
 unsigned reserveRoom(unsigned size)
@@ -184,7 +192,7 @@ void doneItem(unsigned far *block)
 {
 }
 
-void setFormat(char inherited, char functions, char decimal, char hex)
+void setFormat(int inherited, int functions, int decimal, int hex)
 {
 	showInherited = inherited;
 	showFunctions = functions;
@@ -536,6 +544,9 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	unsigned shown;
 	int kind;
 	char far *value;
+#ifdef BCX
+	int inIde;			/* the value is in N, not in the program */
+#endif
 	unsigned n, functions;
 	void far *start;
 	unsigned length;
@@ -602,7 +613,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		*end++ = ' ';
 		*end++ = 0xAF;			/* a double arrow */
 		*end++ = ' ';
-		tryShowValue(type, &value, 1, 0, (char *)end, &stackSegment, VALUE_LENGTH - STRING_LENGTH(text) - 1);
+		tryShowValue(type, &value, 0, 1, 0, (char *)end, &stackSegment, VALUE_LENGTH - STRING_LENGTH(text) - 1);
 	}
 	ITEM(addressText) = (char *)reserveRoom(STRING_LENGTH(text) + 1);
 	STRING_COPY(IN_ITEM(ITEM(addressText)), text);
@@ -614,10 +625,12 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		ITEM(lines) = ITEM(functions) = 0;
 		ITEM(kind) = ITEM_VALUE;
 	}
+	NOTE_PLACE(0);
 	if (bits.width) {
-		copyProgram(&n, at, sizeof(n));
+		readProgram(&n, at, sizeof(n));
 		n = bitsOf(n, bits.shift, bits.width, t.id);
 		at = &n;
+		NOTE_PLACE(1);
 	}
 	switch (kind) {
 	case KIND_FUNCTION: {
@@ -641,7 +654,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	case KIND_LEADS_ON:
 	case KIND_TO_MEMBER:
 		if (hasAddress) {
-			tryShowValue(type, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+			tryShowValue(type, &at, inIde, 1, 0, 0, itemBlock, NEW_TEXT);
 			ITEM(valueText) = valueStart;
 			if (isPlace && t.id != TID_TO_MEMBER) ITEM(flags) |= IF_CHANGEABLE;
 		}
@@ -714,7 +727,7 @@ void far *whatItPointsTo(void far *at, wholeType far *type)
 {
 	void far *to;
 
-	copyProgram(&to, at, sizeof(to));
+	readProgram(&to, at, sizeof(to));
 	switch (type->id) {
 	case TID_NEAR:
 		SEGMENT_OF(to) = segmentRegister(type->info);
@@ -736,15 +749,15 @@ void far *whatItPointsTo(void far *at, wholeType far *type)
 }
 
 /* showValue(); an error ends the text */
-static void near tryShowValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size)
+static void near tryShowValue(unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size)
 {
-	if (!SET_JUMP(ERROR_JUMP_BUFFER)) showValue(type, place, how, index, text, segment, size);
+	if (!SET_JUMP(ERROR_JUMP_BUFFER)) showValue(type, place, inIde, how, index, text, segment, size);
 }
 
 /* Shows the value of the type TYPE at *PLACE; for a pointer, that of element INDEX, and *PLACE becomes what it points to. HOW: 1: a whole
    line, 2: a member; 0: behind a pointer. The text goes to TEXT in *SEGMENT, SIZE bytes; NEW_TEXT: to valueStart in the item's block;
    0: it goes on with the last one */
-static void near showValue(register unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size)
+static void near showValue(register unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size)
 {
 	char far *at;
 	char *start;
@@ -775,7 +788,7 @@ static void near showValue(register unsigned type, void far * far *place, int ho
 		outputEnd = MK_FP(*outputSegment, outputAt + size - 1);
 	}
 	at = *place;
-	copyProgram(&value, at, sizeof(value));
+	READ_VALUE(&value, at, inIde, sizeof(value));
 	readEntry(T_TYPES, type, &t);
 	id = t.id;
 	switch (id) {
@@ -848,7 +861,7 @@ hexUnsignedLong:
 		extended x;
 		float f;
 
-		copyProgram(&f, at, sizeof(f));
+		READ_VALUE(&f, at, inIde, sizeof(f));
 		floatToExtended(&f, &x);
 		putFloat(&x, 7);
 		break;
@@ -857,7 +870,7 @@ hexUnsignedLong:
 		extended x;
 		double d;
 
-		copyProgram(&d, at, sizeof(d));
+		READ_VALUE(&d, at, inIde, sizeof(d));
 		doubleToExtended(&d, &x);
 		putFloat(&x, 15);
 		break;
@@ -865,7 +878,7 @@ hexUnsignedLong:
 	case TID_EXTENDED: {
 		extended x;
 
-		copyProgram(&x, at, sizeof(x));
+		READ_VALUE(&x, at, inIde, sizeof(x));
 		putFloat(&x, 18);
 		break;
 	}
@@ -918,7 +931,7 @@ hexUnsignedLong:
 		} else if (how != 2 && typeKinds[id] != KIND_FUNCTION) {
 			outputAt = start;
 			*((char _seg *)*outputSegment + outputAt) = 0;
-			showValue(type, &at, 0, 0, 0, 0, 0);
+			showValue(type, &at, inIde, 0, 0, 0, 0, 0);
 			break;
 		}
 		break;
@@ -939,7 +952,7 @@ hexUnsignedLong:
 			n = count;
 			for (;;) {
 				element = at;
-				showValue(type, &element, 0, 0, 0, 0, 0);
+				showValue(type, &element, inIde, 0, 0, 0, 0, 0);
 				at += each;
 				if (--n) putChar(',');
 				else break;
@@ -1076,7 +1089,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 		USE_STATE = 0;
 		return ITEM_GOOD;
 	}
-	*how = PART_CHANGES;
+	*how = PART_CAN_ENTER;
 	if (kind == KIND_POINTER || kind == KIND_ARRAY) {
 		if (kind == KIND_POINTER) {
 			at = whatItPointsTo(at, &t);
@@ -1086,7 +1099,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 		readEntry(T_TYPES, type, &target);
 		if (kind != KIND_POINTER || typeKinds[target.id] != KIND_STRUCT || ITEM(flags) & IF_RANGE) {
 			OFFSET_OF(at) += line * target.size;
-			tryShowValue(type, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+			tryShowValue(type, &at, 0, 1, 0, 0, itemBlock, NEW_TEXT);
 			*valueText = valueStart;
 			if (id == TID_NEAR_REF || id == TID_FAR_REF) text[0] = 0;
 			else formatInto(text, "[%d]", line);
@@ -1096,7 +1109,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 			*typeText = (char *)reserveRoom(STRING_LENGTH(text) + 1);
 			STRING_COPY(IN_ITEM(*typeText), text);
 			kind = typeKinds[target.id];
-			if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_LAST;
+			if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_CAN_CHANGE;
 			USE_STATE = 0;
 			return ITEM_GOOD;
 		}
@@ -1150,11 +1163,11 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	STRING_COPY(IN_ITEM(*typeText), text);
 	readEntry(T_TYPES, partType, &t);
 	kind = typeKinds[t.id];
-	if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_LAST;
+	if (kind != KIND_ARRAY && kind != KIND_STRUCT) *how |= PART_CAN_CHANGE;
 	if (memberKind == MEMBER_STATIC) {
 		SEGMENT_OF(at) = s->segment;
 		OFFSET_OF(at) = s->offset;
-		tryShowValue(partType, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+		tryShowValue(partType, &at, 0, 1, 0, 0, itemBlock, NEW_TEXT);
 		*valueText = valueStart;
 		USE_STATE = 0;
 		return ITEM_GOOD;
@@ -1163,15 +1176,15 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	if (IS_BIT_FIELD(memberKind)) {
 		unsigned word;
 
-		copyProgram(&word, at, sizeof(word));
+		readProgram(&word, at, sizeof(word));
 		at = &word;
 		word = bitsOf(word, place.bit, memberKind, t.id);
-		tryShowValue(partType, &at, 0, 0, 0, itemBlock, NEW_TEXT);
+		tryShowValue(partType, &at, 1, 0, 0, 0, itemBlock, NEW_TEXT);
 		*valueText = valueStart;
 		USE_STATE = 0;
 		return ITEM_GOOD;
 	}
-	tryShowValue(partType, &at, 1, 0, 0, itemBlock, NEW_TEXT);
+	tryShowValue(partType, &at, 0, 1, 0, 0, itemBlock, NEW_TEXT);
 	*valueText = valueStart;
 	USE_STATE = 0;
 	return ITEM_GOOD;
@@ -1504,7 +1517,7 @@ void showParts(unsigned member, void far *at, int isUnion, int braces)
 		if (IS_BIT_FIELD(kind)) {
 			readEntry(T_TYPES, m.type, &t);
 			value = &word;
-			copyProgram(value, at, sizeof(word));
+			readProgram(value, at, sizeof(word));
 			word = bitsOf(word, bit, kind, t.id);
 			bit += kind;
 			OFFSET_OF(at) += bit >> 3;
@@ -1517,7 +1530,8 @@ void showParts(unsigned member, void far *at, int isUnion, int braces)
 		if (m.name) {
 			if (notFirst) putChar(',');
 			notFirst = 1;
-			showValue(m.type, &value, 2, 0, 0, 0, 0);
+			/* bug (read, not run): BCX.OVY is told that a bit field's value is in the program, too, but it is in WORD */
+			showValue(m.type, &value, 0, 2, 0, 0, 0, 0);
 		}
 	} while (!(m.flags & MEMBER_LAST));
 	shownSize = OFFSET_OF(at) - start;

@@ -23,7 +23,6 @@
 #define CLICK_REPEAT_RIGHT 150			/* or at the right */
 
 extern void pause(int milliseconds);			/* 006C:0049 */
-extern int wordFromEditor;				/* DS:95A8: the right arrow takes characters from the editor window */
 
 /* the line at hand; see inputEdit */
 static int inputLength;			/* of the text */

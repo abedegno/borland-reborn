@@ -1,5 +1,6 @@
 ; /* target: seg030 */
 ; /* place: DOSFILE_TEXT seg030:0000 */
+; /* place: _BSS DS:9424 */
 ; /* opts: /mu */
 ; DOSFILE.ASM: DOS's file functions. They look first whether the right disk is in the drive when a computer has
 ; one floppy drive. The arguments are pascal's; an address of a buffer may have a handle for its segment.
@@ -14,7 +15,8 @@ _DATA	ends
 _BSS	segment	word public 'BSS'
 	extrn	lastDirectory:byte		; DS:95B6: what currentDirectory got last, without drive
 	extrn	lastDirectoryDrive:byte		; DS:95F6: and for which drive
-	extrn	sizeOfFile:dword		; DS:9424
+	public	sizeOfFile
+sizeOfFile	dd	?		; what fileExists found
 _BSS	ends
 
 

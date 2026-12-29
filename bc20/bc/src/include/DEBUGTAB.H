@@ -390,4 +390,31 @@ extern void forgetProgram(void);				/* 0004: there is none, and no symbols */
 extern void copyProgram(void far *to, void far *from, unsigned n);	/* 0014: from or to the debugged program */
 extern void outOfMemoryInCompiler(void);			/* 0113 */
 
+/* ---- The memory of the program. BC.EXE reads and writes it like its own. BCX.OVY runs in protected mode under the loader, BCX.EXE, while
+   the program runs in real mode: an address in the program has a paragraph, for which the IDE must first get a selector. haveExtended is
+   set then. The compiler's evaluator wants an address of the program for everything, therefore the registers, and a value that has no
+   address, are also in memory of the loader below 1M; it gives their addresses when a program is loaded (LOADPROG.ASM, BCXSERV.INC) */
+#ifdef BCX
+extern signed char haveExtended;				/* DS:001A */
+extern int inServer;						/* 1 while the IDE answers a request of the loader (RUNDEBUG.ASM): it cannot be asked then */
+extern void far *serverBlock;					/* room for a value */
+extern registers far *serverRegisters;				/* the program's registers, as the loader has them */
+extern registers far *serverCopy;				/* room for savedRegisters */
+extern void storeInProgram(void far *to, void far *from, unsigned n);	/* only TO is an address of the program */
+extern void readProgram(void far *to, void far *from, unsigned n);	/* only FROM is one */
+#define PROGRAM_BYTE(at)	((unsigned char)loadByte(at))
+#define PROGRAM_WORD(at)	loadWord(at)
+#define PROGRAM_LONG(at)	loadLong(at)
+#define READ_VALUE(to, at, inIde, n)	if (!(inIde)) readProgram(to, at, n); else copyProgram(to, at, n)
+#define SERVE_OVERLAY_HOOK	0x1105		/* functions of the loader's int 41h, for BX: DX:AX = the hook for the program's overlay manager */
+#define SERVE_CALL		0x1106		/* calls DX:CX, a function of the program, with AX */
+#else
+#define storeInProgram	copyProgram
+#define readProgram	copyProgram
+#define PROGRAM_BYTE(at)	(*(unsigned char far *)(at))
+#define PROGRAM_WORD(at)	(*(unsigned far *)(at))
+#define PROGRAM_LONG(at)	(*(long far *)(at))
+#define READ_VALUE(to, at, inIde, n)	copyProgram(to, at, n)
+#endif
+
 #endif

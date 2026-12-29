@@ -121,7 +121,7 @@ void showOneWatch(register int line, int colour)
 	if (kindIsOpen(WATCH_WINDOW)) {
 		if (line == chosenWatch) copyText(text, chosenWatchLine);
 		else makeLine(line, text);
-		lineColours = windowKinds[WATCH_WINDOW].colours;
+		windowColours = windowKinds[WATCH_WINDOW].colours;
 		paintEntryLine(text, line - firstWatch + 1, colour == SELECTED && lastWatch == 1 ? PLAIN : colour, viewWidth, &firstColumn);
 	}
 }

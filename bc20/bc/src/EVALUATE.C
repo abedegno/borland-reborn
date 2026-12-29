@@ -447,6 +447,12 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 			else _REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
 		} else
 			_REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
+#ifdef BCX
+		if (haveExtended) {		/* it is read like a value of the program */
+			storeInProgram(serverBlock, constantValue, sizeof(constantValue));
+			*at = serverBlock;
+		} else
+#endif
 		*at = constantValue;
 	}
 	JOB = 0;
@@ -509,7 +515,7 @@ int conditionMet(char far *text, char far *message)
 static int near assignExpression(char far *text, char far *message, unsigned far *value)
 {
 	register unsigned node;
-	register unsigned result;
+	unsigned result;
 
 	resultIsError = NO_MESSAGE;
 	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
@@ -530,6 +536,16 @@ static int near assignExpression(char far *text, char far *message, unsigned far
 	if (resultWidth) {
 		unsigned bits;
 		unsigned mask;
+#ifdef BCX
+		unsigned word;
+
+		mask = (1 << resultWidth) - 1;
+		bits = EXPR_W(result, EXPR_VALUE) & mask;
+		word = loadWord(resultAt);
+		word &= ~(mask << resultShift);
+		word |= bits << resultShift;
+		storeWord(resultAt, word);
+#else
 		unsigned far *at;
 
 		mask = (1 << resultWidth) - 1;
@@ -537,6 +553,7 @@ static int near assignExpression(char far *text, char far *message, unsigned far
 		at = resultAt;
 		*at &= ~(mask << resultShift);
 		*at |= bits << resultShift;
+#endif
 	} else
 		storeValue(resultAt, result);
 	JOB = 0;

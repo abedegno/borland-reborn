@@ -3,7 +3,7 @@
 ; /* place: _BSS DS:9FF8 */
 ; /* place: _OVRDATA_ seg112:0000 */
 ; /* opts: /mu */
-; HANDLES.ASM: memory by handle. A handle is a number from FIRST_HANDLE up. It stands for a word in the handle
+; HANDLES.ASM: memory by handle. (The protected-mode IDE, BCX: below, at FIRST_HANDLE.) A handle is a number from FIRST_HANDLE up. It stands for a word in the handle
 ; table, and that word is what the heap (bcc/src/heap) wants for a block: the segment while the block is in
 ; memory, a small number while it is swapped out. Handle = FIRST_HANDLE + offset of the word / 2.
 ; A segment in a program for real mode is never that high, so a far pointer can have a handle for its segment.
@@ -14,8 +14,15 @@
 ; All functions are far and pascal; they are described for C in HANDLES.H.
 
 	locals
+ifdef	BCX
+; Segments are selectors here, and these end in 7 or 0fh. The handles are 7007h, 700fh and so on, four for each byte of the
+; offset, so that they look like selectors too; no descriptor table is that long
+FIRST_HANDLE	equ	7007h
+TABLE_WORDS	equ	200h
+else
 FIRST_HANDLE	equ	0f000h
 TABLE_WORDS	equ	400h
+endif
 SWAPPED_OUT	equ	1000h		; not above it: the word is no segment
 STUB_BLOCK	equ	0eh		; in the stub of an overlay: the word that the heap has for its code
 NO_HANDLE	equ	0ffffh
@@ -51,7 +58,23 @@ HANDLES_TEXT	segment	byte public 'CODE'
 ; AX = the offset of the word of the handle in AX
 OFFSET_OF_WORD	macro
 	sub	ax, FIRST_HANDLE
+ifdef	BCX
+	shr	ax, 1
+	shr	ax, 1
+else
 	shl	ax, 1
+endif
+	endm
+
+; and back: AX = the handle whose word is at offset AX
+HANDLE_OF_OFFSET	macro
+ifdef	BCX
+	shl	ax, 1
+	shl	ax, 1
+else
+	shr	ax, 1
+endif
+	add	ax, FIRST_HANDLE
 	endm
 
 ; push the address of the word of the handle in AX, for a function of the heap
@@ -114,8 +137,7 @@ takeHandle	proc	far
 	mov	ax, es:[bx]
 	mov	firstFree, ax
 	xchg	bx, ax
-	shr	ax, 1
-	add	ax, FIRST_HANDLE
+	HANDLE_OF_OFFSET
 	jmp	short @@leave
 @@none:
 	mov	ax, word ptr outOfHandles
@@ -135,7 +157,12 @@ giveBackHandle	proc	far
 	mov	bp, sp
 	mov	bx, [bp+6]
 	sub	bx, FIRST_HANDLE
+ifdef	BCX
+	shr	bx, 1
+	shr	bx, 1
+else
 	shl	bx, 1
+endif
 	mov	ax, firstFree
 	mov	es, handleTable
 	mov	es:[bx], ax
@@ -343,8 +370,7 @@ handleOfWord	proc	far
 	push	bp
 	mov	bp, sp
 	mov	ax, [bp+6]
-	shr	ax, 1
-	add	ax, FIRST_HANDLE
+	HANDLE_OF_OFFSET
 	pop	bp
 	ret	4
 handleOfWord	endp

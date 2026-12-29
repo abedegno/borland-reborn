@@ -50,9 +50,9 @@ static void near fitOnScreen(menu far *m)
 		p->left -= p->right - (LAST_COLUMN - 1);
 		p->right -= p->right - (LAST_COLUMN - 1);
 	}
-	if (p->bottom >= screenState->rows) {
-		p->top -= p->bottom - screenState->rows + 1;
-		p->bottom -= p->bottom - screenState->rows + 1;
+	if (p->bottom >= savedScreens->rows) {
+		p->top -= p->bottom - savedScreens->rows + 1;
+		p->bottom -= p->bottom - savedScreens->rows + 1;
 	}
 }
 

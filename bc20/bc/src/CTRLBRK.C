@@ -18,6 +18,9 @@ extern statusItem far *statusForState(void);	/* 03FF:0288: the line that suits w
 extern int READ_KEY(void);			/* 03FF:0960 */
 extern int VIDEO_CALL(void);			/* 02C3:0091: INT 10h */
 
+int abortPending = 0;			/* 1: the user stopped a DOS call that failed; 2: DOSVIDEO.ASM goes back for it */
+int abortError = 0;			/* and its error */
+
 unsigned char dosBreak;			/* what GET_BREAK gave */
 int dosAtWork;				/* 1 during an INT 21h of DOSVIDEO.ASM */
 int stopSeen;

@@ -87,7 +87,7 @@ static inputField startingIndexField = { { 3, 3, 14, HC_STARTING_INDEX, hintStar
 	rangeStart, 10, 2, 0, 0, &startingIndexTitle };
 static caption countTitle = { 3, 6, 0, countText };
 static inputField countField = { { 3, 7, 14, HC_COUNT, hintCount },
-	rangeCount, 10, 2, 0, 0, &countTitle };
+	rangeSize, 10, 2, 0, 0, &countTitle };
 static button rangeOk = { { 22, 3, 0, HC_OK, hintOk }, okText, pressedOk };
 static button rangeCancel = { { 22, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button rangeHelp = { { 22, 9, 0, HC_RANGE_HELP, hintDialogHelp }, helpText, pressHelp };

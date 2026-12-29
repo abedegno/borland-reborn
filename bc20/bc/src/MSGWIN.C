@@ -86,7 +86,7 @@ void far paintLine(register unsigned line, int colour)
 		page = usePage(PAGE_OF(window));
 		if (line <= messageCount) writeMessageAsText(line);
 		else TOKEN_TEXT_BUFFER[0] = 0;
-		lineColours = messageColours;
+		windowColours = messageColours;
 		paintEntryLine(text, line - firstLine + 1, colour, lineWidth, &leftColumn);
 		usePage(page);
 	}

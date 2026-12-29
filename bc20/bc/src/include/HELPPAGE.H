@@ -96,7 +96,7 @@ extern void copyMarkedText(struct helpPage *page);				/* 109E: into the clipboar
 extern void copyExample(struct helpPage *page);				/* 10C8 */
 
 /* ---- HELPCMD.C */
-extern char helpWord[33];						/* DS:9F15 */
+extern char helpWord[33];						/* DS:9F15, in HELPDLG.C */
 extern int chooseHelp(int command);					/* 0097: opens the help window, or changes its page, and lets the
 								   user read; gives the key that left it */
 #define HELP_ACTIVE	8			/* windowKinds[HELP_WINDOW].help: the window that is there got active */

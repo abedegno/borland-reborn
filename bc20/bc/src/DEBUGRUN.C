@@ -28,8 +28,10 @@
 
 extern long ROOM_LEFT(void);			/* 0524:0045 */
 extern char far *RTL_GETENV(char far *name);
-extern int programKept;				/* DS:921E: the program runs without the debugger, and the IDE makes room for it */
 extern unsigned long programRoom;		/* DS:9E9C: the free memory before the program was loaded */
+
+int heapSize = 64;
+int programKept;		/* the program runs without the debugger, and the IDE makes room for it */
 
 #define HELP_OF_MESSAGES 4			/* the number of its help topic marks the Message window */
 #define PARAGRAPHS(kilobytes)	((kilobytes) << 6)
@@ -76,7 +78,7 @@ static int near runAndShow(int how)
 	how = announceTheStop(stop);
 	redrawWatches();
 	redrawRegisters();
-	redrawInspectors();
+	redrawAllInspectors();
 	return how;
 }
 
@@ -126,7 +128,7 @@ int startOnly(int how)
 		loaded.file = loaded.line = -1;
 	else {
 		loaded = loadSymbols(programFile, PARAGRAPHS(heapSize));
-		closeOldInspectors();
+		closeInvalidInspectors();
 	}
 	if (loaded.file == -1) {
 		if (loaded.line == -1) {

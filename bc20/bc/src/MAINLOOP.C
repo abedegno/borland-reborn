@@ -52,17 +52,18 @@
 #define DRAWING_PAUSE	10			/* milliseconds */
 #define COMMAND_BIT(bit)	(1L << (bit))
 
-extern unsigned char numberUsed[NUMBERS];	/* DS:A59E: from number 1 on */
 extern void pause(int milliseconds);		/* 006C:0049 */
 extern int visitWatches(void);			/* 12BF:06E9 */
-extern int useInspector(void);			/* 123E:1B10 */
 extern int visitProject(void);			/* 125F:11DC */
 extern int waitInRegisters(void);		/* 129E:0449 */
 extern int enterWatchExpression(int withWord);		/* 12BF:046D: with the word at the cursor in the input field */
 extern int inspectWord(int withWord);		/* 1245:0621 */
 extern int inspectName(void);		/* 1245:0749 */
 
-static int chosenLine;			/* of the list of windows: 1 is the user's screen */
+static int selectedLine;			/* of the list of windows: 1 is the user's screen */
+int saveProjectNow;			/* the boxes of the dialog Save */
+int saveDesktopNow;
+int saveEnvironmentNow;
 
 /* ---- the mouse */
 /* the right button, where there is no text: what it means, but without a word */
@@ -121,7 +122,7 @@ static int near pressMouse(int order)
 					}
 				} else obeyWithoutText(order);
 			} else if (order == ORDER_TOPIC_AT_MOUSE && help && w == help) pushKey(command(inside ? order : SK_HELP_INDEX));
-			else if (OF(w, inspector) && pressed) currentInspector = OF(w, inspector);
+			else if (OF(w, inspector) && pressed) shownInspector = OF(w, inspector);
 			else obeyWithoutText(order);
 			if (ROW_OF(at) == 0 && pressed) pushKey(command(ORDER_DRAG_TITLE));
 			return OF(w, kind)->help;
@@ -220,7 +221,7 @@ int doOrder(register int order)
 			for (n = 0, w = 0; n < windowCount; n++, w++) {
 				if (OF(w, number) == number) {
 					if (OF(w, editor)) EDITED_WINDOW = OF(w, editor);
-					if (OF(w, inspector)) currentInspector = OF(w, inspector);
+					if (OF(w, inspector)) shownInspector = OF(w, inspector);
 					return OF(w, kind)->help;
 				}
 			}
@@ -315,7 +316,7 @@ static struct window near *near windowOfLine(unsigned line)
 	register struct window near *w;
 
 	for (number = 1; number <= NUMBERS; number++)
-		if (numberUsed[number - 1] && ++found == line) break;
+		if (numbersInUse[number - 1] && ++found == line) break;
 	w = 0;
 	if (number <= NUMBERS) while (OF(w, number) != number) w++;
 	else {
@@ -403,7 +404,7 @@ void drawWindowLine(void far *list, register int line, register int event)
 {
 	char text[LINE_SIZE + 8];
 
-	if (event & (CD_SECOND | CD_ACTIVE)) chosenLine = line;
+	if (event & (CD_SECOND | CD_ACTIVE)) selectedLine = line;
 	displayListText(list, textOfLine(text, line), line, event);
 }
 
@@ -415,17 +416,17 @@ int pressedDelete(void)
 	register struct window near *w;
 
 	selectThisControl(&windowsList);
-	if (--chosenLine) {
-		if ((last = windowCount - 1) >= chosenLine) {
-			w = windowOfLine(chosenLine);
+	if (--selectedLine) {
+		if ((last = windowCount - 1) >= selectedLine) {
+			w = windowOfLine(selectedLine);
 			if (OF(w, editor) && offerSave(OF(w, editor))) {
-				keepNothing = 1;
+				forgetClosed = 1;
 				endOneWindow(w);
-				keepNothing = 0;
+				forgetClosed = 0;
 				((listPane far *)farAddress(&windowsList))->count--;
 			}
 		} else {
-			closed = usualRecord(recordCount(EDITOR_WINDOW) - (chosenLine - last - 1), EDITOR_WINDOW);
+			closed = usualRecord(recordCount(EDITOR_WINDOW) - (selectedLine - last - 1), EDITOR_WINDOW);
 			if (closed) {
 				((listPane far *)farAddress(&windowsList))->count--;
 				forgetRecord(closed);
@@ -452,7 +453,7 @@ int commandListWindows(void)
 		if (line <= windowCount) {
 			w = windowOfLine(line);
 			if (OF(w, editor)) EDITED_WINDOW = OF(w, editor);
-			if (OF(w, inspector)) currentInspector = OF(w, inspector);
+			if (OF(w, inspector)) shownInspector = OF(w, inspector);
 			return OF(w, kind)->help;
 		}
 		reopenRecord(recordCount(EDITOR_WINDOW) - (line - windowCount - 1), EDITOR_WINDOW);
@@ -654,7 +655,7 @@ int moveWindow(int order)
 	kind = OF(activeWindow, kind);
 	usePage(OF(activeWindow, page));
 	if (kind->flags & HAS_SHADOW) closeBothShadows();
-	if (OF(activeWindow, inspector)) sizeInspector(activeWindow);
+	if (OF(activeWindow, inspector)) adjustInspectorWindow(activeWindow);
 	else {
 		setBorder(MOVING_FRAME, kind->colours[ICON_COLOUR]);
 		setTitle(emptyText, 0);
@@ -742,7 +743,7 @@ int sizeMoveCommand(void)
 	flags = allowed = OF(activeWindow, flags);
 	OF(activeWindow, flags) = allowed = flags & (CAN_MOVE | HAS_CORNER);
 	if (kind->flags & HAS_SHADOW) closeBothShadows();
-	if (OF(activeWindow, inspector)) sizeInspector(activeWindow);
+	if (OF(activeWindow, inspector)) adjustInspectorWindow(activeWindow);
 	else {
 		setBorder(MOVING_FRAME, kind->colours[ICON_COLOUR]);
 		setTitle(emptyText, 0);
@@ -1040,7 +1041,7 @@ void runMenusAndWindows(register int part)
 				part = waitInRegisters();
 				break;
 			case IN_INSPECTOR:
-				for (w = 0; OF(w, inspector) != currentInspector; w++);
+				for (w = 0; OF(w, inspector) != shownInspector; w++);
 				raiseNewWindow(w);
 				part = useInspector();
 				break;

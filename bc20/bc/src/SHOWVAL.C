@@ -102,6 +102,9 @@ void far *findAddress(unsigned node)
 		case SC_AUTO:
 			return FAR_POINTER(savedRegisters.ss, s->offset + savedRegisters.bp + EXPR_W(node, EXPR_RIGHT));
 		case SC_REGISTER:
+#ifdef BCX
+			if (haveExtended) return (char far *)serverRegisters + registerPlaces[(unsigned char)s->offset];
+#endif
 			return (char far *)programRegisters + registerPlaces[(unsigned char)s->offset];
 		}
 		break;
@@ -121,6 +124,9 @@ void far *findAddress(unsigned node)
 			return (void _seg *)EXPR_W(node, EXPR_VALUE);
 		return (void far *)EXPR_L(node, EXPR_VALUE);
 	case EOP_REGISTER:
+#ifdef BCX
+		if (haveExtended) return (char far *)serverRegisters + EXPR_W(node, EXPR_RIGHT);
+#endif
 		return (char far *)programRegisters + EXPR_W(node, EXPR_RIGHT);
 	}
 	_REPORT_ERROR(MSG_IRREDUCIBLE_EXPRESSION);
@@ -130,15 +136,25 @@ static void near storeBits(unsigned field, unsigned value)
 {
 	unsigned bits, mask;
 	unsigned far *at;
+#ifdef BCX
+	unsigned word;
+#endif
 
 	mask = (1 << EXPR_B(field, EXPR_BIT_WIDTH)) - 1;
 	bits = EXPR_W(value, EXPR_VALUE) & mask;
 	at = findAddress(EXPR_W(field, EXPR_LEFT));
+#ifdef BCX
+	word = loadWord(at);
+	word &= ~(mask << EXPR_B(field, EXPR_BIT_SHIFT));
+	word |= bits << EXPR_B(field, EXPR_BIT_SHIFT);
+	storeWord(at, word);
+#else
 	*at &= ~(mask << EXPR_B(field, EXPR_BIT_SHIFT));
 	*at |= bits << EXPR_B(field, EXPR_BIT_SHIFT);
+#endif
 }
 
-/* bug (read, not run): a union is not stored */
+/* bug (read, not run): a union is not stored. In BCX.OVY a struct is copied from its address in the program without a selector for it */
 void storeValue(void far *to, unsigned node)
 {
 	long value;
@@ -147,7 +163,7 @@ void storeValue(void far *to, unsigned node)
 	value = EXPR_L(node, EXPR_VALUE);
 	switch (EXPR_W(node, EXPR_KIND)) {
 	case TK_STRUCT:
-		copyProgram(to, (void far *)value, SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node, EXPR_TYPE)));
+		storeInProgram(to, (void far *)value, SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node, EXPR_TYPE)));
 		EXPR_L(node, EXPR_VALUE) = (long)to;
 		break;
 	case TK_FLOAT: {
@@ -155,7 +171,7 @@ void storeValue(void far *to, unsigned node)
 
 		RTL_MEMMOVE(&x, VALUE_AT(node), sizeof(x));
 		RTL_LDOUBLE_TO_FLOAT(&x, &f);
-		copyProgram(to, &f, sizeof(f));
+		storeInProgram(to, &f, sizeof(f));
 		break;
 	}
 	case TK_DOUBLE: {
@@ -163,18 +179,18 @@ void storeValue(void far *to, unsigned node)
 
 		RTL_MEMMOVE(&x, VALUE_AT(node), sizeof(x));
 		RTL_LDOUBLE_TO_DOUBLE(&x, &d);
-		copyProgram(to, &d, sizeof(d));
+		storeInProgram(to, &d, sizeof(d));
 		break;
 	}
 	case TK_LDOUBLE:
-		copyProgram(to, VALUE_AT(node), sizeof(x));
+		storeInProgram(to, VALUE_AT(node), sizeof(x));
 		break;
 	case TK_ENUM:
-		copyProgram(to, &value, KIND_SIZE_TABLE[EXPR_W(node, EXPR_KIND) * 4]);
+		storeInProgram(to, &value, KIND_SIZE_TABLE[EXPR_W(node, EXPR_KIND) * 4]);
 		break;
 	case TK_CHAR: case TK_UCHAR: case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_LONG: case TK_ULONG:
 	case TK_NEAR_PTR: case TK_SEG_PTR: case TK_FAR_PTR: case TK_HUGE_PTR:
-		copyProgram(to, &value, KIND_SIZE_TABLE[EXPR_W(node, EXPR_KIND) * 4]);
+		storeInProgram(to, &value, KIND_SIZE_TABLE[EXPR_W(node, EXPR_KIND) * 4]);
 		break;
 	}
 }
@@ -186,6 +202,9 @@ unsigned valueNode(unsigned node)
 	extended x;
 	long value, segment;
 	void far *at;
+#ifdef BCX
+	union { float f; double d; extended x; } copy;	/* of what is in the program */
+#endif
 	int word;
 	unsigned left;
 
@@ -216,13 +235,28 @@ unsigned valueNode(unsigned node)
 		case TK_UNION:
 			return NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), (long)at);
 		case TK_FLOAT:
+#ifdef BCX
+			readProgram(&copy.f, at, sizeof(copy.f));
+			floatToExtended(&copy.f, &x);
+#else
 			floatToExtended(at, &x);
+#endif
 			return BCC_NODE_REAL(&x, MODE_HOOK(TK_FLOAT));
 		case TK_DOUBLE:
+#ifdef BCX
+			readProgram(&copy.d, at, sizeof(copy.d));
+			doubleToExtended(&copy.d, &x);
+#else
 			doubleToExtended(at, &x);
+#endif
 			return BCC_NODE_REAL(&x, MODE_HOOK(TK_DOUBLE));
 		case TK_LDOUBLE:
+#ifdef BCX
+			readProgram(&copy.x, at, sizeof(copy.x));
+			return BCC_NODE_REAL(&copy.x, MODE_HOOK(TK_LDOUBLE));
+#else
 			return BCC_NODE_REAL(at, MODE_HOOK(TK_LDOUBLE));
+#endif
 		case TK_SHORT:
 		case TK_INT:
 		case TK_ENUM:
@@ -271,7 +305,7 @@ unsigned valueNode(unsigned node)
 		return other;
 	case EOP_BITS:
 		at = findAddress(EXPR_W(node, EXPR_LEFT));
-		word = *(int far *)at;
+		word = PROGRAM_WORD(at);
 		if (EXPR_FLAGS[EXPR_W(node, EXPR_KIND)] & UNSIGNED_KIND) {
 			word >>= EXPR_B(node, EXPR_BIT_SHIFT);
 			word &= (1 << EXPR_B(node, EXPR_BIT_WIDTH)) - 1;
@@ -319,7 +353,7 @@ unsigned valueNode(unsigned node)
 	case EOP_CAST:
 		left = valueNode(EXPR_W(node, EXPR_LEFT));
 		if (EXPR_W(left, EXPR_OP) == EOP_CONST && EXPR_W(left, EXPR_KIND) == TK_NEAR_PTR && isMemberPointer(EXPR_W(left, EXPR_TYPE)))
-			EXPR_L(left, EXPR_VALUE) = *(unsigned far *)EXPR_L(left, EXPR_VALUE);
+			EXPR_L(left, EXPR_VALUE) = PROGRAM_WORD((void far *)EXPR_L(left, EXPR_VALUE));
 		return BCC_NODE_TO_TYPE(left, EXPR_W(node, EXPR_TYPE));
 	case EOP_BOTH:
 		left = valueNode(EXPR_W(node, EXPR_LEFT));
@@ -433,6 +467,12 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 		case EOP_CONST:
 			if (EXPR_W(node, EXPR_KIND) == TK_STRUCT || EXPR_W(node, EXPR_KIND) == TK_UNION || isMemberPointer(EXPR_W(node, EXPR_TYPE)))
 				at = (char far *)EXPR_L(node, EXPR_VALUE);
+#ifdef BCX
+			else if (haveExtended) {	/* showValueAt() is to find the value in the program */
+				at = serverBlock;
+				storeInProgram(at, VALUE_AT(node), sizeof(long));
+			}
+#endif
 			else {
 				value = EXPR_L(node, EXPR_VALUE);
 				at = (char far *)&value;
@@ -452,13 +492,19 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 			default:
 				at = (char far *)&x;
 			}
+#ifdef BCX
+			if (haveExtended) {
+				storeInProgram(serverBlock, at, sizeof(x));
+				at = serverBlock;
+			}
+#endif
 			break;
 		}
 		count = 1;
 		size = SIZE_OF_TYPE_CHECKED_HOOK(type);
 	}
 	for (;;) {
-		if (!showValueAt(type, at, size)) *simple = 0;
+		if (!showValueAt(type, at, 0, size)) *simple = 0;
 		at += size;
 		count--;
 		if (count == 0) break;
@@ -584,12 +630,17 @@ static void near showArea(void far *at)
 	}
 }
 
-/* The value of TYPE at AT as text, SIZE bytes. Returns 1 for a plain value; 0 when it has parts, or is text */
-int showValueAt(unsigned type, char far *at, unsigned size)
+/* The value of TYPE at AT as text, SIZE bytes. INIDE: it lies in the IDE's own memory, not in the program (only BCX.OVY needs to know).
+   Returns 1 for a plain value; 0 when it has parts, or is text. bug (read, not run): with SHOW_MEMORY, BCX.OVY takes the bytes from the
+   program without a selector for their paragraph */
+int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 {
 	long value;
 	unsigned offset;		/* also the size of an element */
 	extended x;
+#ifdef BCX
+	union { float f; double d; extended x; } copy;	/* of what is in the program */
+#endif
 	char *prefix;
 	char far *pointer;
 	typeRecord far *record;
@@ -613,7 +664,7 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 	}
 	n = GET_TYPE_KIND_HOOK(type);
 	if ((EXPR_FLAGS + 1)[n - 1] & INTEGER_KIND) {
-		copyProgram(&value, at, KIND_SIZE_TABLE[n * 4]);
+		READ_VALUE(&value, at, inIde, KIND_SIZE_TABLE[n * 4]);
 		value = TOKEN_CONVERT(value, n);
 	}
 	switch (TYPE_KIND_OF(type)) {
@@ -726,9 +777,17 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 		unsigned number;
 		int constant;
 
+#ifdef BCX
+		if (GET_TYPE_KIND_HOOK(type) == TK_CHAR)
+			if (inIde) constant = *at;
+			else constant = loadByte(at);
+		else if (inIde) constant = *(int far *)at;
+		else constant = loadWord(at);
+#else
 		if (GET_TYPE_KIND_HOOK(type) == TK_CHAR) constant = loadByte(at);
 		else constant = loadWord(at);
-		showValueAt(MODE_HOOK(TK_SHORT), (char far *)&constant, sizeof(constant));
+#endif
+		showValueAt(MODE_HOOK(TK_SHORT), (char far *)&constant, 1, sizeof(constant));
 		record = readEntry(T_TYPES, debugType(type), 0);
 		number = ((classRecord far *)(record + 1))->members;
 		for (;;) {
@@ -745,15 +804,30 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 		break;
 	}
 	case TK_FLOAT:
+#ifdef BCX
+		readProgram(&copy.f, at, sizeof(copy.f));
+		floatToExtended(&copy.f, &x);
+#else
 		floatToExtended(at, &x);
+#endif
 		putFloat(&x, 7);
 		break;
 	case TK_DOUBLE:
+#ifdef BCX
+		readProgram(&copy.d, at, sizeof(copy.d));
+		doubleToExtended(&copy.d, &x);
+#else
 		doubleToExtended(at, &x);
+#endif
 		putFloat(&x, 15);
 		break;
 	case TK_LDOUBLE:
+#ifdef BCX
+		readProgram(&copy.x, at, sizeof(copy.x));
+		putFloat(&copy.x, 18);
+#else
 		putFloat((extended far *)at, 18);
+#endif
 		break;
 	case TK_ARRAY:
 		n = ARRAY_COUNT_OF(type);
@@ -766,7 +840,7 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 		}
 		putText("{ ");
 		for (;;) {
-			showValueAt(type, at, offset);
+			showValueAt(type, at, 0, offset);
 			at += offset;
 			n--;
 			if (n <= 0) break;
@@ -811,7 +885,7 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 				}
 				memberType = compilerType(member.type);
 				if (member.flags.width) {
-					bits = *(int far *)(at + place);
+					bits = PROGRAM_WORD(at + place);
 					if (EXPR_FLAGS[GET_TYPE_KIND_HOOK(memberType)] & UNSIGNED_KIND) {
 						bits >>= bit;
 						bits &= (1 << member.flags.width) - 1;
@@ -819,9 +893,9 @@ int showValueAt(unsigned type, char far *at, unsigned size)
 						bits <<= 16 - (bit + member.flags.width);
 						bits >>= 16 - member.flags.width;
 					}
-					showValueAt(memberType, (char far *)&bits, 1);
+					showValueAt(memberType, (char far *)&bits, 1, 1);
 				} else
-					showValueAt(memberType, at + place, 1);
+					showValueAt(memberType, at + place, 0, 1);
 				comma = 1;
 			}
 			if (member.flags.last) break;

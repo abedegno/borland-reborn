@@ -25,7 +25,7 @@ extern int editThroughTabs;                 /* DS:94F2 */
 extern int keepBlocks;                  /* DS:94F4 */
 extern int editGroupUndos;                         /* DS:94F8 */
 extern char rangeStart[10];                       /* DS:9B68 */
-extern char rangeCount[10];                       /* DS:9B72 */
+extern char rangeSize[10];                       /* DS:9B72 */
 extern char inspectText[256];                     /* DS:9B99 */
 extern char overlayItem;                          /* DS:9F48 */
 extern char itemExcludeFromLink;                    /* DS:9F4E */

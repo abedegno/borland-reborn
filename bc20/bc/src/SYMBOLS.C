@@ -14,6 +14,11 @@ extern char far *RTL_STRCHR(char far *text, int c);		/* not `char c', as its sou
 extern void RTL_STRLWR(char far *text);
 extern int memberOfClass(unsigned class, char far *name, long zero, void far *a, void far *b, void far *c);	/* ovr197_11F5 */
 
+/* The stack while LOADPROG.ASM starts and ends the program: a quarter of the compiler's text buffer, which has nameText and valueText
+   further down. That it is defined here is inferred: it lies in front of this file's data */
+extern char near TOKEN_TEXT_BUFFER[];			/* DS:B762 */
+char near *debuggerStack = TOKEN_TEXT_BUFFER + 0x800;
+
 /* The types of plain expressions, for when no program is loaded: readEntry() takes the numbers 1 to 23 from here. An integer type has
    its smallest and largest value in the next record; its last field is the number of that record, counted from 0 */
 typedef struct { long low, high; } valueRange;
@@ -377,8 +382,17 @@ copy:
 		if (s->flags.class == SC_STATIC)
 			s->segment += loadSegment;
 	}
+#ifdef BCX
+	/* a type may have two records, but behind the last one the segment ends, and with it what may be read */
+	if (to) {
+		if (table == T_TYPES && number < headerOfSymbols.types)
+			size <<= 1;
+		RTL_MEMMOVE(to, p, size);
+	}
+#else
 	if (to)
 		RTL_MEMMOVE(to, p, k->size);
+#endif
 	return p;
 }
 
@@ -1038,8 +1052,22 @@ unsigned mapOverlay(unsigned segment)
 	unsigned there;
 
 	if (overlaid) {
-		_AX = segment;
-		there = overlayAt();
+#ifdef BCX
+		if (haveExtended) {		/* a function of the program: the loader calls it in real mode */
+			if (inServer)
+				return segment;
+			_DX = FP_SEG(overlayAt);
+			_CX = FP_OFF(overlayAt);
+			_AX = segment;
+			_BX = SERVE_CALL;
+			geninterrupt(0x41);
+			there = _AX;
+		} else
+#endif
+		{
+			_AX = segment;
+			there = overlayAt();
+		}
 		if (there)
 			segment = there;
 	}
@@ -1047,50 +1075,103 @@ unsigned mapOverlay(unsigned segment)
 }
 
 /* ---- the memory of the program */
+#ifdef BCX
+#define DOS_SELECTOR	0xE803			/* of the loader: a selector for CX:DX bytes at SI:BX, as in SELECTOR.ASM */
+#define DOS_FREE	0x49
+
+/* a selector for the 64K from a paragraph on */
+static unsigned near selectorFor(unsigned paragraph)
+{
+	unsigned long at;
+
+	at = (unsigned long)paragraph << 4;
+	_AX = DOS_SELECTOR;
+	_CX = 1;
+	_DX = 0;
+	_SI = FP_SEG(at);
+	_BX = FP_OFF(at);
+	geninterrupt(0x21);
+	return _AX;
+}
+
+static void near freeSelectorFor(unsigned selector)
+{
+	_AH = DOS_FREE;
+	_ES = selector;
+	geninterrupt(0x21);
+}
+
+void storeInProgram(void far *to, void far *from, unsigned n)
+{
+	unsigned selector;
+
+	if (!haveExtended)
+		copyProgram(to, from, n);
+	else {
+		selector = selectorFor(FP_SEG(to));
+		copyProgram(FAR_POINTER(selector, FP_OFF(to)), from, n);
+		freeSelectorFor(selector);
+	}
+}
+
+void readProgram(void far *to, void far *from, unsigned n)
+{
+	unsigned selector;
+
+	if (!haveExtended)
+		copyProgram(to, from, n);
+	else {
+		selector = selectorFor(FP_SEG(from));
+		copyProgram(to, FAR_POINTER(selector, FP_OFF(from)), n);
+		freeSelectorFor(selector);
+	}
+}
+
+#endif
 char loadByte(char far *at)
 {
 	char value;
 
-	copyProgram(&value, at, 1);
+	readProgram(&value, at, 1);
 	return value;
 }
 
 void storeByte(char far *at, char value)
 {
-	copyProgram(at, &value, 1);
+	storeInProgram(at, &value, 1);
 }
 
 unsigned loadWord(void far *at)
 {
 	unsigned value;
 
-	copyProgram(&value, at, 2);
+	readProgram(&value, at, 2);
 	return value;
 }
 
 void storeWord(void far *at, unsigned value)
 {
-	copyProgram(at, &value, 2);
+	storeInProgram(at, &value, 2);
 }
 
 long loadLong(void far *at)
 {
 	long value;
 
-	copyProgram(&value, at, 4);
+	readProgram(&value, at, 4);
 	return value;
 }
 
 void storeLong(void far *at, long value)
 {
-	copyProgram(at, &value, 4);
+	storeInProgram(at, &value, 4);
 }
 
 int textSize(char far *text)
 {
 	int n;
 
-	for (n = 0; *text++; n++)
+	for (n = 0; PROGRAM_BYTE(text++); n++)
 		;
 	return n;
 }

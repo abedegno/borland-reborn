@@ -136,6 +136,7 @@ static struct shiftKey {
 };
 static char commentMark[2] = { '/', '*' };
 
+char lastBlockFile[80];			/* for EDBUFFER.C: the file of the last block that was read or written */
 static int anySearched;			/* since the program has started; before that, Search again takes the last inputs of the dialogs */
 windowHandle projectNotes;
 int onlyWholeWord;

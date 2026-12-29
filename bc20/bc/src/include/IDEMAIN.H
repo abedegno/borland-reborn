@@ -21,8 +21,9 @@ extern int runningJob;			/* DS:8C04, the compiler's COMPILER_USE: 0 none, or one
 extern char currentFile[];		/* the file that is being compiled */
 extern char systemPath[];		/* where BC.EXE is */
 
-/* DS:8AFA 8AFE: what the heap got; not IDEMAIN.C's own: the linker would have put them elsewhere */
-extern long extendedMemory, expandedMemory;
+/* ---- IDESTATE.C */
+extern long extendedMemory, expandedMemory;	/* DS:8AFA 8AFE: what the heap got */
+extern char chosenDirectory[];			/* DS:8B02: nothing in the program reads it */
 
 extern int removeMessages(void);
 extern void takeOptions(void);

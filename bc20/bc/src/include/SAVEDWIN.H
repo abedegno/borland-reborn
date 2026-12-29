@@ -28,11 +28,11 @@ struct saved {
 
 extern char restoring;			/* DS:2016: all windows open again: no questions about files that have changed */
 extern int savedList;			/* DS:2017: the list that is in use */
-extern int savedSize[2];		/* DS:9220 */
-extern char keepNothing;		/* DS:9224 */
-extern char reopening;			/* DS:9225: a new window takes its place from keptView */
-extern char far *keptState;		/* DS:9226: a struct windowState for the next editor window, or 0 */
-extern struct savedView keptView;	/* DS:922A */
+extern int usedInList[2];		/* DS:9220: how much of the lists' blocks */
+extern char forgetClosed;		/* DS:9224: a window that closes leaves no record */
+extern char openingAgain;			/* DS:9225: a new window takes its place from savedView */
+extern char far *editorState;		/* DS:9226: a struct windowState for the next editor window, or 0 */
+extern struct savedView savedView;	/* DS:922A */
 extern char specialText;		/* DS:9235: SAVED_ of the text whose window opens now */
 extern unsigned savedHandle[2];		/* DS:9236 */
 

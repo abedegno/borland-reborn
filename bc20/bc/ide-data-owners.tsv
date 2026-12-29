@@ -1,0 +1,270 @@
+# who has each byte of DGROUP of BC.EXE from 0020 to the end of _BSS (D86E, from the trial link).  proved: compiled, and equal
+# at that place; assembler: assembled the same way; compiler: shared with BCC.EXE; open: not solved yet
+# from	to	segment	owner	state	note
+0020	0634	_DATA	SETTINGS.C	proved	the checker compares it
+0635	0635	_DATA	-	pad	a word begins behind it
+0636	065A	_DATA	PROGRESS.C	proved	the checker compares it
+065B	065D	_DATA	open	open	
+065E	066D	_DATA	COMPRUN.C	proved	the checker compares it
+066E	0697	_DATA	LINKOPTS.C	proved	the checker compares it
+0698	0A9B	_DATA	OPTVALUE.C	proved	the checker compares it
+0A9C	0B22	_DATA	MSGWIN.C	proved	the checker compares it
+0B23	0B23	_DATA	-	pad	a word begins behind it
+0B24	0B3D	_DATA	BUILD.C	proved	the checker compares it
+0B3E	0C11	_DATA	IDEMAIN.C	proved	the checker compares it
+0C12	1315	_DATA	IDETEXT.C	proved	the checker compares it
+1316	131B	_DATA	USERSCR.C	proved	the checker compares it
+131C	135B	_DATA	BORDERS.C	proved	the checker compares it
+135C	13F1	_DATA	BREAKTAB.C	proved	the checker compares it
+13F2	14F9	_DATA	SCRCOLRS.C	proved	the checker compares it
+14FA	1549	_DATA	PROJFILE.C	proved	the checker compares it
+154A	16D1	_DATA	MEMORY.C	proved	the checker compares it
+16D2	16DB	_DATA	SHORTNAM.C	proved	the checker compares it
+16DC	16DF	_DATA	CTRLBRK.C	proved	the checker compares it
+16E0	1FCD	_DATA	RUNDEBUG.ASM	assembler	
+1FCE	2013	_DATA	DEBUGCMD.C	proved	the checker compares it
+2014	2015	_DATA	DEBUGRUN.C	proved	the checker compares it
+2016	2018	_DATA	SCREENS.C	proved	the checker compares it
+2019	2019	_DATA	-	pad	a word begins behind it
+201A	203D	_DATA	ENVIROPT.C	proved	the checker compares it
+203E	2157	_DATA	DIALOG.C	proved	the checker compares it
+2158	21B3	_DATA	FILEBOX.C	proved	the checker compares it
+21B4	21FF	_DATA	EDITWIN.C	proved	the checker compares it
+2200	220D	_DATA	EDBUFFER.C	proved	the checker compares it
+220E	2222	_DATA	SAVEFILE.C	proved	the checker compares it
+2223	2223	_DATA	-	pad	a word begins behind it
+2224	2242	_DATA	EVENTS.C	proved	the checker compares it
+2243	2243	_DATA	-	pad	a word begins behind it
+2244	2250	_DATA	HELPREAD.C	proved	the checker compares it
+2251	2251	_DATA	-	pad	a word begins behind it
+2252	225B	_DATA	STARTUP.C	proved	the checker compares it
+225C	22B4	_DATA	INSPWIN.C	proved	the checker compares it
+22B5	22B5	_DATA	-	pad	a word begins behind it
+22B6	22ED	_DATA	INSPCMD.C	proved	the checker compares it
+22EE	22EF	_DATA	open	open	
+22F0	2356	_DATA	ERRORBOX.C	proved	the checker compares it
+2357	2357	_DATA	-	pad	a word begins behind it
+2358	2359	_DATA	CATCH.C	proved	the checker compares it
+235A	235C	_DATA	KEYQUEUE.ASM	assembler	
+235D	235D	_DATA	-	pad	a word begins behind it
+235E	2592	_DATA	KEYTABLE.C	proved	the checker compares it
+2593	2593	_DATA	-	pad	a word begins behind it
+2594	2595	_DATA	LOADPROG.ASM	assembler	debuggedPsp
+2596	259D	_DATA	MENU.C	proved	the checker compares it
+259E	25C9	_DATA	NOTICE.C	proved	the checker compares it
+25CA	27D7	_DATA	MOUSEINT.ASM	assembler	
+27D8	27E3	_DATA	ADAPTER.C	proved	the checker compares it
+27E4	2853	_DATA	HELPDLG.C	proved	the checker compares it
+2854	2859	_DATA	MOUSE.C	proved	the checker compares it
+285A	28C1	_DATA	PROJWIN.C	proved	the checker compares it
+28C2	28C5	_DATA	MAINLOOP.C	proved	the checker compares it
+28C6	28CD	_DATA	PROJITEM.C	proved	the checker compares it
+28CE	28D6	_DATA	INPUTLIN.C	proved	the checker compares it
+28D7	28D7	_DATA	-	pad	a word begins behind it
+28D8	2923	_DATA	REGISTER.C	proved	the checker compares it
+2924	292F	_DATA	open	open	12 zero bytes without a reference, between REGISTER.C and FILENAME.C
+2930	298C	_DATA	FILENAME.C	proved	the checker compares it
+298D	298D	_DATA	-	pad	a word begins behind it
+298E	298E	_DATA	SWITCHAR.C	proved	the checker compares it
+298F	298F	_DATA	-	pad	a word begins behind it
+2990	29F3	_DATA	ENABLE.C	proved	the checker compares it
+29F4	2A03	_DATA	NUMTEXT.ASM	assembler	
+2A04	2A8C	_DATA	TOOLS.C	proved	the checker compares it
+2A8D	2A8D	_DATA	-	pad	a word begins behind it
+2A8E	2AB9	_DATA	VIDEO.C	proved	the checker compares it
+2ABA	2AC3	_DATA	WATCH.C	proved	the checker compares it
+2AC4	2BFD	_DATA	WINDOW.C	proved	the checker compares it
+2BFE	2C67	_DATA	HELPCMD.C	proved	the checker compares it
+2C68	2D69	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5B80-5C82; the run-time library: the table of the letters' kinds (CTYPE)
+2D6A	2D6B	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5C8E-5C90; compiler: the search path (0D68), SEARCH_PATH_NAME
+2D6C	2D6E	_DATA	compiler	compiler	behind PATH: the slash of the search path (0D68)
+2D6F	2D6F	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5C93-5C94; compiler: the search path (0D68), SEARCH_SEPARATOR
+2D70	2D71	_DATA	compiler	compiler	behind the search path
+2D72	2DAB	_DATA	MESSAGE.C	proved	the checker compares it
+2DAC	2E77	_DATA	SYMBOLS.C	proved	the checker compares it
+2E78	2E7F	_DATA	CALLS.C	proved	the checker compares it
+2E80	2F48	_DATA	LOADSYM.C	proved	the checker compares it
+2F49	2F49	_DATA	-	pad	a word begins behind it
+2F4A	31C0	_DATA	INSPITEM.C	proved	the checker compares it
+31C1	31C1	_DATA	-	pad	a word begins behind it
+31C2	31EC	_DATA	CLASSES.C	proved	the checker compares it
+31ED	31ED	_DATA	-	pad	a word begins behind it
+31EE	323D	_DATA	EVALUATE.C	proved	the checker compares it
+323E	3386	_DATA	SHOWVAL.C	proved	the checker compares it
+3387	3387	_DATA	-	pad	a word begins behind it
+3388	338F	_DATA	SHOWCHAR.C	proved	the checker compares it
+3390	35C4	_DATA	tlink/src/UNMANGLE.C	proved	compiled with -mm! -p -Y -d (29 December); 35C5 is the end or a pad
+35C6	35F3	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 38FA-3928
+35F4	362B	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5AC4-5AFC
+362C	5255	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3928-5552
+5256	52EF	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5A28-5AC2
+52F0	53F5	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5922-5A28
+53F6	57C5	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5552-5922
+57C6	57C7	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+57C8	58E7	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 10F6-1216
+58E8	61B9	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 0702-0FD4
+61BA	61BD	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1440-1444
+61BE	61C7	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 0FD4-0FDE
+61C8	63F1	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1216-1440
+63F2	64A6	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1444-14F9
+64A7	66B4	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 14FE-170C
+66B5	66FA	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1714-175A
+66FB	66FE	_DATA	compiler	compiler	IDE_DEFINES
+66FF	670C	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 175E-176C
+670D	670F	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+6710	67FE	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1775-1864
+67FF	6BF8	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+6BF9	6E13	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1CFE-1F19
+6E14	6EEF	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 1F1C-1FF8
+6EF0	6F43	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+6F44	6FC7	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3386-340A
+6FC8	6FC8	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3428-3429
+6FC9	6FC9	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3427-3428
+6FCA	6FFD	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 342A-345E
+6FFE	6FFE	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3426-3427
+6FFF	6FFF	_DATA	-	pad	a word begins behind it
+7000	7081	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3460-34E2
+7082	7095	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2440-2454
+7096	7499	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 203C-2440
+749A	7648	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2766-2915
+7649	765B	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2948-295B
+765C	7663	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2938-2940
+7664	76FC	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 295B-29F4
+76FD	76FD	_DATA	-	pad	a word begins behind it
+76FE	7FE5	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2A9E-3386
+7FE6	804D	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2A36-2A9E
+804E	8111	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 0FDE-10A2
+8112	8113	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+8114	8115	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 10A2-10A4
+8116	825B	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 3656-379C
+825C	825D	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+825E	8265	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 379C-37A4
+8266	8273	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 387C-388A
+8274	82D5	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 381A-387C
+82D6	82DD	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 35DE-35E6
+82DE	834B	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 388A-38F8
+834C	8445	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 34E2-35DC
+8446	8485	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 37DA-381A
+8486	84BB	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 37A4-37DA
+84BC	852B	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 35E6-3656
+852C	852D	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+852E	852F	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 38F8-38FA
+8530	8539	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 2454-245E
+853A	853A	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+853B	85BA	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 265E-26DE
+85BB	85C1	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 26E2-26E9
+85C2	85CD	_DATA	compiler	compiler	the linker in the IDE (157A)
+85CE	8651	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 5AFC-5B80
+8652	865B	_DATA	LDTOTEXT.C	proved	the checker compares it
+865C	866D	_DATA	compiler	compiler	signature of the screen library (WINMAN)
+866E	868D	_DATA	pages/PAGEEDGE.ASM	assembler	screen library
+868E	86AF	_DATA	compiler	compiler	a message of the screen library (SETACT)
+86B0	8743	_DATA	pages/IDADAPT.ASM	assembler	screen library
+8744	875B	_DATA	pages/PAGELOW.ASM	assembler	screen library
+875C	875F	_DATA	compiler	compiler	no place in BCC.EXE's data yet
+8760	8769	_DATA	editor/EDITCALL.ASM	assembler	editor engine
+876A	877D	_DATA	compiler	compiler	signature of the heap (YOM)
+877E	87C1	_DATA	compiler	compiler	bcc/src/data/DGROUP.ASM 06BE-0702; heap (0596) and what follows it
+87C2	87CB	_BSS	PROGRESS.C	proved	the checker compares it
+87CC	8925	_BSS	MSGWIN.C	proved	the checker compares it
+8926	8AF9	_BSS	BUILD.C	proved	the checker compares it
+8AFA	8B45	_BSS	IDESTATE.C	proved	the checker compares it
+8B46	8D1D	_BSS	IDEMAIN.C	proved	the checker compares it
+8D1E	8D1F	_BSS	USERSCR.C	proved	the checker compares it
+8D20	8D7F	_BSS	BREAKTAB.C	proved	the checker compares it
+8D80	8D81	_BSS	DOSVIDEO.ASM	assembler	
+8D82	8D85	_BSS	STOPWTCH.C	proved	the checker compares it
+8D86	8E91	_BSS	PROJFILE.C	proved	the checker compares it
+8E92	8EFB	_BSS	MEMORY.C	proved	the checker compares it
+8EFC	8F09	_BSS	CTRLBRK.C	proved	the checker compares it
+8F0A	921D	_BSS	DEBUGCMD.C	proved	the checker compares it
+921E	921F	_BSS	DEBUGRUN.C	proved	the checker compares it
+9220	9239	_BSS	SCREENS.C	proved	the checker compares it
+923A	923D	_BSS	ENVIROPT.C	proved	the checker compares it
+923E	927D	_BSS	DIALOG.C	proved	the checker compares it
+927E	9423	_BSS	FILEBOX.C	proved	the checker compares it
+9424	9427	_BSS	DOSFILE.ASM	assembler	sizeOfFile; owner inferred from the place
+9428	95A1	_BSS	EDITWIN.C	proved	the checker compares it
+95A2	95A7	_BSS	EDFILE.C	proved	the checker compares it
+95A8	95A9	_BSS	EDBUFFER.C	proved	the checker compares it
+95AA	99FB	_BSS	EVENTS.C	proved	the checker compares it
+99FC	9A01	_BSS	HELPWIN.C	proved	the checker compares it
+9A02	9A37	_BSS	HELPREAD.C	proved	the checker compares it
+9A38	9A41	_BSS	HELPFILE.C	proved	the checker compares it
+9A42	9A83	_BSS	HELPPAGE.C	proved	the checker compares it
+9A84	9A87	_BSS	STARTUP.C	proved	the checker compares it
+9A88	9B96	_BSS	INSPWIN.C	proved	the checker compares it
+9B97	9B97	_BSS	-	pad	a word begins behind it
+9B98	9C9F	_BSS	INSPCMD.C	proved	the checker compares it
+9CA0	9DF3	_BSS	ERRORBOX.C	proved	the checker compares it
+9DF4	9E7F	_BSS	CATCH.C	proved	the checker compares it
+9E80	9E9F	_BSS	LOADPROG.ASM	assembler	programRoom (9E9C) inferred from the place
+9EA0	9EF9	_BSS	MENU.C	proved	the checker compares it
+9EFA	9F35	_BSS	HELPDLG.C	proved	the checker compares it
+9F36	9F41	_BSS	MOUSE.C	proved	the checker compares it
+9F42	9F77	_BSS	PROJWIN.C	proved	the checker compares it
+9F78	9F7F	_BSS	MAINLOOP.C	proved	the checker compares it
+9F80	9FCF	_BSS	COMMANDS.C	proved	the checker compares it
+9FD0	9FD7	_BSS	PROJITEM.C	proved	the checker compares it
+9FD8	9FD9	_BSS	open	open	
+9FDA	9FE7	_BSS	INPUTLIN.C	proved	the checker compares it
+9FE8	9FF7	_BSS	LISTKEY.C	proved	the checker compares it
+9FF8	9FFF	_BSS	HANDLES.ASM	assembler	
+A000	A005	_BSS	SORT.C	proved	the checker compares it
+A006	A06D	_BSS	FILENAME.C	proved	the checker compares it
+A06E	A06E	_BSS	SWITCHAR.C	proved	the checker compares it
+A06F	A06F	_BSS	-	pad	a word begins behind it
+A070	A075	_BSS	KEYTIMER.C	proved	the checker compares it
+A076	A395	_BSS	TOOLS.C	proved	the checker compares it
+A396	A397	_BSS	IDEFILE.C	proved	the checker compares it
+A398	A587	_BSS	VIDEO.C	proved	the checker compares it
+A588	A599	_BSS	WATCH.C	proved	the checker compares it
+A59A	A5B1	_BSS	WINDOW.C	proved	the checker compares it
+A5B2	A631	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8B4E-8BCE; rtl/RGETENV.C (0D25), ENV_BUFFER
+A632	A637	_BSS	HARDERR.C	proved	the checker compares it
+A638	A6A9	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8BCE-8C40; compiler: the search path (0D68), SEARCH_BUFFER
+A6AA	A6B7	_BSS	open	open	no reference; between the search path (0D68) and MESSAGE.C
+A6B8	A6EB	_BSS	MESSAGE.C	open: only extern	defined nowhere yet; with variables of the compiler among them: LOGICAL_LINE, CURRENT_FILE_POOL, DIAGNOSTIC_COUNT, ERROR_TOTAL, FUNCTION_NAME_TEXT, CURRENT_FILE_NAME, LOGICAL_COLUMN
+A6EC	A89B	_BSS	SYMBOLS.C, FRAMES.C, CALLS.C, LOADSYM.C	open: only extern	defined nowhere yet; the borders between these four are not known
+A89C	A8FD	_BSS	INSPITEM.C	open: only extern	defined nowhere yet; border to LOADSYM.C inferred from the users
+A8FE	A92F	_BSS	CLASSES.C	open: only extern	defined nowhere yet; borders inferred from the users
+A930	A953	_BSS	EVALUATE.C	open: only extern	defined nowhere yet; borders inferred from the users; evalDepth (A944) is EVALEND.C's too
+A954	A967	_BSS	SHOWVAL.C	open: only extern	defined nowhere yet; border inferred from the users
+A968	A979	_BSS	tlink/src/UNMANGLE.C	proved	its place by 17 addresses; 18 bytes with a jump buffer of 7 words
+A97A	AE85	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 863E-8B4A
+AE86	B689	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 5EAC-66B0
+B68A	B68B	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 66D8-66DA
+B68C	B68D	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 66B0-66B2
+B68E	B69F	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 66C6-66D8
+B6A0	B75F	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 66DA-679A
+B760	C7E9	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 679C-7826
+C7EA	C7ED	_BSS	compiler	compiler	IDE_MEMORY_LIMIT
+C7EE	C7F1	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 7826-782A
+C7F2	C7F5	_BSS	compiler	compiler	TASM_OBJECT_NAME
+C7F6	C805	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 782A-783A
+C806	C80D	_BSS	compiler	compiler	TASM_OPTIONS, TASM_SOURCE_NAME
+C80E	C815	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 783A-7842
+C816	D13F	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 7846-8170
+D140	D1E3	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 817C-8220
+D1E4	D1EF	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 822E-823A
+D1F0	D2B9	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8524-85EE
+D2BA	D2D3	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 827C-8296
+D2D4	D2F1	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 823A-8258
+D2F2	D2F3	_BSS	compiler	compiler	LINES_COMPILED
+D2F4	D317	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8258-827C
+D318	D319	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8296-8298
+D31A	D34F	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 82D8-830E
+D350	D557	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 831C-8524
+D558	D55B	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 85F2-85F6
+D55C	D55F	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 85EE-85F2
+D560	D56B	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8632-863E
+D56C	D5A7	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 85F6-8632
+D5A8	D5C4	_BSS	pages/STARTPGS.ASM	assembler	screen library
+D5C5	D5C5	_BSS	-	pad	a word begins behind it
+D5C6	D5CE	_BSS	pages/LINES.ASM	assembler	screen library
+D5CF	D5CF	_BSS	-	pad	a word begins behind it
+D5D0	D5D5	_BSS	pages/RECORDS.ASM	assembler	screen library
+D5D6	D636	_BSS	pages/PAGELOW.ASM	assembler	screen library
+D637	D637	_BSS	-	pad	a word begins behind it
+D638	D83D	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 5CA6-5EAC
+D83E	D86D	_BSS	compiler	compiler	no place in BCC.EXE's data yet; the last bytes in front of _BSSEND

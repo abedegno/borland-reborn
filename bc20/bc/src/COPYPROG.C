@@ -19,9 +19,11 @@ void far forgetProgram(void)
 	DEBUG_LANGUAGE = symbolsLoaded = overlaid = 0;
 }
 
-/* copies N bytes from or to the program. What it should see as interrupt vectors is in programVectors[] */
+/* copies N bytes from or to the program. What it should see as interrupt vectors is in programVectors[]; the protected-mode IDE,
+   BCX, does not look after that */
 void far copyProgram(void far *to, void far *from, unsigned n)
 {
+#ifndef BCX
 	unsigned at, part;
 
 	if (!(FP_OFF(from) & ~(VECTORS - 1)) && !(FP_SEG(from) & ~(VECTORS / 16 - 1))) {
@@ -47,6 +49,7 @@ void far copyProgram(void far *to, void far *from, unsigned n)
 			if (n == 0) return;
 		}
 	}
+#endif
 	asm push	ds
 	asm mov	cx, n
 	asm les	di, to
@@ -64,7 +67,7 @@ void far outOfMemoryInCompiler(void)
 		case 2:
 		case 3:
 			USE_STATE = 0;
-			LONGJMP((void far *)EVALUATION_JUMP_BUFFER, -1);
+			LONG_JUMP((void far *)EVALUATION_JUMP_BUFFER, -1);
 		case 0:
 			SET_MEMORY_LIMIT(IDE_MEMORY_LIMIT);
 			REPORT_FATAL(6);

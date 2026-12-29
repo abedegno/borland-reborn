@@ -3,7 +3,7 @@
 /* WINDOW.C: the windows of the IDE: opening, closing, moving to the front, zooming, tiling and cascading them,
    their frames with the scroll bars, and what a click on a frame means.
 
-   The segment windowSeg has a record for each open window, in the order in which they lie on one another: the last
+   The segment windowSegment has a record for each open window, in the order in which they lie on one another: the last
    one is the active window.  A window is known by the offset of its record there, which changes whenever another
    window comes to the front or is closed. */
 #include <dos.h>
@@ -18,10 +18,12 @@
 #include "EDITOR.H"
 #include "MESSAGE.H"
 #include "IDEWIN.H"
+#include "INSPECT.H"
 #include "SAVEDWIN.H"
 #include "IDETEXT.H"
 #include "WATCH.H"
 #include "EDBUFFER.H"
+#include "INPUTLIN.H"
 
 extern void listLines(struct window near *w);		/* 117C:0080 */
 
@@ -43,17 +45,12 @@ extern void listLines(struct window near *w);		/* 117C:0080 */
 #define EDITOR_INDENT	16		/* the scroll bar leaves room for line and column */
 
 /* the address of a record or a member of it */
-#define AT(p)		((void _seg *)windowSeg + (p))
+#define AT(p)		((void _seg *)windowSegment + (p))
 
 extern void endIde(int kind);				/* 02EE:04F2 */
-extern void frameInspector(struct window near *w, int active);	/* 123E:14E3 */
-extern void dropInspector(unsigned inspector);			/* 123E:267C */
 extern void closeMenus(int keep);					/* 124A:1912 */
 extern void showFatal(char far *text, long more);		/* 1254:005B */
 
-extern unsigned currentInspector;		/* DS:9B64 */
-extern unsigned char numberUsed[9];		/* DS:A59E */
-extern int wordFromEditor;			/* DS:95A8 */
 
 extern char far outputTitle[], far messageTitle[], far watchTitle[], far helpTitle[], far cpuTitle[], far compilingTitle[];	/* 12A6:04C0, 04B6, 04AE, 04C9, 04D0, 04EA */
 extern char far blankLine[], far tooManyToTile[];		/* 12A6:0258, 095B */
@@ -62,7 +59,6 @@ extern void openEditorWindow(struct window near *w);		/* 11F4 */
 extern void drawOutput(struct window near *w);		/* 1190 */
 extern void drawHelp(struct window near *w);		/* 12D8 */
 extern void drawRegisters(struct window near *w);	/* 129E */
-extern void drawInspector(struct window near *w);	/* 123E */
 extern void showItemsList(struct window near *w);		/* 125F */
 
 struct box boxes[3] = {
@@ -78,12 +74,19 @@ struct windowKind windowKinds[] = {
 	{ helpColours, helpTitle, 8, 0, 25, 1, { 15, 5, 64, 21 }, USUAL_FLAGS, 1, 5, 0, drawHelp },
 	{ clipboardColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
 	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawRegisters },
-	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawInspector },
+	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, paintWholeInspector },
 	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, showItemsList }
 };
 int stripOrder[] = { 0, 3, 2, 1 };
 char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a box in the frame */
 char barShade[] = "\xB1";		/* the scroll bars are filled with it */
+
+struct screens far *savedScreens;
+unsigned char numbersInUse[9];		/* of windows, from number 1 on */
+struct window _seg *windowSegment;
+char far *windowColours;
+struct window near *activeWindow;
+unsigned windowCount;
 
 /* tells the user when the last work on the screen has failed for want of memory */
 void checkDisplay(void)
@@ -217,7 +220,7 @@ void makeInactive(register struct window near *w)
 	colours = kind->colours;
 	usePage(OF(w, page));
 	if (OF(w, inspector)) {
-		frameInspector(w, 0);
+		paintInspectorFrame(w, 0);
 		return;
 	}
 	if (OF(w, editor)) {
@@ -237,7 +240,7 @@ static struct window near *near findActive(void)
 
 struct window near *makeWindowRecord(void)
 {
-	RESIZE_POOL_BLOCK((unsigned far *)&windowSeg, ++windowCount * RECORD_SIZE);
+	RESIZE_POOL_BLOCK((unsigned far *)&windowSegment, ++windowCount * RECORD_SIZE);
 	return findActive();
 }
 
@@ -256,13 +259,13 @@ static void near dropWindow(register struct window near *w, int quiet)
 	editor = OF(w, editor);
 	inspector = OF(w, inspector);
 	--OF(w, kind)->count;
-	if (OF(w, number)) numberUsed[OF(w, number) - 1] = 0;
+	if (OF(w, number)) numbersInUse[OF(w, number) - 1] = 0;
 	if (w != last) RTL_MEMMOVE(AT(w), AT(w) + 1, (char near *)last - (char near *)w);
 	if (w == activeWindow) {
 		findActive();
 		if (windowCount) activate(quiet);
 	} else findActive();
-	RESIZE_POOL_BLOCK((unsigned far *)&windowSeg, windowCount * RECORD_SIZE);
+	RESIZE_POOL_BLOCK((unsigned far *)&windowSegment, windowCount * RECORD_SIZE);
 	if (editor) {
 		if (editor == clipboardEditor || editor == projectNotes) EDITOR_RECORD(editor)->page = -2;
 		else {
@@ -276,9 +279,9 @@ static void near dropWindow(register struct window near *w, int quiet)
 	}
 	if (inspector) {
 		dropInspector(inspector);
-		currentInspector = 0;
+		shownInspector = 0;
 		for (w = 0, left = windowCount; left; ++w, --left) {
-			if (OF(w, inspector)) currentInspector = OF(w, inspector);
+			if (OF(w, inspector)) shownInspector = OF(w, inspector);
 		}
 	}
 }
@@ -298,9 +301,9 @@ static int near freeNumber(void)
 {
 	register unsigned i;
 
-	for (i = 0; i < 9; ++i) if (!numberUsed[i]) break;
+	for (i = 0; i < 9; ++i) if (!numbersInUse[i]) break;
 	if (i < 9) {
-		numberUsed[i] = 1;
+		numbersInUse[i] = 1;
 		++i;
 	} else i = 0;
 	return i;
@@ -415,7 +418,7 @@ void quietClose(struct window near *w)
 
 void beginScreen(void)
 {
-	screenState = startPages(borderKinds, 8);
+	savedScreens = startPages(borderKinds, 8);
 }
 
 void endAll(void)
@@ -425,7 +428,7 @@ void endAll(void)
 	for (i = 0; i < 3; ++i) dropOpenBox(i);
 	while (windowCount) endOneWindow(0);
 	endPages();
-	screenState = 0;
+	savedScreens = 0;
 }
 
 static void near bringToFront(register struct window near *w)
@@ -472,7 +475,7 @@ int goToBottomWindow(void)
 	else {
 		raiseNewWindow(0);
 		if (OF(activeWindow, editor)) EDITED_WINDOW = OF(activeWindow, editor);
-		if (OF(activeWindow, inspector)) currentInspector = OF(activeWindow, inspector);
+		if (OF(activeWindow, inspector)) shownInspector = OF(activeWindow, inspector);
 	}
 	return OF(activeWindow, kind)->help;
 }
@@ -573,8 +576,8 @@ void paintEntryLine(register char *text, int row, int colour, int width, registe
 	_CX = _CX > width ? _CX - width : 0;
 	if (*column > _CX) *column = _CX;
 	text += *column;
-	if (colour == 2) _CL = lineColours[SELECTED_COLOUR];
-	else _CL = lineColours[TEXT_COLOUR];
+	if (colour == 2) _CL = windowColours[SELECTED_COLOUR];
+	else _CL = windowColours[TEXT_COLOUR];
 	setColour(_CL, 0);
 	writeAt(1, row, colour ? "\x07" : " ");
 	typeText(text);

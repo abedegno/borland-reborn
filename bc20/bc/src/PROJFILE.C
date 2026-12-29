@@ -350,10 +350,10 @@ static void near readSavedWindows(register struct sectionHead *head, register in
 {
 	unsigned handle;
 
-	savedSize[which] = 0;
+	usedInList[which] = 0;
 	if ((handle = savedHandle[which] = allocHandle(head->size)) != NO_HANDLE) {
 		readAll(contextFile, lockHandle(handle), head->size);
-		savedSize[which] = head->size;
+		usedInList[which] = head->size;
 		unfixHandle(handle);
 		unlockHandle(handle);
 	}
@@ -623,8 +623,8 @@ static int near writeSections(struct section *section)
 			}
 			break;
 		case CLOSED_WINDOWS:
-			if (savedHandle[0] != 0 && savedSize[0] != 0) {
-				section->size = savedSize[0];
+			if (savedHandle[0] != 0 && usedInList[0] != 0) {
+				section->size = usedInList[0];
 				failed = !WRITE_HEAD();
 				if (!failed) {
 					failed = !WRITE_DATA(lockHandle(savedHandle[0]));
@@ -634,8 +634,8 @@ static int near writeSections(struct section *section)
 			}
 			break;
 		case DESKTOP_WINDOWS:
-			if (savedHandle[1] != 0 && savedSize[1] != 0) {
-				section->size = savedSize[1];
+			if (savedHandle[1] != 0 && usedInList[1] != 0) {
+				section->size = usedInList[1];
 				failed = !WRITE_HEAD();
 				if (!failed) {
 					failed = !WRITE_DATA(lockHandle(savedHandle[1]));

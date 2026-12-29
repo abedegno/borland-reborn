@@ -47,8 +47,8 @@ extern sourceLine runUntilStop(int count, struct trap far *traps, int how, int f
 
 /* ---- the windows of the debugger */
 extern void redrawWatches(void);		/* 12BF:0293 */
-extern void redrawInspectors(void);		/* 123E:25D0 */
-extern void closeOldInspectors(void);		/* 123E:260F */
+extern void redrawAllInspectors(void);		/* 123E:25D0 */
+extern void closeInvalidInspectors(void);		/* 123E:260F */
 extern void redrawRegisters(void);		/* 129E:04AA */
 
 /* ---- the bar on the line where the program stands (ovr153, ovr151) */

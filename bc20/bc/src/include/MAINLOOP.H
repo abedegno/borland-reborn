@@ -21,7 +21,7 @@
 #define IN_HELP_INDEX	14
 #define IN_TOPIC_SEARCH	15		/* the word at the cursor */
 #define IN_REGISTERS	16
-#define IN_INSPECTOR	17		/* currentInspector */
+#define IN_INSPECTOR	17		/* shownInspector */
 #define IN_PROJECT	18
 
 /* Orders are the numbers of keys that no part uses itself; the table at DS:235E gives them, statusItem.key and

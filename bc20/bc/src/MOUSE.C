@@ -6,6 +6,8 @@
 #include "SCREEN.H"
 #include "VIDEO.H"
 #include "HANDLES.H"
+#include "MAINLOOP.H"
+#include "OPTIONS.H"
 
 #define MOUSE		0x33		/* the driver's interrupt, and its functions */
 #define M_RESET		0
@@ -30,6 +32,9 @@
 #define KEEP_CHARACTER	0x77FF
 #define TURN_COLOURS	0x7700
 
+int rightButtonDoes = ORDER_TOPIC_AT_MOUSE;	/* one of the orders in MAINLOOP.H */
+int doubleClickTime = 7;
+int buttonsSwapped = 0;
 int mouseThere;
 int allMoves;		/* mouseEvent() is to report movements */
 unsigned usersMouse, mouseAtStart, ideMouse, savedMouse;

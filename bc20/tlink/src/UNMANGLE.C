@@ -37,7 +37,11 @@ extern char far * far pascal STRING_APPEND(char far *destination, char far *sour
 extern int far pascal LOWER_CASE(int c);	/* CHARCASE.C */
 
 /* SETJMP.ASM: a jump buffer holds 10 words */
+#ifdef IDE			/* BC.EXE has the compiler's SETJMP, which keeps 7 words */
+typedef unsigned JUMP_BUFFER[7];
+#else
 typedef unsigned JUMP_BUFFER[10];
+#endif
 extern int far pascal SETJMP(JUMP_BUFFER far *buffer);
 extern void far pascal LONGJMP(JUMP_BUFFER far *buffer, int value);
 
