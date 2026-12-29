@@ -118,7 +118,11 @@ void far pascal liftTemporaryIn(unsigned segment);
 void far pascal liftFrom(unsigned segment);		/* a segment goes away */
 void far keepContents(breakpoint *b);
 int far keepAllContents(void);				/* what is there now has not "changed" */
+#ifdef TD286
+void far breakpointsMoved(unsigned from, unsigned to);
+#else
 void far breakpointsMoved(int segment, int number, int back);	/* for forEachSegment() */
+#endif
 
 #define INT3		0xCC
 

@@ -1,5 +1,6 @@
 /* target: ovr097 */
 /* tdw: seg039_0EB2 */
+/* td286: seg050 */
 /* opts: -mm -O -d -Y -Z */
 /* HWDIALOG.C: the dialog "Hardware breakpoint options" */
 #include "COMMANDS.H"
@@ -12,9 +13,9 @@
 
 /* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
 char **stringAt;			/* the text that is worked out now goes here ... */
-char *keptAddressText;			/* the breakpoint's own when the dialog was opened */
-hardwareMatch *matchAt;			/* ... and its value here */
-char *keptData;
+char *addressAtStart;			/* the breakpoint's own when the dialog was opened */
+hardwareMatch *matchPointer;		/* ... and its value here */
+char *dataAtStart;
 
 char aboveText[] = "Above";
 char belowText[] = "Below";
@@ -93,20 +94,20 @@ static int near pascal useDraft(breakpoint *b)
 	useHardware(&draft);
 	if (draft.u.hardware < 0) {
 		showMessage(&errors[draft.u.hardware == -2 ? NO_MORE_HARDWARE : NOT_IN_HARDWARE]);
-		if (keptAddressText != draft.when.hardware.addressText) {
+		if (addressAtStart != draft.when.hardware.addressText) {
 			dispose(draft.when.hardware.addressText);
-			draft.when.hardware.addressText = keptAddressText;
+			draft.when.hardware.addressText = addressAtStart;
 		}
-		if (keptData != draft.when.hardware.dataText) {
+		if (dataAtStart != draft.when.hardware.dataText) {
 			dispose(draft.when.hardware.dataText);
-			draft.when.hardware.dataText = keptData;
+			draft.when.hardware.dataText = dataAtStart;
 		}
 		return 0;
 	}
-	if (keptAddressText != draft.when.hardware.addressText)
-		dispose(keptAddressText);
-	if (keptData != draft.when.hardware.dataText)
-		dispose(keptData);
+	if (addressAtStart != draft.when.hardware.addressText)
+		dispose(addressAtStart);
+	if (dataAtStart != draft.when.hardware.dataText)
+		dispose(dataAtStart);
 	if (b->condition != BC_HARDWARE)
 		setExpression(&b->when.test, 0, 0, 0);
 	*b = draft;
@@ -114,7 +115,7 @@ static int near pascal useDraft(breakpoint *b)
 	return 1;
 }
 
-/* TEXT, a new block, is an address or a number for *matchAt; 0 when it is wrong */
+/* TEXT, a new block, is an address or a number for *matchPointer; 0 when it is wrong */
 static int near pascal useValue(char *text)
 {
 	int where = 0;
@@ -125,10 +126,10 @@ static int near pascal useValue(char *text)
 		if (where > BW_MEMORY)
 			showMessage(&errors[NOT_IN_MEMORY]);
 		else {
-			if (*stringAt != keptAddressText && *stringAt != keptData)
+			if (*stringAt != addressAtStart && *stringAt != dataAtStart)
 				dispose(*stringAt);
 			*stringAt = typed;
-			matchAt->low = ((unsigned long)at.segment << 4) + at.offset;
+			matchPointer->low = ((unsigned long)at.segment << 4) + at.offset;
 			showsDraft = DRAFT_ON;
 			return 1;
 		}
@@ -148,34 +149,36 @@ static int near pascal useRange(char *text)
 		address at;
 		unsigned long n;
 	} u;
-	char *copy;
-	char *number;
 
-	copy = copyText(text);
-	if ((number = strchr(text, ',')) != 0) {
-		*number++ = 0;
-		number = copyText(number);
-		if (!readNumber(number, &u.n)) {
-			dispose(text);
-			goto wrong;
+	{					/* match: the block gives COPY and NUMBER the registers */
+		char *copy = copyText(text);
+		char *number;
+
+		if ((number = strchr(text, ',')) != 0) {
+			*number++ = 0;
+			number = copyText(number);
+			if (!readNumber(number, &u.n)) {
+				dispose(text);
+				goto wrong;
+			}
+			count = u.n;
 		}
-		count = u.n;
-	}
-	if ((size = placeAndSize(text, &u.at, 0, &where)) != 0) {
-		if (where > BW_MEMORY)
-			showMessage(&errors[NOT_IN_MEMORY]);
-		else {
-			if (where > BW_MEMORY && *stringAt != keptAddressText && *stringAt != keptData)
-				dispose(*stringAt);
-			*stringAt = copy;
-			matchAt->low = ((unsigned long)u.at.segment << 4) + u.at.offset;
-			matchAt->high = (unsigned long)matchAt->low + count * (unsigned)size - 1;
-			showsDraft = DRAFT_ON;
-			return 1;
+		if ((size = placeAndSize(text, &u.at, 0, &where)) != 0) {
+			if (where > BW_MEMORY)
+				showMessage(&errors[NOT_IN_MEMORY]);
+			else {
+				if (where > BW_MEMORY && *stringAt != addressAtStart && *stringAt != dataAtStart)
+					dispose(*stringAt);
+				*stringAt = copy;
+				matchPointer->low = ((unsigned long)u.at.segment << 4) + u.at.offset;
+				matchPointer->high = (unsigned long)matchPointer->low + count * (unsigned)size - 1;
+				showsDraft = DRAFT_ON;
+				return 1;
+			}
 		}
-	}
 wrong:
-	dispose(copy);
+		dispose(copy);
+	}
 	return 0;
 }
 
@@ -237,11 +240,11 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 
 			draft = *b;
 			draft.when.hardware.access = whichIsOn(d, ITEM_ACCESS);
-			keptAddressText = draft.when.hardware.addressText;
-			keptData = draft.when.hardware.dataText;
+			addressAtStart = draft.when.hardware.addressText;
+			dataAtStart = draft.when.hardware.dataText;
 			if ((match = draft.when.hardware.address.match = whichIsOn(d, ITEM_ADDRESSES)) != 0) {
 				text = itemText(d, ITEM_ADDRESS);
-				matchAt = &draft.when.hardware.address;
+				matchPointer = &draft.when.hardware.address;
 				stringAt = &draft.when.hardware.addressText;
 				if (match == HM_INSIDE || match == HM_OUTSIDE)
 					right = useRange(text);
@@ -252,7 +255,7 @@ int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int k
 			}
 			if ((match = draft.when.hardware.data.match = whichIsOn(d, ITEM_DATA_MATCH)) != 0) {
 				text = itemText(d, ITEM_DATA);
-				matchAt = &draft.when.hardware.data;
+				matchPointer = &draft.when.hardware.data;
 				stringAt = &draft.when.hardware.dataText;
 				if (match == HM_INSIDE || match == HM_OUTSIDE)
 					right = useRange(text);
@@ -276,7 +279,8 @@ int far setHardwareOptions(void)
 {
 	breakpoint *b;
 
-	if ((b = selectedBreakpoint(frontWindow)) != 0) {
+	b = selectedBreakpoint(frontWindow);
+	if (b) {
 		if (!hasHardware)
 			showMessage(&errors[NO_HARDWARE_DEBUGGING]);
 		else if (!b->isGlobal || b->condition != BC_HARDWARE && b->condition != BC_NOT_SET)
@@ -293,10 +297,13 @@ void far addHardwareBreakpoint(void)
 
 	if (!hasHardware)
 		showMessage(&errors[NO_HARDWARE_DEBUGGING]);
-	else if ((b = listItem(breakpointList(), newGlobalBreakpoint())) != 0) {
-		if (!runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, b))
-			clearBreakpoint(&b->at);
-		else
-			changeOfKind(frontWindow, W_BREAKPOINTS);
+	else {
+		b = listItem(breakpointList(), newGlobalBreakpoint());
+		if (b) {
+			if (!runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, b))
+				clearBreakpoint(&b->at);
+			else
+				changeOfKind(frontWindow, W_BREAKPOINTS);
+		}
 	}
 }

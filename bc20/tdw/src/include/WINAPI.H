@@ -20,7 +20,8 @@ long far pascal GetWinFlags(void);
 #define WF_ENHANCED	0x20
 #define WF_LARGEFRAME	0x100
 #define WF_SMALLFRAME	0x200
-int far pascal SetErrorMode(int none);
+int far pascal SetErrorMode(int mode);			/* the mode before */
+#define SEM_FAILCRITICALERRORS	1		/* a critical error of DOS fails, and Windows shows no box for it */
 HANDLE far pascal LoadLibrary(char far *name);		/* less than 32 after an error */
 void far pascal FreeLibrary(HANDLE library);
 FARPROC far pascal GetProcAddress(HANDLE module, char far *name);
@@ -60,7 +61,9 @@ int far pascal GetSystemMetrics(int what);
 #define SM_CYSCREEN	1
 #define SM_MOUSEPRESENT	19
 void far pascal SetEventHook(void (far *hook)(void));	/* USER.321, not in the manuals */
-void far pascal GetKeyboardState(char far *to);
+void far pascal GetKeyboardState(char far *to);		/* 256 bytes, one for each VK_ */
+#define KEY_IS_DOWN	0x80		/* bits of such a byte; windows.h has no names for them */
+#define KEY_IS_TOGGLED	1		/* Caps Lock and its like are on */
 void far pascal SetKeyboardState(char far *from);
 int far pascal GlobalAddAtom(char far *name);
 int far pascal GlobalDeleteAtom(int atom);
@@ -68,6 +71,7 @@ int far pascal IsWindow(HANDLE window);
 long far pascal GetWindowLong(HANDLE window, int what);
 #define GWL_WNDPROC	-4
 long far pascal SendMessage(HANDLE window, unsigned what, unsigned wParam, long lParam);
+#define HWND_BROADCAST	0xFFFF		/* as the window: all top-level windows */
 int far pascal PostMessage(HANDLE window, unsigned what, unsigned wParam, long lParam);
 #define WM_KEYDOWN		0x100
 #define WM_KEYUP		0x101

@@ -15,8 +15,8 @@
 #define LINE_LENGTH	128
 
 char linkOpen = 0;			/* there is no other machine; what is left of ../td/src still asks */
-HANDLE ownInstance;
-taskState atEnd;
+HANDLE ownInstance;			/* the debugger's own, from Windows */
+taskState atEnd;			/* where quit() jumps */
 
 /* takes the command line apart for runDebugger(). quit() comes back to the setjmp() with the exit code + 1 */
 int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)

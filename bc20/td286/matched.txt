@@ -1,5 +1,6 @@
 src/dialogs/ASKTEXT.C
 src/dialogs/DIALOG.C
+src/dialogs/HWDIALOG.C
 src/dialogs/MSGBOX.C
 src/dialogs/PICKLIST.C
 src/dialogs/YESNO.C
@@ -9,6 +10,8 @@ src/float/PASREAL.C
 src/main/SAVEOPTS.C
 src/memory/MEMORY.C
 src/program/BITFIELD.C
+src/run/BREAKS.C
+src/run/HWBREAK.C
 src/screen/CURSOR.C
 src/screen/CURSTATE.C
 src/screen/RECTS.C
@@ -27,4 +30,5 @@ src/tools/MINMAX.C
 src/tools/PAIRS.C
 src/tools/PAIRSORT.C
 src/tools/STRINGS.C
+src/views/BREAKWIN.C
 src/views/CPUDRAW.C

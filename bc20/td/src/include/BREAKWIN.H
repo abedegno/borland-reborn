@@ -26,7 +26,7 @@ void far pascal drawDetails(window *w);			/* the same, and goes back to the firs
 int far breakpointKey(window *w, int key);
 void far drawBreakpoints(window *w, int what);		/* PS_ */
 int far markSelectedBreakpoint(window *w, int what);	/* PM_ */
-int far allowBreakpointClicks(window *w, int row, int line);
+int far allowBreakpointClicks(void);
 
 extern signed char showsDraft;		/* the window describes `draft' ... */
 #define DRAFT_OFF	(-1)		/* ... if it is not this */

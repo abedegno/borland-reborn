@@ -8,6 +8,7 @@
 #include "LOADPROG.H"
 #include "PROGRAM.H"
 #include "MEMORY.H"
+#include "KEYS.H"
 #include "SCREEN.H"
 #include "TOOLS.H"
 #include "WINAPI.H"
@@ -15,7 +16,8 @@
 #include "WINMOUSE.H"
 #include "WINSELF.H"
 
-#define BIOS_SHIFTS	0x17	/* 0040:0017, the state of the shift keys */
+#define BIOS_DATA	0x40	/* the segment of the BIOS's variables */
+#define BIOS_SHIFTS	0x17	/* there: the state of the shift keys */
 #define QUEUESIZE	16
 #define STACKSIZE	128	/* words */
 
@@ -41,7 +43,11 @@
 #define KEY_EQUALS	0xBB
 #define KEY_MINUS	0xBD
 
-#define ALT_EQUALS	0x183	/* the BIOS's code */
+#define K_CTRL_F1	0x15E	/* a code of the BIOS that KEYS.H does not need */
+
+/* which buttons of the mouse are down */
+#define LEFT_BUTTON	1
+#define RIGHT_BUTTON	2
 
 /* what happened to the mouse */
 #define MOVED		1
@@ -58,9 +64,12 @@ struct emulatorInfo {
 };
 typedef int (far pascal *emulatorProc)(void far *state, int size);
 
-#define EMULATOR_REGS	0x119	/* in its state: its stack of registers, 12 bytes each */
+#define EMULATOR_REGS	0x119	/* in its state: its stack of registers */
+#define EMULATOR_REG	12	/* bytes of one of them */
 #define EMULATOR_TOP	0x6E	/* the address after the last one in use, */
 #define FIRST_ADDRESS	0xAFu	/* and the address of the first */
+#define EXPONENT_BIAS	0x3FFF	/* the emulator keeps the exponent without it */
+#define TAG_EMPTY	3	/* in the 8087's tag word: nothing in the register */
 
 /* the memory that Turbo Pascal for Windows writes its requests in: startConversation() tells all windows where it is */
 struct request {
@@ -83,7 +92,7 @@ static unsigned *head = keyBuffer;
 static int translated = 0;	/* a key that biosKey(1) has seen but nobody has taken */
 static char shifts = 0;
 static char locksDown = 0;
-static char shiftKeys[] = { 7, 0x3A, 0x45, 0x46, 0x38, 0x1D, 0x2A, 0x36 };	/* their number, and scan codes */
+static char shiftScans[] = { 7, 0x3A, 0x45, 0x46, 0x38, 0x1D, 0x2A, 0x36 };	/* their number, and scan codes */
 static char shiftBits[] = { CAPS_ON, NUM_ON, SCROLL_ON, ALT, CTRL, LEFT_SHIFT, RIGHT_SHIFT };
 static char buttons = 0;
 static int altLetters[] = {		/* the BIOS's codes of Alt and A to Z */
@@ -91,7 +100,7 @@ static int altLetters[] = {		/* the BIOS's codes of Alt and A to Z */
 	0x131, 0x118, 0x119, 0x110, 0x113, 0x11F, 0x114, 0x116, 0x12F, 0x111, 0x12D, 0x115, 0x12C
 };
 static int altDigits[] = { 0x181, 0x178, 0x179, 0x17A, 0x17B, 0x17C, 0x17D, 0x17E, 0x17F, 0x180 };
-static char busy = 0;
+static char busy = 0;			/* hook() runs */
 /* the counter of Windows' mouse pointer, which shows while that is not below 0: before the debugger began, the debugger's and the
    program's */
 static int firstPointer = 0;
@@ -178,19 +187,19 @@ static void near event(void)
 			bits = MOVED;
 			break;
 		case WM_LBUTTONUP:
-			buttons &= ~1;
+			buttons &= ~LEFT_BUTTON;
 			bits = LEFT_UP;
 			break;
 		case WM_LBUTTONDOWN:
-			buttons |= 1;
+			buttons |= LEFT_BUTTON;
 			bits = LEFT_DOWN;
 			break;
 		case WM_RBUTTONUP:
-			buttons &= ~2;
+			buttons &= ~RIGHT_BUTTON;
 			bits = RIGHT_UP;
 			break;
 		case WM_RBUTTONDOWN:
-			buttons |= 2;
+			buttons |= RIGHT_BUTTON;
 			bits = RIGHT_DOWN;
 			break;
 		case WM_LBUTTONDBLCLK:
@@ -201,11 +210,11 @@ static void near event(void)
 		return;
 	}
 	if (what == WM_KEYUP)
-		code |= 0x8000;
+		code |= RELEASED << 8;
 	scan = code >> 8;
 	scanCode = scan;
 	scan &= ~RELEASED;
-	i = position(shiftKeys, scan);
+	i = position(shiftScans, scan);
 	if (i >= 0) {
 		bits = shiftBits[i];
 		if (scanCode & RELEASED) {
@@ -242,13 +251,13 @@ static void near event(void)
 	if (code >= VK_F1 && code <= VK_F12) {
 		scanCode = code - VK_F1;
 		if (shifts & CTRL)
-			scanCode += 0x15E;
+			scanCode += K_CTRL_F1;
 		else if (shifts & ALT)
-			scanCode += 0x168;
+			scanCode += K_ALT_F1;
 		else if (shifts & SHIFT)
-			scanCode += 0x154;
+			scanCode += K_SHIFT_F1;
 		else
-			scanCode += 0x13B;
+			scanCode += K_F1;
 		putKey(scanCode);
 		goto done;
 	}
@@ -274,56 +283,56 @@ static void near event(void)
 	}
 	switch (code) {
 	case VK_LEFT:
-		putKey(shifts & CTRL ? 0x173 : shifts & SHIFT ? 0x4B34 : 0x14B);
+		putKey(shifts & CTRL ? K_CTRL_LEFT : shifts & SHIFT ? K_SHIFT_LEFT : K_LEFT);
 		goto done;
 	case VK_RIGHT:
-		putKey(shifts & CTRL ? 0x174 : shifts & SHIFT ? 0x4D36 : 0x14D);
+		putKey(shifts & CTRL ? K_CTRL_RIGHT : shifts & SHIFT ? K_SHIFT_RIGHT : K_RIGHT);
 		goto done;
 	case VK_UP:
-		putKey(shifts & SHIFT ? 0x4838 : 0x148);
+		putKey(shifts & SHIFT ? K_SHIFT_UP : K_UP);
 		goto done;
 	case VK_DOWN:
-		putKey(shifts & SHIFT ? 0x5032 : 0x150);
+		putKey(shifts & SHIFT ? K_SHIFT_DOWN : K_DOWN);
 		goto done;
 	case VK_PRIOR:
-		putKey(shifts & CTRL ? 0x184 : shifts & SHIFT ? 0x4939 : 0x149);
+		putKey(shifts & CTRL ? K_CTRL_PGUP : shifts & SHIFT ? K_SHIFT_PGUP : K_PGUP);
 		goto done;
 	case VK_NEXT:
-		putKey(shifts & CTRL ? 0x176 : shifts & SHIFT ? 0x5133 : 0x151);
+		putKey(shifts & CTRL ? K_CTRL_PGDN : shifts & SHIFT ? K_SHIFT_PGDN : K_PGDN);
 		goto done;
 	case VK_HOME:
-		putKey(shifts & CTRL ? 0x177 : shifts & SHIFT ? 0x4737 : 0x147);
+		putKey(shifts & CTRL ? K_CTRL_HOME : shifts & SHIFT ? K_SHIFT_HOME : K_HOME);
 		goto done;
 	case VK_END:
-		putKey(shifts & CTRL ? 0x175 : shifts & SHIFT ? 0x4F31 : 0x14F);
+		putKey(shifts & CTRL ? K_CTRL_END : shifts & SHIFT ? K_SHIFT_END : K_END);
 		putKey(0);		/* bug (read, not run): End gives a second key, 0 */
 		goto done;
 	case VK_INSERT:
-		putKey(0x152);
+		putKey(K_INS);
 		goto done;
 	case VK_DELETE:
-		putKey(0x153);
+		putKey(K_DEL);
 		goto done;
 	case VK_RETURN:
-		putKey(0x1C0D);
+		putKey(K_ENTER);
 		goto done;
 	case VK_BACK:
-		putKey(0xE08);
+		putKey(K_BACKSPACE);
 		goto done;
 	case VK_TAB:
-		putKey(shifts & SHIFT ? 0x10F : 0xF09);
+		putKey(shifts & SHIFT ? K_SHIFT_TAB : K_TAB);
 		goto done;
 	}
 	if (code == VK_SPACE && (shifts & ALT)) {
-		putKey(0x2000);
+		putKey(K_ALT_BLANK);
 		goto done;
 	}
 	if (code == KEY_MINUS && (shifts & (CTRL | ALT)) == ALT) {
-		putKey(0x182);
+		putKey(K_ALT_MINUS);
 		goto done;
 	}
 	if (code == KEY_EQUALS && (shifts & (CTRL | ALT)) == ALT) {
-		putKey(ALT_EQUALS);
+		putKey(K_ALT_EQUALS);
 		goto done;
 	}
 	putKey(code | shiftFlags());
@@ -386,21 +395,23 @@ void far enterWindows(void)
 {
 	if (!(GetWinFlags() & (WF_STANDARD | WF_ENHANCED)))
 		fatal("Can't run TDW in real mode");
-	SetErrorMode(1);
+	SetErrorMode(SEM_FAILCRITICALERRORS);
 	firstPointer = ourPointer = pointerLevel();
 	setPointerLevel(-1);
 	SetEventHook(hook);
 	emulator = LoadLibrary("win87em.dll");
 }
 
+/* the program has stopped: Windows' pointer and its errors of files are the debugger's again, the shift keys are as the BIOS has
+   them, and the keys go to hook() */
 void far comeFromProgram(void)
 {
-	SetErrorMode(1);
+	SetErrorMode(SEM_FAILCRITICALERRORS);
 	if (programShown) {
 		ourPointer = pointerLevel();
 		setPointerLevel(programPointer);
 	}
-	shifts = *(char far *)MK_FP(lowSelector(0x40), BIOS_SHIFTS);
+	shifts = *(char far *)MK_FP(lowSelector(BIOS_DATA), BIOS_SHIFTS);
 	SetEventHook(hook);
 }
 
@@ -412,6 +423,7 @@ void far leaveWindows(void)
 	SetErrorMode(0);
 }
 
+/* before the program runs: the keys are Windows' again, and the pointer and the errors of files the program's */
 void far goToProgram(void)
 {
 	SetEventHook(0);
@@ -449,17 +461,17 @@ static int far translateKey(int code)
 	if (!(code & UNTRANSLATED))
 		return code;
 	GetKeyboardState(state);
-	state[VK_SHIFT] = code & WITH_SHIFT ? 0x80 : 0;
-	state[VK_CONTROL] = code & WITH_CTRL ? 0x80 : 0;
-	state[VK_MENU] = code & WITH_ALT ? 0x80 : 0;
+	state[VK_SHIFT] = code & WITH_SHIFT ? KEY_IS_DOWN : 0;
+	state[VK_CONTROL] = code & WITH_CTRL ? KEY_IS_DOWN : 0;
+	state[VK_MENU] = code & WITH_ALT ? KEY_IS_DOWN : 0;
 	switch (ToAscii(c, 0, state, ascii, 0)) {
 	case 1:
 		AnsiToOemBuff((char *)ascii, (char *)ascii, 1);
 		translated = ascii[0] & 0xFF;
 		if (translated == '=' && (code & (WITH_ALT | WITH_SHIFT | WITH_CTRL)) == (WITH_ALT | WITH_SHIFT))
-			return translated = ALT_EQUALS;
+			return translated = K_ALT_EQUALS;
 		if (translated == ' ')
-			translated = 0x3920;
+			translated = K_SPACE;
 		return translated;
 	case 2:			/* an accent that no letter came after. bug (read, not run): the second one is in the high byte of ascii[0] */
 		AnsiToOemBuff((char *)ascii, (char *)ascii, 2);
@@ -545,19 +557,21 @@ int far startPointer(int *width, int *height)
 	return GetSystemMetrics(SM_MOUSEPRESENT);
 }
 
+/* Windows' pointer to a place of the screen, in points */
 void far movePointer(int x, int y)
 {
 	SetCursorPos(x, y);
 }
 
+/* Caps Lock, Num Lock and Scroll Lock for Windows as the debugger has them */
 void far setLockKeys(void)
 {
 	char state[256];
 
 	GetKeyboardState(state);
-	state[VK_CAPITAL] = shifts & CAPS_ON ? 1 : 0;
-	state[VK_NUMLOCK] = shifts & NUM_ON ? 1 : 0;
-	state[VK_SCROLL] = shifts & SCROLL_ON ? 1 : 0;
+	state[VK_CAPITAL] = shifts & CAPS_ON ? KEY_IS_TOGGLED : 0;
+	state[VK_NUMLOCK] = shifts & NUM_ON ? KEY_IS_TOGGLED : 0;
+	state[VK_SCROLL] = shifts & SCROLL_ON ? KEY_IS_TOGGLED : 0;
 	SetKeyboardState(state);
 }
 
@@ -578,17 +592,17 @@ void far fetchEmulator(void)
 		emuState = newBlock(saveSize);
 	}
 	(*saveFpu)(emuState, saveSize);
-	used = (*(int *)(emuState + EMULATOR_TOP) - FIRST_ADDRESS) / 12;
+	used = (*(int *)(emuState + EMULATOR_TOP) - FIRST_ADDRESS) / EMULATOR_REG;
 	asm	noemul
 	asm	fstcw	word ptr savedFpu
 	asm	fstsw	word ptr savedFpu.status
 	savedFpu.tags = 0;
 	for (i = 0; i < REGISTERS; i++) {
-		from = emuState + (used - i - 1) * 12 + EMULATOR_REGS;
+		from = emuState + (used - i - 1) * EMULATOR_REG + EMULATOR_REGS;
 		place = i + savedFpu.status.bits.top & 7;
 		savedFpu.registers[i] = *(number80 *)from;
-		savedFpu.registers[i].words[4] += 0x3FFF;
-		savedFpu.tags |= (i < used ? 0 : 3) << place * 2;
+		savedFpu.registers[i].words[4] += EXPONENT_BIAS;
+		savedFpu.tags |= (i < used ? 0 : TAG_EMPTY) << place * 2;
 	}
 	(*restoreFpu)(emuState, saveSize);
 }
@@ -599,6 +613,8 @@ void far storeEmulator(void)
 {
 }
 
+/* Tells all windows with the DDE message for a new conversation, application "Turbo Pascal" and topic "[TDW]", where the memory for
+   requests is. Turbo Pascal for Windows writes its window there; without that the memory is given back */
 void far startConversation(void)
 {
 	int app;
@@ -606,7 +622,7 @@ void far startConversation(void)
 
 	requests = (struct request far *)GlobalLock(GlobalAlloc(GMEM_NOT_BANKED | GMEM_ZEROINIT, sizeof(struct request)));
 	requests->task = programTask();
-	SendMessage(-1, WM_DDE_INITIATE, HIWORD(requests), MAKELONG(app = GlobalAddAtom("Turbo Pascal"), topic = GlobalAddAtom("[TDW]")));
+	SendMessage(HWND_BROADCAST, WM_DDE_INITIATE, HIWORD(requests), MAKELONG(app = GlobalAddAtom("Turbo Pascal"), topic = GlobalAddAtom("[TDW]")));
 	if (requests->window == 0) {
 		GlobalFree(GlobalHandle(HIWORD(requests)));
 		requests = 0;
@@ -631,6 +647,7 @@ static int near takeRequests(void)
 	return 0;
 }
 
+/* does what Turbo Pascal has asked for: load a program, or quit */
 void far obeyTurboPascal(void)
 {
 	char command[80];
@@ -659,6 +676,7 @@ void far obeyTurboPascal(void)
 	}
 }
 
+/* the debugger ends: tells Turbo Pascal, if it is there and ready within 10 ticks */
 void far endConversation(void)
 {
 	if (takeRequests()) {

@@ -1,4 +1,4 @@
-/* WINMOUSE.H: what the hook of WINKEYS.C tells about the mouse. windowsMouse() is in ../td/src/screen/MOUSE.C */
+/* WINMOUSE.H: what the hook of WINKEYS.C tells about the mouse. windowsMouse() is in ../td/src/screen/MOUSE.C. The names are ours */
 #ifndef WINMOUSE_H
 #define WINMOUSE_H
 

@@ -1,11 +1,13 @@
 /* target: seg033 */
 /* tdw: seg017_0000 */
+/* td286: seg056 */
 /* opts: -mm -O -d -Y -Z */
 /* BREAKS.C: breakpoints: the list of them, and the INT3s in the program */
 #include "EXPR.H"
 #include "OVERLAYS.H"
 #include "MSGWIN.H"
 #include "HWBREAK.H"
+#include "LINESCAN.H"
 #include "TOOLS.H"
 
 #define CANNOT_BREAK_HERE	20		/* errors: "Can't set a breakpoint here" */
@@ -26,10 +28,12 @@ void far startBreakpoints(void)
 static int near pascal findBreakpoint(breakpointTest test, void *context)
 {
 	int count;
-	int n, result;
+	int n;
 
 	count = listCount(breakpoints);
 	for (n = 1; n <= count; n++) {
+		int result;
+
 		if ((result = test(breakpointNumbered(n), context)) == 1)
 			return n;
 		if (result == -1)
@@ -63,7 +67,10 @@ int far pascal isTemporary(address *at)
 int far isAtPlace(breakpoint *b, sourcePlace *place)
 {
 	return !isOff(b) && !b->isGlobal && memcmp(&b->u.place, place, sizeof(sourcePlace)) == 0
-		&& (!isWindows() || moduleNumberOfCode(&b->at) == place->module);
+#ifndef TD286
+		&& (!isWindows() || moduleNumberOfCode(&b->at) == place->module)
+#endif
+		;
 }
 
 int far pascal breakpointAtPlace(sourcePlace *place)
@@ -142,7 +149,8 @@ int far pascal setBreakpoint(address *at)
 		return 0;
 	if (memoryForBreakpoint()) {
 		clearBreakpoint(at);
-		if ((b = newZeroed(sizeof(breakpoint))) != 0) {
+		b = newZeroed(sizeof(breakpoint));
+		if (b) {
 			b->at = *at;
 			if (placeOf(at, &b->u.place) <= 0)
 				setmem(&b->u.place, sizeof(sourcePlace), 0);
@@ -175,12 +183,15 @@ int far newGlobalBreakpoint(void)
 {
 	breakpoint *b;
 
-	if (memoryForBreakpoint() && (b = newZeroed(sizeof(breakpoint))) != 0) {
-		b->isGlobal = 1;
-		b->condition = BC_NOT_SET;
-		b->at.offset = freeNumber();
-		b->u.hardware = NO_HARDWARE;
-		return insertBreakpoint(b);
+	if (memoryForBreakpoint()) {
+		b = newZeroed(sizeof(breakpoint));
+		if (b) {
+			b->isGlobal = 1;
+			b->condition = BC_NOT_SET;
+			b->at.offset = freeNumber();
+			b->u.hardware = NO_HARDWARE;
+			return insertBreakpoint(b);
+		}
 	}
 	return 0;
 }
@@ -276,7 +287,9 @@ void far plantBreakpoints(void)
 	} else
 		temporary.at.offset = temporary.at.segment = 0xFFFF;
 	planted = 1;
+#ifndef TD286
 	plantMessageBreaks();
+#endif
 }
 
 int far liftBreakpoint(breakpoint *b)
@@ -297,7 +310,9 @@ void far liftTemporary(void)
 
 void far liftBreakpoints(void)
 {
+#ifndef TD286
 	liftMessageBreaks();
+#endif
 	if (planted) {
 		forEach(breakpoints, (visitor)liftBreakpoint, 0);
 		liftTemporary();
@@ -391,6 +406,28 @@ void far pascal plantIn(unsigned segment)
 	plantTemporaryIn(segment);
 }
 
+#ifdef TD286
+int far relocate(breakpoint *b, segmentMove *move)
+{
+	if (b->at.segment == move->from)
+		b->at.segment = move->to;
+	return 0;
+}
+
+/* nothing calls it */
+void far breakpointsMoved(unsigned from, unsigned to)
+{
+	segmentMove move;
+
+	move.from = from;
+	move.to = to;
+	findBreakpoint((breakpointTest)relocate, &move);
+	relocate(&temporary, &move);
+	moveScanPoints(from, to);
+	putPointsIn(to);
+}
+
+#endif
 int far liftIfIn(breakpoint *b, unsigned segment)
 {
 	if (b->at.segment == segment)
@@ -432,6 +469,7 @@ int far keepAllContents(void)
 	return findBreakpoint((breakpointTest)keepIfWatched, 0);
 }
 
+#ifndef TD286
 int far relocate(breakpoint *b, segmentMove *move)
 {
 	if (b->at.segment == move->from)
@@ -459,3 +497,4 @@ void far breakpointsMoved(int segment, int number, int back)
 	forEach(breakpoints, (visitor)relocate, &move);
 	relocate(&temporary, &move);
 }
+#endif

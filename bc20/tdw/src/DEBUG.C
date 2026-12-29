@@ -86,7 +86,7 @@ loadParameters parametersOfLoad;
 int memoryMissing;
 unsigned eventSegment, eventOffset;
 
-/* DLLS.C */
+/* DLLS.C, which keeps the list of the program's modules */
 int far moduleAdded();			/* match: no prototype, as in WREMOTE */
 void far moduleDropped(int handle);
 void far programEnded(void);
@@ -172,16 +172,15 @@ static int near pascal debug(int command)
 	int result;
 
 	if (program == 0)
-		return -1;
+		return E_ERROR;
 	ptrace.command = command;
-	result = loaded ? (*winDebugEntry)(&ptrace) : -1;
+	result = loaded ? (*winDebugEntry)(&ptrace) : E_ERROR;
 	if (result)
 		return result;
 	return ptrace.command;
 }
 
-/* not used */
-/* there is no program */
+/* there is no program: nothing to do here. NOPROG.C calls it */
 void far noDebuggee(void)
 {
 }
@@ -217,7 +216,7 @@ int far moduleSegment(int number, int module)
 	return ptrace.segment;
 }
 
-/* lets go of it, and tells the other side */
+/* lets go of it, and tells DLLS.C that the program has ended */
 static void near freeDll(void)
 {
 	if (loaded) {
@@ -228,7 +227,8 @@ static void near freeDll(void)
 	stackPointer = 0;
 }
 
-/* R_SELECT; what it does in WINDEBUG.DLL is not known, but it can change the registers */
+/* The answer to a question of Windows (STOP_QUESTION). What P_SELECT does with it in WINDEBUG.DLL is not known, but it can change
+   the registers */
 void far answerWindows(int key)
 {
 	ptrace.value = key;
@@ -236,15 +236,15 @@ void far answerWindows(int key)
 	fetchRegs();
 }
 
-/* tells the other side which module is loaded */
+/* tells DLLS.C which module is loaded; its name is in scratch[] */
 static void near moduleLoaded(void)
 {
 	moduleAdded(scratch, (unsigned)ptrace.module, program != NO_PROCESS ? 1 : 0);
 }
 
 /* Loads the program and runs it to its start. notify is asked at a message (0) and at a question (1).
-   0: the program has ended already, 6: there is not enough memory, -1: another error, -2: the other
-   side wants to go on from the first instruction, -3: there was no module with the program's name */
+   0: it is loaded, 6: there is not enough memory, LOAD_FAILED: another error, LOAD_IN_DLL: it has stopped in the start-up code of a module,
+   where the user wanted to begin (stopsAtStart()), LOAD_GONE: there was no module with the program's name */
 int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 {
 	int event;
@@ -252,7 +252,7 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 
 	endDebuggee();
 	if (!loadDll())
-		return -1;
+		return LOAD_FAILED;
 	parametersOfLoad.show = 0;
 	parametersOfLoad.reserved = 0;
 	parametersOfLoad.environment = 0;
@@ -264,7 +264,7 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 	program = NO_PROCESS;
 	if (debug(P_LOAD)) {
 		freeDll();
-		return -1;
+		return LOAD_FAILED;
 	}
 	ptrace.process = 0;
 	while ((event = debug(P_WAIT)) != 0 && event != E_ERROR) {
@@ -284,7 +284,7 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 				for (i = 0; i < 5; i++)
 					debug(P_STEP);
 				fetchRegs();
-				return -2;
+				return LOAD_IN_DLL;
 			}
 			break;
 		case E_UNLOADED:
@@ -303,16 +303,16 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 	if (program == NO_PROCESS) {
 		program = ptrace.module;
 		childTask = ptrace.process;
-		return -3;
+		return LOAD_GONE;
 	}
 	fetchRegs();
 	if (event == 0)
 		return 0;
 	freeDll();
-	return ptrace.value == 0 ? 6 : -1;
+	return ptrace.value == 0 ? 6 : LOAD_FAILED;
 }
 
-/* goes on with the program until something has happened that the other side must know */
+/* goes on with the program until something has happened that the debugger must know: PS_ or STOP_ */
 int far goOn(int command)
 {
 	int event;
@@ -363,7 +363,7 @@ int far goOn(int command)
 	}
 }
 
-/* goes on with the program until it stops; returns STOP_... */
+/* goes on with the program until it stops; returns PS_ or STOP_ */
 int far runDebuggee(void)
 {
 	int reason;
@@ -397,8 +397,7 @@ int far runDebuggee(void)
 	return reason;
 }
 
-/* the registers for when the program goes on */
-/* nothing calls these two */
+/* the registers for when the program goes on. Nothing calls this one and the next */
 void far setRegisters(struct regs *r)
 {
 	regsOfDebuggee = *r;
@@ -616,13 +615,13 @@ void far * far blockOfHandle(int handle, int isLocal)
 	return (void far *)(((long)ptrace.segment << 16) + ptrace.offset);
 }
 
-/* the program's task. Not used */
+/* the program's task, for Turbo Pascal (WINKEYS.C) */
 int far programTask(void)
 {
 	return ptrace.process;
 }
 
-/* not used */
+/* how many programs use a module; DLLS.C asks for the emulator's */
 int far usersOfModule(int module)
 {
 	return GetModuleUsage(module);

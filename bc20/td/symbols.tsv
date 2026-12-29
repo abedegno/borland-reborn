@@ -900,7 +900,7 @@ _handlerMissing	DS:2CF6	provisional
 _hardwareBreakAnswer	179C:0025	provisional
 _hardwareCounts	175C:0034	provisional
 _hardwareDialog	DS:1BA0	provisional
-_hardwareIndex	DS:86FB	provisional
+_lastHitNumber	DS:86FB	provisional
 _hardwareItems	DS:1BAC	provisional
 _hardwareStopHandler	135E:0251	provisional
 _hardwareText	DS:58D3	provisional
@@ -1102,8 +1102,8 @@ _keepRunning	0CAE:033D	provisional
 _keepsFont	DS:38A6	provisional
 _keepState	135E:03B5	provisional
 _kept	DS:38A2	provisional
-_keptAddressText	DS:8924	provisional
-_keptData	DS:8928	provisional
+_addressAtStart	DS:8924	provisional
+_dataAtStart	DS:8928	provisional
 _keptHalfByte	DS:9D20	provisional
 _keptInReserve	DS:8722	provisional
 _keptModule	DS:7F0A	provisional
@@ -1294,7 +1294,7 @@ _markTargets	19B0:009D	provisional
 _markTreeLine	17E7:0061	provisional
 _markWatches	16FE:004D	provisional
 _maskKeyboard	0748:040B	provisional
-_matchAt	DS:8926	provisional
+_matchPointer	DS:8926	provisional
 _matchCount	18BD:002A	provisional
 _matchingNames	DS:94D2	provisional
 _matchName	18ED:0048	provisional
@@ -2318,7 +2318,7 @@ _twoSymbolsFit	1729:006B	provisional
 _typeAndBitsOf	17F9:00AC	provisional
 _typeBelowMethods	DS:73A4	provisional
 _typeClasses	DS:53C9	provisional
-_typedConditions	DS:9676	provisional
+_conditionTyped	DS:9676	provisional
 _typedHandles	DS:7DE6	provisional
 _typedHistory	DS:9EA0	provisional
 _typedRegisters	DS:96CE	provisional

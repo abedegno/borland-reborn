@@ -37,6 +37,7 @@ _addCoprocessorPanes	0011:0CB3	provisional
 _addExit	0022:05BF	provisional
 _addHardwareBreakpoint	0027:13D3	provisional
 _addMethodsPanes	0014:081C	provisional
+_addressAtStart	DS:8AC6	provisional
 _addressFormat	DS:1002	provisional
 _addStackPane	0014:1CE0	provisional
 _addVariablePanes	0013:17CE	provisional
@@ -348,6 +349,7 @@ _compareSegment	0004:06FC	provisional
 _completionName	0023:098F	provisional
 _compText	DS:38CD	provisional
 _conditionTexts	DS:28E6	provisional
+_conditionTyped	DS:7DAE	provisional
 _configurationExtension	DS:3985	provisional
 _configurationMask	DS:397F	provisional
 _configurationName	0005:13A5	provisional
@@ -419,6 +421,7 @@ _cursorPosition	DS:7DD6	provisional
 _cursorShown	DS:34DA	provisional
 _cursorVisible	DS:7DD4	provisional
 _cxText	DS:3742	provisional
+_dataAtStart	DS:8ACA	provisional
 _dataItems	DS:3E7A	provisional
 _dataKey	002A:0228	provisional
 _dataMemberLine	002A:0000	provisional
@@ -1026,8 +1029,6 @@ _keepRunning	0004:037A	provisional
 _keepsFont	DS:52AA	provisional
 _keepState	0002:1176	provisional
 _kept	DS:52A6	provisional
-_keptAddressText	DS:8AC6	provisional
-_keptData	DS:8ACA	provisional
 _keptHalfByte	DS:7CB6	provisional
 _keptInReserve	DS:8DC1	provisional
 _keptModule	DS:7DDE	provisional
@@ -1208,10 +1209,10 @@ _markTargets	0024:01AB	provisional
 _markTreeLine	0029:17F2	provisional
 _markWatches	0015:00F1	provisional
 _maskKeyboard	0017:11A8	provisional
-_matchAt	DS:8AC8	provisional
 _matchCount	0009:2867	provisional
 _matchingNames	DS:954F	provisional
 _matchName	000B:0A09	provisional
+_matchPointer	DS:8AC8	provisional
 _matchTexts	DS:633E	provisional
 _mayBePointer	000F:16E6	provisional
 _mayLeaveWindows	0004:0745	provisional
@@ -2199,7 +2200,6 @@ _twoSymbolsFit	001B:1DF9	provisional
 _typeAndBitsOf	0020:1C44	provisional
 _typeBelowMethods	DS:3334	provisional
 _typeClasses	DS:11CB	provisional
-_typedConditions	DS:7DAE	provisional
 _typedHandles	DS:8B54	provisional
 _typedHistory	DS:7DBE	provisional
 _typedRegisters	DS:8AF0	provisional

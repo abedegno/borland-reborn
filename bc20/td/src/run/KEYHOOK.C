@@ -23,7 +23,9 @@ unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
 /* The hook's stack. bug (read, not run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
    in the segment _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
    assembler: they are overwritten whenever a key is recorded or played back.
-   In a changed program it is other data. With CORRECTED defined the stack is where it should be */
+   In a changed program it is other data. With CORRECTED defined the stack is where it should be.
+   Turbo Debugger for Windows has the right address in its code. Why: there the stack is a communal variable (-Fc), which has no
+   segment of this file to be counted from (inferred from the switch) */
 #define HOOK_STACK_SIZE	256
 #ifdef CORRECTED
 #define HOOK_STACK	DGROUP:_keyHookStack + HOOK_STACK_SIZE

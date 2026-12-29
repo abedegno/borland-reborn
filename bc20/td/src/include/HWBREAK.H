@@ -8,7 +8,7 @@
 typedef struct {
 	char command;			/* HC_ */
 	union {
-		void far *whenItStops;	/* HC_INSTALL */
+		unsigned long whenItStops;	/* HC_INSTALL: a far address */
 		char number;		/* HC_CLEAR */
 		struct {			/* HC_SET */
 			char access;		/* HA_ */
@@ -50,18 +50,23 @@ typedef struct {
 		} about;
 	} u;
 } hardwareReply;
-#define HS_OK		0
-#define HS_BAD_NUMBER	1
-#define HS_NOT_POSSIBLE	3
-#define HS_NO_MORE	4
-#define HS_NO_HARDWARE	5
-#define HS_BAD_REQUEST	7
-#define HS_NOT_INSTALLED 8
+typedef enum {
+	HS_OK = 0,
+	HS_BAD_NUMBER = 1,
+	HS_NOT_POSSIBLE = 3,
+	HS_NO_MORE = 4,
+	HS_NO_HARDWARE = 5,
+	HS_BAD_REQUEST = 7,
+	HS_NOT_INSTALLED = 8
+} hardwareStatus;
 
 extern char hasHardware;		/* the driver is there, and has been installed */
 extern unsigned debugDriver;		/* its flagSegment */
 
-void far pascal openHardwareDebugger(void far *whenItStops);
+void far pascal openHardwareDebugger(unsigned long whenItStops);
+#ifdef TD286
+void far setRealHardwareInterrupt(int number);	/* REALPART.C: gives flagSegment to the part in real mode */
+#endif
 int far pascal setInHardware(breakpoint *b);	/* a BC_HARDWARE: the driver's number for it, or an error below 0 */
 int far pascal watchMemoryBreak(breakpoint *b);	/* the same for a BC_CHANGED; -1 for any error */
 int far pascal dropHardwareBreak(int number);	/* HS_, as from the next two */
@@ -69,6 +74,7 @@ int far activateHardwareBreaks(void);		/* the breakpoints begin to work */
 int far stopHardwareBreaks(void);
 void far closeDriver(void);
 int far hardwareCounts(void);			/* the driver looks at passCount */
+#define hardwareIndex	lastHitNumber	/* match: the name on the right is the one that the linker sees */
 extern unsigned char hardwareIndex;	/* which hardware breakpoint, HARDWARE_ */
 #define HARDWARE_KEY	0xFF		/* none: the button of the hardware debugger */
 #define HARDWARE_STUCK	0xFE

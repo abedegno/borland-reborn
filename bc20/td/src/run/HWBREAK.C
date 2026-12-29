@@ -1,5 +1,6 @@
 /* target: ovr085 */
 /* tdw: seg041_0A92 */
+/* td286: seg080 */
 /* opts: -mm -O -d -Y -Z */
 /* HWBREAK.C: breakpoints in hardware. The driver for it is the device TDHDEBUG: a request is written to it, and the
    answer is read */
@@ -15,14 +16,14 @@ static char driverName[] = "TDHDEBUG";
 static int driver = -1;			/* the open file */
 static hardwareReply replyOfDriver;	/* the answer to HC_STATUS */
 
-static int near pascal ask(hardwareRequest *request, hardwareReply *reply)
+static hardwareStatus near pascal ask(hardwareRequest *request, hardwareReply *reply)
 {
 	if (_write(driver, request, sizeof(hardwareRequest)) != -1 && _read(driver, reply, sizeof(hardwareReply)) != -1)
 		return reply->status;
 	return HS_NO_HARDWARE;
 }
 
-void far pascal openHardwareDebugger(void far *whenItStops)
+void far pascal openHardwareDebugger(unsigned long whenItStops)
 {
 	hardwareRequest request;
 	hardwareReply reply;
@@ -34,16 +35,20 @@ void far pascal openHardwareDebugger(void far *whenItStops)
 			hasHardware = 1;
 			request.command = HC_STATUS;
 			ask(&request, &replyOfDriver);
+#ifdef TD286				/* the program runs in the part in real mode, so that is where it is needed */
+			setRealHardwareInterrupt(replyOfDriver.u.about.flagSegment);
+#else
 			debugDriver = replyOfDriver.u.about.flagSegment;
+#endif
 		}
 	}
 }
 
 int far pascal setInHardware(breakpoint *b)
 {
+	hardwareStatus status;
 	hardwareRequest request;
 	hardwareReply reply;
-	int status;
 
 	request.command = HC_SET;
 	request.u.breaks.access = b->when.hardware.access;

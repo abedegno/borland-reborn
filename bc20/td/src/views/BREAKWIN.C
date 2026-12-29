@@ -1,5 +1,6 @@
 /* target: ovr120 */
 /* tdw: seg018_0000 */
+/* td286: seg057 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr121 */
 /* BREAKWIN.C: the Breakpoints window, and the dialog "Breakpoint options". The functions of the window's panes are in an
@@ -21,7 +22,7 @@
 #include "TEXTS.H"
 #include "HINTTEXT.H"
 
-list *typedConditions;			/* what was typed into the dialog before */
+list *conditionTyped;			/* what was typed into the dialog before */
 list *actionHistory;
 breakpoint draft;
 
@@ -107,15 +108,16 @@ void far breaksClosed(window *w)
 void far describeBreakpoint(window *w)
 {
 	breakpoint *selected;
-	char where[10];
-	place at;
 	char text[100];
-	breakpoint *b;
 
 	selectPane(w, DETAILS_PANE);
 	w->attribute = w->colours->text | w->colours->background;
 	clearInside(w);
 	if ((selected = selectedBreakpoint(w)) != 0) {
+		char where[10];
+		place at;
+		breakpoint *b;
+
 		b = showsDraft != DRAFT_OFF ? &draft : selected;
 		WHOLE(at) = 1;
 		sprintf(text, actionTexts[b->actionKind], b->action.text);
@@ -170,8 +172,8 @@ void far pascal drawDetails(window *w)
 
 int far breakpointKey(window *w, int key)
 {
-	int answer;
 	listPane **l = w->data;
+	int answer;
 
 	answer = 1;
 	if (isDeleteKey(key))
@@ -211,7 +213,7 @@ int far markSelectedBreakpoint(window *w, int what)
 	return answer;
 }
 
-int far allowBreakpointClicks(window *w, int row, int line)
+int far allowBreakpointClicks(void)
 {
 	return 1;
 }
@@ -253,12 +255,13 @@ int far pascal openBreakpointWindow(int n, place *size)
 	rectangle frame;
 	place *wanted;
 	window *w;
-	listPane **l;
 
 	if (!showKind(W_BREAKPOINTS)) {
 		wanted = size ? size : &breakpointsSize;
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &breakpointsWindow)) != 0) {
+			listPane **l;
+
 #ifndef TDW
 			if (useRemote)
 				breakpointMenu.items[HARDWARE_COMMAND].flags |= MF_DISABLED;
@@ -316,7 +319,8 @@ int far pascal addressOfCurrentEntry(window *w, address *to)
 {
 	breakpoint *b;
 
-	if ((b = selectedBreakpoint(w)) != 0 && !b->isGlobal) {
+	b = selectedBreakpoint(w);
+	if (b && !b->isGlobal) {
 		*to = b->at;
 		return 1;
 	}
@@ -369,42 +373,47 @@ int far breakOnMemory(char *text, breakpoint *b)
 	int count;
 	int size;
 	int where;
-	char *contents;
-	unsigned long number;
-	char *behind;
-	char *typed = text;
 
-	where = 0;
-	if ((size = nextAddress(&text, &at, programDs, &where)) != 0) {
-		if (text && *text) {
-			if (!readNumber(behind = copyText(text), &number))
-				goto wrong;
-			count = number;
-		} else
-			count = 1;
-		if (where > BW_MEMORY)
-			count = 1;
-		if ((unsigned long)(unsigned)count * (unsigned)size < MOST_BYTES)
-			count *= size;
-		else
-			count = MOST_BYTES;
-		if ((contents = newZeroed(count)) != 0) {
-			dropHardware(b);
-			dispose(b->when.memory.contents);
-			setExpression(&b->when.memory.what, typed, 0, 0);
-			b->when.memory.contents = contents;
-			b->when.memory.size = count;
-			b->condition = BC_CHANGED;
-			b->when.memory.at = at;
-			b->when.memory.where = where;
-			keepContents(b);
-			if (b->when.memory.where < BW_REGISTER)
-				useHardware(b);
-			return 1;
+	{					/* match: the block gives TYPED a register */
+		char *typed = text;
+
+		where = 0;
+		if ((size = nextAddress(&text, &at, programDs, &where)) != 0) {
+			char *contents;
+
+			if (text && *text) {
+				unsigned long number;
+				char *behind;
+
+				if (!readNumber(behind = copyText(text), &number))
+					goto wrong;
+				count = number;
+			} else
+				count = 1;
+			if (where > BW_MEMORY)
+				count = 1;
+			if ((unsigned long)(unsigned)count * (unsigned)size < MOST_BYTES)
+				count *= size;
+			else
+				count = MOST_BYTES;
+			if ((contents = newZeroed(count)) != 0) {
+				dropHardware(b);
+				dispose(b->when.memory.contents);
+				setExpression(&b->when.memory.what, typed, 0, 0);
+				b->when.memory.contents = contents;
+				b->when.memory.size = count;
+				b->condition = BC_CHANGED;
+				b->when.memory.at = at;
+				b->when.memory.where = where;
+				keepContents(b);
+				if (b->when.memory.where < BW_REGISTER)
+					useHardware(b);
+				return 1;
+			}
 		}
-	}
 wrong:
-	dispose(typed);
+		dispose(typed);
+	}
 	return 0;
 }
 
@@ -414,7 +423,8 @@ int far setConditionTrue(char *text, breakpoint *b)
 	void *code;
 
 	types = 0;
-	if ((code = keepExpression(text, &b->when.test.steps, &types, &b->when.test.typeCount, b->isGlobal ? 0 : &b->at)) != 0) {
+	code = keepExpression(text, &b->when.test.steps, &types, &b->when.test.typeCount, b->isGlobal ? 0 : &b->at);
+	if (code) {
 		dropHardware(b);
 		setExpression(&b->when.test, text, code, types);
 		b->condition = BC_TRUE;
@@ -481,7 +491,7 @@ dialogItem optionsItems[] = {
 #ifndef TDW
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Hardware", 'H', { 0 }, 179, HT_BREAK_CONDITION },
 #endif
-	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &typedConditions }, 160, HT_BREAK_EXPRESSION },
+	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &conditionTyped }, 160, HT_BREAK_EXPRESSION },
 	{ DI_INPUT, { 2, 12 }, { 18, 1 }, DF_STOP | DF_GROUP, "Pass count", 'P', { 0 }, 176, HT_BREAK_PASS_COUNT },
 	{ DI_CHECK, { 25, 13 }, { 0, 0 }, DF_STOP | DF_GROUP, "Breakpoint disabled ", 'd', { 0 }, 381, HT_BREAK_DISABLED },
 	{ DI_BUTTON, { 49, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
@@ -530,10 +540,11 @@ int far breakpointAnswer(dialog *d, int item, int event, request *r, int key)
 		if (!r->b->isGlobal) {
 			int kind = r->b->nameKind;
 			int made = MADE_FROM_BREAKPOINT;
-			address at;
-			char *name;
 
 			if (kind == NAME_ANY) {
+				address at;
+				char *name;
+
 				if ((name = symbolNameInModule(frontWindow)) != 0) {
 					strcpy(text, name);
 					made = MADE_BY_MODULE;

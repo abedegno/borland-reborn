@@ -174,8 +174,7 @@ void far installVectors(void)
 	else
 		setVector(INT_DIVIDE, (handler)divideHandler);
 #else
-	/* match: with (long) the offset is loaded into DX */
-	openHardwareDebugger((void far *)(long)hardwareStopHandler);
+	openHardwareDebugger((long)hardwareStopHandler);
 #endif
 #endif
 	saveVectors(programVectors);

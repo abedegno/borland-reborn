@@ -1,13 +1,15 @@
 /* tdw: seg037_16DE */
 /* opts: -mm -O -d */
-/* WINMISC.C: small functions around Windows': messages, modules, memory in use; and the memory for the library's malloc() */
+/* WINMISC.C: small functions around Windows': message boxes, modules, memory in use; and the memory for the library's malloc() */
 #include <dos.h>
 #include "WINAPI.H"
 #include "WINDEBUG.H"
 #include "WINSELF.H"
 
 #define DOS_VERSION	0x30		/* a function of DOS */
+#define PATH_LENGTH	80		/* what the callers of ownFileName() have room for */
 
+/* a text of a Windows file becomes one in the characters of the screen */
 void far fromAnsi(char *text)
 {
 	AnsiToOem(text, text);
@@ -17,11 +19,13 @@ static char *heapStart = 0;		/* 0: it was not asked for yet */
 static char *heapEnd;
 static char *heapTop;			/* up to here it has been given away */
 
+/* a message box of Windows with an OK button */
 void far sayInWindow(char *text)
 {
 	MessageBox(0, text, "Turbo Debugger", MB_OK);
 }
 
+/* the same with an exclamation mark */
 void far warnInWindow(char *text)
 {
 	MessageBox(0, text, "Turbo Debugger", MB_ICONEXCLAMATION);
@@ -47,11 +51,13 @@ int far dllFromPath(char *path)
 	return GetModuleHandle(path);
 }
 
+/* the full name of TDW.EXE */
 void far ownFileName(char *to)
 {
-	GetModuleFileName(ownInstance, to, 80);
+	GetModuleFileName(ownInstance, to, PATH_LENGTH);
 }
 
+/* for "Get info": the version of DOS, and how much memory Windows still has */
 void far memoryInWindows(windowsMemory *to)
 {
 	int flags;
@@ -98,6 +104,7 @@ unsigned far coreleft(void)
 	return heapEnd - heapTop;
 }
 
+/* the library's: the heap ends at END from now on; -1 when that is outside the block */
 int far __brk(char *end)
 {
 	startHeap();
@@ -107,6 +114,7 @@ int far __brk(char *end)
 	return 0;
 }
 
+/* the library's: MORE bytes at the end of the heap, or -1 */
 void * far __sbrk(int more)
 {
 	char *old;

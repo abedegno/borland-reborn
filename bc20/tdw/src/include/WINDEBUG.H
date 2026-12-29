@@ -1,5 +1,6 @@
 /* WINDEBUG.H: the debugged program, as WINDEBUG.DLL lets the debugger at it (DEBUG.C). The DOS debugger has the functions of
-   REMOTE.H here, and WREMOTE does their work on the other machine: DEBUG.C is WREMOTE's source of that name in another form */
+   REMOTE.H here, and WREMOTE does their work on the other machine: DEBUG.C is WREMOTE's source of that name in another form.
+   The names are ours, from reading this code */
 #ifndef WINDEBUG_H
 #define WINDEBUG_H
 
