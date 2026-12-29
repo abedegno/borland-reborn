@@ -30,8 +30,6 @@
 int far pascalTypeNamed(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
 int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
 char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
-char far readPascalOperand(void);		/* a constant, a name, a function, a cast or an expression in brackets */
-int far scanPascalToken(void);			/* the nextToken() of Pascal. It also gives the TK_ */
 tokenReader far tokenReaderOfPascal(void);	/* scanPascalToken() */
 char far pascal wholePascalTree(char *text);	/* the top of the tree */
 

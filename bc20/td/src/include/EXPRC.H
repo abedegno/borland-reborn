@@ -33,8 +33,6 @@
 
 /* ---- CPARSE.C */
 char far readCExpression(void);			/* with its assignments, up to a token that does not belong to it */
-char far cOperand(void);			/* a constant, a name, a register or an expression in brackets */
-int far scanCToken(void);			/* the nextToken() of C. It also gives the TK_ */
 char far pascal parseC(char *text);		/* the top of the tree */
 tokenReader far cTokenReader(void);		/* scanCToken() */
 int far typeInC(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */

@@ -1,8 +1,13 @@
 /* target: ovr134 */
 /* opts: -mm -O -d -Y -Z */
-/* CCASTS.C: expressions of C: the types in casts, the arguments of calls, and what an assignment converts */
+/* CCASTS.C: expressions of C: the types in casts, the arguments of calls, and what an assignment converts.
+   In Turbo Debugger for Windows CPARSE.C takes this file in, in three parts, where its functions stood: CASTS_PART is the number of
+   the part */
+#if !defined(CASTS_PART) || CASTS_PART == 1
 #include "EXPRC.H"
+#endif
 
+#if !defined(CASTS_PART) || CASTS_PART == 1
 /* makes T a reference, near, far or huge as KIND has it: DATA_ */
 void far pascal chooseReference(register typeBuffer *t, register int kind)
 {
@@ -176,6 +181,9 @@ int far pascal globalName(register node *p)
 	return type;
 }
 
+#endif
+
+#if !defined(CASTS_PART) || CASTS_PART == 2
 /* reads the arguments of a call of node FUNCTION. Each gets a node of its own, which has the argument on the left and the
    node of the next one on the right. Gives the number of the node for the call, or 0 after an error */
 char far pascal readArguments(char function)
@@ -211,6 +219,9 @@ char far pascal readArguments(char function)
 	return number;
 }
 
+#endif
+
+#if !defined(CASTS_PART) || CASTS_PART == 3
 /* node *NUMBER is to be assigned to node TARGET: numbers and pointers of another type get a cast. Whole structures and arrays
    cannot be assigned */
 void far pascal convertAssigned(char target, char *number)
@@ -252,3 +263,5 @@ char far pascal copyTree(char number)
 	}
 	return copy;
 }
+
+#endif

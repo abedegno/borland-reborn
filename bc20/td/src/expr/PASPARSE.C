@@ -1,4 +1,5 @@
 /* target: ovr135 */
+/* tdw: seg007_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr136 ovr137 */
 /* PASPARSE.C: expressions of Pascal: the parser, its parts, and the functions of Turbo Pascal that they may call.
@@ -228,6 +229,122 @@ int far scanPascalToken(void)
 	return currentKind = TK_END;
 }
 
+#ifndef TDW
+#pragma codeseg PASPARSE2_TEXT
+#endif
+/* ---- parts of the parser for Pascal: constants of sets, names of types, arguments, and what may be assigned */
+
+#define NO_ELEMENT	0xFFFF
+
+char inSetConstant;
+
+/* puts the elements from *FIRST to LAST into the set, and forgets the first one */
+static void near pascal addRange(register unsigned *first, register unsigned last)
+{
+	unsigned n;
+
+	for (n = *first; n <= last; n++)
+		setBits[n >> 3] = setBits[n >> 3] | 1 << (n & 7);
+	*first = NO_ELEMENT;
+}
+
+/* P becomes the set whose [ is the current token: [1, 3..5] or ['a'..'z']. The ] is the current one afterwards */
+void far pascal parseConstantSet(register node *p)
+{
+	register int elements = 0;		/* the type of the elements */
+	unsigned first = NO_ELEMENT;		/* of a range, or the last one that was read */
+	char done = 0;
+	char isRange = 0;			/* two dots were read */
+	char oldList = commaIsOperator;
+	char any = 0;
+	typeBuffer t;
+
+	inSetConstant = commaIsOperator = 1;
+	takeRoomFor(p, SET_BYTES);
+	setBits = p->v.space;
+	while (expressionError == NO_ERROR && !done) {
+		scanPascalToken();
+		switch (currentKind) {
+		case TK_INTEGER:
+			if (tokenNumber.n < 0 || tokenNumber.n > 255 || elements == TYPE_PCHAR)
+				syntaxError();
+			else {
+				elements = TYPE_UCHAR;
+				if (first == NO_ELEMENT) {
+					first = (unsigned char)tokenNumber.w[0];
+					any = 1;
+				} else {
+					addRange(&first, (unsigned char)tokenNumber.w[0]);
+					first = NO_ELEMENT;
+					any = 1;
+					isRange = 0;
+				}
+			}
+			break;
+		case TK_STRING:
+			if (tokenLength != 1 || elements == TYPE_UCHAR)
+				syntaxError();
+			else {
+				elements = TYPE_PCHAR;
+				if (first == NO_ELEMENT) {
+					first = (unsigned char)nameOfToken[0];
+					any = 1;
+				} else {
+					addRange(&first, (unsigned char)nameOfToken[0]);
+					first = NO_ELEMENT;
+					any = 1;
+					isRange = 0;
+				}
+			}
+			break;
+		case TK_OPERATOR:
+			if (isRange)
+				syntaxError();
+			else
+				switch (operatorOfToken) {
+				case OP_COMMA:
+					if (!any)
+						syntaxError();
+					else if (first != NO_ELEMENT)
+						addRange(&first, first);
+					first = NO_ELEMENT;
+					break;
+				case OP_INDEX_END:
+					if (first != NO_ELEMENT)
+						addRange(&first, first);
+					done = 1;
+					break;
+				case OP_DOT:
+					scanPascalToken();
+					if (currentKind == TK_OPERATOR && operatorOfToken == OP_DOT) {
+						isRange = 1;
+						break;
+					}
+					/* fall through */
+				default:
+					syntaxError();
+					break;
+				}
+			break;
+		default:
+			syntaxError();
+		}
+	}
+	if (expressionError == NO_ERROR) {
+		t.type.id = TID_SET;
+		t.type.name = 0;
+		t.type.size = SET_BYTES;
+		t.type.to = elements == TYPE_PCHAR ? TYPE_PCHAR : 0;
+		p->type = addType(&t);
+		p->at = p->v.at;
+	}
+	inSetConstant = 0;
+	commaIsOperator = oldList;
+}
+#ifndef TDW
+#pragma codeseg
+#endif
+
 /* makes the type of a far pointer to TYPE and gives its number */
 int far pascal farPointerType(register int type)
 {
@@ -238,6 +355,98 @@ int far pascal farPointerType(register int type)
 	chooseModel(&t, DATA_FAR);
 	return addType(&t);
 }
+
+#ifndef TDW
+#pragma codeseg PASPARSE2_TEXT
+#endif
+/* the token may be the name of a type, with ^ behind it: TYPE gets its number, or UNKNOWN_TYPE. 0 when it is not one, and
+   then it is the next token again */
+int far pascal readTypeName(register int *type)
+{
+	typeRecord far *p;
+	parserMark mark;
+	typeBuffer t;
+	register int isOther = 0;
+
+	holdParserPlace(&mark);
+	if (currentKind == TK_NAME) {
+		if ((*type = lookForTypeName(nameOfToken, &evalAddress)) == 0)
+			*type = lookByTagName(nameOfToken, &evalAddress);
+		if (*type == 0 && (*type = isHandleCast(nameOfToken)) == 0) {
+			isOther = 1;
+			*type = UNKNOWN_TYPE;
+		}
+	} else if (currentKind == TK_KEYWORD)
+		switch (operatorOfToken) {
+		case PK_SHORTINT:
+			*type = TYPE_CHAR;
+			break;
+		case PK_BYTE:
+			*type = TYPE_UCHAR;
+			break;
+		case PK_INTEGER:
+			*type = TYPE_INT;
+			break;
+		case PK_WORD:
+			*type = TYPE_UINT;
+			break;
+		case PK_LONGINT:
+			*type = TYPE_LONG;
+			break;
+		case PK_CHAR:
+			*type = TYPE_PCHAR;
+			break;
+		case PK_PCHAR:
+			p = typeNumbered(*type = farPointerType(TYPE_PCHAR));
+			p->info |= TO_CHARACTERS;
+			break;
+		case PK_COMP:
+			*type = TYPE_COMP;
+			break;
+		case PK_SINGLE:
+			*type = TYPE_FLOAT;
+			break;
+		case PK_REAL:
+			*type = TYPE_REAL;
+			break;
+		case PK_DOUBLE:
+			*type = TYPE_DOUBLE;
+			break;
+		case PK_EXTENDED:
+			*type = TYPE_LONG_DOUBLE;
+			break;
+		case PK_BOOLEAN:
+			*type = TYPE_BOOLEAN;
+			break;
+		case PK_STRING:
+			setmem(&t, sizeof(t), 0);
+			t.type.id = TID_PSTR;
+			t.type.size = STRING_BYTES;
+			t.type.info = STRING_BYTES - 1;
+			*type = addType(&t);
+			break;
+		default:
+			isOther = 1;
+		}
+	else
+		noteMistakeOnce(ERROR_CAST);
+	if (!isOther && expressionError == NO_ERROR)
+		for (;;) {
+			scanPascalToken();
+			if (currentKind != TK_OPERATOR || operatorOfToken != OP_POINT)
+				break;
+			*type = farPointerType(*type);
+		}
+	if (isOther) {
+		rewindParser(&mark);
+		scanPascalToken();
+		return 0;
+	}
+	return 1;
+}
+#ifndef TDW
+#pragma codeseg
+#endif
 
 /* the token is an operator with one operand, or a function that is worked out like one. Gives the number of its node */
 static int near prefixOperator(void)
@@ -338,8 +547,8 @@ static int near pascal functionNode(int function, register int number)
 			nodeList[two].v.i[0] = 2;
 			number = makeNode(NK_OPERATOR, OP_REMAINDER, p->type, number, two, 0);
 			number = makeNode(NK_CAST, 0, TYPE_BOOLEAN, NO_NODE, number, 0);
-			break;
 		}
+			break;
 		case FN_SEG:
 		case FN_OFS:
 			operatorOfToken = OP_AND;
@@ -643,6 +852,50 @@ char far readPascalOperand(void)
 	return number;
 }
 
+#ifndef TDW
+#pragma codeseg PASPARSE2_TEXT
+#endif
+/* reads the arguments of a call, whose ( was the last token, and the ). Gives the number of the node for the call of
+   FUNCTION, or 0 */
+char far pascal callArguments(char function)
+{
+	char first = NO_NODE;
+	char number;
+	char count = 0;
+	char oldList = commaIsOperator;
+	char value;
+	register node *p, *last;
+
+	commaIsOperator = 1;
+	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
+		value = pascalExpression();
+		last = &nodeList[number];
+		number = makeNode(NK_CALL, CALL_OP, TYPE_VOID, value, NO_NODE, 0);
+		if (first == NO_NODE)
+			first = number;
+		else
+			last->right = number;
+		if (operatorOfToken == OP_COMMA)
+			scanPascalToken();
+		else if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE) {
+			noteMistakeOnce(ERROR_ARGUMENTS);
+			commaIsOperator = oldList;
+			return 0;
+		}
+		count++;
+	}
+	commaIsOperator = oldList;
+	number = makeNode(NK_CALL, PASCAL_CALL, 0, function, first, 0);
+	p = &nodeList[number];
+	returnKind(nodeList[function].type, &p->type);
+	takeRoomForKind(p, typeKind(p->type));
+	scanPascalToken();
+	return number;
+}
+#ifndef TDW
+#pragma codeseg
+#endif
+
 /* 1 for PChar, which can have an index. Not declared near: it returns with a far return */
 static int isCharacterPointer(typeRecord far *t)
 {
@@ -866,9 +1119,9 @@ static void near pascal adaptOperands(char *left, register char *right, char op)
 /* gives the result of OP, node *NUMBER, its type: a truth value or a long double */
 static void near pascal adaptResult(register char *number, char op)
 {
-	char one;
-
 	if (makesComparisonResult(op) || isOneOf(op, truthOperators, COUNT(truthOperators))) {
+		char one;
+
 		one = makeNode(NK_OPERAND, 0, TYPE_LONG, NO_NODE, NO_NODE, 0);
 		nodeList[one].v.n = 1;
 		*number = makeNode(NK_OPERATOR, OP_AND, nodeList[*number].type, *number, one, 0);
@@ -909,6 +1162,69 @@ static char near relation(void)
 {
 	return operatorLevel(sum, comparing, COUNT(comparing));
 }
+
+#ifndef TDW
+#pragma codeseg PASPARSE2_TEXT
+#endif
+/* 1 for the kinds of truth values: Boolean, WordBool and LongBool */
+static int near isTruthValue(register int kind)
+{
+	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
+}
+
+/* checks that node *NUMBER can be assigned to node TARGET, and puts a cast to the target's type above it where it needs one.
+   bug (read, not run): behind a cast, and for two sets, the function goes on to the end, which is an error for most types: so a
+   real cannot be given a whole number */
+void far pascal checkAssignment(char target, char *number)
+{
+	int kind, valueKind;
+	node *q;
+	int valueClass;
+	int type, valueType;
+	register node *p;
+	register int class;
+
+	p = &nodeList[target];
+	if (isMemory(p) && !onlyParse) {
+		q = &nodeList[*number];
+		class = classOfType(p->type);
+		valueClass = classOfType(q->type);
+		type = p->type;
+		valueType = q->type;
+		if (class == TC_CHOICE && valueClass == TC_CHOICE
+		    && plainType(typeNumbered(type))->id == plainType(typeNumbered(valueType))->id)
+			return;
+		if (type != valueType && (class != TC_INTEGER || valueClass != TC_INTEGER)) {
+			if (class == TC_REAL && (valueClass == TC_REAL || valueClass == TC_INTEGER)
+			    /* bug (read, not run): 1Ah is meant as the kind TID_ARRAY, as in the function for C, but a type's
+			       number is compared with it */
+			    || class == TC_POINTER && (valueClass == TC_POINTER || q->type == TID_ARRAY)
+			    || class == TC_SET && valueClass == TC_SET) {
+				if (class == TC_SET) {
+					char elements, valueElements;
+					int valueTo;
+
+					valueTo = typeNumbered(valueType)->to;
+					elements = typeKind(typeNumbered(type)->to);
+					valueElements = typeKind(valueTo);
+					if (elements != valueElements && valueTo != 0)
+						wrongOperandType();
+				} else
+					*number = makeNode(NK_CAST, 0, p->type, NO_NODE, *number, 0);
+			}
+			kind = typeKind(p->type);
+			valueKind = typeKind(q->type);
+			if (isTruthValue(kind) && isTruthValue(valueKind))
+				return;
+			if (kind != TID_PSTR || valueKind != TID_PSTR && valueKind != TID_PCHAR)
+				wrongOperandType();
+		} else if ((class == TC_ARRAY || class == TC_STRUCT || class == TC_OTHER) && typeKind(p->type) != TID_PSTR)
+			wrongOperandType();
+	}
+}
+#ifndef TDW
+#pragma codeseg
+#endif
 
 /* parses an expression, or an assignment. Gives the number of its node */
 char far pascalExpression(void)
@@ -962,310 +1278,6 @@ char far pascal wholePascalTree(register char *text)
 tokenReader far tokenReaderOfPascal(void)
 {
 	return scanPascalToken;
-}
-
-/* exprText is at the name of a type: gives its number, or UNKNOWN_TYPE */
-int far pascalTypeNamed(void)
-{
-	int type = UNKNOWN_TYPE;
-
-	scanPascalToken();
-	readTypeName(&type);
-	return type;
-}
-
-#ifndef TDW
-#pragma codeseg PASPARSE2_TEXT
-#endif
-/* ---- parts of the parser for Pascal: constants of sets, names of types, arguments, and what may be assigned */
-
-#define NO_ELEMENT	0xFFFF
-
-char inSetConstant;
-
-/* puts the elements from *FIRST to LAST into the set, and forgets the first one */
-static void near pascal addRange(register unsigned *first, register unsigned last)
-{
-	unsigned n;
-
-	for (n = *first; n <= last; n++)
-		setBits[n >> 3] = setBits[n >> 3] | 1 << (n & 7);
-	*first = NO_ELEMENT;
-}
-
-/* P becomes the set whose [ is the current token: [1, 3..5] or ['a'..'z']. The ] is the current one afterwards */
-void far pascal parseConstantSet(register node *p)
-{
-	register int elements = 0;		/* the type of the elements */
-	unsigned first = NO_ELEMENT;		/* of a range, or the last one that was read */
-	char done = 0;
-	char isRange = 0;			/* two dots were read */
-	char oldList = commaIsOperator;
-	char any = 0;
-	typeBuffer t;
-
-	inSetConstant = commaIsOperator = 1;
-	takeRoomFor(p, SET_BYTES);
-	setBits = p->v.space;
-	while (expressionError == NO_ERROR && !done) {
-		scanPascalToken();
-		switch (currentKind) {
-		case TK_INTEGER:
-			if (tokenNumber.n < 0 || tokenNumber.n > 255 || elements == TYPE_PCHAR)
-				syntaxError();
-			else {
-				elements = TYPE_UCHAR;
-				if (first == NO_ELEMENT) {
-					first = (unsigned char)tokenNumber.w[0];
-					any = 1;
-				} else {
-					addRange(&first, (unsigned char)tokenNumber.w[0]);
-					first = NO_ELEMENT;
-					any = 1;
-					isRange = 0;
-				}
-			}
-			break;
-		case TK_STRING:
-			if (tokenLength != 1 || elements == TYPE_UCHAR)
-				syntaxError();
-			else {
-				elements = TYPE_PCHAR;
-				if (first == NO_ELEMENT) {
-					first = (unsigned char)nameOfToken[0];
-					any = 1;
-				} else {
-					addRange(&first, (unsigned char)nameOfToken[0]);
-					first = NO_ELEMENT;
-					any = 1;
-					isRange = 0;
-				}
-			}
-			break;
-		case TK_OPERATOR:
-			if (isRange)
-				syntaxError();
-			else
-				switch (operatorOfToken) {
-				case OP_COMMA:
-					if (!any)
-						syntaxError();
-					else if (first != NO_ELEMENT)
-						addRange(&first, first);
-					first = NO_ELEMENT;
-					break;
-				case OP_INDEX_END:
-					if (first != NO_ELEMENT)
-						addRange(&first, first);
-					done = 1;
-					break;
-				case OP_DOT:
-					scanPascalToken();
-					if (currentKind == TK_OPERATOR && operatorOfToken == OP_DOT) {
-						isRange = 1;
-						break;
-					}
-					/* fall through */
-				default:
-					syntaxError();
-				}
-			break;
-		default:
-			syntaxError();
-		}
-	}
-	if (expressionError == NO_ERROR) {
-		t.type.id = TID_SET;
-		t.type.name = 0;
-		t.type.size = SET_BYTES;
-		t.type.to = elements == TYPE_PCHAR ? TYPE_PCHAR : 0;
-		p->type = addType(&t);
-		p->at = p->v.at;
-	}
-	inSetConstant = 0;
-	commaIsOperator = oldList;
-}
-
-/* the token may be the name of a type, with ^ behind it: TYPE gets its number, or UNKNOWN_TYPE. 0 when it is not one, and
-   then it is the next token again */
-int far pascal readTypeName(register int *type)
-{
-	typeRecord far *p;
-	parserMark mark;
-	typeBuffer t;
-	register int isOther = 0;
-
-	holdParserPlace(&mark);
-	if (currentKind == TK_NAME) {
-		if ((*type = lookForTypeName(nameOfToken, &evalAddress)) == 0)
-			*type = lookByTagName(nameOfToken, &evalAddress);
-		if (*type == 0 && (*type = isHandleCast(nameOfToken)) == 0) {
-			isOther = 1;
-			*type = UNKNOWN_TYPE;
-		}
-	} else if (currentKind == TK_KEYWORD)
-		switch (operatorOfToken) {
-		case PK_SHORTINT:
-			*type = TYPE_CHAR;
-			break;
-		case PK_BYTE:
-			*type = TYPE_UCHAR;
-			break;
-		case PK_INTEGER:
-			*type = TYPE_INT;
-			break;
-		case PK_WORD:
-			*type = TYPE_UINT;
-			break;
-		case PK_LONGINT:
-			*type = TYPE_LONG;
-			break;
-		case PK_CHAR:
-			*type = TYPE_PCHAR;
-			break;
-		case PK_PCHAR:
-			p = typeNumbered(*type = farPointerType(TYPE_PCHAR));
-			p->info |= TO_CHARACTERS;
-			break;
-		case PK_COMP:
-			*type = TYPE_COMP;
-			break;
-		case PK_SINGLE:
-			*type = TYPE_FLOAT;
-			break;
-		case PK_REAL:
-			*type = TYPE_REAL;
-			break;
-		case PK_DOUBLE:
-			*type = TYPE_DOUBLE;
-			break;
-		case PK_EXTENDED:
-			*type = TYPE_LONG_DOUBLE;
-			break;
-		case PK_BOOLEAN:
-			*type = TYPE_BOOLEAN;
-			break;
-		case PK_STRING:
-			setmem(&t, sizeof(t), 0);
-			t.type.id = TID_PSTR;
-			t.type.size = STRING_BYTES;
-			t.type.info = STRING_BYTES - 1;
-			*type = addType(&t);
-			break;
-		default:
-			isOther = 1;
-		}
-	else
-		noteMistakeOnce(ERROR_CAST);
-	if (!isOther && expressionError == NO_ERROR)
-		for (;;) {
-			scanPascalToken();
-			if (currentKind != TK_OPERATOR || operatorOfToken != OP_POINT)
-				break;
-			*type = farPointerType(*type);
-		}
-	if (isOther) {
-		rewindParser(&mark);
-		scanPascalToken();
-		return 0;
-	}
-	return 1;
-}
-
-/* reads the arguments of a call, whose ( was the last token, and the ). Gives the number of the node for the call of
-   FUNCTION, or 0 */
-char far pascal callArguments(char function)
-{
-	char first = NO_NODE;
-	char number;
-	char count = 0;
-	char oldList = commaIsOperator;
-	char value;
-	register node *p, *last;
-
-	commaIsOperator = 1;
-	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
-		value = pascalExpression();
-		last = &nodeList[number];
-		number = makeNode(NK_CALL, CALL_OP, TYPE_VOID, value, NO_NODE, 0);
-		if (first == NO_NODE)
-			first = number;
-		else
-			last->right = number;
-		if (operatorOfToken == OP_COMMA)
-			scanPascalToken();
-		else if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE) {
-			noteMistakeOnce(ERROR_ARGUMENTS);
-			commaIsOperator = oldList;
-			return 0;
-		}
-		count++;
-	}
-	commaIsOperator = oldList;
-	number = makeNode(NK_CALL, PASCAL_CALL, 0, function, first, 0);
-	p = &nodeList[number];
-	returnKind(nodeList[function].type, &p->type);
-	takeRoomForKind(p, typeKind(p->type));
-	scanPascalToken();
-	return number;
-}
-
-/* 1 for the kinds of truth values: Boolean, WordBool and LongBool */
-static int near isTruthValue(register int kind)
-{
-	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
-}
-
-/* checks that node *NUMBER can be assigned to node TARGET, and puts a cast to the target's type above it where it needs one.
-   bug (read, not run): behind a cast, and for two sets, the function goes on to the end, which is an error for most types: so a
-   real cannot be given a whole number */
-void far pascal checkAssignment(char target, char *number)
-{
-	int kind, valueKind;
-	node *q;
-	int valueClass;
-	int type, valueType;
-	register node *p;
-	register int class;
-
-	p = &nodeList[target];
-	if (isMemory(p) && !onlyParse) {
-		q = &nodeList[*number];
-		class = classOfType(p->type);
-		valueClass = classOfType(q->type);
-		type = p->type;
-		valueType = q->type;
-		if (class == TC_CHOICE && valueClass == TC_CHOICE
-		    && plainType(typeNumbered(type))->id == plainType(typeNumbered(valueType))->id)
-			return;
-		if (type != valueType && (class != TC_INTEGER || valueClass != TC_INTEGER)) {
-			if (class == TC_REAL && (valueClass == TC_REAL || valueClass == TC_INTEGER)
-			    /* bug (read, not run): 1Ah is meant as the kind TID_ARRAY, as in the function for C, but a type's
-			       number is compared with it */
-			    || class == TC_POINTER && (valueClass == TC_POINTER || q->type == TID_ARRAY)
-			    || class == TC_SET && valueClass == TC_SET) {
-				if (class == TC_SET) {
-					char elements, valueElements;
-					int valueTo;
-
-					valueTo = typeNumbered(valueType)->to;
-					elements = typeKind(typeNumbered(type)->to);
-					valueElements = typeKind(valueTo);
-					if (elements != valueElements && valueTo != 0)
-						wrongOperandType();
-				} else
-					*number = makeNode(NK_CAST, 0, p->type, NO_NODE, *number, 0);
-			}
-			kind = typeKind(p->type);
-			valueKind = typeKind(q->type);
-			if (isTruthValue(kind) && isTruthValue(valueKind))
-				return;
-			if (kind == TID_PSTR && (valueKind == TID_PSTR || valueKind == TID_PCHAR))
-				return;
-			wrongOperandType();
-		} else if ((class == TC_ARRAY || class == TC_STRUCT || class == TC_OTHER) && typeKind(p->type) != TID_PSTR)
-			wrongOperandType();
-	}
 }
 
 #ifndef TDW
@@ -1402,4 +1414,17 @@ void far pascal stepValue(register node *p, register int op)
 		}
 	}
 	noteMistakeOnce(ERROR_WITH_INTEGER);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
+/* exprText is at the name of a type: gives its number, or UNKNOWN_TYPE */
+int far pascalTypeNamed(void)
+{
+	int type = UNKNOWN_TYPE;
+
+	scanPascalToken();
+	readTypeName(&type);
+	return type;
 }

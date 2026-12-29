@@ -25,7 +25,6 @@
 #define AK_SEG		0x0D
 
 /* ---- ASMPARSE.C */
-int far scanAssemblerToken(void);			/* the nextToken() of the assembler. It also gives the TK_ */
 char far pascal translateAssemblerText(char *text);	/* the top of the tree. Here $ is where the program stands */
 void far pascal startAssemblerText(char *text);		/* gets the scanner and the parser ready for TEXT; reads nothing */
 char far parseInstructionOperand(void);			/* the operand of an instruction, from the current token on. Gives the top

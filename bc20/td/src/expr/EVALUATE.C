@@ -1,4 +1,5 @@
 /* target: ovr080 */
+/* tdw: seg028_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* EVALUATE.C: what the rest of the program calls to work out an expression */
 #include "EXPR.H"
@@ -59,6 +60,12 @@ void far pascal runCompiledExpression(register node *from, char count, register 
 	narrowReal(count - 1);
 }
 
+#ifdef TDW
+#define TEXT_PART	1
+#include "EXPRTEXT.C"
+#undef TEXT_PART
+#endif
+
 /* shows the message for expressionError. 1 when there was no error */
 int far tellError(void)
 {
@@ -82,6 +89,12 @@ char * far lastComma(register char *text)
 	return s;
 }
 
+#ifdef TDW
+#define TEXT_PART	2
+#include "EXPRTEXT.C"
+#undef TEXT_PART
+#endif
+
 /* where the result is that evaluateText() has left, and its type. OWN gets NF_OWN when that is the debugger's memory, MASK the one of a bit field or 0 */
 void far pascal placeOfResult(address *at, int *type, register int *own, register unsigned *mask)
 {
@@ -93,6 +106,12 @@ void far pascal placeOfResult(address *at, int *type, register int *own, registe
 	*own = p->flags & NF_OWN;
 	*mask = p->flags & NF_BITS ? p->v.w[2] : 0;
 }
+
+#ifdef TDW
+#define TEXT_PART	3
+#include "EXPRTEXT.C"
+#undef TEXT_PART
+#endif
 
 /* works out TEXT for the names that are visible at CONTEXT, or where the program stands when that is 0. Gives what AT is:
    AT_. It is AT_NOWHERE after an error, whose message is shown when REPORT is not 0 */
@@ -226,6 +245,12 @@ char * far pascal askForValue(message far *title, list **history, int *type, add
 	return 0;
 }
 
+#ifdef TDW
+#define TEXT_PART	4
+#include "EXPRTEXT.C"
+#undef TEXT_PART
+#endif
+
 /* from now on names are looked for in all scopes */
 void far lookEverywhere(void)
 {
@@ -237,3 +262,9 @@ void far lookInVisibleOnly(void)
 {
 	everywhere = 0;
 }
+
+#ifdef TDW
+#define TEXT_PART	5
+#include "EXPRTEXT.C"
+#undef TEXT_PART
+#endif

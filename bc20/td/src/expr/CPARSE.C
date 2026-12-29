@@ -1,4 +1,5 @@
 /* target: ovr133 */
+/* tdw: seg006_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 1175 118B 11A1 11B7 11CD 11E3 11F9 120F 1225 */
 /* CPARSE.C: the scanner and the parser for expressions of C and C++. The parser goes down from an assignment through a level
@@ -302,6 +303,12 @@ int far pascal integerTypeForSize(register int size, register int isUnsigned)
 	return type;
 }
 
+#ifdef TDW
+#define CASTS_PART	1
+#include "CCASTS.C"
+#undef CASTS_PART
+#endif
+
 /* a constant, a name, a register or an expression in brackets */
 char far cOperand(void)
 {
@@ -366,6 +373,7 @@ char far cOperand(void)
 				break;
 			default:
 				syntaxError();
+				break;
 			}
 			break;
 		}
@@ -373,9 +381,8 @@ char far cOperand(void)
 			treeSize--;		/* it is not needed */
 			scanCToken();
 			number = readCExpression();
-			if (currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE)
-				break;
-			noteMistakeOnce(ERROR_NO_CLOSE);
+			if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE)
+				noteMistakeOnce(ERROR_NO_CLOSE);
 			break;
 		}
 	default:				/* also for another operator */
@@ -384,6 +391,12 @@ char far cOperand(void)
 	scanCToken();
 	return number;
 }
+
+#ifdef TDW
+#define CASTS_PART	2
+#include "CCASTS.C"
+#undef CASTS_PART
+#endif
 
 /* behind . or ->: finds the member of TYPE that the token names, or that PARENT::NAME names, and gives its type and what
    lookAmong() finds out. Behind a * comes a pointer to a member: then OTHER gets the number of its node. 0 when there is
@@ -778,6 +791,12 @@ static char near conditionLevel(void)
 	}
 	return condition;
 }
+
+#ifdef TDW
+#define CASTS_PART	3
+#include "CCASTS.C"
+#undef CASTS_PART
+#endif
 
 /* an expression with its assignments. When there is a = further on, the left side is read first as if it was one; without an
    assignment behind it the parser goes back.

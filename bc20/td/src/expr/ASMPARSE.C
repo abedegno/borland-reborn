@@ -1,4 +1,5 @@
 /* target: ovr138 */
+/* tdw: seg008_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0FEE 1004 101A 1030 109B */
 /* ASMPARSE.C: the scanner and the parser for expressions of the assembler. The parser goes down from an assignment through a
@@ -89,7 +90,7 @@ static char segmentNode;		/* the operand before a colon, or NO_NODE */
 static char hasRadixR;			/* the last number had an r behind it: it is the bits of a real */
 address *dollarAt;
 char dotWillDo;
-static int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
+int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
 
 static char near readExpression(void);
 

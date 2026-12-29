@@ -8,7 +8,11 @@ src/dialogs/HWDIALOG.C
 src/dialogs/MSGBOX.C
 src/dialogs/PICKLIST.C
 src/dialogs/YESNO.C
+src/expr/ASMPARSE.C
+src/expr/CPARSE.C
+src/expr/EVALUATE.C
 src/expr/PARSER.C
+src/expr/PASPARSE.C
 src/main/CMDLINE.C
 src/main/COMMANDS.C
 src/main/CONFFILE.C

@@ -1,6 +1,9 @@
 /* target: ovr081 */
 /* opts: -mm -O -d -Y -Z */
-/* EXPRTEXT.C: expressions that are given as text, with a format behind the last comma, and their results as text */
+/* EXPRTEXT.C: expressions that are given as text, with a format behind the last comma, and their results as text.
+   In Turbo Debugger for Windows EVALUATE.C takes this file in, in five parts, where its functions stood: TEXT_PART is the number
+   of the part */
+#if !defined(TEXT_PART) || TEXT_PART == 1
 #include <dos.h>
 #include "ASK.H"
 #include "EXPRC.H"
@@ -9,6 +12,7 @@
 #include "INSPECT.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#endif
 
 /* variables that the headers declare */
 message shownResult;
@@ -17,6 +21,7 @@ char resultText[LONGEST_TEXT + 1];
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	172
 
+#if !defined(TEXT_PART) || TEXT_PART == 1
 /* puts the value P, of the class CLASS, behind TO as FORMAT says: a count, a letter, and the digits behind the point.
    The letters: c characters, d decimal, x or h hexadecimal, f real, m bytes of memory (behind it c, d, s or nothing for
    hexadecimal), p pointer, s string, r as always. WHERE is what the values of VALUETXT.H have */
@@ -262,6 +267,9 @@ int far pascal savedAsString(node *from, char count, typeBuffer *types, char typ
 	return nodeText(count - 1, to, format);
 }
 
+#endif
+
+#if !defined(TEXT_PART) || TEXT_PART == 2
 /* works out TEXT and puts the result into TO as its format says. The names are those that are visible at the cursor when
    INWINDOW is not 0, and otherwise where the program stands. Gives NO_ERROR or the number of a message */
 int far pascal evaluateAs(register char *text, register char *to, char inWindow)
@@ -318,6 +326,9 @@ int far pascal evaluateText(char *text, register int complete)
 	return 0;
 }
 
+#endif
+
+#if !defined(TEXT_PART) || TEXT_PART == 3
 /* works out TEXT and assigns it to what is AT there, which has TYPE: a register when REGISTER_NUMBER is not 0 (one more
    than its number), a bit field when MASK is not 0. 0 after a message */
 int far pascal assignValueText(address *at, register int type, char *text, int registerNumber, unsigned mask)
@@ -368,6 +379,9 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 	return tellError();
 }
 
+#endif
+
+#if !defined(TEXT_PART) || TEXT_PART == 4
 /* parses TEXT, with the names that are visible at CONTEXT, and gives a copy of the tree and of the types that were made
    for it. savedAsString(), testIsTrue() and runCompiledExpression() take them. 0 after a message */
 node * far pascal keepExpression(char *text, char *count, register typeBuffer **types, register char *typeCount,
@@ -402,6 +416,9 @@ node * far pascal keepExpression(char *text, char *count, register typeBuffer **
 	return 0;
 }
 
+#endif
+
+#if !defined(TEXT_PART) || TEXT_PART == 5
 /* TEXT is a list of numbers, characters and strings: puts their bytes into its place and gives their number. 0 after a
    message */
 int far pascal textToBytes(register char *text)
@@ -491,3 +508,5 @@ int far pascal typeNamed(register char *text)
 		noteMistakeOnce(ERROR_EXTRA);
 	return tellError() ? type : 0;
 }
+
+#endif
